@@ -110,8 +110,8 @@ namespace sw::editor
             /** @brief 모디파이어 @p modifier 의 공통 칸을 문서 꼴로 뜹니다. 쓰기와, 적지 않은 칸을 지금 값으로 두는 겹쳐 읽기가 함께 쓴다. */
             [[nodiscard]] static MeshModifierEntryParams makeEntryParams( const MeshModifier& modifier )
             {
-                const MeshModifierGizmo& gizmo = modifier.getGizmo();
-                MeshModifierEntryParams  entryParams;
+                const MeshModifier::Gizmo& gizmo = modifier.getGizmo();
+                MeshModifierEntryParams    entryParams;
                 entryParams._type           = modifier.getTypeID();
                 entryParams._name           = modifier.getName();
                 entryParams._spaceReference = modifier.getSpaceReference();
@@ -169,7 +169,7 @@ namespace sw::editor
                 }
                 MeshModifier& modifier = *outModifier;
                 // 적지 않은 칸은 만든 모디파이어의 초기값이다. 모르는 키 · 틀린 값 · 범위 밖 축은 `JSONFields` 가 키 이름과 함께 알린다.
-                MeshModifierGizmo&                       gizmo       = modifier.getGizmo();
+                MeshModifier::Gizmo&                     gizmo       = modifier.getGizmo();
                 MeshModifierEntryParams                  entryParams = makeEntryParams( modifier );
                 StringBuilder<constant::buffer::kMax256> sourceBuilder;
                 sourceBuilder.appendFormat( "mesh modifier '%#'", typeID );
@@ -223,14 +223,14 @@ namespace sw::editor
     {
         unique_ptr<MeshModifier> modifier = MeshModifierRegistry::create( typeID );
         if ( modifier == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "unknown mesh modifier id", typeID } );
+            return unexpected( Error{ Error::Type::NotFound, "unknown mesh modifier id", typeID } );
         return addModifier( std::move( modifier ) );
     }
 
     expected<int32> MeshModifierStack::addModifier( unique_ptr<MeshModifier> modifier )
     {
         if ( modifier == nullptr )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the mesh modifier is null" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the mesh modifier is null" } );
         _listModifier.push_back( std::move( modifier ) );
         return static_cast<int32>( _listModifier.size() - 1 );
     }

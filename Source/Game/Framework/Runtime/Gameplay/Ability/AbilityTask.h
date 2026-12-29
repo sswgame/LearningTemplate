@@ -62,6 +62,8 @@ namespace sw
         Ability* getAbility() const { return _pAbility; }
 
     private:
+        class WaitEvent;
+
         /** @brief 어빌리티가 끝나면서 부릅니다. `onDestroy( bAbilityEnded )` 를 한 번 부릅니다. */
         void finish( bool bAbilityEnded );
 
@@ -69,6 +71,32 @@ namespace sw
         Ability*               _pAbility;
         uint8                  _bFinished : 1;
         [[maybe_unused]] uint8 _reserved  : 7;
+    };
+
+    /**
+     * @brief 주인에게 정한 태그나 그 하위 태그의 게임플레이 이벤트가 오면 콜백을 부릅니다(언리얼의 `UAbilityTask_WaitGameplayEvent` 에 해당).
+     * @details 작업이 붙을 때 구독을 등록하고(`AbilitySystemComponent::registerGameplayEvent`), 끝날 때 해제한다.
+     */
+    class SW_GAME_API AbilityTask::WaitEvent final : public AbilityTask
+    {
+    public:
+        WaitEvent( TagID eventTag, const Delegate<void( const AbilityEventData& )>& onEvent, bool bOnlyTriggerOnce );
+
+        void onActivate() override;
+        void onDestroy( bool bAbilityEnded ) override;
+        void serializeState( StateIO& io ) override;
+
+    private:
+        /** @brief 컴포넌트가 이벤트를 넘겨 주는 함수입니다. */
+        void handleEvent( const AbilityEventData& payload );
+
+    private:
+        Delegate<void( const AbilityEventData& )> _onEvent;
+        TagID                                     _eventTag;
+        Subscription                              _subscription; ///< 주인 컴포넌트의 이벤트 구독. 컴포넌트가 먼저 사라지면 무효가 된다
+        uint32                                    _receivedCount;
+        uint8                                     _bOnlyTriggerOnce : 1;
+        [[maybe_unused]] uint8                    _reserved         : 7;
     };
 
     // ------------------------------------------------------------------------------
@@ -87,31 +115,5 @@ namespace sw
     private:
         Delegate<void()> _onFinished;
         Countdown        _delay;
-    };
-
-    /**
-     * @brief 주인에게 정한 태그나 그 하위 태그의 게임플레이 이벤트가 오면 콜백을 부릅니다(언리얼의 `UAbilityTask_WaitGameplayEvent` 에 해당).
-     * @details 작업이 붙을 때 구독을 등록하고(`AbilitySystemComponent::registerGameplayEvent`), 끝날 때 해제한다.
-     */
-    class SW_GAME_API AbilityTaskWaitEvent final : public AbilityTask
-    {
-    public:
-        AbilityTaskWaitEvent( TagID eventTag, const Delegate<void( const AbilityEventData& )>& onEvent, bool bOnlyTriggerOnce );
-
-        void onActivate() override;
-        void onDestroy( bool bAbilityEnded ) override;
-        void serializeState( StateIO& io ) override;
-
-    private:
-        /** @brief 컴포넌트가 이벤트를 넘겨 주는 함수입니다. */
-        void handleEvent( const AbilityEventData& payload );
-
-    private:
-        Delegate<void( const AbilityEventData& )> _onEvent;
-        TagID                                     _eventTag;
-        Subscription                              _subscription; ///< 주인 컴포넌트의 이벤트 구독. 컴포넌트가 먼저 사라지면 무효가 된다
-        uint32                                    _receivedCount;
-        uint8                                     _bOnlyTriggerOnce : 1;
-        [[maybe_unused]] uint8                    _reserved         : 7;
     };
 } // namespace sw

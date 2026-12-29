@@ -48,29 +48,6 @@ namespace sw
         SecretText _secret{};     ///< 런타임이 드라이버에 넘긴 뒤 지운다. 설정 사본도 사라질 때 지운다
     };
 
-    /** @brief 런타임 설정입니다. 전용 서버는 서버 설정과 온라인 설정에서 채우고, 테스트와 봇은 직접 채웁니다. */
-    struct OnlineServerRuntimeDesc
-    {
-        OnlineServerConfig     _config{};
-        OnlineServerStoreDesc  _store{};
-        OnlineServerStoreDesc  _cache{};
-        Duration               _cacheLinkDelay{};                                    ///< 캐시 링크의 개발 지연(`ServerCacheEntry::_linkDelay`). 저장소 링크에는 이 칸이 없다
-        NetAddress             _listenAddress{ NetAddress::makeLoopback( 0 ) };      ///< 포트 0 = 아무 포트(`getListenPort`)
-        NetAddress             _adminListenAddress{ NetAddress::makeLoopback( 0 ) }; ///< `_bAdminListener` 일 때 GM 리슨이 받을 주소
-        string                 _tlsCertificateFile{};                                ///< `_bTLS` 일 때. 둘 다 비면 Dev 만 개발용 인증서
-        string                 _tlsPrivateKeyFile{};
-        SecretText             _tlsPrivateKeyPassphrase{};  ///< 런타임이 쓰고 나면 지운다
-        IStreamTransport*      _pTransport{ nullptr };      ///< 빌려 쓴다. null 이면 플랫폼 전송을 만든다
-        IStreamTransport*      _pAdminTransport{ nullptr }; ///< `_bAdminListener` 일 때 GM 리슨의 전송. 빌려 쓴다. null 이면 플랫폼 전송을 만든다
-        MetricRegistry*        _pMetricRegistry{ nullptr }; ///< 필수. 비면 `initialize` 가 멈춘다(전용 서버는 관측 레지스트리, 테스트 · 봇은 자기 것을 넘긴다). 빌려 쓴다
-        ServiceHealthRegistry* _pHealthRegistry{ nullptr };
-        uint16                 _gamePort{ 0 };                           ///< 디렉터리에 알릴 게임(UDP) 포트(샤드 여럿이면 첫 포트)
-        uint8                  _gamePortCount{ 1 };                      ///< 디렉터리에 알릴 게임 포트 수(`ServerDescriptor::_portCount` — 연이은 포트 샤드 수, 한 포트를 나누면 1)
-        uint8                  _bTLS{ SW_TRUE };                         ///< 서비스 스트림을 TLS 1.3 으로 받는다(테스트와 봇은 끈다)
-        uint8                  _bAdminListener{ SW_FALSE };              ///< GM 리슨을 따로 연다(`OnlineServiceExposure`). 끄면 GM 서비스를 올리지 못한다
-        uint8                  _bReverseIndependentKitOrder{ SW_FALSE }; ///< 의존이 없는 키트끼리를 이름 역순으로 세운다(테스트 — 적지 않은 의존을 이름 순서가 가리는지 잡는다)
-    };
-
     /**
      * @class OnlineServerRuntime
      * @brief 온라인 서비스 서버 하나입니다.
@@ -78,6 +55,29 @@ namespace sw
     class SW_GAME_API OnlineServerRuntime
     {
     public:
+        /** @brief 런타임 설정입니다. 전용 서버는 서버 설정과 온라인 설정에서 채우고, 테스트와 봇은 직접 채웁니다. */
+        struct Desc
+        {
+            OnlineServerConfig     _config{};
+            OnlineServerStoreDesc  _store{};
+            OnlineServerStoreDesc  _cache{};
+            Duration               _cacheLinkDelay{};                                    ///< 캐시 링크의 개발 지연(`ServerCacheEntry::_linkDelay`). 저장소 링크에는 이 칸이 없다
+            NetAddress             _listenAddress{ NetAddress::makeLoopback( 0 ) };      ///< 포트 0 = 아무 포트(`getListenPort`)
+            NetAddress             _adminListenAddress{ NetAddress::makeLoopback( 0 ) }; ///< `_bAdminListener` 일 때 GM 리슨이 받을 주소
+            string                 _tlsCertificateFile{};                                ///< `_bTLS` 일 때. 둘 다 비면 Dev 만 개발용 인증서
+            string                 _tlsPrivateKeyFile{};
+            SecretText             _tlsPrivateKeyPassphrase{};  ///< 런타임이 쓰고 나면 지운다
+            IStreamTransport*      _pTransport{ nullptr };      ///< 빌려 쓴다. null 이면 플랫폼 전송을 만든다
+            IStreamTransport*      _pAdminTransport{ nullptr }; ///< `_bAdminListener` 일 때 GM 리슨의 전송. 빌려 쓴다. null 이면 플랫폼 전송을 만든다
+            MetricRegistry*        _pMetricRegistry{ nullptr }; ///< 필수. 비면 `initialize` 가 멈춘다(전용 서버는 관측 레지스트리, 테스트 · 봇은 자기 것을 넘긴다). 빌려 쓴다
+            ServiceHealthRegistry* _pHealthRegistry{ nullptr };
+            uint16                 _gamePort{ 0 };                           ///< 디렉터리에 알릴 게임(UDP) 포트(샤드 여럿이면 첫 포트)
+            uint8                  _gamePortCount{ 1 };                      ///< 디렉터리에 알릴 게임 포트 수(`ServerDescriptor::_portCount` — 연이은 포트 샤드 수, 한 포트를 나누면 1)
+            uint8                  _bTLS{ SW_TRUE };                         ///< 서비스 스트림을 TLS 1.3 으로 받는다(테스트와 봇은 끈다)
+            uint8                  _bAdminListener{ SW_FALSE };              ///< GM 리슨을 따로 연다(`OnlineServiceExposure`). 끄면 GM 서비스를 올리지 못한다
+            uint8                  _bReverseIndependentKitOrder{ SW_FALSE }; ///< 의존이 없는 키트끼리를 이름 역순으로 세운다(테스트 — 적지 않은 의존을 이름 순서가 가리는지 잡는다)
+        };
+
         static constexpr const utf8* kHealthCheckName = "online_services";
 
         OnlineServerRuntime();
@@ -90,14 +90,14 @@ namespace sw
          * @brief 온라인 설정이 고른 저장소 · 캐시 항목을 서버 설정에서 찾아 @p outSettings 의 `_store` · `_cache` 를 채우고 비밀을 환경 변수에서 읽습니다.
          * @details 전용 서버와 설정 파일로 서는 테스트(`OnlineRuntimeFixture`)가 같은 규칙을 지납니다. 이름이 비었거나 목록에 없으면 오류입니다 - 다른 항목이나 메모리로 대신하지 않습니다.
          */
-        [[nodiscard]] static expected<void> resolveStores( const ServerConfig& serverConfig, const OnlineServerConfig& onlineConfig, OnlineServerRuntimeDesc& outSettings );
+        [[nodiscard]] static expected<void> resolveStores( const ServerConfig& serverConfig, const OnlineServerConfig& onlineConfig, Desc& outSettings );
 
         /**
          * @brief 조립하고 받기 시작합니다. 실패하면 오류이며, 만든 것은 `shutdown` 이 정리합니다. @p now 는 서비스 시각입니다.
          * @details 메모리 캐시의 만료도 서비스 시각(@p now 와 `update` 의 `now`)으로 잰다. 캐시 시계를 따로 받으면 기록의 시한과 그 기록을 다시 쓰는 주기가
          *          다른 시계로 흘러, 한쪽만 느린 실행(고정 걸음 · 가짜 시각)에서 갱신 전에 기록이 사라진다.
          */
-        [[nodiscard]] expected<void> initialize( OnlineServerRuntimeDesc settings, UnixMilliseconds now );
+        [[nodiscard]] expected<void> initialize( Desc settings, UnixMilliseconds now );
         /** @brief 만든 역순으로 종료합니다. 두 번 불러도 됩니다. */
         void shutdown();
         /**
@@ -132,10 +132,10 @@ namespace sw
 
         class BaseNode;
 
-        [[nodiscard]] expected<void> createStores( OnlineServerRuntimeDesc& settings, UnixMilliseconds now );
+        [[nodiscard]] expected<void> createStores( Desc& settings, UnixMilliseconds now );
         /** @brief 설정의 키트를 만들어 노드로 더합니다(모르는 키트 · 두 번 적은 키트 · 설정에 없는 필수 키트는 오류). */
         [[nodiscard]] expected<void> addKits( bool bReverseIndependentOrder );
-        [[nodiscard]] expected<void> startHost( OnlineServerRuntimeDesc& settings );
+        [[nodiscard]] expected<void> startHost( Desc& settings );
         [[nodiscard]] expected<void> registerServer( UnixMilliseconds now );
 
     private:

@@ -171,7 +171,7 @@ SW_TEST_CASE( LedgerTest, AuditStaysBalancedAfterJournalSweep )
                      sw::LedgerResult::Ok );
 
     sw::ServiceTTLRule        rule = sw::LedgerStore::makeJournalTTLRule( kRetention );
-    sw::ServiceTTLSweepReport sweepReport;
+    sw::ServiceTTLRule::SweepReport sweepReport;
     SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, grant._time + kRetention, 100, 100, sweepReport ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, sweepReport._deletedCount );
     sw::vector<sw::ServiceRecord> listJournal;
@@ -182,7 +182,7 @@ SW_TEST_CASE( LedgerTest, AuditStaysBalancedAfterJournalSweep )
     sw::LedgerAuditReport report;
     SW_REQUIRE_TRUE( sw::LedgerAuditReport::computeReport( database, report ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( report.isBalanced() );
-    const sw::LedgerAssetAudit* pGold = report.findAsset( sw::LedgerAssetID::parseOrEmpty( kGold ) );
+    const sw::LedgerAuditReport::AssetAudit* pGold = report.findAsset( sw::LedgerAssetID::parseOrEmpty( kGold ) );
     SW_REQUIRE_TRUE( pGold != nullptr );
     SW_EXPECT_EQUAL( int64( 100 ), pGold->_issued );
     SW_EXPECT_EQUAL( int64( 30 ), pGold->_burned );
@@ -226,7 +226,7 @@ SW_TEST_CASE( LedgerTest, AuditRefusesBalanceOfUnknownHolderType )
     SW_EXPECT_EQUAL( 0, report._negativeEscrowCount );
     SW_EXPECT_EQUAL( 0, report._debtBalanceCount );
     SW_EXPECT_FALSE( report.isBalanced() );
-    const sw::LedgerAssetAudit* pGold = report.findAsset( sw::LedgerAssetID::parseOrEmpty( kGold ) );
+    const sw::LedgerAuditReport::AssetAudit* pGold = report.findAsset( sw::LedgerAssetID::parseOrEmpty( kGold ) );
     SW_REQUIRE_TRUE( pGold != nullptr );
     SW_EXPECT_EQUAL( int64( 10 ), pGold->_held ); // 읽지 못한 레코드는 보유에 더하지 않는다
 }
@@ -317,7 +317,7 @@ SW_TEST_CASE( LedgerTest, DeletedAccountIsBurnedAndStaysBalanced )
     expectAuditBalanced( database );
     sw::LedgerAuditReport report;
     SW_REQUIRE_TRUE( sw::LedgerAuditReport::computeReport( database, report ) == sw::ServiceStoreResult::Ok );
-    const sw::LedgerAssetAudit* pGold = report.findAsset( sw::LedgerAssetID::parseOrEmpty( kGold ) );
+    const sw::LedgerAuditReport::AssetAudit* pGold = report.findAsset( sw::LedgerAssetID::parseOrEmpty( kGold ) );
     SW_REQUIRE_TRUE( pGold != nullptr );
     SW_EXPECT_EQUAL( int64( 5 ), pGold->_held ); // 빚은 메워졌고 Bob 만 남는다
 
@@ -330,7 +330,7 @@ SW_TEST_CASE( LedgerTest, DeletedAccountIsBurnedAndStaysBalanced )
 
     // 소각 분개도 TTL 색인 줄을 넣는다 — 기간 뒤 분개 쓸기가 소각 분개까지 지우고(이월에 공급 합, 내역도 함께) 묘비는 남긴다
     sw::ServiceTTLRule        rule = sw::LedgerStore::makeJournalTTLRule( sw::Duration::fromSeconds( 1 ) );
-    sw::ServiceTTLSweepReport sweepReport;
+    sw::ServiceTTLRule::SweepReport sweepReport;
     SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, sw::UnixMilliseconds{ 1700000010000ll }, 1000, 1000, sweepReport ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( sw::LedgerStore::getJournalTable() ) );
     SW_EXPECT_EQUAL( 0, database.countRecords( sw::LedgerStore::getHistoryTable() ) );

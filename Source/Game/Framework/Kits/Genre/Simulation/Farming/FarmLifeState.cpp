@@ -154,14 +154,14 @@ namespace sw
         return FarmLifeStateInternal::pickItem( listCandidate, random ).value_or( hashed_string{} );
     }
 
-    optional<FarmRockHit> FarmLifeState::hitRock( const FarmLifeCatalog& catalog, int32 day, uint32 seed )
+    optional<FarmLifeState::RockHit> FarmLifeState::hitRock( const FarmLifeCatalog& catalog, int32 day, uint32 seed )
     {
         const optional<hashed_string> ore = peekOre( catalog, day, seed );
         if ( ore.has_value() == false )
             return nullopt;
         DeterministicRandom32 ladder     = FarmLifeStateInternal::makeRandom( seed, FarmLifeStateInternal::kLadderSalt, static_cast<uint32>( day ), static_cast<uint32>( _mineFloor ) );
         const int32           ladderRock = ladder.nextInt( 0, catalog.getMine()._rocksPerFloor - 1 );
-        FarmRockHit           hit;
+        RockHit               hit;
         hit._ore = *ore;
         if ( _rocksBroken == ladderRock )
         {

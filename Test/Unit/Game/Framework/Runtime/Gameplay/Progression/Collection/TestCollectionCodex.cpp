@@ -21,8 +21,8 @@ SW_TEST_CASE( AdventureTomeTest, RecordsOnceAndCompletesTheRegionOnTheLastOne )
     const hashed_string seedA( "seed_a" );
     const hashed_string seedB( "seed_b" );
     const hashed_string region( "village" );
-    tome._listEntry.push_back( CodexEntry{ seedA, "우물" } );
-    tome._listEntry.push_back( CodexEntry{ seedB, "언덕" } );
+    tome._listEntry.push_back( CollectionCodex::Entry{ seedA, "우물" } );
+    tome._listEntry.push_back( CollectionCodex::Entry{ seedB, "언덕" } );
 
     SW_EXPECT_TRUE( tome.record( stats, seedA, region ) );
     SW_EXPECT_FALSE( tome.record( stats, seedA, region ) ); // 같은 것은 다시 세지 않는다

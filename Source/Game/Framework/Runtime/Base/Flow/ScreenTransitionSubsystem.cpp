@@ -10,10 +10,10 @@ namespace sw
     constexpr Duration kMinFadeDuration = Duration::fromMilliseconds( 1 );
 
     // ------------------------------------------------------------------------------
-    // 1) ScreenFade
+    // 1) ScreenTransitionSubsystem::Fade
     // ------------------------------------------------------------------------------
 
-    ScreenFade::ScreenFade()
+    ScreenTransitionSubsystem::Fade::Fade()
         : _duration{ kDefaultFadeDuration }
         , _elapsed{ 0.0f }
         , _alpha{ 0.0f }
@@ -21,7 +21,7 @@ namespace sw
     {
     }
 
-    void ScreenFade::beginFadeOut( Duration duration )
+    void ScreenTransitionSubsystem::Fade::beginFadeOut( Duration duration )
     {
         // 지금 어둡기에서 잇는다 - 까만 화면에서 새 전환을 걸어도(전환 액션이 또 전환을 건다) 밝아졌다 어두워지지 않는다.
         _phase    = FadePhase::FadingOut;
@@ -29,7 +29,7 @@ namespace sw
         _elapsed  = _alpha * _duration.toSecondsFloat32();
     }
 
-    void ScreenFade::beginFadeIn( Duration duration )
+    void ScreenTransitionSubsystem::Fade::beginFadeIn( Duration duration )
     {
         _phase    = FadePhase::FadingIn;
         _duration = duration < kMinFadeDuration ? kMinFadeDuration : duration;
@@ -37,7 +37,7 @@ namespace sw
         _alpha    = 1.0f;
     }
 
-    void ScreenFade::update( float32 deltaTime )
+    void ScreenTransitionSubsystem::Fade::update( float32 deltaTime )
     {
         if ( _phase == FadePhase::Idle )
             return;
@@ -85,7 +85,7 @@ namespace sw
     expected<void> ScreenTransitionSubsystem::beginTransition( Delegate<void()> onExecute, Duration fadeOutDuration, Duration fadeInDuration )
     {
         if ( _phase == FadePhase::FadingOut )
-            return unexpected( Error{ ErrorType::AlreadyExists, "a screen transition is fading out and its action has not run yet" } );
+            return unexpected( Error{ Error::Type::AlreadyExists, "a screen transition is fading out and its action has not run yet" } );
         _pendingAction         = std::move( onExecute );
         _pendingFadeInDuration = fadeInDuration;
         _phase                 = FadePhase::FadingOut;
@@ -142,6 +142,6 @@ namespace sw
     {
         _phase         = FadePhase::Idle;
         _pendingAction = nullptr;
-        _fade          = ScreenFade{};
+        _fade          = Fade{};
     }
 } // namespace sw

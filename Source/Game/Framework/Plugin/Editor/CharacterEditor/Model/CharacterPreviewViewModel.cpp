@@ -357,7 +357,7 @@ namespace sw::editor
 
     void CharacterPreviewViewModel::gatherPreview( Scene* pScene )
     {
-        CharacterPreviewViewState& state = _state;
+        State& state = _state;
         state._listSocketAxisLine.clear();
         state._listPenetrationLine.clear();
         state._listPickLine.clear();
@@ -542,17 +542,17 @@ namespace sw::editor
 
     void CharacterPreviewViewModel::gatherPenetrationPoints( const GameObject& body )
     {
-        using Internal                         = CharacterPreviewViewModelInternal;
-        const SceneComponent*  pScene          = body.getPrimarySceneComponent();
-        const FitCheckSummary& fit             = _document.getFit();
-        const bool             bHasPenetration = _document.hasFit() && fit.hasPenetration();
+        using Internal                                                   = CharacterPreviewViewModelInternal;
+        const SceneComponent*                            pScene          = body.getPrimarySceneComponent();
+        const CharacterEditorViewModel::FitCheckSummary& fit             = _document.getFit();
+        const bool                                       bHasPenetration = _document.hasFit() && fit.hasPenetration();
         if ( bHasPenetration == false || pScene == nullptr )
             return;
         // 피팅은 바인드 공간에서 풀므로 몸 오브젝트의 월드 변환으로 옮긴다. 십자 표시 하나가 정점 하나다(앞쪽 일부만 들고 있다).
         const float4x4       world = pScene->getWorldMatrix();
         EditorVisualizerLine prototype{};
         prototype._color = Internal::kPenetrationColor;
-        for ( const FitPenetrationSummary& penetration : fit._listPenetration )
+        for ( const CharacterEditorViewModel::FitCheckSummary::PenetrationSummary& penetration : fit._listPenetration )
         {
             for ( const float3& point : penetration._listPoint )
             {

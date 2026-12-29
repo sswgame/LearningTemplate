@@ -209,21 +209,21 @@ namespace
     };
 
     /** @brief 가짜 결제 다리입니다. 받은 요청과 마친 영수증을 기록하고, 낼 결과는 테스트가 넣습니다. */
-    class FakeBillingBridge final : public IStoreBillingBridge
+    class FakeBillingBridge final : public StorePurchaseFlow::IBillingBridge
     {
     public:
-        vector<StoreBillingRequest> _listRequest{};
-        vector<StoreBillingResult>  _listResult{};
+        vector<StorePurchaseFlow::IBillingBridge::Request> _listRequest{};
+        vector<StorePurchaseFlow::IBillingBridge::Result>  _listResult{};
         vector<string>              _listFinished{};
         uint8                       _bAvailable{ SW_TRUE };
 
         const utf8* getStoreName() const override { return "google"; }
-        bool        beginPurchase( const StoreBillingRequest& request ) override
+        bool        beginPurchase( const StorePurchaseFlow::IBillingBridge::Request& request ) override
         {
             _listRequest.push_back( request );
             return _bAvailable == SW_TRUE;
         }
-        void pollResults( vector<StoreBillingResult>& outListResult ) override
+        void pollResults( vector<StorePurchaseFlow::IBillingBridge::Result>& outListResult ) override
         {
             outListResult.insert( outListResult.end(), _listResult.begin(), _listResult.end() );
             _listResult.clear();
@@ -232,7 +232,7 @@ namespace
 
         void pushPurchased( string_view payload )
         {
-            StoreBillingResult& result = _listResult.emplace_back();
+            StorePurchaseFlow::IBillingBridge::Result& result = _listResult.emplace_back();
             result._status             = StoreBillingStatus::Purchased;
             result._receiptPayload     = string( payload );
         }
@@ -243,7 +243,7 @@ namespace
     {
         EconomyClientFixture        _client{};
         FakeBillingBridge           _bridge{};
-        vector<StorePurchaseReport> _listReport{};
+        vector<StorePurchaseFlow::Report> _listReport{};
         OfferCatalog                _offers{};
         StorePurchaseFlow           _flow;
 
@@ -254,7 +254,7 @@ namespace
                 R"(<OfferCatalog><Offer id="gem100" payAmount="1200"><Product store="google" id="gem100"/><Grant asset="cur.gem_paid" amount="100"/></Offer></OfferCatalog>)", "test" ) );
         }
 
-        void onReport( const StorePurchaseReport& report ) { _listReport.push_back( report ); }
+        void onReport( const StorePurchaseFlow::Report& report ) { _listReport.push_back( report ); }
 
         void poll()
         {
@@ -665,7 +665,7 @@ SW_TEST_CASE( StorePurchaseFlowTest, PendingRedeemRetriesWithTheSameKey )
     SW_EXPECT_TRUE( fixture._bridge._listFinished.empty() );
 
     fixture._client._service._reply._result = EconomyResult::Ok;
-    const StorePurchaseReport pending   = fixture._listReport[0];
+    const StorePurchaseFlow::Report pending = fixture._listReport[0];
     fixture._flow.retryRedeem( pending );
     fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 2 ), fixture._client._service._listKey.size() );
@@ -720,7 +720,7 @@ SW_TEST_CASE( StorePurchaseFlowTest, UnpaidResultsNeverReachTheServer )
     PurchaseFlowFixture fixture;
     for ( StoreBillingStatus status : { StoreBillingStatus::Cancelled, StoreBillingStatus::Failed, StoreBillingStatus::Pending } )
     {
-        StoreBillingResult& result = fixture._bridge._listResult.emplace_back();
+        StorePurchaseFlow::IBillingBridge::Result& result = fixture._bridge._listResult.emplace_back();
         result._status             = status;
         result._failureText        = "text";
     }

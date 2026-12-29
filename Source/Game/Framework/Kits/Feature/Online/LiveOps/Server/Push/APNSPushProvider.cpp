@@ -29,7 +29,7 @@ namespace sw
         };
     } // namespace
 
-    APNSPushProvider::APNSPushProvider( APNSPushSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
+    APNSPushProvider::APNSPushProvider( Settings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
         : _settings{ std::move( settings ) }
         , _providerToken{}
         , _deviceURLPrefix{}

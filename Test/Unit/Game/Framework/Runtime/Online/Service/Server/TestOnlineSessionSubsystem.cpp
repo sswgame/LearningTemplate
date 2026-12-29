@@ -153,7 +153,7 @@ SW_TEST_CASE_F( OnlineSessionSubsystemTest, FailedReconnectKeepsTheLiveConnectio
     SW_REQUIRE_TRUE( PropertySerializer::applyPropertyText( _settings, hashed_string( "_onlineTrustFile" ), "engine/missing/onlinesessionsubsystemtest_no_such_trust.pem" ) );
     const expected<void> reconnect = _session.connect();
     SW_REQUIRE_FALSE( reconnect.has_value() );
-    SW_EXPECT_TRUE( reconnect.error().type() == ErrorType::NotFound );
+    SW_EXPECT_TRUE( reconnect.error().type() == Error::Type::NotFound );
     SW_EXPECT_TRUE( _session.isReady() );
     _session.disconnect();
 }

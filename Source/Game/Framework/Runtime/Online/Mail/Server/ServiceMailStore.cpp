@@ -317,7 +317,7 @@ namespace sw
         return ServiceMailItemKey::makePrefix( accountID );
     }
 
-    ServiceMailStoreRecord ServiceMailStore::encodeRecord( const ServiceMailRecord& record )
+    ServiceMailStoreRecord ServiceMailStore::encodeRecord( const Record& record )
     {
         ServiceMailStoreRecord stored;
         stored._message           = record._message;
@@ -326,7 +326,7 @@ namespace sw
         return stored;
     }
 
-    bool ServiceMailStore::decodeRecord( const ServiceRecord& raw, ServiceMailRecord& outRecord )
+    bool ServiceMailStore::decodeRecord( const ServiceRecord& raw, Record& outRecord )
     {
         ServiceMailStoreRecord stored;
         if ( getMailTable().decode( raw, stored ) == false )

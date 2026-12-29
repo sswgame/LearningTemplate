@@ -73,9 +73,9 @@ namespace sw::editor
         void drawFrontMap();
 
     private:
-        ConquestMapEditModel   _model;
-        EditorPlaneCanvasState _mapState;     ///< 전선 지도의 끄는 손잡이
-        uint32                 _selectedSite; ///< 고른 거점의 번호
+        ConquestMapEditModel     _model;
+        EditorPlaneCanvas::State _mapState;     ///< 전선 지도의 끄는 손잡이
+        uint32                   _selectedSite; ///< 고른 거점의 번호
     };
 
     namespace
@@ -171,8 +171,8 @@ namespace sw::editor
             canvas.drawLine( float2{ front._x - pad, 0.0f }, float2{ front._y + pad, 0.0f }, ImGui::GetColorU32( ImGuiCol_PlotLines ), kFrontLineSize );
             for ( uint32 site = 0; site < static_cast<uint32>( listSite.size() ); ++site )
             {
-                const ConquestSiteDef&        def    = listSite[site];
-                const EditorPlaneHandleResult handle = canvas.drawHandle( static_cast<int32>( site ), float2{ def._x, 0.0f }, site == _selectedSite );
+                const ConquestSiteDef&                def    = listSite[site];
+                const EditorPlaneCanvas::HandleResult handle = canvas.drawHandle( static_cast<int32>( site ), float2{ def._x, 0.0f }, site == _selectedSite );
                 EditorAutomationTags::recordFormat( "conquestMap.site.%#", def._id.c_str() ); // 시나리오가 거점을 끈다
                 EditorWidgets::drawTooltip( def._id.c_str() );
                 canvas.drawCircle( float2{ handle._position._x, 0.0f }, def._captureRadius, ConquestMapPanelInternal::getOwnerColor( def._owner ) );

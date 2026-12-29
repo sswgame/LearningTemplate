@@ -31,38 +31,6 @@ namespace sw::editor
         Count,
     };
 
-    /** @brief 항목 하나입니다. */
-    struct AbilityCatalogEntry
-    {
-        string           _id{};    ///< id(큐는 태그)
-        int32            _element; ///< 원문의 원소 번호(`CatalogXMLText`). 읽을 때 채운다
-        AbilityEntryType _type{ AbilityEntryType::Effect };
-        bool             _bHasIssue{ false }; ///< 이 항목에 문제가 하나라도 있다. 문제를 모을 때 채운다(목록이 프레임마다 문제 표를 훑지 않게)
-    };
-
-    /** @brief 항목 사이의 참조 하나입니다. 원문의 어느 원소 · 속성에 적혔는지와 가리키는 곳입니다. */
-    struct AbilityCatalogReference
-    {
-        string           _attribute;      ///< 적힌 속성(`cost` · `cooldown` · `id` · `text` · `_base` · `tag`)
-        string           _label;          ///< 보일 이름(`cost`, `set ability`, `param damageEffect` …)
-        string           _targetID;       ///< 가리키는 id(물려받은 값 포함)
-        int32            _from;           ///< 쓰는 항목 번호
-        int32            _element;        ///< 값이 적힌(또는 적을) 원소 번호
-        optional<int32>  _target;         ///< 가리키는 항목 번호. 풀리지 않으면 비어 있다
-        AbilityEntryType _targetType;     ///< 가리켜야 할 종류
-        uint8            _bRequired  : 1; ///< 풀리지 않으면 로더가 경고 · 실패하는 참조
-        uint8            _bInherited : 1; ///< 이 항목이 적지 않고 `_base` 에서 물려받은 값
-
-        AbilityCatalogReference();
-    };
-
-    /** @brief 문제 하나입니다(현지화한 한 문장, 그 항목 옆에 보인다). */
-    struct AbilityCatalogIssue
-    {
-        string _message{};
-        int32  _entry; ///< 문제가 난 항목 번호(만들 때 채운다)
-    };
-
     /**
      * @class AbilityCatalogEditModel
      * @brief 파일 머리말 참고.
@@ -71,6 +39,38 @@ namespace sw::editor
     class AbilityCatalogEditModel
     {
     public:
+        /** @brief 항목 하나입니다. */
+        struct Entry
+        {
+            string           _id{};    ///< id(큐는 태그)
+            int32            _element; ///< 원문의 원소 번호(`CatalogXMLText`). 읽을 때 채운다
+            AbilityEntryType _type{ AbilityEntryType::Effect };
+            bool             _bHasIssue{ false }; ///< 이 항목에 문제가 하나라도 있다. 문제를 모을 때 채운다(목록이 프레임마다 문제 표를 훑지 않게)
+        };
+
+        /** @brief 항목 사이의 참조 하나입니다. 원문의 어느 원소 · 속성에 적혔는지와 가리키는 곳입니다. */
+        struct Reference
+        {
+            string           _attribute;      ///< 적힌 속성(`cost` · `cooldown` · `id` · `text` · `_base` · `tag`)
+            string           _label;          ///< 보일 이름(`cost`, `set ability`, `param damageEffect` …)
+            string           _targetID;       ///< 가리키는 id(물려받은 값 포함)
+            int32            _from;           ///< 쓰는 항목 번호
+            int32            _element;        ///< 값이 적힌(또는 적을) 원소 번호
+            optional<int32>  _target;         ///< 가리키는 항목 번호. 풀리지 않으면 비어 있다
+            AbilityEntryType _targetType;     ///< 가리켜야 할 종류
+            uint8            _bRequired  : 1; ///< 풀리지 않으면 로더가 경고 · 실패하는 참조
+            uint8            _bInherited : 1; ///< 이 항목이 적지 않고 `_base` 에서 물려받은 값
+
+            Reference();
+        };
+
+        /** @brief 문제 하나입니다(현지화한 한 문장, 그 항목 옆에 보인다). */
+        struct Issue
+        {
+            string _message{};
+            int32  _entry; ///< 문제가 난 항목 번호(만들 때 채운다)
+        };
+
         /**
          * @brief 문서의 되돌리기를 @p stack(어빌리티 카탈로그 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다.
          * @param pInheritanceSource 항목 `_base` 의 부모 파일을 읽는 곳입니다(창의 읽기 자리). 없으면 원문만 봅니다. 소유하지 않습니다.
@@ -92,9 +92,9 @@ namespace sw::editor
         /** @brief 원문이 바뀐 뒤 항목과 참조를 다시 만듭니다. 편집 명령은 스스로 부르고, 되돌리기 · 다시 하기는 문서의 적용 콜백(`CatalogDocument::setUndoAppliedDelegate`)이 부른다. */
         void rebuild();
 
-        const vector<AbilityCatalogEntry>&     getEntries() const { return _listEntry; }
-        const vector<AbilityCatalogReference>& getReferences() const { return _listReference; }
-        const vector<AbilityCatalogIssue>&     getIssues() const { return _listIssue; }
+        const vector<Entry>&     getEntries() const { return _listEntry; }
+        const vector<Reference>& getReferences() const { return _listReference; }
+        const vector<Issue>&     getIssues() const { return _listIssue; }
         /** @brief 종류의 원소 이름입니다(`AbilityEffect` …). */
         static const utf8* getElementName( AbilityEntryType type );
         /** @brief 어빌리티가 이펙트 id 로 가리키는 비용 · 쿨다운의 속성 이름입니다(`AbilityParams` 의 칸). 창은 그 런타임 헤더를 include 할 수 없어 여기서 받는다. */
@@ -141,10 +141,10 @@ namespace sw::editor
         optional<int32> findEntry( AbilityEntryType type, string_view id ) const;
 
     private:
-        CatalogFileSession              _session;
-        vector<AbilityCatalogEntry>     _listEntry;
-        vector<AbilityCatalogReference> _listReference;
-        vector<AbilityCatalogIssue>     _listIssue;
+        CatalogFileSession _session;
+        vector<Entry>      _listEntry;
+        vector<Reference>  _listReference;
+        vector<Issue>      _listIssue;
         /** @brief 종류마다 id → 처음 나온 항목 번호입니다(`collectEntries` 가 채운다). 참조 · 겹친 id 검사가 항목마다 목록을 훑지 않게 한다. */
         EnumArray<AbilityEntryType, unordered_map<string, int32>> _arrMapEntryByID;
     };

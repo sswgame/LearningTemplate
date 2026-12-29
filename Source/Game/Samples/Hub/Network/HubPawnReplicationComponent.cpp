@@ -359,7 +359,7 @@ namespace sw
         const GameObject*          pControllerObject = manager.resolveGameObject( pawn._remoteController );
         RemoteControllerComponent* pRemote           = pControllerObject != nullptr ? pControllerObject->getComponent<RemoteControllerComponent>() : nullptr;
         HubPawnState               state             = captureState( manager, *pObject );
-        HubPawnInput               input;
+        Input                      input;
         const optional<uint32>     lastTick = pawn.pollIntents( _session.getServer(), _tick, input._intent, input._pawnNetObjectID, _listClaimScratch, [&]( uint32 inputTick, const optional<int64>& previousFloorTick )
         {
             input._inputTick       = inputTick;
@@ -528,7 +528,7 @@ namespace sw
         const uint32         netObjectID = makePawnNetObjectID( _localAvatarID, before._mountNumber );
         const GameObject*    pControlled = before._mountNumber != 0 ? manager.resolveGameObject( _listMount[before._mountNumber - 1u] ) : &pawnObject;
         const PawnComponent* pPawn       = pControlled != nullptr ? pControlled->getComponent<PawnComponent>() : nullptr;
-        HubPawnInput         input       = pPawn != nullptr ? takeInput( *pPawn, netObjectID ) : HubPawnInput{};
+        Input                input       = pPawn != nullptr ? takeInput( *pPawn, netObjectID ) : Input{};
         input._inputTick                 = _tick;
         if ( _session.getClient().sendIntent( _tick, input._intent, {}, input._pawnNetObjectID ) == false )
             SW_LOG_WARNING_ID( "Hub.PawnInputNotSent", "[Hub] the intent of tick %# was not sent", _tick );
@@ -548,7 +548,7 @@ namespace sw
             const PredictionReconcileResult result = _predictedPawn.reconcile(
                 pOwner->_inputTick, serverState, current, []( const HubPawnState& state )
             { return Internal::getPosition( state )._value; },
-                [this, &manager, &hub, &pawnObject]( const HubPawnState& state, const HubPawnInput& tickInput )
+                [this, &manager, &hub, &pawnObject]( const HubPawnState& state, const Input& tickInput )
             { return simulateTick( manager, hub, pawnObject, state, tickInput, _localAvatarID, CharacterMotionPass::Replay ); },
                 [this]( const HubPawnState& left, const HubPawnState& right )
             { return isClose( left, right, _net._reconcileTolerance ); } );
@@ -592,10 +592,10 @@ namespace sw
         _predictedPawn.collectTriggers( controlledPawn.getIntent()._listTrigger );
     }
 
-    HubPawnInput HubPawnReplicationComponent::takeInput( const PawnComponent& controlledPawn, uint32 pawnNetObjectID )
+    HubPawnReplicationComponent::Input HubPawnReplicationComponent::takeInput( const PawnComponent& controlledPawn, uint32 pawnNetObjectID )
     {
-        const bool   bSamePawn = _pendingPawnNetObjectID == pawnNetObjectID;
-        HubPawnInput input;
+        const bool bSamePawn = _pendingPawnNetObjectID == pawnNetObjectID;
+        Input      input;
         input._pawnNetObjectID = pawnNetObjectID;
         input._intent          = controlledPawn.getIntent();
         input._intent._listTrigger.clear();
@@ -643,8 +643,8 @@ namespace sw
         {
             if ( netObjectID == _localAvatarID )
                 continue;
-            const bool                                  bMount = netObjectID >= kMountNetObjectIDBase && netObjectID - kMountNetObjectIDBase < kMaxMount;
-            const optional<NetStateSample<HubPawnPose>> sample = _session.getClient().sampleState<HubPawnPose>( netObjectID, bMount ? HubNetTypeTable::get<HubMountNetType>() : HubNetTypeTable::get<HubPawnNetType>() );
+            const bool                                                     bMount = netObjectID >= kMountNetObjectIDBase && netObjectID - kMountNetObjectIDBase < kMaxMount;
+            const optional<ReplicationClient::NetStateSample<HubPawnPose>> sample = _session.getClient().sampleState<HubPawnPose>( netObjectID, bMount ? HubNetTypeTable::get<HubMountNetType>() : HubNetTypeTable::get<HubPawnNetType>() );
             if ( sample.has_value() == false )
                 continue;
             const HubPawnPose& from  = sample->_from;
@@ -714,7 +714,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 공용
     // ------------------------------------------------------------------------------
-    HubPawnState HubPawnReplicationComponent::simulateTick( GameObjectManager& manager, const HubSimulationComponent& hub, GameObject& pawnObject, const HubPawnState& state, const HubPawnInput& input,
+    HubPawnState HubPawnReplicationComponent::simulateTick( GameObjectManager& manager, const HubSimulationComponent& hub, GameObject& pawnObject, const HubPawnState& state, const Input& input,
                                                             uint32 avatarID, CharacterMotionPass pass, const optional<int64>& fromFloorTick ) const
     {
         const WorldOrigin&    origin    = manager.getWorldOrigin();

@@ -68,7 +68,7 @@ namespace
 
     MailboxServiceResult claim( MemoryServiceDatabase& database, uint64 accountID, const string& mailKey, const ILedgerPolicy& policy )
     {
-        MailboxClaimInput input;
+        MailboxStoreLogic::ClaimInput input;
         input._mailKey          = mailKey;
         input._accountID        = accountID;
         input._now              = kNow + Duration::fromMilliseconds( 1000 );
@@ -225,7 +225,7 @@ namespace
 
         MailboxServiceResult send( const MailboxParcelRequest& request, uint64 key, int32 lossRoll = 999 )
         {
-            const MailboxParcelInput input{ _policy, _nameIndex, &_blocks, kSender, 1, key, kNow, lossRoll };
+            const MailboxStoreLogic::ParcelInput input{ _policy, _nameIndex, &_blocks, kSender, 1, key, kNow, lossRoll };
             MailboxParcelReply       reply;
             return MailboxStoreLogic::sendParcel( _database, request, input, _ledgerPolicy, reply );
         }
@@ -239,7 +239,7 @@ namespace
 
         MailboxServiceResult claimAt( uint64 accountID, const string& mailKey, UnixMilliseconds now )
         {
-            MailboxClaimInput input;
+            MailboxStoreLogic::ClaimInput input;
             input._mailKey          = mailKey;
             input._accountID        = accountID;
             input._now              = now;
@@ -251,9 +251,9 @@ namespace
 
     constexpr const utf8* kEquipment = test::OpenLedgerPolicy::kInstanceOnlyAsset;
 
-    MailboxClaimInput makeEquipmentClaim( const string& mailKey, MailboxMailType type, uint64 issueSeed )
+    MailboxStoreLogic::ClaimInput makeEquipmentClaim( const string& mailKey, MailboxMailType type, uint64 issueSeed )
     {
-        MailboxClaimInput input;
+        MailboxStoreLogic::ClaimInput input;
         input._mailKey          = mailKey;
         input._type             = type;
         input._accountID        = kRecipient;
@@ -263,7 +263,7 @@ namespace
         return input;
     }
 
-    MailboxServiceResult claimEquipment( IServiceStoreConnection& connection, const MailboxClaimInput& input )
+    MailboxServiceResult claimEquipment( IServiceStoreConnection& connection, const MailboxStoreLogic::ClaimInput& input )
     {
         MailboxClaimReply reply;
         return MailboxStoreLogic::claim( connection, input, test::OpenLedgerPolicy::get(), reply );
@@ -283,7 +283,7 @@ namespace
     class RivalClaimConnection final : public IServiceStoreConnection
     {
     public:
-        RivalClaimConnection( MemoryServiceDatabase& database, MailboxClaimInput rival )
+        RivalClaimConnection( MemoryServiceDatabase& database, MailboxStoreLogic::ClaimInput rival )
             : _database{ database }
             , _rival{ std::move( rival ) }
         {
@@ -308,7 +308,7 @@ namespace
 
     private:
         MemoryServiceDatabase& _database;
-        MailboxClaimInput      _rival;
+        MailboxStoreLogic::ClaimInput _rival;
         int32                  _cutCount{ 0 };
     };
 } // namespace
@@ -406,7 +406,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimedMailDeleteAndMissingRetention )
     MemoryServiceDatabase database;
     const FixedCapPolicy  policy{ 0 };
     const string          mailKey = sendReward( database, "reward.delete", "gold", 3 );
-    MailboxClaimInput     input;
+    MailboxStoreLogic::ClaimInput input;
     input._mailKey   = mailKey;
     input._accountID = kRecipient;
     input._now       = kNow + Duration::fromMilliseconds( 1000 );
@@ -567,7 +567,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, CampaignEndedBetweenReadAndCommitIsNotPaid 
     SW_REQUIRE_TRUE( database.commit( create ) == ServiceStoreResult::Ok );
 
     CampaignEndingConnection connection( database );
-    MailboxClaimInput        input;
+    MailboxStoreLogic::ClaimInput input;
     input._mailKey          = MailboxCampaignMailKey{ kCampaignID }.str();
     input._type             = MailboxMailType::Campaign;
     input._accountID        = kRecipient;
@@ -616,7 +616,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ParcelRefusalsMoveNothing )
     fixture._blocks._bReadFails = false;
 
     const NoTransferPolicy   paidOnly;
-    const MailboxParcelInput input{ fixture._policy, fixture._nameIndex, nullptr, kSender, 1, 7, kNow, 999 };
+    const MailboxStoreLogic::ParcelInput input{ fixture._policy, fixture._nameIndex, nullptr, kSender, 1, 7, kNow, 999 };
     MailboxParcelReply       reply;
     SW_EXPECT_TRUE( MailboxStoreLogic::sendParcel( fixture._database, ParcelFixture::makeRequest( "pal", 1 ), input, paidOnly, reply ) == MailboxResult::NotTradable );
     SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database ) );

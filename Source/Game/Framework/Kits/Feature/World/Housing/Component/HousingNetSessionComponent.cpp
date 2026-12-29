@@ -44,7 +44,7 @@ namespace sw
         INetMessageHandler* pHandler = &_client;
         if ( isServer() )
         {
-            HousingServerDesc config;
+            HousingReplicationServer::Desc config;
             config._maxRequestsPerTick = _maxRequestsPerTick;
             config._callerLocator      = _callerLocator;
             if ( _server.initialize( link._pPeers, config ) == false )

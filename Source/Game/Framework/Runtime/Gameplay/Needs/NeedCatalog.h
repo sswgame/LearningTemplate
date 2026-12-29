@@ -54,7 +54,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string _input{}; ///< `NeedEnvironment` 의 이름(cold · heat · darkness …)
+        hashed_string _input{}; ///< `NeedSet::Environment` 의 이름(cold · heat · darkness …)
         PROPERTY( Required )
         float32 _rate{ 0.0f }; ///< 환경 값 1 당 시간 단위당 깎는 양
         PROPERTY()

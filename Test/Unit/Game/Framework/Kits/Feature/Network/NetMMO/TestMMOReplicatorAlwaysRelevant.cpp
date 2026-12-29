@@ -33,7 +33,7 @@ namespace
         static constexpr uint32 kFillerBase  = 10000; ///< 일반 복제 객체 id 시작 — 관찰자(1000 · 1001) · 후보 id 와 겹치면 setNetObject 가 관찰자를 일반 복제 객체 자리로 옮긴다
 
         /** @brief 파티원은 연결 0 에게만 보이게 하고 호출 수를 셉니다. 작업 스레드를 주지 않으므로 한 스레드에서만 불린다. */
-        class CountingPartyPolicy : public IMMOInterestPolicy
+        class CountingPartyPolicy : public MMOReplicator::IInterestPolicy
         {
         public:
             mutable uint64 _callCount{ 0 };

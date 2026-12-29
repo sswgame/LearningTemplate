@@ -55,14 +55,6 @@ namespace sw
         bool isSocketBound() const { return _type == AppearancePartType::SocketPrefab || _type == AppearancePartType::Sprite || ( _type == AppearancePartType::Skinned && _bDeforms == SW_FALSE ); }
     };
 
-    /** @brief 모프 가중치 하나입니다. 주인이 비어 있으면 몸입니다. */
-    struct ResolvedMorph
-    {
-        hashed_string _owner{};
-        hashed_string _name{};
-        float32       _weight{ 0.0f };
-    };
-
     /** @brief 머티리얼 값이 적용되는 대상입니다. */
     ENUM()
     enum class ResolvedMaterialTarget : uint8
@@ -80,30 +72,6 @@ namespace sw
         Vector,     ///< float4. 머티리얼의 Float2 · Float3 · Float4 · Color 매개변수에 쓴다.
     };
 
-    /**
-     * @brief 머티리얼 값 하나입니다. `_part` 가 비어 있으면 주인의 모든 부품에, `_section` 이 비어 있으면 부품의 모든 구간에 적용합니다.
-     * @details 구간은 메시 구간 이름(`AppearanceSectionDef::_name`)이다. 병합한 부품도 원본 구간 이름으로 짚는다 — 합친 구간 이름은 조립이 만든 것이라 데이터가 알 수 없다.
-     */
-    struct ResolvedMaterialValue
-    {
-        float4                 _value{};
-        ResolvedMaterialShape  _shape{ ResolvedMaterialShape::Vector };
-        hashed_string          _owner{};
-        hashed_string          _part{};
-        hashed_string          _section{};
-        hashed_string          _name{};
-        int32                  _channel{ 0 };
-        ResolvedMaterialTarget _target{ ResolvedMaterialTarget::Parameter };
-    };
-
-    /** @brief 본 비율 보정 값 하나(`BoneProportion` 대상 이름)입니다. */
-    struct ResolvedBoneProportion
-    {
-        hashed_string _owner{};
-        hashed_string _name{};
-        float32       _value{ 0.0f };
-    };
-
     /** @brief 굽기에 넘길 피부 층 하나입니다. 종류의 값(마스크 · 섞기 · 덮어쓰기 · 경계)과 고른 값(전송 정밀도, 견본으로 맞춘 색)을 합친 것입니다. */
     struct ResolvedSkinLayer
     {
@@ -118,24 +86,6 @@ namespace sw
         float32        _smearResistance{ 0.0f };
         SkinLayerBlend _blend{ SkinLayerBlend::Normal };
         uint8          _bPlaceable{ SW_FALSE };
-    };
-
-    /** @brief 꾸미기 부착물 하나(조준경, 보석, 데칼)입니다. 소켓은 한 이름 공간 안의 이름입니다(`MainHand.Rail`). */
-    struct ResolvedAttachment
-    {
-        AppearancePlacement _placement{};
-        hashed_string       _owner{};
-        hashed_string       _parameter{};
-        hashed_string       _option{};
-        hashed_string       _asset{};
-    };
-
-    /** @brief 소켓 이름 공간의 출처 하나입니다. 이 부품의 소켓 에셋 이름 앞에 `<_owner>.` 를 붙여서 이름 공간에 넣습니다. 주인이 비어 있으면 몸 소켓 이름을 그대로 씁니다. */
-    struct ResolvedSocketSource
-    {
-        hashed_string _owner{};
-        hashed_string _partName{};
-        hashed_string _socketSet{};
     };
 
     /** @brief 떨어져 나간 부품입니다. 부착을 해제하고 물리로 넘길 대상(소켓 부착 컴포넌트의 ReleasedPhysics)과 충격 힌트를 담습니다. */
@@ -162,22 +112,6 @@ namespace sw
         Output,
     };
 
-    /** @brief 설명 한 항목입니다. 무엇(규칙 id, 세트 id, 슬롯)이 무엇을 했는지 담으며, 편집 창의 "왜 이렇게 보이나" 에 씁니다. */
-    struct AppearanceTraceEntry
-    {
-        string              _message{};
-        hashed_string       _source{};
-        AppearanceTraceStep _step{ AppearanceTraceStep::Output };
-    };
-
-    /** @brief 규칙이 숨긴 것 하나입니다(`<Hide target part>` — 부품이 비면 그 주인 전체). 같은 것을 여럿이 숨기면 우선순위가 가장 높은 규칙 하나만 남는다. */
-    struct ResolvedHiddenPart
-    {
-        hashed_string _owner{};
-        hashed_string _part{};
-        hashed_string _rule{};
-    };
-
     /**
      * @brief 슬롯 하나에 낀 아이템입니다. 부품을 내지 않는 아이템(몸 채널만 바꾸는 굽 신발)도 들고, 숨긴 아이템도 낀 것이다.
      *        해석 결과(`ResolvedAppearance::_listSlotItem`)와 컴포넌트의 슬롯 덮어쓰기(`CharacterAppearanceComponent::setSlotItem`)가 함께 쓴다.
@@ -195,20 +129,86 @@ namespace sw
      */
     struct SW_GAME_API ResolvedAppearance
     {
+        /** @brief 모프 가중치 하나입니다. 주인이 비어 있으면 몸입니다. */
+        struct Morph
+        {
+            hashed_string _owner{};
+            hashed_string _name{};
+            float32       _weight{ 0.0f };
+        };
+
+        /**
+         * @brief 머티리얼 값 하나입니다. `_part` 가 비어 있으면 주인의 모든 부품에, `_section` 이 비어 있으면 부품의 모든 구간에 적용합니다.
+         * @details 구간은 메시 구간 이름(`AppearanceSectionDef::_name`)이다. 병합한 부품도 원본 구간 이름으로 짚는다 — 합친 구간 이름은 조립이 만든 것이라 데이터가 알 수 없다.
+         */
+        struct MaterialValue
+        {
+            float4                 _value{};
+            ResolvedMaterialShape  _shape{ ResolvedMaterialShape::Vector };
+            hashed_string          _owner{};
+            hashed_string          _part{};
+            hashed_string          _section{};
+            hashed_string          _name{};
+            int32                  _channel{ 0 };
+            ResolvedMaterialTarget _target{ ResolvedMaterialTarget::Parameter };
+        };
+
+        /** @brief 본 비율 보정 값 하나(`BoneProportion` 대상 이름)입니다. */
+        struct ResolvedBoneProportion
+        {
+            hashed_string _owner{};
+            hashed_string _name{};
+            float32       _value{ 0.0f };
+        };
+
+        /** @brief 꾸미기 부착물 하나(조준경, 보석, 데칼)입니다. 소켓은 한 이름 공간 안의 이름입니다(`MainHand.Rail`). */
+        struct Attachment
+        {
+            AppearancePlacement _placement{};
+            hashed_string       _owner{};
+            hashed_string       _parameter{};
+            hashed_string       _option{};
+            hashed_string       _asset{};
+        };
+
+        /** @brief 소켓 이름 공간의 출처 하나입니다. 이 부품의 소켓 에셋 이름 앞에 `<_owner>.` 를 붙여서 이름 공간에 넣습니다. 주인이 비어 있으면 몸 소켓 이름을 그대로 씁니다. */
+        struct SocketSource
+        {
+            hashed_string _owner{};
+            hashed_string _partName{};
+            hashed_string _socketSet{};
+        };
+
+        /** @brief 설명 한 항목입니다. 무엇(규칙 id, 세트 id, 슬롯)이 무엇을 했는지 담으며, 편집 창의 "왜 이렇게 보이나" 에 씁니다. */
+        struct TraceEntry
+        {
+            string              _message{};
+            hashed_string       _source{};
+            AppearanceTraceStep _step{ AppearanceTraceStep::Output };
+        };
+
+        /** @brief 규칙이 숨긴 것 하나입니다(`<Hide target part>` — 부품이 비면 그 주인 전체). 같은 것을 여럿이 숨기면 우선순위가 가장 높은 규칙 하나만 남는다. */
+        struct HiddenPart
+        {
+            hashed_string _owner{};
+            hashed_string _part{};
+            hashed_string _rule{};
+        };
+
         vector<ResolvedPart>             _listPart{};
-        vector<ResolvedMorph>            _listMorph{};
-        vector<ResolvedMaterialValue>    _listMaterialValue{};
+        vector<Morph>                    _listMorph{};
+        vector<MaterialValue>            _listMaterialValue{};
         vector<ResolvedBoneProportion>   _listBoneProportion{};
-        vector<ResolvedAttachment>       _listAttachment{};
-        vector<ResolvedSocketSource>     _listSocketSource{};
+        vector<Attachment>               _listAttachment{};
+        vector<SocketSource>             _listSocketSource{};
         vector<AppearanceSocketOverride> _listSocketOverride{};
         vector<ResolvedDetachedPart>     _listDetachedPart{};
         vector<ResolvedSkinLayer>        _listSkinLayer{}; ///< 그릴 피부 층(숨긴 층 · 모르는 층은 빠진다) — 굽기 순서
         vector<hashed_string>            _listHiddenRegion{};
-        vector<ResolvedHiddenPart>       _listHiddenByRule{};    ///< 규칙이 숨긴 주인 · 부품과 그 규칙(숨긴 이유 — 감시 값 · 편집 창). 결과 부품 목록에는 숨긴 것이 없다
+        vector<HiddenPart>               _listHiddenByRule{};    ///< 규칙이 숨긴 주인 · 부품과 그 규칙(숨긴 이유 — 감시 값 · 편집 창). 결과 부품 목록에는 숨긴 것이 없다
         vector<AppearanceSlotItem>       _listSlotItem{};        ///< 슬롯 표 순서로 낀 아이템(장비 덮어쓰기 뒤). 부품에서 아이템을 찾으면 부품 없는 아이템이 빈 슬롯으로 보인다
         vector<hashed_string>            _listMaterialChannel{}; ///< 나온 부품의 머티리얼이 받은 몸 채널(`<ChannelMaterial>`) — 체형 축 데이터가 모르는 채널이어도 오류가 아니다
-        vector<AppearanceTraceEntry>     _listTrace{};
+        vector<TraceEntry>               _listTrace{};
         hashed_string                    _presetID{};
         hashed_string                    _bodyType{};
         hashed_string                    _bodyShape{};
@@ -217,10 +217,10 @@ namespace sw
         uint64                           _hash{ 0 };
         uint64                           _meshHash{ 0 };
 
-        const ResolvedPart*  findPart( const hashed_string& owner, const hashed_string& partName ) const;
-        bool                 hasOwner( const hashed_string& owner ) const;
-        bool                 isRegionHidden( const hashed_string& region ) const;
-        const ResolvedMorph* findMorph( const hashed_string& owner, const hashed_string& name ) const;
+        const ResolvedPart* findPart( const hashed_string& owner, const hashed_string& partName ) const;
+        bool                hasOwner( const hashed_string& owner ) const;
+        bool                isRegionHidden( const hashed_string& region ) const;
+        const Morph*        findMorph( const hashed_string& owner, const hashed_string& name ) const;
         /** @brief 주인 @p owner 의 부품 @p partName 을 숨긴 규칙 id 입니다(주인 전체를 숨긴 규칙 포함). 규칙이 숨기지 않았으면 빈 이름입니다. */
         hashed_string findHidingRule( const hashed_string& owner, const hashed_string& partName ) const;
         /** @brief @p slot 에 낀 아이템입니다. 빈 슬롯이면 빈 이름입니다. */

@@ -37,8 +37,8 @@ namespace sw
                 }
                 for ( const string& driverName : outListDriverName )
                 {
-                    vector<SQLMigration> listMigration;
-                    const expected<void> loaded = SQLMigrationRunner::loadMigrations( folder, driverName, listMigration );
+                    vector<SQLMigrationRunner::Migration> listMigration;
+                    const expected<void>                  loaded = SQLMigrationRunner::loadMigrations( folder, driverName, listMigration );
                     if ( loaded.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "SQLMigrationListDataType.SQLMigrationList2", "SQL migration list '%#' (%#): %#", assetID.c_str(), driverName.c_str(), loaded.error() );
@@ -51,5 +51,5 @@ namespace sw
     } // namespace
 
     /** @brief SQL 마이그레이션 목록의 데이터 파일 종류입니다(스키마 테스트가 이 줄로 `common/sql/<폴더>/migrations.xml` 을 읽습니다). */
-    SW_ASSET_TYPE( SQLMigrationList, AssetTypeDesc::makeDataFile( "sqlmigrations", AssetPathRule{ "common/sql/", {}, "/migrations.xml" }, AssetTypeLoader::with<vector<string>, &SQLMigrationListDataRegistrationInternal::load>() ) );
+    SW_ASSET_TYPE( SQLMigrationList, AssetTypeDesc::makeDataFile( "sqlmigrations", AssetTypeDesc::PathRule{ "common/sql/", {}, "/migrations.xml" }, AssetTypeLoader::with<vector<string>, &SQLMigrationListDataRegistrationInternal::load>() ) );
 } // namespace sw

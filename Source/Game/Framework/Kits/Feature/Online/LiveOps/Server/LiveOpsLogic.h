@@ -36,16 +36,6 @@ namespace sw
     class RemoteConfig;
     class ServerBus;
 
-    /** @brief 빌려 쓰는 객체들과 서버 설정(`LiveOpsKitConfig`)에서 온 시간입니다. 객체는 로직보다 오래 살아야 합니다. */
-    struct LiveOpsDependencies
-    {
-        ServiceStore*       _pStore{ nullptr };        ///< 필수
-        ServerBus*          _pBus{ nullptr };          ///< 서버가 한 대이면 null 이다. 바꾼 뒤 알리기만 하며, 받기는 바인딩이 구독한다
-        const RemoteConfig* _pRemoteConfig{ nullptr }; ///< null 이면 '@' 값은 그대로 두고 긴급 스위치도 없다
-        Duration            _eventReloadPeriod{};      ///< 필수. 정의를 다시 읽는 주기
-        Duration            _eventStartGrace{};        ///< 필수. 열린 지 이만큼 안에 처음 본 창만 시작으로 알린다
-    };
-
     /**
      * @brief 라이브 이벤트 시작 푸시의 약속입니다(OnlineKits G5). 서버와 앱이 같은 이름을 씁니다.
      * @details 이벤트 매개변수에 `push.title` · `push.body`(현지화 키, 원격 설정 `@키` 가능)가 있으면 이벤트가 열릴 때 지역 토픽으로 한 번 보낸다. `push.link` 는 앱이 열 화면이다.
@@ -99,13 +89,23 @@ namespace sw
     class SW_KIT_SERVER_API LiveOpsLogic final : public ILiveEventControl
     {
     public:
+        /** @brief 빌려 쓰는 객체들과 서버 설정(`LiveOpsKitConfig`)에서 온 시간입니다. 객체는 로직보다 오래 살아야 합니다. */
+        struct Dependencies
+        {
+            ServiceStore*       _pStore{ nullptr };        ///< 필수
+            ServerBus*          _pBus{ nullptr };          ///< 서버가 한 대이면 null 이다. 바꾼 뒤 알리기만 하며, 받기는 바인딩이 구독한다
+            const RemoteConfig* _pRemoteConfig{ nullptr }; ///< null 이면 '@' 값은 그대로 두고 긴급 스위치도 없다
+            Duration            _eventReloadPeriod{};      ///< 필수. 정의를 다시 읽는 주기
+            Duration            _eventStartGrace{};        ///< 필수. 열린 지 이만큼 안에 처음 본 창만 시작으로 알린다
+        };
+
         LiveOpsLogic();
         ~LiveOpsLogic() override;
 
         LiveOpsLogic( const LiveOpsLogic& )            = delete;
         LiveOpsLogic& operator=( const LiveOpsLogic& ) = delete;
 
-        void initialize( const LiveOpsDependencies& dependencies );
+        void initialize( const Dependencies& dependencies );
         /** @brief 맡긴 저장소 작업은 저장소의 `shutdown` 과 `pollCompletions` 가 회수합니다. 이 객체는 그때까지 살아 있어야 합니다. */
         void shutdown();
         /** @brief 주기적인 다시 읽기와 경계 판정을 합니다. 저장소 완료는 호스트(또는 서버 루프)가 비웁니다. */
@@ -116,7 +116,7 @@ namespace sw
         [[nodiscard]] bool takeStateChange();
         /**
          * @brief 지난번 이후 새로 열린 이벤트 창 중 시작 푸시를 달아 둔 것(`push.title` 또는 `push.body`)을 @p outListStart 뒤에 붙이고 비웁니다.
-         * @details 열린 지 `LiveOpsDependencies::_eventStartGrace` 가 지난 창은 알리지 않는다 — 서버가 다시 떠서 이미 열려 있던 이벤트를 새로 알리지 않는다.
+         * @details 열린 지 `Dependencies::_eventStartGrace` 가 지난 창은 알리지 않는다 — 서버가 다시 떠서 이미 열려 있던 이벤트를 새로 알리지 않는다.
          *          같은 창을 서버 여럿이 보지 않게 하는 일은 부르는 쪽이다(발송기의 `notifyTopicOnce`).
          */
         void takeStartedEvents( vector<LiveEventStart>& outListStart );
@@ -166,7 +166,7 @@ namespace sw
         vector<OpenEventSpan>                   _listOpenScratch;   ///< `collectStarts` 가 이번 판정을 쌓는 자리다(끝에 `_listOpenEventSpan` 와 바꿔 용량을 이어 쓴다)
         EventBuffer<LiveEventStart>             _startedBuffer;
         ServiceAuditedWriteQueue<LiveOpsResult> _writeQueue;
-        LiveOpsDependencies                     _dependencies;
+        Dependencies                            _dependencies;
         uint64                                  _lastOpenHash;
         ServicePeriodicJob                      _reloadJob; ///< 다시 읽기 일정(요청 · 주기 · 읽는 중)
         ServiceStoreTracker                     _store;     ///< 저장소에 맡긴 일의 앞이다

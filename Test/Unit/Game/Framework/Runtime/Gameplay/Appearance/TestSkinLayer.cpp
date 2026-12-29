@@ -94,7 +94,7 @@ namespace
             {
                 bytes.push_back( static_cast<uint8>( ( crc >> ( byteIndex * 8 ) ) & 0xffu ) );
             }
-            return Base64Util::encode( bytes.data(), bytes.size(), Base64Alphabet::URLSafe );
+            return Base64Util::encode( bytes.data(), bytes.size(), Base64Util::Alphabet::URLSafe );
         }
     };
 } // namespace
@@ -124,19 +124,19 @@ SW_TEST_CASE( SkinLayerTest, LayerOrderAndMaterialOverrides )
     SkinSurfaceSample base;
     base._albedo    = float3{ 0.6f, 0.5f, 0.4f };
     base._roughness = 0.6f;
-    SkinLayerSample red;
+    SkinSurfaceSample::LayerSample red;
     red._color    = float4{ 1.0f, 0.0f, 0.0f, 1.0f };
     red._coverage = 1.0f;
-    SkinLayerSample shadow;
+    SkinSurfaceSample::LayerSample shadow;
     shadow._color                            = float4{ 0.5f, 0.5f, 0.5f, 1.0f };
     shadow._coverage                         = 1.0f;
     shadow._blend                            = SkinLayerBlend::Multiply;
     shadow._roughness                        = 0.1f;
     shadow._roughnessWeight                  = 0.5f;
-    const SkinLayerSample   arrRedFirst[]    = { red, shadow };
-    const SkinLayerSample   arrShadowFirst[] = { shadow, red };
-    const SkinSurfaceSample redFirst         = base.composite( span<const SkinLayerSample>( arrRedFirst, 2 ) );
-    const SkinSurfaceSample shadowFirst      = base.composite( span<const SkinLayerSample>( arrShadowFirst, 2 ) );
+    const SkinSurfaceSample::LayerSample arrRedFirst[]    = { red, shadow };
+    const SkinSurfaceSample::LayerSample arrShadowFirst[] = { shadow, red };
+    const SkinSurfaceSample              redFirst         = base.composite( span<const SkinSurfaceSample::LayerSample>( arrRedFirst, 2 ) );
+    const SkinSurfaceSample              shadowFirst      = base.composite( span<const SkinSurfaceSample::LayerSample>( arrShadowFirst, 2 ) );
     SW_EXPECT_NEAR( 0.5f, redFirst._albedo._x, 1e-6f );
     SW_EXPECT_NEAR( 1.0f, shadowFirst._albedo._x, 1e-6f );
     SW_EXPECT_NEAR( 0.35f, redFirst._roughness, 1e-6f ); // lerp(0.6, 0.1, 0.5)

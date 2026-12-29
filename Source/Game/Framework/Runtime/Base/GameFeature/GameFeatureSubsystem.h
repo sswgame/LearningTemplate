@@ -28,13 +28,6 @@ namespace sw
      */
     using GameFeatureActivateFunction = bool ( * )( ScopedGameFeature& scope );
 
-    /** @brief 게임 기능 하나의 등록 줄입니다. 문자열은 등록한 이미지(키트 모듈)의 정적 저장소에 있습니다. */
-    struct GameFeatureRegistration
-    {
-        const utf8*                 _pName;     ///< `features` · gamesettings `gameFeatures` 에 적는 이름(대소문자 무시, 보통 키트 모듈 이름에서 `Game_` 를 뗀 것)
-        GameFeatureActivateFunction _pActivate; ///< 켜기 함수
-    };
-
     /**
      * @class GameFeatureSubsystem
      * @brief 올라온 키트가 등록한 게임 기능 켜기 함수의 목록입니다(엔진 범위 — GameFramework 의 모듈 서브시스템). 같은 이름의 둘째 등록은 거절합니다.
@@ -43,21 +36,28 @@ namespace sw
     class SW_GAME_API GameFeatureSubsystem final : public Subsystem
     {
     public:
+        /** @brief 게임 기능 하나의 등록 줄입니다. 문자열은 등록한 이미지(키트 모듈)의 정적 저장소에 있습니다. */
+        struct Registration
+        {
+            const utf8*                 _pName;     ///< `features` · gamesettings `gameFeatures` 에 적는 이름(대소문자 무시, 보통 키트 모듈 이름에서 `Game_` 를 뗀 것)
+            GameFeatureActivateFunction _pActivate; ///< 켜기 함수
+        };
+
         SW_SUBSYSTEM_NAME( "GameFeatureSubsystem", MemoryTag::Game );
 
         GameFeatureSubsystem();
 
         /** @brief 게임 기능을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 구독이 풀리면 뺀다. 이름 · 켜기 함수가 비었거나 같은 이름이 이미 있으면 알리고 빈 구독입니다. */
-        [[nodiscard]] Subscription subscribeEntry( const GameFeatureRegistration* pRegistration );
+        [[nodiscard]] Subscription subscribeEntry( const Registration* pRegistration );
         /** @brief 이름(대소문자 무시)으로 게임 기능을 찾습니다. 없으면 nullptr 입니다. */
-        const GameFeatureRegistration* findFeature( string_view name ) const;
+        const Registration* findFeature( string_view name ) const;
 
     private:
-        LockedRegistrationList<const GameFeatureRegistration> _registration; ///< 이름 필수, 대소문자 무시. 거절 로그와 구독 해제의 빼기를 잠금 밖 · 안으로 가른다
+        LockedRegistrationList<const Registration> _registration; ///< 이름 필수, 대소문자 무시. 거절 로그와 구독 해제의 빼기를 잠금 밖 · 안으로 가른다
     };
 
     /** @brief `SW_GAME_FEATURE` 이 두는 정적 등록자입니다. */
-    using GameFeatureAutoRegister = ModuleEntryAutoRegister<GameFeatureSubsystem, const GameFeatureRegistration*>;
+    using GameFeatureAutoRegister = ModuleEntryAutoRegister<GameFeatureSubsystem, const GameFeatureSubsystem::Registration*>;
 } // namespace sw
 
 /**
@@ -65,4 +65,4 @@ namespace sw
  * @param name      `features` · `gameFeatures` 에 적는 이름(식별자). 글로 바꿔 등록 이름으로 쓰고 변수 이름에도 붙인다 — 철자가 한 곳에만 있다
  * @param ...  `bool( ScopedGameFeature& )` 켜기 함수. 가변 인자라 쉼표가 든 템플릿 인자(`&ScopedGameFeature::activateCatalogFeature<A, B>`)도 받는다
  */
-#define SW_GAME_FEATURE( name, ... ) SW_STATIC_REGISTRATION( gameFeature, ::sw::GameFeatureRegistration, ::sw::GameFeatureAutoRegister, name, #name, __VA_ARGS__ )
+#define SW_GAME_FEATURE( name, ... ) SW_STATIC_REGISTRATION( gameFeature, ::sw::GameFeatureSubsystem::Registration, ::sw::GameFeatureAutoRegister, name, #name, __VA_ARGS__ )

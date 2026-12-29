@@ -457,7 +457,7 @@ namespace sw
 
     void ThemeParkSimulation::updateGuests( float32 deltaTime )
     {
-        const NeedEnvironment environment{};
+        const NeedSet::Environment environment{};
         for ( ParkGuest& guest : _listGuest )
         {
             if ( guest._state == ParkGuestState::Left )

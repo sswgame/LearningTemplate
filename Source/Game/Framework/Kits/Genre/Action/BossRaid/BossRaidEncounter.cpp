@@ -597,7 +597,7 @@ namespace sw
         const HitZone           zone     = findZone( member._position );
         const bool              bCounter = bCounterSkill && zone == HitZone::High && isCounterWindow();
 
-        StrikeAttack attack;
+        StrikeState::Attack attack;
         attack._damage      = damage * member._identity.getDamageScale( classDef._identity ) * ( zone == HitZone::Back ? 1.0f + member._backScale : 1.0f );
         attack._poiseDamage = stagger;
         attack._zone        = zone;
@@ -605,7 +605,7 @@ namespace sw
         attack._bBack       = zone == HitZone::Back ? SW_TRUE : SW_FALSE;
         attack._bCounter    = bCounter ? SW_TRUE : SW_FALSE;
 
-        StrikeResult result = _bossStrike.plan( gate._strike, _bossHealth, attack );
+        StrikeState::Result result = _bossStrike.plan( gate._strike, _bossHealth, attack );
         if ( _stage == BossRaidPhase::Gimmick )
         {
             // 기믹 동안은 체력이 깎이지 않고, 무력화 확인 기믹만 게이지를 받는다
@@ -616,8 +616,8 @@ namespace sw
         }
         result._damage = clampToGimmickLine( result._damage );
 
-        const float32            poiseBefore = _bossHealth.getPoise();
-        const HealthDamageResult applied     = _bossHealth.applyDamage( result._damage, result._poiseDamage, index );
+        const float32                          poiseBefore = _bossHealth.getPoise();
+        const HealthStateMachine::DamageResult applied     = _bossHealth.applyDamage( result._damage, result._poiseDamage, index );
         (void)_bossStrike.record( gate._strike, result, attack, applied._healthDamage * destruction + partDamage );
 
         member._damage += applied._healthDamage;
@@ -740,7 +740,7 @@ namespace sw
 
     void BossRaidEncounter::damageMember( BossRaidMember& member, float32 damage )
     {
-        const HealthDamageResult applied = member._health.applyDamage( damage );
+        const HealthStateMachine::DamageResult applied = member._health.applyDamage( damage );
         member._identity.addDamageTaken( _pCatalog->getClasses()[static_cast<size_t>( member._classIndex )]._identity, static_cast<int32>( applied._healthDamage ) );
         if ( applied._bDied != SW_TRUE )
             return;

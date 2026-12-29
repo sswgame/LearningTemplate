@@ -65,7 +65,7 @@ namespace
 
     EconomyServiceResult buy( MemoryServiceDatabase& database, const CurrencyCatalog& currencies, const OfferCatalog& offers, string_view offerID, uint64 idempotencyLow )
     {
-        EconomyPurchaseInput input;
+        EconomyStoreLogic::PurchaseInput input;
         input._offerID    = string( offerID );
         input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 7, idempotencyLow );
         input._accountID  = kBuyer;
@@ -105,7 +105,7 @@ namespace
 
     EconomyServiceResult moveStash( Fixture& fixture, uint64 accountID, string_view assetID, int64 amount, bool bDeposit, uint64 idempotencyLow, EconomyStashReply& outReply )
     {
-        EconomyStashMoveInput input;
+        EconomyStoreLogic::StashMoveInput input;
         input._assetID    = LedgerAssetID::parseOrEmpty( assetID );
         input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( accountID ), 9, idempotencyLow );
         input._amount     = amount;
@@ -117,7 +117,7 @@ namespace
 
     EconomyServiceResult expandStash( Fixture& fixture, uint64 idempotencyLow, EconomyStashReply& outReply )
     {
-        EconomyStashExpandInput input;
+        EconomyStoreLogic::StashExpandInput input;
         input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 10, idempotencyLow );
         input._accountID  = kBuyer;
         input._now        = kNow;
@@ -148,7 +148,7 @@ namespace
 
     EconomyServiceResult refund( ShopFixture& fixture, uint64 accountID, const string& purchaseKey, UnixMilliseconds now )
     {
-        EconomyRefundInput input;
+        EconomyStoreLogic::RefundInput input;
         input._purchaseKey = purchaseKey;
         input._accountID   = accountID;
         input._now         = now;
@@ -158,7 +158,7 @@ namespace
 
     EconomyServiceResult gift( ShopFixture& fixture, string_view offerID, uint64 recipientID, uint64 idempotencyLow )
     {
-        EconomyGiftInput input;
+        EconomyStoreLogic::GiftInput input;
         input._offerID     = string( offerID );
         input._journalKey  = makeKey( kBuyer, idempotencyLow );
         input._accountID   = kBuyer;
@@ -173,7 +173,7 @@ namespace
     {
         ItemCatalog items;
         SW_EXPECT_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="core" category="Armor" slot="Head" durability="40"/></ItemCatalog>)", "test" ) );
-        EconomyPurchaseInput input;
+        EconomyStoreLogic::PurchaseInput input;
         input._offerID      = "core";
         input._journalKey   = makeKey( kBuyer, idempotencyLow );
         input._accountID    = kBuyer;
@@ -210,9 +210,9 @@ namespace
     }
 
     /** @brief 요청마다 다른 @p idempotencyLow 를 준다. 같은 값이면 원장이 재시도로 본다. */
-    EconomyMarketInput makeMarketInput( uint64 accountID, string_view listingID, uint64 idempotencyLow )
+    EconomyMarketLogic::Input makeMarketInput( uint64 accountID, string_view listingID, uint64 idempotencyLow )
     {
-        EconomyMarketInput input;
+        EconomyMarketLogic::Input input;
         input._listingID  = string( listingID );
         input._journalKey = makeKey( accountID, idempotencyLow );
         input._accountID  = accountID;
@@ -222,7 +222,7 @@ namespace
 
     EconomyServiceResult sellHat( ShopFixture& fixture, const EconomyMarketSettings& policy, string_view listingID, int64 price, uint64 idempotencyLow )
     {
-        EconomyMarketInput input = makeMarketInput( kBuyer, listingID, idempotencyLow );
+        EconomyMarketLogic::Input input = makeMarketInput( kBuyer, listingID, idempotencyLow );
         input._assetID           = LedgerAssetID::parseOrEmpty( "item.hat" );
         input._amount            = 1;
         input._price             = price;
@@ -232,7 +232,7 @@ namespace
 
     EconomyServiceResult buyListing( ShopFixture& fixture, const EconomyMarketSettings& policy, uint64 accountID, string_view listingID, uint64 idempotencyLow )
     {
-        const EconomyMarketInput input = makeMarketInput( accountID, listingID, idempotencyLow );
+        const EconomyMarketLogic::Input input = makeMarketInput( accountID, listingID, idempotencyLow );
         EconomyPurchaseReply     reply;
         uint64                   sellerID = 0;
         vector<LedgerBalance>    listSellerChange;
@@ -289,7 +289,7 @@ SW_TEST_CASE( EconomyPurchaseTest, ReplayComesBeforeOfferChecks )
     const uint64 hashAfterFirst = MemoryServiceDatabaseTestAccess::computeContentHash( fixture.database );
     OfferCatalog withoutOffer;
     SW_REQUIRE_TRUE( withoutOffer.loadFromDetachedText( R"(<OfferCatalog><Offer id="other"><Price asset="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
-    EconomyPurchaseInput input;
+    EconomyStoreLogic::PurchaseInput input;
     input._offerID    = "starter_pack";
     input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 7, 1 );
     input._accountID  = kBuyer;
@@ -610,7 +610,7 @@ SW_TEST_CASE( EconomyPurchaseTest, PurchaseIssuesEquipmentInstance )
     OfferCatalog offers;
     SW_REQUIRE_TRUE( offers.loadFromDetachedText( R"(<OfferCatalog><Offer id="core"><Price asset="cur.gem_paid" amount="1"/><Grant asset="item.core" amount="1"/></Offer></OfferCatalog>)", "test" ) );
 
-    EconomyPurchaseInput input;
+    EconomyStoreLogic::PurchaseInput input;
     input._offerID      = "core";
     input._journalKey   = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 7, 1 );
     input._accountID    = kBuyer;
@@ -720,7 +720,7 @@ SW_TEST_CASE( EconomyPurchaseTest, PeriodLimitResetsOnTheNextDay )
     SW_REQUIRE_TRUE( offers.loadFromDetachedText( R"(<OfferCatalog><Offer id="daily" limit="1" period="Day"><Price asset="cur.gem_paid" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
     auto buyAt = [&]( UnixMilliseconds now, uint64 idempotencyLow )
     {
-        EconomyPurchaseInput input;
+        EconomyStoreLogic::PurchaseInput input;
         input._offerID    = "daily";
         input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 7, idempotencyLow );
         input._accountID  = kBuyer;
@@ -742,7 +742,7 @@ SW_TEST_CASE( EconomyPurchaseTest, RandomOfferRollsOnceAndDisclosesTheSameTable 
     SW_REQUIRE_TRUE( offers.loadFromDetachedText( R"(<OfferCatalog><Offer id="box"><Price asset="cur.gem_paid" amount="1"/><Drop asset="item.common" amount="1" weight="9"/><Drop asset="item.rare" amount="1" weight="1"/></Offer></OfferCatalog>)", "test" ) );
     SW_EXPECT_EQUAL( string( "item.common x1 90.0%, item.rare x1 10.0%" ), offers.findOffer( "box" )->makeOddsText() );
 
-    EconomyPurchaseInput input;
+    EconomyStoreLogic::PurchaseInput input;
     input._offerID    = "box";
     input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 7, 1 );
     input._accountID  = kBuyer;

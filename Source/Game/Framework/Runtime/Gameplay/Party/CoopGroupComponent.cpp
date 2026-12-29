@@ -158,7 +158,7 @@ namespace sw
         const GameObjectManager* const pManager = findManager();
         for ( const Seat& seat : _listSeat )
         {
-            for ( const Mark& mark : seat._marks.getMarks() )
+            for ( const PingBoard::Mark& mark : seat._marks.getMarks() )
             {
                 const bool bGone = mark._target.isValid() && ( pManager == nullptr || pManager->resolveGameObject( mark._target ) == nullptr );
                 if ( bGone == false )

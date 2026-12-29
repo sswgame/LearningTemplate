@@ -240,9 +240,9 @@ namespace sw
             pIndicator->hidePreview( manager );
             return;
         }
-        const float2      origin    = match.getUnits()[static_cast<size_t>( self )]._position;
-        const float2      point     = LaneBattleMatch::clampCastPoint( *pAbility, origin, _aimPoint );
-        LaneAreaFootprint footprint = LaneBattleMatch::makeFootprint( *pAbility, origin, point );
+        const float2                   origin    = match.getUnits()[static_cast<size_t>( self )]._position;
+        const float2                   point     = LaneBattleMatch::clampCastPoint( *pAbility, origin, _aimPoint );
+        LaneBattleMatch::AreaFootprint footprint = LaneBattleMatch::makeFootprint( *pAbility, origin, point );
         // 대상 겨눔은 사거리를, 피해 범위가 없는 것(이동 · 회복 · 와드)은 닿는 자리를 보인다.
         const bool bUnitAim = pAbility->_aim == LaneAimType::Unit;
         if ( bUnitAim || pAbility->_effect != LaneAbilityEffect::Damage )
@@ -276,9 +276,9 @@ namespace sw
         string info;
         if ( match.getPhase() == LanePhase::Draft )
         {
-            const DraftState&      draft   = match.getDraft();
-            const DraftTurn* const pTurn   = draft.findTurn();
-            const int32            seconds = static_cast<int32>( draft.getRemainingSeconds() );
+            const DraftState&             draft   = match.getDraft();
+            const DraftState::Turn* const pTurn   = draft.findTurn();
+            const int32                   seconds = static_cast<int32>( draft.getRemainingSeconds() );
             if ( draft.isPicked() )
                 status = SW_LOCALIZED_MESSAGE( "LaneBattle", "DraftSwap" ).addInteger( "seconds", seconds ).str();
             else if ( pTurn != nullptr )

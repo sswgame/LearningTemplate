@@ -37,13 +37,6 @@ namespace sw::editor
         DuplicateID,             ///< 다른 놀이기구와 id 가 같다
     };
 
-    /** @brief 놀이기구 하나에 달린 문제입니다. */
-    struct ParkRideIssue
-    {
-        ParkRideIssueType _type{ ParkRideIssueType::Overlap };
-        uint32            _otherRide{ 0 }; ///< 상대 놀이기구 번호(`Overlap` · `DuplicateID`)
-    };
-
     /** @brief 놀이기구 표의 정렬 칸입니다. `FileOrder` 는 정렬하지 않고 파일 순서입니다. */
     ENUM()
     enum class ParkRideSortColumn : uint8
@@ -56,32 +49,31 @@ namespace sw::editor
         Price,
     };
 
-    /** @brief 겹쳐 그릴 선분의 색입니다. 부르는 쪽이 테마 토큰에서 풀어 넘깁니다. */
-    struct ParkLayoutColors
-    {
-        float4 _gate{ 1.0f, 1.0f, 1.0f, 1.0f };
-        float4 _track{ 1.0f, 1.0f, 1.0f, 1.0f };
-        float4 _selected{ 1.0f, 1.0f, 1.0f, 1.0f };
-    };
-
     /** @brief 놀이기구 하나의 미리보기입니다. */
     struct ParkRidePreview
     {
-        string                _name;
-        hashed_string         _id;
-        vector<float3>        _listTrackPoint; ///< 코스터의 트랙 점(닫힌 회로면 첫 점으로 돌아온다). 평지 놀이기구는 비어 있다
-        vector<ParkRideIssue> _listIssue;      ///< 배치 검사가 찾은 문제
-        float3                _position{};
-        float3                _size{};      ///< 바닥 영역과 높이. 코스터는 스테이션 상자다(`ParkLayoutViewModel::kStationSize`)
-        float3                _entrance{};  ///< 줄 입구(평지 놀이기구만 — 코스터의 입구는 테스트 운행 뒤에 정해진다)
-        float3                _boundsMin{}; ///< 트랙까지 담는 범위
-        float3                _boundsMax{};
-        float4                _color{ 1.0f, 1.0f, 1.0f, 1.0f };
-        int32                 _buildCost{ 0 };
-        int32                 _capacity{ 0 };
-        int32                 _price{ 0 }; ///< 탑승료(평지 놀이기구만 — 코스터는 테스트 운행이 정한다)
-        Duration              _time{};     ///< 평지 놀이기구는 한 번 도는 시간, 코스터는 태우는 시간이다
-        bool                  _bCoaster{ false };
+        /** @brief 놀이기구 하나에 달린 문제입니다. */
+        struct Issue
+        {
+            ParkRideIssueType _type{ ParkRideIssueType::Overlap };
+            uint32            _otherRide{ 0 }; ///< 상대 놀이기구 번호(`Overlap` · `DuplicateID`)
+        };
+
+        string         _name;
+        hashed_string  _id;
+        vector<float3> _listTrackPoint; ///< 코스터의 트랙 점(닫힌 회로면 첫 점으로 돌아온다). 평지 놀이기구는 비어 있다
+        vector<Issue>  _listIssue;      ///< 배치 검사가 찾은 문제
+        float3         _position{};
+        float3         _size{};      ///< 바닥 영역과 높이. 코스터는 스테이션 상자다(`ParkLayoutViewModel::kStationSize`)
+        float3         _entrance{};  ///< 줄 입구(평지 놀이기구만 — 코스터의 입구는 테스트 운행 뒤에 정해진다)
+        float3         _boundsMin{}; ///< 트랙까지 담는 범위
+        float3         _boundsMax{};
+        float4         _color{ 1.0f, 1.0f, 1.0f, 1.0f };
+        int32          _buildCost{ 0 };
+        int32          _capacity{ 0 };
+        int32          _price{ 0 }; ///< 탑승료(평지 놀이기구만 — 코스터는 테스트 운행이 정한다)
+        Duration       _time{};     ///< 평지 놀이기구는 한 번 도는 시간, 코스터는 태우는 시간이다
+        bool           _bCoaster{ false };
 
         /** @brief 에디터 카메라가 담을 가운데입니다(트랙까지 담는 범위의 가운데 — 코스터 전체가 화면에 든다). */
         float3 computeFocusCenter() const;
@@ -105,6 +97,14 @@ namespace sw::editor
     class ParkLayoutViewModel
     {
     public:
+        /** @brief 겹쳐 그릴 선분의 색입니다. 부르는 쪽이 테마 토큰에서 풀어 넘깁니다. */
+        struct Colors
+        {
+            float4 _gate{ 1.0f, 1.0f, 1.0f, 1.0f };
+            float4 _track{ 1.0f, 1.0f, 1.0f, 1.0f };
+            float4 _selected{ 1.0f, 1.0f, 1.0f, 1.0f };
+        };
+
         /** @brief 고른 놀이기구가 없거나 찾지 못했을 때의 번호입니다. */
         static constexpr uint32 kNoRide = 0xFFFFFFFFu;
         /** @brief 코스터 스테이션 상자의 크기(m)입니다. 데이터에 없는 표시용 값입니다. */
@@ -143,7 +143,7 @@ namespace sw::editor
         /** @brief 바닥 평면에서 @p position 에 가장 가까운 놀이기구 번호입니다. 없으면 `kNoRide` 입니다. 거리는 @p outDistance 에 담습니다. */
         uint32 findNearestRide( const float3& position, float32& outDistance ) const;
         /** @brief 놀이기구 영역, 줄 입구, 입구 십자, 코스터 트랙의 월드 선분을 @p outDrawList 에 더합니다. 고른 놀이기구는 고른 색입니다. */
-        void appendSegments( const ParkLayoutColors& colors, EditorVisualizerDrawList& outDrawList ) const;
+        void appendSegments( const Colors& colors, EditorVisualizerDrawList& outDrawList ) const;
 
     private:
         /** @brief 읽은 배치로 놀이기구 목록을 다시 짓습니다. 고름은 같은 id · 이름의 놀이기구로 이어 갑니다. */

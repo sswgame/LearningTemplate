@@ -66,27 +66,27 @@ namespace sw
         /** @brief HUD 글 세 줄을 만드는 값들입니다. 같으면 글도 같아서 프레임마다 현지화 메시지를 다시 짜지 않습니다. 단계에 쓰이지 않는 칸은 초기값입니다. */
         struct HUDKey
         {
-            ExtractionRaidPhase  _phase{ ExtractionRaidPhase::Base };
-            ExtractionRaidResult _result{ ExtractionRaidResult::Ongoing };
-            hashed_string        _selectedItem{}; ///< 기지에서 고른 칸의 아이템(빈 칸이거나 아이템 표에 없으면 빈 이름)
-            ExtractionRaidOffer  _offer{};        ///< 기지에서 고른 거래. `_id` 가 비면 거래를 고르지 않았다
-            int64                _money{ 0 };
-            int32                _offerValue{ 0 }; ///< 산 것의 값, 의뢰의 지금 단계에서 센 수
-            int32                _offerNeed{ 0 };  ///< 의뢰의 지금 단계가 세야 하는 수
-            QuestStatus          _questStatus{ QuestStatus::NotStarted };
-            int32                _health{ 0 };
-            int32                _bleedCount{ 0 };
-            int32                _armorTier{ 0 };
-            int32                _bagCount{ 0 };
-            int32                _vaultCount{ 0 };
-            int32                _selectedCount{ 0 };
-            int32                _raidSeconds{ 0 };
-            int32                _roundCount{ 0 };
-            int32                _visibleCount{ 0 };
-            int32                _keptCount{ 0 };
-            int32                _lostCount{ 0 };
-            bool                 _bExtractHold{ false };
-            bool                 _bBetterGear{ false };
+            ExtractionRaidPhase      _phase{ ExtractionRaidPhase::Base };
+            ExtractionRaidResult     _result{ ExtractionRaidResult::Ongoing };
+            hashed_string            _selectedItem{}; ///< 기지에서 고른 칸의 아이템(빈 칸이거나 아이템 표에 없으면 빈 이름)
+            ExtractionRaidRun::Offer _offer{};        ///< 기지에서 고른 거래. `_id` 가 비면 거래를 고르지 않았다
+            int64                    _money{ 0 };
+            int32                    _offerValue{ 0 }; ///< 산 것의 값, 의뢰의 지금 단계에서 센 수
+            int32                    _offerNeed{ 0 };  ///< 의뢰의 지금 단계가 세야 하는 수
+            QuestStatus              _questStatus{ QuestStatus::NotStarted };
+            int32                    _health{ 0 };
+            int32                    _bleedCount{ 0 };
+            int32                    _armorTier{ 0 };
+            int32                    _bagCount{ 0 };
+            int32                    _vaultCount{ 0 };
+            int32                    _selectedCount{ 0 };
+            int32                    _raidSeconds{ 0 };
+            int32                    _roundCount{ 0 };
+            int32                    _visibleCount{ 0 };
+            int32                    _keptCount{ 0 };
+            int32                    _lostCount{ 0 };
+            bool                     _bExtractHold{ false };
+            bool                     _bBetterGear{ false };
 
             bool operator==( const HUDKey& other ) const
             {
@@ -102,7 +102,7 @@ namespace sw
         /** @brief 지금 판에서 HUD 글을 만드는 값을 모읍니다. */
         HUDKey makeHUDKey( const ExtractionRaidRun& run ) const;
         /** @brief 고른 거래 @p offer 를 HUD 값으로 적습니다. */
-        static void fillOffer( const ExtractionRaidRun& run, const ExtractionRaidOffer& offer, HUDKey& inoutKey );
+        static void fillOffer( const ExtractionRaidRun& run, const ExtractionRaidRun::Offer& offer, HUDKey& inoutKey );
         /** @brief 고른 거래의 글입니다. */
         static string formatOffer( const HUDKey& key, const ExtractionRaidCounter& counter, const ItemCatalog& items );
         /** @brief @p key 의 값으로 글 세 줄(`_statusLine` · `_choiceLine` · `_promptLine`)을 짭니다. 푸는 것은 글 위젯이다. */
@@ -295,7 +295,7 @@ namespace sw
                     key._selectedItem  = pPiece->_itemID;
                     key._selectedCount = pPiece->_count;
                 }
-                const ExtractionRaidOffer* const pOffer = run.findSelectedOffer();
+                const ExtractionRaidRun::Offer* const pOffer = run.findSelectedOffer();
                 if ( pOffer != nullptr )
                     fillOffer( run, *pOffer, key );
                 break;
@@ -321,7 +321,7 @@ namespace sw
         return key;
     }
 
-    void ExtractionRaidViewComponent::fillOffer( const ExtractionRaidRun& run, const ExtractionRaidOffer& offer, HUDKey& inoutKey )
+    void ExtractionRaidViewComponent::fillOffer( const ExtractionRaidRun& run, const ExtractionRaidRun::Offer& offer, HUDKey& inoutKey )
     {
         inoutKey._offer = offer;
         switch ( offer._type )

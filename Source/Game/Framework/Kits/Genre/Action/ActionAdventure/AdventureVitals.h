@@ -76,25 +76,25 @@ namespace sw
         Drown, ///< 수영 중 바닥나서 피해를 입고 물가로 돌아간다(게임이 옮긴다)
     };
 
-    /** @brief 행동 하나가 쓰는 스태미나와, 다 썼을 때의 결과입니다. 소모 칸이 nullptr 이면 쓰지 않고 다시 찹니다. */
-    struct AdventureStaminaRow
-    {
-        float32 AdventureVitalsRules::* _pDrain;
-        AdventureStaminaResult          _exhausted;
-    };
-
     /** @brief 스태미나를 쓰는 행동마다의 줄입니다. 행동을 더하면 멤버 한 줄을 둔다. */
     struct AdventureStaminaActions
     {
-        AdventureStaminaRow _idle{ nullptr, AdventureStaminaResult::Continue }; ///< 아무것도 쓰지 않는다. 스태미나가 다시 찬다
-        AdventureStaminaRow _climb{ &AdventureVitalsRules::_climbDrain, AdventureStaminaResult::Fall };
-        AdventureStaminaRow _sprint{ &AdventureVitalsRules::_sprintDrain, AdventureStaminaResult::Stop };
-        AdventureStaminaRow _glide{ &AdventureVitalsRules::_glideDrain, AdventureStaminaResult::Fall };
-        AdventureStaminaRow _swim{ &AdventureVitalsRules::_swimDrain, AdventureStaminaResult::Drown };
+        /** @brief 행동 하나가 쓰는 스태미나와, 다 썼을 때의 결과입니다. 소모 칸이 nullptr 이면 쓰지 않고 다시 찹니다. */
+        struct Row
+        {
+            float32 AdventureVitalsRules::* _pDrain;
+            AdventureStaminaResult          _exhausted;
+        };
+
+        Row _idle{ nullptr, AdventureStaminaResult::Continue }; ///< 아무것도 쓰지 않는다. 스태미나가 다시 찬다
+        Row _climb{ &AdventureVitalsRules::_climbDrain, AdventureStaminaResult::Fall };
+        Row _sprint{ &AdventureVitalsRules::_sprintDrain, AdventureStaminaResult::Stop };
+        Row _glide{ &AdventureVitalsRules::_glideDrain, AdventureStaminaResult::Fall };
+        Row _swim{ &AdventureVitalsRules::_swimDrain, AdventureStaminaResult::Drown };
     };
 
     /** @brief 지금 스태미나를 쓰는 행동입니다(`&AdventureStaminaActions::_climb`). */
-    using AdventureStaminaAction = const AdventureStaminaRow AdventureStaminaActions::*;
+    using AdventureStaminaAction = const AdventureStaminaActions::Row AdventureStaminaActions::*;
 
     /**
      * @class AdventureVitals

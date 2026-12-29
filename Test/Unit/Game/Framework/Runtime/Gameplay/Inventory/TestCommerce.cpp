@@ -140,7 +140,7 @@ SW_TEST_CASE( CommerceTest, NPCGuildRanksUpByCommissionAndKeepsItemsWhenShort )
 {
     CommerceFixture   fixture;
     sw::Inventory     bag{ fixture._items, 4 };
-    sw::NPCGuildRules rules{};
+    sw::NPCGuild::Rules rules{};
     rules._currency             = CommerceFixture::gold();
     rules._commissionItem       = CommerceFixture::name( "potion" );
     rules._joinFee              = 10;
@@ -167,7 +167,7 @@ SW_TEST_CASE( CommerceTest, NPCGuildRanksUpByCommissionAndKeepsItemsWhenShort )
 
 SW_TEST_CASE( CommerceTest, NPCGuildStateRefusesCorruptMemberFlag )
 {
-    sw::NPCGuild guild{ sw::NPCGuildRules{} };
+    sw::NPCGuild guild{ sw::NPCGuild::Rules{} };
     sw::Archive  written;
     guild.writeState( written );
 
@@ -287,11 +287,11 @@ SW_TEST_CASE( CommerceTest, UnpaidBasketSurvivesState )
 SW_TEST_CASE( CommerceTest, BoundItemStaysOutOfParcelAndStall )
 {
     CommerceFixture   fixture;
-    sw::DeliveryRules rates{};
+    sw::ParcelTracker::DeliveryRules rates{};
     rates._currency = CommerceFixture::gold();
     rates._baseFee  = 5;
     sw::ParcelTracker board{ rates };
-    sw::StallRules    desc{};
+    sw::PlayerStall::Rules desc{};
     desc._currency = CommerceFixture::gold();
     sw::PlayerStall stall{ fixture._items, desc };
     sw::Inventory   bag{ fixture._items, 4 };
@@ -309,8 +309,8 @@ SW_TEST_CASE( CommerceTest, DebtDoesNotBlockFreeClaimOrBarter )
 {
     CommerceFixture      fixture;
     sw::ShopManager      shop{ fixture._shops, fixture._items };
-    sw::DeliveryRules    rates{};
-    sw::StorageVaultDesc vaultDesc{};
+    sw::ParcelTracker::DeliveryRules rates{};
+    sw::StorageVault::Desc           vaultDesc{};
     rates._currency        = CommerceFixture::gold();
     vaultDesc._slotsPerTab = 2;
     sw::ParcelTracker board{ rates };
@@ -338,7 +338,7 @@ SW_TEST_CASE( CommerceTest, DebtDoesNotBlockFreeClaimOrBarter )
 SW_TEST_CASE( CommerceTest, VaultDepositWithdrawExpandAndState )
 {
     CommerceFixture      fixture;
-    sw::StorageVaultDesc desc{};
+    sw::StorageVault::Desc desc{};
     desc._currency    = CommerceFixture::gold();
     desc._tabPrice    = 60;
     desc._slotsPerTab = 1;
@@ -369,7 +369,7 @@ SW_TEST_CASE( CommerceTest, VaultDepositWithdrawExpandAndState )
 SW_TEST_CASE( CommerceTest, BankInterestLoanLimitAndRepay )
 {
     CommerceFixture fixture;
-    sw::BankRules   terms{};
+    sw::BankAccount::Rules terms{};
     terms._currency    = CommerceFixture::gold();
     terms._loanLimit   = 100;
     terms._depositRate = 1000;
@@ -393,13 +393,13 @@ SW_TEST_CASE( CommerceTest, BankInterestLoanLimitAndRepay )
 SW_TEST_CASE( CommerceTest, ParcelFeeTravelAndReturn )
 {
     CommerceFixture   fixture;
-    sw::DeliveryRules rates{};
+    sw::ParcelTracker::DeliveryRules rates{};
     rates._currency       = CommerceFixture::gold();
     rates._baseFee        = 5;
     rates._feePerDistance = 1;
     rates._holdDays       = 1;
     sw::ParcelTracker    board{ rates };
-    sw::StorageVaultDesc desc{};
+    sw::StorageVault::Desc desc{};
     desc._slotsPerTab = 2;
     sw::StorageVault vault{ fixture._items, desc };
     sw::Inventory    bag{ fixture._items, 4 };
@@ -435,7 +435,7 @@ SW_TEST_CASE( CommerceTest, ParcelFeeTravelAndReturn )
 SW_TEST_CASE( CommerceTest, JobPaysByCargoConditionAndExpires )
 {
     CommerceFixture    fixture;
-    sw::DeliveryJobDef job{};
+    sw::DeliveryContract::JobDef job{};
     job._destination = CommerceFixture::name( "Harbor" );
     job._currency    = CommerceFixture::gold();
     job._reward      = 20;
@@ -461,7 +461,7 @@ SW_TEST_CASE( CommerceTest, JobPaysByCargoConditionAndExpires )
 SW_TEST_CASE( CommerceTest, JobCargoTravelsAndRunningDamagesIt )
 {
     CommerceFixture    fixture;
-    sw::DeliveryJobDef job{};
+    sw::DeliveryContract::JobDef job{};
     job._destination = CommerceFixture::name( "Harbor" );
     job._currency    = CommerceFixture::gold();
     job._reward      = 20;
@@ -496,7 +496,7 @@ SW_TEST_CASE( CommerceTest, JobCargoTravelsAndRunningDamagesIt )
 SW_TEST_CASE( CommerceTest, StallSellsAtValueAndExpiresOverpriced )
 {
     CommerceFixture fixture;
-    sw::StallRules  desc{};
+    sw::PlayerStall::Rules desc{};
     desc._currency          = CommerceFixture::gold();
     desc._maxListings       = 2;
     desc._commissionPercent = 10;
@@ -526,7 +526,7 @@ SW_TEST_CASE( CommerceTest, StallSellsAtValueAndExpiresOverpriced )
 SW_TEST_CASE( CommerceTest, AuctionEscrowsBidsAndSettlesByMail )
 {
     CommerceFixture  fixture;
-    sw::AuctionRules rules{};
+    sw::AuctionHouse::Rules rules{};
     rules._currency             = CommerceFixture::gold();
     rules._maxListingsPerSeller = 2;
     rules._durationDays         = 2;

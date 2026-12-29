@@ -330,9 +330,9 @@ namespace sw
         const int32 smallBlindSeat = playerCount == 2 ? _button : findNextSeat( _button, PokerSeatFilter::InHand ).value();
         const int32 bigBlindSeat   = findNextSeat( smallBlindSeat, PokerSeatFilter::InHand ).value();
         commitChips( smallBlindSeat, _settings._smallBlind );
-        _eventBuffer.push( PokerEvent{ smallBlindSeat, _listSeat[static_cast<size_t>( smallBlindSeat )]._committed, PokerEvent::Type::Blind } );
+        _eventBuffer.push( Event{ smallBlindSeat, _listSeat[static_cast<size_t>( smallBlindSeat )]._committed, Event::Type::Blind } );
         commitChips( bigBlindSeat, _settings._bigBlind );
-        _eventBuffer.push( PokerEvent{ bigBlindSeat, _listSeat[static_cast<size_t>( bigBlindSeat )]._committed, PokerEvent::Type::Blind } );
+        _eventBuffer.push( Event{ bigBlindSeat, _listSeat[static_cast<size_t>( bigBlindSeat )]._committed, Event::Type::Blind } );
         _currentBet    = _settings._bigBlind; // 모자란 빅 블라인드도 들어오는 값을 낮추지 않는다
         _lastRaiseSize = _settings._bigBlind;
 
@@ -368,26 +368,26 @@ namespace sw
             case PokerActionType::Fold:
             {
                 pokerSeat._bFolded = SW_TRUE;
-                _eventBuffer.push( PokerEvent{ seat, 0, PokerEvent::Type::Fold } );
+                _eventBuffer.push( Event{ seat, 0, Event::Type::Fold } );
                 break;
             }
             case PokerActionType::Check:
             {
                 if ( toCall > 0 )
                     return false;
-                _eventBuffer.push( PokerEvent{ seat, 0, PokerEvent::Type::Check } );
+                _eventBuffer.push( Event{ seat, 0, Event::Type::Check } );
                 break;
             }
             case PokerActionType::Call:
             {
                 if ( toCall <= 0 )
                 {
-                    _eventBuffer.push( PokerEvent{ seat, 0, PokerEvent::Type::Check } );
+                    _eventBuffer.push( Event{ seat, 0, Event::Type::Check } );
                     break;
                 }
                 const int32 paid = MathUtil::min( toCall, pokerSeat._stack );
                 commitChips( seat, paid );
-                _eventBuffer.push( PokerEvent{ seat, paid, PokerEvent::Type::Call } );
+                _eventBuffer.push( Event{ seat, paid, Event::Type::Call } );
                 break;
             }
             case PokerActionType::Raise:
@@ -436,7 +436,7 @@ namespace sw
                     }
                 }
             }
-            _eventBuffer.push( PokerEvent{ seat, raiseTo, bAllIn ? PokerEvent::Type::AllIn : PokerEvent::Type::Raise } );
+            _eventBuffer.push( Event{ seat, raiseTo, bAllIn ? Event::Type::AllIn : Event::Type::Raise } );
         }
         pokerSeat._bActed = SW_TRUE;
         afterAction( seat );
@@ -506,7 +506,7 @@ namespace sw
         _currentBet    = 0;
         _lastRaiseSize = _settings._bigBlind;
         dealBoard( street == PokerStreet::Flop ? 3 : 1 );
-        _eventBuffer.push( PokerEvent{ nullopt, static_cast<int32>( street ), PokerEvent::Type::Street } );
+        _eventBuffer.push( Event{ nullopt, static_cast<int32>( street ), Event::Type::Street } );
     }
 
     void PokerTable::dealBoard( int32 count )
@@ -564,7 +564,7 @@ namespace sw
             pokerSeat._won       = listWon[static_cast<size_t>( seat )];
             pokerSeat._stack += pokerSeat._won;
             if ( pokerSeat._won > 0 )
-                _eventBuffer.push( PokerEvent{ seat, pokerSeat._won, PokerEvent::Type::Win } );
+                _eventBuffer.push( Event{ seat, pokerSeat._won, Event::Type::Win } );
         }
         _street      = PokerStreet::HandOver;
         _currentSeat = constant::invalid_index::kInt32;
@@ -583,7 +583,7 @@ namespace sw
         PokerSeat& winner = _listSeat[static_cast<size_t>( winnerSeat )];
         winner._won       = computePotTotal();
         winner._stack += winner._won;
-        _eventBuffer.push( PokerEvent{ winnerSeat, winner._won, PokerEvent::Type::Win } );
+        _eventBuffer.push( Event{ winnerSeat, winner._won, Event::Type::Win } );
         _street      = PokerStreet::HandOver;
         _currentSeat = constant::invalid_index::kInt32;
     }

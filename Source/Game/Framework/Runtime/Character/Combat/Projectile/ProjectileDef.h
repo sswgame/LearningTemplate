@@ -74,13 +74,6 @@ namespace sw
         float32 _value{ 1.0f };
     };
 
-    /** @brief 컴파일한 맞음 동작 하나입니다. 부를 때 글을 보지 않습니다. */
-    struct ProjectileHitAction
-    {
-        ConditionExpr  _when{};
-        GameActionCall _call{};
-    };
-
     /**
      * @brief 날아가는 것 한 종류입니다. 각도는 도, 시간은 초, 거리는 m 입니다.
      * @details 속도 0 은 광선(히트스캔)이다. 사거리 · 수명 0 은 그 제한이 없다는 뜻이다(놓인 바나나처럼 맞기 전까지 남는 탄).
@@ -90,6 +83,12 @@ namespace sw
     struct SW_GAME_API ProjectileDef
     {
         REFLECT_BODY();
+        /** @brief 컴파일한 맞음 동작 하나입니다. 부를 때 글을 보지 않습니다. */
+        struct HitAction
+        {
+            ConditionExpr  _when{};
+            GameActionCall _call{};
+        };
 
         PROPERTY( Required )
         hashed_string _id{};
@@ -140,12 +139,12 @@ namespace sw
         PROPERTY( Min = 0.0, Units = m )
         float32 _tracerWidth{ 0.0f }; ///< 궤적 두께(0 = 그리지 않음)
 
-        vector<ProjectileHitAction> _listHitAction; ///< `<OnHit>` 줄(읽을 때 컴파일한다)
+        vector<HitAction> _listHitAction; ///< `<OnHit>` 줄(읽을 때 컴파일한다)
 
         ProjectileDef();
 
         /** @brief 맞은 쪽 문맥 @p context 로 맞음 동작을 차례로 부릅니다. 조건이 거짓인 줄은 건너뜁니다. */
-        static void runHitActions( const vector<ProjectileHitAction>& listHitAction, ActionContext& context );
+        static void runHitActions( const vector<HitAction>& listHitAction, ActionContext& context );
     };
 
     /**

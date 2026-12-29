@@ -460,8 +460,8 @@ namespace sw
         const VoxelBlockDef* pBlock = catalog.findBlock( _target._blockIndex );
         if ( pBlock == nullptr || pBlock->_bBreakable == SW_FALSE )
             return;
-        const VoxelMining mining    = _survival.evaluateMining( *pBlock );
-        const float32     breakTime = _bCreative ? VoxelPlayerComponentInternal::kCreativeBreakTime : mining._seconds;
+        const VoxelSurvivalState::Mining mining    = _survival.evaluateMining( *pBlock );
+        const float32                    breakTime = _bCreative ? VoxelPlayerComponentInternal::kCreativeBreakTime : mining._seconds;
         _breakProgress += deltaTime / breakTime;
         if ( _breakProgress < 1.0f )
             return;
@@ -681,7 +681,7 @@ namespace sw
         }
         if ( pawn.wasButtonTriggered( _intentSlots._paste ) == false )
             return;
-        for ( const VoxelBlueprintCell& cell : _blueprint.getCells() )
+        for ( const VoxelBlueprint::Cell& cell : _blueprint.getCells() )
         {
             const VoxelCoord coord = _target._previous + cell._offset;
             if ( world.isInside( coord._x, coord._y, coord._z ) == false || _body.overlapsBlock( coord ) )

@@ -133,7 +133,7 @@ SW_TEST_CASE( ServiceReportStoreTest, RetentionCountsFromResolutionNotCreation )
     SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
 
     ServiceTTLRule        rule = ServiceReportStore::makeClosedTTLRule( 90 * kDay );
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, resolvedAt + kDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, report._deletedCount );
     SW_EXPECT_EQUAL( 1, database.countRecords( ServiceReportStoreTestAccess::getTable() ) );
@@ -151,7 +151,7 @@ SW_TEST_CASE( ServiceReportStoreTest, LegacyCreationTimeIndexIsBackfilledWithThe
     MemoryServiceDatabase database;
     ServiceTTLRule        legacyRule = ServiceReportStore::makeClosedTTLRule( 90 * kDay );
     legacyRule._backfillVersion      = 0;
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, legacyRule, Util::kNow, 100, 100, report ) == ServiceStoreResult::Ok ); // 옛 빌드가 빈 표에서 판 0 을 끝냈다
 
     // 옛 빌드가 처리한 신고다: 색인 줄이 만든 시각이다

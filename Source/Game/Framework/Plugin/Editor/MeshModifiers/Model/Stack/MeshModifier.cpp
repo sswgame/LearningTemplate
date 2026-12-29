@@ -163,18 +163,18 @@ namespace sw::editor
         };
     } // namespace
 
-    float3 MeshModifierGizmo::toModifierSpace( const float3& point ) const
+    float3 MeshModifier::Gizmo::toModifierSpace( const float3& point ) const
     {
         return toModifierDirection( point - _center );
     }
 
-    float3 MeshModifierGizmo::toModifierDirection( const float3& direction ) const
+    float3 MeshModifier::Gizmo::toModifierDirection( const float3& direction ) const
     {
         // 회전 행렬의 역은 전치다
         return float3::transformVector( direction, MeshModifierInternal::makeGizmoRotation( _rotationDegree ).transpose() );
     }
 
-    float3 MeshModifierGizmo::toBaseDirection( const float3& modifierDirection ) const
+    float3 MeshModifier::Gizmo::toBaseDirection( const float3& modifierDirection ) const
     {
         return float3::transformVector( modifierDirection, MeshModifierInternal::makeGizmoRotation( _rotationDegree ) );
     }

@@ -53,16 +53,6 @@ namespace sw
     class ServerBus;
     class ServerBusMessage;
 
-    /** @brief 빌려 쓰는 객체들입니다. */
-    struct SocialLogicDependencies
-    {
-        ServiceStore*            _pStore{ nullptr };     ///< 필수이다
-        CacheStoreRouter*        _pRouter{ nullptr };    ///< 접속 상태에 쓴다. null 이면 이 서버의 계정만 다룬다
-        ServerBus*               _pBus{ nullptr };       ///< null 이면 서버가 한 대이다
-        const IAccountNameIndex* _pNameIndex{ nullptr }; ///< 이름으로 친구 신청할 때와 id 로 받은 신청 · 차단 상대가 있는 계정인지 볼 때 쓴다. null 이면 둘 다 NotFound 로 끝낸다
-        SocialLinkSettings       _linkPolicy{};          ///< 필수이다 — 관계 수 상한(서버 설정 `SocialKitConfig::_links`)
-    };
-
     /** @brief 요청 하나의 완료입니다. */
     struct SocialCompletion
     {
@@ -87,6 +77,16 @@ namespace sw
     class SW_KIT_SERVER_API SocialLogic
     {
     public:
+        /** @brief 빌려 쓰는 객체들입니다. */
+        struct Dependencies
+        {
+            ServiceStore*            _pStore{ nullptr };     ///< 필수이다
+            CacheStoreRouter*        _pRouter{ nullptr };    ///< 접속 상태에 쓴다. null 이면 이 서버의 계정만 다룬다
+            ServerBus*               _pBus{ nullptr };       ///< null 이면 서버가 한 대이다
+            const IAccountNameIndex* _pNameIndex{ nullptr }; ///< 이름으로 친구 신청할 때와 id 로 받은 신청 · 차단 상대가 있는 계정인지 볼 때 쓴다. null 이면 둘 다 NotFound 로 끝낸다
+            SocialLinkSettings       _linkPolicy{};          ///< 필수이다 — 관계 수 상한(서버 설정 `SocialKitConfig::_links`)
+        };
+
         static const ServiceRecordTable<SocialLinkStoreRecord>& getLinkTable();      ///< "social_link" 이다
         static const ServiceRecordTable<SocialCounts>&          getCountTable();     ///< "social_count" 이다
         static const ServiceIndexTable&                         getBlockedByTable(); ///< "social_blocked_by" 이다. 막음의 역색인 `<막힌 사람>/<막은 사람>`(값 없음)입니다. 막힌 쪽 줄은 없으므로 탈퇴 정리가 "나를 막은 사람" 을 여기서 찾는다.
@@ -97,7 +97,7 @@ namespace sw
         SocialLogic( const SocialLogic& )            = delete;
         SocialLogic& operator=( const SocialLogic& ) = delete;
 
-        void initialize( const SocialLogicDependencies& dependencies );
+        void initialize( const Dependencies& dependencies );
         /** @brief 기다리는 캐시 읽기를 취소하고 메모리를 비웁니다. 맡긴 저장소 작업은 호출하는 쪽이 먼저 회수해야 하며, 호스트와 저장소를 종료한 뒤에 합니다. */
         void shutdown();
         /** @brief 접속 상태의 시한을 연장합니다. */
@@ -196,7 +196,7 @@ namespace sw
         unordered_map<uint64, PresenceQuery>               _mapQuery;
         EventBuffer<SocialCompletion>                      _completionBuffer;
         EventBuffer<SocialNotification>                    _notificationBuffer;
-        SocialLogicDependencies                            _dependencies;
+        Dependencies                                       _dependencies;
         Subscription                                       _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)
         IDAllocator<uint64>                                _queryIDAllocator;
         ServiceStoreTracker                                _store;            ///< 저장소에 맡긴 일의 앞이다

@@ -93,7 +93,7 @@ namespace sw
             return false;
         _pTrack               = pTrack;
         _params               = params;
-        _gForce               = CoasterGForce{};
+        _gForce               = GForce{};
         _previousVelocity     = float3{};
         _speed                = 0.0f;
         _stepCount            = CoasterStepCount{};
@@ -231,10 +231,10 @@ namespace sw
 
             if ( time > warmupSeconds )
             {
-                const CoasterGForce& gForce = train.getGForce();
-                stats._maxVerticalG         = MathUtil::max( stats._maxVerticalG, gForce._vertical );
-                stats._minVerticalG         = MathUtil::min( stats._minVerticalG, gForce._vertical );
-                stats._maxLateralG          = MathUtil::max( stats._maxLateralG, MathUtil::abs( gForce._lateral ) );
+                const CoasterTrain::GForce& gForce = train.getGForce();
+                stats._maxVerticalG                = MathUtil::max( stats._maxVerticalG, gForce._vertical );
+                stats._minVerticalG                = MathUtil::min( stats._minVerticalG, gForce._vertical );
+                stats._maxLateralG                 = MathUtil::max( stats._maxLateralG, MathUtil::abs( gForce._lateral ) );
                 if ( gForce._vertical < 0.0f && MathUtil::abs( speed ) > 1.0f )
                     stats._airtime += deltaTime;
             }

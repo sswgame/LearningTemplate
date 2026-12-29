@@ -87,7 +87,7 @@ namespace sw
             return executeCommand( HiddenRoleRound::kLocalPlayer, command, argument );
         if ( isAwaitingPlayerCommand() == false )
             return false;
-        _listPendingCommand.push_back( HiddenRoleCommandEntry{ argument, command } );
+        _listPendingCommand.push_back( CommandEntry{ argument, command } );
         return true;
     }
 
@@ -234,15 +234,15 @@ namespace sw
 
     float2 HiddenRoleGameModeComponent::computeTrackedPosition( int32 index ) const
     {
-        const float2&                position = _round.getPlayers()[static_cast<size_t>( index )]._position;
-        const optional<NetTrackPose> pose     = _hostTrack.findPose( static_cast<size_t>( index ) );
-        const bool                   bTracked = pose.has_value() && position._x < HiddenRoleRound::kUnseenCoordinate;
+        const float2&                           position = _round.getPlayers()[static_cast<size_t>( index )]._position;
+        const optional<NetPoseTrack::TrackPose> pose     = _hostTrack.findPose( static_cast<size_t>( index ) );
+        const bool                              bTracked = pose.has_value() && position._x < HiddenRoleRound::kUnseenCoordinate;
         return bTracked ? float2{ pose->_position._x, pose->_position._z } : position;
     }
 
-    vector<HiddenRoleCommandEntry> HiddenRoleGameModeComponent::takeCommands()
+    vector<HiddenRoleGameModeComponent::CommandEntry> HiddenRoleGameModeComponent::takeCommands()
     {
-        vector<HiddenRoleCommandEntry> listCommand = std::move( _listPendingCommand );
+        vector<CommandEntry> listCommand = std::move( _listPendingCommand );
         _listPendingCommand.clear();
         return listCommand;
     }

@@ -10,16 +10,16 @@ namespace sw
     expected<uint32> DomainTree::open( const DomainDef& def, GameObjectHandle caster, int32 maxDepth, int32 maxConcurrent )
     {
         if ( caster.isValid() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "a domain needs a caster", def._id.c_str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "a domain needs a caster", def._id.c_str() } );
         if ( static_cast<int32>( _listDomain.size() ) >= maxConcurrent )
-            return unexpected( Error{ ErrorType::Conflict, "too many domains are open", def._id.c_str() } );
+            return unexpected( Error{ Error::Type::Conflict, "too many domains are open", def._id.c_str() } );
         const uint32 parentSerial = findHolder( caster );
         if ( computeDepth( parentSerial ) + 1 > maxDepth )
-            return unexpected( Error{ ErrorType::AccessDenied, "domains are nested too deep", def._id.c_str() } );
+            return unexpected( Error{ Error::Type::AccessDenied, "domains are nested too deep", def._id.c_str() } );
         for ( const DomainState& domain : _listDomain )
         {
             if ( domain._caster == caster && domain._phase == DomainPhase::Opening )
-                return unexpected( Error{ ErrorType::AlreadyExists, "the caster is already opening a domain", def._id.c_str() } );
+                return unexpected( Error{ Error::Type::AlreadyExists, "the caster is already opening a domain", def._id.c_str() } );
         }
 
         uint32 slot = 0;

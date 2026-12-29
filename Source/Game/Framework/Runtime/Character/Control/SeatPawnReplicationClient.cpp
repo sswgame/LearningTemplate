@@ -118,7 +118,7 @@ namespace sw
 
     void SeatPawnReplicationClient::placeRemote( size_t slot, GameObject& body )
     {
-        const optional<NetTrackPose> pose = _remoteTrack.findPose( slot );
+        const optional<NetPoseTrack::TrackPose> pose = _remoteTrack.findPose( slot );
         if ( pose.has_value() == false )
             return;
         const float3& position = pose->_position;

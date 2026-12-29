@@ -63,7 +63,7 @@ namespace sw
                 io.value( seat._sourceIndex );
             }
 
-            static void serializeRecord( StateIO& io, CaptureBodyRecord& record )
+            static void serializeRecord( StateIO& io, BodyCaptureSource::Record& record )
             {
                 io.objectID( record._objectID );
                 io.enumValue( record._bodyType );
@@ -184,11 +184,11 @@ namespace sw
         if ( bNothingToCarry || pManager == nullptr )
             return;
         // 뜬 때와 되돌릴 때의 월드 원점이 다를 수 있다 — 자리는 절대로 싣는다.
-        const WorldOrigin&        origin   = pManager->getWorldOrigin();
-        vector<CaptureSeat>       listSeat = _listSeat;
-        vector<CaptureBodyRecord> listRecord{ _bodySource.getMutableRecords() };
-        ProjectileSimulation      held     = _projectileSource.getMutableHeld();
-        ProjectileSimulation      released = _projectileSource.getMutableReleased();
+        const WorldOrigin&                origin   = pManager->getWorldOrigin();
+        vector<CaptureSeat>               listSeat = _listSeat;
+        vector<BodyCaptureSource::Record> listRecord{ _bodySource.getMutableRecords() };
+        ProjectileSimulation              held     = _projectileSource.getMutableHeld();
+        ProjectileSimulation              released = _projectileSource.getMutableReleased();
         for ( CaptureSeat& seat : listSeat )
         {
             seat._position = origin.toAbsolute( seat._position );
@@ -198,7 +198,7 @@ namespace sw
         io.header( CaptureFieldComponentInternal::kStateFormat );
         io.list( listSeat, []( StateIO& entryIO, CaptureSeat& seat )
         { CaptureFieldComponentInternal::serializeSeat( entryIO, seat ); } );
-        io.list( listRecord, []( StateIO& entryIO, CaptureBodyRecord& record )
+        io.list( listRecord, []( StateIO& entryIO, BodyCaptureSource::Record& record )
         { CaptureFieldComponentInternal::serializeRecord( entryIO, record ); } );
         io.value( held );
         io.value( released );

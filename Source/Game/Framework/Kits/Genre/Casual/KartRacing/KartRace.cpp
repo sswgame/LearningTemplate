@@ -33,7 +33,7 @@ namespace sw
             static constexpr float32 kAheadPriority = 100.0f; ///< 빨간 껍질은 바로 앞 순위의 차를 먼저 잡는다
 
             /** @brief 차 한 대입니다. 경기 걸음 @p raceStep 보다 뒤인 걸음은 거절한다(`getElapsedSince` 가 멈추는 값이다). */
-            static void serializeRacer( StateIO& io, int32 racerCount, const KartTrack* pTrack, KartStepCount raceStep, KartRacer& kart )
+            static void serializeRacer( StateIO& io, int32 racerCount, const KartTrack* pTrack, KartStepCount raceStep, KartRace::Racer& kart )
             {
                 int32 driftSide = kart._ai.getDriftSide();
                 io.value( kart._motor );
@@ -157,7 +157,7 @@ namespace sw
             {
                 const int32              racer         = static_cast<int32>( racerIndex );
                 const ProjectileTargetID racerID       = ProjectileTargetID::fromIndex( racer );
-                const KartRacer&         kart          = _race._listRacer[racerIndex];
+                const KartRace::Racer&   kart          = _race._listRacer[racerIndex];
                 const bool               bOwnerGrace   = racerID == projectile._owner && projectile._age < _race._settings._ownerGrace.toSecondsFloat32();
                 const bool               bNotTarget    = pItem->_type == KartItemType::LeaderShell && racerID != projectile._target;
                 const bool               bSkipHitCheck = kart._bFinished == SW_TRUE || bOwnerGrace || bNotTarget || projectile.hasHit( racerID );
@@ -272,9 +272,9 @@ namespace sw
     {
         const bool bCannotAddRacer = _phase != MatchPhase::Waiting || _pTrack == nullptr || _pTrack->isValid() == false;
         if ( bCannotAddRacer )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the race is not waiting or the track is missing" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the race is not waiting or the track is missing" } );
         _listRacer.emplace_back();
-        KartRacer& kart    = _listRacer.back();
+        Racer& kart        = _listRacer.back();
         kart._baseSettings = vehicleSettings;
         kart._bAI          = bAI ? SW_TRUE : SW_FALSE;
         kart._motor.setSettings( vehicleSettings );
@@ -287,7 +287,7 @@ namespace sw
     {
         if ( VectorUtil::isValidIndex( _listRacer, racer ) == false )
             return;
-        KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
+        Racer& kart = _listRacer[static_cast<size_t>( racer )];
         if ( ( kart._bAI != SW_FALSE ) == bAI )
             return;
         kart._bAI = bAI ? SW_TRUE : SW_FALSE;
@@ -306,12 +306,12 @@ namespace sw
         const float32 laneOffset = _pTrack->getWidth() * KartRaceInternal::kLaneOffsetRatio;
         for ( size_t racerIndex = 0; racerIndex < _listRacer.size(); ++racerIndex )
         {
-            KartRacer&           kart     = _listRacer[racerIndex];
-            const int32          row      = static_cast<int32>( racerIndex / 2 );
-            const float32        side     = ( racerIndex % 2 ) == 0 ? -laneOffset : laneOffset;
-            const float32        distance = -( _settings._gridFirstDistance + _settings._gridRowSpacing * static_cast<float32>( row ) );
-            const KartTrackFrame frame    = _pTrack->sample( distance );
-            const float3         position = frame.makePoint( side );
+            Racer&                 kart     = _listRacer[racerIndex];
+            const int32            row      = static_cast<int32>( racerIndex / 2 );
+            const float32          side     = ( racerIndex % 2 ) == 0 ? -laneOffset : laneOffset;
+            const float32          distance = -( _settings._gridFirstDistance + _settings._gridRowSpacing * static_cast<float32>( row ) );
+            const KartTrack::Frame frame    = _pTrack->sample( distance );
+            const float3           position = frame.makePoint( side );
             kart._motor.reset( position, OrientationUtil::computeYaw( frame._tangent ) );
             kart._previousPosition = position;
             kart._distance         = _pTrack->project( position )._distance;
@@ -385,7 +385,7 @@ namespace sw
         const int32 racerCount = static_cast<int32>( _listRacer.size() );
         for ( int32 racer = 0; racer < racerCount; ++racer )
         {
-            KartRacer&                  kart     = _listRacer[static_cast<size_t>( racer )];
+            Racer&                      kart     = _listRacer[static_cast<size_t>( racer )];
             bool                        bUseItem = false;
             const KinematicVehicleInput input    = resolveInput( racer, bUseItem );
             const bool                  bRecord  = _pGhost != nullptr && racer == _ghostRacer && kart._bFinished == SW_FALSE;
@@ -422,7 +422,7 @@ namespace sw
 
     void KartRace::updateThrottleTime( StepSeconds step )
     {
-        for ( KartRacer& kart : _listRacer )
+        for ( Racer& kart : _listRacer )
         {
             const bool bHeld   = kart._bAI == SW_FALSE && kart._input._vehicle._throttle > 0.5f;
             kart._throttleTime = bHeld ? kart._throttleTime + step.count() : 0.0f;
@@ -432,7 +432,7 @@ namespace sw
     void KartRace::applyStartBoost()
     {
         const float32 window = _settings._startWindow.toSecondsFloat32();
-        for ( KartRacer& kart : _listRacer )
+        for ( Racer& kart : _listRacer )
         {
             const bool bTimed = 0.0f < kart._throttleTime && kart._throttleTime <= window;
             if ( bTimed == false )
@@ -448,14 +448,14 @@ namespace sw
         const float32     reach       = _settings._slipstreamDistance;
         if ( reach <= 0.0f )
             return;
-        for ( KartRacer& kart : _listRacer )
+        for ( Racer& kart : _listRacer )
         {
             const float3  position = kart._motor.getPosition();
             const float32 moveX    = position._x - kart._previousPosition._x;
             const float32 moveZ    = position._z - kart._previousPosition._z;
             const float32 moveSq   = moveX * moveX + moveZ * moveZ;
             bool          bDraft   = false;
-            for ( const KartRacer& other : _listRacer )
+            for ( const Racer& other : _listRacer )
             {
                 const float32 gapX   = other._motor.getPosition()._x - position._x;
                 const float32 gapZ   = other._motor.getPosition()._z - position._z;
@@ -509,7 +509,7 @@ namespace sw
 
     KinematicVehicleInput KartRace::resolveInput( int32 racer, bool& outbUseItem )
     {
-        KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
+        Racer& kart     = _listRacer[static_cast<size_t>( racer )];
         outbUseItem     = false;
         const bool bOut = isBattle() && kart._bFinished == SW_TRUE; // 빠진 차는 선다
         if ( bOut || kart._spinTime.isActive() )
@@ -519,7 +519,7 @@ namespace sw
         }
         if ( kart._bAI != SW_FALSE )
         {
-            KartAIContext context;
+            KartAIDriver::Context context;
             context._bHasItem             = kart._itemID.empty() ? SW_FALSE : SW_TRUE;
             context._itemHeldTime         = kart._itemTakenStep.has_value() ? _raceStep.getElapsedSince( *kart._itemTakenStep, StepSeconds{ _settings._step } ).count() : 0.0f;
             context._bShielded            = kart._shieldTime.isActive() ? SW_TRUE : SW_FALSE;
@@ -546,10 +546,10 @@ namespace sw
 
     void KartRace::updateProgress( int32 racer )
     {
-        KartRacer&                kart       = _listRacer[static_cast<size_t>( racer )];
-        const float3&             position   = kart._motor.getPosition();
-        const KartTrackProjection projection = _pTrack->project( position, kart._distance, _settings._projectionRange );
-        kart._distance                       = projection._distance;
+        Racer&                      kart       = _listRacer[static_cast<size_t>( racer )];
+        const float3&               position   = kart._motor.getPosition();
+        const KartTrack::Projection projection = _pTrack->project( position, kart._distance, _settings._projectionRange );
+        kart._distance                         = projection._distance;
 
         // 문: 다음 체크포인트(앞), 지난 체크포인트(뒤), 결승선 순서로 확인한다.
         const int32 checkpointCount = _pTrack->getCheckpointCount();
@@ -602,7 +602,7 @@ namespace sw
                 }
                 // 경기 최고 기록도 다시 센다. 지운 바퀴가 최고 기록으로 남으면 차 기록과 어긋난다.
                 _bestLapTime.reset();
-                for ( const KartRacer& other : _listRacer )
+                for ( const Racer& other : _listRacer )
                 {
                     if ( other._bestLapTime.has_value() )
                         (void)KartRaceInternal::keepFaster( _bestLapTime, *other._bestLapTime );
@@ -639,7 +639,7 @@ namespace sw
         applyKnockout( computeKnockoutStage( kart ) );
     }
 
-    int32 KartRace::computeKnockoutStage( const KartRacer& kart ) const
+    int32 KartRace::computeKnockoutStage( const Racer& kart ) const
     {
         if ( _pTrack->getDef()._bCheckpointKnockout == false )
             return kart._lap - 1;
@@ -648,7 +648,7 @@ namespace sw
 
     void KartRace::finishLap( int32 racer )
     {
-        KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
+        Racer& kart = _listRacer[static_cast<size_t>( racer )];
         if ( kart._bFinished == SW_TRUE )
             return;
         if ( kart._lap >= 1 )
@@ -693,7 +693,7 @@ namespace sw
         const int32 racerCount = static_cast<int32>( _listRacer.size() );
         const int32 survivors  = MathUtil::max( 1, racerCount - _knockoutPerCut * completedStage );
         int32       passed     = 0;
-        for ( const KartRacer& kart : _listRacer )
+        for ( const Racer& kart : _listRacer )
         {
             if ( kart._bEliminated == SW_FALSE && computeKnockoutStage( kart ) >= completedStage )
                 ++passed;
@@ -707,7 +707,7 @@ namespace sw
             optional<int32> last;
             for ( int32 racer = 0; racer < racerCount; ++racer )
             {
-                const KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
+                const Racer& kart = _listRacer[static_cast<size_t>( racer )];
                 if ( kart._bFinished == SW_TRUE || computeKnockoutStage( kart ) >= completedStage )
                     continue;
                 if ( last.has_value() == false || kart._progress <= _listRacer[static_cast<size_t>( *last )]._progress )
@@ -721,7 +721,7 @@ namespace sw
 
     void KartRace::finishRacer( int32 racer )
     {
-        KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
+        Racer& kart = _listRacer[static_cast<size_t>( racer )];
         if ( kart._bFinished == SW_TRUE )
             return;
         kart._bFinished   = SW_TRUE;
@@ -736,7 +736,7 @@ namespace sw
 
     void KartRace::eliminateRacer( int32 racer )
     {
-        KartRacer& kart   = _listRacer[static_cast<size_t>( racer )];
+        Racer& kart       = _listRacer[static_cast<size_t>( racer )];
         kart._bFinished   = SW_TRUE;
         kart._bEliminated = SW_TRUE;
         kart._finishPlace = static_cast<int32>( _listRacer.size() ) - _eliminatedCount;
@@ -744,7 +744,7 @@ namespace sw
         pushEvent( KartRaceEvent::Type::Finished, racer, nullopt, kart._finishPlace, getRaceTime() );
     }
 
-    float32 KartRace::computeProgress( const KartRacer& kart ) const
+    float32 KartRace::computeProgress( const Racer& kart ) const
     {
         const float32 length          = _pTrack->getLength();
         const int32   checkpointCount = _pTrack->getCheckpointCount();
@@ -755,7 +755,7 @@ namespace sw
         return static_cast<float32>( kart._lap - 1 ) * length + along;
     }
 
-    void KartRace::boostKart( KartRacer& kart, Duration duration )
+    void KartRace::boostKart( Racer& kart, Duration duration )
     {
         kart._motor.startBoost( duration );
         const bool bRecord = _pGhost != nullptr && &kart - _listRacer.data() == _ghostRacer && kart._bFinished == SW_FALSE;
@@ -770,13 +770,13 @@ namespace sw
         {
             for ( size_t second = first + 1; second < _listRacer.size(); ++second )
             {
-                KartRacer& left  = _listRacer[first];
-                KartRacer& right = _listRacer[second];
+                Racer& left  = _listRacer[first];
+                Racer& right = _listRacer[second];
                 if ( left._bFinished == SW_TRUE || right._bFinished == SW_TRUE )
                     continue;
                 if ( float3::getDistance( left._motor.getPosition(), right._motor.getPosition() ) > reach )
                     continue;
-                for ( KartRacer* const pKart : { &left, &right } )
+                for ( Racer* const pKart : { &left, &right } )
                 {
                     const KartSurfaceZoneDef* const pZone = _pTrack->findZoneAt( pKart->_motor.getPosition(), KartZoneType::AntiGravity );
                     if ( pZone == nullptr || pKart->_motor.isBoosting() )
@@ -803,7 +803,7 @@ namespace sw
             const float32 reach = _settings._itemBoxRadius + _settings._kartRadius;
             for ( size_t racerIndex = 0; racerIndex < _listRacer.size(); ++racerIndex )
             {
-                KartRacer& kart = _listRacer[racerIndex];
+                Racer& kart = _listRacer[racerIndex];
                 if ( kart._bFinished == SW_TRUE || float3::getHorizontalDistanceSquared( kart._motor.getPosition(), listBox[boxIndex] ) > reach * reach )
                     continue;
                 // 상자는 들고 있어도 깨진다. 빈 손이면 순위 테이블로 뽑는다.
@@ -830,8 +830,8 @@ namespace sw
     {
         if ( VectorUtil::isValidIndex( _listRacer, racer ) == false )
             return;
-        KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
-        kart._itemID    = itemID;
+        Racer& kart  = _listRacer[static_cast<size_t>( racer )];
+        kart._itemID = itemID;
         kart._itemTakenStep.reset();
         if ( itemID.empty() == false )
             kart._itemTakenStep = _raceStep;
@@ -842,7 +842,7 @@ namespace sw
         const bool bItemUser = VectorUtil::isValidIndex( _listRacer, racer ) && _items.has_value();
         if ( bItemUser == false || _phase != MatchPhase::InProgress )
             return false;
-        KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
+        Racer& kart = _listRacer[static_cast<size_t>( racer )];
         if ( kart._bFinished == SW_TRUE ) // 들어온 차는 경기 밖이다 — 남은 차를 맞히지 않는다
             return false;
         const KartItemFragment* pItem = findKartItem( kart._itemID );
@@ -923,7 +923,7 @@ namespace sw
     optional<int32> KartRace::pickHomingShellTarget( int32 owner ) const
     {
         // 기반 록온: 앞쪽 원뿔 안의 차를 고르되, 바로 앞 순위의 차에 큰 우선도를 준다(없으면 원뿔 안에서 가장 좋은 차, 그것도 없으면 곧게 나간다).
-        const KartRacer&        shooter = _listRacer[static_cast<size_t>( owner )];
+        const Racer&            shooter = _listRacer[static_cast<size_t>( owner )];
         const optional<int32>   ahead   = findRacerAtPlace( shooter._place - 1 );
         vector<LockOnCandidate> listCandidate;
         for ( size_t racerIndex = 0; racerIndex < _listRacer.size(); ++racerIndex )
@@ -996,7 +996,7 @@ namespace sw
         }
     }
 
-    bool KartRace::isGuarding( const KartRacer& kart ) const
+    bool KartRace::isGuarding( const Racer& kart ) const
     {
         const KartItemFragment* pItem    = findKartItem( kart._itemID );
         const bool              bHolding = kart._bAI == SW_FALSE && kart._input._bGuardItem != SW_FALSE;
@@ -1010,7 +1010,7 @@ namespace sw
     {
         if ( VectorUtil::isValidIndex( _listRacer, victim ) == false )
             return false;
-        KartRacer& kart = _listRacer[static_cast<size_t>( victim )];
+        Racer& kart = _listRacer[static_cast<size_t>( victim )];
         if ( kart._bFinished == SW_TRUE )
             return false;
         if ( kart._shieldTime.isActive() && def._bIgnoresShield == SW_FALSE )
@@ -1052,8 +1052,8 @@ namespace sw
         // 들어온 차는 들어온 순서로, 나머지는 진행값 순으로 정렬한다. 같으면 번호 순이다(결정적).
         VectorUtil::sort<SortStability::Stable>( _listPlaceOrder, [this]( int32 lhs, int32 rhs )
         {
-            const KartRacer& left  = _listRacer[static_cast<size_t>( lhs )];
-            const KartRacer& right = _listRacer[static_cast<size_t>( rhs )];
+            const Racer& left  = _listRacer[static_cast<size_t>( lhs )];
+            const Racer& right = _listRacer[static_cast<size_t>( rhs )];
             // 탈락한 차는 달리는 차 뒤다(순위는 이미 꼴찌부터 정해졌다).
             if ( left._bEliminated != right._bEliminated )
                 return right._bEliminated == SW_TRUE;
@@ -1069,7 +1069,7 @@ namespace sw
         } );
         for ( int32 place = 0; place < racerCount; ++place )
         {
-            KartRacer&  kart     = _listRacer[static_cast<size_t>( _listPlaceOrder[static_cast<size_t>( place )] )];
+            Racer&      kart     = _listRacer[static_cast<size_t>( _listPlaceOrder[static_cast<size_t>( place )] )];
             const int32 newPlace = place + 1;
             if ( kart._place != newPlace )
             {
@@ -1086,12 +1086,12 @@ namespace sw
         const bool bRubberBandDisabled = VectorUtil::isValidIndex( _listRacer, racer ) == false || _settings._bRubberBand == false || _settings._rubberBandDistance <= 0.0f;
         if ( bRubberBandDisabled )
             return 1.0f;
-        const KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
+        const Racer& kart = _listRacer[static_cast<size_t>( racer )];
         if ( kart._bAI == SW_FALSE || kart._bFinished == SW_TRUE )
             return 1.0f;
         float32 leaderProgress    = kart._progress;
         float32 bestHumanProgress = MathUtil::kMinFloat;
-        for ( const KartRacer& other : _listRacer )
+        for ( const Racer& other : _listRacer )
         {
             leaderProgress = MathUtil::max( leaderProgress, other._progress );
             if ( other._bAI == SW_FALSE )
@@ -1109,7 +1109,7 @@ namespace sw
 
     void KartRace::updateRubberBand( int32 racer )
     {
-        KartRacer&    kart  = _listRacer[static_cast<size_t>( racer )];
+        Racer&        kart  = _listRacer[static_cast<size_t>( racer )];
         const float32 scale = computeRubberBandScale( racer );
         if ( scale == kart._speedScale )
             return;
@@ -1132,7 +1132,7 @@ namespace sw
         // 남은 차는 지금 순위대로 확정한다(기록 없음). 탈락한 차는 뒤 순위를 이미 받았다.
         for ( const int32 racer : _listPlaceOrder )
         {
-            KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
+            Racer& kart = _listRacer[static_cast<size_t>( racer )];
             if ( kart._finishPlace > 0 )
                 continue;
             kart._bFinished   = SW_TRUE;
@@ -1144,7 +1144,7 @@ namespace sw
         pushEvent( KartRaceEvent::Type::RaceEnded, findRacerAtPlace( 1 ), nullopt, 0, getRaceTime() );
     }
 
-    const KartRacer* KartRace::findRacer( int32 racer ) const
+    const KartRace::Racer* KartRace::findRacer( int32 racer ) const
     {
         return VectorUtil::findAt( _listRacer, racer );
     }
@@ -1166,7 +1166,7 @@ namespace sw
     {
         if ( VectorUtil::isValidIndex( _listRacer, racer ) == false )
             return;
-        KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
+        Racer& kart = _listRacer[static_cast<size_t>( racer )];
         // 남은 속도를 충격으로 지워 드리프트를 보상 없이 끊는다.
         const float3& velocity = kart._motor.getVelocity();
         kart._motor.addImpulse( float3{ -velocity._x, -velocity._y, -velocity._z } );
@@ -1181,9 +1181,9 @@ namespace sw
     {
         if ( VectorUtil::isValidIndex( _listRacer, racer ) == false )
             return;
-        const KartRacer& kart = _listRacer[static_cast<size_t>( racer )];
-        _pGhost               = &ghost;
-        _ghostRacer           = racer;
+        const Racer& kart = _listRacer[static_cast<size_t>( racer )];
+        _pGhost           = &ghost;
+        _ghostRacer       = racer;
         ghost.begin( kart._motor.getPosition(), kart._motor.getYaw(), _settings._step );
     }
 
@@ -1217,7 +1217,7 @@ namespace sw
         io.expect( static_cast<uint32>( _listRacer.size() ) );
         if ( io.isOk() == false )
             return;
-        for ( KartRacer& kart : _listRacer )
+        for ( Racer& kart : _listRacer )
         {
             KartRaceInternal::serializeRacer( io, racerCount, _pTrack, _raceStep, kart );
             if ( io.isWriting() )
@@ -1257,9 +1257,9 @@ namespace sw
     {
     }
 
-    KartGhostFrame KartGhost::encodeInput( const KinematicVehicleInput& input, bool bUseItem )
+    KartGhost::Frame KartGhost::encodeInput( const KinematicVehicleInput& input, bool bUseItem )
     {
-        KartGhostFrame frame;
+        Frame frame;
         frame._throttle = KartRaceInternal::encodeAxis( input._throttle );
         frame._steer    = KartRaceInternal::encodeAxis( input._steer );
         if ( input._bDriftHeld != SW_FALSE )
@@ -1273,7 +1273,7 @@ namespace sw
         return frame;
     }
 
-    KinematicVehicleInput KartGhost::decodeInput( const KartGhostFrame& frame )
+    KinematicVehicleInput KartGhost::decodeInput( const Frame& frame )
     {
         KinematicVehicleInput input;
         input._throttle      = KartRaceInternal::decodeAxis( frame._throttle );
@@ -1284,7 +1284,7 @@ namespace sw
         return input;
     }
 
-    bool KartGhost::writeFrame( BitWriter& writer, const KartGhostFrame& frame )
+    bool KartGhost::writeFrame( BitWriter& writer, const Frame& frame )
     {
         const bool bAxesWritten = writer.writeInt( frame._throttle, -KartRaceInternal::kAxisQuantizeLimit, KartRaceInternal::kAxisQuantizeLimit ) && writer.writeInt( frame._steer, -KartRaceInternal::kAxisQuantizeLimit, KartRaceInternal::kAxisQuantizeLimit );
         if ( bAxesWritten == false )
@@ -1293,7 +1293,7 @@ namespace sw
         return true;
     }
 
-    bool KartGhost::readFrame( BitReader& reader, KartGhostFrame& outFrame )
+    bool KartGhost::readFrame( BitReader& reader, Frame& outFrame )
     {
         int32 throttle{ 0 };
         int32 steer{ 0 };
@@ -1327,7 +1327,7 @@ namespace sw
 
     void KartGhost::recordBoost( Duration duration )
     {
-        _listBoost.push_back( KartGhostBoost{ getFrameCount(), duration } );
+        _listBoost.push_back( Boost{ getFrameCount(), duration } );
     }
 
     bool KartGhost::serialize( vector<uint8>& outBuffer ) const
@@ -1340,12 +1340,12 @@ namespace sw
         writer.writeFloat( _finishTime );
         writer.writeVarUint( static_cast<uint64>( _listFrame.size() ) );
         bool bFramesWritten = true;
-        for ( const KartGhostFrame& frame : _listFrame )
+        for ( const Frame& frame : _listFrame )
         {
             bFramesWritten = bFramesWritten && writeFrame( writer, frame );
         }
         writer.writeVarUint( static_cast<uint64>( _listBoost.size() ) );
-        for ( const KartGhostBoost& boost : _listBoost )
+        for ( const Boost& boost : _listBoost )
         {
             writer.writeVarUint( static_cast<uint64>( boost._frame ) );
             writer.writeVarUint( static_cast<uint64>( boost._duration.toNanoseconds() ) );
@@ -1375,11 +1375,11 @@ namespace sw
         const bool   bInvalidGhostData = reader.hasFailed() || bCountFits == false || step < kMinStep || finishTime < 0.0f;
         if ( bInvalidGhostData )
             return false;
-        vector<KartGhostFrame> listFrame;
+        vector<Frame> listFrame;
         listFrame.reserve( static_cast<size_t>( frameCount ) );
         for ( uint64 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
         {
-            KartGhostFrame frame;
+            Frame frame;
             if ( readFrame( reader, frame ) == false )
                 return false;
             listFrame.push_back( frame );
@@ -1388,7 +1388,7 @@ namespace sw
         const bool   bBoostFits = reader.hasFailed() == false && boostCount <= static_cast<uint64>( reader.getBitsRemaining() / KartRaceInternal::kMinBoostBits );
         if ( bBoostFits == false )
             return false;
-        vector<KartGhostBoost> listBoost;
+        vector<Boost> listBoost;
         listBoost.reserve( static_cast<size_t>( boostCount ) );
         uint64 previousFrame = 0;
         for ( uint64 boostIndex = 0; boostIndex < boostCount; ++boostIndex )
@@ -1401,7 +1401,7 @@ namespace sw
             if ( bValid == false )
                 return false;
             previousFrame = frame;
-            listBoost.push_back( KartGhostBoost{ static_cast<int32>( frame ), duration } );
+            listBoost.push_back( Boost{ static_cast<int32>( frame ), duration } );
         }
         _listFrame.swap( listFrame );
         _listBoost.swap( listBoost );
@@ -1449,8 +1449,8 @@ namespace sw
     {
         if ( isFinished() )
             return false;
-        const KartGhostFrame&         frame     = _pGhost->getFrames()[static_cast<size_t>( _frameIndex )];
-        const vector<KartGhostBoost>& listBoost = _pGhost->getBoostList();
+        const KartGhost::Frame&         frame     = _pGhost->getFrames()[static_cast<size_t>( _frameIndex )];
+        const vector<KartGhost::Boost>& listBoost = _pGhost->getBoostList();
         for ( ; _boostIndex < static_cast<int32>( listBoost.size() ) && listBoost[static_cast<size_t>( _boostIndex )]._frame <= _frameIndex; ++_boostIndex )
         {
             _motor.startBoost( listBoost[static_cast<size_t>( _boostIndex )]._duration );

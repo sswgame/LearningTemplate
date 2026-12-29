@@ -16,7 +16,7 @@ namespace sw
         setCanEverTick( false );
     }
 
-    float2 AimAssistComponent::update( const AimAssistFrame& frame, const vector<LockOnCandidate>& listCandidate )
+    float2 AimAssistComponent::update( const Frame& frame, const vector<LockOnCandidate>& listCandidate )
     {
         _aimError = -1.0f;
         if ( frame._bAim == false )

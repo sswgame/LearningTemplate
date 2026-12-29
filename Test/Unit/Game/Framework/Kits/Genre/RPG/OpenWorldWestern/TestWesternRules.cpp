@@ -62,7 +62,7 @@ namespace sw
     /** @struct WesternCarcassTestAccess @brief `WesternCarcass` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct WesternCarcassTestAccess
     {
-        static int32 computePeltStars( const WesternCatalog& catalog, const ItemCatalog& items, const WesternKill& kill ) { return WesternCarcass::computePeltStars( catalog, items, kill ); }
+        static int32 computePeltStars( const WesternCatalog& catalog, const ItemCatalog& items, const WesternCarcass::Kill& kill ) { return WesternCarcass::computePeltStars( catalog, items, kill ); }
         static int32 computeCarcassStars( const WesternCatalog& catalog, const WesternCarcass& carcass ) { return WesternCarcass::computeCarcassStars( catalog, carcass ); }
     };
 
@@ -266,12 +266,12 @@ namespace
     {
         sw::WesternHorse _horse{ requireHorse( _catalog, _items, "steady", 7 ) };
 
-        int32 popCount( sw::WesternHorse& horse, sw::WesternHorseEvent::Type type )
+        int32 popCount( sw::WesternHorse& horse, sw::WesternHorse::Event::Type type )
         {
-            sw::vector<sw::WesternHorseEvent> listEvent;
+            sw::vector<sw::WesternHorse::Event> listEvent;
             horse.pollEvents( listEvent );
             int32 count = 0;
-            for ( const sw::WesternHorseEvent& event : listEvent )
+            for ( const sw::WesternHorse::Event& event : listEvent )
             {
                 count += event._type == type ? 1 : 0;
             }
@@ -329,7 +329,7 @@ namespace
     {
         int32 stars( const sw::hashed_string& animal, const sw::hashed_string& weapon, const sw::hashed_string& zone, int32 hitCount ) const
         {
-            return sw::WesternCarcassTestAccess::computePeltStars( _catalog, _items, sw::WesternKill{ animal, weapon, zone, hitCount } );
+            return sw::WesternCarcassTestAccess::computePeltStars( _catalog, _items, sw::WesternCarcass::Kill{ animal, weapon, zone, hitCount } );
         }
 
         sw::WesternCarcass carcass( int32 carcassStars, float32 ageHours ) const
@@ -682,7 +682,7 @@ SW_TEST_CASE_F( WesternHorseTest, BondLevelsUnlockAbilities )
     SW_EXPECT_EQUAL( 2, sw::WesternHorseTestAccess::getBondLevel( _horse ) );
     SW_EXPECT_TRUE( _horse.hasAbility( "rear" ) );
     SW_EXPECT_NEAR( 110.0f, _horse.getStamina().getMax(), kWesternTolerance );
-    SW_EXPECT_EQUAL( 1, popCount( _horse, sw::WesternHorseEvent::Type::AbilityUnlocked ) );
+    SW_EXPECT_EQUAL( 1, popCount( _horse, sw::WesternHorse::Event::Type::AbilityUnlocked ) );
 
     _horse.addBondXP( 1000.0f );
     SW_EXPECT_EQUAL( 3, sw::WesternHorseTestAccess::getBondLevel( _horse ) );
@@ -691,7 +691,7 @@ SW_TEST_CASE_F( WesternHorseTest, BondLevelsUnlockAbilities )
     SW_EXPECT_TRUE( _horse.hasAbility( "piaffe" ) );
     SW_EXPECT_NEAR( 120.0f, _horse.getStamina().getMax(), kWesternTolerance ); // 보너스는 그 단계의 값이고 쌓이지 않는다
     SW_EXPECT_NEAR( 105.0f, sw::WesternHorseTestAccess::getHealth( _horse ).getMax(), kWesternTolerance );
-    SW_EXPECT_EQUAL( 2, popCount( _horse, sw::WesternHorseEvent::Type::AbilityUnlocked ) );
+    SW_EXPECT_EQUAL( 2, popCount( _horse, sw::WesternHorse::Event::Type::AbilityUnlocked ) );
 
     _horse.addBondXP( 1000.0f );
     SW_EXPECT_EQUAL( 3, sw::WesternHorseTestAccess::getBondLevel( _horse ) );
@@ -817,12 +817,12 @@ SW_TEST_CASE_F( WesternHorseTest, GallopDrainsAndExhausts )
 
     SW_EXPECT_FALSE( _horse.gallop( 10.0f ) );
     SW_EXPECT_TRUE( _horse.getStamina().isExhausted() );
-    SW_EXPECT_EQUAL( 1, popCount( _horse, sw::WesternHorseEvent::Type::Exhausted ) );
+    SW_EXPECT_EQUAL( 1, popCount( _horse, sw::WesternHorse::Event::Type::Exhausted ) );
     _horse.update( sw::GameSeconds{ 0.0f }, 1.0f );
     SW_EXPECT_NEAR( 82.0f, sw::WesternHorseTestAccess::getStaminaCore( _horse ), kWesternTolerance ); // 바닥에 닿은 걸음까지는 달렸다
 
     SW_EXPECT_FALSE( _horse.gallop( 1.0f ) );
-    SW_EXPECT_EQUAL( 0, popCount( _horse, sw::WesternHorseEvent::Type::Exhausted ) );
+    SW_EXPECT_EQUAL( 0, popCount( _horse, sw::WesternHorse::Event::Type::Exhausted ) );
     _horse.update( sw::GameSeconds{ 0.0f }, 1.0f );
     SW_EXPECT_NEAR( 80.0f, sw::WesternHorseTestAccess::getStaminaCore( _horse ), kWesternTolerance ); // 달리지 못한 걸음
     SW_EXPECT_TRUE( _horse.getStamina().isExhausted() );
@@ -856,10 +856,10 @@ SW_TEST_CASE_F( WesternHorseTest, FearBuildsAndThrowsRider )
     sw::WesternHorse wild = requireHorse( _catalog, _items, "wild", 3 );
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Rearing, wild.frighten( 1.0f ) ); // 탄 사람이 없다
     SW_EXPECT_NEAR( 0.0f, wild.getFear(), kWesternTolerance );
-    SW_EXPECT_EQUAL( 1, popCount( wild, sw::WesternHorseEvent::Type::Spooked ) );
+    SW_EXPECT_EQUAL( 1, popCount( wild, sw::WesternHorse::Event::Type::Spooked ) );
     wild.setRidden( true );
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Bucked, wild.frighten( 1.0f ) );
-    SW_EXPECT_EQUAL( 1, popCount( wild, sw::WesternHorseEvent::Type::ThrewRider ) );
+    SW_EXPECT_EQUAL( 1, popCount( wild, sw::WesternHorse::Event::Type::ThrewRider ) );
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Rearing, wild.frighten( 1.0f ) ); // 이미 떨어뜨렸다
 
     sw::WesternHorse tame = requireHorse( _catalog, _items, "steady", 3 );
@@ -1104,7 +1104,7 @@ SW_TEST_CASE_F( WesternHuntingTest, PeltStarsFromKill )
     SW_EXPECT_EQUAL( 1, stars( "rabbit", "varmint", "head", 1 ) ); // 품질 1
     SW_EXPECT_EQUAL( 0, stars( "rabbit", "rifle", "head", 1 ) );
 
-    const sw::WesternCarcass made = sw::WesternCarcass::makeCarcass( _catalog, _items, sw::WesternKill{ "deer", "rifle", "body", 1 } );
+    const sw::WesternCarcass made = sw::WesternCarcass::makeCarcass( _catalog, _items, sw::WesternCarcass::Kill{ "deer", "rifle", "body", 1 } );
     SW_EXPECT_EQUAL( 2, made._stars );
     SW_EXPECT_EQUAL( sw::hashed_string( "deer" ), made._animalID );
 }
@@ -1295,9 +1295,9 @@ SW_TEST_CASE_F( WesternHorseTest, GunshotsDropTheRiderOnlyWhenTheHorseCollapses 
     sw::WesternHorse ridden = requireHorse( _catalog, _items, "steady", 7 );
     ridden.setRidden( true );
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Calm, ridden.takeDamage( 10.0f ) ); // 체력 100 에서 90 — 서 있다
-    SW_EXPECT_EQUAL( 0, popCount( ridden, sw::WesternHorseEvent::Type::ThrewRider ) );
+    SW_EXPECT_EQUAL( 0, popCount( ridden, sw::WesternHorse::Event::Type::ThrewRider ) );
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Bucked, ridden.takeDamage( 1000.0f ) );
-    SW_EXPECT_EQUAL( 1, popCount( ridden, sw::WesternHorseEvent::Type::ThrewRider ) );
+    SW_EXPECT_EQUAL( 1, popCount( ridden, sw::WesternHorse::Event::Type::ThrewRider ) );
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Calm, ridden.takeDamage( 1000.0f ) ); // 이미 내렸다
 }
 

@@ -54,7 +54,7 @@ namespace
         int32  _count{ 0 };
         uint16 _errorCode{ OnlineError::kOk };
 
-        void onResponse( const OnlineResponse& response )
+        void onResponse( const OnlineServiceClient::Response& response )
         {
             ++_count;
             _errorCode = response._errorCode;
@@ -194,10 +194,10 @@ namespace
         }
 
         /** @brief 맨 요청 하나를 보내고 답을 받습니다. 몸은 쓴 그대로 간다. */
-        RawResponseSink sendRaw( int32 index, uint16 method, const BitWriter& body, const OnlineRequestParams& requestParams = OnlineRequestParams{} )
+        RawResponseSink sendRaw( int32 index, uint16 method, const BitWriter& body, const OnlineServiceClient::RequestParams& requestParams = OnlineServiceClient::RequestParams{} )
         {
             RawResponseSink sink;
-            (void)getClient( index ).sendRequest( method, body, requestParams, SW_DELEGATE_METHOD( OnlineResponseDelegate, &RawResponseSink::onResponse, &sink ) );
+            (void)getClient( index ).sendRequest( method, body, requestParams, SW_DELEGATE_METHOD( OnlineServiceClient::ResponseDelegate, &RawResponseSink::onResponse, &sink ) );
             poll();
             SW_EXPECT_EQUAL( 1, sink._count );
             return sink;
@@ -699,7 +699,7 @@ SW_TEST_CASE( AccountServiceTest, RetryableResultReachesTheServiceAgain )
     AccountServiceFixture fixture;
     const int32           client    = fixture.addClient();
     const AccountID       accountID = fixture.registerAccount( client, "alice_01" );
-    OnlineRequestParams   requestParams;
+    OnlineServiceClient::RequestParams requestParams;
     requestParams._idempotencyKey = NetIdempotencyKey::create();
     MemoryServiceDatabaseTestAccess::armFault( fixture._pRig->_database, ServiceStoreFault::RejectRead );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, fixture.sendRaw( client, AccountProtocol::Table::getIDOf<AccountLoginMethod>(), AccountServiceTestUtil::makeLogin( "alice_01" ), requestParams )._errorCode );

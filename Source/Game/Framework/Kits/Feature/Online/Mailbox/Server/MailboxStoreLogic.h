@@ -40,32 +40,8 @@ namespace sw
     template <typename TRecord>
     class ServiceRecordTable;
 
-    /** @brief 소포 보내기의 서버 입력입니다. 요청 본문에 없는 값(보낸 계정 · 키 · 시각 · 분실 난수)은 서버가 채웁니다. */
-    struct MailboxParcelInput
-    {
-        const MailboxParcelSettings& _policy;
-        const IAccountNameIndex&     _nameIndex;
-        const IAccountBlockList*     _pBlockList{ nullptr }; ///< 친구 키트가 없으면 차단도 없다
-        uint64                       _accountID{ 0 };
-        uint64                       _keyHigh{ 0 }; ///< 요청 멱등 키
-        uint64                       _keyLow{ 0 };
-        UnixMilliseconds             _now{};
-        int32                        _lossRoll{ 0 }; ///< 0 ~ 999. `_lossPermille` 보다 작으면 잃는다
-    };
-
     /** @brief 저장 함수의 결과입니다. 업무 결과이거나 공통 범주(충돌 `kBusy` · 일시 장애 `kUnavailable`)입니다. */
     using MailboxServiceResult = OnlineServiceResult<MailboxResult>;
-
-    /** @brief 수령 입력입니다. */
-    struct MailboxClaimInput
-    {
-        string           _mailKey{};
-        uint64           _accountID{ 0 };
-        UnixMilliseconds _now{};
-        Duration         _claimedRetention{}; ///< 필수. 받은 우편을 남기는 기간이며 0 이하면 수령을 거절한다(`kInvalidRequest`)
-        uint64           _issueSeed{ 0 };     ///< 발행 우편 · 캠페인의 장비 개체를 만드는 서버 보안 난수. 0 이면 장비가 든 우편을 받지 못한다
-        MailboxMailType  _type{ MailboxMailType::Account };
-    };
 
     /** @brief 목록에 실린 캠페인 우편의 키 `campaign/<캠페인 16진>` 입니다. 개인 우편 키는 받는 계정 16진으로 시작하므로 겹치지 않는다. */
     struct MailboxCampaignMailKeyLayout
@@ -87,11 +63,35 @@ namespace sw
     /** @brief 우편함 저장 함수 모음입니다. 저장소 스레드에서 부릅니다. */
     struct SW_KIT_SERVER_API MailboxStoreLogic
     {
+        /** @brief 소포 보내기의 서버 입력입니다. 요청 본문에 없는 값(보낸 계정 · 키 · 시각 · 분실 난수)은 서버가 채웁니다. */
+        struct ParcelInput
+        {
+            const MailboxParcelSettings& _policy;
+            const IAccountNameIndex&     _nameIndex;
+            const IAccountBlockList*     _pBlockList{ nullptr }; ///< 친구 키트가 없으면 차단도 없다
+            uint64                       _accountID{ 0 };
+            uint64                       _keyHigh{ 0 }; ///< 요청 멱등 키
+            uint64                       _keyLow{ 0 };
+            UnixMilliseconds             _now{};
+            int32                        _lossRoll{ 0 }; ///< 0 ~ 999. `_lossPermille` 보다 작으면 잃는다
+        };
+
+        /** @brief 수령 입력입니다. */
+        struct ClaimInput
+        {
+            string           _mailKey{};
+            uint64           _accountID{ 0 };
+            UnixMilliseconds _now{};
+            Duration         _claimedRetention{}; ///< 필수. 받은 우편을 남기는 기간이며 0 이하면 수령을 거절한다(`kInvalidRequest`)
+            uint64           _issueSeed{ 0 };     ///< 발행 우편 · 캠페인의 장비 개체를 만드는 서버 보안 난수. 0 이면 장비가 든 우편을 받지 못한다
+            MailboxMailType  _type{ MailboxMailType::Account };
+        };
+
         /** @brief 개인 우편을 최근 것부터 @p outReply 에 채우고, 활성이고 받지 않은 캠페인은 첫 페이지의 맨 앞에 채웁니다. 만료된 것은 뺍니다. */
         static MailboxServiceResult listMail( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, const vector<ServiceMailCampaign>& listActiveCampaign,
                                               const MailboxListRequest& request, MailboxListReply& outReply );
         static MailboxServiceResult markRead( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey );
-        static MailboxServiceResult claim( IServiceStoreConnection& connection, const MailboxClaimInput& input, const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& outReply );
+        static MailboxServiceResult claim( IServiceStoreConnection& connection, const ClaimInput& input, const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& outReply );
         /**
          * @brief 첨부가 있고 받지 않은 우편을 @p maxClaimCount 개까지 우편마다 따로 커밋합니다. 하나가 상한에 걸려도 나머지는 받습니다.
          * @details 최근 것부터 쪽으로 넘기며 @p maxScanCount 개까지 훑는다(둘 다 키트 설정 `_maxClaimAllCount` · `_maxClaimAllScanCount`) — 첫 쪽(최근 50 통)이 받은 우편 · 첨부 없는 우편이면 그 뒤의 첨부를 못 받던 구멍(감사 O-18).
@@ -105,7 +105,7 @@ namespace sw
          * @brief 소포 하나를 보냅니다(한 트랜잭션: 이름 · 차단 · 이전 가능 · 하루 상한 확인, 맡김과 요금 이동, 우편).
          * @param outReply 요금 · 도착 시각 · 바뀐 보낸 계정 잔액입니다. 같은 멱등 키의 재전송은 옮기지 않고 Ok 입니다.
          */
-        static MailboxServiceResult sendParcel( IServiceStoreConnection& connection, const MailboxParcelRequest& request, const MailboxParcelInput& input, const ILedgerPolicy& ledgerPolicy,
+        static MailboxServiceResult sendParcel( IServiceStoreConnection& connection, const MailboxParcelRequest& request, const ParcelInput& input, const ILedgerPolicy& ledgerPolicy,
                                                 MailboxParcelReply& outReply );
         /** @brief 도착한 소포를 받지 않고 보낸 계정에 돌려보냅니다. @param outListChange 잔액이 바뀐 보낸 계정입니다. */
         static MailboxServiceResult returnParcel( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey, UnixMilliseconds now, vector<LedgerBalanceChange>& outListChange );

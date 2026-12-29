@@ -66,17 +66,6 @@ namespace sw
 
     struct ControlIntent;
 
-    /** @brief 몸 이동 한 걸음의 입력입니다. 폰 의도에서 만드는 모터 형식이다(`ShooterBodyMovementComponent::makeInput`) — 선에는 의도(`ControlIntent`)가 간다. */
-    struct ShooterMoveInput
-    {
-        float3  _move{ 0.0f, 0.0f, 0.0f }; ///< 월드 XZ 이동(길이 1 이하)
-        uint8   _bSprint{ SW_FALSE };
-        uint8   _bJump{ SW_FALSE };
-        float32 _speedScale{ 1.0f }; ///< 걷기 빠르기 배율(시체를 옮기는 동안 느리다)
-        /** @brief 발 자리의 중력 배율입니다(중력 필드 구역). 씬 없이 도는 네트 걸음은 1 그대로입니다(shortcut: 무중력 구역을 온라인 무대에 둘 때 명령에 싣는다). */
-        float32 _gravityScale{ 1.0f };
-    };
-
     /**
      * @brief 몸 이동의 상태입니다. 같은 상태와 입력이면 서버와 클라이언트가 같은 다음 상태를 낸다(`ShooterBodyMovementComponent::simulate`).
      * @details 복제 객체 · 소유자 상태 바이트는 이 칸 선언이 정한다(`Replicated`, `ReplicatedLayout`). 실수는 양자화하지 않는다 —
@@ -110,6 +99,17 @@ namespace sw
     class ShooterBodyMovementComponent : public Component
     {
     public:
+        /** @brief 몸 이동 한 걸음의 입력입니다. 폰 의도에서 만드는 모터 형식이다(`ShooterBodyMovementComponent::makeInput`) — 선에는 의도(`ControlIntent`)가 간다. */
+        struct MoveInput
+        {
+            float3  _move{ 0.0f, 0.0f, 0.0f }; ///< 월드 XZ 이동(길이 1 이하)
+            uint8   _bSprint{ SW_FALSE };
+            uint8   _bJump{ SW_FALSE };
+            float32 _speedScale{ 1.0f }; ///< 걷기 빠르기 배율(시체를 옮기는 동안 느리다)
+            /** @brief 발 자리의 중력 배율입니다(중력 필드 구역). 씬 없이 도는 네트 걸음은 1 그대로입니다(shortcut: 무중력 구역을 온라인 무대에 둘 때 명령에 싣는다). */
+            float32 _gravityScale{ 1.0f };
+        };
+
         REFLECT_BODY();
         /** @brief 자기 코덱이 없고 상태 칸은 같은 오브젝트 주인의 코덱 바이트에만 실린다(`ShooterEnemyComponent::serializeState` · `ShooterPlayerComponent::serializeState`). */
         static constexpr bool kStateBytesRoot = true;
@@ -123,12 +123,12 @@ namespace sw
          */
         bool stepMovement( const vector<ShooterArenaBox>& listBox, const vector<ShooterFloorStep>& listFloor, float32 deltaTime );
         /** @brief 의도를 걸음 입력으로 바꿉니다(순수 — 같은 의도면 서버와 클라이언트가 같은 입력을 낸다). 버튼 이름은 폰의 스키마로 찾고, 폰이 없으면 빈 입력입니다. 멈춤은 보지 않습니다. */
-        ShooterMoveInput makeInput( const ControlIntent& intent ) const;
+        MoveInput makeInput( const ControlIntent& intent ) const;
         /**
          * @brief 한 걸음의 순수 계산입니다 — 이 컴포넌트의 속도 · 중력 · 반경으로 @p state 에 @p input 을 적용한 다음 상태를 돌려줍니다(멤버는 바꾸지 않는다).
          * @details `stepMovement` 와 네트워크 예측(`ShooterNetPawnComponent` — 서버 시뮬레이션 · 클라이언트 재시뮬레이션)이 이 한 함수를 쓴다. @p outbLanded 는 이 걸음에 내려앉았으면 true.
          */
-        ShooterMoveState simulate( const vector<ShooterArenaBox>& listBox, const vector<ShooterFloorStep>& listFloor, const ShooterMoveState& state, const ShooterMoveInput& input, float32 deltaTime, bool& outbLanded ) const;
+        ShooterMoveState simulate( const vector<ShooterArenaBox>& listBox, const vector<ShooterFloorStep>& listFloor, const ShooterMoveState& state, const MoveInput& input, float32 deltaTime, bool& outbLanded ) const;
         ShooterMoveState getState() const;
         /** @brief 상태를 바꿉니다(네트워크가 정한 상태). @p moveVelocity 는 지난 걸음의 수평 속도입니다. */
         void setState( const ShooterMoveState& state, const float3& moveVelocity );

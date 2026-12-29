@@ -105,12 +105,12 @@ namespace sw::editor
 
         void collectRow( int32 row, vector<EditorTimelineKey>& outListKey, vector<EditorTimelineSection>& outListSection ) override
         {
-            const PairedAnimationContentDef&       content    = _panel._model.getContent();
-            const PairedAnimationRoleDef&          role       = content._listRole[static_cast<size_t>( row )];
-            const float32                          begin      = role._bAnchor ? 0.0f : role._startSeconds;
-            const vector<PairedAnimationRoleSlot>& listSlot   = _panel._previewController.getMutableSlots();
-            const Duration                         clipLength = static_cast<size_t>( row ) < listSlot.size() ? listSlot[static_cast<size_t>( row )]._clipLength : Duration::zero();
-            const float32                          end        = clipLength > Duration::zero() ? begin + clipLength.toSecondsFloat32() : content._duration.toSecondsFloat32();
+            const PairedAnimationContentDef&                          content    = _panel._model.getContent();
+            const PairedAnimationRoleDef&                             role       = content._listRole[static_cast<size_t>( row )];
+            const float32                                             begin      = role._bAnchor ? 0.0f : role._startSeconds;
+            const vector<PairedAnimationPreviewController::RoleSlot>& listSlot   = _panel._previewController.getMutableSlots();
+            const Duration                                            clipLength = static_cast<size_t>( row ) < listSlot.size() ? listSlot[static_cast<size_t>( row )]._clipLength : Duration::zero();
+            const float32                                             end        = clipLength > Duration::zero() ? begin + clipLength.toSecondsFloat32() : content._duration.toSecondsFloat32();
             outListSection.emplace_back( static_cast<float64>( begin ), static_cast<float64>( end ), ImGui::GetColorU32( ImGuiCol_Header ), role._clip.c_str(), false );
             for ( size_t notifyIndex = 0; notifyIndex < content._listNotify.size(); ++notifyIndex )
             {
@@ -120,7 +120,7 @@ namespace sw::editor
             }
         }
 
-        void onRowPressed( int32 row, const EditorTimelinePress& press ) override
+        void onRowPressed( int32 row, const IEditorTimelineTrackSource::Press& press ) override
         {
             // 키가 아닌 곳을 누르면 고름을 풀고, 공유 시각을 옮기는 것은 위젯 결과(패널)가 한다.
             _panel._model.selectNotify( press._keyIndex >= 0 ? findNotifyIndex( row, press._keyIndex ) : constant::invalid_index::kInt32 );
@@ -322,16 +322,16 @@ namespace sw::editor
         _previewController.getMutableSlots().resize( listRole.size() );
         for ( uint32 roleIndex = 0; roleIndex < static_cast<uint32>( listRole.size() ); ++roleIndex )
         {
-            const PairedAnimationRoleDef&    role    = listRole[roleIndex];
-            const PairedAnimationRolePreview preview = _model.computeRolePreview( roleIndex, _previewController.getMutableSlots()[roleIndex]._clipLength );
-            const utf8*                      pStage  = preview._phase == PairedAnimationRolePhase::Waiting ? "waiting"
-                                                     : preview._phase == PairedAnimationRolePhase::Playing ? "playing"
-                                                                                                           : "exited";
-            const ScopedEditorID             idScope( static_cast<int32>( roleIndex ) );
+            const PairedAnimationRoleDef&               role    = listRole[roleIndex];
+            const PairedAnimationEditModel::RolePreview preview = _model.computeRolePreview( roleIndex, _previewController.getMutableSlots()[roleIndex]._clipLength );
+            const utf8*                                 pStage  = preview._phase == PairedAnimationRolePhase::Waiting ? "waiting"
+                                                                : preview._phase == PairedAnimationRolePhase::Playing ? "playing"
+                                                                                                                      : "exited";
+            const ScopedEditorID                        idScope( static_cast<int32>( roleIndex ) );
             ImGui::SeparatorText( role._name.c_str() );
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "ClipS", TextArgumentList().addText( "role", role._bAnchor ? "anchor" : ( role._bRequired ? "required" : "optional" ) ).addText( "clip", role._clip.c_str() ).addText( "stage", pStage ).addDecimal( "clipSeconds", static_cast<float64>( preview._clipTime ), 3 ).addText( "clipLength", _previewController.getMutableSlots()[roleIndex]._clipLength > Duration::zero() ? "known" : "unknown" ) ).c_str() );
 
-            PairedAnimationRoleSlot& slot = _previewController.getMutableSlots()[roleIndex];
+            PairedAnimationPreviewController::RoleSlot& slot = _previewController.getMutableSlots()[roleIndex];
             EditorWidth::fill().applyToNextItem();
             StringBuilder<constant::buffer::kMax128> prefabMark;
             prefabMark.appendFormat( "pairedanim.role.%#.prefab", role._name.c_str() );
@@ -398,7 +398,7 @@ namespace sw::editor
             EditorAutomationTags::recordFormat( "pairedanim.notify.%#.time", notify._name.c_str() );
             ImGui::SameLine();
             EditorChrome::setNextItemWidthColumns( PairedAnimationPanelInternal::kRoleComboColumns );
-            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##Role", notify._role.c_str() ) )
+            if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##Role", notify._role.c_str() ) )
             {
                 for ( const PairedAnimationRoleDef& role : content._listRole )
                 {

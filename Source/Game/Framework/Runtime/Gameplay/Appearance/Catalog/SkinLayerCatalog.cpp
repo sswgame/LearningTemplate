@@ -240,10 +240,10 @@ namespace sw
         return float3::lerp( below, blended, MathUtil::saturate( coverage ) );
     }
 
-    SkinSurfaceSample SkinSurfaceSample::composite( span<const SkinLayerSample> listLayer ) const
+    SkinSurfaceSample SkinSurfaceSample::composite( span<const LayerSample> listLayer ) const
     {
         SkinSurfaceSample result = *this;
-        for ( const SkinLayerSample& layer : listLayer )
+        for ( const LayerSample& layer : listLayer )
         {
             const float32 coverage = MathUtil::saturate( layer._coverage );
             result._albedo         = blend( result._albedo, float3{ layer._color._x, layer._color._y, layer._color._z }, coverage, layer._blend );

@@ -64,12 +64,12 @@ namespace
     /** @brief `KlondikeGame::writeState` 의 판 하나(되돌리기 기록 없음)를 꾸밉니다. */
     struct KlondikeFixture
     {
-        sw::KlondikeState _state{};
+        sw::KlondikeGame::State _state{};
 
         bool readInto( sw::KlondikeGame& inoutGame ) const
         {
             sw::Archive written;
-            for ( int32 column = 0; column < sw::KlondikeState::kColumnCount; ++column )
+            for ( int32 column = 0; column < sw::KlondikeGame::State::kColumnCount; ++column )
             {
                 _state._arrTableau[column].writeState( written );
                 written << _state._arrFaceDownCount[column];

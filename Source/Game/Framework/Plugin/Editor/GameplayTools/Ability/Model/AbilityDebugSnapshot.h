@@ -16,58 +16,58 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 어트리뷰트 한 줄입니다. */
-    struct AbilityDebugAttributeRow
-    {
-        string  _name{};
-        float32 _baseValue{ 0.0f };
-        float32 _currentValue{ 0.0f };
-    };
-
-    /** @brief 걸린 이펙트 한 줄입니다. */
-    struct AbilityDebugEffectRow
-    {
-        string  _name{};
-        string  _source{};              ///< 건 길(`AbilityEffectContext::_sourceName` — 영역 · 상호작용 · 장치). 비면 어빌리티 · 코드
-        float32 _remainingTime{ 0.0f }; ///< 무한 이펙트이면 0
-        int32   _stackCount{ 1 };
-        bool    _bInfinite{ false };
-    };
-
-    /** @brief 소유 태그 한 줄입니다. */
-    struct AbilityDebugTagRow
-    {
-        string _tag{};
-        int32  _count{ 0 };
-    };
-
-    /** @brief 부여된 어빌리티 한 줄입니다. */
-    struct AbilityDebugAbilityRow
-    {
-        string  _name{};
-        float32 _cooldownRemaining{ 0.0f }; ///< 쿨다운이 없으면 0
-        bool    _bActive{ SW_FALSE };
-    };
-
-    /** @brief 최근 이펙트 기록(적용 · 거부 까닭 · 제거 원인) 한 줄입니다(`AbilitySystemComponent::collectEffectLog`). */
-    struct AbilityDebugLogRow
-    {
-        string  _event{};  ///< 기록 종류 이름(`AbilityEffectLogType`)
-        string  _effect{}; ///< 이펙트 id
-        string  _source{}; ///< 건 길. 비면 어빌리티 · 코드
-        float32 _time{ 0.0f };
-        bool    _bRejected{ false }; ///< 거부된 적용이다(상태 색으로 보인다).
-    };
-
     /** @brief 컴포넌트 하나의 한 순간 상태입니다. */
     struct AbilityDebugSnapshot
     {
-        vector<AbilityDebugAttributeRow> _listAttribute;
-        vector<AbilityDebugEffectRow>    _listEffect;
-        vector<AbilityDebugTagRow>       _listTag;
-        vector<AbilityDebugAbilityRow>   _listAbility;
-        vector<AbilityDebugLogRow>       _listLog; ///< 늦은 것부터
-        float32                          _time{ 0.0f };
+        /** @brief 어트리뷰트 한 줄입니다. */
+        struct AttributeRow
+        {
+            string  _name{};
+            float32 _baseValue{ 0.0f };
+            float32 _currentValue{ 0.0f };
+        };
+
+        /** @brief 걸린 이펙트 한 줄입니다. */
+        struct EffectRow
+        {
+            string  _name{};
+            string  _source{};              ///< 건 길(`AbilityEffectContext::_sourceName` — 영역 · 상호작용 · 장치). 비면 어빌리티 · 코드
+            float32 _remainingTime{ 0.0f }; ///< 무한 이펙트이면 0
+            int32   _stackCount{ 1 };
+            bool    _bInfinite{ false };
+        };
+
+        /** @brief 소유 태그 한 줄입니다. */
+        struct TagRow
+        {
+            string _tag{};
+            int32  _count{ 0 };
+        };
+
+        /** @brief 부여된 어빌리티 한 줄입니다. */
+        struct AbilityRow
+        {
+            string  _name{};
+            float32 _cooldownRemaining{ 0.0f }; ///< 쿨다운이 없으면 0
+            bool    _bActive{ SW_FALSE };
+        };
+
+        /** @brief 최근 이펙트 기록(적용 · 거부 까닭 · 제거 원인) 한 줄입니다(`AbilitySystemComponent::collectEffectLog`). */
+        struct LogRow
+        {
+            string  _event{};  ///< 기록 종류 이름(`AbilityEffectLogType`)
+            string  _effect{}; ///< 이펙트 id
+            string  _source{}; ///< 건 길. 비면 어빌리티 · 코드
+            float32 _time{ 0.0f };
+            bool    _bRejected{ false }; ///< 거부된 적용이다(상태 색으로 보인다).
+        };
+
+        vector<AttributeRow> _listAttribute;
+        vector<EffectRow>    _listEffect;
+        vector<TagRow>       _listTag;
+        vector<AbilityRow>   _listAbility;
+        vector<LogRow>       _listLog; ///< 늦은 것부터
+        float32              _time{ 0.0f };
 
         // 컴포넌트 상태 → 표 행 변환입니다.
         /** @brief @p abilitySystem 의 지금 상태로 @p outSnapshot 을 다시 채웁니다. 지우는 중인 이펙트는 뺍니다. 행 순서는 컴포넌트의 순서(세트 · 건 순서 · 부여 순서)를 따릅니다. */

@@ -29,19 +29,19 @@ namespace sw
         int32 _commanderBonus{ 0 }; ///< 표적이 지휘관이면 더하는 점수(명중률을 곱한다)
     };
 
-    /** @brief 계획한 공격 하나입니다. */
-    struct SRPGCommanderAITarget
-    {
-        int32 _weapon{ 0 };
-        int32 _target{ 0 };
-    };
-
     /** @brief 한 유닛의 계획입니다. 공격이 비어 있으면 다가가기만 한다(예전에는 깃발과 -1 무기 · 대상 칸을 따로 들었다). */
     struct SRPGCommanderAIPlan
     {
-        int2                            _moveCell{};
-        optional<SRPGCommanderAITarget> _attack{};
-        int32                           _score{ 0 }; ///< 기대 피해 단위이다(명중률 %를 곱한 뒤 100 으로 나눈 값)
+        /** @brief 계획한 공격 하나입니다. */
+        struct Target
+        {
+            int32 _weapon{ 0 };
+            int32 _target{ 0 };
+        };
+
+        int2             _moveCell{};
+        optional<Target> _attack{};
+        int32            _score{ 0 }; ///< 기대 피해 단위이다(명중률 %를 곱한 뒤 100 으로 나눈 값)
     };
 
     /**

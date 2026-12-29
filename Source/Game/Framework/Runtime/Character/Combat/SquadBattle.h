@@ -104,15 +104,6 @@ namespace sw
         int32 _syncTopCount{ 3 }; ///< 동기화 장치가 따라가는 상위 인원
     };
 
-    /** @brief 축복 · 층 난이도가 판에 얹는 배율입니다. */
-    struct SquadModifiers
-    {
-        float32 _damageScale{ 1.0f };
-        float32 _coverScale{ 1.0f };
-        float32 _burstDurationScale{ 1.0f };
-        float32 _bossHPScale{ 1.0f };
-    };
-
     /** @brief 분대원 하나의 상태입니다. */
     REFLECT()
     struct SW_GAME_API SquadMemberState
@@ -134,10 +125,19 @@ namespace sw
     class SW_GAME_API SquadBattle
     {
     public:
+        /** @brief 축복 · 층 난이도가 판에 얹는 배율입니다. */
+        struct Modifiers
+        {
+            float32 _damageScale{ 1.0f };
+            float32 _coverScale{ 1.0f };
+            float32 _burstDurationScale{ 1.0f };
+            float32 _bossHPScale{ 1.0f };
+        };
+
         REFLECT_BODY();
 
         /** @brief 새 판을 엽니다. 분대 · 부위가 비었거나 무기 · 탄을 못 찾으면 false 이며 판이 없습니다. */
-        [[nodiscard]] bool start( const SquadBattleDef& setup, const WeaponCatalog& weapons, const ProjectileCatalog& projectiles, const SquadModifiers& modifiers, uint32 seed );
+        [[nodiscard]] bool start( const SquadBattleDef& setup, const WeaponCatalog& weapons, const ProjectileCatalog& projectiles, const Modifiers& modifiers, uint32 seed );
 
         /**
          * @brief 한 걸음입니다. 조종 분대원은 @p bFire 를 누른 동안 엄폐에서 나와 쏘고(떼면 숨는다), 나머지는 스스로 쏩니다.

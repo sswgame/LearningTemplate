@@ -37,7 +37,7 @@ namespace sw
         OnlineLocalServer( const OnlineLocalServer& )            = delete;
         OnlineLocalServer& operator=( const OnlineLocalServer& ) = delete;
 
-        [[nodiscard]] expected<void> initialize( OnlineServerRuntimeDesc settings, UnixMilliseconds now )
+        [[nodiscard]] expected<void> initialize( OnlineServerRuntime::Desc settings, UnixMilliseconds now )
         {
             settings._pMetricRegistry = &_metricRegistry;
             return _runtime.initialize( std::move( settings ), now );
@@ -60,13 +60,13 @@ namespace sw
 
         expected<unique_ptr<IOnlineLocalServer>> createLocalServer( string_view serverConfigPath, UnixMilliseconds now ) override
         {
-            const string            serverPath{ serverConfigPath };
-            const string            onlinePath = OnlineServerConfig::makeConfigPath( serverConfigPath );
-            ServerConfig            serverConfig;
-            OnlineServerRuntimeDesc settings;
+            const string              serverPath{ serverConfigPath };
+            const string              onlinePath = OnlineServerConfig::makeConfigPath( serverConfigPath );
+            ServerConfig              serverConfig;
+            OnlineServerRuntime::Desc settings;
             if ( ConfigSubsystem::readConfigFile( serverConfig, ConfigSubsystem::resolveConfigPath( serverPath ) ) != ReadResult::Read ||
                  OnlineServerConfig::readFile( settings._config, ConfigSubsystem::resolveConfigPath( onlinePath ) ) != ReadResult::Read )
-                return unexpected( Error{ ErrorType::InvalidArgument, "the server config or its online config could not be read", serverPath } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "the server config or its online config could not be read", serverPath } );
             expected<void> stores = OnlineServerRuntime::resolveStores( serverConfig, settings._config, settings );
             if ( stores.has_value() == false )
                 return unexpected( stores.error() );

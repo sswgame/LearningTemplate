@@ -117,7 +117,7 @@ namespace sw
         _blender.startFromPose( from, blend );
     }
 
-    Subscription CameraManagerComponent::setPendingView( const CameraPendingView& view )
+    Subscription CameraManagerComponent::setPendingView( const PendingView& view )
     {
         _pendingViewSubscriptions.detach( _pendingViewID ); // 앞 예고는 갈음됐다
         ++_pendingViewID;
@@ -129,7 +129,7 @@ namespace sw
     {
         if ( id != _pendingViewID || hasPendingView() == false )
             return;
-        _pendingView = CameraPendingView{};
+        _pendingView = PendingView{};
     }
 
     string CameraManagerComponent::describePendingCamera() const

@@ -682,7 +682,7 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, SignPowerAndAlternateCast )
     SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::UnknownSign, _combat->castSign( "nothing", false, nullptr, _stats, nullptr )._result );
 
     _stats.setValue( "signIntensity", 50.0f );
-    const sw::MonsterHuntSignCast plain = _combat->castSign( "igni", false, nullptr, _stats, nullptr );
+    const sw::MonsterHuntCombat::SignCast plain = _combat->castSign( "igni", false, nullptr, _stats, nullptr );
     SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::Ok, plain._result );
     SW_EXPECT_NEAR( 30.0f, plain._power, kMonsterHuntTolerance );
     SW_EXPECT_EQUAL( sw::hashed_string( "Fire" ), plain._element );
@@ -705,7 +705,7 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, SignPowerAndAlternateCast )
     SW_EXPECT_EQUAL( sw::SkillResult::Ok, skills.rankUp( "firestream", 1 ) );
     SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::NotEnoughStamina, _combat->castSign( "igni", true, &skills, _stats, nullptr )._result );
     _combat->getStamina().refill();
-    const sw::MonsterHuntSignCast alternate = _combat->castSign( "igni", true, &skills, _stats, nullptr );
+    const sw::MonsterHuntCombat::SignCast alternate = _combat->castSign( "igni", true, &skills, _stats, nullptr );
     SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::Ok, alternate._result );
     SW_EXPECT_NEAR( 45.0f, alternate._power, kMonsterHuntTolerance );
     SW_EXPECT_NEAR( 20.0f, _combat->getStamina().getValue(), kMonsterHuntTolerance );

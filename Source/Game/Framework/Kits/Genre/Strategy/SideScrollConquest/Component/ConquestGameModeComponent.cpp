@@ -114,9 +114,9 @@ namespace sw
     {
         if ( isAwaitingPlayerCommand() == false )
             return ConquestActionResult::InvalidBuilding;
-        ConquestSimulation&        world  = requireSimulation();
-        const ConquestSite* const  pSite  = world.findNearestOwnedSite( getCommanderX() );
-        const ConquestActionResult result = pSite != nullptr ? world.placeBuilding( _buildBuilding.key(), pSite->_pDef->_id ) : ConquestActionResult::SiteNotOwned;
+        ConquestSimulation&                   world  = requireSimulation();
+        const ConquestSimulation::Site* const pSite  = world.findNearestOwnedSite( getCommanderX() );
+        const ConquestActionResult            result = pSite != nullptr ? world.placeBuilding( _buildBuilding.key(), pSite->_pDef->_id ) : ConquestActionResult::SiteNotOwned;
         if ( result == ConquestActionResult::Ok )
         {
             SW_LOG_INFO_ID( "Conquest.Built", "[Conquest] '%#' built at '%#' (%# buildings)", _buildBuilding.c_str(), pSite->_pDef->_id.c_str(), world.getBuildings().size() );
@@ -142,7 +142,7 @@ namespace sw
 
     optional<int32> ConquestGameModeComponent::findStartWorkers() const
     {
-        const ConquestBuilding* const pStart = _simulation.has_value() ? VectorUtil::findAt( _simulation->getBuildings(), ConquestGameModeComponentInternal::kStartBuilding ) : nullptr;
+        const ConquestSimulation::Building* const pStart = _simulation.has_value() ? VectorUtil::findAt( _simulation->getBuildings(), ConquestGameModeComponentInternal::kStartBuilding ) : nullptr;
         return pStart != nullptr ? optional<int32>( pStart->_workers ) : nullopt;
     }
 

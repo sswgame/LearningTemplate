@@ -64,7 +64,7 @@ namespace sw
         PROPERTY( NoSave )
         HubMatchNetSession _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
         PROPERTY( NoSave )
-        vector<HubRaidMemberInput> _listRemoteInput; ///< 서버: 이번 걸음에 꺼낸 공격대원 조작
+        vector<HubMatchNetSession::RaidMemberInput> _listRemoteInput; ///< 서버: 이번 걸음에 꺼낸 공격대원 조작
         PROPERTY( NoSave )
         BossRaidMemberInput _sentInput; ///< 클라이언트: 마지막으로 올린 조작
         PROPERTY( NoSave )
@@ -133,7 +133,7 @@ namespace sw
                 releaseMember( member );
         }
         _session.takeRaidInputs( _listRemoteInput );
-        for ( const HubRaidMemberInput& remote : _listRemoteInput )
+        for ( const HubMatchNetSession::RaidMemberInput& remote : _listRemoteInput )
         {
             applyMemberInput( remote._member, remote._input );
             _remoteInputCount += remote._input._bAutoPlay == SW_FALSE ? 1 : 0;

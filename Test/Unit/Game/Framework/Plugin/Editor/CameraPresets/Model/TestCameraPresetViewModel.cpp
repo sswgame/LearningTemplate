@@ -47,7 +47,7 @@ namespace
                                                   "</CameraPresetCatalog>\n";
 
         /** @brief 대상의 세로축에서 카메라까지의 수평 거리의 제곱입니다. */
-        static float32 computeRangeSquared( const CameraPresetViewportPose& pose ) { return pose._position._x * pose._position._x + pose._position._z * pose._position._z; }
+        static float32 computeRangeSquared( const CameraPresetViewModel::ViewportPose& pose ) { return pose._position._x * pose._position._x + pose._position._z * pose._position._z; }
     };
 } // namespace
 
@@ -58,7 +58,7 @@ SW_TEST_CASE( CameraPresetViewModelTest, EmptyModelHasNoPose )
     const float2 imageSize{ 1280.0f, 720.0f };
     CommandStack             modelStack{ Util::kStackLimit };
     CameraPresetViewModel    model{ modelStack };
-    CameraPresetViewportPose pose;
+    CameraPresetViewModel::ViewportPose pose;
     SW_EXPECT_EQUAL( -1, model.getSelectedIndex() );
     SW_EXPECT_NULL( model.findSelectedPreset() );
     model.selectPreset( 0 );
@@ -77,7 +77,7 @@ SW_TEST_CASE( CameraPresetViewModelTest, PoseIsTakenOncePerChange )
     SW_REQUIRE_TRUE( model.load( Util::kPresetXML ) );
     SW_REQUIRE_EQUAL( 3u, model.getPresetCount() );
     SW_EXPECT_EQUAL( 0, model.getSelectedIndex() );
-    CameraPresetViewportPose pose;
+    CameraPresetViewModel::ViewportPose pose;
     SW_EXPECT_TRUE( model.takeViewportPose( imageSize, pose ) );
     SW_EXPECT_TRUE( pose._fieldOfViewY > 0.0f );
     SW_EXPECT_FALSE( model.takeViewportPose( imageSize, pose ) );
@@ -99,8 +99,8 @@ SW_TEST_CASE( CameraPresetViewModelTest, TargetYawTurnsTheFollowPose )
     CommandStack          modelStack{ Util::kStackLimit };
     CameraPresetViewModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( Util::kPresetXML ) );
-    CameraPresetViewportPose forward;
-    CameraPresetViewportPose backward;
+    CameraPresetViewModel::ViewportPose forward;
+    CameraPresetViewModel::ViewportPose backward;
     model.selectPreset( Util::kFollow );
     SW_REQUIRE_TRUE( model.takeViewportPose( imageSize, forward ) );
     model.getMutableTargetYawDegrees() = 180.0f;
@@ -118,7 +118,7 @@ SW_TEST_CASE( CameraPresetViewModelTest, ViewEditsMoveThePreviewCameraAndRoundTr
     CommandStack          modelStack{ Util::kStackLimit };
     CameraPresetViewModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( Util::kPresetXML ) );
-    CameraPresetViewportPose pose;
+    CameraPresetViewModel::ViewportPose pose;
     SW_REQUIRE_TRUE( model.takeViewportPose( imageSize, pose ) );
     SW_EXPECT_NEAR( Util::kFocusHeight + 1.5f, pose._position._y, Util::kTolerance ); // 수평으로 보는 궤도 — 높이는 피벗, 수평 거리는 거리 칸이다
     SW_EXPECT_NEAR( 100.0f, Util::computeRangeSquared( pose ), 1.0e-2f );

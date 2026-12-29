@@ -81,7 +81,7 @@ namespace sw
         void        updateView( GameObjectManager& manager, SeaVoyageGameModeComponent& director );
         void        submitInput( const GameModeInput& input, SeaVoyageGameModeComponent& director );
         void        showVoyage( GameObjectManager& manager, const SeaVoyageGameModeComponent& director );
-        GameObject* showPerson( GameObjectManager& manager, PrefabViewPool& views, const AssetRef<PrefabAsset>& prefab, const SeaShipFrame& frame, const SeaFighter& fighter );
+        GameObject* showPerson( GameObjectManager& manager, PrefabViewPool& views, const AssetRef<PrefabAsset>& prefab, const SeaVoyageGameModeComponent::ShipFrame& frame, const SeaFighter& fighter );
         void        updateCamera( GameObjectManager& manager, const SeaVoyageGameModeComponent& director );
         void        updateHUD( const SeaVoyageGameModeComponent& director );
 
@@ -172,7 +172,7 @@ namespace sw
         const SceneComponent* const             pRoot     = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
         if ( pDirector == nullptr || pRoot == nullptr )
             return nullopt;
-        const optional<SeaShipFrame> frame = pDirector->findShipFrame( *pManager, pDirector->getSimulation().getPlayerDeck() );
+        const optional<SeaVoyageGameModeComponent::ShipFrame> frame = pDirector->findShipFrame( *pManager, pDirector->getSimulation().getPlayerDeck() );
         if ( frame.has_value() == false )
             return nullopt;
         const float3 deckPlace = frame->toWorld( pDirector->makeShownPlayer()._deck, kDeckHeight );
@@ -212,7 +212,7 @@ namespace sw
             director.requestUpgrade();
     }
 
-    GameObject* SeaVoyageViewComponent::showPerson( GameObjectManager& manager, PrefabViewPool& views, const AssetRef<PrefabAsset>& prefab, const SeaShipFrame& frame, const SeaFighter& fighter )
+    GameObject* SeaVoyageViewComponent::showPerson( GameObjectManager& manager, PrefabViewPool& views, const AssetRef<PrefabAsset>& prefab, const SeaVoyageGameModeComponent::ShipFrame& frame, const SeaFighter& fighter )
     {
         // 몸은 요만 돌려 세운다 — 기울어진 갑판은 발 디딤 IK 가 맞춘다.
         const float3      facing  = frame._right * fighter._facing._x + frame._forward * fighter._facing._y;
@@ -229,11 +229,11 @@ namespace sw
         const SeaVoyageSimulation& simulation = director.getSimulation();
         for ( const int32 ship : { SeaVoyageSimulation::kPlayerShip, SeaVoyageSimulation::kEnemyShip } )
         {
-            const SeaShip&               state  = simulation.getShip( ship );
-            const bool                   bOwn   = ship == SeaVoyageSimulation::kPlayerShip;
-            const optional<SeaShipFrame> frame  = director.findShipFrame( manager, ship );
-            const bool                   bAway  = bOwn && simulation.isBoarding() && simulation.isRaided() == false; // 건너간 선원은 적선에 그린다
-            const bool                   bShown = frame.has_value() && bAway == false;
+            const SeaShip&                                        state  = simulation.getShip( ship );
+            const bool                                            bOwn   = ship == SeaVoyageSimulation::kPlayerShip;
+            const optional<SeaVoyageGameModeComponent::ShipFrame> frame  = director.findShipFrame( manager, ship );
+            const bool                                            bAway  = bOwn && simulation.isBoarding() && simulation.isRaided() == false; // 건너간 선원은 적선에 그린다
+            const bool                                            bShown = frame.has_value() && bAway == false;
             if ( bShown )
             {
                 for ( size_t index = 0; index < state._listCrew.size(); ++index )
@@ -242,8 +242,8 @@ namespace sw
                 }
             }
         }
-        const optional<SeaShipFrame> deckFrame = director.findShipFrame( manager, simulation.getPlayerDeck() );
-        _playerObject                          = GameObjectHandle{};
+        const optional<SeaVoyageGameModeComponent::ShipFrame> deckFrame = director.findShipFrame( manager, simulation.getPlayerDeck() );
+        _playerObject                                                   = GameObjectHandle{};
         if ( deckFrame.has_value() && simulation.isDiving() == false )
         {
             if ( GameObject* const pPlayer = showPerson( manager, _playerViews, _playerBody, *deckFrame, director.makeShownPlayer() ) )
@@ -281,10 +281,10 @@ namespace sw
 
     void SeaVoyageViewComponent::updateCamera( GameObjectManager& manager, const SeaVoyageGameModeComponent& director )
     {
-        const optional<SeaShipFrame> frame   = director.findShipFrame( manager, director.getSimulation().getPlayerDeck() );
-        GameObject* const            pCamera = manager.resolveGameObject( _camera );
-        SceneComponent* const        pRoot   = pCamera != nullptr ? pCamera->getPrimarySceneComponent() : nullptr;
-        const bool                   bReady  = frame.has_value() && pRoot != nullptr;
+        const optional<SeaVoyageGameModeComponent::ShipFrame> frame   = director.findShipFrame( manager, director.getSimulation().getPlayerDeck() );
+        GameObject* const                                     pCamera = manager.resolveGameObject( _camera );
+        SceneComponent* const                                 pRoot   = pCamera != nullptr ? pCamera->getPrimarySceneComponent() : nullptr;
+        const bool                                            bReady  = frame.has_value() && pRoot != nullptr;
         if ( bReady == false )
             return;
         // 배의 요만 따른다 — 흔들림(롤 · 피치)까지 따르면 수평선이 흔들려 멀미가 난다.

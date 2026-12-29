@@ -39,21 +39,6 @@ namespace sw
         bool isRecycleCountValid( int32 recycleCount ) const { return 0 <= recycleCount && ( _maxRecycle == kUnlimitedRecycle || recycleCount <= _maxRecycle ); }
     };
 
-    /** @brief 판 전체의 상태입니다. 되돌리기는 이 상태를 통째로 쌓아 둡니다(52장이라 작습니다). */
-    struct KlondikeState
-    {
-        static constexpr int32 kColumnCount     = 7;
-        static constexpr int32 kFoundationCount = 4;
-
-        CardPile _arrTableau[kColumnCount]{};
-        int32    _arrFaceDownCount[kColumnCount]{};  ///< 열마다 아래에서부터 뒤집혀 있는 장수이다
-        CardPile _arrFoundation[kFoundationCount]{}; ///< index 가 무늬(StandardSuit)이다
-        CardPile _stock{};
-        CardPile _waste{};
-        int32    _recycleCount{ 0 };
-        int32    _moveCount{ 0 };
-    };
-
     /**
      * @class KlondikeGame
      * @brief 클론다이크 한 판을 진행합니다. 옮기기는 모두 규칙을 검사하고, 어긋나면 false 를 반환하며 아무것도 바꾸지 않습니다.
@@ -63,6 +48,21 @@ namespace sw
     class SW_KIT_API KlondikeGame
     {
     public:
+        /** @brief 판 전체의 상태입니다. 되돌리기는 이 상태를 통째로 쌓아 둡니다(52장이라 작습니다). */
+        struct State
+        {
+            static constexpr int32 kColumnCount     = 7;
+            static constexpr int32 kFoundationCount = 4;
+
+            CardPile _arrTableau[kColumnCount]{};
+            int32    _arrFaceDownCount[kColumnCount]{};  ///< 열마다 아래에서부터 뒤집혀 있는 장수이다
+            CardPile _arrFoundation[kFoundationCount]{}; ///< index 가 무늬(StandardSuit)이다
+            CardPile _stock{};
+            CardPile _waste{};
+            int32    _recycleCount{ 0 };
+            int32    _moveCount{ 0 };
+        };
+
         KlondikeGame();
 
         /** @brief 섞은 덱으로 새 판을 엽니다. 설정이 범위 밖이면 오류를 남기고 false 를 반환하며 판은 그대로입니다. 아래 두 함수도 같습니다. */
@@ -93,8 +93,8 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        const KlondikeState& getState() const { return _state; }
-        int32                getUndoCount() const { return static_cast<int32>( _listHistory.size() ); }
+        const State& getState() const { return _state; }
+        int32        getUndoCount() const { return static_cast<int32>( _listHistory.size() ); }
         /** @brief 판이 바뀔 때마다 오르는 번호입니다(옮기기 · 뽑기 · 되돌리기 · 새 판 · 읽기). 같은 번호면 판이 같아 HUD 글을 다시 짜지 않아도 됩니다. 저장하지 않습니다. */
         uint32 getRevision() const { return _revision; }
 
@@ -109,12 +109,12 @@ namespace sw
         [[nodiscard]] bool initializeWithDeck( const KlondikeRules& settings, const CardPile& deck );
         bool               canPlaceOnFoundation( const Card& card ) const;
         /** @brief 판 상태를 그대로 설정합니다(테스트와 이어 하기용). */
-        [[nodiscard]] bool initializeFromState( const KlondikeRules& settings, const KlondikeState& state );
+        [[nodiscard]] bool initializeFromState( const KlondikeRules& settings, const State& state );
 
     private:
-        vector<KlondikeState> _listHistory;
-        KlondikeState         _state;
-        KlondikeRules         _settings;
-        uint32                _revision;
+        vector<State> _listHistory;
+        State         _state;
+        KlondikeRules _settings;
+        uint32        _revision;
     };
 } // namespace sw

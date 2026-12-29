@@ -244,15 +244,15 @@ namespace sw
     expected<void> ReplaySubsystem::startRecording( uint32 keyIntervalTicks )
     {
         if ( _pRecording != nullptr )
-            return unexpected( Error{ ErrorType::AlreadyExists, "a replay is already being recorded" } );
+            return unexpected( Error{ Error::Type::AlreadyExists, "a replay is already being recorded" } );
         if ( _pPlayback != nullptr )
-            return unexpected( Error{ ErrorType::AlreadyExists, "a replay is playing - the scene is driven by the player" } );
+            return unexpected( Error{ Error::Type::AlreadyExists, "a replay is playing - the scene is driven by the player" } );
         GameObjectManager* const pManager = ReplaySubsystemInternal::findActiveManager();
         if ( pManager == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "there is no active scene to record" } );
+            return unexpected( Error{ Error::Type::NotFound, "there is no active scene to record" } );
         const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
         if ( buildID.has_value() == false )
-            return unexpected( Error{ ErrorType::Unsupported, "this build has no build id to stamp the replay with" } );
+            return unexpected( Error{ Error::Type::Unsupported, "this build has no build id to stamp the replay with" } );
 
         // 세계의 틱은 조종 시스템의 틱이다. 시스템이 없으면 먼저 붙여야 첫 키 틱과 붙이는 틱이 같다.
         ControlSystem&           control    = ControlSystem::getOrCreate( *pManager );
@@ -262,7 +262,7 @@ namespace sw
             return unexpected( started.error() );
         pRecording->_pRecorder = make_unique<ReplayRecorder>( std::move( *started ) );
         if ( control.attachReplayRecorder( *pRecording->_pRecorder ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the control system refused the recorder (see the error above)" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the control system refused the recorder (see the error above)" } );
         // 이미 올라 있는 조각은 첫 키에 들었다. 도착은 그 뒤에 오른 것만 적는다.
         pRecording->_streamingSerial = pManager->getSubsystem<SceneStreamingSubsystem>().getChangeSerial();
         _pRecording                  = std::move( pRecording );
@@ -278,9 +278,9 @@ namespace sw
     expected<ReplayFile> ReplaySubsystem::finishRecording()
     {
         if ( _pRecording == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "no replay is being recorded" } );
+            return unexpected( Error{ Error::Type::NotFound, "no replay is being recorded" } );
         if ( isKillcam() )
-            return unexpected( Error{ ErrorType::AlreadyExists, "a killcam is playing - the recording resumes when it returns" } );
+            return unexpected( Error{ Error::Type::AlreadyExists, "a killcam is playing - the recording resumes when it returns" } );
         ReplayFile file = _pRecording->_pRecorder->takeFile(); // 기록기는 바로 버려진다
         stopRecording();
         return file;
@@ -289,10 +289,10 @@ namespace sw
     expected<void> ReplaySubsystem::startPlayback( ReplayFile file )
     {
         if ( _pRecording != nullptr )
-            return unexpected( Error{ ErrorType::AlreadyExists, "a replay is being recorded - save it before playing one" } );
+            return unexpected( Error{ Error::Type::AlreadyExists, "a replay is being recorded - save it before playing one" } );
         GameObjectManager* const pManager = ReplaySubsystemInternal::findActiveManager();
         if ( pManager == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "there is no active scene to play into" } );
+            return unexpected( Error{ Error::Type::NotFound, "there is no active scene to play into" } );
         stopPlayback();
         return openPlayback( *pManager, std::move( file ) );
     }
@@ -301,10 +301,10 @@ namespace sw
     {
         GameTimeScaleSubsystem* const pTimeScale = GameInstanceSubsystem::findSubsystem<GameTimeScaleSubsystem>();
         if ( pTimeScale == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "there is no game time service to hold the host's scene tick" } );
+            return unexpected( Error{ Error::Type::NotFound, "there is no game time service to hold the host's scene tick" } );
         unique_ptr<Playback> pPlayback = make_unique<Playback>( _instance, manager, std::move( file ) );
         if ( pPlayback->_player.open( pPlayback->_file, &pPlayback->_world, ReplaySubsystemInternal::kSeekTicksPerFrame ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the replay could not be opened (see the error above)" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the replay could not be opened (see the error above)" } );
         pPlayback->_pauseRequest      = pTimeScale->addPauseRequest( GamePauseReason::Host );
         SceneSubsystem* const pScenes = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
         if ( pScenes != nullptr )
@@ -317,17 +317,17 @@ namespace sw
     expected<void> ReplaySubsystem::startKillcam( Duration length )
     {
         if ( _pRecording == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "no replay is being recorded - the killcam replays the recording" } );
+            return unexpected( Error{ Error::Type::NotFound, "no replay is being recorded - the killcam replays the recording" } );
         if ( _pPlayback != nullptr )
-            return unexpected( Error{ ErrorType::AlreadyExists, "a killcam is already playing" } );
+            return unexpected( Error{ Error::Type::AlreadyExists, "a killcam is already playing" } );
         Recording& recording = *_pRecording;
         if ( recording._pRecorder->isAttached() == false || ReplaySubsystemInternal::findActiveManager() != &recording._manager )
-            return unexpected( Error{ ErrorType::NotFound, "the recorded scene went away (the recording stops this frame)" } );
+            return unexpected( Error{ Error::Type::NotFound, "the recorded scene went away (the recording stops this frame)" } );
 
         // 죽은 자리를 키로 찍고 표시한다. 재생기도 이 틱에서 같은 키로 돌아가므로 기록은 복귀 뒤로 그대로 이어진다.
         ControlSystem::collectStateObjects( recording._manager, recording._listKillcamObject );
         if ( recording._pRecorder->captureRestorePoint( recording._killcamKey ) == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "the key of the death tick could not be captured" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "the key of the death tick could not be captured" } );
         // 킬캠은 지난 틱을 다시 돈다. 그 틱들이 기록에 다시 들지 않게 기록기를 먼저 뗀다(뗀 틱에 다시 붙는다, `ReplayRecorder::getAttachTick`).
         ControlSystem::getOrCreate( recording._manager ).detachReplayRecorder();
         expected<void> opened = openPlayback( recording._manager, recording._pRecorder->getFile() );
@@ -335,7 +335,7 @@ namespace sw
         {
             ReplayPlayer& player = _pPlayback->_player;
             if ( player.seek( player.findTickBeforeEnd( length ) ) == false )
-                opened = unexpected( Error{ ErrorType::InvalidArgument, "the killcam could not seek into the recording (see the error above)" } );
+                opened = unexpected( Error{ Error::Type::InvalidArgument, "the killcam could not seek into the recording (see the error above)" } );
         }
         if ( opened.has_value() == false )
         {
@@ -393,16 +393,16 @@ namespace sw
     expected<void> ReplaySubsystem::seekPlayback( uint32 tick )
     {
         if ( _pPlayback == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "no replay is playing" } );
+            return unexpected( Error{ Error::Type::NotFound, "no replay is playing" } );
         if ( _pPlayback->_player.seek( tick ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the replay could not seek there (see the error above)" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the replay could not seek there (see the error above)" } );
         return {};
     }
 
     expected<void> ReplaySubsystem::setPlaybackTicksPerFrame( uint32 ticksPerFrame )
     {
         if ( _pPlayback == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "no replay is playing" } );
+            return unexpected( Error{ Error::Type::NotFound, "no replay is playing" } );
         _pPlayback->_player.setTicksPerFrame( ticksPerFrame );
         return {};
     }
@@ -410,7 +410,7 @@ namespace sw
     expected<void> ReplaySubsystem::setFreeCamera( bool bFreeCamera )
     {
         if ( _pPlayback == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "no replay is playing" } );
+            return unexpected( Error{ Error::Type::NotFound, "no replay is playing" } );
         Playback& playback = *_pPlayback;
         if ( bFreeCamera == ( playback._bFreeCamera != SW_FALSE ) )
             return {};
@@ -425,16 +425,16 @@ namespace sw
         if ( pView == nullptr )
             pView = cameras.selectCamera( CameraRole::Game );
         if ( pView == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "the scene has no game camera to start the free camera from" } );
+            return unexpected( Error{ Error::Type::NotFound, "the scene has no game camera to start the free camera from" } );
         // 조작 맵이 없으면 움직이지 못하는 자유 시점을 켜지 않는다(까닭은 조작이 남겼다).
         if ( playback._freeCameraControls.start() == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "the photo mode controls could not start (see the error above)" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "the photo mode controls could not start (see the error above)" } );
         playback._freeCameraBase = CameraPose::makePoseFromCamera( *pView ); // 월드 값이라 부모에 붙은 뷰 카메라도 같은 시선이다
         playback._freeCameraMotion.begin( playback._freeCameraBase );
         playback._bFreeCamera = SW_TRUE;
         spawnFreeCamera();
         if ( playback._bFreeCamera == SW_FALSE )
-            return unexpected( Error{ ErrorType::ExternalFailure, "the free camera object could not be created (see the error above)" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "the free camera object could not be created (see the error above)" } );
         return {};
     }
 
@@ -545,12 +545,12 @@ namespace sw
         // 파일은 바깥 입력이다. 크기 · 잘림 · 판 · 빌드는 읽는 경계(`ReplayFile::readFile`)가 보고 거절하면 까닭을 남긴다.
         const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
         if ( buildID.has_value() == false )
-            return unexpected( Error{ ErrorType::Unsupported, "this build has no build id to check the replay against" } );
+            return unexpected( Error{ Error::Type::Unsupported, "this build has no build id to check the replay against" } );
         // 배포는 다른 빌드의 기록을 거절한다. 개발 구성은 알리고 튼다 — 재생기가 틱마다 기록한 상태 해시와 견주어 갈라지면 멈춘다(`Replay.Diverged`).
         const optional<uint64> expectedBuildID = DevOnlineExtension<ReplayOtherBuildDevExtension>::isRegistered() ? optional<uint64>{} : buildID;
         ReplayFile             file;
         if ( file.readFile( path, expectedBuildID ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the replay file was refused (see the error above)", path.c_str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the replay file was refused (see the error above)", path.c_str() } );
         if ( file.getBuildID() != *buildID )
         {
             SW_LOG_WARNING_ID( "ReplaySubsystem.OtherBuild", "Replay '%#' was recorded by build %# and this build is %# - a divergence may come from code changes between the two builds", path.c_str(),

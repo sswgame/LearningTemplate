@@ -45,18 +45,18 @@ namespace sw
         static vector<AreaMapRoom> collect( const AreaGraph& graph, const hashed_string& currentAreaID );
     };
 
-    /** @brief 지도 위의 글 표시입니다(상점 · 저장 자리 · 목표). 글은 부른 쪽이 현지화해 넘긴다. */
-    struct AreaMapMarker
-    {
-        float2 _position{};
-        string _label{};
-    };
-
     /** @brief 지도 한 장입니다. */
     struct SW_KIT_CLIENT_API AreaMapDesc
     {
-        vector<AreaMapRoom>   _listRoom{};
-        vector<AreaMapMarker> _listMarker{};
+        /** @brief 지도 위의 글 표시입니다(상점 · 저장 자리 · 목표). 글은 부른 쪽이 현지화해 넘긴다. */
+        struct Marker
+        {
+            float2 _position{};
+            string _label{};
+        };
+
+        vector<AreaMapRoom> _listRoom{};
+        vector<Marker>      _listMarker{};
 
         /** @brief 문서 @p documentPath 로 이 지도의 화면(`AreaMapScreen`)을 엽니다. 열지 못하면 무효 핸들입니다. */
         UIScreenHandle open( UISubsystem& ui, string_view documentPath ) const;

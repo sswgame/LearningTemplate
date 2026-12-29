@@ -31,10 +31,10 @@ namespace sw
         const bool bBroken = durability == 0.0f || MathUtil::isNan( durability );
         if ( pDef == nullptr || bBroken )
             return false;
-        BattleRoyaleArmorSlot& slot = pDef->_type == BattleRoyaleArmorType::Helmet ? _helmet : _vest;
-        slot._pDef                  = pDef;
-        slot._itemID                = itemID;
-        slot._durability            = durability < 0.0f ? pDef->_durability : MathUtil::min( durability, pDef->_durability );
+        ArmorSlot& slot  = pDef->_type == BattleRoyaleArmorType::Helmet ? _helmet : _vest;
+        slot._pDef       = pDef;
+        slot._itemID     = itemID;
+        slot._durability = durability < 0.0f ? pDef->_durability : MathUtil::min( durability, pDef->_durability );
         return true;
     }
 
@@ -53,19 +53,19 @@ namespace sw
         return true;
     }
 
-    BattleRoyaleArmorResult BattleRoyaleLoadout::absorbDamage( float32 damage, BattleRoyaleHitZone hitZone )
+    BattleRoyaleLoadout::ArmorResult BattleRoyaleLoadout::absorbDamage( float32 damage, BattleRoyaleHitZone hitZone )
     {
-        BattleRoyaleArmorResult result;
-        result._damage                            = MathUtil::max( 0.0f, damage );
-        BattleRoyaleArmorSlot* pSlot              = hitZone == BattleRoyaleHitZone::Head ? &_helmet : ( hitZone == BattleRoyaleHitZone::Body ? &_vest : nullptr );
-        const bool             bNoArmorAbsorption = pSlot == nullptr || pSlot->isEmpty() || result._damage <= 0.0f;
+        ArmorResult result;
+        result._damage                = MathUtil::max( 0.0f, damage );
+        ArmorSlot* pSlot              = hitZone == BattleRoyaleHitZone::Head ? &_helmet : ( hitZone == BattleRoyaleHitZone::Body ? &_vest : nullptr );
+        const bool bNoArmorAbsorption = pSlot == nullptr || pSlot->isEmpty() || result._damage <= 0.0f;
         if ( bNoArmorAbsorption )
             return result;
         result._absorbed = result._damage * pSlot->_pDef->_reduction;
         result._damage -= result._absorbed;
         if ( DepletionUtil::take( pSlot->_durability, damage )._bDepleted == SW_TRUE )
         {
-            *pSlot          = BattleRoyaleArmorSlot{};
+            *pSlot          = ArmorSlot{};
             result._bBroken = SW_TRUE;
         }
         return result;
@@ -105,11 +105,11 @@ namespace sw
     void BattleRoyaleLoadout::serializeState( StateIO& io )
     {
         // 헬멧, 조끼 순서로 놓는다. 방어구는 그 슬롯의 것이어야 한다
-        BattleRoyaleArmorSlot* arrSlot[2] = { &_helmet, &_vest };
+        ArmorSlot* arrSlot[2] = { &_helmet, &_vest };
         for ( int32 slotIndex = 0; slotIndex < 2; ++slotIndex )
         {
-            BattleRoyaleArmorSlot& slot    = *arrSlot[slotIndex];
-            hashed_string          armorID = slot._pDef != nullptr ? slot._itemID : hashed_string{};
+            ArmorSlot&    slot    = *arrSlot[slotIndex];
+            hashed_string armorID = slot._pDef != nullptr ? slot._itemID : hashed_string{};
             io.value( armorID );
             io.value( slot._durability );
             if ( io.isWriting() )
@@ -118,7 +118,7 @@ namespace sw
                 return;
             if ( armorID.empty() )
             {
-                slot = BattleRoyaleArmorSlot{};
+                slot = ArmorSlot{};
                 continue;
             }
             slot._pDef               = _pItemCatalog->findFragment<BattleRoyaleArmorFragment>( armorID );

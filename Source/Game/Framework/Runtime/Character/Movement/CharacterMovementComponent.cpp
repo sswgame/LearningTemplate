@@ -49,7 +49,7 @@ namespace sw
             }
 
             /** @brief 물리 씬의 광선을 이동 방식 계산의 세계로 보입니다. 제 오브젝트의 바디와 걷지 못하는 층은 보지 않는다. */
-            class SceneTraversalWorld final : public ITraversalWorld
+            class SceneTraversalWorld final : public CharacterTraversalDef::IWorld
             {
             public:
                 SceneTraversalWorld( const ScenePhysicsSubsystem& physics, uint64 ownerObjectID )
@@ -59,14 +59,14 @@ namespace sw
                 {
                 }
 
-                [[nodiscard]] bool tryRaycast( const float3& origin, const float3& direction, float32 maxDistance, TraversalHit& outHit ) const override
+                [[nodiscard]] bool tryRaycast( const float3& origin, const float3& direction, float32 maxDistance, CharacterTraversalDef::IWorld::Hit& outHit ) const override
                 {
                     PhysicsQueryFilter filter{ _layerMask };
                     filter._ignoreUserData = _ownerObjectID;
                     PhysicsCastHit3D hit{};
                     if ( _pScene == nullptr || _pScene->raycast( origin, direction, maxDistance, filter, hit ) == false )
                         return false;
-                    outHit = TraversalHit{ hit._point, hit._normal, hit._distance, hit._material };
+                    outHit = CharacterTraversalDef::IWorld::Hit{ hit._point, hit._normal, hit._distance, hit._material };
                     return true;
                 }
 
@@ -231,9 +231,9 @@ namespace sw
         const GameObjectManager* const pManager = findManager();
         if ( pManager == nullptr )
             return false;
-        const bool     bMoveBlocked = constraint._bMoveBlocked == SW_TRUE;
-        const bool     bJumpBlocked = constraint._bJumpBlocked == SW_TRUE;
-        TraversalInput input;
+        const bool                   bMoveBlocked = constraint._bMoveBlocked == SW_TRUE;
+        const bool                   bJumpBlocked = constraint._bJumpBlocked == SW_TRUE;
+        CharacterTraversalDef::Input input;
         input._worldMove    = bMoveBlocked ? float3{} : intent.computeWorldMove();
         input._localMove    = bMoveBlocked ? float2{ 0.0f, 0.0f } : intent._move;
         input._yaw          = intent._controlYaw;
@@ -249,7 +249,7 @@ namespace sw
         // 몸은 상태(`_motion`)에서만 읽는다 — 되감아 다시 돌리는 걸음이 같은 답을 내야 한다.
         const CharacterMotionState& motion = inoutState._motion;
         const PhysicsFieldSample&   field  = controller.getPhysicsField();
-        TraversalBody               body;
+        CharacterTraversalDef::Body body;
         body._position  = motion._position;
         body._velocity  = motion._walkVelocity + motion._airVelocity + float3{ 0.0f, motion._verticalSpeed, 0.0f };
         body._wind      = field._flowVelocity;
@@ -263,7 +263,7 @@ namespace sw
 
         const ScenePhysicsSubsystem&                                  physics = pManager->getSubsystem<ScenePhysicsSubsystem>();
         const CharacterMovementComponentInternal::SceneTraversalWorld world{ physics, getOwner().getObjectID() };
-        const TraversalOutput                                         output = _traversalDef.step( world, input, body, inoutState._traversal, deltaTime );
+        const CharacterTraversalDef::Output                           output = _traversalDef.step( world, input, body, inoutState._traversal, deltaTime );
         if ( output._bDrive == false )
             return false;
         outInput._bDrive        = SW_TRUE;

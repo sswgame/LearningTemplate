@@ -33,28 +33,28 @@ namespace sw
     struct OnlineServerKitEntry;
     struct ServiceTTLRule;
 
-    /** @brief 멱등 요청 하나를 가리키는 값입니다(주인 · 범위 · 키 · 지문). `findReply` 와 `commit` 이 같은 값을 받아 두 호출의 칸이 어긋날 수 없다. */
-    struct ServiceIdempotentRequest
-    {
-        AccountID         _ownerID{ kInvalidAccountID }; ///< 요청을 낸 계정(탈퇴 정리의 접두어)
-        string_view       _scope{};                      ///< 키트가 정한 일의 이름. 값은 요청을 처리하는 동안 살아 있어야 한다
-        NetIdempotencyKey _key{};
-        uint64            _requestHash{ 0 }; ///< 요청 칸을 `Hasher` 로 접은 지문
-    };
-
     /** @brief 멱등 기록 도우미입니다. 저장소 스레드(`ServiceStoreJob::run` 안)에서 씁니다. */
     struct SW_ONLINE_CORE_SERVER_API ServiceIdempotency
     {
+        /** @brief 멱등 요청 하나를 가리키는 값입니다(주인 · 범위 · 키 · 지문). `findReply` 와 `commit` 이 같은 값을 받아 두 호출의 칸이 어긋날 수 없다. */
+        struct IdempotentRequest
+        {
+            AccountID         _ownerID{ kInvalidAccountID }; ///< 요청을 낸 계정(탈퇴 정리의 접두어)
+            string_view       _scope{};                      ///< 키트가 정한 일의 이름. 값은 요청을 처리하는 동안 살아 있어야 한다
+            NetIdempotencyKey _key{};
+            uint64            _requestHash{ 0 }; ///< 요청 칸을 `Hasher` 로 접은 지문
+        };
+
         static constexpr int32 kCommitWriteCount = 2; ///< `commit` 이 트랜잭션에 더하는 쓰기(기록 · TTL 색인 줄). 쓰기 상한을 셈하는 쪽이 본다
 
         /** @brief 이미 처리한 요청이면 Ok 와 그때의 응답, 처음이면 NotFound, 같은 키로 지문이 다른 요청이면 Invalid 입니다. */
-        [[nodiscard]] static ServiceStoreResult findReply( IServiceStoreConnection& connection, const ServiceIdempotentRequest& request, vector<uint8>& outReplyBytes );
+        [[nodiscard]] static ServiceStoreResult findReply( IServiceStoreConnection& connection, const IdempotentRequest& request, vector<uint8>& outReplyBytes );
         /**
          * @brief @p inoutTransaction 에 기록과 TTL 색인 줄을 넣어("없어야 한다" 조건) 커밋하고, 적용됐는지 모르는 실패(`Unavailable`)면 기록을 다시 읽어 가립니다(멱등 규칙 하나).
          * @param now 기록의 기준 시각. 만료는 이 시각부터 잰다
          * @return `Ok`(이번이든 앞이든 적용됐다), `Conflict`(시도 함수는 빈 값으로 다시 한다. 같은 키가 그사이 커밋됐으면 다음 시도의 `findReply` 가 찾는다), 그 밖은 저장소 결과입니다.
          */
-        [[nodiscard]] static ServiceStoreResult commit( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, const ServiceIdempotentRequest& request, UnixMilliseconds now,
+        [[nodiscard]] static ServiceStoreResult commit( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, const IdempotentRequest& request, UnixMilliseconds now,
                                                         vector<uint8> replyBytes );
         /** @brief 탈퇴한 계정 @p accountID 의 기록과 그 TTL 색인 줄을 모두 지웁니다. 기록을 쓰는 키트마다 탈퇴 훅에서 부른다(먼저 부른 쪽이 지웠으면 할 일이 없다). */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID );

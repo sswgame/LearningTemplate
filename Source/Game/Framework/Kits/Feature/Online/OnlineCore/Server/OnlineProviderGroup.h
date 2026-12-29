@@ -31,16 +31,6 @@ namespace sw
 
     struct ServiceAccountCredentials;
 
-    /** @brief 서비스 계정으로 서는 제공자(구글 영수증 · FCM) 하나의 설정 값입니다(`OnlineProviderClients::startServiceAccountClient`). */
-    struct ServiceAccountClientDesc
-    {
-        string_view _environment{}; ///< 서비스 계정 JSON 을 담은 환경 변수 이름(필수)
-        string_view _tokenURL{};    ///< 비우면 서비스 계정의 `token_uri`
-        string_view _baseURL{};     ///< 비우면 제공자의 공식 주소
-        string_view _trustFile{};   ///< 신뢰 PEM 경로(`OnlineProviderFile::getTrustText`)
-        const utf8* _pTrustOption{ nullptr };
-    };
-
     /**
      * @class OnlineProviderClients
      * @brief 제공자 하나가 쓰는 HTTP 클라이언트 묶음입니다. 제공자는 응답을 자기만 회수하므로 쓰는 쪽마다 클라이언트를 하나씩 받습니다.
@@ -48,6 +38,16 @@ namespace sw
     class SW_ONLINE_CORE_SERVER_API OnlineProviderClients
     {
     public:
+        /** @brief 서비스 계정으로 서는 제공자(구글 영수증 · FCM) 하나의 설정 값입니다(`OnlineProviderClients::startServiceAccountClient`). */
+        struct ServiceAccountDesc
+        {
+            string_view _environment{}; ///< 서비스 계정 JSON 을 담은 환경 변수 이름(필수)
+            string_view _tokenURL{};    ///< 비우면 서비스 계정의 `token_uri`
+            string_view _baseURL{};     ///< 비우면 제공자의 공식 주소
+            string_view _trustFile{};   ///< 신뢰 PEM 경로(`OnlineProviderFile::getTrustText`)
+            const utf8* _pTrustOption{ nullptr };
+        };
+
         /** @param http2Settings 서버가 `h2` 를 고른 연결마다 쓸 상한입니다(온라인 서버 설정의 `_maxHTTP2ControlRepliesPerSecond`). */
         OnlineProviderClients( const IClock& clock, const HTTP2ConnectionDesc& http2Settings );
         ~OnlineProviderClients();
@@ -67,7 +67,7 @@ namespace sw
          * @brief 환경 변수의 서비스 계정 JSON 을 @p outCredentials 로 읽고, 토큰 주소와 @p inoutBaseURL 에 설정 값을 얹은 뒤 프로토콜을 협상하는 클라이언트를 시작해 두 주소의 TLS 를 등록합니다.
          * @details 변수 이름이 비었거나 변수가 없거나 JSON 이 틀리면 폴백 없이 오류다. @p inoutBaseURL 은 제공자의 공식 주소를 담아 넘긴다.
          */
-        [[nodiscard]] expected<OwnedHTTPClient*> startServiceAccountClient( const ServiceAccountClientDesc& desc, ServiceAccountCredentials& outCredentials, SecureURL& inoutBaseURL );
+        [[nodiscard]] expected<OwnedHTTPClient*> startServiceAccountClient( const ServiceAccountDesc& desc, ServiceAccountCredentials& outCredentials, SecureURL& inoutBaseURL );
         /** @brief 날아가던 요청을 끝내고 TLS 컨텍스트를 놓습니다. 제공자를 버리기 전에 부릅니다. */
         void shutdown();
 
@@ -141,7 +141,7 @@ namespace sw
                 Entry&                         entry    = _listEntry.emplace_back( clock, http2Settings );
                 expected<unique_ptr<Provider>> provider = TConfig::createProvider( config, trustText, entry._clients );
                 if ( provider.has_value() && *provider == nullptr )
-                    provider = unexpected( Error{ ErrorType::InvalidArgument, "the online provider has invalid settings" } );
+                    provider = unexpected( Error{ Error::Type::InvalidArgument, "the online provider has invalid settings" } );
                 if ( provider.has_value() == false )
                 {
                     Error error = provider.error();

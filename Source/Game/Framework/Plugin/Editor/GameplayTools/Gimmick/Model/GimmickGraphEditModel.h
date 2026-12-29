@@ -45,17 +45,6 @@ namespace sw::editor
         bool             _bPlaced{ false };
     };
 
-    /** @brief 그래프의 배선 하나입니다. 양 끝은 노드의 그래프 번호입니다. */
-    struct GimmickGraphWire
-    {
-        string _fromPort{};
-        string _toPort{};
-        uint32 _fromNode{ 0 };
-        uint32 _toNode{ 0 };
-        uint32 _graphID{ 0 }; ///< 캔버스 링크 id 로 씁니다
-        bool   _bInvert{ false };
-    };
-
     /**
      * @class GimmickGraphEditModel
      * @brief 편집 중인 회로 한 개의 그래프 상태입니다.
@@ -63,6 +52,17 @@ namespace sw::editor
     class GimmickGraphEditModel
     {
     public:
+        /** @brief 그래프의 배선 하나입니다. 양 끝은 노드의 그래프 번호입니다. */
+        struct Wire
+        {
+            string _fromPort{};
+            string _toPort{};
+            uint32 _fromNode{ 0 };
+            uint32 _toNode{ 0 };
+            uint32 _graphID{ 0 }; ///< 캔버스 링크 id 로 씁니다
+            bool   _bInvert{ false };
+        };
+
         /** @brief 그래프 번호 0 은 "없음" 입니다. */
         static constexpr uint32 kNoGraphID = 0;
         /** @brief 입력 · 출력 포트는 노드 종류마다 최대 32 개입니다(`GimmickNodeType`). 핀 번호 계산이 이 값에 기댑니다. */
@@ -119,13 +119,13 @@ namespace sw::editor
         float2                          computeNewNodePosition() const;
         const vector<GimmickGraphNode>& getNodes() const { return _listNode; }
         vector<GimmickGraphNode>&       getMutableNodes() { return _listNode; } ///< 위치와 `_bPlaced` 만 고칩니다(캔버스가 끌린 위치를 되돌려 줍니다)
-        const vector<GimmickGraphWire>& getWires() const { return _listWire; }
+        const vector<Wire>&             getWires() const { return _listWire; }
         const vector<GimmickWireDesc>&  getOrphanWires() const { return _listOrphanWire; }
         vector<GraphCommentBox>&        getMutableComments() { return _listComment; }       ///< 캔버스가 주석 상자를 더하고 옮기고 지운다(고치면 패널이 편집으로 남긴다)
         [[nodiscard]] optional<uint32>  findNodeIndex( uint32 graphID ) const;              ///< 없으면 비어 있습니다
         [[nodiscard]] optional<uint32>  findNodeIndexByID( const hashed_string& id ) const; ///< 없으면 비어 있습니다
         /** @brief 배선 @p wire 양 끝 노드의 목록 자리를 채웁니다. 노드를 지울 때 배선도 지우므로 두 끝은 늘 있다. */
-        void                   findWireEnds( const GimmickGraphWire& wire, uint32& outFromIndex, uint32& outToIndex ) const;
+        void                   findWireEnds( const Wire& wire, uint32& outFromIndex, uint32& outToIndex ) const;
         const GimmickNodeType* findType( const GimmickGraphNode& node ) const;
         const GimmickNodeType* findTypeByGraphID( uint32 graphID ) const; ///< 노드가 없거나 종류를 모르면 nullptr 입니다
         /** @brief 매개변수 @p paramInfo 의 보일 값입니다. 적혀 있지 않으면 빈 문자열입니다. 에셋 매개변수는 `guid:` 를 지금 경로로 풀어 보이고, 풀 수 없으면 적힌 글 그대로입니다(문제는 `validate` 가 알린다). */
@@ -153,7 +153,7 @@ namespace sw::editor
         const GimmickNodeRegistry* _pRegistry;
         // 두 목록은 늘 `_graphID` 오름차순이다(번호는 늘기만 하고, 끝에 더하고, 지울 때 순서를 지킨다) — 번호 찾기가 이분 탐색한다.
         vector<GimmickGraphNode> _listNode;
-        vector<GimmickGraphWire> _listWire;
+        vector<Wire>             _listWire;
         vector<GimmickWireDesc>  _listOrphanWire;
         vector<GraphCommentBox>  _listComment;
         uint32                   _nextNodeGraphID;

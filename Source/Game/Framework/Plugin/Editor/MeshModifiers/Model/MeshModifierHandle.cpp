@@ -96,7 +96,7 @@ namespace sw::editor
             }
 
             /** @brief 모디파이어 범위 매개변수(반경 · 한계 · 중심 · 방향)를 월드 도형 값으로 냅니다. */
-            void collectRanges( vector<MeshModifierRangeShape>& outListRange ) const
+            void collectRanges( vector<MeshModifierHandleCommand::ViewState::RangeShape>& outListRange ) const
             {
                 using Internal               = MeshModifierHandleInternal;
                 const MeshModifier& modifier = *_pModifier;
@@ -131,7 +131,7 @@ namespace sw::editor
                                 for ( uint32 segment = 1; segment <= MeshModifierHandle::kRingSegmentCount; ++segment )
                                 {
                                     const float3 next = toWorld( MeshModifierHandle::computeRingPoint( center, axisU, axisV, radius, segment ) );
-                                    outListRange.push_back( MeshModifierRangeShape{ MeshModifierRangeShapeType::Segment, previous, next, 1.0f } );
+                                    outListRange.push_back( MeshModifierHandleCommand::ViewState::RangeShape{ MeshModifierRangeShapeType::Segment, previous, next, 1.0f } );
                                     previous = next;
                                 }
                             }
@@ -144,15 +144,15 @@ namespace sw::editor
                                 break;
                             for ( size_t corner = 0; corner < listCorner.size(); ++corner )
                             {
-                                outListRange.push_back( MeshModifierRangeShape{ MeshModifierRangeShapeType::Segment, toWorld( listCorner[corner] ),
-                                                                                toWorld( listCorner[( corner + 1 ) % listCorner.size()] ), Internal::kLimitThickness } );
+                                outListRange.push_back( MeshModifierHandleCommand::ViewState::RangeShape{ MeshModifierRangeShapeType::Segment, toWorld( listCorner[corner] ),
+                                                                                                          toWorld( listCorner[( corner + 1 ) % listCorner.size()] ), Internal::kLimitThickness } );
                             }
                             break;
                         }
                         case ModifierRangeType::Center:
                         {
                             const float3 point = toWorld( modifier.getVector3( index ) );
-                            outListRange.push_back( MeshModifierRangeShape{ MeshModifierRangeShapeType::Marker, point, point, 2.0f } );
+                            outListRange.push_back( MeshModifierHandleCommand::ViewState::RangeShape{ MeshModifierRangeShapeType::Marker, point, point, 2.0f } );
                             break;
                         }
                         case ModifierRangeType::Direction:
@@ -164,7 +164,7 @@ namespace sw::editor
                             const float3 worldStep         = float3::transformVector( modifierDirection, _modifierToWorld );
                             if ( worldStep.getLengthSquared() <= MathUtil::kEpsilonSquared )
                                 break;
-                            outListRange.push_back( MeshModifierRangeShape{ MeshModifierRangeShapeType::Arrow, worldFrom, worldFrom + worldStep.normalized() * arrowLength, 2.0f } );
+                            outListRange.push_back( MeshModifierHandleCommand::ViewState::RangeShape{ MeshModifierRangeShapeType::Arrow, worldFrom, worldFrom + worldStep.normalized() * arrowLength, 2.0f } );
                             break;
                         }
                         case ModifierRangeType::None:
@@ -300,7 +300,7 @@ namespace sw::editor
             /** @brief 끄는 중인 손잡이를 지금 레이로 옮깁니다. */
             void update( MeshModifierEditorSubsystem& session, const ModifierViewFrame& frame, ModifierPointSet& set, const Ray& ray )
             {
-                MeshModifierGizmo&        gizmo  = frame._pModifier->getGizmo();
+                MeshModifier::Gizmo&      gizmo  = frame._pModifier->getGizmo();
                 const MeshModifierHandle& handle = _handle;
                 switch ( handle._type )
                 {
@@ -464,10 +464,10 @@ namespace sw::editor
             }
 
             /** @brief 고른 모디파이어의 범위 · 손잡이 · 제어점을 값으로 모읍니다. 공간 정보는 이어지는 적용이 쓰도록 남긴다. */
-            void gather( MeshModifierHandleViewState& outState )
+            void gather( MeshModifierHandleCommand::ViewState& outState )
             {
                 using Internal              = MeshModifierHandleInternal;
-                outState                    = MeshModifierHandleViewState{};
+                outState                    = MeshModifierHandleCommand::ViewState{};
                 outState._bDragging         = _drag.isDragging();
                 outState._active            = _drag.getHandle();
                 outState._dragModifierIndex = _drag.getModifierIndex();
@@ -567,7 +567,7 @@ namespace sw::editor
         return ModifierGizmoMath::computeRaySegmentDistance( ray._origin, ray._direction, _origin, _origin + _direction );
     }
 
-    void MeshModifierHandleViewState::pick( const Ray& ray, optional<int32>& outHandle, optional<int32>& outPoint ) const
+    void MeshModifierHandleCommand::ViewState::pick( const Ray& ray, optional<int32>& outHandle, optional<int32>& outPoint ) const
     {
         outHandle            = nullopt;
         outPoint             = nullopt;
@@ -587,12 +587,12 @@ namespace sw::editor
             outPoint = ModifierGizmoMath::findPointOnRay( ray._origin, ray._direction, _listPoint, _pointPickRadius );
     }
 
-    void MeshModifierHandleViewState::gather( MeshModifierHandleViewState& outState )
+    void MeshModifierHandleCommand::ViewState::gather( ViewState& outState )
     {
         EditorSubsystem::getSubsystem<MeshModifiersVisualizerSubsystem>().gather( outState );
     }
 
-    bool MeshModifierHandleCommand::step( const MeshModifierHandleViewState& state, bool bMouseDown, const Ray* pRay, vector<MeshModifierHandleCommand>& outListCommand )
+    bool MeshModifierHandleCommand::step( const ViewState& state, bool bMouseDown, const Ray* pRay, vector<MeshModifierHandleCommand>& outListCommand )
     {
         if ( state._bDragging == false )
             return false;
@@ -609,7 +609,7 @@ namespace sw::editor
         return bEnd == false;
     }
 
-    void MeshModifierHandleCommand::press( const MeshModifierHandleViewState& state, optional<int32> hoveredHandle, optional<int32> hoveredPoint, const Ray& ray,
+    void MeshModifierHandleCommand::press( const ViewState& state, optional<int32> hoveredHandle, optional<int32> hoveredPoint, const Ray& ray,
                                            vector<MeshModifierHandleCommand>& outListCommand )
     {
         MeshModifierHandleCommand command{};

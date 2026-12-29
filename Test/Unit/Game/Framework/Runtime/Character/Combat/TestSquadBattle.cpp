@@ -66,7 +66,7 @@ namespace
             return true;
         }
 
-        [[nodiscard]] bool start() { return _battle.start( _setup, _weapons, _projectiles, SquadModifiers{}, 1u ); }
+        [[nodiscard]] bool start() { return _battle.start( _setup, _weapons, _projectiles, SquadBattle::Modifiers{}, 1u ); }
 
         void step( bool bFire ) { _battle.update( _setup, nullptr, bFire, GameSeconds{ kStep } ); }
     };
@@ -260,7 +260,7 @@ SW_TEST_CASE( SquadBattleTest, ManualAimAndModifiers )
 
     SquadBattleTestUtil scaled;
     SW_REQUIRE_TRUE( scaled.populate( 1 ) );
-    SquadModifiers modifiers{};
+    SquadBattle::Modifiers modifiers{};
     modifiers._damageScale = 2.0f;
     modifiers._bossHPScale = 3.0f;
     SW_REQUIRE_TRUE( scaled._battle.start( scaled._setup, scaled._weapons, scaled._projectiles, modifiers, 1u ) );

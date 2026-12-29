@@ -31,22 +31,22 @@ namespace sw
         float32 _moveSpeedScale{ 0.4f };
     };
 
-    /** @brief 소리를 낼 수 있는 대상 하나입니다. */
-    struct ListenModeSource
-    {
-        float3  _position{};
-        float32 _noiseRadius{ 0.0f };
-        uint32  _id{ 0 };
-    };
-
     /** @class ListenMode @brief 듣기 모드의 집중 시간입니다. */
     class SW_GAME_API ListenMode
     {
     public:
+        /** @brief 소리를 낼 수 있는 대상 하나입니다. */
+        struct Source
+        {
+            float3  _position{};
+            float32 _noiseRadius{ 0.0f };
+            uint32  _id{ 0 };
+        };
+
         ListenMode();
 
         /** @brief 한 걸음 듣습니다. 누르고 있지 않으면 집중이 풀립니다. 집중이 찼으면 들리는 대상 id 를 @p outListID 에 담습니다. */
-        void update( const ListenModeRules& rules, GameSeconds deltaTime, bool bHeld, const float3& listener, const vector<ListenModeSource>& listSource,
+        void update( const ListenModeRules& rules, GameSeconds deltaTime, bool bHeld, const float3& listener, const vector<Source>& listSource,
                      vector<uint32>& outListID );
         /** @brief 집중이 차서 보이는 중이면 true 입니다. */
         bool isFocused() const { return _bFocused != SW_FALSE; }

@@ -28,13 +28,6 @@ namespace sw
 namespace sw::editor
 {
     class DocumentEditRecorder;
-    /** @brief 편집 중인 노드 하나입니다. 칸은 런타임과 같은 `BehaviorTreeNodeData` 이고(종류에 맞는 칸만 뜻이 있다), 편집기는 번호 · 부모 · 자식 목록만 더한다. */
-    struct BehaviorTreeEditNode : BehaviorTreeNodeData
-    {
-        uint32         _id{ 0 };     ///< 편집 중에만 안정인 번호입니다.
-        uint32         _parent{ 0 }; ///< 부모 번호입니다(루트는 `BehaviorTreeEditModel::kNoNode`).
-        vector<uint32> _listChild{}; ///< 자식 번호를 앞(우선순위 높음)에서 뒤로 늘어놓았습니다.
-    };
 
     /**
      * @class BehaviorTreeEditModel
@@ -44,6 +37,14 @@ namespace sw::editor
     class BehaviorTreeEditModel final : public EditorDocumentModel<BehaviorTreeEditModel>
     {
     public:
+        /** @brief 편집 중인 노드 하나입니다. 칸은 런타임과 같은 `BehaviorTreeNodeData` 이고(종류에 맞는 칸만 뜻이 있다), 편집기는 번호 · 부모 · 자식 목록만 더한다. */
+        struct Node : BehaviorTreeNodeData
+        {
+            uint32         _id{ 0 };     ///< 편집 중에만 안정인 번호입니다.
+            uint32         _parent{ 0 }; ///< 부모 번호입니다(루트는 `BehaviorTreeEditModel::kNoNode`).
+            vector<uint32> _listChild{}; ///< 자식 번호를 앞(우선순위 높음)에서 뒤로 늘어놓았습니다.
+        };
+
         /** @brief "노드 없음" 번호입니다(루트의 부모, 빈 트리의 루트). 번호는 1 부터라 0 이 비어 있다. */
         static constexpr uint32 kNoNode = 0;
 
@@ -64,11 +65,11 @@ namespace sw::editor
         /** @brief 부모를 정합니다. 되돌리기가 펼친 글로 복원한 모델에 문서의 부모를 다시 단다. */
         void setBaseID( string_view baseID ) { _baseID = string{ baseID }; }
 
-        uint32                      getRootID() const { return _rootID; }
-        uint32                      getNodeCount() const { return static_cast<uint32>( _listNode.size() ); }
-        const BehaviorTreeEditNode* find( uint32 id ) const;
+        uint32      getRootID() const { return _rootID; }
+        uint32      getNodeCount() const { return static_cast<uint32>( _listNode.size() ); }
+        const Node* find( uint32 id ) const;
         /** @brief 칸 그리드가 노드의 칸을 제자리에서 고치도록 내줍니다. 고쳤으면 `commitNodeParams` 를 부른다 — 그때 세대가 올라 `collectNodeIssues` 의 캐시가 버려진다. */
-        BehaviorTreeEditNode* findForEdit( uint32 id );
+        Node* findForEdit( uint32 id );
         /** @brief 노드 내용이 바뀔 때마다 오르는 번호입니다. 같으면 `validate` 결과도 같다. */
         uint64 getGeneration() const { return _generation; }
 
@@ -115,7 +116,7 @@ namespace sw::editor
         /** @brief 앞 자식부터 깊이 우선 순서의 노드 번호입니다 - 읽은 `BehaviorTree` 의 노드 번호(`getNode( i )`)와 i 번째가 같은 노드다. */
         void collectPreorder( vector<uint32>& outListID ) const;
         /** @brief 노드의 표시 이름입니다(이름이 있으면 그것, 없으면 동작 이름, 없으면 종류 이름). 노드가 살아 있는 동안만 쓴다(복사하지 않는다). */
-        static string_view getDisplayName( const BehaviorTreeEditNode& node );
+        static string_view getDisplayName( const Node& node );
 
     private:
         /** @brief @p path 의 파일을 @p outStaged 에 읽습니다. 파일을 읽지 못하거나 `parse` 가 거절하면 `Invalid` 이고 까닭은 @p outStatus 와 로그에 남는다. */
@@ -130,16 +131,16 @@ namespace sw::editor
         [[nodiscard]] bool             moveUnderParent( uint32 id, uint32 newParentID );
         [[nodiscard]] expected<uint32> graftText( uint32 parentID, string_view xmlText, int32 insertIndex );
         [[nodiscard]] expected<uint32> graftCopy( uint32 id );
-        [[nodiscard]] bool             canHoldChild( const BehaviorTreeEditNode& parent ) const;
+        [[nodiscard]] bool             canHoldChild( const Node& parent ) const;
         uint32                         getSubtreeHeight( uint32 id ) const;
-        void                           detachFromParent( BehaviorTreeEditNode& node );
+        void                           detachFromParent( Node& node );
         void                           collectSubtree( uint32 id, vector<uint32>& outListID ) const;
         /** @brief @p source 의 노드 @p sourceID 와 그 아래를 새 번호로 이 모델에 더하고(부모 목록에는 넣지 않는다) 새 번호를 돌려줍니다. 자리 검사는 부르는 쪽이 했다. */
         uint32                         graftSubtree( const BehaviorTreeEditModel& source, uint32 sourceID, uint32 parentID );
         [[nodiscard]] expected<uint32> loadNode( const XMLNode& node, uint32 parentID, uint32 depth );
         void                           writeNode( uint32 id, const XMLNode& parentXML ) const;
         /** @brief 편집 연산 안에서 노드를 고치려고 찾습니다. 세대를 올린다(고치지 않고 돌아와도 캐시만 버려진다). */
-        BehaviorTreeEditNode* findMutable( uint32 id );
+        Node* findMutable( uint32 id );
         /** @brief 루트가 0 인 깊이입니다. 없는 번호면 0 입니다. */
         uint32 getDepth( uint32 id ) const;
         // 저장 전에 고쳐야 할 문제: 루트 없음, 자식이 모자란 컴포짓, 자식 수가 하나가 아닌 데코레이터, 빈 작업 · 키, 틀린 조건식, 등록되지 않은 동작 이름, 음수 시간.
@@ -149,7 +150,7 @@ namespace sw::editor
         void validate( ValidationContext& context ) const;
 
     private:
-        vector<BehaviorTreeEditNode>         _listNode{}; ///< 번호(`_id`) 오름차순. 새 노드는 `_nextID++` 로 맨 뒤에만 붙고 지우기는 순서를 지켜 `find` 가 이분 탐색한다
+        vector<Node>                         _listNode{}; ///< 번호(`_id`) 오름차순. 새 노드는 `_nextID++` 로 맨 뒤에만 붙고 지우기는 순서를 지켜 `find` 가 이분 탐색한다
         uint32                               _rootID{ kNoNode };
         uint32                               _nextID{ 1 };
         string                               _baseID{};             ///< 읽은 글의 `_base`. `makeSaveText` 가 부모와의 차이로 쓴다

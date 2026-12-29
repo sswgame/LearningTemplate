@@ -15,7 +15,7 @@ namespace sw
     {
         if ( context._pHost->registerServerService( pService ) )
             return {};
-        return unexpected( Error{ ErrorType::AlreadyExists, "the method range of the kit is already taken", entry._name } );
+        return unexpected( Error{ Error::Type::AlreadyExists, "the method range of the kit is already taken", entry._name } );
     }
 
     expected<void> IOnlineServerKit::exposeImplementation( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, uint64 typeHash,
@@ -29,11 +29,11 @@ namespace sw
         }
         // 제공 키트 목록이 받는 쪽의 의존 순서를 정한다 — 목록 밖 키트가 걸면 받는 쪽보다 늦게 서서 빠질 수 있다.
         if ( pProviderKit == nullptr )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the kit exposes an implementation of an interface whose provider kit list does not name it", entry._name } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the kit exposes an implementation of an interface whose provider kit list does not name it", entry._name } );
         for ( const OnlineServerKitContext::Implementation& implementation : context._listImplementation )
         {
             if ( implementation._typeHash == typeHash && implementation._pProviderKit == pProviderKit )
-                return unexpected( Error{ ErrorType::AlreadyExists, "the kit already exposes an implementation of the interface", entry._name } );
+                return unexpected( Error{ Error::Type::AlreadyExists, "the kit already exposes an implementation of the interface", entry._name } );
         }
         context._listImplementation.push_back( OnlineServerKitContext::Implementation{ typeHash, pObject, pProviderKit } );
         return {};
@@ -43,12 +43,12 @@ namespace sw
     {
         config.applySweepLimits( rule );
         if ( rule._table.empty() || rule.isSchedulable() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the TTL rule needs a table, a positive expire-after (days in the kit config), a time reader or a TTL index, and sweep limits", entry._name } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the TTL rule needs a table, a positive expire-after (days in the kit config), a time reader or a TTL index, and sweep limits", entry._name } );
         for ( const ServiceTTLRule& other : context._listTTLRule )
         {
             if ( other._table == rule._table && other._keyPrefix == rule._keyPrefix )
             {
-                Error error{ ErrorType::AlreadyExists, "the TTL rule of the table is already registered", entry._name };
+                Error error{ Error::Type::AlreadyExists, "the TTL rule of the table is already registered", entry._name };
                 error.appendDetail( " (" ).appendDetail( rule._table.view() ).appendDetail( ")" );
                 return unexpected( error );
             }

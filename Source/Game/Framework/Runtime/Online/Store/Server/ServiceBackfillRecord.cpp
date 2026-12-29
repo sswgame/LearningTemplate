@@ -15,7 +15,7 @@ namespace sw
         }
 
         ServiceStoreResult runProgressPage( IServiceStoreConnection& connection, const ServiceRecordTable<ServiceBackfillRecord>& table, string_view progressKey, uint32 version,
-                                            Duration rollout, UnixMilliseconds now, int32 maxCount, IServiceBackfillStep& step, ServiceBackfillReport& outReport )
+                                            Duration rollout, UnixMilliseconds now, int32 maxCount, ServiceBackfillRecord::IStep& step, ServiceBackfillReport& outReport )
         {
             ServiceBackfillRecord    progress;
             uint64                   progressVersion = ServiceRecord::kAbsentVersion;
@@ -36,9 +36,9 @@ namespace sw
                 progress._activated = now;
                 progress._passStart = now;
             }
-            ServiceTransaction       transaction;
-            ServiceBackfillPage      page;
-            const ServiceStoreResult ran = step.runPage( connection, progress._cursor, maxCount, transaction, page );
+            ServiceTransaction                 transaction;
+            ServiceBackfillRecord::IStep::Page page;
+            const ServiceStoreResult           ran = step.runPage( connection, progress._cursor, maxCount, transaction, page );
             if ( ran != ServiceStoreResult::Ok )
                 return ran;
             if ( page._bHasMore )
@@ -68,7 +68,7 @@ namespace sw
     } // namespace
 
     ServiceStoreResult ServiceBackfillRecord::runPage( IServiceStoreConnection& connection, const ServiceRecordTable<ServiceBackfillRecord>& table, string_view progressKey,
-                                                       uint32 version, Duration rollout, UnixMilliseconds now, int32 maxCount, IServiceBackfillStep& step,
+                                                       uint32 version, Duration rollout, UnixMilliseconds now, int32 maxCount, IStep& step,
                                                        ServiceBackfillReport& outReport )
     {
         outReport = ServiceBackfillReport{};

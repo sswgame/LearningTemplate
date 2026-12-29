@@ -170,7 +170,7 @@ namespace sw
     void WesternStore::advanceDay()
     {
         _shop.advanceDay();
-        vector<ShopEvent> listEvent; // 재입고 알림은 진열 메시가 대신한다 — 버퍼만 비운다
+        vector<ShopManager::Event> listEvent; // 재입고 알림은 진열 메시가 대신한다 — 버퍼만 비운다
         _shop.pollEvents( listEvent );
     }
 

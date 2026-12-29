@@ -36,14 +36,6 @@ namespace sw
         static constexpr const utf8* kArrName[] = { kAttack, kTier, kSpeed };
     };
 
-    /** @brief 블록 하나를 지금 든 것으로 캘 때의 값입니다. */
-    struct VoxelMining
-    {
-        float32 _seconds{ 0.0f };
-        bool    _bDrops{ false };          ///< 도구 등급이 모자라면 부서져도 얻지 못한다
-        bool    _bUsesDurability{ false }; ///< 맞는 도구를 써서 내구도가 준다
-    };
-
     /**
      * @class VoxelSurvivalState
      * @brief 가방 36 칸(앞 9 칸이 핫바)과 고른 칸, 제작 대기열, 고른 레시피, 체력 · 허기를 가집니다. 카탈로그는 빌리며 이 객체보다 오래 살아야 합니다.
@@ -51,6 +43,14 @@ namespace sw
     class SW_KIT_API VoxelSurvivalState
     {
     public:
+        /** @brief 블록 하나를 지금 든 것으로 캘 때의 값입니다. */
+        struct Mining
+        {
+            float32 _seconds{ 0.0f };
+            bool    _bDrops{ false };          ///< 도구 등급이 모자라면 부서져도 얻지 못한다
+            bool    _bUsesDurability{ false }; ///< 맞는 도구를 써서 내구도가 준다
+        };
+
         static constexpr int32           kHotbarSlotCount = 9;
         static constexpr int32           kSlotCount       = 36;
         static constexpr StateFormatDesc kStateFormat{ "VXSV" };
@@ -79,9 +79,9 @@ namespace sw
         /** @brief 지금 든 것으로 몹을 때리는 피해입니다. 아이템의 `attack` 값이고 최소 1(맨손)입니다. */
         int32 getAttackDamage() const;
         /** @brief 지금 든 것으로 @p block 을 캐는 값입니다. */
-        VoxelMining evaluateMining( const VoxelBlockDef& block ) const;
+        Mining evaluateMining( const VoxelBlockDef& block ) const;
         /** @brief 캔 블록의 얻을 것을 넣고, 맞는 도구면 내구도를 1 깎습니다(창작 모드에서는 부르지 않는다). */
-        void applyMining( const VoxelMining& mining, const hashed_string& dropID );
+        void applyMining( const Mining& mining, const hashed_string& dropID );
 
         /** @brief @p station(빈 이름이면 맨손)에서 만들 수 있는 다음 레시피를 고릅니다. 그 자리의 레시피가 없으면 빈 이름입니다. */
         hashed_string        cycleRecipe( const hashed_string& station );

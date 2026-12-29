@@ -51,7 +51,7 @@ namespace sw
     {
         // 블록 번호는 인덱스 + 1 이다. 저장된 월드가 이 번호를 쓰므로 겹친 id 는 카탈로그가 거절한다(앞 블록의 번호와 값을 지킨다).
         if ( _catalog.getCount() >= VoxelBlockCatalogInternal::kMaxBlockCount )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the block catalog already holds 255 blocks", block._id.c_str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the block catalog already holds 255 blocks", block._id.c_str() } );
         VoxelBlockDef stored        = block;
         stored._index               = static_cast<VoxelBlockIndex>( _catalog.getCount() + 1 );
         const expected<int32> added = _catalog.tryAdd( stored );

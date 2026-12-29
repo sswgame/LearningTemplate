@@ -225,7 +225,7 @@ SW_TEST_CASE( AdventureWeaponWearTest, WearsWarnsOnceAndBreaksWithBonus )
     sw::AdventureWeaponWear wear;
     wear.setSettings( AdventureWearTestUtil::makeSettings() );
 
-    sw::AdventureStrikeResult result = wear.strike( inventory, 0, 10.0f ); // 4 → 3
+    sw::AdventureWeaponWear::StrikeResult result = wear.strike( inventory, 0, 10.0f ); // 4 → 3
     SW_EXPECT_EQUAL( kSword, result._itemID );
     SW_EXPECT_NEAR( 10.0f, result._damage, kWearTolerance );
     SW_EXPECT_NEAR( 3.0f, result._durabilityLeft, kWearTolerance );
@@ -262,7 +262,7 @@ SW_TEST_CASE( AdventureWeaponWearTest, ThrowWearsMoreAndOutOfRangeIsSafe )
     sw::AdventureWeaponWear wear;
     wear.setSettings( AdventureWearTestUtil::makeSettings() );
 
-    sw::AdventureStrikeResult result = wear.strike( inventory, 0, 10.0f, true ); // 4 → 2
+    sw::AdventureWeaponWear::StrikeResult result = wear.strike( inventory, 0, 10.0f, true ); // 4 → 2
     SW_EXPECT_NEAR( 2.0f, result._durabilityLeft, kWearTolerance );
     result = wear.strike( inventory, 0, 10.0f, true ); // 2 → 0
     SW_EXPECT_TRUE( result._bBroke == SW_TRUE );
@@ -307,7 +307,7 @@ SW_TEST_CASE( AdventureWeaponWearTest, BrokenServerWeaponStaysWithReducedDamage 
     sw::AdventureWeaponWear wear;
     wear.setSettings( AdventureWearTestUtil::makeSettings() );
 
-    sw::AdventureStrikeResult result = wear.strike( inventory, 0, 10.0f ); // 1 → 0
+    sw::AdventureWeaponWear::StrikeResult result = wear.strike( inventory, 0, 10.0f ); // 1 → 0
     SW_EXPECT_TRUE( result._bBroke == SW_TRUE );
     SW_EXPECT_NEAR( 20.0f, result._damage, kWearTolerance );
     SW_EXPECT_FALSE( inventory.getSlot( 0 ).isEmpty() );
@@ -316,7 +316,7 @@ SW_TEST_CASE( AdventureWeaponWearTest, BrokenServerWeaponStaysWithReducedDamage 
     SW_EXPECT_TRUE( result._bBroke == SW_FALSE ); // 부서진 것을 다시 부수지 않는다
     SW_EXPECT_NEAR( 5.0f, result._damage, kWearTolerance );
 
-    const sw::vector<sw::InventoryServerWear> listWear = inventory.takeServerWear();
+    const sw::vector<sw::Inventory::ServerWear> listWear = inventory.takeServerWear();
     SW_REQUIRE_EQUAL( size_t{ 1 }, listWear.size() );
     SW_EXPECT_NEAR( 1.0f, listWear[0]._wear, kWearTolerance );
 }

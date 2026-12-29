@@ -24,7 +24,7 @@ namespace sw
                     const VoxelCoord      offset{ offsetX, offsetY, offsetZ };
                     const VoxelBlockIndex block = world.getBlock( anchor + offset );
                     if ( block != kVoxelAirBlock )
-                        _listCell.push_back( VoxelBlueprintCell{ offset, block } );
+                        _listCell.push_back( Cell{ offset, block } );
                 }
             }
         }

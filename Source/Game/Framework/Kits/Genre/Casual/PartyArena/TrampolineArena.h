@@ -147,36 +147,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 사람 한 명입니다. */
-    struct TrampolinePlayer
-    {
-        float3                        _position{};
-        float3                        _velocity{};
-        float3                        _facing{ 0.0f, 0.0f, 1.0f };
-        TrampolineInput               _input{};
-        TrampolineStepCount           _landStep{};      ///< 마지막으로 면에 닿은 걸음
-        optional<TrampolineStepCount> _jumpPressStep{}; ///< 이번 튕김에 쓸 점프를 누른 걸음(쓰거나 내려찍으면 비운다)
-        Countdown                     _contactTimer{};
-        Countdown                     _attackTimer{};
-        Countdown                     _attackCooldown{};
-        Countdown                     _stunTimer{};
-        Countdown                     _invulnerableTimer{};
-        optional<TrampolineStepCount> _lastHitStep{}; ///< 마지막으로 밀린 걸음. 링 아웃 점수를 민 사람에게 줄지 본다
-        Countdown                     _heavyTimer{};
-        float32                       _knockbackTaken{ 1.0f }; ///< Heavy 동안 받는 밀림 배율
-        float32                       _knockbackDealt{ 1.0f };
-        int32                         _combo{ 0 };
-        int32                         _lastHitter{ constant::invalid_index::kInt32 }; ///< 상태 바이트 칸이라 없으면 -1 이다
-        uint8                         _bPounding{ SW_FALSE };
-        uint8                         _bSuperBounce{ SW_FALSE };
-        uint8                         _bShield{ SW_FALSE };
-        uint8                         _bHitThisDash{ SW_FALSE };
-        TrampolinePlayerState         _state{ TrampolinePlayerState::Air };
-
-        /** @brief 판 위(공중이거나 닿은 중)에 있으면 true 입니다. 떨어지는 중 · 탈락은 맞지도 겨눠지지도 않는다. */
-        bool isOnBoard() const { return _state == TrampolinePlayerState::Air || _state == TrampolinePlayerState::Contact; }
-    };
-
     /** @brief `TrampolineEvent` 의 종류입니다(`TrampolineEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class TrampolineEventType : uint8
@@ -213,6 +183,36 @@ namespace sw
     class SW_KIT_API TrampolineArena
     {
     public:
+        /** @brief 사람 한 명입니다. */
+        struct Player
+        {
+            float3                        _position{};
+            float3                        _velocity{};
+            float3                        _facing{ 0.0f, 0.0f, 1.0f };
+            TrampolineInput               _input{};
+            TrampolineStepCount           _landStep{};      ///< 마지막으로 면에 닿은 걸음
+            optional<TrampolineStepCount> _jumpPressStep{}; ///< 이번 튕김에 쓸 점프를 누른 걸음(쓰거나 내려찍으면 비운다)
+            Countdown                     _contactTimer{};
+            Countdown                     _attackTimer{};
+            Countdown                     _attackCooldown{};
+            Countdown                     _stunTimer{};
+            Countdown                     _invulnerableTimer{};
+            optional<TrampolineStepCount> _lastHitStep{}; ///< 마지막으로 밀린 걸음. 링 아웃 점수를 민 사람에게 줄지 본다
+            Countdown                     _heavyTimer{};
+            float32                       _knockbackTaken{ 1.0f }; ///< Heavy 동안 받는 밀림 배율
+            float32                       _knockbackDealt{ 1.0f };
+            int32                         _combo{ 0 };
+            int32                         _lastHitter{ constant::invalid_index::kInt32 }; ///< 상태 바이트 칸이라 없으면 -1 이다
+            uint8                         _bPounding{ SW_FALSE };
+            uint8                         _bSuperBounce{ SW_FALSE };
+            uint8                         _bShield{ SW_FALSE };
+            uint8                         _bHitThisDash{ SW_FALSE };
+            TrampolinePlayerState         _state{ TrampolinePlayerState::Air };
+
+            /** @brief 판 위(공중이거나 닿은 중)에 있으면 true 입니다. 떨어지는 중 · 탈락은 맞지도 겨눠지지도 않는다. */
+            bool isOnBoard() const { return _state == TrampolinePlayerState::Air || _state == TrampolinePlayerState::Contact; }
+        };
+
         REFLECT_BODY();
 
         TrampolineArena();
@@ -254,8 +254,8 @@ namespace sw
         /** @brief 이번 라운드 점수를 사람 순서로 반환합니다. */
         void computeRoundScores( vector<int32>& outListScore ) const;
 
-        const TrampolinePlayer* findPlayer( int32 player ) const;
-        int32                   getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
+        const Player* findPlayer( int32 player ) const;
+        int32         getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         /** @brief 봇이 맡은 @p player 의 이번 걸음 입력입니다. 무대에 없거나(떨어지는 중 · 부활 대기) 없는 번호면 빈 입력입니다. */
         TrampolineInput        makeBotInput( int32 player ) const;
         const MatchState&      getMatch() const { return _match; }
@@ -272,7 +272,7 @@ namespace sw
         void updateContact( int32 player, StepSeconds step );
         /** @brief 공중 한 프레임입니다. 찍기 · 돌진을 시작하고, 속도와 위치를 진행하고, 내려오면 착지나 낙하로 넘깁니다. */
         void updateAir( int32 player, StepSeconds step );
-        void updateAirControl( TrampolinePlayer& body, float32 deltaTime ) const;
+        void updateAirControl( Player& body, float32 deltaTime ) const;
         void land( int32 player );
         /** @brief 맞힌 판정 창으로 띄웁니다. nullptr 이거나 콤보를 끊는 창이면 콤보가 끊긴다. */
         void launch( int32 player, const TimingWindow* pWindow );
@@ -292,7 +292,7 @@ namespace sw
 
     private:
         PROPERTY( CustomSave )
-        vector<TrampolinePlayer> _listPlayer; ///< 인원 · 최대 콤보 · 판 걸음에 묶인 검사가 있어 손으로 싣는다(`serializePlayer`)
+        vector<Player> _listPlayer; ///< 인원 · 최대 콤보 · 판 걸음에 묶인 검사가 있어 손으로 싣는다(`serializePlayer`)
         PROPERTY( NoSave )
         NotificationBuffer<TrampolineEvent> _eventBuffer;
         PROPERTY( NoSave )

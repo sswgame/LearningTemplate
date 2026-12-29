@@ -107,9 +107,9 @@ namespace sw
         _health = MathUtil::min( _health, maxHealth );
     }
 
-    HealthDamageResult HealthStateMachine::applyDamage( float32 amount, float32 poiseDamage, const optional<int32>& instigatorID )
+    HealthStateMachine::DamageResult HealthStateMachine::applyDamage( float32 amount, float32 poiseDamage, const optional<int32>& instigatorID )
     {
-        HealthDamageResult result;
+        DamageResult result;
         // 0 을 뒤에 둬야 NaN 이 0 이 된다(`MathUtil::max` 는 NaN 이면 뒤 인자). 앞에 두면 NaN 이 실드 · 체력에 남아 다시는 죽지 않는다
         amount      = MathUtil::max( amount, 0.0f );
         poiseDamage = MathUtil::max( poiseDamage, 0.0f );

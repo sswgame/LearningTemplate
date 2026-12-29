@@ -52,7 +52,7 @@ SW_TEST_CASE( SkillTreeEditModelTest, RowsComeFromTheRuntime )
     SW_REQUIRE_EQUAL( size_t( 2 ), model.getTreeRows().size() );
     SW_REQUIRE_EQUAL( size_t( 4 ), model.getTreeRows()[kCombat]._listSkill.size() );
 
-    const SkillRow* pPower = model.findSkill( kCombat, kPower );
+    const SkillTreeEditModel::SkillRow* pPower = model.findSkill( kCombat, kPower );
     SW_REQUIRE_NOT_NULL( pPower );
     SW_EXPECT_EQUAL( string( "Power" ), pPower->_name );
     SW_EXPECT_EQUAL( string( "path" ), pPower->_group );
@@ -98,11 +98,15 @@ SW_TEST_CASE( SkillTreeEditModelTest, RequirementsRoundTrip )
     SW_REQUIRE_EQUAL( size_t( 2 ), pBurst->_listRequirement.size() );
     SW_EXPECT_EQUAL( 3, pBurst->_listRequirement[1]._rank );
 
-    SW_REQUIRE_TRUE( model.removeRequirements( kCombat, { SkillRequirementLink{ kBurst, kPower } } ) );
+    SW_REQUIRE_TRUE( model.removeRequirements( kCombat, {
+                                                            SkillTreeEditModel::RequirementLink{ kBurst, kPower }
+    } ) );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "<Require skillID=\"power\"/>" ) == string::npos );
     SW_REQUIRE_EQUAL( size_t( 1 ), model.findSkill( kCombat, kBurst )->_listRequirement.size() );
     SW_EXPECT_EQUAL( 3, model.findSkill( kCombat, kBurst )->_listRequirement[0]._rank );
-    SW_REQUIRE_TRUE( model.removeRequirements( kCombat, { SkillRequirementLink{ kBurst, kBasic } } ) );
+    SW_REQUIRE_TRUE( model.removeRequirements( kCombat, {
+                                                            SkillTreeEditModel::RequirementLink{ kBurst, kBasic }
+    } ) );
     SW_EXPECT_TRUE( model.findSkill( kCombat, kBurst )->_listRequirement.empty() );
 
     for ( int32 step = 0; step < 4; ++step )
@@ -168,8 +172,14 @@ SW_TEST_CASE( SkillTreeEditModelTest, RemovingSeveralIsOneStep )
     SW_EXPECT_EQUAL( string( kSkillXML ), model.getDocument().getText() );
     SW_EXPECT_FALSE( modelStack.undo() );
 
-    SW_EXPECT_FALSE( model.removeRequirements( kCombat, { SkillRequirementLink{ kPower, kBasic }, SkillRequirementLink{ kBurst, kStance } } ) );
-    SW_REQUIRE_TRUE( model.removeRequirements( kCombat, { SkillRequirementLink{ kPower, kBasic }, SkillRequirementLink{ kBurst, kPower } } ) );
+    SW_EXPECT_FALSE( model.removeRequirements( kCombat, {
+                                                            SkillTreeEditModel::RequirementLink{kPower,  kBasic},
+                                                            SkillTreeEditModel::RequirementLink{kBurst, kStance}
+    } ) );
+    SW_REQUIRE_TRUE( model.removeRequirements( kCombat, {
+                                                            SkillTreeEditModel::RequirementLink{kPower, kBasic},
+                                                            SkillTreeEditModel::RequirementLink{kBurst, kPower}
+    } ) );
     SW_EXPECT_EQUAL( size_t( 1 ), model.findSkill( kCombat, kPower )->_listRequirement.size() );
     SW_EXPECT_TRUE( model.findSkill( kCombat, kBurst )->_listRequirement.empty() );
     SW_REQUIRE_TRUE( modelStack.undo() );

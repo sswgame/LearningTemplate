@@ -183,7 +183,7 @@ namespace sw
         const bool bNoPendingSkillCheck = _bSkillCheckPending == SW_FALSE || _skillCheckParticipant != participantID || _pJudge == nullptr;
         if ( bNoPendingSkillCheck )
             return false;
-        const TimingResult result = _pJudge->judge( _skillCheckTarget, pressTime );
+        const TimingJudge::Result result = _pJudge->judge( _skillCheckTarget, pressTime );
         resolveSkillCheck( result._pWindow );
         return true;
     }

@@ -16,7 +16,7 @@
 namespace sw
 {
     // ------------------------------------------------------------------------------
-    // 1) ScreenFade: 화면 페이드 아웃/인 알파 보간 서비스
+    // 1) ScreenTransitionSubsystem::Fade: 화면 페이드 아웃/인 알파 보간 서비스
     // ------------------------------------------------------------------------------
     /** @brief 화면 페이드 아웃 · 인 단계입니다. 화면 전환(`ScreenTransitionSubsystem`)의 단계이기도 하다 — 어두워지고, 검은 동안 액션을 부르고, 밝아진다. */
     ENUM()
@@ -31,34 +31,6 @@ namespace sw
     /** @brief 페이드 길이의 기본값입니다. */
     inline constexpr Duration kDefaultFadeDuration = Duration::fromMilliseconds( 350 );
 
-    /** @brief 화면 페이드 아웃 · 인 알파를 갱신합니다. */
-    class SW_GAME_API ScreenFade
-    {
-    public:
-        /** @brief Idle · 알파 0 으로 시작합니다. */
-        ScreenFade();
-
-        /** @brief 페이드 아웃을 시작합니다. */
-        void beginFadeOut( Duration duration = kDefaultFadeDuration );
-        /** @brief 페이드 인을 시작합니다. */
-        void beginFadeIn( Duration duration = kDefaultFadeDuration );
-        /** @brief 페이드 알파와 페이즈를 갱신합니다. */
-        void update( float32 deltaTime );
-
-        /** @brief 페이드가 진행 중인지 반환합니다. */
-        bool isBusy() const { return _phase != FadePhase::Idle; }
-        /** @brief 현재 페이드 페이즈를 반환합니다. */
-        FadePhase getPhase() const { return _phase; }
-        /** @brief 오버레이 알파를 반환합니다(0 = 투명, 1 = 완전 검정). */
-        float32 getOverlayAlpha() const { return _alpha; }
-
-    private:
-        Duration  _duration; ///< 현재 구간 길이
-        float32   _elapsed;
-        float32   _alpha; ///< 0=투명, 1=검정
-        FadePhase _phase;
-    };
-
     // ------------------------------------------------------------------------------
     // 2) ScreenTransitionSubsystem: 페이드 효과와 결합된 범용 화면 전환 관리자
     // ------------------------------------------------------------------------------
@@ -67,6 +39,34 @@ namespace sw
     class SW_GAME_API ScreenTransitionSubsystem final : public GameInstanceSubsystem
     {
     public:
+        /** @brief 화면 페이드 아웃 · 인 알파를 갱신합니다. */
+        class SW_GAME_API Fade
+        {
+        public:
+            /** @brief Idle · 알파 0 으로 시작합니다. */
+            Fade();
+
+            /** @brief 페이드 아웃을 시작합니다. */
+            void beginFadeOut( Duration duration = kDefaultFadeDuration );
+            /** @brief 페이드 인을 시작합니다. */
+            void beginFadeIn( Duration duration = kDefaultFadeDuration );
+            /** @brief 페이드 알파와 페이즈를 갱신합니다. */
+            void update( float32 deltaTime );
+
+            /** @brief 페이드가 진행 중인지 반환합니다. */
+            bool isBusy() const { return _phase != FadePhase::Idle; }
+            /** @brief 현재 페이드 페이즈를 반환합니다. */
+            FadePhase getPhase() const { return _phase; }
+            /** @brief 오버레이 알파를 반환합니다(0 = 투명, 1 = 완전 검정). */
+            float32 getOverlayAlpha() const { return _alpha; }
+
+        private:
+            Duration  _duration; ///< 현재 구간 길이
+            float32   _elapsed;
+            float32   _alpha; ///< 0=투명, 1=검정
+            FadePhase _phase;
+        };
+
         REFLECT_BODY();
 
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 화면 전환
@@ -97,7 +97,7 @@ namespace sw
          */
         void fadeInFromBlack( Duration duration );
         /** @brief 페이드 서비스를 반환합니다(읽기 전용). */
-        const ScreenFade& getFade() const { return _fade; }
+        const Fade& getFade() const { return _fade; }
         /** @brief 화면을 덮은 검은 페이드의 불투명도입니다(0 = 걷힘, 1 = 완전 검정). 시나리오가 씬 전환 뒤 덮개가 걷히는 것을 본다. */
         FUNCTION( Watch = "Screen.CoverAlpha", Tooltip = "Opacity of the black screen fade (0 clear, 1 black)" )
         float32 getCoverAlpha() const { return _fade.getOverlayAlpha(); }
@@ -109,7 +109,7 @@ namespace sw
         void reset();
 
     private:
-        ScreenFade             _fade;
+        Fade                   _fade;
         Delegate<void()>       _pendingAction;
         Duration               _pendingFadeInDuration;
         FadePhase              _phase;

@@ -157,7 +157,7 @@ namespace sw
             return Decision::NeedKey;
         // 서명과 iss · aud · exp · iat 는 `verify` 가 한 번에 본다. 여기서는 제공자마다 다른 nonce · subject 만 본다.
         const optional<JWTVerified> token =
-            std::move( unverified ).verify( *_pProvider, *pKey, JWTClaimRule::makeIDToken( _settings._issuer, _settings._listClientID, now, _settings._clockSkew ) );
+            std::move( unverified ).verify( *_pProvider, *pKey, UnverifiedJWT::ClaimRule::makeIDToken( _settings._issuer, _settings._listClientID, now, _settings._clockSkew ) );
         if ( token.has_value() == false )
         {
             outVerification._bRejected = SW_TRUE;

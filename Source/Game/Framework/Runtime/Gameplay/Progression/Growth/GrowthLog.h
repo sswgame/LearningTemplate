@@ -27,16 +27,6 @@ namespace sw
         Gained,         ///< 아이템 · 점수 같은 것을 얻었다(`_value` 는 양)
     };
 
-    /** @brief 성장 기록 한 줄입니다. 글은 고정 길이로 잘라 담는다(할당 없음). */
-    struct GrowthEvent
-    {
-        fixed_string<constant::buffer::kMax64> _subject{}; ///< 자란 대상(유닛 · 멤버 · 캐릭터 이름)
-        fixed_string<constant::buffer::kMax64> _what{};    ///< 무엇이(파일럿 레벨 · 스킬 id · 아이템 id)
-        fixed_string<constant::buffer::kMax64> _source{};  ///< 일으킨 것(명중 · 격파 · 퀘스트 보상 · 아이템 사용)
-        int64                                  _value{ 0 };
-        GrowthEventType                        _type{ GrowthEventType::Experience };
-    };
-
     /**
      * @class GrowthLog
      * @brief 최근 성장 기록(고정 용량 링)입니다. 넘치면 가장 오래된 줄을 덮고, 누적 수는 이어 센다. 게임 스레드에서만 씁니다.
@@ -44,6 +34,16 @@ namespace sw
     class SW_GAME_API GrowthLog
     {
     public:
+        /** @brief 성장 기록 한 줄입니다. 글은 고정 길이로 잘라 담는다(할당 없음). */
+        struct Event
+        {
+            fixed_string<constant::buffer::kMax64> _subject{}; ///< 자란 대상(유닛 · 멤버 · 캐릭터 이름)
+            fixed_string<constant::buffer::kMax64> _what{};    ///< 무엇이(파일럿 레벨 · 스킬 id · 아이템 id)
+            fixed_string<constant::buffer::kMax64> _source{};  ///< 일으킨 것(명중 · 격파 · 퀘스트 보상 · 아이템 사용)
+            int64                                  _value{ 0 };
+            GrowthEventType                        _type{ GrowthEventType::Experience };
+        };
+
         static constexpr uint32 kCapacity = 16;
 
         GrowthLog();
@@ -54,14 +54,14 @@ namespace sw
         /** @brief 남은 줄 수입니다(최대 `kCapacity`). */
         uint32 getCount() const { return _listEntry.size(); }
         /** @brief @p index 번째 줄입니다(0 이 가장 오래된 것). */
-        const GrowthEvent& getEntry( uint32 index ) const;
+        const Event& getEntry( uint32 index ) const;
         /** @brief 종류 @p type 의 남은 줄 수입니다. */
         uint32 countOfType( GrowthEventType type ) const;
 
     private:
         friend struct GrowthLogTestAccess; ///< 테스트만 비공개 멤버를 본다
 
-        RingBuffer<GrowthEvent, kCapacity> _listEntry;
-        uint32                             _recordedCount;
+        RingBuffer<Event, kCapacity> _listEntry;
+        uint32                       _recordedCount;
     };
 } // namespace sw

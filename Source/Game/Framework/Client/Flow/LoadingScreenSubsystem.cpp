@@ -166,8 +166,8 @@ namespace sw
         // 게임 인스턴스가 초기화 앞에 gamesettings 를 게임 범위에 건다. 없으면(테스트 범위) 문서 기본값을 둔다.
         if ( const GameSettings* pSettings = GameInstanceSubsystem::findSubsystem<GameSettings>() )
         {
-            LoadingScreenSettings settings = _settings;
-            settings._documentPath         = pSettings->_loadingScreen; // 칸이 없으면 로딩 화면 없음(`_documentPath.isSet()`)
+            Settings settings      = _settings;
+            settings._documentPath = pSettings->_loadingScreen; // 칸이 없으면 로딩 화면 없음(`_documentPath.isSet()`)
             settings._listTip.clear();
             // 팁 파일을 적었는데 읽지 못하면 기동을 멈춘다 — 적지 않은 것(팁 없음)과 깨진 것을 섞지 않는다.
             if ( pSettings->_loadingTips.isSet() && loadTipsFromAsset( AssetID{ pSettings->_loadingTips.get() }, settings._listTip ) == false )
@@ -271,7 +271,7 @@ namespace sw
         _pUISubsystem = pUISystem;
     }
 
-    void LoadingScreenSubsystem::setSettings( const LoadingScreenSettings& settings )
+    void LoadingScreenSubsystem::setSettings( const Settings& settings )
     {
         _settings = settings;
         _tipRandom.setSeed( settings._tipSeed );

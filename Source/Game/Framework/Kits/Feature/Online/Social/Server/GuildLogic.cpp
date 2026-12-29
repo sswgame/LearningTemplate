@@ -1561,11 +1561,11 @@ namespace sw
             }
 
             /** @brief 허용 부여 · 회수 요청의 멱등 기록 칸입니다. 지문이 상대 · 자산 · 한도를 담아 같은 키의 다른 요청을 가린다. */
-            ServiceIdempotentRequest makeGrantRequest( uint64 guildID ) const
+            ServiceIdempotency::IdempotentRequest makeGrantRequest( uint64 guildID ) const
             {
                 const uint64 requestHash =
                     Hasher{}.add( _request._operation ).add( guildID ).add( _request._targetID ).add( _request._assetID.getText(), TextCase::Exact ).add( _request._amount ).finish();
-                return ServiceIdempotentRequest{ _request._accountID, GuildLogicInternal::kGrantScope, _request._idempotencyKey, requestHash };
+                return ServiceIdempotency::IdempotentRequest{ _request._accountID, GuildLogicInternal::kGrantScope, _request._idempotencyKey, requestHash };
             }
 
             /** @brief 허용 부여 · 회수를 커밋합니다. 적용됐는지 모르는 실패(Unavailable)는 멱등 기록이 있으면 적용된 것으로 봅니다. */
@@ -2044,10 +2044,10 @@ namespace sw
     {
         const optional<LedgerAssetID> currency = LedgerAssetID::tryParse( _currency );
         if ( currency.has_value() == false || currency->getType() != LedgerAssetType::Currency )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the guild donation currency is not a currency asset id", _currency } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the guild donation currency is not a currency asset id", _currency } );
         const bool bRoleInvalid = _minBuffRole >= GuildRole::Count || _minWarRole >= GuildRole::Count;
         if ( bRoleInvalid || _questPeriod.toMilliseconds() <= 0 )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the guild activity roles or quest period are out of range" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the guild activity roles or quest period are out of range" } );
         vector<string_view> listID;
         for ( const GuildQuestDef& def : _listQuest )
         {
@@ -2064,11 +2064,11 @@ namespace sw
         for ( const string_view id : listID )
         {
             if ( StringUtil::isTokenText( id, GuildLimit::kMaxIDSize, "_" ) == false )
-                return unexpected( Error{ ErrorType::InvalidArgument, "a guild activity id is empty, too long or has characters outside [a-z0-9_]", id } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "a guild activity id is empty, too long or has characters outside [a-z0-9_]", id } );
         }
         VectorUtil::sort( listID );
         if ( std::adjacent_find( listID.begin(), listID.end() ) != listID.end() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the guild activity ids are not unique" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the guild activity ids are not unique" } );
         return {};
     }
 
@@ -2078,7 +2078,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax128> detailBuilder;
             detailBuilder.appendFormat( "%# levels, at most %#", listLevelExperience.size(), static_cast<int32>( GuildLimit::kMaxLevelCount ) );
-            return unexpected( Error{ ErrorType::InvalidArgument, "the level table has too many levels", detailBuilder.view() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the level table has too many levels", detailBuilder.view() } );
         }
         int64 previous = 0;
         for ( const int64 experience : listLevelExperience )
@@ -2087,7 +2087,7 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax128> detailBuilder;
                 detailBuilder.appendFormat( "%# after %#", experience, previous );
-                return unexpected( Error{ ErrorType::InvalidArgument, "level experience must be positive and greater than the previous level", detailBuilder.view() } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "level experience must be positive and greater than the previous level", detailBuilder.view() } );
             }
             previous = experience;
         }
@@ -2124,12 +2124,12 @@ namespace sw
         if ( bSucceeded == false )
             return;
         if ( serviceResult._attachedID != kInvalidAccountID )
-            raiseEvent( serviceResult._attachedID, serviceResult._guildID, GuildEvent::Type::MemberAttached, request._now );
+            raiseEvent( serviceResult._attachedID, serviceResult._guildID, Event::Type::MemberAttached, request._now );
         if ( serviceResult._joinedID != kInvalidAccountID )
-            raiseEvent( serviceResult._joinedID, serviceResult._guildID, GuildEvent::Type::Joined, request._now );
+            raiseEvent( serviceResult._joinedID, serviceResult._guildID, Event::Type::Joined, request._now );
         if ( serviceResult._leftID != kInvalidAccountID )
         {
-            raiseEvent( serviceResult._leftID, serviceResult._guildID, GuildEvent::Type::Left, request._now );
+            raiseEvent( serviceResult._leftID, serviceResult._guildID, Event::Type::Left, request._now );
             if ( serviceResult._leftID != request._accountID ) // 내보내진 사람이다. 이제 멤버 목록에 없다
                 _notificationBuffer.push( SocialNotification{ SocialPresence{}, serviceResult._leftID, request._accountID, serviceResult._guildID, SocialNotificationType::GuildChanged } );
         }
@@ -2144,10 +2144,10 @@ namespace sw
         }
     }
 
-    void GuildLogic::raiseEvent( AccountID accountID, uint64 guildID, GuildEvent::Type type, UnixMilliseconds now )
+    void GuildLogic::raiseEvent( AccountID accountID, uint64 guildID, Event::Type type, UnixMilliseconds now )
     {
         if ( _onEvent.isBound() )
-            _onEvent.get()( GuildEvent{ accountID, guildID, now, type } );
+            _onEvent.get()( Event{ accountID, guildID, now, type } );
     }
 
     const ServiceRecordTable<GuildStoreRecord>& GuildLogic::getGuildTable()

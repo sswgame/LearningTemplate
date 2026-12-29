@@ -53,7 +53,7 @@ namespace sw
         const GameFeatureSubsystem& registry = GameInstanceSubsystem::getSubsystem<GameFeatureSubsystem>();
         for ( const hashed_string& featureName : listFeature )
         {
-            const GameFeatureRegistration* const pFeature = registry.findFeature( featureName.view() );
+            const GameFeatureSubsystem::Registration* const pFeature = registry.findFeature( featureName.view() );
             if ( pFeature == nullptr )
             {
                 SW_LOG_ERROR_ID( "ScopedGameFeature.UnknownFeature", "Game feature scope '%#': feature '%#' is not registered (SW_GAME_FEATURE) - check the name or the kit module", _name.c_str(),

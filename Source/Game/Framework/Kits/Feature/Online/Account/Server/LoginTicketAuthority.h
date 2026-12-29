@@ -20,14 +20,6 @@ namespace sw
 {
     class ILoginCrypto;
 
-    /** @brief 게임 서버가 테이블에서 읽은 것입니다. 티켓 비밀은 사라질 때 지우는 `Secret32` 라 스택 · 사본에 남지 않는다. */
-    struct NetGameTicketClaim
-    {
-        uint64           _accountID{ 0 };
-        uint64           _sessionID{ 0 };
-        UnixMilliseconds _expiresAt{};
-        Secret32         _secret{};
-    };
     static_assert( Secret32::kSize == NetGameTicket::kSecretSize );
 
     /**
@@ -37,6 +29,15 @@ namespace sw
     class SW_KIT_SERVER_API LoginTicketAuthority
     {
     public:
+        /** @brief 게임 서버가 테이블에서 읽은 것입니다. 티켓 비밀은 사라질 때 지우는 `Secret32` 라 스택 · 사본에 남지 않는다. */
+        struct GameClaim
+        {
+            uint64           _accountID{ 0 };
+            uint64           _sessionID{ 0 };
+            UnixMilliseconds _expiresAt{};
+            Secret32         _secret{};
+        };
+
         static constexpr int32 kMasterKeySize = 32;
 
         /**
@@ -53,7 +54,7 @@ namespace sw
 
         [[nodiscard]] bool issueTicket( uint64 accountID, uint64 sessionID, const hashed_string& serverID, UnixMilliseconds expiresAt, NetGameTicket& outTicket ) const;
         /** @brief 태그, 서버, 시한을 확인합니다. 틀리면 false 를 반환하고 @p outClaim 은 그대로 둡니다. */
-        [[nodiscard]] bool verifyTicket( const uint8* pToken, int32 tokenSize, const hashed_string& serverID, UnixMilliseconds now, NetGameTicketClaim& outClaim ) const;
+        [[nodiscard]] bool verifyTicket( const uint8* pToken, int32 tokenSize, const hashed_string& serverID, UnixMilliseconds now, GameClaim& outClaim ) const;
 
     private:
         friend struct LoginTicketAuthorityTestAccess; ///< 테스트만 비공개 멤버를 본다

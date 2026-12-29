@@ -16,47 +16,6 @@
 
 namespace sw::editor
 {
-    /** @brief 선택지 하나입니다. */
-    struct QuestBranchRow
-    {
-        string           _choice{};
-        optional<uint32> _next{}; ///< 고르면 넘어갈 단계 번호. 적지 않았으면 비어 있다
-        int32            _element{ 0 };
-    };
-
-    /** @brief 단계 하나입니다. */
-    struct QuestStageRow
-    {
-        string                 _id{};
-        string                 _text{};
-        vector<string>         _listObjective{}; ///< 목표 한 줄 요약(`Deliver herb_wild x1`)
-        vector<QuestBranchRow> _listBranch{};
-        optional<uint32>       _next{};            ///< 목표를 다 하면 넘어갈 단계 번호. 없으면 비어 있다
-        float32                _timeLimit{ 0.0f }; ///< 초. 0 이면 제한이 없다
-        int32                  _depth{ 0 };        ///< 첫 단계에서 흐름을 따라 가장 짧게 닿는 걸음 수 — 그래프의 열. 닿지 못하면 0
-        int32                  _element{ 0 };
-        bool                   _bReachable{ false }; ///< 첫 단계에서 흐름을 따라 닿는다
-        bool                   _bComplete{ false };
-        bool                   _bFail{ false };
-        bool                   _bCheckpoint{ false };
-    };
-
-    /** @brief 단계에서 나가는 흐름 하나를 가리킵니다(`QuestFlowEditModel::removeLinks`). */
-    struct QuestFlowLink
-    {
-        uint32           _stage{ 0 };
-        optional<uint32> _branch{}; ///< 선택지 번호. 비어 있으면 다음 단계(`next`)
-    };
-
-    /** @brief 퀘스트 하나입니다. */
-    struct QuestRow
-    {
-        string                _id{};
-        vector<QuestStageRow> _listStage{};
-        int32                 _element{ 0 };
-        QuestRetryPolicy      _retryPolicy{ QuestRetryPolicy::Immediate };
-    };
-
     /**
      * @class QuestFlowEditModel
      * @brief 파일 머리말 참고.
@@ -64,11 +23,52 @@ namespace sw::editor
     class QuestFlowEditModel final : public CatalogRuntimeEditModel<QuestCatalog>
     {
     public:
+        /** @brief 단계 하나입니다. */
+        struct StageRow
+        {
+            /** @brief 선택지 하나입니다. */
+            struct BranchRow
+            {
+                string           _choice{};
+                optional<uint32> _next{}; ///< 고르면 넘어갈 단계 번호. 적지 않았으면 비어 있다
+                int32            _element{ 0 };
+            };
+
+            string            _id{};
+            string            _text{};
+            vector<string>    _listObjective{}; ///< 목표 한 줄 요약(`Deliver herb_wild x1`)
+            vector<BranchRow> _listBranch{};
+            optional<uint32>  _next{};            ///< 목표를 다 하면 넘어갈 단계 번호. 없으면 비어 있다
+            float32           _timeLimit{ 0.0f }; ///< 초. 0 이면 제한이 없다
+            int32             _depth{ 0 };        ///< 첫 단계에서 흐름을 따라 가장 짧게 닿는 걸음 수 — 그래프의 열. 닿지 못하면 0
+            int32             _element{ 0 };
+            bool              _bReachable{ false }; ///< 첫 단계에서 흐름을 따라 닿는다
+            bool              _bComplete{ false };
+            bool              _bFail{ false };
+            bool              _bCheckpoint{ false };
+        };
+
+        /** @brief 단계에서 나가는 흐름 하나를 가리킵니다(`QuestFlowEditModel::removeLinks`). */
+        struct Link
+        {
+            uint32           _stage{ 0 };
+            optional<uint32> _branch{}; ///< 선택지 번호. 비어 있으면 다음 단계(`next`)
+        };
+
+        /** @brief 퀘스트 하나입니다. */
+        struct Row
+        {
+            string           _id{};
+            vector<StageRow> _listStage{};
+            int32            _element{ 0 };
+            QuestRetryPolicy _retryPolicy{ QuestRetryPolicy::Immediate };
+        };
+
         explicit QuestFlowEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
 
-        const vector<QuestRow>& getQuestRows() const { return _listQuest; }
+        const vector<Row>& getQuestRows() const { return _listQuest; }
         /** @brief 단계 행입니다. 그런 퀘스트 · 단계가 없으면 nullptr 입니다(포인터는 다음 편집 명령까지 유효하다). */
-        const QuestStageRow* findStage( uint32 quest, uint32 stage ) const;
+        const StageRow* findStage( uint32 quest, uint32 stage ) const;
 
         /** @brief 새 완료 단계를 퀘스트 끝에 더하고 그 번호를 돌려줍니다(아직 닿는 흐름이 없다). 넣지 못했으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> addStage( uint32 quest );
@@ -83,7 +83,7 @@ namespace sw::editor
         /** @brief 단계 @p next 로 가는 새 선택지를 더합니다. */
         [[nodiscard]] bool addBranch( uint32 quest, uint32 stage, uint32 next );
         /** @brief 흐름 @p listLink 를 뺍니다(되돌리기 한 단계). 선택지는 갈 단계가 있어야 하므로 선택지째 빠진다. 없는 흐름이 섞여 있으면 아무것도 빼지 않고 false 입니다. */
-        [[nodiscard]] bool removeLinks( uint32 quest, const vector<QuestFlowLink>& listLink );
+        [[nodiscard]] bool removeLinks( uint32 quest, const vector<Link>& listLink );
         [[nodiscard]] bool setBranchNext( uint32 quest, uint32 stage, uint32 branch, uint32 next );
         /** @brief 선택지의 이름을 적습니다. 비었거나 같은 단계의 다른 선택지와 같으면 로더가 거절합니다. */
         [[nodiscard]] bool setBranchChoice( uint32 quest, uint32 stage, uint32 branch, string_view choice );
@@ -102,11 +102,11 @@ namespace sw::editor
     private:
         void rebuildRows() override;
         /** @brief 첫 단계에서 흐름을 따라 걸으며 단계마다의 걸음 수를 채웁니다. */
-        static void computeDepth( QuestRow& quest );
+        static void computeDepth( Row& quest );
         /** @brief 단계의 참 · 거짓 칸을 적습니다. 거짓이면 칸을 뺀다. */
         [[nodiscard]] bool setStageFlag( uint32 quest, uint32 stage, string_view attribute, bool bValue );
 
     private:
-        vector<QuestRow> _listQuest; ///< 퀘스트(문서 순서)
+        vector<Row> _listQuest; ///< 퀘스트(문서 순서)
     };
 } // namespace sw::editor

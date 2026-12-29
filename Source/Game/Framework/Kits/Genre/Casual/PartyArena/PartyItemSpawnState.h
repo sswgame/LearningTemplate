@@ -23,15 +23,6 @@
 
 namespace sw
 {
-    /** @brief 놓여 있는 아이템 하나입니다. */
-    struct PartyItemInstance
-    {
-        float3        _position{};
-        hashed_string _itemID{};
-        float32       _age{ 0.0f };
-        uint32        _spawnID{ 0 }; ///< 감독(`SpawnDirector`)이 나눠 준 번호이다(0 은 놓이지 않은 것)
-    };
-
     /** @brief 아이템에 일어난 일을 알리는 이벤트입니다. */
     struct PartyItemEvent
     {
@@ -55,6 +46,15 @@ namespace sw
     class SW_KIT_API PartyItemSpawnState
     {
     public:
+        /** @brief 놓여 있는 아이템 하나입니다. */
+        struct Instance
+        {
+            float3        _position{};
+            hashed_string _itemID{};
+            float32       _age{ 0.0f };
+            uint32        _spawnID{ 0 }; ///< 감독(`SpawnDirector`)이 나눠 준 번호이다(0 은 놓이지 않은 것)
+        };
+
         REFLECT_BODY( DevOnly );
 
         /**
@@ -66,7 +66,7 @@ namespace sw
 
         void update( GameSeconds frameTime );
         /** @brief @p position 에서 @p radius 안의 가장 가까운 아이템을 줍습니다. 없으면 false 를 반환합니다. */
-        [[nodiscard]] bool tryPickUp( const float3& position, float32 radius, PartyItemInstance& outItem );
+        [[nodiscard]] bool tryPickUp( const float3& position, float32 radius, Instance& outItem );
         void               pollEvents( vector<PartyItemEvent>& outListEvent );
 
         /**
@@ -76,7 +76,7 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        const vector<PartyItemInstance>& getInstances() const { return _listInstance; }
+        const vector<Instance>& getInstances() const { return _listInstance; }
 
     private:
         bool hasItem( const hashed_string& itemID ) const { return _pCatalog->hasItem( itemID ); }
@@ -86,7 +86,7 @@ namespace sw
         const PartyItemSpawner* _pCatalog; ///< 만들 때 빌린 정의
         PROPERTY( NoSave )
         SpawnDirector                      _director; ///< 카탈로그의 표를 빌려 읽는다
-        vector<PartyItemInstance>          _listInstance;
+        vector<Instance>                   _listInstance;
         NotificationBuffer<PartyItemEvent> _eventBuffer;
         float3                             _center;
         float32                            _spawnRadius;     ///< 가운데에서 이 반지름의 원판 안에 고르게 나온다

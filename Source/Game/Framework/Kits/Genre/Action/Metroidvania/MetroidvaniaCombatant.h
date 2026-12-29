@@ -25,14 +25,6 @@ namespace sw
     class Archive;
     class MetroidvaniaCatalog;
 
-    /** @brief `receiveAttack` 한 번의 결과입니다. */
-    struct MetroidvaniaHitResult
-    {
-        DefenseResult _defense{};              ///< 방어 판정(결과 · 창 등급)
-        float32       _healthDamage{ 0.0f };   ///< 실제로 깎인 체력
-        uint8         _bStaggered{ SW_FALSE }; ///< 이번에 강인도가 무너졌다
-    };
-
     /**
      * @class MetroidvaniaCombatant
      * @brief 한 전투원의 체력, 스태미나, 방어 상태입니다. 적 하나도 같은 것을 씁니다(보스의 강인도가 붕괴하면 반격할 수 있습니다).
@@ -42,6 +34,14 @@ namespace sw
     class SW_KIT_API MetroidvaniaCombatant
     {
     public:
+        /** @brief `receiveAttack` 한 번의 결과입니다. */
+        struct HitResult
+        {
+            DefenseResult _defense{};              ///< 방어 판정(결과 · 창 등급)
+            float32       _healthDamage{ 0.0f };   ///< 실제로 깎인 체력
+            uint8         _bStaggered{ SW_FALSE }; ///< 이번에 강인도가 무너졌다
+        };
+
         REFLECT_BODY();
 
         /**
@@ -73,9 +73,9 @@ namespace sw
         /**
          * @brief 공격이 지금 닿았음을 알립니다. 죽었거나 무적이면 `Ignored`, 아니면 공용 방어 판정(`DefenseState::resolve`)을 거쳐 피해를 넣습니다.
          * @param poiseDamage 강인도 피해
-         * @param facingDot 바라보는 방향과 공격자 쪽의 내적(`DefenseAttack::_facingDot`)
+         * @param facingDot 바라보는 방향과 공격자 쪽의 내적(`DefenseState::Attack::_facingDot`)
          */
-        MetroidvaniaHitResult receiveAttack( float32 damage, float32 poiseDamage, int32 attackerID = constant::invalid_index::kInt32, float32 facingDot = 1.0f );
+        HitResult receiveAttack( float32 damage, float32 poiseDamage, int32 attackerID = constant::invalid_index::kInt32, float32 facingDot = 1.0f );
         /**
          * @brief 내가 @p target 을 칠 때의 피해를 계산합니다. 패리 직후(반격 창)이거나 상대 강인도가 무너졌으면 반격 배율을 곱하고, 반격 창은 그 한 번으로 닫힙니다.
          */

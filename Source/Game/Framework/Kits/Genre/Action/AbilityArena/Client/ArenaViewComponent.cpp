@@ -140,7 +140,7 @@ namespace sw
 
     void ArenaViewComponent::tintUnits( GameObjectManager& manager, const ArenaGameModeComponent& director )
     {
-        for ( const ArenaUnit& unit : director.getUnits() )
+        for ( const ArenaGameModeComponent::Unit& unit : director.getUnits() )
         {
             GameObject* const    pBody = manager.resolveGameObject( unit._object );
             MeshComponent* const pMesh = pBody != nullptr ? pBody->getComponent<MeshComponent>() : nullptr;

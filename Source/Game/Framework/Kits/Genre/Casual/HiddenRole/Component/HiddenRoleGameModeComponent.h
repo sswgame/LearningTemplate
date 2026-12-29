@@ -37,13 +37,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 아직 서버에 보내지 않은 명령 하나입니다. */
-    struct HiddenRoleCommandEntry
-    {
-        int32             _argument{ 0 };
-        HiddenRoleCommand _command{ HiddenRoleCommand::Interact };
-    };
-
     /**
      * @class HiddenRoleGameModeComponent
      * @brief 임무와 처치, 신고 · 회의 · 투표, 유령을 진행합니다.
@@ -52,6 +45,13 @@ namespace sw
     class SW_KIT_API HiddenRoleGameModeComponent : public MatchGameModeComponent
     {
     public:
+        /** @brief 아직 서버에 보내지 않은 명령 하나입니다. */
+        struct CommandEntry
+        {
+            int32             _argument{ 0 };
+            HiddenRoleCommand _command{ HiddenRoleCommand::Interact };
+        };
+
         REFLECT_BODY();
 
         explicit HiddenRoleGameModeComponent( GameObject& owner );
@@ -91,8 +91,8 @@ namespace sw
         /** @brief 클라이언트: 이번 걸음의 예측에 쓴 이동입니다. 서버에 보낼 값입니다. */
         const float2& getPredictedMove() const { return _predictedMove; }
         /** @brief 클라이언트: `getPredictedMove` 를 차례 @p sequence 로 보냈습니다. 서버가 그 차례를 돌려주면 어느 예측 틱인지 찾습니다. */
-        void                           recordSentInput( uint32 sequence );
-        vector<HiddenRoleCommandEntry> takeCommands();
+        void                 recordSentInput( uint32 sequence );
+        vector<CommandEntry> takeCommands();
         /** @brief 내 자리입니다. 혼자 하거나 호스트면 0 입니다. */
         int32 getLocalSeat() const;
 
@@ -186,7 +186,7 @@ namespace sw
         PROPERTY( NoSave )
         vector<float2> _listRemoteMove{}; ///< 자리마다 접속한 사람의 걸음
         PROPERTY( NoSave )
-        vector<HiddenRoleCommandEntry> _listPendingCommand{};
+        vector<CommandEntry> _listPendingCommand{};
         PROPERTY( NoSave )
         uint32 _remoteMask{ 0 };
         PROPERTY( NoSave )

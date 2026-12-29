@@ -138,14 +138,14 @@ namespace sw
         return y < 0 ? PlatformTile::Empty : PlatformTile::Solid; // 아래는 구덩이, 옆과 위는 벽
     }
 
-    optional<PlatformTileHit> PlatformTileMap::findSolidOnSegment( const float2& from, const float2& to ) const
+    optional<PlatformTileMap::Hit> PlatformTileMap::findSolidOnSegment( const float2& from, const float2& to ) const
     {
         int32       tileX = computeTileX( from._x );
         int32       tileY = computeTileY( from._y );
         const int32 lastX = computeTileX( to._x );
         const int32 lastY = computeTileY( to._y );
         if ( getTile( tileX, tileY ) == PlatformTile::Solid )
-            return PlatformTileHit{ from, float2{} };
+            return Hit{ from, float2{} };
         const float2 segment = to - from;
         const int32  stepX   = tileX < lastX ? 1 : -1;
         const int32  stepY   = tileY < lastY ? 1 : -1;
@@ -165,7 +165,7 @@ namespace sw
                 tileY += stepY;
             if ( getTile( tileX, tileY ) != PlatformTile::Solid )
                 continue;
-            PlatformTileHit hit;
+            Hit hit;
             hit._position = from + segment * MathUtil::saturate( bCrossesX ? ratioX : ratioY );
             hit._normal   = bCrossesX ? float2{ static_cast<float32>( -stepX ), 0.0f } : float2{ 0.0f, static_cast<float32>( -stepY ) };
             return hit;

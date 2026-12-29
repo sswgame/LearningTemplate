@@ -23,7 +23,7 @@ namespace sw
             {
                 return x >= _originX && z >= _originZ && x < _originX + kVoxelChunkSize && z < _originZ + kVoxelChunkSize && 0 <= y && y < kVoxelChunkHeight;
             }
-            size_t          computeIndex( int32 x, int32 y, int32 z ) const { return VoxelChunk::computeLocalIndex( x - _originX, y, z - _originZ ); }
+            size_t          computeIndex( int32 x, int32 y, int32 z ) const { return VoxelWorld::Chunk::computeLocalIndex( x - _originX, y, z - _originZ ); }
             VoxelBlockIndex get( int32 x, int32 y, int32 z ) const { return contains( x, y, z ) ? _listBlock[computeIndex( x, y, z )] : kVoxelAirBlock; }
             /** @brief 청크 안이면 씁니다. 청크 밖은 건너뜁니다. */
             void place( int32 x, int32 y, int32 z, VoxelBlockIndex block )
@@ -96,7 +96,7 @@ namespace sw
             }
 
             /** @brief 나무 하나를 세웁니다. 줄기와 위가 둥근 잎 덩어리로 이루어지며, 잎은 빈 블록에만 놓고 줄기는 잎을 덮는다(어느 나무를 먼저 세워도 같다). */
-            static void placeTree( VoxelTerrainChunk& chunk, int32 x, int32 groundY, int32 z, int32 trunkHeight, const VoxelTerrainPalette& blocks )
+            static void placeTree( VoxelTerrainChunk& chunk, int32 x, int32 groundY, int32 z, int32 trunkHeight, const VoxelTerrainRules::Palette& blocks )
             {
                 const int32 topY = groundY + trunkHeight;
                 for ( int32 y = topY - 2; y <= topY + 1; ++y )
@@ -133,7 +133,7 @@ namespace sw
             }
 
             /** @brief 높은 풀 꼭대기의 눈과 돌 속 광석입니다. 광석 해시는 나무와 다른 소금을 섞은 같은 씨앗이다. */
-            static void decorate( VoxelTerrainChunk& chunk, const VoxelBlockCatalog& catalog, const VoxelTerrainRules& settings, const VoxelTerrainPalette& blocks )
+            static void decorate( VoxelTerrainChunk& chunk, const VoxelBlockCatalog& catalog, const VoxelTerrainRules& settings, const VoxelTerrainRules::Palette& blocks )
             {
                 for ( int32 z = chunk._originZ; z < chunk._originZ + kVoxelChunkSize; ++z )
                 {
@@ -172,7 +172,7 @@ namespace sw
             static int32 computeRoomOffset( uint32 hash ) { return 1 + static_cast<int32>( hash % static_cast<uint32>( kVoxelChunkSize - kRoomSize - 2 ) ); }
 
             /** @brief 지면의 폐허: 두 칸 벽(문 하나)과 바닥입니다. */
-            static void placeRuin( VoxelTerrainChunk& chunk, const VoxelTerrainRules& settings, const VoxelTerrainPalette& blocks, int32 chunkX, int32 chunkZ )
+            static void placeRuin( VoxelTerrainChunk& chunk, const VoxelTerrainRules& settings, const VoxelTerrainRules::Palette& blocks, int32 chunkX, int32 chunkZ )
             {
                 const uint32 hash = RandomMix::hashCoord( chunkX, chunkZ, settings._seed ^ kRuinSalt );
                 if ( RandomMix::toUnitFloat( hash ) >= settings._ruinChance )
@@ -198,7 +198,7 @@ namespace sw
             }
 
             /** @brief 지하 방: 벽 껍질 안이 빈 상자입니다(마인크래프트의 던전 방). */
-            static void placeDungeon( VoxelTerrainChunk& chunk, const VoxelTerrainRules& settings, const VoxelTerrainPalette& blocks, int32 chunkX, int32 chunkZ )
+            static void placeDungeon( VoxelTerrainChunk& chunk, const VoxelTerrainRules& settings, const VoxelTerrainRules::Palette& blocks, int32 chunkX, int32 chunkZ )
             {
                 const uint32 hash = RandomMix::hashCoord( chunkX, chunkZ, settings._seed ^ kDungeonSalt );
                 if ( RandomMix::toUnitFloat( hash ) >= settings._dungeonChance )
@@ -270,11 +270,11 @@ namespace sw
         if ( pCatalog == nullptr )
             return report;
         // 카탈로그를 다시 읽으면 번호가 바뀔 수 있어 청크마다 푼다(블록 열 개 남짓의 해시 조회다).
-        const optional<VoxelTerrainPalette> palette = resolvePalette( *pCatalog, settings );
+        const optional<Palette> palette = resolvePalette( *pCatalog, settings );
         if ( palette.has_value() == false )
             return report;
-        const VoxelTerrainPalette& blocks = *palette;
-        VoxelTerrainChunk          chunk{ outListBlock, chunkX * kVoxelChunkSize, chunkZ * kVoxelChunkSize };
+        const Palette&    blocks = *palette;
+        VoxelTerrainChunk chunk{ outListBlock, chunkX * kVoxelChunkSize, chunkZ * kVoxelChunkSize };
 
         for ( int32 z = chunk._originZ; z < chunk._originZ + kVoxelChunkSize; ++z )
         {
@@ -330,7 +330,7 @@ namespace sw
         return report;
     }
 
-    optional<VoxelTerrainPalette> VoxelTerrainRules::resolvePalette( const VoxelBlockCatalog& catalog, const VoxelTerrainRules& settings )
+    optional<VoxelTerrainRules::Palette> VoxelTerrainRules::resolvePalette( const VoxelBlockCatalog& catalog, const VoxelTerrainRules& settings )
     {
         bool       bAllKnown = true;
         const auto resolve   = [&catalog, &bAllKnown]( const CatalogKey<VoxelBlockDef>& block )
@@ -342,7 +342,7 @@ namespace sw
             bAllKnown = false;
             return kVoxelAirBlock;
         };
-        VoxelTerrainPalette palette{ resolve( settings._grassBlock ), resolve( settings._dirtBlock ), resolve( settings._stoneBlock ), resolve( settings._sandBlock ), resolve( settings._waterBlock ), resolve( settings._bedrockBlock ), resolve( settings._logBlock ), resolve( settings._leavesBlock ), resolve( settings._snowBlock ), kVoxelAirBlock, kVoxelAirBlock, {} };
+        Palette palette{ resolve( settings._grassBlock ), resolve( settings._dirtBlock ), resolve( settings._stoneBlock ), resolve( settings._sandBlock ), resolve( settings._waterBlock ), resolve( settings._bedrockBlock ), resolve( settings._logBlock ), resolve( settings._leavesBlock ), resolve( settings._snowBlock ), kVoxelAirBlock, kVoxelAirBlock, {} };
         if ( settings._ruinChance > 0.0f || settings._dungeonChance > 0.0f )
         {
             palette._ruinWall  = resolve( settings._ruinWallBlock );

@@ -81,7 +81,7 @@ namespace sw::editor
                 outDrawList.addLoop( arrCorner, 4, makeLine( origin, origin, SW_THEME_COLOR_KEY( "Viewport", "HousingPlot" ), kBoundsThickness ) );
                 StringBuilder<constant::buffer::kMax256> labelBuilder;
                 labelBuilder.appendFormat( "%#  %# x %#", settings._plotID.c_str(), settings._sizeX, settings._sizeZ );
-                EditorVisualizerText label{};
+                EditorVisualizerDrawList::Text label{};
                 label._position  = origin;
                 label._text      = labelBuilder.toString();
                 label._colorRole = EditorVisualizerColorRole::ThemeToken;

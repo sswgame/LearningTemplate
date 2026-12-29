@@ -110,14 +110,14 @@ namespace sw
             return false;
         _counterType  = type;
         _counterPlace = place;
-        vector<CommerceKioskRow> listRow;
+        vector<KioskRow> listRow;
         collectKioskRows( listRow );
         return listRow.empty() == false;
     }
 
     bool CommerceDemoComponent::pickRow( int32 row )
     {
-        vector<CommerceKioskRow> listRow;
+        vector<KioskRow> listRow;
         collectKioskRows( listRow ); // 누른 때의 상태로 줄과 명령을 다시 맞춘다
         const bool bInRange = 0 <= row && row < static_cast<int32>( listRow.size() );
         if ( bInRange == false || listRow[static_cast<size_t>( row )]._bEnabled == false )
@@ -134,10 +134,10 @@ namespace sw
 
     void CommerceDemoComponent::addHeaderRow( string label )
     {
-        _listCounterRow.push_back( CommerceKioskRow{ std::move( label ) } );
+        _listCounterRow.push_back( KioskRow{ std::move( label ) } );
     }
 
-    void CommerceDemoComponent::collectKioskRows( vector<CommerceKioskRow>& outListRow )
+    void CommerceDemoComponent::collectKioskRows( vector<KioskRow>& outListRow )
     {
         _listCounterRow.clear();
         GameObjectManager* const           pManager   = findMutableManager();
@@ -252,7 +252,7 @@ namespace sw
 
     void CommerceDemoComponent::collectPostKioskRows( const Inventory& bag )
     {
-        for ( const DeliveryParcel& parcel : _board->getParcels() )
+        for ( const ParcelTracker::DeliveryParcel& parcel : _board->getParcels() )
         {
             LocalizedMessage label = parcel._bReturned == SW_TRUE ? SW_LOCALIZED_MESSAGE( "Commerce", "ParcelReturned" ) : SW_LOCALIZED_MESSAGE( "Commerce", "Parcel" );
             label.addInteger( "id", parcel._id ).addText( "destination", parcel._destination.c_str() ).addInteger( "days", parcel._daysLeft ).addInteger( "fee", parcel._feeDue );
@@ -303,7 +303,7 @@ namespace sw
     void CommerceDemoComponent::collectAuctionKioskRows( const Inventory& bag )
     {
         const hashed_string player( CommerceDemoComponentInternal::kPlayerName );
-        for ( const AuctionListing& listing : _auction->getListings() )
+        for ( const AuctionHouse::Listing& listing : _auction->getListings() )
         {
             const string label = SW_LOCALIZED_MESSAGE( "Commerce", "Listing" )
                                      .addText( "item", listing._piece._itemID.c_str() )
@@ -334,7 +334,7 @@ namespace sw
 
     void CommerceDemoComponent::collectGuildKioskRows()
     {
-        const NPCGuildRules& rules = _guild->getRules();
+        const NPCGuild::Rules& rules = _guild->getRules();
         if ( _guild->isMember() == false )
         {
             addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "GuildJoin" ).addInteger( "fee", rules._joinFee ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, guildJoin ) );
@@ -405,7 +405,7 @@ namespace sw
 
     StorageVault CommerceDemoComponent::makeVault() const
     {
-        StorageVaultDesc desc{};
+        StorageVault::Desc desc{};
         desc._currency    = _currency;
         desc._tabPrice    = _tabPrice;
         desc._slotsPerTab = _slotsPerTab;
@@ -415,7 +415,7 @@ namespace sw
 
     PlayerStall CommerceDemoComponent::makeStall() const
     {
-        StallRules desc{};
+        PlayerStall::Rules desc{};
         desc._currency          = _currency;
         desc._maxListings       = _maxListings;
         desc._commissionPercent = _commissionPercent;
@@ -425,7 +425,7 @@ namespace sw
 
     AuctionHouse CommerceDemoComponent::makeAuction() const
     {
-        AuctionRules rules{};
+        AuctionHouse::Rules rules{};
         rules._currency             = _currency;
         rules._maxListingsPerSeller = CommerceDemoComponentInternal::kMaxAuctionListings;
         rules._durationDays         = _auctionDays;
@@ -437,7 +437,7 @@ namespace sw
 
     NPCGuild CommerceDemoComponent::makeGuild() const
     {
-        NPCGuildRules rules{};
+        NPCGuild::Rules rules{};
         rules._currency             = _currency;
         rules._commissionItem       = _guildItem;
         rules._joinFee              = _guildJoinFee;
@@ -459,7 +459,7 @@ namespace sw
 
     BankAccount CommerceDemoComponent::makeBank() const
     {
-        BankRules terms{};
+        BankAccount::Rules terms{};
         terms._currency    = _currency;
         terms._loanLimit   = _loanLimit;
         terms._depositRate = _depositRate;
@@ -469,7 +469,7 @@ namespace sw
 
     ParcelTracker CommerceDemoComponent::makeBoard() const
     {
-        DeliveryRules rates{};
+        ParcelTracker::DeliveryRules rates{};
         rates._currency       = _currency;
         rates._baseFee        = _baseFee;
         rates._feePerDistance = _feePerDistance;
@@ -691,7 +691,7 @@ namespace sw
     {
         if ( isApplying() == false )
             return submit( SW_CURRENT_FUNCTION_NAME );
-        DeliveryJobDef job{};
+        DeliveryContract::JobDef job{};
         job._destination = _jobDestination;
         job._currency    = _currency;
         job._reward      = _jobReward;

@@ -19,18 +19,6 @@
 
 namespace sw
 {
-    /** @brief 조준 보조의 이번 프레임 입력입니다. 자리는 후보와 같은 좌표, 각은 라디안(피치는 위가 +)입니다. */
-    struct AimAssistFrame
-    {
-        float3  _eye{};
-        float32 _yaw{ 0.0f };
-        float32 _pitch{ 0.0f };
-        float32 _step{ 0.0f };         ///< 이번 프레임의 게임 시간(초)
-        int32   _switchDirection{ 0 }; ///< 대상 전환: 1 오른쪽, -1 왼쪽, 0 없음
-        bool    _bAim{ false };
-        bool    _bGamepad{ false }; ///< 마지막으로 쓴 장치가 패드다
-    };
-
     /**
      * @class AimAssistComponent
      * @brief 조준하는 폰에 붙습니다. `update` 는 조종 회전에 더할 만큼만 돌려주고 맞음 판정은 바꾸지 않습니다(온라인은 서버가 그 조준으로 판정한다).
@@ -40,6 +28,18 @@ namespace sw
     class AimAssistComponent : public Component
     {
     public:
+        /** @brief 조준 보조의 이번 프레임 입력입니다. 자리는 후보와 같은 좌표, 각은 라디안(피치는 위가 +)입니다. */
+        struct Frame
+        {
+            float3  _eye{};
+            float32 _yaw{ 0.0f };
+            float32 _pitch{ 0.0f };
+            float32 _step{ 0.0f };         ///< 이번 프레임의 게임 시간(초)
+            int32   _switchDirection{ 0 }; ///< 대상 전환: 1 오른쪽, -1 왼쪽, 0 없음
+            bool    _bAim{ false };
+            bool    _bGamepad{ false }; ///< 마지막으로 쓴 장치가 패드다
+        };
+
         REFLECT_BODY();
 
         explicit AimAssistComponent( GameObject& owner );
@@ -49,7 +49,7 @@ namespace sw
          * @brief 대상을 고르거나 넘기고, 조종 회전에 더할 (요, 피치) 라디안을 돌려줍니다. 조준 중이 아니면 대상을 놓습니다.
          * @details 가려진 동안(유예)에는 끌어당기지 않습니다. 벽 너머로 시선이 따라가지 않게 합니다.
          */
-        [[nodiscard]] float2 update( const AimAssistFrame& frame, const vector<LockOnCandidate>& listCandidate );
+        [[nodiscard]] float2 update( const Frame& frame, const vector<LockOnCandidate>& listCandidate );
 
         uint64 getTarget() const { return _selector.getTarget(); }
         FUNCTION( Watch = "AimAssist.HasTarget", Tooltip = "True while aim assist holds a target" )

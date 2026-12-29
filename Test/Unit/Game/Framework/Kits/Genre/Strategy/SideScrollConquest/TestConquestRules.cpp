@@ -308,8 +308,8 @@ SW_TEST_CASE_F( ConquestRulesTest, InitialState )
     openOther( kGarrisonXML );
     SW_EXPECT_EQUAL( 4u, _world->getUnits().size() );
     SW_EXPECT_EQUAL( 1, _world->getSquadSize() );
-    SW_EXPECT_EQUAL( 3, sw::VectorUtil::countBy<&sw::ConquestUnit::_team>( _world->getUnits(), sw::kEnemyTeam ) );
-    for ( const sw::ConquestUnit& unit : _world->getUnits() )
+    SW_EXPECT_EQUAL( 3, sw::VectorUtil::countBy<&sw::ConquestSimulation::Unit::_team>( _world->getUnits(), sw::kEnemyTeam ) );
+    for ( const sw::ConquestSimulation::Unit& unit : _world->getUnits() )
     {
         SW_EXPECT_EQUAL( sw::ConquestOrder::Hold, unit._order );
         SW_EXPECT_EQUAL( unit._team == sw::kPlayerTeam ? 0 : -1, unit._squadSlot );
@@ -634,7 +634,7 @@ SW_TEST_CASE_F( ConquestRulesTest, CounterWaves )
     SW_EXPECT_TRUE( findFirstValue( sw::ConquestEvent::Type::WaveSpawned ) == 4 );
     SW_REQUIRE_EQUAL( 4u, _world->getUnits().size() );
     SW_EXPECT_NEAR( 60.0, sw::test::ReflectedFieldRead::readReference<sw::Countdown>( *_world, "_waveTimer" ).getRemaining(), 1.0e-4 ); // `PROPERTY( RuntimeState )` 칸 // 다음 웨이브는 꼭 한 간격 뒤다
-    for ( const sw::ConquestUnit& unit : _world->getUnits() )
+    for ( const sw::ConquestSimulation::Unit& unit : _world->getUnits() )
     {
         SW_EXPECT_EQUAL( sw::kEnemyTeam, unit._team );
         SW_EXPECT_EQUAL( sw::ConquestOrder::Charge, unit._order );

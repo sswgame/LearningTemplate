@@ -65,26 +65,6 @@ namespace sw
         }
     };
 
-    /** @brief 처리기 사건 하나의 문맥입니다. 대상 역할을 푼 대상마다 하나입니다. */
-    struct ZoneEventContext
-    {
-        const ZoneCompiledBehavior* _pModule{ nullptr };
-        ZoneBehaviorMemory*         _pMemory{ nullptr };
-        GameObject*                 _pTarget{ nullptr };   ///< 역할을 푼 대상
-        GameObject*                 _pOccupant{ nullptr }; ///< 들어온 개체(이탈에서 이미 사라졌으면 nullptr)
-        GameObjectManager*          _pManager{ nullptr };
-        const ZoneSample*           _pSample{ nullptr };
-        GameplayContext             _world{};                   ///< 위치 값 · 대상 태그 · 플래그 · 블랙보드 · 출처 · 대상 · 값 칸
-        uint8                       _bConditionTrue{ SW_TRUE }; ///< 모듈 조건(`_condition`)이 이 대상에 참이다
-
-        /** @brief 경우 목록이 있으면 처음 맞는 경우의 동작을, 없으면 @p listDefault 를 부릅니다. */
-        void runFirstMatchingCase( const vector<GameActionCall>& listDefault ) const;
-
-    private:
-        /** @brief 동작 목록을 이 문맥으로 부릅니다(대상 · 출처 · 값 칸이 든다). */
-        void invoke( const vector<GameActionCall>& listCall ) const;
-    };
-
     /**
      * @class IZoneBehavior
      * @brief 모듈 종류 하나의 처리기입니다. 정적 객체 하나가 `SW_GAME_ZONE_BEHAVIOR` 로 오르고, 상태는 갖지 않습니다(대상마다의 기억은 `ZoneBehaviorMemory`).
@@ -92,6 +72,42 @@ namespace sw
     class SW_GAME_API IZoneBehavior
     {
     public:
+        /** @brief 처리기가 선언하는 매개변수 하나입니다. 기본값이 nullptr 이면 필수입니다. 열거 칸은 `makeEnum` 으로 만든다. */
+        struct ParamInfo
+        {
+            const utf8*   _pName{ nullptr };
+            ZoneParamType _type{ ZoneParamType::Number };
+            const utf8*   _pDefault{ nullptr };
+            const EnumInfo* ( *_pFindEnum )(){ nullptr }; ///< Enum — 그 열거형의 `EnumNameCache::findEnumInfo<E>`
+
+            /** @brief 열거형 @p E 의 칸입니다. 기본값도 열거자라 철자가 코드와 어긋나지 않는다(언리얼 `UPROPERTY` 열거 칸 · Godot `PROPERTY_HINT_ENUM` 자리). */
+            template <typename E>
+            static ParamInfo makeEnum( const utf8* pName, E defaultValue )
+            {
+                return ParamInfo{ pName, ZoneParamType::Enum, EnumNameCache::getEnumName( defaultValue ), &EnumNameCache::findEnumInfo<E> };
+            }
+        };
+
+        /** @brief 처리기 사건 하나의 문맥입니다. 대상 역할을 푼 대상마다 하나입니다. */
+        struct EventContext
+        {
+            const ZoneCompiledBehavior* _pModule{ nullptr };
+            ZoneBehaviorMemory*         _pMemory{ nullptr };
+            GameObject*                 _pTarget{ nullptr };   ///< 역할을 푼 대상
+            GameObject*                 _pOccupant{ nullptr }; ///< 들어온 개체(이탈에서 이미 사라졌으면 nullptr)
+            GameObjectManager*          _pManager{ nullptr };
+            const ZoneSample*           _pSample{ nullptr };
+            GameplayContext             _world{};                   ///< 위치 값 · 대상 태그 · 플래그 · 블랙보드 · 출처 · 대상 · 값 칸
+            uint8                       _bConditionTrue{ SW_TRUE }; ///< 모듈 조건(`_condition`)이 이 대상에 참이다
+
+            /** @brief 경우 목록이 있으면 처음 맞는 경우의 동작을, 없으면 @p listDefault 를 부릅니다. */
+            void runFirstMatchingCase( const vector<GameActionCall>& listDefault ) const;
+
+        private:
+            /** @brief 동작 목록을 이 문맥으로 부릅니다(대상 · 출처 · 값 칸이 든다). */
+            void invoke( const vector<GameActionCall>& listCall ) const;
+        };
+
         static constexpr const utf8* kEntryType = "ZoneBehavior";
 
         virtual ~IZoneBehavior() = default;
@@ -103,7 +119,7 @@ namespace sw
         /** @brief 데이터가 적는 종류 이름입니다(`_type`). */
         virtual const utf8* getTypeName() const = 0;
         /** @brief 매개변수 표입니다. */
-        virtual void collectParamInfo( vector<ZoneParamInfo>& outListInfo ) const = 0;
+        virtual void collectParamInfo( vector<ParamInfo>& outListInfo ) const = 0;
         /**
          * @brief 이 종류의 효과를 어느 월드가 판정하는지입니다(`GameplayAuthority`). 순수 가상이라 새 종류가 고르지 않으면 컴파일되지 않는다(기본값이 없다 — "월드마다 판정" 을 모르고 물려받지 않게).
          * @details 겹침 · 대상 기록은 모든 월드가 같이 하고, 처리기 사건(시작 · 진입 · 체류 · 이탈)만 이 값으로 거른다(`ZoneTracker`) — 언리얼은 오버랩이 양쪽에서 나고 게임 로직이 `HasAuthority()` 뒤에서 돈다.
@@ -114,7 +130,7 @@ namespace sw
         virtual bool supportsActionParams() const { return false; }
         /** @brief 경우 목록을 받으면 true 입니다. */
         virtual bool supportsCaseList() const { return false; }
-        /** @brief 읽은 모듈의 칸 사이 규칙(값 범위 · 칸끼리의 조건)을 봅니다. 열거 칸의 이름은 읽을 때 이미 봤다(`ZoneParamInfo::makeEnum`). 틀리면 까닭을 오류 로그로 남기고 false 입니다(로드 실패). */
+        /** @brief 읽은 모듈의 칸 사이 규칙(값 범위 · 칸끼리의 조건)을 봅니다. 열거 칸의 이름은 읽을 때 이미 봤다(`ParamInfo::makeEnum`). 틀리면 까닭을 오류 로그로 남기고 false 입니다(로드 실패). */
         virtual bool validateModule( const ZoneCompiledBehavior& /*module*/, string_view /*sourceName*/ ) const
         {
             return true;
@@ -125,13 +141,13 @@ namespace sw
         {
         }
         /** @brief 대상이 들어왔습니다. */
-        virtual void onEnter( ZoneEventContext& /*context*/ ) const {}
+        virtual void onEnter( EventContext& /*context*/ ) const {}
         /** @brief 대상이 안에 있는 동안 프레임마다입니다(게임 초 @p deltaTime). */
-        virtual void onStay( ZoneEventContext& /*context*/, float32 /*deltaTime*/ ) const
+        virtual void onStay( EventContext& /*context*/, float32 /*deltaTime*/ ) const
         {
         }
         /** @brief 대상이 나갔습니다(입력이 끝나도 남은 대상마다 불린다). */
-        virtual void onExit( ZoneEventContext& /*context*/ ) const {}
+        virtual void onExit( EventContext& /*context*/ ) const {}
         /**
          * @brief 볼륨이 거는 힘을 대상 없이 읽어 이펙트 · 천이 볼 힘장으로 @p outListForce 에 더합니다. @p volume 은 자리 · 크기 · 모양만 채운 틀입니다.
          * @details 대상 속성 · 태그를 읽는 식은 값이 없어 칸의 기본값이 됩니다(바디는 지역이 대상마다 직접 주므로 영향이 없다).

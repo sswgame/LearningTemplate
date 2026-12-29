@@ -120,7 +120,7 @@ namespace sw
     {
         if ( isStarted() == false )
             return nullptr;
-        const MonsterCollectorGameState& run = requireRun();
+        const State& run = requireRun();
         return _phase == MonsterCollectorPhase::Battle ? &run._battle.getActive( getCommandPosition() ) : &run._storage.getParty().front(); // 열린 판의 파티는 비지 않는다
     }
 
@@ -485,12 +485,12 @@ namespace sw
 
     bool MonsterCollectorGameModeComponent::evolveMember( int32 member, const hashed_string& speciesID )
     {
-        vector<MonsterGrowthEvent> listGrowth;
+        vector<MonsterInstance::GrowthEvent> listGrowth;
         if ( MonsterInstance::evolve( *_pCatalog, requireRun()._storage.getParty()[static_cast<size_t>( member )], speciesID, listGrowth ) == false )
             return false;
-        for ( const MonsterGrowthEvent& growth : listGrowth )
+        for ( const MonsterInstance::GrowthEvent& growth : listGrowth )
         {
-            if ( growth._type == MonsterGrowthEvent::Type::MoveLearnBlocked )
+            if ( growth._type == MonsterInstance::GrowthEvent::Type::MoveLearnBlocked )
                 addPendingMove( member, growth._id );
         }
         return true;
@@ -518,13 +518,13 @@ namespace sw
         if ( float2::isWithinDistance( getGroundPosition(), _fieldMonsterPosition, _throwRange ) == false )
             return false;
         --_remainingBallCount;
-        const bool                     bBackHit   = ( getGroundPosition() - _fieldMonsterPosition ).dot( _fieldMonsterFacing ) < 0.0f;
-        const float32                  multiplier = bBackHit ? _ballMultiplier * _backHitMultiplier : _ballMultiplier;
-        const MonsterInstance          target     = _fieldMonster;
-        const MonsterSpeciesDef* const pSpecies   = _pCatalog->findSpecies( target._speciesID );
-        const int32                    catchRate  = pSpecies != nullptr ? pSpecies->_catchRate : 1;
-        const MonsterCaptureResult     result     = MonsterBattle::computeCapture( _pCatalog->getBattleRules(), target.getMaxHP(), target._hp, catchRate, multiplier, target._status, _random );
-        _fieldMonster                             = MonsterInstance{};
+        const bool                         bBackHit   = ( getGroundPosition() - _fieldMonsterPosition ).dot( _fieldMonsterFacing ) < 0.0f;
+        const float32                      multiplier = bBackHit ? _ballMultiplier * _backHitMultiplier : _ballMultiplier;
+        const MonsterInstance              target     = _fieldMonster;
+        const MonsterSpeciesDef* const     pSpecies   = _pCatalog->findSpecies( target._speciesID );
+        const int32                        catchRate  = pSpecies != nullptr ? pSpecies->_catchRate : 1;
+        const MonsterBattle::CaptureResult result     = MonsterBattle::computeCapture( _pCatalog->getBattleRules(), target.getMaxHP(), target._hp, catchRate, multiplier, target._status, _random );
+        _fieldMonster                                 = MonsterInstance{};
         requireRun()._storage.markSeen( target._speciesID );
         SW_LOG_INFO_ID( "MonsterCollector.Thrown", "[MonsterCollector] a ball at '%#' (from behind: %#, shakes %#)", target._speciesID.c_str(), bBackHit, result._shakes );
         if ( result._bCaught )
@@ -560,8 +560,8 @@ namespace sw
                 (void)completeEvolution( *targetID );
             return;
         }
-        const StepEncounterRule rule{ StepEncounterMode::Chance, _encounterRate, _graceSteps };
-        const int32             stepCount = walkSteps( deltaTime );
+        const StepEncounterCounter::Rule rule{ StepEncounterMode::Chance, _encounterRate, _graceSteps };
+        const int32                      stepCount = walkSteps( deltaTime );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             const int32 hatchCount = requireRun()._storage.stepEggs();
@@ -594,8 +594,8 @@ namespace sw
 
     void MonsterCollectorGameModeComponent::startBattle( const vector<MonsterInstance>& listFoe, bool bWild, int32 slotCount )
     {
-        MonsterCollectorGameState& run = requireRun();
-        run._battle                    = MonsterBattle{ *_pCatalog, *_pChart, takeBattleSeed() };
+        State& run  = requireRun();
+        run._battle = MonsterBattle{ *_pCatalog, *_pChart, takeBattleSeed() };
         run._battle.start( run._storage.getParty(), listFoe, bWild, slotCount );
         for ( const MonsterInstance& foe : listFoe )
         {
@@ -689,7 +689,7 @@ namespace sw
 
     void MonsterCollectorGameModeComponent::settleBattle()
     {
-        MonsterCollectorGameState& run = requireRun();
+        State& run = requireRun();
         _listBattleEvent.clear();
         run._battle.pollEvents( _listBattleEvent );
         for ( const MonsterBattleEvent& event : _listBattleEvent )
@@ -807,7 +807,7 @@ namespace sw
             optional<MonsterStorage> storage = MonsterStorage::make( *_pCatalog, _boxCapacity );
             if ( io.validate( storage.has_value() ) == false )
                 return;
-            optional<MonsterCollectorGameState> made;
+            optional<State> made;
             made.emplace( std::move( *storage ), MonsterBattle{ *_pCatalog, *_pChart, getSeed() } );
             io.value( made->_storage );
             if ( bInBattle )
@@ -819,9 +819,9 @@ namespace sw
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        const MonsterCollectorGameState& run         = *_run;
-        const bool                       bBattleOpen = run._battle.getResult() == MatchResult::Ongoing && run._battle.getParty( kPlayerTeam ).empty() == false &&
-                                                       run._battle.getParty( kEnemyTeam ).empty() == false;
+        const State& run         = *_run;
+        const bool   bBattleOpen = run._battle.getResult() == MatchResult::Ongoing && run._battle.getParty( kPlayerTeam ).empty() == false &&
+                                   run._battle.getParty( kEnemyTeam ).empty() == false;
         // 자리는 상태 칸이라 앞에서 읽혔다. 들판 밖 · NaN 은 들판 자르기를 망치니 고쳐 받지 않고 거절한다(걸음 몫은 그 칸의 코덱이 거절한다).
         const bool bInField        = isInWalkBox();
         const bool bPendingUnknown = ContainerUtil::containsIf( _listPendingMove, [&]( const MonsterPendingMove& pending )

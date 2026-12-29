@@ -30,19 +30,6 @@ namespace sw
     class ScopedRollback;
 
     /**
-     * @brief 어빌리티 칸에 끼운 아이템 하나입니다. 가방 묶음의 겹침 키(id · 품질)를 지녀, 빼면 끼우기 전과 같은 묶음으로 돌아갑니다.
-     * @details 개체 상태는 싣지 않는다 — 개체 상태가 있는 것은 끼우지 못한다(`ItemWorkshop::evaluateSocket`). 칸에 넣고 빼는 길은 `InventorySlot::replaceSocketed` 하나다.
-     */
-    struct SocketedItem
-    {
-        hashed_string _itemID{};
-        int32         _quality{ 0 }; ///< 끼우기 전 묶음의 품질(`InventorySlot::_quality`)
-
-        bool isEmpty() const { return _itemID.empty(); }
-        bool operator==( const SocketedItem& other ) const { return _itemID == other._itemID && _quality == other._quality; }
-    };
-
-    /**
      * @brief 인벤토리 칸의 낱값 목록입니다 — 값 하나를 더하면 여기 한 줄이다. 멤버 선언 · 같음 판정(`InventorySlot::isSameContent`) · 상태 코덱(`Inventory::serializeSlot`) ·
      *        최소 바이트(`InventorySlot::kValueStateBytes`)가 이 목록에서 나온다.
      * @details 칸은 형식 · 이름 · 초기값 · 상태에 실리는 바이트 수(이름은 4)다. 적은 차례가 상태 바이트의 차례다. 겹침 규칙에 드는지(`hasInstanceState` · `copyInstanceState`)는 값의 뜻이라
@@ -69,6 +56,19 @@ namespace sw
      */
     struct InventorySlot
     {
+        /**
+         * @brief 어빌리티 칸에 끼운 아이템 하나입니다. 가방 묶음의 겹침 키(id · 품질)를 지녀, 빼면 끼우기 전과 같은 묶음으로 돌아갑니다.
+         * @details 개체 상태는 싣지 않는다 — 개체 상태가 있는 것은 끼우지 못한다(`ItemWorkshop::evaluateSocket`). 칸에 넣고 빼는 길은 `InventorySlot::replaceSocketed` 하나다.
+         */
+        struct SocketedItem
+        {
+            hashed_string _itemID{};
+            int32         _quality{ 0 }; ///< 끼우기 전 묶음의 품질(`InventorySlot::_quality`)
+
+            bool isEmpty() const { return _itemID.empty(); }
+            bool operator==( const SocketedItem& other ) const { return _itemID == other._itemID && _quality == other._quality; }
+        };
+
         /** @brief 장비 하나가 가질 수 있는 어빌리티 칸의 상한입니다(`ItemDef::_listSocket`). */
         static constexpr uint32 kMaxSockets = 8;
         /** @brief 낱값(`SW_INVENTORY_SLOT_VALUE_LIST`)이 상태에 쓰는 바이트의 합입니다. */
@@ -185,13 +185,6 @@ namespace sw
         CustomizationValueSet _customization{};
     };
 
-    /** @brief 서버 개체 하나가 로컬에서 닳은 양입니다. 원장에는 아직 적히지 않았다(`Inventory::takeServerWear`). */
-    struct InventoryServerWear
-    {
-        uint64  _instanceID{ 0 };
-        float32 _wear{ 0.0f };
-    };
-
     /**
      * @class Inventory
      * @brief 정한 수의 슬롯에 아이템을 담습니다. 아이템 정의(겹침, 무게, 내구도)는 카탈로그에서 읽습니다. 카탈로그는 소유하지 않고 참조만 하므로 인벤토리보다 오래 살아 있어야 합니다.
@@ -203,6 +196,13 @@ namespace sw
     class SW_GAME_API Inventory
     {
     public:
+        /** @brief 서버 개체 하나가 로컬에서 닳은 양입니다. 원장에는 아직 적히지 않았다(`Inventory::takeServerWear`). */
+        struct ServerWear
+        {
+            uint64  _instanceID{ 0 };
+            float32 _wear{ 0.0f };
+        };
+
         static constexpr StateFormatDesc kStateFormat{ "INVT" };
 
         /**
@@ -281,7 +281,7 @@ namespace sw
          */
         bool reduceSlotDurability( int32 slot, float32 amount );
         /** @brief 지난번에 가져간 뒤로 서버 개체가 닳은 양을 가져갑니다(개체마다 하나). 온라인 쪽이 서버에 보고합니다. 세이브에는 싣지 않는다. */
-        [[nodiscard]] vector<InventoryServerWear> takeServerWear();
+        [[nodiscard]] vector<ServerWear> takeServerWear();
         /** @brief 슬롯의 내구도를 아이템의 최대(`ItemDef::_maxDurability`)까지 채웁니다(숫돌 · 수리). 늘었으면 true 입니다. */
         bool restoreSlotDurability( int32 slot, float32 amount );
         /** @brief 슬롯과 넘침 목록을 비웁니다. */
@@ -406,17 +406,17 @@ namespace sw
         float32 getItemWeight( const hashed_string& itemID ) const;
 
     private:
-        vector<InventorySlot>       _listSlot;
-        vector<InventorySlot>       _listOverflow;   ///< 담을 자리가 없어 넘친 아이템(`getOverflow`)
-        vector<InventoryServerWear> _listServerWear; ///< 아직 가져가지 않은 서버 개체의 마모(`takeServerWear`)
-        const ItemCatalog*          _pCatalog;       ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다
-        float32                     _maxWeight;
-        float32                     _overloadRatio; ///< 무게 한도의 몇 배까지 담을 수 있는지(1 이면 한도까지)
-        uint32                      _revision;
-        Identity                    _identity;
-        uint8                       _bSlotLimit   : 1;
-        uint8                       _bWeightLimit : 1;
-        uint8                       _bDurability  : 1;
+        vector<InventorySlot> _listSlot;
+        vector<InventorySlot> _listOverflow;   ///< 담을 자리가 없어 넘친 아이템(`getOverflow`)
+        vector<ServerWear>    _listServerWear; ///< 아직 가져가지 않은 서버 개체의 마모(`takeServerWear`)
+        const ItemCatalog*    _pCatalog;       ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다
+        float32               _maxWeight;
+        float32               _overloadRatio; ///< 무게 한도의 몇 배까지 담을 수 있는지(1 이면 한도까지)
+        uint32                _revision;
+        Identity              _identity;
+        uint8                 _bSlotLimit   : 1;
+        uint8                 _bWeightLimit : 1;
+        uint8                 _bDurability  : 1;
     };
 
     inline void InventorySlot::serializeState( StateIO& io )

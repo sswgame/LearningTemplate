@@ -27,18 +27,6 @@ namespace sw
     class Duration;
     class GameObjectManager;
 
-    /** @brief 배의 월드 기준 틀입니다(갑판 위의 것을 흔들리는 배에 얹는다). */
-    struct SeaShipFrame
-    {
-        float3 _origin{};
-        float3 _right{ 1.0f, 0.0f, 0.0f };
-        float3 _up{ 0.0f, 1.0f, 0.0f };
-        float3 _forward{ 0.0f, 0.0f, 1.0f };
-
-        /** @brief 갑판 로컬 (@p deck.x 우현, @p height 위, @p deck.y 선수)의 월드 자리입니다. */
-        float3 toWorld( const float2& deck, float32 height ) const { return _origin + _right * deck._x + _up * height + _forward * deck._y; }
-    };
-
     /**
      * @class SeaVoyageGameModeComponent
      * @brief 파일 머리말 참고.
@@ -47,6 +35,18 @@ namespace sw
     class SW_KIT_API SeaVoyageGameModeComponent : public MatchGameModeComponent
     {
     public:
+        /** @brief 배의 월드 기준 틀입니다(갑판 위의 것을 흔들리는 배에 얹는다). */
+        struct ShipFrame
+        {
+            float3 _origin{};
+            float3 _right{ 1.0f, 0.0f, 0.0f };
+            float3 _up{ 0.0f, 1.0f, 0.0f };
+            float3 _forward{ 0.0f, 0.0f, 1.0f };
+
+            /** @brief 갑판 로컬 (@p deck.x 우현, @p height 위, @p deck.y 선수)의 월드 자리입니다. */
+            float3 toWorld( const float2& deck, float32 height ) const { return _origin + _right * deck._x + _up * height + _forward * deck._y; }
+        };
+
         REFLECT_BODY();
 
         explicit SeaVoyageGameModeComponent( GameObject& owner );
@@ -74,7 +74,7 @@ namespace sw
         bool                       isAcceptingInput() const override { return isAwaitingPlayerCommand(); }
         const SeaVoyageSimulation& getSimulation() const { return _simulation; }
         /** @brief 배 @p ship 의 지금 기준 틀입니다. 배 오브젝트가 없으면 비어 있습니다. */
-        optional<SeaShipFrame> findShipFrame( const GameObjectManager& manager, int32 ship ) const;
+        optional<ShipFrame> findShipFrame( const GameObjectManager& manager, int32 ship ) const;
 
         // ---- 그릴 자세(호스트를 따르는 판은 받은 표본 사이를 이은 값이고 플레이어는 내 걷기를 예측한 값, 스스로 돌리는 판은 규칙의 값 그대로) ----
         SeaFighter makeShownPlayer() const;

@@ -102,36 +102,6 @@ namespace sw
         [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
     };
 
-    /** @brief 타격 하나입니다. */
-    struct StrikeAttack
-    {
-        float32         _damage{ 0.0f };
-        float32         _poiseDamage{ 0.0f };
-        HitZone         _zone{ HitZone::Front };
-        StrikeType      _type{ StrikeType::Blunt };
-        uint8           _bBack{ SW_FALSE };
-        uint8           _bCounter{ SW_FALSE }; ///< 카운터 창 안의 정면 타격(`StrikeState::isCounter`)
-        uint8           _bHeavy{ SW_FALSE };
-        optional<int32> _aimedPart{}; ///< 겨눈 부위(있으면 `_zone` 대신 이 부위가 맞는다)
-    };
-
-    /** @brief `StrikeState::plan` 의 결과입니다. */
-    struct StrikeResult
-    {
-        float32         _damage{ 0.0f };
-        float32         _poiseDamage{ 0.0f };
-        optional<int32> _partIndex{}; ///< 맞은 부위(없으면 몸통)
-        uint8           _bWoundBurst{ SW_FALSE };
-    };
-
-    /** @brief `StrikeState::record` 가 이번 타격으로 새로 생긴 일입니다. */
-    struct StrikePartEvent
-    {
-        uint8 _bBroken{ SW_FALSE };
-        uint8 _bSevered{ SW_FALSE };
-        uint8 _bWounded{ SW_FALSE };
-    };
-
     /** @brief 부위 하나의 상태입니다. */
     REFLECT()
     struct BodyPartState
@@ -163,6 +133,36 @@ namespace sw
     class SW_GAME_API StrikeState
     {
     public:
+        /** @brief 타격 하나입니다. */
+        struct Attack
+        {
+            float32         _damage{ 0.0f };
+            float32         _poiseDamage{ 0.0f };
+            HitZone         _zone{ HitZone::Front };
+            StrikeType      _type{ StrikeType::Blunt };
+            uint8           _bBack{ SW_FALSE };
+            uint8           _bCounter{ SW_FALSE }; ///< 카운터 창 안의 정면 타격(`StrikeState::isCounter`)
+            uint8           _bHeavy{ SW_FALSE };
+            optional<int32> _aimedPart{}; ///< 겨눈 부위(있으면 `_zone` 대신 이 부위가 맞는다)
+        };
+
+        /** @brief `StrikeState::plan` 의 결과입니다. */
+        struct Result
+        {
+            float32         _damage{ 0.0f };
+            float32         _poiseDamage{ 0.0f };
+            optional<int32> _partIndex{}; ///< 맞은 부위(없으면 몸통)
+            uint8           _bWoundBurst{ SW_FALSE };
+        };
+
+        /** @brief `StrikeState::record` 가 이번 타격으로 새로 생긴 일입니다. */
+        struct PartEvent
+        {
+            uint8 _bBroken{ SW_FALSE };
+            uint8 _bSevered{ SW_FALSE };
+            uint8 _bWounded{ SW_FALSE };
+        };
+
         REFLECT_BODY();
 
         /** @brief @p rules 의 부위를 처음 상태로 세웁니다. */
@@ -172,9 +172,9 @@ namespace sw
         static bool isCounter( const StrikeRules& rules, float32 secondsToImpact, bool bFront );
 
         /** @brief 타격의 피해 · 게이지 피해를 정합니다(상태는 바꾸지 않는다). */
-        StrikeResult plan( const StrikeRules& rules, const HealthStateMachine& health, const StrikeAttack& attack ) const;
+        Result plan( const StrikeRules& rules, const HealthStateMachine& health, const Attack& attack ) const;
         /** @brief 실제로 깎인 @p healthDamage 를 맞은 부위에 쌓고 새로 생긴 일을 돌려줍니다. */
-        StrikePartEvent record( const StrikeRules& rules, const StrikeResult& result, const StrikeAttack& attack, float32 healthDamage );
+        PartEvent record( const StrikeRules& rules, const Result& result, const Attack& attack, float32 healthDamage );
         /** @brief 게이지가 무너진 살아 있는 상대를 일격 처치합니다. 남은 표시가 있으면 체력 · 게이지를 채우고, 마지막이면 죽입니다. 처치했으면 true 입니다. */
         bool tryExecute( const StrikeRules& rules, HealthStateMachine& health, const optional<int32>& instigatorID );
 

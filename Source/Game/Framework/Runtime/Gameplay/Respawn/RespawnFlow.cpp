@@ -97,7 +97,7 @@ namespace sw
         return delay.isActive();
     }
 
-    optional<RespawnResult> RespawnFlow::update( GameSeconds frameTime, const RespawnContext& context )
+    optional<RespawnFlow::Result> RespawnFlow::update( GameSeconds frameTime, const RespawnContext& context )
     {
         if ( _phase == RespawnPhase::Waiting )
         {
@@ -296,7 +296,7 @@ namespace sw
         _pendingYaw      = 0.0f;
     }
 
-    optional<RespawnResult> RespawnFlow::spawn( const RespawnContext& context )
+    optional<RespawnFlow::Result> RespawnFlow::spawn( const RespawnContext& context )
     {
         // 고른 뒤 자리가 준비되기를 기다리는 사이에 잔액이 줄었을 수 있다 — 외상으로 세우지 않고 다시 고른다.
         if ( evaluateEntryAvailability( _pendingEntry, context ) != RespawnRequestResult::Accepted )
@@ -305,7 +305,7 @@ namespace sw
             return nullopt;
         }
         const RespawnPolicyEntry& entry = _rules._listPolicy[static_cast<size_t>( _pendingEntry )];
-        RespawnResult             result;
+        Result                    result;
         result._pointID                = _pendingPointID;
         result._position               = _pendingPosition;
         result._yaw                    = _pendingYaw;

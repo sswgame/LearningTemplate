@@ -517,7 +517,7 @@ namespace sw
             damage *= def._wakeDamageScale;
             _mood = BeastHuntMonsterState::Fight;
         }
-        StrikeAttack attack;
+        StrikeState::Attack attack;
         attack._damage      = damage;
         attack._poiseDamage = poise;
         attack._zone        = zone;
@@ -526,9 +526,9 @@ namespace sw
         attack._bHeavy      = bHeavy ? SW_TRUE : SW_FALSE;
         attack._aimedPart   = aimedPart;
 
-        const StrikeResult       result  = _strike.plan( def._strike, _quarry, attack );
-        const HealthDamageResult applied = _quarry.applyDamage( result._damage, result._poiseDamage );
-        const StrikePartEvent    event   = _strike.record( def._strike, result, attack, applied._healthDamage );
+        const StrikeState::Result              result  = _strike.plan( def._strike, _quarry, attack );
+        const HealthStateMachine::DamageResult applied = _quarry.applyDamage( result._damage, result._poiseDamage );
+        const StrikeState::PartEvent           event   = _strike.record( def._strike, result, attack, applied._healthDamage );
         _woundBursts += result._bWoundBurst == SW_TRUE ? 1 : 0;
         if ( result._bWoundBurst == SW_TRUE && aimedPart.has_value() )
         {

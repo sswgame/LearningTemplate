@@ -45,7 +45,7 @@ namespace sw
         _pManager = pManager;
         _livePlay.reset();
         _listSeenTrigger.clear();
-        _stats = SequenceReplicationStats{};
+        _stats = Stats{};
         _playIDAllocator.restore( 1 );
         if ( pManager == nullptr )
             return;

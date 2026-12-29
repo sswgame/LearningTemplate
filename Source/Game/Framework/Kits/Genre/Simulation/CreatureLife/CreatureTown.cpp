@@ -132,14 +132,14 @@ namespace sw
         return result != ChangeResult::Failed;
     }
 
-    void CreatureTown::setObjects( const vector<CreatureObjectCell>& listCell, vector<size_t>& outListRefused )
+    void CreatureTown::setObjects( const vector<ObjectCell>& listCell, vector<size_t>& outListRefused )
     {
         outListRefused.clear();
         bool bChanged = false;
         for ( size_t cellIndex = 0; cellIndex < listCell.size(); ++cellIndex )
         {
-            const CreatureObjectCell& cell   = listCell[cellIndex];
-            const ChangeResult        result = placeObject( cell._x, cell._y, cell._object );
+            const ObjectCell&  cell   = listCell[cellIndex];
+            const ChangeResult result = placeObject( cell._x, cell._y, cell._object );
             if ( result == ChangeResult::Failed )
                 outListRefused.push_back( cellIndex );
             bChanged = bChanged || result == ChangeResult::Changed;

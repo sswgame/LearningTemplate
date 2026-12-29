@@ -58,7 +58,7 @@ namespace
         MailboxClient           _client{};
         int32                   _clientIndex{ -1 };
 
-        explicit MailboxFixture( MailboxServiceDesc settings, bool bLogin = true )
+        explicit MailboxFixture( MailboxService::Desc settings, bool bLogin = true )
         {
             _scheduler.initialize( _rig._server._store, 1 );
             settings._pScheduler = &_scheduler;
@@ -99,11 +99,11 @@ namespace
         OnlineResult<MailboxListReply> list( UnixMilliseconds now = kNow ) { return call<MailboxListMethod>( MailboxListRequest{}, NetIdempotencyKey{}, now ); }
 
         /** @brief 클라이언트 창구를 거치지 않고 본문을 그대로 보내 공통 오류를 받습니다(창구는 키 없는 수령 · 깨진 본문을 만들지 않는다). */
-        uint16 sendRaw( uint16 method, const BitWriter& body, const OnlineRequestParams& params = OnlineRequestParams{} )
+        uint16 sendRaw( uint16 method, const BitWriter& body, const OnlineServiceClient::RequestParams& params = OnlineServiceClient::RequestParams{} )
         {
             uint16 errorCode = OnlineError::kOk;
             bool   bReplied  = false;
-            (void)_rig._clients.getClient( _clientIndex ).sendRequest( method, body, params, OnlineResponseDelegate{ [&errorCode, &bReplied]( const OnlineResponse& response )
+            (void)_rig._clients.getClient( _clientIndex ).sendRequest( method, body, params, OnlineServiceClient::ResponseDelegate{ [&errorCode, &bReplied]( const OnlineServiceClient::Response& response )
             {
                 errorCode = response._errorCode;
                 bReplied  = true;
@@ -138,9 +138,9 @@ namespace
     struct MailboxServiceTestUtil
     {
         /** @brief 새 우편 알림을 돌지 않는 설정입니다(알림을 보는 케이스만 켠다). */
-        static MailboxServiceDesc makeQuietSettings()
+        static MailboxService::Desc makeQuietSettings()
         {
-            MailboxServiceDesc settings;
+            MailboxService::Desc settings;
             settings._sweepInterval          = Duration::fromMilliseconds( 60000 );
             settings._delivery._campaignRefresh        = Duration::fromMilliseconds( 60000 );
             settings._delivery._sweepBatchCount        = 256;
@@ -297,7 +297,7 @@ SW_TEST_CASE( MailboxServiceTest, ClaimAllCounts )
 SW_TEST_CASE( MailboxServiceTest, CampaignsAppearInFirstPage )
 {
     SW_EXPECT_LOG( "MailboxService.MailCampaignsCouldNot" );
-    MailboxServiceDesc settings = MailboxServiceTestUtil::makeQuietSettings();
+    MailboxService::Desc settings       = MailboxServiceTestUtil::makeQuietSettings();
     settings._delivery._campaignRefresh = Duration::fromMilliseconds( 1000 );
     MailboxFixture fixture( settings );
 
@@ -346,7 +346,7 @@ SW_TEST_CASE( MailboxServiceTest, EndedCampaignsAndClaimsExpire )
 
     ServiceTTLRule        claimRule    = ServiceMailCampaign::makeClaimTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLRule        campaignRule = ServiceMailCampaign::makeCampaignTTLRule( sw::Duration::fromSeconds( 1 ) );
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, claimRule, kNow + Duration::fromMilliseconds( 5000 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );                                          // 캠페인이 없는 옛 표식만 - 받을 캠페인이 없다
     SW_EXPECT_EQUAL( 2, database.countRecords( ServiceMailCampaign::getClaimTable() ) ); // 진행 중인 캠페인의 표식은 남는다(다시 받기를 막는다)
@@ -373,7 +373,7 @@ SW_TEST_CASE( MailboxServiceTest, NeedsClaimedRetention )
     SW_EXPECT_LOG( "MailboxService.ClaimedRetentionMissing" );
     MemoryServiceDatabase database;
     MemoryServiceStore    store{ &database };
-    MailboxServiceDesc    settings = MailboxServiceTestUtil::makeQuietSettings();
+    MailboxService::Desc  settings = MailboxServiceTestUtil::makeQuietSettings();
     settings._claimedRetentionDays = 0;
     MetricRegistry metricRegistry;
     MailboxService service;
@@ -439,7 +439,7 @@ SW_TEST_CASE( MailboxServiceTest, RetryableCategoryReachesTheServiceAgain )
 /** @brief [MailboxServiceTest] 알림: 접속한 계정의 새 우편은 표에 적은 알림으로 클라이언트에 닿는다 */
 SW_TEST_CASE( MailboxServiceTest, NewMailPushReachesTheClient )
 {
-    MailboxServiceDesc settings    = MailboxServiceTestUtil::makeQuietSettings();
+    MailboxService::Desc settings            = MailboxServiceTestUtil::makeQuietSettings();
     settings._delivery._notificationInterval = Duration::fromMilliseconds( 1 );
     MailboxFixture fixture( settings );
     const string   mailKey = fixture.sendMail( 5 );
@@ -457,7 +457,7 @@ SW_TEST_CASE( MailboxServiceTest, NewMailPushReachesTheClient )
 SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushWhenAway )
 {
     FakeOfflinePush    offlinePush;
-    MailboxServiceDesc settings    = MailboxServiceTestUtil::makeQuietSettings();
+    MailboxService::Desc settings            = MailboxServiceTestUtil::makeQuietSettings();
     settings._delivery._notificationInterval = Duration::fromMilliseconds( 1 );
     settings._pOfflinePush         = &offlinePush;
     MailboxFixture fixture( settings, false );
@@ -475,7 +475,7 @@ SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushAfterPresenceLookup )
 {
     FakeOfflinePush    offlinePush;
     FakeMailPresence   presence;
-    MailboxServiceDesc settings    = MailboxServiceTestUtil::makeQuietSettings();
+    MailboxService::Desc settings            = MailboxServiceTestUtil::makeQuietSettings();
     settings._delivery._notificationInterval = Duration::fromMilliseconds( 1 );
     settings._pOfflinePush         = &offlinePush;
     settings._pPresence            = &presence;
@@ -510,7 +510,7 @@ SW_TEST_CASE( MailboxServiceTest, MetricsCountKitResultsAndCommonCategories )
 
     const auto readCount = [&registry]( const utf8* pMethod, const utf8* pResult )
     {
-        const vector<MetricLabel> listLabel = {
+        const vector<MetricRegistry::Label> listLabel = {
             {"service", "mailbox"},
             { "method",   pMethod},
             { "result",   pResult}

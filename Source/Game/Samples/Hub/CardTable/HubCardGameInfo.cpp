@@ -175,7 +175,7 @@ namespace sw
             {
                 if ( game.getStreet() != PokerStreet::HandOver )
                     return constant::invalid_index::kInt32;
-                const MaxIndexResult best = VectorUtil::findMaxIndex(
+                const VectorUtil::MaxIndexResult best = VectorUtil::findMaxIndex(
                     game.getSeatCount(),
                     [&game]( int32 seat )
                 { return game.getSeat( seat )._won - game.getSeat( seat )._contributed; },
@@ -224,12 +224,12 @@ namespace sw
                 return policy.replay( room, game ) && computeWinnerSeat( game ) < 0 && game.applyAction( seat, action );
             }
             template <typename TGame>
-            static optional<HubCardTurnState> computeTurnState( const HubCardTurnPolicy& policy, const TurnRoom& room )
+            static optional<HubCardGameInfo::TurnState> computeTurnState( const HubCardTurnPolicy& policy, const TurnRoom& room )
             {
                 TGame game;
                 if ( policy.replay( room, game ) == false )
                     return {};
-                return HubCardTurnState{ computeCurrentSeat( game ), computeWinnerSeat( game ) };
+                return HubCardGameInfo::TurnState{ computeCurrentSeat( game ), computeWinnerSeat( game ) };
             }
             template <typename TGame>
             static bool fillSeatView( const HubCardTurnPolicy& policy, const TurnRoom& room, int32 seat, HubCardSeatView& outView )

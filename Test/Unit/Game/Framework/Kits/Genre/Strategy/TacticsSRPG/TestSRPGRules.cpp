@@ -52,8 +52,8 @@ namespace sw
         static bool                  setTerrain( SRPGBattlefield& self, const int2& cell, const hashed_string& terrainID ) { return self.setTerrain( cell, terrainID ); }
         static bool                  collectMapCells( const SRPGBattlefield& self, int32 unitIndex, int32 weaponIndex, const int2& aimCell, vector<int2>& outListCell ) { return self.collectMapCells( unitIndex, weaponIndex, aimCell, outListCell ); }
         static const SRPGTerrainDef* findTerrainAt( const SRPGBattlefield& self, const int2& cell ) { return self.findTerrainAt( cell ); }
-        static int32                 computeAptitude( const SRPGBattlefield& self, const SRPGUnit& unit, const int2& cell ) { return self.computeAptitude( unit, cell ); }
-        static SRPGWeaponStatus      computeForecast( const SRPGBattlefield& self, int32 attackerIndex, int32 weaponIndex, int32 defenderIndex, SRPGForecast& outForecast ) { return self.computeForecast( attackerIndex, weaponIndex, defenderIndex, outForecast ); }
+        static int32                 computeAptitude( const SRPGBattlefield& self, const SRPGBattlefield::Unit& unit, const int2& cell ) { return self.computeAptitude( unit, cell ); }
+        static SRPGWeaponStatus      computeForecast( const SRPGBattlefield& self, int32 attackerIndex, int32 weaponIndex, int32 defenderIndex, SRPGBattlefield::Forecast& outForecast ) { return self.computeForecast( attackerIndex, weaponIndex, defenderIndex, outForecast ); }
         static optional<int32>       findCounterWeapon( const SRPGBattlefield& self, int32 defenderIndex, int32 attackerIndex, const int2& attackerCell ) { return self.findCounterWeapon( defenderIndex, attackerIndex, attackerCell ); }
     };
 } // namespace sw
@@ -187,7 +187,7 @@ namespace
             return count;
         }
 
-        sw::SRPGUnit& unit( int32 index ) { return *_field->getMutableUnit( index ); }
+        sw::SRPGBattlefield::Unit& unit( int32 index ) { return *_field->getMutableUnit( index ); }
 
         /**
          * @brief 유닛 하나인 1x1 전장의 상태를 읽습니다. 형식이 맞으면 결과는 값의 범위만 가른다.
@@ -200,7 +200,7 @@ namespace
             const sw::expected<int32> unitIndex = source.addUnit( "dummy", "rookie", sw::kPlayerTeam, sw::int2{ 0, 0 } );
             if ( unitIndex.has_value() == false )
                 return false; // 맞는 값을 읽는 첫 검사가 드러낸다
-            sw::SRPGUnit& broken = *source.getMutableUnit( *unitIndex );
+            sw::SRPGBattlefield::Unit& broken = *source.getMutableUnit( *unitIndex );
             broken._hp           = hp;
             broken._en           = en;
             broken._morale       = morale;
@@ -331,7 +331,7 @@ SW_TEST_CASE_F( SRPGRulesTest, WeaponStatusAndForecastRefusals )
     const int32   ally       = place( "dummy", sw::kPlayerTeam, sw::int2{ 0, 1 } ).value();
     const int32   closeFoe   = place( "dummy", sw::kEnemyTeam, sw::int2{ 1, 0 } ).value();
     const int32   distantFoe = place( "dummy", sw::kEnemyTeam, sw::int2{ 7, 7 } ).value();
-    sw::SRPGUnit& shooter    = unit( attacker );
+    sw::SRPGBattlefield::Unit& shooter    = unit( attacker );
 
     SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidWeapon, _field->computeWeaponStatus( shooter, 9, false ) );
     SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidWeapon, _field->computeWeaponStatus( shooter, -1, false ) );
@@ -349,7 +349,7 @@ SW_TEST_CASE_F( SRPGRulesTest, WeaponStatusAndForecastRefusals )
     SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::NotAfterMove, _field->computeWeaponStatus( shooter, 2, true ) );
 
     shooter._en = 100;
-    sw::SRPGForecast forecast;
+    sw::SRPGBattlefield::Forecast forecast;
     SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidTarget, sw::SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 0, ally, forecast ) ); // 아군
     SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidTarget, sw::SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 0, 99, forecast ) );
     SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidTarget, sw::SRPGBattlefieldTestAccess::computeForecast( *_field, 99, 0, closeFoe, forecast ) );
@@ -488,7 +488,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CounterAttack )
     SW_EXPECT_EQUAL( sw::SRPGStrikeRole::Counter, result._listStrike[1]._role );
     SW_EXPECT_EQUAL( 1500, unit( attacker )._hp );
 
-    sw::SRPGForecast forecast;
+    sw::SRPGBattlefield::Forecast forecast;
     (void)sw::SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 2, distant, forecast ); // long: 사거리 안, 상대의 무기는 닿지 않는다
     SW_EXPECT_FALSE( forecast._counter.isValid() );
 }
@@ -509,7 +509,7 @@ SW_TEST_CASE_F( SRPGRulesTest, SupportDefense )
     unit( fragile )._hp = 1125; // 크리티컬 1125 에 쓰러진다
     unit( guard )._hp   = 2500;
 
-    sw::SRPGForecast forecast;
+    sw::SRPGBattlefield::Forecast forecast;
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, sw::SRPGBattlefieldTestAccess::computeForecast( *_field, first, 0, target, forecast ) );
     SW_EXPECT_TRUE( forecast._supportDefender == guard );
     SW_EXPECT_EQUAL( guard, forecast._attack._defender );
@@ -573,7 +573,7 @@ SW_TEST_CASE_F( SRPGRulesTest, SyncAttack )
     unit( target )._hp           = 100000;
     unit( partner )._listAmmo[0] = 1;
 
-    sw::SRPGForecast forecast;
+    sw::SRPGBattlefield::Forecast forecast;
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, sw::SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 0, target, forecast ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), forecast._listSync.size() );
     SW_EXPECT_EQUAL( partner, forecast._listSync[0]._attacker );

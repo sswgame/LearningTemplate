@@ -301,7 +301,7 @@ namespace sw
         const int32 cost   = bSharp ? ( mine._stamina + 1 ) / 2 : mine._stamina;
         if ( pFarm->tryUseStamina( cost ) == false )
             return false;
-        const optional<FarmRockHit> hit = _state.hitRock( *_pLife, day, _seed );
+        const optional<FarmLifeState::RockHit> hit = _state.hitRock( *_pLife, day, _seed );
         if ( hit.has_value() == false )
             return false;
         (void)bag.addItem( hit->_ore, count ); // 위에서 자리를 봤다

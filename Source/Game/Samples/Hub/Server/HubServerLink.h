@@ -42,17 +42,6 @@ namespace sw
         uint64 _publishCount{ 0 };  ///< 복제기에 올린 복제 객체 갱신(`setNetObject`) — 바뀐 복제 객체만 센다
     };
 
-    /** @brief 복제기에 마지막으로 올린 복제 객체 값입니다. 같으면 다시 올리지 않습니다(언리얼 Push Model · Iris 의 더티 표시 자리). */
-    struct HubPublishedNetObject
-    {
-        AbsolutePosition _position{};
-        int32            _stateValue{ 0 };
-        NetObjectTypeID  _typeID; ///< 기본값이 없다 — 집합체 초기화의 셋째 값으로 받는다
-
-        bool operator==( const HubPublishedNetObject& other ) const { return _position._value == other._position._value && _stateValue == other._stateValue && _typeID == other._typeID; }
-        bool operator!=( const HubPublishedNetObject& other ) const { return ( *this == other ) == false; }
-    };
-
     /**
      * @class HubServerLink
      * @brief 서버 쪽입니다. 허브 규칙 · 원격 호출 · MMO 복제 · 진행 저장을 묶습니다. 라우터에는 사건만 받는 처리기로 달린다(게임 영역, 마스크 0).
@@ -96,6 +85,17 @@ namespace sw
         [[nodiscard]] Subscription registerEquipment( uint32 avatarID, int32 connectionID, CharacterEquipmentComponent& equipment ) override;
 
     private:
+        /** @brief 복제기에 마지막으로 올린 복제 객체 값입니다. 같으면 다시 올리지 않습니다(언리얼 Push Model · Iris 의 더티 표시 자리). */
+        struct PublishedNetObject
+        {
+            AbsolutePosition _position{};
+            int32            _stateValue{ 0 };
+            NetObjectTypeID  _typeID; ///< 기본값이 없다 — 집합체 초기화의 셋째 값으로 받는다
+
+            bool operator==( const PublishedNetObject& other ) const { return _position._value == other._position._value && _stateValue == other._stateValue && _typeID == other._typeID; }
+            bool operator!=( const PublishedNetObject& other ) const { return ( *this == other ) == false; }
+        };
+
         friend struct HubServerLinkTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /** @brief 라우터에 다는 사건 처리기입니다 — 링크가 창구를 함께 상속하지 않고 멤버로 든다(기반은 하나). 게임 영역 마스크 0 으로 연결 사건만 받는다. */
@@ -178,7 +178,7 @@ namespace sw
         /** @brief 복제 객체(아바타 · 놓인 것) 가운데 지난번 올린 값과 다른 것만 이번 틱 상태로 올립니다. */
         void publishNetObjects();
         /** @brief 복제 객체 하나를 올립니다. 지난번 올린 값과 같으면 아무것도 하지 않습니다. */
-        void publishNetObject( uint32 netObjectID, const HubPublishedNetObject& value, float32 importance );
+        void publishNetObject( uint32 netObjectID, const PublishedNetObject& value, float32 importance );
         /** @brief 복제 객체를 복제기에서 내립니다. 올린 적이 없으면 아무것도 하지 않습니다. */
         void removePublishedNetObject( uint32 netObjectID );
         /** @brief 아바타 행동 하나의 판정을 알립니다(`HubPlayerController` 의 `Server` 함수 몸이 부른다). */
@@ -201,23 +201,23 @@ namespace sw
         NetEvents       _netEvents;
         BagEvents       _bagEvents;
         PROPERTY( NoSave )
-        RemoteCallServer                             _remoteCalls; ///< 테스트가 개발 구성 칸으로 호출 통계를 읽는다
-        StreamingCellGrid                            _grid;        ///< 복제기보다 먼저 선언한다 — 복제기가 빌려 쓴다
-        MMOReplicator                                _replicator;
-        unordered_map<int32, AdmittedPlayer>         _mapAgent;          ///< 연결 → 들인 접속
-        unordered_map<int32, uint64>                 _mapPendingAccount; ///< 진행을 읽는 중인 연결 → 계정
-        vector<HubProfileLoad>                       _listLoadScratch;
-        vector<uint8>                                _listStateScratch;
-        NetMessageWriter                             _bagWriter;
-        unordered_map<uint32, HubPublishedNetObject> _mapPublished;     ///< 복제 객체 id → 복제기에 마지막으로 올린 값
-        vector<Subscription>                         _listSubscription; ///< 라우터 등록. 처리기들보다 뒤에 선언한다 — 먼저 풀린다
-        HubServerStats                               _stats;
-        Subscription                                 _beforeWithdraw; ///< 저장소가 내려가기 직전의 알림(`flushProfiles`)
-        HubSessionKickServer                         _sessionKick;    ///< 투표 추방 · 세션 재입장 차단(허브 서버에는 방장이 없다)
-        int32                                        _minSessionKickVote;
-        int32                                        _maxSessionKickBan;
-        INetPeers*                                   _pPeers;
-        const NetMessageRouter*                      _pRouter; ///< 월드의 서버 시계(`getWorldClock`)를 읽는다. 서 있는 동안만 있다
-        Countdown                                    _autosaveTimer;
+        RemoteCallServer                          _remoteCalls; ///< 테스트가 개발 구성 칸으로 호출 통계를 읽는다
+        StreamingCellGrid                         _grid;        ///< 복제기보다 먼저 선언한다 — 복제기가 빌려 쓴다
+        MMOReplicator                             _replicator;
+        unordered_map<int32, AdmittedPlayer>      _mapAgent;          ///< 연결 → 들인 접속
+        unordered_map<int32, uint64>              _mapPendingAccount; ///< 진행을 읽는 중인 연결 → 계정
+        vector<HubProfileLoad>                    _listLoadScratch;
+        vector<uint8>                             _listStateScratch;
+        NetMessageWriter                          _bagWriter;
+        unordered_map<uint32, PublishedNetObject> _mapPublished;     ///< 복제 객체 id → 복제기에 마지막으로 올린 값
+        vector<Subscription>                      _listSubscription; ///< 라우터 등록. 처리기들보다 뒤에 선언한다 — 먼저 풀린다
+        HubServerStats                            _stats;
+        Subscription                              _beforeWithdraw; ///< 저장소가 내려가기 직전의 알림(`flushProfiles`)
+        HubSessionKickServer                      _sessionKick;    ///< 투표 추방 · 세션 재입장 차단(허브 서버에는 방장이 없다)
+        int32                                     _minSessionKickVote;
+        int32                                     _maxSessionKickBan;
+        INetPeers*                                _pPeers;
+        const NetMessageRouter*                   _pRouter; ///< 월드의 서버 시계(`getWorldClock`)를 읽는다. 서 있는 동안만 있다
+        Countdown                                 _autosaveTimer;
     };
 } // namespace sw

@@ -66,7 +66,7 @@ namespace sw
         shutdown();
     }
 
-    void LiveOpsLogic::initialize( const LiveOpsDependencies& dependencies )
+    void LiveOpsLogic::initialize( const Dependencies& dependencies )
     {
         SW_ASSERT( dependencies._pStore != nullptr );
         SW_ASSERT( dependencies._eventReloadPeriod > Duration::zero() && dependencies._eventStartGrace > Duration::zero() ); // 설정 읽기가 범위(PROPERTY)를 지켰다. 코드로 만든 값이 틀리면 조립 실수다

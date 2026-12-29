@@ -98,7 +98,7 @@ namespace sw
 
     bool TrainingDummyComponent::resetRecord()
     {
-        _record   = TrainingRecord{};
+        _record   = Record{};
         _sinceHit = 0.0f;
         return true;
     }

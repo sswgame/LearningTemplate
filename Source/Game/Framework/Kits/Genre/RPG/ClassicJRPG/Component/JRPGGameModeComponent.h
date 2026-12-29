@@ -132,26 +132,6 @@ namespace sw
     };
 
     /**
-     * @brief 판이 열린 동안의 규칙 상태 셋(파티 · 걸음 조우 · 전투)입니다. 같은 카탈로그로 한꺼번에 만들어진다.
-     * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 셋은 기본 생성자가 없고 디렉터는 판을 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
-     *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getParty` 등)는 열린 판에서만 부른다(상용 엔진의 "월드가 있어야 게임 상태가 있다" 와 같다).
-     *          전투의 파티 연결은 이 묶음이 옮겨진 뒤에 맺는다(`JRPGBattle::linkParty`).
-     */
-    struct SW_KIT_API JRPGGameState
-    {
-        JRPGParty           _party;
-        JRPGRandomEncounter _walker;
-        JRPGBattle          _battle;
-
-        JRPGGameState( JRPGParty&& party, const JRPGRandomEncounter& walker, JRPGBattle&& battle )
-            : _party{ std::move( party ) }
-            , _walker{ walker }
-            , _battle{ std::move( battle ) }
-        {
-        }
-    };
-
-    /**
      * @class JRPGGameModeComponent
      * @brief 걷기(걸음 조우) ↔ 전투(멤버마다 명령 하나) → 길 끝의 보스 → 승리 · 패배를 명령으로 진행합니다.
      */
@@ -335,6 +315,26 @@ namespace sw
         AbsolutePosition findCameraFocus() const override;
 
     private:
+        /**
+         * @brief 판이 열린 동안의 규칙 상태 셋(파티 · 걸음 조우 · 전투)입니다. 같은 카탈로그로 한꺼번에 만들어진다.
+         * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 셋은 기본 생성자가 없고 디렉터는 판을 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
+         *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getParty` 등)는 열린 판에서만 부른다(상용 엔진의 "월드가 있어야 게임 상태가 있다" 와 같다).
+         *          전투의 파티 연결은 이 묶음이 옮겨진 뒤에 맺는다(`JRPGBattle::linkParty`).
+         */
+        struct SW_KIT_API State
+        {
+            JRPGParty           _party;
+            JRPGRandomEncounter _walker;
+            JRPGBattle          _battle;
+
+            State( JRPGParty&& party, const JRPGRandomEncounter& walker, JRPGBattle&& battle )
+                : _party{ std::move( party ) }
+                , _walker{ walker }
+                , _battle{ std::move( battle ) }
+            {
+            }
+        };
+
         friend struct JRPGGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /** @brief 맨 앞 멤버의 직업 자원입니다. 열린 판에서만 부른다. */
@@ -352,8 +352,8 @@ namespace sw
         class TimingInput;
 
         /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const JRPGGameState& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
-        JRPGGameState&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        const State& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
+        State&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
 
         /** @brief 씬 데이터(영웅 · 지역 · 보스)를 카탈로그로 봅니다. 모르는 id 가 있거나 비었으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateSetup() const;
@@ -485,7 +485,7 @@ namespace sw
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 이 판의 돈(파티가 빌린다) — 결과 값으로만 바탕 판에 나간다
         PROPERTY( CustomSave )
-        optional<JRPGGameState> _run; ///< 비어 있으면 열리지 않은 판이다. `_bag` · `_judge` · `_wallet` 을 빌리므로 그 뒤에 선언한다(먼저 소멸한다)
+        optional<State> _run; ///< 비어 있으면 열리지 않은 판이다. `_bag` · `_judge` · `_wallet` 을 빌리므로 그 뒤에 선언한다(먼저 소멸한다)
         PROPERTY( NoSave )
         vector<JRPGBattleEvent> _listBattleEvent;
         PROPERTY( NoSave )

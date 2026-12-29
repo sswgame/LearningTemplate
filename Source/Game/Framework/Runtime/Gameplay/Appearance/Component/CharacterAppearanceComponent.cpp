@@ -231,9 +231,9 @@ namespace sw
                                              vector<TComponentHandle<MeshSectionComponent>>& inoutListSection, const CatalogKey<CharacterAppearanceDef>& presetID )
             {
                 // 구간을 적지 않은 조각은 조각 전체가 하나다 — 목록을 복사하지 않고 한 칸짜리 대체를 가리킨다.
-                const MeshMergeSectionSelection        fallbackPiece{ hashed_string{}, merge._name, merge._material };
-                const MeshMergeSectionSelection* const pListPiece = merge._listSection.empty() ? &fallbackPiece : merge._listSection.data();
-                const size_t                           pieceCount = merge._listSection.empty() ? 1u : merge._listSection.size();
+                const MeshMergePart::SectionSelection        fallbackPiece{ hashed_string{}, merge._name, merge._material };
+                const MeshMergePart::SectionSelection* const pListPiece = merge._listSection.empty() ? &fallbackPiece : merge._listSection.data();
+                const size_t                                 pieceCount = merge._listSection.empty() ? 1u : merge._listSection.size();
                 while ( inoutListSection.size() > pieceCount )
                 {
                     removeSection( manager, owner, inoutListSection.back(), part._partName, presetID );
@@ -314,7 +314,7 @@ namespace sw
             }
 
             /** @brief 메시에 머티리얼 값을 적용합니다. 메시 전용 인스턴스에 넣고, 없으면 메시의 머티리얼에서 새로 만듭니다. */
-            static void applyParameter( MeshComponent& mesh, const ResolvedMaterialValue& value )
+            static void applyParameter( MeshComponent& mesh, const ResolvedAppearance::MaterialValue& value )
             {
                 MaterialInstance* pInstance = mesh.getOrCreateMaterialInstance(); // 표면 상태와 같은 인스턴스를 나눈다
                 if ( pInstance == nullptr )
@@ -804,9 +804,9 @@ namespace sw
             return hashed_string{};
         for ( const CustomizationParamDef& param : pSchema->_listParameter )
         {
-            const CustomizationValue*     pValue  = values.findValue( param._name );
-            const CustomizationOptionDef* pOption = pValue != nullptr ? param.findOption( pValue->_option ) : nullptr;
-            const bool                    bVoiced = pOption != nullptr && pOption->_voiceSound.empty() == false;
+            const CustomizationValue*               pValue  = values.findValue( param._name );
+            const CustomizationParamDef::OptionDef* pOption = pValue != nullptr ? param.findOption( pValue->_option ) : nullptr;
+            const bool                              bVoiced = pOption != nullptr && pOption->_voiceSound.empty() == false;
             if ( bVoiced && param.isActive( *pSchema, values ) )
                 return pOption->_voiceSound;
         }
@@ -1458,7 +1458,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "CharacterAppearance.AppearanceBodyShapesCould", "Appearance '%#' body shapes '%#' could not be read - the body keeps its proportions", _presetID.c_str(), pBodyPart->_bodyShapes.c_str() );
         }
         vector<BodyShapeValue> listValue;
-        for ( const ResolvedBoneProportion& proportion : resolved._listBoneProportion )
+        for ( const ResolvedAppearance::ResolvedBoneProportion& proportion : resolved._listBoneProportion )
         {
             if ( proportion._owner.empty() == false )
                 continue; // 다른 주인(장비)의 본 비율은 그 주인의 부품이 다룬다
@@ -1848,7 +1848,7 @@ namespace sw
             forEachPartMesh( manager, spawned, clearApplied );
         }
         _listAppliedMaterialName.clear();
-        for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
+        for ( const ResolvedAppearance::MaterialValue& value : resolved._listMaterialValue )
         {
             (void)VectorUtil::addUnique( _listAppliedMaterialName, value._name );
             // 구간을 적은 값은 그 구간을 그리는 메시에만 건다(@p source 는 그 메시가 그리는 원본 구간 이름) — 부품마다, 구간마다 셰이더 효과를 달리한다.
@@ -2221,12 +2221,12 @@ namespace sw
         for ( const RigNamedWeight& shapeMorph : _listShapeMorph )
         {
             bool bDeclared = false;
-            for ( const ResolvedMorph& morph : job._resolved._listMorph )
+            for ( const ResolvedAppearance::Morph& morph : job._resolved._listMorph )
             {
                 bDeclared = bDeclared || ( morph._owner.empty() && morph._name == shapeMorph._name );
             }
             if ( bDeclared == false )
-                job._resolved._listMorph.push_back( ResolvedMorph{ hashed_string{}, shapeMorph._name, shapeMorph._weight } );
+                job._resolved._listMorph.push_back( ResolvedAppearance::Morph{ hashed_string{}, shapeMorph._name, shapeMorph._weight } );
         }
         // 읽기 실패는 데이터 오류다 — 어느 것인지 알리고 원본을 그린다(베이크한 것과 원본이 섞인 차림을 만들지 않는다).
         if ( _fitTablesLoad.hasFailed() )

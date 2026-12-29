@@ -330,7 +330,7 @@ namespace sw
     /**
      * @brief `-gv_stressTestMaterialChurn=N`: 매 프레임 머티리얼 인스턴스 N 개의 값을 무작위로 바꿉니다.
      * @details 색과 러프니스를 흔듭니다. 정적인 벤치는 머티리얼 바이트가 한 번 업로드된 뒤 영원히 그대로여서
-     *          "바뀐 것만 업로드하는" 경로(`GPUMaterialGroupBuffer::_lastBytes` 비교, 인스턴스 CB 재작성,
+     *          "바뀐 것만 업로드하는" 경로(`GPUScene::MaterialGroupBuffer::_lastBytes` 비교, 인스턴스 CB 재작성,
      *          구조 버퍼 재업로드)를 한 번도 실행하지 않습니다. 이 스위치가 그 경로를 매 프레임 실행합니다.
      */
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestMaterialChurn, 0, "프레임당 값을 무작위로 바꿀 머티리얼 인스턴스 수 (0=사용 안 함)", 0, MathUtil::kMaxInt32 );
@@ -1689,7 +1689,7 @@ namespace sw
         return pScene->getObjectManager()->getCameraRegistry().getRegistrySerial();
     }
 
-    FramingInput StressTestScene::captureFramingInput( const Scene* pScene ) const
+    StressTestScene::FramingInput StressTestScene::captureFramingInput( const Scene* pScene ) const
     {
         // 모드마다 그 맞춤 함수가 읽는 값만 채웁니다(나머지는 0). 새 입력을 읽게 되면 FramingInput 에 필드를 더하고 여기서 채웁니다.
         FramingInput input;

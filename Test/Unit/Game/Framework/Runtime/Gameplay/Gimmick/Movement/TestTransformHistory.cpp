@@ -23,7 +23,7 @@ SW_TEST_CASE( TransformHistoryTest, RewindsThePathAndSkipsStandingStill )
     history.record( float3{ 2.0f, 0.0f, 0.0f }, float3{}, step );
     SW_EXPECT_TRUE( history.getRecorded() == step * 3 );
 
-    TransformSample sample{};
+    TransformHistory::Sample sample{};
     SW_EXPECT_TRUE( history.rewind( step, sample ) );
     SW_EXPECT_NEAR( 2.0f, sample._position._x, kTolerance );
     SW_EXPECT_TRUE( history.rewind( step * 2, sample ) );
@@ -40,7 +40,7 @@ SW_TEST_CASE( TransformHistoryTest, DropsOldSamplesBeyondCapacity )
         history.record( float3{ static_cast<float32>( index ), 0.0f, 0.0f }, float3{}, Duration::fromMilliseconds( 250 ) );
     }
     SW_EXPECT_TRUE( history.getRecorded() == Duration::fromSeconds( 1 ) );
-    TransformSample sample{};
+    TransformHistory::Sample sample{};
     SW_EXPECT_TRUE( history.rewind( Duration::fromSeconds( 10 ), sample ) );
     SW_EXPECT_NEAR( 4.0f, sample._position._x, kTolerance );
 }

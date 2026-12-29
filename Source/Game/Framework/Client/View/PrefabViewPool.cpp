@@ -35,7 +35,7 @@ namespace sw
     PrefabViewPool::PrefabViewPool( GameModeViewComponent& view )
         : PrefabViewPool()
     {
-        view.registerViewBatch( GameModeViewBatch::of( *this ) );
+        view.registerViewBatch( GameModeViewComponent::Batch::of( *this ) );
     }
 
     bool PrefabViewPool::show( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& position, const float3& scale, float32 yaw, const SRGBColor& tint )

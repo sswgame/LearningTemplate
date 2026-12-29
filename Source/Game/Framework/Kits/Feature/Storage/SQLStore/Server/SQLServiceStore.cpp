@@ -272,7 +272,7 @@ namespace sw
             };
 
             /** @brief `ServiceStoreJob` 를 풀의 일로 감쌉니다. 맡긴 스레드의 로그 컨텍스트를 저장해 두었다가 워커의 `run` 과 서비스 스레드의 `complete` 에서 다시 적용합니다. */
-            class SQLServiceStoreJob final : public ISQLJob
+            class SQLServiceStoreJob final : public SQLConnectionPool::ISQLJob
             {
             public:
                 SQLServiceStoreJob( unique_ptr<ServiceStoreJob> job, ServiceStoreCommitStats& inoutStats )

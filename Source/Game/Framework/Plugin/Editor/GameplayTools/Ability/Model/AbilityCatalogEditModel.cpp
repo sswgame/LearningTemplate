@@ -37,7 +37,7 @@ namespace sw::editor
         };
     } // namespace
 
-    AbilityCatalogReference::AbilityCatalogReference()
+    AbilityCatalogEditModel::Reference::Reference()
         : _attribute{}
         , _label{}
         , _targetID{}
@@ -137,7 +137,7 @@ namespace sw::editor
                 if ( row._name != getElementName( type ) )
                     continue;
                 const string* pName = row.findAttributeValue( AbilityCatalogEditModelInternal::kArrNameAttribute[type]() );
-                _listEntry.push_back( AbilityCatalogEntry{ pName != nullptr ? *pName : string{}, element, type } );
+                _listEntry.push_back( Entry{ pName != nullptr ? *pName : string{}, element, type } );
                 // 겹친 id 는 처음 것이 남는다(`collectIssues` 가 둘째부터 알린다)
                 _arrMapEntryByID[type].try_emplace( _listEntry.back()._id, static_cast<int32>( _listEntry.size() ) - 1 );
             }
@@ -168,7 +168,7 @@ namespace sw::editor
         // 빈 값(`cost=""`)은 "없음" 을 적은 것이다 — 부모의 값을 지운다. 참조가 아니다.
         if ( tryGetValue( element, attribute, value, bInherited ) == false || value.empty() )
             return;
-        AbilityCatalogReference reference;
+        Reference reference;
         reference._attribute  = string( attribute );
         reference._label      = string( label );
         reference._targetID   = value;
@@ -186,8 +186,8 @@ namespace sw::editor
         const CatalogXMLText& parsed = getDocument().getParsed();
         for ( int32 entryIndex = 0; entryIndex < static_cast<int32>( _listEntry.size() ); ++entryIndex )
         {
-            const AbilityCatalogEntry& entry = _listEntry[static_cast<size_t>( entryIndex )];
-            const CatalogXMLElement&   row   = parsed.getElement( entry._element );
+            const Entry&             entry = _listEntry[static_cast<size_t>( entryIndex )];
+            const CatalogXMLElement& row   = parsed.getElement( entry._element );
             // `_base` 는 같은 종류의 부모 항목이다(항목 상속).
             if ( row.findAttributeValue( DataInheritance::kBaseAttribute ) != nullptr )
                 addReference( entryIndex, entry._element, DataInheritance::kBaseAttribute, "base", entry._type, true );
@@ -230,8 +230,8 @@ namespace sw::editor
                         continue; // 빈 태그
                     // 큐는 가장 가까운 조상 태그의 연출로 간다 — 런타임 `AbilityCatalog::findCue` 와 같이 태그 표의 부모 사슬을 오른다.
                     // 선언되지 않은 태그는 런타임 로더가 거절하니 가리킬 연출이 없다.
-                    AbilityCatalogReference& cue    = _listReference.back();
-                    const optional<TagID>    cueTag = TagRegistry::find( cue._targetID );
+                    Reference&            cue    = _listReference.back();
+                    const optional<TagID> cueTag = TagRegistry::find( cue._targetID );
                     if ( cueTag.has_value() == false )
                         continue;
                     for ( TagID tag = *cueTag; tag.isValid() && cue._target.has_value() == false; tag = TagRegistry::getParent( tag ) )
@@ -245,29 +245,29 @@ namespace sw::editor
 
     void AbilityCatalogEditModel::collectIssues()
     {
-        for ( const AbilityCatalogReference& reference : _listReference )
+        for ( const Reference& reference : _listReference )
         {
             if ( reference._bRequired == SW_FALSE || reference._target.has_value() )
                 continue;
             // 원소 · 칸 이름(type · label)은 데이터 철자라 번역하지 않는다.
-            const AbilityCatalogEntry& from = _listEntry[static_cast<size_t>( reference._from )];
-            _listIssue.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogMissingTarget", TextArgumentList().addText( "type", getElementName( from._type ) ).addText( "id", from._id ).addText( "label", reference._label ).addText( "target", reference._targetID ).addText( "targetType", getElementName( reference._targetType ) ) ),
-                                                       reference._from } );
+            const Entry& from = _listEntry[static_cast<size_t>( reference._from )];
+            _listIssue.push_back( Issue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogMissingTarget", TextArgumentList().addText( "type", getElementName( from._type ) ).addText( "id", from._id ).addText( "label", reference._label ).addText( "target", reference._targetID ).addText( "targetType", getElementName( reference._targetType ) ) ),
+                                         reference._from } );
         }
         // 같은 종류의 id 가 둘이면 뒤의 것이 앞의 것을 덮는다 — 실수로 보이게 둘째부터 알린다.
         for ( int32 entryIndex = 0; entryIndex < static_cast<int32>( _listEntry.size() ); ++entryIndex )
         {
-            const AbilityCatalogEntry& entry = _listEntry[static_cast<size_t>( entryIndex )];
+            const Entry& entry = _listEntry[static_cast<size_t>( entryIndex )];
             if ( entry._id.empty() )
             {
                 const string nameAttribute = AbilityCatalogEditModelInternal::kArrNameAttribute[entry._type]();
-                _listIssue.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryHasNoName", TextArgumentList().addText( "type", getElementName( entry._type ) ).addText( "attribute", nameAttribute ) ), entryIndex } );
+                _listIssue.push_back( Issue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryHasNoName", TextArgumentList().addText( "type", getElementName( entry._type ) ).addText( "attribute", nameAttribute ) ), entryIndex } );
                 continue;
             }
             if ( findEntry( entry._type, entry._id ) != entryIndex )
-                _listIssue.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryListedTwice", TextArgumentList().addText( "type", getElementName( entry._type ) ).addText( "id", entry._id ) ), entryIndex } );
+                _listIssue.push_back( Issue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryListedTwice", TextArgumentList().addText( "type", getElementName( entry._type ) ).addText( "id", entry._id ) ), entryIndex } );
         }
-        for ( const AbilityCatalogIssue& issue : _listIssue )
+        for ( const Issue& issue : _listIssue )
         {
             _listEntry[static_cast<size_t>( issue._entry )]._bHasIssue = true;
         }
@@ -304,7 +304,7 @@ namespace sw::editor
     void AbilityCatalogEditModel::collectIDs( AbilityEntryType type, vector<string>& outListID ) const
     {
         outListID.clear();
-        for ( const AbilityCatalogEntry& entry : _listEntry )
+        for ( const Entry& entry : _listEntry )
         {
             if ( entry._type == type && entry._id.empty() == false )
                 outListID.push_back( entry._id );
@@ -315,7 +315,7 @@ namespace sw::editor
     {
         if ( VectorUtil::isValidIndex( _listReference, reference ) == false )
             return false;
-        const AbilityCatalogReference& target = _listReference[static_cast<size_t>( reference )];
+        const Reference& target = _listReference[static_cast<size_t>( reference )];
         if ( string_view( target._targetID ) == targetID )
             return false;
         const bool bSet = _session.editDocument().setCell( target._element, target._attribute, targetID );
@@ -354,7 +354,7 @@ namespace sw::editor
     expected<int32> AbilityCatalogEditModel::addEntry( AbilityEntryType type )
     {
         if ( type == AbilityEntryType::Count || _session.editDocument().addRow( getElementName( type ) ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the catalog document did not take a new row" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the catalog document did not take a new row" } );
         rebuild();
         // 새 행은 그 종류 표의 끝이다.
         for ( int32 entryIndex = static_cast<int32>( _listEntry.size() ) - 1; entryIndex >= 0; --entryIndex )
@@ -362,14 +362,14 @@ namespace sw::editor
             if ( _listEntry[static_cast<size_t>( entryIndex )]._type == type )
                 return entryIndex;
         }
-        return unexpected( Error{ ErrorType::NotFound, "the new row is not in the rebuilt entry list" } );
+        return unexpected( Error{ Error::Type::NotFound, "the new row is not in the rebuilt entry list" } );
     }
 
     optional<int32> AbilityCatalogEditModel::duplicateEntry( int32 entry )
     {
         if ( VectorUtil::isValidIndex( _listEntry, entry ) == false )
             return nullopt;
-        const AbilityCatalogEntry source = _listEntry[static_cast<size_t>( entry )];
+        const Entry source = _listEntry[static_cast<size_t>( entry )];
         if ( _session.editDocument().duplicateRow( source._element ) == false )
             return nullopt;
         rebuild();
@@ -386,11 +386,11 @@ namespace sw::editor
     {
         if ( VectorUtil::isValidIndex( _listEntry, entry ) == false )
             return false;
-        for ( const AbilityCatalogReference& reference : _listReference )
+        for ( const Reference& reference : _listReference )
         {
             if ( reference._target == entry && reference._bRequired == SW_TRUE )
             {
-                const AbilityCatalogEntry&               user = _listEntry[static_cast<size_t>( reference._from )];
+                const Entry&                             user = _listEntry[static_cast<size_t>( reference._from )];
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "'%#' is used by %# '%#' (%#) - change that first", _listEntry[static_cast<size_t>( entry )]._id, getElementName( user._type ), user._id,
                                           reference._label );

@@ -47,16 +47,16 @@ namespace sw
     {
     }
 
-    ElementReactionResult ElementChart::applyElement( hashed_string& inoutAura, const hashed_string& trigger ) const
+    ElementChart::ReactionResult ElementChart::applyElement( hashed_string& inoutAura, const hashed_string& trigger ) const
     {
-        ElementReactionResult result;
+        ReactionResult result;
         if ( trigger.empty() )
             return result;
         for ( const ElementReactionParams& reaction : _listReaction )
         {
             if ( reaction._aura != inoutAura || reaction._trigger != trigger )
                 continue;
-            result    = ElementReactionResult{ reaction._id, reaction._status, reaction._multiplier };
+            result    = ReactionResult{ reaction._id, reaction._status, reaction._multiplier };
             inoutAura = hashed_string{};
             return result;
         }

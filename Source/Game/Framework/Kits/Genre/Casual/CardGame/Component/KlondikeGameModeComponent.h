@@ -35,7 +35,7 @@ namespace sw
 
         /** @brief 출발 자리 번호입니다. 웨이스트가 0 이고 열 c 는 c + 1 입니다. */
         static constexpr int32 kWasteSource = 0;
-        static constexpr int32 kSourceCount = 1 + KlondikeState::kColumnCount;
+        static constexpr int32 kSourceCount = 1 + KlondikeGame::State::kColumnCount;
 
         explicit KlondikeGameModeComponent( GameObject& owner );
         ~KlondikeGameModeComponent() override;

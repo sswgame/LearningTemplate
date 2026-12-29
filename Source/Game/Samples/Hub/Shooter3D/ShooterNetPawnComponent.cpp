@@ -132,7 +132,7 @@ namespace sw
             static constexpr float32 kEnemyHealthStep = 0.1f;
 
             /** @brief 적 하나의 복제 객체 상태를 씁니다 — 칸은 `ShooterEnemyNetState` 의 선언이다. 자리 · 체력이 복제 범위 밖이면 false 입니다. */
-            [[nodiscard]] static bool writeEnemy( const ShooterEnemyView& view, const HealthReading& health, vector<uint8>& outBytes )
+            [[nodiscard]] static bool writeEnemy( const ShooterGameModeComponent::EnemyView& view, const HealthReading& health, vector<uint8>& outBytes )
             {
                 ShooterEnemyNetState state;
                 state._position       = view._position._value;
@@ -249,7 +249,7 @@ namespace sw
         _pendingStepCount = 0;
         _floorTickOffset.reset();
         _bSeatsReported = SW_FALSE;
-        _matchSave      = ShooterMatchSaveState{};
+        _matchSave      = SaveState{};
         pMovement->setNetDriven( true );
         // 클라이언트가 알리는 서버 틱을 읽는 바닥이 이 틱 뒤에 돌게 한다(바닥 서브틱의 선행 조건).
         ControlSystem* pControl = _session.isClient() ? ControlSystem::find( *getOwner().getManager() ) : nullptr;
@@ -269,8 +269,8 @@ namespace sw
         const bool bServer = _session.isServer();
         _session.stop();
         _sessionKick.close();
-        _matchSave                        = ShooterMatchSaveState{}; // 저장한 상태는 지우지 않는다 — 다음 실행이 잇는다
-        GameObjectManager* const pManager = findMutableManager();    // 아래에서 원격 폰을 지우므로 어차피 쓰기 매니저가 필요하다
+        _matchSave                        = SaveState{};          // 저장한 상태는 지우지 않는다 — 다음 실행이 잇는다
+        GameObjectManager* const pManager = findMutableManager(); // 아래에서 원격 폰을 지우므로 어차피 쓰기 매니저가 필요하다
         if ( bServer && pManager != nullptr )
             MeleeSweepHistory::release( *pManager );
         ControlSystem* pControl = pManager != nullptr ? ControlSystem::find( *pManager ) : nullptr;
@@ -1015,25 +1015,25 @@ namespace sw
         const ShooterGameModeComponent* pGameMode = findGameMode();
         if ( pGameMode != nullptr )
         {
-            for ( const ShooterEnemyView& listed : pGameMode->getEnemyViews() )
+            for ( const ShooterGameModeComponent::EnemyView& listed : pGameMode->getEnemyViews() )
             {
                 // 감독의 목록은 이번 프레임 앞의 자리다 — 누가 있는지만 쓰고 자리 · 자세는 물리가 끝난 지금 읽는다. 복제 상태와 되감기 기록이 같은 한 시점이다.
                 const ShooterEnemyComponent* pEnemy = ShooterEnemyComponent::findOn( manager, listed._object );
                 if ( pEnemy == nullptr || pEnemy->isAlive() == false )
                     continue; // 이 프레임의 앞 걸음에서 쓰러졌다
-                const GameObject& enemyObject                  = pEnemy->getOwner();
-                ShooterEnemyView  view                         = listed;
-                view._position                                 = pEnemy->getPosition();
-                view._yaw                                      = pEnemy->getYaw();
-                view._phase                                    = pEnemy->getPhase();
-                const ShooterBodyMovementComponent* pEnemyBody = enemyObject.getComponent<ShooterBodyMovementComponent>();
-                view._teleportCount                            = pEnemyBody != nullptr ? pEnemyBody->getTeleportCount() : uint8{ 0 };
-                LagRecord& record                              = _listLagScratch.emplace_back();
-                record._position                               = view._position._value;
-                record._radius                                 = view._radius;
-                record._height                                 = view._height;
-                record._netObjectID                            = view._netObjectID;
-                record._teleportCount                          = view._teleportCount;
+                const GameObject&                   enemyObject = pEnemy->getOwner();
+                ShooterGameModeComponent::EnemyView view        = listed;
+                view._position                                  = pEnemy->getPosition();
+                view._yaw                                       = pEnemy->getYaw();
+                view._phase                                     = pEnemy->getPhase();
+                const ShooterBodyMovementComponent* pEnemyBody  = enemyObject.getComponent<ShooterBodyMovementComponent>();
+                view._teleportCount                             = pEnemyBody != nullptr ? pEnemyBody->getTeleportCount() : uint8{ 0 };
+                LagRecord& record                               = _listLagScratch.emplace_back();
+                record._position                                = view._position._value;
+                record._radius                                  = view._radius;
+                record._height                                  = view._height;
+                record._netObjectID                             = view._netObjectID;
+                record._teleportCount                           = view._teleportCount;
                 collectBodyPoses( manager, enemyObject, record._listBody );
                 if ( ShooterNetPawnComponentInternal::writeEnemy( view, pEnemy->getHealthReading(), _bytesScratch ) )
                 {
@@ -1211,7 +1211,7 @@ namespace sw
         _session.getClient().collectVisibleNetObjects( listNetObject );
         for ( const uint32 netObjectID : listNetObject )
         {
-            const optional<NetStateSample<ShooterEnemyNetState>> sample = _session.getClient().sampleState<ShooterEnemyNetState>( netObjectID, HubNetTypeTable::get<ShooterEnemyNetType>() );
+            const optional<ReplicationClient::NetStateSample<ShooterEnemyNetState>> sample = _session.getClient().sampleState<ShooterEnemyNetState>( netObjectID, HubNetTypeTable::get<ShooterEnemyNetType>() );
             if ( sample.has_value() == false )
                 continue;
             const ShooterEnemyNetState& from  = sample->_from;
@@ -1241,8 +1241,8 @@ namespace sw
     {
         const ShooterPlayerComponent* const pSelf = findPlayer();
         // 내 몸을 알기 전에는 남을 가리지 못한다.
-        const bool                                          bRemote = pSelf != nullptr && _session.isClient() && _pawnNetObjectID != 0 && netObjectID != _pawnNetObjectID;
-        const optional<NetStateSample<ShooterPawnNetState>> sample  = bRemote ? _session.getClient().sampleState<ShooterPawnNetState>( netObjectID, HubNetTypeTable::get<ShooterPawnNetType>() ) : nullopt;
+        const bool                                                             bRemote = pSelf != nullptr && _session.isClient() && _pawnNetObjectID != 0 && netObjectID != _pawnNetObjectID;
+        const optional<ReplicationClient::NetStateSample<ShooterPawnNetState>> sample  = bRemote ? _session.getClient().sampleState<ShooterPawnNetState>( netObjectID, HubNetTypeTable::get<ShooterPawnNetType>() ) : nullopt;
         if ( sample.has_value() == false )
             return false;
         const ShooterPawnNetState& from  = sample->_from;
@@ -1459,10 +1459,10 @@ namespace sw
             }
             else
             {
-                const ShooterEnemyView* pView   = VectorUtil::findBy<&ShooterEnemyView::_netObjectID>( pGameMode->getEnemyViews(), past._netObjectID );
-                const GameObject*       pObject = pView != nullptr ? manager.resolveGameObject( pView->_object ) : nullptr;
-                const bool              bMissed = pObject == nullptr || past.mayIntersect( absoluteRay, maxDistance ) == false ||
-                                                  raycastRewoundBodies( manager, *pObject, past, ray, maxDistance, layerMask, _listRewindCastScratch, hit ) == false;
+                const ShooterGameModeComponent::EnemyView* pView   = VectorUtil::findBy<&ShooterGameModeComponent::EnemyView::_netObjectID>( pGameMode->getEnemyViews(), past._netObjectID );
+                const GameObject*                          pObject = pView != nullptr ? manager.resolveGameObject( pView->_object ) : nullptr;
+                const bool                                 bMissed = pObject == nullptr || past.mayIntersect( absoluteRay, maxDistance ) == false ||
+                                                                     raycastRewoundBodies( manager, *pObject, past, ray, maxDistance, layerMask, _listRewindCastScratch, hit ) == false;
                 if ( bMissed )
                     continue;
             }

@@ -23,8 +23,8 @@ namespace sw
             ServiceTTLSweepResult sweep;
             for ( ServiceTTLRule& rule : listRule )
             {
-                ServiceTTLSweepReport    report;
-                const ServiceStoreResult swept = ServiceTTLRule::sweep( connection, rule, now, rule._maxScanPerSweep, rule._maxDeletePerSweep, report );
+                ServiceTTLRule::SweepReport report;
+                const ServiceStoreResult    swept = ServiceTTLRule::sweep( connection, rule, now, rule._maxScanPerSweep, rule._maxDeletePerSweep, report );
                 sweep._deletedCount += report._deletedCount;
                 if ( report._deletedCount > 0 )
                     SW_LOG_INFO_ID( "ServiceTTLMonitor.TTLSweptTableDeleted", "TTL swept table '%#': deleted %# of %# scanned", rule._table.c_str(), report._deletedCount, report._scannedCount );
@@ -68,7 +68,7 @@ namespace sw
         _store.linkStore( &store );
         _pScheduler = &scheduler;
         _listRule   = std::move( listRule );
-        ScheduleDef schedule;
+        ServiceScheduler::ScheduleDef schedule;
         schedule._jobID       = kJobID;
         schedule._type        = ScheduleType::Daily;
         schedule._minuteOfDay = minuteOfDay;

@@ -38,17 +38,6 @@ namespace sw
         Count,
     };
 
-    /** @struct ControlIntentTrack @brief 트랙 하나의 기록입니다. 틱 [_firstTick, _lastTick] 이 고리에 들어 있으며, 고리가 돌면 오래된 틱부터 잊습니다. */
-    struct ControlIntentTrack
-    {
-        KeyedRingBuffer<ControlIntent>  _ring{};
-        hashed_string                   _pawnName{}; ///< 트랙 이름. 폰 트랙이면 폰 오브젝트 이름이고 재생은 이 이름으로 폰을 찾는다
-        TComponentHandle<PawnComponent> _pawn{};     ///< 기록한 폰(폰 트랙이 아니거나 읽은 기록이면 무효)
-        uint32                          _firstTick{ 0 };
-        uint32                          _lastTick{ 0 };
-        ControlIntentTrackType          _type{ ControlIntentTrackType::Pawn };
-    };
-
     /**
      * @class ControlIntentHistory
      * @brief 폰마다 틱 고리 하나를 둡니다. 조종 시스템이 켜진 동안(`ControlSystem::setRecording`) 틱마다 모든 폰의 의도를 넣습니다.
@@ -62,6 +51,17 @@ namespace sw
     class SW_GAME_API ControlIntentHistory
     {
     public:
+        /** @struct Track @brief 트랙 하나의 기록입니다. 틱 [_firstTick, _lastTick] 이 고리에 들어 있으며, 고리가 돌면 오래된 틱부터 잊습니다. */
+        struct Track
+        {
+            KeyedRingBuffer<ControlIntent>  _ring{};
+            hashed_string                   _pawnName{}; ///< 트랙 이름. 폰 트랙이면 폰 오브젝트 이름이고 재생은 이 이름으로 폰을 찾는다
+            TComponentHandle<PawnComponent> _pawn{};     ///< 기록한 폰(폰 트랙이 아니거나 읽은 기록이면 무효)
+            uint32                          _firstTick{ 0 };
+            uint32                          _lastTick{ 0 };
+            ControlIntentTrackType          _type{ ControlIntentTrackType::Pawn };
+        };
+
         static constexpr int32 kDefaultCapacityTicks = 3600; ///< 폰마다 기본 링 버퍼 크기. 60 Hz 로 1 분이다
         static constexpr int32 kMaxTrackCount        = 4096; ///< 파일 하나의 폰 수 상한(깨진 덩이를 큰 할당으로 읽지 않게)
         static constexpr int32 kMaxNameBytes         = 256;  ///< 폰 이름 바이트 상한
@@ -99,7 +99,7 @@ namespace sw
 
         int32 getTrackCount() const { return static_cast<int32>( _listTrack.size() ); }
         /** @brief 트랙 하나를 반환합니다. @p trackIndex 는 0 부터 `getTrackCount` 미만입니다. */
-        const ControlIntentTrack& getTrack( int32 trackIndex ) const { return _listTrack[static_cast<size_t>( trackIndex )]; }
+        const Track& getTrack( int32 trackIndex ) const { return _listTrack[static_cast<size_t>( trackIndex )]; }
         /** @brief 종류가 @p type 이고 이름이 @p name 인 트랙의 인덱스를 반환합니다. 없으면 비어 있습니다. */
         optional<int32> findTrack( ControlIntentTrackType type, const hashed_string& name ) const;
         /** @brief 그 틱의 의도를 반환합니다. 범위 밖이거나 고리가 덮었으면 nullptr 입니다. */
@@ -108,7 +108,7 @@ namespace sw
         [[nodiscard]] bool copyTrack( int32 trackIndex, vector<ControlIntent>& outListIntent ) const;
 
         /** @brief 고리에 남아 있는 가장 이른 틱을 반환합니다. */
-        static uint32 computeOldestTick( const ControlIntentTrack& track );
+        static uint32 computeOldestTick( const Track& track );
 
     private:
         friend struct ControlIntentHistoryTestAccess; ///< 테스트만 비공개 멤버를 본다
@@ -119,7 +119,7 @@ namespace sw
         void reset();
 
     private:
-        vector<ControlIntentTrack>   _listTrack;
+        vector<Track>                _listTrack;
         unordered_map<uint64, int32> _mapComponentIDToTrack; ///< 기록한 폰의 컴포넌트 id 에서 트랙 인덱스로 가는 맵
         int32                        _capacityTicks;
     };

@@ -57,47 +57,6 @@ namespace sw
         NoFreeWorkers,
     };
 
-    /** @brief 거점의 현재 상태입니다. */
-    struct ConquestSite
-    {
-        const ConquestSiteDef* _pDef{ nullptr };
-        float32                _gateHealth{ 0.0f };
-        float32                _wallHealth{ 0.0f };
-        float32                _captureProgress{ 0.0f };
-        int32                  _owner{ kNoTeam };
-        int32                  _captureTeam{ kNoTeam }; ///< 지금 점령 중인 편
-    };
-
-    /** @brief 지은 건물 하나입니다. */
-    struct ConquestBuilding
-    {
-        const ConquestBuildingDef* _pDef{ nullptr };
-        vector<hashed_string>      _listQueue{}; ///< 훈련 대기열이다(비용은 넣을 때 냈다)
-        RateAccumulator            _cycle{};     ///< 생산 주기의 몫(주기 단위, 0 이상 1 미만 — 상태 코덱이 밖의 값 · NaN 을 거절한다)
-        float32                    _trainProgress{ 0.0f };
-        int32                      _siteIndex{ constant::invalid_index::kInt32 };
-        int32                      _workers{ 0 };
-    };
-
-    /** @brief 병사 하나입니다. */
-    struct ConquestUnit
-    {
-        static constexpr uint32 kNoUnit = 0; ///< 병사 번호 없음. 번호는 1 부터 나간다
-
-        const ConquestUnitDef* _pDef{ nullptr };
-        float32                _x{ 0.0f };
-        float32                _health{ 0.0f };
-        Countdown              _attackCooldown{};
-        float32                _holdX{ 0.0f }; ///< 대기 명령을 받은 위치이다
-        float32                _damageDealt{ 0.0f };
-        uint32                 _unitID{ kNoUnit };
-        int32                  _squadSlot{ constant::invalid_index::kInt32 }; ///< 지휘관 부대 안의 슬롯 번호이다(0 은 바로 뒤). 부대가 아니면 -1
-        int32                  _team{ kNoTeam };
-        ConquestOrder          _order{ ConquestOrder::Follow };
-        uint8                  _bAlive{ SW_TRUE };
-        uint8                  _bPlanted{ SW_FALSE }; ///< 사다리가 성벽에 걸쳤다
-    };
-
     /** @brief 지휘관(플레이어)입니다. 부활은 공통 `RespawnFlow`(팀 거점 = 본진, 대기 = `commanderRespawn`)가 정합니다. 체력 상한 · 생사와 부활 단계의 대조는 `ConquestSimulation::isStateConsistent` 가 봅니다. */
     REFLECT()
     struct SW_KIT_API ConquestCommander
@@ -147,7 +106,7 @@ namespace sw
         hashed_string    _id{};
         int32            _value{ 0 }; ///< 양 · 수(병사 번호는 `_unitID`)
         int32            _team{ kNoTeam };
-        optional<uint32> _unitID{}; ///< 병사 번호(`ConquestUnit::_unitID`). 병사와 상관없는 일은 없음
+        optional<uint32> _unitID{}; ///< 병사 번호(`ConquestSimulation::Unit::_unitID`). 병사와 상관없는 일은 없음
     };
 
     /**
@@ -162,6 +121,47 @@ namespace sw
     class SW_KIT_API ConquestSimulation
     {
     public:
+        /** @brief 거점의 현재 상태입니다. */
+        struct Site
+        {
+            const ConquestSiteDef* _pDef{ nullptr };
+            float32                _gateHealth{ 0.0f };
+            float32                _wallHealth{ 0.0f };
+            float32                _captureProgress{ 0.0f };
+            int32                  _owner{ kNoTeam };
+            int32                  _captureTeam{ kNoTeam }; ///< 지금 점령 중인 편
+        };
+
+        /** @brief 지은 건물 하나입니다. */
+        struct Building
+        {
+            const ConquestBuildingDef* _pDef{ nullptr };
+            vector<hashed_string>      _listQueue{}; ///< 훈련 대기열이다(비용은 넣을 때 냈다)
+            RateAccumulator            _cycle{};     ///< 생산 주기의 몫(주기 단위, 0 이상 1 미만 — 상태 코덱이 밖의 값 · NaN 을 거절한다)
+            float32                    _trainProgress{ 0.0f };
+            int32                      _siteIndex{ constant::invalid_index::kInt32 };
+            int32                      _workers{ 0 };
+        };
+
+        /** @brief 병사 하나입니다. */
+        struct Unit
+        {
+            static constexpr uint32 kNoUnit = 0; ///< 병사 번호 없음. 번호는 1 부터 나간다
+
+            const ConquestUnitDef* _pDef{ nullptr };
+            float32                _x{ 0.0f };
+            float32                _health{ 0.0f };
+            Countdown              _attackCooldown{};
+            float32                _holdX{ 0.0f }; ///< 대기 명령을 받은 위치이다
+            float32                _damageDealt{ 0.0f };
+            uint32                 _unitID{ kNoUnit };
+            int32                  _squadSlot{ constant::invalid_index::kInt32 }; ///< 지휘관 부대 안의 슬롯 번호이다(0 은 바로 뒤). 부대가 아니면 -1
+            int32                  _team{ kNoTeam };
+            ConquestOrder          _order{ ConquestOrder::Follow };
+            uint8                  _bAlive{ SW_TRUE };
+            uint8                  _bPlanted{ SW_FALSE }; ///< 사다리가 성벽에 걸쳤다
+        };
+
         REFLECT_BODY();
 
         /**
@@ -214,19 +214,19 @@ namespace sw
         /** @brief 지휘관의 사기 버프를 받는 병사 수를 반환합니다. */
         int32 computeMoraleBuffCount() const;
         /** @brief 플레이어 거점 수를 반환합니다. */
-        int32               computeTerritory() const;
-        const ConquestSite* findSite( const hashed_string& siteID ) const;
+        int32       computeTerritory() const;
+        const Site* findSite( const hashed_string& siteID ) const;
         /** @brief @p x 에서 가장 가까운 플레이어 거점입니다(없으면 nullptr, 같으면 먼저 나온 거점). 건설 명령이 서는 자리를 정한다. */
-        const ConquestSite* findNearestOwnedSite( float32 x ) const;
+        const Site* findNearestOwnedSite( float32 x ) const;
         /** @brief @p unitID 를 훈련하는 플레이어 거점의 건물 중 대기열이 가장 짧은 것의 번호입니다(같으면 먼저 지은 것). 훈련할 곳이 없으면 비어 있다. */
-        optional<int32>                 findTrainerIndex( const hashed_string& unitID ) const;
-        const ConquestUnit*             findUnit( uint32 unitID ) const;
-        int32                           getSquadSize() const;
-        const vector<ConquestSite>&     getSites() const { return _listSite; }
-        const vector<ConquestBuilding>& getBuildings() const { return _listBuilding; }
-        const vector<ConquestUnit>&     getUnits() const { return _listUnit; }
-        const ConquestCommander&        getCommander() const { return _commander; }
-        float32                         getElapsed() const { return _elapsed; }
+        optional<int32>          findTrainerIndex( const hashed_string& unitID ) const;
+        const Unit*              findUnit( uint32 unitID ) const;
+        int32                    getSquadSize() const;
+        const vector<Site>&      getSites() const { return _listSite; }
+        const vector<Building>&  getBuildings() const { return _listBuilding; }
+        const vector<Unit>&      getUnits() const { return _listUnit; }
+        const ConquestCommander& getCommander() const { return _commander; }
+        float32                  getElapsed() const { return _elapsed; }
         /** @brief 판의 결과입니다. 적 거점이 없으면 `Win`, 플레이어 거점이 없으면 `Lose`, 그 전에는 `Ongoing` 입니다. */
         MatchResult getResult() const { return _result; }
 
@@ -264,10 +264,10 @@ namespace sw
         /** @brief @p team 의 병사가 @p x 에서 @p radius 이내에 하나라도 있는지입니다(색인 이분 탐색, 병사 목록을 훑지 않는다). */
         [[nodiscard]] bool            hasUnitWithin( int32 team, float32 x, float32 radius ) const;
         Target                        findNearestTarget( int32 team, float32 x, float32 maxDistance, bool bUnits, bool bStructures ) const;
-        float32                       computeGateX( const ConquestSite& site, int32 attacker ) const;
+        float32                       computeGateX( const Site& site, int32 attacker ) const;
         bool                          isLaddered( int32 siteIndex, int32 attacker ) const;
         float32                       clampMove( int32 team, float32 fromX, float32 toX ) const;
-        float32                       computeFormationX( const ConquestUnit& unit ) const;
+        float32                       computeFormationX( const Unit& unit ) const;
         [[nodiscard]] bool            hasMoraleBuff( int32 team, float32 x ) const;
         float32                       computeMoraleScale( int32 team, float32 x ) const;
         void                          applyAttack( int32 attacker, float32 baseDamage, float32 structureScale, const Target& target, float32& inoutDealt );
@@ -278,11 +278,11 @@ namespace sw
 
     private:
         PROPERTY( CustomSave )
-        vector<ConquestSite> _listSite;
+        vector<Site> _listSite;
         PROPERTY( CustomSave )
-        vector<ConquestBuilding> _listBuilding;
+        vector<Building> _listBuilding;
         PROPERTY( CustomSave )
-        vector<ConquestUnit> _listUnit;
+        vector<Unit> _listUnit;
         PROPERTY( NoSave )
         NotificationBuffer<ConquestEvent> _eventBuffer;
         PROPERTY( NoSave )

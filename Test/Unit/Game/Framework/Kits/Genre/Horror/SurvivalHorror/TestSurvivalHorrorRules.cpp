@@ -1374,13 +1374,13 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterVictory )
     SW_REQUIRE_TRUE( encounter.initialize( _monster, { makeInvestigator( 1 ) }, 7u, 1 ) );
     SW_EXPECT_TRUE( encounter.getState() == MatchResult::Ongoing );
 
-    const SurvivalHorrorTurnResult first = encounter.playNextTurn();
+    const SurvivalHorrorEncounter::TurnResult first = encounter.playNextTurn();
     SW_EXPECT_EQUAL( 1, first._combatantID );
     SW_EXPECT_EQUAL( 2, first._horrorSuccesses );
     SW_EXPECT_EQUAL( 2, first._combatSuccesses );
     SW_EXPECT_EQUAL( 1, readMonsterToughness( encounter ) );
 
-    const SurvivalHorrorTurnResult second = encounter.playNextTurn();
+    const SurvivalHorrorEncounter::TurnResult second = encounter.playNextTurn();
     SW_EXPECT_EQUAL( SurvivalHorrorEncounter::kMonsterCombatantID, second._combatantID );
     SW_EXPECT_EQUAL( 1, second._targetID );
     SW_EXPECT_EQUAL( 1, second._healthLoss );
@@ -1408,7 +1408,7 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterMonsterTargetsWeakestUntilDefeat )
     SurvivalHorrorEncounter encounter;
     SW_REQUIRE_TRUE( encounter.initialize( _monster, { slowerA, slowerB }, 7u, 6 ) );
 
-    const SurvivalHorrorTurnResult first = encounter.playNextTurn();
+    const SurvivalHorrorEncounter::TurnResult first = encounter.playNextTurn();
     SW_EXPECT_EQUAL( SurvivalHorrorEncounter::kMonsterCombatantID, first._combatantID );
     SW_EXPECT_EQUAL( 3, first._targetID ); // 체력이 같으면 번호가 작은 쪽이다
     SW_EXPECT_EQUAL( 2, first._healthLoss );
@@ -1439,7 +1439,7 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterHorrorBreaksInvestigator )
     SurvivalHorrorEncounter encounter;
     SW_REQUIRE_TRUE( encounter.initialize( _monster, { investigator }, 7u, 1 ) );
 
-    const SurvivalHorrorTurnResult result = encounter.playNextTurn();
+    const SurvivalHorrorEncounter::TurnResult result = encounter.playNextTurn();
     SW_EXPECT_EQUAL( 0, result._horrorSuccesses );
     SW_EXPECT_EQUAL( 1, result._sanityLoss );
     SW_EXPECT_EQUAL( 0, result._combatSuccesses );
@@ -1485,8 +1485,8 @@ SW_TEST_CASE_F( SurvivalHorrorTest, EncounterStateRoundTrip )
     SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( encounter, restored ) );
     for ( int32 turn = 0; turn < 5; ++turn )
     {
-        const SurvivalHorrorTurnResult expected = encounter.playNextTurn();
-        const SurvivalHorrorTurnResult actual   = restored.playNextTurn();
+        const SurvivalHorrorEncounter::TurnResult expected = encounter.playNextTurn();
+        const SurvivalHorrorEncounter::TurnResult actual   = restored.playNextTurn();
         SW_EXPECT_EQUAL( expected._combatantID, actual._combatantID );
         SW_EXPECT_EQUAL( expected._combatSuccesses, actual._combatSuccesses );
     }

@@ -199,7 +199,7 @@ namespace sw
         PROPERTY( Min = 10.0 )
         float32 _mapSize{ 100.0f };
         PROPERTY( Required )
-        string _draft{}; ///< 밴픽 차례(`DraftRules::parseTurns`). 블라인드면 쓰지 않는다
+        string _draft{}; ///< 밴픽 차례(`DraftState::Rules::parseTurns`). 블라인드면 쓰지 않는다
         PROPERTY( Min = 0.1 )
         float32 _draftTime{ 20.0f };
         PROPERTY()

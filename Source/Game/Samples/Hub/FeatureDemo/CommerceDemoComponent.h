@@ -38,14 +38,6 @@ namespace sw
     class CharacterEquipmentComponent;
     class ItemCatalog;
 
-    /** @brief 창구 화면의 한 줄입니다. */
-    struct CommerceKioskRow
-    {
-        string    _label{};
-        bool      _bEnabled{ false };
-        BitWriter _command{}; ///< 누르면 낼 명령 호출 바이트(`GameCommandCall`). 누를 수 없는 줄은 비었다
-    };
-
     /**
      * @class CommerceDemoComponent
      * @brief 지갑 하나와 가게 · 바구니 · 계좌 · 창고 · 택배 · 의뢰 · 노점 · 거래소를 든 시연 컴포넌트입니다.
@@ -55,6 +47,14 @@ namespace sw
     class CommerceDemoComponent : public GameModeComponent
     {
     public:
+        /** @brief 창구 화면의 한 줄입니다. */
+        struct KioskRow
+        {
+            string    _label{};
+            bool      _bEnabled{ false };
+            BitWriter _command{}; ///< 누르면 낼 명령 호출 바이트(`GameCommandCall`). 누를 수 없는 줄은 비었다
+        };
+
         REFLECT_BODY();
 
         explicit CommerceDemoComponent( GameObject& owner );
@@ -153,7 +153,7 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool selectKiosk( const hashed_string& type, const hashed_string& place );
         /** @brief 창구의 줄을 다시 만듭니다. 머리 줄은 누를 수 없습니다. */
-        void collectKioskRows( vector<CommerceKioskRow>& outListRow );
+        void collectKioskRows( vector<KioskRow>& outListRow );
         /** @brief 지금 창구의 @p row 번째 줄을 누릅니다(화면의 줄 단추와 같은 길). 머리 줄이면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool pickRow( int32 row );
@@ -240,7 +240,7 @@ namespace sw
         template <typename... TArgs>
         void addCommandRow( string label, const utf8* pFunction, const TArgs&... args )
         {
-            CommerceKioskRow row{ std::move( label ) };
+            KioskRow row{ std::move( label ) };
             row._bEnabled = GameCommandCall::write( row._command, pFunction, args... );
             _listCounterRow.push_back( std::move( row ) );
         }
@@ -397,7 +397,7 @@ namespace sw
         PROPERTY( NoSave )
         hashed_string _lastResult;
         PROPERTY( NoSave )
-        vector<CommerceKioskRow> _listCounterRow; ///< 마지막에 만든 창구 줄
+        vector<KioskRow> _listCounterRow; ///< 마지막에 만든 창구 줄
         PROPERTY( NoSave )
         hashed_string _counterType;
         PROPERTY( NoSave )

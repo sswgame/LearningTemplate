@@ -232,7 +232,7 @@ namespace sw::editor
         _tileMapPath.clear();
     }
 
-    void RTSMapViewModel::gather( RTSMapViewState& outState )
+    void RTSMapViewModel::gather( State& outState )
     {
         outState._width  = 0;
         outState._height = 0;

@@ -190,15 +190,6 @@ namespace sw
         RemovedUnloaded,    ///< 실행 계산을 담은 모듈을 내렸다
     };
 
-    /** @brief 이펙트 기록 한 줄입니다. 컴포넌트가 고정 용량 고리로 든다(`AbilitySystemComponent::collectEffectLog`). */
-    struct AbilityEffectLogEntry
-    {
-        hashed_string        _effectID{};   ///< 이펙트 정의 id
-        hashed_string        _sourceName{}; ///< 건 길(`AbilityEffectContext::_sourceName`, 비면 어빌리티 · 코드)
-        float32              _time{ 0.0f }; ///< 컴포넌트 시간(`AbilitySystemComponent::getTime`)
-        AbilityEffectLogType _type{ AbilityEffectLogType::Applied };
-    };
-
     /**
      * @brief 이펙트를 한 번 적용하는 데이터입니다. 정의, 레벨, 컨텍스트, 코드가 넣은 수, 쏜 쪽 어트리뷰트 스냅샷을 담습니다.
      * @details `AbilitySystemComponent::makeOutgoingSpec` 이 만든다. 이때 쏜 쪽 어트리뷰트를 통째로 저장해 두므로(`_mapSourceAttribute`),

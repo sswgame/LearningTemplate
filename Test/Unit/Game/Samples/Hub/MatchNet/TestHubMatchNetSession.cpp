@@ -80,7 +80,7 @@ SW_TEST_CASE( HubMatchNetSessionTest, RaidInputGoesToTheSeatOfItsConnection )
 
     HubMatchNetSession link;
     SW_REQUIRE_TRUE( link.open() );
-    vector<HubRaidMemberInput> listInput;
+    vector<HubMatchNetSession::RaidMemberInput> listInput;
     session.getPeers().setInWorld( 0, true );
     session.getPeers().setInWorld( 1, true );
     receiveSkill( link, 1, 1 ); // 아직 판을 받지 못해 자리가 없다
@@ -135,7 +135,7 @@ SW_TEST_CASE( HubMatchNetSessionTest, LeavingFreesTheRaidSeatAndPendingInputIsBo
     session.getPeers().setInWorld( 0, false );
     link.onPeerLeftWorld( 0 );
     SW_EXPECT_FALSE( link.isRaidMemberSeated( 1 ) );
-    vector<HubRaidMemberInput> listInput;
+    vector<HubMatchNetSession::RaidMemberInput> listInput;
     link.takeRaidInputs( listInput );
     SW_REQUIRE_EQUAL( 1u, listInput.size() );
     SW_EXPECT_TRUE( listInput[0]._member == 2 && listInput[0]._input._skill == 2 );
@@ -173,7 +173,7 @@ SW_TEST_CASE( HubMatchNetSessionTest, SeaInputKeepsItsConnection )
         SW_EXPECT_TRUE( link.receive( NetMessageKey<HubMatchNetSeaInputMessage>{}, context, input ) == NetHandleResult::Handled );
     }
     link.onPeerLeftWorld( 0 );
-    vector<HubSeaCrewInput> listInput;
+    vector<HubMatchNetSession::RemoteSeaInput> listInput;
     link.takeSeaInputs( listInput );
     SW_REQUIRE_EQUAL( 2u, listInput.size() );
     SW_EXPECT_TRUE( listInput[0]._connection == 1 && listInput[0]._bLeft == SW_FALSE && listInput[0]._input._walkX == 1.0f );

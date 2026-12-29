@@ -468,12 +468,12 @@ namespace sw
 
     void CinematicActionDemoComponent::updateWeapon( GameSeconds frameTime, const float3& hand )
     {
-        vector<ReturningWeaponTarget> listTarget;
+        vector<ReturningWeapon::Target> listTarget;
         for ( size_t index = 0; index < _listEnemyName.size(); ++index )
         {
             if ( _listHealth[index] <= 0.0f )
                 continue;
-            ReturningWeaponTarget target;
+            ReturningWeapon::Target target;
             target._position = CinematicActionDemoComponentInternal::readPosition( findByName( _listEnemyName[index] ) ) + float3{ 0.0f, CinematicActionDemoComponentInternal::kHandHeight, 0.0f };
             target._radius   = CinematicActionDemoComponentInternal::kEnemyRadius;
             target._id       = static_cast<uint32>( index );
@@ -482,17 +482,17 @@ namespace sw
         const GameObject* pBarrel = findByName( _barrelName );
         if ( pBarrel != nullptr )
         {
-            ReturningWeaponTarget target;
+            ReturningWeapon::Target target;
             target._position = CinematicActionDemoComponentInternal::readPosition( pBarrel ) + float3{ 0.0f, CinematicActionDemoComponentInternal::kHandHeight, 0.0f };
             target._radius   = CinematicActionDemoComponentInternal::kEnemyRadius;
             target._id       = static_cast<uint32>( _listEnemyName.size() );
             listTarget.push_back( target );
         }
 
-        const bool                 bWasCharged = _weapon.isCharged();
-        vector<ReturningWeaponHit> listHit;
+        const bool                   bWasCharged = _weapon.isCharged();
+        vector<ReturningWeapon::Hit> listHit;
         _weapon.step( _weaponRules, frameTime, hand, listTarget, listHit );
-        for ( const ReturningWeaponHit& hit : listHit )
+        for ( const ReturningWeapon::Hit& hit : listHit )
         {
             const float32 modScale = _modCount > 0 ? _modDamageScale : 1.0f;
             if ( hit._targetID >= _listEnemyName.size() )
@@ -620,14 +620,14 @@ namespace sw
 
     void CinematicActionDemoComponent::updateListen( GameSeconds frameTime, const float3& listener )
     {
-        vector<ListenModeSource> listSource;
+        vector<ListenMode::Source> listSource;
         for ( size_t index = 0; index < _listEnemyName.size(); ++index )
         {
             const GameObject*                pEnemy  = findByName( _listEnemyName[index] );
             const AIStimulusSourceComponent* pSource = pEnemy != nullptr ? pEnemy->getComponent<AIStimulusSourceComponent>() : nullptr;
             if ( pSource == nullptr || _listHealth[index] <= 0.0f )
                 continue;
-            ListenModeSource source;
+            ListenMode::Source source;
             source._position    = CinematicActionDemoComponentInternal::readPosition( pEnemy );
             source._noiseRadius = pSource->getNoiseRadius();
             source._id          = static_cast<uint32>( index );

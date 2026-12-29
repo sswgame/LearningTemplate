@@ -49,9 +49,9 @@ namespace sw
         _lostTrust += penalty;
     }
 
-    DialogueChapterStats DialogueRecord::computeStats() const
+    DialogueRecord::ChapterStats DialogueRecord::computeStats() const
     {
-        DialogueChapterStats stats;
+        ChapterStats stats;
         for ( const DialogueChoiceRecord& choice : _listChoice )
         {
             ++stats._choiceCount;

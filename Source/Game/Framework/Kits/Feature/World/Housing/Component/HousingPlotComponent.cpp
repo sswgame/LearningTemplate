@@ -179,25 +179,25 @@ namespace sw
 
     uint32 HousingPlotComponent::getRoomCount() const
     {
-        vector<HousingRoom> listRoom;
+        vector<HousingLayout::Room> listRoom;
         _layout.computeRooms( listRoom );
         return static_cast<uint32>( listRoom.size() );
     }
 
     uint32 HousingPlotComponent::getBedroomCount() const
     {
-        vector<HousingRoom> listRoom;
+        vector<HousingLayout::Room> listRoom;
         _layout.computeRooms( listRoom );
-        return static_cast<uint32>( ContainerUtil::countIf( listRoom, []( const HousingRoom& room )
+        return static_cast<uint32>( ContainerUtil::countIf( listRoom, []( const HousingLayout::Room& room )
         { return room.hasFunction( HousingFurnitureFunction::Bed ); } ) );
     }
 
     int32 HousingPlotComponent::getBestRoomDecor() const
     {
-        vector<HousingRoom> listRoom;
+        vector<HousingLayout::Room> listRoom;
         _layout.computeRooms( listRoom );
         int32 best = 0;
-        for ( const HousingRoom& room : listRoom )
+        for ( const HousingLayout::Room& room : listRoom )
         {
             best = MathUtil::max( best, room._decor );
         }

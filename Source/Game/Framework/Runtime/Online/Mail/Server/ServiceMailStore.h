@@ -117,16 +117,6 @@ namespace sw
         ServiceRecordUnknownFields _unknownProperties{};
     };
 
-    /** @brief 저장된 우편 하나입니다. */
-    struct ServiceMailRecord
-    {
-        ServiceMailMessage         _message{};
-        string                     _mailKey{};
-        ServiceRecordUnknownFields _unknownProperties{}; ///< 저장 레코드의 모르는 칸 — 고쳐 쓸 때 그대로 돌려 새 빌드가 더한 칸을 지우지 않는다(`ServiceRecordUtil`)
-        uint64                     _version{ 0 };
-        ServiceMailState           _state{ ServiceMailState::Unread };
-    };
-
     /** @brief 보낼 차례인 새 우편 알림 하나입니다. */
     struct ServiceMailNotification
     {
@@ -138,6 +128,16 @@ namespace sw
     /** @brief 우편 넣기와 레코드 형식 함수 모음입니다. 저장소 스레드에서 부릅니다. */
     struct SW_GAME_API ServiceMailStore
     {
+        /** @brief 저장된 우편 하나입니다. */
+        struct Record
+        {
+            ServiceMailMessage         _message{};
+            string                     _mailKey{};
+            ServiceRecordUnknownFields _unknownProperties{}; ///< 저장 레코드의 모르는 칸 — 고쳐 쓸 때 그대로 돌려 새 빌드가 더한 칸을 지우지 않는다(`ServiceRecordUtil`)
+            uint64                     _version{ 0 };
+            ServiceMailState           _state{ ServiceMailState::Unread };
+        };
+
         static const ServiceRecordTable<ServiceMailStoreRecord>&        getMailTable();
         static const ServiceRecordTable<ServiceMailSentRecord>&         getSentTable();
         static const ServiceIndexTable&                                 getExpiryTable();
@@ -180,9 +180,9 @@ namespace sw
         /** @brief 받는 계정 @p accountID 의 우편 키 접두입니다. 계정의 우편함을 열거할 때 넘긴다. */
         static string makeRecipientPrefix( uint64 accountID );
 
-        static ServiceMailStoreRecord encodeRecord( const ServiceMailRecord& record );
+        static ServiceMailStoreRecord encodeRecord( const Record& record );
         /** @brief 받은 레코드를 읽습니다. 깨졌거나 보유자 · 열거가 규칙 밖이면 false 입니다. @p outRecord 의 `_mailKey` 와 `_version` 은 부르는 쪽이 채웁니다. */
-        [[nodiscard]] static bool decodeRecord( const ServiceRecord& raw, ServiceMailRecord& outRecord );
+        [[nodiscard]] static bool decodeRecord( const ServiceRecord& raw, Record& outRecord );
         /**
          * @brief 제목 · 본문 · 보낸이 길이와 첨부(수 상한 · 빈 자산 · 양)가 규칙 안이면 true 입니다. 우편(`isValidMessage`)과 캠페인(`ServiceMailCampaign::stageCreate`)이 같은 규칙을 쓴다.
          * @details 재원 @p fundingHolder 가 발행이면 장비 개체(`LedgerAssetType::ItemInstance`) 첨부는 false 다. 개체는 상태를 적는 발행(`LedgerTransferRequest::_listMintItem`)으로만

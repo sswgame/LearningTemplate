@@ -14,16 +14,16 @@ SW_TEST_FILE_BEGIN( TestAccountTicketSubsystem )
 using namespace sw;
 
 // 비밀번호 칸은 평문 글로 꺼내지지 않는다(로그 서식 · 문자열 칸으로 넘길 수 없다)
-static_assert( std::is_same_v<decltype( AccountTicketParams::_password ), SecretText> );
-static_assert( std::is_convertible_v<decltype( AccountTicketParams::_password ), string_view> == false );
+static_assert( std::is_same_v<decltype( AccountTicketSubsystem::Params::_password ), SecretText> );
+static_assert( std::is_convertible_v<decltype( AccountTicketSubsystem::Params::_password ), string_view> == false );
 
 namespace
 {
     struct TicketConnectTestUtil
     {
-        static AccountTicketParams makeRequest()
+        static AccountTicketSubsystem::Params makeRequest()
         {
-            AccountTicketParams request;
+            AccountTicketSubsystem::Params request;
             request._loginAddress = "127.0.0.1:7000";
             request._loginName    = "alice";
             request._password     = "secret";
@@ -35,7 +35,7 @@ namespace
         }
 
         /** @brief @p request 가 연결 전에 거절되고 이유가 @p pExpectedPart 를 담는지 봅니다. */
-        static void expectRefused( AccountTicketParams request, const utf8* pExpectedPart )
+        static void expectRefused( AccountTicketSubsystem::Params request, const utf8* pExpectedPart )
         {
             AccountTicketSubsystem connector;
             NetConnectCredentials  credentials;
@@ -55,27 +55,27 @@ SW_TEST_CASE( AccountTicketSubsystemTest, IncompleteRequestIsRefused )
 {
     const utf8* const kNeeds = "needs the login address";
     {
-        AccountTicketParams request = Util::makeRequest();
+        AccountTicketSubsystem::Params request = Util::makeRequest();
         request._loginAddress.clear();
         Util::expectRefused( std::move( request ), kNeeds );
     }
     {
-        AccountTicketParams request = Util::makeRequest();
+        AccountTicketSubsystem::Params request = Util::makeRequest();
         request._loginName.clear();
         Util::expectRefused( std::move( request ), kNeeds );
     }
     {
-        AccountTicketParams request = Util::makeRequest();
+        AccountTicketSubsystem::Params request = Util::makeRequest();
         request._password.secureZero();
         Util::expectRefused( std::move( request ), kNeeds );
     }
     {
-        AccountTicketParams request = Util::makeRequest();
+        AccountTicketSubsystem::Params request = Util::makeRequest();
         request._serverID.clear();
         Util::expectRefused( std::move( request ), kNeeds );
     }
     {
-        AccountTicketParams request = Util::makeRequest();
+        AccountTicketSubsystem::Params request = Util::makeRequest();
         request._timeout             = Duration::zero();
         Util::expectRefused( std::move( request ), kNeeds );
     }
@@ -84,7 +84,7 @@ SW_TEST_CASE( AccountTicketSubsystemTest, IncompleteRequestIsRefused )
 /** @brief [AccountTicketSubsystemTest] 로그인 주소는 host:port 여야 한다 — 포트 없는 주소는 이유를 적고 거절한다 */
 SW_TEST_CASE( AccountTicketSubsystemTest, AddressWithoutPortIsRefused )
 {
-    AccountTicketParams request = Util::makeRequest();
+    AccountTicketSubsystem::Params request = Util::makeRequest();
     request._loginAddress        = "not an address";
     Util::expectRefused( std::move( request ), "needs host:port" );
 }
@@ -95,8 +95,8 @@ SW_TEST_CASE( AccountTicketSubsystemTest, AddressWithoutPortIsRefused )
  */
 SW_TEST_CASE( AccountTicketSubsystemTest, MovedRequestKeepsItsOwnPasswordCopyToWipe )
 {
-    AccountTicketParams source = Util::makeRequest();
-    AccountTicketParams moved  = std::move( source );
+    AccountTicketSubsystem::Params source = Util::makeRequest();
+    AccountTicketSubsystem::Params moved  = std::move( source );
     SW_EXPECT_TRUE( moved._password.reveal() == "secret" );
     SW_EXPECT_TRUE( source._password.reveal() == "secret" ); // NOLINT(bugprone-use-after-move) — 옮긴 뒤 원본이 제 사본을 쥐고 있어야 지운다
     source._password.secureZero();
@@ -109,7 +109,7 @@ SW_TEST_CASE( AccountTicketSubsystemTest, ShutdownWithoutConnectionIsSafe )
 {
     AccountTicketSubsystem connector;
     NetConnectCredentials  credentials;
-    AccountTicketParams   request = Util::makeRequest();
+    AccountTicketSubsystem::Params request = Util::makeRequest();
     request._password.secureZero();
     const expected<void> acquired = connector.requestTicket( std::move( request ), credentials );
     connector.shutdown();

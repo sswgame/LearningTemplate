@@ -166,56 +166,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 가게에서 일어난 일 하나입니다. */
-    struct ShopEvent
-    {
-        ENUM()
-        enum class Type : uint8
-        {
-            Bought = 0, ///< 손님이 샀다
-            Sold,       ///< 손님이 팔았다
-            BoughtBack, ///< 손님이 판 것을 되샀다(`buyBack`, WoW `BuybackItem`)
-            Restocked,  ///< 재입고(아이템마다 하나씩)
-        };
-        hashed_string _shopID{};
-        hashed_string _itemID{};
-        int64         _money{ 0 }; ///< 낸 돈이나 받은 돈
-        int32         _count{ 0 };
-        Type          _type{ Type::Bought };
-    };
-
-    /**
-     * @brief 되사기 목록의 판매 하나입니다. 판 조각을 개체 상태(내구도 · 꾸미기 · 뗀 부품)째 들고, 되사면 받은 돈 그대로 돌려받고 조각을 그대로 돌려준다.
-     * @details id 로 다시 넣으면 닳은 장비가 새것이 된다 — 제작 대기열의 꺼낸 재료(`CraftJob::_listUnitInput`)와 같은 모양이다(WoW 의 Buyback 탭, Lyra 는 아이템 인스턴스를 옮긴다).
-     */
-    struct ShopBuybackEntry
-    {
-        vector<InventorySlot> _listPiece{}; ///< 판 조각(`Inventory::takeItem` 이 꺼낸 그대로)
-        hashed_string         _itemID{};
-        int64                 _price{ 0 }; ///< 팔 때 받은 돈이자 되살 때 내는 돈
-    };
-
-    /** @brief 시세가 떨어진 아이템 하나입니다. */
-    struct ShopSellFactor
-    {
-        hashed_string _itemID{};
-        float32       _factor{ 1.0f }; ///< 1 이면 보통
-    };
-
-    /** @brief 가게 하나의 현재 상태입니다. */
-    struct ShopState
-    {
-        vector<ShopBuybackEntry> _listBuyback{}; ///< 되살 수 있는 판매(오래된 것이 앞). 길이는 `ShopDef::_buybackLimit` 까지
-        hashed_string            _shopID{};
-        vector<int32>            _listStockCount{};   ///< `ShopDef::_listStock` 과 같은 순서의 재고(-1 이면 무한)
-        vector<ShopSellFactor>   _listSellFactor{};   ///< 시세가 떨어진 아이템
-        vector<hashed_string>    _listExtraRefused{}; ///< 실행 중에 추가한 "사들이지 않는 분류"
-        float32                  _buyModifier{ 1.0f };
-        float32                  _sellModifier{ 1.0f };
-        int32                    _daysSinceRestock{ 0 };
-        int32                    _dayCount{ 0 }; ///< 지난 날 수. 교체 진열의 회차가 여기서 나온다
-    };
-
     /**
      * @class ShopManager
      * @brief 모든 가게의 재고, 시세, 가격 배율을 관리합니다. 카탈로그 두 개는 소유하지 않고 참조만 하므로 이 객체보다 오래 살아 있어야 합니다.
@@ -226,6 +176,56 @@ namespace sw
     class SW_GAME_API ShopManager
     {
     public:
+        /** @brief 가게에서 일어난 일 하나입니다. */
+        struct Event
+        {
+            ENUM()
+            enum class Type : uint8
+            {
+                Bought = 0, ///< 손님이 샀다
+                Sold,       ///< 손님이 팔았다
+                BoughtBack, ///< 손님이 판 것을 되샀다(`buyBack`, WoW `BuybackItem`)
+                Restocked,  ///< 재입고(아이템마다 하나씩)
+            };
+            hashed_string _shopID{};
+            hashed_string _itemID{};
+            int64         _money{ 0 }; ///< 낸 돈이나 받은 돈
+            int32         _count{ 0 };
+            Type          _type{ Type::Bought };
+        };
+
+        /** @brief 가게 하나의 현재 상태입니다. */
+        struct State
+        {
+            /**
+             * @brief 되사기 목록의 판매 하나입니다. 판 조각을 개체 상태(내구도 · 꾸미기 · 뗀 부품)째 들고, 되사면 받은 돈 그대로 돌려받고 조각을 그대로 돌려준다.
+             * @details id 로 다시 넣으면 닳은 장비가 새것이 된다 — 제작 대기열의 꺼낸 재료(`Crafter::Job::_listUnitInput`)와 같은 모양이다(WoW 의 Buyback 탭, Lyra 는 아이템 인스턴스를 옮긴다).
+             */
+            struct BuybackEntry
+            {
+                vector<InventorySlot> _listPiece{}; ///< 판 조각(`Inventory::takeItem` 이 꺼낸 그대로)
+                hashed_string         _itemID{};
+                int64                 _price{ 0 }; ///< 팔 때 받은 돈이자 되살 때 내는 돈
+            };
+
+            /** @brief 시세가 떨어진 아이템 하나입니다. */
+            struct SellFactor
+            {
+                hashed_string _itemID{};
+                float32       _factor{ 1.0f }; ///< 1 이면 보통
+            };
+
+            vector<BuybackEntry>  _listBuyback{}; ///< 되살 수 있는 판매(오래된 것이 앞). 길이는 `ShopDef::_buybackLimit` 까지
+            hashed_string         _shopID{};
+            vector<int32>         _listStockCount{};   ///< `ShopDef::_listStock` 과 같은 순서의 재고(-1 이면 무한)
+            vector<SellFactor>    _listSellFactor{};   ///< 시세가 떨어진 아이템
+            vector<hashed_string> _listExtraRefused{}; ///< 실행 중에 추가한 "사들이지 않는 분류"
+            float32               _buyModifier{ 1.0f };
+            float32               _sellModifier{ 1.0f };
+            int32                 _daysSinceRestock{ 0 };
+            int32                 _dayCount{ 0 }; ///< 지난 날 수. 교체 진열의 회차가 여기서 나온다
+        };
+
         static constexpr StateFormatDesc kStateFormat{ "SHOP" };
 
         /**
@@ -268,16 +268,16 @@ namespace sw
         ShopResult buyBack( const hashed_string& shopID, int32 buybackIndex, Wallet& wallet, Inventory& inventory, int64* pOutPaid = nullptr );
         /** @brief 하루를 넘깁니다. 시세를 회복하고, 재입고할 때가 되면 재입고합니다. */
         void advanceDay();
-        void pollEvents( vector<ShopEvent>& outListEvent );
+        void pollEvents( vector<Event>& outListEvent );
 
         /** @brief 사는 단가입니다. 가게가 팔지 않는 아이템이면 없음입니다. */
         optional<int32> computeBuyPrice( const hashed_string& shopID, const hashed_string& itemID ) const;
         /** @brief 남은 재고입니다. 무한이면 -1 이고, 진열에 없으면 0 입니다. */
         int32 getStockCount( const hashed_string& shopID, const hashed_string& itemID ) const;
         /** @brief 진열 항목이 열려 있으면 true 입니다. 조건이 없거나 조건 평가가 참일 때 열립니다. */
-        bool             isUnlocked( const ShopStockDef& stock ) const;
-        hashed_string    getCurrency( const hashed_string& shopID ) const;
-        const ShopState* findRuntime( const hashed_string& shopID ) const;
+        bool          isUnlocked( const ShopStockDef& stock ) const;
+        hashed_string getCurrency( const hashed_string& shopID ) const;
+        const State*  findRuntime( const hashed_string& shopID ) const;
 
         /**
          * @brief 가게마다 런타임 상태(가게 id, 재고, 시세, 사들이지 않는 분류, 가격 배율, 재입고 후 지난 날, 지난 날 수, 되사기 목록)를 씁니다. 카탈로그는 생성자가 받은 것이므로 저장하지 않습니다.
@@ -289,17 +289,17 @@ namespace sw
         friend struct ShopManagerTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /** @brief 쓰기용 상태입니다. 공개 `findRuntime` 과 이름을 나눈다 — 같은 이름의 private 비 const 판은 비 const 객체에서 부른 공개 호출을 가로채 clang 이 접근 오류를 냈다. */
-        ShopState*                    findRuntimeMutable( const hashed_string& shopID );
+        State*                        findRuntimeMutable( const hashed_string& shopID );
         [[nodiscard]] optional<int32> findStockIndex( const ShopDef& shop, const hashed_string& itemID ) const;
         /** @brief 꺼낸 조각의 값을 치르고 되사기 목록 · 시세 · 이벤트를 남깁니다. 두 `sell` 의 뒷부분입니다. */
         void settleSale( const hashed_string& shopID, const hashed_string& itemID, int32 count, int64 total, vector<InventorySlot>&& listPiece, Wallet& wallet, int64* pOutReceived );
         /** @brief `buyCart` 의 몸통입니다. 돈은 쓰지 않고 @p inoutBag 에서 재료를 빼고 산 것을 넣습니다. 실패하면 @p inoutBag 은 부르는 쪽이 버리거나 되돌린다. */
         ShopResult applyCart( const hashed_string& shopID, const vector<ItemStack>& listLine, const Wallet& wallet, Inventory& inoutBag, int64& outTotal ) const;
-        bool       isStockOnDisplay( const ShopDef& shop, const ShopState& runtime, int32 stockIndex ) const;
+        bool       isStockOnDisplay( const ShopDef& shop, const State& runtime, int32 stockIndex ) const;
         /** @brief 지금 조건 문맥에서 걸리는 할인 배율입니다(없으면 1). */
         float32 findDiscount( const ShopDef& shop ) const;
         int32   computeBasePrice( const ShopStockDef& stock ) const;
-        bool    isRefused( const ShopDef& shop, const ShopState& runtime, const hashed_string& itemID ) const;
+        bool    isRefused( const ShopDef& shop, const State& runtime, const hashed_string& itemID ) const;
         /**
          * @brief 이 배율로 사는 값이 같은 가게에 되파는 값(시세 1)보다 싼 첫 진열입니다. 없으면 nullptr 입니다.
          * @details 카탈로그 읽기는 배율 비만 본다. 진열 고정 단가(`<Stock price>`)와 실행 중 배율은 아이템 값을 아는 여기서만 견줄 수 있다.
@@ -313,10 +313,10 @@ namespace sw
         int64 computeSellTotal( const hashed_string& shopID, const hashed_string& itemID, int32 count ) const;
 
     private:
-        vector<ShopState>             _listRuntime;
-        NotificationBuffer<ShopEvent> _eventBuffer;
-        const ShopCatalog*            _pShopCatalog;
-        const ItemCatalog*            _pItemCatalog;
-        const GameplayContext*        _pConditionContext;
+        vector<State>             _listRuntime;
+        NotificationBuffer<Event> _eventBuffer;
+        const ShopCatalog*        _pShopCatalog;
+        const ItemCatalog*        _pItemCatalog;
+        const GameplayContext*    _pConditionContext;
     };
 } // namespace sw

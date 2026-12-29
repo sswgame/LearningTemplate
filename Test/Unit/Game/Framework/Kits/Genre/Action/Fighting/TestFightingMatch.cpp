@@ -1129,7 +1129,7 @@ SW_TEST_CASE( FightingTest, CatalogRefusesDuplicateFighterIDs )
     SW_EXPECT_TRUE( FighterCatalogTestAccess::addFighter( catalog, fighter ).has_value() );
     const expected<int32> again = FighterCatalogTestAccess::addFighter( catalog, fighter );
     SW_REQUIRE_FALSE( again.has_value() );
-    SW_EXPECT_TRUE( again.error().type() == ErrorType::AlreadyExists );
+    SW_EXPECT_TRUE( again.error().type() == Error::Type::AlreadyExists );
 }
 
 /**

@@ -56,9 +56,9 @@ namespace sw
     /** @struct KartGhostTestAccess @brief `KartGhost` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct KartGhostTestAccess
     {
-        static KartGhostFrame encodeInput( const KinematicVehicleInput& input, bool bUseItem = false ) { return KartGhost::encodeInput( input, bUseItem ); }
-        static bool           writeFrame( BitWriter& writer, const KartGhostFrame& frame ) { return KartGhost::writeFrame( writer, frame ); }
-        static bool           readFrame( BitReader& reader, KartGhostFrame& outFrame ) { return KartGhost::readFrame( reader, outFrame ); }
+        static KartGhost::Frame encodeInput( const KinematicVehicleInput& input, bool bUseItem = false ) { return KartGhost::encodeInput( input, bUseItem ); }
+        static bool             writeFrame( BitWriter& writer, const KartGhost::Frame& frame ) { return KartGhost::writeFrame( writer, frame ); }
+        static bool             readFrame( BitReader& reader, KartGhost::Frame& outFrame ) { return KartGhost::readFrame( reader, outFrame ); }
     };
 } // namespace sw
 
@@ -178,13 +178,13 @@ namespace
         /** @brief 진행 방향 오른쪽으로 @p offset 만큼 비킨 자리입니다. */
         static sw::float3 makeOffsetPoint( const sw::KartTrack& track, float32 distance, float32 offset )
         {
-            const sw::KartTrackFrame frame = track.sample( distance );
+            const sw::KartTrack::Frame frame = track.sample( distance );
             return sw::float3{ frame._position._x + frame._right._x * offset, frame._position._y, frame._position._z + frame._right._z * offset };
         }
 
         static float32 computeTrackYaw( const sw::KartTrack& track, float32 distance )
         {
-            const sw::KartTrackFrame frame = track.sample( distance );
+            const sw::KartTrack::Frame frame = track.sample( distance );
             return sw::MathUtil::atan2( frame._tangent._x, frame._tangent._z );
         }
 
@@ -253,7 +253,7 @@ namespace
             return count;
         }
 
-        const sw::KartRacer& racer( int32 index ) const { return *_race.findRacer( index ); }
+        const sw::KartRace::Racer& racer( int32 index ) const { return *_race.findRacer( index ); }
 
         /** @brief 경기 최고 랩 타임입니다. 아무도 바퀴를 마치지 않았으면 비어 있습니다. */
         const sw::optional<float32>& raceBestLapTime() const { return sw::test::ReflectedFieldRead::readReference<sw::optional<float32>>( _race, kFieldBestLapTime ); }
@@ -329,10 +329,10 @@ SW_TEST_CASE( KartTrackTest, Projection )
     sw::KartTrack track;
     SW_REQUIRE_TRUE( track.initialize( KartTestUtil::makeRingDef( 3, {} ) ) );
 
-    const sw::KartTrackProjection right = track.project( KartTestUtil::makeOffsetPoint( track, 150.0f, 3.0f ) );
+    const sw::KartTrack::Projection right = track.project( KartTestUtil::makeOffsetPoint( track, 150.0f, 3.0f ) );
     SW_EXPECT_NEAR( 150.0f, right._distance, 1.0f );
     SW_EXPECT_NEAR( 3.0f, right._offset, 0.1f );
-    const sw::KartTrackProjection left = track.project( KartTestUtil::makeOffsetPoint( track, 150.0f, -3.0f ) );
+    const sw::KartTrack::Projection left = track.project( KartTestUtil::makeOffsetPoint( track, 150.0f, -3.0f ) );
     SW_EXPECT_NEAR( -3.0f, left._offset, 0.1f );
     SW_EXPECT_TRUE( track.isOnRoad( KartTestUtil::makeOffsetPoint( track, 150.0f, 5.5f ) ) );
     SW_EXPECT_FALSE( track.isOnRoad( KartTestUtil::makeOffsetPoint( track, 150.0f, 6.5f ) ) );
@@ -761,7 +761,7 @@ SW_TEST_CASE( KartTrackTest, RoadSuppliesWidthAndZoneSpans )
     sw::KartTrack track;
     SW_REQUIRE_TRUE( track.initialize( applied ) );
     SW_EXPECT_NEAR( 9.0f, track.getWidth(), kKartTolerance );
-    const sw::KartTrackFrame frame = track.sample( track.getLength() * 0.72f );
+    const sw::KartTrack::Frame frame = track.sample( track.getLength() * 0.72f );
     SW_EXPECT_NEAR( 0.6f, track.sampleSurface( frame._position._x, frame._position._z )._speedScale, kKartTolerance );
 
     sw::KartTrackDef noRoad = def;
@@ -917,7 +917,7 @@ SW_TEST_CASE( KartAITest, ItemDecisions )
 {
     sw::KartAIDriver driver;
     driver.setSettings( KartTestUtil::makeAISettings() ); // 들고 있는 시간 · 사거리는 설정 칸이다(0.8 초 · 8 초 · 껍질 45 m · 바나나 15 m)
-    sw::KartAIContext context;
+    sw::KartAIDriver::Context context;
     SW_EXPECT_FALSE( driver.shouldUseItem( context ) ); // 아이템 없음
 
     context._bHasItem     = SW_TRUE;
@@ -1012,7 +1012,7 @@ SW_TEST_CASE( KartGhostTest, QuantizesInput )
     input._steer                   = -5.0f;
     input._bDriftHeld              = SW_TRUE;
     input._bJumpPressed            = SW_TRUE;
-    const sw::KartGhostFrame frame = sw::KartGhostTestAccess::encodeInput( input, true );
+    const sw::KartGhost::Frame frame = sw::KartGhostTestAccess::encodeInput( input, true );
     SW_EXPECT_EQUAL( 127, static_cast<int32>( frame._throttle ) );
     SW_EXPECT_EQUAL( -127, static_cast<int32>( frame._steer ) );
     const sw::KartGhostButton kPressed = sw::EnumUtil::setFlag( sw::EnumUtil::setFlag( sw::KartGhostButton::Drift, sw::KartGhostButton::Jump ), sw::KartGhostButton::UseItem );
@@ -1038,21 +1038,21 @@ SW_TEST_CASE( KartGhostTest, QuantizesInput )
  */
 SW_TEST_CASE( KartGhostTest, FrameBits )
 {
-    sw::KartGhostFrame frame;
+    sw::KartGhost::Frame frame;
     frame._throttle = -127;
     frame._steer    = 42;
     frame._buttons  = sw::KartGhostButton::Boost;
     sw::BitWriter writer;
     SW_REQUIRE_TRUE( sw::KartGhostTestAccess::writeFrame( writer, frame ) );
 
-    sw::KartGhostFrame broken;
+    sw::KartGhost::Frame broken;
     broken._throttle = -128;
     sw::BitWriter brokenWriter;
     SW_EXPECT_FALSE( sw::KartGhostTestAccess::writeFrame( brokenWriter, broken ) );
 
     const sw::vector<uint8> bytes = writer.releaseBytes();
     sw::BitReader           reader( bytes.data(), static_cast<int32>( bytes.size() ) );
-    sw::KartGhostFrame      read;
+    sw::KartGhost::Frame    read;
     SW_REQUIRE_TRUE( sw::KartGhostTestAccess::readFrame( reader, read ) );
     SW_EXPECT_EQUAL( -127, static_cast<int32>( read._throttle ) );
     SW_EXPECT_EQUAL( 42, static_cast<int32>( read._steer ) );

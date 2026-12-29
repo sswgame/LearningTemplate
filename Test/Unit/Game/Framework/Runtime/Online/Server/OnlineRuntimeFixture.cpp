@@ -46,8 +46,8 @@ namespace sw::test
     {
         ConfigSubsystem manager;
         if ( sw::ConfigSubsystemTestAccess::loadConfigFromDetachedText<ServerConfig>( manager, string( serverJSON ), "OnlineRuntimeFixture.server" ) == false || sw::ConfigSubsystemTestAccess::loadConfigFromDetachedText<OnlineServerConfig>( manager, string( onlineJSON ), "OnlineRuntimeFixture.online" ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the server or online config text could not be read" } );
-        OnlineServerRuntimeDesc settings;
+            return unexpected( Error{ Error::Type::InvalidArgument, "the server or online config text could not be read" } );
+        OnlineServerRuntime::Desc settings;
         settings._config      = *manager.getConfig<OnlineServerConfig>();
         expected<void> stores = OnlineServerRuntime::resolveStores( *manager.getConfig<ServerConfig>(), settings._config, settings );
         if ( stores.has_value() == false )

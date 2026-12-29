@@ -91,11 +91,11 @@ namespace sw
         FUNCTION( Watch = "KartRacing.Countdown", Tooltip = "Seconds left of the countdown" )
         float32 getCountdown() const { return _race.getCountdown(); }
         FUNCTION( Watch = "KartRacing.SlipstreamCount", Tooltip = "Slipstream boosts given this race" )
-        int32 getSlipstreamCount() const { return sumByRacer( &KartRacer::_slipstreamCount ); }
+        int32 getSlipstreamCount() const { return sumByRacer( &KartRace::Racer::_slipstreamCount ); }
         FUNCTION( Watch = "KartRacing.StartBoostCount", Tooltip = "Karts that got a start boost" )
-        int32 getStartBoostCount() const { return sumByRacer( &KartRacer::_startBoostCount ); }
+        int32 getStartBoostCount() const { return sumByRacer( &KartRace::Racer::_startBoostCount ); }
         FUNCTION( Watch = "KartRacing.SpinBoostCount", Tooltip = "Boosts given by karts touching in an anti-gravity zone" )
-        int32 getSpinBoostCount() const { return sumByRacer( &KartRacer::_spinBoostCount ); }
+        int32 getSpinBoostCount() const { return sumByRacer( &KartRace::Racer::_spinBoostCount ); }
         FUNCTION( Watch = "KartRacing.TopSpeedScale", Tooltip = "Highest rubber-band speed scale of the karts right now (1 = no help)" )
         float32 getTopSpeedScale() const;
         FUNCTION( Watch = "KartRacing.PlayerItem", Tooltip = "Item id the player kart holds (empty text when it holds nothing)" )
@@ -109,7 +109,7 @@ namespace sw
         FUNCTION( Watch = "KartRacing.PlayerEventCount", Tooltip = "Race events of the player kart so far; key: KartRaceEventType name" )
         optional<int32> findPlayerEventCount( const hashed_string& typeName ) const;
         FUNCTION( Watch = "KartRacing.CoinCount", Tooltip = "Coins the karts hold" )
-        int32 getCoinCount() const { return sumByRacer( &KartRacer::_coinCount ); }
+        int32 getCoinCount() const { return sumByRacer( &KartRace::Racer::_coinCount ); }
         FUNCTION( Watch = "KartRacing.GuardHeldCount", Tooltip = "Drivers holding the guard button" )
         int32 getGuardHeldCount() const;
         FUNCTION( Watch = "KartRacing.GhostRunning", Tooltip = "1 while this race runs the saved best run as a ghost" )
@@ -139,7 +139,7 @@ namespace sw
     private:
         int32 countByZone( KartZoneType type ) const;
         /** @brief 차마다의 횟수 칸을 더합니다. */
-        int32 sumByRacer( int32 KartRacer::* pCount ) const;
+        int32 sumByRacer( int32 KartRace::Racer::* pCount ) const;
         bool  isDriving( int32 player ) const;
         /** @brief 지금 카탈로그로 트랙을 풀고 @p outRace 를 열어 차를 모두 세웁니다(출발은 하지 않는다). 열지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool initializeRace( KartRace& outRace );

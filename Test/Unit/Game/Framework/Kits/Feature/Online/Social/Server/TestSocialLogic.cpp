@@ -88,7 +88,7 @@ namespace
             , _service{}
         {
             _router.initialize( _cache );
-            SocialLogicDependencies dependencies;
+            SocialLogic::Dependencies dependencies;
             dependencies._pStore     = &_store;
             dependencies._pRouter    = &_router;
             dependencies._pNameIndex = &_nameIndex;

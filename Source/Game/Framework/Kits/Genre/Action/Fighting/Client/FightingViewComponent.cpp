@@ -225,7 +225,7 @@ namespace sw
         hud.setRatio( hud._opponentMeterRatio, director.computeMeterRatio( FightingGameModeComponent::kOpponent ) );
         if ( turnTeam.has_value() )
         {
-            const DraftTurn&             turn       = *pDraft->findTurn();
+            const DraftState::Turn&      turn       = *pDraft->findTurn();
             const vector<hashed_string>& listChoice = director.getSetup().getChoices();
             const utf8* const            pSide      = *turnTeam == director.getLocalPlayer() ? SW_LOCKEYREF( "Fighting", "SideYour" ) : SW_LOCKEYREF( "Fighting", "SideOpponent" );
             const utf8*                  pAction    = turn._bBan ? SW_LOCKEYREF( "Fighting", "ActionBan" ) : SW_LOCKEYREF( "Fighting", "ActionPick" );

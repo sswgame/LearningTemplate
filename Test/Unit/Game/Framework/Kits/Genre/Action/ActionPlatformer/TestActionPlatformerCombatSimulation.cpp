@@ -416,17 +416,17 @@ SW_TEST_CASE( ActionCombatSimulationTest, FastShotStopsAtTheThinWall )
 {
     sw::PlatformTileMap map;
     SW_REQUIRE_TRUE( map.loadFromDetachedText( "      \n  #   \n      \n", 1.0f, sw::float2{ 0.0f, 0.0f } ) );
-    const sw::optional<sw::PlatformTileHit> right = map.findSolidOnSegment( sw::float2{ 0.5f, 1.5f }, sw::float2{ 5.5f, 1.5f } );
+    const sw::optional<sw::PlatformTileMap::Hit> right = map.findSolidOnSegment( sw::float2{ 0.5f, 1.5f }, sw::float2{ 5.5f, 1.5f } );
     SW_REQUIRE_TRUE( right.has_value() );
     SW_EXPECT_NEAR( 2.0f, right->_position._x, kRigTolerance );
     SW_EXPECT_NEAR( -1.0f, right->_normal._x, kRigTolerance );
-    const sw::optional<sw::PlatformTileHit> down = map.findSolidOnSegment( sw::float2{ 2.5f, 2.5f }, sw::float2{ 2.5f, 0.5f } );
+    const sw::optional<sw::PlatformTileMap::Hit> down = map.findSolidOnSegment( sw::float2{ 2.5f, 2.5f }, sw::float2{ 2.5f, 0.5f } );
     SW_REQUIRE_TRUE( down.has_value() );
     SW_EXPECT_NEAR( 2.0f, down->_position._y, kRigTolerance );
     SW_EXPECT_NEAR( 1.0f, down->_normal._y, kRigTolerance );
     SW_EXPECT_FALSE( map.findSolidOnSegment( sw::float2{ 0.5f, 2.5f }, sw::float2{ 5.5f, 2.5f } ).has_value() );    // 벽 위를 지난다
     SW_EXPECT_FALSE( map.findSolidOnSegment( sw::float2{ 0.5f, 0.5f }, sw::float2{ 0.5f, -500.0f } ).has_value() ); // 아래쪽 밖은 구덩이다
-    const sw::optional<sw::PlatformTileHit> inside = map.findSolidOnSegment( sw::float2{ 2.5f, 1.5f }, sw::float2{ 5.5f, 1.5f } );
+    const sw::optional<sw::PlatformTileMap::Hit> inside = map.findSolidOnSegment( sw::float2{ 2.5f, 1.5f }, sw::float2{ 5.5f, 1.5f } );
     SW_REQUIRE_TRUE( inside.has_value() );
     SW_EXPECT_NEAR( 0.0f, inside->_normal.getLength(), kRigTolerance );
 

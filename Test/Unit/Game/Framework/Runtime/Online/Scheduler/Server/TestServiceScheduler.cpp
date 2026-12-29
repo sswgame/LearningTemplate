@@ -67,9 +67,9 @@ namespace
         void onRun( const ScheduledRun& run ) { _listRun.push_back( run ); }
     };
 
-    ScheduleDef makeDaily( int32 minuteOfDay = 0 )
+    ServiceScheduler::ScheduleDef makeDaily( int32 minuteOfDay = 0 )
     {
-        ScheduleDef definition;
+        ServiceScheduler::ScheduleDef definition;
         definition._jobID       = "daily.reward";
         definition._type        = ScheduleType::Daily;
         definition._minuteOfDay = minuteOfDay;
@@ -85,7 +85,7 @@ namespace
         RunSink               _firstSink;
         RunSink               _secondSink;
 
-        explicit SchedulerFixture( const ScheduleDef& definition = makeDaily() )
+        explicit SchedulerFixture( const ServiceScheduler::ScheduleDef& definition = makeDaily() )
             : _database{}
             , _store{ &_database }
             , _first{}
@@ -196,7 +196,7 @@ SW_TEST_CASE( ServiceSchedulerTest, DailyOccurrence )
 /** @brief [ServiceSchedulerTest] 주간 회차: 요일은 월요일 0 이고, 오늘이 그 요일이어도 시각 전이면 지난주다 */
 SW_TEST_CASE( ServiceSchedulerTest, WeeklyOccurrence )
 {
-    ScheduleDef weekly;
+    ServiceScheduler::ScheduleDef weekly;
     weekly._jobID = "weekly.reset";
     weekly._type  = ScheduleType::Weekly;
 
@@ -214,7 +214,7 @@ SW_TEST_CASE( ServiceSchedulerTest, WeeklyOccurrence )
 /** @brief [ServiceSchedulerTest] 기간은 [시작, 끝) 안에서 시작 시각 하나이고, 간격은 UTC 0 기준 배수다 */
 SW_TEST_CASE( ServiceSchedulerTest, WindowAndIntervalOccurrence )
 {
-    ScheduleDef window;
+    ServiceScheduler::ScheduleDef window;
     window._jobID       = "window.event";
     window._type        = ScheduleType::Window;
     window._windowStart = kNow - Duration::fromMilliseconds( 10 );
@@ -223,7 +223,7 @@ SW_TEST_CASE( ServiceSchedulerTest, WindowAndIntervalOccurrence )
     SW_EXPECT_FALSE( ServiceScheduler::computeLatestOccurrence( window, window._windowEnd ).has_value() );
     SW_EXPECT_FALSE( ServiceScheduler::computeLatestOccurrence( window, window._windowStart - Duration::fromMilliseconds( 1 ) ).has_value() );
 
-    ScheduleDef interval;
+    ServiceScheduler::ScheduleDef interval;
     interval._jobID    = "interval.sweep";
     interval._type     = ScheduleType::Interval;
     interval._interval = 10 * kMinute;
@@ -236,7 +236,7 @@ SW_TEST_CASE( ServiceSchedulerTest, DefinitionRules )
     SW_EXPECT_LOG( "ServiceScheduler.IgnoredScheduledJobInvalid" );
     SW_EXPECT_TRUE( ServiceScheduler::isValidDefinition( makeDaily() ) );
 
-    ScheduleDef bad = makeDaily();
+    ServiceScheduler::ScheduleDef bad = makeDaily();
     bad._jobID      = "Upper/Case";
     SW_EXPECT_FALSE( ServiceScheduler::isValidDefinition( bad ) );
     bad._jobID.clear();
@@ -244,18 +244,18 @@ SW_TEST_CASE( ServiceSchedulerTest, DefinitionRules )
     SW_EXPECT_FALSE( ServiceScheduler::isValidDefinition( makeDaily( 24 * 60 ) ) );
     SW_EXPECT_FALSE( ServiceScheduler::isValidDefinition( makeDaily( -1 ) ) );
 
-    ScheduleDef weekly = makeDaily();
+    ServiceScheduler::ScheduleDef weekly = makeDaily();
     weekly._type       = ScheduleType::Weekly;
     weekly._dayOfWeek  = 7;
     SW_EXPECT_FALSE( ServiceScheduler::isValidDefinition( weekly ) );
 
-    ScheduleDef window  = makeDaily();
+    ServiceScheduler::ScheduleDef window = makeDaily();
     window._type        = ScheduleType::Window;
     window._windowStart = UnixMilliseconds{ 10 };
     window._windowEnd   = UnixMilliseconds{ 10 };
     SW_EXPECT_FALSE( ServiceScheduler::isValidDefinition( window ) );
 
-    ScheduleDef interval = makeDaily();
+    ServiceScheduler::ScheduleDef interval = makeDaily();
     interval._type       = ScheduleType::Interval;
     interval._interval   = kMinute - Duration::fromMilliseconds( 1 );
     SW_EXPECT_FALSE( ServiceScheduler::isValidDefinition( interval ) );
@@ -280,7 +280,7 @@ SW_TEST_CASE( ServiceSchedulerTest, ExactlyOneServerRunsAnOccurrence )
     fixture.poll();
     SW_EXPECT_EQUAL( 0, ServiceSchedulerTestAccess::getPendingJobCount( fixture._first ) );
 
-    const UnixMilliseconds afterLease = kNow + ScheduleDef{}._lease + Duration::fromMilliseconds( 1 );
+    const UnixMilliseconds afterLease = kNow + ServiceScheduler::ScheduleDef{}._lease + Duration::fromMilliseconds( 1 );
     fixture.updateBoth( afterLease );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture._firstSink._listRun.size() );
     SW_EXPECT_TRUE( fixture._secondSink._listRun.empty() );
@@ -301,7 +301,7 @@ SW_TEST_CASE( ServiceSchedulerTest, ExpiredLeaseIsTakenOver )
     fixture.poll();
     SW_EXPECT_TRUE( fixture._secondSink._listRun.empty() );
 
-    const UnixMilliseconds afterLease = kNow + ScheduleDef{}._lease;
+    const UnixMilliseconds afterLease = kNow + ServiceScheduler::ScheduleDef{}._lease;
     fixture._second.update( UnixMilliseconds{ afterLease } );
     fixture.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._secondSink._listRun.size() );
@@ -420,7 +420,7 @@ SW_TEST_CASE( ServiceSchedulerTest, RunRecordsExpireAndLongWindowsAreRefused )
     SW_REQUIRE_EQUAL( 1, fixture._database.countRecords( ServiceScheduler::getTable() ) );
 
     ServiceTTLRule        rule = ServiceScheduler::makeRunTTLRule( Duration::fromSeconds( 1 ) );
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow + Duration::fromMilliseconds( 500 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, fixture._database.countRecords( ServiceScheduler::getTable() ) ); // 아직 기간 안이다
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );
@@ -430,7 +430,7 @@ SW_TEST_CASE( ServiceSchedulerTest, RunRecordsExpireAndLongWindowsAreRefused )
     ServiceScheduler guarded;
     guarded.initialize( fixture._store, 3 );
     guarded.setRunTTL( Duration::fromSeconds( 1 ) );
-    ScheduleDef window;
+    ServiceScheduler::ScheduleDef window;
     window._jobID       = "window.job";
     window._type        = ScheduleType::Window;
     window._windowStart = kNow;
@@ -454,7 +454,7 @@ SW_TEST_CASE( ServiceTTLTest, DeletesOnlyExpired )
     SW_REQUIRE_TRUE( fixture._database.commit( unreadable ) == ServiceStoreResult::Ok );
 
     ServiceTTLRule        rule = fixture.makeRule();
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, report._deletedCount );
     SW_EXPECT_EQUAL( 4, report._scannedCount );
@@ -472,7 +472,7 @@ SW_TEST_CASE( ServiceTTLTest, LimitsResumeFromCursor )
         fixture.put( pKey, kNow - Duration::fromMilliseconds( 2000 ) );
     }
     ServiceTTLRule        rule = fixture.makeRule();
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 2, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, report._deletedCount );
     SW_EXPECT_EQUAL( 2, fixture.count() );
@@ -491,7 +491,7 @@ SW_TEST_CASE( ServiceTTLTest, FailedCommitDoesNotSkipRecords )
     TTLFixture fixture;
     fixture.put( "a", kNow - Duration::fromMilliseconds( 2000 ) );
     ServiceTTLRule        rule = fixture.makeRule();
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     MemoryServiceDatabaseTestAccess::armFault( fixture._database, ServiceStoreFault::RejectCommit );
     SW_EXPECT_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Unavailable );
     SW_EXPECT_EQUAL( 1, fixture.count() );
@@ -506,7 +506,7 @@ SW_TEST_CASE( ServiceTTLTest, InvalidRuleIsRefused )
 {
     TTLFixture            fixture;
     ServiceTTLRule        rule = fixture.makeRule( Duration::zero() );
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_EXPECT_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Invalid );
     rule              = fixture.makeRule();
     rule._pfnReadTime = nullptr;
@@ -527,7 +527,7 @@ SW_TEST_CASE( ServiceTTLTest, IndexExpiresByRange )
     fixture.putIndex( kNow - Duration::fromMilliseconds( 500 ), "c" ); // 색인이 아직 기간 안이다 - 레코드가 오래됐어도 보지 않는다
 
     ServiceTTLRule        rule = fixture.makeIndexRule();
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
     SW_EXPECT_EQUAL( 3, report._scannedCount ); // 기간 안의 줄에서 멈춘다
@@ -553,7 +553,7 @@ SW_TEST_CASE( ServiceTTLTest, IndexGroupExpiresPrefix )
     fixture.putIndex( kNow - Duration::fromMilliseconds( 2000 ), "ch/" );
 
     ServiceTTLRule        rule = fixture.makeIndexRule();
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 1000, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 100, report._deletedCount );
     SW_EXPECT_EQUAL( 2, fixture.count() );
@@ -572,7 +572,7 @@ SW_TEST_CASE( ServiceTTLTest, IndexGroupResumesAfterLimit )
     }
     fixture.putIndex( kNow - Duration::fromMilliseconds( 2000 ), "ch/" );
     ServiceTTLRule        rule = fixture.makeIndexRule();
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 10, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 63, report._deletedCount ); // 한 쪽(쓰기 상한 - 색인 줄)을 지운 뒤 상한에 닿았다
     SW_EXPECT_EQUAL( 1, fixture.countIndex() );
@@ -597,7 +597,7 @@ SW_TEST_CASE( ServiceTTLTest, IndexGroupSplitsWhenStagedWritesOverflow )
     fixture.putIndex( kNow - Duration::fromMilliseconds( 2000 ), "ch/" );
     ServiceTTLRule rule = fixture.makeIndexRule();
     rule._pfnStageErase = &stageCarryPerRecord;
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 1000, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 100, report._deletedCount );
     SW_EXPECT_EQUAL( 0, fixture.count() );
@@ -616,7 +616,7 @@ SW_TEST_CASE( ServiceTTLTest, IndexBackfillsLegacyRecordsOnce )
     rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readLeadingTime>();
     rule._backfillVersion = 0;
 
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 2, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, report._backfilledCount ); // 훑기 상한까지만 - 진행은 저장소에 남는다
     SW_EXPECT_EQUAL( 2, report._deletedCount );
@@ -654,7 +654,7 @@ SW_TEST_CASE( ServiceTTLTest, IndexBackfillSkipsRecordsWhoseIndexKeyIsTooLong )
     rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readLeadingTime>();
     rule._backfillVersion = 0;
 
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
@@ -671,7 +671,7 @@ SW_TEST_CASE( ServiceTTLTest, IndexBackfillRepeatsUntilRolloutWindowEnds )
     rule._backfillVersion = 0;
     rule._backfillRollout = Duration::fromSeconds( 10 );
 
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount );
     SW_EXPECT_EQUAL( 0, fixture.count() );
@@ -700,7 +700,7 @@ SW_TEST_CASE( ServiceTTLTest, IndexBackfillLeavesNewerVersionAlone )
     rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readLeadingTime>();
     rule._backfillVersion = 2;
 
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, kNow, 1, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount ); // 새 판이 한 줄을 넣고 커서를 남겼다
 

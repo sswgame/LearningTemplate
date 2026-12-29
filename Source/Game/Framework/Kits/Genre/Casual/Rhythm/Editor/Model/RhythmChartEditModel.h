@@ -19,16 +19,6 @@
 
 namespace sw::editor
 {
-    /** @brief 채보의 노트 하나입니다(`<Note lane beat [endBeat]>` — 문서 순서). */
-    struct RhythmNoteRow
-    {
-        float32 _beat{ 0.0f };
-        float32 _endBeat{ 0.0f }; ///< 롱노트의 끝 박(탭 노트는 `_beat` 와 같다)
-        int32   _lane{ 0 };
-        int32   _element{ 0 }; ///< `<Note>` 원소 번호
-        bool    _bLong{ false };
-    };
-
     /** @brief 박 하나에 걸리는 빠르기 표지의 종류입니다. 열거자 이름이 `<Chart>` 아래 원소 이름이다. */
     ENUM()
     enum class RhythmTimingType : uint8
@@ -36,14 +26,6 @@ namespace sw::editor
         Bpm,     ///< `<Bpm beat bpm>` — 이 박부터의 빠르기
         Stop,    ///< `<Stop beat seconds>` — 이 박에서 박이 멈추는 길이
         Measure, ///< `<Measure beat beatsPerMeasure>` — 이 박에서 시작하는 마디의 길이
-    };
-
-    /** @brief 빠르기 표지 하나입니다(종류 순, 같은 종류는 문서 순서). */
-    struct RhythmTimingRow
-    {
-        float32          _beat{ 0.0f };
-        int32            _element{ 0 }; ///< 원소 번호
-        RhythmTimingType _type{ RhythmTimingType::Bpm };
     };
 
     /** @brief 채보 시간축이 보이는 박 범위입니다(보기 상태 — 기록하지 않는다). 확대 · 이동은 시간축 위젯의 요청을 받아 여기서 한다. */
@@ -68,14 +50,32 @@ namespace sw::editor
     class RhythmChartEditModel final : public CatalogRuntimeEditModel<RhythmChart>
     {
     public:
+        /** @brief 채보의 노트 하나입니다(`<Note lane beat [endBeat]>` — 문서 순서). */
+        struct NoteRow
+        {
+            float32 _beat{ 0.0f };
+            float32 _endBeat{ 0.0f }; ///< 롱노트의 끝 박(탭 노트는 `_beat` 와 같다)
+            int32   _lane{ 0 };
+            int32   _element{ 0 }; ///< `<Note>` 원소 번호
+            bool    _bLong{ false };
+        };
+
+        /** @brief 빠르기 표지 하나입니다(종류 순, 같은 종류는 문서 순서). */
+        struct TimingRow
+        {
+            float32          _beat{ 0.0f };
+            int32            _element{ 0 }; ///< 원소 번호
+            RhythmTimingType _type{ RhythmTimingType::Bpm };
+        };
+
         /** @brief 탭 노트를 롱노트로 바꿀 때의 길이(박)입니다. */
         static constexpr float32 kNewLongNoteBeats = 1.0f;
 
         explicit RhythmChartEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
 
         /** @brief 런타임 로더가 읽은 채보입니다(마디선 · 판정 수 · 곡 길이). `getLaneCount` 가 0 이면(읽지 못한 문서) 보지 않는다. */
-        const RhythmChart&           getChart() const { return _runtime; }
-        const vector<RhythmNoteRow>& getNoteRows() const { return _listNote; }
+        const RhythmChart&     getChart() const { return _runtime; }
+        const vector<NoteRow>& getNoteRows() const { return _listNote; }
         /** @brief 레인 수입니다. 읽지 못한 문서는 0 입니다. */
         int32  getLaneCount() const { return isRuntimeLoaded() ? _runtime.getLaneCount() : 0; }
         uint32 getLongNoteCount() const;
@@ -100,7 +100,7 @@ namespace sw::editor
         [[nodiscard]] bool setLongNote( uint32 note, bool bLong );
 
         /** @brief 빠르기 표지(변속 · 정지 · 변박)입니다. 번호는 이 목록의 번호다. */
-        const vector<RhythmTimingRow>& getTimingRows() const { return _listTiming; }
+        const vector<TimingRow>& getTimingRows() const { return _listTiming; }
         /** @brief 빠르기 표지 종류의 수입니다. 시간축은 종류마다 한 행을 둔다 — 종류와 그 차례는 모델의 표 하나에서 온다. */
         static uint32 getTimingTypeCount();
         /** @brief 차례 @p index 의 빠르기 표지 종류입니다(@p index 는 `getTimingTypeCount` 보다 작다). */
@@ -137,9 +137,9 @@ namespace sw::editor
         void rebuildRows() override;
 
     private:
-        vector<RhythmNoteRow>   _listNote;           ///< 노트(문서 순서)
-        vector<RhythmTimingRow> _listTiming;         ///< 빠르기 표지(종류 순, 같은 종류는 문서 순서)
-        uint8                   _bPreviewActive : 1; ///< 미리 듣기를 시작했고 아직 끝나지 않았다
-        uint8                   _bPreviewHeard  : 1; ///< 미리 듣기의 음악이 흐르는 것을 한 번이라도 보았다(끝남과 "아직 시작 전" 을 가른다)
+        vector<NoteRow>   _listNote;           ///< 노트(문서 순서)
+        vector<TimingRow> _listTiming;         ///< 빠르기 표지(종류 순, 같은 종류는 문서 순서)
+        uint8             _bPreviewActive : 1; ///< 미리 듣기를 시작했고 아직 끝나지 않았다
+        uint8             _bPreviewHeard  : 1; ///< 미리 듣기의 음악이 흐르는 것을 한 번이라도 보았다(끝남과 "아직 시작 전" 을 가른다)
     };
 } // namespace sw::editor

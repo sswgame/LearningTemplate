@@ -72,7 +72,7 @@ namespace sw::editor
 
     private:
         /** @brief 고른 테이블의 첫 줄입니다. 없으면 nullptr 입니다. */
-        const LootEntryRow* findFirstEntry() const;
+        const LootTableEditModel::Row::EntryRow* findFirstEntry() const;
         /** @brief 이름표 · 값 칸 · 확률 · 몫 막대 한 줄입니다. 새 값을 확정한 프레임이면 @p inoutValue 를 바꾸고 true 입니다. */
         [[nodiscard]] static bool drawShareRow( const utf8* pLabel, const utf8* pMark, float32 dropChance, float32 share, float32& inoutValue );
 
@@ -97,7 +97,7 @@ namespace sw::editor
     {
     }
 
-    const LootEntryRow* LootTablePanel::findFirstEntry() const
+    const LootTableEditModel::Row::EntryRow* LootTablePanel::findFirstEntry() const
     {
         const bool bFound = _selectedTable < getTableCount() && _model.getTableRows()[_selectedTable]._listEntry.empty() == false;
         return bFound ? &_model.getTableRows()[_selectedTable]._listEntry.front() : nullptr;
@@ -105,7 +105,7 @@ namespace sw::editor
 
     bool LootTablePanel::tryGetFirstShare( float32& outValue ) const
     {
-        const LootEntryRow* pEntry = findFirstEntry();
+        const LootTableEditModel::Row::EntryRow* pEntry = findFirstEntry();
         if ( pEntry == nullptr )
             return false;
         outValue = pEntry->_share;
@@ -114,7 +114,7 @@ namespace sw::editor
 
     bool LootTablePanel::tryGetFirstDropChance( float32& outValue ) const
     {
-        const LootEntryRow* pEntry = findFirstEntry();
+        const LootTableEditModel::Row::EntryRow* pEntry = findFirstEntry();
         if ( pEntry == nullptr )
             return false;
         outValue = pEntry->_dropChance;
@@ -159,8 +159,8 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLootTable", "PickTableHint" ) );
             return;
         }
-        const LootTableDef& def = _model.getCatalog().getAt( _selectedTable );
-        const LootTableRow& row = _model.getTableRows()[_selectedTable];
+        const LootTableDef&            def = _model.getCatalog().getAt( _selectedTable );
+        const LootTableEditModel::Row& row = _model.getTableRows()[_selectedTable];
         ImGui::Text( "%s   rolls %d - %d", def._id.c_str(), def._minRolls, def._maxRolls ); // 칸 이름은 데이터 철자다
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdLootTable", "ColumnHint" ) );
 
@@ -168,7 +168,7 @@ namespace sw::editor
         bool                bAlwaysHeader = false;
         for ( uint32 entry = 0; entry < static_cast<uint32>( row._listEntry.size() ); ++entry )
         {
-            const LootEntryRow& item = row._listEntry[entry];
+            const LootTableEditModel::Row::EntryRow& item = row._listEntry[entry];
             if ( item._bAlways && bAlwaysHeader == false )
             {
                 ImGui::SeparatorText( SW_LOCKEY( "EdLootTable", "Always" ) );

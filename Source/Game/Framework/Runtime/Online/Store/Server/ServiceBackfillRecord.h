@@ -3,7 +3,7 @@
  * @brief 판 있는 서버 백필입니다. 진행(판 · 커서 · 끝 표지)을 레코드 한 줄에 두고 쪽 단위로 훑는다.
  * @details 쓰는 곳은 TTL 색인 백필(`ServiceTTLRule`), 판이 오른 탈퇴 훅 다시 돌기(`LoginStoreLogic::replayAccountDeletionHook`), 채팅 귓속말 참여자 색인 백필이다.
  *          진행은 `ServiceBackfillRecord::runPage` 가 읽고 적으며, 예약 회차로 돌리는 서비스 쪽 앞은 `ServiceBackfillJob` 이다.
- *          - 쪽 하나는 `IServiceBackfillStep::runPage` 가 읽는다. 채울 쓰기는 진행 줄과 같은 트랜잭션에 붙이고, 겹쳐 넣어도 같은 줄이어야 한다.
+ *          - 쪽 하나는 `ServiceBackfillRecord::IStep::runPage` 가 읽는다. 채울 쓰기는 진행 줄과 같은 트랜잭션에 붙이고, 겹쳐 넣어도 같은 줄이어야 한다.
  *            스스로 커밋하는 단계(탈퇴 훅)는 멱등이어야 한다. 단계가 Ok 가 아니면 진행을 적지 않아 다음 호출이 같은 쪽부터 다시 돈다.
  *          - 진행 쓰기는 읽은 버전을 조건으로 한다. 서버 둘이 같은 쪽을 돌면 하나가 Conflict 로 진다.
  *          - 판을 올리면 처음부터 다시 훑는다. 진행의 판이 더 높으면 새 빌드가 먼저 돈 것이므로 끝난 것으로 보고 손대지 않는다.
@@ -30,7 +30,6 @@ namespace sw
     template <typename TRecord>
     class ServiceRecordTable;
 
-    class IServiceBackfillStep;
     struct ServiceBackfillReport;
 
     /**
@@ -42,6 +41,8 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = 256 )
+        class IStep;
+
         string _cursor{};
         PROPERTY( Name = "activatedMs" )
         UnixMilliseconds _activated{}; ///< 이 판을 처음 본 시각. 배포 창을 잰다
@@ -60,29 +61,29 @@ namespace sw
          * @return 단계 · 읽기 · 커밋의 결과입니다. 이미 끝난 판이면 읽기 하나로 Ok 이고 `_bDone` 이 참이다.
          */
         [[nodiscard]] static ServiceStoreResult runPage( IServiceStoreConnection& connection, const ServiceRecordTable<ServiceBackfillRecord>& table, string_view progressKey,
-                                                         uint32 version, Duration rollout, UnixMilliseconds now, int32 maxCount, IServiceBackfillStep& step,
+                                                         uint32 version, Duration rollout, UnixMilliseconds now, int32 maxCount, IStep& step,
                                                          ServiceBackfillReport& outReport );
         /** @brief 판 @p version 이 끝났는지 읽습니다. 진행의 판이 더 높아도 끝난 것이고, 진행이 없거나 깨졌으면 끝나지 않은 것이다. */
         [[nodiscard]] static ServiceStoreResult readDone( IServiceStoreConnection& connection, const ServiceRecordTable<ServiceBackfillRecord>& table, string_view progressKey,
                                                           uint32 version, bool& outbDone );
     };
 
-    /** @brief 백필 단계가 쪽 하나를 읽은 결과입니다. */
-    struct ServiceBackfillPage
-    {
-        string _nextCursor{}; ///< 다음 쪽은 이 키 뒤부터 읽는다
-        int32  _scannedCount{ 0 };
-        bool   _bHasMore{ false }; ///< 거짓이면 이 바퀴의 끝에 닿았다
-    };
-
     /** @brief 백필 한 쪽의 일입니다. 저장소 스레드에서 부른다. */
-    class IServiceBackfillStep
+    class ServiceBackfillRecord::IStep
     {
     public:
-        virtual ~IServiceBackfillStep() = default;
+        /** @brief 백필 단계가 쪽 하나를 읽은 결과입니다. */
+        struct Page
+        {
+            string _nextCursor{}; ///< 다음 쪽은 이 키 뒤부터 읽는다
+            int32  _scannedCount{ 0 };
+            bool   _bHasMore{ false }; ///< 거짓이면 이 바퀴의 끝에 닿았다
+        };
+
+        virtual ~IStep() = default;
         /** @brief @p cursor 뒤에서 @p maxCount 개까지 읽고, 채울 쓰기를 @p inoutTransaction 에 붙입니다. 트랜잭션에는 진행 줄 하나가 더 들어간다. */
         [[nodiscard]] virtual ServiceStoreResult runPage( IServiceStoreConnection& connection, string_view cursor, int32 maxCount, ServiceTransaction& inoutTransaction,
-                                                          ServiceBackfillPage& outPage ) = 0;
+                                                          Page& outPage ) = 0;
     };
 
     /** @brief `ServiceBackfillRecord::runPage` 한 번의 결과입니다. */

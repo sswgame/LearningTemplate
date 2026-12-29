@@ -110,7 +110,7 @@ namespace sw
 
         float2                 _move{};                                     ///< x 는 오른쪽, y 는 앞(-1..1, 길이 1 이하). 조종 요 기준이다
         float32                _moveUp{ 0.0f };                             ///< 위(+)와 아래(-). 수영, 비행, 사다리에 쓴다
-        float32                _controlYaw{ 0.0f };                         ///< 라디안, +Z 에서 +X 쪽(`FirstPersonLook` 과 같은 약속)
+        float32                _controlYaw{ 0.0f };                         ///< 라디안, +Z 에서 +X 쪽(`FirstPersonCameraComponent::Look` 과 같은 약속)
         float32                _controlPitch{ 0.0f };                       ///< 라디안, 위가 +
         float32                _arrAnalog[kAnalogCount]{};                  ///< 스키마가 이름을 준 아날로그(가속 페달, 브레이크, 조준 줌 …), -1..1
         uint32                 _buttonDown{ 0 };                            ///< 누르고 있음(비트 = 스키마 순서)

@@ -490,7 +490,7 @@ SW_TEST_CASE( TradeLogicTest, ClosedTradesExpireByRetention )
     SW_EXPECT_EQUAL( 3, world._database.countRecords( TradeStoreLogic::getSessionExpiryTable() ) );
 
     ServiceTTLRule        rule = TradeStoreLogic::makeTTLRule( sw::Duration::fromSeconds( 1 ) );
-    ServiceTTLSweepReport report;
+    ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, rule, kNow + Duration::fromMilliseconds( 500 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 4, world._database.countRecords( TradeStoreLogic::getSessionTable() ) ); // 아직 기간 안이다
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, rule, kNow + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );

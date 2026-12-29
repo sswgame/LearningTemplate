@@ -193,9 +193,9 @@ namespace
         }
     };
     /** @brief 쓰기를 새로 누른 입력입니다. */
-    BattleRoyaleCommand makeUsePress()
+    BattleRoyaleGameModeComponent::Command makeUsePress()
     {
-        BattleRoyaleCommand command;
+        BattleRoyaleGameModeComponent::Command command;
         command._bUsePressed = true;
         return command;
     }
@@ -208,15 +208,15 @@ namespace
     }
 
     /** @brief 입력 하나를 넣고 고정 걸음이 지나도록 돌립니다. */
-    [[nodiscard]] bool press( BattleRoyaleDirectorTest& test, const BattleRoyaleCommand& command )
+    [[nodiscard]] bool press( BattleRoyaleDirectorTest& test, const BattleRoyaleGameModeComponent::Command& command )
     {
         const bool bAccepted = test._pGameMode->submitPlayerInput( command );
         test._manager.update( GameSeconds{ kBattleRoyaleGameModeFrame * 8.0f } );
-        return bAccepted && test._pGameMode->submitPlayerInput( BattleRoyaleCommand{} );
+        return bAccepted && test._pGameMode->submitPlayerInput( BattleRoyaleGameModeComponent::Command{} );
     }
 
     /** @brief 입력 하나를 누른 채 @p frames 프레임을 돌리고, 그동안 조준선이 가장 많이 흔들린 각(라디안)을 돌려줍니다. */
-    float32 holdAim( BattleRoyaleDirectorTest& test, const BattleRoyaleCommand& command, int32 frames )
+    float32 holdAim( BattleRoyaleDirectorTest& test, const BattleRoyaleGameModeComponent::Command& command, int32 frames )
     {
         float32 maxSway = 0.0f;
         SW_EXPECT_TRUE( test._pGameMode->submitPlayerInput( command ) );
@@ -238,7 +238,7 @@ namespace
             return 0.0f;
         game::ScopedGameScope scopedScope( test._scope );
         test._manager.beginPlay();
-        BattleRoyaleCommand command;
+        BattleRoyaleGameModeComponent::Command command;
         command._bViewPressed = true;
         const bool bReady     = runToSkirmish( test ) && test._pGameMode->giveItem( hashed_string( "scifi_rifle" ), 1 ) && press( test, command );
         SW_EXPECT_TRUE( bReady && test._pGameMode->isFirstPerson() );
@@ -259,7 +259,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, ProneViewAndAttachmentSurviveTheState )
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( runToSkirmish( test ) );
-    BattleRoyaleCommand command;
+    BattleRoyaleGameModeComponent::Command command;
     command._bPronePressed = true;
     command._bViewPressed  = true;
     SW_REQUIRE_TRUE( press( test, command ) );
@@ -290,7 +290,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, AimingAndHoldingBreathRaiseTheHitScale )
     const float32 hipScale = test._pGameMode->getLongShotScale();
     SW_EXPECT_TRUE( hipScale < 1.0f );
 
-    BattleRoyaleCommand command;
+    BattleRoyaleGameModeComponent::Command command;
     command._bHoldBreathHeld = true;
     SW_EXPECT_EQUAL( 0.0f, holdAim( test, command, kBattleRoyaleAimFrames ) );
     SW_EXPECT_EQUAL( 0.0f, test._pGameMode->getAimBlend() );
@@ -313,7 +313,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, AimingAndHoldingBreathRaiseTheHitScale )
     Archive written;
     test._pGameMode->writeState( written );
     vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
-    (void)holdAim( test, BattleRoyaleCommand{}, kBattleRoyaleAimFrames );
+    (void)holdAim( test, BattleRoyaleGameModeComponent::Command{}, kBattleRoyaleAimFrames );
     SW_EXPECT_EQUAL( 0.0f, test._pGameMode->getAimBlend() );
     SW_EXPECT_NEAR( hipScale, test._pGameMode->getLongShotScale(), 1.0e-3f );
     sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
@@ -332,11 +332,11 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, ScopeSlowsTheAim )
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( runToSkirmish( test ) );
     SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "scifi_rifle" ), 1 ) );
-    BattleRoyaleCommand command;
+    BattleRoyaleGameModeComponent::Command command;
     command._bAimHeld = true;
     (void)holdAim( test, command, kPartialFrames );
     const float32 ironBlend = test._pGameMode->getAimBlend();
-    (void)holdAim( test, BattleRoyaleCommand{}, kBattleRoyaleAimFrames );
+    (void)holdAim( test, BattleRoyaleGameModeComponent::Command{}, kBattleRoyaleAimFrames );
     SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "br_scope" ), 1 ) );
     (void)holdAim( test, command, kPartialFrames );
     const float32 scopeBlend = test._pGameMode->getAimBlend();
@@ -364,7 +364,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, AimIsReleasedWhenThePlayerLosesControl )
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( runToSkirmish( test ) );
     test._pGameMode->setBotsHeld( 1 );
-    BattleRoyaleCommand command;
+    BattleRoyaleGameModeComponent::Command command;
     command._bAimHeld = true;
     (void)holdAim( test, command, kBattleRoyaleAimFrames );
     SW_EXPECT_EQUAL( 1.0f, test._pGameMode->getAimBlend() );
@@ -391,7 +391,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, UntrustedMoveIsRefusedOrClamped )
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( runToSkirmish( test ) );
-    BattleRoyaleCommand command;
+    BattleRoyaleGameModeComponent::Command command;
     command._move     = float2{ std::numeric_limits<float32>::quiet_NaN(), 0.0f };
     command._bAimHeld = true;
     SW_EXPECT_FALSE( test._pGameMode->submitPlayerInput( command ) );
@@ -437,7 +437,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, ThrownFragHurtsTheEnemy )
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( runToSkirmish( test ) );
     SW_REQUIRE_TRUE( test._pGameMode->giveItem( hashed_string( "br_frag" ), 1 ) );
-    BattleRoyaleCommand command;
+    BattleRoyaleGameModeComponent::Command command;
     command._bThrowPressed = true;
     SW_REQUIRE_TRUE( press( test, command ) );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getHazardCount() );
@@ -463,7 +463,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, VehicleBurnsFuelAndTheDeadLeaveACrate )
     SW_REQUIRE_TRUE( press( test, makeUsePress() ) );
     SW_EXPECT_EQUAL( 0, test._pGameMode->getPlayerVehicle() );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getDrivingWatch() );
-    BattleRoyaleCommand drive;
+    BattleRoyaleGameModeComponent::Command drive;
     drive._move     = float2{ 0.0f, 1.0f };
     drive._bAimHeld = true;
     SW_REQUIRE_TRUE( press( test, drive ) );
@@ -517,13 +517,13 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, MateKeepsTheDriverSeatFreeAndTheZoneWear
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( runToSkirmish( test ) );
-    BattleRoyaleCommand view;
+    BattleRoyaleGameModeComponent::Command view;
     view._bViewPressed = true;
     SW_REQUIRE_TRUE( press( test, view ) );
     SW_EXPECT_FALSE( test._pGameMode->isFirstPerson() );
     SW_REQUIRE_TRUE( test._pGameMode->placePerson( 1, 60.0f, 60.0f ) );
     SW_REQUIRE_TRUE( press( test, makeUsePress() ) );
-    BattleRoyaleCommand seat;
+    BattleRoyaleGameModeComponent::Command seat;
     seat._bSeatPressed = true;
     SW_REQUIRE_TRUE( press( test, seat ) );
     SW_EXPECT_EQUAL( 0, test._pGameMode->getDrivingWatch() );
@@ -627,7 +627,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, InputBeforeTheMatchOpensIsRefused )
     BattleRoyaleGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<BattleRoyaleGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_EXPECT_FALSE( pGameMode->isAcceptingInput() );
-    BattleRoyaleCommand command;
+    BattleRoyaleGameModeComponent::Command command;
     command._move      = float2{ 1.0f, 0.0f };
     command._bFireHeld = true;
     SW_EXPECT_FALSE( pGameMode->submitPlayerInput( command ) );

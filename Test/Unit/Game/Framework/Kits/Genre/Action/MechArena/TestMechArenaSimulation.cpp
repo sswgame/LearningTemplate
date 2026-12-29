@@ -177,7 +177,7 @@ namespace
             }
         }
 
-        const MechPilot& pilot( int32 index ) const { return *_world->findPilot( index ); }
+        const MechArenaSimulation::Pilot& pilot( int32 index ) const { return *_world->findPilot( index ); }
 
         void kill( int32 attacker, int32 victim ) { _world->applyDamage( attacker, victim, 1.0e6f, 0.0f, sw::Duration::zero() ); }
 
@@ -216,7 +216,7 @@ namespace
             prefix << _settings._seed; // 판의 씨앗(고정 걸음 타이머는 리플렉션 본문에 든다)
             _world->getMatch().writeState( prefix );
             prefix << static_cast<uint32>( _world->getPilotCount() );
-            const MechPilot& first = pilot( 0 );
+            const MechArenaSimulation::Pilot& first = pilot( 0 );
             prefix << static_cast<uint32>( first._listDeckMech.size() );
             for ( const MechDef* pMech : first._listDeckMech )
             {
@@ -234,7 +234,7 @@ namespace
         /** @brief 0 번 조종사의 록온 대상이 상태 바이트에서 시작하는 자리입니다. 스킬 없는 조종사만 됩니다. */
         size_t computeLockOnOffset() const
         {
-            const MechPilot& first = pilot( 0 );
+            const MechArenaSimulation::Pilot& first = pilot( 0 );
             Archive          healthMachine;
             first._healthStateMachine.writeState( healthMachine );
             Archive boost;

@@ -118,9 +118,9 @@ namespace
     /** @brief 이벤트를 모읍니다. */
     struct GuildEventSink
     {
-        vector<GuildEvent> _listEvent{};
+        vector<GuildLogic::Event> _listEvent{};
 
-        void onEvent( const GuildEvent& event ) { _listEvent.push_back( event ); }
+        void onEvent( const GuildLogic::Event& event ) { _listEvent.push_back( event ); }
     };
 
     struct GuildFixture
@@ -141,7 +141,7 @@ namespace
             , _eventSubscription{}
         {
             _service.initialize( &_store, policy, ledgerPolicy, &getGuildTestNameIndex() );
-            _eventSubscription = _service.registerEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &GuildEventSink::onEvent, &_sink ) );
+            _eventSubscription = _service.registerEventDelegate( SW_DELEGATE_METHOD( GuildLogic::EventDelegate, &GuildEventSink::onEvent, &_sink ) );
         }
 
         GuildCompletion run( GuildOperation operation, AccountID accountID, AccountID targetID = kInvalidAccountID, string_view text = "", uint64 guildID = 0, UnixMilliseconds now = kNow )
@@ -503,7 +503,7 @@ SW_TEST_CASE( GuildLogicTest, CreateRegistersUniqueNames )
     SW_EXPECT_EQUAL( uint64( 1 ), created._info._guildID );
     SW_EXPECT_EQUAL( string( "Dragons" ), created._info._name );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._listEvent.size() );
-    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildEvent::Type::Joined );
+    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildLogic::Event::Type::Joined );
 
     const GuildCompletion got = fixture.run( GuildOperation::Get, kMaster );
     SW_EXPECT_EQUAL( kMaster, got._info._masterID );
@@ -548,7 +548,7 @@ SW_TEST_CASE( GuildLogicTest, ExpiredInvitesAreSwept )
     SW_REQUIRE_EQUAL( 4, fixture._database.countRecords( expiryTable ) );
 
     ServiceTTLRule         rule = GuildLogic::makeInviteTTLRule( sw::Duration::fromSeconds( 1 ) );
-    ServiceTTLSweepReport  report;
+    ServiceTTLRule::SweepReport report;
     const UnixMilliseconds firstExpiry = kNow + test::SocialTestPolicy::kWeek;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, firstExpiry + Duration::fromMilliseconds( 1500 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, report._deletedCount );
@@ -578,7 +578,7 @@ SW_TEST_CASE( GuildLogicTest, ExpiredApplicationsAreSwept )
     SW_REQUIRE_EQUAL( 3, fixture._database.countRecords( expiryTable ) );
 
     ServiceTTLRule         rule = GuildLogic::makeApplicationTTLRule( sw::Duration::fromSeconds( 1 ) );
-    ServiceTTLSweepReport  report;
+    ServiceTTLRule::SweepReport report;
     const UnixMilliseconds firstExpiry = kNow + test::SocialTestPolicy::kWeek;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( fixture._database, rule, firstExpiry + Duration::fromMilliseconds( 1500 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount ); // 처음 신청만 기간이 지났다
@@ -620,7 +620,7 @@ SW_TEST_CASE( GuildLogicTest, InviteAndAccept )
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID, expired )._result == SocialResult::InviteExpired );
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID, expired - Duration::fromMilliseconds( 1 ) )._result == SocialResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._listEvent.size() );
-    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildEvent::Type::Joined );
+    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildLogic::Event::Type::Joined );
     SW_EXPECT_EQUAL( kOutside, fixture._sink._listEvent[0]._accountID );
 
     listNotification.clear();
@@ -745,7 +745,7 @@ SW_TEST_CASE( GuildLogicTest, LeaveAndDissolve )
     fixture.clearSignals();
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Leave, kMember )._result == SocialResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._listEvent.size() );
-    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildEvent::Type::Left );
+    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildLogic::Event::Type::Left );
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Get, kMember )._result == SocialResult::NotInGuild );
     SW_EXPECT_EQUAL( 2, fixture.run( GuildOperation::Get, kMaster )._info._memberCount );
 
@@ -780,7 +780,7 @@ SW_TEST_CASE( GuildLogicTest, KickFollowsRoleOrder )
     SW_EXPECT_TRUE( bKickedNotified );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._listEvent.size() );
     SW_EXPECT_EQUAL( kMember, fixture._sink._listEvent[0]._accountID );
-    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildEvent::Type::Left );
+    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildLogic::Event::Type::Left );
     SW_EXPECT_EQUAL( 2, fixture.run( GuildOperation::Get, kMaster )._info._memberCount );
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Create, kMember, kInvalidAccountID, "Fresh" )._result == SocialResult::Ok );
 }
@@ -1006,7 +1006,7 @@ SW_TEST_CASE( GuildLogicTest, AttachRaisesEventOnly )
     {
     }
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._sink._listEvent.size() );
-    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildEvent::Type::MemberAttached );
+    SW_EXPECT_TRUE( fixture._sink._listEvent[0]._type == GuildLogic::Event::Type::MemberAttached );
     SW_EXPECT_EQUAL( kMember, fixture._sink._listEvent[0]._accountID );
     SW_EXPECT_EQUAL( guildID, fixture._sink._listEvent[0]._guildID );
     vector<GuildCompletion> listCompletion;

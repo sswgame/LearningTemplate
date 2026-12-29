@@ -362,23 +362,23 @@ namespace sw::editor
     expected<void> MeshModifierEditorSubsystem::setTarget( GameObject* pObject )
     {
         if ( isStackUnsaved() )
-            return unexpected( Error{ ErrorType::AlreadyExists, "the mesh modifier stack has unsaved edits - save or revert it before picking another mesh", _meshPath } );
+            return unexpected( Error{ Error::Type::AlreadyExists, "the mesh modifier stack has unsaved edits - save or revert it before picking another mesh", _meshPath } );
         if ( pObject == nullptr )
         {
             clearTarget();
-            return unexpected( Error{ ErrorType::InvalidArgument, "no object to modify" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "no object to modify" } );
         }
         const MeshComponent* pMesh = pObject->getComponent<MeshComponent>();
         if ( pMesh == nullptr || MeshAssetFormat::isMeshAssetPath( pMesh->getMeshID() ) == false )
         {
             clearTarget();
-            return unexpected( Error{ ErrorType::Unsupported, "the object has no mesh component with a .mesh asset" } );
+            return unexpected( Error{ Error::Type::Unsupported, "the object has no mesh component with a .mesh asset" } );
         }
         MeshAssetData sourceData;
         if ( MeshAssetFormat::loadFromAsset( AssetID{ pMesh->getMeshID() }, sourceData ) == false )
         {
             clearTarget();
-            return unexpected( Error{ ErrorType::ExternalFailure, "mesh modifier target could not be read", pMesh->getMeshID().c_str() } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "mesh modifier target could not be read", pMesh->getMeshID().c_str() } );
         }
         return setTargetData( pObject->getHandle(), pMesh->getMeshID().c_str(), std::move( sourceData ) );
     }
@@ -386,7 +386,7 @@ namespace sw::editor
     expected<void> MeshModifierEditorSubsystem::setTargetData( GameObjectHandle target, string_view meshPath, MeshAssetData sourceData )
     {
         if ( isStackUnsaved() )
-            return unexpected( Error{ ErrorType::AlreadyExists, "the mesh modifier stack has unsaved edits - save or revert it before picking another mesh", _meshPath } );
+            return unexpected( Error{ Error::Type::AlreadyExists, "the mesh modifier stack has unsaved edits - save or revert it before picking another mesh", _meshPath } );
         clearTarget();
         _sourceData = std::move( sourceData );
         MeshModifierEditorSubsystemInternal::expandToTriangleList( _sourceData );
@@ -423,7 +423,7 @@ namespace sw::editor
     expected<string> MeshModifierEditorSubsystem::tryMakeSidecarText() const
     {
         if ( hasTarget() == false )
-            return unexpected( Error{ ErrorType::NotFound, "no mesh is picked" } );
+            return unexpected( Error{ Error::Type::NotFound, "no mesh is picked" } );
         return _stack.makeJSONText();
     }
 
@@ -817,7 +817,7 @@ namespace sw::editor
         // 기준은 읽기 앞에 재고 읽은 뒤에만 받는다 — 읽지 못한 문서를 기준으로 두면 밖에서 바뀜 검사가 그 문서를 덮는 저장을 막지 않는다.
         const AssetReadBaseline baseline{ *path };
         if ( _stack.loadFromFile( *path ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the mesh modifier stack file could not be read - fix or remove it before editing this mesh", path->str() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the mesh modifier stack file could not be read - fix or remove it before editing this mesh", path->str() } );
         _pDocument->getWriter().acceptRead( baseline );
         _savedStackText = _stack.makeJSONText( JSONValue::kCompactIndent );
         _pDocument->markSaved();

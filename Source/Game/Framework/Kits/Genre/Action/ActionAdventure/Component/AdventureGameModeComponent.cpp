@@ -159,7 +159,7 @@ namespace sw
         SW_LOG_INFO_ID( "Adventure.Started", "[Adventure] the game opens at (%#, %#) - the player input arrives as commands (move, use)", _playerPosition._x, _playerPosition._y );
     }
 
-    bool AdventureGameModeComponent::submitPlayerInput( const AdventurePlayerCommand& command )
+    bool AdventureGameModeComponent::submitPlayerInput( const PlayerCommand& command )
     {
         if ( isStarted() == false )
             return false;
@@ -202,10 +202,10 @@ namespace sw
 
     void AdventureGameModeComponent::updateBody( GameSeconds frameTime, const AdventureRegionCatalog& regions, GameStateComponent& state )
     {
-        AdventureVitals&   vitals       = _campaign.getVitals();
-        const bool         bRested      = vitals.isStaminaExhausted() == false;
-        const bool         bSprintAsked = _bSprintHeld == SW_TRUE && _commandMove.getLength() > 0.0f;
-        AdventureBodyInput body;
+        AdventureVitals&               vitals       = _campaign.getVitals();
+        const bool                     bRested      = vitals.isStaminaExhausted() == false;
+        const bool                     bSprintAsked = _bSprintHeld == SW_TRUE && _commandMove.getLength() > 0.0f;
+        AdventureRelicState::BodyInput body;
         body._bInWater                 = isWaterAt( _playerPosition );
         body._bSprint                  = bSprintAsked && bRested && _encounterRegion.empty();
         AdventureStaminaAction action  = _relicState.chooseStaminaAction( body );
@@ -216,8 +216,8 @@ namespace sw
             action = &AdventureStaminaActions::_climb;
         const AdventureStaminaResult result = vitals.updateStamina( action, frameTime );
 
-        const optional<int2> cell = findElementCell( _playerPosition );
-        AdventureLiftInput   lift;
+        const optional<int2>           cell = findElementCell( _playerPosition );
+        AdventureRelicState::LiftInput lift;
         lift._bCanGlide = vitals.isStaminaExhausted() == false;
         lift._bClimbing = body._bClimbing && lift._bCanGlide;
         lift._bUpdraft  = cell.has_value() && _elements->hasUpdraft( *cell );
@@ -391,7 +391,7 @@ namespace sw
                 --remainingCount;
             }
         }
-        AdventureDish             dish;
+        AdventureCooking::Dish    dish;
         const AdventureCookResult result = cooking.cook( listIngredient, bag, *_crafter, *_pRecipes, 0, dish );
         if ( result != AdventureCookResult::Ok )
         {
@@ -482,7 +482,7 @@ namespace sw
         if ( bSearched == false )
             return;
         // 곁에 장치가 있으면 그것이 먼저다. 결과(풀린 플래그)는 회로의 다음 스텝이 낸다(`updateDungeonState`).
-        const AdventureDeviceUse deviceUse = _dungeonState->useDevice( pDungeon->_id, _playerPosition, _useRadius, state.getFlags() );
+        const AdventureDungeonState::DeviceUse deviceUse = _dungeonState->useDevice( pDungeon->_id, _playerPosition, _useRadius, state.getFlags() );
         if ( deviceUse._pDevice != nullptr )
         {
             if ( deviceUse._bUsed )
@@ -690,7 +690,7 @@ namespace sw
             SW_LOG_INFO_ID( "Adventure.PowerTransformed", "[Adventure] power %# does nothing in the transformed shape", EnumNameCache::getEnumName( _relicState.getPower() ) );
             return;
         }
-        const AdventureRelicUseResult useResult = _relicState.usePower( _relicRules, _playerPosition, computeForward() );
+        const AdventureRelicState::UseResult useResult = _relicState.usePower( _relicRules, _playerPosition, computeForward() );
         SW_LOG_INFO_ID( "Adventure.Power", "[Adventure] power %# - result %# ('%#')", EnumNameCache::getEnumName( _relicState.getPower() ), EnumNameCache::getEnumName( useResult._result ), useResult._propID.c_str() );
         if ( useResult._result == AdventureRelicResult::MirrorRequested )
         {
@@ -765,7 +765,7 @@ namespace sw
 
     void AdventureGameModeComponent::updateRelicState( float32 deltaTime, const AdventureRegionCatalog& regions, GameStateComponent& state )
     {
-        const AdventureRelicStepResult tick = _relicState.update( _relicRules, regions, _playerPosition, computeForward(), deltaTime, hasMetalGear() );
+        const AdventureRelicState::StepResult tick = _relicState.update( _relicRules, regions, _playerPosition, computeForward(), deltaTime, hasMetalGear() );
         if ( tick._bStruckPlayer )
         {
             SW_LOG_INFO_ID( "Adventure.LightningHit", "[Adventure] lightning struck the metal the player carries" );
@@ -1043,7 +1043,7 @@ namespace sw
         if ( bWorldRead == false || io.optionalValue( _dungeonState, [this]
         { return makeDungeonState(); } ) == false )
             return;
-        AreaGraphProgress progress = _graph.captureProgress(); // 읽을 때는 아래 줄이 덮는다
+        AreaGraph::Progress progress = _graph.captureProgress(); // 읽을 때는 아래 줄이 덮는다
         progress.serializeLists( io );
         io.end();
         if ( io.isWriting() || io.isOk() == false )

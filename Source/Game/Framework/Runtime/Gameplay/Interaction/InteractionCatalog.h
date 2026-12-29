@@ -172,7 +172,7 @@ namespace sw
 
     public:
         /** @brief 이 데이터 종류입니다(등록은 `InteractionCatalog.cpp` 의 줄이 로더를 더한다). 접미사가 없어 타입 있는 참조 `AssetRef<InteractionCatalog>` 는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "interactions", AssetPathRule{ {}, {}, ".interactions.xml" }, {} );
+        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "interactions", AssetTypeDesc::PathRule{ {}, {}, ".interactions.xml" }, {} );
 
         const InteractionDef* findInteraction( const hashed_string& id ) const { return _interactionCatalog.find( id ); }
         const SmartObjectDef* findSmartObject( const hashed_string& id ) const { return _smartObjectCatalog.find( id ); }

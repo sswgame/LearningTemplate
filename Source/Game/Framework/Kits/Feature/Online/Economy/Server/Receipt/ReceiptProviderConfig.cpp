@@ -36,10 +36,10 @@ namespace sw
             {
                 SecretText key;
                 if ( ServerSecret::read( steam._keySecretEnvironment, Requirement::Required, key ) == false )
-                    return unexpected( Error{ ErrorType::NotFound, "the steam publisher key environment variable is not set", steam._keySecretEnvironment } );
+                    return unexpected( Error{ Error::Type::NotFound, "the steam publisher key environment variable is not set", steam._keySecretEnvironment } );
                 if ( key.reveal().find_first_of( "&=?# %+/" ) != string_view::npos )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the steam publisher key has characters that cannot go into a query" } );
-                SteamReceiptSettings settings;
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the steam publisher key has characters that cannot go into a query" } );
+                SteamReceiptValidator::Settings settings;
                 settings._key                = key; // 검증기가 요청마다 쓰는 사본 하나만 남긴다(지우는 형식)
                 settings._appID              = steam._appID;
                 settings._buyerRule          = config._buyerRule;
@@ -56,14 +56,14 @@ namespace sw
             {
                 SecretText privateKeyPEM;
                 if ( ServerSecret::read( apple._signingKeySecretEnvironment, Requirement::Required, privateKeyPEM ) == false )
-                    return unexpected( Error{ ErrorType::NotFound, "the apple signing key environment variable is not set", apple._signingKeySecretEnvironment } );
+                    return unexpected( Error{ Error::Type::NotFound, "the apple signing key environment variable is not set", apple._signingKeySecretEnvironment } );
                 AppleReceiptSettings settings;
                 settings._privateKeyPEM               = privateKeyPEM;
                 const expected<AbsolutePath> rootPath = NetSecurity::resolveProjectPath( apple._rootCertificateFile );
                 if ( rootPath.has_value() == false )
                     return unexpected( rootPath.error() );
                 if ( FileUtil::readTextFile( *rootPath, settings._trustedRootsPEM ).has_value() == false || settings._trustedRootsPEM.empty() )
-                    return unexpected( Error{ ErrorType::NotFound, "cannot read the apple root certificate file", rootPath->str() } );
+                    return unexpected( Error{ Error::Type::NotFound, "cannot read the apple root certificate file", rootPath->str() } );
                 settings._issuerID            = apple._issuerID;
                 settings._keyID               = apple._keyID;
                 settings._bundleID            = apple._bundleID;
@@ -80,11 +80,11 @@ namespace sw
 
             [[nodiscard]] static ValidatorResult createGoogle( const ReceiptProviderConfig& config, const GoogleReceiptEntry& google, string_view trustFile, OnlineProviderClients& clients )
             {
-                GoogleReceiptSettings settings;
+                GoogleReceiptValidator::Settings settings;
                 settings._packageName        = google._packageName;
                 settings._buyerRule          = config._buyerRule;
                 settings._voidedPollInterval = google._voidedPoll;
-                const ServiceAccountClientDesc desc{ google._serviceAccountEnvironment, google._tokenURL, google._baseURL, trustFile, ReceiptProviderConfig::kTrustOption };
+                const OnlineProviderClients::ServiceAccountDesc desc{ google._serviceAccountEnvironment, google._tokenURL, google._baseURL, trustFile, ReceiptProviderConfig::kTrustOption };
                 return clients.startServiceAccountClient( desc, settings._credentials, settings._baseURL ).and_then( [&]( OwnedHTTPClient* pClient )
                 { return ValidatorResult( make_unique<GoogleReceiptValidator>( std::move( settings ), &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), &pClient->get() ) ); } );
             }
@@ -104,11 +104,11 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax128> detailBuilder;
                     detailBuilder.appendFormat( "%# needs '%#' or '%#'", outConfig._type, allowedBinding == ReceiptBuyerBinding::LinkedLogin ? kBuyerLinkedLogin : kBuyerAccountToken, kBuyerNone );
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the receipt provider has a buyerBinding its store cannot give", detailBuilder.view() } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the receipt provider has a buyerBinding its store cannot give", detailBuilder.view() } );
                 }
                 if ( bLinked != ( outConfig._buyerRule._loginProvider.empty() == false ) )
                 {
-                    Error error{ ErrorType::InvalidArgument, "the receipt provider needs buyerLoginProvider exactly when buyerBinding is linkedLogin", outConfig._type };
+                    Error error{ Error::Type::InvalidArgument, "the receipt provider needs buyerLoginProvider exactly when buyerBinding is linkedLogin", outConfig._type };
                     return unexpected( error );
                 }
                 outConfig._buyerRule._binding = bStoreBinding ? allowedBinding : ReceiptBuyerBinding::None;
@@ -118,7 +118,7 @@ namespace sw
             /** @brief 키 오류는 JSONFields 가 키 이름과 함께 로그로 남겼다. 기동 오류는 어느 종류인지만 말한다. */
             [[nodiscard]] static Error makeEntryError( const utf8* pNeeds )
             {
-                return Error{ ErrorType::InvalidArgument, "the receipt provider has an unknown, missing or invalid setting (the log names the key)", pNeeds };
+                return Error{ Error::Type::InvalidArgument, "the receipt provider has an unknown, missing or invalid setting (the log names the key)", pNeeds };
             }
 
             /** @brief 스팀 항목을 읽고 검사합니다. 글 칸의 `Required` 는 빈 글도 받으므로 비었는지는 여기서 본다. */
@@ -171,7 +171,7 @@ namespace sw
             return Internal::readAppleEntry( entry, outConfig );
         if ( outConfig._type == PlatformStoreName::kGoogle )
             return Internal::readGoogleEntry( entry, outConfig );
-        return unexpected( Error{ ErrorType::InvalidArgument, "the receipt provider type is unknown (steam, google, apple)", outConfig._type } );
+        return unexpected( Error{ Error::Type::InvalidArgument, "the receipt provider type is unknown (steam, google, apple)", outConfig._type } );
     }
 
     expected<unique_ptr<IReceiptValidator>> ReceiptProviderConfig::createProvider( const ReceiptProviderConfig& config, string_view trustFile, OnlineProviderClients& clients )

@@ -95,7 +95,7 @@ namespace sw
                     if ( VectorUtil::containsBy<&MatchMember::_accountID>( ticket._listMember, member._accountID ) )
                         ticketID = ticket._ticketID;
                 }
-                MatchPlayerSlot& seat = _mapAccountToSeat[member._accountID]; // 백필 기록도 같은 경기 id · 팀 수를 싣는다
+                PlayerSlot& seat = _mapAccountToSeat[member._accountID]; // 백필 기록도 같은 경기 id · 팀 수를 싣는다
                 if ( match._placed < seat._placed )
                     continue; // 늦게 읽은 옛 명단이다(목록은 새 기록부터 나온다) — 받는지는 새 자리가 정했다
                 if ( seat._matchID != match._matchID || seat._ticketID != ticketID )
@@ -132,14 +132,14 @@ namespace sw
         ScopedLock<mutex>       lock{ _mutex };
         while ( static_cast<int32>( _mapAccountToExpires.size() ) > _seatCapacity )
         {
-            const MatchPlayerSlot* pOldest      = nullptr;
-            bool                   bSingleMatch = true;
+            const PlayerSlot* pOldest      = nullptr;
+            bool              bSingleMatch = true;
             for ( const auto& seatEntry : _mapAccountToSeat )
             {
                 if ( _mapAccountToExpires.count( seatEntry.first ) == 0 )
                     continue;
-                const MatchPlayerSlot& seat   = seatEntry.second;
-                const bool             bOlder = pOldest == nullptr || seat._placed < pOldest->_placed || ( seat._placed == pOldest->_placed && seat._matchID < pOldest->_matchID );
+                const PlayerSlot& seat   = seatEntry.second;
+                const bool        bOlder = pOldest == nullptr || seat._placed < pOldest->_placed || ( seat._placed == pOldest->_placed && seat._matchID < pOldest->_matchID );
                 if ( pOldest != nullptr && pOldest->_matchID != seat._matchID )
                     bSingleMatch = false;
                 if ( bOlder )
@@ -165,12 +165,12 @@ namespace sw
     {
         return ContainerUtil::countIf( _mapAccountToSeat, [this, matchID]( const auto& seatEntry )
         {
-            const MatchPlayerSlot& seat = seatEntry.second;
+            const PlayerSlot& seat = seatEntry.second;
             return seat._matchID == matchID && seat._bTaken == SW_FALSE && seat._expires > _now;
         } );
     }
 
-    const MatchPlayerSlot* MatchServerRoster::findSeat( AccountID accountID ) const
+    const MatchServerRoster::PlayerSlot* MatchServerRoster::findSeat( AccountID accountID ) const
     {
         const auto seatIt = _mapAccountToSeat.find( accountID );
         return seatIt == _mapAccountToSeat.end() ? nullptr : &seatIt->second;
@@ -178,16 +178,16 @@ namespace sw
 
     bool MatchServerRoster::isMatchOwner( AccountID callerID, AccountID targetID ) const
     {
-        const MatchPlayerSlot* const pCaller = findSeat( callerID );
-        const MatchPlayerSlot* const pTarget = findSeat( targetID );
-        const bool                   bNoSeat = pCaller == nullptr || pTarget == nullptr || pCaller->_bTaken != SW_FALSE;
+        const PlayerSlot* const pCaller = findSeat( callerID );
+        const PlayerSlot* const pTarget = findSeat( targetID );
+        const bool              bNoSeat = pCaller == nullptr || pTarget == nullptr || pCaller->_bTaken != SW_FALSE;
         if ( bNoSeat )
             return false;
         // 방장은 요청자의 자리에서 읽는다 — 백필로 채운 사람의 자리는 방장을 싣지 않는다
         return pCaller->_ownerID == callerID && pCaller->_matchID == pTarget->_matchID;
     }
 
-    bool MatchServerRoster::takeSeat( AccountID accountID, MatchPlayerSlot& outSeat )
+    bool MatchServerRoster::takeSeat( AccountID accountID, PlayerSlot& outSeat )
     {
         const auto seatIt  = _mapAccountToSeat.find( accountID );
         const bool bNoSeat = seatIt == _mapAccountToSeat.end() || seatIt->second._expires <= _now || seatIt->second._bTaken != SW_FALSE;
@@ -234,7 +234,7 @@ namespace sw
         if ( reply._result != ServiceStoreResult::Ok )
             return; // 목록이 없거나(배정이 없다) 캐시에 닿지 못했다. 다음 주기에 다시 읽는다
         const MatchQueueLogic::MatchListKey listKey{ _serverID };
-        for ( const CacheScoredMember& member : reply._listMember )
+        for ( const CacheReply::ScoredMember& member : reply._listMember )
         {
             if ( member._score <= _now.count() )
             {

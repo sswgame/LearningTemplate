@@ -26,6 +26,6 @@ namespace sw
         const string                             available = joinNames();
         StringBuilder<constant::buffer::kMax256> detailBuilder;
         detailBuilder.appendFormat( "%# (target %#, available: %#)", driverName, build::kTargetName, string_view( available ) );
-        return unexpected( Error{ ErrorType::NotFound, "no such SQL driver in this build target", detailBuilder.view() } );
+        return unexpected( Error{ Error::Type::NotFound, "no such SQL driver in this build target", detailBuilder.view() } );
     }
 } // namespace sw

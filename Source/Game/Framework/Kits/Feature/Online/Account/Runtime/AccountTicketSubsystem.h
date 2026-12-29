@@ -26,19 +26,6 @@ namespace sw
     class IStreamTransport;
     struct NetConnectCredentials;
 
-    /** @brief 티켓 받기 요청입니다. 모든 칸이 필수입니다(빈 값으로 조용히 시도하지 않는다). */
-    struct AccountTicketParams
-    {
-        string     _loginAddress{}; ///< 로그인 서비스 포트 `host:port`(서버 설정 `_servicePort`)
-        string     _loginName{};
-        SecretText _password{};
-        string     _serverID{};                             ///< 티켓을 받을 게임 서버 이름(서버 조립 `gameConnect` 의 `serverName` 과 같아야 한다)
-        string     _gameBuild{};                            ///< Hello 와 로그인에 싣는 게임 빌드 글
-        string     _platform{};                             ///< 로그인에 싣는 플랫폼 글(`[a-z0-9_]`)
-        string     _tlsTrustFile{};                         ///< 로그인 서버의 TLS 인증서를 믿을 CA 번들 PEM(프로젝트 루트 기준). 비면 Dev 만 `build/Cache/Certificates/` 의 개발용 인증서를 못 박아 믿는다(서버 서비스 스트림은 늘 TLS 이다)
-        Duration   _timeout{ Duration::fromSeconds( 10 ) }; ///< 연결부터 티켓까지 통틀어 기다리는 시한
-    };
-
     /** @brief 막지 않는 티켓 받기(`AccountTicketSubsystem::poll`)의 한 걸음 결과입니다. 실패는 `expected` 의 오류입니다. */
     ENUM()
     enum class AccountTicketStep : uint8
@@ -57,6 +44,19 @@ namespace sw
     class SW_KIT_API AccountTicketSubsystem final : public Subsystem
     {
     public:
+        /** @brief 티켓 받기 요청입니다. 모든 칸이 필수입니다(빈 값으로 조용히 시도하지 않는다). */
+        struct Params
+        {
+            string     _loginAddress{}; ///< 로그인 서비스 포트 `host:port`(서버 설정 `_servicePort`)
+            string     _loginName{};
+            SecretText _password{};
+            string     _serverID{};                             ///< 티켓을 받을 게임 서버 이름(서버 조립 `gameConnect` 의 `serverName` 과 같아야 한다)
+            string     _gameBuild{};                            ///< Hello 와 로그인에 싣는 게임 빌드 글
+            string     _platform{};                             ///< 로그인에 싣는 플랫폼 글(`[a-z0-9_]`)
+            string     _tlsTrustFile{};                         ///< 로그인 서버의 TLS 인증서를 믿을 CA 번들 PEM(프로젝트 루트 기준). 비면 Dev 만 `build/Cache/Certificates/` 의 개발용 인증서를 못 박아 믿는다(서버 서비스 스트림은 늘 TLS 이다)
+            Duration   _timeout{ Duration::fromSeconds( 10 ) }; ///< 연결부터 티켓까지 통틀어 기다리는 시한
+        };
+
         SW_SUBSYSTEM_NAME( "AccountTicketSubsystem", MemoryTag::Game );
 
         AccountTicketSubsystem();
@@ -72,13 +72,13 @@ namespace sw
          * @brief 로그인해 티켓을 받습니다. 시한 안에 끝나지 않거나 서버가 거절하면 그 이유입니다(자격 없이 붙는 길로 대신하지 않는다).
          * @details 이미 연결이 있으면 먼저 닫는다. 성공하면 연결은 열린 채로 남는다(`shutdown` 으로 닫는다).
          */
-        [[nodiscard]] expected<void> requestTicket( AccountTicketParams request, NetConnectCredentials& outCredentials );
+        [[nodiscard]] expected<void> requestTicket( Params request, NetConnectCredentials& outCredentials );
         /**
          * @brief 막지 않는 길의 시작 — @p transport(빌린다, 객체보다 오래 산다)와 @p security 로 로그인 서버에 붙기 시작합니다. 시한은 @p now 부터 셉니다.
          * @details `requestTicket` 가 플랫폼 전송 · TLS 로 이 길을 막고 돌린다. 테스트는 루프백 전송 · 평문과 수동 시각으로 돌린다(시한 · 재접속을 실제 시간 없이 잰다).
          *          요청 검사는 `requestTicket` 와 같다. 이미 연결이 있으면 먼저 닫는다.
          */
-        [[nodiscard]] expected<void> begin( AccountTicketParams request, IStreamTransport& transport, OnlineClientSecurity security, MonotonicMilliseconds now );
+        [[nodiscard]] expected<void> begin( Params request, IStreamTransport& transport, OnlineClientSecurity security, MonotonicMilliseconds now );
         /** @brief 로그인 연결을 닫습니다. 두 번 불러도 됩니다. */
         void shutdown();
 
@@ -86,7 +86,7 @@ namespace sw
         friend struct AccountTicketSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /** @brief 요청의 필수 칸 · 로그인 주소를 봅니다. 연결을 열기 전에 거절한다. */
-        static expected<NetAddress> validateRequest( const AccountTicketParams& request );
+        static expected<NetAddress> validateRequest( const Params& request );
         /** @brief 연결을 닫고 @p error 를 돌려줍니다(실패 길 한 곳). */
         unexpected<Error> fail( Error error );
         /**

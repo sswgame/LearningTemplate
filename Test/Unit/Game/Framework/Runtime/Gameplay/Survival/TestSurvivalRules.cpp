@@ -95,7 +95,7 @@ SW_TEST_CASE( SurvivalRulesTest, WoundProgressesOnlyOnceHurt )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kWoundXML, "WoundTest" ) );
     NeedSet needs{};
     needs.reset( catalog );
-    const NeedEnvironment environment{};
+    const NeedSet::Environment environment{};
     const hashed_string   wound( "wound" );
 
     needs.advance( catalog, 5.0f, environment );

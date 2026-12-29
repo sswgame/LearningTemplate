@@ -28,15 +28,6 @@ namespace sw
     class GameObjectManager;
     struct ItemDef;
 
-    /** @brief AI 가 줍는 것을 찾아 가는 범위입니다(`PickupComponent::collectNearest`). */
-    struct PickupSearch
-    {
-        float3  _center{};       ///< 찾는 원의 가운데(동료는 주인, 자동 사냥은 시작 자리)
-        float3  _bodyPosition{}; ///< 줍는 몸의 자리
-        float32 _radius{ 0.0f }; ///< 찾는 반지름
-        float32 _reach{ 0.0f };  ///< 이 안이면 바로 줍는다
-    };
-
     /**
      * @class PickupComponent
      * @brief 아이템 조각 하나를 월드에 둡니다(언리얼 Lyra 의 `ALyraWorldCollectable` · 유니티 픽업 프리팹 자리).
@@ -49,6 +40,15 @@ namespace sw
     class SW_GAME_API PickupComponent : public TriggerComponent
     {
     public:
+        /** @brief AI 가 줍는 것을 찾아 가는 범위입니다(`PickupComponent::collectNearest`). */
+        struct Search
+        {
+            float3  _center{};       ///< 찾는 원의 가운데(동료는 주인, 자동 사냥은 시작 자리)
+            float3  _bodyPosition{}; ///< 줍는 몸의 자리
+            float32 _radius{ 0.0f }; ///< 찾는 반지름
+            float32 _reach{ 0.0f };  ///< 이 안이면 바로 줍는다
+        };
+
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( PickupComponent );
 
@@ -63,7 +63,7 @@ namespace sw
          * @brief @p search 의 원 안에서 가장 가까운 줍는 것을 찾아, 닿았으면 @p bagOwner 의 가방에 넣고 아니면 그 자리를 칸에 적습니다.
          * @details 게임 스레드(틱 밖)에서 부른다. @p inoutRefused 는 건너뛰고, 가방이 받지 않으면 거기에 적고 false 입니다.
          */
-        [[nodiscard]] static bool collectNearest( Blackboard& blackboard, GameObjectManager& manager, const GameObject& bagOwner, const PickupSearch& search, GameObjectHandle& inoutRefused );
+        [[nodiscard]] static bool collectNearest( Blackboard& blackboard, GameObjectManager& manager, const GameObject& bagOwner, const Search& search, GameObjectHandle& inoutRefused );
 
         explicit PickupComponent( GameObject& owner );
         ~PickupComponent() override;

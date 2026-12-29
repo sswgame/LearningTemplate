@@ -17,10 +17,10 @@ namespace sw
         {
             static constexpr int32 kPageSize = 256;
 
-            static LedgerAssetAudit& getOrCreate( map<LedgerAssetID, LedgerAssetAudit>& inoutMapAsset, const LedgerAssetID& assetID )
+            static LedgerAuditReport::AssetAudit& getOrCreate( map<LedgerAssetID, LedgerAuditReport::AssetAudit>& inoutMapAsset, const LedgerAssetID& assetID )
             {
-                LedgerAssetAudit& audit = inoutMapAsset[assetID];
-                audit._assetID          = assetID;
+                LedgerAuditReport::AssetAudit& audit = inoutMapAsset[assetID];
+                audit._assetID                       = assetID;
                 return audit;
             }
 
@@ -43,7 +43,7 @@ namespace sw
     {
         if ( _negativeEscrowCount != 0 || _unreadableRecordCount != 0 )
             return false;
-        for ( const LedgerAssetAudit& asset : _listAsset )
+        for ( const AssetAudit& asset : _listAsset )
         {
             if ( asset.isBalanced() == false )
                 return false;
@@ -51,19 +51,19 @@ namespace sw
         return true;
     }
 
-    const LedgerAssetAudit* LedgerAuditReport::findAsset( const LedgerAssetID& assetID ) const
+    const LedgerAuditReport::AssetAudit* LedgerAuditReport::findAsset( const LedgerAssetID& assetID ) const
     {
-        return VectorUtil::findBy<&LedgerAssetAudit::_assetID>( _listAsset, assetID );
+        return VectorUtil::findBy<&AssetAudit::_assetID>( _listAsset, assetID );
     }
 
     ServiceStoreResult LedgerAuditReport::computeReport( IServiceStoreConnection& connection, LedgerAuditReport& outReport )
     {
         outReport = LedgerAuditReport{};
-        map<LedgerAssetID, LedgerAssetAudit> mapAsset;
+        map<LedgerAssetID, AssetAudit> mapAsset;
 
         // 공급 = 이월(보존 쓸기가 지운 분개의 합) + 남은 분개
-        map<LedgerAssetID, LedgerSupplyStats> mapSupply;
-        const ServiceStoreResult              carried = LedgerStore::addCarriedSupply( connection, mapSupply, outReport._unreadableRecordCount );
+        map<LedgerAssetID, LedgerStore::SupplyStats> mapSupply;
+        const ServiceStoreResult                     carried = LedgerStore::addCarriedSupply( connection, mapSupply, outReport._unreadableRecordCount );
         if ( carried != ServiceStoreResult::Ok )
             return carried;
 
@@ -85,7 +85,7 @@ namespace sw
 
         for ( const auto& [assetID, supply] : mapSupply )
         {
-            LedgerAssetAudit& audit = LedgerAuditReportInternal::getOrCreate( mapAsset, assetID );
+            AssetAudit& audit = LedgerAuditReportInternal::getOrCreate( mapAsset, assetID );
             audit._issued += supply._issued;
             audit._burned += supply._burned;
         }

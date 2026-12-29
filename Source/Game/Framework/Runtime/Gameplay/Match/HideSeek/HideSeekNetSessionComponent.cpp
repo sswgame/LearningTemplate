@@ -59,7 +59,7 @@ namespace sw
                 return mask;
             }
 
-            static void placeAt( GameObject& object, const HideSeekNetBody& body, float32 tolerance )
+            static void placeAt( GameObject& object, const HideSeekNetState::Body& body, float32 tolerance )
             {
                 SceneComponent* pScene = object.getPrimarySceneComponent();
                 if ( pScene == nullptr )
@@ -69,7 +69,7 @@ namespace sw
                     pScene->teleportTo( body._position );
             }
 
-            static void readBody( const GameObject& object, HideSeekNetBody& outBody )
+            static void readBody( const GameObject& object, HideSeekNetState::Body& outBody )
             {
                 if ( const SceneComponent* pScene = object.getPrimarySceneComponent() )
                 {
@@ -81,7 +81,7 @@ namespace sw
             }
 
             /** @brief @p inoutListID 의 오브젝트를 @p listBody 와 같은 수로 맞추고 자리 · 크기 · 색을 겁니다. */
-            static void syncObjects( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, const vector<HideSeekNetBody>& listBody,
+            static void syncObjects( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, const vector<HideSeekNetState::Body>& listBody,
                                      vector<uint64>& inoutListID )
             {
                 while ( inoutListID.size() > listBody.size() )
@@ -91,8 +91,8 @@ namespace sw
                 }
                 for ( size_t index = 0; index < listBody.size(); ++index )
                 {
-                    const HideSeekNetBody& body    = listBody[index];
-                    GameObject*            pObject = index < inoutListID.size() ? manager.findGameObjectByID( inoutListID[index] ) : nullptr;
+                    const HideSeekNetState::Body& body    = listBody[index];
+                    GameObject*                   pObject = index < inoutListID.size() ? manager.findGameObjectByID( inoutListID[index] ) : nullptr;
                     if ( pObject == nullptr )
                     {
                         pObject = prefab.path().empty() ? nullptr : PrefabCache::spawnInScene( manager, prefab.path(), SpawnLifetime::Persistent, pName );
@@ -218,7 +218,7 @@ namespace sw
             const bool                 bWhole = pPaint != nullptr && pScene != nullptr;
             if ( bWhole == false || props._listProp.size() >= HideSeekUserMap::kMaxProps )
                 continue;
-            props._listProp.push_back( HideSeekUserMapProp{ pScene->getWorldPosition() - pOrigin->getWorldPosition(), pPaint->getBaseColor() } );
+            props._listProp.push_back( HideSeekUserMap::Prop{ pScene->getWorldPosition() - pOrigin->getWorldPosition(), pPaint->getBaseColor() } );
         }
         vector<uint8> bytes;
         if ( StateIO::writeBytes( props, bytes ) )
@@ -259,8 +259,8 @@ namespace sw
         state._inputAck       = _replicationServer.getAppliedInput( seat );
         for ( size_t index = 0; index < _listRoster.size(); ++index )
         {
-            HideSeekNetBody   body;
-            const GameObject* pPlayer = findSeatPlayer( manager, index );
+            HideSeekNetState::Body body;
+            const GameObject*      pPlayer = findSeatPlayer( manager, index );
             if ( pPlayer == nullptr )
             {
                 body._bAbsent = SW_TRUE;
@@ -279,7 +279,7 @@ namespace sw
                     const GameObject* pClone = manager.findGameObjectByID( cloneID );
                     if ( pClone == nullptr || state._listClone.size() >= HideSeekNetState::kMaxCloneTotal )
                         continue;
-                    HideSeekNetBody clone;
+                    HideSeekNetState::Body clone;
                     Internal::readBody( *pClone, clone );
                     clone._owner = static_cast<uint32>( state._listPlayer.size() );
                     if ( const PaintColorComponent* pPaint = pClone->getComponent<PaintColorComponent>() )
@@ -364,8 +364,8 @@ namespace sw
         const size_t playerCount = MathUtil::min( state._listPlayer.size(), _listRoster.size() );
         for ( size_t index = 0; index < playerCount; ++index )
         {
-            const HideSeekNetBody& body    = state._listPlayer[index];
-            GameObject*            pPlayer = findSeatPlayer( manager, index );
+            const HideSeekNetState::Body& body    = state._listPlayer[index];
+            GameObject*                   pPlayer = findSeatPlayer( manager, index );
             if ( pPlayer == nullptr || body._bAbsent == SW_TRUE )
                 continue;
             GameObject& player = *pPlayer;
@@ -382,8 +382,8 @@ namespace sw
             pAvatar->_revealLeft  = body._bRevealed == SW_TRUE ? 1.0f : 0.0f; // 클라이언트는 걸음을 돌리지 않아 줄지 않는다
             const int32 poseCount = static_cast<int32>( pAvatar->_listPoseScale.size() );
             HideSeekComponent::lockPose( player, *pAvatar, MathUtil::clamp( body._pose, 0, poseCount ) );
-            vector<HideSeekNetBody> listClone;
-            for ( const HideSeekNetBody& clone : state._listClone )
+            vector<HideSeekNetState::Body> listClone;
+            for ( const HideSeekNetState::Body& clone : state._listClone )
             {
                 if ( clone._owner == index )
                     listClone.push_back( clone );

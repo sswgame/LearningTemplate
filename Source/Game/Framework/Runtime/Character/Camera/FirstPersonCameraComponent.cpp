@@ -199,25 +199,25 @@ namespace sw
         return owner.findComponentByName<MeshComponent>( _viewModelName );
     }
 
-    FirstPersonLook::FirstPersonLook()
+    FirstPersonCameraComponent::Look::Look()
         : _yaw{ 0.0f }
         , _pitch{ 0.0f }
         , _maxPitch{ Radians::fromDegrees( kDefaultMaxPitchDegrees ).radians() }
     {
     }
 
-    void FirstPersonLook::addRecoil( float32 pitchKick, float32 yawKick )
+    void FirstPersonCameraComponent::Look::addRecoil( float32 pitchKick, float32 yawKick )
     {
         setAngles( _yaw + yawKick, _pitch + pitchKick );
     }
 
-    void FirstPersonLook::setAngles( float32 yaw, float32 pitch )
+    void FirstPersonCameraComponent::Look::setAngles( float32 yaw, float32 pitch )
     {
         _yaw   = MathUtil::wrapAngle( yaw ); // 오래 돌아도 실수 정밀도가 줄지 않게 감는다
         _pitch = MathUtil::clamp( pitch, -_maxPitch, _maxPitch );
     }
 
-    bool FirstPersonLook::setMaxPitch( float32 maxPitch )
+    bool FirstPersonCameraComponent::Look::setMaxPitch( float32 maxPitch )
     {
         const bool bInRange = 0.0f <= maxPitch && maxPitch <= MathUtil::kPi * 0.5f; // NaN 도 거절한다
         if ( bInRange == false )

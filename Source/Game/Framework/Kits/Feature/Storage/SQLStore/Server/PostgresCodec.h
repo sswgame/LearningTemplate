@@ -14,28 +14,28 @@
 namespace sw
 {
     /**
-     * @brief `PQexecPrepared` 에 넘길 칸들입니다. `_listValue` 가 `_listText` 를 가리키므로 함께 살아야 하고, 복사는 막는다(사본이 원본 글을 가리킨다).
-     * @details 텍스트 형식 매개변수는 NUL 로 끝나야 해 비밀 칸(`SQLValue::_bytes`)을 끝 글자를 붙인 사본으로 옮긴다. 그 사본은 사라질 때 지운다.
-     */
-    struct PostgresParameters
-    {
-        vector<string>      _listText{};
-        vector<const utf8*> _listValue{};
-        vector<int32>       _listLength{};
-        vector<int32>       _listFormat{}; ///< 0 이면 텍스트, 1 이면 이진
-
-        PostgresParameters() = default;
-        ~PostgresParameters() { StringUtil::wipeSecret( _listText ); }
-        PostgresParameters( const PostgresParameters& )            = delete;
-        PostgresParameters& operator=( const PostgresParameters& ) = delete;
-    };
-
-    /**
      * @struct PostgresCodec
      * @brief 파일 머리말을 참고하세요.
      */
     struct PostgresCodec
     {
+        /**
+         * @brief `PQexecPrepared` 에 넘길 칸들입니다. `_listValue` 가 `_listText` 를 가리키므로 함께 살아야 하고, 복사는 막는다(사본이 원본 글을 가리킨다).
+         * @details 텍스트 형식 매개변수는 NUL 로 끝나야 해 비밀 칸(`SQLValue::_bytes`)을 끝 글자를 붙인 사본으로 옮긴다. 그 사본은 사라질 때 지운다.
+         */
+        struct Parameters
+        {
+            vector<string>      _listText{};
+            vector<const utf8*> _listValue{};
+            vector<int32>       _listLength{};
+            vector<int32>       _listFormat{}; ///< 0 이면 텍스트, 1 이면 이진
+
+            Parameters() = default;
+            ~Parameters() { StringUtil::wipeSecret( _listText ); }
+            Parameters( const Parameters& )            = delete;
+            Parameters& operator=( const Parameters& ) = delete;
+        };
+
         /** @brief 텍스트 형식 매개변수로 쓰는 값입니다. */
         static constexpr int32 kFormatText = 0;
         /** @brief 이진 형식 매개변수로 쓰는 값입니다. */
@@ -47,7 +47,7 @@ namespace sw
          * @brief 값을 `PQexecPrepared` 의 칸으로 바꿉니다. 정수와 문자열은 텍스트 형식, 바이트는 이진 형식입니다.
          * @return 값 수가 자리 수와 다르거나 문자열에 NUL 이 있으면 false 와 까닭입니다. 텍스트 형식은 NUL 로 끝나므로 뒤가 말없이 잘려 다른 키를 묻게 된다.
          */
-        [[nodiscard]] static expected<void> encodeParameters( const SQLValue* pParam, int32 paramCount, int32 placeholderCount, PostgresParameters& outParameters );
+        [[nodiscard]] static expected<void> encodeParameters( const SQLValue* pParam, int32 paramCount, int32 placeholderCount, Parameters& outParameters );
         /**
          * @brief 이진 결과 칸 하나를 읽습니다. 정수(bool · int2 · int4 · int8)는 빅엔디언이고 부호를 확장합니다.
          * @return 아는 타입이 아니거나 정수의 길이가 타입과 맞지 않으면 false 와 까닭입니다. 길이는 서버가 준 값이므로 믿지 않습니다.

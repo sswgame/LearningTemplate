@@ -81,21 +81,6 @@ namespace sw
     template <typename TShape>
     class ServiceKey;
 
-    /** @brief 빌려 쓰는 객체들입니다. 대기열보다 오래 살아야 합니다. */
-    struct MatchQueueDependencies
-    {
-        CacheStoreRouter*      _pRouter{ nullptr };        ///< 필수이다. 임대와 서버 목록에 쓴다
-        IMatchSanctionSource*  _pMatchSanction{ nullptr }; ///< 필수이다. 줄 서기 전에 파티원 전원의 매칭 제한을 묻는다
-        ServerBus*             _pBus{ nullptr };           ///< 서버가 한 대이면 null 이며 이 서버가 항상 권한을 가진다
-        PartyLobbyLogic*       _pPartyLobby{ nullptr };    ///< 파티 티켓과 로비 다시 열기에 쓴다. 없으면 혼자 티켓만 다룬다
-        IAccountStatSource*    _pStatSource{ nullptr };    ///< 실력 모드(`_ratingStat` 이 있는 모드)가 있으면 필수이다. 클라이언트는 실력을 보내지 않는다
-        const ILiveEventQuery* _pLiveEvents{ nullptr };    ///< 일정 모드(`_liveEvent`)의 열림. 없으면 그 모드는 늘 닫혀 있다
-        uint64                 _serverID{ 1 };             ///< 32비트 안의 값이다. 티켓과 경기 id 의 위쪽 32비트가 된다
-        Duration               _cancelConfirmWait{};       ///< 필수 — 빠지기가 권한 서버의 확인 답을 기다리는 시간(키트 설정 `_cancelConfirmWait`). 넘으면 권한이 없는 것으로 보고 끝낸다
-        MatchQueueSettings     _policy{};                  ///< 필수 — 임대 · 포기 · 통계 대기 시한(키트 설정 `_queue`)
-        Duration               _seatReservationTTL{};      ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservation`). 0 이면 `initialize` 가 거절한다
-    };
-
     /** @brief 요청 하나의 완료입니다. */
     struct MatchQueueCompletion
     {
@@ -118,6 +103,21 @@ namespace sw
     class SW_KIT_SERVER_API MatchQueueLogic
     {
     public:
+        /** @brief 빌려 쓰는 객체들입니다. 대기열보다 오래 살아야 합니다. */
+        struct Dependencies
+        {
+            CacheStoreRouter*      _pRouter{ nullptr };        ///< 필수이다. 임대와 서버 목록에 쓴다
+            IMatchSanctionSource*  _pMatchSanction{ nullptr }; ///< 필수이다. 줄 서기 전에 파티원 전원의 매칭 제한을 묻는다
+            ServerBus*             _pBus{ nullptr };           ///< 서버가 한 대이면 null 이며 이 서버가 항상 권한을 가진다
+            PartyLobbyLogic*       _pPartyLobby{ nullptr };    ///< 파티 티켓과 로비 다시 열기에 쓴다. 없으면 혼자 티켓만 다룬다
+            IAccountStatSource*    _pStatSource{ nullptr };    ///< 실력 모드(`_ratingStat` 이 있는 모드)가 있으면 필수이다. 클라이언트는 실력을 보내지 않는다
+            const ILiveEventQuery* _pLiveEvents{ nullptr };    ///< 일정 모드(`_liveEvent`)의 열림. 없으면 그 모드는 늘 닫혀 있다
+            uint64                 _serverID{ 1 };             ///< 32비트 안의 값이다. 티켓과 경기 id 의 위쪽 32비트가 된다
+            Duration               _cancelConfirmWait{};       ///< 필수 — 빠지기가 권한 서버의 확인 답을 기다리는 시간(키트 설정 `_cancelConfirmWait`). 넘으면 권한이 없는 것으로 보고 끝낸다
+            MatchQueueSettings     _policy{};                  ///< 필수 — 임대 · 포기 · 통계 대기 시한(키트 설정 `_queue`)
+            Duration               _seatReservationTTL{};      ///< 필수 — 서버 사이의 좌석 예약 창(서버 설정 `_seatReservation`). 0 이면 `initialize` 가 거절한다
+        };
+
         MatchQueueLogic();
         ~MatchQueueLogic();
 
@@ -125,7 +125,7 @@ namespace sw
         MatchQueueLogic& operator=( const MatchQueueLogic& ) = delete;
 
         /** @brief 실력 모드가 있는데 통계 창이 없으면 오류 로그와 false 입니다(기본 실력으로 조용히 돌지 않는다). */
-        [[nodiscard]] bool initialize( const MatchQueueDependencies& dependencies, const vector<MatchModeDef>& listMode );
+        [[nodiscard]] bool initialize( const Dependencies& dependencies, const vector<MatchModeDef>& listMode );
         /** @brief 기다리던 캐시 요청을 취소합니다. 임대는 놓지 않으며 TTL 이 지나면 넘어갑니다. */
         void shutdown();
         /** @brief 임대, 서버 목록, 매처, 배정, 낸 티켓의 시한을 처리합니다. */
@@ -453,7 +453,7 @@ namespace sw
         EventBuffer<MatchQueueCompletion>        _completionBuffer;
         EventBuffer<MatchQueueNotification>      _notificationBuffer;
         EventBuffer<ServerBusTopicChange>        _topicBuffer;
-        MatchQueueDependencies                   _dependencies;
+        Dependencies                             _dependencies;
         Subscription                             _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)
         IDAllocator<uint64>                      _lookupTagAllocator;
         UnixMilliseconds                         _now;      ///< 마지막 `update` 의 시각이다(빠지기의 확인 시한을 센다)

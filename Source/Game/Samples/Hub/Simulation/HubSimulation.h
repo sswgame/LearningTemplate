@@ -168,36 +168,6 @@ namespace sw
         ServiceRecordUnknownFields _unknownProperties{}; ///< 게임 상태 복원 대상이 아니다. ServiceRecordTable 이 읽고 다시 쓸 때 따로 든다
     };
 
-    /** @brief 허브에 접속한 아바타 하나입니다. */
-    struct HubAvatar
-    {
-        HubProfile _profile{};
-        uint64     _accountID{ 0 };
-        uint32     _avatarID{ 0 };
-        uint32     _partyID{ 0 };      ///< 0 이면 파티가 없다
-        uint32     _inviteFromID{ 0 }; ///< 받은 초대를 보낸 아바타. 0 이면 없다
-        Countdown  _attackCooldown{};
-        float32    _moveBudget{ 0.0f };   ///< 지금 갈 수 있는 거리(m) — 이동이 그 걸음의 시간 × 속도 한도만큼 채우고(`_maxMoveStep` 까지) 간 거리만큼 쓴다(감사 K-1)
-        uint8      _bChanged{ SW_FALSE }; ///< 알릴 진행 · 파티가 바뀌었다(`HubSimulation::consumeDirtyFlag`)
-    };
-
-    /** @brief 놓인 것 하나의 지금 상태입니다. */
-    struct HubPlacementState
-    {
-        HubPlacement _def{};
-        uint32       _placementID{ 0 };
-        int32        _health{ 0 };
-        Countdown    _respawn{};
-        uint8        _bPresent{ SW_TRUE }; ///< 쓰러졌거나 캐였으면 다시 날 때까지 거짓
-    };
-
-    /** @brief 파티 하나입니다. 첫 사람이 이끈다. */
-    struct HubParty
-    {
-        vector<uint32> _listMember{};
-        uint32         _partyID{ 0 };
-    };
-
     /**
      * @class HubSimulation
      * @brief 허브 하나의 서버 상태와 규칙입니다. 게임 스레드에서 씁니다.
@@ -205,6 +175,29 @@ namespace sw
     class HubSimulation final
     {
     public:
+        /** @brief 허브에 접속한 아바타 하나입니다. */
+        struct Avatar
+        {
+            HubProfile _profile{};
+            uint64     _accountID{ 0 };
+            uint32     _avatarID{ 0 };
+            uint32     _partyID{ 0 };      ///< 0 이면 파티가 없다
+            uint32     _inviteFromID{ 0 }; ///< 받은 초대를 보낸 아바타. 0 이면 없다
+            Countdown  _attackCooldown{};
+            float32    _moveBudget{ 0.0f };   ///< 지금 갈 수 있는 거리(m) — 이동이 그 걸음의 시간 × 속도 한도만큼 채우고(`_maxMoveStep` 까지) 간 거리만큼 쓴다(감사 K-1)
+            uint8      _bChanged{ SW_FALSE }; ///< 알릴 진행 · 파티가 바뀌었다(`HubSimulation::consumeDirtyFlag`)
+        };
+
+        /** @brief 놓인 것 하나의 지금 상태입니다. */
+        struct PlacementState
+        {
+            HubPlacement _def{};
+            uint32       _placementID{ 0 };
+            int32        _health{ 0 };
+            Countdown    _respawn{};
+            uint8        _bPresent{ SW_TRUE }; ///< 쓰러졌거나 캐였으면 다시 날 때까지 거짓
+        };
+
         /** @brief 놓인 것의 id 는 이 수부터 놓인 차례대로입니다. 아바타 id 와 함께 복제 객체 id 로 쓰므로 범위는 `HubNetIDRanges` 가 나눠 준다. */
         static constexpr uint32 kPlacementIDBase = kHubNetIDRanges._placements._first;
         static constexpr uint32 kMaxPlacement    = kHubNetIDRanges._placements.getCount();
@@ -245,14 +238,14 @@ namespace sw
          */
         float3 chooseAvatarStart() const;
 
-        const HubAvatar* findAvatar( uint32 avatarID ) const;
+        const Avatar* findAvatar( uint32 avatarID ) const;
         /** @brief 아바타가 든 파티의 인원입니다. 파티가 없으면 1 입니다. 아바타가 없으면 0 입니다. */
         int32 getPartySize( uint32 avatarID ) const;
         /** @brief 진행 · 파티가 바뀌었으면 true 를 돌려주고 표시를 지웁니다(서버 링크가 알릴 때 부른다). */
         bool consumeDirtyFlag( uint32 avatarID );
 
-        const HubRules&                  getRules() const { return _rules; }
-        const vector<HubPlacementState>& getPlacements() const { return _listPlacement; }
+        const HubRules&               getRules() const { return _rules; }
+        const vector<PlacementState>& getPlacements() const { return _listPlacement; }
         template <typename Func>
         void forEachAvatar( Func&& func ) const
         {
@@ -263,26 +256,33 @@ namespace sw
         }
 
     private:
+        /** @brief 파티 하나입니다. 첫 사람이 이끈다. */
+        struct Party
+        {
+            vector<uint32> _listMember{};
+            uint32         _partyID{ 0 };
+        };
+
         friend struct HubSimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /** @brief 새 아바타 번호입니다. 번호가 복제 객체 id 라 `kHubNetIDRanges._avatars` 안에서 돌고 접속 중인 번호는 건너뜁니다. */
-        uint32     allocateAvatarID();
-        HubAvatar* findAvatarMutable( uint32 avatarID );
-        HubParty*  findParty( uint32 partyID );
+        uint32  allocateAvatarID();
+        Avatar* findAvatarMutable( uint32 avatarID );
+        Party*  findParty( uint32 partyID );
         /** @brief 경험을 더하고 단계표를 넘은 만큼 레벨을 올립니다. */
-        void addExperience( HubAvatar& avatar, int32 experience ) const;
+        void addExperience( Avatar& avatar, int32 experience ) const;
         /** @brief 쓰러뜨린 짐승의 보상 — 경험은 나눔 거리 안의 파티원에게 나누고 동전은 친 사람이 갖는다. */
-        void grantDefeatReward( HubAvatar& striker, const float3& at );
+        void grantDefeatReward( Avatar& striker, const float3& at );
         /** @brief 파티에서 뺍니다. 한 사람만 남으면 파티를 풉니다. */
-        void                     detachFromParty( HubAvatar& avatar );
-        const HubPlacementState* findPlacement( uint32 placementID ) const;
+        void                  detachFromParty( Avatar& avatar );
+        const PlacementState* findPlacement( uint32 placementID ) const;
 
     private:
-        HubRules                         _rules;
-        unordered_map<uint32, HubAvatar> _mapAvatar;
-        unordered_map<uint32, HubParty>  _mapParty;
-        vector<HubPlacementState>        _listPlacement;
-        IDAllocator<uint32>              _avatarIDAllocator;
-        IDAllocator<uint32>              _partyIDAllocator;
+        HubRules                      _rules;
+        unordered_map<uint32, Avatar> _mapAvatar;
+        unordered_map<uint32, Party>  _mapParty;
+        vector<PlacementState>        _listPlacement;
+        IDAllocator<uint32>           _avatarIDAllocator;
+        IDAllocator<uint32>           _partyIDAllocator;
     };
 } // namespace sw

@@ -25,14 +25,14 @@ namespace sw::editor
             static constexpr const utf8* kTrueText      = "true";
 
             /** @brief 퀘스트에서 id 가 @p id 인 단계의 번호입니다. 없으면 비어 있습니다. */
-            static optional<uint32> findStageIndex( const QuestRow& quest, string_view id )
+            static optional<uint32> findStageIndex( const QuestFlowEditModel::Row& quest, string_view id )
             {
-                return VectorUtil::findIndexIf<uint32>( quest._listStage, [id]( const QuestStageRow& stage )
+                return VectorUtil::findIndexIf<uint32>( quest._listStage, [id]( const QuestFlowEditModel::StageRow& stage )
                 { return string_view( stage._id ) == id; } );
             }
 
             /** @brief 뺄 단계 @p stage 에서 다음 단계를 따라가 처음 만나는 남는 단계입니다. 흐름이 끊기거나 뺄 단계끼리 돌면 비어 있습니다. */
-            static optional<uint32> findRemainingNext( const QuestRow& quest, const vector<uint32>& listRemoved, uint32 stage )
+            static optional<uint32> findRemainingNext( const QuestFlowEditModel::Row& quest, const vector<uint32>& listRemoved, uint32 stage )
             {
                 optional<uint32> next{ stage };
                 for ( size_t step = 0; step <= listRemoved.size(); ++step )
@@ -45,7 +45,7 @@ namespace sw::editor
             }
 
             /** @brief @p listExcluded 를 뺀 단계 가운데 재도전 표시가 있으면 true 입니다. 없으면 퀘스트의 `retry="Checkpoint"` 도 있을 수 없다(로더의 규칙). */
-            static bool hasCheckpointExcept( const QuestRow& quest, const vector<uint32>& listExcluded )
+            static bool hasCheckpointExcept( const QuestFlowEditModel::Row& quest, const vector<uint32>& listExcluded )
             {
                 for ( uint32 stage = 0; stage < static_cast<uint32>( quest._listStage.size() ); ++stage )
                 {
@@ -95,7 +95,7 @@ namespace sw::editor
             const QuestDef*   pQuest  = _runtime.find( hashed_string( questID ) );
             if ( pQuest == nullptr )
                 continue;
-            QuestRow quest;
+            Row quest;
             quest._id          = string( questID );
             quest._element     = questElement;
             quest._retryPolicy = pQuest->_retryPolicy;
@@ -106,7 +106,7 @@ namespace sw::editor
                 const QuestStep*  pStage  = pQuest->findStage( hashed_string( stageID ) );
                 if ( pStage == nullptr )
                     continue;
-                QuestStageRow row;
+                StageRow row;
                 row._id          = string( stageID );
                 row._text        = pStage->_text;
                 row._timeLimit   = static_cast<float32>( pStage->_timeLimit.toSeconds() );
@@ -121,14 +121,14 @@ namespace sw::editor
                 quest._listStage.push_back( std::move( row ) );
             }
             // 흐름은 뒤에 적힌 단계도 가리킨다 — 단계를 다 모은 뒤 번호로 푼다
-            for ( QuestStageRow& row : quest._listStage )
+            for ( StageRow& row : quest._listStage )
             {
                 row._next = Internal::findStageIndex( quest, parsed.getElement( row._element ).getAttributeValue( stageNextName ) );
                 collectChildren( row._element, Internal::kBranchElement, listBranchElement );
                 for ( const int32 branchElement : listBranchElement )
                 {
                     const CatalogXMLElement& element = parsed.getElement( branchElement );
-                    QuestBranchRow           branch;
+                    StageRow::BranchRow      branch;
                     branch._choice  = string( element.getAttributeValue( choiceName ) );
                     branch._next    = Internal::findStageIndex( quest, element.getAttributeValue( branchNextName ) );
                     branch._element = branchElement;
@@ -140,7 +140,7 @@ namespace sw::editor
         }
     }
 
-    void QuestFlowEditModel::computeDepth( QuestRow& quest )
+    void QuestFlowEditModel::computeDepth( Row& quest )
     {
         if ( quest._listStage.empty() )
             return;
@@ -158,16 +158,16 @@ namespace sw::editor
         // NOLINTNEXTLINE(modernize-loop-convert): 도는 동안 `open` 이 listOpen 뒤에 붙인다(너비 우선 큐) — 범위 for 는 반복자가 무효가 된다
         for ( size_t index = 0; index < listOpen.size(); ++index )
         {
-            const QuestStageRow& stage = quest._listStage[listOpen[index]];
+            const StageRow& stage = quest._listStage[listOpen[index]];
             open( stage._next, stage._depth + 1 );
-            for ( const QuestBranchRow& branch : stage._listBranch )
+            for ( const StageRow::BranchRow& branch : stage._listBranch )
             {
                 open( branch._next, stage._depth + 1 );
             }
         }
     }
 
-    const QuestStageRow* QuestFlowEditModel::findStage( uint32 quest, uint32 stage ) const
+    const QuestFlowEditModel::StageRow* QuestFlowEditModel::findStage( uint32 quest, uint32 stage ) const
     {
         const bool bKnown = quest < _listQuest.size() && stage < _listQuest[quest]._listStage.size();
         return bKnown ? &_listQuest[quest]._listStage[stage] : nullptr;
@@ -178,7 +178,7 @@ namespace sw::editor
         using Internal = QuestFlowEditModelInternal;
         if ( quest >= _listQuest.size() )
             return nullopt;
-        const QuestRow&                        row = _listQuest[quest];
+        const Row&                             row = _listQuest[quest];
         fixed_string<constant::buffer::kMax32> id;
         for ( size_t number = row._listStage.size() + 1;; ++number )
         {
@@ -201,14 +201,14 @@ namespace sw::editor
         vector<int32> listRemovedElement;
         for ( const uint32 stage : listStage )
         {
-            const QuestStageRow* pStage = findStage( quest, stage );
+            const StageRow* pStage = findStage( quest, stage );
             if ( pStage == nullptr )
                 return false;
             listRemovedElement.push_back( pStage->_element );
         }
         if ( listRemovedElement.empty() )
             return false;
-        const QuestRow&                 row = _listQuest[quest];
+        const Row&                      row = _listQuest[quest];
         vector<CatalogElementAttribute> listAttribute;
         const string                    stageNextName  = XMLFields::getFieldAttributeName( &QuestStep::_nextStage );
         const string                    branchNextName = XMLFields::getFieldAttributeName( &QuestBranch::_nextStage );
@@ -224,10 +224,10 @@ namespace sw::editor
                     return nullopt;
                 return row._listStage[*joined]._id;
             };
-            const QuestStageRow& left = row._listStage[other];
+            const StageRow& left = row._listStage[other];
             if ( left._next.has_value() && VectorUtil::contains( listStage, *left._next ) )
                 listAttribute.push_back( CatalogElementAttribute{ left._element, stageNextName, findJoinedID( *left._next ) } );
-            for ( const QuestBranchRow& branch : left._listBranch )
+            for ( const StageRow::BranchRow& branch : left._listBranch )
             {
                 if ( branch._next.has_value() == false || VectorUtil::contains( listStage, *branch._next ) == false )
                     continue;
@@ -245,8 +245,8 @@ namespace sw::editor
 
     bool QuestFlowEditModel::setNext( uint32 quest, uint32 stage, uint32 next )
     {
-        const QuestStageRow* pStage = findStage( quest, stage );
-        const QuestStageRow* pNext  = findStage( quest, next );
+        const StageRow* pStage = findStage( quest, stage );
+        const StageRow* pNext  = findStage( quest, next );
         if ( pStage == nullptr || pNext == nullptr )
             return false;
         return setText( pStage->_element, XMLFields::getFieldAttributeName( &QuestStep::_nextStage ), pNext->_id );
@@ -254,16 +254,16 @@ namespace sw::editor
 
     bool QuestFlowEditModel::addBranch( uint32 quest, uint32 stage, uint32 next )
     {
-        using Internal              = QuestFlowEditModelInternal;
-        const QuestStageRow* pStage = findStage( quest, stage );
-        const QuestStageRow* pNext  = findStage( quest, next );
+        using Internal         = QuestFlowEditModelInternal;
+        const StageRow* pStage = findStage( quest, stage );
+        const StageRow* pNext  = findStage( quest, next );
         if ( pStage == nullptr || pNext == nullptr )
             return false;
         fixed_string<constant::buffer::kMax32> choice;
         for ( size_t number = pStage->_listBranch.size() + 1;; ++number )
         {
             formatstring( choice, "choice%#", number );
-            const bool bUsed = VectorUtil::findIndexIf( pStage->_listBranch, [&choice]( const QuestBranchRow& branch )
+            const bool bUsed = VectorUtil::findIndexIf( pStage->_listBranch, [&choice]( const StageRow::BranchRow& branch )
             { return string_view( branch._choice ) == string_view( choice.c_str() ); } )
                                    .has_value();
             if ( bUsed == false )
@@ -276,13 +276,13 @@ namespace sw::editor
         } );
     }
 
-    bool QuestFlowEditModel::removeLinks( uint32 quest, const vector<QuestFlowLink>& listLink )
+    bool QuestFlowEditModel::removeLinks( uint32 quest, const vector<Link>& listLink )
     {
         vector<CatalogElementAttribute> listAttribute;
         vector<int32>                   listRemovedElement;
-        for ( const QuestFlowLink& link : listLink )
+        for ( const Link& link : listLink )
         {
-            const QuestStageRow* pStage = findStage( quest, link._stage );
+            const StageRow* pStage = findStage( quest, link._stage );
             if ( pStage == nullptr )
                 return false;
             const bool bKnown = link._branch.has_value() ? *link._branch < pStage->_listBranch.size() : pStage->_next.has_value();
@@ -298,8 +298,8 @@ namespace sw::editor
 
     bool QuestFlowEditModel::setBranchNext( uint32 quest, uint32 stage, uint32 branch, uint32 next )
     {
-        const QuestStageRow* pStage = findStage( quest, stage );
-        const QuestStageRow* pNext  = findStage( quest, next );
+        const StageRow* pStage = findStage( quest, stage );
+        const StageRow* pNext  = findStage( quest, next );
         if ( pStage == nullptr || pNext == nullptr )
             return false;
         return branch < pStage->_listBranch.size() && setText( pStage->_listBranch[branch]._element, XMLFields::getFieldAttributeName( &QuestBranch::_nextStage ), pNext->_id );
@@ -307,7 +307,7 @@ namespace sw::editor
 
     bool QuestFlowEditModel::setBranchChoice( uint32 quest, uint32 stage, uint32 branch, string_view choice )
     {
-        const QuestStageRow* pStage = findStage( quest, stage );
+        const StageRow* pStage = findStage( quest, stage );
         if ( pStage == nullptr || branch >= pStage->_listBranch.size() )
             return false;
         return setText( pStage->_listBranch[branch]._element, XMLFields::getFieldAttributeName( &QuestBranch::_choice ), choice );
@@ -315,13 +315,13 @@ namespace sw::editor
 
     bool QuestFlowEditModel::setStageText( uint32 quest, uint32 stage, string_view text )
     {
-        const QuestStageRow* pStage = findStage( quest, stage );
+        const StageRow* pStage = findStage( quest, stage );
         return pStage != nullptr && setText( pStage->_element, XMLFields::getFieldAttributeName( &QuestStep::_text ), text );
     }
 
     bool QuestFlowEditModel::setStageTimeLimit( uint32 quest, uint32 stage, float32 seconds )
     {
-        const QuestStageRow* pStage = findStage( quest, stage );
+        const StageRow* pStage = findStage( quest, stage );
         if ( pStage == nullptr )
             return false;
         const string timeName = XMLFields::getFieldAttributeName( &QuestStep::_timeLimit );
@@ -330,7 +330,7 @@ namespace sw::editor
 
     bool QuestFlowEditModel::setStageFlag( uint32 quest, uint32 stage, string_view attribute, bool bValue )
     {
-        const QuestStageRow* pStage = findStage( quest, stage );
+        const StageRow* pStage = findStage( quest, stage );
         return pStage != nullptr && setText( pStage->_element, attribute, bValue ? string_view( QuestFlowEditModelInternal::kTrueText ) : string_view{} );
     }
 
@@ -346,11 +346,11 @@ namespace sw::editor
 
     bool QuestFlowEditModel::setStageCheckpoint( uint32 quest, uint32 stage, bool bCheckpoint )
     {
-        using Internal              = QuestFlowEditModelInternal;
-        const QuestStageRow* pStage = findStage( quest, stage );
+        using Internal         = QuestFlowEditModelInternal;
+        const StageRow* pStage = findStage( quest, stage );
         if ( pStage == nullptr || pStage->_bCheckpoint == bCheckpoint )
             return false;
-        const QuestRow&                 row = _listQuest[quest];
+        const Row&                      row = _listQuest[quest];
         vector<CatalogElementAttribute> listAttribute;
         CatalogElementAttribute         checkpoint{ pStage->_element, XMLFields::getFieldAttributeName( &QuestStep::_bCheckpoint ), nullopt };
         CatalogElementAttribute         retry{ row._element, XMLFields::getFieldAttributeName( &QuestDef::_retryPolicy ), nullopt };

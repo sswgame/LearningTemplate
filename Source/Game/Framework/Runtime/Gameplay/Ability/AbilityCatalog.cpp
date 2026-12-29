@@ -332,7 +332,7 @@ namespace sw
                 // 코드로 더한 세트도 글로 읽은 세트와 같이 뒤바뀐 범위를 받지 않는다 — 받으면 줄 때 setAttributeRange 의 단언에 걸린다.
                 const bool bRangeInverted = entry._minValue.has_value() && entry._maxValue.has_value() && ( *entry._minValue <= *entry._maxValue ) == false;
                 if ( bRangeInverted )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "어트리뷰트 범위가 뒤바뀌었거나 NaN 이다(어트리뷰트)", entry._attribute.c_str() } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "어트리뷰트 범위가 뒤바뀌었거나 NaN 이다(어트리뷰트)", entry._attribute.c_str() } );
                 const expected<DeclaredNameResult<AttributeName>> declared = AttributeRegistry::declare( entry._attribute );
                 if ( declared.has_value() == false )
                     return unexpected( declared.error() );

@@ -53,13 +53,6 @@ namespace sw
     class ShooterHUDViewModel;
     class ShooterNetPawnComponent;
 
-    /** @brief 날아가는 탄 하나의 랙 보정 지연입니다(서버 — 쏠 때 정해 비행 내내 쓴다). */
-    struct ShooterBulletRewind
-    {
-        uint32  _bulletID{ 0 };
-        float64 _ticks{ 0.0 };
-    };
-
     /**
      * @class ShooterPlayerComponent
      * @brief 플레이어 오브젝트의 게임 규칙입니다. 같은 오브젝트에 카메라, `FirstPersonCameraComponent`, `PawnComponent`, `ShooterBodyMovementComponent`,
@@ -93,6 +86,13 @@ namespace sw
     class ShooterPlayerComponent : public GameComponent
     {
     public:
+        /** @brief 날아가는 탄 하나의 랙 보정 지연입니다(서버 — 쏠 때 정해 비행 내내 쓴다). */
+        struct BulletRewind
+        {
+            uint32  _bulletID{ 0 };
+            float64 _ticks{ 0.0 };
+        };
+
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( ShooterPlayerComponent );
 
@@ -576,7 +576,7 @@ namespace sw
         PROPERTY( CustomSave )
         ProjectileSimulation _bullets; ///< 낙차 · 바람을 타는 탄과 투척물. 상태 바이트는 `serializeState` 가 함께 싣는다
         PROPERTY( NoSave )
-        vector<ShooterBulletRewind> _listBulletRewind; ///< 서버의 날아가는 탄만. 상태를 읽은 뒤의 탄은 지금의 몸을 본다
+        vector<BulletRewind> _listBulletRewind; ///< 서버의 날아가는 탄만. 상태를 읽은 뒤의 탄은 지금의 몸을 본다
         PROPERTY( NoSave )
         Duration _bulletElapsed{}; ///< 아직 진행하지 않은 탄의 시간(틱 뒤에 쓴다)
         PROPERTY( RuntimeState, Min = 0 )

@@ -48,7 +48,7 @@ namespace sw::editor
             }
 
             /** @brief 칸이 차지하는 시간에 [@p startMinute, @p endMinute) 가 겹치면 true 입니다. 자정을 넘는 칸은 저녁과 새벽 두 구간이다. */
-            static bool isOverlapping( const ScheduleBlockRow& block, int32 startMinute, int32 endMinute )
+            static bool isOverlapping( const ScheduleEditModel::BlockRow& block, int32 startMinute, int32 endMinute )
             {
                 if ( block._bOvernight )
                     return endMinute > block._startMinute || startMinute < block._endMinute;
@@ -84,14 +84,14 @@ namespace sw::editor
                 // 값은 런타임이 읽은 것이다(좌표 글을 여기서 다시 풀지 않는다). 로더가 읽은 문서라 id 는 표에 있다.
                 const SchedulePlaceDef* pPlace = _runtime.findPlace( hashed_string( id ) );
                 if ( pPlace != nullptr )
-                    _listPlace.push_back( SchedulePlaceRow{ string( id ), pPlace->_position, pPlace->_radius, element } );
+                    _listPlace.push_back( PlaceRow{ string( id ), pPlace->_position, pPlace->_radius, element } );
                 continue;
             }
             for ( const ScheduleOwnerType type : { ScheduleOwnerType::NPC, ScheduleOwnerType::Archetype, ScheduleOwnerType::Event } )
             {
                 if ( StringUtil::equals( row._name, EnumNameCache::getEnumName( type ), TextCase::IgnoreCase ) == false )
                     continue;
-                ScheduleOwnerRow owner;
+                OwnerRow owner;
                 owner._id   = string( id );
                 owner._type = type;
                 if ( type == ScheduleOwnerType::Event )
@@ -118,7 +118,7 @@ namespace sw::editor
         }
     }
 
-    void ScheduleEditModel::collectBlocks( int32 parent, vector<ScheduleBlockRow>& outListBlock ) const
+    void ScheduleEditModel::collectBlocks( int32 parent, vector<BlockRow>& outListBlock ) const
     {
         using Internal = ScheduleEditModelInternal;
         outListBlock.clear();
@@ -139,7 +139,7 @@ namespace sw::editor
                 continue; // 약속 시간을 따르는 칸 — 시간축에 놓을 자기 시각이 없다
             bool bOvernight = false;
             (void)StringUtil::tryParseBool( block.getAttributeValue( overnightName ), bOvernight ); // 적지 않았거나 틀린 글이면 자정을 넘지 않는 칸이다
-            ScheduleBlockRow row;
+            BlockRow row;
             row._activity    = string( block.getAttributeValue( activityName ) );
             row._place       = string( block.getAttributeValue( placeName ) );
             row._element     = element;
@@ -150,19 +150,19 @@ namespace sw::editor
         }
     }
 
-    const ScheduleBlockRow* ScheduleEditModel::findBlock( const ScheduleBlockRef& block ) const
+    const ScheduleEditModel::BlockRow* ScheduleEditModel::findBlock( const BlockRef& block ) const
     {
         if ( block._owner >= _listOwner.size() )
             return nullptr;
-        const vector<ScheduleRoutineRow>& listRoutine = _listOwner[block._owner]._listRoutine;
+        const vector<OwnerRow::RoutineRow>& listRoutine = _listOwner[block._owner]._listRoutine;
         if ( block._routine >= listRoutine.size() || block._block >= listRoutine[block._routine]._listBlock.size() )
             return nullptr;
         return &listRoutine[block._routine]._listBlock[block._block];
     }
 
-    bool ScheduleEditModel::moveBlockEdge( const ScheduleBlockRef& block, EditorTimelineDragTarget target, int32 deltaMinutes )
+    bool ScheduleEditModel::moveBlockEdge( const BlockRef& block, EditorTimelineDragTarget target, int32 deltaMinutes )
     {
-        const ScheduleBlockRow* pBlock = findBlock( block );
+        const BlockRow* pBlock = findBlock( block );
         if ( pBlock == nullptr )
             return false;
         const int32 dayEnd = constant::time::kMinutesPerDay;
@@ -190,17 +190,17 @@ namespace sw::editor
         return listAttribute.empty() == false && setAttributes( pBlock->_element, listAttribute );
     }
 
-    bool ScheduleEditModel::setBlockActivity( const ScheduleBlockRef& block, string_view activity )
+    bool ScheduleEditModel::setBlockActivity( const BlockRef& block, string_view activity )
     {
-        const ScheduleBlockRow* pBlock = findBlock( block );
+        const BlockRow* pBlock = findBlock( block );
         return pBlock != nullptr && setAttributes( pBlock->_element, {
                                                                          CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &ScheduleBlockDef::_activity ), string( activity ) }
         } );
     }
 
-    bool ScheduleEditModel::setBlockPlace( const ScheduleBlockRef& block, string_view placeID )
+    bool ScheduleEditModel::setBlockPlace( const BlockRef& block, string_view placeID )
     {
-        const ScheduleBlockRow* pBlock = findBlock( block );
+        const BlockRow* pBlock = findBlock( block );
         return pBlock != nullptr && setText( pBlock->_element, XMLFields::getFieldAttributeName( &ScheduleBlockDef::_place ), placeID );
     }
 
@@ -209,12 +209,12 @@ namespace sw::editor
         using Internal = ScheduleEditModelInternal;
         if ( owner >= _listOwner.size() || routine >= _listOwner[owner]._listRoutine.size() )
             return false;
-        const ScheduleRoutineRow& row = _listOwner[owner]._listRoutine[routine];
+        const OwnerRow::RoutineRow& row = _listOwner[owner]._listRoutine[routine];
         // 하루의 처음부터 맞춤 걸음으로 훑어 어느 칸과도 겹치지 않는 첫 한 시간을 고른다(겹치는 칸은 로더가 경고해 넣지 못한다).
         for ( int32 start = 0; start + Internal::kNewBlockMinutes <= constant::time::kMinutesPerDay; start += kSnapMinutes )
         {
             const int32 end   = start + Internal::kNewBlockMinutes;
-            const bool  bFree = ContainerUtil::containsIf( row._listBlock, [start, end]( const ScheduleBlockRow& block )
+            const bool  bFree = ContainerUtil::containsIf( row._listBlock, [start, end]( const BlockRow& block )
             { return Internal::isOverlapping( block, start, end ); } ) == false;
             if ( bFree )
             {
@@ -229,9 +229,9 @@ namespace sw::editor
         return false;
     }
 
-    bool ScheduleEditModel::removeBlock( const ScheduleBlockRef& block )
+    bool ScheduleEditModel::removeBlock( const BlockRef& block )
     {
-        const ScheduleBlockRow* pBlock = findBlock( block );
+        const BlockRow* pBlock = findBlock( block );
         return pBlock != nullptr && removeElement( pBlock->_element );
     }
 
@@ -239,7 +239,7 @@ namespace sw::editor
     {
         if ( place >= _listPlace.size() )
             return false;
-        const SchedulePlaceRow& row = _listPlace[place];
+        const PlaceRow& row = _listPlace[place];
         // 좌표 글은 이 형식의 데이터가 쓰는 대로 빈칸으로 가른 x y z 다. 높이는 그대로 둔다.
         StringBuilder<constant::buffer::kMax128> text;
         text.appendFormat( "%# %# %#", makeNumber( {}, x )._value, makeNumber( {}, row._position._y )._value, makeNumber( {}, z )._value );

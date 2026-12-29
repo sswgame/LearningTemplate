@@ -33,13 +33,6 @@ namespace sw
         ChannelResult _result{ ChannelResult::Ok };
     };
 
-    /** @brief 계정 하나가 앉은 자리입니다. */
-    struct ChannelSeat
-    {
-        AccountID _accountID{ 0 };
-        uint32    _number{ 0 };
-    };
-
     /**
      * @class ChannelLogic
      * @brief 채널 로직입니다. 서비스 스레드 하나에서 씁니다. 이동은 `takeMoves`, 대기의 바뀜은 `takeQueueChanges` 로 거둡니다.
@@ -47,6 +40,13 @@ namespace sw
     class SW_KIT_SERVER_API ChannelLogic final
     {
     public:
+        /** @brief 계정 하나가 앉은 자리입니다. */
+        struct Seat
+        {
+            AccountID _accountID{ 0 };
+            uint32    _number{ 0 };
+        };
+
         ChannelLogic();
 
         /** @brief 설정을 검사해 받습니다. 번호 중복 · 빠진 값은 오류입니다(채널이 없으면 꺼진 채 성공). */
@@ -89,9 +89,9 @@ namespace sw
          * @brief 입장 금지를 다시 읽을 자리를 @p maxCount 개까지 꺼냅니다. `_sanctionRecheck` 마다 앉은 전원이 한 번씩 나오고, 이번 회차가 끝났으면 비어 있습니다.
          * @details 전원을 저장 일 하나로 읽으면 사람 수만큼 저장소 스레드를 막아 다른 서비스의 쓰기가 함께 늦는다. 부르는 쪽은 앞 묶음의 답을 받은 뒤 다음을 꺼낸다.
          */
-        void takeRecheckSeats( UnixMilliseconds now, size_t maxCount, vector<ChannelSeat>& outListSeat );
+        void takeRecheckSeats( UnixMilliseconds now, size_t maxCount, vector<Seat>& outListSeat );
         /** @brief @p seat 에 아직 앉아 있을 때만 내보냅니다. 제재를 읽는 사이 다른 채널로 옮긴 계정은 그 채널의 입장 검사를 이미 지났습니다. */
-        void leaveSeat( const ChannelSeat& seat );
+        void leaveSeat( const Seat& seat );
         void makeEntries( vector<ChannelEntry>& outListEntry ) const;
 
     private:

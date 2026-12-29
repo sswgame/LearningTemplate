@@ -137,7 +137,7 @@ namespace
     vector<uint32> collectKeyTicks( const ReplayFile& file )
     {
         vector<uint32> listTick;
-        for ( const ReplayChunk& chunk : file.getChunks() )
+        for ( const ReplayFile::Chunk& chunk : file.getChunks() )
         {
             if ( chunk._track == ReplayTrack::KeySnapshot )
                 listTick.push_back( chunk._tick );

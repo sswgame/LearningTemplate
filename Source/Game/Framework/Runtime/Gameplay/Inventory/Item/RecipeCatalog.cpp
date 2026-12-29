@@ -321,7 +321,7 @@ namespace sw
         if ( result != CraftResult::Ok )
             return result;
         const RecipeDef* pRecipe = _pCatalog->find( recipeID );
-        CraftJob         job;
+        Job              job;
         for ( int32 unit = 0; unit < count; ++unit )
         {
             job._listUnitInput.push_back( vector<InventorySlot>{} );
@@ -354,7 +354,7 @@ namespace sw
         float32 timeLeft = MathUtil::max( 0.0f, deltaTime );
         while ( _listJob.empty() == false )
         {
-            CraftJob&        job     = _listJob.front();
+            Job&             job     = _listJob.front();
             const RecipeDef* pRecipe = _pCatalog->find( job._recipeID );
             if ( pRecipe == nullptr )
             {
@@ -417,7 +417,7 @@ namespace sw
             _listJob.clear();
         for ( uint32 index = 0; index < jobCount; ++index )
         {
-            CraftJob job = io.isWriting() ? _listJob[index] : CraftJob{};
+            Job job = io.isWriting() ? _listJob[index] : Job{};
             io.value( job._recipeID );
             io.value( job._remaining );
             io.value( job._count );

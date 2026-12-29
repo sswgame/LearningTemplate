@@ -215,7 +215,7 @@ namespace sw
                 _listPiecePose.push_back( float4{ center._x, center._y - kTrackThickness * 0.5f, center._z, OrientationUtil::computeYaw( delta ) } );
                 _listPieceLength.push_back( length * kPieceOverlap );
             }
-            const KartTrackFrame finish = track.sample( 0.0f );
+            const KartTrack::Frame finish = track.sample( 0.0f );
             _listPiecePose.push_back( float4{ finish._position._x, finish._position._y + kFinishLift - kTrackThickness * 0.5f, finish._position._z, OrientationUtil::computeYaw( finish._tangent ) } );
             _listPieceLength.push_back( kFinishLength );
             _trackRevision = track.getRevision();
@@ -267,7 +267,7 @@ namespace sw
 
         for ( int32 racer = 0; racer < race.getRacerCount(); ++racer )
         {
-            const KartRacer& kart = *race.findRacer( racer );
+            const KartRace::Racer& kart = *race.findRacer( racer );
             if ( race.isGuarding( kart ) )
                 (void)_itemViews.show( manager, _itemPrefab, director.getRacerPosition( racer ) + ( kart._motor.computeForward() * -kGuardGap + float3{ 0.0f, kItemLift, 0.0f } ), unitScale, 0.0f, _itemColor );
         }
@@ -289,9 +289,9 @@ namespace sw
 
     void KartRaceViewComponent::updateHUD( const KartGameModeComponent& director )
     {
-        KartHUDViewModel&      hud     = ensureHUDViewModel<KartHUDViewModel>();
-        const KartRace&        race    = director.getRace();
-        const KartRacer* const pPlayer = race.findRacer( KartGameModeComponent::kPlayerRacer );
+        KartHUDViewModel&            hud     = ensureHUDViewModel<KartHUDViewModel>();
+        const KartRace&              race    = director.getRace();
+        const KartRace::Racer* const pPlayer = race.findRacer( KartGameModeComponent::kPlayerRacer );
         if ( pPlayer == nullptr )
             return;
         hud.set( hud._place, pPlayer->_place );

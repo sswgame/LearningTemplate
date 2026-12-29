@@ -32,15 +32,6 @@ namespace sw
         float32 _value{ 0.0f };
     };
 
-    /** @brief 이번 걸음의 환경 값 목록입니다. 없는 이름은 0 입니다. */
-    struct SW_GAME_API NeedEnvironment
-    {
-        vector<NeedInput> _listInput;
-
-        void    set( const hashed_string& name, float32 value );
-        float32 get( const hashed_string& name ) const;
-    };
-
     /** @brief 수치 하나의 지금 값입니다. */
     REFLECT()
     struct SW_GAME_API NeedValue
@@ -72,6 +63,14 @@ namespace sw
     struct SW_GAME_API NeedSet
     {
         REFLECT_BODY();
+        /** @brief 이번 걸음의 환경 값 목록입니다. 없는 이름은 0 입니다. */
+        struct SW_GAME_API Environment
+        {
+            vector<NeedInput> _listInput;
+
+            void    set( const hashed_string& name, float32 value );
+            float32 get( const hashed_string& name ) const;
+        };
 
         PROPERTY( RuntimeState )
         vector<NeedValue> _listValue; ///< 표에 적은 순서
@@ -86,7 +85,7 @@ namespace sw
         /**
          * @brief 시간 @p elapsed (표의 시간 단위)를 흘립니다. 환경 압박 · 저절로 주는 속도 · 다른 수치의 단계 `Drift` 로 깎고, 깎이지 않은 동안 지연 뒤에 찹니다.
          */
-        void advance( const NeedCatalog& catalog, float32 elapsed, const NeedEnvironment& environment );
+        void advance( const NeedCatalog& catalog, float32 elapsed, const Environment& environment );
         /**
          * @brief 수치 하나를 @p amount 만큼 바꿉니다. 음수는 여분부터 깎고 회복 지연을 다시 셉니다.
          * @return 값이 실제로 바뀐 양입니다(여분이 막은 몫은 빠진다). 없는 이름이면 0 입니다.

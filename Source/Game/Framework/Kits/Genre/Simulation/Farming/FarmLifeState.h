@@ -130,18 +130,17 @@ namespace sw
         int32 _produceCount{ 0 }; ///< 달려 있는 열매 수
     };
 
-    /** @brief 바위 하나를 깬 결과입니다. */
-    struct FarmRockHit
-    {
-        hashed_string _ore{};
-        bool          _bLadderFound{ false };
-    };
-
     /** @brief 채집 · 낚시 · 광산 · 가공 · 목축 · 마을 복구 · 가족 · 과수 · 편지의 진행입니다. */
     REFLECT()
     struct SW_KIT_API FarmLifeState
     {
         REFLECT_BODY();
+        /** @brief 바위 하나를 깬 결과입니다. */
+        struct RockHit
+        {
+            hashed_string _ore{};
+            bool          _bLadderFound{ false };
+        };
 
         static constexpr int32    kMinutesPerDay = 1440;
         static constexpr Duration kBiteWindow    = Duration::fromSeconds( 1.5 ); ///< 입질을 챌 수 있는 시간
@@ -209,7 +208,7 @@ namespace sw
         /** @brief 다음 바위에서 나올 광석입니다. 광산 밖이거나 이 층의 바위가 없으면 빈 값입니다. */
         [[nodiscard]] optional<hashed_string> peekOre( const FarmLifeCatalog& catalog, int32 day, uint32 seed ) const;
         /** @brief 바위 하나를 깹니다. 광석은 `peekOre` 가 돌려준 것이고, 광산 밖이거나 이 층의 바위가 없으면 빈 값입니다. */
-        [[nodiscard]] optional<FarmRockHit> hitRock( const FarmLifeCatalog& catalog, int32 day, uint32 seed );
+        [[nodiscard]] optional<RockHit> hitRock( const FarmLifeCatalog& catalog, int32 day, uint32 seed );
 
         const FarmMachineSlot* findMachine( const hashed_string& spot ) const;
         /** @brief 지점 id 가 조리법의 `station` 인 조리법 가운데 재료가 있는 첫 것을 시작합니다. */

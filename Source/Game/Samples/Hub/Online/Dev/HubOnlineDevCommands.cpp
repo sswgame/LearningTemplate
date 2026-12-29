@@ -58,16 +58,16 @@ namespace sw
             {
                 string jsonText;
                 if ( ConfigSubsystem::readConfigText( ConfigSubsystem::resolveConfigPath( kSeedConfigPath ), jsonText ) != ReadResult::Read )
-                    return unexpected( Error{ ErrorType::NotFound, "cannot read the seed account config", kSeedConfigPath } );
+                    return unexpected( Error{ Error::Type::NotFound, "cannot read the seed account config", kSeedConfigPath } );
                 const expected<string> listText = ConfigText::extractValue( jsonText, kSeedConfigPath, kSeedAccountPath );
                 if ( listText.has_value() == false )
                     return unexpected( listText.error() );
                 vector<HubSeedAccountParams> listAccount;
                 if ( JSONFields::readListText( *listText, kSeedAccountPath, listAccount ) == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the seed account list is broken (the log names the key)", kSeedAccountPath } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the seed account list is broken (the log names the key)", kSeedAccountPath } );
                 const size_t accountIndex = static_cast<size_t>( number - 1 );
                 if ( accountIndex >= listAccount.size() )
-                    return unexpected( Error{ ErrorType::NotFound, "the config has no such seed account", kSeedAccountPath } );
+                    return unexpected( Error{ Error::Type::NotFound, "the config has no such seed account", kSeedAccountPath } );
                 outLoginName = std::move( listAccount[accountIndex]._loginName );
                 outPassword  = std::move( listAccount[accountIndex]._password );
                 return {};

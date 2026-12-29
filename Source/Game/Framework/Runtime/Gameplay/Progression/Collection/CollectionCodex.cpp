@@ -16,7 +16,7 @@ namespace sw
     uint32 CollectionCodex::countFound( const PlayerStats& stats ) const
     {
         uint32 found = 0;
-        for ( const CodexEntry& entry : _listEntry )
+        for ( const Entry& entry : _listEntry )
         {
             found += isFound( stats, entry._statID ) ? 1u : 0u;
         }
@@ -47,7 +47,7 @@ namespace sw
                                 .addInteger( "found", countFound( stats ) )
                                 .addInteger( "total", static_cast<int64>( _listEntry.size() ) )
                                 .str() );
-        for ( const CodexEntry& entry : _listEntry )
+        for ( const Entry& entry : _listEntry )
         {
             listText.push_back( isFound( stats, entry._statID ) ? entry._name : LocalizedMessage::literal( kHiddenName ) );
         }

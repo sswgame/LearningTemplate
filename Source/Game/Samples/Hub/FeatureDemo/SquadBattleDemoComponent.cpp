@@ -113,7 +113,7 @@ namespace sw
     private:
         void startRound();
         /** @brief 낀 장비의 부옵션(`squadDamage` · `squadCover` · `squadBurst`, 백분율)을 이번 판의 배율에 곱합니다. */
-        void applyGear( SquadModifiers& inoutModifiers );
+        void applyGear( SquadBattle::Modifiers& inoutModifiers );
         void finishRound();
         void changeMode();
         void pick( int32 index );
@@ -339,7 +339,7 @@ namespace sw
                 return;
         }
 
-        SquadModifiers modifiers{};
+        SquadBattle::Modifiers modifiers{};
         if ( _mode == SquadMode::Tower )
         {
             if ( _bCleared )
@@ -378,7 +378,7 @@ namespace sw
         }
     }
 
-    void SquadBattleDemoComponent::applyGear( SquadModifiers& inoutModifiers )
+    void SquadBattleDemoComponent::applyGear( SquadBattle::Modifiers& inoutModifiers )
     {
         const CharacterEquipmentComponent* const pGear = getOwner().getComponent<CharacterEquipmentComponent>();
         if ( pGear == nullptr )

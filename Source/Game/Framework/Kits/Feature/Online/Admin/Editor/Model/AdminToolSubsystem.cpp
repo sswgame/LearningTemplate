@@ -88,7 +88,7 @@ namespace sw::editor
         if ( bHasCredentials == false || _connection.getLogin().setCredentials( loginName, password ) == false )
         {
             _statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", SW_LOCKEY( "EdPlugin", "AdminLoginNeedsCredentials" ) ) );
-            return unexpected( Error{ ErrorType::InvalidArgument, "the account name and the password are required" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the account name and the password are required" } );
         }
         return connectServer( address, gameBuild );
     }

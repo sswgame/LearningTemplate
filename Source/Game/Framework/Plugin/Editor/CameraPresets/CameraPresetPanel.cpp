@@ -170,7 +170,7 @@ namespace sw::editor
 
         // 프리셋 목록 — 고르면 뷰포트 카메라가 그 프리셋이 놓는 자리로 간다.
         const float32 listHeight = ImGui::GetTextLineHeightWithSpacing() * kListRowCount;
-        if ( const ScopedEditorMenu listBox = EditorWidgets::beginListBox( SW_WIDGET_ID( "##presets" ), EditorSize{ EditorWidth::fill(), EditorHeight::measured( listHeight ) } ) )
+        if ( const EditorWidgets::ScopedMenu listBox = EditorWidgets::beginListBox( SW_WIDGET_ID( "##presets" ), EditorSize{ EditorWidth::fill(), EditorHeight::measured( listHeight ) } ) )
         {
             const CameraPresetCatalog& catalog = _model.getCatalog();
             for ( uint32 index = 0; index < _model.getPresetCount(); ++index )
@@ -277,7 +277,7 @@ namespace sw::editor
     void CameraPresetPanel::applySelectedPresetToViewport()
     {
         // 씬이 아직 없으면 놓지 않는다 — 모델은 놓아야 함을 그대로 들고 다음 그리기에서 다시 낸다.
-        CameraPresetViewportPose pose{};
+        CameraPresetViewModel::ViewportPose pose{};
         if ( getPreviewScene() == nullptr || _model.takeViewportPose( getPreviewViewport().getImageSize(), pose ) == false )
             return;
         getPreviewViewport().setFreeCamera( pose._position, pose._yaw, pose._pitch, pose._fieldOfViewY );

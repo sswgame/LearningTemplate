@@ -41,9 +41,9 @@ namespace sw::editor
                                                   "<MoveTo key=\"Goal\"/></BlackboardCondition></Selector></BehaviorTree>";
                 BehaviorTreeEditModel authored;
                 context.expect( authored.parse( kAuthored ).has_value(), "the model could not read a hand-written tree" );
-                const BehaviorTreeEditNode*             pRoot       = authored.find( authored.getRootID() );
-                const BehaviorTreeEditNode*             pCondition  = pRoot != nullptr && pRoot->_listChild.size() == 1 ? authored.find( pRoot->_listChild[0] ) : nullptr;
-                const BehaviorTreeEditNode*             pMove       = pCondition != nullptr && pCondition->_listChild.size() == 1 ? authored.find( pCondition->_listChild[0] ) : nullptr;
+                const BehaviorTreeEditModel::Node*      pRoot       = authored.find( authored.getRootID() );
+                const BehaviorTreeEditModel::Node*      pCondition  = pRoot != nullptr && pRoot->_listChild.size() == 1 ? authored.find( pRoot->_listChild[0] ) : nullptr;
+                const BehaviorTreeEditModel::Node*      pMove       = pCondition != nullptr && pCondition->_listChild.size() == 1 ? authored.find( pCondition->_listChild[0] ) : nullptr;
                 const BehaviorSelectorParams*           pSelector   = pRoot != nullptr ? pRoot->_params.find<BehaviorSelectorParams>() : nullptr;
                 const BehaviorConditionDecoratorParams* pDecorator  = pCondition != nullptr ? pCondition->_params.find<BehaviorConditionDecoratorParams>() : nullptr;
                 const BehaviorMoveToParams*             pMoveTo     = pMove != nullptr ? pMove->_params.find<BehaviorMoveToParams>() : nullptr;

@@ -75,7 +75,10 @@ SW_TEST_CASE( HideSeekTest, WhistleRevealsAndResets )
 SW_TEST_CASE( HideSeekTest, UserMapRoundTripAndRejection )
 {
     sw::HideSeekUserMap map;
-    map._listProp.push_back( sw::HideSeekUserMapProp{ sw::float3{ 1.0f, 0.0f, -2.0f }, sw::float3{ 0.0f, 0.5f, 1.0f } } );
+    map._listProp.push_back( sw::HideSeekUserMap::Prop{
+        sw::float3{1.0f, 0.0f, -2.0f},
+        sw::float3{0.0f, 0.5f,  1.0f}
+    } );
     sw::vector<uint8> bytes;
     SW_EXPECT_TRUE( sw::StateIO::writeBytes( map, bytes ) );
 
@@ -95,7 +98,7 @@ SW_TEST_CASE( HideSeekTest, UserMapRoundTripAndRejection )
 SW_TEST_CASE( HideSeekTest, NetStateRoundTripAndRejection )
 {
     sw::HideSeekNetState state;
-    sw::HideSeekNetBody  body;
+    sw::HideSeekNetState::Body body;
     body._position = sw::float3{ 1.0f, 0.0f, -2.0f };
     body._bSeeker  = SW_TRUE;
     state._listPlayer.push_back( body );

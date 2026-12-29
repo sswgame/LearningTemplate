@@ -64,17 +64,6 @@ namespace sw
         }
     };
 
-    /** @brief 아이템 판단에 쓰는 경기 상황입니다. 거리가 0 보다 작으면 "없음" 입니다. */
-    struct KartAIContext
-    {
-        float32      _gapAhead{ -1.0f };  ///< 바로 앞 순위 차까지의 거리(m)
-        float32      _gapBehind{ -1.0f }; ///< 바로 뒤 순위 차까지의 거리(m)
-        float32      _itemHeldTime{ 0.0f };
-        KartItemType _itemType{ KartItemType::Banana };
-        uint8        _bHasItem{ SW_FALSE };
-        uint8        _bShielded{ SW_FALSE };
-    };
-
     /**
      * @class KartAIDriver
      * @brief 차 하나의 운전수입니다. 상태로는 드리프트 중인 쪽만 가집니다.
@@ -83,6 +72,17 @@ namespace sw
     class SW_KIT_API KartAIDriver
     {
     public:
+        /** @brief 아이템 판단에 쓰는 경기 상황입니다. 거리가 0 보다 작으면 "없음" 입니다. */
+        struct Context
+        {
+            float32      _gapAhead{ -1.0f };  ///< 바로 앞 순위 차까지의 거리(m)
+            float32      _gapBehind{ -1.0f }; ///< 바로 뒤 순위 차까지의 거리(m)
+            float32      _itemHeldTime{ 0.0f };
+            KartItemType _itemType{ KartItemType::Banana };
+            uint8        _bHasItem{ SW_FALSE };
+            uint8        _bShielded{ SW_FALSE };
+        };
+
         REFLECT_BODY( DevOnly );
 
         KartAIDriver();
@@ -95,7 +95,7 @@ namespace sw
         /** @brief 이번 걸음의 입력을 계산합니다. @p trackDistance 는 차의 중심선 거리입니다. */
         KinematicVehicleInput updateInput( const KartTrack& track, const KinematicVehicleMotor& motor, float32 trackDistance );
         /** @brief 지금 아이템을 써야 하는지 반환합니다. */
-        bool shouldUseItem( const KartAIContext& context ) const;
+        bool shouldUseItem( const Context& context ) const;
 
         int32 getDriftSide() const { return _driftSide; }
 

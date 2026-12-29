@@ -48,7 +48,7 @@ SW_TEST_CASE( StepEncounterTest, PeriodicRuleFollowsRate )
 /** @brief [StepEncounterTest] 주기 방식의 셈: 걸음을 세어 주기 걸음에서 나고, 조우 뒤 유예 걸음 동안은 나지 않는다 */
 SW_TEST_CASE( StepEncounterTest, PeriodWithGraceAfterEncounter )
 {
-    StepEncounterRule rule;
+    StepEncounterCounter::Rule rule;
     rule._mode       = StepEncounterMode::Period;
     rule._rate       = 0.5f; // 2 걸음마다
     rule._graceSteps = 2;
@@ -79,12 +79,12 @@ SW_TEST_CASE( StepEncounterTest, PeriodWithGraceAfterEncounter )
 /** @brief [StepEncounterTest] 확률 방식: 같은 시드와 걸음이면 같은 걸음에서 나고, 유예 중에는 난수를 쓰지 않는다(뒤 수열이 밀리지 않는다) */
 SW_TEST_CASE( StepEncounterTest, ChanceIsDeterministicAndGraceSpendsNoRandom )
 {
-    StepEncounterRule rule;
+    StepEncounterCounter::Rule rule;
     rule._mode       = StepEncounterMode::Chance;
     rule._rate       = 0.25f;
     rule._graceSteps = 3;
 
-    const auto runSteps = []( const StepEncounterRule& stepRule, uint32 seed, vector<int32>& outListEncounterStep )
+    const auto runSteps = []( const StepEncounterCounter::Rule& stepRule, uint32 seed, vector<int32>& outListEncounterStep )
     {
         DeterministicRandom32 random( seed );
         StepEncounterCounter  counter;
@@ -125,13 +125,13 @@ SW_TEST_CASE( StepEncounterTest, ChanceIsDeterministicAndGraceSpendsNoRandom )
 /** @brief [StepEncounterTest] 범위 방식: 조우 사이 걸음 수가 늘 [하한, 상한] 안이고, 같은 씨앗이면 같은 걸음에서 나며, 난수 수열을 쓰지 않고, 상한 0 은 끈다 */
 SW_TEST_CASE( StepEncounterTest, RangeKeepsEveryIntervalInsideItsBounds )
 {
-    StepEncounterRule rule;
+    StepEncounterCounter::Rule rule;
     rule._mode     = StepEncounterMode::Range;
     rule._minSteps = 4;
     rule._maxSteps = 9;
     rule._seed     = 7u;
 
-    const auto runSteps = []( const StepEncounterRule& stepRule, vector<int32>& outListEncounterStep )
+    const auto runSteps = []( const StepEncounterCounter::Rule& stepRule, vector<int32>& outListEncounterStep )
     {
         StepEncounterCounter counter;
         counter.markEncounter(); // 판을 열 때처럼 0 걸음에서 센다

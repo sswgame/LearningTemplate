@@ -34,14 +34,6 @@ namespace sw
     struct BossRaidRowOps;
     struct BossRaidSnapshot;
 
-    /** @brief 준비 화면의 칸 하나입니다. */
-    struct BossRaidRow
-    {
-        hashed_string         _group{};         ///< 트라이포드 묶음
-        int32                 _index{ 0 };      ///< 스킬 · 각인 번호
-        const BossRaidRowOps* _pOps{ nullptr }; ///< 칸 종류의 글 · 넘기기입니다(.cpp 의 `BossRaidGameModeComponent::RowOps` 줄)
-    };
-
     /**
      * @class BossRaidGameModeComponent
      * @brief 준비 → 관문 → 결과(순위 · 최우수 선수)를 진행합니다.
@@ -50,6 +42,14 @@ namespace sw
     class SW_KIT_API BossRaidGameModeComponent : public PreparedMatchGameModeComponent
     {
     public:
+        /** @brief 준비 화면의 칸 하나입니다. */
+        struct Row
+        {
+            hashed_string         _group{};         ///< 트라이포드 묶음
+            int32                 _index{ 0 };      ///< 스킬 · 각인 번호
+            const BossRaidRowOps* _pOps{ nullptr }; ///< 칸 종류의 글 · 넘기기입니다(.cpp 의 `BossRaidGameModeComponent::RowOps` 줄)
+        };
+
         REFLECT_BODY();
 
         explicit BossRaidGameModeComponent( GameObject& owner );
@@ -82,7 +82,7 @@ namespace sw
         float2 computeShownBossPosition() const;
         float2 computeShownBossFacing() const;
         /** @brief 준비 화면의 칸들입니다. */
-        vector<BossRaidRow> collectRows() const;
+        vector<Row> collectRows() const;
         /** @brief 칸 @p row 의 보일 글입니다. 자리 밖이면 빈 글입니다. */
         string findRowLabel( int32 row ) const;
         /** @brief 끝난 판의 순위 · 최우수 선수 글입니다. 끝나지 않았으면 빈 글입니다. */

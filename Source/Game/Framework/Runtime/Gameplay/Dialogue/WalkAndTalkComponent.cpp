@@ -71,8 +71,8 @@ namespace sw
         if ( pListener != nullptr && pListener->getPrimarySceneComponent() != nullptr )
             listenerDistance = float3::getDistance( pSelf->getWorldPosition(), pListener->getPrimarySceneComponent()->getWorldPosition() );
 
-        _distance                 = computeNextDistance( _distance, _speed, _stepSeconds, listenerDistance, _waitDistance, pPath->getLength() );
-        const SplineSample sample = pPath->sampleAtDistance( _distance );
+        _distance                       = computeNextDistance( _distance, _speed, _stepSeconds, listenerDistance, _waitDistance, pPath->getLength() );
+        const SplinePath::Sample sample = pPath->sampleAtDistance( _distance );
         pSelf->setLocalPosition( sample._position );
         pSelf->setLocalRotation( OrientationUtil::computeEulerFromForwardUp( sample._tangent, float3{ 0.0f, 1.0f, 0.0f } ) );
 

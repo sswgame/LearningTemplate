@@ -16,61 +16,61 @@
 
 namespace sw
 {
-    /** @brief 참가자 · 복제 하나의 자리와 모습입니다. */
-    struct HideSeekNetBody
-    {
-        static constexpr float32 kMaxPosition = 100000.0f; ///< 이보다 먼 자리는 거절한다(m)
-        static constexpr float32 kMaxScale    = 100.0f;
-
-        float3  _position{ 0.0f, 0.0f, 0.0f };
-        float3  _scale{ 1.0f, 1.0f, 1.0f };
-        float3  _color{ 1.0f, 1.0f, 1.0f }; ///< 참가자는 스포이트 색, 복제는 몸 색
-        float32 _yaw{ 0.0f };
-        uint32  _owner{ 0 }; ///< 복제의 주인(참가자 차례)
-        int32   _pose{ 0 };
-        uint8   _bRevealed{ SW_FALSE };
-        uint8   _bSeeker{ SW_FALSE };
-        uint8   _bAbsent{ SW_FALSE }; ///< 자리의 참가자가 씬에서 사라졌다(자리 번호를 지키려고 칸은 남긴다)
-
-        static bool isValid( const float3& value, float32 limit ) { return HideSeekUserMap::isInRange( value, -limit, limit ); }
-
-        void serializeState( StateIO& io )
-        {
-            io.value( _position );
-            io.value( _scale );
-            io.value( _color );
-            io.value( _yaw );
-            io.value( _owner );
-            io.value( _pose );
-            io.flag( _bRevealed );
-            io.flag( _bSeeker );
-            io.flag( _bAbsent );
-            const bool bPlaced = isValid( _position, kMaxPosition ) && isValid( _scale, kMaxScale );
-            const bool bLook   = isValid( _color, 1.0f ) && HideSeekUserMap::isInRange( _yaw, -kMaxPosition, kMaxPosition );
-            io.validate( bPlaced && bLook );
-        }
-    };
-
     /** @brief 판 하나의 스냅샷입니다. 참가자는 자리 차례이고, 놓은 소품은 여기 싣지 않고 `HideSeekUserMap` 레코드로 보냅니다(상태 상한). */
     struct HideSeekNetState
     {
+        /** @brief 참가자 · 복제 하나의 자리와 모습입니다. */
+        struct Body
+        {
+            static constexpr float32 kMaxPosition = 100000.0f; ///< 이보다 먼 자리는 거절한다(m)
+            static constexpr float32 kMaxScale    = 100.0f;
+
+            float3  _position{ 0.0f, 0.0f, 0.0f };
+            float3  _scale{ 1.0f, 1.0f, 1.0f };
+            float3  _color{ 1.0f, 1.0f, 1.0f }; ///< 참가자는 스포이트 색, 복제는 몸 색
+            float32 _yaw{ 0.0f };
+            uint32  _owner{ 0 }; ///< 복제의 주인(참가자 차례)
+            int32   _pose{ 0 };
+            uint8   _bRevealed{ SW_FALSE };
+            uint8   _bSeeker{ SW_FALSE };
+            uint8   _bAbsent{ SW_FALSE }; ///< 자리의 참가자가 씬에서 사라졌다(자리 번호를 지키려고 칸은 남긴다)
+
+            static bool isValid( const float3& value, float32 limit ) { return HideSeekUserMap::isInRange( value, -limit, limit ); }
+
+            void serializeState( StateIO& io )
+            {
+                io.value( _position );
+                io.value( _scale );
+                io.value( _color );
+                io.value( _yaw );
+                io.value( _owner );
+                io.value( _pose );
+                io.flag( _bRevealed );
+                io.flag( _bSeeker );
+                io.flag( _bAbsent );
+                const bool bPlaced = isValid( _position, kMaxPosition ) && isValid( _scale, kMaxScale );
+                const bool bLook   = isValid( _color, 1.0f ) && HideSeekUserMap::isInRange( _yaw, -kMaxPosition, kMaxPosition );
+                io.validate( bPlaced && bLook );
+            }
+        };
+
         static constexpr StateFormatDesc kFormat{ "HSNT" };
         static constexpr uint32          kMaxPlayers    = 16;
         static constexpr uint32          kMaxCloneTotal = 48;
 
-        vector<HideSeekNetBody> _listPlayer{};
-        vector<HideSeekNetBody> _listClone{};
-        float32                 _elapsed{ 0.0f };
-        int32                   _round{ 0 };
-        int32                   _winner{ kNoTeam };
-        int32                   _wrongPickCount{ 0 };
-        uint32                  _serverTick{ 0 }; ///< 상태를 쓴 서버 틱 — 남의 몸을 그 시간축에서 보간한다
-        uint32                  _inputAck{ 0 };   ///< 받는 자리의 몸에 이미 든 마지막 입력 차례(`SeatInput::_sequence`), 아직 없으면 0
+        vector<Body> _listPlayer{};
+        vector<Body> _listClone{};
+        float32      _elapsed{ 0.0f };
+        int32        _round{ 0 };
+        int32        _winner{ kNoTeam };
+        int32        _wrongPickCount{ 0 };
+        uint32       _serverTick{ 0 }; ///< 상태를 쓴 서버 틱 — 남의 몸을 그 시간축에서 보간한다
+        uint32       _inputAck{ 0 };   ///< 받는 자리의 몸에 이미 든 마지막 입력 차례(`SeatInput::_sequence`), 아직 없으면 0
 
         void serializeState( StateIO& io )
         {
             io.header( kFormat );
-            const auto readBody = []( StateIO& entry, HideSeekNetBody& body )
+            const auto readBody = []( StateIO& entry, Body& body )
             { body.serializeState( entry ); };
             io.list( _listPlayer, readBody );
             io.list( _listClone, readBody );
@@ -102,10 +102,10 @@ namespace sw
                 entry.value( stroke._uv );
                 entry.value( stroke._radius );
                 entry.value( stroke._color );
-                const bool bColor = HideSeekNetBody::isValid( stroke._color, 1.0f );
+                const bool bColor = HideSeekNetState::Body::isValid( stroke._color, 1.0f );
                 entry.validate( PaintStroke::tryNormalize( stroke ) && bColor );
             } );
-            io.validate( _listStroke.size() <= PaintStroke::kMaxCount && HideSeekNetBody::isValid( _base, 1.0f ) );
+            io.validate( _listStroke.size() <= PaintStroke::kMaxCount && HideSeekNetState::Body::isValid( _base, 1.0f ) );
             io.end();
         }
     };

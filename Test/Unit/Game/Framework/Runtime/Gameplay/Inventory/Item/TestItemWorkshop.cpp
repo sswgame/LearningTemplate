@@ -658,8 +658,8 @@ SW_TEST_CASE( ItemWorkshopTest, StateRefusesQualityOnAnEmptySocket )
     const auto writeWithEmptySocketQuality = [&items]( int32 quality )
     {
         InventorySlot piece = ItemWorkshopTestUtil::makePiece( "blade" );
-        piece._listSocketed.push_back( SocketedItem{ hashed_string{}, quality } ); // 0 번 칸: 비었다
-        piece._listSocketed.push_back( SocketedItem{ hashed_string( "gem" ), 0 } ); // 1 번 칸: 보석
+        piece._listSocketed.push_back( InventorySlot::SocketedItem{ hashed_string{}, quality } );  // 0 번 칸: 비었다
+        piece._listSocketed.push_back( InventorySlot::SocketedItem{ hashed_string( "gem" ), 0 } ); // 1 번 칸: 보석
         Inventory original{ items, 1 };
         (void)original.addStack( piece ); // 개체 상태가 있는 조각은 빈 칸에 그대로 놓인다
         return StateBytesTestUtil::computeStateBytes( original );

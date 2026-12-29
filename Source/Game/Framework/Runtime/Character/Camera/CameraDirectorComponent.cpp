@@ -76,7 +76,7 @@ namespace sw
              * @brief 가린 물체 @p root 와 그 자식 계층의 오브젝트를 @p inoutList 뒤에 더합니다. 이미 든 오브젝트(다른 가린 물체의 계층)는 그 아래까지 건너뛴다.
              * @details 물체 집합이 바뀔 때만 부른다. 들어온 뒤에 붙은 자식은 집합이 다시 바뀔 때까지 흐리지 않는다.
              */
-            static void appendOccluderHierarchy( const GameObject& root, vector<CameraOccluderObject>& inoutList )
+            static void appendOccluderHierarchy( const GameObject& root, vector<CameraDirectorComponent::Occluder>& inoutList )
             {
                 vector<const GameObject*> listPending;
                 vector<GameObject*>       listChild;
@@ -86,9 +86,9 @@ namespace sw
                     const GameObject* pObject = listPending.back();
                     listPending.pop_back();
                     const uint64 objectID = pObject->getObjectID();
-                    if ( VectorUtil::containsBy<&CameraOccluderObject::_objectID>( inoutList, objectID ) )
+                    if ( VectorUtil::containsBy<&CameraDirectorComponent::Occluder::_objectID>( inoutList, objectID ) )
                         continue;
-                    inoutList.push_back( CameraOccluderObject{ root.getObjectID(), objectID } );
+                    inoutList.push_back( CameraDirectorComponent::Occluder{ root.getObjectID(), objectID } );
                     pObject->getChildren( listChild );
                     for ( const GameObject* pChild : listChild )
                     {
@@ -205,14 +205,14 @@ namespace sw
 
     uint32 CameraDirectorComponent::countFadedOccluders() const
     {
-        return static_cast<uint32>( ContainerUtil::countIf( _occlusionFader.getOccluders(), []( const CameraOccluder& occluder )
+        return static_cast<uint32>( ContainerUtil::countIf( _occlusionFader.getOccluders(), []( const CameraOcclusionFader::Occluder& occluder )
         { return occluder._opacity < 1.0f; } ) );
     }
 
     float32 CameraDirectorComponent::findLowestOccluderOpacity() const
     {
         float32 opacity = 1.0f;
-        for ( const CameraOccluder& occluder : _occlusionFader.getOccluders() )
+        for ( const CameraOcclusionFader::Occluder& occluder : _occlusionFader.getOccluders() )
         {
             opacity = MathUtil::min( opacity, occluder._opacity );
         }
@@ -512,8 +512,8 @@ namespace sw
 
     void CameraDirectorComponent::holdContext( const ComponentHandle& source, const hashed_string& name )
     {
-        const CameraContextHold hold{ source, name };
-        const optional<size_t>  index = VectorUtil::findIndexBy<&CameraContextHold::_source>( _listContextHold, source );
+        const ContextHold      hold{ source, name };
+        const optional<size_t> index = VectorUtil::findIndexBy<&ContextHold::_source>( _listContextHold, source );
         if ( index.has_value() && _listContextHold[*index]._name == name )
             return;
         (void)isKnownContext( name ); // 모르는 이름도 적어 둔다 — 붙든 쪽이 프레임마다 다시 불러도 오류는 한 번이다
@@ -525,12 +525,12 @@ namespace sw
 
     void CameraDirectorComponent::releaseContext( const ComponentHandle& source )
     {
-        VectorUtil::removeSingleBy<&CameraContextHold::_source>( _listContextHold, source );
+        VectorUtil::removeSingleBy<&ContextHold::_source>( _listContextHold, source );
     }
 
     bool CameraDirectorComponent::isContextActive( const hashed_string& name ) const
     {
-        const bool bHeldBySource = VectorUtil::containsBy<&CameraContextHold::_name>( _listContextHold, name );
+        const bool bHeldBySource = VectorUtil::containsBy<&ContextHold::_name>( _listContextHold, name );
         return bHeldBySource || VectorUtil::contains( _listContext, name ) || VectorUtil::contains( _listHeldContext, name );
     }
 
@@ -541,7 +541,7 @@ namespace sw
         if ( pInput == nullptr )
             return;
         const GameInputView inputMap( pInput->getInputMap(), GameInstanceSubsystem::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력은 조준을 켜지 않는다
-        for ( const CameraContextDef& context : _pCatalog->getContextList() )
+        for ( const CameraPresetCatalog::ContextDef& context : _pCatalog->getContextList() )
         {
             if ( context._action.empty() == false && inputMap.isActionDown( context._action ) )
                 _listHeldContext.push_back( context._name );
@@ -556,7 +556,7 @@ namespace sw
             return;
         _listActiveContext.assign( _listContext.begin(), _listContext.end() );
         _listActiveContext.insert( _listActiveContext.end(), _listHeldContext.begin(), _listHeldContext.end() );
-        for ( const CameraContextHold& hold : _listContextHold )
+        for ( const ContextHold& hold : _listContextHold )
         {
             _listActiveContext.push_back( hold._name );
         }
@@ -768,7 +768,7 @@ namespace sw
                 if ( _occluderObjectVersion != _occlusionFader.getSetVersion() )
                 {
                     _listOccluderObject.clear();
-                    for ( const CameraOccluder& occluder : _occlusionFader.getOccluders() )
+                    for ( const CameraOcclusionFader::Occluder& occluder : _occlusionFader.getOccluders() )
                     {
                         const GameObject* pRoot = pManager->findGameObjectByID( occluder._objectID );
                         if ( pRoot != nullptr )
@@ -776,10 +776,10 @@ namespace sw
                     }
                     _occluderObjectVersion = _occlusionFader.getSetVersion();
                 }
-                for ( const CameraOccluderObject& entry : _listOccluderObject )
+                for ( const Occluder& entry : _listOccluderObject )
                 {
-                    const CameraOccluder* pOccluder = _occlusionFader.findOccluder( entry._occluderID );
-                    const GameObject*     pObject   = pManager->findGameObjectByID( entry._objectID );
+                    const CameraOcclusionFader::Occluder* pOccluder = _occlusionFader.findOccluder( entry._occluderID );
+                    const GameObject*                     pObject   = pManager->findGameObjectByID( entry._objectID );
                     if ( pOccluder != nullptr && pObject != nullptr )
                         MeshComponent::setCameraFadeOnObject( *pObject, _occlusionFader.makeFade( *pOccluder ) );
                 }
@@ -807,7 +807,7 @@ namespace sw
         const bool              bSameTarget = pTarget != nullptr && ( _listNearFadeObject.empty() || _listNearFadeObject.front()._occluderID == pTarget->getObjectID() );
         if ( bSameTarget == false )
         {
-            for ( const CameraOccluderObject& entry : _listNearFadeObject )
+            for ( const Occluder& entry : _listNearFadeObject )
             {
                 const GameObject* pObject = pManager->findGameObjectByID( entry._objectID );
                 if ( pObject != nullptr )
@@ -820,7 +820,7 @@ namespace sw
         // 외형 부품은 자식 오브젝트라 계층을 함께 흐린다. 그림자 패스는 가림 값을 읽지 않아 그림자는 남는다.
         CameraDirectorComponentInternal::appendOccluderHierarchy( *pTarget, _listNearFadeObject );
         const InstanceCameraFade fade{ CameraOcclusionMode::Fade, opacity };
-        for ( const CameraOccluderObject& entry : _listNearFadeObject )
+        for ( const Occluder& entry : _listNearFadeObject )
         {
             const GameObject* pObject = pManager->findGameObjectByID( entry._objectID );
             if ( pObject != nullptr )
@@ -832,7 +832,7 @@ namespace sw
     {
         applyNearFade( 1.0f, findMutableManager() );
         const GameObjectManager* pManager = findManager();
-        for ( const CameraOccluderObject& entry : _listOccluderObject )
+        for ( const Occluder& entry : _listOccluderObject )
         {
             const GameObject* pObject = pManager != nullptr ? pManager->findGameObjectByID( entry._objectID ) : nullptr;
             if ( pObject != nullptr )

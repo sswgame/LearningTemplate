@@ -42,21 +42,21 @@ namespace sw
         [[nodiscard]] bool hasMore() const { return _nextCursor.empty() == false; }
     };
 
-    /** @brief 다 읽기의 결과입니다. */
-    struct [[nodiscard]] ServiceRecordRead
-    {
-        ServiceStoreResult _result{ ServiceStoreResult::Unavailable };
-        uint8              _bTruncated{ SW_FALSE }; ///< `maxTotal` 에 닿아 뒤를 읽지 않았다
-
-        [[nodiscard]] bool isOk() const { return _result == ServiceStoreResult::Ok; }
-    };
-
     /**
      * @struct ServiceRecordReader
      * @brief 레코드 목록 읽기입니다. 저장소 스레드에서 부릅니다.
      */
     struct ServiceRecordReader
     {
+        /** @brief 다 읽기의 결과입니다. */
+        struct [[nodiscard]] Read
+        {
+            ServiceStoreResult _result{ ServiceStoreResult::Unavailable };
+            uint8              _bTruncated{ SW_FALSE }; ///< `maxTotal` 에 닿아 뒤를 읽지 않았다
+
+            [[nodiscard]] bool isOk() const { return _result == ServiceStoreResult::Ok; }
+        };
+
         /** @brief @p keyPrefix 의 키를 @p cursorKey 다음부터 @p maxCount 개까지 @p outListRecord 뒤에 붙입니다(`IServiceStoreConnection::listRecords` 와 같은 뜻). */
         static ServiceRecordPage readPage( IServiceStoreConnection& connection, const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount,
                                            SortOrder order, vector<ServiceRecord>& outListRecord )
@@ -109,13 +109,13 @@ namespace sw
          * @brief @p keyPrefix 의 키를 처음부터 @p pageSize 씩 넘기며 @p maxTotal 개까지 @p outListRecord 뒤에 붙입니다. 더 남았으면 `_bTruncated` 입니다.
          * @details 실패하면 그때까지 붙인 것은 남고 결과가 실패다 — 부른 쪽이 반쯤 읽은 목록을 쓰지 않는다.
          */
-        static ServiceRecordRead readAll( IServiceStoreConnection& connection, const hashed_string& table, string_view keyPrefix, int32 pageSize, int32 maxTotal, SortOrder order,
-                                          vector<ServiceRecord>& outListRecord )
+        static Read readAll( IServiceStoreConnection& connection, const hashed_string& table, string_view keyPrefix, int32 pageSize, int32 maxTotal, SortOrder order,
+                             vector<ServiceRecord>& outListRecord )
         {
-            ServiceRecordRead read;
-            string            cursorKey;
-            const size_t      sizeStart  = outListRecord.size();
-            int32             totalCount = 0;
+            Read         read;
+            string       cursorKey;
+            const size_t sizeStart  = outListRecord.size();
+            int32        totalCount = 0;
             for ( ;; )
             {
                 const int32             remaining = maxTotal - totalCount;
@@ -149,8 +149,8 @@ namespace sw
         template <typename TTable, typename TRecord, typename TValid>
         [[nodiscard]] static ServiceStoreResult readAllValid( IServiceStoreConnection& connection, const TTable& table, int32 pageSize, int32 maxTotal, TValid&& isValid, vector<TRecord>& outList )
         {
-            vector<ServiceRecord>   listRecord;
-            const ServiceRecordRead listed = readAll( connection, table, "", pageSize, maxTotal, SortOrder::Ascending, listRecord );
+            vector<ServiceRecord> listRecord;
+            const Read            listed = readAll( connection, table, "", pageSize, maxTotal, SortOrder::Ascending, listRecord );
             if ( listed._result != ServiceStoreResult::Ok )
                 return listed._result;
             if ( listed._bTruncated == SW_TRUE )

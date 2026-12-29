@@ -44,7 +44,7 @@ namespace
     {
         const sw::PropertyReadResult<sw::ProviderFileTestSettings> read = entry.readSettings<sw::ProviderFileTestSettings>( "fake provider" );
         if ( read._bValid == false )
-            return sw::unexpected( sw::Error{ sw::ErrorType::InvalidArgument, "entry needs a 'name' string" } );
+            return sw::unexpected( sw::Error{ sw::Error::Type::InvalidArgument, "entry needs a 'name' string" } );
         outConfig._type     = entry._type;
         outConfig._settings = read._value;
         return {};

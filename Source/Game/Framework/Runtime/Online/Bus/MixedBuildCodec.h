@@ -34,16 +34,15 @@ namespace sw
         OutOfRange      ENUMERATOR( Text = "a value is outside its declared range" ),                                                      ///< 선언된 범위(`Min`, `Max`, `MaxCount`) 밖입니다
     };
 
-    /** @brief `MixedBuildCodec::decode` 가 읽은 결과와 버전 머리입니다. */
-    struct [[nodiscard]] MixedBuildRead
-    {
-        ServerBusReadResult _result{ ServerBusReadResult::Unreadable };
-        uint32              _readVersion{ 0 }; ///< 받은 바이트의 버전 머리입니다. 머리가 없으면 0 입니다
-    };
-
     /** @struct MixedBuildCodec @brief 혼합 빌드 사이의 A 코덱입니다. @p T 는 `REFLECT_BODY()` 와 레이아웃 스키마를 가진 타입입니다. */
     struct SW_GAME_API MixedBuildCodec
     {
+        /** @brief `MixedBuildCodec::decode` 가 읽은 결과와 버전 머리입니다. */
+        struct [[nodiscard]] Read
+        {
+            ServerBusReadResult _result{ ServerBusReadResult::Unreadable };
+            uint32              _readVersion{ 0 }; ///< 받은 바이트의 버전 머리입니다. 머리가 없으면 0 입니다
+        };
 
         /** @brief @p version 머리와 @p value 를 @p outBytes 에 씁니다. 범위 밖이거나 실을 수 없는 필드가 있으면 오류 로그를 남기고 false 이며 @p outBytes 는 비어 있습니다. */
         template <typename T>
@@ -61,7 +60,7 @@ namespace sw
 
         /** @brief @p pData 를 읽습니다. `Read` 일 때만 @p outValue 를 바꿉니다. 로그는 부르는 쪽이 정합니다(받은 바이트입니다). */
         template <typename T>
-        static MixedBuildRead decode( const uint8* pData, const size_t dataSize, const uint32 expectedVersion, T& outValue )
+        static Read decode( const uint8* pData, const size_t dataSize, const uint32 expectedVersion, T& outValue )
         {
             T                   decoded{};
             const SerializeRead read = BinarySerializer::deserialize( &decoded, *T::StaticType(), pData, dataSize, SerializeReadParams::versioned( expectedVersion, ReadStrictness::Strict ),

@@ -50,7 +50,7 @@ namespace sw
             else                                                                                                                                                                                                          \
                 sw::GameInstanceSubsystem::unlinkGameSubsystems();                                                                                                                                                        \
         };                                                                                                                                                                                                                \
-        pOutAPI->serializeState = []( sw::GameHandle gameHandle, const sw::StateBufferSink* pSink ) -> bool                                                                                                               \
+        pOutAPI->serializeState = []( sw::GameHandle gameHandle, const sw::GameAPI::StateBufferSink* pSink ) -> bool                                                                                                      \
         {                                                                                                                                                                                                                 \
             const bool bHasSink = pSink != nullptr && pSink->allocate != nullptr;                                                                                                                                         \
             if ( bHasSink == false )                                                                                                                                                                                      \

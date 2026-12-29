@@ -23,16 +23,6 @@ namespace sw
     struct AttributeChangeData;
     struct SaveGameLoadedEvent;
 
-    /** @brief 허수아비가 잰 한 판의 기록입니다. */
-    struct TrainingRecord
-    {
-        float32 _damage{ 0.0f };
-        float32 _span{ 0.0f }; ///< 첫 타부터 마지막 타까지(초)
-        int32   _hitCount{ 0 };
-        int32   _combo{ 0 };
-        int32   _bestCombo{ 0 };
-    };
-
     /**
      * @class TrainingDummyComponent
      * @brief 맞은 피해 · 타수 · 콤보를 재고 체력을 되채우는 연습 표적입니다.
@@ -41,6 +31,16 @@ namespace sw
     class SW_GAME_API TrainingDummyComponent : public Component
     {
     public:
+        /** @brief 허수아비가 잰 한 판의 기록입니다. */
+        struct Record
+        {
+            float32 _damage{ 0.0f };
+            float32 _span{ 0.0f }; ///< 첫 타부터 마지막 타까지(초)
+            int32   _hitCount{ 0 };
+            int32   _combo{ 0 };
+            int32   _bestCombo{ 0 };
+        };
+
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( TrainingDummyComponent );
 
@@ -58,7 +58,7 @@ namespace sw
         FUNCTION( DevCommand = "dummy.strike", Tooltip = "Strike the dummy once for the given damage" )
         bool strike( float32 amount );
 
-        const TrainingRecord& getRecord() const { return _record; }
+        const Record& getRecord() const { return _record; }
         FUNCTION( Watch = "Dummy.Damage", Tooltip = "Total damage of the measured record" )
         float32 getTotalDamage() const { return _record._damage; }
         FUNCTION( Watch = "Dummy.Hits", Tooltip = "Hits of the measured record" )
@@ -77,7 +77,7 @@ namespace sw
         Duration _comboWindow{ Duration::fromMilliseconds( 1500 ) };
 
         PROPERTY( NoSave )
-        TrainingRecord _record{};
+        Record _record{};
         PROPERTY( NoSave )
         Subscription _healthSubscription{};
         PROPERTY( NoSave )

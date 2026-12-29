@@ -51,21 +51,6 @@ namespace sw
                                            NetLimitedMessageDesc<NetMessageBodyDesc<struct HubMatchNetRaidInputMessage, 6, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, BossRaidMemberInput>, NetRequestLimit::kCommand>>;
     };
 
-    /** @brief 서버가 받은 레이드 공격대원의 조작 하나입니다. 공격대원 번호는 보낸 연결의 자리다(메시지에 실리지 않는다). */
-    struct HubRaidMemberInput
-    {
-        BossRaidMemberInput _input{};
-        int32               _member{ 0 };
-    };
-
-    /** @brief 서버가 받은 항해 선원의 조작 하나이거나, 그 선원이 떠났다는 알림입니다. */
-    struct HubSeaCrewInput
-    {
-        SeaCrewInput _input{};
-        int32        _connection{ 0 };
-        uint8        _bLeft{ SW_FALSE }; ///< 떠났다 — `_input` 은 비어 있다
-    };
-
     /**
      * @class HubInputPacer
      * @brief 클라이언트가 호스트에 조작을 올릴 때를 정합니다(항해 선원 · 레이드 공격대원). 바뀐 조작은 `kInterval` 을 띄워 올리고, 바뀌지 않아도 `kRefresh` 마다 올립니다.
@@ -110,6 +95,21 @@ namespace sw
         : public NetTableHandler<HubMatchNetSession, HubMatchNetMessage::Table, NetMessageDirection::Both>
     {
     public:
+        /** @brief 서버가 받은 레이드 공격대원의 조작 하나입니다. 공격대원 번호는 보낸 연결의 자리다(메시지에 실리지 않는다). */
+        struct RaidMemberInput
+        {
+            BossRaidMemberInput _input{};
+            int32               _member{ 0 };
+        };
+
+        /** @brief 서버가 받은 항해 선원의 조작 하나이거나, 그 선원이 떠났다는 알림입니다. */
+        struct RemoteSeaInput
+        {
+            SeaCrewInput _input{};
+            int32        _connection{ 0 };
+            uint8        _bLeft{ SW_FALSE }; ///< 떠났다 — `_input` 은 비어 있다
+        };
+
         HubMatchNetSession();
         ~HubMatchNetSession() override;
 
@@ -146,7 +146,7 @@ namespace sw
         /** @brief 클라이언트: 선원의 조작을 서버에 보냅니다. 신뢰 창이 차 넣지 못했거나 서버 · 세션 없음이면 false 이고, 부른 쪽이 한 번짜리 요청을 들고 있다가 다시 보냅니다. */
         [[nodiscard]] bool sendSeaInput( const SeaCrewInput& input );
         /** @brief 서버: 지난 번 뒤에 받은 선원의 조작과 떠났다는 알림을 온 차례대로 @p outListInput 에 옮깁니다. */
-        void takeSeaInputs( vector<HubSeaCrewInput>& outListInput );
+        void takeSeaInputs( vector<RemoteSeaInput>& outListInput );
 
         /**
          * @brief 서버: 레이드의 판 @p snapshot 을 월드에 든 연결마다 보냅니다. 연결마다 빈 공격대원(1 부터, 0 은 호스트)을 온 차례대로 맡기고 그 번호와 확인 틱을 함께 싣습니다.
@@ -159,7 +159,7 @@ namespace sw
         /** @brief 클라이언트: 공격대원의 조작을 서버에 보냅니다. false 의 뜻은 `sendSeaInput` 과 같습니다. */
         [[nodiscard]] bool sendRaidInput( const BossRaidMemberInput& input );
         /** @brief 서버: 지난 번 뒤에 받은 공격대원의 조작을 온 차례대로 @p outListInput 에 옮깁니다. */
-        void takeRaidInputs( vector<HubRaidMemberInput>& outListInput );
+        void takeRaidInputs( vector<RaidMemberInput>& outListInput );
 
         /** @brief 서버가 보낸 마지막 값입니다. 받은 적이 없으면(서버이거나 혼자 하는 판 포함) nullptr 입니다. */
         const BattleRoyaleZone*         findRemoteZone() const { return _bZoneReceived == SW_TRUE ? &*_remoteZone : nullptr; }
@@ -201,8 +201,8 @@ namespace sw
         optional<AsymmetricHorrorSnapshot> _remoteHorror;
         optional<SeaVoyageSnapshot>        _remoteSea;
         optional<BossRaidSnapshot>         _remoteRaid;
-        vector<HubSeaCrewInput>            _listSeaInput;  ///< 서버가 아직 꺼내지 않은 선원 조작
-        vector<HubRaidMemberInput>         _listRaidInput; ///< 서버가 아직 꺼내지 않은 공격대원 조작
+        vector<RemoteSeaInput>             _listSeaInput;  ///< 서버가 아직 꺼내지 않은 선원 조작
+        vector<RaidMemberInput>            _listRaidInput; ///< 서버가 아직 꺼내지 않은 공격대원 조작
         vector<RaidSeat>                   _listRaidSeat;  ///< 서버: 원격 연결이 맡은 공격대원
         float32                            _sinceSend;
         uint8                              _bZoneReceived;

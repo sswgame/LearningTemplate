@@ -134,10 +134,10 @@ namespace
             , _service{}
         {
             _router.initialize( _cache );
-            ServerDirectoryDependencies dependencies;
+            ServerDirectoryLogic::Dependencies dependencies;
             dependencies._pStore  = &_store;
             dependencies._pRouter = &_router;
-            ServerDirectoryLogicDesc settings; // 서버 종류는 키트 설정의 기본값("game") 그대로다
+            ServerDirectoryLogic::Desc settings; // 서버 종류는 키트 설정의 기본값("game") 그대로다
             settings._connectType                    = "game";
             settings._refresh._reloadPeriod          = Duration::fromMilliseconds( 30000 );
             settings._refresh._stale                 = Duration::fromMilliseconds( 15000 );

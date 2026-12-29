@@ -184,7 +184,7 @@ namespace sw
             };
             if ( XMLCatalogLoader::readInDocumentOrder( manifest, XMLCatalogRoot{ doc, root }, context, kArrElement ).isClean() == false )
                 return false;
-            for ( const ModDependency& dependency : manifest._listDependency )
+            for ( const Dependency& dependency : manifest._listDependency )
             {
                 if ( VectorUtil::contains( manifest._listConflict, dependency._id ) )
                 {
@@ -205,7 +205,7 @@ namespace sw
         auto [def, bDefRead] = XMLFields::readProperties<ModDependencyDef>( node, context );
         if ( bDefRead == false || Internal::validateID( def._id, "Dependency", context ) == false )
             return false;
-        ModDependency dependency;
+        Dependency dependency;
         if ( Internal::parseVersion( def._minVersion, "minVersion", "Dependency", context, dependency._minVersion ) == false )
             return false;
         dependency._id        = def._id;
@@ -250,9 +250,9 @@ namespace sw
         return true;
     }
 
-    const ModDependency* ModManifest::findDependency( string_view id ) const
+    const ModManifest::Dependency* ModManifest::findDependency( string_view id ) const
     {
-        return VectorUtil::findBy<&ModDependency::_id>( _listDependency, id );
+        return VectorUtil::findBy<&Dependency::_id>( _listDependency, id );
     }
 } // namespace sw
 

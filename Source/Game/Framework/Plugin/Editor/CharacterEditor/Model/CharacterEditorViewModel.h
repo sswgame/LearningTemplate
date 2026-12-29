@@ -47,57 +47,6 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 부품 하나의 요약입니다. */
-    struct FitPartSummary
-    {
-        hashed_string _name{};
-        uint32        _triangleCount{ 0 };
-        uint32        _cutTriangleCount{ 0 };
-        uint32        _movedVertexCount{ 0 }; ///< 델타가 0 이 아닌 정점 수
-        float32       _maxDelta{ 0.0f };      ///< 가장 크게 움직인 정점의 거리(조임 강도의 상한)
-        float32       _cutRatio{ 0.0f };      ///< 잘린 면 / 전체 면
-    };
-
-    /** @brief 단단함끼리의 관통 하나입니다. 부품 이름으로 풀어 둔다. */
-    struct FitPenetrationSummary
-    {
-        hashed_string  _partA{};
-        hashed_string  _partB{};
-        uint32         _vertexCount{ 0 };
-        float32        _maxDepth{ 0.0f };
-        vector<float3> _listPoint{}; ///< 파고든 정점의 바인드 공간 위치(앞쪽 일부) — 뷰포트에 점으로 찍는다
-    };
-
-    /** @brief 피팅 요약 전체입니다. */
-    struct FitCheckSummary
-    {
-        vector<FitPartSummary>        _listPart{};
-        vector<FitPenetrationSummary> _listPenetration{};
-        vector<string>                _listMessage{};
-        uint32                        _penetrationVertexCount{ 0 }; ///< 모든 관통의 점 수 합
-        float32                       _maxPenetrationDepth{ 0.0f };
-
-        /** @brief 관통이 하나라도 있으면 true 입니다. */
-        bool hasPenetration() const { return _listPenetration.empty() == false; }
-    };
-
-    /**
-     * @struct CharacterEditorPaths
-     * @brief 창의 입력칸이 그대로 고치는 경로 · 이름입니다. 팩 데이터(`CharacterEditorPackData`)가 채우고 사람이 바꿀 수 있습니다.
-     */
-    struct CharacterEditorPaths
-    {
-        string _socketPath; ///< 문서인 소켓 파일(`*.sockets.xml`, 에셋 id)
-        string _skeletonPath;
-        string _itemsPath;
-        string _appearanceFolder;
-        string _animationSet; ///< 미리보기 몸 애니메이터의 셋(팩 데이터의 `animationSet`)
-        string _rigPath;      ///< 미리보기 몸에 얹어 볼 제약 리그(팩 데이터의 선택 칸 `rig`, 비면 리그 단추가 없다)
-        string _presetName;   ///< 사용자 프리셋 이름 — 목록에서 찾는 키라 길이 상한이 없다
-        string _exportFolder; ///< 데이터 프리셋을 쓸 폴더(에셋 id). 기본은 외형 폴더의 `presets/`
-        string _exportID;     ///< 데이터 프리셋 id — 씬의 컴포넌트가 가리키는 이름
-    };
-
     /** @brief 캐릭터 편집 창의 문서(소켓 파일)를 읽은 새 값입니다(`CharacterEditorViewModel::readDocument`). */
     struct CharacterSocketDocument
     {
@@ -112,6 +61,57 @@ namespace sw::editor
     class CharacterEditorViewModel final : public EditorDocumentModel<CharacterSocketDocument>
     {
     public:
+        /** @brief 피팅 요약 전체입니다. */
+        struct FitCheckSummary
+        {
+            /** @brief 부품 하나의 요약입니다. */
+            struct PartSummary
+            {
+                hashed_string _name{};
+                uint32        _triangleCount{ 0 };
+                uint32        _cutTriangleCount{ 0 };
+                uint32        _movedVertexCount{ 0 }; ///< 델타가 0 이 아닌 정점 수
+                float32       _maxDelta{ 0.0f };      ///< 가장 크게 움직인 정점의 거리(조임 강도의 상한)
+                float32       _cutRatio{ 0.0f };      ///< 잘린 면 / 전체 면
+            };
+
+            /** @brief 단단함끼리의 관통 하나입니다. 부품 이름으로 풀어 둔다. */
+            struct PenetrationSummary
+            {
+                hashed_string  _partA{};
+                hashed_string  _partB{};
+                uint32         _vertexCount{ 0 };
+                float32        _maxDepth{ 0.0f };
+                vector<float3> _listPoint{}; ///< 파고든 정점의 바인드 공간 위치(앞쪽 일부) — 뷰포트에 점으로 찍는다
+            };
+
+            vector<PartSummary>        _listPart{};
+            vector<PenetrationSummary> _listPenetration{};
+            vector<string>             _listMessage{};
+            uint32                     _penetrationVertexCount{ 0 }; ///< 모든 관통의 점 수 합
+            float32                    _maxPenetrationDepth{ 0.0f };
+
+            /** @brief 관통이 하나라도 있으면 true 입니다. */
+            bool hasPenetration() const { return _listPenetration.empty() == false; }
+        };
+
+        /**
+         * @struct Paths
+         * @brief 창의 입력칸이 그대로 고치는 경로 · 이름입니다. 팩 데이터(`CharacterEditorPackData`)가 채우고 사람이 바꿀 수 있습니다.
+         */
+        struct Paths
+        {
+            string _socketPath; ///< 문서인 소켓 파일(`*.sockets.xml`, 에셋 id)
+            string _skeletonPath;
+            string _itemsPath;
+            string _appearanceFolder;
+            string _animationSet; ///< 미리보기 몸 애니메이터의 셋(팩 데이터의 `animationSet`)
+            string _rigPath;      ///< 미리보기 몸에 얹어 볼 제약 리그(팩 데이터의 선택 칸 `rig`, 비면 리그 단추가 없다)
+            string _presetName;   ///< 사용자 프리셋 이름 — 목록에서 찾는 키라 길이 상한이 없다
+            string _exportFolder; ///< 데이터 프리셋을 쓸 폴더(에셋 id). 기본은 외형 폴더의 `presets/`
+            string _exportID;     ///< 데이터 프리셋 id — 씬의 컴포넌트가 가리키는 이름
+        };
+
         /** @brief 위젯 · 기즈모를 끄는 중인지 읽는 함수입니다. 모델 다섯이 같은 형식을 쓴다(`EditorDocumentState::InteractionDelegate`). */
         using InteractionDelegate = SocketEditModel::InteractionDelegate;
 
@@ -256,8 +256,8 @@ namespace sw::editor
         /** @brief 모델 편집 결과를 상태 줄에 보입니다. 실패하면 이유를 적고, 성공하면(값이 같아 그대로여도) 줄을 비웁니다. */
         void reportEdit( const expected<void>& result );
 
-        CharacterEditorPaths&            getMutablePaths() { return _paths; }
-        const CharacterEditorPaths&      getPaths() const { return _paths; }
+        Paths&                           getMutablePaths() { return _paths; }
+        const Paths&                     getPaths() const { return _paths; }
         SocketEditModel&                 getSocketModel() { return _sockets; }
         AppearanceEditModel&             getAppearanceModel() { return _appearance; }
         AppearanceDatabase&              getDatabase() { return _database; }
@@ -326,7 +326,7 @@ namespace sw::editor
         AssetWriter&                            _writer;              ///< 소켓 · 몸 데이터 파일을 읽은(쓴) 때의 내용(패널 문서의 쓰기 문)
         Subscription                            _presetRequest;       ///< 프리셋 슬롯 읽기 · 쓰기(하나씩)
         Subscription                            _thumbnailRequest;    ///< 썸네일 슬롯 쓰기
-        CharacterEditorPaths                    _paths;
+        Paths                                   _paths;
         hashed_string                           _selectedSocket;
         vector<hashed_string>                   _listClipName;     ///< 애니메이션 셋의 클립 이름들(콤보 목록, 이름순)
         hashed_string                           _selectedClip;     ///< 콤보에서 고른 클립

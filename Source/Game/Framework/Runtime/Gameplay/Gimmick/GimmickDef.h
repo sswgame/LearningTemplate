@@ -48,38 +48,6 @@ namespace sw
         string _text{};
     };
 
-    /** @brief 노드 하나입니다. 회로 안에서 유일한 id, 종류 이름, 매개변수를 담습니다. */
-    struct SW_GAME_API GimmickNodeDef
-    {
-        hashed_string           _id{};
-        hashed_string           _type{};
-        vector<GimmickParamDef> _listParam{};
-
-        /** @brief 매개변수 문자열입니다. 없으면 nullptr 입니다. */
-        const string* findParam( const hashed_string& name ) const;
-        /**
-         * @brief 씬 · 프리팹이 적는 매개변수 글(`GimmickNodeDesc::_params`, "name=value; name=value")을 읽어 `setParam` 합니다. 값에는 공백이 들어갈 수 있고("0 3 0"), `;` 가 든 값은 따옴표로 싸며 여기서 푼다.
-         * @param outListBadPair 이름=값 꼴이 아니거나 따옴표가 깨진 조각을 더한다(@p text 를 가리킨다). 알리는 것은 출처를 아는 호출자다.
-         */
-        void applyParamsText( string_view text, vector<string_view>& outListBadPair );
-
-    private:
-        friend struct GimmickNodeDefTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        /** @brief 매개변수를 추가하거나(새 이름) 바꿉니다. */
-        void setParam( const hashed_string& name, string_view text );
-    };
-
-    /** @brief 배선 하나입니다. `from` 노드의 출력 포트에서 `to` 노드의 입력 포트로 이어집니다. `_bInvert` 가 켜져 있으면 값을 뒤집어서 넣습니다. */
-    struct GimmickWireDef
-    {
-        hashed_string _fromNode{};
-        hashed_string _fromPort{};
-        hashed_string _toNode{};
-        hashed_string _toPort{};
-        uint8         _bInvert{ SW_FALSE };
-    };
-
     /**
      * @class GimmickDef
      * @brief 노드와 배선의 목록입니다. 같은 입력 포트로 들어오는 배선이 여럿이면 OR 입니다.
@@ -89,6 +57,38 @@ namespace sw
         friend struct AssetTypeLoader;
 
     public:
+        /** @brief 노드 하나입니다. 회로 안에서 유일한 id, 종류 이름, 매개변수를 담습니다. */
+        struct SW_GAME_API NodeDef
+        {
+            hashed_string           _id{};
+            hashed_string           _type{};
+            vector<GimmickParamDef> _listParam{};
+
+            /** @brief 매개변수 문자열입니다. 없으면 nullptr 입니다. */
+            const string* findParam( const hashed_string& name ) const;
+            /**
+             * @brief 씬 · 프리팹이 적는 매개변수 글(`GimmickNodeDesc::_params`, "name=value; name=value")을 읽어 `setParam` 합니다. 값에는 공백이 들어갈 수 있고("0 3 0"), `;` 가 든 값은 따옴표로 싸며 여기서 푼다.
+             * @param outListBadPair 이름=값 꼴이 아니거나 따옴표가 깨진 조각을 더한다(@p text 를 가리킨다). 알리는 것은 출처를 아는 호출자다.
+             */
+            void applyParamsText( string_view text, vector<string_view>& outListBadPair );
+
+        private:
+            friend struct GimmickNodeDefTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+            /** @brief 매개변수를 추가하거나(새 이름) 바꿉니다. */
+            void setParam( const hashed_string& name, string_view text );
+        };
+
+        /** @brief 배선 하나입니다. `from` 노드의 출력 포트에서 `to` 노드의 입력 포트로 이어집니다. `_bInvert` 가 켜져 있으면 값을 뒤집어서 넣습니다. */
+        struct WireDef
+        {
+            hashed_string _fromNode{};
+            hashed_string _fromPort{};
+            hashed_string _toNode{};
+            hashed_string _toPort{};
+            uint8         _bInvert{ SW_FALSE };
+        };
+
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<GimmickDef>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".circuit.xml", AssetSuffixRole::Plain },
@@ -102,7 +102,7 @@ namespace sw
         [[nodiscard]] bool load( const XMLNode& element, ValidationContext& context );
 
         /** @brief 노드를 추가하고 그 인덱스를 반환합니다. */
-        GimmickNodeDef& addNode( const hashed_string& id, const hashed_string& type );
+        NodeDef& addNode( const hashed_string& id, const hashed_string& type );
         /** @brief "node.port" 형식의 문자열 두 개로 배선을 추가합니다. 점이 없으면 false 를 반환하고 추가하지 않습니다. */
         [[nodiscard]] bool addWire( string_view from, string_view to, bool bInvert = false );
         void               clear();
@@ -110,16 +110,16 @@ namespace sw
         /** @brief "node.port" 를 노드와 포트로 나눕니다. 점이 없거나 한쪽이 비어 있으면 false 입니다. */
         [[nodiscard]] static bool splitPortReference( string_view text, hashed_string& outNode, hashed_string& outPort );
 
-        const GimmickNodeDef*         findNode( const hashed_string& id ) const;
-        const vector<GimmickNodeDef>& getNodes() const { return _listNode; }
-        const vector<GimmickWireDef>& getWires() const { return _listWire; }
-        float32                       getStepTime() const { return _stepTime; }
-        void                          setStepTime( float32 stepTime ) { _stepTime = stepTime; }
-        const string&                 getSourceName() const { return _sourceName; }
+        const NodeDef*         findNode( const hashed_string& id ) const;
+        const vector<NodeDef>& getNodes() const { return _listNode; }
+        const vector<WireDef>& getWires() const { return _listWire; }
+        float32                getStepTime() const { return _stepTime; }
+        void                   setStepTime( float32 stepTime ) { _stepTime = stepTime; }
+        const string&          getSourceName() const { return _sourceName; }
         /** @brief 오류 글 머리에 쓰는 원본 이름입니다(없으면 `<gimmick>`). */
         string describeSource() const;
         /** @brief 오류 글 머리에 쓰는 노드 설명입니다(원본 이름 · 노드 id · 종류). */
-        string describeNode( const GimmickNodeDef& node ) const;
+        string describeNode( const NodeDef& node ) const;
         void   setSourceName( string_view sourceName ) { _sourceName = string( sourceName ); }
 
     private:
@@ -137,10 +137,10 @@ namespace sw
         [[nodiscard]] bool loadWire( const XMLNode& element, ValidationContext& context );
 
     private:
-        vector<GimmickNodeDef> _listNode{};
-        vector<GimmickWireDef> _listWire{};
-        string                 _sourceName{};
-        float32                _stepTime{ constant::time::kDefaultFixedStepSeconds };
+        vector<NodeDef> _listNode{};
+        vector<WireDef> _listWire{};
+        string          _sourceName{};
+        float32         _stepTime{ constant::time::kDefaultFixedStepSeconds };
     };
 
     /**

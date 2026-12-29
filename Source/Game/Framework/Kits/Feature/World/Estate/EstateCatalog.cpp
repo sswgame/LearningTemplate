@@ -49,7 +49,7 @@ namespace sw
     bool EstateCatalog::loadJob( const XMLNode& node, ValidationContext& context )
     {
         auto [params, bParams] = XMLFields::readProperties<EstateJobParams>( node, context );
-        EstateJobDef job;
+        JobDef job;
         job._params         = params;
         const bool bInputs  = job._inputs.readLines( node, "In", context );
         const bool bOutputs = job._outputs.readLines( node, "Out", context );
@@ -75,9 +75,9 @@ namespace sw
         return nullptr;
     }
 
-    const EstateJobDef* EstateCatalog::findJob( const hashed_string& id ) const
+    const EstateCatalog::JobDef* EstateCatalog::findJob( const hashed_string& id ) const
     {
-        for ( const EstateJobDef& job : _listJob )
+        for ( const JobDef& job : _listJob )
         {
             if ( job._params._id == id )
                 return &job;

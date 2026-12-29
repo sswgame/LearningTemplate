@@ -121,7 +121,7 @@ namespace sw
          */
         bool syncTiles( GameObjectManager& manager, const FarmGameModeComponent& director );
         /** @return 맞췄으면 true. 모습이 아직 없으면 false. */
-        bool syncCrop( GameObjectManager& manager, const FarmField& field, int32 x, int32 y, const FarmTile& tile, TileView& inoutView ) const;
+        bool syncCrop( GameObjectManager& manager, const FarmField& field, int32 x, int32 y, const FarmField::Tile& tile, TileView& inoutView ) const;
         /** @brief 작물 모습입니다. 시든 것은 갈색이고, @p bCropColored 면 작물 색(제 모델이 없는 다 자란 작물), 아니면 정점 색 그대로(흰색)입니다. */
         const shared_ptr<MaterialInstance>& findCropVisual( const hashed_string& cropID, bool bWithered, bool bCropColored ) const;
         /** @brief 다 자란 작물이 따로 모델을 가졌으면 그 경로, 아니면 nullptr 입니다(자라는 모델에 작물 색을 입힌다). 표는 `_listCropModel` 이다. */
@@ -314,8 +314,8 @@ namespace sw
         {
             for ( int32 x = 0; x < field.getWidth(); ++x )
             {
-                const size_t    tileIndex = static_cast<size_t>( field.getTopology().toIndex( x, y ) );
-                const FarmTile* pTile     = field.findTile( x, y );
+                const size_t           tileIndex = static_cast<size_t>( field.getTopology().toIndex( x, y ) );
+                const FarmField::Tile* pTile     = field.findTile( x, y );
                 if ( pTile == nullptr || _listTileView.size() <= tileIndex )
                     continue; // 칸을 세운 뒤 밭이 커졌다 — 세운 칸만 맞춘다
                 TileView&                           view      = _listTileView[tileIndex];
@@ -331,7 +331,7 @@ namespace sw
         return bSynced;
     }
 
-    bool FarmFieldViewComponent::syncCrop( GameObjectManager& manager, const FarmField& field, int32 x, int32 y, const FarmTile& tile, TileView& inoutView ) const
+    bool FarmFieldViewComponent::syncCrop( GameObjectManager& manager, const FarmField& field, int32 x, int32 y, const FarmField::Tile& tile, TileView& inoutView ) const
     {
         MeshComponent* const pMesh = findMesh( manager, inoutView._crop );
         if ( pMesh == nullptr )

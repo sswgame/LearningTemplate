@@ -218,8 +218,8 @@ namespace sw
                 return UserContentServiceResult::fail( OnlineError::kUnavailable );
 
             // 이 읽기가 시도의 커밋 조건이라 그사이 같은 계정의 다른 올리기가 끼면 충돌로 다시 센다
-            vector<ServiceRecord>   listOwned;
-            const ServiceRecordRead owned = ServiceRecordReader::readAll( attempt, getUploadTable(), ownedPrefix, maxOwned, maxOwned, SortOrder::Ascending, listOwned );
+            vector<ServiceRecord>           listOwned;
+            const ServiceRecordReader::Read owned = ServiceRecordReader::readAll( attempt, getUploadTable(), ownedPrefix, maxOwned, maxOwned, SortOrder::Ascending, listOwned );
             if ( owned.isOk() == false )
                 return UserContentServiceResult::fail( OnlineError::kUnavailable );
             if ( static_cast<int32>( listOwned.size() ) >= maxOwned )

@@ -43,7 +43,7 @@ namespace sw
                         return false;
                     }
                 }
-                for ( const ModDependency& dependency : manifest._listDependency )
+                for ( const ModManifest::Dependency& dependency : manifest._listDependency )
                 {
                     const optional<size_t> foundDependency = VectorUtil::findIndexBy<&ModManifest::_id>( listManifest, dependency._id );
                     if ( foundDependency.has_value() == false )
@@ -106,7 +106,7 @@ namespace sw
         vector<vector<size_t>> listDependencyIndex( listManifest.size() );
         for ( size_t index = 0; index < listManifest.size(); ++index )
         {
-            for ( const ModDependency& dependency : listManifest[index]._listDependency )
+            for ( const ModManifest::Dependency& dependency : listManifest[index]._listDependency )
             {
                 const optional<size_t> dependencyIndex = VectorUtil::findIndexBy<&ModManifest::_id>( listManifest, dependency._id );
                 if ( dependencyIndex.has_value() )

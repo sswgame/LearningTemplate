@@ -88,7 +88,7 @@ namespace sw
         const expected<void> added = addLink( from, to, link._type, link._requires, link._bOneWay );
         if ( added.has_value() )
             return true;
-        if ( added.error().type() == ErrorType::NotFound )
+        if ( added.error().type() == Error::Type::NotFound )
         {
             context.addWarning( "AreaGraph.LinkNeedsTwoDifferent", "link '%#' -> '%#' needs two different known areas - skipped", from.c_str(), to.c_str() );
             return false;
@@ -127,7 +127,7 @@ namespace sw
         const optional<int32> toIndex      = _catalog.findIndex( to );
         const bool            bInvalidLink = fromIndex.has_value() == false || toIndex.has_value() == false || *fromIndex == *toIndex;
         if ( bInvalidLink )
-            return unexpected( Error{ ErrorType::NotFound, "a link needs two different known areas" } );
+            return unexpected( Error{ Error::Type::NotFound, "a link needs two different known areas" } );
         AreaLink link;
         link._from      = from;
         link._to        = to;
@@ -235,9 +235,9 @@ namespace sw
         } );
     }
 
-    AreaWalkResult AreaGraph::walk( const hashed_string& areaID, const float2& from, const float2& delta, const GameFlags& flags ) const
+    AreaGraph::WalkResult AreaGraph::walk( const hashed_string& areaID, const float2& from, const float2& delta, const GameFlags& flags ) const
     {
-        AreaWalkResult       result;
+        WalkResult           result;
         const AreaDef* const pArea = findArea( areaID );
         result._position           = from;
         if ( pArea == nullptr )
@@ -369,15 +369,15 @@ namespace sw
         VectorUtil::sort( outListArea, HashedStringLexicalLess{} );
     }
 
-    AreaGraphProgress AreaGraph::captureProgress() const
+    AreaGraph::Progress AreaGraph::captureProgress() const
     {
-        AreaGraphProgress progress;
+        Progress progress;
         fillMarkedAreas( _listVisited, progress._listVisited );
         fillMarkedAreas( _listDiscovered, progress._listDiscovered );
         return progress;
     }
 
-    void AreaGraph::restoreProgress( const AreaGraphProgress& progress )
+    void AreaGraph::restoreProgress( const Progress& progress )
     {
         resetState();
         for ( const hashed_string& areaID : progress._listDiscovered )

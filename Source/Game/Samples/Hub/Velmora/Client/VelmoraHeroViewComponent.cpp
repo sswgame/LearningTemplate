@@ -126,7 +126,7 @@ namespace sw
 
     void VelmoraHeroViewComponent::submitInput( const GameModeInput& input, VelmoraHeroGameModeComponent& hero )
     {
-        VelmoraHeroCommand command;
+        VelmoraHeroGameModeComponent::Command command;
         command._bThrow      = input.wasActionTriggered( _throwAction );
         command._bRage       = input.wasActionTriggered( _rageAction );
         command._bFinish     = input.wasActionTriggered( _finishAction );

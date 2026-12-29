@@ -62,7 +62,7 @@ namespace
         static int32 holdTrigger( WeaponState& state, float32 seconds, float32 deltaTime )
         {
             const Ray  aim;
-            WeaponShot shot;
+            WeaponState::Shot shot;
             int32      firedCount = 0;
             for ( int32 timeIndex = 0; static_cast<float32>( timeIndex ) * deltaTime < seconds; ++timeIndex )
             {
@@ -119,7 +119,7 @@ SW_TEST_CASE( WeaponTest, CancelledReloadMovesNothing )
     WeaponState state;
     SW_REQUIRE_TRUE( state.equip( WeaponTestUtil::makeRifle(), WeaponTestUtil::makeRound(), 7, WorldSeed::makeFixed( 1u ) ) );
     const Ray  aim;
-    WeaponShot shot;
+    WeaponState::Shot shot;
     SW_REQUIRE_TRUE( state.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
     SW_REQUIRE_TRUE( state.startReload() );
     state.cancelReload();
@@ -138,7 +138,7 @@ SW_TEST_CASE( WeaponTest, ReloadMovesOnlyWhatIsMissing )
     WeaponState state;
     SW_REQUIRE_TRUE( state.equip( WeaponTestUtil::makeRifle(), WeaponTestUtil::makeRound(), 7, WorldSeed::makeFixed( 1u ) ) );
     const Ray  aim;
-    WeaponShot shot;
+    WeaponState::Shot shot;
     for ( int32 shotIndex = 0; shotIndex < 5; ++shotIndex )
     {
         SW_REQUIRE_TRUE( state.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
@@ -175,7 +175,7 @@ SW_TEST_CASE( WeaponTest, SemiAutoAndPellets )
     WeaponState state;
     SW_REQUIRE_TRUE( state.equip( shotgun, WeaponTestUtil::makeRound(), 0, WorldSeed::makeFixed( 1u ) ) );
     const Ray  aim;
-    WeaponShot shot;
+    WeaponState::Shot shot;
     SW_REQUIRE_TRUE( state.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
     SW_EXPECT_EQUAL( size_t( 8 ), shot._listRay.size() );
     state.update( GameSeconds{ 1.0f } );
@@ -191,7 +191,7 @@ SW_TEST_CASE( WeaponTest, StateRoundTripKeepsTheNextShot )
     WeaponState original;
     SW_REQUIRE_TRUE( original.equip( WeaponTestUtil::makeRifle(), WeaponTestUtil::makeRound(), 7, WorldSeed::makeFixed( 1234u ) ) );
     const Ray  aim;
-    WeaponShot shot;
+    WeaponState::Shot shot;
     SW_REQUIRE_TRUE( original.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
     original.update( GameSeconds{ 0.1f } );
 
@@ -205,8 +205,8 @@ SW_TEST_CASE( WeaponTest, StateRoundTripKeepsTheNextShot )
     SW_EXPECT_EQUAL( original.getMagazineAmmo(), restored.getMagazineAmmo() );
     SW_EXPECT_EQUAL( original.getReserveAmmo(), restored.getReserveAmmo() );
 
-    WeaponShot originalShot;
-    WeaponShot restoredShot;
+    WeaponState::Shot originalShot;
+    WeaponState::Shot restoredShot;
     SW_REQUIRE_TRUE( original.pullTrigger( aim, true, originalShot ) == WeaponFireResult::Fired );
     SW_REQUIRE_TRUE( restored.pullTrigger( aim, true, restoredShot ) == WeaponFireResult::Fired );
     SW_EXPECT_TRUE( originalShot._listRay[0]._direction == restoredShot._listRay[0]._direction );
@@ -268,7 +268,7 @@ SW_TEST_CASE( WeaponTest, SoundsComeFromTheWeaponTable )
     WeaponState state;
     SW_REQUIRE_TRUE( state.equip( weapon, WeaponTestUtil::makeRound(), 1, WorldSeed::makeFixed( 1u ) ) );
     const Ray      aim;
-    WeaponShot     shot;
+    WeaponState::Shot shot;
     GameSoundQueue queue;
     state.queueSound( queue );
     SW_EXPECT_TRUE( queue.isEmpty() );
@@ -315,7 +315,7 @@ SW_TEST_CASE( WeaponTest, ActiveReloadAndChamber )
     WeaponState state;
     SW_REQUIRE_TRUE( state.equip( weapon, WeaponTestUtil::makeRound(), 7, WorldSeed::makeFixed( 1u ) ) );
     const Ray  aim;
-    WeaponShot shot;
+    WeaponState::Shot shot;
     SW_REQUIRE_TRUE( state.pullTrigger( aim, true, shot ) == WeaponFireResult::Fired );
     SW_REQUIRE_TRUE( state.pressReload() == WeaponReloadResult::Started );
     state.update( GameSeconds{ 0.5f } );
@@ -347,7 +347,7 @@ SW_TEST_CASE( WeaponTest, RecoilPatternAndOverheat )
     WeaponState state;
     SW_REQUIRE_TRUE( state.equip( weapon, WeaponTestUtil::makeRound(), 0, WorldSeed::makeFixed( 1u ) ) );
     const Ray     aim;
-    WeaponShot    shot;
+    WeaponState::Shot shot;
     const float32 arrPitch[] = { 0.1f, 0.2f, 0.2f };
     for ( const float32 pitch : arrPitch )
     {
@@ -418,7 +418,7 @@ SW_TEST_CASE( WeaponTest, HandlingAimAndBreath )
     weapon._adsSpreadScale   = 0.5f;
     weapon._swayAngle        = Radians::fromRadians( 0.01f );
     WeaponHandling      handling;
-    WeaponHandlingInput input;
+    WeaponHandling::Input input;
     input._bAim = true;
     handling.update( GameSeconds{ 0.5f }, weapon, input );
     SW_EXPECT_EQUAL( 0.5f, handling.getAimBlend() );
@@ -448,7 +448,7 @@ SW_TEST_CASE( WeaponTest, RestedSwayHeartRateAndLean )
 
     WeaponHandling      standing;
     WeaponHandling      rested;
-    WeaponHandlingInput input;
+    WeaponHandling::Input input;
     input._bAim = true;
     standing.update( GameSeconds{ 1.0f }, weapon, input );
     input._bRested = true;

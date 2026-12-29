@@ -98,7 +98,7 @@ SW_TEST_CASE( AIPatternBrainTest, TimeAdvancesAndFiresOnEnteringOnly )
     SW_REQUIRE_TRUE( brain.initialize( *catalog._patternCatalog.find( sw::hashed_string( "gunner" ) ) ) );
     SW_EXPECT_EQUAL( kPatrol, brain.getStateID() );
 
-    sw::AIPatternAction action = brain.advanceFrame( kBrainFar ); // 들어선 프레임
+    sw::AIPatternBrain::Action action = brain.advanceFrame( kBrainFar ); // 들어선 프레임
     SW_EXPECT_EQUAL( kPatrol, brain.getStateID() );
     SW_EXPECT_EQUAL( 0, AIPatternBrainTestUtil::getStateFrame( brain ) );
     SW_EXPECT_TRUE( action._bStateChanged == SW_TRUE );
@@ -141,7 +141,7 @@ SW_TEST_CASE( AIPatternBrainTest, NearRangeIsInclusiveAndBeatsTime )
     SW_EXPECT_EQUAL( kPatrol, brain.getStateID() );
     (void)brain.advanceFrame( kBrainFar );
     SW_EXPECT_EQUAL( 2, AIPatternBrainTestUtil::getStateFrame( brain ) );
-    const sw::AIPatternAction action = brain.advanceFrame( 5.0f ); // 시간도 다 된 프레임 — 가까움이 이긴다
+    const sw::AIPatternBrain::Action action = brain.advanceFrame( 5.0f ); // 시간도 다 된 프레임 — 가까움이 이긴다
     SW_EXPECT_EQUAL( kAim, brain.getStateID() );
     SW_EXPECT_TRUE( action._bStateChanged == SW_TRUE );
 }
@@ -158,7 +158,7 @@ SW_TEST_CASE( AIPatternBrainTest, SelfTransitionRestartsTheClockOnly )
     (void)brain.advanceFrame( kBrainFar );
     for ( int32 frame = 0; frame < 5; ++frame )
     {
-        const sw::AIPatternAction action = brain.advanceFrame( 1.0f );
+        const sw::AIPatternBrain::Action action = brain.advanceFrame( 1.0f );
         SW_EXPECT_EQUAL( kWatch, brain.getStateID() );
         SW_EXPECT_EQUAL( 0, AIPatternBrainTestUtil::getStateFrame( brain ) );
         SW_EXPECT_TRUE( action._bStateChanged == SW_FALSE );
@@ -190,7 +190,7 @@ SW_TEST_CASE( AIPatternBrainTest, HitGoesToStaggerOnlyWhenTheStateHasOne )
     SW_EXPECT_TRUE( brain.notifyHit() );
     SW_EXPECT_EQUAL( kStagger, brain.getStateID() );
     SW_EXPECT_EQUAL( 0, AIPatternBrainTestUtil::getStateFrame( brain ) );
-    const sw::AIPatternAction action = brain.advanceFrame( 0.0f );
+    const sw::AIPatternBrain::Action action = brain.advanceFrame( 0.0f );
     SW_EXPECT_TRUE( action._bStateChanged == SW_TRUE );
     SW_EXPECT_FALSE( brain.notifyHit() ); // 경직에는 onHit 이 없다
     SW_EXPECT_EQUAL( kStagger, brain.getStateID() );
@@ -239,7 +239,7 @@ SW_TEST_CASE( AIPatternBrainTest, InitializeRejectsMissingStartWithoutFallback )
     noState._start = sw::hashed_string( "only" );
     SW_EXPECT_FALSE( brain.initialize( noState ) );
 
-    const sw::AIPatternAction action = brain.advanceFrame( 0.0f );
+    const sw::AIPatternBrain::Action action = brain.advanceFrame( 0.0f );
     SW_EXPECT_TRUE( action._bFire == SW_FALSE );
     SW_EXPECT_TRUE( action._bStateChanged == SW_FALSE );
     SW_EXPECT_NEAR( 0.0f, action._moveX, kBrainTolerance );
@@ -270,8 +270,8 @@ SW_TEST_CASE( AIPatternBrainTest, StateRoundTripResumesIdentically )
 
     for ( int32 frame = 0; frame < 10; ++frame )
     {
-        const sw::AIPatternAction expected = original.advanceFrame( kBrainFar );
-        const sw::AIPatternAction actual   = restored.advanceFrame( kBrainFar );
+        const sw::AIPatternBrain::Action expected = original.advanceFrame( kBrainFar );
+        const sw::AIPatternBrain::Action actual   = restored.advanceFrame( kBrainFar );
         SW_EXPECT_EQUAL( original.getStateID(), restored.getStateID() );
         SW_EXPECT_EQUAL( AIPatternBrainTestUtil::getStateFrame( original ), AIPatternBrainTestUtil::getStateFrame( restored ) );
         SW_EXPECT_EQUAL( expected._bFire, actual._bFire );
@@ -344,9 +344,9 @@ SW_TEST_CASE( AIPatternBrainTest, WalkDeltaStopsAtThePlayer )
     AIPatternTestCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kBrainXML, "AIPatternBrainTest" ) );
     sw::AIPatternBrain  brain{ catalog._patternCatalog };
-    sw::AIPatternAction approach;
+    sw::AIPatternBrain::Action approach;
     approach._moveX = 1.0f;
-    sw::AIPatternAction backOff;
+    sw::AIPatternBrain::Action backOff;
     backOff._moveX = -1.0f;
     SW_EXPECT_NEAR( 0.5f, brain.computeWalkDelta( approach, 0.5f, 2.0f ), kBrainTolerance );
     SW_EXPECT_NEAR( 0.2f, brain.computeWalkDelta( approach, 0.5f, 0.2f ), kBrainTolerance );

@@ -124,7 +124,7 @@ namespace sw
         const bool bIntervals = policy._kickBanDuration > Duration::zero() && policy._sanctionRecheck > Duration::zero();
         const bool bTimes     = bSpans && bIntervals;
         if ( bLevels == false || bTimes == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "channel settings need 0 < _busyPercent <= _crowdedPercent and positive _queueTimeout, _operatorMaxMute, _kickBanDuration, _sanctionRecheck" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "channel settings need 0 < _busyPercent <= _crowdedPercent and positive _queueTimeout, _operatorMaxMute, _kickBanDuration, _sanctionRecheck" } );
         for ( const ChannelDef& def : policy._listChannel )
         {
             const bool bEventRate = def._experienceEvent.empty() || def._eventExperiencePercent > 0;
@@ -135,7 +135,7 @@ namespace sw
                 sameCount += other._number == def._number ? 1 : 0;
             }
             if ( bFilled == false || sameCount != 1 )
-                return unexpected( Error{ ErrorType::InvalidArgument, "every channel needs a unique non-zero _number, a positive _capacity, and _eventExperiencePercent with _experienceEvent" } );
+                return unexpected( Error{ Error::Type::InvalidArgument, "every channel needs a unique non-zero _number, a positive _capacity, and _eventExperiencePercent with _experienceEvent" } );
         }
         _policy = policy;
         _listChannel.assign( policy._listChannel.size(), Channel{} );
@@ -466,7 +466,7 @@ namespace sw
         return pDef != nullptr && pDef->_bPlayerKill && getChannelOf( victimID ) == number;
     }
 
-    void ChannelLogic::takeRecheckSeats( UnixMilliseconds now, size_t maxCount, vector<ChannelSeat>& outListSeat )
+    void ChannelLogic::takeRecheckSeats( UnixMilliseconds now, size_t maxCount, vector<Seat>& outListSeat )
     {
         outListSeat.clear();
         if ( _listRecheck.empty() && ServicePeriodicJob::isPeriodDue( now, _nextRecheck, _policy._sanctionRecheck ) )
@@ -480,14 +480,14 @@ namespace sw
         }
         while ( _listRecheck.empty() == false && outListSeat.size() < maxCount )
         {
-            const ChannelSeat seat{ _listRecheck.back(), getChannelOf( _listRecheck.back() ) };
+            const Seat seat{ _listRecheck.back(), getChannelOf( _listRecheck.back() ) };
             _listRecheck.pop_back();
             if ( seat._number != 0 ) // 줄 선 뒤에 떠난 계정은 건너뛴다
                 outListSeat.push_back( seat );
         }
     }
 
-    void ChannelLogic::leaveSeat( const ChannelSeat& seat )
+    void ChannelLogic::leaveSeat( const Seat& seat )
     {
         if ( seat._number != 0 && getChannelOf( seat._accountID ) == seat._number )
             leave( seat._accountID );

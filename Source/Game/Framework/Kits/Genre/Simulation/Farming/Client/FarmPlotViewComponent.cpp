@@ -62,7 +62,7 @@ namespace sw
         /** @brief 칸 하나를 @p center(절대 자리)에 세웁니다. 프리팹을 읽지 못하면 빈 핸들입니다. */
         GameObjectHandle spawnTile( GameObjectManager& manager, const float3& center );
         /** @brief 칸 @p tile 의 선형 틴트입니다. 다 익은 작물이 흙 모습보다 앞선다. */
-        const float4& getTileColor( const FarmTile& tile ) const;
+        const float4& getTileColor( const FarmField::Tile& tile ) const;
 
     private:
         PROPERTY( Category = "Prefabs", DisplayName = "Tile Prefab", Tooltip = "One tile view (a mesh)" )
@@ -134,10 +134,10 @@ namespace sw
         const vector<SimulationViewSync<bool>::Slot>& listSlot = _tileViews.getSlots();
         for ( size_t tileIndex = 0; tileIndex < listSlot.size(); ++tileIndex )
         {
-            GameObject* const     pView = manager.resolveGameObject( listSlot[tileIndex]._object );
-            MeshComponent* const  pMesh = pView != nullptr ? pView->getComponent<MeshComponent>() : nullptr;
-            const int2            cell  = topology.toCell( static_cast<int32>( tileIndex ) );
-            const FarmTile* const pTile = field.findTile( cell._x, cell._y );
+            GameObject* const            pView = manager.resolveGameObject( listSlot[tileIndex]._object );
+            MeshComponent* const         pMesh = pView != nullptr ? pView->getComponent<MeshComponent>() : nullptr;
+            const int2                   cell  = topology.toCell( static_cast<int32>( tileIndex ) );
+            const FarmField::Tile* const pTile = field.findTile( cell._x, cell._y );
             if ( pMesh == nullptr || pTile == nullptr )
                 continue;
             if ( _tintCache.applyLinear( *pMesh, getTileColor( *pTile ) ) == false )
@@ -145,7 +145,7 @@ namespace sw
         }
     }
 
-    const float4& FarmPlotViewComponent::getTileColor( const FarmTile& tile ) const
+    const float4& FarmPlotViewComponent::getTileColor( const FarmField::Tile& tile ) const
     {
         if ( tile._bReady != SW_FALSE )
             return _readyColor;

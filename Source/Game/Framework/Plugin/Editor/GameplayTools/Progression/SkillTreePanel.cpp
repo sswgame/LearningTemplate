@@ -80,7 +80,7 @@ namespace sw::editor
         void               drawNodeDetail( uint32 entry, uint32 node ) override;
 
     private:
-        const SkillRow* findSelectedSkill() const { return _model.findSkill( getSelectedEntry(), getSelectedNode() ); }
+        const SkillTreeEditModel::SkillRow* findSelectedSkill() const { return _model.findSkill( getSelectedEntry(), getSelectedNode() ); }
         /** @brief 스킬의 글 · 수 칸입니다. 편집 명령을 불렀으면 false 입니다(남은 화면을 그리지 않는다). */
         [[nodiscard]] bool drawSkillValues( uint32 tree, uint32 skill );
         /** @brief 스킬의 선행과 랭크입니다. */
@@ -105,7 +105,7 @@ namespace sw::editor
 
     bool SkillTreePanel::tryGetRequirementCount( int32& outValue ) const
     {
-        const SkillRow* pSkill = findSelectedSkill();
+        const SkillTreeEditModel::SkillRow* pSkill = findSelectedSkill();
         if ( pSkill == nullptr )
             return false;
         outValue = static_cast<int32>( pSkill->_listRequirement.size() );
@@ -114,7 +114,7 @@ namespace sw::editor
 
     bool SkillTreePanel::tryGetDepth( int32& outValue ) const
     {
-        const SkillRow* pSkill = findSelectedSkill();
+        const SkillTreeEditModel::SkillRow* pSkill = findSelectedSkill();
         if ( pSkill == nullptr )
             return false;
         outValue = pSkill->_depth;
@@ -123,7 +123,7 @@ namespace sw::editor
 
     bool SkillTreePanel::tryGetMaxRank( int32& outValue ) const
     {
-        const SkillRow* pSkill = findSelectedSkill();
+        const SkillTreeEditModel::SkillRow* pSkill = findSelectedSkill();
         if ( pSkill == nullptr )
             return false;
         outValue = pSkill->_maxRank;
@@ -132,11 +132,11 @@ namespace sw::editor
 
     void SkillTreePanel::collectGraph( uint32 entry, vector<CatalogGraphNode>& outListNode, vector<CatalogGraphLink>& outListLink ) const
     {
-        const vector<SkillRow>& listSkill = _model.getTreeRows()[entry]._listSkill;
+        const vector<SkillTreeEditModel::SkillRow>& listSkill = _model.getTreeRows()[entry]._listSkill;
         for ( uint32 skill = 0; skill < static_cast<uint32>( listSkill.size() ); ++skill )
         {
-            const SkillRow&  row = listSkill[skill];
-            CatalogGraphNode node;
+            const SkillTreeEditModel::SkillRow& row = listSkill[skill];
+            CatalogGraphNode                    node;
             node._title  = row._name.empty() ? row._id : row._name;
             node._column = row._depth;
             // 데이터 철자 그대로 보인다(칸 이름표와 같다). 배타 그룹은 하나만 배우는 갈림길이다.
@@ -151,7 +151,7 @@ namespace sw::editor
             }
             node._listOutput.push_back( string{} );
             outListNode.push_back( std::move( node ) );
-            for ( const SkillRequirementRow& requirement : row._listRequirement )
+            for ( const SkillTreeEditModel::SkillRow::RequirementRow& requirement : row._listRequirement )
             {
                 outListLink.push_back( CatalogGraphLink{ requirement._skill, 0, skill } );
             }
@@ -160,10 +160,10 @@ namespace sw::editor
 
     bool SkillTreePanel::removeLinks( uint32 entry, const vector<CatalogGraphLink>& listLink )
     {
-        vector<SkillRequirementLink> listRequirement;
+        vector<SkillTreeEditModel::RequirementLink> listRequirement;
         for ( const CatalogGraphLink& link : listLink )
         {
-            listRequirement.push_back( SkillRequirementLink{ link._toNode, link._fromNode } );
+            listRequirement.push_back( SkillTreeEditModel::RequirementLink{ link._toNode, link._fromNode } );
         }
         return _model.removeRequirements( entry, listRequirement );
     }
@@ -185,8 +185,8 @@ namespace sw::editor
             string        _attribute;
             const string& _value;
         };
-        const SkillRow& row       = *_model.findSkill( tree, skill );
-        const TextField arrText[] = {
+        const SkillTreeEditModel::SkillRow& row       = *_model.findSkill( tree, skill );
+        const TextField                     arrText[] = {
             {   XMLFields::getFieldAttributeName( &SkillDef::_name ),    row._name},
             {  XMLFields::getFieldAttributeName( &SkillDef::_group ),   row._group},
             {XMLFields::getFieldAttributeName( &SkillDef::_ability ), row._ability},
@@ -203,14 +203,14 @@ namespace sw::editor
                 return false;
             }
         }
-        const EditorIntegerRow arrInteger[] = {
+        const EditorWidgets::IntegerRow arrInteger[] = {
             {      XMLFields::getFieldAttributeName( &SkillDef::_maxRank ),       row._maxRank, "skillTree.maxRank"},
             {         XMLFields::getFieldAttributeName( &SkillDef::_cost ),          row._cost,             nullptr},
             {XMLFields::getFieldAttributeName( &SkillDef::_requiredLevel ), row._requiredLevel,             nullptr},
             {XMLFields::getFieldAttributeName( &SkillDef::_requiredSpent ), row._requiredSpent,             nullptr},
         };
-        int32                         value   = 0;
-        const EditorIntegerRow* const pEdited = EditorWidgets::drawIntegerRows( arrInteger, kTextColumns, value );
+        int32                                  value   = 0;
+        const EditorWidgets::IntegerRow* const pEdited = EditorWidgets::drawIntegerRows( arrInteger, kTextColumns, value );
         if ( pEdited == nullptr )
             return true;
         reportEdit( _model.setSkillInteger( tree, skill, pEdited->_label, value ) );
@@ -220,13 +220,13 @@ namespace sw::editor
     void SkillTreePanel::drawRequirements( uint32 tree, uint32 skill )
     {
         ImGui::SeparatorText( SW_LOCKEY( "EdSkillTree", "Requirements" ) );
-        const SkillRow& row = *_model.findSkill( tree, skill );
+        const SkillTreeEditModel::SkillRow& row = *_model.findSkill( tree, skill );
         if ( row._listRequirement.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdSkillTree", "NoRequirementHint" ) );
             return;
         }
-        for ( const SkillRequirementRow& requirement : row._listRequirement )
+        for ( const SkillTreeEditModel::SkillRow::RequirementRow& requirement : row._listRequirement )
         {
             const string&        requiredID = getNodeID( tree, requirement._skill );
             const ScopedEditorID idScope( requiredID.c_str() );
@@ -239,7 +239,7 @@ namespace sw::editor
             if ( bRemove )
             {
                 reportEdit( _model.removeRequirements( tree, {
-                                                                 SkillRequirementLink{ skill, requirement._skill }
+                                                                 SkillTreeEditModel::RequirementLink{ skill, requirement._skill }
                 } ) );
                 return;
             }

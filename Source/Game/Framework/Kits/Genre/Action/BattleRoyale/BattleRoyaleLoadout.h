@@ -30,24 +30,6 @@ namespace sw
         Limb,
     };
 
-    /** @brief 입은 방어구 슬롯 하나입니다. */
-    struct BattleRoyaleArmorSlot
-    {
-        const BattleRoyaleArmorFragment* _pDef{ nullptr };
-        hashed_string                    _itemID{}; ///< 세이브에 싣는 아이템 id(조각에는 id 가 없다)
-        float32                          _durability{ 0.0f };
-
-        bool isEmpty() const { return _pDef == nullptr; }
-    };
-
-    /** @brief 방어구가 받은 한 방의 결과입니다. */
-    struct BattleRoyaleArmorResult
-    {
-        float32 _damage{ 0.0f };   ///< 몸에 들어가는 피해
-        float32 _absorbed{ 0.0f }; ///< 방어구가 줄인 양
-        uint8   _bBroken{ SW_FALSE };
-    };
-
     /**
      * @class BattleRoyaleLoadout
      * @brief 한 사람의 헬멧, 조끼, 가방입니다. 카탈로그는 빌려 씁니다(방어구 · 가방 수치는 아이템 카탈로그의 조각).
@@ -59,6 +41,24 @@ namespace sw
     class SW_KIT_API BattleRoyaleLoadout
     {
     public:
+        /** @brief 입은 방어구 슬롯 하나입니다. */
+        struct ArmorSlot
+        {
+            const BattleRoyaleArmorFragment* _pDef{ nullptr };
+            hashed_string                    _itemID{}; ///< 세이브에 싣는 아이템 id(조각에는 id 가 없다)
+            float32                          _durability{ 0.0f };
+
+            bool isEmpty() const { return _pDef == nullptr; }
+        };
+
+        /** @brief 방어구가 받은 한 방의 결과입니다. */
+        struct ArmorResult
+        {
+            float32 _damage{ 0.0f };   ///< 몸에 들어가는 피해
+            float32 _absorbed{ 0.0f }; ///< 방어구가 줄인 양
+            uint8   _bBroken{ SW_FALSE };
+        };
+
         /** @brief 카탈로그 둘을 빌려 빈 장비(방어구 · 가방 없음)를 만듭니다. 기본 생성자가 없다: 카탈로그 없는 장비를 형식으로 만들 수 없으므로 메서드가 널을 검사하지 않는다. 카탈로그는 이 장비보다 오래 산다. */
         BattleRoyaleLoadout( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog );
 
@@ -67,16 +67,16 @@ namespace sw
         /** @brief 가방을 멥니다(빈 id 는 가방을 벗는 것입니다). 모르는 가방이거나 무게가 넘치면 상태를 바꾸지 않고 false 를 반환합니다. */
         [[nodiscard]] bool tryEquipBackpack( const hashed_string& itemID, Inventory& inoutInventory );
         /** @brief 한 방을 방어구로 걸러 냅니다. */
-        BattleRoyaleArmorResult absorbDamage( float32 damage, BattleRoyaleHitZone hitZone );
+        ArmorResult absorbDamage( float32 damage, BattleRoyaleHitZone hitZone );
         /**
          * @brief 인벤토리의 탄약 아이템(`WeaponDef::_ammoID`)을 탄창을 채울 만큼 예비탄으로 옮기고 재장전을 시작합니다.
          * @return 재장전을 시작했으면 true 입니다. 탄약 아이템이 없거나 탄창이 가득 찼거나 재장전 중이면 아무것도 옮기지 않고 false 를 반환합니다.
          */
         [[nodiscard]] bool tryReload( WeaponState& inoutWeapon, Inventory& inoutInventory ) const;
 
-        const BattleRoyaleArmorSlot& getHelmet() const { return _helmet; }
-        const BattleRoyaleArmorSlot& getVest() const { return _vest; }
-        const hashed_string&         getBackpackID() const { return _backpackID; }
+        const ArmorSlot&     getHelmet() const { return _helmet; }
+        const ArmorSlot&     getVest() const { return _vest; }
+        const hashed_string& getBackpackID() const { return _backpackID; }
         /** @brief 지금 무게 한도입니다(기본 한도에 가방 용량을 더한 값). */
         float32 computeCarryLimit() const;
 
@@ -94,8 +94,8 @@ namespace sw
     private:
         const BattleRoyaleCatalog* _pCatalog;
         const ItemCatalog*         _pItemCatalog;
-        BattleRoyaleArmorSlot      _helmet;
-        BattleRoyaleArmorSlot      _vest;
+        ArmorSlot                  _helmet;
+        ArmorSlot                  _vest;
         hashed_string              _backpackID;
     };
 } // namespace sw

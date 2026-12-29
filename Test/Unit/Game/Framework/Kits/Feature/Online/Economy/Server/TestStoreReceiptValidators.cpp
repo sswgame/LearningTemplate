@@ -72,7 +72,7 @@ namespace
         {
             StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
-            HTTPServerDesc serverSettings;
+            HTTPServer::Desc serverSettings;
             serverSettings._requestTimeout = Duration::fromMilliseconds( 60000 );
             SW_EXPECT_TRUE( http._server.initialize( http._network.createTransport(), transportSettings, serverSettings, onRequest ) );
             SW_EXPECT_TRUE( http._client.initialize( http._network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
@@ -142,7 +142,7 @@ namespace
             string       serviceAccountKey; // 토큰 요청의 JWT(RS256)를 실제로 서명한다
             NetPublicKey publicKey;
             SW_EXPECT_TRUE( _security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, serviceAccountKey, publicKey ) );
-            GoogleReceiptSettings settings;
+            GoogleReceiptValidator::Settings settings;
             settings._credentials._clientEmail   = "a@b";
             settings._credentials._privateKeyPEM = serviceAccountKey;
             StringBuilder<constant::buffer::kMax64> tokenURL;
@@ -624,7 +624,7 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, PurchasedIsValidAndWaitsForTheGrant )
     SW_EXPECT_EQUAL( kTicket, result._ticket );
     SW_EXPECT_EQUAL( kBuyer, result._accountID );
     SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), result._deliveryKey );
-    SW_EXPECT_EQUAL( ( kNow + GoogleReceiptSettings::kAcknowledgeSpan ).count(), result._deliveryDeadline.count() );
+    SW_EXPECT_EQUAL( ( kNow + GoogleReceiptValidator::Settings::kAcknowledgeSpan ).count(), result._deliveryDeadline.count() );
     fixture.poll();
     SW_EXPECT_EQUAL( 0, fixture._acknowledgeCount );
 
@@ -645,7 +645,7 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, OnlyUnacknowledgedPurchasesNeedConfirm
     fixture._productBody                     = R"({"orderId":"GPA.1","purchaseState":0,"acknowledgementState":0})";
     const ReceiptValidationResult result = fixture.validate();
     SW_EXPECT_FALSE( result._deliveryKey.empty() );
-    SW_EXPECT_EQUAL( ( kNow + GoogleReceiptSettings::kAcknowledgeSpan ).count(), result._deliveryDeadline.count() ); // 구매 시각이 없으면 지금부터 잰다
+    SW_EXPECT_EQUAL( ( kNow + GoogleReceiptValidator::Settings::kAcknowledgeSpan ).count(), result._deliveryDeadline.count() ); // 구매 시각이 없으면 지금부터 잰다
     fixture._productBody = R"({"orderId":"GPA.1","purchaseState":0})";                                                   // 확인했다고 말하지 않은 답이다(결함: 확인된 것으로 봐 알리지 않았다)
     SW_EXPECT_FALSE( fixture.validate()._deliveryKey.empty() );
 }

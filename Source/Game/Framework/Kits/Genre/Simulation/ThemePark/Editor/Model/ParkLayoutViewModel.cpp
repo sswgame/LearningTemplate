@@ -212,19 +212,19 @@ namespace sw::editor
         {
             ParkRidePreview& ride = _listRide[rideIndex];
             if ( ride.isEntranceInsideFootprint() )
-                ride._listIssue.push_back( ParkRideIssue{ ParkRideIssueType::EntranceInsideFootprint, rideIndex } );
+                ride._listIssue.push_back( ParkRidePreview::Issue{ ParkRideIssueType::EntranceInsideFootprint, rideIndex } );
             for ( uint32 otherIndex = rideIndex + 1; otherIndex < rideCount; ++otherIndex )
             {
                 ParkRidePreview& other = _listRide[otherIndex];
                 if ( ride.overlapsFootprint( other ) )
                 {
-                    ride._listIssue.push_back( ParkRideIssue{ ParkRideIssueType::Overlap, otherIndex } );
-                    other._listIssue.push_back( ParkRideIssue{ ParkRideIssueType::Overlap, rideIndex } );
+                    ride._listIssue.push_back( ParkRidePreview::Issue{ ParkRideIssueType::Overlap, otherIndex } );
+                    other._listIssue.push_back( ParkRidePreview::Issue{ ParkRideIssueType::Overlap, rideIndex } );
                 }
                 if ( ride._id == other._id )
                 {
-                    ride._listIssue.push_back( ParkRideIssue{ ParkRideIssueType::DuplicateID, otherIndex } );
-                    other._listIssue.push_back( ParkRideIssue{ ParkRideIssueType::DuplicateID, rideIndex } );
+                    ride._listIssue.push_back( ParkRidePreview::Issue{ ParkRideIssueType::DuplicateID, otherIndex } );
+                    other._listIssue.push_back( ParkRidePreview::Issue{ ParkRideIssueType::DuplicateID, rideIndex } );
                 }
             }
         }
@@ -290,7 +290,7 @@ namespace sw::editor
         return nearest;
     }
 
-    void ParkLayoutViewModel::appendSegments( const ParkLayoutColors& colors, EditorVisualizerDrawList& outDrawList ) const
+    void ParkLayoutViewModel::appendSegments( const Colors& colors, EditorVisualizerDrawList& outDrawList ) const
     {
         for ( uint32 rideIndex = 0; rideIndex < static_cast<uint32>( _listRide.size() ); ++rideIndex )
         {

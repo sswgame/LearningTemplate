@@ -40,7 +40,7 @@ namespace sw::editor
         static constexpr float32 kMinViewHeight = 160.0f;
 
     public:
-        void drawTab( const MultiplayerTabContext& /*context*/ ) override
+        void drawTab( const IMultiplayerTab::Context& /*context*/ ) override
         {
             // 멀티 프로세스 재생의 대상 고르기는 이 탭과 무관하다
             _viewModel.gather( _viewState );
@@ -77,7 +77,7 @@ namespace sw::editor
             }
             _gameIndex = MathUtil::clamp( _gameIndex, 0, static_cast<int32>( listGame.size() ) - 1 );
             {
-                const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Game" ), "Game" ), listGame[static_cast<size_t>( _gameIndex )].c_str() );
+                const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Game" ), "Game" ), listGame[static_cast<size_t>( _gameIndex )].c_str() );
                 EditorAutomationTags::record( "multiplayer.inprocess.game" );
                 if ( combo.isOpen() )
                 {
@@ -130,10 +130,10 @@ namespace sw::editor
         }
 
     private:
-        MultiplayerInProcessViewModel _viewModel;
-        MultiplayerInProcessViewState _viewState;
-        int32                         _gameIndex{ 0 };
-        int32                         _clientCount{ 2 };
+        MultiplayerInProcessViewModel        _viewModel;
+        MultiplayerInProcessViewModel::State _viewState;
+        int32                                _gameIndex{ 0 };
+        int32                                _clientCount{ 2 };
     };
 
     SW_EDITOR_MULTIPLAYER_TAB( MultiplayerInProcessTab, "inprocess", 600, "In process" );

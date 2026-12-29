@@ -106,7 +106,7 @@ namespace sw::editor
                 outListSection.emplace_back( static_cast<float64>( window._fromFrame - 1 ), static_cast<float64>( window._toFrame ), ImGui::GetColorU32( ImGuiCol_Header ), nullptr, false );
             }
 
-            void drawRowGraph( int32 row, const EditorTimelineRowArea& area ) override
+            void drawRowGraph( int32 row, const IEditorTimelineTrackSource::RowArea& area ) override
             {
                 // 시나리오가 경계를 구간 가운데로 끌 수 있게 세 구간의 자리를 남긴다(자동화가 꺼져 있으면 글을 짓지 않는다).
                 if ( row != 0 )
@@ -119,7 +119,7 @@ namespace sw::editor
                 EditorAutomationTags::recordRect( "moveCatalog.phase.recovery", float2{ activeEnd, area._top }, float2{ totalEnd, area._bottom } );
             }
 
-            void onRowPressed( int32 row, const EditorTimelinePress& /*press*/ ) override
+            void onRowPressed( int32 row, const IEditorTimelineTrackSource::Press& /*press*/ ) override
             {
                 if ( 0 < row && row <= getHitboxCount() )
                     _selectedHitbox = row - 1; // 보기만 바꾼다 — 기록하지 않는다
@@ -175,12 +175,12 @@ namespace sw::editor
         void drawHitboxCanvas( uint32 move );
 
     private:
-        MoveEditModel          _model;
-        EditorTimelineState    _timelineState;  ///< 프레임 막대의 끌기 · 입력 칸 상태
-        EditorPlaneCanvasState _canvasState;    ///< 히트박스 캔버스의 끄는 손잡이
-        float64                _previewFrame;   ///< 프레임 막대의 재생 머리(보기 상태)
-        int32                  _selectedMove;   ///< 고른 기술 번호. 없으면 `constant::invalid_index::kInt32`
-        int32                  _selectedHitbox; ///< 고른 히트박스 번호(고른 기술 안)
+        MoveEditModel            _model;
+        EditorTimelineState      _timelineState;  ///< 프레임 막대의 끌기 · 입력 칸 상태
+        EditorPlaneCanvas::State _canvasState;    ///< 히트박스 캔버스의 끄는 손잡이
+        float64                  _previewFrame;   ///< 프레임 막대의 재생 머리(보기 상태)
+        int32                    _selectedMove;   ///< 고른 기술 번호. 없으면 `constant::invalid_index::kInt32`
+        int32                    _selectedHitbox; ///< 고른 히트박스 번호(고른 기술 안)
     };
 
     SW_EDITOR_PANEL( MoveCatalogPanel, MoveCatalogPanel::kPanelID, EditorPanelCategory::Custom, Extension );
@@ -305,7 +305,7 @@ namespace sw::editor
 
     bool MoveCatalogPanel::drawMoveHeader( uint32 move )
     {
-        const MoveFrameSummary summary = _model.computeSummary( move );
+        const MoveEditModel::FrameSummary summary = _model.computeSummary( move );
         ImGui::TextUnformatted( _model.getCatalog().getAt( move )._id.c_str() );
         ImGui::SameLine();
         ImGui::TextDisabled( "%s %d   %s %+d   %s %+d", SW_LOCKEY( "EdMoveCatalog", "TotalFrames" ), summary._totalFrames, SW_LOCKEY( "EdMoveCatalog", "OnHit" ), summary._hitAdvantage,
@@ -378,8 +378,8 @@ namespace sw::editor
 
     void MoveCatalogPanel::drawFrameValues( uint32 move )
     {
-        const MoveFrameData&   data     = _model.getCatalog().getAt( move );
-        const EditorIntegerRow arrRow[] = {
+        const MoveFrameData&            data     = _model.getCatalog().getAt( move );
+        const EditorWidgets::IntegerRow arrRow[] = {
             {  XMLFields::getFieldAttributeName( &MoveFrameData::_startup ),   data._startup},
             {   XMLFields::getFieldAttributeName( &MoveFrameData::_active ),    data._active},
             { XMLFields::getFieldAttributeName( &MoveFrameData::_recovery ),  data._recovery},
@@ -387,8 +387,8 @@ namespace sw::editor
             {XMLFields::getFieldAttributeName( &MoveFrameData::_blockstun ), data._blockstun},
             {  XMLFields::getFieldAttributeName( &MoveFrameData::_hitstop ),   data._hitstop},
         };
-        int32                         value   = 0;
-        const EditorIntegerRow* const pEdited = EditorWidgets::drawIntegerRows( arrRow, 0.0f, value );
+        int32                                  value   = 0;
+        const EditorWidgets::IntegerRow* const pEdited = EditorWidgets::drawIntegerRows( arrRow, 0.0f, value );
         if ( pEdited != nullptr )
         {
             reportEdit( _model.setMoveInteger( move, pEdited->_label, value ) );
@@ -432,11 +432,11 @@ namespace sw::editor
         viewMin           = float2{ viewMin._x - pad, viewMin._y - pad };
         viewMax           = float2{ viewMax._x + pad, viewMax._y + pad };
 
-        const MoveHitbox        box = data._listHitbox[selected]; // 아래 명령이 카탈로그를 다시 읽으므로 사본으로 든다
-        const float2            boxMin{ box._x - box._width * 0.5f, box._y - box._height * 0.5f };
-        const float2            boxMax{ box._x + box._width * 0.5f, box._y + box._height * 0.5f };
-        EditorPlaneHandleResult centerHandle{};
-        EditorPlaneHandleResult cornerHandle{};
+        const MoveHitbox                box = data._listHitbox[selected]; // 아래 명령이 카탈로그를 다시 읽으므로 사본으로 든다
+        const float2                    boxMin{ box._x - box._width * 0.5f, box._y - box._height * 0.5f };
+        const float2                    boxMax{ box._x + box._width * 0.5f, box._y + box._height * 0.5f };
+        EditorPlaneCanvas::HandleResult centerHandle{};
+        EditorPlaneCanvas::HandleResult cornerHandle{};
         {
             EditorPlaneCanvas canvas( "##moveHitboxes", EditorHeight::lines( kCanvasLines ), viewMin, viewMax, _canvasState );
             canvas.drawGrid( "moveCatalog.hitbox" );

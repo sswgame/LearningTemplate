@@ -73,7 +73,7 @@ namespace sw::editor
             static string makeIssueText( const ParkLayoutViewModel& model, const ParkRidePreview& ride )
             {
                 StringBuilder<constant::buffer::kMax512> text;
-                for ( const ParkRideIssue& issue : ride._listIssue )
+                for ( const ParkRidePreview::Issue& issue : ride._listIssue )
                 {
                     if ( text.size() > 0 )
                         text.append( ", " );
@@ -151,7 +151,7 @@ namespace sw::editor
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Sortable | ImGuiTableFlags_SortTristate;
         // 정렬 명세가 돌려줄 열 id 가 곧 정렬 기준이다
         const auto sortColumn = []( const utf8* pLabel, ParkRideSortColumn column )
-        { return EditorTableColumn{ pLabel }.withUserID( static_cast<uint32>( column ) ); };
+        { return EditorWidgets::TableColumn{ pLabel }.withUserID( static_cast<uint32>( column ) ); };
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##ParkRides",
                                                                               {
                                                                                   sortColumn( SW_LOCKEY( "EdPluginParkLayout", "ColumnRide" ), ParkRideSortColumn::Name ),

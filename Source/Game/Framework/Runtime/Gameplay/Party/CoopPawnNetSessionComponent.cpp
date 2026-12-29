@@ -86,10 +86,10 @@ namespace sw
             const SceneComponent* const pScene = pPawn != nullptr ? pPawn->getOwner().getPrimarySceneComponent() : nullptr;
             if ( pScene == nullptr )
                 continue;
-            CoopPawnNetBody& body = state._listBody[coopSeat];
-            body._position        = pScene->getWorldPosition();
-            body._yaw             = OrientationUtil::computeYawFromWorld( pScene->getWorldMatrix() );
-            body._bPresent        = SW_TRUE;
+            CoopPawnNetState::Body& body = state._listBody[coopSeat];
+            body._position               = pScene->getWorldPosition();
+            body._yaw                    = OrientationUtil::computeYawFromWorld( pScene->getWorldMatrix() );
+            body._bPresent               = SW_TRUE;
         }
         if ( StateIO::writeBytes( state, outBytes ) == false )
             outBytes.clear();
@@ -157,8 +157,8 @@ namespace sw
         _listBodyID.resize( MathUtil::min( static_cast<size_t>( group.getSeatCount() ), state._listBody.size() ), 0u );
         for ( size_t seat = 0; seat < _listBodyID.size(); ++seat )
         {
-            const CoopPawnNetBody& served = state._listBody[seat];
-            GameObject*            pBody  = findBody( manager, seat );
+            const CoopPawnNetState::Body& served = state._listBody[seat];
+            GameObject*                   pBody  = findBody( manager, seat );
             if ( served._bPresent == SW_FALSE )
             {
                 if ( pBody != nullptr )

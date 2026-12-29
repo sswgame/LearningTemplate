@@ -521,7 +521,7 @@ namespace sw
              * @details 계산한 해시는 솔트 · 매개변수에만 달렸다. @p challenge 가 해시한 값과 계정의 것이 다르면(그사이 비밀번호 · 매개변수가 바뀌었다) @p outbHashStale 을 켜고 `kUnavailable` 이다.
              *          틀린 시도는 계정에 쓰지 않는다. 시도 셈은 서비스가 해시 전에 센다(계정을 잠그면 이름만 아는 남이 본인을 막는다).
              */
-            static LoginServiceResult readVerifiedAccount( IServiceStoreConnection& connection, const string& nameKey, const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult,
+            static LoginServiceResult readVerifiedAccount( IServiceStoreConnection& connection, const string& nameKey, const LoginStoreLogic::PasswordHashChallenge& challenge, const LoginStoreLogic::PasswordHashResult& hashResult,
                                                            ServiceRecord& outRaw, AccountRecord& outAccount, bool& outbHashStale )
             {
                 const ServiceStoreResult readResult = connection.readRecord( getAccountTable(), nameKey, outRaw );
@@ -547,7 +547,7 @@ namespace sw
              * @brief 세션 계정의 비밀번호 재인증을 봅니다. 비밀번호가 없는 계정(`_nameKey` 가 빈)은 확인할 비밀이 없어 Ok 이고, 있는 계정은 증명이 없거나 틀리면 `WrongCredentials` 입니다.
              * @details 확인한 해시가 낡았으면 `outbHashStale` 을 켜고 `kUnavailable` 이다(`readVerifiedAccount`).
              */
-            static LoginServiceResult evaluatePasswordProof( IServiceStoreConnection& connection, const ProfileRecord& profile, const PasswordProof& proof, bool& outbHashStale )
+            static LoginServiceResult evaluatePasswordProof( IServiceStoreConnection& connection, const ProfileRecord& profile, const LoginStoreLogic::PasswordProof& proof, bool& outbHashStale )
             {
                 if ( profile._nameKey.empty() )
                     return LoginResult::Ok;
@@ -635,7 +635,7 @@ namespace sw
         };
 
         /** @brief 탈퇴 훅 다시 돌기의 쪽 하나입니다. 묘비 한 쪽의 계정마다 훅을 부른다. 훅은 스스로 커밋하므로 트랜잭션에는 진행 줄만 들어간다. */
-        class LoginDeletionReplayStep final : public IServiceBackfillStep
+        class LoginDeletionReplayStep final : public ServiceBackfillRecord::IStep
         {
         public:
             LoginDeletionReplayStep( const IAccountDeletionHook& hook, UnixMilliseconds now )
@@ -645,7 +645,7 @@ namespace sw
             }
 
             [[nodiscard]] ServiceStoreResult runPage( IServiceStoreConnection& connection, string_view cursor, int32 maxCount, ServiceTransaction& /*inoutTransaction*/,
-                                                      ServiceBackfillPage& outPage ) override
+                                                      ServiceBackfillRecord::IStep::Page& outPage ) override
             {
                 vector<uint64>          listAccountID;
                 const ServiceRecordPage page = LedgerStore::readDeletedAccounts( connection, cursor, maxCount, listAccountID );
@@ -673,7 +673,7 @@ namespace sw
          * @details 묘비와 키트 훅보다 먼저 지운 계정은 감사 줄만 남아, 묘비를 훑는 훅 다시 돌기가 닿지 못했다. 탈퇴 줄은 탈퇴 정리가 계정 지우기와 한 트랜잭션에 쓴 것이라 지운 증거다.
          *          프로필이 없어야 함은 커밋 조건이다. 그 id 로 살아 있는 계정에는 묘비를 세우지 않는다. 감사 보존 기간이 지나 탈퇴 줄이 지워진 계정은 찾지 못한다.
          */
-        class LoginTombstoneBackfillStep final : public IServiceBackfillStep
+        class LoginTombstoneBackfillStep final : public ServiceBackfillRecord::IStep
         {
         public:
             /// 쪽 하나가 읽는 감사 줄 상한. 줄마다 읽기 둘(묘비 · 프로필)까지 커밋 조건이 되고(`ServiceReadSetConnection`) 쪽 읽기와 진행 줄이 더 든다.
@@ -682,7 +682,7 @@ namespace sw
             static constexpr int32 kMaxLinesPerPage = ( ServiceTransaction::kMaxConditionCount - 2 ) / 2;
 
             [[nodiscard]] ServiceStoreResult runPage( IServiceStoreConnection& connection, string_view cursor, int32 maxCount, ServiceTransaction& inoutTransaction,
-                                                      ServiceBackfillPage& outPage ) override
+                                                      ServiceBackfillRecord::IStep::Page& outPage ) override
             {
                 using Internal = LoginStoreLogicInternal;
                 vector<ServiceRecord>   listLine;

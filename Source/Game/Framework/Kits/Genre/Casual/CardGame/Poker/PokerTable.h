@@ -141,26 +141,6 @@ namespace sw
         int32 _amount{ 0 };
     };
 
-    /** @brief 테이블에서 일어난 일을 알리는 이벤트입니다. */
-    struct PokerEvent
-    {
-        ENUM()
-        enum class Type : uint8
-        {
-            Blind = 0, ///< `_seat` 와 `_amount` 를 쓴다
-            Fold,
-            Check,
-            Call,   ///< `_amount` 는 이번에 더 낸 칩이다
-            Raise,  ///< `_amount` 는 레이즈 투이다
-            AllIn,  ///< `_amount` 는 레이즈 투이다(콜에 못 미칠 수도 있다)
-            Street, ///< `_amount` 는 새 스트리트(PokerStreet)이다
-            Win,    ///< `_seat` 와 `_amount` 를 쓰며, `_amount` 는 받은 칩이다
-        };
-        optional<int32> _seat{};
-        int32           _amount{ 0 };
-        Type            _type{ Type::Blind };
-    };
-
     /** @brief `PokerTable` 이 다음 자리를 찾을 때 거르는 조건입니다. */
     ENUM()
     enum class PokerSeatFilter : uint8
@@ -217,6 +197,26 @@ namespace sw
         const CardPile& getBoard() const { return _board; }
 
     private:
+        /** @brief 테이블에서 일어난 일을 알리는 이벤트입니다. */
+        struct Event
+        {
+            ENUM()
+            enum class Type : uint8
+            {
+                Blind = 0, ///< `_seat` 와 `_amount` 를 쓴다
+                Fold,
+                Check,
+                Call,   ///< `_amount` 는 이번에 더 낸 칩이다
+                Raise,  ///< `_amount` 는 레이즈 투이다
+                AllIn,  ///< `_amount` 는 레이즈 투이다(콜에 못 미칠 수도 있다)
+                Street, ///< `_amount` 는 새 스트리트(PokerStreet)이다
+                Win,    ///< `_seat` 와 `_amount` 를 쓰며, `_amount` 는 받은 칩이다
+            };
+            optional<int32> _seat{};
+            int32           _amount{ 0 };
+            Type            _type{ Type::Blind };
+        };
+
         friend struct PokerTableTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         [[nodiscard]] bool openHand();
@@ -241,7 +241,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<PokerPot> _listLastPot{};
         PROPERTY( NoSave )
-        NotificationBuffer<PokerEvent> _eventBuffer;
+        NotificationBuffer<Event> _eventBuffer;
         PROPERTY( NoSave )
         PokerRules _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
         PROPERTY( RuntimeState, Min = -1 )

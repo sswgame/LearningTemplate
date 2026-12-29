@@ -8,7 +8,7 @@
  *            서버 월드의 씬에도 모든 아바타가 보인다. 입력이 한 번도 오지 않은 연결의 아바타는 서 있다.
  *          - 클라이언트 세션: 틱마다 이동 입력을 서버로 보내고(입력 초점이 없는 월드는 0 이동을 보낸다 — 보내지 않으면 서버가 마지막 입력을 계속 쓴다),
  *            받은 목록의 위치로 틱마다 다가가며 아바타 오브젝트를 만들고 옮기고 지운다.
- *          - 입력은 `NetSimulationSampleSettings::_pfnMoveSource` 가 읽는다. 기본은 입력 초점이 있는 월드에서만 입력 맵 액션 `NetSimulationSample.Move`(WASD · 화살표를 처음 읽을 때 묶는다)를 읽는다(`NetSimulationWorld::hasInputFocus`).
+ *          - 입력은 `NetSimulationSampleGame::Settings::_pfnMoveSource` 가 읽는다. 기본은 입력 초점이 있는 월드에서만 입력 맵 액션 `NetSimulationSample.Move`(WASD · 화살표를 처음 읽을 때 묶는다)를 읽는다(`NetSimulationWorld::hasInputFocus`).
  *            테스트는 다른 원천을 넣는다.
  *          - 오브젝트 이름은 `Avatar<복제 객체 id>` 이다. 색은 `MeshComponent::setHighlight` 외곽선으로 구분한다(머티리얼 에셋을 가리키지 않는다).
  *
@@ -31,14 +31,6 @@ namespace sw
     /** @brief 월드의 이동 입력(x 오른쪽, y 앞, 각 −1..1)을 돌려주는 함수입니다. 입력 초점이 없는 월드의 값은 이 함수가 0 으로 거른다. */
     using NetSimulationSampleMoveSource = float2 ( * )( const NetSimulationWorld& world );
 
-    /** @brief 본보기 게임의 조정 값입니다. 기본값이 곧 에디터 게임 목록에 등록하는 게임의 값입니다. */
-    struct NetSimulationSampleSettings
-    {
-        float32                       _arenaHalfSize{ 8.0f };    ///< 아레나 한 변의 절반(미터). 아바타는 이 안에 머문다
-        float32                       _avatarSpeed{ 5.0f };      ///< 아바타 이동 속도(m/s)
-        NetSimulationSampleMoveSource _pfnMoveSource{ nullptr }; ///< 이동 입력 원천. 비우면 키보드(`NetSimulationSampleGame::readKeyboardMove`)이다
-    };
-
     /**
      * @class NetSimulationSampleGame
      * @brief 한 프로세스 재생의 본보기 게임입니다. 파일 머리말 참고.
@@ -46,11 +38,23 @@ namespace sw
     class NetSimulationSampleGame final : public INetSimulationGame
     {
     public:
+        /** @brief 본보기 게임의 조정 값입니다. 기본값이 곧 에디터 게임 목록에 등록하는 게임의 값입니다. */
+        struct Settings
+        {
+            float32                       _arenaHalfSize{ 8.0f };    ///< 아레나 한 변의 절반(미터). 아바타는 이 안에 머문다
+            float32                       _avatarSpeed{ 5.0f };      ///< 아바타 이동 속도(m/s)
+            NetSimulationSampleMoveSource _pfnMoveSource{ nullptr }; ///< 이동 입력 원천. 비우면 키보드(`NetSimulationSampleGame::readKeyboardMove`)이다
+        };
+
         static constexpr const utf8* kName       = "Sample: avatars"; ///< `NetSimulationGameRegistry` 에 등록하는 이름
         static constexpr uint32      kAvatarType = 1;                 ///< 아바타 복제 객체의 타입 번호
         static constexpr int32       kSlotCount  = 4;                 ///< 시작 위치 슬롯의 수(연결 번호로 가로 줄에 나눠 스폰한다)
 
-        explicit NetSimulationSampleGame( const NetSimulationSampleSettings& settings = {} );
+        NetSimulationSampleGame()
+            : NetSimulationSampleGame{ Settings{} }
+        {
+        }
+        explicit NetSimulationSampleGame( const Settings& settings );
 
         unique_ptr<INetSimulationSession> createSession( NetSimulationWorld& world ) override;
 
@@ -61,6 +65,6 @@ namespace sw
         static GameObject* findAvatar( NetSimulationWorld& world, uint32 netObjectID );
 
     private:
-        NetSimulationSampleSettings _settings;
+        Settings _settings;
     };
 } // namespace sw

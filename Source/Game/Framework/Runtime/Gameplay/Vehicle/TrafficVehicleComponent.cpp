@@ -90,9 +90,9 @@ namespace sw
         _seed              = seed;
         _random.setSeed( seed );
 
-        const SplineSample sample   = pPath->sampleAtDistance( _distance );
-        float3             rotation = pRoot->getLocalRotation();
-        rotation._y                 = OrientationUtil::computeYaw( sample._tangent );
+        const SplinePath::Sample sample   = pPath->sampleAtDistance( _distance );
+        float3                   rotation = pRoot->getLocalRotation();
+        rotation._y                       = OrientationUtil::computeYaw( sample._tangent );
         pRoot->setWorldPosition( sample._position );
         pRoot->setLocalRotation( rotation );
         KinematicVehicleComponent* pVehicle = getOwner().getComponent<KinematicVehicleComponent>();
@@ -191,8 +191,8 @@ namespace sw
         if ( bFar )
             return;
         // 멀리서 진행한 자리 · 빠르기에서 모터를 잇는다
-        const SplineSample     sample = path.sampleAtDistance( _distance );
-        KinematicVehicleMotor& motor  = pVehicle->getMotor();
+        const SplinePath::Sample sample = path.sampleAtDistance( _distance );
+        KinematicVehicleMotor&   motor  = pVehicle->getMotor();
         motor.reset( sample._position, OrientationUtil::computeYaw( sample._tangent ) );
         motor.setVelocity( sample._tangent * _speed );
     }
@@ -255,11 +255,11 @@ namespace sw
         KinematicVehicleComponent* pVehicle = getOwner().getComponent<KinematicVehicleComponent>();
         if ( _bFar == SW_TRUE || pVehicle == nullptr )
         {
-            _speed                      = MathUtil::min( target, _speed + TrafficRules::kAcceleration * deltaSeconds );
-            _distance                   = MathUtil::min( _distance + _speed * deltaSeconds, length );
-            const SplineSample sample   = pPath->sampleAtDistance( _distance );
-            float3             rotation = pRoot->getLocalRotation();
-            rotation._y                 = OrientationUtil::computeYaw( sample._tangent );
+            _speed                            = MathUtil::min( target, _speed + TrafficRules::kAcceleration * deltaSeconds );
+            _distance                         = MathUtil::min( _distance + _speed * deltaSeconds, length );
+            const SplinePath::Sample sample   = pPath->sampleAtDistance( _distance );
+            float3                   rotation = pRoot->getLocalRotation();
+            rotation._y                       = OrientationUtil::computeYaw( sample._tangent );
             pRoot->setWorldPosition( sample._position );
             pRoot->setLocalRotation( rotation );
         }

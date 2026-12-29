@@ -28,14 +28,6 @@ namespace sw::editor
         RecoveryEnd, ///< 후딜 끝 — 전체 길이가 바뀐다
     };
 
-    /** @brief 기술 하나의 프레임 요약입니다(첫 지속 프레임에 닿았을 때의 이득 — `MoveTimeline::computeFrameAdvantage`). */
-    struct MoveFrameSummary
-    {
-        int32 _totalFrames{ 0 };
-        int32 _hitAdvantage{ 0 };
-        int32 _blockAdvantage{ 0 };
-    };
-
     /**
      * @class MoveEditModel
      * @brief 파일 머리말 참고. 기술 · 히트박스 · 캔슬 창 번호는 `getCatalog().getAll()` 과 그 기술의 목록 번호다(문서 순서).
@@ -43,6 +35,14 @@ namespace sw::editor
     class MoveEditModel final : public CatalogRuntimeEditModel<MoveCatalog>
     {
     public:
+        /** @brief 기술 하나의 프레임 요약입니다(첫 지속 프레임에 닿았을 때의 이득 — `MoveTimeline::computeFrameAdvantage`). */
+        struct FrameSummary
+        {
+            int32 _totalFrames{ 0 };
+            int32 _hitAdvantage{ 0 };
+            int32 _blockAdvantage{ 0 };
+        };
+
         explicit MoveEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction = {} );
 
         /** @brief 런타임 로더가 읽은 기술 표입니다. `getMoveCount` 가 0 이면(읽지 못한 문서) 보지 않는다. */
@@ -50,7 +50,7 @@ namespace sw::editor
         /** @brief 고칠 수 있는 기술 수입니다. 읽지 못한 문서는 0 입니다. */
         uint32 getMoveCount() const { return static_cast<uint32>( _listMove.size() ); }
         /** @brief 기술 @p move 의 전체 길이와 프레임 이득입니다. */
-        MoveFrameSummary computeSummary( uint32 move ) const;
+        FrameSummary computeSummary( uint32 move ) const;
 
         /** @brief 프레임 막대의 @p edge 를 @p deltaFrames 만큼 끕니다. 구간은 로더의 하한(발생 · 지속 1, 후딜 0) 안에서만 움직인다. 바뀐 것이 없으면 false 입니다. */
         [[nodiscard]] bool moveFrameEdge( uint32 move, MoveFrameEdge edge, int32 deltaFrames );

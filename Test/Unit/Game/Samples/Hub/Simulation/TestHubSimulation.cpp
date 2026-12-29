@@ -15,7 +15,7 @@ namespace sw
     /** @struct HubSimulationTestAccess @brief `HubSimulation` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct HubSimulationTestAccess
     {
-        static const HubPlacementState* findPlacement( const HubSimulation& self, uint32 placementID ) { return self.findPlacement( placementID ); }
+        static const HubSimulation::PlacementState* findPlacement( const HubSimulation& self, uint32 placementID ) { return self.findPlacement( placementID ); }
     };
 } // namespace sw
 
@@ -82,7 +82,7 @@ SW_TEST_CASE( HubSimulationTest, StrikesFellACreatureAndRewardTheStriker )
     SW_REQUIRE_TRUE( world.initialize( makeHubTestRules() ) );
     const uint32 avatarID = world.addAvatar( 1, HubProfile{} );
     attackUntilDefeated( world, avatarID, kNearCreatureID );
-    const HubAvatar* pAvatar = world.findAvatar( avatarID );
+    const HubSimulation::Avatar* pAvatar = world.findAvatar( avatarID );
     SW_REQUIRE_NOT_NULL( pAvatar );
     SW_EXPECT_EQUAL( 60, pAvatar->_profile._experience );
     SW_EXPECT_EQUAL( 5, pAvatar->_profile._coins );

@@ -51,13 +51,13 @@ namespace sw
         return bFront && rules._counterWindow > Duration::zero() && secondsToImpact <= rules._counterWindow.toSecondsFloat32();
     }
 
-    StrikeResult StrikeState::plan( const StrikeRules& rules, const HealthStateMachine& health, const StrikeAttack& attack ) const
+    StrikeState::Result StrikeState::plan( const StrikeRules& rules, const HealthStateMachine& health, const Attack& attack ) const
     {
-        StrikeResult result;
-        float32      damage = attack._damage > 0.0f ? attack._damage : 0.0f; // NaN 도 0 이다
-        float32      poise  = attack._poiseDamage > 0.0f ? attack._poiseDamage : 0.0f;
-        const bool   bHeavy = attack._bHeavy == SW_TRUE || attack._bCounter == SW_TRUE;
-        float32      poiseScale{ 1.0f };
+        Result     result;
+        float32    damage = attack._damage > 0.0f ? attack._damage : 0.0f; // NaN 도 0 이다
+        float32    poise  = attack._poiseDamage > 0.0f ? attack._poiseDamage : 0.0f;
+        const bool bHeavy = attack._bHeavy == SW_TRUE || attack._bCounter == SW_TRUE;
+        float32    poiseScale{ 1.0f };
 
         for ( size_t index = 0; index < _listPart.size() && index < rules._listPart.size(); ++index )
         {
@@ -99,9 +99,9 @@ namespace sw
         return result;
     }
 
-    StrikePartEvent StrikeState::record( const StrikeRules& rules, const StrikeResult& result, const StrikeAttack& attack, float32 healthDamage )
+    StrikeState::PartEvent StrikeState::record( const StrikeRules& rules, const Result& result, const Attack& attack, float32 healthDamage )
     {
-        StrikePartEvent event;
+        PartEvent event;
         if ( result._partIndex.has_value() == false || ( healthDamage > 0.0f ) == false )
             return event;
         const size_t index = static_cast<size_t>( *result._partIndex );

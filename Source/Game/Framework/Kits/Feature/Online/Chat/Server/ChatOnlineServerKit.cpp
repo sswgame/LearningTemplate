@@ -43,7 +43,7 @@ namespace sw
                     return;
                 const string            channelID = makeChannelID( type, groupID );
                 const ChatServiceResult result    = _pService->addMember( accountID, channelID, now );
-                // 이 서버에 접속하지 않은 길드원은 들어올 때 길드가 다시 넣는다(`GuildEvent::Type::MemberAttached`) — 접속하지 않은 신청자를 승인하는 보통 일이다.
+                // 이 서버에 접속하지 않은 길드원은 들어올 때 길드가 다시 넣는다(`GuildLogic::Event::Type::MemberAttached`) — 접속하지 않은 신청자를 승인하는 보통 일이다.
                 const bool bAddedOnAttach = type == GroupChannelType::Guild && result == ChatResult::TargetOffline;
                 if ( result != ChatResult::Ok && bAddedOnAttach == false )
                 {
@@ -130,7 +130,7 @@ namespace sw
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override
             {
-                ChatLogicDependencies dependencies;
+                ChatLogic::Dependencies dependencies;
                 dependencies._pStore     = context._pStore;
                 dependencies._pBus       = context._pBus;
                 dependencies._pPresence  = interfaces.find<AccountPresence>();
@@ -140,7 +140,7 @@ namespace sw
                 dependencies._pRouter    = context._pRouter; // 런타임 호스트는 캐시가 늘 있다(없는 구성은 로컬 메모리 캐시). 없으면 initialize 가 거절한다
                 dependencies._serverID   = context._serverID;
                 if ( _logic.initialize( dependencies, _settings ) == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the chat service refused its dependencies" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the chat service refused its dependencies" } );
                 _service.initialize( &_logic, context._metricRegistry );
                 _groupChannels.setService( &_logic );
                 return {};
@@ -165,7 +165,7 @@ namespace sw
             ChatLogic                                                                                                        _logic;
             ChatService                                                                                                      _service;
             ChatGroupChannels                                                                                                _groupChannels;
-            ChatLogicDesc                                                                                                    _settings;
+            ChatLogic::Desc                                                                                                  _settings;
             AccountDeletionHookMember<ChatLogic, &ChatLogic::deleteAccountWithQueue, ChatLogic::kAccountDeletionHookVersion> _accountDeletionHook;
         };
     } // namespace

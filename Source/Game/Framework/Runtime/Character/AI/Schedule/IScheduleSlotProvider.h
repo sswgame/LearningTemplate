@@ -71,27 +71,6 @@ namespace sw
         bool operator!=( const ScheduleSlotKey& other ) const noexcept { return ( *this == other ) == false; }
     };
 
-    /** @brief NPC 하나가 그날 한 시간 창 동안 슬롯 하나를 쥔 예약입니다. 시간은 그날의 분이고 창은 [시작, 끝) 입니다. */
-    struct ScheduleReservation
-    {
-        hashed_string   _npc{};
-        hashed_string   _type{};
-        uint32          _id{ 0 };
-        ScheduleSlotKey _slot{};
-        float3          _position{}; ///< 예약할 때의 슬롯 자리(절대). 오브젝트가 내려가 있는 동안 제공자가 이 자리로 답한다
-        int32           _day{ 0 };
-        int32           _startMinute{ 0 };
-        int32           _endMinute{ 0 };
-
-        /** @brief 창이 [@p startMinute, @p endMinute) 와 겹치면 true 입니다. */
-        bool overlaps( int32 startMinute, int32 endMinute ) const noexcept { return _startMinute < endMinute && startMinute < _endMinute; }
-        /** @brief 요청한 NPC · 종류 · 날의 겹치는 창이면(멱등 예약이 돌려줄 그 예약이면) true 입니다. */
-        bool isHeldFor( const ScheduleReserveRequest& request ) const noexcept
-        {
-            return _npc == request._npc && _type == request._objectType && _day == request._day && overlaps( request._startMinute, request._endMinute );
-        }
-    };
-
     /**
      * @class ScheduleReservationList
      * @brief 활동 슬롯 제공자가 공유하는 시간 창 예약 표입니다. 예약 id 를 나눠 주고, 겹침 · 정원 판정, 멱등 예약의 창 넓히기, 저장 복원의 id 검사를 한 곳에서 합니다.
@@ -100,14 +79,35 @@ namespace sw
     class SW_GAME_API ScheduleReservationList
     {
     public:
+        /** @brief NPC 하나가 그날 한 시간 창 동안 슬롯 하나를 쥔 예약입니다. 시간은 그날의 분이고 창은 [시작, 끝) 입니다. */
+        struct Reservation
+        {
+            hashed_string   _npc{};
+            hashed_string   _type{};
+            uint32          _id{ 0 };
+            ScheduleSlotKey _slot{};
+            float3          _position{}; ///< 예약할 때의 슬롯 자리(절대). 오브젝트가 내려가 있는 동안 제공자가 이 자리로 답한다
+            int32           _day{ 0 };
+            int32           _startMinute{ 0 };
+            int32           _endMinute{ 0 };
+
+            /** @brief 창이 [@p startMinute, @p endMinute) 와 겹치면 true 입니다. */
+            bool overlaps( int32 startMinute, int32 endMinute ) const noexcept { return _startMinute < endMinute && startMinute < _endMinute; }
+            /** @brief 요청한 NPC · 종류 · 날의 겹치는 창이면(멱등 예약이 돌려줄 그 예약이면) true 입니다. */
+            bool isHeldFor( const ScheduleReserveRequest& request ) const noexcept
+            {
+                return _npc == request._npc && _type == request._objectType && _day == request._day && overlaps( request._startMinute, request._endMinute );
+            }
+        };
+
         ScheduleReservationList();
 
         /** @brief 예약을 모두 지우고 id 를 1 부터 다시 나눕니다. */
         void clear();
 
-        const vector<ScheduleReservation>& getAll() const { return _listReservation; }
-        size_t                             getCount() const { return _listReservation.size(); }
-        const ScheduleReservation*         findByID( uint32 reservationID ) const;
+        const vector<Reservation>& getAll() const { return _listReservation; }
+        size_t                     getCount() const { return _listReservation.size(); }
+        const Reservation*         findByID( uint32 reservationID ) const;
 
         /** @brief 그 슬롯 · 날에 [@p startMinute, @p endMinute) 와 겹치는 창을 든, @p npc 아닌 NPC 의 예약 수입니다. */
         int32 countOthersOverlapping( const hashed_string& npc, const ScheduleSlotKey& slot, int32 day, int32 startMinute, int32 endMinute ) const;
@@ -129,8 +129,8 @@ namespace sw
         bool restore( const ScheduleReservationSaveState& state, const ScheduleSlotKey& slot, const float3& position );
 
     private:
-        vector<ScheduleReservation> _listReservation;
-        IDAllocator<uint32>         _reservationIDAllocator;
+        vector<Reservation> _listReservation;
+        IDAllocator<uint32> _reservationIDAllocator;
     };
 
     /**

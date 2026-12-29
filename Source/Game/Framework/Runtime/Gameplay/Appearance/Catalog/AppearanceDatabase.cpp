@@ -424,7 +424,7 @@ namespace sw
         {
             for ( const CustomizationParamDef& param : schema._listParameter )
             {
-                collect( param._listChoice, &CustomizationOptionDef::_name );
+                collect( param._listChoice, &CustomizationParamDef::OptionDef::_name );
                 reportHashClashes( "options", listName );
             }
         }
@@ -523,7 +523,7 @@ namespace sw
                 // 고르기가 추가하는 외형의 주인은 매개변수 이름이다. 슬롯 이름과 겹치면 규칙 대상과 소켓 접두어가 둘 다 가리키게 되어 모호해진다.
                 if ( _content._slotCatalog.hasSlot( param._name ) )
                     _content._loadIssues.addError( "Appearance.ParameterNameIsSlot", "schema '%#' parameter '%#' has the name of a slot - owner names must be unique", schema._id.c_str(), param._name.c_str() );
-                for ( const CustomizationOptionDef& option : param._listChoice )
+                for ( const CustomizationParamDef::OptionDef& option : param._listChoice )
                 {
                     if ( option._visual.empty() == false && _content._visuals.findVisual( option._visual ) == nullptr )
                         _content._loadIssues.addError( "Appearance.VisualUnknown", "schema '%#' option '%#.%#' names unknown visual '%#'", schema._id.c_str(), param._name.c_str(), option._name.c_str(), option._visual.c_str() );
@@ -543,12 +543,12 @@ namespace sw
     {
         for ( const AppearanceRuleDef& rule : _content._rules.getRules() )
         {
-            for ( const AppearanceRuleCondition& condition : rule._listCondition )
+            for ( const AppearanceRuleDef::Condition& condition : rule._listCondition )
             {
                 if ( condition._target.empty() == false && isOwnerName( condition._target ) == false )
                     _content._loadIssues.addError( "Appearance.SlotUnknown", "rule '%#' condition names unknown slot '%#'", rule._id.c_str(), condition._target.c_str() );
             }
-            for ( const AppearanceRuleAction& action : rule._listAction )
+            for ( const AppearanceRuleDef::Action& action : rule._listAction )
             {
                 if ( action._target.empty() == false && isOwnerName( action._target ) == false )
                     _content._loadIssues.addError( "Appearance.RuleTargetUnknown", "rule '%#' %# names unknown target '%#'", rule._id.c_str(), EnumNameCache::getEnumName( action._type ), action._target.c_str() );
@@ -598,7 +598,7 @@ namespace sw
         {
             for ( const hashed_string& tag : *pList )
             {
-                const bool bListed = ContainerUtil::containsIf( pOwner->_listChoice, [this, &tag]( const CustomizationOptionDef& option )
+                const bool bListed = ContainerUtil::containsIf( pOwner->_listChoice, [this, &tag]( const CustomizationParamDef::OptionDef& option )
                 {
                     const ItemVisualDef* pVisual = _content._visuals.findVisual( option._visual );
                     return pVisual != nullptr && pVisual->hasSectionTag( tag );
@@ -694,7 +694,7 @@ namespace sw
                 if ( _content._visuals.findVisual( body ) == nullptr )
                     _content._loadIssues.addError( "Appearance.BodyVisualUnknown", "%# names unknown body visual '%#'", where, body.c_str() );
             }
-            for ( const CharacterAppearanceSlotDef& slot : preset._listSlot )
+            for ( const CharacterAppearanceDef::SlotDef& slot : preset._listSlot )
             {
                 if ( _content._slotCatalog.hasSlot( slot._slot ) == false )
                     _content._loadIssues.addError( "Appearance.SlotUnknown", "%# equips unknown slot '%#'", where, slot._slot.c_str() );

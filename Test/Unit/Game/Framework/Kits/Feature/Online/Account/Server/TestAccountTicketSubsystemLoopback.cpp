@@ -120,7 +120,7 @@ namespace
 
         expected<void> begin( Duration timeout )
         {
-            AccountTicketParams request;
+            AccountTicketSubsystem::Params request;
             request._loginAddress = NetAddress::makeLoopback( _rig._server._port ).toString();
             request._loginName    = "alice";
             request._password     = "password123";
@@ -308,7 +308,7 @@ SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, RetryAfterATicketTimeoutDoesNo
 SW_TEST_CASE( AccountTicketSubsystemLoopbackTest, LateServerIsReachedWithinTheBackoffCap )
 {
     // 틀리면: 서버가 없는 동안 시한 전에 포기하면 첫 Pending 단언이, 재접속 간격에 상한이 없으면 두 번째 Received 단언이 진다.
-    const int64      maxBackoffMs = OnlineServiceClientDesc{ OnlineClientSecurity::plaintextLoopback(), OnlineRetryPolicy::none() }._maxBackoff.toMilliseconds();
+    const int64          maxBackoffMs = OnlineServiceClientDesc{ OnlineClientSecurity::plaintextLoopback(), OnlineServiceClientDesc::RetryPolicy::none() }._maxBackoff.toMilliseconds();
     TicketConnectFixture fixture;
     SW_REQUIRE_TRUE( fixture.begin( Duration::fromMilliseconds( 60000 ) ).has_value() );
     const expected<AccountTicketStep> waiting = fixture.runUntilSettled( Duration::fromMilliseconds( 20000 ) );

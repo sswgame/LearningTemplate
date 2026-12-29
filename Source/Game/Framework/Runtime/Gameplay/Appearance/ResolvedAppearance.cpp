@@ -41,8 +41,8 @@ namespace sw
             /** @brief 규칙 동작 하나의 판정입니다. 같은 대상을 두고 이긴 쪽을 담습니다. */
             struct Decision
             {
-                const AppearanceRuleAction* _pAction{ nullptr };
-                const AppearanceRuleDef*    _pRule{ nullptr };
+                const AppearanceRuleDef::Action* _pAction{ nullptr };
+                const AppearanceRuleDef*         _pRule{ nullptr };
             };
 
             /** @brief 해석 중인 외형 하나입니다. 몸, 꾸미기 외형, 슬롯의 장비, 세트 완성 표현이 있습니다. */
@@ -84,9 +84,9 @@ namespace sw
                     {
                         for ( const Decision& decision : listDecision )
                         {
-                            const AppearanceRuleAction& action            = *decision._pAction;
-                            const bool                  bTargets          = action._type == AppearanceRuleActionType::SwapMaterial && action._target == _owner && ( action._part.empty() || action._part == part._name );
-                            const int32                 actionSpecificity = ( action._section.empty() ? 0 : 2 ) + ( action._part.empty() ? 0 : 1 );
+                            const AppearanceRuleDef::Action& action            = *decision._pAction;
+                            const bool                       bTargets          = action._type == AppearanceRuleActionType::SwapMaterial && action._target == _owner && ( action._part.empty() || action._part == part._name );
+                            const int32                      actionSpecificity = ( action._section.empty() ? 0 : 2 ) + ( action._part.empty() ? 0 : 1 );
                             if ( bTargets == false || actionSpecificity != specificity )
                                 continue;
                             if ( action._section.empty() )
@@ -139,7 +139,7 @@ namespace sw
             {
                 utf8 arrBuffer[constant::buffer::kMax512];
                 formatstring( arrBuffer, constant::buffer::kMax512, format, std::forward<Args>( args )... );
-                AppearanceTraceEntry entry;
+                ResolvedAppearance::TraceEntry entry;
                 entry._step    = step;
                 entry._source  = source;
                 entry._message = arrBuffer;
@@ -157,10 +157,10 @@ namespace sw
 
             static void setMorph( ResolvedAppearance& outValue, const hashed_string& owner, const hashed_string& name, float32 weight )
             {
-                ResolvedMorph* pMorph = VectorUtil::findIf( outValue._listMorph, [&owner, &name]( const ResolvedMorph& morph )
+                ResolvedAppearance::Morph* pMorph = VectorUtil::findIf( outValue._listMorph, [&owner, &name]( const ResolvedAppearance::Morph& morph )
                 { return morph._owner == owner && morph._name == name; } );
                 if ( pMorph == nullptr )
-                    outValue._listMorph.push_back( ResolvedMorph{ owner, name, weight } );
+                    outValue._listMorph.push_back( ResolvedAppearance::Morph{ owner, name, weight } );
                 else
                     pMorph->_weight = weight;
             }
@@ -168,7 +168,7 @@ namespace sw
             static void addMaterialValue( ResolvedAppearance& outValue, const hashed_string& owner, const hashed_string& part, const hashed_string& section, const hashed_string& name, const float4& value,
                                           ResolvedMaterialTarget target, int32 channel, ResolvedMaterialShape shape = ResolvedMaterialShape::Vector )
             {
-                ResolvedMaterialValue entry;
+                ResolvedAppearance::MaterialValue entry;
                 entry._shape   = shape;
                 entry._owner   = owner;
                 entry._part    = part;
@@ -315,18 +315,18 @@ namespace sw
                 }
                 if ( listLayer.empty() )
                     return;
-                vector<BodyChannelValue> listValue;
-                for ( const ResolvedBoneProportion& proportion : outValue._listBoneProportion )
+                vector<BodyChannelLayerDef::Value> listValue;
+                for ( const ResolvedAppearance::ResolvedBoneProportion& proportion : outValue._listBoneProportion )
                 {
                     if ( proportion._owner.empty() )
-                        listValue.push_back( BodyChannelValue{ proportion._name, proportion._value } );
+                        listValue.push_back( BodyChannelLayerDef::Value{ proportion._name, proportion._value } );
                 }
                 BodyChannelLayerDef::blendLayers( span<const BodyChannelLayerDef>( listLayer.data(), listLayer.size() ), listValue );
-                VectorUtil::removeIf( outValue._listBoneProportion, []( const ResolvedBoneProportion& proportion )
+                VectorUtil::removeIf( outValue._listBoneProportion, []( const ResolvedAppearance::ResolvedBoneProportion& proportion )
                 { return proportion._owner.empty(); } );
-                for ( const BodyChannelValue& value : listValue )
+                for ( const BodyChannelLayerDef::Value& value : listValue )
                 {
-                    outValue._listBoneProportion.push_back( ResolvedBoneProportion{ hashed_string{}, value._channel, value._value } );
+                    outValue._listBoneProportion.push_back( ResolvedAppearance::ResolvedBoneProportion{ hashed_string{}, value._channel, value._value } );
                 }
             }
 
@@ -365,7 +365,7 @@ namespace sw
                                     }
                                     case CustomizationDriveType::BoneProportion:
                                     {
-                                        outValue._listBoneProportion.push_back( ResolvedBoneProportion{ owner, drive._target, driven } );
+                                        outValue._listBoneProportion.push_back( ResolvedAppearance::ResolvedBoneProportion{ owner, drive._target, driven } );
                                         break;
                                     }
                                     case CustomizationDriveType::MaterialScalar:
@@ -399,7 +399,7 @@ namespace sw
                         }
                         case CustomizationType::Choice:
                         {
-                            const CustomizationOptionDef* pOption = param.findOption( pValue->_option );
+                            const CustomizationParamDef::OptionDef* pOption = param.findOption( pValue->_option );
                             if ( pOption == nullptr )
                                 break;
                             if ( ownerIndex.has_value() && pOption->_variant.empty() == false )
@@ -425,10 +425,10 @@ namespace sw
                         }
                         case CustomizationType::Attachment:
                         {
-                            const CustomizationOptionDef* pOption = param.findOption( pValue->_option );
+                            const CustomizationParamDef::OptionDef* pOption = param.findOption( pValue->_option );
                             if ( pOption == nullptr || pOption->_asset.empty() )
                                 break;
-                            ResolvedAttachment attachment;
+                            ResolvedAppearance::Attachment attachment;
                             attachment._owner     = owner;
                             attachment._parameter = param._name;
                             attachment._option    = pOption->_name;
@@ -479,7 +479,7 @@ namespace sw
             }
 
             /** @brief 규칙의 숨김이 아닌 동작을 대상별 판정에 넣습니다. 우선순위가 높은 쪽이 이기고, 같으면 먼저 온 규칙이 이깁니다. 로드 단계에서 우선순위가 같은 충돌 짝을 막습니다. */
-            static void decide( const AppearanceRuleDef& rule, const AppearanceRuleAction& action, vector<Decision>& inoutListDecision, ResolvedAppearance& outValue )
+            static void decide( const AppearanceRuleDef& rule, const AppearanceRuleDef::Action& action, vector<Decision>& inoutListDecision, ResolvedAppearance& outValue )
             {
                 for ( Decision& decision : inoutListDecision )
                 {
@@ -506,7 +506,7 @@ namespace sw
                 const Decision* pAllParts = nullptr;
                 for ( const Decision& decision : listDecision )
                 {
-                    const AppearanceRuleAction& action = *decision._pAction;
+                    const AppearanceRuleDef::Action& action = *decision._pAction;
                     if ( action._type != type || action._target != owner )
                         continue;
                     if ( action._part == part && part.empty() == false )
@@ -687,7 +687,7 @@ namespace sw
                         for ( const AppearanceChannelMaterialDef& channelMaterial : part._listChannelMaterial )
                         {
                             float32 channelValue = 0.0f;
-                            for ( const ResolvedBoneProportion& proportion : outValue._listBoneProportion )
+                            for ( const ResolvedAppearance::ResolvedBoneProportion& proportion : outValue._listBoneProportion )
                             {
                                 if ( proportion._owner.empty() && proportion._name == channelMaterial._channel )
                                     channelValue = proportion._value;
@@ -724,7 +724,7 @@ namespace sw
                     }
                     const ResolvedPart resolved = resolvePart( visual, entry, part, placement, pStage, pRuleVariant, listDecision, outValue );
                     if ( resolved._socketSet.empty() == false )
-                        outValue._listSocketSource.push_back( ResolvedSocketSource{ entry._owner, part._name, part._socketSet.getKey() } );
+                        outValue._listSocketSource.push_back( ResolvedAppearance::SocketSource{ entry._owner, part._name, part._socketSet.getKey() } );
                     outValue._listPart.push_back( resolved );
                 }
                 if ( pStage != nullptr )
@@ -932,7 +932,7 @@ namespace sw
                 for ( const AppearanceRuleDef& rule : database.getRules().getRules() )
                 {
                     bool bFires = true;
-                    for ( const AppearanceRuleCondition& condition : rule._listCondition )
+                    for ( const AppearanceRuleDef::Condition& condition : rule._listCondition )
                     {
                         bFires = bFires && condition._expr.evaluate( world );
                     }
@@ -940,7 +940,7 @@ namespace sw
                         continue;
                     listFired.push_back( &rule );
                     addTrace( outValue, AppearanceTraceStep::Rule, rule._id, "fired (priority %#)", rule._priority );
-                    for ( const AppearanceRuleAction& action : rule._listAction )
+                    for ( const AppearanceRuleDef::Action& action : rule._listAction )
                     {
                         if ( action.isHide() == false )
                             decide( rule, action, outListDecision, outValue );
@@ -952,7 +952,7 @@ namespace sw
                 { return pLeft->_priority != pRight->_priority ? pLeft->_priority > pRight->_priority : pLeft->_id.lexicalLess( pRight->_id ); } );
                 for ( const AppearanceRuleDef* pRule : listFired )
                 {
-                    for ( const AppearanceRuleAction& action : pRule->_listAction )
+                    for ( const AppearanceRuleDef::Action& action : pRule->_listAction )
                     {
                         if ( action._type == AppearanceRuleActionType::HideRegion )
                         {
@@ -969,7 +969,7 @@ namespace sw
                             {
                                 if ( entry._owner == action._target && VectorUtil::addUnique( entry._listHiddenPart, action._part ) )
                                 {
-                                    outValue._listHiddenByRule.push_back( ResolvedHiddenPart{ entry._owner, action._part, pRule->_id } );
+                                    outValue._listHiddenByRule.push_back( ResolvedAppearance::HiddenPart{ entry._owner, action._part, pRule->_id } );
                                     addTrace( outValue, AppearanceTraceStep::Rule, pRule->_id, "part '%#.%#' hidden", entry._owner.c_str(), action._part.c_str() );
                                 }
                                 continue;
@@ -979,7 +979,7 @@ namespace sw
                             if ( bHideEntry )
                             {
                                 entry._bHidden = SW_TRUE;
-                                outValue._listHiddenByRule.push_back( ResolvedHiddenPart{ entry._owner, hashed_string{}, pRule->_id } );
+                                outValue._listHiddenByRule.push_back( ResolvedAppearance::HiddenPart{ entry._owner, hashed_string{}, pRule->_id } );
                                 addTrace( outValue, AppearanceTraceStep::Rule, pRule->_id, "'%#' hidden", entry._owner.c_str() );
                             }
                         }
@@ -992,7 +992,7 @@ namespace sw
             {
                 for ( const Decision& decision : listDecision )
                 {
-                    const AppearanceRuleAction& action = *decision._pAction;
+                    const AppearanceRuleDef::Action& action = *decision._pAction;
                     if ( action._type == AppearanceRuleActionType::ApplyMorph )
                     {
                         setMorph( outValue, action._target, action._name, action._weight );
@@ -1013,7 +1013,7 @@ namespace sw
                 outValue._listSocketOverride = spec._listSocketOverride;
                 for ( const Decision& decision : listDecision )
                 {
-                    const AppearanceRuleAction& action = *decision._pAction;
+                    const AppearanceRuleDef::Action& action = *decision._pAction;
                     if ( action._type != AppearanceRuleActionType::OverrideSocket )
                         continue;
                     AppearanceSocketOverride socketOverride;
@@ -1046,9 +1046,9 @@ namespace sw
         return VectorUtil::contains( _listHiddenRegion, region );
     }
 
-    const ResolvedMorph* ResolvedAppearance::findMorph( const hashed_string& owner, const hashed_string& name ) const
+    const ResolvedAppearance::Morph* ResolvedAppearance::findMorph( const hashed_string& owner, const hashed_string& name ) const
     {
-        return VectorUtil::findIf( _listMorph, [&]( const ResolvedMorph& morph )
+        return VectorUtil::findIf( _listMorph, [&]( const Morph& morph )
         { return morph._owner == owner && morph._name == name; } );
     }
 
@@ -1061,7 +1061,7 @@ namespace sw
 
     hashed_string ResolvedAppearance::findHidingRule( const hashed_string& owner, const hashed_string& partName ) const
     {
-        for ( const ResolvedHiddenPart& hide : _listHiddenByRule )
+        for ( const HiddenPart& hide : _listHiddenByRule )
         {
             const bool bWholeOwner = hide._owner == owner && hide._part.empty();
             const bool bThisPart   = hide._owner == owner && hide._part == partName;
@@ -1073,7 +1073,7 @@ namespace sw
 
     uint32 ResolvedAppearance::countTrace( const hashed_string& source ) const
     {
-        return static_cast<uint32>( VectorUtil::countBy<&AppearanceTraceEntry::_source>( _listTrace, source ) );
+        return static_cast<uint32>( VectorUtil::countBy<&TraceEntry::_source>( _listTrace, source ) );
     }
 
     float32 ResolvedAppearance::snapDamage( float32 damage )
@@ -1130,7 +1130,7 @@ namespace sw
             hasher.add( part._lodDetail ).add( part._lodDropLevel );
             ResolvedAppearanceInternal::addSections( hasher, part ); // 구간 머티리얼(변형 · 규칙 반영)은 병합 메시의 구간이 된다 — 병합 캐시 키가 이 해시다
         }
-        for ( const ResolvedMorph& morph : resolved._listMorph )
+        for ( const Morph& morph : resolved._listMorph )
         {
             hasher.add( morph._owner ).add( morph._name ).add( morph._weight );
         }
@@ -1152,7 +1152,7 @@ namespace sw
         using Internal = ResolvedAppearanceInternal;
         Hasher hasher;
         hasher.add( meshHash );
-        for ( const ResolvedMaterialValue& value : resolved._listMaterialValue )
+        for ( const MaterialValue& value : resolved._listMaterialValue )
         {
             hasher.add( value._owner ).add( value._part ).add( value._section ).add( value._name ).add( value._value ).add( value._channel ).add( value._target ).add( value._shape );
         }
@@ -1174,12 +1174,12 @@ namespace sw
             Internal::addPlacement( hasher, part._placement );
             Internal::addSections( hasher, part ); // 휘지 않는 부품의 구간 머티리얼은 메시 해시에 없다
         }
-        for ( const ResolvedAttachment& attachment : resolved._listAttachment )
+        for ( const Attachment& attachment : resolved._listAttachment )
         {
             hasher.add( attachment._owner ).add( attachment._parameter ).add( attachment._option ).add( attachment._asset );
             Internal::addPlacement( hasher, attachment._placement );
         }
-        for ( const ResolvedSocketSource& source : resolved._listSocketSource )
+        for ( const SocketSource& source : resolved._listSocketSource )
         {
             hasher.add( source._owner ).add( source._partName ).add( source._socketSet );
         }

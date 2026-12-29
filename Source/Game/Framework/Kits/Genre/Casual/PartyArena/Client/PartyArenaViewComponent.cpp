@@ -156,7 +156,7 @@ namespace sw
 
         for ( int32 player = 0; player < arena.getPlayerCount(); ++player )
         {
-            const TrampolinePlayer& person = *arena.findPlayer( player );
+            const TrampolineArena::Player& person = *arena.findPlayer( player );
             if ( person._state == TrampolinePlayerState::Respawning )
                 continue;
             const float32 yaw = OrientationUtil::computeYaw( person._facing );
@@ -167,7 +167,7 @@ namespace sw
         const PartyItemSpawnState* const pItemSpawner = arena.findItemSpawner(); // 아이템 없는 판이면 놓인 것이 없다
         if ( pItemSpawner != nullptr )
         {
-            for ( const PartyItemInstance& item : pItemSpawner->getInstances() )
+            for ( const PartyItemSpawnState::Instance& item : pItemSpawner->getInstances() )
             {
                 (void)_itemViews.show( manager, _itemPrefab, AbsolutePosition{ item._position }, float3{ 1.0f, 1.0f, 1.0f }, 0.0f, _itemColor );
             }
@@ -176,9 +176,9 @@ namespace sw
 
     void PartyArenaViewComponent::updateHUD( const PartyGameModeComponent& director )
     {
-        PartyHUDViewModel&            hud     = ensureHUDViewModel<PartyHUDViewModel>();
-        const TrampolinePlayer* const pPlayer = director.getArena().findPlayer( PartyGameModeComponent::kLocalPlayer );
-        const MatchState&             match   = director.getArena().getMatch();
+        PartyHUDViewModel&                   hud     = ensureHUDViewModel<PartyHUDViewModel>();
+        const TrampolineArena::Player* const pPlayer = director.getArena().findPlayer( PartyGameModeComponent::kLocalPlayer );
+        const MatchState&                    match   = director.getArena().getMatch();
         hud.set( hud._round, director.getRound() + 1 );
         hud.setCeil( hud._timeLeft, match.getRemaining() );
         hud.set( hud._roundScore, director.getPlayerRoundScore() );

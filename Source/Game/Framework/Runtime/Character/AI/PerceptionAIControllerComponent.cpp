@@ -49,7 +49,7 @@ namespace sw
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
         /** @brief 기억한 대상입니다. 판단의 상태(블랙보드 · 목적지 …)는 바탕의 코덱이 따로 싣는다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        AISenseView findSense() const override { return AISenseView{ &_perception, _eyeHeight }; }
+        AIControllerComponent::SenseView findSense() const override { return AIControllerComponent::SenseView{ &_perception, _eyeHeight }; }
 
     protected:
         void updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn ) override;

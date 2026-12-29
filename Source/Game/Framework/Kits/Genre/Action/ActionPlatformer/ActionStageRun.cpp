@@ -120,9 +120,9 @@ namespace sw
         return true;
     }
 
-    ActionStageResult ActionStageRun::computeResult() const
+    ActionStageRun::Result ActionStageRun::computeResult() const
     {
-        ActionStageResult result;
+        Result result;
         if ( _pStage == nullptr )
             return result; // 시작하지 않은 판(NotStarted)
         const ActionGradingRules& grading = _pCatalog->getGrading();

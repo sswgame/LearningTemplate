@@ -35,9 +35,9 @@ namespace
         return health.initialize( rules );
     }
 
-    StrikeAttack makeAttack( float32 damage, HitZone zone = HitZone::Front )
+    StrikeState::Attack makeAttack( float32 damage, HitZone zone = HitZone::Front )
     {
-        StrikeAttack attack;
+        StrikeState::Attack attack;
         attack._damage      = damage;
         attack._poiseDamage = 10.0f;
         attack._zone        = zone;
@@ -57,11 +57,11 @@ SW_TEST_CASE( StrikeStateTest, DirectionAndCounterScales )
     StrikeState state;
     state.reset( rules );
 
-    const StrikeResult back = state.plan( rules, health, makeAttack( 10.0f, HitZone::Back ) );
+    const StrikeState::Result back = state.plan( rules, health, makeAttack( 10.0f, HitZone::Back ) );
     SW_EXPECT_NEAR( 20.0f, back._damage, 0.001f );
     SW_EXPECT_NEAR( 30.0f, back._poiseDamage, 0.001f );
 
-    StrikeAttack counter = makeAttack( 10.0f );
+    StrikeState::Attack counter = makeAttack( 10.0f );
     counter._bCounter    = SW_TRUE;
     SW_EXPECT_NEAR( 40.0f, state.plan( rules, health, counter )._poiseDamage, 0.001f );
     SW_EXPECT_TRUE( StrikeState::isCounter( rules, 0.2f, true ) );
@@ -79,14 +79,14 @@ SW_TEST_CASE( StrikeStateTest, PartsWoundBreakSeverAndCarve )
     StrikeState state;
     state.reset( rules );
 
-    const StrikeAttack head = makeAttack( 20.0f, HitZone::High );
-    StrikeResult       hit  = state.plan( rules, health, head );
+    const StrikeState::Attack head = makeAttack( 20.0f, HitZone::High );
+    StrikeState::Result       hit  = state.plan( rules, health, head );
     SW_EXPECT_NEAR( 30.0f, hit._damage, 0.001f );
-    const StrikePartEvent first = state.record( rules, hit, head, hit._damage );
+    const StrikeState::PartEvent first = state.record( rules, hit, head, hit._damage );
     SW_EXPECT_TRUE( first._bBroken == SW_TRUE );
     SW_EXPECT_TRUE( first._bWounded == SW_TRUE );
 
-    StrikeAttack heavy = head;
+    StrikeState::Attack heavy = head;
     heavy._bHeavy      = SW_TRUE;
     hit                = state.plan( rules, health, heavy );
     SW_EXPECT_NEAR( 60.0f, hit._damage, 0.001f ); // 20 × 1.5 × 2
@@ -94,11 +94,11 @@ SW_TEST_CASE( StrikeStateTest, PartsWoundBreakSeverAndCarve )
     SW_EXPECT_NEAR( 30.0f, state.plan( rules, health, heavy )._damage, 0.001f ); // 상처는 한 번
 
     SW_EXPECT_FALSE( state.findCarvePart( rules, false ).has_value() );
-    StrikeAttack blunt = makeAttack( 30.0f, HitZone::Back );
+    StrikeState::Attack blunt = makeAttack( 30.0f, HitZone::Back );
     blunt._type        = StrikeType::Blunt;
     hit                = state.plan( rules, health, blunt );
     SW_EXPECT_TRUE( state.record( rules, hit, blunt, hit._damage )._bSevered == SW_FALSE );
-    const StrikeAttack cut = makeAttack( 30.0f, HitZone::Back );
+    const StrikeState::Attack cut = makeAttack( 30.0f, HitZone::Back );
     hit                    = state.plan( rules, health, cut );
     SW_EXPECT_TRUE( state.record( rules, hit, cut, hit._damage )._bSevered == SW_TRUE );
     SW_EXPECT_FALSE( state.plan( rules, health, cut )._partIndex.has_value() ); // 잘린 부위는 다시 맞지 않는다
@@ -137,7 +137,7 @@ SW_TEST_CASE( StrikeStateTest, HeavyBreakAndUnknownElement )
     HealthStateMachine health;
     SW_REQUIRE_TRUE( makeHealth( health, 2.0f ) );
     StrikeState  state;
-    StrikeAttack attack = makeAttack( 1.0f );
+    StrikeState::Attack attack = makeAttack( 1.0f );
     StrikeRules  heavyOnly;
     SW_REQUIRE_TRUE( loadStrike( heavyOnly, R"(<Strike breakNeedsHeavy="true"/>)" ) );
     SW_EXPECT_NEAR( 1.0f, state.plan( heavyOnly, health, attack )._poiseDamage, 0.001f ); // 2 남은 게이지를 1 까지만

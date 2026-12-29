@@ -78,7 +78,7 @@ namespace
         sw::UnverifiedJWT                   token;
         if ( token.parse( compact ) == false )
             return sw::nullopt;
-        return std::move( token ).verify( provider, publicKey, sw::JWTClaimRule::makeIDToken( kIssuer, s_listAudience, kNow, sw::Duration::fromMilliseconds( 60000 ) ) );
+        return std::move( token ).verify( provider, publicKey, sw::UnverifiedJWT::ClaimRule::makeIDToken( kIssuer, s_listAudience, kNow, sw::Duration::fromMilliseconds( 60000 ) ) );
     }
 } // namespace
 

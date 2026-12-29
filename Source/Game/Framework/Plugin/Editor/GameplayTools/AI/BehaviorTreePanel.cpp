@@ -5,7 +5,7 @@
  *          (`BehaviorTreeEditModel`)이 가진다. 문서는 `EditorDocumentPanel` 의 Data 종류 가운데 접미 `.bt.xml` 만 받는다(같은 Data 종류의 VFX 미리보기가 `.vfx.xml` 만 받는 것과 같다).
  *          노드 위치는 파일에 없다 - 편집할 때마다 트리 모양대로 자동 배치한다(루트가 왼쪽, 자식이 오른쪽, 형제 순서가 위에서 아래 = 우선순위).
  *          플레이 중에는 선택한 오브젝트의 `AIControllerComponent` 가 쥔 실행기(`BehaviorTreeRunner`)의 활성 노드를 같은 깊이 우선 번호로 맞춰 "running" 으로 표시한다(언리얼 BT 디버거에서 깜빡이는 노드).
- *          이 종류는 경로 규칙(`AssetPathRule`)을 두지 않아 카탈로그 편집기(표)의 파일 목록에 없다 - 같은 파일을 두 편집기가 쥐지 않게 한다(`BehaviorTreeAsset::kDataType`).
+ *          이 종류는 경로 규칙(`AssetTypeDesc::PathRule`)을 두지 않아 카탈로그 편집기(표)의 파일 목록에 없다 - 같은 파일을 두 편집기가 쥐지 않게 한다(`BehaviorTreeAsset::kDataType`).
  */
 #include "pch.h"
 
@@ -87,9 +87,9 @@ namespace sw::editor
             // 그리기
             void drawToolbar();
             void drawCanvasArea();
-            void drawNode( const BehaviorTreeEditNode& node, bool bActive );
+            void drawNode( const BehaviorTreeEditModel::Node& node, bool bActive );
             void drawSidePanel();
-            void drawInspector( BehaviorTreeEditNode& node );
+            void drawInspector( BehaviorTreeEditModel::Node& node );
             /** @brief 노드 매개변수 구조체 하나를 칸 그리드로 그립니다. 편집은 `onGridEdited` 로 모인다. */
             void drawParamsGrid( InstancedStruct& params );
             void drawIssueList();
@@ -163,7 +163,7 @@ namespace sw::editor
             }
 
             /** @brief 캔버스 노드의 한 줄 요약을 그립니다. 칸은 종류의 스키마 값에 있고, 요약할 칸이 없는 종류는 그리지 않는다. */
-            static void drawSummary( const BehaviorTreeEditNode& node )
+            static void drawSummary( const BehaviorTreeEditModel::Node& node )
             {
                 if ( const BehaviorConditionDecoratorParams* pDecorator = node._params.find<BehaviorConditionDecoratorParams>() )
                     ImGui::TextDisabled( "%s", pDecorator->_test.c_str() );
@@ -180,10 +180,10 @@ namespace sw::editor
             }
 
             /** @brief 노드 종류의 열거자 목록입니다(선언 순서, 리플렉션 `ENUM()`). 열거형이 등록되지 않았으면 비어 있다. */
-            static const vector<EnumeratorInfo>& getNodeTypes()
+            static const vector<EnumInfo::EnumeratorInfo>& getNodeTypes()
             {
-                static const vector<EnumeratorInfo> s_listEmpty;
-                const EnumInfo* const               pInfo = EnumNameCache::findEnumInfo<BehaviorNodeType>();
+                static const vector<EnumInfo::EnumeratorInfo> s_listEmpty;
+                const EnumInfo* const                         pInfo = EnumNameCache::findEnumInfo<BehaviorNodeType>();
                 return pInfo != nullptr ? pInfo->_listEnumerator : s_listEmpty;
             }
         };
@@ -250,7 +250,7 @@ namespace sw::editor
         }
         const string           completeText = _model.write(); // 차이(`_base`)면 부모와 같은 칸을 뺐다 — 펼친 글이 짝이다
         const AssetWriteResult saved        = writer.save( *diskPath, [&saveText, &completeText]( const AbsolutePath& writable )
-        { return AssetComposer::saveText( writable, AssetSaveText::makeWithComplete( *saveText, completeText ) ); } );
+        { return AssetComposer::saveText( writable, AssetComposer::SaveText::makeWithComplete( *saveText, completeText ) ); } );
         if ( saved == AssetWriteResult::Refused )
         {
             _statusText = SW_LOCKEY( "EdPlugin", "BTreeNotSavedRefused" );
@@ -335,9 +335,9 @@ namespace sw::editor
             const bool bEditable = getLoadedAssetPath().empty() == false && isDocumentLoadFailed() == false;
             if ( bEditable )
             {
-                if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##behaviorTree.add", "Add node..." ) )
+                if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##behaviorTree.add", "Add node..." ) )
                 {
-                    for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeTypes() )
+                    for ( const EnumInfo::EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeTypes() )
                     {
                         const BehaviorNodeType type = static_cast<BehaviorNodeType>( enumerator._value );
                         if ( EditorWidgets::drawSelectable( { EnumNameCache::getEnumName( type ) } ) )
@@ -375,8 +375,8 @@ namespace sw::editor
 
     void BehaviorTreePanel::drawCanvasArea()
     {
-        const float32     sideWidth = EditorChrome::measureColumns( BehaviorTreePanelInternal::kSidePanelColumns );
-        EditorSectionDesc canvasDesc{};
+        const float32             sideWidth = EditorChrome::measureColumns( BehaviorTreePanelInternal::kSidePanelColumns );
+        EditorChrome::SectionDesc canvasDesc{};
         canvasDesc._pID                = "BehaviorTreeCanvasRegion";
         canvasDesc._childSize          = EditorSize{ EditorWidth::measured( ImGui::GetContentRegionAvail().x - sideWidth - ImGui::GetStyle().ItemSpacing.x ), EditorHeight::inherit() };
         canvasDesc._flags              = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
@@ -396,7 +396,7 @@ namespace sw::editor
 
         for ( size_t index = 0; index < _listPreorder.size(); ++index )
         {
-            const BehaviorTreeEditNode* pNode = _model.find( _listPreorder[index] );
+            const BehaviorTreeEditModel::Node* pNode = _model.find( _listPreorder[index] );
             if ( pNode == nullptr )
                 continue;
             const bool bActive = pRunner != nullptr && pRunner->isNodeActive( static_cast<int32>( index ) );
@@ -404,7 +404,7 @@ namespace sw::editor
         }
         for ( const uint32 id : _listPreorder )
         {
-            const BehaviorTreeEditNode* pNode = _model.find( id );
+            const BehaviorTreeEditModel::Node* pNode = _model.find( id );
             if ( pNode == nullptr || pNode->_parent == BehaviorTreeEditModel::kNoNode )
                 continue;
             ed::Link( EditorNodeGraphID::toLinkID( id ), EditorNodeGraphID::toPinID( BehaviorTreePanelInternal::makeOutputPin( pNode->_parent ) ), EditorNodeGraphID::toPinID( BehaviorTreePanelInternal::makeInputPin( id ) ) );
@@ -436,7 +436,7 @@ namespace sw::editor
         _nodeGraph.finishCanvas( _model.getNodeCount() );
     }
 
-    void BehaviorTreePanel::drawNode( const BehaviorTreeEditNode& node, bool bActive )
+    void BehaviorTreePanel::drawNode( const BehaviorTreeEditModel::Node& node, bool bActive )
     {
         using Internal = BehaviorTreePanelInternal;
         _nodeGraph.beginNode( node._id );
@@ -467,7 +467,7 @@ namespace sw::editor
 
     bool BehaviorTreePanel::tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const
     {
-        const BehaviorTreeEditNode* pNode = _model.find( BehaviorTreePanelInternal::decodeNode( pinID ) );
+        const BehaviorTreeEditModel::Node* pNode = _model.find( BehaviorTreePanelInternal::decodeNode( pinID ) );
         if ( pNode == nullptr )
             return false;
         const bool bOutput = BehaviorTreePanelInternal::isOutputPin( pinID );
@@ -481,7 +481,7 @@ namespace sw::editor
     void BehaviorTreePanel::collectAddTypes( vector<EditorGraphNodeType>& outListType )
     {
         outListType.clear();
-        for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeTypes() )
+        for ( const EnumInfo::EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeTypes() )
         {
             const BehaviorNodeType type = static_cast<BehaviorNodeType>( enumerator._value );
             outListType.push_back( EditorGraphNodeType{ EnumNameCache::getEnumName( type ), EnumNameCache::getEnumName( BehaviorTree::getCategory( type ) ), static_cast<uint32>( enumerator._value ) } );
@@ -642,7 +642,7 @@ namespace sw::editor
 
     float32 BehaviorTreePanel::layoutNode( uint32 id, uint32 depth, float32& inoutNextRow )
     {
-        const BehaviorTreeEditNode* pNode = _model.find( id );
+        const BehaviorTreeEditModel::Node* pNode = _model.find( id );
         if ( pNode == nullptr )
             return 0.0f;
         float32 row = 0.0f;
@@ -683,11 +683,11 @@ namespace sw::editor
 
     void BehaviorTreePanel::drawSidePanel()
     {
-        EditorSectionDesc sideDesc{};
-        sideDesc._pID                 = "BehaviorTreeSide";
-        sideDesc._flags               = EditorSectionFlags::Border;
-        const ScopedEditorChild side  = EditorChrome::beginSection( sideDesc );
-        BehaviorTreeEditNode*   pNode = _model.findForEdit( _selectedID ); // 그리드가 칸을 고치면 drawInspector 가 commitNodeParams 로 알린다
+        EditorChrome::SectionDesc sideDesc{};
+        sideDesc._pID                      = "BehaviorTreeSide";
+        sideDesc._flags                    = EditorSectionFlags::Border;
+        const ScopedEditorChild      side  = EditorChrome::beginSection( sideDesc );
+        BehaviorTreeEditModel::Node* pNode = _model.findForEdit( _selectedID ); // 그리드가 칸을 고치면 drawInspector 가 commitNodeParams 로 알린다
         if ( pNode != nullptr )
             drawInspector( *pNode );
         else
@@ -696,7 +696,7 @@ namespace sw::editor
         drawIssueList();
     }
 
-    void BehaviorTreePanel::drawInspector( BehaviorTreeEditNode& node )
+    void BehaviorTreePanel::drawInspector( BehaviorTreeEditModel::Node& node )
     {
         using Internal = BehaviorTreePanelInternal;
         ImGui::TextColored( Internal::getTypeColor( node._type ), "%s", EnumNameCache::getEnumName( node._type ) );
@@ -717,7 +717,7 @@ namespace sw::editor
         if ( pTask != nullptr )
         {
             ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "Task" ) );
-            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##behaviorTree.task", pTask->_task.empty() ? "(pick a task)" : pTask->_task.c_str() ) )
+            if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##behaviorTree.task", pTask->_task.empty() ? "(pick a task)" : pTask->_task.c_str() ) )
             {
                 _listTaskName.clear();
                 ActionRegistry::collectNames( _listTaskName );
@@ -764,8 +764,8 @@ namespace sw::editor
         ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "Problems", TextArgumentList().addInteger( "issueCount", static_cast<int64>( _listIssue.size() ) ) ).c_str() );
         for ( const EditorGraphNodeIssue& issue : _listIssue )
         {
-            const BehaviorTreeEditNode* pNode = _model.find( issue._nodeID ); // 0 은 트리 전체의 문제라 찾지 못한다
-            const string_view           where = pNode != nullptr ? BehaviorTreeEditModel::getDisplayName( *pNode ) : string_view{ "Tree" };
+            const BehaviorTreeEditModel::Node* pNode = _model.find( issue._nodeID ); // 0 은 트리 전체의 문제라 찾지 못한다
+            const string_view                  where = pNode != nullptr ? BehaviorTreeEditModel::getDisplayName( *pNode ) : string_view{ "Tree" };
             ImGui::BulletText( "%.*s: %s", static_cast<int>( where.size() ), where.data(), issue._message.c_str() );
         }
     }

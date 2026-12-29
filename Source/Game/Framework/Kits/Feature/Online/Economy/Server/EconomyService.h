@@ -73,139 +73,132 @@ namespace sw
     class ReceiptValidatorRegistry;
     class ServiceScheduler;
 
-    /** @brief 서비스 설정입니다. 키트 설정 그대로에 서버 조립이 잇는 포인터를 더합니다. 포인터는 모두 빌려 쓰며 서비스보다 오래 살아야 합니다. */
-    struct EconomyServiceDesc : EconomyKitConfig
-    {
-        const CurrencyCatalog*       _pCurrencyCatalog{ nullptr };
-        SharedAssetRef<OfferCatalog> _pOfferCatalog;               ///< 키트가 받은 참조(다시 읽힌 판을 따라간다). 저장소 일감은 그때의 판을 스냅숏으로 잡는다
-        const ItemCatalog*           _pItemCatalog{ nullptr };     ///< 상품이 주는 아이템을 대조한다(키트 설정 `_itemCatalog`). 없으면 아이템을 주는 상품 카탈로그를 받지 않는다
-        ReceiptValidatorRegistry*    _pReceiptRegistry{ nullptr }; ///< 없으면 RedeemReceipt 는 ReceiptInvalid 로 끝난다
-        ServiceScheduler*            _pScheduler{ nullptr };       ///< 필수. 원장 보존 검사를 예약한다. 없으면 기동 실패다
-        INetSecurityProvider*        _pRandomSource{ nullptr };    ///< 확률 상품 추첨 · 장비 발행 · 강화의 보안 난수. 없으면 그 요청은 `kUnavailable` 이다
-        AccountPresence*             _pPresence{ nullptr };        ///< 다른 서버에 붙은 계정에 잔액 변경 알림을 중계한다. 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이다
-        const IAccountExternalLinks* _pExternalLinks{ nullptr };   ///< 영수증 구매자를 외부 로그인으로 묶는 제공자(`ReceiptBuyerBinding::LinkedLogin`)가 있으면 필수다. 없으면 기동 실패다
-        const IAccountNameIndex*     _pNameIndex{ nullptr };       ///< 선물 받는 사람을 이름으로 찾는다(접속하지 않아도). 없으면 선물은 `NotGiftable`
-    };
-
-    /** @brief 전송과 무관한 요청 하나입니다. 메서드에 맞는 필드만 채웁니다. */
-    struct EconomyCall
-    {
-
-        EconomyPurchaseRequest  _purchase{};
-        EconomyRedeemRequest    _redeem{};
-        EconomyWithdrawRequest  _withdraw{};
-        EconomyHistoryRequest   _history{};
-        EconomyStashMoveRequest _stashMove{};
-        EconomyRefundRequest    _refund{};
-        EconomyGiftRequest      _gift{};
-        EconomySellRequest      _sell{};
-        EconomyListingRequest   _listing{}; ///< 구매 · 거두기
-        EconomyMarketRequest    _market{};
-        EconomyWorkshopRequest  _workshop{};
-        NetIdempotencyKey       _idempotencyKey{};
-        AccountID               _accountID{ kInvalidAccountID };
-        UnixMilliseconds        _now;
-        uint16                  _method{ 0 };
-        /** @param now 요청의 시각(서버 루프의 유닉스 밀리초)입니다. 필수입니다 — 서비스가 다른 시각으로 메우지 않습니다. */
-        explicit EconomyCall( UnixMilliseconds now )
-            : _now{ now }
-        {
-        }
-    };
-
-    /**
-     * @brief 같은 프로세스의 호출(`EconomyService::submitCall` — 서버 코드 · 테스트)이 받는 답입니다. 와이어 형식이 아니다.
-     * @details 원격은 메서드마다 응답 형식이 따로이다(`EconomyProtocol::Table`). 같은 프로세스 호출은 델리게이트 하나로 받으므로 그 응답의 칸을 여기 옮겨 담는다(`assign`).
-     */
-    struct EconomyCallReply
-    {
-        vector<LedgerBalance>       _listBalance{};
-        vector<EconomyHistoryEntry> _listHistory{};
-        vector<LedgerBalance>       _listWithdrawn{};
-        vector<LedgerBalance>       _listStash{};
-        string                      _productID{};
-        string                      _nextCursor{};
-        int32                       _slotCount{ 0 };
-        int32                       _expansionCount{ 0 };
-        EconomyResult               _result{ EconomyResult::Ok };
-        uint8                       _bReplayed{ SW_FALSE };
-        vector<EconomyListingView>  _listListing{};
-        int64                       _monthPaid{ 0 };
-        vector<EconomyPurchaseUse>  _listPurchaseUse{};
-        LedgerItem                  _item{};
-        EnhanceResult               _enhance{ EnhanceResult::None };
-
-        void assign( const EconomyWalletReply& reply )
-        {
-            _listBalance     = reply._listBalance;
-            _monthPaid       = reply._monthPaid;
-            _listPurchaseUse = reply._listPurchaseUse;
-        }
-        void assign( const EconomyMarketReply& reply )
-        {
-            _listListing = reply._listListing;
-            _nextCursor  = reply._nextCursor;
-            _result      = reply._result;
-        }
-        void assign( const EconomyWorkshopReply& reply )
-        {
-            _listBalance = reply._listBalance;
-            _item        = reply._item;
-            _enhance     = reply._enhance;
-            _result      = reply._result;
-            _bReplayed   = reply._bReplayed;
-        }
-        void assign( const EconomyHistoryReply& reply )
-        {
-            _listHistory = reply._listHistory;
-            _nextCursor  = reply._nextCursor;
-        }
-        void assign( const EconomyPurchaseReply& reply )
-        {
-            _listBalance = reply._listBalance;
-            _result      = reply._result;
-            _bReplayed   = reply._bReplayed;
-        }
-        void assign( const EconomyRedeemReply& reply )
-        {
-            _listBalance = reply._listBalance;
-            _productID   = reply._productID;
-            _result      = reply._result;
-            _bReplayed   = reply._bReplayed;
-        }
-        void assign( const EconomyWithdrawReply& reply )
-        {
-            _listBalance   = reply._listBalance;
-            _listWithdrawn = reply._listWithdrawn;
-            _result        = reply._result;
-            _bReplayed     = reply._bReplayed;
-        }
-        void assign( const EconomyStashReply& reply )
-        {
-            _listBalance    = reply._listBalance;
-            _listStash      = reply._listStash;
-            _slotCount      = reply._slotCount;
-            _expansionCount = reply._expansionCount;
-            _result         = reply._result;
-            _bReplayed      = reply._bReplayed;
-        }
-    };
-
-    /** @brief 영수증 검증을 기다리는 호출입니다. */
-    struct EconomyReceiptCall
-    {
-        uint64    _callID{ 0 };
-        AccountID _accountID{ kInvalidAccountID };
-    };
-
     /** @class EconomyService @brief 경제 요청 처리기입니다. */
     REFLECT( DevOnly )
     class SW_KIT_SERVER_API EconomyService final : public OnlineProtocolService<EconomyService, EconomyProtocol>
     {
     public:
+        /** @brief 서비스 설정입니다. 키트 설정 그대로에 서버 조립이 잇는 포인터를 더합니다. 포인터는 모두 빌려 쓰며 서비스보다 오래 살아야 합니다. */
+        struct Desc : EconomyKitConfig
+        {
+            const CurrencyCatalog*       _pCurrencyCatalog{ nullptr };
+            SharedAssetRef<OfferCatalog> _pOfferCatalog;               ///< 키트가 받은 참조(다시 읽힌 판을 따라간다). 저장소 일감은 그때의 판을 스냅숏으로 잡는다
+            const ItemCatalog*           _pItemCatalog{ nullptr };     ///< 상품이 주는 아이템을 대조한다(키트 설정 `_itemCatalog`). 없으면 아이템을 주는 상품 카탈로그를 받지 않는다
+            ReceiptValidatorRegistry*    _pReceiptRegistry{ nullptr }; ///< 없으면 RedeemReceipt 는 ReceiptInvalid 로 끝난다
+            ServiceScheduler*            _pScheduler{ nullptr };       ///< 필수. 원장 보존 검사를 예약한다. 없으면 기동 실패다
+            INetSecurityProvider*        _pRandomSource{ nullptr };    ///< 확률 상품 추첨 · 장비 발행 · 강화의 보안 난수. 없으면 그 요청은 `kUnavailable` 이다
+            AccountPresence*             _pPresence{ nullptr };        ///< 다른 서버에 붙은 계정에 잔액 변경 알림을 중계한다. 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이다
+            const IAccountExternalLinks* _pExternalLinks{ nullptr };   ///< 영수증 구매자를 외부 로그인으로 묶는 제공자(`ReceiptBuyerBinding::LinkedLogin`)가 있으면 필수다. 없으면 기동 실패다
+            const IAccountNameIndex*     _pNameIndex{ nullptr };       ///< 선물 받는 사람을 이름으로 찾는다(접속하지 않아도). 없으면 선물은 `NotGiftable`
+        };
+
+        /** @brief 전송과 무관한 요청 하나입니다. 메서드에 맞는 필드만 채웁니다. */
+        struct Call
+        {
+
+            EconomyPurchaseRequest  _purchase{};
+            EconomyRedeemRequest    _redeem{};
+            EconomyWithdrawRequest  _withdraw{};
+            EconomyHistoryRequest   _history{};
+            EconomyStashMoveRequest _stashMove{};
+            EconomyRefundRequest    _refund{};
+            EconomyGiftRequest      _gift{};
+            EconomySellRequest      _sell{};
+            EconomyListingRequest   _listing{}; ///< 구매 · 거두기
+            EconomyMarketRequest    _market{};
+            EconomyWorkshopRequest  _workshop{};
+            NetIdempotencyKey       _idempotencyKey{};
+            AccountID               _accountID{ kInvalidAccountID };
+            UnixMilliseconds        _now;
+            uint16                  _method{ 0 };
+            /** @param now 요청의 시각(서버 루프의 유닉스 밀리초)입니다. 필수입니다 — 서비스가 다른 시각으로 메우지 않습니다. */
+            explicit Call( UnixMilliseconds now )
+                : _now{ now }
+            {
+            }
+        };
+
+        /**
+         * @brief 같은 프로세스의 호출(`EconomyService::submitCall` — 서버 코드 · 테스트)이 받는 답입니다. 와이어 형식이 아니다.
+         * @details 원격은 메서드마다 응답 형식이 따로이다(`EconomyProtocol::Table`). 같은 프로세스 호출은 델리게이트 하나로 받으므로 그 응답의 칸을 여기 옮겨 담는다(`assign`).
+         */
+        struct CallReply
+        {
+            vector<LedgerBalance>       _listBalance{};
+            vector<EconomyHistoryEntry> _listHistory{};
+            vector<LedgerBalance>       _listWithdrawn{};
+            vector<LedgerBalance>       _listStash{};
+            string                      _productID{};
+            string                      _nextCursor{};
+            int32                       _slotCount{ 0 };
+            int32                       _expansionCount{ 0 };
+            EconomyResult               _result{ EconomyResult::Ok };
+            uint8                       _bReplayed{ SW_FALSE };
+            vector<EconomyListingView>  _listListing{};
+            int64                       _monthPaid{ 0 };
+            vector<EconomyPurchaseUse>  _listPurchaseUse{};
+            LedgerItem                  _item{};
+            EnhanceResult               _enhance{ EnhanceResult::None };
+
+            void assign( const EconomyWalletReply& reply )
+            {
+                _listBalance     = reply._listBalance;
+                _monthPaid       = reply._monthPaid;
+                _listPurchaseUse = reply._listPurchaseUse;
+            }
+            void assign( const EconomyMarketReply& reply )
+            {
+                _listListing = reply._listListing;
+                _nextCursor  = reply._nextCursor;
+                _result      = reply._result;
+            }
+            void assign( const EconomyWorkshopReply& reply )
+            {
+                _listBalance = reply._listBalance;
+                _item        = reply._item;
+                _enhance     = reply._enhance;
+                _result      = reply._result;
+                _bReplayed   = reply._bReplayed;
+            }
+            void assign( const EconomyHistoryReply& reply )
+            {
+                _listHistory = reply._listHistory;
+                _nextCursor  = reply._nextCursor;
+            }
+            void assign( const EconomyPurchaseReply& reply )
+            {
+                _listBalance = reply._listBalance;
+                _result      = reply._result;
+                _bReplayed   = reply._bReplayed;
+            }
+            void assign( const EconomyRedeemReply& reply )
+            {
+                _listBalance = reply._listBalance;
+                _productID   = reply._productID;
+                _result      = reply._result;
+                _bReplayed   = reply._bReplayed;
+            }
+            void assign( const EconomyWithdrawReply& reply )
+            {
+                _listBalance   = reply._listBalance;
+                _listWithdrawn = reply._listWithdrawn;
+                _result        = reply._result;
+                _bReplayed     = reply._bReplayed;
+            }
+            void assign( const EconomyStashReply& reply )
+            {
+                _listBalance    = reply._listBalance;
+                _listStash      = reply._listStash;
+                _slotCount      = reply._slotCount;
+                _expansionCount = reply._expansionCount;
+                _result         = reply._result;
+                _bReplayed      = reply._bReplayed;
+            }
+        };
+
         REFLECT_BODY( DevOnly );
 
-        using LocalCallTable = OnlineLocalCallTable<OnlineResult<EconomyCallReply>>; ///< 같은 프로세스의 호출도 원격과 같은 모양(공통 범주는 `_errorCode`)으로 받는다
+        using LocalCallTable = OnlineLocalCallTable<OnlineResult<CallReply>>; ///< 같은 프로세스의 호출도 원격과 같은 모양(공통 범주는 `_errorCode`)으로 받는다
         using ReplyDelegate  = LocalCallTable::ReplyDelegate;
 
         static constexpr const utf8* kFeatureFlag = "feature.shop_enabled";
@@ -219,7 +212,7 @@ namespace sw
         EconomyService& operator=( const EconomyService& ) = delete;
 
         /** @brief 카탈로그나 저장소가 없거나 Shipping 에 개발 전용 영수증 제공자가 있으면 false 를 반환합니다. 호스트에 등록하는 일은 호출하는 쪽이 합니다(`host.registerServerService( &service )`). */
-        [[nodiscard]] bool initialize( ServiceStore& store, const EconomyServiceDesc& settings );
+        [[nodiscard]] bool initialize( ServiceStore& store, const Desc& settings );
         void               shutdown();
         /**
          * @brief 영수증 지급 요청 창(`_receiptRedeemLimit` / `_receiptRedeemSpan`)을 세는 캐시를 붙입니다. 호스트가 선 뒤(키트 `start`)에 부른다. @p router 는 빌려 쓴다.
@@ -228,7 +221,7 @@ namespace sw
         void attachCache( CacheStoreRouter& router ) { attachCallWindow( router ); }
 
         /** @brief 요청 하나를 맡깁니다. 서비스 스레드에서 부릅니다. @p onReply 는 정확히 한 번 불리며, 규칙 위반 거절은 바로, 나머지는 저장소 완료에서 불립니다. */
-        void submitCall( const EconomyCall& call, const ReplyDelegate& onReply );
+        void submitCall( const Call& call, const ReplyDelegate& onReply );
 
         // 프로토콜 표의 메서드 - 저장소 작업을 맡기고 완료에서 응답한다. 로그인 · 본문 · 멱등 키는 기반이 먼저 걸렀다.
         void handleCall( OnlineServerCall<EconomyGetWalletMethod> call, const OnlineCallContext& context, const OnlineNoBody& request );
@@ -262,6 +255,13 @@ namespace sw
         uint16 validateRequest( OnlineServiceHost& host, const OnlineCallContext& context ) override;
 
     private:
+        /** @brief 영수증 검증을 기다리는 호출입니다. */
+        struct ReceiptCall
+        {
+            uint64    _callID{ 0 };
+            AccountID _accountID{ kInvalidAccountID };
+        };
+
         friend struct EconomyServiceTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /** @brief 보존 검사 한 번을 맡깁니다. 예약 회차가 부릅니다. 이미 도는 중이면 무시합니다. 테스트는 개발 메서드로 예약 회차를 기다리지 않고 부른다. */
@@ -283,9 +283,9 @@ namespace sw
             EconomyService& _service;
         };
 
-        void startCall( const EconomyCall& call, uint64 callID );
+        void startCall( const Call& call, uint64 callID );
         /** @brief 거래소 요청(등록 · 구매 · 거두기 · 목록)을 저장소에 맡깁니다. 구매는 판 사람에게도 잔액 알림을 보냅니다. */
-        void startMarketCall( const EconomyCall& call, uint64 callID );
+        void startMarketCall( const Call& call, uint64 callID );
         /** @brief 창을 지난 영수증 지급 요청을 레지스트리에 맡깁니다. 검증 결과는 `pollReceipts` 가 거둔다. */
         void submitRedeem( uint64 callID, AccountID accountID, UnixMilliseconds now, const EconomyRedeemRequest& redeem );
         /** @brief 창 한도를 넘은 지급 요청의 거절 감사 줄(`economy.redeem.denied`, 대상은 계정)을 맡깁니다. 서버 요청 한도가 이 쓰기의 빈도를 묶는다. */
@@ -341,7 +341,7 @@ namespace sw
             }
             if ( LocalCallTable::isLocal( callID ) )
             {
-                OnlineResult<EconomyCallReply> local; // 원격 클라이언트가 받는 것과 같은 모양이다
+                OnlineResult<CallReply> local; // 원격 클라이언트가 받는 것과 같은 모양이다
                 local._reply.assign( reply );
                 (void)_localCalls.finish( callID, local );
             }
@@ -360,20 +360,20 @@ namespace sw
         void update( UnixMilliseconds now );
 
     private:
-        LocalCallTable                            _localCalls;
-        unordered_map<uint64, EconomyReceiptCall> _mapTicketToCall; ///< 영수증 검증을 기다리는 호출(검증 표지 → 호출)
-        EconomyServiceDesc                        _settings;
-        AccountPresenceTracker                    _presenceFinds;             ///< 다른 서버에 붙은 계정을 찾는 잔액 변경 알림(`initialize` 가 묶고 `shutdown` 이 푼다)
-        unordered_set<string>                     _uniqueSetDeliveryInFlight; ///< 제공자에 맡겨 결과를 기다리는 지급 알림의 레코드 키
-        unordered_set<string>                     _uniqueSetDeliveryAlarmed;  ///< 기한 오류 로그를 이미 남긴 레코드 키
-        string                                    _deliveryScanCursor;        ///< 다음 지급 알림 훑기가 이 키 뒤에서 잇는다. 비면 처음부터 읽는다
-        BalanceChangedListener                    _balanceNotification;       ///< 잔액 변경 알림 창구(`getBalanceListener`)
-        MetricRegistry&                           _metricRegistry;            ///< 호출 표 · 원장 검사 · 환불 결과 지표를 센다(만들 때 받는다)
-        ServicePeriodicJob                        _auditJob;                  ///< 원장 보존 검사이다. 주기 없이 예약 회차와 `requestLedgerAudit` 로 돈다
-        ServicePeriodicJob                        _refundCursorJob;           ///< 환불 조회 기준 시각 읽기이다. 못 읽으면 `_refundCursorRetry` 뒤에 다시 읽는다
-        ServicePeriodicJob                        _deliveryJob;               ///< 남은 지급 알림 훑기이다. 기동 직후 한 번, 그 뒤 `_deliveryScanInterval` 마다
-        ServiceTTLDuePass                         _listingExpiryPass;         ///< 만료 등록 정리가 돌고 있는 바퀴다. 묶음 사이에 이어 준다
-        ServicePeriodicJob                        _listingExpiryJob;          ///< 만료 등록 정리이다. 기동 직후 한 번, 그 뒤 `_market._expirySweepInterval` 마다
+        LocalCallTable                     _localCalls;
+        unordered_map<uint64, ReceiptCall> _mapTicketToCall; ///< 영수증 검증을 기다리는 호출(검증 표지 → 호출)
+        Desc                               _settings;
+        AccountPresenceTracker             _presenceFinds;             ///< 다른 서버에 붙은 계정을 찾는 잔액 변경 알림(`initialize` 가 묶고 `shutdown` 이 푼다)
+        unordered_set<string>              _uniqueSetDeliveryInFlight; ///< 제공자에 맡겨 결과를 기다리는 지급 알림의 레코드 키
+        unordered_set<string>              _uniqueSetDeliveryAlarmed;  ///< 기한 오류 로그를 이미 남긴 레코드 키
+        string                             _deliveryScanCursor;        ///< 다음 지급 알림 훑기가 이 키 뒤에서 잇는다. 비면 처음부터 읽는다
+        BalanceChangedListener             _balanceNotification;       ///< 잔액 변경 알림 창구(`getBalanceListener`)
+        MetricRegistry&                    _metricRegistry;            ///< 호출 표 · 원장 검사 · 환불 결과 지표를 센다(만들 때 받는다)
+        ServicePeriodicJob                 _auditJob;                  ///< 원장 보존 검사이다. 주기 없이 예약 회차와 `requestLedgerAudit` 로 돈다
+        ServicePeriodicJob                 _refundCursorJob;           ///< 환불 조회 기준 시각 읽기이다. 못 읽으면 `_refundCursorRetry` 뒤에 다시 읽는다
+        ServicePeriodicJob                 _deliveryJob;               ///< 남은 지급 알림 훑기이다. 기동 직후 한 번, 그 뒤 `_deliveryScanInterval` 마다
+        ServiceTTLDuePass                  _listingExpiryPass;         ///< 만료 등록 정리가 돌고 있는 바퀴다. 묶음 사이에 이어 준다
+        ServicePeriodicJob                 _listingExpiryJob;          ///< 만료 등록 정리이다. 기동 직후 한 번, 그 뒤 `_market._expirySweepInterval` 마다
         PROPERTY( NoSave )
         uint8                          _bLastAuditBalanced;
         uint8                          _bRefundCursorsRestored; ///< 기준 시각을 제공자에 넘겼다(넘길 제공자가 없어도 선다)

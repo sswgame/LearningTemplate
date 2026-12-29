@@ -25,19 +25,19 @@ namespace sw
         Shot,
     };
 
-    /** @brief 던져진 적의 한 틱입니다. */
-    struct ActionThrowStep
-    {
-        float2          _position{};      ///< 이번 틱 뒤의 자리
-        optional<int32> _hitIndex{};      ///< 부딪힌 다른 적(받은 목록의 번호)
-        bool            _bEnded{ false }; ///< 부딪힘 · 벽 · 거리로 날기가 끝났다
-    };
-
     /** @brief 사슬의 상태입니다. */
     REFLECT()
     class SW_KIT_API ActionGrapplingHook
     {
     public:
+        /** @brief 던져진 적의 한 틱입니다. */
+        struct ThrowStep
+        {
+            float2          _position{};      ///< 이번 틱 뒤의 자리
+            optional<int32> _hitIndex{};      ///< 부딪힌 다른 적(받은 목록의 번호)
+            bool            _bEnded{ false }; ///< 부딪힘 · 벽 · 거리로 날기가 끝났다
+        };
+
         REFLECT_BODY();
 
         ActionGrapplingHook();
@@ -56,7 +56,7 @@ namespace sw
         /**
          * @brief 던져진 적을 @p step 만큼 옮깁니다. 다른 적(@p listOther, 지름 안)에 닿으면 그 자리에서, 벽이거나 남은 거리 @p leftRange 를 다 쓰면 끝납니다.
          */
-        [[nodiscard]] static ActionThrowStep stepThrow( const float2& position, float32 step, float32 leftRange, float32 radius, const vector<float2>& listOther, const PlatformTileMap& map );
+        [[nodiscard]] static ThrowStep stepThrow( const float2& position, float32 step, float32 leftRange, float32 radius, const vector<float2>& listOther, const PlatformTileMap& map );
 
         /** @brief 적 @p enemyIndex 를 겁니다(그 자리에서 끌어오기 시작). */
         void attachEnemy( int32 enemyIndex, const float2& position );

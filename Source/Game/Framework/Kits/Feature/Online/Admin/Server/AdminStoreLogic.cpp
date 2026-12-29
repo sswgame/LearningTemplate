@@ -1141,7 +1141,7 @@ namespace sw
             return AdminStoreLogicInternal::finish( outReply, listed == ServiceStoreResult::Ok ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kUnavailable ) );
         }
 
-        const ServiceIdempotentRequest idempotent{
+        const ServiceIdempotency::IdempotentRequest idempotent{
             command._adminID, AdminStoreLogicInternal::kIdempotencyScope, NetIdempotencyKey{ command._keyHigh, command._keyLow },
             AdminStoreLogicInternal::computeRequestHash( command )
         };

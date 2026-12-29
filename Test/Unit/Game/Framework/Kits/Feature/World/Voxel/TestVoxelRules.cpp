@@ -1052,13 +1052,13 @@ SW_TEST_CASE( VoxelSurvivalTest, ToolTierDecidesDropAndSpeedAndWearsTheTool )
     stone._tool     = hashed_string( "Pickaxe" );
     stone._toolTier = 1;
 
-    const VoxelMining hand = survival.evaluateMining( stone );
+    const VoxelSurvivalState::Mining hand = survival.evaluateMining( stone );
     SW_EXPECT_FALSE( hand._bDrops );
     SW_EXPECT_FALSE( hand._bUsesDurability );
     SW_EXPECT_NEAR( 6.0f, hand._seconds, 0.001f );
 
     SW_EXPECT_EQUAL( 1, survival.give( hashed_string( "pick" ), 1 ) );
-    const VoxelMining tool = survival.evaluateMining( stone );
+    const VoxelSurvivalState::Mining tool = survival.evaluateMining( stone );
     SW_EXPECT_TRUE( tool._bDrops );
     SW_EXPECT_TRUE( tool._bUsesDurability );
     SW_EXPECT_NEAR( 0.5f, tool._seconds, 0.001f );
@@ -1181,7 +1181,7 @@ SW_TEST_CASE( VoxelTerrainTest, MissingTerrainBlockRefusesPalette )
     { return block == kVoxelAirBlock; } ) );
 
     VoxelTerrainTestUtil::addTerrainBlocks( fixture );
-    const optional<VoxelTerrainPalette> palette = VoxelTerrainRules::resolvePalette( fixture._catalog, settings );
+    const optional<VoxelTerrainRules::Palette> palette = VoxelTerrainRules::resolvePalette( fixture._catalog, settings );
     SW_REQUIRE_TRUE( palette.has_value() );
     SW_EXPECT_TRUE( palette->_snow == VoxelTerrainTestUtil::findBlock( fixture, "snow" ) );
 }
@@ -1212,8 +1212,8 @@ SW_TEST_CASE( VoxelTerrainTest, TreesMatchAcrossChunksGeneratedApart )
         {
             for ( int32 y = settings._baseHeight + 4; y < kVoxelChunkHeight; ++y ) // 줄기 맨 위 아래 두 칸까지가 잎 높이다
             {
-                const VoxelBlockIndex leftEdge  = listLeft[VoxelChunk::computeLocalIndex( kVoxelChunkSize - 1, y, z )];
-                const VoxelBlockIndex rightEdge = listRight[VoxelChunk::computeLocalIndex( 0, y, z )];
+                const VoxelBlockIndex leftEdge  = listLeft[VoxelWorld::Chunk::computeLocalIndex( kVoxelChunkSize - 1, y, z )];
+                const VoxelBlockIndex rightEdge = listRight[VoxelWorld::Chunk::computeLocalIndex( 0, y, z )];
                 if ( leftEdge == log )
                 {
                     SW_EXPECT_TRUE( rightEdge == leaves );
@@ -1312,7 +1312,7 @@ SW_TEST_CASE( VoxelFluidTest, WaterSpreadsToItsReachAndDriesWithoutASource )
     VoxelFixture fixture;
     fixture.layFloor( 0 );
     VoxelFluid fluid;
-    fluid.setBlocks( VoxelFluidBlocks{ fixture._water, kVoxelAirBlock, kVoxelAirBlock } );
+    fluid.setBlocks( VoxelFluid::Blocks{ fixture._water, kVoxelAirBlock, kVoxelAirBlock } );
     const VoxelCoord source{ 16, 1, 16 };
     SW_REQUIRE_TRUE( fixture._world.setBlock( source, fixture._water ) );
     fluid.notifyEdit( source );
@@ -1339,7 +1339,7 @@ SW_TEST_CASE( VoxelFluidTest, EdgeFlowWaitsForTheNeighborChunk )
     VoxelFixture fixture;
     fixture.layFloor( 0 );
     VoxelFluid fluid;
-    fluid.setBlocks( VoxelFluidBlocks{ fixture._water, kVoxelAirBlock, kVoxelAirBlock } );
+    fluid.setBlocks( VoxelFluid::Blocks{ fixture._water, kVoxelAirBlock, kVoxelAirBlock } );
     (void)fixture._world.updateResidency( 0, 0, 0, 4 ); // 청크 (0, 0) 만 남긴다
     SW_REQUIRE_TRUE( fixture._world.isAwaitingChunk( 16, 8 ) );
     const VoxelCoord source{ 13, 1, 8 };
@@ -1368,7 +1368,7 @@ SW_TEST_CASE( VoxelFluidTest, LavaHardensNextToWaterAndFallsFirst )
     const VoxelBlockIndex lava = fixture.addBlock( "lava", false, false );
     fixture.layFloor( 0 );
     VoxelFluid fluid;
-    fluid.setBlocks( VoxelFluidBlocks{ fixture._water, lava, fixture._stone } );
+    fluid.setBlocks( VoxelFluid::Blocks{ fixture._water, lava, fixture._stone } );
     SW_REQUIRE_TRUE( fixture._world.setBlock( VoxelCoord{ 4, 3, 4 }, fixture._water ) );
     fluid.notifyEdit( VoxelCoord{ 4, 3, 4 } );
     (void)fluid.step( fixture._world );

@@ -104,7 +104,7 @@ namespace sw
             return;
         }
         vector<uint64> listServerID;
-        for ( const CacheScoredMember& member : reply._listMember )
+        for ( const CacheReply::ScoredMember& member : reply._listMember )
         {
             uint64 serverID = 0;
             if ( ServerRecord::parseMember( member._member, serverID ) == false )
@@ -169,10 +169,10 @@ namespace sw
         _refreshCount.add();
     }
 
-    bool ServerDirectoryReader::pickServer( const ServerSelectionQuery& query, UnixMilliseconds now, ServerStatus& outStatus )
+    bool ServerDirectoryReader::pickServer( const SelectionQuery& query, UnixMilliseconds now, ServerStatus& outStatus )
     {
         int32 index = constant::invalid_index::kInt32;
-        if ( ServerSelectionQuery::pickServer( _listSnapshot, query, now, index ) == false )
+        if ( SelectionQuery::pickServer( _listSnapshot, query, now, index ) == false )
             return false;
         ServerStatus& picked = _listSnapshot[static_cast<size_t>( index )];
         picked._load += query._seatCount;
@@ -182,7 +182,7 @@ namespace sw
         return true;
     }
 
-    bool ServerSelectionQuery::isCandidate( const ServerStatus& status, const ServerSelectionQuery& query, UnixMilliseconds now )
+    bool ServerDirectoryReader::SelectionQuery::isCandidate( const ServerStatus& status, const SelectionQuery& query, UnixMilliseconds now )
     {
         const ServerDescriptor& descriptor  = status._descriptor;
         const bool              bMaintained = query._bIncludeMaintenance == SW_TRUE && status._state == ServerState::Maintenance;
@@ -196,7 +196,7 @@ namespace sw
         return descriptor._capacity > 0 && status._load + query._seatCount <= descriptor._capacity;
     }
 
-    bool ServerSelectionQuery::pickServer( const vector<ServerStatus>& listStatus, const ServerSelectionQuery& query, UnixMilliseconds now, int32& outIndex )
+    bool ServerDirectoryReader::SelectionQuery::pickServer( const vector<ServerStatus>& listStatus, const SelectionQuery& query, UnixMilliseconds now, int32& outIndex )
     {
         int32 bestIndex       = constant::invalid_index::kInt32;
         bool  bBestSameRegion = false;

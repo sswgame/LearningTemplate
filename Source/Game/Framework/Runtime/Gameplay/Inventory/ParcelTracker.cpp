@@ -160,7 +160,7 @@ namespace sw
     {
     }
 
-    DeliveryResult DeliveryContract::accept( const DeliveryJobDef& job )
+    DeliveryResult DeliveryContract::accept( const JobDef& job )
     {
         if ( isActive() )
             return DeliveryResult::Busy;

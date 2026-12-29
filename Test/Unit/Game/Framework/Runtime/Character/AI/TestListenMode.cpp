@@ -11,7 +11,11 @@ using namespace sw;
 SW_TEST_CASE( ListenSenseTest, OnlyNoisySourcesAfterFocus )
 {
     const ListenModeRules          rules{};
-    const vector<ListenModeSource> listSource{ { float3{ 5.0f, 0.0f, 0.0f }, 8.0f, 1 }, { float3{ 2.0f, 0.0f, 0.0f }, 0.0f, 2 }, { float3{ 9.0f, 0.0f, 0.0f }, 4.0f, 3 } };
+    const vector<ListenMode::Source> listSource{
+        {float3{ 5.0f, 0.0f, 0.0f }, 8.0f, 1},
+        {float3{ 2.0f, 0.0f, 0.0f }, 0.0f, 2},
+        {float3{ 9.0f, 0.0f, 0.0f }, 4.0f, 3}
+    };
     ListenMode                sense;
     vector<uint32>             listID;
     sense.update( rules, GameSeconds{ 0.1f }, true, float3{}, listSource, listID );

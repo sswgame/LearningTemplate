@@ -85,7 +85,7 @@ namespace sw
         AssetMeta                 meta;
         const optional<AssetGUID> guid = meta.parseXML( text, relativePath );
         if ( guid.has_value() )
-            inoutIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, string( AssetMeta::getSourcePath( relativePath ) ) } );
+            inoutIndex._listEntry.push_back( AssetPackIndex::Entry{ *guid, string( AssetMeta::getSourcePath( relativePath ) ) } );
     }
 
     bool ModPackBuilder::addMaterialTags( const string& relativePath, const vector<uint8>& bytes, const AbsolutePath& sourcePath, MaterialTagIndex& inoutIndex )
@@ -202,7 +202,7 @@ namespace sw
                 return false; // 규칙이 이유를 남겼다
             step = writer.append( entry._entryPath, *entryStorage, std::move( bytes ) );
         }
-        const expected<PackWriteResult> closed = step.has_value() ? writer.close() : expected<PackWriteResult>( unexpected( step.error() ) );
+        const expected<PackStreamWriter::WriteResult> closed = step.has_value() ? writer.close() : expected<PackStreamWriter::WriteResult>( unexpected( step.error() ) );
         if ( closed.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ModPackBuilder.CannotWrite", "Mod pack '%#' could not be written: %#", packPath.str(), closed.error() );

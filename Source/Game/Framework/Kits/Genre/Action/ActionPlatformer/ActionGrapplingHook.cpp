@@ -36,9 +36,9 @@ namespace sw
         return target - float2{ static_cast<float32>( facing ) * def._holdDistance * 0.5f, 0.0f };
     }
 
-    ActionThrowStep ActionGrapplingHook::stepThrow( const float2& position, float32 step, float32 leftRange, float32 radius, const vector<float2>& listOther, const PlatformTileMap& map )
+    ActionGrapplingHook::ThrowStep ActionGrapplingHook::stepThrow( const float2& position, float32 step, float32 leftRange, float32 radius, const vector<float2>& listOther, const PlatformTileMap& map )
     {
-        ActionThrowStep result;
+        ThrowStep result;
         result._position = position;
         const float2 next{ position._x + step, position._y };
         for ( size_t index = 0; index < listOther.size(); ++index )

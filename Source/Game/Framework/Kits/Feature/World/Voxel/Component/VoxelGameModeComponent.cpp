@@ -114,8 +114,8 @@ namespace sw
 
     bool VoxelGameModeComponent::resolveFluidBlocks()
     {
-        VoxelFluidBlocks blocks;
-        const auto       resolve = [this]( const CatalogKey<VoxelBlockDef>& key, VoxelBlockIndex& outBlock )
+        VoxelFluid::Blocks blocks;
+        const auto         resolve = [this]( const CatalogKey<VoxelBlockDef>& key, VoxelBlockIndex& outBlock )
         {
             const optional<VoxelBlockIndex> index = _pCatalog->findBlockIndex( key.key() );
             if ( index.has_value() == false )

@@ -48,12 +48,12 @@ namespace sw::editor
             }
 
             /** @brief 푼 결과를 요약합니다. 관통의 부품 번호가 범위 밖이면 빈 이름으로 둡니다. */
-            static FitCheckSummary fromResult( const FitResult& result )
+            static CharacterEditorViewModel::FitCheckSummary fromResult( const FitResult& result )
             {
-                FitCheckSummary summary;
+                CharacterEditorViewModel::FitCheckSummary summary;
                 for ( const FitPartResult& part : result._listPart )
                 {
-                    FitPartSummary row;
+                    CharacterEditorViewModel::FitCheckSummary::PartSummary row;
                     row._name             = part._name;
                     row._triangleCount    = part._triangleCount;
                     row._cutTriangleCount = part._cutTriangleCount;
@@ -68,9 +68,9 @@ namespace sw::editor
                     }
                     summary._listPart.push_back( row );
                 }
-                for ( const FitPenetration& penetration : result._report._listPenetration )
+                for ( const FitReport::Penetration& penetration : result._report._listPenetration )
                 {
-                    FitPenetrationSummary row;
+                    CharacterEditorViewModel::FitCheckSummary::PenetrationSummary row;
                     row._partA       = CharacterEditorViewModelInternal::findPartName( result, penetration._partA );
                     row._partB       = CharacterEditorViewModelInternal::findPartName( result, penetration._partB );
                     row._vertexCount = penetration._vertexCount;
@@ -177,7 +177,7 @@ namespace sw::editor
         _packRoot = packRoot;
         _packDataMessage.clear();
         const expected<void> path = GamePackDataUtil::tryMakeTypePath( packRoot, CharacterEditorPackData::kDataType, _packDataPath );
-        if ( path.has_value() == false && path.error().type() == ErrorType::NotFound )
+        if ( path.has_value() == false && path.error().type() == Error::Type::NotFound )
         {
             _packDataState = ReadResult::Missing; // 이 팩 매니페스트가 캐릭터 편집 데이터를 적지 않았다
             return;
@@ -791,8 +791,8 @@ namespace sw::editor
         // 런타임과 같은 공유 캐시의 한 벌을 읽는다(사본을 읽지 않는다).
         const shared_ptr<const AnimationSet> pAnimationSet = SharedAssetCache<AnimationSet>::load( string_view( _paths._animationSet.c_str() ) ).snapshot();
         if ( pAnimationSet == nullptr )
-            return;                                                          // 셋이 까닭을 남겼다
-        for ( const AnimationSetEntry& entry : pAnimationSet->getEntries() ) // 표는 이름순이다
+            return;                                                            // 셋이 까닭을 남겼다
+        for ( const AnimationSet::Entry& entry : pAnimationSet->getEntries() ) // 표는 이름순이다
         {
             _listClipName.push_back( hashed_string( string_view{ entry._name } ) );
         }

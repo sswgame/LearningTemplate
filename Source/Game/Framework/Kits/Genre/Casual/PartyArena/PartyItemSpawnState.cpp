@@ -36,7 +36,7 @@ namespace sw
 
     void PartyItemSpawnState::serializeState( StateIO& io )
     {
-        io.list( _listInstance, PartyItemSpawnStateInternal::kInstanceBytes, [&]( PartyItemInstance& instance )
+        io.list( _listInstance, PartyItemSpawnStateInternal::kInstanceBytes, [&]( Instance& instance )
         {
             io.value( instance._position );
             io.value( instance._itemID );
@@ -67,7 +67,7 @@ namespace sw
         // 1) 수명. 치운 것은 감독에 알려 동시 상한의 자리를 돌려준다.
         const float32 lifetime   = _pCatalog->getSettings()._lifetime.toSecondsFloat32();
         size_t        writeIndex = 0;
-        for ( PartyItemInstance& instance : _listInstance )
+        for ( Instance& instance : _listInstance )
         {
             instance._age += deltaTime;
             const bool bExpired = lifetime > 0.0f && instance._age >= lifetime;
@@ -98,9 +98,9 @@ namespace sw
     void PartyItemSpawnState::place( const SpawnEvent& spawned )
     {
         // 원판 안에 고르게 놓는다. 앞 코드가 x 에 사인 · z 에 코사인을 써서, 놓인 자리가 그대로이도록 변위의 두 성분을 바꿔 싣는다.
-        const float2      offset = _placementRandom.nextInDisk( _spawnRadius );
-        const float32     height = _pCatalog->getSettings()._height; // 감독이 낸 것이라 카탈로그가 있다
-        PartyItemInstance instance;
+        const float2  offset = _placementRandom.nextInDisk( _spawnRadius );
+        const float32 height = _pCatalog->getSettings()._height; // 감독이 낸 것이라 카탈로그가 있다
+        Instance      instance;
         instance._itemID   = spawned._entryID;
         instance._spawnID  = spawned._spawnID;
         instance._position = float3{ _center._x + offset._y, _center._y + height, _center._z + offset._x };
@@ -114,7 +114,7 @@ namespace sw
         _eventBuffer.push( event );
     }
 
-    bool PartyItemSpawnState::tryPickUp( const float3& position, float32 radius, PartyItemInstance& outItem )
+    bool PartyItemSpawnState::tryPickUp( const float3& position, float32 radius, Instance& outItem )
     {
         int32   bestIndex  = constant::invalid_index::kInt32;
         float32 bestDistSq = radius * radius;

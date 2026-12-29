@@ -92,7 +92,7 @@ namespace sw
             static int32 fillVolume( const VoxelWorld& world, int32 chunkX, int32 chunkZ, VoxelMesherVolume& outVolume )
             {
                 // 이웃 청크 아홉 개를 한 번만 찾는다([z + 1][x + 1]). 없는 청크(월드 밖 · 올라오지 않음)는 공기다.
-                const VoxelChunk* arrChunk[3][3];
+                const VoxelWorld::Chunk* arrChunk[3][3];
                 for ( int32 offsetZ = -kBorder; offsetZ <= kBorder; ++offsetZ )
                 {
                     for ( int32 offsetX = -kBorder; offsetX <= kBorder; ++offsetX )
@@ -107,17 +107,17 @@ namespace sw
                 {
                     for ( int32 localZ = -kBorder; localZ < kVoxelChunkSize + kBorder; ++localZ )
                     {
-                        const int32              neighborZ = localZ < 0 ? -kBorder : ( localZ >= kVoxelChunkSize ? kBorder : 0 );
-                        const int32              sourceZ   = localZ - neighborZ * kVoxelChunkSize;
-                        const VoxelChunk* const* arrRow    = arrChunk[neighborZ + kBorder];
-                        VoxelBlockIndex* const   pRow      = outVolume._arrBlock.data() + VoxelMesherVolume::computeIndex( -kBorder, y, localZ ); // x = -1 칸
+                        const int32                     neighborZ = localZ < 0 ? -kBorder : ( localZ >= kVoxelChunkSize ? kBorder : 0 );
+                        const int32                     sourceZ   = localZ - neighborZ * kVoxelChunkSize;
+                        const VoxelWorld::Chunk* const* arrRow    = arrChunk[neighborZ + kBorder];
+                        VoxelBlockIndex* const          pRow      = outVolume._arrBlock.data() + VoxelMesherVolume::computeIndex( -kBorder, y, localZ ); // x = -1 칸
                         if ( arrRow[0] != nullptr )
-                            pRow[0] = arrRow[0]->_listBlock[VoxelChunk::computeLocalIndex( kVoxelChunkSize - 1, y, sourceZ )];
+                            pRow[0] = arrRow[0]->_listBlock[VoxelWorld::Chunk::computeLocalIndex( kVoxelChunkSize - 1, y, sourceZ )];
                         if ( arrRow[2] != nullptr )
-                            pRow[kVoxelChunkSize + kBorder] = arrRow[2]->_listBlock[VoxelChunk::computeLocalIndex( 0, y, sourceZ )];
+                            pRow[kVoxelChunkSize + kBorder] = arrRow[2]->_listBlock[VoxelWorld::Chunk::computeLocalIndex( 0, y, sourceZ )];
                         if ( arrRow[1] == nullptr )
                             continue;
-                        const VoxelBlockIndex* const pSource = arrRow[1]->_listBlock.data() + VoxelChunk::computeLocalIndex( 0, y, sourceZ );
+                        const VoxelBlockIndex* const pSource = arrRow[1]->_listBlock.data() + VoxelWorld::Chunk::computeLocalIndex( 0, y, sourceZ );
                         bool                         bSolid  = false;
                         for ( int32 localX = 0; localX < kVoxelChunkSize; ++localX )
                         {

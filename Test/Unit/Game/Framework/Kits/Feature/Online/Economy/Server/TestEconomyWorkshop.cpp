@@ -276,7 +276,7 @@ SW_TEST_CASE( EconomyWorkshopTest, EvolutionKeepsTheNarrowerTransferRule )
     SW_EXPECT_TRUE( evolved._bBound == SW_TRUE );
     SW_EXPECT_NEAR( 60.0f, evolved._durability, 1.0e-6f );
     const LedgerAssetID cap = LedgerAssetID::parseOrEmpty( kCap );
-    LedgerItemTrace     trace;
+    LedgerStore::ItemTrace trace;
     SW_REQUIRE_TRUE( LedgerStore::readItemTrace( fixture._database, cap, trace ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( evolvedID, trace._currentID.getText() );
     SW_EXPECT_TRUE( trace._bModified == SW_TRUE );

@@ -59,7 +59,7 @@ namespace sw
     };
 
     template <>
-    struct ServiceConflictResult<LedgerResult>
+    struct ServiceCommitRunner::ConflictResult<LedgerResult>
     {
         [[nodiscard]] static LedgerResult make() { return LedgerResult::Conflict; }
     };
@@ -193,7 +193,7 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool decodeCarry( const ServiceRecord& raw, LedgerSupplyStats& inoutSupply )
+            [[nodiscard]] static bool decodeCarry( const ServiceRecord& raw, LedgerStore::SupplyStats& inoutSupply )
             {
                 LedgerCarryRecord record;
                 if ( LedgerStore::getCarryTable().decode( raw, record ) == false )
@@ -234,7 +234,7 @@ namespace sw
              */
             static ServiceStoreResult stageJournalRemoval( IServiceStoreConnection& connection, const vector<const ServiceRecord*>& listErased, ServiceTransaction& inoutTransaction )
             {
-                map<LedgerAssetID, LedgerSupplyStats> mapSupply;
+                map<LedgerAssetID, LedgerStore::SupplyStats> mapSupply;
                 for ( const ServiceRecord* pRecord : listErased )
                 {
                     LedgerJournalEntry entry;
@@ -250,7 +250,7 @@ namespace sw
                     const ServiceStoreResult read = connection.readRecord( LedgerStore::getCarryTable(), assetID.getText(), carryRecord );
                     if ( ServiceStoreResultInfo::isReadAnswered( read ) == false )
                         return read;
-                    LedgerSupplyStats total{ assetID };
+                    LedgerStore::SupplyStats total{ assetID };
                     if ( read == ServiceStoreResult::Ok && decodeCarry( carryRecord, total ) == false )
                         return ServiceStoreResult::Invalid; // 깨진 이월(표가 오류 로그를 남긴다)에 더하면 합이 틀린다 - 지우지 않고 멈춘다
                     total._issued += supply._issued;
@@ -760,7 +760,7 @@ namespace sw
         return read;
     }
 
-    ServiceStoreResult LedgerStore::readItemTrace( IServiceStoreConnection& connection, const LedgerAssetID& assetID, LedgerItemTrace& outTrace )
+    ServiceStoreResult LedgerStore::readItemTrace( IServiceStoreConnection& connection, const LedgerAssetID& assetID, ItemTrace& outTrace )
     {
         LedgerItemRecord         record;
         const ServiceStoreResult read = getItemTable().read( connection, assetID.getText(), record );
@@ -887,7 +887,7 @@ namespace sw
         return rule;
     }
 
-    void LedgerStore::addSupply( const LedgerJournalEntry& entry, map<LedgerAssetID, LedgerSupplyStats>& inoutMapSupply )
+    void LedgerStore::addSupply( const LedgerJournalEntry& entry, map<LedgerAssetID, SupplyStats>& inoutMapSupply )
     {
         for ( const LedgerPosting& posting : entry._listPosting )
         {
@@ -895,8 +895,8 @@ namespace sw
             const bool bBurned = posting._to._type == LedgerHolderType::Sink;
             if ( bIssued == false && bBurned == false )
                 continue;
-            LedgerSupplyStats& supply = inoutMapSupply[posting._assetID];
-            supply._assetID           = posting._assetID;
+            SupplyStats& supply = inoutMapSupply[posting._assetID];
+            supply._assetID     = posting._assetID;
             if ( bIssued )
                 supply._issued += posting._amount;
             if ( bBurned )
@@ -904,20 +904,20 @@ namespace sw
         }
     }
 
-    ServiceStoreResult LedgerStore::addCarriedSupply( IServiceStoreConnection& connection, map<LedgerAssetID, LedgerSupplyStats>& inoutMapSupply, int32& outUnreadableCount )
+    ServiceStoreResult LedgerStore::addCarriedSupply( IServiceStoreConnection& connection, map<LedgerAssetID, SupplyStats>& inoutMapSupply, int32& outUnreadableCount )
     {
         outUnreadableCount = 0;
         return ServiceRecordReader::visitAll( connection, getCarryTable(), "", LedgerStoreInternal::kListPageSize, [&]( const ServiceRecord& record ) -> bool
         {
             const optional<LedgerAssetID> carriedAssetID = LedgerAssetID::tryParse( record._key );
-            LedgerSupplyStats             carried{ carriedAssetID.value_or( LedgerAssetID{} ) };
+            SupplyStats                   carried{ carriedAssetID.value_or( LedgerAssetID{} ) };
             if ( carriedAssetID.has_value() == false || LedgerStoreInternal::decodeCarry( record, carried ) == false )
             {
                 ++outUnreadableCount;
                 return true;
             }
-            LedgerSupplyStats& supply = inoutMapSupply[carried._assetID];
-            supply._assetID           = carried._assetID;
+            SupplyStats& supply = inoutMapSupply[carried._assetID];
+            supply._assetID     = carried._assetID;
             supply._issued += carried._issued;
             supply._burned += carried._burned;
             return true;

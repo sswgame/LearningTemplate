@@ -317,7 +317,7 @@ namespace sw
 
     EstateResult EstateState::runJob( const EstateCatalog& catalog, const hashed_string& job, Inventory& bag, LifeSkillComponent& lifeSkill )
     {
-        const EstateJobDef* const pJob = catalog.findJob( job );
+        const EstateCatalog::JobDef* const pJob = catalog.findJob( job );
         if ( pJob == nullptr )
             return EstateResult::Unknown;
         if ( bag.hasItems( pJob->_inputs ) == false )

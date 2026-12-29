@@ -67,7 +67,7 @@ namespace
 </OfferCatalog>)",
                                                           "test" ) );
             _scheduler.initialize( _rig._server._store, 1 );
-            EconomyServiceDesc settings;
+            EconomyService::Desc settings;
             settings._policy           = makePolicy();
             settings._pScheduler       = &_scheduler;
             settings._pCurrencyCatalog = &_currencies;

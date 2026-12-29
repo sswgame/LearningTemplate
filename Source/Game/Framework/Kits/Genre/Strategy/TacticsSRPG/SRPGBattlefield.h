@@ -31,8 +31,6 @@ namespace sw
     class Archive;
     class GridReachability;
     struct SRPGCombatResult;
-    struct SRPGForecast;
-    struct SRPGStrikePreview;
 
     // 팀은 판의 int32 팀 번호다(`TeamAttitude.h` 의 `kPlayerTeam` · `kEnemyTeam`). 다른 팀끼리는 모두 적이라(`TeamAttitudeInfo::isHostileTeam`) 제3세력은 양쪽 모두와 싸운다.
     static constexpr int32 kSRPGThirdTeam = 2;
@@ -51,35 +49,6 @@ namespace sw
         CannotAct,    ///< 그 유닛의 차례가 아니거나 이미 공격했다
         OutOfRange,
         InvalidTarget,
-    };
-
-    /** @brief 전장의 유닛 하나입니다. 번호는 `addUnit` 이 반환한 슬롯이며, 격파되어도 슬롯은 남습니다. */
-    struct SRPGUnit
-    {
-        vector<const SRPGWeaponDef*> _listWeapon{}; ///< 기체 정의의 무기 순서를 따른다
-        vector<int32>                _listAmmo{};   ///< 무기마다 남은 탄이다(탄 없는 무기는 0)
-        LevelProgress                _pilotLevel{};
-        LevelProgress                _unitLevel{}; ///< 기체 레벨이다(개발 조건에 쓴다)
-        const SRPGUnitDef*           _pDef{ nullptr };
-        const SRPGPilotDef*          _pPilot{ nullptr };
-        int2                         _cell{};
-        int32                        _hp{ 0 };
-        int32                        _en{ 0 };
-        int32                        _morale{ 100 };
-        int32                        _dodge{ 0 };                                     ///< 이동 회피로 쌓인 값
-        int32                        _rosterIndex{ constant::invalid_index::kInt32 }; ///< 캠페인 명단의 슬롯이다(없으면 -1)
-        int32                        _team{ kPlayerTeam };
-        int32                        _extraActions{ 0 }; ///< 이번 차례에 격파로 얻은 추가 행동 수(`SRPGRules::_extraActionLimit` 까지)
-        uint8                        _bAlive{ SW_TRUE };
-        uint8                        _bMoved{ SW_FALSE };
-        uint8                        _bAttacked{ SW_FALSE };
-        uint8                        _bActed{ SW_FALSE };
-        uint8                        _bCommander{ SW_FALSE };
-        uint8                        _bSupportUsed{ SW_FALSE };      ///< 이번 차례에 지원 공격이나 지원 방어를 했다
-        uint8                        _bShoveUsed{ SW_FALSE };        ///< 이번 차례에 밀치기(보조 행동)를 했다
-        uint8                        _bExtraActionReady{ SW_FALSE }; ///< 방금 추가 행동을 얻었다. 그 공격을 맺는 `endUnitAction` 한 번이 차례를 넘기지 않고 이 표시를 쓴다
-
-        int32 computeStat( int32 SRPGPilotStats::* pStat ) const { return _pPilot != nullptr ? _pPilot->computeStat( pStat, _pilotLevel.getLevel() ) : 0; }
     };
 
     /** @brief `SRPGEvent` 의 종류입니다(`SRPGEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
@@ -116,6 +85,20 @@ namespace sw
         int32           _team{ kPlayerTeam };
     };
 
+    /** @brief 한 번의 타격 예측입니다. 쏘는 쪽이 -1 이면 없는 타격입니다. */
+    struct SRPGStrikePreview
+    {
+        int32 _attacker{ constant::invalid_index::kInt32 };
+        int32 _weapon{ constant::invalid_index::kInt32 };
+        int32 _defender{ constant::invalid_index::kInt32 }; ///< 실제로 맞는 쪽이다(지원 방어이면 대신 맞는 아군)
+        int32 _hit{ 0 };                                    ///< 명중률(0..100)
+        int32 _crit{ 0 };                                   ///< 크리티컬 확률(0..100)
+        int32 _damage{ 0 };                                 ///< 크리티컬이 아닐 때의 피해
+        int32 _critDamage{ 0 };
+
+        bool isValid() const { return _attacker >= 0; }
+    };
+
     /**
      * @class SRPGBattlefield
      * @brief 엔진 없이 도는 전장 상태입니다. 전투 계산은 이 클래스의 `compute*` · `execute*`(결과 형식은 `SRPGCombatResult.h`), 적 AI 는 `SRPGCommanderAI`, 승패는 `SRPGMissionRule` 이 이 클래스를 사용해 처리합니다.
@@ -126,6 +109,47 @@ namespace sw
     class SW_KIT_API SRPGBattlefield
     {
     public:
+        /** @brief 공격 전에 보여 주는 예측입니다. */
+        struct Forecast
+        {
+            vector<SRPGStrikePreview> _listSync{}; ///< 동기 공격이다(켜져 있을 때만 채운다)
+            SRPGStrikePreview         _attack{};
+            SRPGStrikePreview         _supportAttack{};
+            SRPGStrikePreview         _counter{}; ///< 방어자가 살아남을 때의 반격이다
+            int32                     _defender{ constant::invalid_index::kInt32 };
+            optional<int32>           _supportDefender{}; ///< 대신 맞는 아군이다(없으면 비어 있다)
+            SRPGWeaponStatus          _status{ SRPGWeaponStatus::InvalidTarget };
+        };
+
+        /** @brief 전장의 유닛 하나입니다. 번호는 `addUnit` 이 반환한 슬롯이며, 격파되어도 슬롯은 남습니다. */
+        struct Unit
+        {
+            vector<const SRPGWeaponDef*> _listWeapon{}; ///< 기체 정의의 무기 순서를 따른다
+            vector<int32>                _listAmmo{};   ///< 무기마다 남은 탄이다(탄 없는 무기는 0)
+            LevelProgress                _pilotLevel{};
+            LevelProgress                _unitLevel{}; ///< 기체 레벨이다(개발 조건에 쓴다)
+            const SRPGUnitDef*           _pDef{ nullptr };
+            const SRPGPilotDef*          _pPilot{ nullptr };
+            int2                         _cell{};
+            int32                        _hp{ 0 };
+            int32                        _en{ 0 };
+            int32                        _morale{ 100 };
+            int32                        _dodge{ 0 };                                     ///< 이동 회피로 쌓인 값
+            int32                        _rosterIndex{ constant::invalid_index::kInt32 }; ///< 캠페인 명단의 슬롯이다(없으면 -1)
+            int32                        _team{ kPlayerTeam };
+            int32                        _extraActions{ 0 }; ///< 이번 차례에 격파로 얻은 추가 행동 수(`SRPGRules::_extraActionLimit` 까지)
+            uint8                        _bAlive{ SW_TRUE };
+            uint8                        _bMoved{ SW_FALSE };
+            uint8                        _bAttacked{ SW_FALSE };
+            uint8                        _bActed{ SW_FALSE };
+            uint8                        _bCommander{ SW_FALSE };
+            uint8                        _bSupportUsed{ SW_FALSE };      ///< 이번 차례에 지원 공격이나 지원 방어를 했다
+            uint8                        _bShoveUsed{ SW_FALSE };        ///< 이번 차례에 밀치기(보조 행동)를 했다
+            uint8                        _bExtraActionReady{ SW_FALSE }; ///< 방금 추가 행동을 얻었다. 그 공격을 맺는 `endUnitAction` 한 번이 차례를 넘기지 않고 이 표시를 쓴다
+
+            int32 computeStat( int32 SRPGPilotStats::* pStat ) const { return _pPilot != nullptr ? _pPilot->computeStat( pStat, _pilotLevel.getLevel() ) : 0; }
+        };
+
         REFLECT_BODY();
 
         /** @brief 크기 · 기본 지형 · 시드로 전장을 엽니다. 규칙 수치는 @p catalog 의 `<Rules>` 에서만 받는다(감사 K-4). */
@@ -150,7 +174,7 @@ namespace sw
         bool canAct( int32 unitIndex ) const;
         /**
          * @brief 유닛의 행동을 끝냅니다. 페이즈의 모든 유닛이 끝났으면 다음 페이즈(또는 다음 유닛)로 넘깁니다.
-         * @details 방금 격파로 추가 행동을 얻은 유닛(`SRPGUnit::_bExtraActionReady`)은 이 호출 한 번이 차례를 넘기지 않는다 — 공격 뒤에 행동을 끝내는 호출자(디렉터 · AI)가 규칙을 다시 묻지 않는다.
+         * @details 방금 격파로 추가 행동을 얻은 유닛(`Unit::_bExtraActionReady`)은 이 호출 한 번이 차례를 넘기지 않는다 — 공격 뒤에 행동을 끝내는 호출자(디렉터 · AI)가 규칙을 다시 묻지 않는다.
          */
         void endUnitAction( int32 unitIndex );
         /** @brief 지금 페이즈를 통째로 끝냅니다(남은 유닛은 대기). 개별 행동 순이면 지금 유닛만 끝냅니다. */
@@ -180,9 +204,9 @@ namespace sw
         void collectThreatCells( int32 unitIndex, vector<int2>& outListCell ) const;
 
         // --- 무기 ---
-        const SRPGWeaponDef* findWeapon( const SRPGUnit& unit, int32 weaponIndex ) const;
+        const SRPGWeaponDef* findWeapon( const Unit& unit, int32 weaponIndex ) const;
         /** @brief EN, 탄, 기력, 이동 후 사용 조건을 확인합니다(차례와 사거리는 보지 않습니다). */
-        SRPGWeaponStatus computeWeaponStatus( const SRPGUnit& unit, int32 weaponIndex, bool bAfterMove ) const;
+        SRPGWeaponStatus computeWeaponStatus( const Unit& unit, int32 weaponIndex, bool bAfterMove ) const;
         /** @brief EN 과 탄을 소모합니다. */
         void consumeWeapon( int32 unitIndex, int32 weaponIndex );
 
@@ -212,7 +236,7 @@ namespace sw
 
         // --- 조회 ---
         /** @brief @p cell 에서 @p unit 의 가장 가까운 살아 있는 적까지의 거리입니다. 적이 없으면 -1 입니다. */
-        int32 computeNearestHostileDistance( const SRPGUnit& unit, const int2& cell ) const;
+        int32 computeNearestHostileDistance( const Unit& unit, const int2& cell ) const;
         bool  isInside( const int2& cell ) const { return _topology.isInside( cell ); }
         /** @brief 그 셀에 선 살아 있는 유닛을 반환합니다. 없으면 비어 있습니다. */
         optional<int32> findUnitAt( const int2& cell ) const;
@@ -222,13 +246,13 @@ namespace sw
         bool isBattleDecided() const;
 
         /** @brief 유닛을 고치려고 받습니다. 받는 순간 개정 번호를 올리므로 읽기만 할 때는 `findUnit` 을 씁니다. */
-        SRPGUnit*               getMutableUnit( int32 unitIndex );
-        const SRPGUnit*         findUnit( int32 unitIndex ) const;
-        const vector<SRPGUnit>& getUnits() const { return _listUnit; }
-        const SRPGRules&        getSettings() const { return _settings; }
-        DeterministicRandom32&  getRandom() { return _random; }
-        int32                   getWidth() const { return _topology._width; }
-        int32                   getHeight() const { return _topology._height; }
+        Unit*                  getMutableUnit( int32 unitIndex );
+        const Unit*            findUnit( int32 unitIndex ) const;
+        const vector<Unit>&    getUnits() const { return _listUnit; }
+        const SRPGRules&       getSettings() const { return _settings; }
+        DeterministicRandom32& getRandom() { return _random; }
+        int32                  getWidth() const { return _topology._width; }
+        int32                  getHeight() const { return _topology._height; }
         /**
          * @brief 유닛 · 지형 · 차례가 바뀔 때마다 오르는 개정 번호입니다. 같으면 `collectThreatCells` 같은 조회의 입력이 그대로라 결과를 다시 쓸 수 있습니다.
          * @details 유닛을 고치는 길은 `getMutableUnit` 과 아래 변경 함수뿐이라 그 자리에서 올린다(읽기 전용 `getUnits` 는 올리지 않는다).
@@ -248,7 +272,7 @@ namespace sw
                                          const int2& defenderCell, int32 damagePercent = kFullDamagePercent ) const;
         /** @brief @p attackerCell 로 옮겼다고 가정하고 예측합니다(AI 와 이동 전 미리 보기용). */
         SRPGWeaponStatus computeForecastFrom( int32 attackerIndex, const int2& attackerCell, int32 weaponIndex, int32 defenderIndex,
-                                              bool bAfterMove, SRPGForecast& outForecast ) const;
+                                              bool bAfterMove, Forecast& outForecast ) const;
 
         /** @brief 공격합니다. 실패하면 상태만 담고 아무것도 바꾸지 않습니다. 행동 끝내기(`endUnitAction`)는 호출하는 쪽이 합니다. */
         SRPGWeaponStatus executeAttack( int32 attackerIndex, int32 weaponIndex, int32 defenderIndex, SRPGCombatResult& outResult );
@@ -269,12 +293,12 @@ namespace sw
         /** @brief 차례가 시작된 유닛이 지원 유닛이면(`SRPGUnitDef::_supportRepair` · `_supportSupply`) 이웃한 아군의 HP · EN 을 정의의 상한까지 채웁니다. */
         void applyUnitSupport( int32 unitIndex );
         void activateNextUnit();
-        void resetUnitTurn( SRPGUnit& unit );
-        void refillUnit( SRPGUnit& unit );
+        void resetUnitTurn( Unit& unit );
+        void refillUnit( Unit& unit );
         bool isPhaseFinished() const;
         // --- 이동 ---
         /** @brief 유닛이 그 셀에 들어가는 비용을 반환합니다(지형, 이동 타입, 적성 반영). 들어갈 수 없으면 -1 이며, 다른 유닛은 고려하지 않습니다. */
-        int32 computeTerrainCost( const SRPGUnit& unit, const int2& cell ) const;
+        int32 computeTerrainCost( const Unit& unit, const int2& cell ) const;
         /** @brief 표면 원소 표에서 "불타는 중" 상태의 번호입니다. 표면 격자가 없거나 표에 그 상태가 없으면 없습니다. */
         optional<int32>    findBurningStatus() const;
         [[nodiscard]] bool setTerrain( const int2& cell, const hashed_string& terrainID );
@@ -285,9 +309,9 @@ namespace sw
         [[nodiscard]] bool    collectMapCells( int32 unitIndex, int32 weaponIndex, const int2& aimCell, vector<int2>& outListCell ) const;
         const SRPGTerrainDef* findTerrainAt( const int2& cell ) const;
         /** @brief 유닛이 그 셀에서 쓰는 적성(%)을 반환합니다. */
-        int32 computeAptitude( const SRPGUnit& unit, const int2& cell ) const;
+        int32 computeAptitude( const Unit& unit, const int2& cell ) const;
         /** @brief 지금 위치에서의 예측을 계산합니다. */
-        SRPGWeaponStatus computeForecast( int32 attackerIndex, int32 weaponIndex, int32 defenderIndex, SRPGForecast& outForecast ) const;
+        SRPGWeaponStatus computeForecast( int32 attackerIndex, int32 weaponIndex, int32 defenderIndex, Forecast& outForecast ) const;
         /** @brief 방어자가 @p attackerCell 의 공격자에게 반격할 무기(기대 피해가 가장 큰 것)를 반환합니다. 없으면 비어 있습니다. */
         optional<int32> findCounterWeapon( int32 defenderIndex, int32 attackerIndex, const int2& attackerCell ) const;
 
@@ -295,7 +319,7 @@ namespace sw
         PROPERTY( CustomSave )
         vector<const SRPGTerrainDef*> _listTerrain; ///< 셀마다의 지형이다
         PROPERTY( CustomSave )
-        vector<SRPGUnit> _listUnit;
+        vector<Unit> _listUnit;
         PROPERTY( NoSave )
         NotificationBuffer<SRPGEvent> _eventBuffer;
         PROPERTY( NoSave )

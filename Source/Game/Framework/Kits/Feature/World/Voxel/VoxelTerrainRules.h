@@ -17,7 +17,6 @@
 namespace sw
 {
     struct VoxelBlockDef;
-    struct VoxelTerrainPalette;
     struct VoxelTerrainReport;
 
     /** @brief 돌 속 광석 한 층입니다. 층들의 확률은 앞에서부터 쌓여 한 칸에 광석 하나만 고른다. */
@@ -48,6 +47,23 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Same seed, same island" )
+        /** @brief 지형 설정이 부르는 블록의 카탈로그 번호입니다(`VoxelTerrainRules::resolvePalette`). 광석은 `_listOreLayer` 와 같은 차례다. */
+        struct Palette
+        {
+            VoxelBlockIndex         _grass{ kVoxelAirBlock };
+            VoxelBlockIndex         _dirt{ kVoxelAirBlock };
+            VoxelBlockIndex         _stone{ kVoxelAirBlock };
+            VoxelBlockIndex         _sand{ kVoxelAirBlock };
+            VoxelBlockIndex         _water{ kVoxelAirBlock };
+            VoxelBlockIndex         _bedrock{ kVoxelAirBlock };
+            VoxelBlockIndex         _log{ kVoxelAirBlock };
+            VoxelBlockIndex         _leaves{ kVoxelAirBlock };
+            VoxelBlockIndex         _snow{ kVoxelAirBlock };
+            VoxelBlockIndex         _ruinWall{ kVoxelAirBlock };  ///< 구조물 확률이 0 이면 공기
+            VoxelBlockIndex         _ruinFloor{ kVoxelAirBlock }; ///< 구조물 확률이 0 이면 공기
+            vector<VoxelBlockIndex> _listOre{};
+        };
+
         uint32 _seed{ 0 };
         PROPERTY( Required )
         int32 _baseHeight{ 0 }; ///< 노이즈가 0일 때의 높이
@@ -108,7 +124,7 @@ namespace sw
         CatalogKey<VoxelBlockDef> _ruinFloorBlock{};
 
         /** @brief 설정이 부르는 블록(광석 포함)을 카탈로그 번호로 풉니다. 카탈로그에 없는 블록이 있으면 그 id 마다 오류를 남기고 비어 있습니다(공기로 건너뛰지 않는다). */
-        [[nodiscard]] static optional<VoxelTerrainPalette> resolvePalette( const VoxelBlockCatalog& catalog, const VoxelTerrainRules& settings );
+        [[nodiscard]] static optional<Palette> resolvePalette( const VoxelBlockCatalog& catalog, const VoxelTerrainRules& settings );
         // 청크 하나를 지형으로 채웁니다(생성 훅 — `VoxelWorld::setChunkGenerator`). 기둥마다 아래에서 위로 기반암, 돌, 흙을 채우고, 맨 위는 물가 2블록 안이면 모래,
         // 아니면 풀로 덮습니다. 물 높이까지는 물로 채웁니다. 이웃 청크를 읽지 않고 같은 씨앗이면 같은 블록이 나오므로, 내린 청크를 다시 올려도 같다.
         // 나무는 풀 위에 시드 해시로 서고(줄기 4~6블록과 잎 덩어리), 3블록 안의 다른 나무 자리보다 해시가 클 때만 선다 — 이웃 청크에 선 나무의 잎도 순서 없이 같은 자리에 온다.
@@ -136,22 +152,5 @@ namespace sw
         int32  _minHeight{ 0 };
         int32  _maxHeight{ 0 };
         uint32 _treeCount{ 0 }; ///< 줄기가 이 청크에 선 나무 수
-    };
-
-    /** @brief 지형 설정이 부르는 블록의 카탈로그 번호입니다(`VoxelTerrainRules::resolvePalette`). 광석은 `_listOreLayer` 와 같은 차례다. */
-    struct VoxelTerrainPalette
-    {
-        VoxelBlockIndex         _grass{ kVoxelAirBlock };
-        VoxelBlockIndex         _dirt{ kVoxelAirBlock };
-        VoxelBlockIndex         _stone{ kVoxelAirBlock };
-        VoxelBlockIndex         _sand{ kVoxelAirBlock };
-        VoxelBlockIndex         _water{ kVoxelAirBlock };
-        VoxelBlockIndex         _bedrock{ kVoxelAirBlock };
-        VoxelBlockIndex         _log{ kVoxelAirBlock };
-        VoxelBlockIndex         _leaves{ kVoxelAirBlock };
-        VoxelBlockIndex         _snow{ kVoxelAirBlock };
-        VoxelBlockIndex         _ruinWall{ kVoxelAirBlock };  ///< 구조물 확률이 0 이면 공기
-        VoxelBlockIndex         _ruinFloor{ kVoxelAirBlock }; ///< 구조물 확률이 0 이면 공기
-        vector<VoxelBlockIndex> _listOre{};
     };
 } // namespace sw

@@ -66,9 +66,9 @@ namespace sw
         _defense.pressGuard( _pCatalog->getRules()._defense );
     }
 
-    MetroidvaniaHitResult MetroidvaniaCombatant::receiveAttack( float32 damage, float32 poiseDamage, int32 attackerID, float32 facingDot )
+    MetroidvaniaCombatant::HitResult MetroidvaniaCombatant::receiveAttack( float32 damage, float32 poiseDamage, int32 attackerID, float32 facingDot )
     {
-        MetroidvaniaHitResult result;
+        HitResult result;
         // 죽었거나 무적(시간 · 면역)이면 맞은 것이 아니다 — 가드 스태미나를 쓰거나 패리 창을 열거나 맞음 연출을 낼 결과를 주지 않는다.
         const bool bNothingHappens = _healthStateMachine.isAlive() == false || _healthStateMachine.shouldIgnoreDamage();
         if ( bNothingHappens )
@@ -77,7 +77,7 @@ namespace sw
             return result;
         }
         // 음수 · NaN 피해는 없는 피해로 친다.
-        DefenseAttack attack;
+        DefenseState::Attack attack;
         attack._damage    = damage > 0.0f ? damage : 0.0f;
         attack._facingDot = facingDot;
         poiseDamage       = poiseDamage > 0.0f ? poiseDamage : 0.0f;
@@ -85,10 +85,10 @@ namespace sw
         result._defense = _defense.resolve( _pCatalog->getRules()._defense, attack, &_stamina );
         if ( result._defense._type == DefenseType::Parried )
             return result;
-        const HealthDamageResult damageResult = _healthStateMachine.applyDamage( attack._damage * _damageTakenScale * result._defense._damageScale,
-                                                                                 poiseDamage * result._defense._poiseScale, attackerID );
-        result._healthDamage                  = damageResult._healthDamage;
-        result._bStaggered                    = damageResult._bPoiseBroken;
+        const HealthStateMachine::DamageResult damageResult = _healthStateMachine.applyDamage( attack._damage * _damageTakenScale * result._defense._damageScale,
+                                                                                               poiseDamage * result._defense._poiseScale, attackerID );
+        result._healthDamage                                = damageResult._healthDamage;
+        result._bStaggered                                  = damageResult._bPoiseBroken;
         return result;
     }
 

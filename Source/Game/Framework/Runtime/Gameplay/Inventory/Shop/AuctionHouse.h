@@ -23,47 +23,6 @@ namespace sw
     class ItemCatalog;
     class Wallet;
 
-    /** @brief 거래소의 규칙입니다. */
-    struct AuctionRules
-    {
-        hashed_string _currency{};
-        int32         _maxListingsPerSeller{ 1 };
-        int32         _durationDays{ 1 };
-        int32         _depositPercent{ 0 };    ///< 시작가에 대한 보증금(0..100). 팔리면 돌려주고 유찰 · 취소면 가진다
-        int32         _commissionPercent{ 0 }; ///< 낙찰가에서 떼는 수수료(0..100)
-        int32         _minRaisePercent{ 5 };   ///< 다음 입찰이 지금 입찰보다 높아야 하는 비율
-        int32         _historyLimit{ 0 };      ///< 남기는 체결 기록 수
-    };
-
-    /** @brief 올린 물건 하나입니다. */
-    struct AuctionListing
-    {
-        InventorySlot _piece{};
-        hashed_string _seller{};
-        hashed_string _bidder{}; ///< 비면 아직 입찰이 없다
-        int64         _startPrice{ 0 };
-        int64         _buyoutPrice{ 0 }; ///< 0 이면 즉시 구매가 없다
-        int64         _bid{ 0 };
-        int64         _deposit{ 0 };
-        int32         _id{ 0 };
-        int32         _daysLeft{ 0 };
-    };
-
-    /** @brief 거래소가 주인에게 보낸 돈 · 물건 하나입니다. */
-    struct AuctionMail
-    {
-        InventorySlot _piece{}; ///< 비면 돈만 있다
-        hashed_string _owner{};
-        int64         _money{ 0 };
-    };
-
-    /** @brief 체결 기록 하나입니다(시세). */
-    struct AuctionSale
-    {
-        hashed_string _itemID{};
-        int64         _unitPrice{ 0 };
-    };
-
     /**
      * @class AuctionHouse
      * @brief 거래소 하나입니다. 카탈로그는 빌립니다.
@@ -71,11 +30,37 @@ namespace sw
     class SW_GAME_API AuctionHouse
     {
     public:
+        /** @brief 거래소의 규칙입니다. */
+        struct Rules
+        {
+            hashed_string _currency{};
+            int32         _maxListingsPerSeller{ 1 };
+            int32         _durationDays{ 1 };
+            int32         _depositPercent{ 0 };    ///< 시작가에 대한 보증금(0..100). 팔리면 돌려주고 유찰 · 취소면 가진다
+            int32         _commissionPercent{ 0 }; ///< 낙찰가에서 떼는 수수료(0..100)
+            int32         _minRaisePercent{ 5 };   ///< 다음 입찰이 지금 입찰보다 높아야 하는 비율
+            int32         _historyLimit{ 0 };      ///< 남기는 체결 기록 수
+        };
+
+        /** @brief 올린 물건 하나입니다. */
+        struct Listing
+        {
+            InventorySlot _piece{};
+            hashed_string _seller{};
+            hashed_string _bidder{}; ///< 비면 아직 입찰이 없다
+            int64         _startPrice{ 0 };
+            int64         _buyoutPrice{ 0 }; ///< 0 이면 즉시 구매가 없다
+            int64         _bid{ 0 };
+            int64         _deposit{ 0 };
+            int32         _id{ 0 };
+            int32         _daysLeft{ 0 };
+        };
+
         static constexpr StateFormatDesc kStateFormat{ "AUCT" };
         /** @brief 값의 상한입니다(비율 셈이 int64 를 넘지 않게). */
         static constexpr int64 kMaxPrice = 1000000000000;
 
-        AuctionHouse( const ItemCatalog& catalog, const AuctionRules& rules );
+        AuctionHouse( const ItemCatalog& catalog, const Rules& rules );
 
         /** @brief 가방의 물건을 올립니다. 보증금은 @p wallet 에서 냅니다. */
         MarketResult list( const hashed_string& seller, Inventory& bag, Wallet& wallet, int32 bagSlot, int32 count, int64 startPrice, int64 buyoutPrice, int32* pOutListingID = nullptr );
@@ -88,28 +73,43 @@ namespace sw
         /** @brief @p owner 의 우편을 받습니다. 가방에 안 들어가는 우편부터는 남기고 `NoRoom` 입니다. */
         MarketResult claim( const hashed_string& owner, Wallet& wallet, Inventory& bag );
 
-        const vector<AuctionListing>& getListings() const { return _listListing; }
-        int32                         countMail( const hashed_string& owner ) const;
+        const vector<Listing>& getListings() const { return _listListing; }
+        int32                  countMail( const hashed_string& owner ) const;
         /** @brief 그 아이템의 가장 싼 즉시 구매가입니다. 없으면 0 입니다(검색 · 시세 비교). */
         int64 findCheapestBuyout( const hashed_string& itemID ) const;
         /** @brief 체결 기록의 평균 단가입니다. 기록이 없으면 0 입니다. */
         int64 computeAveragePrice( const hashed_string& itemID ) const;
         /** @brief 다음 입찰의 하한입니다. */
-        int64 computeMinBid( const AuctionListing& listing ) const;
+        int64 computeMinBid( const Listing& listing ) const;
 
         SW_DECLARE_STATE_IO();
 
     private:
-        void settle( const AuctionListing& listing );
+        /** @brief 거래소가 주인에게 보낸 돈 · 물건 하나입니다. */
+        struct Mail
+        {
+            InventorySlot _piece{}; ///< 비면 돈만 있다
+            hashed_string _owner{};
+            int64         _money{ 0 };
+        };
+
+        /** @brief 체결 기록 하나입니다(시세). */
+        struct Sale
+        {
+            hashed_string _itemID{};
+            int64         _unitPrice{ 0 };
+        };
+
+        void settle( const Listing& listing );
         void addMoneyMail( const hashed_string& owner, int64 money );
         void addItemMail( const hashed_string& owner, const InventorySlot& piece );
 
     private:
-        vector<AuctionListing> _listListing;
-        vector<AuctionMail>    _listMail;
-        vector<AuctionSale>    _listSale;
-        AuctionRules           _rules;
-        const ItemCatalog*     _pCatalog;
-        int32                  _nextID;
+        vector<Listing>    _listListing;
+        vector<Mail>       _listMail;
+        vector<Sale>       _listSale;
+        Rules              _rules;
+        const ItemCatalog* _pCatalog;
+        int32              _nextID;
     };
 } // namespace sw

@@ -71,7 +71,7 @@ SW_TEST_CASE( ServiceMailTest, RewardMailIsSentOnce )
     SW_EXPECT_EQUAL( kRecipient, recipient );
     sw::ServiceRecord stored;
     SW_REQUIRE_TRUE( database.readRecord( sw::ServiceMailStore::getMailTable(), mailKey, stored ) == sw::ServiceStoreResult::Ok );
-    sw::ServiceMailRecord record;
+    sw::ServiceMailStore::Record record;
     SW_REQUIRE_TRUE( sw::ServiceMailStore::decodeRecord( stored, record ) );
     SW_EXPECT_EQUAL( reward._titleKey, record._message._titleKey );
     SW_REQUIRE_EQUAL( size_t( 1 ), record._message._listAttachment.size() );
@@ -109,7 +109,7 @@ SW_TEST_CASE( ServiceMailTest, RewriteKeepsUnknownProperties )
 
     sw::ServiceRecord raw;
     SW_REQUIRE_TRUE( database.readRecord( sw::ServiceMailStore::getMailTable(), "mail/1", raw ) == sw::ServiceStoreResult::Ok );
-    sw::ServiceMailRecord record;
+    sw::ServiceMailStore::Record record;
     SW_REQUIRE_TRUE( sw::ServiceMailStore::decodeRecord( raw, record ) );
     record._state = sw::ServiceMailState::Read;
     sw::ServiceTransaction rewrite;
@@ -222,7 +222,7 @@ SW_TEST_CASE( ServiceMailTest, SentRecordExpiresByRetentionRule )
     SW_REQUIRE_TRUE( database.commit( broken ) == sw::ServiceStoreResult::Ok );
 
     sw::ServiceTTLRule        rule = sw::ServiceMailStore::makeSentTTLRule( kRetention ); // 운영과 같은 TTL 색인 규칙
-    sw::ServiceTTLSweepReport report;
+    sw::ServiceTTLRule::SweepReport report;
     SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, kNow + kRetention - sw::Duration::fromMilliseconds( 1 ), 64, 64, report ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, database.countRecords( sw::ServiceMailStore::getSentTable() ) );
     sw::string again;

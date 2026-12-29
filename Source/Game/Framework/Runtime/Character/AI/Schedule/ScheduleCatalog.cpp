@@ -334,7 +334,7 @@ namespace sw
         }
         if ( npc._idleActivity.empty() )
             npc._idleActivity = hashed_string( "StayHome" ); // 적지 않으면 집에 머문다
-        const ScheduleActivityDef* pIdle = getActivityRegistry().findActivity( npc._idleActivity );
+        const ScheduleActivityRegistry::Def* pIdle = getActivityRegistry().findActivity( npc._idleActivity );
         if ( pIdle == nullptr || pIdle->_target._bGoesToPlace )
         {
             context.addError( "ScheduleCatalog.NpcIdleActivityNot", "npc '%#' has idle activity '%#' that is not a home activity - the catalog does not load", pID, npc._idleActivity.c_str() );
@@ -413,8 +413,8 @@ namespace sw
         }
 
         // 모르는 활동 · 장소는 로드 실패다(활동은 `validateActivityNames`, 장소는 참조 표가 남긴다) — 여기서는 그 칸만 빼고 다시 알리지 않는다.
-        const ScheduleActivityDef* pActivity     = getActivityRegistry().findActivity( outBlock._activity );
-        const bool                 bUnknownPlace = outBlock._place.empty() == false && findPlace( outBlock._place ) == nullptr;
+        const ScheduleActivityRegistry::Def* pActivity     = getActivityRegistry().findActivity( outBlock._activity );
+        const bool                           bUnknownPlace = outBlock._place.empty() == false && findPlace( outBlock._place ) == nullptr;
         if ( pActivity == nullptr || bUnknownPlace )
             return false;
 

@@ -32,9 +32,9 @@ namespace
         return document.parse( pXML ) && rules.load( document.getRoot( "Defense" ), context );
     }
 
-    DefenseAttack makeAttack( float32 damage, AttackHeight height = AttackHeight::Mid )
+    DefenseState::Attack makeAttack( float32 damage, AttackHeight height = AttackHeight::Mid )
     {
-        DefenseAttack attack;
+        DefenseState::Attack attack;
         attack._damage = damage;
         attack._height = height;
         return attack;
@@ -80,12 +80,12 @@ SW_TEST_CASE( DefenseStateTest, FacingUnblockableAndHeight )
     DefenseState defense;
     defense.setStance( DefenseStance::Standing );
 
-    DefenseAttack behind = makeAttack( 1.0f );
+    DefenseState::Attack behind = makeAttack( 1.0f );
     behind._facingDot    = -1.0f;
     defense.pressGuard( rules );
     SW_EXPECT_TRUE( defense.resolve( rules, behind, nullptr )._type == DefenseType::Hit );
 
-    DefenseAttack unblockable = makeAttack( 1.0f );
+    DefenseState::Attack unblockable = makeAttack( 1.0f );
     unblockable._bUnblockable = SW_TRUE;
     DefenseState guarding;
     guarding.setStance( DefenseStance::Standing );
@@ -176,7 +176,7 @@ SW_TEST_CASE( DefenseStateTest, DirectionalGuardNeedsTheSameSide )
     defense.setStance( DefenseStance::Standing );
     defense.setGuardDirection( AttackDirection::Left );
 
-    DefenseAttack attack = makeAttack( 4.0f );
+    DefenseState::Attack attack = makeAttack( 4.0f );
     attack._direction    = AttackDirection::Right;
     defense.pressGuard( rules );
     SW_EXPECT_TRUE( defense.resolve( rules, attack, nullptr )._type == DefenseType::Hit );

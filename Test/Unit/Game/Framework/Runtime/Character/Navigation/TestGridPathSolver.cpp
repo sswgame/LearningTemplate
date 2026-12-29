@@ -43,7 +43,7 @@ SW_TEST_CASE( GridPathSolverTest, QueuedPathsMatchSynchronousPaths )
     {
         const sw::float3 from{ 0.5f + static_cast<float32>( index % 5 ), 0.0f, 0.5f + static_cast<float32>( index % 11 ) };
         const sw::float3 target{ 11.5f - static_cast<float32>( index % 4 ), 0.0f, 11.5f - static_cast<float32>( index % 7 ) };
-        sw::GridPathJob  job;
+        sw::GridPathSolver::Job job;
         job._from   = from;
         job._target = target;
         listFrom.push_back( from );
@@ -56,7 +56,7 @@ SW_TEST_CASE( GridPathSolverTest, QueuedPathsMatchSynchronousPaths )
     sw::GridPathfinder pathfinder;
     for ( size_t index = 0; index < listHandle.size(); ++index )
     {
-        sw::GridPathJob job;
+        sw::GridPathSolver::Job job;
         SW_REQUIRE_TRUE( queue.takeResult( listHandle[index], job ) == sw::AsyncLoadState::Ready );
         sw::vector<sw::float3>   listExpected;
         const sw::GridPathResult expected = sw::NavAgent::planPath( grid, pathfinder, listFrom[index], listTarget[index], listExpected );
@@ -79,13 +79,13 @@ SW_TEST_CASE( GridPathSolverTest, BlockedStartReportsNoPath )
     SW_REQUIRE_TRUE( makeWalledGrid( grid ) );
     sw::GridPathSolver                       solver{ grid };
     sw::PathRequestQueue<sw::GridPathSolver> queue{ solver };
-    sw::GridPathJob                          request;
+    sw::GridPathSolver::Job                  request;
     request._from                                           = sw::float3{ 6.5f, 0.0f, 6.5f }; // 벽 칸
     request._target                                         = sw::float3{ 0.5f, 0.0f, 0.5f };
     sw::PathRequestQueue<sw::GridPathSolver>::Handle handle = queue.request( std::move( request ) );
     queue.launch( "Test", nullptr, sw::PathRequestQueue<sw::GridPathSolver>::kNoLaunchLimit );
     (void)queue.complete();
-    sw::GridPathJob job;
+    sw::GridPathSolver::Job job;
     SW_REQUIRE_TRUE( queue.takeResult( handle, job ) == sw::AsyncLoadState::Ready );
     SW_EXPECT_TRUE( job._result == sw::GridPathResult::InvalidStart );
     SW_EXPECT_TRUE( job._listPoint.empty() );

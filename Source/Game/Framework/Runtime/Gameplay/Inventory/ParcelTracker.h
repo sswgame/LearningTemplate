@@ -42,31 +42,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 택배 요금 · 시간 규칙입니다. */
-    struct DeliveryRules
-    {
-        hashed_string _currency{};
-        int64         _baseFee{ 0 };
-        int64         _feePerDistance{ 0 };
-        int32         _distancePerDay{ 1 };     ///< 하루에 가는 거리(1 이상)
-        int32         _unlinkedMultiplier{ 3 }; ///< 거점이 이어지지 않은 곳의 요금 배율(1 이상)
-        int32         _holdDays{ 7 };           ///< 도착한 소포를 안 받고 두는 날. 지나면 보낸 곳으로 반송한다
-    };
-
-    /** @brief 소포 하나입니다. */
-    struct DeliveryParcel
-    {
-        vector<InventorySlot> _listPiece{};
-        hashed_string         _origin{};
-        hashed_string         _destination{};
-        int64                 _feeDue{ 0 }; ///< 착불이면 받는 쪽이 낼 요금, 아니면 0
-        int32                 _id{ 0 };
-        int32                 _travelDays{ 0 }; ///< 편도 날 수
-        int32                 _daysLeft{ 0 };   ///< 0 이면 도착해 받기를 기다린다
-        int32                 _daysWaiting{ 0 };
-        uint8                 _bReturned{ SW_FALSE }; ///< 반송 중 · 반송 도착이다. 반송된 소포는 다시 반송하지 않는다(잃지 않는다)
-    };
-
     /**
      * @class ParcelTracker
      * @brief 부친 소포의 목록입니다.
@@ -74,6 +49,31 @@ namespace sw
     class SW_GAME_API ParcelTracker
     {
     public:
+        /** @brief 택배 요금 · 시간 규칙입니다. */
+        struct DeliveryRules
+        {
+            hashed_string _currency{};
+            int64         _baseFee{ 0 };
+            int64         _feePerDistance{ 0 };
+            int32         _distancePerDay{ 1 };     ///< 하루에 가는 거리(1 이상)
+            int32         _unlinkedMultiplier{ 3 }; ///< 거점이 이어지지 않은 곳의 요금 배율(1 이상)
+            int32         _holdDays{ 7 };           ///< 도착한 소포를 안 받고 두는 날. 지나면 보낸 곳으로 반송한다
+        };
+
+        /** @brief 소포 하나입니다. */
+        struct DeliveryParcel
+        {
+            vector<InventorySlot> _listPiece{};
+            hashed_string         _origin{};
+            hashed_string         _destination{};
+            int64                 _feeDue{ 0 }; ///< 착불이면 받는 쪽이 낼 요금, 아니면 0
+            int32                 _id{ 0 };
+            int32                 _travelDays{ 0 }; ///< 편도 날 수
+            int32                 _daysLeft{ 0 };   ///< 0 이면 도착해 받기를 기다린다
+            int32                 _daysWaiting{ 0 };
+            uint8                 _bReturned{ SW_FALSE }; ///< 반송 중 · 반송 도착이다. 반송된 소포는 다시 반송하지 않는다(잃지 않는다)
+        };
+
         static constexpr StateFormatDesc kStateFormat{ "DLVB" };
 
         explicit ParcelTracker( const DeliveryRules& rates );
@@ -115,17 +115,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 배달 의뢰 하나의 조건입니다. */
-    struct DeliveryJobDef
-    {
-        hashed_string _destination{};
-        hashed_string _currency{};
-        int64         _reward{ 0 };
-        int32         _daysLimit{ 1 };
-        float32       _fragility{ 1.0f }; ///< 충격 1 이 화물 상태를 깎는 비율
-        float32       _distance{ 0.0f };  ///< 도착지까지 거리(m). 0 이면 맡는 즉시 도착해 있다
-    };
-
     /** @brief 화물을 싣고 가는 쪽(동료 · 수레)입니다. 이름이 비면 아직 싣지 않은 것입니다. */
     struct DeliveryCarrierDef
     {
@@ -142,11 +131,22 @@ namespace sw
     class SW_GAME_API DeliveryContract
     {
     public:
+        /** @brief 배달 의뢰 하나의 조건입니다. */
+        struct JobDef
+        {
+            hashed_string _destination{};
+            hashed_string _currency{};
+            int64         _reward{ 0 };
+            int32         _daysLimit{ 1 };
+            float32       _fragility{ 1.0f }; ///< 충격 1 이 화물 상태를 깎는 비율
+            float32       _distance{ 0.0f };  ///< 도착지까지 거리(m). 0 이면 맡는 즉시 도착해 있다
+        };
+
         static constexpr StateFormatDesc kStateFormat{ "DLVJ" };
 
         DeliveryContract();
 
-        DeliveryResult accept( const DeliveryJobDef& job );
+        DeliveryResult accept( const JobDef& job );
         /** @brief 화물이 받은 충격입니다(부딪힘 · 떨어짐). 음수 · 유한하지 않은 값은 버립니다. */
         void damage( float32 impact );
         /** @brief 화물을 @p carrier 에 싣습니다. 의뢰가 없으면 `NoContract`, 이미 실었으면 `Busy`, 이름 없는 운반자는 `NotOwned` 입니다. */
@@ -160,12 +160,12 @@ namespace sw
         /** @brief @p place 에 넘깁니다. 성공 · 기한 지남 · 다 상함은 의뢰를 끝내고, `NotHere` · 가는 중(`InTransit`)은 남깁니다. @p outPaid 는 성공했을 때 낸 보수입니다. */
         DeliveryResult complete( const hashed_string& place, Wallet& wallet, int64& outPaid );
 
-        bool                  isActive() const { return _bActive == SW_TRUE; }
-        float32               getCondition() const { return _condition; }
-        int32                 getDaysLeft() const { return _daysLeft; }
-        const DeliveryJobDef& getJob() const { return _job; }
-        DeliveryMovement      getMovement() const { return _movement; }
-        bool                  isLoaded() const { return isActive() && _carrier._name.empty() == false; }
+        bool             isActive() const { return _bActive == SW_TRUE; }
+        float32          getCondition() const { return _condition; }
+        int32            getDaysLeft() const { return _daysLeft; }
+        const JobDef&    getJob() const { return _job; }
+        DeliveryMovement getMovement() const { return _movement; }
+        bool             isLoaded() const { return isActive() && _carrier._name.empty() == false; }
         /** @brief 실은 쪽입니다. 싣지 않았으면 이름이 빕니다. */
         const DeliveryCarrierDef& getCarrier() const { return _carrier; }
         /** @brief 간 거리의 비율(0 ~ 1)입니다. 의뢰가 없으면 0 입니다. */
@@ -174,7 +174,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        DeliveryJobDef     _job;
+        JobDef             _job;
         DeliveryCarrierDef _carrier;
         float32            _condition;
         float32            _travelled;

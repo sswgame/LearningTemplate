@@ -245,7 +245,7 @@ namespace sw
         CameraManagerComponent* pCameraManager = CameraManagerComponent::findForPlayer( *pManager, _localPlayerIndex );
         if ( pCameraManager == nullptr )
             return;
-        CameraPendingView view;
+        CameraManagerComponent::PendingView view;
         view._camera       = pTarget->getHandle();
         view._secondsUntil = signal._secondsUntil;
         _pendingView       = pCameraManager->setPendingView( view );

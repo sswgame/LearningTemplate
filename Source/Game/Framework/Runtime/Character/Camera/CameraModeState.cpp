@@ -307,8 +307,8 @@ namespace sw
                 if ( inoutState._dollyPath.isValid() )
                 {
                     // 레일 점은 데이터가 적은 절대 자리다 — 곡선은 절대로 두고 대상을 옮겨 찾는다.
-                    const SplineSample nearest = inoutState._dollyPath.findClosest( target._worldOrigin.toAbsolute( inoutRig._focus ) );
-                    inoutPose._position        = target._worldOrigin.toLocal( inoutState._dollyPath.sampleAtDistance( nearest._distance + def._dolly._pathOffset )._position );
+                    const SplinePath::Sample nearest = inoutState._dollyPath.findClosest( target._worldOrigin.toAbsolute( inoutRig._focus ) );
+                    inoutPose._position              = target._worldOrigin.toLocal( inoutState._dollyPath.sampleAtDistance( nearest._distance + def._dolly._pathOffset )._position );
                 }
                 else
                 {

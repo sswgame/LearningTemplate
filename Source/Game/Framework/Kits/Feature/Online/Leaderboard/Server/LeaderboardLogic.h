@@ -57,15 +57,6 @@ namespace sw
     struct LeaderboardSeasonResultRecord;
     struct LeaderboardValueRecord;
 
-    /** @brief 빌려 쓰는 객체들입니다. */
-    struct LeaderboardLogicDependencies
-    {
-        ServiceStore*            _pStore{ nullptr };     ///< 필수
-        CacheStoreRouter*        _pRouter{ nullptr };    ///< 필수이다. 순위에 쓴다
-        ServiceScheduler*        _pScheduler{ nullptr }; ///< 필수이다. 시즌 정산 작업을 등록할 예약 테이블이다
-        const IAccountNameIndex* _pNameIndex{ nullptr }; ///< 이름 없이 낸 점수(게임 서버의 제출 — 이 프로세스에 로그인하지 않은 계정)의 표시 이름을 저장소에서 찾는다. null 이면 빈 이름으로 남는다
-    };
-
     /** @brief 요청 종류입니다. 완료가 어느 요청의 것인지 나타냅니다. */
     ENUM()
     enum class LeaderboardOperation : uint8
@@ -99,22 +90,6 @@ namespace sw
         LeaderboardOperation        _operation{ LeaderboardOperation::Submit };
     };
 
-    /**
-     * @brief 등록한 보드입니다. 정의에 저장소 키 칸으로 검사한 보드 id(`_keyID`)를 붙인다.
-     * @details 키를 만드는 곳마다 `tryMake` 의 실패 분기를 두지 않으려고 `registerBoard` 에서 한 번 검사한다. 정의(`LeaderboardDef`)는 클라이언트와 함께 쓰는 키트 형식이라 저장소 형식을 넣지 않고 서버가 여기서 붙인다.
-     */
-    struct LeaderboardBoard : LeaderboardDef
-    {
-        ServiceKeySegment _keyID{};
-    };
-
-    /** @brief 계정 하나의 점수입니다. 다시 채우기와 정산에서 씁니다. */
-    struct LeaderboardScoreRow
-    {
-        AccountID _accountID{ kInvalidAccountID };
-        int64     _score{ 0 };
-    };
-
     /** @brief 업적 달성 하나입니다. 서버가 알림으로 보냅니다. */
     struct AchievementUnlock
     {
@@ -131,6 +106,31 @@ namespace sw
     class SW_KIT_SERVER_API LeaderboardLogic final : public IAccountStatSource
     {
     public:
+        /** @brief 빌려 쓰는 객체들입니다. */
+        struct Dependencies
+        {
+            ServiceStore*            _pStore{ nullptr };     ///< 필수
+            CacheStoreRouter*        _pRouter{ nullptr };    ///< 필수이다. 순위에 쓴다
+            ServiceScheduler*        _pScheduler{ nullptr }; ///< 필수이다. 시즌 정산 작업을 등록할 예약 테이블이다
+            const IAccountNameIndex* _pNameIndex{ nullptr }; ///< 이름 없이 낸 점수(게임 서버의 제출 — 이 프로세스에 로그인하지 않은 계정)의 표시 이름을 저장소에서 찾는다. null 이면 빈 이름으로 남는다
+        };
+
+        /**
+         * @brief 등록한 보드입니다. 정의에 저장소 키 칸으로 검사한 보드 id(`_keyID`)를 붙인다.
+         * @details 키를 만드는 곳마다 `tryMake` 의 실패 분기를 두지 않으려고 `registerBoard` 에서 한 번 검사한다. 정의(`LeaderboardDef`)는 클라이언트와 함께 쓰는 키트 형식이라 저장소 형식을 넣지 않고 서버가 여기서 붙인다.
+         */
+        struct Board : LeaderboardDef
+        {
+            ServiceKeySegment _keyID{};
+        };
+
+        /** @brief 계정 하나의 점수입니다. 다시 채우기와 정산에서 씁니다. */
+        struct ScoreRow
+        {
+            AccountID _accountID{ kInvalidAccountID };
+            int64     _score{ 0 };
+        };
+
         static const ServiceRecordTable<LeaderboardValueRecord>&        getAchievementTable();        ///< "lb_achievement" 이다
         static const ServiceRecordTable<LeaderboardSeasonResultRecord>& getSeasonResultTable();       ///< "lb_season_result" 이다
         static const ServiceIndexTable&                                 getSeasonResultExpiryTable(); ///< "lb_season_result_expiry" 이다
@@ -144,13 +144,13 @@ namespace sw
         LeaderboardLogic( const LeaderboardLogic& )            = delete;
         LeaderboardLogic& operator=( const LeaderboardLogic& ) = delete;
 
-        void initialize( const LeaderboardLogicDependencies& dependencies );
+        void initialize( const Dependencies& dependencies );
         /** @brief 기다리는 캐시 요청을 취소하고 메모리를 비웁니다. 맡긴 저장소 작업은 호출하는 쪽이 먼저 회수합니다. */
         void shutdown();
 
         /** @brief 보드를 등록합니다. 기동할 때 게임 데이터로 부르며, 규칙에 맞지 않으면 false 를 반환합니다. 통계에 연결된 보드는 Sum 일 수 없습니다(통계의 누적값을 또 더한다). */
-        [[nodiscard]] bool      registerBoard( const LeaderboardDef& definition );
-        const LeaderboardBoard* findBoard( string_view boardID ) const;
+        [[nodiscard]] bool registerBoard( const LeaderboardDef& definition );
+        const Board*       findBoard( string_view boardID ) const;
         /** @brief 지난 기간 점수를 남기는 기간입니다. 키트 조립이 보존 규칙과 같은 값을 넣습니다(탈퇴 정리가 지울 기간을 정한다). */
         void setPastScoreRetention( Duration retention ) { _pastScoreRetention = retention; }
         /**
@@ -234,16 +234,16 @@ namespace sw
         void applyScoreWrite( const string& boardID, uint64 periodID, AccountID accountID, const string& displayName, int64 finalScore, bool bApplied,
                               LeaderboardServiceResult result, uint64 requestTag, LeaderboardOperation operation, UnixMilliseconds now );
         void applyStatCache( AccountID accountID, bool bReadOk, ServiceStoreCompletion completion, vector<LeaderboardStat> listStat );
-        void applyRebuildRead( const string& rankKey, const vector<LeaderboardScoreRow>& listScore, bool bReadOk );
+        void applyRebuildRead( const string& rankKey, const vector<ScoreRow>& listScore, bool bReadOk );
         void applyAchievementUnlock( AccountID accountID, const UnlockedAchievement& achievement, bool bUnlocked );
         /** @brief 정산의 순위 읽기가 끝났습니다. 순위대로 정렬한 점수를 받아 첫 페이지를 맡깁니다. */
-        void applySettlementRanking( uint64 settlementID, bool bReadOk, vector<LeaderboardScoreRow>&& listRanked );
+        void applySettlementRanking( uint64 settlementID, bool bReadOk, vector<ScoreRow>&& listRanked );
         /** @brief 정산 페이지 하나가 끝났습니다. 다 썼으면 다음 페이지를, 실패했거나 끝이면 정산을 마칩니다. */
         void applySettlementPage( uint64 settlementID, bool bCommitted );
 
         struct PendingRead
         {
-            ServiceKeySegment    _boardID{}; ///< 등록한 보드의 키 칸(`LeaderboardBoard::_keyID`). 보드를 찾지 못한 요청은 비어 있다
+            ServiceKeySegment    _boardID{}; ///< 등록한 보드의 키 칸(`Board::_keyID`). 보드를 찾지 못한 요청은 비어 있다
             AccountID            _accountID{ kInvalidAccountID };
             uint64               _periodID{ 0 };
             uint64               _requestTag{ 0 };
@@ -275,13 +275,13 @@ namespace sw
          */
         struct SettlementProgress
         {
-            vector<LeaderboardScoreRow> _listRanked{};
-            LeaderboardBoard            _board{};
-            LeaderboardSeason           _season{};
-            string                      _jobID{}; ///< 예약 작업에서 왔으면 그 id, 직접 부른 정산이면 빈 글
-            SettlementDelegate          _onDone{};
-            UnixMilliseconds            _now{ 0 };
-            size_t                      _nextIndex{ 0 }; ///< 다음 페이지의 첫 사람(0 부터, 순위 - 1)
+            vector<ScoreRow>   _listRanked{};
+            Board              _board{};
+            LeaderboardSeason  _season{};
+            string             _jobID{}; ///< 예약 작업에서 왔으면 그 id, 직접 부른 정산이면 빈 글
+            SettlementDelegate _onDone{};
+            UnixMilliseconds   _now{ 0 };
+            size_t             _nextIndex{ 0 }; ///< 다음 페이지의 첫 사람(0 부터, 순위 - 1)
         };
 
         /** @brief 보드 @p boardID 의 지금 기간 순위 읽기 @p read 를 시작합니다. 모르는 보드는 UnknownBoard, 범위 밖 요청(@p bInRange 가 false)은 잘못된 요청으로 끝납니다. */
@@ -298,7 +298,7 @@ namespace sw
         /** @brief 점수 · 통계 쓰기 일 하나를 맡깁니다. 완료가 `applyScoreWrite` 로 간다. */
         void submitWrite( LeaderboardWriteInput input, const string& boardID, AccountID accountID, uint64 periodID, uint64 requestTag, LeaderboardOperation operation );
         /** @brief 정산 하나를 시작합니다. 순위 읽기 일을 맡깁니다. */
-        void startSettlement( const LeaderboardBoard& board, const LeaderboardSeason& season, string jobID, UnixMilliseconds now, const SettlementDelegate& onDone );
+        void startSettlement( const Board& board, const LeaderboardSeason& season, string jobID, UnixMilliseconds now, const SettlementDelegate& onDone );
         /** @brief 다음 페이지를 맡기거나, 남은 사람이 없으면 성공으로 마칩니다. */
         void submitNextSettlementPage( uint64 settlementID );
         /** @brief 정산을 마치고 예약 작업과 완료 델리게이트에 알립니다. */
@@ -318,31 +318,31 @@ namespace sw
         Duration computeRankRetention( const LeaderboardDef& definition, uint64 periodID, UnixMilliseconds now ) const;
 
     private:
-        using BoardCatalog       = GameCatalog<LeaderboardBoard, GameCatalogNoBase, &LeaderboardBoard::_boardID>;
+        using BoardCatalog       = GameCatalog<Board, GameCatalogNoBase, &Board::_boardID>;
         using AchievementCatalog = GameCatalog<OnlineAchievementDef, GameCatalogNoBase, &OnlineAchievementDef::_achievementID>;
 
     private:
-        BoardCatalog                                       _boardCatalog;            ///< 등록 순서다. 통계 연결 보드 · 지우기 순회가 이 순서로 일을 낸다
-        Duration                                           _pastScoreRetention;      ///< `setPastScoreRetention`
-        Duration                                           _nameCacheTTL;            ///< `setReadPolicy`
-        int32                                              _maxAroundRadius;         ///< `setReadPolicy`
-        unordered_map<string, vector<PendingRead>>         _mapRankKeyToWaitingRead; ///< 다시 채우는 동안 대기 중인 읽기이다
-        unordered_map<string, vector<LeaderboardScoreRow>> _mapRankKeyToLateWrite;   ///< 다시 채우는 동안 쓴 점수(캐시 점수)이다. 채운 뒤 한 번 더 싣는다
-        unordered_map<uint64, RankQuery>                   _mapQuery;
-        AchievementCatalog                                 _achievementCatalog;       ///< 등록 순서다. 업적 풀기 순회가 이 순서로 일을 낸다
-        unordered_map<AccountID, AccountStats>             _mapAccountStats;          ///< 이 서버에 접속한 계정의 통계이다
-        unordered_map<string, ScheduledRun>                _mapJobToRun;              ///< 정산 작업 id 에서 차지한 회차로 가는 맵이다. 끝나면 completeRun 을 부른다
-        unordered_map<uint64, SettlementProgress>          _mapSettlement;            ///< 진행 중인 정산(정산 번호 → 진행)
-        unordered_set<string>                              _uniqueExpiringRankKeys;   ///< 이 프로세스가 만료를 건 기간 순위 키(기간마다 한 번)
-        mutable mutex                                      _deletedAccountMutex;      ///< 아래 두 집합을 저장소 스레드(`deleteAccount`)와 서비스 스레드가 함께 만진다
-        mutable unordered_set<AccountID>                   _uniqueCacheRemovePending; ///< 캐시에서 지울 탈퇴 계정
-        mutable unordered_set<AccountID>                   _uniqueCacheErased;        ///< 캐시에서 지웠고 다음 `deleteAccount` 가 Ok 로 끝낼 계정
-        EventBuffer<AchievementUnlock>                     _unlockBuffer;
-        EventBuffer<LeaderboardCompletion>                 _completionBuffer;
-        LeaderboardLogicDependencies                       _dependencies;
-        Subscription                                       _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)
-        IDAllocator<uint64>                                _queryIDAllocator;
-        IDAllocator<uint64>                                _settlementIDAllocator;
-        ServiceStoreTracker                                _store; ///< 저장소에 맡긴 일의 앞이다(`initialize` 가 잇는다)
+        BoardCatalog                               _boardCatalog;            ///< 등록 순서다. 통계 연결 보드 · 지우기 순회가 이 순서로 일을 낸다
+        Duration                                   _pastScoreRetention;      ///< `setPastScoreRetention`
+        Duration                                   _nameCacheTTL;            ///< `setReadPolicy`
+        int32                                      _maxAroundRadius;         ///< `setReadPolicy`
+        unordered_map<string, vector<PendingRead>> _mapRankKeyToWaitingRead; ///< 다시 채우는 동안 대기 중인 읽기이다
+        unordered_map<string, vector<ScoreRow>>    _mapRankKeyToLateWrite;   ///< 다시 채우는 동안 쓴 점수(캐시 점수)이다. 채운 뒤 한 번 더 싣는다
+        unordered_map<uint64, RankQuery>           _mapQuery;
+        AchievementCatalog                         _achievementCatalog;       ///< 등록 순서다. 업적 풀기 순회가 이 순서로 일을 낸다
+        unordered_map<AccountID, AccountStats>     _mapAccountStats;          ///< 이 서버에 접속한 계정의 통계이다
+        unordered_map<string, ScheduledRun>        _mapJobToRun;              ///< 정산 작업 id 에서 차지한 회차로 가는 맵이다. 끝나면 completeRun 을 부른다
+        unordered_map<uint64, SettlementProgress>  _mapSettlement;            ///< 진행 중인 정산(정산 번호 → 진행)
+        unordered_set<string>                      _uniqueExpiringRankKeys;   ///< 이 프로세스가 만료를 건 기간 순위 키(기간마다 한 번)
+        mutable mutex                              _deletedAccountMutex;      ///< 아래 두 집합을 저장소 스레드(`deleteAccount`)와 서비스 스레드가 함께 만진다
+        mutable unordered_set<AccountID>           _uniqueCacheRemovePending; ///< 캐시에서 지울 탈퇴 계정
+        mutable unordered_set<AccountID>           _uniqueCacheErased;        ///< 캐시에서 지웠고 다음 `deleteAccount` 가 Ok 로 끝낼 계정
+        EventBuffer<AchievementUnlock>             _unlockBuffer;
+        EventBuffer<LeaderboardCompletion>         _completionBuffer;
+        Dependencies                               _dependencies;
+        Subscription                               _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)
+        IDAllocator<uint64>                        _queryIDAllocator;
+        IDAllocator<uint64>                        _settlementIDAllocator;
+        ServiceStoreTracker                        _store; ///< 저장소에 맡긴 일의 앞이다(`initialize` 가 잇는다)
     };
 } // namespace sw

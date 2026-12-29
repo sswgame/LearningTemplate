@@ -481,10 +481,10 @@ namespace sw
 
     void MonsterBattle::executeBall( float32 ballMultiplier )
     {
-        MonsterInstance&           target   = getActiveMutable( kEnemyTeam );
-        const MonsterSpeciesDef*   pSpecies = _pCatalog->findSpecies( target._speciesID );
-        const int32                rate     = pSpecies != nullptr ? pSpecies->_catchRate : 1;
-        const MonsterCaptureResult result   = computeCapture( getRules(), target.getMaxHP(), target._hp, rate, ballMultiplier, target._status, _random );
+        MonsterInstance&         target   = getActiveMutable( kEnemyTeam );
+        const MonsterSpeciesDef* pSpecies = _pCatalog->findSpecies( target._speciesID );
+        const int32              rate     = pSpecies != nullptr ? pSpecies->_catchRate : 1;
+        const CaptureResult      result   = computeCapture( getRules(), target.getMaxHP(), target._hp, rate, ballMultiplier, target._status, _random );
         for ( int32 shake = 1; shake <= result._shakes; ++shake )
         {
             pushEvent( MonsterBattleEvent::Type::CaptureShake, kEnemyTeam, shake, target._speciesID );
@@ -681,16 +681,16 @@ namespace sw
         pushEvent( MonsterBattleEvent::Type::ExpGained, position, static_cast<int32>( amount ), winner._speciesID );
         MonsterInstance::addEffortValues( *_pCatalog, winner, *pDefeated );
 
-        vector<MonsterGrowthEvent> listGrowth;
+        vector<MonsterInstance::GrowthEvent> listGrowth;
         (void)MonsterInstance::addXP( *_pCatalog, winner, amount, listGrowth );
-        for ( const MonsterGrowthEvent& growth : listGrowth )
+        for ( const MonsterInstance::GrowthEvent& growth : listGrowth )
         {
             MonsterBattleEvent::Type type = MonsterBattleEvent::Type::LevelUp;
-            if ( growth._type == MonsterGrowthEvent::Type::LearnedMove )
+            if ( growth._type == MonsterInstance::GrowthEvent::Type::LearnedMove )
                 type = MonsterBattleEvent::Type::LearnedMove;
-            else if ( growth._type == MonsterGrowthEvent::Type::MoveLearnBlocked )
+            else if ( growth._type == MonsterInstance::GrowthEvent::Type::MoveLearnBlocked )
                 type = MonsterBattleEvent::Type::MoveLearnBlocked;
-            else if ( growth._type == MonsterGrowthEvent::Type::CanEvolve )
+            else if ( growth._type == MonsterInstance::GrowthEvent::Type::CanEvolve )
                 continue; // 진화는 전투 뒤에 게임이 조건을 다시 보고 한다(`MonsterInstance::findEvolution`)
             pushEvent( type, position, growth._level, growth._id );
             _eventBuffer.getLast()._partyIndex = _arrPosition[position]._activeIndex;
@@ -771,14 +771,14 @@ namespace sw
         return static_cast<int32>( MathUtil::clamp<int64>( damage, 1, MathUtil::kMaxInt32 ) );
     }
 
-    MonsterCaptureResult MonsterBattle::computeCapture( const MonsterBattleRules& rules, int32 maxHP, int32 hp, int32 catchRate, float32 ballMultiplier, MonsterStatus status, DeterministicRandom32& random )
+    MonsterBattle::CaptureResult MonsterBattle::computeCapture( const MonsterBattleRules& rules, int32 maxHP, int32 hp, int32 catchRate, float32 ballMultiplier, MonsterStatus status, DeterministicRandom32& random )
     {
-        MonsterCaptureResult result;
-        const int64          safeMaxHP   = MathUtil::max( 1, maxHP );
-        const int64          safeHP      = MathUtil::clamp<int64>( hp, 1, safeMaxHP );
-        const int64          scaledMaxHP = rules._captureMaxHPFactor * safeMaxHP;
-        const int64          rate        = ( scaledMaxHP - rules._captureHPFactor * safeHP ) * MathUtil::clamp( catchRate, 1, rules._captureMaxRate );
-        float64              catchValue  = MathUtil::floor( static_cast<float64>( rate ) * static_cast<float64>( ballMultiplier ) / static_cast<float64>( scaledMaxHP ) );
+        CaptureResult result;
+        const int64   safeMaxHP   = MathUtil::max( 1, maxHP );
+        const int64   safeHP      = MathUtil::clamp<int64>( hp, 1, safeMaxHP );
+        const int64   scaledMaxHP = rules._captureMaxHPFactor * safeMaxHP;
+        const int64   rate        = ( scaledMaxHP - rules._captureHPFactor * safeHP ) * MathUtil::clamp( catchRate, 1, rules._captureMaxRate );
+        float64       catchValue  = MathUtil::floor( static_cast<float64>( rate ) * static_cast<float64>( ballMultiplier ) / static_cast<float64>( scaledMaxHP ) );
         if ( status == MonsterStatus::Sleep || status == MonsterStatus::Freeze )
             catchValue *= static_cast<float64>( rules._captureHelplessScale );
         else if ( status != MonsterStatus::None )

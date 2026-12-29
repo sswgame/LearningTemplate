@@ -222,8 +222,8 @@ namespace sw::editor
 
     void GimmickGraphPanel::drawCanvasArea()
     {
-        const float32     sideWidth = EditorChrome::measureColumns( GimmickGraphPanelInternal::kSidePanelColumns );
-        EditorSectionDesc canvasDesc{};
+        const float32             sideWidth = EditorChrome::measureColumns( GimmickGraphPanelInternal::kSidePanelColumns );
+        EditorChrome::SectionDesc canvasDesc{};
         canvasDesc._pID                = "GimmickCanvasRegion";
         canvasDesc._childSize          = EditorSize{ EditorWidth::measured( ImGui::GetContentRegionAvail().x - sideWidth - ImGui::GetStyle().ItemSpacing.x ), EditorHeight::inherit() };
         canvasDesc._flags              = EditorSectionFlags::NoScrollbar | EditorSectionFlags::NoScrollWithMouse;
@@ -339,7 +339,7 @@ namespace sw::editor
     {
         _listDrawnWire.clear();
         _uniqueLinkedPin.clear();
-        for ( const GimmickGraphWire& wire : _model.getWires() )
+        for ( const GimmickGraphEditModel::Wire& wire : _model.getWires() )
         {
             const GimmickNodeType* pFromType = _model.findTypeByGraphID( wire._fromNode );
             const GimmickNodeType* pToType   = _model.findTypeByGraphID( wire._toNode );
@@ -395,7 +395,7 @@ namespace sw::editor
 
     void GimmickGraphPanel::drawSidePanel()
     {
-        EditorSectionDesc sideDesc{};
+        EditorChrome::SectionDesc sideDesc{};
         sideDesc._pID                = "GimmickSidePanel";
         sideDesc._flags              = EditorSectionFlags::Border;
         const ScopedEditorChild side = EditorChrome::beginSection( sideDesc );
@@ -507,7 +507,7 @@ namespace sw::editor
         }
 
         uint32 removeWireID = 0;
-        for ( const GimmickGraphWire& wire : _model.getWires() )
+        for ( const GimmickGraphEditModel::Wire& wire : _model.getWires() )
         {
             // 모델이 노드를 지울 때 배선도 지우므로 두 끝은 늘 있다.
             uint32 fromIndex = 0;
@@ -535,11 +535,11 @@ namespace sw::editor
 
     void GimmickGraphPanel::drawPortCombo( bool bOutput, PortChoice& inoutChoice )
     {
-        const EditorIconLabel label        = bOutput ? EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "From" ), "From##gimmickWireFrom" )
-                                                     : EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "To" ), "To##gimmickWireTo" );
-        const utf8*           pPlaceholder = bOutput ? SW_LOCKEY( "EdPlugin", "OutputPortPlaceholder" ) : SW_LOCKEY( "EdPlugin", "InputPortPlaceholder" );
-        const utf8*           pMark        = bOutput ? "gimmick.wire.from" : "gimmick.wire.to";
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( label, inoutChoice._label.empty() ? pPlaceholder : inoutChoice._label.c_str() ) )
+        const EditorThemeUtil::IconLabel label        = bOutput ? EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "From" ), "From##gimmickWireFrom" )
+                                                                : EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "To" ), "To##gimmickWireTo" );
+        const utf8*                      pPlaceholder = bOutput ? SW_LOCKEY( "EdPlugin", "OutputPortPlaceholder" ) : SW_LOCKEY( "EdPlugin", "InputPortPlaceholder" );
+        const utf8*                      pMark        = bOutput ? "gimmick.wire.from" : "gimmick.wire.to";
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( label, inoutChoice._label.empty() ? pPlaceholder : inoutChoice._label.c_str() ) )
         {
             for ( const GimmickGraphNode& node : _model.getNodes() )
             {

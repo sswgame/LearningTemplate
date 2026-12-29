@@ -354,8 +354,8 @@ SW_TEST_CASE( GameFeatureTest, ActivatesRegisteredFeaturesByName )
     SW_EXPECT_LOG( "ScopedGameFeature.UnknownFeature" );
     SW_EXPECT_LOG( "ScopedGameFeature.FeatureNotActivated" );
     GameFeatureSubsystem&                registry = GameInstanceSubsystem::getSubsystem<GameFeatureSubsystem>();
-    static const GameFeatureRegistration s_feature{ "TestGameFeature", &activateTestFeature };
-    static const GameFeatureRegistration s_failing{ "TestFailingGameFeature", &activateFailingTestFeature };
+    static const GameFeatureSubsystem::Registration s_feature{ "TestGameFeature", &activateTestFeature };
+    static const GameFeatureSubsystem::Registration s_failing{ "TestFailingGameFeature", &activateFailingTestFeature };
     const Subscription                   feature = registry.subscribeEntry( &s_feature );
     const Subscription                   failing = registry.subscribeEntry( &s_failing );
     SW_REQUIRE_TRUE( feature.isActive() );
@@ -383,8 +383,8 @@ SW_TEST_CASE( GameFeatureTest, SubscriptionOwnsRegistration )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     GameFeatureSubsystem                 registry;
-    static const GameFeatureRegistration s_first{ "TestSubscribedFeature", &activateTestFeature };
-    static const GameFeatureRegistration s_twin{ "testsubscribedfeature", &activateFailingTestFeature };
+    static const GameFeatureSubsystem::Registration s_first{ "TestSubscribedFeature", &activateTestFeature };
+    static const GameFeatureSubsystem::Registration s_twin{ "testsubscribedfeature", &activateFailingTestFeature };
     Subscription                         first = registry.subscribeEntry( &s_first );
     SW_REQUIRE_TRUE( first.isActive() );
     SW_EXPECT_TRUE( registry.findFeature( "TestSubscribedFeature" ) == &s_first );

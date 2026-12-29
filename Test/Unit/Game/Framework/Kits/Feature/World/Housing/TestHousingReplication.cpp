@@ -111,7 +111,7 @@ namespace
             _settings._levelCount = 2;
             _settings._maxReach   = maxReach;
             _pServerPlot          = make_unique<HousingNetTestPlotState>( _settings, _catalog, serverFunds );
-            HousingServerDesc config;
+            HousingReplicationServer::Desc config;
             config._maxRequestsPerTick = maxRequestsPerTick;
             config._callerLocator      = locator;
             SW_REQUIRE_TRUE( _server.initialize( &_serverPeers, config ) );

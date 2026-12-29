@@ -138,7 +138,7 @@ namespace sw
                _writer.send( _pNetSession->getPeers(), NetSendTarget::connection( 0 ), NetSendMode::failOnFull() ) > 0;
     }
 
-    void HubMatchNetSession::takeSeaInputs( vector<HubSeaCrewInput>& outListInput )
+    void HubMatchNetSession::takeSeaInputs( vector<RemoteSeaInput>& outListInput )
     {
         outListInput.clear();
         outListInput.swap( _listSeaInput );
@@ -179,7 +179,7 @@ namespace sw
                _writer.send( _pNetSession->getPeers(), NetSendTarget::connection( 0 ), NetSendMode::failOnFull() ) > 0;
     }
 
-    void HubMatchNetSession::takeRaidInputs( vector<HubRaidMemberInput>& outListInput )
+    void HubMatchNetSession::takeRaidInputs( vector<RaidMemberInput>& outListInput )
     {
         outListInput.clear();
         outListInput.swap( _listRaidInput );
@@ -190,7 +190,7 @@ namespace sw
         // 자리 없는 연결(구경 · 아직 판을 받지 못함)의 조작은 버린다. 상한을 넘는 것도 버린다(다음 조작이 지금 값을 다시 싣는다).
         const RaidSeat* const pSeat = VectorUtil::findBy<&RaidSeat::_connection>( _listRaidSeat, context._connectionID );
         if ( pSeat != nullptr && _listRaidInput.size() < kMaxPendingRaidInput )
-            _listRaidInput.push_back( HubRaidMemberInput{ body, pSeat->_member } );
+            _listRaidInput.push_back( RaidMemberInput{ body, pSeat->_member } );
         return NetHandleResult::Handled;
     }
 
@@ -204,7 +204,7 @@ namespace sw
     {
         // 판이 꺼내지 않는 동안 쌓이지 않게 상한을 넘는 것은 버린다(다음 입력이 지금 값을 다시 싣는다).
         if ( _listSeaInput.size() < kMaxPendingSeaInput )
-            _listSeaInput.push_back( HubSeaCrewInput{ body, context._connectionID, SW_FALSE } );
+            _listSeaInput.push_back( RemoteSeaInput{ body, context._connectionID, SW_FALSE } );
         return NetHandleResult::Handled;
     }
 
@@ -256,13 +256,13 @@ namespace sw
         if ( pSeat != nullptr )
         {
             // 떠난 사람의 공격대원은 판이 동료 판단에 돌려준다(`isRaidMemberSeated`). 아직 꺼내지 않은 조작이 그 자리를 다시 사람 몫으로 만들지 않게 함께 버린다
-            (void)VectorUtil::removeIf( _listRaidInput, [member = pSeat->_member]( const HubRaidMemberInput& remote )
+            (void)VectorUtil::removeIf( _listRaidInput, [member = pSeat->_member]( const RaidMemberInput& remote )
             { return remote._member == member; } );
             (void)VectorUtil::removeSingleBy<&RaidSeat::_connection>( _listRaidSeat, connectionID );
         }
         // 떠난 선원이 잡고 있던 축만 놓는다. 이 알림은 상한과 무관하게 싣는다 — 버리면 배가 떠난 사람의 키로 계속 돈다
-        (void)VectorUtil::removeIf( _listSeaInput, [connectionID]( const HubSeaCrewInput& remote )
+        (void)VectorUtil::removeIf( _listSeaInput, [connectionID]( const RemoteSeaInput& remote )
         { return remote._connection == connectionID; } );
-        _listSeaInput.push_back( HubSeaCrewInput{ SeaCrewInput{}, connectionID, SW_TRUE } );
+        _listSeaInput.push_back( RemoteSeaInput{ SeaCrewInput{}, connectionID, SW_TRUE } );
     }
 } // namespace sw

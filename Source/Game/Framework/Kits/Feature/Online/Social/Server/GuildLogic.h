@@ -15,7 +15,7 @@
  *            아래의 모집 · 공지 · 꺼내기 역할은 서버 설정 `GuildSettings::_minRecruitRole` · `_minAnnouncementRole` · `_minStorageRole` 이다.
  *            길드장은 혼자일 때만 떠날 수 있고 그때 길드가 해산되며 이름도 지운다. 내보내기는 더 높은 역할만 할 수 있다.
  *          - 변경한 뒤 멤버 목록을 한 번 더 읽어 `GuildChanged` 알림을 보낸다. 받는 사람이 오프라인이면 호스트가 버린다.
- *          - 채팅 길드 채널은 이벤트(`GuildEvent`)로 친구 키트 서버 조립이 연결한다(`registerEventDelegate` → 기반 `IGroupChannelMembership`). 이벤트는 가입, 떠남, 로그인한 멤버이며 키트끼리는 서로 모른다.
+ *          - 채팅 길드 채널은 이벤트(`GuildLogic::Event`)로 친구 키트 서버 조립이 연결한다(`registerEventDelegate` → 기반 `IGroupChannelMembership`). 이벤트는 가입, 떠남, 로그인한 멤버이며 키트끼리는 서로 모른다.
  *            로그인한 계정의 길드는 바인딩(`SocialService::onAccountJoined`)이 다음 틱에 `attachAccount` 를 불러 `MemberAttached` 로 받는다.
  *
  *          - 길드 창고는 원장의 맡김(`esc/guild/<길드 16진>`)이다. 맡기기는 멤버 누구나, 꺼내기는 꺼내기 역할 이상이 하며 둘 다 클라이언트 멱등 키로 만든 분개 키가 필수이다.
@@ -105,25 +105,6 @@ namespace sw
         ActivateBuff,     ///< 길드 자금으로 버프를 켠다
         ClaimBase,        ///< 빈 거점은 점령, 남의 거점은 선전포고
     };
-
-    /** @brief 게임 조립이 받는 이벤트입니다. 채팅 길드 채널의 멤버를 맞추는 데 씁니다. */
-    struct GuildEvent
-    {
-        ENUM()
-        enum class Type : uint8
-        {
-            Joined = 0,
-            Left,
-            MemberAttached,
-        };
-
-        AccountID        _accountID{ kInvalidAccountID };
-        uint64           _guildID{ 0 };
-        UnixMilliseconds _now{ 0 }; ///< 이벤트를 낸 요청의 시각이다
-        Type             _type{ Type::Joined };
-    };
-
-    using GuildEventDelegate = Delegate<void( const GuildEvent& )>;
 
     /** @brief 길드 퀘스트 정의입니다. 기간마다 처음부터 세며 목표에 닿으면 한 번 보상합니다. */
     REFLECT()
@@ -305,6 +286,25 @@ namespace sw
     class SW_KIT_SERVER_API GuildLogic
     {
     public:
+        /** @brief 게임 조립이 받는 이벤트입니다. 채팅 길드 채널의 멤버를 맞추는 데 씁니다. */
+        struct Event
+        {
+            ENUM()
+            enum class Type : uint8
+            {
+                Joined = 0,
+                Left,
+                MemberAttached,
+            };
+
+            AccountID        _accountID{ kInvalidAccountID };
+            uint64           _guildID{ 0 };
+            UnixMilliseconds _now{ 0 }; ///< 이벤트를 낸 요청의 시각이다
+            Type             _type{ Type::Joined };
+        };
+
+        using EventDelegate = Delegate<void( const Event& )>;
+
         static const ServiceRecordTable<GuildStoreRecord>&                getGuildTable();              ///< "social_guild" 이다
         static const ServiceRecordTable<GuildMemberStoreRecord>&          getMemberTable();             ///< "social_guild_member" 이다
         static const ServiceLinkTable&                                    getAccountGuildTable();       ///< "social_account_guild" 이다
@@ -343,7 +343,7 @@ namespace sw
          */
         [[nodiscard]] expected<void> setLevelTable( const vector<int64>& listLevelExperience );
         /** @brief 길드 이벤트를 받을 함수를 겁니다(게임 조립 단계, 비어 있으면 이벤트를 버린다). 칸 주인은 하나다(이미 걸려 있으면 단언) — 구독이 풀리면 빈다. */
-        [[nodiscard]] Subscription registerEventDelegate( GuildEventDelegate onEvent ) { return _onEvent.bind( std::move( onEvent ) ); }
+        [[nodiscard]] Subscription registerEventDelegate( EventDelegate onEvent ) { return _onEvent.bind( std::move( onEvent ) ); }
         void                       takeCompletions( vector<GuildCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
         void                       pollNotifications( vector<SocialNotification>& outListNotification ) { _notificationBuffer.takeAll( outListNotification ); }
         int32                      getPendingCount() const { return _store.getOpenCount(); }
@@ -367,18 +367,18 @@ namespace sw
 
         /** @brief 저장소 일의 완료입니다. */
         void applyServiceResult( const GuildRequest& request, uint64 requestTag, GuildResult&& result );
-        void raiseEvent( AccountID accountID, uint64 guildID, GuildEvent::Type type, UnixMilliseconds now );
+        void raiseEvent( AccountID accountID, uint64 guildID, Event::Type type, UnixMilliseconds now );
         /** @brief 경험치에 맞는 레벨입니다(1 부터). */
         int32 computeLevel( int64 experience ) const;
 
     private:
-        EventBuffer<GuildCompletion>     _completionBuffer;
-        EventBuffer<SocialNotification>  _notificationBuffer;
-        DelegateSlot<GuildEventDelegate> _onEvent;
-        ExperienceCurve                  _levelCurve;    ///< 표 곡선(레벨 사이 차이)이다. 데이터(서버 설정의 누적 경험치)가 원본이다
-        const ILedgerPolicy*             _pLedgerPolicy; ///< `initialize` 의 원장 정책이다. 그 전과 `shutdown` 뒤에만 null 이다
-        const IAccountNameIndex*         _pNameIndex;    ///< `initialize` 의 계정 이름 색인이다. 초대 대상 확인에 쓴다
-        GuildSettings                    _policy;        ///< 운영 값이다(`initialize`)
-        ServiceStoreTracker              _store;         ///< 저장소에 맡긴 일의 앞이다
+        EventBuffer<GuildCompletion>    _completionBuffer;
+        EventBuffer<SocialNotification> _notificationBuffer;
+        DelegateSlot<EventDelegate>     _onEvent;
+        ExperienceCurve                 _levelCurve;    ///< 표 곡선(레벨 사이 차이)이다. 데이터(서버 설정의 누적 경험치)가 원본이다
+        const ILedgerPolicy*            _pLedgerPolicy; ///< `initialize` 의 원장 정책이다. 그 전과 `shutdown` 뒤에만 null 이다
+        const IAccountNameIndex*        _pNameIndex;    ///< `initialize` 의 계정 이름 색인이다. 초대 대상 확인에 쓴다
+        GuildSettings                   _policy;        ///< 운영 값이다(`initialize`)
+        ServiceStoreTracker             _store;         ///< 저장소에 맡긴 일의 앞이다
     };
 } // namespace sw

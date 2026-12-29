@@ -167,7 +167,7 @@ namespace sw
         bool enterFirstMinigame();
 
         /** @brief 넘기지 못한 결과를 되살린 세이브의 것으로 바꿉니다(지금 것은 그 진행이 번 것이 아니다). `SaveGameSubsystem` 가 부릅니다. */
-        void setPendingResults( vector<MinigamePendingResult> listResult ) { _stack.setResults( std::move( listResult ) ); }
+        void setPendingResults( vector<MinigameStack::PendingResult> listResult ) { _stack.setResults( std::move( listResult ) ); }
         /** @brief 미니게임이 끝날 때(돌아올 자리를 복원한 뒤) 결과를 받는 함수 목록입니다. 구독은 돌려받은 `Subscription` 이 풉니다. */
         FinishedDelegate& onFinished() { return _onFinished; }
 

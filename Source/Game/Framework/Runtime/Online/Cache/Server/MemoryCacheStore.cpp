@@ -355,9 +355,9 @@ namespace sw
                 outReply._listMember.reserve( endIndex - beginIndex );
                 for ( size_t index = beginIndex; index < endIndex; ++index )
                 {
-                    CacheScoredMember& scored = outReply._listMember.emplace_back();
-                    scored._member            = listItem[index]->first;
-                    scored._score             = listItem[index]->second;
+                    CacheReply::ScoredMember& scored = outReply._listMember.emplace_back();
+                    scored._member                   = listItem[index]->first;
+                    scored._score                    = listItem[index]->second;
                 }
                 break;
             }

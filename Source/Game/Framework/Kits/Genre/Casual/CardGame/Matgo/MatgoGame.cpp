@@ -48,7 +48,7 @@ namespace sw
             /** @brief 같은 월 바닥 패 중 먼저 먹을 우선순위 값을 반환합니다(광 > 열끗 > 띠 > 쌍피 > 피). */
             static int32 computeCapturePriority( uint16 cardID )
             {
-                const HwatuCardInfo& info = HwatuDeck::getInfo( cardID );
+                const HwatuDeck::CardInfo& info = HwatuDeck::getInfo( cardID );
                 return ( 3 - static_cast<int32>( info._type ) ) * 4 + info._piValue;
             }
 
@@ -121,9 +121,9 @@ namespace sw
 
             static constexpr int32 kCardsPerMonth = 4;
 
-            static HwatuCardInfo makeInfo( int32 month, HwatuType type, HwatuRibbon ribbon = HwatuRibbon::None, uint8 piValue = 0 )
+            static HwatuDeck::CardInfo makeInfo( int32 month, HwatuType type, HwatuRibbon ribbon = HwatuRibbon::None, uint8 piValue = 0 )
             {
-                HwatuCardInfo info;
+                HwatuDeck::CardInfo info;
                 info._month  = static_cast<uint8>( month );
                 info._type   = type;
                 info._ribbon = ribbon;
@@ -185,7 +185,7 @@ namespace sw
 
             struct Table
             {
-                HwatuCardInfo _arrInfo[HwatuDeck::kCardCount]{};
+                HwatuDeck::CardInfo _arrInfo[HwatuDeck::kCardCount]{};
 
                 Table()
                 {
@@ -196,7 +196,7 @@ namespace sw
                     }
                     for ( const SpecialCard& card : kArrSpecialCard )
                     {
-                        HwatuCardInfo info = makeInfo( card._month, card._type, card._ribbon, card._piValue );
+                        HwatuDeck::CardInfo info = makeInfo( card._month, card._type, card._ribbon, card._piValue );
                         if ( card._mark == Mark::Godori )
                             info._bGodori = SW_TRUE;
                         else if ( card._mark == Mark::SeptemberYeol )
@@ -207,7 +207,7 @@ namespace sw
                     }
                 }
 
-                void set( int32 month, int32 indexInMonth, const HwatuCardInfo& info ) { _arrInfo[( month - 1 ) * kCardsPerMonth + indexInMonth] = info; }
+                void set( int32 month, int32 indexInMonth, const HwatuDeck::CardInfo& info ) { _arrInfo[( month - 1 ) * kCardsPerMonth + indexInMonth] = info; }
             };
 
             static const Table& getTable()
@@ -219,7 +219,7 @@ namespace sw
             static uint8 getMonth( const Card& card ) { return HwatuDeck::getInfo( card._id )._month; }
 
             /** @brief 이긴 쪽(@p winner, 고 @p goCount 번)이 진 쪽(@p loser)에게 받을 점수를 계산합니다. 1고와 2고는 +1, +2 이고 3고부터는 2배씩 늘며, 박마다 2배입니다. */
-            static MatgoPayout computePayout( const HwatuScore& winner, const HwatuScore& loser, int32 goCount, const MatgoRules& settings )
+            static MatgoPayout computePayout( const MatgoGame::Score& winner, const MatgoGame::Score& loser, int32 goCount, const MatgoRules& settings )
             {
                 MatgoPayout payout;
                 payout._baseScore    = winner._total + MathUtil::max( 0, goCount );
@@ -311,7 +311,7 @@ namespace sw
         Card played;
         if ( _listPlayer[static_cast<size_t>( player )]._hand.takeByID( cardID, played ) == false )
             return false;
-        _eventBuffer.push( MatgoEvent{ player, 0, played._id, MatgoEvent::Type::Played } );
+        _eventBuffer.push( Event{ player, 0, played._id, Event::Type::Played } );
 
         const uint8    month = MatgoGameInternal::getMonth( played );
         vector<uint16> listSameMonth;
@@ -321,7 +321,7 @@ namespace sw
         Card       flipped;
         const bool bFlipped = _drawPile.draw( flipped );
         if ( bFlipped )
-            _eventBuffer.push( MatgoEvent{ player, 0, flipped._id, MatgoEvent::Type::Flipped } );
+            _eventBuffer.push( Event{ player, 0, flipped._id, Event::Type::Flipped } );
 
         if ( bFlipped && MatgoGameInternal::getMonth( flipped ) == month )
         {
@@ -330,7 +330,7 @@ namespace sw
                 // 뻑: 셋이 바닥에 남는다.
                 _floor.push( played );
                 _floor.push( flipped );
-                _eventBuffer.push( MatgoEvent{ player, 0, played._id, MatgoEvent::Type::Ppeok } );
+                _eventBuffer.push( Event{ player, 0, played._id, Event::Type::Ppeok } );
             }
             else
             {
@@ -341,7 +341,7 @@ namespace sw
                 }
                 captureCard( player, played );
                 captureCard( player, flipped );
-                _eventBuffer.push( MatgoEvent{ player, 0, played._id, matchCount == 0 ? MatgoEvent::Type::Jjok : MatgoEvent::Type::Ttadak } );
+                _eventBuffer.push( Event{ player, 0, played._id, matchCount == 0 ? Event::Type::Jjok : Event::Type::Ttadak } );
                 stealPi( player );
             }
         }
@@ -395,7 +395,7 @@ namespace sw
         captureCard( player, card );
         if ( matchCount >= 3 )
         {
-            _eventBuffer.push( MatgoEvent{ player, 0, card._id, MatgoEvent::Type::PpeokEaten } );
+            _eventBuffer.push( Event{ player, 0, card._id, Event::Type::PpeokEaten } );
             stealPi( player );
         }
     }
@@ -403,7 +403,7 @@ namespace sw
     void MatgoGame::captureCard( int32 player, const Card& card )
     {
         _listPlayer[static_cast<size_t>( player )]._captured.push( card );
-        _eventBuffer.push( MatgoEvent{ player, 0, card._id, MatgoEvent::Type::Captured } );
+        _eventBuffer.push( Event{ player, 0, card._id, Event::Type::Captured } );
     }
 
     void MatgoGame::captureFloorCard( int32 player, uint16 cardID )
@@ -424,7 +424,7 @@ namespace sw
             // 홑피를 먼저 뺏고, 없으면 쌍피를 뺏는다.
             for ( int32 index = 0; index < captured.getCount(); ++index )
             {
-                const HwatuCardInfo& info = HwatuDeck::getInfo( captured.getAt( index )._id );
+                const HwatuDeck::CardInfo& info = HwatuDeck::getInfo( captured.getAt( index )._id );
                 if ( info._type != HwatuType::Pi )
                     continue;
                 if ( bestIndex < 0 || info._piValue < HwatuDeck::getInfo( captured.getAt( bestIndex )._id )._piValue )
@@ -434,7 +434,7 @@ namespace sw
                 continue;
             const Card stolen = captured.removeAt( bestIndex );
             _listPlayer[static_cast<size_t>( player )]._captured.push( stolen );
-            _eventBuffer.push( MatgoEvent{ player, other, stolen._id, MatgoEvent::Type::PiStolen } );
+            _eventBuffer.push( Event{ player, other, stolen._id, Event::Type::PiStolen } );
         }
     }
 
@@ -452,7 +452,7 @@ namespace sw
     {
         if ( _floor.isEmpty() )
         {
-            _eventBuffer.push( MatgoEvent{ player, 0, Card::kNoCard, MatgoEvent::Type::Sweep } );
+            _eventBuffer.push( Event{ player, 0, Card::kNoCard, Event::Type::Sweep } );
             stealPi( player );
         }
         const MatgoPlayer& matgoPlayer = _listPlayer[static_cast<size_t>( player )];
@@ -466,14 +466,14 @@ namespace sw
                 return;
             }
             _phase = MatgoPhase::GoStopChoice;
-            _eventBuffer.push( MatgoEvent{ player, score, Card::kNoCard, MatgoEvent::Type::GoStopChoice } );
+            _eventBuffer.push( Event{ player, score, Card::kNoCard, Event::Type::GoStopChoice } );
             return;
         }
         if ( isEveryHandEmpty() )
         {
             _phase  = MatgoPhase::Finished;
             _winner = constant::invalid_index::kInt32;
-            _eventBuffer.push( MatgoEvent{ nullopt, 0, Card::kNoCard, MatgoEvent::Type::Nagari } );
+            _eventBuffer.push( Event{ nullopt, 0, Card::kNoCard, Event::Type::Nagari } );
             return;
         }
         _currentPlayer = ( player + 1 ) % getPlayerCount();
@@ -486,7 +486,7 @@ namespace sw
         MatgoPlayer& matgoPlayer   = _listPlayer[static_cast<size_t>( player )];
         matgoPlayer._scoreAtLastGo = computePlayerScore( player )._total;
         ++matgoPlayer._goCount;
-        _eventBuffer.push( MatgoEvent{ player, matgoPlayer._goCount, Card::kNoCard, MatgoEvent::Type::Go } );
+        _eventBuffer.push( Event{ player, matgoPlayer._goCount, Card::kNoCard, Event::Type::Go } );
         _phase         = MatgoPhase::Play;
         _currentPlayer = ( player + 1 ) % getPlayerCount();
         return true;
@@ -502,9 +502,9 @@ namespace sw
 
     void MatgoGame::finishGame( int32 winner )
     {
-        const HwatuScore winnerScore = computePlayerScore( winner );
-        const int32      goCount     = _listPlayer[static_cast<size_t>( winner )]._goCount;
-        int32            firstTotal  = 0;
+        const Score winnerScore = computePlayerScore( winner );
+        const int32 goCount     = _listPlayer[static_cast<size_t>( winner )]._goCount;
+        int32       firstTotal  = 0;
         for ( int32 offset = 1; offset < getPlayerCount(); ++offset )
         {
             const int32       loser  = ( winner + offset ) % getPlayerCount();
@@ -516,7 +516,7 @@ namespace sw
         }
         _winner = winner;
         _phase  = MatgoPhase::Finished;
-        _eventBuffer.push( MatgoEvent{ winner, firstTotal, Card::kNoCard, MatgoEvent::Type::Stop } );
+        _eventBuffer.push( Event{ winner, firstTotal, Card::kNoCard, Event::Type::Stop } );
     }
 
     bool MatgoGame::applyAction( int32 player, const CardAction& action )
@@ -533,15 +533,15 @@ namespace sw
         return false; // 네트워크에서 온 바이트라 열거자가 아닐 수 있다
     }
 
-    HwatuScore MatgoGame::computeScore( const CardPile& captured, const MatgoRules& settings )
+    MatgoGame::Score MatgoGame::computeScore( const CardPile& captured, const MatgoRules& settings )
     {
-        HwatuScore score;
-        bool       bRainGwang  = false;
-        int32      godoriCount = 0;
-        int32      arrRibbonCount[MatgoGameInternal::kRibbonCount]{};
+        Score score;
+        bool  bRainGwang  = false;
+        int32 godoriCount = 0;
+        int32 arrRibbonCount[MatgoGameInternal::kRibbonCount]{};
         for ( const Card& card : captured.getCards() )
         {
-            const HwatuCardInfo& info = HwatuDeck::getInfo( card._id );
+            const HwatuDeck::CardInfo& info = HwatuDeck::getInfo( card._id );
             switch ( info._type )
             {
                 case HwatuType::Gwang:
@@ -641,9 +641,9 @@ namespace sw
         }
     }
 
-    const HwatuCardInfo& HwatuDeck::getInfo( uint16 cardID )
+    const HwatuDeck::CardInfo& HwatuDeck::getInfo( uint16 cardID )
     {
-        static const HwatuCardInfo s_emptyInfo{};
+        static const CardInfo s_emptyInfo{};
         if ( cardID >= kCardCount )
             return s_emptyInfo;
         return MatgoGameInternal::getTable()._arrInfo[cardID];
@@ -658,8 +658,8 @@ namespace sw
 
     Card HwatuDeck::makeCard( int32 month, int32 indexInMonth )
     {
-        const uint16         cardID = static_cast<uint16>( ( month - 1 ) * MatgoGameInternal::kCardsPerMonth + indexInMonth );
-        const HwatuCardInfo& info   = getInfo( cardID );
+        const uint16    cardID = static_cast<uint16>( ( month - 1 ) * MatgoGameInternal::kCardsPerMonth + indexInMonth );
+        const CardInfo& info   = getInfo( cardID );
         return Card{ cardID, static_cast<uint8>( info._type ), info._month };
     }
 } // namespace sw

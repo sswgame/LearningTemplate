@@ -62,25 +62,6 @@ namespace sw
     class ShooterPlayerComponent;
     struct LockOnCandidate;
 
-    /** @brief 이번 프레임의 살아 있는 적 하나입니다. 디렉터가 `PrePhysics` 에서 기록하고 다른 그룹이 읽습니다. 히트박스는 발에서 `_height` 까지의 캡슐입니다. */
-    struct ShooterEnemyView
-    {
-        GameObjectHandle  _object{};
-        AbsolutePosition  _position{}; ///< 발 위치(절대)
-        float32           _radius{ 0.45f };
-        float32           _height{ 2.0f };
-        float32           _chestHeight{ 1.1f }; ///< 발에서 겨눌 몸통까지(m, `ShooterEnemyComponent::getChestHeight`)
-        uint32            _netObjectID{ 0 };    ///< 복제 객체 번호(서버가 스폰마다 매긴다 — 씬 오브젝트 id 는 월드마다 다르다)
-        uint32            _appearanceSeed{ 0 }; ///< 외형 씨앗 — 복제 모습이 같은 얼굴이 되게 함께 보낸다
-        float32           _yaw{ 0.0f };
-        ShooterEnemyPhase _phase{ ShooterEnemyPhase::Rising };
-        uint8             _typeIndex{ 0 };     ///< 적 종류(`_listEnemyType` 의 자리, `kEliteTypeIndex` 는 정예)
-        uint8             _teleportCount{ 0 }; ///< 순간 이동 번호(서버가 복제할 때 채운다)
-
-        /** @brief 겨눌 몸통의 점입니다(절대). 자동 플레이 · 조준 보조 · 조준 치트가 같은 점을 겨눈다. */
-        float3 computeAimPoint() const { return _position._value + float3{ 0.0f, _chestHeight, 0.0f }; }
-    };
-
     /** @brief 이번 프레임에 판을 두는 플레이어 하나입니다. 디렉터가 `PrePhysics` 에서 기록하고 적이 읽습니다. */
     struct ShooterPlayerView
     {
@@ -164,13 +145,32 @@ namespace sw
     class ShooterGameModeComponent : public MatchGameModeComponent
     {
     public:
+        /** @brief 이번 프레임의 살아 있는 적 하나입니다. 디렉터가 `PrePhysics` 에서 기록하고 다른 그룹이 읽습니다. 히트박스는 발에서 `_height` 까지의 캡슐입니다. */
+        struct EnemyView
+        {
+            GameObjectHandle  _object{};
+            AbsolutePosition  _position{}; ///< 발 위치(절대)
+            float32           _radius{ 0.45f };
+            float32           _height{ 2.0f };
+            float32           _chestHeight{ 1.1f }; ///< 발에서 겨눌 몸통까지(m, `ShooterEnemyComponent::getChestHeight`)
+            uint32            _netObjectID{ 0 };    ///< 복제 객체 번호(서버가 스폰마다 매긴다 — 씬 오브젝트 id 는 월드마다 다르다)
+            uint32            _appearanceSeed{ 0 }; ///< 외형 씨앗 — 복제 모습이 같은 얼굴이 되게 함께 보낸다
+            float32           _yaw{ 0.0f };
+            ShooterEnemyPhase _phase{ ShooterEnemyPhase::Rising };
+            uint8             _typeIndex{ 0 };     ///< 적 종류(`_listEnemyType` 의 자리, `kEliteTypeIndex` 는 정예)
+            uint8             _teleportCount{ 0 }; ///< 순간 이동 번호(서버가 복제할 때 채운다)
+
+            /** @brief 겨눌 몸통의 점입니다(절대). 자동 플레이 · 조준 보조 · 조준 치트가 같은 점을 겨눈다. */
+            float3 computeAimPoint() const { return _position._value + float3{ 0.0f, _chestHeight, 0.0f }; }
+        };
+
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( ShooterGameModeComponent );
 
         static constexpr uint32 kMaxFloor         = 8;   ///< 씬에 둘 수 있는 움직이는 바닥 수(`ShooterPawnNetState::_floorNumber` 의 Max)
-        static constexpr uint8  kEliteTypeIndex   = 255; ///< `ShooterEnemyView::_typeIndex` 의 정예 표시
-        static constexpr uint8  kInvaderTypeIndex = 254; ///< `ShooterEnemyView::_typeIndex` 의 난입 저격수 표시
-        static constexpr uint8  kBossTypeIndex    = 253; ///< `ShooterEnemyView::_typeIndex` 의 보스 표시
+        static constexpr uint8  kEliteTypeIndex   = 255; ///< `EnemyView::_typeIndex` 의 정예 표시
+        static constexpr uint8  kInvaderTypeIndex = 254; ///< `EnemyView::_typeIndex` 의 난입 저격수 표시
+        static constexpr uint8  kBossTypeIndex    = 253; ///< `EnemyView::_typeIndex` 의 보스 표시
 
         explicit ShooterGameModeComponent( GameObject& owner );
         ~ShooterGameModeComponent() override;
@@ -206,10 +206,10 @@ namespace sw
         /** @brief 바닥 시각 @p fromSeconds 에서 @p toSeconds 까지의 걸음을 냅니다. 차례가 곧 바닥 번호다(서버 · 클라이언트가 같다). */
         void computeFloorSteps( float64 fromSeconds, float64 toSeconds, vector<ShooterFloorStep>& outListFloor ) const;
         /** @brief 바닥 @p floorNumber(1 부터)의 그 시각 자세(절대)입니다. 없거나 사라졌으면 false 입니다. */
-        [[nodiscard]] bool              tryComputeFloorPose( uint8 floorNumber, float64 seconds, float3& outPosition, float32& outYaw ) const;
-        const vector<ShooterEnemyView>& getEnemyViews() const { return _listEnemyView; }
+        [[nodiscard]] bool       tryComputeFloorPose( uint8 floorNumber, float64 seconds, float3& outPosition, float32& outYaw ) const;
+        const vector<EnemyView>& getEnemyViews() const { return _listEnemyView; }
         /**
-         * @brief 산 적을 조준 후보로 냅니다(자동 플레이 AI · 조준 보조). 자리는 겨눌 몸통의 점(`ShooterEnemyView::computeAimPoint`), id 는 적 오브젝트 핸들 값입니다.
+         * @brief 산 적을 조준 후보로 냅니다(자동 플레이 AI · 조준 보조). 자리는 겨눌 몸통의 점(`EnemyView::computeAimPoint`), id 는 적 오브젝트 핸들 값입니다.
          * @details 절대 눈 자리 @p eye 에서 막는 상자에 가리면 `_bVisible` 이 꺼집니다. 상자는 정적 강체를 만든 목록이라 물리 질의와 같은 벽이고, 틱(워커)에서도 부를 수 있습니다.
          */
         void collectAimCandidates( const float3& eye, vector<LockOnCandidate>& outListCandidate ) const;
@@ -283,7 +283,7 @@ namespace sw
             float32 _speed{ 3.0f };
             uint32  _slot{ 0 };
             uint32  _spawnID{ 0 };   ///< 감독의 스폰 예산으로 스폰한 적의 ID(0은 무리 · 정예 · 보스이며 예산 밖이다).
-            uint8   _typeIndex{ 0 }; ///< 적 종류(`ShooterEnemyView::_typeIndex`)
+            uint8   _typeIndex{ 0 }; ///< 적 종류(`EnemyView::_typeIndex`)
         };
 
         /** @brief 스폰한 적 하나입니다. 쓰러지면 처치 수와 신호를 한 번 내고 감독에 스폰 ID 를 돌려줍니다. 시체 시간이 지나면 정리합니다. */
@@ -304,8 +304,8 @@ namespace sw
          */
         struct RestoredEnemy
         {
-            EnemyRecord                _record{}; ///< `_object` 는 쓰지 않는다
-            optional<ShooterEnemyView> _view{};   ///< 저장할 때 판 보기(`_listEnemyView`)에 있던 이 적의 칸(쓰러진 적은 없다). 오브젝트 · 번호 · 얼굴 · 종류는 기록에서 채운다
+            EnemyRecord         _record{}; ///< `_object` 는 쓰지 않는다
+            optional<EnemyView> _view{};   ///< 저장할 때 판 보기(`_listEnemyView`)에 있던 이 적의 칸(쓰러진 적은 없다). 오브젝트 · 번호 · 얼굴 · 종류는 기록에서 채운다
         };
 
     private:
@@ -364,8 +364,8 @@ namespace sw
         /** @brief 감독 예산으로 스폰한 적(@p spawnID 가 0 이 아니다)의 슬롯을 감독에 돌려줍니다. 감독이 열리지 않았으면 아무것도 하지 않습니다. */
         void releaseSpawnSlot( uint32 spawnID );
         /** @brief 이번 프레임 판 보기에 적 하나를 더합니다. 자리 · 요 · 단계는 서버 몸이면 몸에서, 복제 모습이면 받은 표본에서 온다. */
-        ShooterEnemyView& appendEnemyView( const EnemyRecord& record, const ShooterEnemyComponent& enemy, const AbsolutePosition& position, float32 yaw, ShooterEnemyPhase phase );
-        void              updateEnemies();
+        EnemyView& appendEnemyView( const EnemyRecord& record, const ShooterEnemyComponent& enemy, const AbsolutePosition& position, float32 yaw, ShooterEnemyPhase phase );
+        void       updateEnemies();
         /** @brief 받은 스냅샷에 맞춰 복제 모습을 옮기고 · 세울 것을 쌓고 · 사라진 것을 지우며 적 목록을 채웁니다(네트 클라이언트). */
         void updateReplicaEnemies();
         void updatePlayerView();
@@ -446,7 +446,7 @@ namespace sw
         PROPERTY( CustomSave )
         float64 _floorStepStartSeconds; ///< 지난 프레임의 바닥 시각(다음 걸음의 시작). 바닥 장치의 씬 시각이라 판을 다시 열 때(`resetRuntimeState`) 0 으로 되돌리면 안 된다
         PROPERTY( CustomSave )
-        vector<ShooterEnemyView>            _listEnemyView; ///< 규칙이 틱 뒤에 적고 다음 틱이 읽는다. 상태에는 적 기록마다 싣는다(`RestoredEnemy::_view`)
+        vector<EnemyView>                   _listEnemyView; ///< 규칙이 틱 뒤에 적고 다음 틱이 읽는다. 상태에는 적 기록마다 싣는다(`RestoredEnemy::_view`)
         shared_ptr<const AIDirectorProfile> _pProfile;      ///< 페이싱 프로필(공유 캐시의 한 벌, 떼어 내는 종류 — 다시 읽으면 감독이 번호를 이어 새 객체로 옮긴다)
         BoundAssetRef<SpawnTable>           _pTable;
         PROPERTY( CustomSave )

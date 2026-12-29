@@ -75,9 +75,9 @@ namespace sw
 
     void AreaSurvivalViewComponent::updateHUD( const AreaSurvivalMatch& match, int32 localPlayer )
     {
-        const AreaSurvivalCatalog&     catalog  = *match.getCatalog();
-        const Survivor&                self     = match.getSurvivors()[static_cast<size_t>( localPlayer )];
-        const vector<SurvivalAreaDef>& listArea = catalog.getAreas().getAll();
+        const AreaSurvivalCatalog&         catalog  = *match.getCatalog();
+        const AreaSurvivalMatch::Survivor& self     = match.getSurvivors()[static_cast<size_t>( localPlayer )];
+        const vector<SurvivalAreaDef>&     listArea = catalog.getAreas().getAll();
         // 글은 현지화 메시지로 넣고 글 위젯이 그릴 때 푼다. 아이템 · 장비 · 지역은 데이터의 id 그대로다.
         vector<string> listStatus;
         listStatus.push_back( SW_LOCALIZED_MESSAGE( "AreaSurvival", "Status" )
@@ -128,14 +128,14 @@ namespace sw
         updateHUD( match, director.getLocalPlayer() );
         for ( size_t index = 0; index < match.getSurvivors().size() && index < _listSurvivorMarker.size(); ++index )
         {
-            const Survivor& survivor = match.getSurvivors()[index];
-            const float32   height   = survivor.isAlive() ? kSurvivorHeight : kHiddenHeight;
+            const AreaSurvivalMatch::Survivor& survivor = match.getSurvivors()[index];
+            const float32                      height   = survivor.isAlive() ? kSurvivorHeight : kHiddenHeight;
             placeRoot( manager, _listSurvivorMarker[index], AbsolutePosition::fromGround( survivor._position, height ), float3( 1.0f, 2.0f, 1.0f ) );
         }
         for ( size_t index = 0; index < match.getWildlife().size() && index < _listWildMarker.size(); ++index )
         {
-            const SurvivalWildlife& wild   = match.getWildlife()[index];
-            const float32           height = wild.isAlive() ? kWildHeight : kHiddenHeight;
+            const AreaSurvivalMatch::Wildlife& wild   = match.getWildlife()[index];
+            const float32                      height = wild.isAlive() ? kWildHeight : kHiddenHeight;
             placeRoot( manager, _listWildMarker[index], AbsolutePosition::fromGround( wild._position, height ), float3( kWildSize, kWildSize, kWildSize ) );
         }
     }
@@ -156,8 +156,8 @@ namespace sw
             command._id    = id;
             return director.submitPlayerCommand( command );
         };
-        const Survivor& self = match.getSurvivors()[static_cast<size_t>( director.getLocalPlayer() )];
-        const float2    move = input.getVector2D( _moveAction );
+        const AreaSurvivalMatch::Survivor& self = match.getSurvivors()[static_cast<size_t>( director.getLocalPlayer() )];
+        const float2                       move = input.getVector2D( _moveAction );
         if ( move._x != 0.0f || move._y != 0.0f )
         {
             const float2 goal{ self._position._x + move._x * kMoveLead, self._position._y + move._y * kMoveLead };
@@ -175,9 +175,9 @@ namespace sw
             float32             best   = kAimRange * kAimRange;
             for ( int32 index = 0; index < static_cast<int32>( match.getSurvivors().size() ); ++index )
             {
-                const Survivor& enemy    = match.getSurvivors()[static_cast<size_t>( index )];
-                const float32   distance = computeDistanceSquared( enemy._position );
-                const bool      bEnemy   = enemy.isAlive() && enemy._team != self._team;
+                const AreaSurvivalMatch::Survivor& enemy    = match.getSurvivors()[static_cast<size_t>( index )];
+                const float32                      distance = computeDistanceSquared( enemy._position );
+                const bool                         bEnemy   = enemy.isAlive() && enemy._team != self._team;
                 if ( bEnemy == false || distance > best )
                     continue;
                 target = index;
@@ -185,8 +185,8 @@ namespace sw
             }
             for ( int32 index = 0; index < static_cast<int32>( match.getWildlife().size() ); ++index )
             {
-                const SurvivalWildlife& wild     = match.getWildlife()[static_cast<size_t>( index )];
-                const float32           distance = computeDistanceSquared( wild._position );
+                const AreaSurvivalMatch::Wildlife& wild     = match.getWildlife()[static_cast<size_t>( index )];
+                const float32                      distance = computeDistanceSquared( wild._position );
                 if ( wild.isAlive() == false || distance > best )
                     continue;
                 type   = SurvivalCommandType::Hunt;

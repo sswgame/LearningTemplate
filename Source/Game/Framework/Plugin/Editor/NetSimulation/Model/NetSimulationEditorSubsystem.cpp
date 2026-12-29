@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/fixed_string.h"
 
 #include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
 
@@ -34,29 +35,29 @@ namespace sw::editor
         stop();
     }
 
-    expected<void> NetSimulationEditorSubsystem::start( const EditorNetSimulationDesc& settings )
+    expected<void> NetSimulationEditorSubsystem::start( const Desc& settings )
     {
         stop();
         const NetSimulationGameEntry* pEntry = NetSimulationGameRegistry::find( settings._gameName );
         if ( pEntry == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "no in-process game has this name (NetSimulationGameRegistry)", settings._gameName } );
+            return unexpected( Error{ Error::Type::NotFound, "no in-process game has this name (NetSimulationGameRegistry)", settings._gameName } );
         if ( settings._clientCount < 1 || settings._clientCount > kMaxClients )
         {
             StringBuilder<constant::buffer::kMax128> detailBuilder;
             detailBuilder.appendFormat( "%# (1 to %#)", settings._clientCount, kMaxClients );
-            return unexpected( Error{ ErrorType::InvalidArgument, "the client count is out of range", detailBuilder.view() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the client count is out of range", detailBuilder.view() } );
         }
         SceneSubsystem* pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "no scene manager" } );
+            return unexpected( Error{ Error::Type::NotFound, "no scene manager" } );
 
-        _pSceneSource = make_unique<NetSimulationPreviewSceneSource>( *pSceneManager );
+        _pSceneSource = make_unique<PreviewSceneSource>( *pSceneManager );
         _pGame        = pEntry->_pfnCreate();
         _framing      = pEntry->_framing;
         if ( _pGame == nullptr )
         {
             stop();
-            return unexpected( Error{ ErrorType::ExternalFailure, "the game created nothing", settings._gameName } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "the game created nothing", settings._gameName } );
         }
         _conditions              = settings._conditions;
         NetSimulationDesc config = settings._harness;
@@ -65,7 +66,7 @@ namespace sw::editor
         if ( _pHarness->initialize( pSceneManager->getSceneEngineSubsystems(), config, _pGame.get() ) == false )
         {
             stop();
-            return unexpected( Error{ ErrorType::ExternalFailure, "the harness did not start (see the log)" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "the harness did not start (see the log)" } );
         }
         for ( int32 index = 0; index < settings._clientCount; ++index )
         {
@@ -75,7 +76,7 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax256> detailBuilder;
                 detailBuilder.appendFormat( "client %#: %#", index + 1, client.error() );
                 stop();
-                return unexpected( Error{ ErrorType::ExternalFailure, "a client did not start", detailBuilder.view() } );
+                return unexpected( Error{ Error::Type::ExternalFailure, "a client did not start", detailBuilder.view() } );
             }
         }
         // 한 프레임에 `kMaxStepsPerFrame` 을 넘겨 밀린 시간은 버린다(중단점 뒤 몰아 돌지 않게). 상한에 딱 닿은 프레임의 나머지는 남도록 한 스텝 더 받는다.
@@ -89,12 +90,12 @@ namespace sw::editor
     expected<int32> NetSimulationEditorSubsystem::addClient()
     {
         if ( _pHarness == nullptr )
-            return unexpected( Error{ ErrorType::Unsupported, "no in-process play session is running" } );
+            return unexpected( Error{ Error::Type::Unsupported, "no in-process play session is running" } );
         if ( _pHarness->getClientCount() >= kMaxClients )
         {
             StringBuilder<constant::buffer::kMax128> detailBuilder;
             detailBuilder.appendFormat( "%# clients", kMaxClients );
-            return unexpected( Error{ ErrorType::InvalidArgument, "the session already has the most clients", detailBuilder.view() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the session already has the most clients", detailBuilder.view() } );
         }
         const expected<int32> client = _pHarness->addClient( _conditions );
         if ( client.has_value() )
@@ -173,6 +174,58 @@ namespace sw::editor
         }
         _listView.push_back( WorldView{ worldIndex, std::move( pViewport ) } );
         return _listView.back()._pViewport.get();
+    }
+
+    NetSimulationEditorSubsystem::PreviewSceneSource::PreviewSceneSource( SceneSubsystem& sceneManager )
+        : _pSceneManager{ &sceneManager }
+        , _listBorrowed{}
+    {
+    }
+
+    NetSimulationEditorSubsystem::PreviewSceneSource::~PreviewSceneSource()
+    {
+        // 하니스가 먼저 내려가 모두 돌려받았어야 한다. 남았으면 씬 매니저에서 내린다(씬이 남아 렌더되지 않게).
+        SW_ASSERT( _listBorrowed.empty() && "PreviewSceneSource destroyed before the harness returned its scenes" );
+        for ( const BorrowedScene& borrowed : _listBorrowed )
+        {
+            (void)_pSceneManager->destroyPreviewScene( borrowed._pScene );
+        }
+    }
+
+    Scene* NetSimulationEditorSubsystem::PreviewSceneSource::acquireScene( NetPeerRole role, int32 worldIndex )
+    {
+        ScenePreviewPolicy policy{};
+        policy._tick     = ScenePreviewTick::External; // 하니스가 고정 스텝으로 매니저를 직접 틱한다 — 씬 매니저가 한 번 더 틱하면 두 배로 간다
+        policy._bPhysics = true;
+        policy._bAudio   = false;
+        policy._bPlay    = false; // 하니스가 세션을 만든 뒤 `beginPlay` 를 부른다
+        fixed_string<constant::buffer::kMax32> name;
+        formatstring( name, "%#%#", role == NetPeerRole::Server ? "NetSimulationServer" : "NetSimulationClient", worldIndex );
+        Scene* pScene = _pSceneManager->createPreviewScene( name.view(), policy );
+        if ( pScene == nullptr )
+            return nullptr;
+        _listBorrowed.push_back( BorrowedScene{ pScene, worldIndex, _pSceneManager->getPreviewSceneKey( pScene ).value() } ); // 방금 만든 미리보기 씬이라 키가 있다
+        return pScene;
+    }
+
+    void NetSimulationEditorSubsystem::PreviewSceneSource::releaseScene( Scene& scene )
+    {
+        const optional<size_t> index = VectorUtil::findIndexBy<&BorrowedScene::_pScene>( _listBorrowed, &scene );
+        if ( index.has_value() == false )
+        {
+            SW_ASSERT( false && "PreviewSceneSource::releaseScene got a scene it did not lend" );
+            return;
+        }
+        (void)_pSceneManager->destroyPreviewScene( &scene );
+        VectorUtil::removeAt( _listBorrowed, *index );
+    }
+
+    optional<SceneKey> NetSimulationEditorSubsystem::PreviewSceneSource::findSceneKey( int32 worldIndex ) const
+    {
+        const BorrowedScene* pBorrowed = VectorUtil::findBy<&BorrowedScene::_worldIndex>( _listBorrowed, worldIndex );
+        if ( pBorrowed == nullptr )
+            return nullopt;
+        return pBorrowed->_sceneKey;
     }
 
     SW_EDITOR_SUBSYSTEM( NetSimulationEditorSubsystem, 9420 );

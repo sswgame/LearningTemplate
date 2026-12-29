@@ -159,7 +159,7 @@ namespace sw::editor
     float3 ModifierGizmoMath::applyRotationDelta( const float3& eulerDegree, uint32 axisIndex, float32 deltaDegree )
     {
         // 지금 회전 행렬의 열(모디파이어 단위 축의 기준 공간 방향)을 기즈모 정의 그대로 구한다
-        MeshModifierGizmo gizmo{};
+        MeshModifier::Gizmo gizmo{};
         gizmo._rotationDegree = eulerDegree;
         float3 arrColumn[3]   = { gizmo.toBaseDirection( float3{ 1.0f, 0.0f, 0.0f } ), gizmo.toBaseDirection( float3{ 0.0f, 1.0f, 0.0f } ),
                                   gizmo.toBaseDirection( float3{ 0.0f, 0.0f, 1.0f } ) };

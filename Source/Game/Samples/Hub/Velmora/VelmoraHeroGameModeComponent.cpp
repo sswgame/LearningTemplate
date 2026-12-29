@@ -108,7 +108,7 @@ namespace sw
         _barkState  = BarkState{};
         _listenMode = ListenMode{};
         _gadget     = GadgetSlot{};
-        _command    = VelmoraHeroCommand{};
+        _command    = Command{};
         _listEnemy.clear();
         _listHeardPosition.clear();
         _listNewlyAwake.clear();
@@ -121,7 +121,7 @@ namespace sw
         return true;
     }
 
-    bool VelmoraHeroGameModeComponent::submitHeroInput( const VelmoraHeroCommand& command )
+    bool VelmoraHeroGameModeComponent::submitHeroInput( const Command& command )
     {
         if ( isStarted() == false )
             return false;
@@ -139,10 +139,10 @@ namespace sw
 
     void VelmoraHeroGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        const VelmoraHeroCommand command = _command;
-        _command                         = VelmoraHeroCommand{};
-        _command._bGadgetHeld            = command._bGadgetHeld;
-        _command._bListenHeld            = command._bListenHeld;
+        const Command command = _command;
+        _command              = Command{};
+        _command._bGadgetHeld = command._bGadgetHeld;
+        _command._bListenHeld = command._bListenHeld;
 
         AdventureGameModeComponent* const        pDirector  = getOwner().getComponent<AdventureGameModeComponent>();
         VelmoraEncounterGameModeComponent* const pEncounter = getOwner().getComponent<VelmoraEncounterGameModeComponent>();
@@ -300,15 +300,15 @@ namespace sw
 
     void VelmoraHeroGameModeComponent::updateWeapon( GameSeconds frameTime, const AdventureGameModeComponent& director, VelmoraEncounterGameModeComponent& encounter )
     {
-        const float2                  player = director.getPlayerPosition();
-        const float3                  hand   = VelmoraHeroGameModeComponentInternal::makeHandPosition( player, _height );
-        vector<ReturningWeaponTarget> listTarget;
+        const float2                    player = director.getPlayerPosition();
+        const float3                    hand   = VelmoraHeroGameModeComponentInternal::makeHandPosition( player, _height );
+        vector<ReturningWeapon::Target> listTarget;
         for ( const ActionCombatRoomEnemy& enemy : _listEnemy )
         {
             if ( enemy._bAlive == false )
                 continue;
             const float3 body{ enemy._position._x, VelmoraHeroGameModeComponentInternal::kHandHeight, enemy._position._y };
-            listTarget.push_back( ReturningWeaponTarget{ body, enemy._radius, enemy._index } );
+            listTarget.push_back( ReturningWeapon::Target{ body, enemy._radius, enemy._index } );
         }
         const GameObjectManager* const        pManager   = getOwner().getManager();
         const GameObject* const               pBarrel    = pManager != nullptr && _barrelName.empty() == false ? pManager->findGameObjectByName( _barrelName ) : nullptr;
@@ -318,17 +318,17 @@ namespace sw
         if ( pScene != nullptr && bExploded == false )
         {
             const float3 barrel = pScene->getWorldPosition();
-            listTarget.push_back( ReturningWeaponTarget{
+            listTarget.push_back( ReturningWeapon::Target{
                 float3{ barrel._x, VelmoraHeroGameModeComponentInternal::kHandHeight, barrel._z },
                 VelmoraHeroGameModeComponentInternal::kBarrelRadius,
                 VelmoraHeroGameModeComponentInternal::kBarrelID
             } );
         }
 
-        const bool                 bWasCharged = _weapon.isCharged();
-        vector<ReturningWeaponHit> listHit;
+        const bool                   bWasCharged = _weapon.isCharged();
+        vector<ReturningWeapon::Hit> listHit;
         _weapon.step( _weaponRules, frameTime, hand, listTarget, listHit );
-        for ( const ReturningWeaponHit& hit : listHit )
+        for ( const ReturningWeapon::Hit& hit : listHit )
         {
             const bool bBarrel = pBarrel != nullptr && hit._targetID == VelmoraHeroGameModeComponentInternal::kBarrelID;
             if ( bBarrel )
@@ -382,7 +382,7 @@ namespace sw
         }
     }
 
-    void VelmoraHeroGameModeComponent::updateGadget( GameSeconds frameTime, const VelmoraHeroCommand& command, const float2& player, VelmoraEncounterGameModeComponent& encounter )
+    void VelmoraHeroGameModeComponent::updateGadget( GameSeconds frameTime, const Command& command, const float2& player, VelmoraEncounterGameModeComponent& encounter )
     {
         if ( command._bSwapGadget )
         {
@@ -409,13 +409,13 @@ namespace sw
 
     void VelmoraHeroGameModeComponent::updateListen( GameSeconds frameTime, const float2& player, bool bHeld )
     {
-        vector<ListenModeSource> listSource;
+        vector<ListenMode::Source> listSource;
         for ( const ActionCombatRoomEnemy& enemy : _listEnemy )
         {
             if ( enemy._bAlive == false )
                 continue;
             const float32 noiseRadius = enemy._bDormant ? _dormantNoiseRadius : _awakeNoiseRadius;
-            listSource.push_back( ListenModeSource{
+            listSource.push_back( ListenMode::Source{
                 float3{ enemy._position._x, 0.0f, enemy._position._y },
                 noiseRadius, enemy._index
             } );
@@ -423,7 +423,7 @@ namespace sw
         vector<uint32> listHeard;
         _listenMode.update( _listenModeRules, frameTime, bHeld, float3::fromHorizontal( player ), listSource, listHeard );
         _listHeardPosition.clear();
-        for ( const ListenModeSource& source : listSource )
+        for ( const ListenMode::Source& source : listSource )
         {
             for ( const uint32 id : listHeard )
             {

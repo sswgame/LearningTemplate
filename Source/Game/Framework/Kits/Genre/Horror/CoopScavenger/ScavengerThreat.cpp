@@ -13,7 +13,7 @@ namespace sw
     namespace
     {
         /** @brief 켠 손전등이나 걸음으로 눈에 띄면 true 입니다. */
-        bool isVisibleCrew( const ScavengerCrewMember& member, uint32 movingMask, int32 player )
+        bool isVisibleCrew( const ScavengerExpedition::CrewMember& member, uint32 movingMask, int32 player )
         {
             return member._bLightOn == SW_TRUE || ( movingMask & ( 1u << static_cast<uint32>( player ) ) ) != 0;
         }
@@ -31,8 +31,8 @@ namespace sw
 
     bool ScavengerThreat::canDamage( const ScavengerThreatDef& def, const ScavengerExpedition& expedition, const vector<ScavengerNoise>& listNoise, uint32 movingMask, int32 player ) const
     {
-        const ScavengerCrewMember& member  = *expedition.findCrewMember( player );
-        const bool                 bInArea = member.isDead() == false && member._areaID == _areaID;
+        const ScavengerExpedition::CrewMember& member  = *expedition.findCrewMember( player );
+        const bool                             bInArea = member.isDead() == false && member._areaID == _areaID;
         if ( bInArea == false || isFrozen( def, expedition ) )
             return false;
         if ( def._hunt == ScavengerHunt::Sight )
@@ -76,7 +76,7 @@ namespace sw
             const int32 sightRange = expedition.getSensesSettings()._sightRange;
             for ( int32 player = 0; player < crewCount; ++player )
             {
-                const ScavengerCrewMember& member = *expedition.findCrewMember( player );
+                const ScavengerExpedition::CrewMember& member = *expedition.findCrewMember( player );
                 if ( member.isDead() || member._areaID == ScavengerFacility::getShipAreaID() )
                     continue;
                 if ( def._hunt == ScavengerHunt::Sight )

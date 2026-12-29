@@ -56,9 +56,9 @@ namespace sw
                     const expected<AssetReferenceTarget> target = AssetRefBase::readTarget( text, *paramInfo._pAssetType );
                     if ( target.has_value() == false )
                     {
-                        if ( target.error().type() == ErrorType::Unsupported )
+                        if ( target.error().type() == Error::Type::Unsupported )
                             return "not an asset of the type the parameter takes";
-                        return target.error().type() == ErrorType::InvalidArgument ? "not a valid asset reference (guid:<32 hex digits>)" : "an asset that is not in the asset index";
+                        return target.error().type() == Error::Type::InvalidArgument ? "not a valid asset reference (guid:<32 hex digits>)" : "an asset that is not in the asset index";
                     }
                     outValue._asset = AssetID{ target->_path };
                     return nullptr;
@@ -137,7 +137,7 @@ namespace sw
         _timer    = FixedStepTimer( _stepTime, constant::time::kDefaultMaxFrameSeconds );
 
         // 상태가 담을 수 있는 노드 수를 넘으면 다른 검증 전에 멈춘다(노드마다 할당하지 않는다).
-        const vector<GimmickNodeDef>& listNodeDef = def.getNodes();
+        const vector<GimmickDef::NodeDef>& listNodeDef = def.getNodes();
         if ( listNodeDef.size() > GimmickState::kMaxNodeCount )
         {
             utf8 arrBuffer[constant::buffer::kMax256]{};
@@ -162,17 +162,17 @@ namespace sw
 
     void Gimmick::populateNodes( const GimmickDef& def, const GimmickNodeRegistry& registry, ValidationContext& context )
     {
-        using Internal                            = GimmickInternal;
-        const vector<GimmickNodeDef>& listNodeDef = def.getNodes();
+        using Internal                                 = GimmickInternal;
+        const vector<GimmickDef::NodeDef>& listNodeDef = def.getNodes();
         _listNode.resize( listNodeDef.size() );
         // 저장 상태는 노드를 id 의 32 비트 해시로 짝짓는다(`loadState`) — 같은 해시의 두 id 를 공용 충돌 검사 색인으로 막는다.
         NameHashIndex<uint32>        nodeIDIndex;
         unordered_set<hashed_string> uniqueID;
         for ( size_t nodeIndex = 0; nodeIndex < listNodeDef.size(); ++nodeIndex )
         {
-            const GimmickNodeDef& nodeDef = listNodeDef[nodeIndex];
-            NodeInstance&         node    = _listNode[nodeIndex];
-            node._id                      = nodeDef._id;
+            const GimmickDef::NodeDef& nodeDef = listNodeDef[nodeIndex];
+            NodeInstance&              node    = _listNode[nodeIndex];
+            node._id                           = nodeDef._id;
             if ( nodeDef._id.empty() )
             {
                 StringBuilder<constant::buffer::kMax512> message;
@@ -254,7 +254,7 @@ namespace sw
             const auto iter = mapNodeIndex.find( id );
             return iter != mapNodeIndex.end() ? optional<int32>( iter->second ) : nullopt;
         };
-        for ( const GimmickWireDef& wire : def.getWires() )
+        for ( const GimmickDef::WireDef& wire : def.getWires() )
         {
             StringBuilder<constant::buffer::kMax512> where;
             where.appendFormat( "%#: wire %#.%# -> %#.%#", def.describeSource(), wire._fromNode.c_str(), wire._fromPort.c_str(), wire._toNode.c_str(), wire._toPort.c_str() );
@@ -313,7 +313,7 @@ namespace sw
 
     void Gimmick::initializeNodeStates( const GimmickDef& def, ValidationContext& context )
     {
-        const vector<GimmickNodeDef>& listNodeDef = def.getNodes();
+        const vector<GimmickDef::NodeDef>& listNodeDef = def.getNodes();
         for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
         {
             NodeInstance& node = _listNode[nodeIndex];
@@ -354,7 +354,7 @@ namespace sw
                     graph.addDependency( static_cast<uint32>( nodeIndex ), sourceIndex );
             }
         }
-        const DependencyOrder order = graph.sortInDataOrder();
+        const DependencyGraph::Order order = graph.sortInDataOrder();
         if ( order.isSorted() == false )
         {
             StringBuilder<constant::buffer::kMax512> message;
@@ -419,7 +419,7 @@ namespace sw
             if ( context._outputBits != node._outputBits )
             {
                 // 진단 기록 — 고정 용량 고리(상태 · 해시에 들지 않는다).
-                _listTransition.push( GimmickOutputTransition{ _stepIndex, static_cast<int32>( nodeIndex ), node._outputBits, context._outputBits } );
+                _listTransition.push( OutputTransition{ _stepIndex, static_cast<int32>( nodeIndex ), node._outputBits, context._outputBits } );
             }
             node._outputBits = context._outputBits;
             if ( bBreaker == false )
@@ -443,10 +443,10 @@ namespace sw
         ++_stepIndex;
     }
 
-    void Gimmick::collectRecentTransitions( vector<GimmickOutputTransition>& outListTransition ) const
+    void Gimmick::collectRecentTransitions( vector<OutputTransition>& outListTransition ) const
     {
         outListTransition.clear();
-        for ( const GimmickOutputTransition& transition : _listTransition )
+        for ( const OutputTransition& transition : _listTransition )
         {
             outListTransition.push_back( transition );
         }
@@ -622,10 +622,10 @@ namespace sw
         }
     }
 
-    GimmickStateLoad Gimmick::loadState( const GimmickState& state, GimmickStateMatch weakestAccepted )
+    Gimmick::StateLoad Gimmick::loadState( const GimmickState& state, GimmickStateMatch weakestAccepted )
     {
         // 1) 짝짓기: 저장 노드마다 같은 id 의 회로 노드를 찾는다. 노드 순서가 그대로인 흔한 경우는 같은 번호를 먼저 본다.
-        GimmickStateLoad         result;
+        StateLoad                result;
         vector<optional<uint32>> listSavedIndex( _listNode.size() ); // 회로 노드마다 짝인 저장 노드 번호(짝이 없으면 비어 있다)
         uint32                   droppedCount = 0;
         for ( size_t savedIndex = 0; savedIndex < state._listNode.size(); ++savedIndex )

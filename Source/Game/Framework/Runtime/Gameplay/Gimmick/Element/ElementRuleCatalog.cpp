@@ -114,7 +114,7 @@ namespace sw
     SW_MODULE_SHARED_ASSET_CACHE( ElementRules, ElementRuleCatalog, SW_GAME_API,
                                   ElementRuleCatalog::kAssetType.withLoader( AssetTypeLoader::of<ElementRuleCatalog>( MemoryTag::Game ) ) );
 
-    optional<int32> ElementMaterialDef::getParam( const hashed_string& name ) const
+    optional<int32> ElementRuleCatalog::MaterialDef::getParam( const hashed_string& name ) const
     {
         const ElementMaterialParam* pParam = VectorUtil::findBy<&ElementMaterialParam::_name>( _listParam, name );
         return pParam != nullptr ? optional<int32>{ pParam->_value } : nullopt;
@@ -135,7 +135,7 @@ namespace sw
     {
         if ( findMaterial( id ).has_value() || static_cast<int32>( _listMaterial.size() ) >= kMaxMaterialCount )
             return nullopt;
-        ElementMaterialDef material;
+        MaterialDef material;
         material._id = id;
         for ( const hashed_string& flagName : listFlag )
         {
@@ -165,7 +165,7 @@ namespace sw
         const optional<int32> existing = findStimulus( id );
         if ( existing.has_value() )
             return *existing;
-        ElementStimulusDef stimulus;
+        StimulusDef stimulus;
         stimulus._id = id;
         _listStimulus.push_back( stimulus );
         return static_cast<int32>( _listStimulus.size() ) - 1;
@@ -189,7 +189,7 @@ namespace sw
 
     optional<int32> ElementRuleCatalog::findMaterial( const hashed_string& id ) const
     {
-        return VectorUtil::findIndexBy<&ElementMaterialDef::_id, int32>( _listMaterial, id );
+        return VectorUtil::findIndexBy<&MaterialDef::_id, int32>( _listMaterial, id );
     }
 
     optional<int32> ElementRuleCatalog::findStatus( const hashed_string& id ) const
@@ -199,7 +199,7 @@ namespace sw
 
     optional<int32> ElementRuleCatalog::findStimulus( const hashed_string& id ) const
     {
-        return VectorUtil::findIndexBy<&ElementStimulusDef::_id, int32>( _listStimulus, id );
+        return VectorUtil::findIndexBy<&StimulusDef::_id, int32>( _listStimulus, id );
     }
 
     bool ElementRuleCatalog::hasFlag( int32 material, int32 flag ) const

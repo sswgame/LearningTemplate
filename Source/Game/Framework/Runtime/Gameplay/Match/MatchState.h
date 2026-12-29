@@ -83,7 +83,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        hashed_string _role{}; ///< "Killer", "Survivor", "Striker" 등. 게임이 정한다
+        hashed_string _role{}; ///< "Killer", "AreaSurvivalMatch::Survivor", "Striker" 등. 게임이 정한다
         PROPERTY()
         vector<MatchDamageRecord> _listDamage{};
         PROPERTY()
@@ -106,28 +106,6 @@ namespace sw
         uint8 _bEliminated{ SW_FALSE }; ///< 더 이상 부활하지 않는다
     };
 
-    /** @brief 판에서 일어난 일입니다. */
-    struct MatchEvent
-    {
-        ENUM()
-        enum class Type : uint8
-        {
-            PhaseChanged = 0, ///< _value = MatchPhase
-            Killed,           ///< _participant 는 죽은 쪽이고, _other 는 죽인 쪽이다(없으면 환경)
-            Assisted,         ///< _participant 는 도운 쪽이고, _other 는 죽은 쪽이다
-            Respawned,
-            ParticipantEliminated,
-            TeamEliminated, ///< _team 은 팀이고, _value 는 순위이다
-            ScoreChanged,   ///< _team 은 팀이고, _value 는 새 점수이다
-            MatchEnded,     ///< _team 은 이긴 팀이다(없으면 무승부)
-        };
-        optional<int32> _participant{};
-        optional<int32> _other{};
-        optional<int32> _team{};
-        int32           _value{ 0 };
-        Type            _type{ Type::PhaseChanged };
-    };
-
     /**
      * @class MatchState
      * @brief 판의 점수판입니다. 누가 누구를 죽였는지는 게임이 `reportKill` 로 알립니다. 이 클래스는 몸과 체력을 알지 못합니다.
@@ -138,6 +116,28 @@ namespace sw
     class SW_GAME_API MatchState
     {
     public:
+        /** @brief 판에서 일어난 일입니다. */
+        struct Event
+        {
+            ENUM()
+            enum class Type : uint8
+            {
+                PhaseChanged = 0, ///< _value = MatchPhase
+                Killed,           ///< _participant 는 죽은 쪽이고, _other 는 죽인 쪽이다(없으면 환경)
+                Assisted,         ///< _participant 는 도운 쪽이고, _other 는 죽은 쪽이다
+                Respawned,
+                ParticipantEliminated,
+                TeamEliminated, ///< _team 은 팀이고, _value 는 순위이다
+                ScoreChanged,   ///< _team 은 팀이고, _value 는 새 점수이다
+                MatchEnded,     ///< _team 은 이긴 팀이다(없으면 무승부)
+            };
+            optional<int32> _participant{};
+            optional<int32> _other{};
+            optional<int32> _team{};
+            int32           _value{ 0 };
+            Type            _type{ Type::PhaseChanged };
+        };
+
         REFLECT_BODY();
 
         MatchState();
@@ -172,7 +172,7 @@ namespace sw
         int32                   getTeamCount() const { return static_cast<int32>( _listTeam.size() ); }
         int32                   getParticipantCount() const { return static_cast<int32>( _listParticipant.size() ); }
         /** @brief 쌓인 알림을 꺼내 돌려줍니다. 다음 `takeEvents` 까지 유효합니다(`EventBuffer::takeAll`). */
-        [[nodiscard]] const vector<MatchEvent>& takeEvents() { return _eventBuffer.takeAll(); }
+        [[nodiscard]] const vector<Event>& takeEvents() { return _eventBuffer.takeAll(); }
         /** @brief 쌓인 알림을 꺼내지 않고 버립니다. 상태를 읽은 뒤 처리기도 부른다. */
         void discardEvents() { _eventBuffer.clear(); }
 
@@ -189,7 +189,7 @@ namespace sw
         void eliminateTeam( int32 team );
         void resolveEndConditions();
         void finishByScore();
-        void pushEvent( MatchEvent::Type type, optional<int32> participant, optional<int32> other, optional<int32> team, int32 value );
+        void pushEvent( Event::Type type, optional<int32> participant, optional<int32> other, optional<int32> team, int32 value );
         /** @brief 지금 단계에 들어온 뒤 지난 초입니다. */
         float32 computePhaseSeconds() const { return _elapsedStep.getElapsedSince( _phaseStartStep, _step ).count(); }
         float32 getElapsed() const { return _elapsedStep.getElapsed( _step ).count(); }
@@ -202,7 +202,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<MatchParticipant> _listParticipant{};
         PROPERTY( NoSave )
-        NotificationBuffer<MatchEvent> _eventBuffer;
+        NotificationBuffer<Event> _eventBuffer;
         PROPERTY( NoSave )
         MatchRules _settings;
         PROPERTY( NoSave )

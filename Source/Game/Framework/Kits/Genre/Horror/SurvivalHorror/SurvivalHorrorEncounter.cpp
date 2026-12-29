@@ -70,9 +70,9 @@ namespace sw
         return true;
     }
 
-    SurvivalHorrorTurnResult SurvivalHorrorEncounter::playNextTurn()
+    SurvivalHorrorEncounter::TurnResult SurvivalHorrorEncounter::playNextTurn()
     {
-        SurvivalHorrorTurnResult result;
+        TurnResult result;
         if ( _state != MatchResult::Ongoing )
             return result;
         const optional<int32> combatant = _turnOrder.next();

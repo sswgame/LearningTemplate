@@ -21,16 +21,6 @@ namespace sw
 {
     class Archive;
 
-    /** @brief 이번 프레임에 적이 할 일입니다. */
-    struct AIPatternAction
-    {
-        float32 _moveX{ 0.0f };       ///< −1..1(바라보는 쪽을 곱한 값)
-        float32 _fireSpeed{ 0.0f };   ///< 쏠 때의 탄속
-        uint8   _bFire{ SW_FALSE };   ///< 이번 프레임에 한 발 쏜다
-        uint8   _bAttack{ SW_FALSE }; ///< 근접 판정이 켜져 있다
-        uint8   _bStateChanged{ SW_FALSE };
-    };
-
     /**
      * @class AIPatternBrain
      * @brief 적 하나의 패턴 진행 상태입니다. 정의는 빌려 씁니다.
@@ -40,6 +30,16 @@ namespace sw
     class SW_KIT_BASE_API AIPatternBrain
     {
     public:
+        /** @brief 이번 프레임에 적이 할 일입니다. */
+        struct Action
+        {
+            float32 _moveX{ 0.0f };       ///< −1..1(바라보는 쪽을 곱한 값)
+            float32 _fireSpeed{ 0.0f };   ///< 쏠 때의 탄속
+            uint8   _bFire{ SW_FALSE };   ///< 이번 프레임에 한 발 쏜다
+            uint8   _bAttack{ SW_FALSE }; ///< 근접 판정이 켜져 있다
+            uint8   _bStateChanged{ SW_FALSE };
+        };
+
         REFLECT_BODY();
 
         /** @brief 패턴을 찾을 카탈로그를 빌려 만듭니다(패턴은 `initialize` 로 정한다). 기본 생성자가 없다: 카탈로그 없는 두뇌를 형식으로 만들 수 없으므로 읽기가 널을 검사하지 않는다. 카탈로그는 이 객체보다 오래 산다. */
@@ -51,12 +51,12 @@ namespace sw
          * @brief 한 프레임 진행합니다. 먼저 가까움(`onNear`)을 보고 그다음 시간(`next`)을 확인해 상태를 바꾼 뒤, 이번 프레임에 할 일을 정합니다.
          * @param playerDistance 플레이어까지의 거리(가까움 판정에 쓴다)
          */
-        AIPatternAction advanceFrame( float32 playerDistance );
+        Action advanceFrame( float32 playerDistance );
         /**
          * @brief @p action 대로 한 걸음(@p distance) 걸을 x 이동량입니다. 바라보는 쪽으로 다가갈 때는 플레이어(@p playerOffsetX = 플레이어 x − 적 x)를 지나치지 않는다.
          * @details 지나치면 다음 프레임에 돌아서 제자리에서 떤다. x 가 같으면(머리 위의 플레이어) 다가가는 이동은 0 이다. 물러나는 이동은 그대로다.
          */
-        [[nodiscard]] float32 computeWalkDelta( const AIPatternAction& action, float32 distance, float32 playerOffsetX ) const;
+        [[nodiscard]] float32 computeWalkDelta( const Action& action, float32 distance, float32 playerOffsetX ) const;
         /** @brief 맞았음을 알립니다. 지금 상태에 `onHit` 이 있으면 다음 프레임부터 그 상태로 갑니다. 상태가 바뀌었으면 true 를 반환합니다. */
         bool notifyHit();
         /**

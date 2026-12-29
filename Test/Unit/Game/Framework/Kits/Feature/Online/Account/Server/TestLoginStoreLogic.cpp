@@ -104,9 +104,9 @@ namespace
         }
 
         /** @brief 해시 줄이 하는 일(새 솔트 · 설정 매개변수로 해시)을 흉내 냅니다. */
-        PasswordHashRecord prepare( string_view password )
+        LoginStoreLogic::PasswordHashRecord prepare( string_view password )
         {
-            PasswordHashRecord  prepared;
+            LoginStoreLogic::PasswordHashRecord prepared;
             PasswordHashParams& input = prepared._hashParams;
             input._params             = settings._passwordHashParams;
             SW_EXPECT_TRUE( crypto.fillRandom( input._arrSalt, LoginConstant::kSaltSize ) );
@@ -126,9 +126,9 @@ namespace
         }
 
         /** @brief 읽기 단계의 문제를 해시합니다(해시 줄의 몫). */
-        PasswordHashResult hashChallenge( const PasswordHashChallenge& challenge, string_view password )
+        LoginStoreLogic::PasswordHashResult hashChallenge( const LoginStoreLogic::PasswordHashChallenge& challenge, string_view password )
         {
-            PasswordHashResult hashResult;
+            LoginStoreLogic::PasswordHashResult hashResult;
             SW_EXPECT_TRUE( hasher.tryComputePasswordHash( password, challenge._hashParams._arrSalt, LoginConstant::kSaltSize, challenge._hashParams._params, hashResult._arrHash, LoginConstant::kPasswordHashSize ) );
             if ( challenge._bRehash == SW_TRUE )
             {
@@ -143,11 +143,11 @@ namespace
         {
             LoginStoreResult         result;
             LoginStoreLogic          logic( database, crypto, settings, ticketAuthority, result );
-            PasswordHashChallenge    challenge;
+            LoginStoreLogic::PasswordHashChallenge challenge;
             const LoginServiceResult read = logic.readLoginChallenge( name, challenge );
             if ( read != LoginResult::Ok )
                 return read;
-            const PasswordHashResult hashResult = hashChallenge( challenge, password );
+            const LoginStoreLogic::PasswordHashResult hashResult = hashChallenge( challenge, password );
             bool                     bHashStale = false;
             return logic.passwordLogin( challenge, hashResult, now, outGrant, bHashStale );
         }
@@ -157,13 +157,13 @@ namespace
         {
             LoginStoreResult         result;
             LoginStoreLogic          logic( database, crypto, settings, ticketAuthority, result );
-            PasswordHashChallenge    challenge;
+            LoginStoreLogic::PasswordHashChallenge challenge;
             const LoginServiceResult read = logic.readSessionChallenge( token, now, challenge );
             if ( read != LoginResult::Ok )
                 return read;
-            const PasswordHashResult hashResult = hashChallenge( challenge, password );
+            const LoginStoreLogic::PasswordHashResult hashResult = hashChallenge( challenge, password );
             bool                     bHashStale = false;
-            return logic.requestDeletion( token, PasswordProof{ &challenge, &hashResult }, now, outDue, bHashStale );
+            return logic.requestDeletion( token, LoginStoreLogic::PasswordProof{ &challenge, &hashResult }, now, outDue, bHashStale );
         }
     };
 } // namespace
@@ -423,7 +423,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionNeedsThePasswordOfAPasswordAccount )
     LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
     UnixMilliseconds due{ 0 };
     bool             bHashStale = true;
-    SW_EXPECT_TRUE( logic.requestDeletion( grant._token, PasswordProof{}, kNow, due, bHashStale ) == LoginResult::WrongCredentials ); // 증명이 없다
+    SW_EXPECT_TRUE( logic.requestDeletion( grant._token, LoginStoreLogic::PasswordProof{}, kNow, due, bHashStale ) == LoginResult::WrongCredentials ); // 증명이 없다
     SW_EXPECT_FALSE( bHashStale );
     SW_EXPECT_TRUE( fixture.requestDeletion( grant._token, "wrong horse", due ) == LoginResult::WrongCredentials );
     SW_EXPECT_EQUAL( int64{ 0 }, due.count() );
@@ -445,15 +445,15 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionAfterSaltChangeAsksForANewHash )
 
     LoginStoreResult         result;
     LoginStoreLogic          logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
-    PasswordHashChallenge    challenge;
+    LoginStoreLogic::PasswordHashChallenge challenge;
     const LoginServiceResult read = logic.readSessionChallenge( grant._token, kNow, challenge );
     SW_REQUIRE_TRUE( read == LoginResult::Ok );
     SW_REQUIRE_TRUE( challenge._bKnownAccount == SW_TRUE );
-    PasswordHashResult hashResult     = fixture.hashChallenge( challenge, "correct horse" );
+    LoginStoreLogic::PasswordHashResult hashResult = fixture.hashChallenge( challenge, "correct horse" );
     challenge._hashParams._arrSalt[0] = static_cast<uint8>( ~challenge._hashParams._arrSalt[0] ); // 읽은 뒤 계정의 솔트가 바뀐 셈이다
     UnixMilliseconds due{ 0 };
     bool             bHashStale = false;
-    SW_EXPECT_TRUE( logic.requestDeletion( grant._token, PasswordProof{ &challenge, &hashResult }, kNow, due, bHashStale ) != LoginResult::Ok );
+    SW_EXPECT_TRUE( logic.requestDeletion( grant._token, LoginStoreLogic::PasswordProof{ &challenge, &hashResult }, kNow, due, bHashStale ) != LoginResult::Ok );
     SW_EXPECT_TRUE( bHashStale );
     SW_EXPECT_EQUAL( int64{ 0 }, due.count() );
 }
@@ -471,12 +471,12 @@ SW_TEST_CASE( LoginStoreLogicTest, GuestDeletesWithItsSession )
     LoginGrant       grant;
     SW_REQUIRE_TRUE( logic.guestLogin( arrDeviceSecret, kNow, grant ) == LoginResult::Ok );
 
-    PasswordHashChallenge challenge;
+    LoginStoreLogic::PasswordHashChallenge challenge;
     SW_REQUIRE_TRUE( logic.readSessionChallenge( grant._token, kNow, challenge ) == LoginResult::Ok );
     SW_EXPECT_TRUE( challenge._bKnownAccount == SW_FALSE ); // 확인할 비밀번호가 없다
     UnixMilliseconds due{ 0 };
     bool             bHashStale = false;
-    SW_REQUIRE_TRUE( logic.requestDeletion( grant._token, PasswordProof{}, kNow, due, bHashStale ) == LoginResult::Ok );
+    SW_REQUIRE_TRUE( logic.requestDeletion( grant._token, LoginStoreLogic::PasswordProof{}, kNow, due, bHashStale ) == LoginResult::Ok );
     SW_EXPECT_EQUAL( ( kNow + fixture.settings._deletionGrace ).count(), due.count() );
 }
 
@@ -491,21 +491,21 @@ SW_TEST_CASE( LoginStoreLogicTest, ConfirmPasswordChecksOnlyPasswordAccounts )
     LoginStoreResult      result;
     LoginStoreLogic       logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
     bool                  bHashStale = false;
-    PasswordHashChallenge challenge;
+    LoginStoreLogic::PasswordHashChallenge challenge;
     SW_REQUIRE_TRUE( logic.readSessionChallenge( grant._token, kNow, challenge ) == LoginResult::Ok );
     SW_REQUIRE_TRUE( challenge._bKnownAccount == SW_TRUE );
-    const PasswordHashResult right = fixture.hashChallenge( challenge, "correct horse" );
-    const PasswordHashResult wrong = fixture.hashChallenge( challenge, "wrong horse" );
-    SW_EXPECT_TRUE( logic.confirmPassword( grant._token, PasswordProof{}, kNow, bHashStale ) == LoginResult::WrongCredentials );
-    SW_EXPECT_TRUE( logic.confirmPassword( grant._token, PasswordProof{ &challenge, &wrong }, kNow, bHashStale ) == LoginResult::WrongCredentials );
-    SW_EXPECT_TRUE( logic.confirmPassword( grant._token, PasswordProof{ &challenge, &right }, kNow, bHashStale ) == LoginResult::Ok );
+    const LoginStoreLogic::PasswordHashResult right = fixture.hashChallenge( challenge, "correct horse" );
+    const LoginStoreLogic::PasswordHashResult wrong = fixture.hashChallenge( challenge, "wrong horse" );
+    SW_EXPECT_TRUE( logic.confirmPassword( grant._token, LoginStoreLogic::PasswordProof{}, kNow, bHashStale ) == LoginResult::WrongCredentials );
+    SW_EXPECT_TRUE( logic.confirmPassword( grant._token, LoginStoreLogic::PasswordProof{ &challenge, &wrong }, kNow, bHashStale ) == LoginResult::WrongCredentials );
+    SW_EXPECT_TRUE( logic.confirmPassword( grant._token, LoginStoreLogic::PasswordProof{ &challenge, &right }, kNow, bHashStale ) == LoginResult::Ok );
     AccountIdentity identity;
     SW_EXPECT_TRUE( logic.validateSession( grant._token, kNow, identity ) == LoginResult::Ok ); // 확인은 세션을 건드리지 않는다
 
     const uint8 arrDeviceSecret[LoginConstant::kDeviceSecretSize]{ 7, 8, 9 };
     LoginGrant  guestGrant;
     SW_REQUIRE_TRUE( logic.guestLogin( arrDeviceSecret, kNow, guestGrant ) == LoginResult::Ok );
-    SW_EXPECT_TRUE( logic.confirmPassword( guestGrant._token, PasswordProof{}, kNow, bHashStale ) == LoginResult::Ok );
+    SW_EXPECT_TRUE( logic.confirmPassword( guestGrant._token, LoginStoreLogic::PasswordProof{}, kNow, bHashStale ) == LoginResult::Ok );
 }
 
 /**
@@ -520,7 +520,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionChallengeNeedsALiveSession )
     LoginStoreResult result;
     LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
     SW_REQUIRE_TRUE( logic.logout( grant._token, kNow ) == LoginResult::Ok );
-    PasswordHashChallenge challenge;
+    LoginStoreLogic::PasswordHashChallenge challenge;
     SW_EXPECT_TRUE( logic.readSessionChallenge( grant._token, kNow, challenge ) != LoginResult::Ok );
     UnixMilliseconds due{ 0 };
     SW_EXPECT_TRUE( fixture.requestDeletion( grant._token, "correct horse", due ) != LoginResult::Ok );
@@ -725,10 +725,10 @@ SW_TEST_CASE( LoginStoreLogicTest, ConflictAfterHashReusesTheVerifiedHash )
     LoginStoreResult      result;
     LoginStoreLogic       logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
     LoginGrant            grant;
-    PasswordHashChallenge challenge;
+    LoginStoreLogic::PasswordHashChallenge challenge;
     SW_REQUIRE_TRUE( logic.readLoginChallenge( "Liam_21", challenge ) == LoginResult::Ok );
     SW_REQUIRE_TRUE( challenge._bKnownAccount == SW_TRUE );
-    const PasswordHashResult hashResult = fixture.hashChallenge( challenge, "correct horse" );
+    const LoginStoreLogic::PasswordHashResult hashResult = fixture.hashChallenge( challenge, "correct horse" );
 
     LoginGrant other;
     SW_EXPECT_TRUE( fixture.login( "Liam_21", "correct horse", other ) == LoginResult::Ok ); // 그사이 계정의 세션 연결이 바뀐다
@@ -749,10 +749,10 @@ SW_TEST_CASE( LoginStoreLogicTest, CommitAfterSaltChangeAsksForANewHash )
     LoginStoreResult      result;
     LoginStoreLogic       logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
     LoginGrant            grant;
-    PasswordHashChallenge challenge;
+    LoginStoreLogic::PasswordHashChallenge challenge;
     SW_REQUIRE_TRUE( logic.readLoginChallenge( "Mia_22", challenge ) == LoginResult::Ok );
     SW_EXPECT_TRUE( challenge._bRehash == SW_TRUE );
-    const PasswordHashResult hashResult = fixture.hashChallenge( challenge, "correct horse" );
+    const LoginStoreLogic::PasswordHashResult hashResult = fixture.hashChallenge( challenge, "correct horse" );
 
     LoginGrant other;
     SW_REQUIRE_TRUE( fixture.login( "Mia_22", "correct horse", other ) == LoginResult::Ok ); // 다른 로그인이 먼저 새 솔트로 바꿨다

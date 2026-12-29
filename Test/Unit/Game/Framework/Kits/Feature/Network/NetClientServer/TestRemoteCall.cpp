@@ -270,7 +270,7 @@ namespace
     }
 
     /** @brief 테스트가 넘기지 않는 한 상한에 닿지 않는 호출률이다(한 테스트의 호출이 수십 개 안이다). */
-    const RemoteCallServerDesc kRoomyCallLimit{ 1000, Duration::fromSeconds( 1 ) };
+    const RemoteCallServer::Desc kRoomyCallLimit{ 1000, Duration::fromSeconds( 1 ) };
 
     /** @brief 서버 하나와 클라이언트 하나를 루프백으로 잇고, 받은 메시지를 받은 채널 그대로 넘깁니다. */
     struct RemoteCallTestFixture
@@ -285,7 +285,7 @@ namespace
         int32                 _connectionID{ -1 };
         vector<Subscription>  _listRegistration;
 
-        explicit RemoteCallTestFixture( const RemoteCallServerDesc& callLimit = kRoomyCallLimit )
+        explicit RemoteCallTestFixture( const RemoteCallServer::Desc& callLimit = kRoomyCallLimit )
         {
             SW_EXPECT_TRUE( _cluster.connectSingleClient( 4300, 4400 ) );
             SW_EXPECT_TRUE( _server.initialize( &_cluster.getServer(), _serverRouter, callLimit ) );
@@ -636,7 +636,7 @@ SW_TEST_CASE( RemoteCallTest, ClosedConnectionDropsItsTargets )
 SW_TEST_CASE( RemoteCallTest, CallsOverTheRateLimitAreRejected )
 {
     // 다시 차는 간격을 길게 잡아 테스트가 도는 동안 버킷이 차지 않는다.
-    RemoteCallTestFixture fixture( RemoteCallServerDesc{ 3, Duration::fromSeconds( 600 ) } );
+    RemoteCallTestFixture fixture( RemoteCallServer::Desc{ 3, Duration::fromSeconds( 600 ) } );
     SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
     for ( int32 index = 0; index < 5; ++index )
     {
@@ -658,7 +658,7 @@ SW_TEST_CASE( RemoteCallTest, CallsOverTheRateLimitAreRejected )
 /** @brief [RemoteCallTest] 결함: 넘친 호출마다 신뢰 거절 알림을 돌려줘 작은 요청이 신뢰 창을 채웠다 — 거절 알림도 호출률만큼만 나가고 나머지는 센다. */
 SW_TEST_CASE( RemoteCallTest, RejectionFloodIsThrottled )
 {
-    RemoteCallTestFixture fixture( RemoteCallServerDesc{ 3, Duration::fromSeconds( 600 ) } );
+    RemoteCallTestFixture fixture( RemoteCallServer::Desc{ 3, Duration::fromSeconds( 600 ) } );
     SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
     for ( int32 index = 0; index < 20; ++index )
     {
@@ -679,9 +679,9 @@ SW_TEST_CASE( RemoteCallTest, ServerRefusesAMissingRateLimit )
     NetMessageRouter router;
     RemoteCallServer server;
     SW_EXPECT_LOG( "RemoteCall.RateLimitMissing" );
-    SW_EXPECT_FALSE( server.initialize( nullptr, router, RemoteCallServerDesc{} ) );
+    SW_EXPECT_FALSE( server.initialize( nullptr, router, RemoteCallServer::Desc{} ) );
     SW_EXPECT_LOG( "RemoteCall.RateLimitMissing" );
-    SW_EXPECT_FALSE( server.initialize( nullptr, router, RemoteCallServerDesc{ 4, Duration::zero() } ) );
+    SW_EXPECT_FALSE( server.initialize( nullptr, router, RemoteCallServer::Desc{ 4, Duration::zero() } ) );
 }
 
 /**
@@ -708,7 +708,7 @@ SW_TEST_CASE( RemoteCallTest, PerFunctionRateLimitRejectsOnlyThatFunction )
 /** @brief [RemoteCallTest] 데이터에 적은 함수별 상한은 그 함수만 거절한다 — 같은 연결의 다른 함수는 연결 상한만 받고, 넘쳐도 끊지 않는다. */
 SW_TEST_CASE( RemoteCallTest, DataFunctionRateRejectsOnlyThatFunction )
 {
-    RemoteCallServerDesc callLimit = kRoomyCallLimit;
+    RemoteCallServer::Desc callLimit = kRoomyCallLimit;
     callLimit._listFunctionRate.push_back( RemoteCallFunctionRate{ "RemoteCallTestAvatar", "moveStep", 2 } );
     RemoteCallTestFixture fixture( callLimit );
     SW_REQUIRE_TRUE( fixture.hold( fixture._server.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ) ) );
@@ -738,7 +738,7 @@ SW_TEST_CASE( RemoteCallTest, BadDataFunctionRateRefusesTheServer )
     for ( const vector<RemoteCallFunctionRate>& listBad : listBadList )
     {
         RemoteCallServer     server;
-        RemoteCallServerDesc callLimit = kRoomyCallLimit;
+        RemoteCallServer::Desc callLimit  = kRoomyCallLimit;
         callLimit._listFunctionRate       = listBad;
         SW_EXPECT_LOG( "RemoteCall.FunctionRateRefused" );
         SW_EXPECT_FALSE( server.initialize( nullptr, router, callLimit ) );

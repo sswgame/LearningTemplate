@@ -68,20 +68,20 @@ namespace sw
         shutdown();
     }
 
-    expected<void> RESPCacheStore::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const RESPCacheStoreDesc& settings,
+    expected<void> RESPCacheStore::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const Desc& settings,
                                                unique_ptr<ITLSContext> tlsContext )
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
         if ( transport == nullptr )
-            return unexpected( Error{ ErrorType::InvalidArgument, "RESP store needs a stream transport" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "RESP store needs a stream transport" } );
         if ( settings._endpoint._address.isValid() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "RESP store needs a host:port endpoint" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "RESP store needs a host:port endpoint" } );
         // TLS 는 연결이 받는 문맥(`beginConnect` 의 `pTLSContext`)으로만 켜진다 — TLS 를 청한 엔드포인트가 문맥 없이 오면 AUTH 비밀번호가 평문으로 나갈 수 있어 시작에서 멈춘다
         if ( settings._endpoint._bTLS == SW_TRUE && tlsContext == nullptr )
-            return unexpected( Error{ ErrorType::InvalidArgument, "RESP store: the endpoint asks for TLS but no TLS context was given" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "RESP store: the endpoint asks for TLS but no TLS context was given" } );
         // 사용자 이름만 있고 비밀번호가 없으면 AUTH 가 나가지 않아 인증 없이 붙는다 — 설정을 받는 이 자리에서 멈춘다
         if ( settings._endpoint._userName.empty() == false && settings._password.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "RESP store: user= needs the password, AUTH is not sent without it" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "RESP store: user= needs the password, AUTH is not sent without it" } );
         _settings.set( settings );
         _transportSettings.set( transportSettings );
         _transport.set( std::move( transport ) );
@@ -92,7 +92,7 @@ namespace sw
             _settings.reset();
             _transportSettings.reset();
             _tlsContext.reset();
-            return unexpected( Error{ ErrorType::InvalidArgument, "RESP store could not start its stream transport" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "RESP store could not start its stream transport" } );
         }
         _bInitialized = SW_TRUE;
         ScopedLock<mutex> lock{ _mutex };
@@ -133,12 +133,12 @@ namespace sw
         if ( _bInitialized == SW_TRUE && _bShutdown == SW_FALSE )
         {
             pollTransport();
-            vector<RESPReplyRecord> listRecord;
+            vector<RESPConnection::ReplyRecord> listRecord;
             {
                 ScopedLock<mutex> lock{ _mutex };
                 _commandConnection.takeReplyRecords( listRecord );
             }
-            for ( const RESPReplyRecord& record : listRecord )
+            for ( const RESPConnection::ReplyRecord& record : listRecord )
             {
                 Operation* pOperation = findOperation( record._tag._requestID );
                 if ( pOperation == nullptr || pOperation->_bDone == SW_TRUE )
@@ -415,7 +415,7 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
-            bSent = _commandConnection.sendCommand( *_transport.get(), command, RESPCommandTag{ operation._reply._requestID, step } );
+            bSent = _commandConnection.sendCommand( *_transport.get(), command, RESPConnection::CommandTag{ operation._reply._requestID, step } );
         }
         if ( bSent )
             ++operation._awaitingReplyCount;
@@ -505,8 +505,8 @@ namespace sw
                 }
                 for ( size_t index = 0; index < value._listElement.size(); index += 2 )
                 {
-                    CacheScoredMember& member = reply._listMember.emplace_back();
-                    member._member            = string( value._listElement[index].getText() );
+                    CacheReply::ScoredMember& member = reply._listMember.emplace_back();
+                    member._member                   = string( value._listElement[index].getText() );
                     if ( value._listElement[index + 1].tryReadIntegerText( member._score ) == false )
                     {
                         reply._result = ServiceStoreResult::Invalid;
@@ -734,7 +734,7 @@ namespace sw
     {
         if ( _subscribeConnection.getAwaitingCount() == 0 )
             _subscribeActivityTime = _clock.now(); // 답을 기다리기 시작한다
-        (void)_subscribeConnection.sendCommand( *_transport.get(), command, RESPCommandTag{} );
+        (void)_subscribeConnection.sendCommand( *_transport.get(), command, RESPConnection::CommandTag{} );
     }
 
     void RESPCacheStore::abortTimedOutRequests()
@@ -751,14 +751,14 @@ namespace sw
         }
         if ( bExpired == false )
             return;
-        vector<RESPReplyRecord> listRecord;
+        vector<RESPConnection::ReplyRecord> listRecord;
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
             _commandConnection.abort( *_transport.get(), "request timed out" );
             _commandConnection.takeReplyRecords( listRecord );
         }
-        for ( const RESPReplyRecord& record : listRecord )
+        for ( const RESPConnection::ReplyRecord& record : listRecord )
         {
             Operation* pOperation = findOperation( record._tag._requestID );
             if ( pOperation != nullptr && pOperation->_bDone == SW_FALSE )

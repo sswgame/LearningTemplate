@@ -24,7 +24,7 @@ namespace sw
         {
             outbHasCommander = false;
             bool bLost       = false;
-            for ( const SRPGUnit& unit : field.getUnits() )
+            for ( const SRPGBattlefield::Unit& unit : field.getUnits() )
             {
                 if ( unit._team != team || unit._bCommander == SW_FALSE )
                     continue;
@@ -64,7 +64,7 @@ namespace sw
             }
             case SRPGObjective::ReachCell:
             {
-                for ( const SRPGUnit& unit : field.getUnits() )
+                for ( const SRPGBattlefield::Unit& unit : field.getUnits() )
                 {
                     if ( unit._team != kPlayerTeam || unit._bAlive == SW_FALSE )
                         continue;
@@ -88,7 +88,7 @@ namespace sw
             case SRPGChallengeType::WithinTurns:
                 return field.getTurn() <= _value;
             case SRPGChallengeType::NoUnitLost:
-                return ContainerUtil::containsIf( field.getUnits(), []( const SRPGUnit& unit )
+                return ContainerUtil::containsIf( field.getUnits(), []( const SRPGBattlefield::Unit& unit )
                 { return unit._team == kPlayerTeam && unit._bAlive == SW_FALSE; } ) == false;
             case SRPGChallengeType::DefeatAll:
                 return field.countAlive( kEnemyTeam ) == 0;
@@ -116,7 +116,7 @@ namespace sw
     expected<int32> SRPGCampaign::addRosterEntry( const SRPGCatalog& catalog, const hashed_string& unitID, const hashed_string& pilotID, int32 pilotLevel, bool bCommander )
     {
         if ( catalog.findUnit( unitID ) == nullptr || catalog.findPilot( pilotID ) == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "unknown unit or pilot id", unitID.c_str() } );
+            return unexpected( Error{ Error::Type::NotFound, "unknown unit or pilot id", unitID.c_str() } );
         SRPGRosterEntry entry;
         entry._unitID     = unitID;
         entry._pilotID    = pilotID;
@@ -149,7 +149,7 @@ namespace sw
             ++cellIndex;
             if ( unitIndex.has_value() == false )
                 continue;
-            SRPGUnit* pUnit = field.getMutableUnit( *unitIndex );
+            SRPGBattlefield::Unit* pUnit = field.getMutableUnit( *unitIndex );
             if ( pUnit == nullptr )
                 continue;
             field.setCommander( *unitIndex, entry._bCommander == SW_TRUE );
@@ -173,7 +173,7 @@ namespace sw
         if ( rule._bCaptureOnWin == SW_FALSE )
             return;
         // 노획한 유닛은 전장의 레벨 그대로 명단 끝에 든다. 지휘관 표시는 옮기지 않는다(아군 지휘관 상실 규칙이 노획한 유닛을 보지 않게).
-        for ( const SRPGUnit& unit : field.getUnits() )
+        for ( const SRPGBattlefield::Unit& unit : field.getUnits() )
         {
             if ( unit._team != kEnemyTeam || unit._bAlive == SW_FALSE )
                 continue;
@@ -191,9 +191,9 @@ namespace sw
     {
         const int32 cost = catalog.getRules()._drawCost;
         if ( cost <= 0 || _result != MatchResult::Ongoing )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the catalog has no draw or the campaign is over" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the catalog has no draw or the campaign is over" } );
         if ( _funds < cost )
-            return unexpected( Error{ ErrorType::InvalidArgument, "not enough funds for a draw" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "not enough funds for a draw" } );
         // 판 시드와 뽑은 횟수로만 굴린다. 전장의 난수 수열을 쓰면 뽑기 한 번이 그 뒤 전투의 명중을 바꾼다.
         DeterministicRandom32 random;
         random.setSeed( DeterministicRandom32::deriveSeed( _seed, RandomMix::mix32( ( static_cast<uint32>( _drawCount ) + 1 ) * RandomMix::kCoordMultiplierY ) ) );
@@ -201,7 +201,7 @@ namespace sw
         const optional<int32>      pick     = random.pickWeightedIndex( listUnit, []( const SRPGUnitDef& def )
         { return def._drawWeight; } );
         if ( pick.has_value() == false )
-            return unexpected( Error{ ErrorType::NotFound, "no unit of the catalog has a draw weight" } );
+            return unexpected( Error{ Error::Type::NotFound, "no unit of the catalog has a draw weight" } );
         const hashed_string   unitID = listUnit[static_cast<size_t>( *pick )]._id;
         const expected<int32> entry  = addRosterEntry( catalog, unitID, pilotID );
         if ( entry.has_value() == false )
@@ -215,7 +215,7 @@ namespace sw
     {
         if ( _bInMission == SW_FALSE || result == MatchResult::Ongoing )
             return;
-        for ( const SRPGUnit& unit : field.getUnits() )
+        for ( const SRPGBattlefield::Unit& unit : field.getUnits() )
         {
             if ( unit._rosterIndex < 0 || unit._rosterIndex >= static_cast<int32>( _listRoster.size() ) )
                 continue;

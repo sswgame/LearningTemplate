@@ -95,7 +95,7 @@ namespace sw
         /** @brief 입구를 지난 구매 호출 바이트를 캐릭터 가방을 빌려 냅니다. 가방을 빌릴 수 없거나 바이트가 깨졌으면 비어 있습니다. */
         [[nodiscard]] optional<ShopResult> runRecordedPurchase( BitReader& reader, const AcceptedGameCommand& accepted );
         /** @brief 가게 알림 @p type 에 낼 소리 칸입니다. 되사기는 산 소리를 같이 쓴다. */
-        const hashed_string& findSound( ShopEvent::Type type ) const;
+        const hashed_string& findSound( ShopManager::Event::Type type ) const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Shops", Tooltip = "Shop catalog (stock, prices)" )
@@ -124,7 +124,7 @@ namespace sw
         PROPERTY( CustomSave )
         optional<ShopManager> _shop; ///< 비어 있으면 열리지 않은 판이다(카탈로그를 받아야 만들 수 있다)
         PROPERTY( NoSave )
-        vector<ShopEvent> _listShopEvent; ///< 이번 프레임의 가게 알림(용량만 넘긴다)
+        vector<ShopManager::Event> _listShopEvent; ///< 이번 프레임의 가게 알림(용량만 넘긴다)
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 공급자가 주소를 빌린다 — 읽기는 제자리에 대입해 주소가 그대로다
         PROPERTY( NoSave )
@@ -209,26 +209,26 @@ namespace sw
     {
         _listShopEvent.clear();
         requireShop().pollEvents( _listShopEvent );
-        for ( const ShopEvent& event : _listShopEvent )
+        for ( const ShopManager::Event& event : _listShopEvent )
         {
             getSoundQueue().queueEvent( findSound( event._type ) );
         }
     }
 
-    const hashed_string& InventoryShopDemoComponent::findSound( ShopEvent::Type type ) const
+    const hashed_string& InventoryShopDemoComponent::findSound( ShopManager::Event::Type type ) const
     {
         switch ( type )
         {
-            case ShopEvent::Type::Bought:
-            case ShopEvent::Type::BoughtBack:
+            case ShopManager::Event::Type::Bought:
+            case ShopManager::Event::Type::BoughtBack:
             {
                 return _boughtSound;
             }
-            case ShopEvent::Type::Sold:
+            case ShopManager::Event::Type::Sold:
             {
                 return _soldSound;
             }
-            case ShopEvent::Type::Restocked:
+            case ShopManager::Event::Type::Restocked:
             {
                 return _restockedSound;
             }

@@ -23,25 +23,6 @@ namespace sw
     class ItemCatalog;
     class Wallet;
 
-    /** @brief 노점의 규칙입니다. */
-    struct StallRules
-    {
-        hashed_string _currency{};
-        int32         _maxListings{ 1 };
-        int32         _commissionPercent{ 0 }; ///< 판 값에서 떼는 수수료(0..100)
-        int32         _expiryDays{ 1 };
-        uint32        _seed{ 1 };
-    };
-
-    /** @brief 올린 물건 하나입니다. */
-    struct StallListing
-    {
-        InventorySlot _piece{};
-        int64         _askPrice{ 0 }; ///< 묶음 전체의 값
-        int32         _id{ 0 };
-        int32         _daysListed{ 0 };
-    };
-
     /**
      * @class PlayerStall
      * @brief 노점 하나입니다. 카탈로그는 빌립니다.
@@ -49,11 +30,30 @@ namespace sw
     class SW_GAME_API PlayerStall
     {
     public:
+        /** @brief 노점의 규칙입니다. */
+        struct Rules
+        {
+            hashed_string _currency{};
+            int32         _maxListings{ 1 };
+            int32         _commissionPercent{ 0 }; ///< 판 값에서 떼는 수수료(0..100)
+            int32         _expiryDays{ 1 };
+            uint32        _seed{ 1 };
+        };
+
+        /** @brief 올린 물건 하나입니다. */
+        struct Listing
+        {
+            InventorySlot _piece{};
+            int64         _askPrice{ 0 }; ///< 묶음 전체의 값
+            int32         _id{ 0 };
+            int32         _daysListed{ 0 };
+        };
+
         static constexpr StateFormatDesc kStateFormat{ "STAL" };
         /** @brief 올릴 수 있는 값의 상한입니다(수수료 셈이 int64 를 넘지 않게). */
         static constexpr int64 kMaxAskPrice = 1000000000000;
 
-        PlayerStall( const ItemCatalog& catalog, const StallRules& desc );
+        PlayerStall( const ItemCatalog& catalog, const Rules& desc );
 
         MarketResult list( Inventory& bag, int32 bagSlot, int32 count, int64 askPrice, int32* pOutListingID = nullptr );
         /** @brief 쌓인 판매금을 지갑에 받습니다. */
@@ -63,8 +63,8 @@ namespace sw
         /** @brief 하루를 넘깁니다. 손님이 사고, 기한이 지난 것은 돌려받을 목록으로 옮깁니다. */
         void advanceDay();
 
-        const vector<StallListing>& getListings() const { return _listListing; }
-        int64                       getEarnings() const { return _earnings; }
+        const vector<Listing>& getListings() const { return _listListing; }
+        int64                  getEarnings() const { return _earnings; }
 
         SW_DECLARE_STATE_IO();
 
@@ -73,9 +73,9 @@ namespace sw
         float32 computeSaleChance( const InventorySlot& piece, int64 askPrice ) const;
 
     private:
-        vector<StallListing>  _listListing;
+        vector<Listing>       _listListing;
         vector<InventorySlot> _listExpired;
-        StallRules            _desc;
+        Rules                 _desc;
         const ItemCatalog*    _pCatalog;
         int64                 _earnings;
         int32                 _soldCount;

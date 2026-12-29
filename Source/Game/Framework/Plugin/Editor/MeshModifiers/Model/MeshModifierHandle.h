@@ -1,6 +1,6 @@
 /**
  * @file MeshModifierHandle.h
- * @brief 뷰포트 Modifiers 화면 도구의 Model 쪽 값과 명령입니다 — 고른 모디파이어의 범위 · 기즈모 손잡이 · 격자 제어점을 값으로 모으고(`MeshModifierHandleViewState::gather`),
+ * @brief 뷰포트 Modifiers 화면 도구의 Model 쪽 값과 명령입니다 — 고른 모디파이어의 범위 · 기즈모 손잡이 · 격자 제어점을 값으로 모으고(`MeshModifierHandleCommand::ViewState::gather`),
  *        도구(View `MeshModifiersVisualizer.cpp`)가 보낸 명령(잡기 · 끌기 · 놓기)을 적용합니다(`MeshModifierHandleCommand::apply`). 끌기 하나가 되돌리기 하나다.
  * @details 선언형 모양 손잡이(`PropertyShapeHandleViewModel`)와 같은 모양이다 — 언리얼 컴포넌트 비주얼라이저가 손잡이 끌기를 트랜잭션으로 감싸는 자리. ImGui 를 모릅니다.
  *          - 기즈모: 중심의 기준 축 화살표 셋(이동)과 기준 축 둘레 고리 셋(회전 — 고리 k 는 오일러 성분 k 를 바꾼다).
@@ -38,6 +38,15 @@ namespace sw::editor
         PointFree,   ///< 고른 제어점을 카메라를 마주 보는 평면에서
     };
 
+    /** @brief 범위 도형의 종류입니다. 색은 모두 테마 `Viewport.ModifierRange` 다. */
+    ENUM()
+    enum class MeshModifierRangeShapeType : uint8
+    {
+        Segment, ///< 월드 선분
+        Arrow,   ///< 월드 선분 + 화면 공간 머리
+        Marker,  ///< 점(`_from`)의 화면 공간 십자
+    };
+
     /** @brief 이번 프레임에 집을 수 있는 손잡이 하나입니다(월드 값). */
     struct MeshModifierHandle
     {
@@ -62,60 +71,51 @@ namespace sw::editor
         bool isSameAs( const MeshModifierHandle& other ) const { return _type == other._type && _axis == other._axis; }
     };
 
-    /** @brief 범위 도형의 종류입니다. 색은 모두 테마 `Viewport.ModifierRange` 다. */
-    ENUM()
-    enum class MeshModifierRangeShapeType : uint8
-    {
-        Segment, ///< 월드 선분
-        Arrow,   ///< 월드 선분 + 화면 공간 머리
-        Marker,  ///< 점(`_from`)의 화면 공간 십자
-    };
-
-    /** @brief 범위 매개변수(반경 · 한계 · 중심 · 방향)를 그리는 도형 하나입니다(월드 값). */
-    struct MeshModifierRangeShape
-    {
-        MeshModifierRangeShapeType _type{ MeshModifierRangeShapeType::Segment };
-        float3                     _from{ 0.0f, 0.0f, 0.0f };
-        float3                     _to{ 0.0f, 0.0f, 0.0f };
-        float32                    _thickness{ 1.0f };
-    };
-
-    /** @brief 화면 도구가 이번 프레임에 그릴 값입니다(`gather`). */
-    struct MeshModifierHandleViewState
-    {
-        vector<MeshModifierRangeShape> _listRange;  ///< 범위 도형
-        vector<MeshModifierHandle>     _listHandle; ///< 집을 수 있는 손잡이(고른 제어점 축 → 기즈모 순)
-        vector<float3>                 _listPoint;  ///< 제어점(월드, x 가 가장 빨리 도는 격자 순)
-        MeshModifierHandle             _active{};   ///< 끄는 손잡이(`_bDragging` 일 때만)
-        float3                         _centerWorld{ 0.0f, 0.0f, 0.0f };
-        float3                         _axisFrom{ 0.0f, 0.0f, 0.0f }; ///< 주축 선(기존 표시)
-        float3                         _axisTo{ 0.0f, 0.0f, 0.0f };
-        float32                        _pointPickRadius{ 0.0f }; ///< 제어점을 집는 구 반경(월드)
-        int32                          _countX{ 0 };
-        int32                          _countY{ 0 };
-        int32                          _countZ{ 0 };
-        int32                          _modifierIndex{ constant::invalid_index::kInt32 };     ///< 고른 모디파이어
-        int32                          _dragModifierIndex{ constant::invalid_index::kInt32 }; ///< 끄는 손잡이의 모디파이어(`_bDragging` 일 때만)
-        int32                          _selectedPoint{ constant::invalid_index::kInt32 };     ///< 고른 제어점(없으면 음수)
-        bool                           _bAvailable{ false };
-        bool                           _bDragging{ false };
-        bool                           _bPointSet{ false };
-
-        /**
-         * @brief 레이 아래의 손잡이(가장 가까운 것, 손잡이 길이 대비 두께 안)를 @p outHandle 에, 손잡이가 없으면 제어점을 @p outPoint 에 냅니다. 둘 다 없으면 비운다.
-         * @details 마우스 · 화면을 모르는 판정이라 테스트가 값으로 부른다.
-         */
-        void pick( const Ray& ray, optional<int32>& outHandle, optional<int32>& outPoint ) const;
-        /**
-         * @brief 세션의 고른 모디파이어로 값을 모아 @p outState 를 다시 채웁니다(메인 씬 · 에디터 범위의 세션). 대상이 없으면 `_bAvailable` 이 거짓이다. 고른 제어점이 범위를 넘으면 마지막 점으로 고친다.
-         * @details 이어지는 `MeshModifierHandleCommand::apply` 가 쓸 공간 정보는 에디터 범위의 도구 상태(서브시스템)에 남는다.
-         */
-        static void gather( MeshModifierHandleViewState& outState );
-    };
-
     /** @brief 화면 도구 명령 하나입니다(값만 든다). */
     struct MeshModifierHandleCommand
     {
+        /** @brief 화면 도구가 이번 프레임에 그릴 값입니다(`gather`). */
+        struct ViewState
+        {
+            /** @brief 범위 매개변수(반경 · 한계 · 중심 · 방향)를 그리는 도형 하나입니다(월드 값). */
+            struct RangeShape
+            {
+                MeshModifierRangeShapeType _type{ MeshModifierRangeShapeType::Segment };
+                float3                     _from{ 0.0f, 0.0f, 0.0f };
+                float3                     _to{ 0.0f, 0.0f, 0.0f };
+                float32                    _thickness{ 1.0f };
+            };
+
+            vector<RangeShape>         _listRange;  ///< 범위 도형
+            vector<MeshModifierHandle> _listHandle; ///< 집을 수 있는 손잡이(고른 제어점 축 → 기즈모 순)
+            vector<float3>             _listPoint;  ///< 제어점(월드, x 가 가장 빨리 도는 격자 순)
+            MeshModifierHandle         _active{};   ///< 끄는 손잡이(`_bDragging` 일 때만)
+            float3                     _centerWorld{ 0.0f, 0.0f, 0.0f };
+            float3                     _axisFrom{ 0.0f, 0.0f, 0.0f }; ///< 주축 선(기존 표시)
+            float3                     _axisTo{ 0.0f, 0.0f, 0.0f };
+            float32                    _pointPickRadius{ 0.0f }; ///< 제어점을 집는 구 반경(월드)
+            int32                      _countX{ 0 };
+            int32                      _countY{ 0 };
+            int32                      _countZ{ 0 };
+            int32                      _modifierIndex{ constant::invalid_index::kInt32 };     ///< 고른 모디파이어
+            int32                      _dragModifierIndex{ constant::invalid_index::kInt32 }; ///< 끄는 손잡이의 모디파이어(`_bDragging` 일 때만)
+            int32                      _selectedPoint{ constant::invalid_index::kInt32 };     ///< 고른 제어점(없으면 음수)
+            bool                       _bAvailable{ false };
+            bool                       _bDragging{ false };
+            bool                       _bPointSet{ false };
+
+            /**
+             * @brief 레이 아래의 손잡이(가장 가까운 것, 손잡이 길이 대비 두께 안)를 @p outHandle 에, 손잡이가 없으면 제어점을 @p outPoint 에 냅니다. 둘 다 없으면 비운다.
+             * @details 마우스 · 화면을 모르는 판정이라 테스트가 값으로 부른다.
+             */
+            void pick( const Ray& ray, optional<int32>& outHandle, optional<int32>& outPoint ) const;
+            /**
+             * @brief 세션의 고른 모디파이어로 값을 모아 @p outState 를 다시 채웁니다(메인 씬 · 에디터 범위의 세션). 대상이 없으면 `_bAvailable` 이 거짓이다. 고른 제어점이 범위를 넘으면 마지막 점으로 고친다.
+             * @details 이어지는 `MeshModifierHandleCommand::apply` 가 쓸 공간 정보는 에디터 범위의 도구 상태(서브시스템)에 남는다.
+             */
+            static void gather( ViewState& outState );
+        };
+
         EditorDragCommandType _type{ EditorDragCommandType::End }; ///< `Capture` 는 시작 값을 찍고 뷰포트 마우스를 가져가며(`_bSelectPoint` 면 제어점 `_pointIndex` 를 먼저 고른다), `Drag` 는 끌기 한 번이 세션의 끄는 구간 하나다(레이가 있으면 옮긴다)
         MeshModifierHandle    _handle{};
         Ray                   _ray{};
@@ -128,9 +128,9 @@ namespace sw::editor
          * @brief 끄는 중의 한 프레임입니다. 대상이 없어졌거나 다른 모디파이어로 바뀌었거나 단추를 놓았으면 놓기를, 아니면 끌기를 냅니다.
          * @return 끌기가 이어지면 true 입니다(끄지 않는 중이면 아무것도 내지 않고 false).
          */
-        static bool step( const MeshModifierHandleViewState& state, bool bMouseDown, const Ray* pRay, vector<MeshModifierHandleCommand>& outListCommand );
+        static bool step( const ViewState& state, bool bMouseDown, const Ray* pRay, vector<MeshModifierHandleCommand>& outListCommand );
         /** @brief 누름입니다 — 손잡이 @p hoveredHandle 이 있으면 그것을, 없고 제어점 @p hoveredPoint 가 있으면 그 점을 골라 평면 끌기로 잡는다. 둘 다 없으면 아무것도 내지 않는다. */
-        static void press( const MeshModifierHandleViewState& state, optional<int32> hoveredHandle, optional<int32> hoveredPoint, const Ray& ray,
+        static void press( const ViewState& state, optional<int32> hoveredHandle, optional<int32> hoveredPoint, const Ray& ray,
                            vector<MeshModifierHandleCommand>& outListCommand );
         /** @brief 명령들을 차례로 적용합니다(에디터 범위의 세션 — 바로 앞 `gather` 의 공간 정보를 쓴다). */
         static void apply( const vector<MeshModifierHandleCommand>& listCommand );

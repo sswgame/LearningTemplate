@@ -1,6 +1,6 @@
 /**
  * @file LoadingScreenSubsystem.h
- * @brief 씬을 비동기로 바꾸는 동안 맨 위 층(`Loading`)에 로딩 화면을 띄우고, 화면 페이드(`ScreenFade`)의 알파를 전체 화면 검은 패널로 그립니다.
+ * @brief 씬을 비동기로 바꾸는 동안 맨 위 층(`Loading`)에 로딩 화면을 띄우고, 화면 페이드(`ScreenTransitionSubsystem::Fade`)의 알파를 전체 화면 검은 패널로 그립니다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -33,16 +33,6 @@ namespace sw
     class UIScreen;
     class UISubsystem;
 
-    /** @brief 로딩 화면의 겉모습과 시간 설정입니다. `GameInstance` 가 gamesettings 로 채웁니다. */
-    struct LoadingScreenSettings
-    {
-        DataPath       _documentPath{};                                 ///< 로딩 화면 문서(Loading 층 — 문서의 `UIScreenDef`). 기준은 gamesettings 의 `_loadingScreen` 이고, 칸이 없으면(`isSet()` 거짓) 로딩 화면을 띄우지 않는다
-        vector<string> _listTip{};                                      ///< 팁 글의 현지화 키(원문). 열 때마다 하나를 고른다. 비면 팁 영역을 접는다
-        Duration       _minimum{ Duration::fromSeconds( 0.5 ) };        ///< 최소 표시 시간. 빠른 로드에서 한 프레임만 깜박이지 않게 한다
-        Duration       _fadeIn{ Duration::fromSeconds( 0.35 ) };        ///< 닫은 뒤 검은 화면에서 씬으로 돌아오는 페이드 인
-        uint32         _tipSeed{ DeterministicRandom32::kDefaultSeed }; ///< 팁 고르기 시드. 같은 시드면 같은 순서다
-    };
-
     /**
      * @class LoadingScreenSubsystem
      * @brief 로딩 화면과 화면 페이드를 그립니다. 언리얼 Lyra 의 `ULoadingScreenManager` 에 해당합니다.
@@ -55,7 +45,7 @@ namespace sw
      *            진행률은 부르는 쪽이 넘긴다(`update` 의 `loadProgress` — 씬 매니저의 프리로드 진행 `SceneSubsystem::tryGetLoadProgress`). 문서에 `Progress` 슬라이더가 있으면
      *            값이 있을 때 보이고(입력은 받지 않는다) 없으면 접는다.
      *            팁 목록은 gamesettings 의 `_loadingTips` 파일(`loadTipsFromAsset`)이 채운다.
-     *          - 페이드: `ScreenFade::getOverlayAlpha` 가 0 보다 크면 Overlay 층(입력 없음, 로딩 화면 아래)에 페이드 판 문서(`EngineDefaultAssets::_uiScreenFade`)를 띄우고 불투명도를 그 알파로 둔다.
+     *          - 페이드: `ScreenTransitionSubsystem::Fade::getOverlayAlpha` 가 0 보다 크면 Overlay 층(입력 없음, 로딩 화면 아래)에 페이드 판 문서(`EngineDefaultAssets::_uiScreenFade`)를 띄우고 불투명도를 그 알파로 둔다.
      *            0 이 되면 닫는다.
      *          - 실패 알림: 게임 이동 씬 로드가 실패하면(`SceneLoadCompletedEvent` — 앞 씬에 남는다) 엔진 확인 대화 상자로 알리고 다시 시도할지 묻는다. 뒤 요청에 밀린 로드는
      *            실패가 아니라 알리지 않고, 그 뒤 로드가 서면 떠 있던 알림을 닫는다. 저장 · 불러오기의 실패(`SaveGameSavedEvent` · `SaveGameLoadedEvent`)도 같은 대화 상자로 알리고
@@ -102,6 +92,16 @@ namespace sw
         const string& getCurrentTip() const { return _currentTip; }
 
     private:
+        /** @brief 로딩 화면의 겉모습과 시간 설정입니다. `GameInstance` 가 gamesettings 로 채웁니다. */
+        struct Settings
+        {
+            DataPath       _documentPath{};                                 ///< 로딩 화면 문서(Loading 층 — 문서의 `UIScreenDef`). 기준은 gamesettings 의 `_loadingScreen` 이고, 칸이 없으면(`isSet()` 거짓) 로딩 화면을 띄우지 않는다
+            vector<string> _listTip{};                                      ///< 팁 글의 현지화 키(원문). 열 때마다 하나를 고른다. 비면 팁 영역을 접는다
+            Duration       _minimum{ Duration::fromSeconds( 0.5 ) };        ///< 최소 표시 시간. 빠른 로드에서 한 프레임만 깜박이지 않게 한다
+            Duration       _fadeIn{ Duration::fromSeconds( 0.35 ) };        ///< 닫은 뒤 검은 화면에서 씬으로 돌아오는 페이드 인
+            uint32         _tipSeed{ DeterministicRandom32::kDefaultSeed }; ///< 팁 고르기 시드. 같은 시드면 같은 순서다
+        };
+
         friend struct LoadingScreenSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /** @brief 로딩 화면 · 페이드 화면 · 실패 알림을 닫습니다. */
@@ -121,7 +121,7 @@ namespace sw
         /** @brief 쓸 UI 시스템을 정합니다. 이전 UI 시스템의 화면은 닫으며, nullptr 이면 아무것도 띄우지 않습니다. 테스트는 자기 것을 넘깁니다. */
         void linkUISystem( UISubsystem* pUISystem );
         /** @brief 설정을 바꿉니다. 팁 시드를 다시 겁니다. */
-        void setSettings( const LoadingScreenSettings& settings );
+        void setSettings( const Settings& settings );
         /** @brief gamesettings 가 로딩 화면 문서를 적었으면 true 입니다(`ILoadingScreen`). */
         [[nodiscard]] bool hasLoadingScreenDocument() const { return _settings._documentPath.isSet(); }
         /**
@@ -135,7 +135,7 @@ namespace sw
          * @brief 한 프레임을 넘깁니다.
          * @param bLoading 아직 로드 중이면 true 이다. 씬 로드 요청이 남았거나 씬 매니저가 전환 중일 때이다.
          * @param loadProgress 로드 진행(0~1)입니다. 모르면 비웁니다 — 진행 슬라이더(`Progress`)를 접는다.
-         * @param transition 그릴 화면 페이드를 쥔 전환 관리자이다. 로딩 화면을 닫을 때 밝히기를 청한다(`fadeInFromBlack`). 페이드를 진행시키는 것(`ScreenFade::update`)은 주인(전환 관리자)의 일이다.
+         * @param transition 그릴 화면 페이드를 쥔 전환 관리자이다. 로딩 화면을 닫을 때 밝히기를 청한다(`fadeInFromBlack`). 페이드를 진행시키는 것(`ScreenTransitionSubsystem::Fade::update`)은 주인(전환 관리자)의 일이다.
          */
         void update( float32 deltaSeconds, bool bLoading, optional<float32> loadProgress, ScreenTransitionSubsystem& transition );
         /** @brief 지금 띄운 로딩 화면을 반환합니다. 없으면 nullptr 이며, 포인터는 그 호출 안에서만 씁니다. */
@@ -163,7 +163,7 @@ namespace sw
 
     private:
         LoadingScreenProxy     _loadingScreenPort;
-        LoadingScreenSettings  _settings;
+        Settings               _settings;
         string                 _currentTip;
         UISubsystem*           _pUISubsystem;
         LoadingScreenViewModel _viewModel; ///< 로딩 화면 문서가 읽는 진행 · 팁 — 화면보다 먼저 선언해 화면이 먼저 닫힌다

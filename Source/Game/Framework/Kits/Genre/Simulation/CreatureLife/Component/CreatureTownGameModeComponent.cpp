@@ -277,11 +277,11 @@ namespace sw
 
     bool CreatureTownGameModeComponent::placeObjects( const vector<CreatureTownPlacement>& listPlacement )
     {
-        vector<CreatureObjectCell> listCell;
+        vector<CreatureTown::ObjectCell> listCell;
         listCell.reserve( listPlacement.size() );
         for ( const CreatureTownPlacement& placement : listPlacement )
         {
-            listCell.push_back( CreatureObjectCell{ placement._object.key(), placement._x, placement._y } );
+            listCell.push_back( CreatureTown::ObjectCell{ placement._object.key(), placement._x, placement._y } );
         }
         vector<size_t> listRefused;
         requireTown().setObjects( listCell, listRefused ); // 서식지는 다 놓은 뒤 한 번만 맞춘다

@@ -84,8 +84,8 @@ namespace sw
             _throttle = 0.0f;
             return;
         }
-        const float4x4 world = pRoot->getWorldMatrix();
-        AircraftAxes   axes;
+        const float4x4          world = pRoot->getWorldMatrix();
+        AircraftFlightDef::Axes axes;
         axes._right   = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world ).normalized();
         axes._up      = float3::transformVector( float3{ 0.0f, 1.0f, 0.0f }, world ).normalized();
         axes._forward = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalized();
@@ -97,7 +97,7 @@ namespace sw
             input._pitch = readAnalog( pPawn->getIntent(), _pitchIndex );
             input._roll  = readAnalog( pPawn->getIntent(), _rollIndex );
         }
-        const AircraftPhysicsOutput step =
+        const AircraftFlightDef::PhysicsOutput step =
             _flight.step( input, axes, pBody->getLinearVelocity(), PhysicsSubsystem::getConfiguredGravityMagnitude(), context.getDeltaTime().count(), _throttle );
         pBody->wake();
         pBody->addForce( step._acceleration * mass );

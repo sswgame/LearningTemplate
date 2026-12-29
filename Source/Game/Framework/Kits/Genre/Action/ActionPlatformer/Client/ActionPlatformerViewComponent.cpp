@@ -265,7 +265,7 @@ namespace sw
             showVisual( manager, *pPlayerVisual, position, director.getPlayerFacing(), bMoveActive ? _strikeColor : pPlayerVisual->_color );
         else
             (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3::fromPlanar( position ) }, _playerHalfExtent * 2.0f, 0.0f, bMoveActive ? _strikeColor : _playerColor );
-        for ( const ActionPlatformerEnemy& enemy : director.getEnemies() )
+        for ( const ActionPlatformerGameModeComponent::Enemy& enemy : director.getEnemies() )
         {
             if ( enemy._bAlive == SW_FALSE )
                 continue;

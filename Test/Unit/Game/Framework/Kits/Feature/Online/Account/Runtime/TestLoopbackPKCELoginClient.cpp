@@ -107,11 +107,11 @@ namespace
             _security._bHashOk   = SW_TRUE;
             StreamTransportDesc transportSettings;
             transportSettings._ioThreadCount = 0;
-            HTTPServerDesc serverSettings;
+            HTTPServer::Desc serverSettings;
             serverSettings._requestTimeout = kRequestTimeout;
             SW_EXPECT_TRUE( _tokenServer.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &PKCEFixture::onTokenRequest, this ) ) );
             SW_EXPECT_TRUE( _redirectSender.initialize( _network.createTransport(), transportSettings, HTTPClientDesc{}, HTTP2ConnectionDesc::makeGameClient() ) );
-            PKCELoginProviderDesc settings;
+            LoopbackPKCELoginClient::ProviderDesc settings;
             settings._provider         = "google";
             settings._authorizationURL = "https://accounts.example/o/oauth2/v2/auth?prompt=select_account";
             StringBuilder<constant::buffer::kMax64> tokenURL;
@@ -234,7 +234,7 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, ExchangesTheCodeWithTheVerifier )
     SW_EXPECT_EQUAL( size_t( 43 ), verifier.size() ); // RFC 7636 4.1 — 43~128 자
     uint8 arrDigest[NetSecurityConstant::kSHA256Size];
     test::FakeNetSecurityProvider::computeFakeDigest( reinterpret_cast<const uint8*>( verifier.data() ), static_cast<int32>( verifier.size() ), arrDigest );
-    SW_EXPECT_EQUAL( Base64Util::encode( arrDigest, sizeof( arrDigest ), Base64Alphabet::URLSafe ), PKCETestUtil::find( listQuery, "code_challenge" ) );
+    SW_EXPECT_EQUAL( Base64Util::encode( arrDigest, sizeof( arrDigest ), Base64Util::Alphabet::URLSafe ), PKCETestUtil::find( listQuery, "code_challenge" ) );
 
     const vector<PlatformLoginClientResult> listResult = fixture.takeResults();
     SW_REQUIRE_EQUAL( size_t( 1 ), listResult.size() );

@@ -23,7 +23,7 @@
 
 namespace sw
 {
-    bool RigidBodyGrabPhysics::attach( GameObject& holder, GameObject& target, const float3& localOffset )
+    bool GrabberComponent::RigidBodyGrabPhysics::attach( GameObject& holder, GameObject& target, const float3& localOffset )
     {
         SceneComponent* pHolderScene  = holder.getPrimarySceneComponent();
         SceneComponent* pTargetScene  = target.getPrimarySceneComponent();
@@ -41,7 +41,7 @@ namespace sw
         return true;
     }
 
-    void RigidBodyGrabPhysics::release( GameObject& /*holder*/, GameObject& target, const float3& velocity, PhysicsBodyType bodyType )
+    void GrabberComponent::RigidBodyGrabPhysics::release( GameObject& /*holder*/, GameObject& target, const float3& velocity, PhysicsBodyType bodyType )
     {
         SceneComponent* pTargetScene = target.getPrimarySceneComponent();
         if ( pTargetScene != nullptr )

@@ -14,27 +14,27 @@
 
 namespace sw
 {
-    /** @brief `DepletionUtil::take` 한 번의 결과입니다. */
-    template <typename T>
-    struct DepletionResult
-    {
-        T     _taken;     ///< 실제로 깎인 양(0 이상, 깎기 전 값 이하)
-        uint8 _bDepleted; ///< 깎은 뒤 값이 0 이하입니다
-    };
-
     /** @brief 수치를 깎고 채우는 규칙입니다. 음수 양 · NaN 양은 아무것도 바꾸지 않고, 깎은 값은 0 아래로 · 채운 값은 최대 위로 가지 않습니다. */
     struct DepletionUtil
     {
+        /** @brief `DepletionUtil::take` 한 번의 결과입니다. */
+        template <typename T>
+        struct Result
+        {
+            T     _taken;     ///< 실제로 깎인 양(0 이상, 깎기 전 값 이하)
+            uint8 _bDepleted; ///< 깎은 뒤 값이 0 이하입니다
+        };
+
         /** @param amount 양의 형식은 @p inoutValue 를 따릅니다(추론에서 빼 `take( _hp, 1.5f )` 같은 섞임을 그 자리의 변환 경고로 드러냅니다). */
         template <typename T>
-        static DepletionResult<T> take( T& inoutValue, const std::common_type_t<T> amount )
+        static Result<T> take( T& inoutValue, const std::common_type_t<T> amount )
         {
             static_assert( std::is_arithmetic_v<T>, "DepletionUtil takes from an integer or floating-point field" );
             // 0 을 뒤에 둬야 NaN 양이 0 이 된다(`MathUtil::max` 는 NaN 이면 뒤 인자). `min( NaN, 값 )` 은 값이라 NaN 양(0 으로 나눈 피해 식)이 값을 통째로 깎았다.
             const T wanted = MathUtil::max( amount, T{ 0 } );
             const T taken  = MathUtil::max( T{ 0 }, MathUtil::min( wanted, inoutValue ) );
             inoutValue -= taken;
-            return DepletionResult<T>{ taken, static_cast<uint8>( inoutValue <= T{ 0 } ? SW_TRUE : SW_FALSE ) };
+            return Result<T>{ taken, static_cast<uint8>( inoutValue <= T{ 0 } ? SW_TRUE : SW_FALSE ) };
         }
 
         /** @brief @p maxValue 까지만 채우고 실제로 채운 양을 돌려줍니다. 이미 최대 이상인 값은 내리지 않습니다. */

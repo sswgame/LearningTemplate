@@ -90,7 +90,7 @@ namespace sw
         const bool         bIdle    = pCatalog == nullptr || seconds <= 0.0f;
         if ( bIdle || isDecayOn( getOwner() ) == false )
             return;
-        NeedEnvironment environment{};
+        NeedSet::Environment environment{};
         environment._listInput = _listEnvironment;
         const float32 units    = seconds / _secondsPerUnit;
         _needs.advance( *pCatalog, units, environment );
@@ -158,7 +158,7 @@ namespace sw
         const NeedCatalog* pCatalog = findUsableCatalog();
         if ( pCatalog == nullptr )
             return; // 까닭은 `onBeginPlay` 가 알린다
-        NeedEnvironment environment{};
+        NeedSet::Environment environment{};
         environment._listInput = _listEnvironment;
         _needs.advance( *pCatalog, away.count() / _secondsPerUnit, environment );
     }

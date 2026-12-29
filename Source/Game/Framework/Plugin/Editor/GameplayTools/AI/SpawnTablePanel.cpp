@@ -99,7 +99,7 @@ namespace sw::editor
                                              _selectedEntry == entry );
             }
 
-            void drawRowGraph( int32 row, const EditorTimelineRowArea& area ) override
+            void drawRowGraph( int32 row, const IEditorTimelineTrackSource::RowArea& area ) override
             {
                 if ( isGraphRow( row ) )
                     drawBudgetGraph( area );
@@ -130,7 +130,7 @@ namespace sw::editor
             }
 
             /** @brief 예산이 쌓이는 빠르기를 그립니다. 행 높이가 보이는 범위의 가장 빠른 값이다(0 이 바닥). */
-            void drawBudgetGraph( const EditorTimelineRowArea& area ) const
+            void drawBudgetGraph( const IEditorTimelineTrackSource::RowArea& area ) const
             {
                 float32 maxRate = 0.0f;
                 for ( int32 sample = 0; sample <= kGraphSamples; ++sample )
@@ -154,7 +154,7 @@ namespace sw::editor
 
             float32 computeSampleTime( int32 sample ) const { return static_cast<float32>( _viewEnd ) * static_cast<float32>( sample ) / static_cast<float32>( kGraphSamples ); }
 
-            void onRowPressed( int32 row, const EditorTimelinePress& press ) override
+            void onRowPressed( int32 row, const IEditorTimelineTrackSource::Press& press ) override
             {
                 // 보기만 바꾼다 — 기록하지 않는다
                 if ( isGraphRow( row ) == false )

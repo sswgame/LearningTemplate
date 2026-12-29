@@ -44,56 +44,6 @@ namespace sw
                                            NetMessageBodyDesc<struct NetStrangerRoadStateMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, StrangerPartnerView>>;
     };
 
-    /** @brief 서버 쪽 — 받은 신호를 쌓고, `update` 가 짝에 적용한 뒤 바뀐 동행만 그 연결에 보냅니다. */
-    class NetStrangerRoadServer : public NetTableHandler<NetStrangerRoadServer, NetStrangerRoadMessage::Table, NetMessageDirection::ToServer>
-    {
-    public:
-        NetStrangerRoadServer();
-
-        void initialize( INetPeers* pPeers );
-        void update( const StrangerBondRules& rules, const vector<StrangerCandidate>& listCandidate, GameSeconds frameTime );
-
-        NetHandleResult receive( NetMessageKey<NetStrangerRoadPingMessage>, const NetMessageContext& context, const StrangerPingBody& body );
-        void            onPeerEnteredWorld( int32 connectionID ) override;
-        void            onPeerLeftWorld( int32 connectionID ) override;
-
-    private:
-        struct Sent
-        {
-            StrangerPartnerView _view{};
-            int32               _connectionID{ 0 };
-        };
-
-        void removePeer( int32 connectionID );
-
-    private:
-        StrangerPairSet  _pairSet;
-        vector<Sent>     _listSent; ///< 연결마다 마지막으로 보낸 동행
-        vector<int32>    _listPing;
-        NetMessageWriter _writer;
-        INetPeers*       _pPeers;
-    };
-
-    /** @brief 클라이언트 쪽 — 받은 동행을 쥐고, 신호를 서버(연결 0)에 보냅니다. */
-    class NetStrangerRoadClient : public NetTableHandler<NetStrangerRoadClient, NetStrangerRoadMessage::Table, NetMessageDirection::ToClient>
-    {
-    public:
-        NetStrangerRoadClient();
-
-        void initialize( INetPeers* pPeers );
-        /** @brief 신호를 보냅니다. 서버에 닿을 연결이 없으면 false 입니다. */
-        [[nodiscard]] bool         sendPing();
-        const StrangerPartnerView& getView() const { return _view; }
-
-        NetHandleResult receive( NetMessageKey<NetStrangerRoadStateMessage>, const NetMessageContext& context, const StrangerPartnerView& body );
-        void            onWorldOpened( uint32 generation ) override;
-
-    private:
-        StrangerPartnerView _view;
-        NetMessageWriter    _writer;
-        INetPeers*          _pPeers;
-    };
-
     /**
      * @class NetStrangerRoadSessionComponent
      * @brief 씬의 넷 링크가 있으면 동행 복제를 엽니다. 링크가 없는 월드에서는 아무것도 하지 않습니다.
@@ -127,12 +77,62 @@ namespace sw
         void updateNetSession( GameObjectManager& manager ) override;
 
     private:
+        /** @brief 서버 쪽 — 받은 신호를 쌓고, `update` 가 짝에 적용한 뒤 바뀐 동행만 그 연결에 보냅니다. */
+        class Server : public NetTableHandler<Server, NetStrangerRoadMessage::Table, NetMessageDirection::ToServer>
+        {
+        public:
+            Server();
+
+            void initialize( INetPeers* pPeers );
+            void update( const StrangerBondRules& rules, const vector<StrangerCandidate>& listCandidate, GameSeconds frameTime );
+
+            NetHandleResult receive( NetMessageKey<NetStrangerRoadPingMessage>, const NetMessageContext& context, const StrangerPingBody& body );
+            void            onPeerEnteredWorld( int32 connectionID ) override;
+            void            onPeerLeftWorld( int32 connectionID ) override;
+
+        private:
+            struct Sent
+            {
+                StrangerPartnerView _view{};
+                int32               _connectionID{ 0 };
+            };
+
+            void removePeer( int32 connectionID );
+
+        private:
+            StrangerPairSet  _pairSet;
+            vector<Sent>     _listSent; ///< 연결마다 마지막으로 보낸 동행
+            vector<int32>    _listPing;
+            NetMessageWriter _writer;
+            INetPeers*       _pPeers;
+        };
+
+        /** @brief 클라이언트 쪽 — 받은 동행을 쥐고, 신호를 서버(연결 0)에 보냅니다. */
+        class Client : public NetTableHandler<Client, NetStrangerRoadMessage::Table, NetMessageDirection::ToClient>
+        {
+        public:
+            Client();
+
+            void initialize( INetPeers* pPeers );
+            /** @brief 신호를 보냅니다. 서버에 닿을 연결이 없으면 false 입니다. */
+            [[nodiscard]] bool         sendPing();
+            const StrangerPartnerView& getView() const { return _view; }
+
+            NetHandleResult receive( NetMessageKey<NetStrangerRoadStateMessage>, const NetMessageContext& context, const StrangerPartnerView& body );
+            void            onWorldOpened( uint32 generation ) override;
+
+        private:
+            StrangerPartnerView _view;
+            NetMessageWriter    _writer;
+            INetPeers*          _pPeers;
+        };
+
         PROPERTY( Category = "Companion", DisplayName = "Rules" )
         StrangerBondRules _rules{};
         PROPERTY( NoSave )
-        NetStrangerRoadServer _server;
+        Server _server;
         PROPERTY( NoSave )
-        NetStrangerRoadClient _client;
+        Client _client;
         PROPERTY( NoSave )
         const NetClock* _pClock; ///< 이 월드의 서버 시계(링크의 라우터가 쥔다)
         PROPERTY( NoSave )

@@ -247,7 +247,7 @@ namespace sw
         }
 
         // 속성은 공통 조건 · 동작의 줄임말이다. 값을 칸에 토큰 그대로 읽고 식 글로 잇지 않는다(이으면 잘리고 값의 `)` · `&&` 가 식을 바꾼다).
-        const auto appendCall = [&]( ScheduleConditionClauseExpr& inoutEntry, const utf8* pName, const vector<string_view>& listArgument, bool bNegate )
+        const auto appendCall = [&]( ClauseExpr& inoutEntry, const utf8* pName, const vector<string_view>& listArgument, bool bNegate )
         {
             const expected<void> appended = inoutEntry._expr.appendCall( pName, listArgument, bNegate );
             if ( appended.has_value() )
@@ -259,7 +259,7 @@ namespace sw
         {
             if ( listArgument.empty() )
                 return;
-            ScheduleConditionClauseExpr entry;
+            ClauseExpr entry;
             entry._clause = clause;
             appendCall( entry, pName, listArgument, false );
             if ( entry._expr.isEmpty() == false )
@@ -291,7 +291,7 @@ namespace sw
         {
             if ( bound.has_value() == false )
                 return;
-            ScheduleConditionClauseExpr entry;
+            ClauseExpr entry;
             entry._clause = ScheduleConditionClause::Affinity;
             appendCall( entry, "affinity", {}, false );
             if ( entry._expr.isEmpty() )
@@ -315,7 +315,7 @@ namespace sw
         const string_view flags = params._flags;
         if ( StringUtil::trim( flags ).empty() == false )
         {
-            ScheduleConditionClauseExpr entry;
+            ClauseExpr entry;
             entry._clause = ScheduleConditionClause::Flags;
             if ( ConditionExpr::compile( flags, context.getSourceLabel(), entry._expr, GameFlags::makeNameResolver() ) )
             {
@@ -328,7 +328,7 @@ namespace sw
             }
         }
 
-        ScheduleConditionClauseExpr tags;
+        ClauseExpr tags;
         tags._clause = ScheduleConditionClause::Tags;
         for ( const string& token : params._listTag )
         {
@@ -382,7 +382,7 @@ namespace sw
             return result;
         GameplayContext world;
         context.fillGameplayContext( world );
-        for ( const ScheduleConditionClauseExpr& entry : _listClause )
+        for ( const ClauseExpr& entry : _listClause )
         {
             // 플래그를 받지 못한 문맥에서 플래그 절은 "모름" 이라 거짓이다(`!x` 도 참으로 보지 않는다).
             const bool bKnown = entry._clause != ScheduleConditionClause::Flags || context._pFlags != nullptr;

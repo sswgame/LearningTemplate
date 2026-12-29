@@ -31,7 +31,7 @@ namespace sw
         };
     } // namespace
 
-    void WeaponHandling::update( GameSeconds frameTime, const WeaponDef& weapon, const WeaponHandlingInput& input )
+    void WeaponHandling::update( GameSeconds frameTime, const WeaponDef& weapon, const Input& input )
     {
         using Internal          = WeaponHandlingInternal;
         const float32 deltaTime = frameTime.count();

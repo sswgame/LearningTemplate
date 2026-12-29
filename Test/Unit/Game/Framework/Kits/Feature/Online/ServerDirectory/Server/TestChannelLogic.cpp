@@ -449,9 +449,9 @@ SW_TEST_CASE( ChannelLogicTest, RecheckRunsInBatchesAndKeepsMovedAccounts )
     SW_EXPECT_TRUE( logic.enter( { 1, 2 }, 1, kNow ) == sw::ChannelResult::Ok );
     SW_EXPECT_TRUE( logic.enter( { 3 }, 2, kNow ) == sw::ChannelResult::Ok );
 
-    sw::vector<sw::ChannelSeat> listFirst;
-    sw::vector<sw::ChannelSeat> listSecond;
-    sw::vector<sw::ChannelSeat> listThird;
+    sw::vector<sw::ChannelLogic::Seat> listFirst;
+    sw::vector<sw::ChannelLogic::Seat> listSecond;
+    sw::vector<sw::ChannelLogic::Seat> listThird;
     logic.takeRecheckSeats( kNow, 2, listFirst );
     logic.takeRecheckSeats( kNow, 2, listSecond );
     logic.takeRecheckSeats( kNow, 2, listThird );
@@ -462,9 +462,9 @@ SW_TEST_CASE( ChannelLogicTest, RecheckRunsInBatchesAndKeepsMovedAccounts )
     SW_EXPECT_EQUAL( uint64{ 6 }, accountSum );
 
     SW_EXPECT_TRUE( logic.enter( { 1 }, 2, kNow ) == sw::ChannelResult::Ok );
-    logic.leaveSeat( sw::ChannelSeat{ 1, 1 } ); // 채널 1 의 금지를 읽는 사이 2 로 옮겼다
+    logic.leaveSeat( sw::ChannelLogic::Seat{ 1, 1 } ); // 채널 1 의 금지를 읽는 사이 2 로 옮겼다
     SW_EXPECT_EQUAL( 2u, logic.getChannelOf( 1 ) );
-    logic.leaveSeat( sw::ChannelSeat{ 2, 1 } );
+    logic.leaveSeat( sw::ChannelLogic::Seat{ 2, 1 } );
     SW_EXPECT_EQUAL( 0u, logic.getChannelOf( 2 ) );
 
     logic.takeRecheckSeats( kNow + sw::Duration::fromMilliseconds( 1000 ), 8, listThird );

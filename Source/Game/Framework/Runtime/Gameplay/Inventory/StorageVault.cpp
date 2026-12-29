@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    StorageVault::StorageVault( const ItemCatalog& catalog, const StorageVaultDesc& desc )
+    StorageVault::StorageVault( const ItemCatalog& catalog, const Desc& desc )
         : _listTab{}
         , _desc{ desc }
         , _pCatalog{ &catalog }

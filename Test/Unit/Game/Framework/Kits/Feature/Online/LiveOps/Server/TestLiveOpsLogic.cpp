@@ -69,7 +69,7 @@ namespace
             , _config{}
             , _service{}
         {
-            LiveOpsDependencies dependencies;
+            LiveOpsLogic::Dependencies dependencies;
             dependencies._pStore            = &_store;
             dependencies._pRemoteConfig     = bConfig ? &_config : nullptr;
             dependencies._eventReloadPeriod = kReloadPeriod;
@@ -216,7 +216,7 @@ SW_TEST_CASE( LiveOpsLogicTest, MissedChangeIsReadAfterTheConfiguredPeriod )
     LiveOpsFixture fixture;
     fixture.update( kStart );
 
-    LiveOpsDependencies dependencies;
+    LiveOpsLogic::Dependencies dependencies;
     dependencies._pStore            = &fixture._store;
     dependencies._eventReloadPeriod = kReloadPeriod;
     dependencies._eventStartGrace   = kStartGrace;

@@ -13,13 +13,6 @@ namespace sw
 {
     class VoxelWorld;
 
-    /** @brief 설계도의 블록 하나입니다. 자리는 설계도의 기준 칸에서의 차이입니다. */
-    struct VoxelBlueprintCell
-    {
-        VoxelCoord      _offset{};
-        VoxelBlockIndex _block{ kVoxelAirBlock };
-    };
-
     /**
      * @class VoxelBlueprint
      * @brief 떠 둔 블록들입니다. 공기는 담지 않아 붙여넣기가 빈 칸으로 남의 블록을 지우지 않습니다.
@@ -27,14 +20,21 @@ namespace sw
     class SW_KIT_API VoxelBlueprint
     {
     public:
+        /** @brief 설계도의 블록 하나입니다. 자리는 설계도의 기준 칸에서의 차이입니다. */
+        struct Cell
+        {
+            VoxelCoord      _offset{};
+            VoxelBlockIndex _block{ kVoxelAirBlock };
+        };
+
         VoxelBlueprint();
 
         /** @brief 기준 칸 @p anchor 에서 옆으로 @p radius, 위로 @p height 칸의 상자를 뜹니다. 앞서 뜬 것은 버립니다. 담은 블록 수를 돌려줍니다. */
         uint32 capture( const VoxelWorld& world, const VoxelCoord& anchor, int32 radius, int32 height );
 
-        const vector<VoxelBlueprintCell>& getCells() const { return _listCell; }
+        const vector<Cell>& getCells() const { return _listCell; }
 
     private:
-        vector<VoxelBlueprintCell> _listCell;
+        vector<Cell> _listCell;
     };
 } // namespace sw

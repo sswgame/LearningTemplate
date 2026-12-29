@@ -216,9 +216,9 @@ namespace sw
     {
         for ( size_t index = 0; index < _listPilotBody.size(); ++index )
         {
-            const int32            pilot  = static_cast<int32>( index );
-            const MechPilot* const pPilot = director.getSimulation().findPilot( pilot );
-            const bool             bShown = pPilot != nullptr && pPilot->getMech() != nullptr && pPilot->_state != MechPilotState::Destroyed && pPilot->_state != MechPilotState::Waiting;
+            const int32                             pilot  = static_cast<int32>( index );
+            const MechArenaSimulation::Pilot* const pPilot = director.getSimulation().findPilot( pilot );
+            const bool                              bShown = pPilot != nullptr && pPilot->getMech() != nullptr && pPilot->_state != MechPilotState::Destroyed && pPilot->_state != MechPilotState::Waiting;
             if ( bShown == false )
             {
                 hideBody( manager, _listPilotBody[index] );
@@ -302,8 +302,8 @@ namespace sw
 
     void MechArenaViewComponent::updateHUD( const MechArenaGameModeComponent& director )
     {
-        MechArenaHUDViewModel& hud    = ensureHUDViewModel<MechArenaHUDViewModel>();
-        const MechPilot* const pPilot = director.getSimulation().findPilot( MechArenaGameModeComponent::kPlayer );
+        MechArenaHUDViewModel&                  hud    = ensureHUDViewModel<MechArenaHUDViewModel>();
+        const MechArenaSimulation::Pilot* const pPilot = director.getSimulation().findPilot( MechArenaGameModeComponent::kPlayer );
         if ( pPilot == nullptr )
             return;
         hud.setRatio( hud._healthRatio, director.computeHealthRatio( MechArenaGameModeComponent::kPlayer ) );

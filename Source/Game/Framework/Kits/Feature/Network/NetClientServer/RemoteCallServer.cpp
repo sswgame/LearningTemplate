@@ -192,7 +192,7 @@ namespace sw
         _pClock = pClock;
     }
 
-    bool RemoteCallServer::initialize( INetPeers* pPeers, const NetMessageRouter& router, const RemoteCallServerDesc& config )
+    bool RemoteCallServer::initialize( INetPeers* pPeers, const NetMessageRouter& router, const Desc& config )
     {
         if ( config._callBurstCount <= 0 || config._callRefillInterval <= Duration::zero() )
         {

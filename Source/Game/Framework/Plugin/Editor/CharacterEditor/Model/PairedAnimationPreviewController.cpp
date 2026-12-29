@@ -35,7 +35,7 @@ namespace sw::editor
 
     void PairedAnimationPreviewController::clearSpawned()
     {
-        for ( PairedAnimationRoleSlot& slot : _listSlot )
+        for ( RoleSlot& slot : _listSlot )
         {
             slot._body.resetForNewScene();
         }
@@ -44,7 +44,7 @@ namespace sw::editor
     void PairedAnimationPreviewController::destroySpawned( Scene* pScene )
     {
         GameObjectManager* pManager = Scene::findObjectManager( pScene );
-        for ( PairedAnimationRoleSlot& slot : _listSlot )
+        for ( RoleSlot& slot : _listSlot )
         {
             if ( pManager != nullptr )
                 pManager->destroyGameObject( slot._body.getObject() );
@@ -65,9 +65,9 @@ namespace sw::editor
         for ( uint32 roleIndex = 0; roleIndex < static_cast<uint32>( listRole.size() ); ++roleIndex )
         {
             ensureRoleObject( *pManager, model, roleIndex, inoutStatus );
-            PairedAnimationRoleSlot& slot    = _listSlot[roleIndex];
-            GameObject*              pObject = pManager->resolveGameObject( slot._body.getObject() );
-            SceneComponent*          pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+            RoleSlot&       slot    = _listSlot[roleIndex];
+            GameObject*     pObject = pManager->resolveGameObject( slot._body.getObject() );
+            SceneComponent* pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             if ( pRoot == nullptr )
                 continue;
 
@@ -99,7 +99,7 @@ namespace sw::editor
 
     void PairedAnimationPreviewController::ensureRoleObject( GameObjectManager& manager, const PairedAnimationEditModel& model, uint32 roleIndex, string& inoutStatus )
     {
-        PairedAnimationRoleSlot& slot = _listSlot[roleIndex];
+        RoleSlot&                slot = _listSlot[roleIndex];
         EditorPreviewPrefabSlot& body = slot._body;
         if ( body.editInputPath() != body.getActivePath() )
             body.commitInputPath(); // 입력란이 곧 경로다(Spawn 단추가 없다)
@@ -141,8 +141,8 @@ namespace sw::editor
 
     void PairedAnimationPreviewController::poseRoleObject( SkeletalAnimatorComponent& animator, const PairedAnimationEditModel& model, uint32 roleIndex ) const
     {
-        const PairedAnimationRoleDef&    role    = model.getContent()._listRole[roleIndex];
-        const PairedAnimationRolePreview preview = model.computeRolePreview( roleIndex, _listSlot[roleIndex]._clipLength );
+        const PairedAnimationRoleDef&               role    = model.getContent()._listRole[roleIndex];
+        const PairedAnimationEditModel::RolePreview preview = model.computeRolePreview( roleIndex, _listSlot[roleIndex]._clipLength );
         if ( preview._phase == PairedAnimationRolePhase::Exited )
         {
             if ( animator.getCurrentStateName() != role._exitState )

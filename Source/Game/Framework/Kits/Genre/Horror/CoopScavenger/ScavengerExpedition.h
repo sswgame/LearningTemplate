@@ -65,23 +65,6 @@ namespace sw
         NotOnShip,     ///< 우주선 안에서만 할 수 있다
     };
 
-    /** @brief 사람 하나입니다. */
-    struct ScavengerCrewMember
-    {
-        HealthStateMachine _healthStateMachine{};
-        ScavengerInventory _carry{};
-        hashed_string      _areaID{};                   ///< 있는 곳이다(`ship`, `outside`, 시설 방)
-        uint8              _bBodyRecovered{ SW_FALSE }; ///< 죽었고 시신이 우주선에 실렸다
-        uint8              _bLightOn{ SW_FALSE };       ///< 손전등을 켰다
-        float2             _facing{ 0.0f, 1.0f };       ///< 보는 방향(x, y = 월드 x, z)
-        hashed_string      _warnedAreaID{};             ///< 동료가 위협이 있다고 알린 곳이다(`_warnRemaining` 동안)
-        Countdown          _warnRemaining{};
-
-        bool isDead() const { return _healthStateMachine.isDead(); }
-        /** @brief @p targetID 를 보고 있으면 true 입니다. 같은 곳이거나 열린 길로 이어진 곳을 마주 봅니다. 실내는 손전등이 있어야 보입니다. */
-        bool isWatching( const ScavengerFacility& facility, const hashed_string& targetID ) const;
-    };
-
     /** @brief `ScavengerEvent` 의 종류입니다(`ScavengerEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class ScavengerEventType : uint8
@@ -113,19 +96,6 @@ namespace sw
     };
 
     /**
-     * @brief 빌려 쓰는 데이터 번들입니다. 모두 있어야 하며 원정보다 오래 살아야 합니다.
-     * @details 날씨 · 위협 · 상점이 없는 판은 데이터가 정한다 — 날씨 줄이 없는 날씨 표, 항목이 없는 위협 표, 터미널 가게가 없는 가게 표를 준다.
-     */
-    struct ScavengerExpeditionData
-    {
-        const ScavengerCatalog& _catalog;
-        const WeatherCatalog&   _weatherCatalog; ///< 계절 이름이 위성 id 이다(`<Season season="march" weight="2"/>`)
-        const SpawnTable&       _threatTable;    ///< 태그 `Indoor` 와 `Outdoor` 로 나눈다
-        const ShopCatalog&      _shopCatalog;
-        const ItemCatalog&      _itemCatalog;
-    };
-
-    /**
      * @class ScavengerExpedition
      * @brief 리썰 컴퍼니의 규칙을 구현합니다. 화면, 몸, 몬스터 행동은 게임이 맡고, 이 클래스는 어디에 누가 무엇을 들고 있는지와 언제 무엇이 나오는지만 정합니다.
      * @details - 날씨 값 `scrapValue`(고철 가치 배율)와 `threat`(위협 배율)를 읽는다. 날씨 표의 줄은 둘을 0 보다 크게 적어야 하고, 줄이 없는 표의 날씨는 1 로 본다.
@@ -140,6 +110,36 @@ namespace sw
     class SW_KIT_API ScavengerExpedition
     {
     public:
+        /** @brief 사람 하나입니다. */
+        struct CrewMember
+        {
+            HealthStateMachine _healthStateMachine{};
+            ScavengerInventory _carry{};
+            hashed_string      _areaID{};                   ///< 있는 곳이다(`ship`, `outside`, 시설 방)
+            uint8              _bBodyRecovered{ SW_FALSE }; ///< 죽었고 시신이 우주선에 실렸다
+            uint8              _bLightOn{ SW_FALSE };       ///< 손전등을 켰다
+            float2             _facing{ 0.0f, 1.0f };       ///< 보는 방향(x, y = 월드 x, z)
+            hashed_string      _warnedAreaID{};             ///< 동료가 위협이 있다고 알린 곳이다(`_warnRemaining` 동안)
+            Countdown          _warnRemaining{};
+
+            bool isDead() const { return _healthStateMachine.isDead(); }
+            /** @brief @p targetID 를 보고 있으면 true 입니다. 같은 곳이거나 열린 길로 이어진 곳을 마주 봅니다. 실내는 손전등이 있어야 보입니다. */
+            bool isWatching( const ScavengerFacility& facility, const hashed_string& targetID ) const;
+        };
+
+        /**
+         * @brief 빌려 쓰는 데이터 번들입니다. 모두 있어야 하며 원정보다 오래 살아야 합니다.
+         * @details 날씨 · 위협 · 상점이 없는 판은 데이터가 정한다 — 날씨 줄이 없는 날씨 표, 항목이 없는 위협 표, 터미널 가게가 없는 가게 표를 준다.
+         */
+        struct Data
+        {
+            const ScavengerCatalog& _catalog;
+            const WeatherCatalog&   _weatherCatalog; ///< 계절 이름이 위성 id 이다(`<Season season="march" weight="2"/>`)
+            const SpawnTable&       _threatTable;    ///< 태그 `Indoor` 와 `Outdoor` 로 나눈다
+            const ShopCatalog&      _shopCatalog;
+            const ItemCatalog&      _itemCatalog;
+        };
+
         REFLECT_BODY();
 
         // 날씨 값 이름은 틱마다 조회한다. 글 상수로 두면 부를 때마다 이름을 만들어(intern 표 찾기) 한 번 만든 이름을 돌려준다. 자리 id 는 `ScavengerFacility::getShipAreaID` · `getOutsideAreaID`.
@@ -154,7 +154,7 @@ namespace sw
          *        터미널에서 산 물건은 빌린 우주선 창고(@p shipStorage)에 들어가며, 창고는 원정보다 오래 살아야 합니다.
          *        @p crewCount 가 1 보다 작거나 승무원 체력 설정이 범위 밖이거나 날씨 줄에 두 배율이 없으면 오류를 남기고 nullopt 를 반환합니다(승무원 수를 1 로 올려 대신 시작하지 않는다).
          */
-        [[nodiscard]] static optional<ScavengerExpedition> make( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage,
+        [[nodiscard]] static optional<ScavengerExpedition> make( const Data& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage,
                                                                  uint32 seed, int32 crewCount );
 
         /** @brief 궤도에서 위성으로 이동합니다(비용을 냅니다). 이미 그 위성이면 공짜입니다. */
@@ -225,7 +225,7 @@ namespace sw
         const ShopManager&            getShop() const { return _shop; }
         const vector<ScavengerScrap>& getShipScrap() const { return _listShipScrap; }
         int32                         computeShipValue() const;
-        const ScavengerCrewMember*    findCrewMember( int32 player ) const;
+        const CrewMember*             findCrewMember( int32 player ) const;
         int32                         getCrewCount() const { return static_cast<int32>( _listCrew.size() ); }
         int32                         countAlive() const;
         /** @brief 내린 뒤 흐른 게임 시간(시)을 반환합니다. */
@@ -236,12 +236,12 @@ namespace sw
     private:
         friend struct ScavengerExpeditionTestAccess; ///< 테스트만 비공개 멤버를 본다
 
-        ScavengerExpedition( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage, uint32 seed, int32 crewCount );
+        ScavengerExpedition( const Data& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage, uint32 seed, int32 crewCount );
         /** @brief 할당량이 판 결과를 냈으면(마감을 못 채웠다) true 입니다. 끝난 원정은 궤도에 머물고 이동 · 착륙 · 구매를 거절한다. */
         bool    isMatchEnded() const { return _quota.getResult() != MatchResult::Ongoing; }
         float32 computeWeatherValue( const hashed_string& name ) const;
         /** @brief 살아 있는 승무원입니다. 번호가 범위 밖이거나 죽었으면 nullptr 입니다. */
-        ScavengerCrewMember* findAliveMember( int32 player );
+        CrewMember* findAliveMember( int32 player );
         /** @brief 우주선에 실립니다. 시신이면 회수로 적고, 고철이면 오늘 날짜를 붙여 창고에 넣는다. */
         void loadOntoShip( ScavengerScrap scrap );
         void handleDeath( int32 player, bool bLeftBehind );
@@ -261,7 +261,7 @@ namespace sw
 
     private:
         PROPERTY( CustomSave )
-        vector<ScavengerCrewMember> _listCrew;
+        vector<CrewMember> _listCrew;
         PROPERTY( RuntimeState )
         vector<ScavengerScrap> _listShipScrap{};
         PROPERTY( NoSave )

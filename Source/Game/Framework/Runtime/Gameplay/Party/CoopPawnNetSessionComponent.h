@@ -26,30 +26,30 @@
 
 namespace sw
 {
-    /** @brief 협동 자리 하나의 폰 자리입니다. */
-    struct CoopPawnNetBody
-    {
-        float3  _position{ 0.0f, 0.0f, 0.0f };
-        float32 _yaw{ 0.0f };
-        uint8   _bPresent{ SW_FALSE }; ///< 그 자리에 폰이 있다
-    };
-
     /** @brief 서버가 클라이언트에 보내는 폰 상태입니다. 받은 값은 읽을 때 개수와 범위를 검사합니다. */
     struct CoopPawnNetState
     {
+        /** @brief 협동 자리 하나의 폰 자리입니다. */
+        struct Body
+        {
+            float3  _position{ 0.0f, 0.0f, 0.0f };
+            float32 _yaw{ 0.0f };
+            uint8   _bPresent{ SW_FALSE }; ///< 그 자리에 폰이 있다
+        };
+
         static constexpr StateFormatDesc kFormat{ "COPW" };
         static constexpr float32         kMaxPosition = 100000.0f;                    ///< 이보다 먼 자리는 거절한다(m)
         static constexpr uint32          kNoSeat      = CoopGroupComponent::kMaxSeat; ///< 받는 연결이 앉은 협동 자리가 없다
 
-        vector<CoopPawnNetBody> _listBody{}; ///< 협동 자리 차례
-        uint32                  _serverTick{ 0 };
-        uint32                  _inputAck{ 0 };      ///< 받는 자리의 폰에 이미 든 마지막 입력 차례(`SeatInput::_sequence`)
-        uint32                  _ownSeat{ kNoSeat }; ///< 받는 연결의 협동 자리
+        vector<Body> _listBody{}; ///< 협동 자리 차례
+        uint32       _serverTick{ 0 };
+        uint32       _inputAck{ 0 };      ///< 받는 자리의 폰에 이미 든 마지막 입력 차례(`SeatInput::_sequence`)
+        uint32       _ownSeat{ kNoSeat }; ///< 받는 연결의 협동 자리
 
         void serializeState( StateIO& io )
         {
             io.header( kFormat );
-            io.list( _listBody, []( StateIO& entry, CoopPawnNetBody& body )
+            io.list( _listBody, []( StateIO& entry, Body& body )
             {
                 entry.value( body._position._x );
                 entry.value( body._position._y );

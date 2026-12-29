@@ -14,18 +14,18 @@ namespace sw
     {
     }
 
-    Subscription GameFeatureSubsystem::subscribeEntry( const GameFeatureRegistration* pRegistration )
+    Subscription GameFeatureSubsystem::subscribeEntry( const Registration* pRegistration )
     {
-        const auto getName = []( const GameFeatureRegistration& registration )
+        const auto getName = []( const Registration& registration )
         { return registration._pName; };
-        const auto hasActivate = []( const GameFeatureRegistration& registration )
+        const auto hasActivate = []( const Registration& registration )
         { return registration._pActivate != nullptr; };
         if ( RegistrationUtil::validate( pRegistration, "Game feature", getName, hasActivate ) == false )
             return {};
         return _registration.subscribe( pRegistration, "Game feature", pRegistration->_pName );
     }
 
-    const GameFeatureRegistration* GameFeatureSubsystem::findFeature( string_view name ) const
+    const GameFeatureSubsystem::Registration* GameFeatureSubsystem::findFeature( string_view name ) const
     {
         return _registration.findByName( name );
     }

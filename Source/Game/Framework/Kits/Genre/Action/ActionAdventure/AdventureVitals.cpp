@@ -91,7 +91,7 @@ namespace sw
     {
         if ( quarters <= 0 )
             return false;
-        const HealthDamageResult result = _health.applyDamage( static_cast<float32>( quarters ) );
+        const HealthStateMachine::DamageResult result = _health.applyDamage( static_cast<float32>( quarters ) );
         return result._bDied == SW_TRUE;
     }
 
@@ -133,11 +133,11 @@ namespace sw
 
     AdventureStaminaResult AdventureVitals::updateStamina( AdventureStaminaAction action, GameSeconds frameTime )
     {
-        const float32              deltaTime = frameTime.count();
-        const AdventureStaminaRow& row       = kAdventureStaminaActions.*action;
+        const float32                       deltaTime = frameTime.count();
+        const AdventureStaminaActions::Row& row       = kAdventureStaminaActions.*action;
         if ( row._pDrain == nullptr )
         {
-            _needs.advance( _needCatalog, deltaTime, NeedEnvironment{} );
+            _needs.advance( _needCatalog, deltaTime, NeedSet::Environment{} );
             return row._exhausted;
         }
         const float32        rate      = _settings.*row._pDrain;

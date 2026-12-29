@@ -33,15 +33,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 창고의 크기 · 확장 값입니다. */
-    struct StorageVaultDesc
-    {
-        hashed_string _currency{};
-        int64         _tabPrice{ 0 };
-        int32         _slotsPerTab{ 1 };
-        int32         _maxTabs{ 1 };
-    };
-
     /**
      * @class StorageVault
      * @brief 창고 하나입니다. 카탈로그는 빌리므로 창고보다 오래 살아야 합니다. 첫 탭 하나로 시작합니다.
@@ -49,9 +40,18 @@ namespace sw
     class SW_GAME_API StorageVault
     {
     public:
+        /** @brief 창고의 크기 · 확장 값입니다. */
+        struct Desc
+        {
+            hashed_string _currency{};
+            int64         _tabPrice{ 0 };
+            int32         _slotsPerTab{ 1 };
+            int32         _maxTabs{ 1 };
+        };
+
         static constexpr StateFormatDesc kStateFormat{ "STVT" };
 
-        StorageVault( const ItemCatalog& catalog, const StorageVaultDesc& desc );
+        StorageVault( const ItemCatalog& catalog, const Desc& desc );
 
         /** @brief 가방 칸 @p bagSlot 에서 @p count 개를 창고에 맡깁니다. 실패하면 아무것도 바뀌지 않습니다. */
         StorageResult deposit( Inventory& bag, int32 bagSlot, int32 count );
@@ -68,7 +68,7 @@ namespace sw
         Inventory& getTab( int32 tab ) { return _listTab[static_cast<size_t>( tab )]; }
         int32      getItemCount( const hashed_string& itemID ) const;
 
-        /** @brief 탭 수와 탭마다의 내용을 씁니다. 설정(`StorageVaultDesc`)은 생성자가 받은 것이라 싣지 않습니다. */
+        /** @brief 탭 수와 탭마다의 내용을 씁니다. 설정(`Desc`)은 생성자가 받은 것이라 싣지 않습니다. */
         SW_DECLARE_STATE_IO();
 
     private:
@@ -77,7 +77,7 @@ namespace sw
 
     private:
         vector<Inventory>  _listTab;
-        StorageVaultDesc   _desc;
+        Desc               _desc;
         const ItemCatalog* _pCatalog;
     };
 } // namespace sw

@@ -138,11 +138,11 @@ namespace sw
     // ------------------------------------------------------------------------------
     void CityViewComponent::syncTiles( GameObjectManager& manager, const CitySimulation& city )
     {
-        const vector<CityBuilding>& listBuilding = city.getBuildings();
+        const vector<CitySimulation::Building>& listBuilding = city.getBuildings();
         _buildingViews.beginCollect();
         for ( size_t buildingIndex = 0; buildingIndex < listBuilding.size(); ++buildingIndex )
         {
-            const CityBuilding& building = listBuilding[buildingIndex];
+            const CitySimulation::Building& building = listBuilding[buildingIndex];
             if ( building._bAlive != SW_FALSE )
                 _buildingViews.show( buildingIndex, BuildingView{ building._pDef, building._origin } );
         }
@@ -150,9 +150,9 @@ namespace sw
         const GridTopology& topology = city.getTopology();
         for ( int32 tileIndex = 0; tileIndex < topology.getCellCount(); ++tileIndex )
         {
-            const int2      cell  = topology.toCell( tileIndex );
-            const CityTile* pTile = city.findTile( cell._x, cell._y );
-            const bool      bRoad = pTile != nullptr && pTile->_bRoad != SW_FALSE;
+            const int2                  cell  = topology.toCell( tileIndex );
+            const CitySimulation::Tile* pTile = city.findTile( cell._x, cell._y );
+            const bool                  bRoad = pTile != nullptr && pTile->_bRoad != SW_FALSE;
             _roadViews.show( static_cast<size_t>( tileIndex ), bRoad ? SW_TRUE : SW_FALSE );
             const bool bBareZone = pTile != nullptr && bRoad == false && city.findBuildingAt( cell._x, cell._y ) == nullptr;
             _zoneViews.show( static_cast<size_t>( tileIndex ), bBareZone ? pTile->_zone : uint8{ 0 } );

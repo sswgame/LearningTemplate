@@ -63,16 +63,6 @@ namespace sw
         Right,
     };
 
-    /** @brief 들어오는 공격 하나입니다. */
-    struct DefenseAttack
-    {
-        float32         _damage{ 0.0f };    ///< 가드 게이지 비용의 근거
-        float32         _facingDot{ 1.0f }; ///< 맞는 쪽이 바라보는 방향과 공격자 쪽 방향의 내적(1 = 정면, -1 = 등 뒤)
-        AttackHeight    _height{ AttackHeight::Mid };
-        uint8           _bUnblockable{ SW_FALSE }; ///< 가드 · 저스트 가드 불가(높이로 피하기와 패리는 된다)
-        AttackDirection _direction{ AttackDirection::None };
-    };
-
     /** @brief `DefenseState::resolve` 의 결과입니다. 피해 · 강인도 피해에 배율을 곱해 씁니다. */
     struct DefenseResult
     {
@@ -162,6 +152,16 @@ namespace sw
     class SW_GAME_API DefenseState
     {
     public:
+        /** @brief 들어오는 공격 하나입니다. */
+        struct Attack
+        {
+            float32         _damage{ 0.0f };    ///< 가드 게이지 비용의 근거
+            float32         _facingDot{ 1.0f }; ///< 맞는 쪽이 바라보는 방향과 공격자 쪽 방향의 내적(1 = 정면, -1 = 등 뒤)
+            AttackHeight    _height{ AttackHeight::Mid };
+            uint8           _bUnblockable{ SW_FALSE }; ///< 가드 · 저스트 가드 불가(높이로 피하기와 패리는 된다)
+            AttackDirection _direction{ AttackDirection::None };
+        };
+
         REFLECT_BODY();
 
         /**
@@ -183,7 +183,7 @@ namespace sw
          * @brief 공격이 지금 닿았음을 알립니다. 높이 회피, 패리, 저스트 가드, 가드(게이지), 맞음의 순서로 판정합니다.
          * @param pGuardGauge 가드 게이지입니다. nullptr 이면 게이지 없이 막습니다. 깨지면 남은 게이지를 모두 비웁니다.
          */
-        DefenseResult resolve( const DefenseRules& rules, const DefenseAttack& attack, RegenGauge* pGuardGauge );
+        DefenseResult resolve( const DefenseRules& rules, const Attack& attack, RegenGauge* pGuardGauge );
         /** @brief 반사 창이 열려 있고 @p projectile 이 @p center 의 반경 안이면 편을 @p team 으로 바꿔 되받아치고 true 입니다. */
         bool tryReflect( const DefenseRules& rules, ProjectileState& projectile, const float3& center, int32 team ) const;
         /** @brief 반격 창이 열려 있으면 닫고 배율을, 아니면 1 을 돌려줍니다. */

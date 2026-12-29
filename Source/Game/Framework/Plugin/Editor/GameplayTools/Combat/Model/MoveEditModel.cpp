@@ -72,9 +72,9 @@ namespace sw::editor
         return move < _listMove.size() ? &_runtime.getAt( move ) : nullptr;
     }
 
-    MoveFrameSummary MoveEditModel::computeSummary( uint32 move ) const
+    MoveEditModel::FrameSummary MoveEditModel::computeSummary( uint32 move ) const
     {
-        MoveFrameSummary     summary{};
+        FrameSummary         summary{};
         const MoveFrameData* pMove = findMove( move );
         if ( pMove == nullptr )
             return summary;

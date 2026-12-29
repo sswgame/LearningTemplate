@@ -23,7 +23,7 @@ namespace sw
             /** @brief 대상이 "<옵션> (<경로>)" 인 오류입니다. */
             static Error makeFileError( const utf8* pMessage, const utf8* pProvidersOption, const AbsolutePath& providersFile )
             {
-                Error error{ ErrorType::InvalidArgument, pMessage, pProvidersOption };
+                Error error{ Error::Type::InvalidArgument, pMessage, pProvidersOption };
                 error.appendDetail( " (" ).appendDetail( providersFile.str() ).appendDetail( ")" );
                 return error;
             }
@@ -34,7 +34,7 @@ namespace sw
     {
         if ( entry._listSetting.empty() )
             return {};
-        return unexpected( Error{ ErrorType::InvalidArgument, "the development provider type takes no keys besides 'type'", entry._type } );
+        return unexpected( Error{ Error::Type::InvalidArgument, "the development provider type takes no keys besides 'type'", entry._type } );
     }
 
     expected<vector<OnlineProviderEntry>> OnlineProviderFile::readEntries( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const utf8* pProvidersOption,
@@ -45,7 +45,7 @@ namespace sw
         {
             if ( trustFile.has_value() == false )
                 return vector<OnlineProviderEntry>{};
-            Error error{ ErrorType::InvalidArgument, "the trust file option is set but the providers file option is not", pTrustOption };
+            Error error{ Error::Type::InvalidArgument, "the trust file option is set but the providers file option is not", pTrustOption };
             error.appendDetail( " without " ).appendDetail( pProvidersOption );
             return unexpected( error );
         }

@@ -59,9 +59,9 @@ namespace sw
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override
             {
                 if ( context._pRouter == nullptr )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the user content kit needs a cache (per-account upload and report windows across servers)" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the user content kit needs a cache (per-account upload and report windows across servers)" } );
                 if ( _service.initialize( *context._pStore, _config, interfaces.find<IAccountDirectory>(), context._metricRegistry ) == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the user content service refused its settings (it logged which one)" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the user content service refused its settings (it logged which one)" } );
                 _service.attachCache( *context._pRouter ); // 호스트가 선 뒤에야 라우터가 있다
                 return {};
             }

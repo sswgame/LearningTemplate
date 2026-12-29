@@ -147,11 +147,11 @@ namespace sw
     {
         if ( _bossHealth.isAlive() == false )
             return;
-        StrikeAttack attack;
-        attack._damage                 = damage;
-        attack._poiseDamage            = poiseDamage;
-        const StrikeResult       plan  = _bossStrike.plan( _bossStrikeRules, _bossHealth, attack );
-        const HealthDamageResult dealt = _bossHealth.applyDamage( plan._damage, plan._poiseDamage, optional<int32>{ seatIndex } );
+        StrikeState::Attack attack;
+        attack._damage                               = damage;
+        attack._poiseDamage                          = poiseDamage;
+        const StrikeState::Result              plan  = _bossStrike.plan( _bossStrikeRules, _bossHealth, attack );
+        const HealthStateMachine::DamageResult dealt = _bossHealth.applyDamage( plan._damage, plan._poiseDamage, optional<int32>{ seatIndex } );
         (void)_bossStrike.record( _bossStrikeRules, plan, attack, dealt._healthDamage ); // 부위가 없는 보스라 새로 생길 일이 없다
         hitEnemy( seatIndex, 1 );
     }

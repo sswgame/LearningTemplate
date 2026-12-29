@@ -20,17 +20,17 @@ namespace sw::editor
             static constexpr const utf8* kSkillElement = "Skill";
 
             /** @brief 트리에서 id 가 @p id 인 스킬의 번호입니다. 없으면 비어 있습니다. */
-            static optional<uint32> findSkillIndex( const SkillTreeRow& tree, string_view id )
+            static optional<uint32> findSkillIndex( const SkillTreeEditModel::Row& tree, string_view id )
             {
-                return VectorUtil::findIndexIf<uint32>( tree._listSkill, [id]( const SkillRow& skill )
+                return VectorUtil::findIndexIf<uint32>( tree._listSkill, [id]( const SkillTreeEditModel::SkillRow& skill )
                 { return string_view( skill._id ) == id; } );
             }
         };
     } // namespace
 
-    optional<uint32> SkillRow::findRequirement( uint32 required ) const
+    optional<uint32> SkillTreeEditModel::SkillRow::findRequirement( uint32 required ) const
     {
-        return VectorUtil::findIndexBy<&SkillRequirementRow::_skill, uint32>( _listRequirement, required );
+        return VectorUtil::findIndexBy<&RequirementRow::_skill, uint32>( _listRequirement, required );
     }
 
     SkillTreeEditModel::SkillTreeEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
@@ -61,7 +61,7 @@ namespace sw::editor
             const SkillTreeDef* pTree  = _runtime.find( hashed_string( treeID ) );
             if ( pTree == nullptr )
                 continue;
-            SkillTreeRow tree;
+            Row tree;
             tree._id      = string( treeID );
             tree._element = treeElement;
             collectChildren( treeElement, Internal::kSkillElement, listSkillElement );
@@ -100,14 +100,14 @@ namespace sw::editor
                     const SkillRequirement& requirement = pSkill->_listRequirement[index];
                     const optional<uint32>  required    = Internal::findSkillIndex( tree, requirement._skillID.c_str() );
                     if ( required.has_value() )
-                        row._listRequirement.push_back( SkillRequirementRow{ *required, requirement._rank, listRequirementElement[index] } );
+                        row._listRequirement.push_back( SkillRow::RequirementRow{ *required, requirement._rank, listRequirementElement[index] } );
                 }
             }
             _listTree.push_back( std::move( tree ) );
         }
     }
 
-    const SkillRow* SkillTreeEditModel::findSkill( uint32 tree, uint32 skill ) const
+    const SkillTreeEditModel::SkillRow* SkillTreeEditModel::findSkill( uint32 tree, uint32 skill ) const
     {
         const bool bKnown = tree < _listTree.size() && skill < _listTree[tree]._listSkill.size();
         return bKnown ? &_listTree[tree]._listSkill[skill] : nullptr;
@@ -118,7 +118,7 @@ namespace sw::editor
         using Internal = SkillTreeEditModelInternal;
         if ( tree >= _listTree.size() )
             return nullopt;
-        const SkillTreeRow&                    row = _listTree[tree];
+        const Row&                             row = _listTree[tree];
         fixed_string<constant::buffer::kMax32> id;
         for ( size_t number = row._listSkill.size() + 1;; ++number )
         {
@@ -150,7 +150,7 @@ namespace sw::editor
         {
             if ( VectorUtil::contains( listSkill, skill ) )
                 continue; // 원소째 빠진다
-            for ( const SkillRequirementRow& requirement : listRow[skill]._listRequirement )
+            for ( const SkillRow::RequirementRow& requirement : listRow[skill]._listRequirement )
             {
                 if ( VectorUtil::contains( listSkill, requirement._skill ) )
                     listRemovedElement.push_back( requirement._element );
@@ -172,10 +172,10 @@ namespace sw::editor
         } );
     }
 
-    bool SkillTreeEditModel::removeRequirements( uint32 tree, const vector<SkillRequirementLink>& listLink )
+    bool SkillTreeEditModel::removeRequirements( uint32 tree, const vector<RequirementLink>& listLink )
     {
         vector<int32> listRemovedElement;
-        for ( const SkillRequirementLink& link : listLink )
+        for ( const RequirementLink& link : listLink )
         {
             const SkillRow*        pSkill = findSkill( tree, link._skill );
             const optional<uint32> index  = pSkill != nullptr ? pSkill->findRequirement( link._required ) : nullopt;

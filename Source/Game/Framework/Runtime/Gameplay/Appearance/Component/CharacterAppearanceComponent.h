@@ -74,7 +74,7 @@ namespace sw
      *            소켓 부품(`SocketPrefab`)은 프리팹을 스폰해서 `SocketAttachmentComponent` 로 소켓에 붙인다. 다시 조립할 때 같은 부품(주인, 이름, 에셋)은 그대로 둔다.
      *            휘지 않는 스킨드 부품(`deforms="false"`)은 메시 하나(`MeshComponent`, 구간 머티리얼 포함)로, 스프라이트 부품은 `SpriteComponent`(클립 · 그리기 순서 `layer`)로 만들어
      *            같은 길로 소켓에 붙인다(풀에는 쉬지 않는다).
-     *          - 구간 머티리얼: 부품 · 변형 · 규칙이 메시 구간 이름마다 머티리얼과 매개변수를 정한다(`ResolvedPart::_listSection`, `ResolvedMaterialValue::_section`). 합쳐도 구간마다 머티리얼이 남는다.
+     *          - 구간 머티리얼: 부품 · 변형 · 규칙이 메시 구간 이름마다 머티리얼과 매개변수를 정한다(`ResolvedPart::_listSection`, `ResolvedAppearance::MaterialValue::_section`). 합쳐도 구간마다 머티리얼이 남는다.
      *          - 소켓: 몸과 부품의 소켓 에셋이 하나의 이름 공간을 이룬다(`AppearanceSocketRig`, 예: `MainHand.Muzzle`). 몸의 포즈가 끝난 프레임마다(단계 작업) 부품의
      *            소켓 위치를 고친다. `tryGetSocketWorldTransform` 은 지난 프레임의 포즈와 월드로 답하며, 틱 안에서는 읽기만 한다.
      *          - 체형 · 피팅: 해석의 모프(체형)와, 몸 부품에 피팅 표(`fitTables`)가 있으면 피팅 데이터(`fit`)를 가진 스킨드 부품의 피팅을 베이크한 메시 사본으로 그린다
@@ -450,7 +450,7 @@ namespace sw
         void linkRigUnits( GameObjectManager& manager );
         /** @brief 리그에 이은 칸을 모두 풉니다. */
         void unlinkRigUnits();
-        /** @brief 머티리얼 값을 주인의 부품마다 적용합니다. 구간을 적은 값(`ResolvedMaterialValue::_section`)은 그 구간을 그리는 메시에만 겁니다. */
+        /** @brief 머티리얼 값을 주인의 부품마다 적용합니다. 구간을 적은 값(`ResolvedAppearance::MaterialValue::_section`)은 그 구간을 그리는 메시에만 겁니다. */
         void applyMaterialValues( GameObjectManager& manager, SkeletalMeshComponent& body );
         /** @brief 보임 여부를 몸과 부품에 적용합니다. 숨겼던 부품이 다시 보이면 그 리그 시뮬레이션을 다시 시작합니다(`restartPartDynamics`). */
         void applyVisibility( GameObjectManager& manager );

@@ -130,9 +130,9 @@ namespace sw
                 {
                     for ( int32 x = 0; x < field.getWidth(); ++x )
                     {
-                        const FarmTile*       pTile               = field.findTile( x, y );
-                        const bool            bCanSow             = pTile->_bTilled != SW_FALSE && pTile->hasCrop() == false && bHasSeed;
-                        const bool            bCanCultivate       = pTile->_bTilled == SW_FALSE && cultivatedCount < cultivateLimit && bHasSeasonalSeed;
+                        const FarmField::Tile* pTile              = field.findTile( x, y );
+                        const bool             bCanSow            = pTile->_bTilled != SW_FALSE && pTile->hasCrop() == false && bHasSeed;
+                        const bool             bCanCultivate      = pTile->_bTilled == SW_FALSE && cultivatedCount < cultivateLimit && bHasSeasonalSeed;
                         BlackboardKey<float3> TileJobKeys::* pJob = nullptr; // 이 칸에 할 일(없으면 null)
                         if ( pTile->_bReady != SW_FALSE || pTile->_bWithered != SW_FALSE )
                             pJob = &TileJobKeys::_harvest;
@@ -260,7 +260,7 @@ namespace sw
 
     // 자동 농부 트리 데이터(`ai/harvest_valley/auto_farmer.bt.xml`)가 `task` 속성으로 가리키는 이름이다.
     SW_GAME_ACTION( FarmWalkUpTo, "farm.walkUpTo", FarmWalkUpToParams, &FarmAutoFarmerAIComponentInternal::taskWalkUpTo );
-    SW_GAME_BLACKBOARD_ACTION_KEYS( FarmWalkUpTo, "farm.walkUpTo", FarmWalkUpToParams, BlackboardKeyParam::make<FarmWalkUpToParams, &FarmWalkUpToParams::_key>( BlackboardKeyRequirement::Vector ) );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( FarmWalkUpTo, "farm.walkUpTo", FarmWalkUpToParams, BlackboardActionKeys::KeyParam::make<FarmWalkUpToParams, &FarmWalkUpToParams::_key>( BlackboardKeyRequirement::Vector ) );
 } // namespace sw
 
 #include "FarmAutoFarmerAIComponent.cpp.gen.inl"

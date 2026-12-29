@@ -197,7 +197,7 @@ namespace sw
         class NetSimulationSampleServerSession final : public INetSimulationSession
         {
         public:
-            NetSimulationSampleServerSession( NetSimulationWorld& world, const NetSimulationSampleSettings& settings )
+            NetSimulationSampleServerSession( NetSimulationWorld& world, const NetSimulationSampleGame::Settings& settings )
                 : _settings{ settings }
                 , _listAvatar{}
                 , _listPendingMove{}
@@ -376,21 +376,21 @@ namespace sw
             }
 
         private:
-            NetSimulationSampleSettings  _settings;
-            vector<Avatar>               _listAvatar;
-            vector<PendingMove>          _listPendingMove;
-            vector<int32>                _listConnectionScratch; ///< `syncAvatars` 가 틱마다 채우는 연결 목록
-            NetSimulationSampleStateBody _stateBody;             ///< `onTickEnd` 가 틱마다 채워 보내는 상태 본문
-            NetMessageWriter             _stateWriter;
-            MessageHandler               _messageHandler;     ///< 라우터에 거는 처리기. 등록(`_routerSubscription`)보다 앞에 두어 등록이 먼저 떨어진다
-            Subscription                 _routerSubscription; ///< 월드 라우터에 단 이 세션의 등록. 세션이 사라지면 뗀다
+            NetSimulationSampleGame::Settings _settings;
+            vector<Avatar>                    _listAvatar;
+            vector<PendingMove>               _listPendingMove;
+            vector<int32>                     _listConnectionScratch; ///< `syncAvatars` 가 틱마다 채우는 연결 목록
+            NetSimulationSampleStateBody      _stateBody;             ///< `onTickEnd` 가 틱마다 채워 보내는 상태 본문
+            NetMessageWriter                  _stateWriter;
+            MessageHandler                    _messageHandler;     ///< 라우터에 거는 처리기. 등록(`_routerSubscription`)보다 앞에 두어 등록이 먼저 떨어진다
+            Subscription                      _routerSubscription; ///< 월드 라우터에 단 이 세션의 등록. 세션이 사라지면 뗀다
         };
 
         /** @brief 클라이언트 월드의 세션입니다 — 이동 입력을 보내고 받은 아바타 목록으로 자기 씬의 아바타를 옮깁니다. */
         class NetSimulationSampleClientSession final : public INetSimulationSession
         {
         public:
-            NetSimulationSampleClientSession( NetSimulationWorld& world, const NetSimulationSampleSettings& settings )
+            NetSimulationSampleClientSession( NetSimulationWorld& world, const NetSimulationSampleGame::Settings& settings )
                 : _settings{ settings }
                 , _listTarget{}
                 , _listShown{}
@@ -500,7 +500,7 @@ namespace sw
             }
 
         private:
-            NetSimulationSampleSettings            _settings;
+            NetSimulationSampleGame::Settings      _settings;
             vector<NetSimulationSampleAvatarState> _listTarget; ///< 마지막으로 받은 아바타 목록
             vector<NetSimulationSampleAvatarState> _listShown;  ///< 지금 그리는 위치. 받은 위치로 틱마다 다가간다
             NetMessageWriter                       _inputWriter;
@@ -512,8 +512,8 @@ namespace sw
         };
 
         /** @brief 아레나 전체가 보이는 위에서 내려다보는 카메라입니다(등록하는 기본 조정 값의 아레나 크기). */
-        const NetSimulationSampleSettings kSampleSettings{};
-        const NetSimulationPreviewFraming kSampleFraming{
+        const NetSimulationSampleGame::Settings kSampleSettings{};
+        const NetSimulationPreviewFraming       kSampleFraming{
             float3{ 0.0f, 0.0f, 0.0f },
             kSampleSettings._arenaHalfSize * 3.0f, 0.0f, 1.0f,
             kSampleSettings._arenaHalfSize * 2.0f + NetSimulationSampleGameInternal::kFloorMargin
@@ -523,7 +523,7 @@ namespace sw
         const NetSimulationGameAutoRegister s_netSimulationSampleAutoRegister{ NetSimulationSampleGame::kName, &NetSimulationSampleGameInternal::create, kSampleFraming };
     } // namespace
 
-    NetSimulationSampleGame::NetSimulationSampleGame( const NetSimulationSampleSettings& settings )
+    NetSimulationSampleGame::NetSimulationSampleGame( const Settings& settings )
         : _settings{ settings }
     {
     }

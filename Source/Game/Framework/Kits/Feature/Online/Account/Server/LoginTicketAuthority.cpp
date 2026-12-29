@@ -87,7 +87,7 @@ namespace sw
         return true;
     }
 
-    bool LoginTicketAuthority::verifyTicket( const uint8* pToken, int32 tokenSize, const hashed_string& serverID, UnixMilliseconds now, NetGameTicketClaim& outClaim ) const
+    bool LoginTicketAuthority::verifyTicket( const uint8* pToken, int32 tokenSize, const hashed_string& serverID, UnixMilliseconds now, GameClaim& outClaim ) const
     {
         const bool bInvalidTicketInput = _pCrypto == nullptr || pToken == nullptr || tokenSize != NetGameTicket::kTokenSize;
         if ( bInvalidTicketInput )
@@ -107,7 +107,7 @@ namespace sw
             return false;
         if ( serverHash != LoginTicketAuthorityInternal::computeServerHash( serverID ) )
             return false;
-        NetGameTicketClaim claim;
+        GameClaim claim;
         if ( tryComputeSecret( pToken, claim._secret.reveal() ) == false )
             return false;
         claim._accountID = accountID;
@@ -154,9 +154,9 @@ namespace sw
         }
         SecretText secret;
         if ( ServerSecret::read( environment, Requirement::Required, secret ) == false )
-            return unexpected( Error{ ErrorType::NotFound, "the game ticket master key environment variable is not set", environment } );
+            return unexpected( Error{ Error::Type::NotFound, "the game ticket master key environment variable is not set", environment } );
         if ( parseMasterKeyHex( secret.reveal(), outArrKey ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the game ticket master key must be 64 hexadecimal digits (32 bytes)" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the game ticket master key must be 64 hexadecimal digits (32 bytes)" } );
         return {};
     }
 } // namespace sw

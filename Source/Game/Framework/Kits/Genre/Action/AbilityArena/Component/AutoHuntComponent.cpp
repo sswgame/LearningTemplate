@@ -90,7 +90,7 @@ namespace sw
         }
         if ( pBagOwner == nullptr )
             return;
-        const PickupSearch search{ _anchor, position, _leashRadius, _pickupReach };
+        const PickupComponent::Search search{ _anchor, position, _leashRadius, _pickupReach };
         if ( PickupComponent::collectNearest( blackboard, manager, *pBagOwner, search, _refusedPickup ) == false )
             stop( AutoHuntStopReason::BagFull );
     }

@@ -41,13 +41,6 @@ namespace sw
     class ServiceCommitAttempt;
     struct ServiceRecordPage;
     struct ServiceTTLRule;
-    /** @brief 자산 하나의 공급 합입니다. 분개 하나 이상 또는 이월 레코드에서 셉니다. */
-    struct LedgerSupplyStats
-    {
-        LedgerAssetID _assetID{};
-        int64         _issued{ 0 }; ///< 발행에서 나간 양의 합
-        int64         _burned{ 0 }; ///< 소각으로 들어간 양의 합
-    };
 
     /** @brief 잔액 하나(`ledger_balance`, 키 `<보유자 키>/<자산>`)입니다. 0 이 되면 레코드를 지운다. */
     REFLECT()
@@ -102,13 +95,6 @@ namespace sw
         ServiceRecordUnknownFields _unknownProperties{};
     };
 
-    /** @brief 산 기록의 개체 id 로 찾은 지금 상태입니다(`LedgerStore::readItemTrace`). */
-    struct LedgerItemTrace
-    {
-        LedgerAssetID _currentID{}; ///< 진화했으면 지금 개체, 아니면 물어본 개체
-        uint8         _bModified{ SW_FALSE };
-    };
-
     /** @brief 지운 계정의 묘비(`ledger_tombstone`, 키는 계정 보유자 키)입니다. 있으면 그 계정의 다리는 `AccountDeleted` 다. */
     REFLECT()
     struct LedgerTombstoneRecord
@@ -126,6 +112,21 @@ namespace sw
     /** @brief 원장 함수 모음입니다. 저장소 스레드에서 부릅니다. */
     struct SW_GAME_API LedgerStore
     {
+        /** @brief 자산 하나의 공급 합입니다. 분개 하나 이상 또는 이월 레코드에서 셉니다. */
+        struct SupplyStats
+        {
+            LedgerAssetID _assetID{};
+            int64         _issued{ 0 }; ///< 발행에서 나간 양의 합
+            int64         _burned{ 0 }; ///< 소각으로 들어간 양의 합
+        };
+
+        /** @brief 산 기록의 개체 id 로 찾은 지금 상태입니다(`LedgerStore::readItemTrace`). */
+        struct ItemTrace
+        {
+            LedgerAssetID _currentID{}; ///< 진화했으면 지금 개체, 아니면 물어본 개체
+            uint8         _bModified{ SW_FALSE };
+        };
+
         static const ServiceRecordTable<LedgerBalanceRecord>& getBalanceTable();
         static const ServiceRecordTable<LedgerJournalRecord>& getJournalTable();
         static const ServiceIndexTable&                       getHistoryTable();
@@ -134,7 +135,7 @@ namespace sw
         /** @brief 인스턴스 아이템 @p assetID 의 상태를 읽습니다. Ok 일 때만 @p outState 를 채운다. */
         [[nodiscard]] static ServiceStoreResult readItem( IServiceStoreConnection& connection, const LedgerAssetID& assetID, LedgerItemState& outState );
         /** @brief 발행한 개체 @p assetID 가 지금 어느 개체이고 손댄 적이 있는지 읽습니다. 환불 · 회수가 지급 분개의 개체로 부릅니다. Ok 일 때만 @p outTrace 를 채운다. */
-        [[nodiscard]] static ServiceStoreResult readItemTrace( IServiceStoreConnection& connection, const LedgerAssetID& assetID, LedgerItemTrace& outTrace );
+        [[nodiscard]] static ServiceStoreResult readItemTrace( IServiceStoreConnection& connection, const LedgerAssetID& assetID, ItemTrace& outTrace );
         /**
          * @brief 계정 @p accountID 가 가진 개체 @p assetID 의 상태를 제자리에서 @p state 로 바꾸는 쓰기를 붙입니다(강화 · 마모 · 수리). 읽은 버전이 커밋 조건입니다.
          * @details 이전 규칙(귀속 · 남은 이전 횟수)은 저장된 값을 지키고 @p state 의 값을 쓰지 않는다. 소유(잔액)는 부르는 쪽이 같은 시도에서 읽어 확인한다.
@@ -180,9 +181,9 @@ namespace sw
          * @brief 분개 @p entry 의 발행 · 소각 다리를 자산별로 @p inoutMapSupply 에 더합니다. 이월과 감사(`LedgerAuditReport`)가 같은 셈을 씁니다.
          * @details 자산 id 로 찾는 맵이다 — 감사는 분개 전부(보존 기간만큼)를 더하므로 목록을 훑으면 분개 수 × 자산 수였다.
          */
-        static void addSupply( const LedgerJournalEntry& entry, map<LedgerAssetID, LedgerSupplyStats>& inoutMapSupply );
+        static void addSupply( const LedgerJournalEntry& entry, map<LedgerAssetID, SupplyStats>& inoutMapSupply );
         /** @brief 이월 레코드를 모두 읽어 @p inoutMapSupply 에 더합니다. 읽지 못한 레코드는 @p outUnreadableCount 에 셉니다. */
-        [[nodiscard]] static ServiceStoreResult addCarriedSupply( IServiceStoreConnection& connection, map<LedgerAssetID, LedgerSupplyStats>& inoutMapSupply, int32& outUnreadableCount );
+        [[nodiscard]] static ServiceStoreResult addCarriedSupply( IServiceStoreConnection& connection, map<LedgerAssetID, SupplyStats>& inoutMapSupply, int32& outUnreadableCount );
 
         /**
          * @brief 이동을 @p inoutTransaction 에 붙입니다. 커밋은 하지 않으며, 자기 레코드와 한 트랜잭션에 넣는 쪽(거래, 우편 수령, 구매 한도)이 씁니다.

@@ -35,7 +35,7 @@ namespace sw
 
     optional<float32> AreaSurvivalGameModeComponent::findWildHealth( const hashed_string& wildID ) const
     {
-        for ( const SurvivalWildlife& wild : _match.getWildlife() )
+        for ( const AreaSurvivalMatch::Wildlife& wild : _match.getWildlife() )
         {
             if ( wild._pDef->_id == wildID )
                 return optional<float32>{ wild._health };

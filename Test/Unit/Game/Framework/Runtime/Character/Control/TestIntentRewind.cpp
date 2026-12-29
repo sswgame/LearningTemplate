@@ -487,7 +487,7 @@ SW_TEST_CASE( IntentRewindTest, ReplaySessionRecordsSavesAndReplays )
     ReplayFile file;
     SW_REQUIRE_TRUE( file.read( bytes.data(), bytes.size(), *buildID, "test" ) );
     uint32 seedChunkCount = 0;
-    for ( const ReplayChunk& chunk : file.getChunks() )
+    for ( const ReplayFile::Chunk& chunk : file.getChunks() )
     {
         if ( chunk._track == ReplayTrack::Seed )
         {
@@ -646,7 +646,7 @@ SW_TEST_CASE( IntentRewindTest, KillcamReturnsToTheDeathTickAndTheRecordReplays 
     expected<ReplayFile> finished = replay.finishRecording();
     SW_REQUIRE_TRUE( finished.has_value() );
     uint32 restoreCount = 0;
-    for ( const ReplayChunk& chunk : finished->getChunks() )
+    for ( const ReplayFile::Chunk& chunk : finished->getChunks() )
     {
         if ( chunk._track == ReplayTrack::Restore )
         {

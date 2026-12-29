@@ -20,7 +20,7 @@ namespace sw
                 outDraft.reset();
                 if ( turns.empty() )
                     return true;
-                DraftRules rules;
+                DraftState::Rules rules;
                 rules._turnDuration = turnDuration;
                 rules._teamCount    = teamCount;
                 outDraft.emplace();
@@ -141,8 +141,8 @@ namespace sw
 
     optional<int32> FightingMatchSetup::findTurnTeam() const
     {
-        const DraftState* const pDraft = findDraft();
-        const DraftTurn* const  pTurn  = pDraft != nullptr ? pDraft->findTurn() : nullptr;
+        const DraftState* const       pDraft = findDraft();
+        const DraftState::Turn* const pTurn  = pDraft != nullptr ? pDraft->findTurn() : nullptr;
         if ( pTurn == nullptr )
             return nullopt;
         return _styleDraft.has_value() ? _styleTeam : pTurn->_team; // 스타일 차례표는 팀 하나짜리다

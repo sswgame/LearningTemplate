@@ -18,7 +18,7 @@ namespace sw
         constexpr float32 kShakeFieldOfViewMargin      = 0.01f;
     } // namespace
 
-    float32 CameraImpulse::computeEnvelope() const
+    float32 CameraImpulseListener::Impulse::computeEnvelope() const
     {
         const float32 duration = _def._duration.toSecondsFloat32();
         if ( duration <= 0.0f || _elapsed >= duration )
@@ -30,7 +30,7 @@ namespace sw
         return remaining * decay;
     }
 
-    CameraShakeOffset CameraImpulse::computeOffset( const float3& listenerPosition ) const
+    CameraShakeOffset CameraImpulseListener::Impulse::computeOffset( const float3& listenerPosition ) const
     {
         CameraShakeOffset offset{};
         float32           falloff = 1.0f;
@@ -56,7 +56,7 @@ namespace sw
     {
         if ( def._duration <= Duration::zero() || def._amplitude <= 0.0f )
             return;
-        CameraImpulse impulse;
+        Impulse impulse;
         impulse._def    = def;
         impulse._origin = origin;
         _listImpulse.push_back( impulse );
@@ -74,7 +74,7 @@ namespace sw
 
     void CameraImpulseListener::applyWorldOffset( const float3& delta )
     {
-        for ( CameraImpulse& impulse : _listImpulse )
+        for ( Impulse& impulse : _listImpulse )
         {
             impulse._origin += delta;
         }
@@ -83,25 +83,25 @@ namespace sw
     void CameraImpulseListener::step( float32 deltaTime )
     {
         const float32 elapsed = MathUtil::max( 0.0f, deltaTime );
-        for ( CameraImpulse& impulse : _listImpulse )
+        for ( Impulse& impulse : _listImpulse )
         {
             impulse._elapsed += elapsed;
         }
-        VectorUtil::removeIf( _listImpulse, []( const CameraImpulse& impulse )
+        VectorUtil::removeIf( _listImpulse, []( const Impulse& impulse )
         { return impulse.isFinished(); } );
     }
 
     CameraShakeOffset CameraImpulseListener::computeOffset( const float3& listenerPosition ) const
     {
         CameraShakeOffset sum{};
-        for ( const CameraImpulse& impulse : _listImpulse )
+        for ( const Impulse& impulse : _listImpulse )
         {
             sum += impulse.computeOffset( listenerPosition );
         }
         return sum;
     }
 
-    float32 CameraFieldOfViewKick::computeEnvelope() const
+    float32 CameraFieldOfViewKickListener::Kick::computeEnvelope() const
     {
         // 오르내림은 블렌드 곡선(SmoothStep)과 같은 함수다 — 끝 속도가 0 이라 툭 끊기지 않는다.
         const BlendCurveDef smooth{};
@@ -129,7 +129,7 @@ namespace sw
         const Duration length = def._attack + def._holdTime + def._release;
         if ( length <= Duration::zero() || def._amount == 0.0f )
             return;
-        CameraFieldOfViewKick kick;
+        Kick kick;
         kick._def = def;
         _listKick.push_back( kick );
     }
@@ -137,18 +137,18 @@ namespace sw
     void CameraFieldOfViewKickListener::step( float32 deltaTime )
     {
         const float32 elapsed = MathUtil::max( 0.0f, deltaTime );
-        for ( CameraFieldOfViewKick& kick : _listKick )
+        for ( Kick& kick : _listKick )
         {
             kick._elapsed += elapsed;
         }
-        VectorUtil::removeIf( _listKick, []( const CameraFieldOfViewKick& kick )
+        VectorUtil::removeIf( _listKick, []( const Kick& kick )
         { return kick.isFinished(); } );
     }
 
     float32 CameraFieldOfViewKickListener::computeScale() const
     {
         float32 scale = 1.0f;
-        for ( const CameraFieldOfViewKick& kick : _listKick )
+        for ( const Kick& kick : _listKick )
         {
             scale += kick._def._amount * kick.computeEnvelope();
         }

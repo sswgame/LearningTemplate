@@ -99,44 +99,6 @@ namespace sw
         bool  isFromAppointment( int32 appointmentIndex ) const { return _source == ScheduleSegmentSource::Appointment && _ownerIndex == appointmentIndex; }
     };
 
-    /** @brief 게임이 읽는 NPC 의 지금 모습입니다. */
-    struct NPCScheduleView
-    {
-        ScheduleLocation _location{}; ///< Near 면 고운 경로 위, Far 면 계획 경로 위
-        ScheduleLocation _target{};
-        hashed_string    _activity{};
-        hashed_string    _animation{};
-        hashed_string    _interruption{}; ///< 맨 위 끼어들기(없으면 빈 이름)
-        optional<int32>  _segmentIndex{}; ///< 지금 칸(남은 칸이 없으면 비어 있다)
-        float32          _travelFraction{ 1.0f };
-        NPCSchedulePhase _phase{ NPCSchedulePhase::Performing };
-        ScheduleLOD      _lod{ ScheduleLOD::Far };
-    };
-
-    /** @brief 일정 이벤트입니다(`pollEvents`). */
-    struct ScheduleEvent
-    {
-        ENUM()
-        enum class Type : uint8
-        {
-            Departed = 0,      ///< 구간의 위치로 나섰다
-            Arrived,           ///< 구간의 위치에 닿았다
-            ActivityStarted,   ///< 활동을 시작했다(`_animation` 을 재생)
-            ActivityEnded,     ///< 활동을 끝냈다
-            Interrupted,       ///< 끼어들기가 시작됐다(`_sourceID` = 끼어들기 id)
-            Resumed,           ///< 끼어들기가 모두 끝나 일정으로 돌아갔다
-            AppointmentMet,    ///< 약속의 참가자가 모두 모였다(`_sourceID` = 약속 id, NPC 는 마지막에 온 이)
-            AppointmentBroken, ///< 기다려도 모두 오지 않아 그날 약속이 깨졌다
-            Snapped,           ///< 시간을 건너뛰었거나 화면 안으로 들어와 그 시각의 위치로 옮겨졌다
-        };
-        hashed_string _activity{};
-        hashed_string _animation{};
-        hashed_string _sourceID{};
-        int32         _npcIndex{ constant::invalid_index::kInt32 };
-        int32         _minute{ 0 }; ///< 0 일 0:00 부터 센 분
-        Type          _type{ Type::Departed };
-    };
-
     /**
      * @brief 시스템 설정입니다.
      * @details 범위는 필드의 `PROPERTY( Min )` 이고(시계 설정 안까지), 벗어나면 `ScheduleSimulation::initialize` 가 오류로 거절한다(`ConfigRangeUtil`).
@@ -167,12 +129,50 @@ namespace sw
      *     schedules.setWeather( weather.getCurrent() );
      *     schedules.setNPCLOD( npcIndex, bVisible ? ScheduleLOD::Near : ScheduleLOD::Far );
      *     schedules.update( clock );
-     *     const NPCScheduleView view = schedules.getNPCView( npcIndex ); // 위치, 활동, 애니메이션
+     *     const ScheduleSimulation::NPCView view = schedules.getNPCView( npcIndex ); // 위치, 활동, 애니메이션
      * @endcode
      */
     class SW_GAME_API ScheduleSimulation
     {
     public:
+        /** @brief 게임이 읽는 NPC 의 지금 모습입니다. */
+        struct NPCView
+        {
+            ScheduleLocation _location{}; ///< Near 면 고운 경로 위, Far 면 계획 경로 위
+            ScheduleLocation _target{};
+            hashed_string    _activity{};
+            hashed_string    _animation{};
+            hashed_string    _interruption{}; ///< 맨 위 끼어들기(없으면 빈 이름)
+            optional<int32>  _segmentIndex{}; ///< 지금 칸(남은 칸이 없으면 비어 있다)
+            float32          _travelFraction{ 1.0f };
+            NPCSchedulePhase _phase{ NPCSchedulePhase::Performing };
+            ScheduleLOD      _lod{ ScheduleLOD::Far };
+        };
+
+        /** @brief 일정 이벤트입니다(`pollEvents`). */
+        struct Event
+        {
+            ENUM()
+            enum class Type : uint8
+            {
+                Departed = 0,      ///< 구간의 위치로 나섰다
+                Arrived,           ///< 구간의 위치에 닿았다
+                ActivityStarted,   ///< 활동을 시작했다(`_animation` 을 재생)
+                ActivityEnded,     ///< 활동을 끝냈다
+                Interrupted,       ///< 끼어들기가 시작됐다(`_sourceID` = 끼어들기 id)
+                Resumed,           ///< 끼어들기가 모두 끝나 일정으로 돌아갔다
+                AppointmentMet,    ///< 약속의 참가자가 모두 모였다(`_sourceID` = 약속 id, NPC 는 마지막에 온 이)
+                AppointmentBroken, ///< 기다려도 모두 오지 않아 그날 약속이 깨졌다
+                Snapped,           ///< 시간을 건너뛰었거나 화면 안으로 들어와 그 시각의 위치로 옮겨졌다
+            };
+            hashed_string _activity{};
+            hashed_string _animation{};
+            hashed_string _sourceID{};
+            int32         _npcIndex{ constant::invalid_index::kInt32 };
+            int32         _minute{ 0 }; ///< 0 일 0:00 부터 센 분
+            Type          _type{ Type::Departed };
+        };
+
         /** @brief NPC 에게 쌓인 끼어들기 하나입니다(`pushInterruption`). */
         struct Interruption
         {
@@ -231,7 +231,7 @@ namespace sw
         int32                         getNPCCount() const { return static_cast<int32>( _listNPC.size() ); }
         [[nodiscard]] optional<int32> findNPCIndex( const hashed_string& npcID ) const;
         hashed_string                 getNPCID( int32 npcIndex ) const;
-        NPCScheduleView               getNPCView( int32 npcIndex ) const;
+        NPCView                       getNPCView( int32 npcIndex ) const;
         /** @brief 오늘 계획입니다. */
         const vector<ScheduleSegment>& getPlan( int32 npcIndex ) const;
         /** @brief 계획을 세운 날(0 일부터)입니다. 아직 세우지 않았거나 번호가 범위 밖이면 `kNoPlanDay` 입니다. */
@@ -258,7 +258,7 @@ namespace sw
         int32                   getMinute() const { return _minute; }
         const ScheduleCatalog*  getCatalog() const { return _pCatalog; }
         int32                   getDay() const;
-        void                    pollEvents( vector<ScheduleEvent>& outListEvent );
+        void                    pollEvents( vector<Event>& outListEvent );
 
         void fillSaveState( ScheduleSaveState& outState ) const;
         /** @brief 저장 상태로 되돌립니다. `initialize` 한 뒤 같은 카탈로그로 부릅니다. 모르는 NPC id 는 건너뜁니다. */
@@ -355,7 +355,7 @@ namespace sw
         void  processAppointmentCheck( AppointmentCheck& inoutCheck );
         void  refreshNPC( int32 npcIndex );
         int32 computeWakeMinute( int32 npcIndex ) const;
-        void  emitEvent( ScheduleEvent::Type type, int32 npcIndex, const ScheduleSegment* pSegment, const hashed_string& sourceID );
+        void  emitEvent( Event::Type type, int32 npcIndex, const ScheduleSegment* pSegment, const hashed_string& sourceID );
         void  emitSnapped( int32 npcIndex );
         /** @brief 구간의 칸이 적은 시작 · 끝 동작을 부릅니다. 사건을 내지 않는 동안(복원 · 빨리 감기)과 먼 NPC 를 다시 맞출 때(`emitSnapped`)는 부르지 않습니다. */
         void runBlockAction( int32 npcIndex, const ScheduleSegment& segment, bool bStart );
@@ -367,23 +367,23 @@ namespace sw
         bool isAppointmentMet( const hashed_string& appointmentID ) const;
 
     private:
-        const ScheduleCatalog*            _pCatalog;
-        Services                          _services;
-        ScheduleSubsystem*                _pLiveRegistry;  ///< 생성자가 오른 살아 있는 목록(모듈 서브시스템). 없으면(게임 서비스 없는 테스트) nullptr — 소멸자가 같은 목록에서 빠진다
-        ScheduleSpotSlotProvider          _defaultLocator; ///< 카탈로그 `<Spot>` 제공자
-        StraightSchedulePathing           _defaultPathing; ///< 곧은 선
-        ScheduleSimulationRules           _settings;
-        vector<NPCState>                  _listNPC;
-        NotificationBuffer<ScheduleEvent> _eventBuffer;
-        vector<AppointmentCheck>          _listAppointmentCheck;
-        vector<int32>                     _listBrokenAppointment; ///< 오늘 깨진 약속의 인덱스
-        vector<int32>                     _listMetAppointment;    ///< 오늘 모인 약속의 인덱스. 사건을 한 번만 내려고 보관한다
-        hashed_string                     _weather;
-        GameplayContext                   _actionWorld;
-        float32                           _minuteFraction; ///< `update` 가 준 시간 중 분 아래 나머지. 보이는 위치를 보간할 때 쓴다
-        int32                             _minute;
-        uint32                            _flagsRevision;
-        uint8                             _bConditionsDirty;
-        uint8                             _bSuppressEvents;
+        const ScheduleCatalog*    _pCatalog;
+        Services                  _services;
+        ScheduleSubsystem*        _pLiveRegistry;  ///< 생성자가 오른 살아 있는 목록(모듈 서브시스템). 없으면(게임 서비스 없는 테스트) nullptr — 소멸자가 같은 목록에서 빠진다
+        ScheduleSpotSlotProvider  _defaultLocator; ///< 카탈로그 `<Spot>` 제공자
+        StraightSchedulePathing   _defaultPathing; ///< 곧은 선
+        ScheduleSimulationRules   _settings;
+        vector<NPCState>          _listNPC;
+        NotificationBuffer<Event> _eventBuffer;
+        vector<AppointmentCheck>  _listAppointmentCheck;
+        vector<int32>             _listBrokenAppointment; ///< 오늘 깨진 약속의 인덱스
+        vector<int32>             _listMetAppointment;    ///< 오늘 모인 약속의 인덱스. 사건을 한 번만 내려고 보관한다
+        hashed_string             _weather;
+        GameplayContext           _actionWorld;
+        float32                   _minuteFraction; ///< `update` 가 준 시간 중 분 아래 나머지. 보이는 위치를 보간할 때 쓴다
+        int32                     _minute;
+        uint32                    _flagsRevision;
+        uint8                     _bConditionsDirty;
+        uint8                     _bSuppressEvents;
     };
 } // namespace sw

@@ -32,13 +32,6 @@ namespace sw
     class BehaviorTreeAsset;
     class NavMeshAgentComponent;
 
-    /** @brief 조종자가 디버그 표시에 내주는 감각입니다. 감각이 없는 조종자는 `_pPerception` 이 nullptr 입니다. */
-    struct AISenseView
-    {
-        const AIPerception* _pPerception{ nullptr };
-        float32             _eyeHeight{ 0.0f }; ///< 폰 발에서 눈까지
-    };
-
     /** @brief 행동 트리의 동작 · 조건(`ai.*` · `aiHasDestination`)이 쓰는 조종자 칸입니다. 조종자가 자기 트리를 돌릴 때만 채운다 — 다른 실행기(지휘관 AI · 스케줄)에서는 없어 동작이 실패한다. */
     struct AIControllerSlot
     {
@@ -60,6 +53,13 @@ namespace sw
     class SW_GAME_API AIControllerComponent : public ControllerComponent
     {
     public:
+        /** @brief 조종자가 디버그 표시에 내주는 감각입니다. 감각이 없는 조종자는 `_pPerception` 이 nullptr 입니다. */
+        struct SenseView
+        {
+            const AIPerception* _pPerception{ nullptr };
+            float32             _eyeHeight{ 0.0f }; ///< 폰 발에서 눈까지
+        };
+
         REFLECT_BODY();
 
         /** @brief 노리는 대상의 자리 · 거리입니다. 행동 트리 데이터가 이름으로 읽어, 대상을 감각하는 파생이 모두 이 키를 씁니다. */
@@ -128,7 +128,7 @@ namespace sw
         /** @brief 판단이 도는 행동 트리 실행기입니다. 트리가 없으면 nullptr 입니다. 행동 트리 창 · 디버그 HUD 가 읽습니다. */
         const BehaviorTreeRunner* getBehaviorTreeRunner() const { return _pBehaviorTree != nullptr ? &_runner : nullptr; }
         /** @brief 이 조종자의 감각입니다(언리얼 Gameplay Debugger 의 Perception 범주가 묻는 자리). 감각이 있는 파생이 덮어씁니다. */
-        virtual AISenseView findSense() const { return {}; }
+        virtual SenseView findSense() const { return {}; }
 
     protected:
         /** @brief 감각입니다. 트리가 읽을 값을 블랙보드에 적습니다(없는 값은 지운다 — 트리가 `hasBlackboard` 로 묻는다). 기본은 아무것도 하지 않습니다. */

@@ -27,17 +27,6 @@ namespace sw
     class HTTPClient;
     class INetSecurityProvider;
 
-    /** @brief FCM 제공자의 설정입니다. */
-    struct SW_KIT_SERVER_API FCMPushSettings
-    {
-        static constexpr const utf8* kDefaultSendBaseURL = "https://fcm.googleapis.com";
-        static constexpr const utf8* kScope              = "https://www.googleapis.com/auth/firebase.messaging";
-
-        ServiceAccountCredentials _credentials{}; ///< `_tokenURL` 은 서비스 계정의 `token_uri` 이고 설정이 덮어쓸 수 있다(가짜 서버)
-        SecureURL                 _sendURL{};     ///< 필수 — `FCMPushProvider::makeSendURL` 로 검사한 보낼 주소. 비면 생성자가 멈춘다
-        Duration                  _requestTimeout{ HTTPConstant::kDefaultTimeout };
-    };
-
     /**
      * @class FCMPushProvider
      * @brief id 가 `kProviderID` 인 FCM HTTP v1 제공자입니다. 서비스 스레드 하나에서 씁니다.
@@ -45,10 +34,21 @@ namespace sw
     class SW_KIT_SERVER_API FCMPushProvider final : public IPushNotificationProvider
     {
     public:
+        /** @brief FCM 제공자의 설정입니다. */
+        struct SW_KIT_SERVER_API Settings
+        {
+            static constexpr const utf8* kDefaultSendBaseURL = "https://fcm.googleapis.com";
+            static constexpr const utf8* kScope              = "https://www.googleapis.com/auth/firebase.messaging";
+
+            ServiceAccountCredentials _credentials{}; ///< `_tokenURL` 은 서비스 계정의 `token_uri` 이고 설정이 덮어쓸 수 있다(가짜 서버)
+            SecureURL                 _sendURL{};     ///< 필수 — `FCMPushProvider::makeSendURL` 로 검사한 보낼 주소. 비면 생성자가 멈춘다
+            Duration                  _requestTimeout{ HTTPConstant::kDefaultTimeout };
+        };
+
         static constexpr const utf8* kProviderID = "fcm"; ///< 제공자 id 이자 제공자 파일의 `type` 값
 
         /** @brief @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. @p pSecurity 는 JWT 서명에 씁니다. */
-        FCMPushProvider( FCMPushSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient );
+        FCMPushProvider( Settings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient );
         ~FCMPushProvider() override;
 
         string_view getProviderID() const override { return kProviderID; }
@@ -57,7 +57,7 @@ namespace sw
         void        sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now ) override;
         void        update( UnixMilliseconds now ) override;
 
-        /** @brief 보낼 주소(`<기반>/v1/projects/<id>/messages:send`)입니다. 프로젝트 id 가 출처를 바꾸면 오류입니다. 기동(`PushProviderConfig`)이 불러 오류면 멈추고, 값은 `FCMPushSettings::_sendURL` 로 넘깁니다. */
+        /** @brief 보낼 주소(`<기반>/v1/projects/<id>/messages:send`)입니다. 프로젝트 id 가 출처를 바꾸면 오류입니다. 기동(`PushProviderConfig`)이 불러 오류면 멈추고, 값은 `Settings::_sendURL` 로 넘깁니다. */
         [[nodiscard]] static expected<SecureURL> makeSendURL( const SecureURL& sendBaseURL, string_view projectID );
 
     private:
@@ -83,7 +83,7 @@ namespace sw
 
     private:
         ServiceAccountTokenSource _tokenSource;
-        SecureURL                 _sendURL; ///< 기동이 검사한 보낼 주소(`FCMPushSettings::_sendURL`)
+        SecureURL                 _sendURL; ///< 기동이 검사한 보낼 주소(`Settings::_sendURL`)
         vector<Waiting>           _listWaiting;
         HTTPClient*               _pHTTPClient;
         Duration                  _requestTimeout;

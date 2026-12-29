@@ -82,14 +82,14 @@ namespace sw
             static void collectMorphWeights( const ResolvedAppearance& resolved, const hashed_string& owner, vector<RigNamedWeight>& outListWeight )
             {
                 outListWeight.clear();
-                for ( const ResolvedMorph& morph : resolved._listMorph )
+                for ( const ResolvedAppearance::Morph& morph : resolved._listMorph )
                 {
                     if ( morph._owner.empty() )
                         outListWeight.push_back( RigNamedWeight{ morph._name, morph._weight } );
                 }
                 if ( owner.empty() )
                     return;
-                for ( const ResolvedMorph& morph : resolved._listMorph )
+                for ( const ResolvedAppearance::Morph& morph : resolved._listMorph )
                 {
                     if ( morph._owner != owner )
                         continue;
@@ -262,7 +262,7 @@ namespace sw
         // 굽기는 이 형상의 번호(`_listIndex`) · 정점 수만 읽으므로 모프를 건 형상 하나를 피팅과 굽기가 함께 쓴다(건 것 · 안 건 것 두 벌을 두지 않는다).
         vector<vector<RigNamedWeight>> listPartWeight( partCount );
         vector<AppearanceGeometry>     listMorphed( partCount );
-        FitInput                       input;
+        FitSolver::Input               input;
         vector<uint32>                 listInputPart;
         Internal::collectMorphWeights( resolved, hashed_string{}, input._listMorphWeight );
         input._pBindBones = &bindBones;
@@ -375,7 +375,7 @@ namespace sw
             if ( bBody == false )
                 mergedName.appendFormat( "%#/%#", merge._name.c_str(), section._name.c_str() );
             const hashed_string name = bBody ? section._name : hashed_string( mergedName.view() );
-            merge._listSection.push_back( MeshMergeSectionSelection{ section._name, name, section._material.getKey() } );
+            merge._listSection.push_back( MeshMergePart::SectionSelection{ section._name, name, section._material.getKey() } );
         }
         return merge;
     }
@@ -399,7 +399,7 @@ namespace sw
     expected<shared_ptr<Mesh>> AppearanceMeshPart::mergeParts( vector_reference<const MeshMergePart> listMergePart, const CharacterLODSettings& lodSettings,
                                                                const vector<CharacterLODSectionRule>& listLODRule )
     {
-        expected<MeshMergeResult> result = CharacterMeshUtil::mergeMeshes( listMergePart, nullptr );
+        expected<CharacterMeshUtil::MergeResult> result = CharacterMeshUtil::mergeMeshes( listMergePart, nullptr );
         if ( result.has_value() == false )
             return unexpected( result.error() );
         // 합친 메시의 LOD 는 여기서 한 번 만든다(조립한 메시라 임포트 LOD 가 없다). 만들지 못하면 populateLODs 가 오류를 남기고 LOD 0 만 그린다.
@@ -475,9 +475,9 @@ namespace sw
         pTable->evictOverBudgetLocked( key, budgetBytes, listEvicted );
     }
 
-    AppearanceBakedMeshCounters AppearanceBakedMeshCache::readCounters()
+    AppearanceBakedMeshCache::Counters AppearanceBakedMeshCache::readCounters()
     {
-        AppearanceBakedMeshCounters         counters;
+        Counters                            counters;
         AppearanceBakedMeshSubsystem* const pTable = GameInstanceSubsystem::findSubsystem<AppearanceBakedMeshSubsystem>();
         if ( pTable == nullptr )
             return counters;

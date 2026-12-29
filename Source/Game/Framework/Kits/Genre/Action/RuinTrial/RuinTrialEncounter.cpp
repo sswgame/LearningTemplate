@@ -358,7 +358,7 @@ namespace sw
             damage *= rules._criticalScale;
             ++_stats._criticals;
         }
-        const HealthDamageResult applied = health.applyDamage( damage, poise );
+        const HealthStateMachine::DamageResult applied = health.applyDamage( damage, poise );
         if ( foeIndex < 0 && _immobilizeTimer.isActive() )
         {
             _immobilizeDamage += applied._healthDamage;
@@ -407,7 +407,7 @@ namespace sw
             return;
         if ( _transformTimer.isActive() )
             damage *= _pCatalog->getTransform()._takenScale;
-        DefenseAttack attack;
+        DefenseState::Attack attack;
         attack._damage             = damage;
         const DefenseResult result = _defense.resolve( _pCatalog->getDefense(), attack, nullptr );
         if ( result._type == DefenseType::Parried )
@@ -430,7 +430,7 @@ namespace sw
             _bMounted = false;
             ++_stats._dismounts;
         }
-        const HealthDamageResult applied = _player.applyDamage( damage );
+        const HealthStateMachine::DamageResult applied = _player.applyDamage( damage );
         if ( applied._bDied == SW_TRUE )
             die();
     }

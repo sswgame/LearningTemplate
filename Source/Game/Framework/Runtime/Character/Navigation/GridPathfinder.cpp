@@ -71,7 +71,7 @@ namespace sw
         return _minCellCost * ( static_cast<float32>( straight ) + MathUtil::kSqrt2 * static_cast<float32>( diagonal ) );
     }
 
-    GridPathResult GridPathfinder::buildPath( const NavGrid& grid, const GridPathQuery& query, vector<int2>& outListCell )
+    GridPathResult GridPathfinder::buildPath( const NavGrid& grid, const PathQuery& query, vector<int2>& outListCell )
     {
         outListCell.clear();
         _lastExpansionCount = 0;
@@ -196,14 +196,14 @@ namespace sw
     {
     }
 
-    void GridPathSolver::prepareBatch( vector<GridPathJob>& /*inoutListJob*/, uint32 chunkCount )
+    void GridPathSolver::prepareBatch( vector<Job>& /*inoutListJob*/, uint32 chunkCount )
     {
         if ( _listPathfinder.size() < chunkCount )
             _listPathfinder.resize( chunkCount );
         _pChunkPathfinder = _listPathfinder.data();
     }
 
-    void GridPathSolver::solve( GridPathJob& inoutJob, uint32 chunkIndex )
+    void GridPathSolver::solve( Job& inoutJob, uint32 chunkIndex )
     {
         inoutJob._result = NavAgent::planPath( *_pGrid, _pChunkPathfinder[chunkIndex], inoutJob._from, inoutJob._target, inoutJob._listPoint );
     }

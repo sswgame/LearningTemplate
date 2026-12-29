@@ -50,52 +50,6 @@ namespace sw
     /** @brief "없음"을 뜻하는 생존자 · 야생 · 상자 · 지역 번호입니다. */
     inline constexpr int32 kNoSurvivalIndex = -1;
 
-    /** @brief 생존자 하나입니다. 같은 팀은 번호가 이어집니다. */
-    struct Survivor
-    {
-        static constexpr int32 kWeaponTypes = 4;
-
-        ItemStackList _bag{};
-        float2        _position{};
-        float2        _destination{};
-        hashed_string _weapon{};
-        hashed_string _armor{};
-        float32       _health{ 0.0f };
-        float32       _maxHealth{ 0.0f };
-        Duration      _attackCooldown{};
-        Duration      _gatherCooldown{};
-        Duration      _restrictedLeft{};
-        int32         _experience[kWeaponTypes]{};
-        int32         _team{ 0 };
-        int32         _target{ kNoSurvivalIndex };
-        int32         _wildTarget{ kNoSurvivalIndex };
-        bool          _bMoving{ false };
-        bool          _bBot{ true };
-
-        bool isAlive() const { return _health > 0.0f; }
-    };
-
-    /** @brief 상자 하나입니다. */
-    struct SurvivalChest
-    {
-        float2 _position{};
-        int32  _area{ 0 };
-        bool   _bOpened{ false };
-    };
-
-    /** @brief 야생 동물 하나입니다. */
-    struct SurvivalWildlife
-    {
-        const SurvivalWildlifeDef* _pDef{ nullptr };
-        float2                     _position{};
-        float32                    _health{ 0.0f };
-        Duration                   _attackCooldown{};
-        Duration                   _respawnLeft{};
-        int32                      _target{ kNoSurvivalIndex };
-
-        bool isAlive() const { return _health > 0.0f; }
-    };
-
     /**
      * @class AreaSurvivalMatch
      * @brief 판 하나입니다. 카탈로그 셋은 빌려 쓰며 판보다 오래 살아야 합니다.
@@ -103,6 +57,52 @@ namespace sw
     class SW_KIT_API AreaSurvivalMatch
     {
     public:
+        /** @brief 생존자 하나입니다. 같은 팀은 번호가 이어집니다. */
+        struct Survivor
+        {
+            static constexpr int32 kWeaponTypes = 4;
+
+            ItemStackList _bag{};
+            float2        _position{};
+            float2        _destination{};
+            hashed_string _weapon{};
+            hashed_string _armor{};
+            float32       _health{ 0.0f };
+            float32       _maxHealth{ 0.0f };
+            Duration      _attackCooldown{};
+            Duration      _gatherCooldown{};
+            Duration      _restrictedLeft{};
+            int32         _experience[kWeaponTypes]{};
+            int32         _team{ 0 };
+            int32         _target{ kNoSurvivalIndex };
+            int32         _wildTarget{ kNoSurvivalIndex };
+            bool          _bMoving{ false };
+            bool          _bBot{ true };
+
+            bool isAlive() const { return _health > 0.0f; }
+        };
+
+        /** @brief 상자 하나입니다. */
+        struct Chest
+        {
+            float2 _position{};
+            int32  _area{ 0 };
+            bool   _bOpened{ false };
+        };
+
+        /** @brief 야생 동물 하나입니다. */
+        struct Wildlife
+        {
+            const SurvivalWildlifeDef* _pDef{ nullptr };
+            float2                     _position{};
+            float32                    _health{ 0.0f };
+            Duration                   _attackCooldown{};
+            Duration                   _respawnLeft{};
+            int32                      _target{ kNoSurvivalIndex };
+
+            bool isAlive() const { return _health > 0.0f; }
+        };
+
         static constexpr float32 kStep  = 0.1f;
         static constexpr float32 kReach = 2.0f; ///< 상자를 여는 거리(m)
 
@@ -124,14 +124,14 @@ namespace sw
         /** @brief 살아 있는 생존자의 체력을 깎습니다. 0 이 되면 탈락합니다. */
         [[nodiscard]] bool hurtSurvivor( int32 survivor, float32 damage );
 
-        const AreaSurvivalCatalog*      getCatalog() const { return _pCatalog; }
-        const vector<Survivor>&         getSurvivors() const { return _listSurvivor; }
-        const vector<SurvivalChest>&    getChests() const { return _listChest; }
-        const vector<SurvivalWildlife>& getWildlife() const { return _listWild; }
-        const vector<SurvivalCommand>&  getCommandLog() const { return _listLog; }
-        uint32                          getStepCount() const { return _stepCount; }
-        uint32                          getSeed() const { return _seed; }
-        bool                            isEnded() const { return _bEnded; }
+        const AreaSurvivalCatalog*     getCatalog() const { return _pCatalog; }
+        const vector<Survivor>&        getSurvivors() const { return _listSurvivor; }
+        const vector<Chest>&           getChests() const { return _listChest; }
+        const vector<Wildlife>&        getWildlife() const { return _listWild; }
+        const vector<SurvivalCommand>& getCommandLog() const { return _listLog; }
+        uint32                         getStepCount() const { return _stepCount; }
+        uint32                         getSeed() const { return _seed; }
+        bool                           isEnded() const { return _bEnded; }
         /** @brief 팀의 최종 순위(1 이 우승)입니다. 아직 남아 있으면 0 입니다. */
         int32 getTeamRank( int32 team ) const;
         int32 countLiving() const;
@@ -166,8 +166,8 @@ namespace sw
 
     private:
         vector<Survivor>           _listSurvivor{};
-        vector<SurvivalChest>      _listChest{};
-        vector<SurvivalWildlife>   _listWild{};
+        vector<Chest>              _listChest{};
+        vector<Wildlife>           _listWild{};
         vector<SurvivalCommand>    _listLog{};
         vector<int32>              _listTeamRank{};
         DeterministicRandom32      _random{};

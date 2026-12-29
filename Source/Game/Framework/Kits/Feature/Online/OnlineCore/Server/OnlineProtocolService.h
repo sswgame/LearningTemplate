@@ -11,7 +11,7 @@
  *            응답의 업무 결과에 재시도 규칙(`OnlineResultRetry`)이 있고 참이면(공통 범주가 아니면서 같은 키로 다시 할 업무 결과, 스토어 대기) 그 응답은 기억하지 않습니다.
  *          - 완료 큐로 답하는 로직(`XxxService::takeCompletions`)은 호출 번호(`call._callID`)를 요청 태그로 받고, 바인딩이 `completeCall` 로 답합니다. 표에 없는 태그(내부 작업 · 끝난 호출)는 조용히 버립니다.
  *          - 모르는 메서드와 깨진 본문의 답은 모든 키트가 `kInvalidRequest` 로 같습니다. 멱등 키가 필수인 메서드(`RequiresIdempotencyKey`)에 키가 없어도 같습니다.
- *          - 지표는 `service_requests_total{result}` 에 키트 결과와 공통 범주를 함께 셉니다(`ServiceMetrics::initializeWithErrors`).
+ *          - 지표는 `service_requests_total{result}` 에 키트 결과와 공통 범주를 함께 셉니다(`OnlineServerCallTable::ServiceMetrics::initializeWithErrors`).
  *          - 응답은 한 번입니다. 호출은 표에 오른 뒤 `respond` · `fail` 로 빠지고, 모르는 표지는 경고 하나로 끝납니다(`ServiceServerCallTable.UnknownCall`).
  *          gRPC 비동기 서버의 메서드 표, Nakama `RegisterRpc` 의 자리입니다(기억에 의존).
  */
@@ -20,6 +20,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -27,9 +28,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceMetrics.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
@@ -39,11 +40,15 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <initializer_list>
 
 namespace sw
 {
+    class MetricCounter;
+    class MetricGauge;
+    class MetricHistogram;
     class MetricRegistry;
 
     /** @brief 응답을 기다리는 호출의 표지입니다. 메서드(이름표 @p TKey)가 타입에 있어 그 메서드의 응답만 받습니다. 값으로 복사해 저장소 작업에 넘깁니다. */
@@ -158,6 +163,54 @@ namespace sw
         [[nodiscard]] bool isOverLimit( int32 maxPendingCount ) const { return getCount() > maxPendingCount; }
 
     private:
+        /**
+         * @class ServiceMetrics @brief 서비스 하나의 지표 그룹입니다. 메서드와 결과는 0 부터의 번호로 부릅니다.
+         * @details 메서드와 결과 이름은 서비스가 등록 때 넘기는 닫힌 집합이다(라벨에 계정 id 나 추적 id 를 넣지 않는다). 레지스트리(`Engine/Diagnostics/Observability/MetricRegistry`)는
+         *          서버 조립이 늘 넘긴다(없으면 세지 않는 길은 두지 않는다). 지연은 응답 시점에 측정한다 — 서버 호출 표(`OnlineServerCallTable`)가 받은 시각을 들고 응답할 때 `observeRequest` 를 부른다.
+         */
+        class SW_ONLINE_CORE_SERVER_API ServiceMetrics
+        {
+        public:
+            ServiceMetrics();
+
+            /**
+             * @brief 등록합니다. 메서드 라벨은 @p listMethodName(`OnlineProtocolTable::makeListMethodName`), 결과 라벨은 @p TResult 의 열거자 이름(`ENUM()`)을
+             *        snake_case 로 바꾼 것입니다(`NotSignedIn` → `not_signed_in`). 번호는 각각 0 부터 순서대로이고, 결과 라벨 뒤에 공통 범주(`OnlineError`, `error_` 접두)를 더합니다.
+             * @details 프로토콜 표로 선 키트(`OnlineServerCallTable`)가 쓰며 공통 범주는 `observeError` 로 셉니다. 시리즈 수는 메서드 × 결과 + 메서드 + 1 이라 서비스당 수십 개다.
+             */
+            template <typename TResult>
+            void initializeWithErrors( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& listMethodName )
+            {
+                vector<string> listResultName;
+                for ( const TResult value : EnumRange<TResult>{} )
+                {
+                    listResultName.push_back( EnumNameCache::getEnumName( value ) );
+                }
+                initializeWithNames( registry, pServiceName, listMethodName, listResultName );
+            }
+
+            /** @brief 끝난 요청 하나를 셉니다. 요청 수에 더하고 @p received(`MonotonicClock`)부터 지금까지를 지연 히스토그램에 넣습니다. 범위 밖 번호는 무시합니다. */
+            void observeRequest( int32 methodIndex, int32 resultIndex, MonotonicNanoseconds received );
+            /** @brief 공통 범주 @p errorCode 로 끝난 요청 하나를 셉니다. 표에 없는 코드는 `internal` 로 셉니다. */
+            void observeError( int32 methodIndex, uint16 errorCode, MonotonicNanoseconds received );
+            /** @brief 기다리는 호출 수를 씁니다. 실행 중 최대치도 `service_store_pending_peak` 에 남깁니다 — 호출 표의 저장 모양(선형 · 색인)을 고를 근거가 이 값이다. */
+            void setPendingCallCount( int32 pendingCount );
+
+        private:
+            /** @brief 이름을 snake_case 라벨로 바꾸고 @p listResultName 뒤에 공통 범주 라벨을 더해 등록합니다. */
+            void initializeWithNames( MetricRegistry& registry, const utf8* pServiceName, const vector<string>& listMethodName, const vector<string>& listResultName );
+
+        private:
+            vector<MetricCounter*>   _listRequestCounter; ///< 메서드 × 결과
+            vector<MetricHistogram*> _listLatency;        ///< 메서드
+            MetricGauge*             _pPending;
+            MetricGauge*             _pPendingPeak;
+            int32                    _pendingPeakCount;
+            int32                    _methodCount;
+            int32                    _resultCount;
+            int32                    _errorResultBase; ///< 공통 범주 라벨의 첫 결과 번호. 등록 전이면 음수이고 `observeError` 는 지연만 잰다
+        };
+
         struct Call
         {
             NetRequestToken      _token{};

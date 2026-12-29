@@ -52,7 +52,7 @@ namespace sw
         hashed_string _action{}; ///< 비어 있지 않으면 이 입력 맵 액션을 누르고 있는 동안 상황이 켜진다(입력을 읽는 디렉터만)
     };
 
-    /** @brief `<Blend>` 줄의 스키마입니다. 블렌드 칸에 두 끝 프리셋 이름을 더한다(읽은 뒤 `CameraBlendRule` 로 옮긴다). */
+    /** @brief `<Blend>` 줄의 스키마입니다. 블렌드 칸에 두 끝 프리셋 이름을 더한다(읽은 뒤 `CameraPresetCatalog::BlendRule` 로 옮긴다). */
     REFLECT()
     struct CameraBlendRuleParams : public BlendCurveDef
     {
@@ -332,7 +332,7 @@ namespace sw
     {
     }
 
-    void CameraPresetCatalog::addBlendRule( const CameraBlendRule& rule )
+    void CameraPresetCatalog::addBlendRule( const BlendRule& rule )
     {
         _listBlendRule.push_back( rule );
     }
@@ -345,19 +345,19 @@ namespace sw
         _defaultBlend = BlendCurveDef{};
     }
 
-    const CameraContextDef* CameraPresetCatalog::findContext( const hashed_string& name ) const
+    const CameraPresetCatalog::ContextDef* CameraPresetCatalog::findContext( const hashed_string& name ) const
     {
-        return VectorUtil::findBy<&CameraContextDef::_name>( _listContext, name );
+        return VectorUtil::findBy<&ContextDef::_name>( _listContext, name );
     }
 
     hashed_string CameraPresetCatalog::resolveContextPreset( const hashed_string& selected, const vector<hashed_string>& listActive ) const
     {
         if ( _listContext.empty() || listActive.empty() ) // 프레임마다 불린다 — 켜진 상황이 없으면 고를 것이 없다(`any` 해시도 만들지 않는다)
             return selected;
-        const hashed_string     any( CameraPresetCatalogInternal::kAnyPreset );
-        const CameraContextDef* pWinner = nullptr;
-        const hashed_string*    pTo     = nullptr;
-        for ( const CameraContextDef& context : _listContext )
+        const hashed_string  any( CameraPresetCatalogInternal::kAnyPreset );
+        const ContextDef*    pWinner = nullptr;
+        const hashed_string* pTo     = nullptr;
+        for ( const ContextDef& context : _listContext )
         {
             const bool bLowerPriority = pWinner != nullptr && context._priority <= pWinner->_priority;
             if ( bLowerPriority || VectorUtil::contains( listActive, context._name ) == false )
@@ -374,7 +374,7 @@ namespace sw
 
     bool CameraPresetCatalog::isContextPreset( const hashed_string& id ) const
     {
-        return ContainerUtil::containsIf( _listContext, [&id]( const CameraContextDef& context )
+        return ContainerUtil::containsIf( _listContext, [&id]( const ContextDef& context )
         { return VectorUtil::containsBy<&CameraContextMap::_to>( context._listMap, id ); } );
     }
 
@@ -383,7 +383,7 @@ namespace sw
         const hashed_string  any( CameraPresetCatalogInternal::kAnyPreset );
         const BlendCurveDef* pFromAny = nullptr;
         const BlendCurveDef* pToAny   = nullptr;
-        for ( const CameraBlendRule& rule : _listBlendRule )
+        for ( const BlendRule& rule : _listBlendRule )
         {
             const bool bFromMatches = rule._from == from;
             const bool bToMatches   = rule._to == to;
@@ -466,7 +466,7 @@ namespace sw
             context.addError( "CameraPreset.BlendNeedsBothSkipped", "<Blend> needs both from and to - skipped" );
             return false;
         }
-        CameraBlendRule rule;
+        BlendRule rule;
         rule._from  = row._from;
         rule._to    = row._to;
         rule._blend = static_cast<const BlendCurveDef&>( row );
@@ -489,7 +489,7 @@ namespace sw
             issues.addError( "CameraPreset.ContextDefinedTwice", "context '%#' is defined twice - skipped", head._name.c_str() );
             return false;
         }
-        CameraContextDef context;
+        ContextDef context;
         context._name     = head._name;
         context._action   = head._action;
         context._priority = head._priority;
@@ -515,7 +515,7 @@ namespace sw
     {
         const hashed_string any( CameraPresetCatalogInternal::kAnyPreset );
         bool                bValid = true;
-        for ( const CameraContextDef& context : _listContext )
+        for ( const ContextDef& context : _listContext )
         {
             for ( const CameraContextMap& map : context._listMap )
             {

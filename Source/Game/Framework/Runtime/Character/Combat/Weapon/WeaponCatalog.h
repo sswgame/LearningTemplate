@@ -292,7 +292,7 @@ namespace sw
     ENUM()
     enum class WeaponFireResult : uint8
     {
-        Fired = 0,     ///< 쐈다(`WeaponShot` 에 광선이 있다)
+        Fired = 0,     ///< 쐈다(`WeaponState::Shot` 에 광선이 있다)
         Cooling,       ///< 연사 간격이 아직 안 지났다
         Reloading,     ///< 재장전 중
         EmptyMagazine, ///< 탄창이 비었다(예비탄이 있으면 재장전을 시작한다)
@@ -311,15 +311,6 @@ namespace sw
         Jammed,      ///< 구간 밖에서 눌러 걸렸다(시간이 더 걸린다)
     };
 
-    /** @brief 한 번 쏜 결과입니다. 알마다의 광선과 조준에 더할 반동을 담습니다. */
-    struct WeaponShot
-    {
-        vector<Ray> _listRay{};
-        Radians     _spreadAtFire{}; ///< 이번 발사의 퍼짐(원뿔 반각)
-        Radians     _recoilPitch{};  ///< 이번 발의 반동(위로)
-        Radians     _recoilYaw{};    ///< 이번 발의 반동(오른쪽)
-    };
-
     /**
      * @class WeaponState
      * @brief 총 한 자루의 상태입니다. 탄창, 예비탄, 연사 쿨다운, 재장전, 퍼짐, 장전한 탄의 조합(`ResolvedShot`)을 담습니다.
@@ -334,6 +325,15 @@ namespace sw
     class SW_GAME_API WeaponState
     {
     public:
+        /** @brief 한 번 쏜 결과입니다. 알마다의 광선과 조준에 더할 반동을 담습니다. */
+        struct Shot
+        {
+            vector<Ray> _listRay{};
+            Radians     _spreadAtFire{}; ///< 이번 발사의 퍼짐(원뿔 반각)
+            Radians     _recoilPitch{};  ///< 이번 발의 반동(위로)
+            Radians     _recoilYaw{};    ///< 이번 발의 반동(오른쪽)
+        };
+
         REFLECT_BODY();
 
         WeaponState();
@@ -372,7 +372,7 @@ namespace sw
          * @param bTriggerJustPressed 이번 프레임에 눌렀는지 나타낸다. 반자동 총은 이때만 쏜다.
          * @param spreadScale 이번 발사의 퍼짐 배율(정조준, 블라인드 파이어)
          */
-        WeaponFireResult pullTrigger( const Ray& aim, bool bTriggerJustPressed, WeaponShot& outShot, float32 spreadScale = 1.0f );
+        WeaponFireResult pullTrigger( const Ray& aim, bool bTriggerJustPressed, Shot& outShot, float32 spreadScale = 1.0f );
         /** @brief 재장전을 시작합니다. 이미 가득이거나 예비탄이 없거나 재장전 중이면 false 입니다. */
         [[nodiscard]] bool startReload();
         /** @brief 재장전을 끊습니다. 탄은 옮기지 않아 처음부터 다시 해야 합니다. 총을 바꿔 드는 쪽이 넣는 총에 부릅니다(상용 FPS 의 교체 캔슬). */

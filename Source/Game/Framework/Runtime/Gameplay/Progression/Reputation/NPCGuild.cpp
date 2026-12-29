@@ -12,7 +12,7 @@
 
 namespace sw
 {
-    NPCGuild::NPCGuild( const NPCGuildRules& rules )
+    NPCGuild::NPCGuild( const Rules& rules )
         : _rules{ rules }
         , _reputation{ 0 }
         , _bMember{ SW_FALSE }

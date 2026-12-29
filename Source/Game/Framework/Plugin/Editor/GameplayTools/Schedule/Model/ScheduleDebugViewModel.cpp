@@ -36,16 +36,16 @@ namespace sw::editor
             }
 
             /** @brief @p listSegment 를 행으로 바꿉니다. @p previewMinute 를 덮는 칸이 `_bActive` 입니다. */
-            static void populate( const vector<ScheduleSegment>& listSegment, int32 previewMinute, vector<ScheduleTimelineRow>& outListRow )
+            static void populate( const vector<ScheduleSegment>& listSegment, int32 previewMinute, vector<ScheduleDebugViewModel::State::TimelineRow>& outListRow )
             {
                 outListRow.clear();
                 outListRow.reserve( listSegment.size() );
                 const optional<int32> activeIndex = findSegmentAt( listSegment, previewMinute );
                 for ( int32 segmentIndex = 0; segmentIndex < static_cast<int32>( listSegment.size() ); ++segmentIndex )
                 {
-                    const ScheduleSegment&                  segment = listSegment[static_cast<size_t>( segmentIndex )];
-                    ScheduleTimelineRow                     row;
-                    StringBuilder<constant::buffer::kMax32> time;
+                    const ScheduleSegment&                     segment = listSegment[static_cast<size_t>( segmentIndex )];
+                    ScheduleDebugViewModel::State::TimelineRow row;
+                    StringBuilder<constant::buffer::kMax32>    time;
                     time.appendFormat( "%#-%#", ScheduleTimelineRows::formatClock( segment._startMinute ).c_str(), ScheduleTimelineRows::formatClock( segment._endMinute ).c_str() );
                     row._time = time.toString();
                     if ( segment._travelMinutes > 0 )
@@ -94,7 +94,7 @@ namespace sw::editor
     {
     }
 
-    void ScheduleDebugViewModel::gather( ScheduleDebugViewState& outState )
+    void ScheduleDebugViewModel::gather( State& outState )
     {
         outState._listRow.clear();
         outState._explanation.clear();

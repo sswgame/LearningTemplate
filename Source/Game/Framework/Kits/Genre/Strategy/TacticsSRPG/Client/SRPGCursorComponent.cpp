@@ -66,7 +66,7 @@ namespace sw
         if ( _bCursorPlaced == SW_FALSE )
         {
             // 첫 아군 유닛 칸에서 시작한다(디렉터는 아군을 먼저 놓는다).
-            for ( const SRPGUnit& unit : director.getField().getUnits() )
+            for ( const SRPGBattlefield::Unit& unit : director.getField().getUnits() )
             {
                 if ( unit._team == kPlayerTeam )
                 {
@@ -153,7 +153,7 @@ namespace sw
         const float3 unitScale{ _unitRadius * 2.0f };
         for ( size_t index = 0; index < field.getUnits().size(); ++index )
         {
-            const SRPGUnit& unit = field.getUnits()[index];
+            const SRPGBattlefield::Unit& unit = field.getUnits()[index];
             if ( unit._bAlive == SW_FALSE )
                 continue;
             const SRGBColor color    = findUnitColor( unit._team, static_cast<int32>( index ) == director.getSelectedUnit() );

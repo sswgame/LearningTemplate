@@ -84,8 +84,8 @@ namespace sw
         TimingJudge windows;
         windows.setWindows( vector<TimingWindow>{ perfect, good } );
 
-        const TimingResult timing = windows.judge( definition._listTime[static_cast<size_t>( _step )], _sinceAction );
-        const bool         bRight = definition._listAction[static_cast<size_t>( _step )] == action;
+        const TimingJudge::Result timing = windows.judge( definition._listTime[static_cast<size_t>( _step )], _sinceAction );
+        const bool                bRight = definition._listAction[static_cast<size_t>( _step )] == action;
         if ( bRight == false || timing.isHit() == false )
             ++_failureCount;
         else if ( timing._pWindow->_grade == perfectGrade )

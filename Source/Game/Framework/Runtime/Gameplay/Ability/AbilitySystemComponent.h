@@ -58,44 +58,6 @@ namespace sw
         RejectedByAbility,  ///< 어빌리티의 `canActivateAbility` 가 거절했다
     };
 
-    /**
-     * @class AbilityPendingList
-     * @brief `unique_ptr<T>` 목록입니다. @p T 는 지우기 표시 칸 `_bPendingRemove`(SW_TRUE 면 지운다)를 가진다.
-     * @details 스펙 · 활성 이펙트 컨테이너(언리얼 GAS `FGameplayAbilitySpecContainer` · `FActiveGameplayEffectsContainer` 자리)가 함께 쓴다 — 주소가 바뀌지 않는다. 순회 중(잠금 안)에는
-     *          표시만 하고, 잠금이 풀리면 표시된 원소를 목록 밖으로 옮겨 낸다(`takePendingRemovals`) — 소멸자가 컴포넌트를 다시 불러도 목록은 이미 정리돼 있다.
-     */
-    template <typename T>
-    class AbilityPendingList
-    {
-    public:
-        using Iterator = typename vector<unique_ptr<T>>::const_iterator;
-
-        size_t                       size() const { return _list.size(); }
-        bool                         empty() const { return _list.empty(); }
-        const unique_ptr<T>&         operator[]( size_t index ) const { return _list[index]; }
-        Iterator                     begin() const { return _list.begin(); }
-        Iterator                     end() const { return _list.end(); }
-        const vector<unique_ptr<T>>& getList() const { return _list; }
-
-        /** @brief 끝에 더합니다. 주소는 지워질 때까지 그대로다. */
-        void add( unique_ptr<T> pElement ) { _list.push_back( std::move( pElement ) ); }
-        void clear() { _list.clear(); }
-
-        /** @brief 지우기 표시된 원소를 목록에서 빼 @p outListRemoved 끝에 옮깁니다(뒤에서부터). 부른 쪽이 잠근 채 버린다. */
-        void takePendingRemovals( vector<unique_ptr<T>>& outListRemoved )
-        {
-            vector<unique_ptr<T>> listPending = VectorUtil::extractIf( _list, []( const unique_ptr<T>& pElement )
-            { return pElement->_bPendingRemove == SW_TRUE; } );
-            for ( size_t index = listPending.size(); index > 0; --index )
-            {
-                outListRemoved.push_back( std::move( listPending[index - 1] ) );
-            }
-        }
-
-    private:
-        vector<unique_ptr<T>> _list;
-    };
-
     struct AbilityCueEvent;
     struct AbilityEventData;
     struct AbilitySaveState;
@@ -151,6 +113,15 @@ namespace sw
         friend class Ability;
 
     public:
+        /** @brief 이펙트 기록 한 줄입니다. 컴포넌트가 고정 용량 고리로 든다(`AbilitySystemComponent::collectEffectLog`). */
+        struct EffectLogEntry
+        {
+            hashed_string        _effectID{};   ///< 이펙트 정의 id
+            hashed_string        _sourceName{}; ///< 건 길(`AbilityEffectContext::_sourceName`, 비면 어빌리티 · 코드)
+            float32              _time{ 0.0f }; ///< 컴포넌트 시간(`AbilitySystemComponent::getTime`)
+            AbilityEffectLogType _type{ AbilityEffectLogType::Applied };
+        };
+
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( AbilitySystemComponent );
 
@@ -344,7 +315,7 @@ namespace sw
          * @brief 최근 이펙트 적용 · 거부(까닭) · 제거(원인)를 오래된 것부터 @p outListEntry 에 채웁니다(먼저 비운다). Ability 디버거가 읽는다.
          * @details 기록은 그 일이 일어날 때만 한 줄이라 프레임 비용이 없다. 건 길(`AbilityEffectContext::_sourceName`)도 같이 적는다 — 영역 · 상호작용 · 장치 가운데 어디서 왔나.
          */
-        void collectEffectLog( vector<AbilityEffectLogEntry>& outListEntry ) const;
+        void collectEffectLog( vector<EffectLogEntry>& outListEntry ) const;
         /** @brief 적용된 이펙트의 남은 시간입니다. 무한 이펙트이거나 이펙트가 없으면 0 입니다. */
         float32 getActiveEffectRemainingTime( ActiveEffectHandle handle ) const;
         /** @brief 정의 id 가 @p effectID 인 활성 이펙트(`findActiveEffectByID`)의 스택 수입니다. 걸려 있지 않으면 0 입니다. */
@@ -439,6 +410,44 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        /**
+         * @class PendingList
+         * @brief `unique_ptr<T>` 목록입니다. @p T 는 지우기 표시 칸 `_bPendingRemove`(SW_TRUE 면 지운다)를 가진다.
+         * @details 스펙 · 활성 이펙트 컨테이너(언리얼 GAS `FGameplayAbilitySpecContainer` · `FActiveGameplayEffectsContainer` 자리)가 함께 쓴다 — 주소가 바뀌지 않는다. 순회 중(잠금 안)에는
+         *          표시만 하고, 잠금이 풀리면 표시된 원소를 목록 밖으로 옮겨 낸다(`takePendingRemovals`) — 소멸자가 컴포넌트를 다시 불러도 목록은 이미 정리돼 있다.
+         */
+        template <typename T>
+        class PendingList
+        {
+        public:
+            using Iterator = typename vector<unique_ptr<T>>::const_iterator;
+
+            size_t                       size() const { return _list.size(); }
+            bool                         empty() const { return _list.empty(); }
+            const unique_ptr<T>&         operator[]( size_t index ) const { return _list[index]; }
+            Iterator                     begin() const { return _list.begin(); }
+            Iterator                     end() const { return _list.end(); }
+            const vector<unique_ptr<T>>& getList() const { return _list; }
+
+            /** @brief 끝에 더합니다. 주소는 지워질 때까지 그대로다. */
+            void add( unique_ptr<T> pElement ) { _list.push_back( std::move( pElement ) ); }
+            void clear() { _list.clear(); }
+
+            /** @brief 지우기 표시된 원소를 목록에서 빼 @p outListRemoved 끝에 옮깁니다(뒤에서부터). 부른 쪽이 잠근 채 버린다. */
+            void takePendingRemovals( vector<unique_ptr<T>>& outListRemoved )
+            {
+                vector<unique_ptr<T>> listPending = VectorUtil::extractIf( _list, []( const unique_ptr<T>& pElement )
+                { return pElement->_bPendingRemove == SW_TRUE; } );
+                for ( size_t index = listPending.size(); index > 0; --index )
+                {
+                    outListRemoved.push_back( std::move( listPending[index - 1] ) );
+                }
+            }
+
+        private:
+            vector<unique_ptr<T>> _list;
+        };
+
         friend struct AbilitySystemComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /** @brief 부여된 어빌리티 하나입니다(언리얼의 `FGameplayAbilitySpec` 에 해당). 주소가 바뀌지 않도록 `unique_ptr` 로 보관한다. */
@@ -458,9 +467,9 @@ namespace sw
         AbilitySpec* findOwnSpec( const hashed_string& abilityID ) const;
 
         /** @brief 부여된 어빌리티 목록입니다(언리얼 `FGameplayAbilitySpecContainer` 자리). */
-        using AbilitySpecContainer = AbilityPendingList<AbilitySpec>;
+        using AbilitySpecContainer = PendingList<AbilitySpec>;
         /** @brief 걸린 이펙트 목록입니다(언리얼 `FActiveGameplayEffectsContainer` 자리). */
-        using ActiveEffectContainer = AbilityPendingList<ActiveEffect>;
+        using ActiveEffectContainer = PendingList<ActiveEffect>;
 
         /** @brief 스코프가 끝날 때까지 활성 이펙트와 스펙 목록에서 원소를 빼지 않게 합니다. 제거 요청은 표시만 해 두고 스코프가 끝날 때 실제로 지웁니다. */
         class ScopedListLock
@@ -661,7 +670,7 @@ namespace sw
         PROPERTY( NoSave )
         IDAllocator<uint64> _handleIDAllocator;
         PROPERTY( NoSave )
-        RingBuffer<AbilityEffectLogEntry, kEffectLogCapacity> _listEffectLog; ///< 적용 · 거부 · 제거 기록 고리(진단 — 저장하지 않는다)
+        RingBuffer<EffectLogEntry, kEffectLogCapacity> _listEffectLog; ///< 적용 · 거부 · 제거 기록 고리(진단 — 저장하지 않는다)
         PROPERTY( NoSave )
         uint32 _listLockDepth;
         PROPERTY( NoSave )

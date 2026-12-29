@@ -121,17 +121,6 @@ namespace sw
             , _reserved{ 0 } {}
     };
 
-    /**
-     * @brief 이 룸이 어디에 있는지 나타냅니다. 룸 이벤트에 실립니다(`ActionCombatRoom::setSite`).
-     * @details 룸은 전투만 안다. 어느 맵과 존의 룸인지, 지면 어디로 돌아가는지는 룸을 연 게임이 정한다.
-     */
-    struct ActionCombatRoomSite
-    {
-        string _mapPath;       ///< 이 룸의 맵(`RoomClearedEvent::_mapPath`)
-        string _zoneID;        ///< 클리어 게이트가 걸린 존(`ClearGateStateChangedEvent::_zoneID`)
-        string _returnMapPath; ///< 졌을 때 돌아갈 오버월드 맵(`PlayerDefeatedInRoomEvent::_returnMapPath`)
-    };
-
     // ------------------------------------------------------------------------------
     // 2) ActionCombatRoom: 적과 투사체를 스폰하고, 클리어하면 게이트를 연다
     // ------------------------------------------------------------------------------
@@ -161,17 +150,6 @@ namespace sw
         float32 _attackRadius{ 0.0f };
     };
 
-    /**
-     * @brief 룸 종류마다 어느 종을 어디에 세울지입니다. 게임이 `setLayout` 으로 넘깁니다(언리얼의 레벨에 놓인 스폰 지점 자리).
-     * @details 코드에 내장 배치가 없습니다. 비어 있는 종류로 싸움을 시작하면 오류를 남기고 적 없이 시작합니다.
-     */
-    struct ActionCombatRoomLayout
-    {
-        vector<MonsterSpawnDef> _listEntranceSpawn;
-        vector<MonsterSpawnDef> _listHallSpawn;
-        vector<MonsterSpawnDef> _listBossSpawn;
-    };
-
     /** @brief 룸의 적 하나를 읽은 값입니다. 번호는 `collectLockCandidates` 와 같은 순번이고 싸움이 끝날 때까지 바뀌지 않는다. */
     struct ActionCombatRoomEnemy
     {
@@ -193,7 +171,7 @@ namespace sw
      *          HUD 와 오버월드는 `update` 의 반환값으로 결과를 확인하지 않고 이 이벤트로 받는다.
      *          적의 수치(HP, 반지름, 속도, 닿은 피해, 방어, 사격)는 게임이 게임 서비스로 등록한 `MonsterCatalog` 에서 종 id 로 찾는다. 코드에 내장 정의가 없으므로
      *          카탈로그가 없거나 그 종이 없으면 오류를 남기고 그 적을 세우지 않는다.
-     *          싸움을 시작할 때 그 싸움에 나온 종의 정의를 복사해 둔다(싸움 도중 카탈로그가 다시 로드되어도 영향이 없다). 방 배치(어느 종을 어디에 둘지)는 게임이 넘기는 `ActionCombatRoomLayout` 이다.
+     *          싸움을 시작할 때 그 싸움에 나온 종의 정의를 복사해 둔다(싸움 도중 카탈로그가 다시 로드되어도 영향이 없다). 방 배치(어느 종을 어디에 둘지)는 게임이 넘기는 `ActionCombatRoom::Layout` 이다.
      *          적은 오브젝트가 아니라서 어빌리티 시스템을 거치지 않는다 — 룸의 고정 방어 공식(`DamageMath::applyArmor`)으로 계산한다.
      *          적의 탄은 단일 발사체 시뮬레이션(`ProjectileSimulation`)을 룸 평면(x, y, z = 0)에 묶어 돌리고, 플레이어 맞음(무적 · 한 프레임 한 번)만 룸이 본다.
      *          탄 수치는 사격 줄이 가리키는 탄 정의(게임 서비스 `ProjectileCatalog`)다. 몬스터 카탈로그와 같은 길(서비스)로 받고, 종을 처음 세울 때 그 종의 탄을 함께 풀어 둔다.
@@ -204,20 +182,42 @@ namespace sw
     class SW_KIT_API ActionCombatRoom
     {
     public:
+        /**
+         * @brief 이 룸이 어디에 있는지 나타냅니다. 룸 이벤트에 실립니다(`ActionCombatRoom::setSite`).
+         * @details 룸은 전투만 안다. 어느 맵과 존의 룸인지, 지면 어디로 돌아가는지는 룸을 연 게임이 정한다.
+         */
+        struct Site
+        {
+            string _mapPath;       ///< 이 룸의 맵(`RoomClearedEvent::_mapPath`)
+            string _zoneID;        ///< 클리어 게이트가 걸린 존(`ClearGateStateChangedEvent::_zoneID`)
+            string _returnMapPath; ///< 졌을 때 돌아갈 오버월드 맵(`PlayerDefeatedInRoomEvent::_returnMapPath`)
+        };
+
+        /**
+         * @brief 룸 종류마다 어느 종을 어디에 세울지입니다. 게임이 `setLayout` 으로 넘깁니다(언리얼의 레벨에 놓인 스폰 지점 자리).
+         * @details 코드에 내장 배치가 없습니다. 비어 있는 종류로 싸움을 시작하면 오류를 남기고 적 없이 시작합니다.
+         */
+        struct Layout
+        {
+            vector<MonsterSpawnDef> _listEntranceSpawn;
+            vector<MonsterSpawnDef> _listHallSpawn;
+            vector<MonsterSpawnDef> _listBossSpawn;
+        };
+
         REFLECT_BODY();
 
         /** @brief 비활성(None)과 게이트 닫힘 상태로 시작합니다. */
         ActionCombatRoom();
 
         /** @brief 이 룸이 어디에 있는지 정합니다(이벤트에 실립니다). `clear` 로 지워지지 않습니다. */
-        void setSite( const ActionCombatRoomSite& site ) { _site = site; }
+        void setSite( const Site& site ) { _site = site; }
         /** @brief 이 룸이 어디에 있는지 반환합니다. */
-        const ActionCombatRoomSite& getSite() const { return _site; }
+        const Site& getSite() const { return _site; }
         /** @brief 플레이어 조절 값을 정합니다. `clear` 로 지워지지 않습니다. */
         void                         setSettings( const ActionCombatRoomRules& settings ) { _settings = settings; }
         const ActionCombatRoomRules& getSettings() const { return _settings; }
         /** @brief 룸 종류마다의 적 배치를 정합니다. `clear` 로 지워지지 않습니다. */
-        void setLayout( const ActionCombatRoomLayout& layout ) { _layout = layout; }
+        void setLayout( const Layout& layout ) { _layout = layout; }
 
         /** @brief 룸 상태와 액터를 비웁니다. */
         void clear();
@@ -289,7 +289,7 @@ namespace sw
         /**
          * @brief 종류, 클리어, 공격, 대시, 무적 남은 시간, 이번 싸움의 종 id를 씁니다(보스 최대 체력 같은 수치는 정의가 가지고 있습니다). 적(위치, 체력, 사격 시간, 종 인덱스, 생존)과 투사체도 씁니다.
          *        종 id 로 다시 찾는 정의만 손 본문이 싣고, 나머지는 리플렉션 상태 칸이다. 적의 종 인덱스 · 체력 범위와 탄의 룸 평면 · 피해는 정의를 다시 찾은 뒤 손 본문이 본다.
-         *        위치 정보(`ActionCombatRoomSite`)는 게임이 `setSite` 로 설정하는 값이고 충돌 레이어는 생성자에서 정하는 값이라 싣지 않습니다.
+         *        위치 정보(`Site`)는 게임이 `setSite` 로 설정하는 값이고 충돌 레이어는 생성자에서 정하는 값이라 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 종 정의는 지금의 카탈로그 서비스에서 다시 찾습니다. 카탈로그에 없는 종이거나 체력이 그 종의 최대를 넘거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          *        상태를 바꿔도 룸 이벤트(게이트, 클리어)는 내지 않습니다.
          */
@@ -379,11 +379,11 @@ namespace sw
 
     private:
         PROPERTY( NoSave )
-        ActionCombatRoomSite _site;
+        Site _site;
         PROPERTY( NoSave )
         ActionCombatRoomRules _settings;
         PROPERTY( NoSave )
-        ActionCombatRoomLayout _layout;
+        Layout _layout;
         PROPERTY( RuntimeState )
         ActionCombatRoomType _type{ ActionCombatRoomType::None };
         PROPERTY( NoSave )

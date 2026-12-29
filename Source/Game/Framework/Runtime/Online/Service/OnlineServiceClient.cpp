@@ -29,7 +29,7 @@ namespace sw
     } // namespace
 
     OnlineServiceClient::OnlineServiceClient()
-        : _settings{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() }
+        : _settings{ OnlineClientSecurity::sharedEndpoint(), OnlineServiceClientDesc::RetryPolicy::none() }
         , _listService{}
         , _listQueuedCall{}
         , _listRetryCall{}
@@ -119,10 +119,10 @@ namespace sw
     {
         SW_ASSERT( _bInitialized == SW_FALSE );
         if ( settings._security._type == OnlineClientSecurity::Type::SharedEndpoint )
-            return unexpected( Error{ ErrorType::InvalidArgument, "online service client owns its endpoint - choose OnlineClientSecurity::tls (or plaintextLoopback), not sharedEndpoint" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "online service client owns its endpoint - choose OnlineClientSecurity::tls (or plaintextLoopback), not sharedEndpoint" } );
         // 평문은 같은 기계에만 — 다른 주소로 가는 평문 연결은 맺지 않는다(조용히 TLS 로 바꾸지도 않는다).
         if ( settings._security._type == OnlineClientSecurity::Type::PlaintextLoopback && settings._serverAddress.isLoopback() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "plaintext is only allowed to a loopback address - use OnlineClientSecurity::tls", settings._serverAddress.toString() } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "plaintext is only allowed to a loopback address - use OnlineClientSecurity::tls", settings._serverAddress.toString() } );
         _settings                               = settings;
         StreamEndpointDesc endpointSettings     = settings._endpointSettings;
         endpointSettings._security._pTLSContext = settings._security._pTLSContext; // 보안 선택이 컨텍스트의 유일한 길이다
@@ -133,7 +133,7 @@ namespace sw
         const bool bTransportStartFailed        = pTransport == nullptr || _ownedEndpoint->initialize( pTransport, endpointSettings ) == false ||
                                                   pTransport->initialize( _ownedEndpoint.get(), settings._transportSettings ) == false;
         if ( bTransportStartFailed )
-            return unexpected( Error{ ErrorType::ExternalFailure, "online service client could not start its stream transport" } );
+            return unexpected( Error{ Error::Type::ExternalFailure, "online service client could not start its stream transport" } );
         _ownedRequestClient->initialize( _ownedEndpoint.get() );
         _pEndpoint      = _ownedEndpoint.get();
         _pRequestClient = _ownedRequestClient.get();
@@ -214,7 +214,7 @@ namespace sw
         _listDrainingCall.pop_back();
     }
 
-    uint64 OnlineServiceClient::sendRequest( uint16 method, const BitWriter& body, const OnlineRequestParams& params, const OnlineResponseDelegate& onResponse )
+    uint64 OnlineServiceClient::sendRequest( uint16 method, const BitWriter& body, const RequestParams& params, const ResponseDelegate& onResponse )
     {
         QueuedCall call;
         call._bodyBytes.assign( body.getBytes().data(), static_cast<size_t>( body.getByteCount() ) );
@@ -508,11 +508,11 @@ namespace sw
             flushQueuedCalls();
     }
 
-    void OnlineServiceClient::deliver( const OnlineResponseDelegate& onResponse, uint64 requestID, const NetResponse& response )
+    void OnlineServiceClient::deliver( const ResponseDelegate& onResponse, uint64 requestID, const NetResponse& response )
     {
         if ( onResponse.isBound() == false )
             return;
-        OnlineResponse answer;
+        Response answer;
         answer._requestID = requestID;
         answer._status    = response._status;
         answer._pBody     = response._pBody;
@@ -530,11 +530,11 @@ namespace sw
         onResponse( answer );
     }
 
-    void OnlineServiceClient::deliverFailure( const OnlineResponseDelegate& onResponse, uint64 requestID, NetRequestStatus status, uint16 errorCode )
+    void OnlineServiceClient::deliverFailure( const ResponseDelegate& onResponse, uint64 requestID, NetRequestStatus status, uint16 errorCode )
     {
         if ( onResponse.isBound() == false )
             return;
-        OnlineResponse response;
+        Response response;
         response._requestID = requestID;
         response._status    = status;
         response._errorCode = errorCode;

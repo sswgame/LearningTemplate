@@ -27,7 +27,7 @@ namespace sw::editor
         {
             static constexpr int32 kOrder = 900;
 
-            static void validatePartPrefabs( const GameObjectManager& /*manager*/, EditorMapCheckReport& outReport )
+            static void validatePartPrefabs( const GameObjectManager& /*manager*/, EditorMapCheckRegistration::Report& outReport )
             {
                 const AssetPaths& paths = editor::EditorSubsystem::getSubsystem<AssetPaths>();
                 for ( const string& assetID : outReport.getPackAssets() )

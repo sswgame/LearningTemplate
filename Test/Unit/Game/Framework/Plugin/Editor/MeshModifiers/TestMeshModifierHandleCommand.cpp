@@ -1,4 +1,4 @@
-// Modifiers 화면 도구의 집기 판정(`MeshModifierHandleViewState::pick`)과 명령 순서(`MeshModifierHandleCommand::step` · `press`) — 씬 · ImGui 없이 값으로 본다.
+// Modifiers 화면 도구의 집기 판정(`MeshModifierHandleCommand::ViewState::pick`)과 명령 순서(`MeshModifierHandleCommand::step` · `press`) — 씬 · ImGui 없이 값으로 본다.
 #include "pch.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierHandle.h"
@@ -15,9 +15,9 @@ namespace
     struct MeshModifierHandleCommandTestUtil
     {
         /** @brief 원점에서 +X 로 길이 1 인 이동 화살표 하나와 제어점 둘(하나는 화살표에서 먼 곳)을 든 값입니다. */
-        static MeshModifierHandleViewState makeState()
+        static MeshModifierHandleCommand::ViewState makeState()
         {
-            MeshModifierHandleViewState state;
+            MeshModifierHandleCommand::ViewState state;
             state._bAvailable      = true;
             state._modifierIndex   = 2;
             state._selectedPoint   = 0;
@@ -47,7 +47,7 @@ namespace
 SW_TEST_CASE( MeshModifierHandleCommandTest, PickPrefersHandleThenFallsBackToPoint )
 {
     using Util                              = MeshModifierHandleCommandTestUtil;
-    const MeshModifierHandleViewState state = Util::makeState();
+    const MeshModifierHandleCommand::ViewState state = Util::makeState();
     optional<int32>                   handle;
     optional<int32>                   point;
     state.pick( Util::makeRayAt( float3{ 0.5f, 0.0f, 0.0f } ), handle, point );
@@ -68,7 +68,7 @@ SW_TEST_CASE( MeshModifierHandleCommandTest, PickPrefersHandleThenFallsBackToPoi
 SW_TEST_CASE( MeshModifierHandleCommandTest, PressHandleBeginsAndPressPointSelectsThenBegins )
 {
     using Util                              = MeshModifierHandleCommandTestUtil;
-    const MeshModifierHandleViewState state = Util::makeState();
+    const MeshModifierHandleCommand::ViewState state = Util::makeState();
     vector<MeshModifierHandleCommand> listCommand;
     MeshModifierHandleCommand::press( state, optional<int32>{ 0 }, nullopt, Ray{}, listCommand );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listCommand.size() );
@@ -93,7 +93,7 @@ SW_TEST_CASE( MeshModifierHandleCommandTest, PressHandleBeginsAndPressPointSelec
 SW_TEST_CASE( MeshModifierHandleCommandTest, StepDragsWhileHeldAndEndsOnReleaseOrModifierChange )
 {
     using Util                              = MeshModifierHandleCommandTestUtil;
-    MeshModifierHandleViewState       state = Util::makeState();
+    MeshModifierHandleCommand::ViewState state = Util::makeState();
     vector<MeshModifierHandleCommand> listCommand;
     SW_EXPECT_FALSE( MeshModifierHandleCommand::step( state, true, nullptr, listCommand ) ); // 끌지 않는 중
     SW_EXPECT_TRUE( listCommand.empty() );

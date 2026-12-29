@@ -760,7 +760,7 @@ namespace sw
         const float32 responseScale = response == JRPGDefenseResponse::Dodge ? _settings._dodgeWindowScale : 1.0f;
         state.setModifiers( _pParty->computeGuardWindowScale( memberIndex ) * responseScale, 1.0f );
         state.pressGuard( rules, -offset );
-        if ( state.resolve( rules, DefenseAttack{}, nullptr )._type != DefenseType::Parried )
+        if ( state.resolve( rules, DefenseState::Attack{}, nullptr )._type != DefenseType::Parried )
             return nullopt;
         if ( response == JRPGDefenseResponse::Parry )
             return JRPGBattleEvent::Type::Parried;
@@ -846,7 +846,7 @@ namespace sw
         const bool bHasTiming = bAllowTimedBlock && _pTimingInput != nullptr;
         if ( bHasTiming && _pTimingInput->tryGetPressOffset( JRPGTimingType::Block, memberIndex, offset ) )
             guard.pressGuard( rules, -offset );
-        DefenseAttack attack;
+        DefenseState::Attack attack;
         attack._damage              = static_cast<float32>( damage );
         const DefenseResult defense = guard.resolve( rules, attack, nullptr );
         if ( defense._type == DefenseType::JustBlocked )
@@ -1017,7 +1017,7 @@ namespace sw
         if ( pArea == nullptr || pArea->_listGroup.empty() )
             return nullptr;
         // 판정은 기반 걸음 조우 규칙이다. 확률 방식은 걸음마다 난수를 하나 쓰고(유예 중에는 쓰지 않는다), 걸은 거리 방식은 난수를 쓰지 않는다.
-        StepEncounterRule rule;
+        StepEncounterCounter::Rule rule;
         rule._mode       = pArea->_maxSteps > 0 ? StepEncounterMode::Range : StepEncounterMode::Chance;
         rule._rate       = pArea->_rate;
         rule._graceSteps = pArea->_graceSteps;

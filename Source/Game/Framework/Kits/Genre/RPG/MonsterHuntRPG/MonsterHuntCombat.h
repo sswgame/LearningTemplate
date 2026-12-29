@@ -44,17 +44,6 @@ namespace sw
         AlternateLocked, ///< 대체 시전 스킬을 배우지 않았다
     };
 
-    /** @brief 표식 한 번의 결과입니다. */
-    struct MonsterHuntSignCast
-    {
-        hashed_string           _signID{};
-        hashed_string           _element{};
-        hashed_string           _status{}; ///< 걸린 상태이상(없으면 빈 이름)
-        float32                 _power{ 0.0f };
-        uint8                   _bAlternate{ SW_FALSE };
-        MonsterHuntCombatResult _result{ MonsterHuntCombatResult::Ok };
-    };
-
     /**
      * @class MonsterHuntCombat
      * @brief 위쳐 한 명의 전투 자원입니다. 표식과 몸 동작이 같은 스태미나(기력)를 씁니다. 표식 위력 = 기본 위력 × (1 + 위력 능력치 / 100)
@@ -64,6 +53,17 @@ namespace sw
     class SW_KIT_API MonsterHuntCombat
     {
     public:
+        /** @brief 표식 한 번의 결과입니다. */
+        struct SignCast
+        {
+            hashed_string           _signID{};
+            hashed_string           _element{};
+            hashed_string           _status{}; ///< 걸린 상태이상(없으면 빈 이름)
+            float32                 _power{ 0.0f };
+            uint8                   _bAlternate{ SW_FALSE };
+            MonsterHuntCombatResult _result{ MonsterHuntCombatResult::Ok };
+        };
+
         REFLECT_BODY();
 
         /** @brief 카탈로그의 전투 수치로 만듭니다(카탈로그를 빌립니다). 스태미나 설정이 범위 밖이면 오류를 남기고 빈 값을 반환합니다. */
@@ -75,7 +75,7 @@ namespace sw
          * @brief 표식을 겁니다.
          * @param pSkill 대체 시전 해금을 확인할 스킬 트리(없으면 대체 시전 불가) @param stats 위력 능력치를 읽는 곳 @param pChart 상태이상을 굴릴 상성 테이블(없으면 굴리지 않음)
          */
-        MonsterHuntSignCast castSign( const hashed_string& signID, bool bAlternate, const SkillTreeState* pSkill, const StatBlock& stats, const ElementChart* pChart );
+        SignCast castSign( const hashed_string& signID, bool bAlternate, const SkillTreeState* pSkill, const StatBlock& stats, const ElementChart* pChart );
         /** @brief 공격이 맞았음을 알립니다. 아드레날린이 쌓입니다. */
         void recordHitLanded();
         /** @brief 맞았음을 알립니다. 아드레날린이 줄어듭니다. */

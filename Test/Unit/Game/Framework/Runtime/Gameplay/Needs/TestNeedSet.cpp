@@ -57,7 +57,7 @@ struct NeedSetFixture
     float32 get( const utf8* pNeed ) const { return _needs.getValue( hashed_string( pNeed ) ); }
     void    advance( float32 elapsed, float32 cold = 0.0f, float32 noise = 0.0f )
     {
-        NeedEnvironment environment{};
+        NeedSet::Environment environment{};
         environment.set( hashed_string( "cold" ), cold );
         environment.set( hashed_string( "noise" ), noise );
         _needs.advance( _catalog, elapsed, environment );
@@ -91,7 +91,7 @@ SW_TEST_CASE( NeedSetTest, StressIsReducedByProtection )
     NeedSet needs;
     needs.reset( catalog );
     const hashed_string warmth( "warmth" );
-    NeedEnvironment     environment{};
+    NeedSet::Environment environment{};
     environment.set( hashed_string( "cold" ), 2.0f );
     environment.set( hashed_string( "insulation" ), 1.5f );
     needs.advance( catalog, 1.0f, environment ); // (2 - 1.5) x 10
@@ -134,9 +134,9 @@ SW_TEST_CASE( NeedSetTest, DriftDoesNotDependOnNeedOrder )
         SW_REQUIRE_TRUE( catalog.loadFromDetachedText( pXML, "NeedTest" ) );
         NeedSet needs;
         needs.reset( catalog );
-        needs.advance( catalog, 1.0f, NeedEnvironment{} ); // a 50 -> 40. 걸음 시작의 a 는 단계 밖이라 b 는 그대로다
+        needs.advance( catalog, 1.0f, NeedSet::Environment{} ); // a 50 -> 40. 걸음 시작의 a 는 단계 밖이라 b 는 그대로다
         SW_EXPECT_NEAR( 100.0f, needs.getValue( hashed_string( "b" ) ), kNeedTolerance );
-        needs.advance( catalog, 1.0f, NeedEnvironment{} );
+        needs.advance( catalog, 1.0f, NeedSet::Environment{} );
         SW_EXPECT_NEAR( 80.0f, needs.getValue( hashed_string( "b" ) ), kNeedTolerance );
     }
 }

@@ -69,83 +69,83 @@ namespace sw
         const ItemCatalog*   _pItemCatalog;
     };
 
-    /** @brief 구매 입력입니다. */
-    struct EconomyPurchaseInput
-    {
-        string             _offerID{};
-        string             _journalKey{}; ///< `LedgerJournalKey::makeFromIdempotency( makeAccountScope( 계정 ), 멱등 키 )`
-        uint64             _accountID{ 0 };
-        UnixMilliseconds   _now{};
-        uint64             _randomRoll{ 0 };         ///< 확률 상품의 추첨과 장비 개체의 id · 부옵션 굴림. 서비스가 보안 난수로 채운다(클라이언트 값이 아니다)
-        const ItemCatalog* _pItemCatalog{ nullptr }; ///< 상태가 있는 아이템(`ItemDef::hasInstanceData`)을 장비 개체로 발행한다. 없으면 아이템을 주는 상품은 카탈로그 읽기가 거절한다
-        int32              _count{ 1 };
-        uint8              _bRandomReady{ SW_FALSE }; ///< 난수를 채웠다. 거짓이면 확률 상품은 `kUnavailable` 이다
-    };
-
-    /** @brief 상점 구매 환불 입력입니다. */
-    struct EconomyRefundInput
-    {
-        string           _purchaseKey{}; ///< 환불할 구매의 분개 키(내역 항목의 `_purchaseKey`)
-        uint64           _accountID{ 0 };
-        UnixMilliseconds _now{};
-    };
-
-    /** @brief 선물 입력입니다. 받는 계정은 서비스가 이름으로 찾아 넣습니다. */
-    struct EconomyGiftInput
-    {
-        string           _offerID{};
-        string           _journalKey{};
-        uint64           _accountID{ 0 };
-        uint64           _recipientID{ 0 };
-        UnixMilliseconds _now{};
-        int32            _count{ 1 };
-    };
-
-    /** @brief 영수증 지급 입력입니다. 검증이 끝난 결과를 담습니다. */
-    struct EconomyRedeemInput
-    {
-        ReceiptValidationResult      _receipt{};
-        const IAccountExternalLinks* _pExternalLinks{ nullptr }; ///< 구매자를 외부 로그인으로 묶는 제공자가 있으면 필수다(서비스가 기동 때 확인한다)
-        uint64                       _accountID{ 0 };
-        UnixMilliseconds             _now{};
-        uint64                       _randomRoll{ 0 };         ///< 장비 개체의 id · 부옵션 굴림(서버 보안 난수). 이미 지급한 영수증은 레코드의 것을 쓴다
-        const ItemCatalog*           _pItemCatalog{ nullptr }; ///< `EconomyPurchaseInput::_pItemCatalog` 와 같다
-        uint8                        _bRandomReady{ SW_FALSE };
-        uint8                        _bAcceptSandbox{ SW_FALSE };
-    };
-
-    /** @brief 청약철회 입력입니다. */
-    struct EconomyWithdrawInput
-    {
-        string           _storeName{};
-        string           _transactionID{};
-        uint64           _accountID{ 0 };
-        UnixMilliseconds _now{};
-        Duration         _window{}; ///< 지급 뒤 이 시간 안이어야 한다(서비스 설정)
-    };
-
-    /** @brief 계정 창고 넣기 · 빼기 입력입니다. 창고는 요청한 계정의 것이며 다른 계정을 적을 칸이 없다. */
-    struct EconomyStashMoveInput
-    {
-        LedgerAssetID    _assetID{};
-        string           _journalKey{};
-        int64            _amount{ 0 };
-        uint64           _accountID{ 0 };
-        UnixMilliseconds _now{};
-        uint8            _bDeposit{ SW_FALSE };
-    };
-
-    /** @brief 계정 창고 확장 입력입니다. */
-    struct EconomyStashExpandInput
-    {
-        string           _journalKey{};
-        uint64           _accountID{ 0 };
-        UnixMilliseconds _now{};
-    };
-
     /** @brief 경제 저장 함수 모음입니다. 저장소 스레드에서 부릅니다. */
     struct SW_KIT_SERVER_API EconomyStoreLogic
     {
+        /** @brief 구매 입력입니다. */
+        struct PurchaseInput
+        {
+            string             _offerID{};
+            string             _journalKey{}; ///< `LedgerJournalKey::makeFromIdempotency( makeAccountScope( 계정 ), 멱등 키 )`
+            uint64             _accountID{ 0 };
+            UnixMilliseconds   _now{};
+            uint64             _randomRoll{ 0 };         ///< 확률 상품의 추첨과 장비 개체의 id · 부옵션 굴림. 서비스가 보안 난수로 채운다(클라이언트 값이 아니다)
+            const ItemCatalog* _pItemCatalog{ nullptr }; ///< 상태가 있는 아이템(`ItemDef::hasInstanceData`)을 장비 개체로 발행한다. 없으면 아이템을 주는 상품은 카탈로그 읽기가 거절한다
+            int32              _count{ 1 };
+            uint8              _bRandomReady{ SW_FALSE }; ///< 난수를 채웠다. 거짓이면 확률 상품은 `kUnavailable` 이다
+        };
+
+        /** @brief 상점 구매 환불 입력입니다. */
+        struct RefundInput
+        {
+            string           _purchaseKey{}; ///< 환불할 구매의 분개 키(내역 항목의 `_purchaseKey`)
+            uint64           _accountID{ 0 };
+            UnixMilliseconds _now{};
+        };
+
+        /** @brief 선물 입력입니다. 받는 계정은 서비스가 이름으로 찾아 넣습니다. */
+        struct GiftInput
+        {
+            string           _offerID{};
+            string           _journalKey{};
+            uint64           _accountID{ 0 };
+            uint64           _recipientID{ 0 };
+            UnixMilliseconds _now{};
+            int32            _count{ 1 };
+        };
+
+        /** @brief 영수증 지급 입력입니다. 검증이 끝난 결과를 담습니다. */
+        struct RedeemInput
+        {
+            ReceiptValidationResult      _receipt{};
+            const IAccountExternalLinks* _pExternalLinks{ nullptr }; ///< 구매자를 외부 로그인으로 묶는 제공자가 있으면 필수다(서비스가 기동 때 확인한다)
+            uint64                       _accountID{ 0 };
+            UnixMilliseconds             _now{};
+            uint64                       _randomRoll{ 0 };         ///< 장비 개체의 id · 부옵션 굴림(서버 보안 난수). 이미 지급한 영수증은 레코드의 것을 쓴다
+            const ItemCatalog*           _pItemCatalog{ nullptr }; ///< `PurchaseInput::_pItemCatalog` 와 같다
+            uint8                        _bRandomReady{ SW_FALSE };
+            uint8                        _bAcceptSandbox{ SW_FALSE };
+        };
+
+        /** @brief 청약철회 입력입니다. */
+        struct WithdrawInput
+        {
+            string           _storeName{};
+            string           _transactionID{};
+            uint64           _accountID{ 0 };
+            UnixMilliseconds _now{};
+            Duration         _window{}; ///< 지급 뒤 이 시간 안이어야 한다(서비스 설정)
+        };
+
+        /** @brief 계정 창고 넣기 · 빼기 입력입니다. 창고는 요청한 계정의 것이며 다른 계정을 적을 칸이 없다. */
+        struct StashMoveInput
+        {
+            LedgerAssetID    _assetID{};
+            string           _journalKey{};
+            int64            _amount{ 0 };
+            uint64           _accountID{ 0 };
+            UnixMilliseconds _now{};
+            uint8            _bDeposit{ SW_FALSE };
+        };
+
+        /** @brief 계정 창고 확장 입력입니다. */
+        struct StashExpandInput
+        {
+            string           _journalKey{};
+            uint64           _accountID{ 0 };
+            UnixMilliseconds _now{};
+        };
+
         /**
          * @brief 영수증을 받는 서버의 원장 분개 보존 하한(일)입니다. 환불 회수는 지급 분개에서 받은 계정을 찾으므로 그보다 먼저 지우면 재화를 거둘 길이 없다.
          * @details 스토어 환불 알림(애플 `REFUND`, 구글 voided purchases)은 구매 뒤 몇 달 늦게도 온다. 넉넉히 1 년으로 두고, 그보다 늦은 환불은 회수 없이 오류 로그로 남는다.
@@ -164,10 +164,10 @@ namespace sw
          * @brief 상점 구매를 환불합니다. 상품의 `refundDays` 안이고 확정 상품일 때만 구매 분개를 거꾸로 냅니다. 받은 것을 이미 써서 모자라면 `kInsufficientFunds`, 산 장비를 손댔거나 갖고 있지 않으면 `ItemUsed` 입니다.
          * @details 분개 키는 구매 키에서 만들어(`shop.refund/<구매 키의 16 진>`) 한 번만 적용된다. 구매 한도의 산 수는 같은 주기 안의 환불만 되돌린다.
          */
-        static EconomyServiceResult refundPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const EconomyRefundInput& input,
+        static EconomyServiceResult refundPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const RefundInput& input,
                                                     EconomyPurchaseReply& outReply );
         /** @brief 값을 치르고 지급 자산을 받는 계정의 우편함에 넣습니다. 값 · 우편 · 구매 한도가 한 트랜잭션이며 사유는 "shop.gift" 입니다. */
-        static EconomyServiceResult giftPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const EconomyGiftInput& input,
+        static EconomyServiceResult giftPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const GiftInput& input,
                                                   EconomyPurchaseReply& outReply );
         /**
          * @brief 영수증 상태 표입니다(키 = 지급 분개 키 `rcpt.<스토어>/<거래 id>`). 보존 정리가 지우지 않는다.
@@ -196,10 +196,10 @@ namespace sw
         [[nodiscard]] static ServiceStoreResult writeRefundCursor( IServiceStoreConnection& connection, string_view storeName, UnixMilliseconds lastRead );
 
         /** @brief 구매를 처리합니다. @p outReply 의 `_listBalance` 는 이 계정의 바뀐 잔액입니다. */
-        static EconomyServiceResult purchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const EconomyPurchaseInput& input,
+        static EconomyServiceResult purchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const PurchaseInput& input,
                                               EconomyPurchaseReply& outReply );
         /** @brief 검증이 끝난 영수증으로 지급합니다. 구매자가 이 계정이 아니면 `NotPurchaser` 입니다. */
-        static EconomyServiceResult redeemReceipt( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const EconomyRedeemInput& input,
+        static EconomyServiceResult redeemReceipt( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const RedeemInput& input,
                                                    EconomyRedeemReply& outReply );
         /**
          * @brief 스토어 환불 알림으로 지급한 재화를 회수합니다. 사유는 "refund.revoke" 입니다.
@@ -217,7 +217,7 @@ namespace sw
          * @brief 유상 구매를 청약철회합니다. 지급한 계정만, 기한 안에, 아직 쓰지 않은 만큼만 회수하며 빚은 만들지 않습니다. 장비는 손대지 않고 가방에 둔 개체만 돌려받습니다. 회수한 양은 `_listWithdrawn` 입니다.
          * @details 사유는 "iap.withdraw" 이고 분개 키는 `withdraw.<스토어>` 범위의 거래 id 토큰이라 다시 와도 한 번만 적용된다. 실제 결제 환불은 스토어나 결제 대행이 회수한 양으로 한다.
          */
-        static EconomyServiceResult withdrawPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyWithdrawInput& input,
+        static EconomyServiceResult withdrawPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const WithdrawInput& input,
                                                       EconomyWithdrawReply& outReply );
         static EconomyServiceResult readWallet( IServiceStoreConnection& connection, uint64 accountID, EconomyWalletReply& outReply );
 
@@ -230,10 +230,10 @@ namespace sw
          * @details 계정 사이로 옮길 수 없는 자산(유료 재화)은 `NotTransferable` 이다 — 환불 회수는 계정 잔액만 보므로 창고에 넣어 회수를 피할 수 있다. 칸은 자산 종류 수다.
          */
         static EconomyServiceResult moveStash( IServiceStoreConnection& connection, const ILedgerPolicy& ledgerPolicy, const EconomyStashSettings& policy,
-                                               const EconomyStashMoveInput& input, EconomyStashReply& outReply );
+                                               const StashMoveInput& input, EconomyStashReply& outReply );
         /** @brief 확장 값을 치르고 창고 칸을 늘립니다. 사유는 "stash.expand" 이며 값은 소각합니다. */
         static EconomyServiceResult expandStash( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const EconomyStashSettings& policy,
-                                                 const EconomyStashExpandInput& input, EconomyStashReply& outReply );
+                                                 const StashExpandInput& input, EconomyStashReply& outReply );
         /**
          * @brief 탈퇴한 계정의 경제 키트 레코드를 지웁니다(`IAccountDeletionHook`). 구매 수(`econ_purchase`) · 창고(`econ_stash`) · 멱등 기록을 지우고 창고에 담긴 자산을 소각한다.
          * @details 잔액은 탈퇴 정리가 원장에서 소각하고(`LedgerStore::burnDeletedAccounts`), 쓴 영수증(`econ_receipt`)은 처음부터 계정을 담지 않는다.

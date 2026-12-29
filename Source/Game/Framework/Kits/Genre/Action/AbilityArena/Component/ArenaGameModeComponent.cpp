@@ -220,7 +220,7 @@ namespace sw
         else if ( io.isWriting() )
         {
             const GameObjectManager* pManager = findManager();
-            for ( const ArenaUnit& unit : _listUnit )
+            for ( const Unit& unit : _listUnit )
             {
                 RestoredUnit& saved        = listUnit.emplace_back();
                 saved._unitID              = unit._unitID;
@@ -478,7 +478,7 @@ namespace sw
             // 짐의 건 쪽은 쏜 유닛의 다시 세운 몸이다(쓰러져 걷힌 유닛이면 빈 핸들 — 저장 전에도 찾지 못했다).
             for ( ProjectilePayload& cargo : _listProjectilePayload )
             {
-                const ArenaUnit* const pShooter = VectorUtil::findBy<&ArenaUnit::_unitID>( _listUnit, cargo._shooterUnitID );
+                const Unit* const      pShooter = VectorUtil::findBy<&Unit::_unitID>( _listUnit, cargo._shooterUnitID );
                 const GameObjectHandle shooter  = pShooter != nullptr ? pShooter->_object : GameObjectHandle{};
                 for ( AbilityEffectSpec* pEffect : { &cargo._damageEffect, &cargo._extraEffect } )
                 {
@@ -515,8 +515,8 @@ namespace sw
             SW_LOG_ERROR_ID( "ArenaGameMode.RestoredUnitNotSpawned", "[Arena] restored unit %# could not be spawned again - the replay leaves the recording here", restored._unitID );
             return;
         }
-        ArenaUnit& unit = _listUnit.back();
-        unit._death     = restored._death; // 모델 회전은 몸 상태(바라보는 쪽)를 입힐 때 몸이 맞춘다. 여기서는 아직 스폰 때의 중앙 쪽이다
+        Unit& unit  = _listUnit.back();
+        unit._death = restored._death; // 모델 회전은 몸 상태(바라보는 쪽)를 입힐 때 몸이 맞춘다. 여기서는 아직 스폰 때의 중앙 쪽이다
         if ( restored._view.has_value() == false )
             return;
         ArenaUnitSnapshot view = *restored._view;
@@ -602,7 +602,7 @@ namespace sw
         // 다시 세운 몸이면 읽은 상태(바라보는 쪽 포함)를 이 꾸미기 뒤, 다음 시작 단계 앞에 입힌다(`GameObjectManager::restoreDerivedStates`).
         pUnitComponent->initializeUnit( getOwner().getHandle(), ( float3{ 0.0f, 0.0f, 0.0f } - request._position ).getHorizontal().normalizedOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kLooseEpsilon ) );
 
-        ArenaUnit unit;
+        Unit unit;
         unit._object   = pObject->getHandle();
         unit._unitID   = unitID;
         unit._type     = request._type;
@@ -685,7 +685,7 @@ namespace sw
         {
             ++memberIndex;
             const PartyMemberDef* pDef = member._bActive ? pParty->findDefinition( member._id ) : nullptr;
-            const bool            bOut = VectorUtil::containsBy<&ArenaUnit::_memberID>( _listUnit, member._id ) || VectorUtil::containsBy<&SpawnRequest::_memberID>( _listPendingUnit, member._id );
+            const bool            bOut = VectorUtil::containsBy<&Unit::_memberID>( _listUnit, member._id ) || VectorUtil::containsBy<&SpawnRequest::_memberID>( _listPendingUnit, member._id );
             if ( pDef == nullptr || bOut )
                 continue;
             SpawnRequest request;
@@ -697,7 +697,7 @@ namespace sw
         }
     }
 
-    void ArenaGameModeComponent::retireUnit( GameObjectManager& manager, ArenaUnit& inoutUnit )
+    void ArenaGameModeComponent::retireUnit( GameObjectManager& manager, Unit& inoutUnit )
     {
         PartyComponent* const pParty = inoutUnit._memberID.empty() ? nullptr : findOnPlayerState<PartyComponent>();
         GameObject* const     pBody  = pParty != nullptr ? manager.resolveGameObject( inoutUnit._object ) : nullptr;
@@ -804,7 +804,7 @@ namespace sw
         };
         for ( size_t unitIndex = _listUnit.size(); unitIndex > 0; --unitIndex )
         {
-            ArenaUnit&              unit           = _listUnit[unitIndex - 1];
+            Unit&                   unit           = _listUnit[unitIndex - 1];
             GameObject*             pObject        = pManager->resolveGameObject( unit._object );
             AbilitySystemComponent* pAbilitySystem = pObject != nullptr ? pObject->getComponent<AbilitySystemComponent>() : nullptr;
             const bool              bDismissed     = unit._memberID.empty() == false && isMemberOut( unit._memberID ) == false;
@@ -878,9 +878,9 @@ namespace sw
         const bool bIgnored = _bApplyingLink == SW_TRUE || _linkEffect.empty() || event._bKilled == SW_TRUE;
         if ( bIgnored )
             return;
-        const ArenaUnit* const pAttacker  = VectorUtil::findBy<&ArenaUnit::_object>( _listUnit, event._instigator );
-        const ArenaUnit* const pTarget    = VectorUtil::findBy<&ArenaUnit::_object>( _listUnit, event._target );
-        const bool             bBothUnits = pAttacker != nullptr && pTarget != nullptr;
+        const Unit* const pAttacker  = VectorUtil::findBy<&Unit::_object>( _listUnit, event._instigator );
+        const Unit* const pTarget    = VectorUtil::findBy<&Unit::_object>( _listUnit, event._target );
+        const bool        bBothUnits = pAttacker != nullptr && pTarget != nullptr;
         if ( bBothUnits == false || ArenaUnitSnapshot::isArenaEnemyType( pTarget->_type ) == false )
             return;
         const bool bPartySide = pAttacker->_type == ArenaUnitType::Player || pAttacker->_type == ArenaUnitType::Companion;
@@ -896,8 +896,8 @@ namespace sw
             return;
         for ( const PendingLinkAttack& strike : _listPendingLinkAttack )
         {
-            const ArenaUnit* const        pAttackerUnit   = VectorUtil::findBy<&ArenaUnit::_unitID>( _listUnit, strike._attackerUnitID );
-            const ArenaUnit* const        pTargetUnit     = VectorUtil::findBy<&ArenaUnit::_unitID>( _listUnit, strike._targetUnitID );
+            const Unit* const             pAttackerUnit   = VectorUtil::findBy<&Unit::_unitID>( _listUnit, strike._attackerUnitID );
+            const Unit* const             pTargetUnit     = VectorUtil::findBy<&Unit::_unitID>( _listUnit, strike._targetUnitID );
             GameObject* const             pAttacker       = pAttackerUnit != nullptr ? pManager->resolveGameObject( pAttackerUnit->_object ) : nullptr;
             GameObject* const             pTarget         = pTargetUnit != nullptr ? pManager->resolveGameObject( pTargetUnit->_object ) : nullptr;
             AbilitySystemComponent* const pAttackerSystem = pAttacker != nullptr ? pAttacker->getComponent<AbilitySystemComponent>() : nullptr;
@@ -921,7 +921,7 @@ namespace sw
     {
         if ( _companionKillExperience <= 0 )
             return;
-        for ( const ArenaUnit& unit : _listUnit )
+        for ( const Unit& unit : _listUnit )
         {
             if ( unit._type != ArenaUnitType::Companion || unit._death.has_value() )
                 continue;
@@ -947,7 +947,7 @@ namespace sw
         static constexpr HashedNameLiteral kEnemyTeamTag{ "Team.Enemy" };
         const TagID                        playerTeamTag = TagRegistry::requireNative( kPlayerTeamTag ); // 유닛마다 이름으로 찾지 않는다
         const TagID                        enemyTeamTag  = TagRegistry::requireNative( kEnemyTeamTag );
-        for ( const ArenaUnit& unit : _listUnit )
+        for ( const Unit& unit : _listUnit )
         {
             GameObject*                   pObject        = pManager->resolveGameObject( unit._object );
             const MeshComponent*          pMesh          = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
@@ -976,7 +976,7 @@ namespace sw
 
     void ArenaGameModeComponent::updatePlayerRespawn( float32 deltaTime )
     {
-        const bool bPlayerPresent = hasPendingUnit( ArenaUnitType::Player ) || VectorUtil::containsBy<&ArenaUnit::_type>( _listUnit, ArenaUnitType::Player );
+        const bool bPlayerPresent = hasPendingUnit( ArenaUnitType::Player ) || VectorUtil::containsBy<&Unit::_type>( _listUnit, ArenaUnitType::Player );
         if ( bPlayerPresent )
         {
             _playerRespawn.reset();
@@ -997,7 +997,7 @@ namespace sw
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return;
-        for ( const ArenaUnit& unit : _listUnit )
+        for ( const Unit& unit : _listUnit )
         {
             const GameObject*             pObject        = unit._type == ArenaUnitType::Player ? pManager->resolveGameObject( unit._object ) : nullptr;
             const AbilitySystemComponent* pAbilitySystem = pObject != nullptr ? pObject->getComponent<AbilitySystemComponent>() : nullptr;

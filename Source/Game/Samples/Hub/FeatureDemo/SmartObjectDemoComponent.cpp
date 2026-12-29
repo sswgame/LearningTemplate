@@ -99,22 +99,22 @@ namespace sw
 
     void SmartObjectDemoComponent::processEvents()
     {
-        vector<ScheduleEvent> listEvent;
+        vector<ScheduleSimulation::Event> listEvent;
         _schedule.pollEvents( listEvent );
-        for ( const ScheduleEvent& event : listEvent )
+        for ( const ScheduleSimulation::Event& event : listEvent )
         {
-            if ( event._type == ScheduleEvent::Type::ActivityStarted )
+            if ( event._type == ScheduleSimulation::Event::Type::ActivityStarted )
                 claimSlot( event._npcIndex );
-            else if ( event._type == ScheduleEvent::Type::ActivityEnded )
+            else if ( event._type == ScheduleSimulation::Event::Type::ActivityEnded )
                 releaseSlot( event._npcIndex );
         }
     }
 
     uint32 SmartObjectDemoComponent::findReservation( int32 npcIndex ) const
     {
-        const NPCScheduleView          view        = _schedule.getNPCView( npcIndex );
-        const vector<ScheduleSegment>& listSegment = _schedule.getPlan( npcIndex );
-        const bool                     bInPlan     = view._segmentIndex.has_value() && *view._segmentIndex < static_cast<int32>( listSegment.size() );
+        const ScheduleSimulation::NPCView view        = _schedule.getNPCView( npcIndex );
+        const vector<ScheduleSegment>&    listSegment = _schedule.getPlan( npcIndex );
+        const bool                        bInPlan     = view._segmentIndex.has_value() && *view._segmentIndex < static_cast<int32>( listSegment.size() );
         return bInPlan ? listSegment[static_cast<size_t>( *view._segmentIndex )]._reservationID : 0;
     }
 
@@ -159,7 +159,7 @@ namespace sw
         if ( _schedule.getMinute() > _minute && io.validate( restartSchedule() ) == false )
             return;
         _schedule.skipTo( _minute );
-        vector<ScheduleEvent> listSkipped;
+        vector<ScheduleSimulation::Event> listSkipped;
         _schedule.pollEvents( listSkipped );
         for ( int32 npcIndex = 0; npcIndex < _schedule.getNPCCount(); ++npcIndex )
         {

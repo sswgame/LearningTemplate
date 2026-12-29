@@ -223,7 +223,7 @@ namespace sw
         const bool             bSplineUnavailable = context._pScene == nullptr || pSpline == nullptr || pSpline->getWorldPath().isValid() == false;
         if ( bSplineUnavailable )
             return;
-        const SplineSample sample = pSpline->getWorldPath().sampleAtDistance( context._value );
+        const SplinePath::Sample sample = pSpline->getWorldPath().sampleAtDistance( context._value );
         context._pScene->setWorldPosition( sample._position );
         if ( self._circuit.getParamNumber( self.getBoundParam( context._node, 0 ) ) != 0.0f )
             context._pScene->setLocalRotation( float3{ context._pose._rotation._x, OrientationUtil::computeYaw( sample._tangent ), context._pose._rotation._z } );
@@ -770,9 +770,9 @@ namespace sw
 
     void GimmickComponent::applySavedState( const GimmickState& state )
     {
-        const utf8*            pName     = getOwnerName().c_str();
-        const GimmickStateLoad loaded    = _circuit.loadState( state, GimmickStateMatch::NodeSetChanged );
-        const bool             bMismatch = loaded._match == GimmickStateMatch::Mismatch;
+        const utf8*              pName     = getOwnerName().c_str();
+        const Gimmick::StateLoad loaded    = _circuit.loadState( state, GimmickStateMatch::NodeSetChanged );
+        const bool               bMismatch = loaded._match == GimmickStateMatch::Mismatch;
         if ( bMismatch )
         {
             // 같은 id 인데 종류나 상태 뜻이 바뀌었거나 슬롯 값이 범위 밖인 노드다. 슬롯의 뜻을 메울 수 없으므로 처음 상태로 바꾸지 않고 멈춘다.
@@ -866,7 +866,7 @@ namespace sw
     {
         if ( _circuit.isBuilt() == false )
             return false;
-        const GimmickStateLoad loaded = _circuit.loadState( state, GimmickStateMatch::Exact );
+        const Gimmick::StateLoad loaded = _circuit.loadState( state, GimmickStateMatch::Exact );
         if ( loaded._bApplied == false )
             return false;
         _checkpoint = checkpoint;

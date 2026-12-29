@@ -37,9 +37,9 @@ namespace sw
         return true;
     }
 
-    AIPatternAction AIPatternBrain::advanceFrame( float32 playerDistance )
+    AIPatternBrain::Action AIPatternBrain::advanceFrame( float32 playerDistance )
     {
-        AIPatternAction          action;
+        Action                   action;
         const AIPatternStateDef* pState = getState();
         if ( pState == nullptr )
             return action;
@@ -71,7 +71,7 @@ namespace sw
         return action;
     }
 
-    float32 AIPatternBrain::computeWalkDelta( const AIPatternAction& action, float32 distance, float32 playerOffsetX ) const
+    float32 AIPatternBrain::computeWalkDelta( const Action& action, float32 distance, float32 playerOffsetX ) const
     {
         const float32 delta = action._moveX * distance;
         if ( delta * static_cast<float32>( _facing ) <= 0.0f )

@@ -38,16 +38,16 @@ namespace sw
     namespace
     {
         /** @brief 바로 결제되는 가짜 스토어입니다(실제 결제 없음). 영수증 글은 서버의 가짜 검증기(`FakeReceiptValidator`)가 읽는 꼴이고, 연 화면의 차례가 거래 id 입니다. */
-        class FakeBillingBridge final : public IStoreBillingBridge
+        class FakeBillingBridge final : public StorePurchaseFlow::IBillingBridge
         {
         public:
-            StoreBillingResult _paid{};
-            string             _transactionID{ "none" };
-            int32              _openedCount{ 0 };
-            int32              _finishedCount{ 0 };
+            StorePurchaseFlow::IBillingBridge::Result _paid{};
+            string                                    _transactionID{ "none" };
+            int32                                     _openedCount{ 0 };
+            int32                                     _finishedCount{ 0 };
 
             const utf8* getStoreName() const override { return "fake"; }
-            bool        beginPurchase( const StoreBillingRequest& request ) override
+            bool        beginPurchase( const StorePurchaseFlow::IBillingBridge::Request& request ) override
             {
                 ++_openedCount;
                 StringBuilder<constant::buffer::kMax32> transaction;
@@ -59,10 +59,10 @@ namespace sw
                 _paid._status         = StoreBillingStatus::Purchased;
                 return true;
             }
-            void pollResults( vector<StoreBillingResult>& outListResult ) override
+            void pollResults( vector<StorePurchaseFlow::IBillingBridge::Result>& outListResult ) override
             {
                 if ( _paid._status == StoreBillingStatus::Purchased )
-                    outListResult.push_back( std::exchange( _paid, StoreBillingResult{} ) );
+                    outListResult.push_back( std::exchange( _paid, StorePurchaseFlow::IBillingBridge::Result{} ) );
             }
             void finishPurchase( string_view /*receiptPayload*/ ) override { ++_finishedCount; }
         };
@@ -89,7 +89,7 @@ namespace sw
                 s_billing._result = errorCode != OnlineError::kOk ? OnlineError::getName( errorCode ) : EnumNameCache::getEnumName( result );
             }
 
-            static void onStoreReport( const StorePurchaseReport& report ) { setStoreResult( report._result._errorCode, report._result._result ); }
+            static void onStoreReport( const StorePurchaseFlow::Report& report ) { setStoreResult( report._result._errorCode, report._result._result ); }
 
             static void onStoreWithdrawn( const OnlineResult<EconomyWithdrawReply>& result ) { setStoreResult( result._errorCode, result._reply._result ); }
 

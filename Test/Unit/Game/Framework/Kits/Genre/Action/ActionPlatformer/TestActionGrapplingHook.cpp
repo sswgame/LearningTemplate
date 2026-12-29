@@ -86,15 +86,18 @@ SW_TEST_CASE( ActionHookTest, DashStopsShortAndThrownBodyEndsOnHitWallOrRange )
     SW_REQUIRE_TRUE( sw::PlatformTileMapTestAccess::initialize( map, 10, 3, 1.0f, sw::float2{ 0.0f, 0.0f } ) );
     map.setTile( 5, 1, sw::PlatformTile::Solid );
 
-    const sw::ActionThrowStep flying = sw::ActionGrapplingHook::stepThrow( sw::float2{ 1.5f, 1.5f }, 0.5f, 10.0f, 0.4f, {}, map );
+    const sw::ActionGrapplingHook::ThrowStep flying = sw::ActionGrapplingHook::stepThrow( sw::float2{ 1.5f, 1.5f }, 0.5f, 10.0f, 0.4f, {}, map );
     SW_EXPECT_FALSE( flying._bEnded );
     SW_EXPECT_NEAR( 2.0f, flying._position._x, kHookTolerance );
 
-    const sw::ActionThrowStep hit = sw::ActionGrapplingHook::stepThrow( sw::float2{ 1.5f, 1.5f }, 0.5f, 10.0f, 0.4f, { sw::float2{ 2.5f, 1.5f } }, map );
+    const sw::ActionGrapplingHook::ThrowStep hit = sw::ActionGrapplingHook::stepThrow( sw::float2{
+                                                                                           1.5f, 1.5f
+    },
+                                                                                       0.5f, 10.0f, 0.4f, { sw::float2{ 2.5f, 1.5f } }, map );
     SW_REQUIRE_TRUE( hit._hitIndex.has_value() );
     SW_EXPECT_TRUE( hit._bEnded );
 
-    const sw::ActionThrowStep wall = sw::ActionGrapplingHook::stepThrow( sw::float2{ 4.4f, 1.5f }, 0.5f, 10.0f, 0.4f, {}, map );
+    const sw::ActionGrapplingHook::ThrowStep wall = sw::ActionGrapplingHook::stepThrow( sw::float2{ 4.4f, 1.5f }, 0.5f, 10.0f, 0.4f, {}, map );
     SW_EXPECT_TRUE( wall._bEnded );
     SW_EXPECT_NEAR( 4.4f, wall._position._x, kHookTolerance );
 

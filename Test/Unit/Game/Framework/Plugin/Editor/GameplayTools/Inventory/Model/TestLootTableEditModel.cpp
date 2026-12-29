@@ -48,7 +48,7 @@ SW_TEST_CASE( LootTableEditModelTest, SharesAndDropChancesFollowTheWeights )
     LootTableEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kLootXML ) );
     SW_REQUIRE_EQUAL( size_t( 3 ), model.getTableRows().size() );
-    const LootTableRow& row = model.getTableRows()[kFirstTable];
+    const LootTableEditModel::Row& row = model.getTableRows()[kFirstTable];
     SW_REQUIRE_EQUAL( size_t( 4 ), row._listEntry.size() );
     SW_EXPECT_EQUAL( string( "pelt" ), row._listEntry[kFirstEntry]._label );
     SW_EXPECT_EQUAL( string( "table: gems" ), row._listEntry[1]._label );

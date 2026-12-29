@@ -159,7 +159,7 @@ namespace sw
         _remainingDuration -= step;
         if ( _mode == TimeAbilityMode::Rewinding )
         {
-            TransformSample sample{};
+            TransformHistory::Sample sample{};
             if ( _history.rewind( step, sample ) )
             {
                 pBody->setWorldPosition( sample._position );

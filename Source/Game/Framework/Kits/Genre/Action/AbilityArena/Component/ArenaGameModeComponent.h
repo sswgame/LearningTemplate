@@ -65,17 +65,6 @@ namespace sw
     class PawnComponent;
     struct PartyMemberDef;
 
-    /** @brief 스폰한 유닛 하나입니다. 쓰러짐을 세고 정리하기까지의 시간을 보관합니다. */
-    struct ArenaUnit
-    {
-        GameObjectHandle    _object{};
-        GameObjectHandle    _controller{};                            ///< 적을 조종하는 AI 조종자의 오브젝트(플레이어는 비어 있다. 플레이어 조종자는 다시 스폰한 몸을 다시 조종한다).
-        optional<Countdown> _death{};                                 ///< 쓰러졌으면 정리하기까지 남은 시간
-        uint32              _unitID{ IDAllocator<uint32>::kInvalid }; ///< 스폰할 때 `_unitIDs` 에서 받는다(판 안에서 늘기만 한다)
-        ArenaUnitType       _type{ ArenaUnitType::Grunt };
-        hashed_string       _memberID{}; ///< 동료 · 펫이면 편성 일원 id(`PartyComponent`), 나머지는 비었다
-    };
-
     /**
      * @class ArenaGameModeComponent
      * @brief 아레나 한 판을 진행합니다. 플레이가 시작되면 플레이어와 첫 웨이브를 스폰합니다.
@@ -90,6 +79,17 @@ namespace sw
     class SW_KIT_API ArenaGameModeComponent : public GameModeComponent
     {
     public:
+        /** @brief 스폰한 유닛 하나입니다. 쓰러짐을 세고 정리하기까지의 시간을 보관합니다. */
+        struct Unit
+        {
+            GameObjectHandle    _object{};
+            GameObjectHandle    _controller{};                            ///< 적을 조종하는 AI 조종자의 오브젝트(플레이어는 비어 있다. 플레이어 조종자는 다시 스폰한 몸을 다시 조종한다).
+            optional<Countdown> _death{};                                 ///< 쓰러졌으면 정리하기까지 남은 시간
+            uint32              _unitID{ IDAllocator<uint32>::kInvalid }; ///< 스폰할 때 `_unitIDs` 에서 받는다(판 안에서 늘기만 한다)
+            ArenaUnitType       _type{ ArenaUnitType::Grunt };
+            hashed_string       _memberID{}; ///< 동료 · 펫이면 편성 일원 id(`PartyComponent`), 나머지는 비었다
+        };
+
         REFLECT_BODY();
 
         explicit ArenaGameModeComponent( GameObject& owner );
@@ -132,8 +132,8 @@ namespace sw
         /** @brief 날고 있는 탄 전부입니다. 탄 id 는 판 안에서 늘기만 한다 — 뷰(`ArenaViewComponent`)가 처음 보는 탄에 모습을 세웁니다(틱 밖). */
         const vector<ProjectileState>& getProjectiles() const { return _projectiles.getProjectiles(); }
         /** @brief 스폰한 유닛 전부입니다(쓰러져 정리를 기다리는 것 포함). 이번 프레임에 스폰한 것도 있다 — 뷰가 처음 보는 유닛에 색을 입힙니다(틱 밖). */
-        const vector<ArenaUnit>& getUnits() const { return _listUnit; }
-        [[nodiscard]] bool       tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
+        const vector<Unit>& getUnits() const { return _listUnit; }
+        [[nodiscard]] bool  tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
         {
             outFocusObject   = _playerObject;
             outFocusPosition = _playerFocus;
@@ -240,7 +240,7 @@ namespace sw
         /** @brief 편성에 들었는데 몸이 없는 일원의 스폰을 요청합니다(틱). 빠진 일원의 몸은 `updateUnits` 가 걷습니다. */
         void requestPartyUnits();
         /** @brief 유닛 하나를 걷습니다 — 적은 몸 · AI 조종자를 풀에 돌려주고(`_enemyPool` · `_enemyAIPool`, 0 이면 지운다), 플레이어 몸은 지웁니다. 핸들을 비웁니다. */
-        void retireUnit( GameObjectManager& manager, ArenaUnit& inoutUnit );
+        void retireUnit( GameObjectManager& manager, Unit& inoutUnit );
         /** @brief 현재 스냅샷의 플레이어 폰을 반환합니다. 없으면 nullptr 입니다. */
         const PawnComponent* findPlayerPawn() const;
         /** @brief 자동 전투 AI 가 플레이어 폰을 쥐어야 하면 true 입니다(자동 플레이 스위치나 플레이어의 자동 사냥). */
@@ -329,7 +329,7 @@ namespace sw
         hashed_string _enemyFellSound;
 
         PROPERTY( CustomSave )
-        vector<ArenaUnit> _listUnit; ///< 파생 오브젝트라 손 본문이 몸 · 보기에서 기록(`RestoredUnit`)을 만들어 싣는다
+        vector<Unit> _listUnit; ///< 파생 오브젝트라 손 본문이 몸 · 보기에서 기록(`RestoredUnit`)을 만들어 싣는다
         PROPERTY( CustomSave )
         vector<ArenaUnitSnapshot> _listUnitView; ///< 규칙이 틱 뒤에 적고 다음 틱의 탄 · 밀기 · AI 가 읽는다. 유닛 기록에 실린다
         PROPERTY( CustomSave )

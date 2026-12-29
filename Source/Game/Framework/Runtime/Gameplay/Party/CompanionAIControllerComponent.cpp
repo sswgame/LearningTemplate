@@ -86,7 +86,7 @@ namespace sw
         }
         if ( pDef->_type == PartyMemberType::Pet && bHasRoots )
         {
-            const PickupSearch search{ pOwnerRoot->getWorldPosition(), pPawnRoot->getWorldPosition(), _fetchRadius, _pickupReach };
+            const PickupComponent::Search search{ pOwnerRoot->getWorldPosition(), pPawnRoot->getWorldPosition(), _fetchRadius, _pickupReach };
             (void)PickupComponent::collectNearest( blackboard, *pManager, *pPartyObject, search, _refusedPickup ); // 받지 않은 것은 `_refusedPickup` 에 남아 건너뛴다
         }
     }

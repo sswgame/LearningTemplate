@@ -218,7 +218,7 @@ namespace sw
         }
         // 상태에는 서버가 아직 쓰지 않은 내 누름이 들어 있다 — 버리지 않으면 다음 프레임에 다시 보낸다
         (void)pDirector->takeCrewCommand( pDirector->getLocalCrew() );
-        const ScavengerCrewMember* const pMember = pDirector->getExpedition().findCrewMember( pDirector->getLocalCrew() );
+        const ScavengerExpedition::CrewMember* const pMember = pDirector->getExpedition().findCrewMember( pDirector->getLocalCrew() );
         if ( pMember != nullptr && float2::getDistance( pMember->_facing, _pendingFace ) <= MathUtil::kLooseEpsilon )
             _pendingFace = float2{};
     }
@@ -228,8 +228,8 @@ namespace sw
         const ScavengerGameModeComponent* pDirector = findDirector();
         if ( pDirector == nullptr )
             return 0.0f;
-        const ScavengerCrewMember* const pSpeaker  = pDirector->getExpedition().findCrewMember( speaker );
-        const ScavengerCrewMember* const pListener = pDirector->getExpedition().findCrewMember( listener );
+        const ScavengerExpedition::CrewMember* const pSpeaker  = pDirector->getExpedition().findCrewMember( speaker );
+        const ScavengerExpedition::CrewMember* const pListener = pDirector->getExpedition().findCrewMember( listener );
         if ( pSpeaker == nullptr || pListener == nullptr )
             return 0.0f;
         return computeTalkGain( pSpeaker->isDead(), pListener->isDead(), pDirector->hasRadio(), pDirector->computeCrewSteps( speaker, listener ), _neighborVoiceGain );

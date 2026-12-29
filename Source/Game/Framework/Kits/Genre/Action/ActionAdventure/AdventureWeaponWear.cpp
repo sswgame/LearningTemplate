@@ -12,9 +12,9 @@ namespace sw
     {
     }
 
-    AdventureStrikeResult AdventureWeaponWear::strike( Inventory& inventory, int32 slot, float32 baseDamage, bool bThrown ) const
+    AdventureWeaponWear::StrikeResult AdventureWeaponWear::strike( Inventory& inventory, int32 slot, float32 baseDamage, bool bThrown ) const
     {
-        AdventureStrikeResult result;
+        StrikeResult result;
         if ( slot < 0 || slot >= inventory.getSlotCount() )
             return result;
         const InventorySlot stack = inventory.getSlot( slot );

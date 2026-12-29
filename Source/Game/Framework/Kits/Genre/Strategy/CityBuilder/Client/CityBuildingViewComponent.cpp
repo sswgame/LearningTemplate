@@ -59,10 +59,10 @@ namespace sw
             return;                                                    // 열린 판의 도시만 읽는다
         const RuleViewCatalog* pViews = pCityView->getBuildingViews(); // 표를 적지 않은 도시는 모두 색 상자다
         // 같은 그룹의 다른 건물과 함께 읽는다 — 첨자 대신 포인터로(쓰기로 잡히지 않게).
-        const vector<CityBuilding>& listBuilding         = pGameMode->getCity().getBuildings();
-        const bool                  bInRange             = VectorUtil::isValidIndex( listBuilding, _buildingIndex );
-        const CityBuilding*         pBuilding            = bInRange ? listBuilding.data() + _buildingIndex : nullptr;
-        const bool                  bBuildingUnavailable = pBuilding == nullptr || pBuilding->_bAlive == SW_FALSE || pBuilding->_pDef == nullptr;
+        const vector<CitySimulation::Building>& listBuilding         = pGameMode->getCity().getBuildings();
+        const bool                              bInRange             = VectorUtil::isValidIndex( listBuilding, _buildingIndex );
+        const CitySimulation::Building*         pBuilding            = bInRange ? listBuilding.data() + _buildingIndex : nullptr;
+        const bool                              bBuildingUnavailable = pBuilding == nullptr || pBuilding->_bAlive == SW_FALSE || pBuilding->_pDef == nullptr;
         if ( bBuildingUnavailable )
             return;
         const bool  bInhabited = pBuilding->_population > 0;

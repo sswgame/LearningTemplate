@@ -41,7 +41,7 @@ namespace sw
      * @brief 클라이언트 쪽입니다. 서버의 `Server` 함수를 부르고, 서버가 부른 `Client` · `Multicast` 함수를 등록한 대상에서 부릅니다.
      * @code
      *     client.initialize( &peers, router );
-     *     const uint32 sequence = client.callServer( avatarID, *HubAvatar::StaticType(), "attackCreature", { ReflectedValue::make( creatureID ) } );
+     *     const uint32 sequence = client.callServer( avatarID, *HubSimulation::Avatar::StaticType(), "attackCreature", { ReflectedValue::make( creatureID ) } );
      *     client.pollRejections( listNotification ); // sequence 가 있으면 서버가 받지 않았다
      * @endcode
      */

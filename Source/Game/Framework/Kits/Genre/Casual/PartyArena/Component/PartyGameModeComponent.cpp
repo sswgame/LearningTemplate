@@ -127,7 +127,7 @@ namespace sw
 
     int32 PartyGameModeComponent::getPlayerCombo() const
     {
-        const TrampolinePlayer* const pPlayer = _arena.findPlayer( kLocalPlayer );
+        const TrampolineArena::Player* const pPlayer = _arena.findPlayer( kLocalPlayer );
         return pPlayer != nullptr ? pPlayer->_combo : 0;
     }
 
@@ -138,7 +138,7 @@ namespace sw
 
     int32 PartyGameModeComponent::getPlayerInvulnerable() const
     {
-        const TrampolinePlayer* const pPlayer = _arena.findPlayer( kLocalPlayer );
+        const TrampolineArena::Player* const pPlayer = _arena.findPlayer( kLocalPlayer );
         return pPlayer != nullptr && pPlayer->_invulnerableTimer.isActive() ? 1 : 0;
     }
 
@@ -150,7 +150,7 @@ namespace sw
 
     AbsolutePosition PartyGameModeComponent::getPlayerPosition( int32 player ) const
     {
-        const TrampolinePlayer* const pPlayer = _arena.findPlayer( player );
+        const TrampolineArena::Player* const pPlayer = _arena.findPlayer( player );
         return AbsolutePosition{ pPlayer != nullptr ? pPlayer->_position : float3{} };
     }
 
@@ -207,8 +207,8 @@ namespace sw
     int32 PartyGameModeComponent::findLeader() const
     {
         static_assert( kNoWinner == constant::invalid_index::kInt32 );
-        const PartySeriesState& series = requireSeries();
-        const MaxIndexResult    best   = VectorUtil::findMaxIndex(
+        const PartySeriesState&          series = requireSeries();
+        const VectorUtil::MaxIndexResult best   = VectorUtil::findMaxIndex(
             series.getPlayerCount(), [&series]( int32 player )
         { return series.getTotal( player ); }, []( int32 /*player*/ )
         { return true; } );

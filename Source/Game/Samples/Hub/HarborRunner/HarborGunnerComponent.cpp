@@ -79,7 +79,7 @@ namespace sw
         Ray aim;
         aim._origin    = eye;
         aim._direction = ( aimPoint - eye ).normalizedOr( OrientationUtil::computeForward( rotation._y ), MathUtil::kEpsilon );
-        WeaponShot shot;
+        WeaponState::Shot shot;
         // 자동 조준이라 고른 대상은 맞는다 — 퍼짐이 정한 광선은 쓰지 않는다(GTA 3 의 잠긴 조준).
         if ( _weapon.pullTrigger( aim, bPressed, shot ) == WeaponFireResult::Fired )
         {

@@ -39,7 +39,7 @@ namespace sw
 
     MonsterHuntGameModeComponent::~MonsterHuntGameModeComponent() = default;
 
-    optional<MonsterHuntGameState> MonsterHuntGameModeComponent::makeRun()
+    optional<MonsterHuntGameModeComponent::State> MonsterHuntGameModeComponent::makeRun()
     {
         optional<MonsterHuntHaggle>        haggle        = MonsterHuntHaggle::make( *_pCatalog, _contract.key() );
         optional<MonsterHuntInvestigation> investigation = MonsterHuntInvestigation::make( *_pCatalog, _contract.key(), *_questLog );
@@ -47,7 +47,7 @@ namespace sw
         const bool                         bRulesBuilt   = haggle.has_value() && investigation.has_value();
         if ( bRulesBuilt == false || combat.has_value() == false )
             return nullopt;
-        return MonsterHuntGameState{
+        return State{
             *haggle,
             std::move( *investigation ),
             MonsterHuntBestiary{ *_pCatalog, *_pChart },
@@ -308,8 +308,8 @@ namespace sw
         const bool bQuestStarted  = bCatalogsBound && loadRequired( _elementChart.path(), _pChart ) && validateSetup() && startQuest();
         if ( bQuestStarted == false )
             return false;
-        optional<MonsterHuntGameState> run       = makeRun();
-        const bool                     bEquipped = run.has_value() && initializeBag();
+        optional<State> run       = makeRun();
+        const bool      bEquipped = run.has_value() && initializeBag();
         if ( bEquipped == false || initializeSkills() == false )
             return false;
         if ( openProgress() == false )
@@ -453,7 +453,7 @@ namespace sw
 
     void MonsterHuntGameModeComponent::beginInvestigation()
     {
-        MonsterHuntGameState& run = requireRun();
+        State& run = requireRun();
         if ( run._haggle.isClosed() == false )
             return;
         _phase           = MonsterHuntPhase::Investigate;
@@ -508,7 +508,7 @@ namespace sw
         const bool bHunting = isMatchInProgress() && _phase == MonsterHuntPhase::Hunt;
         if ( bHunting == false || _attackCooldown.isActive() )
             return false;
-        MonsterHuntGameState& run = requireRun();
+        State& run = requireRun();
         if ( run._combat.spendActionCost( bStrong ? MonsterHuntAction::StrongAttack : MonsterHuntAction::FastAttack ) != MonsterHuntCombatResult::Ok )
             return false;
         _attackCooldown.start( _attackCooldownDuration );
@@ -554,7 +554,7 @@ namespace sw
             return false;
         StatBlock stats;
         computeStats( stats );
-        const MonsterHuntSignCast cast = requireRun()._combat.castSign( _sign.key(), bAlternate, &_skills, stats, _pChart.get() );
+        const MonsterHuntCombat::SignCast cast = requireRun()._combat.castSign( _sign.key(), bAlternate, &_skills, stats, _pChart.get() );
         if ( cast._result != MonsterHuntCombatResult::Ok )
             return false;
         const MonsterHuntSignDef* const pSign = _pCatalog->findSign( _sign.key() );
@@ -723,7 +723,7 @@ namespace sw
 
     void MonsterHuntGameModeComponent::reportEvents()
     {
-        MonsterHuntGameState& run = requireRun();
+        State& run = requireRun();
         _listInvestigationEvent.clear();
         run._investigation.pollEvents( _listInvestigationEvent );
         for ( const MonsterHuntInvestigationEvent& event : _listInvestigationEvent )
@@ -775,8 +775,8 @@ namespace sw
 
     void MonsterHuntGameModeComponent::updateHunt( GameSeconds frameTime )
     {
-        const float32         deltaTime = frameTime.count();
-        MonsterHuntGameState& run       = requireRun();
+        const float32 deltaTime = frameTime.count();
+        State&        run       = requireRun();
         run._combat.update( frameTime );
         run._alchemy.update( frameTime );
         (void)_attackCooldown.update( frameTime ); // 끝났는지는 `isActive` 로 본다
@@ -858,7 +858,7 @@ namespace sw
             return;
         }
         // 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(`StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다). 칸 순서는 흥정 · 조사 · 일지 · 도감 · 전투 · 연금술 · 가방 · 변이원이다.
-        const auto ioRun = [&]( MonsterHuntGameState& run )
+        const auto ioRun = [&]( State& run )
         {
             io.value( run._haggle );
             io.value( run._investigation );
@@ -881,8 +881,8 @@ namespace sw
         }
         else
         {
-            optional<MonsterHuntGameState> made  = makeRun();
-            const bool                     bRead = io.validate( made.has_value() ) && ioRun( *made );
+            optional<State> made  = makeRun();
+            const bool      bRead = io.validate( made.has_value() ) && ioRun( *made );
             if ( bRead == false || io.isOk() == false )
                 return;
             _run.emplace( std::move( *made ) );

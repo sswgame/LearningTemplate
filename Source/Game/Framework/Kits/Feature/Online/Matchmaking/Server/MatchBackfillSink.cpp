@@ -42,7 +42,7 @@ namespace sw
     MatchmakingServiceResult MatchBackfillSink::submitPlayerLeft( AccountID leftAccountID, UnixMilliseconds now )
     {
         SW_ASSERT( _pAgent != nullptr ); // `initialize` 전에 부르지 않는다
-        MatchPlayerSlot seat;
+        MatchServerRoster::PlayerSlot seat;
         if ( _pAgent->takeSeat( leftAccountID, seat ) == false )
             return MatchmakingResult::NotQueued; // 명단에 없거나 이미 맡긴 자리다
         if ( _pAgent->getSeatCount( seat._matchID ) == 0 )
@@ -72,7 +72,7 @@ namespace sw
     optional<vector<LobbySetting>> MatchBackfillSink::findMatchSettings( AccountID accountID ) const
     {
         SW_ASSERT( _pAgent != nullptr ); // `initialize` 전에 부르지 않는다
-        const MatchPlayerSlot* const pSeat = _pAgent->findSeat( accountID );
+        const MatchServerRoster::PlayerSlot* const pSeat = _pAgent->findSeat( accountID );
         if ( pSeat == nullptr )
             return nullopt;
         return pSeat->_listSetting;

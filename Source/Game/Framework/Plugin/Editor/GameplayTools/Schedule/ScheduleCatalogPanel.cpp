@@ -56,9 +56,9 @@ namespace sw::editor
         /** @brief 시간축에서 칸을 끌어 놓은 결과입니다. 시간축을 다 그린 뒤 명령으로 넘긴다(그리는 중에 행을 다시 짓지 않는다). */
         struct BlockDrag
         {
-            ScheduleBlockRef         _block{};
-            int32                    _minutes{ 0 };
-            EditorTimelineDragTarget _target{ EditorTimelineDragTarget::Section };
+            ScheduleEditModel::BlockRef _block{};
+            int32                       _minutes{ 0 };
+            EditorTimelineDragTarget    _target{ EditorTimelineDragTarget::Section };
         };
 
         /** @brief 고른 주인의 하루 시간축 행입니다 — 루틴마다 한 행이고 칸이 구간이다. 자정을 넘는 칸은 저녁 쪽과 새벽 쪽 두 구간으로 그린다. */
@@ -71,13 +71,13 @@ namespace sw::editor
                 bool   _bTail{ false };
             };
 
-            const ScheduleOwnerRow&     _owner;
-            optional<ScheduleBlockRef>& _selectedBlock;
-            uint32&                     _selectedRoutine;
-            uint32                      _ownerIndex;
-            optional<BlockDrag>         _drag{};
+            const ScheduleEditModel::OwnerRow&     _owner;
+            optional<ScheduleEditModel::BlockRef>& _selectedBlock;
+            uint32&                                _selectedRoutine;
+            uint32                                 _ownerIndex;
+            optional<BlockDrag>                    _drag{};
 
-            DayTrack( const ScheduleOwnerRow& owner, uint32 ownerIndex, optional<ScheduleBlockRef>& selectedBlock, uint32& selectedRoutine )
+            DayTrack( const ScheduleEditModel::OwnerRow& owner, uint32 ownerIndex, optional<ScheduleEditModel::BlockRef>& selectedBlock, uint32& selectedRoutine )
                 : _owner{ owner }
                 , _selectedBlock{ selectedBlock }
                 , _selectedRoutine{ selectedRoutine }
@@ -85,13 +85,13 @@ namespace sw::editor
             {
             }
 
-            const vector<ScheduleBlockRow>& getBlocks( int32 row ) const { return _owner._listRoutine[static_cast<size_t>( row )]._listBlock; }
+            const vector<ScheduleEditModel::BlockRow>& getBlocks( int32 row ) const { return _owner._listRoutine[static_cast<size_t>( row )]._listBlock; }
 
             /** @brief 행 @p row 의 구간 @p sectionIndex(`collectRow` 순서)가 그리는 칸입니다. 없으면 비어 있습니다. */
             optional<SectionBlock> findSectionBlock( int32 row, int32 sectionIndex ) const
             {
-                const vector<ScheduleBlockRow>& listBlock = getBlocks( row );
-                int32                           section   = 0;
+                const vector<ScheduleEditModel::BlockRow>& listBlock = getBlocks( row );
+                int32                                      section   = 0;
                 for ( uint32 block = 0; block < static_cast<uint32>( listBlock.size() ); ++block )
                 {
                     if ( section == sectionIndex )
@@ -121,13 +121,13 @@ namespace sw::editor
 
             void collectRow( int32 row, vector<EditorTimelineKey>& /*outListKey*/, vector<EditorTimelineSection>& outListSection ) override
             {
-                const vector<ScheduleBlockRow>& listBlock = getBlocks( row );
-                const uint32                    color     = ImGui::GetColorU32( ImGuiCol_Header );
-                const float64                   dayEnd    = static_cast<float64>( constant::time::kMinutesPerDay );
+                const vector<ScheduleEditModel::BlockRow>& listBlock = getBlocks( row );
+                const uint32                               color     = ImGui::GetColorU32( ImGuiCol_Header );
+                const float64                              dayEnd    = static_cast<float64>( constant::time::kMinutesPerDay );
                 for ( uint32 block = 0; block < static_cast<uint32>( listBlock.size() ); ++block )
                 {
-                    const ScheduleBlockRow& item      = listBlock[block];
-                    const bool              bSelected = isSelected( row, block );
+                    const ScheduleEditModel::BlockRow& item      = listBlock[block];
+                    const bool                         bSelected = isSelected( row, block );
                     outListSection.emplace_back( static_cast<float64>( item._startMinute ), item._bOvernight ? dayEnd : static_cast<float64>( item._endMinute ), color, item._activity.c_str(),
                                                  bSelected );
                     if ( item._bOvernight )
@@ -135,15 +135,15 @@ namespace sw::editor
                 }
             }
 
-            void drawRowGraph( int32 row, const EditorTimelineRowArea& area ) override
+            void drawRowGraph( int32 row, const IEditorTimelineTrackSource::RowArea& area ) override
             {
                 // 시나리오가 칸의 가장자리를 잡고 끌 수 있게 칸마다 자리를 남긴다(자정을 넘는 칸은 저녁 쪽).
                 if ( EditorAutomationTags::isEnabled() == false )
                     return;
-                const vector<ScheduleBlockRow>& listBlock = getBlocks( row );
+                const vector<ScheduleEditModel::BlockRow>& listBlock = getBlocks( row );
                 for ( uint32 block = 0; block < static_cast<uint32>( listBlock.size() ); ++block )
                 {
-                    const ScheduleBlockRow&                item = listBlock[block];
+                    const ScheduleEditModel::BlockRow&     item = listBlock[block];
                     const float64                          end  = item._bOvernight ? static_cast<float64>( constant::time::kMinutesPerDay ) : static_cast<float64>( item._endMinute );
                     fixed_string<constant::buffer::kMax64> name;
                     formatstring( name, "scheduleCatalog.block.%#.%#", row, block );
@@ -151,13 +151,13 @@ namespace sw::editor
                 }
             }
 
-            void onRowPressed( int32 row, const EditorTimelinePress& press ) override
+            void onRowPressed( int32 row, const IEditorTimelineTrackSource::Press& press ) override
             {
                 // 보기만 바꾼다 — 기록하지 않는다
                 _selectedRoutine                          = static_cast<uint32>( row );
                 const optional<SectionBlock> sectionBlock = findSectionBlock( row, press._sectionIndex );
                 if ( sectionBlock.has_value() )
-                    _selectedBlock = ScheduleBlockRef{ _ownerIndex, static_cast<uint32>( row ), sectionBlock->_block };
+                    _selectedBlock = ScheduleEditModel::BlockRef{ _ownerIndex, static_cast<uint32>( row ), sectionBlock->_block };
             }
 
             bool allowsSectionDrag( int32 /*row*/ ) const override { return true; }
@@ -176,7 +176,7 @@ namespace sw::editor
                         return;
                 }
                 _drag = BlockDrag{
-                    ScheduleBlockRef{ _ownerIndex, static_cast<uint32>( row ), sectionBlock->_block },
+                    ScheduleEditModel::BlockRef{ _ownerIndex, static_cast<uint32>( row ), sectionBlock->_block },
                     MathUtil::roundToInt<int32>( delta ), target
                 };
             }
@@ -212,22 +212,22 @@ namespace sw::editor
 
     private:
         /** @brief 고른 주인입니다. 없으면 nullptr 입니다(포인터는 다음 편집 명령까지 유효하다). */
-        const ScheduleOwnerRow* findSelectedOwner() const;
-        void                    drawDayTimeline( uint32 owner );
+        const ScheduleEditModel::OwnerRow* findSelectedOwner() const;
+        void                               drawDayTimeline( uint32 owner );
         /** @brief 고른 칸의 시각 · 활동 · 장소와 칸 더하기 · 빼기입니다. */
         void drawBlockDetail( uint32 owner );
         /** @brief 장소 지도(손잡이로 옮긴다)와 고른 장소의 반경 칸입니다. */
         void drawPlaceMap();
 
     private:
-        ScheduleEditModel          _model;
-        EditorTimelineState        _timelineState;   ///< 하루 시간축의 끌기 · 입력 칸 상태
-        EditorPlaneCanvasState     _mapState;        ///< 장소 지도의 끄는 손잡이
-        optional<ScheduleBlockRef> _selectedBlock;   ///< 고른 칸. 없으면 비어 있다
-        float64                    _previewMinute;   ///< 시간축의 재생 머리(보기 상태)
-        int32                      _selectedOwner;   ///< 고른 주인 번호. 없으면 `constant::invalid_index::kInt32`
-        uint32                     _selectedRoutine; ///< 칸을 더할 루틴(고른 주인 안)
-        uint32                     _selectedPlace;   ///< 고른 장소 번호
+        ScheduleEditModel                     _model;
+        EditorTimelineState                   _timelineState;   ///< 하루 시간축의 끌기 · 입력 칸 상태
+        EditorPlaneCanvas::State              _mapState;        ///< 장소 지도의 끄는 손잡이
+        optional<ScheduleEditModel::BlockRef> _selectedBlock;   ///< 고른 칸. 없으면 비어 있다
+        float64                               _previewMinute;   ///< 시간축의 재생 머리(보기 상태)
+        int32                                 _selectedOwner;   ///< 고른 주인 번호. 없으면 `constant::invalid_index::kInt32`
+        uint32                                _selectedRoutine; ///< 칸을 더할 루틴(고른 주인 안)
+        uint32                                _selectedPlace;   ///< 고른 장소 번호
     };
 
     SW_EDITOR_PANEL( ScheduleCatalogPanel, ScheduleCatalogPanel::kPanelID, EditorPanelCategory::Custom, Extension );
@@ -257,11 +257,11 @@ namespace sw::editor
 
     uint32 ScheduleCatalogPanel::getBlockCount() const
     {
-        const ScheduleOwnerRow* pOwner = findSelectedOwner();
-        uint32                  count  = 0;
+        const ScheduleEditModel::OwnerRow* pOwner = findSelectedOwner();
+        uint32                             count  = 0;
         if ( pOwner == nullptr )
             return count;
-        for ( const ScheduleRoutineRow& routine : pOwner->_listRoutine )
+        for ( const ScheduleEditModel::OwnerRow::RoutineRow& routine : pOwner->_listRoutine )
         {
             count += static_cast<uint32>( routine._listBlock.size() );
         }
@@ -270,7 +270,7 @@ namespace sw::editor
 
     bool ScheduleCatalogPanel::tryGetBlockStart( int32& outValue ) const
     {
-        const ScheduleBlockRow* pBlock = _selectedBlock.has_value() ? _model.findBlock( *_selectedBlock ) : nullptr;
+        const ScheduleEditModel::BlockRow* pBlock = _selectedBlock.has_value() ? _model.findBlock( *_selectedBlock ) : nullptr;
         if ( pBlock == nullptr )
             return false;
         outValue = pBlock->_startMinute;
@@ -279,7 +279,7 @@ namespace sw::editor
 
     bool ScheduleCatalogPanel::tryGetBlockEnd( int32& outValue ) const
     {
-        const ScheduleBlockRow* pBlock = _selectedBlock.has_value() ? _model.findBlock( *_selectedBlock ) : nullptr;
+        const ScheduleEditModel::BlockRow* pBlock = _selectedBlock.has_value() ? _model.findBlock( *_selectedBlock ) : nullptr;
         if ( pBlock == nullptr )
             return false;
         outValue = pBlock->_endMinute;
@@ -303,7 +303,7 @@ namespace sw::editor
         _selectedBlock.reset();
     }
 
-    const ScheduleOwnerRow* ScheduleCatalogPanel::findSelectedOwner() const
+    const ScheduleEditModel::OwnerRow* ScheduleCatalogPanel::findSelectedOwner() const
     {
         const bool bSelected = 0 <= _selectedOwner && static_cast<size_t>( _selectedOwner ) < _model.getOwnerRows().size();
         return bSelected ? &_model.getOwnerRows()[static_cast<size_t>( _selectedOwner )] : nullptr;
@@ -311,11 +311,11 @@ namespace sw::editor
 
     void ScheduleCatalogPanel::drawCatalogList()
     {
-        const vector<ScheduleOwnerRow>& listOwner = _model.getOwnerRows();
+        const vector<ScheduleEditModel::OwnerRow>& listOwner = _model.getOwnerRows();
         for ( int32 owner = 0; owner < static_cast<int32>( listOwner.size() ); ++owner )
         {
-            const ScheduleOwnerRow& row = listOwner[static_cast<size_t>( owner )];
-            const ScopedEditorID    idScope( owner );
+            const ScheduleEditModel::OwnerRow& row = listOwner[static_cast<size_t>( owner )];
+            const ScopedEditorID               idScope( owner );
             // 종류는 원소 이름(데이터 철자)이라 번역하지 않는다
             ImGui::TextDisabled( "%s", EnumNameCache::getEnumName( row._type ) );
             ImGui::SameLine();
@@ -349,9 +349,9 @@ namespace sw::editor
 
     void ScheduleCatalogPanel::drawDayTimeline( uint32 owner )
     {
-        static constexpr EditorTimelineScale kClockScale{ &ScheduleTimelineRows::formatClockTick, ScheduleTimelineRows::kArrClockTickStep,
-                                                          static_cast<uint32>( SW_COUNT_OF( ScheduleTimelineRows::kArrClockTickStep ) ) };
-        const ScheduleOwnerRow&              row = _model.getOwnerRows()[owner];
+        static constexpr EditorTimeline::Scale kClockScale{ &ScheduleTimelineRows::formatClockTick, ScheduleTimelineRows::kArrClockTickStep,
+                                                            static_cast<uint32>( SW_COUNT_OF( ScheduleTimelineRows::kArrClockTickStep ) ) };
+        const ScheduleEditModel::OwnerRow&     row = _model.getOwnerRows()[owner];
         ImGui::TextUnformatted( row._id.c_str() );
         EditorTimeline timeline;
         timeline._pID        = "##scheduleDayEdit";
@@ -374,7 +374,7 @@ namespace sw::editor
 
     void ScheduleCatalogPanel::drawBlockDetail( uint32 owner )
     {
-        const ScheduleOwnerRow& row = _model.getOwnerRows()[owner];
+        const ScheduleEditModel::OwnerRow& row = _model.getOwnerRows()[owner];
         if ( row._listRoutine.empty() )
             return; // 칸을 담을 루틴이 없다 — 루틴은 카탈로그 편집기에서 더한다
         _selectedRoutine = MathUtil::min( _selectedRoutine, static_cast<uint32>( row._listRoutine.size() ) - 1 );
@@ -385,14 +385,14 @@ namespace sw::editor
         }
         EditorAutomationTags::record( "scheduleCatalog.addBlock" );
 
-        const ScheduleBlockRow* pBlock = _selectedBlock.has_value() ? _model.findBlock( *_selectedBlock ) : nullptr;
+        const ScheduleEditModel::BlockRow* pBlock = _selectedBlock.has_value() ? _model.findBlock( *_selectedBlock ) : nullptr;
         if ( pBlock == nullptr )
         {
             _selectedBlock.reset(); // 되돌리기 · 다른 문서로 사라진 칸
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdScheduleCatalog", "PickBlockHint" ) );
             return;
         }
-        const ScheduleBlockRef block = *_selectedBlock;
+        const ScheduleEditModel::BlockRef block = *_selectedBlock;
         if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdScheduleCatalog", "RemoveBlock" ) } ) )
         {
             const bool bRemoved = _model.removeBlock( block );
@@ -419,12 +419,12 @@ namespace sw::editor
         const utf8* pNoPlace = SW_LOCKEY( "EdScheduleCatalog", "NoPlace" );
         EditorWidgets::drawPropertyRowLabel( XMLFields::getFieldAttributeName( &ScheduleBlockDef::_place ).c_str() );
         EditorChrome::setNextItemWidthColumns( kPlaceTextWidth );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##schedulePlace", pBlock->_place.empty() ? pNoPlace : pBlock->_place.c_str() ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##schedulePlace", pBlock->_place.empty() ? pNoPlace : pBlock->_place.c_str() ) )
         {
             optional<string> picked;
             if ( EditorWidgets::drawSelectable( { pNoPlace, pBlock->_place.empty() } ) )
                 picked = string{};
-            const vector<SchedulePlaceRow>& listPlace = _model.getPlaceRows();
+            const vector<ScheduleEditModel::PlaceRow>& listPlace = _model.getPlaceRows();
             for ( int32 place = 0; place < static_cast<int32>( listPlace.size() ); ++place )
             {
                 const string&        id = listPlace[static_cast<size_t>( place )]._id;
@@ -440,7 +440,7 @@ namespace sw::editor
     void ScheduleCatalogPanel::drawPlaceMap()
     {
         ImGui::SeparatorText( SW_LOCKEY( "EdScheduleCatalog", "Places" ) );
-        const vector<SchedulePlaceRow>& listPlace = _model.getPlaceRows();
+        const vector<ScheduleEditModel::PlaceRow>& listPlace = _model.getPlaceRows();
         if ( listPlace.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdScheduleCatalog", "NoPlaceHint" ) );
@@ -451,7 +451,7 @@ namespace sw::editor
         // 지도는 지면(월드 X 가 가로, Z 가 세로)이고 모든 장소와 그 반경을 담는다.
         float2 viewMin{ listPlace.front()._position._x, listPlace.front()._position._z };
         float2 viewMax = viewMin;
-        for ( const SchedulePlaceRow& place : listPlace )
+        for ( const ScheduleEditModel::PlaceRow& place : listPlace )
         {
             viewMin._x = MathUtil::min( viewMin._x, place._position._x - place._radius );
             viewMin._y = MathUtil::min( viewMin._y, place._position._z - place._radius );
@@ -469,8 +469,8 @@ namespace sw::editor
             canvas.drawGrid( "scheduleCatalog.map" );
             for ( uint32 place = 0; place < static_cast<uint32>( listPlace.size() ); ++place )
             {
-                const SchedulePlaceRow&       row    = listPlace[place];
-                const EditorPlaneHandleResult handle = canvas.drawHandle( static_cast<int32>( place ), float2{ row._position._x, row._position._z }, place == _selectedPlace );
+                const ScheduleEditModel::PlaceRow&    row    = listPlace[place];
+                const EditorPlaneCanvas::HandleResult handle = canvas.drawHandle( static_cast<int32>( place ), float2{ row._position._x, row._position._z }, place == _selectedPlace );
                 EditorAutomationTags::recordFormat( "scheduleCatalog.place.%#", row._id ); // 시나리오가 장소를 끈다(editor/schedule_edit)
                 EditorWidgets::drawTooltip( row._id.c_str() );
                 if ( handle._bPressed )
@@ -490,7 +490,7 @@ namespace sw::editor
             return;
         }
 
-        const SchedulePlaceRow& selected = listPlace[_selectedPlace];
+        const ScheduleEditModel::PlaceRow& selected = listPlace[_selectedPlace];
         ImGui::Text( "%s  (%.2f, %.2f)", selected._id.c_str(), static_cast<float64>( selected._position._x ), static_cast<float64>( selected._position._z ) );
         float32 radius = selected._radius;
         EditorWidgets::drawPropertyRowLabel( XMLFields::getFieldAttributeName( &SchedulePlaceDef::_radius ).c_str() );

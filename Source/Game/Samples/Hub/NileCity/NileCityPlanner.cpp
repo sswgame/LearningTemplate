@@ -33,7 +33,7 @@ namespace sw
             {
                 const size_t comma = text.find( ',' );
                 if ( comma == string_view::npos )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the cell has no comma (expected x,y)", text } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the cell has no comma (expected x,y)", text } );
                 const string_view xText = StringUtil::trim( text.substr( 0, comma ) );
                 const string_view yText = StringUtil::trim( text.substr( comma + 1 ) );
                 int32             x{ 0 };
@@ -42,10 +42,10 @@ namespace sw
                 else if ( xText == "farm" )
                     x = layout._farmX;
                 else if ( StringUtil::parseInt( xText, x ) == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the cell's x is neither a number nor road / farm", text } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the cell's x is neither a number nor road / farm", text } );
                 int32 y{ 0 };
                 if ( StringUtil::parseInt( yText, y ) == false )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the cell's y is not a number", text } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the cell's y is not a number", text } );
                 return int2{ x, y };
             }
 
@@ -131,7 +131,7 @@ namespace sw
         _listStep.push_back( step );
     }
 
-    bool NileCityPlanner::readPlanFile( const AssetID& assetID, vector<NileAutoPlanStep>& outListStep )
+    bool NileCityPlanner::readPlanFile( const AssetID& assetID, vector<AutoPlanStep>& outListStep )
     {
         outListStep.clear();
         return XMLReadUtil::loadAssetDocument( assetID, "NileAutoPlan", [&outListStep]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
@@ -142,7 +142,7 @@ namespace sw
             {
                 if ( node.isElement() == false )
                     continue; // 주석 · 글 노드
-                NileAutoPlanStep step{};
+                AutoPlanStep step{};
                 step._bRoad                 = node.isNamed( "Road" );
                 const bool bKnownType       = step._bRoad || node.isNamed( "Building" );
                 auto [def, bPropertiesRead] = bKnownType ? XMLFields::readProperties<NileAutoPlanStepDef>( node, context ) : PropertyReadResult<NileAutoPlanStepDef>{};
@@ -172,12 +172,12 @@ namespace sw
         _nextStep     = 0;
         _skippedCount = 0;
 
-        vector<NileAutoPlanStep> listPlanStep;
+        vector<AutoPlanStep> listPlanStep;
         if ( readPlanFile( assetID, listPlanStep ) == false )
             return false;
         // Road 는 from → to 의 곧은 길, Building 은 from(과 to 가 있으면 그 사이 모든 칸, 행 우선)의 건물이다.
         // 인구 임계값은 구역(block)의 시작 인구 + extra 다. 칸의 x 는 수이거나 배치의 이름(road · farm)이다.
-        for ( const NileAutoPlanStep& planStep : listPlanStep )
+        for ( const AutoPlanStep& planStep : listPlanStep )
         {
             const NileAutoPlanStepDef& def    = planStep._def;
             const expected<int2>       from   = Internal::parseCell( layout, def._from );

@@ -50,7 +50,7 @@ namespace sw::editor
             static constexpr EditorTextExtent kInitialSize         = EditorTextExtent::ofText( 75.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
 
             /** @brief 축 번호(0 · 1 · 2, 수정자 칸이 번호로 저장한다)를 `CoordinateAxis` 콤보로 고릅니다. 골랐으면 true 이고 @p inoutAxisIndex 가 바뀝니다. */
-            static bool drawAxisCombo( EditorWidgetID id, uint32& inoutAxisIndex )
+            static bool drawAxisCombo( EditorWidgets::WidgetID id, uint32& inoutAxisIndex )
             {
                 CoordinateAxis axis = static_cast<CoordinateAxis>( MathUtil::min( inoutAxisIndex, 2u ) );
                 if ( EditorWidgets::comboEnum( id, axis ) == false )
@@ -128,7 +128,7 @@ namespace sw::editor
             {
                 bool        bPicked  = false;
                 const utf8* pPreview = current.empty() ? SW_LOCKEY( "EdMeshModifiers", "ReferenceNone" ) : current.c_str();
-                if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( pLabel, pPreview ) )
+                if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( pLabel, pPreview ) )
                 {
                     if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdMeshModifiers", "ReferenceNone" ), current.empty() } ) )
                     {
@@ -228,7 +228,7 @@ namespace sw::editor
     {
         const MeshModifierEditorSubsystem* pSession = EditorSubsystem::findInEditorScope<MeshModifierEditorSubsystem>(); // 저장할 파일은 고른 메시의 사이드카 하나다
         if ( pSession == nullptr )
-            return unexpected( Error{ ErrorType::NotFound, "no mesh modifier session" } );
+            return unexpected( Error{ Error::Type::NotFound, "no mesh modifier session" } );
         return pSession->tryMakeSidecarText();
     }
 
@@ -437,7 +437,7 @@ namespace sw::editor
             {
                 ++end;
             }
-            const ScopedEditorMenu categoryMenu = EditorWidgets::beginMenu( listRegistration[index]->_pCategory );
+            const EditorWidgets::ScopedMenu categoryMenu = EditorWidgets::beginMenu( listRegistration[index]->_pCategory );
             EditorAutomationTags::recordFormat( "%#.category.%#", pMarkPrefix, category ); // BeginMenu 는 마지막 항목을 메뉴 머리로 되돌려 둔다
             if ( categoryMenu.isOpen() )
             {
@@ -502,8 +502,8 @@ namespace sw::editor
 
     void MeshModifiersPanel::drawGizmo( MeshModifierEditorSubsystem& session, MeshModifier& modifier )
     {
-        MeshModifierGizmo& gizmo  = modifier.getGizmo();
-        float3             center = gizmo._center;
+        MeshModifier::Gizmo& gizmo  = modifier.getGizmo();
+        float3               center = gizmo._center;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdMeshModifiers", "Center" ) );
         if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Center" ), center.data(), EditorWidgets::kFineDragSpeed ) )
         {
@@ -884,16 +884,16 @@ namespace sw::editor
         const ImGuiTableFlags  tableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchProp;
         if ( rowCount > 0 )
         {
-            vector<EditorTableColumn> listTableColumn; // 행이 있을 때만 짓는다(빈 표는 그리기마다 할당하지 않는다)
+            vector<EditorWidgets::TableColumn> listTableColumn; // 행이 있을 때만 짓는다(빈 표는 그리기마다 할당하지 않는다)
             listTableColumn.reserve( columnCount + 2 );
-            listTableColumn.push_back( EditorTableColumn{ "#", ImGuiTableColumnFlags_WidthFixed } );
+            listTableColumn.push_back( EditorWidgets::TableColumn{ "#", ImGuiTableColumnFlags_WidthFixed } );
             for ( uint32 column = 0; column < columnCount; ++column )
             {
                 const utf8* pColumnName = bHasColumns ? def._pColumn[column]._pName : Internal::getGenericColumnName( column );
                 const bool  bWide       = bHasColumns && def._pColumn[column]._type == MeshModifierListColumnType::Vector3;
-                listTableColumn.push_back( EditorTableColumn::stretch( pColumnName != nullptr ? pColumnName : "", bWide ? MeshModifiersPanelInternal::kWideColumnWeight : 1.0f ) );
+                listTableColumn.push_back( EditorWidgets::TableColumn::stretch( pColumnName != nullptr ? pColumnName : "", bWide ? MeshModifiersPanelInternal::kWideColumnWeight : 1.0f ) );
             }
-            listTableColumn.push_back( EditorTableColumn{ "##Actions", ImGuiTableColumnFlags_WidthFixed } );
+            listTableColumn.push_back( EditorWidgets::TableColumn{ "##Actions", ImGuiTableColumnFlags_WidthFixed } );
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##Rows", listTableColumn, tableFlags, EditorSize::inherit() ) )
             {
 

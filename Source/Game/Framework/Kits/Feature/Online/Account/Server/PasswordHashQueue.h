@@ -34,13 +34,6 @@ namespace sw
     class PasswordHashQueue;
     class TaskSubsystem;
 
-    /** @brief 해시 줄의 상한입니다. 기본값이 없다 — 키트 설정(`AccountKitConfig`)이 정하고, 1 미만이면 `initialize` 가 기동 오류를 낸다. */
-    struct PasswordHashQueueDesc
-    {
-        int32 _maxConcurrentPasswordHashes{ 0 }; ///< 동시에 도는 해시 수(작업 풀 워커를 이만큼까지 잡는다)
-        int32 _maxQueuedPasswordHashes{ 0 };     ///< 자리를 기다리는 해시 수. 넘는 요청은 받지 않고 `kBusy` 로 끝난다
-    };
-
     /** @brief 해시 일 하나입니다 — 비밀번호 하나로 해시를 하나 또는 둘(로그인 확인 + 매개변수가 바뀐 계정의 다시 해시) 계산합니다. */
     struct PasswordHashRequest
     {
@@ -67,32 +60,6 @@ namespace sw
     };
 
     /**
-     * @class PasswordHashReservation
-     * @brief 줄의 자리 하나입니다. 이동만 됩니다. `PasswordHashQueue::submit` 이 받아 가고, 쓰지 않고 사라지면 자리를 돌려줍니다.
-     */
-    class [[nodiscard]] SW_KIT_SERVER_API PasswordHashReservation
-    {
-    public:
-        PasswordHashReservation( PasswordHashReservation&& other ) noexcept;
-        PasswordHashReservation& operator=( PasswordHashReservation&& other ) noexcept;
-        PasswordHashReservation( const PasswordHashReservation& )            = delete;
-        PasswordHashReservation& operator=( const PasswordHashReservation& ) = delete;
-        ~PasswordHashReservation();
-
-    private:
-        friend class PasswordHashQueue;
-        explicit PasswordHashReservation( PasswordHashQueue* pQueue )
-            : _pQueue{ pQueue }
-        {
-        }
-        /** @brief 자리를 줄에 넘깁니다(제출). 이 뒤의 소멸은 아무것도 돌려주지 않는다. */
-        void release() { _pQueue = nullptr; }
-
-    private:
-        PasswordHashQueue* _pQueue;
-    };
-
-    /**
      * @class PasswordHashQueue
      * @brief 서비스 틱 스레드가 주인인 상한 있는 해시 줄입니다(파일 머리말).
      */
@@ -100,6 +67,39 @@ namespace sw
     class SW_KIT_SERVER_API PasswordHashQueue
     {
     public:
+        /** @brief 해시 줄의 상한입니다. 기본값이 없다 — 키트 설정(`AccountKitConfig`)이 정하고, 1 미만이면 `initialize` 가 기동 오류를 낸다. */
+        struct Desc
+        {
+            int32 _maxConcurrentPasswordHashes{ 0 }; ///< 동시에 도는 해시 수(작업 풀 워커를 이만큼까지 잡는다)
+            int32 _maxQueuedPasswordHashes{ 0 };     ///< 자리를 기다리는 해시 수. 넘는 요청은 받지 않고 `kBusy` 로 끝난다
+        };
+
+        /**
+         * @class Reservation
+         * @brief 줄의 자리 하나입니다. 이동만 됩니다. `PasswordHashQueue::submit` 이 받아 가고, 쓰지 않고 사라지면 자리를 돌려줍니다.
+         */
+        class [[nodiscard]] SW_KIT_SERVER_API Reservation
+        {
+        public:
+            Reservation( Reservation&& other ) noexcept;
+            Reservation& operator=( Reservation&& other ) noexcept;
+            Reservation( const Reservation& )            = delete;
+            Reservation& operator=( const Reservation& ) = delete;
+            ~Reservation();
+
+        private:
+            friend class PasswordHashQueue;
+            explicit Reservation( PasswordHashQueue* pQueue )
+                : _pQueue{ pQueue }
+            {
+            }
+            /** @brief 자리를 줄에 넘깁니다(제출). 이 뒤의 소멸은 아무것도 돌려주지 않는다. */
+            void release() { _pQueue = nullptr; }
+
+        private:
+            PasswordHashQueue* _pQueue;
+        };
+
         REFLECT_BODY( DevOnly );
 
         PasswordHashQueue();
@@ -108,11 +108,11 @@ namespace sw
         PasswordHashQueue& operator=( const PasswordHashQueue& ) = delete;
 
         /** @brief 작업 풀과 해시 구현(스레드 안전)을 빌리고 상한을 정합니다. 상한이 1 미만이면 오류입니다(기본값으로 대신하지 않는다). */
-        [[nodiscard]] expected<void> initialize( TaskSubsystem& taskManager, IPasswordHasher& hasher, const PasswordHashQueueDesc& settings );
+        [[nodiscard]] expected<void> initialize( TaskSubsystem& taskManager, IPasswordHasher& hasher, const Desc& settings );
         /** @brief 자리 하나를 잡습니다. (도는 + 기다리는 + 쓰지 않은 티켓) 수가 두 상한의 합이면 빈 값입니다 — 부른 쪽이 `kBusy` 로 답한다. */
-        [[nodiscard]] optional<PasswordHashReservation> tryReserve();
+        [[nodiscard]] optional<Reservation> tryReserve();
         /** @brief 티켓의 자리로 해시를 맡깁니다. 돌 자리가 있으면 바로 작업 풀에, 없으면 기다리는 줄에 넣습니다. 반환값은 완료의 `_jobID` 입니다. */
-        uint64 submit( PasswordHashReservation ticket, PasswordHashRequest&& request );
+        uint64 submit( Reservation ticket, PasswordHashRequest&& request );
         /** @brief 끝난 해시를 @p outListCompletion 뒤에 옮기고 기다리던 일을 돌 자리에 올립니다. 옮긴 수를 돌려줍니다. 주인 스레드에서 부릅니다. */
         int32 pollCompletions( vector<PasswordHashCompletion>& outListCompletion );
         /** @brief 잡힌 자리 수입니다(도는 + 기다리는 + 쓰지 않은 티켓 + 거두지 않은 완료). 서비스의 `getPendingCount` 에 더한다. */
@@ -121,8 +121,6 @@ namespace sw
         void shutdown( vector<PasswordHashCompletion>& outListCompletion );
 
     private:
-        friend class PasswordHashReservation;
-
         /** @brief 작업 풀에 맡긴 해시 하나입니다. 워커는 이 칸만 쓴다. */
         struct HashJob
         {
@@ -145,7 +143,7 @@ namespace sw
         TaskGroupHandle             _taskGroup;     ///< 맡긴 해시 전부 — 종료가 기다린다
         TaskSubsystem*              _pTaskManager;
         IPasswordHasher*            _pHasher;
-        PasswordHashQueueDesc       _settings;
+        Desc                        _settings;
         IDAllocator<uint64>         _jobIDAllocator;
         int32                       _reservedCount;
         PROPERTY( NoSave )

@@ -41,26 +41,25 @@ namespace sw
         uint8                 _bHasNumber{ SW_FALSE };
     };
 
-    /** @brief 프리셋의 슬롯 하나입니다. */
-    struct CharacterAppearanceSlotDef
-    {
-        CustomizationValueSet _customization{}; ///< 그 아이템 인스턴스의 꾸미기 값
-        vector<hashed_string> _listItem{};      ///< 후보(하나면 고정). 비어 있고 `_bClear` 가 켜져 있으면 슬롯을 비운다
-        hashed_string         _slot{};
-        hashed_string         _visibleVisual{}; ///< 형상 변경
-        hashed_string         _state{};
-        float32               _damage{ 0.0f };
-        uint8                 _bClear{ SW_FALSE };
-    };
-
     /** @brief 프리셋 하나입니다. 파일에 적힌 그대로이며 부모와 합치기 전의 상태입니다. */
     REFLECT()
     struct CharacterAppearanceDef
     {
         REFLECT_BODY();
+        /** @brief 프리셋의 슬롯 하나입니다. */
+        struct SlotDef
+        {
+            CustomizationValueSet _customization{}; ///< 그 아이템 인스턴스의 꾸미기 값
+            vector<hashed_string> _listItem{};      ///< 후보(하나면 고정). 비어 있고 `_bClear` 가 켜져 있으면 슬롯을 비운다
+            hashed_string         _slot{};
+            hashed_string         _visibleVisual{}; ///< 형상 변경
+            hashed_string         _state{};
+            float32               _damage{ 0.0f };
+            uint8                 _bClear{ SW_FALSE };
+        };
 
         vector<CharacterAppearanceValueDef> _listValue{};
-        vector<CharacterAppearanceSlotDef>  _listSlot{};
+        vector<SlotDef>                     _listSlot{};
         vector<AppearanceSocketOverride>    _listSocketOverride{};
         vector<SkinLayerValue>              _listSkinLayer{}; ///< 피부 층(`<SkinLayer>` — NPC 화장 · 문신). 적으면 부모의 층 목록을 통째로 바꾼다(쌓는 순서가 뜻이다)
         vector<hashed_string>               _listSet{};

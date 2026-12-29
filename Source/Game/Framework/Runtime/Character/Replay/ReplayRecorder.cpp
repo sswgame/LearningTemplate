@@ -53,10 +53,10 @@ namespace sw
     expected<ReplayRecorder> ReplayRecorder::start( uint64 buildID, IIntentRewindTarget& world, uint32 keyIntervalTicks )
     {
         if ( keyIntervalTicks == 0 )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the replay key interval is 0 ticks" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the replay key interval is 0 ticks" } );
         ReplayRecorder recorder{ buildID, world, keyIntervalTicks };
         if ( recorder.captureKey() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the world could not capture the first key snapshot - a replay without it cannot start" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the world could not capture the first key snapshot - a replay without it cannot start" } );
         return recorder;
     }
 
@@ -100,12 +100,12 @@ namespace sw
             const bool bHasIntent = history.findIntent( trackIndex, tick ) != nullptr;
             if ( bHasIntent == false && trackIndex >= nameThroughTrackCount )
                 continue;
-            const ControlIntentTrack&    source    = history.getTrack( trackIndex );
-            const hashed_string&         name      = source._pawnName;
-            const ControlIntentTrackType type      = source._type;
-            const optional<size_t>       found     = VectorUtil::findIndexIf( inoutListTrack, [&name, type, tick]( const NamedTrack& track )
+            const ControlIntentHistory::Track& source    = history.getTrack( trackIndex );
+            const hashed_string&               name      = source._pawnName;
+            const ControlIntentTrackType       type      = source._type;
+            const optional<size_t>             found     = VectorUtil::findIndexIf( inoutListTrack, [&name, type, tick]( const NamedTrack& track )
             { return track._type == type && track._name == name && ( track._bWritten == false || track._lastTick != tick ); } );
-            const size_t                 fileIndex = found.value_or( inoutListTrack.size() );
+            const size_t                       fileIndex = found.value_or( inoutListTrack.size() );
             if ( found.has_value() == false )
                 inoutListTrack.push_back( NamedTrack{ name, 0, type, false } );
             listFileTrack[static_cast<size_t>( trackIndex )] = static_cast<uint64>( fileIndex );
@@ -176,7 +176,7 @@ namespace sw
         uint32 lastTick  = 0;
         for ( int32 trackIndex = 0; trackIndex < history.getTrackCount(); ++trackIndex )
         {
-            const ControlIntentTrack& track = history.getTrack( trackIndex );
+            const ControlIntentHistory::Track& track = history.getTrack( trackIndex );
             if ( track._ring.getCount() == 0 )
                 continue;
             const uint32 oldestTick = ControlIntentHistory::computeOldestTick( track );

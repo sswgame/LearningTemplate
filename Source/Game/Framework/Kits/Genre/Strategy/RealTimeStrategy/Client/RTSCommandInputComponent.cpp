@@ -222,9 +222,9 @@ namespace sw
             }
         }
         // 2 인 대전의 클라이언트(1 번, 북동)는 씬의 카메라 초점(0 번 본진)이 아니라 자기 본진에서 시작한다.
-        const RTSPlayer* pLocalPlayer = director.getWorld().findPlayer( director.getLocalPlayer() );
-        const bool       bRemoteSeat  = bHuman && director.getLocalPlayer() != 0;
-        const bool       bCanFocus    = pRig != nullptr && pLocalPlayer != nullptr;
+        const RTSSimulation::Player* pLocalPlayer = director.getWorld().findPlayer( director.getLocalPlayer() );
+        const bool                   bRemoteSeat  = bHuman && director.getLocalPlayer() != 0;
+        const bool                   bCanFocus    = pRig != nullptr && pLocalPlayer != nullptr;
         if ( bRemoteSeat && bCanFocus )
             pRig->setFocusPoint( manager.getWorldOrigin().toLocal( float3{ pLocalPlayer->_startPosition._x, 0.0f, pLocalPlayer->_startPosition._z } ) );
         if ( bHuman )

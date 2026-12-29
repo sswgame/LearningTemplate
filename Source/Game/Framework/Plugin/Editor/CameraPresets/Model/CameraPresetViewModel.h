@@ -24,15 +24,6 @@ namespace sw
 
 namespace sw::editor
 {
-    /** @brief 뷰포트 자유 카메라에 놓을 자리입니다(뷰포트 요 · 피치 규약 — 시선 = (-sin 요 cos 피치, -sin 피치, -cos 요 cos 피치)). */
-    struct CameraPresetViewportPose
-    {
-        float3  _position{};
-        float32 _yaw{ 0.0f };
-        float32 _pitch{ 0.0f };
-        float32 _fieldOfViewY{ 0.0f };
-    };
-
     /**
      * @class CameraPresetViewModel
      * @brief 카메라 프리셋 창의 상태와 명령입니다. 파일 머리말 참고.
@@ -40,6 +31,15 @@ namespace sw::editor
     class CameraPresetViewModel final : public CatalogRuntimeEditModel<CameraPresetCatalog>
     {
     public:
+        /** @brief 뷰포트 자유 카메라에 놓을 자리입니다(뷰포트 요 · 피치 규약 — 시선 = (-sin 요 cos 피치, -sin 피치, -cos 요 cos 피치)). */
+        struct ViewportPose
+        {
+            float3  _position{};
+            float32 _yaw{ 0.0f };
+            float32 _pitch{ 0.0f };
+            float32 _fieldOfViewY{ 0.0f };
+        };
+
         /** @brief 대상 요의 기본값(도)입니다 — 대상이 +Z 를 본다. */
         static constexpr float32 kDefaultTargetYawDegrees = 0.0f;
 
@@ -67,7 +67,7 @@ namespace sw::editor
          * @param imageSize 뷰포트 이미지 크기(픽셀). 높이가 1 이하면 화면 비율은 대상 기본값이다.
          * @return 이번에 놓아야 하면 true 이고 @p outPose 를 씁니다.
          */
-        [[nodiscard]] bool takeViewportPose( const float2& imageSize, CameraPresetViewportPose& outPose );
+        [[nodiscard]] bool takeViewportPose( const float2& imageSize, ViewportPose& outPose );
 
         /**
          * @brief 고른 프리셋의 `<View>` 수 칸 @p attribute(`CameraViewDef` 의 `_distance` · `_pitch` · `_yaw` 속성 이름)에 @p value 를 적습니다. `<View>` 가 없으면 더한다.

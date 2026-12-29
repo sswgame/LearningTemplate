@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    BankAccount::BankAccount( const BankRules& terms )
+    BankAccount::BankAccount( const Rules& terms )
         : _terms{ terms }
         , _savings{ 0 }
         , _debt{ 0 }

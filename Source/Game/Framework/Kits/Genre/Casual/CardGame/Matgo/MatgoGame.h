@@ -49,28 +49,28 @@ namespace sw
         Cho,      ///< 초단(4, 5, 7월)
     };
 
-    /** @brief 화투 한 장의 속성입니다. */
-    struct HwatuCardInfo
-    {
-        uint8       _month{ 0 };
-        uint8       _piValue{ 0 }; ///< 피 장수로 세는 값이다(피 1, 쌍피 2, 그 밖 0)
-        HwatuType   _type{ HwatuType::Pi };
-        HwatuRibbon _ribbon{ HwatuRibbon::None };
-        uint8       _bGodori{ SW_FALSE };        ///< 고도리 새이다(2, 4, 8월 열끗)
-        uint8       _bRainGwang{ SW_FALSE };     ///< 비광이다(12월 광)
-        uint8       _bSeptemberYeol{ SW_FALSE }; ///< 국진 열끗이다. 설정에 따라 쌍피로 센다
-    };
-
     /** @brief 화투 덱입니다. 상태가 없습니다. */
     struct SW_KIT_API HwatuDeck
     {
+        /** @brief 화투 한 장의 속성입니다. */
+        struct CardInfo
+        {
+            uint8       _month{ 0 };
+            uint8       _piValue{ 0 }; ///< 피 장수로 세는 값이다(피 1, 쌍피 2, 그 밖 0)
+            HwatuType   _type{ HwatuType::Pi };
+            HwatuRibbon _ribbon{ HwatuRibbon::None };
+            uint8       _bGodori{ SW_FALSE };        ///< 고도리 새이다(2, 4, 8월 열끗)
+            uint8       _bRainGwang{ SW_FALSE };     ///< 비광이다(12월 광)
+            uint8       _bSeptemberYeol{ SW_FALSE }; ///< 국진 열끗이다. 설정에 따라 쌍피로 센다
+        };
+
         static constexpr int32 kCardCount  = 48;
         static constexpr int32 kMonthCount = 12;
 
         /** @brief 48장을 번호 순으로 채웁니다(섞지 않습니다). */
         static void makeDeck( CardPile& outPile );
         /** @brief 카드 번호의 속성을 반환합니다. 범위 밖이면 빈 속성(월 0)을 반환합니다. */
-        static const HwatuCardInfo& getInfo( uint16 cardID );
+        static const CardInfo& getInfo( uint16 cardID );
         /** @brief 덱(`makeDeck`)의 카드인지 반환합니다. 번호, 종류, 월이 덱의 정의와 모두 같아야 합니다. */
         static bool isDeckCard( const Card& card );
 
@@ -130,22 +130,6 @@ namespace sw
         static MatgoRules makeMatgo() { return MatgoRules{}; }
     };
 
-    /** @brief 먹은 패의 점수 내역입니다. */
-    struct HwatuScore
-    {
-        int32 _gwang{ 0 };
-        int32 _godori{ 0 };
-        int32 _dan{ 0 }; ///< 홍단, 청단, 초단의 합이다
-        int32 _yeol{ 0 };
-        int32 _tti{ 0 };
-        int32 _pi{ 0 };
-        int32 _total{ 0 };
-        int32 _gwangCount{ 0 };
-        int32 _yeolCount{ 0 };
-        int32 _ttiCount{ 0 };
-        int32 _piCount{ 0 }; ///< 쌍피는 2장으로 센다
-    };
-
     /** @brief 판의 단계입니다. */
     ENUM()
     enum class MatgoPhase : uint8
@@ -162,32 +146,6 @@ namespace sw
         Play = 0, ///< `_cardID` 는 낼 패이고, `_targetID` 는 같은 월 바닥 두 장 중 먹을 패이다(없으면 센 것을 먹는다)
         Go,
         Stop,
-    };
-
-    /** @brief 판에서 일어난 일을 알리는 이벤트입니다. */
-    struct MatgoEvent
-    {
-        ENUM()
-        enum class Type : uint8
-        {
-            Played = 0, ///< `_cardID` 가 낸 패이다
-            Flipped,    ///< `_cardID` 가 뒤집은 패이다
-            Captured,   ///< 먹은 패 한 장마다 `_cardID` 로 알린다
-            Ppeok,
-            Jjok,
-            Ttadak,
-            PpeokEaten,
-            Sweep,
-            PiStolen,     ///< `_player` 가 뺏은 쪽, `_value` 가 뺏긴 쪽이고, `_cardID` 가 뺏은 패이다
-            GoStopChoice, ///< `_value` 는 점수이다
-            Go,           ///< `_value` 는 고 횟수이다
-            Stop,         ///< `_value` 는 받을 점수이다(진 사람 한 명당이고, 고스톱이면 첫 패자 기준이다)
-            Nagari,
-        };
-        optional<int32> _player{};
-        int32           _value{ 0 };
-        uint16          _cardID{ Card::kNoCard };
-        Type            _type{ Type::Played };
     };
 
     /** @brief 한 사람의 패입니다. 고 횟수의 상한(손패 수)은 설정이 정해 `MatgoGame::serializeState` 가 본다. */
@@ -214,6 +172,22 @@ namespace sw
     class SW_KIT_API MatgoGame
     {
     public:
+        /** @brief 먹은 패의 점수 내역입니다. */
+        struct Score
+        {
+            int32 _gwang{ 0 };
+            int32 _godori{ 0 };
+            int32 _dan{ 0 }; ///< 홍단, 청단, 초단의 합이다
+            int32 _yeol{ 0 };
+            int32 _tti{ 0 };
+            int32 _pi{ 0 };
+            int32 _total{ 0 };
+            int32 _gwangCount{ 0 };
+            int32 _yeolCount{ 0 };
+            int32 _ttiCount{ 0 };
+            int32 _piCount{ 0 }; ///< 쌍피는 2장으로 센다
+        };
+
         REFLECT_BODY();
 
         MatgoGame();
@@ -242,9 +216,35 @@ namespace sw
         int32              getWinner() const { return _winner; }
         const MatgoPlayer& getPlayer( int32 player ) const { return _listPlayer[static_cast<size_t>( player )]; }
         const CardPile&    getFloor() const { return _floor; }
-        HwatuScore         computePlayerScore( int32 player ) const { return computeScore( getPlayer( player )._captured, _settings ); }
+        Score              computePlayerScore( int32 player ) const { return computeScore( getPlayer( player )._captured, _settings ); }
 
     private:
+        /** @brief 판에서 일어난 일을 알리는 이벤트입니다. */
+        struct Event
+        {
+            ENUM()
+            enum class Type : uint8
+            {
+                Played = 0, ///< `_cardID` 가 낸 패이다
+                Flipped,    ///< `_cardID` 가 뒤집은 패이다
+                Captured,   ///< 먹은 패 한 장마다 `_cardID` 로 알린다
+                Ppeok,
+                Jjok,
+                Ttadak,
+                PpeokEaten,
+                Sweep,
+                PiStolen,     ///< `_player` 가 뺏은 쪽, `_value` 가 뺏긴 쪽이고, `_cardID` 가 뺏은 패이다
+                GoStopChoice, ///< `_value` 는 점수이다
+                Go,           ///< `_value` 는 고 횟수이다
+                Stop,         ///< `_value` 는 받을 점수이다(진 사람 한 명당이고, 고스톱이면 첫 패자 기준이다)
+                Nagari,
+            };
+            optional<int32> _player{};
+            int32           _value{ 0 };
+            uint16          _cardID{ Card::kNoCard };
+            Type            _type{ Type::Played };
+        };
+
         void resolveCard( int32 player, const Card& card, uint16 targetID );
         void captureCard( int32 player, const Card& card );
         void captureFloorCard( int32 player, uint16 cardID );
@@ -259,12 +259,12 @@ namespace sw
         /** @brief 스톱을 선언합니다. @p player 가 이기고 판이 끝납니다. */
         [[nodiscard]] bool declareStop( int32 player );
         /** @brief 먹은 패의 점수를 계산합니다. 상태가 없습니다. */
-        static HwatuScore computeScore( const CardPile& captured, const MatgoRules& settings );
-        int32             getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
+        static Score computeScore( const CardPile& captured, const MatgoRules& settings );
+        int32        getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
 
     private:
         PROPERTY( NoSave )
-        NotificationBuffer<MatgoEvent> _eventBuffer;
+        NotificationBuffer<Event> _eventBuffer;
         PROPERTY( NoSave )
         MatgoRules _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
         PROPERTY( RuntimeState, Min = 0 )

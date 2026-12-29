@@ -52,7 +52,7 @@ namespace sw
     /** @brief 카트 경기의 고정 걸음 수입니다. 경기 시각 · 랩 · 첫 결승과 차마다의 이어진 시간(역주행 · 아이템 든 시간)을 센다. */
     using KartStepCount = StepCount<KartStepTag>;
 
-    /** @brief 고스트 한 걸음(`KartGhostFrame::_buttons`)의 버튼 비트입니다. 파일에 싣는 값이라 자리를 바꾸지 않습니다. */
+    /** @brief 고스트 한 걸음(`KartGhost::Frame::_buttons`)의 버튼 비트입니다. 파일에 싣는 값이라 자리를 바꾸지 않습니다. */
     ENUM( Flags )
     enum class KartGhostButton : uint8
     {
@@ -63,21 +63,6 @@ namespace sw
         UseItem = 1u << 3
     };
 
-    /** @brief 한 걸음의 양자화한 입력입니다. */
-    struct KartGhostFrame
-    {
-        int8            _throttle{ 0 }; ///< -127..127 이 -1..1 에 대응한다
-        int8            _steer{ 0 };
-        KartGhostButton _buttons{ KartGhostButton::None };
-    };
-
-    /** @brief 입력에서 나오지 않는 부스트(출발 · 슬립스트림 · 맞닿음 · 아이템) 하나입니다. `_frame` 걸음의 차를 움직이기 전에 겁니다. */
-    struct KartGhostBoost
-    {
-        int32    _frame{ 0 };
-        Duration _duration{};
-    };
-
     /**
      * @class KartGhost
      * @brief 한 번의 주행 기록입니다. 출발 위치, 방향, 걸음 크기와 걸음마다의 입력을 가집니다.
@@ -85,13 +70,28 @@ namespace sw
     class SW_KIT_API KartGhost
     {
     public:
+        /** @brief 한 걸음의 양자화한 입력입니다. */
+        struct Frame
+        {
+            int8            _throttle{ 0 }; ///< -127..127 이 -1..1 에 대응한다
+            int8            _steer{ 0 };
+            KartGhostButton _buttons{ KartGhostButton::None };
+        };
+
+        /** @brief 입력에서 나오지 않는 부스트(출발 · 슬립스트림 · 맞닿음 · 아이템) 하나입니다. `_frame` 걸음의 차를 움직이기 전에 겁니다. */
+        struct Boost
+        {
+            int32    _frame{ 0 };
+            Duration _duration{};
+        };
+
         static constexpr StateFormatDesc kFormat{ "KGHT" };
         /** @brief 읽어 받는 가장 작은 걸음 크기(초)입니다. 경기 설정 `KartRaceRules::_step` 의 Min 과 같다. 더 작으면 재생의 `FixedStepTimer::consume` 가 한 프레임에 수십억 걸음을 돈다. */
         static constexpr float32 kMinStep = 0.001f;
 
         KartGhost();
 
-        static KinematicVehicleInput decodeInput( const KartGhostFrame& frame );
+        static KinematicVehicleInput decodeInput( const Frame& frame );
         /** @brief 기록했다가 되돌린 것과 똑같은 입력을 반환합니다. 기록하는 차는 이 입력으로 달립니다. */
         static KinematicVehicleInput quantizeInput( const KinematicVehicleInput& input ) { return decodeInput( encodeInput( input ) ); }
 
@@ -107,30 +107,30 @@ namespace sw
         /** @brief 바이트를 읽습니다. 형식이 다르거나 잘렸거나 걸음 크기(`kMinStep` 아래) · 기록이 범위 밖이면 false 를 반환하고 상태는 그대로입니다. */
         [[nodiscard]] bool deserialize( const uint8* pData, int32 byteCount );
 
-        const vector<KartGhostFrame>& getFrames() const { return _listFrame; }
-        const vector<KartGhostBoost>& getBoostList() const { return _listBoost; }
-        int32                         getFrameCount() const { return static_cast<int32>( _listFrame.size() ); }
-        const float3&                 getStartPosition() const { return _startPosition; }
-        float32                       getStartYaw() const { return _startYaw; }
-        float32                       getStep() const { return _step; }
-        float32                       getFinishTime() const { return _finishTime; }
+        const vector<Frame>& getFrames() const { return _listFrame; }
+        const vector<Boost>& getBoostList() const { return _listBoost; }
+        int32                getFrameCount() const { return static_cast<int32>( _listFrame.size() ); }
+        const float3&        getStartPosition() const { return _startPosition; }
+        float32              getStartYaw() const { return _startYaw; }
+        float32              getStep() const { return _step; }
+        float32              getFinishTime() const { return _finishTime; }
 
     private:
         friend struct KartGhostTestAccess; ///< 테스트만 비공개 멤버를 본다
 
-        static KartGhostFrame encodeInput( const KinematicVehicleInput& input, bool bUseItem = false );
+        static Frame encodeInput( const KinematicVehicleInput& input, bool bUseItem = false );
         /** @brief 프레임 하나를 씁니다. 축이 -127..127 밖이면(-128) 아무것도 쓰지 않고 false 입니다. */
-        [[nodiscard]] static bool writeFrame( BitWriter& writer, const KartGhostFrame& frame );
+        [[nodiscard]] static bool writeFrame( BitWriter& writer, const Frame& frame );
         /** @brief 프레임 하나를 읽습니다. 비트가 모자라거나 축이 범위 밖이면 false 입니다. */
-        [[nodiscard]] static bool readFrame( BitReader& reader, KartGhostFrame& outFrame );
+        [[nodiscard]] static bool readFrame( BitReader& reader, Frame& outFrame );
 
     private:
-        vector<KartGhostFrame> _listFrame;
-        vector<KartGhostBoost> _listBoost; ///< `_frame` 순서다
-        float3                 _startPosition;
-        float32                _startYaw;
-        float32                _step;
-        float32                _finishTime; ///< 0 이면 끝까지 달리지 않은 기록이다
+        vector<Frame> _listFrame;
+        vector<Boost> _listBoost; ///< `_frame` 순서다
+        float3        _startPosition;
+        float32       _startYaw;
+        float32       _step;
+        float32       _finishTime; ///< 0 이면 끝까지 달리지 않은 기록이다
     };
 
     /**
@@ -250,55 +250,6 @@ namespace sw
         uint8                 _bGuardItem{ SW_FALSE }; ///< 누르고 있는 동안 든 아이템을 뒤에 끌어 다음 맞음을 막는다
     };
 
-    /** @brief 차 한 대의 경기 상태입니다. */
-    struct KartRacer
-    {
-        KinematicVehicleMotor    _motor{};
-        KartAIDriver             _ai{};
-        KinematicVehicleSettings _baseSettings{};
-        KartRacerInput           _input{};
-        vector<uint64>           _listLapStepCount{}; ///< 마친 바퀴마다 걸린 걸음 수(초는 `KartRace::toSeconds`)
-        hashed_string            _itemID{};           ///< 들고 있는 아이템이다(비어 있으면 없다)
-        float3                   _previousPosition{};
-        float32                  _distance{ 0.0f }; ///< 중심선 거리
-        float32                  _progress{ 0.0f }; ///< 순위 진행값
-        KartStepCount            _lapStartStep{};
-        optional<float32>        _bestLapTime{}; ///< 마친 바퀴가 없으면 비어 있다
-        optional<float32>        _finishTime{};  ///< 결승 전이거나 들어오지 못했으면(남은 차를 순위대로 끝냄) 비어 있다
-        Countdown                _spinTime{};    ///< 남아 있으면 맞아서 도는 중이다(조작 불가)
-        Countdown                _shieldTime{};
-        optional<KartStepCount>  _wrongWaySince{};      ///< 이어서 거꾸로 달리기 시작한 걸음. 앞으로 달리거나 멈추면 비운다
-        optional<KartStepCount>  _itemTakenStep{};      ///< 지금 든 아이템을 받은 걸음(빈 손이면 비어 있다)
-        float32                  _speedScale{ 1.0f };   ///< 러버밴딩 배율
-        float32                  _draftTime{ 0.0f };    ///< 앞차 뒤에 이어서 붙어 있는 시간
-        float32                  _throttleTime{ 0.0f }; ///< 카운트다운 중 가속을 이어서 누른 시간
-        int32                    _slipstreamCount{ 0 }; ///< 뒤 바람 부스트를 받은 횟수
-        int32                    _startBoostCount{ 0 }; ///< 출발 부스트를 받은 횟수(0 또는 1)
-        int32                    _spinBoostCount{ 0 };  ///< 반중력 구간에서 맞닿아 부스트를 받은 횟수
-        float32                  _coinScale{ 1.0f };    ///< 코인이 올린 최고 속도 배율
-        int32                    _coinCount{ 0 };
-        int32                    _lastCoin{ constant::invalid_index::kInt32 };
-        int32                    _guardCount{ 0 };     ///< 끌던 아이템으로 맞음을 막은 횟수
-        int32                    _lap{ 0 };            ///< 지금 바퀴이다(0 은 출발선 전)
-        int32                    _nextCheckpoint{ 0 }; ///< 이번 바퀴에 지난 체크포인트 수
-        int32                    _place{ 0 };
-        int32                    _finishPlace{ 0 };  ///< 확정 순위이다(0 은 아직 정해지지 않음)
-        int32                    _balloonCount{ 0 }; ///< 배틀에서 남은 풍선(레이스는 0)
-        int32                    _lastBoostPad{ constant::invalid_index::kInt32 };
-        uint8                    _bAI{ SW_FALSE };
-        uint8                    _bFinished{ SW_FALSE };
-        uint8                    _bWrongWay{ SW_FALSE };
-        uint8                    _bEliminated{ SW_FALSE }; ///< 탈락 경주 · 배틀에서 떨어졌다(`_bFinished` 도 켠다, 기록은 없다)
-
-        /** @brief 러버밴딩 배율 `_speedScale` 을 기본 설정의 최고 속도에 걸어 모터에 넣습니다. */
-        void applySpeedScale()
-        {
-            KinematicVehicleSettings settings = _baseSettings;
-            settings._maxSpeed *= _speedScale * _coinScale;
-            _motor.setSettings( settings );
-        }
-    };
-
     /** @brief `KartRaceEvent` 의 종류입니다(`KartRaceEvent::Type`). 사건별 소리 표(`EnumArray`)의 키라 리플렉션합니다. */
     ENUM()
     enum class KartRaceEventType : uint8
@@ -356,6 +307,55 @@ namespace sw
         friend class KartProjectileQuery;
 
     public:
+        /** @brief 차 한 대의 경기 상태입니다. */
+        struct Racer
+        {
+            KinematicVehicleMotor    _motor{};
+            KartAIDriver             _ai{};
+            KinematicVehicleSettings _baseSettings{};
+            KartRacerInput           _input{};
+            vector<uint64>           _listLapStepCount{}; ///< 마친 바퀴마다 걸린 걸음 수(초는 `KartRace::toSeconds`)
+            hashed_string            _itemID{};           ///< 들고 있는 아이템이다(비어 있으면 없다)
+            float3                   _previousPosition{};
+            float32                  _distance{ 0.0f }; ///< 중심선 거리
+            float32                  _progress{ 0.0f }; ///< 순위 진행값
+            KartStepCount            _lapStartStep{};
+            optional<float32>        _bestLapTime{}; ///< 마친 바퀴가 없으면 비어 있다
+            optional<float32>        _finishTime{};  ///< 결승 전이거나 들어오지 못했으면(남은 차를 순위대로 끝냄) 비어 있다
+            Countdown                _spinTime{};    ///< 남아 있으면 맞아서 도는 중이다(조작 불가)
+            Countdown                _shieldTime{};
+            optional<KartStepCount>  _wrongWaySince{};      ///< 이어서 거꾸로 달리기 시작한 걸음. 앞으로 달리거나 멈추면 비운다
+            optional<KartStepCount>  _itemTakenStep{};      ///< 지금 든 아이템을 받은 걸음(빈 손이면 비어 있다)
+            float32                  _speedScale{ 1.0f };   ///< 러버밴딩 배율
+            float32                  _draftTime{ 0.0f };    ///< 앞차 뒤에 이어서 붙어 있는 시간
+            float32                  _throttleTime{ 0.0f }; ///< 카운트다운 중 가속을 이어서 누른 시간
+            int32                    _slipstreamCount{ 0 }; ///< 뒤 바람 부스트를 받은 횟수
+            int32                    _startBoostCount{ 0 }; ///< 출발 부스트를 받은 횟수(0 또는 1)
+            int32                    _spinBoostCount{ 0 };  ///< 반중력 구간에서 맞닿아 부스트를 받은 횟수
+            float32                  _coinScale{ 1.0f };    ///< 코인이 올린 최고 속도 배율
+            int32                    _coinCount{ 0 };
+            int32                    _lastCoin{ constant::invalid_index::kInt32 };
+            int32                    _guardCount{ 0 };     ///< 끌던 아이템으로 맞음을 막은 횟수
+            int32                    _lap{ 0 };            ///< 지금 바퀴이다(0 은 출발선 전)
+            int32                    _nextCheckpoint{ 0 }; ///< 이번 바퀴에 지난 체크포인트 수
+            int32                    _place{ 0 };
+            int32                    _finishPlace{ 0 };  ///< 확정 순위이다(0 은 아직 정해지지 않음)
+            int32                    _balloonCount{ 0 }; ///< 배틀에서 남은 풍선(레이스는 0)
+            int32                    _lastBoostPad{ constant::invalid_index::kInt32 };
+            uint8                    _bAI{ SW_FALSE };
+            uint8                    _bFinished{ SW_FALSE };
+            uint8                    _bWrongWay{ SW_FALSE };
+            uint8                    _bEliminated{ SW_FALSE }; ///< 탈락 경주 · 배틀에서 떨어졌다(`_bFinished` 도 켠다, 기록은 없다)
+
+            /** @brief 러버밴딩 배율 `_speedScale` 을 기본 설정의 최고 속도에 걸어 모터에 넣습니다. */
+            void applySpeedScale()
+            {
+                KinematicVehicleSettings settings = _baseSettings;
+                settings._maxSpeed *= _speedScale * _coinScale;
+                _motor.setSettings( settings );
+            }
+        };
+
         REFLECT_BODY();
 
         KartRace();
@@ -369,7 +369,7 @@ namespace sw
          */
         [[nodiscard]] bool initialize( const KartRaceRules& settings, const KartTrack& track, const ItemCatalog* pItemCatalog, const KartItemCatalog* pRankTableCatalog,
                                        const ProjectileCatalog* pProjectileCatalog );
-        /** @brief 차를 추가하고 차 번호를 반환합니다(`Waiting` 단계에서만 가능합니다). 대기 단계가 아니거나 트랙이 없으면 이유를 돌려줍니다. 반환한 `KartRacer` 포인터는 다음 `addRacer` 까지만 유효합니다. */
+        /** @brief 차를 추가하고 차 번호를 반환합니다(`Waiting` 단계에서만 가능합니다). 대기 단계가 아니거나 트랙이 없으면 이유를 돌려줍니다. 반환한 `Racer` 포인터는 다음 `addRacer` 까지만 유효합니다. */
         [[nodiscard]] expected<int32> addRacer( const KinematicVehicleSettings& vehicleSettings, bool bAI );
         /** @brief 차 @p racer 를 누가 모는지 바꿉니다(@p bAI 면 AI). 경기 중에도 바꿀 수 있고, 같으면 아무것도 하지 않습니다. */
         void setRacerAIControlled( int32 racer, bool bAI );
@@ -412,10 +412,10 @@ namespace sw
         /** @brief 풍선 배틀이면 true 입니다(`KartRaceRules::_balloonCount`). */
         bool isBattle() const { return _settings._balloonCount > 0; }
         /** @brief 순위가 확정된 차 수입니다(결승한 차, 시한에 끝낸 차, 탈락한 차). */
-        int32            getFinishedCount() const { return _finishedCount + _eliminatedCount; }
-        const KartRacer* findRacer( int32 racer ) const;
+        int32        getFinishedCount() const { return _finishedCount + _eliminatedCount; }
+        const Racer* findRacer( int32 racer ) const;
         /** @brief 사람이 막기를 누른 채 뒤에 끌 수 있는 아이템(바나나 · 초록 껍질 · 빨간 껍질)을 들고 있으면 true 입니다. */
-        bool isGuarding( const KartRacer& kart ) const;
+        bool isGuarding( const Racer& kart ) const;
         /** @brief 날아가거나 놓인 아이템입니다(공통 발사체. 운동 값은 아이템의 탄 정의이고, 정의 id 는 반응을 찾는 아이템 id 다). 평면(XZ)에서 돌고 높이는 트랙을 따른다. */
         const vector<ProjectileState>& getProjectiles() const { return _projectiles.getProjectiles(); }
         bool                           isItemBoxActive( int32 boxIndex ) const;
@@ -446,17 +446,17 @@ namespace sw
         void finishLap( int32 racer );
         void finishRacer( int32 racer );
         /** @brief 차가 마친 탈락 단계 수입니다(출발선을 넘기 전에는 0 보다 작다). */
-        int32 computeKnockoutStage( const KartRacer& kart ) const;
+        int32 computeKnockoutStage( const Racer& kart ) const;
         /** @brief 단계 @p completedStage 를 남을 차만큼 마쳤으면 뒤에 처진 차를 탈락시킵니다. */
         void applyKnockout( int32 completedStage );
         /** @brief 차를 남은 순위의 꼴찌로 빼냅니다(탈락 경주에서 처진 차 · 배틀에서 풍선을 다 잃은 차). */
         void    eliminateRacer( int32 racer );
-        float32 computeProgress( const KartRacer& kart ) const;
+        float32 computeProgress( const Racer& kart ) const;
         void    updateItemBoxes( StepSeconds step );
         /** @brief 반중력 구간에서 맞닿은 두 차에 부스트를 겁니다(구간의 `_spinBoost`). 부스트 중인 차는 건너뛰어 맞닿아 있어도 한 번만 겁니다. */
         void updateSpinBoost();
         /** @brief 차에 부스트를 겁니다. 기록하는 차면 고스트에도 적습니다. 입력과 부스트 패드 밖의 부스트는 모두 이 함수를 지납니다. */
-        void boostKart( KartRacer& kart, Duration duration );
+        void boostKart( Racer& kart, Duration duration );
         void updateProjectiles( float32 deltaTime );
         /** @brief 1등 공격이 터집니다. 범위는 탄의 폭발 반지름(`ProjectileState::_blastRadius`)이고 맞은 차의 반응은 @p item 입니다. */
         void explode( const ProjectileState& projectile, const KartItemFragment& item );
@@ -474,7 +474,7 @@ namespace sw
         void updateSlipstream( StepSeconds step );
         void resolveRaceEnd();
         void pushEvent( KartRaceEvent::Type type, optional<int32> racer, optional<int32> other, int32 value, float32 time );
-        /** @brief 걸음 수 @p steps 를 초로 바꿉니다(경기의 고정 걸음). 랩 기록(`KartRacer::_listLapStepCount`)을 화면에 낼 때 쓴다. */
+        /** @brief 걸음 수 @p steps 를 초로 바꿉니다(경기의 고정 걸음). 랩 기록(`Racer::_listLapStepCount`)을 화면에 낼 때 쓴다. */
         /** @brief 들고 있는 아이템을 씁니다. 없거나, 경기 중이 아니거나, 이미 들어온 차면 false 를 반환합니다. */
         [[nodiscard]] bool useItem( int32 racer );
         /** @brief 아이템 @p itemID 에 맞습니다(게임 쪽 함정과 테스트용). 반응은 @p def 이고 알림에는 @p itemID 를 싣습니다. 방어막이 막으면 false 를 반환합니다. */
@@ -490,7 +490,7 @@ namespace sw
     private:
         /// 차마다 Runtime 형식(KinematicVehicleMotor · KartAIDriver)과 트랙에 묶인 검사(체크포인트 수)를 가져 손 본문이 싣는다. 차 수는 설정이 정한다(expect).
         PROPERTY( CustomSave )
-        vector<KartRacer> _listRacer;
+        vector<Racer> _listRacer;
         PROPERTY( NoSave )
         NotificationBuffer<KartRaceEvent> _eventBuffer;
         PROPERTY( NoSave )

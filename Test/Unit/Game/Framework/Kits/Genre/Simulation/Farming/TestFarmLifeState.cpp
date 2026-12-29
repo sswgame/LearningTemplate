@@ -144,7 +144,7 @@ SW_TEST_CASE( FarmLifeTest, PeekedOreMatchesTheBrokenRock )
         const optional<hashed_string> ore = state.peekOre( data._life, 1, 7 );
         SW_REQUIRE_TRUE( ore.has_value() );
         SW_EXPECT_EQUAL( state._rocksBroken, rock );
-        const optional<FarmRockHit> hit = state.hitRock( data._life, 1, 7 );
+        const optional<FarmLifeState::RockHit> hit = state.hitRock( data._life, 1, 7 );
         SW_REQUIRE_TRUE( hit.has_value() );
         SW_EXPECT_TRUE( hit->_ore == *ore );
     }

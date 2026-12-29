@@ -154,7 +154,7 @@ namespace sw
 
     void BattleSoldierComponent::applyHit( float32 damage, BattleSoldierComponent* pAttacker )
     {
-        const HealthDamageResult result = _health.applyDamage( damage );
+        const HealthStateMachine::DamageResult result = _health.applyDamage( damage );
         if ( result._bDied )
             die( pAttacker );
         else if ( result._bDowned )
@@ -270,10 +270,10 @@ namespace sw
         }
 
         RespawnContext context;
-        context._pListSpawnPoint            = &listPoint;
-        context._pHealth                    = &_health;
-        context._team                       = _team;
-        const optional<RespawnResult> spawn = _respawn.update( stepTime, context );
+        context._pListSpawnPoint                  = &listPoint;
+        context._pHealth                          = &_health;
+        context._team                             = _team;
+        const optional<RespawnFlow::Result> spawn = _respawn.update( stepTime, context );
         if ( spawn.has_value() == false )
             return;
         setPosition( spawn->_position );

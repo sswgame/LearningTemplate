@@ -100,12 +100,12 @@ namespace sw::editor
 
     private:
         /** @brief 고른 보드의 문서 원소입니다. 보드를 고르지 않았거나 사라졌으면 nullptr 입니다. */
-        const LeaderboardBoardRow* findSelectedBoard() const;
-        void                       select( ItemType type, uint32 item );
+        const LeaderboardEditModel::BoardRow* findSelectedBoard() const;
+        void                                  select( ItemType type, uint32 item );
         /** @brief 갈래 하나의 목록입니다. 누른 항목을 고른다. */
         void drawItems( ItemType type );
-        void drawBoard( const LeaderboardBoardRow& row );
-        void drawSeason( const LeaderboardBoardRow& row, uint32 season );
+        void drawBoard( const LeaderboardEditModel::BoardRow& row );
+        void drawSeason( const LeaderboardEditModel::BoardRow& row, uint32 season );
         void drawAchievement();
         /** @brief 단추를 그리고, 눌렸으면 이번 프레임에 넘길 명령으로 적습니다. */
         void drawCommandButton( DetailCommand command, const utf8* pLabel, uint32 season = 0, uint32 tier = 0 );
@@ -148,7 +148,7 @@ namespace sw::editor
     {
     }
 
-    const LeaderboardBoardRow* LeaderboardPanel::findSelectedBoard() const
+    const LeaderboardEditModel::BoardRow* LeaderboardPanel::findSelectedBoard() const
     {
         const bool bFound = _selectedType == ItemType::Board && _selectedItem < getBoardCount();
         return bFound ? &_model.getBoardRows()[_selectedItem] : nullptr;
@@ -156,7 +156,7 @@ namespace sw::editor
 
     bool LeaderboardPanel::tryGetSeasonCount( float32& outValue ) const
     {
-        const LeaderboardBoardRow* pBoard = findSelectedBoard();
+        const LeaderboardEditModel::BoardRow* pBoard = findSelectedBoard();
         if ( pBoard == nullptr )
             return false;
         outValue = static_cast<float32>( pBoard->_listSeason.size() );
@@ -165,7 +165,7 @@ namespace sw::editor
 
     bool LeaderboardPanel::tryGetRewardCount( float32& outValue ) const
     {
-        const LeaderboardBoardRow* pBoard = findSelectedBoard();
+        const LeaderboardEditModel::BoardRow* pBoard = findSelectedBoard();
         if ( pBoard == nullptr )
             return false;
         size_t count = 0;
@@ -179,8 +179,8 @@ namespace sw::editor
 
     bool LeaderboardPanel::tryGetFirstRewardAmount( float32& outValue ) const
     {
-        const LeaderboardBoardRow* pBoard  = findSelectedBoard();
-        const bool                 bSeason = pBoard != nullptr && pBoard->_listSeason.empty() == false;
+        const LeaderboardEditModel::BoardRow* pBoard  = findSelectedBoard();
+        const bool                            bSeason = pBoard != nullptr && pBoard->_listSeason.empty() == false;
         if ( bSeason == false || pBoard->_listSeason.front()._listRewardElement.empty() )
             return false;
         outValue = static_cast<float32>( _model.getCatalog().getBoards()[_selectedItem]._listSeason.front()._listRewardTier.front()._amount );
@@ -242,8 +242,8 @@ namespace sw::editor
     {
         if ( drawLoadFailure() )
             return;
-        const LeaderboardBoardRow* pBoard       = findSelectedBoard();
-        const bool                 bAchievement = _selectedType == ItemType::Achievement && _selectedItem < getAchievementCount();
+        const LeaderboardEditModel::BoardRow* pBoard       = findSelectedBoard();
+        const bool                            bAchievement = _selectedType == ItemType::Achievement && _selectedItem < getAchievementCount();
         if ( pBoard != nullptr )
             drawBoard( *pBoard );
         else if ( bAchievement )
@@ -262,7 +262,7 @@ namespace sw::editor
         _commandTier   = tier;
     }
 
-    void LeaderboardPanel::drawBoard( const LeaderboardBoardRow& row )
+    void LeaderboardPanel::drawBoard( const LeaderboardEditModel::BoardRow& row )
     {
         const LeaderboardDef& board = _model.getCatalog().getBoards()[_selectedItem];
         ImGui::TextUnformatted( board._boardID.c_str() );
@@ -286,7 +286,7 @@ namespace sw::editor
         EditorAutomationTags::record( "leaderboard.addSeason" );
     }
 
-    void LeaderboardPanel::drawSeason( const LeaderboardBoardRow& row, uint32 season )
+    void LeaderboardPanel::drawSeason( const LeaderboardEditModel::BoardRow& row, uint32 season )
     {
         const LeaderboardSeasonRow& seasonRow = row._listSeason[season];
         const LeaderboardSeason&    def       = _model.getCatalog().getBoards()[_selectedItem]._listSeason[season];

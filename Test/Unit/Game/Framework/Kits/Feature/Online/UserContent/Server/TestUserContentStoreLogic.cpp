@@ -308,7 +308,7 @@ SW_TEST_CASE( UserContentStoreLogicTest, ReportedMarkersExpire )
     SW_EXPECT_EQUAL( 1, database.countRecords( UserContentStoreLogicTestAccess::getReportedExpiryTable() ) );
 
     ServiceTTLRule        rule = UserContentStoreLogic::makeReportedTTLRule( 90 * kDay );
-    ServiceTTLSweepReport swept;
+    ServiceTTLRule::SweepReport swept;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNow + 89 * kDay, 100, 100, swept ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, database.countRecords( UserContentStoreLogic::getReportedTable() ) );
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNow + 91 * kDay, 100, 100, swept ) == ServiceStoreResult::Ok );

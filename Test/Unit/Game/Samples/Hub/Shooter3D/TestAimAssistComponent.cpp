@@ -20,9 +20,9 @@ namespace
         return { LockOnCandidate{ float3{ 1.0f, 0.0f, 10.0f }, 1, 0.0f, bFirstVisible }, LockOnCandidate{ float3{ -2.0f, 0.0f, 10.0f }, 2, 0.0f, SW_TRUE } };
     }
 
-    AimAssistFrame makeFrame( float32 step, bool bGamepad )
+    AimAssistComponent::Frame makeFrame( float32 step, bool bGamepad )
     {
-        AimAssistFrame frame;
+        AimAssistComponent::Frame frame;
         frame._step     = step;
         frame._bAim  = true;
         frame._bGamepad = bGamepad;
@@ -48,7 +48,7 @@ SW_TEST_CASE( AimAssistComponentTest, PicksCenterAndPullsGamepadOnly )
     const float2 whole = pAssist->update( makeFrame( 1.0f, true ), makeCandidates() );
     SW_EXPECT_NEAR( kFirstYaw, whole._x, 0.001f ); // 남은 각을 넘지 않는다
 
-    AimAssistFrame lowered = makeFrame( 0.01f, true );
+    AimAssistComponent::Frame lowered = makeFrame( 0.01f, true );
     lowered._bAim       = false;
     const float2 released  = pAssist->update( lowered, makeCandidates() );
     SW_EXPECT_FALSE( pAssist->hasTarget() );
@@ -62,13 +62,13 @@ SW_TEST_CASE( AimAssistComponentTest, SwitchesReleasesAndStopsAtCover )
     AimAssistComponent* const pAssist = manager.createGameObject( hashed_string( "Player" ) )->addComponent<AimAssistComponent>();
     (void)pAssist->update( makeFrame( 0.01f, true ), makeCandidates() );
 
-    AimAssistFrame left   = makeFrame( 0.01f, true );
+    AimAssistComponent::Frame left = makeFrame( 0.01f, true );
     left._switchDirection = -1;
     const float2 toLeft   = pAssist->update( left, makeCandidates() );
     SW_EXPECT_EQUAL( uint64( 2 ), pAssist->getTarget() );
     SW_EXPECT_TRUE( toLeft._x < 0.0f );
 
-    AimAssistFrame right   = makeFrame( 0.01f, true );
+    AimAssistComponent::Frame right = makeFrame( 0.01f, true );
     right._switchDirection = 1;
     (void)pAssist->update( right, makeCandidates() );
     SW_EXPECT_EQUAL( uint64( 1 ), pAssist->getTarget() );
@@ -77,7 +77,7 @@ SW_TEST_CASE( AimAssistComponentTest, SwitchesReleasesAndStopsAtCover )
     SW_EXPECT_EQUAL( uint64( 1 ), pAssist->getTarget() );
     SW_EXPECT_NEAR( 0.0f, covered._x, 0.0001f );
 
-    AimAssistFrame back = makeFrame( 0.01f, true );
+    AimAssistComponent::Frame back = makeFrame( 0.01f, true );
     back._yaw           = 3.14f;
     (void)pAssist->update( back, makeCandidates() );
     SW_EXPECT_FALSE( pAssist->hasTarget() );

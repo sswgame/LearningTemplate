@@ -90,8 +90,8 @@ namespace sw
         };
     } // namespace
 
-    FCMPushProvider::FCMPushProvider( FCMPushSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
-        : _tokenSource{ std::move( settings._credentials ), FCMPushSettings::kScope, pSecurity, pHTTPClient, settings._requestTimeout }
+    FCMPushProvider::FCMPushProvider( Settings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
+        : _tokenSource{ std::move( settings._credentials ), Settings::kScope, pSecurity, pHTTPClient, settings._requestTimeout }
         , _sendURL{ std::move( settings._sendURL ) }
         , _listWaiting{}
         , _pHTTPClient{ pHTTPClient }

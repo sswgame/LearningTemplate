@@ -131,27 +131,6 @@ namespace sw
     };
 
     /**
-     * @brief 미리보기가 길마다 쥐는 일시 상태입니다. 길이 들고 미리보기(`ISplineRoadPreview`)만 읽고 쓴다.
-     * @details 창구 구현 쪽 표에 두면 가변 정적 상태가 되어 길 컴포넌트에 둔다. 배포에서는 쓰이지 않는 16 바이트다.
-     */
-    struct SplineRoadPreviewState
-    {
-        /** @brief 짓지 못한 까닭입니다. 까닭마다 한 번 알린다 — 깃발 하나를 함께 쓰면 앞 까닭을 알린 뒤 다른 까닭이 묻혔다. */
-        ENUM()
-        enum class Problem : uint8
-        {
-            None,
-            SplineMissing, ///< 같은 오브젝트에 스플라인이 없다
-            ShapeUnusable, ///< 곡선 · 폭 · 간격 · 뱅크 점으로 메시를 짓지 못한다
-        };
-
-        uint32                  _lastRevision{ 0 };                ///< 마지막으로 지은 스플라인 곡선 번호
-        const TerrainComponent* _pLayerTerrain{ nullptr };         ///< 레이어를 넣은 지형(같은지만 견준다 — 읽지 않는다)
-        uint32                  _layerTerrainGeneration{ 0 };      ///< 레이어를 넣을 때 그 지형의 높이장 세대(다시 읽기 · 해상도 바꾸기를 안다)
-        Problem                 _reportedProblem{ Problem::None }; ///< 마지막으로 알린 까닭(지으면 None)
-    };
-
-    /**
      * @class SplineRoadComponent
      * @brief 파일 머리말 참고. 같은 오브젝트에 `SplineComponent` 가 있어야 합니다.
      */
@@ -159,6 +138,27 @@ namespace sw
     class SW_GAME_API SplineRoadComponent : public Component
     {
     public:
+        /**
+         * @brief 미리보기가 길마다 쥐는 일시 상태입니다. 길이 들고 미리보기(`ISplineRoadPreview`)만 읽고 쓴다.
+         * @details 창구 구현 쪽 표에 두면 가변 정적 상태가 되어 길 컴포넌트에 둔다. 배포에서는 쓰이지 않는 16 바이트다.
+         */
+        struct PreviewState
+        {
+            /** @brief 짓지 못한 까닭입니다. 까닭마다 한 번 알린다 — 깃발 하나를 함께 쓰면 앞 까닭을 알린 뒤 다른 까닭이 묻혔다. */
+            ENUM()
+            enum class Problem : uint8
+            {
+                None,
+                SplineMissing, ///< 같은 오브젝트에 스플라인이 없다
+                ShapeUnusable, ///< 곡선 · 폭 · 간격 · 뱅크 점으로 메시를 짓지 못한다
+            };
+
+            uint32                  _lastRevision{ 0 };                ///< 마지막으로 지은 스플라인 곡선 번호
+            const TerrainComponent* _pLayerTerrain{ nullptr };         ///< 레이어를 넣은 지형(같은지만 견준다 — 읽지 않는다)
+            uint32                  _layerTerrainGeneration{ 0 };      ///< 레이어를 넣을 때 그 지형의 높이장 세대(다시 읽기 · 해상도 바꾸기를 안다)
+            Problem                 _reportedProblem{ Problem::None }; ///< 마지막으로 알린 까닭(지으면 None)
+        };
+
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( SplineRoadComponent );
 
@@ -181,7 +181,7 @@ namespace sw
         /** @brief 구운 메시에서 이 길의 구간 이름 앞말입니다. 길 전체는 이 이름, 슬롯 k 는 `<앞말>_slot<k>` 입니다. */
         const hashed_string& getBakedSection() const { return _bakedSection; }
         /** @brief 미리보기의 일시 상태입니다(`ISplineRoadPreview` 구현만 쓴다). */
-        SplineRoadPreviewState& getPreviewState() { return _previewState; }
+        PreviewState& getPreviewState() { return _previewState; }
 
     protected:
         /** @brief 미리보기가 덮던 지형에서 이 길의 높이 레이어를 뺍니다(원래 땅이 돌아온다). */
@@ -202,7 +202,7 @@ namespace sw
         hashed_string _bakedSection{};
 
         PROPERTY( NoSave )
-        SplineRoadPreviewState _previewState;
+        PreviewState _previewState;
         PROPERTY( Category = "Terrain", DisplayName = "Flatten Terrain", Tooltip = "Flatten the terrain under the road to the road height (non-destructive: the original heights are kept)" )
         uint8 _bFlattenTerrain : 1;
         PROPERTY( NoSave )

@@ -51,44 +51,6 @@ namespace sw
     };
 
     /**
-     * @class ServiceStoreFunctionJob
-     * @brief 람다 둘로 선 저장 왕복입니다. `ServiceStoreTracker::submit` 만 만듭니다.
-     */
-    template <typename TRun, typename TComplete>
-    class ServiceStoreFunctionJob final : public ServiceStoreJob
-    {
-    public:
-        using RunResult = std::invoke_result_t<TRun&, IServiceStoreConnection&>;
-        using Result    = std::conditional_t<std::is_void_v<RunResult>, ServiceStoreNoResult, RunResult>;
-
-        ServiceStoreFunctionJob( ServiceStoreTracker& tracker, ServiceStoreJobMode mode, TRun run, TComplete complete )
-            : ServiceStoreJob{ mode }
-            , _run{ std::move( run ) }
-            , _complete{ std::move( complete ) }
-            , _result{}
-            , _pTracker{ &tracker }
-        {
-        }
-
-        void complete() override;
-
-    private:
-        void run( ServiceReadSetConnection& connection ) override
-        {
-            if constexpr ( std::is_void_v<RunResult> )
-                _run( connection );
-            else
-                _result = _run( connection );
-        }
-
-    private:
-        TRun                 _run;
-        TComplete            _complete;
-        Result               _result;
-        ServiceStoreTracker* _pTracker;
-    };
-
-    /**
      * @class ServiceStoreTracker
      * @brief 서비스 하나가 저장소에 맡긴 일의 앞입니다. 서비스의 틱 스레드에서만 씁니다.
      * @details 완료 람다가 불리기 직전에 수를 줄인다 — 완료가 새 일을 맡기거나 `isIdle` 을 물어도 맞는다.
@@ -153,7 +115,7 @@ namespace sw
             { return isIdle(); } );
         }
 
-        /** @brief 맡긴 일 하나의 완료가 불리기 직전입니다. `ServiceStoreFunctionJob::complete` 만 부릅니다. */
+        /** @brief 맡긴 일 하나의 완료가 불리기 직전입니다. `FunctionJob::complete` 만 부릅니다. */
         void recordFinished()
         {
             SW_ASSERT( _openCount > 0 );
@@ -161,6 +123,44 @@ namespace sw
         }
 
     private:
+        /**
+         * @class FunctionJob
+         * @brief 람다 둘로 선 저장 왕복입니다. `ServiceStoreTracker::submit` 만 만듭니다.
+         */
+        template <typename TRun, typename TComplete>
+        class FunctionJob final : public ServiceStoreJob
+        {
+        public:
+            using RunResult = std::invoke_result_t<TRun&, IServiceStoreConnection&>;
+            using Result    = std::conditional_t<std::is_void_v<RunResult>, ServiceStoreNoResult, RunResult>;
+
+            FunctionJob( ServiceStoreTracker& tracker, ServiceStoreJobMode mode, TRun run, TComplete complete )
+                : ServiceStoreJob{ mode }
+                , _run{ std::move( run ) }
+                , _complete{ std::move( complete ) }
+                , _result{}
+                , _pTracker{ &tracker }
+            {
+            }
+
+            void complete() override;
+
+        private:
+            void run( ServiceReadSetConnection& connection ) override
+            {
+                if constexpr ( std::is_void_v<RunResult> )
+                    _run( connection );
+                else
+                    _result = _run( connection );
+            }
+
+        private:
+            TRun                 _run;
+            TComplete            _complete;
+            Result               _result;
+            ServiceStoreTracker* _pTracker;
+        };
+
         template <typename TRun, typename TComplete>
         void submitJob( ServiceStoreJobMode mode, TRun&& run, TComplete&& complete )
         {
@@ -169,7 +169,7 @@ namespace sw
                 return;
             ++_openCount;
             _pStore->submit(
-                make_unique<ServiceStoreFunctionJob<std::decay_t<TRun>, std::decay_t<TComplete>>>( *this, mode, std::forward<TRun>( run ), std::forward<TComplete>( complete ) ) );
+                make_unique<FunctionJob<std::decay_t<TRun>, std::decay_t<TComplete>>>( *this, mode, std::forward<TRun>( run ), std::forward<TComplete>( complete ) ) );
         }
 
     private:
@@ -178,7 +178,7 @@ namespace sw
     };
 
     template <typename TRun, typename TComplete>
-    void ServiceStoreFunctionJob<TRun, TComplete>::complete()
+    void ServiceStoreTracker::FunctionJob<TRun, TComplete>::complete()
     {
         _pTracker->recordFinished();
         if constexpr ( std::is_void_v<RunResult> )

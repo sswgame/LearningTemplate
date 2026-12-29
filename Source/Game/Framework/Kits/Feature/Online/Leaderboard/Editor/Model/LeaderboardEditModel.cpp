@@ -59,7 +59,7 @@ namespace sw::editor
         for ( size_t boardIndex = 0; bMatched && boardIndex < listBoardElement.size(); ++boardIndex )
         {
             const vector<LeaderboardSeason>& listSeason = listBoard[boardIndex]._listSeason;
-            LeaderboardBoardRow&             board      = _listBoard.emplace_back();
+            BoardRow&                        board      = _listBoard.emplace_back();
             board._element                              = listBoardElement[boardIndex];
             collectChildren( board._element, seasonName, listSeasonElement );
             bMatched = matchRuntimeCount( listSeasonElement.size(), listSeason.size() );
@@ -84,7 +84,7 @@ namespace sw::editor
         const bool bLeaveSeason = name == XMLFields::getFieldAttributeName( &LeaderboardDef::_reset ) && StringUtil::equals( text, Internal::kSeasonReset, TextCase::IgnoreCase ) == false;
         if ( bLeaveSeason )
         {
-            for ( const LeaderboardBoardRow& board : _listBoard )
+            for ( const BoardRow& board : _listBoard )
             {
                 if ( board._element != element || board._listSeason.empty() )
                     continue;

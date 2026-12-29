@@ -95,7 +95,7 @@ namespace sw::editor
         _bViewportDirty = SW_TRUE;
     }
 
-    bool CameraPresetViewModel::takeViewportPose( const float2& imageSize, CameraPresetViewportPose& outPose )
+    bool CameraPresetViewModel::takeViewportPose( const float2& imageSize, ViewportPose& outPose )
     {
         const CameraPresetDef* pPreset = findSelectedPreset();
         if ( _bViewportDirty == false || pPreset == nullptr )

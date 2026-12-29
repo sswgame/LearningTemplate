@@ -79,16 +79,16 @@ namespace sw
             /** @brief 값이 없으면 NaN 이라 어떤 비교도 참이 아니다 — 없는 키를 0 으로 보지 않는다(있는지는 `hasBlackboard` 로 묻는다). */
             static float64 readBlackboard( const GameplayContext& context, const ConditionNameParams& args )
             {
-                const Blackboard*      pBlackboard = context.find<BlackboardContextKey>();
-                const BlackboardValue* pValue      = pBlackboard != nullptr ? pBlackboard->findValue( args._name ) : nullptr;
-                const bool             bSet        = pValue != nullptr && pValue->isSet();
+                const Blackboard*        pBlackboard = context.find<BlackboardContextKey>();
+                const Blackboard::Value* pValue      = pBlackboard != nullptr ? pBlackboard->findValue( args._name ) : nullptr;
+                const bool               bSet        = pValue != nullptr && pValue->isSet();
                 return bSet ? static_cast<float64>( pValue->computeNumeric() ) : std::numeric_limits<float64>::quiet_NaN();
             }
 
             static bool hasBlackboard( const GameplayContext& context, const ConditionNameParams& args )
             {
-                const Blackboard*      pBlackboard = context.find<BlackboardContextKey>();
-                const BlackboardValue* pValue      = pBlackboard != nullptr ? pBlackboard->findValue( args._name ) : nullptr;
+                const Blackboard*        pBlackboard = context.find<BlackboardContextKey>();
+                const Blackboard::Value* pValue      = pBlackboard != nullptr ? pBlackboard->findValue( args._name ) : nullptr;
                 return pValue != nullptr && pValue->isSet();
             }
 
@@ -120,8 +120,8 @@ namespace sw
 
             static ActionResult runAddBlackboard( ActionContext& context, const BlackboardAddParams& params )
             {
-                Blackboard*            pBlackboard = context._world.find<BlackboardWriteContextKey>();
-                const BlackboardValue* pCurrent    = pBlackboard != nullptr ? pBlackboard->findValue( params._key ) : nullptr;
+                Blackboard*              pBlackboard = context._world.find<BlackboardWriteContextKey>();
+                const Blackboard::Value* pCurrent    = pBlackboard != nullptr ? pBlackboard->findValue( params._key ) : nullptr;
                 if ( pCurrent == nullptr || pCurrent->_type == BlackboardValueType::None )
                     return ActionResult::Failed;
                 return pBlackboard->setNumberByName( params._key, pCurrent->computeNumeric() + params._value ) ? ActionResult::Succeeded : ActionResult::Failed;
@@ -155,7 +155,7 @@ namespace sw
             {
                 if ( validateKey( blackboard, name, BlackboardValueType::None, treeName ) == false )
                     return false;
-                if ( BlackboardValue::isNumberType( blackboard.getDeclaredType( name ) ) )
+                if ( Blackboard::Value::isNumberType( blackboard.getDeclaredType( name ) ) )
                     return true;
                 SW_LOG_ERROR_ID( "BehaviorTree.BlackboardKeyType", "behavior tree '%#' needs blackboard key '%#' to be a number (float, int or bool)", treeName, name.c_str() );
                 return false;
@@ -173,8 +173,8 @@ namespace sw
                 BlackboardValueType firstType = BlackboardValueType::None;
                 for ( uint32 index = 0; index < keys._keyParamCount; ++index )
                 {
-                    const BlackboardKeyParam& field = keys._pKeyParams[index];
-                    const hashed_string&      name  = field._pRead( pParams );
+                    const BlackboardActionKeys::KeyParam& field = keys._pKeyParams[index];
+                    const hashed_string&                  name  = field._pRead( pParams );
                     switch ( field._need )
                     {
                         case BlackboardKeyRequirement::Any:
@@ -208,11 +208,11 @@ namespace sw
     SW_GAME_ACTION( BlackboardClear, "blackboard.clear", BlackboardClearParams, &BehaviorTreeInternal::runClearBlackboard );
     SW_GAME_ACTION( BlackboardAdd, "blackboard.add", BlackboardAddParams, &BehaviorTreeInternal::runAddBlackboard );
     SW_GAME_ACTION( BlackboardCopy, "blackboard.copy", BlackboardCopyParams, &BehaviorTreeInternal::runCopyBlackboard );
-    SW_GAME_BLACKBOARD_ACTION_KEYS( BlackboardSet, "blackboard.set", BlackboardSetParams, BlackboardKeyParam::make<BlackboardSetParams, &BlackboardSetParams::_key>( BlackboardKeyRequirement::Number ) );
-    SW_GAME_BLACKBOARD_ACTION_KEYS( BlackboardClear, "blackboard.clear", BlackboardClearParams, BlackboardKeyParam::make<BlackboardClearParams, &BlackboardClearParams::_key>( BlackboardKeyRequirement::Any ) );
-    SW_GAME_BLACKBOARD_ACTION_KEYS( BlackboardAdd, "blackboard.add", BlackboardAddParams, BlackboardKeyParam::make<BlackboardAddParams, &BlackboardAddParams::_key>( BlackboardKeyRequirement::Number ) );
-    SW_GAME_BLACKBOARD_ACTION_KEYS( BlackboardCopy, "blackboard.copy", BlackboardCopyParams, BlackboardKeyParam::make<BlackboardCopyParams, &BlackboardCopyParams::_from>( BlackboardKeyRequirement::Any ),
-                                    BlackboardKeyParam::make<BlackboardCopyParams, &BlackboardCopyParams::_to>( BlackboardKeyRequirement::SameTypeAsFirst ) );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( BlackboardSet, "blackboard.set", BlackboardSetParams, BlackboardActionKeys::KeyParam::make<BlackboardSetParams, &BlackboardSetParams::_key>( BlackboardKeyRequirement::Number ) );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( BlackboardClear, "blackboard.clear", BlackboardClearParams, BlackboardActionKeys::KeyParam::make<BlackboardClearParams, &BlackboardClearParams::_key>( BlackboardKeyRequirement::Any ) );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( BlackboardAdd, "blackboard.add", BlackboardAddParams, BlackboardActionKeys::KeyParam::make<BlackboardAddParams, &BlackboardAddParams::_key>( BlackboardKeyRequirement::Number ) );
+    SW_GAME_BLACKBOARD_ACTION_KEYS( BlackboardCopy, "blackboard.copy", BlackboardCopyParams, BlackboardActionKeys::KeyParam::make<BlackboardCopyParams, &BlackboardCopyParams::_from>( BlackboardKeyRequirement::Any ),
+                                    BlackboardActionKeys::KeyParam::make<BlackboardCopyParams, &BlackboardCopyParams::_to>( BlackboardKeyRequirement::SameTypeAsFirst ) );
     SW_DEFINE_LOCKED_REGISTRATION_LIST( BlackboardActionKeys::getEntries, const BlackboardActionKeys, "BlackboardActionKeys", RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
     // ------------------------------------------------------------------------------
@@ -226,10 +226,10 @@ namespace sw
     expected<int32> BehaviorTree::addNode( optional<int32> parent, BehaviorNodeType type, const utf8* pName )
     {
         if ( parent.has_value() == false && _listNode.empty() == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "a behavior tree has one root" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "a behavior tree has one root" } );
         const bool bParentMissing = parent.has_value() && ( *parent < 0 || *parent >= static_cast<int32>( _listNode.size() ) );
         if ( bParentMissing )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the parent node does not exist" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the parent node does not exist" } );
         const int32  index = static_cast<int32>( _listNode.size() );
         BehaviorNode node;
         node._type   = type;
@@ -291,7 +291,7 @@ namespace sw
     expected<int32> BehaviorTree::addTimedNode( optional<int32> parent, BehaviorNodeType type, Duration duration )
     {
         if ( BehaviorTreeInternal::isTimedType( type ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the node type has no duration" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the node type has no duration" } );
         const expected<int32> index = addNode( parent, type, EnumNameCache::getEnumName( type ) );
         if ( index.has_value() )
             _listNode[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
@@ -508,7 +508,7 @@ namespace sw
         }
     }
 
-    void BehaviorTreeRunner::captureState( BehaviorTreeRunnerState& outState ) const
+    void BehaviorTreeRunner::captureState( State& outState ) const
     {
         outState._listCursor        = _listCursor;
         outState._listTimer         = _listTimer;
@@ -523,9 +523,9 @@ namespace sw
         outState._tickCount         = _tickCount;
     }
 
-    bool BehaviorTreeRunner::restoreState( const BehaviorTreeRunnerState& state )
+    bool BehaviorTreeRunner::restoreState( const State& state )
     {
-        // 목록 길이는 서로 같다(`BehaviorTreeRunnerState::serializeState` 가 읽을 때 봤다) — 하나만 노드 수와 견준다.
+        // 목록 길이는 서로 같다(`State::serializeState` 가 읽을 때 봤다) — 하나만 노드 수와 견준다.
         const size_t nodeCount    = _pTree != nullptr ? static_cast<size_t>( _pTree->getNodeCount() ) : 0;
         const bool   bSizesDiffer = state._listActive.size() != nodeCount || state._listCursor.size() != nodeCount;
         if ( state.isStarted() && bSizesDiffer )
@@ -553,7 +553,7 @@ namespace sw
         return true;
     }
 
-    void BehaviorTreeRunnerState::serializeState( StateIO& io )
+    void BehaviorTreeRunner::State::serializeState( StateIO& io )
     {
         io.list( _listCursor );
         io.list( _listTimer );

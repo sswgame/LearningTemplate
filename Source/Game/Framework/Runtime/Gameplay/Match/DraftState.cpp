@@ -6,7 +6,7 @@
 
 namespace sw
 {
-    bool DraftRules::parseTurns( string_view text )
+    bool DraftState::Rules::parseTurns( string_view text )
     {
         _listTurn.clear();
         size_t index = 0;
@@ -26,13 +26,13 @@ namespace sw
                 _listTurn.clear();
                 return false;
             }
-            _listTurn.push_back( DraftTurn{ text[index + 1] - '0', text[index] == 'b' } );
+            _listTurn.push_back( Turn{ text[index + 1] - '0', text[index] == 'b' } );
             index += 2;
         }
         return true;
     }
 
-    bool DraftState::start( const DraftRules& rules, const vector<hashed_string>& listPool, uint32 seed )
+    bool DraftState::start( const Rules& rules, const vector<hashed_string>& listPool, uint32 seed )
     {
         const bool bHasSeats = rules._teamCount > 0 && rules._seatsPerTeam > 0;
         if ( bHasSeats == false || rules._turnDuration <= Duration::zero() )
@@ -41,7 +41,7 @@ namespace sw
         if ( rules._bBlind == false )
         {
             vector<int32> listPickCount( static_cast<size_t>( rules._teamCount ), 0 );
-            for ( const DraftTurn& turn : rules._listTurn )
+            for ( const Turn& turn : rules._listTurn )
             {
                 if ( turn._team < 0 || turn._team >= rules._teamCount )
                     return false;
@@ -85,7 +85,7 @@ namespace sw
         return true;
     }
 
-    const DraftTurn* DraftState::findTurn() const
+    const DraftState::Turn* DraftState::findTurn() const
     {
         const bool bStarted = _rules._bBlind == false && _listTeamPick.empty() == false;
         if ( bStarted == false || isPicked() )
@@ -95,13 +95,13 @@ namespace sw
 
     int32 DraftState::findTurnSeat() const
     {
-        const DraftTurn* const pTurn = findTurn();
+        const Turn* const pTurn = findTurn();
         if ( pTurn == nullptr )
             return kNoSeat;
         int32 earlier = 0;
         for ( int32 index = 0; index < _turnIndex; ++index )
         {
-            const DraftTurn& turn = _rules._listTurn[static_cast<size_t>( index )];
+            const Turn& turn = _rules._listTurn[static_cast<size_t>( index )];
             earlier += turn._team == pTurn->_team && turn._bBan == pTurn->_bBan ? 1 : 0;
         }
         return earlier % _rules._seatsPerTeam;
@@ -113,7 +113,7 @@ namespace sw
             return DraftResult::Finished;
         if ( team < 0 || team >= static_cast<int32>( _listTeamPick.size() ) )
             return DraftResult::NotYourTurn;
-        const DraftTurn* pTurn = findTurn();
+        const Turn* pTurn = findTurn();
         if ( pTurn != nullptr && pTurn->_team != team )
             return DraftResult::NotYourTurn;
         if ( _rules._bBlind && countFilledSeats( team ) >= _rules._seatsPerTeam )
@@ -154,7 +154,7 @@ namespace sw
             }
             return;
         }
-        const DraftTurn turn = _rules._listTurn[static_cast<size_t>( _turnIndex )];
+        const Turn turn = _rules._listTurn[static_cast<size_t>( _turnIndex )];
         if ( turn._bBan == false ) // 시간이 다 된 금지는 건너뛴다
             addPick( turn._team, chooseRandom( turn._team ) );
         advanceTurn();

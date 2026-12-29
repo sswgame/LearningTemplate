@@ -57,7 +57,7 @@ namespace sw
         PROPERTY( NoSave )
         HubMatchNetSession _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
         PROPERTY( NoSave )
-        vector<HubSeaCrewInput> _listCrewInput; ///< 서버: 이번 걸음에 꺼낸 선원 조작
+        vector<HubMatchNetSession::RemoteSeaInput> _listCrewInput; ///< 서버: 이번 걸음에 꺼낸 선원 조작
         PROPERTY( NoSave )
         vector<int32> _listConnection; ///< 서버: 이번 상태를 받을 연결
         PROPERTY( NoSave )
@@ -106,7 +106,7 @@ namespace sw
             return;
         }
         _session.takeSeaInputs( _listCrewInput );
-        for ( const HubSeaCrewInput& remote : _listCrewInput )
+        for ( const HubMatchNetSession::RemoteSeaInput& remote : _listCrewInput )
         {
             if ( remote._bLeft == SW_TRUE )
                 releaseCrew( remote._connection );

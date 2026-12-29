@@ -200,11 +200,11 @@ namespace sw
          * @details 채널마다 첫 기록 하나로 채널을 찾고 마지막 기록 하나로 날짜를 정한 뒤, 그 채널의 마지막 키 뒤로 건너뛴다(채널 수만큼 읽는다).
          *          날짜가 마지막 기록이라 줄은 채널 기록이 다 지워질 때까지 남는다.
          */
-        class ChatWhisperParticipantBackfillStep final : public IServiceBackfillStep
+        class ChatWhisperParticipantBackfillStep final : public ServiceBackfillRecord::IStep
         {
         public:
             [[nodiscard]] ServiceStoreResult runPage( IServiceStoreConnection& connection, string_view cursor, int32 maxCount, ServiceTransaction& inoutTransaction,
-                                                      ServiceBackfillPage& outPage ) override
+                                                      ServiceBackfillRecord::IStep::Page& outPage ) override
             {
                 const string           whisperPrefix = ChatChannelID::makeWhisperPrefix();
                 string                 next( cursor );
@@ -398,8 +398,8 @@ namespace sw
                 report._created    = now;
                 // 같은 신고자가 같은 메시지를 다시 내면(응답을 잃은 재시도 포함) 열린 신고를 하나 더 쌓지 않고 Ok 로 답한다. 메시지 id 를 멱등 키로 신고와 같은 트랜잭션에 넣는다.
                 // 키 아래 64 비트는 서버 id 를 32 비트로 보고(서버가 낸 id 와 같은 약속) 순번과 합친다. 겹쳐도 그 신고자 자기 신고만 하나로 접힌다. 속도 창은 이미 셌다.
-                const NetIdempotencyKey        messageID{ static_cast<uint64>( request._sent.count() ), ( request._serverID << 32 ) | request._sequence };
-                const ServiceIdempotentRequest idempotent{ reporterID, ChatLogicInternal::kReportScope, messageID, Hasher{}.add( request._channelID, TextCase::Exact ).finish() };
+                const NetIdempotencyKey                     messageID{ static_cast<uint64>( request._sent.count() ), ( request._serverID << 32 ) | request._sequence };
+                const ServiceIdempotency::IdempotentRequest idempotent{ reporterID, ChatLogicInternal::kReportScope, messageID, Hasher{}.add( request._channelID, TextCase::Exact ).finish() };
                 return ServiceCommitRunner::run<ChatServiceResult>( connection, "Chat.Report", [&]( ServiceCommitAttempt& attempt ) -> optional<ChatServiceResult>
                 {
                     vector<uint8>            listReply;
@@ -472,7 +472,7 @@ namespace sw
         shutdown();
     }
 
-    bool ChatLogic::initialize( const ChatLogicDependencies& dependencies, const ChatLogicDesc& settings )
+    bool ChatLogic::initialize( const Dependencies& dependencies, const Desc& settings )
     {
         const bool bDependenciesSet = dependencies._pStore != nullptr && dependencies._pDirectory != nullptr && dependencies._pScheduler != nullptr;
         if ( bDependenciesSet == false )
@@ -542,7 +542,7 @@ namespace sw
         _mapChannelToMember.clear();
         _listHistoryQueue.clear();
         _participantBackfill.shutdown();
-        _dependencies = ChatLogicDependencies{};
+        _dependencies = Dependencies{};
         _store.linkStore( nullptr );
     }
 

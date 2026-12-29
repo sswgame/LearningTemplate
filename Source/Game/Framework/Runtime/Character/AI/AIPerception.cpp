@@ -114,7 +114,7 @@ namespace sw
             return; // 링크가 없거나 모두 닫힌 씬은 후보마다 경로를 찾을 까닭이 없다
         for ( AIStimulus& stimulus : _listCandidate )
         {
-            const optional<SceneLinkPath> path = SceneLinkComponent::findShortestPath( manager, eyePosition, stimulus.getPosition() );
+            const optional<SceneLinkComponent::Path> path = SceneLinkComponent::findShortestPath( manager, eyePosition, stimulus.getPosition() );
             if ( path.has_value() )
                 stimulus = AIStimulus::makeThroughLink( stimulus, path->_apparentPosition, path->_entryPoint );
         }

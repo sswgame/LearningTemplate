@@ -113,7 +113,7 @@ namespace sw
         // 협동 파티의 표식은 남의 컴포넌트를 읽으므로 틱 뒤에서 견준다
         context.deferPostTickOnComponent( *this, []( MarkComponent& component, GameObjectManager& manager )
         { component.refreshTeamMarks( manager ); } );
-        const bool bFollowsOwn  = VectorUtil::findIf( _board.getMarks(), []( const Mark& mark )
+        const bool bFollowsOwn  = VectorUtil::findIf( _board.getMarks(), []( const PingBoard::Mark& mark )
         { return mark._target.isValid(); } ) != nullptr;
         const bool bFollowsTeam = VectorUtil::findIf( _listTeamMark, []( const CoopPing& mark )
         { return mark._target.isValid(); } ) != nullptr;
@@ -184,7 +184,7 @@ namespace sw
 
     bool MarkComponent::hasTargetMark( const GameObjectHandle& target ) const
     {
-        const auto isTarget = [target]( const Mark& mark )
+        const auto isTarget = [target]( const PingBoard::Mark& mark )
         { return mark._target == target; };
         return VectorUtil::findIf( _board.getMarks(), isTarget ) != nullptr || VectorUtil::findIf( _sentBoard.getMarks(), isTarget ) != nullptr;
     }
@@ -207,7 +207,7 @@ namespace sw
         if ( pGroup != nullptr && GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, manager ) )
         {
             vector<CoopPing> listOwn;
-            for ( const Mark& mark : _board.getMarks() )
+            for ( const PingBoard::Mark& mark : _board.getMarks() )
             {
                 listOwn.push_back( CoopPing{ mark._position, mark._type, mark._target } );
             }
@@ -351,7 +351,7 @@ namespace sw
     string MarkComponent::describeTypes() const
     {
         StringBuilder<constant::buffer::kMax256> builder;
-        for ( const Mark& mark : _board.getMarks() )
+        for ( const PingBoard::Mark& mark : _board.getMarks() )
         {
             builder.appendFormat( "%#%#", builder.view().empty() ? "" : ",", EnumNameCache::getEnumName( mark._type ) );
         }
@@ -392,7 +392,7 @@ namespace sw
     {
         destroyMarkers( manager );
         // `followTargets` 가 번호로 짝짓으므로 자기 표식을 먼저 둔다
-        for ( const Mark& mark : _board.getMarks() )
+        for ( const PingBoard::Mark& mark : _board.getMarks() )
         {
             createMarker( manager, mark._type, mark._position );
             outlineTarget( manager, mark._type, mark._target );

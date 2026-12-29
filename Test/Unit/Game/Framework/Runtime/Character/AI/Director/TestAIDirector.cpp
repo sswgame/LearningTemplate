@@ -330,7 +330,7 @@ SW_TEST_CASE( AIDirectorPoolTest, BlockMaskNamesEveryReason )
     SW_EXPECT_EQUAL( AIDirectorBlockReason::Weight, AIDirectorTestAccess::computeBlockMask( director, 9, 0 ) ); // 없는 풀
     SW_EXPECT_EQUAL( AIDirectorBlockReason::Weight, AIDirectorTestAccess::computeBlockMask( director, 0, 99 ) );
 
-    AIDirectorContext context;
+    AIDirector::Context context;
     context._listAreaTag.push_back( hashed_string( "Forest" ) );
     director.setContext( context );
     SW_EXPECT_EQUAL( AIDirectorBlockReason::None, AIDirectorTestAccess::computeBlockMask( director, 0, 7 ) );

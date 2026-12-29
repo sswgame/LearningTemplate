@@ -217,7 +217,7 @@ namespace sw
         }
         // 어둠은 매 프레임 조금씩 깎이므로 이벤트를 내지 않는다(환각 시작과 끝만 알린다).
         // 깎이는 동안(0 에 붙어 있어도)에는 차지 않고 회복 지연을 다시 센다.
-        NeedEnvironment environment{};
+        NeedSet::Environment environment{};
         environment.set( SurvivalHorrorSessionInternal::getDarknessName(), bInDarkness && _bFlashlightOn == SW_FALSE ? 1.0f : 0.0f );
         _needs.advance( _needCatalog, deltaTime, environment );
         _battery.update( frameTime );

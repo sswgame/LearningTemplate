@@ -5,7 +5,7 @@
  *          창구의 거래(팔기 · 사기 · 만들기 · 의뢰)는 보관함을 쓰므로 기지에서만 된다. 새로 더한 것은 그 사이의 잠금과 정산뿐이다:
  *          `deploy` 뒤에는 `take` · `store` 가 거절되고(출격 중에 주운 것을 탈출 없이 보관함에 넣지 못한다), `settle` 이 가방과 낀 장비를 통째로 보관함으로 옮기거나(탈출) 비운다(쓰러짐 · 시간 초과).
  *          끼고 벗기(`equip` · `unequip`)는 가방과 장비 칸 사이라 보관함을 거치지 않고, 그래서 출격 중에도 된다.
- *          계정(`ExtractionRaidAccount` — 보관함 · 돈 · 의뢰)만 진행 파일로 남는다. 가방과 낀 장비는 파일에 없어서 출격 중에 꺼진 판의 것은 잃은 것이다(타르코프류의 출격 장비).
+ *          계정(`ExtractionRaidStash::Account` — 보관함 · 돈 · 의뢰)만 진행 파일로 남는다. 가방과 낀 장비는 파일에 없어서 출격 중에 꺼진 판의 것은 잃은 것이다(타르코프류의 출격 장비).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -75,18 +75,6 @@ namespace sw
         void record( const ItemCatalog& items, const hashed_string& itemID, int32 count, bool bKept );
     };
 
-    /** @brief 판을 넘어 남는 것 — 진행 파일 하나입니다. 셋을 한 파일에 써서 물건만 팔리거나 돈만 느는 틈이 없다. */
-    struct SW_KIT_API ExtractionRaidAccount
-    {
-        static constexpr StateFormatDesc kStateFormat{ "XRAC" };
-
-        StorageVault _vault;
-        Wallet       _wallet{};
-        QuestLog     _quests; ///< 의뢰
-
-        SW_DECLARE_STATE_IO();
-    };
-
     /**
      * @class ExtractionRaidStash
      * @brief 계정 하나(보관함 · 돈 · 의뢰)와 출격 가방 하나, 장비 칸입니다. 아이템 · 의뢰 카탈로그는 빌리므로 이 객체보다 오래 살아야 합니다.
@@ -94,6 +82,18 @@ namespace sw
     class SW_KIT_API ExtractionRaidStash
     {
     public:
+        /** @brief 판을 넘어 남는 것 — 진행 파일 하나입니다. 셋을 한 파일에 써서 물건만 팔리거나 돈만 느는 틈이 없다. */
+        struct SW_KIT_API Account
+        {
+            static constexpr StateFormatDesc kStateFormat{ "XRAC" };
+
+            StorageVault _vault;
+            Wallet       _wallet{};
+            QuestLog     _quests; ///< 의뢰
+
+            SW_DECLARE_STATE_IO();
+        };
+
         /** @brief @p quests 는 창구의 의뢰입니다. 의뢰가 없는 판은 빈 카탈로그다. */
         ExtractionRaidStash( const ItemCatalog& items, const ExtractionRaidRules& rules, const QuestCatalog& quests = QuestCatalog::getEmpty() );
 
@@ -136,13 +136,13 @@ namespace sw
         [[nodiscard]] ExtractionRaidSettlement settle( bool bExtracted );
 
         /** @brief 진행 파일에 남기는 계정입니다(디렉터가 `PlayerStatsSubsystem::saveProgress` · `resetProgress` 에 넘긴다). */
-        const ExtractionRaidAccount& getAccount() const { return _account; }
-        const Wallet&                getWallet() const { return _account._wallet; }
-        const QuestLog&              getQuests() const { return _account._quests; }
-        const Inventory&             getVaultTab() const { return _account._vault.getTab( 0 ); }
-        const Inventory&             getBag() const { return _bag; }
-        const Equipment&             getEquipment() const { return _equipment; }
-        int32                        getVaultItemCount( const hashed_string& itemID ) const { return _account._vault.getItemCount( itemID ); }
+        const Account&   getAccount() const { return _account; }
+        const Wallet&    getWallet() const { return _account._wallet; }
+        const QuestLog&  getQuests() const { return _account._quests; }
+        const Inventory& getVaultTab() const { return _account._vault.getTab( 0 ); }
+        const Inventory& getBag() const { return _bag; }
+        const Equipment& getEquipment() const { return _equipment; }
+        int32            getVaultItemCount( const hashed_string& itemID ) const { return _account._vault.getItemCount( itemID ); }
         /** @brief 보관함에 든 모든 아이템 개수의 합입니다. */
         int32 countVaultItems() const { return computeTotalCount( getVaultTab() ); }
         /** @brief 가방에 든 모든 아이템 개수의 합입니다. 낀 장비는 세지 않습니다. */
@@ -166,9 +166,9 @@ namespace sw
         bool isLocked() const { return _bLocked == SW_TRUE; }
 
     private:
-        ExtractionRaidAccount _account;
-        Inventory             _bag;
-        Equipment             _equipment; ///< 칸은 `ExtractionRaidRules::makeGearLayout` 이다
-        uint8                 _bLocked : 1;
+        Account   _account;
+        Inventory _bag;
+        Equipment _equipment; ///< 칸은 `ExtractionRaidRules::makeGearLayout` 이다
+        uint8     _bLocked : 1;
     };
 } // namespace sw

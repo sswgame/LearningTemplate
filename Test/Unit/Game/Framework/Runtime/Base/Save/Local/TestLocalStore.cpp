@@ -67,7 +67,7 @@ namespace
     /** @brief 기반 이름을 덮으려는 등록에 쓰는 만들기 함수입니다. 등록이 거절되므로 불리지 않습니다. */
     expected<unique_ptr<ILocalStoreBackend>> createNeverUsedLocalStorage( const LocalStoreLocation& /*location*/, string_view /*gameName*/ )
     {
-        return sw::unexpected( Error{ ErrorType::Unsupported, "never used" } );
+        return sw::unexpected( Error{ Error::Type::Unsupported, "never used" } );
     }
 
     /** @brief 키 파일 @p keyBytes 를 두고 장치 키를 얻은 뒤, 풀리지 않던 파일이 옆에 남고 새 키가 다음 기동에도 같은지 봅니다. */
@@ -172,18 +172,18 @@ SW_TEST_CASE( LocalStoreFileTest, FactoryBuildsFileAndMemoryAndRefusesUnknownBac
     const AbsolutePath           root     = test::TestRunner::makeScratchPath( "local_store_factory" );
     const optional<AbsolutePath> rootPath = AbsolutePath::tryMake( root.str() );
     SW_REQUIRE_TRUE( rootPath.has_value() );
-    LocalStoreDesc                    settings{ LocalStoreBackendDesc::kFileBackendName, LocalStoreLocation::absolute( *rootPath ) };
+    LocalStoreBackendDesc::Desc       settings{ LocalStoreBackendDesc::kFileBackendName, LocalStoreLocation::absolute( *rootPath ) };
     expected<unique_ptr<ILocalStore>> fileStore = LocalStoreBackendDesc::createLocalStore( "UnitGame", settings, context );
     SW_REQUIRE_TRUE_MSG( fileStore.has_value(), fileStore.has_value() ? string_view{} : fileStore.error().message() );
     SW_EXPECT_TRUE( test::LocalStoreContract::write( **fileStore, "cfg/a", test::LocalStoreContract::makeText( "1" ) ) == LocalStoreResult::Ok );
     SW_EXPECT_TRUE( FileUtil::isRegularFile( root.join( "cfg/a.swls" ) ) );
 
-    LocalStoreDesc                    memorySettings{ LocalStoreBackendDesc::kMemoryBackendName, LocalStoreLocationTestAccess::memory() };
+    LocalStoreBackendDesc::Desc       memorySettings{ LocalStoreBackendDesc::kMemoryBackendName, LocalStoreLocationTestAccess::memory() };
     expected<unique_ptr<ILocalStore>> memoryStore = LocalStoreBackendDesc::createLocalStore( "UnitGame", memorySettings, context );
     SW_REQUIRE_TRUE( memoryStore.has_value() );
     SW_EXPECT_TRUE( test::LocalStoreContract::read( **memoryStore, "cfg/a" )._result == LocalStoreResult::NotFound ); // 따로 사는 메모리
 
-    LocalStoreDesc                          cloudSettings{ "cloud", LocalStoreLocationTestAccess::memory() };
+    LocalStoreBackendDesc::Desc             cloudSettings{ "cloud", LocalStoreLocationTestAccess::memory() };
     const expected<unique_ptr<ILocalStore>> cloudStore = LocalStoreBackendDesc::createLocalStore( "UnitGame", cloudSettings, context );
     SW_REQUIRE_FALSE( cloudStore.has_value() );
     SW_EXPECT_TRUE( cloudStore.error().detail() == "cloud" );

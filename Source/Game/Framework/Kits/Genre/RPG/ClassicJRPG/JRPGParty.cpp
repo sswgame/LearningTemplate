@@ -115,7 +115,7 @@ namespace sw
         const JRPGClassDef* pClass           = _pCatalog->findClass( classID );
         const bool          bCannotAddMember = pClass == nullptr || memberID.empty() || static_cast<int32>( _listMember.size() ) >= kMaxMembers || findMemberIndex( memberID ).has_value();
         if ( bCannotAddMember )
-            return unexpected( Error{ ErrorType::InvalidArgument, "empty or duplicate member id, unknown class, or the party is full" } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "empty or duplicate member id, unknown class, or the party is full" } );
 
         JRPGMember member;
         member._id      = memberID;

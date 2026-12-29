@@ -99,12 +99,12 @@ namespace sw
                 if ( result.has_value() == false )
                     return result;
                 if ( _config._listTradableType.empty() && _config._listTradableDefinitionID.empty() )
-                    return unexpected( Error{ ErrorType::InvalidArgument, "the trade kit needs at least one _listTradableType or _listTradableDefinitionID entry" } );
+                    return unexpected( Error{ Error::Type::InvalidArgument, "the trade kit needs at least one _listTradableType or _listTradableDefinitionID entry" } );
                 for ( const string& text : _config._listTradableDefinitionID )
                 {
                     const optional<LedgerAssetID> definitionID = LedgerAssetID::tryParse( text );
                     if ( definitionID.has_value() == false || definitionID->getDefinitionID() != *definitionID )
-                        return unexpected( Error{ ErrorType::InvalidArgument, "a _listTradableDefinitionID entry is not a ledger definition id (cur.<name>, item.<name> or a custom id)" } );
+                        return unexpected( Error{ Error::Type::InvalidArgument, "a _listTradableDefinitionID entry is not a ledger definition id (cur.<name>, item.<name> or a custom id)" } );
                     _policy._listTradableDefinitionID.push_back( *definitionID );
                 }
                 expected<void> registerServerServiceResult = registerServerService( context, entry, &_service );

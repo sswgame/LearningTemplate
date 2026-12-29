@@ -227,9 +227,9 @@ namespace
             _router.shutdown();
         }
 
-        MatchQueueDependencies makeDependencies()
+        MatchQueueLogic::Dependencies makeDependencies()
         {
-            MatchQueueDependencies dependencies;
+            MatchQueueLogic::Dependencies dependencies;
             dependencies._pMatchSanction       = &_matchSanction;
             dependencies._pRouter            = &_router;
             dependencies._seatReservationTTL = Duration::fromMilliseconds( 30000 );
@@ -397,7 +397,7 @@ namespace
             , _party{}
         {
             SW_EXPECT_TRUE( _party.initialize( &_world._server._router, nullptr, kServerA, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
-            MatchQueueDependencies dependencies = _world._server.makeDependencies();
+            MatchQueueLogic::Dependencies dependencies = _world._server.makeDependencies();
             dependencies._pPartyLobby           = &_party;
             SW_EXPECT_TRUE( _world._server._queue.initialize( dependencies, vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", teamSize ) } ) );
         }
@@ -463,10 +463,10 @@ namespace
             SW_EXPECT_TRUE( _partyA.initialize( &_pair._serverA._router, nullptr, kServerA, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
             SW_EXPECT_TRUE( _partyB.initialize( &_pair._serverB._router, nullptr, kServerB, test::MatchmakingTestPolicy::makePartyLobby(), test::MatchmakingTestPolicy::kMaxPartySize ) );
             const vector<MatchModeDef> listMode{ MatchQueueTestUtil::makeMode( "duel", 2 ) };
-            MatchQueueDependencies     dependenciesA = _pair._serverA.makeDependencies();
+            MatchQueueLogic::Dependencies dependenciesA = _pair._serverA.makeDependencies();
             dependenciesA._pPartyLobby               = &_partyA;
             SW_EXPECT_TRUE( _pair._serverA._queue.initialize( dependenciesA, listMode ) );
-            MatchQueueDependencies dependenciesB = _pair._serverB.makeDependencies();
+            MatchQueueLogic::Dependencies dependenciesB = _pair._serverB.makeDependencies();
             dependenciesB._pPartyLobby           = &_partyB;
             SW_EXPECT_TRUE( _pair._serverB._queue.initialize( dependenciesB, listMode ) );
             _pair._serverA.update( kNow );
@@ -590,7 +590,7 @@ SW_TEST_CASE( MatchQueueLogicTest, ScheduledModeQueuesOnlyWhileItsEventIsOpen )
     }
     SoloWorld                world;
     test::FakeLiveEventQuery events;
-    MatchQueueDependencies   dependencies = world._server.makeDependencies();
+    MatchQueueLogic::Dependencies dependencies = world._server.makeDependencies();
     dependencies._pLiveEvents             = &events;
     SW_REQUIRE_TRUE( world._server._queue.initialize( dependencies, listMode ) );
     SW_EXPECT_TRUE( world._server.join( kAlice, kNow, "boss" )._result == MatchmakingResult::ModeClosed );
@@ -751,7 +751,7 @@ SW_TEST_CASE( MatchQueueLogicTest, RatingComesFromStatSource )
 {
     SoloWorld              world;
     FakeStatSource         stats;
-    MatchQueueDependencies dependencies = world._server.makeDependencies();
+    MatchQueueLogic::Dependencies dependencies = world._server.makeDependencies();
     dependencies._pStatSource           = &stats;
     MatchModeDef mode                   = MatchQueueTestUtil::makeMode( "duel", 1, "rating" );
     mode._ratingWindowPerSecond         = 0;
@@ -1062,7 +1062,7 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbySettingsReachTheGameServerSeat )
     agent.update( kNow + Duration::fromMilliseconds( 1 ) );
     world._server.poll( kNow + Duration::fromMilliseconds( 1 ) );
 
-    const MatchPlayerSlot* const pSeat = agent.findSeat( kAlice );
+    const MatchServerRoster::PlayerSlot* const pSeat = agent.findSeat( kAlice );
     SW_REQUIRE_NOT_NULL( pSeat );
     SW_REQUIRE_EQUAL( size_t( 1 ), pSeat->_listSetting.size() );
     SW_EXPECT_TRUE( pSeat->_listSetting[0]._value == "2" );
@@ -1562,7 +1562,7 @@ SW_TEST_CASE( MatchQueueLogicTest, MissingRatingIsLoadedBeforeQueueing )
 {
     SoloWorld              world;
     FakeStatSource         stats;
-    MatchQueueDependencies dependencies = world._server.makeDependencies();
+    MatchQueueLogic::Dependencies dependencies = world._server.makeDependencies();
     dependencies._pStatSource           = &stats;
     SW_REQUIRE_TRUE( world._server._queue.initialize( dependencies, vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", 1, "rating" ) } ) );
     MatchQueueLogic& queue = world._server._queue;
@@ -1593,7 +1593,7 @@ SW_TEST_CASE( MatchQueueLogicTest, RatingWaitGivesUpOrIsDropped )
 {
     SoloWorld              world;
     FakeStatSource         stats;
-    MatchQueueDependencies dependencies = world._server.makeDependencies();
+    MatchQueueLogic::Dependencies dependencies = world._server.makeDependencies();
     dependencies._pStatSource           = &stats;
     SW_REQUIRE_TRUE( world._server._queue.initialize( dependencies, vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", 1, "rating" ) } ) );
     MatchQueueLogic& queue = world._server._queue;
@@ -1673,10 +1673,10 @@ SW_TEST_CASE( MatchQueueLogicTest, OlderRosterDoesNotReplaceTheNewerSeat )
 
     agent.update( kNow + Duration::fromMilliseconds( 11 ) ); // 두 기록을 한 번에 읽는다
     world._server.poll( kNow + Duration::fromMilliseconds( 11 ) );
-    MatchPlayerSlot aliceSeat;
+    MatchServerRoster::PlayerSlot aliceSeat;
     SW_REQUIRE_TRUE( agent.takeSeat( kAlice, aliceSeat ) );
     SW_EXPECT_EQUAL( listNewer[0]._assignment._matchID, aliceSeat._matchID );
-    MatchPlayerSlot bobSeat;
+    MatchServerRoster::PlayerSlot bobSeat;
     SW_REQUIRE_TRUE( agent.takeSeat( kBob, bobSeat ) ); // 옛 경기에만 있는 계정은 그 자리 그대로다
     SW_EXPECT_EQUAL( listOlder[0]._assignment._matchID, bobSeat._matchID );
     agent.shutdown();
@@ -1760,7 +1760,7 @@ SW_TEST_CASE( MatchQueueLogicTest, LobbyOwnerIsOwnerOnlyInItsOwnMatch )
     SW_EXPECT_FALSE( sender.isMatchOwner( kBob, kAlice ) );
     SW_EXPECT_FALSE( sender.isMatchOwner( kAlice, kDave ) ); // 다른 경기의 사람
     SW_EXPECT_TRUE( sender.isMatchOwner( kCarol, kDave ) );
-    MatchPlayerSlot seat;
+    MatchServerRoster::PlayerSlot seat;
     SW_REQUIRE_TRUE( agent.takeSeat( kAlice, seat ) );
     SW_EXPECT_FALSE( sender.isMatchOwner( kAlice, kBob ) );
     agent.shutdown();
@@ -1857,7 +1857,7 @@ SW_TEST_CASE( MatchQueueLogicTest, PolicyValuesComeFromSettings )
     {
         SoloWorld              world;
         FakeStatSource         stats;
-        MatchQueueDependencies dependencies = world._server.makeDependencies();
+        MatchQueueLogic::Dependencies dependencies = world._server.makeDependencies();
         dependencies._pStatSource           = &stats;
         dependencies._policy._ratingWait    = Duration::fromMilliseconds( 1000 );
         SW_REQUIRE_TRUE( world._server._queue.initialize( dependencies, vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", 1, "rating" ) } ) );
@@ -1867,7 +1867,7 @@ SW_TEST_CASE( MatchQueueLogicTest, PolicyValuesComeFromSettings )
     }
     SW_EXPECT_LOG( "MatchQueueLogic.MatchQueueLeaseTimes" );
     SoloWorld              world;
-    MatchQueueDependencies dependencies = world._server.makeDependencies();
+    MatchQueueLogic::Dependencies dependencies = world._server.makeDependencies();
     dependencies._policy._leaseRenew    = dependencies._policy._leaseTTL;
     SW_EXPECT_FALSE( world._server._queue.initialize( dependencies, vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "duel", 1 ) } ) );
 }

@@ -4,7 +4,7 @@
  * @details 언리얼 `AGameModeBase::RestartPlayer`(→ `FindPlayerStart` · `ChoosePlayerStart`)와 Lyra 의 리스폰 타이머 · 스폰 관리자를 캐릭터 하나의 상태 기계로 둔 것이다(기억에 의존).
  *          멀티플레이에서는 서버가 이 흐름을 돌리고(클라이언트 요청은 `request` 가 서버 상태 · 서버 세계 질의로 판정한다), 상태 바이트(`writeState`)가 복제 · 세이브에 실린다.
  *          세계는 `IRespawnWorld` 하나로만 본다 — 안전 지점(내비 메시 · 충돌 질의)과 자리 준비(스트리밍 셀)는 게임 · 월드가 구현한다.
- *          시간은 `update` 로만 흐르고(고정 걸음이면 결정적이다), 몸을 옮기는 일은 게임이 `update` 의 결과(`RespawnResult`)로 한다.
+ *          시간은 `update` 로만 흐르고(고정 걸음이면 결정적이다), 몸을 옮기는 일은 게임이 `update` 의 결과(`RespawnFlow::Result`)로 한다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -101,19 +101,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 스폰 한 번의 결과입니다. 게임은 몸을 `_position` · `_yaw` 에 세우고, 경험치 · 내구도 벌칙은 그 체계를 가진 게임이 적용합니다. */
-    struct RespawnResult
-    {
-        hashed_string     _pointID{}; ///< 체크포인트 · 스폰 지점 id(제자리면 빈 이름)
-        float3            _position{};
-        float32           _yaw{ 0.0f };
-        int64             _costCharged{ 0 };     ///< 정책 비용으로 뺀 통화
-        int64             _currencyPenalty{ 0 }; ///< 벌칙으로 뺀 통화
-        float32           _experiencePenaltyRatio{ 0.0f };
-        float32           _durabilityPenaltyRatio{ 0.0f };
-        RespawnPolicyType _policy{ RespawnPolicyType::LastCheckpoint };
-    };
-
     /**
      * @class RespawnFlow
      * @brief 캐릭터 하나의 부활 흐름입니다. 규칙은 `initialize` 가 받고(상태 바이트에 싣지 않는다), 나머지는 상태입니다.
@@ -122,6 +109,19 @@ namespace sw
     class SW_GAME_API RespawnFlow
     {
     public:
+        /** @brief 스폰 한 번의 결과입니다. 게임은 몸을 `_position` · `_yaw` 에 세우고, 경험치 · 내구도 벌칙은 그 체계를 가진 게임이 적용합니다. */
+        struct Result
+        {
+            hashed_string     _pointID{}; ///< 체크포인트 · 스폰 지점 id(제자리면 빈 이름)
+            float3            _position{};
+            float32           _yaw{ 0.0f };
+            int64             _costCharged{ 0 };     ///< 정책 비용으로 뺀 통화
+            int64             _currencyPenalty{ 0 }; ///< 벌칙으로 뺀 통화
+            float32           _experiencePenaltyRatio{ 0.0f };
+            float32           _durabilityPenaltyRatio{ 0.0f };
+            RespawnPolicyType _policy{ RespawnPolicyType::LastCheckpoint };
+        };
+
         REFLECT_BODY();
 
         RespawnFlow();
@@ -137,7 +137,7 @@ namespace sw
          *          어떤 정책도 자리를 내지 못하면 다음 걸음에 같은 자리부터 다시 본다(거점이 생길 때까지). 고른 자리가 준비되지 않았으면(`isLocationReady`) 기다린다.
          *          스폰 때 그 정책의 횟수를 세고, 비용 · 통화 벌칙을 지갑에서 빼며, 체력을 `respawn` 하고 무적을 건다.
          */
-        optional<RespawnResult> update( GameSeconds frameTime, const RespawnContext& context );
+        optional<Result> update( GameSeconds frameTime, const RespawnContext& context );
         /**
          * @brief 플레이어의 고르기를 판정합니다(서버에서 돈다). 고르기 단계에서만 받습니다.
          * @param type `PlayerChoice` 면 @p pointHash 의 체크포인트 · 스폰 지점을 고르고, 다른 정책이면 규칙에 있는 그 정책(제자리 · 마지막 체크포인트 …)으로 부활한다.
@@ -176,8 +176,8 @@ namespace sw
         void setPending( int32 entryIndex, const RespawnCandidate& candidate );
         void clearPending();
         /** @brief 고른 자리에 스폰합니다. 비용을 낼 수 없게 됐으면 고른 자리를 버리고 nullopt 입니다. */
-        optional<RespawnResult> spawn( const RespawnContext& context );
-        bool                    isStateConsistent() const;
+        optional<Result> spawn( const RespawnContext& context );
+        bool             isStateConsistent() const;
         /** @brief 살아 있는 상태로 되돌리고 정책 횟수를 비웁니다(판을 처음부터). 규칙은 그대로입니다. */
         void reset();
 

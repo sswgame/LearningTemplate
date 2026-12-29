@@ -78,7 +78,7 @@ namespace sw
     {
         if ( _health.isAlive() == false )
             return;
-        DefenseAttack attack;
+        DefenseState::Attack attack;
         attack._damage = hit._damage;
 
         const SceneComponent* const pScene    = getOwner().getPrimarySceneComponent();

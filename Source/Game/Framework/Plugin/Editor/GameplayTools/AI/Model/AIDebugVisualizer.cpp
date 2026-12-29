@@ -58,7 +58,7 @@ namespace sw::editor
                 return line;
             }
 
-            static void appendSense( const AISenseView& sense, const float3& feet, float32 yaw, EditorVisualizerDrawList& outDrawList )
+            static void appendSense( const AIControllerComponent::SenseView& sense, const float3& feet, float32 yaw, EditorVisualizerDrawList& outDrawList )
             {
                 if ( sense._pPerception == nullptr )
                     return;
@@ -140,7 +140,7 @@ namespace sw::editor
                     appendSense( pController->findSense(), feet, pPawn->getIntent()._controlYaw, outDrawList );
                     appendPath( args, *pController, *pPawn, feet, outDrawList );
 
-                    EditorVisualizerText text{};
+                    EditorVisualizerDrawList::Text text{};
                     text._position = feet + float3{ 0.0f, kStateTextHeight, 0.0f };
                     text._statSlot = EditorVisualizerStatSlot::AIState;
                     fixed_string<constant::buffer::kMax256> label;

@@ -49,7 +49,7 @@ namespace
 
         void step( const vector<ShooterFloorStep>& listFloor, const float3& move = float3{}, bool bJump = false )
         {
-            ShooterMoveInput input;
+            ShooterBodyMovementComponent::MoveInput input;
             input._move  = move;
             input._bJump = bJump ? SW_TRUE : SW_FALSE;
             bool bLanded = false;
@@ -260,7 +260,7 @@ SW_TEST_CASE( ShooterFloorStepTest, StandingBodiesAreCarried )
 SW_TEST_CASE( ShooterFloorStepTest, SpeedScaleSlowsTheWalk )
 {
     FloorWalker      walker;
-    ShooterMoveInput input;
+    ShooterBodyMovementComponent::MoveInput input;
     input._move             = float3{ 1.0f, 0.0f, 0.0f };
     bool          bLanded   = false;
     const float32 fullStep  = walker._movement.simulate( {}, {}, {}, input, kFloorTestStep, bLanded )._position._x;

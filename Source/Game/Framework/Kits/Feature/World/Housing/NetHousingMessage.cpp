@@ -164,7 +164,7 @@ namespace sw
     {
     }
 
-    bool HousingReplicationServer::initialize( INetPeers* pHost, const HousingServerDesc& config )
+    bool HousingReplicationServer::initialize( INetPeers* pHost, const Desc& config )
     {
         if ( pHost == nullptr || config._maxRequestsPerTick <= 0 )
         {
