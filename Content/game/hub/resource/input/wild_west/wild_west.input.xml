@@ -4,6 +4,10 @@
   기수 폰과 말 폰이 같은 액션 이름을 의도 버튼으로 쓴다 — 걸을 때는 Interact 가 타기, 탔을 때는 내리기다. Sprint 는 말의 질주다. 기수 · 말 폰은 점프 버튼이 없다.
 -->
 <InputMap>
+	<layers>
+		<!-- 가방 액션의 레이어. Gameplay 의 시연 액션(KitDemo.Develop · KitDemo.Parry)과 같은 키를 쓰지만 읽는 씬이 달라 레이어로 가른다(공통 맵의 Taming · Mark 와 같다). -->
+		<layer name="Bag" enabled="1" blockLower="0"/>
+	</layers>
 	<action name="West.Whistle" layer="Gameplay" trigger="Pressed">
 		<bind source="Keyboard" code="F"/>
 	</action>
@@ -44,10 +48,10 @@
 		<bind source="Keyboard" code="B"/>
 	</action>
 	<!-- 가방: 접속한 허브에서 서버의 가방을 연다 · 곁의 바닥 아이템을 줍는다(HubBagComponent). -->
-	<action name="Hub.Bag" layer="Gameplay" trigger="Pressed">
+	<action name="Hub.Bag" layer="Bag" trigger="Pressed">
 		<bind source="Keyboard" code="I"/>
 	</action>
-	<action name="Hub.PickUp" layer="Gameplay" trigger="Pressed">
+	<action name="Hub.PickUp" layer="Bag" trigger="Pressed">
 		<bind source="Keyboard" code="L"/>
 	</action>
 </InputMap>
