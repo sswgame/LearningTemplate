@@ -77,6 +77,19 @@ namespace sw
     };
 
     /**
+     * @struct DataInheritanceRuleRow
+     * @brief 선언에서 만든 규칙 표(`InheritanceRuleTable.gen.h`, `Scripts/generators/inheritance_rule_table.py`)의 줄입니다. 형식 이름 차례로 정렬돼 있습니다.
+     * @details 구조체 칸은 `_pKeyAttribute` 가 비고, 글이 열쇠인 글 목록은 `_pFieldType` 이 빕니다. 합칠 칸이 없는 형식은 `_pField` 가 빈 줄 하나입니다.
+     */
+    struct DataInheritanceRuleRow
+    {
+        const utf8* _pType;
+        const utf8* _pField;
+        const utf8* _pKeyAttribute;
+        const utf8* _pFieldType;
+    };
+
+    /**
      * @struct DataInheritanceSchema
      * @brief 형식 하나를 합치는 규칙입니다. 리플렉션 형식은 `makeFromType` 이 PROPERTY 에서 만들고, 손으로 읽는 XML 형식은 같은 구조를 값으로 적습니다.
      * @details 노드 하나가 원소 하나입니다. `_listChild` 에 없는 자식 원소는 통째로 바뀝니다(열쇠 없는 목록 · 글 값).
@@ -127,6 +140,14 @@ namespace sw
         void writeElementKey( const XMLNode& element, string_view key ) const;
         /** @brief 리플렉션 형식의 규칙을 만듭니다. 구조체 칸 · `InheritKey` 칸이 있는 구조체 목록 · `InheritKey` 를 단 글 목록(`kTextKey`)은 합치고, 필수 칸(`Required`)은 저장이 지우지 않습니다. */
         [[nodiscard]] static DataInheritanceSchema makeFromType( const TypeInfo& typeInfo );
+        /**
+         * @brief 형식 이름 @p typeName 의 규칙을 빌드가 선언에서 만든 표에서 만듭니다. `makeFromType` 과 같은 규칙입니다(`AssetComposerTest.DeclaredRulesMatchReflection`).
+         * @details 리플렉션을 보지 않는다 — 팩 쿠커는 게임 모듈을 올리기 전에 돌고 구성마다 지어진 형식이 다르다(서버는 Renderer 를 짓지 않는다).
+         * @return 리플렉션 형식의 이름이 아니면 비어 있습니다.
+         */
+        [[nodiscard]] static optional<DataInheritanceSchema> findDeclared( string_view typeName );
+        /** @brief 규칙 표의 지문입니다. 팩 쿠킹의 설정 해시에 넣어, 선언이 바뀌면 옛 산출물을 다시 쓰지 않습니다. */
+        [[nodiscard]] static uint64 getDeclaredDigest();
     };
 
     /**

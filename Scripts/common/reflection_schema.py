@@ -31,6 +31,7 @@ EXPLICIT_NAME = re.compile(r'\bName\s*=\s*"([^"]+)"')
 ALIAS_NAME = re.compile(r'\bAlias\s*=\s*"([^"]+)"')
 REPEATED_FORM = re.compile(r"\bXMLForm\s*=\s*Repeated\b")
 ITEM_ELEMENT = re.compile(r'\bItemElement\s*=\s*"([^"]+)"')
+INHERIT_KEY = re.compile(r"\bInheritKey\b")
 PAREN_GROUP = re.compile(r"\([^()]*\)")
 CONTAINER_TYPE = re.compile(r"\b(?:vector|array|deque|list|set|map|unordered_set|unordered_map|\w+Vector|\w+Map)\s*<")
 
@@ -56,6 +57,8 @@ class Field:
     alias: tuple[str, ...] = ()
     explicit: bool = False
     item_element: str = "item"   # 감싼 목록의 줄 이름(`ItemElement`). 부모 아래 바로 되풀이하는 목록(`XMLForm = Repeated`)은 빈 글이다
+    inherit_key: bool = False   # `PROPERTY( InheritKey )` — 파일 상속이 목록 원소를 짝짓는 열쇠
+    is_array: bool = False   # C 배열 칸(`T _arr[N]`) — `cpp_type` 은 원소 형식이다
 
     @property
     def data_names(self) -> tuple[str, ...]:
@@ -155,19 +158,23 @@ def read_schema(map_source: Mapping[str, str], map_shared_list: Mapping[str, str
         if "REFLECT" not in raw and "ENUM" not in raw:
             continue
         code = strip_comments_and_strings(raw)
+        list_marked = []   # (표지 괄호, 형식 머리, 몸통)
         for marker in MARKER.finditer(code):
             close = match_paren(code, marker.end() - 1)
             head = TYPE_HEAD.match(code, close + 1)
-            if head is None or NOT_DATA_TYPE.search(code[marker.end():close]):
+            if head is not None:
+                list_marked.append(((marker.end(), close), head, (head.end() - 1, match_brace(code, head.end() - 1))))
+        for marker_span, head, body in list_marked:
+            if NOT_DATA_TYPE.search(code[marker_span[0]:marker_span[1]]):
                 continue
             category, name, bases = head.group(1), head.group(2), head.group(3) or ""
-            body = (head.end() - 1, match_brace(code, head.end() - 1))
             if category.startswith("enum"):
                 expanded, list_use = _expand_list_macros(code[body[0] + 1:body[1]], code, find_shared_list)
                 schema.enums.setdefault(name, ReflectedEnum(name, path, _read_values(expanded), body, tuple(list_use)))
                 continue
             list_base = [re.sub(r"<.*", "", part.split()[-1]).split("::")[-1] for part in bases.split(",") if part.strip()]
-            schema.types.setdefault(name, ReflectedType(name, path, list_base, _read_members(raw, code, body), body))
+            list_nested = [other for _, _, other in list_marked if body[0] < other[0] and other[1] < body[1]]   # 안에 선언한 형식의 칸은 그 형식의 것이다
+            schema.types.setdefault(name, ReflectedType(name, path, list_base, _read_members(raw, code, body, list_nested), body))
     return schema
 
 
@@ -245,8 +252,8 @@ def _read_values(body: str) -> list[str]:
     return [match.group(1) for part in body.split(",") if (match := re.match(r"\s*([A-Za-z_]\w*)", part))]
 
 
-def _read_members(raw: str, code: str, body: tuple[int, int]) -> list[Field]:
-    list_field = _read_declared_members(raw, code, body)
+def _read_members(raw: str, code: str, body: tuple[int, int], list_nested: Sequence[tuple[int, int]]) -> list[Field]:
+    list_field = _read_declared_members(raw, code, body, list_nested)
     # 열거자와 그 값을 든 칸을 한 목록에서 내는 형식(`AutomationExpectParams` 의 비교 칸)은 펴야 데이터가 적은 그 칸이 선언에 있다.
     expanded = "\n".join(rows for _, _, rows in iter_property_list_macros(raw, code, *body))
     if expanded:
@@ -254,10 +261,10 @@ def _read_members(raw: str, code: str, body: tuple[int, int]) -> list[Field]:
     return list_field
 
 
-def _read_declared_members(raw: str, code: str, body: tuple[int, int]) -> list[Field]:
+def _read_declared_members(raw: str, code: str, body: tuple[int, int], list_nested: Sequence[tuple[int, int]] = ()) -> list[Field]:
     list_field = []
     for match in PROPERTY_OPEN.finditer(code, body[0], body[1]):
-        if STATE_ONLY_PROPERTY.match(code, match.start()):
+        if STATE_ONLY_PROPERTY.match(code, match.start()) or any(start < match.start() < end for start, end in list_nested):
             continue
         close = match_paren(code, match.end() - 1)
         arguments = raw[match.end():close]
@@ -269,5 +276,6 @@ def _read_declared_members(raw: str, code: str, body: tuple[int, int]) -> list[F
         member = declaration.group(2)
         list_field.append(Field(member, named.group(1) if named else member, " ".join(declaration.group(1).split()),
                                 tuple(ALIAS_NAME.findall(arguments)), named is not None,
-                                "" if REPEATED_FORM.search(arguments) else item_element.group(1) if item_element else Field.item_element))
+                                "" if REPEATED_FORM.search(arguments) else item_element.group(1) if item_element else Field.item_element,
+                                INHERIT_KEY.search(code, match.end(), close) is not None, code.startswith("[", declaration.end())))
     return list_field

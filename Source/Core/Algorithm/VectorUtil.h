@@ -69,13 +69,18 @@ namespace sw
         template <auto Member, typename TElement>
         static auto* addressOfKeyOwner( TElement& element )
         {
-            if constexpr ( std::is_member_pointer_v<decltype( Member )> == false )
-                // NOLINTNEXTLINE(bugprone-branch-clone): 두 조건을 `||` 로 합치면 멤버 포인터가 아닌 키에서도 `MemberOwner` 가 인스턴스화되어 컴파일이 멈춘다
-                return std::addressof( element );
-            else if constexpr ( std::is_base_of_v<typename MemberOwner<decltype( Member )>::Type, std::remove_cv_t<TElement>> )
-                return std::addressof( element );
+            // `MemberOwner` 는 멤버 포인터에만 있어 안쪽 `if constexpr` 에서만 부른다.
+            if constexpr ( std::is_member_pointer_v<decltype( Member )> )
+            {
+                if constexpr ( std::is_base_of_v<typename MemberOwner<decltype( Member )>::Type, std::remove_cv_t<TElement>> )
+                    return std::addressof( element );
+                else
+                    return &*element;
+            }
             else
-                return &*element;
+            {
+                return std::addressof( element );
+            }
         }
 
         /**

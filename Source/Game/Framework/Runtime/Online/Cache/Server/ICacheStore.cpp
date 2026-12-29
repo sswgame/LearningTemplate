@@ -184,15 +184,14 @@ namespace sw
                                 _expected.size() <= static_cast<size_t>( OnlineLimit::kMaxRecordSize );
         if ( bValueFits == false )
             return false;
-        switch ( _operation )
-        {
-#define SW_CACHE_OPERATION_CHECK( id, carried, keyType ) \
-    case CacheOperation::id:                             \
-        return ICacheStoreInternal::isWellFormed##carried( *this );
-            SW_CACHE_OPERATION_LIST( SW_CACHE_OPERATION_CHECK ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
+        using Check                        = bool ( * )( const CacheRequest& );
+        static constexpr Check kArrCheck[] = {
+#define SW_CACHE_OPERATION_CHECK( id, carried, keyType ) &ICacheStoreInternal::isWellFormed##carried,
+            SW_CACHE_OPERATION_LIST( SW_CACHE_OPERATION_CHECK )
 #undef SW_CACHE_OPERATION_CHECK
-        }
-        return false; // 열거 밖 값(깨진 요청)
+        };
+        const size_t index = static_cast<size_t>( _operation );
+        return index < std::size( kArrCheck ) && kArrCheck[index]( *this ); // 열거 밖 값은 깨진 요청
     }
 
     bool CacheRequest::isValidKey( string_view key )

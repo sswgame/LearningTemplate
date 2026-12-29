@@ -24,6 +24,8 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
+#include "InheritanceRuleTable.gen.h"
+
 #include "Foundation/Reflection/IContainerWrapper.h"
 
 #include <algorithm>
@@ -651,6 +653,31 @@ namespace sw
                 inoutListStack.pop_back();
             }
         };
+
+        /** @brief `DataInheritanceSchemaBuilder` 와 같은 재귀를 선언에서 만든 규칙 표(`config::kArrInheritanceRule`)로 합니다. */
+        struct DataInheritanceDeclaredBuilder
+        {
+            static bool isRowBefore( const DataInheritanceRuleRow& row, string_view typeName ) { return string_view( row._pType ) < typeName; }
+
+            static void fill( string_view typeName, DataInheritanceSchema& outValue, vector<string_view>& inoutListStack )
+            {
+                inoutListStack.push_back( typeName );
+                const DataInheritanceRuleRow* const pEnd = std::end( config::kArrInheritanceRule );
+                const DataInheritanceRuleRow*       pRow = std::lower_bound( std::begin( config::kArrInheritanceRule ), pEnd, typeName, &isRowBefore );
+                for ( ; pRow != pEnd && typeName == pRow->_pType; ++pRow )
+                {
+                    const string_view fieldType{ pRow->_pFieldType };
+                    if ( pRow->_pField[0] == '\0' || VectorUtil::contains( inoutListStack, fieldType ) )
+                        continue;
+                    DataInheritanceSchema field{ pRow->_pField };
+                    field._keyAttribute = pRow->_pKeyAttribute;
+                    if ( fieldType.empty() == false ) // 비면 글이 열쇠인 글 목록이라 안쪽 칸이 없다
+                        fill( fieldType, field, inoutListStack );
+                    outValue._listChild.push_back( std::move( field ) );
+                }
+                inoutListStack.pop_back();
+            }
+        };
     } // namespace
 
     DataInheritanceAssetSource::DataInheritanceAssetSource()
@@ -739,6 +766,26 @@ namespace sw
         vector<const TypeInfo*> listStack;
         DataInheritanceSchemaBuilder::fill( typeInfo, schema, listStack );
         return schema;
+    }
+
+    optional<DataInheritanceSchema> DataInheritanceSchema::findDeclared( string_view typeName )
+    {
+        // 루트 이름은 다른 이름 비교처럼 대소문자를 가리지 않고 찾는다(철자가 갈리면 경고).
+        for ( const DataInheritanceRuleRow& row : config::kArrInheritanceRule )
+        {
+            if ( hashed_string::matchesWrittenName( typeName, row._pType ) == false )
+                continue;
+            DataInheritanceSchema schema{ typeName };
+            vector<string_view>   listStack;
+            DataInheritanceDeclaredBuilder::fill( row._pType, schema, listStack );
+            return schema;
+        }
+        return {};
+    }
+
+    uint64 DataInheritanceSchema::getDeclaredDigest()
+    {
+        return config::kInheritanceRuleDigest;
     }
 
     bool DataInheritance::isWhenElement( const XMLNode& node )

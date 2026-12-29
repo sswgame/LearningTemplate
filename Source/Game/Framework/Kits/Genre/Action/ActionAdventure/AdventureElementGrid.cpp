@@ -30,7 +30,7 @@ namespace sw
     optional<AdventureElementGrid::RuleIndices> AdventureElementGrid::findRuleIndices( const ElementRuleCatalog& table )
     {
         bool       bAllFound = true;
-        const auto require   = [&bAllFound]( const optional<int32>& found, const utf8* pElement, const utf8* pName ) -> int32
+        const auto require   = [&bAllFound]( const optional<int32> found, const utf8* pElement, const utf8* pName ) -> int32
         {
             if ( found.has_value() )
                 return *found;
@@ -60,7 +60,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AdventureElementGrid.EmptyIsNotFirst", "원소 규칙 테이블의 첫 <Material> 이 Empty 가 아니다 - 기반 격자는 빈 칸을 첫 재질로 둔다" );
             return false;
         }
-        const auto isKnown = [&table, &indices]( const optional<int32>& material )
+        const auto isKnown = [&table, &indices]( const optional<int32> material )
         {
             if ( material.has_value() == false || indices.findMaterial( *material ).has_value() )
                 return true;

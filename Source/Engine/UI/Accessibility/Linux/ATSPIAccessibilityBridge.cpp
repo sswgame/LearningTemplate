@@ -489,7 +489,7 @@ namespace sw
                     appendRef( pIter, string{}, kNullPath );
                     return;
                 }
-                const optional<uint32>& parent = getSnapshot()._listNode[target._node]._parent;
+                const optional<uint32> parent = getSnapshot()._listNode[target._node]._parent;
                 if ( parent.has_value() == false )
                     appendRef( pIter, _busName, kRootPath );
                 else

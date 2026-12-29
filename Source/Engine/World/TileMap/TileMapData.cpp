@@ -747,7 +747,7 @@ namespace sw
             const uint16 paletteValue = _listTileCell[cellIndex];
             if ( paletteValue == 0 || paletteValue > listPaletteToBrush.size() )
                 continue;
-            const optional<uint32>& brush = listPaletteToBrush[paletteValue - 1u];
+            const optional<uint32> brush = listPaletteToBrush[paletteValue - 1u];
             if ( brush.has_value() )
                 outListBrushIndex[cellIndex] = static_cast<uint16>( *brush + 1u );
         }

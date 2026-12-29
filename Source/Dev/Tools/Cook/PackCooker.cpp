@@ -1073,8 +1073,9 @@ namespace sw
                     canonical.append( "\nroot=" ).append( *ppRoot );
                 }
                 // 팩 형식 버전도 설정이다 - 형식을 올리면 옛 형식의 산출물을 재사용하지 않는다(리더가 거절할 팩을 남기지 않게).
-                fixed_string<constant::buffer::kMax32> formatLine;
-                formatstring( formatLine, "\nformat=%#", kPackFormat._version );
+                // 상속 합치기 규칙 표도 그렇다 - 선언에서 만든 표는 게임 형식의 선언을 고치면 바뀌는데 쿠커의 코드 입력(`CookCodeInputs.json`)은 그 선언을 보지 않는다.
+                fixed_string<constant::buffer::kMax64> formatLine;
+                formatstring( formatLine, "\nformat=%#\nrules=%#", kPackFormat._version, DataInheritanceSchema::getDeclaredDigest() );
                 canonical.append( formatLine.c_str() );
                 return Hash::compute( canonical.c_str(), canonical.size(), TextCase::Exact );
             }

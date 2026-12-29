@@ -11,17 +11,13 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from functools import cached_property
-from pathlib import Path
 from typing import Iterable, Mapping
 
-from common.cpp_text import CPP_COMMENT, get_line_of, is_our_cpp, match_brace, match_paren, strip_code
-from common.file_store import FileDigestCache, replace_text_atomically
+from common.cpp_text import get_line_of, is_our_cpp, match_brace, match_paren, strip_code
 from common.project_paths import DEV_FOLDER, EDITOR_FOLDER, SOURCE_ROOT
 from common.reflection_schema import Schema, make_serialized_name, read_schema
-from common.repo_index import compute_version
-from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
-from generators.generator_output import GeneratorError, make_generated_header, write_generated_file
+from generators.generator_output import GeneratorError, add_source_table_arguments, make_generated_header, run_source_table
 
 
 # ------------------------------------------------------------------------------
@@ -786,12 +782,6 @@ namespace sw::config
 """)
 
 
-def _normalize_digest_source(content: bytes) -> bytes:
-    """지문에 넣는 글 — 주석 · 빈칸은 빼고, 표가 보지 않는 .cpp 는 무엇을 고쳐도 같은 지문이다."""
-    text = content.decode("utf-8")
-    return " ".join(CPP_COMMENT.sub(" ", text).split()).encode("utf-8") if SOURCE_MARKER.search(text) else b""
-
-
 class CatalogKeyTableCommand(Command):
     """
     카탈로그 키 표 — `CatalogKey<Tag>` 칸이 어느 카탈로그 원소를 가리키는지 — 를 C++ 선언과 카탈로그 읽기 코드에서 만들어 C++ 헤더로 쓴다.
@@ -799,7 +789,6 @@ class CatalogKeyTableCommand(Command):
     - 누가 쓰는가: Engine 빌드(`Source/Engine/CMakeLists.txt`)가 부르고 `DataCatalogReferenceRules::load` 가 Engine 이미지에 구운 표를 읽는다. 쿠킹은 게임 모듈을 올리기 전에 돌아
       리플렉션을 볼 수 없다. 키 칸을 더할 때 고치는 곳은 그 선언 하나다. 손으로 적던 표 354 줄이 선언과 어긋난 채 빠진 줄은 쿠킹이 조용히 보지 않았다.
     - 읽기 코드를 따라가지 못하면 자리를 적고 멈춘다(빠진 표로 대신하지 않는다).
-    - 표를 만드는 데 10 초쯤 들어 볼 소스의 지문(주석 제외)과 만드는 코드가 지난번과 같으면 건너뛴다. 카탈로그를 읽지 않는 .cpp 는 지문에 들지 않는다.
 
       python -m Scripts catalog-key-table --sources <소스 목록 파일> --output <빌드>/CatalogKeyTable.gen.h --cache <빌드 트리 안 json>
     """
@@ -807,20 +796,8 @@ class CatalogKeyTableCommand(Command):
     name = "catalog-key-table"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--sources", type=Path, required=True, help="Source/ 의 헤더 · .cpp 를 저장소 기준 경로로 한 줄에 하나씩 적은 파일(볼 것은 명령이 고른다)")
-        parser.add_argument("--output", type=Path, required=True, help="쓸 C++ 헤더(Engine 의 CatalogKeyTable.gen.h)")
-        parser.add_argument("--cache", type=Path, required=True, help="파일 지문 캐시(빌드 트리 안 JSON)")
+        add_source_table_arguments(parser)
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        list_relative = sorted(filter(is_table_source, args.sources.read_text(encoding="utf-8").splitlines()))
-        cache = FileDigestCache(args.cache, _normalize_digest_source)
-        stamp = compute_version([__file__]) + cache.tree_digest(context.root, list_relative).hex()
-        cache.save()
-        stamp_path = args.cache.with_suffix(".stamp")
-        if args.output.is_file() and stamp_path.is_file() and stamp_path.read_text(encoding="ascii") == stamp:
-            return ExitCode.PASSED
-        map_text = {relative: (context.root / relative).read_text(encoding="utf-8") for relative in list_relative}
-        rows = collect_rows({relative: text for relative, text in map_text.items() if SOURCE_MARKER.search(text)})
-        write_generated_file(args.output, make_header_text(rows), tag="CatalogKeyTable", newline="\n", report_unchanged=False)
-        replace_text_atomically(stamp_path, stamp)
-        return ExitCode.PASSED
+        return run_source_table(context, args, script=__file__, tag="CatalogKeyTable", marker=SOURCE_MARKER, is_source=is_table_source,
+                                make_text=lambda map_source: make_header_text(collect_rows(map_source)))

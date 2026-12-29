@@ -462,29 +462,8 @@ class DataMigration:
             if path.endswith(FILE_CATALOG_REFERENCE_TABLE):
                 self._migrate_table_row(text, element, rename, result)
         if not rename.enum:
-            if path.endswith(INHERITANCE_TABLE):
-                self._migrate_inheritance_table(text, root, rename, result)
             self._migrate_value_names(path, text, root, rename, result)
         return result
-
-    def _migrate_inheritance_table(self, text: str, root: Element, rename: Rename, result: Result) -> None:
-        """상속 규칙 표의 `<Document root>` 아래 `<Field name key>` 는 형식을 따라 내려간다(`key` 는 목록 원소의 칸)."""
-        def visit(element: Element, type_name: str) -> None:
-            for child in element.children:
-                row = {attribute.name: attribute for attribute in child.attributes}
-                if "name" not in row:
-                    continue
-                found = self.schema.find_field(type_name, text[slice(*row["name"].value_spans[0])])
-                item_type = found[1].item_type if found else ""
-                for key, owner in (("name", found), ("key", self.schema.find_field(item_type, text[slice(*row["key"].value_spans[0])]) if "key" in row else None)):
-                    if owner is not None and owner[0].name in rename.targets and (value := text[slice(*row[key].value_spans[0])]) in rename.names:
-                        result.list_edit.append((row[key].value_spans[0], rename.names[value]))
-                visit(child, item_type)
-
-        for document in root.children:
-            row = {attribute.name: text[slice(*attribute.value_spans[0])] for attribute in document.attributes}
-            if document.tag == "Document":
-                visit(document, row.get("root", ""))
 
     def _migrate_value_names(self, path: str, text: str, root: Element, rename: Rename, result: Result) -> None:
         """값에 적은 옛 이름. `형식._칸` 은 대상 형식이면 바꾸고, 바인딩 식 · 칸 이름 키 · `이름=값` 토큰은 그 이름의 칸이 모두 대상일 때만 바꾼다. 남은 것은 알린다."""

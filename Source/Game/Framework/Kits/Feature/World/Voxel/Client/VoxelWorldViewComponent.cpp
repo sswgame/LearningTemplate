@@ -174,10 +174,10 @@ namespace sw
                 VoxelChunkComponent* const pViewChunk = findChunk( manager, listSlot[computeChunkIndex( world, chunkX, chunkZ )]._object ); // 올라온 청크는 위에서 보였다
                 if ( pViewChunk == nullptr )
                     return true;
-                const optional<uint32>& requested   = pViewChunk->findRequestedRevision();
-                const bool              bFirstBuild = requested.has_value() == false;
-                const bool              bUpToDate   = bFirstBuild == false && *requested == pChunk->_revision;
-                const bool              bOverBudget = bFirstBuild == false && rebuiltCount >= _chunkBuildsPerFrame;
+                const optional<uint32> requested   = pViewChunk->findRequestedRevision();
+                const bool             bFirstBuild = requested.has_value() == false;
+                const bool             bUpToDate   = bFirstBuild == false && *requested == pChunk->_revision;
+                const bool             bOverBudget = bFirstBuild == false && rebuiltCount >= _chunkBuildsPerFrame;
                 if ( bUpToDate && pViewChunk->hasPendingMesh() == false )
                     --_pendingMeshCount;
                 if ( bUpToDate || bOverBudget )

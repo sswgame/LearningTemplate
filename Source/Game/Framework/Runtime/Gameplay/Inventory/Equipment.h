@@ -132,7 +132,7 @@ namespace sw
          */
         EquipResult settleConditions( vector<EquipmentSlot>& inoutListSlot, bool bAllowRefuse, vector<InventorySlot>& outListRemoved ) const;
         /** @brief 슬롯 @p slotIndex 에 @p item 을 둔 시험 상태를 만들고 판정합니다. */
-        EquipResult makeTrialEquip( const optional<int32>& foundSlot, const InventorySlot& item, vector<EquipmentSlot>& outListSlot, vector<InventorySlot>& outListRemoved ) const;
+        EquipResult makeTrialEquip( const optional<int32> foundSlot, const InventorySlot& item, vector<EquipmentSlot>& outListSlot, vector<InventorySlot>& outListRemoved ) const;
         /** @brief 시험해 본 상태를 실제 상태로 반영하고, 실제로 바뀌었으면 버전을 올립니다. */
         void commitSlots( vector<EquipmentSlot>&& listSlot );
         /** @brief 슬롯을 비웁니다. 벗은 것과 함께 벗겨진 것이 @p outListRemoved 로 나오고, 벗은 것이 먼저입니다. 실패하면 아무것도 바뀌지 않습니다. */

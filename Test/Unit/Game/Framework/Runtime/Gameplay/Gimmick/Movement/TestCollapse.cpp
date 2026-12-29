@@ -23,7 +23,7 @@ namespace
     {
         static constexpr const utf8* kComputeFrontSpeed = "computeFrontSpeed";
 
-        static float32 computeFrontSpeed( float32 speed, const optional<float32>& nearestLead, float32 maxLead, float32 catchUpScale ) { return test::ReflectedMethod<float32( float32, const optional<float32>&, float32, float32 )>::callStatic<CollapseComponent>( kComputeFrontSpeed, speed, nearestLead, maxLead, catchUpScale ); }
+        static float32 computeFrontSpeed( float32 speed, const optional<float32> nearestLead, float32 maxLead, float32 catchUpScale ) { return test::ReflectedMethod<float32( float32, optional<float32>, float32, float32 )>::callStatic<CollapseComponent>( kComputeFrontSpeed, speed, nearestLead, maxLead, catchUpScale ); }
     };
 } // namespace
 

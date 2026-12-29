@@ -277,7 +277,7 @@ namespace sw
         const hashed_string& getWeightCurve() const { return _common._weightCurve; }
         const hashed_string& getWeightSlot() const { return _common._weightSlot; }
         /** @brief 노드를 켜 두는 가장 높은 LOD 등급입니다. 비면 항상 켭니다. */
-        const optional<int32>& getMaxLODGrade() const { return _common._maxLODGrade; }
+        optional<int32> getMaxLODGrade() const { return _common._maxLODGrade; }
 
     protected:
         /** @brief 원소를 칸 구조체 @p outParams(`RigNodeCommonParams` 를 물려받는다) 하나로 읽고 공통 키를 노드에 담습니다. @p pfnOtherSchema 는 `XMLFields::readProperties` 와 같다. */

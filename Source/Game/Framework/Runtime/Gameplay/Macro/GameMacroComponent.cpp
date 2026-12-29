@@ -25,7 +25,7 @@ namespace sw
         class GameMacroSink : public IGameMacroContext
         {
         public:
-            GameMacroSink( GameObject& owner, const optional<float32>& targetDistance )
+            GameMacroSink( GameObject& owner, const optional<float32> targetDistance )
                 : _owner{ owner }
                 , _targetDistance{ targetDistance }
             {

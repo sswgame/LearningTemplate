@@ -276,6 +276,31 @@ SW_TEST_CASE( TextGathererTest, MergeReportsAddedChangedRemovedAndKeepsManualRow
 }
 
 /**
+ * @brief [TextGathererTest] 원문 언어가 영어인 표에는 한글 원문(코드 · 데이터)을 들이지 않고 오류를 낸다. 있던 줄은 고치지도 지우지도 않고, 원문 언어가 한국어인 표는 받는다
+ */
+SW_TEST_CASE( TextGathererTest, HangulSourceIsRefusedInAnEnglishProject )
+{
+    sw::SourceStringTable english;
+    SW_REQUIRE_TRUE( english.loadFromDetachedText( R"(<SourceStringTable culture="en"><entries><entry key="Menu.Start" source="Start"><origins><item>Old.cpp</item></origins></entry></entries></SourceStringTable>)", "gather" ) );
+
+    sw::TextGatherer gatherer;
+    gatherer.addKeyedText( "Menu.Start", "시작", {}, "Menu.cpp" );
+    gatherer.addTextOrKey( "어서 오세요, 여행자!", "Dialogue line", "game/x/intro.dialogue.xml" );
+
+    const sw::TextGatherReport report = gatherer.mergeInto( english, {} );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._listIssue, "Menu.Start", sw::LogLevel::Error ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._listIssue, "어서 오세요", sw::LogLevel::Error ) );
+    SW_EXPECT_FALSE( sw::TextGatherReportTestAccess::hasTextChanges( report ) );
+    const sw::SourceTextEntry* pStart = english.findEntry( "Menu.Start" );
+    SW_REQUIRE_NOT_NULL( pStart );
+    SW_EXPECT_EQUAL( sw::string( "Start" ), pStart->_source );
+
+    sw::SourceStringTable korean;
+    SW_REQUIRE_TRUE( korean.loadFromDetachedText( R"(<SourceStringTable culture="ko"><entries></entries></SourceStringTable>)", "gather" ) );
+    SW_EXPECT_FALSE( gatherer.mergeInto( korean, {} ).hasErrors() );
+}
+
+/**
  * @brief [TextGathererTest] 코드의 `SW_LOCKEY` · `SW_LOCKEYFORMAT` 은 키만 모은다 — 원문은 표에서 오고, 표에 없는 키는 오류, 표의 원문은 바꾸지 않는다
  */
 SW_TEST_CASE( TextGathererTest, KeyOnlyMacrosGatherReferencesAndNeverWriteSource )

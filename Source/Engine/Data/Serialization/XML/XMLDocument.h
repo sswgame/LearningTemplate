@@ -26,7 +26,7 @@ namespace sw
     struct AssetComposeContext;
     class AssetReadOrigin;
 
-    /** @brief 목록 원소 태그(`<_listX><item>…</item></_listX>`)입니다. 리플렉션 직렬화기와 손으로 목록을 읽고 쓰는 곳이 함께 쓴다(구조체 원소는 타입 이름을 태그로 쓴다). */
+    /** @brief 목록 원소 태그(`<_list<이름>><item>…</item></_list<이름>>`)입니다. 리플렉션 직렬화기와 손으로 목록을 읽고 쓰는 곳이 함께 쓴다(구조체 원소는 타입 이름을 태그로 쓴다). */
     inline constexpr const utf8* kXMLItemTag = "item";
     /** @brief 맵 항목 태그입니다(`<entry key="a">`). */
     inline constexpr const utf8* kXMLEntryTag = "entry";
@@ -439,7 +439,7 @@ namespace sw
          */
         bool isLastErrorNotFound() const { return _lastError._bNotFound; }
         /** @brief 원문 @p text 의 바이트 위치 @p offset 이 몇 번째 줄(1 부터)인지 셉니다. 위치를 모르면(`XMLNode::getSourceOffset` 이 없음) 0 — 오류 글의 "줄 모름" 이다. */
-        static uint32 computeLineNumber( string_view text, const optional<size_t>& offset );
+        static uint32 computeLineNumber( string_view text, const optional<size_t> offset );
         /** @brief 읽기 오류의 대상 글 `<경로>:<줄>: <까닭>` 입니다. 줄을 모르면(0 — `computeLineNumber`) 경로와 까닭만 적습니다. */
         static string makeSourceError( string_view path, uint32 line, string_view message );
         /** @brief 노드의 위치(`XMLNode::getSourceOffset`)를 줄로 셀 원문입니다. 부모 · 조건 · 층을 펼친 글이나 쿠킹본을 읽었으면 비어 있다(그 위치는 파일의 줄이 아니다). */

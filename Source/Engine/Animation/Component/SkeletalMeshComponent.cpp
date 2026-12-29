@@ -1136,7 +1136,7 @@ namespace sw
         float3* const                 pScale             = _localPose.getScaleData();
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            const optional<uint32>& leaderBone = pLeaderBone[boneIndex];
+            const optional<uint32> leaderBone = pLeaderBone[boneIndex];
             if ( leaderBone.has_value() == false || *leaderBone >= leaderBoneCount )
                 continue;
             pTranslation[boneIndex] = pLeaderTranslation[*leaderBone];

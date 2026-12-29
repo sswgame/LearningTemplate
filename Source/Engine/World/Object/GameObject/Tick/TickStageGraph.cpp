@@ -142,7 +142,7 @@ namespace sw
             };
 
             /** @brief 선행 목록 원소 하나를 보통 길 그룹 칸들에 접습니다(가장 늦은 그룹, 쓰기를 보는 간선이면 쓰기 그룹도). */
-            static void foldExternalGroup( optional<uint8>& inoutGroup, optional<uint8>& inoutWriteGroup, const optional<uint8>& externalGroup, TickPrerequisiteType type )
+            static void foldExternalGroup( optional<uint8>& inoutGroup, optional<uint8>& inoutWriteGroup, const optional<uint8> externalGroup, TickPrerequisiteType type )
             {
                 if ( externalGroup.has_value() == false )
                     return;

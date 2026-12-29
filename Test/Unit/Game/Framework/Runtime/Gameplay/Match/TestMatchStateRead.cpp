@@ -71,7 +71,7 @@ SW_TEST_CASE( MatchStateTest, ReadRefusesUnknownTeamAndAttacker )
  */
 SW_TEST_CASE( MatchStateTest, DrawHasNoWinningTeam )
 {
-    for ( const sw::optional<int32>& winner : { sw::optional<int32>{}, sw::optional<int32>( 5 ) } )
+    for ( const sw::optional<int32> winner : { sw::optional<int32>{}, sw::optional<int32>( 5 ) } )
     {
         sw::MatchState state;
         state.initialize( sw::MatchRules{}, sw::StepSeconds{ 0.1f } );

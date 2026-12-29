@@ -958,15 +958,13 @@ namespace sw
 
     bool CharacterTraversalState::isHolding() const
     {
-        switch ( _mode )
-        {
-#define SW_TRAVERSAL_MODE_HOLDING( id, bHolding ) \
-    case TraversalMode::id:                       \
-        return bHolding;
-            SW_TRAVERSAL_MODE_LIST( SW_TRAVERSAL_MODE_HOLDING ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
+        static constexpr bool kArrHolding[] = {
+#define SW_TRAVERSAL_MODE_HOLDING( id, bHolding ) bHolding,
+            SW_TRAVERSAL_MODE_LIST( SW_TRAVERSAL_MODE_HOLDING )
 #undef SW_TRAVERSAL_MODE_HOLDING
-        }
-        return false; // 열거 밖 값
+        };
+        const size_t index = static_cast<size_t>( _mode );
+        return index < std::size( kArrHolding ) && kArrHolding[index]; // 열거 밖 값은 false
     }
 
     const RideGearDef& CharacterTraversalDef::getRideGear( int32 index ) const

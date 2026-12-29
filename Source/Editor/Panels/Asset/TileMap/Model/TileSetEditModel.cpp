@@ -134,7 +134,7 @@ namespace sw::editor
         return false;
     }
 
-    void TileSetEditModel::collectIssueMessages( const optional<int32>& brushIndex, const optional<int32>& ruleIndex, vector<string>& outListMessage ) const
+    void TileSetEditModel::collectIssueMessages( const optional<int32> brushIndex, const optional<int32> ruleIndex, vector<string>& outListMessage ) const
     {
         if ( _issues.getIssues().empty() )
             return; // 대부분의 프레임은 위반이 없다 — 규칙마다 경로 글을 짓지 않는다
@@ -282,7 +282,7 @@ namespace sw::editor
         } );
     }
 
-    void TileSetEditModel::selectRule( const optional<int32>& ruleIndex )
+    void TileSetEditModel::selectRule( const optional<int32> ruleIndex )
     {
         _ruleSelection.select( ruleIndex.value_or( ListSelection::kNone ) );
         clampSelection();

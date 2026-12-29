@@ -105,7 +105,7 @@ namespace sw::editor
             optional<NoteDrag>                             _drag{};               ///< 롱노트를 끌어 놓았다
             float32                                        _keysDelta{ 0.0f };    ///< 고른 키(탭 노트 · 빠르기 표지)를 끌어 놓았다(0 이면 없다)
 
-            LaneTrack( const RhythmChartEditModel& model, const vector<float32>& listMeasureBeat, const optional<uint32>& selectedNote, const optional<uint32>& selectedTiming )
+            LaneTrack( const RhythmChartEditModel& model, const vector<float32>& listMeasureBeat, const optional<uint32> selectedNote, const optional<uint32> selectedTiming )
                 : _listNote{ model.getNoteRows() }
                 , _listTiming{ model.getTimingRows() }
                 , _listMeasureBeat{ listMeasureBeat }

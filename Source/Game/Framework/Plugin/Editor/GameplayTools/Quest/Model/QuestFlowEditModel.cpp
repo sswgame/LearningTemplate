@@ -147,7 +147,7 @@ namespace sw::editor
         // 흐름은 앞 단계로 되돌아갈 수 있다(순환) — 가까운 단계부터 넓혀 처음 닿은 걸음 수만 적는다. 퀘스트는 첫 단계에서 시작한다.
         vector<uint32> listOpen{ 0 };
         quest._listStage[0]._bReachable = true;
-        const auto open                 = [&quest, &listOpen]( const optional<uint32>& next, int32 depth )
+        const auto open                 = [&quest, &listOpen]( const optional<uint32> next, int32 depth )
         {
             if ( next.has_value() == false || quest._listStage[*next]._bReachable )
                 return;

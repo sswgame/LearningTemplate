@@ -71,7 +71,7 @@ namespace sw
         {
         public:
             /** @param maxLeakedBytes 남아도 되는 바이트. 빈 값이면 누수를 보지 않는다(할당을 추적하지 않은 실행은 셀 것이 없다). */
-            AutomationShutdownWatch( string_view lastStage, const optional<uint64>& maxLeakedBytes )
+            AutomationShutdownWatch( string_view lastStage, const optional<uint64> maxLeakedBytes )
                 : _errorCountAtStart{ Logger::getErrorCount() }
                 , _maxLeakedBytes{ maxLeakedBytes }
                 , _leakedBytes{ nullopt }

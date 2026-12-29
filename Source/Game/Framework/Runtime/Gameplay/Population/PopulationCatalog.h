@@ -97,7 +97,7 @@ namespace sw
         hashed_string _agentType{};
 
         /** @brief 가장 가까운 플레이어까지 @p nearestDistance 이고 보임이 @p bSeen 인 것을 거둘 때면 true 입니다. 거리가 비었으면(플레이어가 없다) 거두지 않습니다. */
-        bool shouldRecycle( const optional<float32>& nearestDistance, bool bSeen ) const { return nearestDistance.has_value() && *nearestDistance > ( bSeen ? _maxDistance : _recycleDistance ); }
+        bool shouldRecycle( const optional<float32> nearestDistance, bool bSeen ) const { return nearestDistance.has_value() && *nearestDistance > ( bSeen ? _maxDistance : _recycleDistance ); }
         /** @brief `PopulationViewer::isSeen` 에 넘기는 시야입니다. */
         PopulationSight makeSight() const { return PopulationSight{ _viewHalfAngle, _maxDistance, _eyeHeight }; }
     };

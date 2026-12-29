@@ -66,15 +66,14 @@ namespace sw
             /** @brief 종류와 스키마의 짝은 종류 목록(`SW_BEHAVIOR_NODE_TYPE_LIST`)의 셋째 칸이다 — 읽기 · 쓰기 · 인스펙터가 모두 이것을 지난다. */
             static const InstancedStructOps& findPropertiesOps( BehaviorNodeType type )
             {
-                switch ( type )
-                {
-#define SW_BEHAVIOR_NODE_TYPE_PARAMS( id, category, paramsType ) \
-    case BehaviorNodeType::id:                                   \
-        return InstancedStructOps::of<paramsType>();
-                    SW_BEHAVIOR_NODE_TYPE_LIST( SW_BEHAVIOR_NODE_TYPE_PARAMS ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
+                using FindOps                          = const InstancedStructOps& ( * )();
+                static constexpr FindOps kArrFindOps[] = {
+#define SW_BEHAVIOR_NODE_TYPE_PARAMS( id, category, paramsType ) &InstancedStructOps::of<paramsType>,
+                    SW_BEHAVIOR_NODE_TYPE_LIST( SW_BEHAVIOR_NODE_TYPE_PARAMS )
 #undef SW_BEHAVIOR_NODE_TYPE_PARAMS
-                }
-                return InstancedStructOps::of<EmptyParams>(); // 열거 밖 값
+                };
+                const size_t index = static_cast<size_t>( type );
+                return index < std::size( kArrFindOps ) ? kArrFindOps[index]() : InstancedStructOps::of<EmptyParams>(); // 열거 밖 값은 빈 칸
             }
         };
 
@@ -91,13 +90,13 @@ namespace sw
             }
 
             /** @brief @p node 와 자손을 읽어 @p parent 아래에 더합니다. 하나라도 틀리면 false 이고, 읽을 수 있는 나머지는 계속 읽어 오류를 모두 알립니다. */
-            [[nodiscard]] bool readNode( const XMLNode& node, const optional<int32>& parent, uint32 depth );
+            [[nodiscard]] bool readNode( const XMLNode& node, const optional<int32> parent, uint32 depth );
 
         private:
             /** @brief 칸을 읽은 노드 하나를 트리에 더합니다. 틀린 식 · 모르는 동작이면 더하지 않고 오류입니다(이유는 로그). */
-            [[nodiscard]] expected<int32> addNode( const BehaviorTreeNodeData& data, const XMLNode& node, const optional<int32>& parent, bool& inoutbValid );
+            [[nodiscard]] expected<int32> addNode( const BehaviorTreeNodeData& data, const XMLNode& node, const optional<int32> parent, bool& inoutbValid );
             /** @brief `<SubTree tree="…">` 를 그 자리에 펼칩니다. 순환 · 없는 파일 · 틀린 파일은 오류입니다. */
-            [[nodiscard]] bool expandSubTree( const string& treePath, const optional<int32>& parent, uint32 depth );
+            [[nodiscard]] bool expandSubTree( const string& treePath, const optional<int32> parent, uint32 depth );
 
         private:
             BehaviorTree&          _tree;
@@ -106,7 +105,7 @@ namespace sw
             vector<string>         _listChain; ///< 펼치는 중인 하위 트리 파일(순환 검사)
         };
 
-        bool BehaviorTreeReader::expandSubTree( const string& treePath, const optional<int32>& parent, uint32 depth )
+        bool BehaviorTreeReader::expandSubTree( const string& treePath, const optional<int32> parent, uint32 depth )
         {
             for ( const string& active : _listChain )
             {
@@ -144,7 +143,7 @@ namespace sw
             return bValid;
         }
 
-        expected<int32> BehaviorTreeReader::addNode( const BehaviorTreeNodeData& data, const XMLNode& node, const optional<int32>& parent, bool& inoutbValid )
+        expected<int32> BehaviorTreeReader::addNode( const BehaviorTreeNodeData& data, const XMLNode& node, const optional<int32> parent, bool& inoutbValid )
         {
             const string name = data._name.empty() ? string( node.getName() ) : data._name; // 이름이 없으면 원소 이름(편집기 표시와 같다)
             switch ( data._type )
@@ -214,7 +213,7 @@ namespace sw
             return unexpected( Error{ Error::Type::InvalidArgument, "the behavior tree node was not added" } ); // 이유는 위에서 로그로 남겼다
         }
 
-        bool BehaviorTreeReader::readNode( const XMLNode& node, const optional<int32>& parent, uint32 depth )
+        bool BehaviorTreeReader::readNode( const XMLNode& node, const optional<int32> parent, uint32 depth )
         {
             if ( BehaviorTreeNames::kDepthLimits.allowsDepth( depth ) == false )
             {

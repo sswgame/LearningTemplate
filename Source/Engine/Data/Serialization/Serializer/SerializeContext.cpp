@@ -617,7 +617,7 @@ namespace sw
                 const BuiltinHandlerTable* const pTable = pContext->_pBuiltinHandlers.get();
                 if ( pTable == nullptr )
                     continue;
-                const optional<uint8>& slotIndex = pTable->_arrSlotIndex[static_cast<size_t>( builtinIndex )];
+                const optional<uint8> slotIndex = pTable->_arrSlotIndex[static_cast<size_t>( builtinIndex )];
                 if ( slotIndex.has_value() == false )
                     continue;
                 const TFn& handler = pTable->_listSlot[*slotIndex].*pHandler;

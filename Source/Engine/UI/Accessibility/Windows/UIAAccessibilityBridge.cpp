@@ -315,7 +315,7 @@ namespace sw
                     {
                         case NavigateDirection_Parent:
                         {
-                            const optional<uint32>& parent = pSnapshot->_listNode[self]._parent;
+                            const optional<uint32> parent = pSnapshot->_listNode[self]._parent;
                             if ( parent.has_value() == false )
                             {
                                 *ppOutFragment = createElement( *_pCore, 0, kInvalidWidgetID, true );

@@ -83,7 +83,7 @@ namespace sw
          */
         void applyBudgetDivisor( uint32 budgetedDivisor );
         /** @brief `max_lod` 가 @p maxLODGrade 인 노드가 이 등급에서 켜지는지입니다. 비면 모든 등급에서 켠다(언리얼 LOD Threshold 의 -1). */
-        bool isNodeOn( const optional<int32>& maxLODGrade ) const { return maxLODGrade.has_value() == false || static_cast<int32>( _lodGrade ) <= *maxLODGrade; }
+        bool isNodeOn( const optional<int32> maxLODGrade ) const { return maxLODGrade.has_value() == false || static_cast<int32>( _lodGrade ) <= *maxLODGrade; }
     };
 
     /**

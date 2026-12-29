@@ -163,7 +163,7 @@ SW_TEST_CASE( UIAccessibilityTest, NodeLinksAndWidgetLookupFollowAppendOrder )
     const WidgetID          child1  = WidgetID::make();
     const WidgetID          child2  = WidgetID::make();
     const WidgetID          rootB   = WidgetID::make();
-    const auto              addNode = [&snapshot]( uint32 screen, const WidgetID& widget, const optional<uint32>& parent )
+    const auto              addNode = [&snapshot]( uint32 screen, const WidgetID& widget, const optional<uint32> parent )
     {
         UIAccessibilitySnapshot::AccessibleNode node;
         node._screen = screen;

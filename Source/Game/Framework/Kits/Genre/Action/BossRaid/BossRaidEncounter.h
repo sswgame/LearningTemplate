@@ -177,7 +177,7 @@ namespace sw
         const HealthStateMachine&     getBossHealth() const { return _bossHealth; }
         const BossRaidGateDef*        findGate() const;
         /** @brief 보스의 @p zone 부위가 부서졌으면 true 입니다(그림이 읽는다). */
-        bool          isBossZoneBroken( HitZone zone ) const { return _bossStrike.isZoneBroken( findGate()->_strike, zone ); }
+        bool          isBossZoneBroken( HitZone zone ) const;
         const float2& getBossPosition() const { return _bossPosition; }
         const float2& getBossFacing() const { return _bossFacing; }
         bool          isEnraged() const { return _bEnraged; }

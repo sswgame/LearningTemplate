@@ -24,7 +24,6 @@
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -499,43 +498,20 @@ namespace sw
                 return true;
             }
 
-            /** @brief 루트 이름으로 합치기 규칙을 찾을 표와 차례입니다. 읽는 문맥마다 볼 표가 다르다(쿠커는 리플렉션을 보지 않는다). */
-            ENUM()
-            enum class MergeRuleOrder : uint8
-            {
-                DocumentOnly,           ///< 문서 표만(리플렉션 형식 — 표가 코드와 같은지는 테스트가 본다)
-                CatalogThenDocument,    ///< 카탈로그 표 → 문서 표(층 파일)
-                DocumentThenRegistered, ///< 문서 표 → 코드에 등록한 합치기(팩 쿠킹)
-            };
-
             /**
-             * @brief 루트 이름 @p rootName 의 합치기 규칙을 @p order 차례로 찾아 펼칩니다. 규칙 고르기는 이 한 곳이다.
-             * @param outbFound 규칙이 있었으면(또는 표 읽기가 실패했으면) true 입니다. false 면 규칙이 없고, 알림은 부르는 쪽이 문맥에 맞게 남긴다.
+             * @brief 루트 이름 @p rootName 의 문서 규칙을 찾아 펼칩니다. 코드에 등록한 합치기(손 XML 형식) → 선언에서 만든 리플렉션 형식 규칙 차례입니다. 규칙 고르기는 이 한 곳이다.
+             * @param outbFound 규칙이 있었으면 true 입니다. false 면 규칙이 없고, 알림은 부르는 쪽이 문맥에 맞게 남긴다.
              */
-            [[nodiscard]] static bool flattenByRule( string_view text, string_view id, string_view rootName, const MergeRuleOrder order, DataInheritanceSource& source, string& outText,
-                                                     bool& outbFound )
+            [[nodiscard]] static bool flattenByRule( string_view text, string_view id, string_view rootName, DataInheritanceSource& source, string& outText, bool& outbFound )
             {
                 outbFound = true;
-                DataInheritanceSchema schema{ rootName };
-                bool                  bListed = false;
-                if ( order == MergeRuleOrder::CatalogThenDocument )
-                {
-                    if ( DataCatalogInheritance::loadRule( DataInheritanceRuleType::Catalog, rootName, schema, bListed ) == false )
-                        return false;
-                    if ( bListed )
-                        return DataCatalogInheritance::flatten( text, id, schema, source, outText );
-                }
-                if ( DataCatalogInheritance::loadRule( DataInheritanceRuleType::Document, rootName, schema, bListed ) == false )
-                    return false;
-                if ( bListed )
-                    return DataInheritance::flatten( text, id, schema, source, outText );
-                if ( order == MergeRuleOrder::DocumentThenRegistered )
-                {
-                    // 표는 대소문자를 무시해 찾는다. 뒤 조건은 늘 참이고, 철자가 갈렸으면 다른 이름 비교처럼 경고를 남긴다.
-                    const DataInheritanceSchemaEntry* pEntry = DataInheritanceSchemaRegistry::find( rootName );
-                    if ( pEntry != nullptr && hashed_string::matchesWrittenName( rootName, pEntry->_pRootName ) )
-                        return pEntry->_pfnMerge != nullptr ? pEntry->_pfnMerge( text, id, source, outText ) : DataInheritance::flatten( text, id, pEntry->_pfnMakeSchema(), source, outText );
-                }
+                // 등록부는 대소문자를 무시해 찾는다. 뒤 조건은 늘 참이고, 철자가 갈렸으면 다른 이름 비교처럼 경고를 남긴다.
+                const DataInheritanceSchemaEntry* pEntry = DataInheritanceSchemaRegistry::find( rootName );
+                if ( pEntry != nullptr && hashed_string::matchesWrittenName( rootName, pEntry->_pRootName ) )
+                    return pEntry->_pfnMerge != nullptr ? pEntry->_pfnMerge( text, id, source, outText ) : DataInheritance::flatten( text, id, pEntry->_pfnMakeSchema(), source, outText );
+                const optional<DataInheritanceSchema> schema = DataInheritanceSchema::findDeclared( rootName );
+                if ( schema.has_value() )
+                    return DataInheritance::flatten( text, id, *schema, source, outText );
                 outbFound = false;
                 return false;
             }
@@ -559,8 +535,8 @@ namespace sw
             }
 
             /**
-             * @brief 루트 이름으로 규칙을 찾아 펼칩니다. 문서 표 → 합치기 함수 → 손 형식 차례입니다. 모두 없으면 오류입니다.
-             * @details 리플렉션 형식의 규칙은 문서 표에만 있다 — 쿠커는 대상마다 지어진 형식이 다르고(서버는 Renderer 를 짓지 않는다) 게임 모듈을 올리기 전에 돈다. 표가 코드와 같은지는 `AssetComposerTest` 가 본다.
+             * @brief 루트 이름으로 규칙을 찾아 펼칩니다(`flattenByRule`). 규칙이 없으면 오류입니다.
+             * @details 리플렉션 형식의 규칙은 선언에서 만든 표다 — 쿠커는 대상마다 지어진 형식이 다르고(서버는 Renderer 를 짓지 않는다) 게임 모듈을 올리기 전에 돈다.
              */
             [[nodiscard]] static bool flattenByRootName( string_view text, string_view id, DataInheritanceSource& source, string& outText, bool& outbComposed )
             {
@@ -572,13 +548,12 @@ namespace sw
                 }
                 const string_view rootName = doc.getRoot().getName();
                 bool              bFound   = false;
-                const bool        bMerged  = flattenByRule( text, id, rootName, MergeRuleOrder::DocumentThenRegistered, source, outText, bFound );
+                const bool        bMerged  = flattenByRule( text, id, rootName, source, outText, bFound );
                 outbComposed               = true;
                 if ( bFound )
                     return bMerged;
-                // 리플렉션 형식은 보지 않는다 — 쿠킹 프로세스에 어떤 형식이 지어졌는지(서버는 Renderer 가 없다 · 게임 모듈은 아직 없다)에 쿠킹본이 갈리면 안 된다.
-                SW_LOG_ERROR_ID( "DataInheritance.NoSchema", "'%#': <%#> has %# but no merge rule the cook can see - add a <Document> row to %# (the cook does not read reflection)", id, rootName,
-                                 DataInheritance::kBaseAttribute, DataCatalogInheritance::kTableAssetID );
+                SW_LOG_ERROR_ID( "DataInheritance.NoSchema", "'%#': <%#> has %# but no merge rule the cook can see - the root is neither a reflected type nor a registered format (SW_DATA_INHERITANCE_SCHEMA)",
+                                 id, rootName, DataInheritance::kBaseAttribute );
                 return false;
             }
 
@@ -608,18 +583,17 @@ namespace sw
                 if ( DataInheritance::findBasePath( text ).empty() )
                     return true;
                 outbComposed = true;
-                // 쿠커와 같은 규칙을 쓴다 — 리플렉션 형식의 규칙은 문서 표에만 있다(쿠커는 리플렉션을 보지 않는다). 표에 없으면 개발 실행도 쿠킹처럼 멈춰야 쿠킹에서야 드러나지 않는다.
-                // 표가 리플렉션과 같은지는 `AssetComposerTest.DocumentTableMatchesReflection` 이 본다.
+                // 쿠커와 같은 규칙을 쓴다(선언에서 만든 표). 표에 없으면 개발 실행도 쿠킹처럼 멈춰야 쿠킹에서야 드러나지 않는다.
                 if ( validateRuntimeFlatten( id ) == false )
                     return false;
                 const utf8*                pRootName = context._pTypeInfo->_name.c_str();
                 DataInheritanceAssetSource source;
                 bool                       bFound  = false;
-                const bool                 bMerged = flattenByRule( text, id, pRootName, MergeRuleOrder::DocumentOnly, source, outText, bFound );
+                const bool                 bMerged = flattenByRule( text, id, pRootName, source, outText, bFound );
                 if ( bFound )
                     return bMerged;
-                SW_LOG_ERROR_ID( "DataInheritance.NoSchema", "'%#': <%#> has %# but no <Document> row in %# - the cook could not flatten it either", id, pRootName, DataInheritance::kBaseAttribute,
-                                 DataCatalogInheritance::kTableAssetID );
+                SW_LOG_ERROR_ID( "DataInheritance.NoSchema", "'%#': <%#> has %# but the cook has no merge rule for this type - it could not flatten it either", id, pRootName,
+                                 DataInheritance::kBaseAttribute );
                 return false;
             }
 
@@ -667,9 +641,15 @@ namespace sw
                     SW_LOG_ERROR_ID( "AssetLayer.NotXML", "Asset layer '%#' could not be parsed: %#", layerID, doc.getLastError() );
                     return false;
                 }
-                const string_view rootName = doc.getRoot().getName();
-                bool              bFound   = false;
-                const bool        bMerged  = flattenByRule( layerText, layerID, rootName, MergeRuleOrder::CatalogThenDocument, source, outText, bFound );
+                const string_view     rootName = doc.getRoot().getName();
+                DataInheritanceSchema catalogSchema{ rootName };
+                bool                  bListed = false;
+                if ( DataCatalogInheritance::loadRule( rootName, catalogSchema, bListed ) == false )
+                    return false;
+                if ( bListed )
+                    return DataCatalogInheritance::flatten( layerText, layerID, catalogSchema, source, outText );
+                bool       bFound  = false;
+                const bool bMerged = flattenByRule( layerText, layerID, rootName, source, outText, bFound );
                 if ( bFound )
                     return bMerged;
                 SW_LOG_ERROR_ID( "AssetLayer.NoRule", "Asset layer '%#': <%#> has no merge rule - add it to %# or read it through its own reader", layerID, rootName,
@@ -685,8 +665,8 @@ namespace sw
                 return false;
             }
 
-            // 문맥마다의 줄이다. 리플렉션 형식의 층은 리플렉션에서 규칙을 만든다(코드가 곁에 있으니 표를 읽지 않는다). 표와 리플렉션이 같은지는
-            // `AssetComposerTest.DocumentTableMatchesReflection` 이 본다. 카탈로그 표 문맥은 표를 읽는다 — 표는 엔진 팩에 담겨 배포 런타임의 층(DLC · 모드)도 읽는다.
+            // 문맥마다의 줄이다. 리플렉션 형식의 층은 리플렉션에서 규칙을 만든다(코드가 곁에 있으니 표를 읽지 않는다). 선언에서 만든 표와 리플렉션이 같은지는
+            // `AssetComposerTest.DeclaredRulesMatchReflection` 이 본다. 카탈로그 표 문맥은 표를 읽는다 — 표는 엔진 팩에 담겨 배포 런타임의 층(DLC · 모드)도 읽는다.
             static constexpr AssetComposeContext::ParentRule kCatalogTable{ &composeByCatalogTable, &layerByCatalogTable, false }; ///< 카탈로그 표에 있는 루트만 펼친다. 나머지 `_base` 는 읽는 쪽 몫이다(`XMLDocument::parseData`)
             static constexpr AssetComposeContext::ParentRule kKnownSchema{ &composeBySchema, &layerBySchema, false };              ///< 읽는 쪽이 아는 손 규칙으로 펼친다
             static constexpr AssetComposeContext::ParentRule kKnownType{ &composeByType, &layerByType, false };                    ///< 읽는 쪽이 아는 리플렉션 형식으로 펼친다
@@ -1018,5 +998,3 @@ namespace sw
         return false;
     }
 } // namespace sw
-
-#include "AssetComposer.cpp.gen.inl"

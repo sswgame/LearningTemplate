@@ -708,7 +708,7 @@ namespace sw
             /** @brief 자격을 제시하는 연결인가입니다(토큰 결속). */
             bool                         hasCredentials() const { return _credentials._tokenSize > 0; }
             const NetConnectCredentials& getCredentials() const { return _credentials; }
-            const optional<int32>&       getClientIndex() const { return _clientIndex; }
+            optional<int32>              getClientIndex() const { return _clientIndex; }
 
         private:
             TaskPromise<NetConnectResult> _promise{};      ///< 기다리는 비동기 연결(`_bPending`)
@@ -884,7 +884,7 @@ namespace sw
         /** @brief 받은 데이터그램 하나의 헤더와 종류를 검사하고 종류별 처리로 넘깁니다. 틀린 패킷은 `_counters` 로만 셉니다. 암호화 데이터는 `_opener` 에 모읍니다. */
         void handlePacket( MonotonicNanoseconds now, const NetReceivedDatagram& datagram ) SW_REQUIRES_LOCK( _mutex, _updateThread );
         /** @brief 암호화하지 않은 데이터 패킷의 연결 값을 확인하고 본문을 연결에 넘깁니다. */
-        void handlePayloadPacket( MonotonicNanoseconds now, ReplyAllowance& inoutReply, const optional<int32>& slotIndex, BitReader& reader ) SW_REQUIRES_LOCK( _mutex );
+        void handlePayloadPacket( MonotonicNanoseconds now, ReplyAllowance& inoutReply, const optional<int32> slotIndex, BitReader& reader ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 받아들인 패킷의 평문(디버거 대기 비트 + 연결 본문)을 연결에 넘기고, 읽었으면 수신 시각과 상대의 디버거 대기를 적습니다. 평문 길 · 봉인 길이 함께 쓴다. */
         void readConnectionPacket( MonotonicNanoseconds now, NetEndpointSlot& slot, BitReader& reader ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 제어 패킷을 종류별로 처리합니다(핸드셰이크 · 거절 · 끊기). */

@@ -19,7 +19,7 @@ namespace sw
     {
     }
 
-    bool StorePurchaseFlow::isWithinMonthlyLimit( const optional<int64>& monthPaid, int64 payAmount, const optional<int32>& limit )
+    bool StorePurchaseFlow::isWithinMonthlyLimit( const optional<int64> monthPaid, int64 payAmount, const optional<int32> limit )
     {
         if ( limit.has_value() == false )
             return true;

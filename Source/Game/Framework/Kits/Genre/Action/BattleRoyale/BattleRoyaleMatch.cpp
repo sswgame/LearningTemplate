@@ -334,7 +334,7 @@ namespace sw
         }
     }
 
-    void BattleRoyaleMatch::handleDowned( int32 player, const optional<int32>& instigator )
+    void BattleRoyaleMatch::handleDowned( int32 player, const optional<int32> instigator )
     {
         BattleRoyalePlayer& target = _listPlayer[static_cast<size_t>( player )];
         target._downedBy           = instigator.value_or( constant::InvalidIndex::kInt32 ); // 상태 바이트 칸이라 없으면 -1

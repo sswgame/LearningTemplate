@@ -195,6 +195,7 @@ SW_TEST_CASE( ContentRulesTest, PinAndRecord )
     SW_EXPECT_TRUE( read.verifyPin( provider, "1234", policy, 200 ) );
     SW_EXPECT_TRUE( read.deserialize( "band=abc;" ) == false );
     SW_EXPECT_EQUAL( ContentAgeProfile::kUnknown, read._band );
+    SW_EXPECT_TRUE( read.deserialize( "nope=1;" ) == false ); // 수로 읽혀도 모르는 키는 거절한다
 
     ContentAgeProfile blank;
     SW_EXPECT_TRUE( blank.deserialize( ContentAgeProfile{}.serialize() ) ); // PIN 없는 기록

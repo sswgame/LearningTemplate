@@ -150,7 +150,7 @@ namespace sw::editor
             }
 
             /** @brief 드라이브가 고른 구간 · 고른 구간의 삼각형 꼭짓점 번호(셋씩)를 모읍니다. 구간 · 인덱스는 CPU 정점을 놓은 메시에도 있다. */
-            static void collectMarkedCorners( const Mesh& mesh, const BodyCustomizationViewState& state, const optional<uint32>& selectedRow, vector<uint32>& outListCorner )
+            static void collectMarkedCorners( const Mesh& mesh, const BodyCustomizationViewState& state, const optional<uint32> selectedRow, vector<uint32>& outListCorner )
             {
                 outListCorner.clear();
                 const vector<uint32>& listIndex = mesh.getIndices();

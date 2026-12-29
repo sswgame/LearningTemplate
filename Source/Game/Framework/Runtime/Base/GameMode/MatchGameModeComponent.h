@@ -97,7 +97,7 @@ namespace sw
         bool isAwaitingPlayerCommand() const { return isMatchInProgress() && isAutoPlayOn() == false; }
         /** @brief 끝난 판의 이긴 팀 @p winningTeam 을 @p localTeam 쪽 결과로 옮깁니다. 이긴 팀이 없으면 `Draw` 입니다. */
         FUNCTION( TestCallable )
-        static MatchResult computeTeamResult( const optional<int32>& winningTeam, int32 localTeam );
+        static MatchResult computeTeamResult( const optional<int32> winningTeam, int32 localTeam );
 
     private:
         /**

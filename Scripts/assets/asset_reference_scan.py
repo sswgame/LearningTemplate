@@ -177,7 +177,7 @@ _XML_TAG_NAME = re.compile(r"</?\s*([A-Za-z_][\w.:-]*)")
 
 
 def _extract_xml(text: str, config: FieldConfig) -> list[Reference]:
-    """XML: 목록에 든 이름의 속성 값과, 목록에 든 이름의 요소 안 글(`<_listX><item>경로</item></_listX>` 포함). 주석은 건너뛴다."""
+    """XML: 목록에 든 이름의 속성 값과, 목록에 든 이름의 요소 안 글(`<_list<이름>><item>경로</item></_list<이름>>` 포함). 주석은 건너뛴다."""
     out: list[Reference] = []
     get_line_of = _make_line_of(text)
     list_open_field: list[str] = []

@@ -237,7 +237,7 @@ namespace sw
             const uint32 volumeStart = _listBusVolumeStart[snapshot._defIndex];
             for ( size_t volumeIndex = 0; volumeIndex < snapshot._pDesc->_listBusVolume.size(); ++volumeIndex )
             {
-                const optional<uint32>& busIndex = _listBusVolumeIndex[volumeStart + volumeIndex];
+                const optional<uint32> busIndex = _listBusVolumeIndex[volumeStart + volumeIndex];
                 if ( busIndex.has_value() )
                     mixer.setBusVolumeOffsetDb( *busIndex, mixer.getBusVolumeOffsetDb( *busIndex ) + snapshot._pDesc->_listBusVolume[volumeIndex]._volumeDb * snapshot._intensity );
             }

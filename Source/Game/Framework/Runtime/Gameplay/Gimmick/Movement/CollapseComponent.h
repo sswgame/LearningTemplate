@@ -57,7 +57,7 @@ namespace sw
         uint32 dropPieces( GameObjectManager& manager, const float3& origin, const float3& direction );
         /** @brief 앞선의 이번 속도입니다. 가장 가까운 도주자가 @p maxLead(0 = 끔)보다 앞서면 @p catchUpScale 배입니다. */
         FUNCTION( TestCallable )
-        static float32 computeFrontSpeed( float32 speed, const optional<float32>& nearestLead, float32 maxLead, float32 catchUpScale );
+        static float32 computeFrontSpeed( float32 speed, const optional<float32> nearestLead, float32 maxLead, float32 catchUpScale );
 
     private:
         PROPERTY( Category = "Collapse", DisplayName = "Piece Tags" )

@@ -367,8 +367,8 @@ namespace sw
             bChanged = false;
             for ( size_t body = 0; body < bodyCount; ++body )
             {
-                const optional<uint32>& parent                = _ragdoll._listParentBody[body];
-                const bool              bPropagateToChildBody = inoutListMask[body] == SW_FALSE && parent.has_value() && inoutListMask[*parent] == SW_TRUE;
+                const optional<uint32> parent                = _ragdoll._listParentBody[body];
+                const bool             bPropagateToChildBody = inoutListMask[body] == SW_FALSE && parent.has_value() && inoutListMask[*parent] == SW_TRUE;
                 if ( bPropagateToChildBody )
                 {
                     inoutListMask[body] = SW_TRUE;
@@ -406,8 +406,8 @@ namespace sw
         // 관절을 먼저 지운다. 빠진 바디를 잇는 관절이 남으면 솔버가 넓은 단계 밖의 바디를 만진다.
         for ( size_t body = 0; body < bodyCount; ++body )
         {
-            const optional<uint32>& parent           = _ragdoll._listParentBody[body];
-            const bool              bTouchesDetached = listDetached[body] == SW_TRUE || ( parent.has_value() && listDetached[*parent] == SW_TRUE );
+            const optional<uint32> parent           = _ragdoll._listParentBody[body];
+            const bool             bTouchesDetached = listDetached[body] == SW_TRUE || ( parent.has_value() && listDetached[*parent] == SW_TRUE );
             if ( bTouchesDetached && _ragdoll._listJoint[body].isValid() )
             {
                 pScene->destroyJoint( _ragdoll._listJoint[body] );
@@ -633,8 +633,8 @@ namespace sw
         _listBoneWeight.assign( skeleton.getBoneCount(), 0.0f );
         for ( uint32 boneIndex = 0; boneIndex < skeleton.getBoneCount() && boneIndex < _ragdoll._listBodyOfBone.size(); ++boneIndex )
         {
-            const optional<uint32>& body   = _ragdoll._listBodyOfBone[boneIndex];
-            const int32             parent = listParent[boneIndex];
+            const optional<uint32> body   = _ragdoll._listBodyOfBone[boneIndex];
+            const int32            parent = listParent[boneIndex];
             if ( body.has_value() )
                 _listBoneWeight[boneIndex] = _listBodyWeight[*body];
             else if ( parent >= 0 )

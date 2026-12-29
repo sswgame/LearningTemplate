@@ -664,7 +664,7 @@ namespace sw
 
         // 2) 맞는 정도와 받아들이는 한계
         bool bEveryNodeSaved = droppedCount == 0;
-        for ( const optional<uint32>& savedIndex : listSavedIndex )
+        for ( const optional<uint32> savedIndex : listSavedIndex )
         {
             bEveryNodeSaved = bEveryNodeSaved && savedIndex.has_value();
         }

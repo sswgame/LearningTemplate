@@ -1627,8 +1627,8 @@ namespace sw
             uint8* const                  pMask      = _listScratchTrackMask.data();
             for ( size_t trackIndex = 0; trackIndex < trackCount; ++trackIndex )
             {
-                const optional<uint32>& boneIndex = pTrackBone[trackIndex];
-                pMask[trackIndex]                 = ( boneIndex.has_value() && pBoneMask[*boneIndex] != 0 ) ? SW_TRUE : SW_FALSE;
+                const optional<uint32> boneIndex = pTrackBone[trackIndex];
+                pMask[trackIndex]                = ( boneIndex.has_value() && pBoneMask[*boneIndex] != 0 ) ? SW_TRUE : SW_FALSE;
             }
             pTrackMask = pMask;
         }

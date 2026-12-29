@@ -854,6 +854,11 @@ namespace sw
         return bValid ? &_pCatalog->getGates()[static_cast<size_t>( _gateIndex )] : nullptr;
     }
 
+    bool BossRaidEncounter::isBossZoneBroken( const HitZone zone ) const
+    {
+        return _bossStrike.isZoneBroken( findGate()->_strike, zone );
+    }
+
     const BossRaidPatternDef* BossRaidEncounter::findPattern() const
     {
         const BossRaidGateDef* const pGate  = findGate();

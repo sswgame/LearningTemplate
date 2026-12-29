@@ -368,7 +368,7 @@ namespace sw
         RemoteControllerComponent* pRemote           = pControllerObject != nullptr ? pControllerObject->getComponent<RemoteControllerComponent>() : nullptr;
         HubPawnState               state             = captureState( manager, *pObject );
         Input                      input;
-        const optional<uint32>     lastTick = pawn.pollIntents( _session.getServer(), _tick, input._intent, input._pawnNetObjectID, _listClaimScratch, [&]( uint32 inputTick, const optional<int64>& previousFloorTick )
+        const optional<uint32>     lastTick = pawn.pollIntents( _session.getServer(), _tick, input._intent, input._pawnNetObjectID, _listClaimScratch, [&]( uint32 inputTick, const optional<int64> previousFloorTick )
         {
             input._inputTick       = inputTick;
             state._floorTickOffset = pawn._floorTickOffset; // 이 명령의 바닥 틱 차이(꺼내기가 명령마다 고친다)
@@ -740,7 +740,7 @@ namespace sw
     }
 
     HubPawnState HubPawnReplicationComponent::simulateTick( GameObjectManager& manager, const HubSimulationComponent& hub, GameObject& pawnObject, const HubPawnState& state, const Input& input,
-                                                            uint32 avatarID, CharacterMotionPass pass, const optional<int64>& fromFloorTick ) const
+                                                            uint32 avatarID, CharacterMotionPass pass, const optional<int64> fromFloorTick ) const
     {
         const WorldOrigin&    origin    = manager.getWorldOrigin();
         const optional<int64> floorTick = state._floorTickOffset.findTick( input._inputTick );

@@ -67,7 +67,7 @@ namespace sw
             }
 
             /** @brief `<Mode>` 없이 무기를 바로 단 기체의 형태 "default" 를 읽습니다. 속도는 `<Mech speed>`(@p speed)이고 적지 않으면 형태의 초기값입니다. */
-            [[nodiscard]] static bool readDefaultMode( const XMLNode& node, const optional<float32>& speed, ValidationContext& context, MechModeDef& outMode )
+            [[nodiscard]] static bool readDefaultMode( const XMLNode& node, const optional<float32> speed, ValidationContext& context, MechModeDef& outMode )
             {
                 outMode._id    = hashed_string( "default" );
                 outMode._speed = speed.value_or( outMode._speed );

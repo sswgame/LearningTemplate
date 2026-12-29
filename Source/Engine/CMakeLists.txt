@@ -197,14 +197,29 @@ add_custom_command(
 	COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" catalog-key-table --sources "${catalog_key_source_list}" --output "${catalog_key_header}"
 		--cache "${SW_INTERMEDIATE_DIR}/EngineABI/CatalogKeyTable.cache.json" # 파일 지문 캐시 — 바뀐 소스만 다시 읽는다
 	DEPENDS ${list_catalog_key_source} "${catalog_key_source_list}" "${CMAKE_SOURCE_DIR}/Scripts/generators/catalog_key_table.py"
-		"${CMAKE_SOURCE_DIR}/Scripts/common/reflection_schema.py" "${CMAKE_SOURCE_DIR}/Scripts/common/cpp_text.py"
+		"${CMAKE_SOURCE_DIR}/Scripts/generators/generator_output.py" "${CMAKE_SOURCE_DIR}/Scripts/common/reflection_schema.py" "${CMAKE_SOURCE_DIR}/Scripts/common/cpp_text.py"
 	COMMENT "Collecting catalog key rows"
 	VERBATIM
 )
 add_custom_target(SwCatalogKeyTable DEPENDS "${catalog_key_header}")
-add_dependencies(Engine SwCookCodeDigest SwClientOnlyTypeNames SwCatalogKeyTable) # 세 헤더를 읽는 층 부분이 이 의존을 그대로 받는다(sw_copy_owner_compile_settings)
 set_target_properties(SwCatalogKeyTable PROPERTIES FOLDER "CMakePredefinedTargets")
 set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Data/Serialization/Inherit/DataCatalogReferenceRules.cpp" PROPERTIES OBJECT_DEPENDS "${catalog_key_header}")
+
+# 상속 합치기 규칙 표(`DataInheritanceSchema::findDeclared`) — 리플렉션 형식마다의 규칙을 선언에서 만들어 Engine 이미지에 굽는다. 위 표와 같은 까닭으로 같은 소스 목록을 넘긴다.
+set(inheritance_rule_header "${SW_GENERATED_DIR}/engineabi/InheritanceRuleTable.gen.h")
+add_custom_command(
+	OUTPUT "${inheritance_rule_header}"
+	COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" inheritance-rule-table --sources "${catalog_key_source_list}" --output "${inheritance_rule_header}"
+		--cache "${SW_INTERMEDIATE_DIR}/EngineABI/InheritanceRuleTable.cache.json"
+	DEPENDS ${list_catalog_key_source} "${catalog_key_source_list}" "${CMAKE_SOURCE_DIR}/Scripts/generators/inheritance_rule_table.py"
+		"${CMAKE_SOURCE_DIR}/Scripts/generators/generator_output.py" "${CMAKE_SOURCE_DIR}/Scripts/common/reflection_schema.py" "${CMAKE_SOURCE_DIR}/Scripts/common/cpp_text.py"
+	COMMENT "Collecting inheritance merge rules"
+	VERBATIM
+)
+add_custom_target(SwInheritanceRuleTable DEPENDS "${inheritance_rule_header}")
+set_target_properties(SwInheritanceRuleTable PROPERTIES FOLDER "CMakePredefinedTargets")
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Data/Serialization/Inherit/DataInheritance.cpp" PROPERTIES OBJECT_DEPENDS "${inheritance_rule_header}")
+add_dependencies(Engine SwCookCodeDigest SwClientOnlyTypeNames SwCatalogKeyTable SwInheritanceRuleTable) # 네 헤더를 읽는 층 부분이 이 의존을 그대로 받는다(sw_copy_owner_compile_settings)
 
 # `Source/Engine` 자체는 include 경로가 아니다 — `#include "pch.h"` 만 진입 헤더로 푼다(소비하는 타깃 모두가 받는다).
 sw_add_pch_entry_folder(Engine PUBLIC engine "Engine/pch.h")

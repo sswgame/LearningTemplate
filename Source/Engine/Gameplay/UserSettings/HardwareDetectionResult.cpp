@@ -24,7 +24,7 @@ namespace sw
 #endif
 
             /** @brief OS 가 건 메모리 한도(컨트롤 그룹 · Job Object, 도커 `--memory` · 부하 검증의 하드웨어 흉내) @p limitBytes 가 있으면 그것이 이 프로세스의 메모리다. */
-            static void applyMemoryLimit( HardwareDetectionResult& result, const optional<uint64>& limitBytes )
+            static void applyMemoryLimit( HardwareDetectionResult& result, const optional<uint64> limitBytes )
             {
                 if ( limitBytes.has_value() == false )
                     return;

@@ -223,7 +223,7 @@ namespace sw
         optional<uint32> requireIndex( NameHash hash, const utf8* pName ) const;
         const Value*     findDeclared( NameHash hash, const utf8* pName ) const;
         Value*           prepareValueForWrite( NameHash hash, const utf8* pName );
-        void             clearAt( const optional<uint32>& index );
+        void             clearAt( const optional<uint32> index );
 
         static void    storeValue( Value& value, float32 number ) { value._float = number; }
         static void    storeValue( Value& value, int32 number ) { value._int = number; }

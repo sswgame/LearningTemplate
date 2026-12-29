@@ -56,7 +56,7 @@ namespace sw::editor
         /** @brief 브러시 @p brushIndex 자신이나 그 규칙에 위반이 있으면 true 입니다. */
         [[nodiscard]] bool hasBrushIssue( int32 brushIndex ) const;
         /** @brief 자리(브러시 · 규칙)가 꼭 맞는 위반 글을 @p outListMessage 에 덧붙입니다(둘 다 비면 타일셋 전체). */
-        void collectIssueMessages( const optional<int32>& brushIndex, const optional<int32>& ruleIndex, vector<string>& outListMessage ) const;
+        void collectIssueMessages( const optional<int32> brushIndex, const optional<int32> ruleIndex, vector<string>& outListMessage ) const;
 
         // ------------------------------------------------------------------------------
         // 2) 아틀라스
@@ -89,7 +89,7 @@ namespace sw::editor
         /** @brief 고른 규칙 번호입니다. 비어 있으면 브러시의 기본 모습을 고친다. */
         optional<int32> getSelectedRule() const { return _ruleSelection.isSet() ? optional<int32>{ _ruleSelection.get() } : nullopt; }
         /** @brief 규칙을 고릅니다. 비어 있으면 브러시의 기본 모습입니다. */
-        void selectRule( const optional<int32>& ruleIndex );
+        void selectRule( const optional<int32> ruleIndex );
         /** @brief 고른 브러시 끝에 규칙(모든 이웃 상관없음, 모습은 기본 모습)을 더하고 고릅니다. 브러시가 없으면 false 입니다. */
         [[nodiscard]] bool addRule();
         /** @brief 고른 규칙을 지웁니다. 규칙이 하나뿐이면 지우지 않고 false 입니다(규칙 없는 규칙 타일은 로드 오류다 — 그냥 타일로 바꾸려면 브러시를 다시 만든다). */

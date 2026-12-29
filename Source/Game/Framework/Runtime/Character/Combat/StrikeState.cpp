@@ -138,7 +138,7 @@ namespace sw
         return event;
     }
 
-    bool StrikeState::tryExecute( const StrikeRules& rules, HealthStateMachine& health, const optional<int32>& instigatorID )
+    bool StrikeState::tryExecute( const StrikeRules& rules, HealthStateMachine& health, const optional<int32> instigatorID )
     {
         const bool bOpen = rules._executionMarks > 0 && health.isAlive() && health.isPoiseBroken() && health.shouldIgnoreDamage() == false;
         if ( bOpen == false )

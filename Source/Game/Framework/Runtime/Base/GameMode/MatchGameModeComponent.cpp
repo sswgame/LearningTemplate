@@ -48,7 +48,7 @@ namespace sw
         return "";
     }
 
-    MatchResult MatchGameModeComponent::computeTeamResult( const optional<int32>& winningTeam, int32 localTeam )
+    MatchResult MatchGameModeComponent::computeTeamResult( const optional<int32> winningTeam, int32 localTeam )
     {
         if ( winningTeam.has_value() == false )
             return MatchResult::Draw;

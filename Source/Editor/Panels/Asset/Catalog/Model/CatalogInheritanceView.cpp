@@ -189,7 +189,7 @@ namespace sw::editor
                 }
             }
 
-            static void appendField( const DataInheritanceSchema& field, const CatalogXMLText& parsed, const optional<int32>& ownerIndex, const XMLNode& flat, const XMLNode& parent, CatalogChildSection&& section, vector<CatalogChildSection>& outListSection )
+            static void appendField( const DataInheritanceSchema& field, const CatalogXMLText& parsed, const optional<int32> ownerIndex, const XMLNode& flat, const XMLNode& parent, CatalogChildSection&& section, vector<CatalogChildSection>& outListSection )
             {
                 section._type = CatalogChildSectionType::Field;
                 const CatalogChildStep   step{ section._name, string(), string(), 0 };
@@ -250,7 +250,7 @@ namespace sw::editor
                 outListSection.push_back( std::move( section ) );
             }
 
-            static void appendSections( const DataInheritanceSchema& schema, const CatalogXMLText& parsed, const optional<int32>& ownerIndex, const XMLNode& flat, const XMLNode& parent, const CatalogChildPath& ownerPath, const string& ownerTitle,
+            static void appendSections( const DataInheritanceSchema& schema, const CatalogXMLText& parsed, const optional<int32> ownerIndex, const XMLNode& flat, const XMLNode& parent, const CatalogChildPath& ownerPath, const string& ownerTitle,
                                         vector<CatalogChildSection>& outListSection )
             {
                 vector<string> listName;
@@ -307,7 +307,7 @@ namespace sw::editor
             return;
         const CatalogXMLElement& root    = parsed.getElement( parsed.getRootIndex() );
         bool                     bListed = false;
-        if ( DataCatalogInheritance::loadRule( DataInheritanceRuleType::Catalog, root._name, _schema, bListed ) == false || bListed == false )
+        if ( DataCatalogInheritance::loadRule( root._name, _schema, bListed ) == false || bListed == false )
             return;
         _bListed = SW_TRUE;
         if ( _pSource == nullptr )

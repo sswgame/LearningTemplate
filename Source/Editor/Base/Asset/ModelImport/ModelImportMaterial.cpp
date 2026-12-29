@@ -143,7 +143,7 @@ namespace sw::editor
              * @param fillValue 원본이 없는 채널의 값입니다. 빈 optional 이면 아무도 읽지 않는 채널이라 원본 이미지에 든 값을 둬도 된다.
              * @return 이미지를 풀지 못하면 오류를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool packChannels( const ChannelSource ( &arrSource )[kPackedChannelCount], const optional<uint8>& fillValue, string_view sourcePath, ModelImportTexture& outTexture )
+            [[nodiscard]] static bool packChannels( const ChannelSource ( &arrSource )[kPackedChannelCount], const optional<uint8> fillValue, string_view sourcePath, ModelImportTexture& outTexture )
             {
                 const ModelImportTexture* pFirst = nullptr;
                 bool                      bInPlace{ true };
@@ -276,7 +276,7 @@ namespace sw::editor
                 TextureType        maskType{ TextureType::Data };
                 for ( const ToonTextureSlot slot : EnumRange<ToonTextureSlot>{} )
                 {
-                    const optional<uint32>&         textureIndex = toon._arrTexture[slot];
+                    const optional<uint32>          textureIndex = toon._arrTexture[slot];
                     const ModelImportTexture* const pTexture     = textureIndex.has_value() && *textureIndex < listTexture.size() ? &listTexture[*textureIndex] : nullptr;
                     if ( pTexture == nullptr || pTexture->_bytes.empty() )
                         continue; // 읽지 못한 이미지는 모을 때 알렸다(`collectSectionTextures`)
@@ -749,7 +749,7 @@ namespace sw::editor
         for ( const ModelImportSection& section : inoutResult._listSection )
         {
             const ToonMaterialDef& toon = inoutResult._listToonMaterial[section._materialIndex];
-            for ( const optional<uint32>& textureIndex : toon._arrTexture )
+            for ( const optional<uint32> textureIndex : toon._arrTexture )
             {
                 if ( textureIndex.has_value() == false )
                     continue;

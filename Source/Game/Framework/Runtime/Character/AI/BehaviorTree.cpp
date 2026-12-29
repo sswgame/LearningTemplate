@@ -95,15 +95,13 @@ namespace sw
             /** @brief 시간 칸(`_duration`)을 쓰는 종류인지입니다 — 종류 목록(`SW_BEHAVIOR_NODE_TYPE_LIST`)에서 칸 구조체가 `BehaviorTimedParams` 인 줄이다. */
             static bool isTimedType( BehaviorNodeType type )
             {
-                switch ( type )
-                {
-#define SW_BEHAVIOR_NODE_TYPE_TIMED( id, category, paramsType ) \
-    case BehaviorNodeType::id:                                  \
-        return std::is_same_v<paramsType, BehaviorTimedParams>;
-                    SW_BEHAVIOR_NODE_TYPE_LIST( SW_BEHAVIOR_NODE_TYPE_TIMED ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
+                static constexpr bool kArrTimed[] = {
+#define SW_BEHAVIOR_NODE_TYPE_TIMED( id, category, paramsType ) std::is_same_v<paramsType, BehaviorTimedParams>,
+                    SW_BEHAVIOR_NODE_TYPE_LIST( SW_BEHAVIOR_NODE_TYPE_TIMED )
 #undef SW_BEHAVIOR_NODE_TYPE_TIMED
-                }
-                return false; // 열거 밖 값
+                };
+                const size_t index = static_cast<size_t>( type );
+                return index < std::size( kArrTimed ) && kArrTimed[index]; // 열거 밖 값은 false
             }
 
             static ActionResult runSetBlackboard( ActionContext& context, const BlackboardSetParams& params )
@@ -375,15 +373,13 @@ namespace sw
     BehaviorNodeCategory BehaviorTree::getCategory( BehaviorNodeType type )
     {
         // 분류는 종류 목록(`SW_BEHAVIOR_NODE_TYPE_LIST`)의 둘째 칸이다.
-        switch ( type )
-        {
-#define SW_BEHAVIOR_NODE_TYPE_CATEGORY( id, category, paramsType ) \
-    case BehaviorNodeType::id:                                     \
-        return BehaviorNodeCategory::category;
-            SW_BEHAVIOR_NODE_TYPE_LIST( SW_BEHAVIOR_NODE_TYPE_CATEGORY ) // NOLINT(bugprone-branch-clone): 목록 매크로가 낸 갈래다 — 칸 값이 같은 줄이 이웃한다
+        static constexpr BehaviorNodeCategory kArrCategory[] = {
+#define SW_BEHAVIOR_NODE_TYPE_CATEGORY( id, category, paramsType ) BehaviorNodeCategory::category,
+            SW_BEHAVIOR_NODE_TYPE_LIST( SW_BEHAVIOR_NODE_TYPE_CATEGORY )
 #undef SW_BEHAVIOR_NODE_TYPE_CATEGORY
-        }
-        return BehaviorNodeCategory::Leaf; // 열거 밖 값 — 자식을 받지 않는다
+        };
+        const size_t index = static_cast<size_t>( type );
+        return index < std::size( kArrCategory ) ? kArrCategory[index] : BehaviorNodeCategory::Leaf; // 열거 밖 값은 자식을 받지 않는다
     }
 
     bool BehaviorTree::isChildCountValid( BehaviorNodeType type, size_t childCount )

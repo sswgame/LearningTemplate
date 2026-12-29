@@ -41,7 +41,7 @@ namespace sw::editor
                 return RTSSimulation::overlapsFootprint( cell, size, placement._cell, computeFootprint( catalog.find( placement._unitID ) ) );
             }
 
-            static bool isMarked( const TileMapData& tileMap, const optional<uint32>& layer, int32 x, int32 y )
+            static bool isMarked( const TileMapData& tileMap, const optional<uint32> layer, int32 x, int32 y )
             {
                 int32 value = 0;
                 return layer.has_value() && tileMap.tryGetCellData( static_cast<int32>( *layer ), x, y, value ) && value != 0;

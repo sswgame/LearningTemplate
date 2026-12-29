@@ -1154,7 +1154,7 @@ namespace sw
         return _impl != nullptr ? string_view( _impl->_sourceText ) : string_view{};
     }
 
-    uint32 XMLDocument::computeLineNumber( string_view text, const optional<size_t>& offset )
+    uint32 XMLDocument::computeLineNumber( string_view text, const optional<size_t> offset )
     {
         if ( offset.has_value() == false )
             return 0;
