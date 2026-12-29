@@ -189,6 +189,98 @@ namespace sw
     };
 
     /**
+     * @class PendingClipLoads
+     * @brief 시작 때 비동기로 요청한 클립과, 그것을 기다리는 동안 미룬 재생입니다. 다 읽혔을 때 무엇을 틀지(코드가 미룬 `play` 가 시작 상태를 이긴다)를 정합니다.
+     * @details 클립 표와 그래프는 모른다 — 이름과 경로를 받아 읽기만 걸고, 읽힌 것은 `takeFinished` 로 넘긴다.
+     */
+    class SW_API PendingClipLoads
+    {
+    public:
+        /** @brief 요청한 클립 하나입니다. */
+        struct Request
+        {
+            hashed_string                    _clipName;
+            SharedAssetHandle<AnimationClip> _load;
+        };
+
+        /** @brief 기다리는 동안 미룬 `play` 하나입니다. */
+        struct DeferredPlay
+        {
+            hashed_string _stateName{};
+            Duration      _blend{};
+            LoopMode      _loopMode{ LoopMode::Loop };
+        };
+
+        PendingClipLoads();
+
+        /** @brief 요청한 클립을 기다리는 중이면 true 입니다. */
+        bool isWaiting() const { return _bWaiting == SW_TRUE; }
+        /** @brief @p clipName 을 이미 요청했으면 true 입니다. */
+        bool contains( const hashed_string& clipName ) const;
+        /** @brief 클립 파일 하나를 비동기로 요청합니다. */
+        void request( const hashed_string& clipName, string_view clipPath );
+        /** @brief 요청한 것이 있으면 기다리기 시작하고 true 입니다. */
+        [[nodiscard]] bool startWaiting();
+        /** @brief 아직 읽는 중인 클립이 있으면 true 입니다. */
+        bool isAnyLoading() const;
+        /** @brief 요청한 클립을 그 자리에서 기다립니다(이 스레드가 돕는다). */
+        void wait() const;
+        /** @brief 기다리기를 끝내고 요청을 넘깁니다. 못 읽은 클립은 비어 있습니다. */
+        [[nodiscard]] vector<Request> takeFinished();
+        /** @brief 요청을 버리고 기다리기를 끝냅니다. 기다리는 중이었으면 true 이고, 미룬 재생은 남습니다. */
+        bool cancel();
+
+        /** @brief 다 읽히면 할 재생을 정합니다. 뒤에 부른 것이 이깁니다. */
+        void deferPlay( const hashed_string& stateName, LoopMode loopMode, Duration blendSeconds );
+        /** @brief 다 읽히면 시작 상태를 틀지 정합니다. */
+        void setStartPending( bool bPending ) { _bStartPending = bPending ? SW_TRUE : SW_FALSE; }
+        /** @brief 미룬 재생을 꺼냅니다. 있으면 시작 상태는 틀지 않습니다. */
+        [[nodiscard]] optional<DeferredPlay> takeDeferredPlay();
+        /** @brief 시작 상태를 틀 차례면 true 이고, 그 표시를 지웁니다. */
+        [[nodiscard]] bool takeStartPending();
+
+    private:
+        vector<Request>        _listRequest;
+        optional<DeferredPlay> _deferredPlay;
+        uint8                  _bWaiting      : 1;
+        uint8                  _bStartPending : 1;
+        [[maybe_unused]] uint8 _reserved      : 6;
+    };
+
+    /**
+     * @class SequencerOverrideStack
+     * @brief 열린 시퀀서 덮어쓰기 자리들입니다(연 순서). 자리마다 클립 · 시각 · 가중치를 들고, 구독을 놓으면 그 자리만 빠집니다.
+     */
+    class SW_API SequencerOverrideStack
+    {
+    public:
+        /** @brief 덮어쓰기 자리 하나입니다. */
+        struct Entry
+        {
+            SharedAssetRef<AnimationClip> _clip{};
+            uint64                        _overrideID{ 0 };
+            float32                       _time{ 0.0f };
+            float32                       _weight{ 0.0f };
+        };
+
+        /** @brief @p onReleased 는 자리의 구독이 풀릴 때 불립니다. 받는 쪽이 `close` 를 부르고 자기 포즈를 다시 만들게 합니다. */
+        explicit SequencerOverrideStack( SubscriptionList<>::ReleaseFunction onReleased );
+
+        [[nodiscard]] Subscription open( uint64& outOverrideID );
+        void                       close( uint64 overrideID );
+        /** @brief 자리의 값을 정합니다. 구독을 놓은 자리면 아무것도 하지 않고 false 입니다. */
+        bool set( uint64 overrideID, const SharedAssetRef<AnimationClip>& clip, float32 time, float32 weight );
+        /** @brief 지금 섞는 자리(가중치가 0 보다 큰 것)가 있으면 true 입니다. */
+        bool                 isBlending() const;
+        const vector<Entry>& getEntries() const { return _listEntry; }
+
+    private:
+        vector<Entry>       _listEntry;
+        SubscriptionList<>  _subscriptions;
+        IDAllocator<uint64> _overrideIDAllocator;
+    };
+
+    /**
      * @class SkeletalAnimatorComponent
      * @brief 같은 오브젝트의 `SkeletalMeshComponent`(유닛)에 단계 작업으로 붙어 포즈를 냅니다. 자기 onTick 에서 평가하지 않습니다.
      * @details - 클립: 상태 이름이 곧 클립 이름이고, 파일은 `_animationSetPath` 의 셋이 정합니다(`AnimationSet` — 임포트가 모델 옆에 쓰고, 묶음을 섞는 셋은 손으로 쓴다).
@@ -227,7 +319,7 @@ namespace sw
         void onPropertyChanged( PropertyName propertyName ) override;
         /**
          * @brief 풀 반환: 게임플레이가 쓴 파라미터(`Dead` · 트리거)와 코드 레이어(맞음 움찔)를 걷고 시작 상태(`_initialState`)부터 다시 재생합니다(지난 포즈에서 섞지 않는다).
-         * @details 시작 전(갓 스폰)이면 파라미터 · 레이어만 비운다 — 시작 상태는 `onBeginPlay` 가 튼다. 클립을 읽는 중이면 읽힌 뒤 시작 상태를 튼다(`_bStartPending`).
+         * @details 시작 전(갓 스폰)이면 파라미터 · 레이어만 비운다 — 시작 상태는 `onBeginPlay` 가 튼다. 클립을 읽는 중이면 읽힌 뒤 시작 상태를 튼다(`PendingClipLoads::setStartPending`).
          */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
 
@@ -270,7 +362,7 @@ namespace sw
          * @details 시작(`onBeginPlay`)만 비동기다 — 스폰이 디스크를 기다리지 않게. 코드가 부르는 세터(`setAnimationGraphPath` · `setAnimationSetPath`)와 `play` 의 그래프 밖 클립은
          *          같은 로드 블록을 그 자리에서 기다린다(동기 API).
          */
-        bool isWaitingForAnimationAssets() const { return _bClipsPending == SW_TRUE; }
+        bool isWaitingForAnimationAssets() const { return _clipLoads.isWaiting(); }
 
         /** @brief 상태 기계 파라미터입니다. 키는 그래프가 선언하고(시작 때 그래프를 읽으며 정한다) 게임 코드가 틱에서 형식 키로 씁니다. */
         AnimationParameterSet& getParameters() { return _parameters; }
@@ -346,8 +438,6 @@ namespace sw
         void releaseRootMotionModifier( IRootMotionModifier* pModifier ) { VectorUtil::removeSingle( _listRootMotionModifier, pModifier ); }
         /** @brief 시퀀서 덮어쓰기 자리의 구독이 풀렸습니다. 그 자리만 뺍니다. */
         void closeSequencerOverride( uint64 overrideID );
-        /** @brief 지금 섞는 시퀀서 덮어쓰기가 있으면 true 입니다. */
-        bool hasSequencerOverride() const;
 
         /**
          * @brief 화면에 보인 지난 두 포즈입니다. inertialization · 이어 섞기의 출발 포즈와 출발 속도가 여기서 나옵니다.
@@ -450,15 +540,6 @@ namespace sw
 
         private:
             SkeletalAnimatorComponent* _pOwner;
-        };
-
-        /** @brief 열린 시퀀서 덮어쓰기 하나입니다(`openSequencerOverride`). */
-        struct SequencerOverride
-        {
-            SharedAssetRef<AnimationClip> _clip{};
-            uint64                        _overrideID{ 0 };
-            float32                       _time{ 0.0f };
-            float32                       _weight{ 0.0f };
         };
 
         /** @brief 레이어 하나의 실행 상태입니다. */
@@ -656,26 +737,13 @@ namespace sw
         SharedAssetRef<AnimationSet> _animationSet; ///< `_animationSetPath` 의 셋(`refreshAnimationSet`)
         PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
-        /** @brief 시작 때 요청한 클립 하나입니다. */
-        struct ClipLoad
-        {
-            hashed_string                    _clipName;
-            SharedAssetHandle<AnimationClip> _load;
-        };
-
         PROPERTY( NoSave )
         unordered_map<hashed_string, SharedAssetRef<AnimationClip>> _mapClip;
         /** @brief `setClip` 이 건 클립입니다. 셋을 다시 걸면 `_mapClip` 은 비우므로 따로 둔다. */
         PROPERTY( NoSave )
         unordered_map<hashed_string, SharedAssetRef<AnimationClip>> _mapRuntimeClip;
         PROPERTY( NoSave )
-        vector<ClipLoad> _listClipLoad; ///< 시작 때 요청해 아직 표에 넣지 않은 클립(`requestClipLoads`)
-        PROPERTY( NoSave )
-        hashed_string _deferredPlayState; ///< 클립을 기다리는 동안 미룬 `play` 의 상태
-        PROPERTY( NoSave )
-        Duration _deferredPlayBlend; ///< 미룬 `play` 의 섞기 길이
-        PROPERTY( NoSave )
-        LoopMode _deferredPlayLoopMode; ///< 미룬 `play` 의 반복 방식
+        PendingClipLoads _clipLoads; ///< 시작 때 요청해 아직 표에 넣지 않은 클립과 그동안 미룬 재생(`requestClipLoads`)
         PROPERTY( NoSave )
         unordered_map<const AnimationClip*, vector<optional<uint32>>> _mapTrackToBone;
         PROPERTY( NoSave )
@@ -728,10 +796,7 @@ namespace sw
         PROPERTY( NoSave )
         PoseInertializer _inertializer; ///< inertialization 전이의 남은 차이다(기본 포즈에 더한다)
         PROPERTY( NoSave )
-        vector<SequencerOverride> _listSequencerOverride;          ///< 열린 시퀀서 덮어쓰기(연 순서)
-        SubscriptionList<>        _sequencerOverrideSubscriptions; ///< `openSequencerOverride` 가 낸 구독
-        PROPERTY( NoSave )
-        IDAllocator<uint64> _sequencerOverrideIDAllocator;
+        SequencerOverrideStack _sequencerOverrides; ///< 시퀀서가 연 덮어쓰기 자리(`openSequencerOverride`)
         PROPERTY( NoSave )
         BoneTransform          _rootMotionDelta;
         AnimationPhaseTaskLink _phaseTaskLink; ///< 같은 오브젝트의 유닛에 건 단계 작업
@@ -763,13 +828,7 @@ namespace sw
         PROPERTY( NoSave )
         uint8 _bInertializationPending : 1; ///< 새 inertialization 이 다음 포즈 계산에서 시작되기를 기다린다
         PROPERTY( NoSave )
-        uint8 _bClipsPending : 1; ///< 시작 때 요청한 클립을 읽는 중이다(`isWaitingForAnimationAssets`)
-        PROPERTY( NoSave )
-        uint8 _bStartPending : 1; ///< 클립이 다 읽히면 시작 상태를 재생한다
-        PROPERTY( NoSave )
-        uint8 _bPlayDeferred : 1; ///< 클립이 다 읽히면 미룬 play 를 한다
-        PROPERTY( NoSave )
         uint8                  _bPlaybackRestorePending : 1; ///< 읽은 되살릴 값(`_playback`)으로 그래프가 선 뒤 플레이어를 되돌린다(`restorePlayback`)
-        [[maybe_unused]] uint8 _reserved                : 6;
+        [[maybe_unused]] uint8 _reserved                : 1;
     };
 } // namespace sw
