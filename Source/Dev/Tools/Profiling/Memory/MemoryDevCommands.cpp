@@ -89,7 +89,7 @@ namespace sw
                 vector<uint8>      listByte;
                 if ( folder.empty() || FileUtil::readFile( path, listByte ).has_value() == false )
                     return DevCommandFailure::makeFormat( "memory.exportinfo: no file '%#'", path.str() );
-                const string_view text{ reinterpret_cast<const utf8*>( listByte.data() ), listByte.size() };
+                const string_view text      = StringUtil::viewBytes( listByte );
                 const bool        bBOM      = StringUtil::startsWith( text, CSVTable::kByteOrderMark );
                 const string_view body      = bBOM ? text.substr( CSVTable::kByteOrderMark.size() ) : text;
                 const size_t      headerEnd = body.find( "\r\n" );

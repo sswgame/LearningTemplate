@@ -970,7 +970,7 @@ namespace sw
         // 바이트를 복사해 든다 — 부른 쪽의 글은 곧 사라지고, 글 버퍼의 시작은 레코드 정렬을 약속하지 않는다.
         const uint8* pBytes = reinterpret_cast<const uint8*>( bytes.data() );
         outStaged._listCookedByte.assign( pBytes, pBytes + bytes.size() );
-        if ( XMLBinary::validate( string_view( reinterpret_cast<const utf8*>( outStaged._listCookedByte.data() ), outStaged._listCookedByte.size() ) ) )
+        if ( XMLBinary::validate( StringUtil::viewBytes( outStaged._listCookedByte ) ) )
             return true;
         (void)setError( "%#: the cooked document is broken or of another version - cook the pack again", sourceName );
         SW_LOG_ERROR_ID( "Xml.CookedBroken", "%#", _lastError._message );

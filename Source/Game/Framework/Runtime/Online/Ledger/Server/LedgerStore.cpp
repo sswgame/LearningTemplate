@@ -90,7 +90,7 @@ namespace sw
                     LedgerItemState::write( writer, item._state );
                 }
                 const vector<uint8>& bytes = writer.getBytes();
-                return Hash::compute( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
+                return Hash::compute( bytes.data(), bytes.size() );
             }
 
             static LedgerJournalRecord encodeJournal( const LedgerTransferRequest& request, uint64 contentHash, const vector<LedgerTransferResult::HolderBalance>& listHolderBalance )

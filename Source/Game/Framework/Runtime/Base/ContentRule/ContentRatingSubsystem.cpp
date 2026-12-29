@@ -324,7 +324,7 @@ namespace sw
     {
         if ( completion._result == LocalStoreResult::NotFound )
             return;
-        const string_view text( reinterpret_cast<const utf8*>( completion._bytes.data() ), completion._bytes.size() );
+        const string_view text  = StringUtil::viewBytes( completion._bytes );
         const bool        bRead = completion._result == LocalStoreResult::Ok && _profile.deserialize( text );
         if ( bRead == false )
         {

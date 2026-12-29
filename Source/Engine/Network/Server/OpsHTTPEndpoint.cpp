@@ -197,7 +197,7 @@ namespace sw
             response._statusCode = HTTPConstant::kStatusServerError;
             (void)HTTPServerResponse::write( response, bytes ); // 사용자 머리가 없어 늘 쓴다
         }
-        outResponse.assign( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
+        outResponse.assign( StringUtil::viewBytes( bytes ) );
         return response._statusCode;
     }
 

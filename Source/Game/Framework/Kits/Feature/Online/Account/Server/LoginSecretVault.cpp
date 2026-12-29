@@ -4,6 +4,7 @@
 
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
+#include "Core/String/StringUtil.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
@@ -75,7 +76,7 @@ namespace sw
         const bool    bOpened = aead->open( listSealed.data() + kNonceOffset, reinterpret_cast<const uint8*>( context.data() ), static_cast<int32>( context.size() ), listSealed.data() + kCipherOffset,
                                             cipherSize, listPlain.data() );
         if ( bOpened )
-            outPlain = SecretText( string_view( reinterpret_cast<const utf8*>( listPlain.data() ), listPlain.size() ) );
+            outPlain = SecretText( StringUtil::viewBytes( listPlain ) );
         Memory::secureZero( listPlain.data(), listPlain.size() ); // 태그가 틀려도 복호기는 평문을 먼저 썼을 수 있다
         return bOpened;
     }

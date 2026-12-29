@@ -166,7 +166,7 @@ namespace sw
                     vector<uint8> bytes;
                     if ( AssetIO::readBinaryFile( itPath->second, bytes ) == false )
                         return false;
-                    outText = string( string_view( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ) );
+                    outText = string( StringUtil::viewBytes( bytes ) );
                     return true;
                 }
 
@@ -1109,7 +1109,7 @@ namespace sw
                 vector<uint8>& bytes = outBytes;
                 if ( readStagedFile( absPath, inoutTiming, bytes ) == false )
                     return false;
-                const string_view text( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
+                const string_view text = StringUtil::viewBytes( bytes );
                 if ( AssetCookPath::isCookableSource( relativePath ) )
                     return true;
                 if ( bLayer )
@@ -1697,7 +1697,7 @@ namespace sw
                 string        signatureHex;
                 if ( PackCooker::tryMakeChunkManifestBytes( domainManifest, params._pSigner, bytes, signatureHex ) == false )
                     return false;
-                const string text{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
+                const string text{ StringUtil::viewBytes( bytes ) };
                 outListItem.push_back( makeGeneratedItem( PackChunkManifest::kEntryName, text ) );
                 if ( signatureHex.empty() == false )
                     outListItem.push_back( makeGeneratedItem( PackChunkManifest::kSignatureEntryName, signatureHex ) );
@@ -2134,7 +2134,7 @@ namespace sw
         manifest.makeBytes( outBytes );
         outSignatureHex.clear();
         // 서명은 담는 바이트 그대로에 건다(읽는 쪽이 같은 바이트를 확인한다).
-        const string_view payload{ reinterpret_cast<const utf8*>( outBytes.data() ), outBytes.size() };
+        const string_view payload = StringUtil::viewBytes( outBytes );
         if ( pSigner != nullptr && PackSignature::trySign( pSigner->getProvider(), pSigner->getPrivateKeyPEM().reveal(), payload, outSignatureHex ) == false )
         {
             SW_LOG_ERROR_ID( "PackCooker.ChunkManifestUnsigned", "Pack cook: a chunk manifest could not be signed - check the private key is an ES256 (P-256) PKCS#8 PEM" );

@@ -195,7 +195,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorInspectorCommands.ApplyPrefabUnreadable", "Apply to prefab refused: could not read the existing '%#'", string{ prefabPath }.c_str() );
             return false;
         }
-        const string                        oldFileText{ reinterpret_cast<const utf8*>( oldFileBytes.data() ), oldFileBytes.size() };
+        const string                        oldFileText{ StringUtil::viewBytes( oldFileBytes ) };
         const shared_ptr<const PrefabAsset> pOldPrefab = ( bHadFile && pPrefabCache != nullptr ) ? pPrefabCache->loadPrefab( prefabPath ) : nullptr;
         if ( pOldPrefab == nullptr || pOldPrefab->tryMakeBaseState( oldBaseState ) == false )
             oldBaseState.clear();

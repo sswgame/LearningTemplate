@@ -7,6 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Editor/Base/Asset/AssetImportPipeline.h"
@@ -189,7 +190,7 @@ namespace sw::editor
         // 경로 대신 스트림을 넘긴다: 라이브러리의 파일 열기는 좁은 글자 경로만 받고, 원본 바이트는 저장소(`AssetSourceLocator`)에서 올 수 있다.
         try
         {
-            std::istringstream                          stream{ std::string( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() ), std::ios::in | std::ios::binary };
+            std::istringstream                          stream{ std::string( StringUtil::viewBytes( bytes ) ), std::ios::in | std::ios::binary };
             const std::vector<std::istream*>            listStream{ &stream };
             Alembic::AbcCoreFactory::IFactory           factory;
             Alembic::AbcCoreFactory::IFactory::CoreType coreType = Alembic::AbcCoreFactory::IFactory::kUnknown;

@@ -268,7 +268,7 @@ namespace sw
              */
             static SourceKey makeSourceKey( const CompileSetup& setup, const vector<uint8>& text )
             {
-                const string reachable = ShaderDeadCodeStripper::make( string_view( reinterpret_cast<const utf8*>( text.data() ), text.size() ), setup._call._desc._entryPoint );
+                const string reachable = ShaderDeadCodeStripper::make( StringUtil::viewBytes( text ), setup._call._desc._entryPoint );
                 SourceKey    sourceKey;
                 sourceKey._description.append( "Shader preprocessed text\ntarget=" ).append( setup._action._jobDesc._target ).append( "\nprofile=" ).append( setup._call._profile );
                 sourceKey._description.append( "\nentry=" ).append( setup._call._desc._entryPoint ).append( "\ntoolchain=" ).append( to_string( setup._action._jobDesc.getCodeDigest() ) );
@@ -425,7 +425,7 @@ namespace sw
             [[nodiscard]] static expected<void> resolveMessageTexts( const DerivedDataCache& cache, vector<uint8>& inoutText )
             {
                 string                                    resolved;
-                const expected<vector<ShaderMessageText>> listText = ShaderMessageText::resolveAll( string_view( reinterpret_cast<const utf8*>( inoutText.data() ), inoutText.size() ), resolved );
+                const expected<vector<ShaderMessageText>> listText = ShaderMessageText::resolveAll( StringUtil::viewBytes( inoutText ), resolved );
                 if ( listText.has_value() == false )
                     return unexpected( listText.error() );
                 if ( listText->empty() )

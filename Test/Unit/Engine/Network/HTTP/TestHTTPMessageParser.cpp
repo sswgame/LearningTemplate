@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/String/StringUtil.h"
+
 #include "Engine/Network/HTTP/HTTPMessageParser.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -49,7 +51,7 @@ namespace
 
     sw::string bodyText( sw::HTTPMessageParser& parser )
     {
-        return sw::string( reinterpret_cast<const utf8*>( parser.getBody().data() ), parser.getBody().size() );
+        return sw::string( sw::StringUtil::viewBytes( parser.getBody() ) );
     }
 } // namespace
 
@@ -449,7 +451,7 @@ SW_TEST_CASE( HTTPMessageParserTest, LineBreaksInHeadersAndTargetsAreNotWritten 
     response._listHeader.push_back( sw::HTTPHeader{ "Transfer-Encoding", "chunked" } );
     response._bodyBytes = { 'h', 'i' };
     SW_REQUIRE_TRUE( sw::HTTPServerResponse::write( response, responseBytes ) );
-    const sw::string text( reinterpret_cast<const utf8*>( responseBytes.data() ), responseBytes.size() );
+    const sw::string text( sw::StringUtil::viewBytes( responseBytes ) );
     SW_EXPECT_TRUE( text.find( "Transfer-Encoding" ) == sw::string::npos );
     SW_EXPECT_TRUE( text.find( "Content-Length: 2\r\n" ) != sw::string::npos );
 }

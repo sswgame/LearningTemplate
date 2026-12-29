@@ -229,7 +229,7 @@ namespace sw
                 vector<uint8> bytes;
                 if ( keepBytes != 0 && FileUtil::readFile( path, bytes, ByteRange{ stat._sizeBytes - keepBytes, keepBytes } ).has_value() == false )
                     return 0;
-                outText.insert( 0, reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
+                outText.insert( 0, StringUtil::viewBytes( bytes ) );
                 return stat._sizeBytes;
             }
 

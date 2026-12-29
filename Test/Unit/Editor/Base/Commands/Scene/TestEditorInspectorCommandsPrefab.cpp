@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Editor/Base/Commands/Asset/EditorAssetCommands.h"
@@ -60,7 +61,7 @@ namespace
             {
                 sw::vector<uint8> bytes;
                 SW_EXPECT_TRUE( sw::FileUtil::readFile( _diskPath, bytes ).has_value() );
-                return sw::string( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
+                return sw::string( sw::StringUtil::viewBytes( bytes ) );
             }
 
             [[nodiscard]] sw::GameObject* spawn( sw::GameObjectManager& manager ) const

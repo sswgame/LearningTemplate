@@ -227,7 +227,7 @@ namespace sw::editor
                 const AbsolutePath metaPath = AssetMeta::makePath( rawPath );
                 const bool         bExists  = FileUtil::isRegularFile( rawPath );
                 const bool         bHasMeta = FileUtil::isRegularFile( metaPath );
-                if ( AssetImportPipeline::isExtractedSourceTaken( contentRoot, rawPath, string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() } ) )
+                if ( AssetImportPipeline::isExtractedSourceTaken( contentRoot, rawPath, StringUtil::viewBytes( bytes ) ) )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.ImageNameTaken", "The embedded image would overwrite '%#', which holds another image - rename one of the images in the source", sourceID.c_str() );
                     return ImageWrite::Failed;

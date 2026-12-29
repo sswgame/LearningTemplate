@@ -637,7 +637,7 @@ namespace sw::editor
         string text;
         if ( assetTemplate._pfnSourcePath == nullptr )
         {
-            text = assetTemplate._pText;
+            StringBuilder<>::appendFormatTo( text, assetTemplate._pText, assetTemplate._formatVersion );
         }
         else
         {
@@ -648,11 +648,8 @@ namespace sw::editor
                 return false;
             }
             const DataPath& sourcePath = assetTemplate._pfnSourcePath( *pAssets );
-            if ( AssetIO::readTextAsset( AssetID{ sourcePath.get() }, text ) == false )
-            {
-                SW_LOG_ERROR_ID( "EditorAssetFileCommands.CouldNotReadNew", "Could not read the new asset template '%#'", sourcePath.c_str() );
+            if ( AssetIO::readTextAssetOrLog( AssetID{ sourcePath.get() }, "새 에셋 견본", text ) == false )
                 return false;
-            }
         }
         outAssetAbs = EditorAssetFileCommandsInternal::makeUniquePath( folderAbs, assetTemplate._pStem, assetTemplate._suffix );
         if ( assetTemplate._pNameAttribute != nullptr )

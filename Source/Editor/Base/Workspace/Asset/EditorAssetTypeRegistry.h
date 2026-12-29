@@ -140,7 +140,7 @@ namespace sw::editor
 
     /**
      * @brief 콘텐츠 브라우저 Add 메뉴가 만드는 새 에셋 하나의 틀입니다. 종류 등록(`EditorAssetTypeRegistration::_pNewAssetTemplate`)이 가리킵니다.
-     * @details 글은 `_pfnSourcePath`(베낄 엔진 기본 에셋 항목) 와 `_pText`(그대로 쓰는 글) 가운데 하나만 채웁니다.
+     * @details 글은 `_pfnSourcePath`(베낄 엔진 기본 에셋 항목) 와 `_pText`(판 자리만 채워 쓰는 글) 가운데 하나만 채웁니다.
      */
     struct EditorNewAssetTemplate
     {
@@ -150,8 +150,9 @@ namespace sw::editor
         string_view _suffix{};          ///< 붙는 확장자(`.material`). 종류의 접미사 상수(`kExtension`)를 그대로 받는다 — 길이를 함께 들어 널 종료에 기대지 않는다
         /** @brief 베낄 엔진 기본 에셋 항목을 고릅니다. 경로의 원본은 `*.defaultassets.xml` 이다. 손으로 만든 글이 퍼뮤테이션 같은 항목을 빠뜨리기 쉬운 종류가 쓴다 */
         const DataPath& ( *_pfnSourcePath )(const EngineDefaultAssets&){ nullptr };
-        const utf8* _pText{ nullptr };          ///< 그대로 쓰는 글
-        const utf8* _pNameAttribute{ nullptr }; ///< 베낀 글의 이름 속성 전체(`name="DefaultMaterial"`). 새 에셋은 `name="<줄기>"` 로 바꾼다. nullptr 이면 그대로 둔다
+        const utf8*        _pText{ nullptr };          ///< 새 에셋의 글 — 루트의 판 자리는 `formatVersion="%#"` 로 두고 만들 때 `_formatVersion` 을 채운다
+        const utf8*        _pNameAttribute{ nullptr }; ///< 베낀 글의 이름 속성 전체(`name="DefaultMaterial"`). 새 에셋은 `name="<줄기>"` 로 바꾼다. nullptr 이면 그대로 둔다
+        AssetFormatVersion _formatVersion{ 0 };        ///< `_pText` 에 적을 그 종류의 지금 판(`kAssetType._formatVersion`) — 판을 올릴 때 틀을 따로 고치지 않는다
     };
 
     /**

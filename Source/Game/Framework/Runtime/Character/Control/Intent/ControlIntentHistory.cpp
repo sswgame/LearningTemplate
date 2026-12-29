@@ -6,6 +6,7 @@
 #include "Core/File/ByteRange.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/World/Replay/ReplayFile.h"
@@ -125,7 +126,7 @@ namespace sw
                 if ( reader.hasFailed() || type >= static_cast<uint64>( ControlIntentTrackType::Count ) )
                     return Internal::reject( label, "intent chunk has an unknown track type", chunk._tick );
                 Internal::LoadingTrack& loading = listLoading.emplace_back();
-                loading._pawnName               = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
+                loading._pawnName               = hashed_string( StringUtil::viewBytes( nameBytes ) );
                 loading._type                   = static_cast<ControlIntentTrackType>( type );
             }
             // 의도 하나는 적어도 한 비트다. 남은 비트보다 많은 수는 깨진 덩이다(돌기 전에 거른다).
