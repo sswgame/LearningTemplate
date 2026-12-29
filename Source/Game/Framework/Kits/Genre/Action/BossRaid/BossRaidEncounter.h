@@ -176,19 +176,21 @@ namespace sw
         const vector<BossRaidMember>& getMembers() const { return _listMember; }
         const HealthStateMachine&     getBossHealth() const { return _bossHealth; }
         const BossRaidGateDef*        findGate() const;
-        const float2&                 getBossPosition() const { return _bossPosition; }
-        const float2&                 getBossFacing() const { return _bossFacing; }
-        bool                          isEnraged() const { return _bEnraged; }
-        float32                       getElapsed() const { return _elapsed; }
-        float32                       getSummonRatio() const;
-        int32                         getCounterCount() const { return _counterCount; }
-        int32                         getStaggerCount() const { return _staggerCount; }
-        int32                         getPassedGimmickCount() const { return _gimmickIndex; }
-        int32                         getRevivesLeft() const { return _revivesLeft; }
-        int32                         getPotionCount() const { return _potionCount; }
-        int32                         getGrenadeCount() const { return _grenadeCount; }
-        int32                         getBombCount() const { return _bombCount; }
-        int32                         getBrokenPartCount() const;
+        /** @brief 보스의 @p zone 부위가 부서졌으면 true 입니다(그림이 읽는다). */
+        bool          isBossZoneBroken( HitZone zone ) const { return _bossStrike.isZoneBroken( findGate()->_strike, zone ); }
+        const float2& getBossPosition() const { return _bossPosition; }
+        const float2& getBossFacing() const { return _bossFacing; }
+        bool          isEnraged() const { return _bEnraged; }
+        float32       getElapsed() const { return _elapsed; }
+        float32       getSummonRatio() const;
+        int32         getCounterCount() const { return _counterCount; }
+        int32         getStaggerCount() const { return _staggerCount; }
+        int32         getPassedGimmickCount() const { return _gimmickIndex; }
+        int32         getRevivesLeft() const { return _revivesLeft; }
+        int32         getPotionCount() const { return _potionCount; }
+        int32         getGrenadeCount() const { return _grenadeCount; }
+        int32         getBombCount() const { return _bombCount; }
+        int32         getBrokenPartCount() const;
 
         /** @brief 차오르는 장판이 있으면 그 패턴입니다. */
         const BossRaidPatternDef* findPattern() const;

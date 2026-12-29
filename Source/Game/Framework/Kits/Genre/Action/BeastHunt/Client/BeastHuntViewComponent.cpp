@@ -24,6 +24,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -84,6 +85,7 @@ namespace sw
         static constexpr float32 kGlideLift    = 2.0f; ///< 활공하는 사냥꾼 높이(m)
         static constexpr float32 kDiveDepth    = -0.6f;
         static constexpr float32 kDownScale    = 0.4f; ///< 쓰러진 괴물의 높이 비율
+        static constexpr float32 kBrokenHeight = 0.5f; ///< 부서진 머리의 높이 비율
         static constexpr float32 kCellSize     = 1.5f; ///< 말판 한 칸(m)
         static constexpr float32 kCursorStep   = 0.5f; ///< 축이 이보다 기울면 커서가 한 칸 간다
         static constexpr float32 kCellFill     = 0.9f;
@@ -168,6 +170,15 @@ namespace sw
         SRGBColor _waterColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Wound Color" )
         SRGBColor _woundColor{};
+        PROPERTY( Category = "View", DisplayName = "Part Break Effect", Tooltip = "Object with the VFX component that bursts where a part breaks or is cut off" )
+        GameObjectHandle _partBreakBody{};
+
+        PROPERTY( NoSave )
+        uint8 _bHeadShownBroken{ SW_FALSE };
+        PROPERTY( NoSave )
+        uint8 _bTailShownBroken{ SW_FALSE };
+        PROPERTY( Watch = "BeastHunt.PartBreakEffects", Tooltip = "Part break effects played", NoSave, ReadOnly )
+        int32 _partBreakEffects{ 0 };
 
         PROPERTY( NoSave )
         PrefabViewPool _fighterViews;
@@ -337,18 +348,21 @@ namespace sw
             showBlock( encounter.getTrapPosition(), float3{ kHeadScale, kFlatHeight, kHeadScale }, _trapColor );
 
         // 괴물: 몸 + 머리(보는 쪽) + 꼬리(반대쪽). 누웠거나 자거나 토벌됐으면 납작해진다
-        const float2&   quarry  = encounter.getMonsterPosition();
-        const float2&   facing  = encounter.getMonsterFacing();
-        const bool      bDown   = encounter.isToppled() || encounter.getMonsterState() == BeastHuntMonsterState::Sleep || encounter.getMonsterHealth().isAlive() == false;
-        const float32   height  = bDown ? kBodyScale * kDownScale : kBodyScale;
-        const SRGBColor body    = encounter.isEnraged() ? _rageColor : _beastColor;
-        const bool      bBroken = encounter.countBrokenParts() > 0;
+        const float2&   quarry       = encounter.getMonsterPosition();
+        const float2&   facing       = encounter.getMonsterFacing();
+        const bool      bDown        = encounter.isToppled() || encounter.getMonsterState() == BeastHuntMonsterState::Sleep || encounter.getMonsterHealth().isAlive() == false;
+        const float32   height       = bDown ? kBodyScale * kDownScale : kBodyScale;
+        const SRGBColor body         = encounter.isEnraged() ? _rageColor : _beastColor;
+        const bool      bHeadBroken  = encounter.getStrike().isZoneBroken( pDef->_strike, HitZone::Front );
+        const bool      bTailSevered = encounter.countSeveredParts() > 0;
         showBlock( quarry, float3{ kBodyScale, height, kBodyScale }, body );
-        showBlock( quarry + facing * kBodyRadius, float3{ kHeadScale, height, kHeadScale }, bBroken ? _brokenColor : body );
-        if ( encounter.countSeveredParts() == 0 )
+        showBlock( quarry + facing * kBodyRadius, float3{ kHeadScale, bHeadBroken ? height * kBrokenHeight : height, kHeadScale }, bHeadBroken ? _brokenColor : body );
+        if ( bTailSevered == false )
             showBlock( quarry - facing * kBodyRadius, float3{ kMarkerScale, kMarkerScale, kMarkerScale }, body );
         else
             showBlock( encounter.getTailPosition(), float3{ kMarkerScale, kFlatHeight, kMarkerScale }, _brokenColor );
+        _partBreakEffects += playEffectOnStart( manager, _partBreakBody, place( quarry + facing * kBodyRadius, kHeadScale ), bHeadBroken, _bHeadShownBroken ) ? 1 : 0;
+        _partBreakEffects += playEffectOnStart( manager, _partBreakBody, place( quarry - facing * kBodyRadius, kMarkerScale ), bTailSevered, _bTailShownBroken ) ? 1 : 0;
         if ( encounter.isRivalPresent() )
             showBlock( encounter.getRivalPosition(), float3{ kRivalScale, kRivalScale, kRivalScale }, _rivalColor );
         if ( encounter.isHeavyDropped() )

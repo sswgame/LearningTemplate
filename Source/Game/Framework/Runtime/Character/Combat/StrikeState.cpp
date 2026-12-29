@@ -161,6 +161,16 @@ namespace sw
         return nullopt;
     }
 
+    bool StrikeState::isZoneBroken( const StrikeRules& rules, HitZone zone ) const
+    {
+        for ( size_t index = 0; index < _listPart.size() && index < rules._listPart.size(); ++index )
+        {
+            if ( _listPart[index].isBrokenOrSevered() && rules._listPart[index]._zone == zone )
+                return true;
+        }
+        return false;
+    }
+
     optional<int32> StrikeState::findCarvePart( const StrikeRules& rules, bool bDead ) const
     {
         for ( size_t index = 0; index < _listPart.size() && index < rules._listPart.size(); ++index )

@@ -16,6 +16,7 @@
 	<Expect watch="BossRaid.Counters" atLeast="1"/>
 	<Expect watch="BossRaid.BossHealth" equals="0"/>
 	<Expect watch="BossRaid.PartsBroken" atLeast="1"/>
+	<Expect watch="BossRaid.PartBreakEffects" atLeast="1"/>
 	<Expect watch="BossRaid.Rank" atLeast="1"/>
 	<!-- 이번 주 첫 클리어 보상(같은 주에 이미 깼으면 지난 값 그대로라 하한으로 본다) -->
 	<Expect watch="BossRaid.Gold" atLeast="1000"/>

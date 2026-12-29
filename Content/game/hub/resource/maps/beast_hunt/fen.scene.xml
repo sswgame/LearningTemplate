@@ -85,9 +85,17 @@
 					                        _trapColor="0.95,0.8,0.2,1"
 					                        _nestColor="0.4,0.3,0.18,1"
 					                        _waterColor="0.2,0.45,0.6,1"
-					                        _woundColor="0.95,0.15,0.1,1" />
+					                        _woundColor="0.95,0.15,0.1,1"
+					                        _partBreakBody="4" />
 					<HUDControllerComponent _localID="1904482037716653189" _componentName="HUDControllerComponent" _bActive="true"
 					                        _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="4" name="PartBreak">
+			<GameObject _schemaVersion="0" _name="PartBreak" _bActive="true">
+				<_listComponent>
+					<VFXComponent _localID="7647927963071728401" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _effectPath="guid:1d601e2f4c584c4e9bd5e447eae97b6f" _seed="11" _bPlayOnBegin="false" />
 				</_listComponent>
 			</GameObject>
 		</node>

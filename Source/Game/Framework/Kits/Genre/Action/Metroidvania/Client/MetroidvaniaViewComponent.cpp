@@ -300,14 +300,9 @@ namespace sw
 
     bool MetroidvaniaViewComponent::playBurst( GameObjectManager& manager, GameObjectHandle body, const MetroidvaniaBurst& burst, int32& shownCount )
     {
-        const bool bNew             = burst._count > shownCount;
-        shownCount                  = burst._count;
-        VFXComponent* const pEffect = bNew ? findEffect( manager, body ) : nullptr;
-        if ( pEffect == nullptr )
-            return false;
-        placeRoot( manager, body, MetroidvaniaGameModeComponent::toAbsolute( burst._position ), float3( 1.0f, 1.0f, 1.0f ) );
-        pEffect->play();
-        return true;
+        const bool bNew = burst._count > shownCount;
+        shownCount      = burst._count;
+        return bNew && playEffect( manager, body, MetroidvaniaGameModeComponent::toAbsolute( burst._position ) );
     }
 
     void MetroidvaniaViewComponent::updateEffects( GameObjectManager& manager, const MetroidvaniaGameModeComponent& director )
