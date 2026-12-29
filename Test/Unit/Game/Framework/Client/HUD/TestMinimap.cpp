@@ -13,10 +13,10 @@
 #include "Game/Framework/Client/HUD/MinimapComponent.h"
 #include "Game/Framework/Client/HUD/MinimapMarkerComponent.h"
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestMinimap )
 

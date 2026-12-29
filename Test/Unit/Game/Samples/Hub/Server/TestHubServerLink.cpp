@@ -9,7 +9,6 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
@@ -20,6 +19,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestHubServerLink )
 

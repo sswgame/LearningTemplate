@@ -2088,7 +2088,7 @@ SW_TEST_CASE_F( KartRaceTest, GhostReplaysStartBoostAndSlipstream )
 SW_TEST_CASE_F( KartRaceTest, CoinsRaiseTopSpeedAndTheGhostReplaysThem )
 {
     sw::KartTrackDef def = KartTestUtil::makeRingDef( 3, {} );
-    sw::KartTrackSpotDef  coin;
+    sw::KartTrackSpotDef coin;
     coin._at = 0.02f;
     def._listCoin.push_back( coin );
     def._coinReach = 30.0f;

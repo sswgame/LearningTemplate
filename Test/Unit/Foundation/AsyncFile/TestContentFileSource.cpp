@@ -5,6 +5,7 @@
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/AsyncFile/MemoryContentFileSource.h"
 #include "Unit/Foundation/AsyncFile/RootedTestPath.h"
 
 SW_TEST_FILE_BEGIN( TestContentFileSource )
@@ -48,9 +49,9 @@ namespace
             SW_EXPECT_FALSE( source.readFile( path, ByteRange{ whole.size() - 1, 2 }, syncRange ) );
         }
 
-        static MemoryContentFileSource makeSource()
+        static test::MemoryContentFileSource makeSource()
         {
-            MemoryContentFileSource source;
+            test::MemoryContentFileSource source;
             source.addFile( makeRootedPath( "packs/a.pack" ), toBytes( "0123456789" ) );
             source.addFile( makeRootedPath( "packs/sub/b.pack" ), toBytes( "nested" ) );
             return source;
@@ -62,7 +63,7 @@ namespace
 /** @brief [ContentFileSourceTest] 메모리 소스는 있음 · 폴더 · 바로 아래 나열을 디스크와 같은 뜻으로 답합니다. */
 SW_TEST_CASE( ContentFileSourceTest, MemorySourceAnswersPresenceAndListing )
 {
-    const MemoryContentFileSource source = Util::makeSource();
+    const test::MemoryContentFileSource source = Util::makeSource();
     SW_EXPECT_TRUE( source.isFile( makeRootedPath( "packs/a.pack" ) ) );
     SW_EXPECT_FALSE( source.isFile( makeRootedPath( "packs" ) ) );
     SW_EXPECT_TRUE( source.isFolder( makeRootedPath( "packs" ) ) );
@@ -78,7 +79,7 @@ SW_TEST_CASE( ContentFileSourceTest, MemorySourceAnswersPresenceAndListing )
 /** @brief [ContentFileSourceTest] 메모리 핸들의 위치 지정 읽기는 끝을 넘으면 짧게 읽지 않고 실패합니다. */
 SW_TEST_CASE( ContentFileSourceTest, MemoryHandleReadsExactRanges )
 {
-    const MemoryContentFileSource source = Util::makeSource();
+    const test::MemoryContentFileSource source = Util::makeSource();
     SW_EXPECT_FALSE( source.open( makeRootedPath( "missing" ) ).isValid() );
 
     const AsyncFileHandle file = source.open( makeRootedPath( "packs/a.pack" ) );
@@ -102,7 +103,7 @@ SW_TEST_CASE( ContentFileSourceTest, MemoryFileGoesThroughAsyncFileIO )
         settings._backendType = type;
         SW_REQUIRE_TRUE( io.initialize( settings ) );
 
-        const MemoryContentFileSource source = Util::makeSource();
+        const test::MemoryContentFileSource source = Util::makeSource();
         const AsyncFileHandle         file   = source.open( makeRootedPath( "packs/a.pack" ) );
 
         vector<uint8>   bytes;
@@ -130,7 +131,7 @@ SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeRead )
     AsyncFileIOSubsystem io;
     SW_REQUIRE_TRUE( io.initialize( AsyncFileIODesc{} ) );
 
-    const MemoryContentFileSource memory = Util::makeSource();
+    const test::MemoryContentFileSource memory = Util::makeSource();
     Util::expectRangeMatchesWholeRead( io, memory, makeRootedPath( "packs/a.pack" ), 3, 5 );
 
     const AbsolutePath  diskPath = test::TestRunner::makeScratchPath( "ContentFileSourceTest.range.bin" );

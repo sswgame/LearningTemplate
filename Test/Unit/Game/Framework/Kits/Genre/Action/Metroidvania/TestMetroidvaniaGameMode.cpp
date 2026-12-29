@@ -3,20 +3,20 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Component/MetroidvaniaGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestMetroidvaniaGameMode )
 

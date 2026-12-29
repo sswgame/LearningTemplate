@@ -10,7 +10,6 @@
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
@@ -20,6 +19,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestGrabber )
 

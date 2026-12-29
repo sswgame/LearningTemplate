@@ -14,12 +14,13 @@
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureComponentSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureReceiverComponent.h"
-#include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
+#include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestGameFeature )
 

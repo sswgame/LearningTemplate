@@ -1371,7 +1371,9 @@ SW_TEST_CASE( SceneAssemblyTest, StateHeldOriginalsSurviveGameSaveRestore )
     GameObject* pAlways = objects.createGameObject( hashed_string( "BrokenAlways" ) );
     SW_REQUIRE_NOT_NULL( pAlways );
     objects.mergePendingAdds();
-    scene.rebindRestoredFileIDs( { SceneDocument::StateReference{ pAlways->getObjectID(), 1 } } );
+    scene.rebindRestoredFileIDs( {
+        SceneDocument::StateReference{ pAlways->getObjectID(), 1 }
+    } );
     layers.applySaveState( std::move( state ) );
     layers.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_TRUE( objects.findGameObjectByName( hashed_string( "BrokenLayer" ) ) != nullptr );

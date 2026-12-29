@@ -10,9 +10,9 @@
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/Screen/UIScreenDef.h"
 #include "Engine/UI/UISubsystem.h"
-#include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widget/RotatorWidget.h"
 #include "Engine/UI/Widget/SliderWidget.h"
+#include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
@@ -21,15 +21,15 @@
 #include "Game/Framework/Client/Appearance/CustomizationScreen.h"
 #include "Game/Framework/Client/Appearance/WardrobeComponent.h"
 #include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestCustomizationScreen )
 

@@ -617,8 +617,12 @@ SW_TEST_CASE( SceneSubLevelTest, MissingSceneDropsOnlyThatSubLevel )
     const string                    shopPath = Util::writeShop( domain );
     // 지운 씬은 색인에 없는 GUID 참조로 놓인다(색인에 없는 경로 글은 쓸 때 그대로 적힌다).
     SceneSubLevelSubsystem::SaveState saved;
-    saved._listSubLevel.push_back( SceneSubLevelSubsystem::SavedSubLevel{ { string( "Gone" ), string( "guid:0000000000000000000000000000dead" ) } } );
-    saved._listSubLevel.push_back( SceneSubLevelSubsystem::SavedSubLevel{ { string( "Shop" ), shopPath } } );
+    saved._listSubLevel.push_back( SceneSubLevelSubsystem::SavedSubLevel{
+        { string( "Gone" ), string( "guid:0000000000000000000000000000dead" ) }
+    } );
+    saved._listSubLevel.push_back( SceneSubLevelSubsystem::SavedSubLevel{
+        { string( "Shop" ), shopPath }
+    } );
     Archive arch;
     saved.writeState( arch );
     SceneSubLevelSubsystem::SaveState state;

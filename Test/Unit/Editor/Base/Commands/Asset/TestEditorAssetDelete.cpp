@@ -5,10 +5,10 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Editor/Base/Commands/Asset/EditorAssetFileCommands.h"
-#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/ScopedEditorScope.h"
 
 SW_TEST_FILE_BEGIN( TestEditorAssetDelete )
 

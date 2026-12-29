@@ -9,13 +9,13 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/ActionCombatRoom.h"
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 #include <limits>
 
@@ -135,7 +135,7 @@ namespace
         static void startBossWith( sw::ActionCombatRoom& room, const sw::hashed_string& monsterID, const sw::float2& position )
         {
             sw::ActionCombatRoomLayout   layout;
-            sw::MonsterSpawnDef spawn;
+            sw::MonsterSpawnDef          spawn;
             spawn._monsterID = monsterID;
             spawn._position  = position;
             layout._listBossSpawn.push_back( spawn );
@@ -146,7 +146,7 @@ namespace
         static void startHallWith( sw::ActionCombatRoom& room, const sw::hashed_string& monsterID, const sw::float2& position )
         {
             sw::ActionCombatRoomLayout   layout;
-            sw::MonsterSpawnDef spawn;
+            sw::MonsterSpawnDef          spawn;
             spawn._monsterID = monsterID;
             spawn._position  = position;
             layout._listHallSpawn.push_back( spawn );
@@ -919,7 +919,7 @@ SW_TEST_CASE( ActionCombatRoomTest, LockCandidatesAreLiveEnemiesWithStableIds )
 
     sw::ActionCombatRoom         room;
     sw::ActionCombatRoomLayout   layout;
-    sw::MonsterSpawnDef nearSpawn;
+    sw::MonsterSpawnDef          nearSpawn;
     nearSpawn._monsterID = kGrunt;
     nearSpawn._position  = sw::float2{ 1.0f, 0.0f };
     sw::MonsterSpawnDef farSpawn;

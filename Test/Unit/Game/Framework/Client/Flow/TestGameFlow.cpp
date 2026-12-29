@@ -12,12 +12,12 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)와 엔진 서비스를 직접 쓴다
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
+#include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
-#include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 
 #include "Game/Framework/Client/Flow/GameSessionCommands.h"
 #include "Game/Framework/Client/Flow/LoadingScreenSubsystem.h"
@@ -31,6 +31,7 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 namespace sw
 {

@@ -26,6 +26,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestDialogueScreens )
 

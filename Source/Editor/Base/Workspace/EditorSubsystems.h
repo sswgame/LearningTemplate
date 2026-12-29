@@ -3,7 +3,7 @@
  * @brief 에디터 모듈 안에서 서비스를 찾는 `EditorSubsystem::findSubsystem<T>()` · `getSubsystem<T>()` 의 본문과 활성 씬 바로가기입니다. 에디터 범위(`SubsystemCollection`)에서 먼저 찾고, 없으면 호스트(엔진) 서비스 테이블을 봅니다.
  * @details 에디터 범위는 에디터 셸(`ImGuiEditor`)이 소유하고, 서브시스템을 넣은 뒤 "지금 범위" 로 등록한다.
  *          언리얼에서 에디터가 `UEditorSubsystem` 을 보관하는 방식에 해당한다. 셸 없이 도는 테스트는 자기 범위를 만들어
- *          `ScopedEditorScope` 로 잠시 등록한다. 게임 쪽에서 같은 일을 하는 파일은 `GameSubsystems.h` 다.
+ *          `ScopedEditorScope`(Test/Unit/Editor/Base/Workspace)로 잠시 등록한다. 게임 쪽에서 같은 일을 하는 파일은 `GameSubsystems.h` 다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -68,16 +68,6 @@ namespace sw::editor
     {
         return ::sw::internal::LowLevelReportUtil::requireNonNull( findSubsystem<T>(), SW_FUNCTION_SIGNATURE );
     }
-
-    /** @brief 이 객체가 사는 동안 범위를 "지금 에디터 범위" 로 등록합니다. 셸 없이 도는 테스트가 쓴다(`ScopedSubsystemCollection`). */
-    class ScopedEditorScope : public ScopedSubsystemCollection
-    {
-    public:
-        explicit ScopedEditorScope( SubsystemCollection& scope )
-            : ScopedSubsystemCollection{ scope, EditorSubsystem::findEditorScope(), &EditorSubsystem::setEditorScope }
-        {
-        }
-    };
 
     /** @brief 지금 편집 중인 씬과 그 오브젝트를 찾습니다. 단계마다 있던 nullptr 검사를 한 번으로 줄여, 실패는 nullptr 하나로 돌려줍니다. */
     struct SW_EDITOR_API EditorSceneUtil

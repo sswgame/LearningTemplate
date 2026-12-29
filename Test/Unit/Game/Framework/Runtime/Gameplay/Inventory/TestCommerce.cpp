@@ -97,7 +97,7 @@ SW_TEST_CASE( CommerceTest, CartIsAllOrNothingAndBarterConsumesMaterial )
     SW_EXPECT_EQUAL( 0, bag.getItemCount( CommerceFixture::name( "potion" ) ) );
 
     int64                              paid = 0;
-    const sw::vector<sw::ItemStack> listPotion{
+    const sw::vector<sw::ItemStack>    listPotion{
         { CommerceFixture::name( "potion" ), 2 }
     };
     SW_EXPECT_TRUE( shop.buyCart( barter, listPotion, fixture._wallet, bag, &paid ) == sw::ShopResult::Ok );

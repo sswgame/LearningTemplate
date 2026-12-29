@@ -12,13 +12,13 @@
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/Component/PartyGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/TrampolineArena.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestPartyGameMode )
 

@@ -2,7 +2,6 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -12,12 +11,12 @@
 #include "Engine/World/TileMap/TileMapData.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
-
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/Model/RTSMapViewModel.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/SkirmishMatch.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/ScopedEditorScope.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h"
 

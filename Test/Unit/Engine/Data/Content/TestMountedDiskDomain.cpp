@@ -10,10 +10,10 @@
 #include "Engine/Data/Content/CookJob.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 
-#include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedContentSource.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Foundation/AsyncFile/MemoryContentFileSource.h"
 
 SW_TEST_FILE_BEGIN( TestMountedDiskDomain )
 
@@ -246,8 +246,8 @@ SW_TEST_CASE( MountedDiskDomainTest, BareDomainIDResolvesToTheMountedFolder )
 SW_TEST_CASE( AssetPathsTest, FileSourceBindingIsReleasedWithTheSubscription )
 {
     AssetPaths                    paths;
-    const MemoryContentFileSource first;
-    const MemoryContentFileSource second;
+    const test::MemoryContentFileSource first;
+    const test::MemoryContentFileSource second;
     {
         const AssetPaths::FileSourceSubscription binding = paths.setFileSource( &first );
         SW_REQUIRE_TRUE( binding.isActive() );

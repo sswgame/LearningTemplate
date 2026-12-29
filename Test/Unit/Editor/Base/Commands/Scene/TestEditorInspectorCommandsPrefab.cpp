@@ -19,9 +19,9 @@
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Framework/TestCaseRegistration.h"
-
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
+#include "Unit/Editor/Base/Workspace/ScopedEditorScope.h"
 
 SW_TEST_FILE_BEGIN( TestEditorInspectorCommandsPrefab )
 

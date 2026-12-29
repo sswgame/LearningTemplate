@@ -5,11 +5,11 @@
 #define SW_TEST_INTERNAL // 세션을 직접 세우느라 엔진 서비스(`AssetComposition`)를 찾는다
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
-#include "Engine/System/Config/Network/ServerConfig.h"
+#include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
-#include "Engine/Network/Session/NetSessionSubsystem.h"
-#include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/System/Config/Network/ServerConfig.h"
 
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
 #include "Game/Framework/Runtime/Base/Flow/IGame.h"
@@ -23,6 +23,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/LoopbackServerConfig.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestGameInstance )
 

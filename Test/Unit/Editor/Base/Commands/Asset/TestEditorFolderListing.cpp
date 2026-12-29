@@ -17,6 +17,7 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Editor/Base/Workspace/ScopedEditorScope.h"
 
 SW_TEST_FILE_BEGIN( TestEditorFolderListing )
 

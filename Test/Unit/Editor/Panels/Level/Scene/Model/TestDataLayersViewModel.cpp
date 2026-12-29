@@ -14,6 +14,7 @@
 #include "Engine/World/Scene/SceneSettings.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/ScopedEditorScope.h"
 
 SW_TEST_FILE_BEGIN( TestDataLayersViewModel )
 

@@ -2,31 +2,10 @@
 
 #include "Foundation/AsyncFile/IContentFileSource.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 
 namespace sw
 {
-    namespace
-    {
-        struct IContentFileSourceInternal
-        {
-            /** @brief 메모리 소스의 폴더 키입니다(끝 구분자를 떼고 `/` 로 맞춘다). */
-            static string makeFolderKey( string_view folder )
-            {
-                return PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( folder ) );
-            }
-
-            /** @brief @p key 가 @p folderKey 아래(자신은 빼고)에 있으면 그 뒤 글을 돌려줍니다. 아니면 빈 글입니다. */
-            static string_view findUnderFolder( string_view key, string_view folderKey )
-            {
-                string_view rest;
-                return PathUtil::tryStripFolderPrefix( key, folderKey, rest ) ? rest : string_view{};
-            }
-        };
-    } // namespace
-
     AsyncFileHandle DiskContentFileSource::open( const DiskPath& path ) const
     {
         return AsyncFileHandle::open( path );
@@ -58,61 +37,5 @@ namespace sw
     AsyncReadHandle DiskContentFileSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const
     {
         return io.read( path, range, priority, std::move( onComplete ) ); // 파일 열기는 백엔드 스레드가 한다
-    }
-
-    MemoryContentFileSource::MemoryContentFileSource()
-        : _mapFile{}
-    {
-    }
-
-    void MemoryContentFileSource::addFile( const DiskPath& path, vector<uint8> bytes )
-    {
-        _mapFile[path] = sw::make_shared<vector<uint8>>( std::move( bytes ) );
-    }
-
-    AsyncFileHandle MemoryContentFileSource::open( const DiskPath& path ) const
-    {
-        const auto it = _mapFile.find( path );
-        return it != _mapFile.end() ? AsyncFileHandle::openMemory( it->second, path.str() ) : AsyncFileHandle{};
-    }
-
-    bool MemoryContentFileSource::isFile( const DiskPath& path ) const
-    {
-        return ContainerUtil::contains( _mapFile, path );
-    }
-
-    bool MemoryContentFileSource::isFolder( const DiskPath& path ) const
-    {
-        const string folderKey = IContentFileSourceInternal::makeFolderKey( path.str() );
-        return ContainerUtil::containsIf( _mapFile, [&folderKey]( const auto& entry )
-        { return IContentFileSourceInternal::findUnderFolder( entry.first.str(), folderKey ).empty() == false; } );
-    }
-
-    bool MemoryContentFileSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const
-    {
-        const string folderKey = IContentFileSourceInternal::makeFolderKey( folder.str() );
-        for ( const auto& [key, pBytes] : _mapFile )
-        {
-            const string_view rest = IContentFileSourceInternal::findUnderFolder( key.str(), folderKey );
-            if ( rest.empty() == false && rest.find( '/' ) == string_view::npos )
-                outListPath.push_back( key );
-        }
-        return true;
-    }
-
-    bool MemoryContentFileSource::readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const
-    {
-        const auto it   = _mapFile.find( path );
-        uint64     size = 0;
-        if ( it == _mapFile.end() || range.tryResolveSize( it->second->size(), size ) == false )
-            return false;
-        const uint8* pBegin = it->second->data() + range._offset;
-        outBytes.assign( pBegin, pBegin + size );
-        return true;
-    }
-
-    AsyncReadHandle MemoryContentFileSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const
-    {
-        return io.read( open( path ), range, priority, std::move( onComplete ) ); // 메모리 핸들의 구간 복사
     }
 } // namespace sw

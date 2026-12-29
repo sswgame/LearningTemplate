@@ -4,17 +4,16 @@
  */
 #include "pch.h"
 
-#include "Framework/TestCaseRegistration.h"
-
+#include "Dev/Engine/System/Console/DebugHUDBudgetPolicy.h"
 #include "Dev/Engine/System/Console/DebugHUDCountTable.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/System/Console/DebugHUDBudgetPolicy.h"
 #include "Dev/Tools/Console/DebugHUDSectionLines.h"
 #include "Dev/Tools/Console/DebugLevelMapData.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 
 #include "Engine/System/Config/ConfigSubsystem.h"
 
+#include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestDebugHUDSectionLines )

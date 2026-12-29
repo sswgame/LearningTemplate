@@ -40,8 +40,8 @@ namespace
 SW_TEST_CASE( PropScatterTest, SectionModelsNeedNamedMaterials )
 {
     sw::string                       error;
-    sw::vector<sw::FoliageMesh> listModel{ makeTree( "common/models/tree_a.mesh" ) };
-    sw::FoliageMesh             plain;
+    sw::vector<sw::FoliageMesh>      listModel{ makeTree( "common/models/tree_a.mesh" ) };
+    sw::FoliageMesh                  plain;
     plain._meshID = "common/models/flowers.mesh";
     listModel.push_back( plain );
     SW_EXPECT_TRUE( sw::PropScatterPlacement::validateModels( listModel, "" ) );
@@ -62,7 +62,7 @@ SW_TEST_CASE( PropScatterTest, SectionModelsNeedNamedMaterials )
 SW_TEST_CASE( PropScatterTest, SectionAndComponentMaterialAreExclusive )
 {
     sw::string                       error;
-    sw::vector<sw::FoliageMesh> listTree{ makeTree( "common/models/tree_a.mesh" ) };
+    sw::vector<sw::FoliageMesh>      listTree{ makeTree( "common/models/tree_a.mesh" ) };
     error = sw::test::TestRunner::describeError( sw::PropScatterPlacement::validateModels( listTree, "game/park/materials/palette.material" ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_FALSE( error.empty() );

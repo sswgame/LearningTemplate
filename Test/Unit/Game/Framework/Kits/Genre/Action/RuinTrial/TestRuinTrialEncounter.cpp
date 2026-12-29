@@ -13,11 +13,11 @@
 #include "Game/Framework/Kits/Genre/Action/RuinTrial/Component/RuinTrialGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Action/RuinTrial/RuinTrialCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/RuinTrial/RuinTrialEncounter.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestRuinTrialEncounter )
 

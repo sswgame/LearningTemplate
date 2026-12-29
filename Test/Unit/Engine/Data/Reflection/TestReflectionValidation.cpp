@@ -211,8 +211,8 @@ SW_TEST_CASE( ReflectionValidationTest, MutuallyHoldingTypesAreWalkedOnce )
     SW_REQUIRE_NOT_NULL( pList->_container._pWrapper );
 
     constexpr size_t                listSize = sizeof( sw::vector<sw::ValidatedPart> );
-    const sw::NestedContainerDesc listOfB{ sw::ContainerCategory::Sequence, nullptr, "swtest::ValidatorCycleB", nullptr, pList->_container._pWrapper, nullptr };
-    const sw::NestedContainerDesc listOfA{ sw::ContainerCategory::Sequence, nullptr, "swtest::ValidatorCycleA", nullptr, pList->_container._pWrapper, nullptr };
+    const sw::NestedContainerDesc   listOfB{ sw::ContainerCategory::Sequence, nullptr, "swtest::ValidatorCycleB", nullptr, pList->_container._pWrapper, nullptr };
+    const sw::NestedContainerDesc   listOfA{ sw::ContainerCategory::Sequence, nullptr, "swtest::ValidatorCycleA", nullptr, pList->_container._pWrapper, nullptr };
     const sw::PropertyDesc          arrPropertiesA[] = {
         { "_first", "vector<swtest::ValidatorCycleB>", 0u, nullptr, &listOfB },
         { "_second", "vector<swtest::ValidatorCycleB>", listSize, nullptr, &listOfB },
