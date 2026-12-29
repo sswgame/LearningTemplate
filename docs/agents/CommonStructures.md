@@ -64,7 +64,7 @@
 | 카탈로그 편집 모델의 런타임 사본과 읽기 | `CatalogRuntimeEditModel<런타임 형식>`(사본 `_runtime`, `loadRuntime` 을 닫는다) | Editor/Panels/Asset/Catalog/Model/CatalogDomainEditModel.h | 모델마다 사본 멤버 · `loadRuntime` 선언 · 한 줄 정의 |
 | 후보를 하나씩 받아 가장 가까운 하나 · 몇 개 | `NearestList<값, 상한, NearestTie>`(같은 키는 기본 `First` = 먼저 받은 쪽, 생성자 인자 = 거리 한계). `offer`, 여럿이면 `size` · `operator[]`, 상한 1 이면 `getBest` | Core/Algorithm/NearestList.h | 손 `nearest` 변수, 모아 정렬 |
 | 다시 쓰지 않는 id · 빈 번호를 다시 쓰는 색인 | `IDAllocator<TID, IDPolicy>`(`Monotonic` · `AtomicMonotonic` · `Reuse`) | Core/Container/IDAllocator.h | 손 `_nextID++`, 손 빈 번호 목록 |
-| 낡은 핸들을 가리는 칸 표(번호 + 세대) | `SlotHandleTable<T, SlotTableSync>` + `SlotHandle`(종류별 핸들은 `fromSlot` · `getSlot`, 바깥 키로 고르면 `SlotKeyedBy`) | Core/Container/SlotHandleTable.h · SlotHandle.h | 손 세대 칸 · 빈 칸 목록 |
+| 낡은 핸들을 가리는 칸 표(번호 + 세대) | `SlotHandleTable<T, SlotTableSync>` + `SlotHandle`(종류별 핸들은 `fromSlot` · `getSlot`) | Core/Container/SlotHandleTable.h · SlotHandle.h | 손 세대 칸 · 빈 칸 목록 |
 | 넣은 차례 링(최근 N 개 · 스레드 사이) / 틱 · 시퀀스로 칸을 찾는 링 | `RingBuffer<T, 용량, RingThreading>` / `KeyedRingBuffer`(감기는 키는 `NetSequence` 정책) | Core/Container/RingBuffer.h · KeyedRingBuffer.h | 손 머리 · 꼬리 번호, 칸의 키를 안 보는 `틱 % N` |
 | 쓴 순서로 내보내는 캐시 | `LRUCache<Key, T>`(`find` · `touch` · `insertOrAssign`, 남길 양은 주인이 정한다) | Core/Container/LRUCache.h | 맵 + 손 순서 목록 |
 | 두 값을 함께 드는 칸(빈 함수 객체 — 해시 · 비교자 — 도) | `sw::pair`(`first` · `second`. 빈 형식은 0 바이트이고 std 구성은 std::pair 별칭이라 압축만 빠진다) | Core/Container/pair.h | 압축 전용 쌍 형식, 빈 기반 상속(EBO) |

@@ -378,15 +378,8 @@
 
   <!--
     sw::SlotHandleTable<T, Sync, ReuseClock, Handle> — 칸 상태는 점유 비트(0x80000000) | 세대다.
-    키로 고르는 표(SlotKeyedBy)는 핸들 자리로 가른다. Internal · External 은 멤버가 달라 Priority 차례로 고른다.
+    Internal · External 은 멤버가 달라 Priority 차례로 고른다.
   -->
-  <Type Name="sw::SlotHandleTable&lt;*,*,*,sw::SlotKeyedBy&lt;*&gt; &gt;">
-    <DisplayString>{{ overflow={*(unsigned int*)&amp;_overflowCount} }}</DisplayString>
-    <Expand>
-      <Item Name="[slots]">_listSlot</Item>
-      <Item Name="[overflow]">_mapOverflow</Item>
-    </Expand>
-  </Type>
   <!-- Internal: 칸은 PagedArray 라 칸 배열을 그대로 보인다. 슬롯 수에는 빈 칸 · 세워 둔 칸도 든다 -->
   <Type Name="sw::SlotHandleTable&lt;*,*,*,*&gt;" Priority="High">
     <DisplayString>{{ slots={_slotCount} }}</DisplayString>
@@ -412,6 +405,15 @@
           <Exec>i++</Exec>
         </Loop>
       </CustomListItems>
+    </Expand>
+  </Type>
+
+  <!-- sw::GameObjectRegistry::ObjectIDTable — id 의 아래 비트로 고르는 칸과 넘침 맵 -->
+  <Type Name="sw::GameObjectRegistry::ObjectIDTable">
+    <DisplayString>{{ overflow={*(unsigned int*)&amp;_overflowCount} }}</DisplayString>
+    <Expand>
+      <Item Name="[slots]">_listSlot</Item>
+      <Item Name="[overflow]">_mapOverflow</Item>
     </Expand>
   </Type>
 
