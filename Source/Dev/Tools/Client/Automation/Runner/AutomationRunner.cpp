@@ -1196,6 +1196,34 @@ namespace sw
         return waitUntilReady( step, input, bReady, bExpired ? _run._holdFrameCount : UINT32_MAX, waitingFor );
     }
 
+    AutomationStepReadiness AutomationRunner::waitUntilAssetsReady( const AutomationStep& step, InputSubsystem& input, Duration wallTimeout )
+    {
+        const bool bHoldsGameTime = isLoadMeasured() == false; // 부하 측정은 실제 게임의 프레임을 잰다(`shouldHoldForCondition` 과 같다)
+        if ( bHoldsGameTime )
+            finishAppearDither();
+        const uint32                             pendingCount   = AutomationBlocker::countPendingCaptureJobs( findActiveObjectManager() );
+        const uint32                             heldFrameCount = _run._holdFrameCount;
+        StringBuilder<constant::buffer::kMax256> waitingFor;
+        if ( isWaitingForDue() ) // 대기 까닭 글은 실행기가 글을 쓸 차례에만 짓는다
+            waitingFor.appendFormat( "%# to reach 0 (now %#)", AutomationBlocker::kPendingCaptureWatch, pendingCount );
+        const AutomationStepReadiness hold = waitUntilReadyWithin( step, input, pendingCount == 0, wallTimeout, waitingFor.view() );
+        if ( hold == AutomationStepReadiness::Wait && holdWhileWallWatchActive( step, AutomationBlocker::kPendingCaptureWatch ) )
+        {
+            if ( bHoldsGameTime )
+                holdGameTimeUntilAssetsReady();
+            return AutomationStepReadiness::Wait;
+        }
+        _assetWaitPause.reset();
+        if ( hold == AutomationStepReadiness::Wait )
+            return AutomationStepReadiness::Skip; // 정지 시한에 걸려 포기했다
+        if ( pendingCount == 0 )
+            return AutomationStepReadiness::Run;
+        StringBuilder<constant::buffer::kMax256> lastWait;
+        lastWait.appendFormat( "%# to reach 0 (now %#)", AutomationBlocker::kPendingCaptureWatch, pendingCount );
+        giveUpAfterFrames( step, AutomationFailureType::WaitTimeout, AutomationBlocker::kPendingCaptureWatch, heldFrameCount, lastWait.view() );
+        return AutomationStepReadiness::Skip;
+    }
+
     IAutomationStepState* AutomationRunner::findHeldStepState( const AutomationStep& step ) const
     {
         return _run._pHeldStateStep == &step ? _run._pHeldStepState.get() : nullptr;
