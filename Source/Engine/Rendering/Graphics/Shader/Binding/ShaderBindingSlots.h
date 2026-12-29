@@ -979,7 +979,7 @@ namespace sw
             [[nodiscard]] static bool isRWTextureName( string_view name )
             {
                 ComputeRWTextureSlot found{};
-                return EnumTableUtil::tryGetEnumIf( [name]( ComputeRWTextureSlot slot )
+                return EnumRange<ComputeRWTextureSlot>::tryGetEnumIf( [name]( ComputeRWTextureSlot slot )
                 { return name == string_view( emulated::kRWTextureNames[slot] ); }, found );
             }
 
@@ -1000,14 +1000,14 @@ namespace sw
             /** @brief cbuffer 이름 @p name 이 엔진 상수 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획 · 굽기 검사가 같은 대조를 쓴다). */
             [[nodiscard]] static bool tryGetEngineConstantBuffer( string_view name, EngineConstantBuffer& outBuffer )
             {
-                return EnumTableUtil::tryGetEnumIf( [name]( EngineConstantBuffer buffer )
+                return EnumRange<EngineConstantBuffer>::tryGetEnumIf( [name]( EngineConstantBuffer buffer )
                 { return name == string_view( kArrEngineConstantBuffer[buffer]._pName ); }, outBuffer );
             }
 
             /** @brief 리소스 선언 이름 @p declaredName 이 엔진 구조 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획과 슬롯 찾기가 같은 대조를 쓴다). */
             [[nodiscard]] static bool tryGetEngineStructuredBuffer( string_view declaredName, EngineStructuredBuffer& outBuffer )
             {
-                return EnumTableUtil::tryGetEnumIf( [declaredName]( EngineStructuredBuffer buffer )
+                return EnumRange<EngineStructuredBuffer>::tryGetEnumIf( [declaredName]( EngineStructuredBuffer buffer )
                 { return declaredName == string_view( kArrEngineStructuredBufferName[buffer] ); }, outBuffer );
             }
         };

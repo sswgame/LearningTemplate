@@ -229,8 +229,8 @@ namespace sw
         // 잠금 안에서 할당하지 않는다 — 할당 경로가 목록을 만들면 교착한다. 용량을 잠금 밖에서 잡고, 그 사이 늘어난 목록은 이번 열거에서 뺀다.
         outListRegistration.reserve( getListCount() );
         scoped_lock<spin_lock> lock{ s_chain._lock };
-        for ( const IntrusiveListLink<RegistrationListBase>* pLink = s_chain._listRegistration.getHead(); pLink != nullptr && outListRegistration.size() < outListRegistration.capacity();
-              pLink                                                = pLink->getNext() )
+        for ( const IntrusiveList<RegistrationListBase>::Link* pLink = s_chain._listRegistration.getHead(); pLink != nullptr && outListRegistration.size() < outListRegistration.capacity();
+              pLink                                                  = pLink->getNext() )
         {
             outListRegistration.push_back( pLink->getOwner() );
         }

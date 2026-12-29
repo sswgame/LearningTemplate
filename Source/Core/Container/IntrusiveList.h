@@ -8,35 +8,6 @@
 
 namespace sw
 {
-    template <typename T>
-    class IntrusiveList;
-
-    /**
-     * @class IntrusiveListLink
-     * @brief 목록 마디 하나의 이웃 칸입니다. 주인 객체의 멤버로 두고 `this` 로 짓는다. 복사하지 않는다 — 자리를 옮길 때는 `IntrusiveList::replace`.
-     */
-    template <typename T>
-    class IntrusiveListLink
-    {
-    public:
-        explicit constexpr IntrusiveListLink( T* pOwner ) noexcept
-            : _pOwner{ pOwner }
-        {
-        }
-        IntrusiveListLink( const IntrusiveListLink& )            = delete;
-        IntrusiveListLink& operator=( const IntrusiveListLink& ) = delete;
-
-        [[nodiscard]] T*                       getOwner() const noexcept { return _pOwner; }
-        [[nodiscard]] const IntrusiveListLink* getNext() const noexcept { return _pNext; }
-
-    private:
-        friend class IntrusiveList<T>;
-
-        T*                 _pOwner;
-        IntrusiveListLink* _pPrevious{ nullptr };
-        IntrusiveListLink* _pNext{ nullptr };
-    };
-
     /**
      * @class IntrusiveList
      * @brief 침입형 이중 연결 목록의 머리입니다. 넣기는 앞에, 빼기 · 자리 옮기기는 O(1) 입니다.
@@ -45,7 +16,30 @@ namespace sw
     class IntrusiveList
     {
     public:
-        using Link = IntrusiveListLink<T>;
+        /**
+         * @class Link
+         * @brief 목록 마디 하나의 이웃 칸입니다. 주인 객체의 멤버로 두고 `this` 로 짓는다. 복사하지 않는다 — 자리를 옮길 때는 `IntrusiveList::replace`.
+         */
+        class Link
+        {
+        public:
+            explicit constexpr Link( T* pOwner ) noexcept
+                : _pOwner{ pOwner }
+            {
+            }
+            Link( const Link& )            = delete;
+            Link& operator=( const Link& ) = delete;
+
+            [[nodiscard]] T*          getOwner() const noexcept { return _pOwner; }
+            [[nodiscard]] const Link* getNext() const noexcept { return _pNext; }
+
+        private:
+            friend class IntrusiveList;
+
+            T*    _pOwner;
+            Link* _pPrevious{ nullptr };
+            Link* _pNext{ nullptr };
+        };
 
         constexpr IntrusiveList() noexcept               = default;
         IntrusiveList( const IntrusiveList& )            = delete;

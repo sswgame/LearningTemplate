@@ -66,7 +66,7 @@ namespace sw
             {ChatChannelType::Whisper,                              &Internal::isWhisper},
             {ChatChannelType::Channel, &Internal::isNumbered<kServiceChannelScopeFormat>},
         } );
-        return EnumTableUtil::tryGetEnumIf( [channelID]( ChatChannelType type )
+        return EnumRange<ChatChannelType>::tryGetEnumIf( [channelID]( ChatChannelType type )
         { return kArrMatch[type]( channelID ); }, outType );
     }
 

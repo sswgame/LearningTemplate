@@ -12,10 +12,7 @@ enum class EnumArrayNoCount : uint8
 };
 
 template <>
-struct sw::EnumCount<EnumArrayNoCount>
-{
-    static constexpr size_t kValue = 2;
-};
+inline constexpr size_t sw::kEnumCount<EnumArrayNoCount> = 2;
 
 SW_TEST_FILE_BEGIN( TestEnumArray )
 

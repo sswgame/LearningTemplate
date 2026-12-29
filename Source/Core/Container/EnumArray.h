@@ -4,7 +4,7 @@
  * @details 손 배열 `T arr[static_cast<size_t>( E::Count )]` 은 정수로 색인해 다른 열거형의 값으로도 읽히고, 초기화 목록이 모자라면 남은 칸이 조용히 0 이 된다
  *          (`static_assert( SW_COUNT_OF( arr ) == … )` 는 크기를 적지 않은 배열에만 듣는다). 여기서는 색인 형식이 열거형 하나로 고정되고,
  *          `EnumArray::makeKeyed` 는 줄이 열거자마다 하나씩 열거자 순서로 있을 때만 컴파일된다. magic_enum `containers::array` · 언리얼 `TEnumArray` 와 같은 모양이다.
- *          열거자 수는 끝 열거자 `Count` 에서 읽는다(리플렉션도 같은 끝 열거자를 센티널로 본다). `Count` 가 없는 열거형은 `EnumCount<E>` 를 특수화한다.
+ *          열거자 수는 끝 열거자 `Count` 에서 읽는다(리플렉션도 같은 끝 열거자를 센티널로 본다). `Count` 가 없는 열거형은 `kEnumCount<E>` 를 특수화한다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -15,23 +15,9 @@
 
 namespace sw
 {
-    /**
-     * @struct EnumCount
-     * @brief 열거형 @p E 의 열거자 수(`kValue`)입니다. 끝 열거자 `Count` 가 있으면 그 값이고, 없으면 정의가 없어 컴파일이 멈춘다 — 특수화로 준다.
-     */
-    template <typename E, typename = void>
-    struct EnumCount;
-
+    /** @brief 열거형 @p E 의 열거자 수입니다. 끝 열거자 `Count` 에서 읽고, 없으면 컴파일이 멈춘다 — 그런 열거는 특수화로 값을 준다. */
     template <typename E>
-    struct EnumCount<E, std::void_t<decltype( E::Count )>>
-    {
-        static_assert( std::is_enum_v<E>, "EnumCount needs an enum type" );
-        static constexpr size_t kValue = static_cast<size_t>( E::Count );
-    };
-
-    /** @brief 열거형 @p E 의 열거자 수입니다(`EnumCount<E>::kValue`). */
-    template <typename E>
-    inline constexpr size_t kEnumCount = EnumCount<E>::kValue;
+    inline constexpr size_t kEnumCount = static_cast<size_t>( E::Count );
 
     /**
      * @class EnumRange
@@ -69,17 +55,36 @@ namespace sw
 
         /** @brief @p current 다음 열거자입니다. 끝 다음은 처음이다(키 하나로 돌려 고르는 도구 · 능력 · 화면). */
         [[nodiscard]] static constexpr E getNextWrapped( E current ) noexcept { return static_cast<E>( ( static_cast<size_t>( current ) + 1 ) % kEnumCount<E> ); }
-    };
 
-    /**
-     * @struct EnumTableRow
-     * @brief `EnumArray::makeKeyed` 의 줄 하나입니다. 열거자를 줄마다 적어, 줄 순서가 열거자 순서와 어긋나면 표가 컴파일되지 않는다.
-     */
-    template <typename E, typename T>
-    struct EnumTableRow
-    {
-        E _key;
-        T _value;
+        /** @brief 열거자를 차례로 돌며 @p isMatch( 열거자 ) 가 처음 참인 열거자를 @p outKey 에 담습니다. 없으면 false 이고 @p outKey 는 그대로입니다(이름 표에서 열거자를 거꾸로 찾는 손 반복을 대신한다). */
+        template <typename TPredicate>
+        [[nodiscard]] static constexpr bool tryGetEnumIf( TPredicate isMatch, E& outKey )
+        {
+            for ( const E key : EnumRange{} )
+            {
+                if ( isMatch( key ) )
+                {
+                    outKey = key;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /**
+         * @brief 행마다 열거자 칸 @p pKey 를 든 표 @p arrRow 가 열거자 순서인지 봅니다. 첫 행은 @p firstIndex 번째 열거자다(앞 열거자 `None` 을 빼고 시작하는 표).
+         * @details 행 형식이 밖에 드러난 구조(칸으로 열거자를 다시 읽는다)라 `EnumArray::makeKeyed` 로 바꿀 수 없는 표가 `static_assert` 로 쓴다. 줄 수는 부르는 쪽이 따로 본다.
+         */
+        template <typename TRow, size_t N>
+        static constexpr bool isEnumKeyedTableOrdered( const TRow ( &arrRow )[N], E TRow::* pKey, size_t firstIndex = 0 ) noexcept
+        {
+            for ( size_t index = 0; index < N; ++index )
+            {
+                if ( static_cast<size_t>( arrRow[index].*pKey ) != firstIndex + index )
+                    return false;
+            }
+            return true;
+        }
     };
 
     /**
@@ -102,6 +107,13 @@ namespace sw
         static constexpr size_t kSize = kEnumCount<E>;
         static_assert( kSize > 0, "EnumArray needs at least one enumerator" );
 
+        /** @brief `makeKeyed` 의 줄 하나입니다. 열거자를 줄마다 적어, 줄 순서가 열거자 순서와 어긋나면 표가 컴파일되지 않는다. */
+        struct Row
+        {
+            E _key;
+            T _value;
+        };
+
         constexpr EnumArray() = default;
 
         /**
@@ -111,7 +123,7 @@ namespace sw
          *          열거자 없이 값만 나열한 표는 중간에 열거자를 끼우고 줄을 끝에 더해도 줄 수가 맞아 컴파일된다. 표는 constexpr 변수로 둔다(순서 검사가 상수 평가에서 돈다).
          */
         template <size_t N>
-        [[nodiscard]] static constexpr EnumArray makeKeyed( const EnumTableRow<E, T> ( &arrRow )[N] )
+        [[nodiscard]] static constexpr EnumArray makeKeyed( const Row ( &arrRow )[N] )
         {
             static_assert( N == kSize, "EnumArray::makeKeyed needs exactly one row per enumerator" );
             for ( size_t index = 0; index < N; ++index )
@@ -170,7 +182,7 @@ namespace sw
         };
 
         template <size_t... Index>
-        constexpr EnumArray( CopyTag, const EnumTableRow<E, T>* pRow, std::index_sequence<Index...> )
+        constexpr EnumArray( CopyTag, const Row* pRow, std::index_sequence<Index...> )
             : _arrValue{ pRow[Index]._value... }
         {
         }
@@ -184,40 +196,4 @@ namespace sw
     private:
         T _arrValue[kSize]{};
     };
-
-    /** @brief 열거자를 칸으로 든 표를 거꾸로 찾고 줄 순서를 봅니다. */
-    struct EnumTableUtil
-    {
-        /** @brief 열거자를 차례로 돌며 @p isMatch( 열거자 ) 가 처음 참인 열거자를 @p outKey 에 담습니다. 없으면 false 이고 @p outKey 는 그대로입니다(이름 표에서 열거자를 거꾸로 찾는 손 반복을 대신한다). */
-        template <typename E, typename TPredicate>
-        [[nodiscard]] static constexpr bool tryGetEnumIf( TPredicate isMatch, E& outKey )
-        {
-            for ( const E key : EnumRange<E>{} )
-            {
-                if ( isMatch( key ) )
-                {
-                    outKey = key;
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        /**
-         * @brief 행마다 열거자 칸 @p pKey 를 든 표 @p arrRow 가 열거자 순서인지 봅니다. 첫 행은 @p firstIndex 번째 열거자다(앞 열거자 `None` 을 빼고 시작하는 표).
-         * @details 행 형식이 밖에 드러난 구조(칸으로 열거자를 다시 읽는다)라 `EnumArray::makeKeyed` 로 바꿀 수 없는 표가 `static_assert` 로 쓴다. 줄 수는 부르는 쪽이 따로 본다.
-         */
-        template <typename TRow, typename E, size_t N>
-        static constexpr bool isEnumKeyedTableOrdered( const TRow ( &arrRow )[N], E TRow::* pKey, size_t firstIndex = 0 ) noexcept
-        {
-            static_assert( std::is_enum_v<E>, "EnumTableUtil::isEnumKeyedTableOrdered needs an enum key field" );
-            for ( size_t index = 0; index < N; ++index )
-            {
-                if ( static_cast<size_t>( arrRow[index].*pKey ) != firstIndex + index )
-                    return false;
-            }
-            return true;
-        }
-    };
-
 } // namespace sw

@@ -79,9 +79,9 @@ namespace sw
         SW_API void takeFrom( Subscription& other ) noexcept;
 
     private:
-        SubscriptionControl*            _pControl{ nullptr }; ///< 참조하는 제어 블록. 이 구독만 쓴다(출처가 남의 구독 칸을 잠금 밖에서 읽고 쓰는 길이 없다)
-        IntrusiveListLink<Subscription> _link{ this };        ///< 블록의 침입형 목록 자리(블록의 잠금 안에서만)
-        uint64                          _id{ 0 };             ///< 출처가 등록을 찾는 값(델리게이트 핸들 · 처리기 번호). 뜻은 출처가 정한다. 무효화되면 0
+        SubscriptionControl*              _pControl{ nullptr }; ///< 참조하는 제어 블록. 이 구독만 쓴다(출처가 남의 구독 칸을 잠금 밖에서 읽고 쓰는 길이 없다)
+        IntrusiveList<Subscription>::Link _link{ this };        ///< 블록의 침입형 목록 자리(블록의 잠금 안에서만)
+        uint64                            _id{ 0 };             ///< 출처가 등록을 찾는 값(델리게이트 핸들 · 처리기 번호). 뜻은 출처가 정한다. 무효화되면 0
     };
 
     /**
