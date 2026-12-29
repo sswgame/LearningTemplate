@@ -452,7 +452,7 @@ msgctxt "Cancel"
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardRunViewComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardBattleViewComponent.cpp
 msgctxt "CardRun.Enemy"
 msgid "ENEMY {health}"
 msgstr "敵 {health}"
@@ -497,12 +497,12 @@ msgctxt "CardRun.RoomSafeOpen"
 msgid "Open safe"
 msgstr "開いた金庫"
 
-#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardRunViewComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardBattleViewComponent.cpp
 msgctxt "CardRun.Run"
 msgid "RUN {run}"
 msgstr "ラン {run}"
 
-#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardRunViewComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardBattleViewComponent.cpp
 msgctxt "CardRun.Status"
 msgid "HP {health}  DECK {deck}"
 msgstr "HP {health}  デッキ {deck}"
