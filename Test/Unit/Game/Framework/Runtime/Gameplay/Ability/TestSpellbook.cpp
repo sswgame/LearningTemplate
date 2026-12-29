@@ -27,6 +27,7 @@ namespace sw
         static float32 computeCost( float32 baseCost, float32 magnitude, Duration duration ) { return SpellbookComponent::computeCost( baseCost, magnitude, duration ); }
         static bool    cast( SpellbookComponent& self ) { return self.cast(); }
         static void    advanceShoutCooldown( SpellbookComponent& self, GameSeconds deltaTime ) { self.advanceShoutCooldown( deltaTime ); }
+        static bool    shout( SpellbookComponent& self ) { return self.shout(); }
     };
 } // namespace sw
 
@@ -144,18 +145,18 @@ SW_TEST_CASE( SpellbookTest, ShoutNeedsLearnedWordsAndRests )
     }
     fixture._pBook->addShout( ward );
 
-    SW_EXPECT_TRUE( fixture._pBook->shout() == false ); // 배운 단어가 없다
+    SW_EXPECT_TRUE( SpellbookComponentTestAccess::shout( *fixture._pBook ) == false ); // 배운 단어가 없다
     SW_EXPECT_TRUE( fixture._pBook->learnWord( hashed_string( "nothing" ) ) == false );
     SW_REQUIRE_TRUE( fixture._pBook->learnWord( hashed_string( "ward" ) ) );
-    SW_REQUIRE_TRUE( fixture._pBook->shout() );
+    SW_REQUIRE_TRUE( SpellbookComponentTestAccess::shout( *fixture._pBook ) );
     SW_EXPECT_NEAR( 110.0f, fixture._pAbility->getAttributeValue( CombatAttributes::maxMana() ).value_or( 0.0f ), 0.01f );
-    SW_EXPECT_TRUE( fixture._pBook->shout() == false ); // 재사용 대기
+    SW_EXPECT_TRUE( SpellbookComponentTestAccess::shout( *fixture._pBook ) == false ); // 재사용 대기
 
     AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbility, GameSeconds{ 2.0f } );
     SpellbookComponentTestAccess::advanceShoutCooldown( *fixture._pBook, GameSeconds{ 6.0f } );
     SW_REQUIRE_TRUE( fixture._pBook->learnWord( hashed_string( "ward" ) ) );
     SW_EXPECT_TRUE( fixture._pBook->learnWord( hashed_string( "ward" ) ) == false ); // 다 배웠다
-    SW_REQUIRE_TRUE( fixture._pBook->shout() );
+    SW_REQUIRE_TRUE( SpellbookComponentTestAccess::shout( *fixture._pBook ) );
     SW_EXPECT_NEAR( 130.0f, fixture._pAbility->getAttributeValue( CombatAttributes::maxMana() ).value_or( 0.0f ), 0.01f );
 }
 

@@ -15,6 +15,7 @@ namespace sw
     struct StateHashHistorySubsystemTestAccess
     {
         static void recordChannels( StateHashHistorySubsystem& self, uint64 hostTick ) { self.recordChannels( hostTick ); }
+        static void record( StateHashHistorySubsystem& self, uint64 tick, uint64 hash ) { self.record( tick, hash ); }
     };
 
     /** @struct GameObjectHashTestAccess @brief `GameObjectHash` 의 비공개 함수와 값을 테스트에 엽니다. */
@@ -353,9 +354,9 @@ SW_TEST_CASE( StateHashReportLineTest, CountAbove32BitsCollectsEverySample )
 {
     StateHashHistorySubsystem history;
     history.setCapacity( 4 );
-    history.record( 1, 0x11u );
-    history.record( 2, 0x22u );
-    history.record( 3, 0x33u );
+    StateHashHistorySubsystemTestAccess::record( history, 1, 0x11u );
+    StateHashHistorySubsystemTestAccess::record( history, 2, 0x22u );
+    StateHashHistorySubsystemTestAccess::record( history, 3, 0x33u );
     constexpr uint64 kCount = uint64{ 1 } << 32;
 
     vector<StateHashSample> scenes;

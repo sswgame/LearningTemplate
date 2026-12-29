@@ -350,9 +350,6 @@ namespace sw
          */
         static constexpr RHIBackend getPlatformDefaultBackend() noexcept { return getPlatformRow()._default; }
 
-        /** @brief 이 플랫폼에서 만들 수 있는 백엔드입니다(건너갈 순서). 원본은 `Config/Build/CookContract.json` 의 `platform_rhi_backends` 입니다. */
-        static span<const RHIBackend> getPlatformBackendOrder() noexcept { return getPlatformRow()._orders; }
-
         /**
          * @brief 검증 체인(`-scenario-backends=all`)이 이 플랫폼에서 묶음마다 도는 백엔드입니다(쿠킹 표 `scenario_backends` — 만들 수 있는 것의 부분집합).
          * @details 만들 수 있다고 모두 검증 체인에 드는 것은 아니다 — 골든을 갖춘 백엔드만 든다(언리얼 자동화도 플랫폼 기본 RHI 로 돌고 다른 RHI 는 따로 지정한다).
@@ -388,5 +385,7 @@ namespace sw
     private:
         /** @brief 이 빌드의 플랫폼 줄입니다. */
         static constexpr const RHIPlatformBackendTable::Row& getPlatformRow() noexcept { return RHIPlatformBackendTable::kRows[static_cast<size_t>( build::kPlatform )]; }
+        /** @brief 이 플랫폼에서 만들 수 있는 백엔드입니다(건너갈 순서). 원본은 `Config/Build/CookContract.json` 의 `platform_rhi_backends` 입니다. */
+        static span<const RHIBackend> getPlatformBackendOrder() noexcept { return getPlatformRow()._orders; }
     };
 } // namespace sw

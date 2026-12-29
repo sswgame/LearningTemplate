@@ -49,7 +49,7 @@ namespace
 SW_TEST_CASE( Win32SplashBackendTest, WindowAnswersWithoutTheCallerPumping )
 {
     SplashWindow splash{ make_unique<Win32SplashBackend>() };
-    SW_REQUIRE_TRUE( splash.initialize( "SplashTest", "Testing", 160, 90 ) );
+    SW_REQUIRE_TRUE( SplashWindowTestAccess::initialize( splash, "SplashTest", "Testing", 160, 90 ) );
     SW_EXPECT_TRUE( SplashWindowTestAccess::isOpen( splash ) );
     const HWND hWnd = Win32SplashBackendTestUtil::findSplashWindow();
     SW_REQUIRE_TRUE( hWnd != nullptr );

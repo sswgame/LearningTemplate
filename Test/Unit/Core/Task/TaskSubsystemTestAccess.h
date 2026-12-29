@@ -34,5 +34,6 @@ namespace sw
         static TaskHandle whenAll( TaskSubsystem& self, vector_reference<const TaskHandle> taskList, const TaskDelegate& continuation, TaskThreadAffinity affinity = TaskThreadAffinity::Any ) { return self.whenAll( taskList, continuation, affinity ); }
         static TaskHandle whenAny( TaskSubsystem& self, vector_reference<const TaskHandle> taskList, const TaskDelegate& continuation, TaskThreadAffinity affinity = TaskThreadAffinity::Any ) { return self.whenAny( taskList, continuation, affinity ); }
         static void       wakeSleepingWorkers( TaskSubsystem& self ) { self.wakeSleepingWorkers(); }
+        static void       clear( TaskSubsystem& self ) { self.clear(); }
     };
 } // namespace sw

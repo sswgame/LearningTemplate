@@ -446,9 +446,6 @@ namespace sw
         /** @brief 아직 끝나지 않은 태스크 하나의 이름입니다(없으면 빈 문자열, Shipping 은 이름이 없다). `waitAll` 이 시간 초과일 때 원인을 로그에 적는 진단용입니다. */
         [[nodiscard]] string describeUnfinishedTask();
 
-        /** @brief 내부 큐와 태스크 그룹 상태를 강제로 정리합니다. 아무것도 돌고 있지 않을 때만 부르십시오. */
-        void clear();
-
         /**
          * @brief 메인 스레드 전용(`MainThread`)으로 등록된 태스크를 한꺼번에 실행합니다.
          * @note 메인 렌더 · 게임 루프에서 틱마다 불러야 합니다.
@@ -681,6 +678,8 @@ namespace sw
          * @details 부른 뒤에 잠드는 워커는 깨우지 않습니다. 그 워커는 잠들기 전에 큐를 한 번 더 보므로 넣은 작업을 놓치지 않습니다.
          */
         void wakeSleepingWorkers();
+        /** @brief 내부 큐와 태스크 그룹 상태를 강제로 정리합니다. 아무것도 돌고 있지 않을 때만 부르십시오. */
+        void clear();
 
     private:
         /**

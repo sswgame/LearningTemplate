@@ -20,6 +20,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/PlatformFileUtilTestAccess.h"
 #include "Unit/Editor/Base/Asset/EditorAssetIndexTestAccess.h"
+#include "Unit/Engine/Data/Serialization/Reference/AssetMetaTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestEditorAssetIndex )
 
@@ -40,7 +41,7 @@ namespace
         static void writeAsset( const AbsolutePath& root, const string& assetID, string_view text, const AssetGUID& guid )
         {
             write( root, assetID, text );
-            write( root, AssetMeta::makePath( assetID ), AssetMeta::makeText( assetID, guid ) );
+            write( root, AssetMeta::makePath( assetID ), AssetMetaTestAccess::makeText( assetID, guid ) );
         }
 
         static void remove( const AbsolutePath& root, string_view assetID ) { SW_EXPECT_TRUE( FileUtil::removeFile( AssetPaths::joinContentPath( root, assetID ) ).has_value() ); }
@@ -226,7 +227,7 @@ SW_TEST_CASE( EditorAssetIndexTest, MoveKeepsReferrers )
     const AssetGUID    soundGUID  = AssetGUID::create();
     Internal::writeAsset( root, "game/a/hero.prefab.xml", "<Prefab/>\n", prefabGUID );
     Internal::write( root, "game/a/hit.ogg", "ogg" );
-    Internal::write( root, "game/a/hit.ogg.meta", AssetMeta::makeText( "game/a/hit.ogg", soundGUID ) );
+    Internal::write( root, "game/a/hit.ogg.meta", AssetMetaTestAccess::makeText( "game/a/hit.ogg", soundGUID ) );
     StringBuilder<constant::buffer::kMax256> sceneText;
     sceneText.appendFormat( "<Scene>\n  <Spawn _prefab=\"%#\"/>\n  <Sound _clip=\"%#\"/>\n</Scene>\n", AssetIndex::makeReferenceText( prefabGUID ), AssetIndex::makeReferenceText( soundGUID ) );
     Internal::write( root, "game/a/level.scene.xml", sceneText.view() );
@@ -238,7 +239,7 @@ SW_TEST_CASE( EditorAssetIndexTest, MoveKeepsReferrers )
     Internal::remove( root, "game/a/hero.prefab.xml" );
     Internal::remove( root, "game/a/hero.prefab.xml.meta" );
     Internal::write( root, "game/b/hit.ogg", "ogg" );
-    Internal::write( root, "game/b/hit.ogg.meta", AssetMeta::makeText( "game/b/hit.ogg", soundGUID ) );
+    Internal::write( root, "game/b/hit.ogg.meta", AssetMetaTestAccess::makeText( "game/b/hit.ogg", soundGUID ) );
     Internal::remove( root, "game/a/hit.ogg" );
     Internal::remove( root, "game/a/hit.ogg.meta" );
     // 새 자리가 먼저 와도 옛 자리를 빼는 일이 새 줄을 지우지 않는다.
@@ -330,7 +331,7 @@ SW_TEST_CASE( EditorAssetIndexTest, DisplayPathKeepsDiskSpelling )
     using Internal          = EditorAssetIndexTestInternal;
     const AbsolutePath root = sw::test::makeScratchPath( "spelling" );
     Internal::write( root, "game/a/HeroIcon.png", "png" );
-    Internal::write( root, "game/a/HeroIcon.png.meta", AssetMeta::makeText( "game/a/HeroIcon.png", AssetGUID::create() ) );
+    Internal::write( root, "game/a/HeroIcon.png.meta", AssetMetaTestAccess::makeText( "game/a/HeroIcon.png", AssetGUID::create() ) );
     EditorAssetIndex index = Internal::scan( root );
     Internal::write( root, "game/a/LaterIcon.png", "png" );
     index.applyChanges( root, { "game/a/LaterIcon.png" } );
@@ -406,7 +407,7 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCacheReopensOnlyChangedFiles )
     const string_view otherText = "<Scene>\n  <Sprite name=\"_s\" _texture=\"game/a/new.png\"/>\n</Scene>\n";
     write( sceneID, sceneText, stable );
     write( spriteID, "png", stable );
-    write( AssetMeta::makePath( spriteID ), AssetMeta::makeText( spriteID, first ), stable );
+    write( AssetMeta::makePath( spriteID ), AssetMetaTestAccess::makeText( spriteID, first ), stable );
     SW_EXPECT_EQUAL( size_t{ 1 }, Internal::findReferrerIDs( scan(), spriteID ).size() );
 
     write( sceneID, otherText, stable ); // 크기 · 시각이 같다 — 열지 않았으니 앞 참조가 보인다
@@ -419,7 +420,7 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCacheReopensOnlyChangedFiles )
     SW_EXPECT_EQUAL( string( "_s" ), cachedList[0]._slotName ); // 칸 이름도 캐시를 지난다
 
     write( sceneID, otherText, stable + FileUtil::kFileTimeTicksPerSecond );
-    write( AssetMeta::makePath( spriteID ), AssetMeta::makeText( spriteID, second ), stable + FileUtil::kFileTimeTicksPerSecond );
+    write( AssetMeta::makePath( spriteID ), AssetMetaTestAccess::makeText( spriteID, second ), stable + FileUtil::kFileTimeTicksPerSecond );
     const EditorAssetIndex changed = scan();
     SW_EXPECT_TRUE( Internal::findReferrerIDs( changed, spriteID ).empty() );
     SW_EXPECT_TRUE( EditorAssetIndexTestAccess::findGUID( changed, spriteID ) == optional<AssetGUID>{ second } );

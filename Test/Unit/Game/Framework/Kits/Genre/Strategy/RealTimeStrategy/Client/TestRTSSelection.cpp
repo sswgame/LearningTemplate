@@ -17,6 +17,7 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h"
+#include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSUnitIDTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRTSSelection )
 
@@ -80,7 +81,7 @@ namespace
     void fillRTSSelectionSample( void* pValue )
     {
         Archive written;
-        writeIDs( written, vector<uint64>{ RTSUnitID::make( 3, 1 ).getPacked() } );
+        writeIDs( written, vector<uint64>{ RTSUnitIDTestAccess::getPacked( RTSUnitID::make( 3, 1 ) ) } );
         for ( int32 group = 0; group < RTSSelection::kGroupCount; ++group )
         {
             writeIDs( written, vector<uint64>{} );
@@ -107,9 +108,9 @@ SW_TEST_CASE( RTSSelectionTest, SelectionStateRefusesRepeatedAndOverLimit )
             writeIDs( outArchive, vector<uint64>{} );
         }
     };
-    const uint64 first  = RTSUnitID::make( 1, 1 ).getPacked();
-    const uint64 second = RTSUnitID::make( 2, 1 ).getPacked();
-    const uint64 third  = RTSUnitID::make( 3, 1 ).getPacked();
+    const uint64 first  = RTSUnitIDTestAccess::getPacked( RTSUnitID::make( 1, 1 ) );
+    const uint64 second = RTSUnitIDTestAccess::getPacked( RTSUnitID::make( 2, 1 ) );
+    const uint64 third  = RTSUnitIDTestAccess::getPacked( RTSUnitID::make( 3, 1 ) );
 
     RTSSelection selection;
     selection.setMaxCount( 2 );
@@ -136,7 +137,7 @@ SW_TEST_CASE( RTSSelectionTest, SelectionStateRefusesRepeatedAndOverLimit )
     SW_EXPECT_FALSE( selection.readState( readingOver ) );
 
     SW_REQUIRE_EQUAL( size_t( 2 ), selection.getSelected().size() );
-    SW_EXPECT_EQUAL( first, selection.getSelected()[0].getPacked() );
+    SW_EXPECT_EQUAL( first, RTSUnitIDTestAccess::getPacked( selection.getSelected()[0] ) );
 }
 
 /** @brief [RTSSelectionTest] 더블 클릭 선택은 사각형 안의 같은 종류인 내 유닛만 고른다. 남의 유닛을 누르면 그것 하나만 고르고 명령은 줄 수 없다. */
@@ -154,7 +155,7 @@ SW_TEST_CASE( RTSSelectionTest, SelectSameTypePicksOwnUnitsOfThatTypeInTheRect )
     // 맵 전체: 내 해병 8 — 내 일꾼과 상대 해병은 빠진다
     selection.selectSameType( *match._world, match._armies[0][0], mapMin, mapMax );
     SW_REQUIRE_EQUAL( size_t( 8 ), selection.getSelected().size() );
-    SW_EXPECT_EQUAL( match._armies[0][0].getPacked(), selection.getPrimary().getPacked() ); // 누른 유닛이 맨 앞이다
+    SW_EXPECT_EQUAL( RTSUnitIDTestAccess::getPacked( match._armies[0][0] ), RTSUnitIDTestAccess::getPacked( selection.getPrimary() ) ); // 누른 유닛이 맨 앞이다
     for ( const RTSUnitID unitID : selection.getSelected() )
     {
         const RTSUnit* pUnit = match._world->findUnit( unitID );
@@ -188,8 +189,8 @@ SW_TEST_CASE( RTSSelectionTest, CommandInputKeepsTheSelectionInItsOwnState )
     const RTSUnitID grouped  = RTSUnitID::make( 5, 2 );
     Archive         written;
     StateIOTestAccess::writeReflectedHeader<RTSCommandInputComponent>( written ); // 칸은 선언 차례(고르기, 고르기가 속한 판)다
-    writeIDs( written, vector<uint64>{ selected.getPacked() } );
-    writeIDs( written, vector<uint64>{ grouped.getPacked() } );
+    writeIDs( written, vector<uint64>{ RTSUnitIDTestAccess::getPacked( selected ) } );
+    writeIDs( written, vector<uint64>{ RTSUnitIDTestAccess::getPacked( grouped ) } );
     for ( int32 group = 1; group < RTSSelection::kGroupCount; ++group )
     {
         writeIDs( written, vector<uint64>{} );
@@ -200,7 +201,7 @@ SW_TEST_CASE( RTSSelectionTest, CommandInputKeepsTheSelectionInItsOwnState )
     sw::ComponentStateCodec::restoreComponent( *pCommandInput, vector<uint8>( bytes ) );
     SW_EXPECT_TRUE( pCommandInput->isSelected( selected ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), getSelection( *pCommandInput ).getGroup( 0 ).size() );
-    SW_EXPECT_EQUAL( grouped.getPacked(), getSelection( *pCommandInput ).getGroup( 0 )[0].getPacked() );
+    SW_EXPECT_EQUAL( RTSUnitIDTestAccess::getPacked( grouped ), RTSUnitIDTestAccess::getPacked( getSelection( *pCommandInput ).getGroup( 0 )[0] ) );
 
     // 쓴 바이트는 되돌린 것과 같다.
     Archive rewritten;

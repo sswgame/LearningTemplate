@@ -73,11 +73,6 @@ namespace sw
         /** @brief 대입을 금지합니다. */
         RenderThread& operator=( const RenderThread& ) = delete;
 
-        /**
-         * @brief 전용 워커를 띄웁니다. bindGraphicsContext 는 그 스레드에서 실행됩니다.
-         * @details 장치가 만든 스레드 밖에서 쓸 수 없으면(`RHICapabilities::_bDedicatedRenderThread` 거짓, WebGPU) 오류를 남기고 false 입니다. 붙은 상태는 바꾸지 않는다.
-         */
-        bool start( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers );
         /** @brief 워커를 멈춥니다. */
         void stop();
         /**
@@ -211,6 +206,11 @@ namespace sw
         [[nodiscard]] bool linkInline( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers );
         /** @brief 호출한 스레드에서 패킷 하나를 처리합니다. */
         void executeInline( RenderFramePacket& packet );
+        /**
+         * @brief 전용 워커를 띄웁니다. bindGraphicsContext 는 그 스레드에서 실행됩니다.
+         * @details 장치가 만든 스레드 밖에서 쓸 수 없으면(`RHICapabilities::_bDedicatedRenderThread` 거짓, WebGPU) 오류를 남기고 false 입니다. 붙은 상태는 바꾸지 않는다.
+         */
+        bool start( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers );
 
     private:
         IRHIDevice*              _pDevice;

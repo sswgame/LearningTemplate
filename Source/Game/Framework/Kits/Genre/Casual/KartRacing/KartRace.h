@@ -147,8 +147,6 @@ namespace sw
 
         /** @brief @p ghost 를 @p track 위에서 처음부터 돌릴 준비를 합니다. */
         void initialize( const KartGhost& ghost, const KinematicVehicleSettings& settings, const KartTrack& track );
-        /** @brief 한 걸음 진행합니다. 기록이 끝났으면 false 를 반환합니다. */
-        bool step();
         /** @brief 프레임 시간만큼(고정 걸음으로 나눠) 진행하고, 진행한 걸음 수를 반환합니다. */
         int32 advance( GameSeconds frameTime );
 
@@ -158,6 +156,8 @@ namespace sw
         friend struct KartGhostPlayerTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         bool isFinished() const;
+        /** @brief 한 걸음 진행합니다. 기록이 끝났으면 false 를 반환합니다. */
+        bool step();
 
     private:
         KinematicVehicleMotor _motor;
@@ -386,8 +386,6 @@ namespace sw
         void setInput( int32 racer, const KartRacerInput& input );
         /** @brief 프레임 시간만큼 고정 걸음으로 진행하고, 진행한 걸음 수를 반환합니다. */
         int32 update( GameSeconds frameTime );
-        /** @brief 한 걸음 진행합니다. */
-        void step();
 
         /**
          * @brief 차를 멈춰 세운 채 옮깁니다(코스 밖이나 낙사 구조, 테스트용). 옮겨도 문을 지난 것으로 치지 않습니다.
@@ -486,6 +484,8 @@ namespace sw
         float32 getRaceTime() const { return toSeconds( _raceStep ); }
         /** @brief @p place 등(1부터)인 차의 번호를 반환합니다. 없으면 비어 있습니다. */
         optional<int32> findRacerAtPlace( int32 place ) const;
+        /** @brief 한 걸음 진행합니다. */
+        void step();
 
     private:
         /// 차마다 Runtime 형식(KinematicVehicleMotor · KartAIDriver)과 트랙에 묶인 검사(체크포인트 수)를 가져 손 본문이 싣는다. 차 수는 설정이 정한다(expect).

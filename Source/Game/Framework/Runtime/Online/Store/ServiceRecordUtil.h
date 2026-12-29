@@ -59,13 +59,6 @@ namespace sw
         static_assert( static_cast<size_t>( OnlineLimit::kMaxRecordSize ) <= BinarySerializer::kMaxSecretObjectSize,
                        "a record patch writes the new body into a secret archive - every record must fit its object limit" );
 
-        /** @brief @p T 의 레코드 판입니다(`REFLECT( Version = N )`, 없으면 0). */
-        template <typename T>
-        [[nodiscard]] static uint32 getVersion()
-        {
-            return T::StaticType()->_metadata->getVersion();
-        }
-
         /**
          * @brief 판 머리와 @p record 를 @p outBytes 에 씁니다. 못 쓰면 오류 로그를 남기고 false 이며 @p outBytes 는 비어 있습니다.
          * @details 읽기(`readDurable`)가 거절할 레코드는 쓰지 않습니다. 실을 수 없는 필드가 있거나, 코덱이 있는 타입인데 선언된 범위를 벗어나거나, 읽기 검사가 오류를 적거나,
@@ -161,6 +154,8 @@ namespace sw
         }
 
     private:
+        friend struct ServiceRecordUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 레코드 머리의 판을 읽습니다(`SerializeWriteParams::versioned` 가 쓴 머리와 같은 배치). 머리가 잘렸으면 false 입니다. */
         static bool readVersionHeader( const vector<uint8>& bytes, uint32& outVersion )
         {
@@ -228,6 +223,13 @@ namespace sw
             // 범위 확인은 레이아웃 스키마의 쓰기 검사가 맡으므로 범위의 원본은 PROPERTY 선언 하나다
             BitWriter scratch = BitWriter::makeSecret(); // 쓰기(`encode`)와 읽기가 같이 쓴다. 계정 레코드의 비밀이 지나가므로 지우는 그릇이다
             return LayoutSerializer::write( record, scratch );
+        }
+
+        /** @brief @p T 의 레코드 판입니다(`REFLECT( Version = N )`, 없으면 0). */
+        template <typename T>
+        [[nodiscard]] static uint32 getVersion()
+        {
+            return T::StaticType()->_metadata->getVersion();
         }
     };
 } // namespace sw

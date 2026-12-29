@@ -1761,7 +1761,7 @@ SW_TEST_CASE( TaskManagerTest, SubmitAfterShutdownDoesNotHoldQueueReference )
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
     sw::TaskHandle handle = manager.emplaceTask( "Late", SW_DELEGATE_LAMBDA( sw::TaskDelegate, []() {} ) );
     SW_REQUIRE_TRUE( handle.isValid() );
-    manager.clear(); // 강제 정리가 활성 수를 0 으로 놓아야 종료가 제출 안 된 핸들을 기다리지 않는다
+    sw::TaskSubsystemTestAccess::clear( manager ); // 강제 정리가 활성 수를 0 으로 놓아야 종료가 제출 안 된 핸들을 기다리지 않는다
     manager.shutdown();
     SW_REQUIRE_EQUAL( 0u, manager.getWorkerCount() );
 

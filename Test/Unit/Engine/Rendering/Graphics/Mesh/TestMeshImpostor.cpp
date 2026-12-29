@@ -95,7 +95,7 @@ SW_TEST_CASE( MeshImpostorTest, HemisphereOctahedralRoundTrips )
     {
         const float2 uv = MeshImpostor::encodeHemisphereOctahedral( direction );
         SW_EXPECT_TRUE( 0.0f <= uv._x && uv._x <= 1.0f && 0.0f <= uv._y && uv._y <= 1.0f );
-        const float3 back = MeshImpostor::decodeHemisphereOctahedral( uv );
+        const float3 back = MeshImpostorTestAccess::decodeHemisphereOctahedral( uv );
         SW_EXPECT_NEAR( direction._x, back._x, 1.0e-5f );
         SW_EXPECT_NEAR( direction._y, back._y, 1.0e-5f );
         SW_EXPECT_NEAR( direction._z, back._z, 1.0e-5f );

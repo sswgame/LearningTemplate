@@ -88,9 +88,6 @@ namespace sw
         /** @brief 빈 디버그 드로우 큐로 만듭니다. */
         DebugDrawQueueSubsystem();
 
-        /** @brief 남은 것과 보이는 것을 모두 비웁니다(카테고리 켜짐은 그대로). */
-        void clear();
-
         /** @brief 구를 예약합니다. 2D 뷰에서는 XY 평면의 원 하나로 그려집니다. */
         void drawSphere( const float3& center, float32 radius, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
         /** @brief 축 정렬 상자를 선 열두 개로 예약합니다. 반 크기 중 0 인 축이 있으면 사각형(선 넷)입니다. */
@@ -194,6 +191,8 @@ namespace sw
 
         /** @brief 남은 도형과 보이는 도형을 @p delta 만큼 옮깁니다(월드 원점이 옮겨졌을 때 — 게임 스레드). 지속 시간이 긴 도형이 옛 자리에 남지 않게 한다. */
         void applyWorldOffset( const float3& delta );
+        /** @brief 남은 것과 보이는 것을 모두 비웁니다(카테고리 켜짐은 그대로). */
+        void clear();
 
     private:
         mutable mutex                             _mutex;

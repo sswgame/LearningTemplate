@@ -13,6 +13,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalogTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/World/Voxel/VoxelWorldTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestVoxelMesher )
@@ -49,7 +50,7 @@ namespace
             {
                 faceTile = tile;
             }
-            return _catalog.addBlock( block ).value(); // 픽스처 준비는 성공해야 한다
+            return VoxelBlockCatalogTestAccess::addBlock( _catalog, block ).value(); // 픽스처 준비는 성공해야 한다
         }
     };
 

@@ -61,8 +61,6 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
         /** @brief 틱이 센 걸음만큼 `step` 합니다. 힘장끼리는 등록 순서로 돈다(겹친 힘장이 누가 잡는지가 워커 순서에 매이지 않는다). */
         void runPendingSteps( GameObjectManager& manager );
-        /** @brief 고정 스텝 하나입니다(붙잡기 · 궤도 · 놓기 · 놓은 탄). 게임 스레드, 틱 밖. */
-        void step( GameObjectManager& manager );
         /** @brief 쥔 것을 `_releaseMode` 로 모두 놓습니다. */
         FUNCTION( Category = "Capture", Exec )
         void releaseHeld();
@@ -84,6 +82,8 @@ namespace sw
         void updateDistortion( GameObjectManager& manager, const float3& center, bool bHasField );
         /** @brief 소유자 자리에서 가운데 · 앞 방향을 구합니다. 씬 컴포넌트가 없으면 false 입니다. */
         bool tryComputeFrame( float3& outCenter, float3& outAim ) const;
+        /** @brief 고정 스텝 하나입니다(붙잡기 · 궤도 · 놓기 · 놓은 탄). 게임 스레드, 틱 밖. */
+        void step( GameObjectManager& manager );
 
     private:
         static constexpr uint32 kProjectileSource = 0;

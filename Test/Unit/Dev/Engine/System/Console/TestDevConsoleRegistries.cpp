@@ -8,6 +8,7 @@
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Engine/System/Console/DevCommandRegistrySubsystemTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
 SW_TEST_FILE_BEGIN( TestDevConsoleRegistries )
@@ -171,11 +172,11 @@ SW_TEST_CASE( DevConsoleRegistryTest, RunRejectsWrongArgumentCountBeforeTheBody 
 {
     SW_EXPECT_LOG( "DevCommand.UsageGrammar" );
     const DevCommandRegistration teleport{ "teleport", "teleport <object> <x> [y]", "help", &doNothingCommand, nullptr };
-    SW_EXPECT_TRUE( DevCommandRegistrySubsystem::run( teleport, { "Player", "1" } ).has_value() );
-    SW_EXPECT_TRUE( DevCommandRegistrySubsystem::run( teleport, { "Player", "1", "2" } ).has_value() );
+    SW_EXPECT_TRUE( DevCommandRegistrySubsystemTestAccess::run( teleport, { "Player", "1" } ).has_value() );
+    SW_EXPECT_TRUE( DevCommandRegistrySubsystemTestAccess::run( teleport, { "Player", "1", "2" } ).has_value() );
     for ( const vector<string>& wrongList : { vector<string>{}, vector<string>{ "Player" }, vector<string>{ "Player", "1", "2", "3" } } )
     {
-        const DevCommandResult refused = DevCommandRegistrySubsystem::run( teleport, wrongList );
+        const DevCommandResult refused = DevCommandRegistrySubsystemTestAccess::run( teleport, wrongList );
         SW_REQUIRE_TRUE( refused.has_value() == false );
         SW_EXPECT_TRUE( refused.error()._reason.empty() ); // 까닭이 비면 콘솔 · `<DevCommand>` 단계가 사용법 글을 답한다
     }
@@ -187,8 +188,8 @@ SW_TEST_CASE( DevConsoleRegistryTest, RunRejectsWrongArgumentCountBeforeTheBody 
     const DevCommandRegistration malformed{ "broken", "broken <x", "help", &doNothingCommand, nullptr };
     SW_EXPECT_FALSE( registry.subscribeEntry( &malformed ).isActive() );
     SW_EXPECT_TRUE( registry.findCommand( "broken" ) == nullptr );
-    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::run( malformed, {} ).has_value() );
-    SW_EXPECT_FALSE( DevCommandRegistrySubsystem::run( malformed, { "1" } ).has_value() );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystemTestAccess::run( malformed, {} ).has_value() );
+    SW_EXPECT_FALSE( DevCommandRegistrySubsystemTestAccess::run( malformed, { "1" } ).has_value() );
 }
 
 /** @brief [DevConsoleRegistryTest] 이름 모으기는 접두어(대소문자 무시)로 거르고 사전순이다 */

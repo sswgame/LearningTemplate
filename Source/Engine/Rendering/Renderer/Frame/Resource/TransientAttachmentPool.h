@@ -202,8 +202,6 @@ namespace sw
          * @return 이번에 놓았으면 true 입니다. 첨부가 없거나 프레임을 넘어 내용을 잇는 첨부(`Load`)면 false 입니다.
          */
         bool releaseIfIdle( IRHIDevice* pDevice, const hashed_string& name, bool bUsedThisFrame );
-        /** @brief 디바이스가 이미 사라졌을 때 부릅니다. 핸들만 잊습니다. */
-        void clear();
 
         /**
          * @brief 이 첨부를 이번 프레임에 처음 건드리는 것이면 표시하고 true 를 반환합니다.
@@ -221,6 +219,8 @@ namespace sw
                                  bool bShareable );
         /** @brief 첨부의 텍스처를 놓습니다 — 빌린 것은 돌려주고, 별칭은 아무것도 하지 않습니다. */
         void releaseAttachment( IRHIDevice* pDevice, const Attachment& attachment );
+        /** @brief 디바이스가 이미 사라졌을 때 부릅니다. 핸들만 잊습니다. */
+        void clear();
 
     private:
         /// @brief 이름은 대소문자를 무시한다(`hashed_string`). 대소문자만 다른 첨부는 파이프라인 로드가 거절한다(`RenderPipelineAsset`).

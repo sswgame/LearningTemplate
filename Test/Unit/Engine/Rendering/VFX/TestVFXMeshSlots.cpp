@@ -6,13 +6,14 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Rendering/VFX/VFXCPUSimulation.h"
 #include "Engine/Rendering/VFX/VFXComponent.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 #include "Engine/Rendering/Visual/MeshInstanceBatch.h"
+#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/VFX/VFXCPUSimulationTestAccess.h"
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
 
 namespace sw
@@ -118,7 +119,7 @@ SW_TEST_CASE( VFXMeshSlotsTest, ParticleKeepsItsSlotAndDeadSlotsAreReused )
     uint32                           reusedCount = 0;
     for ( uint32 stepIndex = 1; stepIndex <= 40; ++stepIndex )
     {
-        simulation.step( kStep, nullptr );
+        VFXCPUSimulationTestAccess::step( simulation, kStep, nullptr );
         vector<uint32> slots;
         simulation.writeInstanceSlots( slots );
         SW_REQUIRE_EQUAL( simulation.getAliveCount(), static_cast<uint32>( slots.size() ) );
@@ -154,7 +155,7 @@ SW_TEST_CASE( VFXMeshSlotsTest, SlotsStartAtZeroAndRestartResetsThem )
     VFXCPUSimulation                simulation{ pDef, 3u, 1.0f };
     for ( uint32 stepIndex = 0; stepIndex < 3; ++stepIndex )
     {
-        simulation.step( 0.1f, nullptr );
+        VFXCPUSimulationTestAccess::step( simulation, 0.1f, nullptr );
     }
     vector<uint32> firstList;
     simulation.writeInstanceSlots( firstList );
@@ -168,7 +169,7 @@ SW_TEST_CASE( VFXMeshSlotsTest, SlotsStartAtZeroAndRestartResetsThem )
 
     for ( uint32 stepIndex = 0; stepIndex < 20; ++stepIndex )
     {
-        simulation.step( 0.1f, nullptr );
+        VFXCPUSimulationTestAccess::step( simulation, 0.1f, nullptr );
     }
     simulation.restart();
     vector<uint32> emptyList;
@@ -176,7 +177,7 @@ SW_TEST_CASE( VFXMeshSlotsTest, SlotsStartAtZeroAndRestartResetsThem )
     SW_EXPECT_TRUE( emptyList.empty() );
     for ( uint32 stepIndex = 0; stepIndex < 3; ++stepIndex )
     {
-        simulation.step( 0.1f, nullptr );
+        VFXCPUSimulationTestAccess::step( simulation, 0.1f, nullptr );
     }
     vector<uint32> againList;
     simulation.writeInstanceSlots( againList );

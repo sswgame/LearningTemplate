@@ -54,6 +54,9 @@ namespace sw
         void refresh( const Mesh& mesh, const vector<float32>& morphWeights, const vector<float4x4>& palettes, const float4x4& world,
                       const vector<uint8>& vertexMasks = {} );
 
+    private:
+        friend struct BodySurfacePickTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 메시 정점 @p vertices 를 지금 포즈로 월드에 옮겨 표면을 짓습니다.
          * @param morphTargets 메시의 모프 타깃입니다(`Mesh::getMorphTargets`).

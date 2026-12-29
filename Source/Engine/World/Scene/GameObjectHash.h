@@ -160,8 +160,6 @@ namespace sw
         /** @brief `collect` 의 이름 붙은 줄 판입니다. 줄이 없으면 비웁니다. */
         void collectChannel( string_view name, uint64 fromTick, uint64 count, vector<StateHashSample>& outSamples ) const;
 
-        /** @brief 틱 하나를 남깁니다. 가득 차면 가장 오래된 것을 덮습니다. 켜져 있지 않으면 아무 일도 없습니다. */
-        void record( uint64 tick, uint64 hash );
         /**
          * @brief 활성 씬의 해시를 틱 @p tick 으로 남깁니다. 켜져 있지 않거나, 엔진 서비스 · 활성 씬이 없거나, 가장 최근 샘플이 이미 이 틱이면 아무 일도 없습니다.
          * @details 클라이언트는 프레임마다 부르고 서버 틱이 바뀐 프레임만 남는다(같은 틱을 두 번 남기면 비교가 같은 틱의 두 값을 본다).
@@ -202,6 +200,8 @@ namespace sw
         const Ring* findRing( string_view name ) const;
         /** @brief 등록된 제공자마다 호스트 틱 @p hostTick 의 샘플을 받아 자기 줄에 남깁니다(`recordActiveScene` 이 씬 해시 뒤에 부른다). 켜져 있지 않으면 아무 일도 없습니다. */
         void recordChannels( uint64 hostTick );
+        /** @brief 틱 하나를 남깁니다. 가득 차면 가장 오래된 것을 덮습니다. 켜져 있지 않으면 아무 일도 없습니다. */
+        void record( uint64 tick, uint64 hash );
 
     private:
         Ring                   _scene; ///< 씬 줄

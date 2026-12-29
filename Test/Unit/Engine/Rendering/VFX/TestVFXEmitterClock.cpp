@@ -8,6 +8,7 @@
 #include "Engine/Rendering/VFX/VFXEmitterClock.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/VFX/VFXCPUSimulationTestAccess.h"
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
 
 namespace sw
@@ -84,11 +85,11 @@ SW_TEST_CASE( VFXEmitterClockTest, RewoundSimulationMatchesTheForwardRun )
     VFXCPUSimulation                      rewound{ pDef, 7u, 1.0f };
     for ( int32 index = 0; index < 90; ++index )
     {
-        forward.step( step, nullptr );
+        VFXCPUSimulationTestAccess::step( forward, step, nullptr );
     }
     for ( int32 index = 0; index < 200; ++index )
     {
-        rewound.step( step, nullptr );
+        VFXCPUSimulationTestAccess::step( rewound, step, nullptr );
     }
     rewound.rewind( Duration::fromSeconds( step * 110.5f ), nullptr );
     SW_EXPECT_EQUAL( rewound.getStepCount(), forward.getStepCount() );

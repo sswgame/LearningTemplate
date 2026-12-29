@@ -7,18 +7,19 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Rendering/VFX/GPUParticle.h"
 #include "Engine/Rendering/VFX/SceneVFXProviderSubsystem.h"
 #include "Engine/Rendering/VFX/VFXCPUSimulation.h"
 #include "Engine/Rendering/VFX/VFXComponent.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 #include "Engine/Rendering/VFX/VFXGPUEmitter.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/VFX/VFXCPUSimulationTestAccess.h"
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
 
 namespace sw
@@ -108,7 +109,7 @@ SW_TEST_CASE( VFXSimulationSpaceTest, ParticlesSpawnInsideTheBox )
     VFXCPUSimulation simulation{ make_shared<const VFXEmitterDef>( emitter ), 7u, 1.0f };
     for ( uint32 step = 0; step < 10; ++step )
     {
-        simulation.step( Util::kStep, nullptr );
+        VFXCPUSimulationTestAccess::step( simulation, Util::kStep, nullptr );
     }
     vector<GPUParticle> particles;
     simulation.writeParticles( particles );
@@ -137,8 +138,8 @@ SW_TEST_CASE( VFXSimulationSpaceTest, WorldSpaceParticlesStayWhereTheyWereBorn )
     VFXCPUSimulation                      still{ pDef, 7u, 1.0f };
     for ( uint32 step = 0; step < 5; ++step )
     {
-        moved.step( Util::kStep, nullptr );
-        still.step( Util::kStep, nullptr );
+        VFXCPUSimulationTestAccess::step( moved, Util::kStep, nullptr );
+        VFXCPUSimulationTestAccess::step( still, Util::kStep, nullptr );
     }
     const size_t bornCount = moved.getAliveCount();
     // x 축이 z 축으로 가는 회전과 x 4 이동(행벡터 규약).
@@ -149,8 +150,8 @@ SW_TEST_CASE( VFXSimulationSpaceTest, WorldSpaceParticlesStayWhereTheyWereBorn )
     emitterToSimulation._33 = 0.0f;
     emitterToSimulation._41 = 4.0f;
     moved.setEmitterTransform( emitterToSimulation );
-    moved.step( Util::kStep, nullptr );
-    still.step( Util::kStep, nullptr );
+    VFXCPUSimulationTestAccess::step( moved, Util::kStep, nullptr );
+    VFXCPUSimulationTestAccess::step( still, Util::kStep, nullptr );
     vector<GPUParticle> movedList;
     vector<GPUParticle> stillList;
     moved.writeParticles( movedList );
@@ -192,7 +193,7 @@ SW_TEST_CASE( VFXSimulationSpaceTest, OpenSkyEmitterIsNotBornUnderARoof )
     VFXCPUSimulation          simulation{ make_shared<const VFXEmitterDef>( emitter ), 7u, 1.0f };
     for ( uint32 step = 0; step < 10; ++step )
     {
-        simulation.step( Util::kStep, &scene );
+        VFXCPUSimulationTestAccess::step( simulation, Util::kStep, &scene );
     }
     vector<GPUParticle> particles;
     simulation.writeParticles( particles );

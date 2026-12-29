@@ -54,8 +54,6 @@ namespace sw
          */
         [[nodiscard]] bool addSolidLayer( const TileMapData& layer, const TileSetAsset& tileSet );
 
-        /** @brief 맵 데이터를 비웁니다. */
-        void clear();
         /** @brief 맵 크기를 변경합니다. */
         void resize( int32 width, int32 height );
 
@@ -113,6 +111,8 @@ namespace sw
         GridTopology getTopology() const { return GridTopology{ _data._width, _data._height }; }
         /** @brief 워프를 추가하거나 갱신합니다. */
         void setOrUpdateWarp( const TileWarp& warp );
+        /** @brief 맵 데이터를 비웁니다. */
+        void clear();
 
     private:
         TileMapData                           _data;          ///< 맵 데이터. 파일 스키마 그대로 보관한다

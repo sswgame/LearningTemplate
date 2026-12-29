@@ -14,6 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Reference/AssetDatabaseTestAccess.h"
+#include "Unit/Engine/Data/Serialization/Reference/AssetMetaTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAssetDatabase )
 
@@ -40,7 +41,7 @@ namespace
         static void addAsset( vector<AssetIdentityFile>& files, const string& assetID, const AssetGUID& guid, string_view text = "<Prefab formatVersion=\"0\"/>\n" )
         {
             files.push_back( AssetIdentityFile{ assetID, string( text ) } );
-            files.push_back( AssetIdentityFile{ AssetMeta::makePath( assetID ), AssetMeta::makeText( assetID, guid ) } );
+            files.push_back( AssetIdentityFile{ AssetMeta::makePath( assetID ), AssetMetaTestAccess::makeText( assetID, guid ) } );
         }
 
         /** @brief 내용 주소 글(`store:<@p hashDigit 64 자><tail>`)입니다. */
@@ -129,7 +130,7 @@ SW_TEST_CASE( AssetDatabaseTest, IndexesSidecarsBothWays )
     const AssetGUID                 sound  = AssetGUID::create();
     vector<AssetIdentityFile>       files{
         { "common/audio/hit.ogg", {} },
-        { "common/audio/hit.ogg.meta", AssetMeta::makeText( "common/audio/hit.ogg", sound ) },
+        { "common/audio/hit.ogg.meta", AssetMetaTestAccess::makeText( "common/audio/hit.ogg", sound ) },
         { "common/credits.md", {} },
     };
     AssetDatabaseTestUtil::addAsset( files, "common/prefabs/bow.prefab.xml", prefab );
@@ -170,7 +171,7 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsGetLinesFromTheirSource )
         };
         vector<AssetIdentityFile> files{
             { makeID( "raw/", ".glb" ), {} },
-            { makeID( "raw/", ".glb.meta" ), AssetMeta::makeText( makeID( "raw/", ".glb" ), source, {}, outputs ) },
+            { makeID( "raw/", ".glb.meta" ), AssetMetaTestAccess::makeText( makeID( "raw/", ".glb" ), source, {}, outputs ) },
             { makeID( "", ".mesh" ), {} },
             { AssetPaths::makeAssetID( "common/materials", string( pStem ) += "/mi_eyes.material" ), "<MaterialDef/>" },
         };
@@ -199,7 +200,7 @@ SW_TEST_CASE( AssetDatabaseTest, OutputGUIDComesFromTheSourceName )
     const AssetGUID                 source = AssetGUID::create();
     const vector<AssetIdentityFile> files{
         { "raw/common/models/kaykit/knight/knight.glb", {} },
-        { "raw/common/models/kaykit/knight/knight.glb.meta", AssetMeta::makeText( "raw/common/models/kaykit/knight/knight.glb", source ) },
+        { "raw/common/models/kaykit/knight/knight.glb.meta", AssetMetaTestAccess::makeText( "raw/common/models/kaykit/knight/knight.glb", source ) },
         { "common/models/kaykit/knight/knight.mesh", {} },
         { "common/models/kaykit/orphan.mesh", {} }, // 원본이 없다
     };
@@ -249,7 +250,7 @@ SW_TEST_CASE( AssetDatabaseTest, OutputMissingFromTheTableReadsTheNameIdentity )
     };
     const vector<AssetIdentityFile> files{
         { "raw/common/models/tree.glb", {} },
-        { "raw/common/models/tree.glb.meta", AssetMeta::makeText( "raw/common/models/tree.glb", source, {}, outputs ) },
+        { "raw/common/models/tree.glb.meta", AssetMetaTestAccess::makeText( "raw/common/models/tree.glb", source, {}, outputs ) },
         { "common/models/tree.mesh", {} },
         { "common/models/tree.skeleton.xml", {} }, // 표에 없다
     };
@@ -274,9 +275,9 @@ SW_TEST_CASE( AssetDatabaseTest, ReadingAnUnlistedOutputLeavesTheMetaUntouched )
     const AssetGUID          source     = AssetGUID::create();
     const AbsolutePath       sourceMeta = sw::test::makeScratchPath( "Content/common/raw/models/stone.glb.meta" );
     const AbsolutePath       skeleton   = sw::test::makeScratchPath( "Content/common/resource/models/stone.skeleton.xml" );
-    const string             metaText   = AssetMeta::makeText( "raw/common/models/stone.glb", source, {
+    const string             metaText   = AssetMetaTestAccess::makeText( "raw/common/models/stone.glb", source, {
     },
-                                                               { { ".mesh", AssetGUID::create().toString() } } );
+                                                                         { { ".mesh", AssetGUID::create().toString() } } );
     SW_REQUIRE_TRUE( FileUtil::writeFile( sourceMeta, metaText ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( skeleton, "<Skeleton/>" ).has_value() );
     const optional<AssetGUID> guid = rules.readIdentity( skeleton, "common/models/stone.skeleton.xml" );
@@ -295,9 +296,9 @@ SW_TEST_CASE( AssetDatabaseTest, OutputOnDiskReadsTheIdentityOfItsSource )
     const AssetGUID          meshGUID   = AssetGUID::create();
     const AbsolutePath       sourceMeta = sw::test::makeScratchPath( "Content/common/raw/models/rock.glb.meta" );
     const AbsolutePath       mesh       = sw::test::makeScratchPath( "Content/common/resource/models/rock.mesh" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( sourceMeta, AssetMeta::makeText( "raw/common/models/rock.glb", source, {
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sourceMeta, AssetMetaTestAccess::makeText( "raw/common/models/rock.glb", source, {
     },
-                                                                           { { ".mesh", meshGUID.toString() } } ) )
+                                                                                     { { ".mesh", meshGUID.toString() } } ) )
                          .has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( mesh, "mesh" ).has_value() );
     const optional<AssetGUID> guid = rules.readIdentity( mesh, "common/models/rock.mesh" );
@@ -314,9 +315,9 @@ SW_TEST_CASE( AssetDatabaseTest, ReportsBrokenPairsAndCopiesWithoutGuessing )
     vector<AssetIdentityFile>       files{
         { "common/prefabs/c.prefab.xml", "<Prefab/>" }, // .meta 없음
         { "common/audio/lonely.ogg", {} }, // .meta 없음
-        { "common/audio/moved.ogg.meta", AssetMeta::makeText( "common/audio/moved.ogg", AssetGUID::create() ) }, // 원본만 옮겼다
+        { "common/audio/moved.ogg.meta", AssetMetaTestAccess::makeText( "common/audio/moved.ogg", AssetGUID::create() ) }, // 원본만 옮겼다
         { "common/audio/wrong.ogg", {} },
-        { "common/audio/wrong.ogg.meta", AssetMeta::makeText( "common/audio/other.ogg", AssetGUID::create() ) }, // 다른 원본을 적었다
+        { "common/audio/wrong.ogg.meta", AssetMetaTestAccess::makeText( "common/audio/other.ogg", AssetGUID::create() ) }, // 다른 원본을 적었다
     };
     AssetDatabaseTestUtil::addAsset( files, "common/prefabs/a.prefab.xml", shared );
     AssetDatabaseTestUtil::addAsset( files, "common/prefabs/b.prefab.xml", shared ); // 복사본
@@ -456,7 +457,7 @@ SW_TEST_CASE( AssetDatabaseTest, OutputMetaDoesNotRepeatTheTableRowInTheLayer )
     };
     vector<AssetIdentityFile> files{
         { "raw/common/models/tree.glb", {} },
-        { "raw/common/models/tree.glb.meta", AssetMeta::makeText( "raw/common/models/tree.glb", source, {}, outputs ) },
+        { "raw/common/models/tree.glb.meta", AssetMetaTestAccess::makeText( "raw/common/models/tree.glb", source, {}, outputs ) },
     };
     AssetDatabaseTestUtil::addAsset( files, "common/models/tree.skeleton.xml", own, "<Skeleton/>\n" );
     vector<AssetIdentityIssue> issues;
@@ -475,7 +476,7 @@ SW_TEST_CASE( AssetDatabaseTest, MetaTextRoundTripsAndRejectsOtherShapes )
 {
     const AssetGUID           guid = AssetGUID::create();
     AssetMeta                 meta;
-    const optional<AssetGUID> read = meta.parseXML( AssetMeta::makeText( "a/b/hit.ogg", guid ), "hit.ogg.meta" );
+    const optional<AssetGUID> read = meta.parseXML( AssetMetaTestAccess::makeText( "a/b/hit.ogg", guid ), "hit.ogg.meta" );
     SW_REQUIRE_TRUE( read.has_value() );
     SW_EXPECT_TRUE( *read == guid );
     SW_EXPECT_EQUAL( string( "hit.ogg" ), meta._source );
@@ -495,7 +496,7 @@ SW_TEST_CASE( AssetMetaTest, ImportOverrideRoundTrips )
 {
     // 예외 없는 서술은 칸을 쓰지 않는다 — 이미 있는 2580 장의 `.meta` 글이 바뀌지 않는다.
     const AssetGUID guid = AssetGUID::create();
-    SW_EXPECT_TRUE( AssetMeta::makeText( "a/hit.ogg", guid ).find( "_importOverrides" ) == string::npos );
+    SW_EXPECT_TRUE( AssetMetaTestAccess::makeText( "a/hit.ogg", guid ).find( "_importOverrides" ) == string::npos );
 
     vector<AssetImportOverride> overrides( 2 );
     overrides[0]._key   = "animationCodec";
@@ -503,7 +504,7 @@ SW_TEST_CASE( AssetMetaTest, ImportOverrideRoundTrips )
     overrides[1]._key   = "generateMips";
     overrides[1]._value = "false";
     AssetMeta                 meta;
-    const optional<AssetGUID> read = meta.parseXML( AssetMeta::makeText( "a/horse.glb", guid, overrides ), "horse.glb.meta" );
+    const optional<AssetGUID> read = meta.parseXML( AssetMetaTestAccess::makeText( "a/horse.glb", guid, overrides ), "horse.glb.meta" );
     SW_REQUIRE_TRUE( read.has_value() );
     SW_EXPECT_TRUE( *read == guid );
     SW_REQUIRE_EQUAL( size_t{ 2 }, meta._importOverrides.size() );
@@ -521,7 +522,7 @@ SW_TEST_CASE( AssetMetaTest, TextMatchesTheRepositoryForm )
 {
     const optional<AssetGUID> guid = AssetGUID::tryParse( "6bf1c6b3381eb58dd5e456b5cb4f5b77" );
     SW_REQUIRE_TRUE( guid.has_value() );
-    SW_EXPECT_EQUAL( string( "<AssetMeta _guid=\"6bf1c6b3381eb58dd5e456b5cb4f5b77\" _source=\"splash.png\" />" ), AssetMeta::makeText( "raw/editor/textures/splash.png", *guid ) );
+    SW_EXPECT_EQUAL( string( "<AssetMeta _guid=\"6bf1c6b3381eb58dd5e456b5cb4f5b77\" _source=\"splash.png\" />" ), AssetMetaTestAccess::makeText( "raw/editor/textures/splash.png", *guid ) );
 }
 
 /** @brief [AssetMetaTest] 원본의 자리는 곁의 파일 이름과 `store:<SHA-256>/<이름>` 두 꼴뿐이고(파이썬 self-check 와 같은 사례), 옮긴 서술은 내용 주소 · 임포트 예외를 지킨다 */
@@ -572,9 +573,9 @@ SW_TEST_CASE( AssetMetaTest, MaterialRemapRoundTripsAndRejectsPaths )
         { "Body", AssetIndex::makeReferenceText( material ) }
     };
     AssetMeta meta;
-    SW_REQUIRE_TRUE( meta.parseXML( AssetMeta::makeText( "a/horse.glb", guid, {}, {}, remaps ), "horse.glb.meta" ).has_value() );
+    SW_REQUIRE_TRUE( meta.parseXML( AssetMetaTestAccess::makeText( "a/horse.glb", guid, {}, {}, remaps ), "horse.glb.meta" ).has_value() );
     SW_EXPECT_TRUE( meta._materialRemaps == remaps );
-    SW_EXPECT_TRUE( AssetMeta::makeText( "a/horse.glb", guid ).find( "_materialRemaps" ) == string::npos ); // 리맵 없는 서술은 칸을 쓰지 않는다
+    SW_EXPECT_TRUE( AssetMetaTestAccess::makeText( "a/horse.glb", guid ).find( "_materialRemaps" ) == string::npos ); // 리맵 없는 서술은 칸을 쓰지 않는다
 
     const AbsolutePath modelAbs = sw::test::makeScratchPath( "remap/horse.glb" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( modelAbs, "glb" ).has_value() );
@@ -589,9 +590,13 @@ SW_TEST_CASE( AssetMetaTest, MaterialRemapRoundTripsAndRejectsPaths )
 
     SW_EXPECT_LOG( "AssetMeta.InvalidMaterialRemap" );
     AssetMeta pathRemap;
-    SW_EXPECT_FALSE( pathRemap.parseXML( AssetMeta::makeText( "a/horse.glb", guid, {}, {}, { { "Body", "common/materials/body.material" } } ), "horse.glb.meta" ).has_value() );
+    SW_EXPECT_FALSE( pathRemap.parseXML( AssetMetaTestAccess::makeText( "a/horse.glb", guid, {
+    },
+                                                                        {}, { { "Body", "common/materials/body.material" } } ),
+                                         "horse.glb.meta" )
+                         .has_value() );
     AssetMeta twiceRemap;
-    SW_EXPECT_FALSE( twiceRemap.parseXML( AssetMeta::makeText( "a/horse.glb", guid, {}, {}, { remaps[0], remaps[0] } ), "horse.glb.meta" ).has_value() );
+    SW_EXPECT_FALSE( twiceRemap.parseXML( AssetMetaTestAccess::makeText( "a/horse.glb", guid, {}, {}, { remaps[0], remaps[0] } ), "horse.glb.meta" ).has_value() );
 }
 
 /** @brief [AssetDatabaseTest] 저장소 밖 원본은 서술만으로 색인에 오르고(짝 잃은 서술이 아니다), 곁에 파일도 있으면 결함이다 */
@@ -759,9 +764,9 @@ SW_TEST_CASE( AssetDatabaseTest, ScanReadsTheSourceFolderOfEachDomain )
     const AssetGUID          mesh   = AssetGUID::create();
     SW_REQUIRE_TRUE( FileUtil::writeFile( sw::test::makeScratchPath( "Content/common/raw/models/rock.glb" ), "glb" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( sw::test::makeScratchPath( "Content/common/raw/models/rock.glb.meta" ),
-                                          AssetMeta::makeText( "raw/common/models/rock.glb", source, {
+                                          AssetMetaTestAccess::makeText( "raw/common/models/rock.glb", source, {
     },
-                                                               { { ".mesh", mesh.toString() } } ) )
+                                                                         { { ".mesh", mesh.toString() } } ) )
                          .has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "common/resource/models/rock.mesh" ), "mesh" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "common/resource/models/rock.skeleton.xml" ), "<Skeleton/>" ).has_value() );

@@ -66,8 +66,6 @@ namespace sw
          *          `__fastfail` 로 예외 필터를 건너뛰고 프로세스를 끝내는 길이라, 훅이 없으면 abort 로 끝날 때 덤프도 스택도 남지 않습니다. 이미 설치돼 있으면 아무것도 하지 않습니다.
          */
         void install();
-        /** @brief 설치를 풉니다. 마지막 처리기가 풀리면 OS 훅을 떼고 이전 처리기를 되돌립니다. 설치돼 있지 않으면 아무것도 하지 않습니다. */
-        void uninstall();
 
         /**
          * @brief 크래시 리포트에 함께 적을 키-값을 등록합니다(같은 키는 덮어쓴다). 키는 닫힌 집합(`CrashContextKey`)이라 칸이 모자라 빠지는 일이 없다.
@@ -150,6 +148,8 @@ namespace sw
 
         /** @brief 설치 · 해제가 처리기 사슬(`_pOuter`)을 바꿀 때 잡는 잠금입니다. 크래시 경로는 잡지 않는다(원자 포인터만 읽는다). */
         static mutex& getChainMutex();
+        /** @brief 설치를 풉니다. 마지막 처리기가 풀리면 OS 훅을 떼고 이전 처리기를 되돌립니다. 설치돼 있지 않으면 아무것도 하지 않습니다. */
+        void uninstall();
 
         /** @brief OS 훅(플랫폼 파일)은 가장 안쪽 처리기(`s_pInstalled`)를 읽는다. */
         friend struct CrashHandlerProcessHook;

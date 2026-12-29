@@ -129,8 +129,6 @@ namespace sw
         void addShout( const SpellShout& shout ) { _shouts.push_back( shout ); }
         /** @brief 외침 @p shoutID 의 다음 단어를 배우고 그 외침을 고릅니다. 모르는 외침이거나 다 배웠으면 false 입니다. */
         bool learnWord( const hashed_string& shoutID );
-        /** @brief 고른 외침을 배운 단어 수만큼 외칩니다. 배운 것이 없거나 재사용 대기 중이거나 맞힐 상대가 없으면 false 입니다. */
-        bool shout();
         FUNCTION( Watch = "Spell.WordCount", Tooltip = "Words learned of the chosen shout" )
         float32 getWordCount() const { return static_cast<float32>( countWords( _chosenShout ) ); }
         FUNCTION( Watch = "Spell.ShoutResting", Tooltip = "1 while no shout can be used again yet" )
@@ -152,6 +150,8 @@ namespace sw
         bool cast();
         /** @brief 재사용 대기를 흘립니다(틱). */
         void advanceShoutCooldown( GameSeconds deltaTime ) { (void)_shoutCooldown.update( deltaTime ); }
+        /** @brief 고른 외침을 배운 단어 수만큼 외칩니다. 배운 것이 없거나 재사용 대기 중이거나 맞힐 상대가 없으면 false 입니다. */
+        bool shout();
 
     private:
         PROPERTY( Category = "Spell", DisplayName = "Ingredients", Tooltip = "Effects this caster can combine" )

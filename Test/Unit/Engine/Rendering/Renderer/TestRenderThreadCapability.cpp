@@ -25,7 +25,7 @@ SW_TEST_CASE( RenderThreadCapabilityTest, StartRejectsDeviceBoundToCreatingThrea
     device._bDedicatedRenderThread = SW_FALSE;
 
     RenderThread renderThread;
-    SW_EXPECT_FALSE( renderThread.start( &device, nullptr, nullptr ) );
+    SW_EXPECT_FALSE( RenderThreadTestAccess::start( renderThread, &device, nullptr, nullptr ) );
     SW_EXPECT_FALSE( RenderThreadTestAccess::isRunning( renderThread ) );
     SW_EXPECT_FALSE( RenderThreadTestAccess::isBound( renderThread ) );
 }

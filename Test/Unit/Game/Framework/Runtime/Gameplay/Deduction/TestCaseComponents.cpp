@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestCaseComponents )
 
@@ -105,7 +106,7 @@ SW_TEST_CASE( CaseComponentsTest, MindLockTicAndShout )
     SW_EXPECT_FALSE( runner.catchTic() ); // 아직 한 글자도 안 나왔다
     SW_EXPECT_EQUAL( 1, runner.getTrust() );
     SW_EXPECT_FALSE( runner.isTicShowing() );
-    runner.update( GameSeconds{ 2.0f } ); // 화자 없는 줄은 느리게라도 절반쯤 나온다
+    DialogueRunnerComponentTestAccess::update( runner, GameSeconds{ 2.0f } ); // 화자 없는 줄은 느리게라도 절반쯤 나온다
     SW_EXPECT_TRUE( runner.isTicShowing() );
     SW_REQUIRE_TRUE( runner.catchTic() );
     SW_EXPECT_EQUAL( kOpen, runner.getCurrentNodeID() );
@@ -115,7 +116,7 @@ SW_TEST_CASE( CaseComponentsTest, MindLockTicAndShout )
     SW_EXPECT_TRUE( runner.isShouting() );
     SW_EXPECT_TRUE( runner.getShoutText() == "There" );
     SW_REQUIRE_TRUE( runner.advance() ); // 다음 줄이 없어 대화가 끝난다
-    runner.update( GameSeconds{ 10.0f } );
+    DialogueRunnerComponentTestAccess::update( runner, GameSeconds{ 10.0f } );
     SW_EXPECT_FALSE( runner.isShouting() );
 }
 

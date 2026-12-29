@@ -73,9 +73,6 @@ namespace sw
          */
         [[nodiscard]] static unique_ptr<SplashWindow> open( const AssetID& imageID, const utf8* pTitle, const utf8* pInitialStatus, uint32 width = kDefaultWidth, uint32 height = kDefaultHeight );
 
-        /** @brief 창을 만들어 화면 가운데에 바로 띄웁니다. 이미지는 먼저 읽어 둔다(`open`). 백엔드가 없으면 띄우지 않고 false 입니다. */
-        [[nodiscard]] bool initialize( const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height );
-
         /** @brief 상태 글과 진행률(0.0f ~ 1.0f, 음수는 그대로 둔다)을 갱신하고 열려 있으면 바로 다시 그리게 합니다. 빈 글은 상태 글을 그대로 둔다. */
         void updateStatus( const utf8* pStatus, float32 progress );
 
@@ -142,6 +139,9 @@ namespace sw
          */
         static void scaleBgraImage( const uint8* pSource, uint32 sourceWidth, uint32 sourceHeight,
                                     uint8* pOutPixel, uint32 destinationWidth, uint32 destinationHeight );
+
+        /** @brief 창을 만들어 화면 가운데에 바로 띄웁니다. 이미지는 먼저 읽어 둔다(`open`). 백엔드가 없으면 띄우지 않고 false 입니다. */
+        [[nodiscard]] bool initialize( const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height );
 
     private:
         string                     _status;

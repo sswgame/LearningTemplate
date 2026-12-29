@@ -147,7 +147,7 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, BoxExpandsToEdges )
     }
     SW_EXPECT_NEAR( 4.0f * ( 2.0f + 4.0f + 6.0f ), edgeLengthSum, 1e-4f );
 
-    queue.clear();
+    DebugDrawQueueSubsystemTestAccess::clear( queue );
     queue.drawBox( float3{ 5.0f, 5.0f, 0.0f }, float3{ 1.0f, 1.0f, 0.0f }, kWhite );
     DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{} );
     SW_REQUIRE_EQUAL( size_t( 4 ), DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ).size() );
@@ -158,7 +158,7 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, BoxExpandsToEdges )
     }
 
     // X 반 크기가 0 이면 YZ 평면의 사각형이다(변 길이 2 · 4).
-    queue.clear();
+    DebugDrawQueueSubsystemTestAccess::clear( queue );
     queue.drawBox( float3{}, float3{ 0.0f, 1.0f, 2.0f }, kWhite );
     DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{} );
     SW_REQUIRE_EQUAL( size_t( 4 ), DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ).size() );
@@ -171,7 +171,7 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, BoxExpandsToEdges )
     SW_EXPECT_NEAR( 12.0f, flatLengthSum, 1e-4f );
 
     // Z 축으로 90 도 돌린 상자의 X 반 크기는 Y 방향으로 간다.
-    queue.clear();
+    DebugDrawQueueSubsystemTestAccess::clear( queue );
     const quaternion rotation = quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kPi * 0.5f );
     DebugDrawQueueSubsystemTestAccess::drawOrientedBox( queue, float3{}, float3{ 3.0f, 0.5f, 0.0f }, rotation, kWhite );
     DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{} );

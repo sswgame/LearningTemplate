@@ -223,10 +223,12 @@ namespace sw
     {
     public:
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
-        void               clear() { _layerCatalog.clear(); }
 
         const SkinLayerDef*         findLayer( const hashed_string& id ) const { return _layerCatalog.find( id ); }
         const vector<SkinLayerDef>& getLayers() const { return _layerCatalog.getAll(); }
+
+    private:
+        void clear() { _layerCatalog.clear(); }
 
     private:
         GameCatalog<SkinLayerDef> _layerCatalog{};

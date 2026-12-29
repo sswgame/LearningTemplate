@@ -16,6 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/GameObject/FixedStepTickListTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
+#include "Unit/Engine/World/Physics/Scene/ScenePhysicsSubsystemTestAccess.h"
 
 namespace sw
 {
@@ -145,7 +146,7 @@ namespace
         /** @brief 0 스텝 프레임을 한 번 돌아 누적기를 설정에 맞추고 기록을 비운 뒤, 고정 스텝 길이를 돌려줍니다. */
         float32 configure()
         {
-            getPhysics().step( GameSeconds{ 0.0f } );
+            ScenePhysicsSubsystemTestAccess::step( getPhysics(), GameSeconds{ 0.0f } );
             _logs.clear();
             return getPhysics().getStepTimer().getStep().count();
         }
@@ -173,7 +174,7 @@ SW_TEST_CASE( FixedStepGroupTest, GroupsRunInOrderOncePerStep )
     FixedStepFixture  fixture;
     const float32 step = fixture.configure();
     SW_REQUIRE_TRUE( step > 0.0f );
-    fixture.getPhysics().step( GameSeconds{ step * 2.5f } );
+    ScenePhysicsSubsystemTestAccess::step( fixture.getPhysics(), GameSeconds{ step * 2.5f } );
 
     // 기록은 (그룹, 바디, 캐릭터) 쌍으로 온다 — 그룹마다 두 구성원이 단계 차례로 한 번씩.
     SW_REQUIRE_TRUE( fixture._logs.size() >= 4 && fixture._logs.size() % 2 == 0 );
@@ -209,7 +210,7 @@ SW_TEST_CASE( FixedStepGroupTest, ZeroStepFrameRunsOnlyFrameGroups )
 {
     FixedStepFixture  fixture;
     const float32 step = fixture.configure();
-    fixture.getPhysics().step( GameSeconds{ step * 0.25f } );
+    ScenePhysicsSubsystemTestAccess::step( fixture.getPhysics(), GameSeconds{ step * 0.25f } );
     SW_EXPECT_EQUAL( 2u, fixture.count( FixedStepGroup::FrameBegin ) );
     SW_EXPECT_EQUAL( 0u, fixture.count( FixedStepGroup::PreStep ) );
     SW_EXPECT_EQUAL( 0u, fixture.count( FixedStepGroup::PostStep ) );
@@ -227,7 +228,7 @@ SW_TEST_CASE( FixedStepGroupTest, ToggleDuringRunAppliesFromNextGroup )
     const float32 step         = fixture.configure();
     fixture._pBody->_pToggleTarget = fixture._pLate;
     fixture._pBody->_toggleFrame   = fixture._pBody->_frameIndex; // 다음 물리 프레임
-    fixture.getPhysics().step( GameSeconds{ step * 3.5f } );
+    ScenePhysicsSubsystemTestAccess::step( fixture.getPhysics(), GameSeconds{ step * 3.5f } );
     const uint32 stepCount = fixture.count( FixedStepGroup::PreStep, fixture._pBody );
     SW_REQUIRE_TRUE( stepCount >= 3 );
 
@@ -243,7 +244,7 @@ SW_TEST_CASE( FixedStepGroupTest, ToggleDuringRunAppliesFromNextGroup )
     SW_EXPECT_TRUE( list.setEnabled( *fixture._pLate, true ) );
     fixture._pBody->_pToggleTarget = nullptr;
     fixture._logs.clear();
-    fixture.getPhysics().step( GameSeconds{ step * 0.25f } );
+    ScenePhysicsSubsystemTestAccess::step( fixture.getPhysics(), GameSeconds{ step * 0.25f } );
     SW_EXPECT_EQUAL( 1u, fixture.count( FixedStepGroup::FrameBegin, fixture._pLate ) );
 }
 
@@ -257,7 +258,7 @@ SW_TEST_CASE( FixedStepGroupTest, MembershipFollowsRegistration )
     SW_EXPECT_EQUAL( 2u, FixedStepTickListTestAccess::getMemberCount( list ) );
     fixture._pLate->getOwner().setActive( false );
     (void)fixture.configure();
-    fixture.getPhysics().step( GameSeconds{ 0.0f } );
+    ScenePhysicsSubsystemTestAccess::step( fixture.getPhysics(), GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 1u, fixture.count( FixedStepGroup::FrameBegin, fixture._pLate ) );
 
     fixture._manager.destroyGameObject( &fixture._pBody->getOwner() );
@@ -276,7 +277,7 @@ SW_TEST_CASE( FixedStepGroupTest, RemoveComponentInHookIsDeferred )
     FixedStepTickList& list    = fixture._manager.getFixedStepTickList();
     const float32      step    = fixture.configure();
     fixture._pBody->_pRemoveTarget = fixture._pLate;
-    fixture.getPhysics().step( GameSeconds{ step * 1.5f } );
+    ScenePhysicsSubsystemTestAccess::step( fixture.getPhysics(), GameSeconds{ step * 1.5f } );
 
     SW_REQUIRE_TRUE( fixture._pBody->_bRemoved );
     SW_EXPECT_FALSE( fixture._manager.isComponentDestroyDeferred() ); // 물리 프레임이 끝나면 동결이 풀린다

@@ -122,10 +122,6 @@ namespace sw
         void setGraph( DialogueGraphAsset graph );
 
         void onTick( TickContext& context ) override;
-        /**
-         * @brief 타자 출력 · 선택 제한 시간 · 자동/빨리 넘기기를 @p deltaTime 만큼 진행합니다. `onTick` 이 틱 뒤에 부릅니다(알림 · 소리 · 동작은 게임 스레드에서만).
-         */
-        void update( GameSeconds deltaTime );
 
         FUNCTION( Category = "Playback", DisplayName = "Start Dialogue", CallInEditor, DevCommand = "dialogue.start", Tooltip = "Start the dialogue at this node (0: the Start node)" )
         bool startDialogue( uint32 startNodeID = 0 );
@@ -268,6 +264,8 @@ namespace sw
         [[nodiscard]] Subscription registerDialogueFinished( DialogueFinishedDelegate func ) { return _onFinished.bind( std::move( func ) ); }
 
     private:
+        friend struct DialogueRunnerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `_graph` 의 Branch · Action 노드를 컴파일합니다. 틀린 글이 하나라도 있으면(오류는 로그에 남는다) 그래프를 비우고 false 입니다. 대화가 틀린 분기를 타지 않게 로드에서 멈춘다. */
         [[nodiscard]] bool compileGraph();
         /** @brief 같은 오브젝트의 상호작용이 끝났을 때 @p user 를 듣는 이로 두고 대화를 처음부터 엽니다. 이미 사람을 기다리는 중이면 그대로 둡니다. */
@@ -330,6 +328,10 @@ namespace sw
         ISubtitleSink* findSubtitleSink() const;
         /** @brief 이 러너가 올린 자막 줄이 있으면 내립니다 — 다음 줄 · 대화 끝 · 건너뛰기에서 앞 줄이 읽기 시간만큼 남지 않게 한다(언리얼 대화의 자막 종료). */
         void removePostedSubtitle();
+        /**
+         * @brief 타자 출력 · 선택 제한 시간 · 자동/빨리 넘기기를 @p deltaTime 만큼 진행합니다. `onTick` 이 틱 뒤에 부릅니다(알림 · 소리 · 동작은 게임 스레드에서만).
+         */
+        void update( GameSeconds deltaTime );
 
         /** @brief `getRevealedText` 가 마지막으로 푼 글과 그 입력입니다. */
         struct RevealedTextCache

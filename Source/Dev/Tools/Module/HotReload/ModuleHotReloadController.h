@@ -55,8 +55,6 @@ namespace sw
         [[nodiscard]] bool initialize( uint8 targetMask, const ProgramModule* pProgram, SubsystemCollection& hostScope, ModuleLoaderSubsystem& moduleLibraryHost, FileChangeWatcher& fileWatch,
                                        ModuleCatalog& outCatalog, ModuleResolution& outResolution );
 
-        /** @brief @p pModuleName 모듈과 그것에 의존하는 모듈의 리로드를 요청합니다(단축키 · 개발 명령). 실제 교체는 `update` 가 합니다. */
-        void requestReload( const utf8* pModuleName );
         /**
          * @brief 리로드 단축키가 이번 프레임에 눌렸으면 리로드를 요청합니다(Ctrl+F7 게임, 에디터 모드의 Ctrl+F6 에디터).
          * @details 디버그 키 갱신은 개발 계층(`DevToolsModule::pollShellActions`)이 한다 — 정적 모듈 구성에도 콘솔 키가 살아야 해서 이 컨트롤러 밖으로 뺐다.
@@ -83,6 +81,10 @@ namespace sw
         [[nodiscard]] bool queueRebuild( const utf8* pModuleName );
         /** @brief `queueReload` · `queueRebuild` 로 예약한 일이 아직 끝나지 않았으면 true 입니다(그래프가 깨졌거나 다시 짓기가 실패했으면 끝난 것으로 봅니다). 앞선 리로드 횟수와 무관합니다. */
         bool isReloadPending() const;
+
+    private:
+        /** @brief @p pModuleName 모듈과 그것에 의존하는 모듈의 리로드를 요청합니다(단축키 · 개발 명령). 실제 교체는 `update` 가 합니다. */
+        void requestReload( const utf8* pModuleName );
 
     private:
         /** @brief 구성의 리로드 상태입니다(구현 파일에만 있다 — Dev 는 매니저 · 범위 · 훅, Shipping 은 비어 있다). */

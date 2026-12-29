@@ -244,7 +244,7 @@ SW_TEST_CASE( SequenceNetSimulationTest, ActivatorPlaysRunSideBySide, ._timeout 
     SW_EXPECT_TRUE( pSecondPlayer->isPlaying() );
     for ( uint32 tick = 0; tick < 30 && SequenceNetSimulationTestUtil::getActivePlayCount( pServerNet->getServer() ) > 1u; ++tick )
     {
-        harness.step();
+        NetSimulationHarnessTestAccess::step( harness );
     }
     SW_EXPECT_EQUAL( 1u, SequenceNetSimulationTestUtil::getActivePlayCount( pServerNet->getServer() ) ); // 둘째의 재생만 끝났다
     NetSimulationWorld* pFirst = NetSimulationHarnessTestAccess::findClient( harness, fixture._firstClient );
@@ -289,7 +289,7 @@ SW_TEST_CASE( SequenceNetSimulationTest, SkipRequestIsCheckedAgainstTheOwningCon
     SW_EXPECT_TRUE( pFirstPlayer->requestSkip() );
     for ( uint32 tick = 0; tick < 30 && SequenceNetSimulationGame::isTriggerPlaying( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerTrigger ); ++tick )
     {
-        harness.step();
+        NetSimulationHarnessTestAccess::step( harness );
     }
     SW_EXPECT_FALSE( SequenceNetSimulationGame::isTriggerPlaying( NetSimulationHarnessTestAccess::getServer( harness ), SequenceNetSimulationGame::kPlayerTrigger ) );
     SW_EXPECT_EQUAL( 1.0, SequenceNetSimulationTestUtil::readServerValue( harness, "SkipAccepted" ) );

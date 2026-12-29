@@ -19,6 +19,7 @@ namespace sw
     {
         static HubPawnState toLocalState( const WorldOrigin& origin, const HubPawnState& state ) { return HubPawnReplicationComponent::toLocalState( origin, state ); }
         static HubPawnState toAbsoluteState( const WorldOrigin& origin, const HubPawnState& state ) { return HubPawnReplicationComponent::toAbsoluteState( origin, state ); }
+        static bool         isClose( const HubPawnState& left, const HubPawnState& right, float32 tolerance ) { return HubPawnReplicationComponent::isClose( left, right, tolerance ); }
     };
 } // namespace sw
 
@@ -88,13 +89,13 @@ SW_TEST_CASE( HubPawnStateTest, ClosenessFollowsTheDrivenBody )
     const HubPawnState riding     = makeRidingState();
     HubPawnState       walkedAway = riding;
     walkedAway._walk._motion._position._x += 5.0f;
-    SW_EXPECT_TRUE( HubPawnReplicationComponent::isClose( riding, walkedAway, 0.01f ) ); // 탄 동안 걷는 몸의 자리는 뜻이 없다
+    SW_EXPECT_TRUE( HubPawnReplicationComponentTestAccess::isClose( riding, walkedAway, 0.01f ) ); // 탄 동안 걷는 몸의 자리는 뜻이 없다
     HubPawnState moved = riding;
     moved._ride._position._z += 0.5f;
-    SW_EXPECT_FALSE( HubPawnReplicationComponent::isClose( riding, moved, 0.01f ) );
+    SW_EXPECT_FALSE( HubPawnReplicationComponentTestAccess::isClose( riding, moved, 0.01f ) );
     HubPawnState onFoot = riding;
     onFoot._mountNumber = 0;
-    SW_EXPECT_FALSE( HubPawnReplicationComponent::isClose( riding, onFoot, 0.01f ) );
+    SW_EXPECT_FALSE( HubPawnReplicationComponentTestAccess::isClose( riding, onFoot, 0.01f ) );
 }
 
 /** @brief [HubPawnStateTest] 원점이 다른 두 씬의 같은 절대 자리는 같은 상태다 — 씬 자리로 옮겼다 돌아오면 그대로이고, 타지 않은 말 상태는 옮기지 않는다 */
@@ -106,14 +107,14 @@ SW_TEST_CASE( HubPawnStateTest, StatesSurviveAnOriginShift )
     };
     const HubPawnState local = HubPawnReplicationComponentTestAccess::toLocalState( origin, absolute );
     SW_EXPECT_TRUE( local._ride._position == float3( 70.125f - 8192.0f, 0.0f, 8.5f + 4096.0f ) );
-    SW_EXPECT_TRUE( HubPawnReplicationComponent::isClose( absolute, HubPawnReplicationComponentTestAccess::toAbsoluteState( origin, local ), 0.001f ) );
-    SW_EXPECT_FALSE( HubPawnReplicationComponent::isClose( absolute, local, 0.001f ) );
+    SW_EXPECT_TRUE( HubPawnReplicationComponentTestAccess::isClose( absolute, HubPawnReplicationComponentTestAccess::toAbsoluteState( origin, local ), 0.001f ) );
+    SW_EXPECT_FALSE( HubPawnReplicationComponentTestAccess::isClose( absolute, local, 0.001f ) );
 
     HubPawnState walking            = absolute;
     walking._mountNumber            = 0;
     const HubPawnState walkingLocal = HubPawnReplicationComponentTestAccess::toLocalState( origin, walking );
     SW_EXPECT_TRUE( walkingLocal._ride._position == walking._ride._position );
-    SW_EXPECT_TRUE( HubPawnReplicationComponent::isClose( walking, HubPawnReplicationComponentTestAccess::toAbsoluteState( origin, walkingLocal ), 0.001f ) );
+    SW_EXPECT_TRUE( HubPawnReplicationComponentTestAccess::isClose( walking, HubPawnReplicationComponentTestAccess::toAbsoluteState( origin, walkingLocal ), 0.001f ) );
     SW_EXPECT_TRUE( HubPawnReplicationComponentTestAccess::toLocalState( WorldOrigin{}, absolute )._ride._position == absolute._ride._position );
 }
 

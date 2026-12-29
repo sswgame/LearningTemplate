@@ -307,8 +307,6 @@ namespace sw::editor
         SW_EDITOR_API static void setState( PlaySessionData& data, PlaySessionState state );
         /** @brief 매 에디터 프레임에 부릅니다. 미룬 시작이 있고 씬 로드가 끝났으면 시작합니다. */
         static void update( const EditorPlaySessionWriteKey& key );
-        /** @brief `update` 의 본체입니다. 상태를 인자로 받습니다. */
-        static void update( PlaySessionData& data );
         /** @brief 플레이어가 조종하는 플레이를 시작합니다. Simulate 중이면 플레이어 모드로 바꿉니다. */
         static void play( const EditorPlaySessionWriteKey& key );
         /** @brief 월드만 실행하는 Simulate 를 시작합니다. 플레이 중이면 Simulate 로 바꿉니다. */
@@ -375,6 +373,8 @@ namespace sw::editor
          * @details 상태를 바로 적는다. `setState` 를 거치면 스냅샷을 다시 찍고 월드를 다시 켠다(월드는 리로드 동안 계속 돌았다).
          */
         [[nodiscard]] static bool restoreSessionState( PlaySessionData& data, unique_ptr<ScenePlaySnapshot> snapshot );
+        /** @brief `update` 의 본체입니다. 상태를 인자로 받습니다. */
+        static void update( PlaySessionData& data );
 
     private:
         /** @brief 읽기 · 세션 안의 기록(거절 로그 · 편집 막기)용 조회입니다. 밖으로는 열쇠를 받는 `findData` 만 상태를 고칠 수 있게 내준다. */

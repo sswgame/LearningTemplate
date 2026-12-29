@@ -66,9 +66,6 @@ namespace sw
         ModuleCompiler( const ModuleCompiler& )            = delete;
         ModuleCompiler& operator=( const ModuleCompiler& ) = delete;
 
-        /** @brief 진행 중인 빌드를 멈추고 자원을 해제합니다. */
-        void shutdown();
-
         /**
          * @brief 지정한 타깃 모듈을 비동기로 컴파일합니다.
          * @param targetName 빌드할 CMake 타깃 이름
@@ -122,6 +119,8 @@ namespace sw
          *          그것에 의존하는 쪽은 옛 헤더로 지은 채 두는데, 리로드는 의존하는 쪽까지 새 이미지에 묶어 올린다(키트 형식의 배치가 어긋난 것은 ABI 다이제스트도 못 잡는다).
          */
         [[nodiscard]] static vector<string> makeBuildArguments( const AbsolutePath& buildDir, string_view targetName );
+        /** @brief 진행 중인 빌드를 멈추고 자원을 해제합니다. */
+        void shutdown();
 
     private:
         /// @brief 빌드 시작 · 끝을 받을 핫 리로드의 빌드 감시입니다(만든 매니저가 든다). 이 파일은 `HotReload/` 라 배포가 짓지 않는다.

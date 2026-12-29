@@ -23,5 +23,6 @@ namespace sw
         static void                       drawLine( DebugDrawQueueSubsystem& self, const float3& from, const float3& to, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} ) { self.drawLine( from, to, color, durationSeconds, category ); }
         static void                       drawOrientedBox( DebugDrawQueueSubsystem& self, const float3& center, const float3& halfExtent, const quaternion& rotation, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} ) { self.drawOrientedBox( center, halfExtent, rotation, color, durationSeconds, category ); }
         static void                       applyWorldOffset( DebugDrawQueueSubsystem& self, const float3& delta ) { self.applyWorldOffset( delta ); }
+        static void                       clear( DebugDrawQueueSubsystem& self ) { self.clear(); }
     };
 } // namespace sw

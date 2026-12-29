@@ -49,5 +49,6 @@ namespace sw
         }
         static void                setLinkConditions( NetSimulationHarness& self, int32 worldIndex, const NetSimulationLinkConditions& conditions ) { self.setLinkConditions( worldIndex, conditions ); }
         static NetSimulationWorld* findClient( const NetSimulationHarness& self, int32 worldIndex ) { return self.findClient( worldIndex ); }
+        static void                step( NetSimulationHarness& self ) { self.step(); }
     };
 } // namespace sw

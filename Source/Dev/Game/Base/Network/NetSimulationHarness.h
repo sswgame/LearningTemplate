@@ -298,8 +298,6 @@ namespace sw
         /** @brief 클라이언트와 서버 월드를 모두 종료합니다. 소멸자도 이 함수를 부릅니다. */
         void shutdown();
 
-        /** @brief 고정 스텝 하나를 진행합니다. 순서는 파일 머리말과 같습니다. */
-        void step();
         void stepTicks( uint32 tickCount );
 
         /**
@@ -347,6 +345,8 @@ namespace sw
         void setLinkConditions( int32 worldIndex, const NetSimulationLinkConditions& conditions );
         /** @brief 살아 있는 클라이언트 월드입니다. 없으면 nullptr 입니다. */
         NetSimulationWorld* findClient( int32 worldIndex ) const;
+        /** @brief 고정 스텝 하나를 진행합니다. 순서는 파일 머리말과 같습니다. */
+        void step();
 
     private:
         NetSimulationDesc                      _settings;

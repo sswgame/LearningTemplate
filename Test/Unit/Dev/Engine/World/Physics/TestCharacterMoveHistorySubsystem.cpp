@@ -1,12 +1,15 @@
 // CharacterMoveHistoryTest — 캐릭터 이동 디버거의 스텝 기록(nogpu): 캐릭터마다 최근 스텝만 남고, 캐릭터가 오브젝트에서 떨어지면 그 기록을 놓는다.
 #include "pch.h"
 
+#include "Core/Math/VectorMath.h"
+
 #include "Dev/Engine/World/Physics/CharacterMoveHistorySubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/World/Physics/PhysicsBodyDesc.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -16,6 +19,7 @@ namespace sw
     struct CharacterMoveHistorySubsystemTestAccess
     {
         static void removeCharacter( CharacterMoveHistorySubsystem& self, const CharacterControllerComponent& character ) { self.removeCharacter( character ); }
+        static void record( CharacterMoveHistorySubsystem& self, const CharacterControllerComponent& character, const float3& stepVelocity, const PhysicsCharacterState3D& result ) { self.record( character, stepVelocity, result ); }
     };
 } // namespace sw
 
@@ -28,7 +32,7 @@ namespace
     /** @brief X 속도가 @p stepNumber 인 스텝 하나를 @p history 에 적습니다(순서를 X 로 읽는다). */
     void recordStep( CharacterMoveHistorySubsystem& history, const CharacterControllerComponent& character, uint32 stepNumber )
     {
-        history.record( character, float3{ static_cast<float32>( stepNumber ), 0.0f, 0.0f }, PhysicsCharacterState3D{} );
+        CharacterMoveHistorySubsystemTestAccess::record( history, character, float3{ static_cast<float32>( stepNumber ), 0.0f, 0.0f }, PhysicsCharacterState3D{} );
     }
 } // namespace
 

@@ -18,6 +18,7 @@
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Genre/Casual/PartyArena/TrampolineArenaTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestPartyGameMode )
@@ -169,7 +170,7 @@ SW_TEST_CASE( PartyGameModeTest, BotReturnsFromTheEdge )
     while ( arena.findPlayer( 0 )->_position._x < 6.5f && steps < 600 )
     {
         arena.setInput( 0, push );
-        arena.step();
+        TrampolineArenaTestAccess::step( arena );
         ++steps;
     }
     SW_REQUIRE_TRUE( arena.findPlayer( 0 )->_position._x >= 6.5f );

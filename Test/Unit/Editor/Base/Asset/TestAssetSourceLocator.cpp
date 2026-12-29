@@ -11,6 +11,7 @@
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Reference/AssetMetaTestAccess.h"
 
 namespace sw::editor
 {
@@ -74,7 +75,7 @@ SW_TEST_CASE( AssetSourceLocatorTest, BesideFileThenStoreThenError )
     SW_EXPECT_TRUE( *storePath == storeFile );
 
     const AbsolutePath lost = root.join( "Content/engine/raw/models/lost.glb" );
-    Util::write( AssetMeta::makePath( lost ), AssetMeta::makeText( "raw/engine/models/lost.glb", AssetGUID::create() ) );
+    Util::write( AssetMeta::makePath( lost ), AssetMetaTestAccess::makeText( "raw/engine/models/lost.glb", AssetGUID::create() ) );
     SW_EXPECT_FALSE( AssetSourceLocatorTestAccess::resolveInStore( lost, storeRoot ).has_value() );
 }
 
@@ -84,9 +85,9 @@ SW_TEST_CASE( AssetSourceLocatorTest, OnlyStoredSourcesWithoutAFileAreListed )
     using Util              = AssetSourceLocatorTestUtil;
     const AbsolutePath root = sw::test::makeScratchPath( "sourcelist" );
     Util::write( root.join( "beside.glb" ), "beside" );
-    Util::write( AssetMeta::makePath( root.join( "beside.glb" ) ), AssetMeta::makeText( "beside.glb", AssetGUID::create() ) );
+    Util::write( AssetMeta::makePath( root.join( "beside.glb" ) ), AssetMetaTestAccess::makeText( "beside.glb", AssetGUID::create() ) );
     Util::write( AssetMeta::makePath( root.join( "sub/stored.glb" ) ), Util::makeStoredMeta( "stored.glb" ) );
-    Util::write( AssetMeta::makePath( root.join( "lost.glb" ) ), AssetMeta::makeText( "lost.glb", AssetGUID::create() ) );
+    Util::write( AssetMeta::makePath( root.join( "lost.glb" ) ), AssetMetaTestAccess::makeText( "lost.glb", AssetGUID::create() ) );
 
     vector<AbsolutePath> sourcePaths;
     AssetSourceLocator::collectStoredSources( root, sourcePaths );

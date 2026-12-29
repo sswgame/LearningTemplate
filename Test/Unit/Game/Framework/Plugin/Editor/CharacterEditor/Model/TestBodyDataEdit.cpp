@@ -35,6 +35,12 @@ namespace sw::editor
 
 namespace sw
 {
+    /** @struct BodySurfacePickTestAccess @brief `BodySurfacePick` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BodySurfacePickTestAccess
+    {
+        static void build( vector_reference<const MeshVertex> vertices, vector_reference<const MeshMorphTarget> morphTargets, vector_reference<const float32> morphWeights, vector_reference<const MeshSkinVertex> skins, const vector<float4x4>& palettes, const float4x4& world, BodySurfacePick& outSurface, vector_reference<const uint8> vertexMasks = {} ) { BodySurfacePick::build( vertices, morphTargets, morphWeights, skins, palettes, world, outSurface, vertexMasks ); }
+    };
+
     /** @struct BodySurfaceHitTestAccess @brief `BodySurfaceHit` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct BodySurfaceHitTestAccess
     {
@@ -299,7 +305,7 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickFindsNearestSectionAndUV )
     };
 
     vector<BodySurfacePick> surfaces( 1 );
-    BodySurfacePick::build( vertices, {}, {}, {}, {}, float4x4::Identity, surfaces[0] );
+    BodySurfacePickTestAccess::build( vertices, {}, {}, {}, {}, float4x4::Identity, surfaces[0] );
     surfaces[0]._indices   = indices;
     surfaces[0]._sections = sectionList;
 
@@ -339,7 +345,7 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickFollowsPoseAndParts )
     const vector<float4x4>       palettes{ float4x4::makeTranslation( 2.0f, 0.0f, 0.0f ) };
 
     vector<BodySurfacePick> surfaces( 1 );
-    BodySurfacePick::build( vertices, {}, {}, skins, palettes, float4x4::Identity, surfaces[0] );
+    BodySurfacePickTestAccess::build( vertices, {}, {}, skins, palettes, float4x4::Identity, surfaces[0] );
     surfaces[0]._indices = indices;
 
     BodySurfaceHit hit{};
@@ -351,14 +357,14 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickFollowsPoseAndParts )
     // 정점 마스크 — 윤곽선은 긋는 정점만 옮긴다. 마스크 0 인 정점 자리는 쓰지 않는다.
     const vector<uint8> vertexMasks{ 0, 1, 0, 0 };
     BodySurfacePick     masked{};
-    BodySurfacePick::build( vertices, {}, {}, skins, palettes, float4x4::Identity, masked, vertexMasks );
+    BodySurfacePickTestAccess::build( vertices, {}, {}, skins, palettes, float4x4::Identity, masked, vertexMasks );
     SW_REQUIRE_TRUE( masked._positions.size() == 4u );
     SW_EXPECT_NEAR( 3.0f, masked._positions[1]._x, 1e-4f );
     SW_EXPECT_TRUE( MathUtil::abs( masked._positions[0]._x - 2.0f ) > 1e-4f ); // 마스크 0 인 정점은 스키닝한 자리(x 2)로 옮기지 않는다
 
     // 부품 표면 — 같은 사각형을 몸 앞(z = 1)에 단단하게 둔다.
     surfaces.emplace_back();
-    BodySurfacePick::build( vertices, {}, {}, {}, {}, float4x4::makeTranslation( 2.0f, 0.0f, 1.0f ), surfaces[1] );
+    BodySurfacePickTestAccess::build( vertices, {}, {}, {}, {}, float4x4::makeTranslation( 2.0f, 0.0f, 1.0f ), surfaces[1] );
     surfaces[1]._indices = indices;
     SW_REQUIRE_TRUE( BodySurfaceHit::pick( surfaces, float3{ 2.25f, 0.5f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
     SW_EXPECT_EQUAL( 1u, hit._surface );
@@ -394,14 +400,14 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickAppliesMorphWeights )
     const vector<uint32>          indices{ 0, 1, 2, 0, 2, 3 };
 
     vector<BodySurfacePick> surfaces( 1 );
-    BodySurfacePick::build( vertices, targets, weights, {}, {}, float4x4::Identity, surfaces[0] );
+    BodySurfacePickTestAccess::build( vertices, targets, weights, {}, {}, float4x4::Identity, surfaces[0] );
     surfaces[0]._indices = indices;
     BodySurfaceHit hit{};
     SW_EXPECT_FALSE( BodySurfaceHit::pick( surfaces, float3{ 0.5f, 0.5f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
     SW_REQUIRE_TRUE( BodySurfaceHit::pick( surfaces, float3{ 2.5f, 0.5f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
     SW_EXPECT_NEAR( 2.5f, hit._position._x, 1e-4f );
 
-    BodySurfacePick::build( vertices, targets, {}, {}, {}, float4x4::Identity, surfaces[0] ); // 가중치가 없으면 레스트 그대로
+    BodySurfacePickTestAccess::build( vertices, targets, {}, {}, {}, float4x4::Identity, surfaces[0] ); // 가중치가 없으면 레스트 그대로
     SW_EXPECT_TRUE( BodySurfaceHit::pick( surfaces, float3{ 0.5f, 0.5f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
 }
 

@@ -254,8 +254,6 @@ namespace sw
          * @details 장치 상태를 바로 본다. 키보드 포커스가 `UI` 여도 키를 받는다(바인딩 창). 개발 콘솔이 키보드를 가졌으면 키보드는 보지 않는다.
          */
         [[nodiscard]] bool tryGetFirstPressedSlot( InputKey& outSlot ) const;
-        void               onTextInput( string_view text );
-        void               onTextComposition( string_view text );
         /**
          * @brief 창이 낸 조합 · 확정 글(`NativeWindowEvent::kMessageTextInput`)을 큐에 넣습니다.
          * @details 글 이벤트의 칸보다 긴 확정 글은 글자 경계에서 나눠 넣는다(입력기는 문장을 한 번에 확정할 수 있다 - 자르면 글을 잃는다). 조합 글은 `postTextComposition` 이다.
@@ -305,8 +303,6 @@ namespace sw
          *          게임은 마우스 시점처럼 "잠긴 동안만" 하는 일을 이 값으로 가른다.
          */
         bool isMouseLockActive() const;
-        /** @brief 잠금과 커서 숨김을 지금 상태(`isMouseLockActive`)에 맞춰 OS 에 다시 적용합니다. 창 크기나 위치가 바뀌면 부릅니다. */
-        void syncMouseLock();
 
         // 6) 게임패드의 방아쇠 · 배터리 · 진동은 장치에 직접 묻는다(`getGamepad( index )->getLeftTrigger()` · `getBatteryInfo()` · `playVibration(…)`).
         /**
@@ -371,13 +367,6 @@ namespace sw
         void onNativeWindowEvent( const NativeWindowEvent& event );
         void processNativeEvent( const NativeWindowEvent& event );
         void pollPlatform();
-        /**
-         * @brief OS 접근성 단축키(Windows 고정 · 토글 · 필터 키, X11 AccessX)를 끄고 끄기 전 상태를 이 관리자에 적어 둡니다. 이미 껐으면 아무것도 하지 않습니다.
-         * @details 끄기 전 상태는 이 관리자의 칸이다(`_savedAccessibilityFlags`) — 언리얼 `FWindowsApplication` 이 시작 때의 StickyKeys 를 멤버로 들고 내릴 때 되돌리는 것과 같다.
-         */
-        void disableWindowsAccessibilityShortcuts();
-        /** @brief `disableWindowsAccessibilityShortcuts` 가 적어 둔 상태로 되돌립니다(포커스를 잃을 때와 `shutdown` 이 부른다). 끈 적이 없으면 아무것도 하지 않습니다. */
-        void restoreWindowsAccessibilityShortcuts();
 
     private:
         friend struct InputSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
@@ -610,6 +599,17 @@ namespace sw
          * @details 조합은 지금 상태 전체를 매번 다시 알린다 - 자르면 일본어 긴 변환이 위젯에서 끝이 잘려 보였다.
          */
         void postTextComposition( string_view text );
+        void onTextInput( string_view text );
+        void onTextComposition( string_view text );
+        /** @brief 잠금과 커서 숨김을 지금 상태(`isMouseLockActive`)에 맞춰 OS 에 다시 적용합니다. 창 크기나 위치가 바뀌면 부릅니다. */
+        void syncMouseLock();
+        /**
+         * @brief OS 접근성 단축키(Windows 고정 · 토글 · 필터 키, X11 AccessX)를 끄고 끄기 전 상태를 이 관리자에 적어 둡니다. 이미 껐으면 아무것도 하지 않습니다.
+         * @details 끄기 전 상태는 이 관리자의 칸이다(`_savedAccessibilityFlags`) — 언리얼 `FWindowsApplication` 이 시작 때의 StickyKeys 를 멤버로 들고 내릴 때 되돌리는 것과 같다.
+         */
+        void disableWindowsAccessibilityShortcuts();
+        /** @brief `disableWindowsAccessibilityShortcuts` 가 적어 둔 상태로 되돌립니다(포커스를 잃을 때와 `shutdown` 이 부른다). 끈 적이 없으면 아무것도 하지 않습니다. */
+        void restoreWindowsAccessibilityShortcuts();
 
     private:
         static constexpr size_t kKeyboardFocusCount = kEnumCount<InputKeyboardFocus>;

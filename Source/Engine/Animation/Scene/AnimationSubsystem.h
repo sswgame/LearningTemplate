@@ -688,9 +688,6 @@ namespace sw
         /** @brief 의존이나 리더가 바뀌었음을 알립니다. 다음 평가가 성분을 다시 만듭니다. */
         void markOrderDirty() { _bOrderDirty = SW_TRUE; }
 
-        /** @brief 한 프레임을 평가합니다(게임 스레드, 틱 뒤). LOD 판정 다음에 단계들을 순서대로 처리합니다. */
-        void evaluate( float32 deltaSeconds );
-
         // --- LOD (AnimationLOD.h) ---
         /** @brief LOD 판정을 받을 대상을 등록하고 그 구독을 돌려줍니다(유닛, 스프라이트 애니메이터). 구독이 사라지면 빠집니다. nullptr · 이미 등록했으면 빈 구독입니다. */
         [[nodiscard]] Subscription registerLODClient( IAnimationLODClient* pClient );
@@ -815,6 +812,9 @@ namespace sw
         /** @brief 필수 표 @p outSettings 를 @p assetPath 에서 읽습니다. 못 읽으면 단언하고 `Failed` 입니다(@p pWhat 은 로그에 찍는 표 이름). */
         template <typename TSettings>
         static RequiredTableState loadRequiredTable( TSettings& outSettings, const string& assetPath, const utf8* pWhat );
+
+        /** @brief 한 프레임을 평가합니다(게임 스레드, 틱 뒤). LOD 판정 다음에 단계들을 순서대로 처리합니다. */
+        void evaluate( float32 deltaSeconds );
 
     private:
         AnimationMeshList                           _skeletalMeshList;

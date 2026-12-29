@@ -349,11 +349,13 @@ namespace sw
         const void* _pContext;
         const TypeInfo* ( *_pFind )( const void* pContext, const hashed_string& name );
 
-        const TypeInfo* find( const hashed_string& name ) const { return _pFind( _pContext, name ); }
         /** @brief 두 이름이 같은 타입인지 봅니다(별칭 포함). 둘 다 찾으면 `_typeID` 로, 아니면 정규 이름(`_name`, 없으면 네임스페이스까지 적은 이름, 못 찾으면 그 이름)으로 견준다. */
         bool isSameType( const hashed_string& name, const hashed_string& target ) const;
         /** @brief 이름이 반사 구조체(내장 값 타입이 아님)면 그 타입입니다. 빈 이름 · 모르는 이름 · 원시 타입은 nullptr 입니다. */
         const TypeInfo* findStructType( const hashed_string& name ) const;
+
+    private:
+        const TypeInfo* find( const hashed_string& name ) const { return _pFind( _pContext, name ); }
     };
 
     /// @brief 등록된 타입의 정보입니다. 정규 이름, 프로퍼티, 메서드, 생성 가능 여부를 담습니다.

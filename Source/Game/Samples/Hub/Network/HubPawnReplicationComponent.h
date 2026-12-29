@@ -141,8 +141,6 @@ namespace sw
         FUNCTION( Watch = "Hub.PawnCorrections", Tooltip = "Times the server state rewound the predicted pawn" )
         uint32 getCorrectionCount() const { return _predictedPawn.getCorrectionCount(); }
 
-        /** @brief 두 상태가 같다고 볼 만큼 가까운가입니다 — 같은 몸(탈것 번호)이고 자리가 @p tolerance 안이며 이동 방식 · 걸음새가 같다. */
-        static bool isClose( const HubPawnState& left, const HubPawnState& right, float32 tolerance );
         /** @brief 자기 폰이 디딘 움직이는 바닥의 번호입니다(0 이면 없다). */
         FUNCTION( Watch = "Hub.PawnFloor", Tooltip = "Number of the moving floor the own pawn stands on (0 none)" )
         int32 getFloorNumber() const { return _floor.getNumber(); }
@@ -244,6 +242,8 @@ namespace sw
         [[nodiscard]] static HubPawnState toLocalState( const WorldOrigin& origin, const HubPawnState& state );
         /** @brief 씬의 상태를 절대 자리의 상태로 옮깁니다(몸에서 읽은 뒤). */
         [[nodiscard]] static HubPawnState toAbsoluteState( const WorldOrigin& origin, const HubPawnState& state );
+        /** @brief 두 상태가 같다고 볼 만큼 가까운가입니다 — 같은 몸(탈것 번호)이고 자리가 @p tolerance 안이며 이동 방식 · 걸음새가 같다. */
+        static bool isClose( const HubPawnState& left, const HubPawnState& right, float32 tolerance );
 
     private:
         PROPERTY( Required, Category = "Network", DisplayName = "Pawn Prefab", Tooltip = "Body spawned for each connected account (on the server) and for each other player (on a client)" )

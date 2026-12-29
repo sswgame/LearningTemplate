@@ -177,10 +177,6 @@ namespace sw
         /** @brief 미리보기 정책의 고정 스텝(`ScenePreviewPolicy::_fixedStepOverride`)을 적용합니다. */
         void applyPreviewPolicy( const ScenePreviewPolicy& policy ) override;
 
-        /**
-         * @brief 프레임 시간만큼 물리를 진행하고 이벤트를 모읍니다(나눠 주기는 `deliverFrameEvents`). 파일 머리말의 순서입니다.
-         */
-        void step( GameSeconds frameTime );
         /** @brief 3D · 2D 씬의 바디 · 캐릭터를 선으로 냅니다. */
         void drawDebug( IPhysicsDebugRenderer& renderer ) const;
 
@@ -491,6 +487,10 @@ namespace sw
         [[nodiscard]] WorkerIdleKey<ScenePhysicsSubsystem> closeReadScope( ScopedPhysicsRead scope );
         /** @brief 지금까지 바닥을 물은 수입니다(움직인 것만 묻는지 보는 테스트 · 진단). */
         const DevCounter& getFloorCheckCount() const;
+        /**
+         * @brief 프레임 시간만큼 물리를 진행하고 이벤트를 모읍니다(나눠 주기는 `deliverFrameEvents`). 파일 머리말의 순서입니다.
+         */
+        void step( GameSeconds frameTime );
 
     private:
         GameObjectManager&                 _manager;          ///< 이 서비스를 가진 매니저(이벤트의 오브젝트 id 를 푼다)

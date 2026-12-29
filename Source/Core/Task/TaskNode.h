@@ -241,7 +241,6 @@ namespace sw
         bool                                     _bClosed{ false }; ///< 이 태스크가 끝나 후속을 이미 풀었다. 더 붙일 수 없다(`tryPushBack` 이 false)
         mutable SpinLock                         _lock;
 
-        void lock() const noexcept SW_ACQUIRE_LOCK( _lock ) { _lock.lock(); }
         void unlock() const noexcept SW_RELEASE_LOCK( _lock ) { _lock.unlock(); }
 
         /**
@@ -297,6 +296,9 @@ namespace sw
 
         /** @brief 목록의 모든 참조를 놓고 비웁니다. */
         void clearAndRelease();
+
+    private:
+        void lock() const noexcept SW_ACQUIRE_LOCK( _lock ) { _lock.lock(); }
     };
 
     /**

@@ -168,9 +168,6 @@ namespace sw
 
         VoxelBlockCatalog();
 
-        /** @brief 블록을 추가하고 번호를 반환합니다. 빈 id · 같은 id 이거나 255개를 넘으면 넣지 않고 까닭을 돌려줍니다(공기 0 으로 대신하지 않는다 — 저장된 번호를 지킨다). 읽기는 그 까닭을 문맥 오류로 적는다. */
-        [[nodiscard]] expected<VoxelBlockIndex> addBlock( const VoxelBlockDef& block );
-
         /** @brief 번호로 찾습니다. 공기이거나 모르는 번호이면 nullptr 입니다. */
         const VoxelBlockDef* findBlock( VoxelBlockIndex index ) const;
         /** @brief id 로 번호를 찾습니다. 모르는 id 이면 비어 있습니다 — 공기(0)로 대신하지 않는다(공기가 맞는 자리는 부르는 쪽이 `value_or( kVoxelAirBlock )` 로 적는다). */
@@ -188,6 +185,12 @@ namespace sw
          * @return 같으면 true. 다르면 @p materialName 과 두 값을 적은 오류를 남기고 false 입니다.
          */
         [[nodiscard]] bool validateAtlasGrid( const float4& atlasGrid, string_view materialName ) const;
+
+    private:
+        friend struct VoxelBlockCatalogTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 블록을 추가하고 번호를 반환합니다. 빈 id · 같은 id 이거나 255개를 넘으면 넣지 않고 까닭을 돌려줍니다(공기 0 으로 대신하지 않는다 — 저장된 번호를 지킨다). 읽기는 그 까닭을 문맥 오류로 적는다. */
+        [[nodiscard]] expected<VoxelBlockIndex> addBlock( const VoxelBlockDef& block );
 
     private:
         static constexpr const utf8* kXMLRootName = "VoxelBlockCatalog"; ///< 루트 요소(`XMLCatalog`)

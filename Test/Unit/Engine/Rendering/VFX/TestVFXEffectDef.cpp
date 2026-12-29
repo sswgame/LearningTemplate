@@ -16,6 +16,7 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
 #include "Unit/Engine/Data/Serialization/XML/ReflectedXMLAssetTestAccess.h"
+#include "Unit/Engine/Rendering/VFX/VFXCPUSimulationTestAccess.h"
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
 
 namespace sw
@@ -165,7 +166,7 @@ SW_TEST_CASE( VFXEffectDefTest, UserValuesMultiplyTheOutput )
 {
     shared_ptr<const VFXEmitterDef> pDef = make_shared<const VFXEmitterDef>( Util::makeEmitter() );
     VFXCPUSimulation                simulation{ pDef, 7u, 1.0f };
-    simulation.step( 0.2f, nullptr );
+    VFXCPUSimulationTestAccess::step( simulation, 0.2f, nullptr );
     SW_REQUIRE_TRUE( simulation.getAliveCount() > 0u );
     vector<GPUParticle> plains;
     simulation.writeParticles( plains );

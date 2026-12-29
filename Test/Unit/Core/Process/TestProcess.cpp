@@ -8,14 +8,15 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
 #include "Core/Process/StandardInputReader.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/FormatString.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Process/ProcessTestAccess.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"
@@ -41,11 +42,6 @@ namespace sw
         static void stop( StandardInputReader& self ) { self.stop(); }
     };
 
-    /** @struct ProcessTestAccess @brief `Process` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ProcessTestAccess
-    {
-        static bool isOpenableURL( string_view url ) { return Process::isOpenableURL( url ); }
-    };
 } // namespace sw
 
 SW_TEST_FILE_BEGIN( TestProcess )
@@ -331,7 +327,7 @@ SW_TEST_CASE( ProcessTest, StandardInputPipeReachesTheChild )
     #error "Unsupported platform"
 #endif
     SW_REQUIRE_TRUE( process.writeInput( "axb\nccc\n" ) );
-    process.closeInput();
+    sw::ProcessTestAccess::closeInput( process );
     sw::string line;
     sw::string output;
     while ( process.readOutputLine( line ) )
@@ -366,12 +362,12 @@ SW_TEST_CASE( ProcessTest, WaitForAnyExitReturnsWhenAChildEnds )
     const sw::vector<const sw::Process*> processes{ &running, &ending };
     SW_EXPECT_FALSE( sw::Process::waitForAnyExit( processes, sw::Duration::zero() ) ); // 둘 다 입력을 기다린다
 
-    ending.closeInput(); // EOF 를 받은 자식만 끝난다
+    sw::ProcessTestAccess::closeInput( ending ); // EOF 를 받은 자식만 끝난다
     SW_EXPECT_TRUE( sw::Process::waitForAnyExit( processes, sw::Duration::fromSeconds( 20 ) ) );
     SW_EXPECT_TRUE( running.isRunning() );
     SW_EXPECT_TRUE( ending.waitForExit().has_value() ); // 대기가 거두지 않았다
 
-    running.closeInput();
+    sw::ProcessTestAccess::closeInput( running );
     SW_EXPECT_TRUE( running.waitForExit().has_value() );
     SW_EXPECT_TRUE( sw::Process::waitForAnyExit( processes, sw::Duration::zero() ) ); // 거둔 자식은 끝난 것이다
 }

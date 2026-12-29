@@ -24,6 +24,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Asset/Cook/DerivedDataCacheTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
+#include "Unit/Engine/Data/Serialization/Reference/AssetMetaTestAccess.h"
 
 namespace sw::editor
 {
@@ -781,7 +782,7 @@ SW_TEST_CASE( AssetImportDigestTest, ApplyLeavesOutputTablePending )
     const AbsolutePath     sourcePath = makeSourcePath( root, "game/pack/textures/a.png" );
     const AbsolutePath     metaPath   = AssetMeta::makePath( sourcePath );
     const AssetGUID        sourceGUID = AssetGUID::create();
-    const string           metaBefore = AssetMeta::makeText( "a.png", sourceGUID );
+    const string           metaBefore = AssetMetaTestAccess::makeText( "a.png", sourceGUID );
     SW_REQUIRE_TRUE( writeText( sourcePath, "a" ) );
     SW_REQUIRE_TRUE( writeText( metaPath, metaBefore ) );
     const TextureFolderImporter importer;

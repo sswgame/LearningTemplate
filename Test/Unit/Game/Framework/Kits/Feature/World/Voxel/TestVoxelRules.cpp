@@ -26,6 +26,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalogTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/World/Voxel/VoxelWorldTestAccess.h"
 
 #include <limits>
@@ -127,7 +128,7 @@ namespace
             block._bSolid  = bSolid;
             block._bOpaque    = bOpaque;
             block._bBreakable = bBreakable;
-            return _catalog.addBlock( block );
+            return VoxelBlockCatalogTestAccess::addBlock( _catalog, block );
         }
 
         void layFloor( int32 y )
@@ -406,7 +407,7 @@ SW_TEST_CASE( VoxelWorldTest, FallingBlocksSettleThroughAirAndWater )
     sandDef._id                 = hashed_string( "sand" );
     sandDef._name               = "sand";
     sandDef._bFalls             = true;
-    const VoxelBlockIndex sand  = fixture._catalog.addBlock( sandDef ).value();
+    const VoxelBlockIndex sand  = VoxelBlockCatalogTestAccess::addBlock( fixture._catalog, sandDef ).value();
     fixture.layFloor( 0 );
     SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, 5, 2, 5, fixture._water ) );
     SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, 5, 4, 5, sand ) );
@@ -737,7 +738,7 @@ SW_TEST_CASE( VoxelWorldTest, SaveSurvivesCatalogReorder )
         VoxelBlockDef block;
         block._id   = hashed_string( pID );
         block._name = pID;
-        return reordered.addBlock( block ).value();
+        return VoxelBlockCatalogTestAccess::addBlock( reordered, block ).value();
     };
     const VoxelBlockIndex sand  = addBlock( "sand" );
     const VoxelBlockIndex glass = addBlock( "glass" );
@@ -769,7 +770,7 @@ SW_TEST_CASE( VoxelWorldTest, RebindingTheCatalogKeepsTheBlocksByID )
         VoxelBlockDef block;
         block._id   = hashed_string( pID );
         block._name = pID;
-        SW_REQUIRE_TRUE( reordered.addBlock( block ).has_value() );
+        SW_REQUIRE_TRUE( VoxelBlockCatalogTestAccess::addBlock( reordered, block ).has_value() );
     }
     fixture._world.relinkCatalog( reordered );
     Archive reading( savedList.data(), savedList.size() );
@@ -788,7 +789,7 @@ SW_TEST_CASE( VoxelWorldTest, SaveWithUnknownBlockIsRefused )
     VoxelBlockDef     block;
     block._id   = hashed_string( "stone" );
     block._name = "stone";
-    SW_REQUIRE_TRUE( onlyStone.addBlock( block ).has_value() );
+    SW_REQUIRE_TRUE( VoxelBlockCatalogTestAccess::addBlock( onlyStone, block ).has_value() );
     VoxelWorld world;
     SW_REQUIRE_TRUE( world.initialize( 2, 2, onlyStone ) );
     Archive reading( savedList.data(), savedList.size() );
@@ -1541,7 +1542,7 @@ SW_TEST_CASE( VoxelLightTest, RoofedCellsDarkenAndTorchesLight )
     torch._bOpaque = false;
     torch._bSolid  = false;
     torch._light   = 14;
-    const VoxelBlockIndex torchIndex = fixture._catalog.addBlock( torch ).value();
+    const VoxelBlockIndex torchIndex = VoxelBlockCatalogTestAccess::addBlock( fixture._catalog, torch ).value();
     SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, 8, 1, 8, torchIndex ) );
     light.compute( fixture._world, 0, 0, 32, 32 );
     SW_EXPECT_EQUAL( uint8( 14 ), light.getLevel( 8, 1, 8 ) );
@@ -1564,7 +1565,7 @@ SW_TEST_CASE( VoxelSignalTest, LeverPowersWireAndStickyPistonLiftsTheBlockAbove 
         block._id     = hashed_string( pID );
         block._name   = pID;
         block._signal = role;
-        return fixture._catalog.addBlock( block ).value();
+        return VoxelBlockCatalogTestAccess::addBlock( fixture._catalog, block ).value();
     };
     const VoxelBlockIndex leverOff = addRole( "lever", VoxelSignalRole::LeverOff );
     const VoxelBlockIndex leverOn  = addRole( "lever_on", VoxelSignalRole::LeverOn );
@@ -1623,7 +1624,7 @@ SW_TEST_CASE( VoxelSignalTest, LoadedIslandCircuitRunsWithoutAnEdit )
         block._id     = hashed_string( pID );
         block._name   = pID;
         block._signal = role;
-        return fixture._catalog.addBlock( block ).value();
+        return VoxelBlockCatalogTestAccess::addBlock( fixture._catalog, block ).value();
     };
     const VoxelBlockIndex leverOn = addRole( "lever_on", VoxelSignalRole::LeverOn );
     const VoxelBlockIndex wire    = addRole( "wire", VoxelSignalRole::Wire );
@@ -1656,7 +1657,7 @@ SW_TEST_CASE( VoxelSignalTest, PistonLeavesBedrockAndWaterInPlace )
         block._id     = hashed_string( pID );
         block._name   = pID;
         block._signal = role;
-        return fixture._catalog.addBlock( block ).value();
+        return VoxelBlockCatalogTestAccess::addBlock( fixture._catalog, block ).value();
     };
     const VoxelBlockIndex leverOn  = addRole( "lever_on", VoxelSignalRole::LeverOn );
     const VoxelBlockIndex piston   = addRole( "piston", VoxelSignalRole::Piston );

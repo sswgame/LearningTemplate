@@ -38,6 +38,7 @@ namespace sw
         static int32 getReleaseCount( const CaptureFieldComponent& self ) { return self._releaseCount; }
         static int32 getOverflowCount( const CaptureFieldComponent& self ) { return self._overflowCount; }
         static int32 getHitCount( const CaptureFieldComponent& self ) { return self._hitCount; }
+        static void  step( CaptureFieldComponent& self, GameObjectManager& manager ) { self.step( manager ); }
     };
 } // namespace sw
 
@@ -126,13 +127,13 @@ SW_TEST_CASE( CaptureFieldTest, ShotIsHeldAndThrownBack )
     for ( int32 step = 0; step < 29 && CaptureFieldComponentTestAccess::getHeldCount( *pField ) == 0; ++step )
     {
         TurretComponentTestAccess::stepOnce( *pTurret );
-        pField->step( manager );
+        CaptureFieldComponentTestAccess::step( *pField, manager );
     }
     SW_REQUIRE_TRUE( CaptureFieldComponentTestAccess::getHeldCount( *pField ) == 1 );
     SW_EXPECT_EQUAL( 1, CaptureFieldComponentTestAccess::getCaptureCount( *pField ) );
     for ( int32 step = 0; step < 60; ++step )
     {
-        pField->step( manager );
+        CaptureFieldComponentTestAccess::step( *pField, manager );
     }
     SW_EXPECT_EQUAL( 1, CaptureFieldComponentTestAccess::getHeldCount( *pField ) );
     // 왜곡 세기는 쥔 수 비율이다(용량 4 중 1)
@@ -144,7 +145,7 @@ SW_TEST_CASE( CaptureFieldTest, ShotIsHeldAndThrownBack )
     SW_EXPECT_EQUAL( 1, CaptureFieldComponentTestAccess::getReleaseCount( *pField ) );
     for ( int32 step = 0; step < 60 && CaptureFieldComponentTestAccess::getHitCount( *pField ) == 0; ++step )
     {
-        pField->step( manager );
+        CaptureFieldComponentTestAccess::step( *pField, manager );
     }
     SW_EXPECT_EQUAL( 1, CaptureFieldComponentTestAccess::getHitCount( *pField ) );
 }
@@ -184,7 +185,7 @@ SW_TEST_CASE( CaptureFieldTest, BodiesExpireAndBurstOnOverflow )
     test::ReflectedFieldRead::write<Duration>( *pField, "_holdDuration", Duration::fromMilliseconds( 500 ) );
     RigidBodyComponent* const pCrate = addBody( manager, float3{ 2.0f, 0.0f, 0.0f } );
 
-    pField->step( manager );
+    CaptureFieldComponentTestAccess::step( *pField, manager );
     SW_EXPECT_EQUAL( 1, CaptureFieldComponentTestAccess::getHeldCount( *pField ) );
     SW_EXPECT_TRUE( pCrate->getBodyType() == PhysicsBodyType::Kinematic );
     // 시전자가 움직이면 궤도가 따라간다
@@ -192,12 +193,12 @@ SW_TEST_CASE( CaptureFieldTest, BodiesExpireAndBurstOnOverflow )
     pField->getOwner().getComponent<SceneComponent>()->setLocalPosition( moved );
     for ( int32 step = 0; step < 20; ++step )
     {
-        pField->step( manager );
+        CaptureFieldComponentTestAccess::step( *pField, manager );
     }
     SW_EXPECT_TRUE( float3::getDistance( pCrate->getWorldPosition(), moved ) < 1.5f );
     for ( int32 step = 0; step < 20; ++step )
     {
-        pField->step( manager );
+        CaptureFieldComponentTestAccess::step( *pField, manager );
     }
     SW_EXPECT_EQUAL( 0, CaptureFieldComponentTestAccess::getHeldCount( *pField ) );
     SW_EXPECT_TRUE( pCrate->getBodyType() == PhysicsBodyType::Dynamic );
@@ -209,7 +210,7 @@ SW_TEST_CASE( CaptureFieldTest, BodiesExpireAndBurstOnOverflow )
     RigidBodyComponent* const pFirst  = addBody( manager, float3{ 2.0f, 0.0f, 50.0f } );
     RigidBodyComponent* const pSecond = addBody( manager, float3{ -2.0f, 0.0f, 50.0f } );
 
-    pSmall->step( manager );
+    CaptureFieldComponentTestAccess::step( *pSmall, manager );
     SW_EXPECT_EQUAL( 1, CaptureFieldComponentTestAccess::getOverflowCount( *pSmall ) );
     SW_EXPECT_EQUAL( 0, CaptureFieldComponentTestAccess::getHeldCount( *pSmall ) );
     SW_EXPECT_EQUAL( 2, CaptureFieldComponentTestAccess::getReleaseCount( *pSmall ) );
@@ -224,7 +225,7 @@ SW_TEST_CASE( CaptureFieldTest, HeldBodyIDIsRecordedOnCapture )
     CaptureFieldComponent* const pField = addField( manager, float3{} );
     test::ReflectedFieldRead::edit<TagContainer>( *pField, "_bodyTags" ).addTag( "Capture.Crate"_tag );
     RigidBodyComponent* const pCrate = addBody( manager, float3{ 2.0f, 0.0f, 0.0f } );
-    pField->step( manager );
+    CaptureFieldComponentTestAccess::step( *pField, manager );
     SW_REQUIRE_TRUE( CaptureFieldComponentTestAccess::getHeldCount( *pField ) == 1 );
 
     vector<uint8>  bytes;

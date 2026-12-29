@@ -249,7 +249,6 @@ namespace sw
         [[nodiscard]] bool placePlayer( int32 player, const float3& position );
         /** @brief 프레임 시간을 고정 걸음으로 나눠 진행하고, 진행한 걸음 수를 반환합니다. 판이 도는 동안(`start` 뒤 끝나기 전)만 시간이 흐릅니다. */
         int32 update( GameSeconds frameTime );
-        void  step();
 
         /** @brief 락스텝 입력을 직렬화합니다(3 + 8 + 8 비트). */
         static void            writeInput( BitWriter& writer, const TrampolineInput& input );
@@ -300,6 +299,7 @@ namespace sw
         void               pushEvent( TrampolineEvent::Type type, int32 player, optional<int32> other, int32 value );
         /** @brief 콤보 @p combo 일 때 튀는 높이를 반환합니다. */
         float32 computeBounceHeight( int32 combo ) const;
+        void    step();
 
     private:
         PROPERTY( CustomState )

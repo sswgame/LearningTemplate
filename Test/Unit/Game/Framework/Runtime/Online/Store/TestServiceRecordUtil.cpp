@@ -1,14 +1,27 @@
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
-
-#include "Core/Registry/RegistrationList.h"
 
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/ServiceRecordTestRecord.h"
+
+namespace sw
+{
+    /** @struct ServiceRecordUtilTestAccess @brief `ServiceRecordUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServiceRecordUtilTestAccess
+    {
+        template <typename T, typename... Args>
+        static decltype( auto ) getVersion( Args&&... args )
+        {
+            return ServiceRecordUtil::getVersion<T>( std::forward<Args>( args )... );
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestServiceRecordUtil )
 using namespace sw;
@@ -48,8 +61,8 @@ SW_TYPE_VERSION_PATCH( serviceRecordTest0To1, "sw::ServiceRecordTestRecord", 0, 
  */
 SW_TEST_CASE( ServiceRecordUtilTest, VersionComesFromTheRecordType )
 {
-    SW_EXPECT_EQUAL( uint32{ 1 }, sw::ServiceRecordUtil::getVersion<sw::ServiceRecordTestRecord>() );
-    SW_EXPECT_EQUAL( uint32{ 0 }, sw::ServiceRecordUtil::getVersion<sw::ServiceRecordTestShape0>() ); // 적지 않으면 0
+    SW_EXPECT_EQUAL( uint32{ 1 }, ServiceRecordUtilTestAccess::getVersion<sw::ServiceRecordTestRecord>() );
+    SW_EXPECT_EQUAL( uint32{ 0 }, ServiceRecordUtilTestAccess::getVersion<sw::ServiceRecordTestShape0>() ); // 적지 않으면 0
 
     sw::ServiceRecordTestRecord record;
     record._health = 4.5f;
@@ -98,7 +111,7 @@ SW_TEST_CASE( ServiceRecordUtilTest, ReadValidateRefusesDurableBytes )
     SW_EXPECT_FALSE( sw::ServiceRecordUtil::encode( odd, oddEncoded ) );
     SW_EXPECT_TRUE( oddEncoded.empty() );
     sw::vector<uint8> oddBytes;
-    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &odd, *sw::ServiceRecordTestChecked::StaticType(), oddBytes, sw::SerializeWriteParams::versioned( sw::ServiceRecordUtil::getVersion<sw::ServiceRecordTestChecked>() ).withUnknown( odd._unknownProperties._values ) ) );
+    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &odd, *sw::ServiceRecordTestChecked::StaticType(), oddBytes, sw::SerializeWriteParams::versioned( ServiceRecordUtilTestAccess::getVersion<sw::ServiceRecordTestChecked>() ).withUnknown( odd._unknownProperties._values ) ) );
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
     SW_EXPECT_FALSE( sw::ServiceRecordUtil::readDurable( "test/odd", oddBytes, restored ) );
     SW_EXPECT_EQUAL( 4, restored._count );

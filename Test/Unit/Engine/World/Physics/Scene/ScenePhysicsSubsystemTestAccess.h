@@ -20,5 +20,6 @@ namespace sw
         static ScopedPhysicsRead                    openReadScope( ScenePhysicsSubsystem& self ) { return self.openReadScope(); }
         static WorkerIdleKey<ScenePhysicsSubsystem> closeReadScope( ScenePhysicsSubsystem& self, ScopedPhysicsRead scope ) { return self.closeReadScope( std::move( scope ) ); }
         static const DevCounter&                    getFloorCheckCount( const ScenePhysicsSubsystem& self ) { return self.getFloorCheckCount(); }
+        static void                                 step( ScenePhysicsSubsystem& self, GameSeconds frameTime ) { self.step( frameTime ); }
     };
 } // namespace sw

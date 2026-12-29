@@ -15,6 +15,7 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/VFX/VFXCPUSimulationTestAccess.h"
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
 
 SW_TEST_FILE_BEGIN( TestVFXModules )
@@ -58,7 +59,7 @@ namespace
             VFXCPUSimulation simulation{ make_shared<const VFXEmitterDef>( emitter ), 11u, 1.0f };
             for ( uint32 step = 0; step < stepCount; ++step )
             {
-                simulation.step( kStep, nullptr );
+                VFXCPUSimulationTestAccess::step( simulation, kStep, nullptr );
             }
             vector<GPUParticle> particles;
             simulation.writeParticles( particles );
@@ -231,7 +232,7 @@ SW_TEST_CASE( VFXModulesTest, EnvironmentPushesOnlyOptedInEmitters )
     {
         VFXCPUSimulation simulation{ make_shared<const VFXEmitterDef>( emitter ), 11u, 1.0f };
         simulation.setForceEnvironment( environment, simulationToWorld );
-        simulation.step( Util::kStep, nullptr );
+        VFXCPUSimulationTestAccess::step( simulation, Util::kStep, nullptr );
         vector<GPUParticle> particles;
         simulation.writeParticles( particles );
         return particles;

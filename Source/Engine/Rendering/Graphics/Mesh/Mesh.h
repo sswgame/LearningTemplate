@@ -226,8 +226,6 @@ namespace sw
 
         /** @brief 방향(@p direction, y 가 위, 아래 반구는 수평으로 누른다)을 위쪽 반구 팔면체 사상으로 [0, 1]² 에 폅니다. */
         [[nodiscard]] static float2 encodeHemisphereOctahedral( const float3& direction );
-        /** @brief `encodeHemisphereOctahedral` 의 역입니다(단위 벡터). */
-        [[nodiscard]] static float3 decodeHemisphereOctahedral( const float2& uv );
         /**
          * @brief 프레임 방향(물체에서 카메라 쪽)의 그림 축입니다. 오른쪽 = normalize( (0, 1, 0) × 방향 ), 위 = 방향 × 오른쪽. 방향이 거의 수직이면 오른쪽은 +X 다.
          * @details 굽기의 픽셀 (x, y) 는 중심 + 오른쪽 × sx × 반지름 + 위 × sy × 반지름(sx · sy 는 [-1, 1], y 는 위가 +)이고, 셰이더가 같은 축으로 UV 를 낸다.
@@ -294,6 +292,8 @@ namespace sw
         uint32 getMipCount() const;
         /** @brief 프레임 (@p frameX, @p frameY) 의 방향입니다(격자 꼭짓점 uv = 번호 / (N - 1)). */
         [[nodiscard]] float3 computeFrameDirection( uint32 frameX, uint32 frameY ) const;
+        /** @brief `encodeHemisphereOctahedral` 의 역입니다(단위 벡터). */
+        [[nodiscard]] static float3 decodeHemisphereOctahedral( const float2& uv );
     };
 
     /**

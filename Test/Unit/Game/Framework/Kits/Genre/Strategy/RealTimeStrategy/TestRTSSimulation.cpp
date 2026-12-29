@@ -17,6 +17,7 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulationTestAccess.h"
 #include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h"
+#include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSUnitIDTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRTSSimulation )
 
@@ -172,7 +173,7 @@ namespace
         world.forEachUnit(
             [&]( const sw::RTSUnit& unit )
         {
-            digest.add( unit._id.getPacked() );
+            digest.add( sw::RTSUnitIDTestAccess::getPacked( unit._id ) );
             digest.add( unit._position._x );
             digest.add( unit._position._z );
             digest.add( unit._hp );
@@ -188,7 +189,7 @@ namespace
         sw::RTSSimulationTestAccess::queryUnits( world, sw::float3{ kMapSize * 0.5f, 0.0f, kMapSize * 0.5f }, 10.0f, nearList );
         for ( const sw::RTSUnitID& unitID : nearList )
         {
-            digest.add( unitID.getPacked() );
+            digest.add( sw::RTSUnitIDTestAccess::getPacked( unitID ) );
         }
         return digest._value;
     }
@@ -203,7 +204,7 @@ namespace
         sw::hashed_string             _orderBuildID{};
         sw::vector<uint32>            _freeSlots{};
         sw::int2                      _cell{ -1, -1 };
-        uint64                        _idPacked{ sw::RTSUnitID::make( 0, 1 ).getPacked() };
+        uint64                        _idPacked{ sw::RTSUnitIDTestAccess::getPacked( sw::RTSUnitID::make( 0, 1 ) ) };
         uint32                        _generation{ 1 };
         float32                       _hp{ 40.0f };
         float32                       _buildProgress{ 1.0f };
@@ -495,11 +496,11 @@ SW_TEST_CASE( RTSSimulationTest, ReadStateRefusesOutOfRangeIndices )
     SW_EXPECT_TRUE( freeDead.readInto( world ) ); // 죽어 비운 슬롯은 내줄 수 있다
 
     RTSFixture idElsewhere = valid;
-    idElsewhere._idPacked  = sw::RTSUnitID::make( 3, 1 ).getPacked();
+    idElsewhere._idPacked  = sw::RTSUnitIDTestAccess::getPacked( sw::RTSUnitID::make( 3, 1 ) );
     SW_EXPECT_FALSE( idElsewhere.readInto( world ) );
 
     RTSFixture idOldGeneration = valid;
-    idOldGeneration._idPacked  = sw::RTSUnitID::make( 0, 2 ).getPacked();
+    idOldGeneration._idPacked  = sw::RTSUnitIDTestAccess::getPacked( sw::RTSUnitID::make( 0, 2 ) );
     SW_EXPECT_FALSE( idOldGeneration.readInto( world ) );
 
     SW_EXPECT_TRUE( world.findUnit( unitID ) != nullptr );

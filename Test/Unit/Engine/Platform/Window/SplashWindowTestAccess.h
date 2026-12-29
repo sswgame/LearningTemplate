@@ -16,5 +16,6 @@ namespace sw
     {
         static bool isOpen( const SplashWindow& self ) { return self._bOpen == SW_TRUE; }
         static void scaleBgraImage( const uint8* pSource, uint32 sourceWidth, uint32 sourceHeight, uint8* pOutPixel, uint32 destinationWidth, uint32 destinationHeight ) { SplashWindow::scaleBgraImage( pSource, sourceWidth, sourceHeight, pOutPixel, destinationWidth, destinationHeight ); }
+        static bool initialize( SplashWindow& self, const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height ) { return self.initialize( pTitle, pInitialStatus, width, height ); }
     };
 } // namespace sw

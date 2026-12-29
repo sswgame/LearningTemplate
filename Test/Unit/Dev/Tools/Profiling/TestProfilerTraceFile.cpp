@@ -9,10 +9,11 @@
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Engine/System/Console/DevCommandRegistrySubsystemTestAccess.h"
 
 #if !defined( SW_SHIPPING )
 
@@ -552,7 +553,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, CommandRecordingUsesTheProcessName )
     SW_REQUIRE_TRUE( pTrace != nullptr );
     sw::FrameProfilerSubsystem& profiler = sw::engine::EngineScopeUtil::getSubsystem<sw::FrameProfilerSubsystem>();
     const sw::AbsolutePath      path     = sw::test::makeScratchPath( "named.trace.json" );
-    SW_REQUIRE_TRUE( sw::DevCommandRegistrySubsystem::run( *pTrace, { "record", "3600", path.str() } ).has_value() );
+    SW_REQUIRE_TRUE( sw::DevCommandRegistrySubsystemTestAccess::run( *pTrace, { "record", "3600", path.str() } ).has_value() );
     const uint64 beginNanos = static_cast<uint64>( sw::MonotonicClock::now().count() );
     profiler.getTimeline().recordEvent( 0, beginNanos, beginNanos + 1, 0 );
     SW_REQUIRE_TRUE( sw::ProfilerTraceFile::finishRecording( profiler ) );

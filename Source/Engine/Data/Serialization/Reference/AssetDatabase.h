@@ -418,15 +418,19 @@ namespace sw
         /** @brief 원본 디스크 경로 @p sourcePath 의 서술 디스크 경로(`<경로>.meta`)입니다 — 글로 잇고 다시 올리지 않는다(`AbsolutePath::appendSuffix`). */
         [[nodiscard]] static AbsolutePath makePath( const AbsolutePath& sourcePath ) { return sourcePath.appendSuffix( kExtension ); }
         [[nodiscard]] static DiskPath     makePath( const DiskPath& sourcePath ) { return sourcePath.appendSuffix( kExtension ); }
+        /** @brief 디스크의 원본 @p sourcePath 곁에 @p guid · @p overrides · @p materialRemaps 의 서술을 씁니다 — 새 서술을 쓰는 곳은 이 함수 하나다. 지면 오류를 남기고 false 입니다. */
+        [[nodiscard]] static bool saveSidecar( const AbsolutePath& sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& overrides = {},
+                                               const vector<AssetMaterialRemap>& materialRemaps = {} );
+
+    private:
+        friend struct AssetMetaTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 곁의 원본 @p sourcePath 에 @p guid 를 주는 서술 글입니다. 임포트 예외 @p overrides · 산출물 표 @p outputs · 머티리얼 리맵 @p materialRemaps 을 함께 든다.
          * @details 복사는 예외 · 리맵을 지키고 표는 비운다 — 복사본의 산출물은 새 원본 GUID 로 다시 임포트한다(같은 GUID 두 벌이 되지 않게). 옮기기는 `renameSource` 다.
          */
         static string makeText( string_view sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& overrides = {}, const vector<AssetImportOutput>& outputs = {},
                                 const vector<AssetMaterialRemap>& materialRemaps = {} );
-        /** @brief 디스크의 원본 @p sourcePath 곁에 @p guid · @p overrides · @p materialRemaps 의 서술을 씁니다 — 새 서술을 쓰는 곳은 이 함수 하나다. 지면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool saveSidecar( const AbsolutePath& sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& overrides = {},
-                                               const vector<AssetMaterialRemap>& materialRemaps = {} );
     };
 
     /** @brief 색인을 짓다 만난 결함의 종류입니다. 글(`getEnumText`)은 `AssetIdentityIssue::toString` 의 형식 글이고, 둘째 `%#` 는 겹친 GUID 만 씁니다. */

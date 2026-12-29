@@ -177,8 +177,6 @@ namespace sw::editor
          */
         void collectDisplayPaths( vector<string>& outPaths ) const;
 
-        /** @brief 트리의 파일로 아는 에셋 id 이면 그 줄, 아니면 nullptr 입니다. */
-        [[nodiscard]] const EditorAssetEntry* find( string_view assetID ) const;
         /** @brief 한 번이라도 결과를 넣었으면 true 입니다. */
         bool isReady() const { return _bReady == SW_TRUE; }
 
@@ -209,6 +207,8 @@ namespace sw::editor
         [[nodiscard]] optional<string> findPath( const AssetGUID& guid ) const;
         /** @brief 에셋 id @p assetID 의 GUID 입니다. 정체성이 없으면 없음입니다. */
         [[nodiscard]] optional<AssetGUID> findGUID( string_view assetID ) const;
+        /** @brief 트리의 파일로 아는 에셋 id 이면 그 줄, 아니면 nullptr 입니다. */
+        [[nodiscard]] const EditorAssetEntry* find( string_view assetID ) const;
 
     private:
         EditorAssetIndexData   _data;

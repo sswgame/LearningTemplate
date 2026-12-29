@@ -17,6 +17,7 @@ namespace sw
     struct GBufferLayoutTestAccess
     {
         static const utf8* getShadingModelName( optional<ShadingModelID> id ) { return GBufferLayout::getShadingModelName( std::move( id ) ); }
+        static optional<ShadingModelID> decodeShadingModel( float32 encoded ) { return GBufferLayout::decodeShadingModel( encoded ); }
     };
 } // namespace sw
 
@@ -96,12 +97,12 @@ SW_TEST_CASE( GBufferLayoutTest, ShadingModelRoundTripsThroughUnorm8 )
         {
             const float32 encoded   = shadermath::ShadingMath::encodeShadingModel( static_cast<uint32>( shadingModelID ), channels );
             const float32 quantized = static_cast<float32>( MathUtil::roundToInt<uint32>( encoded * 255.0f ) ) / 255.0f; // RGBA8 에 적고 읽은 값
-            SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( quantized ) == shadingModelID );
+            SW_EXPECT_TRUE( GBufferLayoutTestAccess::decodeShadingModel( quantized ) == shadingModelID );
             SW_EXPECT_EQUAL( channels & 0xFu, shadermath::ShadingMath::decodeLightingChannels( quantized ) );
         }
     }
-    SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( 0.0f ) == ShadingModelID::None );
-    SW_EXPECT_FALSE( GBufferLayout::decodeShadingModel( 1.0f ).has_value() );
+    SW_EXPECT_TRUE( GBufferLayoutTestAccess::decodeShadingModel( 0.0f ) == ShadingModelID::None );
+    SW_EXPECT_FALSE( GBufferLayoutTestAccess::decodeShadingModel( 1.0f ).has_value() );
     SW_EXPECT_TRUE( string_view( GBufferLayoutTestAccess::getShadingModelName( nullopt ) ) == "Shading model: (out of table)" );
 }
 
