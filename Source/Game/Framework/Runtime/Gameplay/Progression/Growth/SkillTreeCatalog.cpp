@@ -132,17 +132,6 @@ namespace sw
                 bTreeValid = false;
                 continue;
             }
-            const XMLNode statNode = node.findChild( "Stats" );
-            if ( statNode && skill._statsPerRank.readAttributes( statNode, context ) == false )
-            {
-                bTreeValid = false;
-                continue;
-            }
-            if ( GameDataXML::readChildrenInto( node, "Evolve", context, skill._evolutions ) == false )
-            {
-                bTreeValid = false;
-                continue;
-            }
             for ( const EvolutionDef& evolution : skill._evolutions )
             {
                 // 스킬에는 호감 · 시간대 · 장소 · 교환을 주는 곳이 없고, 어빌리티가 없는 스킬은 바꿀 것이 없다.

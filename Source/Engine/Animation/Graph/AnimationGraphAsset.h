@@ -176,7 +176,7 @@ namespace sw
         hashed_string _weightParameter; /**< 섞기 가중치 파라미터 이름(`AnimationParameterSet`)입니다. */
         PROPERTY( Name = "mirror_axis" )
         AnimationMirrorAxis _mirrorAxis{ AnimationMirrorAxis::None }; /**< `Mirror` 가 뒤집는 축입니다. */
-        PROPERTY( ChildElement, ItemElement = "section", Name = "sections" )
+        PROPERTY( ItemElement = "section", Name = "sections" )
         vector<AnimationMontageSection> _sections; /**< `Montage` 의 섹션입니다(XML `<sections>`, 적은 순서 = 시작 시각 순서). */
     };
 

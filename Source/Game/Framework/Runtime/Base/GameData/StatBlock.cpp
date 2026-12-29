@@ -130,23 +130,14 @@ namespace sw
     {
         if ( rank <= 0 )
             return;
-        outStats.merge( _base );
-        outStats.merge( _perRank, static_cast<float32>( rank - 1 ) );
+        outStats.merge( _stats );
+        outStats.merge( _statsPerRank, static_cast<float32>( rank - 1 ) );
     }
 
-    bool RankStatBlock::readChildren( const XMLNode& node, ValidationContext& context )
+    bool RankStatBlock::validateStatNames( vector_reference<const utf8* const> names, const utf8* pOwnerName, ValidationContext& context ) const
     {
-        const XMLNode baseNode  = node.findChild( "Stats" );
-        const XMLNode rankNode  = node.findChild( "PerRank" );
-        const bool    bBaseRead = baseNode.isValid() == false || _base.readAttributes( baseNode, context );
-        const bool    bRankRead = rankNode.isValid() == false || _perRank.readAttributes( rankNode, context );
-        return bBaseRead && bRankRead;
-    }
-
-    bool RankStatBlock::validateNames( vector_reference<const utf8* const> names, const utf8* pOwnerName, ValidationContext& context ) const
-    {
-        const bool bBaseKnown = _base.validateNames( names, pOwnerName, context );
-        const bool bRankKnown = _perRank.validateNames( names, pOwnerName, context );
+        const bool bBaseKnown = _stats.validateNames( names, pOwnerName, context );
+        const bool bRankKnown = _statsPerRank.validateNames( names, pOwnerName, context );
         return bBaseKnown && bRankKnown;
     }
 

@@ -1,7 +1,7 @@
 /**
  * @file SkillTreeEditModel.h
  * @brief 스킬 트리 카탈로그(`*.skilltrees.xml`)의 편집 모델 — 트리마다의 스킬과 선행 조건(스킬 · 랭크), 비용 · 레벨 · 층 칸. ImGui 를 모릅니다.
- * @details 값은 런타임(`SkillTreeCatalog`)이 읽은 것이다. 선행 글(`requires="basic:2,stance"`)도 런타임이 푼 목록에서 다시 지어 랭크를 지킨다.
+ * @details 값은 런타임(`SkillTreeCatalog`)이 읽은 것이다. 선행은 스킬의 자식 원소(`<Require skillID="basic" rank="2"/>`)라 하나씩 더하고 고치고 뺀다.
  *          순환 · 닿을 수 없는 랭크 · 없는 선행의 판정은 로더(`SkillTreeDef::collectUnlearnableSkills`)의 것이고 기반(`CatalogDomainEditModel`)이 그런 편집을 넣지 않는다.
  *          스킬 id 를 바꾸는 명령은 없다: 세이브(`SkillRank::_id`)와 게임 코드 · 다른 카탈로그가 id 로 스킬을 가리켜 이 파일만 고치면 끊긴다.
  */
@@ -21,6 +21,7 @@ namespace sw::editor
     {
         uint32 _skill{ 0 }; ///< 같은 트리의 `_skills` 번호
         int32  _rank{ 1 };
+        int32  _element{ 0 }; ///< `<Require>` 원소 번호
     };
 
     /** @brief 스킬 하나가 요구하는 선행 하나를 가리킵니다(`SkillTreeEditModel::removeRequirements`). */
@@ -87,12 +88,6 @@ namespace sw::editor
 
     private:
         void rebuildRows() override;
-        /** @brief 선행 목록을 원문의 글(`basic:2,stance`)로 짓습니다. 랭크 1 은 적지 않는다. */
-        static string makeRequirementText( const SkillTreeRow& tree, const vector<SkillRequirementRow>& requirements );
-        /** @brief 스킬의 선행 목록을 통째로 적습니다. 비면 칸을 뺀다. */
-        [[nodiscard]] bool setRequirements( uint32 tree, uint32 skill, const vector<SkillRequirementRow>& requirements );
-        /** @brief 선행 @p links 와 원소 @p removedElements 를 한 단계로 뺍니다. */
-        [[nodiscard]] bool removeLinksAndElements( uint32 tree, const vector<SkillRequirementLink>& links, vector<int32> removedElements );
 
     private:
         vector<SkillTreeRow> _trees; ///< 트리(문서 순서)

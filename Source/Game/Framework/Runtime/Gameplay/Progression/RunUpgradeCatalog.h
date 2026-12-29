@@ -1,8 +1,8 @@
 /**
  * @file RunUpgradeCatalog.h
  * @brief 한 판의 선택지(축복 · 합동 축복 · 저주 · 무기 · 패시브 · 무기 진화 · 난이도 조건 · 영구 강화)와 고른 상태(`RunBuild`)입니다. 갈림길은 `RunMap` 이 맡는다.
- * @details 선택지는 모두 "선행(`requires`), 최대 단계, 가중치, 랭크 1 의 값(`<Stats>`)과 랭크당 더하는 값(`<PerRank>`)" 한 형식이다(Hades 의 Boon · Duo Boon · Pact of Punishment,
- *          Vampire Survivors 의 무기 · 패시브 · 진화를 데이터 한 벌로 쓴다). 저주는 값에 음수 대가를 함께 적은 축복이고, 합동 축복은 두 계열을 `requires` 에 적은 축복이다.
+ * @details 선택지는 모두 "선행(`<Require>`), 최대 단계, 가중치, 랭크 1 의 값(`<Stats>`)과 랭크당 더하는 값(`<PerRank>`)" 한 형식이다(Hades 의 Boon · Duo Boon · Pact of Punishment,
+ *          Vampire Survivors 의 무기 · 패시브 · 진화를 데이터 한 벌로 쓴다). 저주는 값에 음수 대가를 함께 적은 축복이고, 합동 축복은 두 계열을 `<Require>` 에 적은 축복이다.
  *          죽음 뒤에 이어지는 대사(`<Line>`)는 적은 순서대로 죽을 때마다 한 줄씩 나오고 마지막 줄이 남는다.
  */
 #pragma once
@@ -43,9 +43,9 @@ namespace sw
         Keepsake,  ///< 판 앞에 하나 거는 인연 장신구(지니고 끝낸 판마다 랭크가 오른다)
     };
 
-    /** @brief 선택지 하나입니다. */
+    /** @brief 선택지 하나입니다. 랭크마다의 값(`<Stats>` · `<PerRank>`)은 기반이 든다. */
     REFLECT()
-    struct SW_GAME_API RunUpgradeDef
+    struct SW_GAME_API RunUpgradeDef : public RankStatBlock
     {
         REFLECT_BODY();
 
@@ -61,14 +61,14 @@ namespace sw
         hashed_string _behavior{}; ///< 무기의 행동 이름(서바이버 시뮬레이션이 읽는다)
         PROPERTY()
         hashed_string _replaces{}; ///< 진화가 대신하는 선택지
-        PROPERTY( Name = "requires" )
-        vector<SkillRank> _requirements{}; ///< `requires="whip:8,area:1"`(랭크를 빼면 1). 영구 강화의 id 를 적으면 산 랭크를 본다(`RunBuild::isAvailable` 의 영구 강화 벌)
+        PROPERTY( XMLForm = Repeated, Name = "Require" )
+        vector<SkillRank> _requirements{}; ///< 자식 `<Require id="whip" rank="8"/>`(랭크를 빼면 1). 영구 강화의 id 를 적으면 산 랭크를 본다(`RunBuild::isAvailable` 의 영구 강화 벌)
         PROPERTY( Name = "excludes" )
         vector<hashed_string> _excludes{}; ///< 하나라도 가졌으면 나오지 않는다
         PROPERTY( Name = "tags" )
         vector<hashed_string> _tags{}; ///< `<TagSet>` 이 세는 태그. 판 안에서 고르는 종류만 적는다
-        PROPERTY( Name = "tagBonus" )
-        vector<SkillRank> _tagBonuses{}; ///< `tagBonus="iron:2"` — 고르면 그 태그의 개수에 더하는 덧수(수를 빼면 1). `tags` 에 적지 않은 태그도 된다
+        PROPERTY( XMLForm = Repeated, Name = "TagBonus" )
+        vector<SkillRank> _tagBonuses{}; ///< 자식 `<TagBonus id="iron" rank="2"/>` — 고르면 그 태그의 개수에 더하는 덧수(수를 빼면 1). `tags` 에 적지 않은 태그도 된다
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
         PROPERTY( Name = "maxRank", Min = 1 )
@@ -78,12 +78,11 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _heat{ 0 }; ///< 난이도 조건 랭크마다의 열기
         PROPERTY( Name = "curseRooms", Min = 0 )
-        int32     _curseRooms{ 0 }; ///< 0 보다 크면 그 방 수만큼 `<Curse>` 값만 걸리고, 지나면 `<Stats>` 값이 된다(Hades 의 Chaos 축복)
-        StatBlock _curseStats{};    ///< `<Curse>`
+        int32 _curseRooms{ 0 }; ///< 0 보다 크면 그 방 수만큼 `<Curse>` 값만 걸리고, 지나면 `<Stats>` 값이 된다(Hades 의 Chaos 축복)
+        PROPERTY( Name = "Curse" )
+        StatBlock _curseStats{};
 
-        RankStatBlock _stats{}; ///< `<Stats>` · `<PerRank>`
-
-        /** @brief 태그 @p tag 의 개수에 이 선택지가 보태는 수입니다(`tags` 에 있으면 1, 거기에 `tagBonus` 의 덧수). */
+        /** @brief 태그 @p tag 의 개수에 이 선택지가 보태는 수입니다(`tags` 에 있으면 1, 거기에 `<TagBonus>` 의 덧수). */
         int32 countTag( const hashed_string& tag ) const;
     };
 

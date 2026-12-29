@@ -246,7 +246,7 @@ namespace sw
         uint8 _bLooseNumber : 1;
         /** @brief 선언하지 않은 이름의 속성을 모두 받는 목록 칸(`ExtraAttributeList<T>`)입니다. 형식에서 온 사실이다(애노테이션 줄이 아니다). */
         uint8 _bExtraAttributes : 1;
-        /** @brief XML 자식 원소로 적는 구조체 · 목록 칸입니다(PROPERTY(ChildElement)). */
+        /** @brief 글 · 수 목록이나 칸이 하나인 구조체를 XML 자식 원소로 적습니다(PROPERTY(ChildElement)). 칸이 둘 이상인 구조체는 표시 없이 자식 원소다. */
         uint8 _bChildElement : 1;
         /** @brief 반드시 적고 원소가 하나 이상이어야 하는 목록입니다(PROPERTY(NonEmpty)). `_bRequired` 도 켜진다(`DeclarationValidator::applyNonEmpty`). */
         uint8 _bNonEmpty : 1;

@@ -85,7 +85,7 @@ namespace sw
             return isFieldName( *TDef::StaticType(), pName );
         }
         /**
-         * @brief 원소 @p node 의 자식 원소가 모두 @p typeInfo 의 자식 원소 칸(`PROPERTY( ChildElement )` · `PROPERTY( XMLForm = Repeated )`) 이름인지 봅니다. 모르는 자식은 오류(`Xml.UnknownElement`)이고 false 입니다.
+         * @brief 원소 @p node 의 자식 원소가 모두 @p typeInfo 의 자식 원소 칸(칸이 둘 이상인 구조체 · 그 목록, `PROPERTY( ChildElement )` · `PROPERTY( XMLForm = Repeated )`) 이름인지 봅니다. 모르는 자식은 오류(`Xml.UnknownElement`)이고 false 입니다.
          * @details 자식 원소 칸이 있는 형식은 칸 읽기가 이것을 부른다. 없는 형식의 원소가 자식을 받지 않는다고 볼 때만 따로 부른다.
          *          함께 읽는 다른 스키마(`AcceptAttributeFunction`)는 속성 이름만 답하므로 받지 않는다 — 속성 칸을 자식 원소로 적은 오타(`<stiffness>`)가 통과한다.
          */
@@ -172,10 +172,11 @@ namespace sw
          *          적지 않은 칸은 형식의 기본값(@p pDefaults, 타입 지정 버전은 `TDef{}`)으로 되돌린다. 미리 채운 값이나 앞서 읽은 값 위에 읽어도 옛 값이 남지 않는다
          *          (언리얼 CDO · 유니티 필드 초기값과 같은 뜻, XMLSerializer · JSONSerializer 의 `applyPropertyDefault` 와 같은 규칙). 표시 없는 컨테이너 칸은 되돌리지 않는다.
          *          적지 않은 칸이 지금 값을 지켜야 하면(물려받기 · 부르는 쪽이 정한 기본값) `overlayProperties` 다.
-         *          목록 칸은 속성 하나에 낱말을 잇는다: 구조체 원소는 `:` 로 칸을 가르고(`archer:2`), 벡터 원소는 성분 수만큼이 하나고(`0,0 1,0`), 고정 배열은 칸 수가 맞아야 한다.
+         *          목록 칸은 속성 하나에 낱말을 잇는다: 벡터 원소는 성분 수만큼이 하나고(`0,0 1,0`), 고정 배열은 칸 수가 맞아야 한다.
          *          칸이 하나뿐인 구조체 값(`TagContainer` · `LedgerAssetID`)은 그 칸의 글로 읽는다(`Required` 면 빈 글은 오류).`PROPERTY( Required )` 칸이 빠지면 오류다. 모르는 속성 · 읽지 못한 값 · `Min`/`Max` 밖 값도 이름과 함께 오류다.
          *          읽는 코드가 리터럴로 기본값을 채우거나 범위를 조용히 자르지 않게 하는 창구다(언리얼 DataTable 행 구조체 · Godot Resource 의 export 칸 자리).
-         *          자식 원소는 `PROPERTY( ChildElement )`(구조체 하나 `<source …/>`, 감싼 목록 `<nodes><node …/></nodes>` — 줄 이름은 `ItemElement`) · `PROPERTY( XMLForm = Repeated )`(부모 아래 되풀이) 칸이 받는다.
+         *          칸이 둘 이상인 구조체와 그 목록 · optional 은 자식 원소다(구조체 하나 `<source …/>`, 감싼 목록 `<nodes><node …/></nodes>` — 줄 이름은 `ItemElement`). 감싸지 않고 부모 아래 되풀이하는 목록은 `PROPERTY( XMLForm = Repeated )`,
+         *          글 · 수 목록이나 칸이 하나인 구조체를 원소로 적는 것은 `PROPERTY( ChildElement )` 다.
          *          줄이 구조체면 이 규칙으로 다시 읽고, 아니면 줄의 글 하나가 원소다. 칸이 하나뿐인 구조체 줄은 글로도 적는다(`<Frame>0.1,0.2</Frame>`). 모르는 자식 · 두 번 적은 감싼 원소는 오류고, 빈 단일 원소는 안 적은 것이다.
          *          공용 머리(`isCommonHeaderName`)도 받는다.
          *          원소의 본문 글은 `PROPERTY( XMLForm = Text )` 칸이 받는다(`<layer name="cost">1 2 3</layer>` — 목록이면 속성 글 목록과 같은 구분자, 빈 본문은 안 적은 것).
@@ -267,7 +268,7 @@ namespace sw
          * @brief `readProperties` 의 짝입니다 — @p pInstance 의 칸을 같은 이름 규칙(앞의 `_` · 불리언 `b` 를 뗀다)의 속성으로 @p node 에 씁니다.
          * @details 필수 칸(`Required`)은 늘 쓰고, 나머지는 @p pDefaults(같은 타입의 기본 인스턴스)와 글이 다를 때만 쓴다 — 손으로 쓴 파일처럼 기본값을 생략한다.
          *          @p pDefaults 가 없으면 모든 칸을 쓴다(`writeEveryField`).
-         *          자식 원소 칸은 자식 원소로, 표시 없는 목록 칸은 속성 하나의 글로(`readProperties` 가 읽는 꼴) 쓴다. optional 칸은 값이 있을 때만 쓴다.
+         *          자식 원소 칸은 자식 원소로, 글 · 수 목록 칸은 속성 하나의 글로(`readProperties` 가 읽는 꼴) 쓴다. optional 칸은 값이 있을 때만 쓴다.
          *          열린 이름 목록(`ExtraAttributeList`)은 원소마다 제 이름의 속성으로 쓴다.
          */
         static void writeProperties( const XMLNode& node, const void* pInstance, const void* pDefaults, const TypeInfo& typeInfo );

@@ -21,7 +21,9 @@
 		<Stats magnet="0.5"/>
 		<PerRank magnet="0.5"/>
 	</Upgrade>
-	<Upgrade id="star_knives" name="별자리 단검" type="Evolution" behavior="nearest" requires="knife:5,whetstone:1" replaces="knife">
+	<Upgrade id="star_knives" name="별자리 단검" type="Evolution" behavior="nearest" replaces="knife">
+		<Require id="knife" rank="5"/>
+		<Require id="whetstone" rank="1"/>
 		<Stats damage="30" cooldown="0.3" range="6" count="8"/>
 	</Upgrade>
 	<Upgrade id="tide_blessing" name="밀물의 축복" family="tide" maxRank="3">
@@ -32,7 +34,9 @@
 		<Stats might="0.1" maxHP="10"/>
 		<PerRank might="0.05" maxHP="5"/>
 	</Upgrade>
-	<Upgrade id="steam_pact" name="김 서린 맹약(합동)" requires="tide_blessing:1,ember_blessing:1">
+	<Upgrade id="steam_pact" name="김 서린 맹약(합동)">
+		<Require id="tide_blessing" rank="1"/>
+		<Require id="ember_blessing" rank="1"/>
 		<Stats might="0.25" haste="0.15"/>
 	</Upgrade>
 	<Upgrade id="starless_gift" name="별 없는 선물" curseRooms="2">

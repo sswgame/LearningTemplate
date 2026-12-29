@@ -26,7 +26,7 @@ namespace
                                          "  <!-- 전선 -->\n"
                                          "  <Site id=\"home\" x=\"0\" type=\"Village\" owner=\"0\"/>\n"
                                          "  <Site id=\"outpost\" x=\"16\" type=\"Outpost\" captureRadius=\"5\"/>\n"
-                                         "  <Site id=\"keep\" x=\"34\" type=\"Fortress\" owner=\"1\" gate=\"40\" garrison=\"raider:2\"/>\n"
+                                         "  <Site id=\"keep\" x=\"34\" type=\"Fortress\" owner=\"1\" gate=\"40\"><Garrison unitID=\"raider\" count=\"2\"/></Site>\n"
                                          "</ConquestCatalog>\n";
 
     constexpr float32 kTolerance = MathUtil::kLooseEpsilon;

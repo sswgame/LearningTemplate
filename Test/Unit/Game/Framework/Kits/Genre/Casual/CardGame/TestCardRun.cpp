@@ -15,13 +15,13 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kRunCatalogXML = R"(<CardBattleCatalog>
-        <Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
-        <Card id="guard" name="Guard" cost="1" effects="Block:5"/>
-        <Card id="beast" name="Beast" cost="0" tribute="1" effects="Damage:20"/>
+        <Card id="strike" name="Strike" cost="1"><Effect type="Damage" amount="6"/></Card>
+        <Card id="guard" name="Guard" cost="1"><Effect type="Block" amount="5"/></Card>
+        <Card id="beast" name="Beast" cost="0" tribute="1"><Effect type="Damage" amount="20"/></Card>
         <Deck id="pair" cards="strike,guard"/>
         <Deck id="trio" cards="strike,strike,beast"/>
-        <Enemy id="dummy" name="Dummy" hp="6" intents="Damage:4"/>
-        <Enemy id="wall" name="Wall" hp="50" intents="Damage:4"/>
+        <Enemy id="dummy" name="Dummy" hp="6"><Intent type="Damage" amount="4"/></Enemy>
+        <Enemy id="wall" name="Wall" hp="50"><Intent type="Damage" amount="4"/></Enemy>
         <Run id="line" deck="pair" maxHP="30" restHeal="10" floors="4" columns="1" paths="1" rewards="strike" secret="beast">
             <Node type="Battle"/>
             <Floor index="1" type="Altar"/>
@@ -130,7 +130,7 @@ SW_TEST_CASE( CardRunTest, NodeTypesComeFromTheRunData )
 {
     CardBattleCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CardBattleCatalog>
-        <Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
+        <Card id="strike" name="Strike" cost="1"><Effect type="Damage" amount="6"/></Card>
         <Deck id="pair" cards="strike"/>
         <Run id="camp" deck="pair" maxHP="30" floors="2" restType="Camp" altarType="Forge">
             <Node type="Camp"/>
@@ -153,7 +153,7 @@ SW_TEST_CASE( CardRunTest, NodeTypesComeFromTheRunData )
     CardBattleCatalog broken;
     SW_EXPECT_LOG( "CardRun.NodeWithoutEncounter" );
     SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<CardBattleCatalog>
-        <Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
+        <Card id="strike" name="Strike" cost="1"><Effect type="Damage" amount="6"/></Card>
         <Deck id="pair" cards="strike"/>
         <Run id="camp" deck="pair" maxHP="30" floors="2">
             <Node type="Rest"/>

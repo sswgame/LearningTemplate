@@ -33,7 +33,7 @@ namespace sw
         Research, ///< 건물이 연구하는 업그레이드 · 시대 발전이다. 판에 놓이지 않고 끝나면 플레이어에게 남는다
     };
 
-    /** @brief 값 한 줄(`cost="Minerals:400,Gas:100"` 의 한 항목)입니다. 자원 id 는 `<Rules resources="…">` 가 선언한 지갑 통화입니다. */
+    /** @brief 값 한 줄(`<Cost resource="Minerals" amount="400"/>`)입니다. 자원 id 는 `<Rules resources="…">` 가 선언한 지갑 통화입니다. */
     REFLECT()
     struct RTSResourceAmount
     {
@@ -87,7 +87,7 @@ namespace sw
         Duration _cooldown{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.1, Units = s )
         Duration _gatherTime{ Duration::fromSeconds( 2.8 ) };
-        PROPERTY( Name = "cost" )
+        PROPERTY( XMLForm = Repeated, Name = "Cost" )
         vector<RTSResourceAmount> _costs{}; ///< 비면 공짜다
         PROPERTY( Name = "supply", Min = 0 )
         int32 _supplyCost{ 0 };

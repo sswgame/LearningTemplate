@@ -26,9 +26,9 @@ namespace
                                       "  <Tree id=\"combat\">\n"
                                       "    <!-- 기본기 -->\n"
                                       "    <Skill id=\"basic\" maxRank=\"3\"/>\n"
-                                      "    <Skill id=\"power\" name=\"Power\" requires=\"basic:2,stance\" cost=\"2\" level=\"4\" spent=\"3\" group=\"path\" ability=\"GA_Power\"><Stats attack=\"5\"/></Skill>\n"
+                                      "    <Skill id=\"power\" name=\"Power\" cost=\"2\" level=\"4\" spent=\"3\" group=\"path\" ability=\"GA_Power\"><Require skillID=\"basic\" rank=\"2\"/><Require skillID=\"stance\"/><Stats attack=\"5\"/></Skill>\n"
                                       "    <Skill id=\"stance\"/>\n"
-                                      "    <Skill id=\"burst\" requires=\"power\"/>\n"
+                                      "    <Skill id=\"burst\"><Require skillID=\"power\"/></Skill>\n"
                                       "  </Tree>\n"
                                       "  <Tree id=\"craft\">\n"
                                       "    <Skill id=\"forge\"/>\n"
@@ -85,7 +85,8 @@ SW_TEST_CASE( SkillTreeEditModelTest, RequirementsRoundTrip )
     SW_REQUIRE_TRUE( model.addRequirement( kCombat, kBurst, kBasic ) );
     SW_REQUIRE_TRUE( model.setRequirementRank( kCombat, kBurst, kBasic, 3 ) );
     SW_EXPECT_FALSE( model.setRequirementRank( kCombat, kBurst, kBasic, 3 ) );
-    SW_EXPECT_TRUE( model.getDocument().getText().find( "requires=\"power,basic:3\"" ) != string::npos );
+    SW_EXPECT_TRUE( model.getDocument().getText().find( "<Require skillID=\"power\"/>" ) != string::npos );
+    SW_EXPECT_TRUE( model.getDocument().getText().find( "<Require skillID=\"basic\" rank=\"3\"" ) != string::npos );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "<!-- 기본기 -->" ) != string::npos );
 
     SkillTreeCatalog reloaded;
@@ -98,9 +99,11 @@ SW_TEST_CASE( SkillTreeEditModelTest, RequirementsRoundTrip )
     SW_EXPECT_EQUAL( 3, pBurst->_requirements[1]._rank );
 
     SW_REQUIRE_TRUE( model.removeRequirements( kCombat, { SkillRequirementLink{ kBurst, kPower } } ) );
-    SW_EXPECT_TRUE( model.getDocument().getText().find( "requires=\"basic:3\"" ) != string::npos );
+    SW_EXPECT_TRUE( model.getDocument().getText().find( "<Require skillID=\"power\"/>" ) == string::npos );
+    SW_REQUIRE_EQUAL( size_t( 1 ), model.findSkill( kCombat, kBurst )->_requirements.size() );
+    SW_EXPECT_EQUAL( 3, model.findSkill( kCombat, kBurst )->_requirements[0]._rank );
     SW_REQUIRE_TRUE( model.removeRequirements( kCombat, { SkillRequirementLink{ kBurst, kBasic } } ) );
-    SW_EXPECT_TRUE( model.getDocument().getText().find( "<Skill id=\"burst\"/>" ) != string::npos ); // 선행이 없으면 칸을 남기지 않는다
+    SW_EXPECT_TRUE( model.findSkill( kCombat, kBurst )->_requirements.empty() );
 
     for ( int32 step = 0; step < 4; ++step )
     {
@@ -137,13 +140,14 @@ SW_TEST_CASE( SkillTreeEditModelTest, RemovingASkillTakesItsRequirementsInOneSte
 
     SW_REQUIRE_TRUE( model.removeSkills( kCombat, { kStance } ) );
     SW_REQUIRE_EQUAL( size_t( 3 ), model.getTreeRows()[kCombat]._skills.size() );
-    SW_EXPECT_TRUE( model.getDocument().getText().find( "requires=\"basic:2\"" ) != string::npos );
+    SW_EXPECT_TRUE( model.getDocument().getText().find( "<Require skillID=\"basic\" rank=\"2\"/>" ) != string::npos );
+    SW_EXPECT_TRUE( model.getDocument().getText().find( "stance" ) == string::npos );
     SW_EXPECT_TRUE( model.getDocument().getText().find( "<Stats attack=\"5\"/>" ) != string::npos );
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( string( kSkillXML ), model.getDocument().getText() );
 
     SW_REQUIRE_TRUE( model.removeSkills( kCombat, { kPower } ) );
-    SW_EXPECT_TRUE( model.getDocument().getText().find( "requires" ) == string::npos );
+    SW_EXPECT_TRUE( model.getDocument().getText().find( "<Require" ) == string::npos );
     SW_REQUIRE_TRUE( modelStack.undo() );
     SW_EXPECT_EQUAL( string( kSkillXML ), model.getDocument().getText() );
     SW_EXPECT_FALSE( model.removeSkills( kCombat, { kBasic, 9 } ) );

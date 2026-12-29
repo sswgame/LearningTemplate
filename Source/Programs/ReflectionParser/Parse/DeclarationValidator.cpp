@@ -200,10 +200,10 @@ namespace sw
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYElementPlaceTwice", type._site, "PROPERTY( ... ) on '%#' - ExtraAttributeList, ChildElement and XMLForm exclude each other. Keep one.", owner );
                 bValid = false;
             }
-            const bool bWrappedList = prop._bChildElement == SW_TRUE && prop._container._bIsContainer == SW_TRUE;
+            const bool bWrappedList = bOrderedList && prop._xmlForm.empty() && prop._bExtraAttributes == SW_FALSE;
             if ( prop._itemElement.empty() == false && bWrappedList == false )
             {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYItemElementNotWrapped", type._site, "PROPERTY( ItemElement = \"%#\" ) on '%#' - it names the rows of a wrapped list. Write it with ChildElement on a list field.",
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYItemElementNotWrapped", type._site, "PROPERTY( ItemElement = \"%#\" ) on '%#' - it names the rows of a wrapped list. Write it on a list field without XMLForm.",
                                         prop._itemElement, owner );
                 bValid = false;
             }

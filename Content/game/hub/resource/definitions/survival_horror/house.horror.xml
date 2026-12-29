@@ -26,5 +26,7 @@
 	</Sequence>
 	<Document id="diary" title="Diary" clues="gateCode,nightVisitor"/>
 	<Document id="letter" title="Letter" clues="spareKey"/>
-	<Deduction id="culprit" answer="caretaker" links="nightVisitor:spareKey" flag="culpritFound" wrongSanity="15"/>
+	<Deduction id="culprit" answer="caretaker" flag="culpritFound" wrongSanity="15">
+		<Link first="nightVisitor" second="spareKey"/>
+	</Deduction>
 </SurvivalHorrorCatalog>

@@ -101,15 +101,15 @@ namespace sw
         uint8 _bMapSameNames : 1;
         PROPERTY( Name = "height_ratio", Min = 0.0001, Units = ratio ) ///< 적지 않으면 0(골반 높이 비를 계산한다) — 적으면 양수여야 한다
         float32 _heightRatio{ 0.0f };
-        PROPERTY( ChildElement, Name = "root" )
+        PROPERTY( Name = "root" )
         optional<RetargetBonePair> _root{};
-        PROPERTY( ChildElement, Name = "pelvis" )
+        PROPERTY( Name = "pelvis" )
         optional<RetargetBonePair> _pelvis{};
-        PROPERTY( ChildElement, Required, Name = "chains" )
+        PROPERTY( Required, Name = "chains" )
         vector<RetargetChain> _chains{};
-        PROPERTY( ChildElement, Name = "bone_map" )
+        PROPERTY( Name = "bone_map" )
         vector<RetargetBonePair> _bonePairs{};
-        PROPERTY( ChildElement, Name = "target_pose" )
+        PROPERTY( Name = "target_pose" )
         vector<RetargetPoseBone> _targetPoses{};
 
         RetargetProfileRootParams(); // `Skeleton` 이 완전한 .cpp 에서 짓는다

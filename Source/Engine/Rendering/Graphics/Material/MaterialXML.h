@@ -66,7 +66,7 @@ namespace sw
         uint8 _bHidden : 1;
         PROPERTY( Name = "bAdvanced" )
         uint8 _bAdvanced : 1;
-        PROPERTY( ChildElement, Name = "_enumEntries" )
+        PROPERTY( Name = "_enumEntries" )
         vector<MaterialEnumEntry> _enumEntries{};
 
         MaterialPropertyParams(); // 텍스처 · 묶음이 완전한 자리(.cpp)에서 짓는다
@@ -86,9 +86,9 @@ namespace sw
         MaterialUsageFlags _usage{ MaterialPermutationDef{}._usage };
         PROPERTY( ChildElement, Name = "_alwaysDefines" )
         vector<string> _alwaysDefines{};
-        PROPERTY( ChildElement, Name = "_staticSwitches" )
+        PROPERTY( Name = "_staticSwitches" )
         vector<MaterialStaticSwitch> _staticSwitches{};
-        PROPERTY( ChildElement, Name = "_multiCompiles" )
+        PROPERTY( Name = "_multiCompiles" )
         vector<MaterialMultiCompile> _multiCompiles{};
     };
 
@@ -120,11 +120,11 @@ namespace sw
         bool _bTwoSidedLighting{ false }; ///< NOLINT(sw-bool-flag): 집합체다
         PROPERTY()
         string _blendPreset{};
-        PROPERTY( ChildElement, Name = "_properties" )
+        PROPERTY( Name = "_properties" )
         vector<MaterialPropertyParams> _properties{};
-        PROPERTY( ChildElement, Name = "_permutations" )
+        PROPERTY( Name = "_permutations" )
         MaterialPermutationParams _permutations{};
-        PROPERTY( ChildElement, ItemElement = "BlendTargetState", Name = "_blendTargets" )
+        PROPERTY( ItemElement = "BlendTargetState", Name = "_blendTargets" )
         vector<BlendTargetState> _blendTargets{};
     };
 

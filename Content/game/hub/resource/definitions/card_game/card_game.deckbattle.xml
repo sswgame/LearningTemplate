@@ -4,10 +4,22 @@
   방어 · 정찰 · 기력 카드는 덱에 없고 개발 명령 cardbattle.givehand 로 쥔다(시나리오 card_effects).
 -->
 <CardBattleCatalog>
-	<Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
-	<Card id="guard" name="Guard" cost="1" effects="Block:6"/>
-	<Card id="scout" name="Scout" cost="1" effects="Draw:2"/>
-	<Card id="surge" name="Surge" cost="0" effects="Energy:2" exhaust="true"/>
+	<Card id="strike" name="Strike" cost="1">
+		<Effect type="Damage" amount="6"/>
+	</Card>
+	<Card id="guard" name="Guard" cost="1">
+		<Effect type="Block" amount="6"/>
+	</Card>
+	<Card id="scout" name="Scout" cost="1">
+		<Effect type="Draw" amount="2"/>
+	</Card>
+	<Card id="surge" name="Surge" cost="0" exhaust="true">
+		<Effect type="Energy" amount="2"/>
+	</Card>
 	<Deck id="starter" cards="strike,strike,strike,strike,strike,strike,strike,strike"/>
-	<Enemy id="slime" name="Slime" hp="30" intents="Damage:5,Block:4,Damage:8"/>
+	<Enemy id="slime" name="Slime" hp="30">
+		<Intent type="Damage" amount="5"/>
+		<Intent type="Block" amount="4"/>
+		<Intent type="Damage" amount="8"/>
+	</Enemy>
 </CardBattleCatalog>

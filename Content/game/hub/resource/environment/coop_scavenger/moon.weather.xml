@@ -7,10 +7,13 @@
 	<Weather id="clear" weight="2" minDuration="86400" maxDuration="86400">
 		<Values skyLight="1" scrapValue="1" threat="1"/>
 	</Weather>
-	<Weather id="fog" seasons="rust:1" minDuration="86400" maxDuration="86400">
+	<Weather id="fog" minDuration="86400" maxDuration="86400">
+		<Season season="rust" weight="1"/>
 		<Values skyLight="0.5" scrapValue="1.2" threat="1"/>
 	</Weather>
-	<Weather id="eclipse" seasons="rust:1,ember:30" minDuration="86400" maxDuration="86400">
+	<Weather id="eclipse" minDuration="86400" maxDuration="86400">
+		<Season season="rust" weight="1"/>
+		<Season season="ember" weight="30"/>
 		<Values skyLight="0" scrapValue="1.5" threat="1.2"/>
 	</Weather>
 </WeatherCatalog>

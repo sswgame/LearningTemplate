@@ -128,8 +128,8 @@ namespace sw
         /** @brief 선언하지 않은 이름의 속성 · 키를 모두 받는 목록 칸입니다(칸 형식 `ExtraAttributeList<T>`). 원소 구조체의 첫 칸이 이름, 둘째 칸이 값이다(`XMLFields::readProperties` · `JSONFields`). */
         ExtraAttributes = 1u << 16,
         /**
-         * @brief XML 에서 자식 원소로 적는 칸입니다(`PROPERTY( ChildElement )`). 구조체는 원소 하나, 목록은 감싼 원소 안의 줄(`PropertyMetadata::_itemElement`)이다.
-         * @details 표시가 없는 칸은 속성 하나다. JSON · 바이너리는 이 표시와 상관없이 값 그대로 싣는다.
+         * @brief 형식의 기본이 속성인 칸(글 · 수 목록, 칸이 하나인 구조체)을 XML 에서 자식 원소로 적습니다(`PROPERTY( ChildElement )`). 구조체는 원소 하나, 목록은 감싼 원소 안의 줄(`PropertyMetadata::_itemElement`)이다.
+         * @details 칸이 둘 이상인 구조체와 그 목록은 표시 없이 자식 원소다(`XMLFields::readProperties`). JSON · 바이너리는 이 표시와 상관없이 값 그대로 싣는다.
          */
         ChildElement = 1u << 17,
         /** @brief XML 에서 부모 바로 아래 되풀이하는 자식 원소의 목록입니다(`PROPERTY( XMLForm = Repeated )`). 원소 이름은 칸 이름이다. */
@@ -159,7 +159,7 @@ namespace sw
          * @details 검증(`ReflectionValidation`)과 인스펙터 고르기 목록이 함께 읽어서 에디터 메타데이터가 아니라 런타임 메타데이터에 둔다. 에디터 단위는 타입 등록과 따로 붙는다.
          */
         hashed_string _nameSource;
-        /** @brief 자식 원소 목록 칸(`ChildElement`)의 줄 이름입니다(`PROPERTY( ItemElement = "node" )`). 비면 `item` 이다. */
+        /** @brief 자식 원소로 적는 목록 칸의 줄 이름입니다(`PROPERTY( ItemElement = "node" )`). 비면 `item` 이다. */
         string _itemElement;
         /**
          * @brief 필드 이름 꼴 허용 범위(`PROPERTY( Min = "-_halfSize", Max = "_halfSize" )`)의 아래 · 위 경계를 인스턴스에서 읽는 함수입니다. 없으면 nullptr 입니다.

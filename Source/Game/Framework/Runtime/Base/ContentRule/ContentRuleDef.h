@@ -50,7 +50,7 @@ namespace sw
         vector<string> _choices{}; ///< 값 `_minValue + i` 의 화면 글(비면 수를 그대로)
         PROPERTY()
         FlagName _flag{}; ///< 적으면 적용 값을 이 월드 플래그에도 적어 조건식 `flag(...)` 이 읽는다
-        PROPERTY()
+        PROPERTY( XMLForm = Repeated, Name = "AgeLimit" )
         vector<ContentAgeLimit> _ageLimits{};
         /** @brief 게임의 지역 등급이 아니라 플레이어의 나이(확인한 구간 · 보호자 상한)로 누릅니다. 채팅 · 거래 · 결제 · 확률형 · 이용 시간처럼 사람에게 걸리는 규칙입니다. */
         PROPERTY()

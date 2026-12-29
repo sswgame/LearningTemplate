@@ -4,8 +4,12 @@
   팀 게이지는 씬 규칙(_rules _teamGauge)이고 격추될 때마다 그 기체의 코스트가 빠진다.
 -->
 <MechCatalog deckCostLimit="1200">
-	<Class id="Near" modifier="melee:1.2 shot:0.9"/>
-	<Class id="Far" modifier="melee:0.8 shot:1.1"/>
+	<Class id="Near">
+		<Modifier melee="1.2" shot="0.9"/>
+	</Class>
+	<Class id="Far">
+		<Modifier melee="0.8" shot="1.1"/>
+	</Class>
 	<Mech id="trooper" name="Trooper" class="Mid" rank="B" cost="300" hp="400" radius="0.9" speed="8" dashSpeed="22" dashTime="0.3" jumpSpeed="11" down="100" downTime="1.5" wakeInvulnerable="1.5" lockOn="50" lockOnBreak="1.2">
 		<Weapon id="rifle" type="Shot" weapon="mech_rifle" down="20" stagger="0.2" homing="40"/>
 		<Weapon id="missile" type="Special" projectile="mech_missile" fireSound="MechArenaMissile" homing="120" cooldown="4" down="60" stagger="0.4" knockback="2"/>

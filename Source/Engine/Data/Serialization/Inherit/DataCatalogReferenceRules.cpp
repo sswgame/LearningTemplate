@@ -161,23 +161,6 @@ namespace sw
                 }
             }
 
-            /** @brief 값 글 @p value 의 id 들을 @p visit 에 넘깁니다(목록을 나누고, `id:수` 꼴이면 콜론 앞만). */
-            template <typename TVisit>
-            static void visitIDs( string_view value, bool bNamed, const TVisit& visit )
-            {
-                for ( string_view token : StringUtil::split( value, XMLReadUtil::kSeparators, StringUtil::kSplitTrimDropEmpty ) )
-                {
-                    if ( bNamed )
-                    {
-                        const size_t colon = token.find( ':' );
-                        if ( colon != string_view::npos )
-                            token = StringUtil::trim( token.substr( 0, colon ) );
-                    }
-                    if ( token.empty() == false )
-                        visit( token );
-                }
-            }
-
             /** @brief @p parent 의 자식 중 규칙의 대상 원소의 id 를 @p outIDs 에 정렬해 담습니다(먼저 비운다). */
             static void collectIDs( const XMLNode& parent, const DataCatalogReferenceRule& rule, vector<string_view>& outIDs )
             {
@@ -586,7 +569,7 @@ namespace sw
                     string_view value = owner.getAttributeText( rule._attribute.c_str() );
                     if ( value.empty() && rule._defaultAttribute.empty() == false )
                         value = owner.getAttributeText( rule._defaultAttribute.c_str() );
-                    Internal::visitIDs( value, rule._bNamed, [&]( string_view id )
+                    StringUtil::forEachToken( value, XMLReadUtil::kSeparators, [&]( string_view id )
                     {
                         const bool bFound = std::binary_search( targetIDs.begin(), targetIDs.end(), id );
                         if ( rule._bAbsent )
@@ -739,7 +722,7 @@ namespace sw
             if ( bCatalogElement )
             {
                 const string attribute = findElementAttribute( field );
-                Internal::visitIDs( node.getAttributeText( attribute.c_str() ), false, addUse ); // `XMLFields` 목록은 쉼표 목록이다
+                StringUtil::forEachToken( node.getAttributeText( attribute.c_str() ), XMLReadUtil::kSeparators, addUse ); // `XMLFields` 목록은 쉼표 목록이다
             }
             else
             {

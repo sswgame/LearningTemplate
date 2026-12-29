@@ -4,14 +4,32 @@
   맹수는 손의 다른 카드 하나를 제물로 내야 나가고(tribute), 다람쥐는 비용 없는 제물감이다. 제단은 카드를 바쳐 그 효과를 다른 카드에 새긴다.
 -->
 <CardBattleCatalog>
-	<Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
-	<Card id="guard" name="Guard" cost="1" effects="Block:5"/>
-	<Card id="squirrel" name="Squirrel" cost="0" effects="Block:1" exhaust="true"/>
-	<Card id="beast" name="Beast" cost="1" tribute="1" effects="Damage:16"/>
-	<Card id="lantern_moth" name="Lantern Moth" cost="0" effects="Damage:3,Block:3"/>
+	<Card id="strike" name="Strike" cost="1">
+		<Effect type="Damage" amount="6"/>
+	</Card>
+	<Card id="guard" name="Guard" cost="1">
+		<Effect type="Block" amount="5"/>
+	</Card>
+	<Card id="squirrel" name="Squirrel" cost="0" exhaust="true">
+		<Effect type="Block" amount="1"/>
+	</Card>
+	<Card id="beast" name="Beast" cost="1" tribute="1">
+		<Effect type="Damage" amount="16"/>
+	</Card>
+	<Card id="lantern_moth" name="Lantern Moth" cost="0">
+		<Effect type="Damage" amount="3"/>
+		<Effect type="Block" amount="3"/>
+	</Card>
 	<Deck id="descent_start" cards="strike,strike,strike,strike,strike,strike"/>
-	<Enemy id="imp" name="Imp" hp="12" intents="Damage:5,Block:4"/>
-	<Enemy id="warden" name="Warden" hp="18" intents="Damage:9,Block:6,Damage:12"/>
+	<Enemy id="imp" name="Imp" hp="12">
+		<Intent type="Damage" amount="5"/>
+		<Intent type="Block" amount="4"/>
+	</Enemy>
+	<Enemy id="warden" name="Warden" hp="18">
+		<Intent type="Damage" amount="9"/>
+		<Intent type="Block" amount="6"/>
+		<Intent type="Damage" amount="12"/>
+	</Enemy>
 	<Run id="descent" deck="descent_start" maxHP="40" restHeal="12" floors="4" columns="1" paths="1" rewards="beast,squirrel,guard" secret="lantern_moth">
 		<Node type="Battle"/>
 		<Floor index="1" type="Altar"/>

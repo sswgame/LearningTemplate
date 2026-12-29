@@ -139,7 +139,7 @@ namespace sw
         float32 _frameRate{ 0.0f };
         PROPERTY( ChildElement, Required, Name = "_visemes" )
         vector<hashed_string> _visemes{};
-        PROPERTY( ChildElement, Required, ItemElement = "Frame", Name = "_frames" )
+        PROPERTY( Required, ItemElement = "Frame", Name = "_frames" )
         vector<VisemeTrackFrame> _frames{};
     };
 

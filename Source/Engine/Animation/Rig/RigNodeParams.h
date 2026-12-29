@@ -163,7 +163,7 @@ namespace sw
         hashed_string _source{};
         PROPERTY( Name = "axis" )
         float3 _axis{ 0.0f, 1.0f, 0.0f };
-        PROPERTY( ChildElement, NonEmpty, Name = "bones" )
+        PROPERTY( NonEmpty, Name = "bones" )
         vector<RigBoneWeightParams> _bones{};
     };
 
@@ -261,7 +261,7 @@ namespace sw
         bool _bMatchRotation{ false };
         PROPERTY( ChildElement, NonEmpty, Name = "bones" )
         vector<hashed_string> _bones{};
-        PROPERTY( ChildElement, Name = "limits" )
+        PROPERTY( Name = "limits" )
         vector<RigJointLimitParams> _limits{};
     };
 
@@ -322,7 +322,7 @@ namespace sw
          */
         PROPERTY( Name = "up_axis" )
         float3 _upAxis{};
-        PROPERTY( ChildElement, Name = "chain" )
+        PROPERTY( Name = "chain" )
         vector<RigAimChainParams> _chains{};
     };
 
@@ -365,7 +365,7 @@ namespace sw
         /** @brief 눈 · 모래 속(`RigCharacterInput::getHighStep`)에서 든 발을 애니메이션 든 높이의 몇 배 더 올릴지입니다. 0 이면 걸음 모양을 바꾸지 않는다. */
         PROPERTY( Name = "high_step_gain", Min = 0.0 )
         float32 _highStepGain{ 1.0f };
-        PROPERTY( ChildElement, NonEmpty, Name = "feet" )
+        PROPERTY( NonEmpty, Name = "feet" )
         vector<RigLegParams> _feet{};
     };
 
@@ -388,7 +388,7 @@ namespace sw
         float32 _maxScale{ 0.0f };
         PROPERTY( Name = "max_pelvis_drop", Required, Min = 0.0, Units = m )
         float32 _maxPelvisDrop{ 0.0f };
-        PROPERTY( ChildElement, NonEmpty, Name = "feet" )
+        PROPERTY( NonEmpty, Name = "feet" )
         vector<RigLegParams> _feet{};
     };
 
@@ -420,7 +420,7 @@ namespace sw
         float32 _maxPelvisOffset{ 0.0f };
         PROPERTY( Name = "pelvis_iterations", Min = 1 )
         uint32 _pelvisIterations{ 4 };
-        PROPERTY( ChildElement, NonEmpty, Name = "chains" )
+        PROPERTY( NonEmpty, Name = "chains" )
         vector<RigFullBodyChainParams> _chains{};
         PROPERTY( Name = "iterations", Min = 1 )
         uint32 _iterations{ RigChainSettings{}._iterationCount };
@@ -476,9 +476,9 @@ namespace sw
         optional<float3> _gravity{};
         PROPERTY( ChildElement, NonEmpty, Name = "bones" )
         vector<hashed_string> _bones{};
-        PROPERTY( ChildElement, Name = "colliders" )
+        PROPERTY( Name = "colliders" )
         vector<RigSpringColliderParams> _colliders{};
-        PROPERTY( ChildElement, Name = "joints" )
+        PROPERTY( Name = "joints" )
         vector<RigSpringJointParams> _joints{};
     };
 
@@ -532,9 +532,9 @@ namespace sw
         hashed_string _name{};
         PROPERTY( Name = "rotation", Required )
         EulerAngles _rotation{};
-        PROPERTY( ChildElement, Name = "morphs" )
+        PROPERTY( Name = "morphs" )
         vector<RigDriverMorphParams> _morphs{};
-        PROPERTY( ChildElement, Name = "bones" )
+        PROPERTY( Name = "bones" )
         vector<RigCorrectiveBoneParams> _bones{};
     };
 
@@ -551,7 +551,7 @@ namespace sw
         /** @brief 이보다 작은 포즈 가중치는 0 으로 둔다(언리얼 RBF WeightThreshold) — 가우스 핵은 먼 포즈도 0 이 아니라 모든 포즈의 보정을 늘 내던 것을 막는다. */
         PROPERTY( Name = "weight_threshold", Min = 0.0, Max = 1.0, Units = ratio )
         float32 _weightThreshold{ 0.001f };
-        PROPERTY( ChildElement, NonEmpty, Name = "poses" )
+        PROPERTY( NonEmpty, Name = "poses" )
         vector<RigDriverPoseParams> _poses{};
     };
 } // namespace sw

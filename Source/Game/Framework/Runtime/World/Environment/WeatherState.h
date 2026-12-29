@@ -53,9 +53,10 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY( Name = "seasons" )
-        vector<WeatherSeasonWeight> _seasonWeights{}; ///< `seasons="Spring:3,Summer:1"`(`계절:가중치`). 비면 모든 계절에 `_weight`
-        StatBlock                   _values{};        ///< `<Values wetness="1" wind="0.6" fog="0.2"/>` . 렌더러와 게임 규칙이 읽는다
+        PROPERTY( XMLForm = Repeated, Name = "Season" )
+        vector<WeatherSeasonWeight> _seasonWeights{}; ///< 자식 `<Season season="Spring" weight="3"/>`. 없으면 모든 계절에 `_weight`
+        PROPERTY( Name = "Values" )
+        StatBlock _values{}; ///< `<Values wetness="1" wind="0.6" fog="0.2"/>` . 렌더러와 게임 규칙이 읽는다
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
         PROPERTY( Min = 1.0, Units = s )                       ///< 0 이면 한 프레임마다 날씨가 바뀐다
@@ -188,7 +189,7 @@ namespace sw
      * @code
      *     <WeatherCatalog transition="60" materialCollection="guid:…">
      *         <MaterialBinding parameter="Weather" valueX="wetness"/>
-     *         <Weather id="rain" weight="1" seasons="Spring:3,Summer:1" minDuration="600" maxDuration="1800">
+     *         <Weather id="rain" weight="1" minDuration="600" maxDuration="1800"><Season season="Spring" weight="3"/><Season season="Summer" weight="1"/>
      *         <Values wetness="1" wind="0.4"/></Weather></WeatherCatalog>
      * @endcode
      */

@@ -63,9 +63,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( ChildElement, ItemElement = "bone", Name = "coreBones" )
+        PROPERTY( ItemElement = "bone", Name = "coreBones" )
         vector<SkeletonBoneLODCoreBone> _coreBones{};
-        PROPERTY( ChildElement, ItemElement = "level", Name = "levels" )
+        PROPERTY( ItemElement = "level", Name = "levels" )
         vector<SkeletonBoneLODLevel> _levels{};
     };
 

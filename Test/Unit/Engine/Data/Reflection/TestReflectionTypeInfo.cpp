@@ -440,14 +440,14 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, GetValuePointer )
  */
 SW_TEST_CASE( ReflectionPropertyInfoTest, AnnotationFlagMarksOnlyTheMarkedField )
 {
-    const sw::TypeInfo* pInfo = sw::ElementFieldSubject::StaticType();
+    const sw::TypeInfo* pInfo = sw::ElementRowSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pInfo );
-    const sw::PropertyInfo* pSource = pInfo->findProperty( sw::hashed_string( "_source" ) );
-    const sw::PropertyInfo* pLimit  = pInfo->findProperty( sw::hashed_string( "_limit" ) );
-    SW_REQUIRE_NOT_NULL( pSource );
-    SW_REQUIRE_NOT_NULL( pLimit );
-    SW_EXPECT_TRUE( pSource->_metadata->hasFlag( sw::PropertyMetadataFlag::ChildElement ) );
-    SW_EXPECT_TRUE( pLimit->_metadata->hasFlag( sw::PropertyMetadataFlag::ChildElement ) == false );
+    const sw::PropertyInfo* pTags  = pInfo->findProperty( sw::hashed_string( "_tags" ) );
+    const sw::PropertyInfo* pCount = pInfo->findProperty( sw::hashed_string( "_count" ) );
+    SW_REQUIRE_NOT_NULL( pTags );
+    SW_REQUIRE_NOT_NULL( pCount );
+    SW_EXPECT_TRUE( pTags->_metadata->hasFlag( sw::PropertyMetadataFlag::ChildElement ) );
+    SW_EXPECT_TRUE( pCount->_metadata->hasFlag( sw::PropertyMetadataFlag::ChildElement ) == false );
 }
 
 /**

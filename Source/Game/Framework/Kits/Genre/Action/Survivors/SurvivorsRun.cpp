@@ -422,7 +422,7 @@ namespace sw
             if ( pTimer->_remaining > 0.0f )
                 continue;
             StatBlock weapon;
-            pDef->_stats.addStats( rank._rank, weapon );
+            pDef->addStats( rank._rank, weapon );
             pTimer->_remaining        = weapon.getValue( hashed_string( SurvivorsStat::kCooldown ) ) * cooldownScale;
             const float32 damage      = weapon.getValue( hashed_string( SurvivorsStat::kDamage ) ) * might;
             const float32 range       = weapon.getValue( hashed_string( SurvivorsStat::kRange ) );

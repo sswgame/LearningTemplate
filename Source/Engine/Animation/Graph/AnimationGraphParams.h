@@ -72,7 +72,7 @@ namespace sw
         float32 _maxY{ 0.0f };
         PROPERTY()
         AnimationBlendSpaceNotifyMode _notify{ AnimationBlendSpaceNotifyMode::All };
-        PROPERTY( ChildElement, NonEmpty, ItemElement = "sample", Name = "samples" )
+        PROPERTY( NonEmpty, ItemElement = "sample", Name = "samples" )
         vector<AnimationGraphSampleParams> _samples{};
     };
 
@@ -98,9 +98,9 @@ namespace sw
         /** @brief 적었을 때만 클립의 반복 설정을 덮는다(`AnimationGraphNode::_loopMode`). PingPong 은 로드가 거절한다. */
         PROPERTY()
         optional<LoopMode> _loopMode{};
-        PROPERTY( ChildElement, Name = "blend_space" )
+        PROPERTY( Name = "blend_space" )
         optional<AnimationGraphBlendSpaceParams> _blendSpace{};
-        PROPERTY( ChildElement, Name = "pose_node" )
+        PROPERTY( Name = "pose_node" )
         optional<AnimationGraphPoseNodeDef> _poseNode{};
     };
 
@@ -134,7 +134,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( ChildElement, Name = "condition" )
+        PROPERTY( Name = "condition" )
         optional<AnimationGraphConditionParams> _compareCondition{};
         PROPERTY( ChildElement, Name = "trigger" )
         optional<AnimationGraphTriggerParams> _triggerCondition{};
@@ -160,17 +160,17 @@ namespace sw
 
         PROPERTY()
         string _entry{};
-        PROPERTY( ChildElement, ItemElement = "parameter", Name = "parameters" )
+        PROPERTY( ItemElement = "parameter", Name = "parameters" )
         vector<AnimationGraphParameterParams> _parameters{};
-        PROPERTY( ChildElement, ItemElement = "node", Name = "nodes" )
+        PROPERTY( ItemElement = "node", Name = "nodes" )
         vector<AnimationGraphNodeParams> _nodes{};
-        PROPERTY( ChildElement, ItemElement = "link", Name = "links" )
+        PROPERTY( ItemElement = "link", Name = "links" )
         vector<AnimationGraphLinkParams> _links{};
-        PROPERTY( ChildElement, ItemElement = "bone_mask", Name = "bone_masks" )
+        PROPERTY( ItemElement = "bone_mask", Name = "bone_masks" )
         vector<AnimationGraphBoneMaskParams> _boneMasks{};
-        PROPERTY( ChildElement, ItemElement = "layer", Name = "layers" )
+        PROPERTY( ItemElement = "layer", Name = "layers" )
         vector<AnimationGraphLayerDef> _layers{};
-        PROPERTY( ChildElement, ItemElement = "comment", Name = "comments" )
+        PROPERTY( ItemElement = "comment", Name = "comments" )
         vector<GraphCommentBox> _comments{};
     };
 } // namespace sw

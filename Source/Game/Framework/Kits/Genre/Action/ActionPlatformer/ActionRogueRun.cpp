@@ -385,7 +385,7 @@ namespace sw
         _build.computeStats( upgrades, stats );
         const ActionMaskDef* const pMask = findWornMask( def );
         if ( pMask != nullptr )
-            pMask->_stats.addStats( _masks.front()._rank, stats );
+            pMask->addStats( _masks.front()._rank, stats );
         return static_cast<int32>( stats.getValue( stat ) );
     }
 

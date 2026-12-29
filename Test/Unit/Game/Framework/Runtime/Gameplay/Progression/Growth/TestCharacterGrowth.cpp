@@ -48,7 +48,7 @@ namespace
         </Tree>
         <Tree id="scout" resetCost="30">
             <Skill id="sprint" maxRank="2"/>
-            <Skill id="dash" requires="sprint"/>
+            <Skill id="dash"><Require skillID="sprint"/></Skill>
         </Tree>
     </SkillTreeCatalog>)";
 

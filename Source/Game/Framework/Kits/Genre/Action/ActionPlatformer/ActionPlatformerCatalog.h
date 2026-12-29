@@ -324,10 +324,11 @@ namespace sw
     /**
      * @brief 가면 하나(`<Mask id name combo spell swapSpell maxRank="3"><Stats health="2"/><PerRank health="1"/></Mask>`)입니다. 쓴 동안 콤보 · 주문 · 능력치가 이 가면의 것입니다.
      * @details 이 가면으로 바꿔 쓰는 순간 교대 기술(`swapSpell`)이 마나 없이 나간다. 바꿔 쓰기는 콤보 전환이라 재사용 대기 · 기술 중의 캔슬 창은 콤보의 `switchCooldown` · `switchMove` 가 정한다.
+     *          자식 `<Stats>` · `<PerRank>`(`RankStatBlock`)는 쓴 동안만 걸리는 능력치다(`ActionRogueStat` 의 이름).
      *          가면을 버리면 남은 든 가면의 랭크가 `maxRank` 까지 하나씩 오른다(Skul 이 버린 머리의 뼛조각으로 든 머리를 올리는 자리).
      */
     REFLECT()
-    struct ActionMaskDef
+    struct ActionMaskDef : public RankStatBlock
     {
         REFLECT_BODY();
 
@@ -342,8 +343,7 @@ namespace sw
         PROPERTY( Name = "swapSpell", Required )
         hashed_string _swapSpellID{};
         PROPERTY( Name = "maxRank", Min = 1 )
-        int32         _maxRank{ 1 };
-        RankStatBlock _stats{}; ///< 자식 `<Stats>` · `<PerRank>` — 쓴 동안만 걸리는 능력치(`ActionRogueStat` 의 이름)
+        int32 _maxRank{ 1 };
     };
 
     /** @brief 판의 챕터 하나(`<Chapter floors="3" columns="3" paths="3">`)입니다. 자식 `<Node>` · `<Floor>` 로 갈림길 지도 하나를 정합니다. 마지막 방을 지나면 다음 챕터의 지도로 이어진다. */

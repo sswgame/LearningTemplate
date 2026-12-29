@@ -135,9 +135,9 @@ REGISTER_ANNOTATION_FIELD( Property, InheritKey, _bInheritKey, Runtime )
 REGISTER_ANNOTATION_FIELD( Property, LooseNumber, _bLooseNumber, Runtime )
 // 이 포트 멤버가 내보내는 리플렉션 인터페이스(`PROPERTY( Interface = IHealthSource )`)다. 혼자 적고 리플렉션 칸을 만들지 않는다(직렬화 · 인스펙터에 포트가 실리지 않는다)
 REGISTER_ANNOTATION_FIELD( Property, Interface, _interfaceName, Manual )
-// XML 에서 속성이 아니라 자식 원소로 적는 칸이다(`XMLFields`, C# `[XmlElement]` · `[XmlArray]` 자리). 구조체는 `<칸 …/>` 하나, 목록은 감싼 `<칸><item …/>…</칸>` 이다. JSON 에서는 보통 칸이다
+// 칸이 둘 이상인 구조체와 그 목록은 표시 없이 XML 자식 원소다(`XMLFields`). 기본이 속성인 칸(글 · 수 목록, 칸이 하나인 구조체)을 자식 원소로 적을 때만 단다(C# `[XmlElement]` · `[XmlArray]` 자리). 구조체는 `<칸 …/>` 하나, 목록은 감싼 `<칸><item …/>…</칸>` 이다. JSON 에서는 보통 칸이다
 REGISTER_ANNOTATION_FIELD( Property, ChildElement, _bChildElement, Runtime )
-// 자식 원소 목록 칸(ChildElement)의 줄 이름이 `item` 이 아닐 때 적는다(C# `[XmlArrayItem]` 자리) — `<nodes><node …/></nodes>` 는 ItemElement = "node"
+// 자식 원소로 적는 목록 칸의 줄 이름이 `item` 이 아닐 때 적는다(C# `[XmlArrayItem]` 자리, 글 · 수 목록에 적으면 그 목록도 자식 원소다) — `<nodes><node …/></nodes>` 는 ItemElement = "node"
 REGISTER_ANNOTATION_FIELD( Property, ItemElement, _itemElement, Runtime )
 // XML 에서 칸을 적는 꼴을 형식의 기본과 다르게 고른다. JSON 에서는 보통 칸이고, 다른 낱말은 파서 오류다.
 // Repeated: 감싸는 원소 없이 부모 바로 아래 되풀이하는 자식 원소의 목록이다(`<clip …/><clip …/>`, C# 목록 칸의 `[XmlElement]` 자리). 줄 이름은 칸 이름이다. 컨테이너가 아니면 파서 오류

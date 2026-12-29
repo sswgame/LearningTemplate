@@ -44,8 +44,8 @@ namespace
 </MoveCatalog>)";
 
     constexpr const utf8* kMechCatalogXML = R"(<MechCatalog deckCostLimit="2000">
-  <Class id="Near" modifier="melee:2 shot:0.5"/>
-  <Class id="Far" modifier="down:2"/>
+  <Class id="Near"><Modifier melee="2" shot="0.5"/></Class>
+  <Class id="Far"><Modifier down="2"/></Class>
   <Mech id="gunner" name="Gunner" cost="300" hp="100" down="100" downRecovery="0" downTime="1" wakeInvulnerable="1" boostRegen="0" overheatPenalty="0" dashSpeed="20" dashTime="0.1" dashCost="25" jumpCost="15" jumpSpeed="10" hoverPerSecond="30" lockOnBreak="1.2">
     <Weapon id="rifle" type="Shot" weapon="rifle" down="10" stagger="0.2" knockback="1"/>
     <Weapon id="missile" type="Special" projectile="missile" homing="90" cooldown="1" down="0" stagger="0"/>
@@ -1071,7 +1071,7 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenElements )
   <Mech id="noprojectile" name="D" lockOnBreak="1.2"><Weapon id="x" type="Special" cooldown="1"/></Mech>
   <Mech id="speedy" name="B" speed="3" lockOnBreak="1.2"><Mode id="ms"/></Mech>
   <Mech id="mixed" name="C" lockOnBreak="1.2"><Mode id="ms"/><Weapon id="x" type="Shot"/></Mech>
-  <Class id="Space" modifier="melee:2"/>
+  <Class id="Space"><Modifier melee="2"/></Class>
   <Pilot id="who"/>
 </MechCatalog>)",
                                                    "MechArenaTest" ) );
@@ -1083,7 +1083,7 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesUnknownModifiers )
 {
     SW_EXPECT_LOG( "StatBlock.UnknownName" );
     MechCatalog classCatalog;
-    SW_EXPECT_FALSE( classCatalog.loadFromDetachedText( R"(<MechCatalog><Mech id="a" name="A" lockOnBreak="1.2"/><Class id="Near" modifier="attack:1.2"/></MechCatalog>)", "MechArenaTest" ) ); // 공격은 스킬의 보정이다
+    SW_EXPECT_FALSE( classCatalog.loadFromDetachedText( R"(<MechCatalog><Mech id="a" name="A" lockOnBreak="1.2"/><Class id="Near"><Modifier attack="1.2"/></Class></MechCatalog>)", "MechArenaTest" ) ); // 공격은 스킬의 보정이다
     MechCatalog skillCatalog;
     SW_EXPECT_FALSE( skillCatalog.loadFromDetachedText( R"(<MechCatalog><Mech id="a" name="A" lockOnBreak="1.2"/><Skill id="s"><Stats melee="1.2"/></Skill></MechCatalog>)", "MechArenaTest" ) );
 }

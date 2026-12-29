@@ -1051,14 +1051,18 @@ SW_TEST_CASE( ReflectionContainersTest, CommonHeaderNamesAreAcceptedAndOtherName
 }
 
 /**
- * @brief [ReflectionContainersTest] 속성 하나에 적는 목록이 구조체 원소(`이름:수`) · 벡터 원소 · 고정 배열 · 목록 하나뿐인 구조체를 읽는다
- * @details 결함이면 데이터마다 손 파서가 다시 생긴다. 틀린 글(값이 넘침 · 빈 이름 · 성분이나 칸 수가 안 맞음 · 범위 밖)은 기본값으로 메우지 않고 오류다.
+ * @brief [ReflectionContainersTest] 속성 하나에 적는 목록이 벡터 원소 · 고정 배열 · 목록 하나뿐인 구조체를 읽고, 칸이 둘 이상인 구조체의 목록은 표시 없이 자식 원소다
+ * @details 결함이면 데이터마다 손 파서가 다시 생긴다. 틀린 글(성분이나 칸 수가 안 맞음 · 범위 밖 · 속성으로 적은 구조체 목록)은 기본값으로 메우지 않고 오류다.
  */
 SW_TEST_CASE( ReflectionContainersTest, AttributeTextListReadsStructsVectorsAndFixedArrays )
 {
     sw::XMLDocument   document;
     const sw::XMLNode root = document.appendRoot( "Row" );
-    root.setAttribute( "units", "spearman:3, archer" );
+    const sw::XMLNode units    = root.appendChild( "units" );
+    const sw::XMLNode knight = units.appendChild( "item" );
+    knight.setAttribute( "id", "knight" );
+    knight.setAttribute( "count", "3" );
+    units.appendChild( "item" ).setAttribute( "id", "archer" );
     root.setAttribute( "points", "0,1; 2 3" );
     root.setAttribute( "slots", "4 5 6" );
     root.setAttribute( "names", "red, blue" );
@@ -1067,7 +1071,7 @@ SW_TEST_CASE( ReflectionContainersTest, AttributeTextListReadsStructsVectorsAndF
     const auto [read, bRead] = sw::XMLFields::readProperties<sw::TextListSubject>( root, context );
     SW_REQUIRE_TRUE( bRead );
     SW_REQUIRE_EQUAL( size_t( 2 ), read._units.size() );
-    SW_EXPECT_TRUE( read._units[0]._id == sw::hashed_string( "spearman" ) && read._units[0]._count == 3 );
+    SW_EXPECT_TRUE( read._units[0]._id == sw::hashed_string( "knight" ) && read._units[0]._count == 3 );
     SW_EXPECT_TRUE( read._units[1]._id == sw::hashed_string( "archer" ) && read._units[1]._count == 1 );
     SW_REQUIRE_EQUAL( size_t( 2 ), read._points.size() );
     SW_EXPECT_NEAR( 2.0f, read._points[1]._x, 1e-6f );
@@ -1084,11 +1088,7 @@ SW_TEST_CASE( ReflectionContainersTest, AttributeTextListReadsStructsVectorsAndF
         const utf8* _pText;
     };
     static constexpr BadCase kBadArray[] = {
-        {  "units",   "archer:x" },
-        {  "units", "archer:1:2" },
-        {  "units",         ":2" },
-        {  "units",     "none:2" },
-        {  "units",  "archer:-1" },
+        {  "units",   "archer:3" },
         { "points",      "0,1 2" },
         { "points", "0; 1 2 3" },
         {  "slots",        "4 5" },

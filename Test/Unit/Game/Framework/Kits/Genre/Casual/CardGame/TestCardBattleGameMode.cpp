@@ -25,9 +25,9 @@ namespace
 {
     constexpr float32 kCardFrame = 1.0f / 60.0f;
 
-    constexpr const utf8* kCardCatalogXML = R"(<CardBattleCatalog><Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
+    constexpr const utf8* kCardCatalogXML = R"(<CardBattleCatalog><Card id="strike" name="Strike" cost="1"><Effect type="Damage" amount="6"/></Card>
         <Deck id="starter" cards="strike,strike,strike,strike,strike"/>
-        <Enemy id="dummy" name="Dummy" hp="30" intents="Damage:5"/></CardBattleCatalog>)";
+        <Enemy id="dummy" name="Dummy" hp="30"><Intent type="Damage" amount="5"/></Enemy></CardBattleCatalog>)";
 
     /** @brief 디렉터 원소입니다(전투 설정은 `table.scene.xml` 과 같은 값). */
     constexpr const utf8* kCardDirectorXML = R"(<CardBattleGameModeComponent _deckID="starter" _enemyID="dummy" _resultHold="0.5" _winReward="30"
@@ -162,18 +162,18 @@ SW_TEST_CASE( CardBattleGameModeTest, NegativeEffectAmountIsRefused )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     CardBattleCatalog negativeCard;
-    SW_EXPECT_FALSE( negativeCard.loadFromDetachedText( R"(<CardBattleCatalog><Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
-        <Card id="leech" name="Leech" cost="0" effects="Block:-5"/></CardBattleCatalog>)",
+    SW_EXPECT_FALSE( negativeCard.loadFromDetachedText( R"(<CardBattleCatalog><Card id="strike" name="Strike" cost="1"><Effect type="Damage" amount="6"/></Card>
+        <Card id="leech" name="Leech" cost="0"><Effect type="Block" amount="-5"/></Card></CardBattleCatalog>)",
                                                         "NegativeEffectAmountIsRefused" ) );
     SW_EXPECT_FALSE( negativeCard.findIndex( hashed_string( "strike" ) ).has_value() ); // 틀린 원소가 있으면 카탈로그는 비어 있다
 
     CardBattleCatalog negativeIntent;
-    SW_EXPECT_FALSE( negativeIntent.loadFromDetachedText( R"(<CardBattleCatalog><Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
-        <Enemy id="medic" name="Medic" hp="30" intents="Damage:-3"/></CardBattleCatalog>)",
+    SW_EXPECT_FALSE( negativeIntent.loadFromDetachedText( R"(<CardBattleCatalog><Card id="strike" name="Strike" cost="1"><Effect type="Damage" amount="6"/></Card>
+        <Enemy id="medic" name="Medic" hp="30"><Intent type="Damage" amount="-3"/></Enemy></CardBattleCatalog>)",
                                                           "NegativeEffectAmountIsRefused" ) );
 
     CardBattleCatalog zeroAmount; // 경계: 0 은 받는다
-    SW_EXPECT_TRUE( zeroAmount.loadFromDetachedText( R"(<CardBattleCatalog><Card id="wait" name="Wait" cost="0" effects="Block:0"/></CardBattleCatalog>)", "NegativeEffectAmountIsRefused" ) );
+    SW_EXPECT_TRUE( zeroAmount.loadFromDetachedText( R"(<CardBattleCatalog><Card id="wait" name="Wait" cost="0"><Effect type="Block" amount="0"/></Card></CardBattleCatalog>)", "NegativeEffectAmountIsRefused" ) );
 }
 
 SW_TEST_FILE_END()

@@ -119,7 +119,7 @@ namespace sw
     struct ScavengerExpeditionData
     {
         const ScavengerCatalog& _catalog;
-        const WeatherCatalog&   _weatherCatalog; ///< 계절 이름이 위성 id 이다(`seasons="march:2,rend:1"`)
+        const WeatherCatalog&   _weatherCatalog; ///< 계절 이름이 위성 id 이다(`<Season season="march" weight="2"/>`)
         const SpawnTable&       _threatTable;    ///< 태그 `Indoor` 와 `Outdoor` 로 나눈다
         const ShopCatalog&      _shopCatalog;
         const ItemCatalog&      _itemCatalog;

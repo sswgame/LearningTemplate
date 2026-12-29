@@ -277,7 +277,7 @@ namespace sw
         vector<string> _codeRoots;
         PROPERTY( ChildElement, Name = "assetRoots" )
         vector<DataPath> _assetRoots; ///< 글을 모을 에셋 폴더(폴더는 정체성이 없어 경로 글이다)
-        PROPERTY( ChildElement, Name = "assetRules", ItemElement = "rule" )
+        PROPERTY( Name = "assetRules", ItemElement = "rule" )
         vector<LocalizationAssetRule> _assetRules;
         /**
          * @brief 이 프로젝트가 키를 빌려 쓰는 다른 프로젝트입니다(키트 프로젝트 → 엔진 프로젝트). 수집이 그 원문 표를 참조로만 본다 — 키를 옮겨 오지 않는다.

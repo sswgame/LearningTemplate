@@ -55,7 +55,8 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        StatBlock     _cost{};
+        PROPERTY( Name = "Cost" )
+        StatBlock _cost{};
         PROPERTY()
         hashed_string _produces{}; ///< 만드는 자원이다(비어 있으면 생산하지 않는다)
         PROPERTY( Name = "trains" )
@@ -78,7 +79,8 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        StatBlock     _cost{};
+        PROPERTY( Name = "Cost" )
+        StatBlock _cost{};
         PROPERTY( Name = "hp", Min = 1.0 )
         float32 _health{ 30.0f };
         PROPERTY( Min = 0.0 )
@@ -99,7 +101,7 @@ namespace sw
         ConquestSiegeRole _siegeRole{ ConquestSiegeRole::None };
     };
 
-    /** @brief 거점에 처음 배치하는 주둔군 한 줄입니다(`garrison="spearman:3,ram"`, 수를 빼면 하나). */
+    /** @brief 거점에 처음 배치하는 주둔군 한 줄입니다(`<Garrison unitID="spearman" count="3"/>`, 수를 빼면 하나). */
     REFLECT()
     struct ConquestGarrisonDef
     {
@@ -119,8 +121,9 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        StatBlock     _income{}; ///< 수입 주기마다 주인에게 준다(경제가 있는 쪽은 플레이어뿐이다)
-        PROPERTY( Name = "garrison" )
+        PROPERTY( Name = "Income" )
+        StatBlock _income{}; ///< 수입 주기마다 주인에게 준다(경제가 있는 쪽은 플레이어뿐이다)
+        PROPERTY( XMLForm = Repeated, Name = "Garrison" )
         vector<ConquestGarrisonDef> _garrisons{};
         PROPERTY()
         float32 _x{ 0.0f };
@@ -201,7 +204,7 @@ namespace sw
      *        <Building id="lumberMill" produces="wood" workerSlots="3" cycleTime="10" amount="2"><Cost gold="10"/></Building>
      *        <Unit id="spearman" hp="40" damage="6" range="1" speed="2" pop="1" train="5"><Cost gold="10" iron="2"/></Unit>
      *        <Site id="home" x="0" type="Village" owner="0" workers="4" slots="3" housing="5"><Income gold="2"/></Site>
-     *        <Site id="keep" x="60" type="Fortress" owner="1" gate="200" wall="300" garrison="spearman:3"/></ConquestCatalog>` 를 읽습니다.
+     *        <Site id="keep" x="60" type="Fortress" owner="1" gate="200" wall="300"><Garrison unitID="spearman" count="3"/></Site></ConquestCatalog>` 를 읽습니다.
      */
     REFLECT( DevOnly )
     class SW_KIT_API ConquestCatalog : public XMLCatalog<ConquestCatalog>

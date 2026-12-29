@@ -3,6 +3,7 @@
 <SkillTreeCatalog>
 	<Tree id="marsh_hunter">
 		<Skill id="twin_gust"/>
-		<Skill id="edge_honing" maxRank="2" requires="twin_gust"><Stats attackPower="10"/></Skill>
+		<Skill id="edge_honing" maxRank="2">
+			<Require skillID="twin_gust"/><Stats attackPower="10"/></Skill>
 	</Tree>
 </SkillTreeCatalog>

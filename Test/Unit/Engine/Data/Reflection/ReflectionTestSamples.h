@@ -1223,7 +1223,7 @@ namespace sw
         vector<hashed_string> _names{};
     };
 
-    /** @brief 속성 하나에 적는 목록 샘플입니다(`ReflectionContainersTest.AttributeTextListReadsStructsVectorsAndFixedArrays`). */
+    /** @brief 속성 하나에 적는 목록과, 표시 없이 자식 원소가 되는 구조체 목록(`_units`) 샘플입니다(`ReflectionContainersTest.AttributeTextListReadsStructsVectorsAndFixedArrays`). */
     REFLECT()
     struct TextListSubject
     {
@@ -1295,13 +1295,13 @@ namespace sw
 
         PROPERTY()
         int32 _limit{ 1 };
-        PROPERTY( ChildElement )
+        PROPERTY()
         ElementRowSubject _source{};
-        PROPERTY( ChildElement )
+        PROPERTY()
         optional<ElementRowSubject> _target{};
-        PROPERTY( ChildElement, ItemElement = "node", Name = "nodes" )
+        PROPERTY( ItemElement = "node", Name = "nodes" )
         vector<ElementRowSubject> _nodes{};
-        PROPERTY( ChildElement, ItemElement = "Frame", Name = "frames" )
+        PROPERTY( ItemElement = "Frame", Name = "frames" )
         vector<ElementTextRowSubject> _frames{};
         PROPERTY( XMLForm = Repeated, Name = "clip" )
         vector<ElementRowSubject> _clips{};

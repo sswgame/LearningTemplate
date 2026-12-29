@@ -64,10 +64,12 @@ namespace sw
         hashed_string _ability{}; ///< 랭크 1 부터 주는 어빌리티 id. 게임이 `AbilitySystemComponent` 에 부여한다
         PROPERTY()
         string _name{}; ///< 적지 않으면 id
-        PROPERTY( Name = "requires" )
-        vector<SkillRequirement> _requirements{}; ///< `requires="basic:2,stance"`(`스킬:랭크`, 랭크를 빼면 1)
-        StatBlock                _statsPerRank{}; ///< `<Stats …/>`
+        PROPERTY( XMLForm = Repeated, Name = "Require" )
+        vector<SkillRequirement> _requirements{}; ///< 자식 `<Require skillID="basic" rank="2"/>`(랭크를 빼면 1)
+        PROPERTY( Name = "Stats" )
+        StatBlock _statsPerRank{}; ///< 자식 `<Stats …/>`
         /** @brief `<Evolve to="어빌리티 id" …/>` 분기입니다. 배운 스킬이 `_ability` 대신 그 어빌리티를 줍니다. 조건의 레벨은 `_ability` 의 숙련 레벨이다. */
+        PROPERTY( XMLForm = Repeated, Name = "Evolve" )
         vector<EvolutionDef> _evolutions{};
         PROPERTY( Min = 1 )
         int32 _maxRank{ 1 };
@@ -126,8 +128,8 @@ namespace sw
 
     /**
      * @class SkillTreeCatalog
-     * @brief `<SkillTreeCatalog><Tree id="combat"><Skill id="power" maxRank="3" cost="1" level="2" spent="0" requires="basic:1,stance"
-     *        group="" ability="PowerStrike"><Stats attack="5"/></Skill></Tree></SkillTreeCatalog>` 를 읽습니다(`<Stats>` 는 랭크 하나에 해당하는 양).
+     * @brief `<SkillTreeCatalog><Tree id="combat"><Skill id="power" maxRank="3" cost="1" level="2" spent="0"
+     *        group="" ability="PowerStrike"><Require skillID="stance"/><Stats attack="5"/></Skill></Tree></SkillTreeCatalog>` 를 읽습니다(`<Stats>` 는 랭크 하나에 해당하는 양).
      */
     class SW_GAME_API SkillTreeCatalog : public GameCatalog<SkillTreeDef, XMLCatalog<SkillTreeCatalog>>
     {

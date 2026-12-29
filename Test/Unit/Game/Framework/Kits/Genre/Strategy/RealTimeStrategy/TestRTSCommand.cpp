@@ -16,8 +16,8 @@ SW_TEST_FILE_BEGIN( TestRTSCommand )
 namespace
 {
     constexpr const utf8* kUnitXML = R"(
-  <Unit id="command_center" name="command_center" type="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" buildTime="75" sight="10" cost="Minerals:400"/>
-  <Unit id="marine" name="marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="command_center" supply="1" buildTime="18" sight="7" cost="Minerals:50"/>)";
+  <Unit id="command_center" name="command_center" type="Building" hp="1500" armor="1" footprint="4" depot="true" provides="10" buildTime="75" sight="10"><Cost resource="Minerals" amount="400"/></Unit>
+  <Unit id="marine" name="marine" hp="40" speed="2.25" radius="0.35" damage="6" range="4" cooldown="0.86" targets="Ground,Air" producedBy="command_center" supply="1" buildTime="18" sight="7"><Cost resource="Minerals" amount="50"/></Unit>)";
 
     sw::RTSCommand makeSample()
     {

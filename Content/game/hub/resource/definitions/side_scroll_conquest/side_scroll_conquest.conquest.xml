@@ -13,5 +13,7 @@
 	<Unit id="ram" hp="120" damage="10" range="1" speed="2" structureScale="2" siege="Ram"/>
 	<Site id="home" x="0" type="Village" owner="0" slots="1" housing="5" workers="2"><Income gold="5"/></Site>
 	<Site id="outpost" x="16" type="Outpost" slots="1"/>
-	<Site id="keep" x="34" type="Fortress" owner="1" gate="40" wall="60" garrison="raider:2"/>
+	<Site id="keep" x="34" type="Fortress" owner="1" gate="40" wall="60">
+		<Garrison unitID="raider" count="2"/>
+	</Site>
 </ConquestCatalog>
