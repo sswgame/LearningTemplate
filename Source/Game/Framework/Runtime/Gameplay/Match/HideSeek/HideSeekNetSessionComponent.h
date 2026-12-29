@@ -15,7 +15,6 @@
 #include "Game/Framework/Runtime/Base/Network/SeatNetSessionComponent.h"
 #include "Game/Framework/Runtime/Character/Control/SeatPawnReplicationClient.h"
 #include "Game/Framework/Runtime/Character/Control/SeatPawnReplicationServer.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekNetState.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -23,6 +22,7 @@ namespace sw
 {
     class HideSeekComponent;
     class PaintColorComponent;
+    struct HideSeekNetState;
 
     REFLECT( Category = "Network", DisplayName = "Hide And Seek Net Session", Tooltip = "Server-authoritative seats for the hide and seek match on the same object" )
     class SW_GAME_API HideSeekNetSessionComponent : public SeatNetSessionComponent

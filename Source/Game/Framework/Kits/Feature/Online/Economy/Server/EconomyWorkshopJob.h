@@ -14,13 +14,13 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
-#include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyKitConfig.h"
 
 namespace sw
 {
     class CurrencyCatalog;
     class IServiceStoreConnection;
     class ItemCatalog;
+    struct EconomyWorkshopSettings;
 
     /** @brief 작업장 요청 하나와 그 판정입니다. 요청은 와이어에서 온 그대로이고 나머지는 서비스가 채웁니다. */
     struct SW_KIT_SERVER_API EconomyWorkshopJob

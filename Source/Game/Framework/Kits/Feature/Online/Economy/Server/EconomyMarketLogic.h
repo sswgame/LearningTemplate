@@ -13,7 +13,6 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
-#include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyKitConfig.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
@@ -23,6 +22,7 @@ namespace sw
     template <typename TRecord>
     class ServiceRecordTable;
     struct EconomyListingRecord;
+    struct EconomyMarketSettings;
     struct EconomySellerRecord;
 
     /** @brief 등록 · 구매 · 거두기 입력입니다. 쓰는 칸만 채웁니다. */
