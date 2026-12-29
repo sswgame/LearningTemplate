@@ -97,7 +97,7 @@ namespace sw
         _frameHistory->initialize( static_cast<uint32>( config._frameHistoryTicks ) );
         // 크래시 때 이력을 새 파일로 쓰지 않고, 크래시 핸들러가 문맥 파일을 쓰며 이 링 버퍼를 읽어 끝에 싣는다(풀기는 `shutdown`).
         if ( _frameHistory->getCapacity() > 0 )
-            _crashExtraTextSubscription = engine::getSubsystem<CrashHandler>().registerExtraTextWriter( &_crashExtraTextSource );
+            _crashExtraTextSubscription = engine::EngineScopeUtil::getSubsystem<CrashHandler>().registerExtraTextWriter( &_crashExtraTextSource );
         _processMetrics = make_unique<ProcessMetrics>();
         _processMetrics->initialize( _metricRegistry.get(), WallClock::nowUnixMilliseconds() - ( MonotonicClock::now() - processStart ) );
         if ( config._opsPort == 0 )
@@ -185,12 +185,12 @@ namespace sw
     {
         if ( _frameHistory == nullptr || _frameHistory->getCount() == 0 )
             return;
-        const AbsolutePath crashFolder = engine::getSubsystem<CrashHandler>().getReportFolder();
+        const AbsolutePath crashFolder = engine::EngineScopeUtil::getSubsystem<CrashHandler>().getReportFolder();
         if ( crashFolder.empty() )
             return; // 로그 폴더가 서지 않았다 — 덤프를 놓을 곳이 없다
         const AbsolutePath   reportsFolder = crashFolder.getParent().join( kServerReportsFolderName );
         string               netStatsLine;
-        NetSessionSubsystem* pNetSession = engine::findSubsystem<NetSessionSubsystem>();
+        NetSessionSubsystem* pNetSession = engine::EngineScopeUtil::findSubsystem<NetSessionSubsystem>();
         if ( pNetSession != nullptr )
             netStatsLine = pNetSession->makeStatsReport().makeLine(); // 메시지 종류별 누적 셈 — 덤프 순간 한 번만 읽는다(틱마다 읽으면 Profiler 탭의 "지난 보고" 상태를 건드린다)
         string text;

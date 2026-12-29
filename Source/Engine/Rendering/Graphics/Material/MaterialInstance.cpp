@@ -103,7 +103,7 @@ namespace sw
     MaterialInstance::~MaterialInstance()
     {
         // 지켜보기에서 먼저 뺀다. 묻는 중이면 끝날 때까지 기다리므로, 아래에서 놓는 덮어쓰기를 다른 스레드의 묻기가 읽지 않는다.
-        MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
+        MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
         if ( pCache != nullptr )
             pCache->getCompletionWatch().untrack( this );
         // 텍스처를 요청한 디바이스가 죽었으면 clearRHI 가 이미 비웠다. 남아 있으면 살아 있는 디바이스다. 상수 버퍼는 프록시가 놓는다.
@@ -306,7 +306,7 @@ namespace sw
     {
         if ( _textureOverrides.empty() )
             return false; // 인스턴스마다 updateRenderBinding 이 부르므로 비었으면 캐시 조회 전에 나간다
-        TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );
+        TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
         if ( pTextures == nullptr )
             return false;
         TextureCache& textures = *pTextures;
@@ -332,7 +332,7 @@ namespace sw
                     texture._load = textures.request( texture._assetPath, TaskExecutionThread::Worker, TextureStreamingGroup::Streamable );
                 // 끝나는 때(성공 · 실패)를 머티리얼 캐시가 지켜본다 — 끝나면 이 인스턴스가 렌더 값 변경 기록에 실려 다음 맞추기가 다시 본다(실패면 부모 텍스처로 다시 패킹).
                 // 아무도 이 인스턴스를 만지지 않는 프레임에 실패가 오면, 바뀐 주인만 맞추는 장면 빌더가 그것을 보지 못한다.
-                MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
+                MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
                 if ( pCache != nullptr && hasPendingTextureLoad() )
                     pCache->getCompletionWatch().track( this, &MaterialInstance::pollTextureCompletion );
             }

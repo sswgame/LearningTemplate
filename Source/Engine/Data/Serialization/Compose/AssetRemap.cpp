@@ -88,7 +88,7 @@ namespace sw
                 _state._entryCount.store( static_cast<uint32>( _state._entries.size() ) );
             }
             if ( changedIDs.empty() == false )
-                engine::getSubsystem<AssetComposition>().notifyRemapChanged( changedIDs );
+                engine::EngineScopeUtil::getSubsystem<AssetComposition>().notifyRemapChanged( changedIDs );
         }
 
     private:
@@ -152,7 +152,7 @@ namespace sw
                 return false;
             }
         }
-        engine::getSubsystem<AssetRemapTableSubsystem>().replaceEntries( std::move( entries ) );
+        engine::EngineScopeUtil::getSubsystem<AssetRemapTableSubsystem>().replaceEntries( std::move( entries ) );
         return true;
     }
 
@@ -166,18 +166,18 @@ namespace sw
 
     void AssetRemap::clear()
     {
-        engine::getSubsystem<AssetRemapTableSubsystem>().replaceEntries( {} );
+        engine::EngineScopeUtil::getSubsystem<AssetRemapTableSubsystem>().replaceEntries( {} );
     }
 
     bool AssetRemap::tryResolve( string_view assetID, string& outAssetID )
     {
         // 모든 파일 읽기가 지난다 — 엔진이 서기 전(설정 · 기동 파일)에는 교체 표도 없다(표는 엔진의 팩 설정이 읽는다).
-        AssetRemapTableSubsystem* const pTable = engine::findSubsystem<AssetRemapTableSubsystem>();
+        AssetRemapTableSubsystem* const pTable = engine::EngineScopeUtil::findSubsystem<AssetRemapTableSubsystem>();
         if ( pTable == nullptr || pTable->getState()._entryCount.load() == 0 )
             return false;
         AssetRemapInternal::State& state          = pTable->getState();
-        const AssetReadGeneration  readGeneration = engine::getSubsystem<AssetComposition>().beginRead(); // 태그 · 표를 보기 전에 잡는다
-        const AssetTagSet          tags           = engine::getSubsystem<AssetTags>().capture();
+        const AssetReadGeneration  readGeneration = engine::EngineScopeUtil::getSubsystem<AssetComposition>().beginRead(); // 태그 · 표를 보기 전에 잡는다
+        const AssetTagSet          tags           = engine::EngineScopeUtil::getSubsystem<AssetTags>().capture();
         vector<string>             loadTags;
         bool                       bRemapped = false;
         {
@@ -197,7 +197,7 @@ namespace sw
             }
         }
         if ( loadTags.empty() == false )
-            engine::getSubsystem<AssetComposition>().recordRemap( readGeneration, assetID, loadTags );
+            engine::EngineScopeUtil::getSubsystem<AssetComposition>().recordRemap( readGeneration, assetID, loadTags );
         return bRemapped;
     }
 

@@ -287,7 +287,7 @@ namespace sw::editor
     bool EditorPreferencesStore::saveOpened()
     {
         // 선택 조회(②): 모듈이 내려가는 정적 해제 · 셸이 범위를 내린 뒤 · 셸 없는 테스트의 부름은 쓰지 않는다.
-        const EditorPreferencesFile* const pPreferences = findInEditorScope<EditorPreferencesFile>();
+        const EditorPreferencesFile* const pPreferences = EditorSubsystem::findInEditorScope<EditorPreferencesFile>();
         return pPreferences == nullptr || pPreferences->save();
     }
 

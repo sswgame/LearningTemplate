@@ -789,7 +789,7 @@ SW_TEST_CASE( TickModesTest, NestedParallelForInTickDefersInItemOrder )
     pSetter->_onFirstTick = Delegate<void( Component& )>( [&body]( Component& /*self*/ )
     {
         body._manager.deferPostTick( body._testState.makeRecord( 0 ) );
-        engine::parallelFor( ParallelOrderTestState::kItemCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &TickBody::deferItems, &body ) );
+        EngineThreadAccess::parallelFor( ParallelOrderTestState::kItemCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &TickBody::deferItems, &body ) );
         body._manager.deferPostTick( body._testState.makeRecord( ParallelOrderTestState::kItemCount + 1 ) );
     } );
     body._manager.update( GameSeconds{ TickModeFixture::kDeltaTime } );
@@ -1340,7 +1340,7 @@ SW_TEST_CASE( TickModesTest, DestroyInFrameJobMarksAtTheNextFlush )
         void run()
         {
             destroy( _single );
-            engine::parallelFor( 64, ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( ParallelBlockDelegate, [this]( uint32 start, uint32 end )
+            EngineThreadAccess::parallelFor( 64, ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( ParallelBlockDelegate, [this]( uint32 start, uint32 end )
             {
                 if ( start <= 63 && 63 < end )
                     destroy( _nested );

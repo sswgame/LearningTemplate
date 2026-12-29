@@ -113,20 +113,20 @@ namespace sw
         virtual void contributeParticles( ISceneParticleSink& /*sink*/ ) const {}
         // 씬에 하나뿐인 환경 상태(하늘 · 안개 · 표면 변형)는 여기 없다 — 환경 층의 칸 하나가 든다(`SceneEnvironmentSubsystem`, 먼저 맡은 서브시스템이 이기던 순회를 지웠다).
 
+        /**
+         * @brief 씬(@p pManager)의 서브시스템 @p TSubsystem 입니다. 씬이 없으면 nullptr 이고, @p pManager 가 const 면 const 서브시스템입니다 — "씬 없음" 검사를 한 곳에 둔다.
+         * @details 매니저 형식은 템플릿 인자로 미룬다. 이 헤더는 매니저를 앞 선언만 하므로, 본문은 `GameObjectManager` 정의를 include 한 .cpp 에서 풀린다.
+         */
+        template <typename TSubsystem, typename TManager>
+        [[nodiscard]] static auto* findSceneSubsystem( TManager* pManager )
+        {
+            return pManager != nullptr ? &pManager->template getSubsystem<TSubsystem>() : nullptr;
+        }
+
         ISceneSubsystem( const ISceneSubsystem& )            = delete;
         ISceneSubsystem& operator=( const ISceneSubsystem& ) = delete;
 
     protected:
         ISceneSubsystem() = default;
     };
-
-    /**
-     * @brief 씬(@p pManager)의 서브시스템 @p TSubsystem 입니다. 씬이 없으면 nullptr 이고, @p pManager 가 const 면 const 서브시스템입니다 — "씬 없음" 검사를 한 곳에 둔다.
-     * @details 매니저 형식은 템플릿 인자로 미룬다. 이 헤더는 매니저를 앞 선언만 하므로, 본문은 `GameObjectManager` 정의를 include 한 .cpp 에서 풀린다.
-     */
-    template <typename TSubsystem, typename TManager>
-    [[nodiscard]] auto* findSceneSubsystem( TManager* pManager )
-    {
-        return pManager != nullptr ? &pManager->template getSubsystem<TSubsystem>() : nullptr;
-    }
 } // namespace sw

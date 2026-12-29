@@ -31,7 +31,7 @@ namespace sw
 
         void attach( const ISubsystemLocator& scope ) override
         {
-            TRegistry& registry = getSubsystemFrom<TRegistry>( &scope );
+            TRegistry& registry = ISubsystemLocator::getSubsystemFrom<TRegistry>( &scope );
             _subscription.reset(); // 다시 붙일 때 앞 등록을 먼저 놓는다. 쥔 채 올리면 같은 줄이라 빈 구독을 받는다
             _subscription = registry.subscribeEntry( _entry );
         }

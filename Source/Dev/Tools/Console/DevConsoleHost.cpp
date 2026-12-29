@@ -44,7 +44,7 @@ namespace sw
         _hostType             = hostType;
         _devConsoleController = make_unique<DevConsoleController>();
         // 에디터가 있으면 입력을 받지 않는다(Output Log 입력 줄이 같은 콘솔이다). 시작 명령만 실행한다.
-        InputSubsystem* const pInput = hostType == HostType::Runtime ? engine::findSubsystem<InputSubsystem>() : nullptr; // 묶이기 전이면 nullptr
+        InputSubsystem* const pInput = hostType == HostType::Runtime ? engine::EngineScopeUtil::findSubsystem<InputSubsystem>() : nullptr; // 묶이기 전이면 nullptr
         if ( pInput != nullptr )
         {
             // 그리는 쪽은 런타임 UI 오버레이다(클라이언트 전용 부분) — 전용 서버는 그 소스를 짓지 않아 그리는 쪽 없이 입력과 시작 명령만 돈다.
@@ -73,7 +73,7 @@ namespace sw
         const bool bConsoleNotReadyToExecute = _bExecPending == SW_FALSE || _devConsoleController == nullptr;
         if ( bConsoleNotReadyToExecute )
             return;
-        const SceneSubsystem* const pSceneManager  = engine::findSubsystem<SceneSubsystem>(); // 묶이기 전이면 nullptr
+        const SceneSubsystem* const pSceneManager  = engine::EngineScopeUtil::findSubsystem<SceneSubsystem>(); // 묶이기 전이면 nullptr
         const bool                  bSceneNotReady = pSceneManager == nullptr || pSceneManager->isTransitioning();
         if ( bSceneNotReady || pSceneManager->getActiveScene() == nullptr )
             return;

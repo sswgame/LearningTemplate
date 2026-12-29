@@ -398,7 +398,7 @@ namespace sw
     {
         if ( spot != CardRoomSpot::Cartridge )
             return _run->searchRoom( *_pCatalog, spot );
-        MinigameSubsystem* const pFlow    = game::findSubsystem<MinigameSubsystem>();
+        MinigameSubsystem* const pFlow    = GameInstanceSubsystem::findSubsystem<MinigameSubsystem>();
         const bool               bNoGenre = pFlow == nullptr || _genreMinigames.empty();
         if ( bNoGenre || _run->searchRoom( *_pCatalog, spot ) == false )
             return false;

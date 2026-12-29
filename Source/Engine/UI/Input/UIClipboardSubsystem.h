@@ -34,7 +34,7 @@ namespace sw
     public:
         UIClipboardSubsystem();
 
-        // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UIClipboardSubsystem>()`, 게임은 `game::getSubsystem<UIClipboardSubsystem>()`).
+        // Subsystem — 엔진 범위의 서브시스템이다(`engine::EngineScopeUtil::getSubsystem<UIClipboardSubsystem>()`, 게임은 `GameInstanceSubsystem::getSubsystem<UIClipboardSubsystem>()`).
         /** @brief 서브시스템 이름입니다. */
         SW_SUBSYSTEM_NAME( "UIClipboard", MemoryTag::UI );
         void shutdownSubsystem() override { _text.clear(); }

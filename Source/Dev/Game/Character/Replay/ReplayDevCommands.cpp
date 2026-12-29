@@ -37,7 +37,7 @@ namespace sw
 
             static expected<ReplaySubsystem*, DevCommandFailure> findReplay()
             {
-                ReplaySubsystem* const pReplay = game::findSubsystem<ReplaySubsystem>();
+                ReplaySubsystem* const pReplay = GameInstanceSubsystem::findSubsystem<ReplaySubsystem>();
                 if ( pReplay == nullptr )
                     return DevCommandFailure::make( "replay: no game instance" );
                 return pReplay;

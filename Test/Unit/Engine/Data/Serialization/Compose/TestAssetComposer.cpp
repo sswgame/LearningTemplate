@@ -111,7 +111,7 @@ SW_TEST_CASE( AssetComposerTest, DocumentTableMatchesReflection )
         DataInheritanceSchema schema{ rootName };
         bool                  bListed = false;
         SW_REQUIRE_TRUE( DataCatalogInheritance::parseRule( DataInheritanceRuleType::Document, text, rootName, schema, bListed ) );
-        const TypeInfo* pTypeInfo = engine::getSubsystem<TypeRegistry>().findType( hashed_string( rootName.c_str() ) );
+        const TypeInfo* pTypeInfo = engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findType( hashed_string( rootName.c_str() ) );
         if ( pTypeInfo != nullptr )
             SW_EXPECT_TRUE_MSG( AssetComposerTestUtil::isSameMergeRule( schema, DataInheritanceSchema::makeFromType( *pTypeInfo ) ), rootName.c_str() );
     }

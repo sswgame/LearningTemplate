@@ -46,7 +46,7 @@ namespace sw
         {
         public:
             AssetLayerBaseSource( string_view baseID, string_view baseText )
-                : DataInheritanceSource{ engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() }
+                : DataInheritanceSource{ engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth() }
                 , _baseID{ baseID }
                 , _baseText{ baseText }
             {
@@ -698,7 +698,7 @@ namespace sw
             {
                 if ( context._assetID.isEmpty() )
                     return false;
-                return ContainerUtil::containsIf( engine::getSubsystem<AssetComposition>().getLayers(), [&context]( const string& root )
+                return ContainerUtil::containsIf( engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers(), [&context]( const string& root )
                 { return AssetIO::hasAsset( AssetID{ AssetLayers::makeLayerAssetID( root, context._assetID.view() ) } ); } );
             }
 
@@ -709,7 +709,7 @@ namespace sw
             [[nodiscard]] static bool composeLayers( const AssetComposeContext& context, const AssetTagSet& tags, string& inoutText, bool& bOutLayered, vector<string>& inoutLoadTags )
             {
                 const string_view assetID = context._assetID.view();
-                for ( const string& root : engine::getSubsystem<AssetComposition>().getLayers() )
+                for ( const string& root : engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers() )
                 {
                     const AssetID layerID{ AssetLayers::makeLayerAssetID( root, assetID ) };
                     if ( AssetIO::hasAsset( layerID ) == false )
@@ -779,14 +779,14 @@ namespace sw
     {
         bOutComposed = false;
         // 태그 · 층을 보기 전에 세대를 잡는다. 기록할 때까지 온 변경 알림은 기록이 알아채 이 에셋을 다시 읽는다.
-        const optional<AssetReadGeneration> readGeneration = context._assetID.isEmpty() ? nullopt : optional<AssetReadGeneration>{ engine::getSubsystem<AssetComposition>().beginRead() };
+        const optional<AssetReadGeneration> readGeneration = context._assetID.isEmpty() ? nullopt : optional<AssetReadGeneration>{ engine::EngineScopeUtil::getSubsystem<AssetComposition>().beginRead() };
         if ( XMLBinary::isBinary( text ) )
         {
             // 이진 쿠킹본이다 — 부모 · 조건은 쿠커가 이미 풀었다. 얹을 층이 있을 때만 글로 되살려 같은 길을 지난다.
             if ( AssetComposerInternal::hasLayer( context ) == false )
             {
                 if ( readGeneration.has_value() && context._pTagOverride == nullptr )
-                    engine::getSubsystem<AssetComposition>().record( *readGeneration, context._assetID.view(), {}, false, text );
+                    engine::EngineScopeUtil::getSubsystem<AssetComposition>().record( *readGeneration, context._assetID.view(), {}, false, text );
                 return true;
             }
             string decodedText;
@@ -812,7 +812,7 @@ namespace sw
 
         // 2. 조건 — 팩 쿠킹은 쿠킹 축만 풀고, 읽기는 모두 푼다(쿠킹 축 값은 런타임도 같다).
         const bool        bCook = context._pParentRule->_bPackCook;
-        const AssetTagSet tags  = context._pTagOverride != nullptr ? engine::getSubsystem<AssetTags>().captureWith( *context._pTagOverride ) : engine::getSubsystem<AssetTags>().capture();
+        const AssetTagSet tags  = context._pTagOverride != nullptr ? engine::EngineScopeUtil::getSubsystem<AssetTags>().captureWith( *context._pTagOverride ) : engine::EngineScopeUtil::getSubsystem<AssetTags>().capture();
         vector<string>    loadTags;
         string            conditionText;
         bool              bConditions = false;
@@ -836,9 +836,9 @@ namespace sw
             // 바꿔 끼운 태그로 합친 것은 합성 기록에 적지 않는다 — 기록 · 접속 대조는 엔진 태그로 읽은 결과다(같은 id 의 엔진 합성을 덮지 않게).
             // 다시 읽기 의존은 따로 적는다 — 변형만 읽은 리소스도 엔진 태그가 바뀌면 다시 읽힌다(언리얼 에디터 미리보기 플랫폼 · Godot 기능 태그 덮기와 같은 몫).
             if ( context._pTagOverride == nullptr )
-                engine::getSubsystem<AssetComposition>().record( *readGeneration, context._assetID.view(), loadTags, bLayered, bText ? string_view( current ) : text );
+                engine::EngineScopeUtil::getSubsystem<AssetComposition>().record( *readGeneration, context._assetID.view(), loadTags, bLayered, bText ? string_view( current ) : text );
             else
-                engine::getSubsystem<AssetComposition>().recordVariant( *readGeneration, context._assetID.view(), loadTags );
+                engine::EngineScopeUtil::getSubsystem<AssetComposition>().recordVariant( *readGeneration, context._assetID.view(), loadTags );
         }
         if ( bText )
         {
@@ -952,11 +952,11 @@ namespace sw
     bool AssetComposer::saveText( const AbsolutePath& absPath, const AssetSaveText& text, const AssetTagSet* pTagOverride )
     {
         // 덮어쓰기 층을 얹어 읽은 사본을 원본 자리에 쓰면 층 값이 원본에 박힌다 - 고칠 자리는 층 파일이다.
-        if ( engine::getSubsystem<AssetComposition>().getLayers().empty() == false )
+        if ( engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers().empty() == false )
         {
-            const AssetPaths* pPaths = engine::findSubsystem<AssetPaths>();
+            const AssetPaths* pPaths = engine::EngineScopeUtil::findSubsystem<AssetPaths>();
             const string      id     = pPaths != nullptr ? pPaths->toAssetID( absPath ) : string{};
-            if ( id.empty() == false && engine::getSubsystem<AssetComposition>().isLayered( id ) )
+            if ( id.empty() == false && engine::EngineScopeUtil::getSubsystem<AssetComposition>().isLayered( id ) )
             {
                 SW_LOG_ERROR_ID( "AssetLayer.SaveWouldBake", "'%#' was read with an asset layer over it - not saved, the layer's values would be written into the original (edit the layer file instead)", id );
                 return false;
@@ -971,7 +971,7 @@ namespace sw
             }
             case ReadResult::Missing:
             {
-                return engine::getSubsystem<AssetComposition>().writeAssetText( absPath, text.getText() ); // 새 파일은 새 GUID 의 `.meta` 를 받는다
+                return engine::EngineScopeUtil::getSubsystem<AssetComposition>().writeAssetText( absPath, text.getText() ); // 새 파일은 새 GUID 의 `.meta` 를 받는다
             }
             case ReadResult::Invalid:
             {
@@ -981,11 +981,11 @@ namespace sw
             }
         }
         string            restoredText;
-        const AssetTags&  engineTags = engine::getSubsystem<AssetTags>();
+        const AssetTags&  engineTags = engine::EngineScopeUtil::getSubsystem<AssetTags>();
         const AssetTagSet tags       = pTagOverride != nullptr ? engineTags.captureWith( *pTagOverride ) : engineTags.capture();
         if ( restoreConditions( text, sourceText, absPath.str(), tags, restoredText ) == false )
             return false;
-        return engine::getSubsystem<AssetComposition>().writeAssetText( absPath, restoredText );
+        return engine::EngineScopeUtil::getSubsystem<AssetComposition>().writeAssetText( absPath, restoredText );
     }
 
     expected<void> AssetComposer::validateDeltaReadsBack( const string& deltaText, const string_view fullText, const string_view baseID, const AssetRereadFunction& reread )

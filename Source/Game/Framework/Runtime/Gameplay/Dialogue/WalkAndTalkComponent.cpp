@@ -79,7 +79,7 @@ namespace sw
         const bool bLineDue = _nextLine < static_cast<uint32>( _lines.size() ) && _distance >= static_cast<float32>( _nextLine ) * _lineSpacing;
         if ( bLineDue == false )
             return;
-        if ( ISubtitleSink* const pSink = game::findSubsystem<ISubtitleSink>() )
+        if ( ISubtitleSink* const pSink = GameInstanceSubsystem::findSubsystem<ISubtitleSink>() )
             (void)pSink->postSubtitle( _speaker, _lines[_nextLine], Duration::zero() );
         ++_nextLine;
     }

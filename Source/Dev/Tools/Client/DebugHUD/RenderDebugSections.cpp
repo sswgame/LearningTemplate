@@ -60,7 +60,7 @@ namespace sw
 
             static void writeOcclusion( DebugHUDSectionWriter& writer )
             {
-                const FrameRendererSubsystem* const           pRenderer = engine::findSubsystem<FrameRendererSubsystem>();
+                const FrameRendererSubsystem* const           pRenderer = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 const shared_ptr<const OcclusionTileSnapshot> pSnapshot = pRenderer != nullptr ? pRenderer->getFrameRenderer().getOcclusionSnapshot() : nullptr;
                 if ( pSnapshot == nullptr || pSnapshot->isValid() == false )
                 {
@@ -90,7 +90,7 @@ namespace sw
 
             static void writeStreaming( DebugHUDSectionWriter& writer )
             {
-                const TextureStreamingCounters streaming = TextureStreamingCounters::read( engine::getSubsystem<FrameProfilerSubsystem>() );
+                const TextureStreamingCounters streaming = TextureStreamingCounters::read( engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>() );
                 writer.addLineFormat( "textures", "%# streaming", streaming._textureCount );
                 // 원하는 밉보다 거친 밉만 올라온 텍스처(요청 밉 대 올라온 밉) — 0 이 아니면 스트리밍이 따라오는 중이거나 예산이 모자라다.
                 StringBuilder<constant::buffer::kMax64> belowWantedText;
@@ -104,7 +104,7 @@ namespace sw
 
             static void writeFrameDebugger( DebugHUDSectionWriter& writer )
             {
-                RenderDebugRegistrySubsystem* const pDebug = engine::findSubsystem<RenderDebugRegistrySubsystem>();
+                RenderDebugRegistrySubsystem* const pDebug = engine::EngineScopeUtil::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pDebug == nullptr )
                     return;
                 const FrameDebuggerSettings settings = pDebug->getFrameDebugger();
@@ -128,7 +128,7 @@ namespace sw
             /** @brief 컬링 시점(장면 · 그림자 캐스케이드 · 국소 그림자 · 비 가림)마다의 그린 수와 빠진 까닭입니다. 읽는 동안만 컬링이 세고 몇 프레임 늦게 되읽는다. */
             static void writeCullViews( DebugHUDSectionWriter& writer )
             {
-                const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
+                const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return;
                 FrameRenderer& renderer = pSubsystem->getFrameRenderer();
@@ -148,7 +148,7 @@ namespace sw
             /** @brief GPU 자원이 지금 차지한 메모리입니다: 드라이버 사용량 · 예산, 종류마다의 합, 큰 자원. 예산을 넘으면 OS 가 자원을 내쫓기 시작한다. */
             static void writeGPUMemory( DebugHUDSectionWriter& writer )
             {
-                const RHISubsystem* const pRHISubsystem = engine::findSubsystem<RHISubsystem>();
+                const RHISubsystem* const pRHISubsystem = engine::EngineScopeUtil::findSubsystem<RHISubsystem>();
                 const RHI* const          pRHI          = pRHISubsystem != nullptr ? pRHISubsystem->findRHI() : nullptr;
                 if ( pRHI == nullptr || pRHI->hasDevice() == false )
                     return;
@@ -183,7 +183,7 @@ namespace sw
             /** @brief 이번 프레임 구성의 렌더 타깃 목록입니다. 그림은 `gpu.show <이름>` 과 에디터 렌더 타깃 창이 보인다. */
             static void writeRenderTargets( DebugHUDSectionWriter& writer )
             {
-                const RenderTargetRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderTargetRegistrySubsystem>();
+                const RenderTargetRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return;
                 vector<RenderTargetInfo> targets;
@@ -199,7 +199,7 @@ namespace sw
             /** @brief 최근 머티리얼 변경입니다: 무엇을, 앞 값 -> 새 값, 바꾼 코드. */
             static void writeMaterialChanges( DebugHUDSectionWriter& writer )
             {
-                const MaterialChangeHistorySubsystem* const pHistory = engine::findSubsystem<MaterialChangeHistorySubsystem>();
+                const MaterialChangeHistorySubsystem* const pHistory = engine::EngineScopeUtil::findSubsystem<MaterialChangeHistorySubsystem>();
                 if ( pHistory == nullptr )
                     return;
                 writer.addLine( "recording", pHistory->isRecording() ? "on" : "off (material.changes on)" );

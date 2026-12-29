@@ -150,7 +150,7 @@ namespace sw
 
     void PlayerStatsSubsystem::refuseProgress( const GameModeComponent& gameMode, const utf8* pReason )
     {
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        PlayerStatsSubsystem* const pStats = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats != nullptr )
             pStats->recordProgressRead( gameMode.getProgressFile(), false );
         reportProgressRefused( gameMode.getProgressFile(), pReason );
@@ -158,7 +158,7 @@ namespace sw
 
     void PlayerStatsSubsystem::discardRefusedProgress( const GameModeComponent& gameMode )
     {
-        PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        PlayerStatsSubsystem* const pStats = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats != nullptr )
             (void)VectorUtil::removeSingle( pStats->_refusedProgressFiles, string( gameMode.getProgressFile() ) );
     }

@@ -35,7 +35,7 @@ namespace sw::editor
 
     /**
      * @brief 접기 잡의 입력입니다. UI 스레드가 만든다. 워커는 찍은 면(읽기만)과 글 사본만 본다.
-     * @details 쓸 경로를 주지 않는다. 파일 쓰기 문(`AssetWriter`)은 알림 · 에디터 서비스를 찾으므로 UI 스레드에서만 부른다(`editor::findSubsystem` 은 다른 스레드에서 멈춘다).
+     * @details 쓸 경로를 주지 않는다. 파일 쓰기 문(`AssetWriter`)은 알림 · 에디터 서비스를 찾으므로 UI 스레드에서만 부른다(`editor::EditorSubsystem::findSubsystem` 은 다른 스레드에서 멈춘다).
      */
     struct EditorReflectionProbeFilterInput
     {
@@ -159,7 +159,7 @@ namespace sw::editor
             return;
         }
         // 찍기는 렌더 스레드가 명령으로 한다 — 장치가 붙은 렌더 스레드가 없으면(헤드리스) 찍지 않는다.
-        RenderThreadSubsystem* pRenderThreadSubsystem = editor::findSubsystem<RenderThreadSubsystem>();
+        RenderThreadSubsystem* pRenderThreadSubsystem = editor::EditorSubsystem::findSubsystem<RenderThreadSubsystem>();
         RenderThread*          pRenderThread          = pRenderThreadSubsystem != nullptr ? pRenderThreadSubsystem->findRenderThread() : nullptr;
         if ( pRenderThread == nullptr || pRenderThread->getDevice() == nullptr )
         {

@@ -28,7 +28,7 @@ namespace sw
     {
         SceneComponent::onBeginPlay();
         GameObjectManager* const       pManager = findMutableManager();
-        const MinigameSubsystem* const pFlow    = game::findSubsystem<MinigameSubsystem>();
+        const MinigameSubsystem* const pFlow    = GameInstanceSubsystem::findSubsystem<MinigameSubsystem>();
         if ( pManager != nullptr && pFlow != nullptr )
             spawnPortals( *pManager, *pFlow );
     }

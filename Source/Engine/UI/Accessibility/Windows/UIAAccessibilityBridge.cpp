@@ -99,7 +99,7 @@ namespace sw
             }
             HWND getHwnd() const { return _pWindow != nullptr ? static_cast<HWND>( _pWindow->tryGetWin32Handle() ) : nullptr; }
             /** @brief 지금 접근성 트리입니다(접근성 서비스의 캐시, `UIAccessibilitySubsystem::getOrCreateSnapshot`). 브리지가 내려갔으면 nullptr 입니다. */
-            const UIAccessibilitySnapshot* findSnapshot() const { return _pUI != nullptr ? &engine::getSubsystem<UIAccessibilitySubsystem>().getOrCreateSnapshot() : nullptr; }
+            const UIAccessibilitySnapshot* findSnapshot() const { return _pUI != nullptr ? &engine::EngineScopeUtil::getSubsystem<UIAccessibilitySubsystem>().getOrCreateSnapshot() : nullptr; }
         };
 
         /**

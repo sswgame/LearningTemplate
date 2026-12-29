@@ -86,7 +86,7 @@ SW_TEST_CASE( FlashbangTest, DetonationBlindsAndRecovers )
 /** @brief [FlashbangTest] 광과민 설정은 화면 덧칠만 낮추고 눈 멂(AI · 판정)은 그대로다 */
 SW_TEST_CASE( FlashbangTest, PhotosensitivitySettingDimsOnlyTheScreen )
 {
-    GlobalVariableManager* pVariables = game::findSubsystem<GlobalVariableManager>();
+    GlobalVariableManager* pVariables = GameInstanceSubsystem::findSubsystem<GlobalVariableManager>();
     SW_REQUIRE_NOT_NULL( pVariables );
     GlobalVariableInfo* pVariable = pVariables->findVariable( "gv_flashIntensityScale" );
     SW_REQUIRE_NOT_NULL( pVariable );

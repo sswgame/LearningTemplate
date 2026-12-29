@@ -207,7 +207,7 @@ namespace sw
 
             static UserContentClient* findClient()
             {
-                OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
                 return pSession != nullptr ? pSession->find<UserContentClient>() : nullptr;
             }
 

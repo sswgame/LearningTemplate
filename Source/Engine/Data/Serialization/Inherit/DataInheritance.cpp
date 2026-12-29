@@ -654,7 +654,7 @@ namespace sw
     } // namespace
 
     DataInheritanceAssetSource::DataInheritanceAssetSource()
-        : DataInheritanceSource{ engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() }
+        : DataInheritanceSource{ engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth() }
     {
     }
 

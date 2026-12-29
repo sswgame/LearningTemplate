@@ -727,20 +727,18 @@ class ResultTypesPart(RulePart):
 # - 형식 인자가 든 형식의 참조 · 포인터를 돌려주는 정적 · 자유 함수 템플릿 `template <typename T> T& f()` · `const Wrapper<T>& f()`: 아무 형식이나 대면 전역 값이 생기는 저장소의 창구다.
 # 접근 구역은 가리지 않는다(자기 형식을 숨은 구역에서 내주어도 저장소는 문맥 없이 닿는다). 남의 형식을 돌려주는 모양만 public 구역에서 본다 — 닫힌 구역의 그 모양은 에디터 ViewModel 의 찾기 도우미(EditorUI.md)다.
 # 정적 등록 칸의 확장점 `static I* find()` 는 자기 층 아래의 서비스 범위가 없는 자리라 이름 `find` 의 포인터는 보지 않는다.
-# 소유 범위의 찾기 창구(`getSubsystem<T>()` 따위)는 위 모양을 대신하는 정식 길이라 예외가 아니다. 정의 자리 `SERVICE_LOOKUP_DEFINITIONS` 의 자유 함수 템플릿 하나씩만 지나가고,
-# 같은 이름이라도 다른 파일 · 형식의 멤버 · 같은 파일의 둘째 정의는 걸린다. 자리에서 정의가 사라져도 오류다.
+# 소유 범위의 찾기 창구(`getSubsystem<T>()` 따위)는 위 모양을 대신하는 정식 길이라 예외가 아니다. 정의 자리 `SERVICE_LOOKUP_DEFINITIONS` 의 정적 함수 템플릿 하나씩만 지나가고,
+# 같은 이름이라도 다른 파일 · 다른 형식의 멤버 · 자유 함수는 걸린다. 자리에서 정의가 사라져도 오류다.
 # 프로세스 바닥과 문맥 인자가 없는 자리만 예외 표 `_staticAccessors`(`경로|형식::함수`, 자유 함수는 `경로|함수`)에 까닭과 함께 둔다.
 #
 # `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
 # ------------------------------------------------------------------------------
 # 함수 정적을 매크로 본문에 둘 수 있는 곳(세 틀의 정의 매크로)
 MACRO_ALLOWED_FILES = ("Source/Core/Registry/RegistrationList.h", "Source/Core/Registry/RegistrationSlot.h", "Source/Core/Registry/RegistrationChain.h")
-# 소유 범위의 찾기 창구를 정의하는 곳(헤더 → 자유 함수 템플릿). 엔진 · 에디터 · 게임 범위마다 하나이고, View 는 에디터 범위만 보는 창구를 쓴다(CppStyle.md)
+# 소유 범위의 찾기 창구를 정의하는 곳(헤더 → 그 범위 형식의 정적 함수 템플릿). 엔진(`EngineScopeUtil`)과 에디터(`EditorSubsystem::findSubsystem`)의 창구는 반환이 추론(`auto*`)이라 이 판정에 걸리지 않는다
 SERVICE_LOOKUP_DEFINITIONS: dict[str, tuple[str, ...]] = {
-    "Source/Engine/Base/Subsystem/EngineSubsystems.h": ("findSubsystem", "getSubsystem"),
-    "Source/Editor/Base/EditorSubsystem.h": ("findInEditorScope", "getInEditorScope"),
-    "Source/Editor/Base/Workspace/EditorSubsystems.h": ("findSubsystem", "getSubsystem"),
-    "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h": ("findSubsystem", "getSubsystem"),
+    "Source/Editor/Base/EditorSubsystem.h": ("EditorSubsystem::findInEditorScope", "EditorSubsystem::getInEditorScope"),
+    "Source/Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h": ("GameInstanceSubsystem::findSubsystem", "GameInstanceSubsystem::getSubsystem"),
 }
 NAMESPACE_HEAD = re.compile(r"(?:\bnamespace\b[^;{}()]*|extern\s+\"C\"\s*)$")
 CLASS_HEAD = re.compile(r"\b(?:class|struct|union)\b[^;{}()]*$")
@@ -1181,19 +1179,19 @@ class MutableStaticsPart(RulePart):
         problems = _find_mutable_static_problems({"Source/A.h": [(1, "accessor", "A::get", "static A& get()")], "Source/B.h": [(2, "accessor", "B::get", "static B& get()")]}, table, whole_repo=True)
         assert len(problems) == 1 and problems[0].startswith("Source/B.h:2: 단일체 창구")
 
-        # 찾기 창구의 정의 자리: 그 헤더의 자유 함수 템플릿 하나씩만 지나간다
+        # 찾기 창구의 정의 자리: 그 헤더에서 범위 형식의 정적 함수 템플릿 하나씩만 지나간다
         def filtered(path: str, code: str) -> list[tuple[str, str]]:
             return [(shape, name) for _, shape, name, _ in _drop_lookup_definitions(path, _find_static_accessors(strip_code(code)))]
 
-        engine_header = "Source/Engine/Base/Subsystem/EngineSubsystems.h"
-        lookup_pair = "template <class T> T* findSubsystem() { return g<T>(); } template <class T> T& getSubsystem() { return *g<T>(); }"
-        assert filtered(engine_header, f"namespace n {{ {lookup_pair} }}") == []
-        assert filtered("Source/Engine/Base/Other.h", f"namespace n {{ {lookup_pair} }}") == [("keyed", "findSubsystem"), ("keyed", "getSubsystem")]
-        assert filtered(engine_header, f"namespace n {{ {lookup_pair} }} namespace m {{ {lookup_pair} }}") == [("keyed", "findSubsystem"), ("keyed", "getSubsystem")]
-        assert filtered(engine_header, f"{lookup_pair} struct A {{ template <class T> static T* findSubsystem(); static A& get(); }}; template <class T> T& getService();") == [
-            ("keyed", "A::findSubsystem"), ("own", "A::get"), ("keyed", "getService")]
-        assert filtered(engine_header, "template <class T> T* findSubsystem();") == [("lookup", "getSubsystem")]
-        problems = _find_mutable_static_problems({engine_header: [(1, "lookup", "getSubsystem", "")]}, ExceptionTable.make("code-patterns", _statics={}, _staticAccessors={}), whole_repo=False)
+        lookup_header = "Source/Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
+        lookup_pair = "template <class T> static T* findSubsystem() { return g<T>(); } template <class T> static T& getSubsystem() { return *g<T>(); }"
+        lookup_owner = f"class GameInstanceSubsystem {{ public: {lookup_pair} }};"
+        assert filtered(lookup_header, lookup_owner) == []
+        assert filtered("Source/Engine/Base/Other.h", lookup_owner) == [("keyed", "GameInstanceSubsystem::findSubsystem"), ("keyed", "GameInstanceSubsystem::getSubsystem")]
+        assert filtered(lookup_header, f"{lookup_owner} struct A {{ template <class T> static T* findSubsystem(); static A& get(); }}; template <class T> T& getSubsystem();") == [
+            ("keyed", "A::findSubsystem"), ("own", "A::get"), ("keyed", "getSubsystem")]
+        assert filtered(lookup_header, "class GameInstanceSubsystem { public: template <class T> static T* findSubsystem(); };") == [("lookup", "GameInstanceSubsystem::getSubsystem")]
+        problems = _find_mutable_static_problems({lookup_header: [(1, "lookup", "GameInstanceSubsystem::getSubsystem", "")]}, ExceptionTable.make("code-patterns", _statics={}, _staticAccessors={}), whole_repo=False)
         assert len(problems) == 1 and "정의가 없다" in problems[0]
 
 
@@ -1228,7 +1226,7 @@ def _to_owner_key(relative: str) -> str:
 
 
 def _find_thread_owner_problems(found: Mapping[str, list[int]], table: ExceptionTable, whole_repo: bool = True) -> list[str]:
-    problem_list = [f"{path}:{line_list[0]}: 표준 · OS 함수로 스레드를 바로 만든다 — 계산 · 짧은 IO 는 `engine::parallelFor` · 태스크 · 스테이지로,"
+    problem_list = [f"{path}:{line_list[0]}: 표준 · OS 함수로 스레드를 바로 만든다 — 계산 · 짧은 IO 는 `EngineThreadAccess::parallelFor` · 태스크 · 스테이지로,"
                     f" OS 를 막고 기다려야 하면 `sw::thread`(주인은 `ThreadCreationKey` 의 친구)로 만든다(그래도 표준 형식이 꼭 있어야 하면 {table.hint('_owners')})"
                     for path, line_list in found.items() if not table.allows("_owners", _to_owner_key(path))]
     return problem_list + table.list_problems(whole_repo)

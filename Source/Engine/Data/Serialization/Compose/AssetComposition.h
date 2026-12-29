@@ -6,7 +6,7 @@
  *          - 기록(`AssetComposition`): 에셋 id 로 읽은 합성마다 그 결과가 무엇에 기댔는지(로드 축 태그 · 층)를 적는다. 세 곳이 읽는다 —
  *            (1) 태그 · 층이 바뀌면 기댄 에셋을 다시 읽을 목록(`takePendingReload`, 에셋 매니저가 프레임마다 비운다), (2) 합성 해시 대조(`collectTagDependentChanges` · `AssetDigestComparer` — 서버와 다르면 거절),
  *            (3) 테스트. 기대지 않은 합성도 해시를 든다 — 서버가 층 없이 읽은 표를 클라이언트가 층을 얹어 읽으면 서버 쪽은 기댄 것이 없어도 대조해야 한다.
- *          층 목록과 기록의 주인은 코어 범위의 콘텐츠 루트(`ContentRootSubsystem`)다 — 엔진 코드는 `engine::getSubsystem<AssetComposition>()` 로 닿는다(예전 함수 정적 상태는 감춘 싱글턴이었다).
+ *          층 목록과 기록의 주인은 코어 범위의 콘텐츠 루트(`ContentRootSubsystem`)다 — 엔진 코드는 `engine::EngineScopeUtil::getSubsystem<AssetComposition>()` 로 닿는다(예전 함수 정적 상태는 감춘 싱글턴이었다).
  */
 #pragma once
 #include "Core/Base/Macros.h"

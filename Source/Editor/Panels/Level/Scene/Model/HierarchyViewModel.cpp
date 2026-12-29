@@ -185,7 +185,7 @@ namespace sw::editor
 
         revealExternalSelection(); // 조상을 펼친다 — 아래 refresh 가 따라갈 행까지 편다
         const GameObject* pEditorCamera   = EditorGameObjectCommands::findEditorCameraObject();
-        uint64&           pendingRenameID = editor::getSubsystem<HierarchyRequestSubsystem>()._pendingRenameID;
+        uint64&           pendingRenameID = editor::EditorSubsystem::getSubsystem<HierarchyRequestSubsystem>()._pendingRenameID;
         // 이름 칸을 열 행과 따라갈 행은 이번 프레임에 있어야 한다(방금 만든 오브젝트일 수 있다) — 그때는 예산 없이 짓는다.
         FrameTimeBudget unlimitedBudget;
         const bool      bNeedsCurrentRows = pendingRenameID != 0 || _revealObjectID != 0;
@@ -215,7 +215,7 @@ namespace sw::editor
             outState._selectionRevision            = selection.getRevision();
             outState._selectionStructureGeneration = pManager->getStructureGeneration();
         }
-        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
         const Scene*              pScene    = editor::EditorSceneUtil::getActiveScene();
         outState._selectedComponentID       = workspace.getSelectedComponentID();
         outState._visibleRootCount          = _rowModel.getVisibleRootCount();
@@ -345,7 +345,7 @@ namespace sw::editor
                                            .add( treeRow._id )
                                            .add( treeRow._type )
                                            .add( _rowModel.getRebuildCount() )
-                                           .add( editor::getSubsystem<TypeRegistry>().getGeneration() )
+                                           .add( editor::EditorSubsystem::getSubsystem<TypeRegistry>().getGeneration() )
                                            .add( object.getName().view(), TextCase::Exact )
                                            .add( compName, TextCase::Exact )
                                            .finish();
@@ -390,7 +390,7 @@ namespace sw::editor
 
     void HierarchyViewModel::requestRename( uint64 objectID )
     {
-        editor::getSubsystem<HierarchyRequestSubsystem>()._pendingRenameID = objectID;
+        editor::EditorSubsystem::getSubsystem<HierarchyRequestSubsystem>()._pendingRenameID = objectID;
     }
 
     void HierarchyViewModel::endRename()
@@ -416,7 +416,7 @@ namespace sw::editor
         GameObjectManager* const pManager = editor::EditorSceneUtil::getActiveObjectManager();
         if ( pManager == nullptr )
             return;
-        vector<uint64>& isolatedIDs = editor::getSubsystem<HierarchyRequestSubsystem>()._isolatedIDs;
+        vector<uint64>& isolatedIDs = editor::EditorSubsystem::getSubsystem<HierarchyRequestSubsystem>()._isolatedIDs;
         if ( isolatedIDs.empty() == false )
         {
             for ( const uint64 objectID : isolatedIDs )
@@ -449,7 +449,7 @@ namespace sw::editor
 
     void HierarchyViewModel::setObjectLocked( uint64 objectID, bool bLocked )
     {
-        editor::getSubsystem<EditorWorkspaceSubsystem>().setObjectLocked( objectID, bLocked );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setObjectLocked( objectID, bLocked );
     }
 
     void HierarchyViewModel::clickRow( uint64 objectID, SelectionMode mode )
@@ -458,7 +458,7 @@ namespace sw::editor
         GameObject*        pFound   = editor::EditorSceneUtil::findActiveObject( objectID );
         if ( pFound == nullptr )
             return;
-        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
         _bClickedThisFrame                  = SW_TRUE;
         if ( SelectionModeInfo::isRange( mode ) == false || _anchorObjectID == 0 )
         {
@@ -501,7 +501,7 @@ namespace sw::editor
         if ( pComp == nullptr )
             return;
         _bClickedThisFrame = SW_TRUE; // 이 창에서 고른 것이라 따라가기 대상이 아니다
-        editor::getSubsystem<EditorWorkspaceSubsystem>().selectComponent( pFound, pComp );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().selectComponent( pFound, pComp );
     }
 
     void HierarchyViewModel::selectAllRows()
@@ -534,7 +534,7 @@ namespace sw::editor
         GameObject* pNext = pManager->findGameObjectByID( rows[next] );
         if ( pNext == nullptr )
             return;
-        editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pNext, SelectionMode::Replace );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pNext, SelectionMode::Replace );
         _anchorObjectID    = pNext->getObjectID();
         _bClickedThisFrame = SW_TRUE; // 키로 선택한 것이므로 따라가기 대상이 아니다
     }
@@ -542,7 +542,7 @@ namespace sw::editor
     // 아래 씬 쓰기는 게임 스레드에 넘긴다(`EditorCommandSubsystem::requestSceneEdit`) — 이 UI 프레임 뒤 게임 단계가 거래 하나로 실행한다. 람다는 id · 문자열 사본만 붙잡는다.
     void HierarchyViewModel::createObject()
     {
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( []( EditorTransaction& transaction )
+        EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( []( EditorTransaction& transaction )
         {
             GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
             if ( pManager != nullptr )
@@ -553,7 +553,7 @@ namespace sw::editor
     void HierarchyViewModel::renameObject( uint64 objectID, const utf8* pName )
     {
         // 글은 델리게이트 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, pNameText = make_shared<const string>( pName != nullptr ? pName : "" )]( EditorTransaction& transaction )
+        EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, pNameText = make_shared<const string>( pName != nullptr ? pName : "" )]( EditorTransaction& transaction )
         {
             GameObject* pFound = editor::EditorSceneUtil::findActiveObject( objectID );
             if ( pFound != nullptr )
@@ -563,7 +563,7 @@ namespace sw::editor
 
     void HierarchyViewModel::dropObject( uint64 draggedID, uint64 targetID, HierarchyDropZone zone )
     {
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [draggedID, targetID, zone]( EditorTransaction& transaction )
+        EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [draggedID, targetID, zone]( EditorTransaction& transaction )
         {
             GameObjectManager* pManager  = editor::EditorSceneUtil::getActiveObjectManager();
             GameObject*        pDragged  = editor::EditorSceneUtil::findActiveObject( draggedID );
@@ -580,7 +580,7 @@ namespace sw::editor
 
     void HierarchyViewModel::detachToRoot( uint64 draggedID )
     {
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [draggedID]( EditorTransaction& transaction )
+        EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [draggedID]( EditorTransaction& transaction )
         {
             GameObject* pDragged = editor::EditorSceneUtil::findActiveObject( draggedID );
             if ( pDragged != nullptr && pDragged->getParent() != nullptr )
@@ -590,7 +590,7 @@ namespace sw::editor
 
     void HierarchyViewModel::spawnPrefab( const utf8* pPath, uint64 parentID )
     {
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [pPathText = make_shared<const string>( pPath != nullptr ? pPath : "" ), parentID]( EditorTransaction& /*transaction*/ )
+        EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [pPathText = make_shared<const string>( pPath != nullptr ? pPath : "" ), parentID]( EditorTransaction& /*transaction*/ )
         {
             GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
             if ( pManager != nullptr )
@@ -600,7 +600,7 @@ namespace sw::editor
 
     void HierarchyViewModel::addComponent( uint64 objectID, const hashed_string& typeName )
     {
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, typeName]( EditorTransaction& transaction )
+        EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, typeName]( EditorTransaction& transaction )
         {
             GameObject* pFound = editor::EditorSceneUtil::findActiveObject( objectID );
             if ( pFound != nullptr )
@@ -620,7 +620,7 @@ namespace sw::editor
         }
         else
         {
-            const TypeInfo* pType = editor::getSubsystem<TypeRegistry>().findType( item._typeName );
+            const TypeInfo* pType = editor::EditorSubsystem::getSubsystem<TypeRegistry>().findType( item._typeName );
             if ( pType == nullptr )
                 return; // 메뉴를 그린 뒤 모듈이 내려 형식이 사라졌다
             EditorSceneCommands::collectObjectsWithComponent( *pManager, pType, matches );
@@ -682,7 +682,7 @@ namespace sw::editor
     {
         GameObject* pFound = editor::EditorSceneUtil::findActiveObject( objectID );
         if ( pFound != nullptr )
-            editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pFound, SelectionMode::Replace );
+            editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pFound, SelectionMode::Replace );
     }
 
     uint64 HierarchyCommands::findTargetObjectID( const EditorCommandTarget& target )

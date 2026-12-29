@@ -186,7 +186,7 @@ namespace sw
 
     void VoxelGameModeComponent::saveIsland()
     {
-        LocalStoreSubsystem* const pStore = game::findSubsystem<LocalStoreSubsystem>();
+        LocalStoreSubsystem* const pStore = GameInstanceSubsystem::findSubsystem<LocalStoreSubsystem>();
         if ( pStore == nullptr )
         {
             SW_LOG_WARNING_ID( "VoxelGameMode.IslandNoStore", "[Voxel] 로컬 저장이 없어 섬을 저장하지 않는다" );
@@ -202,7 +202,7 @@ namespace sw
 
     void VoxelGameModeComponent::loadIsland()
     {
-        LocalStoreSubsystem* const pStore = game::findSubsystem<LocalStoreSubsystem>();
+        LocalStoreSubsystem* const pStore = GameInstanceSubsystem::findSubsystem<LocalStoreSubsystem>();
         if ( pStore == nullptr )
         {
             SW_LOG_WARNING_ID( "VoxelGameMode.IslandNoStoreToRead", "[Voxel] 로컬 저장이 없어 섬을 읽지 않는다" );

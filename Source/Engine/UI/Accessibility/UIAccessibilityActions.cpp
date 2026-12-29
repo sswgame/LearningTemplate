@@ -46,7 +46,7 @@ namespace sw
                 if ( pScreen == nullptr )
                     return nullptr;
                 // 서비스의 캐시 스냅샷(UI 갱신마다 새로 뽑고 시킨 일 뒤에도 버린다)에서 노드를 찾는다 — 동작마다 화면 트리를 훑어 새로 짓지 않는다.
-                if ( engine::getSubsystem<UIAccessibilitySubsystem>().getOrCreateSnapshot().findNode( screen, widget ).has_value() == false )
+                if ( engine::EngineScopeUtil::getSubsystem<UIAccessibilitySubsystem>().getOrCreateSnapshot().findNode( screen, widget ).has_value() == false )
                     return nullptr;
                 Widget* pWidget = pScreen->getTree().findWidgetByID( widget );
                 return pWidget != nullptr && pWidget->isEnabledInHierarchy() ? pWidget : nullptr;
@@ -67,7 +67,7 @@ namespace sw
         event._action = hashed_string( UIActionName::kAccept );
         WidgetID   handler{ kInvalidWidgetID };
         const bool bHandled = UIWidgetPath::routeActionEvent( tree, path, event, handler ).isHandled();
-        engine::getSubsystem<UIAccessibilitySubsystem>().invalidateSnapshot(); // 누른 일이 화면 · 상태를 바꿨을 수 있다
+        engine::EngineScopeUtil::getSubsystem<UIAccessibilitySubsystem>().invalidateSnapshot(); // 누른 일이 화면 · 상태를 바꿨을 수 있다
         return bHandled;
     }
 
@@ -77,7 +77,7 @@ namespace sw
         if ( pWidget == nullptr )
             return false;
         const bool bFocused = ui.getInputRouter().getFocusManager().setFocus( *pWidget->getTree(), widget );
-        engine::getSubsystem<UIAccessibilitySubsystem>().invalidateSnapshot(); // 포커스 상태가 노드에 들어 있다
+        engine::EngineScopeUtil::getSubsystem<UIAccessibilitySubsystem>().invalidateSnapshot(); // 포커스 상태가 노드에 들어 있다
         return bFocused;
     }
 
@@ -87,7 +87,7 @@ namespace sw
         if ( pSlider == nullptr )
             return false;
         pSlider->setValueFromUser( value );
-        engine::getSubsystem<UIAccessibilitySubsystem>().invalidateSnapshot(); // 값이 노드에 들어 있다
+        engine::EngineScopeUtil::getSubsystem<UIAccessibilitySubsystem>().invalidateSnapshot(); // 값이 노드에 들어 있다
         return true;
     }
 } // namespace sw

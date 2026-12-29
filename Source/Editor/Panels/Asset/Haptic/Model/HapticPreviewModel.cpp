@@ -19,7 +19,7 @@ namespace sw::editor
             /** @brief 미리 보기를 낼 0 번 패드입니다. 입력이 없는 실행(단위 테스트)이면 nullptr 입니다. */
             static GamepadDevice* findPad()
             {
-                InputSubsystem* const pInput = editor::findSubsystem<InputSubsystem>();
+                InputSubsystem* const pInput = editor::EditorSubsystem::findSubsystem<InputSubsystem>();
                 return pInput != nullptr ? pInput->getGamepad( 0 ) : nullptr;
             }
         };

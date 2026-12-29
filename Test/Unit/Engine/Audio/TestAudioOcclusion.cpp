@@ -207,7 +207,7 @@ SW_TEST_CASE( AudioOcclusionTest, NestedRoomsPreferTheSmallest )
 SW_TEST_CASE( AudioOcclusionTest, SceneRaysSkipCharactersAndHitWalls )
 {
     sw::EngineConfig        config{};
-    sw::SubsystemCollection scope{ sw::engine::getEngineSubsystems() };
+    sw::SubsystemCollection scope{ sw::engine::EngineScopeUtil::getEngineSubsystems() };
     config._audio._occlusionChecksPerFrame = 1; // 기본 생성한 설정은 0 이라 재지 않는다
     SW_REQUIRE_TRUE( scope.registerBorrowed( &config ) );
     sw::SceneEngineSubsystems services = sw::SceneEngineSubsystems::makeFromBoundEngine();

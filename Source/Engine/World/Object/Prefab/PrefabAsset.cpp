@@ -540,7 +540,7 @@ namespace sw
             return false;
         }
         // 깊이 상한은 엔진의 사본이다(로드 워커가 `EngineConfig` 를 직접 읽으면 설정 제자리 덮기와 겹친다). 없으면 대신 읽지 않고 진다.
-        const optional<uint32> maxDepth = engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth();
+        const optional<uint32> maxDepth = engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth();
         if ( maxDepth.has_value() == false )
         {
             DataInheritance::reportNoDepthLimit( sourceName );
@@ -853,8 +853,8 @@ namespace sw
         _bValid      = state.has_value() ? SW_TRUE : SW_FALSE;
 
         PrefabCache* pPrefabs = pNestedPrefabs;
-        if ( pPrefabs == nullptr && engine::isEveryEngineSubsystemBound() )
-            pPrefabs = &engine::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
+        if ( pPrefabs == nullptr && engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+            pPrefabs = &engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
         PrefabAssetInternal::captureNestedParts( *pGameObject, pPrefabs, _nestedInstances );
     }
 
@@ -1017,11 +1017,11 @@ namespace sw
 
     shared_ptr<const PrefabAsset> AssetRefCache<PrefabAsset>::load( string_view path )
     {
-        return engine::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( path );
+        return engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( path );
     }
 
     PrefabHandle AssetRefCache<PrefabAsset>::request( string_view path )
     {
-        return engine::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().request( path );
+        return engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().request( path );
     }
 } // namespace sw

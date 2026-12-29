@@ -177,7 +177,7 @@ namespace sw::editor
 
     void MeshModifiersPanel::drawContent()
     {
-        MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>();
+        MeshModifierEditorSubsystem* pSession = EditorSubsystem::findInEditorScope<MeshModifierEditorSubsystem>();
         if ( pSession == nullptr )
             return; // 이 확장의 서브시스템이 아직 걸리지 않았다(프레임 앞 sync 전)
         MeshModifierEditorSubsystem& session = *pSession;
@@ -206,19 +206,19 @@ namespace sw::editor
 
     bool MeshModifiersPanel::saveDocument( AssetWriter& writer )
     {
-        MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>();
+        MeshModifierEditorSubsystem* pSession = EditorSubsystem::findInEditorScope<MeshModifierEditorSubsystem>();
         return pSession != nullptr && pSession->saveSidecar( writer ); // 실패는 saveSidecar 가 알린다
     }
 
     EditorDocument& MeshModifiersPanel::getEditorDocument() const
     {
-        MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>();
+        MeshModifierEditorSubsystem* pSession = EditorSubsystem::findInEditorScope<MeshModifierEditorSubsystem>();
         return pSession != nullptr ? pSession->getDocument() : EditorStateDocumentPanel::getEditorDocument();
     }
 
     void MeshModifiersPanel::collectFilesToSave( vector<DiskPath>& outPaths ) const
     {
-        const MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>();
+        const MeshModifierEditorSubsystem* pSession = EditorSubsystem::findInEditorScope<MeshModifierEditorSubsystem>();
         const optional<DiskPath>           sidecar  = pSession != nullptr ? pSession->findSidecarPath() : nullopt;
         if ( sidecar.has_value() )
             outPaths.push_back( *sidecar );
@@ -226,7 +226,7 @@ namespace sw::editor
 
     expected<string> MeshModifiersPanel::makeFileText( const DiskPath& /*absolutePath*/ ) const
     {
-        const MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>(); // 저장할 파일은 고른 메시의 사이드카 하나다
+        const MeshModifierEditorSubsystem* pSession = EditorSubsystem::findInEditorScope<MeshModifierEditorSubsystem>(); // 저장할 파일은 고른 메시의 사이드카 하나다
         if ( pSession == nullptr )
             return unexpected( Error{ ErrorType::NotFound, "no mesh modifier session" } );
         return pSession->tryMakeSidecarText();
@@ -234,26 +234,26 @@ namespace sw::editor
 
     bool MeshModifiersPanel::prepareFileRestore( const DiskPath& absolutePath )
     {
-        const MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>();
+        const MeshModifierEditorSubsystem* pSession = EditorSubsystem::findInEditorScope<MeshModifierEditorSubsystem>();
         const optional<DiskPath>           sidecar  = pSession != nullptr ? pSession->findSidecarPath() : nullopt;
         return sidecar.has_value() && sidecar->isSamePath( absolutePath );
     }
 
     bool MeshModifiersPanel::applyFileText( const DiskPath& /*absolutePath*/, const string& text )
     {
-        MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>();
+        MeshModifierEditorSubsystem* pSession = EditorSubsystem::findInEditorScope<MeshModifierEditorSubsystem>();
         return pSession != nullptr && pSession->restoreSidecarText( text );
     }
 
     bool MeshModifiersPanel::canSaveDocument() const
     {
-        const MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>();
+        const MeshModifierEditorSubsystem* pSession = EditorSubsystem::findInEditorScope<MeshModifierEditorSubsystem>();
         return pSession != nullptr && pSession->isStackUnsaved();
     }
 
     void MeshModifiersPanel::revertDocument()
     {
-        MeshModifierEditorSubsystem* pSession = findInEditorScope<MeshModifierEditorSubsystem>();
+        MeshModifierEditorSubsystem* pSession = EditorSubsystem::findInEditorScope<MeshModifierEditorSubsystem>();
         if ( pSession != nullptr )
             pSession->revertStackToSaved();
     }

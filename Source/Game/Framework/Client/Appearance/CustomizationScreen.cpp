@@ -141,7 +141,7 @@ namespace sw
         }
         addMarkRows( *pRows, *pAppearance );
         refreshEnabled();
-        _saveBlock = game::getSubsystem<SaveBlockList>().block( hashed_string( "customization" ) );
+        _saveBlock = GameInstanceSubsystem::getSubsystem<SaveBlockList>().block( hashed_string( "customization" ) );
         return true;
     }
 

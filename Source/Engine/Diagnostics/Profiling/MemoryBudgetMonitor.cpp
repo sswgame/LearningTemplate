@@ -56,15 +56,15 @@ namespace sw
 
     void MemoryBudgetMonitor::applyEngineBudget()
     {
-        MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
+        MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
         if ( pProfiler == nullptr )
             return;
-        applyBudget( engine::getSubsystem<EngineConfig>()._memoryBudget, *pProfiler );
+        applyBudget( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._memoryBudget, *pProfiler );
     }
 
     void MemoryBudgetMonitor::onFrameEnd()
     {
-        MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
+        MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
         if ( pProfiler == nullptr )
             return;
 
@@ -78,9 +78,9 @@ namespace sw
     void MemoryBudgetMonitor::addFrameProfilerCounters( const MemoryProfiler& profiler )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return;
-        FrameProfilerSubsystem& frameProfiler = engine::getSubsystem<FrameProfilerSubsystem>();
+        FrameProfilerSubsystem& frameProfiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
         if ( frameProfiler.isEnabled() == false )
             return;
 

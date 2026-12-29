@@ -18,7 +18,7 @@ namespace sw
 {
     bool DefaultAssetTable::isMissingForHost( const string& path )
     {
-        const bool bNotInThisPackage = engine::getSubsystem<AssetPaths>().isExcludedForHost( path ) || ( AssetIO::getContentSource() == ContentSource::Cooked && ShaderSourceAsset::isRawSource( path ) );
+        const bool bNotInThisPackage = engine::EngineScopeUtil::getSubsystem<AssetPaths>().isExcludedForHost( path ) || ( AssetIO::getContentSource() == ContentSource::Cooked && ShaderSourceAsset::isRawSource( path ) );
         return bNotInThisPackage == false && AssetIO::hasAsset( AssetID{ path } ) == false;
     }
 

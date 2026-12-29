@@ -23,7 +23,7 @@ namespace sw::editor
         // id 는 이름의 해시다. 같은 이름은 어느 패널에서 끌어도 같은 id 이고, 표는 받는 쪽이 이름을 되찾는 데만 쓴다.
         // 끌 수 있는 줄(타일 · 행)을 그릴 때마다 부르므로, 이미 같은 이름이 있으면 글을 새로 짓지 않는다.
         const uint64                   id      = Hash::compute( name, TextCase::Exact );
-        unordered_map<uint64, string>& nameMap = editor::getSubsystem<EditorDragPayloadSubsystem>().getNames( type );
+        unordered_map<uint64, string>& nameMap = editor::EditorSubsystem::getSubsystem<EditorDragPayloadSubsystem>().getNames( type );
         const auto                     itFound = nameMap.find( id );
         if ( itFound != nameMap.end() && string_view{ itFound->second } == name )
             return id;
@@ -36,7 +36,7 @@ namespace sw::editor
 
     bool EditorDragPayload::tryGetName( EditorPayloadType type, uint64 id, string& outName )
     {
-        const unordered_map<uint64, string>& map   = editor::getSubsystem<EditorDragPayloadSubsystem>().getNames( type );
+        const unordered_map<uint64, string>& map   = editor::EditorSubsystem::getSubsystem<EditorDragPayloadSubsystem>().getNames( type );
         const auto                           found = map.find( id );
         if ( found == map.end() )
             return false;
@@ -58,7 +58,7 @@ namespace sw::editor
 
     optional<string_view> EditorDragPayload::findAssetIDView( uint64 id )
     {
-        const unordered_map<uint64, string>& map   = editor::getSubsystem<EditorDragPayloadSubsystem>().getNames( EditorPayloadType::Asset );
+        const unordered_map<uint64, string>& map   = editor::EditorSubsystem::getSubsystem<EditorDragPayloadSubsystem>().getNames( EditorPayloadType::Asset );
         const auto                           found = map.find( id );
         if ( found == map.end() )
             return {};

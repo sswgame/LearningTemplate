@@ -1033,7 +1033,7 @@ namespace sw
     {
         // 표는 에셋 매니저가 소유하는 내장 캐시다(내장 도형과 같은 길) — 함수 안 static 표였을 때는 프로세스 끝까지 살아, 다 쓴 원본의 make_shared 블록을
         // 만료된 weak_ptr 가 붙들어 종료 누수 보고에 찍혔다. 엔진 수명이면 종료와 재초기화가 다른 캐시와 같이 비운다.
-        return engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<RigidSkinMeshCachePolicy>>().getOrCreate( source._contentID, [&source]( const IdentityToken& )
+        return engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<AssetCache<RigidSkinMeshCachePolicy>>().getOrCreate( source._contentID, [&source]( const IdentityToken& )
         { return createRigidSkinSource( source ); } );
     }
 

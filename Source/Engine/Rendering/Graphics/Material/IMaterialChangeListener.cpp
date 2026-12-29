@@ -9,7 +9,7 @@ namespace sw
 {
     IMaterialChangeListener* IMaterialChangeListener::findRecording()
     {
-        IMaterialChangeListener* const pListener = engine::findSubsystem<IMaterialChangeListener>();
+        IMaterialChangeListener* const pListener = engine::EngineScopeUtil::findSubsystem<IMaterialChangeListener>();
         return pListener != nullptr && pListener->isRecording() ? pListener : nullptr;
     }
 

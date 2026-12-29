@@ -77,7 +77,7 @@ namespace sw::editor
                 const CameraComponent* pCamera = EditorCamera::ensure( editor::EditorSceneUtil::getActiveScene() );
                 if ( pCamera == nullptr )
                     return DevCommandFailure::invalidArguments();
-                DebugDrawQueueSubsystem* pQueue   = &editor::getSubsystem<DebugDrawQueueSubsystem>();
+                DebugDrawQueueSubsystem* pQueue   = &editor::EditorSubsystem::getSubsystem<DebugDrawQueueSubsystem>();
                 const float4x4           world    = pCamera->getWorldMatrix();
                 const float3             forward  = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world ).normalized();
                 const float3             right    = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world ).normalized();
@@ -87,7 +87,7 @@ namespace sw::editor
                 pQueue->drawSphere( center + right * DebugDrawVisualizerInternal::kDemoShapeSpread, DebugDrawVisualizerInternal::kDemoSphereRadius, DebugDrawVisualizerInternal::kDemoSphereColor, duration, "Demo" );
                 pQueue->drawArrow( center - right * DebugDrawVisualizerInternal::kDemoArrowHalfLength, center + right * DebugDrawVisualizerInternal::kDemoArrowHalfLength, DebugDrawVisualizerInternal::kDemoArrowColor, duration, "Demo" );
                 pQueue->drawText( center + float3{ 0.0f, 1.0f, 0.0f }, "DebugDrawQueueSubsystem demo", DebugDrawVisualizerInternal::kDemoTextColor, duration, "Demo" );
-                editor::getSubsystem<DebugOverlaySubsystem>().setFloat( hashed_string( "debugdraw.demo.seconds" ), duration.toSecondsFloat32() );
+                editor::EditorSubsystem::getSubsystem<DebugOverlaySubsystem>().setFloat( hashed_string( "debugdraw.demo.seconds" ), duration.toSecondsFloat32() );
                 return DevCommandReply::okFormat( "debug draw demo for %# s", seconds );
             }
         };

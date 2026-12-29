@@ -33,7 +33,7 @@ namespace sw::editor
         template <auto kField>
         [[nodiscard]] bool tryGetGraphRecord( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( getInEditorScope<EditorWidgetStateSubsystem>().getGraphDrawnRecord().*kField );
+            outValue = static_cast<float64>( EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getGraphDrawnRecord().*kField );
             return true;
         }
     } // namespace

@@ -362,13 +362,13 @@ namespace sw::editor
             return false;
         if ( ShaderSourceAsset::isRawSource( lowerPath ) )
             return true;
-        return AssetReferenceFields::getLoaded( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ) ).isTextAsset( lowerPath ); // 확장자 목록의 정본은 `_textExtensions` 하나다
+        return AssetReferenceFields::getLoaded( ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ) ).isTextAsset( lowerPath ); // 확장자 목록의 정본은 `_textExtensions` 하나다
     }
 
     void EditorAssetIndex::extractLinks( string_view text, vector<EditorAssetLink>& outLinks, const vector<string>& mountedDomains )
     {
         using Internal                      = EditorAssetIndexInternal;
-        const vector<string>&       domains = AssetReferenceFields::getLoaded( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ) ).getDomains();
+        const vector<string>&       domains = AssetReferenceFields::getLoaded( ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ) ).getDomains();
         uint32                      line    = 1;
         size_t                      offset  = 0;
         Internal::XMLCommentTracker comment;
@@ -665,7 +665,7 @@ namespace sw::editor
         const string copy{ text };
         // 붙인 디스크 도메인(테스트 · 도구)의 글도 넣으므로 그 도메인 이름을 참조 앞머리로 함께 본다 — 이 함수는 에디터 스레드에서만 부른다.
         vector<string> mountedDomains;
-        editor::getSubsystem<AssetPaths>().collectMountedDiskDomains( mountedDomains );
+        editor::EditorSubsystem::getSubsystem<AssetPaths>().collectMountedDiskDomains( mountedDomains );
         EditorAssetContent content = makeContent( isTextAsset( displayPath ) ? &copy : nullptr, nullptr, mountedDomains );
         content._guid              = findGUID( displayPath ); // 글만 바뀐다 — 정체성은 곁 `.meta` 의 것이라 있던 값을 지킨다
         insertEntry( _data, displayPath, fileStat, std::move( content ) );

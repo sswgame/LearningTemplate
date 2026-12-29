@@ -147,7 +147,7 @@ namespace sw::editor
              */
             static void applyWrittenRig( string_view rigPath )
             {
-                AssetHotReloadSubsystem* const pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+                AssetHotReloadSubsystem* const pHotReload = editor::EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>();
                 if ( pHotReload != nullptr )
                     pHotReload->applySavedAsset( rigPath );
             }
@@ -440,7 +440,7 @@ namespace sw::editor
         string                   text;
         if ( readPath.has_value() == false || FileUtil::readTextFile( *readPath, text ).has_value() == false )
             return;
-        collectNodeAttributes( editor::getSubsystem<RigNodeRegistrySubsystem>(), text, rigPath, nodeName, outAttributes );
+        collectNodeAttributes( editor::EditorSubsystem::getSubsystem<RigNodeRegistrySubsystem>(), text, rigPath, nodeName, outAttributes );
     }
 
     bool RigSaveParams::bindEditInstance( RigInstance& outInstance, const shared_ptr<const RigAsset>& asset, const Skeleton& skeleton, string_view sourceLabel )

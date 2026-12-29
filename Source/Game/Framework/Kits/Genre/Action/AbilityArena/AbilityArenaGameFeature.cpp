@@ -34,8 +34,8 @@ namespace sw
          */
         [[nodiscard]] bool activateAbilityArena( ScopedGameFeature& scope )
         {
-            AbilityClassRegistry* const pClasses = game::findSubsystem<AbilityClassRegistry>();
-            if ( pClasses == nullptr || game::findSubsystem<const ProjectileCatalog>() == nullptr )
+            AbilityClassRegistry* const pClasses = GameInstanceSubsystem::findSubsystem<AbilityClassRegistry>();
+            if ( pClasses == nullptr || GameInstanceSubsystem::findSubsystem<const ProjectileCatalog>() == nullptr )
             {
                 SW_LOG_ERROR_ID( "AbilityArena.NoGameScopeService", "Ability arena: no %# is bound to the game scope - the game must bind one before this feature",
                                  pClasses == nullptr ? "AbilityClassRegistry" : "ProjectileCatalog" );

@@ -99,9 +99,9 @@ namespace sw
             return SubsystemInitResult::Failed;
         // 직렬화 · 현지화 폴더의 저장은 규칙 파일을 읽지 못한다(층 방향) - 읽은 값을 합성 상태에 넣어 준다. 패키지에는 규칙이 없고 에셋도 저장하지 않는다.
         if ( EngineDefaultSettingsAutoRegister::isSourceTree() )
-            engine::getSubsystem<AssetComposition>().setIdentityRules( getIdentityRules() );
+            engine::EngineScopeUtil::getSubsystem<AssetComposition>().setIdentityRules( getIdentityRules() );
         // 문화권 표 · 시간대 표 · 엔진 문자열은 필수 칸이다 — 못 읽으면 숫자 · 날짜 형식과 설정 메뉴 글이 없으므로 기동을 멈춘다(이유는 각 읽기가 남긴다).
-        LocalizationSubsystem& localization = engine::getSubsystem<LocalizationSubsystem>();
+        LocalizationSubsystem& localization = engine::EngineScopeUtil::getSubsystem<LocalizationSubsystem>();
         if ( localization.loadCultureTable( AssetID{ defaultAssets._cultureTable.get() } ) == false )
         {
             SW_LOG_ERROR_ID( "EngineDefaultAssets.EngineCultureTableCould", "Engine culture table '%#' could not be read - stopping startup", defaultAssets._cultureTable.c_str() );
@@ -120,7 +120,7 @@ namespace sw
         if ( localization.syncModuleProjects() == false ) // 정적 링크(배포)는 키트의 등록이 이미 있다
             return SubsystemInitResult::Failed;
         string commandLineLanguage;
-        if ( engine::getSubsystem<CommandLine>().tryGetArgument( CommandLineArgument::LANGUAGE, commandLineLanguage ) && localization.hasLanguage( commandLineLanguage ) )
+        if ( engine::EngineScopeUtil::getSubsystem<CommandLine>().tryGetArgument( CommandLineArgument::LANGUAGE, commandLineLanguage ) && localization.hasLanguage( commandLineLanguage ) )
             localization.setCurrentLanguage( commandLineLanguage );
         return SubsystemInitResult::Succeeded;
     }

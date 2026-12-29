@@ -229,7 +229,7 @@ namespace sw
         const bool             bConnect   = gv_netConnectAddress.get().empty() == false;
         const NetSessionLaunch overridden = _launchOverride.isBound() ? _launchOverride( outParams ) : NetSessionLaunch::None;
         // 공유 형식(`ServerConfig`)만 찾는다 — 서버 서비스 문맥(`Engine/Network/Server/`)은 클라이언트 구성에 없다. 걸려 있으면 전용 서버다.
-        const ServerConfig* pServerConfig = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<const ServerConfig>() : nullptr;
+        const ServerConfig* pServerConfig = engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? engine::EngineScopeUtil::findSubsystem<const ServerConfig>() : nullptr;
         if ( overridden != NetSessionLaunch::None )
         {
             // 두 역할을 함께 주면 어느 쪽을 바랐는지 모른다 — 한쪽을 골라 띄우지 않는다.
@@ -422,7 +422,7 @@ namespace sw
         NetSessionParams params           = requested;
         params._hostSettings._wireVersion = combineWireContent( params._hostSettings._wireVersion, *_runWireContent ); // 여는 길(기동 인자 · 서버 설정 · 접속 티켓)마다 빠뜨릴 수 없게 여기 한 곳에서 섞는다
         // 송신 조절은 늘 엔진 설정 값이다. 고정 속도로 열지 않는다(막힌 회선에서 재전송을 키우는 것이 고정 버킷이다, 감사 N-11).
-        engine::getSubsystem<EngineConfig>()._netSendThrottle.applyTo( params._hostSettings );
+        engine::EngineScopeUtil::getSubsystem<EngineConfig>()._netSendThrottle.applyTo( params._hostSettings );
         if ( NetSessionSubsystemInternal::validateShardLayout( params ) == false )
             return false;
         const bool bHasTicket       = params._credentials._tokenSize > 0;
@@ -506,7 +506,7 @@ namespace sw
         if ( INetSecurityProvider* const pProvider = params._hostSettings._security._pProvider )
             _providerRetiring = pProvider->subscribeRetiring( SW_DELEGATE_METHOD( Delegate<void()>, &NetSessionSubsystem::shutdown, this ) );
         _state._role = params._role;
-        if ( GameTimeScaleSubsystem* const pTimeScale = engine::findSubsystem<GameTimeScaleSubsystem>() )
+        if ( GameTimeScaleSubsystem* const pTimeScale = engine::EngineScopeUtil::findSubsystem<GameTimeScaleSubsystem>() )
             _state._worldTimeShare = pTimeScale->shareWorldTime(); // 이 기계만 멈추면 상대보다 뒤처진다 — 정지 메뉴는 열려도 시간은 흐른다
         _state._wireContent = *_runWireContent;                    // 위의 shutdown 이 앞 세션 것을 지웠다 — 연 뒤에 적는다
         if ( _state._role == NetSessionRole::Client )
@@ -944,7 +944,7 @@ namespace sw
 
     bool NetSessionSubsystem::recordStateHashAtServerTick() const
     {
-        StateHashHistorySubsystem* pStateHashHistory = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<StateHashHistorySubsystem>() : nullptr;
+        StateHashHistorySubsystem* pStateHashHistory = engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? engine::EngineScopeUtil::findSubsystem<StateHashHistorySubsystem>() : nullptr;
         uint64                     serverTick        = 0;
         const bool                 bRecording        = pStateHashHistory != nullptr && pStateHashHistory->isRecording();
         if ( bRecording == false || tryGetServerTick( serverTick ) == false )
@@ -1010,10 +1010,10 @@ namespace sw
     void NetSessionSubsystem::sendAssetDigest( int32 connectionID )
     {
         vector<AssetDigestEntry> entries;
-        engine::getSubsystem<AssetComposition>().collectTagDependentChanges( _state._digestSentRevision, entries );
+        engine::EngineScopeUtil::getSubsystem<AssetComposition>().collectTagDependentChanges( _state._digestSentRevision, entries );
         if ( entries.empty() )
             return;
-        const AssetPaths& assetPaths = engine::getSubsystem<AssetPaths>();
+        const AssetPaths& assetPaths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
         int32             sentCount  = 0;
         for ( const AssetDigestEntry& entry : entries )
         {

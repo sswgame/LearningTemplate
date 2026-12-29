@@ -32,7 +32,7 @@ namespace sw::editor
                 if ( context.expect( pObject != nullptr, "could not create the probe object" ) == false )
                     return test::TestStep::Done;
 
-                EditorWorkspaceSubsystem& workspace  = editor::getSubsystem<EditorWorkspaceSubsystem>();
+                EditorWorkspaceSubsystem& workspace  = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
                 const string              savedFocus = workspace.getFocusedAssetPath();
                 workspace.setFocusedAssetPath( kFocusedMaterialPath );
 

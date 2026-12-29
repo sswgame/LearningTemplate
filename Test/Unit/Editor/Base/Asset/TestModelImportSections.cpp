@@ -159,7 +159,7 @@ SW_TEST_CASE( ModelImportSectionsTest, FailedImportKeepsThePreviousResult )
 
     ModelImportRule rule{};
     rule._fracture.emplace(); // 스킨드 모델은 파쇄하지 않는다 — `.mesh` 를 쓴 뒤 진다
-    SW_EXPECT_FALSE( ModelImporter::importModel( editor::getSubsystem<AssetPaths>(), sourcePath, rule, meshPath ) );
+    SW_EXPECT_FALSE( ModelImporter::importModel( editor::EditorSubsystem::getSubsystem<AssetPaths>(), sourcePath, rule, meshPath ) );
 
     string meshText;
     string sideText;

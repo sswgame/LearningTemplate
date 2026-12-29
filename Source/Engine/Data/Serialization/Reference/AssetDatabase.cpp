@@ -843,7 +843,7 @@ namespace sw
 
     bool AssetIdentityRules::writeAssetText( const AbsolutePath& absPath, string_view text ) const
     {
-        const AssetPaths* pPaths  = engine::findSubsystem<AssetPaths>();
+        const AssetPaths* pPaths  = engine::EngineScopeUtil::findSubsystem<AssetPaths>();
         const string      assetID = pPaths != nullptr ? pPaths->toAssetID( absPath ) : string{};
         return writeAssetText( absPath, assetID, text );
     }

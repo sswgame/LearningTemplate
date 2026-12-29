@@ -79,7 +79,7 @@ namespace sw::editor
 
     /**
      * @class EditorThemeSubsystem
-     * @brief 지금 적용된 테마 값을 가진 에디터 서브시스템입니다. 조회 · 교체는 `EditorThemeUtil` 이 `editor::getInEditorScope<EditorThemeSubsystem>()` 로 합니다.
+     * @brief 지금 적용된 테마 값을 가진 에디터 서브시스템입니다. 조회 · 교체는 `EditorThemeUtil` 이 `editor::EditorSubsystem::getInEditorScope<EditorThemeSubsystem>()` 로 합니다.
      */
     class EditorThemeSubsystem final : public EditorSubsystem
     {

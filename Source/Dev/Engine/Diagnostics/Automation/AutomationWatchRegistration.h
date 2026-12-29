@@ -48,10 +48,6 @@ namespace sw
     class GameObjectManager;
     class SceneIterationKey;
 
-    /** @brief `ISceneSubsystem.h` 의 `findSceneSubsystem` 앞 선언입니다. 에디터 창 View 가 이 헤더를 읽어 씬 헤더를 끌어오지 못하므로(`EditorLayers.toml` panelViewGuard), 본문은 그것을 include 한 .cpp 에서 풀린다. */
-    template <typename TSubsystem, typename TManager>
-    [[nodiscard]] auto* findSceneSubsystem( TManager* pManager ); // NOLINT(readability-redundant-declaration): 앞 선언이다(위 주석) — 씬 헤더를 먼저 읽은 TU 에서만 겹친다
-
     /** @brief 감시 값 함수입니다. 활성 씬의 오브젝트 매니저(없으면 nullptr)를 받아 값을 씁니다. 값을 낼 수 없으면(대상 없음) false 입니다. 게임 스레드에서 부릅니다. */
     using AutomationWatchFunction = bool ( * )( const GameObjectManager* pManager, AutomationWatchValue& outValue );
     /** @brief 씬을 도는 감시 값 함수입니다(`SW_AUTOMATION_SCENE_WATCH`). 레지스트리가 순회 열쇠를 넘긴다 — 틱 코드는 열쇠가 없다(`SceneIterationKey`). */
@@ -133,8 +129,9 @@ namespace sw
         template <auto kGetter, typename TManager = GameObjectManager>
         [[nodiscard]] static bool tryGetSceneSubsystemValue( const TManager* pManager, float64& outValue )
         {
-            using TSubsystem                   = typename AutomationGetterOwner<decltype( kGetter )>::Type;
-            const TSubsystem* const pSubsystem = findSceneSubsystem<TSubsystem>( pManager );
+            using TSubsystem = typename AutomationGetterOwner<decltype( kGetter )>::Type;
+            // `ISceneSubsystem` 의 정적 멤버. 에디터 창 View 가 이 헤더를 읽어 씬 헤더를 끌어오지 못하므로(`EditorLayers.toml` panelViewGuard) 파생 형식으로 부른다
+            const TSubsystem* const pSubsystem = TSubsystem::template findSceneSubsystem<TSubsystem>( pManager );
             if ( pSubsystem == nullptr )
                 return false;
             outValue = toWatchNumber( ( pSubsystem->*kGetter )() );

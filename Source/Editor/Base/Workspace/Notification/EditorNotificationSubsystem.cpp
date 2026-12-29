@@ -24,7 +24,7 @@ namespace sw::editor
             /** @brief 개발 명령 notify.push <초> <글> — 알림 하나를 띄운다(시나리오가 토스트가 시간이 지나 사라지는지 본다). */
             static DevCommandResult runPush( const vector<string>& arguments )
             {
-                EditorNotificationSubsystem* const pNotifications = editor::findSubsystem<EditorNotificationSubsystem>();
+                EditorNotificationSubsystem* const pNotifications = editor::EditorSubsystem::findSubsystem<EditorNotificationSubsystem>();
                 if ( pNotifications == nullptr )
                     return DevCommandFailure::invalidArguments();
                 float32 durationSec = 0.0f;
@@ -41,7 +41,7 @@ namespace sw::editor
             /** @brief 감시 값 Editor.NotificationCount — 지금 떠 있는 알림 수입니다. */
             [[nodiscard]] static bool tryGetNotificationCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorNotificationSubsystem* const pNotifications = editor::findSubsystem<EditorNotificationSubsystem>();
+                const EditorNotificationSubsystem* const pNotifications = editor::EditorSubsystem::findSubsystem<EditorNotificationSubsystem>();
                 if ( pNotifications == nullptr )
                     return false;
                 outValue = static_cast<float64>( pNotifications->getNotifications().size() );

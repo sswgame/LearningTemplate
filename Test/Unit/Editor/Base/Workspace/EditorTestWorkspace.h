@@ -46,7 +46,7 @@ namespace sw::test
         /** @brief 에디터 설정 값의 되돌리기 한도입니다. */
         [[nodiscard]] static UndoBufferLimit makeUndoLimit()
         {
-            return editor::EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<editor::EditorToolDefaults>() );
+            return editor::EditorUndoHistorySubsystem::makeConfiguredLimit( editor::EditorSubsystem::getSubsystem<editor::EditorToolDefaults>() );
         }
 
         /** @brief 편집 알림을 받아 버리는 창구입니다(문서 패널 대신 — 상태가 없어 테스트 사이에 새지 않는다). */
@@ -63,8 +63,8 @@ namespace sw::test
         template <typename Body>
         static void runWithPreviewSelection( string_view sceneName, Body&& body )
         {
-            SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
-            SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
+            SW_REQUIRE_NOT_NULL( editor::EditorSubsystem::findEditorScope() );
+            SceneSubsystem* pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
             SW_REQUIRE_NOT_NULL( pSceneManager );
             Scene* pScene = pSceneManager->createPreviewScene( sceneName );
             SW_REQUIRE_NOT_NULL( pScene );

@@ -190,7 +190,7 @@ namespace sw
 
     InputSubsystem* ControlSystem::findInputManager() const
     {
-        return _pInputOverride != nullptr ? _pInputOverride : game::findSubsystem<InputSubsystem>();
+        return _pInputOverride != nullptr ? _pInputOverride : GameInstanceSubsystem::findSubsystem<InputSubsystem>();
     }
 
     InputSubsystem* ControlSystem::findLiveInput( const GameObjectManager& manager )
@@ -200,14 +200,14 @@ namespace sw
             return nullptr;
         const ControlSystem* const pControl = find( manager );
         if ( pControl == nullptr )
-            return game::findSubsystem<InputSubsystem>();
+            return GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         return pControl->isPlayingBack() ? nullptr : pControl->findInputManager();
     }
 
     bool ControlSystem::wasLiveActionTriggered( const GameObjectManager& manager, const hashed_string& action )
     {
         const InputSubsystem* const pInput = action.empty() ? nullptr : findLiveInput( manager );
-        return pInput != nullptr && GameInputView( pInput->getInputMap(), game::findSubsystem<IInputCaptureQuery>() ).wasActionTriggered( action );
+        return pInput != nullptr && GameInputView( pInput->getInputMap(), GameInstanceSubsystem::findSubsystem<IInputCaptureQuery>() ).wasActionTriggered( action );
     }
 
     void ControlSystem::setRecording( bool bRecording, int32 capacityTicks )
@@ -304,7 +304,7 @@ namespace sw
 
         ControlFrameContext context{};
         context._pInput        = findInputManager();
-        context._pInputCapture = game::findSubsystem<IInputCaptureQuery>();
+        context._pInputCapture = GameInstanceSubsystem::findSubsystem<IInputCaptureQuery>();
         context._deltaTime     = deltaTime;
         context._tick          = _tick;
         context._viewTick      = _viewTick;

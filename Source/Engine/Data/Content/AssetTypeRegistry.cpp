@@ -131,7 +131,7 @@ namespace sw
                 if ( bAnyDeclared == false )
                     return;
                 AssetTypeDeclaration declaration;
-                if ( engine::getSubsystem<IAssetTypeSource>().tryGetDeclaration( assetID, declaration ) == false )
+                if ( engine::EngineScopeUtil::getSubsystem<IAssetTypeSource>().tryGetDeclaration( assetID, declaration ) == false )
                     return;
                 getTypes().withLock( [&]( const TypeList& types, const TypeList& )
                 {
@@ -197,7 +197,7 @@ namespace sw
     bool AssetTypeRegistry::isDeclaredAs( string_view assetID, const AssetTypeDesc& def )
     {
         AssetTypeDeclaration declaration;
-        return def._bPackDeclared && engine::getSubsystem<IAssetTypeSource>().tryGetDeclaration( assetID, declaration ) &&
+        return def._bPackDeclared && engine::EngineScopeUtil::getSubsystem<IAssetTypeSource>().tryGetDeclaration( assetID, declaration ) &&
                StringUtil::equals( def._name, declaration._type, TextCase::IgnoreCase );
     }
 

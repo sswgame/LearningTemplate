@@ -23,7 +23,7 @@ namespace sw
             /** @brief 이번 실행에서 끝난 자동 저장 수입니다. 자동 저장이 없는 게임이면 값이 없습니다. */
             [[nodiscard]] static bool tryGetSaveCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const AutosaveController* pAutosave = game::findSubsystem<AutosaveController>();
+                const AutosaveController* pAutosave = GameInstanceSubsystem::findSubsystem<AutosaveController>();
                 if ( pAutosave == nullptr )
                     return false;
                 outValue = static_cast<float64>( pAutosave->getSaveCount() );
@@ -33,7 +33,7 @@ namespace sw
             /** @brief 마지막으로 닿은 체크포인트 이름입니다. */
             [[nodiscard]] static bool tryGetLastCheckpoint( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                const AutosaveController* pAutosave = game::findSubsystem<AutosaveController>();
+                const AutosaveController* pAutosave = GameInstanceSubsystem::findSubsystem<AutosaveController>();
                 if ( pAutosave == nullptr )
                 {
                     outValue.setText( "this game has no autosave (gamesettings autosaveSettings)" );

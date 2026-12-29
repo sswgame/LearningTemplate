@@ -101,7 +101,7 @@ SW_TEST_CASE( ParkGameModeTest, LayoutIsPlacedAtTheDirectorObject )
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pGameMode, "_parkDataPath", test::ScopedScratchDomain::makeID( "data/rides.xml" ).str() ) );
     fillSoundProperty( *pGameMode );
-    if ( game::findSubsystem<ISoundPlayer>() != nullptr )
+    if ( GameInstanceSubsystem::findSubsystem<ISoundPlayer>() != nullptr )
         SW_EXPECT_LOG( "AudioEngine.UnknownAudioEvent" ); // 지은 소리를 내려 한다 — 이벤트 라이브러리는 게임이 설 때 싣는다
     manager.beginPlay();
     SW_REQUIRE_TRUE( pGameMode->isStarted() );

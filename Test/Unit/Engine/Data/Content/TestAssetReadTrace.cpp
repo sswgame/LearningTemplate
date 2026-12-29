@@ -198,7 +198,7 @@ SW_TEST_CASE( AssetReadTraceTest, TagChangeStalesOnlyDigestsThatReadTheTags )
 {
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data.xml" ), "<A/>" ).has_value() );
-    AssetTags& tags = engine::getSubsystem<AssetTags>();
+    AssetTags& tags = engine::EngineScopeUtil::getSubsystem<AssetTags>();
 
     const AssetReadDigest rawDigest   = Util::readText( "data.xml" );
     const auto            readWithTagQuery = [&tags]( string_view tag )

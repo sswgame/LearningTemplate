@@ -57,7 +57,7 @@ namespace sw
 
     bool RHIPipelineCacheFile::isIntervalPassed() const
     {
-        return isOpen() && engine::isEveryEngineSubsystemBound() && MonotonicClock::now() - _lastSave >= _saveInterval;
+        return isOpen() && engine::EngineScopeUtil::isEveryEngineSubsystemBound() && MonotonicClock::now() - _lastSave >= _saveInterval;
     }
 
     void RHIPipelineCacheFile::saveIfDue( uint64 cacheBytes )
@@ -67,7 +67,7 @@ namespace sw
         const MonotonicNanoseconds now = MonotonicClock::now();
         if ( isPeriodicSaveDue( now, _lastSave, _saveInterval, cacheBytes, _lastSavedBytes ) )
         {
-            TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
+            TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
             if ( taskManager.isTaskGroupComplete( _saveTaskGroup ) == false )
                 return; // 앞 저장이 아직 쓰는 중이다(느린 디스크) — 시각을 옮기지 않아 다음 프레임에 다시 본다
             TaskHandle saveTask = taskManager.emplaceTask( "RHIPipelineCacheSave", SW_DELEGATE_METHOD( TaskDelegate, &RHIPipelineCacheFile::write, this ) );
@@ -82,8 +82,8 @@ namespace sw
     {
         if ( isOpen() == false )
             return;
-        if ( engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _saveTaskGroup, "RHIPipelineCacheFile::saveAndClose" );
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( _saveTaskGroup, "RHIPipelineCacheFile::saveAndClose" );
         write();
         _serialize = RHIPipelineCacheSerializeDelegate{};
     }

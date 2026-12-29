@@ -279,7 +279,7 @@ namespace sw
          *          실행하는 동안 복제 객체와 관찰자를 바꾸면 안 된다. 같은 스레드에서 차례로 호출하면 이 조건이 지켜진다.
          */
         void update( float32 deltaTime );
-        /** @brief 관심 영역 계산을 나눠 처리할 작업 스레드 풀을 지정합니다. 게임은 `game::findSubsystem<TaskSubsystem>()` 를 넘깁니다(작업 풀은 `GameVisible`). nullptr 이면 호출한 스레드에서 처리합니다. */
+        /** @brief 관심 영역 계산을 나눠 처리할 작업 스레드 풀을 지정합니다. 게임은 `GameInstanceSubsystem::findSubsystem<TaskSubsystem>()` 를 넘깁니다(작업 풀은 `GameVisible`). nullptr 이면 호출한 스레드에서 처리합니다. */
         void setTaskManager( TaskSubsystem* pTaskManager, uint32 serialThreshold = NetParallelFor::kDefaultSerialThreshold );
 
         /**

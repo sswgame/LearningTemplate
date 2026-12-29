@@ -296,7 +296,7 @@ namespace sw
         template <typename TCatalog>
         [[nodiscard]] bool followBoundCatalog( BoundAssetRef<TCatalog>& outCatalog )
         {
-            outCatalog = followAsset( SharedAssetRef<TCatalog>::shareLive( game::findSubsystem<const TCatalog>() ) );
+            outCatalog = followAsset( SharedAssetRef<TCatalog>::shareLive( GameInstanceSubsystem::findSubsystem<const TCatalog>() ) );
             if ( outCatalog != nullptr )
                 return true;
             reportMissingCatalog( TCatalog::kDataType );

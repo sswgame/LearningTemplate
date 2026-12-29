@@ -55,7 +55,7 @@ namespace sw
             {
                 if ( input._type == CookInputType::DiskFile )
                     return FileUtil::readFile( FileUtil::toDiskPath( input._source ), outBytes ).has_value();
-                const optional<DiskPath> loosePath = engine::getSubsystem<AssetPaths>().findLooseFile( input._source );
+                const optional<DiskPath> loosePath = engine::EngineScopeUtil::getSubsystem<AssetPaths>().findLooseFile( input._source );
                 return loosePath.has_value() && FileUtil::readFile( *loosePath, outBytes ).has_value();
             }
 
@@ -224,7 +224,7 @@ namespace sw
     CookJobDesc CookCache::addCookAxisTags( const CookJobDesc& desc )
     {
         CookJobDesc       taggedDesc = desc;
-        const AssetTagSet tags       = engine::getSubsystem<AssetTags>().capture();
+        const AssetTagSet tags       = engine::EngineScopeUtil::getSubsystem<AssetTags>().capture();
         for ( const string& tag : tags.getTags() )
         {
             const AssetTagAxis* const pAxis = AssetTags::findAxisOfTag( tag );
@@ -369,6 +369,6 @@ namespace sw
 
     void CookCache::clearAssetCachesForJob()
     {
-        engine::getSubsystem<AssetManager>().clearAssetCaches();
+        engine::EngineScopeUtil::getSubsystem<AssetManager>().clearAssetCaches();
     }
 } // namespace sw

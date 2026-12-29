@@ -48,7 +48,7 @@ namespace sw
                 if ( bEmpty )
                     return unexpected( Error{ ErrorType::InvalidArgument, "line is empty" } );
                 // 단계 종류 검사와 같은 때(시작 조건이 참인 프레임)라 게임과 에디터 모듈의 명령이 이미 등록되어 있다.
-                const DevCommandRegistration* pCommand = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( commandName );
+                const DevCommandRegistration* pCommand = engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().findCommand( commandName );
                 if ( pCommand == nullptr )
                     return unexpected( Error{ ErrorType::NotFound, "unknown dev command", commandName } );
                 // 컴포넌트 명령에서 오브젝트 이름을 빼먹은 줄이 실행에서야 졌다 - 사용법 글의 개수는 실행과 같은 판정이다.
@@ -69,7 +69,7 @@ namespace sw
                 // 펼친 줄 · 낱말 · 인자 사본에는 비밀 인자가 들 수 있다 — 명령에 넘긴 뒤 모두 지운다.
                 vector<string> tokens = StringUtil::splitQuotedTokens( *line );
                 StringUtil::wipeSecret( *line );
-                const DevCommandRegistration* pCommand = tokens.empty() ? nullptr : engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( tokens[0] );
+                const DevCommandRegistration* pCommand = tokens.empty() ? nullptr : engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().findCommand( tokens[0] );
                 if ( pCommand == nullptr )
                 {
                     StringUtil::wipeSecret( tokens );
@@ -92,7 +92,7 @@ namespace sw
             /** @brief 창을 최소화하거나(@p bMinimized) 되돌립니다. 최소화 중에도 시나리오 프레임은 돈다(자동화 실행의 페이싱이 최소화보다 앞선다 — `FramePacer`). */
             static bool setMinimized( IAutomationStepContext& runner, const AutomationStep& step, bool bMinimized )
             {
-                const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+                const MainWindowSubsystem* const pWindowHost = engine::EngineScopeUtil::findSubsystem<MainWindowSubsystem>();
                 GenericWindow*                   pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
                 if ( pWindow != nullptr && pWindow->canMinimize() == false )
                 {
@@ -110,7 +110,7 @@ namespace sw
             static bool runResize( IAutomationStepContext& runner, const AutomationStep& step )
             {
                 const AutomationResizeWindowParams params      = step.readValidatedProperties<AutomationResizeWindowParams>();
-                MainWindowSubsystem*               pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+                MainWindowSubsystem*               pWindowHost = engine::EngineScopeUtil::findSubsystem<MainWindowSubsystem>();
                 GenericWindow*                     pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
                 if ( pWindow == nullptr || pWindow->setDisplayMode( WindowDisplayMode::Windowed, params._width, params._height ) == false )
                 {
@@ -137,7 +137,7 @@ namespace sw
             if ( close == string_view::npos )
                 return unexpected( Error{ ErrorType::InvalidArgument, "the {gv_...} token is not closed", line.substr( open, line.find( ' ', open ) - open ) } ); // 줄 전체는 비밀 인자를 실을 수 있어 그 자리 낱말만 적는다
             const string_view         name  = line.substr( open + 1, close - open - 1 );
-            const GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( name );
+            const GlobalVariableInfo* pInfo = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( name );
             if ( pInfo == nullptr )
                 return unexpected( Error{ ErrorType::NotFound, "unknown global variable", name } );
             values.push_back( pInfo->getValueAsString() );
@@ -171,7 +171,7 @@ namespace sw
 
     bool AutomationEnvironmentSteps::isWindowResizeApplied()
     {
-        MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        MainWindowSubsystem* const pWindowHost = engine::EngineScopeUtil::findSubsystem<MainWindowSubsystem>();
         return pWindowHost == nullptr || pWindowHost->consumePendingClientSize(); // 창 주인이 없으면 요청도 없다
     }
 

@@ -30,15 +30,15 @@ namespace sw
 
     SubsystemInitResult ModuleLoadPhaseSubsystem::initializeSubsystem()
     {
-        ModuleLoaderSubsystem* pHost = findSubsystemFrom<ModuleLoaderSubsystem>( _pScope );
+        ModuleLoaderSubsystem* pHost = ISubsystemLocator::findSubsystemFrom<ModuleLoaderSubsystem>( _pScope );
         if ( pHost != nullptr && pHost->loadTypeProviders() == false )
         {
             SW_LOG_ERROR_ID( "ModuleLoadStage.HostCouldNotLoad", "The host could not load its type-providing modules - scenes are not read" );
             return SubsystemInitResult::Failed;
         }
-        engine::getSubsystem<TypeRegistry>().markAllModuleTypesRegistered();
+        engine::EngineScopeUtil::getSubsystem<TypeRegistry>().markAllModuleTypesRegistered();
         // 올라온 키트의 현지화 프로젝트를 붙인다(언리얼 플러그인 현지화 타깃). 엔진 프로젝트를 올리는 단계와 순서가 바뀌어도 같은 결과다.
-        if ( engine::getSubsystem<LocalizationSubsystem>().syncModuleProjects() == false )
+        if ( engine::EngineScopeUtil::getSubsystem<LocalizationSubsystem>().syncModuleProjects() == false )
             return SubsystemInitResult::Failed;
         return SubsystemInitResult::Succeeded;
     }
@@ -67,7 +67,7 @@ namespace sw
                 (void)scope.add( make_unique<DelegateSubsystem>( ModuleLoadPhaseSubsystem::kUnloadPhaseName, MemoryTag::Reflection, kDependencies, nullptr,
                                                                  SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [pScope]()
                 {
-                    ModuleLoaderSubsystem* pHost = findSubsystemFrom<ModuleLoaderSubsystem>( pScope );
+                    ModuleLoaderSubsystem* pHost = ISubsystemLocator::findSubsystemFrom<ModuleLoaderSubsystem>( pScope );
                     if ( pHost != nullptr )
                         pHost->onScenesReleased();
                 } ),

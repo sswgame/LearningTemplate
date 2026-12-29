@@ -86,7 +86,7 @@ namespace sw::editor
     {
         if ( _pScene != nullptr )
             return true;
-        SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
+        SceneSubsystem& sceneManager = editor::EditorSubsystem::getSubsystem<SceneSubsystem>();
         _pScene                      = sceneManager.createPreviewScene( sceneName, policy );
         if ( _pScene == nullptr )
             return false;
@@ -98,7 +98,7 @@ namespace sw::editor
             return false;
         }
 
-        _targetID = editor::getSubsystem<EditorRenderViewSubsystem>().allocatePreviewTarget();
+        _targetID = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().allocatePreviewTarget();
         return true;
     }
 
@@ -109,7 +109,7 @@ namespace sw::editor
         _pScene     = &scene;
         _sceneKey   = sceneKey;
         _bOwnsScene = SW_FALSE;
-        _targetID   = editor::getSubsystem<EditorRenderViewSubsystem>().allocatePreviewTarget();
+        _targetID   = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().allocatePreviewTarget();
         return true;
     }
 
@@ -119,7 +119,7 @@ namespace sw::editor
             EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFreePreviewTarget( _targetID ) ); // 타깃은 게임 스레드가 가진다 — 놓기도 명령이다
         _targetID = 0;
 
-        SceneSubsystem* pSceneManager      = findSubsystem<SceneSubsystem>();
+        SceneSubsystem* pSceneManager      = EditorSubsystem::findSubsystem<SceneSubsystem>();
         const bool      bDestroyOwnedScene = _bOwnsScene && _pScene != nullptr && pSceneManager != nullptr; // 붙인 씬은 가진 쪽이 정리한다
         if ( bDestroyOwnedScene )
             (void)pSceneManager->destroyPreviewScene( _pScene ); // 매니저가 먼저 종료했으면 그 shutdown 이 이미 정리했다
@@ -135,7 +135,7 @@ namespace sw::editor
     {
         if ( _targetID == 0 )
             return 0;
-        const EditorPreviewTargetState* pTarget = editor::getSubsystem<EditorRenderViewSubsystem>().findUIPreviewTargetState( _targetID );
+        const EditorPreviewTargetState* pTarget = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().findUIPreviewTargetState( _targetID );
         return pTarget != nullptr ? pTarget->_state._renderTarget.getPacked() : 0;
     }
 
@@ -204,7 +204,7 @@ namespace sw::editor
         const bool bHasSize = size._x > 1.0f && size._y > 1.0f;
         if ( _targetID == 0 || bHasSize == false )
             return nullptr;
-        EditorRenderViewSubsystem&      views        = editor::getSubsystem<EditorRenderViewSubsystem>();
+        EditorRenderViewSubsystem&      views        = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>();
         const uint32                    targetWidth  = static_cast<uint32>( size._x );
         const uint32                    targetHeight = static_cast<uint32>( size._y );
         const EditorPreviewTargetState* pTarget      = views.findUIPreviewTargetState( _targetID );
@@ -255,7 +255,7 @@ namespace sw::editor
     void EditorPreviewViewport::submitView()
     {
         syncEnvironmentSky();
-        EditorRenderViewSubsystem&      views   = editor::getSubsystem<EditorRenderViewSubsystem>();
+        EditorRenderViewSubsystem&      views   = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>();
         const EditorPreviewTargetState* pTarget = views.findUIPreviewTargetState( _targetID );
         if ( pTarget == nullptr || _sceneKey.has_value() == false )
             return;
@@ -295,7 +295,7 @@ namespace sw::editor
         const uint32 takenID = _targetID;
         if ( takenID == 0 )
             return 0;
-        _targetID            = editor::getSubsystem<EditorRenderViewSubsystem>().allocatePreviewTarget();
+        _targetID            = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().allocatePreviewTarget();
         _submittedFrameCount = 0; // 새 타깃에는 아직 그리지 않았다
         return takenID;
     }

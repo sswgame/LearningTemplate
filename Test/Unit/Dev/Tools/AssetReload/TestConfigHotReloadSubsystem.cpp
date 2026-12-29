@@ -21,7 +21,7 @@ namespace
 {
     ConfigSubsystem& requireConfig()
     {
-        ConfigSubsystem* const pConfig = engine::findSubsystem<ConfigSubsystem>(); // 정적 칸이 없는 기동 범위 서브시스템이다
+        ConfigSubsystem* const pConfig = engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>(); // 정적 칸이 없는 기동 범위 서브시스템이다
         SW_EXPECT_TRUE( pConfig != nullptr ); // 테스트 호스트가 늘 세운다
         return *pConfig;
     }
@@ -63,7 +63,7 @@ namespace
  */
 SW_TEST_CASE( ConfigHotReloadSubsystemTest, SavedFileIsRecordedOnceAndItsWatchEchoIsSkipped )
 {
-    HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
+    HotReloadTrackerSubsystem* const pTracker = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>();
     SW_REQUIRE_NOT_NULL( pTracker );
     FileChangeWatcher        fileWatch;
     ConfigHotReloadSubsystem configReload( requireConfig(), fileWatch );
@@ -152,7 +152,7 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, OutsideSaveOfTheSameContentIsReadAga
 /** @brief [ConfigHotReloadSubsystemTest] 맡은 곳이 없는 파일은 NotTracked 이고 집계에 적지 않는다 */
 SW_TEST_CASE( ConfigHotReloadSubsystemTest, UnhandledFileIsNotRecorded )
 {
-    HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
+    HotReloadTrackerSubsystem* const pTracker = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>();
     SW_REQUIRE_NOT_NULL( pTracker );
     FileChangeWatcher        fileWatch;
     ConfigHotReloadSubsystem configReload( requireConfig(), fileWatch );

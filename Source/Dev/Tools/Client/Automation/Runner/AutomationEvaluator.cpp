@@ -699,7 +699,7 @@ namespace sw
         const AutomationImage& reduced  = *loaded;
         const string           goldenID = AutomationGoldenUtil::makeGoldenID( _goldenFolderID, _goldenPrefix, args._golden, backendTag, AutomationGoldenUtil::getPlatformTag() );
         // 골든은 소스 트리의 픽스처 도메인에만 있다 — 붙지 않은 실행(패키지 · 붙이기 실패)에서 "골든 없음" 으로 지면 기록하라는 엉뚱한 안내가 된다.
-        if ( engine::getSubsystem<AssetPaths>().isMountedDiskDomainID( goldenID ) == false )
+        if ( engine::EngineScopeUtil::getSubsystem<AssetPaths>().isMountedDiskDomainID( goldenID ) == false )
         {
             context.recordFailureFormat( step, "그림을 판정하지 못했다: 골든은 소스 트리의 '%#' 에 있는데 이 실행은 그 폴더를 붙이지 못했다", kAutomationFixtureFolder );
             return;
@@ -815,7 +815,7 @@ namespace sw
             {
                 addGoldenFailure( AutomationFailureType::GoldenMismatch, "differs from its golden: %#", line );
                 // 그림이 어긋난 자리에서 GPU 정점을 CPU 정점과 견준다(결과는 로그) — 깨진 정점은 그 메시가 사라질 때까지만 남는다.
-                if ( RenderDebugRegistrySubsystem* const pRenderDebug = engine::findSubsystem<RenderDebugRegistrySubsystem>() )
+                if ( RenderDebugRegistrySubsystem* const pRenderDebug = engine::EngineScopeUtil::findSubsystem<RenderDebugRegistrySubsystem>() )
                     pRenderDebug->getMeshVertexCheckRequest().request();
                 return;
             }
@@ -851,8 +851,8 @@ namespace sw
         meta._height                  = image._height;
         vector<uint8> encodedBytes;
         AutomationImage::encodePpm( image, encodedBytes );
-        const optional<DiskPath> imagePath = engine::getSubsystem<AssetPaths>().toDiskPath( goldenID );
-        const optional<DiskPath> metaPath  = engine::getSubsystem<AssetPaths>().toDiskPath( AutomationGoldenUtil::makeMetaID( goldenID ) );
+        const optional<DiskPath> imagePath = engine::EngineScopeUtil::getSubsystem<AssetPaths>().toDiskPath( goldenID );
+        const optional<DiskPath> metaPath  = engine::EngineScopeUtil::getSubsystem<AssetPaths>().toDiskPath( AutomationGoldenUtil::makeMetaID( goldenID ) );
         bool                     bWritten  = imagePath.has_value() && metaPath.has_value();
         if ( bWritten )
         {
@@ -872,7 +872,7 @@ namespace sw
     optional<string> AutomationEvaluator::applyLogCheck( AutomationResult result )
     {
         AutomationLogCheckResult     evaluation    = _logCapture.evaluateLines( *_pLogPolicy );
-        LocalizationSubsystem* const pLocalization = engine::findSubsystem<LocalizationSubsystem>(); // 묶이기 전이면 nullptr
+        LocalizationSubsystem* const pLocalization = engine::EngineScopeUtil::findSubsystem<LocalizationSubsystem>(); // 묶이기 전이면 nullptr
         // 시나리오 앞에 남은 같은 사건(`LocalizationSubsystem` 의 `Localization.MissingKey` 줄)이다 — 같은 id 로 한 번 판정한다
         const LogCheckResult missingKeyResult = _pLogPolicy->classify( LogLevel::Warning, "Localization.MissingKey" );
         const bool           bMissingAllowed  = missingKeyResult == LogCheckResult::Declared || missingKeyResult == LogCheckResult::Allowed;

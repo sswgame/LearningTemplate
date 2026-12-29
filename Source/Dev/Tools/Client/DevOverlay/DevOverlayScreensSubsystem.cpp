@@ -27,7 +27,7 @@ namespace sw
         /** @brief 캔버스 겹치기: 개발 화면을 개발 겹치기 층에 칠한다. */
         void paintDevScreens( const CanvasOverlayContext& /*context*/, CanvasOverlayTarget& target )
         {
-            const DevOverlayScreensSubsystem* const pScreens = engine::findSubsystem<DevOverlayScreensSubsystem>();
+            const DevOverlayScreensSubsystem* const pScreens = engine::EngineScopeUtil::findSubsystem<DevOverlayScreensSubsystem>();
             if ( pScreens != nullptr )
                 pScreens->paint( target );
         }

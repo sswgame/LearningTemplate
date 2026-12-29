@@ -26,7 +26,7 @@ namespace sw::editor
             static constexpr uint64 kBytesPerMegabyte = uint64{ 1 } << 20;
 
             /** @brief 게임 단계 끝 — 이번 프레임의 편집 · 되돌리기가 끝난 스택 값을 다음 UI 프레임이 읽을 스냅샷으로 짓습니다. */
-            static void run( const EditorPlaySessionWriteKey& /*key*/ ) { editor::getSubsystem<EditorUndoHistorySubsystem>().publishSnapshot(); }
+            static void run( const EditorPlaySessionWriteKey& /*key*/ ) { editor::EditorSubsystem::getSubsystem<EditorUndoHistorySubsystem>().publishSnapshot(); }
         };
     } // namespace
 
@@ -77,12 +77,12 @@ namespace sw::editor
     SubsystemInitResult EditorUndoHistorySubsystem::initializeSubsystem()
     {
         // 선택 조회(②): 에디터 범위만 세우는 테스트 · 도구에는 씬 관리자 · 맡김 칸이 없다 — 그때는 비운 채로 시작한다.
-        SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
+        SceneSubsystem* const pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return SubsystemInitResult::Succeeded;
         _sceneInvalidatedSubscription = pSceneManager->onGameObjectsInvalidated().add( SW_DELEGATE_METHOD( Delegate<void()>, &CommandStack::clear, &_stack ) );
 
-        IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
+        IModuleStateTable* const pStore = editor::EditorSubsystem::findSubsystem<IModuleStateTable>();
         vector<uint8>            bytes;
         if ( pStore == nullptr || pStore->take( EditorUndoHistorySubsystemInternal::kStoreKey, bytes ) == false )
             return SubsystemInitResult::Succeeded;
@@ -102,8 +102,8 @@ namespace sw::editor
     {
         _sceneInvalidatedSubscription.reset();
         // 선택 조회(②): 종료 경로라 호스트가 서비스 결합을 먼저 풀었을 수 있다. 그때는 다음 인스턴스가 이어받을 기록도 없다.
-        IModuleStateTable* const pStore        = editor::findSubsystem<IModuleStateTable>();
-        SceneSubsystem* const    pSceneManager = editor::findSubsystem<SceneSubsystem>();
+        IModuleStateTable* const pStore        = editor::EditorSubsystem::findSubsystem<IModuleStateTable>();
+        SceneSubsystem* const    pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
         if ( pStore == nullptr || pSceneManager == nullptr )
             return;
         Archive archive;

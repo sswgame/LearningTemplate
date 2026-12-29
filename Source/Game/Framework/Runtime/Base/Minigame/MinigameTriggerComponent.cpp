@@ -26,13 +26,13 @@ namespace sw
         const bool bServer = pLink->_role == NetPeerRole::Server;
         if ( flow.isMatchMinigame( _minigame.view() ) == false )
             return bServer;
-        const IMinigameMatchmaking* const pMatchmaking = game::findSubsystem<IMinigameMatchmaking>();
+        const IMinigameMatchmaking* const pMatchmaking = GameInstanceSubsystem::findSubsystem<IMinigameMatchmaking>();
         return bServer == false && pMatchmaking != nullptr && pMatchmaking->isLocalPlayer( activator );
     }
 
     bool MinigameTriggerComponent::onVolumeActivated( const GameObject& activator )
     {
-        MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
+        MinigameSubsystem* const pFlow = GameInstanceSubsystem::findSubsystem<MinigameSubsystem>();
         if ( _minigame.empty() || pFlow == nullptr )
         {
             SW_LOG_ERROR_ID( "MinigameTrigger.NothingToEnter", "Minigame trigger '%#' %# - nothing is entered", getOwnerName().c_str(),

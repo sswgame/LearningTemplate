@@ -36,16 +36,16 @@ namespace sw
 
     SubsystemInitResult RHISubsystem::initializeSubsystem()
     {
-        CommandLine& commandLine = engine::getSubsystem<CommandLine>();
+        CommandLine& commandLine = engine::EngineScopeUtil::getSubsystem<CommandLine>();
 
         RHIBackend          commandLineBackend{};
-        const EngineConfig& engineConfig = engine::getSubsystem<EngineConfig>();
+        const EngineConfig& engineConfig = engine::EngineScopeUtil::getSubsystem<EngineConfig>();
         if ( RHI::tryGetCommandLineBackend( commandLine, commandLineBackend ) == false )
             gv_rhiBackend = engineConfig._window._defaultRHI;
 
-        const DisplaySettingsRequest& display = engine::getSubsystem<UserSettingsSubsystem>().getDisplayRequest();
+        const DisplaySettingsRequest& display = engine::EngineScopeUtil::getSubsystem<UserSettingsSubsystem>().getDisplayRequest();
         // 주 창의 소유자는 서브시스템 MainWindow 다(의존이라 먼저 서 있다). 창이 이미 있으면(임베드한 호스트가 넘겼다) 만들지 않는다.
-        MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        MainWindowSubsystem* const pWindowHost = engine::EngineScopeUtil::findSubsystem<MainWindowSubsystem>();
         if ( pWindowHost == nullptr )
         {
             SW_LOG_ERROR_ID( "RHI.RHINeedsMainWindowSubsystem", "RHI needs the MainWindow subsystem (the main window owner) in the engine scope" );
@@ -60,7 +60,7 @@ namespace sw
             commandLine.overrideIfGiven( CommandLineArgument::HEIGHT, windowHeight );
 
             // 창 제목은 팩 설정(`<Engine _windowTitle>`)이다 — 이 단계는 그 설정을 읽은 뒤에 선다(의존).
-            unique_ptr<GenericWindow> defaultWindow = GenericWindow::createMainWindow( engine::getSubsystem<PackEngineSettings>()._windowTitle.c_str(), windowWidth, windowHeight, commandLine );
+            unique_ptr<GenericWindow> defaultWindow = GenericWindow::createMainWindow( engine::EngineScopeUtil::getSubsystem<PackEngineSettings>()._windowTitle.c_str(), windowWidth, windowHeight, commandLine );
             if ( defaultWindow != nullptr )
             {
                 // 전체 화면은 스왑체인을 만들기 전에 고른다. 스왑체인이 처음부터 모니터 크기다.
@@ -80,7 +80,7 @@ namespace sw
             return SubsystemInitResult::Failed;
         _bReady = SW_TRUE;
         // 백엔드가 정해졌으니 크래시 리포트에 남긴다. "어느 백엔드에서 났는가"가 범위를 좁히는 첫 질문이다.
-        engine::getSubsystem<CrashHandler>().setContextValue( CrashContextKey::RHI, _rhi->getDevice().getBackendName() );
+        engine::EngineScopeUtil::getSubsystem<CrashHandler>().setContextValue( CrashContextKey::RHI, _rhi->getDevice().getBackendName() );
         return SubsystemInitResult::Succeeded;
     }
 

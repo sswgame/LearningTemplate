@@ -1,7 +1,7 @@
 /**
  * @file DebugKeyActionsSubsystem.h
  * @brief 디버그 키 액션 맵(`EngineDefaultAssets::_debugKeyInputMap`)을 만들고 프레임마다 돌립니다. 서비스 범위의 서브시스템이고
- *        (`engine::getSubsystem<DebugKeyActionsSubsystem>()`), 호스트 루프(App)가 프레임마다 돌리고 개발 도구 · 개발 명령이 같은 창구로 읽습니다.
+ *        (`engine::EngineScopeUtil::getSubsystem<DebugKeyActionsSubsystem>()`), 호스트 루프(App)가 프레임마다 돌리고 개발 도구 · 개발 명령이 같은 창구로 읽습니다.
  * @details 이 클래스가 내주는 것은 입력 사실(그 액션이 이번 프레임에 발동했나)뿐입니다. 액션이 무엇을 뜻하는지(셰이더를 다시 베이크한다,
  *          모듈을 다시 올린다)는 그 장치를 가진 쪽이 정합니다 — 셰이더 리로드 단축키는 재컴파일기를 가진 개발 도구(`DevToolsHostSubsystem`)가 읽습니다.
  */

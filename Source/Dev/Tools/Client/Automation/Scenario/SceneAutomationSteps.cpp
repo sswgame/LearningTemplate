@@ -63,7 +63,7 @@ namespace sw
                 if ( pPending == nullptr )
                 {
                     AutomationLoadSceneParams firstParams = step.readValidatedProperties<AutomationLoadSceneParams>();
-                    TaskFuture<SceneHandle>   future      = engine::getSubsystem<SceneSubsystem>().loadSceneAsync( firstParams._path.get(), SceneLoadType::Travel );
+                    TaskFuture<SceneHandle>   future      = engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().loadSceneAsync( firstParams._path.get(), SceneLoadType::Travel );
                     if ( future.isValid() == false )
                     {
                         context.recordFailure( step, "the scene load could not be requested" );
@@ -72,7 +72,7 @@ namespace sw
                     pPending = static_cast<PendingLoad*>( &context.setHeldStepState( step, make_unique<PendingLoad>( std::move( future ), std::move( firstParams ) ) ) );
                 }
                 const AutomationLoadSceneParams& params   = pPending->_params; // 참조는 이 함수가 돌아올 때까지 산다(`AutomationHeldProperties::read` 와 같은 수명)
-                const SceneLoadProgress          progress = engine::getSubsystem<SceneSubsystem>().readLoadProgress( pPending->_future );
+                const SceneLoadProgress          progress = engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().readLoadProgress( pPending->_future );
                 if ( progress == SceneLoadProgress::Failed )
                 {
                     // 로드가 실패로 끝났다 — 시한까지 붙잡지 않고 시작 씬 로드(`AutomationRunner::holdForStartScene`)처럼 바로 끝낸다. 포기가 상태(pPending)를 지운다.
@@ -95,7 +95,7 @@ namespace sw
             /** @brief 감시 값 `Scene.ActivePath` 입니다. 활성 씬이 온 에셋 경로이고, 활성 씬이 없으면 값이 없습니다. */
             [[nodiscard]] static bool tryGetActivePath( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                const Scene* const pScene = engine::getSubsystem<SceneSubsystem>().getActiveScene();
+                const Scene* const pScene = engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().getActiveScene();
                 if ( pScene == nullptr )
                 {
                     outValue.setText( "there is no active scene" );

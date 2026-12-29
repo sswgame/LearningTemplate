@@ -146,7 +146,7 @@ namespace sw
 
     expected<void> LoadBotLocalServer::openGamePort( const int32 maxConnections )
     {
-        NetSessionSubsystem& session = engine::getSubsystem<NetSessionSubsystem>();
+        NetSessionSubsystem& session = engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>();
         if ( session.isActive() )
             return unexpected( Error{ ErrorType::InvalidArgument, "엔진 네트워크 세션이 이미 열려 있어 부하 서버의 게임 포트를 열 수 없다" } );
         session.setRunWireContent( NetSessionWireContent{} ); // 게임 인스턴스가 없어 섞을 복제 스키마 · 콘텐츠 구성이 없다 — 봇(`LoadBotGameSession`)의 기본 버전과 같다
@@ -164,7 +164,7 @@ namespace sw
         _runtime->shutdown();
         if ( _gamePort != 0 )
         {
-            engine::getSubsystem<NetSessionSubsystem>().shutdown();
+            engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().shutdown();
             _gamePort = 0;
         }
     }
@@ -173,7 +173,7 @@ namespace sw
     {
         _runtime->update( now );
         if ( _gamePort != 0 )
-            engine::getSubsystem<NetSessionSubsystem>().update();
+            engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().update();
     }
 
     uint16 LoadBotLocalServer::getListenPort() const

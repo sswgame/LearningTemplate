@@ -21,7 +21,7 @@ namespace sw
             /** @brief 디버그 키 맵이 선 엔진의 디버그 키 액션입니다(서비스 범위의 서브시스템이다). 없으면 까닭을 담은 실패입니다. */
             static expected<DebugKeyActionsSubsystem*, DevCommandFailure> findDebugKeyActions()
             {
-                DebugKeyActionsSubsystem* pDebugKeys = engine::findSubsystem<DebugKeyActionsSubsystem>();
+                DebugKeyActionsSubsystem* pDebugKeys = engine::EngineScopeUtil::findSubsystem<DebugKeyActionsSubsystem>();
                 if ( pDebugKeys == nullptr || pDebugKeys->getInputMap() == nullptr )
                     return DevCommandFailure::make( "the debug key map is not running" );
                 return pDebugKeys;

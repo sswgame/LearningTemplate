@@ -60,7 +60,7 @@ namespace sw
             /** @brief 무기 표의 item · ammo 가 아이템 카탈로그(gamesettings `<RequiredData type="items">`)에 있는지 봅니다. */
             [[nodiscard]] static bool validateItems( const WeaponCatalog& weapons )
             {
-                const ItemCatalog* const pItemCatalog = game::findSubsystem<const ItemCatalog>();
+                const ItemCatalog* const pItemCatalog = GameInstanceSubsystem::findSubsystem<const ItemCatalog>();
                 if ( pItemCatalog == nullptr )
                 {
                     SW_LOG_ERROR_ID( "Shooter.ItemCatalogMissing", "[Shooter] no item catalog - gamesettings must declare <RequiredData type=\"items\">" );
@@ -81,8 +81,8 @@ namespace sw
             {
                 if ( scope.registerCatalog<WeaponCatalog>() == false || scope.emplaceService<ShooterAutoPlayParams>() == false )
                     return false;
-                const WeaponCatalog* const     pWeapons     = game::findSubsystem<const WeaponCatalog>();
-                const ProjectileCatalog* const pProjectiles = game::findSubsystem<const ProjectileCatalog>();
+                const WeaponCatalog* const     pWeapons     = GameInstanceSubsystem::findSubsystem<const WeaponCatalog>();
+                const ProjectileCatalog* const pProjectiles = GameInstanceSubsystem::findSubsystem<const ProjectileCatalog>();
                 if ( pWeapons == nullptr || pProjectiles == nullptr )
                 {
                     SW_LOG_ERROR_ID( "Shooter.ProjectileCatalogMissing", "[Shooter] no projectile catalog in the game scope - gamesettings gameFeatures must list HubAbilities before Shooter3D" );

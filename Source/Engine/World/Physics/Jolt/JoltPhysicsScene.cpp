@@ -3460,8 +3460,8 @@ namespace sw
         }
         {
             SW_PROFILE_SCOPE( "GT.Physics.moveCharacters.sweep" ); // 병렬 몫(Jolt 이동 · 속 바디 옮기기)과 합류 대기
-            engine::parallelFor( _characterMoveChunkCount, ParallelSchedule::serialBelow( JoltPhysicsSceneInternal::kCharacterChunkSerialThreshold ),
-                                 SW_DELEGATE_METHOD( ParallelBlockDelegate, &JoltPhysicsScene::runCharacterChunks, this ) );
+            EngineThreadAccess::parallelFor( _characterMoveChunkCount, ParallelSchedule::serialBelow( JoltPhysicsSceneInternal::kCharacterChunkSerialThreshold ),
+                                             SW_DELEGATE_METHOD( ParallelBlockDelegate, &JoltPhysicsScene::runCharacterChunks, this ) );
         }
         {
             SW_PROFILE_SCOPE( "GT.Physics.moveCharacters.commit" ); // 직렬 몫(충격량 · 상태 · 사본 옮기기)

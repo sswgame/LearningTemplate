@@ -62,7 +62,7 @@ namespace sw
             [[nodiscard]] static expected<NetEmulationConditions> loadPreset( const string& name )
             {
                 NetEmulationPresetTable presetTable;
-                const DataPath&         presetPath = engine::getSubsystem<EngineDefaultAssets>()._netEmulationPresets;
+                const DataPath&         presetPath = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._netEmulationPresets;
                 if ( presetTable.loadFromAsset( AssetID{ presetPath.get() } ) == false )
                     return unexpected( Error{ ErrorType::NotFound, "net emulation presets could not be read", presetPath.get() } );
                 NetEmulationConditions conditions;
@@ -102,8 +102,8 @@ namespace sw
              */
             static DevCommandResult runEmulation( const vector<string>& arguments )
             {
-                NetSessionSubsystem* const   pSession = engine::findSubsystem<NetSessionSubsystem>();
-                NetEmulationSubsystem* const pTool    = engine::findSubsystem<NetEmulationSubsystem>();
+                NetSessionSubsystem* const   pSession = engine::EngineScopeUtil::findSubsystem<NetSessionSubsystem>();
+                NetEmulationSubsystem* const pTool    = engine::EngineScopeUtil::findSubsystem<NetEmulationSubsystem>();
                 // 묻기(인자 없음 · stats)는 없다는 답으로 끝나고, 바꾸기는 진다 — 성공 답이면 걸지 않은 조건을 건 것으로 읽는다.
                 const bool bQuery         = arguments.empty() || arguments[0] == "stats";
                 const bool bSessionActive = pSession != nullptr && pSession->isActive();

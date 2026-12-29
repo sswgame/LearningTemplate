@@ -189,7 +189,7 @@ namespace sw
     void CharacterControllerComponent::onUnregister( GameObjectManager& manager )
     {
         // 핸들(창구가 캐릭터를 가리는 열쇠)이 아직 유효한 지금 알린다.
-        ICharacterMoveListener* const pStepListener = engine::findSubsystem<ICharacterMoveListener>();
+        ICharacterMoveListener* const pStepListener = engine::EngineScopeUtil::findSubsystem<ICharacterMoveListener>();
         if ( pStepListener != nullptr )
             pStepListener->onCharacterUnregistered( *this );
         PhysicsComponent::onUnregister( manager );
@@ -581,7 +581,7 @@ namespace sw
     void CharacterControllerComponent::finishStep( float32 fixedDeltaTime )
     {
         _physicsStep.assertHeld(); // `beginStep` 과 같다
-        ICharacterMoveListener* const pStepListener = engine::findSubsystem<ICharacterMoveListener>();
+        ICharacterMoveListener* const pStepListener = engine::EngineScopeUtil::findSubsystem<ICharacterMoveListener>();
         if ( pStepListener != nullptr )
             pStepListener->onCharacterStep( *this, _queuedStepVelocity, _state );
         _movementMode = _bStepClimb == SW_TRUE ? CharacterMovementMode::Climbing : _frameField.selectMovementMode( _state._bGrounded, kBodyDensity );

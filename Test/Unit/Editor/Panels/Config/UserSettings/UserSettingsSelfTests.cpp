@@ -25,14 +25,14 @@ namespace sw::editor
             static test::TestStep runUserSettingsPanelDrawsEveryTab( test::TestStepContext& context )
             {
                 constexpr const utf8*  kPanelID     = UserSettingsPanel::kPanelID;
-                UserSettingsSubsystem& userSettings = editor::getSubsystem<UserSettingsSubsystem>();
+                UserSettingsSubsystem& userSettings = editor::EditorSubsystem::getSubsystem<UserSettingsSubsystem>();
                 if ( context.expect( userSettings.getCategories().empty() == false, "no user settings categories" ) == false )
                     return test::TestStep::Done;
 
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
-                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, true );
+                    (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, true );
                     return test::TestStep::WaitStable;
                 }
 
@@ -41,7 +41,7 @@ namespace sw::editor
                 const uint32                          categoryIndex = ( stepIndex - 1 ) / 2;
                 if ( categoryIndex >= static_cast<uint32>( categories.size() ) )
                 {
-                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, false );
+                    (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, false );
                     return test::TestStep::Done;
                 }
                 if ( ( stepIndex % 2 ) == 1 )

@@ -37,9 +37,9 @@ namespace sw
         , _maxConcurrency{ 1 }
     {
         _jobs.Init( kMaxJobCount, kMaxJobCount );
-        if ( engine::isEveryEngineSubsystemBound() )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
         {
-            _pTaskManager = &engine::getSubsystem<TaskSubsystem>();
+            _pTaskManager = &engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
             // 태스크 그룹은 만들 때 한 번만 쓴다 — 이후 `addTask` 는 원자 연산이라 여러 스레드가 동시에 `QueueJob` 해도 된다.
             _jobTaskGroup   = _pTaskManager->createTaskGroup( "JoltJobs" );
             _maxConcurrency = _pTaskManager->getWorkerCount() + 1;

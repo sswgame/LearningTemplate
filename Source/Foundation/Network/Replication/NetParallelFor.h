@@ -4,7 +4,7 @@
  * @details 권위 서버의 스냅샷 만들기 · MMO 관심 영역 계산은 연결 수에 비례하고 연결끼리 서로 건드리지 않습니다. 그 몸을 `TaskSubsystem::parallelFor`
  *          로 나누면 코어 수만큼 빨라집니다. 보내기는 `NetEndpoint` 가 잠금으로 지키므로 여러 스레드가 동시에 `send` 해도 된다.
  *          `TaskSubsystem` 를 주지 않으면(테스트 · 도구 · 작은 서버) 지금 스레드가 한 번에 돈다 — 결과는 같다(연결마다 독립이라 순서가 바뀌어도 같다).
- *          게임은 `setTaskManager( game::findSubsystem<TaskSubsystem>() )` 를 넘깁니다.
+ *          게임은 `setTaskManager( GameInstanceSubsystem::findSubsystem<TaskSubsystem>() )` 를 넘깁니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -66,7 +66,7 @@ namespace sw
 
         /**
          * @brief 슬롯 수를 맞추고 슬롯 배열의 포인터를 받아 둡니다 — 나누기 전에 지금 스레드에서 부른다(나누는 중에는 크기를 바꾸지 않는다).
-         * @details 워커는 컨테이너를 만지지 않고 이 포인터로만 자기 슬롯을 찾는다(`engine::parallelFor` 의 규칙). 컨테이너의 `operator[]` 는
+         * @details 워커는 컨테이너를 만지지 않고 이 포인터로만 자기 슬롯을 찾는다(`EngineThreadAccess::parallelFor` 의 규칙). 컨테이너의 `operator[]` 는
          *          컨테이너 전체의 쓰기로 세어져, 다른 슬롯을 쓰는 워커 둘이 경합으로 잡힌다.
          */
         void prepare( const NetParallelFor& parallel )

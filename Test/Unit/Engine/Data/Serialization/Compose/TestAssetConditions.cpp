@@ -127,36 +127,36 @@ SW_TEST_CASE( AssetTagsTest, InvalidTestsAreLoadErrors )
 SW_TEST_CASE( AssetTagsTest, SettersKeepAxisArity )
 {
     const test::ScopedAssetTags scope{ AssetTagSet{} };
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setAxisValue( "quality", "low" ) );
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setAxisValue( "quality", "high" ) );
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetTags>().capture().contains( "quality.low" ) );
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetTags>().capture().contains( "quality.high" ) );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( "quality", "low" ) );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( "quality", "high" ) );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().contains( "quality.low" ) );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().contains( "quality.high" ) );
 
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setTagActive( "layer", "Winter", true ) );
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setTagActive( "layer", "Night", true ) );
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setTagActive( "layer", "Winter", false ) );
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetTags>().capture().contains( "layer.Night" ) );
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetTags>().capture().contains( "layer.Winter" ) );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setTagActive( "layer", "Winter", true ) );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setTagActive( "layer", "Night", true ) );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setTagActive( "layer", "Winter", false ) );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().contains( "layer.Night" ) );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().contains( "layer.Winter" ) );
 
     // 더한 몫은 주인마다다 — 한 주인이 놓아도 남의 몫과 넣어 둔 값은 남고, 다른 축을 바꾸는 동안 몫이 넣어 둔 값으로 굳지 않는다.
-    Subscription first  = engine::getSubsystem<AssetTags>().addAxisValues( "layer", vector<string>{ "Winter", "Storm" } );
-    Subscription second = engine::getSubsystem<AssetTags>().addAxisValues( "layer", vector<string>{ "Winter" } );
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setAxisValue( "quality", "low" ) );
+    Subscription first  = engine::EngineScopeUtil::getSubsystem<AssetTags>().addAxisValues( "layer", vector<string>{ "Winter", "Storm" } );
+    Subscription second = engine::EngineScopeUtil::getSubsystem<AssetTags>().addAxisValues( "layer", vector<string>{ "Winter" } );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( "quality", "low" ) );
     first.reset();
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetTags>().capture().contains( "layer.Winter" ) );
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetTags>().capture().contains( "layer.Storm" ) );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().contains( "layer.Winter" ) );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().contains( "layer.Storm" ) );
     second.reset();
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetTags>().capture().contains( "layer.Winter" ) );
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetTags>().capture().contains( "layer.Night" ) );
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setAxisValue( "quality", "high" ) );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().contains( "layer.Winter" ) );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().contains( "layer.Night" ) );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( "quality", "high" ) );
 
     SW_EXPECT_LOG( "AssetTags.WrongArity" );
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetTags>().setAxisValue( "layer", "Winter" ) );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( "layer", "Winter" ) );
     SW_EXPECT_LOG( "AssetTags.InvalidValue" );
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetTags>().setAxisValue( "platform", "amiga" ) );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( "platform", "amiga" ) );
     SW_EXPECT_LOG( "AssetTags.UnknownAxis" );
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetTags>().setAxisValue( "colour", "red" ) );
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetTags>().capture().contains( "quality.high" ) );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( "colour", "red" ) );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().contains( "quality.high" ) );
 }
 
 /** @brief [AssetConditionTest] 참인 조건은 자기를 품은 원소의 속성을 적힌 차례로 바꾸고(나중이 이긴다), `_op="Remove"` 는 그 원소를 뺀다. 조건 원소는 결과에 남지 않는다 */
@@ -273,7 +273,7 @@ SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheAsset )
                          .has_value() );
     constexpr const utf8* kText = R"(<Doc a="base" b="base"><Items><Item name="x" v="1" /></Items></Doc>)";
 
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetComposition>().setLayers( { root } ) );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().setLayers( { root } ) );
     string flatText;
     bool   bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forSchema( &XTestUtil::makeListSchema ).withAsset( id ), flatText, bComposed ) );
@@ -290,9 +290,9 @@ SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheAsset )
 
     // 층을 떼면 층을 얹었던 에셋을 다시 읽는다. 층이 기댄 로드 축 태그가 바뀌어도 다시 읽는다.
     vector<string> pendingList;
-    engine::getSubsystem<AssetComposition>().takePendingReload( pendingList );
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetComposition>().setLayers( {} ) );
-    engine::getSubsystem<AssetComposition>().takePendingReload( pendingList );
+    engine::EngineScopeUtil::getSubsystem<AssetComposition>().takePendingReload( pendingList );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().setLayers( {} ) );
+    engine::EngineScopeUtil::getSubsystem<AssetComposition>().takePendingReload( pendingList );
     SW_EXPECT_TRUE( VectorUtil::contains( pendingList, id.str() ) );
 }
 
@@ -309,7 +309,7 @@ SW_TEST_CASE( AssetCompositionTest, LoadTagDependentsAreReloadedAndDigested )
 
     vector<AssetDigestEntry> entries;
     uint64                   digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
-    engine::getSubsystem<AssetComposition>().collectTagDependentChanges( digestRevision, entries );
+    engine::EngineScopeUtil::getSubsystem<AssetComposition>().collectTagDependentChanges( digestRevision, entries );
     const bool bDependentListed = ContainerUtil::containsIf( entries, [&dependent]( const AssetDigestEntry& entry )
     { return entry._assetID == dependent.str(); } );
     const bool bPlainListed     = ContainerUtil::containsIf( entries, [&plain]( const AssetDigestEntry& entry )
@@ -318,9 +318,9 @@ SW_TEST_CASE( AssetCompositionTest, LoadTagDependentsAreReloadedAndDigested )
     SW_EXPECT_FALSE( bPlainListed );
 
     vector<string> pendingList;
-    engine::getSubsystem<AssetComposition>().takePendingReload( pendingList );
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setAxisValue( "region", "kr" ) );
-    engine::getSubsystem<AssetComposition>().takePendingReload( pendingList );
+    engine::EngineScopeUtil::getSubsystem<AssetComposition>().takePendingReload( pendingList );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( "region", "kr" ) );
+    engine::EngineScopeUtil::getSubsystem<AssetComposition>().takePendingReload( pendingList );
     SW_EXPECT_TRUE( VectorUtil::contains( pendingList, dependent.str() ) );
     SW_EXPECT_FALSE( VectorUtil::contains( pendingList, plain.str() ) );
 }
@@ -349,9 +349,9 @@ SW_TEST_CASE( AssetRemapTest, ReadsTheFirstMatchingTarget )
     SW_EXPECT_TRUE( AssetIO::hasAsset( logo ) );
 
     vector<string> pendingList;
-    engine::getSubsystem<AssetComposition>().takePendingReload( pendingList );
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setAxisValue( "locale", "en" ) );
-    engine::getSubsystem<AssetComposition>().takePendingReload( pendingList );
+    engine::EngineScopeUtil::getSubsystem<AssetComposition>().takePendingReload( pendingList );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( "locale", "en" ) );
+    engine::EngineScopeUtil::getSubsystem<AssetComposition>().takePendingReload( pendingList );
     SW_EXPECT_TRUE( VectorUtil::contains( pendingList, logo.str() ) );
     SW_REQUIRE_TRUE( AssetIO::readTextAsset( logo, text ) );
     SW_EXPECT_EQUAL( string( "base" ), text );
@@ -388,7 +388,7 @@ SW_TEST_CASE( AssetCompositionTest, PerClientAxesAreNotCompared )
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1"><_when _if="feature.night" a="2" /></Doc>)", shared.view(), AssetComposeContext::forDocument().withAsset( shared ), flatText, bComposed ) );
     vector<AssetDigestEntry> entries;
     uint64                   digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
-    engine::getSubsystem<AssetComposition>().collectTagDependentChanges( digestRevision, entries );
+    engine::EngineScopeUtil::getSubsystem<AssetComposition>().collectTagDependentChanges( digestRevision, entries );
     const auto hasEntry = [&entries]( const AssetID& assetID )
     {
         return ContainerUtil::containsIf( entries, [&assetID]( const AssetDigestEntry& entry )
@@ -409,11 +409,11 @@ SW_TEST_CASE( AssetCompositionTest, DigestMismatchComparesOnlyKnownCompositions 
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
     SW_REQUIRE_TRUE( bComposed );
 
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ flatText }, TextCase::Exact ) } ) );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ flatText }, TextCase::Exact ) } ) );
     // 상대가 품질 high 로 합성했다 — 같은 파일이 다른 값이다.
     const string highText = XTestUtil::resolve( kText, AssetTagTiming::Load, XTestUtil::makeTags( { "region.kr" } ) );
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ highText }, TextCase::Exact ) } ) );
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ "testproject/data/never-composed.xml", 1 } ) );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ highText }, TextCase::Exact ) } ) );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ "testproject/data/never-composed.xml", 1 } ) );
 }
 
 /** @brief [AssetCompositionTest] 서버가 층 · 조건 없이 읽은 표도 대조한다 — 클라이언트만 층을 얹으면 서버 쪽에 기댄 것이 없어도 어긋남이다 */
@@ -424,8 +424,8 @@ SW_TEST_CASE( AssetCompositionTest, DigestComparesPlainCompositionsToo )
     string                      flatText;
     bool                        bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1" />)", id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ R"(<Doc a="1" />)" }, TextCase::Exact ) } ) );
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ R"(<Doc a="layer" />)" }, TextCase::Exact ) } ) );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ R"(<Doc a="1" />)" }, TextCase::Exact ) } ) );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ R"(<Doc a="layer" />)" }, TextCase::Exact ) } ) );
 }
 
 /** @brief [AssetCompositionTest] 번호 뒤의 합성만 나온다 — 접속 뒤에 새로 읽은 에셋과 태그로 바뀐 결과가 서버에 간다. 기대지 않은 합성은 보낼 줄이 아니다 */
@@ -434,8 +434,8 @@ SW_TEST_CASE( AssetCompositionTest, ChangesSinceARevisionAreCollected )
     const test::ScopedAssetTags scope{ XTestUtil::makeTags( { "region.us" } ) };
     uint64                      revision = 0;
     vector<AssetDigestEntry>    entries;
-    engine::getSubsystem<AssetComposition>().collectTagDependentChanges( revision, entries );
-    engine::getSubsystem<AssetComposition>().collectTagDependentChanges( revision, entries );
+    engine::EngineScopeUtil::getSubsystem<AssetComposition>().collectTagDependentChanges( revision, entries );
+    engine::EngineScopeUtil::getSubsystem<AssetComposition>().collectTagDependentChanges( revision, entries );
     SW_EXPECT_TRUE( entries.empty() );
 
     const AssetID         varying{ "testproject/data/since-varying.xml" };
@@ -445,19 +445,19 @@ SW_TEST_CASE( AssetCompositionTest, ChangesSinceARevisionAreCollected )
     bool                  bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, varying.view(), AssetComposeContext::forDocument().withAsset( varying ), flatText, bComposed ) );
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1" />)", plain.view(), AssetComposeContext::forDocument().withAsset( plain ), flatText, bComposed ) );
-    engine::getSubsystem<AssetComposition>().collectTagDependentChanges( revision, entries );
+    engine::EngineScopeUtil::getSubsystem<AssetComposition>().collectTagDependentChanges( revision, entries );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), entries.size() );
     SW_EXPECT_EQUAL( varying.str(), entries[0]._assetID );
 
     // 같은 결과로 다시 읽으면 보낼 것이 없다.
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, varying.view(), AssetComposeContext::forDocument().withAsset( varying ), flatText, bComposed ) );
-    engine::getSubsystem<AssetComposition>().collectTagDependentChanges( revision, entries );
+    engine::EngineScopeUtil::getSubsystem<AssetComposition>().collectTagDependentChanges( revision, entries );
     SW_EXPECT_TRUE( entries.empty() );
 
     // 태그가 바뀌어 다시 읽으면 새 해시가 나간다.
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setAxisValue( "region", "kr" ) );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( "region", "kr" ) );
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, varying.view(), AssetComposeContext::forDocument().withAsset( varying ), flatText, bComposed ) );
-    engine::getSubsystem<AssetComposition>().collectTagDependentChanges( revision, entries );
+    engine::EngineScopeUtil::getSubsystem<AssetComposition>().collectTagDependentChanges( revision, entries );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), entries.size() );
     SW_EXPECT_EQUAL( Hash::compute( string_view{ flatText }, TextCase::Exact ), entries[0]._hash );
 }
@@ -467,7 +467,7 @@ SW_TEST_CASE( AssetDigestComparerTest, ServerReadingLaterStillCompares )
 {
     const test::ScopedAssetTags scope{ XTestUtil::makeTags( { "quality.low" } ) };
     const AssetID               id{ "testproject/data/compare-later.xml" };
-    AssetDigestComparer         comparer{ engine::getSubsystem<AssetComposition>() };
+    AssetDigestComparer         comparer{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     SW_REQUIRE_TRUE( comparer.addPeerLine( 7, AssetDigestEntry{ id.str(), 12345u }, MonotonicNanoseconds{ 0 } ) ); // 서버는 아직 이 에셋을 읽지 않았다
 
     vector<AssetDigestMismatch> mismatches;
@@ -496,7 +496,7 @@ SW_TEST_CASE( AssetDigestComparerTest, GraceHealsAndClosedPeersAreForgotten )
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
     const uint64 lowHash = Hash::compute( string_view{ flatText }, TextCase::Exact );
 
-    AssetDigestComparer comparer{ engine::getSubsystem<AssetComposition>() };
+    AssetDigestComparer comparer{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     SW_REQUIRE_TRUE( comparer.addPeerLine( 1, AssetDigestEntry{ id.str(), lowHash }, MonotonicNanoseconds{ 0 } ) );
     SW_REQUIRE_TRUE( comparer.addPeerLine( 2, AssetDigestEntry{ id.str(), lowHash }, MonotonicNanoseconds{ 0 } ) );
     vector<AssetDigestMismatch> mismatches;
@@ -504,7 +504,7 @@ SW_TEST_CASE( AssetDigestComparerTest, GraceHealsAndClosedPeersAreForgotten )
     SW_EXPECT_TRUE( mismatches.empty() );
 
     // 서버의 태그가 먼저 바뀌었다 — 두 연결 모두 잠깐 어긋난다.
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setAxisValue( "quality", "high" ) );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( "quality", "high" ) );
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
     comparer.update( MonotonicNanoseconds{ 10 }, Duration::fromNanoseconds( 100 ), mismatches );
     SW_EXPECT_TRUE( mismatches.empty() );
@@ -519,7 +519,7 @@ SW_TEST_CASE( AssetDigestComparerTest, GraceHealsAndClosedPeersAreForgotten )
 /** @brief [AssetDigestComparerTest] 상대 하나가 드는 줄 수에는 상한이 있다 — 신뢰 경계다. 같은 id 는 줄을 늘리지 않는다 */
 SW_TEST_CASE( AssetDigestComparerTest, LinesPerPeerAreBounded )
 {
-    AssetDigestComparer comparer{ engine::getSubsystem<AssetComposition>() };
+    AssetDigestComparer comparer{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     for ( uint32 index = 0; index < AssetDigestComparer::kMaxLinesPerPeer; ++index )
     {
         StringBuilder<constant::buffer::kMax64> floodID;
@@ -546,7 +546,7 @@ SW_TEST_CASE( AssetDigestComparerTest, MismatchesComeOutInPeerOrder )
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, first.view(), AssetComposeContext::forDocument().withAsset( first ), flatText, bComposed ) );
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, second.view(), AssetComposeContext::forDocument().withAsset( second ), flatText, bComposed ) );
 
-    AssetDigestComparer comparer{ engine::getSubsystem<AssetComposition>() };
+    AssetDigestComparer comparer{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     for ( const int32 peer : { 9, 3, 5 } )
     {
         SW_REQUIRE_TRUE( comparer.addPeerLine( peer, AssetDigestEntry{ second.str(), 1u }, MonotonicNanoseconds{ 0 } ) );
@@ -601,13 +601,13 @@ SW_TEST_CASE( AssetRemapTest, ChangingTheTableReloadsItsIDs )
 {
     const test::ScopedAssetTags scope{ XTestUtil::makeTags( { "locale.ko" } ) };
     vector<string>              pendingList;
-    engine::getSubsystem<AssetComposition>().takePendingReload( pendingList );
+    engine::EngineScopeUtil::getSubsystem<AssetComposition>().takePendingReload( pendingList );
     SW_REQUIRE_TRUE( AssetRemap::loadFromDetachedText( R"(<AssetRemap><Remap id="testproject/ui/a.dds" when="locale.ko" to="testproject/ui/a_ko.dds" /></AssetRemap>)", "test" ) );
-    engine::getSubsystem<AssetComposition>().takePendingReload( pendingList );
+    engine::EngineScopeUtil::getSubsystem<AssetComposition>().takePendingReload( pendingList );
     SW_EXPECT_TRUE( VectorUtil::contains( pendingList, string( "testproject/ui/a.dds" ) ) );
 
     AssetRemap::clear();
-    engine::getSubsystem<AssetComposition>().takePendingReload( pendingList );
+    engine::EngineScopeUtil::getSubsystem<AssetComposition>().takePendingReload( pendingList );
     SW_EXPECT_TRUE( VectorUtil::contains( pendingList, string( "testproject/ui/a.dds" ) ) );
 
     AssetComposition composition;
@@ -634,7 +634,7 @@ SW_TEST_CASE( AssetTagsTest, ConcurrentWritesDoNotLoseUpdates )
         {
             StringBuilder<constant::buffer::kMax64> value;
             value.appendFormat( "%#%#", pPrefix, index );
-            (void)engine::getSubsystem<AssetTags>().setTagActive( "flag", value.view(), true );
+            (void)engine::EngineScopeUtil::getSubsystem<AssetTags>().setTagActive( "flag", value.view(), true );
         }
     };
     thread first{ ThreadTestAccess::getKey(), "TestWorker", [&turnOn]
@@ -643,7 +643,7 @@ SW_TEST_CASE( AssetTagsTest, ConcurrentWritesDoNotLoseUpdates )
     { turnOn( "b" ); } };
     first.join();
     second.join();
-    SW_EXPECT_EQUAL( static_cast<size_t>( kCountPerThread * 2 ), engine::getSubsystem<AssetTags>().capture().getTags().size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( kCountPerThread * 2 ), engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().getTags().size() );
 }
 
 /** @brief [AssetConditionTest] 바꿔 끼운 태그(미리보기 문맥)로 합치면 그 축의 변형을 고르고, 엔진 태그는 그대로이며 다시 읽기 · 접속 대조 기록에 남지 않는다 */
@@ -659,35 +659,35 @@ SW_TEST_CASE( AssetConditionTest, TagOverridePicksVariantWithoutTouchingEngineTa
     SW_REQUIRE_TRUE( bComposed );
     SW_EXPECT_TRUE( flatText.find( "narrow" ) != string::npos );
 
-    const AssetTagSet engineTags = engine::getSubsystem<AssetTags>().capture();
+    const AssetTagSet engineTags = engine::EngineScopeUtil::getSubsystem<AssetTags>().capture();
     SW_EXPECT_TRUE( engineTags.contains( "screen.regular" ) );
     SW_EXPECT_FALSE( engineTags.contains( "screen.compact" ) );
     // 기록에 없으면 대조하지 않는다(어긋남 아님) — 바꿔 끼운 합성은 엔진 판의 기록이 아니다.
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), 1u } ) );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), 1u } ) );
 
     SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
     SW_EXPECT_TRUE( flatText.find( "wide" ) != string::npos );
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), 1u } ) );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), 1u } ) );
 }
 
 /** @brief [AssetTagsTest] 축 바꿔 끼우기는 그 축의 값만 바꾸고(`overrideAxes`), 엔진 값 넣기(`setAxisTags`)는 값 하나 축 · 닫힌 목록만 받는다 */
 SW_TEST_CASE( AssetTagsTest, AxisOverrideReplacesOnlyItsAxes )
 {
     const test::ScopedAssetTags scope{ XTestUtil::makeTags( { "screen.regular", "quality.low" } ) };
-    const AssetTagSet           tags = engine::getSubsystem<AssetTags>().captureWith( XTestUtil::makeTags( { "screen.compact", "orientation.portrait" } ) );
+    const AssetTagSet           tags = engine::EngineScopeUtil::getSubsystem<AssetTags>().captureWith( XTestUtil::makeTags( { "screen.compact", "orientation.portrait" } ) );
     SW_EXPECT_TRUE( tags.contains( "screen.compact" ) );
     SW_EXPECT_FALSE( tags.contains( "screen.regular" ) );
     SW_EXPECT_TRUE( tags.contains( "orientation.portrait" ) );
     SW_EXPECT_TRUE( tags.contains( "quality.low" ) );
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetTags>().capture().contains( "screen.regular" ) );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().contains( "screen.regular" ) );
 
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setAxisTags( XTestUtil::makeTags( { "screen.compact" } ) ) );
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetTags>().capture().contains( "screen.compact" ) );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisTags( XTestUtil::makeTags( { "screen.compact" } ) ) );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().contains( "screen.compact" ) );
     SW_EXPECT_LOG( "AssetTags.InvalidValue" );
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetTags>().setAxisTags( XTestUtil::makeTags( { "screen.tiny" } ) ) );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisTags( XTestUtil::makeTags( { "screen.tiny" } ) ) );
     SW_EXPECT_LOG( "AssetTags.WrongArity" );
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetTags>().setAxisTags( XTestUtil::makeTags( { "layer.night" } ) ) );
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetTags>().capture().contains( "screen.compact" ) );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisTags( XTestUtil::makeTags( { "layer.night" } ) ) );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().contains( "screen.compact" ) );
 }
 
 SW_TEST_FILE_END()

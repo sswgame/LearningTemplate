@@ -310,7 +310,7 @@ namespace sw
             }
 
             /** @brief 지금 접근성 트리입니다(접근성 서비스의 캐시, `UIAccessibilitySubsystem::getOrCreateSnapshot`). */
-            const UIAccessibilitySnapshot& getSnapshot() const { return engine::getSubsystem<UIAccessibilitySubsystem>().getOrCreateSnapshot(); }
+            const UIAccessibilitySnapshot& getSnapshot() const { return engine::EngineScopeUtil::getSubsystem<UIAccessibilitySubsystem>().getOrCreateSnapshot(); }
 
             [[nodiscard]] bool readScreenReaderEnabled()
             {

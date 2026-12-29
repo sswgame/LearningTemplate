@@ -44,25 +44,25 @@ namespace sw::editor
 
     void ContentBrowserViewModel::postRequest( ContentBrowserRequestType type, const AbsolutePath& absolutePath )
     {
-        editor::getSubsystem<ContentBrowserRequestSubsystem>().getRequests().push_back( ContentBrowserRequest{ type, absolutePath } );
-        EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+        editor::EditorSubsystem::getSubsystem<ContentBrowserRequestSubsystem>().getRequests().push_back( ContentBrowserRequest{ type, absolutePath } );
+        EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
         if ( pWorkspace != nullptr )
             pWorkspace->requestOpenPanelByID( editorpanel::kContentBrowser.getView() );
     }
 
     AbsolutePath ContentBrowserViewModel::findPublishedSelection()
     {
-        return editor::getSubsystem<ContentBrowserRequestSubsystem>().getSelection()._assetAbs;
+        return editor::EditorSubsystem::getSubsystem<ContentBrowserRequestSubsystem>().getSelection()._assetAbs;
     }
 
     bool ContentBrowserViewModel::isPublishedSelectionFile()
     {
-        return editor::getSubsystem<ContentBrowserRequestSubsystem>().getSelection()._bFile;
+        return editor::EditorSubsystem::getSubsystem<ContentBrowserRequestSubsystem>().getSelection()._bFile;
     }
 
     bool ContentBrowserViewModel::takeViewRequest( ContentBrowserRequest& outRequest )
     {
-        vector<ContentBrowserRequest>& requests = editor::getSubsystem<ContentBrowserRequestSubsystem>().getRequests();
+        vector<ContentBrowserRequest>& requests = editor::EditorSubsystem::getSubsystem<ContentBrowserRequestSubsystem>().getRequests();
         while ( requests.empty() == false )
         {
             ContentBrowserRequest request = std::move( requests.front() );
@@ -72,7 +72,7 @@ namespace sw::editor
                 case ContentBrowserRequestType::Reveal:
                 {
                     // 폴더 목록은 다음 프레임에 온다. 목록에서 찾아 고르지 않고 경로로 고른다(`revealAsset`). 그 사이 파일이 지워졌으면 보일 것이 없다
-                    (void)revealAsset( editor::getSubsystem<AssetPaths>().toAssetID( request._absolutePath ) );
+                    (void)revealAsset( editor::EditorSubsystem::getSubsystem<AssetPaths>().toAssetID( request._absolutePath ) );
                     break;
                 }
                 case ContentBrowserRequestType::OpenFolder:
@@ -191,7 +191,7 @@ namespace sw::editor
         struct ContentBrowserViewModelInternal
         {
             /** @brief 에디터가 본 `Content/` 변경 번호입니다. 창은 에디터 범위가 있어야 도므로 컨텍스트와 핫 리로드는 필수입니다. */
-            [[nodiscard]] static AssetHotReloadSubsystem& getHotReload() { return editor::getSubsystem<AssetHotReloadSubsystem>(); }
+            [[nodiscard]] static AssetHotReloadSubsystem& getHotReload() { return editor::EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>(); }
             [[nodiscard]] static uint64                   getContentChangeSerial() { return getHotReload().getContentChangeSerial(); }
         };
     } // namespace
@@ -235,7 +235,7 @@ namespace sw::editor
         // 창 구간(`GT.Editor.panel.content_browser`, 보일 때 1.31 ms)에서 이 구간과 썸네일 두 구간(`GT.Editor.thumbnail.*`)을 뺀 것이 View 의 그리기다 — View 는 구간을 열 수 없다.
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.contentBrowser.update" );
         // 대상 없는 에셋 명령(단축키)이 읽는다 — 명령은 창 인스턴스를 모른다. 파일 여부는 글이 바뀐 때만 디스크에 묻는다(대소문자만 바뀐 이름도 새 값이다).
-        ContentBrowserPublishedSelection& published = editor::getSubsystem<ContentBrowserRequestSubsystem>().getSelection();
+        ContentBrowserPublishedSelection& published = editor::EditorSubsystem::getSubsystem<ContentBrowserRequestSubsystem>().getSelection();
         if ( published._assetAbs.str() != _selectedAssetAbs.str() )
         {
             published._assetAbs = _selectedAssetAbs;
@@ -296,14 +296,14 @@ namespace sw::editor
         // 게임 루트는 활성 게임이 싣는 팩(게임 팩 + 의존 팩, `ContentPackList`)이다. 공용 팩은 아래에서 늘 보이는 루트라 게임 루트로 세지 않는다.
         // 언리얼도 프로젝트 하나만 열고 켜고 끄는 것은 Show Engine Content · Show Plugin Content 뿐이며(게임 기능 플러그인은 플러그인 콘텐츠 루트로 보인다), 여기서는 engine · common · editor 가 늘 보인다.
         // 활성 팩이 없는 에디터는 콘텐츠 뿌리에 있는 게임 · 개발 도메인을 루트로 둔다.
-        const bool bHasActiveGame = editor::getSubsystem<const GameConfig>()._packRoot.get().empty() == false;
+        const bool bHasActiveGame = editor::EditorSubsystem::getSubsystem<const GameConfig>()._packRoot.get().empty() == false;
         _gamePackRoots            = EditorPaths::collectGamePackRoots();
         _favoriteFolders.clear();
         for ( const ContentBrowserFavorite& favorite : _favorites.load() )
         {
             _favoriteFolders.push_back( favorite.findFolder( _gamePackRoots ) );
         }
-        const vector<string> packDomains = bHasActiveGame ? _gamePackRoots : AssetPaths::collectProjectDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath() );
+        const vector<string> packDomains = bHasActiveGame ? _gamePackRoots : AssetPaths::collectProjectDomains( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath() );
         for ( const string& packDomain : packDomains )
         {
             const string packName = PathUtil::normalizePath( packDomain ).str();
@@ -316,7 +316,7 @@ namespace sw::editor
         // 임포트 원본은 도메인마다 루트 하나다(`raw/engine`). 원본을 고르면 인스펙터가 임포트 설정을 보이며 이 트리에 가져온 파일은 원본이 된다.
         // 산출물은 도메인의 배포 폴더 제 자리에 있고, 원본 폴더 목록에서는 원본 아래 하위 에셋으로도 보인다(`EditorFolderListing::attachImportedOutputs`) —
         // 유니티가 모델 아래에 메시 · 머티리얼을 보이는 것과 같다. 원본 폴더를 받지 않은 도메인은 루트가 없다.
-        for ( const string& sourceDomain : AssetPaths::collectContentDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath(), { ContentRootType::Source } ) )
+        for ( const string& sourceDomain : AssetPaths::collectContentDomains( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath(), { ContentRootType::Source } ) )
         {
             (void)addRoot( sourceDomain, findAssetFile( sourceDomain ) );
         }
@@ -346,7 +346,7 @@ namespace sw::editor
     {
         EditorFolderListingInput input;
         input._folder      = _selectedFolderAbs;
-        input._pAssetPaths = &editor::getSubsystem<AssetPaths>(); // 워커는 서비스를 찾지 않는다 — 여기서 넘긴다
+        input._pAssetPaths = &editor::EditorSubsystem::getSubsystem<AssetPaths>(); // 워커는 서비스를 찾지 않는다 — 여기서 넘긴다
         input._depth       = _bListingRecursive ? ScanDepth::Recursive : ScanDepth::TopOnly;
         _folderJob.start<&EditorFolderListingInput::collect>( "EditorFolderListing", std::move( input ) );
         _bFolderDirty = SW_FALSE;
@@ -515,7 +515,7 @@ namespace sw::editor
     {
         if ( AssetPaths::findRootType( assetID ) == ContentRootType::Source )
             return {};
-        const string sourceID = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().findImportedSource( editor::getSubsystem<AssetPaths>().getRootFolderPath(), assetID );
+        const string sourceID = ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().findImportedSource( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath(), assetID );
         return sourceID.empty() ? AbsolutePath{} : findAssetFile( sourceID );
     }
 
@@ -524,7 +524,7 @@ namespace sw::editor
         _selectedAssetAbs = entry._absolutePath;
         if ( entry._bIsFolder )
             return;
-        editor::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( entry._relativePath.c_str() );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( entry._relativePath.c_str() );
     }
 
     AbsolutePath ContentBrowserViewModel::findAssetFile( string_view assetID )
@@ -554,11 +554,11 @@ namespace sw::editor
         {
             // 산출물은 원본 폴더 목록에서 원본 아래 하위 에셋으로 보인다(유니티 Ping 이 모델을 펼치는 것과 같다)
             openFolder( ownerAbs.getParent() );
-            expandSubAssets( editor::getSubsystem<AssetPaths>().toAssetID( ownerAbs ) );
+            expandSubAssets( editor::EditorSubsystem::getSubsystem<AssetPaths>().toAssetID( ownerAbs ) );
         }
         // 폴더를 고르면 선택이 비므로 그 뒤에 고른다 — 목록이 새로 와도 경로로 고르므로 그 타일이 고른 채 선다.
         _selectedAssetAbs = *filePath;
-        editor::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ assetID }.c_str() );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ assetID }.c_str() );
         return true;
     }
 
@@ -772,7 +772,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "ContentBrowserViewModel.ImportCancelledNoDestination", "Import cancelled — no destination folder." );
             return 0;
         }
-        const EditorToolDefaults&   defaults = editor::getSubsystem<EditorToolDefaults>();
+        const EditorToolDefaults&   defaults = editor::EditorSubsystem::getSubsystem<EditorToolDefaults>();
         ContentBrowserFileDropRules rules{};
         EditorAssetTypeRegistry::appendImportExtensions( rules._extensions );
         rules._maxBytes = static_cast<uint64>( defaults._fileDropMaxMegabytes ) * constant::memory::kBytesPerMegabyte;
@@ -841,14 +841,14 @@ namespace sw::editor
     {
         if ( entry._bIsFolder )
             return {};
-        return getInEditorScope<EditorSourceControlSubsystem>().describeStatus( entry._absolutePath, entry._bReadOnly );
+        return EditorSubsystem::getInEditorScope<EditorSourceControlSubsystem>().describeStatus( entry._absolutePath, entry._bReadOnly );
     }
 
     ContentBrowserViewModel::SourceControlBadge ContentBrowserViewModel::getSourceControlBadge( const AssetEntry& entry )
     {
         if ( entry._bIsFolder )
             return SourceControlBadge::None;
-        if ( getInEditorScope<EditorSourceControlSubsystem>().findLock( entry._absolutePath ) != nullptr )
+        if ( EditorSubsystem::getInEditorScope<EditorSourceControlSubsystem>().findLock( entry._absolutePath ) != nullptr )
             return SourceControlBadge::Locked;
         return entry._bReadOnly ? SourceControlBadge::ReadOnly : SourceControlBadge::None;
     }
@@ -866,13 +866,13 @@ namespace sw::editor
     string ContentBrowserViewModel::findMainSelectionAssetID()
     {
         // 선택 동기화: 메인 씬 칸만 따른다 — 미리보기 창(프리팹 창)에서 고른 부품은 콘텐츠 브라우저를 움직이지 않는다(`EditorSelectionSyncSubsystem`).
-        const EditorSelectionSyncSubsystem* pSync = editor::findSubsystem<EditorSelectionSyncSubsystem>();
+        const EditorSelectionSyncSubsystem* pSync = editor::EditorSubsystem::findSubsystem<EditorSelectionSyncSubsystem>();
         return pSync != nullptr ? pSync->getEntry( EditorSelectionContext::MainScene )._assetPath : string{};
     }
 
     bool ContentBrowserViewModel::tryGetReferenceIndexCurrent( bool& bOutCurrent )
     {
-        const AssetHotReloadSubsystem* const pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+        const AssetHotReloadSubsystem* const pHotReload = editor::EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>();
         if ( pHotReload == nullptr )
             return false;
         bOutCurrent = pHotReload->isReferenceIndexCurrent();
@@ -888,12 +888,12 @@ namespace sw::editor
 
     void ContentBrowserReferenceSearch::query( const EditorAssetIndex& index, const AbsolutePath& absolutePath, bool bDependencies )
     {
-        const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
+        const AssetPaths& assetPaths = editor::EditorSubsystem::getSubsystem<AssetPaths>();
         _queryID                     = assetPaths.toAssetID( absolutePath );
         _bDependencyQuery            = bDependencies ? SW_TRUE : SW_FALSE;
         // 원본은 그 산출물까지 함께 묻는다 — 씬 · 프리팹은 원본이 아니라 산출물(메시 · 머티리얼)을 가리키므로 원본만 물으면 늘 빈 결과다(유니티도 모델의 참조에 하위 에셋을 넣는다).
         vector<string> targets{ _queryID };
-        getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().collectImportedOutputs( assetPaths.getRootFolderPath(), _queryID, targets );
+        ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().collectImportedOutputs( assetPaths.getRootFolderPath(), _queryID, targets );
         _results.clear();
         vector<EditorAssetReference> foundList;
         for ( const string& target : targets )

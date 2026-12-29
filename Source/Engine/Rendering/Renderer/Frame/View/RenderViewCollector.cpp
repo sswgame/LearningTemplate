@@ -122,7 +122,7 @@ namespace sw
                 request._viewID              = camera.getComponentID();
                 request._viewProj            = camera.getViewProjectionMatrix( aspect );
                 request._position            = camera.getCameraPosition();
-                request._transparentSortAxis = engine::getSubsystem<Render2DSettings>().computeTransparentSortAxis( camera.isOrthographic(), camera.getCameraForward() );
+                request._transparentSortAxis = engine::EngineScopeUtil::getSubsystem<Render2DSettings>().computeTransparentSortAxis( camera.isOrthographic(), camera.getCameraForward() );
             }
 
             /**
@@ -185,7 +185,7 @@ namespace sw
 
     uint32 RenderViewCollector::getMaxExtraViewCount()
     {
-        const uint32 count = engine::getSubsystem<EngineConfig>()._render._maxExtraViewCount;
+        const uint32 count = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._maxExtraViewCount;
         if ( isValidMaxExtraViewCount( count ) == false )
             reportFatalError( "EngineConfig _render._maxExtraViewCount %# is missing or out of range (1..%#)", count, kExtraRenderViewCapacity );
         return count;

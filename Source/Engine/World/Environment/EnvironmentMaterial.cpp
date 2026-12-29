@@ -24,9 +24,9 @@ namespace sw
     bool EnvironmentMaterial::acquire( string_view path )
     {
         release();
-        if ( path.empty() || engine::isEveryEngineSubsystemBound() == false )
+        if ( path.empty() || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return false;
-        _materialHandle = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( path );
+        _materialHandle = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( path );
         if ( _materialHandle.get() == nullptr )
             return false;
         _instance = MaterialInstance::create( _materialHandle.get() );

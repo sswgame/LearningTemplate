@@ -197,7 +197,7 @@ namespace sw
         // 붙는 스테이지는 collectStages 하나가 정하고, 컴파일 결과는 같은 스테이지의 칸에 싣는다.
         for ( ShaderCompileDesc* pStage : request.collectStages() )
         {
-            const shared_ptr<const ShaderCompileResult> pResult = engine::getSubsystem<ShaderCacheSubsystem>().getOrCompile( *pStage );
+            const shared_ptr<const ShaderCompileResult> pResult = engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().getOrCompile( *pStage );
             if ( pResult->_bSuccess == false || pResult->_bytecode.empty() ) // 빈 바이트코드는 실패다 — 스테이지가 있는지는 `isPresent` 하나가 답한다
             {
                 const utf8* const pStageTag  = ShaderStageInfo::find( pStage->_stage )._pTag;
@@ -212,7 +212,7 @@ namespace sw
         }
         // 정점 리플렉션이 실패하면 끊는다 — 빈 결과로 물러나면 속성 마스크가 0 이라 정점 입력 없는 PSO 가 조용히 선다.
         // 리플렉션의 출처는 바이트코드와 같다(쿠킹본 정책은 매니페스트 — 배포본에는 DXIL 리플렉터(`dxcompiler.dll`)가 없다).
-        const shared_ptr<const ShaderReflectionData> pReflected = engine::getSubsystem<ShaderCacheSubsystem>().loadReflection( request._vertex );
+        const shared_ptr<const ShaderReflectionData> pReflected = engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().loadReflection( request._vertex );
         if ( pReflected == nullptr )
         {
             SW_LOG_ERROR_ID( "RHI.PipelineVertexReflectionFailed", "createPipelineState: vertex shader reflection failed '%#'", desc._vertexShaderPath );
@@ -235,14 +235,14 @@ namespace sw
     bool RHIShaderRequest::populateComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& defines, RHIBackend targetFormat, RHICompiledShaderStage& outStage )
     {
         const ShaderCompileDesc                     csDesc    = resolveCompute( shaderPath, entryPoint, defines, targetFormat );
-        const shared_ptr<const ShaderCompileResult> pCSResult = engine::getSubsystem<ShaderCacheSubsystem>().getOrCompile( csDesc );
+        const shared_ptr<const ShaderCompileResult> pCSResult = engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().getOrCompile( csDesc );
         if ( pCSResult->_bSuccess == false || pCSResult->_bytecode.empty() )
         {
             SW_LOG_ERROR_ID( "RHI.ComputeShaderCompileFailed", "createComputePipelineState: compute shader compile failed '%#'", shaderPath );
             return false;
         }
         // 스레드 그룹 크기는 셰이더가 정본이다 — 공급자(쿠킹 매니페스트 · 실행 중 리플렉션)에서 받고, 못 읽으면 PSO 를 만들지 않는다(그룹 수를 짐작하지 않는다).
-        const shared_ptr<const ShaderReflectionData> pReflection = engine::getSubsystem<ShaderCacheSubsystem>().loadReflection( csDesc );
+        const shared_ptr<const ShaderReflectionData> pReflection = engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().loadReflection( csDesc );
         if ( pReflection == nullptr || pReflection->_groupSize.isValid() == false )
         {
             SW_LOG_ERROR_ID( "RHI.ComputeReflectionFailed", "createComputePipelineState: compute shader '%#' [%#] has no thread group size in its reflection", shaderPath, csDesc._entryPoint.c_str() );

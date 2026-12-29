@@ -121,7 +121,7 @@ namespace sw
                 addVectorLine( writer, "ground normal", state._groundNormal );
                 writer.addLineFormat( "carried", "(%#, %#, %#) yaw rate %#", state._carriedVelocity._x, state._carriedVelocity._y, state._carriedVelocity._z, state._groundYawRate );
                 writer.addLineFormat( "capsule", "r %# half %# step %#", controller.getRadius(), controller.getHalfHeight(), controller.getStepHeight() );
-                const CharacterMoveHistorySubsystem&              history = game::getSubsystem<CharacterMoveHistorySubsystem>();
+                const CharacterMoveHistorySubsystem&              history = GameInstanceSubsystem::getSubsystem<CharacterMoveHistorySubsystem>();
                 vector<CharacterMoveHistorySubsystem::MoveRecord> records;
                 history.collect( controller, records );
                 if ( records.empty() )

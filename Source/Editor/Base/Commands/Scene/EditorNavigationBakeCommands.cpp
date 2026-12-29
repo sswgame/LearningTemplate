@@ -84,22 +84,22 @@ namespace sw::editor
                 if ( pManager == nullptr )
                     return;
                 const uint32 bakedCount = bakeAll( *pManager );
-                editor::getSubsystem<EditorNavigationBakeSubsystem>().recordRun();
+                editor::EditorSubsystem::getSubsystem<EditorNavigationBakeSubsystem>().recordRun();
                 if ( bakedCount == 0 )
                 {
-                    editor::getSubsystem<EditorNotificationSubsystem>().push( { "Bake Navigation", "Nothing to bake - add a NavMeshSurface and geometry", NotificationType::Warning } );
+                    editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { "Bake Navigation", "Nothing to bake - add a NavMeshSurface and geometry", NotificationType::Warning } );
                 }
                 else
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     textBuilder.appendFormat( "Baked %# agent type(s) - show them with the Nav toggle", bakedCount );
-                    editor::getSubsystem<EditorNotificationSubsystem>().push( { "Bake Navigation", textBuilder.toString(), NotificationType::Success } );
+                    editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { "Bake Navigation", textBuilder.toString(), NotificationType::Success } );
                 }
             }
 
             [[nodiscard]] static bool tryGetBakeRunCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorNavigationBakeSubsystem* const pBake = editor::findSubsystem<EditorNavigationBakeSubsystem>(); // 첫 에디터 프레임 앞에는 없다
+                const EditorNavigationBakeSubsystem* const pBake = editor::EditorSubsystem::findSubsystem<EditorNavigationBakeSubsystem>(); // 첫 에디터 프레임 앞에는 없다
                 if ( pBake == nullptr )
                     return false;
                 outValue = static_cast<float64>( pBake->getRunCount() );

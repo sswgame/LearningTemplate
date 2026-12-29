@@ -277,7 +277,7 @@ namespace sw
         , _now{ 0.0 }
         , _decalSpawnedCount{ 0 }
     {
-        const EngineConfig* const pConfig = findSubsystemFrom<EngineConfig>( manager.getSceneEngineSubsystems()._pEngineSubsystems );
+        const EngineConfig* const pConfig = ISubsystemLocator::findSubsystemFrom<EngineConfig>( manager.getSceneEngineSubsystems()._pEngineSubsystems );
         if ( pConfig != nullptr )
             _pResolver = make_unique<RigidBodyReactionResolver>( pConfig->_rigidBodyReaction );
     }
@@ -353,7 +353,7 @@ namespace sw
 
     void SurfaceReactionSubsystem::apply( const SurfaceReactionRequest& request )
     {
-        ISoundPlayer* const pSound = findSubsystemFrom<ISoundPlayer>( _manager.getSceneEngineSubsystems()._pEngineSubsystems );
+        ISoundPlayer* const pSound = ISubsystemLocator::findSubsystemFrom<ISoundPlayer>( _manager.getSceneEngineSubsystems()._pEngineSubsystems );
         switch ( request._action )
         {
             case SurfaceReactionAction::Play:
@@ -404,7 +404,7 @@ namespace sw
         _lastReactionSound = reaction._sound;
         if ( reaction._effect.isSet() )
             (void)_manager.getSubsystem<VFXEffectPoolSubsystem>().play( hashed_string( reaction._effect.get() ), point, effectPoolSize );
-        ISoundPlayer* const pSound = findSubsystemFrom<ISoundPlayer>( _manager.getSceneEngineSubsystems()._pEngineSubsystems );
+        ISoundPlayer* const pSound = ISubsystemLocator::findSubsystemFrom<ISoundPlayer>( _manager.getSceneEngineSubsystems()._pEngineSubsystems );
         if ( pSound != nullptr && reaction._sound.empty() == false )
             (void)pSound->postEvent( PostEventDesc{ reaction._sound, point } );
         spawnDecal( reaction, point, normal );

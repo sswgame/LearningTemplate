@@ -199,7 +199,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, MaterialGraphInputsRegenerateOnChange )
  */
 SW_TEST_CASE( BuiltinAssetTypesTest, ImportSourcesFollowTheIdentityRules )
 {
-    const AssetIdentityRules& rules = engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules();
+    const AssetIdentityRules& rules = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules();
     for ( const AssetImportedFolder& imported : rules._importedFolders )
     {
         // 원본 도메인 줄의 원본은 `raw/common/<폴더>/…`, 팩에 담기는 원본(음성)은 콘텐츠 트리의 `common/voice/…` 다.

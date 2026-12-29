@@ -33,7 +33,7 @@ namespace sw
 
             static DevCommandResult run( const vector<string>& arguments )
             {
-                NetSessionSubsystem* pSession = game::findSubsystem<NetSessionSubsystem>();
+                NetSessionSubsystem* pSession = GameInstanceSubsystem::findSubsystem<NetSessionSubsystem>();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "ticketconnect: no game net session service" );
                 if ( pSession->isActive() )
@@ -53,7 +53,7 @@ namespace sw
                 request._timeout      = kTimeout;
                 NetConnectCredentials credentials;
                 // 티켓이 계정 세션에 묶여 있어 로그인 연결을 쥔 도우미는 키트의 모듈 서브시스템이다(엔진 범위 — 명령은 한 번에 하나만 성공한다).
-                AccountTicketSubsystem& connector = game::getSubsystem<AccountTicketSubsystem>();
+                AccountTicketSubsystem& connector = GameInstanceSubsystem::getSubsystem<AccountTicketSubsystem>();
                 const expected<void>    acquired  = connector.requestTicket( std::move( request ), credentials );
                 if ( acquired.has_value() == false )
                     return DevCommandFailure::makeFormat( "ticketconnect: %#", acquired.error() );
@@ -64,7 +64,7 @@ namespace sw
                     return DevCommandFailure::make( "ticketconnect: the ticket client session did not open (reason in the log)" );
                 }
                 // 기동 때 연 세션처럼(`GameInstance::initialize`) 씬 매니저에 넷 링크를 건다 — 걸지 않으면 씬의 네트워크 컴포넌트가 늦게 연 세션을 찾지 못한다.
-                SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
+                SceneSubsystem* pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
                 if ( pSceneManager != nullptr )
                     pSceneManager->setNetContext( pSession->makeNetLink() );
                 return DevCommandReply::okFormat( "ticketconnect: connecting to %# with the account ticket", arguments[4] );

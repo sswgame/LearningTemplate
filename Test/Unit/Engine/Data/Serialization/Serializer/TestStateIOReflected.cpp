@@ -431,7 +431,7 @@ static_assert( sw::StateIO::findStateValue<int32>() == nullptr );
  */
 SW_TEST_CASE( StateIOReflectedTest, EveryRuntimeStateFieldIsCarried )
 {
-    const sw::TypeRegistry& registry   = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeRegistry& registry   = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo*     pComponent = registry.findType( sw::hashed_string( "sw::Component" ) );
     SW_REQUIRE_NOT_NULL( pComponent );
     SW_EXPECT_TRUE( pComponent->hasFlag( TypeDescFlag::StateBytesRoot ) == false );                  // 표시는 기반이 켜야 한다 — 컴포넌트의 기본은 오브젝트 상태다

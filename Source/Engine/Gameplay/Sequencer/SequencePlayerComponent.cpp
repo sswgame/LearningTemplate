@@ -325,11 +325,11 @@ namespace sw
     void SequencePlayerComponent::acquireCutsceneParams()
     {
         // HUD 는 이 컴포넌트가 모른다 — 숨기는 일은 레이어 숨김 창구(구현은 UI 시스템)가 한다. 창구가 없으면(전용 서버) 가릴 화면도 없다.
-        IUILayerVisibility* pLayerVisibility = engine::findSubsystem<IUILayerVisibility>();
+        IUILayerVisibility* pLayerVisibility = engine::EngineScopeUtil::findSubsystem<IUILayerVisibility>();
         if ( _bHideHUD == SW_TRUE && pLayerVisibility != nullptr )
             _hudHide = pLayerVisibility->addLayerHideRequest( UILayerMask::HUD );
         const bool      bNeedsInput = _playerMovement == SequencePlayerMovement::Blocked || _bSkippable == SW_TRUE || _bAllowFastForward == SW_TRUE;
-        InputSubsystem* pInput      = bNeedsInput ? engine::findSubsystem<InputSubsystem>() : nullptr;
+        InputSubsystem* pInput      = bNeedsInput ? engine::EngineScopeUtil::findSubsystem<InputSubsystem>() : nullptr;
         if ( pInput == nullptr )
             return; // 쓸 입력이 없거나 입력이 없는 구성이다(전용 서버 · 하네스)
         // 컷씬 레이어는 엔진 맵이다(포토 모드 맵과 같은 꼴 — 게임마다 액션을 더하지 않는다). 처음 쓸 때 사용자마다의 맵에 더한다.
@@ -339,7 +339,7 @@ namespace sw
             InputMap* const pInputMap = pInput->findUserMap( userIndex );
             if ( pInputMap == nullptr || pInputMap->hasLayer( layerName ) )
                 continue;
-            const EngineDefaultAssets* pDefaults = engine::findSubsystem<EngineDefaultAssets>();
+            const EngineDefaultAssets* pDefaults = engine::EngineScopeUtil::findSubsystem<EngineDefaultAssets>();
             const bool                 bAppended = pDefaults != nullptr && pInputMap->appendFromAsset( AssetID{ pDefaults->_cutsceneInputMap.get() } );
             if ( bAppended == false )
             {
@@ -373,8 +373,8 @@ namespace sw
         if ( _cutsceneLayer.isActive() == false )
             return false;
         // 게임이 멈춘 동안(일시정지 메뉴 — 게임 시간과 같은 원천)은 컷씬 입력도 쉰다. 재생도 멈춘 시간으로 서 있다가 재개하면 그 자리부터 이어 간다.
-        const GameTimeScaleSubsystem* pTimeScale   = engine::findSubsystem<GameTimeScaleSubsystem>();
-        InputSubsystem*               pInput       = engine::findSubsystem<InputSubsystem>();
+        const GameTimeScaleSubsystem* pTimeScale   = engine::EngineScopeUtil::findSubsystem<GameTimeScaleSubsystem>();
+        InputSubsystem*               pInput       = engine::EngineScopeUtil::findSubsystem<InputSubsystem>();
         const GameObjectManager*      pManager     = findManager();
         const bool                    bClockHeld   = pManager != nullptr && pManager->getTimeClocks().computeScale( getOwner().getTimeClock() ) <= 0.0f;
         const bool                    bTimeStopped = ( pTimeScale != nullptr && pTimeScale->get() <= 0.0f ) || bClockHeld;
@@ -403,7 +403,7 @@ namespace sw
         bHeld = bHeld && _bAllowFastForward == SW_TRUE;
         if ( bHeld == ( _bFastForwardHeld == SW_TRUE ) )
             return false;
-        const EngineConfig* pConfig = engine::findSubsystem<EngineConfig>();
+        const EngineConfig* pConfig = engine::EngineScopeUtil::findSubsystem<EngineConfig>();
         if ( bHeld && pConfig == nullptr )
         {
             SW_LOG_ERROR_ID( "SequencePlayer.FastForwardNoConfig", "Fast forward needs EngineConfig _sequencer._fastForwardRate - '%#' keeps its rate", _sequencePath.c_str() );

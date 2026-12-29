@@ -77,7 +77,7 @@ SW_TEST_CASE( FontSubsystemTest, RasterizerLibraryUsesTheEngineAllocator )
 SW_TEST_CASE( FontSubsystemTest, CatalogDefaultFamilyOpens )
 {
     sw::FontSubsystem fontService;
-    SW_REQUIRE_TRUE( fontService.initialize( sw::AssetID{ sw::engine::getSubsystem<sw::EngineDefaultAssets>()._fontCatalog.get() } ) );
+    SW_REQUIRE_TRUE( fontService.initialize( sw::AssetID{ sw::engine::EngineScopeUtil::getSubsystem<sw::EngineDefaultAssets>()._fontCatalog.get() } ) );
     SW_EXPECT_TRUE( fontService.isInitialized() );
     const sw::FontFallbackChain chain = fontService.getOrCreateFallbackChain( sw::FontDesc{} );
     SW_REQUIRE_TRUE( chain._faceCount >= 1 );
@@ -91,7 +91,7 @@ SW_TEST_CASE( FontSubsystemTest, CatalogDefaultFamilyOpens )
 SW_TEST_CASE( FontSubsystemTest, RepeatedGlyphLookupsReturnTheSameValues )
 {
     sw::FontSubsystem fontService;
-    SW_REQUIRE_TRUE( fontService.initialize( sw::AssetID{ sw::engine::getSubsystem<sw::EngineDefaultAssets>()._fontCatalog.get() } ) );
+    SW_REQUIRE_TRUE( fontService.initialize( sw::AssetID{ sw::engine::EngineScopeUtil::getSubsystem<sw::EngineDefaultAssets>()._fontCatalog.get() } ) );
     const sw::FontFallbackChain chain      = fontService.getOrCreateFallbackChain( sw::FontDesc{} );
     uint32                  glyphIndex = 0;
     const sw::FontFaceID    face       = fontService.findFaceForCodepoint( chain, 'A', glyphIndex );

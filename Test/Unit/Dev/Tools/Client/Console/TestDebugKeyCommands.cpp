@@ -14,7 +14,7 @@ using namespace sw;
 /** @brief [DebugKeyCommandsTest] 인자 수가 틀린 줄은 거절한다 */
 SW_TEST_CASE( DebugKeyCommandsTest, WrongArgumentCountIsRejected )
 {
-    const DevCommandRegistrySubsystem& registry = engine::getSubsystem<DevCommandRegistrySubsystem>();
+    const DevCommandRegistrySubsystem& registry = engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>();
     const DevCommandRegistration*      pRebind  = registry.findCommand( "debugkeys.rebind" );
     const DevCommandRegistration*      pReset   = registry.findCommand( "debugkeys.rebind.reset" );
     SW_REQUIRE_NOT_NULL( pRebind );
@@ -28,7 +28,7 @@ SW_TEST_CASE( DebugKeyCommandsTest, WrongArgumentCountIsRejected )
 /** @brief [DebugKeyCommandsTest] 모르는 슬롯 · 액션은 까닭을 답한다 — 되돌릴 바인딩이 없다 */
 SW_TEST_CASE( DebugKeyCommandsTest, UnknownNamesAreReported )
 {
-    const DevCommandRegistrySubsystem& registry = engine::getSubsystem<DevCommandRegistrySubsystem>();
+    const DevCommandRegistrySubsystem& registry = engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>();
     const DevCommandRegistration*      pRebind  = registry.findCommand( "debugkeys.rebind" );
     const DevCommandRegistration*      pReset   = registry.findCommand( "debugkeys.rebind.reset" );
     SW_REQUIRE_NOT_NULL( pRebind );

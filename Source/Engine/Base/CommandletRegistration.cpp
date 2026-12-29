@@ -42,7 +42,7 @@ namespace sw
         const auto enterHeadless = [&context, leakBaseline]
         {
             if ( leakBaseline == CommandletLeakBaseline::Capture )
-                context._state.enterHeadless( engine::findSubsystem<MemoryProfiler>() );
+                context._state.enterHeadless( engine::EngineScopeUtil::findSubsystem<MemoryProfiler>() );
             else
                 context._state.markHeadless();
         };

@@ -51,7 +51,7 @@ namespace sw
 
     void WardrobeComponent::handleUsed( const GameObject& user )
     {
-        UISubsystem* const pUI = game::findSubsystem<UISubsystem>();
+        UISubsystem* const pUI = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         // 화면이 없는 실행(전용 서버 · 헤드리스)은 열 것이 없다.
         const bool bNoUI = pUI == nullptr || pUI->isInitialized() == false;
         if ( bNoUI || _screen.find() != nullptr )

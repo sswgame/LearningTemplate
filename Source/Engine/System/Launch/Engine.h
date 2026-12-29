@@ -151,7 +151,7 @@ namespace sw
          *        (관찰자의 결과가 프로파일 세션의 종료보다 이긴다).
          */
         void onWindowClosed();
-        // 셸 디버그 키 맵은 공용 범위의 서브시스템이다(`engine::getSubsystem<DebugKeyActionsSubsystem>()`) — 호스트 루프가 돌리고 리로드 단축키 · 개발 도구가 읽는다.
+        // 셸 디버그 키 맵은 공용 범위의 서브시스템이다(`engine::EngineScopeUtil::getSubsystem<DebugKeyActionsSubsystem>()`) — 호스트 루프가 돌리고 리로드 단축키 · 개발 도구가 읽는다.
 
         // ----------------------------------------------------------------------
         // Getter (App 이 GameHostLoop 등과 연동하는 데 필요)
@@ -234,7 +234,7 @@ namespace sw
 
         /** @brief 코어 범위의 메모리 태그 예산 감시입니다(`_coreScope` 소유 — 프레임 끝마다 부른다. 배포본에서는 아무 일도 하지 않는다). */
         MemoryBudgetSubsystem* _pMemoryBudget;
-        /** @brief 엔진 이미지의 서브시스템 등록 목록입니다 — 단계의 공장을 돌리고, 묶은 칸의 범위를 든다(`engine::linkEngineSubsystems`). `_startup` 보다 먼저 선언해 늦게 사라진다. */
+        /** @brief 엔진 이미지의 서브시스템 등록 목록입니다 — 단계의 공장을 돌리고, 묶은 칸의 범위를 든다(`engine::EngineScopeUtil::linkEngineSubsystems`). `_startup` 보다 먼저 선언해 늦게 사라진다. */
         unique_ptr<engine::EngineRegistrationList> _registrationList;
         /** @brief 엔진 범위(기동 단계)입니다 — 선언된 의존으로 위상 정렬해 초기화하고 역순으로 종료 · 소멸합니다. 부모는 `_sharedScope`. 서브시스템 객체를 소유합니다. */
         SubsystemCollection _startup;

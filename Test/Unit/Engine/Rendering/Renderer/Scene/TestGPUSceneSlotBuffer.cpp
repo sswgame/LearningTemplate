@@ -81,7 +81,7 @@ SW_TEST_CASE( GPUSceneSlotBufferTest, MovedInstanceUploadsOnlyItsSlot )
 SW_TEST_CASE( GPUSceneSlotBufferTest, ParallelSizedOverlappingRangesTakeOnlyChangedSlotsInRanges )
 {
     using Util = SlotBufferTestUtil;
-    SW_REQUIRE_TRUE( engine::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 ); // 워커가 없으면 직렬끼리 견주게 된다
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 ); // 워커가 없으면 직렬끼리 견주게 된다
     constexpr uint32    kSlotCount = 40000u; // 구간을 합치면 블록 393 개. 나눌지는 비용 재기가 정한다
     GPUSceneSlotBuffer  buffer;
     vector<GPUInstance> slots = Util::makeSlots( kSlotCount );

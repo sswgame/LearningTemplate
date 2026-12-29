@@ -62,7 +62,7 @@ namespace sw
 
     void NetSessionComponent::reportReplicaStats( string_view name, uint64 updateCount, uint64 byteCount ) const
     {
-        NetSessionSubsystem* pNetSession = game::findSubsystem<NetSessionSubsystem>();
+        NetSessionSubsystem* pNetSession = GameInstanceSubsystem::findSubsystem<NetSessionSubsystem>();
         if ( pNetSession != nullptr )
             (void)pNetSession->setWorldReplicaStats( *this, name, updateCount, byteCount ); // 다른 월드(하니스 · 에디터의 가상 서버)면 올리지 않는다
     }

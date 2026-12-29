@@ -42,7 +42,7 @@ namespace sw::editor
 
     void EditorSearchItem::appendCommands( vector<EditorSearchItem>& inoutItems )
     {
-        for ( const EditorCommandDesc& desc : editor::getSubsystem<EditorCommandSubsystem>().getCommands() )
+        for ( const EditorCommandDesc& desc : editor::EditorSubsystem::getSubsystem<EditorCommandSubsystem>().getCommands() )
         {
             if ( desc._bPaletteVisible == false )
                 continue;
@@ -58,7 +58,7 @@ namespace sw::editor
 
     void EditorSearchItem::appendPanels( vector<EditorSearchItem>& inoutItems )
     {
-        for ( const EditorPanelEntry& panel : editor::getSubsystem<EditorPanelCollectionSubsystem>().getPanels() )
+        for ( const EditorPanelEntry& panel : editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().getPanels() )
         {
             EditorSearchItem item{};
             item._source   = EditorSearchSource::Panel;
@@ -216,12 +216,12 @@ namespace sw::editor
             case EditorSearchSource::Command:
             {
                 // 팔레트는 대상 없이 실행한다 — 꺼진 명령이면 아무 일도 없다
-                (void)editor::getSubsystem<EditorCommandSubsystem>().request( item._key, EditorCommandTarget::none() );
+                (void)editor::EditorSubsystem::getSubsystem<EditorCommandSubsystem>().request( item._key, EditorCommandTarget::none() );
                 return;
             }
             case EditorSearchSource::Panel:
             {
-                editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( item._key.c_str(), true );
+                editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( item._key.c_str(), true );
                 return;
             }
             case EditorSearchSource::GameObject:

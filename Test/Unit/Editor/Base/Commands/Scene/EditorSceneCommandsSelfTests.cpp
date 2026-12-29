@@ -29,7 +29,7 @@ namespace sw::editor
              */
             static test::TestStep runRemovedComponentKeepsChildAttachment( test::TestStepContext& context )
             {
-                Scene* const pScene = editor::getSubsystem<SceneSubsystem>().getActiveScene();
+                Scene* const pScene = editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getActiveScene();
                 if ( context.expect( pScene != nullptr && pScene->getObjectManager() != nullptr, "there is no active scene to edit" ) == false )
                     return test::TestStep::Done;
                 GameObjectManager&    manager     = *pScene->getObjectManager();
@@ -46,7 +46,7 @@ namespace sw::editor
                 manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
                 (void)context.expect( pChild->getParent() == nullptr, "the child kept a parent whose component is gone" );
 
-                CommandStack& stack = editor::getSubsystem<CommandStack>();
+                CommandStack& stack = editor::EditorSubsystem::getSubsystem<CommandStack>();
                 stack.undo();
                 (void)context.expect( pParent->getComponent<SceneComponent>() != nullptr, "undo did not bring the component back" );
                 (void)context.expect( pChild->getParent() == pParent, "undo did not attach the child again" );

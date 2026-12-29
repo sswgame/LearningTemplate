@@ -18,7 +18,7 @@ namespace sw::editor
     {
         void openAdminToolPanel()
         {
-            if ( editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<AdminToolPanel>( true ) )
+            if ( editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<AdminToolPanel>( true ) )
                 SW_LOG_INFO_ID( "Admin.PanelOpened", "GM Tool panel opened" );
         }
     } // namespace

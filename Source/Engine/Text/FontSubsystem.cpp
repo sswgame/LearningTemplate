@@ -174,8 +174,8 @@ namespace sw
     SubsystemInitResult FontSubsystem::initializeSubsystem()
     {
         // 의존 서비스는 시작할 때 한 번 받는다(언리얼 `InitializeDependency`) — 연쇄를 고를 때마다 전역 표를 찾지 않는다. 문화권 표는 서비스 범위에 먼저 묶인다.
-        _pLocalization = engine::findSubsystem<LocalizationSubsystem>();
-        return initialize( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._fontCatalog.get() } ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
+        _pLocalization = engine::EngineScopeUtil::findSubsystem<LocalizationSubsystem>();
+        return initialize( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._fontCatalog.get() } ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
     }
 
     void FontSubsystem::shutdown()

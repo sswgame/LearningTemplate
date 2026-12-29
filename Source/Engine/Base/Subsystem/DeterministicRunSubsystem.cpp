@@ -41,7 +41,7 @@ namespace sw
     const DeterministicRunPolicy& DeterministicRunUtil::getRunPolicy() noexcept
     {
         static const DeterministicRunPolicy s_defaultPolicy;
-        return engine::isEveryEngineSubsystemBound() ? engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() : s_defaultPolicy;
+        return engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? engine::EngineScopeUtil::getSubsystem<DeterministicRunSubsystem>().getPolicy() : s_defaultPolicy;
     }
 
     UnixMilliseconds DeterministicRunUtil::nowUnixMilliseconds() noexcept

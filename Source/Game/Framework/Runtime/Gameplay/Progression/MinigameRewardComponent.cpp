@@ -31,7 +31,7 @@ namespace sw
     void MinigameRewardComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
+        MinigameSubsystem* const pFlow = GameInstanceSubsystem::findSubsystem<MinigameSubsystem>();
         if ( pFlow == nullptr )
             return;
         _finishedSubscription = pFlow->onFinished().add( SW_DELEGATE_METHOD( Delegate<void( const MinigameResult& )>, &MinigameRewardComponent::onMinigameFinished, this ) );

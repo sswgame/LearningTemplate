@@ -24,7 +24,7 @@ SW_TEST_CASE( SurfaceTypeTest, ShippedTableCoversPhysicsMaterials )
     const SharedAssetRef<SurfaceTypeCatalog> pTable = SurfaceTypeCatalog::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
     PhysicsSettings settings;
-    SW_REQUIRE_TRUE( settings.loadFromAsset( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._physicsSettings.get() } ) );
+    SW_REQUIRE_TRUE( settings.loadFromAsset( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._physicsSettings.get() } ) );
     for ( const PhysicsMaterialDef& material : settings._materials )
     {
         SW_EXPECT_TRUE_MSG( pTable->findType( material._name ) != nullptr, material._name.c_str() );

@@ -144,7 +144,7 @@ namespace sw
             {
                 if ( pJob->_task.isCompleted() )
                     continue;
-                engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _bakeTaskGroup, "NavMeshState" );
+                engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( _bakeTaskGroup, "NavMeshState" );
                 return;
             }
         }

@@ -30,7 +30,7 @@ namespace sw::editor
             /** @brief 에디터 설정의 기본 아틀라스입니다. 칸이 없으면 빈 글입니다. */
             [[nodiscard]] static string_view findDefaultAtlas()
             {
-                const DataPath& atlas = editor::getSubsystem<EditorToolDefaults>()._spriteAtlas;
+                const DataPath& atlas = editor::EditorSubsystem::getSubsystem<EditorToolDefaults>()._spriteAtlas;
                 return atlas.isSet() ? string_view{ atlas.c_str() } : string_view{};
             }
 

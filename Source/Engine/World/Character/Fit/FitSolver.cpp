@@ -335,7 +335,7 @@ namespace sw
         {
             // 부품마다 입력 · 결과 칸이 따로라 나눠 돌린다(표 · 바인드 본은 읽기만 한다).
             SW_PROFILE_SCOPE( "Fit.prepare.regions" );
-            engine::parallelFor( span<FitPartState>( outState._parts ), ParallelSchedule::serialBelow( 2 ), [&tables, &input]( uint32 /*partIndex*/, FitPartState& part )
+            EngineThreadAccess::parallelFor( span<FitPartState>( outState._parts ), ParallelSchedule::serialBelow( 2 ), [&tables, &input]( uint32 /*partIndex*/, FitPartState& part )
             { tables.assignRegions( *part._pInput->_pGeometry, *input._pBindBones, part._vertexRegions ); } );
         }
 
@@ -348,7 +348,7 @@ namespace sw
                                                                                        part._pInput->_pGeometry->_indices );
         }
         SW_PROFILE_SCOPE( "Fit.prepare.bvh" );
-        engine::parallelFor( span<SurfaceBVH>( outState._layerSurfaces ), ParallelSchedule::serialBelow( 2 ), []( uint32 /*layerIndex*/, SurfaceBVH& surface )
+        EngineThreadAccess::parallelFor( span<SurfaceBVH>( outState._layerSurfaces ), ParallelSchedule::serialBelow( 2 ), []( uint32 /*layerIndex*/, SurfaceBVH& surface )
         { surface.build(); } );
         return true;
     }

@@ -237,7 +237,7 @@ namespace sw
         job._sampleCount = sampleCount;
         // 출력은 단계 1 부터의 텍셀이다(단계 0 은 거르기의 입력). 행 하나가 텍셀 `_resolution` 개 × 표본 `sampleCount` 개라 디스패치 비용보다 크다 — 행이 둘이면 나눈다.
         const vector_reference<float3> filteredList = vector_reference<float3>( _texels ).subspan( computeTexelIndex( 1u, 0, 0 ) );
-        engine::parallelFor( span<float3>( filteredList ), ParallelSchedule::serialBelow( 2u * _resolution ), job );
+        EngineThreadAccess::parallelFor( span<float3>( filteredList ), ParallelSchedule::serialBelow( 2u * _resolution ), job );
         return {};
     }
 

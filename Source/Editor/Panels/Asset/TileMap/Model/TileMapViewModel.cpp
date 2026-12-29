@@ -367,7 +367,7 @@ namespace sw::editor
         , _bAwaitRelease{ SW_FALSE }
         , _bBrushIndexStale{ SW_TRUE }
     {
-        const EditorToolDefaults& editorToolDefaults = editor::getSubsystem<EditorToolDefaults>();
+        const EditorToolDefaults& editorToolDefaults = editor::EditorSubsystem::getSubsystem<EditorToolDefaults>();
         if ( editorToolDefaults._defaultMap.isSet() )
             _pathBuffer = editorToolDefaults._defaultMap.c_str();
         if ( editorToolDefaults._warpMap.isSet() )
@@ -927,7 +927,7 @@ namespace sw::editor
 
     const string& TileMapViewModel::getFocusedAssetPath()
     {
-        return editor::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
+        return editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
     }
 
     bool TileMapViewModel::hasDocumentFile( string_view path )

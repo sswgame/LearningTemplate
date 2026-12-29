@@ -300,7 +300,7 @@ namespace sw::editor
         template <typename TAsset>
         [[nodiscard]] static bool tryAddSaveFile( const TAsset& asset, const string& assetPath, const utf8* pSourceHashField, vector<SaveFile>& outFiles )
         {
-            const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath ); // 쓰기다 - 읽기 해석이 아니라 쓸 자리
+            const optional<DiskPath> path = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( assetPath ); // 쓰기다 - 읽기 해석이 아니라 쓸 자리
             if ( path.has_value() == false || asset.isValid() == false )
             {
                 SW_LOG_ERROR_ID( "TerrainBrushTool.TerrainFileNotSaved", "Terrain file '%#' was not saved", assetPath.c_str() );
@@ -674,7 +674,7 @@ namespace sw::editor
 
     TerrainBrushViewModel::State& TerrainBrushViewModel::State::getState()
     {
-        return *editor::getSubsystem<EditorViewportToolSubsystem>().getTerrainBrush()._pState;
+        return *editor::EditorSubsystem::getSubsystem<EditorViewportToolSubsystem>().getTerrainBrush()._pState;
     }
 
     bool TerrainBrushViewModel::State::tryGetStrokeCount( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -882,7 +882,7 @@ namespace sw::editor
         State& state = *_pState;
         // 칠하는 양은 세기 × 경과 시간입니다. 경과는 엔진 프레임의 실제 경과를 씁니다(씬 뷰 카메라와 같은 시계). ImGui 의 경과는 벽시계라
         // 고정 프레임 시간으로 도는 시나리오에서도 프레임 비용을 따라 바뀌고, 프레임이 빠른 Release 에서는 같은 드래그가 덜 칠합니다.
-        const float32 deltaTime = editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count();
+        const float32 deltaTime = editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count();
         for ( const TerrainBrushCommand& command : commands )
         {
             switch ( command._type )

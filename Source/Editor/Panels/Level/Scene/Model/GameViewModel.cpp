@@ -56,7 +56,7 @@ namespace sw::editor
 
     void GameViewModel::forwardDetachedKeyboard( bool bForward, const vector<RawInputEvent>& events )
     {
-        InputSubsystem& input = editor::getSubsystem<InputSubsystem>();
+        InputSubsystem& input = editor::EditorSubsystem::getSubsystem<InputSubsystem>();
         // 포커스를 잃었거나 패널을 주 창에 되돌렸으면 누른 채 남은 키를 놓는다(`HeldKeyForwarder`).
         _keyForwarder.forward( bForward, events, [&input]( const RawInputEvent& event )
         { return input.postRawEvent( event ); } );
@@ -66,7 +66,7 @@ namespace sw::editor
     {
         if ( bDetached == false && _forwardedButtonMask == 0 )
             return; // 주 창에 있으면 주 창의 메시지가 게임으로 간다(`ImGuiEditor::processEvent`)
-        InputSubsystem& input    = editor::getSubsystem<InputSubsystem>();
+        InputSubsystem& input    = editor::EditorSubsystem::getSubsystem<InputSubsystem>();
         const int32     x        = MathUtil::roundToInt<int32>( pointer._position._x - mainViewportPosition._x );
         const int32     y        = MathUtil::roundToInt<int32>( pointer._position._y - mainViewportPosition._y );
         const bool      bForward = bDetached && bHovered;
@@ -94,7 +94,7 @@ namespace sw::editor
         DebugDrawCanvasOverlay::setGameViewOverlayEnabled( bShown );
         StringBuilder<constant::buffer::kMax64> command;
         command.appendFormat( "%# %#", SW_GLOBAL_VARIABLE_NAME( gv_debugDrawGameView ), bShown ? 1 : 0 );
-        EditorNetPlaySessionSubsystem& session = editor::getSubsystem<EditorNetPlaySessionSubsystem>();
+        EditorNetPlaySessionSubsystem& session = editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>();
         for ( int32 processIndex = 0; processIndex < session.getProcessCount(); ++processIndex )
         {
             (void)session.sendProcessCommand( processIndex, command.view() ); // 끝난 프로세스는 false — 받을 쪽이 없다
@@ -103,14 +103,14 @@ namespace sw::editor
 
     RHITextureHandle GameViewModel::findDevOverlayTexture()
     {
-        const TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( editor::findSubsystem<AssetManager>() );
+        const TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( editor::EditorSubsystem::findSubsystem<AssetManager>() );
         const Texture2D* const    pTexture  = pTextures != nullptr ? pTextures->find( CanvasFrameData::kDevOverlayTargetPath ) : nullptr;
         return pTexture != nullptr && pTexture->isRHIValid() ? pTexture->getHandle() : RHITextureHandle{ 0 };
     }
 
     bool GameViewModel::tryGetGameCursorShape( CursorShape& outShape )
     {
-        const InputSubsystem* const pInput = editor::findSubsystem<InputSubsystem>();
+        const InputSubsystem* const pInput = editor::EditorSubsystem::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr )
             return false;
         outShape = pInput->getCursorShape();
@@ -119,12 +119,12 @@ namespace sw::editor
 
     ViewportInputOverlayConfig* GameViewModel::findInputOverlay()
     {
-        ViewportInputOverlaySubsystem* const pOverlay = editor::findSubsystem<ViewportInputOverlaySubsystem>();
+        ViewportInputOverlaySubsystem* const pOverlay = editor::EditorSubsystem::findSubsystem<ViewportInputOverlaySubsystem>();
         return pOverlay != nullptr ? &pOverlay->_config : nullptr;
     }
     const ViewportInputOverlayState* GameViewModel::gatherInputOverlay( const ViewportInputOverlayConfig& config )
     {
-        const InputSubsystem* const pInput = editor::findSubsystem<InputSubsystem>();
+        const InputSubsystem* const pInput = editor::EditorSubsystem::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr || config._bEnabled == SW_FALSE )
             return nullptr;
         ViewportInputOverlayState::gather( *pInput, config._bShowCommandHistory == SW_TRUE, _inputOverlayState );

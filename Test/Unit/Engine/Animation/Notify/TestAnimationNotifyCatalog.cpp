@@ -20,7 +20,7 @@ using namespace sw;
  */
 SW_TEST_CASE( AnimationNotifyTableTest, FootContactReadsUnderscoreProperties )
 {
-    const AnimationNotifyHandlerRegistrySubsystem& registry = sw::engine::getSubsystem<sw::AnimationNotifyHandlerRegistrySubsystem>();
+    const AnimationNotifyHandlerRegistrySubsystem& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::AnimationNotifyHandlerRegistrySubsystem>();
     AnimationNotifyCatalog                           table;
     SW_REQUIRE_TRUE( table.loadFromDetachedText( R"(<AnimationNotifies>
         <Notify name="FootL" handler="Footstep" socket="foot_l"/>
@@ -43,7 +43,7 @@ namespace
         AnimationNotifyCatalog                     table;
         StringBuilder<constant::buffer::kMax256> xml;
         xml.appendFormat( R"(<AnimationNotifies><Notify name="FootL" handler="Footstep" socket="foot_l"/>%#</AnimationNotifies>)", pLine );
-        return table.loadFromDetachedText( xml.view(), "bad", sw::engine::getSubsystem<sw::AnimationNotifyHandlerRegistrySubsystem>() );
+        return table.loadFromDetachedText( xml.view(), "bad", sw::engine::EngineScopeUtil::getSubsystem<sw::AnimationNotifyHandlerRegistrySubsystem>() );
     }
 } // namespace
 
@@ -85,7 +85,7 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildTableMergesByKeys )
     AnimationNotifyCatalog                     table;
     StringBuilder<constant::buffer::kMax256> xml;
     xml.appendFormat( "<AnimationNotifies _base=\"%#\"><Notify name=\"FootR\" _op=\"Remove\"/><FootContact notify=\"FootL\" bone=\"foot.b\"/></AnimationNotifies>", baseID );
-    SW_REQUIRE_TRUE( table.loadFromDetachedText( xml.view(), "child", sw::engine::getSubsystem<sw::AnimationNotifyHandlerRegistrySubsystem>() ) );
+    SW_REQUIRE_TRUE( table.loadFromDetachedText( xml.view(), "child", sw::engine::EngineScopeUtil::getSubsystem<sw::AnimationNotifyHandlerRegistrySubsystem>() ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, table.getEntries().size() );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( table.getFootContacts().size() ) );
     SW_EXPECT_TRUE( table.getFootContacts()[0]._bone == hashed_string( "foot.b" ) );

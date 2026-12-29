@@ -190,7 +190,7 @@ namespace sw::editor
         // 서브트리 전체를 복제한다(유니티 Ctrl+D, 언리얼 Duplicate). 씬은 자식을 별도 씬 오브젝트로 저장하므로, 선택한 것만 복제하면
         // 자식은 원본 밑에 남는다. 복사 · 붙여 넣기와 같은 길이다(상태를 담고 배치로 읽는다).
         using Internal                             = EditorSceneCommandsInternal;
-        EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
         vector<ObjectClipboardEntry>    entries;
         if ( Internal::appendSubtreeEntries( pOriginal, pWorkspace, entries ) == false )
             return nullptr;
@@ -377,7 +377,7 @@ namespace sw::editor
         if ( bInvalidRemoveArguments )
             return false;
 
-        EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
         const bool                      bSelected  = pWorkspace != nullptr && pWorkspace->getSelectedObjectID() == pObject->getObjectID() &&
                                                      pWorkspace->getSelectedComponentID() == pComp->getComponentID();
         if ( bSelected )
@@ -419,7 +419,7 @@ namespace sw::editor
             return;
 
         // 컨텍스트 없이 도는 명령(테스트 · 헤드리스 복제)은 고를 창이 없다 — 선택은 편집 창이 있을 때의 덧붙임이다.
-        EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
         if ( pWorkspace == nullptr )
             return;
 
@@ -462,7 +462,7 @@ namespace sw::editor
 
     uint32 EditorSceneCommands::selectObjects( const vector<GameObject*>& objects )
     {
-        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
         // 바꾸기 선택이므로 대상이 없으면 기존 선택도 비운다(언리얼 "같은 클래스 모두 선택" 과 같다).
         if ( objects.empty() )
         {
@@ -595,7 +595,7 @@ namespace sw::editor
     uint32 EditorSceneCommands::copyObjects( const vector<GameObject*>& objects )
     {
         vector<ObjectClipboardEntry>    copiedList;
-        EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
         uint32                          rootCount{ 0 };
         for ( GameObject* pRoot : EditorSelectionSubsystem::filterTopLevel( objects ) ) // 선택한 것 안의 자손은 조상의 서브트리로 한 번만 복사한다
         {
@@ -604,19 +604,19 @@ namespace sw::editor
             ++rootCount;
         }
         if ( rootCount > 0 )
-            editor::getSubsystem<ObjectClipboardSubsystem>().setEntries( std::move( copiedList ) );
+            editor::EditorSubsystem::getSubsystem<ObjectClipboardSubsystem>().setEntries( std::move( copiedList ) );
         return rootCount;
     }
 
     bool EditorSceneCommands::hasCopiedObjects()
     {
-        return editor::getSubsystem<ObjectClipboardSubsystem>().getEntries().empty() == false;
+        return editor::EditorSubsystem::getSubsystem<ObjectClipboardSubsystem>().getEntries().empty() == false;
     }
 
     void EditorSceneCommands::pasteObjects( EditorTransaction& transaction, GameObjectManager* pManager, vector<GameObject*>& outCreatedList )
     {
         outCreatedList.clear();
-        const vector<ObjectClipboardEntry>& copiedList      = editor::getSubsystem<ObjectClipboardSubsystem>().getEntries();
+        const vector<ObjectClipboardEntry>& copiedList      = editor::EditorSubsystem::getSubsystem<ObjectClipboardSubsystem>().getEntries();
         const bool                          bNothingToPaste = EditorPlaySessionSubsystem::validateSceneEdit( "Paste GameObjects" ) == false || pManager == nullptr || copiedList.empty();
         if ( bNothingToPaste )
             return;
@@ -638,7 +638,7 @@ namespace sw::editor
         }
         StringBuilder<constant::buffer::kMax256> labelBuilder;
         labelBuilder.appendFormat( "Paste %# GameObject(s)", copies.size() );
-        EditorSceneCommandsInternal::recordCopies( transaction, labelBuilder.view(), copiedList, copies, editor::findSubsystem<EditorWorkspaceSubsystem>() );
+        EditorSceneCommandsInternal::recordCopies( transaction, labelBuilder.view(), copiedList, copies, editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>() );
         // 붙여 넣은 것은 그 씬의 선택에 놓는다. 미리보기 창에 붙이면 창의 선택에 놓는다.
         EditorSelectionSubsystem* pSelection = editor::EditorFocusUtil::findSelectionOf( *pManager );
         if ( pSelection != nullptr )

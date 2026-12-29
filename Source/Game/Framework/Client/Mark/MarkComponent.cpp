@@ -330,7 +330,7 @@ namespace sw
 
     bool MarkComponent::openMarkWheel()
     {
-        UISubsystem* const pUI = game::findSubsystem<UISubsystem>();
+        UISubsystem* const pUI = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         if ( pUI == nullptr || _screen.find() != nullptr )
             return false;
         vector<string> labels;

@@ -350,7 +350,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
 SW_TEST_CASE( OpsHTTPEndpointTest, NetSessionMetricsReachTheMetricsPath )
 {
     MetricRegistry      metrics;
-    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     session.linkMetricRegistry( metrics );
     NetSessionParams params;

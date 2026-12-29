@@ -65,7 +65,7 @@ SW_TEST_CASE( HubMatchNetSessionTest, ZoneBodyIsStrict )
 /** @brief [HubMatchNetSessionTest] 원격 연결은 호스트(0)를 뺀 빈 공격대원을 차례로 맡고, 조작은 보낸 연결의 공격대원에만 실린다. 자리가 없는 연결의 조작은 버린다 */
 SW_TEST_CASE( HubMatchNetSessionTest, RaidInputGoesToTheSeatOfItsConnection )
 {
-    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     ServerConfig     config = test::LoopbackServerConfig::make();
     NetSessionParams params;
@@ -111,7 +111,7 @@ SW_TEST_CASE( HubMatchNetSessionTest, LeavingFreesTheRaidSeatAndPendingInputIsBo
 {
     constexpr size_t kMaxPending = 64; ///< `HubMatchNetSession.cpp` 의 `kMaxPendingRaidInput`
 
-    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     ServerConfig     config = test::LoopbackServerConfig::make();
     NetSessionParams params;

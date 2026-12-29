@@ -459,7 +459,7 @@ namespace sw
         const bool bParsed = _issues.getIssues().empty();
         // 매개변수 이름은 로드에서 한 번 대조한다(`linkParams`). 모르는 이름이 있거나 `Flag` 노드를 다 묶지 못하면 회로를 돌리지 않는다.
         optional<vector<GimmickFlagBinding>> flagBindings;
-        const bool                           bCircuitReady = _circuit.populate( def, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), _issues ) && bParsed;
+        const bool                           bCircuitReady = _circuit.populate( def, GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), _issues ) && bParsed;
         if ( bCircuitReady && linkParams() )
             flagBindings = GimmickFlagBinding::collect( _circuit, _issues ); // 묶지 못한 노드는 `getIssues` 에 오른다(아래에서 로그로도 남긴다)
         const bool bBuilt = flagBindings.has_value();

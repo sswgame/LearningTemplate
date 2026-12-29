@@ -27,7 +27,7 @@ namespace sw::editor
 
     hashed_string EditorComponentMenu::drawComponentTypeList( fixed_string<constant::buffer::kMax64>& search, const utf8* pMarkPrefix, bool bFocusSearch )
     {
-        const EditorComponentTypeMenu&         menu  = getInEditorScope<EditorWidgetStateSubsystem>().refreshComponentTypeMenu();
+        const EditorComponentTypeMenu&         menu  = EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().refreshComponentTypeMenu();
         const vector<EditorComponentTypeItem>& items = menu._items;
         if ( items.empty() )
         {

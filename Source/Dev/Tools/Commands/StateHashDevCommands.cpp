@@ -21,7 +21,7 @@ namespace sw
             /** @brief 기록 중인 이력 서비스입니다. 없거나 꺼져 있으면 그 까닭(명령 답이 문장 그대로다)입니다. */
             [[nodiscard]] static expected<const StateHashHistorySubsystem*> findRecordingHistory()
             {
-                const StateHashHistorySubsystem* pHistory = engine::findSubsystem<StateHashHistorySubsystem>();
+                const StateHashHistorySubsystem* pHistory = engine::EngineScopeUtil::findSubsystem<StateHashHistorySubsystem>();
                 if ( pHistory == nullptr )
                     return unexpected( Error{ ErrorType::NotFound, "state hash history service is not running in this host" } );
                 if ( pHistory->isRecording() == false )

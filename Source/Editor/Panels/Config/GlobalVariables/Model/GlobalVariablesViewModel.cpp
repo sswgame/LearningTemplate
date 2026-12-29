@@ -168,7 +168,7 @@ namespace sw::editor
 
     GlobalVariableManager& GlobalVariablesViewModel::getVariableManager()
     {
-        return editor::getSubsystem<GlobalVariableManager>();
+        return editor::EditorSubsystem::getSubsystem<GlobalVariableManager>();
     }
 
     void GlobalVariablesViewModel::resetAllToDefault()
@@ -294,6 +294,6 @@ namespace sw::editor
 
     const EnumInfo* GlobalVariablesViewModel::findEnumInfo( const string& enumType )
     {
-        return enumType.empty() == false ? editor::getSubsystem<TypeRegistry>().findEnum( hashed_string( enumType.c_str() ) ) : nullptr;
+        return enumType.empty() == false ? editor::EditorSubsystem::getSubsystem<TypeRegistry>().findEnum( hashed_string( enumType.c_str() ) ) : nullptr;
     }
 } // namespace sw::editor

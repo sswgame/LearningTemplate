@@ -15,7 +15,7 @@ namespace sw::editor
     SubsystemInitResult EditorToolDefaultsReloadSubsystem::initializeSubsystem()
     {
         // 설정 리로드는 개발 빌드의 엔진 서브시스템이다 — 없으면(감시를 끈 호스트) 손 저장만 남는다.
-        if ( ConfigHotReloadSubsystem* pConfigReload = editor::findSubsystem<ConfigHotReloadSubsystem>() )
+        if ( ConfigHotReloadSubsystem* pConfigReload = editor::EditorSubsystem::findSubsystem<ConfigHotReloadSubsystem>() )
             _handler = pConfigReload->registerFileHandler( SW_DELEGATE_FUNCTION( ConfigFileReloadDelegate, &EditorToolDefaultsReloadSubsystem::reloadIfToolDefaults ) );
         return SubsystemInitResult::Succeeded;
     }
@@ -31,7 +31,7 @@ namespace sw::editor
         EditorToolDefaults reloaded{};
         if ( reloaded.loadFromHost() == false )
             return ReloadResult::Failed;
-        editor::getSubsystem<EditorToolDefaults>() = std::move( reloaded );
+        editor::EditorSubsystem::getSubsystem<EditorToolDefaults>() = std::move( reloaded );
         SW_LOG_INFO_ID( "EditorToolDefaultsReloadSubsystem.EditorToolDefaultsReloaded", "Editor tool defaults reloaded from %#", toolDefaultsPath.c_str() );
         return ReloadResult::Reloaded;
     }

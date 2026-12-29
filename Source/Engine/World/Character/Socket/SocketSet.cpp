@@ -67,7 +67,7 @@ namespace sw
 
     bool SocketTypeTable::loadDefault()
     {
-        const string& path = engine::getSubsystem<EngineDefaultAssets>()._defaultSocketTypes.get();
+        const string& path = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._defaultSocketTypes.get();
         if ( loadFromAsset( AssetID{ path } ) )
             return true;
         SW_LOG_ERROR_ID( "SocketTypeTable.DefaultSocketTypesCould", "Default socket types '%#' could not be loaded", path.c_str() );

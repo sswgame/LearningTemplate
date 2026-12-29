@@ -605,7 +605,7 @@ SW_TEST_CASE( AutomationEvaluatorTest, LogGateTurnsOnlyAPassIntoUnhandled, ._tim
     using test::LocalizationTestUtil;
     SW_EXPECT_LOG( "Localization.MissingKey" );
     const test::ScopedScratchDomain domain;
-    LocalizationSubsystem&          localization = engine::getSubsystem<LocalizationSubsystem>();
+    LocalizationSubsystem&          localization = engine::EngineScopeUtil::getSubsystem<LocalizationSubsystem>();
     LocalizationTestUtil::writeSourceTable( domain.getFolder(), "en", R"("ui.title": { "source": "Title" })" );
     const AbsolutePath projectPath = LocalizationTestUtil::writeProject( domain.getFolder(), "en", "[]" );
     SW_REQUIRE_TRUE( localization.mountProject( test::ScopedScratchDomain::toID( projectPath ), LocalizationScope::Game ) ); // 글이 하나도 없으면 빠진 키를 세지 않는다

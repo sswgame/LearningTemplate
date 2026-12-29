@@ -89,7 +89,7 @@ namespace sw
 
     /**
      * @class FontSubsystem
-     * @brief 엔진 폰트 서비스입니다(`engine::getSubsystem<FontSubsystem>()`).
+     * @brief 엔진 폰트 서비스입니다(`engine::EngineScopeUtil::getSubsystem<FontSubsystem>()`).
      * @details 폰트가 하나도 없는 기계(시스템 폰트가 없는 리눅스 CI, 서버)에서도 저장소 폰트(기본 패밀리)는 항상 열린다. 연쇄의 끝이 기본 패밀리이고,
      *          시스템 패밀리를 찾지 못하면 처음 한 번 경고하고 건너뛴다. 그 문자는 두부(글리프 0)로 그려진다.
      *          엔진에서는 서브시스템 `Fonts`(Client 대상)입니다 — 엔진 데이터의 글꼴 카탈로그로 서고, 쿠킹(Headless)이면 열지 않는다.

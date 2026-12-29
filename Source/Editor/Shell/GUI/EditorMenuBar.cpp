@@ -70,7 +70,7 @@ namespace sw::editor
             // 핵심 패널과 도구 패널은 같은 토글 항목이고 범주로만 나뉜다. 항목은 그 패널의 탭과 같은 글이다("아이콘  이름###제목").
             const auto drawPanelToggles = []( bool bCore )
             {
-                for ( const EditorPanelEntry& entry : getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
+                for ( const EditorPanelEntry& entry : EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
                 {
                     if ( entry._pInstance == nullptr || ( entry._category == EditorPanelCategory::Core ) != bCore )
                         continue;
@@ -253,7 +253,7 @@ namespace sw::editor
 
     void EditorMenuBar::openThemeDialog()
     {
-        getInEditorScope<EditorMainFrameSubsystem>().getMenuBarState()._bShowThemePreferences = true;
+        EditorSubsystem::getInEditorScope<EditorMainFrameSubsystem>().getMenuBarState()._bShowThemePreferences = true;
     }
 
     void EditorMenuBar::processOpenPanelRequests()
@@ -261,7 +261,7 @@ namespace sw::editor
         vector<EditorPanelOpenRequest> requests;
         if ( EditorMenuBarViewModel::takeOpenPanelRequests( requests ) == false )
             return;
-        const EditorPanelCollectionSubsystem& panelManager = getInEditorScope<EditorPanelCollectionSubsystem>();
+        const EditorPanelCollectionSubsystem& panelManager = EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>();
         for ( const EditorPanelOpenRequest& request : requests )
         {
             const bool   bByPath = request._documentPath.empty() == false;

@@ -136,7 +136,7 @@ namespace sw
 
     void CharacterSurfaceBinding::applyMasks( uint64 ownerKey, const CharacterSurfaceState& state, uint32 part, MaterialInstance& instance )
     {
-        TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( game::findSubsystem<AssetManager>() );
+        TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( GameInstanceSubsystem::findSubsystem<AssetManager>() );
         if ( pCache == nullptr )
             return;
         vector<uint8> pixels;
@@ -226,7 +226,7 @@ namespace sw
 
     void CharacterSurfaceBinding::releaseTextures()
     {
-        TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( game::findSubsystem<AssetManager>() ); // 에셋 서비스가 먼저 내려갔으면(종료) 놓을 것이 없다
+        TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( GameInstanceSubsystem::findSubsystem<AssetManager>() ); // 에셋 서비스가 먼저 내려갔으면(종료) 놓을 것이 없다
         if ( pCache != nullptr )
         {
             for ( const MaskTexture& texture : _maskTextures )

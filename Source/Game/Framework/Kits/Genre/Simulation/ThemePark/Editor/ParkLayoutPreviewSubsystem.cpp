@@ -42,7 +42,7 @@ namespace sw::editor
         _watchedCoasterPath = coasterPath;
         _layoutWatch.reset();
         _coasterWatch.reset();
-        IDirectoryWatcher* pFolderWatch = findSubsystem<IDirectoryWatcher>(); // 개발 도구가 건다 — 없으면 refresh 가 내용을 비교한다
+        IDirectoryWatcher* pFolderWatch = EditorSubsystem::findSubsystem<IDirectoryWatcher>(); // 개발 도구가 건다 — 없으면 refresh 가 내용을 비교한다
         if ( pFolderWatch == nullptr )
             return;
         const IDirectoryWatcher::ChangedDelegate onChanged = SW_DELEGATE_METHOD( IDirectoryWatcher::ChangedDelegate, &ParkLayoutPreviewSubsystem::onDataFolderChanged, this );
@@ -56,7 +56,7 @@ namespace sw::editor
     const string& ParkLayoutPreviewSubsystem::refreshOwnerOfActiveScene( const string& packRoot, string_view sceneID, bool bForce )
     {
         // 감시 창구가 없는 플랫폼은 변경을 알 수 없어 늘 다시 읽는다(`refresh` 의 내용 비교와 같다). 배치 파일이 없는 팩은 감시를 걸지 않으므로 창구로 본다.
-        const bool bSame = bForce == false && _bFolderChanged == false && findSubsystem<IDirectoryWatcher>() != nullptr && _ownerCache._bValid != 0 && _ownerCache._packRoot == packRoot && _ownerCache._sceneID == sceneID;
+        const bool bSame = bForce == false && _bFolderChanged == false && EditorSubsystem::findSubsystem<IDirectoryWatcher>() != nullptr && _ownerCache._bValid != 0 && _ownerCache._packRoot == packRoot && _ownerCache._sceneID == sceneID;
         if ( bSame )
             return _ownerCache._owner;
         _bPathsFresh          = SW_FALSE; // 소유자가 달라질 수 있어 경로를 다시 만든다
@@ -69,7 +69,7 @@ namespace sw::editor
 
     bool ParkLayoutPreviewSubsystem::refresh( bool bForce )
     {
-        const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
+        const string& packRoot = editor::EditorSubsystem::getSubsystem<const GameConfig>()._packRoot.get();
         // 미니게임 하나만 쓰는 배치는 그 미니게임 전용 줄이다 — 열린 씬을 맵으로 적은 미니게임이 소유다(런타임 미니게임 범위와 같은 규칙).
         const Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
         const string&      owner  = refreshOwnerOfActiveScene( packRoot, pScene != nullptr ? string_view{ pScene->getSourcePath() } : string_view{}, bForce );

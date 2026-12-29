@@ -661,7 +661,7 @@ namespace sw
         // 캐시는 약한 참조다. 소유는 쓰는 쪽에 있고, 마지막 사용자가 놓으면 메시도 같이 사라진다.
         // 그래서 디바이스가 내려갈 때 이 표가 붙들고 있는 GPU 자원이 없다.
         // 엔진 서비스가 없으면(캐시를 쓸 엔진이 없다) 멈춘다.
-        AssetCache<PrimitiveMeshCachePolicy>& cache = engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<PrimitiveMeshCachePolicy>>();
+        AssetCache<PrimitiveMeshCachePolicy>& cache = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<AssetCache<PrimitiveMeshCachePolicy>>();
         return cache.getOrCreate( hashed_string( pShape->_name ), []( const hashed_string& canonicalID )
         { return PrimitiveMeshBuilder::createPrimitive( canonicalID.c_str() ); } );
     }

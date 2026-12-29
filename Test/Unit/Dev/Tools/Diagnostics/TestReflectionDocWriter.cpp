@@ -22,7 +22,7 @@ SW_TEST_CASE( ReflectionDocWriterTest, WritesModulePagesAndIndexDeterministicall
 {
     const sw::AbsolutePath  firstDir  = sw::test::makeScratchPath( "docs_first" );
     const sw::AbsolutePath  secondDir = sw::test::makeScratchPath( "docs_second" );
-    const sw::TypeRegistry& registry  = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeRegistry& registry  = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const uint32            fileCount = sw::ReflectionDocWriter::writeMarkdown( registry, firstDir );
     SW_REQUIRE_TRUE( fileCount >= 2 );
     SW_EXPECT_EQUAL( fileCount, sw::ReflectionDocWriter::writeMarkdown( registry, secondDir ) );
@@ -57,7 +57,7 @@ SW_TEST_CASE( ReflectionDocWriterTest, OneUnwrittenPageFailsTheWrite )
     SW_EXPECT_LOG( "File.WriteFailed" );
     SW_EXPECT_LOG( "ReflectionDocWriter.SomeFilesNotWritten" );
     const sw::AbsolutePath  outputDir = sw::test::makeScratchPath( "docs_blocked" );
-    const sw::TypeRegistry& registry  = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeRegistry& registry  = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo*     pType     = sw::InvokeDemoSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     // 모듈 문서 자리에 폴더를 두어 그 한 장만 쓰지 못하게 한다(목록과 다른 모듈 문서는 써진다).

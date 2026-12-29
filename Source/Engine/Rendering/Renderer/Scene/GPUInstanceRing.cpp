@@ -42,7 +42,7 @@ namespace sw
                 }
                 CopyJob      job{ pTarget, pSource, count };
                 const uint32 blockCount = static_cast<uint32>( ( count + kCopyBlockInstanceCount - 1 ) / kCopyBlockInstanceCount );
-                engine::parallelFor( blockCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &CopyJob::copyBlocks, &job ) );
+                EngineThreadAccess::parallelFor( blockCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &CopyJob::copyBlocks, &job ) );
             }
         };
     } // namespace

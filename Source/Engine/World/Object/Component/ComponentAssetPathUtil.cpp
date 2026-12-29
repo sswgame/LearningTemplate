@@ -142,7 +142,7 @@ namespace sw
     {
         ReflectVisitParams params;
         params._bIntoValues = SW_TRUE;
-        const ReflectPropertyVisitor propertyVisitor{ engine::getSubsystem<TypeRegistry>(), params }; // 필수 서비스: 리플렉션 컴포넌트가 있으면 레지스트리가 있다
+        const ReflectPropertyVisitor propertyVisitor{ engine::EngineScopeUtil::getSubsystem<TypeRegistry>(), params }; // 필수 서비스: 리플렉션 컴포넌트가 있으면 레지스트리가 있다
         const PropertyInfo*          pTopProperty = nullptr;
         (void)propertyVisitor.visitProperties( type, pInstance, [&pTopProperty, &visit]( const ReflectVisitField& field )
         { return ComponentAssetPathUtilInternal::visitField( field, pTopProperty, visit ); } ); // 깊이 한도는 걷기가 로그를 남기고 멈춘다

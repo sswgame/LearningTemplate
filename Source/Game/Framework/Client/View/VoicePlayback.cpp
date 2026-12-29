@@ -30,7 +30,7 @@ namespace sw
             /** @brief 쓸 수 있는 오디오 서브시스템입니다. 장치가 없는 프로세스(전용 서버)면 nullptr 입니다. */
             static AudioSubsystem* findAudio()
             {
-                AudioSubsystem* pAudio = game::findSubsystem<AudioSubsystem>();
+                AudioSubsystem* pAudio = GameInstanceSubsystem::findSubsystem<AudioSubsystem>();
                 return pAudio != nullptr && pAudio->isInitialized() ? pAudio : nullptr;
             }
         };
@@ -62,7 +62,7 @@ namespace sw
         if ( pStream->_decoder->decode( block._epoch, block._sequence, block._bytes, decodedList ) != VoiceChatDecoder::Result::Decoded )
             return;
         pStream->_gain     = block._gain;
-        pStream->_lastPush = game::getSubsystem<DeterministicRunSubsystem>().getClock().now();
+        pStream->_lastPush = GameInstanceSubsystem::getSubsystem<DeterministicRunSubsystem>().getClock().now();
         for ( const int16 sample : decodedList )
         {
             pStream->_samples.push_back( static_cast<float32>( sample ) / VoicePlaybackInternal::kFullScale );
@@ -73,7 +73,7 @@ namespace sw
 
     void VoicePlayback::update()
     {
-        const MonotonicNanoseconds now = game::getSubsystem<DeterministicRunSubsystem>().getClock().now();
+        const MonotonicNanoseconds now = GameInstanceSubsystem::getSubsystem<DeterministicRunSubsystem>().getClock().now();
         for ( Stream& stream : _streams )
         {
             if ( stream._samples.empty() == false && now - stream._lastPush >= VoicePlaybackInternal::kFlushDelay )

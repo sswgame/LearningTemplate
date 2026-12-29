@@ -62,7 +62,7 @@ namespace
             constexpr float32       kWalkSpeed       = 2.0f;
             constexpr float32       kFallSpeed       = -2.0f; // 바닥에 붙어 있게 아래로도 민다
             constexpr uint32        kStepCount       = 180;   // 3 초 — 둘레(4 m)에서 상자까지 걸어 닿고 민다
-            const PhysicsSubsystem& system           = engine::getSubsystem<PhysicsSubsystem>();
+            const PhysicsSubsystem& system           = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
             PhysicsSettings         settings         = system.getSettings();
             settings._characterChunkCount            = chunkCount;
             const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( settings );
@@ -430,7 +430,7 @@ SW_TEST_CASE( PhysicsScene3DTest, MissingCapacityIsLoadError )
 /** @brief [PhysicsScene3DTest] 재질 이름을 적지 않은 바디는 설정의 `_defaultMaterial` 밀도로 질량을 얻는다(목록 첫 재질이 아니다) */
 SW_TEST_CASE( PhysicsScene3DTest, UnnamedMaterialUsesDefaultMaterial )
 {
-    const PhysicsSubsystem& system   = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem& system   = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     PhysicsSettings         settings = system.getSettings();
     SW_REQUIRE_TRUE( settings._materials.size() >= 2 );
     const PhysicsMaterialDef& chosen = settings._materials.back();
@@ -457,7 +457,7 @@ SW_TEST_CASE( PhysicsScene3DTest, UnnamedMaterialUsesDefaultMaterial )
 SW_TEST_CASE( PhysicsScene3DTest, LargeActivePileDoesNotAbort )
 {
     SW_EXPECT_LOG( "PhysicsScene.TempAllocatorFallback" );
-    const PhysicsSubsystem& system           = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem& system           = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     PhysicsSettings         settings         = system.getSettings();
     settings._tempAllocatorBytes             = 16 * 1024;
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( settings );
@@ -510,10 +510,10 @@ SW_TEST_CASE( PhysicsScene3DTest, SerialStepMatchesWorkerStep )
 {
     const auto simulate = []( uint32 serialStepMaxActiveBodies )
     {
-        PhysicsSettings settings            = engine::getSubsystem<PhysicsSubsystem>().getSettings();
+        PhysicsSettings settings            = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().getSettings();
         settings._serialStepMaxActiveBodies = serialStepMaxActiveBodies;
         vector<float3>                    positions;
-        const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D( settings );
+        const unique_ptr<IPhysicsScene3D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene3D( settings );
         if ( pScene == nullptr )
             return positions;
         PhysicsShapeDesc3D box;
@@ -586,7 +586,7 @@ SW_TEST_CASE( PhysicsCharacterTest, BatchMoveEqualsOneByOne )
     }
 
     // 서로 닿지 않는 둘은 하나씩 옮긴 것과 같다.
-    const PhysicsSubsystem&           system  = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system  = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pSingle = system.createScene3D();
     const unique_ptr<IPhysicsScene3D> pBatch  = system.createScene3D();
     SW_REQUIRE_NOT_NULL( pSingle.get() );
@@ -626,7 +626,7 @@ SW_TEST_CASE( PhysicsCharacterTest, BatchMoveEqualsOneByOne )
  */
 SW_TEST_CASE( PhysicsCharacterTest, SnapshotGridFollowsTeleportResizeAndDestroy )
 {
-    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsCharacterDesc3D       desc;
@@ -675,7 +675,7 @@ SW_TEST_CASE( PhysicsCharacterTest, SnapshotGridFollowsTeleportResizeAndDestroy 
  */
 SW_TEST_CASE( PhysicsCharacterTest, SnapshotSurvivesBulkDestroy )
 {
-    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsCharacterDesc3D         desc;
@@ -801,7 +801,7 @@ SW_TEST_CASE( PhysicsScene3DTest, CharacterTriggersBeginAndEnd )
  */
 SW_TEST_CASE( PhysicsCharacterTest, CharactersOnNonCollidingLayersPassThrough )
 {
-    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     CollisionLayers layers;
@@ -835,7 +835,7 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersOnNonCollidingLayersPassThrough )
  */
 SW_TEST_CASE( PhysicsCharacterTest, CharactersAreNotStairStepped )
 {
-    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsBodyDesc3D floor;
@@ -1020,7 +1020,7 @@ SW_TEST_CASE( PhysicsCharacterTest, VelocityIsWhatActuallyHappened )
 SW_TEST_CASE( PhysicsCharacterTest, RestingCharacterWakesWhenItsSurroundingsChange )
 {
     using Internal                           = PhysicsScene3DTestInternal;
-    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsBodyDesc3D floor;
@@ -1151,7 +1151,7 @@ SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
     SW_EXPECT_LOG( "PhysicsScene.JointHingeLimitsInvalid" );
     SW_EXPECT_LOG( "PhysicsScene.JointConeAxesInvalid" );
     SW_EXPECT_LOG( "PhysicsScene.JointConeLimitsInvalid" );
-    const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D();
+    const unique_ptr<IPhysicsScene3D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsShapeDesc3D box;
     box._type        = PhysicsShapeType3D::Box;
@@ -1227,7 +1227,7 @@ SW_TEST_CASE( PhysicsScene3DTest, JointDescIsValidatedBeforeJolt )
 SW_TEST_CASE( PhysicsScene3DTest, DistanceJointUsesSharedRule )
 {
     SW_EXPECT_LOG( "PhysicsScene.JointDistanceInvalid" );
-    const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D();
+    const unique_ptr<IPhysicsScene3D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsShapeDesc3D box;
     box._type        = PhysicsShapeType3D::Box;
@@ -1281,7 +1281,7 @@ SW_TEST_CASE( PhysicsScene3DTest, DistanceJointUsesSharedRule )
 SW_TEST_CASE( PhysicsScene3DTest, SliderJointUsesSharedRule )
 {
     SW_EXPECT_LOG( "PhysicsScene.JointSliderInvalid" );
-    const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D();
+    const unique_ptr<IPhysicsScene3D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsShapeDesc3D box;
     box._type        = PhysicsShapeType3D::Box;
@@ -1340,7 +1340,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SliderJointUsesSharedRule )
 SW_TEST_CASE( PhysicsScene3DTest, SimulationStateReplaysNextStepsExactly )
 {
     using Internal                              = PhysicsScene3DTestInternal;
-    const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system    = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pRecorded != nullptr );
     vector<PhysicsBodyHandle> recordedBoxes;
@@ -1382,7 +1382,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentBodies )
 {
     SW_EXPECT_LOG( "PhysicsScene.SimulationStateBodyCount" );
     using Internal                           = PhysicsScene3DTestInternal;
-    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pSaved != nullptr );
     vector<PhysicsBodyHandle> boxes;
@@ -1401,7 +1401,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusedRestoreKeepsTheScene )
 {
     SW_EXPECT_LOG( "PhysicsScene.SimulationStateNotRestored" );
     using Internal                         = PhysicsScene3DTestInternal;
-    const PhysicsSubsystem&      system    = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&      system    = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     vector<float3>               expectedList;
     vector<float3>               actualList;
     vector<Internal::ContactKey> expectedContacts;
@@ -1438,7 +1438,7 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
 {
     SW_EXPECT_LOG( "PhysicsScene.WheeledVehicleTooManyWheels" );
     SW_EXPECT_LOG( "PhysicsScene.WheeledVehicleChassisTaken" );
-    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pScene != nullptr );
     PhysicsBodyDesc3D chassis;
@@ -1505,7 +1505,7 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
 SW_TEST_CASE( PhysicsScene3DTest, SimulationStateKeepsBodiesBuiltAfterSave )
 {
     using Internal                              = PhysicsScene3DTestInternal;
-    const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system    = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pRecorded != nullptr );
     vector<PhysicsBodyHandle> recordedBoxes;
@@ -1563,7 +1563,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesUnmappedUserData )
 {
     SW_EXPECT_LOG( "PhysicsScene.SimulationStateUserDataUnmapped" );
     using Internal                           = PhysicsScene3DTestInternal;
-    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pSaved != nullptr );
     vector<PhysicsBodyHandle> boxes;
@@ -1584,7 +1584,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesUnmappedUserData )
 SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithSleepingBodiesReplaysExactly )
 {
     using Internal                              = PhysicsScene3DTestInternal;
-    const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system    = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pRecorded != nullptr );
     vector<PhysicsBodyHandle> recordedCrates;
@@ -1626,7 +1626,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithSleepingBodiesReplaysExactl
 SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithJointsAndCharacterReplaysExactly )
 {
     using Internal                              = PhysicsScene3DTestInternal;
-    const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system    = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pRecorded != nullptr );
     vector<PhysicsBodyHandle> recordedLinks;
@@ -1656,7 +1656,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentJoints )
 {
     SW_EXPECT_LOG( "PhysicsScene.SimulationStateConstraintCount" );
     using Internal                           = PhysicsScene3DTestInternal;
-    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D( system.getSettings() );
     SW_REQUIRE_TRUE( pSaved != nullptr );
     vector<PhysicsBodyHandle> links;
@@ -1678,7 +1678,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentJoints )
  */
 SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRoundTripsToSameBytes )
 {
-    const PhysicsSubsystem& system = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem& system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     {
         using Internal                           = PhysicsScene3DTestInternal;
         const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( system.getSettings() );
@@ -1721,7 +1721,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRoundTripsToSameBytes )
  */
 SW_TEST_CASE( PhysicsScene3DTest, SingleLoadPulleySurvivesNaNHeap )
 {
-    const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D();
+    const unique_ptr<IPhysicsScene3D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene3D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsBodyDesc3D box;
     box._shapes.push_back( PhysicsShapeDesc3D{} );

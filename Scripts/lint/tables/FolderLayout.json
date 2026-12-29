@@ -59,7 +59,7 @@
         "Test/Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/TestServiceStore.cpp": "키트의 `ServiceIdempotency` 가 있어야 돈다",
         "Test/Unit/Game/Framework/Plugin/Editor/NetSimulation/TestNetSimulationEditorSubsystem.cpp": "표본 게임(`Sample/`)을 함께 쓴다(Model 은 Sample 을 include 하지 못한다)",
         "Test/Unit/Game/Framework/Runtime/Online/Bus/Server/TestServerBus.cpp": "서버 구현(`CacheServerBus` · `LocalServerBus`)으로 버스를 본다",
-        "Test/Unit/Game/Framework/Runtime/Online/HTTP/TestHTTPClient.cpp": "GameFramework 의 서비스 찾기(`game::findSubsystem`)를 쓴다"
+        "Test/Unit/Game/Framework/Runtime/Online/HTTP/TestHTTPClient.cpp": "GameFramework 의 서비스 찾기(`GameInstanceSubsystem::findSubsystem`)를 쓴다"
     },
     "_categoryRoots": [
         "Source/Engine/",
@@ -116,13 +116,13 @@
         "Source/Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h": "시나리오 실행기가 반사로 읽는 단계 인자(`Automation…Params`) 묶음이다 — 단계마다 헤더를 두면 구조체 하나짜리 헤더가 수십 개가 된다",
         "Source/Dev/Engine/Diagnostics/Automation/AutomationStepParams.h": "단계 등록 파일들이 함께 쓰는 단계 인자(`Automation…Params`) 묶음이다 — 까닭은 AutomationRunnerParams.h 와 같다",
         "Source/Editor/Base/Config/EditorPreferences.h": "`EditorPreferences.json` 의 섹션 형식 여섯(`Editor…Preferences`)을 한 헤더에 모았다 — 섹션마다 나누면 형식 하나짜리 헤더가 된다",
-        "Source/Editor/Base/Workspace/EditorSubsystems.h": "서비스 찾기 창구 `editor::getSubsystem` · `findSubsystem` 의 이름공간 헤더다(CppStyle Locks, services, memory) — 주 형식이 없다",
+        "Source/Editor/Base/Workspace/EditorSubsystems.h": "`EditorSubsystem::getSubsystem` · `findSubsystem` 의 본문과 씬 · 포커스 바로가기를 View 가 못 보게 따로 둔 헤더다 — 주 형식이 없다",
         "Source/Engine/Animation/Graph/AnimationGraphParams.h": "애니메이션 그래프 XML 을 읽는 반사 칸 묶음(`AnimationGraph…Params`)이다 — 읽는 쪽 하나가 함께 쓴다",
         "Source/Engine/Animation/Rig/RigNodeParams.h": "리그 노드 XML 을 읽는 반사 칸 묶음(`Rig…Params`)이다 — 읽는 쪽 하나가 함께 쓴다",
         "Source/Engine/Base/EngineMinimal.h": "엔진 기본 헤더를 모아 포함하는 머리다(언리얼 EngineMinimal.h) — 형식을 선언하지 않는다",
         "Source/Engine/Base/EnginePlatformHeaders.h": "엔진이 쓰는 플랫폼 SDK 헤더를 모아 포함하는 머리라 형식을 선언하지 않는다",
         "Source/Engine/Base/EngineSharedPCH.h": "엔진 pch 묶음이다(FolderLayout 0 절이 이름을 정한다, 언리얼 EngineSharedPCH.h) — 형식을 선언하지 않는다",
-        "Source/Engine/Base/Subsystem/EngineSubsystems.h": "서비스 찾기 창구 `engine::getSubsystem` · `findSubsystem` 의 이름공간 헤더다(CppStyle Locks, services, memory) — 주 형식이 없다",
+        "Source/Engine/Base/Subsystem/EngineSubsystems.h": "`EngineScopeUtil::getSubsystem` · `findSubsystem` 의 본문만 둔 헤더다(모듈은 include 하지 못한다) — 주 형식이 없다",
         "Source/Engine/Platform/Input/Map/InputMapParams.h": "입력 맵 XML 을 읽는 반사 칸 묶음(`InputMap…Params`)이다 — 읽는 쪽 하나가 함께 쓴다",
         "Source/Engine/Rendering/Graphics/RHI/DX/RHIDxResultCheck.h": "HRESULT 를 받는 자유 함수 둘(`isHrSuccess` · `requireHr`)뿐이다 — 고칠 수 없는 SDK 형식의 함수라 주인 형식이 없다(CppStyle Helpers 자유 함수 2)",
         "Source/Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIHandle.h": "Vulkan 핸들 형식의 앞 선언 묶음이다 — 우리 형식을 선언하지 않는다",
@@ -131,7 +131,7 @@
         "Source/Engine/Rendering/Graphics/Shader/ShaderInterop.h": "`.hlsli` 를 C++ 로 읽게 하는 HLSL 내장 함수 · 별칭의 이름공간 `sw::shadermath` 다 — 주 형식이 없다",
         "Source/Engine/Rendering/Renderer/Frame/PostProcess/TemporalMath.h": "`temporal_math.hlsli` 를 C++ 로 포함하는 다리다 — 선언은 그 셰이더 파일에 있다",
         "Source/Foundation/Reflection/ReflectionIntellisense.h": "IntelliSense 가 반사 매크로 인자를 검사하게 하는 매크로 · 속성 표다 — 주 형식이 없다",
-        "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h": "서비스 찾기 창구 `game::getSubsystem` · `findSubsystem` 의 이름공간 헤더다(CppStyle Locks, services, memory) — 주 형식이 없다",
+        "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h": "활성 씬 찾기 `ActiveSceneUtil` 과 테스트 범위 `ScopedGameScope` 를 둔 헤더다 — 주 형식이 없다",
         "Test/Unit/Engine/Data/Reflection/ReflectionTestSamples.h": "반사 테스트 여러 파일이 함께 쓰는 표본 형식 묶음이다",
         "Test/Unit/Engine/Text/ShapingTestFontBytes.h": "셰이핑 테스트가 쓰는 글꼴 바이트 배열이다 — 형식을 선언하지 않는다",
         "Source/Engine/World/Object/GeneratedCodeIncludes.h": "생성 코드(.gen.cpp)의 공통 머리라 주 형식이 없다"

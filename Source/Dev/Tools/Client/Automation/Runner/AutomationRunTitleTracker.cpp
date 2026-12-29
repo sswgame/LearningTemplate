@@ -79,7 +79,7 @@ namespace sw
             {
                 // 비밀로 등록한 전역 변수(`GlobalVariableType::Secret`)는 이름과 무관하게 가린다 — 이름 조각만 보면 조각이 없는 비밀(`-gv_<이름>Key=…`)이
                 // 재현 명령(보고 · 행 덤프 · 로그)에 평문으로 남는다. 조각 표는 등록하지 않은 인자(실행 인자 · 키트 옵션)의 그물로 남긴다.
-                GlobalVariableManager* const    pVariables = engine::findSubsystem<GlobalVariableManager>();
+                GlobalVariableManager* const    pVariables = engine::EngineScopeUtil::findSubsystem<GlobalVariableManager>();
                 const GlobalVariableInfo* const pVariable  = pVariables != nullptr ? pVariables->findVariable( name ) : nullptr;
                 if ( pVariable != nullptr && pVariable->_type == GlobalVariableType::Secret )
                     return true;

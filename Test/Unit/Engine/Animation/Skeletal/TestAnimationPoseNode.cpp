@@ -147,7 +147,7 @@ namespace
             def._sections.push_back( AnimationMontageSection{ hashed_string( "Start" ), 0.0f, hashed_string( "Loop" ), {}, {} } );
             def._sections.push_back( AnimationMontageSection{ hashed_string( "Loop" ), 0.5f, hashed_string( "Loop" ), hashed_string( "Done" ), hashed_string( "End" ) } );
             def._sections.push_back( AnimationMontageSection{ hashed_string( "End" ), 1.0f, {}, {}, {} } );
-            const AnimationPoseNodeType* pType = engine::getSubsystem<AnimationPoseNodeRegistrySubsystem>().findType( def._type );
+            const AnimationPoseNodeType* pType = engine::EngineScopeUtil::getSubsystem<AnimationPoseNodeRegistrySubsystem>().findType( def._type );
             if ( pType == nullptr || AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *pType, def, "Reload" ) == false )
                 return nullptr;
             return pType->_create( vector<const IAnimationPlayable*>{ &input }, def, "Reload" );
@@ -171,7 +171,7 @@ namespace
  */
 SW_TEST_CASE( AnimationPoseNodeTest, EngineNodesAreRegistered )
 {
-    const AnimationPoseNodeRegistrySubsystem& registry = engine::getSubsystem<AnimationPoseNodeRegistrySubsystem>();
+    const AnimationPoseNodeRegistrySubsystem& registry = engine::EngineScopeUtil::getSubsystem<AnimationPoseNodeRegistrySubsystem>();
     for ( const utf8* pName : { "BlendPoses", "Mirror", "Montage" } )
     {
         SW_EXPECT_NOT_NULL( registry.findType( hashed_string( pName ) ) );
@@ -635,7 +635,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, SkeletalMeshGivesTheMirrorBoneMap )
  */
 SW_TEST_CASE( AnimationPoseNodeTest, DefaultDefsSatisfyTheirContract )
 {
-    const AnimationPoseNodeRegistrySubsystem& registry = engine::getSubsystem<AnimationPoseNodeRegistrySubsystem>();
+    const AnimationPoseNodeRegistrySubsystem& registry = engine::EngineScopeUtil::getSubsystem<AnimationPoseNodeRegistrySubsystem>();
     for ( const hashed_string& typeName : registry.getTypeNames() )
     {
         AnimationGraphPoseNodeDef def;

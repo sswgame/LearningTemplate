@@ -63,7 +63,7 @@ namespace sw
         alpnProtocols.push_back( HTTPClient::kHTTP2ProtocolID );
         if ( bRequireHTTP2 == false )
             alpnProtocols.push_back( HTTPClient::kHTTP1ProtocolID );
-        expected<unique_ptr<ITLSContext>> context = NetSecurity::createClientTLSContext( game::getSubsystem<INetSecurityProvider>(), trustFile, address._host, alpnProtocols );
+        expected<unique_ptr<ITLSContext>> context = NetSecurity::createClientTLSContext( GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), trustFile, address._host, alpnProtocols );
         if ( context.has_value() == false )
             return unexpected( context.error() );
         _client.registerTLSContext( address._host, context->get() );

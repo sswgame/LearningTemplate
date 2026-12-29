@@ -52,9 +52,9 @@ namespace sw::editor
         const bool bCaptured   = BugReport::capture( inputs, directory );
         requestRefresh();
         if ( bCaptured )
-            editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyBugReportSaved" ), directory.str(), NotificationType::Success } );
+            editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyBugReportSaved" ), directory.str(), NotificationType::Success } );
         else
-            editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyBugReportTitle" ), SW_LOCKEY( "EdCommon", "NotifyBugReportFailed" ), NotificationType::Error } );
+            editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyBugReportTitle" ), SW_LOCKEY( "EdCommon", "NotifyBugReportFailed" ), NotificationType::Error } );
         return bCaptured;
     }
 
@@ -87,7 +87,7 @@ namespace sw::editor
 
     void BugReportViewModel::goTo( const string& folder )
     {
-        SceneSubsystem* const  pSceneManager = editor::findSubsystem<SceneSubsystem>();
+        SceneSubsystem* const  pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
         const DevCommandResult moved         = pSceneManager != nullptr ? BugReport::goTo( *pSceneManager, folder ) : DevCommandResult( DevCommandFailure::make( "no scene manager" ) );
         if ( moved.has_value() == false )
             SW_LOG_WARNING_ID( "BugReportPanel.BugReportGoFailed", "BugReport go to failed: %#", moved.error()._reason );

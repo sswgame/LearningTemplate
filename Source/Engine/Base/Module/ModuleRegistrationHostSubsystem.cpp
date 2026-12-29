@@ -48,7 +48,7 @@ namespace sw
 
     optional<uint64> ModuleRegistrationHostSubsystem::findThisBuildID()
     {
-        ModuleRegistrationHostSubsystem* const pHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
+        ModuleRegistrationHostSubsystem* const pHost = engine::EngineScopeUtil::findSubsystem<ModuleRegistrationHostSubsystem>();
         return ModuleBuildID::foldImageKeys( pHost != nullptr ? pHost->collectImageKeys() : vector<string>{} );
     }
 

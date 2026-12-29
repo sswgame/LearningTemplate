@@ -49,7 +49,7 @@ namespace sw
         if ( gv_tracy )
             (void)TracyProfilerBackend::start( gv_tracyMemory );
         if ( gv_traceSaveOnExit.get().empty() == false )
-            ProfilerTraceFile::startExitCapture( engine::getSubsystem<FrameProfilerSubsystem>(), gv_traceSaveOnExit.getPath() );
+            ProfilerTraceFile::startExitCapture( engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>(), gv_traceSaveOnExit.getPath() );
         return SubsystemInitResult::Succeeded;
     }
 
@@ -58,10 +58,10 @@ namespace sw
         // 서비스 · 프로파일러가 아직 있다(기동 단계가 서비스보다 먼저 내려간다). 외부 출력은 프로세스 끝까지 켜져 있다 — 여기서는 요약 줄만 남긴다.
         TracyProfilerBackend::logSummary();
         // 끝나기 전에 내려가는 긴 기록(`profile.trace record` · 측정 창의 `-gv_profileTracePath`)도 모은 데까지 쓴다. 두지 않으면 파일 없이 사라진다.
-        (void)ProfilerTraceFile::finishRecording( engine::getSubsystem<FrameProfilerSubsystem>() ); // 결과는 finishRecording 이 로그로 남긴다
+        (void)ProfilerTraceFile::finishRecording( engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>() ); // 결과는 finishRecording 이 로그로 남긴다
         if ( gv_traceSaveOnExit.get().empty() == false )
-            ProfilerTraceFile::finishExitCapture( engine::getSubsystem<FrameProfilerSubsystem>(), gv_traceSaveOnExit.getPath(), ProfilerTraceFile::getProcessName() );
-        const AssetLoadProfilerSubsystem* const pAssetLoadProfiler = gv_assetLoadReport != 0 ? engine::findSubsystem<AssetLoadProfilerSubsystem>() : nullptr;
+            ProfilerTraceFile::finishExitCapture( engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>(), gv_traceSaveOnExit.getPath(), ProfilerTraceFile::getProcessName() );
+        const AssetLoadProfilerSubsystem* const pAssetLoadProfiler = gv_assetLoadReport != 0 ? engine::EngineScopeUtil::findSubsystem<AssetLoadProfilerSubsystem>() : nullptr;
         if ( pAssetLoadProfiler != nullptr )
             pAssetLoadProfiler->report( "session" );
     }
@@ -75,7 +75,7 @@ namespace sw
     {
         if ( _frameBeginNanos == 0 )
             return;
-        ProfilerTraceFile::updateSlowFrameCapture( engine::getSubsystem<FrameProfilerSubsystem>(), gv_traceSlowTickMs, _frameBeginNanos, static_cast<uint64>( MonotonicClock::now().count() ),
+        ProfilerTraceFile::updateSlowFrameCapture( engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>(), gv_traceSlowTickMs, _frameBeginNanos, static_cast<uint64>( MonotonicClock::now().count() ),
                                                    ProfilerTraceFile::getProcessName() );
     }
 } // namespace sw

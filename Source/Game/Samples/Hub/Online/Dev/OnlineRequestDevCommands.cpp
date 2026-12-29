@@ -361,7 +361,7 @@ namespace sw
                 onReply<LeaderboardMethod::GetAround, &OnlineRequestState::_boardResult>( result );
                 s_state._aroundCount                         = static_cast<int32>( result._reply._entries.size() );
                 s_state._ownRank                             = 0;
-                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                const OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
                 const LeaderboardEntry* const       pOwn     = pSession != nullptr ? VectorUtil::findBy<&LeaderboardEntry::_accountID>( result._reply._entries, getOwnID( *pSession ) ) : nullptr;
                 if ( pOwn != nullptr )
                     s_state._ownRank = pOwn->_rank;
@@ -458,7 +458,7 @@ namespace sw
 
             [[nodiscard]] static bool readFriendActivity( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+                const HubOnlineFlow* const pFlow = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();
                 if ( pFlow == nullptr )
                     return false;
                 const vector<SocialPresence>& friends = pFlow->getFriends().getEntries();

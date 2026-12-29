@@ -98,7 +98,7 @@ namespace
         explicit AccountServiceFixture( const LoginLogicDesc& settings = makeAccountServiceLoginSettings() )
         {
             const uint8 masterKeys[LoginTicketAuthority::kMasterKeySize]{ 1, 2, 3 };
-            SW_EXPECT_TRUE( _loginLogic.initialize( _pRig->_server._store, _crypto, _hasher, *game::findSubsystem<TaskSubsystem>(), settings, masterKeys ).has_value() );
+            SW_EXPECT_TRUE( _loginLogic.initialize( _pRig->_server._store, _crypto, _hasher, *GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), settings, masterKeys ).has_value() );
             _accountService.initialize( &_loginLogic, makeAccountServiceSettings() );
             SW_EXPECT_TRUE( _pRig->_server._host.registerServerService( &_accountService ) );
             _pRig->_server.start();
@@ -134,7 +134,7 @@ namespace
             for ( int32 round = 0; round < 7; ++round ) // 비밀번호 로그인의 시도 창 다섯과 낯익은 곳 표지 읽기가 캐시를 한 번씩 오간다
             {
                 test::OnlineTestUtil::updateAll( { &_pRig->_server }, _pRig->_clients, test::OnlineTestClock{ kNow }, 4 );
-                (void)test::LoginTestUtil::waitForPasswordHashes( *game::findSubsystem<TaskSubsystem>(), kHashWait );
+                (void)test::LoginTestUtil::waitForPasswordHashes( *GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), kHashWait );
             }
             test::OnlineTestUtil::updateAll( { &_pRig->_server }, _pRig->_clients, test::OnlineTestClock{ kNow }, 4 );
         }

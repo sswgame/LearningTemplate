@@ -39,7 +39,7 @@ namespace sw::editor
                     const uint32       stepIndex = context.getStepIndex();
                     if ( context.expect( pManager != nullptr, "no active scene" ) == false )
                         return test::TestStep::Done;
-                    MapCheckPanel* pPanel = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<MapCheckPanel>();
+                    MapCheckPanel* pPanel = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<MapCheckPanel>();
                     if ( context.expect( pPanel != nullptr, "no map check panel" ) == false )
                         return test::TestStep::Done;
 
@@ -56,8 +56,8 @@ namespace sw::editor
                         issue._severity    = LogLevel::Error;
                         pManager->getSubsystem<SceneValidationIssuesSubsystem>().replaceIssues( testState._objectID, { issue } );
                         editor::EditorFocusUtil::getMainSceneSelection().clearObjectSelection();
-                        (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( MapCheckPanel::kPanelID, true );
-                        editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( MapCheckPanel::kPanelID );
+                        (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( MapCheckPanel::kPanelID, true );
+                        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( MapCheckPanel::kPanelID );
                         return test::TestStep::WaitStable; // 패널이 열리고 줄을 다시 만든다
                     }
 
@@ -77,7 +77,7 @@ namespace sw::editor
                     GameObject* pObject = pManager->findGameObjectByID( testState._objectID );
                     if ( pObject != nullptr )
                         pManager->destroyGameObject( pObject );
-                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( MapCheckPanel::kPanelID, false );
+                    (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( MapCheckPanel::kPanelID, false );
                     return test::TestStep::Done;
                 }
 
@@ -136,7 +136,7 @@ namespace sw::editor
                     {
                         (void)context.expect( pSecond->getRadius() == kFixedRadius, "the second light did not get the fix" );
                         (void)context.expect( pFirst->getRadius() == testState._firstRadius, "the fix went to the first light of the same type" );
-                        CommandStack* pStack = editor::findSubsystem<CommandStack>();
+                        CommandStack* pStack = editor::EditorSubsystem::findSubsystem<CommandStack>();
                         if ( pStack != nullptr )
                             (void)pStack->undo(); // 고침 단계를 남기지 않는다 — 뒤 테스트가 되돌리기 수를 본다
                     }

@@ -803,7 +803,7 @@ SW_TEST_CASE( AssetImportDigestTest, ApplyLeavesOutputTablePending )
  */
 SW_TEST_CASE( AssetImportDigestTest, VoiceRuleExtensionsMatchTheDecodableSoundSuffixes )
 {
-    SW_EXPECT_TRUE( LipSyncImporter::hasDecodableVoiceExtensions( engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules() ) );
+    SW_EXPECT_TRUE( LipSyncImporter::hasDecodableVoiceExtensions( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules() ) );
     AssetIdentityRules rules;
     rules._importedFolders = { AssetImportedFolder{ "voice", { ".ogg", ".wav" }, { ".visemes.xml" }, false, true } };
     SW_EXPECT_TRUE( LipSyncImporter::hasDecodableVoiceExtensions( rules ) );

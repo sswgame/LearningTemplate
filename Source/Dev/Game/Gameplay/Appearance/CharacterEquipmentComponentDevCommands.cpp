@@ -120,7 +120,7 @@ namespace sw
                 const expected<string, DevCommandFailure> prefabPath = DevCommandRegistrySubsystem::readAssetArgument( arguments[0] );
                 if ( prefabPath.has_value() == false )
                     return DevCommandFailure::make( prefabPath.error() );
-                GameObjectManager* const pManager = game::getSubsystem<SceneSubsystem>().findActiveObjectManager();
+                GameObjectManager* const pManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>().findActiveObjectManager();
                 if ( pManager == nullptr || PickupComponent::spawn( *pManager, *prefabPath, item, position ) == nullptr )
                     return DevCommandFailure::makeFormat( "could not spawn a pickup of '%#' from '%#'", arguments[1], arguments[0] );
                 return DevCommandReply::okFormat( "spawned %# x%#", arguments[1], item._count );
@@ -138,7 +138,7 @@ namespace sw
                 CharacterEquipmentComponent* const pEquipment = *equipment;
                 const hashed_string                slot       = hashed_string( arguments[1] );
                 const InventorySlot*               pWorn      = pEquipment->requireEquipment().findEquipped( slot );
-                const AppearanceDatabase*          pDatabase  = game::findSubsystem<AppearanceDatabase>();
+                const AppearanceDatabase*          pDatabase  = GameInstanceSubsystem::findSubsystem<AppearanceDatabase>();
                 const CustomizationSchemaDef*      pSchema    = pWorn != nullptr && pDatabase != nullptr ? pDatabase->findItemSchema( pWorn->_itemID ) : nullptr;
                 const CustomizationParamDef*       pParam     = pSchema != nullptr ? pSchema->findParameter( hashed_string( arguments[2] ) ) : nullptr;
                 if ( pParam == nullptr )

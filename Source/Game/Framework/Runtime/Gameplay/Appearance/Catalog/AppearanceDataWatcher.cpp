@@ -45,7 +45,7 @@ namespace sw
     bool AppearanceDataWatcher::initialize( string_view folder )
     {
         shutdown();
-        IDirectoryWatcher* const pFolderWatch = game::findSubsystem<IDirectoryWatcher>();
+        IDirectoryWatcher* const pFolderWatch = GameInstanceSubsystem::findSubsystem<IDirectoryWatcher>();
         if ( pFolderWatch == nullptr )
             return false; // 감시 창구가 없는 빌드(배포)다 — 데이터는 팩에 들어 있다
         _watch = pFolderWatch->watchAssetFolder( folder, { ".xml" }, SW_DELEGATE_METHOD( IDirectoryWatcher::ChangedDelegate, &AppearanceDataWatcher::onFolderChanged, this ) );
@@ -60,7 +60,7 @@ namespace sw
     {
         _watch.reset();
         // 도는 읽기는 기다리고 버린다 — 모듈이 내려가기 전에 워커가 이 코드를 떠나게 한다(결과는 다음 감시가 다시 읽는다).
-        TaskSubsystem* const pTaskManager = _readTaskGroup.isValid() ? game::findSubsystem<TaskSubsystem>() : nullptr;
+        TaskSubsystem* const pTaskManager = _readTaskGroup.isValid() ? GameInstanceSubsystem::findSubsystem<TaskSubsystem>() : nullptr;
         if ( pTaskManager != nullptr )
             pTaskManager->waitTaskGroup( _readTaskGroup, "AppearanceDataWatcher::shutdown" );
         _pRead.reset();
@@ -76,7 +76,7 @@ namespace sw
         const shared_ptr<FolderRead> pRead = make_shared<FolderRead>();
         pRead->_folder                     = _folder;
         _pRead                             = pRead;
-        TaskSubsystem* const pTaskManager  = game::findSubsystem<TaskSubsystem>(); // 선택: 작업 시스템 없는 호스트(테스트)는 이 스레드에서 읽는다
+        TaskSubsystem* const pTaskManager  = GameInstanceSubsystem::findSubsystem<TaskSubsystem>(); // 선택: 작업 시스템 없는 호스트(테스트)는 이 스레드에서 읽는다
         if ( pTaskManager == nullptr )
         {
             pRead->run();

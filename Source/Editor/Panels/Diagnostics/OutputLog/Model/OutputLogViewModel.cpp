@@ -39,7 +39,7 @@ namespace sw::editor
 
     shared_ptr<const AutomationLogPolicy> OutputLogViewModel::findScenarioLogPolicy()
     {
-        const AutomationSessionSubsystem* const pSession = findSubsystem<AutomationSessionSubsystem>();
+        const AutomationSessionSubsystem* const pSession = EditorSubsystem::findSubsystem<AutomationSessionSubsystem>();
         return pSession != nullptr ? pSession->getLogPolicy() : nullptr;
     }
 

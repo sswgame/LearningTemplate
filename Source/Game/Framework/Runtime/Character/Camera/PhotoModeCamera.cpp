@@ -61,7 +61,7 @@ namespace sw
     {
         stop();
         // 조작 맵은 엔진 데이터다. 읽지 못하면 움직이지 못하는 자유 카메라를 켜지 않는다.
-        const EngineDefaultAssets* pDefaultAssets = game::findSubsystem<EngineDefaultAssets>();
+        const EngineDefaultAssets* pDefaultAssets = GameInstanceSubsystem::findSubsystem<EngineDefaultAssets>();
         if ( pDefaultAssets == nullptr )
         {
             SW_LOG_ERROR_ID( "PhotoModeControls.NeedsEngine", "Photo mode controls need the engine default assets for their input map" );
@@ -76,7 +76,7 @@ namespace sw
         }
         if ( PhotoModeCameraInternal::hasActions( *inputMap, mapPath ) == false )
             return false;
-        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+        InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         inputMap->setInputSubsystem( pInput );
         // 게임이 멈춰도 조종자는 프레임마다 의도를 만든다. 막지 않으면 자유 카메라를 돌리는 입력이 폰의 시선 · 발동으로도 샌다.
         if ( pInput != nullptr )
@@ -97,10 +97,10 @@ namespace sw
     PhotoModeInput PhotoModeControls::read( float32 unscaledDeltaTime )
     {
         PhotoModeInput input;
-        if ( _pInputMap == nullptr || game::findSubsystem<InputSubsystem>() == nullptr )
+        if ( _pInputMap == nullptr || GameInstanceSubsystem::findSubsystem<InputSubsystem>() == nullptr )
             return input;
         _pInputMap->update( unscaledDeltaTime );
-        const GameInputView inputMap( *_pInputMap, game::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력과 모달 아래의 입력은 보지 않는다
+        const GameInputView inputMap( *_pInputMap, GameInstanceSubsystem::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력과 모달 아래의 입력은 보지 않는다
         const hashed_string zoomAction( PhotoModeInputActions::kZoom );
         const hashed_string exposureAction( PhotoModeInputActions::kExposure );
         input._move = inputMap.getVector2D( hashed_string( PhotoModeInputActions::kMove ) );

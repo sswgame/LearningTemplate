@@ -44,7 +44,7 @@ namespace sw
 
     void StaticGameModuleLoader::unregisterModuleTypes( string_view moduleName )
     {
-        if ( engine::isEveryEngineSubsystemBound() )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
             engine::ModuleRegistrationUtil::unregisterModuleTypes( moduleName );
     }
 

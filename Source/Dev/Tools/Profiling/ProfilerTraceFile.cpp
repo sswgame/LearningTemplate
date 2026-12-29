@@ -680,7 +680,7 @@ namespace sw
         /** @brief `profile.trace save [<경로>] [<프레임 수>]` — 최근 프레임의 타임라인을 트레이스 파일로 저장합니다. */
         DevCommandResult runTrace( const vector<string>& arguments )
         {
-            FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
+            FrameProfilerSubsystem* const pProfiler = engine::EngineScopeUtil::findSubsystem<FrameProfilerSubsystem>();
             if ( pProfiler == nullptr )
                 return DevCommandFailure::make( "profile.trace: engine services are not bound" );
             bool                                 bOn{ false };

@@ -40,7 +40,7 @@ namespace sw
 
     bool RaisingScreenComponent::openScreen()
     {
-        UISubsystem* const pUI    = game::findSubsystem<UISubsystem>();
+        UISubsystem* const pUI    = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         const bool         bReady = pUI != nullptr && findSubject() != nullptr;
         if ( bReady == false || _screen.find() != nullptr )
             return false;

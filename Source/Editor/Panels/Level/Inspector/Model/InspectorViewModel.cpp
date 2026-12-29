@@ -84,7 +84,7 @@ namespace sw::editor
         {
             const GameObjectManager*                pManager            = Scene::findObjectManager( selection.getScene() );
             const uint64                            structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
-            const EditorUndoHistorySubsystem* const pHistory            = editor::findSubsystem<EditorUndoHistorySubsystem>();
+            const EditorUndoHistorySubsystem* const pHistory            = editor::EditorSubsystem::findSubsystem<EditorUndoHistorySubsystem>();
             const uint64                            historyGeneration   = pHistory != nullptr ? pHistory->getSnapshot()._generation : 0;
             const bool                              bChanged            = _selectionRevision != selection.getRevision() || _structureGeneration != structureGeneration;
             if ( bChanged )
@@ -131,7 +131,7 @@ namespace sw::editor
             template <typename TEdit>
             static void requestObjectEdit( uint64 objectID, const TEdit& edit, EditorPropertyGridScope scope = EditorPropertyGridScope::MainScene )
             {
-                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, edit, scope]( EditorTransaction& transaction )
+                EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, edit, scope]( EditorTransaction& transaction )
                 {
                     GameObject* pObject = PropertyGridViewModel::findGameObject( scope, objectID );
                     if ( pObject != nullptr )
@@ -305,7 +305,7 @@ namespace sw::editor
             return;
         }
 
-        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
         _pMultiEdit->refresh( editor::EditorFocusUtil::getMainSceneSelection() );
         if ( _pMultiEdit->_objects.size() > 1 && _lockedObjectID == 0 )
         {
@@ -421,13 +421,13 @@ namespace sw::editor
     void InspectorViewModel::toggleLock()
     {
         // 보기 상태 — 되돌리기에 남기지 않는다.
-        _lockedObjectID = _lockedObjectID != 0 ? 0 : editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID();
+        _lockedObjectID = _lockedObjectID != 0 ? 0 : editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID();
     }
 
     void InspectorViewModel::clearScrollTo()
     {
         // 보기 상태 — 되돌리기에 남기지 않는다.
-        editor::getSubsystem<EditorWorkspaceSubsystem>().setScrollToComponentID( 0 );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setScrollToComponentID( 0 );
     }
 
     // 아래 씬 쓰기는 게임 스레드에 넘긴다(`EditorCommandSubsystem::requestSceneEdit`) — 이 UI 프레임 뒤 게임 단계가 거래 하나로 실행한다. 람다는 id · 값 사본만 붙잡는다.
@@ -493,7 +493,7 @@ namespace sw::editor
         {
             objectIDs.push_back( pObject->getObjectID() );
         }
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectIDs, bActive]( EditorTransaction& /*transaction*/ )
+        EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectIDs, bActive]( EditorTransaction& /*transaction*/ )
         {
             GameObjectManager* pManager = EditorSceneUtil::getActiveObjectManager();
             if ( pManager == nullptr )
@@ -508,7 +508,7 @@ namespace sw::editor
     {
         InspectorViewModelInternal::requestObjectEdit( objectID, []( EditorTransaction& /*transaction*/, GameObject& object )
         {
-            (void)EditorInspectorCommands::applyToPrefab( &object, AssetID{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( &object ) } ); // 실패는 프리팹 저장이 알린다
+            (void)EditorInspectorCommands::applyToPrefab( &object, AssetID{ editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( &object ) } ); // 실패는 프리팹 저장이 알린다
         } );
     }
 
@@ -516,7 +516,7 @@ namespace sw::editor
     {
         InspectorViewModelInternal::requestObjectEdit( objectID, []( EditorTransaction& /*transaction*/, GameObject& object )
         {
-            const string_view prefabPath = editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( &object );
+            const string_view prefabPath = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( &object );
             if ( EditorInspectorCommands::revertToPrefab( &object, prefabPath ) == false )
                 SW_LOG_WARNING_ID( "InspectorPanel.RevertPrefabFailed", "Revert to Prefab failed for '%#' (%#)", object.getName().c_str(), prefabPath );
         } );
@@ -547,7 +547,7 @@ namespace sw::editor
     void InspectorViewModel::setDataLayer( uint64 objectID, string_view layerName, bool bOn )
     {
         const string name{ layerName };
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, name, bOn]( EditorTransaction& /*transaction*/ )
+        EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, name, bOn]( EditorTransaction& /*transaction*/ )
         {
             Scene* pScene = editor::EditorSceneUtil::getActiveScene();
             if ( pScene == nullptr )
@@ -610,7 +610,7 @@ namespace sw::editor
     void InspectorViewModel::loadComponentPreset( const EditorCommandTarget& target, const DiskPath& presetFile )
     {
         // 하위 메뉴(`inspector.component.presets`)가 고른 끝
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [target, presetFile]( EditorTransaction& transaction )
+        EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [target, presetFile]( EditorTransaction& transaction )
         {
             Component* pComp = InspectorViewModelInternal::findTargetComponent( target );
             if ( pComp == nullptr || EditorTransformCommands::loadComponentPreset( transaction, pComp, presetFile ) == false )
@@ -626,10 +626,10 @@ namespace sw::editor
     const ComponentInspectorSet& InspectorViewModel::getInspectorsForType( const hashed_string& typeName )
     {
         static const ComponentInspectorSet kEmpty{};
-        const TypeInfo*                    pType = editor::getSubsystem<TypeRegistry>().findType( typeName );
+        const TypeInfo*                    pType = editor::EditorSubsystem::getSubsystem<TypeRegistry>().findType( typeName );
         if ( pType == nullptr )
             return kEmpty;
-        return editor::getSubsystem<ComponentInspectorSubsystem>().getOrCreateInspectorsForType( *pType );
+        return editor::EditorSubsystem::getSubsystem<ComponentInspectorSubsystem>().getOrCreateInspectorsForType( *pType );
     }
 
     bool InspectorViewModel::addComponent( const hashed_string& typeName )

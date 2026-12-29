@@ -46,7 +46,7 @@ namespace sw
 
     /**
      * @class AssetLoadProfilerSubsystem
-     * @brief 에셋 로드 기록부입니다. 엔진 서비스(`engine::findSubsystem<AssetLoadProfilerSubsystem>()`)로, 서비스 범위가 소유합니다(모듈 핫 리로드에 사라지지 않는다). 스레드 안전합니다.
+     * @brief 에셋 로드 기록부입니다. 엔진 서비스(`engine::EngineScopeUtil::findSubsystem<AssetLoadProfilerSubsystem>()`)로, 서비스 범위가 소유합니다(모듈 핫 리로드에 사라지지 않는다). 스레드 안전합니다.
      * @details 로더가 `ScopedAssetLoad` 를 열면 단계마다 시간이 측정되고, 닫힐 때 엔진 창구를 거쳐 여기 넘어온다. 여기서:
      *          - 종류별 누적(수 · 바이트 · 단계별 시간 · 가장 긴 로드 · 비동기 수 · 실패 수)
      *          - 가장 느린 로드 `kSlowestCount` 개(경로 · 단계별 시간)

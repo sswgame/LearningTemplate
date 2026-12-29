@@ -76,7 +76,7 @@ namespace sw
                 if ( readMaterialPath.has_value() == false )
                     return DevCommandFailure::make( readMaterialPath.error() );
                 const string&        materialPath = *readMaterialPath;
-                MaterialCache* const pCache       = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
+                MaterialCache* const pCache       = AssetManager::findAssetCache<MaterialCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
                 if ( pCache == nullptr || pCache->isCached( materialPath ) == false )
                     return DevCommandFailure::makeFormat( "material %# is not loaded", materialPath );
                 Material* const pMaterial = pCache->acquire( materialPath );

@@ -69,7 +69,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     SW_REQUIRE_NOT_NULL( pAssets.get() );
     vector<ShaderCookRequest> requests;
     // 엔진 도메인만 훑는다(파이프라인 XML 의 전체 화면 패스 기본 셰이더까지 — 전체 콘텐츠의 머티리얼은 느리다)
-    const AbsolutePath engineRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "engine" );
+    const AbsolutePath engineRoot = AssetPaths::joinContentPath( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath(), "engine" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( engineRoot, requests ) );
 
     bool                 bGTAOFromPipeline     = false;
@@ -143,7 +143,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     };
     vector<MeshPassDefine> meshPassDefines;
     vector<string>         passShaders; // 6) 머티리얼 셰이더를 쓰지 않는 메시 패스의 기본 셰이더(shadow_depth · highlight_outline)
-    for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
+    for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
     {
         if ( info.shouldDrawSceneMeshes() && info.getPassDefine().empty() == false )
             meshPassDefines.push_back( MeshPassDefine{ &info, info.getPassDefine() } );
@@ -245,7 +245,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
 SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMaterialTessellation )
 {
     vector<ShaderCookRequest> requests;
-    const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/game/materials/displacement" );
+    const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/game/materials/displacement" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, requests ) );
     uint32         tessellatedVertexCount = 0;
     vector<string> tessellatedShaders;
@@ -286,7 +286,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMate
 SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
 {
     vector<ShaderCookRequest> requests;
-    const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/game/materials/displacement" );
+    const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/game/materials/displacement" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, requests ) );
     uint32 materialRequestCount = 0;
     for ( const ShaderCookRequest& request : requests )
@@ -333,7 +333,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
 SW_TEST_CASE( ShaderCookCoverageTest, DevelopmentRequestsAddWhatOnlyDevelopmentRuns )
 {
     // 메시 패스를 선언한 파이프라인과, 기본 셰이더(`forward_lit`)를 쓰지만 기본 머티리얼은 아닌 머티리얼이 함께 든 작은 도메인이다(메시 패스는 파이프라인 XML 에서만 온다).
-    const AbsolutePath developmentRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/engine" );
+    const AbsolutePath developmentRoot = AssetPaths::joinContentPath( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/engine" );
     struct UseCount
     {
         uint32 _messageMaterial{ 0 };  ///< 머티리얼이 출처인 메시지 변형

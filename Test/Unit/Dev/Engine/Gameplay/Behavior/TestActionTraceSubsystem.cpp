@@ -31,10 +31,10 @@ namespace
  */
 SW_TEST_CASE( ActionTraceSubsystemTest, InvokeReachesTheRegisteredTrace )
 {
-    ActionTraceSubsystem* const pTrace = engine::findSubsystem<ActionTraceSubsystem>();
+    ActionTraceSubsystem* const pTrace = engine::EngineScopeUtil::findSubsystem<ActionTraceSubsystem>();
     SW_REQUIRE_NOT_NULL( pTrace );
-    SW_REQUIRE_TRUE( engine::findSubsystem<IActionCallListener>() == &pTrace->getActionCallListener() );
-    GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_actionTrace" );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::findSubsystem<IActionCallListener>() == &pTrace->getActionCallListener() );
+    GlobalVariableInfo* pInfo = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_actionTrace" );
     SW_REQUIRE_NOT_NULL( pInfo );
     test::ScopedGlobalVariableValue traceValue{ *pInfo, "1" };
     SW_REQUIRE_TRUE( traceValue.isApplied() );
@@ -57,7 +57,7 @@ SW_TEST_CASE( ActionTraceSubsystemTest, InvokeReachesTheRegisteredTrace )
  */
 SW_TEST_CASE( ActionTraceSubsystemTest, RecordsCallsWhileEnabled )
 {
-    GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_actionTrace" );
+    GlobalVariableInfo* pInfo = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_actionTrace" );
     SW_REQUIRE_NOT_NULL( pInfo );
     test::ScopedGlobalVariableValue traceValue{ *pInfo, "0" };
     SW_REQUIRE_TRUE( traceValue.isApplied() );

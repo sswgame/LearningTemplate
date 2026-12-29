@@ -163,7 +163,7 @@ namespace sw
          * @class AppearanceBakedMeshSubsystem
          * @brief 베이크한 메시 캐시의 표입니다(키 → 구운 메시 · 원본). 예산(`CharacterMeshCacheSettings::_budgetMegabytes`)을 넘으면 그리는 쪽이 없는 항목을 가장 오래 안 쓴 것부터 뺀다.
          *        `AppearanceBakedMeshCache` 창구만 부릅니다.
-         * @details GameFramework 의 모듈 서브시스템이다(`SW_MODULE_SUBSYSTEM( Engine, … )`) — 엔진 범위 아래 GameFramework 의 자식 범위에 서고 `game::findSubsystem` 으로 찾힌다.
+         * @details GameFramework 의 모듈 서브시스템이다(`SW_MODULE_SUBSYSTEM( Engine, … )`) — 엔진 범위 아래 GameFramework 의 자식 범위에 서고 `GameInstanceSubsystem::findSubsystem` 으로 찾힌다.
          *          게임 서비스가 없는 실행(테스트의 손수 만든 컴포넌트)에는 표가 없어 매번 굽는다.
          *          언리얼 `UEngineSubsystem` 이 메시 머지 결과를 나누는 자리.
          */
@@ -410,7 +410,7 @@ namespace sw
     {
         using Internal = AppearanceMeshPartInternal;
         outMeshes.clear();
-        AppearanceBakedMeshSubsystem* const pTable = game::findSubsystem<AppearanceBakedMeshSubsystem>();
+        AppearanceBakedMeshSubsystem* const pTable = GameInstanceSubsystem::findSubsystem<AppearanceBakedMeshSubsystem>();
         if ( pTable == nullptr )
             return false;            // 게임 서비스가 없는 실행 — 표가 없어 매번 굽는다
         Internal::BakedEntry  stale; // 잠금을 놓은 뒤 놓는다
@@ -433,12 +433,12 @@ namespace sw
     void AppearanceBakedMeshCache::store( uint64 key, const vector<shared_ptr<Mesh>>& meshes, const vector<shared_ptr<Mesh>>& sources, const vector<IdentityToken>& sourceContents )
     {
         using Internal                             = AppearanceMeshPartInternal;
-        AppearanceBakedMeshSubsystem* const pTable = game::findSubsystem<AppearanceBakedMeshSubsystem>();
+        AppearanceBakedMeshSubsystem* const pTable = GameInstanceSubsystem::findSubsystem<AppearanceBakedMeshSubsystem>();
         if ( pTable == nullptr )
             return;                                                                             // 게임 서비스가 없는 실행 — 기억할 곳이 없다
         const ScopedMemoryTag memoryScope{ AppearanceBakedMeshSubsystem::kSubsystemMemoryTag }; // 칸은 캐시의 것이다(차림을 처음 구운 쪽 — 게임 · 캐릭터 에디터 — 의 용도로 세지 않는다)
         // 예산이 없으면 캐시가 끝없이 자란다 — 기본값으로 메우지 않고 남기지 않는다(오류가 설정 빠짐을 드러낸다).
-        const CharacterMeshCacheSettings& config = game::getSubsystem<const CharacterMeshCacheSettings>();
+        const CharacterMeshCacheSettings& config = GameInstanceSubsystem::getSubsystem<const CharacterMeshCacheSettings>();
         if ( config._budgetMegabytes == 0 )
         {
             SW_LOG_ERROR_ID( "AppearanceBakedMeshSubsystem.MissingBudget", "EngineConfig _characterMeshCache._budgetMegabytes must be > 0 - add it to Config/Engine/EngineConfig.json" );
@@ -477,7 +477,7 @@ namespace sw
     AppearanceBakedMeshCounters AppearanceBakedMeshCache::readCounters()
     {
         AppearanceBakedMeshCounters         counters;
-        AppearanceBakedMeshSubsystem* const pTable = game::findSubsystem<AppearanceBakedMeshSubsystem>();
+        AppearanceBakedMeshSubsystem* const pTable = GameInstanceSubsystem::findSubsystem<AppearanceBakedMeshSubsystem>();
         if ( pTable == nullptr )
             return counters;
         ScopedLock<mutex> lock{ pTable->_mutex };

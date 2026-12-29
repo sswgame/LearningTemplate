@@ -23,7 +23,7 @@ namespace sw
         {
             static DevCommandResult runStatus( const vector<string>& /*arguments*/ )
             {
-                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                const OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "online: no game instance" );
                 return DevCommandReply::okFormat( "online: %#, %# kit clients, local server %#", getEnumName( pSession->getState() ), pSession->getClientCount(), pSession->hasLocalServer() ? "on" : "off" );

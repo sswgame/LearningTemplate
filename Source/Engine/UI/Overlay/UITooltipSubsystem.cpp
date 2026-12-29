@@ -44,7 +44,7 @@ namespace sw
 
     SubsystemInitResult UITooltipSubsystem::initializeSubsystem()
     {
-        _pUI                = &engine::getSubsystem<UISubsystem>();
+        _pUI                = &engine::EngineScopeUtil::getSubsystem<UISubsystem>();
         _updateSubscription = _pUI->onUpdateBeforeScreens().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UITooltipSubsystem::update, this ) );
         return SubsystemInitResult::Succeeded;
     }

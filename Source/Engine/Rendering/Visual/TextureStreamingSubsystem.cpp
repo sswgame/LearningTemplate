@@ -177,7 +177,7 @@ namespace sw
         SW_PROFILE_SCOPE( "Job.TextureStreaming.recordScreenSize" );
         outOutput._meshDemands.resize( input._slots.size() );
         // 화면 크기 재기는 메시마다 독립이라 워커로 나눈다 — 본문은 일의 입력을 읽고 자기 칸에만 쓴다.
-        engine::parallelFor( span<TextureStreamingDemand>( outOutput._meshDemands ), ParallelSchedule::byCost(), [&input]( uint32 sliceIndex, TextureStreamingDemand& outDemand )
+        EngineThreadAccess::parallelFor( span<TextureStreamingDemand>( outOutput._meshDemands ), ParallelSchedule::byCost(), [&input]( uint32 sliceIndex, TextureStreamingDemand& outDemand )
         {
             const MeasureSlot& slot = input._slots[sliceIndex];
             // 화면 크기 × UV 밀도 / 반지름 — 화면에서 UV 한 단위가 덮는 픽셀의 대리값이다(배율은 밀도 · 반지름에 같이 들어 지워진다). 같은 화면 크기라도

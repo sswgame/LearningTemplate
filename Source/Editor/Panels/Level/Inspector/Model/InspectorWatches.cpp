@@ -45,7 +45,7 @@ namespace sw::editor
             const PropertyInfo* pProperty  = nullptr;
             if ( EditorWatchUtil::tryGetWatchedProperty( EditorWatchUtil::findPrimarySelectedObject(), pComponent, pProperty ) == false )
                 return false;
-            return pProperty->readObjectNumber( pProperty->resolveValueTypes( editor::getSubsystem<TypeRegistry>() )._builtinIndex, static_cast<const void*>( pComponent ), outValue );
+            return pProperty->readObjectNumber( pProperty->resolveValueTypes( editor::EditorSubsystem::getSubsystem<TypeRegistry>() )._builtinIndex, static_cast<const void*>( pComponent ), outValue );
         }
 
         /**
@@ -58,7 +58,7 @@ namespace sw::editor
             const PropertyInfo* pProperty  = nullptr;
             if ( EditorWatchUtil::tryGetWatchedProperty( EditorWatchUtil::findPrimarySelectedObject(), pComponent, pProperty ) == false )
                 return false;
-            const Component* pDefault = editor::getSubsystem<EditorDefaultObjectSubsystem>().getOrCreateDefault( *pComponent->getTypeInfo() );
+            const Component* pDefault = editor::EditorSubsystem::getSubsystem<EditorDefaultObjectSubsystem>().getOrCreateDefault( *pComponent->getTypeInfo() );
             if ( pDefault == nullptr )
                 return false;
             outValue = EditorDefaultObjectSubsystem::isDefaultValue( *pProperty, ObjectAddress{ pComponent }, ObjectAddress{ pDefault } ) ? 0.0 : 1.0;
@@ -73,7 +73,7 @@ namespace sw::editor
                 return false;
             vector<GameObject*> selectedList;
             pSelection->getSelectedObjects( selectedList );
-            const TypeRegistry& registry = editor::getSubsystem<TypeRegistry>();
+            const TypeRegistry& registry = editor::EditorSubsystem::getSubsystem<TypeRegistry>();
             float64             sum{ 0.0 };
             for ( GameObject* pObject : selectedList )
             {
@@ -148,7 +148,7 @@ namespace sw::editor
             if ( GameObjectReference::isReferenceTypeName( pProperty->_typeName ) == false )
                 return false;
             const GameObjectReference* pReference    = pProperty->getValuePointer<GameObjectReference>( pComponent );
-            const SceneSubsystem*      pSceneManager = editor::findSubsystem<SceneSubsystem>();
+            const SceneSubsystem*      pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
             if ( pSceneManager == nullptr ) // 필수 서비스: 없으면 버그
             {
                 SW_LOG_ERROR_ID( "InspectorWatches.SceneReferenceWatchSceneManager", "[Scenario] scene reference watch: SceneSubsystem is missing" );

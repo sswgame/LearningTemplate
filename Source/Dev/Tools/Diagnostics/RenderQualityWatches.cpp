@@ -20,7 +20,7 @@ namespace sw
         template <auto... TMemberPath>
         [[nodiscard]] bool tryGetEngineConfigNumber( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EngineConfig& config = engine::getSubsystem<EngineConfig>();
+            const EngineConfig& config = engine::EngineScopeUtil::getSubsystem<EngineConfig>();
             outValue                   = static_cast<float64>( ( config.*....*TMemberPath ) );
             return true;
         }

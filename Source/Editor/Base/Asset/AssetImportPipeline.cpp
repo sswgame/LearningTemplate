@@ -116,7 +116,7 @@ namespace sw::editor
              */
             static bool isPackedSourceFolder( string_view folderName )
             {
-                return ContainerUtil::containsIf( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules()._importedFolders, [folderName]( const AssetImportedFolder& imported )
+                return ContainerUtil::containsIf( ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules()._importedFolders, [folderName]( const AssetImportedFolder& imported )
                 { return imported._bPackedSource && string_view{ imported._folder } == folderName; } );
             }
 
@@ -380,7 +380,7 @@ namespace sw::editor
              */
             static bool isForeignFile( const AbsolutePath& contentRoot, const AbsolutePath& path )
             {
-                return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().hasOwnIdentity( path, AssetPaths::toContentAssetID( contentRoot, path.str() ) ) && AssetImportPipeline::isExtractedSource( path ) == false;
+                return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().hasOwnIdentity( path, AssetPaths::toContentAssetID( contentRoot, path.str() ) ) && AssetImportPipeline::isExtractedSource( path ) == false;
             }
 
             /** @brief 결과 자리 @p importedPath 에 지금 있는 파일(`collectImportedFiles`) 가운데 제 산출물이 아닌 것을 모읍니다. */
@@ -862,7 +862,7 @@ namespace sw::editor
                     inoutSummary._problems.push_back( problemBuilder.toString() );
                     return;
                 }
-                const AssetIdentityRules& rules = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
+                const AssetIdentityRules& rules = ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules();
                 const AssetIDKey          sourceKey{ PathUtil::normalizeSeparators( file._assetPath ) };
                 vector<AbsolutePath>      importedList;
                 importer.collectImportedFiles( file._importedPath, importedList );
@@ -1485,7 +1485,7 @@ namespace sw::editor
         const string sourceID = AssetPaths::toContentAssetID( contentRoot, sourcePath.str() );
         if ( AssetIdentityRules::findImportSourceContentID( sourceID ).empty() )
             return false;
-        for ( const AssetImportedFolder& imported : getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules()._importedFolders )
+        for ( const AssetImportedFolder& imported : ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules()._importedFolders )
         {
             if ( isUnderSourceFolder( sourceID, imported._folder ) == false )
                 continue;

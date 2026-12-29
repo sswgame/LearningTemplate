@@ -53,7 +53,7 @@ namespace sw
 
             static DevCommandResult run( const vector<string>& arguments )
             {
-                SharedConditionsRunResult* const pResult = game::findSubsystem<SharedConditionsRunResult>();
+                SharedConditionsRunResult* const pResult = GameInstanceSubsystem::findSubsystem<SharedConditionsRunResult>();
                 if ( pResult == nullptr )
                     return DevCommandFailure::make( "no game services in this process" );
                 const string& folder = arguments[0];
@@ -110,7 +110,7 @@ namespace sw
             /** @brief 감시 값 `SharedConditions.Flag` 입니다. 마지막 `sharedconditions.run` 의 플래그 `key` 값입니다. 선언되지 않은 플래그면 읽지 못한다. */
             [[nodiscard]] static bool tryGetFlag( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SharedConditionsRunResult* const pResult = game::findSubsystem<SharedConditionsRunResult>();
+                const SharedConditionsRunResult* const pResult = GameInstanceSubsystem::findSubsystem<SharedConditionsRunResult>();
                 const GameFlags                        noRun{}; // 아직 돌리지 않았으면 선언된 플래그는 0 이다
                 const GameFlags&                       flags = pResult != nullptr ? pResult->_flags : noRun;
                 const optional<int32>                  value = flags.findDeclaredFlag( query._key );

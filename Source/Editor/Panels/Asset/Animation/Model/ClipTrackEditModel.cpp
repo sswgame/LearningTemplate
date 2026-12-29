@@ -137,7 +137,7 @@ namespace sw::editor
     {
         if ( _bResolvePending == SW_FALSE )
             return;
-        const AssetHotReloadSubsystem* const pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+        const AssetHotReloadSubsystem* const pHotReload = editor::EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>();
         // 색인이 마지막 콘텐츠 변경을 아직 반영하지 않았으면 기다린다 — 지금 "없다" 로 적어 두면 색인이 따라온 뒤에도 다시 찾지 않는다.
         if ( pHotReload == nullptr || pHotReload->isReferenceIndexCurrent() == false )
         {
@@ -154,9 +154,9 @@ namespace sw::editor
 
     bool ClipTrackEditModel::openFromReferenceIndex( AssetWriter& writer )
     {
-        const AssetHotReloadSubsystem& hotReload = editor::getSubsystem<AssetHotReloadSubsystem>();
-        const AssetPaths&              paths     = editor::getSubsystem<AssetPaths>();
-        const AssetIdentityRules&      rules     = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
+        const AssetHotReloadSubsystem& hotReload = editor::EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>();
+        const AssetPaths&              paths     = editor::EditorSubsystem::getSubsystem<AssetPaths>();
+        const AssetIdentityRules&      rules     = ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules();
         vector<EditorAssetReference>   references;
         hotReload.getReferenceIndex().findReferrers( _clipPath, references );
         const string clipName = _clipName; // `openSource` 가 `_clipName` 을 다시 쓴다 — 그 버퍼를 가리키는 글을 넘기지 않는다
@@ -277,7 +277,7 @@ namespace sw::editor
             return unexpected( text.error() );
 
         const AssetWriteResult written = writer.save( clipDataPath, [&text]( const AbsolutePath& writable )
-        { return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().writeAssetText( writable, *text ); } );
+        { return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().writeAssetText( writable, *text ); } );
         // 거절은 문이 경고로 알렸다 — 상태 줄이 쓰기 실패와 다른 까닭을 보이게 글을 나눈다.
         if ( written == AssetWriteResult::Refused )
             return unexpected( Error{ ErrorType::AccessDenied, "Not saved - the clip data file is read-only or changed on disk", clipDataPath.str() } );
@@ -287,8 +287,8 @@ namespace sw::editor
         _state.markSaved( ClipTrackEditModelInternal::makeEntryText( _content ) );
 
         // 곁 데이터는 원본의 임포트 입력이다 — 저장을 그 자리에서 알려 원본을 다시 임포트하게 한다(감시 사건을 기다리지 않는다).
-        const string                   clipDataID       = _sourceID.empty() ? string{} : editor::getSubsystem<AssetPaths>().toAssetID( clipDataPath );
-        AssetHotReloadSubsystem* const pHotReload       = clipDataID.empty() ? nullptr : editor::findSubsystem<AssetHotReloadSubsystem>();
+        const string                   clipDataID       = _sourceID.empty() ? string{} : editor::EditorSubsystem::getSubsystem<AssetPaths>().toAssetID( clipDataPath );
+        AssetHotReloadSubsystem* const pHotReload       = clipDataID.empty() ? nullptr : editor::EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>();
         const bool                     bImportRequested = pHotReload != nullptr;
         if ( bImportRequested )
         {
@@ -303,7 +303,7 @@ namespace sw::editor
 
     void ClipTrackEditModel::refreshImportedClip()
     {
-        const AssetHotReloadSubsystem* const pHotReload = _bSavedForImport == SW_TRUE ? editor::findSubsystem<AssetHotReloadSubsystem>() : nullptr;
+        const AssetHotReloadSubsystem* const pHotReload = _bSavedForImport == SW_TRUE ? editor::EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>() : nullptr;
         if ( pHotReload == nullptr || pHotReload->isImportBusy() )
             return; // 도는 동안은 클립 파일을 다시 쓰는 중이다
         // 임포트가 쓴 파일은 감시가 알린다 — 콘텐츠가 그대로인 동안은 클립을 다시 읽지 않는다.

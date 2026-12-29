@@ -24,7 +24,7 @@ namespace sw::editor
             /** @brief 거절을 알림 창에 띄웁니다. 셸 없는 호스트(테스트 · 명령줄 도구)에는 알림 창이 없다 — 로그만 남는다. */
             static void notifyRefused( const utf8* pTitle, string_view message )
             {
-                EditorNotificationSubsystem* const pNotification = editor::findSubsystem<EditorNotificationSubsystem>();
+                EditorNotificationSubsystem* const pNotification = editor::EditorSubsystem::findSubsystem<EditorNotificationSubsystem>();
                 if ( pNotification != nullptr )
                     pNotification->push( { pTitle, message, NotificationType::Warning } );
             }

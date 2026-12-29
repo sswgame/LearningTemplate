@@ -97,7 +97,7 @@ namespace sw::editor
 
     void EditorPanel::requestAnimationFrame()
     {
-        editor::getSubsystem<EditorRenderViewSubsystem>().requestAnimationFrame();
+        editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().requestAnimationFrame();
     }
 
     bool EditorPanel::allowsSceneEdits()

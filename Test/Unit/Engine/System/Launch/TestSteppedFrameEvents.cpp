@@ -65,11 +65,11 @@ SW_TEST_CASE( SteppedFrameEventsTest, EdgesAndElapsedTimeAreConsumedOncePerFrame
  */
 SW_TEST_CASE( SteppedFrameEventsTest, ClosedFrameDoesNotRunStepServicesAgain )
 {
-    AssetStreamingQueueSubsystem& queue = engine::getSubsystem<AssetStreamingQueueSubsystem>();
+    AssetStreamingQueueSubsystem& queue = engine::EngineScopeUtil::getSubsystem<AssetStreamingQueueSubsystem>();
     queue.update(); // 남은 완료가 프레임당 상한을 먼저 채우지 않게 비운다
 
     uint32       completionCount = 0;
-    Subscription handler         = engine::getSubsystem<GameTimeScaleSubsystem>().registerStepHandler( SW_DELEGATE_LAMBDA( GameStepHandlerDelegate, [&queue, &completionCount]()
+    Subscription handler         = engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().registerStepHandler( SW_DELEGATE_LAMBDA( GameStepHandlerDelegate, [&queue, &completionCount]()
     {
         const StreamingRequest request = queue.requestAssetData( "materials/default/default_material.material", Priority::Normal,
                                                                  SW_DELEGATE_LAMBDA( OnStreamingDataCompleteDelegate, [&completionCount]( string_view, bool, const vector<uint8>& )

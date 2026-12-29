@@ -304,7 +304,7 @@ namespace sw
                 // `isPointerInside()` 가 늘 false 다.
                 // `_bTrackingPointerLeave` 는 창 메시지 펌프(창을 만든 메인 스레드, `App::run` → `processMessages`)에서만 닿는다. 검사와 표시는 `exchange` 한 번이라
                 // 다른 스레드에서 와도 요청이 겹치지 않는다. 요청이 실패하면 표시를 되돌려 다음 이동에서 다시 요청한다.
-                SW_ASSERT( engine::isOnPoolWorker() == false );
+                SW_ASSERT( EngineThreadAccess::isOnPoolWorker() == false );
                 const HWND hTrackWnd = static_cast<HWND>( event.findWin32Window() );
                 if ( hTrackWnd != nullptr && _bTrackingPointerLeave.exchange( true ) == false )
                 {
@@ -532,7 +532,7 @@ namespace sw
 
     void InputSubsystem::disableWindowsAccessibilityShortcuts()
     {
-        SW_ASSERT( engine::isOnPoolWorker() == false ); // 검사 뒤 채우기 — 입력 설정은 메인 스레드 전용이다(`InputSubsystem` 의 다른 메서드와 같다)
+        SW_ASSERT( EngineThreadAccess::isOnPoolWorker() == false ); // 검사 뒤 채우기 — 입력 설정은 메인 스레드 전용이다(`InputSubsystem` 의 다른 메서드와 같다)
         if ( _bAccessibilityShortcutsDisabled == SW_TRUE )
             return;
         // 바꾸는 것은 dwFlags 뿐이다 — 끄기 전 dwFlags 만 적어 두고, 되돌릴 때 그 사이 사용자가 바꾼 다른 칸(필터 키 시간 …)은 그대로 둔다.
@@ -562,7 +562,7 @@ namespace sw
 
     void InputSubsystem::restoreWindowsAccessibilityShortcuts()
     {
-        SW_ASSERT( engine::isOnPoolWorker() == false ); // `disable…` 와 같은 칸을 쓴다(`shutdown` 이 부른다)
+        SW_ASSERT( EngineThreadAccess::isOnPoolWorker() == false ); // `disable…` 와 같은 칸을 쓴다(`shutdown` 이 부른다)
         if ( _bAccessibilityShortcutsDisabled == SW_FALSE )
             return;
         STICKYKEYS stickyKeys{ sizeof( STICKYKEYS ), 0 };

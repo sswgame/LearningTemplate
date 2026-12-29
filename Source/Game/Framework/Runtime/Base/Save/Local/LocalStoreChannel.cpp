@@ -56,7 +56,7 @@ namespace sw
 
     void LocalStoreChannel::linkLive()
     {
-        _pLiveList = game::findSubsystem<LocalStoreChannelList>();
+        _pLiveList = GameInstanceSubsystem::findSubsystem<LocalStoreChannelList>();
         if ( _pLiveList == nullptr )
             return; // 게임 서비스가 없다(테스트의 지역 채널) — 걸 목록이 없다
         _pNextLive = _pLiveList->_pFirst;
@@ -82,7 +82,7 @@ namespace sw
 
     bool LocalStoreChannel::isAnyChannelBusy()
     {
-        const LocalStoreChannelList* const pList = game::findSubsystem<LocalStoreChannelList>();
+        const LocalStoreChannelList* const pList = GameInstanceSubsystem::findSubsystem<LocalStoreChannelList>();
         for ( const LocalStoreChannel* pChannel = pList != nullptr ? pList->_pFirst : nullptr; pChannel != nullptr; pChannel = pChannel->_pNextLive )
         {
             if ( pChannel->isBusy() )

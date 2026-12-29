@@ -143,11 +143,11 @@ namespace sw
     {
         // PSO 를 만드는 스레드는 하나라(`MaterialPSOBuilder.h`) 그 안에서 셰이더를 처음 컴파일하면 변형들의 컴파일(한 건 수백 ms)이 한 줄로 선다 — 셰이더는 백그라운드 로드 워커가 나눠 얻고,
         // 만드는 쪽은 같은 요청에 합류해 남은 것만 기다린다(언리얼도 셰이더 컴파일 작업과 PSO 생성을 나눈다).
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return;
         vector<ShaderCompileDesc> shaders;
         RHIShaderRequest::appendGraphicsStages( _pDevice->getBackendType(), _pDevice->getCapabilities(), desc, shaders );
-        ShaderCacheSubsystem& shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
+        ShaderCacheSubsystem& shaderCache = engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>();
         for ( const ShaderCompileDesc& shader : shaders )
         {
             (void)shaderCache.request( shader ); // 결과는 캐시에 남는다 — 실패는 뒤의 PSO 생성이 경로와 함께 알린다
@@ -479,7 +479,7 @@ namespace sw
         // 빌더 스레드를 쓰지 않을 때: `-gv_psoAsync=0` 은 전부(옛 동작, A/B 측정), 그 밖(GL)은 프레임당 시간 예산(줄이 있으면 최소 하나)이다.
         // 예산은 `EngineConfig::_render`(Config/Engine/EngineConfig.json)가 정본이다 — 0 이면 로드의 범위 검사(Min 1)가 막는다.
         const bool   bBuildAll          = _frameSettings._bPSOAsync == SW_FALSE; // 결정적 실행은 캐시의 `FrameTimeBudget` 이 예산을 무제한으로 바꾼다
-        const uint32 budgetMicroseconds = bBuildAll ? 0u : engine::getSubsystem<EngineConfig>()._render._psoBuildBudgetMicroseconds;
+        const uint32 budgetMicroseconds = bBuildAll ? 0u : engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._psoBuildBudgetMicroseconds;
         (void)_pCache->pollMaterialPSOBuilds( _pDevice, getMaterialPSOBuildPlacement(), budgetMicroseconds );
     }
 

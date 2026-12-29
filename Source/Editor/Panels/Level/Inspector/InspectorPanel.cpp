@@ -38,7 +38,7 @@ namespace sw::editor
 
             static InspectorPanel* findInspectorPanel()
             {
-                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                const EditorPanelCollectionSubsystem* const pPanels = EditorSubsystem::findInEditorScope<EditorPanelCollectionSubsystem>();
                 return pPanels != nullptr ? pPanels->findPanel<InspectorPanel>() : nullptr;
             }
 

@@ -30,7 +30,7 @@ namespace
         static string_view getDefineName( string_view define ) { return define.substr( 0, define.find( '=' ) ); }
 
         /** @brief 기동이 읽어 둔 배포 표의 줄입니다. */
-        static const vector<RenderPassTypeInfo>& getTypes() { return RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._types; }
+        static const vector<RenderPassTypeInfo>& getTypes() { return RenderPassTypeTable::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._types; }
 
         /** @brief 줄 글 @p types(`<_types>` 의 안쪽)로 표를 읽습니다. 읽기 · 표 검사 · 읽은 뒤 단계가 모두 받으면 true 입니다. */
         static bool loadTable( string_view types, RenderPassTypeTable& outTable )
@@ -330,7 +330,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, TypeAddedInDataNeedsNoCode )
     SW_EXPECT_TRUE( pAdded->getInputContract().isRequired( EngineTextureRole::SourceColor ) );
     SW_EXPECT_FALSE( pAdded->getInputContract().hasRole( EngineTextureRole::SceneDepth ) );
     SW_EXPECT_EQUAL( 1u, pAdded->getColorTargetCount() );
-    const EngineDefaultAssets& assets = engine::getSubsystem<EngineDefaultAssets>();
+    const EngineDefaultAssets& assets = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
     SW_EXPECT_TRUE( pAdded->findDefaultShader( assets ) == &assets._shaderTonemap ); // 줄이 적은 이름이 그 칸을 가리킨다
     SW_EXPECT_TRUE( table.tryGet( "Tonemap" ) == nullptr );                          // 읽은 표에는 적은 줄만 있다(내장 줄이 없다)
     // 코드가 종류 이름으로 가르던 일도 줄이 고른다 — 새 이름이 톤맵 자리가 되고 파이프라인 규칙을 받는다
@@ -457,7 +457,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, PassAndViewModeDefinesAreReadByTheirShader
 SW_TEST_CASE( RenderPassTypeInfoTest, PipelinePassDefinesAreReadBySomeShader )
 {
     using Internal                  = RenderPassTypeInfoTestInternal;
-    const AbsolutePath& contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+    const AbsolutePath& contentRoot = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath();
     vector<string>      shaderTexts;
     for ( const utf8* pExtension : { ".hlsl", ".hlsli" } )
     {
@@ -630,7 +630,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, MaterialTagsNeverReachTheShader )
     SW_EXPECT_TRUE( RenderPassTypeInfo::find( "MeshOutline" ).getDefaultMaterialFilter().shouldDraw( &taggedList ) );
     SW_EXPECT_FALSE( RenderPassTypeInfo::find( "MeshOutline" ).getDefaultMaterialFilter().shouldDraw( &plains ) );
 
-    const AbsolutePath& contentRoot     = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+    const AbsolutePath& contentRoot     = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath();
     uint32              shaderFileCount = 0;
     for ( const utf8* pExtension : { ".hlsl", ".hlsli" } )
     {

@@ -34,14 +34,14 @@ namespace sw
     template <typename TCommand>
     PhysicsCommandSlot<TCommand>::PhysicsCommandSlot( PhysicsComponent* pOwner )
         : _pPage{ nullptr }
-        , _slot{ engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<TCommand>().allocateSlot( pOwner, _pPage ) } // 할당이 앞에 선언한 `_pPage` 도 채운다
+        , _slot{ engine::EngineScopeUtil::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<TCommand>().allocateSlot( pOwner, _pPage ) } // 할당이 앞에 선언한 `_pPage` 도 채운다
     {
     }
 
     template <typename TCommand>
     PhysicsCommandSlot<TCommand>::~PhysicsCommandSlot()
     {
-        engine::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<TCommand>().freeSlot( _slot );
+        engine::EngineScopeUtil::getSubsystem<PhysicsPoseStorageSubsystem>().getCommandPool<TCommand>().freeSlot( _slot );
     }
 
     // 입력 종류는 `getCommandPool` 이 받는 셋뿐이다.

@@ -67,7 +67,7 @@ namespace sw
         : Component{ owner }
         , _pTransformPage{ nullptr }
         // 값(로컬 TRS · 월드 행렬 · LWC)은 저장소의 칸에 있다. 칸은 항등 로컬 · 항등 월드로 채워져 나온다. 할당이 앞에 선언한 `_pTransformPage` 도 채운다.
-        , _transformSlot{ engine::getSubsystem<SceneTransformStorageSubsystem>().allocateSlot( this, _pTransformPage ) }
+        , _transformSlot{ engine::EngineScopeUtil::getSubsystem<SceneTransformStorageSubsystem>().allocateSlot( this, _pTransformPage ) }
         , _dirtyRootIndex{ kNotInList }
         , _pManager{ nullptr }
         , _pParent{ nullptr }
@@ -119,7 +119,7 @@ namespace sw
             }
         }
         detachFromParentImmediate();
-        engine::getSubsystem<SceneTransformStorageSubsystem>().freeSlot( _transformSlot );
+        engine::EngineScopeUtil::getSubsystem<SceneTransformStorageSubsystem>().freeSlot( _transformSlot );
         _pTransformPage = nullptr;
         _transformSlot  = SceneTransformStorageSubsystem::Pool::kInvalidSlot;
     }

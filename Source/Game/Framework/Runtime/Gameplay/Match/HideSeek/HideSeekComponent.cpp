@@ -282,7 +282,7 @@ namespace sw
 
     void HideSeekComponent::saveUserMap( GameObjectManager& manager )
     {
-        LocalStoreSubsystem* const pStore = game::findSubsystem<LocalStoreSubsystem>();
+        LocalStoreSubsystem* const pStore = GameInstanceSubsystem::findSubsystem<LocalStoreSubsystem>();
         const optional<float3>     origin = getOwner().findWorldPosition();
         if ( pStore == nullptr || origin.has_value() == false )
         {
@@ -313,7 +313,7 @@ namespace sw
 
     void HideSeekComponent::loadUserMap()
     {
-        LocalStoreSubsystem* const pStore = game::findSubsystem<LocalStoreSubsystem>();
+        LocalStoreSubsystem* const pStore = GameInstanceSubsystem::findSubsystem<LocalStoreSubsystem>();
         if ( pStore == nullptr )
         {
             SW_LOG_WARNING_ID( "HideSeek.UserMapNoStoreToRead", "Hide and seek '%#': no local store - the user map is not loaded", getOwner().getName().c_str() );

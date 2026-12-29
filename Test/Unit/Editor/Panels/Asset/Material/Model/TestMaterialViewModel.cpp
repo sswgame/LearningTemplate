@@ -43,7 +43,7 @@ SW_TEST_CASE( MaterialViewModelTest, CommitNameNotifiesOnceWithItsName )
 /** @brief [MaterialViewModelTest] 미리보기 도형을 바꾸면 놓인 대상이 바로 바뀌고, 씬이 없을 때 고른 도형은 다음에 여는 씬이 쓴다 */
 SW_TEST_CASE( MaterialViewModelTest, PreviewModelAppliesNowAndToTheNextScene )
 {
-    SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
+    SceneSubsystem* pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
     SW_REQUIRE_NOT_NULL( pSceneManager );
     const auto findMeshID = []( const Scene& scene ) -> string
     {

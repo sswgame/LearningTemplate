@@ -134,7 +134,7 @@ SW_TEST_CASE( ImportConfigReadTest, EveryCommittedTextureSourceDeclaresAType )
         SW_REQUIRE_TRUE( sw::FileUtil::collectFiles( sw::AssetPaths::joinContentPath( contentRoot, domain ), "", domainFiles, sw::ScanDepth::Recursive ) );
         files.insert( files.end(), domainFiles.begin(), domainFiles.end() );
     }
-    const sw::AssetIdentityRules& rules = sw::engine::getSubsystem<sw::EngineDefaultAssetsSubsystem>().getIdentityRules();
+    const sw::AssetIdentityRules& rules = sw::engine::EngineScopeUtil::getSubsystem<sw::EngineDefaultAssetsSubsystem>().getIdentityRules();
     uint32                        count{ 0 };
     for ( const sw::AbsolutePath& path : files )
     {

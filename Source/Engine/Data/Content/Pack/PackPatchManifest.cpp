@@ -425,7 +425,7 @@ namespace sw
             return nullopt;
         }
         // 제공자는 GameFramework 가 프로세스 범위에 공개한 모듈 서브시스템이다 — 범위를 올라가며 인터페이스 타입으로 찾는다.
-        INetSecurityProvider* pProvider = engine::findSubsystem<INetSecurityProvider>();
+        INetSecurityProvider* pProvider = engine::EngineScopeUtil::findSubsystem<INetSecurityProvider>();
         if ( pProvider == nullptr )
         {
             SW_LOG_ERROR_ID( "PackPatchTrust.PackPatchSignaturesRequired", "Pack patch signatures are required (the engine config holds a public key) but no INetSecurityProvider is published - the GameFramework module was not loaded before the packs were mounted" );

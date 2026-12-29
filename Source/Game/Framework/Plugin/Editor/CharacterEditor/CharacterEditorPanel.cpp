@@ -155,7 +155,7 @@ namespace sw::editor
             /** @brief 열린 Character Editor 가 요청한 썸네일 캡처를 아직 거두지 않았으면 진행 중입니다(캡처 뒤 저장소 쓰기는 `LocalStoreRequests` 가 본다). */
             [[nodiscard]] static AutomationReadiness readThumbnailCapture()
             {
-                const EditorPanelCollectionSubsystem* pManager = findInEditorScope<EditorPanelCollectionSubsystem>();
+                const EditorPanelCollectionSubsystem* pManager = EditorSubsystem::findInEditorScope<EditorPanelCollectionSubsystem>();
                 const CharacterEditorPanel*           pPanel   = pManager != nullptr ? pManager->findPanel<CharacterEditorPanel>() : nullptr;
                 if ( pPanel == nullptr )
                     return AutomationReadiness::notApplicable();

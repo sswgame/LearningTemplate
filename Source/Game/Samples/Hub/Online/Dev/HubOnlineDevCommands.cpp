@@ -215,7 +215,7 @@ namespace sw
                 const optional<KickReason> reason      = bIndexRead ? tryParseEnum<KickReason>( arguments[1] ) : nullopt;
                 if ( reason.has_value() == false )
                     return DevCommandFailure::invalidArguments();
-                HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+                HubOnlineFlow* const pFlow = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();
                 if ( pFlow == nullptr )
                     return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
                 if ( pFlow->requestSessionKick( memberIndex, *reason ) == false )
@@ -226,7 +226,7 @@ namespace sw
             template <auto Getter>
             [[nodiscard]] static bool readSessionKick( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+                const HubOnlineFlow* const pFlow = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();
                 if ( pFlow == nullptr )
                     return false;
                 outValue = static_cast<float64>( ( pFlow->getSessionKick().*Getter )() );
@@ -236,7 +236,7 @@ namespace sw
             /** @brief 마지막으로 받은 첫 제재의 이의 신청 수입니다. 제재를 받은 적이 없으면 값이 없습니다. */
             [[nodiscard]] static bool readAppealCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+                const HubOnlineFlow* const pFlow = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();
                 if ( pFlow == nullptr || pFlow->getSanctions().empty() )
                     return false;
                 outValue = static_cast<float64>( pFlow->getSanctions().front()._appealCount );
@@ -308,7 +308,7 @@ namespace sw
 
             [[nodiscard]] static bool readTopKillsScore( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+                const HubOnlineFlow* const pFlow = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();
                 if ( pFlow == nullptr || pFlow->getTopKills().empty() )
                     return false;
                 outValue = static_cast<float64>( pFlow->getTopKills().front()._score );
@@ -328,7 +328,7 @@ namespace sw
             template <auto TGetter>
             [[nodiscard]] static bool readGuild( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+                const HubOnlineFlow* const pFlow = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();
                 if ( pFlow == nullptr )
                     return false;
                 outValue = static_cast<float64>( ( pFlow->getGuildModel().*TGetter )() );

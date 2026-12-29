@@ -139,7 +139,7 @@ SW_TEST_CASE( EditorPreviewViewportTest, FramesSmallAndHugeSubjects )
 /** @brief [EditorPreviewViewportTest] 그린 타깃을 넘기면 뷰포트는 새 타깃을 쓰고 그린 수를 처음부터 셉니다. 연 적이 없으면 넘길 타깃이 없습니다. */
 SW_TEST_CASE( EditorPreviewViewportTest, TakenRenderTargetIsReplaced )
 {
-    SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
+    SW_REQUIRE_NOT_NULL( editor::EditorSubsystem::findEditorScope() );
     EditorPreviewViewport viewport;
     SW_EXPECT_EQUAL( viewport.takeRenderTarget(), 0u );
     SW_REQUIRE_TRUE( viewport.initialize( "TakenTarget", ScenePreviewPolicy{}, EditorPreviewEnvironment{} ) );
@@ -155,7 +155,7 @@ SW_TEST_CASE( EditorPreviewViewportTest, TakenRenderTargetIsReplaced )
 SW_TEST_CASE( EditorPreviewViewportTest, EnvironmentSkyStaysUnique )
 {
     using Internal = EditorPreviewViewportTestInternal;
-    SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
+    SW_REQUIRE_NOT_NULL( editor::EditorSubsystem::findEditorScope() );
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sky.prefab.xml" ),
                                           "<Prefab formatVersion=\"0\" name=\"Sky\"><GameObject _schemaVersion=\"0\" _name=\"Sky\" _bActive=\"true\"><_components>"

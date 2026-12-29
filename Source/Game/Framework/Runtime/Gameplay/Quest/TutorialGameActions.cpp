@@ -45,7 +45,7 @@ namespace sw
             const GameObject* const pTarget = context._world.find<ActionTargetContextKey>();
             if ( params._text.empty() || pTarget == nullptr )
                 return ActionResult::Failed;
-            const UserSettingsSubsystem* pSettings = game::findSubsystem<UserSettingsSubsystem>();
+            const UserSettingsSubsystem* pSettings = GameInstanceSubsystem::findSubsystem<UserSettingsSubsystem>();
             if ( pSettings != nullptr )
             {
                 const optional<UserSettingKey<bool>> showTutorialsKey = pSettings->resolveKey<bool>( hashed_string( kShowTutorialsSetting ) );

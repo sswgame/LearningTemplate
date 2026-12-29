@@ -56,8 +56,8 @@ namespace sw
 
     bool AchievementScreenComponent::openAchievements()
     {
-        UISubsystem* const                pUI    = game::findSubsystem<UISubsystem>();
-        const PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        UISubsystem* const                pUI    = GameInstanceSubsystem::findSubsystem<UISubsystem>();
+        const PlayerStatsSubsystem* const pStats = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
         const bool                        bReady = pUI != nullptr && pStats != nullptr && pStats->isActive();
         if ( bReady == false || isScreenOpen() )
             return false;
@@ -68,7 +68,7 @@ namespace sw
     void AchievementScreenComponent::populateRows( vector<PanelRow>& outRows )
     {
         outRows.clear();
-        const PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        const PlayerStatsSubsystem* const pStats = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
         if ( pStats == nullptr || pStats->isActive() == false )
             return;
         const AchievementTracker&               tracker      = pStats->requireAchievements();

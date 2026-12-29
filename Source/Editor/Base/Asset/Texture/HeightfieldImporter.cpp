@@ -200,7 +200,7 @@ namespace sw::editor
     bool HeightfieldImporter::isSourceHeightfield( string_view path )
     {
         using Internal = HeightfieldImporterInternal;
-        if ( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( kImportFolder, path ) == false )
+        if ( ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( kImportFolder, path ) == false )
             return false;
         const string stem{ PathUtil::removeExtension( path ) };
         return StringUtil::endsWith( stem, Internal::kHoleSuffix, TextCase::IgnoreCase ) == false && StringUtil::endsWith( stem, Internal::kSplatSuffix, TextCase::IgnoreCase ) == false &&
@@ -261,7 +261,7 @@ namespace sw::editor
 
     bool HeightfieldImporter::isRawHeightfieldPath( string_view path )
     {
-        return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
+        return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
     }
 
     void HeightfieldImporter::importChangedSources( AssetSourceBatch& batch )
@@ -354,6 +354,6 @@ namespace sw::editor
     AssetImportSummary HeightfieldImporter::importAllHeightfields( const AbsolutePath& contentRoot, WriteMode mode )
     {
         const HeightfieldSourceImporter importer;
-        return AssetImportPipeline::importAll( contentRoot, importer, mode, editor::findSubsystem<TaskSubsystem>() ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+        return AssetImportPipeline::importAll( contentRoot, importer, mode, editor::EditorSubsystem::findSubsystem<TaskSubsystem>() ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
     }
 } // namespace sw::editor

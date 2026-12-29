@@ -59,7 +59,7 @@ namespace sw
     {
         using Internal       = LightCookieAtlasInternal;
         _bHasCookies         = SW_FALSE;
-        TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );
+        TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
         if ( pDevice == nullptr || pCache == nullptr )
             return;
         for ( Entry& entry : _entries )

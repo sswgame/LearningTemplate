@@ -22,14 +22,14 @@ namespace sw
 
     void PathTextureSet::request( const hashed_string& path )
     {
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return;
         (void)getOrCreateEntry( path );
     }
 
     const Texture2D* PathTextureSet::requestReady( const DataPath& path, const utf8* pType )
     {
-        if ( path.isSet() == false || engine::isEveryEngineSubsystemBound() == false )
+        if ( path.isSet() == false || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return nullptr;
         // 이미 청한 경로는 글로 찾는다 — 해시 · 이름 표 잠금(`hashed_string` 만들기)은 처음 보는 경로에서만 치른다.
         const optional<size_t> index  = findIndexByText( path.get() );
@@ -139,7 +139,7 @@ namespace sw
         // 렌더 스레드가 디스크를 기다리지 않게 워커가 읽는다 — 다 읽기 전 프레임은 그 텍스처를 쓰는 그리기를 뺀다.
         Entry& added = _entries.emplace_back();
         added._path  = path;
-        added._load  = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( path.view(), TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
+        added._load  = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( path.view(), TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
         added._bUsed = SW_TRUE;
         addToHashIndex( _entries.size() - 1 );
         return added;

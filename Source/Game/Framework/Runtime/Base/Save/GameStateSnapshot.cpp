@@ -190,7 +190,7 @@ namespace sw
             }
 
             /** @brief 지금 실행의 콘텐츠 구성(`IContentConfiguration`)입니다. 걸린 것이 없으면 nullptr(구성 없음)입니다. */
-            static const IContentConfiguration* findContent() { return game::findSubsystem<IContentConfiguration>(); }
+            static const IContentConfiguration* findContent() { return GameInstanceSubsystem::findSubsystem<IContentConfiguration>(); }
 
             /**
              * @brief 세이브 머리의 콘텐츠 구성 글 @p savedText 를 지금 구성으로 읽어도 되는지 봅니다. 아니면 까닭을 오류로 남기고 false 입니다.
@@ -692,7 +692,7 @@ namespace sw
             const bool   bActiveScene = pActiveScene != nullptr && pActiveScene->getObjectManager() == pLiveManager;
             // 씬이 활성이 된 자리(`SceneSubsystem::onSceneActivated`)에서 부른 복원은 그 씬이 시작하기 앞이다 — 비운 매니저를 여기서 시작시켜 되살린 컴포넌트가 아래 시작 줄에 서게 한다.
             // 문서 내용은 시작한 적 없이 지워졌다. 씬 매니저가 뒤에 시작시키면 파생 몸이 읽은 상태(`GameObjectManager::dispatchPendingBeginPlay`)를 받지 못한다.
-            const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+            const SceneSubsystem* const pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
             const bool                  bStartEmptied = bActiveScene && pSceneManager != nullptr && pSceneManager->isWorldPlaying() && pLiveManager->hasBegunPlay() == false;
             if ( bStartEmptied )
                 pLiveManager->beginPlay();

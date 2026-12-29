@@ -25,7 +25,7 @@ namespace sw::editor
         {
             static ShaderRecompiler* findShaderRecompiler()
             {
-                const ShaderHotReloadSubsystem* const pShaderHotReload = findSubsystem<ShaderHotReloadSubsystem>();
+                const ShaderHotReloadSubsystem* const pShaderHotReload = EditorSubsystem::findSubsystem<ShaderHotReloadSubsystem>();
                 return pShaderHotReload != nullptr ? pShaderHotReload->findShaderRecompiler() : nullptr;
             }
 
@@ -34,9 +34,9 @@ namespace sw::editor
             {
                 EditorBakeSubsystem* pSession = nullptr;
                 if ( type == EditorProbeBakeType::Light )
-                    pSession = findSubsystem<EditorLightProbeBakeSubsystem>();
+                    pSession = EditorSubsystem::findSubsystem<EditorLightProbeBakeSubsystem>();
                 else
-                    pSession = findSubsystem<EditorReflectionProbeBakeSubsystem>();
+                    pSession = EditorSubsystem::findSubsystem<EditorReflectionProbeBakeSubsystem>();
                 return pSession != nullptr && pSession->isRunning() ? pSession : nullptr;
             }
 
@@ -53,7 +53,7 @@ namespace sw::editor
     bool EditorStatusViewModel::gatherAssetImport( EditorAssetImportStatus& outStatus )
     {
         // 상태줄은 에디터 범위가 활성일 때만 그려지고 AssetHotReloadSubsystem 는 그 범위의 서브시스템이다 — 없으면 버그.
-        const AssetHotReloadSubsystem& hotReload = getSubsystem<AssetHotReloadSubsystem>();
+        const AssetHotReloadSubsystem& hotReload = EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>();
         if ( hotReload.isImportBusy() == false )
             return false;
         outStatus._runningCount = static_cast<uint32>( hotReload.getRunningImportCount() );
@@ -64,8 +64,8 @@ namespace sw::editor
     const vector<EditorAssetOverwriteRow>& EditorStatusViewModel::gatherAssetOverwrite()
     {
         // 확인 창이 떠 있는 동안 프레임마다 불린다 — 질문 목록이 바뀐 때(더하기 · 답)만 줄의 글을 다시 짓는다.
-        const AssetHotReloadSubsystem& hotReload = getSubsystem<AssetHotReloadSubsystem>();
-        EditorStatusCache&             cache     = getSubsystem<EditorMainFrameSubsystem>().getStatusCache();
+        const AssetHotReloadSubsystem& hotReload = EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>();
+        EditorStatusCache&             cache     = EditorSubsystem::getSubsystem<EditorMainFrameSubsystem>().getStatusCache();
         if ( cache._overwriteGeneration == hotReload.getOverwriteQuestionGeneration() )
             return cache._overwriteRows;
         cache._overwriteGeneration = hotReload.getOverwriteQuestionGeneration();
@@ -82,7 +82,7 @@ namespace sw::editor
 
     void EditorStatusViewModel::answerAssetOverwrite( bool bOverwrite )
     {
-        getSubsystem<AssetHotReloadSubsystem>().answerOverwrite( bOverwrite );
+        EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>().answerOverwrite( bOverwrite );
     }
 
     bool EditorStatusViewModel::gatherProbeBake( EditorProbeBakeType type, EditorProbeBakeStatus& outStatus )
@@ -117,17 +117,17 @@ namespace sw::editor
 
     void EditorStatusViewModel::dismissNotification( string_view key )
     {
-        getSubsystem<EditorNotificationSubsystem>().dismiss( key );
+        EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().dismiss( key );
     }
 
     void EditorStatusViewModel::syncShaderReloadNotifications()
     {
         using Internal                            = EditorStatusViewModelInternal;
         const ShaderRecompiler* const pRecompiler = Internal::findShaderRecompiler();
-        if ( pRecompiler == nullptr || getSubsystem<CommandLine>().isAutomatedRun() )
+        if ( pRecompiler == nullptr || EditorSubsystem::getSubsystem<CommandLine>().isAutomatedRun() )
             return;
         // 목록은 묶음 끝과, 묶음 뒤 렌더 스레드에서 PSO 를 다시 만들지 못해 앞의 PSO 로 되돌렸을 때 바뀐다 — 묶음 수만 보면 뒤의 것을 놓친다.
-        EditorStatusCache& cache         = getSubsystem<EditorMainFrameSubsystem>().getStatusCache();
+        EditorStatusCache& cache         = EditorSubsystem::getSubsystem<EditorMainFrameSubsystem>().getStatusCache();
         const uint32       failureSerial = pRecompiler->getFailureSerial();
         if ( failureSerial == cache._seenShaderFailureSerial )
             return;
@@ -135,7 +135,7 @@ namespace sw::editor
 
         // 묶음은 이 실행에서 컴파일한 셰이더를 모두 돈다. 이번 실패 목록에 없는 파일은 고쳐졌으니 그 알림을 닫는다.
         const vector<ShaderReloadFailure> failures      = pRecompiler->copyLastFailures();
-        EditorNotificationSubsystem&      notifications = getSubsystem<EditorNotificationSubsystem>();
+        EditorNotificationSubsystem&      notifications = EditorSubsystem::getSubsystem<EditorNotificationSubsystem>();
         for ( const string& shownPath : cache._shownShaderPaths )
         {
             bool bStillFailing = false;

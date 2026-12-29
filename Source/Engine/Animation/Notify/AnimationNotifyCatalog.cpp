@@ -80,7 +80,7 @@ namespace sw
             static constexpr float32 kMaxBladeSampleCount      = 16.0f;
 
             /** @brief 공유 캐시의 로더 — 엔진 기본 처리기 레지스트리로 읽습니다. */
-            [[nodiscard]] static bool loadNotifyTable( const AssetID& assetID, AnimationNotifyCatalog& outTable ) { return outTable.loadFromAsset( assetID, sw::engine::getSubsystem<AnimationNotifyHandlerRegistrySubsystem>() ); }
+            [[nodiscard]] static bool loadNotifyTable( const AssetID& assetID, AnimationNotifyCatalog& outTable ) { return outTable.loadFromAsset( assetID, sw::engine::EngineScopeUtil::getSubsystem<AnimationNotifyHandlerRegistrySubsystem>() ); }
 
             /** @brief 처리기 인자 선언에서 이름의 것을 찾습니다. */
             static const AnimationNotifyParamDesc* findParamDef( vector_reference<const AnimationNotifyParamDesc> defs, const utf8* pName )
@@ -199,7 +199,7 @@ namespace sw
             static ISoundPlayer* findSoundPlayer( const AnimationNotifyContext& context )
             {
                 GameObjectManager* pManager = context._owner.getMutableManager();
-                return pManager != nullptr ? findSubsystemFrom<ISoundPlayer>( pManager->getSceneEngineSubsystems()._pEngineSubsystems ) : nullptr;
+                return pManager != nullptr ? ISubsystemLocator::findSubsystemFrom<ISoundPlayer>( pManager->getSceneEngineSubsystems()._pEngineSubsystems ) : nullptr;
             }
 
             /** @class PlaySoundHandler @brief 소켓 위치에서 소리를 냅니다(현재 오디오는 위치를 받지 않으므로, 위치는 기록에만 남깁니다). */

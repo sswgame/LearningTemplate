@@ -182,7 +182,7 @@ namespace sw
                 }
             };
             PrepareJob job{ resources.data() };
-            engine::parallelFor( static_cast<uint32>( resources.size() ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &PrepareJob::runRange, &job ) );
+            EngineThreadAccess::parallelFor( static_cast<uint32>( resources.size() ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &PrepareJob::runRange, &job ) );
         }
         // 2) GPU 생성은 디바이스를 쓰는 이 스레드에서 차례로 한다. 어느 리소스인지는 리소스가 자기 로그로 남기고, 여기서는 실패 수를 세어 부른 쪽이 교체를 멈추게 한다.
         uint32 failedCount = 0;

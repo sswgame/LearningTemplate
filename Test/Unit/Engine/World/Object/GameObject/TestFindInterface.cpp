@@ -158,7 +158,7 @@ SW_TEST_CASE( FindInterfaceTest, RegistryListsInterfacePortsWithoutManualAdd )
 SW_TEST_CASE( FindInterfaceTest, ExportingTheSameInterfaceTwiceIsReported )
 {
     const test::ScopedTestModule scopedModule( "TestInterfaceTable" );
-    TypeRegistry&                registry = engine::getSubsystem<TypeRegistry>();
+    TypeRegistry&                registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
 
     TypeInfo base;
     base._name               = hashed_string( "InterfaceBase" );

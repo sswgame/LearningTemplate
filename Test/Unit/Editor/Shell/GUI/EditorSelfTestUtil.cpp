@@ -40,7 +40,7 @@ namespace sw::editor
     void EditorSelfTestUtil::destroyProbeObject( uint64 objectID )
     {
         GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
-        editor::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
         GameObject* pObject = ( pManager != nullptr ) ? pManager->findGameObjectByID( objectID ) : nullptr;
         if ( pObject != nullptr )
             pManager->destroyGameObject( pObject );

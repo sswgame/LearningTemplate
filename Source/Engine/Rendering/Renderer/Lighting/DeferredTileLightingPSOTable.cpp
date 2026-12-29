@@ -26,7 +26,7 @@ namespace sw
         const bool                 bCapable = pLighting != nullptr && device.getCapabilities()._bGPUCulling != SW_FALSE;
         if ( bCapable == false || psoManager.getCache().tryGetDesc( psoManager.getPassPSO( *pLighting ), lightingDesc ) == false )
             return;
-        const EngineDefaultAssets&   engineDefaultAssets = engine::getSubsystem<EngineDefaultAssets>();
+        const EngineDefaultAssets&   engineDefaultAssets = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
         vector<RHIPipelineStateDesc> descs( kDeferredTileClassCount, lightingDesc );
         for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
         {

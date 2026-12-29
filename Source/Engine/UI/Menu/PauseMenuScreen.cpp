@@ -53,7 +53,7 @@ namespace sw
                 continue;
             if ( getUISubsystem() == nullptr )
                 return false; // 화면 스택 밖의 화면이다 — 화면 디스패치가 경고한다
-            UIGlobalCommandRegistrySubsystem& commands = engine::getSubsystem<UIGlobalCommandRegistrySubsystem>();
+            UIGlobalCommandRegistrySubsystem& commands = engine::EngineScopeUtil::getSubsystem<UIGlobalCommandRegistrySubsystem>();
             if ( commands.hasCommand( command ) == false )
                 return false; // 처리하는 쪽이 없다 — 화면 디스패치가 경고한다
             close();
@@ -67,7 +67,7 @@ namespace sw
         UIScreen::onTick( deltaSeconds );
         if ( getUISubsystem() == nullptr )
             return;
-        const UIGlobalCommandRegistrySubsystem& commands = engine::getSubsystem<UIGlobalCommandRegistrySubsystem>();
+        const UIGlobalCommandRegistrySubsystem& commands = engine::EngineScopeUtil::getSubsystem<UIGlobalCommandRegistrySubsystem>();
         for ( const hashed_string& sessionCommand : PauseMenuScreenInternal::getSessionCommands() )
         {
             commands.updateCommandButtonVisibility( getTree(), sessionCommand );

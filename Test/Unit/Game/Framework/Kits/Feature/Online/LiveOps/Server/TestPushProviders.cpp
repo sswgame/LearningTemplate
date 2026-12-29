@@ -71,7 +71,7 @@ namespace
         ManualClock                 _clock{ MonotonicMilliseconds{ 0 } };
         HTTPServer                  _server{ _clock };
         HTTPClient                  _client{ _clock };
-        INetSecurityProvider&       _security{ game::getSubsystem<INetSecurityProvider>() };
+        INetSecurityProvider&       _security{ GameInstanceSubsystem::getSubsystem<INetSecurityProvider>() };
         unique_ptr<FCMPushProvider> _pProvider{};
         vector<string>              _sendPaths{};
         vector<string>              _authorizations{};
@@ -339,7 +339,7 @@ SW_TEST_CASE( APNSPushProviderTest, LocalFailuresNeverReachTheNetwork )
     settings._teamID          = "team";
     settings._topic           = "com.x.game";
     settings._tokenRefreshMin = sw::Duration::fromSeconds( 1200 );
-    APNSPushProvider provider( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), nullptr ); // 닿으면 null 역참조로 드러난다
+    APNSPushProvider provider( std::move( settings ), &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), nullptr ); // 닿으면 null 역참조로 드러난다
     SW_EXPECT_FALSE( provider.supportsTopics() );
 
     vector<PushDeliveryResult> results;

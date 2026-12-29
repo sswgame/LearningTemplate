@@ -69,7 +69,7 @@ namespace sw::editor
         template <auto TField>
         [[nodiscard]] static bool tryGetWatchValue( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+            const EditorPanelCollectionSubsystem* const pPanels = EditorSubsystem::findInEditorScope<EditorPanelCollectionSubsystem>();
             const AudioMixerPanel* const                pPanel  = pPanels != nullptr ? pPanels->findPanel<AudioMixerPanel>() : nullptr;
             if ( pPanel == nullptr )
                 return false;

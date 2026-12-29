@@ -162,7 +162,7 @@ namespace sw
         const string sourceName = sourceNameBuilder.toString();
         if ( pProfile == nullptr )
             SW_LOG_ERROR_ID( "Zone.ProfileMissing", "%#: zone profile could not be read", sourceName );
-        else if ( pZone->_compiled.compile( *pProfile, sourceName, game::findSubsystem<const AbilityCatalog>() ) )
+        else if ( pZone->_compiled.compile( *pProfile, sourceName, GameInstanceSubsystem::findSubsystem<const AbilityCatalog>() ) )
             pZone->_bValid = SW_TRUE;
         GameObjectManager* const pManager = findMutableManager();
         if ( pZone->_bValid == SW_TRUE && pManager != nullptr )

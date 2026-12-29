@@ -89,7 +89,7 @@ namespace sw
         if ( _pTransport == nullptr )
             return unexpected( Error{ ErrorType::InvalidArgument, "this platform has no stream transport" } );
         // 서버의 서비스 스트림은 늘 TLS 1.3 이다 — 평문으로 붙으면 핸드셰이크가 닫힌다.
-        expected<unique_ptr<ITLSContext>> tlsContext = NetSecurity::createClientTLSContext( game::getSubsystem<INetSecurityProvider>(), request._tlsTrustFile, "" );
+        expected<unique_ptr<ITLSContext>> tlsContext = NetSecurity::createClientTLSContext( GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), request._tlsTrustFile, "" );
         if ( tlsContext.has_value() == false )
             return fail( tlsContext.error() );
         _tlsContext = std::move( *tlsContext );

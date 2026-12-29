@@ -206,7 +206,7 @@ namespace sw
     Material::~Material()
     {
         // 색 공간 알림을 기다리던 중이면 지켜보기에서 먼저 뺀다. 다른 스레드의 묻기가 아래에서 놓는 텍스처를 읽지 않는다(`MaterialInstance` 소멸자와 같다).
-        MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
+        MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
         if ( pCache != nullptr )
             pCache->getCompletionWatch().untrack( this );
         if ( _pRHIDevice != nullptr )
@@ -270,7 +270,7 @@ namespace sw
 
     bool Material::resolveTextureAssets( IRHIDevice* pRHI )
     {
-        if ( pRHI == nullptr || engine::isEveryEngineSubsystemBound() == false )
+        if ( pRHI == nullptr || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return true; // 엔진 서비스 없이 도는 도구 · 테스트는 텍스처를 풀지 않는다(텍스처 캐시가 없다)
         // 빌린 장치는 빌리는 이 자리에서 적는다. 늦은 색 공간 알림의 표지 다시 담기(`syncTextureDisplaySignals`)와 인스턴스 덮어쓰기(`findRHIDevice`)가 이 값을 본다.
         _pRHIDevice = pRHI;
@@ -281,7 +281,7 @@ namespace sw
         // 서수는 텍스처 프로퍼티의 차례(빈 칸 포함)로 고정한다 — 에뮬 셰이더 변형이 그 수만큼만 칸을 읽고(MATERIAL_TEXTURE_COUNT),
         // 인스턴스가 빈 칸을 덮어써도 같은 서수다(언리얼 머티리얼의 텍스처 매개변수가 컴파일 때 칸을 받는 것과 같다).
         const bool    bNativeBindless = pRHI->supportsNativeBindlessSampling();
-        TextureCache& textures        = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+        TextureCache& textures        = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
         uint32        nextOrdinal     = 0;
         auto          slotAt          = [this]( uint32 ordinal ) -> TextureSlot&
         {
@@ -323,7 +323,7 @@ namespace sw
                 // 시작 전에 실패했거나(경로 · 디바이스 없음) 번호를 예약하지 못했다 — 마젠타 체커를 빌린다. 흰색이면 화면에서 빠진 것을 알 수 없다(Shipping 도 같다).
                 SW_LOG_ERROR_ID( "Material.MaterialTextureCouldNot", "Material '%#': texture '%#' for '%#' has no bindless index (%#) — sampling the missing-texture checker.", _desc._name.c_str(),
                                  prop._assetPath.c_str(), prop._name.c_str(), load.hasFailed() ? load.getError().c_str() : "no index was reserved" );
-                borrowedPath              = engine::getSubsystem<EngineDefaultAssets>()._missingTexture.get();
+                borrowedPath              = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._missingTexture.get();
                 const Texture2D* pStandIn = textures.acquire( borrowedPath );
                 if ( pStandIn == nullptr )
                 {
@@ -342,7 +342,7 @@ namespace sw
             slotAt( ordinal ) = TextureSlot{ propName, srv, prop._assetPath, std::move( load ), std::move( borrowedPath ), AssetIndex::toCacheKey( prop._assetPath ) };
             setTextureParameter( propName, Texture2D::getMaterialTextureIndex( *pRHI, srv, ordinal, pLoadedTexture ) );
         }
-        MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
+        MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
         if ( _bAwaitingColorSpace != SW_FALSE && pCache != nullptr )
         {
             pCache->getCompletionWatch().track( this, []( void* pOwner )
@@ -406,7 +406,7 @@ namespace sw
         if ( ContainerUtil::containsIf( _textureSlots, []( const TextureSlot& slot )
         { return slot._acquiredPath.empty() == false; } ) == false )
             return;
-        TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );
+        TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
         for ( const TextureSlot& slot : _textureSlots )
         {
             if ( pTextures != nullptr && slot._borrowedPath.empty() == false )
@@ -600,7 +600,7 @@ namespace sw
             pendingList.push_back( std::move( pending ) );
         }
         // 본문은 머티리얼을 읽기만 하고(경로 · define · 셰이더 캐시) 제 칸(`_pReflection`)에만 쓴다. 공유 쓰기(맞추기)는 끝난 뒤 목록 차례로 한다.
-        engine::parallelFor( span<PendingLayout>( pendingList ), ParallelSchedule::byCost(), []( uint32, PendingLayout& pending )
+        EngineThreadAccess::parallelFor( span<PendingLayout>( pendingList ), ParallelSchedule::byCost(), []( uint32, PendingLayout& pending )
         { pending._pReflection = pending._pMaterial->reflectMaterialSchema( pending._backend ); } );
         for ( PendingLayout& pending : pendingList )
         {
@@ -627,7 +627,7 @@ namespace sw
         desc._stage        = ShaderStage::Pixel;
         desc._targetFormat = targetFormat;
         ShaderMacroDefine::appendParsed( getShaderLayoutDefines(), desc._defines );
-        ShaderCacheSubsystem&                  shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
+        ShaderCacheSubsystem&                  shaderCache = engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>();
         shared_ptr<const ShaderReflectionData> pReflection = shaderCache.loadReflection( desc );
         if ( pReflection == nullptr )
             return nullptr;

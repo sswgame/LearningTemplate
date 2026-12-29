@@ -43,7 +43,7 @@ namespace sw
 
             static DevCommandResult runFrameDebug( const vector<string>& arguments )
             {
-                RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
+                RenderDebugRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return DevCommandFailure::make( "no renderer debug registry in this process" );
                 FrameDebuggerSettings settings    = pRegistry->getFrameDebugger();

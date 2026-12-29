@@ -118,7 +118,7 @@ namespace sw
             /** @brief 머티리얼 렌더 값의 변경 기록입니다. 엔진 서비스가 없으면 nullptr 입니다(그때는 값 변경을 적는 쪽도 없다). */
             static const MaterialChangeLog* findMaterialValueLog()
             {
-                MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
+                MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
                 return pCache != nullptr ? &pCache->getRenderValueLog() : nullptr;
             }
 

@@ -332,7 +332,7 @@ namespace sw
         if ( _pipeline.hasOutputSpaceAttachment() == false || _frameSettings.resolveAntiAliasing( _pipeline.findTemporalJitterPass() != nullptr ) != AntiAliasingMethod::TAA )
             return 1.0f;
         // 폴백 없음 — 설정에 값이 없거나(0) 범위 밖이면 멈춘다(PROPERTY 범위와 같은 값).
-        const float32 renderScale = engine::getSubsystem<EngineConfig>()._render._temporalUpscaleRenderScale;
+        const float32 renderScale = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._temporalUpscaleRenderScale;
         if ( renderScale < RenderSettings::kMinTemporalUpscaleRenderScale || renderScale > 1.0f )
             reportFatalError( "EngineConfig _render._temporalUpscaleRenderScale %# is missing or out of range (%#..1)", renderScale, RenderSettings::kMinTemporalUpscaleRenderScale );
         return renderScale;

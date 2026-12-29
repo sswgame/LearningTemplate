@@ -144,7 +144,7 @@ namespace sw
             /** @brief 이 전용 서버에 접속한 계정 @p displayName 앞으로 금화 우편을 넣습니다(운영 콘솔 — 개발 서버만 개발 명령을 받는다). @return 온라인 조립이 없거나 그 이름이 접속해 있지 않으면 false 입니다. */
             static bool sendOnDedicatedServer( HubOnlineFlow& flow, const string& currency, string_view displayName, int64 amount, UnixMilliseconds now )
             {
-                const optional<OnlineSelfMailKits> kits       = OnlineSelfMailKits::resolve( game::findSubsystem<IServerKitLocator>() );
+                const optional<OnlineSelfMailKits> kits       = OnlineSelfMailKits::resolve( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
                 IAccountDirectory* const           pDirectory = kits.has_value() ? kits->find<IAccountDirectory>() : nullptr;
                 AccountIdentity                    identity;
                 if ( pDirectory == nullptr || pDirectory->tryGetIdentityByDisplayName( displayName, identity ) == false )
@@ -216,7 +216,7 @@ namespace sw
              */
             static DevCommandResult runSendEquipment( const vector<string>& arguments )
             {
-                const optional<OnlineSelfMailKits> kits       = OnlineSelfMailKits::resolve( game::findSubsystem<IServerKitLocator>() );
+                const optional<OnlineSelfMailKits> kits       = OnlineSelfMailKits::resolve( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
                 IAccountDirectory* const           pDirectory = kits.has_value() ? kits->find<IAccountDirectory>() : nullptr;
                 AccountIdentity                    identity;
                 if ( pDirectory == nullptr || pDirectory->tryGetIdentityByDisplayName( arguments[0], identity ) == false )

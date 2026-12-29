@@ -311,7 +311,7 @@ SW_TEST_CASE( GameHostLoopTest, RestartDropsTheOldStateAndAnnouncesBothBoundarie
     const HarnessStateRestore              restore;
     SceneSubsystem* const                  pScenes           = restore._host.getScenes();
     IModuleStateTable* const               pStateStore       = restore._host.getStateStore();
-    ModuleRegistrationHostSubsystem* const pRegistrationHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
+    ModuleRegistrationHostSubsystem* const pRegistrationHost = engine::EngineScopeUtil::findSubsystem<ModuleRegistrationHostSubsystem>();
     SW_REQUIRE_NOT_NULL( pScenes );
     SW_REQUIRE_NOT_NULL( pStateStore ); // App · Server · 부하 봇이 모두 호스트 범위에 건다(`HostLaunch::initializeHostScope`)
     SW_REQUIRE_NOT_NULL( pRegistrationHost );

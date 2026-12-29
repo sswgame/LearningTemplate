@@ -171,11 +171,11 @@ namespace sw
 
             void serviceAfterFrameEnd( IRHIDevice& device ) override
             {
-                RenderTargetRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderTargetRegistrySubsystem>();
+                RenderTargetRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return;
                 updateRenderTargetRead( device, *pRegistry );
-                if ( GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>() )
+                if ( GPUPixelInspectorSubsystem* const pInspector = engine::EngineScopeUtil::findSubsystem<GPUPixelInspectorSubsystem>() )
                     dumpPixelAttachments( device, *pInspector, *pRegistry );
             }
 

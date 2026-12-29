@@ -54,7 +54,7 @@ namespace sw
 
     /**
      * @class UISubsystem
-     * @brief 런타임 UI 의 엔진 서비스입니다(`engine::getSubsystem<UISubsystem>()`, 게임은 `game::findSubsystem<UISubsystem>()`).
+     * @brief 런타임 UI 의 엔진 서비스입니다(`engine::EngineScopeUtil::getSubsystem<UISubsystem>()`, 게임은 `GameInstanceSubsystem::findSubsystem<UISubsystem>()`).
      * @details 언리얼의 `FSlateApplication` 과 CommonUI 의 `UCommonUIActionRouter` 에 해당한다.
      *          틱은 둘로 나뉜다. `processInput` 은 입력 갱신 직후, 게임 틱 앞에서 돌아서 UI 가 처리한 입력을 폰이 보지 못하게 한다.
      *          `update` 는 게임 틱 뒤, 렌더 패킷 앞에서 돌며 이번 프레임의 게임 상태로 애니메이션, 바인딩, 스타일, 레이아웃, 그리기를 순서대로 처리한다.
@@ -81,7 +81,7 @@ namespace sw
      *          그리기 목록과 재사용 판정 상태 · 레이어 숨김 요청 수 `UICanvasPaintState`(스택을 칠한 결과다 — `getPaintState`. 숨김 요청은 화면마다 `_bHiddenByLayer` 를 맞추므로
      *          `addLayerHideRequest` 가 이 클래스에 있다). 활성 화면 · 닫기 지연 · 프레임 순서도 이 클래스에 남는다(순서는 `processInput` 과 `update` 본문이 기준이다).
      *          소유한 부품: 화면 목록과 핸들 번호 `UIScreenStack`, 문서로 화면을 짓고 다시 읽기 · 테마 알림에 화면을 다시 맞추는 `UIScreenDocuments`(`getScreenDocuments`).
-     *          따로 선 서브시스템(값 멤버가 아니다, `engine::getSubsystem<T>()`): 이 시스템이 의존하는 것: 클립보드 `UIClipboardSubsystem` · 전역 명령 표 `UIGlobalCommandRegistrySubsystem` ·
+     *          따로 선 서브시스템(값 멤버가 아니다, `engine::EngineScopeUtil::getSubsystem<T>()`): 이 시스템이 의존하는 것: 클립보드 `UIClipboardSubsystem` · 전역 명령 표 `UIGlobalCommandRegistrySubsystem` ·
      *          바인딩 변환기 `UIBindingConverterRegistrySubsystem`, 문서 묶음이 받는 문서 · 스타일 시트 캐시 `UIDocumentCacheSubsystem` · 테마 `UIThemeSubsystem`.
      *          이 시스템에 의존하고 UI 갱신 칸(`onPointerProcessed` · `onUpdateBeforeScreens` · `onUpdateAfterScreens` · `onUpdateBeforeLayout` · `onUpdateAfterLayout`)에 거는 것 —
      *          알림 `UINotificationSubsystem` · 자막 `UISubtitleSubsystem` · 툴팁 `UITooltipSubsystem` · 접근성 `UIAccessibilitySubsystem` ·
@@ -237,7 +237,7 @@ namespace sw
         // --- 화면 스택 위의 UI 서비스 -------------------------------------------------------
         /**
          * @brief 화면 틱 앞에서 도는 UI 서비스의 칸입니다(자막 `UISubtitleSubsystem` · 툴팁 `UITooltipSubsystem`). 인자는 실제 프레임 시간입니다.
-         * @details 화면 스택 위에서 자기 화면을 여닫는 서비스는 이 시스템의 값 멤버가 아니라 서브시스템이다(UI 에 의존 — `engine::getSubsystem<UINotificationSubsystem>()` 처럼
+         * @details 화면 스택 위에서 자기 화면을 여닫는 서비스는 이 시스템의 값 멤버가 아니라 서브시스템이다(UI 에 의존 — `engine::EngineScopeUtil::getSubsystem<UINotificationSubsystem>()` 처럼
          *          찾는다). 기동에서 이 칸에 걸고 종료에서 푼다 — 언리얼 Slate 의 `OnPreTick` · Godot `SceneTree.process_frame` 신호와 같은 자리다.
          *          화면 그리기를 막은 동안(`isOnScreenSuppressed`)에도 불린다 — 포인터를 보는 서비스(툴팁)는 스스로 거른다.
          */

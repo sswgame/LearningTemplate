@@ -23,7 +23,7 @@ namespace sw::editor
             /** @brief 모델이 확장 이미지 안에서 노드 · 배선을 만들고 내보내는지 확인합니다. 기본 노드 종류 레지스트리가 확장에서도 보여야 합니다. */
             static test::TestStep runModelBuildsACircuit( test::TestStepContext& context )
             {
-                GimmickGraphEditModel  model( game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() );
+                GimmickGraphEditModel  model( GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() );
                 const expected<uint32> plateID = model.addNode( hashed_string( "Signal" ) );
                 const expected<uint32> doorID  = model.addNode( hashed_string( "Door" ) );
                 context.expect( plateID.has_value() && doorID.has_value(), "the default node registry has no Signal or Door" );
@@ -51,7 +51,7 @@ namespace sw::editor
                 vector<GraphCommentBox>  comments;
                 model.exportTo( nodes, targets, wires, comments );
                 const uint64          signature = model.computeSignature();
-                GimmickGraphEditModel reloaded( game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() );
+                GimmickGraphEditModel reloaded( GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() );
                 reloaded.populate( nodes, targets, wires, comments );
                 const bool bKept = reloaded.getNodes()[0]._position == float2{ 123.0f, -45.0f } && reloaded.getMutableComments().size() == 1 && reloaded.computeSignature() == signature;
                 context.expect( bKept, "node positions or comment boxes did not survive a component round trip" );

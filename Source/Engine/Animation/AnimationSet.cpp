@@ -223,7 +223,7 @@ namespace sw
     {
         string profileName{ PathUtil::getFileNamePart( profilePath ) };
         profileName = profileName.substr( 0, profileName.find( '.' ) ); // `knight_to_minion.retarget.xml` → `knight_to_minion`
-        return PathUtil::joinPath( PathUtil::joinPath( engine::getSubsystem<EngineConfig>()._retargetedClipFolder.get(), profileName ), PathUtil::getFileNamePart( sourceClipPath ) );
+        return PathUtil::joinPath( PathUtil::joinPath( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._retargetedClipFolder.get(), profileName ), PathUtil::getFileNamePart( sourceClipPath ) );
     }
 
     SW_SHARED_ASSET_CACHE( AnimationSet, AnimationSet, AnimationSet::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<AnimationSet>( MemoryTag::Animation ) ) );

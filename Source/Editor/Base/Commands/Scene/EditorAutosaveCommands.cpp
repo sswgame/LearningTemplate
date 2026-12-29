@@ -71,11 +71,11 @@ namespace sw::editor
             /** @brief 사본 폴더를 붙이는 디스크 도메인 이름입니다(`<도메인>/<세션>/<씬 칸>/<세대>.scene.xml`). */
             static string_view getDomain() { return AssetPaths::getDomainName( AssetDomainRole::Autosave ); }
 
-            static EditorAutosaveState& getState() { return editor::getSubsystem<EditorAutosaveSubsystem>().getState(); }
+            static EditorAutosaveState& getState() { return editor::EditorSubsystem::getSubsystem<EditorAutosaveSubsystem>().getState(); }
             /** @brief 자동 저장 상태입니다. 서브시스템이 없는 호스트(문서 패널 테스트 · 편집기를 켜지 않은 실행)면 nullptr 입니다. */
             static EditorAutosaveState* findState()
             {
-                EditorAutosaveSubsystem* const pAutosave = editor::findSubsystem<EditorAutosaveSubsystem>();
+                EditorAutosaveSubsystem* const pAutosave = editor::EditorSubsystem::findSubsystem<EditorAutosaveSubsystem>();
                 return pAutosave != nullptr ? &pAutosave->getState() : nullptr;
             }
 
@@ -210,10 +210,10 @@ namespace sw::editor
                         SW_LOG_WARNING_ID( "EditorAutosaveCommands.RecoveryOffered",
                                            "Autosave: the last editor session did not close - %# scene copy(ies) and %# document copy(ies) can be recovered (Window > Recovered Work)",
                                            state._recoverableList.size(), state._recoverableDocuments.size() );
-                        editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( editorpanel::kRecoveredScene.getView() );
+                        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( editorpanel::kRecoveredScene.getView() );
                     }
                 }
-                state._bMounted = editor::getSubsystem<AssetPaths>().mountDiskDomain( getDomain(), folder ); // 거절하면 이유를 로그로 남긴다(복원만 막힌다)
+                state._bMounted = editor::EditorSubsystem::getSubsystem<AssetPaths>().mountDiskDomain( getDomain(), folder ); // 거절하면 이유를 로그로 남긴다(복원만 막힌다)
             }
 
             /** @brief 세션 폴더들의 문서 사본을 복구 후보로 모읍니다(다른 프로젝트 · 바뀐 원본은 거절 이유를 단다). 원본 해시는 `EditorAutosaveCommands::computeDocumentSourceHash` 다. */
@@ -250,7 +250,7 @@ namespace sw::editor
                 // 간격은 성공이 아니라 시도에서 다시 센다. 실패에서 그대로 두면 다음 프레임마다 원본 해시를 읽고 씬 전체를 직렬화해 다시 진다(디스크가 찬 동안 매 프레임).
                 state._sinceSnapshot.restart();
                 const bool             bUntitled  = sourceID.empty();
-                const string           slotName   = bUntitled ? makeUntitledSlotName( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() ) : EditorAutosaveCommands::makeSlotName( sourceID );
+                const string           slotName   = bUntitled ? makeUntitledSlotName( editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration() ) : EditorAutosaveCommands::makeSlotName( sourceID );
                 const AbsolutePath     slotFolder = state._sessionFolder.join( slotName );
                 const expected<uint64> sourceHash = bUntitled ? expected<uint64>{ uint64{ 0 } } : EditorAutosaveCommands::computeSourceHash( sourceID ); // 새 씬은 견줄 원본이 없다(메타 sourceHash=0)
                 // 읽지 못했거나 사라진 원본은 견줄 기준이 없다 — 0 을 적으면 복구가 그 사본을 새 씬처럼 원본 위에 연다.
@@ -261,7 +261,7 @@ namespace sw::editor
                 collectGenerations( slotFolder, generations );
                 const uint32                 generation   = generations.empty() ? 1u : generations.back() + 1u;
                 const optional<AbsolutePath> snapshotPath = AbsolutePath::tryMake( makeSnapshotPath( slotFolder, generation ).str() );
-                if ( snapshotPath.has_value() == false || editor::getSubsystem<SceneSubsystem>().saveActiveSceneCopy( *snapshotPath ) == false )
+                if ( snapshotPath.has_value() == false || editor::EditorSubsystem::getSubsystem<SceneSubsystem>().saveActiveSceneCopy( *snapshotPath ) == false )
                 {
                     SW_LOG_WARNING_ID( "EditorAutosaveCommands.CopyFailed", "Autosave: could not write a copy of '%#'", bUntitled ? slotName : sourceID );
                     return false;
@@ -272,9 +272,9 @@ namespace sw::editor
                     (void)FileUtil::tryRemoveFile( *snapshotPath ); // 메타 없는 사본은 복구할 수 없다
                     return false;
                 }
-                pruneGenerations( slotFolder, getInEditorScope<EditorPreferencesFile>().get<EditorAutosavePreferences>()._keepGenerations );
+                pruneGenerations( slotFolder, EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorAutosavePreferences>()._keepGenerations );
                 ++state._writtenCount;
-                state._snapshotEditSerial = editor::getSubsystem<EditorWorkspaceSubsystem>().getSceneEditSerial();
+                state._snapshotEditSerial = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getSceneEditSerial();
                 SW_LOG_INFO_ID( "EditorAutosaveCommands.Written", "Autosave: wrote copy %# of '%#'", generation, bUntitled ? slotName : sourceID );
                 return true;
             }
@@ -288,14 +288,14 @@ namespace sw::editor
                 EditorAutosaveState& state = getState();
                 if ( state._pendingSnapshotID.empty() )
                     return;
-                const SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
+                const SceneSubsystem& sceneManager = editor::EditorSubsystem::getSubsystem<SceneSubsystem>();
                 if ( sceneManager.isTransitioning() || sceneManager.getSceneGeneration() == state._pendingGeneration )
                     return;
                 Scene* pScene = editor::EditorSceneUtil::getActiveScene();
                 if ( pScene != nullptr && pScene->getSourcePath() == state._pendingSnapshotID )
                 {
                     pScene->setSourcePath( state._pendingSourceID );
-                    editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved();
+                    editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved();
                     ++state._restoredCount;
                     if ( FileUtil::isFolder( state._pendingSlotFolder ) )
                         (void)FileUtil::removeFolder( state._pendingSlotFolder ); // 씬이 메모리에 dirty 로 있다 — 남기면 리로드 · 다음 기동이 같은 사본을 또 묻는다
@@ -347,7 +347,7 @@ namespace sw::editor
                 state._pendingSnapshotID = AssetPaths::normalizeAssetID( entry._snapshotID );
                 state._pendingSourceID   = source->_path;
                 state._pendingSlotFolder = entry._snapshotAbs.getParent();
-                state._pendingGeneration = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
+                state._pendingGeneration = editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration();
                 return true;
             }
 
@@ -435,8 +435,8 @@ namespace sw::editor
         EditorAutosaveCommandsInternal::finishPendingRestore();
         EditorAutosaveCommandsInternal::runRequestedRestore();
 
-        const EditorAutosavePreferences& preferences  = getInEditorScope<EditorPreferencesFile>().get<EditorAutosavePreferences>();
-        const EditorWorkspaceSubsystem&  workspace    = editor::getSubsystem<EditorWorkspaceSubsystem>();
+        const EditorAutosavePreferences& preferences  = EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorAutosavePreferences>();
+        const EditorWorkspaceSubsystem&  workspace    = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
         const bool                       bChanged     = workspace.isSceneUnsaved() && workspace.getSceneEditSerial() != state._snapshotEditSerial;
         const bool                       bDue         = state._sinceSnapshot.getElapsed() >= preferences._interval;
         const bool                       bSnapshotDue = bChanged && bDue;
@@ -452,7 +452,7 @@ namespace sw::editor
         // 저장하지 않은 일은 종료 확인에서 사용자가 이미 골랐다(언리얼 FPackageAutoSaver 도 정상 종료 뒤에는 복원 파일을 묻지 않는다).
         if ( reason == EditorAutosaveSessionEnd::EditorExit && folder.empty() == false )
             EditorAutosaveSession{ FileSession::get().getID() }.removeOwned( folder, FileSession::getDefaultRoot() );
-        AssetPaths*       pAssetPaths = editor::findSubsystem<AssetPaths>();
+        AssetPaths*       pAssetPaths = editor::EditorSubsystem::findSubsystem<AssetPaths>();
         const string_view domain      = EditorAutosaveCommandsInternal::getDomain();
         if ( pAssetPaths != nullptr && pAssetPaths->isMountedDiskDomainID( AssetPaths::makeAssetID( domain, "session" ) ) )
             (void)pAssetPaths->unmountDiskDomain( domain );
@@ -471,7 +471,7 @@ namespace sw::editor
         if ( state._sessionFolder.empty() || sourceID.empty() )
             return;
         // 새 씬을 처음 저장했으면 저장 전 칸(`untitled-<세대>`)도 지운다 — 씬 세대는 저장으로 바뀌지 않는다
-        const string slotNames[] = { makeSlotName( sourceID ), EditorAutosaveCommandsInternal::makeUntitledSlotName( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() ) };
+        const string slotNames[] = { makeSlotName( sourceID ), EditorAutosaveCommandsInternal::makeUntitledSlotName( editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration() ) };
         for ( const string& slotName : slotNames )
         {
             const AbsolutePath slotFolder     = state._sessionFolder.join( slotName );
@@ -560,7 +560,7 @@ namespace sw::editor
         }
         state._pendingDocumentPath          = document->_path;
         state._pendingDocumentText          = std::move( text );
-        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
         if ( entry._panelID.empty() )
         {
             workspace.setFocusedAssetPath( state._pendingDocumentPath.c_str() );
@@ -854,7 +854,7 @@ namespace sw::editor
 
     expected<uint64> EditorAutosaveCommands::computeSourceHash( string_view sourceID )
     {
-        const optional<DiskPath> sourcePath = editor::getSubsystem<AssetPaths>().toDiskPath( sourceID );
+        const optional<DiskPath> sourcePath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( sourceID );
         if ( sourcePath.has_value() == false || FileUtil::isRegularFile( *sourcePath ) == false )
             return uint64{ 0 };
         return ContentHash::computeFile( *sourcePath );

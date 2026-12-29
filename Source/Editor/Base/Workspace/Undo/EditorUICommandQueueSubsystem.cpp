@@ -179,14 +179,14 @@ namespace sw::editor
                 }
                 if ( keptCount > 0 )
                 {
-                    editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyKeepSimulationTitle" ),
-                                                                                SW_LOCKEY( "EdCommon", "NotifyKeepSimulation" ), NotificationType::Info } );
+                    editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyKeepSimulationTitle" ),
+                                                                                                 SW_LOCKEY( "EdCommon", "NotifyKeepSimulation" ), NotificationType::Info } );
                 }
             }
 
             static void fitViewTarget( const EditorUICommand& command )
             {
-                EditorRenderViewSubsystem& views = editor::getSubsystem<EditorRenderViewSubsystem>();
+                EditorRenderViewSubsystem& views = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>();
                 const EditorViewTarget&    view  = views.getViewTarget( command._view );
                 // 같은 크기를 두 프레임 보낼 수 있다(UI 는 적용 전 프레임에 요청한 크기를 아직 모른다) — 적용 쪽이 다시 견준다.
                 if ( EditorViewRect::needsResize( view.getRequestedWidth(), view.getRequestedHeight(), command._width, command._height ) )
@@ -197,7 +197,7 @@ namespace sw::editor
 
     void EditorUICommandQueueSubsystem::postToEditor( const EditorUICommand& command )
     {
-        EditorUICommandQueueSubsystem* const pQueue = editor::findSubsystem<EditorUICommandQueueSubsystem>(); // 컨텍스트 없이 도는 테스트 · 종료 정리에는 큐가 없다
+        EditorUICommandQueueSubsystem* const pQueue = editor::EditorSubsystem::findSubsystem<EditorUICommandQueueSubsystem>(); // 컨텍스트 없이 도는 테스트 · 종료 정리에는 큐가 없다
         if ( pQueue != nullptr )
             (void)pQueue->post( command ); // 차면 큐가 오류를 남겼다
     }
@@ -222,10 +222,10 @@ namespace sw::editor
                 Internal::fitViewTarget( command );
                 break;
             case EditorUICommandType::FitPreviewTarget:
-                editor::getSubsystem<EditorRenderViewSubsystem>().ensurePreviewTargetSize( command._targetID, command._width, command._height );
+                editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().ensurePreviewTargetSize( command._targetID, command._width, command._height );
                 break;
             case EditorUICommandType::FreePreviewTarget:
-                editor::getSubsystem<EditorRenderViewSubsystem>().freePreviewTarget( command._targetID );
+                editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().freePreviewTarget( command._targetID );
                 break;
             case EditorUICommandType::StartPlay:
             case EditorUICommandType::StartSimulate:

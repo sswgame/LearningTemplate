@@ -293,7 +293,7 @@ namespace sw::editor
 
     string EditorToolAssetCommands::findInstancePrefabPath( const GameObject* pObject )
     {
-        const EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+        const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
         return pObject != nullptr && pWorkspace != nullptr ? string{ pWorkspace->findPrefabPath( pObject ) } : string{};
     }
 
@@ -311,7 +311,7 @@ namespace sw::editor
         if ( outPrefabPath.empty() )
             return;
 
-        const shared_ptr<const PrefabAsset> pLoaded = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( outPrefabPath );
+        const shared_ptr<const PrefabAsset> pLoaded = editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( outPrefabPath );
         if ( pLoaded == nullptr || pLoaded->isValid() == false )
             return;
 
@@ -321,7 +321,7 @@ namespace sw::editor
             return;
 
         // 비교용 원형은 속성 격자의 기본값과 같은 하나다(`EditorDefaultObjectSubsystem` 가 씬 밖에 펼쳐 두고, 프리팹을 다시 읽으면 새로 펼친다).
-        collectComponentOverrides( pInstance, editor::getSubsystem<EditorDefaultObjectSubsystem>().loadPrefabDefaultObject( outPrefabPath ), outOverrides );
+        collectComponentOverrides( pInstance, editor::EditorSubsystem::getSubsystem<EditorDefaultObjectSubsystem>().loadPrefabDefaultObject( outPrefabPath ), outOverrides );
     }
 
     void EditorToolAssetCommands::collectComponentOverrides( GameObject* pInstance, const GameObject* pCdo, vector<PrefabOverrideItem>& outOverrides )
@@ -364,7 +364,7 @@ namespace sw::editor
             return false; // 고른 것이 바뀌어 인스턴스가 없다
 
         // 원형은 오버라이드 모으기와 같은 하나다(`EditorDefaultObjectSubsystem::loadPrefabDefaultObject`). 형식은 프리팹이 알고 있어 JSON 프리팹도 같은 길이다.
-        const GameObject* pCdo = editor::getSubsystem<EditorDefaultObjectSubsystem>().loadPrefabDefaultObject( prefabPath );
+        const GameObject* pCdo = editor::EditorSubsystem::getSubsystem<EditorDefaultObjectSubsystem>().loadPrefabDefaultObject( prefabPath );
         return pCdo != nullptr && revertComponentOverride( pInstance, pCdo, item );
     }
 

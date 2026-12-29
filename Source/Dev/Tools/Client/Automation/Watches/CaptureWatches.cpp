@@ -28,7 +28,7 @@ namespace sw
         /** @brief 감시 값 `Render.ScenarioPresentCapture` 입니다. 시나리오가 Present 캡처를 켜 두었으면 1 입니다(루트 `presentCapture`). 렌더 스레드가 없으면 false 입니다. */
         [[nodiscard]] bool tryGetScenarioPresentCapture( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const RenderThreadSubsystem* const pSubsystem    = engine::findSubsystem<RenderThreadSubsystem>();
+            const RenderThreadSubsystem* const pSubsystem    = engine::EngineScopeUtil::findSubsystem<RenderThreadSubsystem>();
             const RenderThread* const          pRenderThread = pSubsystem != nullptr ? pSubsystem->findRenderThread() : nullptr;
             if ( pRenderThread == nullptr )
                 return false;
@@ -39,7 +39,7 @@ namespace sw
         /** @brief 받았지만 아직 쓰지 않은 스크린샷(에디터 툴바 · 개발 명령 `screenshot` · 패킷 사진)이 있으면 진행 중입니다 — 시나리오가 그 파일 · 로그를 보기 전에 끝나게 한다. */
         AutomationReadiness getScreenshotRequestsReadiness()
         {
-            const ScreenshotRequestQueueSubsystem* pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
+            const ScreenshotRequestQueueSubsystem* pMailbox = engine::EngineScopeUtil::findSubsystem<ScreenshotRequestQueueSubsystem>();
             return pMailbox != nullptr && pMailbox->hasUnfinishedRequest() ? AutomationReadiness::waiting( 0, "a screenshot request is not written yet" ) : AutomationReadiness::ready();
         }
     } // namespace

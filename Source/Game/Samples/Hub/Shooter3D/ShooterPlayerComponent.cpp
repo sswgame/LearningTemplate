@@ -574,7 +574,7 @@ namespace sw
         if ( bSwitchRequired )
             frame._switchDirection = intent._analogArray[*analogIndex] > 0.0f ? 1 : -1;
 
-        const InputSubsystem* pInput = game::findSubsystem<InputSubsystem>();
+        const InputSubsystem* pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         frame._bGamepad              = pInput != nullptr && pInput->getActiveGlyphStyle() != InputGlyphStyle::KeyboardMouse;
 
         vector<LockOnCandidate> candidates;
@@ -720,7 +720,7 @@ namespace sw
         if ( pGameMode != nullptr )
         {
             SW_LOG_INFO_ID( "ShooterPlayer.YouOverrunWaveAfter", "[Shooter] you were overrun on wave %# after %# kills - starting over", pGameMode->getWave(), pGameMode->getKillCount() );
-            TelemetrySubsystem* pTelemetry = game::findSubsystem<TelemetrySubsystem>();
+            TelemetrySubsystem* pTelemetry = GameInstanceSubsystem::findSubsystem<TelemetrySubsystem>();
             if ( pTelemetry != nullptr )
             {
                 TelemetryEvent roundEnded( "progression.roundEnded" );
@@ -898,8 +898,8 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool ShooterPlayerComponent::equipWeapons()
     {
-        const WeaponCatalog*     pCatalog     = game::findSubsystem<const WeaponCatalog>();
-        const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
+        const WeaponCatalog*     pCatalog     = GameInstanceSubsystem::findSubsystem<const WeaponCatalog>();
+        const ProjectileCatalog* pProjectiles = GameInstanceSubsystem::findSubsystem<const ProjectileCatalog>();
         if ( pCatalog == nullptr || pProjectiles == nullptr )
         {
             SW_LOG_ERROR_ID( "ShooterPlayer.NoWeaponCatalogGameService", "[Shooter] no WeaponCatalog or ProjectileCatalog game service - the player cannot be armed" );
@@ -943,7 +943,7 @@ namespace sw
 
     bool ShooterPlayerComponent::loadProjectile( const hashed_string& projectileID )
     {
-        const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
+        const ProjectileCatalog* pProjectiles = GameInstanceSubsystem::findSubsystem<const ProjectileCatalog>();
         WeaponState&             weapon       = _weapons[_weaponIndex];
         const hashed_string&     wanted       = projectileID.empty() ? weapon.getDef()._projectileID.key() : projectileID;
         const ProjectileDef*     pProjectile  = pProjectiles != nullptr ? pProjectiles->find( wanted ) : nullptr;
@@ -957,7 +957,7 @@ namespace sw
 
     bool ShooterPlayerComponent::attach( const hashed_string& attachmentID )
     {
-        const WeaponCatalog*             pCatalog    = game::findSubsystem<const WeaponCatalog>();
+        const WeaponCatalog*             pCatalog    = GameInstanceSubsystem::findSubsystem<const WeaponCatalog>();
         const WeaponAttachmentDef* const pAttachment = pCatalog != nullptr ? pCatalog->findAttachment( attachmentID ) : nullptr;
         if ( pAttachment == nullptr )
         {
@@ -974,8 +974,8 @@ namespace sw
 
     void ShooterPlayerComponent::rebindAttachments()
     {
-        const WeaponCatalog*     pCatalog     = game::findSubsystem<const WeaponCatalog>();
-        const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
+        const WeaponCatalog*     pCatalog     = GameInstanceSubsystem::findSubsystem<const WeaponCatalog>();
+        const ProjectileCatalog* pProjectiles = GameInstanceSubsystem::findSubsystem<const ProjectileCatalog>();
         if ( pCatalog == nullptr || pProjectiles == nullptr )
             return;
         _pBoundWeapons     = pCatalog;
@@ -1002,8 +1002,8 @@ namespace sw
 
     void ShooterPlayerComponent::rebindReloadedCatalogs()
     {
-        const bool bSameWeapons     = game::findSubsystem<const WeaponCatalog>() == _pBoundWeapons;
-        const bool bSameProjectiles = game::findSubsystem<const ProjectileCatalog>() == _pBoundProjectiles;
+        const bool bSameWeapons     = GameInstanceSubsystem::findSubsystem<const WeaponCatalog>() == _pBoundWeapons;
+        const bool bSameProjectiles = GameInstanceSubsystem::findSubsystem<const ProjectileCatalog>() == _pBoundProjectiles;
         if ( bSameWeapons && bSameProjectiles )
             return;
         rebindAttachments();
@@ -1182,7 +1182,7 @@ namespace sw
     void ShooterPlayerComponent::throwItem( const float3& direction )
     {
         using Internal                        = ShooterPlayerComponentInternal;
-        const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
+        const ProjectileCatalog* pProjectiles = GameInstanceSubsystem::findSubsystem<const ProjectileCatalog>();
         const bool               bCannotThrow = _throwableIDs.size() != static_cast<size_t>( kThrowCount ) || _throwCounts[_throwType] <= 0 || pProjectiles == nullptr;
         if ( bCannotThrow )
             return;
@@ -1433,7 +1433,7 @@ namespace sw
 
     const ProjectileDef* ShooterPlayerComponent::findThrowableDef( int32 type ) const
     {
-        const ProjectileCatalog* pProjectiles = game::findSubsystem<const ProjectileCatalog>();
+        const ProjectileCatalog* pProjectiles = GameInstanceSubsystem::findSubsystem<const ProjectileCatalog>();
         const bool               bUnknownType = type < 0 || type >= kThrowCount || _throwableIDs.size() != static_cast<size_t>( kThrowCount ) || pProjectiles == nullptr;
         return bUnknownType ? nullptr : pProjectiles->find( _throwableIDs[static_cast<size_t>( type )].key() );
     }
@@ -1632,7 +1632,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ShooterPlayer.HitboxLayerNotPhysics", "Hitbox layer '%#' is not in the physics settings - shots cannot hit enemies", _hitboxLayer.c_str() );
         GameObject&                              owner         = getOwner();
         const uint64                             ownerID       = getOwnerObjectID();
-        const ProjectileCatalog*                 pProjectiles  = game::findSubsystem<const ProjectileCatalog>();
+        const ProjectileCatalog*                 pProjectiles  = GameInstanceSubsystem::findSubsystem<const ProjectileCatalog>();
         const SharedAssetRef<SurfaceTypeCatalog> pSurfaceTable = SurfaceTypeCatalog::findDefault(); // 못 읽으면 까닭을 남기고 탄착 섬광만 없다
         // 네트: 서버는 쏜 클라이언트가 보던 시각으로 되감아 정하고(랙 보정), 클라이언트는 탄도선 · 탄착만 예측한다 — 맞음을 전달하지 않는다.
         ShooterNetPawnComponent* pNetPawn   = findNetPawn( manager );
@@ -1894,7 +1894,7 @@ namespace sw
         // 1인칭에서는 손에 든 총(카메라 자식)과 그 무기의 총구 소켓을 쓴다. 무기 외형(*.itemvisuals.xml)의 소켓 에셋이 `_muzzleSocket` 을 가져야 한다.
         const GameObject&         owner       = getOwner();
         const MeshComponent*      pViewWeapon = owner.findComponentByName<MeshComponent>( hashed_string( Internal::kViewWeaponName ) );
-        const AppearanceDatabase* pDatabase   = game::findSubsystem<AppearanceDatabase>();
+        const AppearanceDatabase* pDatabase   = GameInstanceSubsystem::findSubsystem<AppearanceDatabase>();
         const hashed_string       socketPath  = pDatabase != nullptr ? Internal::findItemSocketSet( *pDatabase, getWeaponItem( _weaponIndex ) ) : hashed_string{};
         const SocketSet*          pSockets    = socketPath.empty() ? nullptr : _weaponSockets.loadSocketSet( socketPath );
         const SocketDef*          pMuzzle     = pSockets != nullptr ? pSockets->findSocket( _muzzleSocket ) : nullptr;
@@ -1997,7 +1997,7 @@ namespace sw
         pViewModel->set( pViewModel->_reserveAmmo, weapon.getReserveAmmo() );
         // 무기의 이름은 무기의 장비 아이템(무기 표의 item)의 이름 하나가 원본이고, 아이템 표의 원문이 현지화 키다.
         // 외형 데이터가 없거나 아이템이 표에 없으면 이름 줄을 비운다.
-        const AppearanceDatabase* pDatabase = game::findSubsystem<AppearanceDatabase>();
+        const AppearanceDatabase* pDatabase = GameInstanceSubsystem::findSubsystem<AppearanceDatabase>();
         const ItemDef*            pItem     = pDatabase != nullptr ? pDatabase->requireItemCatalog().find( getWeaponItem( _weaponIndex ) ) : nullptr;
         pViewModel->set( pViewModel->_weaponName, pItem != nullptr ? string_view( pItem->_name ) : string_view{} );
         // 거리 측정기: 정조준한 곳까지의 거리는 이름 줄 위의 제 줄에 보인다(조준하지 않으면 그 줄을 숨긴다)
@@ -2028,7 +2028,7 @@ namespace sw
         const bool                 bSameEffect = _leftTriggerEffect == left && _rightTriggerEffect == right;
         if ( bSameUser && bSameEffect )
             return;
-        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+        InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr )
             return;
         // 새 효과를 먼저 걸고 앞 구독을 놓는다 — 총을 바꾸는 사이에 방아쇠가 꺼졌다 켜지지 않는다
@@ -2286,7 +2286,7 @@ namespace sw
         pView->setMeshID( pPartMesh->getMeshID() );
         pView->setMaterialPath( pPartMesh->getMaterialPath().view() );
         // 시점 총은 카메라를 따라 피치로 움직이고 몸은 요만 돈다 — 손을 몸의 숨은 무기에 두면 아래를 볼 때 보이는 총과 떨어진다. 몸의 리그가 보이는 총의 소켓을 잡게 한다(언리얼 True First Person 의 손 IK).
-        const AppearanceDatabase* pDatabase = game::findSubsystem<AppearanceDatabase>();
+        const AppearanceDatabase* pDatabase = GameInstanceSubsystem::findSubsystem<AppearanceDatabase>();
         const hashed_string       socketSet = pDatabase != nullptr ? Internal::findItemSocketSet( *pDatabase, getWeaponItem( _weaponIndex ) ) : hashed_string{};
         PoseModifierComponent*    pRig      = pBody->getComponent<PoseModifierComponent>();
         if ( pRig != nullptr && socketSet.empty() == false )

@@ -266,7 +266,7 @@ namespace sw
         string text;
         if ( AssetIO::readTextAssetOrLog( AssetID{ kTableAssetID }, "카탈로그 참조 규칙 표", text ) == false )
             return nullptr;
-        DataCatalogReferenceCacheSubsystem* const pCache = engine::findSubsystem<DataCatalogReferenceCacheSubsystem>();
+        DataCatalogReferenceCacheSubsystem* const pCache = engine::EngineScopeUtil::findSubsystem<DataCatalogReferenceCacheSubsystem>();
         if ( pCache != nullptr )
         {
             ScopedLock<SpinLock> lock{ pCache->_spinLock };

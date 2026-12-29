@@ -13,7 +13,7 @@
  *   - 없으면 빈 문자열을 반환합니다. Content/ 에 붙여 억지로 성공시키지 않습니다.
  *   - 비교와 맵 키에는 PathUtil::normalizePath(전체 경로)를 씁니다.
  *   - 상태(경로 표 · 검색 우선순위 · 붙인 디스크 도메인 · 해석 캐시)는 이 객체 하나가 가진다 — 프로세스 정적이 아니다. 엔진에서는 콘텐츠 루트 서브시스템
- *     (`ContentRootSubsystem`)이 하나를 소유하고 코어 범위에 걸어, 엔진 코드는 `engine::getSubsystem<AssetPaths>()`(모듈은 `editor::` · `game::` 창구)로 닿는다.
+ *     (`ContentRootSubsystem`)이 하나를 소유하고 코어 범위에 걸어, 엔진 코드는 `engine::EngineScopeUtil::getSubsystem<AssetPaths>()`(모듈은 `editor::` · `game::` 창구)로 닿는다.
  *     서비스 표가 서기 전의 기동 코드는 그 객체를 참조로 받는다. 도메인을 떼면 `onDiskDomainUnmounted` 를 알리고, 합성 기록(`AssetComposition`, 직렬화 층)은
  *     같은 주인(`ContentRootSubsystem`)이 이 알림에 묶어 그 도메인의 기록을 지운다.
  *     언리얼은 경로 규칙(`FPaths`)만 정적 함수이고 마운트 · 검색 상태는 플랫폼 파일 사슬(`IPlatformFile`) · 마운트 지점과 `UAssetManager` 의 검색 경로가

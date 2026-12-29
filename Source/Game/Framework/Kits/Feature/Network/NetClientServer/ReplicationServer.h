@@ -162,7 +162,7 @@ namespace sw
          * @details `setTaskManager` 를 지정했으면 클라이언트를 작업 스레드에 나눠 스냅샷을 만든다. 클라이언트마다 독립적이므로 결과는 한 스레드로 돌릴 때와 같다.
          */
         void sendSnapshots();
-        /** @brief 스냅샷 생성을 나눠 처리할 작업 스레드 풀을 지정합니다. 게임은 `game::findSubsystem<TaskSubsystem>()` 를 넘깁니다(작업 풀은 `GameVisible`). nullptr 이면 호출한 스레드에서 처리합니다. */
+        /** @brief 스냅샷 생성을 나눠 처리할 작업 스레드 풀을 지정합니다. 게임은 `GameInstanceSubsystem::findSubsystem<TaskSubsystem>()` 를 넘깁니다(작업 풀은 `GameVisible`). nullptr 이면 호출한 스레드에서 처리합니다. */
         void            setTaskManager( TaskSubsystem* pTaskManager, uint32 serialThreshold = NetParallelFor::kDefaultSerialThreshold );
         NetHandleResult receive( NetMessageKey<NetClientServerSnapshotAckMessage>, const NetMessageContext& context, const NetSnapshotAckBody& body );
         NetHandleResult receive( NetMessageKey<NetClientServerInputMessage>, const NetMessageContext& context, const NetInputBody& body );

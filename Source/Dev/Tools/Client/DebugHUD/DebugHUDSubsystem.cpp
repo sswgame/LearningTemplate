@@ -70,7 +70,7 @@ namespace sw
             static constexpr float32 kColumnSpacing     = 8.0f;
 
             /** @brief 기동 단계 범위의 HUD 입니다. 개발 명령 `hud` 와 감시 값이 찾는다. 엔진 밖이거나 HUD 가 없으면(UI 없는 실행) nullptr 입니다. */
-            static DebugHUDSubsystem* findEngineHUD() { return engine::findSubsystem<DebugHUDSubsystem>(); }
+            static DebugHUDSubsystem* findEngineHUD() { return engine::EngineScopeUtil::findSubsystem<DebugHUDSubsystem>(); }
 
             /** @brief 섹션 본문을 다시 부르는 간격입니다. 언리얼 `stat` 처럼 읽을 수 있는 빠르기(4 Hz)이며, 켜짐이나 목록이 바뀌면 바로 부릅니다. */
             static constexpr Duration kRefreshInterval = Duration::fromMilliseconds( 250 );
@@ -156,7 +156,7 @@ namespace sw
             static DevCommandReply makeSectionList()
             {
                 DevCommandReply list = DevCommandReply::ok();
-                for ( const DebugHUDSectionRegistration* pRegistration : engine::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
+                for ( const DebugHUDSectionRegistration* pRegistration : engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
                 {
                     if ( pRegistration->isUserSection() == false )
                         continue; // 실행이 켜는 섹션 — 사용자가 켜고 끄지 않는다
@@ -169,7 +169,7 @@ namespace sw
 
             static DevCommandResult runSectionCommand( DebugHUDSubsystem& hud, const vector<string>& arguments )
             {
-                const DebugHUDSectionRegistration* pRegistration = engine::getSubsystem<DebugHUDRegistrySubsystem>().findSection( arguments[0] );
+                const DebugHUDSectionRegistration* pRegistration = engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>().findSection( arguments[0] );
                 if ( pRegistration == nullptr || pRegistration->isUserSection() == false )
                     return DevCommandFailure::makeFormat( "unknown section '%#' - sections: %#", arguments[0], makeSectionList() );
                 bool bShown = DebugHUDSubsystem::isSectionShown( *pRegistration ) == false;
@@ -357,7 +357,7 @@ namespace sw
             {
                 applyPlacement();
                 _sinceRefresh += Duration::fromSeconds( deltaSeconds );
-                const DebugHUDRegistrySubsystem& registry        = engine::getSubsystem<DebugHUDRegistrySubsystem>();
+                const DebugHUDRegistrySubsystem& registry        = engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>();
                 const uint8                      drawMode        = readDrawMode();
                 const uint32                     stateGeneration = gv_debugHUDSections.getGeneration(); // 글 사본은 바뀐 때만 — 섹션 판정(`isSectionShown`)이 읽는다
                 const bool                       bListChanged    = registry.getRevision() != _seenRevision || stateGeneration != _seenStateGeneration || drawMode != _seenDrawMode;
@@ -427,7 +427,7 @@ namespace sw
                 SW_PROFILE_SCOPE( "GT.DebugHUDSubsystem.Sections" );
                 _shownScratchList.clear();
                 const DebugHUDSubsystem* pHUD = DebugHUDSubsystemInternal::findEngineHUD();
-                for ( const DebugHUDSectionRegistration* pRegistration : engine::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
+                for ( const DebugHUDSectionRegistration* pRegistration : engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
                 {
                     if ( pHUD != nullptr && pHUD->shouldDrawSection( *pRegistration ) )
                         _shownScratchList.push_back( pRegistration );
@@ -565,7 +565,7 @@ namespace sw
 
             void onTick( float32 /*deltaSeconds*/ ) override
             {
-                const DebugHUDRegistrySubsystem& registry = engine::getSubsystem<DebugHUDRegistrySubsystem>();
+                const DebugHUDRegistrySubsystem& registry = engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>();
                 if ( registry.getRevision() != _seenRevision )
                     rebuildCheckBoxes();
                 DebugHUDSubsystem* pHUD = DebugHUDSubsystemInternal::findEngineHUD();
@@ -591,7 +591,7 @@ namespace sw
 
             void rebuildCheckBoxes()
             {
-                const DebugHUDRegistrySubsystem& registry = engine::getSubsystem<DebugHUDRegistrySubsystem>();
+                const DebugHUDRegistrySubsystem& registry = engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>();
                 _seenRevision                             = registry.getRevision();
                 _sectionNames.clear();
                 _checkBoxes.clear();
@@ -676,7 +676,7 @@ namespace sw
     {
         _screen.reset();
         _window.reset();
-        FrameProfilerSubsystem* const pProfiler = _profilerRequest.isHeld() ? engine::findSubsystem<FrameProfilerSubsystem>() : nullptr;
+        FrameProfilerSubsystem* const pProfiler = _profilerRequest.isHeld() ? engine::EngineScopeUtil::findSubsystem<FrameProfilerSubsystem>() : nullptr;
         if ( pProfiler != nullptr )
             _profilerRequest.set( *pProfiler, false );
         _profilerRequest = FrameProfilerEnableRequest{}; // 엔진이 먼저 내려갔으면 프로파일러도 없다
@@ -691,7 +691,7 @@ namespace sw
         // HUD 가 꺼져 있어도 남긴다 — `hud.print fps` 와 끊김 기록이 읽는다
         const MonotonicNanoseconds now = MonotonicClock::now();
         if ( _lastFrame != MonotonicNanoseconds{} )
-            engine::getSubsystem<DebugHUDRegistrySubsystem>().recordFrameSeconds( ( now - _lastFrame ).toSecondsFloat32() );
+            engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>().recordFrameSeconds( ( now - _lastFrame ).toSecondsFloat32() );
         _lastFrame = now;
         if ( _pUI == nullptr )
             return;
@@ -727,8 +727,8 @@ namespace sw
     bool DebugHUDSubsystem::isRunStatusShown() const
     {
         if ( gv_debugHUDScenario == false || _bOffScreenRun == SW_TRUE )
-            return false;                                                                       // 꺼 두었거나 보는 사람이 없는 무인 실행이다
-        const IAutomationRuntime* const pRuntime = engine::findSubsystem<IAutomationRuntime>(); // 실행기를 짓지 않은 구성은 없다
+            return false;                                                                                        // 꺼 두었거나 보는 사람이 없는 무인 실행이다
+        const IAutomationRuntime* const pRuntime = engine::EngineScopeUtil::findSubsystem<IAutomationRuntime>(); // 실행기를 짓지 않은 구성은 없다
         return pRuntime != nullptr && pRuntime->findRunStatus() != nullptr;
     }
 
@@ -744,7 +744,7 @@ namespace sw
         if ( _bRunVisibilityRead == SW_TRUE )
             return;
         // 명령줄 · 환경 변수(`SW_SHOW_WINDOWS`)는 실행 동안 바뀌지 않는다 — 한 번만 읽는다. 명령줄 서비스가 없는 호스트는 창도 없다.
-        const CommandLine* const pCommandLine = engine::findSubsystem<CommandLine>();
+        const CommandLine* const pCommandLine = engine::EngineScopeUtil::findSubsystem<CommandLine>();
         _bOffScreenRun                        = pCommandLine == nullptr || MainWindowSubsystem::shouldRenderOffScreen( *pCommandLine ) ? SW_TRUE : SW_FALSE;
         _bRunVisibilityRead                   = SW_TRUE;
     }
@@ -756,7 +756,7 @@ namespace sw
 
     bool DebugHUDSubsystem::setSectionShown( string_view name, bool bShown )
     {
-        const DebugHUDSectionRegistration* pRegistration = engine::getSubsystem<DebugHUDRegistrySubsystem>().findSection( name );
+        const DebugHUDSectionRegistration* pRegistration = engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>().findSection( name );
         if ( pRegistration == nullptr || pRegistration->isUserSection() == false )
             return false;
         const bool   bDefaultShown = pRegistration->hasFlag( DebugHUDSectionFlag::DefaultOn );
@@ -768,7 +768,7 @@ namespace sw
     uint32 DebugHUDSubsystem::getShownSectionCount()
     {
         uint32 count = 0;
-        for ( const DebugHUDSectionRegistration* pRegistration : engine::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
+        for ( const DebugHUDSectionRegistration* pRegistration : engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
         {
             if ( pRegistration->isUserSection() && isSectionShown( *pRegistration ) )
                 ++count;
@@ -877,7 +877,7 @@ namespace sw
             (void)_pSettings->applyValue( settingID, value );
             return;
         }
-        GlobalVariableInfo* pVariable = engine::getSubsystem<GlobalVariableManager>().findVariable( setting._pVariableName );
+        GlobalVariableInfo* pVariable = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( setting._pVariableName );
         if ( pVariable == nullptr || pVariable->setValueFromString( value ) == false )
             SW_LOG_WARNING_ID( "DebugHUDSubsystem.DebugHUDCouldNot", "Debug HUD could not write %# = '%#'", setting._pVariableName, value );
     }
@@ -896,7 +896,7 @@ namespace sw
     {
         // HUD 가 떠 있으면 프레임마다 온다. 섹션 목록 복사(할당)는 레지스트리 판 번호나 켜짐 글이 바뀐 프레임에만 한다.
         // 잠금 안에서 콜백을 부르는 순회는 섹션 쪽이 레지스트리를 다시 부르면 교착하므로 쓰지 않는다.
-        const DebugHUDRegistrySubsystem& registry        = engine::getSubsystem<DebugHUDRegistrySubsystem>();
+        const DebugHUDRegistrySubsystem& registry        = engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>();
         const uint64                     revision        = registry.getRevision();
         const uint32                     stateGeneration = gv_debugHUDSections.getGeneration();
         if ( revision == _seenSectionRevision && stateGeneration == _seenSectionStateGeneration )
@@ -928,12 +928,12 @@ namespace sw
         // HUD 가 꺼져 있어도 지나간다 — `DrawsWhileHidden` 섹션(디버그 카메라 조작, 내비 표면 걷기)은 그때도 부른다.
         const bool                     bShown         = isShown();
         Scene* const                   pScene         = engine::ActiveSceneUtil::findActiveScene();
-        DebugDrawQueueSubsystem* const pQueue         = engine::findSubsystem<DebugDrawQueueSubsystem>();
+        DebugDrawQueueSubsystem* const pQueue         = engine::EngineScopeUtil::findSubsystem<DebugDrawQueueSubsystem>();
         const bool                     bNothingToDraw = pScene == nullptr || pScene->getObjectManager() == nullptr || pQueue == nullptr;
         if ( bNothingToDraw )
             return;
         refreshSectionCache();
-        const VisualLoggerSubsystem& visualLogger = engine::getSubsystem<VisualLoggerSubsystem>();
+        const VisualLoggerSubsystem& visualLogger = engine::EngineScopeUtil::getSubsystem<VisualLoggerSubsystem>();
         for ( const DebugHUDSectionRegistration* pSection : _shownSections )
         {
             const bool bDrawsNow = bShown || pSection->hasFlag( DebugHUDSectionFlag::DrawsWhileHidden );
@@ -955,6 +955,6 @@ namespace sw
             refreshSectionCache();
         // 실행 상태만으로 띄운 화면(사용자 HUD 꺼짐)은 프로파일러를 켜지 않는다 — 보이는 실행과 숨김 실행의 프로파일러 상태가 같다.
         const bool bNeedsProfiler = _screen.isHeld() && isShown() && _bSectionsNeedProfiler == SW_TRUE;
-        _profilerRequest.set( engine::getSubsystem<FrameProfilerSubsystem>(), bNeedsProfiler );
+        _profilerRequest.set( engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>(), bNeedsProfiler );
     }
 } // namespace sw

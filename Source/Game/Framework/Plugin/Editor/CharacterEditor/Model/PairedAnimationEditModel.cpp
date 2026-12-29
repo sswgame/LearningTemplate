@@ -54,7 +54,7 @@ namespace sw::editor
 
     ToolAssetLoadResult PairedAnimationEditModel::readDocument( string_view path, PairedAnimationContentDef& outStaged, string& outStatus ) const
     {
-        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        const optional<DiskPath> diskPath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( path );
         if ( diskPath.has_value() == false )
         {
             outStatus = SW_LOCKEYFORMAT( "EdPlugin", "PairedAnimNoDiskFile", TextArgumentList().addText( "path", path ) );

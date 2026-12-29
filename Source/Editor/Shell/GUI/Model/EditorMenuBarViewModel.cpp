@@ -29,17 +29,17 @@ namespace sw::editor
 
     void EditorMenuBarViewModel::requestOpenDocumentPanel( const EditorAssetType& type )
     {
-        editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( type );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( type );
     }
 
     bool EditorMenuBarViewModel::takeOpenPanelRequests( vector<EditorPanelOpenRequest>& outRequests )
     {
-        return editor::getSubsystem<EditorWorkspaceSubsystem>().takeOpenPanelRequests( outRequests );
+        return editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().takeOpenPanelRequests( outRequests );
     }
 
     void EditorMenuBarViewModel::requestFloatPanelByID( string_view panelID )
     {
-        editor::getSubsystem<EditorWorkspaceSubsystem>().requestFloatPanelByID( panelID );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestFloatPanelByID( panelID );
     }
 
     void EditorMenuBarViewModel::processSceneRequests()
@@ -49,12 +49,12 @@ namespace sw::editor
 
     EditorPendingSceneAction EditorMenuBarViewModel::getPendingSceneAction()
     {
-        return editor::getSubsystem<EditorWorkspaceSubsystem>().getPendingSceneAction();
+        return editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getPendingSceneAction();
     }
 
     void EditorMenuBarViewModel::requestUnsavedSceneChoice( EditorUnsavedChoice choice )
     {
-        editor::getSubsystem<EditorWorkspaceSubsystem>().requestUnsavedSceneChoice( choice );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestUnsavedSceneChoice( choice );
     }
 
     void EditorMenuBarViewModel::collectLayoutNames( vector<string>& outNames )
@@ -70,7 +70,7 @@ namespace sw::editor
 
     IModuleCompiler* EditorMenuBarViewModel::findModuleCompiler()
     {
-        return findSubsystem<IModuleCompiler>(); // 선택: Shipping 에는 모듈 컴파일러가 없다(GameHostLoop 가 SW_SHIPPING 에서 만들지 않는다)
+        return EditorSubsystem::findSubsystem<IModuleCompiler>(); // 선택: Shipping 에는 모듈 컴파일러가 없다(GameHostLoop 가 SW_SHIPPING 에서 만들지 않는다)
     }
 
     void EditorMenuBarViewModel::notifyLiveCodingResult( EditorMenuBarUIState& uiState, IModuleCompiler& compiler )
@@ -86,7 +86,7 @@ namespace sw::editor
             const string                 targetName    = compiler.getTargetName();
             const string                 displayName   = targetName.empty() ? string{ SW_LOCKEY( "EdCommon", "LiveCodingAllModules" ) } : targetName;
             const float32                duration      = compiler.getLastElapsedSeconds();
-            EditorNotificationSubsystem& notifications = editor::getSubsystem<EditorNotificationSubsystem>();
+            EditorNotificationSubsystem& notifications = editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>();
 
             if ( state == BuildState::Success )
             {
@@ -107,7 +107,7 @@ namespace sw::editor
 
     const utf8* EditorMenuBarViewModel::getRHIBackendName()
     {
-        IRHIDevice* pRHIDevice = editor::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
+        IRHIDevice* pRHIDevice = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
         return pRHIDevice != nullptr ? pRHIDevice->getBackendName() : "n/a";
     }
 } // namespace sw::editor

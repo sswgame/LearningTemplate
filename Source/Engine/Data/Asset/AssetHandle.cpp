@@ -95,7 +95,7 @@ namespace sw
     bool AssetLoadOperation::canLoadOnWorker()
     {
         // 쿠킹 중에는 요청한 스레드(그 작업 범위 안)에서 읽는다 — 워커에서 읽으면 작업의 입력에서 빠지고 쿠킹 세션이 그 읽기를 실패시킨다.
-        return engine::isEveryEngineSubsystemBound() && CookJob::needsCallingThreadRead() == false;
+        return engine::EngineScopeUtil::isEveryEngineSubsystemBound() && CookJob::needsCallingThreadRead() == false;
     }
 
     void AssetLoadOperation::startLoad( const shared_ptr<AssetLoadOperation>& pOperation, TaskExecutionThread placement )
@@ -107,12 +107,12 @@ namespace sw
         {
             // 동기 로드 공용 진입점이다(프리팹 · 머티리얼 · 텍스처 · 메시 · 셰이더의 `CallingThread` 요청이 모두 여기를 지난다).
             // 서비스가 묶이기 전(도구 · 테스트)에는 기록을 받는 쪽이 없어 계측 없이 읽는다.
-            if ( engine::isEveryEngineSubsystemBound() )
+            if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
             {
                 SW_PROFILE_SCOPE( "GT.Load.sync" );
                 const Stopwatch watch;
                 pOperation->runLoadIfUnclaimed();
-                IAssetLoadListener* const pLoadListener = engine::findSubsystem<IAssetLoadListener>();
+                IAssetLoadListener* const pLoadListener = engine::EngineScopeUtil::findSubsystem<IAssetLoadListener>();
                 if ( pLoadListener != nullptr && placement == TaskExecutionThread::CallingThread )
                     pLoadListener->recordSyncLoad( pOperation->getTypeName(), pOperation->getPath(), static_cast<uint64>( watch.getElapsed().toNanoseconds() ) );
                 return;
@@ -120,7 +120,7 @@ namespace sw
             pOperation->runLoadIfUnclaimed();
             return;
         }
-        engine::getSubsystem<AssetManager>().launchLoadJob( "AssetLoad", SW_DELEGATE_LAMBDA( TaskDelegate, [pOperation]()
+        engine::EngineScopeUtil::getSubsystem<AssetManager>().launchLoadJob( "AssetLoad", SW_DELEGATE_LAMBDA( TaskDelegate, [pOperation]()
         {
             pOperation->runLoadIfUnclaimed();
         } ) );

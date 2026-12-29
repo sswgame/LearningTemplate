@@ -26,7 +26,7 @@ namespace sw
             /** @brief 명령을 받을 세션입니다 — 없거나 꺼져 있으면 nullptr 이고 부르는 쪽이 `kNoSessionReply` 로 답한다. */
             static NetSessionSubsystem* findCommandSession()
             {
-                NetSessionSubsystem* pSession = engine::findSubsystem<NetSessionSubsystem>();
+                NetSessionSubsystem* pSession = engine::EngineScopeUtil::findSubsystem<NetSessionSubsystem>();
                 return pSession != nullptr && pSession->isActive() ? pSession : nullptr;
             }
 
@@ -96,7 +96,7 @@ namespace sw
             /** @brief `net.status` — 이 프로세스의 게임 네트워크 역할 · 포트 · 연결 수입니다. */
             static DevCommandResult runStatus( const vector<string>& /*arguments*/ )
             {
-                const NetSessionSubsystem* pSession = engine::findSubsystem<NetSessionSubsystem>();
+                const NetSessionSubsystem* pSession = engine::EngineScopeUtil::findSubsystem<NetSessionSubsystem>();
                 if ( pSession == nullptr || pSession->isActive() == false )
                     return DevCommandReply::ok( kNoSessionReply );
                 DevCommandReply reply = DevCommandReply::ok();

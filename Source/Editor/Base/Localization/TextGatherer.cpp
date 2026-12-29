@@ -630,7 +630,7 @@ namespace sw
                 // 글 타입 판정은 내장 타입 표의 자리로 한다(별칭도 같은 자리) — 이름 리터럴을 두지 않는다. 키를 드는 칸은 hashed_string 이기도 하다(오디오 자막 키).
                 if ( property._container._category != ContainerCategory::None )
                     return false;
-                const ReflectBuiltinIndex builtinIndex = property.resolveValueTypes( editor::getSubsystem<TypeRegistry>() )._builtinIndex;
+                const ReflectBuiltinIndex builtinIndex = property.resolveValueTypes( editor::EditorSubsystem::getSubsystem<TypeRegistry>() )._builtinIndex;
                 return builtinIndex == ReflectBuiltinOf<string>::kIndex || builtinIndex == ReflectBuiltinOf<hashed_string>::kIndex;
             }
 
@@ -719,7 +719,7 @@ namespace sw
                 if ( gatherer.allowsXMLDepth( originName, depth ) == false )
                     return;
                 const utf8*     pName = node.getName();
-                const TypeInfo* pType = StringUtil::isNullOrEmpty( pName ) ? nullptr : editor::getSubsystem<TypeRegistry>().findType( hashed_string( pName ) );
+                const TypeInfo* pType = StringUtil::isNullOrEmpty( pName ) ? nullptr : editor::EditorSubsystem::getSubsystem<TypeRegistry>().findType( hashed_string( pName ) );
                 if ( pType != nullptr )
                 {
                     pType->forEachProperty( [&node, originName, &gatherer, pType]( const PropertyInfo& property )

@@ -210,7 +210,7 @@ namespace sw
             /** @brief 기본값과 같아도 저장이 남기는 칸(필수 칸)입니다. 타입을 모르면 비어 있습니다. */
             static vector<string> collectKeptPropertyNames( const hashed_string& typeName )
             {
-                const TypeInfo* pTypeInfo = engine::getSubsystem<TypeRegistry>().findType( typeName );
+                const TypeInfo* pTypeInfo = engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findType( typeName );
                 return pTypeInfo != nullptr ? DataInheritanceSchema::makeFromType( *pTypeInfo )._keptAttributes : vector<string>{};
             }
 

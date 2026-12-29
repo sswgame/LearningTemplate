@@ -95,7 +95,7 @@ namespace sw
              */
             static expected<void> allowWrite( const FileWriteTarget& target )
             {
-                const AutomationScratchSubsystem* const pOwner = engine::findSubsystem<AutomationScratchSubsystem>();
+                const AutomationScratchSubsystem* const pOwner = engine::EngineScopeUtil::findSubsystem<AutomationScratchSubsystem>();
                 shared_ptr<const AutomationWriteGuard>  pGuard;
                 if ( pOwner != nullptr )
                     pGuard = pOwner->getWriteGuard();
@@ -199,7 +199,7 @@ namespace sw
         expected<void> valid = ValidationContext::validateToExpected( folder, {} );
         if ( valid.has_value() == false )
             return valid;
-        const AssetPaths& assetPaths = engine::getSubsystem<AssetPaths>();
+        const AssetPaths& assetPaths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
         // 원본(`raw/<도메인>/…`)과 붙인 도메인도 같은 길로 푼다. 사본은 읽기만 하니 디스크 경로 글을 다시 올린다.
         const optional<DiskPath> sourceDisk = assetPaths.toDiskPath( folder._sourceID );
         const AbsolutePath       sourceDir  = sourceDisk.has_value() ? FileUtil::toDiskPath( sourceDisk->str() ) : AbsolutePath{};
@@ -247,7 +247,7 @@ namespace sw
         {
             AssetIndex::record( identity._guid, identity._assetID ); // 사본끼리의 GUID 참조가 파일 감시를 기다리지 않고 풀린다
         }
-        if ( AutomationScratchSubsystem* const pCounter = engine::findSubsystem<AutomationScratchSubsystem>() )
+        if ( AutomationScratchSubsystem* const pCounter = engine::EngineScopeUtil::findSubsystem<AutomationScratchSubsystem>() )
             (void)pCounter->_prepareCount.fetch_add( 1 );
         return {};
     }
@@ -281,14 +281,14 @@ namespace sw
     FileWritePolicy::WriteFilterSubscription AutomationScratchWorkspace::registerWriteFilter()
     {
         // 지킬 폴더의 실제 자리는 문을 세울 때 한 번 푼다 — 쓰기마다 폴더 여섯을 열어 읽지 않는다. 게이트를 걸기 전에 둔다(건 순간부터 다른 스레드의 쓰기가 묻는다).
-        if ( AutomationScratchSubsystem* const pOwner = engine::findSubsystem<AutomationScratchSubsystem>() )
+        if ( AutomationScratchSubsystem* const pOwner = engine::EngineScopeUtil::findSubsystem<AutomationScratchSubsystem>() )
             pOwner->setWriteGuard( make_shared<const AutomationWriteGuard>( AutomationWriteGuard::resolve( ProcessRoots::get()._project, ProcessRoots::get()._content ) ) );
         return FileWritePolicy::registerWriteFilter( &AutomationScratchWorkspaceInternal::allowWrite );
     }
 
     uint64 AutomationScratchWorkspace::getPrepareCount()
     {
-        const AutomationScratchSubsystem* const pCounter = engine::findSubsystem<AutomationScratchSubsystem>();
+        const AutomationScratchSubsystem* const pCounter = engine::EngineScopeUtil::findSubsystem<AutomationScratchSubsystem>();
         return pCounter != nullptr ? pCounter->_prepareCount.load() : 0u; // 엔진 범위가 없으면 만든 사본도 없다
     }
 } // namespace sw

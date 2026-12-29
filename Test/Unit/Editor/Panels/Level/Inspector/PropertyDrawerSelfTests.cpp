@@ -27,11 +27,11 @@ namespace sw::editor
             /** @brief 그리기 확장 등록 항목이 프로퍼티 매니저에 등록되고 내장 위젯은 그대로 남습니다. */
             static test::TestStep runPropertyDrawerRegistered( test::TestStepContext& context )
             {
-                editor::getSubsystem<PropertyDrawerSubsystem>().syncWithRegistry();
-                context.expect( editor::getSubsystem<PropertyDrawerSubsystem>().find( "SelfTestDrawerType" ) != nullptr, "the registered property drawer is not in the manager" );
-                context.expect( editor::getSubsystem<PropertyDrawerSubsystem>().find( "float32" ) != nullptr, "the built-in float32 widget is gone" );
+                editor::EditorSubsystem::getSubsystem<PropertyDrawerSubsystem>().syncWithRegistry();
+                context.expect( editor::EditorSubsystem::getSubsystem<PropertyDrawerSubsystem>().find( "SelfTestDrawerType" ) != nullptr, "the registered property drawer is not in the manager" );
+                context.expect( editor::EditorSubsystem::getSubsystem<PropertyDrawerSubsystem>().find( "float32" ) != nullptr, "the built-in float32 widget is gone" );
                 // 선언된 이름 선택기(`DeclaredNamePropertyDrawer`)가 없으면 FlagName 칸은 "No inspector" 로만 보인다(내장 형식이 아니다).
-                context.expect( editor::getSubsystem<PropertyDrawerSubsystem>().find( "FlagName" ) != nullptr, "the FlagName picker is not registered" );
+                context.expect( editor::EditorSubsystem::getSubsystem<PropertyDrawerSubsystem>().find( "FlagName" ) != nullptr, "the FlagName picker is not registered" );
                 return test::TestStep::Done;
             }
         };

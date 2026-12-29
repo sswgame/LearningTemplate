@@ -76,7 +76,7 @@ namespace sw::editor
 
     /**
      * @class EditorUICommandQueueSubsystem
-     * @brief UI → 게임 스레드 명령 큐입니다(`editor::getSubsystem<EditorUICommandQueueSubsystem>()`). 넣기는 어느 스레드에서나, 꺼내기(`takeDue`)는 게임 스레드 하나만 한다.
+     * @brief UI → 게임 스레드 명령 큐입니다(`editor::EditorSubsystem::getSubsystem<EditorUICommandQueueSubsystem>()`). 넣기는 어느 스레드에서나, 꺼내기(`takeDue`)는 게임 스레드 하나만 한다.
      */
     class SW_EDITOR_API EditorUICommandQueueSubsystem final : public EditorSubsystem
     {

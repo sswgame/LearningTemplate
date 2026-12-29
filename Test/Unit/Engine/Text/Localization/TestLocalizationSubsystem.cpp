@@ -63,7 +63,7 @@ namespace
         sw::string                 _previousLanguage;
         sw::string                 _previousFallback;
         LocalizationManagerEngineTest()
-            : _loc{ sw::engine::getSubsystem<sw::LocalizationSubsystem>() }
+            : _loc{ sw::engine::EngineScopeUtil::getSubsystem<sw::LocalizationSubsystem>() }
             , _previousLanguage{ _loc.getCurrentLanguage() }
             , _previousFallback{ _loc.getFallbackLanguage() }
         {
@@ -689,12 +689,12 @@ SW_TEST_CASE( LocalizedMessageTest, NestingIsBounded )
 /** @brief [LocalizationManagerTest] 엔진의 관리자가 아닌 것(UI 미리보기 · 도구 · 테스트)이 언어를 바꿔도 엔진의 에셋 조건(`locale` 축)은 그대로다 */
 SW_TEST_CASE( LocalizationManagerTest, SeparateManagerLeavesTheEngineLocaleTag )
 {
-    const vector<string>  tags = engine::getSubsystem<AssetTags>().capture().getTags();
+    const vector<string>  tags = engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().getTags();
     LocalizationSubsystem separate;
     separate.setString( "ja_jp", hashed_string( "Probe" ), "probe" );
     SW_REQUIRE_TRUE( separate.setCurrentLanguage( "ja_jp" ) );
     SW_EXPECT_EQUAL( string( "ja_jp" ), separate.getCurrentLanguage() );
-    SW_EXPECT_TRUE( tags == engine::getSubsystem<AssetTags>().capture().getTags() );
+    SW_EXPECT_TRUE( tags == engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().getTags() );
 }
 
 /** @brief [LocalizationManagerEngineTest] 엔진의 에셋 조건은 늘 엔진의 지금 언어다 — 프로젝트를 올리며 정해진 처음 언어도 바꾼 언어도 되돌린 언어도 */
@@ -704,7 +704,7 @@ SW_TEST_CASE_F( LocalizationManagerEngineTest, LocaleTagFollowsTheEngineLanguage
     {
         string tag = "locale.";
         tag.append( language );
-        return engine::getSubsystem<AssetTags>().capture().contains( tag );
+        return engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().contains( tag );
     };
     SW_REQUIRE_FALSE( _previousLanguage.empty() );
     SW_EXPECT_TRUE( hasLocaleTag( _previousLanguage ) );

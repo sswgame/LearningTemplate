@@ -109,7 +109,7 @@ namespace sw
                 if ( pAPI == nullptr )
                     return false;
                 SubsystemCollection service;
-                engine::linkModuleSubsystems( service, false );
+                engine::EngineScopeUtil::linkModuleSubsystems( service, false );
                 return call( *pAPI, static_cast<const ISubsystemLocator&>( service ) );
             }
         };
@@ -155,10 +155,10 @@ namespace sw
         EditorAPI api = *pAPI; // 인스턴스를 내릴 때(`destroyInstance`) 표를 고쳐 쓸 수 있어 사본을 쥔다
         // 에디터 모듈이 보는 범위는 보통 실행(`GameHostLoop::fillModuleSubsystemScope`)과 같다 — 엔진 서비스, 모듈이 드러낸 서브시스템, 맡김 칸.
         SubsystemCollection services;
-        engine::linkModuleSubsystems( services, false );
-        if ( const ModuleRegistrationHostSubsystem* const pRegistrationHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>() )
+        engine::EngineScopeUtil::linkModuleSubsystems( services, false );
+        if ( const ModuleRegistrationHostSubsystem* const pRegistrationHost = engine::EngineScopeUtil::findSubsystem<ModuleRegistrationHostSubsystem>() )
             services.setParentScope( &pRegistrationHost->getHostModuleLocator() );
-        if ( IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>() )
+        if ( IModuleStateTable* const pStateStore = engine::EngineScopeUtil::findSubsystem<IModuleStateTable>() )
             (void)services.registerBorrowed( pStateStore ); // 새 범위라 겹치지 않는다
         const auto linkSubsystemSlots = [&api, &services]
         { api.registerService( &services ); };

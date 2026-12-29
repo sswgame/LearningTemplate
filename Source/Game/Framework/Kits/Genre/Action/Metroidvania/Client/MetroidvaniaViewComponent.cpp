@@ -210,14 +210,14 @@ namespace sw
             return;
         }
         // 지도는 모달이라 게임 입력(`input`)이 막힌다. 닫는 누름은 화면 조작이므로 막지 않은 입력 맵에서 읽는다.
-        const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+        const InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         if ( pInput != nullptr && pInput->getInputMap().wasActionTriggered( _mapAction ) )
             _mapScreen.reset();
     }
 
     void MetroidvaniaViewComponent::openMap( const MetroidvaniaGameModeComponent& director )
     {
-        UISubsystem* const pUI = game::findSubsystem<UISubsystem>();
+        UISubsystem* const pUI = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         if ( pUI == nullptr )
             return;
         AreaMapDesc desc;

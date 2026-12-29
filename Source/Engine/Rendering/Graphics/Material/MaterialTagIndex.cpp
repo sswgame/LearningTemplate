@@ -75,10 +75,10 @@ namespace sw
             [[nodiscard]] static expected<vector<MaterialTagEntry>> makeDomainEntriesFromSource( const string& domain )
             {
                 // 임포트 산출물 머티리얼(모델 머티리얼)도 같은 도메인 폴더에 있어 팩과 같은 줄이 나온다.
-                const AssetIdentityRules& rules = engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules(); // 소스 콘텐츠는 개발 실행에만 있다 — 규칙 파일이 곁에 있다
+                const AssetIdentityRules& rules = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules(); // 소스 콘텐츠는 개발 실행에만 있다 — 규칙 파일이 곁에 있다
                 vector<MaterialTagEntry>  entries;
                 vector<DiskPath>          domainFolders;
-                engine::getSubsystem<AssetPaths>().collectLooseFolders( domain, domainFolders ); // 도메인 id 는 폴더가 하나다(없으면 빈 목록)
+                engine::EngineScopeUtil::getSubsystem<AssetPaths>().collectLooseFolders( domain, domainFolders ); // 도메인 id 는 폴더가 하나다(없으면 빈 목록)
                 if ( domainFolders.empty() )
                     return entries;
                 const DiskPath   domainFolder = domainFolders.front();
@@ -183,7 +183,7 @@ namespace sw
         }
         // 패치 · 모드 팩(도메인 없음)이 팩 루트에 실은 색인을 도메인 층 뒤에 마운트 차례(낮은 우선순위부터)로 쌓는다 — 에셋 색인(`AssetManager::installAssetIndex`)과 같은 층 규칙이다.
         // 소스 실행에서도 붙인 모드 팩은 읽는다(`PackManager::hasPatchFile` 이 낱개 파일보다 먼저 보는 것과 같다). 엔진 없이 도는 도구는 팩이 없다.
-        const PackManager* const pPacks = engine::findSubsystem<PackManager>();
+        const PackManager* const pPacks = engine::EngineScopeUtil::findSubsystem<PackManager>();
         if ( pPacks == nullptr || pPacks->hasPatchPacks() == false )
             return index;
         vector<string> patchTexts;

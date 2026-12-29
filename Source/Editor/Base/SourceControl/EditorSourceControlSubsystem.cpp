@@ -59,7 +59,7 @@ namespace sw::editor
             /** @brief `sourcecontrol.useMemoryLocks <on|off>`: 잠금 공급자를 메모리 공급자로 바꾸거나, 저장소의 공급자를 다시 찾는다. */
             static DevCommandResult runUseMemoryLocks( const vector<string>& arguments )
             {
-                EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
+                EditorSourceControlSubsystem* const pSourceControl = EditorSubsystem::findInEditorScope<EditorSourceControlSubsystem>();
                 const bool                          bOn            = arguments[0] == "on";
                 const bool                          bKnownArgument = bOn || arguments[0] == "off";
                 if ( pSourceControl == nullptr || bKnownArgument == false )
@@ -79,7 +79,7 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.SourceControlLockCount` — 마지막으로 읽은 잠금 목록의 수입니다. */
             [[nodiscard]] static bool tryGetLockCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
+                const EditorSourceControlSubsystem* const pSourceControl = EditorSubsystem::findInEditorScope<EditorSourceControlSubsystem>();
                 if ( pSourceControl == nullptr )
                     return false;
                 outValue = static_cast<float64>( pSourceControl->getLockCount() );
@@ -89,7 +89,7 @@ namespace sw::editor
             /** @brief `sourcecontrol.history <저장소 기준 경로>`: 파일 하나의 최근 커밋을 읽는다(History 단추와 같다. 바뀌지 않은 파일도 된다). */
             static DevCommandResult runHistory( const vector<string>& arguments )
             {
-                EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
+                EditorSourceControlSubsystem* const pSourceControl = EditorSubsystem::findInEditorScope<EditorSourceControlSubsystem>();
                 if ( pSourceControl == nullptr )
                     return DevCommandFailure::invalidArguments();
                 if ( pSourceControl->requestHistory( arguments[0] ) == false )

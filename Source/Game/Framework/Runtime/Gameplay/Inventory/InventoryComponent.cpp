@@ -99,7 +99,7 @@ namespace sw
         Component::onBeginPlay();
         if ( _openSlotCount <= 0 )
             return;
-        const ItemCatalog* const pItemCatalog = game::findSubsystem<const ItemCatalog>();
+        const ItemCatalog* const pItemCatalog = GameInstanceSubsystem::findSubsystem<const ItemCatalog>();
         InventoryDesc            settings;
         settings._slotCount = _openSlotCount;
         if ( pItemCatalog == nullptr )

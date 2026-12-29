@@ -68,7 +68,7 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, WriteInputs )
 {
     const AbsolutePath root = FileUtil::toDiskPath( test::getChildRoleArgument() );
     SW_REQUIRE_TRUE( root.empty() == false );
-    INetSecurityProvider* const pProvider = engine::findSubsystem<INetSecurityProvider>();
+    INetSecurityProvider* const pProvider = engine::EngineScopeUtil::findSubsystem<INetSecurityProvider>();
     SW_REQUIRE_TRUE_MSG( pProvider != nullptr, "no INetSecurityProvider is published - GameFramework is not loaded" );
 
     const AbsolutePath oldFolder = root.join( Util::kOldFolder );
@@ -97,7 +97,7 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
 {
     const AbsolutePath root = FileUtil::toDiskPath( test::getChildRoleArgument() );
     SW_REQUIRE_TRUE( root.empty() == false );
-    INetSecurityProvider* const pProvider = engine::findSubsystem<INetSecurityProvider>();
+    INetSecurityProvider* const pProvider = engine::EngineScopeUtil::findSubsystem<INetSecurityProvider>();
     SW_REQUIRE_TRUE_MSG( pProvider != nullptr, "no INetSecurityProvider is published - GameFramework is not loaded" );
 
     const AbsolutePath outFolder    = root.join( Util::kOutFolder );

@@ -53,7 +53,7 @@ namespace sw
                 hint._text     = "[action=UI.Accept] Select";
                 hint._duration = kHintDuration;
                 hint._type     = UINotificationType::Hint;
-                game::getSubsystem<UINotificationSubsystem>().post( hint );
+                GameInstanceSubsystem::getSubsystem<UINotificationSubsystem>().post( hint );
                 return screen;
             }
         };

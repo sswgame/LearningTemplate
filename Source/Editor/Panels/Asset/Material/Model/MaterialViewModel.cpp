@@ -57,7 +57,7 @@ namespace sw::editor
             return false;
         commitName();
         _material->setShaderPath( _shaderPath.c_str() );
-        const optional<DiskPath> materialFile = editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        const optional<DiskPath> materialFile = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( path );
         const bool               bSaved       = materialFile.has_value() && writer.saveAsset( *materialFile, *_material ) == AssetWriteResult::Written;
         if ( bSaved )
             applyLivePreview( path ); // 캐시 리로드와 자식 머티리얼의 연쇄는 저장 뒤 `EditorDocumentPanel::onDocumentSaved` 가 한다

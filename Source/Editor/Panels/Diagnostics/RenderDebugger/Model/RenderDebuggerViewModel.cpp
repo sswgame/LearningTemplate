@@ -27,10 +27,10 @@ namespace sw::editor
     RenderDebuggerSources RenderDebuggerViewModel::findEditorSources()
     {
         RenderDebuggerSources sources{};
-        sources._pRegistry                                 = editor::findSubsystem<RenderDebugRegistrySubsystem>();
-        sources._pProfiler                                 = editor::findSubsystem<FrameProfilerSubsystem>();
-        sources._pMaterialChange                           = editor::findSubsystem<MaterialChangeHistorySubsystem>();
-        const FrameRendererSubsystem* const pFrameRenderer = editor::findSubsystem<FrameRendererSubsystem>();
+        sources._pRegistry                                 = editor::EditorSubsystem::findSubsystem<RenderDebugRegistrySubsystem>();
+        sources._pProfiler                                 = editor::EditorSubsystem::findSubsystem<FrameProfilerSubsystem>();
+        sources._pMaterialChange                           = editor::EditorSubsystem::findSubsystem<MaterialChangeHistorySubsystem>();
+        const FrameRendererSubsystem* const pFrameRenderer = editor::EditorSubsystem::findSubsystem<FrameRendererSubsystem>();
         sources._pOcclusion                                = pFrameRenderer != nullptr ? pFrameRenderer->getFrameRenderer().getOcclusionSnapshot() : nullptr;
         if ( pFrameRenderer != nullptr )
         {

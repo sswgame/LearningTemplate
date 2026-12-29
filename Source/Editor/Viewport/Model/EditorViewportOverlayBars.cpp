@@ -15,7 +15,7 @@ namespace sw::editor
 {
     void EditorViewportOverlayViewState::gather( EditorViewportOverlayViewState& outState )
     {
-        const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+        const EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
         for ( uint32 slot = 0; slot < kBookmarkSlotCount; ++slot )
         {
             BookmarkRow&          row       = outState._bookmarks[slot];
@@ -34,7 +34,7 @@ namespace sw::editor
             }
         }
         // 렌더러는 호스트 서브시스템다(선택 서브시스템 칸) — 테스트 하네스처럼 렌더러가 없는 호스트에서는 비워 콤보를 막는다.
-        const FrameRenderer* pRenderer = editor::findSubsystem<FrameRenderer>();
+        const FrameRenderer* pRenderer = editor::EditorSubsystem::findSubsystem<FrameRenderer>();
         outState._sceneViewMode.reset();
         outState._supportedViewModeMask = 0u;
         if ( pRenderer != nullptr )
@@ -54,7 +54,7 @@ namespace sw::editor
     {
         if ( _requestedGizmoTool.has_value() == false )
             return;
-        editor::getSubsystem<EditorWorkspaceSubsystem>().setGizmoTool( *_requestedGizmoTool );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setGizmoTool( *_requestedGizmoTool );
         _requestedGizmoTool.reset();
     }
 
@@ -62,7 +62,7 @@ namespace sw::editor
     {
         if ( _requestedViewMode.has_value() == false )
             return;
-        FrameRenderer* pRenderer = editor::findSubsystem<FrameRenderer>();
+        FrameRenderer* pRenderer = editor::EditorSubsystem::findSubsystem<FrameRenderer>();
         if ( pRenderer != nullptr )
             pRenderer->setSceneViewMode( *_requestedViewMode );
         _requestedViewMode.reset();

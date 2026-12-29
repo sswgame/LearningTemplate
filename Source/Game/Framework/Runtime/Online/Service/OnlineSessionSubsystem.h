@@ -1,6 +1,6 @@
 /**
  * @file OnlineSessionSubsystem.h
- * @brief 게임의 온라인 세션입니다. 서비스 연결 하나와 올라온 키트 클라이언트를 묶어, 게임은 `game::getSubsystem<OnlineSessionSubsystem>().get<MailboxClient>()` 만 부릅니다.
+ * @brief 게임의 온라인 세션입니다. 서비스 연결 하나와 올라온 키트 클라이언트를 묶어, 게임은 `GameInstanceSubsystem::getSubsystem<OnlineSessionSubsystem>().get<MailboxClient>()` 만 부릅니다.
  * @details - 게임 인스턴스가 소유합니다(`GameInstanceSubsystem`). 서버 주소 · 믿을 인증서 · 빌드 글은 팩의 gamesettings 입니다(`GameSettings::_online*`). 온라인을 쓰지 않는 게임은 적지 않고, 그때 세션은 아무 일도 하지 않습니다.
  *          - 키트 클라이언트는 정적 등록(`SW_GAME_REGISTER_ONLINE_CLIENT`)에서 초기화 때 만들어 연결에 묶습니다. 등록을 하나 빠뜨려 응답이 오지 않는 조립 실수가 없습니다.
  *          - 연결은 게임이 `connect` 로 엽니다(타이틀 · 로그인 화면). 기동에서 자동으로 열지 않습니다 - 언리얼 CommonUser 의 로그인 호출처럼 게임이 시점을 정합니다(기억에 의존).

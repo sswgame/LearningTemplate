@@ -42,7 +42,7 @@ namespace sw
     {
         Component::onRegister( manager );
         // 시작(beginPlay)이 아니라 등록에서 구독한다 — 디렉터가 먼저 시작해 첫 룸의 문을 잠그면 그 이벤트를 놓친다.
-        EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
+        EventDispatcherSubsystem* const pDispatcher = GameInstanceSubsystem::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher == nullptr )
             return;
         _gateSubscription     = pDispatcher->subscribe<ClearGateStateChangedEvent, &ActionCombatRoomHUDComponent::onGateStateChanged>( GameEventUtil::getChannel(), this );

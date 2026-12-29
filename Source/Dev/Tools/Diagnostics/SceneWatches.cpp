@@ -127,7 +127,7 @@ namespace sw
          */
         [[nodiscard]] bool tryGetSceneTransitioning( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const SceneSubsystem* pSceneManager = engine::findSubsystem<SceneSubsystem>();
+            const SceneSubsystem* pSceneManager = engine::EngineScopeUtil::findSubsystem<SceneSubsystem>();
             if ( pSceneManager == nullptr )
                 return false;
             outValue = pSceneManager->isTransitioning() ? 1.0 : 0.0;

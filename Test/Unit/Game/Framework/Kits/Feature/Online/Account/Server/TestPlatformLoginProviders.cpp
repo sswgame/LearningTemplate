@@ -44,7 +44,7 @@ namespace
         HTTPServer                _server{ _clock };
         HTTPClient                _client{ _clock };
         HTTPClient                _appleClient{ _clock };
-        INetSecurityProvider&     _security{ game::getSubsystem<INetSecurityProvider>() };
+        INetSecurityProvider&     _security{ GameInstanceSubsystem::getSubsystem<INetSecurityProvider>() };
         string                    _issuerKeyPEM{}; ///< 가짜 발급자의 RS256 비밀 키. 공개 키는 JWKS 의 `kid-1` 이다
         NetPublicKey              _issuerKey{};
         vector<HTTPServerRequest> _requests{};

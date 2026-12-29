@@ -75,7 +75,7 @@ namespace sw
 
             static void writeLights( DebugHUDSectionWriter& writer, const GameObjectManager& manager )
             {
-                RenderDebugRegistrySubsystem* const pDebug = engine::findSubsystem<RenderDebugRegistrySubsystem>();
+                RenderDebugRegistrySubsystem* const pDebug = engine::EngineScopeUtil::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pDebug == nullptr )
                 {
                     DebugSceneStatLines::writeLights( writer, manager, nullptr );
@@ -88,7 +88,7 @@ namespace sw
 
             static void writeNetwork( DebugHUDSectionWriter& writer )
             {
-                NetSessionSubsystem* const pSession = engine::findSubsystem<NetSessionSubsystem>();
+                NetSessionSubsystem* const pSession = engine::EngineScopeUtil::findSubsystem<NetSessionSubsystem>();
                 if ( pSession == nullptr || pSession->getRole() == NetSessionRole::None )
                 {
                     DebugSceneStatLines::writeNetwork( writer, nullptr );

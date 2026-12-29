@@ -140,7 +140,7 @@ namespace sw
         if ( bInitialized == false )
             return false;
         // 셰이더에 들어가는 설정 값은 여기(기동 스레드)와 다시 읽기 알림(게임 스레드)에서만 뜬다 — 컴파일 워커는 요청에 실린 사본만 본다.
-        ConfigSubsystem* const pConfigManager = engine::findSubsystem<ConfigSubsystem>();
+        ConfigSubsystem* const pConfigManager = engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>();
         if ( pConfigManager == nullptr )
         {
             SW_LOG_ERROR_ID( "ShaderCacheSubsystem.NoConfigManager", "ShaderCacheSubsystem needs the Config subsystem - the engine settings that shaders read come from it" );

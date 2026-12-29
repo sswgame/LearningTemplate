@@ -26,7 +26,7 @@ namespace sw
 
             static DevCommandResult runStatus( const vector<string>& /*arguments*/ )
             {
-                const ModSession* const pSession = game::findSubsystem<ModSession>();
+                const ModSession* const pSession = GameInstanceSubsystem::findSubsystem<ModSession>();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "mods: no mod session" );
                 const ModSetDigest& digest = pSession->getDigest();
@@ -59,7 +59,7 @@ namespace sw
             /** @brief `mod.pack <id>` — 소스 모드를 배포 형태로 묶어 내보내기 폴더에 둔다(`ModSession::exportPackedMod`). */
             static DevCommandResult runPack( const vector<string>& arguments )
             {
-                const GameConfig* const pGameConfig = game::findSubsystem<const GameConfig>();
+                const GameConfig* const pGameConfig = GameInstanceSubsystem::findSubsystem<const GameConfig>();
                 if ( pGameConfig == nullptr )
                     return DevCommandFailure::make( "mod.pack: no game config" );
                 AbsolutePath folder;
@@ -70,7 +70,7 @@ namespace sw
 
             [[nodiscard]] static bool readActiveCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const ModSession* const pSession = game::findSubsystem<ModSession>();
+                const ModSession* const pSession = GameInstanceSubsystem::findSubsystem<ModSession>();
                 if ( pSession == nullptr )
                     return false;
                 outValue = static_cast<float64>( pSession->getDigest()._entries.size() );

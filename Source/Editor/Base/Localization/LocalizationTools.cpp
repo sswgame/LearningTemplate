@@ -142,7 +142,7 @@ namespace sw
                 if ( TextGatherer::kXMLLimits.allowsDepth( depth ) == false )
                     return; // 깊이 오류는 규칙 · 리플렉션 훑기가 알린다
                 const utf8* pName           = node.getName();
-                const bool  bCatalogElement = StringUtil::isNullOrEmpty( pName ) == false && editor::getSubsystem<TypeRegistry>().findType( hashed_string( pName ) ) == nullptr;
+                const bool  bCatalogElement = StringUtil::isNullOrEmpty( pName ) == false && editor::EditorSubsystem::getSubsystem<TypeRegistry>().findType( hashed_string( pName ) ) == nullptr;
                 for ( XMLAttribute attribute = bCatalogElement ? node.getFirstAttribute() : XMLAttribute{}; attribute.isValid(); attribute = attribute.getNext() )
                 {
                     const string_view value = node.getAttributeText( attribute.getName() );
@@ -699,7 +699,7 @@ namespace sw
                             gatherer.addIssue( filePath.str(), "file cannot be read", LogLevel::Error );
                             continue;
                         }
-                        LocalizationTools::gatherAssetFile( project, gatherer, text, editor::getSubsystem<AssetPaths>().toAssetID( filePath ) );
+                        LocalizationTools::gatherAssetFile( project, gatherer, text, editor::EditorSubsystem::getSubsystem<AssetPaths>().toAssetID( filePath ) );
                         gatherer.recordScannedFile();
                     }
                 }
@@ -712,7 +712,7 @@ namespace sw
         outProjectPaths.clear();
         // 에디터 모듈은 엔진 서비스를 서비스 테이블로만 접근한다. EngineSubsystems.h 는 Engine, App, 테스트 전용이다.
         // 엔진 문자열 프로젝트 경로는 데이터에서 읽은 테이블에만 있다 — 테이블이 없으면 대신 쓸 값이 없으므로 오류로 알리고 엔진 프로젝트를 빼고 모은다.
-        const EngineDefaultAssets* pDefaultAssets = editor::findSubsystem<const EngineDefaultAssets>();
+        const EngineDefaultAssets* pDefaultAssets = editor::EditorSubsystem::findSubsystem<const EngineDefaultAssets>();
         if ( pDefaultAssets != nullptr )
         {
             const DiskPath engineProject = LocalizationToolsInternal::resolveAbsolutePath( pDefaultAssets->_localizationProject.get() );
@@ -742,7 +742,7 @@ namespace sw
         vector<DiskPath> gameFolders;
         if ( bAllGames )
         {
-            for ( const string& packDomain : AssetPaths::collectProjectDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath() ) )
+            for ( const string& packDomain : AssetPaths::collectProjectDomains( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath() ) )
             {
                 gameFolders.push_back( editor::EditorPaths::findContentFolder( PathUtil::joinPath( packDomain, localizationFolder ) ) );
             }

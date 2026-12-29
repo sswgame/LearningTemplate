@@ -313,7 +313,7 @@ namespace sw
         { return FileUtil::writeFile( filePath, *text, FileWriteParams{ FileSyncMode::Durable } ).has_value(); };
         const bool bWritten = [&writeText]
         {
-            if ( engine::isEveryEngineSubsystemBound() == false )
+            if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
                 return writeText();
             SW_PROFILE_SCOPE( "GT.Settings.save" ); // 범위 객체라 갈래 안에서만 건다
             return writeText();
@@ -1103,19 +1103,19 @@ namespace sw
     SubsystemInitResult UserSettingsSubsystem::initializeSubsystem()
     {
         UserSettingsTargets targets;
-        targets._pGlobalVariableManager = &engine::getSubsystem<GlobalVariableManager>();
-        targets._pCommandLine           = &engine::getSubsystem<CommandLine>();
-        targets._pInputMap              = &engine::getSubsystem<InputSubsystem>().getInputMap();
-        targets._pLocalizationManager   = &engine::getSubsystem<LocalizationSubsystem>();
+        targets._pGlobalVariableManager = &engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
+        targets._pCommandLine           = &engine::EngineScopeUtil::getSubsystem<CommandLine>();
+        targets._pInputMap              = &engine::EngineScopeUtil::getSubsystem<InputSubsystem>().getInputMap();
+        targets._pLocalizationManager   = &engine::EngineScopeUtil::getSubsystem<LocalizationSubsystem>();
         initialize( targets );
 
-        const PackEngineSettings& packSettings = engine::getSubsystem<PackEngineSettings>();
-        if ( loadSchema( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._userSettingsSchema.get() } ) && packSettings._userSettingsSchema.isSet() )
+        const PackEngineSettings& packSettings = engine::EngineScopeUtil::getSubsystem<PackEngineSettings>();
+        if ( loadSchema( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._userSettingsSchema.get() } ) && packSettings._userSettingsSchema.isSet() )
         {
             if ( loadSchema( AssetID{ packSettings._userSettingsSchema.get() } ) == false )
                 SW_LOG_ERROR_ID( "UserSettings.GameUserSettingsSchema", "Game user settings schema '%#' is not loaded", packSettings._userSettingsSchema.c_str() );
         }
-        const EngineDefaultAssets& defaultAssets = engine::getSubsystem<EngineDefaultAssets>();
+        const EngineDefaultAssets& defaultAssets = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
         for ( DataPath EngineDefaultAssets::* pSchemaField : _startupSchemaPaths )
         {
             const DataPath& schemaPath = defaultAssets.*pSchemaField;
@@ -1137,7 +1137,7 @@ namespace sw
         // 기동 확장이 자리를 이미 정했으면(개발 도구의 `-gv_userSettingsFile` — 실행 짝 · 순서 시나리오가 파일을 이어 쓴다) 그 자리다.
         if ( _userFilePath.empty() )
         {
-            const string gameName = engine::getSubsystem<GameConfig>()._gameName;
+            const string gameName = engine::EngineScopeUtil::getSubsystem<GameConfig>()._gameName;
             // 실행 뿌리는 부모가 여러 자식에게 같은 폴더를 줄 수 있어 프로세스마다 새 폴더를 잡는다(`reserveUniquePath`). 남은 폴더는 실행 산출물로 정리된다(`_outputCleanup`).
             if ( bAutomatedRun )
             {

@@ -43,18 +43,18 @@ namespace sw::editor
 
     DiskPath EditorPaths::findContentFolder( string_view folderID )
     {
-        const optional<DiskPath> folder = editor::getSubsystem<AssetPaths>().toDiskPath( folderID );
+        const optional<DiskPath> folder = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( folderID );
         return folder.has_value() && FileUtil::isFolder( *folder ) ? *folder : DiskPath{};
     }
 
     string EditorPaths::getSceneDialogFolderPath()
     {
-        return findContentFolder( PathUtil::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kMapsFolder ) ).str();
+        return findContentFolder( PathUtil::joinPath( editor::EditorSubsystem::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kMapsFolder ) ).str();
     }
 
     vector<string> EditorPaths::collectGamePackRoots()
     {
-        const DataPath& gamePackRoot = editor::getSubsystem<const GameConfig>()._packRoot;
+        const DataPath& gamePackRoot = editor::EditorSubsystem::getSubsystem<const GameConfig>()._packRoot;
         if ( gamePackRoot.isSet() == false )
             return {};
         const expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( gamePackRoot.get() );
@@ -86,8 +86,8 @@ namespace sw::editor
         if ( variableDir.empty() == false )
             return EditorPathsInternal::getOrCreateStateFolder( variableDir );
         const ProcessRoots& roots = ProcessRoots::get();
-        return EditorPathsInternal::getOrCreateStateFolder( editor::getSubsystem<CommandLine>().isAutomatedRun() ? roots._run.join( EditorPathsInternal::kRunStateFolder )
-                                                                                                                 : roots._state.join( config::kDirEditorState ) );
+        return EditorPathsInternal::getOrCreateStateFolder( editor::EditorSubsystem::getSubsystem<CommandLine>().isAutomatedRun() ? roots._run.join( EditorPathsInternal::kRunStateFolder )
+                                                                                                                                  : roots._state.join( config::kDirEditorState ) );
     }
 
     AbsolutePath EditorPaths::resolveEditorStateFile( const utf8* pFileName )
@@ -100,7 +100,7 @@ namespace sw::editor
 
     const AssetPaths& EditorPaths::getAssetPaths()
     {
-        return editor::getSubsystem<AssetPaths>();
+        return editor::EditorSubsystem::getSubsystem<AssetPaths>();
     }
 
     optional<DiskPath> EditorPaths::resolveReadPath( string_view pathOrAssetID )

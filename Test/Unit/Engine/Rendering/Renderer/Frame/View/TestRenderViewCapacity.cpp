@@ -24,7 +24,7 @@ SW_TEST_CASE( RenderViewCapacityTest, MaxExtraViewCountRange )
 /** @brief [RenderViewCapacityTest] 엔진 설정의 자리 수가 범위 안이고 수집 · 렌더러가 같은 값을 읽는다 */
 SW_TEST_CASE( RenderViewCapacityTest, MaxExtraViewCountComesFromEngineConfig )
 {
-    const uint32 configured = engine::getSubsystem<EngineConfig>()._render._maxExtraViewCount;
+    const uint32 configured = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._maxExtraViewCount;
     SW_EXPECT_TRUE( RenderViewCollector::isValidMaxExtraViewCount( configured ) );
     SW_EXPECT_EQUAL( configured, RenderViewCollector::getMaxExtraViewCount() );
 }

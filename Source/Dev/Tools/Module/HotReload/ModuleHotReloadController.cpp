@@ -40,7 +40,7 @@ namespace sw
             /** @brief 매니저가 살아 있는 컨트롤러입니다. 범위에 없거나(엔진 밖) 씬 뒤 훅이 매니저를 내렸으면 nullptr 입니다. */
             static const ModuleHotReloadController* findController()
             {
-                const ModuleHotReloadController* pController = engine::findSubsystem<ModuleHotReloadController>();
+                const ModuleHotReloadController* pController = engine::EngineScopeUtil::findSubsystem<ModuleHotReloadController>();
                 const bool                       bLive       = pController != nullptr && pController->findModuleHotReloadManager() != nullptr;
                 return bLive ? pController : nullptr;
             }
@@ -55,7 +55,7 @@ namespace sw
             /** @brief `module.reload <모듈>` — 그 모듈과 그것에 의존하는 모듈의 리로드를 예약합니다(리로드는 이후 프레임에서 끝납니다. 끝은 `Module.ReloadPending` 으로 봅니다). */
             static DevCommandResult runReloadModule( const vector<string>& arguments )
             {
-                ModuleHotReloadController* pController = engine::findSubsystem<ModuleHotReloadController>();
+                ModuleHotReloadController* pController = engine::EngineScopeUtil::findSubsystem<ModuleHotReloadController>();
                 const bool                 bQueued     = pController != nullptr && pController->queueReload( arguments[0].c_str() );
                 if ( bQueued == false )
                     return DevCommandFailure::makeFormat( "no loaded module '%#'", arguments[0].c_str() );
@@ -170,7 +170,7 @@ namespace sw
                 return false;
             }
         }
-        const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
+        const CommandLine& commandLine = engine::EngineScopeUtil::getSubsystem<CommandLine>();
         // 테스트 자식(자식 역할 · 격리 케이스)은 그 케이스가 등록된 모듈과 그 의존만 연다 — 엔진 · 개발 도구의 케이스면 하나도 열지 않는다.
         string childModule;
         if ( commandLine.readText( DevToolsArguments::kTestChildModule, childModule ) )

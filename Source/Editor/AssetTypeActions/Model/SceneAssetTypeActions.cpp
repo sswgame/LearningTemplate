@@ -27,7 +27,7 @@ namespace sw::editor
             // 여는 일은 게임 단계가 한다(`EditorWorkspaceSubsystem::requestLoadScene` → `EditorGameStepOrder::kSceneSession`) — 콘텐츠 브라우저(UI)는 요청만 남긴다. 실패는 그때 씬 명령이 알린다.
             [[nodiscard]] bool open( string_view relativePath ) const override
             {
-                editor::getSubsystem<EditorWorkspaceSubsystem>().requestLoadScene( relativePath );
+                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestLoadScene( relativePath );
                 return true;
             }
         };

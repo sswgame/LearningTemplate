@@ -62,7 +62,7 @@ namespace sw::editor
 
     GimmickGraphPanel::GimmickGraphPanel()
         : EditorPanel( EditorPanelOpenState::Closed, GimmickGraphPanelInternal::kInitialSize )
-        , _model{ game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() }
+        , _model{ GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() }
         , _nodeGraph{ &ed::SetCurrentEditor }
         , _issues{}
         , _drawnWires{}
@@ -190,7 +190,7 @@ namespace sw::editor
             for ( const GimmickNodeCategory category : categories )
             {
                 ImGui::TextDisabled( "%s", getEnumName( category ) );
-                for ( const GimmickNodeType* pType : game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getTypes() )
+                for ( const GimmickNodeType* pType : GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getTypes() )
                 {
                     const GimmickNodeType& type = *pType;
                     if ( type._category != category )
@@ -327,7 +327,7 @@ namespace sw::editor
 
     void GimmickGraphPanel::collectAddTypes( vector<EditorGraphNodeType>& outTypes )
     {
-        const vector<GimmickNodeType*>& registryTypes = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getTypes();
+        const vector<GimmickNodeType*>& registryTypes = GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getTypes();
         outTypes.clear();
         for ( size_t typeIndex = 0; typeIndex < registryTypes.size(); ++typeIndex )
         {
@@ -379,7 +379,7 @@ namespace sw::editor
         float2 canvasPosition{};
         if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_FUNCTION( EditorNodeGraph::CollectNodeTypesDelegate, &GimmickGraphPanel::collectAddTypes ), typeID, canvasPosition ) )
         {
-            const vector<GimmickNodeType*>& registryTypes = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getTypes();
+            const vector<GimmickNodeType*>& registryTypes = GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getTypes();
             if ( typeID < registryTypes.size() )
                 editAddNode( registryTypes[typeID]->_name, &canvasPosition );
         }

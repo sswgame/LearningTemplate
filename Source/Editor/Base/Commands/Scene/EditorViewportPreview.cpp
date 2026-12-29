@@ -71,7 +71,7 @@ namespace sw::editor
             return;
 
         const string nodeNameString{ nodeName };
-        GameObject*  pPrimary = editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObject();
+        GameObject*  pPrimary = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObject();
         if ( pPrimary != nullptr )
         {
             SpriteAnimatorComponent* pPrimaryAnimator = pPrimary->getComponent<SpriteAnimatorComponent>();
@@ -139,7 +139,7 @@ namespace sw::editor
             // 화자는 그 그래프를 돌리는 컴포넌트의 화자 표가 정한 오브젝트다 — 묶인 곳이 없으면 고르지 않는다(이름으로 찾지 않는다).
             GameObject* pSpeaker = speakerObject.isValid() ? pManager->resolveGameObject( speakerObject ) : nullptr;
             if ( pSpeaker != nullptr )
-                editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pSpeaker );
+                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pSpeaker );
         }
         if ( text.empty() == false )
             SW_LOG_INFO_ID( "EditorViewportPreview.DialoguePreview", "Dialogue preview [speaker %#]: %#", speakerID, string{ text }.c_str() );
@@ -165,11 +165,11 @@ namespace sw::editor
         string previousAcquiredPath;
         if ( assetPath.empty() == false )
         {
-            AssetManager* pAssetManager = &editor::getSubsystem<AssetManager>(); // 필수 - 머티리얼 캐시가 없으면 미리보기가 참조를 못 쥔다
+            AssetManager* pAssetManager = &editor::EditorSubsystem::getSubsystem<AssetManager>(); // 필수 - 머티리얼 캐시가 없으면 미리보기가 참조를 못 쥔다
             {
                 // 같은 경로를 다시 걸 때는 이미 보관하고 있는 참조를 그대로 쓴다. 부를 때마다 올리면 편집 한 번에 참조가 하나씩 쌓이고,
                 // 그 머티리얼은 캐시에서 영영 지워지지 않는다.
-                string&    heldPath     = editor::getSubsystem<EditorAssetSubsystem>().getPreviewMaterial()._acquiredPath;
+                string&    heldPath     = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getPreviewMaterial()._acquiredPath;
                 const bool bAlreadyHeld = ( heldPath == assetPath );
                 Material*  pCached      = pAssetManager->getAssetCache<MaterialCache>().acquire( assetPath );
                 if ( pCached != nullptr )
@@ -196,7 +196,7 @@ namespace sw::editor
             }
         }
 
-        GameObject* pPrimary = editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObject();
+        GameObject* pPrimary = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObject();
 
         MeshComponent* pMesh = ( pPrimary != nullptr ) ? pPrimary->getComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr && pMaterial != nullptr )
@@ -205,7 +205,7 @@ namespace sw::editor
         // 옛 참조는 새 것을 건 뒤에 놓는다. 먼저 놓으면 참조가 0 이 되어 캐시가 지우는데,
         // 메시가 아직 그 포인터를 보관하고 있을 수 있다.
         if ( previousAcquiredPath.empty() == false )
-            editor::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().release( previousAcquiredPath ); // 필수 - 놓지 못하면 참조가 샌다
+            editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().release( previousAcquiredPath ); // 필수 - 놓지 못하면 참조가 샌다
 
         if ( pPrimary == nullptr )
             return;

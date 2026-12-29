@@ -299,7 +299,7 @@ namespace sw
             return;
         const Ability* const pAbility = pAbilitySystem->findAbility( pAbilitySystem->findAbilitySpecHandleByInput( _aimingInputID ) );
         AreaShape            shape;
-        if ( pAbility != nullptr && tryMakeAimShape( *pAbility, game::findSubsystem<const ProjectileCatalog>(), shape ) )
+        if ( pAbility != nullptr && tryMakeAimShape( *pAbility, GameInstanceSubsystem::findSubsystem<const ProjectileCatalog>(), shape ) )
             pIndicator->showPreview( manager, shape );
         else
             pIndicator->hidePreview( manager );

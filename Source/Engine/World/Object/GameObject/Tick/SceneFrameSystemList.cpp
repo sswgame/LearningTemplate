@@ -207,7 +207,7 @@ namespace sw
             if ( bSharedTransformRead && manager.hasDirtySceneTransforms() )
                 manager.flushSceneTransforms();
             FrameSystemParallelJob job{ &manager, &commandBuffer, _parallelJobs.data(), deltaTime };
-            engine::parallelFor( static_cast<uint32>( _parallelJobs.size() ), ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &FrameSystemParallelJob::runRange, &job ) );
+            EngineThreadAccess::parallelFor( static_cast<uint32>( _parallelJobs.size() ), ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &FrameSystemParallelJob::runRange, &job ) );
         }
         _bRunning = SW_FALSE;
         compactRetired();

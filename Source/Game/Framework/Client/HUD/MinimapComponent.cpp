@@ -77,7 +77,7 @@ namespace sw
         if ( owner.getComponent<HUDControllerComponent>() == nullptr )
             SW_LOG_ERROR_ID( "Minimap.NoHUD", "Minimap of '%#' needs a HUDControllerComponent on the same object", owner.getName().c_str() );
         _followTarget                               = GameObjectHandle{};
-        EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
+        EventDispatcherSubsystem* const pDispatcher = GameInstanceSubsystem::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher != nullptr )
             _possessionSubscription = pDispatcher->subscribe<PossessionChangedEvent, &MinimapComponent::onPossessionChanged>( GameEventUtil::getChannel(), this );
     }

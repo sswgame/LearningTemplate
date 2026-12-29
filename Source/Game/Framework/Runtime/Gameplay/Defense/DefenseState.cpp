@@ -65,7 +65,7 @@ namespace sw
         const bool                 bNothingToShow = pCue == nullptr || ( pCue->_prefab.empty() && pCue->_shake <= 0.0f );
         if ( bNothingToShow )
             return;
-        IAbilityCueSink* const pCueSink = game::findSubsystem<IAbilityCueSink>();
+        IAbilityCueSink* const pCueSink = GameInstanceSubsystem::findSubsystem<IAbilityCueSink>();
         if ( pCueSink == nullptr )
             return;
         // 어빌리티 게임플레이 큐와 같은 연출 창구를 쓴다. 소리는 키트의 소리 줄이 낸다.

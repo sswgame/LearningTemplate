@@ -444,7 +444,7 @@ namespace sw
         // 선택지 목록(텍스트 키)을 고른 항목보다 먼저 쓴다.
         // 원소 타입은 캐스트할 C++ 타입의 내장 자리(`ReflectBuiltinOf<string>`)로 묻는다 — 이름 리터럴을 두지 않는다.
         const bool bTextChoices = binding._choices.isValid() &&
-                                  binding._choices.getLeafProperty().resolveElementTypes( engine::getSubsystem<TypeRegistry>() )._builtinIndex == ReflectBuiltinOf<string>::kIndex;
+                                  binding._choices.getLeafProperty().resolveElementTypes( engine::EngineScopeUtil::getSubsystem<TypeRegistry>() )._builtinIndex == ReflectBuiltinOf<string>::kIndex;
         if ( bTextChoices )
         {
             vector<string>* pList = binding._choices.getLeafProperty().getValuePointer<vector<string>>( binding._choices.findLeafOwner( &widget ) );

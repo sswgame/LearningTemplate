@@ -100,7 +100,7 @@ namespace sw
 
     const SceneNetContext* SceneNetContextSubsystem::findBoundFor( const Component& component )
     {
-        const SceneNetContextSubsystem* pLink = findSceneSubsystem<SceneNetContextSubsystem>( component.findManager() );
+        const SceneNetContextSubsystem* pLink = ISceneSubsystem::findSceneSubsystem<SceneNetContextSubsystem>( component.findManager() );
         return pLink != nullptr && pLink->isBound() ? &pLink->_value : nullptr;
     }
 } // namespace sw

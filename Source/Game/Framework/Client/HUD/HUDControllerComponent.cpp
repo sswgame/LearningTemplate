@@ -32,7 +32,7 @@ namespace sw
     void HUDControllerComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        UISubsystem* pUI = game::findSubsystem<UISubsystem>();
+        UISubsystem* pUI = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         linkUISystem( pUI != nullptr && pUI->isInitialized() ? pUI : nullptr );
     }
 

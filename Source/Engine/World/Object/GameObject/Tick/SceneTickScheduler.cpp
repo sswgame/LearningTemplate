@@ -34,7 +34,7 @@ namespace sw
             static constexpr uint32 kParallelThreshold = 16;
 
             /** @brief [0, count) 를 고정 임계값으로 병렬 분배합니다. */
-            static void dispatch( uint32 count, const ParallelBlockDelegate& body ) { engine::parallelFor( count, ParallelSchedule::serialBelow( kParallelThreshold ), body ); }
+            static void dispatch( uint32 count, const ParallelBlockDelegate& body ) { EngineThreadAccess::parallelFor( count, ParallelSchedule::serialBelow( kParallelThreshold ), body ); }
 
             /** @brief 항목 하나를 일괄 길과 같은 검사(`TickBatchUtil::tickElement`)로 돌립니다. 소유 오브젝트는 보지 않습니다(레지스트리 칸 설명). */
             static void runTickItemIfLive( const TickDispatchContext& dispatch, const TickItem& item, const uint16 clock )
@@ -292,13 +292,13 @@ namespace sw
         }
 
         // Task 모드: 오브젝트마다 태스크 하나를 먼저 띄운다 — 파도 장벽에 묶이지 않고 파도와 겹쳐 돈다. 작업 풀이 없으면(엔진 없는 테스트) 파도 뒤에 차례로 돈다.
-        const TaskSubsystem* const pTasks      = engine::findSubsystem<TaskSubsystem>();
+        const TaskSubsystem* const pTasks      = engine::EngineScopeUtil::findSubsystem<TaskSubsystem>();
         const bool                 bAsyncTask  = taskCount > 0 && pTasks != nullptr && pTasks->getWorkerCount() > 0;
         const uint32               taskOrdinal = ++_dispatchOrdinal;
         TaskGroupHandle            taskStage{};
         if ( bAsyncTask )
         {
-            TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
+            TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
             _entryTasks.clear();
             _entryTasks.resize( taskCount ); // 태스크가 원소 주소를 들므로 띄우기 전에 크기를 정한다
             taskStage = taskManager.createTaskGroup();
@@ -326,7 +326,7 @@ namespace sw
 
         if ( bAsyncTask )
         {
-            engine::getSubsystem<TaskSubsystem>().joinTaskGroup( taskStage, "SceneTickScheduler" );
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().joinTaskGroup( taskStage, "SceneTickScheduler" );
         }
         else if ( taskCount > 0 )
         {
@@ -384,7 +384,7 @@ namespace sw
         }
 
         // 작업 풀이 없으면(엔진 없는 테스트) 위상 순으로 이 스레드가 돈다.
-        const TaskSubsystem* const pTasks = engine::findSubsystem<TaskSubsystem>();
+        const TaskSubsystem* const pTasks = engine::EngineScopeUtil::findSubsystem<TaskSubsystem>();
         const bool                 bAsync = pTasks != nullptr && pTasks->getWorkerCount() > 0;
         if ( bAsync == false )
         {
@@ -395,7 +395,7 @@ namespace sw
             return;
         }
 
-        TaskSubsystem&  taskManager = engine::getSubsystem<TaskSubsystem>();
+        TaskSubsystem&  taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
         TaskGroupHandle taskStage   = taskManager.createTaskGroup();
         // 간선 있는 스테이지마다 프레임마다 돈다 — 항목 핸들은 인라인 버퍼에 든다(스테이지마다 힙을 잡지 않는다).
         static constexpr size_t                         kInlineStageItemCount = 64;

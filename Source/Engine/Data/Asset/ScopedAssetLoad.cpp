@@ -21,7 +21,7 @@ namespace sw
     }
 
     ScopedAssetLoad::ScopedAssetLoad( const utf8* pType, string_view path )
-        : _pListener{ engine::findSubsystem<IAssetLoadListener>() }
+        : _pListener{ engine::EngineScopeUtil::findSubsystem<IAssetLoadListener>() }
         , _record{}
         , _phaseStart{}
         , _phase{ AssetLoadPhase::IO }
@@ -31,7 +31,7 @@ namespace sw
             return;
         _record._type       = hashed_string( pType );
         _record._path       = string( path );
-        const bool bWorker  = engine::isEveryEngineSubsystemBound() && engine::getSubsystem<TaskSubsystem>().isMainThread() == false;
+        const bool bWorker  = engine::EngineScopeUtil::isEveryEngineSubsystemBound() && engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().isMainThread() == false;
         _record._bAsync     = bWorker ? SW_TRUE : SW_FALSE;
         _record._bSucceeded = SW_FALSE;
         _phaseStart         = MonotonicClock::now();

@@ -157,7 +157,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "GameViewAspect" ) );
 
             // 유니티 게임 뷰의 Maximize On Play 에 해당 — 값은 환경설정(Editor/Play)이고 바꾸면 바로 저장한다.
-            EditorPlayPreferences& playPreferences = getInEditorScope<EditorPreferencesFile>().edit<EditorPlayPreferences>();
+            EditorPlayPreferences& playPreferences = EditorSubsystem::getInEditorScope<EditorPreferencesFile>().edit<EditorPlayPreferences>();
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Max" ) ) );
             if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Max" ), &playPreferences._bMaximizeOnPlay } ) && EditorPreferencesStore::saveOpened() == false )
                 SW_LOG_WARNING_ID( "GameViewPanel.EditorPreferencesCouldNot", "Editor preferences could not be saved" );

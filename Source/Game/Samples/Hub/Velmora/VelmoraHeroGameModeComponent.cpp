@@ -508,13 +508,13 @@ namespace sw
         if ( pLine == nullptr )
             return;
         _lineID = pLine->_lineID;
-        if ( ISubtitleSink* const pSubtitles = game::findSubsystem<ISubtitleSink>() )
+        if ( ISubtitleSink* const pSubtitles = GameInstanceSubsystem::findSubsystem<ISubtitleSink>() )
             (void)pSubtitles->postSubtitle( pLine->_speaker.c_str(), pLine->_lineID.c_str(), pLine->_length ); // 읽기 시간 안에 사라져 내릴 일이 없다
     }
 
     void VelmoraHeroGameModeComponent::playHaptic( const BoundAssetRef<HapticEffectDef>& pEffect )
     {
-        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+        InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         GamepadDevice* const  pPad   = pInput != nullptr ? pInput->getGamepad( 0 ) : nullptr;
         if ( pPad != nullptr && pEffect != nullptr )
             (void)pPad->playHaptic( pEffect.snapshot() );

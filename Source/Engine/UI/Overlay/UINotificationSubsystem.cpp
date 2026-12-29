@@ -62,7 +62,7 @@ namespace sw
 
     SubsystemInitResult UINotificationSubsystem::initializeSubsystem()
     {
-        _pUI                = &engine::getSubsystem<UISubsystem>();
+        _pUI                = &engine::EngineScopeUtil::getSubsystem<UISubsystem>();
         _updateSubscription = _pUI->onUpdateAfterScreens().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UINotificationSubsystem::update, this ) );
         return SubsystemInitResult::Succeeded;
     }
@@ -183,7 +183,7 @@ namespace sw
             if ( pMessage == nullptr || pMessage->getDisplayText().empty() )
                 continue; // 아직 배치 전이다 — 다음 갱신에 다시 본다
             const UIAnnouncePriority priority = entry._desc._type == UINotificationType::Warning ? UIAnnouncePriority::Assertive : UIAnnouncePriority::Polite;
-            engine::getSubsystem<UIAccessibilitySubsystem>().announce( pMessage->getDisplayText(), priority );
+            engine::EngineScopeUtil::getSubsystem<UIAccessibilitySubsystem>().announce( pMessage->getDisplayText(), priority );
             entry._bAnnounced = true;
         }
     }
@@ -234,8 +234,8 @@ namespace sw
         // 같은 조각을 항목마다 붙이므로 붙이기 전에 이름을 항목 번호로 가른다(붙은 뒤에는 "name is used twice" 경고가 난다).
         const hashed_string          rootName = getEntryWidgetName( entry._order );
         vector<UIBindingDef>         bindings;
-        expected<unique_ptr<Widget>> built = engine::getSubsystem<UIDocumentCacheSubsystem>().instantiateFragment( _pUI->getEngineDefaultAssets()._uiNotificationEntry.get(), pStack->computeTreeDepth(),
-                                                                                                                   rootName.c_str(), bindings );
+        expected<unique_ptr<Widget>> built = engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>().instantiateFragment( _pUI->getEngineDefaultAssets()._uiNotificationEntry.get(), pStack->computeTreeDepth(),
+                                                                                                                                    rootName.c_str(), bindings );
         if ( built.has_value() == false )
         {
             SW_LOG_ERROR_ID( "UINotificationSubsystem.NotificationEntryFailed", "[UI] Notification entry failed: %#", built.error() );

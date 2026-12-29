@@ -227,7 +227,7 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, UploadsOnlyMovedAndSettledSlots )
 SW_TEST_CASE( GPUInstanceMotionHistoryTest, ParallelSizedFramesMatchPerKeyReference )
 {
     using Util = MotionHistoryTestUtil;
-    SW_REQUIRE_TRUE( engine::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 ); // 워커가 없으면 직렬끼리 견주게 된다
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 ); // 워커가 없으면 직렬끼리 견주게 된다
     constexpr uint32                kSlotCount = 20000u; // 움직이는 프레임의 바뀐 칸(약 6700)도 곧바로 나누는 문턱(4096) 이상
     GPUInstanceMotionHistory        history;
     GPUSceneSlotBuffer              slots;
@@ -322,8 +322,8 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, ParallelSizedFramesMatchPerKeyRefere
  */
 SW_TEST_CASE( GPUInstanceMotionHistoryTest, AccessorsJoinTheLaunchedUpdate )
 {
-    SW_REQUIRE_TRUE( engine::isEveryEngineSubsystemBound() ); // 아니면 그 자리에서 돌아, 기다림이 없어도 통과한다
-    SW_REQUIRE_TRUE( engine::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::isEveryEngineSubsystemBound() ); // 아니면 그 자리에서 돌아, 기다림이 없어도 통과한다
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 );
     using Util                  = MotionHistoryTestUtil;
     constexpr uint32 kSlotCount = 20000u;
     vector<GPUInstance> instances;

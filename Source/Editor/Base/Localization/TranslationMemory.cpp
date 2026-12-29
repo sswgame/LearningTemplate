@@ -125,7 +125,7 @@ namespace sw
 
     bool TranslationMemory::saveToFile( const AbsolutePath& absolutePath ) const
     {
-        return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().writeAssetText( absolutePath, saveToString() );
+        return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().writeAssetText( absolutePath, saveToString() );
     }
 
     bool TranslationMemory::addPair( string_view source, string_view text )

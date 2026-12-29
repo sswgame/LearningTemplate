@@ -88,7 +88,7 @@ namespace sw
                         ( bConstruct ? pOps->_pConstruct : pOps->_pDestroy )( pPropPointer );
                         return ReflectVisitFlow::Continue;
                     }
-                    const TypeInfo* pNested = prop.resolveValueTypes( engine::getSubsystem<TypeRegistry>() )._pType;
+                    const TypeInfo* pNested = prop.resolveValueTypes( engine::EngineScopeUtil::getSubsystem<TypeRegistry>() )._pType;
                     if ( pNested == nullptr )
                         return ReflectVisitFlow::Continue;
                     if ( bConstruct )
@@ -140,7 +140,7 @@ namespace sw
             {
                 if ( wireTypeName.empty() )
                     return nullptr;
-                const TypeRegistry& registry  = engine::getSubsystem<TypeRegistry>();
+                const TypeRegistry& registry  = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
                 const EnumInfo*     pWireEnum = registry.findEnum( wireTypeName );
                 if ( pWireEnum == nullptr || registry.findEnum( targetTypeName ) == pWireEnum )
                     return nullptr;
@@ -171,7 +171,7 @@ namespace sw
              */
             static bool isNumericTypeName( const hashed_string& typeName )
             {
-                const ReflectBuiltinType builtinClass = ReflectBuiltinInfo::getBuiltinType( ReflectBuiltinInfo::findBuiltinIndex( typeName, engine::getSubsystem<TypeRegistry>() ) ); // 기록 타입의 이름이라 칸 묶음이 없다
+                const ReflectBuiltinType builtinClass = ReflectBuiltinInfo::getBuiltinType( ReflectBuiltinInfo::findBuiltinIndex( typeName, engine::EngineScopeUtil::getSubsystem<TypeRegistry>() ) ); // 기록 타입의 이름이라 칸 묶음이 없다
                 return builtinClass == ReflectBuiltinType::Bool || builtinClass == ReflectBuiltinType::Number;
             }
 
@@ -319,7 +319,7 @@ namespace sw
 
     hashed_string SchemaReadUtil::findWireTypeName( uint32 wireTypeHash )
     {
-        return engine::getSubsystem<TypeRegistry>().findWireTypeNameByHash( wireTypeHash );
+        return engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findWireTypeNameByHash( wireTypeHash );
     }
 
     FieldReadResult SchemaReadUtil::tryCoerceBinaryPayload( MutableValueAddress value, const hashed_string& targetTypeName, const uint8* pPayload, size_t payloadSize,

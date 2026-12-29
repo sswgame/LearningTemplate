@@ -49,7 +49,7 @@ namespace sw::editor
 
         static const SourceControlChange* findChange( string_view path )
         {
-            return VectorUtil::findBy<&SourceControlChange::_path>( getInEditorScope<EditorSourceControlSubsystem>().getChanges(), path );
+            return VectorUtil::findBy<&SourceControlChange::_path>( EditorSubsystem::getInEditorScope<EditorSourceControlSubsystem>().getChanges(), path );
         }
 
     public:
@@ -57,7 +57,7 @@ namespace sw::editor
         /** @brief 감시 값 `Editor.SourceControlChangeCount` — 바뀐 파일 수입니다. 아직 목록을 읽지 못했으면 -1 입니다. */
         [[nodiscard]] static bool tryGetChangeCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
+            const EditorSourceControlSubsystem* const pSourceControl = EditorSubsystem::findInEditorScope<EditorSourceControlSubsystem>();
             if ( pSourceControl == nullptr )
                 return false;
             outValue = pSourceControl->hasStatus() ? static_cast<float64>( pSourceControl->getChanges().size() ) : -1.0;
@@ -67,7 +67,7 @@ namespace sw::editor
         /** @brief 감시 값 `Editor.SourceControlTracksChanges` — 공급자가 변경 목록을 다루면(git) 1 입니다. */
         [[nodiscard]] static bool tryGetTracksChanges( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
+            const EditorSourceControlSubsystem* const pSourceControl = EditorSubsystem::findInEditorScope<EditorSourceControlSubsystem>();
             if ( pSourceControl == nullptr )
                 return false;
             outValue = pSourceControl->getProvider().canTrackChanges() ? 1.0 : 0.0;
@@ -77,7 +77,7 @@ namespace sw::editor
         /** @brief 감시 값 `Editor.SourceControlDetailLines` — 지난 diff · 이력의 줄 수입니다. */
         [[nodiscard]] static bool tryGetDetailLines( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
+            const EditorSourceControlSubsystem* const pSourceControl = EditorSubsystem::findInEditorScope<EditorSourceControlSubsystem>();
             if ( pSourceControl == nullptr )
                 return false;
             outValue = static_cast<float64>( pSourceControl->getDetailLines().size() );
@@ -131,7 +131,7 @@ namespace sw::editor
 
     void SourceControlChangesPanel::drawContent()
     {
-        EditorSourceControlSubsystem& sourceControl = getInEditorScope<EditorSourceControlSubsystem>();
+        EditorSourceControlSubsystem& sourceControl = EditorSubsystem::getInEditorScope<EditorSourceControlSubsystem>();
         if ( _bRequested == SW_FALSE )
         {
             (void)sourceControl.requestStatus(); // git 이 없으면 아래 빈 칸 글이 이유를 말한다
@@ -217,7 +217,7 @@ namespace sw::editor
 
     void SourceControlChangesPanel::drawSelectedDetail()
     {
-        EditorSourceControlSubsystem& sourceControl = getInEditorScope<EditorSourceControlSubsystem>();
+        EditorSourceControlSubsystem& sourceControl = EditorSubsystem::getInEditorScope<EditorSourceControlSubsystem>();
         const SourceControlChange*    pSelected     = findChange( _selectedPath );
         if ( pSelected == nullptr )
         {
@@ -258,7 +258,7 @@ namespace sw::editor
             }
             else
             {
-                const ScopedEditorStyle monoFont( getInEditorScope<const EditorFontSetup>().getMonoFont() );
+                const ScopedEditorStyle monoFont( EditorSubsystem::getInEditorScope<const EditorFontSetup>().getMonoFont() );
                 const bool              bDiff = sourceControl.getDetailOperation() == SourceControlOperation::Diff;
                 const vector<string>&   lines = sourceControl.getDetailLines();
                 EditorVirtualList       virtualList( static_cast<int32>( lines.size() ) ); // 큰 에셋의 diff 는 수만 줄이다 — 보이는 줄만 그린다(고정폭이라 줄 높이가 같다)
@@ -294,7 +294,7 @@ namespace sw::editor
             return;
         const SourceControlChange* pChange = choice == EditorWidgets::ConfirmChoice::Confirm ? findChange( _revertPath ) : nullptr;
         if ( pChange != nullptr )
-            (void)getInEditorScope<EditorSourceControlSubsystem>().requestRevert( *pChange ); // 결과와 실패 이유는 창 머리 · 로그에 남는다
+            (void)EditorSubsystem::getInEditorScope<EditorSourceControlSubsystem>().requestRevert( *pChange ); // 결과와 실패 이유는 창 머리 · 로그에 남는다
         _revertPath.clear();
     }
 } // namespace sw::editor

@@ -168,7 +168,7 @@ namespace FrameProfileSessionTestUtil
             while ( ( MonotonicClock::now() - start ).toMicroseconds() < 2 )
             {
             }
-            engine::getSubsystem<FrameProfilerSubsystem>().endFrame();
+            engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>().endFrame();
             SW_EXPECT_FALSE( session.onFrameEnd( "" ).has_value() );
         }
         SW_EXPECT_TRUE( gv_profileFrames.trySet( 0 ) );

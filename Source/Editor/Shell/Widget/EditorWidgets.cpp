@@ -1853,40 +1853,40 @@ namespace sw::editor
     // 0건 안내 기록 — `EditorWidgetStateSubsystem` 이 든다
     void EditorWidgets::recordNoSearchResultHint( uint32 filteredFrame )
     {
-        getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._filteredHintFrame = filteredFrame;
+        EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._filteredHintFrame = filteredFrame;
     }
 
     uint32 EditorWidgets::getFilteredNoResultHintFrame()
     {
-        return getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._filteredHintFrame;
+        return EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._filteredHintFrame;
     }
 
     void EditorWidgets::recordEmptyStateIcon( uint32 windowID, uint32 frame )
     {
-        getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._emptyStateIconFrameMap[windowID] = frame;
+        EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._emptyStateIconFrameMap[windowID] = frame;
     }
 
     uint32 EditorWidgets::getEmptyStateIconFrame( uint32 windowID )
     {
-        const unordered_map<uint32, uint32>& frameMap = getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._emptyStateIconFrameMap;
+        const unordered_map<uint32, uint32>& frameMap = EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._emptyStateIconFrameMap;
         const auto                           itFrame  = frameMap.find( windowID );
         return itFrame != frameMap.end() ? itFrame->second : 0;
     }
 
     void EditorWidgets::recordAssetTypeIcon( uint32 frame )
     {
-        getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._assetTypeIconFrame = frame;
+        EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._assetTypeIconFrame = frame;
     }
 
     uint32 EditorWidgets::getAssetTypeIconFrame()
     {
-        return getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._assetTypeIconFrame;
+        return EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._assetTypeIconFrame;
     }
 
     const string& EditorWidgets::findNoSearchResultText( string_view filter )
     {
         // 필터를 서식 인자로 넘긴다. 그래서 검색어에 '{' · '%' 가 들어와도 서식으로 해석되지 않는다.
-        return getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._text.getOrCreateByText( filter, [filter]
+        return EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getSearchHintRecord()._text.getOrCreateByText( filter, [filter]
         { return SW_LOCKEYFORMAT( "EdCommon", "NoMatchesForFilter", TextArgumentList().addText( "filter", filter ) ); } );
     }
 } // namespace sw::editor

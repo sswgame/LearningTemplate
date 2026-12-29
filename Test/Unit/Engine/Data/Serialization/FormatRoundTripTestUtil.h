@@ -44,7 +44,7 @@ namespace sw
         /** @brief XML 견본 @p pXML 을 읽어 쓴 원소는 견본과 꼴이 같고(적은 칸이 빠지지도 늘지도 않는다), 그 글을 다시 읽어 쓰면 글까지 같은지 봅니다. */
         static void expectXMLSurvivesRewrite( const utf8* pTypeName, const utf8* pXML )
         {
-            const TypeInfo* const pType = engine::getSubsystem<TypeRegistry>().findType( hashed_string( pTypeName ) );
+            const TypeInfo* const pType = engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findType( hashed_string( pTypeName ) );
             SW_REQUIRE_TRUE_MSG( pType != nullptr, pTypeName );
             XMLDocument sample;
             SW_REQUIRE_TRUE_MSG( sample.parse( pXML ), pTypeName );
@@ -66,7 +66,7 @@ namespace sw
          */
         static void expectJSONSurvivesRewrite( const utf8* pTypeName, const utf8* pJSON )
         {
-            const TypeInfo* const pType = engine::getSubsystem<TypeRegistry>().findType( hashed_string( pTypeName ) );
+            const TypeInfo* const pType = engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findType( hashed_string( pTypeName ) );
             SW_REQUIRE_TRUE_MSG( pType != nullptr, pTypeName );
             JSONDocument sample;
             SW_REQUIRE_TRUE_MSG( sample.parse( pJSON, pTypeName ), pTypeName );

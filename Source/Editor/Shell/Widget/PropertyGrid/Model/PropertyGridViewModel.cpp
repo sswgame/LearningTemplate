@@ -220,7 +220,7 @@ namespace sw::editor
                     PropertyEditRequest        _request;
                 };
                 const shared_ptr<const SceneEdit> pEdit = make_shared<const SceneEdit>( SceneEdit{ scope, objectID, componentID, sceneKey, std::move( otherList ), std::move( request ) } );
-                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [pEdit]( EditorTransaction& /*transaction*/ )
+                EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [pEdit]( EditorTransaction& /*transaction*/ )
                 { applySceneEdit( pEdit->_scope, pEdit->_objectID, pEdit->_componentID, pEdit->_sceneKey, pEdit->_otherList, pEdit->_request ); } ) );
             }
 
@@ -247,7 +247,7 @@ namespace sw::editor
                     shared_ptr<PropertyGridInvokeResult> _pResult;
                 };
                 const shared_ptr<const SceneInvoke> pInvoke = make_shared<const SceneInvoke>( SceneInvoke{ scope, objectID, componentID, sceneKey, std::move( otherList ), methodName, label, arguments, pResult } );
-                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [pInvoke]( EditorTransaction& transaction )
+                EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [pInvoke]( EditorTransaction& transaction )
                 {
                     const SceneInvoke&            invoke     = *pInvoke;
                     const hashed_string&          methodName = invoke._methodName;
@@ -290,7 +290,7 @@ namespace sw::editor
              */
             static void requestBroadcast( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const hashed_string& eventName )
             {
-                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, eventName]( EditorTransaction& /*transaction*/ )
+                EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, eventName]( EditorTransaction& /*transaction*/ )
                 {
                     if ( EditorPlaySessionSubsystem::routeSceneEdit( "Broadcast event" ) == EditorSceneEditRoute::Refused )
                         return;
@@ -513,8 +513,8 @@ namespace sw::editor
         const bool bIsEditedComponent = _pComponent != nullptr && pInstance == static_cast<const void*>( _pComponent );
         if ( bIsEditedComponent == false )
             return ObjectAddress{ nullptr };
-        EditorDefaultObjectSubsystem& defaultObjects = editor::getSubsystem<EditorDefaultObjectSubsystem>();
-        const string_view             prefabPath     = editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( &_pComponent->getOwner() );
+        EditorDefaultObjectSubsystem& defaultObjects = editor::EditorSubsystem::getSubsystem<EditorDefaultObjectSubsystem>();
+        const string_view             prefabPath     = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( &_pComponent->getOwner() );
         const Component*              pPrefabDefault = defaultObjects.loadPrefabDefault( *_pComponent, prefabPath );
         return ObjectAddress{ pPrefabDefault != nullptr ? pPrefabDefault : defaultObjects.getOrCreateDefault( type ) };
     }
@@ -1426,7 +1426,7 @@ namespace sw::editor
         // 마감도 게임 단계다 — 이번 프레임의 쓰기 요청 뒤에 서서(요청 순서) 쓰기가 적용된 다음 지금 값과 견준다. 끌기 한 번이 되돌리기 한 단계다.
         // 목록을 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 공유 사본으로 넘긴다.
         const shared_ptr<const vector<PropertyEditTransaction>> pClosedList = make_shared<const vector<PropertyEditTransaction>>( std::move( closedList ) );
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [pClosedList]( EditorTransaction& transaction )
+        EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [pClosedList]( EditorTransaction& transaction )
         {
             vector<PropertyEditTransaction> spans = *pClosedList;
             PropertyEditTransaction::commit( transaction, spans );
@@ -1499,7 +1499,7 @@ namespace sw::editor
             return false;
         // 데이터 XML 을 모두 읽는 일이다. 콘텐츠(참조 표 포함)가 그대로면 지난번 결과를 쓴다(언리얼 에셋 레지스트리가 색인을 들고 있다가 바뀐 파일만 다시 읽는 것과 같은 자리).
         const string&                  tag           = pBinding->_pProp->_metadata->_catalogKeyTag;
-        const AssetHotReloadSubsystem* pHotReload    = findSubsystem<AssetHotReloadSubsystem>();
+        const AssetHotReloadSubsystem* pHotReload    = EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>();
         const uint64                   contentSerial = pHotReload != nullptr ? pHotReload->getContentChangeSerial() : 0;
         CatalogKeyCache&               cache         = _catalogKeyCache;
         const bool                     bSameContent  = cache._bValid && cache._contentChangeSerial == contentSerial; // 감시가 없으면 `_bValid` 가 거짓이라 늘 다시 읽는다
@@ -1633,11 +1633,11 @@ namespace sw::editor
 
     PropertyDrawerSubsystem& PropertyGridViewModel::getPropertyDrawerSubsystem()
     {
-        return editor::getSubsystem<PropertyDrawerSubsystem>();
+        return editor::EditorSubsystem::getSubsystem<PropertyDrawerSubsystem>();
     }
 
     const TypeRegistry& PropertyGridViewModel::getTypeRegistry()
     {
-        return editor::getSubsystem<TypeRegistry>();
+        return editor::EditorSubsystem::getSubsystem<TypeRegistry>();
     }
 } // namespace sw::editor

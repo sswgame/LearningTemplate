@@ -197,7 +197,7 @@ namespace sw
             return;
         _currentCutCamera = pTarget->getHandle();
         // 연출 동안 세이브를 막는다(언리얼 · 유니티 게임도 컷신 중 세이브를 받지 않는다). 게임 인스턴스가 없는 씬(에디터 미리보기)에는 막을 세이브가 없다.
-        if ( SaveBlockList* const pSaveBlockList = game::findSubsystem<SaveBlockList>() )
+        if ( SaveBlockList* const pSaveBlockList = GameInstanceSubsystem::findSubsystem<SaveBlockList>() )
             _saveBlock = pSaveBlockList->block( "cinematic" );
         if ( signal._blend <= Duration::zero() )
             return;

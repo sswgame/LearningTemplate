@@ -28,7 +28,7 @@ namespace sw
 
     SubsystemInitResult UIAccessibilitySubsystem::initializeSubsystem()
     {
-        _pUI                      = &engine::getSubsystem<UISubsystem>();
+        _pUI                      = &engine::EngineScopeUtil::getSubsystem<UISubsystem>();
         _beforeLayoutSubscription = _pUI->onUpdateBeforeLayout().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIAccessibilitySubsystem::updateFocus, this ) );
         return SubsystemInitResult::Succeeded;
     }

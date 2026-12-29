@@ -59,7 +59,7 @@ namespace
                   NetSimulationSampleSettings{ 8.0f, 5.0f, &NetSimulationSampleGameTestUtil::moveRight }
         }
         {
-            SceneSubsystem& sceneManager = game::getSubsystem<SceneSubsystem>();
+            SceneSubsystem& sceneManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>();
             const bool      bStarted     = _harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimulationDesc{}, &_game );
             SW_EXPECT_TRUE( bStarted );
             const expected<int32> firstClient  = _harness.addClient( NetSimulationLinkConditions{} );

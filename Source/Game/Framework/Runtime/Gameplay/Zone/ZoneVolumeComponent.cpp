@@ -233,7 +233,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> sourceNameBuilder;
         sourceNameBuilder.appendFormat( "%# (volume '%#')", _zoneProfile.path().c_str(), owner.getName().c_str() );
         const string sourceName = sourceNameBuilder.toString();
-        if ( _compiled.compile( composed, sourceName, game::findSubsystem<const AbilityCatalog>() ) == false )
+        if ( _compiled.compile( composed, sourceName, GameInstanceSubsystem::findSubsystem<const AbilityCatalog>() ) == false )
         {
             SW_LOG_ERROR_ID( "Zone.VolumeNotReady", "Zone volume '%#' does not run: its profile did not load (see the errors above)", owner.getName().c_str() );
             return;

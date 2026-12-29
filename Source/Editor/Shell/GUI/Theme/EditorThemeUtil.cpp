@@ -60,7 +60,7 @@ namespace sw::editor
              * @brief 환경설정 섹션 Appearance 의 값을 고칠 수 있게 돌려줍니다. 값은 등록 줄(`SW_EDITOR_PREFERENCES`)이 가리키는 그 인스턴스 하나다 —
              *        테마를 저장할 때(`saveToConfig`)만 쓴다. 읽기는 `EditorPreferencesFile::get<EditorAppearanceConfig>()` 다.
              */
-            static EditorAppearanceConfig& editAppearance() { return getInEditorScope<EditorPreferencesFile>().edit<EditorAppearanceConfig>(); }
+            static EditorAppearanceConfig& editAppearance() { return EditorSubsystem::getInEditorScope<EditorPreferencesFile>().edit<EditorAppearanceConfig>(); }
 
             /**
              * @brief 환경설정 섹션 Appearance 의 값이 바뀌었을 때(창에서 고침 · 파일을 다시 읽음 · 섹션 되돌림) 테마를 다시 적용합니다.
@@ -74,7 +74,7 @@ namespace sw::editor
             }
 
             /** @brief 테마를 교체합니다. */
-            static void setActiveTheme( const EditorThemeConfig& config ) { getInEditorScope<EditorThemeSubsystem>().getConfig() = config; }
+            static void setActiveTheme( const EditorThemeConfig& config ) { EditorSubsystem::getInEditorScope<EditorThemeSubsystem>().getConfig() = config; }
 
             /** @brief 폴더에 있는 토큰 벌을 모두 읽어 둡니다. 읽지 못한 벌은 이유와 함께 로그로 남기고 뺀다. */
             static void loadAvailableThemes( vector<EditorThemeConfig>& outThemes )
@@ -107,7 +107,7 @@ namespace sw::editor
             /** @brief 읽어 둔 벌 목록입니다. 비었으면 지금 읽습니다. */
             static vector<EditorThemeConfig>& getAvailableThemes()
             {
-                EditorThemeSubsystem& theme = getInEditorScope<EditorThemeSubsystem>();
+                EditorThemeSubsystem& theme = EditorSubsystem::getInEditorScope<EditorThemeSubsystem>();
                 if ( theme.getAvailable().empty() )
                     loadAvailableThemes( theme.getAvailable() );
                 return theme.getAvailable();
@@ -184,11 +184,11 @@ namespace sw::editor
                 // 떠 있는 창 제목줄의 접기 단추(▼)를 뺀다 — 접힌 창은 쓸 일이 없고 제목 앞 빈 단추로만 보였다.
                 style.WindowMenuButtonPosition = ImGuiDir_None;
                 // 위 크기는 96 DPI 기준이다. 모니터 배율을 곱한다(`setDPIScale`).
-                const float32 dpiScale = getInEditorScope<EditorThemeSubsystem>().getDPIScale();
+                const float32 dpiScale = EditorSubsystem::getInEditorScope<EditorThemeSubsystem>().getDPIScale();
                 if ( dpiScale != 1.0f )
                     style.ScaleAllSizes( dpiScale );
                 // 글자 크기도 토큰이다(em px). ImGui 1.92 동적 글꼴이라 다음 프레임부터 그 크기로 래스터한다(배율은 `FontScaleDpi` 가 따로 곱한다).
-                style.FontSizeBase = getInEditorScope<const EditorFontSetup>().toBaseFontSize( SW_THEME_METRIC( "Typography", "FontSize" ) );
+                style.FontSizeBase = EditorSubsystem::getInEditorScope<const EditorFontSetup>().toBaseFontSize( SW_THEME_METRIC( "Typography", "FontSize" ) );
             }
 
             /** @brief 2 단계: 컬러 팔레트를 스타일에 씁니다. 상태(호버 · 활성)는 토큰에서 밝기와 알파로 만듭니다. */
@@ -276,7 +276,7 @@ namespace sw::editor
     const EditorThemeConfig& EditorThemeUtil::getActiveTheme()
     {
         // 테마는 에디터 범위 안에서만 뜻이 있다. 범위 밖에서 색을 물으면 지어낸 빈 테마로 답하지 않고 멈춘다.
-        return getInEditorScope<EditorThemeSubsystem>().getConfig();
+        return EditorSubsystem::getInEditorScope<EditorThemeSubsystem>().getConfig();
     }
 
     bool EditorThemeUtil::applyThemeByName( string_view name )
@@ -299,7 +299,7 @@ namespace sw::editor
 
     void EditorThemeUtil::reloadThemes()
     {
-        EditorThemeSubsystem& theme = getInEditorScope<EditorThemeSubsystem>();
+        EditorThemeSubsystem& theme = EditorSubsystem::getInEditorScope<EditorThemeSubsystem>();
         EditorThemeUtilInternal::loadAvailableThemes( theme.getAvailable() );
         // 지금 벌을 새 값으로 다시 적용하고, 사용자가 덮어쓴 강조색 · 둥글기는 설정에서 다시 적용한다. 못 하면 오류를 남기고 지금 테마를 둔다.
         if ( loadFromConfig() )
@@ -320,7 +320,7 @@ namespace sw::editor
     void EditorThemeUtil::setDPIScale( float32 dpiScale )
     {
         const float32         scale = ( dpiScale > 0.0f ) ? dpiScale : 1.0f;
-        EditorThemeSubsystem& theme = getInEditorScope<EditorThemeSubsystem>();
+        EditorThemeSubsystem& theme = EditorSubsystem::getInEditorScope<EditorThemeSubsystem>();
         if ( theme.getDPIScale() == scale )
             return;
         // 테마는 96 DPI 기준 값을 보관하고 있으므로 새 배율로 다시 적용하면 된다.
@@ -331,7 +331,7 @@ namespace sw::editor
 
     float32 EditorThemeUtil::getDPIScale()
     {
-        return getInEditorScope<EditorThemeSubsystem>().getDPIScale();
+        return EditorSubsystem::getInEditorScope<EditorThemeSubsystem>().getDPIScale();
     }
 
     EditorThemeUtil::UIScaleChoice EditorThemeUtil::chooseUIScale( float32 switchScale, float32 preferenceScale, float32 monitorScale, bool bFollowingMonitor, float32 currentScale )
@@ -349,7 +349,7 @@ namespace sw::editor
     bool EditorThemeUtil::loadFromConfig()
     {
         // 테마 이름의 원본은 설정(`EditorAppearanceConfig::_themeName`)이다. 그 벌이 없으면 다른 벌로 바꿔 끼우지 않는다 — 고친 이름이 무시된 것을 아무도 모른다.
-        const EditorAppearanceConfig& editorConfig = getInEditorScope<EditorPreferencesFile>().get<EditorAppearanceConfig>();
+        const EditorAppearanceConfig& editorConfig = EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorAppearanceConfig>();
         EditorThemeConfig             themeConfig{};
         if ( EditorThemeConfig::tryMakeFromSaved( EditorThemeUtilInternal::getAvailableThemes(), editorConfig, themeConfig ) == false )
         {
@@ -381,12 +381,12 @@ namespace sw::editor
 
     const Color& EditorThemeUtil::findColor( const hashed_string& key )
     {
-        return getInEditorScope<EditorThemeSubsystem>().findColor( key );
+        return EditorSubsystem::getInEditorScope<EditorThemeSubsystem>().findColor( key );
     }
 
     float32 EditorThemeUtil::findMetric( const hashed_string& key )
     {
-        return getInEditorScope<EditorThemeSubsystem>().findMetric( key );
+        return EditorSubsystem::getInEditorScope<EditorThemeSubsystem>().findMetric( key );
     }
 
     void EditorThemeUtil::textAccent( const utf8* pText )

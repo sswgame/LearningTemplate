@@ -79,7 +79,7 @@ namespace sw::editor
         , _reserved{ 0 }
     {
         // 어떤 시각화가 기본으로 켜지는지는 시각화 등록 항목이 정한다. 스냅, 카메라 속도, 표시 기본값은 환경설정(Editor/Viewport)에서 온다.
-        const EditorViewportPreferences& preferences = getInEditorScope<EditorPreferencesFile>().get<EditorViewportPreferences>();
+        const EditorViewportPreferences& preferences = EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorViewportPreferences>();
         _overlayBars._cameraSpeed                    = preferences._cameraSpeed;
         _overlayBars._gridSnapValue                  = preferences._gridSnapValue;
         _overlayBars._rotationSnapValue              = preferences._rotationSnapValue.degrees(); // 도구 막대 · ImGuizmo 는 도
@@ -102,7 +102,7 @@ namespace sw::editor
     void EditorViewportClient::resetCameraToDefault()
     {
         _camera.resetToDefault();
-        _overlayBars._cameraSpeed = getInEditorScope<EditorPreferencesFile>().get<EditorViewportPreferences>()._cameraSpeed;
+        _overlayBars._cameraSpeed = EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorViewportPreferences>()._cameraSpeed;
     }
 
     void EditorViewportClient::update( float32 deltaTime, bool bWindowFocused, bool bWindowHovered )
@@ -246,7 +246,7 @@ namespace sw::editor
                 _canvasOverlay.drawAdaptiveGrid( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, views, projs, _camera.getPosition(), _overlayBars._viewDimension );
 
             // 시각화는 씬 전체를 복사하지 않고 매니저의 레지스트리(카메라 · 물리)를 읽는다 — 씬 쪽 입력은 Model 이 채운다.
-            EditorViewportToolSubsystem& tools = getInEditorScope<EditorViewportToolSubsystem>();
+            EditorViewportToolSubsystem& tools = EditorSubsystem::getInEditorScope<EditorViewportToolSubsystem>();
             EditorViewportVisualizerArgs visualizerArgs{};
             EditorViewportClientViewModel::fillVisualizerScene( visualizerArgs );
             visualizerArgs._pDrawList       = ImGui::GetWindowDrawList();

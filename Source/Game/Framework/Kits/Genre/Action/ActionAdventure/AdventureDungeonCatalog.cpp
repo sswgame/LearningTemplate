@@ -98,7 +98,7 @@ namespace sw
             {
                 (void)dungeon._circuit.addNode( device._id, AdventureDungeonCatalogInternal::Names::get()._deviceType );
             }
-            bValid = bCircuitRead && Gimmick::validate( dungeon._circuit, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) && bValid;
+            bValid = bCircuitRead && Gimmick::validate( dungeon._circuit, GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) && bValid;
             if ( circuitNode.findNextSibling( "Gimmick" ) )
             {
                 context.addError( "AdventureDungeon.SecondCircuit", "<Dungeon id=\"%#\"> has a second <Gimmick> - put every device in one circuit", dungeon._id.c_str() );
@@ -134,7 +134,7 @@ namespace sw
         , _eventBuffer{}
     {
         _runtimes.resize( catalog.getAll().size() );
-        const GimmickNodeRegistry& registry = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry();
+        const GimmickNodeRegistry& registry = GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry();
         for ( size_t index = 0; index < _runtimes.size(); ++index )
         {
             const GimmickDef& def     = catalog.getAll()[index]._circuit;

@@ -47,7 +47,7 @@ namespace
     /** @brief 레지스트리에서 그 종류의 리로드 함수를 찾아 부릅니다(`AssetHotReloadSubsystem` 의 길과 같다). */
     ReloadResult reloadThroughRegistry( const utf8* pTypeName, const AssetID& assetID )
     {
-        AssetManager&                  assets    = engine::getSubsystem<AssetManager>();
+        AssetManager&                  assets    = engine::EngineScopeUtil::getSubsystem<AssetManager>();
         AssetCacheBase* const          pCache    = assets.findAssetCache( pTypeName );
         const AssetCacheReloadFunction pfnReload = pCache != nullptr ? assets.findReloadFunction( pCache ) : nullptr;
         SW_EXPECT_TRUE( pfnReload != nullptr );
@@ -65,7 +65,7 @@ SW_TEST_CASE( AssetCacheReloadResultTest, BrokenMaterialFailsAndKeepsPreviousVer
     const AssetID                   id = test::ScopedScratchDomain::makeID( "probe.material" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "probe.material" ), kMaterialXML ).has_value() );
 
-    MaterialCache& cache     = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+    MaterialCache& cache     = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
     Material*      pMaterial = cache.acquire( id.view() );
     SW_REQUIRE_NOT_NULL( pMaterial );
     SW_REQUIRE_TRUE( pMaterial->loadFromAsset( id ) );
@@ -128,7 +128,7 @@ SW_TEST_CASE( AssetCacheReloadResultTest, ValueTablesHaveNoReloadFunction )
     SW_EXPECT_TRUE( AssetCacheRegistrationUtil::getReloadFunction<AssetCache<BuiltValueCachePolicy>>() == nullptr );
     SW_EXPECT_TRUE( AssetCacheRegistrationUtil::getReloadFunction<AssetCache<MaterialParameterCollectionCachePolicy>>() != nullptr );
     SW_EXPECT_TRUE( MaterialCache::kReloadable );
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetManager>().findReloadFunction( engine::getSubsystem<AssetManager>().findAssetCache( MaterialCache::kAssetTypeName ) ) != nullptr );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetManager>().findReloadFunction( engine::EngineScopeUtil::getSubsystem<AssetManager>().findAssetCache( MaterialCache::kAssetTypeName ) ) != nullptr );
 }
 
 SW_TEST_FILE_END()

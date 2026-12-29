@@ -445,7 +445,7 @@ namespace sw
         _bStarted = SW_TRUE;
         setCanEverTick( true ); // 다시 시작(끝낸 뒤)해도 첫 틱이 할 일을 본다
         // 핫 리로드: 외형 데이터를 다시 읽으면(`AppearanceDatabase::reloadFromFolder`) 다시 조립한다 — 상태가 데이터 버전으로 다시 해석한다.
-        AppearanceDatabase* pDatabase = game::findSubsystem<AppearanceDatabase>();
+        AppearanceDatabase* pDatabase = GameInstanceSubsystem::findSubsystem<AppearanceDatabase>();
         if ( pDatabase != nullptr )
             _reloadSubscription = pDatabase->registerReloaded( SW_DELEGATE_METHOD( Delegate<void()>, &CharacterAppearanceComponent::onAppearanceDataReloaded, this ) );
         // 선택 입히기(`applySelection` · `previewSelection`)도 시작한 뒤 같은 틱 길로 조립한다 — 미리보기 씬도 플레이하고 틱한다(언리얼 FPreviewScene).
@@ -1439,7 +1439,7 @@ namespace sw
 
     const AppearanceDatabase* CharacterAppearanceComponent::findDatabase() const
     {
-        return _pPreviewDatabase != nullptr ? _pPreviewDatabase : game::findSubsystem<AppearanceDatabase>();
+        return _pPreviewDatabase != nullptr ? _pPreviewDatabase : GameInstanceSubsystem::findSubsystem<AppearanceDatabase>();
     }
 
     void CharacterAppearanceComponent::applyBodyShapes( SkeletalMeshComponent& body )
@@ -2276,7 +2276,7 @@ namespace sw
         if ( bCached && cachedList.size() == 1 )
             job._merged = cachedList[0];
         // 같은 차림을 짓는 중이면 그것을 나눈다(결과가 같다). 미리보기는 나누지 않는다 — 걸 때 피팅 결과를 옮겨 간다. 읽기 오류도 나누지 않는다(차림마다 알린다).
-        CharacterAppearanceInFlightTable* const  pInFlight = game::findSubsystem<CharacterAppearanceInFlightTable>();
+        CharacterAppearanceInFlightTable* const  pInFlight = GameInstanceSubsystem::findSubsystem<CharacterAppearanceInFlightTable>();
         const bool                               bShares   = pInFlight != nullptr && job._bPreview == false && job._report.empty();
         const uint64                             buildKey  = job._mergeLoads.empty() ? job._bakeKey : job._mergedKey;
         shared_ptr<CharacterAppearanceMeshBuild> inFlight;
@@ -2291,7 +2291,7 @@ namespace sw
             return;
         }
         job._bodyPart     = _bodyPart;
-        job._pLODSettings = &CharacterLODSettings::getLoaded( game::getSubsystem<EngineDefaultAssetsSubsystem>() ); // 엔진 서브시스템을 읽으므로 게임 스레드에서 한 번
+        job._pLODSettings = &CharacterLODSettings::getLoaded( GameInstanceSubsystem::getSubsystem<EngineDefaultAssetsSubsystem>() ); // 엔진 서브시스템을 읽으므로 게임 스레드에서 한 번
         _meshBuild        = build;
         if ( bShares )
         {
@@ -2303,7 +2303,7 @@ namespace sw
             inFlightMap[buildKey] = build;
         }
         // 언리얼 Mutable 처럼 메시 짓기는 워커에서 한다(마을 사람 하나에 수십 ms). 결정적 실행은 이 자리에서 짓는다(`AssetManager::launchLoadJob`).
-        game::getSubsystem<AssetManager>().launchLoadJob( "AppearanceMeshBuild", SW_DELEGATE_LAMBDA( TaskDelegate, [build]()
+        GameInstanceSubsystem::getSubsystem<AssetManager>().launchLoadJob( "AppearanceMeshBuild", SW_DELEGATE_LAMBDA( TaskDelegate, [build]()
         {
             build->run();
             build->_bDone.store( true, std::memory_order_release );

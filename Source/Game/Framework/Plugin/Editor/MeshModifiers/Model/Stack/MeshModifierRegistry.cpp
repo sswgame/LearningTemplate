@@ -37,7 +37,7 @@ namespace sw::editor
         struct MeshModifierRegistryInternal
         {
             /** @brief 등록 목록입니다(플러그인의 모듈 서브시스템이 듭니다). 등록자는 넘겨받은 범위로 직접 찾는다 — 모듈을 올리는 때 게임 창구는 아직 묶이지 않았다. */
-            static RegistrationList<MeshModifierRegistration>& getList() { return game::getSubsystem<MeshModifierRegistrySubsystem>()._registrations; }
+            static RegistrationList<MeshModifierRegistration>& getList() { return GameInstanceSubsystem::getSubsystem<MeshModifierRegistrySubsystem>()._registrations; }
 
             static bool isBefore( const MeshModifierRegistration* pLeft, const MeshModifierRegistration* pRight )
             {
@@ -64,7 +64,7 @@ namespace sw::editor
     void MeshModifierRegistration::attach( const ISubsystemLocator& scope )
     {
         _subscription.reset(); // 다시 붙일 때 앞 등록을 먼저 놓는다. 쥔 채 올리면 같은 항목이라 빈 구독을 받는다
-        _subscription = getSubsystemFrom<MeshModifierRegistrySubsystem>( &scope )._registrations.subscribe( this, "Mesh modifier id", _pID );
+        _subscription = ISubsystemLocator::getSubsystemFrom<MeshModifierRegistrySubsystem>( &scope )._registrations.subscribe( this, "Mesh modifier id", _pID );
     }
 
     void MeshModifierRegistration::detach( const ISubsystemLocator& /*scope*/ )

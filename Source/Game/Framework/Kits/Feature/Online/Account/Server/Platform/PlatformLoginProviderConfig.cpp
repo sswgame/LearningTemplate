@@ -227,7 +227,7 @@ namespace sw
         { return oidcClient.registerHostTLS( settings._profileURL, trustFile, kTrustOption ); } );
         if ( tls.has_value() == false )
             return unexpected( tls.error() );
-        INetSecurityProvider* const pSecurity = &game::getSubsystem<INetSecurityProvider>();
+        INetSecurityProvider* const pSecurity = &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>();
         if ( settings._type != PlatformLoginProviderType::AppleSignIn )
             return create( settings, pSecurity, &oidcClient.get() ); // 설정이 틀려 nullptr 이면 그룹이 오류로 바꾼다
 

@@ -24,7 +24,7 @@ namespace sw::editor
             {
                 if ( path.empty() )
                     return;
-                editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>().removeRenderTargetDeclaration( path );
+                editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<TextureCache>().removeRenderTargetDeclaration( path );
                 path = string{};
             }
         };
@@ -271,7 +271,7 @@ namespace sw::editor
         if ( bAlreadyRequested == false )
         {
             // 새 크기는 바꾸는 중인 칸에 요청한다 — 지금 타깃은 새 것이 준비될 때까지 그대로 그린다.
-            TextureCache& textures = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+            TextureCache& textures = editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
             view._pendingTexture   = TextureHandle{}; // 준비되기 전에 크기가 또 바뀌었다 — 앞 요청은 아무도 그리지 않았다
             EditorRenderViewSubsystemInternal::removeDeclaration( view._pendingPath );
             StringBuilder<constant::buffer::kMax256> pendingPathBuilder;
@@ -291,7 +291,7 @@ namespace sw::editor
     {
         if ( view._pendingTexture.isReady() == false )
             return; // 바꿀 것이 없거나, 엔진이 아직 올리지 않았다(다음 프레임에 다시 본다)
-        const Texture2D* pTexture = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>().find( view._pendingPath );
+        const Texture2D* pTexture = editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<TextureCache>().find( view._pendingPath );
         if ( pTexture == nullptr || pTexture->isRHIValid() == false )
             return;
         releaseCurrent( view );

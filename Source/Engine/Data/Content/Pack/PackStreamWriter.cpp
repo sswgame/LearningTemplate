@@ -280,7 +280,7 @@ namespace sw
         const uint32    slotCount = static_cast<uint32>( slots.size() );
         const uint32    threshold = _pendingBytes >= PackStreamWriterInternal::kMinParallelBytes ? PackStreamWriterInternal::kMinParallelBlockCount : slotCount + 1;
         const Stopwatch compressWatch;
-        engine::parallelFor( span<BlockSlot>( slots ), ParallelSchedule::serialBelow( threshold ), job );
+        EngineThreadAccess::parallelFor( span<BlockSlot>( slots ), ParallelSchedule::serialBelow( threshold ), job );
         _stats._compressWallNanos += compressWatch.getElapsed().toNanoseconds();
 
         // 3. 받은 순서(경로 해시 순)로 쓴다. 블록 칸은 항목 순서 그대로 이어져 있다.

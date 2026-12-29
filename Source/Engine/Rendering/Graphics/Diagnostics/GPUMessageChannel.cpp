@@ -259,7 +259,7 @@ namespace sw
     shared_ptr<GPUMessageChannel::TextRead> GPUMessageChannel::launchTextRead( uint32 id )
     {
         shared_ptr<TextRead> pRead = sw::make_shared<TextRead>();
-        TaskHandle           task  = engine::getSubsystem<TaskSubsystem>().emplaceTask( "GPUMessageText", SW_DELEGATE_LAMBDA( TaskDelegate, [pRead, id]()
+        TaskHandle           task  = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().emplaceTask( "GPUMessageText", SW_DELEGATE_LAMBDA( TaskDelegate, [pRead, id]()
         {
             optional<ShaderMessageText> text = ShaderCompiler::findMessageText( id );
             if ( text.has_value() )

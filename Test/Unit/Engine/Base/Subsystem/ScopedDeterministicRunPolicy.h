@@ -21,7 +21,7 @@ namespace sw::test
     public:
         /** @brief 지금 정책만 기억합니다. 바꾸기는 부르는 쪽이 `DeterministicRunSubsystem::setPolicy` 로 한다. */
         ScopedDeterministicRunPolicy()
-            : _subsystem{ getSubsystemFrom<DeterministicRunSubsystem>( engine::getEngineSubsystems() ) }
+            : _subsystem{ ISubsystemLocator::getSubsystemFrom<DeterministicRunSubsystem>( engine::EngineScopeUtil::getEngineSubsystems() ) }
             , _previous{ _subsystem.getPolicy() }
         {
         }

@@ -155,10 +155,10 @@ namespace sw
             {
                 string         help = "clear | get <variable> | set <variable> <value> | <variable> [value] | help [prefix]";
                 vector<string> names;
-                engine::getSubsystem<DevCommandRegistrySubsystem>().collectNames( prefix, names );
+                engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().collectNames( prefix, names );
                 for ( const string& name : names )
                 {
-                    const DevCommandRegistration* pCommand = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( name );
+                    const DevCommandRegistration* pCommand = engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().findCommand( name );
                     help += "\n  ";
                     help += pCommand->_pUsage;
                     help += " - ";
@@ -182,7 +182,7 @@ namespace sw
     {
         if ( _pVariables != nullptr )
             return _pVariables;
-        return engine::findSubsystem<GlobalVariableManager>();
+        return engine::EngineScopeUtil::findSubsystem<GlobalVariableManager>();
     }
 
     DevConsoleReply DevConsole::execute( string_view line ) const
@@ -212,7 +212,7 @@ namespace sw
             return DevConsoleInternal::writeJoinedVariable( findVariables(), tokens[1], tokens, 2 );
         }
 
-        if ( const DevCommandRegistration* pCommand = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( head ) )
+        if ( const DevCommandRegistration* pCommand = engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().findCommand( head ) )
         {
             DevCommandResult result = DevCommandRegistrySubsystem::runTokens( *pCommand, tokens );
             if ( result.has_value() )
@@ -338,7 +338,7 @@ namespace sw
                     outCandidates.push_back( pBuiltin );
             }
             vector<string> commands;
-            engine::getSubsystem<DevCommandRegistrySubsystem>().collectNames( partial, commands );
+            engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().collectNames( partial, commands );
             outCandidates.insert( outCandidates.end(), commands.begin(), commands.end() );
             addVariables();
         }
@@ -348,7 +348,7 @@ namespace sw
         }
         else if ( tokenCount == 2 && StringUtil::equals( tokens[0], "help", TextCase::IgnoreCase ) )
         {
-            engine::getSubsystem<DevCommandRegistrySubsystem>().collectNames( partial, outCandidates );
+            engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().collectNames( partial, outCandidates );
         }
         VectorUtil::sort( outCandidates );
     }
@@ -398,7 +398,7 @@ namespace sw
             return string( line );
         // 차례는 `execute` 와 같다 — 내장 set, 명령, 변수.
         const bool                    bSet     = StringUtil::equals( tokens[0], "set", TextCase::IgnoreCase );
-        const DevCommandRegistration* pCommand = bSet ? nullptr : engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( tokens[0] );
+        const DevCommandRegistration* pCommand = bSet ? nullptr : engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().findCommand( tokens[0] );
         if ( pCommand != nullptr )
             return DevCommandRegistrySubsystem::makeMaskedLine( *pCommand, line );
         const size_t nameIndex = bSet ? 1 : 0;

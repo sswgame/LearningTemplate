@@ -32,7 +32,7 @@ namespace sw
 
     bool AchievementRewardComponent::claimAchievementReward( const hashed_string& achievementID )
     {
-        const PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+        const PlayerStatsSubsystem* const pStats = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
         const bool                        bReady = pStats != nullptr && pStats->isActive();
         if ( bReady == false || hasClaimedReward( achievementID ) )
             return false;

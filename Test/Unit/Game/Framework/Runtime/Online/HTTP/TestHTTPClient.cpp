@@ -207,7 +207,7 @@ SW_TEST_CASE( HTTPClientTest, RequireHTTP2RefusesPlainURL )
  */
 SW_TEST_CASE( HTTPClientTest, StalledHandshakeIsDroppedAfterItsRequestsTimeOut )
 {
-    INetSecurityProvider* const pSecurity = game::findSubsystem<INetSecurityProvider>();
+    INetSecurityProvider* const pSecurity = GameInstanceSubsystem::findSubsystem<INetSecurityProvider>();
     if ( pSecurity == nullptr )
         SW_TEST_SKIP( "no INetSecurityProvider in this run - the TLS handshake is not reached" );
     LoopbackStreamNetwork network;

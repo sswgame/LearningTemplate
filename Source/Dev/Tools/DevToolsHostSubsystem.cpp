@@ -101,7 +101,7 @@ namespace sw
             {
                 if ( gv_stateHashHistory <= 0 )
                     return SubsystemInitResult::Succeeded;
-                StateHashHistorySubsystem* const pHistory = engine::findSubsystem<StateHashHistorySubsystem>();
+                StateHashHistorySubsystem* const pHistory = engine::EngineScopeUtil::findSubsystem<StateHashHistorySubsystem>();
                 if ( pHistory == nullptr )
                 {
                     // 켜 달라는 요청을 조용히 버리지 않는다 — 이 호스트는 이력 서비스를 세우지 않는다.
@@ -125,7 +125,7 @@ namespace sw
                 const string nameList = gv_dumpReflection.get();
                 if ( nameList.empty() )
                     return;
-                const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
+                const TypeRegistry& registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
                 for ( const string_view part : StringUtil::split( string_view{ nameList }, ",", StringUtil::kSplitDropEmpty ) )
                 {
                     const string_view name = StringUtil::trim( part );
@@ -201,7 +201,7 @@ namespace sw
     void DevToolsHostSubsystem::attachDevFeatures()
     {
         // 등록부는 DevTools 이미지의 모듈 서브시스템(프로세스 범위)이라 엔진이 묶인 뒤 범위를 올라가 찾는다(`INetSecurityProvider` 와 같은 길).
-        _pDevFeatures = engine::findSubsystem<DevFeatureRegistrySubsystem>();
+        _pDevFeatures = engine::EngineScopeUtil::findSubsystem<DevFeatureRegistrySubsystem>();
         if ( _pDevFeatures == nullptr )
         {
             SW_LOG_ERROR_ID( "DevToolsHostSubsystem.DevFeatureRegistryMissing", "The dev feature registry is not in the process scope - dev feature modules stay off" );
@@ -240,10 +240,10 @@ namespace sw
 
     void DevToolsHostSubsystem::onFrameBegin( [[maybe_unused]] const EngineFrameContext& context )
     {
-        if ( ProfilerLaunchSubsystem* const pProfilerSwitches = engine::findSubsystem<ProfilerLaunchSubsystem>() )
+        if ( ProfilerLaunchSubsystem* const pProfilerSwitches = engine::EngineScopeUtil::findSubsystem<ProfilerLaunchSubsystem>() )
             pProfilerSwitches->onFrameBegin(); // 느린 프레임 판정의 시작 시각
         // 로드 워커가 읽는 에셋 로드 기록 켜짐의 사본을 게임 스레드에서 다시 뜬다(콘솔이 바꾼 값이 이번 프레임의 로드 기록부터 든다).
-        if ( AssetLoadProfilerSubsystem* const pAssetLoadProfiler = engine::findSubsystem<AssetLoadProfilerSubsystem>() )
+        if ( AssetLoadProfilerSubsystem* const pAssetLoadProfiler = engine::EngineScopeUtil::findSubsystem<AssetLoadProfilerSubsystem>() )
             pAssetLoadProfiler->refreshEnabled();
         // 시작 명령(`-gv_devConsoleExec`)은 시작 씬이 열린 뒤 한 번 — 이 프레임의 입력 재생 앞이다.
         if ( _pConsole != nullptr )
@@ -255,7 +255,7 @@ namespace sw
     {
         // 엔진이 방금 넣은 서브시스템은 범위에서 타입으로 찾는다 — 서지 않는 것(전용 서버의 렌더러)은 nullptr 다.
         IEngineRenderer* const   pEngineRenderer = startup.find<IEngineRenderer>();
-        const CommandLine* const pCommandLine    = findSubsystemFrom<CommandLine>( &startup );
+        const CommandLine* const pCommandLine    = ISubsystemLocator::findSubsystemFrom<CommandLine>( &startup );
         // RenderDoc — 그래픽 API 를 만들 때 끼어들므로 RHI 디바이스보다 먼저 올린다(기동 단계는 아직 초기화 전이다). `-renderdoc` 이면 설치 경로에서 로드한다.
         if ( pEngineRenderer != nullptr ) // 엔진 렌더러는 RHI 와 같은 조건으로 선다
             RenderDocCapture::initialize( pCommandLine != nullptr && pCommandLine->isArgumentProvided( DevToolsArguments::kRenderdoc ) );
@@ -304,12 +304,12 @@ namespace sw
         // 개발 명령 `profile.stall` 이 건 지연 — 엔진의 `GT.Frame` 구간 안이다(스파이크를 프레임 비용에 기대지 않고 만든다).
         _frameHitchInjection.consume();
         // 서버 포즈 고스트 — 씬 틱 · 디버그 그리기 뒤(이번 프레임에 넣은 선이 프레임 끝에 확정된다).
-        if ( ServerPoseOverlaySubsystem* const pServerPose = engine::findSubsystem<ServerPoseOverlaySubsystem>() )
+        if ( ServerPoseOverlaySubsystem* const pServerPose = engine::EngineScopeUtil::findSubsystem<ServerPoseOverlaySubsystem>() )
         {
-            if ( SceneSubsystem* const pSceneManager = engine::findSubsystem<SceneSubsystem>() )
-                pServerPose->update( pSceneManager->getActiveScene(), engine::getSubsystem<DebugDrawQueueSubsystem>() );
+            if ( SceneSubsystem* const pSceneManager = engine::EngineScopeUtil::findSubsystem<SceneSubsystem>() )
+                pServerPose->update( pSceneManager->getActiveScene(), engine::EngineScopeUtil::getSubsystem<DebugDrawQueueSubsystem>() );
         }
-        InputMap* const pShellMap = engine::getSubsystem<DebugKeyActionsSubsystem>().getInputMap(); // 호스트 루프가 처음 돌리기 전에는 nullptr
+        InputMap* const pShellMap = engine::EngineScopeUtil::getSubsystem<DebugKeyActionsSubsystem>().getInputMap(); // 호스트 루프가 처음 돌리기 전에는 nullptr
         if ( IDevToolsClientSubsystem* const pClientSubsystem = findClientSubsystem() )
             pClientSubsystem->onAfterSceneTick( pShellMap ); // 디버그 HUD(클라이언트 전용)
         // 게임 창 콘솔 — 호스트가 이번 프레임의 디버그 키 액션을 갱신한 뒤다(App 루프가 `beginFrame` 뒤에 갱신한다).
@@ -321,15 +321,15 @@ namespace sw
     {
         // 긴 캡처(`profile.trace record`)의 끝 시각 확인(진행 중이 아니면 atomic 하나) — 루프가 `FrameProfilerSubsystem` 프레임을 마감한 뒤다. 내보내기는 개발 도구라
         // 엔진 루프가 이름으로 부르지 않고 이 훅이 부른다(언리얼 Insights 내보내기도 Developer 쪽).
-        ProfilerTraceFile::updateRecording( engine::getSubsystem<FrameProfilerSubsystem>() );
+        ProfilerTraceFile::updateRecording( engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>() );
         // 세션 입력 기록(`bugreport.input.start`) — 입력 프레임을 닫기 전이라 이번 `beginFrame` 의 이벤트가 아직 있다.
         if ( context._pInput != nullptr )
             updateSessionInput( *context._pInput, context._unscaledDeltaTime );
         // 프레임 프로파일 측정 — 루프가 `FrameProfilerSubsystem` 프레임을 마감한 뒤다. 목표를 채우면 보고하고 통과 코드로 끝낸다(창 닫힘의 관찰자 코드가 이긴다).
         EngineFrameExit exitCode = kEngineFrameRunning;
-        if ( FrameProfileSessionSubsystem* const pProfileSession = engine::findSubsystem<FrameProfileSessionSubsystem>() )
+        if ( FrameProfileSessionSubsystem* const pProfileSession = engine::EngineScopeUtil::findSubsystem<FrameProfileSessionSubsystem>() )
             exitCode = pProfileSession->onFrameEnd( context._activeSceneID );
-        if ( ProfilerLaunchSubsystem* const pProfilerSwitches = engine::findSubsystem<ProfilerLaunchSubsystem>() )
+        if ( ProfilerLaunchSubsystem* const pProfilerSwitches = engine::EngineScopeUtil::findSubsystem<ProfilerLaunchSubsystem>() )
             pProfilerSwitches->onFrameEnd(); // 느린 프레임 자동 캡처(`-gv_traceSlowTickMs`)
         // 셰이더 재컴파일 · 강제 리로드 단축키(`gv_shaderHotReload`) · 시작 인자 사진 — 클라이언트 전용 부분이 한다. 먼저 끝난 쪽의 종료 코드를 돌려준다.
         if ( IDevToolsClientSubsystem* const pClientSubsystem = findClientSubsystem() )
@@ -345,7 +345,7 @@ namespace sw
     EngineFrameExit DevToolsHostSubsystem::onWindowClosed( [[maybe_unused]] const EngineFrameContext& context )
     {
         // 메모리 스냅숏 내보내기(`-memory-export`) — 엔진 서비스가 아직 살아 있는 마지막 자리다(언리얼 `-csvExitOnCompletion` 자리).
-        if ( MemoryExportSubsystem* const pMemoryExport = engine::findSubsystem<MemoryExportSubsystem>() )
+        if ( MemoryExportSubsystem* const pMemoryExport = engine::EngineScopeUtil::findSubsystem<MemoryExportSubsystem>() )
             pMemoryExport->exportOnLoopEnd();
         return kEngineFrameRunning;
     }

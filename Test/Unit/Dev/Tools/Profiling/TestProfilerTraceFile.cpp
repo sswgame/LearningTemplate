@@ -516,7 +516,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, DisablingSlowCaptureDropsThePendingSave )
  */
 SW_TEST_CASE( ProfilerTraceExportTest, LaunchShutdownWritesAnOpenRecording )
 {
-    sw::FrameProfilerSubsystem& profiler = sw::engine::getSubsystem<sw::FrameProfilerSubsystem>(); // 기동 단계 종료가 묻는 프로파일러다
+    sw::FrameProfilerSubsystem& profiler = sw::engine::EngineScopeUtil::getSubsystem<sw::FrameProfilerSubsystem>(); // 기동 단계 종료가 묻는 프로파일러다
     const sw::AbsolutePath      path     = sw::test::makeScratchPath( "open.trace.json" );
     SW_REQUIRE_TRUE( sw::ProfilerTraceFile::startRecording( profiler, sw::Duration::fromSeconds( sw::constant::time::kSecondsPerHour ), path, "Game", 0 ).has_value() );
     const uint64 beginNanos = static_cast<uint64>( sw::MonotonicClock::now().count() );
@@ -539,9 +539,9 @@ SW_TEST_CASE( ProfilerTraceExportTest, LaunchShutdownWritesAnOpenRecording )
  */
 SW_TEST_CASE( ProfilerTraceExportTest, CommandRecordingUsesTheProcessName )
 {
-    const sw::DevCommandRegistration* pTrace = sw::engine::getSubsystem<sw::DevCommandRegistrySubsystem>().findCommand( "profile.trace" );
+    const sw::DevCommandRegistration* pTrace = sw::engine::EngineScopeUtil::getSubsystem<sw::DevCommandRegistrySubsystem>().findCommand( "profile.trace" );
     SW_REQUIRE_TRUE( pTrace != nullptr );
-    sw::FrameProfilerSubsystem& profiler = sw::engine::getSubsystem<sw::FrameProfilerSubsystem>();
+    sw::FrameProfilerSubsystem& profiler = sw::engine::EngineScopeUtil::getSubsystem<sw::FrameProfilerSubsystem>();
     const sw::AbsolutePath      path     = sw::test::makeScratchPath( "named.trace.json" );
     SW_REQUIRE_TRUE( sw::DevCommandRegistrySubsystem::run( *pTrace, { "record", "3600", path.str() } ).has_value() );
     const uint64 beginNanos = static_cast<uint64>( sw::MonotonicClock::now().count() );

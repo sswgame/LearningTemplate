@@ -311,7 +311,7 @@ namespace sw
 
     bool InventoryShopDemoComponent::openInventory()
     {
-        UISubsystem*                 pUI        = game::findSubsystem<UISubsystem>();
+        UISubsystem*                 pUI        = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         CharacterEquipmentComponent* pCharacter = findCharacter();
         const bool                   bCanOpen   = pUI != nullptr && pCharacter != nullptr;
         if ( bCanOpen == false || _inventoryScreen.find() != nullptr )
@@ -322,7 +322,7 @@ namespace sw
 
     bool InventoryShopDemoComponent::openShop()
     {
-        UISubsystem*                 pUI        = game::findSubsystem<UISubsystem>();
+        UISubsystem*                 pUI        = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         CharacterEquipmentComponent* pCharacter = findCharacter();
         const bool                   bCanOpen   = pUI != nullptr && pCharacter != nullptr && isStarted();
         if ( bCanOpen == false || _shopScreen.find() != nullptr )

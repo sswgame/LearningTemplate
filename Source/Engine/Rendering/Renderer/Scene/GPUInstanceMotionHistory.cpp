@@ -83,7 +83,7 @@ namespace sw
         // 2) 지난번에 바뀐 칸 — 이번에 그대로면 멈춘 것이라 지난 행렬이 이번 행렬이다(이번에도 바뀐 칸은 3 이 다시 적는다). 3 이 `_worlds` 를 덮기 전에 끝낸다.
         const uint32* const pLastSlot = _lastChangedSlots.data();
         _slotResults.assign( _lastChangedSlots.size(), GPUMotionSlotFlag::None );
-        engine::parallelFor( span<GPUMotionSlotFlag>( _slotResults ), ParallelSchedule::byCost(), [=]( uint32 index, GPUMotionSlotFlag& result )
+        EngineThreadAccess::parallelFor( span<GPUMotionSlotFlag>( _slotResults ), ParallelSchedule::byCost(), [=]( uint32 index, GPUMotionSlotFlag& result )
         {
             const uint32 slot = pLastSlot[index];
             if ( slot < slotCount && Internal::replaceIfDifferent( pPrevious[slot], pKey[slot] != 0 ? pWorld[slot] : Internal::makeNoHistory() ) )
@@ -95,7 +95,7 @@ namespace sw
         //    열쇠는 컴포넌트 일련번호라 인스턴스마다 하나다(`MeshComponent::getMotionHistoryKey`) — 같은 열쇠가 두 칸에 있지 않다.
         const uint32* const pChangedSlot = _changedScratchList.data();
         _slotResults.assign( _changedScratchList.size(), GPUMotionSlotFlag::None );
-        engine::parallelFor( span<GPUMotionSlotFlag>( _slotResults ), ParallelSchedule::byCost(), [=]( uint32 index, GPUMotionSlotFlag& result )
+        EngineThreadAccess::parallelFor( span<GPUMotionSlotFlag>( _slotResults ), ParallelSchedule::byCost(), [=]( uint32 index, GPUMotionSlotFlag& result )
         {
             const uint32       slot     = pChangedSlot[index];
             const GPUInstance& instance = pInstance[slot];

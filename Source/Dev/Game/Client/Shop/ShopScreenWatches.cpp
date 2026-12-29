@@ -31,7 +31,7 @@ namespace sw
             /** @brief 맨 위의 상점 화면입니다(닫는 중 제외). 없으면 @p outValue 에 까닭을 적고 nullptr 입니다. */
             static const ShopScreen* findTopShop( AutomationWatchValue& outValue )
             {
-                const UISubsystem* const pUI   = game::findSubsystem<UISubsystem>();
+                const UISubsystem* const pUI   = GameInstanceSubsystem::findSubsystem<UISubsystem>();
                 const ShopScreen* const  pShop = pUI != nullptr ? pUI->findTopOpenScreen<ShopScreen>() : nullptr;
                 if ( pShop == nullptr )
                     outValue.setText( "no shop screen is open" );

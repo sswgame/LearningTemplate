@@ -84,12 +84,12 @@ namespace sw::editor
     {
         _bCompileDirty        = SW_TRUE;
         _seenAssetReloadCount = getAssetReloadCount();
-        (void)_packTypes.loadAll( editor::getSubsystem<AssetPaths>().getRootFolderPath() ); // 문제는 읽기가 오류로 남겼다 — 그 종류를 쓰는 노드는 모르는 종류로 진다
+        (void)_packTypes.loadAll( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath() ); // 문제는 읽기가 오류로 남겼다 — 그 종류를 쓰는 노드는 모르는 종류로 진다
     }
 
     uint32 MaterialGraphViewModel::getAssetReloadCount()
     {
-        const HotReloadTrackerSubsystem* const pTracker = editor::findSubsystem<HotReloadTrackerSubsystem>();
+        const HotReloadTrackerSubsystem* const pTracker = editor::EditorSubsystem::findSubsystem<HotReloadTrackerSubsystem>();
         return pTracker != nullptr ? pTracker->getAttemptCount( HotReloadType::Asset ) : 0;
     }
 
@@ -101,7 +101,7 @@ namespace sw::editor
         reloadPackTypes();
         rebuildPins();
         _bPreviewDirty = SW_TRUE;
-        (void)MaterialGraphCooker::refreshForChangedSource( editor::getSubsystem<AssetPaths>(), documentPath );
+        (void)MaterialGraphCooker::refreshForChangedSource( editor::EditorSubsystem::getSubsystem<AssetPaths>(), documentPath );
     }
 
     ToolAssetLoadResult MaterialGraphViewModel::readDocument( string_view path, MaterialGraphDocument& outStaged, string& /*outStatus*/ ) const
@@ -493,7 +493,7 @@ namespace sw::editor
         if ( MaterialGraphCooker::tryMakeGeneratedPaths( documentPath, paths ) == false )
             return;
         const MaterialGraphCooker previewPaths = MaterialGraphCooker::makePreviewPaths( paths );
-        const AssetPaths&         assetPaths   = editor::getSubsystem<AssetPaths>();
+        const AssetPaths&         assetPaths   = editor::EditorSubsystem::getSubsystem<AssetPaths>();
         uint32                    writtenCount = 0;
         if ( MaterialGraphCooker::writeGenerated( assetPaths, documentPath, previewPaths, _result, &writtenCount ) == false )
             return;
@@ -501,7 +501,7 @@ namespace sw::editor
         if ( _previewPath == previewPaths._materialPath )
         {
             if ( writtenCount > 0 )
-                (void)editor::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().reload( AssetID{ _previewPath } ); // 실패는 캐시가 오류로 남기고 미리보기는 이전 판을 그린다
+                (void)editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().reload( AssetID{ _previewPath } ); // 실패는 캐시가 오류로 남기고 미리보기는 이전 판을 그린다
             return;
         }
         _previewPath = previewPaths._materialPath;
@@ -512,7 +512,7 @@ namespace sw::editor
     {
         if ( _previewShaderPath.empty() )
             return nullopt;
-        return editor::getSubsystem<ShaderCacheSubsystem>().findCompileFailure( _previewShaderPath );
+        return editor::EditorSubsystem::getSubsystem<ShaderCacheSubsystem>().findCompileFailure( _previewShaderPath );
     }
 
     void MaterialGraphViewModel::markCommentsEdited( EditorGraphCommentEdit edit )

@@ -47,7 +47,7 @@ namespace sw::editor
             /** @brief id 의 패널입니다. 셸이 없거나 그 id 가 없으면 nullptr 입니다. */
             static EditorPanel* findPanel( const string& panelID )
             {
-                EditorPanelCollectionSubsystem* const pPanels = editor::findSubsystem<EditorPanelCollectionSubsystem>();
+                EditorPanelCollectionSubsystem* const pPanels = editor::EditorSubsystem::findSubsystem<EditorPanelCollectionSubsystem>();
                 return pPanels != nullptr ? pPanels->findPanelByID( panelID ) : nullptr;
             }
 
@@ -65,7 +65,7 @@ namespace sw::editor
 
             static DevCommandResult runLayoutSave( const vector<string>& arguments )
             {
-                EditorDockLayout* pDock             = editor::findSubsystem<EditorDockLayout>(); // 셸이 배치를 알리기 전 · 셸 없는 테스트 호스트에는 없다
+                EditorDockLayout* pDock             = editor::EditorSubsystem::findSubsystem<EditorDockLayout>(); // 셸이 배치를 알리기 전 · 셸 없는 테스트 호스트에는 없다
                 const bool        bSaveLayoutFailed = pDock == nullptr || pDock->saveNamedLayout( arguments[0] ) == false;
                 if ( bSaveLayoutFailed )
                     return DevCommandFailure::invalidArguments();
@@ -74,7 +74,7 @@ namespace sw::editor
 
             static DevCommandResult runLayoutLoad( const vector<string>& arguments )
             {
-                EditorDockLayout* pDock             = editor::findSubsystem<EditorDockLayout>();
+                EditorDockLayout* pDock             = editor::EditorSubsystem::findSubsystem<EditorDockLayout>();
                 const bool        bLoadLayoutFailed = pDock == nullptr || pDock->requestLoadNamedLayout( arguments[0] ) == false;
                 if ( bLoadLayoutFailed )
                     return DevCommandFailure::invalidArguments();
@@ -87,7 +87,7 @@ namespace sw::editor
                 const EditorPanel* pPanel = findPanel( arguments[0] );
                 if ( pPanel == nullptr )
                     return DevCommandFailure::invalidArguments();
-                editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( arguments[0] );
+                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( arguments[0] );
                 return DevCommandReply::okFormat( "focusing %#", pPanel->getPanelTitle() );
             }
 
@@ -96,7 +96,7 @@ namespace sw::editor
                 const EditorPanel* pPanel = findPanel( arguments[0] );
                 if ( pPanel == nullptr )
                     return DevCommandFailure::invalidArguments();
-                editor::getSubsystem<EditorWorkspaceSubsystem>().requestFloatPanelByID( arguments[0] );
+                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestFloatPanelByID( arguments[0] );
                 return DevCommandReply::okFormat( "floating %#", pPanel->getPanelTitle() );
             }
 
@@ -164,7 +164,7 @@ namespace sw::editor
                 pDocument->collectFilesToSave( paths );
                 if ( paths.empty() )
                     return DevCommandFailure::makeFormat( "'%#' has no file to save - open or edit its document first", arguments[0] );
-                const expected<void> locked = editor::getSubsystem<EditorAssetSubsystem>().getSaveFileLock().lock( paths );
+                const expected<void> locked = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getSaveFileLock().lock( paths );
                 if ( locked.has_value() == false )
                     return DevCommandFailure::make( locked.error() );
                 return DevCommandReply::okFormat( "locked %# file(s) of %#", paths.size(), arguments[0] );
@@ -185,7 +185,7 @@ namespace sw::editor
             /** @brief `panel.lockSaveFiles` 로 잠근 파일의 쓰기를 다시 허락하고, 글이 그대로인지(없던 파일은 여전히 없는지) 견줍니다. 하나라도 바뀌었으면 실패입니다. */
             static DevCommandResult runPanelUnlockSaveFiles( const vector<string>& /*arguments*/ )
             {
-                const optional<AbsolutePath> changedPath = editor::getSubsystem<EditorAssetSubsystem>().getSaveFileLock().unlock();
+                const optional<AbsolutePath> changedPath = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getSaveFileLock().unlock();
                 if ( changedPath.has_value() )
                     return DevCommandFailure::makeFormat( "'%#' changed while it was locked", changedPath->str() );
                 return DevCommandReply::ok( "unlocked and unchanged" );
@@ -193,7 +193,7 @@ namespace sw::editor
 
             static DevCommandResult runPanelClose( const vector<string>& arguments )
             {
-                EditorPanelCollectionSubsystem* const pPanels           = editor::findSubsystem<EditorPanelCollectionSubsystem>();
+                EditorPanelCollectionSubsystem* const pPanels           = editor::EditorSubsystem::findSubsystem<EditorPanelCollectionSubsystem>();
                 const bool                            bClosePanelFailed = pPanels == nullptr || pPanels->setPanelOpen( arguments[0], false ) == false;
                 if ( bClosePanelFailed )
                     return DevCommandFailure::invalidArguments();
@@ -204,7 +204,7 @@ namespace sw::editor
             /** @brief 핵심(Core)이 아닌 패널(도구 · 커스텀 · 에디터 확장)을 닫고 새 인스턴스로 바꿉니다 — 새 에디터 세션의 패널 상태로 돌립니다(시나리오 체인의 초기화가 쓴다). */
             static DevCommandResult runPanelResetOptional( const vector<string>& /*arguments*/ )
             {
-                EditorPanelCollectionSubsystem* const pPanels = editor::findSubsystem<EditorPanelCollectionSubsystem>();
+                EditorPanelCollectionSubsystem* const pPanels = editor::EditorSubsystem::findSubsystem<EditorPanelCollectionSubsystem>();
                 if ( pPanels == nullptr )
                     return DevCommandFailure::invalidArguments();
                 const uint32 resetCount = pPanels->resetOptionalPanels();
@@ -213,7 +213,7 @@ namespace sw::editor
 
             static DevCommandResult runLayoutReset( const vector<string>& /*arguments*/ )
             {
-                EditorDockLayout* pDock = editor::findSubsystem<EditorDockLayout>();
+                EditorDockLayout* pDock = editor::EditorSubsystem::findSubsystem<EditorDockLayout>();
                 if ( pDock == nullptr )
                     return DevCommandFailure::invalidArguments();
                 pDock->requestResetDefault();

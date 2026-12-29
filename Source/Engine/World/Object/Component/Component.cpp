@@ -240,7 +240,7 @@ namespace sw
         ReflectVisitParams params;
         params._roleMask    = PropertyRoleMask::makeRuntimeState();
         params._bIntoValues = SW_TRUE; // 구조체 칸 · 구조체 원소는 안쪽 칸으로 접는다
-        const ReflectPropertyVisitor   propertyVisitor{ engine::getSubsystem<TypeRegistry>(), params };
+        const ReflectPropertyVisitor   propertyVisitor{ engine::EngineScopeUtil::getSubsystem<TypeRegistry>(), params };
         const GameObjectManager* const pManager = findManager();
         (void)propertyVisitor.visitProperties( *pType, static_cast<const void*>( this ), [&inoutBuilder, &propertyVisitor, pManager]( const ReflectVisitConstField& field )
         { return ComponentInternal::hashCombineField( inoutBuilder, propertyVisitor, field, pManager ); } );

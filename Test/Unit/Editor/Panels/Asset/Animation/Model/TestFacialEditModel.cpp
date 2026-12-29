@@ -266,7 +266,7 @@ SW_TEST_CASE( FacialEditModelTest, HeadWithItsOwnRigShowsTheEditedRig )
     prefab.append( assetID ).append( "\" /></_components></GameObject></Prefab>" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "head.prefab.xml" ), prefab ).has_value() );
 
-    SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
+    SceneSubsystem* const pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
     SW_REQUIRE_NOT_NULL( pSceneManager );
     Scene* const pScene = pSceneManager->createPreviewScene( "FacialEditModelHead" );
     SW_REQUIRE_NOT_NULL( pScene );

@@ -36,7 +36,7 @@ namespace sw
     void ContentRulesScreenComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        UIGlobalCommandRegistrySubsystem* const pCommands = game::findSubsystem<UIGlobalCommandRegistrySubsystem>();
+        UIGlobalCommandRegistrySubsystem* const pCommands = GameInstanceSubsystem::findSubsystem<UIGlobalCommandRegistrySubsystem>();
         if ( pCommands != nullptr )
         {
             _pauseMenuCommand = pCommands->registerCommand( hashed_string( UIGlobalCommandRegistrySubsystem::kOpenGameRules ),
@@ -56,7 +56,7 @@ namespace sw
     {
         Component::onTick( context );
         // shortcut: 이용 시간 초과는 이 화면이 있는 씬에서만 안내를 연다. 게임 전체를 세우려면 게임 흐름이 읽게 한다.
-        const ContentRatingSubsystem* const pRating   = game::findSubsystem<ContentRatingSubsystem>();
+        const ContentRatingSubsystem* const pRating   = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         const bool                          bExceeded = pRating != nullptr && pRating->isPlayTimeExceeded();
         const bool                          bNotify   = bExceeded && _bPlayTimeShown == SW_FALSE;
         _bPlayTimeShown                               = bExceeded ? SW_TRUE : SW_FALSE;
@@ -71,7 +71,7 @@ namespace sw
 
     bool ContentRulesScreenComponent::openRules()
     {
-        UISubsystem* const pUI    = game::findSubsystem<UISubsystem>();
+        UISubsystem* const pUI    = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         const bool         bReady = pUI != nullptr && getOwner().getComponent<ContentRulesComponent>() != nullptr;
         if ( bReady == false || isScreenOpen() )
             return false;
@@ -109,7 +109,7 @@ namespace sw
         }
 
         // 기기 주인의 연령 확인 · 보호자 줄. 줄 자리는 고정이다(자동화가 번호로 누른다)
-        const ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
+        const ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         if ( pRating == nullptr )
             return;
         const ContentAgeProfile& profile   = pRating->getProfile();
@@ -186,13 +186,13 @@ namespace sw
     {
         if ( _entry != Entry::PinEntered )
             return beginEntry( SW_CURRENT_FUNCTION_NAME, Entry::Pin );
-        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
+        ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         return pRating != nullptr && pRating->resetAgeAnswer( _digits );
     }
 
     bool ContentRulesScreenComponent::setPin( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
+        ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         if ( _entry != Entry::PinEntered )
             return beginEntry( SW_CURRENT_FUNCTION_NAME, pRating != nullptr && pRating->getProfile().hasPin() ? Entry::OldPin : Entry::Pin );
         return pRating != nullptr && pRating->setParentalPin( _oldPin, _digits );
@@ -202,7 +202,7 @@ namespace sw
     {
         if ( _entry != Entry::PinEntered )
             return beginEntry( SW_CURRENT_FUNCTION_NAME, Entry::Pin );
-        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
+        ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         if ( pRating == nullptr )
             return false;
         // 누를 때마다 없음 → 높은 값 → 낮은 값 → 없음. 낮추기는 PIN, 풀기는 신뢰한 PIN 이 한다
@@ -217,7 +217,7 @@ namespace sw
     {
         if ( _entry != Entry::PinEntered )
             return beginEntry( SW_CURRENT_FUNCTION_NAME, Entry::Pin );
-        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
+        ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         return pRating != nullptr && pRating->extendPlayTime( _digits );
     }
 
@@ -244,7 +244,7 @@ namespace sw
 
     bool ContentRulesScreenComponent::confirmEntry( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
+        ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         const string                  digits  = _digits;
         const Entry                   entry   = _entry;
         _digits.clear();

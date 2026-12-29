@@ -143,7 +143,7 @@ SW_TEST_CASE( DialogueScreensTest, PanelThatCannotOpenStopsBeingAChoiceView )
 {
     using Internal = DialogueScreensTestInternal;
     SW_EXPECT_LOG( "UIScreen.DocumentNeedsListView" );
-    engine::getSubsystem<UIDocumentCacheSubsystem>().registerMemoryDocument( Internal::kBrokenPanelPath, R"(<UIDocument _schemaVersion="0"><BoxPanel _name="Root"/></UIDocument>)" );
+    engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>().registerMemoryDocument( Internal::kBrokenPanelPath, R"(<UIDocument _schemaVersion="0"><BoxPanel _name="Root"/></UIDocument>)" );
     InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     {
@@ -176,7 +176,7 @@ SW_TEST_CASE( DialogueScreensTest, PickedChoiceIsRecordedAndReplayedWithoutAScre
 {
     using Internal = DialogueScreensTestInternal;
     SW_EXPECT_LOG( "DialogueChoicePanel.RecordedCommandBroken" );
-    engine::getSubsystem<UIDocumentCacheSubsystem>().registerMemoryDocument( Internal::kPanelPath, R"(<UIDocument _schemaVersion="0"><ListViewWidget _name="Rows" _rowHeight="36"/></UIDocument>)" );
+    engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>().registerMemoryDocument( Internal::kPanelPath, R"(<UIDocument _schemaVersion="0"><ListViewWidget _name="Rows" _rowHeight="36"/></UIDocument>)" );
     InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     {

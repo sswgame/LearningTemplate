@@ -60,7 +60,7 @@ namespace sw
                 if ( bCannotBake )
                     return unexpected( Error{ ErrorType::InvalidArgument, "the reflection probe baker is not initialized" } );
                 // 찍는 카메라는 찍는 동안만 씬에 둔다. 씬의 경로로 얻은 머티리얼은 게임 루프가 틱마다 올리지만 베이크는 루프 밖이다 — 여기서 올린다.
-                editor::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().initializePending( sceneCapture.getDevice() );
+                editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().initializePending( sceneCapture.getDevice() );
                 GameObjectManager& manager       = *scene.getObjectManager();
                 GameObject*        pCameraObject = manager.createGameObject( hashed_string( "ReflectionProbeCaptureCamera" ) );
                 CameraComponent*   pCamera       = pCameraObject != nullptr ? pCameraObject->addComponent<CameraComponent>() : nullptr;
@@ -70,7 +70,7 @@ namespace sw
                         manager.destroyGameObject( pCameraObject );
                     return unexpected( Error{ ErrorType::ExternalFailure, "the capture camera could not be created" } );
                 }
-                outFaceSet                   = probe.makeFaceSet( editor::getSubsystem<EngineConfig>()._render._reflectionProbeFilterMipCount );
+                outFaceSet                   = probe.makeFaceSet( editor::EditorSubsystem::getSubsystem<EngineConfig>()._render._reflectionProbeFilterMipCount );
                 const float3 capturePosition = outFaceSet._capturePosition;
                 pCamera->setFieldOfViewY( MathUtil::kHalfPi );
                 pCamera->setNearPlane( ReflectionProbeFaceSet::kCaptureNearPlane );
@@ -103,8 +103,8 @@ namespace sw
         outFaceSets.clear();
         outFaceSets.resize( probes.size() );
         SceneCapture   sceneCapture;
-        expected<void> baked = sceneCapture.initialize( renderThread, editor::getSubsystem<EngineDefaultAssets>()._defaultDeferredPipeline.get() ) ? expected<void>{}
-                                                                                                                                                   : expected<void>{ unexpected( Error{ ErrorType::ExternalFailure, "the capture renderer (deferred pipeline) could not be created" } ) };
+        expected<void> baked = sceneCapture.initialize( renderThread, editor::EditorSubsystem::getSubsystem<EngineDefaultAssets>()._defaultDeferredPipeline.get() ) ? expected<void>{}
+                                                                                                                                                                    : expected<void>{ unexpected( Error{ ErrorType::ExternalFailure, "the capture renderer (deferred pipeline) could not be created" } ) };
         for ( size_t probeIndex = 0; probeIndex < probes.size() && baked.has_value(); ++probeIndex )
         {
             const ReflectionProbeComponent* pProbe = probes[probeIndex];

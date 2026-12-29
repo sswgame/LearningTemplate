@@ -69,7 +69,7 @@ namespace sw::editor
                 const AbsolutePath path = findTargetPath( target );
                 if ( isFileTargetPath( target, path ) == false )
                     return false;
-                const EditorSourceControlSubsystem& sourceControl = getInEditorScope<EditorSourceControlSubsystem>();
+                const EditorSourceControlSubsystem& sourceControl = EditorSubsystem::getInEditorScope<EditorSourceControlSubsystem>();
                 return sourceControl.getProvider().canLock() && ( sourceControl.findLock( path ) != nullptr ) == bLocked;
             }
 
@@ -77,20 +77,20 @@ namespace sw::editor
 
             static bool canUnlock( const EditorCommandTarget& target ) { return isFileLockState( target, true ); }
 
-            static bool canRefreshSourceControl( const EditorCommandTarget& target ) { return hasFileTarget( target ) && getInEditorScope<EditorSourceControlSubsystem>().getProvider().canLock(); }
+            static bool canRefreshSourceControl( const EditorCommandTarget& target ) { return hasFileTarget( target ) && EditorSubsystem::getInEditorScope<EditorSourceControlSubsystem>().getProvider().canLock(); }
 
-            static void lockAsset( const EditorCommandTarget& target ) { (void)getInEditorScope<EditorSourceControlSubsystem>().requestLock( findTargetPath( target ) ); } // 결과는 공급자가 알린다
+            static void lockAsset( const EditorCommandTarget& target ) { (void)EditorSubsystem::getInEditorScope<EditorSourceControlSubsystem>().requestLock( findTargetPath( target ) ); } // 결과는 공급자가 알린다
 
-            static void unlockAsset( const EditorCommandTarget& target ) { (void)getInEditorScope<EditorSourceControlSubsystem>().requestUnlock( findTargetPath( target ) ); } // 결과는 공급자가 알린다
+            static void unlockAsset( const EditorCommandTarget& target ) { (void)EditorSubsystem::getInEditorScope<EditorSourceControlSubsystem>().requestUnlock( findTargetPath( target ) ); } // 결과는 공급자가 알린다
 
-            static void refreshSourceControl( const EditorCommandTarget& /*target*/ ) { getInEditorScope<EditorSourceControlSubsystem>().requestRefresh(); }
+            static void refreshSourceControl( const EditorCommandTarget& /*target*/ ) { EditorSubsystem::getInEditorScope<EditorSourceControlSubsystem>().requestRefresh(); }
 
             static void showInExplorer( const EditorCommandTarget& target ) { ContentBrowserViewModel::showInFileExplorer( findTargetPath( target ).str() ); }
 
             /** @brief 운영체제 클립보드에 씁니다. 엔진 클립보드를 그대로 써서(언리얼 에디터도 `FPlatformApplicationMisc::ClipboardCopy` 하나) ImGui 를 거치지 않는다. */
             static void copyText( string_view text )
             {
-                if ( getSubsystem<UIClipboardSubsystem>().setText( text ) == false )
+                if ( EditorSubsystem::getSubsystem<UIClipboardSubsystem>().setText( text ) == false )
                     SW_LOG_WARNING_ID( "ContentBrowserCommands.ClipboardWriteFailed", "Could not write the path to the clipboard" );
             }
 

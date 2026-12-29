@@ -120,14 +120,14 @@ namespace sw::editor
 
     bool AudioGraphViewModel::isPreviewAudioReady()
     {
-        return editor::getSubsystem<AudioSubsystem>().isInitialized(); // 에디터는 오디오를 짓는 구성이라 서비스는 늘 있다(전용 서버 구성만 오디오를 짓지 않는다)
+        return editor::EditorSubsystem::getSubsystem<AudioSubsystem>().isInitialized(); // 에디터는 오디오를 짓는 구성이라 서비스는 늘 있다(전용 서버 구성만 오디오를 짓지 않는다)
     }
 
     void AudioGraphViewModel::playPreview( const hashed_string& path )
     {
         if ( isPreviewAudioReady() == false )
             return;
-        AudioEngine& engine = editor::getSubsystem<AudioSubsystem>().getEngine();
+        AudioEngine& engine = editor::EditorSubsystem::getSubsystem<AudioSubsystem>().getEngine();
         if ( _previewID.isValid() )
             engine.stop( _previewID, Duration::zero() );
         _previewID = engine.playClip( path, hashed_string( AudioMixerDef::kBusUI ), AudioClipPlayParams{} );
@@ -137,14 +137,14 @@ namespace sw::editor
     {
         if ( _previewID.isValid() == false || isPreviewAudioReady() == false )
             return;
-        editor::getSubsystem<AudioSubsystem>().getEngine().stop( _previewID, kAudioPreviewStopFade );
+        editor::EditorSubsystem::getSubsystem<AudioSubsystem>().getEngine().stop( _previewID, kAudioPreviewStopFade );
         _previewID = SoundPlayingID{};
     }
 
     void AudioGraphViewModel::refreshPreview()
     {
         const bool bPreviewStarted = _previewID.isValid() && isPreviewAudioReady();
-        if ( bPreviewStarted && editor::getSubsystem<AudioSubsystem>().getEngine().isPlaying( _previewID ) == false )
+        if ( bPreviewStarted && editor::EditorSubsystem::getSubsystem<AudioSubsystem>().getEngine().isPlaying( _previewID ) == false )
             _previewID = SoundPlayingID{};
     }
 

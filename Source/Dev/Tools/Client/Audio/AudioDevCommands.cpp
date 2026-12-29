@@ -20,7 +20,7 @@ namespace sw
         {
             static DevCommandResult runPost( const vector<string>& arguments )
             {
-                AudioSubsystem* const pAudio = engine::findSubsystem<AudioSubsystem>();
+                AudioSubsystem* const pAudio = engine::EngineScopeUtil::findSubsystem<AudioSubsystem>();
                 if ( pAudio == nullptr || pAudio->isInitialized() == false )
                     return DevCommandFailure::make( "audio.post: no audio service" );
                 const SoundPlayingID playingID = pAudio->getEngine().postEvent( hashed_string( arguments[0] ) ); // 모르는 이벤트는 엔진이 알린다

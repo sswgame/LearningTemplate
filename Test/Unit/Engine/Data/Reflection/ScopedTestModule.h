@@ -20,7 +20,7 @@ namespace sw::test
             : _pModuleName{ pModuleName }
         {
         }
-        ~ScopedTestModule() { engine::getSubsystem<TypeRegistry>().unregisterTypesByModule( _pModuleName ); }
+        ~ScopedTestModule() { engine::EngineScopeUtil::getSubsystem<TypeRegistry>().unregisterTypesByModule( _pModuleName ); }
 
         ScopedTestModule( const ScopedTestModule& )            = delete;
         ScopedTestModule& operator=( const ScopedTestModule& ) = delete;

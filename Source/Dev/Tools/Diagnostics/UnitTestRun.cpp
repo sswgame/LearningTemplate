@@ -60,8 +60,8 @@ namespace sw
         }
         params._seed            = static_cast<uint32>( seed );
         params._repeatCount     = static_cast<uint32>( repeatCount ); // 1 미만은 명령줄 범위 표가 거절했다
-        params._pCrashHandler   = &engine::getSubsystem<CrashHandler>();
-        params._pMemoryProfiler = engine::findSubsystem<MemoryProfiler>();
+        params._pCrashHandler   = &engine::EngineScopeUtil::getSubsystem<CrashHandler>();
+        params._pMemoryProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
         TestCaseStateSnapshot stateProbe;
         params._onCaseBegin = SW_DELEGATE_METHOD( Delegate<void()>, &TestCaseStateSnapshot::beginCase, &stateProbe );
         params._onCaseEnd   = SW_DELEGATE_METHOD( Delegate<void( vector<string>& )>, &TestCaseStateSnapshot::endCase, &stateProbe );

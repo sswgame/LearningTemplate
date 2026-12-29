@@ -1211,7 +1211,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SavedBodyEditRegeneratesTheShader )
     const test::ScopedScratchDomain domain;
     (void)domain.makeDiskFolder( "materials" );
     (void)domain.makeDiskFolder( "shaders/matgraph" );
-    const AssetPaths& assetPaths = engine::getSubsystem<AssetPaths>();
+    const AssetPaths& assetPaths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
     const string      graphID    = test::ScopedScratchDomain::makeID( "materials/authored.matgraph.xml" ).str();
 
     MaterialGraphCooker paths;

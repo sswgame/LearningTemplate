@@ -131,7 +131,7 @@ namespace sw
 
     void SurfaceFootprintSubsystem::playSound( const hashed_string& sound, const float3& point, const GameObject* pSource ) const
     {
-        ISoundPlayer* pSound = findSubsystemFrom<ISoundPlayer>( _pManager->getSceneEngineSubsystems()._pEngineSubsystems );
+        ISoundPlayer* pSound = ISubsystemLocator::findSubsystemFrom<ISoundPlayer>( _pManager->getSceneEngineSubsystems()._pEngineSubsystems );
         if ( pSound != nullptr )
             (void)pSound->postEvent( PostEventDesc{ sound, point, nullptr, pSource } );
     }

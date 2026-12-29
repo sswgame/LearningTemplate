@@ -65,7 +65,7 @@ namespace
 /** @brief [EditorRenderedThumbnailCacheTest] 렌더할 것이 없는 종류 · 빈 경로는 예약하지 않고, 예약한 카드가 화면에서 사라지면 남은 일로 세지 않습니다. */
 SW_TEST_CASE( EditorRenderedThumbnailCacheTest, OnlyVisibleSubjectsArePending )
 {
-    SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
+    SW_REQUIRE_NOT_NULL( editor::EditorSubsystem::findEditorScope() );
     using Internal = EditorRenderedThumbnailCacheTestInternal;
     EditorRenderedThumbnailCache cache;
     Internal::update( cache, 0 );
@@ -84,8 +84,8 @@ SW_TEST_CASE( EditorRenderedThumbnailCacheTest, OnlyVisibleSubjectsArePending )
 SW_TEST_CASE( EditorRenderedThumbnailCacheTest, PreviewSceneLivesOnlyWhileRendering )
 {
     using Internal = EditorRenderedThumbnailCacheTestInternal;
-    SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
-    const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
+    SW_REQUIRE_NOT_NULL( editor::EditorSubsystem::findEditorScope() );
+    const SceneSubsystem* pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
     SW_REQUIRE_NOT_NULL( pSceneManager );
     const size_t                 startCount = pSceneManager->getPreviewScenes().size();
     EditorRenderedThumbnailCache cache;
@@ -119,8 +119,8 @@ SW_TEST_CASE( EditorRenderedThumbnailCacheTest, PreviewSceneLivesOnlyWhileRender
 SW_TEST_CASE( EditorRenderedThumbnailCacheTest, StuckCardYieldsAfterTheDeadline )
 {
     using Internal = EditorRenderedThumbnailCacheTestInternal;
-    SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
-    const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
+    SW_REQUIRE_NOT_NULL( editor::EditorSubsystem::findEditorScope() );
+    const SceneSubsystem* pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
     SW_REQUIRE_NOT_NULL( pSceneManager );
     EditorRenderedThumbnailCache cache;
     MonotonicNanoseconds         now{};
@@ -148,8 +148,8 @@ SW_TEST_CASE( EditorRenderedThumbnailCacheTest, StuckCardYieldsAfterTheDeadline 
 SW_TEST_CASE( EditorRenderedThumbnailCacheTest, UntriedCardComesFirst )
 {
     using Internal = EditorRenderedThumbnailCacheTestInternal;
-    SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
-    const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
+    SW_REQUIRE_NOT_NULL( editor::EditorSubsystem::findEditorScope() );
+    const SceneSubsystem* pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
     SW_REQUIRE_NOT_NULL( pSceneManager );
     EditorRenderedThumbnailCache cache;
     (void)cache.findTexture( "Cube", EditorThumbnailSubject::Mesh );
@@ -168,8 +168,8 @@ SW_TEST_CASE( EditorRenderedThumbnailCacheTest, UntriedCardComesFirst )
 SW_TEST_CASE( EditorRenderedThumbnailCacheTest, OnlyChangedSourcesAreRetried )
 {
     using Internal = EditorRenderedThumbnailCacheTestInternal;
-    SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
-    const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
+    SW_REQUIRE_NOT_NULL( editor::EditorSubsystem::findEditorScope() );
+    const SceneSubsystem* pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
     SW_REQUIRE_NOT_NULL( pSceneManager );
     const test::ScopedScratchDomain domain;
     const string                    prefabID = Internal::writeEmptyPrefab( domain );
@@ -229,8 +229,8 @@ SW_TEST_CASE( EditorRenderedThumbnailCacheTest, DrawnFramesMustAgreeBeforeTheyCo
 SW_TEST_CASE( EditorRenderedThumbnailCacheTest, ModuleReloadReleasesTheSceneAndRetriesPrefabs )
 {
     using Internal = EditorRenderedThumbnailCacheTestInternal;
-    SW_REQUIRE_NOT_NULL( editor::findEditorScope() );
-    const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
+    SW_REQUIRE_NOT_NULL( editor::EditorSubsystem::findEditorScope() );
+    const SceneSubsystem* pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
     SW_REQUIRE_NOT_NULL( pSceneManager );
     const size_t                 startCount = pSceneManager->getPreviewScenes().size();
     EditorRenderedThumbnailCache cache;

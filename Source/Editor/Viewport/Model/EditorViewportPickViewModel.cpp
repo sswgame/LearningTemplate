@@ -73,7 +73,7 @@ namespace sw::editor
         if ( pManager == nullptr || pRay == nullptr )
             return false;
         pManager->flushSceneTransforms();
-        const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+        const EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
 
         if ( input._pScreenBillboards != nullptr )
         {
@@ -102,7 +102,7 @@ namespace sw::editor
 
     void EditorViewportPickViewModel::applyClick( const EditorViewportPickHit& hit, SelectionMode mode )
     {
-        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
         GameObject*               pObject   = editor::EditorSceneUtil::findActiveObject( hit._objectID );
         if ( pObject == nullptr )
         {
@@ -122,7 +122,7 @@ namespace sw::editor
         if ( pManager == nullptr )
             return;
         pManager->flushSceneTransforms();
-        const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+        const EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
         vector<GameObject*>             insideList;
         pManager->forEachGameObject( DevSceneIterationAccess::getKey(),
                                      [&]( GameObject* pCandidate )

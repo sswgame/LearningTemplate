@@ -40,7 +40,7 @@ namespace sw
             /** @brief 픽셀 검사기 서브시스템입니다. 이 프로세스에 없으면 명령이 돌려줄 실패를 담는다(선택 명령과 `gpu.show` 가 함께 쓴다). */
             static expected<GPUPixelInspectorSubsystem*, DevCommandFailure> findInspectorOrFailure()
             {
-                GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
+                GPUPixelInspectorSubsystem* const pInspector = engine::EngineScopeUtil::findSubsystem<GPUPixelInspectorSubsystem>();
                 if ( pInspector == nullptr )
                     return DevCommandFailure::make( "no GPU pixel inspector in this process" );
                 return pInspector;
@@ -100,7 +100,7 @@ namespace sw
 
             static DevCommandResult runRHIContract( const vector<string>& /*arguments*/ )
             {
-                RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
+                RenderDebugRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return DevCommandFailure::make( "no render debug registry in this process" );
                 pRegistry->getRHIContractCheckRequest().request();
@@ -109,7 +109,7 @@ namespace sw
 
             static DevCommandResult runTimings( const vector<string>& arguments )
             {
-                FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
+                FrameProfilerSubsystem* const pProfiler = engine::EngineScopeUtil::findSubsystem<FrameProfilerSubsystem>();
                 if ( pProfiler == nullptr )
                     return DevCommandFailure::make( "no frame profiler in this process" );
                 if ( arguments.size() == 1 )

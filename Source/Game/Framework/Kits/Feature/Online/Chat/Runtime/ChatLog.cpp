@@ -57,7 +57,7 @@ namespace sw
         _pClient->makeMessagePoller().takeAll( _consumerToken, _polledList );
         if ( ChatLogInternal::isChatAllowed() == false )
             return; // 꺼내고 버린다 — 채팅이 막힌 기기는 받은 글도 보지 않는다
-        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
+        ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         for ( ChatMessage& message : _polledList )
         {
             if ( pRating != nullptr )

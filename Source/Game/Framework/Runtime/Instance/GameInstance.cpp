@@ -68,7 +68,7 @@ namespace sw
              */
             [[nodiscard]] static bool openPlayerPlatform( const GameSettings& settings, const GameConfig& gameConfig, PlayerStatsSubsystem& inoutStats )
             {
-                const UserSettingsSubsystem* const pUserSettings = game::findSubsystem<UserSettingsSubsystem>();
+                const UserSettingsSubsystem* const pUserSettings = GameInstanceSubsystem::findSubsystem<UserSettingsSubsystem>();
                 // 전용 서버에는 설정 객체가 있어도 기동 단계(`kClient`)가 돌지 않아 저장 자리가 비어 있다 — 객체의 유무가 아니라 자리로 가른다.
                 const bool bUserFile = pUserSettings != nullptr && pUserSettings->getUserFilePath().empty() == false;
                 if ( settings._statCatalog.isSet() == false || bUserFile == false )
@@ -184,11 +184,11 @@ namespace sw
 
     void GameInstance::detachGameScope()
     {
-        SubsystemCollection* pCurrent = game::findGameScope();
+        SubsystemCollection* pCurrent = GameInstanceSubsystem::findGameScope();
         if ( pCurrent == &_gameScope )
         {
             // 이어 둔 앞 범위로 되돌린다(테스트가 건 범위). 게임 범위만 상위로 잇므로 그 범위는 SubsystemCollection 이다.
-            game::setGameScope( static_cast<SubsystemCollection*>( const_cast<ISubsystemLocator*>( _gameScope.getParentScope() ) ) );
+            GameInstanceSubsystem::setGameScope( static_cast<SubsystemCollection*>( const_cast<ISubsystemLocator*>( _gameScope.getParentScope() ) ) );
         }
         else if ( pCurrent != nullptr && pCurrent->getParentScope() == &_gameScope )
         {
@@ -206,13 +206,13 @@ namespace sw
     bool GameInstance::validateEngineSubsystems( const GenericWindow* pWindow )
     {
         // 네트워크 세션은 필수 엔진 서비스다(`SW_SUBSYSTEM_SLOT( NetSessionSubsystem, Required, GameVisible )`, 게임 노출). 없으면 세션 없이 조용히 도는 대신 아무것도 걸기 전에 멈춘다.
-        if ( game::findSubsystem<NetSessionSubsystem>() == nullptr )
+        if ( GameInstanceSubsystem::findSubsystem<NetSessionSubsystem>() == nullptr )
         {
             SW_LOG_ERROR_ID( "GameInstance.GameInstanceCannotStart", "Game instance cannot start - the required engine service NetSessionSubsystem is not bound to the game services" );
             return false;
         }
         // UI(입력 포획 창구로 본다) · 사용자 설정은 Client 호스트 서브시스템다. 창이 있는 호스트(클라이언트)에 없으면 호스트의 결함이라 멈춘다 — 타이틀 명령 · 설정 재적용을 조용히 건너뛰지 않는다.
-        const bool bClientServiceMissing = game::findSubsystem<IInputCaptureQuery>() == nullptr || game::findSubsystem<UserSettingsSubsystem>() == nullptr;
+        const bool bClientServiceMissing = GameInstanceSubsystem::findSubsystem<IInputCaptureQuery>() == nullptr || GameInstanceSubsystem::findSubsystem<UserSettingsSubsystem>() == nullptr;
         if ( pWindow != nullptr && bClientServiceMissing )
         {
             SW_LOG_ERROR_ID( "GameInstance.GameInstanceCannotStart2", "Game instance cannot start - a windowed (client) host must bind the engine services UISubsystem and UserSettingsSubsystem to the game services" );
@@ -225,7 +225,7 @@ namespace sw
     {
         // 프로세스당 하나다 — 다른 인스턴스가 돌면 아무것도 걸지 않고 멈춘다(앞 인스턴스의 지금 범위 · 서비스를 덮지 않는다).
         // 인스턴스는 기동 때 자기 게임 범위에 자신을 건다 — 도는 인스턴스는 지금 게임 범위에서 찾는다(정적 칸을 두지 않는다. 언리얼 `UGameInstance` 도 월드 문맥이 든다).
-        const GameInstance* const pRunning = game::findSubsystem<GameInstance>();
+        const GameInstance* const pRunning = GameInstanceSubsystem::findSubsystem<GameInstance>();
         if ( pRunning != nullptr && pRunning != this )
         {
             SW_LOG_ERROR_ID( "GameInstance.SecondGameInstance", "Game instance cannot start - another game instance is running in this process (one per process; the host shuts the old one down first)" );
@@ -253,7 +253,7 @@ namespace sw
         // 플레이어 설정을 다시 넣는다. 언어 팩과 입력 맵(키 바인딩, 누르기/토글)은 위에서 막 생겼고, 엔진 기동 때의 적용은 그 대상이 없을 때 한 것이다.
         // 액션을 더 늦게(컴포넌트 시작 때) 만드는 게임은 그 뒤에 `UserSettingsSubsystem::reapplyAll` 을 부른다. 창이 없는 호스트(전용 서버 · 테스트 하네스)는 플레이어 설정을
         // 다시 넣을 대상이 없다 — 하네스가 개발자의 저장된 설정을 테스트 프로세스의 변수에 넣지 않게 창으로 가른다.
-        UserSettingsSubsystem* const pUserSettings = game::findSubsystem<UserSettingsSubsystem>();
+        UserSettingsSubsystem* const pUserSettings = GameInstanceSubsystem::findSubsystem<UserSettingsSubsystem>();
         if ( _pWindow != nullptr && pUserSettings != nullptr )
             pUserSettings->reapplyAll();
         return true;
@@ -265,7 +265,7 @@ namespace sw
         PhaseTimings timings;
         timings.begin();
         configureGamePack( _gamePack );
-        const GameConfig* const pGameConfig = game::findSubsystem<const GameConfig>();
+        const GameConfig* const pGameConfig = GameInstanceSubsystem::findSubsystem<const GameConfig>();
         if ( pGameConfig == nullptr )
         {
             SW_LOG_ERROR_ID( "GameInstance.GameInstanceCannotStart3", "Game instance cannot start - the required engine service GameConfig is missing from the game services" );
@@ -281,10 +281,10 @@ namespace sw
         timings.mark( "gameSettings" );
         // 이 인스턴스의 범위를 지금 게임 범위로 건다 — 파생의 onInitialize 가 거는 카탈로그와 이 설정을 게임 서비스가 찾는다.
         // 앞 범위(테스트가 건 범위 · 리로드에서 아직 안 내려간 옛 인스턴스의 범위)를 상위로 이어, 거기 걸린 것도 찾힌다.
-        if ( game::findGameScope() != &_gameScope )
-            _gameScope.setParentScope( game::findGameScope() );
-        game::setGameScope( &_gameScope );
-        // 자신도 건다 — 도는 인스턴스는 지금 게임 범위에서 찾는다(`game::findSubsystem<GameInstance>()`).
+        if ( GameInstanceSubsystem::findGameScope() != &_gameScope )
+            _gameScope.setParentScope( GameInstanceSubsystem::findGameScope() );
+        GameInstanceSubsystem::setGameScope( &_gameScope );
+        // 자신도 건다 — 도는 인스턴스는 지금 게임 범위에서 찾는다(`GameInstanceSubsystem::findSubsystem<GameInstance>()`).
         const bool bScopeRegistered = registerScopedSubsystem( this ) && registerScopedSubsystem( &_gamePack._data ) && registerScopedSubsystem( &_saveBlockList );
         if ( bScopeRegistered == false || applyPackConfig() == false )
             return false;
@@ -316,12 +316,12 @@ namespace sw
             SW_LOG_ERROR_ID( "GameInstance.ReplicatedTypesNotRegistered", "Game instance cannot start - a replicated type could not be registered (see the error above)" );
             return false;
         }
-        const IContentConfiguration* const pContent = game::findSubsystem<IContentConfiguration>();
+        const IContentConfiguration* const pContent = GameInstanceSubsystem::findSubsystem<IContentConfiguration>();
         NetSessionWireContent              wireContent;
         wireContent._contentConfigHash    = pContent != nullptr ? pContent->getContentConfigHash() : 0;
         wireContent._replicatedSchemaHash = replicatedChannel.computeSchemaHash();
-        NetSessionSubsystem& netSession   = game::getSubsystem<NetSessionSubsystem>(); // `validateEngineSubsystems` 가 있음을 확인했다
-        netSession.getConnectSecurity().setProvider( &game::getSubsystem<INetSecurityProvider>() );
+        NetSessionSubsystem& netSession   = GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>(); // `validateEngineSubsystems` 가 있음을 확인했다
+        netSession.getConnectSecurity().setProvider( &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>() );
         _bSecuritySet         = SW_TRUE;
         _clientSessionOpening = netSession.onClientOpening().add( SW_DELEGATE_METHOD( Delegate<void()>, &GameInstance::onClientSessionOpening, this ) );
         if ( netSession.openFromLaunch( wireContent ) == false )
@@ -332,7 +332,7 @@ namespace sw
         // 열린 세션의 창구 · 라우터 · 역할을 씬 매니저에 건다 — 이 뒤에 받아들이는 씬(월드)마다 넷 링크가 올라 컴포넌트가 자기 씬에서 찾는다. 세션이 없으면 걸지 않는다(혼자 하는 게임).
         if ( netSession.isActive() )
         {
-            SceneSubsystem* pLinkSceneManager = game::findSubsystem<SceneSubsystem>();
+            SceneSubsystem* pLinkSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
             if ( pLinkSceneManager != nullptr )
                 pLinkSceneManager->setNetContext( netSession.makeNetLink() );
         }
@@ -355,7 +355,7 @@ namespace sw
         timings.mark( "firstScene" );
         SW_LOG_INFO_ID( "GameInstance.StartPhases", "게임 인스턴스 시작 단계: %#", timings.describe() );
         // 개발 전용 부분은 게임이 다 선 뒤에 붙는다(게임 `Dev/` 의 공장 — 배포 구성에는 없다).
-        if ( IGameDevSubsystemFactory* const pDevFactory = game::findSubsystem<IGameDevSubsystemFactory>() )
+        if ( IGameDevSubsystemFactory* const pDevFactory = GameInstanceSubsystem::findSubsystem<IGameDevSubsystemFactory>() )
             _pDevSubsystem = pDevFactory->createDevSubsystem();
         return true;
     }
@@ -395,11 +395,11 @@ namespace sw
             (void)_pGameFeatureScope->deactivate(); // 남은 것은 해제 검사가 오류로 알렸다
         _pGameFeatureScope.reset();
         // 제공자는 GameFramework 의 것이라 이 인스턴스가 내려가면 거둔다(다시 서는 인스턴스가 다시 넣는다). 열린 세션은 이미 받은 포인터로 계속 돈다.
-        NetSessionSubsystem* const pNetSession = game::findSubsystem<NetSessionSubsystem>();
+        NetSessionSubsystem* const pNetSession = GameInstanceSubsystem::findSubsystem<NetSessionSubsystem>();
         if ( _bSecuritySet == SW_TRUE && pNetSession != nullptr )
             pNetSession->getConnectSecurity().setProvider( nullptr );
         _bSecuritySet                = SW_FALSE;
-        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+        InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         if ( _bInputMapLoaded == SW_TRUE && pInput != nullptr )
             pInput->getInputMap().clear();
         _bInputMapLoaded = SW_FALSE;
@@ -429,7 +429,7 @@ namespace sw
         // 게임의 로컬라이제이션 프로젝트를 올린다. 엔진 프로젝트는 엔진이 기동 때 올렸다.
         if ( settings._localizationProject.isSet() )
         {
-            LocalizationSubsystem* pLocalization = game::findSubsystem<LocalizationSubsystem>();
+            LocalizationSubsystem* pLocalization = GameInstanceSubsystem::findSubsystem<LocalizationSubsystem>();
             if ( pLocalization == nullptr )
             {
                 SW_LOG_ERROR_ID( "GameInstance.GameSettingsLocalizationProjectNeeds", "GameSettings localization project '%#' needs the engine service LocalizationSubsystem, which is not bound to the game services",
@@ -446,7 +446,7 @@ namespace sw
         // 묶음 줄은 gamesettings 를 읽을 때 함께 읽었다(`GameSettings::_inputMaps`) — 같은 파일을 한 번 더 열지 않는다.
         if ( settings._inputMaps.empty() )
             return true;
-        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+        InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr )
         {
             SW_LOG_ERROR_ID( "GameInstance.GameSettingsInputMapNeeds", "GameSettings input maps of '%#' need the engine service InputSubsystem, which is not bound to the game services - the game does not start",
@@ -501,8 +501,8 @@ namespace sw
     {
         // 게임 모듈의 기능(`SW_GAME_FEATURE`)은 인스턴스를 만들기 전에 붙는다(`GameHostLoop::linkGameAPI` → `ModuleRegistrationUtil::registerModuleTypes` → 등록자 붙이기 → `createGameInstance`).
         // 그래도 없으면 `activateFeatures` 가 모르는 기능으로 알리고 여기서 진다 — 게임을 띄우지 않는다(기능 없이 켜지 않는다).
-        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
-        _pGameFeatureScope           = make_unique<ScopedGameFeature>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _gamePack, pInput != nullptr ? &pInput->getInputMap() : nullptr,
+        InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
+        _pGameFeatureScope           = make_unique<ScopedGameFeature>( _gameScope, GameInstanceSubsystem::getSubsystem<GlobalVariableManager>(), _gamePack, pInput != nullptr ? &pInput->getInputMap() : nullptr,
                                                                        hashed_string( "gameFeatures" ), ScopedGameFeature::CatalogRule::PackData );
         if ( _pGameFeatureScope->activateFeatures( _gamePack._data._gameFeatures ) == false )
         {
@@ -590,10 +590,10 @@ namespace sw
             SW_PROFILE_SCOPE( "GT.Game.update.services" );
             getSubsystem<LocalStoreSubsystem>().update(); // 끝난 세이브 · 자동 저장 요청의 콜백(세이브 이벤트)
             // 받은 이벤트와 메시지를 게임 프레임 앞에서 처리기에 나눠 준다. 세션을 열지 않았으면 바로 돌아온다. 필수 서비스라 없으면 멈춘다.
-            ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>(); // 전용 서버에는 없다
+            ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>(); // 전용 서버에는 없다
             if ( pRating != nullptr )
                 pRating->update(); // 연령 기록 읽기 · 이용 시간
-            game::getSubsystem<NetSessionSubsystem>().update();
+            GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>().update();
             updateNetSaveBlock();
             getSubsystem<OnlineSessionSubsystem>().update(); // 키트 응답 · 알림을 게임 프레임 앞에서 처리기에 넘긴다
             getSubsystem<PlayerStatsSubsystem>().update();   // 플랫폼에 모아 둔 업적 · 통계 쓰기를 내보낸다(통계가 없는 게임은 바로 돌아온다)
@@ -622,7 +622,7 @@ namespace sw
 
     void GameInstance::updateNetSaveBlock()
     {
-        const bool bServerWorld = game::getSubsystem<NetSessionSubsystem>().getRole() == NetSessionRole::Client || isInServerWorld();
+        const bool bServerWorld = GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>().getRole() == NetSessionRole::Client || isInServerWorld();
         if ( bServerWorld == false )
             _netClientSaveBlock.reset();
         else if ( _netClientSaveBlock.isActive() == false )
@@ -640,7 +640,7 @@ namespace sw
         if ( isInServerWorld() )
             return;
         _preSessionSave.clear();
-        const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+        const SceneSubsystem* const pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
         const bool                  bInOwnWorld   = pSceneManager != nullptr && pSceneManager->getActiveScene() != nullptr && pSceneManager->isWorldPlaying() && _saveBlockList.isBlocked() == false;
         if ( bInOwnWorld == false )
             return; // 첫 씬 앞(실행 인자)이거나 저장할 수 없는 자리다(타이틀 · 씬을 여는 중 · 연출)

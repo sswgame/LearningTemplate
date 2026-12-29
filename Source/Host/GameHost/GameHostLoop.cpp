@@ -39,7 +39,7 @@ namespace sw
         struct GameHostLoopInternal
         {
             /** @brief 엔진 서비스가 묶였으면 씬 서브시스템, 아니면(엔진 없이 도는 테스트 · 종료 뒤) nullptr 입니다. 리로드 · 종료 경로가 저장 막기 · 월드 플레이를 고칠 때 쓴다. */
-            static SceneSubsystem* findSceneSubsystem() { return engine::isEveryEngineSubsystemBound() ? &engine::getSubsystem<SceneSubsystem>() : nullptr; }
+            static SceneSubsystem* findSceneSubsystem() { return engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? &engine::EngineScopeUtil::getSubsystem<SceneSubsystem>() : nullptr; }
 
             /** @brief `StateBufferSink::allocate` — @p pContext 의 바이트 벡터를 @p size 로 맞춰 그 메모리를 돌려준다. */
             static void* allocateStateBuffer( void* pContext, uint32 size )
@@ -112,9 +112,9 @@ namespace sw
         _pEngineRenderer = pEngineRenderer;
 
         // 프레임 경로가 매 프레임 전역 조회를 하지 않도록 여기서 한 번 읽는다. 서비스 테이블이 비어 있으면 그 일을 건너뛴다.
-        const bool bServicesBound = engine::isEveryEngineSubsystemBound();
-        _pSceneManager            = bServicesBound ? engine::findSubsystem<SceneSubsystem>() : nullptr;
-        _pEngineUI                = bServicesBound ? engine::findSubsystem<IEngineUI>() : nullptr;
+        const bool bServicesBound = engine::EngineScopeUtil::isEveryEngineSubsystemBound();
+        _pSceneManager            = bServicesBound ? engine::EngineScopeUtil::findSubsystem<SceneSubsystem>() : nullptr;
+        _pEngineUI                = bServicesBound ? engine::EngineScopeUtil::findSubsystem<IEngineUI>() : nullptr;
 
         // 게임이 먼저, 호스트 모듈(에디터)이 나중이다. 게임을 세우는 길은 구성마다 다르다(정적 링크 테이블 · 동적 구성은 리로드 매니저의 "리로드 직후" 콜백).
         if ( _moduleLoader->startGameInstance() == false )
@@ -276,10 +276,10 @@ namespace sw
         // 컴포넌트·델리게이트를 불러 모듈 라이브러리에 들어가고, 델리게이트는 어디서나 만들어져 어디로나 넘어간다. 낸 쪽 · 델리게이트 주소로 가르면 옛 라이브러리에
         // 들어가는 태스크를 놓쳐 언로드 뒤 해제된 코드를 실행한다. 그래서 영구 태스크는 두지 않는 것이 계약이다(엔진 소스에는 없다). 있으면 대기의
         // 주기 진단이 도는 태스크 이름과 함께 드러낸다.
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return;
-        TaskSubsystem& tasks    = engine::getSubsystem<TaskSubsystem>();
-        const Deadline deadline = Deadline::after( ClockReference::realTime(), engine::getSubsystem<EngineConfig>()._moduleUnloadTaskWait );
+        TaskSubsystem& tasks    = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
+        const Deadline deadline = Deadline::after( ClockReference::realTime(), engine::EngineScopeUtil::getSubsystem<EngineConfig>()._moduleUnloadTaskWait );
         if ( tasks.waitAll( "GameHostLoop::flushRenderWorkers", deadline ) == false )
         {
             reportFatalError( "GameHostLoop::flushRenderWorkers: %# task(s) still running after the module unload wait limit (first unfinished: '%#') - unloading now would run freed module code",
@@ -359,10 +359,10 @@ namespace sw
         }
         flushRenderWorkers( FlushReason::Restart );
         destroyGameInstance( false );
-        SceneSubsystem& sceneManager = engine::getSubsystem<SceneSubsystem>();
+        SceneSubsystem& sceneManager = engine::EngineScopeUtil::getSubsystem<SceneSubsystem>();
         sceneManager.closeLoadedScenes();
         // 앞 게임의 되찾지 못한 스냅숏도 함께 버린다 — 남기면 다음 리로드가 새 게임에 앞 게임의 상태를 얹고, 앞 실패가 건 씬 저장 막기가 새 게임에도 남는다.
-        if ( IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>() )
+        if ( IModuleStateTable* const pStateStore = engine::EngineScopeUtil::findSubsystem<IModuleStateTable>() )
         {
             vector<uint8> discardedList;
             (void)pStateStore->take( kGameStateKey, discardedList ); // 맡긴 것이 없으면 버릴 것도 없다
@@ -399,7 +399,7 @@ namespace sw
         if ( bytes.empty() )
             return true;
         // 호스트 범위를 세우는 곳(`HostLaunch::initializeHostScope`)이 App · Server 모두 칸을 건다 — 없으면 호스트 결함이라 리로드 앞에서 멈춘다.
-        IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>();
+        IModuleStateTable* const pStateStore = engine::EngineScopeUtil::findSubsystem<IModuleStateTable>();
         if ( pStateStore == nullptr )
         {
             SW_LOG_ERROR_ID( "GameHostLoop.CaptureGameStateNoStore", "The host scope has no IModuleStateTable - the game state cannot be carried across the reload" );
@@ -414,7 +414,7 @@ namespace sw
         if ( _game == nullptr )
             return;
         // 복원할 것이 없으면(상태 직렬화가 없는 게임, 스냅샷이 비었다) 막을 이유도 없다. 상태 직렬화가 없는 게임이면 칸에서 꺼내지 않는다(다음 리로드까지 남는다).
-        IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>();
+        IModuleStateTable* const pStateStore = engine::EngineScopeUtil::findSubsystem<IModuleStateTable>();
         vector<uint8>            savedStates;
         const bool               bHasSavedState = _gameAPI.deserializeState != nullptr && pStateStore != nullptr &&
                                                   pStateStore->take( kGameStateKey, savedStates ) && savedStates.empty() == false;
@@ -474,24 +474,24 @@ namespace sw
 
     void GameHostLoop::fillModuleSubsystemScope( SubsystemCollection& outScope, bool bGameModule ) const
     {
-        engine::linkModuleSubsystems( outScope, bGameModule );
+        engine::EngineScopeUtil::linkModuleSubsystems( outScope, bGameModule );
         // 모듈이 공개한 서브시스템(`SW_MODULE_SUBSYSTEM` — GameFramework 의 암호 제공자 …)은 목록의 행이 아니다. 모듈 범위의 부모를 그 창구로 두어 타입으로 찾게 한다 —
         // 호스트 범위 자체를 부모로 두면 게임 모듈이 호스트 전용 서비스까지 본다. 에디터 모듈의 창구는 호스트 모듈에 보인다고 스스로 선언한 서브시스템
         // (`SubsystemModuleVisibility::HostModules`: 설정 테이블, 개발 도구의 HUD · 리로드 집계 …)도 보므로 손 목록이 없다.
-        const ModuleRegistrationHostSubsystem* const pRegistrationHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
+        const ModuleRegistrationHostSubsystem* const pRegistrationHost = engine::EngineScopeUtil::findSubsystem<ModuleRegistrationHostSubsystem>();
         if ( pRegistrationHost == nullptr )
             outScope.setParentScope( nullptr );
         else
             outScope.setParentScope( bGameModule ? &pRegistrationHost->getMountedLocator() : &pRegistrationHost->getHostModuleLocator() );
         // 리로드 · 인스턴스 재생성 사이에 데이터를 맡기는 호스트 칸 — 게임 · 에디터 모듈 모두 쓴다. 호스트 범위를 세우는 곳(`HostLaunch::initializeHostScope`)이
         // App · Server 모두 건다 — 없으면 호스트 결함이다.
-        IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>();
+        IModuleStateTable* const pStateStore = engine::EngineScopeUtil::findSubsystem<IModuleStateTable>();
         if ( pStateStore == nullptr )
             SW_LOG_ERROR_ID( "GameHostLoop.HostScopeNoIModuleStateTable", "The host scope has no IModuleStateTable - module state is not carried across reloads" );
         else
             (void)outScope.registerBorrowed( pStateStore );
         // 서버 키트 창구 — 전용 서버(Server)만 호스트 범위에 건다. 게임 서버 코드가 키트 인터페이스(백필 …)를 찾는다. 창구는 호스트 소유라 리로드에 매달리지 않는다.
-        IServerKitLocator* const pKitLocator = engine::findSubsystem<IServerKitLocator>();
+        IServerKitLocator* const pKitLocator = engine::EngineScopeUtil::findSubsystem<IServerKitLocator>();
         if ( bGameModule && pKitLocator != nullptr )
             (void)outScope.registerBorrowed( pKitLocator );
         // 호스트 전용 서비스 — 에디터 모듈만 찾는다(게임 모듈의 범위에는 걸지 않는다).

@@ -169,7 +169,7 @@ namespace sw::editor
 
     uint64 GimmickGraphUtil::computeSignature( GimmickComponent& component )
     {
-        GimmickGraphEditModel scratch( game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() );
+        GimmickGraphEditModel scratch( GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() );
         load( component, scratch );
         return scratch.computeSignature();
     }

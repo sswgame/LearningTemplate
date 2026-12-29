@@ -231,7 +231,7 @@ SW_TEST_CASE( CollisionProfileTest, MissingDefaultMaterialIsLoadError )
  */
 SW_TEST_CASE( CollisionProfileTest, ShippedSettingsKeepTheOldLayerTable )
 {
-    const PhysicsSettings& settings  = engine::getSubsystem<PhysicsSubsystem>().getSettings();
+    const PhysicsSettings& settings  = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().getSettings();
     const CollisionLayers  layers    = settings.makeCollisionLayers();
     const utf8* const      names[] = { "Default", "Static", "Character", "Ragdoll", "Debris", "Trigger", "Projectile" };
     // 옛 표(행 · 열은 위 차례) — 1 은 부딪힘
@@ -276,7 +276,7 @@ SW_TEST_CASE( CollisionProfileTest, BlockOverlapIgnore3D )
     using Internal = CollisionProfileTestInternal;
     PhysicsSettings settings;
     SW_REQUIRE_TRUE( settings.loadFromDetachedText( Internal::getSettingsText() ) );
-    const unique_ptr<IPhysicsScene3D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene3D( settings );
+    const unique_ptr<IPhysicsScene3D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene3D( settings );
     SW_REQUIRE_NOT_NULL( pScene.get() );
     (void)pScene->createBody( Internal::makeBox3D( float3{ 0.0f, -0.5f, 0.0f }, float3{ 20.0f, 0.5f, 20.0f }, PhysicsBodyType::Static, Internal::findLayer( settings, "Floor" ) ) );
     const PhysicsBodyHandle solid      = pScene->createBody( Internal::makeBox3D( float3{ -4.0f, 1.0f, 0.0f }, float3{ 0.5f, 0.5f, 0.5f }, PhysicsBodyType::Dynamic, Internal::findLayer( settings, "Solid" ) ) );
@@ -315,7 +315,7 @@ SW_TEST_CASE( CollisionProfileTest, BlockOverlapIgnore2D )
     using Internal = CollisionProfileTestInternal;
     PhysicsSettings settings;
     SW_REQUIRE_TRUE( settings.loadFromDetachedText( Internal::getSettingsText() ) );
-    const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D( settings );
+    const unique_ptr<IPhysicsScene2D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene2D( settings );
     SW_REQUIRE_NOT_NULL( pScene.get() );
     (void)pScene->createBody( Internal::makeBox2D( float2{ 0.0f, -0.5f }, float2{ 20.0f, 0.5f }, PhysicsBodyType::Static, Internal::findLayer( settings, "Floor" ) ) );
     PhysicsBodyDesc2D sensorDesc        = Internal::makeBox2D( float2{ 0.0f, -3.0f }, float2{ 20.0f, 1.0f }, PhysicsBodyType::Static, Internal::findLayer( settings, "Floor" ) );

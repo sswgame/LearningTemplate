@@ -38,7 +38,7 @@ namespace sw::editor
     /**
      * @class NetSimulationEditorSubsystem
      * @brief 하니스 · 씬 공급자 · 월드마다 뷰포트를 함께 가집니다. 확장의 에디터 서브시스템이다(`SW_EDITOR_SUBSYSTEM`) — Multiplayer 창의 In process 탭이 돌리고
-     *        자동화 감시 값(`Editor.NetSimulation*`)이 읽는다. 둘 다 `editor::findSubsystem<NetSimulationEditorSubsystem>()` 으로 찾는다(정적 "지금 세션" 칸이 없다).
+     *        자동화 감시 값(`Editor.NetSimulation*`)이 읽는다. 둘 다 `editor::EditorSubsystem::findSubsystem<NetSimulationEditorSubsystem>()` 으로 찾는다(정적 "지금 세션" 칸이 없다).
      * @details 세션은 에디터에 하나다 — 언리얼 PIE 세션을 에디터 엔진이 갖는 것과 같은 자리. 확장이 내려가면 범위에서 떼고 종료가 하니스를 내린다.
      */
     class NetSimulationEditorSubsystem final : public EditorSubsystem

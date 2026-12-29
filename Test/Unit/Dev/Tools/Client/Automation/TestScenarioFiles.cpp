@@ -24,11 +24,11 @@ using namespace sw;
 // 실행 없이 모든 시나리오를 실행기의 읽기 · 단계 검사(`AutomationRunner::prepare` 앞부분)에 넣는다 — 엔진 · 게임 도메인의 자동화 묶음마다(하위 폴더 포함).
 SW_TEST_CASE( ScenarioFilesTest, AllScenariosParseResolveAndValidate )
 {
-    const ModuleLoaderSubsystem* const pModuleLoader = engine::findSubsystem<ModuleLoaderSubsystem>(); // 선택: 호스트 없는 하니스에는 없다 — 모듈을 요구하는 시나리오는 이름 검사를 건너뛴다
+    const ModuleLoaderSubsystem* const pModuleLoader = engine::EngineScopeUtil::findSubsystem<ModuleLoaderSubsystem>(); // 선택: 호스트 없는 하니스에는 없다 — 모듈을 요구하는 시나리오는 이름 검사를 건너뛴다
     for ( const string_view domain : { "engine", "game" } )
     {
         bool bAnyScenario = false; // 묶음마다는 시나리오가 없어도 되지만 도메인 전체에 하나도 없으면 폴더를 잘못 짚었다
-        for ( const string& groupFolder : test::ScenarioFileCheck::listAutomationFolders( engine::getSubsystem<AssetPaths>().getRootFolderPath(), domain, {} ) )
+        for ( const string& groupFolder : test::ScenarioFileCheck::listAutomationFolders( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath(), domain, {} ) )
         {
             bAnyScenario = test::ScenarioFileCheck::validateFolder( groupFolder, pModuleLoader ) || bAnyScenario;
             // desktop: 혼자 도는 데스크톱 시나리오(Test/Integration/Scenario 가 따로 등록한다), sequence: 두 번 기동 쌍, showcase: 따로 띄우는 쇼케이스 씬, load: 부하 측정, net_pair: 여러 프로세스(Test/Integration/Network),
@@ -47,7 +47,7 @@ SW_TEST_CASE( ScenarioFilesTest, AllScenariosParseResolveAndValidate )
 // 벽시계 배율은 0 · 음수 · NaN 을 받지 않는다 - 받으면 모든 벽시계 시한이 0 이 되어 시나리오마다 첫 프레임에 시한으로 졌다(변이: 범위 없는 변수로 되돌리면 첫 두 단언이 진다).
 SW_TEST_CASE( ScenarioFilesTest, WallScaleRejectsNonPositiveValues )
 {
-    GlobalVariableManager& variables = engine::getSubsystem<GlobalVariableManager>();
+    GlobalVariableManager& variables = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
     SW_EXPECT_FALSE( variables.setValueFromString( "gv_scenarioWallScale", "0" ) );
     SW_EXPECT_FALSE( variables.setValueFromString( "gv_scenarioWallScale", "-1" ) );
     SW_EXPECT_FALSE( variables.setValueFromString( "gv_scenarioWallScale", "nan" ) );
@@ -61,7 +61,7 @@ SW_TEST_CASE( ScenarioFilesTest, DevCommandLineTakesGlobalVariables )
     SW_REQUIRE_TRUE( plain.has_value() );
     SW_EXPECT_EQUAL( string( "hub.attack 100000" ), *plain );
     StringBuilder<constant::buffer::kMax64> wanted;
-    wanted.appendFormat( "a%#b c", engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_standardInputCommands" )->getValueAsString() );
+    wanted.appendFormat( "a%#b c", engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_standardInputCommands" )->getValueAsString() );
     const expected<string> expanded = AutomationEnvironmentSteps::expandVariables( "a{gv_standardInputCommands}b c" );
     SW_REQUIRE_TRUE( expanded.has_value() );
     SW_EXPECT_EQUAL( wanted.toString(), *expanded );
@@ -444,7 +444,7 @@ SW_TEST_CASE( ScenarioFilesTest, EngineStepsDeclareTheirTraits )
     const AutomationWatchRegistration* pPresented = AutomationWatchRegistry::find( "Render.PresentedFrames" );
     SW_REQUIRE_TRUE( pPresented != nullptr );
     SW_EXPECT_FALSE( pPresented->_bRenderStableOrder );
-    const DevCommandRegistration* pCut = engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "camera.cut" );
+    const DevCommandRegistration* pCut = engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "camera.cut" );
     SW_REQUIRE_TRUE( pCut != nullptr );
     SW_EXPECT_TRUE( pCut->_bRenderStableOrder == SW_TRUE );
 }

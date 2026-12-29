@@ -26,7 +26,7 @@ namespace sw
             /** @brief 감시 값 `Display.SDRFallback` 입니다 — 마지막 화면 출력 요청이 HDR 인데 백엔드 · 모니터가 받지 않아 SDR 로 떨어졌으면 1 입니다. */
             [[nodiscard]] static bool tryGetDisplaySDRFallback( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                EngineRendererSubsystem* const pSubsystem = engine::findSubsystem<EngineRendererSubsystem>();
+                EngineRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<EngineRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
                 outValue = pSubsystem->getEngineRenderer().isDisplayOutputFallenBackToSDR() ? 1.0 : 0.0;
@@ -36,7 +36,7 @@ namespace sw
             /** @brief 지금 RHI 의 장치입니다. RHI 서비스 · 장치가 없으면(전용 서버 · 헤드리스) nullptr 이라 장치 감시 값은 값이 없다. */
             [[nodiscard]] static const IRHIDevice* findDevice()
             {
-                const RHISubsystem* const pSubsystem = engine::findSubsystem<RHISubsystem>();
+                const RHISubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<RHISubsystem>();
                 const RHI* const          pRHI       = pSubsystem != nullptr ? pSubsystem->findRHI() : nullptr;
                 return pRHI != nullptr && pRHI->hasDevice() ? &pRHI->getDevice() : nullptr;
             }
@@ -63,7 +63,7 @@ namespace sw
             /** @brief 감시 값 `Texture.FormatVariantActive` 입니다. 이 장치가 임포트한 DDS 가 아닌 쿠킹 변형을 읽으면 1 입니다(데스크톱 대상은 0 — 그림이 바뀌지 않는다는 뜻이다). */
             [[nodiscard]] static bool tryGetFormatVariantActive( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );
+                const TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
                 if ( pTextures == nullptr )
                     return false;
                 outValue = pTextures->getFormatVariantSuffix().empty() ? 0.0 : 1.0;
@@ -116,7 +116,7 @@ namespace sw
             /** @brief 감시 값 `RHI.BindlessValidatorLayers` 입니다. RHI bindless 검사 칸에 든 데코레이터 수다(검증 개발 기능 `DevFeature_RHIValidation` 이 붙으면 1, 바꾼 다음 프레임에 든다). 장치가 없어도 읽는다. */
             [[nodiscard]] static bool tryGetBindlessValidatorLayers( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const RHISubsystem* const pSubsystem = engine::findSubsystem<RHISubsystem>();
+                const RHISubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<RHISubsystem>();
                 RHI* const                pRHI       = pSubsystem != nullptr ? pSubsystem->findRHI() : nullptr;
                 if ( pRHI == nullptr )
                     return false;

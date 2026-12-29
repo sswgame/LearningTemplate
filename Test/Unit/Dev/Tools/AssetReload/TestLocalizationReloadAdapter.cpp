@@ -25,7 +25,7 @@ namespace
         sw::LocalizationSubsystem&    _loc;
         sw::string                    _previousLanguage;
         LocalizationReloadCacheTest()
-            : _loc{ sw::engine::getSubsystem<sw::LocalizationSubsystem>() }
+            : _loc{ sw::engine::EngineScopeUtil::getSubsystem<sw::LocalizationSubsystem>() }
             , _previousLanguage{ _loc.getCurrentLanguage() }
         {
         }
@@ -61,7 +61,7 @@ SW_TEST_CASE_F( LocalizationReloadCacheTest, HotReloadGoesThroughTheAssetCacheRe
     SW_REQUIRE_TRUE( _loc.setCurrentLanguage( "ko" ) );
     SW_EXPECT_EQUAL( sw::string( "신비의 섬" ), lookup( _loc, "ui.title" ) );
 
-    sw::AssetManager&   assets = sw::engine::getSubsystem<sw::AssetManager>();
+    sw::AssetManager&   assets = sw::engine::EngineScopeUtil::getSubsystem<sw::AssetManager>();
     sw::AssetCacheBase* pCache = assets.findAssetCache( "StringTable" );
     SW_REQUIRE_NOT_NULL( pCache );
     const sw::AssetCacheReloadFunction pfnReload = assets.findReloadFunction( pCache );

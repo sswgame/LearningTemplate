@@ -93,7 +93,7 @@ namespace sw
             {
             public:
                 explicit EventSource( const XMLNode& eventList )
-                    : DataInheritanceSource{ engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() }
+                    : DataInheritanceSource{ engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth() }
                     , _eventList{ eventList }
                 {
                 }

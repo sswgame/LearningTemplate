@@ -50,7 +50,7 @@ namespace sw
         if ( features.empty() )
             return true; // 기능 없는 게임 · 미니게임도 같은 길이다
         // 등록부는 GameFramework 의 모듈 서브시스템이다 — 없으면 호스트가 모듈을 올리지 않은 것이라 멈춘다.
-        const GameFeatureSubsystem& registry = game::getSubsystem<GameFeatureSubsystem>();
+        const GameFeatureSubsystem& registry = GameInstanceSubsystem::getSubsystem<GameFeatureSubsystem>();
         for ( const hashed_string& featureName : features )
         {
             const GameFeatureRegistration* const pFeature = registry.findFeature( featureName.view() );

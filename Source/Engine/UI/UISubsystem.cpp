@@ -200,9 +200,9 @@ namespace sw
         _pFontSubsystem            = pFontSubsystem;
         _actionGlyphs._pInput      = &inputManager;
         _actionGlyphs._pUIInputMap = nullptr;
-        _documents->bind( engine::getSubsystem<UIDocumentCacheSubsystem>(), engine::getSubsystem<UIWidgetSkinSubsystem>(), engine::getSubsystem<UIThemeSubsystem>() );
+        _documents->bind( engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>(), engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>(), engine::EngineScopeUtil::getSubsystem<UIThemeSubsystem>() );
         _textLayout           = pFontSubsystem != nullptr ? make_unique<TextLayoutEngine>( *pFontSubsystem ) : nullptr;
-        _pEngineDefaultAssets = &engine::getSubsystem<EngineDefaultAssets>(); // 확인 창 · 알림 문서의 표 — 창 없이 세우는 테스트도 같은 문서를 연다
+        _pEngineDefaultAssets = &engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>(); // 확인 창 · 알림 문서의 표 — 창 없이 세우는 테스트도 같은 문서를 연다
         if ( _input->initialize( inputManager, assetID ) == false )
             return false; // 오류는 UIInputRouter::initialize 가 남겼다
         _actionGlyphs._pUIInputMap = _input->getUIInputMap();
@@ -240,18 +240,18 @@ namespace sw
     SubsystemInitResult UISubsystem::initializeSubsystem()
     {
         // UI 배율 규칙은 팩 설정(`<Engine _uiScaleSettings>`, 필수)이 가리킨다. 모르는 키는 기동 오류다.
-        const EngineDefaultAssets& defaultAssets = engine::getSubsystem<EngineDefaultAssets>();
-        const PackEngineSettings&  packSettings  = engine::getSubsystem<PackEngineSettings>();
+        const EngineDefaultAssets& defaultAssets = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
+        const PackEngineSettings&  packSettings  = engine::EngineScopeUtil::getSubsystem<PackEngineSettings>();
         UIScaleSettings            scaleSettings{};
         if ( scaleSettings.loadFromAsset( AssetID{ packSettings._uiScaleSettings.get() } ) == false )
             return SubsystemInitResult::Failed;
         setScaleSettings( scaleSettings );
         // UI 행동 맵(탐색 · 확인 · 뒤로)을 못 읽으면 메뉴를 패드로 다룰 수 없다 — 데이터 오류라 기동 실패다.
-        if ( initialize( engine::getSubsystem<InputSubsystem>(), &engine::getSubsystem<FontSubsystem>(), AssetID{ defaultAssets._uiInputMap.get() } ) == false )
+        if ( initialize( engine::EngineScopeUtil::getSubsystem<InputSubsystem>(), &engine::EngineScopeUtil::getSubsystem<FontSubsystem>(), AssetID{ defaultAssets._uiInputMap.get() } ) == false )
             return SubsystemInitResult::Failed;
         // 문화권 · 설정 출처는 기동 때 한 번 받아 든다(언리얼 `InitializeDependency`) — 프레임마다 전역 표로 물러나 찾지 않는다.
-        UserSettingsSubsystem& userSettings = engine::getSubsystem<UserSettingsSubsystem>();
-        setLocalization( &engine::getSubsystem<LocalizationSubsystem>() );
+        UserSettingsSubsystem& userSettings = engine::EngineScopeUtil::getSubsystem<UserSettingsSubsystem>();
+        setLocalization( &engine::EngineScopeUtil::getSubsystem<LocalizationSubsystem>() );
         setUserSettings( &userSettings );
         // UI 행동(일시정지 · 확인 · 뒤로 …)도 키 바인딩 설정의 대상이다 — 사용자 파일의 UI 키를 지금 넣고, 옵션 메뉴가 바꿀 수 있게 한다.
         InputMap* pUIInputMap = _input->getUIInputMap();
@@ -263,7 +263,7 @@ namespace sw
         if ( packSettings._uiPauseMenu.isSet() )
             setPauseMenuDocument( packSettings._uiPauseMenu.get() );
         // 모듈을 내리기 전에 그 모듈 타입의 화면을 닫는다(타입의 모듈 이름으로 고른다 — 코드 주소가 아니다).
-        _moduleUnloadingSubscription = engine::getSubsystem<ModuleRegistrationHostSubsystem>().subscribeModulePhase(
+        _moduleUnloadingSubscription = engine::EngineScopeUtil::getSubsystem<ModuleRegistrationHostSubsystem>().subscribeModulePhase(
             ModulePhase::Unloading, SW_DELEGATE_METHOD( ModuleRegistrationHostSubsystem::ModulePhaseDelegate, &UISubsystem::onModuleUnloadingNotification, this ) );
         return SubsystemInitResult::Succeeded;
     }
@@ -564,7 +564,7 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.UI.Bind" );
         UIBindingContext context{};
         context._pLocalization                                = findLocalization();
-        const UIBindingConverterRegistrySubsystem& converters = engine::getSubsystem<UIBindingConverterRegistrySubsystem>();
+        const UIBindingConverterRegistrySubsystem& converters = engine::EngineScopeUtil::getSubsystem<UIBindingConverterRegistrySubsystem>();
         context._pConverters                                  = &converters;
         context._pSettings                                    = findUserSettings();
         // 텍스트 버전: 언어를 바꾸거나 테이블을 다시 읽으면 오른다. 정수 하나 비교라 매 프레임 확인한다(언리얼 FTextLocalizationManager 의 TextRevision 에 해당).
@@ -746,7 +746,7 @@ namespace sw
         if ( bPause == false )
             _pauseRequest.reset();
         else if ( _pauseRequest.isActive() == false )
-            _pauseRequest = engine::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Player );
+            _pauseRequest = engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Player );
     }
 
     UIPaintContext UISubsystem::makePaintContext() const
@@ -809,9 +809,9 @@ namespace sw
         UIViewport viewport     = computeViewport( float2{ static_cast<float32>( frame._width ), static_cast<float32>( frame._height ) }, frame._contentScale, frame._safeInsets );
         viewport._pointerOrigin = frame._pointerOrigin; // 백버퍼면 빈 출력이라 0 이다
         // 음성 이벤트의 자막 — 오디오 스레드가 시작한 클립의 자막 키를 쌓아 두고, 가져가는 곳은 여기 하나다.
-        AudioSubsystem* const pAudio      = engine::findSubsystem<AudioSubsystem>();
+        AudioSubsystem* const pAudio      = engine::EngineScopeUtil::findSubsystem<AudioSubsystem>();
         const bool            bAudioReady = pAudio != nullptr && pAudio->isInitialized();
-        UISubtitleSubsystem&  subtitles   = engine::getSubsystem<UISubtitleSubsystem>();
+        UISubtitleSubsystem&  subtitles   = engine::EngineScopeUtil::getSubsystem<UISubtitleSubsystem>();
         if ( bAudioReady )
         {
             vector<AudioSubtitleCue> cues;
@@ -867,7 +867,7 @@ namespace sw
         const optional<AssetTagSet> tags = _scaleSettings.makeScreenTags( viewport );
         if ( tags.has_value() == false )
             return; // 최소화는 등급을 바꾸지 않는다(돌아오면 같은 등급이라 다시 읽지 않는다)
-        if ( *tags != _screenTags && engine::getSubsystem<AssetTags>().setAxisTags( *tags ) == false )
+        if ( *tags != _screenTags && engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisTags( *tags ) == false )
             return; // 올리지 못했으면 다음 프레임에 다시 해 본다
         _screenTags           = *tags;
         _screenTagInput       = input;

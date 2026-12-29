@@ -21,7 +21,7 @@ namespace sw::editor
         if ( _bLoaded == false || _revision != revision )
         {
             EditorPanelTitleTable table;
-            const string&         tablePath = editor::getSubsystem<const EditorDefaultAssets>()._panelNames.get();
+            const string&         tablePath = editor::EditorSubsystem::getSubsystem<const EditorDefaultAssets>()._panelNames.get();
             _rows.clear();
             if ( ReflectedXMLFile::loadDesc( AssetID{ tablePath }, table ) == false ) // 실패하면 표는 빈 채다 — 앞 줄만 읽힌 표로 이름을 풀지 않는다
                 SW_LOG_ERROR_ID( "EditorPanel.TextCannotRead", "Editor panel names '%#' could not be read strictly - tabs show their titles", tablePath );
@@ -51,13 +51,13 @@ namespace sw::editor
         const string_view title = pTitle;
         const ShownTitle* pRow  = VectorUtil::findSortedBy<&ShownTitle::_title>( _rows, title );
         if ( pRow == nullptr && VectorUtil::addUnique( _reportedList, title ) )
-            SW_LOG_ERROR_ID( "EditorPanel.NoName", "Panel '%#' has no row in %# - its tab shows the title", pTitle, editor::getSubsystem<const EditorDefaultAssets>()._panelNames.get() );
+            SW_LOG_ERROR_ID( "EditorPanel.NoName", "Panel '%#' has no row in %# - its tab shows the title", pTitle, editor::EditorSubsystem::getSubsystem<const EditorDefaultAssets>()._panelNames.get() );
         return pRow;
     }
 
     EditorWindowName EditorPanelTitles::makeWindowName( const utf8* pTitle )
     {
-        const EditorPanelTitleCache::ShownTitle* pRow = getInEditorScope<EditorPanelCollectionSubsystem>().getTitleCache().loadRow( pTitle );
+        const EditorPanelTitleCache::ShownTitle* pRow = EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().getTitleCache().loadRow( pTitle );
         EditorWindowName                         name;
         name.append( pRow != nullptr ? pRow->_shownLabel.c_str() : pTitle );
         name.append( "###" );
@@ -67,7 +67,7 @@ namespace sw::editor
 
     const utf8* EditorPanelTitles::findIcon( const utf8* pTitle )
     {
-        const EditorPanelTitleCache::ShownTitle* pRow     = getInEditorScope<EditorPanelCollectionSubsystem>().getTitleCache().loadRow( pTitle );
+        const EditorPanelTitleCache::ShownTitle* pRow     = EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().getTitleCache().loadRow( pTitle );
         const bool                               bHasIcon = pRow != nullptr && pRow->_iconGlyph.empty() == false;
         return bHasIcon ? pRow->_iconGlyph.c_str() : nullptr;
     }

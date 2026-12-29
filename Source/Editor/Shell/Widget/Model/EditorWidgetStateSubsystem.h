@@ -66,7 +66,7 @@ namespace sw::editor
 
     /**
      * @class EditorWidgetStateSubsystem
-     * @brief 에디터 범위 서브시스템입니다(`getInEditorScope<EditorWidgetStateSubsystem>()`). UI 스레드에서만 쓴다.
+     * @brief 에디터 범위 서브시스템입니다(`EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>()`). UI 스레드에서만 쓴다.
      */
     class EditorWidgetStateSubsystem final : public EditorSubsystem
     {

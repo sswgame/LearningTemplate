@@ -36,7 +36,7 @@ namespace sw::editor
 
     void EditorFileDrop::postAtScreenPosition( WindowFileDropPhase phase, const vector<string>& paths, const float2& screenPosition )
     {
-        EditorFileDropState& state = getInEditorScope<EditorInputActionSubsystem>().getFileDropState();
+        EditorFileDropState& state = EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getFileDropState();
         switch ( phase )
         {
             case WindowFileDropPhase::Enter:
@@ -70,21 +70,21 @@ namespace sw::editor
 
     bool EditorFileDrop::tryGetHover( float2& outPosition )
     {
-        const EditorFileDropState& state = getInEditorScope<EditorInputActionSubsystem>().getFileDropState();
+        const EditorFileDropState& state = EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getFileDropState();
         outPosition                      = state._hoverPosition;
         return state._bHovering;
     }
 
     bool EditorFileDrop::peekDrop( float2& outPosition )
     {
-        const EditorFileDropState& state = getInEditorScope<EditorInputActionSubsystem>().getFileDropState();
+        const EditorFileDropState& state = EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getFileDropState();
         outPosition                      = state._dropPosition;
         return state._bDropPending;
     }
 
     bool EditorFileDrop::takeDrop( vector<string>& outPaths, float2& outPosition )
     {
-        EditorFileDropState& state = getInEditorScope<EditorInputActionSubsystem>().getFileDropState();
+        EditorFileDropState& state = EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getFileDropState();
         outPaths.clear();
         if ( state._bDropPending == false )
             return false;
@@ -96,7 +96,7 @@ namespace sw::editor
 
     void EditorFileDrop::endFrame()
     {
-        EditorFileDropState& state = getInEditorScope<EditorInputActionSubsystem>().getFileDropState();
+        EditorFileDropState& state = EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getFileDropState();
         if ( state._bDropPending == false )
             return;
         ++state._pendingFrameCount;

@@ -24,7 +24,7 @@ using namespace sw;
  */
 SW_TEST_CASE( RenderFrameSettingsTest, ConsoleChangeReachesTheNextPacketOnly )
 {
-    GlobalVariableManager& variables = engine::getSubsystem<GlobalVariableManager>();
+    GlobalVariableManager& variables = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
     GlobalVariableInfo*    pInfo     = variables.findVariable( "gv_motionBlur" );
     SW_REQUIRE_NOT_NULL( pInfo );
     test::ScopedGlobalVariableValue motionBlurValue{ *pInfo, "true" }; // 케이스가 어떻게 끝나도 앞 값으로 되돌린다
@@ -56,7 +56,7 @@ SW_TEST_CASE( RenderFrameSettingsTest, ConsoleChangeReachesTheNextPacketOnly )
  */
 SW_TEST_CASE( RenderFrameSettingsTest, OutOfRangeValuesNeverReachTheCopy )
 {
-    GlobalVariableManager& variables  = engine::getSubsystem<GlobalVariableManager>();
+    GlobalVariableManager& variables  = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
     GlobalVariableInfo*    pShadowMap = variables.findVariable( "gv_shadowMapResolution" );
     GlobalVariableInfo*    pSharpness = variables.findVariable( "gv_upscalerSharpness" );
     SW_REQUIRE_NOT_NULL( pShadowMap );
@@ -78,12 +78,12 @@ SW_TEST_CASE( RenderFrameSettingsTest, OutOfRangeValuesNeverReachTheCopy )
  */
 SW_TEST_CASE( RenderFrameSettingsTest, ScaledOffFeaturesStayOffInTheCopy )
 {
-    GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_motionBlur" );
+    GlobalVariableInfo* pInfo = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_motionBlur" );
     SW_REQUIRE_NOT_NULL( pInfo );
     const test::ScopedGlobalVariableValue motionBlurValue{ *pInfo, "true" };
     SW_REQUIRE_TRUE( motionBlurValue.isApplied() );
 
-    const RenderSettings&     renderConfig = engine::getSubsystem<EngineConfig>()._render;
+    const RenderSettings&     renderConfig = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render;
     const RenderFrameSettings settings     = RenderFrameSettings::capture();
     SW_EXPECT_EQUAL( renderConfig.isFeatureScaledOff( RenderPipelineFeature::DepthOfField ) ? uint8{ SW_FALSE } : uint8{ SW_TRUE }, settings._bDepthOfField );
     SW_EXPECT_EQUAL( renderConfig.isFeatureScaledOff( RenderPipelineFeature::MotionBlur ) ? uint8{ SW_FALSE } : uint8{ SW_TRUE }, settings._bMotionBlur );
@@ -102,7 +102,7 @@ SW_TEST_CASE( RenderFrameSettingsTest, ScaledOffFeaturesStayOffInTheCopy )
  */
 SW_TEST_CASE( RenderFrameSettingsTest, AntiAliasingResolvesTAAWithoutTemporalPassToFXAA )
 {
-    GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_antiAliasing" );
+    GlobalVariableInfo* pInfo = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_antiAliasing" );
     SW_REQUIRE_NOT_NULL( pInfo );
     test::ScopedGlobalVariableValue antiAliasingValue{ *pInfo, "TAA" };
     SW_REQUIRE_TRUE( antiAliasingValue.isApplied() );

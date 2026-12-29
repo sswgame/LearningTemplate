@@ -35,8 +35,8 @@ namespace sw::editor
             static test::TestStep runConsoleTagFilter( test::TestStepContext& context )
             {
                 constexpr const utf8* kProbeMessage = "console tag filter probe";
-                (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<OutputLogPanel>( true );
-                OutputLogPanel* pConsole = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<OutputLogPanel>();
+                (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<OutputLogPanel>( true );
+                OutputLogPanel* pConsole = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<OutputLogPanel>();
                 if ( context.expect( pConsole != nullptr, "no console panel" ) == false )
                     return test::TestStep::Done;
 
@@ -71,8 +71,8 @@ namespace sw::editor
             {
                 constexpr const utf8* kLastMessage = "console rows follow snapshot probe last";
                 constexpr uint32      kBurstCount  = 64; // 복사본이 한 번은 저장소를 키우도록 여러 줄을 한 프레임에 보낸다
-                (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<OutputLogPanel>( true );
-                OutputLogPanel* pConsole = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<OutputLogPanel>();
+                (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<OutputLogPanel>( true );
+                OutputLogPanel* pConsole = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<OutputLogPanel>();
                 if ( context.expect( pConsole != nullptr, "no console panel" ) == false )
                     return test::TestStep::Done;
 
@@ -100,8 +100,8 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             static test::TestStep runConsoleDevCommands( test::TestStepContext& context )
             {
-                (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<OutputLogPanel>( true );
-                OutputLogPanel* pConsole = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<OutputLogPanel>();
+                (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<OutputLogPanel>( true );
+                OutputLogPanel* pConsole = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<OutputLogPanel>();
                 if ( context.expect( pConsole != nullptr, "no console panel" ) == false )
                     return test::TestStep::Done;
 
@@ -109,14 +109,14 @@ namespace sw::editor
                 if ( stepIndex == 0 )
                 {
                     ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( pConsole->getPanelTitle() ).c_str() ); // 스냅숏은 패널을 그릴 때 채운다
-                    (void)context.expect( editor::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "select.tag" ) != nullptr, "the editor module did not register its dev commands" );
+                    (void)context.expect( editor::EditorSubsystem::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "select.tag" ) != nullptr, "the editor module did not register its dev commands" );
                     (void)context.expect( pConsole->getDevConsole().submit( "timescale 0.75" ) == DevConsoleResult::Ok, "timescale failed in the editor console" );
                     // 정한 배율을 본다 — 멈춘 편집기는 첫 Play 까지 로딩 화면의 정지 요청이 남아 실효 배율(`get`)이 0 이다.
-                    (void)context.expect( editor::getSubsystem<GameTimeScaleSubsystem>().getSetting() == 0.75f, "the console command did not change the time scale" );
-                    editor::getSubsystem<GameTimeScaleSubsystem>().set( 1.0f );
+                    (void)context.expect( editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().getSetting() == 0.75f, "the console command did not change the time scale" );
+                    editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().set( 1.0f );
                     return test::TestStep::Continue;
                 }
-                const bool bPaused = editor::getSubsystem<GameTimeScaleSubsystem>().isPaused(); // 멈춘 편집기에서는 바뀌지 않는다
+                const bool bPaused = editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().isPaused(); // 멈춘 편집기에서는 바뀌지 않는다
                 const bool bShown  = pConsole->isMessageInSnapshot( bPaused ? "> timescale 0.75 : time scale = 0.75 (paused)" : "> timescale 0.75 : time scale = 0.75" );
                 if ( bShown == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame )
                     return test::TestStep::Continue;

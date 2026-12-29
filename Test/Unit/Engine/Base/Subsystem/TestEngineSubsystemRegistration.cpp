@@ -78,7 +78,7 @@ namespace sw::engine_registration_test
         SubsystemHostMask getSubsystemHost() const override { return kSubsystemHost; }
     };
 
-    /** @brief 칸을 가진 서브시스템입니다 — 칸 길(`engine::getSubsystem`) 조회가 초기화 의존 검사를 지나는지 본다. */
+    /** @brief 칸을 가진 서브시스템입니다 — 칸 길(`engine::EngineScopeUtil::getSubsystem`) 조회가 초기화 의존 검사를 지나는지 본다. */
     class SlotTestSubsystem final : public Subsystem
     {
     public:
@@ -106,7 +106,7 @@ namespace sw::engine_registration_test
         }
         SubsystemInitResult initializeSubsystem() override
         {
-            (void)engine::getSubsystem<SlotTestSubsystem>();
+            (void)engine::EngineScopeUtil::getSubsystem<SlotTestSubsystem>();
             return SubsystemInitResult::Succeeded;
         }
         const utf8*             getSubsystemName() const override { return _pName; }
@@ -244,14 +244,14 @@ SW_TEST_CASE( EngineRegistrationTest, BindFillsSlotAndAccessReadsIt )
     SW_REQUIRE_TRUE( scope.registerBorrowed( &optional ) );
 
     SW_EXPECT_TRUE( list.linkSubsystemSlots( scope ).isLinked() );
-    SW_EXPECT_TRUE( &engine::getSubsystem<RequiredValue>() == &required );
-    SW_EXPECT_EQUAL( 7, engine::getSubsystem<RequiredValue>()._value );
-    SW_EXPECT_TRUE( engine::findSubsystem<OptionalValue>() == &optional );
-    SW_EXPECT_TRUE( engine::findSubsystem<RequiredValue>() == &required );
+    SW_EXPECT_TRUE( &engine::EngineScopeUtil::getSubsystem<RequiredValue>() == &required );
+    SW_EXPECT_EQUAL( 7, engine::EngineScopeUtil::getSubsystem<RequiredValue>()._value );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::findSubsystem<OptionalValue>() == &optional );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::findSubsystem<RequiredValue>() == &required );
 
     list.unlinkSubsystemSlots( scope );
-    SW_EXPECT_NULL( engine::findSubsystem<RequiredValue>() );
-    SW_EXPECT_NULL( engine::findSubsystem<OptionalValue>() );
+    SW_EXPECT_NULL( engine::EngineScopeUtil::findSubsystem<RequiredValue>() );
+    SW_EXPECT_NULL( engine::EngineScopeUtil::findSubsystem<OptionalValue>() );
 }
 
 /**
@@ -303,7 +303,7 @@ SW_TEST_CASE( EngineRegistrationTest, MissingRequiredSlotIsReportedByName )
     SW_REQUIRE_TRUE( missing._type == engine::EngineSubsystemLinkType::MissingRequired );
     SW_REQUIRE_NOT_NULL( missing._pTypeName );
     SW_EXPECT_EQUAL( string( "RequiredValue" ), string( missing._pTypeName ) );
-    SW_EXPECT_NULL( engine::findSubsystem<RequiredValue>() );
+    SW_EXPECT_NULL( engine::EngineScopeUtil::findSubsystem<RequiredValue>() );
     list.unlinkSubsystemSlots( emptyScope ); // 서지 못한 호스트도 끊는다 — 다음 바인딩이 거절되지 않게
 
     RequiredValue       required{ 1 };
@@ -457,33 +457,33 @@ SW_TEST_CASE( EngineRegistrationTest, SecondBindIsRejectedAndKeepsTheFirst )
     const engine::EngineSubsystemLinkResult again = list.linkSubsystemSlots( secondScope );
     SW_EXPECT_TRUE( again._type == engine::EngineSubsystemLinkType::AlreadyLinked );
     SW_EXPECT_NULL( again._pTypeName );
-    SW_EXPECT_TRUE( &engine::getSubsystem<RequiredValue>() == &first ); // 앞 엔진의 조회가 그대로다
+    SW_EXPECT_TRUE( &engine::EngineScopeUtil::getSubsystem<RequiredValue>() == &first ); // 앞 엔진의 조회가 그대로다
     SW_EXPECT_TRUE( list.findLinkedScope() == &firstScope );
 
     list.unlinkSubsystemSlots( secondScope ); // 묶지 못한 쪽의 종료 — 아무것도 하지 않는다
-    SW_EXPECT_TRUE( engine::findSubsystem<RequiredValue>() == &first );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::findSubsystem<RequiredValue>() == &first );
     list.unlinkSubsystemSlots( firstScope );
-    SW_EXPECT_NULL( engine::findSubsystem<RequiredValue>() );
+    SW_EXPECT_NULL( engine::EngineScopeUtil::findSubsystem<RequiredValue>() );
     SW_EXPECT_NULL( list.findLinkedScope() );
     SW_EXPECT_TRUE( list.linkSubsystemSlots( secondScope ).isLinked() ); // 끊은 뒤에는 다시 묶인다
-    SW_EXPECT_TRUE( &engine::getSubsystem<RequiredValue>() == &second );
+    SW_EXPECT_TRUE( &engine::EngineScopeUtil::getSubsystem<RequiredValue>() == &second );
     list.unlinkSubsystemSlots( secondScope );
 }
 
 /** @brief [EngineRegistrationTest] 하네스의 엔진이 선 프로세스에서 엔진 서비스를 또 묶으면 거절되고 지금 엔진의 서비스가 그대로다(프로세스당 엔진 하나) */
 SW_TEST_CASE( EngineRegistrationTest, RunningEngineRejectsASecondEngineBinding )
 {
-    SW_REQUIRE_TRUE( engine::isEveryEngineSubsystemBound() );
-    QuitRequestSubsystem* const             pBefore = &engine::getSubsystem<QuitRequestSubsystem>();
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::isEveryEngineSubsystemBound() );
+    QuitRequestSubsystem* const             pBefore = &engine::EngineScopeUtil::getSubsystem<QuitRequestSubsystem>();
     SubsystemCollection                     otherScope;
     TestRegistrationChains                  otherChains;
     engine::EngineRegistrationList          otherList{ otherChains._slot, otherChains._subsystem };
-    const engine::EngineSubsystemLinkResult result = engine::linkEngineSubsystems( otherList, otherScope );
+    const engine::EngineSubsystemLinkResult result = engine::EngineScopeUtil::linkEngineSubsystems( otherList, otherScope );
     SW_EXPECT_TRUE( result._type == engine::EngineSubsystemLinkType::AlreadyLinked );
-    engine::unlinkEngineSubsystems( otherList, otherScope ); // 두 번째 엔진의 종료 길 — 지금 엔진의 칸을 비우지 않는다
-    SW_EXPECT_TRUE( engine::isEveryEngineSubsystemBound() );
-    SW_EXPECT_TRUE( &engine::getSubsystem<QuitRequestSubsystem>() == pBefore );
-    SW_EXPECT_TRUE( engine::getEngineSubsystems() != &otherScope );
+    engine::EngineScopeUtil::unlinkEngineSubsystems( otherList, otherScope ); // 두 번째 엔진의 종료 길 — 지금 엔진의 칸을 비우지 않는다
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::isEveryEngineSubsystemBound() );
+    SW_EXPECT_TRUE( &engine::EngineScopeUtil::getSubsystem<QuitRequestSubsystem>() == pBefore );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getEngineSubsystems() != &otherScope );
 }
 
 /**

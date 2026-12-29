@@ -132,7 +132,7 @@ namespace sw::editor
 
     EditorNetPlaySessionSubsystem* MultiplayerSessionViewModel::findSession()
     {
-        return editor::findSubsystem<EditorNetPlaySessionSubsystem>();
+        return editor::EditorSubsystem::findSubsystem<EditorNetPlaySessionSubsystem>();
     }
 
     EditorNetPlaySessionSubsystem* MultiplayerSessionViewModel::findRunningSession()
@@ -143,7 +143,7 @@ namespace sw::editor
 
     EditorNetPlaySessionSubsystem& MultiplayerSessionViewModel::getSession()
     {
-        return editor::getSubsystem<EditorNetPlaySessionSubsystem>();
+        return editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>();
     }
 
     bool MultiplayerSessionViewModel::parseStartArguments( const vector<string>& arguments, EditorNetPlayParams& inoutParams, string& outScenePath )

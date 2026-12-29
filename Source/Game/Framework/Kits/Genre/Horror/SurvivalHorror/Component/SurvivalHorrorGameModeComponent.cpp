@@ -112,7 +112,7 @@ namespace sw
         static void useSavePoint( SurvivalHorrorGameModeComponent& self, size_t )
         {
             // 저장이 막힌 때에는 저장 아이템을 쓰지 않는다
-            SaveGameSubsystem* const pSave = game::findSubsystem<SaveGameSubsystem>();
+            SaveGameSubsystem* const pSave = GameInstanceSubsystem::findSubsystem<SaveGameSubsystem>();
             if ( pSave == nullptr || pSave->isSaveBlocked() )
                 return;
             // shortcut: 디스크 쓰기는 비동기라 그 실패(`SaveGameSavedEvent`)는 저장 아이템을 돌려주지 않는다. 쓰기 실패를 플레이어에게 알리는 화면을 만들 때 함께 돌려준다.

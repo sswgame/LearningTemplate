@@ -19,7 +19,7 @@ using namespace sw;
 SW_TEST_CASE( PhysicsScene2DJointTest, BodyTypeChangeKeepsTheAuthoredMass )
 {
     constexpr float32                 kMass  = 7.5f; // 1 m² 상자의 셰이프 질량과 다른 값
-    const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D();
+    const unique_ptr<IPhysicsScene2D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene2D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsShapeDesc2D box;
     box._type        = PhysicsShapeType2D::Box;
@@ -40,7 +40,7 @@ SW_TEST_CASE( PhysicsScene2DJointTest, BodyTypeChangeKeepsTheAuthoredMass )
 /** @brief [PhysicsScene2DJointTest] 결함: 호출자가 다시 쓰는 캐스트 결과에 앞 결과의 재질 이름이 남았다 */
 SW_TEST_CASE( PhysicsScene2DJointTest, ReusedCastHitDropsTheOldMaterialName )
 {
-    const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D();
+    const unique_ptr<IPhysicsScene2D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene2D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsShapeDesc2D box;
     box._type        = PhysicsShapeType2D::Box;
@@ -69,7 +69,7 @@ SW_TEST_CASE( PhysicsScene2DJointTest, JointDescIsValidatedBeforeBox2D )
     SW_EXPECT_LOG( "PhysicsScene.JointHingeLimitsInvalid" );
     SW_EXPECT_LOG( "PhysicsScene.JointSliderInvalid" );
     SW_EXPECT_LOG( "PhysicsScene.JointDistanceInvalid" );
-    const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D();
+    const unique_ptr<IPhysicsScene2D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene2D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsShapeDesc2D box;
     box._type        = PhysicsShapeType2D::Box;
@@ -154,7 +154,7 @@ SW_TEST_CASE( PhysicsScene2DJointTest, BodyAndCharacterValuesAreValidated )
     SW_EXPECT_LOG( "PhysicsScene.ShapeValuesInvalid" );
     SW_EXPECT_LOG( "PhysicsScene.CharacterCapsuleInvalid" );
     SW_EXPECT_LOG( "PhysicsScene.CharacterValuesInvalid" );
-    const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D();
+    const unique_ptr<IPhysicsScene2D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene2D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     const float32      nan = std::numeric_limits<float32>::quiet_NaN();
     PhysicsShapeDesc2D box;
@@ -204,7 +204,7 @@ SW_TEST_CASE( PhysicsScene2DJointTest, BodyAndCharacterValuesAreValidated )
 SW_TEST_CASE( PhysicsScene2DJointTest, FailedBodyKeepsTheBodyCount )
 {
     SW_EXPECT_LOG( "PhysicsScene.UnknownPhysicsMaterialShape" );
-    const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D();
+    const unique_ptr<IPhysicsScene2D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene2D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsShapeDesc2D box;
     box._type        = PhysicsShapeType2D::Box;
@@ -225,7 +225,7 @@ SW_TEST_CASE( PhysicsScene2DJointTest, FailedBodyKeepsTheBodyCount )
  */
 SW_TEST_CASE( PhysicsScene2DJointTest, QueriesReturnTheCurrentGeneration )
 {
-    const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D();
+    const unique_ptr<IPhysicsScene2D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene2D();
     SW_REQUIRE_NOT_NULL( pScene.get() );
     PhysicsShapeDesc2D box;
     box._type        = PhysicsShapeType2D::Box;

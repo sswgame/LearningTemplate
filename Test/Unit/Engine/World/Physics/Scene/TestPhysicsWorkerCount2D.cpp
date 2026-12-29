@@ -58,7 +58,7 @@ namespace
                 return {};
             settings._workerCount2D                  = workerCount;
             const uint8                       layer  = settings.findLayerIndex( hashed_string( "Solid" ) ).value_or( uint8{ 0 } );
-            const unique_ptr<IPhysicsScene2D> pScene = engine::getSubsystem<PhysicsSubsystem>().createScene2D( settings );
+            const unique_ptr<IPhysicsScene2D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene2D( settings );
             if ( pScene == nullptr )
             {
                 SW_EXPECT_NOT_NULL( pScene.get() );

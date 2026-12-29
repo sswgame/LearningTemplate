@@ -193,7 +193,7 @@ namespace sw
             notification._text     = SW_LOCALIZED_MESSAGE( "Notification", "RestartRequired" ).str();
             notification._duration = Duration::fromSeconds( 6 );
             notification._type     = UINotificationType::Warning;
-            engine::getSubsystem<UINotificationSubsystem>().post( notification );
+            engine::EngineScopeUtil::getSubsystem<UINotificationSubsystem>().post( notification );
         }
         refreshRestartNotification();
     }
@@ -275,7 +275,7 @@ namespace sw
         const string&                documentPath = findRowDocument( pUI->getEngineDefaultAssets(), setting, pUI->getInputRouter().getInputMode() );
         const string                 prefix( setting._id.c_str() );
         vector<UIBindingDef>         bindings;
-        expected<unique_ptr<Widget>> built = engine::getSubsystem<UIDocumentCacheSubsystem>().instantiateFragment( documentPath, rows.computeTreeDepth(), prefix, bindings );
+        expected<unique_ptr<Widget>> built = engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>().instantiateFragment( documentPath, rows.computeTreeDepth(), prefix, bindings );
         if ( built.has_value() == false )
         {
             SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsRowFailed", "[UI] Options row for '%#' failed: %#", setting._id.c_str(), built.error() );

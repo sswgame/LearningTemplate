@@ -24,7 +24,7 @@ using namespace sw;
  */
 SW_TEST_CASE( LightComponentTest, ShadowSettingsMatchTheContactShadowAbility )
 {
-    const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
+    const TypeRegistry& registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
     const TypeInfo*     pBase    = registry.findType<LightComponent>();
     SW_REQUIRE_NOT_NULL( pBase );
 

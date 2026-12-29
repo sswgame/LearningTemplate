@@ -29,7 +29,7 @@ namespace sw
         // 이미 연 프런트(넘겨받은 저장소 — 테스트의 메모리 저장소)는 다시 열지 않는다. 게임 인스턴스가 그것을 넘겨받아 서면 사용자 데이터 폴더를 쓰지 않는다.
         if ( _channel.isOpen() )
             return SubsystemInitResult::Succeeded;
-        INetSecurityProvider* const pSecurityProvider = game::findSubsystem<INetSecurityProvider>();
+        INetSecurityProvider* const pSecurityProvider = GameInstanceSubsystem::findSubsystem<INetSecurityProvider>();
         if ( pSecurityProvider == nullptr )
         {
             SW_LOG_ERROR_ID( "LocalStoreSubsystem.GameLocalStoreNeedsINetSecurityProviderGame", "LocalStoreSubsystem needs the INetSecurityProvider game service (device key and sealed slots) - saves are unavailable and the game does not start" );

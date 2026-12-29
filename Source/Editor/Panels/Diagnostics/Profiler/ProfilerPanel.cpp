@@ -85,7 +85,7 @@ namespace sw::editor
             {
                 const AbsolutePath mergedTracePath = ProfilerViewModel::takeMergedNetPlayTrace();
                 if ( mergedTracePath.empty() == false )
-                    (void)ProfilerPanel::openTraceInTimeline( getInEditorScope<EditorPanelCollectionSubsystem>(), mergedTracePath ); // 실패 이유는 그 함수가 로그에 남긴다
+                    (void)ProfilerPanel::openTraceInTimeline( EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>(), mergedTracePath ); // 실패 이유는 그 함수가 로그에 남긴다
             }
 
             /** @brief 태그별 메모리 통계 표입니다. */

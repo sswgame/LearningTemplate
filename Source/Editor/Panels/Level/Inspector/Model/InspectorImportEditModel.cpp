@@ -38,14 +38,14 @@ namespace sw::editor
             /** @brief 원본 @p assetID 의 서술 디스크 경로입니다. 에셋 id 가 아니면 빈 글입니다. */
             static DiskPath findMetaPath( string_view assetID )
             {
-                const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
+                const optional<DiskPath> diskPath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( assetID );
                 return diskPath.has_value() ? AssetMeta::makePath( *diskPath ) : DiskPath{};
             }
 
             /** @brief 원본 @p assetID 의 디스크 자리입니다. 에셋 id 가 아니면 빈 경로입니다. */
             static AbsolutePath findSourcePath( string_view assetID )
             {
-                const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
+                const optional<DiskPath> diskPath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( assetID );
                 return diskPath.has_value() ? FileUtil::toDiskPath( diskPath->str() ) : AbsolutePath{};
             }
 
@@ -82,7 +82,7 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "InspectorImportEditModel.WriteFailed", "Import settings: could not write the .meta of '%#'", string{ assetID }.c_str() );
                     return false;
                 }
-                AssetHotReloadSubsystem* pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+                AssetHotReloadSubsystem* pHotReload = editor::EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>();
                 if ( pHotReload != nullptr )
                     pHotReload->applySavedAsset( assetID );
                 return true;
@@ -105,7 +105,7 @@ namespace sw::editor
     bool InspectorImportEditModel::refresh( string_view assetID )
     {
         // 인스펙터가 프레임마다 부른다 — 감시가 `Content/` 변경을 알리지 않았으면(번호가 같으면) 서술을 디스크에서 다시 읽지 않는다. 자기 쓰기는 `_metaText` 를 비워 다시 읽게 한다.
-        const AssetHotReloadSubsystem* pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+        const AssetHotReloadSubsystem* pHotReload = editor::EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>();
         const uint64                   serial     = pHotReload != nullptr ? pHotReload->getContentChangeSerial() : 0;
         const bool                     bSameFile  = _metaText.empty() == false && _assetID == assetID;
         const bool                     bSameRead  = pHotReload != nullptr && _seenContentSerial == serial;
@@ -227,7 +227,7 @@ namespace sw::editor
         if ( InspectorImportEditModelInternal::writeMetaText( _assetID, beforeText, afterText ) == false )
             return false;
         // 씬이 아니라 에셋 서술의 편집이다. 작업 공간 스택에 두되 에셋 단계로 올려 씬 미저장을 바꾸지 않고, 플레이 중에 고쳐도 Stop 뒤에 되돌린다(`EditorTransaction::pushAssetText`).
-        if ( editor::findSubsystem<CommandStack>() != nullptr )
+        if ( editor::EditorSubsystem::findSubsystem<CommandStack>() != nullptr )
         {
             EditorTransaction  transaction;
             const UndoAssetRef source = UndoAssetRef::capture( _assetID );
@@ -306,7 +306,7 @@ namespace sw::editor
         if ( *extracted == 0 )
             return true;
         // 서술의 리맵이 원본 해시에 섞여 이 원본만 다시 임포트되고, 슬롯이 손 머티리얼을 가리키게 된다.
-        AssetHotReloadSubsystem* pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+        AssetHotReloadSubsystem* pHotReload = editor::EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>();
         if ( pHotReload != nullptr )
             pHotReload->applySavedAsset( _assetID );
         _metaText.clear(); // 다음 `refresh` 가 쓴 서술로 다시 짓는다

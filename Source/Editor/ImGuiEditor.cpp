@@ -130,7 +130,7 @@ namespace sw::editor
         const bool bActive  = ImGui::IsAnyItemActive() || pImGui->MovingWindow != nullptr || pImGui->DragDropActive || pImGui->NavWindowingTarget != nullptr;
         const bool bAnimate = views.isAnimationRequested();
         // 알림 목록은 UI 스레드가 고친다(`runPanels` 의 `update`) — 떠 있는지는 여기서 읽어 넘긴 값 묶음에 싣는다.
-        const bool bToast  = editor::getSubsystem<EditorNotificationSubsystem>().getNotifications().empty() == false;
+        const bool bToast  = editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().getNotifications().empty() == false;
         uint32     reasons = 0;
         reasons |= bInput ? static_cast<uint32>( EditorRedrawReason::Input ) : 0u;
         reasons |= bActive ? static_cast<uint32>( EditorRedrawReason::ActiveItem ) : 0u;
@@ -141,18 +141,18 @@ namespace sw::editor
 
     uint32 EditorRedrawUtil::collectReasons()
     {
-        const EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
+        const EditorRenderViewSubsystem* const pViews = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
         if ( pViews == nullptr || ImGui::GetCurrentContext() == nullptr )
             return static_cast<uint32>( EditorRedrawReason::None ); // 그릴 에디터 UI 가 없다
         const bool bRunning = ( EditorPlaySessionSubsystem::isPlayerActive() || EditorPlaySessionSubsystem::isSimulating() ) && EditorPlaySessionSubsystem::isPaused() == false;
         // 프레임 단계가 나르는 일 — 워커가 끝내도 창 메시지가 오지 않으므로 끝날 때까지 깨어 있는다.
-        const EditorLightProbeBakeSubsystem* const      pLightBake        = editor::findSubsystem<EditorLightProbeBakeSubsystem>();
-        const EditorReflectionProbeBakeSubsystem* const pReflectionBake   = editor::findSubsystem<EditorReflectionProbeBakeSubsystem>();
+        const EditorLightProbeBakeSubsystem* const      pLightBake        = editor::EditorSubsystem::findSubsystem<EditorLightProbeBakeSubsystem>();
+        const EditorReflectionProbeBakeSubsystem* const pReflectionBake   = editor::EditorSubsystem::findSubsystem<EditorReflectionProbeBakeSubsystem>();
         const bool                                      bLightBaking      = pLightBake != nullptr && pLightBake->isRunning();
         const bool                                      bReflectionBaking = pReflectionBake != nullptr && pReflectionBake->isRunning();
-        const bool                                      bWorking          = editor::getSubsystem<AssetHotReloadSubsystem>().isImportBusy() || bLightBaking || bReflectionBaking;
+        const bool                                      bWorking          = editor::EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>().isImportBusy() || bLightBaking || bReflectionBaking;
         // 엔진이 비동기로 나르는 일 — 도착하면 화면이 바뀌지만 창 메시지는 오지 않는다(시나리오가 기다리는 `Assets.Pending` 과 같은 판정).
-        SceneSubsystem&    sceneManager = editor::getSubsystem<SceneSubsystem>();
+        SceneSubsystem&    sceneManager = editor::EditorSubsystem::getSubsystem<SceneSubsystem>();
         const Scene* const pScene       = sceneManager.getActiveScene();
         const bool         bLoading     = sceneManager.isTransitioning() || CaptureReadiness::countPendingJobs( Scene::findObjectManager( pScene ) ) > 0;
         // UI 쪽 까닭은 UI 프레임 끝에 넘긴 값 묶음에서 읽는다 — 살아 있는 ImGui 상태를 게임 스레드가 읽지 않는다.
@@ -204,7 +204,7 @@ namespace sw::editor
             {
                 ImGuiIO&                             io           = ImGui::GetIO();
                 const float32                        monitorScale = pPlatformBackend != nullptr ? pPlatformBackend->getDPIScale() : 1.0f; // 헤드리스는 모니터가 없다
-                const EditorThemeUtil::UIScaleChoice choice       = EditorThemeUtil::chooseUIScale( static_cast<float32>( gv_editorUiScale ), getInEditorScope<EditorPreferencesFile>().get<EditorGeneralPreferences>()._uiScale,
+                const EditorThemeUtil::UIScaleChoice choice       = EditorThemeUtil::chooseUIScale( static_cast<float32>( gv_editorUiScale ), EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorGeneralPreferences>()._uiScale,
                                                                                                     monitorScale, io.ConfigDpiScaleFonts, EditorThemeUtil::getDPIScale() );
                 if ( bForce == false && choice._bChanged == false )
                     return;
@@ -253,7 +253,7 @@ namespace sw::editor
             /** @brief 무인 자동화가 사람의 장치 입력을 막는 중이면 true 입니다. 이때 플랫폼 백엔드가 ImGui 에 넣는 실제 커서와 키를 지웁니다. */
             static bool isOSDeviceInputBlocked()
             {
-                return editor::getSubsystem<const InputSubsystem>().isOSDeviceInputBlocked(); // 필수 - 에디터 프레임마다 묻는다
+                return editor::EditorSubsystem::getSubsystem<const InputSubsystem>().isOSDeviceInputBlocked(); // 필수 - 에디터 프레임마다 묻는다
             }
 
             /** @brief 게임 스레드 쪽 — 넘긴 UI 프레임이 뷰 @p type 를 요청했으면 그 렌더 타깃과 그린 자리를 @p pOutTarget 에 씁니다(아니면 빈 값). */
@@ -290,10 +290,10 @@ namespace sw::editor
             static void storeEditSession()
             {
                 // 선택 조회(②): 종료 경로라 호스트가 서비스 결합을 먼저 풀었을 수 있다. 그때는 다음 인스턴스가 이어받을 상태가 없다.
-                IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
+                IModuleStateTable* const pStore = editor::EditorSubsystem::findSubsystem<IModuleStateTable>();
                 if ( pStore == nullptr )
                     return;
-                const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+                const EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
                 const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
                 vector<uint64>                  selectedObjectIDs;
                 for ( const GameObjectHandle& handle : selection.getSelectedHandles() )
@@ -316,11 +316,11 @@ namespace sw::editor
              */
             static bool restoreEditSession()
             {
-                const uint64              generation = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
-                EditorWorkspaceSubsystem& workspace  = editor::getSubsystem<EditorWorkspaceSubsystem>();
+                const uint64              generation = editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration();
+                EditorWorkspaceSubsystem& workspace  = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
                 workspace.setObservedSceneGeneration( generation );
                 // 선택 조회(②): 맡김 칸이 없는 호스트(테스트 · 도구)는 이어받을 것이 없다.
-                IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
+                IModuleStateTable* const pStore = editor::EditorSubsystem::findSubsystem<IModuleStateTable>();
                 vector<uint8>            bytes;
                 if ( pStore == nullptr || pStore->take( kSessionStoreKey, bytes ) == false )
                 {
@@ -558,7 +558,7 @@ namespace sw::editor
         _dockLayout.applyINIFilename();
 
         // 글꼴은 `SystemFontCandidates` 후보 표와 테마 글자 크기에서 온다. 못 찾으면 이유를 남겼고 기동을 멈춘다.
-        if ( _fontSetup.apply( *_pIconGlyphTable, getSubsystem<FontSubsystem>(), _preferences->get<EditorAppearanceConfig>()._themeName ) == false )
+        if ( _fontSetup.apply( *_pIconGlyphTable, EditorSubsystem::getSubsystem<FontSubsystem>(), _preferences->get<EditorAppearanceConfig>()._themeName ) == false )
         {
             shutdownImGuiContext();
             return false;
@@ -650,10 +650,10 @@ namespace sw::editor
         SW_ASSERT( bShellBound ); // 새 범위라 겹치지 않는다
         // 어느 서브시스템이 있는지는 조립점이 정한다. 셸은 범위와 생명 주기만 안다.
         EditorBuiltinSubsystems::install( *_editorScope );
-        setEditorScope( _editorScope.get() );
+        EditorSubsystem::setEditorScope( _editorScope.get() );
         // 에디터 UI 문구는 엔진 테이블과 따로 탑재해 에디터가 있는 동안만 쓴다. 탑재하지 못하면 SW_LOCKEY 자리에 키 이름이 보인다.
         // 확장 키트(`Game_EditorPlugin_*`)가 등록한 현지화 프로젝트도 붙인다. 엔진 기동 단계 뒤에 올라온 모듈의 몫이다.
-        LocalizationSubsystem* const pLocalization = editor::findSubsystem<LocalizationSubsystem>(); // 엔진 서비스 — 호스트 범위에서 찾는다
+        LocalizationSubsystem* const pLocalization = editor::EditorSubsystem::findSubsystem<LocalizationSubsystem>(); // 엔진 서비스 — 호스트 범위에서 찾는다
         if ( pLocalization == nullptr )
             SW_LOG_WARNING_ID( "ImGuiEditor.NoLocalizationManagerEditorText", "No LocalizationSubsystem - editor text shows its keys" );
         else if ( pLocalization->mountProject( AssetID{ _defaultAssets->_localizationProject.get() }, LocalizationScope::Editor ) == false )
@@ -668,13 +668,13 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ImGuiEditor.EditorSubsystemsDidNot", "Editor subsystems did not all initialize: %#", _editorScope->getError().c_str() );
             if ( pLocalization != nullptr )
                 pLocalization->unmountProjects( LocalizationScope::Editor );
-            if ( findEditorScope() == _editorScope.get() )
-                setEditorScope( nullptr );
+            if ( EditorSubsystem::findEditorScope() == _editorScope.get() )
+                EditorSubsystem::setEditorScope( nullptr );
             _editorScope->shutdownAll(); // 초기화에 성공한 것만 역순으로 내린다
             _editorScope.reset();
             return false;
         }
-        [[maybe_unused]] const bool bDockBound = _editorScope->registerBorrowed( &_dockLayout ); // `findSubsystem<EditorDockLayout>()` 이 찾는다 — 셸의 멤버라 범위보다 오래 산다
+        [[maybe_unused]] const bool bDockBound = _editorScope->registerBorrowed( &_dockLayout ); // `EditorSubsystem::findSubsystem<EditorDockLayout>()` 이 찾는다 — 셸의 멤버라 범위보다 오래 산다
         SW_ASSERT( bDockBound );
         _pUICapture = &_editorScope->get<EditorUICaptureSubsystem>();
         // 테마는 범위가 선 뒤에 읽어야 한다. 테마 상태를 범위의 서브시스템이 보관하므로, 그 전에 부르면 적용한 테마가 갈 곳이
@@ -703,7 +703,7 @@ namespace sw::editor
         _editorScope->get<EditorPanelCollectionSubsystem>().registerDefaultPanels();
         EditorCommandGUI::registerDefaults();
         // 리로드 전에 기록한 오브젝트 편집을 되돌려도 이 모듈이 선택과 씬 dirty 상태를 맞춘다.
-        _editorScope->get<EditorObjectEditBindingSubsystem>().ensureBound( editor::getSubsystem<CommandStack>() ); // 필수 - 기동 경로다
+        _editorScope->get<EditorObjectEditBindingSubsystem>().ensureBound( editor::EditorSubsystem::getSubsystem<CommandStack>() ); // 필수 - 기동 경로다
         EditorExtensionRegistryDump::dumpIfRequested();
         _dockLayout.loadPanelVisibility();
         const bool bResumedSession = ImGuiEditorInternal::restoreEditSession();
@@ -716,7 +716,7 @@ namespace sw::editor
         // 스위치가 있으면 그 값을 쓰고, 없으면 환경설정(General 의 시작 씬)을 쓴다.
         // 앞선 인스턴스를 이어받았으면(백엔드 교체 · 에디터 모듈 리로드) 시작 씬을 열지 않는다 — 열면 편집 중인 씬과 미저장 편집을 버린다.
         const string    sceneArgument   = gv_editorStartupScene.getPath();
-        const DataPath& scenePreference = getInEditorScope<EditorPreferencesFile>().get<EditorGeneralPreferences>()._startupScene;
+        const DataPath& scenePreference = EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorGeneralPreferences>()._startupScene;
         const string    startupScene    = sceneArgument.empty() && scenePreference.isSet() ? scenePreference.get() : sceneArgument;
         if ( startupScene.empty() == false && bResumedSession == false )
         {
@@ -742,16 +742,16 @@ namespace sw::editor
 
         // 범위를 허물기 전에 진행 중인 워커 일(임포트 · 색인 스캔 · 백그라운드 잡)이 끝나기를 기다린다. 워커가 제출 때 값으로 받은 서비스 포인터는 이 범위가 소유한다.
         // 엔진 전체(`TaskSubsystem::waitAll`)가 아니라 에디터가 낸 잡만 기다린다. 엔진의 영구 태스크는 끝나지 않는다.
-        TaskSubsystem* const pTaskManager = editor::findSubsystem<TaskSubsystem>();
+        TaskSubsystem* const pTaskManager = editor::EditorSubsystem::findSubsystem<TaskSubsystem>();
         if ( pTaskManager != nullptr )
             pTaskManager->waitTaskGroup( _editorScope->get<EditorBackgroundJobSubsystem>().getTaskGroup(), "ImGuiEditor::shutdownEditorScope" ); // 중단은 앞서 올렸다(`requestBackgroundStop`) — 오래 걸리면 남은 태스크가 주기적으로 오류로 남는다
         ShutdownPhaseLog::write( "EditorScope", "backgroundWork" );
 
-        LocalizationSubsystem* const pLocalization = editor::findSubsystem<LocalizationSubsystem>(); // 엔진 서비스 — 탑재와 같은 진입점
+        LocalizationSubsystem* const pLocalization = editor::EditorSubsystem::findSubsystem<LocalizationSubsystem>(); // 엔진 서비스 — 탑재와 같은 진입점
         if ( pLocalization != nullptr )
             pLocalization->unmountProjects( LocalizationScope::Editor );
-        if ( findEditorScope() == _editorScope.get() )
-            setEditorScope( nullptr );
+        if ( EditorSubsystem::findEditorScope() == _editorScope.get() )
+            EditorSubsystem::setEditorScope( nullptr );
 
         // 초기화한 것을 역순으로 종료하고, 모두를 역순으로 소멸시킨다(넷 플레이 세션의 자식 프로세스 종료도 여기 — 엔진 로거는 아직 있다).
         // 확장이 기여한 서브시스템은 내장 서브시스템을 쓸 수 있어 그들보다 먼저 종료한다.
@@ -776,13 +776,13 @@ namespace sw::editor
         _fileDrop.reset();
         _closeQuery.reset();
         // 선택 조회(②): 종료 경로 - 창이 이미 닫혔으면 되돌릴 제목도 없다.
-        MainWindowSubsystem* pWindowHost   = editor::findSubsystem<MainWindowSubsystem>();
+        MainWindowSubsystem* pWindowHost   = editor::EditorSubsystem::findSubsystem<MainWindowSubsystem>();
         GenericWindow*       pActiveWindow = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pActiveWindow == nullptr )
             return;
         // 에디터를 종료하면 창 제목은 팩 설정 그대로 돌아간다. 창 제목의 출처는 팩 설정(`<Engine _windowTitle>`) 하나뿐이다.
         // 평소 제목만 돌린다 — 창에 거는 일은 엔진이 다음 프레임 끝에 한다(창 제목을 거는 길은 하나).
-        pWindowHost->setBaseTitle( editor::getSubsystem<const PackEngineSettings>()._windowTitle ); // 창이 살아 있으면 팩 설정도 있다
+        pWindowHost->setBaseTitle( editor::EditorSubsystem::getSubsystem<const PackEngineSettings>()._windowTitle ); // 창이 살아 있으면 팩 설정도 있다
     }
 
     void ImGuiEditor::shutdown()
@@ -1151,7 +1151,7 @@ namespace sw::editor
         _dockLayout.applyPendingNamedLayout();
         // 플랫폼 백엔드는 io.DeltaTime 에 벽시계 경과를 적는다. 패널이 각자 우회하지 않도록 ImGui 경과를 엔진 경과로 맞춘다.
         // 자동화에서는 엔진 경과가 고정 프레임 시간이라 녹화와 재생이 같은 시간을 읽는다. 벽시계가 필요한 프로파일러 성능 탭은 자기 시계를 읽는다.
-        ImGui::GetIO().DeltaTime = MathUtil::max( editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count(), ImGuiEditorInternal::kMinDeltaTime );
+        ImGui::GetIO().DeltaTime = MathUtil::max( editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count(), ImGuiEditorInternal::kMinDeltaTime );
         ImGui::NewFrame();
         // 모니터를 옮기면 ImGui 가 글자 배율(FontScaleDpi)만 새 DPI 로 덮어쓴다(ConfigDpiScaleFonts). 테마의 여백과 둥글기는 이전 배율이 남으므로 따라가게 한다.
         // 그러지 않으면 150 % 모니터에서 글자만 커지고 위젯 크기는 그대로다. 배율을 직접 정했으면(gv_editorUiScale) ImGui 가 덮어쓰지 않으므로 여기서도 건드리지 않는다.

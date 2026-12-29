@@ -64,7 +64,7 @@ namespace sw
             /** @brief 작업이 없을 때의 읽기 판정입니다(`CookJob::recordReadInput` 참고). */
             [[nodiscard]] static bool allowReadOutsideJob( string_view source )
             {
-                const AssetPaths* const pAssetPaths = engine::findSubsystem<AssetPaths>(); // 엔진 범위 없이 도는 도구 · 테스트는 쿠킹 세션이 없다
+                const AssetPaths* const pAssetPaths = engine::EngineScopeUtil::findSubsystem<AssetPaths>(); // 엔진 범위 없이 도는 도구 · 테스트는 쿠킹 세션이 없다
                 if ( pAssetPaths == nullptr || pAssetPaths->isCookSessionOpen() == false )
                     return true;
                 SW_LOG_ERROR_ID( "CookJob.ReadDuringCookingOutside", "'%#' was read during cooking outside a cook job - the read is not recorded as an input, so it fails (open a CookJob around the cooker)",
@@ -138,7 +138,7 @@ namespace sw
         {
             case CookInputType::Asset:
             {
-                const optional<DiskPath> absPath = engine::getSubsystem<AssetPaths>().findLooseFile( _source ); // 읽기다 — 없는 입력은 해시 없음
+                const optional<DiskPath> absPath = engine::EngineScopeUtil::getSubsystem<AssetPaths>().findLooseFile( _source ); // 읽기다 — 없는 입력은 해시 없음
                 if ( absPath.has_value() == false )
                     return optional<uint64>{};
                 return toPresent( ContentHash::computeFile( *absPath ) );
@@ -209,7 +209,7 @@ namespace sw
 
     bool CookJob::needsCallingThreadRead()
     {
-        const AssetPaths* const pAssetPaths = engine::findSubsystem<AssetPaths>(); // 엔진 범위 없이 도는 도구 · 테스트는 쿠킹 세션이 없다
+        const AssetPaths* const pAssetPaths = engine::EngineScopeUtil::findSubsystem<AssetPaths>(); // 엔진 범위 없이 도는 도구 · 테스트는 쿠킹 세션이 없다
         return CookJobInternal::t_pCurrent != nullptr || ( pAssetPaths != nullptr && pAssetPaths->isCookSessionOpen() );
     }
 
@@ -298,7 +298,7 @@ namespace sw
             return nullopt;
         // 붙인 도메인 · 콘텐츠 루트 아래면 에셋(id), 밖이면 디스크 파일(절대 경로)이다.
         CookInput input;
-        input._source      = engine::getSubsystem<AssetPaths>().toAssetID( diskPath );
+        input._source      = engine::EngineScopeUtil::getSubsystem<AssetPaths>().toAssetID( diskPath );
         input._type        = input._source.empty() ? CookInputType::DiskFile : CookInputType::Asset;
         input._source      = input._source.empty() ? diskPath.str() : input._source;
         input._contentHash = contentHash;

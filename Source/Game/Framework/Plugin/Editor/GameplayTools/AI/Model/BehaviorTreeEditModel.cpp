@@ -405,7 +405,7 @@ namespace sw::editor
     {
         if ( path.empty() )
             return ToolAssetLoadResult::Missing; // 연 문서가 없다 — 빈 트리
-        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        const optional<DiskPath> diskPath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( path );
         string                   text;
         if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, text ).has_value() == false )
         {

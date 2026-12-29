@@ -614,7 +614,7 @@ namespace sw
                 return false;
             }
         }
-        _querySlotCount = engine::getParallelScratchSlotCount();
+        _querySlotCount = EngineThreadAccess::getParallelScratchSlotCount();
         _queries        = make_unique<dtNavMeshQuery*[]>( _querySlotCount ); // 값 초기화 — 모두 nullptr
         ++_revision;
         return true;
@@ -1076,7 +1076,7 @@ namespace sw
         outLocked      = SW_FALSE;
         if ( _pNavMesh == nullptr )
             return nullptr;
-        const uint32 slot = engine::getParallelScratchSlot();
+        const uint32 slot = EngineThreadAccess::getParallelScratchSlot();
         if ( slot < _querySlotCount )
         {
             dtNavMeshQuery*& pQuery = _queries[slot];

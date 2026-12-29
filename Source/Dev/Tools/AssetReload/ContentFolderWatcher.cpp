@@ -38,7 +38,7 @@ namespace sw
     Subscription ContentFolderWatcher::watchAssetFolder( string_view folderID, const vector<string>& extensions, const ChangedDelegate& onChanged )
     {
         vector<DiskPath> diskFolders;
-        engine::getSubsystem<AssetPaths>().collectLooseFolders( folderID, diskFolders );
+        engine::EngineScopeUtil::getSubsystem<AssetPaths>().collectLooseFolders( folderID, diskFolders );
         if ( diskFolders.empty() )
         {
             SW_LOG_INFO_ID( "ContentFolderWatch.NotDiskLooseFiles", "'%#' is not on disk as loose files (packed data) - it is not watched", folderID );
@@ -66,7 +66,7 @@ namespace sw
         if ( _bTypeSourceArmed == SW_FALSE )
         {
             _bTypeSourceArmed = SW_TRUE;
-            if ( IAssetTypeSource* const pTypes = engine::findSubsystem<IAssetTypeSource>() )
+            if ( IAssetTypeSource* const pTypes = engine::EngineScopeUtil::findSubsystem<IAssetTypeSource>() )
                 pTypes->invalidate();
         }
         // 알림 안에서 구독을 놓거나(지금 감시 · 다른 감시) 새로 걸어도 된다. 풀린 감시는 표시만 하고 다 돈 뒤 지운다 —

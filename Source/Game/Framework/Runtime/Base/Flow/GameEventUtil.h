@@ -73,7 +73,7 @@ namespace sw
         template <typename TEvent>
         static void send( const TEvent& event )
         {
-            EventDispatcherSubsystem* pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
+            EventDispatcherSubsystem* pDispatcher = GameInstanceSubsystem::findSubsystem<EventDispatcherSubsystem>();
             if ( pDispatcher == nullptr )
                 return;
             if ( pDispatcher->isBusThread() && StructuralChangeBuffer::getTickingObject() == nullptr )

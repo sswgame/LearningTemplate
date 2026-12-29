@@ -52,7 +52,7 @@ namespace sw
             return false; // 까닭은 세션이 남겼다
         }
         // 해시 이력(`-gv_stateHashHistory`)이 켜져 있으면 확인된 프레임의 해시를 `rollback` 줄로 남긴다 — 두 쪽 이력을 프레임 번호로 견주면 처음 갈린 프레임이 나온다.
-        StateHashHistorySubsystem* const pHistory = game::findSubsystem<StateHashHistorySubsystem>();
+        StateHashHistorySubsystem* const pHistory = GameInstanceSubsystem::findSubsystem<StateHashHistorySubsystem>();
         if ( pHistory != nullptr && pHistory->isRecording() )
             _hashSubscription = pHistory->registerChannel( "rollback", &_session.getStateHashProvider() );
         SW_LOG_INFO_ID( "FightingRollback.Opened", "[Fighting] rollback match - you are player %# (%#)", localPlayer, localPlayer == 0 ? "host, left" : "client, right" );

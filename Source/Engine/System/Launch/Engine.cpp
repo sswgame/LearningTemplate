@@ -230,7 +230,7 @@ namespace sw
         _pCommandLineSubsystem            = &commandLine;
         _coreScope.emplaceSubsystem<LoggerSubsystem>( commandLine );
         CrashHandlerSubsystem& crashHandler = _coreScope.emplaceSubsystem<CrashHandlerSubsystem>( &commandLine );
-        ContentRootSubsystem&  contentRoot  = _coreScope.emplaceSubsystem<ContentRootSubsystem>( crashHandler, findSubsystemFrom<const IContentFileSource>( pHostScope ) );
+        ContentRootSubsystem&  contentRoot  = _coreScope.emplaceSubsystem<ContentRootSubsystem>( crashHandler, ISubsystemLocator::findSubsystemFrom<const IContentFileSource>( pHostScope ) );
         _pMemoryBudget                      = &_coreScope.emplaceSubsystem<MemoryBudgetSubsystem>( crashHandler );
         // 서브시스템 안의 객체도 서브시스템 칸이다 — 그 타입으로 건다(새 범위라 겹치지 않는다).
         (void)_coreScope.exposeMember( commandLine, commandLine.getCommandLine() );      // 명령줄 — 주인은 명령줄 서브시스템이다(초기화 중 조회는 그 의존을 선언해야 한다)
@@ -330,7 +330,7 @@ namespace sw
         }
         // 서브시스템 칸 표는 엔진 범위(부모 범위까지)에서 행마다 한 번 찾아 둔다. 필수 행이 비면 서지 않는다 — 넣지 않은 서브시스템이다.
         // 칸은 타입마다 프로세스에 하나다 — 이미 엔진이 묶였으면 서지 않는다(프로세스당 엔진 하나가 계약이다).
-        const engine::EngineSubsystemLinkResult linkResult = engine::linkEngineSubsystems( *_registrationList, _startup );
+        const engine::EngineSubsystemLinkResult linkResult = engine::EngineScopeUtil::linkEngineSubsystems( *_registrationList, _startup );
         if ( linkResult._type == engine::EngineSubsystemLinkType::AlreadyLinked )
         {
             SW_LOG_ERROR_ID( "Engine.SecondEngineInProcess", "Another Engine already bound the engine services in this process - one Engine per process is the contract" );
@@ -341,7 +341,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Engine.RequiredEngineServiceNot", "Required engine service '%#' is not in any subsystem scope", linkResult._pTypeName );
             return false;
         }
-        _pQuitRequest                        = &engine::getSubsystem<QuitRequestSubsystem>();
+        _pQuitRequest                        = &engine::EngineScopeUtil::getSubsystem<QuitRequestSubsystem>();
         TelemetrySubsystem& telemetryService = _startup.get<TelemetrySubsystem>();
 
         // 초기화의 순서는 손으로 적지 않는다. 서브시스템마다 먼저 서야 하는 것을 적고, 여기서는 위상 순서로 부른다. 종료와 해제는 그 역순이다(`shutdown`).
@@ -362,7 +362,7 @@ namespace sw
         }
         // 디버그 키(콘솔 여는 키 …)를 플레이어가 바꾼 것도 사용자 설정과 같은 폴더에 둔다. 디버그 키 맵은 처음 돌 때 만들므로 그 전에 경로를 알려 준다.
         if ( bDedicatedServer == false && _headlessState.isHeadless() == false )
-            _pDebugKeyActions->setUserBindingsPath( DebugKeyActionsSubsystem::makeUserBindingsPath( engine::getSubsystem<UserSettingsSubsystem>().getUserFilePath() ) );
+            _pDebugKeyActions->setUserBindingsPath( DebugKeyActionsSubsystem::makeUserBindingsPath( engine::EngineScopeUtil::getSubsystem<UserSettingsSubsystem>().getUserFilePath() ) );
         // 장면별 프레임 시간 · flush 는 프레임 훅으로 돈다(씬 틱 뒤 — `TelemetrySubsystem::onAfterSceneTick` 훅). 텔레메트리가 섰을 때만 붙인다.
         // 떼는 것은 `shutdown` 이 단계 종료 전에 구독을 모두 끊는 것으로 끝난다.
         if ( telemetryService.isInitialized() )
@@ -394,7 +394,7 @@ namespace sw
         // 클라이언트 호스트의 넷 세션 일(리슨 호스트의 로그 꼬리표, 서버 틱 번호로 남기는 상태 해시)은 세션이 프레임 훅으로 한다. 전용 서버는 자기 틱 루프가 같은 일을 한다(`ServerApp::run`).
         // 언리얼도 넷 드라이버 틱은 런처가 아니라 월드 틱이 돌린다(기억).
         if ( bDedicatedServer == false )
-            _netFrameSubscription = _frameHooks.add( engine::getSubsystem<NetSessionSubsystem>().makeClientHostFrameHooks() );
+            _netFrameSubscription = _frameHooks.add( engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().makeClientHostFrameHooks() );
 
         MemoryProfiler::captureMemoryLeakBaseline( diagnostics.findMemoryProfiler() );
 
@@ -441,7 +441,7 @@ namespace sw
         _sharedScope.destroyAll();
         _pEventDispatcher = nullptr;
         _pDebugKeyActions = nullptr;
-        engine::unlinkEngineSubsystems( *_registrationList, _startup );
+        engine::EngineScopeUtil::unlinkEngineSubsystems( *_registrationList, _startup );
         // 호스트 범위는 엔진 범위가 사라진 뒤(모듈 라이브러리 창구는 위 기동 단계 종료가 마지막으로 썼다), 종료 누수 창을 닫는 코어보다 먼저 비운다.
         hostScope.destroyAll();
         // 남은 렌더 리소스는 누수다(레지스트리 저장소는 마지막 리소스가 사라질 때 스스로 돌아간다 — 남았으면 돌아가지 않은 채로 보고에 보인다).
@@ -463,9 +463,9 @@ namespace sw
         if ( configTypeName != EngineConfig::StaticType()->_fullyQualifiedName )
             return;
         // 수직 동기화: 사용자 설정이 적은 값이 설정 파일보다 이긴다(기동의 `RHISubsystem` 과 같은 차례). 서 있는 장치에 곧바로 적용하므로 렌더 스레드를 먼저 비운다.
-        if ( _pRHI == nullptr || engine::getSubsystem<UserSettingsSubsystem>().getDisplayRequest()._bHasVSync )
+        if ( _pRHI == nullptr || engine::EngineScopeUtil::getSubsystem<UserSettingsSubsystem>().getDisplayRequest()._bHasVSync )
             return;
-        const bool bVSync        = engine::getSubsystem<EngineConfig>()._window._bVSync;
+        const bool bVSync        = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._window._bVSync;
         const bool bVSyncChanged = _pRHI->hasDevice() && _pRHI->getDevice().isVSyncEnabled() != bVSync;
         if ( bVSyncChanged && _pEngineRenderer != nullptr )
             _pEngineRenderer->waitRenderThreadIdle( RHIWaitIdleReason::Tool );
@@ -501,7 +501,7 @@ namespace sw
         _frameUnscaledDeltaTime = unscaledDeltaTime;
         _steppedDeltaTime       = GameSeconds{};
         // 실제 경과는 호스트가 따로 적는 단계가 아니라 프레임 시작의 인자다 — 적지 않은 호스트가 생길 수 없다.
-        engine::getSubsystem<GameTimeScaleSubsystem>().setUnscaledDeltaTime( unscaledDeltaTime );
+        engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().setUnscaledDeltaTime( unscaledDeltaTime );
         Frame frame{ *this };
         frame.runBegin();
     }
@@ -528,12 +528,12 @@ namespace sw
         const uint32               vpHeight    = bHasOutput ? mainOutput._height : ( bHasDevice ? _pRHI->getDevice().getBackBufferExtent()._height : ( pMainWindow != nullptr ? pMainWindow->getHeight() : 0 ) );
         _frameDeltaTime                        = _steppedDeltaTime + deltaTime;
         // 게임 시간이 선 동안(정지 메뉴 · 포토 모드, `GameTimeScaleSubsystem`, 함께 쓰는 시간은 서지 않는다) 게임 소리와 자막도 선다. 에디터가 씬을 틱하지 않는 동안은 일시정지가 아니다. 패널의 소리 미리듣기가 난다.
-        _bGamePaused = sceneTick != SceneTick::Pause && engine::getSubsystem<GameTimeScaleSubsystem>().get() <= 0.0f ? SW_TRUE : SW_FALSE;
+        _bGamePaused = sceneTick != SceneTick::Pause && engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().get() <= 0.0f ? SW_TRUE : SW_FALSE;
 
         if ( _headlessState.isHeadless() )
             return;
 
-        FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
+        FrameProfilerSubsystem& profiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
         profiler.beginFrame();
 
         // 게임 스레드 전체를 한 구간으로 잡는다. 보고서가 RT 구간만 보여 주면 "프레임의 몇 % 를 측정했나" 에
@@ -634,7 +634,7 @@ namespace sw
     void Engine::Frame::processUIInput()
     {
         if ( _engine._pEngineUI != nullptr )
-            _engine._pEngineUI->processFrameInput( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() ); // 정지 메뉴의 탐색 반복은 실제 시간
+            _engine._pEngineUI->processFrameInput( engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() ); // 정지 메뉴의 탐색 반복은 실제 시간
     }
 
     void Engine::Frame::finishDeterministicAssetJobs()
@@ -646,7 +646,7 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Asset.finishPending" );
         if ( _engine._pEngineRenderer != nullptr )
             _engine._pEngineRenderer->flushSubmittedPackets();
-        engine::getSubsystem<AssetManager>().finishPendingAssetJobs();
+        engine::EngineScopeUtil::getSubsystem<AssetManager>().finishPendingAssetJobs();
     }
 
     void Engine::Frame::updateAssetStreaming()
@@ -655,7 +655,7 @@ namespace sw
             return;
         // 결정적 실행이면 `FrameCountLimit` 이 상한을 풀어 끝난 스트리밍 완료를 이번 걸음에 모두 부른다.
         SW_PROFILE_SCOPE( "GT.Asset.streamingQueue" );
-        engine::getSubsystem<AssetStreamingQueueSubsystem>().update( FrameCountLimit::fromCount( AssetStreamingQueueSubsystem::kMaxCompletionsPerFrame ) );
+        engine::EngineScopeUtil::getSubsystem<AssetStreamingQueueSubsystem>().update( FrameCountLimit::fromCount( AssetStreamingQueueSubsystem::kMaxCompletionsPerFrame ) );
     }
 
     void Engine::Frame::updateSceneTransitions()
@@ -678,7 +678,7 @@ namespace sw
     {
         if ( _engine._pSceneManager == nullptr )
             return;
-        IAssetLoadListener* const pLoadListener = engine::findSubsystem<IAssetLoadListener>();
+        IAssetLoadListener* const pLoadListener = engine::EngineScopeUtil::findSubsystem<IAssetLoadListener>();
         if ( pLoadListener != nullptr )
             pLoadListener->setSceneUpdateActive( true );
         _engine._pSceneManager->update( _deltaTime );
@@ -695,7 +695,7 @@ namespace sw
     GameStepFlow Engine::Frame::finishGameStep()
     {
         _engine._steppedDeltaTime += _deltaTime;
-        GameTimeScaleSubsystem& timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
+        GameTimeScaleSubsystem& timeScale = engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>();
         _engine._steppedFrameEvents.consume( _engine._pInputSubsystem, timeScale );
         // 걸음 처리기가 프레임을 닫으면 이 걸음이 이 프레임의 마지막이다 — 다음 걸음으로 잇지 않는다(1 배속에서 프레임이 여기서 끝난 것과 같다).
         if ( timeScale.notifyStepEnded() == GameStepFlow::EndFrame )
@@ -717,7 +717,7 @@ namespace sw
     {
         // 품질 · 언어 · 데이터 레이어 태그나 덮어쓰기 층이 바뀌었으면 그 값에 기댄 에셋을 쥔 캐시가 다시 읽는다(틱 밖 — 쥔 쪽은 다음 틱에 새 값을 본다).
         SW_PROFILE_SCOPE( "GT.Asset.reloadDependents" );
-        AssetManager& assetManager = engine::getSubsystem<AssetManager>();
+        AssetManager& assetManager = engine::EngineScopeUtil::getSubsystem<AssetManager>();
         (void)assetManager.reloadComposedDependents();    // 다시 읽은 수는 쓰지 않는다
         (void)assetManager.collectRetiredAssetVersions(); // 다시 읽기 정리가 남긴 옛 판을 프레임 경계에서 놓는다
     }
@@ -725,7 +725,7 @@ namespace sw
     void Engine::Frame::collectUnusedAssets()
     {
         SW_PROFILE_SCOPE( "GT.Asset.collectUnused" );
-        (void)engine::getSubsystem<AssetManager>().collectUnusedAssets( AssetCacheBase::kUnusedGraceFrames ); // 놓인 지 유예 프레임이 지난 에셋을 거둔다
+        (void)engine::EngineScopeUtil::getSubsystem<AssetManager>().collectUnusedAssets( AssetCacheBase::kUnusedGraceFrames ); // 놓인 지 유예 프레임이 지난 에셋을 거둔다
     }
 
     void Engine::Frame::updateAudio()
@@ -777,7 +777,7 @@ namespace sw
     void Engine::Frame::notifyAfterSceneTick()
     {
         // 게임 걸음이 끝났다 — 관찰자 · UI 는 이번 프레임의 눌림 · 뗌과 실제 경과를 본다.
-        _engine._steppedFrameEvents.restore( _engine._pInputSubsystem, engine::getSubsystem<GameTimeScaleSubsystem>(), _engine._frameUnscaledDeltaTime );
+        _engine._steppedFrameEvents.restore( _engine._pInputSubsystem, engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>(), _engine._frameUnscaledDeltaTime );
         // 관찰자 훅 `onAfterSceneTick` — 이 프레임의 게임 상태가 정해진 뒤(씬 틱 뒤), 런타임 UI · 렌더 패킷 앞이라는 순서가 뜻이 있다(텔레메트리의 장면별 프레임 시간,
         // 디버그 HUD 범주의 그리기 — 이번 프레임에 넣은 선이 endFrame 에서 확정된다).
         if ( _engine._frameHooks.isBound() )
@@ -799,7 +799,7 @@ namespace sw
         // 플랫폼 안전 여백(노치 · 시스템 바)은 창 전체에 그릴 때만 맞다 — 에디터 게임 뷰(창 안의 이미지)는 창의 여백과 무관하다.
         const bool bWholeWindow  = pMainWindow != nullptr && pMainWindow->getWidth() == _viewWidth && pMainWindow->getHeight() == _viewHeight;
         frame._safeInsets        = bWholeWindow ? pMainWindow->getSafeAreaInsets() : float4{};
-        frame._unscaledDeltaTime = engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime();
+        frame._unscaledDeltaTime = engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime();
         frame._bGamePaused       = _engine._bGamePaused != SW_FALSE;
         _engine._pEngineUI->updateFrame( frame );
     }
@@ -809,10 +809,10 @@ namespace sw
         if ( _engine._pEngineRenderer == nullptr )
             return;
         // 그리지 않고 진행하는 고정 걸음(`FrameSkipSubsystem` — 시나리오 `<AdvanceSimulation>`)이면 패킷은 짓되 그리지 않는다. 고정 프레임 시간이 없으면 서비스가 거절한다.
-        FrameSkipSubsystem* const pSimulationOnly = engine::findSubsystem<FrameSkipSubsystem>();
+        FrameSkipSubsystem* const pSimulationOnly = engine::EngineScopeUtil::findSubsystem<FrameSkipSubsystem>();
         const FrameDrawMode       drawMode        = pSimulationOnly != nullptr ? pSimulationOnly->beginFrame( DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ) : FrameDrawMode::Draw;
         // 렌더 쪽 시계(추가 뷰 갱신 주기)는 실제 경과로 돈다. 게임 시간이면 정지 · 사진 앞 렌더 정착 동안 버린 추가 뷰를 다시 그리지 못한다.
-        _engine._pEngineRenderer->submitFrame( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), *_pViews, *_pSceneViewCameraProvider, drawMode );
+        _engine._pEngineRenderer->submitFrame( engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), *_pViews, *_pSceneViewCameraProvider, drawMode );
     }
 
     void Engine::Frame::completeRuntimeUI()
@@ -824,7 +824,7 @@ namespace sw
 
     void Engine::Frame::endProfiler()
     {
-        FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
+        FrameProfilerSubsystem& profiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
         // 결정적 실행은 계측 창을 렌더 프레임 경계에서 닫는다 — 이 프레임의 패킷을 렌더 스레드가 다 그린 뒤에 접는다. 그러지 않으면 창이 렌더 프레임 가운데를 잘라
         // 한 렌더 프레임의 두 값이 다른 창에 들고(`RT.Bindless.stormRegistered` 500 인 창의 `liveTextures` 0), 렌더 프레임이 없거나 둘인 창이 생긴다.
         // 창을 읽어 판정하는 실행(시나리오의 `Profile.*` 감시 값)의 결과가 두 스레드의 박자를 따르면 안 된다. 겹쳐 도는 실행(게임 · 부하 측정 창)은 정책이 꺼져 있어 그대로다.
@@ -834,7 +834,7 @@ namespace sw
         if ( bCloseOnRenderFrame )
             _engine._pEngineRenderer->flushSubmittedPackets();
         // 작업 시스템 대기 계기 — 이 프레임의 합류 대기 · 잠들기 몫(측정 먼저: 묶음 제출 · 우선순위 레인을 정하기 전의 근거). 카운터 창을 닫기 전에 더한다.
-        const TaskSubsystem::WaitStats taskWait = engine::getSubsystem<TaskSubsystem>().takeWaitStats();
+        const TaskSubsystem::WaitStats taskWait = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().takeWaitStats();
         SW_PROFILE_COUNT( "Task.Join.waits", taskWait._joinWaitCount );
         SW_PROFILE_COUNT( "Task.Join.waitMicros", taskWait._joinWaitNanos / static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond ) );
         SW_PROFILE_COUNT( "Task.Join.parks", taskWait._joinParkCount );
@@ -873,9 +873,9 @@ namespace sw
     {
         // 이번 프레임에 넣은 디버그 도형을 보이는 목록으로 확정하고, 씬이 흘린 시간만큼 지속 시간을 줄인다(일시정지면 그대로 남는다).
         // 큐 · 기록은 개발 도구가 건다 — 배포 구성은 칸이 비어 아무것도 하지 않는다.
-        if ( IDebugDrawQueue* const pDebugDraw = engine::findSubsystem<IDebugDrawQueue>() )
+        if ( IDebugDrawQueue* const pDebugDraw = engine::EngineScopeUtil::findSubsystem<IDebugDrawQueue>() )
             pDebugDraw->endFrame( _engine._sceneDeltaSeconds );
-        if ( IVisualLogger* const pVisualLogger = engine::findSubsystem<IVisualLogger>() )
+        if ( IVisualLogger* const pVisualLogger = engine::EngineScopeUtil::findSubsystem<IVisualLogger>() )
             pVisualLogger->endFrame();
     }
     RenderThread* Engine::getRenderThread() const

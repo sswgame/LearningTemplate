@@ -45,7 +45,7 @@ namespace sw::editor
 
     const EditorPanel* EditorWatchUtil::findWatchedPanel()
     {
-        const EditorPanelCollectionSubsystem* pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+        const EditorPanelCollectionSubsystem* pPanels = EditorSubsystem::findInEditorScope<EditorPanelCollectionSubsystem>();
         return pPanels != nullptr ? pPanels->findPanelByID( gv_editorWatchPanel.get() ) : nullptr;
     }
 

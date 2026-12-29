@@ -333,9 +333,9 @@ namespace sw
             return false;
         }
         _photoMode.begin( _director.getPose() );
-        _photoPause = game::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Player );
+        _photoPause = GameInstanceSubsystem::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Player );
         // UI 는 이 컴포넌트가 모른다 — 숨길 레이어는 속성(데이터)이 정하고, 숨기는 일은 레이어 숨김 창구(`IUILayerVisibility`, 구현은 UI 시스템)가 한다. 창구가 없으면(전용 서버) 가릴 화면도 없다.
-        IUILayerVisibility* pLayerVisibility = game::findSubsystem<IUILayerVisibility>();
+        IUILayerVisibility* pLayerVisibility = GameInstanceSubsystem::findSubsystem<IUILayerVisibility>();
         if ( pLayerVisibility != nullptr )
             _photoLayerHide = pLayerVisibility->addLayerHideRequest( _photoHiddenUILayers );
         // 시퀀스 컷 · 킬캠이 화면을 쥔 동안 켜면 멈춘 컷 화면만 보인다 — 주 화면의 카메라면 그 위에 컷 자리를 쥔다. 놓으면 아래 컷이 이어진다.
@@ -545,7 +545,7 @@ namespace sw
         const InputSubsystem* pInput = _bReadInput ? CameraDirectorComponentInternal::findLiveInput( *this ) : nullptr;
         if ( pInput == nullptr )
             return;
-        const GameInputView inputMap( pInput->getInputMap(), game::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력은 조준을 켜지 않는다
+        const GameInputView inputMap( pInput->getInputMap(), GameInstanceSubsystem::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력은 조준을 켜지 않는다
         for ( const CameraContextDef& context : _pCatalog->getContextList() )
         {
             if ( context._action.empty() == false && inputMap.isActionDown( context._action ) )
@@ -582,7 +582,7 @@ namespace sw
         // 포토 모드는 게임이 멈춰도 움직이므로 실제 경과로 돌고, 게임 카메라에는 입력을 주지 않는다.
         if ( _photoMode.isActive() )
         {
-            collectPhotoModeInput( game::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count() );
+            collectPhotoModeInput( GameInstanceSubsystem::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count() );
         }
         else
         {
@@ -612,7 +612,7 @@ namespace sw
         const InputSubsystem* pInput = _bReadInput ? CameraDirectorComponentInternal::findLiveInput( *this ) : nullptr;
         if ( pInput == nullptr )
             return;
-        const GameInputView inputMap( pInput->getInputMap(), game::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력과 모달 아래의 입력은 카메라가 보지 않는다
+        const GameInputView inputMap( pInput->getInputMap(), GameInstanceSubsystem::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력과 모달 아래의 입력은 카메라가 보지 않는다
         if ( _cycleAction.empty() == false && inputMap.wasActionTriggered( _cycleAction ) )
         {
             const hashed_string nextID = activateNextPreset();
@@ -670,7 +670,7 @@ namespace sw
     void CameraDirectorComponent::collectPhotoModeInput( float32 unscaledDeltaTime )
     {
         const bool bPhotoInput = _bReadInput && _photoControls.isStarted();
-        if ( bPhotoInput == false || game::findSubsystem<InputSubsystem>() == nullptr )
+        if ( bPhotoInput == false || GameInstanceSubsystem::findSubsystem<InputSubsystem>() == nullptr )
             return;
         const PhotoModeInput input = _photoControls.read( unscaledDeltaTime );
         // 조절 값은 PROPERTY 가 기준이다 — 에디터에서 바꾼 값이 다음 프레임부터 바로 듣도록 매 프레임 옮긴다.

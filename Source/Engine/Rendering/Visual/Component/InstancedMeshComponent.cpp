@@ -63,7 +63,7 @@ namespace sw
     {
         SceneComponent::onPostLoad();
         // 배치는 게임 스레드에서만 짓는다(머티리얼 캐시 · 프리미티브 레지스트리) — 비동기 씬 로드는 이 함수를 워커에서 부른다(폴리지와 같은 규칙).
-        const TaskSubsystem*     pTaskManager   = engine::findSubsystem<TaskSubsystem>(); // 선택: 작업 시스템 없는 호스트(테스트)는 한 스레드다
+        const TaskSubsystem*     pTaskManager   = engine::EngineScopeUtil::findSubsystem<TaskSubsystem>(); // 선택: 작업 시스템 없는 호스트(테스트)는 한 스레드다
         const GameObjectManager* pManager       = findManager();
         const bool               bOffMainThread = pTaskManager != nullptr && pTaskManager->isMainThread() == false;
         if ( bOffMainThread && pManager != nullptr )
@@ -175,7 +175,7 @@ namespace sw
     {
         releaseBatch();
         const bool bNothingToBatch = _pPrimitiveRegistry == nullptr || _instances.empty();
-        if ( bNothingToBatch || engine::isEveryEngineSubsystemBound() == false )
+        if ( bNothingToBatch || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return;
         // 메시는 워커가 읽는다 — 다 올 때까지 배치 없이 두고 씬 프레임의 도착 단계가 다시 짓는다(언리얼 ISM 도 메시가 스트리밍되기 전에는 그리지 않는다).
         shared_ptr<Mesh>     mesh;
@@ -188,7 +188,7 @@ namespace sw
         if ( arrival == AsyncLoadState::Failed )
             return;
 
-        _materialHandle = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( _materialPath.path() );
+        _materialHandle = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( _materialPath.path() );
         _pBatch         = make_unique<MeshInstanceBatch>( mesh, _materialHandle.get(), shared_ptr<MaterialInstance>{}, static_cast<uint32>( _instances.size() ), ProcessorType::CPU );
         _pBatch->setOwnerComponent( this, _renderFlags );
         _pBatch->setDrawSection( _sectionName );

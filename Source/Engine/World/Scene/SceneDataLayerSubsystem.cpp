@@ -80,7 +80,7 @@ namespace sw
         vector<string> activeList;
         collectActiveLayers( activeList );
         // 새 몫을 건 뒤 앞 몫이 풀린다 — 그대로 켜진 레이어의 태그는 꺼졌다 켜지지 않는다. '.' 이 든 레이어 이름은 태그가 될 수 없다(`AssetTags` 가 오류로 남긴다).
-        _layerTags = engine::getSubsystem<AssetTags>().addAxisValues( AssetTags::kLayerAxis, activeList );
+        _layerTags = engine::EngineScopeUtil::getSubsystem<AssetTags>().addAxisValues( AssetTags::kLayerAxis, activeList );
     }
 
     void SceneDataLayerSubsystem::update( GameSeconds /*deltaTime*/ )

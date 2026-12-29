@@ -42,7 +42,7 @@ namespace sw
     SceneSubLevelSubsystem::~SceneSubLevelSubsystem()
     {
         // 빼거나 씬을 내려 놓은 읽기도 태스크 그룹에 남아 있을 수 있다 — 낸 적이 있으면 기다린다(이미 끝났으면 바로 돌아온다).
-        TaskSubsystem* const pTaskManager = _readTaskGroup.isValid() ? engine::findSubsystem<TaskSubsystem>() : nullptr;
+        TaskSubsystem* const pTaskManager = _readTaskGroup.isValid() ? engine::EngineScopeUtil::findSubsystem<TaskSubsystem>() : nullptr;
         if ( pTaskManager != nullptr )
             pTaskManager->waitTaskGroup( _readTaskGroup, "SceneSubLevelSubsystem" );
     }
@@ -299,7 +299,7 @@ namespace sw
 #endif
         subLevel._pRead                   = sw::make_shared<DocumentRead>();
         TaskArgs             args         = TaskArgs::make( subLevel._pRead, subLevel._name, subLevel._scenePath, subLevel._anchorFileID );
-        TaskSubsystem* const pTaskManager = engine::findSubsystem<TaskSubsystem>();
+        TaskSubsystem* const pTaskManager = engine::EngineScopeUtil::findSubsystem<TaskSubsystem>();
         if ( pTaskManager == nullptr )
         {
             readDocumentJob( args );
@@ -442,7 +442,7 @@ namespace sw
             if ( subLevel._state == SubLevelState::Loading && takeHeldState( subLevel ) == false )
             {
                 if ( bWaitRead && _readTaskGroup.isValid() )
-                    engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _readTaskGroup, "SceneSubLevelSubsystem (wait for document read)" );
+                    engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( _readTaskGroup, "SceneSubLevelSubsystem (wait for document read)" );
                 collectDocument( subLevel );
             }
             if ( subLevel._state == SubLevelState::Queued && subLevel._start == SubLevelBuildStart::WhenRead )

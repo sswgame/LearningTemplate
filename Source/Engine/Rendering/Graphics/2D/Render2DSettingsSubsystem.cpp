@@ -23,7 +23,7 @@ namespace sw
         // 정렬 레이어 표는 엔진 파일에만 있다 - 못 읽으면 대신 쓸 표가 없으므로 기동을 멈춘다(이유는 loadFromAsset 가 남긴다).
         if ( reload() == false )
         {
-            SW_LOG_ERROR_ID( "Render2DSettings.DRenderSettingsCould", "2D render settings '%#' could not be read - stopping startup", engine::getSubsystem<EngineDefaultAssets>()._render2DSettings.get() );
+            SW_LOG_ERROR_ID( "Render2DSettings.DRenderSettingsCould", "2D render settings '%#' could not be read - stopping startup", engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._render2DSettings.get() );
             return SubsystemInitResult::Failed;
         }
         return SubsystemInitResult::Succeeded;
@@ -38,7 +38,7 @@ namespace sw
     bool Render2DSettingsSubsystem::reload()
     {
         Render2DSettings engineSettings;
-        if ( engineSettings.loadFromAsset( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._render2DSettings.get() } ) == false )
+        if ( engineSettings.loadFromAsset( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._render2DSettings.get() } ) == false )
             return false;
         *_settings = std::move( engineSettings );
         return true;

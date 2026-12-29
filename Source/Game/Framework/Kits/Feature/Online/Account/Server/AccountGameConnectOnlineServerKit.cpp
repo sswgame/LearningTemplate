@@ -38,7 +38,7 @@ namespace sw
         {
         public:
             AccountGameConnectOnlineServerKit()
-                : _crypto{ &game::getSubsystem<INetSecurityProvider>() }
+                : _crypto{ &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>() }
                 , _ticketAuthority{}
                 , _pAuthenticator{}
                 , _serverName{}
@@ -77,7 +77,7 @@ namespace sw
                 _pAuthenticator = make_unique<AccountConnectAuthenticator>( &_ticketAuthority, hashed_string( _serverName.c_str() ), admissions );
                 _pAuthenticator->setNow( context._now );
                 // 접속 보안 자리는 엔진의 네트워크 세션이 들고 있다(서비스).
-                NetSessionSubsystem* pNetSession = game::findSubsystem<NetSessionSubsystem>();
+                NetSessionSubsystem* pNetSession = GameInstanceSubsystem::findSubsystem<NetSessionSubsystem>();
                 if ( pNetSession == nullptr )
                 {
                     _pAuthenticator.reset();

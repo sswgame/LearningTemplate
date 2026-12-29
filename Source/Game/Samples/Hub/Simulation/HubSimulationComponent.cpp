@@ -92,7 +92,7 @@ namespace sw
     bool HubSimulationComponent::startServer( INetPeers& peers, NetMessageRouter& router )
     {
         // 서버 링크는 서버 전용 코드다 — 클라이언트 구성에는 공장이 없다. 진행 저장소는 전용 서버의 온라인 조립 저장소다(공장이 찾는다).
-        IHubServerFactory* const pFactory = game::findSubsystem<IHubServerFactory>();
+        IHubServerFactory* const pFactory = GameInstanceSubsystem::findSubsystem<IHubServerFactory>();
         if ( pFactory == nullptr )
         {
             SW_LOG_ERROR_ID( "Hub.ServerCodeMissing", "[Hub] this build has no hub server code (client configuration) - the server role cannot start" );

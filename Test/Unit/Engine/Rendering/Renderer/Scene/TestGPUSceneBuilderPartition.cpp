@@ -391,8 +391,8 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, InstanceFlagChangeIsPayloadOnly )
  */
 SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelSkinPalettePublishMatchesSerial )
 {
-    SW_REQUIRE_TRUE( engine::isEveryEngineSubsystemBound() ); // 거짓이면 `FrameJob` 이 그 자리에서 돌려 합류를 빼도 통과한다
-    SW_REQUIRE_TRUE( engine::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 ); // 워커가 없으면 직렬끼리 견주게 된다
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::isEveryEngineSubsystemBound() ); // 거짓이면 `FrameJob` 이 그 자리에서 돌려 합류를 빼도 통과한다
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 ); // 워커가 없으면 직렬끼리 견주게 된다
 
     constexpr uint32         kSourceCount = 6000u;
     vector<vector<float4x4>> palettes( kSourceCount );

@@ -13,7 +13,7 @@ namespace sw::editor
 {
     bool EditorThemeSubsystem::importChangedTokenFile( const AssetPaths& /*assetPaths*/, string_view relativePath )
     {
-        editor::getSubsystem<EditorThemeSubsystem>().markTokensChanged();
+        editor::EditorSubsystem::getSubsystem<EditorThemeSubsystem>().markTokensChanged();
         SW_LOG_INFO_ID( "EditorThemeSubsystem.ThemeTokensChanged", "Theme tokens changed: %#", string{ relativePath }.c_str() );
         return true;
     }

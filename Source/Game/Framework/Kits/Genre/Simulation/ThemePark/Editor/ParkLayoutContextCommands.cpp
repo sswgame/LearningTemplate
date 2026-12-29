@@ -28,7 +28,7 @@ namespace sw::editor
              */
             static const ParkLayoutPreviewSubsystem* findLoadedPreview()
             {
-                ParkLayoutPreviewSubsystem* pPreview = findSubsystem<ParkLayoutPreviewSubsystem>();
+                ParkLayoutPreviewSubsystem* pPreview = EditorSubsystem::findSubsystem<ParkLayoutPreviewSubsystem>();
                 if ( pPreview == nullptr )
                     return nullptr;
                 (void)pPreview->refresh(); // 결과는 아래 isLoaded 로 본다

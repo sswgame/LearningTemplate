@@ -87,7 +87,7 @@ namespace
             return mesh->setLODs( std::move( levelList ) ) ? mesh : nullptr;
         }
 
-        static float32 getRefineHysteresis() { return MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis; }
+        static float32 getRefineHysteresis() { return MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis; }
 
         /** @brief 정점 12 · 6 · 3 메시를 쓰는 캐릭터 셋입니다. 가까이(허용 0.02), 단계 1 문턱 바로 안쪽(허용 0.1 / (1 + 여유 / 2)), 멀리(허용 0.15 — 단계 1). 지금 단계는 @p currentArray 입니다. */
         static vector<MeshLODSubsystem::SkinBudgetCandidate> makeCandidates( const MeshLODTable& levels, const uint32 ( &currentArray )[3] )
@@ -120,7 +120,7 @@ namespace
 SW_TEST_CASE( MeshLODSystemTest, ProjectedErrorBoundaryPicksLevel )
 {
     using Internal                  = MeshLODSubsystemTestInternal;
-    const MeshLODSettings& settings = MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() );
+    const MeshLODSettings& settings = MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() );
     const LODView          view     = test::LODTestView::make();
     constexpr float32      kDepth   = 30.0f;
     const float3           center{ 0.0f, 0.0f, kDepth - 10.0f };
@@ -178,7 +178,7 @@ SW_TEST_CASE( MeshLODSystemTest, ParallelPickMatchesSerialPickPerComponent )
     lodSystem.setViews( vector<LODView>{ test::LODTestView::make() } );
     // 기대값은 고르기 전에 같은 입력(허용 오차 · 지금 단계)으로 하나씩 구한다.
     const MeshLODTable levels{ *mesh };
-    const float32      refineHysteresis = MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis;
+    const float32      refineHysteresis = MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis;
     vector<uint32>     expectedList;
     for ( const MeshComponent* pMesh : components )
     {
@@ -245,7 +245,7 @@ SW_TEST_CASE( MeshLODSystemTest, DefaultSettingsReadWithoutDiskIO )
     const test::ScopedAssertCapture capture;
     {
         const ScopedDisallowDiskIO forbidden;
-        SW_EXPECT_TRUE( MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._referenceViewHeight >= 1.0f );
+        SW_EXPECT_TRUE( MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._referenceViewHeight >= 1.0f );
     }
     SW_EXPECT_EQUAL( 0u, capture.getCount() );
 }

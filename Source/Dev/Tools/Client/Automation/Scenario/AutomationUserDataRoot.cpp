@@ -65,7 +65,7 @@ namespace sw
             /** @brief 감시 값 `UserData.PlatformFolderChanged` — 사람의 데이터 폴더(활성 게임)가 이 실행의 기동 뒤로 바뀌었으면 1 입니다. 그 폴더를 모르면 값이 없다. */
             [[nodiscard]] static bool tryGetPlatformFolderChanged( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                AutomationUserDataSubsystem* const pIsolation = engine::findSubsystem<AutomationUserDataSubsystem>();
+                AutomationUserDataSubsystem* const pIsolation = engine::EngineScopeUtil::findSubsystem<AutomationUserDataSubsystem>();
                 if ( pIsolation == nullptr || pIsolation->findPlatformFolder().empty() )
                     return false;
                 outValue = pIsolation->pollPlatformFolderChanged() ? 1.0 : 0.0;
@@ -219,7 +219,7 @@ namespace sw
     SubsystemInitResult AutomationUserDataSubsystem::initializeSubsystem()
     {
         using Internal                 = AutomationUserDataRootInternal;
-        const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
+        const CommandLine& commandLine = engine::EngineScopeUtil::getSubsystem<CommandLine>();
         if ( commandLine.isAutomatedRun() == false )
             return SubsystemInitResult::Succeeded; // 사람의 실행은 사람의 폴더를 쓴다
         _platformFolder                = UserDataPath::findPlatformDataFolder( GameSelection::getName() );
@@ -261,7 +261,7 @@ namespace sw
     {
         SW_LOG_ERROR_ID( "AutomationUserData.RootRejected", "[Automation] %#", error );
         // 시작할 수 없는 자동화 실행 — 초기화 실패(17)가 아니라 로드 오류(11)로 끝낸다(`App::getInitFailureExitCode`)
-        engine::getSubsystem<QuitRequestSubsystem>().request( ProcessExitCode::LoadError );
+        engine::EngineScopeUtil::getSubsystem<QuitRequestSubsystem>().request( ProcessExitCode::LoadError );
         return SubsystemInitResult::Failed;
     }
 } // namespace sw

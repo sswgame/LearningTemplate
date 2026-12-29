@@ -181,7 +181,7 @@ namespace sw
                 const expected<string, DevCommandFailure> scenePath = DevCommandRegistrySubsystem::readAssetArgument( arguments[0] );
                 if ( scenePath.has_value() == false )
                     return DevCommandFailure::make( scenePath.error() );
-                SceneSubsystem* pManager = &engine::getSubsystem<SceneSubsystem>();
+                SceneSubsystem* pManager = &engine::EngineScopeUtil::getSubsystem<SceneSubsystem>();
                 if ( pManager->startLoadLeakCheck( *scenePath, static_cast<uint32>( measuredRounds ) ) == false )
                     return DevCommandFailure::make( "could not start (see the log)" );
                 return DevCommandReply::ok( "scene leak probe started - the verdict goes to the log when the rounds finish" );
@@ -196,17 +196,17 @@ namespace sw
                     // 범위 밖 배율은 `set` 이 말없이 자르므로 여기서 사용법으로 거절한다
                     if ( DevCommandRegistrySubsystem::readFloatArgument( arguments[0], GameTimeScaleSubsystem::kMinScale, GameTimeScaleSubsystem::kMaxScale, scale ) == false )
                         return DevCommandFailure::invalidArguments();
-                    engine::getSubsystem<GameTimeScaleSubsystem>().set( scale );
+                    engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().set( scale );
                 }
                 // 정한 배율을 답한다 — 정지 요청(정지 메뉴 · 로딩 화면)이 걸려 있으면 실효 배율은 0 이라 그것을 덧붙인다.
-                const GameTimeScaleSubsystem& timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
+                const GameTimeScaleSubsystem& timeScale = engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>();
                 return DevCommandReply::okFormat( "time scale = %#%#", timeScale.getSetting(), timeScale.isPaused() ? " (paused)" : "" );
             }
 
             /** @brief 감시 값 `Time.ScaleSetting` — `timescale` 이 정한 배율입니다(정지 요청은 `Time.Paused` 가 따로 본다). */
             [[nodiscard]] static bool tryGetTimeScaleSetting( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const GameTimeScaleSubsystem* const pTimeScale = engine::findSubsystem<GameTimeScaleSubsystem>();
+                const GameTimeScaleSubsystem* const pTimeScale = engine::EngineScopeUtil::findSubsystem<GameTimeScaleSubsystem>();
                 if ( pTimeScale == nullptr )
                     return false;
                 outValue = static_cast<float64>( pTimeScale->getSetting() );

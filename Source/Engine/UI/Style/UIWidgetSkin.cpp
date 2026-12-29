@@ -254,7 +254,7 @@ namespace sw
 
     SubsystemInitResult UIWidgetSkinSubsystem::initializeSubsystem()
     {
-        _assetCacheRegistration    = engine::getSubsystem<AssetManager>().registerAssetCache( &_cache, AssetCacheRegistrationUtil::getReloadFunction<UITextAssetCache>() );
+        _assetCacheRegistration    = engine::EngineScopeUtil::getSubsystem<AssetManager>().registerAssetCache( &_cache, AssetCacheRegistrationUtil::getReloadFunction<UITextAssetCache>() );
         _sheetReloadedSubscription = _cache.onReloaded().add( SW_DELEGATE_METHOD( UIAssetReloadedDelegate, &UIWidgetSkinSubsystem::onSheetReloaded, this ) );
         // 위젯은 겉모습 수치를 들지 않는다 — 시트가 없거나 칸이 빠지면 대신 쓸 값이 없으므로 기동을 멈춘다.
         return applySheet() ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
@@ -290,7 +290,7 @@ namespace sw
 
     bool UIWidgetSkinSubsystem::applySheet()
     {
-        const string_view                sheetPath = engine::getSubsystem<EngineDefaultAssets>()._uiWidgetSkin.get();
+        const string_view                sheetPath = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._uiWidgetSkin.get();
         expected<shared_ptr<const void>> skin      = _cache.loadAsset( sheetPath, AssetTagSet{} );
         if ( skin.has_value() == false )
         {

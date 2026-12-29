@@ -74,7 +74,7 @@ namespace sw
          */
         const PackManager* findPackManager()
         {
-            return engine::findSubsystem<PackManager>();
+            return engine::EngineScopeUtil::findSubsystem<PackManager>();
         }
 
         /** @brief 낱개 파일을 읽어도 되는지입니다. 팩 매니저의 콘텐츠 정책이 정하고, 엔진 밖이면 빌드 기본값이다(배포 구성은 금지). */
@@ -105,7 +105,7 @@ namespace sw
          */
         string_view remapForRead( string_view relativePath, string& storage )
         {
-            const AssetReadRemapHook* const pHook = engine::findSubsystem<AssetReadRemapHook>();
+            const AssetReadRemapHook* const pHook = engine::EngineScopeUtil::findSubsystem<AssetReadRemapHook>();
             string                          remapped;
             const bool                      bRemapActive = pHook != nullptr && CookJob::isInsideJob() == false;
             if ( bRemapActive && pHook->tryResolve( relativePath, remapped ) )
@@ -136,7 +136,7 @@ namespace sw
             string            remappedPath;
             const string_view relativePath = remapForRead( requestedPath, remappedPath );
             // 이 호스트가 읽지 않는 에셋 종류(전용 서버의 텍스처 · 셰이더 바이너리 · 오디오)는 없는 것으로 친다 — 서버 팩에는 들어 있지도 않다.
-            if ( engine::getSubsystem<AssetPaths>().isExcludedForHost( relativePath ) )
+            if ( engine::EngineScopeUtil::getSubsystem<AssetPaths>().isExcludedForHost( relativePath ) )
                 return false;
             if ( PathUtil::hasParentComponent( relativePath ) )
             {
@@ -146,7 +146,7 @@ namespace sw
 
             // 1. 낱개 경로는 여기서 한 번만 푼다.
             const PackManager* pPackManager = findPackManager();
-            const bool         bDiskDomain  = engine::getSubsystem<AssetPaths>().isMountedDiskDomainID( relativePath );
+            const bool         bDiskDomain  = engine::EngineScopeUtil::getSubsystem<AssetPaths>().isMountedDiskDomainID( relativePath );
             if ( isLooseFileAllowed( pPackManager ) || bDiskDomain )
             {
                 // 0. 패치 팩(모드의 덮어쓰기)은 낱개 파일 위에 선다(`PackManager::hasPatchFile`) — 팩만 읽는 구성은 아래 2 의 우선순위가 이미 그렇다.
@@ -156,9 +156,9 @@ namespace sw
                     if ( pPackManager->hasPatchFile( patchedKey ) && readFromPack( *pPackManager, patchedKey, pOutOrigin ) )
                         return true;
                 }
-                const optional<DiskPath> looseFile     = engine::getSubsystem<AssetPaths>().findLooseFile( relativePath );
+                const optional<DiskPath> looseFile     = engine::EngineScopeUtil::getSubsystem<AssetPaths>().findLooseFile( relativePath );
                 const bool               bHasLoosePath = looseFile.has_value() && looseFile->empty() == false;
-                if ( bHasLoosePath && engine::getSubsystem<AssetPaths>().getFileSource().isFile( *looseFile ) )
+                if ( bHasLoosePath && engine::EngineScopeUtil::getSubsystem<AssetPaths>().getFileSource().isFile( *looseFile ) )
                 {
                     if ( pOutOrigin != nullptr )
                         *pOutOrigin = AssetReadOrigin::makeLooseFile( *looseFile );
@@ -192,7 +192,7 @@ namespace sw
         const bool        bRead = readAssetCommon(
             relativePath, pOutOrigin,
             [&bytes]( const DiskPath& absPath )
-        { return engine::getSubsystem<AssetPaths>().getFileSource().readFile( absPath, ByteRange::whole(), bytes ); },
+        { return engine::EngineScopeUtil::getSubsystem<AssetPaths>().getFileSource().readFile( absPath, ByteRange::whole(), bytes ); },
             [&bytes]( const PackManager& packManager, string_view key, AssetReadOrigin* pOutPackOrigin )
         { return packManager.readFile( key, ByteRange::whole(), bytes, pOutPackOrigin ); } );
         // 쿠킹 작업 안의 읽기는 그 작업의 입력이다. 쿠킹 세션 안인데 작업 밖이면 기록이 빠지므로 읽기가 실패한다(`CookJob`).
@@ -241,7 +241,7 @@ namespace sw
         const bool bRead = readAssetCommon(
             id.view(), nullptr,
             [&outBytes, range]( const DiskPath& absPath )
-        { return engine::getSubsystem<AssetPaths>().getFileSource().readFile( absPath, range, outBytes ); },
+        { return engine::EngineScopeUtil::getSubsystem<AssetPaths>().getFileSource().readFile( absPath, range, outBytes ); },
             [&outBytes, range]( const PackManager& packManager, string_view key, AssetReadOrigin* )
         { return packManager.readFile( key, range, outBytes ); } );
         if ( bRead == false )
@@ -283,7 +283,7 @@ namespace sw
     AsyncReadHandle AssetIO::readBinaryAssetAsync( const AssetID& id, ByteRange range, Priority priority, const AssetReadCompleteDelegate& onComplete )
     {
         const string_view     relativePath = id.view();
-        AsyncFileIOSubsystem& io           = engine::getSubsystem<AsyncFileIOSubsystem>();
+        AsyncFileIOSubsystem& io           = engine::EngineScopeUtil::getSubsystem<AsyncFileIOSubsystem>();
         AsyncReadHandle       handle;
         // 완료가 다른 스레드에서 오므로 쿠킹 작업의 입력으로 기록할 수 없다 — 쿠킹 중이면 걸지 않는다.
         if ( CookJob::allowAsyncRead( id ) == false )
@@ -295,8 +295,8 @@ namespace sw
             [&io, &handle, range, priority, &onComplete]( const DiskPath& absPath )
         {
             // 받은 완료(델리게이트 64 B)는 캡처에 담지 못해 요청과 같이 사는 공유 칸에 둔다(요청마다 한 번, 요청이 이미 할당한다).
-            handle = engine::getSubsystem<AssetPaths>().getFileSource().readAsync( io, absPath, range, priority,
-                                                                                   SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [pOnComplete = make_shared<const AssetReadCompleteDelegate>( onComplete )]( AsyncReadResult& result )
+            handle = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getFileSource().readAsync( io, absPath, range, priority,
+                                                                                                    SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [pOnComplete = make_shared<const AssetReadCompleteDelegate>( onComplete )]( AsyncReadResult& result )
             {
                 if ( pOnComplete->isBound() )
                     ( *pOnComplete )( result.hasSucceeded(), result._bytes );
@@ -319,7 +319,7 @@ namespace sw
             id.view(), nullptr,
             [&size]( const DiskPath& absPath )
         {
-            const AsyncFileHandle file = engine::getSubsystem<AssetPaths>().getFileSource().open( absPath );
+            const AsyncFileHandle file = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getFileSource().open( absPath );
             if ( file.isValid() == false )
                 return false;
             size = file.getSize();
@@ -343,7 +343,7 @@ namespace sw
             [&contentHash]( const DiskPath& absPath )
         {
             // 도장이 그대로면 파일을 열지 않는다. 캐시가 없는 호스트와 디스크가 아닌 파일 원천(캐시가 그 경로를 열지 못한다)은 바이트를 읽어 센다.
-            ContentHashCacheSubsystem* const pHashCache = engine::findSubsystem<ContentHashCacheSubsystem>();
+            ContentHashCacheSubsystem* const pHashCache = engine::EngineScopeUtil::findSubsystem<ContentHashCacheSubsystem>();
             if ( pHashCache != nullptr )
             {
                 const expected<uint64> cachedHash = pHashCache->loadFileHash( absPath );
@@ -354,7 +354,7 @@ namespace sw
                 }
             }
             vector<uint8> bytes;
-            if ( engine::getSubsystem<AssetPaths>().getFileSource().readFile( absPath, ByteRange::whole(), bytes ) == false )
+            if ( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getFileSource().readFile( absPath, ByteRange::whole(), bytes ) == false )
                 return false;
             contentHash = ContentHash::computeBytesHash( bytes );
             return true;
@@ -404,15 +404,15 @@ namespace sw
         vector<string>     candidates;
         bool               bFolderFound = false;
         const PackManager* pPackManager = findPackManager();
-        if ( isLooseFileAllowed( pPackManager ) || engine::getSubsystem<AssetPaths>().isMountedDiskDomainID( folder ) )
+        if ( isLooseFileAllowed( pPackManager ) || engine::EngineScopeUtil::getSubsystem<AssetPaths>().isMountedDiskDomainID( folder ) )
         {
             // 검색 순서의 모든 도메인 폴더를 합친다 — 팩 나열과 같은 합집합(같은 이름은 아래 정렬에서 앞선 표기가 남는다).
             vector<DiskPath> diskFolders;
-            engine::getSubsystem<AssetPaths>().collectLooseFolders( folder, diskFolders );
+            engine::EngineScopeUtil::getSubsystem<AssetPaths>().collectLooseFolders( folder, diskFolders );
             for ( const DiskPath& diskFolder : diskFolders )
             {
                 vector<DiskPath> diskFiles;
-                if ( engine::getSubsystem<AssetPaths>().getFileSource().collectFiles( diskFolder, diskFiles ) == false )
+                if ( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getFileSource().collectFiles( diskFolder, diskFiles ) == false )
                 {
                     SW_LOG_ERROR_ID( "AssetIO.CannotListAssetFolder2", "Cannot list the asset folder '%#' (%#)", folder, diskFolder.str() );
                     return AssetFolderListing::Failed;
@@ -436,7 +436,7 @@ namespace sw
         keyedList.reserve( candidates.size() );
         for ( string& path : candidates )
         {
-            const bool bSkip = ( extension.empty() == false && StringUtil::endsWith( path, extension, TextCase::IgnoreCase ) == false ) || engine::getSubsystem<AssetPaths>().isExcludedForHost( path );
+            const bool bSkip = ( extension.empty() == false && StringUtil::endsWith( path, extension, TextCase::IgnoreCase ) == false ) || engine::EngineScopeUtil::getSubsystem<AssetPaths>().isExcludedForHost( path );
             if ( bSkip == false )
                 keyedList.emplace_back( AssetIDKey( path ), std::move( path ) );
         }

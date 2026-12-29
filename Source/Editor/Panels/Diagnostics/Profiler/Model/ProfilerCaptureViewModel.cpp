@@ -145,6 +145,6 @@ namespace sw::editor
 
     FrameProfilerSubsystem& ProfilerCaptureViewModel::getFrameProfiler()
     {
-        return editor::getSubsystem<FrameProfilerSubsystem>(); // 필수 서비스: 없으면 버그
+        return editor::EditorSubsystem::getSubsystem<FrameProfilerSubsystem>(); // 필수 서비스: 없으면 버그
     }
 } // namespace sw::editor

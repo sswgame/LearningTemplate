@@ -247,7 +247,7 @@
         "Source/Engine/Platform/Window/Android/AndroidWindow.cpp|s_pApp": "android_main · 네이티브 앱 콜백은 문맥 없이 불린다 — 프로세스에 하나인 앱 · 창 포인터다.",
         "Source/Engine/Platform/Window/Android/AndroidWindow.cpp|s_pWindow": "android_main · 네이티브 앱 콜백은 문맥 없이 불린다 — 프로세스에 하나인 앱 · 창 포인터다.",
         "Source/Game/Framework/Client/Flow/GameInstanceClientHook.cpp|s_gameInstanceClient": "정적 등록 항목 — 칸이 없는(상태 없는) 구현 객체다. 정적 등록 틀(RegistrationSlot · RegistrationList 등록자)이 이 객체를 가리키고 이미지와 수명이 같다(언리얼 compiled-in 등록 항목 자리).",
-        "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.cpp|s_gameSubsystemState": "게임 서비스 찾기의 뿌리 — game::findSubsystem 이 범위를 찾는 자리 자체다(엔진 쪽 s_pLinkedRegistrationList 와 같은 자리). GameFramework.dll 정적이라 게임 · 키트 이미지보다 오래 산다.",
+        "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.cpp|s_gameSubsystemState": "게임 서비스 찾기의 뿌리 — GameInstanceSubsystem::findSubsystem 이 범위를 찾는 자리 자체다(엔진 쪽 s_pLinkedRegistrationList 와 같은 자리). GameFramework.dll 정적이라 게임 · 키트 이미지보다 오래 산다.",
         "Source/Dev/Game/SnapshotFaultLaunchHook.cpp|s_snapshotFaultLaunchHook": "정적 등록 항목 — 칸이 없는(상태 없는) 구현 객체다. 정적 등록 틀(RegistrationSlot 등록자)이 이 객체를 가리키고 이미지와 수명이 같다(GameSettingsLaunchOverride 와 같은 자리, 언리얼 compiled-in 등록 항목).",
         "Source/Dev/Engine/World/Environment/Water/WaterSurfaceBuilder.cpp|s_waterSurfacePreview": "정적 등록 항목 — 칸이 없는(상태 없는) 수면 미리보기 구현 객체다. 정적 등록 틀(RegistrationSlot 등록자)이 이 객체를 가리키고 이미지와 수명이 같다(s_splineRoadPreview 와 같은 자리).",
         "Source/Dev/Game/World/Spline/SplineRoadBuilder.cpp|s_splineRoadPreview": "정적 등록 항목 — 칸이 없는(상태 없는) 미리보기 구현 객체다. 길마다의 상태는 길 컴포넌트가 든다(SplineRoadPreviewState). 정적 등록 틀(RegistrationSlot 등록자)이 이 객체를 가리키고 이미지와 수명이 같다(GameSettingsLaunchOverride 와 같은 자리).",
@@ -364,7 +364,7 @@
         "Source/Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h|s_recordType": "정적 등록자 — 코덱을 쓰는 레코드 형식을 배치 대조 목록(DurableRecordTypeList.h)에 올린다. 담는 것은 함수 서명 이름 상수와 TypeInfo 를 돌려주는 람다뿐이고, 람다는 대조할 때 부르므로 정적 초기화 차례에 다른 TU 를 읽지 않는다."
     },
     "_staticAccessors": {
-        "Source/Foundation/Reflection/TypeRegistry.h|TypeRegistry::findBound": "엔진이 묶은 서브시스템 칸을 읽는다. `getEnumName( value )` · `T::StaticType()` · `TypeInfo::getParentType` 은 값과 형식만 받아 문맥 인자가 없고, Foundation 은 위층의 engine::findSubsystem 을 부를 수 없다(layers). 엔진이 서기 전에는 비어 있어 nullptr 로 답한다. private 이라 반사 형식(friend)만 부른다.",
+        "Source/Foundation/Reflection/TypeRegistry.h|TypeRegistry::findBound": "엔진이 묶은 서브시스템 칸을 읽는다. `getEnumName( value )` · `T::StaticType()` · `TypeInfo::getParentType` 은 값과 형식만 받아 문맥 인자가 없고, Foundation 은 위층의 engine::EngineScopeUtil::findSubsystem 을 부를 수 없다(layers). 엔진이 서기 전에는 비어 있어 nullptr 로 답한다. private 이라 반사 형식(friend)만 부른다.",
         "Source/Core/File/FileSession.h|FileSession::get": "프로세스 바닥이다. `FileUtil` 의 원자적 쓰기(정적 함수, 문맥 인자 없음)가 임시 파일을 기록하고, 로거 · 도구처럼 엔진 범위가 서기 전과 정적 소멸 중에도 쓴다. 저장소는 Process.cpp 의 s_session 이다.",
         "Source/Core/File/ProcessRoots.h|ProcessRoots::get": "실행 파일 위치로 한 번 정하고 바뀌지 않는 경로 묶음이다. `FileSession::getDefaultRoot` · 로그 파일 · `DynamicLibrary` · Android 진입점이 엔진 범위가 서기 전에 읽는다(언리얼 FPaths 자리)."
     },

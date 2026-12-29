@@ -105,7 +105,7 @@ namespace sw::editor
                         case kPhaseWaitListing:
                         {
                             // 원본 임포트가 도는 동안의 지우기는 거절된다(`DeleteRefusedImportBusy`) — 시작 때 걸린 임포트가 끝난 뒤에 지운다.
-                            const bool bImportBusy = editor::getSubsystem<AssetHotReloadSubsystem>().isImportBusy();
+                            const bool bImportBusy = editor::EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>().isImportBusy();
                             const bool bListed     = pPanel->getEntryCount() == 1 && pPanel->isFolderRefreshPending() == false;
                             if ( bListed == false || bImportBusy )
                             {
@@ -176,8 +176,8 @@ namespace sw::editor
             /** @brief 콘텐츠 브라우저를 열고 그 탭이 보이게 합니다. 도킹 탭이 가려져 있으면 그리기가 실행되지 않습니다. */
             static ContentBrowserPanel* findVisibleContentBrowser( test::TestStepContext& context )
             {
-                (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kContentBrowserPanelID, true );
-                ContentBrowserPanel* pPanel = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<ContentBrowserPanel>();
+                (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kContentBrowserPanelID, true );
+                ContentBrowserPanel* pPanel = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<ContentBrowserPanel>();
                 if ( context.expect( pPanel != nullptr, "no content browser panel" ) == false )
                     return nullptr;
                 ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( kContentBrowserPanelTitle ).c_str() );
@@ -215,7 +215,7 @@ namespace sw::editor
                     }
 
                     // 변경 번호가 바뀌면 패널이 캐시를 비우므로 처음부터 다시 측정한다.
-                    const uint64 contentSerial = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
+                    const uint64 contentSerial = editor::EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
                     if ( stepIndex == 0 || contentSerial != testState._contentSerial )
                     {
                         testState._contentSerial  = contentSerial;
@@ -232,14 +232,14 @@ namespace sw::editor
                             if ( phaseStepCount < kStabilityStepCount )
                                 return test::TestStep::Continue;
                             pPanel->clearFolderTreeCache();
-                            testState._scanCountAtStart = editor::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().get();
+                            testState._scanCountAtStart = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().get();
                             testState._phase            = kPhaseWarmUp;
                             testState._phaseStartStep   = stepIndex;
                             return test::TestStep::WaitStable;
                         }
                         case kPhaseWarmUp:
                         {
-                            testState._scanCountAfterWarmUp = editor::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().get();
+                            testState._scanCountAfterWarmUp = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().get();
                             if ( context.expect( testState._scanCountAfterWarmUp > testState._scanCountAtStart, "the content browser folder tree was not drawn" ) == false )
                                 return test::TestStep::Done;
                             testState._phase          = kPhaseSteady;
@@ -250,7 +250,7 @@ namespace sw::editor
                         {
                             if ( phaseStepCount < kSteadyStepCount )
                                 return test::TestStep::Continue;
-                            (void)context.expect( editor::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().get() == testState._scanCountAfterWarmUp,
+                            (void)context.expect( editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().get() == testState._scanCountAfterWarmUp,
                                                   "the folder tree read the disk again on later frames" );
                             return test::TestStep::Done;
                         }
@@ -278,7 +278,7 @@ namespace sw::editor
                     // 루트 목록은 패널을 그릴 때 다시 짓는다 — 케이스 순서가 섞여 앞 케이스가 루트를 무효로 만든 직후일 수 있으니 그리기가 안정된 뒤 본다.
                     if ( context.getStepIndex() == 0 )
                         return test::TestStep::WaitStable;
-                    const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
+                    const string& packRoot = editor::EditorSubsystem::getSubsystem<const GameConfig>()._packRoot.get();
                     (void)context.expect( pPanel->hasRoot( packRoot ), "the active game pack is not a content root" );
                     // 게임 루트는 활성 게임이 싣는 팩(허브 + 미니게임 팩, `ContentPackList`)이고 공용 팩은 세지 않는다. 다른 게임의 팩이 끼면 수가 늘어난다.
                     uint32 gamePackCount = 0;

@@ -348,12 +348,12 @@ namespace sw
 
     void StateHashHistorySubsystem::recordActiveScene( uint64 tick )
     {
-        if ( isRecording() == false || engine::isEveryEngineSubsystemBound() == false )
+        if ( isRecording() == false || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return;
         StateHashSample latest;
         if ( tryGetLatest( latest ) && latest._tick == tick )
             return;
-        const Scene* pScene = engine::getSubsystem<SceneSubsystem>().getActiveScene();
+        const Scene* pScene = engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().getActiveScene();
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
         GameObjectHash::collectObjects( SceneIterationKey{}, *pScene->getObjectManager(), _gameObjects );

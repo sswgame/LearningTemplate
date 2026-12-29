@@ -23,7 +23,7 @@ namespace sw::editor
 {
     /**
      * @class CharacterEditorStoreSubsystem
-     * @brief 에디터 범위 서브시스템입니다(`editor::findSubsystem<CharacterEditorStoreSubsystem>()`). UI 스레드에서만 쓴다.
+     * @brief 에디터 범위 서브시스템입니다(`editor::EditorSubsystem::findSubsystem<CharacterEditorStoreSubsystem>()`). UI 스레드에서만 쓴다.
      */
     class CharacterEditorStoreSubsystem final : public EditorSubsystem
     {

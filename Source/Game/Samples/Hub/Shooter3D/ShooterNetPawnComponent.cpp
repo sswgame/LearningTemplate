@@ -75,7 +75,7 @@ namespace sw
              */
             static bool applyRoomRules( GameObjectManager& manager, uint64 accountID, bool bCustomRoom )
             {
-                const IMatchBackfillSink* const pBackfill = findOptionalKit<IMatchBackfillSink>( game::findSubsystem<IServerKitLocator>() );
+                const IMatchBackfillSink* const pBackfill = findOptionalKit<IMatchBackfillSink>( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
                 if ( pBackfill == nullptr )
                     return bCustomRoom;
                 const optional<vector<LobbySetting>> settings = pBackfill->findMatchSettings( static_cast<AccountID>( accountID ) );
@@ -103,7 +103,7 @@ namespace sw
              */
             static void reportPlayerLeft( uint64 accountID )
             {
-                IMatchBackfillSink* const pBackfill = findOptionalKit<IMatchBackfillSink>( game::findSubsystem<IServerKitLocator>() );
+                IMatchBackfillSink* const pBackfill = findOptionalKit<IMatchBackfillSink>( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
                 if ( pBackfill == nullptr )
                     return;
                 const MatchmakingServiceResult result = pBackfill->submitPlayerLeft( static_cast<AccountID>( accountID ), DeterministicRunUtil::nowUnixMilliseconds() );
@@ -344,7 +344,7 @@ namespace sw
             _bSeatsReported = SW_TRUE;
             reportSeatCapacity();
             openSessionKick( *pLink->_pPeers, *pLink->_pRouter );
-            if ( IServerKitLocator* const pLocator = game::findSubsystem<IServerKitLocator>() )
+            if ( IServerKitLocator* const pLocator = GameInstanceSubsystem::findSubsystem<IServerKitLocator>() )
                 _matchSave._withdrawSubscription = pLocator->subscribeBeforeWithdraw( SW_DELEGATE_METHOD( Delegate<void()>, &ShooterNetPawnComponent::saveMatchBeforeWithdraw, this ) );
         }
         // 월드의 서버 시계가 지난 이 컴포넌트의 틱을 차례로 돈다 — 번호를 따로 세지 않는다(시계가 한 프레임에 흐르는 상한을 갖는다).
@@ -364,7 +364,7 @@ namespace sw
 
     bool ShooterNetPawnComponent::loadMatchState()
     {
-        IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>( game::findSubsystem<IServerKitLocator>() );
+        IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
         if ( pStore == nullptr || _matchSave._bLoaded == SW_TRUE )
             return true;
         vector<uint8> bytes;
@@ -379,7 +379,7 @@ namespace sw
     void ShooterNetPawnComponent::takeMatchRestore( ServerPawn& pawn, uint64 accountID )
     {
         pawn._restore.reset();
-        IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>( game::findSubsystem<IServerKitLocator>() );
+        IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
         if ( pStore == nullptr || accountID == 0 )
             return;
         vector<ShooterMatchPlayerSlot>& seats = _matchSave._pending._seats;
@@ -399,7 +399,7 @@ namespace sw
 
     void ShooterNetPawnComponent::updateMatchSave( const GameObjectManager& manager )
     {
-        const IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>( game::findSubsystem<IServerKitLocator>() );
+        const IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
         if ( pStore == nullptr )
             return;
         const float32 seconds       = pStore->getSaveInterval().toSecondsFloat32();
@@ -414,7 +414,7 @@ namespace sw
 
     void ShooterNetPawnComponent::saveMatchState( const GameObjectManager& manager, optional<uint64> leftMatchID )
     {
-        IMatchStateStore* const pStore    = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>( game::findSubsystem<IServerKitLocator>() );
+        IMatchStateStore* const pStore    = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
         const bool              bWritable = pStore != nullptr && _matchSave._bLoaded == SW_TRUE;
         const bool              bNobody   = hasConnectedPlayer() == false && leftMatchID.has_value() == false;
         if ( bWritable == false || bNobody )
@@ -467,7 +467,7 @@ namespace sw
     void ShooterNetPawnComponent::saveMatchBeforeWithdraw()
     {
         const GameObjectManager* const pManager = getOwner().getManager();
-        IMatchStateStore* const        pStore   = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>( game::findSubsystem<IServerKitLocator>() );
+        IMatchStateStore* const        pStore   = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
         if ( pManager == nullptr || pStore == nullptr )
             return;
         saveMatchState( *pManager );
@@ -519,7 +519,7 @@ namespace sw
             return;
         // 주체는 접속 티켓이 정한 계정이며 클라이언트가 보낸 값이 아니다. 매칭이 배정한 서버에서는 주체 없는 연결(티켓 없이 들어온 것)에 몸을 맡기지 않는다 —
         // 세션 역할만 보면 티켓을 요구하지 않는 설정의 매치 서버가 아무 연결에나 배정받은 사람의 몸을 넘긴다. 매칭 없는 서버(개발 접속 · 한 프로세스 재생)는 붙은 차례다.
-        const bool bAccountRequired = ShooterNetPawnComponentInternal::findOptionalKit<IMatchBackfillSink>( game::findSubsystem<IServerKitLocator>() ) != nullptr;
+        const bool bAccountRequired = ShooterNetPawnComponentInternal::findOptionalKit<IMatchBackfillSink>( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() ) != nullptr;
         bool       bArenaEmpty      = VectorUtil::findIf( _serverPawns, []( const ServerPawn& pawn )
         { return pawn._connectionID >= 0; } ) == nullptr;
         _connectionScratchList.clear();
@@ -774,7 +774,7 @@ namespace sw
             reportMatchScore( pawn, *pPlayer, accountID );
         if ( accountID != 0 )
             ShooterNetPawnComponentInternal::reportPlayerLeft( accountID );
-        const IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>( game::findSubsystem<IServerKitLocator>() );
+        const IMatchStateStore* const pStore = ShooterNetPawnComponentInternal::findOptionalKit<IMatchStateStore>( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
         if ( pStore != nullptr && accountID != 0 )
             saveMatchState( manager, pStore->findMatchID( static_cast<AccountID>( accountID ) ) ); // 나간 사람을 뺀 상태
         if ( seatIndex != 0 )
@@ -1067,7 +1067,7 @@ namespace sw
 
     void ShooterNetPawnComponent::reportMatchScore( ServerPawn& pawn, const ShooterPlayerComponent& player, uint64 accountID )
     {
-        const MinigameSubsystem* const  pFlow      = game::findSubsystem<MinigameSubsystem>();
+        const MinigameSubsystem* const  pFlow      = GameInstanceSubsystem::findSubsystem<MinigameSubsystem>();
         const MinigameDef* const        pActive    = pFlow != nullptr ? pFlow->findActiveDefinition() : nullptr;
         GameObjectManager* const        pManager   = getOwner().getMutableManager();
         ShooterGameModeComponent* const pGameMode  = pManager != nullptr ? player.findMutableGameMode<ShooterGameModeComponent>( *pManager ) : nullptr;
@@ -1087,7 +1087,7 @@ namespace sw
             SW_LOG_INFO_ID( "Shooter.MatchScoreUnranked", "[Shooter] match score of account %# is not ranked - the room changed the rules", accountID );
             return;
         }
-        ILeaderboardScoreSink* const pSender = ShooterNetPawnComponentInternal::findOptionalKit<ILeaderboardScoreSink>( game::findSubsystem<IServerKitLocator>() );
+        ILeaderboardScoreSink* const pSender = ShooterNetPawnComponentInternal::findOptionalKit<ILeaderboardScoreSink>( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
         if ( pSender == nullptr )
         {
             SW_LOG_ERROR_ID( "Shooter.MatchScoreNoLeaderboard", "[Shooter] the match score %# for the board '%#' is lost - the server config lists no leaderboard kit", *score, pActive->_matchBoard.c_str() );
@@ -1115,7 +1115,7 @@ namespace sw
 
     bool ShooterNetPawnComponent::isMatchServer() const
     {
-        const MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
+        const MinigameSubsystem* const pFlow = GameInstanceSubsystem::findSubsystem<MinigameSubsystem>();
         return _session.isServer() && pFlow != nullptr && pFlow->findMatchScore().has_value();
     }
 
@@ -1123,7 +1123,7 @@ namespace sw
     {
         if ( isMatchServer() )
             return true; // 매치 인스턴스의 사람끼리 피해는 모드 규칙이 정한다(채널은 상시 구역의 규칙이다)
-        const IChannelRules* const pRules = ShooterNetPawnComponentInternal::findOptionalKit<IChannelRules>( game::findSubsystem<IServerKitLocator>() );
+        const IChannelRules* const pRules = ShooterNetPawnComponentInternal::findOptionalKit<IChannelRules>( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
         if ( pRules == nullptr )
             return true; // 디렉터리 키트 없는 서버(개발 접속 · 한 프로세스 재생)는 채널이 없다
         const ServerPawn* const pAttacker  = VectorUtil::findBy<&ServerPawn::_object>( _serverPawns, attacker.getHandle() );
@@ -1134,14 +1134,14 @@ namespace sw
 
     void ShooterNetPawnComponent::reportSeatCapacity()
     {
-        IMatchBackfillSink* const pSender = ShooterNetPawnComponentInternal::findOptionalKit<IMatchBackfillSink>( game::findSubsystem<IServerKitLocator>() );
+        IMatchBackfillSink* const pSender = ShooterNetPawnComponentInternal::findOptionalKit<IMatchBackfillSink>( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
         if ( pSender != nullptr )
             pSender->setPlayerCapacity( static_cast<int32>( _serverPawns.size() ) ); // 관전 · 공동 조종이 없다 — 자리 수가 정원이다
     }
 
     void ShooterNetPawnComponent::openSessionKick( INetPeers& peers, NetMessageRouter& router )
     {
-        const GameSettings* const pSettings = game::findSubsystem<GameSettings>();
+        const GameSettings* const pSettings = GameInstanceSubsystem::findSubsystem<GameSettings>();
         if ( pSettings == nullptr || _sessionKick.open( peers, router, pSettings->_minSessionKickVote, pSettings->_maxSessionKickBan ) == false )
             return;
         _sessionKick.setOwnerCheck( SW_DELEGATE_METHOD( Delegate<bool( AccountID, AccountID )>, &ShooterNetPawnComponent::isSessionOwner, this ) );
@@ -1149,7 +1149,7 @@ namespace sw
 
     bool ShooterNetPawnComponent::isSessionOwner( AccountID callerID, AccountID targetID ) const
     {
-        const IMatchBackfillSink* const pSink = ShooterNetPawnComponentInternal::findOptionalKit<IMatchBackfillSink>( game::findSubsystem<IServerKitLocator>() );
+        const IMatchBackfillSink* const pSink = ShooterNetPawnComponentInternal::findOptionalKit<IMatchBackfillSink>( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
         return pSink != nullptr && pSink->isMatchOwner( callerID, targetID );
     }
 

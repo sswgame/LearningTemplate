@@ -54,7 +54,7 @@ namespace sw
         }
         // 월 결제 한도(원)도 이 기기의 연령 기록으로 판정한다. 값은 등급 데이터다
         static const hashed_string    s_limitRule( "commerce.monthlyPayLimit" );
-        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
+        ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         optional<int32>               limit;
         if ( pRating != nullptr )
         {

@@ -84,7 +84,7 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.StandaloneGameRunning` 입니다. 새 창 플레이를 띄운 적이 없으면 값이 없습니다. */
             [[nodiscard]] static bool tryGetStandaloneGameRunning( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPlayLayoutSubsystem* const pLayout = editor::findSubsystem<EditorPlayLayoutSubsystem>();
+                const EditorPlayLayoutSubsystem* const pLayout = editor::EditorSubsystem::findSubsystem<EditorPlayLayoutSubsystem>();
                 if ( pLayout == nullptr || pLayout->_standaloneProcess.has_value() == false )
                     return false;
                 outValue = Process::waitForDetachedExit( *pLayout->_standaloneProcess, 0 ) ? 0.0 : 1.0;
@@ -104,8 +104,8 @@ namespace sw::editor
     void EditorPlayCommands::update()
     {
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.playLayout" );
-        EditorPlayLayoutSubsystem* const pLayout = editor::findSubsystem<EditorPlayLayoutSubsystem>(); // 이 파일의 SW_EDITOR_SUBSYSTEM 이 컨텍스트와 함께 만든다
-        IEditorPanelSubsystem* const     pPanels = editor::findSubsystem<IEditorPanelSubsystem>();
+        EditorPlayLayoutSubsystem* const pLayout = editor::EditorSubsystem::findSubsystem<EditorPlayLayoutSubsystem>(); // 이 파일의 SW_EDITOR_SUBSYSTEM 이 컨텍스트와 함께 만든다
+        IEditorPanelSubsystem* const     pPanels = editor::EditorSubsystem::findSubsystem<IEditorPanelSubsystem>();
         if ( pLayout == nullptr || pPanels == nullptr )
             return;
         EditorPlayLayoutSubsystem&    layout = *pLayout;
@@ -127,7 +127,7 @@ namespace sw::editor
         {
             layout._bParamsApplied = SW_TRUE;
             // Simulate 는 씬 뷰로 지켜보는 세션이라 게임 뷰를 키우지 않는다(유니티 Maximize On Play 도 게임 뷰의 플레이에만).
-            if ( getInEditorScope<EditorPreferencesFile>().get<EditorPlayPreferences>()._bMaximizeOnPlay && play.isSimulating() == false )
+            if ( EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorPlayPreferences>()._bMaximizeOnPlay && play.isSimulating() == false )
                 layout._bMaximizedForPlay = panels.maximizePanel( editorpanel::kGameView ) ? SW_TRUE : SW_FALSE;
         }
         // Eject/Possess 전이 — 세션은 게임 스레드가 바꿨고(`EditorUICommandType::ToggleEject`), 배치 · 포커스는 여기서 맞춘다.
@@ -165,21 +165,21 @@ namespace sw::editor
         const bool   bSceneNotSaved = pScene == nullptr || pScene->getSourcePath().empty();
         if ( bSceneNotSaved )
         {
-            editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowSaveFirst" ), NotificationType::Warning } );
+            editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowSaveFirst" ), NotificationType::Warning } );
             return false;
         }
         // 새 창은 디스크의 씬을 연다(언리얼 Standalone 처럼) — 저장하지 않은 편집은 들어가지 않는다고 알린다.
-        if ( editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() )
-            editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowUnsaved" ), NotificationType::Warning } );
-        const ProcessCommand              command = makeStandaloneCommand( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), pScene->getSourcePath(),
-                                                                           getInEditorScope<EditorPreferencesFile>().get<EditorPlayPreferences>()._standaloneArguments );
+        if ( editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() )
+            editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowUnsaved" ), NotificationType::Warning } );
+        const ProcessCommand              command = makeStandaloneCommand( editor::EditorSubsystem::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), pScene->getSourcePath(),
+                                                                           EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorPlayPreferences>()._standaloneArguments );
         const optional<DetachedProcessID> process = Process::launchDetached( command );
         if ( process.has_value() == false )
         {
             SW_LOG_WARNING_ID( "EditorPlay.FailedLaunchStandaloneGame", "Failed to launch the standalone game: %#", command.toCommandLine() );
             return false;
         }
-        editor::getSubsystem<EditorPlayLayoutSubsystem>()._standaloneProcess = process;
+        editor::EditorSubsystem::getSubsystem<EditorPlayLayoutSubsystem>()._standaloneProcess = process;
         SW_LOG_INFO_ID( "EditorPlay.StandaloneGameLaunched", "Standalone game launched: %#", command.toCommandLine() );
         return true;
     }

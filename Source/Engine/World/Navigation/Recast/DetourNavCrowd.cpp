@@ -225,7 +225,7 @@ namespace sw
         int32 runBlocks()
         {
             _sampleCount.store( 0, std::memory_order_relaxed );
-            engine::parallelFor( _pathQueueBlockCount + _chunkCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &StepRunner::runBlockRange, this ) );
+            EngineThreadAccess::parallelFor( _pathQueueBlockCount + _chunkCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &StepRunner::runBlockRange, this ) );
             return _sampleCount.load( std::memory_order_relaxed );
         }
 
@@ -681,7 +681,7 @@ namespace sw
         const uint32      pushedChunkCount = MathUtil::divideAndRoundUp( _pushedCount, Internal::kMinAgentsPerChunk );
         const uint32      chunkCount       = MathUtil::min( static_cast<uint32>( _stepScratchList.size() ), MathUtil::max( lightChunkCount, pushedChunkCount ) );
         const PrepareStep prepare{ *_pCrowd, _stepScratchList, span<LinkTraversal>( _links ), span<uint8>( _pushedList ), span<const float3>( _pushedPositions ), chunkCount };
-        engine::parallelFor( chunkCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &PrepareStep::runChunkRange, &prepare ) );
+        EngineThreadAccess::parallelFor( chunkCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &PrepareStep::runChunkRange, &prepare ) );
         _pushedCount = 0;
         if ( bTimeStopped )
             return;
@@ -711,7 +711,7 @@ namespace sw
         _pCrowd->update( deltaTime, nullptr, &runner );
         // 본문은 군중(진행이 끝나 읽기만 한다)과 줄(읽기)을 읽고, 자기 칸의 링크 기록에만 쓴다. 남은 탐색 수는 구간 합을 한 번 더한다.
         atomic<uint32> carriedCount{ 0 };
-        engine::parallelFor( static_cast<uint32>( _links.size() ), ParallelSchedule::byCost(), [this, deltaTime, &pathQueue, &carriedCount]( uint32 slotStart, uint32 slotEnd, span<LinkTraversal> links )
+        EngineThreadAccess::parallelFor( static_cast<uint32>( _links.size() ), ParallelSchedule::byCost(), [this, deltaTime, &pathQueue, &carriedCount]( uint32 slotStart, uint32 slotEnd, span<LinkTraversal> links )
         {
             uint32 rangeCarriedCount = 0;
             for ( uint32 agentIndex = slotStart; agentIndex < slotEnd; ++agentIndex )

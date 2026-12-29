@@ -63,7 +63,7 @@ namespace sw
 
     void SceneLinkSubsystem::update( GameSeconds /*deltaTime*/ )
     {
-        const SceneSubsystem* const pSceneManager = engine::findSubsystem<SceneSubsystem>();
+        const SceneSubsystem* const pSceneManager = engine::EngineScopeUtil::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr || pSceneManager->isWorldPlaying() == false )
             return;
         for ( const unique_ptr<Scene>& scene : pSceneManager->getLoadedScenes() )
@@ -504,7 +504,7 @@ namespace sw
     void SceneLinkSubsystem::applyRequests( Scene& scene )
     {
         SceneSubLevelSubsystem& subLevels     = _manager.getSubsystem<SceneSubLevelSubsystem>();
-        SceneSubsystem* const   pSceneManager = engine::findSubsystem<SceneSubsystem>();
+        SceneSubsystem* const   pSceneManager = engine::EngineScopeUtil::findSubsystem<SceneSubsystem>();
 
         const auto isNotRequested = [this]( const string& name )
         { return VectorUtil::containsBy<&SubLevelRequest::_name>( _requests, name ) == false; };
@@ -553,7 +553,7 @@ namespace sw
     {
         const SceneSubLevelSubsystem& subLevels     = _manager.getSubsystem<SceneSubLevelSubsystem>();
         SceneStreamingSubsystem&      streaming     = _manager.getSubsystem<SceneStreamingSubsystem>();
-        const SceneSubsystem* const   pSceneManager = engine::findSubsystem<SceneSubsystem>();
+        const SceneSubsystem* const   pSceneManager = engine::EngineScopeUtil::findSubsystem<SceneSubsystem>();
         const WorldOrigin&            origin        = _manager.getWorldOrigin();
         vector<SceneLinkComponent*>   arrivedList;
         _streamingSources.clear();

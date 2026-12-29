@@ -103,7 +103,7 @@ namespace sw
                 string reply;
                 if ( gv_serverPoseOverlayPort <= 0 )
                     return DevCommandFailure::make( "authority ghost is off - start with -gv_serverPoseOverlayPort=<server debug channel port> -gv_serverPoseOverlayToken=<token>" );
-                const ServerPoseOverlaySubsystem* pGhost = engine::findSubsystem<ServerPoseOverlaySubsystem>();
+                const ServerPoseOverlaySubsystem* pGhost = engine::EngineScopeUtil::findSubsystem<ServerPoseOverlaySubsystem>();
                 if ( pGhost == nullptr )
                     return DevCommandFailure::make( "authority ghost service is not running in this host" );
                 if ( pGhost->describe( reply ) == false )
@@ -283,7 +283,7 @@ namespace sw
     {
         // 잠들며 도는 전용 스레드 대신 때가 된 읽기 하나를 태스크로 낸다(언리얼 HTTP 모듈이 틱에서 요청을 내고 완료를 받는 것과 같은 모양).
         // 읽기는 루프백 요청 하나라 워커를 길어야 요청 시한(`kRequestTimeout`)만 잡고, 낮은 우선순위라 프레임 일을 앞지르지 않는다.
-        TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
+        TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
         if ( taskManager.isTaskGroupComplete( _pollTaskGroup ) == false )
             return; // 앞 읽기가 아직 돈다 — 겹쳐 내지 않는다(연결은 한 태스크만 만진다)
         {
@@ -322,7 +322,7 @@ namespace sw
     {
         // 도는 읽기는 이미지가 내려가기 전에 끝낸다 — 요청 시한이 있어 길어야 그만큼이다.
         if ( _pollTaskGroup.isValid() )
-            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _pollTaskGroup, "ServerPoseOverlaySubsystem::shutdown" );
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( _pollTaskGroup, "ServerPoseOverlaySubsystem::shutdown" );
         if ( _pClient != nullptr )
             _pClient->disconnect();
         _pClient.reset();

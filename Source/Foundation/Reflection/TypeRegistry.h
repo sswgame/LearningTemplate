@@ -174,7 +174,7 @@ namespace sw
 
     private:
         // 형식으로 묻는 조회(`getEnumName( value )` · `T::StaticType()` · `TypeInfo::getParentType`)는 받는 인자에 문맥이 없어 묶인 표를 스스로 찾는다. 그 형식만 친구이고,
-        // 나머지 코드는 `engine::` · `game::` · `editor::getSubsystem<TypeRegistry>()` 나 인자로 받는다.
+        // 나머지 코드는 `engine::` · `game::` · `editor::EditorSubsystem::getSubsystem<TypeRegistry>()` 나 인자로 받는다.
         friend struct EnumNameCache;
         friend struct PropertyInfo;
         friend struct TypeInfo;
@@ -182,7 +182,7 @@ namespace sw
 
         /**
          * @brief 엔진이 묶은 타입 표입니다. 묶이기 전(엔진 없는 도구 · 테스트)이면 nullptr 입니다.
-         * @details 이 형식의 서브시스템 칸(`engine::getSubsystem<TypeRegistry>()` 가 읽는 칸)을 읽는다. 반사 몸통은 Engine 아래 층이라 엔진 창구를 include 하지 못해
+         * @details 이 형식의 서브시스템 칸(`engine::EngineScopeUtil::getSubsystem<TypeRegistry>()` 가 읽는 칸)을 읽는다. 반사 몸통은 Engine 아래 층이라 엔진 창구를 include 하지 못해
          *          이것으로 찾는다. 칸의 정의와 바인딩은 엔진의 등록 줄(`ReflectionSubsystem.cpp`)이 한다.
          */
         static TypeRegistry* findBound();

@@ -256,7 +256,7 @@ namespace sw
     void CharacterEquipmentComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const AppearanceDatabase* pDatabase = game::findSubsystem<AppearanceDatabase>();
+        const AppearanceDatabase* pDatabase = GameInstanceSubsystem::findSubsystem<AppearanceDatabase>();
         if ( pDatabase == nullptr )
         {
             SW_LOG_ERROR_ID( "CharacterEquipment.NoAppearanceDatabase", "'%#' has equipment but there is no AppearanceDatabase game service - nothing can be worn", getOwnerName().c_str() );
@@ -279,7 +279,7 @@ namespace sw
         _bStarted = SW_TRUE;          // 위 `setCharacterSpec` 은 시작 전이라 효과를 맞추지 않는다 — 빈 차림에 맞추면 불러온 장비 효과가 거둬진다
         (void)_restore.open( *this ); // 카탈로그가 선 뒤라야 칸을 id 로 찾는다
         handleEquipmentChanged();
-        if ( ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>() )
+        if ( ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>() )
         {
             _ratingSubscription = pRating->registerProfileChanged( SW_DELEGATE_METHOD( Delegate<void()>, &CharacterEquipmentComponent::handleRatingChanged, this ) );
             handleRatingChanged();
@@ -905,7 +905,7 @@ namespace sw
         const bool           bSlotFilled = pWorn != nullptr && pWorn->isEmpty() == false;
         if ( bSlotFilled == false )
             return false;
-        const AppearanceDatabase*     pDatabase = game::findSubsystem<AppearanceDatabase>();
+        const AppearanceDatabase*     pDatabase = GameInstanceSubsystem::findSubsystem<AppearanceDatabase>();
         const CustomizationSchemaDef* pSchema   = pDatabase != nullptr ? pDatabase->findItemSchema( pWorn->_itemID ) : nullptr;
         InventorySlot                 dyed      = *pWorn;
         CustomizationValueSet         values    = dyed.getCustomization();
@@ -979,7 +979,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 읽은 인스턴스 값을 그 아이템 스키마의 지금 판으로 올린다(패치 뒤 첫 불러오기) — 뜻이 없는 값은 그 값만 빼고 알린다. 더 새 판(다운그레이드)이면 읽지 않는다.
-        const AppearanceDatabase* pDatabase = game::findSubsystem<AppearanceDatabase>();
+        const AppearanceDatabase* pDatabase = GameInstanceSubsystem::findSubsystem<AppearanceDatabase>();
         if ( pDatabase != nullptr )
         {
             for ( EquipmentSlot& slot : wornList )

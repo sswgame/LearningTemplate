@@ -132,7 +132,7 @@ namespace sw
             /** @brief 렌더러가 머티리얼을 넘어 배치를 묶는가입니다(`RenderPacketSceneCollector` 가 빌더에 주는 값). 장치가 없으면 아닙니다. */
             static bool isMergingAcrossMaterials()
             {
-                const RHISubsystem* const pRHISubsystem = engine::findSubsystem<RHISubsystem>();
+                const RHISubsystem* const pRHISubsystem = engine::EngineScopeUtil::findSubsystem<RHISubsystem>();
                 const RHI* const          pRHI          = pRHISubsystem != nullptr ? pRHISubsystem->findRHI() : nullptr;
                 return pRHI != nullptr && pRHI->hasDevice() && pRHI->getDevice().supportsNativeBindlessSampling();
             }
@@ -163,7 +163,7 @@ namespace sw
                 writer.addLineFormat( "persistent objects", "%#", persistentObjectCount );
                 writer.addLineFormat( "persistent components", "%#", persistentComponentCount );
 #if defined( SW_DO_CHECKS )
-                const SceneSubsystem* const pScenes = engine::findSubsystem<SceneSubsystem>();
+                const SceneSubsystem* const pScenes = engine::EngineScopeUtil::findSubsystem<SceneSubsystem>();
                 if ( pScenes != nullptr )
                 {
                     const optional<Duration> persistentDuration = pScenes->findActiveSceneLoadDuration();
@@ -274,7 +274,7 @@ namespace sw
 
             static void writeTickCost( DebugHUDSectionWriter& writer )
             {
-                const FrameProfilerSubsystem&     profiler = engine::getSubsystem<FrameProfilerSubsystem>();
+                const FrameProfilerSubsystem&     profiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
                 const GameObjectManager* const    pManager = engine::ActiveSceneUtil::findActiveObjectManager();
                 const vector<DebugSceneTypeCount> noneList;
                 const bool                        bCount = profiler.isEnabled() && pManager != nullptr;
@@ -296,7 +296,7 @@ namespace sw
             /** @brief 주 시점 씬 드로우의 패스별 합입니다. 처음 부른 뒤 몇 프레임은 비어 있다(렌더러가 원할 때만 센다). */
             static void writeRenderStats( DebugHUDSectionWriter& writer )
             {
-                RenderDebugRegistrySubsystem* const pDebug = engine::findSubsystem<RenderDebugRegistrySubsystem>();
+                RenderDebugRegistrySubsystem* const pDebug = engine::EngineScopeUtil::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pDebug == nullptr )
                     return;
                 pDebug->requestStats();

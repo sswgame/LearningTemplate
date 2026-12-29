@@ -60,7 +60,7 @@ namespace sw
     /**
      * @class MeshCache
      * @brief 메시 에셋을 경로로 공유하고, 에셋 캐시 레지스트리(`AssetManager`)에 등록되어 핫 리로드, 종료, 진단이 다른 캐시와 같은 경로를 탑니다.
-     * @details 캐시는 에셋 매니저가 내장 캐시로 만들어 소유하고(정적 창구는 `engine::getSubsystem<AssetManager>().getAssetCache<MeshCache>()` 의 상태를 쓴다) 마지막 사용자가 놓은 메시를 유예 프레임 동안 더 쥡니다(`AssetRetention::Lingering`).
+     * @details 캐시는 에셋 매니저가 내장 캐시로 만들어 소유하고(정적 창구는 `engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MeshCache>()` 의 상태를 쓴다) 마지막 사용자가 놓은 메시를 유예 프레임 동안 더 쥡니다(`AssetRetention::Lingering`).
      *          그 뒤 `collectUnused` 가 놓고, 디바이스를 떼거나 바꿀 때는 바로 놓아 GPU 자원이 남지 않습니다. 같은 경로는 같은 `Mesh` 이므로
      *          배치 키(메시 포인터)가 갈라지지 않습니다. 씬 로드 워커에서 불러도 됩니다(내부에서 잠급니다).
      *

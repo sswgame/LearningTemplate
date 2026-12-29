@@ -22,7 +22,7 @@ namespace sw
     void GameFeatureReceiverComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        GameFeatureComponentSubsystem* const pComponents = game::findSubsystem<GameFeatureComponentSubsystem>();
+        GameFeatureComponentSubsystem* const pComponents = GameInstanceSubsystem::findSubsystem<GameFeatureComponentSubsystem>();
         if ( pComponents != nullptr )
             pComponents->addReceiver( *this );
     }

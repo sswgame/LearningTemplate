@@ -1,7 +1,7 @@
 /**
  * @file ScopedEditorProfile.h
  * @brief 에디터 모듈의 프레임 계측 구간(`SW_EDITOR_PROFILE_SCOPE`)입니다 — 엔진의 `SW_PROFILE_SCOPE` 와 같은 테이블에 쌓입니다.
- * @details 엔진 매크로는 `engine::getSubsystem<FrameProfilerSubsystem>()`(엔진 내부 서비스 테이블)를 부르므로 에디터 모듈은 쓸 수 없다. 여기서는 호스트 서비스 범위에서
+ * @details 엔진 매크로는 `engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>()`(엔진 내부 서비스 테이블)를 부르므로 에디터 모듈은 쓸 수 없다. 여기서는 호스트 서비스 범위에서
  *          프로파일러를 받아 같은 테이블에 등록한다. 구간 이름은 엔진이 복사해 보관한다(`FrameProfilerSubsystem::registerScope`) — 모듈을 다시 로드해도 테이블이 매달린
  *          포인터를 들지 않는다. 지점은 함수 지역 static 이라 모듈을 다시 올리면 다시 등록되고, 같은 이름은 같은 슬롯이다.
  */
@@ -41,7 +41,7 @@ namespace sw::editor
 
     private:
         /** @brief 프로파일러는 호스트 서비스라 호스트 범위만 봅니다 — 렌더 스레드의 구간도 등록한다(`findSubsystem` 은 에디터 스레드 전용이다). */
-        static FrameProfilerSubsystem* findProfiler() { return findSubsystemFrom<FrameProfilerSubsystem>( findHostSubsystems() ); }
+        static FrameProfilerSubsystem* findProfiler() { return ISubsystemLocator::findSubsystemFrom<FrameProfilerSubsystem>( EditorSubsystem::findHostSubsystems() ); }
 
         static ProfileScopeID makeEmptyScope()
         {

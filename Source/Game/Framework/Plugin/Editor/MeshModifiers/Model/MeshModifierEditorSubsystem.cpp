@@ -128,7 +128,7 @@ namespace sw::editor
         {
             static editor::MeshModifierEditorSubsystem* findSession()
             {
-                editor::MeshModifierEditorSubsystem* pSession = editor::findSubsystem<editor::MeshModifierEditorSubsystem>();
+                editor::MeshModifierEditorSubsystem* pSession = editor::EditorSubsystem::findSubsystem<editor::MeshModifierEditorSubsystem>();
                 return pSession != nullptr && pSession->hasTarget() ? pSession : nullptr;
             }
 
@@ -321,14 +321,14 @@ namespace sw::editor
         , _prefixEnd{ constant::invalid_index::kInt32 }
         , _sourceData{}
         , _sourcePositions{}
-        , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) ) }
+        , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::makeConfiguredLimit( editor::EditorSubsystem::getSubsystem<EditorToolDefaults>() ) ) }
         , _history{ _pDocument->getStack() }
         , _readWidgetInteraction{}
         , _savedStackText{ string{} }
         , _meshPath{}
         , _sourceBounds{ AABB::empty() }
         , _target{}
-        , _textureSampler{ editor::getSubsystem<AssetPaths>() } // 표본은 작업 스레드에서 돈다 — 경로 상태는 만드는 여기(에디터 스레드)서 찾아 넘긴다
+        , _textureSampler{ editor::EditorSubsystem::getSubsystem<AssetPaths>() } // 표본은 작업 스레드에서 돈다 — 경로 상태는 만드는 여기(에디터 스레드)서 찾아 넘긴다
         , _modifierInputs{ *this }
         , _previewTime{ 0.0f }
         , _selectedIndex{}
@@ -564,7 +564,7 @@ namespace sw::editor
         evaluation._meshToWorld  = computeMeshToWorld();
         evaluation._pInputs      = &_modifierInputs;
         evaluation._time         = _previewTime;
-        evaluation._pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 변형 적용(미리보기 · 베이크)을 병렬로 돌린다
+        evaluation._pTaskManager = editor::EditorSubsystem::findSubsystem<TaskSubsystem>(); // 변형 적용(미리보기 · 베이크)을 병렬로 돌린다
         // 나눠 걸어도 스택 입력은 원본 위치다(`MeshModifierStack::apply` 가 복사해 넘기는 것과 같은 값)
         if ( _stack.needsStackInputPosition() )
             evaluation._pStackInputPositions = &_sourcePositions;
@@ -782,7 +782,7 @@ namespace sw::editor
         if ( hasTarget() == false )
             return nullopt;
         // 곁 파일은 아직 없을 수 있다 — 메시 파일(상대 키면 읽기가 고른 그 파일) 곁에 쓴다.
-        const optional<DiskPath> meshPath = editor::getSubsystem<AssetPaths>().toDiskPath( _meshPath );
+        const optional<DiskPath> meshPath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( _meshPath );
         if ( meshPath.has_value() == false )
             return nullopt; // 이유는 toDiskPath 가 남겼다
         return FileUtil::toDiskPath( MeshModifierStack::makeSidecarPath( meshPath->str() ) );
@@ -811,7 +811,7 @@ namespace sw::editor
     {
         if ( hasTarget() == false )
             return false;
-        const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().findLooseFile( MeshModifierStack::makeSidecarPath( _meshPath ) );
+        const optional<DiskPath> path = editor::EditorSubsystem::getSubsystem<AssetPaths>().findLooseFile( MeshModifierStack::makeSidecarPath( _meshPath ) );
         if ( path.has_value() == false )
             return false;
         // 기준은 읽기 앞에 재고 읽은 뒤에만 받는다 — 읽지 못한 문서를 기준으로 두면 밖에서 바뀜 검사가 그 문서를 덮는 저장을 막지 않는다.
@@ -856,7 +856,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "MeshModifierEditorSubsystem.MeshMorphTargetsThey", "Mesh '%#' has %# morph targets - they are dropped from the baked mesh", _meshPath.c_str(), _sourceData._morphTargets.size() );
 
         // 구운 메시도 원본 메시 파일 곁이다
-        const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().toDiskPath( _meshPath ).transform( []( const DiskPath& meshPath )
+        const optional<DiskPath> path = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( _meshPath ).transform( []( const DiskPath& meshPath )
         { return DiskPath{ FileUtil::toDiskPath( MeshModifierStack::makeBakedMeshPath( meshPath.str() ) ) }; } );
         AssetWriter              writer{ AssetWriteBaseline::None }; // 구운 메시는 연 문서가 아니다 — 읽기 전용만 본다
         const AssetWriteResult   saved = path.has_value() ? writer.save( *path, [&baked]( const AbsolutePath& writable )
@@ -871,7 +871,7 @@ namespace sw::editor
         }
         SW_LOG_INFO_ID( "MeshModifierEditorSubsystem.BakedMeshWritten", "Baked mesh written to %#", path->c_str() );
         if ( pOutPath != nullptr )
-            *pOutPath = editor::getSubsystem<AssetPaths>().toAssetID( *path );
+            *pOutPath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toAssetID( *path );
         return true;
     }
 

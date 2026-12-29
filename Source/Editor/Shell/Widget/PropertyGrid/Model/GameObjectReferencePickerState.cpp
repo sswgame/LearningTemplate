@@ -50,7 +50,7 @@ namespace sw::editor
             /** @brief 오브젝트 @p objectID 가 사는, 참조를 만들 수 있는 올라온 씬입니다. 없으면 nullptr 입니다. */
             static Scene* findObjectScene( uint64 objectID )
             {
-                for ( const unique_ptr<Scene>& scene : editor::getSubsystem<SceneSubsystem>().getLoadedScenes() )
+                for ( const unique_ptr<Scene>& scene : editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getLoadedScenes() )
                 {
                     const bool bSceneHasObject = scene != nullptr && canReferenceInto( *scene ) && scene->getObjectManager()->findGameObjectByID( objectID ) != nullptr;
                     if ( bSceneHasObject )
@@ -86,7 +86,7 @@ namespace sw::editor
         const GameObjectReference* pValue = Internal::findRowReference( model, rowID, pProp );
         if ( pValue == nullptr )
             return false;
-        const SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
+        const SceneSubsystem& sceneManager = editor::EditorSubsystem::getSubsystem<SceneSubsystem>();
 
         uint64                                  resolvedID{ 0 };
         const GameObjectResolveResult           state = GameObjectReference::resolve( sceneManager, *pValue, resolvedID );
@@ -144,7 +144,7 @@ namespace sw::editor
         const GameObjectReference* pValue = GameObjectReferencePickerStateInternal::findRowReference( model, rowID, pProp );
         if ( pValue == nullptr )
             return;
-        for ( const unique_ptr<Scene>& scene : editor::getSubsystem<SceneSubsystem>().getLoadedScenes() )
+        for ( const unique_ptr<Scene>& scene : editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getLoadedScenes() )
         {
             if ( scene == nullptr || scene->getObjectManager() == nullptr )
                 continue;

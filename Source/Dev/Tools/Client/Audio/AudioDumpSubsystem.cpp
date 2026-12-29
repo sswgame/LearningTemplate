@@ -43,7 +43,7 @@ namespace sw
             {
                 if ( gv_audioDumpPath.get().empty() )
                     return;
-                AudioDumpSubsystem* const pBuffer = engine::findSubsystem<AudioDumpSubsystem>();
+                AudioDumpSubsystem* const pBuffer = engine::EngineScopeUtil::findSubsystem<AudioDumpSubsystem>();
                 if ( pBuffer == nullptr )
                     return; // 엔진 범위가 없다(엔진 없는 오디오 테스트) — 쌓을 곳이 없다
                 vector<float32>& samples      = pBuffer->_samples;
@@ -56,7 +56,7 @@ namespace sw
 
             void onStreamEnded( AudioChannelLayout layout ) override
             {
-                AudioDumpSubsystem* const pBuffer = engine::findSubsystem<AudioDumpSubsystem>();
+                AudioDumpSubsystem* const pBuffer = engine::EngineScopeUtil::findSubsystem<AudioDumpSubsystem>();
                 if ( pBuffer == nullptr || pBuffer->_samples.empty() )
                     return;
                 vector<float32>&   samples      = pBuffer->_samples;

@@ -338,7 +338,7 @@ namespace sw
         stopSpeaking(); // 지난 음성의 소리까지 멈춘다 — 두 줄이 겹쳐 들리지 않는다
         if ( _bLipSyncSettingsReady == SW_FALSE )
         {
-            const string& lipSyncPath = engine::getSubsystem<EngineDefaultAssets>()._lipSyncSettings.get();
+            const string& lipSyncPath = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._lipSyncSettings.get();
             _pLipSync                 = SharedAssetCache<LipSyncSettings>::load( lipSyncPath ); // 얼굴마다 다시 읽지 않는다 — 엔진 기본 표 한 벌
             if ( _pLipSync == nullptr )
                 SW_LOG_ERROR_ID( "FacialAnimation.LipSyncSettingsCould", "Lip sync settings '%#' could not be loaded", lipSyncPath );
@@ -375,7 +375,7 @@ namespace sw
     ISoundPlayer* FacialAnimationComponent::findSoundPlayer() const
     {
         const GameObjectManager* pManager = findManager();
-        return pManager != nullptr ? findSubsystemFrom<ISoundPlayer>( pManager->getSceneEngineSubsystems()._pEngineSubsystems ) : nullptr;
+        return pManager != nullptr ? ISubsystemLocator::findSubsystemFrom<ISoundPlayer>( pManager->getSceneEngineSubsystems()._pEngineSubsystems ) : nullptr;
     }
 
     bool FacialAnimationComponent::startVoiceDecode( const AssetID& assetID )
@@ -387,7 +387,7 @@ namespace sw
         // 음성 클립 하나의 디코드는 수 ms 라 게임 스레드에서 풀지 않는다(언리얼 `FAsyncAudioDecompress`)
         shared_ptr<SpeechDecodeJob> pJob = make_shared<SpeechDecodeJob>();
         pJob->_assetID                   = assetID;
-        TaskHandle task                  = engine::getSubsystem<TaskSubsystem>().emplaceTask( "VoiceDecode", SW_DELEGATE_LAMBDA( TaskDelegate, [pDecoder, pJob]()
+        TaskHandle task                  = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().emplaceTask( "VoiceDecode", SW_DELEGATE_LAMBDA( TaskDelegate, [pDecoder, pJob]()
         {
             pJob->_bDecoded = pDecoder->decodeMono( pJob->_assetID, pJob->_samples, pJob->_sampleRate );
             pJob->_bDone.store( true, std::memory_order_release );

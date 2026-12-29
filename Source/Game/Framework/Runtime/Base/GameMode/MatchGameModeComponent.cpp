@@ -89,7 +89,7 @@ namespace sw
 
     void MatchGameModeComponent::finishMinigame()
     {
-        MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
+        MinigameSubsystem* const pFlow = GameInstanceSubsystem::findSubsystem<MinigameSubsystem>();
         if ( pFlow != nullptr && pFlow->isObserving() )
             return; // 서버의 판을 보는 클라이언트다 — 끝내는 것은 서버가 정한다
         if ( pFlow == nullptr || pFlow->findActiveDefinition() == nullptr )

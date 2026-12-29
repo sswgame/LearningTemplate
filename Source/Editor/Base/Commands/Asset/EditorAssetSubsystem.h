@@ -46,7 +46,7 @@ namespace sw::editor
 
     /**
      * @class EditorAssetSubsystem
-     * @brief 에디터 범위 서브시스템입니다. 명령 · 감시 값은 `editor::findSubsystem<EditorAssetSubsystem>()` 으로 찾는다.
+     * @brief 에디터 범위 서브시스템입니다. 명령 · 감시 값은 `editor::EditorSubsystem::findSubsystem<EditorAssetSubsystem>()` 으로 찾는다.
      */
     class EditorAssetSubsystem final : public EditorSubsystem
     {

@@ -67,7 +67,7 @@ namespace sw::editor
             /** @brief 모으기 → 끄는 중의 명령 → 적용 → 손잡이 그리기 · 집기 → 잡기 적용. 끌기가 값을 바꾸면 다시 모아 이번 프레임의 손잡이를 새 자리에 그린다. */
             static void update( const EditorViewportVisualizerArgs& args )
             {
-                PropertyShapeHandleSession& session = getInEditorScope<SceneViewSubsystem>().getPropertyShapeSession();
+                PropertyShapeHandleSession& session = EditorSubsystem::getInEditorScope<SceneViewSubsystem>().getPropertyShapeSession();
                 session._drawnHandleCount           = 0;
                 session._commands.clear();
 

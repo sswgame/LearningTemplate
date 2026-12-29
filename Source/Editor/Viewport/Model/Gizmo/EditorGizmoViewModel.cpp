@@ -41,7 +41,7 @@ namespace sw::editor
     void EditorGizmoViewModel::gather( const EditorSelectionSubsystem& selection, EditorGizmoViewState& outState )
     {
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.gizmoGather" );
-        const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+        const EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
         outState._operation                       = workspace.getGizmoOperation();
         outState._bLocalSpace                     = workspace.isGizmoLocalSpace();
         outState._bEditsAllowed                   = EditorPlaySessionSubsystem::allowsSceneEdits();
@@ -171,7 +171,7 @@ namespace sw::editor
         if ( _pUndo->_interaction.isOpen() || _pTarget == nullptr )
             return;
         // 기록 범위와 같은 스택이다 — 미리보기 선택은 그 창의 스택, 메인 선택은 메인 스택(스택 없는 호스트는 열지 않는다). 끄는 동안 Ctrl+Z 가 그 스택을 움직이지 못한다(감사 E-2).
-        CommandStack* const pStack = _pTarget->isPreviewScope() ? _pTarget->findPreviewCommandStack() : editor::findSubsystem<CommandStack>();
+        CommandStack* const pStack = _pTarget->isPreviewScope() ? _pTarget->findPreviewCommandStack() : editor::EditorSubsystem::findSubsystem<CommandStack>();
         if ( pStack != nullptr )
             _pUndo->_interaction = pStack->openInteraction();
     }

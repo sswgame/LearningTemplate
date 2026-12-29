@@ -27,7 +27,7 @@ namespace sw
 
     /**
      * @class UIAccessibilitySubsystem
-     * @brief 플랫폼 접근성 브리지를 들고 화면 스택의 포커스 · 알림을 스크린 리더에 전합니다(엔진 범위 서브시스템 `UIAccessibility`, `engine::getSubsystem<UIAccessibilitySubsystem>()`).
+     * @brief 플랫폼 접근성 브리지를 들고 화면 스택의 포커스 · 알림을 스크린 리더에 전합니다(엔진 범위 서브시스템 `UIAccessibility`, `engine::EngineScopeUtil::getSubsystem<UIAccessibilitySubsystem>()`).
      * @details 화면 스택(`UISubsystem`)은 화면을 쌓고 포커스를 옮기는 데까지이고, 그것을 운영체제 접근성 API 로 내보내는 일은 그 위의 서비스다
      *          (언리얼 `FSlateAccessibleMessageHandler` 가 `FSlateApplication` 과 따로 서는 것과 같다). 화면 스택에 의존하고 UI 갱신의 레이아웃 앞 칸
      *          (`UISubsystem::onUpdateBeforeLayout`)에서 포커스가 옮겨 갔는지 본다. 스크린 리더가 붙어 있을 때만 일한다 — 붙지 않았으면 포커스 알림 · 트리 뽑기 · 알림 전달 모두

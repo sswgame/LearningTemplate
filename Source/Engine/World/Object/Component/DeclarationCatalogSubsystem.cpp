@@ -34,7 +34,7 @@ namespace sw
             [[nodiscard]] static bool collectPacks( vector<string>& outPacks )
             {
                 outPacks                            = { string( constant::path::kEnginePack ), string( constant::path::kEditorPack ), string( constant::path::kCommonPack ) };
-                const GameConfig* const pGameConfig = engine::findSubsystem<GameConfig>();
+                const GameConfig* const pGameConfig = engine::EngineScopeUtil::findSubsystem<GameConfig>();
                 if ( pGameConfig == nullptr || pGameConfig->_packRoot.get().empty() )
                     return true;
                 const expected<ContentPackList> packs = ContentPackList::load( pGameConfig->_packRoot.get() );

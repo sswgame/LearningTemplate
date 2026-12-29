@@ -29,7 +29,7 @@ namespace sw::editor
              */
             static void onObjectEdit( const CommandStack::ObjectEditEvent& event )
             {
-                EditorObjectEditBindingSubsystem* const pBindings = editor::findSubsystem<EditorObjectEditBindingSubsystem>();
+                EditorObjectEditBindingSubsystem* const pBindings = editor::EditorSubsystem::findSubsystem<EditorObjectEditBindingSubsystem>();
                 if ( pBindings != nullptr )
                     pBindings->queueSelectionUpdate( event );
                 // 되돌리기 · 다시 하기가 스택의 판 번호를 옮겨 미저장은 씬 문서가 이미 안다 — 편집 알림만 낸다.
@@ -51,7 +51,7 @@ namespace sw::editor
                     return;
                 }
                 // 선택 조회: 처리기 주인은 에디터 범위의 서브시스템이다 — 범위에 없으면(서비스를 일부만 건 테스트) 알림 없이 기록만 한다.
-                EditorObjectEditBindingSubsystem* const pBindings = editor::findSubsystem<EditorObjectEditBindingSubsystem>();
+                EditorObjectEditBindingSubsystem* const pBindings = editor::EditorSubsystem::findSubsystem<EditorObjectEditBindingSubsystem>();
                 if ( pBindings != nullptr )
                     pBindings->ensureBound( *pStack );
                 pStack->push( std::move( cmd ) );
@@ -64,7 +64,7 @@ namespace sw::editor
             static void pushStep( UndoStep undo, UndoStep redo, string_view label, void ( CommandStack::*pfnPush )( CommandStack::Command ) )
             {
                 // 선택 조회(②): 스택이 없는 곳은 종료 뒤 · 테스트 · 도구뿐이다. 되돌리기 기록은 남기지 못하지만 편집 자체는 이미 끝났으므로 로그만 남기고 넘어간다.
-                CommandStack* pStack = editor::findSubsystem<CommandStack>();
+                CommandStack* pStack = editor::EditorSubsystem::findSubsystem<CommandStack>();
                 if ( pStack == nullptr )
                 {
                     SW_LOG_TRACE_ID( "EditorTransaction.NoCommandStackUndoRecord", "No CommandStack - the undo record '%#' is not kept", string{ label }.c_str() );
@@ -86,7 +86,7 @@ namespace sw::editor
             {
                 if ( EditorPlaySessionSubsystem::isStopped() == false )
                     return nullptr;
-                return editor::findSubsystem<EditorWorkspaceSubsystem>();
+                return editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
             }
 
             /**
@@ -114,7 +114,7 @@ namespace sw::editor
              */
             static SceneSubsystem* findSceneManagerFor( const GameObject& object )
             {
-                SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
+                SceneSubsystem* const pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
                 if ( pSceneManager != nullptr )
                     return pSceneManager;
                 if ( findPreviewScopeOf( object ) == nullptr )
@@ -131,7 +131,7 @@ namespace sw::editor
             static void collectRecordStacks( vector<CommandStack*>& outStacks )
             {
                 outStacks.clear();
-                CommandStack* pGlobal = editor::findSubsystem<CommandStack>(); // 서비스가 풀린 뒤(종료 · 테스트)에는 nullptr
+                CommandStack* pGlobal = editor::EditorSubsystem::findSubsystem<CommandStack>(); // 서비스가 풀린 뒤(종료 · 테스트)에는 nullptr
                 if ( pGlobal != nullptr )
                     outStacks.push_back( pGlobal );
                 for ( EditorSelectionSubsystem* pSelection : editor::EditorFocusUtil::getPreviewSelections() )
@@ -246,7 +246,7 @@ namespace sw::editor
         }
 
         // 선택 조회(②): 스택이 없는 곳은 종료 뒤 · 테스트 · 도구뿐이다. 기록은 못 남겨도 dirty 는 표시한다.
-        EditorTransactionInternal::pushCommand( editor::findSubsystem<CommandStack>(), std::move( command ) );
+        EditorTransactionInternal::pushCommand( editor::EditorSubsystem::findSubsystem<CommandStack>(), std::move( command ) );
     }
 
     void EditorTransaction::recordObjectLifetime( GameObject* pObject, string_view label, ObjectLifetimeEdit edit )

@@ -25,7 +25,7 @@ namespace sw::editor
             /** @brief 버전 관리 단계 다음 · 패널 앞 - 패널이 이번 프레임에 끝난 읽기 결과를 그린다. */
             static void pollCompletions()
             {
-                CharacterEditorStoreSubsystem* const pStore = editor::findSubsystem<CharacterEditorStoreSubsystem>();
+                CharacterEditorStoreSubsystem* const pStore = editor::EditorSubsystem::findSubsystem<CharacterEditorStoreSubsystem>();
                 if ( pStore != nullptr )
                     pStore->getChannel().update();
             }

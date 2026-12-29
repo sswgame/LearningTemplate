@@ -59,7 +59,7 @@ namespace sw::editor
         _focusedPanelLayer = {};
         _focusedPanelID.clear(); // 새 레이어 표에서 다음 `setFocusedPanel` 이 다시 찾는다
 
-        const string& basePath = editor::getSubsystem<EditorToolDefaults>()._editorInputMap.get();
+        const string& basePath = editor::EditorSubsystem::getSubsystem<EditorToolDefaults>()._editorInputMap.get();
         if ( _map.loadFromAsset( AssetID{ basePath } ) == false )
         {
             SW_LOG_ERROR_ID( "Editor.EditorInputActionsEditorInputMap", "EditorInputActionSubsystem: the editor input map '%#' could not be read - the editor has no shortcuts", basePath.c_str() );

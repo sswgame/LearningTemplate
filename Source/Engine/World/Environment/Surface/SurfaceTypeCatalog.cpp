@@ -170,7 +170,7 @@ namespace sw
 
     SharedAssetRef<SurfaceTypeCatalog> SurfaceTypeCatalog::findDefault()
     {
-        const string&                      path   = engine::getSubsystem<EngineDefaultAssets>()._surfaceTypes.get();
+        const string&                      path   = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._surfaceTypes.get();
         SharedAssetRef<SurfaceTypeCatalog> pTable = SharedAssetCache<SurfaceTypeCatalog>::load( path );
         if ( pTable == nullptr )
             SW_LOG_ERROR_ID( "Surface.DefaultTypesCould", "Default surface types '%#' could not be loaded", path.c_str() );

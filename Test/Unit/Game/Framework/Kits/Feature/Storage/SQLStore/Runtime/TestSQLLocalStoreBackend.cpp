@@ -45,7 +45,7 @@ namespace
         {
             _store.reset();
             LocalSealContext context;
-            context._pSecurityProvider = &game::getSubsystem<INetSecurityProvider>();
+            context._pSecurityProvider = &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>();
             context._pKeyProvider      = &_key;
             _store                     = sw::make_unique<ThreadedLocalStore>( open( _path ), context );
         }

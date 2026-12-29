@@ -26,7 +26,7 @@ namespace sw
             /** @brief 켜진 통계 서브시스템입니다. 없으면 nullptr 이고 부르는 쪽이 `kNoStatsReply` 로 답한다. */
             [[nodiscard]] static PlayerStatsSubsystem* findActive()
             {
-                PlayerStatsSubsystem* const pSubsystem = game::findSubsystem<PlayerStatsSubsystem>();
+                PlayerStatsSubsystem* const pSubsystem = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
                 return pSubsystem != nullptr && pSubsystem->isActive() ? pSubsystem : nullptr;
             }
 

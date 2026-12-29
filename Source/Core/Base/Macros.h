@@ -528,7 +528,7 @@ namespace sw
              * @brief 부른 쪽이 전제 조건을 깨뜨렸을 때 부르는 유일한 보고 함수입니다. 모든 구성에서 `Error` 를 stderr 에 먼저 쓰고 로그로 남긴 뒤 `abort` 합니다.
              *        @p pSubject 는 어느 호출이었는지 알리는 글입니다(대개 `SW_FUNCTION_SIGNATURE` 나 타입 이름).
              * @details `SW_ASSERT` 는 Release 에서 사라져 부른 쪽의 `*pFound` 가 조용한 널 역참조가 되고, `SW_LOG_ASSERT` 는 Release 에서 로그만 남기고 이어 가 같은 결과가 된다.
-             *          필수 값의 부재 · 중복 등록은 호출 순서의 결함이라 폴백 없이 모든 구성에서 멈춘다(`SubsystemCollection::get` · `addSubsystem` · `engine::getSubsystem` · `AssetHandle` · `TaskFuture` · `DataPath` 가 쓴다).
+             *          필수 값의 부재 · 중복 등록은 호출 순서의 결함이라 폴백 없이 모든 구성에서 멈춘다(`SubsystemCollection::get` · `addSubsystem` · `engine::EngineScopeUtil::getSubsystem` · `AssetHandle` · `TaskFuture` · `DataPath` 가 쓴다).
              *          검사 구성에서 테스트가 단언 가로채기(`test::ScopedAssertCapture`)를 걸었을 때만 멈추지 않고 개수를 세고 반환한다. 가로채기는 검사 구성(SW_DO_CHECKS)에만 있으므로
              *          멈춤을 프로세스 안에서 확인하는 테스트는 `ScopedAssertCapture::kAssertsAreActive` 인 구성에서만 부른다. 반환 뒤의 결과는 읽지 않는다.
              */

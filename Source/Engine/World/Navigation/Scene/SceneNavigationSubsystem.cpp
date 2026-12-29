@@ -487,7 +487,7 @@ namespace sw
         if ( _bSettingsLoaded == false )
         {
             _bSettingsLoaded = SW_TRUE;
-            _settings        = NavMeshSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() ); // 기동이 읽어 둔 엔진 기본 표(디스크를 읽지 않는다)
+            _settings        = NavMeshSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() ); // 기동이 읽어 둔 엔진 기본 표(디스크를 읽지 않는다)
         }
         return _settings;
     }
@@ -903,7 +903,7 @@ namespace sw
             }
             pRuntime->_bounds = bounds;
             // 같은 씬을 같은 입력으로 다시 켜면 구워 둔 타일을 끼운다. 다시 굽기(`_bIgnoreCooked`)는 남긴 것도 읽지 않는다.
-            NavMeshBakeCacheSubsystem* const pBakeCache = _sourcePath.empty() ? nullptr : engine::findSubsystem<NavMeshBakeCacheSubsystem>();
+            NavMeshBakeCacheSubsystem* const pBakeCache = _sourcePath.empty() ? nullptr : engine::EngineScopeUtil::findSubsystem<NavMeshBakeCacheSubsystem>();
             string                           bakeKey;
             uint64                           inputHash{ 0 };
             const vector<NavTileData>*       pKeptTiles = nullptr;
@@ -1240,7 +1240,7 @@ namespace sw
     void SceneNavigationSubsystem::launchPathRequests()
     {
         // 한 갱신의 경로 일은 설정의 상한까지다 — 몰린 요청이 한 프레임을 붙들지 않고 다음 갱신으로 넘어간다(요청 순서는 그대로).
-        _pathQueue.launch( "NavPathQuery", engine::isEveryEngineSubsystemBound() ? &engine::getSubsystem<TaskSubsystem>() : nullptr, getSettings()._maxPathRequestsPerUpdate );
+        _pathQueue.launch( "NavPathQuery", engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? &engine::EngineScopeUtil::getSubsystem<TaskSubsystem>() : nullptr, getSettings()._maxPathRequestsPerUpdate );
     }
 
     NavMeshWriteAccess SceneNavigationSubsystem::completeNavMeshReads()
@@ -1607,7 +1607,7 @@ namespace sw
         // 에이전트마다 독립인 쓰기는 워커로 나눈다 — 본문은 군중(진행이 끝나 읽기만 한다)과 자기 에이전트의 트랜스폼을 읽고, 자기 에이전트 칸 ·
         // 자기 컨트롤러의 잠근 입력 칸(속도)과 `_agentWriteResults[index]` 에만 쓴다. 세터 · 군중 쓰기 · 링크 찾기와 쓰기 목록은 아래 반복이 `_agents` 순서로 한다(결과는 직렬과 같다).
         _agentWriteResults.resize( _agents.size() );
-        engine::parallelFor( span<NavAgentWriteResult>( _agentWriteResults ), ParallelSchedule::byCost(), [this]( uint32 index, NavAgentWriteResult& outResult )
+        EngineThreadAccess::parallelFor( span<NavAgentWriteResult>( _agentWriteResults ), ParallelSchedule::byCost(), [this]( uint32 index, NavAgentWriteResult& outResult )
         {
             NavMeshAgentComponent& agent = *_agents[index];
             outResult                    = NavAgentWriteResult{};

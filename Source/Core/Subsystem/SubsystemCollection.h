@@ -87,55 +87,55 @@ namespace sw
         {
             return nullptr;
         }
+
+        /**
+         * @brief 범위 하나에서 @p T 를 찾습니다(상위는 보지 않는다). `const T` 로 찾으면 const 칸과 일반 칸을 모두 보고, `T` 로 찾으면 일반 칸만 봅니다.
+         * @details const 로 건 객체(공유 캐시의 카탈로그)는 `T*` 로 내주지 못한다. 형식이 쓰기를 막으므로 찾는 쪽이 const 를 적어야 찾는다.
+         */
+        template <typename T>
+        static T* findInLocator( const ISubsystemLocator& scope )
+        {
+            void* pFound = scope.findInScope( Hash::computeTypeKey<T>() );
+            if constexpr ( std::is_const_v<T> )
+            {
+                if ( pFound == nullptr )
+                    pFound = scope.findInScope( Hash::computeTypeKey<std::remove_const_t<T>>() );
+            }
+            return static_cast<T*>( pFound );
+        }
+
+        /** @brief @p pScope 부터 상위로 올라가며 @p T 를 찾습니다. 어느 범위에도 없으면 nullptr 입니다. */
+        template <typename T>
+        static T* findSubsystemFrom( const ISubsystemLocator* pScope )
+        {
+            for ( ; pScope != nullptr; pScope = pScope->getParentScope() )
+            {
+                T* const pFound = findInLocator<T>( *pScope );
+                if ( pFound != nullptr )
+                    return pFound;
+            }
+            return nullptr;
+        }
+
+        /**
+         * @brief 지금 범위 @p pCurrent(와 그 상위)에서 먼저 찾고, 없으면 호스트 창구 @p pHost(와 그 상위)에서 @p T 를 찾습니다. 없으면 nullptr 이고 받는 쪽이 확인합니다.
+         * @details `GameInstanceSubsystem` · `editor::EditorSubsystem` 의 `findSubsystem<T>()` · `getSubsystem<T>()` 가 쓴다. 상태(지금 범위 · 호스트 창구)는 그 창구를 가진 모듈의 .cpp 가 든다 — 헤더의 정적 칸은
+         *          모듈 이미지마다 따로 생긴다. 핫 패스는 엔진 칸(`SubsystemSlot`)을 쓴다.
+         */
+        template <typename T>
+        static T* findSubsystemFrom( const ISubsystemLocator* pCurrent, const ISubsystemLocator* pHost )
+        {
+            T* const pFound = findSubsystemFrom<T>( pCurrent );
+            return pFound != nullptr ? pFound : findSubsystemFrom<T>( pHost );
+        }
+
+        /** @brief 범위 @p pScope 부터 찾은, 반드시 있어야 하는 @p T 입니다. 없거나 범위가 nullptr(묶기 전 · 푼 뒤)이면 그 실행의 잘못이라 모든 구성에서 형식 이름을 대고 멈춥니다. */
+        template <typename T>
+        static T& getSubsystemFrom( const ISubsystemLocator* pScope )
+        {
+            return ::sw::internal::LowLevelReportUtil::requireNonNull( findSubsystemFrom<T>( pScope ), SW_FUNCTION_SIGNATURE );
+        }
     };
-
-    /**
-     * @brief 범위 하나에서 @p T 를 찾습니다(상위는 보지 않는다). `const T` 로 찾으면 const 칸과 일반 칸을 모두 보고, `T` 로 찾으면 일반 칸만 봅니다.
-     * @details const 로 건 객체(공유 캐시의 카탈로그)는 `T*` 로 내주지 못한다. 형식이 쓰기를 막으므로 찾는 쪽이 const 를 적어야 찾는다.
-     */
-    template <typename T>
-    T* findInLocator( const ISubsystemLocator& scope )
-    {
-        void* pFound = scope.findInScope( Hash::computeTypeKey<T>() );
-        if constexpr ( std::is_const_v<T> )
-        {
-            if ( pFound == nullptr )
-                pFound = scope.findInScope( Hash::computeTypeKey<std::remove_const_t<T>>() );
-        }
-        return static_cast<T*>( pFound );
-    }
-
-    /** @brief @p pScope 부터 상위로 올라가며 @p T 를 찾습니다. 어느 범위에도 없으면 nullptr 입니다. */
-    template <typename T>
-    T* findSubsystemFrom( const ISubsystemLocator* pScope )
-    {
-        for ( ; pScope != nullptr; pScope = pScope->getParentScope() )
-        {
-            T* const pFound = findInLocator<T>( *pScope );
-            if ( pFound != nullptr )
-                return pFound;
-        }
-        return nullptr;
-    }
-
-    /**
-     * @brief 지금 범위 @p pCurrent(와 그 상위)에서 먼저 찾고, 없으면 호스트 창구 @p pHost(와 그 상위)에서 @p T 를 찾습니다. 없으면 nullptr 이고 받는 쪽이 확인합니다.
-     * @details `game::` · `editor::` 의 `findSubsystem<T>()` · `getSubsystem<T>()` 가 쓴다. 상태(지금 범위 · 호스트 창구)는 그 창구를 가진 모듈의 .cpp 가 든다 — 헤더의 정적 칸은
-     *          모듈 이미지마다 따로 생긴다. 핫 패스는 엔진 칸(`SubsystemSlot`)을 쓴다.
-     */
-    template <typename T>
-    T* findSubsystemFrom( const ISubsystemLocator* pCurrent, const ISubsystemLocator* pHost )
-    {
-        T* const pFound = findSubsystemFrom<T>( pCurrent );
-        return pFound != nullptr ? pFound : findSubsystemFrom<T>( pHost );
-    }
-
-    /** @brief 범위 @p pScope 부터 찾은, 반드시 있어야 하는 @p T 입니다. 없거나 범위가 nullptr(묶기 전 · 푼 뒤)이면 그 실행의 잘못이라 모든 구성에서 형식 이름을 대고 멈춥니다. */
-    template <typename T>
-    T& getSubsystemFrom( const ISubsystemLocator* pScope )
-    {
-        return ::sw::internal::LowLevelReportUtil::requireNonNull( findSubsystemFrom<T>( pScope ), SW_FUNCTION_SIGNATURE );
-    }
 
     /**
      * @class SubsystemCollection
@@ -441,7 +441,7 @@ namespace sw
         [[nodiscard]] static expected<SubsystemGraph> computeGraph( const vector<SubsystemNode>& nodes );
 
         /**
-         * @brief 이 스레드에서 초기화 중인 서브시스템이 범위 조회 · 엔진 서브시스템 칸으로 @p target 을 얻었음을 알립니다(컬렉션의 조회가 소유한 칸을 돌려줄 때, `engine::getSubsystem` · `findSubsystem` 이 소유자가 있는 칸을 읽을 때 부른다).
+         * @brief 이 스레드에서 초기화 중인 서브시스템이 범위 조회 · 엔진 서브시스템 칸으로 @p target 을 얻었음을 알립니다(컬렉션의 조회가 소유한 칸을 돌려줄 때, `engine::EngineScopeUtil::getSubsystem` · `findSubsystem` 이 소유자가 있는 칸을 읽을 때 부른다).
          * @details @p target 이 지금 초기화 중인 목록(가장 안쪽)의 것인데 그 서브시스템 자신도, 선언한 의존(간접 포함, 역방향 의존 칸으로 생긴 것도)도 아니면 그 초기화는 진다:
          *          `initializeAt` 이 종료를 부르고 `Failed` 로 바꾸며 `getError` 에 두 이름을 적는다. 의존을 빼먹은 조회는 이름 순서가 우연히 맞으면 지나가다가
          *          서브시스템 하나를 더하는 순간 아직 서지 않은 객체를 읽는다. 그 모양을 기동에서 바로 멈춘다(언리얼 `InitializeDependency` 가 맡는 자리).

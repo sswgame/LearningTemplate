@@ -288,7 +288,7 @@ namespace sw::editor
         }
 
         // 셰이더 재컴파일을 받는다 — UI PSO 는 주 렌더러의 저장소 밖에 있어 걸지 않으면 고친 `imgui.hlsl` 이 다시 띄울 때까지 보이지 않는다.
-        impl._pShaderHotReload = editor::findSubsystem<ShaderHotReloadSubsystem>();
+        impl._pShaderHotReload = editor::EditorSubsystem::findSubsystem<ShaderHotReloadSubsystem>();
         if ( impl._pShaderHotReload != nullptr )
         {
             impl._shaderReloadSubscription =

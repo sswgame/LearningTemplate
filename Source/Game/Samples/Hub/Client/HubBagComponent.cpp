@@ -55,7 +55,7 @@ namespace sw
 
     bool HubBagComponent::openInventory()
     {
-        UISubsystem* const                 pUI  = game::findSubsystem<UISubsystem>();
+        UISubsystem* const                 pUI  = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         CharacterEquipmentComponent* const pBag = findRemoteBag();
         const bool                         bCan = pUI != nullptr && pBag != nullptr;
         if ( bCan == false || isInventoryOpen() )

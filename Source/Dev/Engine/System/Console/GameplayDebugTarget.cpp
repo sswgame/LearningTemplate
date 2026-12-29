@@ -18,15 +18,15 @@ namespace sw
         writer.addLine( "target", pComponent == nullptr ? string_view( pNoneText ) : pComponent->getOwnerName().view() );
     }
 
-    // 씬 매니저와 HUD 레지스트리는 엔진 범위 서비스다(GameVisible). 게임 범위 찾기(`game::findSubsystem`)도 결국 이 범위에 닿아 엔진 창구로 바로 찾는다.
+    // 씬 매니저와 HUD 레지스트리는 엔진 범위 서비스다(GameVisible). 게임 범위 찾기(`GameInstanceSubsystem::findSubsystem`)도 결국 이 범위에 닿아 엔진 창구로 바로 찾는다.
     GameObjectHandle GameplayDebugTarget::getTarget()
     {
-        return engine::getSubsystem<DebugHUDRegistrySubsystem>().getTarget();
+        return engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>().getTarget();
     }
 
     void GameplayDebugTarget::setTarget( GameObjectHandle target )
     {
-        engine::getSubsystem<DebugHUDRegistrySubsystem>().setTarget( target );
+        engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>().setTarget( target );
     }
 
     const GameObject* GameplayDebugTarget::findTargetObject( const GameObjectManager& manager )

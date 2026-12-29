@@ -21,7 +21,7 @@ namespace sw
             /** @brief 감시 값 `Engine.FramePacingState` — 앱 루프가 이번 프레임에 고른 페이싱 상태 번호입니다. 주 창 서비스가 없으면(헤드리스) 값이 없습니다. */
             [[nodiscard]] static bool tryGetFramePacingState( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
             {
-                const MainWindowSubsystem* pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+                const MainWindowSubsystem* pWindowHost = engine::EngineScopeUtil::findSubsystem<MainWindowSubsystem>();
                 if ( pWindowHost == nullptr )
                     return false;
                 outValue.setEnum( pWindowHost->getFramePacer().getState() );
@@ -31,7 +31,7 @@ namespace sw
             /** @brief 감시 값 `Engine.FrameRateLimit` — 이번 프레임에 걸린 초당 프레임 상한입니다. 주 창 서비스가 없으면(헤드리스) 값이 없습니다. */
             [[nodiscard]] static bool tryGetFrameRateLimit( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const MainWindowSubsystem* pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+                const MainWindowSubsystem* pWindowHost = engine::EngineScopeUtil::findSubsystem<MainWindowSubsystem>();
                 if ( pWindowHost == nullptr )
                     return false;
                 outValue = static_cast<float64>( pWindowHost->getFramePacer().getFrameRateLimit() );

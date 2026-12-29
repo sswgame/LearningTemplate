@@ -23,11 +23,11 @@ namespace sw::editor
         struct EditorThumbnailCacheInternal
         {
             /** @brief 읽기 · 올리기 경로의 텍스처 캐시입니다. 에디터가 프레임을 도는 동안은 늘 있다. */
-            static TextureCache& requireTextureCache() { return editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>(); }
+            static TextureCache& requireTextureCache() { return editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<TextureCache>(); }
 
             static ImGuiRenderer* findRenderer()
             {
-                EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
+                EditorRenderViewSubsystem* const pViews = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
                 return pViews != nullptr ? pViews->getRenderer() : nullptr;
             }
         };

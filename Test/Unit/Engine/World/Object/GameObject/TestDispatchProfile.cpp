@@ -54,7 +54,7 @@ namespace
 // 매니저가 붙인 프레임 시스템 · 씬 서브시스템을 부르는 자리마다 등록 이름으로 구간을 연다 — 시스템이 손으로 구간을 걸지 않아도 `GT.Scene.tick` 이 나뉘어 보인다.
 SW_TEST_CASE( DispatchProfileTest, FrameSystemAndServicesOpenScopesByRegisteredName )
 {
-    FrameProfilerSubsystem&    profiler = engine::getSubsystem<FrameProfilerSubsystem>();
+    FrameProfilerSubsystem&    profiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
     FrameProfilerEnableRequest request;
     request.set( profiler, true );
 

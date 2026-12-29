@@ -36,7 +36,7 @@ namespace sw
                 uint64 threshold = kDefaultThreshold;
                 if ( arguments.empty() == false && StringUtil::parseUint64( arguments[0], threshold ) == false )
                     return DevCommandFailure::make( "overdraw.measure: the layer count must be a number" );
-                OverdrawMeasureSubsystem* const pMeasure = engine::findSubsystem<OverdrawMeasureSubsystem>();
+                OverdrawMeasureSubsystem* const pMeasure = engine::EngineScopeUtil::findSubsystem<OverdrawMeasureSubsystem>();
                 if ( pMeasure == nullptr || pMeasure->request( static_cast<uint32>( threshold ) ) == false )
                     return DevCommandFailure::make( "overdraw.measure: this host cannot capture the screen (see the log)" );
                 return DevCommandReply::okFormat( "overdraw measurement requested (threshold %# layers)", threshold );
@@ -44,7 +44,7 @@ namespace sw
 
             static void writeOverdraw( DebugHUDSectionWriter& writer )
             {
-                OverdrawMeasureSubsystem* const pMeasure = engine::findSubsystem<OverdrawMeasureSubsystem>();
+                OverdrawMeasureSubsystem* const pMeasure = engine::EngineScopeUtil::findSubsystem<OverdrawMeasureSubsystem>();
                 if ( pMeasure == nullptr )
                     return;
                 pMeasure->poll();
@@ -64,7 +64,7 @@ namespace sw
             /** @brief 감시 값 `Overdraw.MaxLayers` 입니다. 잰 결과가 없으면 0 이라 시나리오가 `atLeast="1"` 로 기다립니다. */
             [[nodiscard]] static bool tryGetMaxLayers( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                OverdrawMeasureSubsystem* const pMeasure = engine::findSubsystem<OverdrawMeasureSubsystem>();
+                OverdrawMeasureSubsystem* const pMeasure = engine::EngineScopeUtil::findSubsystem<OverdrawMeasureSubsystem>();
                 if ( pMeasure == nullptr )
                     return false;
                 pMeasure->poll();

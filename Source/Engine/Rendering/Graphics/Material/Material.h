@@ -160,7 +160,7 @@ namespace sw
         [[nodiscard]] bool ensureShaderLayout( RHIBackend backend, const MaterialRenderInputs& inputs );
         /**
          * @brief 낡은 머티리얼들의 레이아웃을 한 번에 맞춥니다(셰이더 핫 리로드 · 매니페스트로 리플렉션 세대가 바뀐 뒤 전체 맞추기).
-         * @details 리플렉션(`reflectMaterialSchema`, 셰이더 캐시 조회)은 `engine::parallelFor` 로 나눠 구하고, 맞추기(프로퍼티 · 바이트 · 오류 로그)는
+         * @details 리플렉션(`reflectMaterialSchema`, 셰이더 캐시 조회)은 `EngineThreadAccess::parallelFor` 로 나눠 구하고, 맞추기(프로퍼티 · 바이트 · 오류 로그)는
          *          부르는 스레드가 @p materials 차례대로 한다 — 결과와 로그 차례가 하나씩 맞출 때와 같다. 같은 머티리얼이 여럿 있으면 처음 것만 본다.
          *          게임 스레드만 부르고, 나눠 도는 동안 부르는 쪽은 기다리므로 머티리얼을 고치는 쪽이 없다. 디바이스가 없는 머티리얼은 건너뛴다.
          */

@@ -239,7 +239,7 @@ SW_TEST_CASE( AudioDataVariantTest, GraphVariantSavesOnlyItsDifference )
     if constexpr ( build::kWithClientCode == false )
     {
         // 전용 서버는 소리 그래프 파일을 읽지 않는다 — 이 변형 길이 돌지 않는 까닭을 확인만 한다.
-        SW_EXPECT_TRUE( engine::getSubsystem<AssetPaths>().isExcludedForHost( "testproject/base.audiograph.xml" ) );
+        SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetPaths>().isExcludedForHost( "testproject/base.audiograph.xml" ) );
         return;
     }
     const test::ScopedScratchDomain domain;

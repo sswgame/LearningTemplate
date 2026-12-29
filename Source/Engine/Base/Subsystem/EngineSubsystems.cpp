@@ -23,7 +23,7 @@ namespace sw
 
     namespace engine
     {
-        EngineSubsystemLinkResult linkEngineSubsystems( EngineRegistrationList& list, const ISubsystemLocator& subsystems )
+        EngineSubsystemLinkResult EngineScopeUtil::linkEngineSubsystems( EngineRegistrationList& list, const ISubsystemLocator& subsystems )
         {
             if ( s_pLinkedRegistrationList.load( std::memory_order_acquire ) != nullptr )
                 return EngineSubsystemLinkResult{ EngineSubsystemLinkType::AlreadyLinked, nullptr }; // 칸은 프로세스에 하나라 앞 엔진의 목록을 그대로 둔다
@@ -33,7 +33,7 @@ namespace sw
             return result; // 필수 칸이 비면 찾은 칸은 남는다 — 서지 못한 호스트도 종료하며 그 칸을 읽고, 끊기가 비운다
         }
 
-        void unlinkEngineSubsystems( EngineRegistrationList& list, const ISubsystemLocator& subsystems )
+        void EngineScopeUtil::unlinkEngineSubsystems( EngineRegistrationList& list, const ISubsystemLocator& subsystems )
         {
             if ( list.findLinkedScope() != &subsystems )
                 return; // 묶지 못한 엔진의 종료가 앞 엔진의 칸을 비우지 않는다
@@ -41,13 +41,13 @@ namespace sw
             s_pLinkedRegistrationList.store( nullptr, std::memory_order_release );
         }
 
-        const ISubsystemLocator* getEngineSubsystems()
+        const ISubsystemLocator* EngineScopeUtil::getEngineSubsystems()
         {
             const EngineRegistrationList* const pList = s_pLinkedRegistrationList.load( std::memory_order_acquire );
             return pList != nullptr ? pList->findLinkedScope() : nullptr; // 칸을 묶은 범위가 곧 조회 창구다
         }
 
-        bool isEveryEngineSubsystemBound()
+        bool EngineScopeUtil::isEveryEngineSubsystemBound()
         {
             return s_pLinkedRegistrationList.load( std::memory_order_acquire ) != nullptr;
         }
@@ -83,7 +83,7 @@ namespace sw
             }
         }
 
-        void linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound )
+        void EngineScopeUtil::linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound )
         {
             const EngineRegistrationList* const pList = s_pLinkedRegistrationList.load( std::memory_order_acquire );
             if ( pList != nullptr ) // 묶지 않았으면 채워진 칸이 없다

@@ -41,8 +41,8 @@ namespace sw
 
         public:
             AccountOnlineServerKit()
-                : _crypto{ &game::getSubsystem<INetSecurityProvider>() }
-                , _hasher{ &game::getSubsystem<INetSecurityProvider>() }
+                : _crypto{ &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>() }
+                , _hasher{ &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>() }
                 , _secretVault{}
                 , _platformProviders{}
                 , _loginLogic{}
@@ -80,7 +80,7 @@ namespace sw
                 if ( result.has_value() == false )
                     return result;
                 // 비밀번호 해시는 작업 풀 위의 줄에서 돈다 — 이 프로세스(전용 서버 · 프로세스 안 서버 · 부하 봇은 엔진을 세운다)에 작업 풀이 없으면 기동 오류다(감사 O-3).
-                TaskSubsystem* const pTaskManager = game::findSubsystem<TaskSubsystem>();
+                TaskSubsystem* const pTaskManager = GameInstanceSubsystem::findSubsystem<TaskSubsystem>();
                 if ( pTaskManager == nullptr )
                     return unexpected( Error{ ErrorType::InvalidArgument, "the login service needs the task manager - password hashing does not run on store workers" } );
                 expected<void> loginReady = _loginLogic.initialize( *context._pStore, _crypto, _hasher, *pTaskManager, loginSettings, ticketKeys );
@@ -183,7 +183,7 @@ namespace sw
                 expected<void> readMasterKeyResult = LoginTicketAuthority::readMasterKey( kitConfig._linkSecretKeySecretEnvironment, vaultKeys );
                 if ( readMasterKeyResult.has_value() == false )
                     return readMasterKeyResult;
-                _secretVault.initialize( &game::getSubsystem<INetSecurityProvider>(), vaultKeys );
+                _secretVault.initialize( &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), vaultKeys );
                 Memory::secureZero( vaultKeys, sizeof( vaultKeys ) );
                 _loginLogic.setSecretVault( &_secretVault );
                 return {};

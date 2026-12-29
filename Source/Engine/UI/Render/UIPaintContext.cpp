@@ -73,8 +73,8 @@ namespace sw
         vector<UIPaintRepaintItem>           _repaints{}; ///< 그리기 순서(부모가 자식보다 앞)
         vector<UIPaintAppendItem>            _appends{};  ///< 그리기 순서(자식 아래 목록, 자손, 자식 위 목록)
         vector<UITextLayoutRequest>          _requests{};
-        vector<unique_ptr<UITextLayoutSlot>> _layoutSlots{};             ///< 번호 = `engine::getParallelScratchSlot()`
-        vector<unique_ptr<UIPaintWorker>>    _workers{};                 ///< 번호 = `engine::getParallelScratchSlot()`
+        vector<unique_ptr<UITextLayoutSlot>> _layoutSlots{};             ///< 번호 = `EngineThreadAccess::getParallelScratchSlot()`
+        vector<unique_ptr<UIPaintWorker>>    _workers{};                 ///< 번호 = `EngineThreadAccess::getParallelScratchSlot()`
         FontSubsystem*                       _pFontSubsystem{ nullptr }; ///< 배치기가 읽는 글꼴 서비스(달라지면 다시 만든다)
 
         /**
@@ -83,7 +83,7 @@ namespace sw
          */
         void runRequest( const UITextLayoutRequest& request, bool bMeasure )
         {
-            UITextLayoutSlot& slot = *_layoutSlots[engine::getParallelScratchSlot()];
+            UITextLayoutSlot& slot = *_layoutSlots[EngineThreadAccess::getParallelScratchSlot()];
             if ( bMeasure == false )
             {
                 request.run( slot._engine );
@@ -102,7 +102,7 @@ namespace sw
          */
         void recordLayoutBodyTime()
         {
-            const uint32 callerSlot  = engine::getParallelScratchSlot();
+            const uint32 callerSlot  = EngineThreadAccess::getParallelScratchSlot();
             uint64       bodyNanos   = 0;
             uint64       callerNanos = 0;
             for ( size_t slotIndex = 0; slotIndex < _layoutSlots.size(); ++slotIndex )
@@ -293,7 +293,7 @@ namespace sw
                     pass._layoutSlots.clear();
                     pass._pFontSubsystem = &fontSubsystem;
                 }
-                const uint32 slotCount = engine::getParallelScratchSlotCount();
+                const uint32 slotCount = EngineThreadAccess::getParallelScratchSlotCount();
                 while ( pass._layoutSlots.size() < slotCount )
                 {
                     pass._layoutSlots.push_back( make_unique<UITextLayoutSlot>( fontSubsystem ) );
@@ -303,8 +303,8 @@ namespace sw
                     // 바깥 구간(`TextLayout`)에서 이 구간을 뺀 것이 위의 직렬 모으기다.
                     SW_PROFILE_SCOPE( "Job.UI.Paint.TextLayout.Shape" );
                     // 작은 묶음은 `byCost` 가 이 스레드에서 끝낸다.
-                    engine::parallelFor( span<UITextLayoutRequest>( pass._requests ), ParallelSchedule::byCost( context._pScratch->_pScheduleClock ),
-                                         [&pass, bMeasure]( uint32 /*index*/, UITextLayoutRequest& request )
+                    EngineThreadAccess::parallelFor( span<UITextLayoutRequest>( pass._requests ), ParallelSchedule::byCost( context._pScratch->_pScheduleClock ),
+                                                     [&pass, bMeasure]( uint32 /*index*/, UITextLayoutRequest& request )
                     { pass.runRequest( request, bMeasure ); } );
                 }
                 if ( bMeasure )
@@ -326,16 +326,16 @@ namespace sw
         if ( pass._repaints.empty() )
             return;
         SW_PROFILE_SCOPE( "Job.UI.Paint.Repaint" );
-        const uint32 slotCount = engine::getParallelScratchSlotCount();
+        const uint32 slotCount = EngineThreadAccess::getParallelScratchSlotCount();
         while ( pass._workers.size() < slotCount )
         {
             pass._workers.push_back( make_unique<UIPaintWorker>() );
         }
         // 본문이 읽는 것은 위젯 트리와 문맥 · 만들어 둔 글리프이고, 쓰는 것은 제 칸의 칠하기 도구, 제 항목, 그 위젯의 캐시뿐이다.
-        engine::parallelFor( span<UIPaintRepaintItem>( pass._repaints ), ParallelSchedule::byCost( context._pScratch->_pScheduleClock ),
-                             [&context, &pass, &targetSize]( uint32 /*index*/, UIPaintRepaintItem& item )
+        EngineThreadAccess::parallelFor( span<UIPaintRepaintItem>( pass._repaints ), ParallelSchedule::byCost( context._pScratch->_pScheduleClock ),
+                                         [&context, &pass, &targetSize]( uint32 /*index*/, UIPaintRepaintItem& item )
         {
-            CanvasPainter& painter = pass._workers[engine::getParallelScratchSlot()]->_painter;
+            CanvasPainter& painter = pass._workers[EngineThreadAccess::getParallelScratchSlot()]->_painter;
             painter.restoreState( item._state );
             const uint32      deferredBefore = painter.getDeferredGlyphCount();
             WidgetPaintCache& cache          = *item._pWidget->_paintCache;
@@ -347,7 +347,7 @@ namespace sw
 
     void UIPaintContext::paintFocusRing( const Widget& widget, CanvasPainter& painter )
     {
-        const UIWidgetSkin::FocusRing& skin     = engine::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._focusRing;
+        const UIWidgetSkin::FocusRing& skin     = engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._focusRing;
         const WidgetGeometry&          geometry = widget.getGeometry();
         CanvasBrush                    ring{};
         ring._color                   = float4{};

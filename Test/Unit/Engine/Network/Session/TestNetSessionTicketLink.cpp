@@ -48,7 +48,7 @@ namespace
 SW_TEST_CASE( NetSessionTicketLinkTest, LinkFollowsTheServerConfig )
 {
     test::FakeNetSecurityProvider provider;
-    NetSessionSubsystem           session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem           session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     session.getConnectSecurity().setProvider( &provider );
     ServerConfig config = test::LoopbackServerConfig::make();
@@ -71,7 +71,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LinkFollowsTheServerConfig )
 SW_TEST_CASE( NetSessionTicketLinkTest, ServerConfigDecidesTheConnectionLimit )
 {
     SW_EXPECT_LOG( "ServerConfig.GameConnectionLimitMissing" );
-    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     ServerConfig        config         = test::LoopbackServerConfig::make();
     config._maxGameConnectionsPerShard = 100;
     NetSessionParams params;
@@ -85,7 +85,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ServerConfigDecidesTheConnectionLimit )
 /** @brief [NetSessionTicketLinkTest] 링크는 이 프로세스에서 플레이하는 사람이 있는 서버(리슨 호스트)를 알린다 — 서버 설정으로 연 전용 서버와 클라이언트는 아니다 */
 SW_TEST_CASE( NetSessionTicketLinkTest, LinkTellsAListenHostFromADedicatedServer )
 {
-    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     const ServerConfig config = test::LoopbackServerConfig::make();
     NetSessionParams   params;
@@ -110,7 +110,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LinkTellsAListenHostFromADedicatedServer
 SW_TEST_CASE( NetSessionTicketLinkTest, EncryptedSessionClosesBeforeModulesUnload )
 {
     test::FakeNetSecurityProvider provider;
-    NetSessionSubsystem           session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem           session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     session.getConnectSecurity().setProvider( &provider );
     ServerConfig config        = test::LoopbackServerConfig::make();
@@ -127,7 +127,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, EncryptedSessionClosesBeforeModulesUnloa
 /** @brief [NetSessionTicketLinkTest] 암호 제공자가 내려가기 전에 그 봉인기를 쥔 세션이 닫히고 접속 보안 자리가 빈다 — 서브시스템의 종료 순서에 기대지 않는다 */
 SW_TEST_CASE( NetSessionTicketLinkTest, RetiringProviderClosesTheSession )
 {
-    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     {
         test::FakeNetSecurityProvider provider;
@@ -154,7 +154,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, RetiringProviderClosesTheSession )
 /** @brief [NetSessionTicketLinkTest] 닫힌 세션의 링크는 비고, 같은 세션 객체로 새로 열어도 되살아나지 않는다 — 새로 만든 링크만 쓸 수 있다 */
 SW_TEST_CASE( NetSessionTicketLinkTest, ClosedSessionLinkStaysEmpty )
 {
-    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     ServerConfig     config = test::LoopbackServerConfig::make();
     NetSessionParams params;
@@ -175,9 +175,9 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ClosedSessionLinkStaysEmpty )
 SW_TEST_CASE( NetSessionTicketLinkTest, LostServerLeavesItsReason, ._timeout = Duration::fromSeconds( 60 ) )
 {
     SW_EXPECT_LOG( SW_LOG_ID_NET_SESSION_LOST_SERVER );
-    NetSessionSubsystem server{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem server{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     server.setRunWireContent( NetSessionWireContent{} );
-    NetSessionSubsystem client{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem client{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     client.setRunWireContent( NetSessionWireContent{} );
     ServerConfig     config = test::LoopbackServerConfig::make();
     NetSessionParams serverParams;
@@ -211,9 +211,9 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LostServerLeavesItsReason, ._timeout = D
 /** @brief [NetSessionTicketLinkTest] 결함: 서버를 잃은 클라이언트의 씬이 세션이 닫히면 혼자 하는 월드로 여겨져 서버 세계가 저장됐다 — 클라이언트로 묶였던 월드는 세션이 닫혀도 서버의 것이고, 세션을 여는 앞머리를 알린다 */
 SW_TEST_CASE( NetSessionTicketLinkTest, ServerWorldOutlivesTheSession )
 {
-    NetSessionSubsystem server{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem server{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     server.setRunWireContent( NetSessionWireContent{} );
-    NetSessionSubsystem client{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem client{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     client.setRunWireContent( NetSessionWireContent{} );
     ServerConfig     config = test::LoopbackServerConfig::make();
     NetSessionParams serverParams;
@@ -277,7 +277,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, TicketPortListensOnlyAfterTheAuthenticat
     SW_EXPECT_LOG( "NetSessionSubsystem.ListenBeforeAuthenticator" );
     SW_EXPECT_LOG( "NetSessionSubsystem.NoDeferredListen" );
     test::FakeNetSecurityProvider provider;
-    NetSessionSubsystem           session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem           session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     session.getConnectSecurity().setProvider( &provider );
     ServerConfig config        = test::LoopbackServerConfig::make();
@@ -304,9 +304,9 @@ SW_TEST_CASE( NetSessionTicketLinkTest, TicketPortListensOnlyAfterTheAuthenticat
 /** @brief [NetSessionTicketLinkTest] 받기 전에 온 클라이언트는 거절되지 않고 기다렸다가, 서버가 받기 시작하면 붙는다 */
 SW_TEST_CASE( NetSessionTicketLinkTest, ClientWaitsUntilTheServerStartsListening, ._timeout = Duration::fromSeconds( 60 ) )
 {
-    NetSessionSubsystem server{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem server{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     server.setRunWireContent( NetSessionWireContent{} );
-    NetSessionSubsystem client{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem client{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     client.setRunWireContent( NetSessionWireContent{} );
     ServerConfig     config = test::LoopbackServerConfig::make();
     NetSessionParams serverParams;

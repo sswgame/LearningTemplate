@@ -88,7 +88,7 @@ namespace sw::editor
             /** @brief 적용 · 되돌리기를 기다리는 보류 값이 있으면 1 입니다(감시 값 `Editor.UserSettingsPending`). 설정 매니저가 없으면(설정 없이 도는 테스트 · 종료 뒤) 값을 내지 않는다. */
             [[nodiscard]] static bool tryGetPending( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const UserSettingsSubsystem* pUserSettings = editor::findSubsystem<UserSettingsSubsystem>();
+                const UserSettingsSubsystem* pUserSettings = editor::EditorSubsystem::findSubsystem<UserSettingsSubsystem>();
                 if ( pUserSettings == nullptr )
                     return false;
                 outValue = pUserSettings->hasPendingChanges() ? 1.0 : 0.0;
@@ -211,7 +211,7 @@ namespace sw::editor
 
     UserSettingsSubsystem& UserSettingsViewModel::getUserSettings()
     {
-        return editor::getSubsystem<UserSettingsSubsystem>();
+        return editor::EditorSubsystem::getSubsystem<UserSettingsSubsystem>();
     }
 
     void UserSettingsViewModel::reportSetResult( const hashed_string& id, UserSettingSetResult result )

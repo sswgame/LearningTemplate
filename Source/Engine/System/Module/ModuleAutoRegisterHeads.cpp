@@ -43,7 +43,7 @@ namespace sw
          */
         ModuleRegistrationHostSubsystem& getRegistrationHost()
         {
-            return engine::getSubsystem<ModuleRegistrationHostSubsystem>();
+            return engine::EngineScopeUtil::getSubsystem<ModuleRegistrationHostSubsystem>();
         }
 
         /** @brief 모듈 단계 알림을 보내는 유일한 자리입니다(`ModulePhasePublishKey` 를 여기서만 낸다). */
@@ -61,7 +61,7 @@ namespace sw
         /** @brief 모듈 이미지가 오르거나 내린 뒤 빌드 id 를 다시 적게 합니다. 크래시 처리기는 코어 범위라 바로 부르고, 기동 단계의 받는 쪽은 구독한다. */
         void publishImagesChanged( string_view moduleName )
         {
-            CrashHandlerSubsystem* const pCrashHandler = engine::findSubsystem<CrashHandlerSubsystem>();
+            CrashHandlerSubsystem* const pCrashHandler = engine::EngineScopeUtil::findSubsystem<CrashHandlerSubsystem>();
             if ( pCrashHandler != nullptr )
                 pCrashHandler->refreshBuildID();
             ModulePhasePublisher::publish( ModulePhase::ImagesChanged, moduleName );
@@ -72,7 +72,7 @@ namespace sw
         void forEachGameObjectManager( TFunction&& function )
         {
             vector<Scene*> scenes;
-            engine::getSubsystem<SceneSubsystem>().collectAllScenes( scenes );
+            engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().collectAllScenes( scenes );
             for ( Scene* const pScene : scenes )
             {
                 if ( pScene->getObjectManager() != nullptr )
@@ -94,7 +94,7 @@ namespace sw
             vector<ModuleObjectAutoRegister*>& attachedList = getRegistrationHost().getAttachedObjects()[string{ moduleName }];
             for ( size_t index = autoRegisters.size(); index > 0; --index )
             {
-                autoRegisters[index - 1]->attach( *engine::getEngineSubsystems() );
+                autoRegisters[index - 1]->attach( *engine::EngineScopeUtil::getEngineSubsystems() );
                 attachedList.push_back( autoRegisters[index - 1] );
             }
         }
@@ -128,7 +128,7 @@ namespace sw
                 for ( size_t index = attachedList.size(); index > 0; --index )
                 {
                     if ( attachedList[index - 1]->getDetachPass() == pass )
-                        attachedList[index - 1]->detach( *engine::getEngineSubsystems() );
+                        attachedList[index - 1]->detach( *engine::EngineScopeUtil::getEngineSubsystems() );
                 }
                 ModulePhasePublisher::publish( ModulePhase::ObjectsDetached, moduleName ); // 이 차례의 줄로 만든 인스턴스를 다음 차례 전에 거둔다
             }
@@ -142,7 +142,7 @@ namespace sw
         [[nodiscard]] bool parseGlobalVariableEnumText( string_view enumType, string_view text, int64& outValue )
         {
             // 숫자 글도 열거자인 값만 받는다(`tryParseText`). 8 바이트 enum 이 있어 자르지 않고 넘긴다 — 칸 크기는 전역 변수 쪽이 본다.
-            const EnumInfo* pEnum = engine::getSubsystem<TypeRegistry>().findEnum( hashed_string( enumType.data(), static_cast<uint32>( enumType.size() ) ) );
+            const EnumInfo* pEnum = engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findEnum( hashed_string( enumType.data(), static_cast<uint32>( enumType.size() ) ) );
             return pEnum != nullptr && pEnum->tryParseText( text, outValue );
         }
     } // namespace
@@ -224,7 +224,7 @@ namespace sw
                 attachModuleObjects( moduleName, heads._pObject, ModuleObjectAttachStage::BeforeTypes );
             // 전역 변수는 새로 뗀 것만 올린다(아래 캐시에 넣지 않는다) — 각자 찍힌 모듈 이름으로. 모듈이 자기 변수를 읽기 전에 커맨드라인 보류값이 여기서 적용된다.
             if ( heads._pVariable != nullptr )
-                getSubsystem<GlobalVariableManager>().registerPendingVariables( heads._pVariable );
+                EngineScopeUtil::getSubsystem<GlobalVariableManager>().registerPendingVariables( heads._pVariable );
             // 리로드로 같은 모듈이 다시 오면 머리가 비어 온다 — 캐시에 남은 것을 쓴다.
             const ModuleRegistrationHostSubsystem::HeadRecord merged    = getRegistrationHost().mergeHeads( moduleName, { heads._pType, heads._pEnum } );
             TypeAutoRegister* const                           pTypeHead = merged._pTypeHead;
@@ -233,12 +233,12 @@ namespace sw
             // 컴포넌트 생성 함수는 타입과 함께 오른다(`TypeInfo::_addComponent`) — 씬마다 팩토리 표를 다시 채울 일이 없다.
             // 등록은 바뀐 타입과 그 자손의 상속 캐시를 비우고 다시 짓는다 — 워커가 짓는 씬 로드가 그 캐시를 읽는 중이면 경합이다. 먼저 끝나기를 기다린다.
             if ( sceneSync == SceneSync::WithScenes )
-                getSubsystem<SceneSubsystem>().waitForPendingLoad();
+                EngineScopeUtil::getSubsystem<SceneSubsystem>().waitForPendingLoad();
             {
                 // 계측: 등록 시간 · `MemoryTag::Reflection` 살아 있는 바이트 차이 · 상속 캐시를 비운 타입 수. 추적이 꺼져 있으면 바이트는 0 이다.
                 SW_PROFILE_SCOPE( "Reflection.registerModuleTypes" );
-                TypeRegistry&         registry          = getSubsystem<TypeRegistry>();
-                const MemoryProfiler* pProfiler         = findSubsystem<MemoryProfiler>();
+                TypeRegistry&         registry          = EngineScopeUtil::getSubsystem<TypeRegistry>();
+                const MemoryProfiler* pProfiler         = EngineScopeUtil::findSubsystem<MemoryProfiler>();
                 const uint64          bytesBefore       = pProfiler != nullptr ? pProfiler->getStats( MemoryTag::Reflection )._currentAllocatedBytes : 0;
                 const uint64          invalidatesBefore = registry.getInheritedCacheInvalidations();
                 const Stopwatch       watch;
@@ -251,7 +251,7 @@ namespace sw
 
             // 모듈의 엔진 기본 설정 표는 타입(읽기가 리플렉션을 쓴다) 뒤, 서브시스템 · 등록 줄 앞에 읽는다(그 초기화가 기본값을 읽을 수 있다). 새로 뗀 것만이다.
             // 엔진 기본 에셋이 없는 호스트에는 읽을 경로가 없다.
-            EngineDefaultAssetsSubsystem* const pDefaultAssets = heads._pDefaultSettings != nullptr ? findSubsystem<EngineDefaultAssetsSubsystem>() : nullptr;
+            EngineDefaultAssetsSubsystem* const pDefaultAssets = heads._pDefaultSettings != nullptr ? EngineScopeUtil::findSubsystem<EngineDefaultAssetsSubsystem>() : nullptr;
             if ( pDefaultAssets != nullptr && pDefaultAssets->loadDefaultSettings( moduleName, heads._pDefaultSettings ) == false )
                 return false;
 
@@ -278,7 +278,7 @@ namespace sw
 
         bool ModuleRegistrationUtil::registerGlobalVariableEnumNames()
         {
-            GlobalVariableManager& variables = getSubsystem<GlobalVariableManager>();
+            GlobalVariableManager& variables = EngineScopeUtil::getSubsystem<GlobalVariableManager>();
             variables.setEnumTextParser( SW_DELEGATE_FUNCTION( GlobalVariableEnumTextParser, parseGlobalVariableEnumText ) );
             return variables.applyPendingEnumText();
         }
@@ -286,7 +286,7 @@ namespace sw
         void ModuleRegistrationUtil::unregisterGlobalVariableEnumNames()
         {
             // 파서는 매니저의 멤버다 — 매니저가 이미 내려갔으면 뗄 것도 함께 사라졌다.
-            GlobalVariableManager* const pVariables = findSubsystem<GlobalVariableManager>();
+            GlobalVariableManager* const pVariables = EngineScopeUtil::findSubsystem<GlobalVariableManager>();
             if ( pVariables != nullptr )
                 pVariables->setEnumTextParser( GlobalVariableEnumTextParser{} );
         }
@@ -298,7 +298,7 @@ namespace sw
             ModulePhasePublisher::publish( ModulePhase::Unloading, moduleName );
             // 그다음 모듈의 등록 줄을 뗀다 — 레지스트리가 그 줄로 만든 인스턴스(패널 · 명령 …)를 이 안에서 거둔다.
             detachModuleObjects( moduleName, ModuleObjectAttachStage::AfterSubsystems );
-            getSubsystem<SceneSubsystem>().waitForPendingLoad(); // 해제도 상속 캐시를 비운다(등록과 같은 이유)
+            EngineScopeUtil::getSubsystem<SceneSubsystem>().waitForPendingLoad(); // 해제도 상속 캐시를 비운다(등록과 같은 이유)
             // 씬은 엔진이 소유해 모듈보다 오래 산다. 이 모듈 타입의 인스턴스가 남아 있으면 vtable 이 사라진 객체가 된다.
             // 타입(생성 함수 포함)을 걷기 전에 인스턴스부터 지운다(소멸자가 아직 있는 동안).
             // 미리보기 씬(열린 프리팹 · 캐릭터 창)도 같다 — 창은 자기 상태를 위 알림에서 맡아 두고 새 이미지로 되돌린다(`EditorPreviewPanel`).
@@ -308,11 +308,11 @@ namespace sw
             // 모듈 서브시스템은 그것을 빌려 쓰는 인스턴스(컴포넌트 · 등록 줄)가 모두 놓은 뒤, 타입과 코드가 아직 있을 때 걷는다.
             getRegistrationHost().unmountModule( moduleName );
             // 기본 설정 값은 읽는 쪽(컴포넌트 · 서브시스템)이 모두 내려간 뒤, 소멸 코드가 든 이미지가 아직 있을 때 놓는다.
-            EngineDefaultAssetsSubsystem* const pDefaultAssets = findSubsystem<EngineDefaultAssetsSubsystem>();
+            EngineDefaultAssetsSubsystem* const pDefaultAssets = EngineScopeUtil::findSubsystem<EngineDefaultAssetsSubsystem>();
             if ( pDefaultAssets != nullptr )
                 pDefaultAssets->releaseDefaultSettings( moduleName );
-            getSubsystem<TypeRegistry>().unregisterTypesByModule( moduleName );
-            getSubsystem<GlobalVariableManager>().unregisterVariablesByModule( moduleName );
+            EngineScopeUtil::getSubsystem<TypeRegistry>().unregisterTypesByModule( moduleName );
+            EngineScopeUtil::getSubsystem<GlobalVariableManager>().unregisterVariablesByModule( moduleName );
             // 정적 등록 줄은 마지막에 뗀다 — 위에서 지운 컴포넌트 · 서브시스템의 소멸이 그 표를 읽을 수 있다. 옛 이미지는 언로드를 미뤄도 여기서 표를 비운다.
             detachModuleObjects( moduleName, ModuleObjectAttachStage::BeforeTypes );
             publishImagesChanged( moduleName );

@@ -167,7 +167,7 @@ namespace sw
         }
         /**
          * @brief 없을 수 있는 매니저의 내장 캐시입니다. @p pManager 가 nullptr 이면(바인딩 전 · 종료 뒤) nullptr 입니다.
-         * @details 매니저는 부르는 층의 찾기(`engine::` · `game::` · `editor::findSubsystem`)로 받는다. 층마다 범위가 달라(테스트 범위 · 게임 범위) 찾기를 여기 두지 않는다.
+         * @details 매니저는 부르는 층의 찾기(`engine::` · `game::` · `editor::EditorSubsystem::findSubsystem`)로 받는다. 층마다 범위가 달라(테스트 범위 · 게임 범위) 찾기를 여기 두지 않는다.
          */
         template <typename TCache>
         static TCache* findAssetCache( AssetManager* pManager )

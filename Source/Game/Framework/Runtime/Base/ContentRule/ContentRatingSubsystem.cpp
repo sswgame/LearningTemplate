@@ -68,7 +68,7 @@ namespace sw
 
     bool ContentRatingSubsystem::isAllowed( const hashed_string& ruleID )
     {
-        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
+        ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         if ( pRating == nullptr )
             return true;
         const optional<int32> value = pRating->readRule( ruleID );
@@ -77,7 +77,7 @@ namespace sw
 
     int32 ContentRatingSubsystem::computeRuleAge( const ContentRuleDef& rule )
     {
-        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
+        ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         if ( pRating == nullptr )
             return MathUtil::kMaxInt32;
         if ( rule._bPlayerAge == false )
@@ -97,7 +97,7 @@ namespace sw
             _loadSubscription = _localStore.submitRead( Internal::kProfileSlot, LocalStoreSeal::Authenticated,
                                                         SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &ContentRatingSubsystem::onLoaded, this ) );
             // 대화 · 시퀀서 자막의 욕설 가리기. 화면이 없는 호스트에는 창구가 없다.
-            ISubtitleSink* const pSubtitles = game::findSubsystem<ISubtitleSink>();
+            ISubtitleSink* const pSubtitles = GameInstanceSubsystem::findSubsystem<ISubtitleSink>();
             if ( pSubtitles != nullptr )
                 pSubtitles->setTextFilter( SW_DELEGATE_METHOD( ISubtitleSink::TextFilter, &ContentRatingSubsystem::maskProfanity, this ) );
         }
@@ -128,7 +128,7 @@ namespace sw
         const optional<int32> allowed = readRule( hashed_string( ContentRatingSubsystemInternal::kProfanityRule ) );
         _bVoiceMuted                  = allowed.has_value() && *allowed == 0 ? SW_TRUE : SW_FALSE;
         // 프레임마다 보낸다 — 오디오가 라이브러리를 다시 세우면 파라미터가 기본값으로 돌아간다. 화면 없는 호스트에는 창구가 없다
-        if ( ISoundPlayer* const pPlayer = game::findSubsystem<ISoundPlayer>() )
+        if ( ISoundPlayer* const pPlayer = GameInstanceSubsystem::findSubsystem<ISoundPlayer>() )
             pPlayer->setParameter( hashed_string( ContentRatingSubsystemInternal::kVoiceMuteParameter ), _bVoiceMuted == SW_TRUE ? 1.0f : 0.0f );
     }
 
@@ -146,7 +146,7 @@ namespace sw
 
     void ContentRatingSubsystem::stopSubsystem()
     {
-        ISubtitleSink* const pSubtitles = game::findSubsystem<ISubtitleSink>();
+        ISubtitleSink* const pSubtitles = GameInstanceSubsystem::findSubsystem<ISubtitleSink>();
         if ( pSubtitles != nullptr )
             pSubtitles->setTextFilter( ISubtitleSink::TextFilter{} ); // 엔진 자막 화면이 이 객체보다 오래 산다
 
@@ -193,7 +193,7 @@ namespace sw
 
     bool ContentRatingSubsystem::setParentalPin( string_view oldPin, string_view newPin )
     {
-        INetSecurityProvider* const pProvider = game::findSubsystem<INetSecurityProvider>();
+        INetSecurityProvider* const pProvider = GameInstanceSubsystem::findSubsystem<INetSecurityProvider>();
         if ( pProvider == nullptr )
             return false;
         const bool bSet = _profile.setPin( *pProvider, oldPin, newPin, getPolicy(), ContentRatingSubsystemInternal::getUnixSeconds() );
@@ -203,7 +203,7 @@ namespace sw
 
     bool ContentRatingSubsystem::setParentalLimit( string_view pin, int32 age )
     {
-        INetSecurityProvider* const pProvider = game::findSubsystem<INetSecurityProvider>();
+        INetSecurityProvider* const pProvider = GameInstanceSubsystem::findSubsystem<INetSecurityProvider>();
         if ( pProvider == nullptr || age < ContentAgeProfile::kUnknown )
             return false;
         const bool bVerified = _profile.verifyPin( *pProvider, pin, getPolicy(), ContentRatingSubsystemInternal::getUnixSeconds() );
@@ -303,7 +303,7 @@ namespace sw
 
     bool ContentRatingSubsystem::verifyTrustedPin( string_view pin )
     {
-        INetSecurityProvider* const pProvider = game::findSubsystem<INetSecurityProvider>();
+        INetSecurityProvider* const pProvider = GameInstanceSubsystem::findSubsystem<INetSecurityProvider>();
         if ( pProvider == nullptr )
             return false;
         const bool bVerified = _profile.verifyPin( *pProvider, pin, getPolicy(), ContentRatingSubsystemInternal::getUnixSeconds() );

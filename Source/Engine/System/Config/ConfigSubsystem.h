@@ -132,7 +132,7 @@ namespace sw
      * @class ConfigSubsystem
      * @brief 호스트 설정(EngineConfig, GameConfig 등)의 테이블입니다. 파일에서 읽은 설정은 그 경로를 기억해 실행 중에 다시 읽을 수 있습니다
      *        (`reloadConfigFile`. 에디터의 설정 파일 감시가 부릅니다).
-     * @details 호스트 설정 둘(`EngineConfig` · `GameConfig`)의 소유자는 이 표다. 서비스 표(`engine::getSubsystem<EngineConfig>()`)가 기동 초기화 전에 주소를
+     * @details 호스트 설정 둘(`EngineConfig` · `GameConfig`)의 소유자는 이 표다. 서비스 표(`engine::EngineScopeUtil::getSubsystem<EngineConfig>()`)가 기동 초기화 전에 주소를
      *          묶어야 해서, 값이 읽히기 전부터 자리(`getHostEngineConfig` · `getHostGameConfig`)가 있고 읽으면 그 자리에 담긴다 — 다시 읽기도 제자리라
      *          주소는 이 표가 사는 동안 바뀌지 않는다. 정적 사본(`setActive`)을 따로 두지 않으므로 표가 둘이면 설정도 둘이다.
      */
@@ -147,7 +147,7 @@ namespace sw
         ConfigSubsystem( const ConfigSubsystem& )            = delete;
         ConfigSubsystem& operator=( const ConfigSubsystem& ) = delete;
         /**
-         * @brief 호스트가 서비스 표에 걸 엔진 설정의 자리입니다(`engine::getSubsystem<EngineConfig>()` 가 이것을 돌려준다).
+         * @brief 호스트가 서비스 표에 걸 엔진 설정의 자리입니다(`engine::EngineScopeUtil::getSubsystem<EngineConfig>()` 가 이것을 돌려준다).
          * @details 값은 `initializeSubsystem` 이 읽은 뒤에야 쓸 수 있다 — 그 전에는 빈 형식(0)이다. 주소는 이 표가 사는 동안 같다.
          */
         [[nodiscard]] EngineConfig& getHostEngineConfig() const { return *_pHostEngineConfig; }
@@ -241,8 +241,8 @@ namespace sw
             }
         }
 
-        // 호스트가 기동 때 만든 테이블은 엔진 기동 범위의 서브시스템이다 — 엔진은 `engine::findSubsystem<ConfigSubsystem>()`, 에디터는 모듈 호스트가 에디터 서비스 범위에
-        // 건 것을 `editor::findSubsystem<ConfigSubsystem>()` 로 찾는다(정적 창구를 두지 않는다). 서비스 목록에 올리지 않은 것은 게임 모듈이 볼 이유가 없기 때문이다.
+        // 호스트가 기동 때 만든 테이블은 엔진 기동 범위의 서브시스템이다 — 엔진은 `engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>()`, 에디터는 모듈 호스트가 에디터 서비스 범위에
+        // 건 것을 `editor::EditorSubsystem::findSubsystem<ConfigSubsystem>()` 로 찾는다(정적 창구를 두지 않는다). 서비스 목록에 올리지 않은 것은 게임 모듈이 볼 이유가 없기 때문이다.
 
         /**
          * @brief 설정 하나를 JSON 본문에서 엄격하게(`readConfigJSON`) 읽어 등록합니다. 틀리면 테이블을 바꾸지 않습니다.

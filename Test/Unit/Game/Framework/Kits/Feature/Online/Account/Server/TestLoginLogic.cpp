@@ -92,7 +92,7 @@ namespace
         {
             const uint8 masterKeys[LoginTicketAuthority::kMasterKeySize]{ 1, 2, 3 };
             _router.initialize( _cache );
-            SW_EXPECT_TRUE( _service.initialize( _store, _crypto, _hasher, *game::findSubsystem<TaskSubsystem>(), settings, masterKeys ).has_value() );
+            SW_EXPECT_TRUE( _service.initialize( _store, _crypto, _hasher, *GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), settings, masterKeys ).has_value() );
             _service.attachCache( &_router );
             SW_EXPECT_TRUE( _service.registerPlatformProvider( &_provider ) );
         }
@@ -111,7 +111,7 @@ namespace
             for ( int32 round = 0; round < 10; ++round ) // 시도 창 다섯과 표지 읽기 하나(주소 짧은 창 → 긴 창 → (이름, 주소) 쌍 → 주소 비밀번호 창 → 낯익은 곳 표지 → 계정 창)가 한 번씩 돈다
             {
                 (void)_router.poll();                                                                                 // 시도 창 답이 해시 줄에 맡긴다
-                (void)test::LoginTestUtil::waitForPasswordHashes( *game::findSubsystem<TaskSubsystem>(), kHashWait ); // 해시는 작업 풀에서 돈다 — 끝난 것을 다음 update 가 잇는다
+                (void)test::LoginTestUtil::waitForPasswordHashes( *GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), kHashWait ); // 해시는 작업 풀에서 돈다 — 끝난 것을 다음 update 가 잇는다
                 _service.update( kNow );
                 while ( _store.pollCompletions() > 0 )
                 {
@@ -802,7 +802,7 @@ SW_TEST_CASE( LoginLogicTest, StoreFailureAndProviderRegistration )
 /** @brief [LoginLogicTest] 비밀번호 해시는 저장소 일이 아니라 작업 풀 워커에서만 돈다 — 가입 · 로그인 · 틀린 비밀번호 · 없는 이름 모두(감사 O-3) */
 SW_TEST_CASE( LoginLogicTest, LoginHashNeverRunsOnAStoreWorker )
 {
-    SW_REQUIRE_NOT_NULL( game::findSubsystem<TaskSubsystem>() );
+    SW_REQUIRE_NOT_NULL( GameInstanceSubsystem::findSubsystem<TaskSubsystem>() );
     MemoryServiceDatabase database;
     LoginFixture          fixture( database );
     SW_EXPECT_TRUE( fixture.registerAccount( "alice" ) == LoginResult::Ok );

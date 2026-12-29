@@ -54,8 +54,8 @@ namespace sw::editor
                             return test::TestStep::Done;
                         testState._objectID  = pObject->getObjectID();
                         testState._xmlBefore = *before;
-                        (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<InspectorPanel>( true );
-                        editor::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObject );
+                        (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<InspectorPanel>( true );
+                        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pObject );
                         return test::TestStep::WaitStable; // 정지는 같은 배치를 두 번 연속 본 뒤라 인스펙터가 적어도 두 번 그렸다
                     }
 
@@ -91,7 +91,7 @@ namespace sw::editor
                 static test::TestStep runResetToDefaultClearsTheModifiedMark( test::TestStepContext& context )
                 {
                     ResetToDefaultTestState& testState = context.getTestState<ResetToDefaultTestState>();
-                    CommandStack&            stack = editor::getSubsystem<CommandStack>();
+                    CommandStack&            stack = editor::EditorSubsystem::getSubsystem<CommandStack>();
                     if ( context.getStepIndex() == 0 )
                     {
                         GameObjectManager* pManager = EditorSelfTestUtil::getActiveManager( context );

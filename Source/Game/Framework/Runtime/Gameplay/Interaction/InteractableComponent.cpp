@@ -285,7 +285,7 @@ namespace sw
         event._request._interactor        = interactor.getHandle();
         event._request._interactable      = owner.getHandle();
         event._request._interaction       = pDef->_id;
-        IInteractionAuthority* pAuthority = game::findSubsystem<IInteractionAuthority>();
+        IInteractionAuthority* pAuthority = GameInstanceSubsystem::findSubsystem<IInteractionAuthority>();
         if ( pAuthority != nullptr )
             pAuthority->notifyInteractionCompleted( event._request );
         GameEventUtil::send( event );

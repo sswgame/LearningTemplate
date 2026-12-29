@@ -63,9 +63,9 @@ namespace sw
             /** @brief 지금 게임 범위부터(없으면 호스트 범위부터) 위로 올라가며 이름이 @p name 인 초기화된 서브시스템입니다. 없으면 nullptr 입니다. */
             static Subsystem* findSubsystemByName( string_view name )
             {
-                const ISubsystemLocator* pScope = game::findGameScope();
+                const ISubsystemLocator* pScope = GameInstanceSubsystem::findGameScope();
                 if ( pScope == nullptr )
-                    pScope = game::internal::findHostSubsystems();
+                    pScope = GameInstanceSubsystem::findHostSubsystems();
                 for ( ; pScope != nullptr; pScope = pScope->getParentScope() )
                 {
                     if ( Subsystem* const pSubsystem = pScope->findInitializedByName( name ) )
@@ -81,7 +81,7 @@ namespace sw
             static Target findTarget( const Entry& entry, const GameObject* pObject, const GameObjectManager* pScene )
             {
                 Target          target;
-                const TypeInfo* pType = game::getSubsystem<TypeRegistry>().findType( entry._typeName );
+                const TypeInfo* pType = GameInstanceSubsystem::getSubsystem<TypeRegistry>().findType( entry._typeName );
                 if ( pType == nullptr || pType->isAlive() == false )
                 {
                     target._problem = makeProblem( "type %# is not loaded", entry._typeName.c_str() );
@@ -227,7 +227,7 @@ namespace sw
                 }
                 if ( target._pProperty != nullptr )
                 {
-                    const ReflectBuiltinIndex builtinIndex = target._pProperty->resolveValueTypes( game::getSubsystem<TypeRegistry>() )._builtinIndex;
+                    const ReflectBuiltinIndex builtinIndex = target._pProperty->resolveValueTypes( GameInstanceSubsystem::getSubsystem<TypeRegistry>() )._builtinIndex;
                     float64                   number       = 0.0;
                     if ( target._pProperty->readObjectNumber( builtinIndex, target._pInstance, number ) == false )
                     {
@@ -331,10 +331,10 @@ namespace sw
     SubsystemInitResult ReflectedDevEntrySubsystem::initializeSubsystem()
     {
         using PhaseDelegate                   = ModuleRegistrationHostSubsystem::ModulePhaseDelegate;
-        ModuleRegistrationHostSubsystem& host = game::getSubsystem<ModuleRegistrationHostSubsystem>();
+        ModuleRegistrationHostSubsystem& host = GameInstanceSubsystem::getSubsystem<ModuleRegistrationHostSubsystem>();
         _typesRegistered                      = host.subscribeModulePhase( ModulePhase::TypesRegistered, SW_DELEGATE_METHOD( PhaseDelegate, &ReflectedDevEntrySubsystem::addModule, this ) );
         _moduleUnloading                      = host.subscribeModulePhase( ModulePhase::Unloading, SW_DELEGATE_METHOD( PhaseDelegate, &ReflectedDevEntrySubsystem::removeModule, this ) );
-        TypeRegistry& registry                = game::getSubsystem<TypeRegistry>();
+        TypeRegistry& registry                = GameInstanceSubsystem::getSubsystem<TypeRegistry>();
         // 이 모듈보다 먼저 오른 모듈(엔진 · GameFramework · 키트)의 형식은 알림이 지나갔다 — 지금 있는 모듈을 모두 훑는다.
         vector<hashed_string> modules;
         registry.forEachType( [&modules]( const TypeInfo& type )
@@ -364,14 +364,14 @@ namespace sw
         const hashed_string       module( moduleName );
         const TypeInfo* const     pComponentType = Component::StaticType();
         vector<unique_ptr<Entry>> entries;
-        game::getSubsystem<TypeRegistry>().forEachType( [&]( const TypeInfo& type )
+        GameInstanceSubsystem::getSubsystem<TypeRegistry>().forEachType( [&]( const TypeInfo& type )
         {
             if ( type._moduleName == module )
                 collectEntries( type, pComponentType != nullptr && type.isDerivedFrom( pComponentType ), entries );
         } );
         if ( entries.empty() )
             return;
-        DevCommandRegistrySubsystem* const pCommands = game::findSubsystem<DevCommandRegistrySubsystem>();
+        DevCommandRegistrySubsystem* const pCommands = GameInstanceSubsystem::findSubsystem<DevCommandRegistrySubsystem>();
         for ( const unique_ptr<Entry>& pEntry : entries )
         {
             Entry& entry = *pEntry;

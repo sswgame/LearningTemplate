@@ -23,7 +23,7 @@ namespace sw
         {
             static DevCommandResult runDebugDrawCategory( const vector<string>& arguments )
             {
-                DebugDrawQueueSubsystem* const pQueue = engine::findSubsystem<DebugDrawQueueSubsystem>();
+                DebugDrawQueueSubsystem* const pQueue = engine::EngineScopeUtil::findSubsystem<DebugDrawQueueSubsystem>();
                 if ( pQueue == nullptr )
                     return DevCommandFailure::make( "debugdraw.category: no debug draw queue" );
                 DebugDrawQueueSubsystem& queue = *pQueue;
@@ -47,7 +47,7 @@ namespace sw
             }
 
             /** @brief 개발 명령 `visuallog.*` 가 쓰는 로거입니다. 엔진 서비스가 묶이지 않았으면 nullptr 입니다(감시 값은 읽지 못함으로, 명령은 `findLoggerOrFailure` 로 실패). */
-            static VisualLoggerSubsystem* findLogger() { return engine::findSubsystem<VisualLoggerSubsystem>(); }
+            static VisualLoggerSubsystem* findLogger() { return engine::EngineScopeUtil::findSubsystem<VisualLoggerSubsystem>(); }
 
             /** @brief `findLogger` 이되 없으면 명령이 돌려줄 실패(엔진 서비스가 묶이지 않음)를 담습니다. */
             static expected<VisualLoggerSubsystem*, DevCommandFailure> findLoggerOrFailure()
@@ -124,7 +124,7 @@ namespace sw
                 if ( logger.has_value() == false )
                     return DevCommandFailure::make( logger.error() );
                 VisualLoggerSubsystem* const   pLogger = *logger;
-                DebugDrawQueueSubsystem* const pQueue  = engine::findSubsystem<DebugDrawQueueSubsystem>();
+                DebugDrawQueueSubsystem* const pQueue  = engine::EngineScopeUtil::findSubsystem<DebugDrawQueueSubsystem>();
                 if ( pQueue == nullptr )
                     return DevCommandFailure::make( "vlog: no debug draw queue" );
                 const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();

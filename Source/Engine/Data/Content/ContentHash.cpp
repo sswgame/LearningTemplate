@@ -43,7 +43,7 @@ namespace sw
             /** @brief 로컬 캐시 파일을 싣습니다. 못 읽으면 경고합니다. */
             static void loadLocalCache()
             {
-                const expected<void> loaded = engine::getSubsystem<ContentHashCacheSubsystem>().load( ContentHashCacheSubsystem::makeLocalCachePath() );
+                const expected<void> loaded = engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>().load( ContentHashCacheSubsystem::makeLocalCachePath() );
                 if ( loaded.has_value() == false )
                     SW_LOG_WARNING_ID( "ContentHashCacheSubsystem.LocalCacheDropped", "Content hash cache dropped - every file is hashed again: %#", loaded.error() );
             }
@@ -88,17 +88,17 @@ namespace sw
 
     expected<uint64> ContentHash::computeFile( const DiskPath& absPath )
     {
-        return engine::getSubsystem<ContentHashCacheSubsystem>().loadFileHash( absPath );
+        return engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>().loadFileHash( absPath );
     }
 
     void ContentHash::clearCache()
     {
-        engine::getSubsystem<ContentHashCacheSubsystem>().clear();
+        engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>().clear();
     }
 
     uint64 ContentHash::getWriteSerial()
     {
-        return engine::getSubsystem<ContentHashCacheSubsystem>().getWriteSerial();
+        return engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>().getWriteSerial();
     }
 
     ContentHashCacheSubsystem::ContentHashCacheSubsystem()
@@ -270,7 +270,7 @@ namespace sw
         if ( _use != LocalContentHashCacheUse::LoadAndSave )
             return;
         ContentHashInternal::loadLocalCache();
-        const expected<void> saved = engine::getSubsystem<ContentHashCacheSubsystem>().save();
+        const expected<void> saved = engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>().save();
         if ( saved.has_value() == false )
             SW_LOG_WARNING_ID( "ContentHashCacheSubsystem.LocalCacheNotSaved", "Content hash cache not saved - the next run hashes every file again: %#", saved.error() );
     }

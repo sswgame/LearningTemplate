@@ -51,7 +51,7 @@ namespace sw
     {
         outPath.clear();
         // 같은 팩 · 같은 소유의 다른 종류다 — 어느 팩이 이 파일을 선언했는지는 매니페스트가 답한다(경로에서 접미를 떼지 않는다).
-        const IAssetTypeSource& types = game::getSubsystem<IAssetTypeSource>();
+        const IAssetTypeSource& types = GameInstanceSubsystem::getSubsystem<IAssetTypeSource>();
         AssetTypeDeclaration    declaration;
         if ( types.tryGetDeclaration( assetID, declaration ) == false || StringUtil::equals( declaration._type, fromType, TextCase::IgnoreCase ) == false )
         {

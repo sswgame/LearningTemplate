@@ -384,7 +384,7 @@ namespace sw
     {
         const string_view bucketName = getEnumName( bucket ); // 폴더 이름은 열거자 이름이다
         AbsolutePath      overrideRoot;
-        if ( engine::isEveryEngineSubsystemBound() && engine::getSubsystem<CommandLine>().tryGetArgument( EngineDevArguments::kDdcDir, overrideRoot ) )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() && engine::EngineScopeUtil::getSubsystem<CommandLine>().tryGetArgument( EngineDevArguments::kDdcDir, overrideRoot ) )
             return DerivedDataCache{ vector<DerivedDataLayer>{ DerivedDataLayer{ overrideRoot.join( bucketName ), DerivedDataAccess::ReadWrite } }, DerivedDataCacheConstructKey{} };
         const expected<DerivedDataSettings> config = ConfigSubsystem::readConfig( DerivedDataSettings::kConfigFile );
         if ( config.has_value() == false )

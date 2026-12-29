@@ -79,7 +79,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> key;
         key.appendFormat( "%#:%#:%#", pType, name, pReason );
-        RenderExtensionRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderExtensionRegistrySubsystem>();
+        RenderExtensionRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderExtensionRegistrySubsystem>();
         if ( pRegistry == nullptr || pRegistry->recordFailureOnce( key.view() ) )
             SW_LOG_ERROR_ID( "RenderExtension.Failed", "Extension render: %# '%#'", pReason, name );
     }

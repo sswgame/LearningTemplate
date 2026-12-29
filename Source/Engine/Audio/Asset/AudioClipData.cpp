@@ -188,7 +188,7 @@ namespace sw
         }
         if ( bSubmittedDecode == false )
             return;
-        AssetManager* const pAssetManager = engine::findSubsystem<AssetManager>();
+        AssetManager* const pAssetManager = engine::EngineScopeUtil::findSubsystem<AssetManager>();
         if ( pAssetManager == nullptr )
         {
             SW_LOG_ERROR_ID( "AudioClipCache.AudioClipCacheDestroyedAfterAsset", "AudioClipCache destroyed after the asset manager - its decode tasks cannot be waited on" );
@@ -247,7 +247,7 @@ namespace sw
         }
 
         // 이 호스트(전용 서버)의 패키지에 없는 종류다 — 디코드 작업을 띄우지 않고 없는 것으로 친다(경고 없음, AssetPaths::setHostTarget).
-        if ( engine::getSubsystem<AssetPaths>().isExcludedForHost( path.view() ) )
+        if ( engine::EngineScopeUtil::getSubsystem<AssetPaths>().isExcludedForHost( path.view() ) )
         {
             storeResult( path, nullptr );
             return;
@@ -257,11 +257,11 @@ namespace sw
             storeResult( path, decodeClip( path ) );
             return;
         }
-        TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
+        TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
         TaskHandle     handle      = taskManager.emplaceTask( "AudioClipDecode", SW_DELEGATE_METHOD( TaskArgsDelegate, &AudioClipCache::decodeClipTask, this ), TaskArgs::make( string( path.view() ) ) );
         // 에셋 로드 단계에 넣는다(제출 전) — 프레임 경계의 에셋 대기(`finishPendingAssetJobs`)가 오디오 디코드도 기다리고, 소멸자도 같은 단계를 기다린다.
         // 예전에는 자기 단계를 따로 써서 결정적 실행에서 소리 도착이 디스크 · 워커 속도에 달렸다.
-        engine::getSubsystem<AssetManager>().addLoadTask( handle );
+        engine::EngineScopeUtil::getSubsystem<AssetManager>().addLoadTask( handle );
         {
             ScopedLock<mutex> lock{ _mutex };
             _bSubmittedDecode = true;
@@ -346,7 +346,7 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         const string_view     pathView = path.view();
         const AssetID         assetID{ pathView }; // 캐시 키(클립 에셋 id)를 로더 id 로 바꾸는 한 곳
-        if ( engine::getSubsystem<AssetPaths>().isExcludedForHost( pathView ) )
+        if ( engine::EngineScopeUtil::getSubsystem<AssetPaths>().isExcludedForHost( pathView ) )
             return nullptr; // 이 호스트의 패키지에 없는 종류 — 없는 것으로 친다(위 requestClip 과 같다)
         if ( StringUtil::endsWith( pathView, AudioGraphDef::kExtension, TextCase::IgnoreCase ) )
             return decodeGraph( path );

@@ -26,7 +26,7 @@ namespace sw
     /**
      * @class ScheduleSubsystem
      * @brief 살아 있는 일정 시스템 목록입니다. 에디터 디버그 창 · 감시 값(`collectLiveSystems`)만 읽습니다.
-     * @details GameFramework 의 모듈 서브시스템이다(`SW_MODULE_SUBSYSTEM( Engine, … )`) — 엔진 범위 아래 GameFramework 의 자식 범위에 서고 `game::findSubsystem` 으로 찾힌다.
+     * @details GameFramework 의 모듈 서브시스템이다(`SW_MODULE_SUBSYSTEM( Engine, … )`) — 엔진 범위 아래 GameFramework 의 자식 범위에 서고 `GameInstanceSubsystem::findSubsystem` 으로 찾힌다.
      *          일정 시스템은 게임 컴포넌트의 값 멤버이거나 테스트의 지역 객체라 서비스 범위 없이도 선다. 그래서 생성자가 찾은 목록에 오르고 그 목록을 들어 소멸자가 빠진다
      *          (게임 서비스 없는 테스트처럼 목록이 없으면 오르지 않는다). 언리얼 `UWorldSubsystem` 의 등록 목록 자리.
      */
@@ -120,7 +120,7 @@ namespace sw
 
     void ScheduleSimulation::collectLiveSystems( vector<const ScheduleSimulation*>& outSystems )
     {
-        ScheduleSubsystem* const pRegistry = game::findSubsystem<ScheduleSubsystem>();
+        ScheduleSubsystem* const pRegistry = GameInstanceSubsystem::findSubsystem<ScheduleSubsystem>();
         if ( pRegistry == nullptr )
         {
             outSystems.clear(); // 게임 서비스가 없다(테스트) — 오른 일정 시스템이 없다
@@ -133,7 +133,7 @@ namespace sw
     ScheduleSimulation::ScheduleSimulation()
         : _pCatalog{ nullptr }
         , _services{ &_defaultPathing, &_defaultPathing, &_defaultLocator }
-        , _pLiveRegistry{ game::findSubsystem<ScheduleSubsystem>() }
+        , _pLiveRegistry{ GameInstanceSubsystem::findSubsystem<ScheduleSubsystem>() }
         , _defaultLocator{}
         , _defaultPathing{}
         , _settings{}

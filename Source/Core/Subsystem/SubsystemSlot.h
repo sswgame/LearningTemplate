@@ -1,6 +1,6 @@
 /**
  * @file Core/Subsystem/SubsystemSlot.h
- * @brief 타입 하나가 가진 프로세스 범위의 서브시스템 칸입니다 — 바인딩이 찾은 객체 주소를 두고, 창구(`engine::getSubsystem<T>()`)가 이것만 읽습니다.
+ * @brief 타입 하나가 가진 프로세스 범위의 서브시스템 칸입니다 — 바인딩이 찾은 객체 주소를 두고, 창구(`engine::EngineScopeUtil::getSubsystem<T>()`)가 이것만 읽습니다.
  *
  * @details 언리얼 `GEngine->GetEngineSubsystem<T>()` 처럼 타입으로 찾되, 부를 때마다 표를 찾지 않도록 타입마다 칸 하나를 둡니다.
  *          - 선언: 타입의 클래스 본문 안(접근 구역은 상관없다 — 창구는 friend 다)에 `SW_SUBSYSTEM_SLOT( Type, Required, GameVisible );` 한 줄. 필수 여부와
@@ -12,7 +12,7 @@
  *          왜 클래스 안인가. 예전 칸은 클래스 뒤에 둔 `SubsystemSlotOf<T>` 명시적 특수화라, 사용이 먼저 오면 기본 템플릿이 인스턴스화되고 뒤의 특수화가
  *          ill-formed 였다 — clang · gcc 만 잡고 MSVC 는 지나갔다(옛 린트 service-slot-order 는 같은 파일만 봤다). 선언이 형식의 일부면 형식이 완전한 곳 어디서나 칸이 보이고,
  *          불완전할 때 먼저 쓴 TU 는 매크로의 완전 클래스 문맥 검사(`static_assert`)가 모든 컴파일러에서 멈춘다(언리얼 `GENERATED_BODY` 처럼 선언을 형식 안에 둔다).
- *          칸을 선언하지 않은 타입은 기본 템플릿(`kRegistered == false`)이고, 창구는 범위를 올라가며 찾는다(`engine::findSubsystem<T>()`).
+ *          칸을 선언하지 않은 타입은 기본 템플릿(`kRegistered == false`)이고, 창구는 범위를 올라가며 찾는다(`engine::EngineScopeUtil::findSubsystem<T>()`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -32,7 +32,7 @@ namespace sw
         const Subsystem* _pOwner; ///< 그 객체를 가진, 묶은 범위의 컬렉션이 소유한 서브시스템(빌려 건 객체는 nullptr). 창구가 초기화 중 의존 검사에 알린다(`SubsystemCollection::recordInitializeLookup`)
     };
 
-    /** @brief 서브시스템 칸이 게임 모듈에도 보이는지입니다. 형식의 칸 선언이 정하고 엔진의 칸 등록이 읽는다(`engine::linkModuleSubsystems`). */
+    /** @brief 서브시스템 칸이 게임 모듈에도 보이는지입니다. 형식의 칸 선언이 정하고 엔진의 칸 등록이 읽는다(`engine::EngineScopeUtil::linkModuleSubsystems`). */
     enum class SubsystemSlotVisibility : uint8
     {
         GameVisible, ///< 게임 모듈(SWGame)의 범위에도 건다

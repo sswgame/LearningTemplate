@@ -111,7 +111,7 @@ namespace
     struct GoogleFixture
     {
         LoopbackHTTP                       _http{};
-        INetSecurityProvider&              _security{ game::getSubsystem<INetSecurityProvider>() };
+        INetSecurityProvider&              _security{ GameInstanceSubsystem::getSubsystem<INetSecurityProvider>() };
         unique_ptr<GoogleReceiptValidator> _pValidator{};
         string                             _productBody{};
         vector<string>                     _voidedBodies{}; ///< 쪽마다의 답. 순서대로 쓰고 다 쓰면 빈 답이다
@@ -214,7 +214,7 @@ namespace
     struct AppleFixture
     {
         LoopbackHTTP                      _http{};
-        INetSecurityProvider&             _security{ game::getSubsystem<INetSecurityProvider>() };
+        INetSecurityProvider&             _security{ GameInstanceSubsystem::getSubsystem<INetSecurityProvider>() };
         test::AppleJWSTestSigner          _signer{}; ///< 애플 표지 OID 를 단 테스트 사슬이다. 루트가 검증기의 신뢰 루트다
         unique_ptr<AppleReceiptValidator> _pValidator{};
         string                            _transactionBody{};

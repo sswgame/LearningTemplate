@@ -109,7 +109,7 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "ProjectSettingsPanel.ProjectSettingsTableCouldNot", "Project settings: %# could not be opened - %#", _entry._absolutePath.c_str(), opened.error() );
             return;
         }
-        const TypeInfo* pType = editor::getSubsystem<TypeRegistry>().findType( hashed_string( _entry._typeName.c_str() ) );
+        const TypeInfo* pType = editor::EditorSubsystem::getSubsystem<TypeRegistry>().findType( hashed_string( _entry._typeName.c_str() ) );
         if ( pType == nullptr )
         {
             _bTypeFound = false;
@@ -127,7 +127,7 @@ namespace sw::editor
             return false;
         // 호스트가 파일에서 읽은 설정(EngineConfig · GameConfig …)이면 제자리에서 다시 읽는다.
         // 방금 쓴 파일을 다시 읽지 못하면(Failed) 읽는 쪽이 오류를 남겼다 — 적용되지 않은 것이다.
-        ConfigHotReloadSubsystem* pConfigReload = editor::findSubsystem<ConfigHotReloadSubsystem>();
+        ConfigHotReloadSubsystem* pConfigReload = editor::EditorSubsystem::findSubsystem<ConfigHotReloadSubsystem>();
         bOutApplied                             = pConfigReload != nullptr && pConfigReload->reloadChangedFile( _entry._absolutePath ) == ReloadResult::Reloaded;
         return true;
     }
@@ -190,14 +190,14 @@ namespace sw::editor
     void ProjectSettingsPage::collectPages( CommandStack& stack, const ProjectSettingsDocument::InteractionDelegate& readInteraction, vector<unique_ptr<ProjectSettingsPage>>& outPages )
     {
         outPages.clear();
-        const TypeRegistry& registry = editor::getSubsystem<TypeRegistry>();
+        const TypeRegistry& registry = editor::EditorSubsystem::getSubsystem<TypeRegistry>();
 
         // 활성 팩의 `<Engine>` 요소(창 제목 · 렌더 파이프라인 · 스키마 · UI 규칙) — 게임의 엔진 설정은 프리셋이 아니라 팩 *.gamesettings.xml 에 있다.
         // 유니티 · 언리얼의 Project Settings 처럼 열린 프로젝트(활성 게임) 하나만 고친다.
         // 설정 파일은 팩 매니페스트의 gamesettings 줄이 가리킨다(경로를 짓지 않는다). 못 찾았는데 빈 경로로 열면 작업 폴더의 파일을 열고 쓴다 — 페이지를 만들지 않고 알린다.
-        const DataPath&          packRoot     = editor::getSubsystem<const GameConfig>()._packRoot;
+        const DataPath&          packRoot     = editor::EditorSubsystem::getSubsystem<const GameConfig>()._packRoot;
         const expected<string>   packFileID   = packRoot.isSet() ? ContentPackManifest::resolveType( packRoot.get(), constant::path::kGameSettingsType, {} ) : expected<string>{ string{} };
-        const optional<DiskPath> packFilePath = packFileID.has_value() && packFileID->empty() == false ? editor::getSubsystem<AssetPaths>().toDiskPath( *packFileID ) : nullopt;
+        const optional<DiskPath> packFilePath = packFileID.has_value() && packFileID->empty() == false ? editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( *packFileID ) : nullopt;
         if ( packRoot.isSet() && packFilePath.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ProjectSettingsPanel.ProjectSettingsActivePack", "Project settings: the settings file of the active pack '%#' was not found (%#) - its <Engine> settings page is not listed",
@@ -216,7 +216,7 @@ namespace sw::editor
             outPages.push_back( std::move( pPackPage ) );
         }
 
-        const ConfigSubsystem* const pConfigManager = editor::findSubsystem<ConfigSubsystem>();
+        const ConfigSubsystem* const pConfigManager = editor::EditorSubsystem::findSubsystem<ConfigSubsystem>();
         if ( pConfigManager == nullptr )
         {
             SW_LOG_ERROR_ID( "ProjectSettingsPanel.ProjectSettingsEditorServices", "Project settings: the editor services have no ConfigSubsystem - there is nothing to list" );

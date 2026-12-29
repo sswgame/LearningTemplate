@@ -30,7 +30,7 @@ namespace sw
              */
             [[nodiscard]] static bool tryGetComponentTickShare( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const GameTimeScaleSubsystem* pTimeScale = engine::findSubsystem<GameTimeScaleSubsystem>();
+                const GameTimeScaleSubsystem* pTimeScale = engine::EngineScopeUtil::findSubsystem<GameTimeScaleSubsystem>();
                 if ( pTimeScale == nullptr )
                     return false;
                 const float64 frameMilliseconds = static_cast<float64>( pTimeScale->getUnscaledDeltaTime().count() ) * static_cast<float64>( constant::time::kMillisecondsPerSecond );

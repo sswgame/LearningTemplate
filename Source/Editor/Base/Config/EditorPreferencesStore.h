@@ -137,7 +137,7 @@ namespace sw::editor
 
     /**
      * @class EditorPreferencesFile
-     * @brief 에디터가 연 환경설정입니다. 셸(`ImGuiEditor`)이 들고 에디터 범위에 빌려 겁니다 — 섹션 값은 `getInEditorScope<EditorPreferencesFile>().get<T>()` 로 읽습니다.
+     * @brief 에디터가 연 환경설정입니다. 셸(`ImGuiEditor`)이 들고 에디터 범위에 빌려 겁니다 — 섹션 값은 `EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<T>()` 로 읽습니다.
      * @details 값은 섹션을 등록한 DLL 의 소유자(`EditorPreferencesAutoRegister`)가 들지만, 파일 값을 입히기 전에는 기본값이다. 그래서 연 파일을 거쳐야만 읽는다.
      *          범위가 서기 전의 기동 단계(글꼴)는 셸이 값을 인자로 넘긴다.
      */

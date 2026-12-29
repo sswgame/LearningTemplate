@@ -348,7 +348,7 @@ SW_TEST_CASE( DataInheritanceTest, AssetSourceCarriesTheEngineCopy )
     SW_EXPECT_FALSE( composition.findInheritanceMaxDepth().has_value() );
     composition.setInheritanceMaxDepth( 3u );
     SW_EXPECT_EQUAL( 3u, composition.findInheritanceMaxDepth().value_or( 0u ) );
-    const optional<uint32> engineCopy = engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth();
+    const optional<uint32> engineCopy = engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth();
     SW_REQUIRE_TRUE( engineCopy.has_value() ); // 에셋 매니저가 기동에서 떴다
     SW_EXPECT_EQUAL( *engineCopy, DataInheritanceAssetSource{}.findMaxDepth().value_or( 0u ) );
 }

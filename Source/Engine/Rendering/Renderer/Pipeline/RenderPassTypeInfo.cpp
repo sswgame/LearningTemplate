@@ -45,7 +45,7 @@ namespace sw
 
     const RenderPassTypeInfo* RenderPassTypeInfo::tryGet( RenderPassTypeKey type )
     {
-        return RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() ).tryGet( type );
+        return RenderPassTypeTable::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() ).tryGet( type );
     }
 
     const RenderPassTypeInfo& RenderPassTypeInfo::find( RenderPassTypeKey type )

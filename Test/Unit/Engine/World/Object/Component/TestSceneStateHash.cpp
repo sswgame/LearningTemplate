@@ -447,7 +447,7 @@ SW_TEST_CASE( SceneStateHashTest, ReusedObjectListMatchesAFreshList )
  */
 SW_TEST_CASE( StateHashTest, EveryStateFieldChangesTheHash )
 {
-    const TypeRegistry&   registry   = engine::getSubsystem<TypeRegistry>();
+    const TypeRegistry&   registry   = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
     const TypeInfo*       pComponent = registry.findType( hashed_string( "sw::Component" ) );
     vector<hashed_string> stateTypes;
     SW_REQUIRE_NOT_NULL( pComponent );
@@ -551,7 +551,7 @@ SW_TEST_CASE( StateHashTest, ObjectHandleFoldsTheTargetNameNotItsID )
  */
 SW_TEST_CASE( StateHashTest, EveryStateRowCanBeChanged )
 {
-    const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
+    const TypeRegistry& registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
 #define SW_REFLECT_BUILTIN_TYPE( Canon, CppType, ... ) SW_EXPECT_TRUE_MSG( ( canChangeStateRow<CppType, ReflectBuiltinTraitTable::get( ReflectBuiltinIndex::k##Canon ).hasRole( ReflectBuiltinRole::State )>( registry, ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinIndex::k##Canon ) ) ), #Canon );
 #include "Core/ReflectionSchema/ReflectBuiltins.xxx"
 #undef SW_REFLECT_BUILTIN_TYPE

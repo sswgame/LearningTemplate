@@ -31,7 +31,7 @@ namespace sw
          */
         ActionResult runMinigamePreload( ActionContext& /*context*/, const MinigamePreloadActionParams& params )
         {
-            MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
+            MinigameSubsystem* const pFlow = GameInstanceSubsystem::findSubsystem<MinigameSubsystem>();
             if ( pFlow == nullptr || pFlow->preload( params._minigame.view() ) == false )
                 return ActionResult::Failed;
             return ActionResult::Succeeded;

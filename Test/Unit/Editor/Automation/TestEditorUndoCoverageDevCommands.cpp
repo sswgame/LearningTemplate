@@ -17,7 +17,7 @@ using namespace sw;
  */
 SW_TEST_CASE( EditorUndoCoverageDevCommandsTest, ScaleSceneRejectsCountsPastTheLimit )
 {
-    const DevCommandRegistration* pCommand = editor::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "editor.undoScaleScene" );
+    const DevCommandRegistration* pCommand = editor::EditorSubsystem::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "editor.undoScaleScene" );
     SW_REQUIRE_TRUE( pCommand != nullptr );
     for ( const utf8* pCount : { "4294967296000", "0", "many" } )
     {

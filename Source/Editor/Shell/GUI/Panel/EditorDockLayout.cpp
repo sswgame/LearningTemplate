@@ -100,7 +100,7 @@ namespace sw::editor
                 vector<const utf8*> titles;
                 for ( const EditorDockSlot frontSlot : { EditorDockSlot::BottomFront, EditorDockSlot::CenterFront } )
                 {
-                    for ( const EditorPanelEntry& entry : getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
+                    for ( const EditorPanelEntry& entry : EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
                     {
                         if ( entry._pInstance != nullptr && entry._pInstance->getDefaultDockSlot() == frontSlot )
                             titles.push_back( entry._title.c_str() );
@@ -116,7 +116,7 @@ namespace sw::editor
             static EditorPanelVisibility captureVisibility()
             {
                 EditorPanelVisibility visibility;
-                for ( const EditorPanelEntry& entry : getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
+                for ( const EditorPanelEntry& entry : EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
                 {
                     if ( entry._pInstance != nullptr )
                         visibility._openMap[entry._id] = entry._pInstance->isOpen();
@@ -160,7 +160,7 @@ namespace sw::editor
         // 가시성을 먼저 적용한다. 다시 열린 패널의 창이 이번 프레임에 만들어지면서 읽은 도킹 설정을 받는다.
         if ( _pendingLayoutVisibility._openMap.empty() == false )
         {
-            for ( const EditorPanelEntry& entry : getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
+            for ( const EditorPanelEntry& entry : EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
             {
                 // 적지 않은 패널은 지금 상태 그대로다.
                 bool bOpen = entry._pInstance != nullptr && entry._pInstance->isOpen();
@@ -249,7 +249,7 @@ namespace sw::editor
     {
         // 저장된 배치가 있으면 도크 트리가 비어 있지 않다. 빈 트리일 때만 만드는 첫 적용과 달리, 덮어쓰라고 따로 지정한다.
         // 핵심 패널도 기본 가시성으로 — 닫힌 패널은 도크 트리를 되돌려도 그려지지 않는다.
-        getInEditorScope<EditorPanelCollectionSubsystem>().restoreCorePanelVisibility();
+        EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().restoreCorePanelVisibility();
         _bApplied      = SW_FALSE;
         _bResetDefault = SW_TRUE;
     }
@@ -380,7 +380,7 @@ namespace sw::editor
         // 씬 뷰와 게임 뷰는 같은 영역의 탭이다(유니티 기본). 앞 탭은 Scene(`CenterFront`)이다. 붙인 순서로는 정해지지 않는다. ImGui 는 새 탭 가운데
         // 마지막 것을 고르기 때문이다. 그래서 패널을 그린 뒤 `updateDefaultTabSelection` 이 포커스로 고른다.
         const EditorDockLayoutInternal::DefaultDockNodes nodes{ dockLeft, dockRight, dockMain, dockBottom };
-        for ( const EditorPanelEntry& entry : getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
+        for ( const EditorPanelEntry& entry : EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().getPanels() )
         {
             const ImGuiID slotDockID = entry._pInstance != nullptr ? EditorDockLayoutInternal::findSlotDockID( entry._pInstance->getDefaultDockSlot(), nodes ) : 0;
             if ( slotDockID != 0 )
@@ -496,7 +496,7 @@ namespace sw::editor
 
     void EditorDockLayout::loadPanelVisibility()
     {
-        const EditorPanelCollectionSubsystem& panelManager = getInEditorScope<EditorPanelCollectionSubsystem>();
+        const EditorPanelCollectionSubsystem& panelManager = EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>();
 
         // 진단 스위치가 켜져 있으면 저장된 가시성을 읽지 않는다. 도구 패널은 기본이 닫힘이고
         // windows.json 도 닫힘으로 기억하므로, 등록 시점에 열어 두어도 여기서 곧바로 닫힌다.

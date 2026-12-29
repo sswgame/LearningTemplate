@@ -29,7 +29,7 @@ namespace sw
 
     /**
      * @class ContentRatingSubsystem
-     * @brief 게임 인스턴스 서브시스템입니다(`game::findSubsystem<ContentRatingSubsystem>()`). 게임 스레드에서만 씁니다.
+     * @brief 게임 인스턴스 서브시스템입니다(`GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>()`). 게임 스레드에서만 씁니다.
      */
     REFLECT()
     class SW_GAME_API ContentRatingSubsystem final : public GameInstanceSubsystem

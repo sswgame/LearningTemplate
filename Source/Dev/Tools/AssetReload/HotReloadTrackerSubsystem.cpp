@@ -34,7 +34,7 @@ namespace sw
             template <typename TRead>
             [[nodiscard]] static bool readFromTracker( float64& outValue, TRead read )
             {
-                const HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
+                const HotReloadTrackerSubsystem* const pTracker = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>();
                 if ( pTracker == nullptr )
                     return false;
                 outValue = read( *pTracker );
@@ -91,7 +91,7 @@ namespace sw
             /** @brief `reload.status [stale|clear]` — 리로드 결과 표(Output Log · 게임 콘솔이 같다). */
             static DevCommandResult runStatus( const vector<string>& arguments )
             {
-                HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
+                HotReloadTrackerSubsystem* const pTracker = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>();
                 if ( pTracker == nullptr )
                     return DevCommandFailure::make( "reload.status: the reload tracker is not running in this host" );
                 const string_view option = arguments.empty() ? string_view{} : string_view( arguments[0] );

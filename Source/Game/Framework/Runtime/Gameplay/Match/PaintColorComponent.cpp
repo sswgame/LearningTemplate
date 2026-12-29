@@ -27,7 +27,7 @@ namespace sw
             static constexpr uint8  kOpaque        = 255;
             static constexpr uint32 kOriginPixel   = 0;
 
-            static TextureCache* findTextureCache() { return AssetManager::findAssetCache<TextureCache>( game::findSubsystem<AssetManager>() ); }
+            static TextureCache* findTextureCache() { return AssetManager::findAssetCache<TextureCache>( GameInstanceSubsystem::findSubsystem<AssetManager>() ); }
 
             /** @brief 픽셀 (@p x, @p y) 의 색입니다. 나중 자국이 위에 덮습니다. */
             static float3 computeTexel( const float3& base, const vector<PaintStroke>& strokes, uint32 x, uint32 y )

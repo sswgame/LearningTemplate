@@ -35,7 +35,7 @@ namespace sw
             /** @brief 렌더 타깃 목록에서 @p name 인 첨부를 찾습니다. 없으면 false 입니다. */
             static bool tryGetAttachment( string_view name, RenderTargetInfo& outInfo )
             {
-                const RenderTargetRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderTargetRegistrySubsystem>();
+                const RenderTargetRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return false;
                 vector<RenderTargetInfo> targets;

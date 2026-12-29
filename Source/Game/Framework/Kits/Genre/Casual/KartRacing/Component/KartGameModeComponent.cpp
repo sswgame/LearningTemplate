@@ -169,7 +169,7 @@ namespace sw
         if ( _race.isBattle() )
             return;                                                // 배틀에는 시간 기록이 없다
         _race.startGhostRecording( kPlayerRacer, _recordedGhost ); // 격자에 선 뒤라 출발 자리를 그대로 적는다
-        LocalStoreSubsystem* const pStore = game::findSubsystem<LocalStoreSubsystem>();
+        LocalStoreSubsystem* const pStore = GameInstanceSubsystem::findSubsystem<LocalStoreSubsystem>();
         if ( pStore == nullptr )
         {
             SW_LOG_WARNING_ID( "KartRacing.GhostNoLocalStore", "Kart race game mode: there is no local store in this game - the race has no ghost and its record is not kept" );
@@ -204,7 +204,7 @@ namespace sw
 
     void KartGameModeComponent::saveGhostIfBest()
     {
-        LocalStoreSubsystem* const pStore    = game::findSubsystem<LocalStoreSubsystem>();
+        LocalStoreSubsystem* const pStore    = GameInstanceSubsystem::findSubsystem<LocalStoreSubsystem>();
         const bool                 bFinished = _recordedGhost.getFinishTime() > 0.0f;
         const bool                 bBetter   = _bestGhost.getFrameCount() == 0 || _recordedGhost.getFinishTime() < _bestGhost.getFinishTime();
         const bool                 bSkip     = bFinished == false || bBetter == false;

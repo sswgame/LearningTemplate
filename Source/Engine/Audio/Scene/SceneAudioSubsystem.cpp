@@ -78,13 +78,13 @@ namespace sw
         , _zoneCurrentList{}
         , _followedOneShots{}
         , _manager{ manager }
-        , _pAudioSubsystem{ findSubsystemFrom<AudioSubsystem>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
+        , _pAudioSubsystem{ ISubsystemLocator::findSubsystemFrom<AudioSubsystem>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
         , _pEngineOverride{ nullptr }
         , _pOcclusionOverride{ nullptr }
         , _primaryListenerPosition{}
         , _cameraPositions{}
         , _mutex{}
-        , _pEngineConfig{ findSubsystemFrom<EngineConfig>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
+        , _pEngineConfig{ ISubsystemLocator::findSubsystemFrom<EngineConfig>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
         , _occlusionCursor{ 0 }
         , _activeListenerMask{ 0 }
         , _bUpdateEnabled{ SW_TRUE }
@@ -213,7 +213,7 @@ namespace sw
             bListenerMoved = previousListenerPosition != _primaryListenerPosition;
         }
         _emitterMotions.resize( _emitterSnapshots.size() );
-        engine::parallelFor( span<EmitterMotion>( _emitterMotions ), ParallelSchedule::byCost(), [this, deltaSeconds, bListenerMoved]( uint32 index, EmitterMotion& outMotion )
+        EngineThreadAccess::parallelFor( span<EmitterMotion>( _emitterMotions ), ParallelSchedule::byCost(), [this, deltaSeconds, bListenerMoved]( uint32 index, EmitterMotion& outMotion )
         { computeEmitterMotion( *_emitterSnapshots[index], deltaSeconds, bListenerMoved, outMotion ); } );
         // 엔진에 넣기(`setEmitter` — 엔진의 명령 줄)는 이 스레드가 사본(컴포넌트 id) 순서로 한다.
         for ( size_t index = 0; index < _emitterSnapshots.size(); ++index )

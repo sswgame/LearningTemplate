@@ -42,7 +42,7 @@ namespace sw
             /** @brief `minigame.enter <이름> [얹을 사물]` 의 몸통입니다. 맡기기만 하고 켜졌는지는 로그 · 감시 값으로 본다(맵 로드를 기다린다). */
             static DevCommandResult runEnterCommand( const vector<string>& arguments )
             {
-                MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
+                MinigameSubsystem* const pFlow = GameInstanceSubsystem::findSubsystem<MinigameSubsystem>();
                 if ( pFlow == nullptr )
                     return DevCommandFailure::make( "minigame.enter: no game is running" );
                 optional<SubLevelPlacement> placement = nullopt;
@@ -76,7 +76,7 @@ namespace sw
                     value._name = hashed_string( token.substr( 0, equals ) );
                     values.push_back( value );
                 }
-                MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
+                MinigameSubsystem* const pFlow = GameInstanceSubsystem::findSubsystem<MinigameSubsystem>();
                 if ( pFlow == nullptr )
                     return DevCommandFailure::make( "minigame.leave: no game is running" );
                 if ( pFlow->leave( arguments.empty() ? hashed_string{} : hashed_string( arguments[0] ), std::move( values ) ) == false )

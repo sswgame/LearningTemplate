@@ -49,7 +49,7 @@ SW_TEST_CASE( FractureLeafShapeTableTest, SameConditionsShareOneSet )
 {
     const shared_ptr<const FractureAsset> asset = FractureLeafShapeCacheSubsystemTestInternal::makeAsset();
     SW_REQUIRE_TRUE( asset != nullptr );
-    const PhysicsSubsystem&           system   = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system   = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene2D> pScene2D = system.createScene2D();
     const unique_ptr<IPhysicsScene2D> pOther2D = system.createScene2D();
     SW_REQUIRE_NOT_NULL( pScene2D.get() );
@@ -86,7 +86,7 @@ SW_TEST_CASE( FractureLeafShapeTableTest, ShapesAreBuiltOncePerSet )
 {
     const shared_ptr<const FractureAsset> asset = FractureLeafShapeCacheSubsystemTestInternal::makeAsset();
     SW_REQUIRE_TRUE( asset != nullptr );
-    const unique_ptr<IPhysicsScene2D> pScene2D = engine::getSubsystem<PhysicsSubsystem>().createScene2D();
+    const unique_ptr<IPhysicsScene2D> pScene2D = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene2D();
     SW_REQUIRE_NOT_NULL( pScene2D.get() );
     GameObjectManager                          manager;
     FractureLeafShapeCacheSubsystem&           table     = manager.getSubsystem<FractureLeafShapeCacheSubsystem>();

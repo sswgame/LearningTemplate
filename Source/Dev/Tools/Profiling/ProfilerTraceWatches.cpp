@@ -19,7 +19,7 @@ namespace sw
         /** @brief 감시 값 `Profiler.TraceRecording` 입니다. 긴 캡처(`profile.trace record`)가 아직 모으는 중이면 1 입니다. */
         [[nodiscard]] bool tryGetTraceRecording( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = ProfilerTraceFile::isRecording( engine::getSubsystem<FrameProfilerSubsystem>() ) ? 1.0 : 0.0;
+            outValue = ProfilerTraceFile::isRecording( engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>() ) ? 1.0 : 0.0;
             return true;
         }
     } // namespace

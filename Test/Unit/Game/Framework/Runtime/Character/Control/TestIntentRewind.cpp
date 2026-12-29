@@ -658,7 +658,7 @@ SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kPhys
     constexpr uint32             kSeekTick    = 250;
     constexpr float32            kFrame       = 1.0f / 60.0f;
     const bool                   b2D          = param._b2D != SW_FALSE;
-    PhysicsSubsystem&            physics      = engine::getSubsystem<PhysicsSubsystem>();
+    PhysicsSubsystem&            physics      = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const PhysicsSettings savedSettings = physics.getSettings(); // 엔진의 설정은 뒤 테스트와 함께 쓴다
     const ScopeExit restoreSettings{ [&physics, &savedSettings]() { (void)physics.setSettings( savedSettings ); } };
     SubsystemCollection          scope;

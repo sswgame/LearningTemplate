@@ -29,7 +29,7 @@ SW_TEST_CASE( ComponentTickTimeTest, BothPhasesAccumulateIntoTheComponentTickSco
     }
     manager.update( GameSeconds{ 1.0f / 60.0f } ); // 만든 오브젝트가 합쳐지는 프레임(계측 밖) — 재는 프레임은 두 단계가 모두 돈다
 
-    FrameProfilerSubsystem&    profiler = engine::getSubsystem<FrameProfilerSubsystem>();
+    FrameProfilerSubsystem&    profiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
     FrameProfilerEnableRequest request;
     request.set( profiler, true );
     profiler.beginFrame();

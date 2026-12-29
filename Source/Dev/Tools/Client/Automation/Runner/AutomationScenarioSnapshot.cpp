@@ -50,22 +50,22 @@ namespace sw
         }
 
         // 프로세스 수명이지만 건 쪽이 게임과 함께 풀어야 하는 것.
-        Internal::addCount( snapshot, "GameTimeScaleSubsystem pause requests", engine::getSubsystem<GameTimeScaleSubsystem>().getPauseRequestCount() );
-        Internal::addCount( snapshot, "SceneSubsystem loaded scenes", engine::getSubsystem<SceneSubsystem>().getLoadedScenes().size() );
-        if ( engine::getSubsystem<DebugHUDRegistrySubsystem>().getTarget().isValid() )
+        Internal::addCount( snapshot, "GameTimeScaleSubsystem pause requests", engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().getPauseRequestCount() );
+        Internal::addCount( snapshot, "SceneSubsystem loaded scenes", engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().getLoadedScenes().size() );
+        if ( engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>().getTarget().isValid() )
             Internal::addState( snapshot, "DebugHUDRegistrySubsystem", "a target object" );
-        if ( engine::getSubsystem<InputSubsystem>().isVirtualInputAttached() )
+        if ( engine::EngineScopeUtil::getSubsystem<InputSubsystem>().isVirtualInputAttached() )
             Internal::addState( snapshot, "InputSubsystem", "an attached virtual input" );
         string                                  attachment;
-        const GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
+        const GPUPixelInspectorSubsystem* const pInspector = engine::EngineScopeUtil::findSubsystem<GPUPixelInspectorSubsystem>();
         if ( pInspector != nullptr && pInspector->tryGetVisualizedAttachment( attachment ) )
             Internal::addState( snapshot, "GPUPixelInspectorSubsystem", "a visualized attachment" );
         if ( bCountOwned )
         {
-            Internal::addCount( snapshot, "EventDispatcherSubsystem subscribers", engine::getSubsystem<EventDispatcherSubsystem>().getSubscriberCount() );
+            Internal::addCount( snapshot, "EventDispatcherSubsystem subscribers", engine::EngineScopeUtil::getSubsystem<EventDispatcherSubsystem>().getSubscriberCount() );
             // 플레이 오브젝트의 주인은 씬이다 — 연 씬은 위에서 세었고, 씬 밖의 씬은 미리보기뿐이며 만든 컴포넌트가 내린다. 트랜스폼 칸 수는 세지 않는다(리플렉션 기본 개체 같은
             // 프로세스 수명 캐시가 주인인 칸이 섞인다).
-            Internal::addCount( snapshot, "SceneSubsystem preview scenes", engine::getSubsystem<SceneSubsystem>().getPreviewScenes().size() );
+            Internal::addCount( snapshot, "SceneSubsystem preview scenes", engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().getPreviewScenes().size() );
         }
         return snapshot;
     }

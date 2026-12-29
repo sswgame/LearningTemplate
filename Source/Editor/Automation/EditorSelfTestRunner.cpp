@@ -74,7 +74,7 @@ namespace sw::editor
                 test::TestRunParams params;
                 params._filter        = _filter;
                 params._sourceFolder  = EditorSelfTestCase::kSourceFolder;
-                params._pCrashHandler = editor::findSubsystem<CrashHandler>(); // 크래시 보고에 도는 케이스가 남는다
+                params._pCrashHandler = editor::EditorSubsystem::findSubsystem<CrashHandler>(); // 크래시 보고에 도는 케이스가 남는다
                 params._onCaseResult  = Delegate<void( const test::TestCaseResult& )>( [this]( const test::TestCaseResult& caseResult )
                 { recordResult( caseResult ); } );
                 _pRun                 = make_unique<test::HostFrameTestRun>( std::move( params ) );
@@ -233,25 +233,25 @@ namespace sw::editor
 
     bool EditorSelfTestRunner::requestRun( string_view filter )
     {
-        EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
+        EditorSelfTestSessionSubsystem* pSession = EditorSubsystem::findSubsystem<EditorSelfTestSessionSubsystem>();
         return pSession != nullptr && pSession->requestRun( filter );
     }
 
     bool EditorSelfTestRunner::isRunning()
     {
-        const EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
+        const EditorSelfTestSessionSubsystem* pSession = EditorSubsystem::findSubsystem<EditorSelfTestSessionSubsystem>();
         return pSession != nullptr && pSession->isRunning();
     }
 
     string EditorSelfTestRunner::describeProgress()
     {
-        const EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
+        const EditorSelfTestSessionSubsystem* pSession = EditorSubsystem::findSubsystem<EditorSelfTestSessionSubsystem>();
         return pSession != nullptr ? pSession->describeProgress() : string( "not running" );
     }
 
     vector_reference<const EditorSelfTestResult> EditorSelfTestRunner::getResults()
     {
-        const EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
+        const EditorSelfTestSessionSubsystem* pSession = EditorSubsystem::findSubsystem<EditorSelfTestSessionSubsystem>();
         if ( pSession == nullptr )
             return {};
         return pSession->getResults();
@@ -259,13 +259,13 @@ namespace sw::editor
 
     uint32 EditorSelfTestRunner::getResultRevision()
     {
-        const EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
+        const EditorSelfTestSessionSubsystem* pSession = EditorSubsystem::findSubsystem<EditorSelfTestSessionSubsystem>();
         return pSession != nullptr ? pSession->getResultRevision() : 0u;
     }
 
     void EditorSelfTestRunner::runFrame()
     {
-        EditorSelfTestSessionSubsystem* pSession = findSubsystem<EditorSelfTestSessionSubsystem>();
+        EditorSelfTestSessionSubsystem* pSession = EditorSubsystem::findSubsystem<EditorSelfTestSessionSubsystem>();
         if ( pSession != nullptr ) // 에디터 범위가 없으면 돌릴 실행도 없다
             pSession->advanceFrame();
     }

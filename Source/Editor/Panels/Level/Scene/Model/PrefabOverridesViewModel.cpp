@@ -51,7 +51,7 @@ namespace sw::editor
     {
         const GameObject*               pPrimary   = PrefabOverridesViewModelInternal::getPrefabTargetInstance();
         const uint64                    objectID   = pPrimary != nullptr ? pPrimary->getObjectID() : 0;
-        const EditorWorkspaceSubsystem* pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>(); // 선택: 셸 없는 테스트 호스트에는 없다
+        const EditorWorkspaceSubsystem* pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>(); // 선택: 셸 없는 테스트 호스트에는 없다
         const uint32                    editSerial = pWorkspace != nullptr ? pWorkspace->getSceneEditSerial() : 0;
         const bool                      bFocus     = EditorAssetTypeRegistry::syncWorkspaceFocusKey( _lastScanKey, objectID );
         if ( bFocus == false && editSerial == _scannedEditSerial )

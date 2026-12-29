@@ -402,7 +402,7 @@ namespace sw
             /** @brief 이름 @p name 의 살아 있는 위젯 타입을 반환합니다. 없거나 `Widget` 의 파생이 아니면 nullptr 입니다. */
             static const TypeInfo* findRegisteredWidgetType( const hashed_string& name )
             {
-                const TypeInfo* pType          = engine::getSubsystem<TypeRegistry>().findType( name );
+                const TypeInfo* pType          = engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findType( name );
                 const bool      bNotWidgetType = pType == nullptr || pType->isAlive() == false || pType->isDerivedFrom( Widget::StaticType() ) == false;
                 return bNotWidgetType ? nullptr : pType;
             }

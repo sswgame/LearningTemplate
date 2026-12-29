@@ -100,14 +100,14 @@ SW_TEST_CASE( ScenarioGoldensTest, EveryChainBackendHasGoldens )
     const vector<string> tags = Util::getWindowsChainTags();
     SW_REQUIRE_FALSE( tags.empty() );
     // 골든은 소스 트리의 픽스처 도메인에 있다 — 시나리오 세션처럼 붙이고, 이 케이스가 붙였으면 끝에 뗀다.
-    AssetPaths&       paths         = engine::getSubsystem<AssetPaths>();
+    AssetPaths&       paths         = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
     const string_view fixtureDomain = AssetPaths::getDomainName( AssetDomainRole::ScenarioFixture );
     const bool        bWasMounted   = paths.isMountedDiskDomainID( fixtureDomain );
     SW_REQUIRE_TRUE( AutomationGoldenUtil::mountFixtureDomain() );
     for ( const string_view domain : { "engine", "editor", "game" } )
     {
         bool bAnyScenario = false; // 묶음마다 시나리오가 있지는 않지만 도메인 전체로는 하나 이상 있어야 한다
-        for ( const string& groupFolder : test::ScenarioFileCheck::listAutomationFolders( engine::getSubsystem<AssetPaths>().getRootFolderPath(), domain, {} ) )
+        for ( const string& groupFolder : test::ScenarioFileCheck::listAutomationFolders( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath(), domain, {} ) )
         {
             bAnyScenario = Util::validateFolder( groupFolder, tags ) || bAnyScenario;
             for ( const string_view subFolder : { "editor", "render", "rhi_swap", "desktop", "sequence", "showcase" } )

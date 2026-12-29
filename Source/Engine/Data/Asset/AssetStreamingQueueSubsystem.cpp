@@ -37,26 +37,26 @@ namespace sw
 
     void AssetStreamingQueueSubsystem::waitForOwnTasks( const string_view owner )
     {
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return; // 태스크는 엔진 서비스가 묶여 있을 때만 낸다
         TaskGroupHandle taskGroup;
         {
             ScopedLock<mutex> lock{ _mutex };
             taskGroup = _taskGroup;
         }
-        engine::getSubsystem<TaskSubsystem>().waitTaskGroup( taskGroup, owner );
+        engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( taskGroup, owner );
     }
 
     uint32 AssetStreamingQueueSubsystem::getOwnTaskPendingCount() const
     {
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return 0;
         TaskGroupHandle taskGroup;
         {
             ScopedLock<mutex> lock{ _mutex };
             taskGroup = _taskGroup;
         }
-        return engine::getSubsystem<TaskSubsystem>().getTaskGroupPendingCount( taskGroup );
+        return engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getTaskGroupPendingCount( taskGroup );
     }
 
     void AssetStreamingQueueSubsystem::shutdown()
@@ -138,13 +138,13 @@ namespace sw
         if ( bIssueRead )
         {
             // 캡처는 포인터 + 세대다. 경로 · 우선순위는 세대로 칸(`_activePathMap` · `PathState`)에서 읽는다.
-            TaskHandle handle = engine::getSubsystem<TaskSubsystem>().emplaceTask( "AssetStreamingResolve", SW_DELEGATE_LAMBDA( TaskDelegate, [this, generation]()
+            TaskHandle handle = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().emplaceTask( "AssetStreamingResolve", SW_DELEGATE_LAMBDA( TaskDelegate, [this, generation]()
             { issueDataRead( generation ); } ) );
             handle.setPriority( AsyncFileIOSubsystem::toTaskPriority( priority ) );
             {
                 const ScopedDeferredLog deferredLog;
                 ScopedLock<mutex>       lock{ _mutex };
-                engine::getSubsystem<TaskSubsystem>().addToTaskGroup( _taskGroup, handle, "AssetStreaming" ); // 제출 전에 넣는다
+                engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().addToTaskGroup( _taskGroup, handle, "AssetStreaming" ); // 제출 전에 넣는다
             }
             handle.submit();
         }

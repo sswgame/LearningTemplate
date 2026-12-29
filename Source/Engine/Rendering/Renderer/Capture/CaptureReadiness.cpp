@@ -29,7 +29,7 @@ namespace sw
 
             static const RenderThread* findRenderThread()
             {
-                const RenderThreadSubsystem* const pRenderThreads = engine::findSubsystem<RenderThreadSubsystem>();
+                const RenderThreadSubsystem* const pRenderThreads = engine::EngineScopeUtil::findSubsystem<RenderThreadSubsystem>();
                 return pRenderThreads != nullptr ? pRenderThreads->findRenderThread() : nullptr;
             }
         };
@@ -43,8 +43,8 @@ namespace sw
             count += static_cast<uint32>( pManager->getPrimitiveRegistry().countAssetWaiters() );
             count += pManager->getSubsystem<SceneNavigationSubsystem>().getWaitingMeshCount();
         }
-        if ( engine::isEveryEngineSubsystemBound() )
-            count += engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().countLoadsInFlight();
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+            count += engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>().countLoadsInFlight();
         return count;
     }
 
@@ -55,7 +55,7 @@ namespace sw
         const optional<RenderThread::SceneReadiness> readiness = CaptureReadinessInternal::findSceneReadiness( sceneKey );
         uint32                                       count     = readiness.has_value() ? readiness->_pendingCount : 1u;
         // 그리지 않고 진행한 프레임 뒤에 아직 따라잡는 중이면(GPU 입자의 밀린 단계 · 그린 프레임이 아직 없다) 주 화면은 덜 그려졌다 — 따라잡기 전 그림을 찍지 않는다.
-        const FrameSkipSubsystem* const pSimulationOnly = engine::findSubsystem<FrameSkipSubsystem>();
+        const FrameSkipSubsystem* const pSimulationOnly = engine::EngineScopeUtil::findSubsystem<FrameSkipSubsystem>();
         const bool                      bCatchUpPending = pSimulationOnly != nullptr && pSimulationOnly->isCatchUpPending();
         if ( sceneKey.isActive() && bCatchUpPending )
             ++count;

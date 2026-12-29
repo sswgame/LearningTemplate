@@ -277,7 +277,7 @@ SW_TEST_CASE( PrefabPoolTest, EveryComponentOfAPooledContentPrefabCanReset )
 {
     if constexpr ( build::kWithClientCode == false )
         SW_TEST_SKIP( "client view components of the content prefabs do not exist in a server build" );
-    const AbsolutePath   contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+    const AbsolutePath   contentRoot = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath();
     vector<AbsolutePath> files;
     SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, ".xml", files ) );
 

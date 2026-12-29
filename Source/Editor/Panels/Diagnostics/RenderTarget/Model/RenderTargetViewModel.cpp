@@ -51,7 +51,7 @@ namespace sw::editor
     {
         refreshTargetsIfStale();
         commitSelection();
-        editor::getSubsystem<RenderTargetRegistrySubsystem>().setExtractedTarget( _selectedName ); // 읽기 요청(`syncSnapshot`)보다 먼저 — 그 첨부를 쓴 프레임부터 읽는다
+        editor::EditorSubsystem::getSubsystem<RenderTargetRegistrySubsystem>().setExtractedTarget( _selectedName ); // 읽기 요청(`syncSnapshot`)보다 먼저 — 그 첨부를 쓴 프레임부터 읽는다
         const RenderTargetInfo* pSelected = findSelected();
         if ( pSelected != nullptr && _mip >= pSelected->_mipCount )
             _mip = 0;
@@ -79,7 +79,7 @@ namespace sw::editor
         outState._probedPixel                            = _probedPixel;
         outState._probedTexel                            = _probedTexel;
         outState._mip                                    = _mip;
-        const RenderDebugRegistrySubsystem* const pDebug = editor::findSubsystem<RenderDebugRegistrySubsystem>();
+        const RenderDebugRegistrySubsystem* const pDebug = editor::EditorSubsystem::findSubsystem<RenderDebugRegistrySubsystem>();
         outState._frameDebugger                          = pDebug != nullptr ? pDebug->getFrameDebugger() : FrameDebuggerSettings{};
         outState._bHasSnapshot                           = hasSnapshot() ? SW_TRUE : SW_FALSE;
         outState._bAutoRefresh                           = _bAutoRefresh;
@@ -137,7 +137,7 @@ namespace sw::editor
 
     void RenderTargetViewModel::setStopAfterPass( const string& passName )
     {
-        RenderDebugRegistrySubsystem* const pDebug = editor::findSubsystem<RenderDebugRegistrySubsystem>();
+        RenderDebugRegistrySubsystem* const pDebug = editor::EditorSubsystem::findSubsystem<RenderDebugRegistrySubsystem>();
         if ( pDebug == nullptr )
             return;
         FrameDebuggerSettings frameDebuggerSettings{};
@@ -225,7 +225,7 @@ namespace sw::editor
     void RenderTargetViewModel::refreshTargetsIfStale()
     {
         // 엔진 서비스는 에디터 로케이터로 받는다. `EngineSubsystems.h` 는 Engine/App/Test 전용이다.
-        RenderTargetRegistrySubsystem& registry = editor::getSubsystem<RenderTargetRegistrySubsystem>();
+        RenderTargetRegistrySubsystem& registry = editor::EditorSubsystem::getSubsystem<RenderTargetRegistrySubsystem>();
 
         const uint64 generation = registry.getGeneration();
         if ( generation == _lastGeneration && _targets.empty() == false )
@@ -285,7 +285,7 @@ namespace sw::editor
 
     void RenderTargetViewModel::syncSnapshot()
     {
-        RenderTargetRegistrySubsystem& registry           = editor::getSubsystem<RenderTargetRegistrySubsystem>();
+        RenderTargetRegistrySubsystem& registry           = editor::EditorSubsystem::getSubsystem<RenderTargetRegistrySubsystem>();
         const RenderTargetInfo*        pSelected          = findSelected();
         const bool                     bTargetNotReadable = pSelected == nullptr || RenderTargetReadback::isDecodableFormat( pSelected->_format, pSelected->_bDepth != SW_FALSE ) == false;
         if ( bTargetNotReadable )
@@ -348,13 +348,13 @@ namespace sw::editor
             RenderTargetHistogramInput input{};
             input._pSnapshot  = _pSnapshot;
             input._viewParams = _viewParams;
-            input._pTasks     = editor::findSubsystem<TaskSubsystem>();
+            input._pTasks     = editor::EditorSubsystem::findSubsystem<TaskSubsystem>();
             input._format     = pSelected->_format;
             input._bDepth     = pSelected->_bDepth != SW_FALSE;
             _histogramJob.start<&RenderTargetViewModel::countHistogram>( "renderTargets.histogram", std::move( input ) );
             poll = EditorJobPoll::Running;
         }
-        EditorRenderViewSubsystem* const pRenderView = editor::findSubsystem<EditorRenderViewSubsystem>();
+        EditorRenderViewSubsystem* const pRenderView = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
         if ( poll == EditorJobPoll::Running && pRenderView != nullptr )
             pRenderView->requestAnimationFrame(); // 끝난 분포를 받을 프레임이 온다(에디터 유휴로 들지 않는다)
     }

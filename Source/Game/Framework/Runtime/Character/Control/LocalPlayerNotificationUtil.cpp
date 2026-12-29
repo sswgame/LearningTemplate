@@ -21,7 +21,7 @@ namespace sw
         const bool               bNetBound = pPawn != nullptr && pManager != nullptr && pManager->getSubsystem<SceneNetContextSubsystem>().isBound();
         if ( bNetBound && ControlSystem::isLocallyControlled( *pManager, *pPawn ) == false )
             return false;
-        IPlayerNotificationSink* const pNotifications = game::findSubsystem<IPlayerNotificationSink>();
+        IPlayerNotificationSink* const pNotifications = GameInstanceSubsystem::findSubsystem<IPlayerNotificationSink>();
         if ( pNotifications == nullptr )
             return false;
         pNotifications->postNotification( text, duration, type );

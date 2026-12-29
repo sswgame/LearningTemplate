@@ -120,14 +120,14 @@ namespace sw::editor
             static constexpr Duration kToast = Duration::fromSeconds( 6 );
 
             /** @brief 활성 씬의 검증 결과 표입니다(표는 월드마다 하나 — `SceneValidationIssuesSubsystem`). 씬이 없으면 nullptr 입니다. */
-            static const SceneValidationIssuesSubsystem* findActiveIssueLog() { return findSceneSubsystem<SceneValidationIssuesSubsystem>( editor::EditorSceneUtil::getActiveObjectManager() ); }
+            static const SceneValidationIssuesSubsystem* findActiveIssueLog() { return ISceneSubsystem::findSceneSubsystem<SceneValidationIssuesSubsystem>( editor::EditorSceneUtil::getActiveObjectManager() ); }
 
             /** @brief 표의 결과 번호에 활성 씬 세대를 붙인 열쇠입니다 — 씬이 바뀌면 새 표라 번호가 같아도 다시 모은다. 씬이 없으면 0 입니다. */
             static uint64 makeRevisionKey( const SceneValidationIssuesSubsystem* pLog )
             {
                 if ( pLog == nullptr )
                     return 0;
-                const uint64 generation = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
+                const uint64 generation = editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration();
                 return ( generation << 32u ) ^ ( static_cast<uint64>( pLog->getRevision() ) + 1u );
             }
 
@@ -212,7 +212,7 @@ namespace sw::editor
 
     void MapCheckViewModel::notifyOnSceneChange()
     {
-        const uint64 generation = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
+        const uint64 generation = editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration();
         if ( generation == _toastSceneGeneration )
             return;
         _toastSceneGeneration = generation;
@@ -220,7 +220,7 @@ namespace sw::editor
             return;
         const string message = SW_LOCKEYFORMAT( "EditorMapCheck", "SceneIssuesToast",
                                                 TextArgumentList().addInteger( "errorCount", _statusCounts._errorCount ).addInteger( "warningCount", _statusCounts._warningCount ) );
-        editor::getSubsystem<EditorNotificationSubsystem>().push( { "Map Check", message.c_str(), NotificationType::Warning, MapCheckViewModelInternal::kToast } );
+        editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { "Map Check", message.c_str(), NotificationType::Warning, MapCheckViewModelInternal::kToast } );
     }
 
     void MapCheckViewModel::gather( MapCheckViewState& outState )
@@ -275,7 +275,7 @@ namespace sw::editor
     void MapCheckViewModel::requestAllFixes()
     {
         const vector<ValidationIssue> issues = _issues;
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [issues]( EditorTransaction& /*transaction*/ )
+        EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [issues]( EditorTransaction& /*transaction*/ )
         {
             (void)MapCheckFixCommands::applyFixes( editor::EditorSceneUtil::getActiveObjectManager(), issues, "Map Check: Fix All" ); // 고친 결과는 표에서 빠지고 다음 gather 가 줄을 다시 만든다. 고친 수는 로그에 남는다
         } );
@@ -283,7 +283,7 @@ namespace sw::editor
 
     void MapCheckViewModel::requestFix( const ValidationIssue& issue )
     {
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [issue]( EditorTransaction& /*transaction*/ )
+        EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [issue]( EditorTransaction& /*transaction*/ )
         {
             const utf8* pUndoLabel = issue._fix._description.empty() ? "Map Check: Fix" : issue._fix._description.c_str();
             (void)MapCheckFixCommands::applyFixes( editor::EditorSceneUtil::getActiveObjectManager(), { issue }, pUndoLabel );
@@ -342,7 +342,7 @@ namespace sw::editor
 
     void MapCheckViewModel::requestOpenWindow( string_view panelID )
     {
-        editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( panelID );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( panelID );
     }
 
     bool MapCheckViewModel::tryGetActiveIssueCount( uint32& outCount )

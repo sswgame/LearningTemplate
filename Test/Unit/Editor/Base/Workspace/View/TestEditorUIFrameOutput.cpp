@@ -187,7 +187,7 @@ SW_TEST_CASE( EditorUIFrameOutputTest, ResetForgetsDrawnViews )
 SW_TEST_CASE( EditorRenderViewTargetTest, ResizeAndFreeLeaveNoDeclaration )
 {
     test::FakeBindlessFactory device;
-    TextureCache&             textures       = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+    TextureCache&             textures       = editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
     IRHIDevice* const         pPreviousDevice = textures.getBoundDevice();
     textures.linkDevice( &device );
     const size_t declaredBefore =TextureCacheTestAccess::getRenderTargetDeclarationCount( textures );

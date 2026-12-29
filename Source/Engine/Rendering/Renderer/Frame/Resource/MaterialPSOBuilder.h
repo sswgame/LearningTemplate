@@ -11,7 +11,7 @@
  *          직렬이라 생성 하나가 워커를 수 ms 막는다.
  *          바인딩 레이아웃(셰이더 리플렉션)은 PSO 를 만든 쪽이 함께 구해 결과에 싣는다 — 가져가는 렌더 스레드는 표에 잇기만 한다. 렌더 스레드에서 구하면
  *          리플렉션마다 디스크 금지 범위(`ScopedDisallowDiskIO`)라 셰이더 로드 스레드를 동기로 기다렸다. `createOnCaller` 는 이미 프레임이 기다리는 자리라
- *          앞단(스테이지 컴파일 · 정점 리플렉션 `IRHIDevice::compilePipelineStages` 와 레이아웃)을 작업 풀(`engine::parallelFor`)로 나누고, 드라이버 생성만 꺼낸 차례로 한다 —
+ *          앞단(스테이지 컴파일 · 정점 리플렉션 `IRHIDevice::compilePipelineStages` 와 레이아웃)을 작업 풀(`EngineThreadAccess::parallelFor`)로 나누고, 드라이버 생성만 꺼낸 차례로 한다 —
  *          핸들 칸 번호가 만드는 차례를 따르고, 직렬로 남는 몫은 드라이버 호출뿐이며 GL 은 컨텍스트가 이 스레드에 묶여 워커가 만들 수 없다.
  */
 #pragma once

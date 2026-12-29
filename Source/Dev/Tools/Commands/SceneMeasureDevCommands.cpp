@@ -77,8 +77,8 @@ namespace sw
             {
                 const GameObjectManager* const      pManager        = engine::ActiveSceneUtil::findActiveObjectManager();
                 CameraComponent* const              pCamera         = pManager != nullptr ? findDebugCamera( *pManager ) : nullptr;
-                const InputSubsystem* const         pInput          = engine::findSubsystem<InputSubsystem>();
-                const GameTimeScaleSubsystem* const pTimeScale      = engine::findSubsystem<GameTimeScaleSubsystem>();
+                const InputSubsystem* const         pInput          = engine::EngineScopeUtil::findSubsystem<InputSubsystem>();
+                const GameTimeScaleSubsystem* const pTimeScale      = engine::EngineScopeUtil::findSubsystem<GameTimeScaleSubsystem>();
                 const bool                          bMissingService = pInput == nullptr || pTimeScale == nullptr;
                 if ( pCamera == nullptr || bMissingService )
                     return;
@@ -124,7 +124,7 @@ namespace sw
                 const SceneMeasure     measure      = SceneMeasure::between( fromPosition, toPosition );
                 DevCommandReply        reply        = DevCommandReply::okFormat( "distance %.2f horizontal %.2f heading %.1f pitch %.1f", measure._distance,
                                                                                  measure._horizontalDistance, measure._headingDegrees, measure._pitchDegrees );
-                IDebugDrawQueue* const pQueue       = engine::findSubsystem<IDebugDrawQueue>();
+                IDebugDrawQueue* const pQueue       = engine::EngineScopeUtil::findSubsystem<IDebugDrawQueue>();
                 if ( pQueue != nullptr )
                 {
                     const float4   color{ kLineRed, 1.0f, 1.0f, 1.0f };
@@ -142,7 +142,7 @@ namespace sw
             /** @brief 마우스 자리를 지나는 광선의 방향입니다. 게임 화면이 없으면 비어 있습니다. */
             static optional<float3> findCursorDirection( const CameraComponent& camera )
             {
-                const InputSubsystem* const pInput = engine::findSubsystem<InputSubsystem>();
+                const InputSubsystem* const pInput = engine::EngineScopeUtil::findSubsystem<InputSubsystem>();
                 if ( pInput == nullptr || pInput->getGameViewRect().isEmpty() )
                     return nullopt;
                 const float32        aspect = static_cast<float32>( pInput->getGameViewRect()._size._x ) / static_cast<float32>( pInput->getGameViewRect()._size._y );
@@ -204,12 +204,12 @@ namespace sw
                 if ( object.isRenderHidden() )
                     return;
                 object.setRenderHidden( true );
-                engine::getSubsystem<DebugHUDRegistrySubsystem>().addRenderHidden( object.getHandle() );
+                engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>().addRenderHidden( object.getHandle() );
             }
 
             static void showAll( GameObjectManager& manager )
             {
-                for ( const GameObjectHandle& handle : engine::getSubsystem<DebugHUDRegistrySubsystem>().takeRenderHidden() )
+                for ( const GameObjectHandle& handle : engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>().takeRenderHidden() )
                 {
                     GameObject* const pObject = manager.resolveGameObject( handle );
                     if ( pObject != nullptr )
@@ -268,7 +268,7 @@ namespace sw
             /** @brief `debug.select <섹션> <줄 이름>` — 개발 창에서 줄을 누른 것과 같다: 그 줄의 오브젝트를 대상으로 잡고 디버그 카메라를 옮깁니다. */
             static DevCommandResult runSelect( const SceneIterationKey& key, const vector<string>& arguments )
             {
-                const DebugHUDRegistrySubsystem* const   pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
+                const DebugHUDRegistrySubsystem* const   pRegistry = engine::EngineScopeUtil::findSubsystem<DebugHUDRegistrySubsystem>();
                 const DebugHUDSectionRegistration* const pSection  = pRegistry != nullptr ? pRegistry->findSection( arguments[0] ) : nullptr;
                 if ( pSection == nullptr )
                     return DevCommandFailure::makeFormat( "debug.select: no section '%#' (hud list)", arguments[0] );

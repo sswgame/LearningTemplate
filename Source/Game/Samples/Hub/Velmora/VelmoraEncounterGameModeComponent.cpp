@@ -84,7 +84,7 @@ namespace sw
 
     bool VelmoraEncounterGameModeComponent::validateRegionMonsters( const AdventureRegionCatalog& regions )
     {
-        const MonsterCatalog* const pMonsters = game::findSubsystem<const MonsterCatalog>();
+        const MonsterCatalog* const pMonsters = GameInstanceSubsystem::findSubsystem<const MonsterCatalog>();
         if ( pMonsters == nullptr )
         {
             SW_LOG_ERROR_ID( "Velmora.NoMonsters", "Velmora: the game has no monster catalog service - the region fights do not open" );
@@ -281,7 +281,7 @@ namespace sw
 
     void VelmoraEncounterGameModeComponent::payDrops( const ActionCombatRoomFrameResult& result, AdventureGameModeComponent& director )
     {
-        const MonsterCatalog* const pMonsters = game::findSubsystem<const MonsterCatalog>();
+        const MonsterCatalog* const pMonsters = GameInstanceSubsystem::findSubsystem<const MonsterCatalog>();
         if ( pMonsters == nullptr )
             return; // 서비스가 없으면 `startGame` 이 판을 열지 않았다
         for ( const hashed_string& monsterID : result._defeatedMonsters )

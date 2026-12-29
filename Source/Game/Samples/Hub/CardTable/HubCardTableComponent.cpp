@@ -221,7 +221,7 @@ namespace sw
             table.startRole( *pLink );
             if ( table._role == NetSessionRole::Server )
             {
-                table._server.update( game::getSubsystem<DeterministicRunSubsystem>().getClock().now() );
+                table._server.update( GameInstanceSubsystem::getSubsystem<DeterministicRunSubsystem>().getClock().now() );
                 table.pollServerEvents();
             }
             else if ( table._role == NetSessionRole::Client )

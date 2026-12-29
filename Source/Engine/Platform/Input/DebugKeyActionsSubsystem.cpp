@@ -30,7 +30,7 @@ namespace sw
     {
         if ( _mapDebugAction == nullptr )
         {
-            _mapDebugAction = createInputMap( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._debugKeyInputMap.get() } );
+            _mapDebugAction = createInputMap( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._debugKeyInputMap.get() } );
             // 이름은 여기서 한 번 intern 한다 — 프레임마다 묻는 이름을 글로 넘기면 묻을 때마다 이름 풀의 샤드 잠금을 지난다. 생성자는 풀보다 먼저 설 수 있어 쓰지 않는다.
             const span<const utf8* const> actionTexts = ActionRows::view( kDebugKeyActionNames );
             for ( size_t actionIndex = 0; actionIndex < actionTexts.size(); ++actionIndex )

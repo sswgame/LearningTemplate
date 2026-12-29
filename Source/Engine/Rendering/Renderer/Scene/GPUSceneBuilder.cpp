@@ -221,7 +221,7 @@ namespace sw
     {
         // 게임 시계는 스킨이 없는 씬에도 흐른다 — 머티리얼 시간 · 구름 · 자동 노출이 이 값을 읽는다. VAT 는 군중 시계 그대로다(인스턴스 시간 오프셋이 이 시계 기준이다).
         // 셰이더 칸은 float 다 — 주기로 접어 보낸다(감사 C-12). 인스턴스 오프셋도 같은 접힌 시계로 잰다(`AnimationCrowd::getShaderClock`).
-        inoutSnapshot._shaderTimeRolloverSeconds = engine::getSubsystem<EngineConfig>()._shaderTimeRollover.toSeconds();
+        inoutSnapshot._shaderTimeRolloverSeconds = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._shaderTimeRollover.toSeconds();
         inoutSnapshot._vertexAnimationTime       = animation.getCrowd().getShaderClock( Duration::fromSeconds( inoutSnapshot._shaderTimeRolloverSeconds ) );
         if ( animation.getSkeletalMeshCount() == 0 && inoutSnapshot._skinPalettes.empty() )
             return;
@@ -946,7 +946,7 @@ namespace sw
     bool GPUSceneBuilder::collectPermutationDirtySlots( uint64 sinceGeneration, uint64 untilGeneration )
     {
         _permutationDirtySlots.clear();
-        const MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
+        const MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
         if ( pCache == nullptr || pCache->getPermutationLog().collectChangedOwners( sinceGeneration, untilGeneration, _changedOwnerScratchList ) == false )
             return false;
         // 지난 빌드의 후보(최신은 `_builtCandidates` — 빌드 끝에 맞바꿨다)에서 바뀐 머티리얼 · 인스턴스를 쓰는 칸만 고른다. 머티리얼이 바뀌었으면 그 인스턴스를 쓰는 칸도
@@ -1042,9 +1042,9 @@ namespace sw
         job._pTransformSlot = std::as_const( primitives.getTransformSlots() ).data();
         job._pMap           = std::as_const( _primitiveToCandidate ).data();
         job._pCandidate     = _scratchCandidates.data();
-        job._pStorage       = &engine::getSubsystem<SceneTransformStorageSubsystem>();
-        engine::parallelFor( static_cast<uint32>( _transformDirtyPrimitives.size() ), ParallelSchedule::serialBelow( kParallelTransformCopyCount ),
-                             SW_DELEGATE_METHOD( ParallelBlockDelegate, &TransformCopyJob::copyRange, &job ) );
+        job._pStorage       = &engine::EngineScopeUtil::getSubsystem<SceneTransformStorageSubsystem>();
+        EngineThreadAccess::parallelFor( static_cast<uint32>( _transformDirtyPrimitives.size() ), ParallelSchedule::serialBelow( kParallelTransformCopyCount ),
+                                         SW_DELEGATE_METHOD( ParallelBlockDelegate, &TransformCopyJob::copyRange, &job ) );
         return job._bReverseCullingChanged.load( std::memory_order_relaxed );
     }
 
@@ -1505,8 +1505,8 @@ namespace sw
         job._bPermutationSame   = input._bPermutationSame;
 
         // 후보 배열은 칸 수보다 클 수 있다(제자리에 덮어쓰며 줄이지 않는다) — 앞 `primitiveCount` 칸만 출력이다.
-        engine::parallelFor( primitiveCount, ParallelSchedule::serialBelow( kParallelCollectPrimitiveCount ), job, span<DrawCandidate>( _scratchCandidates ).subspan( 0, primitiveCount ),
-                             span<CollectFlag>( _collectFlags ) );
+        EngineThreadAccess::parallelFor( primitiveCount, ParallelSchedule::serialBelow( kParallelCollectPrimitiveCount ), job, span<DrawCandidate>( _scratchCandidates ).subspan( 0, primitiveCount ),
+                                         span<CollectFlag>( _collectFlags ) );
         return compactCollectedCandidates( input, primitiveCount, bPreviousAligned );
     }
 
@@ -1771,9 +1771,9 @@ namespace sw
 
     void GPUSceneBuilder::updateTextureLoadCompletion()
     {
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return; // 도구 · 테스트 — 텍스처 캐시가 없다
-        const uint64 arrivalCount = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().getLoadedCount();
+        const uint64 arrivalCount = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>().getLoadedCount();
         if ( arrivalCount == _textureLoadedCount )
             return;
         _textureLoadedCount = arrivalCount;
@@ -1809,7 +1809,7 @@ namespace sw
         // 키를 한 번만 구한다. 비교 함수 안에서 거리를 다시 구하면 원소마다 raw 를 무작위로 다시 읽는다(GPUTransparentSorter.h).
         // 정렬 레이어 키 0은 "기본" 표시다. 테이블의 기본 키로 바꿔야 Default 레이어의 스프라이트와 3D 투명 물체가 한 줄에 선다.
         // 키는 `_scratchTransparentIndices` 의 지금 순서(나누기를 다시 하지 않은 프레임이면 지난 정렬 결과)로 채운다. 정렬이 그 순서에서 출발한다.
-        const uint32                   defaultSortKey   = engine::getSubsystem<Render2DSettings>().getDefaultSortKey();
+        const uint32                   defaultSortKey   = engine::EngineScopeUtil::getSubsystem<Render2DSettings>().getDefaultSortKey();
         const size_t                   transparentCount = _scratchTransparentIndices.size();
         const float3&                  sortAxis         = _transparentSorter.getAxis();
         vector<GPUTransparentSortKey>& sortKeyList      = _transparentSorter.resizeKeys( transparentCount );
@@ -1964,7 +1964,7 @@ namespace sw
         // 메시 투명 후보와 같은 규칙이다. 깊이는 방출기 위치로 측정한다 — 입자 단위 정렬은 하지 않는다(방출기 하나 = 후보 하나).
         // 레이어는 기본 키다(방출기에는 정렬 레이어가 없다).
         const vector<GPUParticleBatch>& batches        = _snapshot._particleBatches;
-        const uint32                    defaultSortKey = engine::getSubsystem<Render2DSettings>().getDefaultSortKey();
+        const uint32                    defaultSortKey = engine::EngineScopeUtil::getSubsystem<Render2DSettings>().getDefaultSortKey();
         outKeys.resize( batches.size() );
         for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( batches.size() ); ++batchIndex )
         {
@@ -1984,7 +1984,7 @@ namespace sw
         const uint32 instanceCount  = _instanceOrder.getCount();
         const uint32 tailBase       = MathUtil::min( _snapshot.getOpaqueInstanceCount(), instanceCount );
         const uint32 tailCount      = MathUtil::min( instanceCount - tailBase, static_cast<uint32>( _builtTransparentIndices.size() ) );
-        const uint32 defaultSortKey = engine::getSubsystem<Render2DSettings>().getDefaultSortKey();
+        const uint32 defaultSortKey = engine::EngineScopeUtil::getSubsystem<Render2DSettings>().getDefaultSortKey();
         outKeys.resize( batches.size() );
         for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( batches.size() ); ++batchIndex )
         {
@@ -2081,7 +2081,7 @@ namespace sw
             return;
         SW_PROFILE_SCOPE( "GT.GPUScene.build.viewTransparentOrder" );
 
-        const uint32 defaultSortKey = engine::getSubsystem<Render2DSettings>().getDefaultSortKey();
+        const uint32 defaultSortKey = engine::EngineScopeUtil::getSubsystem<Render2DSettings>().getDefaultSortKey();
         for ( const RenderViewRequest& view : views )
         {
             if ( view._bRender == SW_FALSE )
@@ -2259,7 +2259,7 @@ namespace sw
         job._firstChunkBlock = bTransparentOrderChanged ? 1u : 0u;
 
         // 블록 하나면 나눌 것이 없다. 그래서 임계값은 2다.
-        engine::parallelFor( chunkCount + job._firstChunkBlock, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &RefreshJob::refreshRange, &job ) );
+        EngineThreadAccess::parallelFor( chunkCount + job._firstChunkBlock, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &RefreshJob::refreshRange, &job ) );
 
         // 합친다. 실패가 하나면 전체 실패이고, 구간은 경계가 맞닿으면 잇고 상한을 넘으면 전체 더티다.
         size_t totalRunCount = 0;

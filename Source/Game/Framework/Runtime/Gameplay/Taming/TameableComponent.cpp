@@ -60,7 +60,7 @@ namespace sw
     void TameableComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
+        EventDispatcherSubsystem* const pDispatcher = GameInstanceSubsystem::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher != nullptr )
             _damageSubscription = pDispatcher->subscribe<DamageAppliedEvent, &TameableComponent::onDamageApplied>( GameEventUtil::getChannel(), this );
     }

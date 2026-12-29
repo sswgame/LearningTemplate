@@ -253,7 +253,7 @@ namespace sw
             }
             vector<uint8>                            writtenList( captures.size(), 0 ); // 장마다 제 칸(워커가 쓴다) - 아래 직렬 단계가 정해진 차례로 모은다
             const PortraitRendererInternal::WriteJob job{ captures.data(), bases.data() };
-            engine::parallelFor( span<uint8>( writtenList ), ParallelSchedule::byCost(), job );
+            EngineThreadAccess::parallelFor( span<uint8>( writtenList ), ParallelSchedule::byCost(), job );
             for ( size_t index = 0; index < captures.size(); ++index )
             {
                 bAllSucceeded = bAllSucceeded && writtenList[index] != 0;

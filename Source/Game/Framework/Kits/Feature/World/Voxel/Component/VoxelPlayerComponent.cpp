@@ -110,7 +110,7 @@ namespace sw
         Component::onBeginPlay();
         _bBodyPlaced = SW_FALSE;
         // 물 블록과 처음 가방은 씬 데이터에 적힌 이름입니다. 카탈로그나 이름이 틀리면 플레이어를 만들지 않고, 이유는 오류 로그에 남깁니다.
-        const VoxelBlockCatalog* pCatalog = game::findSubsystem<const VoxelBlockCatalog>();
+        const VoxelBlockCatalog* pCatalog = GameInstanceSubsystem::findSubsystem<const VoxelBlockCatalog>();
         if ( pCatalog == nullptr )
         {
             SW_LOG_ERROR_ID( "VoxelPlayer.NoVoxelBlockCatalogGameService", "[Voxel] no VoxelBlockCatalog game service - the player cannot start" );
@@ -199,7 +199,7 @@ namespace sw
         FirstPersonCameraComponent*   pCamera         = getOwner().getComponent<FirstPersonCameraComponent>();
         const PawnComponent*          pPawn           = getOwner().getComponent<PawnComponent>();
         const VoxelGameModeComponent* pGameMode       = findGameMode<VoxelGameModeComponent>();
-        const VoxelBlockCatalog*      pCatalog        = game::findSubsystem<const VoxelBlockCatalog>();
+        const VoxelBlockCatalog*      pCatalog        = GameInstanceSubsystem::findSubsystem<const VoxelBlockCatalog>();
         const bool                    bNotReadyToTick = pCamera == nullptr || pPawn == nullptr || pGameMode == nullptr || pCatalog == nullptr || pGameMode->isStarted() == false || context.getDeltaTime().count() <= 0.0f;
         if ( bNotReadyToTick )
             return;
@@ -652,7 +652,7 @@ namespace sw
 
     string VoxelPlayerComponent::describeTargetStation() const
     {
-        const VoxelBlockCatalog* const pCatalog = game::findSubsystem<const VoxelBlockCatalog>();
+        const VoxelBlockCatalog* const pCatalog = GameInstanceSubsystem::findSubsystem<const VoxelBlockCatalog>();
         const VoxelBlockDef* const     pTarget  = pCatalog != nullptr && _bHasTarget == SW_TRUE ? pCatalog->findBlock( _target._blockIndex ) : nullptr;
         return pTarget != nullptr ? string( pTarget->_station.c_str() ) : string{};
     }

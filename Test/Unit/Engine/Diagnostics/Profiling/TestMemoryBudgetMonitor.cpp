@@ -100,7 +100,7 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, PlatformOverrideChangesOneTagOnly )
 SW_TEST_CASE( MemoryBudgetMonitorTest, EngineConfigBudgetApplies )
 {
     MemoryProfiler profiler;
-    MemoryBudgetMonitor::applyBudget( engine::getSubsystem<EngineConfig>()._memoryBudget, profiler );
+    MemoryBudgetMonitor::applyBudget( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._memoryBudget, profiler );
     SW_EXPECT_TRUE( profiler.getBudget( MemoryTag::Texture ) > 0 );
 }
 

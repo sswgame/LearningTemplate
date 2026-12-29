@@ -87,7 +87,7 @@ namespace sw
             bool bEnabled = false;
             if ( StringUtil::tryParseBool( arguments[0], bEnabled ) == false )
                 return DevCommandFailure::invalidArguments();
-            engine::getSubsystem<CharacterMoveHistorySubsystem>().setEnabled( bEnabled );
+            engine::EngineScopeUtil::getSubsystem<CharacterMoveHistorySubsystem>().setEnabled( bEnabled );
             return DevCommandReply::ok( bEnabled ? "movement.history on" : "movement.history off" );
         }
     } // namespace

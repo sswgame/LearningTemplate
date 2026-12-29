@@ -83,7 +83,7 @@ namespace sw
     {
         _lookup = PassLookup{};
         // 종류마다 칸 하나다 — 칸 수는 기동이 읽어 둔 종류 표의 줄 수다(표가 데이터라 컴파일 때 정해지지 않는다).
-        const size_t typeCount = RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._types.size();
+        const size_t typeCount = RenderPassTypeTable::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._types.size();
         _lookup._typeSlots.assign( typeCount, PassSlot{} );
         _lookup._frameTypeSlots.assign( typeCount, PassSlot{} );
         for ( size_t passIndex = 0; passIndex < _desc._passes.size(); ++passIndex )
@@ -189,7 +189,7 @@ namespace sw
             template <typename TPredicate>
             static string joinPassTypeNames( TPredicate isListed )
             {
-                const vector<RenderPassTypeInfo>& types = RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._types;
+                const vector<RenderPassTypeInfo>& types = RenderPassTypeTable::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._types;
                 return joinNames<uint32>( static_cast<uint32>( types.size() ), [&isListed, &types]( uint32 typeIndex )
                 { return isListed( types[typeIndex] ); },
                                           [&types]( uint32 typeIndex )
@@ -2211,7 +2211,7 @@ namespace sw
         } );
         if ( bSceneColor == false )
             return kMissingSceneColorPass;
-        for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
+        for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
         {
             // 줄의 글은 표가 사는 동안(엔진이 내릴 때까지) 산다 — 돌려주는 포인터가 그 글을 가리킨다.
             const string& featureDefine = info.getDefaultMaterialFilter()._requiredDefine;

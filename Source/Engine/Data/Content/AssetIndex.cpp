@@ -214,24 +214,24 @@ namespace sw
 
     AssetIndex AssetIndex::install( AssetIndex index )
     {
-        return engine::getSubsystem<AssetIndexSubsystem>().replace( std::move( index ) );
+        return engine::EngineScopeUtil::getSubsystem<AssetIndexSubsystem>().replace( std::move( index ) );
     }
 
     AssetIndex AssetIndex::installRebuilt( AssetIndex index )
     {
-        return engine::getSubsystem<AssetIndexSubsystem>().replaceRebuilt( std::move( index ) );
+        return engine::EngineScopeUtil::getSubsystem<AssetIndexSubsystem>().replaceRebuilt( std::move( index ) );
     }
 
     void AssetIndex::record( const AssetGUID& guid, string_view assetID )
     {
-        AssetIndexSubsystem* const pTable = engine::findSubsystem<AssetIndexSubsystem>();
+        AssetIndexSubsystem* const pTable = engine::EngineScopeUtil::findSubsystem<AssetIndexSubsystem>();
         if ( pTable != nullptr )
             pTable->assign( guid, assetID );
     }
 
     bool AssetIndex::move( string_view oldAssetID, string_view newAssetID )
     {
-        AssetIndexSubsystem* const pTable = engine::findSubsystem<AssetIndexSubsystem>();
+        AssetIndexSubsystem* const pTable = engine::EngineScopeUtil::findSubsystem<AssetIndexSubsystem>();
         if ( pTable == nullptr )
             return false;
         const expected<void> moved = pTable->move( oldAssetID, newAssetID );
@@ -245,7 +245,7 @@ namespace sw
     optional<string> AssetIndex::resolve( const AssetGUID& guid )
     {
         // 엔진이 서기 전(설정 · 기동 파일)과 엔진 없이 도는 도구에는 표가 없다.
-        const AssetIndexSubsystem* const pTable = engine::findSubsystem<AssetIndexSubsystem>();
+        const AssetIndexSubsystem* const pTable = engine::EngineScopeUtil::findSubsystem<AssetIndexSubsystem>();
         if ( pTable == nullptr )
             return nullopt;
         return pTable->findPath( guid );
@@ -253,7 +253,7 @@ namespace sw
 
     optional<AssetGUID> AssetIndex::resolveGUID( string_view assetID )
     {
-        const AssetIndexSubsystem* const pTable = engine::findSubsystem<AssetIndexSubsystem>();
+        const AssetIndexSubsystem* const pTable = engine::EngineScopeUtil::findSubsystem<AssetIndexSubsystem>();
         if ( pTable == nullptr )
             return nullopt;
         return pTable->findGUID( assetID );

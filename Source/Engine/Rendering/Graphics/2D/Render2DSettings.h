@@ -68,7 +68,7 @@ namespace sw
      *          빌더가 이를 설정의 기본 키로 바꿉니다.
      *
      *          파일은 엔진 기본 에셋 표가 가리키는 하나(`EngineDefaultAssets::_render2DSettings`)가 기준입니다(게임 팩이 덮어쓰는 두 번째 경로는 없습니다). 서브시스템 `Render2DSettings`
-     *          (`Render2DSettingsSubsystem`)가 기동에서 읽어 소유하고, 못 읽으면 기동이 멈춥니다. 읽는 쪽은 서비스 표(`engine::getSubsystem<Render2DSettings>()`)로 찾는다.
+     *          (`Render2DSettingsSubsystem`)가 기동에서 읽어 소유하고, 못 읽으면 기동이 멈춥니다. 읽는 쪽은 서비스 표(`engine::EngineScopeUtil::getSubsystem<Render2DSettings>()`)로 찾는다.
      *          모르는 요소 · 속성 · 열거자, 같은 이름의 레이어 둘, `<SortingLayers>` 나 `Default` 레이어가 없는 표는 읽기 오류입니다.
      *
      *          스레드: 기동에서 한 번 읽은 뒤로는 읽기만 합니다. 다시 읽기(`Render2DSettingsSubsystem::reload`)는 게임 스레드에서만 부릅니다.

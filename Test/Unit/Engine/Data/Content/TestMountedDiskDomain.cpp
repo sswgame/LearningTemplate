@@ -24,7 +24,7 @@ namespace
 {
     optional<DiskPath> findLoose( string_view id )
     {
-        return engine::getSubsystem<AssetPaths>().findLooseFile( id );
+        return engine::EngineScopeUtil::getSubsystem<AssetPaths>().findLooseFile( id );
     }
 } // namespace
 
@@ -35,7 +35,7 @@ namespace
 SW_TEST_CASE( MountedDiskDomainTest, WritePathKeepsTheDiskSpellingOfExistingFolders )
 {
     const ScopedScratchDomain                domain;
-    const AssetPaths&                        paths     = engine::getSubsystem<AssetPaths>();
+    const AssetPaths&                        paths     = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
     const AbsolutePath                       directory = domain.getFolder();
     StringBuilder<constant::buffer::kMax512> automationFolder;
     automationFolder.appendFormat( "%#/Output/Automation", directory.str() );
@@ -102,10 +102,10 @@ SW_TEST_CASE( MountedDiskDomainTest, PathCacheDropsAnswersWhenThisProcessCreates
 SW_TEST_CASE( MountedDiskDomainTest, AssetEntryRefusesOSPathsInEveryContentSource )
 {
     const ScopedScratchDomain domain;
-    PackManager*              pPacks = engine::findSubsystem<PackManager>(); // 테스트 호스트는 에셋 매니저가 팩 매니저를 건다
+    PackManager*              pPacks = engine::EngineScopeUtil::findSubsystem<PackManager>(); // 테스트 호스트는 에셋 매니저가 팩 매니저를 건다
     SW_REQUIRE_NOT_NULL( pPacks );
     const test::ScopedContentSource contentSource{ *pPacks, pPacks->getContentSource() }; // 고르는 것은 아래 고리가 한다
-    AssetPaths&               paths = engine::getSubsystem<AssetPaths>();
+    AssetPaths&               paths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
 
     const AbsolutePath insideRoot  = AssetPaths::joinContentPath( paths.getRootFolderPath(), "dev/engine/maps/world/editor_test.scene.xml" );
     const AbsolutePath outsideRoot = domain.makeDiskPath( "outside.txt" );
@@ -142,7 +142,7 @@ SW_TEST_CASE( MountedDiskDomainTest, AssetEntryRefusesOSPathsInEveryContentSourc
  */
 SW_TEST_CASE( MountedDiskDomainTest, ImportSourceFollowsTheLooseFilePolicy )
 {
-    const AssetPaths& paths = engine::getSubsystem<AssetPaths>();
+    const AssetPaths& paths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
     SW_EXPECT_FALSE( paths.isMountedDiskDomainID( "raw/common/models/probe.gltf" ) );
     SW_EXPECT_TRUE( paths.isLocalOnlyID( "raw/common/models/probe.gltf" ) ); // 합성 해시 보내기가 원본 뿌리를 서버로 내보내지 않는다
     SW_EXPECT_FALSE( paths.isLocalOnlyID( "common/models/probe.gltf" ) );
@@ -154,7 +154,7 @@ SW_TEST_CASE( MountedDiskDomainTest, ImportSourceFollowsTheLooseFilePolicy )
  */
 SW_TEST_CASE( MountedDiskDomainTest, UnmountedDomainNoLongerResolves )
 {
-    AssetPaths&        paths  = engine::getSubsystem<AssetPaths>();
+    AssetPaths&        paths  = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
     const AbsolutePath first  = sw::test::makeScratchPath( "first" );
     const AbsolutePath second = sw::test::makeScratchPath( "second" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( first ).has_value() && FileUtil::ensureFolderExists( second ).has_value() );
@@ -182,7 +182,7 @@ SW_TEST_CASE( MountedDiskDomainTest, UnmountedDomainNoLongerResolves )
  */
 SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
 {
-    AssetPaths&        paths      = engine::getSubsystem<AssetPaths>();
+    AssetPaths&        paths      = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
     const AbsolutePath cooked     = sw::test::makeScratchPath( "cookedoverlay" );
     const string       sourceID   = "dev/engine/maps/world/editor_test.scene.xml";
     const string       cookedID   = "dev/engine/maps/editortest.scene.overlaytest.bin";
@@ -234,10 +234,10 @@ SW_TEST_CASE( MountedDiskDomainTest, BareDomainIDResolvesToTheMountedFolder )
 {
     const ScopedScratchDomain domain;
     vector<DiskPath>          folders;
-    engine::getSubsystem<AssetPaths>().collectLooseFolders( ScopedScratchDomain::kDomain, folders );
+    engine::EngineScopeUtil::getSubsystem<AssetPaths>().collectLooseFolders( ScopedScratchDomain::kDomain, folders );
     SW_REQUIRE_EQUAL( size_t{ 1 }, folders.size() );
     SW_EXPECT_TRUE( folders[0].str() == domain.getFolder().str() );
-    const optional<DiskPath> writePath = engine::getSubsystem<AssetPaths>().toDiskPath( ScopedScratchDomain::kDomain );
+    const optional<DiskPath> writePath = engine::EngineScopeUtil::getSubsystem<AssetPaths>().toDiskPath( ScopedScratchDomain::kDomain );
     SW_REQUIRE_TRUE( writePath.has_value() );
     SW_EXPECT_TRUE( writePath->str() == domain.getFolder().str() );
 }

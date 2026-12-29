@@ -28,13 +28,13 @@ namespace sw::editor
                 constexpr const utf8* kProfilerPanelID = ProfilerPanel::kPanelID;
                 constexpr uint32      kMaxStepCount    = 30;
 
-                if ( context.expect( editor::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice() != nullptr, "no RHI device" ) == false )
+                if ( context.expect( editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice() != nullptr, "no RHI device" ) == false )
                     return test::TestStep::Done;
 
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
-                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kProfilerPanelID, true );
+                    (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kProfilerPanelID, true );
                     return test::TestStep::Continue;
                 }
 
@@ -46,9 +46,9 @@ namespace sw::editor
                     return test::TestStep::Continue;
                 }
                 (void)context.expect( pTable != nullptr, "the profiler GPU Memory tab never drew its tracker table" );
-                const RHIMemoryTracker& tracker = editor::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice()->getMemoryTracker();
+                const RHIMemoryTracker& tracker = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice()->getMemoryTracker();
                 (void)context.expect( tracker.getTrackedBytes() > 0, "the GPU memory tracker is empty in a running editor" );
-                (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kProfilerPanelID, false );
+                (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kProfilerPanelID, false );
                 return test::TestStep::Done;
             }
         };

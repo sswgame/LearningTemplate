@@ -79,7 +79,7 @@ namespace sw
 
     bool EstateKioskComponent::openEstate()
     {
-        UISubsystem* const pUI    = game::findSubsystem<UISubsystem>();
+        UISubsystem* const pUI    = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         const bool         bReady = pUI != nullptr && findDirector() != nullptr;
         if ( bReady == false || isScreenOpen() )
             return false;

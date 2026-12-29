@@ -32,9 +32,9 @@ namespace sw
         Entry* pFound = VectorUtil::findBy<&Entry::_path>( _entries, path );
         if ( pFound != nullptr )
             return pFound;
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return nullptr;
-        MaterialCache& cache     = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+        MaterialCache& cache     = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
         Material*      pMaterial = cache.acquire( path.view() );
         if ( pMaterial == nullptr )
         {
@@ -93,9 +93,9 @@ namespace sw
         const uint64 frame = _frame;
         for ( Entry& entry : _entries )
         {
-            if ( entry._lastUsedFrame == frame || engine::isEveryEngineSubsystemBound() == false )
+            if ( entry._lastUsedFrame == frame || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
                 continue;
-            engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().release( entry._path.view() );
+            engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().release( entry._path.view() );
             entry._pMaterial = nullptr;
         }
         VectorUtil::removeIf( _entries, []( const Entry& entry )
@@ -105,9 +105,9 @@ namespace sw
 
     void PostProcessMaterialManager::releaseAll()
     {
-        if ( engine::isEveryEngineSubsystemBound() )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
         {
-            MaterialCache& cache = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+            MaterialCache& cache = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
             for ( const Entry& entry : _entries )
             {
                 cache.release( entry._path.view() );

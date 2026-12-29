@@ -257,7 +257,7 @@ namespace sw::editor
         // 자동 갱신이 볼 내용 해시다. 에셋 id 면 디스크 경로로 푼다(시나리오의 임시 문서는 이미 디스크 경로다).
         const optional<DiskPath> diskPath = EditorPaths::resolveWritePath( path );
         outStaged._diskPath               = diskPath.has_value() ? *diskPath : DiskPath{};
-        outStaged._contentSerial          = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
+        outStaged._contentSerial          = editor::EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
         if ( outStaged._diskPath.empty() == false )
             (void)AssetHotReloadSubsystem::updateContentHash( outStaged._diskPath, outStaged._contentHash );
         outStaged._pEffect = SharedAssetCache<VFXEffectDef>::load( path ).snapshot();
@@ -290,7 +290,7 @@ namespace sw::editor
     {
         if ( _loadedDiskPath.empty() )
             return false;
-        return AssetHotReloadSubsystem::pollContentChange( _loadedDiskPath, editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial(), _seenContentSerial, _loadedContentHash );
+        return AssetHotReloadSubsystem::pollContentChange( _loadedDiskPath, editor::EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial(), _seenContentSerial, _loadedContentHash );
     }
 
     void VFXPreviewViewModel::populateScene( Scene& scene )
@@ -371,6 +371,6 @@ namespace sw::editor
 
     void VFXPreviewViewModel::applySavedAsset( string_view assetPath )
     {
-        editor::getSubsystem<AssetHotReloadSubsystem>().applySavedAsset( assetPath );
+        editor::EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>().applySavedAsset( assetPath );
     }
 } // namespace sw::editor

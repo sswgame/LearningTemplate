@@ -148,7 +148,7 @@ SW_TEST_CASE( MaterialChangeHistoryTest, CallerIsTheFirstFrameOutsideTheSetters 
 SW_TEST_CASE( MaterialChangeHistoryTest, SettersReportPreviousAndNewValue )
 {
     using Util                                    = MaterialChangeHistoryTestUtil;
-    MaterialChangeHistorySubsystem* const pHistory = engine::findSubsystem<MaterialChangeHistorySubsystem>();
+    MaterialChangeHistorySubsystem* const pHistory = engine::EngineScopeUtil::findSubsystem<MaterialChangeHistorySubsystem>();
     SW_REQUIRE_NOT_NULL( pHistory );
     shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->loadFromDetachedText( Util::kMaterial ) );

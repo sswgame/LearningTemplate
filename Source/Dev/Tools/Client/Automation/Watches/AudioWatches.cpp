@@ -25,14 +25,14 @@ namespace sw
             /** @brief 활성 씬 오디오의 오디오 엔진입니다. 씬이나 엔진이 없으면 nullptr 입니다. */
             [[nodiscard]] static const AudioEngine* findEngine( const GameObjectManager* pManager )
             {
-                const SceneAudioSubsystem* const pAudio = findSceneSubsystem<SceneAudioSubsystem>( pManager );
+                const SceneAudioSubsystem* const pAudio = ISceneSubsystem::findSceneSubsystem<SceneAudioSubsystem>( pManager );
                 return pAudio != nullptr ? pAudio->findAudioEngine() : nullptr;
             }
 
             /** @brief 활성 씬 오디오가 쓰는 오디오 서비스입니다. 씬이나 서비스가 없으면 nullptr 입니다. */
             [[nodiscard]] static const AudioSubsystem* findService( const GameObjectManager* pManager )
             {
-                const SceneAudioSubsystem* const pAudio = findSceneSubsystem<SceneAudioSubsystem>( pManager );
+                const SceneAudioSubsystem* const pAudio = ISceneSubsystem::findSceneSubsystem<SceneAudioSubsystem>( pManager );
                 return pAudio != nullptr ? pAudio->findAudioSubsystem() : nullptr;
             }
 
@@ -111,7 +111,7 @@ namespace sw
             /** @brief 감시 값 `Audio.ListenerCount` 입니다. 씬 오디오가 지난 프레임에 켠 리스너 수입니다(분할 화면은 뷰마다 하나). */
             [[nodiscard]] static bool tryGetListenerCount( const GameObjectManager* pManager, float64& outValue )
             {
-                const SceneAudioSubsystem* const pAudio = findSceneSubsystem<SceneAudioSubsystem>( pManager );
+                const SceneAudioSubsystem* const pAudio = ISceneSubsystem::findSceneSubsystem<SceneAudioSubsystem>( pManager );
                 if ( pAudio == nullptr )
                     return false;
                 outValue = static_cast<float64>( pAudio->getActiveListenerCount() );

@@ -71,13 +71,13 @@ namespace sw::editor
         template <class TBake>
         static void runFrame( const EditorPlaySessionWriteKey& key )
         {
-            editor::getSubsystem<TBake>().update( key ); // 필수 - 에디터 서브시스템이다
+            editor::EditorSubsystem::getSubsystem<TBake>().update( key ); // 필수 - 에디터 서브시스템이다
         }
         /** @brief 커맨드 동작입니다(`SW_EDITOR_COMMAND`, `SceneUnrecorded` — 결과는 파생 데이터라 기록하지 않는다). */
         template <class TBake>
         static void requestBake()
         {
-            editor::getSubsystem<TBake>().requestStart();
+            editor::EditorSubsystem::getSubsystem<TBake>().requestStart();
         }
         /** @brief 커맨드 켜짐 조건 — 씬이 있을 때 켠다. 편집 허용 답(플레이 중 · 베이크 중이면 꺼진다)은 레지스트리가 함께 묻는다(`EditorCommandEdit::SceneUnrecorded`). */
         [[nodiscard]] static bool isCommandEnabled();
@@ -86,14 +86,14 @@ namespace sw::editor
         template <class TBake>
         [[nodiscard]] static bool tryGetRunCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( editor::getSubsystem<TBake>().getActiveSceneFinishedRunCount() );
+            outValue = static_cast<float64>( editor::EditorSubsystem::getSubsystem<TBake>().getActiveSceneFinishedRunCount() );
             return true;
         }
         /** @brief 감시 값 "도는 중이면 1" 입니다. */
         template <class TBake>
         [[nodiscard]] static bool tryGetRunning( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = editor::getSubsystem<TBake>().isRunning() ? 1.0 : 0.0;
+            outValue = editor::EditorSubsystem::getSubsystem<TBake>().isRunning() ? 1.0 : 0.0;
             return true;
         }
         /** @brief 감시 값 "활성 씬에서 구운 데이터를 가진 TComponent 수" 입니다(정의 · 명시적 인스턴스화는 .cpp — 대상 컴포넌트를 더하면 거기에 한 줄 더한다). */

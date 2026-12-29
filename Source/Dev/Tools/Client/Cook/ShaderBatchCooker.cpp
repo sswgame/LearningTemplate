@@ -658,7 +658,7 @@ namespace sw
                     if ( removeUnlistedFiles( manifestFolder, manifest, inoutState._summary._removedCount ) == false )
                         ++inoutState._summary._failedCount;
                 }
-                engine::getSubsystem<ShaderCacheSubsystem>().getReflectionManifests().clear();
+                engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().getReflectionManifests().clear();
             }
 
             /**
@@ -681,7 +681,7 @@ namespace sw
             [[nodiscard]] static bool collectRequests( const AbsolutePath& contentRoot, vector<ShaderCookRequest>& outRequests )
             {
                 // 루트를 주지 않으면 찾아 둔 콘텐츠 루트다. 그것도 없으면 쿠킹하지 못한다(작업 폴더 기준 "Resource" 로 짐작하지 않는다).
-                const AbsolutePath rootDir = contentRoot.empty() ? engine::getSubsystem<AssetPaths>().getRootFolderPath() : contentRoot;
+                const AbsolutePath rootDir = contentRoot.empty() ? engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath() : contentRoot;
                 if ( rootDir.empty() || FileUtil::isFolder( rootDir ) == false )
                 {
                     SW_LOG_ERROR_ID( "ShaderCooker.ContentRootDirectoryDoes", "Content root directory does not exist: '%#'", rootDir.c_str() );
@@ -693,7 +693,7 @@ namespace sw
                 // 생성된 셰이더 소스(머티리얼 그래프)를 먼저 맞춘다 — 그 뒤로는 손으로 쓴 셰이더 · 머티리얼과 같은 입력이다(컴파일 기록이 내용 해시로 추적한다).
                 // 쿠커와 컴파일러가 모두 DevTools 라 직접 부른다(생성기가 하나뿐이다 — 언리얼 쿠커도 머티리얼 번역기를 직접 부른다).
                 uint32 generatedCount = 0;
-                if ( MaterialGraphCooker::cookAll( engine::getSubsystem<AssetPaths>(), rootDir, WriteMode::Apply, &generatedCount ) == false )
+                if ( MaterialGraphCooker::cookAll( engine::EngineScopeUtil::getSubsystem<AssetPaths>(), rootDir, WriteMode::Apply, &generatedCount ) == false )
                     return false; // 낡은 생성물을 쿠킹하지 않는다
 
                 // 렌더 파이프라인 에셋과 엔진 데이터로 요청을 한꺼번에 모은다
@@ -716,7 +716,7 @@ namespace sw
              */
             static void validateCookRequests( const AbsolutePath& cookedDir, const vector<ShaderCookRequest>& requests, const vector<RHIBackend>& targetFormats, vector<string>& outProblems )
             {
-                const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::getSubsystem<AssetPaths>() );
+                const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::EngineScopeUtil::getSubsystem<AssetPaths>() );
                 if ( resolver.has_value() == false )
                 {
                     outProblems.emplace_back( "the shader include roots cannot be resolved (see the error above)" );
@@ -872,7 +872,7 @@ namespace sw
     bool ShaderBatchCooker::bakeDevelopmentShaders()
     {
         vector<ShaderCookRequest> requests;
-        if ( ShaderCookRequestCollector::collectAllRequests( engine::getSubsystem<AssetPaths>().getRootFolderPath(), requests, ShaderRequestUse::Development ) == false )
+        if ( ShaderCookRequestCollector::collectAllRequests( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath(), requests, ShaderRequestUse::Development ) == false )
         {
             SW_LOG_ERROR_ID( "ShaderCooker.DevelopmentRequestsUnavailable", "The development shader requests could not be collected (see the error above)" );
             return false;
@@ -1018,7 +1018,7 @@ namespace sw
     void ShaderBatchCooker::validateCookedShaders( const AbsolutePath& cookedDir, const vector<RHIBackend>& targetFormats, vector<string>& outProblems )
     {
         vector<ShaderCookRequest> requests;
-        if ( ShaderCookRequestCollector::collectAllRequests( engine::getSubsystem<AssetPaths>().getRootFolderPath(), requests ) == false )
+        if ( ShaderCookRequestCollector::collectAllRequests( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath(), requests ) == false )
         {
             outProblems.emplace_back( "shader cook requests could not be collected - cannot tell which domains are cooked" );
             return;
@@ -1028,7 +1028,7 @@ namespace sw
 
     bool ShaderBatchCooker::writeCompilePlan( const AbsolutePath& planFile )
     {
-        const AssetPaths&                    assetPaths  = engine::getSubsystem<AssetPaths>();
+        const AssetPaths&                    assetPaths  = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
         const AbsolutePath&                  contentRoot = assetPaths.getRootFolderPath();
         const optional<ShaderSourceResolver> resolver    = ShaderSourceResolver::make( assetPaths );
         vector<ShaderCookRequest>            requests;
@@ -1171,7 +1171,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookNeedsCooked", "Shader cook needs -cooked-dir=<folder> (the staging folder of cooked shaders, scenes and prefabs)" );
             return ShaderCookSummary::makeFailed();
         }
-        state._resolver = ShaderSourceResolver::make( engine::getSubsystem<AssetPaths>() );
+        state._resolver = ShaderSourceResolver::make( engine::EngineScopeUtil::getSubsystem<AssetPaths>() );
         if ( state._resolver.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookCannotResolve", "Shader cook cannot resolve the shader include roots (see the error above)" );

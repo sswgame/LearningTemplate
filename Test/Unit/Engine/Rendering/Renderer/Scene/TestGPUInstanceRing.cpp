@@ -89,8 +89,8 @@ SW_TEST_CASE( GPUInstanceRingTest, SameLengthCopiesOnlyDirtyRuns )
  */
 SW_TEST_CASE( GPUInstanceRingTest, LargeCopiesMatchThePublishedArray )
 {
-    SW_REQUIRE_TRUE( engine::isEveryEngineSubsystemBound() ); // 아니면 블록을 나누지 않고 그 자리에서 복사해, 블록 계산이 틀려도 통과한다
-    SW_REQUIRE_TRUE( engine::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::isEveryEngineSubsystemBound() ); // 아니면 블록을 나누지 않고 그 자리에서 복사해, 블록 계산이 틀려도 통과한다
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 );
 
     GPUInstanceRing ring;
 

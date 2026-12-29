@@ -24,7 +24,7 @@ namespace sw
 
     /**
      * @class ReplayBarHostSubsystem
-     * @brief 게임 인스턴스 하나의 재생 막대 호스트입니다(`game::findSubsystem<ReplayBarHostSubsystem>()`). 클라이언트 전용 부분이 세운다(`IGameInstanceClientHook`).
+     * @brief 게임 인스턴스 하나의 재생 막대 호스트입니다(`GameInstanceSubsystem::findSubsystem<ReplayBarHostSubsystem>()`). 클라이언트 전용 부분이 세운다(`IGameInstanceClientHook`).
      * @details 반사는 개발 도구가 감시 값을 이름으로 찾게 하려는 것이다(`FUNCTION( Watch )`, `ReflectedDevEntrySubsystem`) — 형식 이름이 `kSubsystemName` 과 같아야 한다.
      */
     REFLECT()

@@ -236,7 +236,7 @@ namespace sw
         string path{ relativePath };
         if ( AssetIO::hasAsset( AssetID{ relativePath } ) == false )
         {
-            const EngineDefaultAssets* pDefaults = engine::findSubsystem<EngineDefaultAssets>();
+            const EngineDefaultAssets* pDefaults = engine::EngineScopeUtil::findSubsystem<EngineDefaultAssets>();
             if ( pDefaults == nullptr )
             {
                 SW_LOG_ERROR_ID( "MaterialCache.MaterialMissing", "Material '%#' does not exist and the engine default assets are not loaded - the scene default material is used", relativePath );
@@ -256,7 +256,7 @@ namespace sw
 
     void MaterialCache::Handle::reset()
     {
-        if ( _pCache != nullptr && engine::isEveryEngineSubsystemBound() )
+        if ( _pCache != nullptr && engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
             _pCache->release( _path );
         _pCache    = nullptr;
         _pMaterial = nullptr;
@@ -421,7 +421,7 @@ namespace sw
             }
             else
             {
-                engine::parallelFor( span<optional<string>>( texts ), ParallelSchedule::byCost(), readText );
+                EngineThreadAccess::parallelFor( span<optional<string>>( texts ), ParallelSchedule::byCost(), readText );
             }
         }
 
@@ -596,7 +596,7 @@ namespace sw
             return ReloadResult::NotTracked;
 
         // 고친 머티리얼은 셰이더 변형이 새것일 수 있다. 사용자가 고친 것이므로 그 셰이더는 굽지 않았어도 컴파일한다.
-        ShaderCacheSubsystem&         shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
+        ShaderCacheSubsystem&         shaderCache = engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>();
         const ShaderCompileKey* const pKey        = shaderCache.findEditCompileKey();
         if ( pKey != nullptr )
             shaderCache.allowCompile( *pKey, ShaderSourceID{ pParsed->getShaderPath() } );
@@ -620,6 +620,6 @@ namespace sw
 
     Material* AssetRefCache<Material>::load( string_view path )
     {
-        return engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquire( path );
+        return engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquire( path );
     }
 } // namespace sw

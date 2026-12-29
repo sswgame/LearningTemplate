@@ -253,7 +253,7 @@ namespace
 /** @brief [EditorDocumentPanelStackTest] 문서 편집은 그 문서의 스택에만 쌓이고 메인 스택 수는 그대로다. 그 스택의 undo 가 글과 dirty 를 돌린다 */
 SW_TEST_CASE( EditorDocumentPanelStackTest, EditGoesToTheDocumentStack )
 {
-    const CommandStack* const pMain           = editor::findSubsystem<CommandStack>(); // 에디터 범위의 메인 스택(없는 호스트면 비교를 건너뛴다)
+    const CommandStack* const pMain           = editor::EditorSubsystem::findSubsystem<CommandStack>(); // 에디터 범위의 메인 스택(없는 호스트면 비교를 건너뛴다)
     const size_t              mainCountBefore = pMain != nullptr ? pMain->getCommandCount() : 0u;
 
     StackTestPanel panel;
@@ -325,7 +325,7 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, RefusedApplyKeepsTheStackPosition )
 /** @brief [EditorDocumentPanelStackTest] 읽지 못한 문서로 바꾸면 열린 경로 · 글 · 포커스 · 최근 목록이 앞 문서 그대로이고 저장만 막힌다. 다시 읽기로 앞 문서가 풀린다 */
 SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedSwitchKeepsTheOpenPath )
 {
-    EditorWorkspaceSubsystem& workspace   = editor::getSubsystem<EditorWorkspaceSubsystem>();
+    EditorWorkspaceSubsystem& workspace   = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
     const string              focusBefore = workspace.getFocusedAssetPath();
     const string              good        = "raw/common/textures/good.png";
     FocusTestPanel           panel;
@@ -450,7 +450,7 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, UnreadableUndoTextKeepsTheGraph )
 /** @brief [EditorDocumentPanelStackTest] 다른 이름 저장이 성공하면 열린 경로 · 최근 목록이 새 자리다. 있는 파일 자리 · 쓰기 실패는 거절되고 열린 경로가 그대로다 */
 SW_TEST_CASE( EditorDocumentPanelStackTest, SaveAsMovesTheOpenPath )
 {
-    EditorWorkspaceSubsystem&       workspace   = editor::getSubsystem<EditorWorkspaceSubsystem>();
+    EditorWorkspaceSubsystem&       workspace   = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
     const string                    focusBefore = workspace.getFocusedAssetPath();
     const test::ScopedScratchDomain domain;
     const string                    opened = domain.makeDiskPath( "opened.txt" ).str();

@@ -288,10 +288,10 @@ namespace sw
     MemorySnapshotSources MemorySnapshotSources::collectEngineSources( uint32 allocationSiteLimit )
     {
         MemorySnapshotSources sources{};
-        sources._pProfiler           = engine::findSubsystem<MemoryProfiler>();
+        sources._pProfiler           = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
         sources._allocationSiteLimit = allocationSiteLimit;
         CacheStats::collect( sources._cacheStatsList );
-        const AssetManager* pAssets = engine::findSubsystem<AssetManager>();
+        const AssetManager* pAssets = engine::EngineScopeUtil::findSubsystem<AssetManager>();
         if ( pAssets != nullptr )
         {
             for ( AssetCacheBase* pCache : pAssets->getAllAssetCache() )
@@ -299,7 +299,7 @@ namespace sw
                 sources._assetCaches.push_back( pCache );
             }
         }
-        const SceneSubsystem* pScenes = engine::findSubsystem<SceneSubsystem>();
+        const SceneSubsystem* pScenes = engine::EngineScopeUtil::findSubsystem<SceneSubsystem>();
         if ( pScenes != nullptr )
         {
             vector<Scene*> scenes;

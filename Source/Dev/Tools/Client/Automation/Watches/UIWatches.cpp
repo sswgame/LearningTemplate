@@ -84,7 +84,7 @@ namespace sw
             /** @brief 초기화된 UI 시스템입니다(없거나 초기화 전이면 nullptr). 이 파일의 UI 감시 값이 모두 이것으로 고른다. */
             static const UISubsystem* findReadyUI()
             {
-                const UISubsystem* pUISystem = engine::findSubsystem<UISubsystem>();
+                const UISubsystem* pUISystem = engine::EngineScopeUtil::findSubsystem<UISubsystem>();
                 return pUISystem != nullptr && pUISystem->isInitialized() ? pUISystem : nullptr;
             }
 
@@ -189,7 +189,7 @@ namespace sw
                 const UISubsystem* pUISystem = findReadyUI( outValue );
                 if ( pUISystem == nullptr )
                     return false;
-                const UINotificationSubsystem* pNotifications = engine::findSubsystem<UINotificationSubsystem>();
+                const UINotificationSubsystem* pNotifications = engine::EngineScopeUtil::findSubsystem<UINotificationSubsystem>();
                 if ( pNotifications == nullptr )
                 {
                     outValue.setText( "no notification service" );
@@ -270,7 +270,7 @@ namespace sw
             /** @brief 감시 값 `Time.Paused` 입니다. 게임 시간 정지 요청(일시정지 메뉴 · 로딩 화면 — `GameTimeScaleSubsystem::addPauseRequest`)이 하나라도 걸려 있으면 1 입니다. */
             [[nodiscard]] static bool tryGetTimePaused( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                outValue.setNumber( engine::getSubsystem<GameTimeScaleSubsystem>().isPaused() );
+                outValue.setNumber( engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().isPaused() );
                 return true;
             }
 
@@ -279,7 +279,7 @@ namespace sw
             {
                 const string       file = step.readValidatedProperties<AutomationFileStepParams>()._file;
                 const AbsolutePath path = runner.resolveOutputPath( file );
-                if ( FileUtil::writeFile( path, engine::getSubsystem<UISubsystem>().makeLayoutDump() ).has_value() == false )
+                if ( FileUtil::writeFile( path, engine::EngineScopeUtil::getSubsystem<UISubsystem>().makeLayoutDump() ).has_value() == false )
                     runner.recordFailureFormat( step, "could not write %#", path.str() );
                 return true;
             }
@@ -341,7 +341,7 @@ namespace sw
             /** @brief 자막 서비스입니다. 없으면(UI 없는 실행) 까닭을 적고 nullptr 입니다. */
             static const UISubtitleSubsystem* findSubtitles( AutomationWatchValue& outValue )
             {
-                const UISubtitleSubsystem* pSubtitles = engine::findSubsystem<UISubtitleSubsystem>();
+                const UISubtitleSubsystem* pSubtitles = engine::EngineScopeUtil::findSubsystem<UISubtitleSubsystem>();
                 if ( pSubtitles == nullptr )
                     outValue.setText( "no subtitle service" );
                 return pSubtitles;
@@ -411,7 +411,7 @@ namespace sw
                 {
                     family = pSubtitles->makeLayoutReport()._newestTextFontFamily;
                     if ( family.empty() )
-                        family = engine::getSubsystem<FontSubsystem>().getCatalog()._defaultFamily;
+                        family = engine::EngineScopeUtil::getSubsystem<FontSubsystem>().getCatalog()._defaultFamily;
                 }
                 outValue.setText( family );
                 return true;
@@ -514,7 +514,7 @@ namespace sw
             /** @brief 감시 값 `UI.ClipboardText` 입니다. 비었으면 빈 글입니다. */
             [[nodiscard]] static bool tryGetClipboardText( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                const UIClipboardSubsystem* const pClipboard = engine::findSubsystem<UIClipboardSubsystem>();
+                const UIClipboardSubsystem* const pClipboard = engine::EngineScopeUtil::findSubsystem<UIClipboardSubsystem>();
                 if ( pClipboard == nullptr )
                 {
                     outValue.setText( "no clipboard" );
@@ -530,7 +530,7 @@ namespace sw
             /** @brief `accessibility.press <위젯>` — 스크린 리더의 "누르기" 와 같은 길로 그 위젯을 누릅니다. */
             static DevCommandResult runAccessiblePress( const vector<string>& arguments )
             {
-                UISubsystem* const pUISystem = engine::findSubsystem<UISubsystem>();
+                UISubsystem* const pUISystem = engine::EngineScopeUtil::findSubsystem<UISubsystem>();
                 if ( pUISystem == nullptr || pUISystem->isInitialized() == false )
                     return DevCommandFailure::make( "no UI system" );
                 const UIAccessibilitySnapshot snapshot = makeAccessibleSnapshot( *pUISystem );

@@ -22,7 +22,7 @@ namespace sw
         {
             static void collectNames( vector<hashed_string>& outNames )
             {
-                PropertyNameSource::collectDefNames( NavMeshSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._areas, outNames, NavigationConstant::kMaxAreaCount );
+                PropertyNameSource::collectDefNames( NavMeshSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._areas, outNames, NavigationConstant::kMaxAreaCount );
             }
         };
     } // namespace

@@ -32,7 +32,7 @@ namespace sw::editor
              */
             static test::TestStep runHistorySurvivesHandoff( test::TestStepContext& context )
             {
-                Scene* const pScene = editor::getSubsystem<SceneSubsystem>().getActiveScene();
+                Scene* const pScene = editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getActiveScene();
                 if ( context.expect( pScene != nullptr && pScene->getObjectManager() != nullptr, "there is no active scene to edit" ) == false )
                     return test::TestStep::Done;
                 GameObjectManager& manager = *pScene->getObjectManager();
@@ -48,7 +48,7 @@ namespace sw::editor
                     transaction.recordModify( pObject, before, EditorTransaction::captureSnapshot( pObject ), "Rename Probe" );
                 }
 
-                CommandStack& stack = editor::getSubsystem<CommandStack>();
+                CommandStack& stack = editor::EditorSubsystem::getSubsystem<CommandStack>();
                 Archive       written;
                 stack.save( written );
                 Archive      reread( written.getData(), written.getSize() );
@@ -61,7 +61,7 @@ namespace sw::editor
                 (void)context.expect( pObject->getName() == hashed_string( "UndoHandoffProbeRenamed" ), "redo from the resumed history did not apply the name" );
 
                 // 호스트가 맡김 칸을 모듈에 넘겼는지 — 없으면 리로드 사이에 기록이 사라진다(모듈 서비스 범위는 고른 것만 건다).
-                (void)context.expect( editor::findSubsystem<IModuleStateTable>() != nullptr, "the host state store is not reachable from the editor module" );
+                (void)context.expect( editor::EditorSubsystem::findSubsystem<IModuleStateTable>() != nullptr, "the host state store is not reachable from the editor module" );
 
                 stack.clear();
                 manager.destroyGameObject( pObject );
@@ -74,7 +74,7 @@ namespace sw::editor
              */
             static test::TestStep runUncapturedSnapshotMarksUnsaved( test::TestStepContext& context )
             {
-                Scene* const pScene = editor::getSubsystem<SceneSubsystem>().getActiveScene();
+                Scene* const pScene = editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getActiveScene();
                 if ( context.expect( pScene != nullptr && pScene->getObjectManager() != nullptr, "there is no active scene to edit" ) == false )
                     return test::TestStep::Done;
                 GameObjectManager& manager = *pScene->getObjectManager();
@@ -84,8 +84,8 @@ namespace sw::editor
                 (void)context.expect( EditorTransaction::captureSnapshot( pObject ).has_value(), "a live object did not capture a snapshot" );
                 (void)context.expect( EditorTransaction::captureSnapshot( nullptr ).has_value() == false, "a missing object captured a snapshot" );
 
-                EditorWorkspaceSubsystem& workspace   = editor::getSubsystem<EditorWorkspaceSubsystem>();
-                CommandStack&             stack       = editor::getSubsystem<CommandStack>();
+                EditorWorkspaceSubsystem& workspace   = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
+                CommandStack&             stack       = editor::EditorSubsystem::getSubsystem<CommandStack>();
                 const bool                bWasUnsaved = workspace.isSceneUnsaved();
                 workspace.markSceneSaved();
                 const size_t commandCount = stack.getCommandCount();
@@ -109,7 +109,7 @@ namespace sw::editor
              */
             static test::TestStep runSnapshotCaptureCost( test::TestStepContext& context )
             {
-                Scene* const pScene = editor::getSubsystem<SceneSubsystem>().getActiveScene();
+                Scene* const pScene = editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getActiveScene();
                 if ( context.expect( pScene != nullptr && pScene->getObjectManager() != nullptr, "there is no active scene to edit" ) == false )
                     return test::TestStep::Done;
                 GameObjectManager& manager = *pScene->getObjectManager();

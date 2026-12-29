@@ -24,7 +24,7 @@ namespace sw::editor
     /**
      * @class EditorFontSetup
      * @brief 에디터 ImGui 폰트 구성과 그 결과(고정폭 글꼴 · em 비)입니다. ImGui 컨텍스트의 주인(`ImGuiEditor`)이 멤버로 든다.
-     * @details 셸이 에디터 범위에 빌려 건다(`getInEditorScope<const EditorFontSetup>()`). 테마 크기 바꾸기와 고정폭 글꼴을 쓰는 패널이 읽는다.
+     * @details 셸이 에디터 범위에 빌려 건다(`EditorSubsystem::getInEditorScope<const EditorFontSetup>()`). 테마 크기 바꾸기와 고정폭 글꼴을 쓰는 패널이 읽는다.
      */
     class EditorFontSetup
     {
@@ -46,7 +46,7 @@ namespace sw::editor
         float32 toBaseFontSize( float32 emSize ) const;
         /**
          * @brief 본문과 같은 em 크기의 고정폭 글꼴(한글 · 아이콘 병합)입니다. 로그 · 콘솔 줄처럼 열이 맞아야 읽히는 글에만 쓴다.
-         * @details 거는 것은 범위다: `const ScopedEditorStyle mono( getInEditorScope<const EditorFontSetup>().getMonoFont() );`.
+         * @details 거는 것은 범위다: `const ScopedEditorStyle mono( EditorSubsystem::getInEditorScope<const EditorFontSetup>().getMonoFont() );`.
          *          앱 화면 규칙: 글꼴은 하나, 둘째 글꼴은 한 가지 일만(언리얼 · VS Code 도 UI 는 산세리프, 출력 로그만 고정폭).
          */
         [[nodiscard]] EditorStyleFont getMonoFont() const;

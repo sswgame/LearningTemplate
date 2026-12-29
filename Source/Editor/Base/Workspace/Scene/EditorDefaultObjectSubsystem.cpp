@@ -79,7 +79,7 @@ namespace sw::editor
     {
         if ( prefabPath.empty() )
             return nullptr;
-        const shared_ptr<const PrefabAsset> pAsset = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( prefabPath );
+        const shared_ptr<const PrefabAsset> pAsset = editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( prefabPath );
         if ( pAsset == nullptr || pAsset->isValid() == false )
             return nullptr;
         // 원형마다 씬 밖 매니저 하나를 든다. 최근에 물은 것을 뒤로 옮기고, 한도를 넘으면 가장 오래 묻지 않은 원형부터 내린다(인스펙터가 프리팹을 오가도 매니저가 쌓이지 않게).

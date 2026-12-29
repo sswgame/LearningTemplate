@@ -35,7 +35,7 @@ using namespace sw;
  */
 SW_TEST_CASE( GameModeTest, EveryRuntimeStateFieldIsCarried )
 {
-    const TypeRegistry& registry  = engine::getSubsystem<TypeRegistry>();
+    const TypeRegistry& registry  = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
     const TypeInfo*     pGameMode = registry.findType( typeFullyQualifiedName<GameModeComponent>() );
     const TypeInfo*     pDerived  = registry.findType( typeFullyQualifiedName<GameModeTestComponent>() );
     SW_REQUIRE_NOT_NULL( pGameMode );

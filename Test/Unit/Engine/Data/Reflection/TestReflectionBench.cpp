@@ -56,7 +56,7 @@ SW_TEST_CASE( ReflectionBenchTest, RegisterAndUnloadCost, ._pTags = "bench", ._p
 
     const test::ScopedTestModule scopedLarge( kLargeModule );
     const test::ScopedTestModule scopedSmall( kSmallModule );
-    TypeRegistry&                registry = engine::getSubsystem<TypeRegistry>();
+    TypeRegistry&                registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
     const Stopwatch              registrationWatch;
     for ( TypeInfo& type : types )
     {
@@ -105,7 +105,7 @@ SW_TEST_CASE( ReflectionBenchTest, FindInheritedPropertyCost, ._pTags = "bench",
     static_assert( SW_COUNT_OF( kDescs ) == static_cast<size_t>( kDepthCount ) );
 
     const test::ScopedTestModule scopedModule( kModule );
-    TypeRegistry&                registry = engine::getSubsystem<TypeRegistry>();
+    TypeRegistry&                registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
     for ( const TypeDesc& desc : kDescs )
     {
         registry.registerType( desc );

@@ -108,7 +108,7 @@ namespace sw::editor
             /** @brief 처음 차례가 오면 캡처를 요청하고, 결과가 나올 때까지 붙잡습니다. 결과는 놓기 전에 판정한다(놓으면 실행기가 상태를 거둔다). */
             static AutomationStepReadiness waitForCapture( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
-                EditorUICaptureSubsystem* const pCapture = findSubsystem<EditorUICaptureSubsystem>();
+                EditorUICaptureSubsystem* const pCapture = EditorSubsystem::findSubsystem<EditorUICaptureSubsystem>();
                 if ( pCapture == nullptr )
                     return AutomationStepReadiness::Run; // 단계가 돌며 실패를 적는다
                 PendingCapture* pPending = static_cast<PendingCapture*>( runner.findHeldStepState( step ) );
@@ -185,7 +185,7 @@ namespace sw::editor
             /** @brief 판정은 붙잡기(`waitForCapture`)가 결과를 받은 프레임에 끝낸다. 여기서는 붙잡을 캡처 서비스가 없던 실행만 실패로 적는다. */
             static bool runCapture( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                if ( findSubsystem<EditorUICaptureSubsystem>() == nullptr )
+                if ( EditorSubsystem::findSubsystem<EditorUICaptureSubsystem>() == nullptr )
                     runner.recordFailure( step, "the editor UI capture never completed (is the editor on?)" );
                 return true;
             }
@@ -193,7 +193,7 @@ namespace sw::editor
             /** @brief 캡처의 파일 쓰기(워커)가 남았으면 시나리오 끝을 미룬다 - 단계 사이에는 막지 않는다. 다음 단계가 파일을 지우거나 쓰기 실패 로그가 다음 시나리오에 떨어지지 않게 한다. */
             static AutomationReadiness getCaptureFileWritesReadiness()
             {
-                const EditorUICaptureSubsystem* pCapture = findSubsystem<EditorUICaptureSubsystem>(); // 선택: 편집기를 켜지 않은 실행에는 없다
+                const EditorUICaptureSubsystem* pCapture = EditorSubsystem::findSubsystem<EditorUICaptureSubsystem>(); // 선택: 편집기를 켜지 않은 실행에는 없다
                 if ( pCapture == nullptr )
                     return AutomationReadiness::notApplicable();
                 return pCapture->isWritingFiles() ? AutomationReadiness::waiting( 0, "editor UI capture files are being written" ) : AutomationReadiness::ready();

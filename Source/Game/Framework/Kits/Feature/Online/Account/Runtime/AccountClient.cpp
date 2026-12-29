@@ -59,7 +59,7 @@ namespace sw
 
     OnlineSessionSubsystem* AccountClient::findSignedSession()
     {
-        OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+        OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
         const AccountClient* const    pAccount = pSession != nullptr ? pSession->find<AccountClient>() : nullptr;
         return pAccount != nullptr && pAccount->isLoggedIn() ? pSession : nullptr;
     }

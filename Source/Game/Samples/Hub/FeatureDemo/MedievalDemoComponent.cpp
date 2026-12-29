@@ -50,7 +50,7 @@ namespace sw
     {
         if ( loadRequired( _recipePath, _pRecipes ) == false )
             return false;
-        const ItemCatalog* const pCatalog = game::findSubsystem<const ItemCatalog>();
+        const ItemCatalog* const pCatalog = GameInstanceSubsystem::findSubsystem<const ItemCatalog>();
         if ( pCatalog == nullptr )
         {
             SW_LOG_ERROR_ID( "MedievalDemo.NoItemCatalog", "gamesettings must declare <RequiredData type=\"items\">" );
@@ -355,7 +355,7 @@ namespace sw
 
     bool MedievalDemoComponent::writeSave()
     {
-        SaveGameSubsystem* const pSave = game::findSubsystem<SaveGameSubsystem>();
+        SaveGameSubsystem* const pSave = GameInstanceSubsystem::findSubsystem<SaveGameSubsystem>();
         return pSave != nullptr && pSave->isSaveBlocked() == false && pSave->save();
     }
 

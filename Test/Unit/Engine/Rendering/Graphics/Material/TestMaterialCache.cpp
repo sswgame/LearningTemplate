@@ -27,7 +27,7 @@ SW_TEST_CASE( MaterialCacheTest, SpellingsAndGUIDReferencesShareOneEntry )
     } );
     SW_REQUIRE_TRUE( registry.has_value() );
     const test::ScopedAssetIndex scope{ *registry };
-    MaterialCache&               cache       = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+    MaterialCache&               cache       = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
     const size_t                 countBefore = cache.getCachedCount();
     const string                 byGUIDText  = AssetIndex::makeReferenceText( guid );
     {
@@ -52,7 +52,7 @@ SW_TEST_CASE( MaterialCacheTest, SpellingsAndGUIDReferencesShareOneEntry )
 SW_TEST_CASE( MaterialCacheTest, DrawLeaseSkipsMissingFileAndReleasesOnDestroy )
 {
     SW_EXPECT_LOG( "MaterialCache.MaterialMissing" );
-    MaterialCache& cache = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+    MaterialCache& cache = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
     (void)cache.collectUnused( 0 ); // 앞 테스트가 놓은 항목이 수에 섞이지 않게
     const size_t countBefore = cache.getCachedCount();
     const string   missingPath = "engine/test/vs10/missing.material.xml";
@@ -73,7 +73,7 @@ SW_TEST_CASE( MaterialCacheTest, DrawLeaseSkipsMissingFileAndReleasesOnDestroy )
  */
 SW_TEST_CASE( MaterialCacheTest, ReleasedMaterialIsReusedWithinGrace )
 {
-    MaterialCache& cache = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+    MaterialCache& cache = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
     const string   path  = "engine/test/grace/reuse.material.xml";
 
     Material* const pFirst = cache.acquire( path );
@@ -98,7 +98,7 @@ SW_TEST_CASE( MaterialCacheTest, ReleasedMaterialIsReusedWithinGrace )
  */
 SW_TEST_CASE( MaterialCacheTest, DroppedRetentionErasesHeldMaterialOnRelease )
 {
-    MaterialCache& cache = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+    MaterialCache& cache = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
     const string   path  = "engine/test/grace/stale.material.xml";
 
     Material* const pMaterial = cache.acquire( path );

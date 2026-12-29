@@ -156,7 +156,7 @@ SW_TEST_CASE( PhysicsOriginShiftTest, PlanarBodiesKeepTheirSimulatedPlace )
  */
 SW_TEST_CASE( PhysicsOriginShiftTest, CharactersMoveWithTheOrigin )
 {
-    const PhysicsSubsystem&           system   = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system   = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pScene3D = system.createScene3D();
     SW_REQUIRE_TRUE( pScene3D != nullptr );
     PhysicsCharacterDesc3D desc3D;
@@ -189,7 +189,7 @@ SW_TEST_CASE( PhysicsOriginShiftTest, CharactersMoveWithTheOrigin )
  */
 SW_TEST_CASE( PhysicsOriginShiftTest, WorldJointPointsMoveWithTheOrigin )
 {
-    const PhysicsSubsystem&           system   = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system   = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pScene3D = system.createScene3D();
     const unique_ptr<IPhysicsScene2D> pScene2D = system.createScene2D();
     const bool                        bScenes  = pScene3D != nullptr && pScene2D != nullptr;

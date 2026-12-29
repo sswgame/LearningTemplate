@@ -59,7 +59,7 @@ namespace sw
             /** @brief 명령줄 기록 · 재생의 결과로 프로세스를 끝냅니다. 실패는 앞서 걸린 정상 종료(`quit` · 창 닫기)를 덮고, 먼저 걸린 실패 코드는 그대로 둔다. */
             static void requestQuit( ProcessExitCode exitCode )
             {
-                QuitRequestSubsystem* const pQuit = game::findSubsystem<QuitRequestSubsystem>();
+                QuitRequestSubsystem* const pQuit = GameInstanceSubsystem::findSubsystem<QuitRequestSubsystem>();
                 if ( pQuit != nullptr && pQuit->getExitCode() == ProcessExitCode::Passed )
                     pQuit->replaceRequest( exitCode );
             }
@@ -189,7 +189,7 @@ namespace sw
         if ( pManager->getPrimitiveRegistry().countAssetWaiters() > 0 || pManager->getSubsystem<SceneNavigationSubsystem>().getWaitingMeshCount() > 0 )
             return;
         _bLaunchPending                = SW_FALSE;
-        ReplayLaunchSubsystem* pLaunch = game::findSubsystem<ReplayLaunchSubsystem>();
+        ReplayLaunchSubsystem* pLaunch = GameInstanceSubsystem::findSubsystem<ReplayLaunchSubsystem>();
         if ( pLaunch == nullptr )
         {
             SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchSubsystemMissing", "ReplayLaunchSubsystem is not visible from the game scope - command-line replay requests cannot be honoured" );
@@ -299,14 +299,14 @@ namespace sw
 
     expected<void> ReplaySubsystem::openPlayback( GameObjectManager& manager, ReplayFile file )
     {
-        GameTimeScaleSubsystem* const pTimeScale = game::findSubsystem<GameTimeScaleSubsystem>();
+        GameTimeScaleSubsystem* const pTimeScale = GameInstanceSubsystem::findSubsystem<GameTimeScaleSubsystem>();
         if ( pTimeScale == nullptr )
             return unexpected( Error{ ErrorType::NotFound, "there is no game time service to hold the host's scene tick" } );
         unique_ptr<Playback> pPlayback = make_unique<Playback>( _instance, manager, std::move( file ) );
         if ( pPlayback->_player.open( pPlayback->_file, &pPlayback->_world, ReplaySubsystemInternal::kSeekTicksPerFrame ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the replay could not be opened (see the error above)" } );
         pPlayback->_pauseRequest      = pTimeScale->addPauseRequest( GamePauseReason::Host );
-        SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();
+        SceneSubsystem* const pScenes = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
         if ( pScenes != nullptr )
             pPlayback->_sceneUpdateHold = pScenes->suspendActiveSceneUpdate();
         _pPlayback       = std::move( pPlayback );
@@ -466,7 +466,7 @@ namespace sw
         if ( playback._bFreeCamera == SW_FALSE )
             return;
         // 재생 중에는 게임 시간이 멈춰 있으니(호스트 정지) 실제 경과로 움직인다. 포토 모드와 같은 규칙이다.
-        const float32 unscaledDeltaTime = game::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count();
+        const float32 unscaledDeltaTime = GameInstanceSubsystem::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count();
         playback._freeCameraMotion.applyInput( playback._freeCameraControls.read( unscaledDeltaTime ), unscaledDeltaTime );
         applyFreeCameraPose();
     }
@@ -532,7 +532,7 @@ namespace sw
 
     bool ReplaySubsystem::isPlayingInGame()
     {
-        const ReplaySubsystem* const pReplay = game::findSubsystem<ReplaySubsystem>();
+        const ReplaySubsystem* const pReplay = GameInstanceSubsystem::findSubsystem<ReplaySubsystem>();
         return pReplay != nullptr && pReplay->isPlaying();
     }
 

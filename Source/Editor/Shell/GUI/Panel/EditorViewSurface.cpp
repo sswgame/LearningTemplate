@@ -18,13 +18,13 @@ namespace sw::editor
 {
     void* EditorViewSurface::getTextureID( EditorViewType type )
     {
-        const EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
+        const EditorRenderViewSubsystem* const pViews = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
         return pViews != nullptr ? pViews->getUITargetState( type )._pTextureID : nullptr;
     }
 
     void EditorViewSurface::fitTargetSize( EditorViewType type, uint32 width, uint32 height )
     {
-        EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
+        EditorRenderViewSubsystem* const pViews = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
         if ( pViews == nullptr )
             return;
         // UI 는 타깃을 바로 바꾸지 않고 명령으로 보낸다 — 이 UI 프레임 뒤 게임 틱 시작에 적용되고 다음 UI 프레임부터 새 크기를 요청한 것으로 본다(`EditorUICommandQueueSubsystem`).
@@ -35,20 +35,20 @@ namespace sw::editor
 
     void EditorViewSurface::markDrawn( EditorViewType type, const float2& imageClientPosition )
     {
-        EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
+        EditorRenderViewSubsystem* const pViews = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
         if ( pViews != nullptr )
             pViews->markViewDrawn( type, imageClientPosition );
     }
 
     bool EditorViewSurface::wasViewDrawn( EditorViewType type )
     {
-        const EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
+        const EditorRenderViewSubsystem* const pViews = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
         return pViews != nullptr && pViews->wasViewDrawn( type );
     }
 
     bool EditorViewSurface::isViewRequested( EditorViewType type )
     {
-        const EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
+        const EditorRenderViewSubsystem* const pViews = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
         if ( pViews == nullptr )
             return false;
         return pViews->isViewRequested( type ) && pViews->getViewTarget( type )._renderTarget != nullptr;
@@ -56,7 +56,7 @@ namespace sw::editor
 
     void EditorViewSurface::setGameViewInput( bool bFocused, bool bHovered )
     {
-        EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
+        EditorRenderViewSubsystem* const pViews = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
         if ( pViews == nullptr )
             return;
         pViews->setGameViewFocused( bFocused );
@@ -65,7 +65,7 @@ namespace sw::editor
 
     bool EditorViewSurface::isGameViewFocused()
     {
-        const EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
+        const EditorRenderViewSubsystem* const pViews = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
         return pViews != nullptr && pViews->isGameViewFocused();
     }
 
@@ -95,7 +95,7 @@ namespace sw::editor
         if ( bUpToDate )
             return;
         release();
-        EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
+        EditorRenderViewSubsystem* const pViews = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
         if ( texture == nullptr || pViews == nullptr )
             return;
         const RenderTargetColorSpace colorSpace = _use == EditorViewImageUse::DebugTarget ? RenderTargetColorSpace::Undeclared : RenderTargetColorSpace::DisplaySignal;
@@ -104,18 +104,18 @@ namespace sw::editor
             return; // 렌더러가 아직 없다(다음 프레임)
         _texture = texture;
         if ( _use == EditorViewImageUse::Overlay )
-            editor::getSubsystem<EditorUICaptureSubsystem>().setTextureExcluded( _pTextureID, true );
+            editor::EditorSubsystem::getSubsystem<EditorUICaptureSubsystem>().setTextureExcluded( _pTextureID, true );
     }
 
     void EditorViewImageRegistration::release()
     {
         if ( _pTextureID == nullptr )
             return;
-        EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
+        EditorRenderViewSubsystem* const pViews = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
         if ( pViews != nullptr )
         {
             if ( _use == EditorViewImageUse::Overlay )
-                editor::getSubsystem<EditorUICaptureSubsystem>().setTextureExcluded( _pTextureID, false ); // ID 칸은 다른 등록이 다시 받는다
+                editor::EditorSubsystem::getSubsystem<EditorUICaptureSubsystem>().setTextureExcluded( _pTextureID, false ); // ID 칸은 다른 등록이 다시 받는다
             pViews->unregisterUITexture( _pTextureID );
         }
         _pTextureID = nullptr;
@@ -133,10 +133,10 @@ namespace sw::editor
     void EditorViewCPUImage::setImage( uint32 width, uint32 height, vector<uint8> rgbaBytes )
     {
         release();
-        const EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
+        const EditorRenderViewSubsystem* const pViews = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
         if ( pViews == nullptr || pViews->getRHIDevice() == nullptr )
             return;
-        TextureCache& textures = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+        TextureCache& textures = editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
         _path                  = textures.makeUniqueCPUTexturePath( _pPathStem );
         if ( textures.createCPUTexture( _path, width, height, std::move( rgbaBytes ) ) == false )
         {
@@ -152,8 +152,8 @@ namespace sw::editor
     {
         if ( _pTextureID != nullptr || _handle.isReady() == false )
             return;
-        EditorRenderViewSubsystem* const pViews        = editor::findSubsystem<EditorRenderViewSubsystem>();
-        const Texture2D* const           pTexture      = editor::getSubsystem<AssetManager>().getAssetCache<TextureCache>().find( _path );
+        EditorRenderViewSubsystem* const pViews        = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
+        const Texture2D* const           pTexture      = editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<TextureCache>().find( _path );
         const bool                       bTextureReady = pTexture != nullptr && pTexture->isRHIValid();
         if ( bTextureReady && pViews != nullptr )
             _pTextureID = pViews->registerUITexture( pTexture->getHandle(), pTexture->getRenderTargetColorSpace() );
@@ -163,7 +163,7 @@ namespace sw::editor
     {
         if ( _path.empty() )
             return;
-        EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
+        EditorRenderViewSubsystem* const pViews = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
         if ( pViews != nullptr )
         {
             pViews->unregisterUITexture( _pTextureID );
@@ -171,7 +171,7 @@ namespace sw::editor
         }
         _pTextureID = nullptr;
         _handle     = TextureHandle{};
-        if ( AssetManager* const pAssets = editor::findSubsystem<AssetManager>() )
+        if ( AssetManager* const pAssets = editor::EditorSubsystem::findSubsystem<AssetManager>() )
             pAssets->getAssetCache<TextureCache>().releaseCPUTexture( _path );
         _path.clear();
     }

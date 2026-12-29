@@ -62,7 +62,7 @@ namespace sw::editor
                 }
                 if ( rule._mode == EditorAssetMatchMode::ImportSource )
                 {
-                    getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().forEachSourceExtension( rule._importSourceFolder, func );
+                    ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().forEachSourceExtension( rule._importSourceFolder, func );
                     return;
                 }
                 for ( uint32 index = 0; index < rule._suffixCount; ++index )
@@ -390,7 +390,7 @@ namespace sw::editor
     string_view EditorAssetTypeRegistry::matchingFocusedPath( const EditorAssetType& type )
     {
 
-        const string& focused = editor::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
+        const string& focused = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
         if ( matches( type, focused ) == false )
             return {};
         return focused;
@@ -398,7 +398,7 @@ namespace sw::editor
 
     bool EditorAssetTypeRegistry::syncWorkspaceFocusKey( string& inoutLastKey, uint64 extraToken )
     {
-        string scanKey = editor::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
+        string scanKey = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
         scanKey += '|';
         scanKey += to_string( extraToken );
         if ( scanKey == inoutLastKey )

@@ -63,7 +63,7 @@ namespace sw
             uint32 validateGameObject( const GameObject& object, ValidationContext& context ) const override
             {
                 context.setSource( object.getObjectID(), object.getName().view() );
-                const TypeRegistry& registry   = engine::getSubsystem<TypeRegistry>();
+                const TypeRegistry& registry   = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
                 uint32              issueCount = 0;
                 for ( const Component* pComp : object.getComponents() )
                 {
