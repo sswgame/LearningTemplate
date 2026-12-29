@@ -164,10 +164,6 @@ namespace sw
         , _queueSyncValue{ 0 }
         , _computeFenceValue{ 0 }
         , _computeWaitedValue{ 0 }
-        , _copyQueue{ nullptr }
-        , _copyFence{ nullptr }
-        , _copyFenceValue{ 0 }
-        , _copyWaitedValue{ 0 }
         , _rtvHeap{ nullptr }
         , _cbvHeap{ nullptr }
         , _offlineViewHeap{ nullptr }
@@ -217,15 +213,9 @@ namespace sw
         , _fence{ nullptr }
         , _idleFence{ nullptr }
         , _idleFenceValue{ 0 }
-        , _transferFence{ nullptr }
-        , _transferFenceValue{ 0 }
-        , _transferSubmitMutex{}
-        , _transferFenceQueue{ _transferSerials }
+        , _transferQueue{ _transferSerials }
         , _uploadRing{}
         , _readbackRing{}
-        , _transferJobPool{}
-        , _textureTransferMutex{}
-        , _mapTextureTransferMarks{}
         , _readbackTable{}
         , _frameStreamContext{ nullptr }
     {
@@ -1019,21 +1009,7 @@ namespace sw
         _queueSyncValue     = 0;
         _computeFenceValue  = 0;
         _computeWaitedValue = 0;
-        // 복사 큐와 그 펜스다. 업로드 · 스트리밍을 복사 큐로 내는 것이 D3D12 의 다중 엔진 모델이다
-        // (https://learn.microsoft.com/en-us/windows/win32/direct3d12/user-mode-heap-synchronization). 둘 중 하나라도 없으면 능력이 거짓이고 업로드는 그래픽스 큐로 간다.
-        D3D12_COMMAND_QUEUE_DESC copyQueueDesc{};
-        copyQueueDesc.Type         = D3D12_COMMAND_LIST_TYPE_COPY;
-        copyQueueDesc.Flags        = D3D12_COMMAND_QUEUE_FLAG_NONE;
-        const bool bCopyQueueReady = D3DInfoQueueUtil::isHrSuccess( _device->CreateCommandQueue( &copyQueueDesc, IID_PPV_ARGS( _copyQueue.GetAddressOf() ) ), "CreateCommandQueue (copy)" ) &&
-                                     D3DInfoQueueUtil::isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _copyFence.GetAddressOf() ) ), "CreateFence (copy)" );
-        if ( bCopyQueueReady == false )
-        {
-            _copyQueue.Reset();
-            _copyFence.Reset();
-            SW_LOG_WARNING_ID( "D3D12.CopyQueueUnavailable", "D3D12 copy queue could not be created - texture uploads go to the graphics queue" );
-        }
-        _copyFenceValue.store( 0, std::memory_order_relaxed );
-        _copyWaitedValue.store( 0, std::memory_order_relaxed );
+        _transferQueue.createCopyQueue( *_device.Get() );
 
         _swapChain.setBarrierValidator( this );
         if ( _swapChain.initialize( factory.Get(), _commandQueue.Get(), desc ) == false )
@@ -1138,13 +1114,8 @@ namespace sw
         if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _idleFence.GetAddressOf() ) ), "CreateFence (idle)" ) == false )
             return false;
         _idleFenceValue = 0;
-        // 전송 전용 펜스: 전송 작업(복사 리스트 하나)을 낼 때마다 한 값을 올린다. 프레임 펜스와 따로라 전송 완료를 프레임 없이도 알 수 있다(RHIAsyncUploads).
-        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _transferFence.GetAddressOf() ) ), "CreateFence" ) == false )
+        if ( _transferQueue.createDirectFence( *_device.Get() ) == false )
             return false;
-        {
-            ScopedLock<mutex> lock{ _transferSubmitMutex };
-            _transferFenceValue = 0;
-        }
         if ( initializeTransfers( deviceDesc ) == false )
             return false;
 
@@ -1372,12 +1343,10 @@ namespace sw
         shutdownTransfers();
         _fence.Reset();
         _idleFence.Reset();
-        _transferFence.Reset();
         _queueSyncFence.Reset();
         _computeFence.Reset();
         _computeQueue.Reset();
-        _copyFence.Reset();
-        _copyQueue.Reset();
+        _transferQueue.releaseQueue();
         _commandQueue.Reset();
         logShutdownPhase( "queues" );
         // 할당기보다 자원이 먼저 사라진다 — 표 밖에 든 것(구조 버퍼 업로드 칸 · 타임스탬프 읽기 버퍼 · 트랜지언트 힙)까지 여기서 놓는다.
@@ -1542,8 +1511,8 @@ namespace sw
         if ( _computeFence != nullptr )
             (void)waitForFenceValue( *_computeFence.Get(), _computeFenceValue, "waitIdle: compute queue fence" );
         // 복사 큐는 프레임 펜스가 덮지 않는다(그래픽스 큐가 기다리기 전에 낸 복사가 남을 수 있다) — 컴퓨트와 같이 끝날 때까지 기다린다.
-        if ( _copyFence != nullptr )
-            (void)waitForFenceValue( *_copyFence.Get(), _copyFenceValue.load( std::memory_order_acquire ), "waitIdle: copy queue fence" );
+        if ( ID3D12Fence* const pCopyFence = _transferQueue.getCopyFence() )
+            (void)waitForFenceValue( *pCopyFence, _transferQueue.getCopyFenceValue(), "waitIdle: copy queue fence" );
         retireCompletedTransfers(); // 그래픽스 큐 전송은 프레임 펜스보다 먼저 끝났고 복사 큐는 위에서 기다렸다 — 워터마크 · 스테이징 구간을 거둔다
         return bIdle;               // 제거된 장치는 끝났는지 모른다
     }
@@ -1744,7 +1713,7 @@ namespace sw
         if ( _commandQueue == nullptr )
             return;
         // 프레임 제출은 모두 이 함수를 거친다 — 여기서 복사 큐를 기다리면 뒤에 실행할 프레임 리스트가 복사 큐의 첫 업로드를 앞지르지 않는다.
-        waitForCopyQueue();
+        _transferQueue.waitForCopyQueue( *_commandQueue.Get() );
         SW_PROFILE_SCOPE( "RT.Upload.flush" ); // 기다리지 않고 제출만 한다
         if ( _openUploadSlotIndex.has_value() == false )
             return;
@@ -2601,18 +2570,10 @@ namespace sw
     void D3D12RHIDevice::shutdownTransfers()
     {
         // GPU 는 종료 2단계(waitIdle)에서 쉬었다. 잃은 장치면 끝나지 않은 작업이 남아 있을 수 있지만 더 기다리지 않는다(isDeviceLost 설명).
-        _transferFenceQueue.retireAll( [this]( D3D12TransferJob& job )
-        { recycleTransferJob( std::move( job ) ); } );
+        _transferQueue.retireAll();
         // 전송을 기다리던 해제를 프레임 해제 큐로 넘기고 바로 비운다 — 네이티브 디바이스가 사라진 뒤의 소멸자에 맡기지 않는다(종료 3 · 4단계가 넣은 해제는 부를 단계가 없다).
         abandonReleases();
-        {
-            vector<D3D12TransferJob> listFreeJob;
-            _transferJobPool.takeAll( listFreeJob ); // ComPtr 를 놓는다
-        }
-        {
-            ScopedLock<mutex> lock{ _textureTransferMutex };
-            _mapTextureTransferMarks.clear();
-        }
+        _transferQueue.releaseJobs();
         // 가져가지 않은 읽기는 읽기 버퍼와 함께 사라진다. 그 뒤의 가져가기 · 버리기는 업로드 티켓처럼 아무 일도 하지 않는다.
         _readbackTable.clear();
         destroyStagingRing( _uploadRing );
@@ -2674,21 +2635,81 @@ namespace sw
         { destroyMappedStagingBuffer( rBuffer ); } );
     }
 
-    bool D3D12RHIDevice::beginTransferJob( D3D12TransferJob& outJob, D3D12_COMMAND_LIST_TYPE type )
+    D3D12TransferQueue::D3D12TransferQueue( RHITransferSerials& serials )
+        : _copyQueue{ nullptr }
+        , _copyFence{ nullptr }
+        , _copyFenceValue{ 0 }
+        , _copyWaitedValue{ 0 }
+        , _directFence{ nullptr }
+        , _directFenceValue{ 0 }
+        , _submitMutex{}
+        , _pendingJobs{ serials }
+        , _freeJobs{}
     {
-        outJob = D3D12TransferJob{};
-        if ( _transferJobPool.tryAcquire( type == D3D12_COMMAND_LIST_TYPE_COPY, outJob ) == false )
+    }
+
+    void D3D12TransferQueue::createCopyQueue( ID3D12Device& device )
+    {
+        // 업로드 · 스트리밍을 복사 큐로 내는 것이 D3D12 의 다중 엔진 모델이다
+        // (https://learn.microsoft.com/en-us/windows/win32/direct3d12/user-mode-heap-synchronization). 둘 중 하나라도 없으면 능력이 거짓이고 업로드는 그래픽스 큐로 간다.
+        D3D12_COMMAND_QUEUE_DESC copyQueueDesc{};
+        copyQueueDesc.Type         = D3D12_COMMAND_LIST_TYPE_COPY;
+        copyQueueDesc.Flags        = D3D12_COMMAND_QUEUE_FLAG_NONE;
+        const bool bCopyQueueReady = D3DInfoQueueUtil::isHrSuccess( device.CreateCommandQueue( &copyQueueDesc, IID_PPV_ARGS( _copyQueue.GetAddressOf() ) ), "CreateCommandQueue (copy)" ) &&
+                                     D3DInfoQueueUtil::isHrSuccess( device.CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _copyFence.GetAddressOf() ) ), "CreateFence (copy)" );
+        if ( bCopyQueueReady == false )
+        {
+            _copyQueue.Reset();
+            _copyFence.Reset();
+            SW_LOG_WARNING_ID( "D3D12.CopyQueueUnavailable", "D3D12 copy queue could not be created - texture uploads go to the graphics queue" );
+        }
+        _copyFenceValue.store( 0, std::memory_order_relaxed );
+        _copyWaitedValue.store( 0, std::memory_order_relaxed );
+    }
+
+    bool D3D12TransferQueue::createDirectFence( ID3D12Device& device )
+    {
+        if ( D3DInfoQueueUtil::isHrSuccess( device.CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _directFence.GetAddressOf() ) ), "CreateFence" ) == false )
+            return false;
+        ScopedLock<mutex> lock{ _submitMutex };
+        _directFenceValue = 0;
+        return true;
+    }
+
+    void D3D12TransferQueue::retireAll()
+    {
+        _pendingJobs.retireAll( [this]( Job& job )
+        { recycle( std::move( job ) ); } );
+    }
+
+    void D3D12TransferQueue::releaseJobs()
+    {
+        vector<Job> listFreeJob;
+        _freeJobs.takeAll( listFreeJob ); // ComPtr 를 놓는다
+    }
+
+    void D3D12TransferQueue::releaseQueue()
+    {
+        _directFence.Reset();
+        _copyFence.Reset();
+        _copyQueue.Reset();
+    }
+
+    bool D3D12TransferQueue::beginJob( ID3D12Device& device, D3D12_COMMAND_LIST_TYPE type, Job& outJob )
+    {
+        outJob = Job{};
+        if ( _freeJobs.tryAcquire( type == D3D12_COMMAND_LIST_TYPE_COPY, outJob ) == false )
         {
             // 새 리스트는 열린 채로 만들어진다 — 바로 기록한다.
             outJob._type              = type;
-            const HRESULT allocatorHr = _device->CreateCommandAllocator( type, IID_PPV_ARGS( outJob._allocator.GetAddressOf() ) );
-            const HRESULT listHr      = SUCCEEDED( allocatorHr ) ? _device->CreateCommandList( 0, type, outJob._allocator.Get(), nullptr, IID_PPV_ARGS( outJob._list.GetAddressOf() ) )
+            const HRESULT allocatorHr = device.CreateCommandAllocator( type, IID_PPV_ARGS( outJob._allocator.GetAddressOf() ) );
+            const HRESULT listHr      = SUCCEEDED( allocatorHr ) ? device.CreateCommandList( 0, type, outJob._allocator.Get(), nullptr, IID_PPV_ARGS( outJob._list.GetAddressOf() ) )
                                                                  : allocatorHr;
             if ( FAILED( listHr ) )
             {
                 SW_LOG_ERROR_ID( "D3D12.FailedCreateD3D12Transfer", "Failed to create a D3D12 transfer command allocator or list hr=0x%# (DeviceRemoved=0x%#)", static_cast<uint32>( listHr ),
-                                 static_cast<uint32>( _device->GetDeviceRemovedReason() ) );
-                outJob = D3D12TransferJob{};
+                                 static_cast<uint32>( device.GetDeviceRemovedReason() ) );
+                outJob = Job{};
                 return false;
             }
             outJob._allocator->SetName( L"TransferAllocator" );
@@ -2699,84 +2720,56 @@ namespace sw
         const HRESULT resetHr = D3DInfoQueueUtil::isHrSuccess( outJob._allocator->Reset(), "Reset" ) == false ? E_FAIL : outJob._list->Reset( outJob._allocator.Get(), nullptr );
         if ( FAILED( resetHr ) )
         {
-            SW_LOG_ERROR_ID( "D3D12.FailedResetPooledD3D12", "Failed to reset a pooled D3D12 transfer command allocator or list (DeviceRemoved=0x%#)", static_cast<uint32>( _device->GetDeviceRemovedReason() ) );
-            outJob = D3D12TransferJob{};
+            SW_LOG_ERROR_ID( "D3D12.FailedResetPooledD3D12", "Failed to reset a pooled D3D12 transfer command allocator or list (DeviceRemoved=0x%#)", static_cast<uint32>( device.GetDeviceRemovedReason() ) );
+            outJob = Job{};
             return false;
         }
         return true;
     }
 
-    uint64 D3D12RHIDevice::submitTransferJob( D3D12TransferJob job, const utf8* pWhere )
+    uint64 D3D12TransferQueue::submit( ID3D12CommandQueue& graphicsQueue, Job job, const utf8* pWhere, HRESULT& outSignalHr )
     {
+        outSignalHr           = S_OK;
         const HRESULT closeHr = job._list->Close();
         if ( FAILED( closeHr ) )
         {
             SW_LOG_ERROR_ID( "D3D12.FailedCloseTransferCommand", "%#: failed to close the transfer command list hr=0x%#", pWhere, static_cast<uint32>( closeHr ) );
-            recycleTransferJob( std::move( job ) );
+            recycle( std::move( job ) );
             return 0;
         }
 
-        const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       submitLock{ _transferSubmitMutex };
-        // 기록하는 사이에 장치를 잃었으면(다른 스레드의 손실 · rhi.removeDevice) 내지 않는다.
-        if ( pollDeviceLost() )
-        {
-            SW_LOG_ERROR_ID( "D3D12.D3D12DeviceLostWhile", "%#: the D3D12 device was lost while the transfer was recorded; the transfer is rejected", pWhere );
-            recycleTransferJob( std::move( job ) );
-            return 0;
-        }
+        const ScopedDeferredLog   deferredLog;
+        ScopedLock<mutex>         submitLock{ _submitMutex };
         const bool                bCopyQueue = job._type == D3D12_COMMAND_LIST_TYPE_COPY;
-        ID3D12CommandQueue* const pQueue     = bCopyQueue ? _copyQueue.Get() : _commandQueue.Get();
-        ID3D12Fence* const        pFence     = bCopyQueue ? _copyFence.Get() : _transferFence.Get();
+        ID3D12CommandQueue* const pQueue     = bCopyQueue ? _copyQueue.Get() : &graphicsQueue;
+        ID3D12Fence* const        pFence     = bCopyQueue ? _copyFence.Get() : _directFence.Get();
         // 그래픽스 큐의 구간 쓰기 · 되읽기가 앞서 복사 큐에 낸 같은 텍스처의 첫 업로드를 앞지르지 않게 한다.
         if ( bCopyQueue == false )
-            waitForCopyQueue();
+            waitForCopyQueue( graphicsQueue );
         ID3D12CommandList* arrList[] = { job._list.Get() };
         pQueue->ExecuteCommandLists( 1, arrList );
-        const UINT64  fenceToSignal = ( bCopyQueue ? _copyFenceValue.load( std::memory_order_relaxed ) : _transferFenceValue ) + 1;
-        const HRESULT signalHr      = pQueue->Signal( pFence, fenceToSignal );
-        if ( FAILED( signalHr ) )
-        {
-            // 리스트는 이미 큐에 났지만 끝났는지 알 방법이 없다. 작업은 돌려놓지 않고 버린다(재사용하면 실행 중인 얼로케이터를 Reset 할 수 있다).
-            reportDeviceLost( "transfer fence Signal" );
-            SW_LOG_ERROR_ONCE_ID( "D3D12.TransferFenceSignalFailed", "%#: transfer fence Signal failed hr=0x%# (DeviceRemoved=0x%#)", pWhere, static_cast<uint32>( signalHr ),
-                                  static_cast<uint32>( _device->GetDeviceRemovedReason() ) );
+        const UINT64 fenceToSignal = ( bCopyQueue ? _copyFenceValue.load( std::memory_order_relaxed ) : _directFenceValue ) + 1;
+        outSignalHr                = pQueue->Signal( pFence, fenceToSignal );
+        // 리스트는 이미 큐에 났지만 끝났는지 알 방법이 없다. 작업은 돌려놓지 않고 버린다(재사용하면 실행 중인 얼로케이터를 Reset 할 수 있다).
+        if ( FAILED( outSignalHr ) )
             return 0;
-        }
         if ( bCopyQueue )
-        {
             _copyFenceValue.store( fenceToSignal, std::memory_order_release );
-            recordCopyQueueSubmit();
-        }
         else
-        {
-            _transferFenceValue = fenceToSignal;
-        }
+            _directFenceValue = fenceToSignal;
         job._fenceValue = fenceToSignal;
         // 시리얼은 큐에 낸 직후 같은 락 안에서 매긴다 — 락 밖에서 매기면 시리얼 순서가 큐 순서와 어긋나 워터마크가 끝나지 않은 제출을 덮는다(계약 5).
-        return _transferFenceQueue.enqueue( std::move( job ) );
+        return _pendingJobs.enqueue( std::move( job ) );
     }
 
-    void D3D12RHIDevice::recycleTransferJob( D3D12TransferJob&& job )
+    void D3D12TransferQueue::recycle( Job&& job )
     {
         job._fenceValue       = 0;
         const bool bCopyQueue = job._type == D3D12_COMMAND_LIST_TYPE_COPY;
-        _transferJobPool.release( bCopyQueue, std::move( job ) );
+        _freeJobs.release( bCopyQueue, std::move( job ) );
     }
 
-    bool D3D12RHIDevice::shouldUploadOnCopyQueue( RHITextureHandle texture )
-    {
-        if ( _copyQueue == nullptr )
-            return false;
-        // 복사 큐는 COMMON 상태의 리소스만 받는다(배리어 없이 암시적 승격 · 감쇠). 만든 텍스처는 모두 추적 상태가 있고 전체 COMMON 에서 출발한다(createTextureResource).
-        const TextureRecord* const pRecord = _gpuTextures.find( texture );
-        if ( pRecord == nullptr || findTextureTransferSerial( texture ) != 0 )
-            return false;
-        D3D12_RESOURCE_STATES state{ D3D12_RESOURCE_STATE_COMMON };
-        return pRecord->_state.tryLoadWhole( state ) && state == D3D12_RESOURCE_STATE_COMMON;
-    }
-
-    void D3D12RHIDevice::waitForCopyQueue()
+    void D3D12TransferQueue::waitForCopyQueue( ID3D12CommandQueue& graphicsQueue )
     {
         if ( _copyQueue == nullptr )
             return;
@@ -2785,29 +2778,67 @@ namespace sw
         if ( target <= waited )
             return;
         // GPU 쪽 기다림이다(CPU 는 멈추지 않는다). 두 스레드가 같은 값을 함께 기다려도 해가 없다 — 기다린 값은 올라가기만 한다.
-        if ( D3DInfoQueueUtil::isHrSuccess( _commandQueue->Wait( _copyFence.Get(), target ), "ID3D12CommandQueue::Wait (copy queue)" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( graphicsQueue.Wait( _copyFence.Get(), target ), "ID3D12CommandQueue::Wait (copy queue)" ) == false )
             return;
         while ( target > waited && _copyWaitedValue.compare_exchange_weak( waited, target, std::memory_order_acq_rel ) == false )
         {
         }
     }
 
+    void D3D12TransferQueue::retireCompleted()
+    {
+        // 줄은 두 큐의 작업이 제출 순서대로 섞여 있다. 작업마다 자기 큐의 펜스로 보고 앞에서부터만 걷으므로 워터마크는 두 큐 가운데 덜 끝난 쪽에서 멈춘다.
+        const UINT64 completedDirect = _directFence->GetCompletedValue();
+        const UINT64 completedCopy   = _copyFence != nullptr ? _copyFence->GetCompletedValue() : 0;
+        (void)_pendingJobs.retireDone(
+            [completedDirect, completedCopy]( const Job& job )
+        { return job._fenceValue <= ( job._type == D3D12_COMMAND_LIST_TYPE_COPY ? completedCopy : completedDirect ); },
+            [this]( Job& job )
+        { recycle( std::move( job ) ); } );
+    }
+
+    uint64 D3D12RHIDevice::submitTransferJob( D3D12TransferQueue::Job job, const utf8* pWhere )
+    {
+        // 기록하는 사이에 장치를 잃었으면(다른 스레드의 손실 · rhi.removeDevice) 내지 않는다.
+        if ( pollDeviceLost() )
+        {
+            SW_LOG_ERROR_ID( "D3D12.D3D12DeviceLostWhile", "%#: the D3D12 device was lost while the transfer was recorded; the transfer is rejected", pWhere );
+            _transferQueue.recycle( std::move( job ) );
+            return 0;
+        }
+        const bool   bCopyQueue = job._type == D3D12_COMMAND_LIST_TYPE_COPY;
+        HRESULT      signalHr{ S_OK };
+        const uint64 serial = _transferQueue.submit( *_commandQueue.Get(), std::move( job ), pWhere, signalHr );
+        if ( FAILED( signalHr ) )
+        {
+            reportDeviceLost( "transfer fence Signal" );
+            SW_LOG_ERROR_ONCE_ID( "D3D12.TransferFenceSignalFailed", "%#: transfer fence Signal failed hr=0x%# (DeviceRemoved=0x%#)", pWhere, static_cast<uint32>( signalHr ),
+                                  static_cast<uint32>( _device->GetDeviceRemovedReason() ) );
+        }
+        if ( bCopyQueue && serial != 0 )
+            recordCopyQueueSubmit();
+        return serial;
+    }
+
+    bool D3D12RHIDevice::shouldUploadOnCopyQueue( RHITextureHandle texture )
+    {
+        if ( _transferQueue.hasCopyQueue() == false )
+            return false;
+        // 복사 큐는 COMMON 상태의 리소스만 받는다(배리어 없이 암시적 승격 · 감쇠). 만든 텍스처는 모두 추적 상태가 있고 전체 COMMON 에서 출발한다(createTextureResource).
+        const TextureRecord* const pRecord = _gpuTextures.find( texture );
+        if ( pRecord == nullptr || pRecord->_transferSerials._lastSerial.load() != 0 )
+            return false;
+        D3D12_RESOURCE_STATES state{ D3D12_RESOURCE_STATE_COMMON };
+        return pRecord->_state.tryLoadWhole( state ) && state == D3D12_RESOURCE_STATE_COMMON;
+    }
+
     void D3D12RHIDevice::retireCompletedTransfers()
     {
-        if ( _transferFence == nullptr )
+        if ( _transferQueue.isReady() == false )
             return;
         // 잃은 장치의 펜스는 묻지 않는다: 제거된 장치의 펜스는 끝난 값(UINT64_MAX)을 돌려줘 끝나지 않은 전송이 Ready 로 보인다. 워터마크가 멈추고 남은 티켓은 Failed 다.
         if ( _device != nullptr && pollDeviceLost() == false )
-        {
-            // 줄은 두 큐의 작업이 제출 순서대로 섞여 있다. 작업마다 자기 큐의 펜스로 보고 앞에서부터만 걷으므로 워터마크는 두 큐 가운데 덜 끝난 쪽에서 멈춘다.
-            const UINT64 completedFence = _transferFence->GetCompletedValue();
-            const UINT64 completedCopy  = _copyFence != nullptr ? _copyFence->GetCompletedValue() : 0;
-            _transferFenceQueue.retireDone(
-                [completedFence, completedCopy]( const D3D12TransferJob& job )
-            { return job._fenceValue <= ( job._type == D3D12_COMMAND_LIST_TYPE_COPY ? completedCopy : completedFence ); },
-                [this]( D3D12TransferJob& job )
-            { recycleTransferJob( std::move( job ) ); } );
-        }
+            _transferQueue.retireCompleted();
         // 워터마크가 지난 전송을 기다리던 해제를 프레임 해제 큐로 넘긴다(그 프레임 펜스 뒤에 놓인다).
         releaseCompletedTransfers();
         // 할당기가 단독 구간을 돌려받았으면 그 일회성 버퍼를 지운다(업로드 힙 메모리를 링 하나 크기 넘게 쥐고 있지 않는다).
@@ -2817,28 +2848,9 @@ namespace sw
 
     void D3D12RHIDevice::recordTextureTransfer( RHITextureHandle texture, uint64 serial )
     {
-        ScopedLock<mutex> lock{ _textureTransferMutex };
-        _mapTextureTransferMarks[texture].recordWrite( serial );
-    }
-
-    uint64 D3D12RHIDevice::findTextureTransferSerial( RHITextureHandle texture ) const
-    {
-        ScopedLock<mutex> lock{ _textureTransferMutex };
-        const auto        foundIt = _mapTextureTransferMarks.find( texture );
-        return foundIt != _mapTextureTransferMarks.end() ? foundIt->second._lastSerial.load() : 0;
-    }
-
-    bool D3D12RHIDevice::isTextureFirstUploadComplete( RHITextureHandle texture ) const
-    {
-        ScopedLock<mutex> lock{ _textureTransferMutex };
-        const auto        foundIt = _mapTextureTransferMarks.find( texture );
-        return foundIt == _mapTextureTransferMarks.end() || _transferSerials.isFirstUploadComplete( foundIt->second );
-    }
-
-    void D3D12RHIDevice::removeTextureTransfer( RHITextureHandle texture )
-    {
-        ScopedLock<mutex> lock{ _textureTransferMutex };
-        _mapTextureTransferMarks.erase( texture );
+        // 그 사이 놓인 핸들이면 적을 곳이 없다.
+        if ( TextureRecord* const pRecord = _gpuTextures.find( texture ) )
+            pRecord->_transferSerials.recordWrite( serial );
     }
 } // namespace sw
 #endif

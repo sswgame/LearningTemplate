@@ -511,12 +511,12 @@ namespace sw
             }
         }
 
-        // 처음 올리는 텍스처는 복사 큐로 낸다(언리얼 D3D12 RHI 의 Copy 큐 업로드 자리). 그래픽스 큐는 다음 제출 앞에서 복사 펜스를 기다린다(`waitForCopyQueue`).
-        const D3D12_COMMAND_LIST_TYPE    listType = shouldUploadOnCopyQueue( texture ) ? D3D12_COMMAND_LIST_TYPE_COPY : D3D12_COMMAND_LIST_TYPE_DIRECT;
-        D3D12RHIDevice::D3D12TransferJob transferJob{};
-        const bool                       bOpened = beginTransferJob( transferJob, listType );
+        // 처음 올리는 텍스처는 복사 큐로 낸다(언리얼 D3D12 RHI 의 Copy 큐 업로드 자리). 그래픽스 큐는 다음 제출 앞에서 복사 펜스를 기다린다(`D3D12TransferQueue::waitForCopyQueue`).
+        const D3D12_COMMAND_LIST_TYPE listType = shouldUploadOnCopyQueue( texture ) ? D3D12_COMMAND_LIST_TYPE_COPY : D3D12_COMMAND_LIST_TYPE_DIRECT;
+        D3D12TransferQueue::Job       transferJob{};
+        const bool                    bOpened = _transferQueue.beginJob( *_device.Get(), listType, transferJob );
         return RHITextureTransferUtil::runJob(
-            ring, span, _transferSerials, transferJob, bOpened, [&]( D3D12RHIDevice::D3D12TransferJob& job )
+            ring, span, _transferSerials, transferJob, bOpened, [&]( D3D12TransferQueue::Job& job )
         {
             ID3D12GraphicsCommandList* pList = job._list.Get();
 
@@ -532,7 +532,7 @@ namespace sw
 
             recordTemporaryStateTransition( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, false );
             // 기록이 끝났다. 즉시 큐에 내고 전송 펜스를 올린다(기다리지 않는다). 시리얼은 큐 제출과 같은 락 안에서 매겨진다.
-        }, [this]( D3D12RHIDevice::D3D12TransferJob& job )
+        }, [this]( D3D12TransferQueue::Job& job )
         { return submitTransferJob( std::move( job ), "submitTextureUpload" ); }, [&]( uint64 serial )
         {
             recordTextureTransfer( texture, serial );
@@ -565,10 +565,10 @@ namespace sw
             Memory::copy( pDestinationBase + static_cast<uint64>( row ) * rowPitch, pSourceBase + static_cast<uint64>( row ) * rowBytes, rowBytes );
         }
 
-        D3D12RHIDevice::D3D12TransferJob transferJob{};
-        const bool                       bOpened = beginTransferJob( transferJob, D3D12_COMMAND_LIST_TYPE_DIRECT );
+        D3D12TransferQueue::Job transferJob{};
+        const bool              bOpened = _transferQueue.beginJob( *_device.Get(), D3D12_COMMAND_LIST_TYPE_DIRECT, transferJob );
         return RHITextureTransferUtil::runJob(
-            ring, span, _transferSerials, transferJob, bOpened, [&]( D3D12RHIDevice::D3D12TransferJob& job )
+            ring, span, _transferSerials, transferJob, bOpened, [&]( D3D12TransferQueue::Job& job )
         {
             ID3D12GraphicsCommandList* pList = job._list.Get();
 
@@ -587,7 +587,7 @@ namespace sw
             pList->CopyTextureRegion( &destination, desc._x, desc._y, 0, &sourceLocation, nullptr );
 
             recordTemporaryStateTransition( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, false );
-        }, [this]( D3D12RHIDevice::D3D12TransferJob& job )
+        }, [this]( D3D12TransferQueue::Job& job )
         { return submitTransferJob( std::move( job ), "submitTextureRegionUpload" ); }, [&]( uint64 serial )
         {
             recordTextureTransfer( texture, serial );
@@ -598,7 +598,7 @@ namespace sw
     {
         return RHITextureTransferUtil::pollTransfer( _transferSerials, ticket, [this]
         {
-            const bool bDeviceGone = _commandQueue == nullptr || _transferFence == nullptr || pollDeviceRemoved();
+            const bool bDeviceGone = _commandQueue == nullptr || _transferQueue.isReady() == false || pollDeviceRemoved();
             if ( bDeviceGone )
                 reportDeviceLost( "pollTransfer: no queue, fence or device" );
             else
@@ -678,12 +678,12 @@ namespace sw
         footprint.Offset += span.getOffsetBytes(); // 링 안의 실제 위치(구간 시작이 512 의 배수라 BaseOffset 질의와 같은 값이다)
 
         // 구간에는 시리얼을 붙이지 않는다 — 가져가거나 버릴 때까지 결과가 링에 남아야 한다(`runReadbackJob`).
-        D3D12RHIDevice::D3D12TransferJob transferJob{};
-        const bool                       bOpened = beginTransferJob( transferJob, D3D12_COMMAND_LIST_TYPE_DIRECT );
+        D3D12TransferQueue::Job transferJob{};
+        const bool              bOpened = _transferQueue.beginJob( *_device.Get(), D3D12_COMMAND_LIST_TYPE_DIRECT, transferJob );
         if ( bOpened == false )
             SW_LOG_ERROR_ID( "D3D12RHIDevice.SubmitTextureReadbackFailedOpenCopy", "submitTextureReadback: failed to open the copy command list" );
         return RHITextureTransferUtil::runReadbackJob(
-            ring, span, _transferSerials, transferJob, bOpened, [&]( D3D12RHIDevice::D3D12TransferJob& job )
+            ring, span, _transferSerials, transferJob, bOpened, [&]( D3D12TransferQueue::Job& job )
         {
             ID3D12GraphicsCommandList* pList = job._list.Get();
 
@@ -694,7 +694,7 @@ namespace sw
             pList->CopyTextureRegion( &destination, 0, 0, 0, &sourceLocation, nullptr );
 
             recordTemporaryStateTransition( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_SOURCE, false );
-        }, [this]( D3D12RHIDevice::D3D12TransferJob& job )
+        }, [this]( D3D12TransferQueue::Job& job )
         { return submitTransferJob( std::move( job ), "submitTextureReadback" ); }, [&]( uint64 serial )
         {
             // 원본 텍스처도 복사가 끝나기 전에는 해제되지 않게 전송 시리얼에 매단다(destroyTexture 가 해제를 미룬다).
@@ -1039,10 +1039,9 @@ namespace sw
         { deferFreeBindlessIndex( index ); };
         _bindless.releaseOwnedBy( texture, deferFree, deferFree );
 
-        // 전송 중인 텍스처의 해제는 전송이 끝난 뒤로 미룬다(전송 계약 6). 같은 핸들이 다시 쓰이지 않도록 표의 칸도 지운다.
-        outReleased._transferSerial = findTextureTransferSerial( texture );
-        removeTextureTransfer( texture );
-        outReleased._release = RHIReleaseQueue::makeKeepAlive( std::move( owned ) );
+        // 전송 중인 텍스처의 해제는 전송이 끝난 뒤로 미룬다(전송 계약 6).
+        outReleased._transferSerial = taken._transferSerials._lastSerial.load();
+        outReleased._release        = RHIReleaseQueue::makeKeepAlive( std::move( owned ) );
         // 델리게이트 이동은 관리 함수(`Delegate::lambdaManager` Move)가 대상 칸을 새로 가리키게 한다. 분석기는 함수 포인터 너머를 따라가지 않아 임시 칸을 가리킨다고 본다.
         // NOLINTNEXTLINE(clang-analyzer-core.StackAddressEscape)
         return true;
@@ -1082,7 +1081,7 @@ namespace sw
         if ( pRecord == nullptr )
             return false;
         outInfo                       = pRecord->_offscreen._info;
-        outInfo._bFirstUploadComplete = isTextureFirstUploadComplete( texture ) ? SW_TRUE : SW_FALSE;
+        outInfo._bFirstUploadComplete = _transferSerials.isFirstUploadComplete( pRecord->_transferSerials ) ? SW_TRUE : SW_FALSE;
         return true;
     }
 
