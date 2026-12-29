@@ -11,9 +11,9 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Rendering/Graphics/Core/RetireList.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFrameCompletion.h"
-#include "Engine/Rendering/Graphics/RHI/Resource/RetireList.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -12,7 +12,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
-#include "Engine/Rendering/Graphics/RHI/Resource/SpanAllocator.h"
+#include "Engine/Rendering/Graphics/Core/SpanAllocator.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHIStagingBudget.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

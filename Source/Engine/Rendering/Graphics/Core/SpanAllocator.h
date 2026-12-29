@@ -24,7 +24,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Rendering/Graphics/RHI/Resource/RetireList.h"
+#include "Engine/Rendering/Graphics/Core/RetireList.h"
 
 namespace sw
 {

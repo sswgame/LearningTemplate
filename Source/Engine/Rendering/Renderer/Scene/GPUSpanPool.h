@@ -30,7 +30,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Rendering/Graphics/RHI/Resource/SpanAllocator.h"
+#include "Engine/Rendering/Graphics/Core/SpanAllocator.h"
 
 namespace sw
 {

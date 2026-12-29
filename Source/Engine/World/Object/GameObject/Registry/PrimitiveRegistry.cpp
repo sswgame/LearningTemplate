@@ -6,7 +6,6 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Rendering/Graphics/RHI/Resource/SpanAllocator.h"
 #include "Engine/World/Object/Component/SceneTransformStorageSubsystem.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveComponent.h"
 
@@ -290,8 +289,6 @@ namespace sw
         return ( pArrWord[slot >> 6].fetch_and( ~bit, std::memory_order_acq_rel ) & bit ) != 0u;
     }
 
-    PrimitiveRegistry::PrimitiveRegistry() = default;
-
     PrimitiveRegistry::~PrimitiveRegistry()
     {
         for ( const BatchSlot& batch : _listInstanceBatch )
@@ -340,14 +337,12 @@ namespace sw
         if ( count == 0 )
             return entryTotal;
         // 지운 배치의 자리를 다시 쓴다(언리얼 GPUScene 의 `FSpanAllocator`). 맞는 구간이 없으면 끝을 늘린다(다른 칸은 그대로다).
-        if ( _pEntrySpan == nullptr )
-            _pEntrySpan = make_unique<SpanAllocator>();
-        uint32 start = _pEntrySpan->allocate( count );
+        uint32 start = _entrySpan.allocate( count );
         if ( start == SpanAllocator::kInvalidOffset )
         {
-            _pEntrySpan->grow( entryTotal + count );
-            _listInstanceEntry.resize( _pEntrySpan->getCapacity() );
-            start = _pEntrySpan->allocate( count ); // 늘린 꼬리 구간이 count 이상이라 늘 맞는다
+            _entrySpan.grow( entryTotal + count );
+            _listInstanceEntry.resize( _entrySpan.getCapacity() );
+            start = _entrySpan.allocate( count ); // 늘린 꼬리 구간이 count 이상이라 늘 맞는다
         }
         return start;
     }
@@ -405,8 +400,7 @@ namespace sw
                 markSlotDirty( meshRegion + first + index );
             }
             _liveSlotCount -= count;
-            if ( count > 0 ) // 항목이 있는 배치는 구간을 떼어 받았으니 할당기가 있다
-                _pEntrySpan->free( first, count );
+            _entrySpan.free( first, count );
         }
         // `resize` 는 슬롯의 기본 생성자를 요구한다. 빈 슬롯을 만들 수 없게 기본 생성자를 두지 않아서 뒤를 지운다.
         _listInstanceBatch.erase( _listInstanceBatch.begin() + static_cast<ptrdiff_t>( keepCount ), _listInstanceBatch.end() );
