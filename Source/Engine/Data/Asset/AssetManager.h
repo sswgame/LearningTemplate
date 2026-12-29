@@ -46,6 +46,7 @@ namespace sw
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Asset", MemoryTag::Asset );
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 머티리얼 파라미터처럼 캐시에 든 에셋의 그리기 값이다
         /** @brief 빈 매니저로 만듭니다. initialize() 전에 바인딩해도 됩니다. 팩은 @p fileSource 로 연다(이 매니저보다 오래 산다). */
         explicit AssetManager( const IContentFileSource& fileSource );
         explicit AssetManager( const IContentFileSource&& fileSource ) = delete; // 빌려 든다 — 임시 객체는 만든 줄에서 사라진다
@@ -64,10 +65,12 @@ namespace sw
         void                    shutdownSubsystem() override { shutdown(); }
         span<const utf8* const> getSubsystemDependencies() const override;
         /**
-         * @brief 캐시마다 런타임에 바꾼 값을 파일 값으로 되돌리고 되돌린 수를 돌려줍니다(`AssetCacheBase::resetGameInstanceValues`).
-         * @details 게임 인스턴스가 끝날 때 게임 인스턴스 수명의 짝 서브시스템이 부른다. 이 서브시스템은 프로세스 수명이라 경계 함수를 재정의할 수 없다(`kSubsystemLifetimeMatches`).
+         * @brief 게임 인스턴스가 끝나면 놓인 에셋을 비우고, 캐시마다 런타임에 바꾼 값(머티리얼 파라미터 컬렉션)을 파일 값으로 되돌립니다(`AssetCacheBase::resetGameInstanceValues`).
+         * @details 캐시 객체는 다음 인스턴스도 그대로 받으므로 앞 인스턴스가 쓴 값이 새면 결과가 앞 실행에 매인다. 언리얼은 런타임 값을 월드마다 따로 든다(`UMaterialParameterCollectionInstance`).
          */
-        size_t resetGameInstanceValues();
+        void resetGameInstanceState( GameInstanceBoundary boundary ) override;
+        /** @brief 되돌리기가 든 값을 모두 파일 값으로 맞춰 경계 뒤에 남는 것이 없습니다. */
+        const utf8* findGameInstanceStateName() const override { return nullptr; }
 
         /** @brief 스트리밍 큐의 완료 기록을 비웁니다(씬을 내린 뒤). 놓인 에셋은 `collectUnusedAssets` 가 거둡니다. */
         void clearStreamingCompletionRecord();

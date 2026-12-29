@@ -75,7 +75,7 @@ namespace sw
         bool isDisplayOutputFallenBackToSDR() const { return _displayRequest._colorSpace != RHIColorSpace::SRGBNonLinear && _appliedDisplayOutput._colorSpace == RHIColorSpace::SRGBNonLinear; }
 
         /**
-         * @brief 게임 인스턴스가 끝나면(`Ended`) 렌더러 쪽 프로세스 수명 상태 가운데 앞 인스턴스의 것을 비웁니다(게임 인스턴스 수명의 짝 서브시스템이 넘긴다 — 언리얼 PIE 종료의 월드 정리 자리).
+         * @brief 게임 인스턴스가 끝나면(`Ended`) 렌더러 쪽 프로세스 수명 상태 가운데 앞 인스턴스의 것을 비웁니다(`EngineRendererSubsystem` 이 경계에서 부른다 — 언리얼 PIE 종료의 월드 정리 자리).
          * @details 감시 값이 읽는 누적 카운터(장치 다시 만들기 · 백엔드 교체 실패 · 렌더러의 누적 수)를 0 으로 돌린다. 새 인스턴스가 개발 지연 장치(`RenderDiagnosticsPolicy::_psoVariantDelayFrames`)를 켰으면
          *          머티리얼 변형 PSO 도 놓는다. 장치는 변형이 아직 없는 첫 실행을 흉내 내는데, 앞 인스턴스가 만든 변형이 남으면 대신 그리기가 일어나지 않는다.
          *          장치를 끈 실행(배포는 늘 끔)은 PSO 를 남긴다. 언리얼 PIE 도 PSO 캐시를 비우지 않는다.
@@ -149,12 +149,15 @@ namespace sw
     {
     public:
         SW_SUBSYSTEM_NAME( "EngineRenderer", MemoryTag::RenderCPU );
-        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
+        static constexpr SubsystemHostMask        kSubsystemHost   = EngineSubsystemHost::kClient;             ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 감시 값의 누적 카운터와 변형 PSO 다
 
         /** @brief 인자는 `EngineRenderer` 의 것입니다. */
         EngineRendererSubsystem( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem );
 
         SubsystemHostMask getSubsystemHost() const override;
+        void              resetGameInstanceState( GameInstanceBoundary boundary ) override { _renderer.resetGameInstanceState( boundary ); }
+        const utf8*       findGameInstanceStateName() const override { return _renderer.findGameInstanceStateName(); }
 
         /** @brief 공개할 엔진 렌더러입니다. */
         EngineRenderer& getEngineRenderer() { return _renderer; }

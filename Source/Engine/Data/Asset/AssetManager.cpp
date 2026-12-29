@@ -10,7 +10,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/IClock.h"
 
@@ -358,8 +357,11 @@ namespace sw
         }
     }
 
-    size_t AssetManager::resetGameInstanceValues()
+    void AssetManager::resetGameInstanceState( const GameInstanceBoundary boundary )
     {
+        if ( boundary != GameInstanceBoundary::Ended )
+            return;
+        (void)collectUnusedAssets( 0 );
         size_t restoredCount = 0;
         for ( AssetCacheBase* pCache : _registeredAssetCache.getItems() )
         {
@@ -367,7 +369,6 @@ namespace sw
         }
         if ( restoredCount > 0 )
             SW_LOG_INFO_ID( "Asset.GameInstanceValuesRestored", "Restored %# runtime-edited asset value(s) to their file values at the end of the game instance", restoredCount );
-        return restoredCount;
     }
 
     uint32 AssetManager::reloadChangedPaths( const vector<string>& listAssetID, vector<string>& outListStale ) const
@@ -667,22 +668,6 @@ namespace sw
     {
         AssetManager& assetManager = scope.emplaceSubsystem<AssetManager>( scope.get<AssetPaths>().getFileSource() );
         (void)scope.exposeMember( assetManager, assetManager.getPackManager() ); // 새 범위 — 겹치지 않는다. 에셋 입구(`AssetIO`)가 서브시스템 칸으로 찾는다
-
-        // 게임 인스턴스가 끝나면 캐시에 든 에셋의 런타임 값(머티리얼 파라미터 컬렉션)을 파일 값으로 되돌리는 짝이다. 캐시 객체는 다음 인스턴스도 그대로 받으므로
-        // 앞 인스턴스가 쓴 값이 새면 결과가 앞 실행에 매인다. 언리얼은 런타임 값을 월드마다 따로 든다(`UMaterialParameterCollectionInstance`).
-        // 되돌리기는 든 값을 모두 파일 값으로 맞추므로 경계 뒤에 남는 것이 없다(남은 상태 이름은 비워 둔다).
-        static constexpr const utf8* kArrDependency[] = { AssetManager::kSubsystemName };
-        AssetManager* const          pAssetManager    = &assetManager;
-        (void)scope.getScope().add( make_unique<DelegateGameInstanceSubsystem>( "AssetGameInstance", kArrDependency, SubsystemHostMask::All,
-                                                                                SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::ResetDelegate, [pAssetManager]( GameInstanceBoundary boundary )
-        {
-            if ( boundary == GameInstanceBoundary::Ended )
-            {
-                (void)pAssetManager->collectUnusedAssets( 0 );
-                (void)pAssetManager->resetGameInstanceValues();
-            }
-        } ),
-                                                                                nullptr ) );
     } );
 
     // 위 공장이 건 팩 매니저의 서브시스템 칸(아래 층 · 아무 스레드의 에셋 입구가 읽는다). 비어 있을 수 있다 — 엔진 없이 도는 도구 · 쿠커 · 테스트는 팩이 없고

@@ -9,8 +9,8 @@
  *          | `SW_ENGINE_SUBSYSTEM_SLOT( Type )` | 범위에 걸린 `Type`(공장이 만든 것 · 값 묶음 · 안의 객체)을 서브시스템 칸에 묶는다 |
  *          - 필수 여부 · const · 게임 모듈 노출은 타입 헤더의 칸 선언(`SW_SUBSYSTEM_SLOT`, `Core/Subsystem/SubsystemSlot.h`)이 말한다 — 부르는 TU 가 컴파일 때 알아야 한다.
  *            `GameVisible` 이면 게임 모듈(SWGame)의 범위에도 건다(`engine::EngineScopeUtil::linkModuleSubsystems`), `HostOnly` 면 호스트 · 에디터 전용.
- *          - 수명도 형식이 말한다. 키 선언 `kSimulationState`(`SubsystemSimulationState`)가 있으면 `GameInstance` 라 두 함수를 재정의해야 하고, 없으면 `Process` 다
- *            (`kSubsystemLifetimeConsistent` — 어긋나면 등록 줄이 컴파일되지 않는다).
+ *          - 게임 인스턴스와 함께 비울 상태가 있는지도 형식이 말한다. 경계 함수 둘(`resetGameInstanceState` · `findGameInstanceStateName`)과 키 선언 `kSimulationState` 를 함께 둔다
+ *            (`kGameInstanceStateConsistent` — 하나라도 빠지면 등록 줄이 컴파일되지 않는다).
  *          - 단계: `Shared`(초기화 · 종료할 것이 없고 수명만 있는 공용 서브시스템 — 엔진 범위의 어느 것보다 먼저 서고 나중에 사라진다) · `Startup`(기동 단계).
  *          - 의존은 한 번만 적는다. 공장이 다른 서브시스템을 받으면(`scope.get<T>()`) 그 자리에서 T 의 공장을 먼저 돌리고, 받은 서브시스템에 수명으로 기댄다고
  *            범위에 적는다(`SubsystemCollection::addDependency` — 먼저 서고 늦게 내린다). 언리얼 `Collection.InitializeDependency<T>()` 와 같은 자리다.
@@ -202,7 +202,7 @@ namespace sw
                 requireDependency( Hash::computeTypeKey<std::remove_const_t<T>>(), Hash::computeTypeKey<T>(), SW_FUNCTION_SIGNATURE );
                 return ISubsystemLocator::getSubsystemFrom<T>( &_scope );
             }
-            /** @brief 만든 객체가 기동 뒤에 쓰려고 들고 가는 범위이고, 짝 서브시스템(`DelegateSubsystem`)을 `add` 로 넣는 자리입니다. 공장 안의 받기에는 `get` 을 쓴다. */
+            /** @brief 만든 객체가 기동 뒤에 쓰려고 들고 가는 범위이고, 몸통이 함수 하나인 짝을 `addStep` 으로 넣는 자리입니다. 공장 안의 받기에는 `get` 을 쓴다. */
             SubsystemCollection& getScope() { return _scope; }
 
         private:
@@ -352,14 +352,14 @@ namespace sw
 
 /**
  * @brief 서브시스템을 만드는 법을 목록에 답니다. @p Function 은 `void( ScopedEngineSubsystemFactory&, EngineSubsystemFactoryContext& )` 이거나 `engine::kDefaultSubsystemFactory` 다.
- *        수명은 형식에서 읽는다(`kSubsystemLifetimeConsistent`). 서는 호스트도 형식에서 읽는다(`kSubsystemHost`, 없으면 어디서나) — 공장은 호스트를 보고 거르지 않는다.
+ *        서는 호스트는 형식에서 읽는다(`kSubsystemHost`, 없으면 어디서나) — 공장은 호스트를 보고 거르지 않는다.
  * @code
  *     SW_ENGINE_SUBSYSTEM( SceneRHISubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& build ) { ... } );
  *     SW_ENGINE_SUBSYSTEM( QuitRequestSubsystem, Shared, engine::kDefaultSubsystemFactory );
  * @endcode
  */
 #define SW_ENGINE_SUBSYSTEM( Type, stage, Function )                                                                                                                                    \
-    static_assert( ::sw::kSubsystemLifetimeConsistent<Type>,                                                                                                                            \
+    static_assert( ::sw::kGameInstanceStateConsistent<Type>,                                                                                                                            \
                    #Type ": a subsystem with kSimulationState overrides resetGameInstanceState and findGameInstanceStateName, a subsystem without it overrides none of them" );         \
     static const ::sw::engine::EngineSubsystemRegistration s_engineSubsystemRegistration_##Type                                                                                         \
     {                                                                                                                                                                                   \

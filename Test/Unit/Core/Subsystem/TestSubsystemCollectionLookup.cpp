@@ -52,7 +52,7 @@ namespace
         bool* _pDestroyed;
     };
 
-    /** @brief 게임 인스턴스 수명의 상태를 든 서브시스템입니다 — 두 함수를 재정의한다. */
+    /** @brief 게임 인스턴스와 함께 비울 상태를 든 서브시스템입니다. 두 함수를 재정의한다. */
     class ScopeInstanceSubsystem final : public Subsystem
     {
     public:
@@ -69,7 +69,7 @@ namespace
         const utf8* findGameInstanceStateName() const override { return _queuedCount == 0 ? nullptr : "queued items"; }
     };
 
-    /** @brief 하나만 재정의한 서브시스템입니다 — 어느 수명으로도 등록할 수 없다. */
+    /** @brief 하나만 재정의한 서브시스템입니다. 등록할 수 없다. */
     class ScopeHalfInstanceSubsystem final : public Subsystem
     {
     public:
@@ -77,7 +77,7 @@ namespace
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override { (void)boundary; }
     };
 
-    /** @brief 두 함수는 재정의했지만 키 선언(`kSimulationState`)을 빠뜨린 서브시스템입니다. 게임 인스턴스 수명으로 등록할 수 없다. */
+    /** @brief 두 함수는 재정의했지만 키 선언(`kSimulationState`)을 빠뜨린 서브시스템입니다. 등록할 수 없다. */
     class ScopeUndeclaredInstanceSubsystem final : public Subsystem
     {
     public:
@@ -106,21 +106,13 @@ namespace
         SW_SUBSYSTEM_NAME( "ScopeDeclaredDerived", MemoryTag::EngineMisc );
     };
 
-    // 등록 줄의 수명 검사(`SW_ENGINE_SUBSYSTEM` · `SW_MODULE_SUBSYSTEM` 의 static_assert)가 보는 판정이다. 등록 줄은 수명을 적지 않고 형식의 키 선언에서 읽는다.
-    static_assert( kSubsystemLifetimeConsistent<ScopeTestSubsystem> );
-    static_assert( kSubsystemLifetimeConsistent<ScopeInstanceSubsystem> );
-    static_assert( kSubsystemLifetimeConsistent<IScopePart> );
-    static_assert( kSubsystemLifetimeConsistent<ScopeHalfInstanceSubsystem> == false );       // 함수 하나만 재정의했다
-    static_assert( kSubsystemLifetimeConsistent<ScopeUndeclaredInstanceSubsystem> == false ); // 재정의했지만 키 선언이 없다
-    static_assert( kSubsystemLifetimeMatches<ScopeTestSubsystem, SubsystemLifetime::Process> );
-    static_assert( kSubsystemLifetimeMatches<ScopeTestSubsystem, SubsystemLifetime::GameInstance> == false );
-    static_assert( kSubsystemLifetimeMatches<ScopeInstanceSubsystem, SubsystemLifetime::GameInstance> );
-    static_assert( kSubsystemLifetimeMatches<ScopeInstanceSubsystem, SubsystemLifetime::Process> == false );
-    static_assert( kSubsystemLifetimeMatches<ScopeHalfInstanceSubsystem, SubsystemLifetime::GameInstance> == false );
-    static_assert( kSubsystemLifetimeMatches<ScopeHalfInstanceSubsystem, SubsystemLifetime::Process> == false );
-    static_assert( kSubsystemLifetimeMatches<IScopePart, SubsystemLifetime::Process> ); // 서브시스템이 아닌 창구
-    // 게임 인스턴스 수명은 키 선언까지 있어야 한다. 선언이 있으면 프로세스 수명이 될 수 없다.
-    static_assert( kSubsystemLifetimeMatches<ScopeUndeclaredInstanceSubsystem, SubsystemLifetime::GameInstance> == false );
+    // 등록 줄(`SW_ENGINE_SUBSYSTEM` · `SW_MODULE_SUBSYSTEM`)의 static_assert 가 보는 판정이다.
+    static_assert( kGameInstanceStateConsistent<ScopeTestSubsystem> );
+    static_assert( kGameInstanceStateConsistent<ScopeInstanceSubsystem> );
+    static_assert( kGameInstanceStateConsistent<IScopePart> );                                // 서브시스템이 아닌 창구
+    static_assert( kGameInstanceStateConsistent<ScopeHalfInstanceSubsystem> == false );       // 함수 하나만 재정의했다
+    static_assert( kGameInstanceStateConsistent<ScopeUndeclaredInstanceSubsystem> == false ); // 재정의했지만 키 선언이 없다
+    static_assert( kGameInstanceStateConsistent<ScopeDeclaredDerivedSubsystem> == false );    // 키 선언만 있고 재정의하지 않았다
     static_assert( kSubsystemSimulationStateDeclared<ScopeInstanceSubsystem> );
     // 컬렉션(`SubsystemCollection::add`)이 거절하는 판정이다. 기반의 표지만 물려받은 파생은 빠진 것이다.
     static_assert( kSubsystemSimulationStateMissing<ScopeUndeclaredDerivedSubsystem> );

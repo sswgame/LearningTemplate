@@ -21,6 +21,43 @@ namespace sw
             SubsystemInitializeFrame* _pOuter;      ///< 바깥 프레임(없으면 nullptr)
         };
 
+        /** @brief 이름 · 의존 · 몸통 함수로 서는 단계입니다(`SubsystemCollection::addStep`). */
+        class StepSubsystem final : public Subsystem
+        {
+        public:
+            static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc; ///< 단계 객체 자체의 용도다. 시작이 할당하는 용도는 `addStep` 이 인스턴스에 붙인다
+
+            StepSubsystem( const utf8* pName, span<const utf8* const> listDependency, Delegate<bool()> onStart, Delegate<void()> onStop, span<const utf8* const> listDependent )
+                : _pName{ pName }
+                , _listDependency{ listDependency }
+                , _listDependent{ listDependent }
+                , _onStart{ std::move( onStart ) }
+                , _onStop{ std::move( onStop ) }
+            {
+            }
+
+            SubsystemInitResult initializeSubsystem() override
+            {
+                const bool bStarted = _onStart.isBound() == false || _onStart();
+                return bStarted ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
+            }
+            void shutdownSubsystem() override
+            {
+                if ( _onStop.isBound() )
+                    _onStop();
+            }
+            const utf8*             getSubsystemName() const override { return _pName; }
+            span<const utf8* const> getSubsystemDependencies() const override { return _listDependency; }
+            span<const utf8* const> getSubsystemDependents() const override { return _listDependent; }
+
+        private:
+            const utf8*             _pName;
+            span<const utf8* const> _listDependency;
+            span<const utf8* const> _listDependent;
+            Delegate<bool()>        _onStart;
+            Delegate<void()>        _onStop;
+        };
+
         /** @brief 이 스레드에서 초기화 중인 서브시스템(가장 안쪽)입니다. `initializeAt` 만 걸고 푼다. */
         thread_local SubsystemInitializeFrame* t_pInitializeFrame = nullptr;
 
@@ -95,6 +132,15 @@ namespace sw
     {
         _listOwned.push_back( owned );
         _bSorted = SW_FALSE;
+    }
+
+    Subsystem& SubsystemCollection::addStep( const utf8* pName, MemoryTag memoryTag, span<const utf8* const> listDependency, Delegate<bool()> onStart, Delegate<void()> onStop,
+                                             span<const utf8* const> listDependent )
+    {
+        const ScopedMemoryTag memoryScope{ StepSubsystem::kSubsystemMemoryTag };
+        Subsystem&            step = add( make_unique<StepSubsystem>( pName, listDependency, std::move( onStart ), std::move( onStop ), listDependent ) );
+        step._memoryTag            = memoryTag;
+        return step;
     }
 
     void SubsystemCollection::addDependency( const Subsystem& dependent, const Subsystem& dependency )

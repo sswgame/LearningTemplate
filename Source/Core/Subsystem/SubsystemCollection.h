@@ -25,6 +25,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
@@ -225,6 +226,16 @@ namespace sw
             addInternal( OwnedSubsystem{ subsystem.release(), &destroyAs<TSubsystem> } );
             return added;
         }
+
+        /**
+         * @brief 이름 · 의존 · 몸통 함수로 서는 단계를 목록에 더합니다. 몸통이 함수 하나를 부르는 일뿐이면 `Subsystem` 파생 형식을 만들지 않고 이것을 쓴다.
+         * @details 다른 서브시스템과 같은 의존 순서로 시작하고 역순으로 정지한다. 형식이 없어 형식으로 찾지 못하고, 다른 선언은 이름으로 기댄다. 언리얼은 이런 단계도 `USubsystem` 파생으로 둔다.
+         * @param pName 프로그램 내내 사는 글 @param memoryTag 시작이 할당하는 용도 @param listDependency 먼저 서야 하는 이름. 프로세스 수명 배열
+         * @param onStart false 를 돌려주면 기동이 멈춘다. 비워 둘 수 있다 @param onStop 모든 멈춤(`stopSubsystem`) 뒤에 불린다. 비워 둘 수 있다
+         * @param listDependent 이것 뒤에 서야 하는 이름(역방향 의존, `Subsystem::getSubsystemDependents`). 프로세스 수명 배열
+         */
+        Subsystem& addStep( const utf8* pName, MemoryTag memoryTag, span<const utf8* const> listDependency, Delegate<bool()> onStart, Delegate<void()> onStop,
+                            span<const utf8* const> listDependent = {} );
 
         /**
          * @brief 이미 걸린 객체 @p object 를 인터페이스 @p TInterface 로도 찾게 합니다(예: `EditorPanelCollectionSubsystem` 를 `IEditorPanelSubsystem` 로).
@@ -512,12 +523,11 @@ namespace sw
             default_delete<TSubsystem>{}( static_cast<TSubsystem*>( pSubsystem ) );
         }
 
-        /** @brief 용도는 형식이 안다(`Subsystem::getSubsystemMemoryTag`). 한 형식이 여러 용도를 맡는 인스턴스(`DelegateSubsystem`)는 만들 때 정한 값을 둔다. */
+        /** @brief 용도는 형식이 안다(`Subsystem::getSubsystemMemoryTag`). */
         template <class TSubsystem>
         static void markMemoryTag( TSubsystem& subsystem )
         {
-            if ( static_cast<Subsystem&>( subsystem )._memoryTag == MemoryTag::Unknown )
-                static_cast<Subsystem&>( subsystem )._memoryTag = TSubsystem::kSubsystemMemoryTag;
+            static_cast<Subsystem&>( subsystem )._memoryTag = TSubsystem::kSubsystemMemoryTag;
         }
 
         void addInternal( const OwnedSubsystem& owned );

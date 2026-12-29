@@ -14,7 +14,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
@@ -487,7 +486,7 @@ namespace sw
     {
         (void)scope.emplaceSubsystem<FrameProfilerSubsystem>();
         static constexpr const utf8* kArrDependency[] = { FrameProfilerSubsystem::kSubsystemName };
-        (void)scope.getScope().add( make_unique<DelegateSubsystem>( "ProfilerBackend", MemoryTag::EngineMisc, kArrDependency, nullptr, SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, []()
-        { ProfilerBackend::shutdown(); } ) ) );
+        (void)scope.getScope().addStep( "ProfilerBackend", MemoryTag::EngineMisc, kArrDependency, nullptr, []()
+        { ProfilerBackend::shutdown(); } );
     } );
 } // namespace sw

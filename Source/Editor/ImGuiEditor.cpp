@@ -5,12 +5,12 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Diagnostics/ShutdownPhaseLog.h"
 #include "Core/Diagnostics/SubsystemTimingReport.h"
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Editor/Base/Commands/Play/EditorPlayCommands.h"
@@ -463,25 +463,23 @@ namespace sw::editor
     bool ImGuiEditor::startStages()
     {
         // 단계마다 먼저 서야 하는 단계를 적는다. 목록이 그 순서로 초기화하고, 실패하면 초기화한 단계만 역순으로 종료한다.
-        // 단계는 셸 함수 짝 하나씩이라 `DelegateSubsystem` 이고, 단계가 만드는 것(ImGui 컨텍스트 · 에디터 데이터)은 에디터 용도로 센다.
+        // 단계가 만드는 것(ImGui 컨텍스트 · 에디터 데이터)은 에디터 용도로 센다.
         using Internal = ImGuiEditorInternal;
-        using Start    = DelegateSubsystem::StartDelegate;
-        using Stop     = DelegateSubsystem::StopDelegate;
-        const span<const utf8* const> listNone{};
-        _startup.add( make_unique<DelegateSubsystem>( Internal::kEditorDataStage, MemoryTag::Editor, listNone, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeEditorData, this ),
-                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownEditorData, this ) ) );
-        _startup.add( make_unique<DelegateSubsystem>( Internal::kImGuiContextStage, MemoryTag::Editor, Internal::kArrImGuiContextDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeImGuiContext, this ),
-                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownImGuiContext, this ) ) );
-        _startup.add( make_unique<DelegateSubsystem>( Internal::kPlatformBackendStage, MemoryTag::Editor, Internal::kArrPlatformBackendDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializePlatformBackend, this ),
-                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownPlatformBackend, this ) ) );
-        _startup.add( make_unique<DelegateSubsystem>( Internal::kRendererBackendStage, MemoryTag::Editor, Internal::kArrRendererBackendDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeRendererBackend, this ),
-                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownRendererBackend, this ) ) );
-        _startup.add( make_unique<DelegateSubsystem>( Internal::kEditorScopeStage, MemoryTag::Editor, Internal::kArrEditorScopeDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeEditorScope, this ),
-                                                      SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownEditorScope, this ) ) );
+        using Start    = Delegate<bool()>;
+        using Stop     = Delegate<void()>;
+        (void)_startup.addStep( Internal::kEditorDataStage, MemoryTag::Editor, {}, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeEditorData, this ), SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownEditorData, this ) );
+        (void)_startup.addStep( Internal::kImGuiContextStage, MemoryTag::Editor, Internal::kArrImGuiContextDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeImGuiContext, this ),
+                                SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownImGuiContext, this ) );
+        (void)_startup.addStep( Internal::kPlatformBackendStage, MemoryTag::Editor, Internal::kArrPlatformBackendDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializePlatformBackend, this ),
+                                SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownPlatformBackend, this ) );
+        (void)_startup.addStep( Internal::kRendererBackendStage, MemoryTag::Editor, Internal::kArrRendererBackendDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeRendererBackend, this ),
+                                SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownRendererBackend, this ) );
+        (void)_startup.addStep( Internal::kEditorScopeStage, MemoryTag::Editor, Internal::kArrEditorScopeDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeEditorScope, this ),
+                                SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownEditorScope, this ) );
         if ( _pWindow != nullptr )
         {
-            _startup.add( make_unique<DelegateSubsystem>( Internal::kWindowCloseQueryStage, MemoryTag::Editor, Internal::kArrWindowCloseQueryDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeWindowCloseQuery, this ),
-                                                          SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownWindowCloseQuery, this ) ) );
+            (void)_startup.addStep( Internal::kWindowCloseQueryStage, MemoryTag::Editor, Internal::kArrWindowCloseQueryDependency, SW_DELEGATE_METHOD( Start, &ImGuiEditor::initializeWindowCloseQuery, this ),
+                                    SW_DELEGATE_METHOD( Stop, &ImGuiEditor::shutdownWindowCloseQuery, this ) );
         }
         SubsystemTimingReport::enableTiming( _startup, "ImGuiEditor" ); // 종료 단계 줄 — 백엔드 교체 · 리로드의 에디터 몫
         if ( _startup.initializeAll( EngineSubsystemHost::kClient ) == false )

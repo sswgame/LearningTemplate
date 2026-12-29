@@ -16,7 +16,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/Module/IDevToolsModule.h"
@@ -85,13 +84,11 @@ namespace sw
          *          도구 프로그램(부하 봇)은 @p pProgram 으로 제 모듈과 의존을 준다. 그 모듈과 의존만 원본으로 올리고, 내리기는 App · Server 와 같은 씬 뒤 훅이 한다.
          */
         [[nodiscard]] bool loadModuleLibraries( uint8 targetMask, HostType hostType, const ProgramModule* pProgram = nullptr );
-        /** @brief 람다 둘(@p onStart 는 bool 을 돌려준다)로 서는 호스트 서비스(`DelegateSubsystem`) 하나를 더합니다. 세우는 일은 `startHostSubsystems` 가 의존 순서로 한다. */
-        template <typename TStart, typename TStop>
-        void addDelegateHostSubsystem( const utf8* pName, span<const utf8* const> listDependency, TStart&& onStart, TStop&& onStop )
-        {
-            (void)addHostSubsystem<DelegateSubsystem>( pName, DelegateSubsystem::kSubsystemMemoryTag, listDependency, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, std::forward<TStart>( onStart ) ),
-                                                       SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, std::forward<TStop>( onStop ) ) );
-        }
+        /**
+         * @brief 엔진 뒤에 서고 엔진 앞에 내려가는 호스트 서브시스템 묶음입니다. 호스트가 제 서비스를 `addStep` 으로 더하고(몸통이 호스트의 멤버를 쓴다), `startHostSubsystems` 가 의존 순서로 세운다.
+         * @details 엔진이 호스트의 서비스 목록을 열거형 · 분기로 알지 않는다(언리얼 게임 인스턴스 서브시스템 자리).
+         */
+        SubsystemCollection& getHostSubsystems() { return _hostSubsystems; }
         /** @brief 게임 호스트 서브시스템의 이름입니다. 게임 뒤에 서야 하는 호스트 서비스(개발 콘솔)가 의존으로 적는다. */
         static constexpr const utf8* kGameHostSubsystemName = "Game";
         /** @brief 개발 콘솔을 게임 호스트 서브시스템 뒤의 호스트 서비스로 더합니다(`IDevToolsModule::addConsoleHostService`). 개발 계층이 없으면(배포) 아무것도 하지 않는다. */
@@ -143,18 +140,6 @@ namespace sw
          * @return 만들 수 없으면(정적 구성 · 전용 서버의 `-EnableEditor`) nullptr 입니다. 이유는 개발 계층이 남긴다. 기동 실패다.
          */
         [[nodiscard]] unique_ptr<GameHostLoop> makeHostLoop( HostType hostType ) const;
-
-        /**
-         * @brief 호스트 서브시스템 하나를 더합니다(세우지 않는다 — `startHostSubsystems` 가 의존 순서로 세운다).
-         * @details 서비스는 호스트가 자기 폴더에 두는 `Subsystem` 이다. 이름 · 의존은 그 형식의 `kSubsystemName` 상수가 가리키고(철자가 틀리면 컴파일 오류),
-         *          몸통은 호스트의 멤버를 쓴다 — 엔진이 호스트의 서비스 목록을 열거형 · 분기로 알지 않는다(언리얼 게임 인스턴스 서브시스템 자리).
-         */
-        template <class TService, class... TArgs>
-        TService& addHostSubsystem( TArgs&&... args )
-        {
-            const ScopedMemoryTag memoryScope{ TService::kSubsystemMemoryTag };
-            return _hostSubsystems.add( make_unique<TService>( std::forward<TArgs>( args )... ) );
-        }
 
         /** @brief 지금 서 있는 호스트 서브시스템을 선 순서대로 `A > B > C` 로 적습니다(기동 로그 · 테스트). */
         [[nodiscard]] string describeHostSubsystemOrder() const;

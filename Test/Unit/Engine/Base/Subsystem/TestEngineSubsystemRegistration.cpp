@@ -516,7 +516,7 @@ SW_TEST_CASE( EngineRegistrationTest, RunningEngineRejectsASecondEngineBinding )
 
 /**
  * @brief [EngineRegistrationTest] 공장이 목록에만 더한 짝(`add`)도 그 공장의 받기에 기댄다 — 짝이 주인과 함께 받은 것보다 늦게 서고 먼저 내린다
- * @details 주인 공장이 `DelegateSubsystem` 짝을 함께 더하는 꼴(`AssetManager` · `EngineRendererSubsystem`)이다. 간선이 없으면 이름 순(Charlie Echo Foxtrot)이다.
+ * @details 주인 공장이 짝 단계(`addStep`)를 함께 더하는 꼴(`FrameProfilerSubsystem` · `ModuleLoadPhaseSubsystem`)이다. 간선이 없으면 이름 순(Charlie Echo Foxtrot)이다.
  */
 SW_TEST_CASE( EngineRegistrationTest, ListOnlyHelperOfAFactoryDependsOnItsGets )
 {

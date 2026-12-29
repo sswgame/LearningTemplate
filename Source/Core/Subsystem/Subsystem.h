@@ -39,19 +39,10 @@ namespace sw
     };
 
     /**
-     * @brief 서브시스템이 든 상태의 수명입니다. 형식이 정하고 등록 줄(`SW_ENGINE_SUBSYSTEM` · `SW_MODULE_SUBSYSTEM` …)이 형식에서 읽는다(`kSubsystemLifetimeConsistent`).
-     * @details 예전에는 엔진 서브시스템이 모두 프로세스 수명이라 떠 있는 자막 · 알림 · 재생 중인 소리 · 열린 화면이 게임을 다시 시작해도 남았고, 샐 때마다 하나씩 자동화 되돌리기로 등록했다.
-     *          언리얼이 `UEngineSubsystem` 과 `UGameInstanceSubsystem` 을 형식으로 가르는 자리다. 여기서는 객체를 다시 만들지 않고 상태만 비운다 —
-     *          서브시스템을 빌려 든 쪽(칸 · 다른 서브시스템)이 많고, 장치 · 구독처럼 게임을 넘어 남을 것과 한 객체에 있다.
-     *          `GameInstance` 는 `Subsystem` 의 두 함수를 재정의하고 키 선언(`kSimulationState`)을 두어야 하며, `Process` 는 어느 것도 두면 안 된다(`kSubsystemLifetimeConsistent` — 등록 줄에서 컴파일 오류).
+     * @brief 게임 인스턴스의 수명 경계입니다(`Subsystem::resetGameInstanceState`).
+     * @details 서브시스템 객체는 프로세스 · 엔진 범위에 남고, 떠 있는 것(자막 · 재생 중인 소리 · 열린 화면)처럼 게임과 함께 사라질 상태만 여기서 비운다. 칸 · 다른 서브시스템이 객체를 빌려 들고
+     *          장치 · 구독처럼 게임을 넘어 남을 것과 한 객체에 있어 언리얼 `UGameInstanceSubsystem` 처럼 객체를 다시 만들지 않는다.
      */
-    enum class SubsystemLifetime : uint8
-    {
-        Process,      ///< 게임을 다시 시작해도 남는다 — 종류 표 · 캐시 · 장치 · 주인이 스스로 빼는 등록 · 사용자 설정 · 도구 설정
-        GameInstance, ///< 게임 인스턴스와 함께 사라진다 — 떠 있는 것 · 기다리는 것 · 쌓인 기록
-    };
-
-    /** @brief 게임 인스턴스의 수명 경계입니다(`Subsystem::resetGameInstanceState`). */
     enum class GameInstanceBoundary : uint8
     {
         Ended,    ///< 인스턴스가 끝났다(게임 다시 시작 · 타이틀 복귀 · PIE 멈춤) — 떠 있는 것을 비운다
@@ -83,13 +74,13 @@ namespace sw
         Snapshotted,  ///< 다음 틱을 바꾸는 상태를 들고 있어 키에 싣는다(형식이 `writeSimulationState` · `restoreSimulationState` 를 public 멤버로 둔다)
         Derived,      ///< 오브젝트 · 컴포넌트 · 설정에서 다시 짓는 파생(등록 목록 · 색인 · 캐시 · 구독)이라 스냅숏 복원으로 같아진다
         Presentation, ///< 그리기 · 소리 · 화면 · 진단 · 플랫폼 전용이라 다음 틱의 시뮬레이션 상태에 닿지 않는다
-        Process,      ///< 선언하지 않은 프로세스 수명 서브시스템이다. 키에 들 수 없고, 고를 수도 없다(컬렉션이 선언을 붙이기 전의 값)
+        Process,      ///< 선언하지 않은 서브시스템이다(든 상태가 게임을 다시 시작해도 남는다). 키에 들 수 없고, 고를 수도 없다(컬렉션이 선언을 붙이기 전의 값)
     };
 
     /**
      * @class SubsystemSimulationState
      * @brief 리플레이 · 되감기 키에 싣는지의 선언입니다. `snapshotted( 판 )` · `derived()` · `presentation()` 으로 만든다.
-     * @details 씬 서브시스템(`SW_SCENE_SUBSYSTEM`)과 게임 인스턴스 수명 서브시스템(엔진 · 모듈 등록 줄의 `GameInstance`, `GameInstanceSubsystem` 파생)은
+     * @details 씬 서브시스템(`SW_SCENE_SUBSYSTEM`)과 게임 인스턴스의 상태를 든 서브시스템(`resetGameInstanceState` 를 재정의한 것, `GameInstanceSubsystem` 파생)은
      *          형식 상수 `static constexpr SubsystemSimulationState kSimulationState` 로 고르고, 빠뜨리면 컴파일 오류다. 컬렉션이 넣을 때 그 값을 서브시스템에 붙인다.
      */
     class SubsystemSimulationState
@@ -234,8 +225,9 @@ namespace sw
         virtual void shutdownSubsystem() {}
 
         /**
-         * @brief 게임 인스턴스 수명의 상태를 비웁니다(`SubsystemLifetime::GameInstance` 만 재정의한다). 게임 스레드에서 초기화의 역순으로 불립니다.
-         * @details 상태만 비운다 — 구독 · 등록은 건 쪽이 푼다. 타이틀 복귀 · PIE 에서는 게임 인스턴스와 씬이 아직 살아 있으므로, 남이 쥔 핸들은 세대로 무효가 되어야 한다.
+         * @brief 게임 인스턴스와 함께 사라질 상태를 비웁니다. 그런 상태를 든 서브시스템만 재정의하고, 게임 스레드에서 초기화의 역순으로 불립니다.
+         * @details 재정의하면 `findGameInstanceStateName` 과 키 선언(`kSimulationState`)도 둔다. 하나라도 빠지면 등록 줄이 컴파일되지 않는다(`kGameInstanceStateConsistent`).
+         *          상태만 비운다 — 구독 · 등록은 건 쪽이 푼다. 타이틀 복귀 · PIE 에서는 게임 인스턴스와 씬이 아직 살아 있으므로, 남이 쥔 핸들은 세대로 무효가 되어야 한다.
          */
         virtual void resetGameInstanceState( GameInstanceBoundary /*boundary*/ ) {}
         /** @brief 지금 든 게임 인스턴스 상태의 이름입니다(`"queued subtitles"`). 비었으면 nullptr 입니다. `resetGameInstanceState` 가 비우는 것과 같은 것을 본다(개발의 누수 검사가 이름을 댄다). */
@@ -274,20 +266,13 @@ namespace sw
         MemoryTag getSubsystemMemoryTag() const { return _memoryTag; }
         /** @brief 기본은 제 범위에만 보인다. 에디터가 찾는 호스트 서브시스템이 `static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;` 로 가린다. */
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::ScopeOnly;
-        /** @brief 컬렉션이 넣을 때 붙인 형식의 `kSimulationState` 입니다. 선언하지 않은 형식(프로세스 수명)은 `Process` 종류다. 키가 엔진 · 게임 범위를 걸을 때 읽는다. */
+        /** @brief 컬렉션이 넣을 때 붙인 형식의 `kSimulationState` 입니다. 선언하지 않은 형식은 `Process` 종류다. 키가 엔진 · 게임 범위를 걸을 때 읽는다. */
         SubsystemSimulationState getSimulationState() const { return _simulationState; }
 
         /** @brief 두 마스크가 한 비트라도 겹치면 true 입니다(이 호스트에서 도는가). */
         static constexpr bool overlapsHostMask( SubsystemHostMask lhs, SubsystemHostMask rhs )
         {
             return ( static_cast<uint8>( lhs ) & static_cast<uint8>( rhs ) ) != 0;
-        }
-
-    protected:
-        /** @brief 한 형식이 여러 용도를 맡는 서브시스템(`DelegateSubsystem`)이 인스턴스의 할당 용도를 정합니다. 형식 상수 `kSubsystemMemoryTag` 보다 앞선다. */
-        explicit Subsystem( MemoryTag memoryTag )
-            : _memoryTag{ memoryTag }
-        {
         }
 
     private:
@@ -300,7 +285,7 @@ namespace sw
 
 /**
  * @brief 서브시스템 이름 상수 `kSubsystemName`(의존 칸이 가리킨다)과 그것을 돌려주는 `getSubsystemName` 재정의, 할당 용도 `kSubsystemMemoryTag` 를 한 줄로 적습니다. 클래스의 public 구역에 둔다.
- * @details 이름을 상수와 접근자로 두 번 적던 것을 하나로 모은다. 실행 중에 이름을 받는 형식(`DelegateSubsystem`)은 접근자를 손으로 재정의하고 용도 상수를 따로 적는다.
+ * @details 이름을 상수와 접근자로 두 번 적던 것을 하나로 모은다. 실행 중에 이름을 받는 형식(`SubsystemCollection::addStep` 의 단계)은 접근자를 손으로 재정의하고 용도 상수를 따로 적는다.
  * @param Tag 만들기 · 초기화 · 재시작이 할당하는 용도(`MemoryTag::…`)입니다(`Subsystem::getSubsystemMemoryTag`).
  */
 #define SW_SUBSYSTEM_NAME( Name, Tag )                                 \
@@ -394,21 +379,11 @@ namespace sw
         ( std::is_same_v<decltype( &T::findGameInstanceStateName ), decltype( &Subsystem::findGameInstanceStateName )> ? 0u : 1u );
 
     /**
-     * @brief 등록 줄이 고른 수명과 형식이 맞으면 true 입니다. `GameInstance` 는 두 함수를 재정의하고 `kSimulationState` 를 선언한다.
-     *        `Process` 는 하나도 재정의하지 않고 선언도 없으며, 키에 싣지도 않는다(게임을 다시 시작해도 남는 상태는 결정적 시뮬레이션이 읽을 수 없다).
-     */
-    template <typename T, SubsystemLifetime lifetime>
-    inline constexpr bool kSubsystemLifetimeMatches =
-        lifetime == SubsystemLifetime::GameInstance // NOLINT(google-readability-casting, modernize-avoid-c-style-cast): 오탐 — 변수 템플릿 인스턴스에서 열거 형식 인자가 `(SubsystemLifetime)n` 으로 펼쳐진 것을 C 캐스트로 본다
-            ? (kGameInstanceStateOverrideCount<T> == 2u && kSubsystemSimulationStateDeclared<T>)
-            : ( kGameInstanceStateOverrideCount<T> == 0u && kSubsystemSimulationStateDeclared<T> == false && kHasWriteSimulationState<T> == false && kHasRestoreSimulationState<T> == false );
-
-    /**
-     * @brief 형식 @p T 의 수명 선언이 앞뒤가 맞으면 true 입니다. 등록 줄은 수명을 적지 않고 형식에서 읽는다 — 키 선언(`kSimulationState`)이 있으면 `GameInstance`, 없으면 `Process` 다.
-     * @details 등록 줄이 수명을 따로 적으면 형식과 같은 사실을 두 번 적게 된다(언리얼도 `UGameInstanceSubsystem` 처럼 형식이 수명을 정한다).
+     * @brief 형식 @p T 의 게임 인스턴스 상태 선언이 앞뒤가 맞으면 true 입니다. 등록 줄(`SW_ENGINE_SUBSYSTEM` · `SW_MODULE_SUBSYSTEM`)이 static_assert 로 본다.
+     * @details 키 선언(`kSimulationState`)이 있으면 경계 함수 둘을 재정의하고, 없으면 하나도 재정의하지 않고 키에 싣지도 않는다(게임을 다시 시작해도 남는 상태는 결정적 시뮬레이션이 읽을 수 없다).
      */
     template <typename T>
-    inline constexpr bool kSubsystemLifetimeConsistent =
-                              kSubsystemLifetimeMatches < T,
-                          kSubsystemSimulationStateDeclared<T> ? SubsystemLifetime::GameInstance : SubsystemLifetime::Process > ;
+    inline constexpr bool kGameInstanceStateConsistent =
+        kSubsystemSimulationStateDeclared<T> ? kGameInstanceStateOverrideCount<T> == 2u
+                                             : ( kGameInstanceStateOverrideCount<T> == 0u && kHasWriteSimulationState<T> == false && kHasRestoreSimulationState<T> == false );
 } // namespace sw

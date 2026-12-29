@@ -6,7 +6,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -470,15 +469,15 @@ SW_TEST_CASE( SubsystemCollectionTest, InitializeRunsUnderTheSubsystemMemoryTag 
     SW_EXPECT_TRUE( recorder._listInitializeMemoryTag[5] == MemoryTag::Scene );
     SW_EXPECT_TRUE( Memory::getCurrentMemoryTag() == callerTag ); // 구간이 끝나면 부른 쪽의 태그로 돌아온다(선 엔진의 주 스레드는 Unknown 이 아닐 수 있다)
 
-    // 한 형식이 여러 용도를 맡는 짝은 형식 상수가 아니라 만들 때 받은 용도로 시작한다.
+    // 형식이 없는 단계는 더할 때 받은 용도로 시작한다.
     MemoryTag           startTag = MemoryTag::Unknown;
     SubsystemCollection stages;
-    stages.add( sw::make_unique<DelegateSubsystem>( "Stage", MemoryTag::Editor, span<const utf8* const>{}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, [&startTag]()
+    (void)stages.addStep(
+        "Stage", MemoryTag::Editor, {}, [&startTag]()
     {
         startTag = Memory::getCurrentMemoryTag();
         return true;
-    } ),
-                                                    nullptr ) );
+    }, nullptr );
     SW_EXPECT_TRUE( stages.initializeAll( kTestClient ) );
     SW_EXPECT_TRUE( startTag == MemoryTag::Editor );
 }
@@ -565,40 +564,50 @@ SW_TEST_CASE( SubsystemTimingReportTest, DescribeSortsByCostAndDropsSubMilliseco
 }
 
 /**
- * @brief [DelegateGameInstanceSubsystemTest] 게임 인스턴스 경계마다 비우기 함수가 그 경계로 한 번 불리고, 남은 상태의 이름은 찾기 함수의 답이다. 둘 다 비워 둘 수 있다
+ * @brief [SubsystemCollectionTest] 함수로 더한 단계는 적은 의존 · 역방향 의존 순서로 시작하고 역순으로 정지하며, 시작이 false 면 기동이 멈추고 그 단계의 정지는 불리지 않는다
+ * @details 변이: `addStep` 이 의존이나 역방향 의존을 넘기지 않으면 이름 순(Alpha Bravo Charlie)이 되어 진다.
  */
-SW_TEST_CASE( DelegateGameInstanceSubsystemTest, BoundaryReachesTheOwnerFunctions )
+SW_TEST_CASE( SubsystemCollectionTest, StepsStartInDependencyOrderAndStopInReverse )
 {
-    static constexpr const utf8*  kArrDependency[] = { "Owner" };
-    vector<GameInstanceBoundary>  listBoundary;
-    const utf8*                   pRemainingName = "leftover";
-    DelegateGameInstanceSubsystem subsystem(
-        "OwnerInstanceState", kArrDependency, kTestClient,
-        SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::ResetDelegate, [&listBoundary, &pRemainingName]( GameInstanceBoundary boundary )
+    static constexpr const utf8* kArrBravoDependency[]   = { "Charlie" };
+    static constexpr const utf8* kArrCharlieDependent[]  = { "Alpha" };
+    string                       events;
+    bool                         bBravoStarts = true;
+    const auto                   addSteps     = [&events, &bBravoStarts]( SubsystemCollection& collection )
     {
-        listBoundary.push_back( boundary );
-        pRemainingName = nullptr;
-    } ),
-        SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::FindDelegate, [&pRemainingName]()
-    { return pRemainingName; } ) );
-    SW_EXPECT_EQUAL( string( "OwnerInstanceState" ), string( subsystem.getSubsystemName() ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), subsystem.getSubsystemDependencies().size() );
-    SW_EXPECT_EQUAL( string( "Owner" ), string( subsystem.getSubsystemDependencies()[0] ) );
-    SW_EXPECT_TRUE( subsystem.getSubsystemHost() == kTestClient );
-
-    SW_REQUIRE_TRUE( subsystem.findGameInstanceStateName() != nullptr ); // 비우기 전에는 남은 상태를 이름으로 알린다
-    SW_EXPECT_EQUAL( string( "leftover" ), string( subsystem.findGameInstanceStateName() ) );
-    subsystem.resetGameInstanceState( GameInstanceBoundary::Ended );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listBoundary.size() );
-    SW_EXPECT_TRUE( listBoundary[0] == GameInstanceBoundary::Ended );
-    SW_EXPECT_TRUE( subsystem.findGameInstanceStateName() == nullptr );
-    subsystem.resetGameInstanceState( GameInstanceBoundary::Starting );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listBoundary.size() );
-    SW_EXPECT_TRUE( listBoundary[1] == GameInstanceBoundary::Starting );
-
-    DelegateGameInstanceSubsystem unbound( "Unbound", {}, SubsystemHostMask::All, {}, {} );
-    unbound.resetGameInstanceState( GameInstanceBoundary::Ended );
-    SW_EXPECT_TRUE( unbound.findGameInstanceStateName() == nullptr );
+        (void)collection.addStep(
+            "Alpha", MemoryTag::EngineMisc, {}, [&events]()
+        {
+            events += "+A";
+            return true;
+        }, [&events]()
+        { events += "-A"; } );
+        (void)collection.addStep(
+            "Bravo", MemoryTag::EngineMisc, kArrBravoDependency, [&events, &bBravoStarts]()
+        {
+            events += "+B";
+            return bBravoStarts;
+        }, [&events]()
+        { events += "-B"; } );
+        (void)collection.addStep(
+            "Charlie", MemoryTag::EngineMisc, {}, nullptr, [&events]()
+        { events += "-C"; }, kArrCharlieDependent );
+    };
+    {
+        SubsystemCollection collection;
+        addSteps( collection );
+        SW_REQUIRE_TRUE_MSG( collection.initializeAll( kTestClient ), collection.getError() );
+        SW_EXPECT_EQUAL( string( "Charlie" ), string( collection.getSubsystem( collection.getInitializeOrder()[0] ).getSubsystemName() ) );
+        collection.shutdownAll();
+        SW_EXPECT_EQUAL( string( "+A+B-B-A-C" ), events );
+    }
+    events.clear();
+    bBravoStarts = false;
+    SubsystemCollection failing;
+    addSteps( failing );
+    SW_EXPECT_FALSE( failing.initializeAll( kTestClient ) );
+    failing.shutdownAll();
+    SW_EXPECT_EQUAL( string( "+A+B-A-C" ), events );
 }
 
 SW_TEST_FILE_END()
