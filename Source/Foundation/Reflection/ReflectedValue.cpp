@@ -22,6 +22,9 @@
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/ReflectValueOps.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeLookupCache.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 #include <cstddef>
@@ -847,6 +850,9 @@ namespace sw
             const utf8* pName = pEnumInfo->getCStringByValue( raw );
             return pName != nullptr ? string( pName ) : to_string( raw );
         }
+        const TypeInfo* const pType = TypeLookupCache{}.find( _typeName ); // 형식을 실행 중에만 알아 남겨 둘 칸이 없다(`EnumNameCache::findEnumName` 과 같다)
+        if ( pType != nullptr && pType->_pValueOps != nullptr )
+            return pType->_pValueOps->_pToString( _value.getRawPointer() );
         string text = "<";
         text += _typeName.c_str();
         text += ">";

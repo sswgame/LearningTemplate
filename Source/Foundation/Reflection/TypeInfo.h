@@ -122,7 +122,7 @@ namespace sw
 
         /** @brief 두 이름이 같은 타입인지 봅니다(별칭 포함). 둘 다 찾으면 `_typeID` 로, 아니면 정규 이름(`_name`, 없으면 네임스페이스까지 적은 이름, 못 찾으면 그 이름)으로 견준다. */
         bool isSameType( const hashed_string& name, const hashed_string& target ) const;
-        /** @brief 이름이 반사 구조체(내장 값 타입이 아님)면 그 타입입니다. 빈 이름 · 모르는 이름 · 원시 타입은 nullptr 입니다. */
+        /** @brief 이름이 반사 구조체(`TypeInfo::isStruct`)면 그 타입입니다. 빈 이름 · 모르는 이름 · 원시 타입 · 값 형식은 nullptr 입니다. */
         const TypeInfo* findStructType( const hashed_string& name ) const;
 
     private:
@@ -391,13 +391,15 @@ namespace sw
          *        이유만 든 테이블입니다. 코드젠을 거치지 않은 타입(내장 스칼라)은 nullptr 입니다. 모듈 코드를 가리키므로 `clearContent` 가 비웁니다.
          */
         const LayoutSchemaBase* _pLayoutSchema;
-        hashed_string           _name;
-        hashed_string           _fullyQualifiedName;
-        hashed_string           _parentFullyQualifiedName;
-        hashed_string           _moduleName;
-        vector<PropertyInfo>    _listProperty;
-        vector<FunctionInfo>    _listMethod;
-        vector<EventInfo>       _listEvent; ///< 이 타입이 선언한 이벤트다. 기반 타입의 이벤트는 `findEvent` 가 따라 올라가며 찾는다
+        /** @brief `REFLECT( Value )` 형식의 함수 표입니다(`ReflectValueOps.h`). 아니면 nullptr 입니다. 모듈 코드를 가리키므로 `clearContent` 가 비웁니다. */
+        const ReflectValueOps* _pValueOps;
+        hashed_string          _name;
+        hashed_string          _fullyQualifiedName;
+        hashed_string          _parentFullyQualifiedName;
+        hashed_string          _moduleName;
+        vector<PropertyInfo>   _listProperty;
+        vector<FunctionInfo>   _listMethod;
+        vector<EventInfo>      _listEvent; ///< 이 타입이 선언한 이벤트다. 기반 타입의 이벤트는 `findEvent` 가 따라 올라가며 찾는다
         /// @brief `REFLECT( RemovedField = … )` 로 적은 지운 필드 이름입니다. 옛 세이브에는 이 이름의 해시가 남아 있어 새 필드가 그 이름 · 해시를 쓰면 등록이 오류를 남긴다
         ///        (`TypeRegistry::reportFieldNameHashClashes`, 언리얼 CoreRedirects 의 지운 프로퍼티 기록과 같은 자리).
         vector<hashed_string> _listRemovedProperty;
@@ -469,6 +471,8 @@ namespace sw
 
         /** @brief REFLECT 없이 등록된 내장 타입(int32, float32, …)이면 true 입니다. */
         bool isPrimitive() const noexcept { return hasFlag( TypeDescFlag::Primitive ); }
+        /** @brief 칸으로 풀어 싣는 반사 구조체면 true 입니다. 내장 타입과 값 하나로 싣는 형식(`REFLECT( Value )`)은 아닙니다. 구조체인지 묻는 곳은 모두 이것만 봅니다. */
+        bool isStruct() const noexcept { return isPrimitive() == false && _pValueOps == nullptr; }
 
         /**
          * @brief 저작 저장이 쓰는 칸(`PropertyMetadata::isAuthored`)의 상속 포함 배치 해시입니다(`computeDerivedFlags` 가 구한 값). 이름 · 형식(컨테이너면 원소 · 키까지)의 차례가 같으면 같다.

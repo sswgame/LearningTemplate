@@ -11,7 +11,12 @@ namespace sw
 {
     const TypeInfo* ReflectValueTypeInfo::findStructType() const
     {
-        return _pType != nullptr && _pType->isPrimitive() == false ? _pType : nullptr;
+        return _pType != nullptr && _pType->isStruct() ? _pType : nullptr;
+    }
+
+    const ReflectValueOps* ReflectValueTypeInfo::findValueOps() const
+    {
+        return _pType != nullptr ? _pType->_pValueOps : nullptr;
     }
 
     ReflectValueTypeInfo ReflectValueTypeInfo::find( const hashed_string& name, const TypeRegistry& registry )

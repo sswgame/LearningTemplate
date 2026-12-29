@@ -74,7 +74,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 이름 또는 정규 이름으로 TypeInfo를 찾습니다. */
         const TypeInfo* findType( const hashed_string& nameOrFullyQualifiedName ) const;
-        /** @brief 이름이 반사 구조체(내장 값 타입이 아님)면 그 타입입니다(`TypeResolver::findStructType`). 컨테이너 모양처럼 칸의 값 묶음이 없는 곳이 이름으로 찾는다. */
+        /** @brief 이름이 반사 구조체(내장 타입 · 값 형식이 아님)면 그 타입입니다(`TypeResolver::findStructType`). 컨테이너 모양처럼 칸의 값 묶음이 없는 곳이 이름으로 찾는다. */
         const TypeInfo* findStructType( const hashed_string& nameOrFullyQualifiedName ) const;
         /**
          * @brief 타입 테이블이 바뀔 때마다 오르는 세대입니다. 기록해 둔 빈 결과(`TypeLookupCache` 의 미등록, 찾지 못한 부모)를

@@ -233,6 +233,7 @@ namespace sw
         AddComponentFunction    _pAddComponent{ nullptr };
         ReflectValidateFunction _pReadValidate{ nullptr }; ///< `REFLECT( ReadValidate )` — 배포에서도 도는 읽기 검사(스키마 결합형 · 세이브 읽기가 오류면 거절)
         const LayoutSchemaBase* _pLayoutSchema{ nullptr };
+        const ReflectValueOps*  _pValueOps{ nullptr }; ///< `REFLECT( Value )` — 값 하나로 싣는 형식의 함수 표(`ReflectValueOpsOf<T>::kOps`)
         const PropertyDesc*     _pProperty{ nullptr };
         const FunctionDesc*     _pMethod{ nullptr };
         const EventDesc*        _pEvent{ nullptr };
@@ -300,6 +301,12 @@ namespace sw
         {
             TypeDesc copy       = *this;
             copy._pLayoutSchema = pLayoutSchema;
+            return copy;
+        }
+        constexpr TypeDesc withValueOps( const ReflectValueOps* pValueOps ) const
+        {
+            TypeDesc copy   = *this;
+            copy._pValueOps = pValueOps;
             return copy;
         }
         template <size_t N>
