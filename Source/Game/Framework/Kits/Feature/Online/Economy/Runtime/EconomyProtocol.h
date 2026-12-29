@@ -80,13 +80,6 @@ namespace sw
         [[nodiscard]] static constexpr bool isRetryable( EconomyResult result ) { return result == EconomyResult::ReceiptPending; }
     };
 
-    /** @brief 거래소 메시지의 상한입니다. 메시지 형식이 `EconomyProtocol` 보다 먼저 선언돼 따로 둡니다. */
-    struct EconomyListingLimit
-    {
-        static constexpr int32 kMaxListingIDSize = 48; ///< 등록 id 는 판 사람 id 와 멱등 키 128 비트의 16 진이다
-        static constexpr int32 kMaxPageCount     = 100;
-    };
-
     /** @brief 구매 요청입니다. */
     REFLECT()
     struct EconomyPurchaseRequest
@@ -171,7 +164,10 @@ namespace sw
     struct EconomyListingRequest
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = EconomyListingLimit::kMaxListingIDSize )
+
+        static constexpr int32 kMaxListingIDSize = 48; ///< 등록 id 는 판 사람 id 와 멱등 키 128 비트의 16 진이다
+
+        PROPERTY( MaxCount = EconomyListingRequest::kMaxListingIDSize )
         string _listingID{};
     };
 
@@ -180,9 +176,12 @@ namespace sw
     struct EconomyMarketRequest
     {
         REFLECT_BODY();
+
+        static constexpr int32 kMaxPageCount = 100;
+
         PROPERTY( MaxCount = EconomyProtocol::kMaxCursorSize )
         string _cursor{};
-        PROPERTY( Min = 1, Max = EconomyListingLimit::kMaxPageCount )
+        PROPERTY( Min = 1, Max = EconomyMarketRequest::kMaxPageCount )
         int32 _maxCount{ 20 };
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bMineOnly{ SW_FALSE }; ///< 내 등록만(기간이 끝난 것 포함)
@@ -193,7 +192,7 @@ namespace sw
     struct EconomyListingView
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = EconomyListingLimit::kMaxListingIDSize )
+        PROPERTY( MaxCount = EconomyListingRequest::kMaxListingIDSize )
         string _listingID{};
         PROPERTY()
         LedgerAssetID _assetID{};
@@ -340,7 +339,7 @@ namespace sw
     struct EconomyMarketReply
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = EconomyListingLimit::kMaxPageCount )
+        PROPERTY( MaxCount = EconomyMarketRequest::kMaxPageCount )
         vector<EconomyListingView> _listListing{};
         PROPERTY( MaxCount = EconomyProtocol::kMaxCursorSize )
         string _nextCursor{};

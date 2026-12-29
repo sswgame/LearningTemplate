@@ -14,10 +14,7 @@ namespace sw
 {
     namespace
     {
-        struct LayerWeightsAssetInternal
-        {
-            static constexpr size_t kHeaderBytes = 20;
-        };
+        constexpr size_t kLayerWeightsAssetHeaderBytes = 20;
     } // namespace
 
     bool LayerWeightsAsset::isValid() const
@@ -28,10 +25,9 @@ namespace sw
 
     bool LayerWeightsAsset::loadFromMemory( const vector<uint8>& bytes, string_view sourceName )
     {
-        using Internal = LayerWeightsAssetInternal;
         // 지역 값에 읽고 끝에서 칸 셋을 옮긴다. 진 다시 읽기는 쓰던 무게 맵을 남긴다.
         ByteReader reader{ bytes.data(), bytes.size() };
-        if ( kFormat.read( reader, sourceName, Internal::kHeaderBytes ) == false )
+        if ( kFormat.read( reader, sourceName, kLayerWeightsAssetHeaderBytes ) == false )
             return false;
         const uint32 width      = reader.readUint32();
         const uint32 height     = reader.readUint32();
@@ -47,7 +43,7 @@ namespace sw
         if ( reader.readPodList( listByte, weightBytes ) == false || reader.isFullyRead() == false )
         {
             SW_LOG_ERROR_ID( "LayerWeightsAsset.BytesXNeeds", "'%#' has %# bytes - %#x%# needs %#", sourceName, static_cast<uint64>( bytes.size() ), width, height,
-                             static_cast<uint64>( Internal::kHeaderBytes + weightBytes ) );
+                             static_cast<uint64>( kLayerWeightsAssetHeaderBytes + weightBytes ) );
             return false;
         }
         _width  = width;
@@ -70,9 +66,8 @@ namespace sw
 
     void LayerWeightsAsset::saveToMemory( vector<uint8>& outBytes ) const
     {
-        using Internal = LayerWeightsAssetInternal;
         outBytes.clear();
-        outBytes.reserve( Internal::kHeaderBytes + _bytes.size() );
+        outBytes.reserve( kLayerWeightsAssetHeaderBytes + _bytes.size() );
         kFormat.write( outBytes );
         ByteOrderCodec::appendUint32( outBytes, _width );
         ByteOrderCodec::appendUint32( outBytes, _height );

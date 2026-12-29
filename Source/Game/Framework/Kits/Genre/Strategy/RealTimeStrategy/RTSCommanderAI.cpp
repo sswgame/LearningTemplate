@@ -17,10 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct RTSCommanderAIInternal
-        {
-            static constexpr BlackboardKey<float3> kThreatKey{ "Threat" }; ///< 본진 가까이에서 공격받은 자리(지키면 지운다)
-        };
+        constexpr BlackboardKey<float3> kRTSCommanderAIThreatKey{ "Threat" }; ///< 본진 가까이에서 공격받은 자리(지키면 지운다)
     } // namespace
 
     RTSCommanderAI::RTSCommanderAI()
@@ -32,7 +29,7 @@ namespace sw
         , _pWorld{ nullptr }
         , _player{ constant::invalid_index::kInt32 }
     {
-        _blackboard.declare( RTSCommanderAIInternal::kThreatKey );
+        _blackboard.declare( kRTSCommanderAIThreatKey );
     }
 
     void RTSCommanderAI::initialize( RTSSimulation* pWorld, int32 player, const RTSCommanderAIRules& settings, const RTSCommanderUnits& units, const BehaviorTree& tree )
@@ -69,7 +66,7 @@ namespace sw
         const RTSUnit* pDepot = _pWorld->findUnit( findDepot() );
         if ( pDepot != nullptr && float3::getHorizontalDistance( pDepot->_position, event._position ) > _settings._defendRadius )
             return;
-        _blackboard.set( RTSCommanderAIInternal::kThreatKey, event._position );
+        _blackboard.set( kRTSCommanderAIThreatKey, event._position );
     }
 
     void RTSCommanderAI::serializeState( StateIO& io )
@@ -149,14 +146,14 @@ namespace sw
     {
         RTSCommanderAI&        self   = *static_cast<RTSCommanderAI*>( context._pOwner );
         Blackboard&            board  = *context._world.find<BlackboardWriteContextKey>(); // 러너가 틱마다 채운다
-        const optional<float3> threat = board.get( RTSCommanderAIInternal::kThreatKey );
+        const optional<float3> threat = board.get( kRTSCommanderAIThreatKey );
         if ( threat.has_value() == false )
             return ActionResult::Failed; // 위협 자리가 없으면 막을 곳이 없다
         vector<RTSUnitID> listArmy;
         self.collectArmy( listArmy );
         if ( listArmy.empty() == false )
             (void)self._pWorld->issueGroupMove( listArmy, *threat, true );
-        board.clearValue( RTSCommanderAIInternal::kThreatKey );
+        board.clearValue( kRTSCommanderAIThreatKey );
         return ActionResult::Succeeded;
     }
 

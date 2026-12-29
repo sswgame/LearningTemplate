@@ -12,10 +12,7 @@ namespace sw
 {
     namespace
     {
-        struct OutfitAtlasComposerInternal
-        {
-            static constexpr uint32 kChannelCount = 4; ///< RGBA8
-        };
+        constexpr uint32 kOutfitAtlasComposerChannelCount = 4; ///< RGBA8
     } // namespace
 
     expected<void> OutfitAtlasLayout::pack( vector_reference<const OutfitAtlasSource> listSource, uint32 atlasSize, uint32 padding, vector<OutfitAtlasRect>& outListRect )
@@ -114,21 +111,20 @@ namespace sw
 
     void OutfitAtlasComposer::initialize( uint32 atlasSize, vector<uint8>& outListPixel )
     {
-        outListPixel.assign( static_cast<size_t>( atlasSize ) * atlasSize * OutfitAtlasComposerInternal::kChannelCount, 0 );
+        outListPixel.assign( static_cast<size_t>( atlasSize ) * atlasSize * kOutfitAtlasComposerChannelCount, 0 );
     }
 
     expected<void> OutfitAtlasComposer::blit( uint32 atlasSize, const OutfitAtlasRect& rect, uint32 padding, const vector<uint8>& textureRGBA, uint32 textureWidth, uint32 textureHeight,
                                               vector<uint8>& inoutAtlas )
     {
-        using Internal = OutfitAtlasComposerInternal;
         if ( textureWidth != rect._width || textureHeight != rect._height )
         {
             StringBuilder<constant::buffer::kMax256> detail;
             detail.appendFormat( "%#: %#x%# vs %#x%#", rect._part.c_str(), textureWidth, textureHeight, rect._width, rect._height );
             return unexpected( Error{ ErrorType::InvalidArgument, "a part texture differs in size from its atlas slot", detail.view() } );
         }
-        const size_t expectedBytes = static_cast<size_t>( textureWidth ) * textureHeight * Internal::kChannelCount;
-        const size_t atlasBytes    = static_cast<size_t>( atlasSize ) * atlasSize * Internal::kChannelCount;
+        const size_t expectedBytes = static_cast<size_t>( textureWidth ) * textureHeight * kOutfitAtlasComposerChannelCount;
+        const size_t atlasBytes    = static_cast<size_t>( atlasSize ) * atlasSize * kOutfitAtlasComposerChannelCount;
         const bool   bTextureShort = textureRGBA.size() < expectedBytes;
         const bool   bAtlasShort   = inoutAtlas.size() < atlasBytes;
         const bool   bOutside      = rect._x < padding || rect._y < padding || rect._x + rect._width + padding > atlasSize || rect._y + rect._height + padding > atlasSize;
@@ -147,9 +143,9 @@ namespace sw
             for ( int64 atlasX = firstX; atlasX < lastX; ++atlasX )
             {
                 const int64  sourceX = MathUtil::clamp<int64>( atlasX - static_cast<int64>( rect._x ), 0, static_cast<int64>( textureWidth ) - 1 );
-                const size_t from    = ( static_cast<size_t>( sourceY ) * textureWidth + static_cast<size_t>( sourceX ) ) * Internal::kChannelCount;
-                const size_t to      = ( static_cast<size_t>( atlasY ) * atlasSize + static_cast<size_t>( atlasX ) ) * Internal::kChannelCount;
-                for ( uint32 channel = 0; channel < Internal::kChannelCount; ++channel )
+                const size_t from    = ( static_cast<size_t>( sourceY ) * textureWidth + static_cast<size_t>( sourceX ) ) * kOutfitAtlasComposerChannelCount;
+                const size_t to      = ( static_cast<size_t>( atlasY ) * atlasSize + static_cast<size_t>( atlasX ) ) * kOutfitAtlasComposerChannelCount;
+                for ( uint32 channel = 0; channel < kOutfitAtlasComposerChannelCount; ++channel )
                 {
                     inoutAtlas[to + channel] = textureRGBA[from + channel];
                 }

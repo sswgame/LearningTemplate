@@ -24,12 +24,9 @@ namespace sw
 {
     namespace
     {
-        struct MonsterHuntGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "MHGM" };
+        constexpr StateFormatDesc kMonsterHuntGameModeStateFormat{ "MHGM" };
 
-            static constexpr const utf8* kFatigueAllowance = "hunt_fatigue";
-        };
+        constexpr const utf8* kFatigueAllowance = "hunt_fatigue";
     } // namespace
 
     MonsterHuntGameModeComponent::MonsterHuntGameModeComponent( GameObject& owner )
@@ -80,11 +77,11 @@ namespace sw
         const int32 fatigue = _pCatalog->findContract( _contract.key() )->_fatigue;
         if ( fatigue > 0 )
         {
-            const AllowanceDef* const pAllowance = _fatigueRules.findAllowance( hashed_string( MonsterHuntGameModeComponentInternal::kFatigueAllowance ) );
+            const AllowanceDef* const pAllowance = _fatigueRules.findAllowance( hashed_string( kFatigueAllowance ) );
             if ( pAllowance == nullptr || pAllowance->_limit + pAllowance->_restCap < fatigue )
             {
                 SW_LOG_ERROR_ID( "MonsterHunt.FatigueRulesMissing", "Monster hunt game mode: contract '%#' costs %# fatigue but the allowance '%#' is missing or too small - the contract does not open", _contract.c_str(),
-                                 fatigue, MonsterHuntGameModeComponentInternal::kFatigueAllowance );
+                                 fatigue, kFatigueAllowance );
                 return false;
             }
         }
@@ -374,7 +371,7 @@ namespace sw
 
     int32 MonsterHuntGameModeComponent::getFatigueLeft() const
     {
-        return _progress._fatigue.getRemaining( _fatigueRules, hashed_string( MonsterHuntGameModeComponentInternal::kFatigueAllowance ) );
+        return _progress._fatigue.getRemaining( _fatigueRules, hashed_string( kFatigueAllowance ) );
     }
 
     bool MonsterHuntGameModeComponent::pollCanPayFatigue()
@@ -460,7 +457,7 @@ namespace sw
         const int32 cost = _pCatalog->findContract( _contract.key() )->_fatigue;
         if ( cost > 0 )
         {
-            (void)_progress._fatigue.trySpend( _fatigueRules, hashed_string( MonsterHuntGameModeComponentInternal::kFatigueAllowance ), cost ); // 흥정 명령이 남음을 보았다
+            (void)_progress._fatigue.trySpend( _fatigueRules, hashed_string( kFatigueAllowance ), cost ); // 흥정 명령이 남음을 보았다
             saveProgress();
         }
         getSoundQueue().queueEvent( _contractSound );
@@ -846,7 +843,7 @@ namespace sw
 
     void MonsterHuntGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( MonsterHuntGameModeComponentInternal::kStateFormat );
+        io.header( kMonsterHuntGameModeStateFormat );
         if ( io.isOk() == false )
             return;
         // 자리 · 체력 · 단계 · 공격 · 회피 · 괴물 공격 타이머는 상태 칸이다(`GameModeComponent::serializeState`). 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(키트 계약).

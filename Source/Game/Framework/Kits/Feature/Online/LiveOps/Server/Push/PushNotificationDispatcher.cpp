@@ -26,23 +26,14 @@ namespace sw
     namespace
     {
         /** @brief 기기 토큰의 역색인(`liveops_device_owner`) 키 `<제공자>.<토큰 해시 16진>` 입니다. 토큰은 키 규칙 밖 글자를 담을 수 있어 해시로 넣는다. */
-        struct PushDeviceOwnerKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%s.%x";
-        };
+        constexpr utf8 kPushDeviceOwnerKeyLayout[] = "%s.%x";
         /** @brief 기기(`liveops_device`) 키 `<계정 16진>/<제공자>.<토큰 해시 16진>` 입니다. 계정의 기기는 `makeAccountPrefix`(이 모양의 `makePrefix`)로 읽는다. 토큰은 값에 둔다. */
-        struct PushDeviceKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%s.%x";
-        };
+        constexpr utf8 kPushDeviceKeyLayout[] = "%x/%s.%x";
         /** @brief 계정 알림의 서버 전체 도배 창 `liveops/push/<계정 16진>` 입니다(휘발 저장소). 값은 창 안에서 센 수다. */
-        struct PushAccountWindowKeyLayout
-        {
-            static constexpr const utf8* kLayout = "liveops/push/%x";
-        };
-        using PushDeviceOwnerKey   = ServiceKey<PushDeviceOwnerKeyLayout>;
-        using PushDeviceKey        = ServiceKey<PushDeviceKeyLayout>;
-        using PushAccountWindowKey = ServiceKey<PushAccountWindowKeyLayout>;
+        constexpr utf8 kPushAccountWindowKeyLayout[] = "liveops/push/%x";
+        using PushDeviceOwnerKey                     = ServiceKey<kPushDeviceOwnerKeyLayout>;
+        using PushDeviceKey                          = ServiceKey<kPushDeviceKeyLayout>;
+        using PushAccountWindowKey                   = ServiceKey<kPushAccountWindowKeyLayout>;
 
         struct PushNotificationDispatcherInternal
         {

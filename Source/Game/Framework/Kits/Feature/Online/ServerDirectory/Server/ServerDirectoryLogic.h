@@ -101,12 +101,6 @@ namespace sw
         static constexpr uint32 kBusVersion = 0; ///< 의미 버전
     };
 
-    /** @brief 서버 간 버스 주제입니다. 다른 모듈이 값으로 읽으므로 내보내는 클래스 밖에 둡니다. */
-    struct ServerDirectoryBus
-    {
-        static constexpr ServerBusTopic<ServerDirectoryChanged> kChangedTopic{ "sd.changed" }; ///< 점검이나 공지를 바꿨다는 알림이다. 받는 서버가 다시 읽는다
-    };
-
     /**
      * @class ServerDirectoryLogic
      * @brief 서버 디렉터리 로직 서비스입니다.
@@ -115,6 +109,8 @@ namespace sw
     class SW_KIT_SERVER_API ServerDirectoryLogic final : public IServerDirectoryControl
     {
     public:
+        static constexpr ServerBusTopic<ServerDirectoryChanged> kChangedTopic{ "sd.changed" }; ///< 점검이나 공지를 바꿨다는 알림이다. 받는 서버가 다시 읽는다
+
         REFLECT_BODY( DevReflect );
 
         static const ServiceRecordTable<MaintenanceSpan>&     getMaintenanceTable();  ///< "sd_maintenance" 이다
@@ -141,7 +137,7 @@ namespace sw
 
         /** @brief 목록 읽기, 주기적인 다시 읽기, 기간 경계 판정을 합니다. 라우터와 저장소의 완료는 호스트(또는 서버 루프)가 비웁니다. */
         void update( UnixMilliseconds now );
-        /** @brief 다른 서버가 점검이나 공지를 바꿨음을 버스(`ServerDirectoryBus::kChangedTopic`)로 받았을 때 부릅니다. 다음 tick 에 다시 읽습니다. */
+        /** @brief 다른 서버가 점검이나 공지를 바꿨음을 버스(`ServerDirectoryLogic::kChangedTopic`)로 받았을 때 부릅니다. 다음 tick 에 다시 읽습니다. */
         void notifyChanged();
         /** @brief 보이는 상태가 지난번 이후 바뀌었으면 true 입니다. 읽으면 표시를 지웁니다. */
         [[nodiscard]] bool takeStatusChange();

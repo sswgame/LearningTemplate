@@ -18,17 +18,11 @@ namespace sw
     namespace
     {
         /** @brief 우편(`mail_item`) 키 `<받는 계정 16진>/<만든 시각 16진>.<멱등 키 해시 16진>` 입니다. `readSentTimeMs` 가 이 모양에서 시각을 읽는다. */
-        struct ServiceMailItemKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%t.%x";
-        };
+        constexpr utf8 kServiceMailItemKeyLayout[] = "%x/%t.%x";
         /** @brief 보낸 기록(`mail_sent`) 키 `<받는 계정 16진>/<멱등 키>` 입니다. */
-        struct ServiceMailSentKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%s";
-        };
-        using ServiceMailItemKey = ServiceKey<ServiceMailItemKeyLayout>;
-        using ServiceMailSentKey = ServiceKey<ServiceMailSentKeyLayout>;
+        constexpr utf8 kServiceMailSentKeyLayout[] = "%x/%s";
+        using ServiceMailItemKey                   = ServiceKey<kServiceMailItemKeyLayout>;
+        using ServiceMailSentKey                   = ServiceKey<kServiceMailSentKeyLayout>;
 
         struct ServiceMailStoreInternal
         {

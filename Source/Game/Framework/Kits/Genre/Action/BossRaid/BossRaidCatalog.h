@@ -28,22 +28,6 @@
 
 namespace sw
 {
-    /** @brief 전투가 읽는 각인 · 스킬 갈래 능력치의 이름입니다. 그 밖의 이름을 적은 각인은 카탈로그가, 갈래는 판을 열 때 거절한다. */
-    struct BossRaidStat
-    {
-        static constexpr utf8 kDamage[]      = "damage";
-        static constexpr utf8 kStagger[]     = "stagger";
-        static constexpr utf8 kCooldown[]    = "cooldown";
-        static constexpr utf8 kRange[]       = "range";
-        static constexpr utf8 kDestruction[] = "destruction";
-        static constexpr utf8 kCounter[]     = "counter"; ///< 0 보다 크면 반격할 수 있는 스킬이 된다
-        static constexpr utf8 kBack[]        = "back";    ///< 등 뒤 피해 배율. 사람의 값이라 각인만 준다
-        static constexpr utf8 kHealth[]      = "health";  ///< 최대 체력 배율. 사람의 값이라 각인만 준다
-
-        static constexpr const utf8* kArrSkillName[]     = { kDamage, kStagger, kCooldown, kRange, kDestruction, kCounter };
-        static constexpr const utf8* kArrEngravingName[] = { kDamage, kStagger, kCooldown, kRange, kDestruction, kCounter, kBack, kHealth };
-    };
-
     /** @brief 단계 기믹의 종류입니다. 실패하면 전멸합니다. */
     ENUM()
     enum class BossRaidMechanicType : uint8
@@ -113,7 +97,7 @@ namespace sw
         vector<BossRaidSkillDef> _listSkill{};
     };
 
-    /** @brief 각인 하나입니다. `<Stats>` 는 단계 하나의 보정입니다(이름은 `BossRaidStat::kArrEngravingName`). */
+    /** @brief 각인 하나입니다. `<Stats>` 는 단계 하나의 보정입니다(이름은 `BossRaidCatalog::kArrEngravingStatName`). */
     REFLECT()
     struct BossRaidEngravingDef
     {
@@ -255,6 +239,18 @@ namespace sw
         friend class XMLCatalog<BossRaidCatalog>;
 
     public:
+        // 전투가 읽는 각인 · 스킬 갈래 능력치의 이름입니다. 그 밖의 이름을 적은 각인은 카탈로그가, 갈래는 판을 열 때 거절한다.
+        static constexpr utf8        kDamageStat[]           = "damage";
+        static constexpr utf8        kStaggerStat[]          = "stagger";
+        static constexpr utf8        kCooldownStat[]         = "cooldown";
+        static constexpr utf8        kRangeStat[]            = "range";
+        static constexpr utf8        kDestructionStat[]      = "destruction";
+        static constexpr utf8        kCounterStat[]          = "counter"; ///< 0 보다 크면 반격할 수 있는 스킬이 된다
+        static constexpr utf8        kBackStat[]             = "back";    ///< 등 뒤 피해 배율. 사람의 값이라 각인만 준다
+        static constexpr utf8        kHealthStat[]           = "health";  ///< 최대 체력 배율. 사람의 값이라 각인만 준다
+        static constexpr const utf8* kArrSkillStatName[]     = { kDamageStat, kStaggerStat, kCooldownStat, kRangeStat, kDestructionStat, kCounterStat };
+        static constexpr const utf8* kArrEngravingStatName[] = { kDamageStat, kStaggerStat, kCooldownStat, kRangeStat, kDestructionStat, kCounterStat, kBackStat, kHealthStat };
+
         SW_PACK_CATALOG_TYPE( raid );
 
         BossRaidCatalog();

@@ -16,21 +16,18 @@ namespace sw::editor
 {
     namespace
     {
-        struct MoveEditModelInternal
-        {
-            // 원소 이름은 런타임 로더(`MoveCatalog::loadMove` · `FighterCatalog::loadRoot`)가 읽는 철자다.
-            static constexpr const utf8* kFighterRootElement = "FighterCatalog";
-            static constexpr const utf8* kFighterElement     = "Fighter";
-            static constexpr const utf8* kMoveElement        = "Move";
-            static constexpr const utf8* kHitboxElement      = "Hitbox";
-            static constexpr const utf8* kCancelElement      = "Cancel";
-            static constexpr const utf8* kNewMoveID          = "new_move";
+        // 원소 이름은 런타임 로더(`MoveCatalog::loadMove` · `FighterCatalog::loadRoot`)가 읽는 철자다.
+        constexpr const utf8* kFighterRootElement = "FighterCatalog";
+        constexpr const utf8* kFighterElement     = "Fighter";
+        constexpr const utf8* kMoveElement        = "Move";
+        constexpr const utf8* kHitboxElement      = "Hitbox";
+        constexpr const utf8* kCancelElement      = "Cancel";
+        constexpr const utf8* kNewMoveID          = "new_move";
 
-            /** @brief 히트박스가 없는 기술에 처음 더하는 상자입니다(몸 앞 가슴 높이의 한 변 1 인 상자 — 단위는 게임이 정한다). */
-            static constexpr float32 kNewHitboxCenterX = 0.5f;
-            static constexpr float32 kNewHitboxCenterY = 1.0f;
-            static constexpr float32 kNewHitboxSize    = 1.0f;
-        };
+        /** @brief 히트박스가 없는 기술에 처음 더하는 상자입니다(몸 앞 가슴 높이의 한 변 1 인 상자 — 단위는 게임이 정한다). */
+        constexpr float32 kNewHitboxCenterX = 0.5f;
+        constexpr float32 kNewHitboxCenterY = 1.0f;
+        constexpr float32 kNewHitboxSize    = 1.0f;
     } // namespace
 
     MoveEditModel::MoveEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
@@ -51,7 +48,7 @@ namespace sw::editor
     bool MoveEditModel::isFighterDocument() const
     {
         const CatalogXMLText& parsed = getDocument().getParsed();
-        return parsed.isParsed() && StringUtil::equals( parsed.getElement( parsed.getRootIndex() )._name, MoveEditModelInternal::kFighterRootElement, TextCase::IgnoreCase );
+        return parsed.isParsed() && StringUtil::equals( parsed.getElement( parsed.getRootIndex() )._name, kFighterRootElement, TextCase::IgnoreCase );
     }
 
     bool MoveEditModel::loadRuntime( string_view text )
@@ -78,9 +75,8 @@ namespace sw::editor
 
     void MoveEditModel::rebuildMoveRows()
     {
-        using Internal = MoveEditModelInternal;
         vector<int32> listMove;
-        collectChildren( getDocument().getParsed().getRootIndex(), Internal::kMoveElement, listMove );
+        collectChildren( getDocument().getParsed().getRootIndex(), kMoveElement, listMove );
         // 로더는 `<Move>` 를 문서 순서로 모두 넣는다(하나라도 틀리면 카탈로그 전체가 실패한다) — 번호로 짝짓는다. 수가 다르면 짝을 믿을 수 없어 행을 비운다.
         if ( matchRuntimeCount( listMove.size(), _moveCatalog.getCount() ) == false )
             return;
@@ -92,8 +88,8 @@ namespace sw::editor
             row._move  = listMove[index];
             row._pMove = &move;
             row._label = move._id.c_str();
-            collectChildren( row._move, Internal::kHitboxElement, row._listHitbox );
-            collectChildren( row._move, Internal::kCancelElement, row._listCancel );
+            collectChildren( row._move, kHitboxElement, row._listHitbox );
+            collectChildren( row._move, kCancelElement, row._listCancel );
             const bool bMatched = matchRuntimeCount( row._listHitbox.size(), move._listHitbox.size() ) && matchRuntimeCount( row._listCancel.size(), move._listCancel.size() );
             if ( bMatched == false )
             {
@@ -106,19 +102,18 @@ namespace sw::editor
 
     void MoveEditModel::rebuildFighterRows()
     {
-        using Internal               = MoveEditModelInternal;
         const CatalogXMLText& parsed = getDocument().getParsed();
         const string          idName = XMLFields::getFieldAttributeName( &MoveFrameData::_id );
         vector<int32>         listFighter;
         vector<int32>         listMove;
-        collectChildren( parsed.getRootIndex(), Internal::kFighterElement, listFighter );
+        collectChildren( parsed.getRootIndex(), kFighterElement, listFighter );
         for ( const int32 fighterElement : listFighter )
         {
             const string_view fighterID = parsed.getElement( fighterElement ).getAttributeValue( XMLFields::getFieldAttributeName( &FighterDef::_id ) );
             const FighterDef* pFighter  = _pFighterCatalog->find( hashed_string( fighterID ) );
             if ( pFighter == nullptr )
                 continue;
-            collectChildren( fighterElement, Internal::kMoveElement, listMove );
+            collectChildren( fighterElement, kMoveElement, listMove );
             for ( const int32 moveElement : listMove )
             {
                 // 상속이 기술 목록의 순서를 바꾸므로(`_after`) 번호가 아니라 id 로 짝짓는다
@@ -133,8 +128,8 @@ namespace sw::editor
                 row._label = string( fighterID );
                 row._label.append( 1, '/' );
                 row._label.append( moveID );
-                collectChildren( moveElement, Internal::kHitboxElement, row._listHitbox );
-                collectChildren( moveElement, Internal::kCancelElement, row._listCancel );
+                collectChildren( moveElement, kHitboxElement, row._listHitbox );
+                collectChildren( moveElement, kCancelElement, row._listCancel );
                 // 물려받은 히트박스 · 캔슬 창은 이 원소에 없어 번호로 짝지을 수 없다 — 그 목록은 비워 편집을 거절한다
                 if ( row._listHitbox.size() != move._listHitbox.size() )
                     row._listHitbox.clear();
@@ -293,19 +288,18 @@ namespace sw::editor
 
     bool MoveEditModel::addHitbox( uint32 move )
     {
-        using Internal      = MoveEditModelInternal;
         const MoveRow* pRow = findRow( move );
         // 물려받은 히트박스가 있는 기술에 원소를 더하면 상속을 합친 결과가 어떻게 될지 여기서 알 수 없다 — 정의한 곳에서 더한다
         if ( pRow == nullptr || hasOwnHitboxes( move ) == false )
             return false;
         MoveHitbox box{};
-        box._x      = Internal::kNewHitboxCenterX;
-        box._y      = Internal::kNewHitboxCenterY;
-        box._width  = Internal::kNewHitboxSize;
-        box._height = Internal::kNewHitboxSize;
+        box._x      = kNewHitboxCenterX;
+        box._y      = kNewHitboxCenterY;
+        box._width  = kNewHitboxSize;
+        box._height = kNewHitboxSize;
         if ( pRow->_pMove->_listHitbox.empty() == false )
             box = pRow->_pMove->_listHitbox.back();
-        return addElement( pRow->_move, Internal::kHitboxElement,
+        return addElement( pRow->_move, kHitboxElement,
                            { makeNumber( XMLFields::getFieldAttributeName( &MoveHitbox::_x ), box._x ), makeNumber( XMLFields::getFieldAttributeName( &MoveHitbox::_y ), box._y ),
                              makeNumber( XMLFields::getFieldAttributeName( &MoveHitbox::_width ), box._width ), makeNumber( XMLFields::getFieldAttributeName( &MoveHitbox::_height ), box._height ) } );
     }
@@ -318,13 +312,12 @@ namespace sw::editor
 
     optional<uint32> MoveEditModel::addMove()
     {
-        using Internal = MoveEditModelInternal;
         if ( canAddMove() == false )
             return nullopt;
-        const hashed_string id = EditorNaming::makeUniqueInterned( Internal::kNewMoveID, "_", [this]( const hashed_string& name )
+        const hashed_string id = EditorNaming::makeUniqueInterned( kNewMoveID, "_", [this]( const hashed_string& name )
         { return _moveCatalog.find( name ) != nullptr; } );
-        if ( addElement( getDocument().getParsed().getRootIndex(), Internal::kMoveElement, {
-                                                                                               CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &MoveFrameData::_id ), string( id.view() ) }
+        if ( addElement( getDocument().getParsed().getRootIndex(), kMoveElement, {
+                                                                                     CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &MoveFrameData::_id ), string( id.view() ) }
         } ) == false )
             return nullopt;
         // 새 기술은 문서의 마지막 `<Move>` 다

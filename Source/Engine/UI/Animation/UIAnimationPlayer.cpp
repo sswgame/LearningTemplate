@@ -17,13 +17,10 @@ namespace sw
 {
     namespace
     {
-        struct UIAnimationPlayerInternal
-        {
-            /** @brief 이보다 짧은 길이는 0 으로 본다(한 번에 끝). */
-            static constexpr Duration kMinDuration = Duration::fromMicroseconds( 10 );
-            /** @brief 한 틱에 넘길 수 있는 반복 횟수입니다. 아주 긴 프레임이 짧은 반복 애니메이션을 끝없이 돌리지 않게 합니다. */
-            static constexpr uint32 kMaxPassesPerTick = 64;
-        };
+        /** @brief 이보다 짧은 길이는 0 으로 본다(한 번에 끝). */
+        constexpr Duration kUIAnimationPlayerMinDuration = Duration::fromMicroseconds( 10 );
+        /** @brief 한 틱에 넘길 수 있는 반복 횟수입니다. 아주 긴 프레임이 짧은 반복 애니메이션을 끝없이 돌리지 않게 합니다. */
+        constexpr uint32 kMaxPassesPerTick = 64;
     } // namespace
 
     UIAnimationPlayer::UIAnimationPlayer( WidgetTree& tree )
@@ -92,7 +89,7 @@ namespace sw
         ActiveAnimation active = makeActive( *pAnimation, speed, loopCount, direction );
 
         // 움직임 줄이기이거나 길이가 0 이면 끝 값을 바로 쓰고 이벤트를 모두 보낸다(닫기 애니메이션의 명령도 그대로 간다).
-        if ( gv_uiReduceMotion || active._endTime < UIAnimationPlayerInternal::kMinDuration.toSecondsFloat32() ) // 클립 끝 시각이 float 초라 견주는 자리에서 한 번 되돌린다
+        if ( gv_uiReduceMotion || active._endTime < kUIAnimationPlayerMinDuration.toSecondsFloat32() ) // 클립 끝 시각이 float 초라 견주는 자리에서 한 번 되돌린다
         {
             jumpToFinish( active );
             applyAnimation( active );
@@ -228,7 +225,7 @@ namespace sw
         // 같은 위젯과 경로의 기존 트윈은 지금 값에서 새 끝값으로 대체한다.
         VectorUtil::removeIf( _listTween, [&widget, propertyPath]( const ActiveTween& active )
         { return active._widget == widget && active._path == propertyPath; } );
-        if ( gv_uiReduceMotion || duration < UIAnimationPlayerInternal::kMinDuration )
+        if ( gv_uiReduceMotion || duration < kUIAnimationPlayerMinDuration )
         {
             (void)tween._property.writeValue( *pWidget, tween._to ); // false 는 값이 같거나 경로가 사라진 경우이므로 쓸 것이 없다
             return true;
@@ -287,7 +284,7 @@ namespace sw
     bool UIAnimationPlayer::advance( ActiveAnimation& active, float32 deltaSeconds )
     {
         float32 remaining = deltaSeconds * active._speed;
-        for ( uint32 pass = 0; pass < UIAnimationPlayerInternal::kMaxPassesPerTick; ++pass )
+        for ( uint32 pass = 0; pass < kMaxPassesPerTick; ++pass )
         {
             if ( active._direction == PlayDirection::Forward )
             {

@@ -55,25 +55,22 @@ namespace sw
 {
     namespace
     {
-        struct CommerceDemoComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "CMDM" };
-            static constexpr uint32          kOddsDigits         = 1; ///< 상자 확률을 보이는 소수 자리
-            static constexpr const utf8*     kPaperBagName       = "PaperBag";
-            static constexpr const utf8*     kCargoName          = "CargoCrate"; ///< 동료가 지는 배달 화물
-            static constexpr float32         kCrateAboveCarrier  = 0.4f;         ///< 화물 상자가 운반자 위에 얹힌 높이
-            static constexpr const utf8*     kShopPanel          = "Shop";
-            static constexpr const utf8*     kStoragePanel       = "Storage";
-            static constexpr const utf8*     kPostPanel          = "Post";
-            static constexpr const utf8*     kAuctionPanel       = "Auction";
-            static constexpr const utf8*     kGuildPanel         = "Guild";
-            static constexpr const utf8*     kBoxPanel           = "Boxes";
-            static constexpr int32           kBankStep           = 10; ///< 창구 단추 한 번의 금액
-            static constexpr const utf8*     kShelfFormat        = "Shelf_%#_%#";
-            static constexpr const utf8*     kPlayerName         = "Player"; ///< 거래소의 판매자 · 입찰자 이름
-            static constexpr int32           kMaxAuctionListings = 3;
-            static constexpr int32           kAuctionHistory     = 16;
-        };
+        constexpr StateFormatDesc kCommerceDemoStateFormat{ "CMDM" };
+        constexpr uint32          kOddsDigits             = 1; ///< 상자 확률을 보이는 소수 자리
+        constexpr const utf8*     kPaperBagName           = "PaperBag";
+        constexpr const utf8*     kCargoName              = "CargoCrate"; ///< 동료가 지는 배달 화물
+        constexpr float32         kCrateAboveCarrier      = 0.4f;         ///< 화물 상자가 운반자 위에 얹힌 높이
+        constexpr const utf8*     kShopPanel              = "Shop";
+        constexpr const utf8*     kStoragePanel           = "Storage";
+        constexpr const utf8*     kPostPanel              = "Post";
+        constexpr const utf8*     kAuctionPanel           = "Auction";
+        constexpr const utf8*     kGuildPanel             = "Guild";
+        constexpr const utf8*     kBoxPanel               = "Boxes";
+        constexpr int32           kBankStep               = 10; ///< 창구 단추 한 번의 금액
+        constexpr const utf8*     kShelfFormat            = "Shelf_%#_%#";
+        constexpr const utf8*     kCommerceDemoPlayerName = "Player"; ///< 거래소의 판매자 · 입찰자 이름
+        constexpr int32           kMaxAuctionListings     = 3;
+        constexpr int32           kAuctionHistory         = 16;
     } // namespace
 
     CommerceDemoComponent::CommerceDemoComponent( GameObject& owner )
@@ -153,17 +150,17 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> title;
         title.appendFormat( "%#   %# %#   %#", _counterType.c_str(), getGold(), _currency.c_str(), _lastResult.c_str() );
         addHeaderRow( title.toString() );
-        if ( _counterType == hashed_string( CommerceDemoComponentInternal::kShopPanel ) )
+        if ( _counterType == hashed_string( kShopPanel ) )
             collectShopKioskRows( bag, *pCharacter );
-        else if ( _counterType == hashed_string( CommerceDemoComponentInternal::kStoragePanel ) )
+        else if ( _counterType == hashed_string( kStoragePanel ) )
             collectStorageKioskRows( bag );
-        else if ( _counterType == hashed_string( CommerceDemoComponentInternal::kPostPanel ) )
+        else if ( _counterType == hashed_string( kPostPanel ) )
             collectPostKioskRows( bag );
-        else if ( _counterType == hashed_string( CommerceDemoComponentInternal::kAuctionPanel ) )
+        else if ( _counterType == hashed_string( kAuctionPanel ) )
             collectAuctionKioskRows( bag );
-        else if ( _counterType == hashed_string( CommerceDemoComponentInternal::kGuildPanel ) )
+        else if ( _counterType == hashed_string( kGuildPanel ) )
             collectGuildKioskRows();
-        else if ( _counterType == hashed_string( CommerceDemoComponentInternal::kBoxPanel ) )
+        else if ( _counterType == hashed_string( kBoxPanel ) )
             collectBoxKioskRows();
         outListRow = _listCounterRow;
     }
@@ -220,7 +217,7 @@ namespace sw
     void CommerceDemoComponent::collectStorageKioskRows( const Inventory& bag )
     {
         // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 아이템 · 도착지는 데이터의 id 그대로다.
-        constexpr int32 kStep = CommerceDemoComponentInternal::kBankStep;
+        constexpr int32 kStep = kBankStep;
         addHeaderRow( SW_LOCALIZED_MESSAGE( "Commerce", "Bank" ).addInteger( "savings", getSavings() ).addInteger( "debt", getDebt() ).str() );
         addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Deposit" ).addInteger( "amount", kStep ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, deposit ), kStep );
         addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "Withdraw" ).addInteger( "amount", kStep ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, withdraw ), kStep );
@@ -302,7 +299,7 @@ namespace sw
 
     void CommerceDemoComponent::collectAuctionKioskRows( const Inventory& bag )
     {
-        const hashed_string player( CommerceDemoComponentInternal::kPlayerName );
+        const hashed_string player( kCommerceDemoPlayerName );
         for ( const AuctionListing& listing : _auction->getListings() )
         {
             const string label = SW_LOCALIZED_MESSAGE( "Commerce", "Listing" )
@@ -358,7 +355,7 @@ namespace sw
         // 확률 표시: 살 때 굴리는 표의 가중치에서 그대로 셈한다
         for ( const LootEntry& entry : pTable->_listEntry )
         {
-            addHeaderRow( SW_LOCALIZED_MESSAGE( "Commerce", "BoxOdds" ).addText( "item", entry._itemID.c_str() ).addDecimal( "percent", getBoxOdds( entry._itemID ), CommerceDemoComponentInternal::kOddsDigits ).str() );
+            addHeaderRow( SW_LOCALIZED_MESSAGE( "Commerce", "BoxOdds" ).addText( "item", entry._itemID.c_str() ).addDecimal( "percent", getBoxOdds( entry._itemID ), kOddsDigits ).str() );
         }
         addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "OpenBox" ).addInteger( "price", _boxPrice ).addInteger( "today", _boxesToday ).addInteger( "limit", _boxDailyLimit ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, openBox ) );
     }
@@ -427,11 +424,11 @@ namespace sw
     {
         AuctionRules rules{};
         rules._currency             = _currency;
-        rules._maxListingsPerSeller = CommerceDemoComponentInternal::kMaxAuctionListings;
+        rules._maxListingsPerSeller = kMaxAuctionListings;
         rules._durationDays         = _auctionDays;
         rules._depositPercent       = _auctionDepositPercent;
         rules._commissionPercent    = _auctionCommissionPercent;
-        rules._historyLimit         = CommerceDemoComponentInternal::kAuctionHistory;
+        rules._historyLimit         = kAuctionHistory;
         return AuctionHouse{ *_pItemCatalog, rules };
     }
 
@@ -787,7 +784,7 @@ namespace sw
         Inventory* const pBag = findCommandBag();
         if ( pBag == nullptr )
             return true;
-        setResult( _auction->list( hashed_string( CommerceDemoComponentInternal::kPlayerName ), *pBag, _wallet, bagSlot, 1, startPrice, buyoutPrice ) );
+        setResult( _auction->list( hashed_string( kCommerceDemoPlayerName ), *pBag, _wallet, bagSlot, 1, startPrice, buyoutPrice ) );
         return true;
     }
 
@@ -795,7 +792,7 @@ namespace sw
     {
         if ( isApplying() == false )
             return submit( SW_CURRENT_FUNCTION_NAME, bidder, listingID, amount );
-        const bool bPlayer = bidder == hashed_string( CommerceDemoComponentInternal::kPlayerName );
+        const bool bPlayer = bidder == hashed_string( kCommerceDemoPlayerName );
         setResult( _auction->bid( bidder, bPlayer ? _wallet : _npcWallet, listingID, amount ) );
         return true;
     }
@@ -804,7 +801,7 @@ namespace sw
     {
         if ( isApplying() == false )
             return submit( SW_CURRENT_FUNCTION_NAME, listingID );
-        setResult( _auction->cancel( hashed_string( CommerceDemoComponentInternal::kPlayerName ), listingID ) );
+        setResult( _auction->cancel( hashed_string( kCommerceDemoPlayerName ), listingID ) );
         return true;
     }
 
@@ -815,7 +812,7 @@ namespace sw
         Inventory* const pBag = findCommandBag();
         if ( pBag == nullptr )
             return true;
-        setResult( _auction->claim( hashed_string( CommerceDemoComponentInternal::kPlayerName ), _wallet, *pBag ) );
+        setResult( _auction->claim( hashed_string( kCommerceDemoPlayerName ), _wallet, *pBag ) );
         return true;
     }
 
@@ -925,7 +922,7 @@ namespace sw
             return;
         const float32        progress = _contract.getProgress();
         const float3         crate    = _cargoStart + ( _cargoEnd - _cargoStart ) * progress;
-        GameObject* const    pCargo   = pManager->findGameObjectByName( hashed_string( CommerceDemoComponentInternal::kCargoName ) );
+        GameObject* const    pCargo   = pManager->findGameObjectByName( hashed_string( kCargoName ) );
         MeshComponent* const pMesh    = pCargo != nullptr ? pCargo->getComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr )
         {
@@ -936,7 +933,7 @@ namespace sw
         GameObject* const    pCarrier     = _contract.isLoaded() ? pManager->findGameObjectByName( _contract.getCarrier()._name ) : nullptr;
         MeshComponent* const pCarrierMesh = pCarrier != nullptr ? pCarrier->getComponent<MeshComponent>() : nullptr;
         if ( pCarrierMesh != nullptr )
-            pCarrierMesh->setLocalPosition( float3( crate._x, crate._y - CommerceDemoComponentInternal::kCrateAboveCarrier, crate._z ) );
+            pCarrierMesh->setLocalPosition( float3( crate._x, crate._y - kCrateAboveCarrier, crate._z ) );
     }
 
     void CommerceDemoComponent::updateGame( GameSeconds frameTime )
@@ -977,7 +974,7 @@ namespace sw
             for ( int32 index = 0;; ++index )
             {
                 fixed_string<constant::buffer::kMax256> name;
-                if ( formatstring( name, CommerceDemoComponentInternal::kShelfFormat, stock._itemID.key().c_str(), index ).isTruncated() )
+                if ( formatstring( name, kShelfFormat, stock._itemID.key().c_str(), index ).isTruncated() )
                     break; // 잘린 이름은 다른 오브젝트를 가리킨다
                 GameObject* const    pObject = pManager->findGameObjectByName( hashed_string( name.c_str() ) );
                 MeshComponent* const pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
@@ -987,7 +984,7 @@ namespace sw
             }
         }
         placeCargo();
-        GameObject* const    pBagObject = pManager->findGameObjectByName( hashed_string( CommerceDemoComponentInternal::kPaperBagName ) );
+        GameObject* const    pBagObject = pManager->findGameObjectByName( hashed_string( kPaperBagName ) );
         MeshComponent* const pBagMesh   = pBagObject != nullptr ? pBagObject->getComponent<MeshComponent>() : nullptr;
         if ( pBagMesh != nullptr )
             pBagMesh->setVisible( _basket->getItems().isEmpty() == false );
@@ -996,8 +993,8 @@ namespace sw
 
     void CommerceDemoComponent::serializeGameState( StateIO& io )
     {
-        io.header( CommerceDemoComponentInternal::kStateFormat ); // 지갑은 상태 칸이라 `reflectedAs` 가 싣는다
-        if ( io.validateFilled( _shop ) == false )                // 열린 판만 카탈로그를 쥔다
+        io.header( kCommerceDemoStateFormat );     // 지갑은 상태 칸이라 `reflectedAs` 가 싣는다
+        if ( io.validateFilled( _shop ) == false ) // 열린 판만 카탈로그를 쥔다
             return;
         const bool bShopRead = io.optionalValue( _shop, [this]()
         { return optional<ShopManager>{

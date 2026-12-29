@@ -23,24 +23,27 @@ namespace sw
         bool _bGoesToPlace{ false };      ///< 집이 아니라 블록의 장소로 간다
         bool _bReservesSlot{ false };     ///< 장소 둘레의 활동 슬롯을 예약한다
         bool _bWanders{ false };          ///< 장소 둘레를 옮겨 다닌다
+
+        // 기본 방식들이다. 방식을 더하면 줄 하나와 아래 값을 둔다. 활동 정의가 값으로 들어, 게임 모듈이 등록한 활동도 방식을 주소로 견주지 않는다.
+        static const ScheduleActivityTarget kPlace;       ///< 일정 블록의 `place`(장소 id)
+        static const ScheduleActivityTarget kHome;        ///< NPC 의 집 장소
+        static const ScheduleActivityTarget kSmartObject; ///< `objectType` 의 슬롯을 활동 슬롯 제공자에게 예약한다(없으면 `place`, 그것도 없으면 집)
+        static const ScheduleActivityTarget kAppointment; ///< 약속(`appointment`)의 장소와 시간
+        static const ScheduleActivityTarget kWander;      ///< `place` 둘레 `radius` 안을 `wanderMinutes` 마다 옮겨 다닌다
     };
 
-    /** @brief 활동이 가는 곳을 정하는 방식들입니다. 방식을 더하면 줄 하나를 둔다. 활동 정의가 값으로 들어, 게임 모듈이 등록한 활동도 방식을 주소로 견주지 않는다. */
-    struct ScheduleActivityTargets
-    {
-        static constexpr ScheduleActivityTarget kPlace{ true, false, false, true, false, false };       ///< 일정 블록의 `place`(장소 id)
-        static constexpr ScheduleActivityTarget kHome{ false, false, false, false, false, false };      ///< NPC 의 집 장소
-        static constexpr ScheduleActivityTarget kSmartObject{ false, true, false, true, true, false };  ///< `objectType` 의 슬롯을 활동 슬롯 제공자에게 예약한다(없으면 `place`, 그것도 없으면 집)
-        static constexpr ScheduleActivityTarget kAppointment{ false, false, true, true, false, false }; ///< 약속(`appointment`)의 장소와 시간
-        static constexpr ScheduleActivityTarget kWander{ true, false, false, true, false, true };       ///< `place` 둘레 `radius` 안을 `wanderMinutes` 마다 옮겨 다닌다
-    };
+    inline constexpr ScheduleActivityTarget ScheduleActivityTarget::kPlace{ true, false, false, true, false, false };
+    inline constexpr ScheduleActivityTarget ScheduleActivityTarget::kHome{ false, false, false, false, false, false };
+    inline constexpr ScheduleActivityTarget ScheduleActivityTarget::kSmartObject{ false, true, false, true, true, false };
+    inline constexpr ScheduleActivityTarget ScheduleActivityTarget::kAppointment{ false, false, true, true, false, false };
+    inline constexpr ScheduleActivityTarget ScheduleActivityTarget::kWander{ true, false, false, true, false, true };
 
     /** @brief 활동 종류 하나입니다. */
     struct ScheduleActivityDef
     {
         hashed_string          _name{};
         hashed_string          _animation{}; ///< 도착해 활동을 시작할 때 재생할 기본 애니메이션 이름(일정 블록의 `animation` 이 덮어쓴다)
-        ScheduleActivityTarget _target{ ScheduleActivityTargets::kPlace };
+        ScheduleActivityTarget _target{ ScheduleActivityTarget::kPlace };
     };
 
     /**

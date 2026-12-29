@@ -29,25 +29,19 @@ namespace sw
 {
     class INetPeers;
 
-    /** @brief 편성 본문의 상한입니다. 본문 칸 선언(`PROPERTY( MaxCount )`)이 씁니다. */
-    struct PartyNetLimit
-    {
-        static constexpr uint32 kMaxMark       = 64; ///< 상태 하나에 싣는 표식 수
-        static constexpr uint32 kMaxMember     = 32; ///< 자리 하나의 일원 수
-        static constexpr uint32 kMaxNameLength = 64; ///< 일원 id 글의 바이트
-    };
-
     /** @brief 편성 요청 본문입니다. 일원 id 는 아직 글이다. */
     REFLECT()
     struct PartyNetCommand
     {
         REFLECT_BODY();
 
+        static constexpr uint32 kMaxNameLength = 64; ///< 일원 id 글의 바이트
+
         PROPERTY()
         PartyCommandType _type{ PartyCommandType::Recruit };
         PROPERTY()
         bool _bValue{ false };
-        PROPERTY( MaxCount = PartyNetLimit::kMaxNameLength )
+        PROPERTY( MaxCount = PartyNetCommand::kMaxNameLength )
         string _memberName{};
         PROPERTY()
         float3 _point{};
@@ -59,7 +53,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( MaxCount = PartyNetLimit::kMaxNameLength )
+        PROPERTY( MaxCount = PartyNetCommand::kMaxNameLength )
         string _name{};
         PROPERTY()
         PartyOrder _order{ PartyOrder::Follow };
@@ -84,7 +78,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( MaxCount = PartyNetLimit::kMaxMember )
+        static constexpr uint32 kMaxMember = 32; ///< 자리 하나의 일원 수
+
+        PROPERTY( MaxCount = PartyNetSeat::kMaxMember )
         vector<PartyNetMember> _listMember{};
 
         bool operator==( const PartyNetSeat& other ) const { return _listMember == other._listMember; }
@@ -122,7 +118,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( MaxCount = PartyNetLimit::kMaxMark )
+        static constexpr uint32 kMaxMark = 64; ///< 상태 하나에 싣는 표식 수
+
+        PROPERTY( MaxCount = PartyMarkStateBody::kMaxMark )
         vector<PartyNetMark> _listMark{};
     };
 

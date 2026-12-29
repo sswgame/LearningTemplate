@@ -232,7 +232,7 @@ namespace sw
         string _storeURL{};
     };
 
-    /** @brief 서버 버스(`AccountBus::kRevokeTopic`)의 본문입니다. 다른 서버에서 끊긴 세션을 알립니다. 버스에만 쓰므로 `MessageTypes` 에 없습니다(A). */
+    /** @brief 서버 버스(`AccountService::kRevokeTopic`)의 본문입니다. 다른 서버에서 끊긴 세션을 알립니다. 버스에만 쓰므로 `MessageTypes` 에 없습니다(A). */
     REFLECT()
     struct SW_KIT_API AccountRevoked
     {

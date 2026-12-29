@@ -250,8 +250,8 @@ SW_TEST_CASE( ServerDirectoryLogicTest, AssignPicksRegisteredServer )
 {
     DirectoryServiceFixture fixture;
     SW_EXPECT_TRUE( fixture.assign( kPlayer, makeAssignment() ) == ServerDirectoryResult::NoServer );
-    SW_EXPECT_TRUE( fixture.assign( kPlayer, makeAssignment( "unknown" ) ).hasError( ServerDirectoryError::kUnknownType ) );
-    SW_EXPECT_TRUE( fixture.assign( kPlayer, makeAssignment( "game", "KR!" ) ).hasError( ServerDirectoryError::kUnknownType ) );
+    SW_EXPECT_TRUE( fixture.assign( kPlayer, makeAssignment( "unknown" ) ).hasError( ServerDirectoryProtocol::kUnknownTypeError ) );
+    SW_EXPECT_TRUE( fixture.assign( kPlayer, makeAssignment( "game", "KR!" ) ).hasError( ServerDirectoryProtocol::kUnknownTypeError ) );
 
     fixture.startServer();
     ServerAssignment assignment;
@@ -269,7 +269,7 @@ SW_TEST_CASE( ServerDirectoryLogicTest, ListServersSkipsStale )
     fixture.startServer( ServerState::Open, 25 );
 
     vector<ServerListEntry> listEntry;
-    SW_EXPECT_TRUE( fixture._service.listServers( "unknown", kNow, listEntry ).hasError( ServerDirectoryError::kUnknownType ) );
+    SW_EXPECT_TRUE( fixture._service.listServers( "unknown", kNow, listEntry ).hasError( ServerDirectoryProtocol::kUnknownTypeError ) );
     SW_EXPECT_TRUE( fixture._service.listServers( "game", kNow, listEntry ) == ServerDirectoryResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), listEntry.size() );
     SW_EXPECT_EQUAL( uint8( 25 ), listEntry[0]._fillPercent );

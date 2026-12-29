@@ -1,12 +1,12 @@
 /**
  * @file PathKey.h
- * @brief 비교용으로 접은 경로 글의 형식 `FoldedPath<TFold>` 와 그 별칭 둘입니다. 에셋 id · 맵 키(`PathKey`, 늘 소문자)와 디스크 경로(`ComparableDiskPath`, 이 OS 의 대소문자 규칙)이고 `PathUtil` 만 만듭니다.
+ * @brief 비교용으로 접은 경로 글의 형식 `FoldedPath<bLowercase>` 와 그 별칭 둘입니다. 에셋 id · 맵 키(`PathKey`, 늘 소문자)와 디스크 경로(`ComparableDiskPath`, 이 OS 의 대소문자 규칙)이고 `PathUtil` 만 만듭니다.
  * @details 접은 글로 디스크 경로의 포함 · 같음을 보면 리눅스에서 대소문자만 다른 바깥 폴더가 안으로 보인다(자동화 쓰기 문이 대소문자만 다른 `SCRATCH` 폴더를
  *          사본으로 보고 열어 줬다). 그래서 이 형식은 어떤 글로도 암시적으로 바뀌지 않는다. 디스크 판정(`PathUtil::isPathUnderRoot` 등, `string_view` 를 받는다)에도,
  *          `string x = normalizePath( … )` 같은 지역 변수에도 그대로 들어가지 않는다. 키 · id 로 꺼낼 때는 `str()` · `view()` 를 눈에 보이게 적는다
  *          (rvalue 의 `str()` 은 옮기므로 복사가 늘지 않는다). 디스크 경로끼리는 `PathUtil::makeComparableDiskPath`(OS 규칙)를 쓴다.
- *          언리얼은 패키지 이름을 대소문자 무시 `FName` 으로, 디스크 경로는 `FString` 으로 갈라 둔다. 여기서는 같은 가름을 접기 태그로 둔다.
- *          몸통은 하나이고, 태그가 다르면 다른 형식이라 서로 바뀌지 않는다(섞으면 컴파일 오류, 아래 static_assert).
+ *          언리얼은 패키지 이름을 대소문자 무시 `FName` 으로, 디스크 경로는 `FString` 으로 갈라 둔다. 여기서는 같은 가름을 템플릿 값으로 둔다.
+ *          몸통은 하나이고, 값이 다르면 다른 형식이라 서로 바뀌지 않는다(섞으면 컴파일 오류, 아래 static_assert).
  *          경로 구간 판정(`isAtOrUnderComponent` · `getSuffixAfterComponent`)은 멤버다. 범용 `toLower` 글이나 키에서 꺼낸 `str()` 은
  *          `string` 이라 판정에 들어가지 않는다(컴파일 오류). 디스크 경로는 `ComparableDiskPath` 끼리, 에셋 id 는 `PathKey` 와 id 구간 상수로 견준다.
  */
@@ -19,27 +19,18 @@
 
 namespace sw
 {
-    /** @brief 소문자 · `/` 로 접는 규칙입니다(`PathUtil::normalizePath`). id 구간 상수가 늘 소문자라 글 구간과 견줄 수 있다. */
-    struct LowercaseFold
-    {
-        static constexpr bool kTextComponent = true;
-    };
-
-    /** @brief 이 OS 의 디스크 비교 규칙입니다(`PathUtil::makeComparableDiskPath`: 구분자 `/`, 끝 구분자 없음, 대소문자는 Windows 만 접는다). 같은 규칙으로 접은 경로끼리만 견준다. */
-    struct DiskCaseFold
-    {
-        static constexpr bool kTextComponent = false;
-    };
-
     /**
      * @class FoldedPath
-     * @brief 비교용으로 접은 경로 글입니다. 접는 규칙은 태그 @p TFold 가 정하고, 만드는 길은 `PathUtil` 하나입니다. 파일 머리말 참고.
-     * @tparam TFold `LowercaseFold`(`PathKey`) · `DiskCaseFold`(`ComparableDiskPath`)
+     * @brief 비교용으로 접은 경로 글입니다. 접는 규칙은 @p bLowercase 가 정하고, 만드는 길은 `PathUtil` 하나입니다. 파일 머리말 참고.
+     * @tparam bLowercase true(`PathKey`)는 소문자 · `/` 로 접는다(`PathUtil::normalizePath`). false(`ComparableDiskPath`)는 이 OS 의 디스크 비교 규칙이다
+     *         (`PathUtil::makeComparableDiskPath`: 구분자 `/`, 끝 구분자 없음, 대소문자는 Windows 만 접는다). 같은 규칙으로 접은 경로끼리만 견준다.
      */
-    template <typename TFold>
+    template <bool bLowercase>
     class FoldedPath
     {
     public:
+        static constexpr bool kTextComponent = bLowercase; ///< id 구간 상수가 늘 소문자라 글 구간과 견줄 수 있는 것은 소문자로 접은 쪽뿐이다
+
         /** @brief 빈 경로입니다. */
         FoldedPath() = default;
 
@@ -63,13 +54,13 @@ namespace sw
          */
         [[nodiscard]] bool isAtOrUnderComponent( const FoldedPath& root ) const noexcept { return isAtOrUnderText( root._text ); }
         /** @brief 이 에셋 id 가 id 구간 @p component(늘 소문자, `AssetPaths::getDomainName` 등) 자체이거나 `component/` 로 시작하는지 봅니다. `PathKey` 에만 있다. */
-        template <typename T = TFold, std::enable_if_t<T::kTextComponent, int> = 0>
+        template <bool bText = kTextComponent, std::enable_if_t<bText, int> = 0>
         [[nodiscard]] bool isAtOrUnderComponent( string_view component ) const noexcept
         {
             return isAtOrUnderText( component );
         }
         /** @brief `component/` 뒤 부분입니다(`component` 만 있으면 빈 글). 앞이 `component` 인지는 `isAtOrUnderComponent` 로 먼저 본다. `PathKey` 에만 있다. */
-        template <typename T = TFold, std::enable_if_t<T::kTextComponent, int> = 0>
+        template <bool bText = kTextComponent, std::enable_if_t<bText, int> = 0>
         [[nodiscard]] string getSuffixAfterComponent( string_view component ) const
         {
             const string_view text = _text;
@@ -102,9 +93,9 @@ namespace sw
     };
 
     /** @brief 소문자 · `/` 로 접은 경로 키입니다. 만드는 길은 `PathUtil::normalizePath` 하나입니다. */
-    using PathKey = FoldedPath<LowercaseFold>;
+    using PathKey = FoldedPath<true>;
     /** @brief 디스크 경로를 이 OS 의 비교 규칙으로 접은 글입니다. 만드는 길은 `PathUtil::makeComparableDiskPath` 하나입니다(감시 접두사처럼 미리 만들어 두는 자리). */
-    using ComparableDiskPath = FoldedPath<DiskCaseFold>;
+    using ComparableDiskPath = FoldedPath<false>;
 
     // 규칙이 다른 두 형식이 서로 바뀌면 리눅스에서 대소문자만 다른 바깥 폴더를 안으로 본다.
     static_assert( std::is_convertible_v<PathKey, ComparableDiskPath> == false && std::is_convertible_v<ComparableDiskPath, PathKey> == false &&

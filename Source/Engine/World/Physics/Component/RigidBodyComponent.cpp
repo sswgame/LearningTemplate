@@ -23,12 +23,9 @@ namespace sw
 {
     namespace
     {
-        struct RigidBodyComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "RBST" };
-            /** @brief 감쇠 기본값입니다(Jolt `BodyCreationSettings` 의 기본 감쇠). */
-            static constexpr float32 kDefaultDamping = 0.05f;
-        };
+        constexpr StateFormatDesc kRigidBodyStateFormat{ "RBST" };
+        /** @brief 감쇠 기본값입니다(Jolt `BodyCreationSettings` 의 기본 감쇠). */
+        constexpr float32 kRigidBodyDefaultDamping = 0.05f;
     } // namespace
 
     RigidBodySocketPhysics::RigidBodySocketPhysics( RigidBodyComponent& owner )
@@ -60,7 +57,7 @@ namespace sw
     }
 
     RigidBodyComponent::RigidBodyComponent( GameObject& owner )
-        : RigidBodyBaseComponent{ owner, RigidBodyComponentInternal::kDefaultDamping }
+        : RigidBodyBaseComponent{ owner, kRigidBodyDefaultDamping }
         , _motion{ *this }
         , _socketPhysics{ *this }
         , _pendingField{}
@@ -102,7 +99,7 @@ namespace sw
 
     void RigidBodyComponent::serializeState( StateIO& io )
     {
-        _motion.serializeState( io, RigidBodyComponentInternal::kStateFormat );
+        _motion.serializeState( io, kRigidBodyStateFormat );
     }
 
     void RigidBodyComponent::hashCombineState( Hasher& inoutBuilder ) const

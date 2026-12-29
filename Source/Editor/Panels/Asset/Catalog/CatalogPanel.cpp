@@ -104,17 +104,14 @@ namespace sw::editor
             string                                  _rawText; ///< 원문 글 상자 버퍼(프레임마다 원문 사본을 짓지 않는다 — 문서와 다를 때만 다시 채운다)
             uint8                                   _bIndexLoaded : 1;
             uint8                                   _bRawMode;
-        };
 
-        struct CatalogPanelInternal
-        {
             static constexpr EditorTextExtent kInitialSize     = EditorTextExtent::ofText( 133.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             static constexpr float32          kFileListColumns = 43.0f;                                     ///< 파일 목록 폭(글자 칸 수)
         };
     } // namespace
 
     CatalogPanel::CatalogPanel()
-        : CatalogPanelBase( CatalogPanelDesc{ CatalogPanelInternal::kInitialSize, "catalog", EditorWidth::columns( CatalogPanelInternal::kFileListColumns ) } )
+        : CatalogPanelBase( CatalogPanelDesc{ kInitialSize, "catalog", EditorWidth::columns( kFileListColumns ) } )
         , _filter{}
         , _files{}
         , _indexJob{}

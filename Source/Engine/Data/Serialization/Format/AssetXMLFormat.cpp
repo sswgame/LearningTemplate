@@ -11,10 +11,7 @@ namespace sw
 {
     namespace
     {
-        struct AssetXMLFormatInternal
-        {
-            static constexpr int32 kVersionBase = 10; ///< 판 글은 10 진수다
-        };
+        constexpr int32 kVersionBase = 10; ///< 판 글은 10 진수다
     } // namespace
 
     optional<AssetFormatVersion> AssetXMLFormat::readXMLVersion( XMLNode root )
@@ -25,7 +22,7 @@ namespace sw
         // 읽지 못했거나 버전 타입에 담기지 않으면 가장 큰 버전으로 본다 — "지원하는 것보다 새 형식" 으로 거절된다. 잘라 담으면
         // "4294967296" · "-1" 이 0(첫 버전)으로 읽혀 그 거절을 지나친다.
         uint64 ver{ 0 };
-        if ( StringUtil::parseUint64( pAttr, ver, AssetXMLFormatInternal::kVersionBase ) == false || ver > static_cast<uint64>( std::numeric_limits<AssetFormatVersion>::max() ) )
+        if ( StringUtil::parseUint64( pAttr, ver, kVersionBase ) == false || ver > static_cast<uint64>( std::numeric_limits<AssetFormatVersion>::max() ) )
             return std::numeric_limits<AssetFormatVersion>::max();
         return static_cast<AssetFormatVersion>( ver );
     }

@@ -85,13 +85,6 @@ namespace sw
         static constexpr uint32 kBusVersion = 0; ///< 의미 버전
     };
 
-    /** @brief 서버 간 버스 주제와 플래그입니다. 다른 모듈이 값으로 읽으므로 내보내는 클래스 밖에 둡니다. */
-    struct LiveOpsBus
-    {
-        static constexpr ServerBusTopic<LiveOpsChanged> kChangedTopic{ "liveops.changed" };  ///< 정의를 바꿨다는 알림이다. 받는 서버가 다시 읽는다
-        static constexpr const utf8*                    kKillSwitchFlag = "feature.liveops"; ///< 꺼지면 아무 이벤트도 보이지 않는다
-    };
-
     /**
      * @class LiveOpsLogic
      * @brief 라이브 운영 로직입니다. 서비스 스레드 하나에서 씁니다.
@@ -100,6 +93,9 @@ namespace sw
     class SW_KIT_SERVER_API LiveOpsLogic final : public ILiveEventControl
     {
     public:
+        static constexpr ServerBusTopic<LiveOpsChanged> kChangedTopic{ "liveops.changed" };  ///< 정의를 바꿨다는 알림이다. 받는 서버가 다시 읽는다
+        static constexpr const utf8*                    kKillSwitchFlag = "feature.liveops"; ///< 꺼지면 아무 이벤트도 보이지 않는다
+
         REFLECT_BODY( DevReflect );
         LiveOpsLogic();
         ~LiveOpsLogic() override;

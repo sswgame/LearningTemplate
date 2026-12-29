@@ -81,13 +81,10 @@ namespace sw
 
     namespace
     {
-        struct AppleReceiptValidatorInternal
-        {
-            static constexpr Duration    kAuthLifetime          = Duration::fromSeconds( 20 * constant::time::kSecondsPerMinute );
-            static constexpr Duration    kAuthRefreshMargin     = Duration::fromSeconds( 5 * constant::time::kSecondsPerMinute );
-            static constexpr const utf8* kEnvironmentProduction = "Production";
-            static constexpr const utf8* kEnvironmentSandbox    = "Sandbox";
-        };
+        constexpr Duration    kAuthLifetime          = Duration::fromSeconds( 20 * constant::time::kSecondsPerMinute );
+        constexpr Duration    kAuthRefreshMargin     = Duration::fromSeconds( 5 * constant::time::kSecondsPerMinute );
+        constexpr const utf8* kEnvironmentProduction = "Production";
+        constexpr const utf8* kEnvironmentSandbox    = "Sandbox";
     } // namespace
 
     AppleReceiptValidator::AppleReceiptValidator( AppleReceiptSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
@@ -136,10 +133,9 @@ namespace sw
 
     const HTTPHeader* AppleReceiptValidator::makeAuthorization( UnixMilliseconds now )
     {
-        using Internal = AppleReceiptValidatorInternal;
-        if ( _authorization._value.empty() == false && now + Internal::kAuthRefreshMargin < _authExpires )
+        if ( _authorization._value.empty() == false && now + kAuthRefreshMargin < _authExpires )
             return &_authorization;
-        const UnixMilliseconds expires = now + Internal::kAuthLifetime;
+        const UnixMilliseconds expires = now + kAuthLifetime;
         const JWTClaims        claims{ _settings._issuerID, now, expires, AppleReceiptSettings::kAudience, "bid", _settings._bundleID };
         string                 token;
         if ( claims.trySign( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, _settings._privateKeyPEM.reveal(), token ) == false )
@@ -196,7 +192,6 @@ namespace sw
 
     void AppleReceiptValidator::parseOrder( const JSONValue& root, const ReceiptCall& call, UnixMilliseconds now, ReceiptOrderInfo& outInfo )
     {
-        using Internal                         = AppleReceiptValidatorInternal;
         const JSONValue             signedInfo = root.get( "signedTransactionInfo" );
         const optional<JWTVerified> verified   = signedInfo.isString() ? verifyJWS( signedInfo.asString(), now.toSeconds() ) : nullopt;
         if ( verified.has_value() == false )
@@ -234,7 +229,7 @@ namespace sw
             return;
         }
         // 운영이라고 정확히 말한 것만 운영 결제다 — Sandbox 말고도 Xcode · LocalTesting 같은 테스트 환경이 있다(기억에 의존). 샌드박스 서버의 답은 모두 샌드박스다.
-        outInfo._bSandbox = transaction._environment != Internal::kEnvironmentProduction || _settings._bSandboxServer == SW_TRUE ? SW_TRUE : SW_FALSE;
+        outInfo._bSandbox = transaction._environment != kEnvironmentProduction || _settings._bSandboxServer == SW_TRUE ? SW_TRUE : SW_FALSE;
         if ( transaction._revocationTime.has_value() )
         {
             outInfo._status      = ReceiptStatus::Refunded;
@@ -246,8 +241,7 @@ namespace sw
 
     void AppleReceiptValidator::parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage )
     {
-        using Internal                  = AppleReceiptValidatorInternal;
-        const utf8*     pOurEnvironment = _settings._bSandboxServer == SW_TRUE ? Internal::kEnvironmentSandbox : Internal::kEnvironmentProduction;
+        const utf8*     pOurEnvironment = _settings._bSandboxServer == SW_TRUE ? kEnvironmentSandbox : kEnvironmentProduction;
         const JSONValue history         = root.get( "notificationHistory" );
         for ( size_t index = 0; history.isArray() && index < history.size(); ++index )
         {

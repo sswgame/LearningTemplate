@@ -16,10 +16,7 @@ namespace sw
 {
     namespace
     {
-        struct PlayerStallInternal
-        {
-            static constexpr uint32 kListingMinBytes = Inventory::kSlotStateMinBytes + 16; ///< 조각 + 값(8) + 번호 · 날(8)
-        };
+        constexpr uint32 kPlayerStallListingMinBytes = Inventory::kSlotStateMinBytes + 16; ///< 조각 + 값(8) + 번호 · 날(8)
     } // namespace
 
     PlayerStall::PlayerStall( const ItemCatalog& catalog, const StallRules& desc )
@@ -118,7 +115,7 @@ namespace sw
         io.value( _day );
         io.value( _nextID );
         uint32 listingCount = static_cast<uint32>( _listListing.size() );
-        io.serializeCount( PlayerStallInternal::kListingMinBytes, listingCount );
+        io.serializeCount( kPlayerStallListingMinBytes, listingCount );
         const bool bCountsValid = 0 <= _soldCount && 0 <= _day;
         const bool bMoneyValid  = 0 <= _earnings && 0 < _nextID;
         const bool bHeaderValid = bCountsValid && bMoneyValid;

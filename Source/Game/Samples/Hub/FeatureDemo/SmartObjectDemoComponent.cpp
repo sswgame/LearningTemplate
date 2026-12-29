@@ -21,10 +21,7 @@ namespace sw
 {
     namespace
     {
-        struct SmartObjectDemoComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "FDSO" };
-        };
+        constexpr StateFormatDesc kSmartObjectDemoStateFormat{ "FDSO" };
     } // namespace
 
     SmartObjectDemoComponent::SmartObjectDemoComponent( GameObject& owner )
@@ -152,7 +149,7 @@ namespace sw
     void SmartObjectDemoComponent::serializeGameState( StateIO& io )
     {
         // 슬롯 점유는 스마트 오브젝트가, 시각 · 셈은 상태 칸이 싣는다. 일정은 시각의 함수라 그 시각으로 건너뛰고(이벤트는 버린다), 점유를 잇는 예약 번호만 다시 찾는다.
-        io.header( SmartObjectDemoComponentInternal::kStateFormat );
+        io.header( kSmartObjectDemoStateFormat );
         if ( io.isWriting() || io.isOk() == false )
             return;
         // `skipTo` 는 앞으로만 간다. 돌던 판에 앞 시각을 읽으면(되감기) 시작 시각부터 다시 세운 뒤 건너뛴다.

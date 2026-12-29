@@ -11,10 +11,7 @@ namespace sw
 {
     namespace
     {
-        struct VoxelLightInternal
-        {
-            static constexpr size_t kBlockTableSize = 256; ///< `VoxelBlockIndex` 가 담는 번호 수
-        };
+        constexpr size_t kBlockTableSize = 256; ///< `VoxelBlockIndex` 가 담는 번호 수
     } // namespace
 
     VoxelLight::VoxelLight()
@@ -33,8 +30,8 @@ namespace sw
         _sizeX   = sizeX + kReach * 2;
         _sizeZ   = sizeZ + kReach * 2;
 
-        array<bool, VoxelLightInternal::kBlockTableSize>  arrOpaque{};
-        array<uint8, VoxelLightInternal::kBlockTableSize> arrEmission{};
+        array<bool, kBlockTableSize>  arrOpaque{};
+        array<uint8, kBlockTableSize> arrEmission{};
         if ( const VoxelBlockCatalog* pCatalog = world.getCatalog() )
         {
             for ( const VoxelBlockDef& block : pCatalog->getBlocks() )

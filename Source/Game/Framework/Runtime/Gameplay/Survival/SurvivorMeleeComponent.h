@@ -17,25 +17,21 @@ namespace sw
 {
     class GameObjectManager;
 
-    /** @brief 근접 공격이 읽는 특전(`CharacterGrowthComponent` 의 스킬 `<Stats>`) 이름입니다. */
-    struct SurvivorMeleeStat
-    {
-        static constexpr utf8 kStrikeDamage[] = "meleeDamage";
-        static constexpr utf8 kKickDamage[]   = "kickDamage";
-
-        static constexpr const utf8* kArrName[] = { kStrikeDamage, kKickDamage };
-    };
-
     /**
      * @class SurvivorMeleeComponent
      * @brief `_strikeButton` 은 몸통을, `_kickButton` 은 다리를 때립니다. 다리가 부서진 감염체는 기어 옵니다(`InfectedComponent`).
-     *        같은 오브젝트에 `CharacterGrowthComponent` 가 있으면 쓰러뜨릴 때 경험치를 주고, 특전 수치(`SurvivorMeleeStat`)를 더합니다. 그 밖의 이름을 적은 특전은 시작할 때 오류입니다.
+     *        같은 오브젝트에 `CharacterGrowthComponent` 가 있으면 쓰러뜨릴 때 경험치를 주고, 특전 수치(`kArrStatName`)를 더합니다. 그 밖의 이름을 적은 특전은 시작할 때 오류입니다.
      * @details 대상은 감염체 컴포넌트 목록에서 거리로 고릅니다(감염체에 충돌체를 달면 뒤쪽의 시선을 앞쪽이 막는다). 벽 · 문 너머는 때리지 않습니다.
      */
     REFLECT( Category = "Survival", DisplayName = "Survivor Melee", Tooltip = "Pawn buttons that hit or kick the nearest threat in reach" )
     class SW_GAME_API SurvivorMeleeComponent : public Component
     {
     public:
+        // 근접 공격이 읽는 특전(`CharacterGrowthComponent` 의 스킬 `<Stats>`) 이름입니다.
+        static constexpr utf8        kStrikeDamageStat[] = "meleeDamage";
+        static constexpr utf8        kKickDamageStat[]   = "kickDamage";
+        static constexpr const utf8* kArrStatName[]      = { kStrikeDamageStat, kKickDamageStat };
+
         REFLECT_BODY();
 
         explicit SurvivorMeleeComponent( GameObject& owner );

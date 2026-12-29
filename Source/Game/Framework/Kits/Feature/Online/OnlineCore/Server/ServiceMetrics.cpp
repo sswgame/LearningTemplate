@@ -16,27 +16,24 @@ namespace sw
 {
     namespace
     {
-        struct ServiceMetricsInternal
-        {
-            /**
-             * @brief 서비스가 낼 수 있는 공통 범주입니다. 라벨은 `OnlineError::getName` 의 snake_case 에 `error_` 를 붙인 것이다(키트 결과 라벨과 겹치지 않게).
-             *        맨 끝은 표에 없는 코드가 드는 자리입니다.
-             */
-            static constexpr uint16 kArrErrorCode[] = {
-                OnlineError::kUnauthenticated,
-                OnlineError::kForbidden,
-                OnlineError::kRateLimited,
-                OnlineError::kInvalidRequest,
-                OnlineError::kUnavailable,
-                OnlineError::kBusy,
-                OnlineError::kUpdateRequired,
-                OnlineError::kNotFound,
-                OnlineError::kConflict,
-                OnlineError::kFeatureDisabled,
-                OnlineError::kInsufficientFunds,
-                OnlineError::kCapExceeded,
-                OnlineError::kInternal,
-            };
+        /**
+         * @brief 서비스가 낼 수 있는 공통 범주입니다. 라벨은 `OnlineError::getName` 의 snake_case 에 `error_` 를 붙인 것이다(키트 결과 라벨과 겹치지 않게).
+         *        맨 끝은 표에 없는 코드가 드는 자리입니다.
+         */
+        constexpr uint16 kArrServiceMetricsErrorCode[] = {
+            OnlineError::kUnauthenticated,
+            OnlineError::kForbidden,
+            OnlineError::kRateLimited,
+            OnlineError::kInvalidRequest,
+            OnlineError::kUnavailable,
+            OnlineError::kBusy,
+            OnlineError::kUpdateRequired,
+            OnlineError::kNotFound,
+            OnlineError::kConflict,
+            OnlineError::kFeatureDisabled,
+            OnlineError::kInsufficientFunds,
+            OnlineError::kCapExceeded,
+            OnlineError::kInternal,
         };
     } // namespace
 
@@ -54,11 +51,11 @@ namespace sw
 
     void ServiceMetrics::observeError( int32 methodIndex, uint16 errorCode, MonotonicNanoseconds received )
     {
-        const int32 labelCount = static_cast<int32>( SW_COUNT_OF( ServiceMetricsInternal::kArrErrorCode ) );
+        const int32 labelCount = static_cast<int32>( SW_COUNT_OF( kArrServiceMetricsErrorCode ) );
         int32       labelIndex = labelCount - 1; // 표에 없는 코드는 `error_internal` 이다
         for ( int32 index = 0; index < labelCount; ++index )
         {
-            if ( ServiceMetricsInternal::kArrErrorCode[index] == errorCode )
+            if ( kArrServiceMetricsErrorCode[index] == errorCode )
             {
                 labelIndex = index;
                 break;
@@ -75,7 +72,7 @@ namespace sw
             listResultLabel.push_back( StringUtil::toSnakeCase( resultName, false ) );
         }
         _errorResultBase = static_cast<int32>( listResultLabel.size() );
-        for ( const uint16 errorCode : ServiceMetricsInternal::kArrErrorCode )
+        for ( const uint16 errorCode : kArrServiceMetricsErrorCode )
         {
             StringBuilder<constant::buffer::kMax64> labelBuilder;
             labelBuilder.appendFormat( "error_%#", StringUtil::toSnakeCase( OnlineError::getName( errorCode ), false ) );

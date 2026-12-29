@@ -19,16 +19,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct PrefabOverridesPanelInternal
-        {
-            static constexpr float32 kComponentColumnWidth = 140.0f; ///< 논리 px
-            static constexpr float32 kPropertyColumnWidth  = 120.0f;
-            static constexpr float32 kActionColumnWidth    = 80.0f;
-        };
-    } // namespace
-
     /**
      * @brief 프리팹 인스턴스의 오버라이드를 살펴보고 되돌리거나 적용하며, 중첩 프리팹을 보여 주는 도구입니다.
      * @details 상태와 명령은 `PrefabOverridesViewModel`(Model/, ImGui 없음)이 들고, 이 패널은 그리기와 프리팹 창 열기만 한다.
@@ -61,6 +51,10 @@ namespace sw::editor
     private:
         PrefabOverridesViewModel _model;
         vector<size_t>           _listVisibleOverride; ///< 이번 프레임에 보이는 오버라이드의 `_model` 자리(버퍼를 다시 쓴다)
+
+        static constexpr float32 kComponentColumnWidth = 140.0f; ///< 논리 px
+        static constexpr float32 kPropertyColumnWidth  = 120.0f;
+        static constexpr float32 kActionColumnWidth    = 80.0f;
     };
 
     SW_EDITOR_PANEL( PrefabOverridesPanel, PrefabOverridesPanel::kPanelID, EditorPanelCategory::Tool, PrefabOverrides );
@@ -167,18 +161,17 @@ namespace sw::editor
     {
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "PrefabOverridesTable",
                                                                               {
-                                                                                  EditorTableColumn::fixed( "Component", EditorWidth::px( EditorPx{ PrefabOverridesPanelInternal::kComponentColumnWidth }
+                                                                                  EditorTableColumn::fixed( "Component", EditorWidth::px( EditorPx{ kComponentColumnWidth }
                                                                                      ) ),
-                                                                                  EditorTableColumn::fixed( "Property", EditorWidth::px( EditorPx{ PrefabOverridesPanelInternal::kPropertyColumnWidth }
+                                                                                  EditorTableColumn::fixed( "Property", EditorWidth::px( EditorPx{ kPropertyColumnWidth }
                                                                                      ) ),
                                                                                   { "Template Default", ImGuiTableColumnFlags_WidthStretch },
                                                                                   { "Instance Value", ImGuiTableColumnFlags_WidthStretch },
-                                                                                  EditorTableColumn::fixed( "Action", EditorWidth::px( EditorPx{ PrefabOverridesPanelInternal::kActionColumnWidth }
+                                                                                  EditorTableColumn::fixed( "Action", EditorWidth::px( EditorPx{ kActionColumnWidth }
                                                                                      ) )
         },
                                                                               ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable ) )
         {
-
             const vector<PrefabOverrideItem>& listOverride = _model.getOverrides();
             // 거르기를 끄면 컴포넌트 전체의 프로퍼티가 수백 줄이다 — 보이는 줄만 그린다(거른 자리 목록은 버퍼를 다시 쓴다).
             _listVisibleOverride.clear();

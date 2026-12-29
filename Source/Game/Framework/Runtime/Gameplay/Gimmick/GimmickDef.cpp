@@ -48,10 +48,7 @@ namespace sw
 
     namespace
     {
-        struct GimmickDefInternal
-        {
-            static constexpr const utf8* kRootName = "Gimmick";
-        };
+        constexpr const utf8* kGimmickDefRootName = "Gimmick";
     } // namespace
 
     void GimmickNodeDef::setParam( const hashed_string& name, string_view text )
@@ -103,7 +100,7 @@ namespace sw
     {
         // 새 회로에 읽고 판정을 통과해야 옮긴다. 진 다시 읽기가 돌던 회로 정의를 지우지 않는다(출처 이름도 함께 옮긴다).
         return StagedRead::into( *this, [&assetID]( GimmickDef& staged )
-        { return XMLReadUtil::loadAssetDocument( assetID, GimmickDefInternal::kRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        { return XMLReadUtil::loadAssetDocument( assetID, kGimmickDefRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
           { return staged.loadDocument( document, root, context ); } ); } );
     }
 
@@ -111,7 +108,7 @@ namespace sw
     {
         const string_view label = sourceName.empty() ? string_view( "<gimmick xml>" ) : sourceName;
         return StagedRead::into( *this, [&]( GimmickDef& staged )
-        { return XMLReadUtil::loadDetachedDocument( xmlText, label, GimmickDefInternal::kRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        { return XMLReadUtil::loadDetachedDocument( xmlText, label, kGimmickDefRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
           { return staged.loadDocument( document, root, context ); } ); } );
     }
 

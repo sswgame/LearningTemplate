@@ -12,12 +12,9 @@ namespace sw
 {
     namespace
     {
-        struct ShaderSourceRecordInternal
-        {
-            static constexpr FormatDesc kFormat{ "SWSR" };
-            /** @brief 동작 하나가 파일에서 차지하는 바이트입니다(키 8 + 해시 8 + 번호 4). */
-            static constexpr size_t kEntryBytes = 20;
-        };
+        constexpr FormatDesc kShaderSourceRecordFormat{ "SWSR" };
+        /** @brief 동작 하나가 파일에서 차지하는 바이트입니다(키 8 + 해시 8 + 번호 4). */
+        constexpr size_t kShaderSourceRecordEntryBytes = 20;
     } // namespace
 
     ShaderSourceRecord::ShaderSourceRecord()
@@ -53,7 +50,7 @@ namespace sw
     void ShaderSourceRecord::write( vector<uint8>& outBytes ) const
     {
         outBytes.clear();
-        ShaderSourceRecordInternal::kFormat.write( outBytes );
+        kShaderSourceRecordFormat.write( outBytes );
         ByteWriter writer{ outBytes };
         writer.writeUint32( static_cast<uint32>( _listInputList.size() ) );
         for ( const vector<CookInput>& listInput : _listInputList )
@@ -83,17 +80,16 @@ namespace sw
 
     bool ShaderSourceRecord::read( const vector<uint8>& bytes )
     {
-        using Internal = ShaderSourceRecordInternal;
         return StagedRead::into( *this, [&]( ShaderSourceRecord& staged )
         {
             ByteReader reader{ bytes.data(), bytes.size() };
             // 캐시라 다른 판은 로그 없이 미스다(쿠킹 기록과 같다).
-            if ( Internal::kFormat.check( reader ).has_value() == false )
+            if ( kShaderSourceRecordFormat.check( reader ).has_value() == false )
                 return false;
             const bool   bLists     = reader.readCountedList( staged._listInputList, sizeof( uint32 ), [&reader]( vector<CookInput>& outList )
             { return reader.readCountedList( outList, CookInput::kMinBinaryBytes, [&reader]( CookInput& outInput )
               { return outInput.read( reader ); } ); } );
-            const uint32 entryCount = bLists ? reader.readCount( Internal::kEntryBytes ) : 0;
+            const uint32 entryCount = bLists ? reader.readCount( kShaderSourceRecordEntryBytes ) : 0;
             for ( uint32 index = 0; index < entryCount; ++index )
             {
                 const uint64 actionKey = reader.readUint64();

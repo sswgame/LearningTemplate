@@ -28,14 +28,11 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorViewportAssetPlacementInternal
-        {
-            /** @brief 고스트 고리의 반지름(m)과 점 수입니다. 놓일 자리를 보이는 표시일 뿐 오브젝트 크기가 아니다. */
-            static constexpr float32 kGhostRingRadius   = 0.5f;
-            static constexpr uint32  kGhostRingSegments = 24;
-            /** @brief 고스트 법선 선의 길이(m)입니다. */
-            static constexpr float32 kGhostNormalLength = 0.75f;
-        };
+        /** @brief 고스트 고리의 반지름(m)과 점 수입니다. 놓일 자리를 보이는 표시일 뿐 오브젝트 크기가 아니다. */
+        constexpr float32 kGhostRingRadius   = 0.5f;
+        constexpr uint32  kGhostRingSegments = 24;
+        /** @brief 고스트 법선 선의 길이(m)입니다. */
+        constexpr float32 kGhostNormalLength = 0.75f;
     } // namespace
 
     EditorViewportAssetPlacement::EditorViewportAssetPlacement()
@@ -97,13 +94,12 @@ namespace sw::editor
     void EditorViewportAssetPlacement::drawGhost( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, const float4x4& viewProj, const string& assetPath,
                                                   const EditorPlacementGhost& ghost ) const
     {
-        const EditorPlacementHit& hit    = ghost._hit;
-        using Internal                   = EditorViewportAssetPlacementInternal;
-        const ImVec2       mousePosition = ImGui::GetMousePos();
-        constexpr EditorPx kLabelOffset{ 16.0f };
-        const float32      labelOffset = kLabelOffset.toScreen();
-        const ImVec2       labelPosition{ mousePosition.x + labelOffset, mousePosition.y + labelOffset };
-        const string       fileName{ PathUtil::getFileNamePart( assetPath ) };
+        const EditorPlacementHit& hit           = ghost._hit;
+        const ImVec2              mousePosition = ImGui::GetMousePos();
+        constexpr EditorPx        kLabelOffset{ 16.0f };
+        const float32             labelOffset = kLabelOffset.toScreen();
+        const ImVec2              labelPosition{ mousePosition.x + labelOffset, mousePosition.y + labelOffset };
+        const string              fileName{ PathUtil::getFileNamePart( assetPath ) };
         EditorAutomationTags::record( "sceneView.placementGhost" );
 
         if ( ghost._bPlaceable == false )
@@ -127,20 +123,20 @@ namespace sw::editor
         const ImU32        markerColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Marker" ) );
         constexpr EditorPx kMarkerLineWidth{ 2.0f };
         const float32      lineWidth = kMarkerLineWidth.toScreen();
-        ImVec2             arrRing[Internal::kGhostRingSegments];
+        ImVec2             arrRing[kGhostRingSegments];
         uint32             ringCount = 0;
-        for ( uint32 index = 0; index < Internal::kGhostRingSegments; ++index )
+        for ( uint32 index = 0; index < kGhostRingSegments; ++index )
         {
-            const float32 angle = MathUtil::kTwoPi * static_cast<float32>( index ) / static_cast<float32>( Internal::kGhostRingSegments );
-            const float3  point = hit._position + ( tangent * MathUtil::cos( angle ) + bitangent * MathUtil::sin( angle ) ) * Internal::kGhostRingRadius;
+            const float32 angle = MathUtil::kTwoPi * static_cast<float32>( index ) / static_cast<float32>( kGhostRingSegments );
+            const float3  point = hit._position + ( tangent * MathUtil::cos( angle ) + bitangent * MathUtil::sin( angle ) ) * kGhostRingRadius;
             if ( EditorViewportProjectionUtil::projectPoint( viewProj, point, canvasPosition, canvasSize, arrRing[ringCount] ) )
                 ++ringCount;
         }
-        if ( ringCount == Internal::kGhostRingSegments )
+        if ( ringCount == kGhostRingSegments )
             pDrawList->AddPolyline( arrRing, static_cast<int32>( ringCount ), markerColor, ImDrawFlags_Closed, lineWidth );
         ImVec2 base{};
         ImVec2 tip{};
-        if ( EditorViewportProjectionUtil::projectSegment( viewProj, hit._position, hit._position + hit._normal * Internal::kGhostNormalLength, canvasPosition, canvasSize, base, tip ) )
+        if ( EditorViewportProjectionUtil::projectSegment( viewProj, hit._position, hit._position + hit._normal * kGhostNormalLength, canvasPosition, canvasSize, base, tip ) )
         {
             pDrawList->AddLine( base, tip, markerColor, lineWidth );
             constexpr EditorPx kMarkerRadius{ 3.0f };
@@ -150,7 +146,7 @@ namespace sw::editor
         // 앞쪽 화살표: 놓기 전에 고른 회전(요)이 어디를 보게 하는지 — 고리 면 위에서 회전만큼 돈 접선 방향이다.
         const float3 facing = tangent * MathUtil::cos( _stats._yaw ) + bitangent * MathUtil::sin( _stats._yaw );
         ImVec2       facingTip{};
-        if ( EditorViewportProjectionUtil::projectSegment( viewProj, hit._position, hit._position + facing * Internal::kGhostRingRadius, canvasPosition, canvasSize, base, facingTip ) )
+        if ( EditorViewportProjectionUtil::projectSegment( viewProj, hit._position, hit._position + facing * kGhostRingRadius, canvasPosition, canvasSize, base, facingTip ) )
             pDrawList->AddLine( base, facingTip, markerColor, lineWidth );
 
         const string text       = SW_LOCKEYFORMAT( "EdFormat", "PlacementOnSurface",

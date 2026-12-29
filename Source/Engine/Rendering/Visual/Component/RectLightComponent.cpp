@@ -11,19 +11,15 @@ namespace sw
 {
     namespace
     {
-        /** @brief 이 TU 의 기본값 모음입니다(유니티 빌드에서 다른 라이트의 `kDefaultColor` 와 겹치지 않게 — docs/agents/CppStyle.md 의 Internal 규칙). */
-        struct RectLightComponentInternal
-        {
-            /// @brief 기본 면광원 값입니다. 사무실 형광판처럼 조금 따뜻한 흰색이고, 크기는 1 m 정사각형이다.
-            static constexpr SRGBColor kDefaultColor{ 1.0f, 0.95f, 0.85f };
-            static constexpr float32   kDefaultIntensity{ 8.0f };
-            /// @brief LTC 표가 붙지 않은 원소의 표 자리입니다(셰이더가 그 빛을 0 으로 본다).
-            static constexpr float32 kNoTable{ -1.0f };
-        };
+        /// @brief 기본 면광원 값입니다. 사무실 형광판처럼 조금 따뜻한 흰색이고, 크기는 1 m 정사각형이다.
+        constexpr SRGBColor kRectLightDefaultColor{ 1.0f, 0.95f, 0.85f };
+        constexpr float32   kRectLightDefaultIntensity{ 8.0f };
+        /// @brief LTC 표가 붙지 않은 원소의 표 자리입니다(셰이더가 그 빛을 0 으로 본다).
+        constexpr float32 kNoTable{ -1.0f };
     } // namespace
 
     RectLightComponent::RectLightComponent( GameObject& owner )
-        : LightComponent( owner, shaderslot::kLightTypeRect, RectLightComponentInternal::kDefaultColor, RectLightComponentInternal::kDefaultIntensity )
+        : LightComponent( owner, shaderslot::kLightTypeRect, kRectLightDefaultColor, kRectLightDefaultIntensity )
         , _bTwoSided{ SW_FALSE }
         , _reservedRectLight{ 0 }
     {
@@ -67,7 +63,7 @@ namespace sw
         outLight._directionType._x = normal._x;
         outLight._directionType._y = normal._y;
         outLight._directionType._z = normal._z;
-        outLight._params           = float4{ 0.0f, halfHeight, isTwoSided() ? 1.0f : 0.0f, RectLightComponentInternal::kNoTable };
+        outLight._params           = float4{ 0.0f, halfHeight, isTwoSided() ? 1.0f : 0.0f, kNoTable };
         // 반 너비는 축의 길이로 싣는다. w 는 3D 빛 모두의 확장 원소 번호다(GPULight::_extra).
         outLight._extra = float4{ widthAxis._x * halfWidth, widthAxis._y * halfWidth, widthAxis._z * halfWidth, 0.0f };
     }

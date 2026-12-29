@@ -8,11 +8,8 @@ namespace sw
 {
     namespace
     {
-        struct AndroidPadGyroInternal
-        {
-            static constexpr const utf8* kJavaClassName = "com.swengine.engine.SWPadSensor";
-            static constexpr jsize       kAxisCount     = 3;
-        };
+        constexpr const utf8* kAndroidPadGyroJavaClassName = "com.swengine.engine.SWPadSensor";
+        constexpr jsize       kAndroidPadGyroAxisCount     = 3;
     } // namespace
 
     AndroidPadGyro::AndroidPadGyro()
@@ -32,7 +29,7 @@ namespace sw
         if ( isOpen() )
             return;
         const ScopedAndroidJNI jni;
-        const jclass           sensorC = jni.loadAppClass( AndroidPadGyroInternal::kJavaClassName );
+        const jclass           sensorC = jni.loadAppClass( kAndroidPadGyroJavaClassName );
         const jobject          sensor  = jni.callStaticObject( sensorC, jni.getStaticMethod( sensorC, "open", "(I)Lcom/swengine/engine/SWPadSensor;" ), static_cast<jint>( deviceId ) );
         if ( sensor == nullptr )
             return; // 자이로 없는 패드 · API 31 아래. Java 예외와 클래스 누락은 범위가 logcat 에 남긴다
@@ -63,8 +60,8 @@ namespace sw
         const jfloatArray      arrValue = static_cast<jfloatArray>( jni.callObject( _sensor, _readMethod ) );
         if ( arrValue == nullptr )
             return false;
-        jfloat arrRate[AndroidPadGyroInternal::kAxisCount]{};
-        jni.getEnv()->GetFloatArrayRegion( arrValue, 0, AndroidPadGyroInternal::kAxisCount, arrRate );
+        jfloat arrRate[kAndroidPadGyroAxisCount]{};
+        jni.getEnv()->GetFloatArrayRegion( arrValue, 0, kAndroidPadGyroAxisCount, arrRate );
         if ( jni.takeException() )
             return false;
         outRate = float3{ arrRate[0], arrRate[1], arrRate[2] };

@@ -128,7 +128,7 @@ namespace sw
     void FitTables::assignRegions( const AppearanceGeometry& geometry, const CharacterBoneArray& bones, vector<uint16>& outListVertexRegion ) const
     {
         const uint32 vertexCount = geometry.getVertexCount();
-        outListVertexRegion.assign( vertexCount, CharacterGeometryConstant::kNoGroup );
+        outListVertexRegion.assign( vertexCount, AppearanceGeometry::kNoGroup );
         // 영역의 본 목록을 본 번호마다 나온 횟수 표로 편다. 정점 슬롯마다 본 목록을 훑지 않고 표 한 칸을 읽는다(같은 본이 두 번 적혔으면 두 번 더해 덧셈 순서까지 같다).
         vector<uint8> listBoneUseCount;
         for ( size_t regionIndex = 0; regionIndex < _listRegion.size(); ++regionIndex )
@@ -141,7 +141,7 @@ namespace sw
                     continue;
                 for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
                 {
-                    if ( outListVertexRegion[vertex] == CharacterGeometryConstant::kNoGroup && geometry._listVertexGroup[vertex] == *group )
+                    if ( outListVertexRegion[vertex] == AppearanceGeometry::kNoGroup && geometry._listVertexGroup[vertex] == *group )
                         outListVertexRegion[vertex] = static_cast<uint16>( regionIndex );
                 }
                 continue;
@@ -157,7 +157,7 @@ namespace sw
             }
             for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
             {
-                if ( outListVertexRegion[vertex] != CharacterGeometryConstant::kNoGroup )
+                if ( outListVertexRegion[vertex] != AppearanceGeometry::kNoGroup )
                     continue;
                 const MeshSkinVertex& influence = geometry._listSkin[vertex];
                 float32               weight    = 0.0f;

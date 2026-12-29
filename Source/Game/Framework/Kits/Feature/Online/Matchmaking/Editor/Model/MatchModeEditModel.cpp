@@ -8,14 +8,11 @@ namespace sw::editor
 {
     namespace
     {
-        struct MatchModeEditModelInternal
-        {
-            // 원소 이름은 런타임 로더(`MatchModeCatalog::loadRoot`)가 읽는 철자다.
-            static constexpr const utf8* kModeElement = "Mode";
+        // 원소 이름은 런타임 로더(`MatchModeCatalog::loadRoot`)가 읽는 철자다.
+        constexpr const utf8* kModeElement = "Mode";
 
-            static constexpr const utf8* kNewModeID           = "mode";
-            static constexpr int64       kNewMatchTimeLimitMs = 1800000; ///< 앞 모드가 없을 때의 경기 시한(30 분)
-        };
+        constexpr const utf8* kNewModeID           = "mode";
+        constexpr int64       kNewMatchTimeLimitMs = 1800000; ///< 앞 모드가 없을 때의 경기 시한(30 분)
     } // namespace
 
     MatchModeEditModel::MatchModeEditModel( CommandStack& stack )
@@ -32,22 +29,21 @@ namespace sw::editor
             _runtime = MatchModeCatalog{};
             return;
         }
-        collectChildren( getDocument().getParsed().getRootIndex(), MatchModeEditModelInternal::kModeElement, _listModeElement );
+        collectChildren( getDocument().getParsed().getRootIndex(), kModeElement, _listModeElement );
         if ( matchRuntimeCount( _listModeElement.size(), _runtime.getModes().size() ) == false )
             _listModeElement.clear();
     }
 
     bool MatchModeEditModel::addMode()
     {
-        using Internal = MatchModeEditModelInternal;
         if ( isRuntimeLoaded() == false )
             return false;
         const vector<MatchModeDef>& listMode  = _runtime.getModes();
-        const int64                 timeLimit = listMode.empty() ? Internal::kNewMatchTimeLimitMs : listMode.back()._matchTimeLimit.toMilliseconds();
+        const int64                 timeLimit = listMode.empty() ? kNewMatchTimeLimitMs : listMode.back()._matchTimeLimit.toMilliseconds();
         const string                idName    = XMLFields::getFieldAttributeName( &MatchModeDef::_modeID );
-        return addElement( getDocument().getParsed().getRootIndex(), Internal::kModeElement,
+        return addElement( getDocument().getParsed().getRootIndex(), kModeElement,
                            {
-                               CatalogXMLNewAttribute{ idName, makeUniqueText( _listModeElement, idName, Internal::kNewModeID ) },
+                               CatalogXMLNewAttribute{ idName, makeUniqueText( _listModeElement, idName, kNewModeID ) },
                                makeInteger( XMLFields::getFieldAttributeName( &MatchModeDef::_matchTimeLimit ), timeLimit ),
         } );
     }

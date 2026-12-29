@@ -21,19 +21,16 @@ namespace sw
 {
     namespace
     {
-        /** @brief 아레나가 읽는 파티 아이템의 이름입니다 — 효과(`<PartyItem effect>`) 셋과 `Heavy` 가 반드시 적는 능력치(`<Stats>`) 셋. */
-        struct TrampolineItemName
-        {
-            static constexpr utf8 kSuperBounce[]    = "SuperBounce";
-            static constexpr utf8 kHeavy[]          = "Heavy";
-            static constexpr utf8 kShield[]         = "Shield";
-            static constexpr utf8 kDuration[]       = "duration"; ///< 여기부터 셋은 `Heavy` 의 능력치
-            static constexpr utf8 kKnockbackTaken[] = "knockbackTaken";
-            static constexpr utf8 kKnockbackDealt[] = "knockbackDealt";
-        };
-
         struct TrampolineArenaInternal
         {
+            // 아레나가 읽는 파티 아이템의 이름입니다 — 효과(`<PartyItem effect>`) 셋과 `Heavy` 가 반드시 적는 능력치(`<Stats>`) 셋.
+            static constexpr utf8 kSuperBounceItem[]    = "SuperBounce";
+            static constexpr utf8 kHeavyItem[]          = "Heavy";
+            static constexpr utf8 kShieldItem[]         = "Shield";
+            static constexpr utf8 kDurationStat[]       = "duration"; ///< 여기부터 셋은 `Heavy` 의 능력치
+            static constexpr utf8 kKnockbackTakenStat[] = "knockbackTaken";
+            static constexpr utf8 kKnockbackDealtStat[] = "knockbackDealt";
+
             static constexpr float32 kItemSpawnRadiusRatio = 0.75f;
             static constexpr float32 kBounceAssistRatio    = 0.3f;
 
@@ -68,12 +65,12 @@ namespace sw
             /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
             struct Names
             {
-                hashed_string _superBounce{ TrampolineItemName::kSuperBounce };
-                hashed_string _heavy{ TrampolineItemName::kHeavy };
-                hashed_string _duration{ TrampolineItemName::kDuration };
-                hashed_string _knockbackTaken{ TrampolineItemName::kKnockbackTaken };
-                hashed_string _knockbackDealt{ TrampolineItemName::kKnockbackDealt };
-                hashed_string _shield{ TrampolineItemName::kShield };
+                hashed_string _superBounce{ TrampolineArenaInternal::kSuperBounceItem };
+                hashed_string _heavy{ TrampolineArenaInternal::kHeavyItem };
+                hashed_string _duration{ TrampolineArenaInternal::kDurationStat };
+                hashed_string _knockbackTaken{ TrampolineArenaInternal::kKnockbackTakenStat };
+                hashed_string _knockbackDealt{ TrampolineArenaInternal::kKnockbackDealtStat };
+                hashed_string _shield{ TrampolineArenaInternal::kShieldItem };
                 hashed_string _arrTeam[kMaxPlayers]{ hashed_string{ "Player1" }, hashed_string{ "Player2" }, hashed_string{ "Player3" }, hashed_string{ "Player4" } };
 
                 static const Names& get()

@@ -42,17 +42,17 @@ SW_TEST_CASE( CardDeckTest, StandardDeckHasFiftyTwoOrderedCardsAndJokers )
     pile.push( makeCard( 999, 0, 0 ) );
     sw::CardPile::makeStandardDeck( pile, 2 );
     SW_REQUIRE_EQUAL( 54, pile.getCount() );
-    SW_EXPECT_TRUE( pile.getAt( 0 ) == makeCard( 0, sw::StandardSuit::kClubs, sw::StandardRank::kAce ) );
-    SW_EXPECT_TRUE( pile.getAt( 12 ) == makeCard( 12, sw::StandardSuit::kClubs, sw::StandardRank::kKing ) );
-    SW_EXPECT_TRUE( pile.getAt( 13 ) == makeCard( 13, sw::StandardSuit::kDiamonds, sw::StandardRank::kAce ) );
-    SW_EXPECT_TRUE( pile.getAt( 51 ) == makeCard( 51, sw::StandardSuit::kSpades, sw::StandardRank::kKing ) );
-    SW_EXPECT_TRUE( pile.getAt( 52 ) == makeCard( 52, sw::StandardSuit::kJoker, 0 ) );
+    SW_EXPECT_TRUE( pile.getAt( 0 ) == makeCard( 0, sw::Card::kClubs, sw::Card::kAce ) );
+    SW_EXPECT_TRUE( pile.getAt( 12 ) == makeCard( 12, sw::Card::kClubs, sw::Card::kKing ) );
+    SW_EXPECT_TRUE( pile.getAt( 13 ) == makeCard( 13, sw::Card::kDiamonds, sw::Card::kAce ) );
+    SW_EXPECT_TRUE( pile.getAt( 51 ) == makeCard( 51, sw::Card::kSpades, sw::Card::kKing ) );
+    SW_EXPECT_TRUE( pile.getAt( 52 ) == makeCard( 52, sw::Card::kJoker, 0 ) );
     SW_EXPECT_FALSE( pile.findIndexByID( 999 ).has_value() );
 
-    SW_EXPECT_TRUE( sw::CardPile::isRedSuit( sw::StandardSuit::kDiamonds ) );
-    SW_EXPECT_TRUE( sw::CardPile::isRedSuit( sw::StandardSuit::kHearts ) );
-    SW_EXPECT_FALSE( sw::CardPile::isRedSuit( sw::StandardSuit::kClubs ) );
-    SW_EXPECT_FALSE( sw::CardPile::isRedSuit( sw::StandardSuit::kJoker ) );
+    SW_EXPECT_TRUE( sw::CardPile::isRedSuit( sw::Card::kDiamonds ) );
+    SW_EXPECT_TRUE( sw::CardPile::isRedSuit( sw::Card::kHearts ) );
+    SW_EXPECT_FALSE( sw::CardPile::isRedSuit( sw::Card::kClubs ) );
+    SW_EXPECT_FALSE( sw::CardPile::isRedSuit( sw::Card::kJoker ) );
 }
 
 /**

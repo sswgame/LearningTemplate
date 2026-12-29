@@ -22,11 +22,8 @@ namespace sw
     namespace
     {
         /** @brief 거래소 등록 `<판매처 키>/<등록 id>` 입니다. */
-        struct EconomyListingKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%s/%s";
-        };
-        using EconomyListingKey = ServiceKey<EconomyListingKeyLayout>;
+        constexpr utf8 kEconomyListingKeyLayout[] = "%s/%s";
+        using EconomyListingKey                   = ServiceKey<kEconomyListingKeyLayout>;
 
         struct EconomyMarketLogicInternal
         {
@@ -393,7 +390,7 @@ namespace sw
         }
 
         // 기간이 끝난 등록은 다음 정리(`_expirySweepInterval`)까지만 남으므로 쪽이 덜 차는 것도 그동안이다
-        const int32             maxCount = MathUtil::clamp( request._maxCount, 1, EconomyListingLimit::kMaxPageCount );
+        const int32             maxCount = MathUtil::clamp( request._maxCount, 1, EconomyMarketRequest::kMaxPageCount );
         vector<ServiceRecord>   listRecord;
         const ServiceRecordPage page = ServiceRecordReader::readPage( connection, getListingTable(), EconomyListingKey::makePrefix( *scopeKey ), request._cursor, maxCount, SortOrder::Ascending, listRecord );
         if ( page.isOk() == false )

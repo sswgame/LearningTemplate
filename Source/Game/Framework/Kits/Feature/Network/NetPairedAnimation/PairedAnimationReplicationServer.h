@@ -48,14 +48,6 @@ namespace sw
     class SceneIterationKey;
     class SkeletalAnimatorComponent;
 
-    /** @brief 페어드 애니메이션 선 형식의 상한입니다. 세션 상태 칸 선언(`PROPERTY( MaxCount )`)이 쓴다. */
-    struct PairedAnimationNetLimit
-    {
-        static constexpr int32 kMaxAssetPathBytes = static_cast<int32>( constant::file::kMaxPathSize ) - 1; ///< 에셋 경로 바이트 상한(끝 0 자리 제외)
-        static constexpr int32 kMaxRoleCount      = PairedAnimationSessionSnapshot::kMaxRoleCount;          ///< 역할 수 상한 — 스냅숏의 역할 상한과 같다
-        static constexpr int32 kMaxSnapshotBytes  = 2048;                                                   ///< 스냅숏 바이트 상한(역할 하나가 9 바이트 남짓 — 역할 수백 개까지)
-    };
-
     /**
      * @brief 세션 상태 메시지(`NetPairedAnimationSessionStateMessage`) · 롤백 소유 상태의 본문입니다.
      * @details 스냅숏은 엔진 형식(`PairedAnimationSessionSnapshot::writeBytes` — 그쪽도 칸 선언)의 바이트로 싣는다. 세션 번호는 스냅숏에도 있지만 보류의 열쇠라 따로 싣고,
@@ -66,16 +58,20 @@ namespace sw
     {
         REFLECT_BODY();
 
+        static constexpr int32 kMaxAssetPathBytes = static_cast<int32>( constant::file::kMaxPathSize ) - 1; ///< 에셋 경로 바이트 상한(끝 0 자리 제외)
+        static constexpr int32 kMaxRoleCount      = PairedAnimationSessionSnapshot::kMaxRoleCount;          ///< 역할 수 상한 — 스냅숏의 역할 상한과 같다
+        static constexpr int32 kMaxSnapshotBytes  = 2048;                                                   ///< 스냅숏 바이트 상한(역할 하나가 9 바이트 남짓 — 역할 수백 개까지)
+
         PROPERTY()
         uint32 _sessionID{ 0 }; ///< 보류의 열쇠
 
-        PROPERTY( MaxCount = PairedAnimationNetLimit::kMaxAssetPathBytes )
+        PROPERTY( MaxCount = PairedAnimationSessionStateBody::kMaxAssetPathBytes )
         string _assetPath{};
 
-        PROPERTY( MaxCount = PairedAnimationNetLimit::kMaxRoleCount )
+        PROPERTY( MaxCount = PairedAnimationSessionStateBody::kMaxRoleCount )
         vector<NetObjectID> _listRoleNetID{}; ///< 에셋의 역할 순서, 0 은 바인딩 없음
 
-        PROPERTY( MaxCount = PairedAnimationNetLimit::kMaxSnapshotBytes, Min = 0, Max = 255 )
+        PROPERTY( MaxCount = PairedAnimationSessionStateBody::kMaxSnapshotBytes, Min = 0, Max = 255 )
         vector<uint8> _snapshotBytes{}; ///< `PairedAnimationSessionSnapshot::writeBytes`
     };
 

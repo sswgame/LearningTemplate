@@ -18,10 +18,7 @@ namespace sw
 {
     namespace
     {
-        struct MatchGoalGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "MGOL" };
-        };
+        constexpr StateFormatDesc kMatchGoalGameModeStateFormat{ "MGOL" };
     } // namespace
 
     MatchGoalGameModeComponent::MatchGoalGameModeComponent( GameObject& owner )
@@ -70,7 +67,7 @@ namespace sw
     void MatchGoalGameModeComponent::serializeGameState( StateIO& io )
     {
         // 디렉터가 따로 쥔 판 상태는 없다(조건이 읽는 값은 판 상태 · 플레이어의 것이다).
-        io.header( MatchGoalGameModeComponentInternal::kStateFormat );
+        io.header( kMatchGoalGameModeStateFormat );
         if ( io.isOk() )
             io.end();
     }

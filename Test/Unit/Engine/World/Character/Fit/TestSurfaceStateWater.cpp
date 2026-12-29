@@ -73,14 +73,14 @@ SW_TEST_CASE( SurfaceStateWaterTest, RegionlessHitShowsInMaxValueAndCoverage )
 {
     CharacterSurfaceState state;
     state.initialize( SurfaceStateWaterTestUtil::makeTable(), 1, 1 );
-    SW_REQUIRE_TRUE( state.paintHit( 0, CharacterGeometryConstant::kNoGroup, "Wound", float2{ 0.5f, 0.5f }, 0.2f, 1.0f ) );
+    SW_REQUIRE_TRUE( state.paintHit( 0, AppearanceGeometry::kNoGroup, "Wound", float2{ 0.5f, 0.5f }, 0.2f, 1.0f ) );
     SW_EXPECT_NEAR( 0.0f, state.getRegionValue( 0, "Wound" ), 1.0e-6f );
     SW_EXPECT_NEAR( 1.0f, state.computeMaxValue( "Wound" ), 1.0e-6f );
     const SurfaceMask* pMask = state.findMask( 0, "Wound" );
     SW_REQUIRE_NOT_NULL( pMask );
     const float32 once = pMask->computeCoverage( 0.5f );
     SW_EXPECT_TRUE( 0.0f < once && once < 1.0f );
-    SW_REQUIRE_TRUE( state.paintHit( 0, CharacterGeometryConstant::kNoGroup, "Wound", float2{ 0.1f, 0.1f }, 0.1f, 1.0f ) );
+    SW_REQUIRE_TRUE( state.paintHit( 0, AppearanceGeometry::kNoGroup, "Wound", float2{ 0.1f, 0.1f }, 0.1f, 1.0f ) );
     SW_EXPECT_TRUE( pMask->computeCoverage( 0.5f ) > once );
 }
 

@@ -33,8 +33,9 @@ namespace sw
                 static const hashed_string kGold{ AdventureCampaign::kRewardGold };
                 return kGold;
             }
-            static constexpr const utf8* kArrBarkEvent[] = { ActionBarkEvent::kEnemyAlert, ActionBarkEvent::kEnemyBody, ActionBarkEvent::kEnemyCall, ActionBarkEvent::kEnraged, ActionBarkEvent::kFinisher,
-                                                             ActionBarkEvent::kAssist, ActionBarkEvent::kPerfectCatch, ActionBarkEvent::kPuzzleSolved, ActionBarkEvent::kCollectible };
+            // `BarkState` 는 다른 모듈(DLL)이 내보내는 클래스라 그 멤버의 주소는 상수식이 아니다.
+            static inline const utf8* const kArrBarkEvent[] = { BarkState::kEnemyAlertEvent, BarkState::kEnemyBodyEvent, BarkState::kEnemyCallEvent, BarkState::kEnragedEvent, BarkState::kFinisherEvent,
+                                                                BarkState::kAssistEvent, BarkState::kPerfectCatchEvent, BarkState::kPuzzleSolvedEvent, BarkState::kCollectibleEvent };
 
             static float3 makeHandPosition( const float2& player, float32 jumpHeight ) { return float3{ player._x, kHandHeight + jumpHeight, player._y }; }
 
@@ -162,7 +163,7 @@ namespace sw
 
         if ( command._bRage && _rage.tryActivate( _rageRules ) )
         {
-            speak( ActionBarkEvent::kEnraged );
+            speak( BarkState::kEnragedEvent );
             playHaptic( _pMetalHaptic );
         }
         if ( command._bThrow && _upgrading.isActive() == false )
@@ -248,17 +249,17 @@ namespace sw
                 }
                 if ( float2::isWithinDistance( enemy._position, player, _sightRadius ) )
                 {
-                    wake( enemy, ActionBarkEvent::kEnemyAlert );
+                    wake( enemy, BarkState::kEnemyAlertEvent );
                 }
                 else if ( bBody )
                 {
                     ++_bodyFoundCount;
-                    wake( enemy, ActionBarkEvent::kEnemyBody );
+                    wake( enemy, BarkState::kEnemyBodyEvent );
                 }
                 else if ( bCalled )
                 {
                     ++_callCount;
-                    wake( enemy, ActionBarkEvent::kEnemyCall );
+                    wake( enemy, BarkState::kEnemyCallEvent );
                 }
             }
             if ( enemy._bDormant == false )
@@ -343,7 +344,7 @@ namespace sw
             }
         }
         if ( bWasCharged == false && _weapon.isCharged() )
-            speak( ActionBarkEvent::kPerfectCatch );
+            speak( BarkState::kPerfectCatchEvent );
     }
 
     void VelmoraHeroGameModeComponent::assist( const float2& player, VelmoraEncounterGameModeComponent& encounter )
@@ -353,7 +354,7 @@ namespace sw
         {
             encounter.holdEnemy( pTarget->_index, _assistStagger );
             encounter.getRoom().collectEnemies( _listEnemy );
-            speak( ActionBarkEvent::kAssist );
+            speak( BarkState::kAssistEvent );
             return;
         }
         // 싸울 상대가 없으면 곁의 장치를 맡는다.
@@ -377,7 +378,7 @@ namespace sw
             if ( bEnraged )
                 director.healPlayer( static_cast<int32>( _finisherRule._enragedHeal ) );
             _finisherShot.start( VelmoraHeroGameModeComponentInternal::kFinisherShot );
-            speak( ActionBarkEvent::kFinisher );
+            speak( BarkState::kFinisherEvent );
             return;
         }
     }
@@ -446,7 +447,7 @@ namespace sw
             pState->getFlags().setFlag( _leverFlag );
             _bLeverOrdered = SW_FALSE;
             director.grantReward( VelmoraHeroGameModeComponentInternal::getGoldID(), _leverGold, _leverFlag.getName() );
-            speak( ActionBarkEvent::kPuzzleSolved );
+            speak( BarkState::kPuzzleSolvedEvent );
             return;
         }
         if ( ( player - _companionPosition ).getLength() > VelmoraHeroGameModeComponentInternal::kFollowGap )
@@ -460,7 +461,7 @@ namespace sw
         {
             if ( float2::getDistanceSquared( item._position, player ) > kRangeSquared || _collected.add( item._id ) == false )
                 continue;
-            speak( ActionBarkEvent::kCollectible );
+            speak( BarkState::kCollectibleEvent );
             playHaptic( _pMetalHaptic );
             if ( _collected.getCount() != _listCollectible.size() )
                 continue;

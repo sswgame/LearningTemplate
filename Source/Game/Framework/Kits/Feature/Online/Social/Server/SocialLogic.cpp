@@ -30,29 +30,17 @@ namespace sw
     namespace
     {
         /** @brief 친구 · 막음 줄(`social_link`) 키 `<주인>/<상대>` 입니다. */
-        struct SocialLinkKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%x";
-        };
+        constexpr utf8 kSocialLinkKeyLayout[] = "%x/%x";
         /** @brief 막음 역색인(`social_blocked_by`) 키 `<막힌 사람>/<막은 사람>` 입니다. 줄 `<주인>/<상대>` 의 칸을 뒤집은 것이다. */
-        struct SocialBlockedByKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%x";
-        };
+        constexpr utf8 kSocialBlockedByKeyLayout[] = "%x/%x";
         /** @brief 캐시 접속 상태 키 `social/rp/<계정 16진>` 입니다. */
-        struct SocialPresenceKeyLayout
-        {
-            static constexpr const utf8* kLayout = "social/rp/%x";
-        };
+        constexpr utf8 kSocialPresenceKeyLayout[] = "social/rp/%x";
         /** @brief 관계 개수(`social_count`) 키 `<계정 16진>` 입니다. */
-        struct SocialCountKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x";
-        };
-        using SocialLinkKey      = ServiceKey<SocialLinkKeyLayout>;
-        using SocialBlockedByKey = ServiceKey<SocialBlockedByKeyLayout>;
-        using SocialPresenceKey  = ServiceKey<SocialPresenceKeyLayout>;
-        using SocialCountKey     = ServiceKey<SocialCountKeyLayout>;
+        constexpr utf8 kSocialCountKeyLayout[] = "%x";
+        using SocialLinkKey                    = ServiceKey<kSocialLinkKeyLayout>;
+        using SocialBlockedByKey               = ServiceKey<kSocialBlockedByKeyLayout>;
+        using SocialPresenceKey                = ServiceKey<kSocialPresenceKeyLayout>;
+        using SocialCountKey                   = ServiceKey<kSocialCountKeyLayout>;
 
         /** @brief 관계 · 개수 레코드의 읽기 · 쓰기와 탈퇴 정리 도우미입니다. */
         struct SocialLogicInternal
@@ -457,7 +445,7 @@ namespace sw
         {
             reloadIfLocal( changed._secondID );
             if ( _dependencies._pBus != nullptr )
-                (void)SocialBus::kLinksTopic.publish( *_dependencies._pBus, changed ); // 실패는 발행이 로그로 남겼다. 다른 서버의 상대는 다음 로그인에 다시 읽는다
+                (void)SocialLogic::kLinksTopic.publish( *_dependencies._pBus, changed ); // 실패는 발행이 로그로 남겼다. 다른 서버의 상대는 다음 로그인에 다시 읽는다
         }
     }
 
@@ -564,7 +552,7 @@ namespace sw
         reloadIfLocal( accountID );
         reloadIfLocal( otherID );
         if ( _dependencies._pBus != nullptr )
-            (void)SocialBus::kLinksTopic.publish( *_dependencies._pBus, SocialLinkChanged{ accountID, otherID } ); // 실패는 발행이 로그로 남겼다. 다른 서버는 다음 로그인에 다시 읽는다
+            (void)SocialLogic::kLinksTopic.publish( *_dependencies._pBus, SocialLinkChanged{ accountID, otherID } ); // 실패는 발행이 로그로 남겼다. 다른 서버는 다음 로그인에 다시 읽는다
 
         if ( decision._bNotifyOtherRequested == SW_TRUE )
             _notificationBuffer.push( SocialNotification{ SocialPresence{}, otherID, accountID, 0, SocialNotificationType::FriendRequested } );
@@ -712,14 +700,14 @@ namespace sw
     void SocialLogic::handleBusMessage( const ServerBus& bus, const ServerBusMessage& message )
     {
         SocialLinkChanged changed;
-        if ( SocialBus::kLinksTopic.read( bus, message, changed ) == ServerBusReadResult::Read )
+        if ( SocialLogic::kLinksTopic.read( bus, message, changed ) == ServerBusReadResult::Read )
         {
             reloadIfLocal( changed._firstID );
             reloadIfLocal( changed._secondID );
             return;
         }
         SocialPresence presence;
-        if ( SocialBus::kPresenceTopic.read( bus, message, presence ) == ServerBusReadResult::Read )
+        if ( SocialLogic::kPresenceTopic.read( bus, message, presence ) == ServerBusReadResult::Read )
             notifyFriendsOfPresence( presence );
     }
 
@@ -802,7 +790,7 @@ namespace sw
         notifyFriendsOfPresence( presence ); // 이 서버의 계정이다
         if ( _dependencies._pBus == nullptr )
             return;
-        (void)SocialBus::kPresenceTopic.publish( *_dependencies._pBus, presence ); // 실패는 발행이 로그로 남겼다
+        (void)SocialLogic::kPresenceTopic.publish( *_dependencies._pBus, presence ); // 실패는 발행이 로그로 남겼다
     }
 
     void SocialLogic::notifyFriendsOfPresence( const SocialPresence& presence )

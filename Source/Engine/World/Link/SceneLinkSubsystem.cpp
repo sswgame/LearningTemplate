@@ -69,15 +69,12 @@ namespace sw
 
     namespace
     {
-        struct SceneLinkSubsystemInternal
-        {
-            static constexpr int32 kWorldBudget    = 4;
-            static constexpr int32 kMaxWorldBudget = 64;
-        };
+        constexpr int32 kWorldBudget    = 4;
+        constexpr int32 kMaxWorldBudget = 64;
     } // namespace
 
-    SW_GLOBAL_VARIABLE_RANGE( int32, gv_linkWorldBudget, SceneLinkSubsystemInternal::kWorldBudget, "링크가 함께 올려 두는 세계 수의 상한 (누가 든 세계는 넘어도 남긴다)", 0,
-                              SceneLinkSubsystemInternal::kMaxWorldBudget );
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_linkWorldBudget, kWorldBudget, "링크가 함께 올려 두는 세계 수의 상한 (누가 든 세계는 넘어도 남긴다)", 0,
+                              kMaxWorldBudget );
 
     SceneLinkSubsystem::SceneLinkSubsystem( GameObjectManager& manager )
         : _manager{ manager }

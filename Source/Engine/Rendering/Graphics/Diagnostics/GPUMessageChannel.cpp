@@ -18,11 +18,8 @@ namespace sw
 {
     namespace
     {
-        struct GPUMessageChannelInternal
-        {
-            /// 한 번 읽을 때 구별해 모으는 id 수의 상한입니다(넘는 id 의 기록은 버려진 수로 센다).
-            static constexpr uint32 kMaxDistinctPerPoll = 64;
-        };
+        /// 한 번 읽을 때 구별해 모으는 id 수의 상한입니다(넘는 id 의 기록은 버려진 수로 센다).
+        constexpr uint32 kMaxDistinctPerPoll = 64;
     } // namespace
 
     void GPUMessageRecord::formatLocation( utf8* pOut, uint32 capacity ) const
@@ -230,7 +227,7 @@ namespace sw
             { return group._first._id == record._id; } );
             if ( pGroup == nullptr )
             {
-                if ( listGroup.size() >= GPUMessageChannelInternal::kMaxDistinctPerPoll )
+                if ( listGroup.size() >= kMaxDistinctPerPoll )
                 {
                     ++dropped;
                     continue;

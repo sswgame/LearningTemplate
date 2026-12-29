@@ -97,8 +97,8 @@ namespace
             {
                 _transport = make_unique<LocalServerBus>( pBroker, serverID );
                 _bus       = make_unique<ServerBus>( *_transport, _busReadLog );
-                _transport->subscribe( SocialBus::kLinksTopic.getName() );
-                _transport->subscribe( SocialBus::kPresenceTopic.getName() );
+                _transport->subscribe( SocialLogic::kLinksTopic.getName() );
+                _transport->subscribe( SocialLogic::kPresenceTopic.getName() );
                 dependencies._pBus = _bus.get();
             }
             _service.initialize( dependencies );

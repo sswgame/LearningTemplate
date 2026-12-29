@@ -15,11 +15,8 @@ namespace sw
 {
     namespace
     {
-        struct ParcelTrackerInternal
-        {
-            /** 소포 하나 — 이름 둘(8) + 요금(8) + 정수 넷(16) + 깃발(1) + 조각 수(4) 이상 */
-            static constexpr uint32 kParcelMinBytes = 37;
-        };
+        /** 소포 하나 — 이름 둘(8) + 요금(8) + 정수 넷(16) + 깃발(1) + 조각 수(4) 이상 */
+        constexpr uint32 kParcelMinBytes = 37;
     } // namespace
 
     ParcelTracker::ParcelTracker( const DeliveryRules& rates )
@@ -118,7 +115,7 @@ namespace sw
         io.header( kStateFormat );
         io.value( _nextID );
         uint32 parcelCount = static_cast<uint32>( _listParcel.size() );
-        io.serializeCount( ParcelTrackerInternal::kParcelMinBytes, parcelCount );
+        io.serializeCount( kParcelMinBytes, parcelCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )

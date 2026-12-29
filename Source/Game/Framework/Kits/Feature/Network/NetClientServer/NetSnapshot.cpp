@@ -90,7 +90,7 @@ namespace sw
         NetBodyBudget budget{ NetConnection::kMaxSingleMessageSize };
         budget.reserve( body );
         // 오래된 것부터 — 새 것부터 실으면 못 실은 옛 것이 영구 빈틈이 된다. 하나가 안 들어가면 그 뒤도 싣지 않는다(틱은 이어져야 한다).
-        const int32 count = MathUtil::min( window.getPendingCount(), NetSnapshotLimit::kMaxInputCount );
+        const int32 count = MathUtil::min( window.getPendingCount(), NetInputBody::kMaxInputCount );
         for ( int32 index = 0; index < count; ++index )
         {
             NetInputItemBody item{ window.getEntry( body._firstTick + static_cast<uint32>( index ) )._bytes };
@@ -149,7 +149,7 @@ namespace sw
     void NetSnapshot::writeDelta( const NetDeltaSource& source, const NetSentSnapshot* pBaseline, int32 maxBytes, NetSnapshotBody& outBody, NetSentSnapshot& outWritten,
                                   vector<uint8>& outListCurrent )
     {
-        constexpr size_t              kMaxListed   = static_cast<size_t>( NetSnapshotLimit::kMaxListedObjects );
+        constexpr size_t              kMaxListed   = static_cast<size_t>( NetSnapshotBody::kMaxListedObjects );
         const vector<NetObjectState>& listWorld    = source._listWorld;
         const vector<uint32>&         listRelevant = source._listRelevant;
         outListCurrent.assign( listRelevant.size(), kNetObjectNotSent );

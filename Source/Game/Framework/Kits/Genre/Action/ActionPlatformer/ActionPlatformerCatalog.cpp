@@ -372,7 +372,7 @@ namespace sw
         {
             PropertyReadResult<ActionMaskDef> read = XMLFields::readProperties<ActionMaskDef>( maskNode, context );
             // 판이 읽지 않는 이름은 말없이 0 이다 — 쓰는 판이 하나라 읽을 때 본다.
-            read._bValid = read._value.validateStatNames( ActionRogueStat::kArrName, read._value._id.c_str(), context ) && read._bValid;
+            read._bValid = read._value.validateStatNames( ActionRogueRun::kArrStatName, read._value._id.c_str(), context ) && read._bValid;
             return read;
         } );
         const ActionMaskDef* const pRepeated = VectorUtil::findDuplicateBy<&ActionMaskDef::_id>( inoutRogue._listMask );

@@ -24,12 +24,9 @@ namespace sw
 
     namespace
     {
-        struct UITooltipSubsystemInternal
-        {
-            // 배열이라야 `hashed_string( kBodyName )` 이 컴파일 때 해시가 된다(포인터는 `show` 가 매 프레임 글을 해시하고 이름 표를 뒤진다).
-            static constexpr utf8 kBodyName[] = "Body";
-            static constexpr utf8 kTextName[] = "Text";
-        };
+        // 배열이라야 `hashed_string( kBodyName )` 이 컴파일 때 해시가 된다(포인터는 `show` 가 매 프레임 글을 해시하고 이름 표를 뒤진다).
+        constexpr utf8 kBodyName[] = "Body";
+        constexpr utf8 kTextName[] = "Text";
     } // namespace
 
     UITooltipSubsystem::UITooltipSubsystem()
@@ -158,11 +155,11 @@ namespace sw
         if ( pScreen == nullptr )
             return;
         const WidgetTree& tree  = pScreen->getTree();
-        Widget*           pBody = tree.findWidgetByName( hashed_string( UITooltipSubsystemInternal::kBodyName ) );
-        TextWidget*       pText = tree.findWidget<TextWidget>( hashed_string( UITooltipSubsystemInternal::kTextName ) );
+        Widget*           pBody = tree.findWidgetByName( hashed_string( kBodyName ) );
+        TextWidget*       pText = tree.findWidget<TextWidget>( hashed_string( kTextName ) );
         if ( pBody == nullptr || pText == nullptr )
         {
-            SW_LOG_ERROR_ID( "UITooltipSubsystem.TooltipScreenNoWidget", "[UI] Tooltip screen has no '%#' or '%#' widget - tooltips are not shown", UITooltipSubsystemInternal::kBodyName, UITooltipSubsystemInternal::kTextName );
+            SW_LOG_ERROR_ID( "UITooltipSubsystem.TooltipScreenNoWidget", "[UI] Tooltip screen has no '%#' or '%#' widget - tooltips are not shown", kBodyName, kTextName );
             _screen.markFailed();
             hide();
             return;

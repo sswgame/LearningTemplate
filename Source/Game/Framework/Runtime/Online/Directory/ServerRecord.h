@@ -18,7 +18,7 @@
 
 namespace sw
 {
-    template <typename TShape>
+    template <const utf8* kLayout>
     class ServiceKey;
 
     class BitReader;
@@ -110,27 +110,18 @@ namespace sw
         static constexpr int32 kMaxAddressSize = 128;
 
         /** @brief 서버 기록 키 `sd/srv/<서버 16진>` 입니다. */
-        struct RecordKeyLayout
-        {
-            static constexpr const utf8* kLayout = "sd/srv/%x";
-        };
+        static constexpr utf8 kRecordKeyLayout[] = "sd/srv/%x";
         /**
          * @brief 서버 하나의 좌석 예약 셈(`sd/seat/<id>`, 정수, 고정 창 TTL)의 키입니다. 배정하는 서버들이 나눠 쓴다(감사 O-18).
          * @details 배정이 더하고(`ServerDirectoryReader::pickServer`) 게임 서버가 받은 사람을 부하로 알리면서 뺀다(`ServerRegistration::confirmSeats`). 확정되지 않은 예약은 창이 끝나면 사라진다 —
          *          Agones `GameServerAllocation` 이 Ready 서버를 Allocated 로 잡아 두고, 게임 서버가 받지 않으면 풀리는 것과 같은 자리다.
          */
-        struct SeatKeyLayout
-        {
-            static constexpr const utf8* kLayout = "sd/seat/%x";
-        };
+        static constexpr utf8 kSeatKeyLayout[] = "sd/seat/%x";
         /** @brief 종류별 서버 색인(정렬 집합) 키 `sd/idx/<종류>` 입니다. */
-        struct IndexKeyLayout
-        {
-            static constexpr const utf8* kLayout = "sd/idx/%s";
-        };
-        using RecordKey = ServiceKey<RecordKeyLayout>;
-        using SeatKey   = ServiceKey<SeatKeyLayout>;
-        using IndexKey  = ServiceKey<IndexKeyLayout>;
+        static constexpr utf8 kIndexKeyLayout[] = "sd/idx/%s";
+        using RecordKey                         = ServiceKey<kRecordKeyLayout>;
+        using SeatKey                           = ServiceKey<kSeatKeyLayout>;
+        using IndexKey                          = ServiceKey<kIndexKeyLayout>;
 
         static string             makeMember( uint64 serverID );
         [[nodiscard]] static bool parseMember( string_view member, uint64& outServerID );

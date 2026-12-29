@@ -15,12 +15,9 @@ namespace sw
 {
     namespace
     {
-        struct AuctionHouseInternal
-        {
-            static constexpr uint32 kListingMinBytes = Inventory::kSlotStateMinBytes + 48; ///< 조각 + 이름 둘(8) + 값 넷(32) + 번호 · 날(8)
-            static constexpr uint32 kMailMinBytes    = Inventory::kSlotStateMinBytes + 12; ///< 조각 + 이름(4) + 돈(8)
-            static constexpr uint32 kSaleMinBytes    = 12;                                 ///< 이름(4) + 단가(8)
-        };
+        constexpr uint32 kAuctionHouseListingMinBytes = Inventory::kSlotStateMinBytes + 48; ///< 조각 + 이름 둘(8) + 값 넷(32) + 번호 · 날(8)
+        constexpr uint32 kMailMinBytes                = Inventory::kSlotStateMinBytes + 12; ///< 조각 + 이름(4) + 돈(8)
+        constexpr uint32 kSaleMinBytes                = 12;                                 ///< 이름(4) + 단가(8)
     } // namespace
 
     AuctionHouse::AuctionHouse( const ItemCatalog& catalog, const AuctionRules& rules )
@@ -234,7 +231,7 @@ namespace sw
         io.header( kStateFormat );
         io.value( _nextID );
         uint32 listingCount = static_cast<uint32>( _listListing.size() );
-        io.serializeCount( AuctionHouseInternal::kListingMinBytes, listingCount );
+        io.serializeCount( kAuctionHouseListingMinBytes, listingCount );
         if ( io.validate( 0 < _nextID ) == false || io.isOk() == false )
             return;
         if ( io.isReading() )
@@ -260,7 +257,7 @@ namespace sw
                 return;
         }
         uint32 mailCount = static_cast<uint32>( _listMail.size() );
-        io.serializeCount( AuctionHouseInternal::kMailMinBytes, mailCount );
+        io.serializeCount( kMailMinBytes, mailCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )
@@ -274,7 +271,7 @@ namespace sw
                 return;
         }
         uint32 saleCount = static_cast<uint32>( _listSale.size() );
-        io.serializeCount( AuctionHouseInternal::kSaleMinBytes, saleCount );
+        io.serializeCount( kSaleMinBytes, saleCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )

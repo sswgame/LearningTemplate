@@ -12,13 +12,10 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorPreviewViewportViewInternal
-        {
-            static constexpr float32 kAxisLengthLines   = 1.6f; ///< 축 길이(글자 줄 높이의 배)
-            static constexpr float32 kAxisInsetRatio    = 1.5f; ///< 이미지 모서리에서 원점까지(축 길이의 배)
-            static constexpr float32 kAxisLineThickness = 2.0f;
-            static constexpr float32 kAxisLabelGap      = 2.0f; ///< 축 끝에서 글자까지(픽셀)
-        };
+        constexpr float32 kAxisLengthLines                            = 1.6f; ///< 축 길이(글자 줄 높이의 배)
+        constexpr float32 kAxisInsetRatio                             = 1.5f; ///< 이미지 모서리에서 원점까지(축 길이의 배)
+        constexpr float32 kEditorPreviewViewportViewAxisLineThickness = 2.0f;
+        constexpr float32 kAxisLabelGap                               = 2.0f; ///< 축 끝에서 글자까지(픽셀)
     } // namespace
 
     void EditorPreviewViewportView::draw( EditorPreviewViewport& viewport, const float2& size, bool bInputActive )
@@ -36,7 +33,6 @@ namespace sw::editor
 
     void EditorPreviewViewportView::drawAxisIndicator( const EditorPreviewViewport& viewport )
     {
-        using Internal              = EditorPreviewViewportViewInternal;
         const float2& imagePosition = viewport.getImagePosition();
         const float2& imageSize     = viewport.getImageSize();
         if ( imageSize._x <= 1.0f || imageSize._y <= 1.0f )
@@ -46,8 +42,8 @@ namespace sw::editor
         float3 right{};
         float3 up{};
         viewport.computeViewBasis( forward, right, up );
-        const float32 length = ImGui::GetTextLineHeight() * Internal::kAxisLengthLines;
-        const float32 inset  = length * Internal::kAxisInsetRatio;
+        const float32 length = ImGui::GetTextLineHeight() * kAxisLengthLines;
+        const float32 inset  = length * kAxisInsetRatio;
         const ImVec2  origin{ imagePosition._x + inset, imagePosition._y + imageSize._y - inset };
         struct Axis
         {
@@ -68,8 +64,8 @@ namespace sw::editor
             const float32 screenY = -( axis._direction._x * up._x + axis._direction._y * up._y + axis._direction._z * up._z );
             const ImVec2  tip{ origin.x + screenX * length, origin.y + screenY * length };
             const ImU32   color = axis._color;
-            pDrawList->AddLine( origin, tip, color, Internal::kAxisLineThickness );
-            pDrawList->AddText( ImVec2{ tip.x + Internal::kAxisLabelGap, tip.y - ImGui::GetTextLineHeight() * 0.5f }, color, axis._pLabel );
+            pDrawList->AddLine( origin, tip, color, kEditorPreviewViewportViewAxisLineThickness );
+            pDrawList->AddText( ImVec2{ tip.x + kAxisLabelGap, tip.y - ImGui::GetTextLineHeight() * 0.5f }, color, axis._pLabel );
         }
     }
 } // namespace sw::editor

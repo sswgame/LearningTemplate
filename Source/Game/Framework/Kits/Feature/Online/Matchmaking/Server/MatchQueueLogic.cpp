@@ -24,12 +24,6 @@
 
 namespace sw
 {
-    /** @brief 모드 하나의 권한 임대 캐시 키 `mm/lease/<모드>` 입니다. */
-    struct MatchQueueLogic::LeaseKeyLayout
-    {
-        static constexpr const utf8* kLayout = "mm/lease/%s";
-    };
-
     /** @brief 파티 찾기를 기다리는 빠지기입니다. 이 서버에 티켓이 없는 계정의 파티 기록 티켓을 풀려고 읽습니다. */
     struct MatchQueueLogic::LeaveRequest
     {
@@ -57,12 +51,12 @@ namespace sw
         {
             static string makeResultTopic( uint64 serverID )
             {
-                return MatchQueueBus::kResultTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
+                return MatchQueueLogic::kResultTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
             }
 
             static string makeOriginCancelTopic( uint64 serverID )
             {
-                return MatchQueueBus::kOriginCancelTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
+                return MatchQueueLogic::kOriginCancelTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
             }
         };
     } // namespace
@@ -97,7 +91,7 @@ namespace sw
 
     string MatchQueueLogic::makeAssignTopic( uint64 serverID )
     {
-        return MatchQueueBus::kAssignTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
+        return MatchQueueLogic::kAssignTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
     }
 
     void MatchQueueLogic::storeMatchRecord( PendingPlacement placement, MatchFormed match, string recordName, uint64 serverID, UnixMilliseconds now )
@@ -143,9 +137,9 @@ namespace sw
     {
         const MatchModeDef* pMode = findMode( placement._match._modeID );
         if ( pMode != nullptr )
-            _dependencies._pRouter->submit( CacheRequest::makeExpire( MatchListKey{ placement._serverID }.view(), pMode->_matchTimeLimit ) );      // 목록은 마지막 기록과 함께 사라진다. 지난 멤버는 게임 서버가 지운다
-        if ( _dependencies._pBus != nullptr )                                                                                                      // 빠른 길이다. 잃어도 게임 서버가 기록을 읽는다
-            (void)MatchQueueBus::kAssignTopic.publish( *_dependencies._pBus, ServiceKeyUtil::makeHex64( placement._serverID ), placement._match ); // 실패는 발행이 로그에 남겼다
+            _dependencies._pRouter->submit( CacheRequest::makeExpire( MatchListKey{ placement._serverID }.view(), pMode->_matchTimeLimit ) );        // 목록은 마지막 기록과 함께 사라진다. 지난 멤버는 게임 서버가 지운다
+        if ( _dependencies._pBus != nullptr )                                                                                                        // 빠른 길이다. 잃어도 게임 서버가 기록을 읽는다
+            (void)MatchQueueLogic::kAssignTopic.publish( *_dependencies._pBus, ServiceKeyUtil::makeHex64( placement._serverID ), placement._match ); // 실패는 발행이 로그에 남겼다
         for ( const PendingDelivery& delivery : placement._listDelivery )
         {
             deliverPending( delivery );
@@ -425,9 +419,9 @@ namespace sw
         if ( bHold == ( pState->_bAuthority != SW_FALSE ) )
             return;
         pState->_bAuthority = bHold ? SW_TRUE : SW_FALSE;
-        _topicBuffer.push( ServerBusTopicChange{ MatchQueueBus::kQueueTopic.makeTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
-        _topicBuffer.push( ServerBusTopicChange{ MatchQueueBus::kCancelTopic.makeTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
-        _topicBuffer.push( ServerBusTopicChange{ MatchQueueBus::kBackfillTopic.makeTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
+        _topicBuffer.push( ServerBusTopicChange{ MatchQueueLogic::kQueueTopic.makeTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
+        _topicBuffer.push( ServerBusTopicChange{ MatchQueueLogic::kCancelTopic.makeTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
+        _topicBuffer.push( ServerBusTopicChange{ MatchQueueLogic::kBackfillTopic.makeTopic( modeID ), static_cast<uint8>( bHold ? SW_TRUE : SW_FALSE ) } );
         if ( bHold == false )
         {
             // 권한을 잃었으므로 매처를 비운다. 티켓은 새 권한 서버가 모르는 채 사라지며, 티켓을 낸 서버의 시한이 이를 알린다.
@@ -698,7 +692,7 @@ namespace sw
         }
         if ( _dependencies._pBus == nullptr )
             return;
-        (void)MatchQueueBus::kQueueTopic.publish( *_dependencies._pBus, join._modeID, ticket ); // 쓰지 못했으면 발행이 로그에 남겼고, 티켓은 시한으로 끝난다
+        (void)MatchQueueLogic::kQueueTopic.publish( *_dependencies._pBus, join._modeID, ticket ); // 쓰지 못했으면 발행이 로그에 남겼고, 티켓은 시한으로 끝난다
     }
 
     void MatchQueueLogic::placeMatches( ModeState& state, UnixMilliseconds now )
@@ -804,7 +798,7 @@ namespace sw
         if ( pState->_bAuthority != SW_FALSE )
             return pState->_maker.addBackfill( request );
         if ( _dependencies._pBus != nullptr )
-            (void)MatchQueueBus::kBackfillTopic.publish( *_dependencies._pBus, request._modeID, request ); // 실패는 발행이 로그에 남겼다. 게임 서버가 다시 보낸다
+            (void)MatchQueueLogic::kBackfillTopic.publish( *_dependencies._pBus, request._modeID, request ); // 실패는 발행이 로그에 남겼다. 게임 서버가 다시 보낸다
         return MatchmakingResult::Ok;
     }
 
@@ -992,7 +986,7 @@ namespace sw
             notifyLocalTicket( assignment._ticketID, assignment );
             return;
         }
-        (void)MatchQueueBus::kResultTopic.publish( *_dependencies._pBus, ServiceKeyUtil::makeHex64( originServerID ), assignment ); // 실패는 발행이 로그에 남겼고, 티켓은 시한으로 끝난다
+        (void)MatchQueueLogic::kResultTopic.publish( *_dependencies._pBus, ServiceKeyUtil::makeHex64( originServerID ), assignment ); // 실패는 발행이 로그에 남겼고, 티켓은 시한으로 끝난다
     }
 
     void MatchQueueLogic::notifyLocalTicket( uint64 ticketID, const MatchAssignment& assignment )
@@ -1053,33 +1047,33 @@ namespace sw
         }
         if ( _dependencies._pBus == nullptr )
             return;
-        (void)MatchQueueBus::kCancelTopic.publish( *_dependencies._pBus, modeID, MatchTicketCancel{ ticketID } ); // 실패는 발행이 로그에 남겼다 — 낸 서버의 확인 시한이 끝낸다
+        (void)MatchQueueLogic::kCancelTopic.publish( *_dependencies._pBus, modeID, MatchTicketCancel{ ticketID } ); // 실패는 발행이 로그에 남겼다 — 낸 서버의 확인 시한이 끝낸다
     }
 
     void MatchQueueLogic::handleBusMessage( const ServerBus& bus, const ServerBusMessage& message, UnixMilliseconds /*now*/ )
     {
-        if ( MatchQueueBus::kQueueTopic.matches( message ) )
+        if ( MatchQueueLogic::kQueueTopic.matches( message ) )
         {
             MatchTicket ticket;
-            ModeState*  pState        = editModeState( MatchQueueBus::kQueueTopic.findSuffix( message ) );
-            const bool  bAcceptTicket = pState != nullptr && pState->_bAuthority != SW_FALSE && MatchQueueBus::kQueueTopic.read( bus, message, ticket ) == ServerBusReadResult::Read;
+            ModeState*  pState        = editModeState( MatchQueueLogic::kQueueTopic.findSuffix( message ) );
+            const bool  bAcceptTicket = pState != nullptr && pState->_bAuthority != SW_FALSE && MatchQueueLogic::kQueueTopic.read( bus, message, ticket ) == ServerBusReadResult::Read;
             if ( bAcceptTicket )
                 (void)pState->_maker.addTicket( ticket );
             return;
         }
-        if ( MatchQueueBus::kCancelTopic.matches( message ) )
+        if ( MatchQueueLogic::kCancelTopic.matches( message ) )
         {
             MatchTicketCancel cancel;
-            ModeState*        pState        = editModeState( MatchQueueBus::kCancelTopic.findSuffix( message ) );
-            const bool        bAcceptCancel = pState != nullptr && pState->_bAuthority != SW_FALSE && MatchQueueBus::kCancelTopic.read( bus, message, cancel ) == ServerBusReadResult::Read;
+            ModeState*        pState        = editModeState( MatchQueueLogic::kCancelTopic.findSuffix( message ) );
+            const bool        bAcceptCancel = pState != nullptr && pState->_bAuthority != SW_FALSE && MatchQueueLogic::kCancelTopic.read( bus, message, cancel ) == ServerBusReadResult::Read;
             if ( bAcceptCancel )
                 confirmCancel( *pState, cancel._ticketID );
             return;
         }
-        if ( MatchQueueBus::kBackfillTopic.matches( message ) )
+        if ( MatchQueueLogic::kBackfillTopic.matches( message ) )
         {
             MatchBackfillRequest request;
-            const bool           bAccept = MatchQueueBus::kBackfillTopic.read( bus, message, request ) == ServerBusReadResult::Read && isAuthority( request._modeID );
+            const bool           bAccept = MatchQueueLogic::kBackfillTopic.read( bus, message, request ) == ServerBusReadResult::Read && isAuthority( request._modeID );
             if ( bAccept )
                 (void)submitBackfill( request ); // 거절은 로그에 남겼다. 권한을 잃은 사이에 왔으면 다시 보내지 않고 게임 서버의 재요청을 기다린다
             return;
@@ -1087,14 +1081,14 @@ namespace sw
         if ( message.getTopic() == MatchQueueLogicInternal::makeOriginCancelTopic( _dependencies._serverID ) )
         {
             MatchTicketCancel cancel;
-            if ( MatchQueueBus::kOriginCancelTopic.read( bus, message, cancel ) == ServerBusReadResult::Read )
+            if ( MatchQueueLogic::kOriginCancelTopic.read( bus, message, cancel ) == ServerBusReadResult::Read )
                 (void)cancelOwnTicket( cancel._ticketID ); // 이미 끝난 티켓이면 할 일이 없다
             return;
         }
         if ( message.getTopic() == MatchQueueLogicInternal::makeResultTopic( _dependencies._serverID ) )
         {
             MatchAssignment assignment;
-            if ( MatchQueueBus::kResultTopic.read( bus, message, assignment ) == ServerBusReadResult::Read )
+            if ( MatchQueueLogic::kResultTopic.read( bus, message, assignment ) == ServerBusReadResult::Read )
                 notifyLocalTicket( assignment._ticketID, assignment );
         }
     }
@@ -1196,7 +1190,7 @@ namespace sw
         // 다른 서버가 낸 파티 티켓이다. 파티 기록에 잡힌 뒤 대기열에 넣기 전이면 권한 서버는 그 티켓을 모르므로, 낸 서버(티켓 id 의 위쪽 32비트)가 제 순서대로 빼게 한다
         const uint64 originServerID = ticketID >> kMatchQueueIDShift;
         if ( _dependencies._pBus != nullptr && originServerID != _dependencies._serverID )
-            (void)MatchQueueBus::kOriginCancelTopic.publish( *_dependencies._pBus, ServiceKeyUtil::makeHex64( originServerID ), MatchTicketCancel{ ticketID } ); // 실패는 발행이 로그에 남겼다 — 아래 권한 서버의 취소와 티켓의 시한이 남는다
+            (void)MatchQueueLogic::kOriginCancelTopic.publish( *_dependencies._pBus, ServiceKeyUtil::makeHex64( originServerID ), MatchTicketCancel{ ticketID } ); // 실패는 발행이 로그에 남겼다 — 아래 권한 서버의 취소와 티켓의 시한이 남는다
         // 낸 서버가 죽었을 수 있으므로 권한에서도 뺀다. 모드를 모르므로 모든 모드의 권한에서 뺀다 — 실제로 뺀 권한 서버가 낸 서버에 Cancelled 를 알린다
         for ( const string& modeID : _listModeID )
         {

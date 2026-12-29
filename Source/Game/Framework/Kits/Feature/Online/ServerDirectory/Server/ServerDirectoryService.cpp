@@ -40,8 +40,8 @@ namespace sw
 
             static EntryBans readBans( IServiceStoreConnection& connection, const vector<ChannelSeat>& listSeat, uint64 serverID, UnixMilliseconds now )
             {
-                const ServiceKey<ServiceServerScopeFormat> serverScope{ serverID };
-                EntryBans                                  bans;
+                const ServiceKey<kServiceServerScopeFormat> serverScope{ serverID };
+                EntryBans                                   bans;
                 for ( const ChannelSeat& seat : listSeat )
                 {
                     ServiceSanctionState state;
@@ -50,8 +50,8 @@ namespace sw
                         bans._bFailed = SW_TRUE;
                         return bans;
                     }
-                    const ServiceKey<ServiceChannelScopeFormat> scope{ static_cast<uint64>( seat._number ) };
-                    const UnixMilliseconds                      until = ServiceSanctionStore::getScopedUntil( state, ServiceScopedSanctionType::EntryBan, scope.view(), serverScope.view(), now );
+                    const ServiceKey<kServiceChannelScopeFormat> scope{ static_cast<uint64>( seat._number ) };
+                    const UnixMilliseconds                       until = ServiceSanctionStore::getScopedUntil( state, ServiceScopedSanctionType::EntryBan, scope.view(), serverScope.view(), now );
                     if ( until > now )
                         bans._listBanned.push_back( seat._accountID );
                 }
@@ -126,7 +126,7 @@ namespace sw
 
     void ServerDirectoryService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
-        (void)attachHostOnce( host, { ServerDirectoryBus::kChangedTopic.getName() } );
+        (void)attachHostOnce( host, { ServerDirectoryLogic::kChangedTopic.getName() } );
         if ( _pService == nullptr )
             return;
         _pService->update( now );
@@ -303,7 +303,7 @@ namespace sw
             if ( bMuted && _channelDependencies._pChat != nullptr )
                 _channelDependencies._pChat->invalidateSanctionCache( request._targetID );
             if ( bMuted && _channelDependencies._pBus != nullptr )
-                (void)ServiceSanctionBus::kChangedTopic.publish( *_channelDependencies._pBus, ServiceSanctionChanged{ request._targetID } ); // 실패는 발행이 로그로 남겼다
+                (void)ServiceSanctionStore::kChangedTopic.publish( *_channelDependencies._pBus, ServiceSanctionChanged{ request._targetID } ); // 실패는 발행이 로그로 남겼다
             (void)respond( call, _channels.makeReply( instigatorID, moderation._result ) );
             applyMoves();
         } );
@@ -394,7 +394,7 @@ namespace sw
     void ServerDirectoryService::onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& bus, const ServerBusMessage& message )
     {
         ServerDirectoryChanged changed;
-        if ( _pService != nullptr && ServerDirectoryBus::kChangedTopic.readFromPeer( bus, message, changed ) )
+        if ( _pService != nullptr && ServerDirectoryLogic::kChangedTopic.readFromPeer( bus, message, changed ) )
             _pService->notifyChanged(); // 이 서버가 낸 것은 쓰기 완료 때 이미 다시 읽기를 걸었다
     }
 } // namespace sw

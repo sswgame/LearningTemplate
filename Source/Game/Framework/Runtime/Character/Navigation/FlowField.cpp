@@ -11,12 +11,9 @@ namespace sw
 {
     namespace
     {
-        struct FlowFieldInternal
-        {
-            static constexpr int32 kGoalSnapRadius = 16;
+        constexpr int32 kGoalSnapRadius = 16;
 
-            static constexpr float32 kUnreached = -1.0f;
-        };
+        constexpr float32 kFlowFieldUnreached = -1.0f;
     } // namespace
 
     FlowField::FlowField()
@@ -35,7 +32,7 @@ namespace sw
         _pGrid                 = &grid;
         _gridRevision          = grid.getRevision();
         const size_t cellCount = static_cast<size_t>( _topology.getCellCount() );
-        _listDistance.assign( cellCount, FlowFieldInternal::kUnreached );
+        _listDistance.assign( cellCount, kFlowFieldUnreached );
         _listDirection.assign( cellCount, kNoDirection );
         _listOpen.clear();
         for ( const int2& goal : listGoal )
@@ -107,7 +104,7 @@ namespace sw
     {
         int2 target = goal;
         // 근처에 걸을 셀이 없으면 막힌 목표 그대로다 — `build` 가 막힌 목표를 건너뛰어 빈 흐름장이 된다.
-        (void)grid.tryGetNearestWalkable( goal, FlowFieldInternal::kGoalSnapRadius, target );
+        (void)grid.tryGetNearestWalkable( goal, kGoalSnapRadius, target );
         vector<int2> listGoal;
         listGoal.push_back( target );
         return build( grid, listGoal );

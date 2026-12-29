@@ -30,7 +30,7 @@ namespace sw
             static uint32 toQueueIndex( Priority priority )
             {
                 const uint32 index = static_cast<uint32>( priority );
-                return index < PriorityInfo::kCount ? index : static_cast<uint32>( Priority::Normal );
+                return index < kPriorityCount ? index : static_cast<uint32>( Priority::Normal );
             }
 
             /** @brief 새 요청이 @p backend 를 깨우게 합니다. 백엔드를 띄우기(`start`) 전에 부른다. */
@@ -349,7 +349,7 @@ namespace sw
 
     shared_ptr<AsyncReadRequest> AsyncFileIOQueue::popQueuedLocked()
     {
-        for ( uint32 index = PriorityInfo::kCount; index > 0; --index )
+        for ( uint32 index = kPriorityCount; index > 0; --index )
         {
             deque<shared_ptr<AsyncReadRequest>>& queue = _arrQueue[index - 1];
             while ( queue.empty() == false )

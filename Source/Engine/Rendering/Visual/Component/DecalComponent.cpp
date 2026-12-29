@@ -17,10 +17,7 @@ namespace sw
 {
     namespace
     {
-        struct DecalComponentInternal
-        {
-            static constexpr float32 kMaxFadeStartCosine = 0.999f; ///< 1 이면 페이드 폭이 0 이라 나눗셈이 터진다
-        };
+        constexpr float32 kMaxFadeStartCosine = 0.999f; ///< 1 이면 페이드 폭이 0 이라 나눗셈이 터진다
     } // namespace
 
     float4x4 DecalComponent::computeSurfaceWorld( const float3& point, const float3& normal, float32 angle, float32 size, float32 depth )
@@ -135,7 +132,7 @@ namespace sw
         outData._worldToLocal = outData._world.inverse();
         outData._color        = _color.toLinear();
         outData._color._w *= computeOpacityScale();
-        outData._surface         = float4{ MathUtil::saturate( _roughness ), MathUtil::saturate( _metallic ), _normalStrength, MathUtil::clamp( _fadeStartCosine, -1.0f, DecalComponentInternal::kMaxFadeStartCosine ) };
+        outData._surface         = float4{ MathUtil::saturate( _roughness ), MathUtil::saturate( _metallic ), _normalStrength, MathUtil::clamp( _fadeStartCosine, -1.0f, kMaxFadeStartCosine ) };
         outData._albedoTexture   = _albedoTexture;
         outData._normalTexture   = _normalTexture;
         outData._sortOrder       = _sortOrder;

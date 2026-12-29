@@ -35,7 +35,7 @@ namespace sw
     class ILedgerPolicy;
     struct MailboxParcelQuotaRecord;
     struct MailboxParcelSettings;
-    template <typename TShape>
+    template <const utf8* kLayout>
     class ServiceKey;
     template <typename TRecord>
     class ServiceRecordTable;
@@ -68,11 +68,8 @@ namespace sw
     };
 
     /** @brief 목록에 실린 캠페인 우편의 키 `campaign/<캠페인 16진>` 입니다. 개인 우편 키는 받는 계정 16진으로 시작하므로 겹치지 않는다. */
-    struct MailboxCampaignMailKeyLayout
-    {
-        static constexpr const utf8* kLayout = "campaign/%x";
-    };
-    using MailboxCampaignMailKey = ServiceKey<MailboxCampaignMailKeyLayout>;
+    inline constexpr utf8 kMailboxCampaignMailKeyLayout[] = "campaign/%x";
+    using MailboxCampaignMailKey                          = ServiceKey<kMailboxCampaignMailKeyLayout>;
 
     /** @brief 만료 정리 한 번의 처리 수입니다. */
     struct MailboxSweepStats

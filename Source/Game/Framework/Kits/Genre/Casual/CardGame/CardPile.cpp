@@ -113,31 +113,31 @@ namespace sw
 
     bool CardPile::isStandardCard( const Card& card )
     {
-        constexpr int32 kRankCount = StandardRank::kKing;
-        if ( card._id >= StandardSuit::kCount * kRankCount )
+        constexpr int32 kRankCount = Card::kKing;
+        if ( card._id >= Card::kSuitCount * kRankCount )
             return false;
         // `makeStandardDeck` 의 번호 규칙 — 번호만 보면 같은 에이스를 번호만 달리해 여러 장 만들 수 있다.
-        return card._suit == card._id / kRankCount && card._rank == card._id % kRankCount + StandardRank::kAce;
+        return card._suit == card._id / kRankCount && card._rank == card._id % kRankCount + Card::kAce;
     }
 
     string CardPile::makeStandardCardText( const Card& card )
     {
         constexpr utf8 kArrSuitMark[] = { 'c', 'd', 'h', 's' };
-        if ( card._suit >= StandardSuit::kCount )
+        if ( card._suit >= Card::kSuitCount )
             return string( "JK" );
         StringBuilder text;
         switch ( card._rank )
         {
-            case StandardRank::kAce:
+            case Card::kAce:
                 text.append( 'A' );
                 break;
-            case StandardRank::kJack:
+            case Card::kJack:
                 text.append( 'J' );
                 break;
-            case StandardRank::kQueen:
+            case Card::kQueen:
                 text.append( 'Q' );
                 break;
-            case StandardRank::kKing:
+            case Card::kKing:
                 text.append( 'K' );
                 break;
             default:
@@ -166,16 +166,16 @@ namespace sw
     {
         outPile.clear();
         uint16 cardID = 0;
-        for ( int32 suit = 0; suit < StandardSuit::kCount; ++suit )
+        for ( int32 suit = 0; suit < Card::kSuitCount; ++suit )
         {
-            for ( int32 rank = StandardRank::kAce; rank <= StandardRank::kKing; ++rank )
+            for ( int32 rank = Card::kAce; rank <= Card::kKing; ++rank )
             {
                 outPile.push( Card{ cardID++, static_cast<uint8>( suit ), static_cast<uint8>( rank ) } );
             }
         }
         for ( int32 jokerIndex = 0; jokerIndex < jokerCount; ++jokerIndex )
         {
-            outPile.push( Card{ cardID++, StandardSuit::kJoker, 0 } );
+            outPile.push( Card{ cardID++, Card::kJoker, 0 } );
         }
     }
 

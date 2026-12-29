@@ -226,15 +226,15 @@ namespace sw
         /** @brief 큐에 요청이 들어왔거나 멈춘다 — `waitPop`(스레드 풀 IO 스레드)만 기다린다. 요청별 완료 대기는 요청의 `_doneSignal` 이다. */
         mutable condition_variable _queueCv;
         /** @brief 끝나지 않은 요청 수가 0 이 됐다 — `waitIdle` 만 기다린다. 0 이 될 때만 알린다. */
-        mutable condition_variable                                                 _idleCv;
-        array<deque<shared_ptr<AsyncReadRequest>>, PriorityInfo::kCount> _arrQueue SW_GUARDED_BY( _mutex );
-        OnceInit<Delegate<void()>>                                                 _wakeDelegate;     ///< 백엔드가 I/O 스레드를 띄우기 전에 한 번 정한다
-        TaskSubsystem* const                                                       _pTaskManager;     ///< 생성자에서 받는다(설정의 태스크 매니저)
-        const uint32                                                               _maxInFlightCount; ///< 생성자에서 정한다
-        uint32 _inFlightCount                                                      SW_GUARDED_BY( _mutex );
-        uint32 _outstandingCount                                                   SW_GUARDED_BY( _mutex );
-        bool _bStopping                                                            SW_GUARDED_BY( _mutex );
-        AsyncIOStatus _stopStatus                                                  SW_GUARDED_BY( _mutex ); ///< 멈춘 뒤 새 요청의 결과(`ShutDown` · `ReadFailed`)
+        mutable condition_variable                                           _idleCv;
+        array<deque<shared_ptr<AsyncReadRequest>>, kPriorityCount> _arrQueue SW_GUARDED_BY( _mutex );
+        OnceInit<Delegate<void()>>                                           _wakeDelegate;     ///< 백엔드가 I/O 스레드를 띄우기 전에 한 번 정한다
+        TaskSubsystem* const                                                 _pTaskManager;     ///< 생성자에서 받는다(설정의 태스크 매니저)
+        const uint32                                                         _maxInFlightCount; ///< 생성자에서 정한다
+        uint32 _inFlightCount                                                SW_GUARDED_BY( _mutex );
+        uint32 _outstandingCount                                             SW_GUARDED_BY( _mutex );
+        bool _bStopping                                                      SW_GUARDED_BY( _mutex );
+        AsyncIOStatus _stopStatus                                            SW_GUARDED_BY( _mutex ); ///< 멈춘 뒤 새 요청의 결과(`ShutDown` · `ReadFailed`)
         /** @brief 태스크로 실은 완료 전달 전부입니다. 생성자에서 만든다 — 전달은 여러 I/O 스레드가 내므로 그 뒤에는 원자 `addTask` 만 한다. */
         TaskGroupHandle _deliveryTaskGroup;
     };

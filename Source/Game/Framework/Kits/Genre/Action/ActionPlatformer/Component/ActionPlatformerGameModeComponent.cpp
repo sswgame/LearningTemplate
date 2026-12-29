@@ -25,22 +25,19 @@ namespace sw
 {
     namespace
     {
-        struct ActionPlatformerGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "KDAP" };
+        constexpr StateFormatDesc kActionPlatformerGameModeStateFormat{ "KDAP" };
 
-            static constexpr const utf8* kStartPointID = "start";
+        constexpr const utf8* kStartPointID = "start";
 
-            /** @brief 칸 한 변(m)과 원점입니다. 씬의 자리(체크포인트 X · 비밀 · 골)가 이 격자의 월드 좌표다. */
-            static constexpr float32 kTileSize = 1.0f;
+        /** @brief 칸 한 변(m)과 원점입니다. 씬의 자리(체크포인트 X · 비밀 · 골)가 이 격자의 월드 좌표다. */
+        constexpr float32 kActionPlatformerGameModeTileSize = 1.0f;
 
-            /** @brief 바라보는 쪽(−1 왼쪽 · 1 오른쪽)입니다. 플레이어와 적이 같이 씁니다. */
-            static constexpr int32 kFacingLeft  = -1;
-            static constexpr int32 kFacingRight = 1;
+        /** @brief 바라보는 쪽(−1 왼쪽 · 1 오른쪽)입니다. 플레이어와 적이 같이 씁니다. */
+        constexpr int32 kFacingLeft  = -1;
+        constexpr int32 kFacingRight = 1;
 
-            /** @brief 이보다 짧은 조준 입력은 겨누지 않은 것입니다(스틱이 가운데로 돌아오며 남기는 값). */
-            static constexpr float32 kAimDeadzone = 0.3f;
-        };
+        /** @brief 이보다 짧은 조준 입력은 겨누지 않은 것입니다(스틱이 가운데로 돌아오며 남기는 값). */
+        constexpr float32 kAimDeadzone = 0.3f;
     } // namespace
 
     ActionPlatformerGameModeComponent::ActionPlatformerGameModeComponent( GameObject& owner )
@@ -79,7 +76,7 @@ namespace sw
         string text = StringUtil::join( listRow, "\n" );
         text += '\n'; // 줄마다 줄바꿈으로 끝난다
         // 키트 격자가 칸 지형도 함께 칠한다('D' 흙은 지형에서 벽, 'O' 는 빈 칸 가운데의 갈고리 지점).
-        if ( _terrain.loadFromDetachedText( text, ActionPlatformerGameModeComponentInternal::kTileSize, float2{ 0.0f, 0.0f }, _map ) == false )
+        if ( _terrain.loadFromDetachedText( text, kActionPlatformerGameModeTileSize, float2{ 0.0f, 0.0f }, _map ) == false )
         {
             SW_LOG_ERROR_ID( "ActionPlatformer.TerrainUnreadable", "Action platformer game mode: the terrain rows could not be read - the stage does not open" );
             return false;
@@ -124,7 +121,7 @@ namespace sw
             return false;
         }
         RespawnSpawnPoint startPoint;
-        startPoint._id       = hashed_string( ActionPlatformerGameModeComponentInternal::kStartPointID );
+        startPoint._id       = hashed_string( kStartPointID );
         startPoint._position = float3::fromPlanar( _startPosition );
         _listSpawnPoint.clear();
         _listSpawnPoint.push_back( startPoint );
@@ -246,7 +243,7 @@ namespace sw
         if ( populateAreaTerrain() == false || populateAreaEnemies() == false )
             return false;
         placeBody( room.has_value() ? float2{ room->_startX, room->_startY } : _startPosition );
-        _playerFacing = ActionPlatformerGameModeComponentInternal::kFacingRight;
+        _playerFacing = kFacingRight;
         _hook.reset( _pCatalog->getHookSettings() );
         _combatTimer                                      = FixedStepTimer{ ActionPlatformerCombatSimulation::kFrameTime, constant::time::kDefaultMaxFrameSeconds };
         optional<ActionPlatformerCombatSimulation> combat = makeCombat();
@@ -349,7 +346,7 @@ namespace sw
         if ( listTarget.empty() || _rogue.spendMana( manaCost ) == false )
             return;
         SW_LOG_INFO_ID( "ActionPlatformer.SpellCast", "[ActionPlatformer] cast '%#' at %# enemies", spell._id.c_str(), listTarget.size() );
-        const int32 damage = spell._damage + _rogue.getBonus( *pRogue, ActionRogueStat::kSpell );
+        const int32 damage = spell._damage + _rogue.getBonus( *pRogue, ActionRogueRun::kSpellStat );
         for ( const int32 target : listTarget )
         {
             hurtEnemy( _listEnemy[listEnemyIndex[static_cast<size_t>( target )]], damage );
@@ -441,7 +438,7 @@ namespace sw
             return false;
         }
         BoundAssetRef<RunUpgradeCatalog>& pUpgrades = _rogue.getUpgradeRef();
-        if ( loadRequired( _upgradeDataPath, pUpgrades ) == false || pUpgrades->validateStatNames( ActionRogueStat::kArrName ) == false )
+        if ( loadRequired( _upgradeDataPath, pUpgrades ) == false || pUpgrades->validateStatNames( ActionRogueRun::kArrStatName ) == false )
             return false;
         if ( pRogue->validateFacilityUpgrades( *pUpgrades ) == false || _pCatalog->validateFoodUpgrades( *pUpgrades ) == false )
             return false;
@@ -509,7 +506,7 @@ namespace sw
         {
             const AIPatternDef* pPattern = _pCatalog->findPattern( placement._patternID );
             AIPatternBrain      brain{ _pCatalog->getPatternCatalog() };
-            if ( pPattern == nullptr || brain.initialize( *pPattern, ActionPlatformerGameModeComponentInternal::kFacingLeft ) == false )
+            if ( pPattern == nullptr || brain.initialize( *pPattern, kFacingLeft ) == false )
             {
                 SW_LOG_ERROR_ID( "ActionPlatformer.UnknownPattern", "Action platformer game mode: enemy pattern '%#' is not in the catalog or has no start state - the stage does not open", placement._patternID.c_str() );
                 return false;
@@ -634,7 +631,7 @@ namespace sw
         }
         (void)_respawn.notifyDied( float3::fromPlanar( position ), 0.0f );
         SW_LOG_INFO_ID( "ActionPlatformer.Died", "[ActionPlatformer] died at (%#, %#) - %# lives left, last checkpoint '%#'", position._x, position._y, run.getLives(),
-                        checkpoint.empty() ? ActionPlatformerGameModeComponentInternal::kStartPointID : checkpoint.c_str() );
+                        checkpoint.empty() ? kStartPointID : checkpoint.c_str() );
         return true;
     }
 
@@ -704,10 +701,10 @@ namespace sw
         _bGrappleHeldLastFrame     = _command._bGrappleHeld == SW_TRUE ? SW_TRUE : SW_FALSE;
 
         // 겨눈 쪽을 보고, 겨누지 않으면 걷는 쪽을 본다(뒤로 걸으며 앞을 겨눌 수 있다).
-        const bool    bAimed = _command._aim.getLength() > ActionPlatformerGameModeComponentInternal::kAimDeadzone;
+        const bool    bAimed = _command._aim.getLength() > kAimDeadzone;
         const float32 lookX  = bAimed ? _command._aim._x : _command._move._x;
         if ( lookX != 0.0f )
-            _playerFacing = lookX < 0.0f ? ActionPlatformerGameModeComponentInternal::kFacingLeft : ActionPlatformerGameModeComponentInternal::kFacingRight;
+            _playerFacing = lookX < 0.0f ? kFacingLeft : kFacingRight;
         // 조준(감속 키를 누르거나 걸어 쥔 채)하는 동안 세상만 느려진다. 진행 시간(점수)은 그대로 흐른다.
         const ActionGrapplingHookDef& hookDef = _pCatalog->getHookSettings();
         _timeScale                            = 1.0f;
@@ -739,7 +736,7 @@ namespace sw
     float2 ActionPlatformerGameModeComponent::computeAim() const
     {
         const float2 forward{ static_cast<float32>( _playerFacing ), 0.0f };
-        return _command._aim.normalizedOr( forward, ActionPlatformerGameModeComponentInternal::kAimDeadzone );
+        return _command._aim.normalizedOr( forward, kAimDeadzone );
     }
 
     void ActionPlatformerGameModeComponent::hurtPlayer()
@@ -790,7 +787,7 @@ namespace sw
             if ( bTarget == false )
                 continue;
             combat.onMeleeContact( false );
-            const int32 bonus = pRogue != nullptr ? _rogue.getBonus( *pRogue, ActionRogueStat::kMelee ) : 0;
+            const int32 bonus = pRogue != nullptr ? _rogue.getBonus( *pRogue, ActionRogueRun::kMeleeStat ) : 0;
             hurtEnemy( enemy, 1 + bonus );
             return;
         }
@@ -814,7 +811,7 @@ namespace sw
             if ( bHooked )
                 continue; // 끌려오는 적은 두뇌를 쉰다
             // 패턴의 `moveX` 는 플레이어 쪽이 양수다(다가가기 · 물러나기를 데이터가 정한다).
-            enemy._brain.setFacing( playerPosition._x < enemy._position._x ? ActionPlatformerGameModeComponentInternal::kFacingLeft : ActionPlatformerGameModeComponentInternal::kFacingRight );
+            enemy._brain.setFacing( playerPosition._x < enemy._position._x ? kFacingLeft : kFacingRight );
             const float32         distance = float2::getDistance( enemy._position, playerPosition );
             const AIPatternAction action   = enemy._brain.advanceFrame( distance );
             const float32         delta    = enemy._brain.computeWalkDelta( action, _enemySpeed * ActionPlatformerCombatSimulation::kFrameTime, playerPosition._x - enemy._position._x );
@@ -1052,7 +1049,7 @@ namespace sw
 
     void ActionPlatformerGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( ActionPlatformerGameModeComponentInternal::kStateFormat );
+        io.header( kActionPlatformerGameModeStateFormat );
         if ( io.isOk() == false )
             return;
         // 지형 · 카탈로그는 씬 데이터에서 `startGame` 이 이미 세웠다. 몸과 진행만 싣는다(진행은 카탈로그를 빌려 id 로 스테이지를 찾는다). 부활 흐름은 읽은 진행의 스테이지 규칙으로 연다.

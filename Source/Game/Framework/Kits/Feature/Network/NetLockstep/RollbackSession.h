@@ -90,13 +90,13 @@ namespace sw
 
         static constexpr int32 kHistorySize = 128;
         /** @brief 받는 입력 프레임 창 [지금 − 창, 지금 + 창) 이자 메시지 하나에 싣는 입력의 상한입니다. 창 밖 입력은 링 버퍼 슬롯을 덮어쓰지 않게 버립니다. */
-        static constexpr int32 kFrameWindow = RollbackLimit::kFrameWindow;
+        static constexpr int32 kFrameWindow = RollbackInputBody::kFrameWindow;
         static_assert( kFrameWindow * 2 == kHistorySize, "the frame window must fill the ring from both sides" );
         static constexpr int32 kMaxPrediction = 16;
         static constexpr int32 kMaxInputDelay = 8;
         /** @brief 서버가 확정 상태를 보내는 간격(프레임)이자 받는 상태의 크기 상한입니다. */
         static constexpr int32  kStateInterval = 60;
-        static constexpr uint32 kMaxStateBytes = static_cast<uint32>( RollbackLimit::kMaxStateBytes );
+        static constexpr uint32 kMaxStateBytes = static_cast<uint32>( RollbackStateBody::kMaxStateBytes );
         /** @brief 롤백 입력 한 프레임의 크기 규칙입니다(버튼 1바이트). */
         static constexpr NetInputFormat kInputFormat{ 1, 1 };
         // 확인되지 않은 내 입력은 (예측 + 지연) × 2 + 1 프레임을 넘지 않는다. 메시지 하나와 받는 창 안에 들어야 다시 보낼 수 있기 때문이다.
@@ -109,7 +109,7 @@ namespace sw
         RollbackSession& operator=( const RollbackSession& ) = delete;
 
         /**
-         * @brief 세션을 시작합니다. 게임이 없거나, 플레이어 수가 1 ~ `RollbackLimit::kMaxPlayers` 밖이거나, 내 번호가 범위 밖이거나, 설정이 범위 밖이면 오류를 남기고 false 를 반환합니다.
+         * @brief 세션을 시작합니다. 게임이 없거나, 플레이어 수가 1 ~ `RollbackInputBody::kMaxPlayers` 밖이거나, 내 번호가 범위 밖이거나, 설정이 범위 밖이면 오류를 남기고 false 를 반환합니다.
          * @details 실패한 세션은 시작하지 않은 것과 같다. `advanceFrame` 이 false 를 반환한다.
          */
         [[nodiscard]] bool initialize( INetPeers* pHost, IRollbackGame* pGame, int32 playerCount, int32 localPlayer, const RollbackDesc& settings );

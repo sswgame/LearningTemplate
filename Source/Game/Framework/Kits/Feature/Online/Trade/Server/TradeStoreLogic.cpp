@@ -53,25 +53,16 @@ namespace sw
     namespace
     {
         /** @brief 서버별 열린 거래(`trade_owner`) 키 `<서버 16진>/<거래 16진>` 입니다. 서버가 죽으면 `<서버>/` 로 열거해 넘겨받는다. */
-        struct TradeOwnerKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%x";
-        };
-        using TradeOwnerKey = ServiceKey<TradeOwnerKeyLayout>;
+        constexpr utf8 kTradeOwnerKeyLayout[] = "%x/%x";
+        using TradeOwnerKey                   = ServiceKey<kTradeOwnerKeyLayout>;
 
         /** @brief 거래(`trade_session`) 키 `<거래 16진>` 입니다. 닫힌 거래의 TTL 색인 줄 끝 칸이기도 하다. */
-        struct TradeSessionKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x";
-        };
-        using TradeSessionKey = ServiceKey<TradeSessionKeyLayout>;
+        constexpr utf8 kTradeSessionKeyLayout[] = "%x";
+        using TradeSessionKey                   = ServiceKey<kTradeSessionKeyLayout>;
 
         /** @brief 계정의 열린 거래 링크(`trade_active`) 키 `<계정 16진>` 입니다. */
-        struct TradeActiveKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x";
-        };
-        using TradeActiveKey = ServiceKey<TradeActiveKeyLayout>;
+        constexpr utf8 kTradeActiveKeyLayout[] = "%x";
+        using TradeActiveKey                   = ServiceKey<kTradeActiveKeyLayout>;
 
         struct TradeStoreLogicInternal
         {

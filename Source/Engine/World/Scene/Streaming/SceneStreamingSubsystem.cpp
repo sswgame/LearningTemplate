@@ -36,12 +36,9 @@ namespace sw
 
     namespace
     {
-        struct SceneStreamingSubsystemInternal
-        {
-            /** @brief 세이브의 조각 하나가 적어도 쓰는 바이트입니다(좌표 둘 · 레이어 수 · 표시 둘 · 섹션 머리 넷). 깨진 수가 큰 할당이 되지 않게 `StateIO::list` 가 쓴다. */
-            static constexpr uint32      kMinBytesPerCell = sizeof( int32 ) * 2 + sizeof( uint32 ) + sizeof( uint8 ) * 2 + sizeof( int64 ) + sizeof( uint32 ) * 4;
-            static constexpr const utf8* kSaveSource      = "save game (streaming cells)";
-        };
+        /** @brief 세이브의 조각 하나가 적어도 쓰는 바이트입니다(좌표 둘 · 레이어 수 · 표시 둘 · 섹션 머리 넷). 깨진 수가 큰 할당이 되지 않게 `StateIO::list` 가 쓴다. */
+        constexpr uint32      kSceneStreamingSubsystemMinBytesPerCell = sizeof( int32 ) * 2 + sizeof( uint32 ) + sizeof( uint8 ) * 2 + sizeof( int64 ) + sizeof( uint32 ) * 4;
+        constexpr const utf8* kSaveSource                             = "save game (streaming cells)";
     } // namespace
 
     SceneStreamingSubsystem::SceneStreamingSubsystem( GameObjectManager& manager )
@@ -1195,8 +1192,8 @@ namespace sw
         io.flag( _bContentHeld );
         io.flag( _bLoaded );
         io.value( _awayTime );
-        SceneDocument::serializeSavedNodes( io, _listNode, SceneStreamingSubsystemInternal::kSaveSource );
-        SceneDocument::serializeSavedNodes( io, _listArrivedNode, SceneStreamingSubsystemInternal::kSaveSource );
+        SceneDocument::serializeSavedNodes( io, _listNode, kSaveSource );
+        SceneDocument::serializeSavedNodes( io, _listArrivedNode, kSaveSource );
     }
 
     void SceneStreamingSubsystem::SaveState::serializeState( StateIO& io )
@@ -1207,7 +1204,7 @@ namespace sw
 
     void SceneStreamingSubsystem::SaveState::serializeCells( StateIO& io )
     {
-        io.list( _listCell, SceneStreamingSubsystemInternal::kMinBytesPerCell, [&io]( SavedCell& cell )
+        io.list( _listCell, kSceneStreamingSubsystemMinBytesPerCell, [&io]( SavedCell& cell )
         { io.value( cell ); } );
     }
 

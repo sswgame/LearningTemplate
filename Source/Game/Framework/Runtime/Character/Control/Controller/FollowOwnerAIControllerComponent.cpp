@@ -15,20 +15,16 @@ namespace sw
 {
     namespace
     {
-        struct FollowOwnerAIControllerComponentInternal
-        {
-            static constexpr BlackboardKey<bool>    kCalledKey{ "Called" }; ///< 휘파람을 들었다(트리가 닿으면 지운다)
-            static constexpr BlackboardKey<float3>  kFollowPositionKey{ "FollowPosition" };
-            static constexpr BlackboardKey<float32> kOwnerDistanceKey{ "OwnerDistance" };
-        };
+        constexpr BlackboardKey<bool>    kFollowOwnerAIControllerCalledKey{ "Called" }; ///< 휘파람을 들었다(트리가 닿으면 지운다)
+        constexpr BlackboardKey<float3>  kFollowPositionKey{ "FollowPosition" };
+        constexpr BlackboardKey<float32> kOwnerDistanceKey{ "OwnerDistance" };
     } // namespace
 
     FollowOwnerAIControllerComponent::FollowOwnerAIControllerComponent( GameObject& owner )
         : AIControllerComponent{ owner }
     {
-        using Internal = FollowOwnerAIControllerComponentInternal;
         requireBehaviorTree();
-        getBlackboard().declare( Internal::kCalledKey, Internal::kFollowPositionKey, Internal::kOwnerDistanceKey );
+        getBlackboard().declare( kFollowOwnerAIControllerCalledKey, kFollowPositionKey, kOwnerDistanceKey );
     }
 
     void FollowOwnerAIControllerComponent::onRegister( GameObjectManager& manager )
@@ -90,12 +86,11 @@ namespace sw
 
     void FollowOwnerAIControllerComponent::recall()
     {
-        getBlackboard().set( FollowOwnerAIControllerComponentInternal::kCalledKey, true );
+        getBlackboard().set( kFollowOwnerAIControllerCalledKey, true );
     }
 
     void FollowOwnerAIControllerComponent::updateBlackboard( const ControlFrameContext& /*context*/, const PawnComponent& pawn )
     {
-        using Internal                      = FollowOwnerAIControllerComponentInternal;
         Blackboard&              blackboard = getBlackboard();
         const GameObjectManager* pManager   = pawn.findManager();
         const GameObject*        pOwner     = pManager != nullptr && _ownerObject.isValid() ? pManager->resolveGameObject( _ownerObject ) : nullptr;
@@ -103,26 +98,25 @@ namespace sw
         const SceneComponent*    pOwnerRoot = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         if ( pPawnRoot == nullptr || pOwnerRoot == nullptr )
         {
-            blackboard.clearValue( Internal::kFollowPositionKey );
-            blackboard.clearValue( Internal::kOwnerDistanceKey );
+            blackboard.clearValue( kFollowPositionKey );
+            blackboard.clearValue( kOwnerDistanceKey );
             return;
         }
         const float3 ownerPosition = pOwnerRoot->getWorldPosition();
         const float3 pawnPosition  = pPawnRoot->getWorldPosition();
         // 폰은 땅을 걷는다 — 목적지 높이는 폰의 것이고, 거리도 수평으로 잰다.
-        blackboard.set( Internal::kFollowPositionKey, float3{ ownerPosition._x, pawnPosition._y, ownerPosition._z } );
-        blackboard.set( Internal::kOwnerDistanceKey, float3::getHorizontalDistance( pawnPosition, ownerPosition ) );
+        blackboard.set( kFollowPositionKey, float3{ ownerPosition._x, pawnPosition._y, ownerPosition._z } );
+        blackboard.set( kOwnerDistanceKey, float3::getHorizontalDistance( pawnPosition, ownerPosition ) );
     }
 
     void FollowOwnerAIControllerComponent::holdPosition( const PawnComponent& pawn )
     {
-        using Internal                  = FollowOwnerAIControllerComponentInternal;
         const SceneComponent* pPawnRoot = pawn.findOwnerScene();
         if ( pPawnRoot == nullptr )
             return;
         Blackboard& blackboard = getBlackboard();
-        blackboard.set( Internal::kFollowPositionKey, pPawnRoot->getWorldPosition() );
-        blackboard.set( Internal::kOwnerDistanceKey, 0.0f );
-        blackboard.clearValue( Internal::kCalledKey );
+        blackboard.set( kFollowPositionKey, pPawnRoot->getWorldPosition() );
+        blackboard.set( kOwnerDistanceKey, 0.0f );
+        blackboard.clearValue( kFollowOwnerAIControllerCalledKey );
     }
 } // namespace sw

@@ -118,12 +118,8 @@ namespace
         }
     };
 
-    /** @brief 프로브 가시성 테스트의 계수 — Config/Engine/EngineConfig.json `_render._probeVisibility` 와 같은 값이다(셰이더는 쿠킹 define 으로 받는다). */
-    struct ProbeVisibilityTestUtil
-    {
-        static constexpr float32 kBackfaceFloor     = 0.2f;
-        static constexpr float32 kChebyshevExponent = 3.0f;
-    };
+        constexpr float32 kProbeBackfaceFloor     = 0.2f;
+        constexpr float32 kProbeChebyshevExponent = 3.0f;
 } // namespace
 
 /** @brief [ShadingMathTest] GGX · 시엔(Charlie) 분포가 정규화되어 있다 — ∫ D cosθh dω = 1(엔진 단위 D·π 를 되돌려 잰다) */
@@ -372,20 +368,19 @@ SW_TEST_CASE( ShadingMathTest, PupilShapesAndDilation )
  */
 SW_TEST_CASE( ShadingMathTest, ProbeBehindWallWeighsNearZeroVisibleProbeNearOne )
 {
-    using Util                    = ProbeVisibilityTestUtil;
     const float32 wallMean        = 0.5f;
     const float32 wallMeanSquared = wallMean * wallMean + 0.01f; // 분산 0.01 — 벽면의 거리 흔들림
-    const float32 behindWall      = ShadingMath::computeProbeVisibilityWeight( 1.0f, 2.0f, wallMean, wallMeanSquared, Util::kBackfaceFloor, Util::kChebyshevExponent );
+    const float32 behindWall      = ShadingMath::computeProbeVisibilityWeight( 1.0f, 2.0f, wallMean, wallMeanSquared, kProbeBackfaceFloor, kProbeChebyshevExponent );
     SW_EXPECT_TRUE( behindWall < 1.0e-4f );
     SW_EXPECT_TRUE( behindWall > 0.0f ); // 합이 0 이 되지 않는 하한
 
     // 그 방향의 표면이 3 m 밖이라 2 m 의 표면은 보인다.
-    const float32 visible = ShadingMath::computeProbeVisibilityWeight( 1.0f, 2.0f, 3.0f, 9.1f, Util::kBackfaceFloor, Util::kChebyshevExponent );
+    const float32 visible = ShadingMath::computeProbeVisibilityWeight( 1.0f, 2.0f, 3.0f, 9.1f, kProbeBackfaceFloor, kProbeChebyshevExponent );
     SW_EXPECT_NEAR( 1.0f, visible, 1.0e-6f );
 
     // 벽 바로 뒤에서 멀어질수록 줄어든다(같은 모먼트).
-    const float32 nearWall = ShadingMath::computeProbeChebyshevWeight( 0.55f, wallMean, wallMeanSquared, Util::kChebyshevExponent );
-    const float32 farWall  = ShadingMath::computeProbeChebyshevWeight( 1.0f, wallMean, wallMeanSquared, Util::kChebyshevExponent );
+    const float32 nearWall = ShadingMath::computeProbeChebyshevWeight( 0.55f, wallMean, wallMeanSquared, kProbeChebyshevExponent );
+    const float32 farWall  = ShadingMath::computeProbeChebyshevWeight( 1.0f, wallMean, wallMeanSquared, kProbeChebyshevExponent );
     SW_EXPECT_TRUE( nearWall > farWall );
     SW_EXPECT_TRUE( nearWall < 1.0f );
 }
@@ -393,14 +388,14 @@ SW_TEST_CASE( ShadingMathTest, ProbeBehindWallWeighsNearZeroVisibleProbeNearOne 
 /** @brief [ShadingMathTest] 모먼트가 없으면(베이크 볼륨 · 광선이 아직 닿지 않은 방향) 체비쇼프는 가리지 않는다 */
 SW_TEST_CASE( ShadingMathTest, ProbeWithoutMomentsIsNotOccluded )
 {
-    SW_EXPECT_NEAR( 1.0f, ShadingMath::computeProbeChebyshevWeight( 5.0f, 0.0f, 0.0f, ProbeVisibilityTestUtil::kChebyshevExponent ), 0.0f );
-    SW_EXPECT_NEAR( 1.0f, ShadingMath::computeProbeVisibilityWeight( 1.0f, 5.0f, 0.0f, 0.0f, ProbeVisibilityTestUtil::kBackfaceFloor, ProbeVisibilityTestUtil::kChebyshevExponent ), 0.0f );
+    SW_EXPECT_NEAR( 1.0f, ShadingMath::computeProbeChebyshevWeight( 5.0f, 0.0f, 0.0f, kProbeChebyshevExponent ), 0.0f );
+    SW_EXPECT_NEAR( 1.0f, ShadingMath::computeProbeVisibilityWeight( 1.0f, 5.0f, 0.0f, 0.0f, kProbeBackfaceFloor, kProbeChebyshevExponent ), 0.0f );
 }
 
 /** @brief [ShadingMathTest] 뒷면 가중은 프로브가 노멀 쪽이면 1, 정반대면 하한이고 그 사이에서 커지기만 한다 */
 SW_TEST_CASE( ShadingMathTest, ProbeBackfaceWeightFollowsCosine )
 {
-    const float32 floorValue = ProbeVisibilityTestUtil::kBackfaceFloor;
+    const float32 floorValue = kProbeBackfaceFloor;
     SW_EXPECT_NEAR( 1.0f, ShadingMath::computeProbeBackfaceWeight( 1.0f, floorValue ), 1.0e-6f );
     SW_EXPECT_NEAR( floorValue, ShadingMath::computeProbeBackfaceWeight( -1.0f, floorValue ), 1.0e-6f );
     float32 previous = 0.0f;
@@ -419,26 +414,25 @@ SW_TEST_CASE( ShadingMathTest, ProbeBackfaceWeightFollowsCosine )
  */
 SW_TEST_CASE( ShadingMathTest, ProbeNextToEmissiveSurfaceStaysVisibleToNearbyFloor )
 {
-    using Util                   = ProbeVisibilityTestUtil;
     constexpr float32 kCellSize  = 0.5f;   // 실시간 볼륨의 복셀 칸(realtime_gi_extras 의 _voxelSize)
     constexpr float32 kMaxMoment = 1.732f; // 간격 1 m 셀의 대각선
 
     // 1 m 위 프로브가 아래를 쏘면 들뜬 바닥 칸의 윗면(0.5 m)에서 멈춘다. 바이어스로 띄운 바닥 점은 0.9 m 밖이다.
     const float32 floorMean = ShadingMath::computeProbeMomentDistance( 0.5f, kCellSize, kMaxMoment );
-    const float32 floorSeen = ShadingMath::computeProbeVisibilityWeight( 1.0f, 0.9f, floorMean, floorMean * floorMean + 0.001f, Util::kBackfaceFloor, Util::kChebyshevExponent );
+    const float32 floorSeen = ShadingMath::computeProbeVisibilityWeight( 1.0f, 0.9f, floorMean, floorMean * floorMean + 0.001f, kProbeBackfaceFloor, kProbeChebyshevExponent );
     SW_EXPECT_NEAR( 1.0f, floorSeen, 1.0e-6f );
 
     // 발광 큐브 안에 박힌 프로브 — 광선이 거리 0 에서 닿는다. 적지 않으므로 모먼트가 0(모름)으로 남아 바닥 점에서 가려지지 않는다.
     SW_EXPECT_NEAR( 0.0f, ShadingMath::computeProbeMomentDistance( 0.0f, kCellSize, kMaxMoment ), 0.0f );
-    SW_EXPECT_NEAR( 1.0f, ShadingMath::computeProbeChebyshevWeight( 0.6f, 0.0f, 0.0f, Util::kChebyshevExponent ), 0.0f );
+    SW_EXPECT_NEAR( 1.0f, ShadingMath::computeProbeChebyshevWeight( 0.6f, 0.0f, 0.0f, kProbeChebyshevExponent ), 0.0f );
 
     // 0.3 m 앞 발광 면을 본 방향(면은 칸 안에 있다)의 그 면 바로 앞 바닥 점(0.6 m)도 보인다.
     const float32 emitterMean = ShadingMath::computeProbeMomentDistance( 0.3f, kCellSize, kMaxMoment );
-    SW_EXPECT_NEAR( 1.0f, ShadingMath::computeProbeChebyshevWeight( 0.6f, emitterMean, emitterMean * emitterMean + 0.001f, Util::kChebyshevExponent ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, ShadingMath::computeProbeChebyshevWeight( 0.6f, emitterMean, emitterMean * emitterMean + 0.001f, kProbeChebyshevExponent ), 1.0e-6f );
 
     // 빛샘 막기는 그대로다 — 0.5 m 앞 벽(한 칸 너머 1.0 m 까지 표면)의 너머 2 m 점은 0 에 가깝다.
     const float32 wallMean = ShadingMath::computeProbeMomentDistance( 0.5f, kCellSize, kMaxMoment );
-    const float32 behind   = ShadingMath::computeProbeVisibilityWeight( 1.0f, 2.0f, wallMean, wallMean * wallMean + 0.01f, Util::kBackfaceFloor, Util::kChebyshevExponent );
+    const float32 behind   = ShadingMath::computeProbeVisibilityWeight( 1.0f, 2.0f, wallMean, wallMean * wallMean + 0.01f, kProbeBackfaceFloor, kProbeChebyshevExponent );
     SW_EXPECT_TRUE( behind < 1.0e-3f );
 
     // 거리는 셀 대각선을 넘지 않는다(닿지 않은 광선과 같은 상한).

@@ -34,12 +34,9 @@ namespace sw
 {
     namespace
     {
-        struct ZoneContactComponentInternal
-        {
-            static constexpr float32 kProbeLift   = 0.1f; ///< 발 조금 위에서 쏜다(바닥에 박힌 발이 바닥을 놓치지 않게)
-            static constexpr float32 kWaistRatio  = 0.5f; ///< 부딪힘 광선의 높이(키의 비율)
-            static constexpr float32 kCurrentDrag = 4.0f; ///< 다 잠긴 캐릭터를 흐름으로 끄는 저항(1/s)
-        };
+        constexpr float32 kZoneContactProbeLift = 0.1f; ///< 발 조금 위에서 쏜다(바닥에 박힌 발이 바닥을 놓치지 않게)
+        constexpr float32 kWaistRatio           = 0.5f; ///< 부딪힘 광선의 높이(키의 비율)
+        constexpr float32 kCurrentDrag          = 4.0f; ///< 다 잠긴 캐릭터를 흐름으로 끄는 저항(1/s)
     } // namespace
 
     ZoneContactComponent::ZoneContactComponent( GameObject& owner )
@@ -173,7 +170,6 @@ namespace sw
 
     void ZoneContactComponent::updateContacts( GameObjectManager& manager, float32 deltaTime )
     {
-        using Internal                     = ZoneContactComponentInternal;
         GameObject&                 owner  = getOwner();
         const SceneComponent* const pScene = findOwnerScene();
         if ( pScene == nullptr )
@@ -196,7 +192,7 @@ namespace sw
         if ( pGround != nullptr )
             pGround->sampleGroundOnce();
         const bool bGround = pGround != nullptr ? pGround->getGroundType().empty() == false
-                                                : SurfaceSample::trySampleBelow( manager, *pTable, feet + float3{ 0.0f, Internal::kProbeLift, 0.0f }, feet - float3{ 0.0f, _probeLength, 0.0f },
+                                                : SurfaceSample::trySampleBelow( manager, *pTable, feet + float3{ 0.0f, kZoneContactProbeLift, 0.0f }, feet - float3{ 0.0f, _probeLength, 0.0f },
                                                                                  owner.getObjectID(), false, ground );
         if ( bGround )
         {
@@ -229,13 +225,13 @@ namespace sw
             PhysicsFieldSample field;
             field._flowVelocity = current;
             field._immersion    = MathUtil::saturate( depth / height );
-            field._drag         = Internal::kCurrentDrag * field._immersion;
+            field._drag         = kCurrentDrag * field._immersion;
             pController->applyPhysicsField( field );
         }
         // 부딪힘: 캐릭터는 허리 높이에서 수평 네 방향으로 캡슐 밖 조금까지 본다(가상 캐릭터는 접촉 사건이 없다). 충격 세기는 그 벽으로 가는 속도다.
         if ( pController != nullptr )
         {
-            const float3 waist    = feet + float3{ 0.0f, height * Internal::kWaistRatio, 0.0f };
+            const float3 waist    = feet + float3{ 0.0f, height * kWaistRatio, 0.0f };
             const float3 velocity = pController->getRequestedStepVelocity(); // 막히기 전의 속도 — 실제로 난 속도는 벽에서 0 이다
             const float3 arrDirection[4]{
                 float3{ 1.0f, 0.0f,  0.0f},

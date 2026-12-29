@@ -25,17 +25,14 @@ namespace sw::editor
 {
     namespace
     {
-        struct ModulesPanelInternal
-        {
-            static constexpr float32          kListHeightRatio    = 0.6f;  ///< 상세가 있을 때 표가 쓰는 높이의 비
-            static constexpr float32          kEnabledColumnWidth = 32.0f; ///< 논리 px
-            static constexpr float32          kVersionColumnWidth = 64.0f;
-            static constexpr EditorTextExtent kInitialSize        = EditorTextExtent::ofText( 96.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        };
+        constexpr float32          kListHeightRatio         = 0.6f;  ///< 상세가 있을 때 표가 쓰는 높이의 비
+        constexpr float32          kEnabledColumnWidth      = 32.0f; ///< 논리 px
+        constexpr float32          kVersionColumnWidth      = 64.0f;
+        constexpr EditorTextExtent kModulesPanelInitialSize = EditorTextExtent::ofText( 96.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
     } // namespace
 
     ModulesPanel::ModulesPanel()
-        : EditorPanel( EditorPanelOpenState::Closed, ModulesPanelInternal::kInitialSize )
+        : EditorPanel( EditorPanelOpenState::Closed, kModulesPanelInitialSize )
         , _model{}
         , _openPreview{}
         , _filter{}
@@ -67,7 +64,7 @@ namespace sw::editor
         const EditorListFilter filter{ _filter.c_str() };
 
         // 테이블과 상세를 위아래로 나눈다 — 상세가 있으면 테이블은 남은 높이의 60% 를 쓴다
-        const float32 listHeight = _model.getSelectedModule().empty() ? 0.0f : ImGui::GetContentRegionAvail().y * ModulesPanelInternal::kListHeightRatio;
+        const float32 listHeight = _model.getSelectedModule().empty() ? 0.0f : ImGui::GetContentRegionAvail().y * kListHeightRatio;
         {
             const ScopedEditorChild childScope = EditorWidgets::beginChild( "##ModuleList", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( listHeight ) } );
             uint32                  shownCount{ 0 };
@@ -80,9 +77,9 @@ namespace sw::editor
                 if ( section.isOpen() == false )
                     continue;
                 const ScopedEditorTable table = EditorWidgets::beginTable( LocalizedText::findEnum( type ),
-                                                                           { EditorTableColumn::fixed( "On", EditorWidth::px( EditorPx{ ModulesPanelInternal::kEnabledColumnWidth } ) ),
+                                                                           { EditorTableColumn::fixed( "On", EditorWidth::px( EditorPx{ kEnabledColumnWidth } ) ),
                                                                              { "Module" },
-                                                                             EditorTableColumn::fixed( "Version", EditorWidth::px( EditorPx{ ModulesPanelInternal::kVersionColumnWidth } ) ),
+                                                                             EditorTableColumn::fixed( "Version", EditorWidth::px( EditorPx{ kVersionColumnWidth } ) ),
                                                                              { "Status" } },
                                                                            ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV );
                 if ( table.isOpen() == false )

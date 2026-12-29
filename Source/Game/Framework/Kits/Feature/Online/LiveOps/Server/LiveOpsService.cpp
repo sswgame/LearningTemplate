@@ -57,7 +57,7 @@ namespace sw
 
     void LiveOpsService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
-        (void)attachHostOnce( host, { LiveOpsBus::kChangedTopic.getName() } );
+        (void)attachHostOnce( host, { LiveOpsLogic::kChangedTopic.getName() } );
         _calls.publishPendingCount();
         if ( _pService == nullptr )
             return; // 잇기 전 · 내린 뒤. 로직과 발송기는 `initialize` 가 함께 잇는다
@@ -77,7 +77,7 @@ namespace sw
     void LiveOpsService::onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& bus, const ServerBusMessage& message )
     {
         LiveOpsChanged changed;
-        if ( _pService != nullptr && LiveOpsBus::kChangedTopic.readFromPeer( bus, message, changed ) )
+        if ( _pService != nullptr && LiveOpsLogic::kChangedTopic.readFromPeer( bus, message, changed ) )
             _pService->notifyChanged(); // 이 서버가 낸 것은 쓰기 완료 때 이미 다시 읽기를 걸었다
     }
 

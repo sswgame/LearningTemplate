@@ -25,12 +25,9 @@ namespace sw
 {
     namespace
     {
-        struct WebPadMotionInternal
-        {
-            static constexpr uint32 kMaxReportsPerPoll = 64;
-            static constexpr uint32 kVendorShift       = 16; ///< `swWebPadMotionAcquire` 의 값에서 vendor 가 놓인 자리
-            static constexpr uint32 kProductMask       = 0xFFFF;
-        };
+        constexpr uint32 kMaxReportsPerPoll = 64;
+        constexpr uint32 kVendorShift       = 16; ///< `swWebPadMotionAcquire` 의 값에서 vendor 가 놓인 자리
+        constexpr uint32 kProductMask       = 0xFFFF;
     } // namespace
 
     WebPadMotion::WebPadMotion( uint32 padIndex )
@@ -93,9 +90,8 @@ namespace sw
 
     void WebPadMotion::startProtocol( uint32 deviceID )
     {
-        using Internal         = WebPadMotionInternal;
-        const uint16 vendorID  = static_cast<uint16>( deviceID >> Internal::kVendorShift );
-        const uint16 productID = static_cast<uint16>( deviceID & Internal::kProductMask );
+        const uint16 vendorID  = static_cast<uint16>( deviceID >> kVendorShift );
+        const uint16 productID = static_cast<uint16>( deviceID & kProductMask );
         if ( vendorID == SwitchPadProtocol::kVendorID )
         {
             const optional<SwitchPadType> type = SwitchPadProtocol::findType( productID );
@@ -161,7 +157,7 @@ namespace sw
         float3      rateSum{};
         uint32      reportCount = 0;
         bool        bPadAbsent  = false;
-        for ( uint32 index = 0; index < WebPadMotionInternal::kMaxReportsPerPoll; ++index )
+        for ( uint32 index = 0; index < kMaxReportsPerPoll; ++index )
         {
             const int length = swWebPadMotionTakeReport( static_cast<int>( _padIndex ), arrReport, static_cast<int>( SonyPadProtocol::kBluetoothReportSize ) );
             if ( length <= 0 )

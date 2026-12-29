@@ -63,7 +63,7 @@ namespace sw
     {
         Component::onBeginPlay();
         if ( CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>() )
-            (void)pGrowth->validateSkillStatNames( SurvivorMeleeStat::kArrName ); // 틀린 이름은 오류 로그로 남고, 그 특전만 듣지 않는다
+            (void)pGrowth->validateSkillStatNames( SurvivorMeleeComponent::kArrStatName ); // 틀린 이름은 오류 로그로 남고, 그 특전만 듣지 않는다
     }
 
     void SurvivorMeleeComponent::onTick( TickContext& context )
@@ -98,8 +98,8 @@ namespace sw
         StatBlock                       perks;
         if ( pGrowth != nullptr )
             pGrowth->computeSkillStats( perks );
-        float32               bodyDamage = bKick ? 0.0f : _damage + perks.getValue( SurvivorMeleeStat::kStrikeDamage );
-        float32               legDamage  = bKick ? _legDamage + perks.getValue( SurvivorMeleeStat::kKickDamage ) : 0.0f;
+        float32               bodyDamage = bKick ? 0.0f : _damage + perks.getValue( SurvivorMeleeComponent::kStrikeDamageStat );
+        float32               legDamage  = bKick ? _legDamage + perks.getValue( SurvivorMeleeComponent::kKickDamageStat ) : 0.0f;
         BodyPartAimComponent* pAim       = getOwner().getComponent<BodyPartAimComponent>();
         if ( pAim != nullptr )
             (void)pAim->consumeAim( bodyDamage + legDamage, bodyDamage, legDamage ); // 겨누지 않으면 버튼의 값 그대로다

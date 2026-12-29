@@ -98,7 +98,7 @@ namespace sw
             }
 
             /** @brief 트럼프 숫자(에이스 = 1)를 포커 숫자(에이스 = 14)로 바꿉니다. */
-            static uint8 toPokerRank( uint8 rank ) { return rank == StandardRank::kAce ? PokerHandValue::kAceHigh : rank; }
+            static uint8 toPokerRank( uint8 rank ) { return rank == Card::kAce ? PokerHandValue::kAceHigh : rank; }
 
             /**
              * @brief 자리별로 낸 금액에서 메인 팟과 사이드 팟을 만듭니다. 폴드한 자리의 칩은 팟에 들어가지만 가져갈 수 없습니다.

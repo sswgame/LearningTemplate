@@ -200,11 +200,8 @@ namespace sw
 
     namespace
     {
-        struct ActionStageRunInternal
-        {
-            /** @brief 발이 칸 윗면에 닿았다고 보는 거리(칸 크기 비율) — 땅에 선 몸은 발이 윗면에 붙어 있다. */
-            static constexpr float32 kFeetTolerance = 0.05f;
-        };
+        /** @brief 발이 칸 윗면에 닿았다고 보는 거리(칸 크기 비율) — 땅에 선 몸은 발이 윗면에 붙어 있다. */
+        constexpr float32 kFeetTolerance = 0.05f;
     } // namespace
 
     ActionPlatformerRespawnWorld::ActionPlatformerRespawnWorld( const PlatformTileMap& map, const float2& halfExtents )
@@ -236,8 +233,8 @@ namespace sw
         const float32 tileSize = _pMap->getTileSize();
         const float32 feetY    = position._y - _halfExtents._y;
         const int32   column   = _pMap->computeTileX( position._x );
-        const int32   row      = _pMap->computeTileY( feetY + ActionStageRunInternal::kFeetTolerance * tileSize );
-        const bool    bOnFloor = MathUtil::abs( feetY - _pMap->getTileBottom( row ) ) <= ActionStageRunInternal::kFeetTolerance * tileSize;
+        const int32   row      = _pMap->computeTileY( feetY + kFeetTolerance * tileSize );
+        const bool    bOnFloor = MathUtil::abs( feetY - _pMap->getTileBottom( row ) ) <= kFeetTolerance * tileSize;
         if ( bOnFloor && isStandingCell( column, row ) )
             return position;
 

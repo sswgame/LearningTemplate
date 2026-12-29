@@ -32,11 +32,8 @@ namespace sw
     {
         const TagContainer s_emptyTags{};
 
-        struct GameObjectInternal
-        {
-            /** @brief 계층을 걷는 스택의 인라인 칸 수입니다. 보통 계층의 한 번 걷기는 힙을 건드리지 않는다. */
-            static constexpr size_t kInlineHierarchyStack = 16;
-        };
+        /** @brief 계층을 걷는 스택의 인라인 칸 수입니다. 보통 계층의 한 번 걷기는 힙을 건드리지 않는다. */
+        constexpr size_t kInlineHierarchyStack = 16;
 
         /** @brief 이 스레드에서 진행 중인 컴포넌트 ID 복원입니다. `GameObject::ScopedComponentIDRestore` 가 채우고 되돌립니다. */
         struct ComponentIDRestoreState
@@ -397,7 +394,7 @@ namespace sw
     void GameObject::refreshActiveInHierarchy()
     {
         // 자손으로는 명시적 스택으로 내려간다. 재귀면 깊이가 계층 깊이라 깊은 계층에서 스택이 넘친다(`SceneComponent::markDescendantsDirty` 와 같다).
-        small_vector<GameObject*, GameObjectInternal::kInlineHierarchyStack> listStack;
+        small_vector<GameObject*, kInlineHierarchyStack> listStack;
         listStack.push_back( this );
         while ( listStack.empty() == false )
         {
@@ -505,7 +502,7 @@ namespace sw
 
     void GameObject::markTimeClockDirty()
     {
-        small_vector<GameObject*, GameObjectInternal::kInlineHierarchyStack> listStack;
+        small_vector<GameObject*, kInlineHierarchyStack> listStack;
         listStack.push_back( this );
         while ( listStack.empty() == false )
         {

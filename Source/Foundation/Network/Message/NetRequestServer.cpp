@@ -48,14 +48,11 @@ namespace sw
     namespace
     {
         /** @brief 멱등 범위 해시에 넣는 바이트의 자리입니다: 주체 · 키 위 · 키 아래(u64 셋) · 메서드(u16) · 연결 범위 깃발(u8). */
-        struct NetRequestServerInternal
-        {
-            static constexpr size_t kKeyHighOffset   = sizeof( uint64 );
-            static constexpr size_t kKeyLowOffset    = kKeyHighOffset + sizeof( uint64 );
-            static constexpr size_t kMethodOffset    = kKeyLowOffset + sizeof( uint64 );
-            static constexpr size_t kScopeFlagOffset = kMethodOffset + sizeof( uint16 );
-            static constexpr size_t kScopeInputSize  = kScopeFlagOffset + sizeof( uint8 );
-        };
+        constexpr size_t kKeyHighOffset   = sizeof( uint64 );
+        constexpr size_t kKeyLowOffset    = kKeyHighOffset + sizeof( uint64 );
+        constexpr size_t kMethodOffset    = kKeyLowOffset + sizeof( uint64 );
+        constexpr size_t kScopeFlagOffset = kMethodOffset + sizeof( uint16 );
+        constexpr size_t kScopeInputSize  = kScopeFlagOffset + sizeof( uint8 );
     } // namespace
 
     bool NetRequestServer::ScopeKey::operator==( const ScopeKey& other ) const
@@ -66,13 +63,13 @@ namespace sw
     NetRequestServer::ScopeKey NetRequestServer::makeScopeKey( uint64 owner, const NetIdempotencyKey& key, uint16 method, bool bConnectionScope ) const
     {
         ScopeKey scope{ owner, key.getHigh(), key.getLow(), 0, method, static_cast<uint8>( bConnectionScope ? SW_TRUE : SW_FALSE ) };
-        uint8    arrInput[NetRequestServerInternal::kScopeInputSize]{};
+        uint8    arrInput[kScopeInputSize]{};
         ByteOrderCodec::writeUint64( arrInput, scope._owner );
-        ByteOrderCodec::writeUint64( arrInput + NetRequestServerInternal::kKeyHighOffset, scope._keyHigh );
-        ByteOrderCodec::writeUint64( arrInput + NetRequestServerInternal::kKeyLowOffset, scope._keyLow );
-        ByteOrderCodec::writeUint16( arrInput + NetRequestServerInternal::kMethodOffset, scope._method );
-        arrInput[NetRequestServerInternal::kScopeFlagOffset] = scope._bConnectionScope;
-        scope._hash                                          = SecureUtil::sipHash24( _scopeHashKey, arrInput, sizeof( arrInput ) );
+        ByteOrderCodec::writeUint64( arrInput + kKeyHighOffset, scope._keyHigh );
+        ByteOrderCodec::writeUint64( arrInput + kKeyLowOffset, scope._keyLow );
+        ByteOrderCodec::writeUint16( arrInput + kMethodOffset, scope._method );
+        arrInput[kScopeFlagOffset] = scope._bConnectionScope;
+        scope._hash                = SecureUtil::sipHash24( _scopeHashKey, arrInput, sizeof( arrInput ) );
         return scope;
     }
 

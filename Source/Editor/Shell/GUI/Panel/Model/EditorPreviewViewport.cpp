@@ -32,20 +32,17 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorPreviewViewportInternal
-        {
-            static constexpr float32 kRotateRadiansPerPixel = 0.01f;
-            /** @brief 자유 카메라에서 휠 한 칸이 시선 방향으로 옮기는 거리(m)입니다. */
-            static constexpr float32 kFreeMoveMetersPerWheel = 0.5f;
+        constexpr float32 kRotateRadiansPerPixel = 0.01f;
+        /** @brief 자유 카메라에서 휠 한 칸이 시선 방향으로 옮기는 거리(m)입니다. */
+        constexpr float32 kFreeMoveMetersPerWheel = 0.5f;
 
-            static constexpr float32 kDefaultDistance     = 3.0f;
-            static constexpr float32 kDefaultYaw          = 0.6f;
-            static constexpr float32 kDefaultPitch        = 0.35f;
-            static constexpr float32 kDefaultFieldOfViewY = 0.8f;
-            static constexpr float32 kNearPlane           = 0.05f;
-            static constexpr float32 kFarPlane            = 200.0f; ///< 가장 가까운 먼 면. 대상이 크면 오빗 거리의 `kFarDistanceRatio` 배나 맞춘 대상의 뒤쪽 끝까지 민다
-            static constexpr float32 kFarDistanceRatio    = 2.0f;   ///< 맞춤 거리(반지름 / sin( 시야각 / 2 ))에서 대상 뒤쪽 끝까지 담는 배수
-        };
+        constexpr float32 kDefaultDistance                = 3.0f;
+        constexpr float32 kDefaultYaw                     = 0.6f;
+        constexpr float32 kDefaultPitch                   = 0.35f;
+        constexpr float32 kDefaultFieldOfViewY            = 0.8f;
+        constexpr float32 kEditorPreviewViewportNearPlane = 0.05f;
+        constexpr float32 kEditorPreviewViewportFarPlane  = 200.0f; ///< 가장 가까운 먼 면. 대상이 크면 오빗 거리의 `kFarDistanceRatio` 배나 맞춘 대상의 뒤쪽 끝까지 민다
+        constexpr float32 kFarDistanceRatio               = 2.0f;   ///< 맞춤 거리(반지름 / sin( 시야각 / 2 ))에서 대상 뒤쪽 끝까지 담는 배수
     } // namespace
 
     /**
@@ -62,10 +59,10 @@ namespace sw::editor
         , _freeEye{ 0.0f, 0.0f, 0.0f }
         , _framedCenter{ 0.0f, 0.0f, 0.0f }
         , _framedRadius{ 0.0f }
-        , _orbitDistance{ EditorPreviewViewportInternal::kDefaultDistance }
-        , _orbitYaw{ EditorPreviewViewportInternal::kDefaultYaw }
-        , _orbitPitch{ EditorPreviewViewportInternal::kDefaultPitch }
-        , _fieldOfViewY{ EditorPreviewViewportInternal::kDefaultFieldOfViewY }
+        , _orbitDistance{ kDefaultDistance }
+        , _orbitYaw{ kDefaultYaw }
+        , _orbitPitch{ kDefaultPitch }
+        , _fieldOfViewY{ kDefaultFieldOfViewY }
         , _sceneKey{}
         , _floor{}
         , _sky{}
@@ -186,9 +183,9 @@ namespace sw::editor
         outView                 = float4x4::makeLookAt( outEye, lookTarget, float3{ 0.0f, 1.0f, 0.0f } );
         // 맞춘 대상의 뒤쪽 끝은 휠로 다가가도 먼 면 안이다 — 오빗 거리만 보면 다가갈수록 먼 면이 줄어 큰 대상의 뒤가 잘린다.
         const float32 framedDepth = ( _framedCenter - outEye ).getLength() + _framedRadius;
-        const float32 orbitDepth  = _orbitDistance * EditorPreviewViewportInternal::kFarDistanceRatio;
-        const float32 farPlane    = MathUtil::max( EditorPreviewViewportInternal::kFarPlane, MathUtil::max( orbitDepth, framedDepth ) );
-        outProjection             = float4x4::makePerspectiveFieldOfView( _fieldOfViewY, aspectRatio, EditorPreviewViewportInternal::kNearPlane, farPlane );
+        const float32 orbitDepth  = _orbitDistance * kFarDistanceRatio;
+        const float32 farPlane    = MathUtil::max( kEditorPreviewViewportFarPlane, MathUtil::max( orbitDepth, framedDepth ) );
+        outProjection             = float4x4::makePerspectiveFieldOfView( _fieldOfViewY, aspectRatio, kEditorPreviewViewportNearPlane, farPlane );
     }
 
     void EditorPreviewViewport::computeViewBasis( float3& outForward, float3& outRight, float3& outUp ) const
@@ -222,11 +219,10 @@ namespace sw::editor
 
     void EditorPreviewViewport::processPointerInput( const EditorPointerState& pointer )
     {
-        using Internal = EditorPreviewViewportInternal;
         if ( pointer.isDown( MouseButton::Left ) )
         {
-            _orbitYaw -= pointer._delta._x * Internal::kRotateRadiansPerPixel;
-            _orbitPitch = MathUtil::clamp( _orbitPitch + pointer._delta._y * Internal::kRotateRadiansPerPixel, -kMaxPitch, kMaxPitch );
+            _orbitYaw -= pointer._delta._x * kRotateRadiansPerPixel;
+            _orbitPitch = MathUtil::clamp( _orbitPitch + pointer._delta._y * kRotateRadiansPerPixel, -kMaxPitch, kMaxPitch );
         }
         float3 forward{};
         float3 right{};
@@ -236,7 +232,7 @@ namespace sw::editor
         if ( pointer._wheel != 0.0f && _bFreeCamera )
         {
             // 자유 카메라의 휠은 시선 방향으로 움직인다(줌인 = 앞으로, 휠 한 눈금 고정 거리).
-            _freeEye += forward * ( pointer._wheel * Internal::kFreeMoveMetersPerWheel );
+            _freeEye += forward * ( pointer._wheel * kFreeMoveMetersPerWheel );
         }
         else if ( pointer._wheel != 0.0f )
         {

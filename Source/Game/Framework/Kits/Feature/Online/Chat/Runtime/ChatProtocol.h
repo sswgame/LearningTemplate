@@ -37,17 +37,6 @@ namespace sw
         uint64 _accountID{ 0 };
     };
 
-    /**
-     * @struct ChatBus
-     * @brief 서버 간 버스 주제입니다(`[0-9a-z_.]`). 채널 주제는 그 채널에 이 서버의 멤버가 있는 동안만 구독합니다.
-     */
-    struct ChatBus
-    {
-        static constexpr ServerBusTopicFamily<ChatMessage> kChannelTopic{ "chat.channel." };             ///< 뒤에 채널 id 를 붙인다. 채널 말하기이다
-        static constexpr ServerBusTopicFamily<ChatMessage> kServerTopic{ "chat.server." };               ///< 뒤에 서버 16진 문자열을 붙인다. 그 서버에 접속한 계정에게 가는 귓속말이다
-        static constexpr ServerBusTopic<ChatMemberRemoval> kMemberRemovalTopic{ "chat.member_removal" }; ///< 그룹 채널에서 계정을 뺐다 — 모든 채팅 서버가 받아 자기 멤버에서 뺀다
-    };
-
     /** @brief 채널에 들어가기와 나오기의 요청입니다. */
     REFLECT()
     struct ChatChannelRequest
@@ -152,10 +141,15 @@ namespace sw
     /**
      * @struct ChatProtocol
      * @brief 채팅 키트의 메시지 타입 목록, 등록 항목, 기록 레코드 코덱입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.
-     * @details 알림과 서버 버스의 본문은 `ChatMessage` 하나입니다. 버스는 B 가 아니라 주제 정의(`ChatBus`)로 씁니다.
+     * @details 알림과 서버 버스의 본문은 `ChatMessage` 하나입니다. 버스는 B 가 아니라 주제 정의(`ChatProtocol::k*Topic`)로 씁니다.
      */
     struct SW_KIT_API ChatProtocol
     {
+        // 서버 간 버스 주제입니다(`[0-9a-z_.]`). 채널 주제는 그 채널에 이 서버의 멤버가 있는 동안만 구독합니다.
+        static constexpr ServerBusTopicFamily<ChatMessage> kChannelTopic{ "chat.channel." };             ///< 뒤에 채널 id 를 붙인다. 채널 말하기이다
+        static constexpr ServerBusTopicFamily<ChatMessage> kServerTopic{ "chat.server." };               ///< 뒤에 서버 16진 문자열을 붙인다. 그 서버에 접속한 계정에게 가는 귓속말이다
+        static constexpr ServerBusTopic<ChatMemberRemoval> kMemberRemovalTopic{ "chat.member_removal" }; ///< 그룹 채널에서 계정을 뺐다 — 모든 채팅 서버가 받아 자기 멤버에서 뺀다
+
         static constexpr uint16 kMethodRange = 0x0700; ///< 메서드 · 알림 번호의 영역(와이어 값, 키트마다 다르다)
 
         using Table        = OnlineProtocolTable<ChatProtocol, kMethodRange,

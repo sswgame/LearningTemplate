@@ -674,7 +674,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackRefusesOutOfRangeSettings )
     SW_EXPECT_FALSE( session.initialize( nullptr, &game, 2, 0, negativeAdvantage ) );
     SW_EXPECT_FALSE( session.initialize( nullptr, &game, 2, 2, RollbackDesc{} ) ); // 내 번호가 플레이어 수 밖
     SW_EXPECT_FALSE( session.initialize( nullptr, &game, 0, 0, RollbackDesc{} ) );
-    SW_EXPECT_FALSE( session.initialize( nullptr, &game, RollbackLimit::kMaxPlayers + 1, 0, RollbackDesc{} ) );
+    SW_EXPECT_FALSE( session.initialize( nullptr, &game, RollbackInputBody::kMaxPlayers + 1, 0, RollbackDesc{} ) );
     SW_EXPECT_FALSE( session.initialize( nullptr, nullptr, 2, 0, RollbackDesc{} ) );
     RollbackDesc tooLongPrediction;
     tooLongPrediction._maxPrediction = RollbackSession::kMaxPrediction + 1;
@@ -835,15 +835,15 @@ SW_TEST_CASE( NetLockstepTest, RollbackBodiesAreStrict )
     input._player          = 1;
     input._frame           = 1000;
     input._firstInputFrame = 990;
-    input._listPeer.assign( static_cast<size_t>( RollbackLimit::kMaxPlayers ), RollbackPeerBody{ 990, -3 } );
-    input._listInput.assign( static_cast<size_t>( RollbackLimit::kFrameWindow ), uint8{ 0xA5 } );
+    input._listPeer.assign( static_cast<size_t>( RollbackInputBody::kMaxPlayers ), RollbackPeerBody{ 990, -3 } );
+    input._listInput.assign( static_cast<size_t>( RollbackInputBody::kFrameWindow ), uint8{ 0xA5 } );
     test::NetBodyTestUtil::expectStrict<NetLockstepMessage::Table::MessageOf<NetLockstepRollbackInputMessage>>( input );
     test::NetBodyTestUtil::expectStrict<NetLockstepMessage::Table::MessageOf<NetLockstepRollbackStateMessage>>( RollbackStateBody{ 7, 60, vector<uint8>( 300, uint8{ 0x5A } ) } );
 
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
     input._listInput.push_back( 0 );
     test::NetBodyTestUtil::expectWriteRefused<NetLockstepMessage::Table::MessageOf<NetLockstepRollbackInputMessage>>( input );
-    test::NetBodyTestUtil::expectWriteRefused<NetLockstepMessage::Table::MessageOf<NetLockstepRollbackStateMessage>>( RollbackStateBody{ 0, 0, vector<uint8>( static_cast<size_t>( RollbackLimit::kMaxStateBytes ) + 1, uint8{ 0 } ) } );
+    test::NetBodyTestUtil::expectWriteRefused<NetLockstepMessage::Table::MessageOf<NetLockstepRollbackStateMessage>>( RollbackStateBody{ 0, 0, vector<uint8>( static_cast<size_t>( RollbackStateBody::kMaxStateBytes ) + 1, uint8{ 0 } ) } );
 }
 
 /**

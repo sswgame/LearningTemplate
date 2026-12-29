@@ -27,14 +27,11 @@ namespace sw
 
     namespace
     {
-        struct WaylandSplashBackendInternal
-        {
-            static constexpr uint32 kOpaquePixelMask = 0x00FFFFFFu; ///< XRGB 픽셀은 알파 바이트를 쓰지 않는다
+        constexpr uint32 kOpaquePixelMask = 0x00FFFFFFu; ///< XRGB 픽셀은 알파 바이트를 쓰지 않는다
 
-            static constexpr uint32 kTextPixelSize = 14;
+        constexpr uint32 kTextPixelSize = 14;
 
-            static constexpr const utf8* kAppID = "sw-engine-splash";
-        };
+        constexpr const utf8* kWaylandSplashBackendAppID = "sw-engine-splash";
     } // namespace
 
     WaylandSplashBackend::WaylandSplashBackend()
@@ -44,7 +41,6 @@ namespace sw
 
     void WaylandSplashBackend::runEventLoop( LinuxSplashChannel& channel, const LinuxSplashFrame& frame )
     {
-        using Internal = WaylandSplashBackendInternal;
         State state; // 셸 리스너가 이 주소를 사용자 값으로 쥐므로 옮기지 않는다
 
         // 연결은 이 스레드에서 열고 닫는다 — 모든 객체가 기본 큐 하나에서 이 스레드에만 dispatch 된다(libwayland 는 한 연결을 여러 스레드가 쓸 수 있지만
@@ -65,7 +61,7 @@ namespace sw
         }
 
         state._pSurface = wl_compositor_create_surface( state._pCompositor );
-        state.createToplevel( Internal::kAppID );
+        state.createToplevel( kWaylandSplashBackendAppID );
         xdg_toplevel_set_title( state._pToplevel, frame._title.c_str() );
         // 최소 · 최대 크기를 같게 두어 창 크기를 고정한다(Wayland 클라이언트는 자리를 정하지 못한다 — 컴포지터가 가운데쯤에 놓는다).
         xdg_toplevel_set_min_size( state._pToplevel, static_cast<int32>( frame._width ), static_cast<int32>( frame._height ) );
@@ -81,7 +77,7 @@ namespace sw
         }
 
         state._pPool         = make_unique<WaylandShmBufferPool>();
-        state._bPainterReady = state._painter.initialize( Internal::kTextPixelSize ); // 글꼴이 없으면 이유를 남기고 글 없이 그린다
+        state._bPainterReady = state._painter.initialize( kTextPixelSize ); // 글꼴이 없으면 이유를 남기고 글 없이 그린다
         channel.markReady();
 
         // 핑 응답 · 버퍼 반납을 늘 받는다 — 기동 스레드가 오래 막혀도 컴포지터가 창을 "응답 없음" 으로 보지 않는다.
@@ -132,7 +128,7 @@ namespace sw
             {
                 uint32 pixel = 0;
                 Memory::copy( &pixel, frame._listScaledPixel.data() + index * 4u, sizeof( pixel ) );
-                pPixels[index] = pixel & WaylandSplashBackendInternal::kOpaquePixelMask;
+                pPixels[index] = pixel & kOpaquePixelMask;
             }
         }
         else

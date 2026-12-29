@@ -55,11 +55,8 @@ namespace sw
     class ServiceRecordTable;
 
     /** @brief 토픽 알림 표(`liveops_push`) 키 모양입니다: `<이벤트 id>/<창 끝>/<토픽 해시>`. 만드는 쪽(`LiveOpsService`)과 보존 쓸기(`makeTopicClaimTTLRule`)가 이 모양 하나를 쓴다. */
-    struct PushTopicClaimKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%p/%t/%x";
-    };
-    using PushTopicClaimKey = ServiceKey<PushTopicClaimKeyLayout>;
+    inline constexpr utf8 kPushTopicClaimKeyLayout[] = "%p/%t/%x";
+    using PushTopicClaimKey                          = ServiceKey<kPushTopicClaimKeyLayout>;
 
     /** @brief 발송 통계입니다. 관측과 테스트에 씁니다. */
     struct PushDispatcherStats

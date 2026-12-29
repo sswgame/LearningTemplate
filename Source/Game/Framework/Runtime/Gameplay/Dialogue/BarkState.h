@@ -37,24 +37,21 @@ namespace sw
         Duration _length{ Duration::fromSeconds( 2 ) };
     };
 
-    /** @brief 액션 어드벤처의 싸움 · 탐험이 내는 대사 사건 이름(`BarkLineDef::_event`)입니다. */
-    struct ActionBarkEvent
-    {
-        static constexpr utf8 kEnemyAlert[]   = "enemy_alert";   ///< 적이 플레이어를 알아챘다
-        static constexpr utf8 kEnemyBody[]    = "enemy_body";    ///< 적이 쓰러진 동료를 봤다
-        static constexpr utf8 kEnemyCall[]    = "enemy_call";    ///< 동료가 부른 적이 깼다
-        static constexpr utf8 kEnraged[]      = "enraged";       ///< 플레이어가 분노를 켰다
-        static constexpr utf8 kFinisher[]     = "finisher";      ///< 처형했다
-        static constexpr utf8 kAssist[]       = "assist";        ///< 동행이 적을 붙잡았다
-        static constexpr utf8 kPerfectCatch[] = "perfect_catch"; ///< 돌아온 무기를 때맞춰 받았다
-        static constexpr utf8 kPuzzleSolved[] = "puzzle_solved"; ///< 동행이 장치를 풀었다
-        static constexpr utf8 kCollectible[]  = "collectible";   ///< 수집품을 주웠다
-    };
-
     /** @class BarkState @brief 지금 말하는 줄과 줄마다의 재사용 대기입니다. 줄 표는 부르는 쪽이 든다. */
     class SW_GAME_API BarkState
     {
     public:
+        // 액션 어드벤처의 싸움 · 탐험이 내는 대사 사건 이름(`BarkLineDef::_event`)입니다.
+        static constexpr utf8 kEnemyAlertEvent[]   = "enemy_alert";   ///< 적이 플레이어를 알아챘다
+        static constexpr utf8 kEnemyBodyEvent[]    = "enemy_body";    ///< 적이 쓰러진 동료를 봤다
+        static constexpr utf8 kEnemyCallEvent[]    = "enemy_call";    ///< 동료가 부른 적이 깼다
+        static constexpr utf8 kEnragedEvent[]      = "enraged";       ///< 플레이어가 분노를 켰다
+        static constexpr utf8 kFinisherEvent[]     = "finisher";      ///< 처형했다
+        static constexpr utf8 kAssistEvent[]       = "assist";        ///< 동행이 적을 붙잡았다
+        static constexpr utf8 kPerfectCatchEvent[] = "perfect_catch"; ///< 돌아온 무기를 때맞춰 받았다
+        static constexpr utf8 kPuzzleSolvedEvent[] = "puzzle_solved"; ///< 동행이 장치를 풀었다
+        static constexpr utf8 kCollectibleEvent[]  = "collectible";   ///< 수집품을 주웠다
+
         BarkState();
 
         /**

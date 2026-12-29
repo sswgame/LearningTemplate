@@ -26,16 +26,6 @@ namespace sw
     struct ItemDef;
     struct VoxelBlockDef;
 
-    /** @brief 든 아이템에서 읽는 능력치의 이름입니다. 그 밖의 이름을 적은 아이템 표로는 플레이어가 시작하지 않는다. */
-    struct VoxelItemStat
-    {
-        static constexpr utf8 kAttack[] = "attack";
-        static constexpr utf8 kTier[]   = "tier";  ///< 얻을 수 있는 블록 등급
-        static constexpr utf8 kSpeed[]  = "speed"; ///< 캐는 속도 배수. 강화 단계의 값은 그 위에 더한다
-
-        static constexpr const utf8* kArrName[] = { kAttack, kTier, kSpeed };
-    };
-
     /** @brief 블록 하나를 지금 든 것으로 캘 때의 값입니다. */
     struct VoxelMining
     {
@@ -51,6 +41,12 @@ namespace sw
     class SW_KIT_API VoxelSurvivalState
     {
     public:
+        // 든 아이템에서 읽는 능력치의 이름입니다. 그 밖의 이름을 적은 아이템 표로는 플레이어가 시작하지 않는다.
+        static constexpr utf8        kAttackStat[]  = "attack";
+        static constexpr utf8        kTierStat[]    = "tier";  ///< 얻을 수 있는 블록 등급
+        static constexpr utf8        kSpeedStat[]   = "speed"; ///< 캐는 속도 배수. 강화 단계의 값은 그 위에 더한다
+        static constexpr const utf8* kArrStatName[] = { kAttackStat, kTierStat, kSpeedStat };
+
         static constexpr int32           kHotbarSlotCount = 9;
         static constexpr int32           kSlotCount       = 36;
         static constexpr StateFormatDesc kStateFormat{ "VXSV" };

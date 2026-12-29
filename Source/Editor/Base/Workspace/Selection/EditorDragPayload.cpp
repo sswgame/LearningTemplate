@@ -11,11 +11,8 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorDragPayloadInternal
-        {
-            /** @brief 종류마다 기억하는 이름 수의 한도입니다. 끌 수 있는 줄을 그릴 때마다 오르므로 세션 동안 본 에셋 이름이 끝없이 쌓이지 않게 한다. */
-            static constexpr size_t kMaxNameCount = 16384;
-        };
+        /** @brief 종류마다 기억하는 이름 수의 한도입니다. 끌 수 있는 줄을 그릴 때마다 오르므로 세션 동안 본 에셋 이름이 끝없이 쌓이지 않게 한다. */
+        constexpr size_t kMaxNameCount = 16384;
     } // namespace
 
     uint64 EditorDragPayload::registerName( EditorPayloadType type, string_view name )
@@ -28,7 +25,7 @@ namespace sw::editor
         if ( itFound != mapName.end() && string_view{ itFound->second } == name )
             return id;
         // shortcut: 한도를 넘으면 표를 통째로 비운다(그 사이 끌던 줄은 그리는 프레임에 다시 오른다). 끄는 중인 이름만 남겨야 하면 끌기 시작에서 고정한다.
-        if ( itFound == mapName.end() && mapName.size() >= EditorDragPayloadInternal::kMaxNameCount )
+        if ( itFound == mapName.end() && mapName.size() >= kMaxNameCount )
             mapName.clear();
         mapName.insert_or_assign( id, string( name ) );
         return id;

@@ -17,11 +17,8 @@ namespace sw
 {
     namespace
     {
-        struct MonsterCollectorGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "MCGM" };
-            static constexpr uint32          kFieldMonsterStream = 0x46494c44u; ///< 들판 야생의 난수를 걸음 조우의 수열과 가른다
-        };
+        constexpr StateFormatDesc kMonsterCollectorGameModeStateFormat{ "MCGM" };
+        constexpr uint32          kFieldMonsterStream = 0x46494c44u; ///< 들판 야생의 난수를 걸음 조우의 수열과 가른다
     } // namespace
 
     MonsterCollectorGameModeComponent::MonsterCollectorGameModeComponent( GameObject& owner )
@@ -502,7 +499,7 @@ namespace sw
         if ( _throwRange <= 0.0f )
             return;
         DeterministicRandom32 random;
-        random.setSeed( DeterministicRandom32::deriveSeed( getSeed(), MonsterCollectorGameModeComponentInternal::kFieldMonsterStream + static_cast<uint32>( getBattleCount() ) ) );
+        random.setSeed( DeterministicRandom32::deriveSeed( getSeed(), kFieldMonsterStream + static_cast<uint32>( getBattleCount() ) ) );
         hashed_string speciesID;
         int32         level = 0;
         if ( _pCatalog->rollEncounter( _area, _timeOfDay, random, speciesID, level ) )
@@ -782,7 +779,7 @@ namespace sw
 
     void MonsterCollectorGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( MonsterCollectorGameModeComponentInternal::kStateFormat );
+        io.header( kMonsterCollectorGameModeStateFormat );
         if ( io.isOk() == false )
             return;
         // 자리 · 볼 · 잡은 수 · 단계 · 난수는 상태 칸이다(`GameModeComponent::serializeState`). 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(키트 계약).

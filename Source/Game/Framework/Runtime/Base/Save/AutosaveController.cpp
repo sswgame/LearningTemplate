@@ -32,11 +32,8 @@ namespace sw
 {
     namespace
     {
-        struct AutosaveControllerInternal
-        {
-            static constexpr StateFormatDesc kInfoFormat{ "ASAV" };
-            static constexpr const utf8*     kInfoExtension = ".info";
-        };
+        constexpr StateFormatDesc kInfoFormat{ "ASAV" };
+        constexpr const utf8*     kInfoExtension = ".info";
     } // namespace
 
     // ------------------------------------------------------------------------------
@@ -79,7 +76,7 @@ namespace sw
     string AutosaveRules::makeInfoSlotName( int32 slot ) const
     {
         StringBuilder<constant::buffer::kMax256> resultBuilder;
-        resultBuilder.appendFormat( "%#/%#%#%#", _group, _prefix, slot, AutosaveControllerInternal::kInfoExtension );
+        resultBuilder.appendFormat( "%#/%#%#%#", _group, _prefix, slot, kInfoExtension );
         return resultBuilder.toString();
     }
 
@@ -434,7 +431,7 @@ namespace sw
     bool AutosaveController::writeSlotInfo( const AutosaveSlotRecord& info, vector<uint8>& outBytes )
     {
         Archive archive;
-        archive.writeFormatHeader( AutosaveControllerInternal::kInfoFormat );
+        archive.writeFormatHeader( kInfoFormat );
         archive << info._sequence;
         archive << info._playTime;
         archive << static_cast<uint8>( info._trigger );
@@ -448,7 +445,7 @@ namespace sw
     bool AutosaveController::readSlotInfo( const vector<uint8>& bytes, AutosaveSlotRecord& outInfo )
     {
         Archive archive( bytes.data(), bytes.size() );
-        if ( archive.validateFormatHeader( AutosaveControllerInternal::kInfoFormat ).has_value() == false ) // 부르는 쪽이 칸 이름과 함께 알린다
+        if ( archive.validateFormatHeader( kInfoFormat ).has_value() == false ) // 부르는 쪽이 칸 이름과 함께 알린다
             return false;
         uint8 trigger = 0;
         archive >> outInfo._sequence;

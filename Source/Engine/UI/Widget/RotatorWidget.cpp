@@ -18,13 +18,10 @@ namespace sw
 {
     namespace
     {
-        struct RotatorWidgetInternal
-        {
-            /** @brief 화살표 삼각형의 높이(가로 막대 수), 막대 하나의 두께, 가운데 막대의 길이(막대마다 둘씩 줄어든다)입니다. */
-            static constexpr uint32  kArrowSteps     = 5;
-            static constexpr float32 kArrowThickness = 2.0f;
-            static constexpr float32 kArrowBaseWidth = 6.0f;
-        };
+        /** @brief 화살표 삼각형의 높이(가로 막대 수), 막대 하나의 두께, 가운데 막대의 길이(막대마다 둘씩 줄어든다)입니다. */
+        constexpr uint32  kArrowSteps     = 5;
+        constexpr float32 kArrowThickness = 2.0f;
+        constexpr float32 kArrowBaseWidth = 6.0f;
     } // namespace
 
     RotatorWidget::RotatorWidget()
@@ -99,24 +96,23 @@ namespace sw
     void RotatorWidget::paintOverChildren( CanvasPainter& painter, const UIPaintContext& /*context*/ ) const
     {
         // 양옆 화살표: 가로 막대를 줄여 쌓은 삼각형이다. 항목이 둘보다 적거나 꺼져 있으면 흐리게 그린다.
-        using Internal                     = RotatorWidgetInternal;
         const UIWidgetSkin::Arrow& skin    = engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._rotator._arrow;
         const float2&              size    = getGeometry()._size;
         const bool                 bActive = getChoices().size() >= 2 && isEnabledInHierarchy();
         CanvasBrush                arrow{};
         arrow._color         = UIWidgetSkin::makeStateColor( _arrowColor, bActive, skin._disabledOpacity );
-        const float32 center = static_cast<float32>( Internal::kArrowSteps - 1 ) * 0.5f;
-        const float32 top    = size._y * 0.5f - static_cast<float32>( Internal::kArrowSteps ) * 0.5f * Internal::kArrowThickness;
+        const float32 center = static_cast<float32>( kArrowSteps - 1 ) * 0.5f;
+        const float32 top    = size._y * 0.5f - static_cast<float32>( kArrowSteps ) * 0.5f * kArrowThickness;
         for ( uint32 side = 0; side < 2; ++side )
         {
             // 가운데 막대가 가장 길고 위아래로 둘씩 줄어든다. 왼쪽 화살표(◀)는 막대의 오른쪽 끝을, 오른쪽 화살표(▶)는 왼쪽 끝을 맞춘다.
             const bool    bLeftSide = side == 0;
-            const float32 alignX    = bLeftSide ? skin._areaWidth * 0.5f + Internal::kArrowBaseWidth * 0.5f : size._x - skin._areaWidth * 0.5f - Internal::kArrowBaseWidth * 0.5f;
-            for ( uint32 step = 0; step < Internal::kArrowSteps; ++step )
+            const float32 alignX    = bLeftSide ? skin._areaWidth * 0.5f + kArrowBaseWidth * 0.5f : size._x - skin._areaWidth * 0.5f - kArrowBaseWidth * 0.5f;
+            for ( uint32 step = 0; step < kArrowSteps; ++step )
             {
                 const float32 distance = static_cast<float32>( step ) < center ? center - static_cast<float32>( step ) : static_cast<float32>( step ) - center;
-                const float32 width    = Internal::kArrowBaseWidth - 2.0f * distance;
-                painter.fillRect( float2{ bLeftSide ? alignX - width : alignX, top + Internal::kArrowThickness * static_cast<float32>( step ) }, float2{ width, Internal::kArrowThickness }, arrow );
+                const float32 width    = kArrowBaseWidth - 2.0f * distance;
+                painter.fillRect( float2{ bLeftSide ? alignX - width : alignX, top + kArrowThickness * static_cast<float32>( step ) }, float2{ width, kArrowThickness }, arrow );
             }
         }
     }

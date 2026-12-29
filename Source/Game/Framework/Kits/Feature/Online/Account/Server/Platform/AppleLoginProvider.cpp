@@ -15,11 +15,8 @@ namespace sw
 {
     namespace
     {
-        struct AppleLoginProviderInternal
-        {
-            static constexpr Duration kSecretLifetime      = Duration::fromHours( 24 );
-            static constexpr Duration kSecretRefreshMargin = Duration::fromHours( 1 );
-        };
+        constexpr Duration kSecretLifetime      = Duration::fromHours( 24 );
+        constexpr Duration kSecretRefreshMargin = Duration::fromHours( 1 );
     } // namespace
 
     unique_ptr<IPlatformLoginProvider> AppleLoginProvider::create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pSecurity, HTTPClient* pOIDCClient,
@@ -76,10 +73,9 @@ namespace sw
 
     SecretText AppleLoginProvider::makeClientSecret( UnixMilliseconds now )
     {
-        using Internal = AppleLoginProviderInternal;
-        if ( _clientSecret.empty() == false && now + Internal::kSecretRefreshMargin < _secretExpires )
+        if ( _clientSecret.empty() == false && now + kSecretRefreshMargin < _secretExpires )
             return _clientSecret;
-        const UnixMilliseconds expiresAt = now + Internal::kSecretLifetime;
+        const UnixMilliseconds expiresAt = now + kSecretLifetime;
         const JWTClaims        claims{ _settings._teamID, now, expiresAt, kAudience, "sub", getClientID() };
         string                 secret;
         if ( claims.trySign( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._signingKeyID, _signingKeyPEM.reveal(), secret ) == false )

@@ -34,9 +34,10 @@ namespace sw
         static constexpr uint32 kMethodMask = 0x00FFu;
 
         static constexpr uint16 kSize        = 0x0100;
-        static constexpr uint16 kMethodCount = 0x0080; ///< 영역 + 0x00..0x7F 가 메서드, 나머지는 알림 종류
-        static constexpr uint16 kHost        = 0x0000; ///< Hello · 핑(호스트 자신)
-        static constexpr uint16 kGame        = 0x8000; ///< 게임용으로 예약한 영역(0x8000..0xFFFF, 영역 128 개)
+        static constexpr uint16 kMethodCount = 0x0080;    ///< 영역 + 0x00..0x7F 가 메서드, 나머지는 알림 종류
+        static constexpr uint16 kHost        = 0x0000;    ///< Hello · 핑(호스트 자신)
+        static constexpr uint16 kGame        = 0x8000;    ///< 게임용으로 예약한 영역(0x8000..0xFFFF, 영역 128 개)
+        static constexpr uint16 kHello       = kHost + 1; ///< 호스트 자신의 메서드다. 스키마 해시 비교. 연결의 첫 요청(로그인 없이)
 
         static constexpr bool   isInRange( uint16 value, uint16 rangeBase ) { return rangeBase <= value && value < rangeBase + kSize; }
         static constexpr uint16 getRangeBase( uint16 value ) { return static_cast<uint16>( value & kRangeMask ); }
@@ -122,12 +123,6 @@ namespace sw
     template <typename... TBody>
     struct OnlineErrorBodyList
     {
-    };
-
-    /** @brief 호스트 자신의 메서드입니다. */
-    struct OnlineHostMethod
-    {
-        static constexpr uint16 kHello = OnlineMethodRange::kHost + 1; ///< 스키마 해시 비교. 연결의 첫 요청(로그인 없이)
     };
 
     /** @brief 응답 오류 코드입니다. `NetRequestStatus::ApplicationError` 본문의 첫 2 바이트(리틀 엔디언)이고, 뒤는 자세한 본문입니다. */

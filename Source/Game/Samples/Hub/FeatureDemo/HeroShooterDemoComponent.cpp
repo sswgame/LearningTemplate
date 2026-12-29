@@ -18,19 +18,15 @@ namespace sw
 {
     namespace
     {
-        struct HeroShooterDemoComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "FDHS" };
-            static constexpr const utf8*     kIntensityParameter = "hero.intensity";
-            static constexpr int32           kPointsPerTier      = 100;
-            static constexpr int32           kMaxMusicIntensity  = 3; ///< 격전 — 음악 데이터의 곡선이 0..3 을 쓴다
-            /** @brief 전투 강도 신호의 이름입니다. 씬 데이터(`_listIntensitySignal`)가 같은 이름으로 배율 · 종류를 정합니다. */
-            static constexpr const utf8* kHitSignal       = "hit";
-            static constexpr const utf8* kExecutionSignal = "execution";
-            static constexpr const utf8* kEventSignal     = "event";
-            static constexpr const utf8* kDownedSignal    = "downed";
-        };
-        using Internal = HeroShooterDemoComponentInternal;
+        constexpr StateFormatDesc kHeroShooterDemoStateFormat{ "FDHS" };
+        constexpr const utf8*     kIntensityParameter = "hero.intensity";
+        constexpr int32           kPointsPerTier      = 100;
+        constexpr int32           kMaxMusicIntensity  = 3; ///< 격전 — 음악 데이터의 곡선이 0..3 을 쓴다
+        /** @brief 전투 강도 신호의 이름입니다. 씬 데이터(`_listIntensitySignal`)가 같은 이름으로 배율 · 종류를 정합니다. */
+        constexpr const utf8* kHitSignal       = "hit";
+        constexpr const utf8* kExecutionSignal = "execution";
+        constexpr const utf8* kEventSignal     = "event";
+        constexpr const utf8* kDownedSignal    = "downed";
     } // namespace
 
     HeroShooterDemoComponent::HeroShooterDemoComponent( GameObject& owner )
@@ -57,7 +53,7 @@ namespace sw
             return false; // 까닭은 `GameSpeedControl` 이 남긴다
         // 신호는 씬 데이터의 목록에서 온다(정의 형식은 프로필의 `<Signal>` 을 손으로 읽어 신호 칸이 없다). 코드가 넣는 네 신호가 모두 있어야 한다
         _intensityRules._listSignal = _listIntensitySignal;
-        for ( const utf8* const pSignal : { Internal::kHitSignal, Internal::kExecutionSignal, Internal::kEventSignal, Internal::kDownedSignal } )
+        for ( const utf8* const pSignal : { kHitSignal, kExecutionSignal, kEventSignal, kDownedSignal } )
         {
             if ( _intensityRules.findSignalIndex( hashed_string( pSignal ) ).has_value() )
                 continue;
@@ -139,7 +135,7 @@ namespace sw
     void HeroShooterDemoComponent::hitEnemy( int32 seatIndex, int32 hitCount )
     {
         _roster.addHits( _rosterRules, seatIndex, hitCount );
-        (void)_combat.addSignal( hashed_string( Internal::kHitSignal ), static_cast<float32>( hitCount ) );
+        (void)_combat.addSignal( hashed_string( kHitSignal ), static_cast<float32>( hitCount ) );
         refreshState();
     }
 
@@ -167,7 +163,7 @@ namespace sw
             int32& marks = _listSeatLife[static_cast<size_t>( seatIndex )]._reviveCharge;
             marks        = MathUtil::min( marks + 1, _maxReviveCharges ); // 세키로: 처치가 회생 표식을 채운다
         }
-        (void)_combat.addSignal( hashed_string( Internal::kExecutionSignal ), 1.0f );
+        (void)_combat.addSignal( hashed_string( kExecutionSignal ), 1.0f );
         refreshState();
         return true;
     }
@@ -295,7 +291,7 @@ namespace sw
         if ( _bRewardGranted == SW_TRUE || _publicEvent.getPhase() != RunState::Succeeded )
             return;
         _bRewardGranted = SW_TRUE;
-        _progress.addSeasonPoints( _liveRules, _publicEvent.computeRewardTier( _eventRules, 0 ) * Internal::kPointsPerTier );
+        _progress.addSeasonPoints( _liveRules, _publicEvent.computeRewardTier( _eventRules, 0 ) * kPointsPerTier );
     }
 
     void HeroShooterDemoComponent::refreshState()
@@ -348,19 +344,19 @@ namespace sw
         _lifeText = lives.toString();
 
         // 이벤트가 도는 동안과 누가 쓰러져 있는 동안은 강도의 바닥이 올라간다. 타격 · 일격 처치는 한 번에 올렸다가 식는다(신호는 시작할 때 확인했다)
-        (void)_combat.setSignal( hashed_string( Internal::kEventSignal ), _publicEvent.getPhase() == RunState::Running ? 1.0f : 0.0f );
-        (void)_combat.setSignal( hashed_string( Internal::kDownedSignal ), bAnyDowned ? 1.0f : 0.0f );
+        (void)_combat.setSignal( hashed_string( kEventSignal ), _publicEvent.getPhase() == RunState::Running ? 1.0f : 0.0f );
+        (void)_combat.setSignal( hashed_string( kDownedSignal ), bAnyDowned ? 1.0f : 0.0f );
         // 둠의 겹 음악 갈래: 탐색 0 · 산발 1 · 중간 2 · 격전 3. 음악은 단계가 바뀔 때만 파라미터를 받는다
-        const int32 intensity = MathUtil::clamp( static_cast<int32>( _combat.getIntensity() + MathUtil::kLooseEpsilon ), 0, Internal::kMaxMusicIntensity );
+        const int32 intensity = MathUtil::clamp( static_cast<int32>( _combat.getIntensity() + MathUtil::kLooseEpsilon ), 0, kMaxMusicIntensity );
         if ( intensity != _musicIntensity )
         {
             _musicIntensity = intensity;
-            GameSound::setParameter( hashed_string( Internal::kIntensityParameter ), static_cast<float32>( intensity ) );
+            GameSound::setParameter( hashed_string( kIntensityParameter ), static_cast<float32>( intensity ) );
         }
     }
 
     void HeroShooterDemoComponent::serializeGameState( StateIO& io )
     {
-        io.header( Internal::kStateFormat ); // 상태는 상태 칸이라 `reflectedAs` 가 싣는다
+        io.header( kHeroShooterDemoStateFormat ); // 상태는 상태 칸이라 `reflectedAs` 가 싣는다
     }
 } // namespace sw

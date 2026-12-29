@@ -113,10 +113,8 @@ namespace
 )";
     };
 
-    struct MaterialInstanceSwitchTestUtil
-    {
-        /** @brief 런타임 스위치(Detail, 끔 키워드 있음) · 에셋 전용 스위치(Wet)를 선언하고 품질을 읽는다고 적은 부모입니다. */
-        static constexpr const utf8* kSwitchMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
+    /** @brief 런타임 스위치(Detail, 끔 키워드 있음) · 에셋 전용 스위치(Wet)를 선언하고 품질을 읽는다고 적은 부모입니다. */
+    constexpr const utf8* kMaterialInstanceSwitchText = R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="Switches" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
  <_properties>
   <item name="_color" type="Color" defaultValue="1 1 1 1"/>
@@ -132,12 +130,9 @@ namespace
  </_permutations>
 </MaterialDef>
 )";
-    };
 
-    struct MaterialInstanceKeywordValueTestUtil
-    {
-        /** @brief 키워드를 내는 Bool 칸(`_detailMask` → `MATERIAL_DETAIL_MASK`, 기본 끔)을 선언한 부모입니다. */
-        static constexpr const utf8* kKeywordValueMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
+    /** @brief 키워드를 내는 Bool 칸(`_detailMask` → `MATERIAL_DETAIL_MASK`, 기본 끔)을 선언한 부모입니다. */
+    constexpr const utf8* kMaterialInstanceKeywordValueText = R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="KeywordValue" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
  <_properties>
   <item name="_color" type="Color" defaultValue="1 1 1 1"/>
@@ -145,7 +140,6 @@ namespace
  </_properties>
 </MaterialDef>
 )";
-    };
 
     struct MaterialInstanceReloadTestUtil
     {
@@ -363,7 +357,7 @@ SW_TEST_CASE( MaterialInstanceTest, KeywordsMustBeDeclaredByParent )
     SW_EXPECT_LOG( "MaterialInstance.KeywordUnknown" );
     SW_EXPECT_LOG( "MaterialInstance.KeywordNotRuntime" );
     shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceSwitchTestUtil::kSwitchMaterial ) );
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( kMaterialInstanceSwitchText ) );
     shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
     const uint64                 baseHash = instance->getPermutationHash();
     SW_EXPECT_EQUAL( material->getPermutationHash(), baseHash );
@@ -394,7 +388,7 @@ SW_TEST_CASE( MaterialInstanceTest, KeywordsMustBeDeclaredByParent )
 SW_TEST_CASE( MaterialInstanceTest, QueriesAnswerFromTheVariantDefines )
 {
     shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceSwitchTestUtil::kSwitchMaterial ) );
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( kMaterialInstanceSwitchText ) );
     SW_EXPECT_FALSE( material->isKeywordEnabled( "MATERIAL_DETAIL" ) );
     SW_EXPECT_FALSE( material->isKeywordEnabled( "Detail" ) ); // 스위치 이름은 키워드가 아니다
 
@@ -415,7 +409,7 @@ SW_TEST_CASE( MaterialInstanceTest, QueriesAnswerFromTheVariantDefines )
 SW_TEST_CASE( MaterialInstanceTest, QualityDefineFollowsTheLowerOfAssetAndPlatform )
 {
     shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceSwitchTestUtil::kSwitchMaterial ) ); // quality="High"
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( kMaterialInstanceSwitchText ) ); // quality="High"
     shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
 
     // 1) 캐시 밖 머티리얼은 상한이 없다(Epic) — 에셋 품질 그대로다.
@@ -469,7 +463,7 @@ SW_TEST_CASE( MaterialInstanceTest, QualityDefineFollowsTheLowerOfAssetAndPlatfo
 SW_TEST_CASE( MaterialInstanceTest, ShaderLODDefineFollowsTheLowerOfAssetAndPlatform )
 {
     shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceSwitchTestUtil::kSwitchMaterial ) ); // shaderLOD="300"
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( kMaterialInstanceSwitchText ) ); // shaderLOD="300"
     shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
 
     // 1) 캐시 밖 머티리얼은 상한이 없다 — 에셋 값 그대로다.
@@ -512,7 +506,7 @@ SW_TEST_CASE( MaterialInstanceTest, KeywordValueIsRejected )
 {
     SW_EXPECT_LOG( "MaterialInstance.StaticValueRejected" );
     shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceKeywordValueTestUtil::kKeywordValueMaterial ) );
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( kMaterialInstanceKeywordValueText ) );
     SW_EXPECT_FALSE( MaterialInstanceTestUtil::hasDefine( material->getCachedShaderDefines(), "MATERIAL_DETAIL_MASK" ) );
 
     shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
@@ -526,7 +520,7 @@ SW_TEST_CASE( MaterialInstanceTest, KeywordValueIsRejected )
 
     // 런타임 스위치 길은 그대로다 — 부모가 선언한 `bShaderFeature="0"` 스위치는 런타임에 켜고 끈다.
     shared_ptr<Material> switches = Material::create();
-    SW_REQUIRE_TRUE( switches->loadFromDetachedText( MaterialInstanceSwitchTestUtil::kSwitchMaterial ) );
+    SW_REQUIRE_TRUE( switches->loadFromDetachedText( kMaterialInstanceSwitchText ) );
     shared_ptr<MaterialInstance> runtime = MaterialInstance::create( switches.get() );
     SW_EXPECT_TRUE( runtime->setKeywordEnabled( hashed_string( "Detail" ), true ) );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( runtime->getCachedShaderDefines(), "MATERIAL_DETAIL" ) );

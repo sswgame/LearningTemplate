@@ -15,10 +15,7 @@ namespace sw
 {
     namespace
     {
-        struct PasswordHashQueueInternal
-        {
-            static constexpr const utf8* kTaskGroupName = "PasswordHashQueue";
-        };
+        constexpr const utf8* kTaskGroupName = "PasswordHashQueue";
     } // namespace
 
     PasswordHashReservation::PasswordHashReservation( PasswordHashReservation&& other ) noexcept
@@ -122,8 +119,8 @@ namespace sw
         _listRunning.push_back( std::move( pJob ) );
         ++_runningCount;
         TaskSubsystem& taskManager = *_pTaskManager;
-        TaskHandle     task        = taskManager.emplaceTask( PasswordHashQueueInternal::kTaskGroupName, SW_DELEGATE_METHOD( TaskDelegate, &HashJob::run, pRaw ) );
-        taskManager.addToTaskGroup( _taskGroup, task, PasswordHashQueueInternal::kTaskGroupName );
+        TaskHandle     task        = taskManager.emplaceTask( kTaskGroupName, SW_DELEGATE_METHOD( TaskDelegate, &HashJob::run, pRaw ) );
+        taskManager.addToTaskGroup( _taskGroup, task, kTaskGroupName );
         taskManager.submit( task );
     }
 

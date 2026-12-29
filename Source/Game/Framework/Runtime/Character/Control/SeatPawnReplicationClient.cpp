@@ -20,13 +20,10 @@ namespace sw
 {
     namespace
     {
-        struct SeatPawnReplicationClientInternal
-        {
-            static constexpr float32 kPredictionTolerance = 0.25f; ///< 확인된 입력 때의 예측이 이보다 어긋나면 내 몸을 고친다(m, 60 Hz 걷기 4 걸음)
-            static constexpr float32 kLocalTolerance      = 0.5f;  ///< 예측 기록이 없는 내 몸은 이보다 어긋날 때만 서버 자리로 옮긴다(m)
-            static constexpr float32 kJumpDistance        = 2.0f;  ///< 그려진 몸이 그릴 자리와 이보다 멀면 순간 이동으로 놓는다(m)
-            static constexpr float32 kRemoteMoveSpeed     = 15.0f; ///< 남의 몸이 달리고 떨어지며 내는 속력의 위끝(m/s). 이 두 배를 넘게 옮기면 순간 이동이다(`NetPoseTrack::observe`)
-        };
+        constexpr float32 kPredictionTolerance                   = 0.25f; ///< 확인된 입력 때의 예측이 이보다 어긋나면 내 몸을 고친다(m, 60 Hz 걷기 4 걸음)
+        constexpr float32 kLocalTolerance                        = 0.5f;  ///< 예측 기록이 없는 내 몸은 이보다 어긋날 때만 서버 자리로 옮긴다(m)
+        constexpr float32 kSeatPawnReplicationClientJumpDistance = 2.0f;  ///< 그려진 몸이 그릴 자리와 이보다 멀면 순간 이동으로 놓는다(m)
+        constexpr float32 kRemoteMoveSpeed                       = 15.0f; ///< 남의 몸이 달리고 떨어지며 내는 속력의 위끝(m/s). 이 두 배를 넘게 옮기면 순간 이동이다(`NetPoseTrack::observe`)
     } // namespace
 
     void SeatPawnReplicationClient::sendLocal( const GameObjectManager& manager, SeatSessionClient& client, GameObject& body, const PawnComponent& pawn )
@@ -80,7 +77,6 @@ namespace sw
 
     void SeatPawnReplicationClient::reconcileLocal( GameObject& body, const float3& served, uint32 inputAck )
     {
-        using Internal         = SeatPawnReplicationClientInternal;
         SceneComponent* pScene = body.getPrimarySceneComponent();
         if ( pScene == nullptr )
             return;
@@ -91,11 +87,11 @@ namespace sw
             inputAck, served, current, []( const float3& position, const float3& step )
         { return position + step; },
             []( const float3& predicted, const float3& confirmed )
-        { return ( predicted - confirmed ).getLength() <= Internal::kPredictionTolerance; } );
+        { return ( predicted - confirmed ).getLength() <= kPredictionTolerance; } );
         if ( result == PredictionReconcileResult::Matched )
             return;
         const bool bCorrected = result == PredictionReconcileResult::Corrected;
-        if ( bCorrected || ( served - current ).getLength() > Internal::kLocalTolerance )
+        if ( bCorrected || ( served - current ).getLength() > kLocalTolerance )
         {
             const float3 target = bCorrected ? current : served;
             pScene->teleportTo( target );
@@ -106,7 +102,7 @@ namespace sw
     void SeatPawnReplicationClient::observeRemote( size_t slot, const float3& position, float32 yaw )
     {
         if ( _bNewSample )
-            _remoteTrack.observe( slot, position, yaw, SeatPawnReplicationClientInternal::kRemoteMoveSpeed );
+            _remoteTrack.observe( slot, position, yaw, kRemoteMoveSpeed );
     }
 
     void SeatPawnReplicationClient::advanceClock( GameObjectManager& manager )
@@ -130,7 +126,7 @@ namespace sw
         if ( pScene == nullptr )
             return;
         const float32 gap = ( position - pScene->getWorldPosition() ).getLength();
-        if ( gap > SeatPawnReplicationClientInternal::kJumpDistance )
+        if ( gap > kSeatPawnReplicationClientJumpDistance )
             pScene->teleportTo( position );
         else if ( gap > 0.0f )
             pScene->setWorldPosition( position );

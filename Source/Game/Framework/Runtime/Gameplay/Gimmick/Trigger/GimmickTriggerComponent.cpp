@@ -45,10 +45,7 @@ namespace sw
 
     namespace
     {
-        struct GimmickTriggerComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "GTRG" };
-        };
+        constexpr StateFormatDesc kGimmickTriggerStateFormat{ "GTRG" };
 
         const StatefulComponentAutoRegister<GimmickTriggerComponent> s_gimmickTriggerComponentStateRegistration{ "GimmickTriggerComponent" };
     } // namespace
@@ -235,7 +232,7 @@ namespace sw
         const bool                   bNothing      = io.isWriting() && damage == 0.0f && unreadUses == 0;
         if ( bNothing )
             return;
-        io.header( GimmickTriggerComponentInternal::kStateFormat );
+        io.header( kGimmickTriggerStateFormat );
         io.value( damage );
         io.value( unreadUses );
         if ( io.isWriting() )

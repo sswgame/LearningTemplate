@@ -31,14 +31,14 @@ namespace sw
     void ScheduleActivityRegistry::registerBuiltinActivities()
     {
         const ScheduleActivityDef arrBuiltin[] = {
-            {     hashed_string( "GoTo" ),  hashed_string( "Idle" ),       ScheduleActivityTargets::kPlace},
-            {   hashed_string( "WorkAt" ),  hashed_string( "Work" ),       ScheduleActivityTargets::kPlace},
-            {   hashed_string( "Attend" ), hashed_string( "Cheer" ),       ScheduleActivityTargets::kPlace},
-            { hashed_string( "StayHome" ),  hashed_string( "Idle" ),        ScheduleActivityTargets::kHome},
-            {    hashed_string( "Sleep" ), hashed_string( "Sleep" ),        ScheduleActivityTargets::kHome},
-            {hashed_string( "UseObject" ),   hashed_string( "Use" ), ScheduleActivityTargets::kSmartObject},
-            {     hashed_string( "Meet" ),  hashed_string( "Talk" ), ScheduleActivityTargets::kAppointment},
-            {   hashed_string( "Wander" ),  hashed_string( "Walk" ),      ScheduleActivityTargets::kWander},
+            {     hashed_string( "GoTo" ),  hashed_string( "Idle" ),       ScheduleActivityTarget::kPlace},
+            {   hashed_string( "WorkAt" ),  hashed_string( "Work" ),       ScheduleActivityTarget::kPlace},
+            {   hashed_string( "Attend" ), hashed_string( "Cheer" ),       ScheduleActivityTarget::kPlace},
+            { hashed_string( "StayHome" ),  hashed_string( "Idle" ),        ScheduleActivityTarget::kHome},
+            {    hashed_string( "Sleep" ), hashed_string( "Sleep" ),        ScheduleActivityTarget::kHome},
+            {hashed_string( "UseObject" ),   hashed_string( "Use" ), ScheduleActivityTarget::kSmartObject},
+            {     hashed_string( "Meet" ),  hashed_string( "Talk" ), ScheduleActivityTarget::kAppointment},
+            {   hashed_string( "Wander" ),  hashed_string( "Walk" ),      ScheduleActivityTarget::kWander},
         };
         for ( const ScheduleActivityDef& def : arrBuiltin )
         {

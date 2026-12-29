@@ -20,10 +20,7 @@ namespace sw
 {
     namespace
     {
-        struct ExtractionRaidGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "XRGM" };
-        };
+        constexpr StateFormatDesc kExtractionRaidGameModeStateFormat{ "XRGM" };
     } // namespace
 
     ExtractionRaidGameModeComponent::ExtractionRaidGameModeComponent( GameObject& owner )
@@ -201,7 +198,7 @@ namespace sw
 
     void ExtractionRaidGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( ExtractionRaidGameModeComponentInternal::kStateFormat );
+        io.header( kExtractionRaidGameModeStateFormat );
         if ( io.isOk() == false )
             return;
         // 열린 판(`_run`)만 쓰고 읽는다. 읽을 때는 같은 카탈로그로 새로 만든 판에 읽어 끝까지 맞을 때만 갈아 끼운다.

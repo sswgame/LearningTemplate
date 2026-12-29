@@ -30,11 +30,8 @@ namespace sw
 
     namespace
     {
-        struct TickRegistryInternal
-        {
-            /** @brief 파도 키의 오브젝트 안 순번(`TickItem::_waveOrdinal`, uint8)의 상한입니다. 넘는 오브젝트는 파도 대신 칸(Task 모드)으로 간다. */
-            static constexpr uint8 kMaxWaveOrdinal = std::numeric_limits<uint8>::max();
-        };
+        /** @brief 파도 키의 오브젝트 안 순번(`TickItem::_waveOrdinal`, uint8)의 상한입니다. 넘는 오브젝트는 파도 대신 칸(Task 모드)으로 간다. */
+        constexpr uint8 kMaxWaveOrdinal = std::numeric_limits<uint8>::max();
     } // namespace
 
     TickTypeDispatch TickTypeDispatchCache::resolve( TickBatchRegistrySubsystem* pBatchRegistry, const Component* pComp )
@@ -273,7 +270,7 @@ namespace sw
             const TickMode mode = _typeDispatchCache.resolve( pBatchRegistry, listItem[index]._pComponent )._mode;
             objectMode          = MathUtil::max( mode, objectMode );
             // 파도 키의 순번은 uint8 이다 — 같은 순서 키 항목이 256 개를 넘는 오브젝트는 파도 대신 칸으로 간다(순서는 그대로다).
-            const bool bOrdinalOverflow  = index > begin && listItem[index - 1]._orderKey == listItem[index]._orderKey && listItem[index - 1]._waveOrdinal == TickRegistryInternal::kMaxWaveOrdinal;
+            const bool bOrdinalOverflow  = index > begin && listItem[index - 1]._orderKey == listItem[index]._orderKey && listItem[index - 1]._waveOrdinal == kMaxWaveOrdinal;
             listItem[index]._waveOrdinal = ( index > begin && listItem[index - 1]._orderKey == listItem[index]._orderKey ) ? static_cast<uint8>( listItem[index - 1]._waveOrdinal + 1 ) : 0;
             if ( bOrdinalOverflow )
                 objectMode = TickMode::Task;

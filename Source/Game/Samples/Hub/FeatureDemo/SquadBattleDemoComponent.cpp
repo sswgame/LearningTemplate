@@ -199,34 +199,28 @@ namespace sw
         PeriodicProgress _guild{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _boonRandom{};
+
+        static constexpr StateFormatDesc kStateFormat{ "FDSQ" };
+        static constexpr int32           kChoiceCount         = 3;
+        static constexpr float32         kCoverHeight         = 0.55f; ///< 엄폐(뒷모습 웅크림) 때 모형 높이 배율
+        static constexpr float32         kSpringStiffness     = 180.0f;
+        static constexpr float32         kSpringDamping       = 12.0f;
+        static constexpr float32         kShotKick            = 0.6f; ///< 발사 한 번의 반동 속도(m/s)
+        static constexpr float32         kTouchKick           = 1.5f;
+        static constexpr float32         kMillimetersPerMeter = 1000.0f;
+        static constexpr int32           kNoPart              = -1; ///< 감시 값이 "없는 부위" 를 알리는 수
+
+        /** @brief 던전 축복(`_boonPath`)이 주는 능력치의 이름입니다. */
+        static constexpr utf8        kDamageBoon[] = "damage";
+        static constexpr utf8        kCoverBoon[]  = "cover";
+        static constexpr utf8        kBurstBoon[]  = "burst";
+        static constexpr const utf8* kArrBoon[]    = { kDamageBoon, kCoverBoon, kBurstBoon };
+
+        /** @brief 낀 장비가 주는 능력치의 이름입니다(백분율). 여러 게임이 함께 쓰는 아이템 표라 이름에 분대를 붙인다. */
+        static constexpr utf8 kDamageGear[] = "squadDamage";
+        static constexpr utf8 kCoverGear[]  = "squadCover";
+        static constexpr utf8 kBurstGear[]  = "squadBurst";
     };
-
-    namespace
-    {
-        struct SquadBattleDemoComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "FDSQ" };
-            static constexpr int32           kChoiceCount         = 3;
-            static constexpr float32         kCoverHeight         = 0.55f; ///< 엄폐(뒷모습 웅크림) 때 모형 높이 배율
-            static constexpr float32         kSpringStiffness     = 180.0f;
-            static constexpr float32         kSpringDamping       = 12.0f;
-            static constexpr float32         kShotKick            = 0.6f; ///< 발사 한 번의 반동 속도(m/s)
-            static constexpr float32         kTouchKick           = 1.5f;
-            static constexpr float32         kMillimetersPerMeter = 1000.0f;
-            static constexpr int32           kNoPart              = -1; ///< 감시 값이 "없는 부위" 를 알리는 수
-
-            /** @brief 던전 축복(`_boonPath`)이 주는 능력치의 이름입니다. */
-            static constexpr utf8        kDamageBoon[] = "damage";
-            static constexpr utf8        kCoverBoon[]  = "cover";
-            static constexpr utf8        kBurstBoon[]  = "burst";
-            static constexpr const utf8* kArrBoon[]    = { kDamageBoon, kCoverBoon, kBurstBoon };
-
-            /** @brief 낀 장비가 주는 능력치의 이름입니다(백분율). 여러 게임이 함께 쓰는 아이템 표라 이름에 분대를 붙인다. */
-            static constexpr utf8 kDamageGear[] = "squadDamage";
-            static constexpr utf8 kCoverGear[]  = "squadCover";
-            static constexpr utf8 kBurstGear[]  = "squadBurst";
-        };
-    } // namespace
 
     SquadBattleDemoComponent::SquadBattleDemoComponent( GameObject& owner )
         : GameModeComponent{ owner }
@@ -241,7 +235,7 @@ namespace sw
             return false;
         if ( loadRequired( _elementPath, _pElements ) == false || loadRequired( _boonPath, _pBoons ) == false )
             return false;
-        if ( _pBoons->validateStatNames( SquadBattleDemoComponentInternal::kArrBoon ) == false )
+        if ( _pBoons->validateStatNames( kArrBoon ) == false )
             return false;
 
         _boonRandom.setSeed( _seed );
@@ -353,9 +347,9 @@ namespace sw
                 ++_room;
             StatBlock stats;
             _build.computeStats( *_pBoons, stats );
-            modifiers._damageScale        = 1.0f + stats.getValue( hashed_string( SquadBattleDemoComponentInternal::kDamageBoon ) );
-            modifiers._coverScale         = 1.0f + stats.getValue( hashed_string( SquadBattleDemoComponentInternal::kCoverBoon ) );
-            modifiers._burstDurationScale = 1.0f + stats.getValue( hashed_string( SquadBattleDemoComponentInternal::kBurstBoon ) );
+            modifiers._damageScale        = 1.0f + stats.getValue( hashed_string( kDamageBoon ) );
+            modifiers._coverScale         = 1.0f + stats.getValue( hashed_string( kCoverBoon ) );
+            modifiers._burstDurationScale = 1.0f + stats.getValue( hashed_string( kBurstBoon ) );
         }
         else if ( _mode == SquadMode::GuildBoss )
         {
@@ -385,10 +379,10 @@ namespace sw
             return;
         const auto percent = [pGear]( const utf8* pStat )
         { return pGear->computeEquippedStat( hashed_string( pStat ) ); };
-        const float32 damage = percent( SquadBattleDemoComponentInternal::kDamageGear );
+        const float32 damage = percent( kDamageGear );
         inoutModifiers._damageScale *= 1.0f + damage / constant::ratio::kPercent<float32>;
-        inoutModifiers._coverScale *= 1.0f + percent( SquadBattleDemoComponentInternal::kCoverGear ) / constant::ratio::kPercent<float32>;
-        inoutModifiers._burstDurationScale *= 1.0f + percent( SquadBattleDemoComponentInternal::kBurstGear ) / constant::ratio::kPercent<float32>;
+        inoutModifiers._coverScale *= 1.0f + percent( kCoverGear ) / constant::ratio::kPercent<float32>;
+        inoutModifiers._burstDurationScale *= 1.0f + percent( kBurstGear ) / constant::ratio::kPercent<float32>;
         _gearDamagePercent = static_cast<int32>( damage );
     }
 
@@ -403,7 +397,7 @@ namespace sw
         }
         else if ( _mode == SquadMode::Dungeon && bWin )
         {
-            _build.roll( *_pBoons, RunBuild::makeMask( RunUpgradeType::Boon ), SquadBattleDemoComponentInternal::kChoiceCount, _boonRandom, _listChoice );
+            _build.roll( *_pBoons, RunBuild::makeMask( RunUpgradeType::Boon ), kChoiceCount, _boonRandom, _listChoice );
         }
         else if ( _mode == SquadMode::Dungeon )
         {
@@ -447,7 +441,7 @@ namespace sw
         if ( pRunner == nullptr || pRunner->getState() == DialogueRunnerState::WaitingForChoice )
             return;
         if ( _listSpringSpeed.empty() == false )
-            _listSpringSpeed.back() += SquadBattleDemoComponentInternal::kTouchKick;
+            _listSpringSpeed.back() += kTouchKick;
         PlanarSkinComponent* const pSkin = findOn<PlanarSkinComponent>( _portraitObject );
         if ( pSkin != nullptr )
             pSkin->playReaction();
@@ -468,7 +462,7 @@ namespace sw
         {
             float32& speed  = _listSpringSpeed[index];
             float32& offset = _listSpringOffset[index];
-            speed += ( -SquadBattleDemoComponentInternal::kSpringStiffness * offset - SquadBattleDemoComponentInternal::kSpringDamping * speed ) * step;
+            speed += ( -kSpringStiffness * offset - kSpringDamping * speed ) * step;
             offset += speed * step;
         }
         for ( size_t member = 0; member < _listMemberObject.size(); ++member )
@@ -479,10 +473,10 @@ namespace sw
                 continue;
             const int32 ammo = pState->_weapon.getMagazineAmmo();
             if ( ammo < _listLastAmmo[member] )
-                _listSpringSpeed[member] += SquadBattleDemoComponentInternal::kShotKick;
+                _listSpringSpeed[member] += kShotKick;
             _listLastAmmo[member] = ammo;
 
-            const float32 height = pState->_cover._bFiring ? 1.0f : SquadBattleDemoComponentInternal::kCoverHeight;
+            const float32 height = pState->_cover._bFiring ? 1.0f : kCoverHeight;
             float3        scale  = _listBaseScale[member];
             scale._y *= height;
             float3 position = _listBasePosition[member];
@@ -507,13 +501,13 @@ namespace sw
             if ( _setup._listPart[part]._id == partID )
                 return _battle.getPartHP( static_cast<int32>( part ) );
         }
-        return SquadBattleDemoComponentInternal::kNoPart;
+        return kNoPart;
     }
 
     int32 SquadBattleDemoComponent::getAimedPart() const
     {
         const optional<int32> part = _battle.findAimedPart( _setup );
-        return part.has_value() ? *part : SquadBattleDemoComponentInternal::kNoPart;
+        return part.has_value() ? *part : kNoPart;
     }
 
     int32 SquadBattleDemoComponent::getAmmo() const
@@ -535,7 +529,7 @@ namespace sw
         {
             largest = MathUtil::max( largest, MathUtil::abs( offset ) );
         }
-        return MathUtil::roundToIntClamped<int32>( largest * SquadBattleDemoComponentInternal::kMillimetersPerMeter );
+        return MathUtil::roundToIntClamped<int32>( largest * kMillimetersPerMeter );
     }
 
     int32 SquadBattleDemoComponent::getGuildTries() const
@@ -558,7 +552,7 @@ namespace sw
 
     void SquadBattleDemoComponent::serializeGameState( StateIO& io )
     {
-        io.header( SquadBattleDemoComponentInternal::kStateFormat ); // 진행은 상태 칸이라 `reflectedAs` 가 싣는다
+        io.header( kStateFormat ); // 진행은 상태 칸이라 `reflectedAs` 가 싣는다
     }
 } // namespace sw
 

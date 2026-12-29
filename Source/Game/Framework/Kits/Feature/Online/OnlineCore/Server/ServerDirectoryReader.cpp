@@ -16,10 +16,7 @@ namespace sw
 {
     namespace
     {
-        struct ServerDirectoryReaderInternal
-        {
-            static constexpr int64 kFillScale = 1024; ///< 찬 비율의 고정 소수 눈금(정수 비교 — 부동소수 동률 흔들림 없음)
-        };
+        constexpr int64 kFillScale = 1024; ///< 찬 비율의 고정 소수 눈금(정수 비교 — 부동소수 동률 흔들림 없음)
     } // namespace
 
     ServerDirectoryReader::ServerDirectoryReader()
@@ -209,7 +206,7 @@ namespace sw
             const bool bSameRegion = status._descriptor._region == query._region;
             if ( bSameRegion == false && query._bAllowOtherRegion == SW_FALSE )
                 continue;
-            const int64 fill    = static_cast<int64>( status._load ) * ServerDirectoryReaderInternal::kFillScale / status._descriptor._capacity;
+            const int64 fill    = static_cast<int64>( status._load ) * kFillScale / status._descriptor._capacity;
             bool        bBetter = bestIndex < 0;
             if ( bBetter == false && bSameRegion != bBestSameRegion )
                 bBetter = bSameRegion;

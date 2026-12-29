@@ -14,11 +14,8 @@ using namespace sw;
 
 namespace
 {
-    struct XTestUtil
-    {
-        static constexpr string_view kWrongRoot = "<OtherType _refineHysteresis=\"0.5\" _skinnedBoundsScale=\"2\" />";
-        static constexpr string_view kRightRoot = "<MeshLODSettings _refineHysteresis=\"0.5\" _skinnedBoundsScale=\"2\" _maxErrorPixels=\"1\" _referenceViewHeight=\"1080\" />";
-    };
+    constexpr string_view kSerializerWrongRootText = "<OtherType _refineHysteresis=\"0.5\" _skinnedBoundsScale=\"2\" />";
+    constexpr string_view kSerializerRightRootText = "<MeshLODSettings _refineHysteresis=\"0.5\" _skinnedBoundsScale=\"2\" _maxErrorPixels=\"1\" _referenceViewHeight=\"1080\" />";
 } // namespace
 
 /** @brief [XMLSerializerRootTest] 칸 이름이 다 맞아도 루트 이름이 다르면 읽지 않고 값을 건드리지 않는다 */
@@ -28,12 +25,12 @@ SW_TEST_CASE( XMLSerializerRootTest, WrongRootIsRefusedByEveryEntry )
     SW_EXPECT_LOG( "Serialization.NotRead" ); // 엄격한 입구(`deserialize` · 설정)는 어느 글인지를 더한다
     MeshLODSettings settings;
 
-    SW_EXPECT_FALSE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot ).isRead() );
+    SW_EXPECT_FALSE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), kSerializerWrongRootText ).isRead() );
     vector<SchemaOrphanValue> listOrphan;
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::NotParsed );
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot, SerializeReadParams::versioned( 0, ReadStrictness::Soft ) )._result ==
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), kSerializerWrongRootText, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::NotParsed );
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), kSerializerWrongRootText, SerializeReadParams::versioned( 0, ReadStrictness::Soft ) )._result ==
                     SerializeReadResult::NotParsed );
-    SW_EXPECT_FALSE( ConfigSubsystem::readConfigXMLDocument( &settings, *MeshLODSettings::StaticType(), XTestUtil::kWrongRoot, "wrong root" ) );
+    SW_EXPECT_FALSE( ConfigSubsystem::readConfigXMLDocument( &settings, *MeshLODSettings::StaticType(), kSerializerWrongRootText, "wrong root" ) );
     SW_EXPECT_EQUAL( 0.0f, settings._refineHysteresis );
     SW_EXPECT_EQUAL( 0.0f, settings._skinnedBoundsScale );
 }
@@ -42,16 +39,16 @@ SW_TEST_CASE( XMLSerializerRootTest, WrongRootIsRefusedByEveryEntry )
 SW_TEST_CASE( XMLSerializerRootTest, RightRootReads )
 {
     MeshLODSettings fromStrict;
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fromStrict, *MeshLODSettings::StaticType(), XTestUtil::kRightRoot ).isRead() );
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fromStrict, *MeshLODSettings::StaticType(), kSerializerRightRootText ).isRead() );
     SW_EXPECT_EQUAL( 2.0f, fromStrict._skinnedBoundsScale );
 
     MeshLODSettings           fromSoft;
     vector<SchemaOrphanValue> listOrphan;
-    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fromSoft, *MeshLODSettings::StaticType(), XTestUtil::kRightRoot, SerializeReadParams::soft( listOrphan ) ).isRead() );
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &fromSoft, *MeshLODSettings::StaticType(), kSerializerRightRootText, SerializeReadParams::soft( listOrphan ) ).isRead() );
     SW_EXPECT_EQUAL( 0.5f, fromSoft._refineHysteresis );
 
     MeshLODSettings fromConfig;
-    SW_EXPECT_TRUE( ConfigSubsystem::readConfigXMLDocument( &fromConfig, *MeshLODSettings::StaticType(), XTestUtil::kRightRoot, "right root" ) );
+    SW_EXPECT_TRUE( ConfigSubsystem::readConfigXMLDocument( &fromConfig, *MeshLODSettings::StaticType(), kSerializerRightRootText, "right root" ) );
     SW_EXPECT_EQUAL( 2.0f, fromConfig._skinnedBoundsScale );
 }
 

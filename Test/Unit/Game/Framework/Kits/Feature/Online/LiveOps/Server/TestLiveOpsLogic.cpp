@@ -130,7 +130,7 @@ namespace
             value._type               = RemoteConfigValueType::Flag;
             value._integer            = 1; // 켜진 플래그이고 대상 비율로 끈다
             value._rolloutBasisPoints = bEnabled ? 10000 : 0;
-            submit( LiveOpsBus::kKillSwitchFlag, value );
+            submit( LiveOpsLogic::kKillSwitchFlag, value );
         }
 
         void submit( string_view key, const RemoteConfigValue& value )

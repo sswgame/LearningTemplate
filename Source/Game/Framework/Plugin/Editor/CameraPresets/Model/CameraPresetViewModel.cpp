@@ -28,19 +28,16 @@ namespace sw::editor
 {
     namespace
     {
-        struct CameraPresetViewModelInternal
-        {
-            /// @brief 대상 캡슐의 높이(m)입니다 — 사람 크기로 서서 카메라가 무엇을 보는지 가늠하게 한다.
-            static constexpr float32 kSubjectHeight = 1.8f;
-            /// @brief 프리셋이 따르는 초점의 지면 위 높이(m)입니다(대상의 가운데 높이).
-            static constexpr float32 kFocusHeight = 1.0f;
-            /// @brief 미리보기 바닥의 높이입니다(`EditorPreviewEnvironment::_floorHeight` 기본값).
-            static constexpr float32 kFloorHeight = -0.5f;
+        /// @brief 대상 캡슐의 높이(m)입니다 — 사람 크기로 서서 카메라가 무엇을 보는지 가늠하게 한다.
+        constexpr float32 kSubjectHeight = 1.8f;
+        /// @brief 프리셋이 따르는 초점의 지면 위 높이(m)입니다(대상의 가운데 높이).
+        constexpr float32 kCameraPresetViewModelFocusHeight = 1.0f;
+        /// @brief 미리보기 바닥의 높이입니다(`EditorPreviewEnvironment::_floorHeight` 기본값).
+        constexpr float32 kCameraPresetViewModelFloorHeight = -0.5f;
 
-            // 원소 이름은 런타임 로더(`CameraPresetCatalog::loadPreset`)가 읽는 철자다.
-            static constexpr const utf8* kPresetElement = "Preset";
-            static constexpr const utf8* kViewElement   = "View";
-        };
+        // 원소 이름은 런타임 로더(`CameraPresetCatalog::loadPreset`)가 읽는 철자다.
+        constexpr const utf8* kPresetElement = "Preset";
+        constexpr const utf8* kViewElement   = "View";
     } // namespace
 
     CameraPresetViewModel::CameraPresetViewModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
@@ -54,10 +51,9 @@ namespace sw::editor
 
     void CameraPresetViewModel::rebuildRows()
     {
-        using Internal = CameraPresetViewModelInternal;
         _listPresetElement.clear();
         if ( isRuntimeLoaded() )
-            collectChildren( getDocument().getParsed().getRootIndex(), Internal::kPresetElement, _listPresetElement );
+            collectChildren( getDocument().getParsed().getRootIndex(), kPresetElement, _listPresetElement );
         // 로더는 `<Preset>` 을 문서 순서로 모두 넣는다(하나라도 틀리면 카탈로그 전체가 실패한다) — 번호로 짝짓는다. 수가 다르면 짝을 믿을 수 없어 행을 비운다.
         if ( isRuntimeLoaded() && matchRuntimeCount( _listPresetElement.size(), _runtime.getCount() ) == false )
             _listPresetElement.clear();
@@ -74,8 +70,8 @@ namespace sw::editor
         if ( pMesh != nullptr )
         {
             pMesh->setMeshID( MeshAssetFormat::kBuiltinCapsule );
-            pMesh->setLocalPosition( float3{ 0.0f, CameraPresetViewModelInternal::kFloorHeight + CameraPresetViewModelInternal::kSubjectHeight * 0.5f, 0.0f } ); // 바닥에 선다
-            pMesh->setLocalScale( float3{ 0.5f, CameraPresetViewModelInternal::kSubjectHeight * 0.5f, 0.5f } );
+            pMesh->setLocalPosition( float3{ 0.0f, kCameraPresetViewModelFloorHeight + kSubjectHeight * 0.5f, 0.0f } ); // 바닥에 선다
+            pMesh->setLocalScale( float3{ 0.5f, kSubjectHeight * 0.5f, 0.5f } );
         }
         _bViewportDirty = SW_TRUE; // 새 씬의 카메라를 프리셋 자리에 다시 놓는다
     }
@@ -103,7 +99,7 @@ namespace sw::editor
         _bViewportDirty = SW_FALSE;
 
         CameraTarget target{};
-        target._focus = float3{ 0.0f, CameraPresetViewModelInternal::kFloorHeight + CameraPresetViewModelInternal::kFocusHeight, 0.0f };
+        target._focus = float3{ 0.0f, kCameraPresetViewModelFloorHeight + kCameraPresetViewModelFocusHeight, 0.0f };
         target._yaw   = _targetYawDegrees * MathUtil::kDegreeToRadian;
         if ( imageSize._y > 1.0f )
             target._aspectRatio = imageSize._x / imageSize._y;
@@ -137,15 +133,14 @@ namespace sw::editor
 
     bool CameraPresetViewModel::setViewAttribute( const CatalogXMLNewAttribute& attribute )
     {
-        using Internal = CameraPresetViewModelInternal;
         if ( _selectedIndex.isActiveInRange( _listPresetElement.size() ) == false )
             return false;
         const int32   presetElement = _listPresetElement[static_cast<size_t>( _selectedIndex.get() )];
         vector<int32> listView;
-        collectChildren( presetElement, Internal::kViewElement, listView );
+        collectChildren( presetElement, kViewElement, listView );
         // 시점 섹션을 적지 않은 프리셋(모든 칸이 기본값)은 그 칸 하나를 든 `<View>` 를 더한다
         if ( listView.empty() )
-            return addElement( presetElement, Internal::kViewElement, { attribute } );
+            return addElement( presetElement, kViewElement, { attribute } );
         return setAttributes( listView.front(), { attribute } );
     }
 

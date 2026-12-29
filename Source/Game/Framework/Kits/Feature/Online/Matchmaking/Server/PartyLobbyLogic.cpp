@@ -26,48 +26,27 @@ namespace sw
     namespace
     {
         /** @brief 파티 기록 `mm/party/<파티 16진>` 입니다. */
-        struct PartyKeyLayout
-        {
-            static constexpr const utf8* kLayout = "mm/party/%x";
-        };
+        constexpr utf8 kPartyKeyLayout[] = "mm/party/%x";
         /** @brief 계정 → 파티 색인 `mm/acct/<계정 16진>` 입니다. */
-        struct PartyAccountKeyLayout
-        {
-            static constexpr const utf8* kLayout = "mm/acct/%x";
-        };
+        constexpr utf8 kPartyAccountKeyLayout[] = "mm/acct/%x";
         /** @brief 파티 초대 `mm/pinv/<받는 계정 16진>/<파티 16진>` 입니다. */
-        struct PartyInviteKeyLayout
-        {
-            static constexpr const utf8* kLayout = "mm/pinv/%x/%x";
-        };
+        constexpr utf8 kPartyInviteKeyLayout[] = "mm/pinv/%x/%x";
         /** @brief 보낸 계정의 서버 전체 초대 창 `mm/pinvs/<보낸 계정 16진>` 입니다. 값은 창 안에서 센 수다. */
-        struct PartyInviteSentWindowKeyLayout
-        {
-            static constexpr const utf8* kLayout = "mm/pinvs/%x";
-        };
+        constexpr utf8 kPartyInviteSentWindowKeyLayout[] = "mm/pinvs/%x";
         /** @brief 받는 계정의 서버 전체 초대 창 `mm/pinvr/<받는 계정 16진>` 입니다. */
-        struct PartyInviteReceivedWindowKeyLayout
-        {
-            static constexpr const utf8* kLayout = "mm/pinvr/%x";
-        };
+        constexpr utf8 kPartyInviteReceivedWindowKeyLayout[] = "mm/pinvr/%x";
         /** @brief 로비 기록 `mm/lobby/<로비 16진>` 입니다. */
-        struct LobbyKeyLayout
-        {
-            static constexpr const utf8* kLayout = "mm/lobby/%x";
-        };
+        constexpr utf8 kLobbyKeyLayout[] = "mm/lobby/%x";
         /** @brief 모드별 로비 목록(정렬 집합) `mm/lobbies/<모드>` 입니다. */
-        struct LobbyListKeyLayout
-        {
-            static constexpr const utf8* kLayout = "mm/lobbies/%s";
-        };
-        using PartyKey        = ServiceKey<PartyKeyLayout>;
-        using PartyAccountKey = ServiceKey<PartyAccountKeyLayout>;
-        using PartyInviteKey  = ServiceKey<PartyInviteKeyLayout>;
-        using LobbyKey        = ServiceKey<LobbyKeyLayout>;
-        using LobbyListKey    = ServiceKey<LobbyListKeyLayout>;
+        constexpr utf8 kLobbyListKeyLayout[] = "mm/lobbies/%s";
+        using PartyKey                       = ServiceKey<kPartyKeyLayout>;
+        using PartyAccountKey                = ServiceKey<kPartyAccountKeyLayout>;
+        using PartyInviteKey                 = ServiceKey<kPartyInviteKeyLayout>;
+        using LobbyKey                       = ServiceKey<kLobbyKeyLayout>;
+        using LobbyListKey                   = ServiceKey<kLobbyListKeyLayout>;
 
-        using PartyInviteSentWindowKey     = ServiceKey<PartyInviteSentWindowKeyLayout>;
-        using PartyInviteReceivedWindowKey = ServiceKey<PartyInviteReceivedWindowKeyLayout>;
+        using PartyInviteSentWindowKey     = ServiceKey<kPartyInviteSentWindowKeyLayout>;
+        using PartyInviteReceivedWindowKey = ServiceKey<kPartyInviteReceivedWindowKeyLayout>;
 
         struct PartyLobbyLogicInternal
         {

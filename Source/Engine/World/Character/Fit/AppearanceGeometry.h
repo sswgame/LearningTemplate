@@ -20,13 +20,6 @@
 
 namespace sw
 {
-    /** @brief 캐릭터 형상의 공통 상수입니다. */
-    struct CharacterGeometryConstant
-    {
-        static constexpr uint16 kNoGroup = 0xFFFF; ///< 정점 그룹이나 몸 영역이 없음을 나타낸다.
-        static constexpr uint16 kNoPart  = 0xFFFF; ///< 삼각형의 부품 번호가 없음을 나타낸다.
-    };
-
     /** @brief 모프 대상 하나입니다. 이름과 정점마다의 위치와 법선 델타를 담습니다(형상의 정점 수와 같은 길이입니다). */
     struct GeometryMorphTarget
     {
@@ -47,6 +40,10 @@ namespace sw
     struct SW_API AppearanceGeometry
     {
         REFLECT_BODY( DevReflect );
+
+        static constexpr uint16 kNoGroup = 0xFFFF; ///< 정점 그룹이나 몸 영역이 없음을 나타낸다.
+        static constexpr uint16 kNoPart  = 0xFFFF; ///< 삼각형의 부품 번호가 없음을 나타낸다.
+
         vector<float3>              _listPosition{};
         vector<float3>              _listNormal{};
         vector<float2>              _listUV{};
@@ -80,7 +77,7 @@ namespace sw
         static void splitByTriangleMask( const AppearanceGeometry& source, vector_reference<const uint8> listTriangleSevered, AppearanceGeometry& outKept,
                                          AppearanceGeometry& outSevered );
         /** @brief @p source 를 @p inoutTarget 끝에 붙입니다(정점 그룹과 모프는 이름으로 합치고, 부품 번호는 @p trianglePart 로 채웁니다). */
-        static void appendGeometry( AppearanceGeometry& inoutTarget, const AppearanceGeometry& source, uint16 trianglePart = CharacterGeometryConstant::kNoPart );
+        static void appendGeometry( AppearanceGeometry& inoutTarget, const AppearanceGeometry& source, uint16 trianglePart = AppearanceGeometry::kNoPart );
         /**
          * @brief 경계 고리마다 중심에서 부채꼴로 구멍을 막는 캡 형상을 만듭니다(고리 정점은 복사하므로 캡은 따로 음영합니다). 감음은 원래 면과 맞아서 붙이면 닫힙니다.
          * @details 법선은 고리 평면의 바깥쪽, UV 는 고리 평면으로 [0, 1] 투영(상처 머티리얼), 스킨은 고리 정점 것을 복사하고 중심은 첫 정점 것입니다.

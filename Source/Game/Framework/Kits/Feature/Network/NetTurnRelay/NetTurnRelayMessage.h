@@ -44,12 +44,6 @@ namespace sw
 {
     class INetPeers;
 
-    /** @brief 턴 중계의 선 형식 상한입니다. 본문 형식(`PROPERTY( MaxCount )`)과 메시지 표가 함께 쓴다. */
-    struct TurnRelayLimit
-    {
-        static constexpr int32 kMaxActionBytes = 8 * 1024; ///< `NetTurnRelayMessage::kMaxActionBytes`
-    };
-
     /** @brief 거절 이유입니다. 선 형식이라 등록 열거자 밖 값은 본문 읽기가 거절한다. */
     ENUM()
     enum class TurnRejectReason : uint8
@@ -115,13 +109,16 @@ namespace sw
     struct TurnActionBody
     {
         REFLECT_BODY();
+
+        static constexpr int32 kMaxActionBytes = 8 * 1024; ///< `NetTurnRelayMessage::kMaxActionBytes`
+
         PROPERTY()
         uint32 _roomID{ 0 };
         PROPERTY()
         uint32 _generation{ 0 };
         PROPERTY()
         uint32 _submitID{ 0 }; ///< 거절 알림에 붙는 번호(1 부터, 0 은 무효)
-        PROPERTY( MaxCount = TurnRelayLimit::kMaxActionBytes, Min = 0, Max = 255 )
+        PROPERTY( MaxCount = TurnActionBody::kMaxActionBytes, Min = 0, Max = 255 )
         vector<uint8> _action{};
     };
 
@@ -138,7 +135,7 @@ namespace sw
         int32 _index{ 0 }; ///< 방의 행동 번호
         PROPERTY( Min = 0 )
         int32 _seat{ 0 };
-        PROPERTY( MaxCount = TurnRelayLimit::kMaxActionBytes, Min = 0, Max = 255 )
+        PROPERTY( MaxCount = TurnActionBody::kMaxActionBytes, Min = 0, Max = 255 )
         vector<uint8> _action{};
     };
 
@@ -181,7 +178,7 @@ namespace sw
         uint32 _generation{ 0 };
         PROPERTY( Min = 0 )
         int32 _actionCount{ 0 }; ///< 이 모습이 담은 행동 수(여기까지 적용한 판이다)
-        PROPERTY( MaxCount = TurnRelayLimit::kMaxActionBytes, Min = 0, Max = 255 )
+        PROPERTY( MaxCount = TurnActionBody::kMaxActionBytes, Min = 0, Max = 255 )
         vector<uint8> _view{};
     };
 
@@ -215,7 +212,7 @@ namespace sw
          * @brief 행동 하나의 바이트 상한입니다. 클라이언트는 넘는 행동을 보내지 않고, 서버와 클라이언트는 넘는 길이를 손상된 메시지로 봅니다.
          * @details 큰 행동은 신뢰 순서 채널이 1 KB 조각으로 나눠 전송한다. 조각마다 신뢰 창 슬롯을 하나씩 쓰므로, 창이 차면 대기 큐와 `flushSeat` 가 기다린다.
          */
-        static constexpr int32 kMaxActionBytes = TurnRelayLimit::kMaxActionBytes;
+        static constexpr int32 kMaxActionBytes = TurnActionBody::kMaxActionBytes;
         static_assert( kMaxActionBytes + 32 <= NetConnection::kMaxReliableMessageSize, "an action and its header must fit in one reliable message" );
     };
 

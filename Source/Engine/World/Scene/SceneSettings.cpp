@@ -13,12 +13,9 @@ namespace sw
 {
     namespace
     {
-        struct SceneSettingsInternal
-        {
-            /** @brief ASCII 제어 문자의 끝(이 값 미만이 제어 문자)과 DEL 입니다. 레이어 이름에 들지 않는다. */
-            static constexpr uint8 kFirstPrintable = 0x20u;
-            static constexpr uint8 kDelete         = 0x7Fu;
-        };
+        /** @brief ASCII 제어 문자의 끝(이 값 미만이 제어 문자)과 DEL 입니다. 레이어 이름에 들지 않는다. */
+        constexpr uint8 kSceneSettingsFirstPrintable = 0x20u;
+        constexpr uint8 kDelete                      = 0x7Fu;
     } // namespace
 
     const SceneDataLayerDef* SceneSettings::findDataLayer( string_view name ) const
@@ -43,7 +40,7 @@ namespace sw
             for ( const char character : name )
             {
                 const uint8 code = static_cast<uint8>( character );
-                bBadName         = bBadName || character == ',' || code < SceneSettingsInternal::kFirstPrintable || code == SceneSettingsInternal::kDelete;
+                bBadName         = bBadName || character == ',' || code < kSceneSettingsFirstPrintable || code == kDelete;
             }
             const bool bRepeated = uniqueName.insert( string_view{ name } ).second == false;
             if ( bBadName || bRepeated )

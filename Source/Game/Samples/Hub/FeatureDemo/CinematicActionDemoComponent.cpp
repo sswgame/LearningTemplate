@@ -312,8 +312,9 @@ namespace sw
             static constexpr float32         kUpgradeSpinSpeed = 6.0f;
             static constexpr Duration        kFinisherShotTime = Duration::fromMilliseconds( 1200 );
             static constexpr float3          kHeardColor{ 0.4f, 0.9f, 1.0f };
-            static constexpr const utf8*     kArrBarkEvent[] = { ActionBarkEvent::kEnemyAlert, ActionBarkEvent::kEnemyBody, ActionBarkEvent::kEnraged, ActionBarkEvent::kFinisher, ActionBarkEvent::kAssist,
-                                                                 ActionBarkEvent::kPerfectCatch, ActionBarkEvent::kPuzzleSolved, ActionBarkEvent::kCollectible };
+            // `BarkState` 는 다른 모듈(DLL)이 내보내는 클래스라 그 멤버의 주소는 상수식이 아니다.
+            static inline const utf8* const kArrBarkEvent[] = { BarkState::kEnemyAlertEvent, BarkState::kEnemyBodyEvent, BarkState::kEnragedEvent, BarkState::kFinisherEvent, BarkState::kAssistEvent,
+                                                                BarkState::kPerfectCatchEvent, BarkState::kPuzzleSolvedEvent, BarkState::kCollectibleEvent };
 
             static float3 readPosition( const GameObject* pObject )
             {
@@ -513,7 +514,7 @@ namespace sw
         if ( bCaughtNow )
         {
             _bPerfectCatch = true;
-            speak( ActionBarkEvent::kPerfectCatch );
+            speak( BarkState::kPerfectCatchEvent );
         }
 
         static const utf8* const kArrPhaseName[] = { "Held", "Flying", "Stuck", "Returning" };
@@ -553,7 +554,7 @@ namespace sw
         if ( _rage.tryActivate( _rageRules ) == false )
             return false;
         _bEnraged = true;
-        speak( ActionBarkEvent::kEnraged );
+        speak( BarkState::kEnragedEvent );
         touch( "metal" );
         return true;
     }
@@ -573,7 +574,7 @@ namespace sw
         ++_finisherCount;
         if ( _rage.isActive() )
             _playerHealth += _finisherRule._enragedHeal;
-        speak( ActionBarkEvent::kFinisher );
+        speak( BarkState::kFinisherEvent );
         touch( "flesh" );
         showFinisherCamera( true );
         _finisherShot.start( CinematicActionDemoComponentInternal::kFinisherShotTime );
@@ -594,7 +595,7 @@ namespace sw
         if ( index >= _listHealth.size() )
             return false;
         _listStaggered[index] = SW_TRUE;
-        speak( ActionBarkEvent::kAssist );
+        speak( BarkState::kAssistEvent );
         return true;
     }
 
@@ -608,12 +609,12 @@ namespace sw
             const StealthObserverComponent* pObserver = pEnemy->getComponent<StealthObserverComponent>();
             const bool                      bAlerted  = pObserver != nullptr && pObserver->getAwareness()._stage == AwarenessLevel::Alerted;
             if ( bAlerted && _listAlerted[index] == SW_FALSE )
-                speak( ActionBarkEvent::kEnemyAlert );
+                speak( BarkState::kEnemyAlertEvent );
             _listAlerted[index]                 = bAlerted ? SW_TRUE : SW_FALSE;
             const StealthCorpseComponent* pBody = pEnemy->getComponent<StealthCorpseComponent>();
             const bool                    bSeen = pBody != nullptr && pBody->isFound();
             if ( bSeen && _listBodySeen[index] == SW_FALSE )
-                speak( ActionBarkEvent::kEnemyBody );
+                speak( BarkState::kEnemyBodyEvent );
             _listBodySeen[index] = bSeen ? SW_TRUE : SW_FALSE;
         }
     }
@@ -666,7 +667,7 @@ namespace sw
             if ( float3::getDistance( from, lever ) > CinematicActionDemoComponentInternal::kArriveDistance )
                 return;
             _bPuzzleSolved = true;
-            speak( ActionBarkEvent::kPuzzleSolved );
+            speak( BarkState::kPuzzleSolvedEvent );
             return;
         }
         if ( float3::getDistance( from, playerPosition ) > CinematicActionDemoComponentInternal::kFollowDistance )
@@ -730,7 +731,7 @@ namespace sw
             if ( bNear == false || _collected.add( name ) == false )
                 continue;
             pItem->setActive( false );
-            speak( ActionBarkEvent::kCollectible );
+            speak( BarkState::kCollectibleEvent );
             touch( "metal" );
         }
         _collectedCount = static_cast<int32>( _collected.getCount() );

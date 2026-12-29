@@ -126,7 +126,7 @@ namespace sw
     /**
      * @class JRPGParty
      * @brief 멤버 최대 4명과 지갑, 인벤토리를 관리합니다. 카탈로그 둘은 빌려 씁니다.
-     * @details 공격력은 힘에 장비 `JRPGGearStat::kAttack` 을 더한 값이고, 방어력은 체력 / 2 에 장비 `kDefense` 를 더한 값이다(장비는 기반 `Equipment` 를 쓰며 아이템의 `<Stats attack="12"/>` 로 정한다).
+     * @details 공격력은 힘에 장비 `JRPGPartyInternal::kAttackStat` 을 더한 값이고, 방어력은 체력 / 2 에 장비 `JRPGPartyInternal::kDefenseStat` 을 더한 값이다(장비는 기반 `Equipment` 를 쓰며 아이템의 `<Stats attack="12"/>` 로 정한다).
      *          경험치 분배는 DQ 식이다. 살아 있는 멤버 수로 나눈 몫(내림)을 각자 받고, 골드는 지갑에 그대로 들어간다.
      */
     REFLECT( Abstract )

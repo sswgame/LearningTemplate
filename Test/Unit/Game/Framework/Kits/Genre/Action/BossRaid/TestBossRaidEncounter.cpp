@@ -94,10 +94,10 @@ SW_TEST_CASE( BossRaidEncounterTest, UnknownStatNamesAreRefused )
 
     SkillTreeCatalog trees;
     SW_REQUIRE_TRUE( trees.loadFromDetachedText( kTreeXML, "BossRaidTest" ) );
-    SW_EXPECT_TRUE( trees.validateStatNames( BossRaidStat::kArrSkillName ) );
+    SW_EXPECT_TRUE( trees.validateStatNames( BossRaidCatalog::kArrSkillStatName ) );
     SkillTreeCatalog backTree;
     SW_REQUIRE_TRUE( backTree.loadFromDetachedText( R"(<SkillTreeCatalog><Tree id="t"><Skill id="ambush"><Stats back="0.5"/></Skill></Tree></SkillTreeCatalog>)", "BossRaidTest" ) );
-    SW_EXPECT_FALSE( backTree.validateStatNames( BossRaidStat::kArrSkillName ) );
+    SW_EXPECT_FALSE( backTree.validateStatNames( BossRaidCatalog::kArrSkillStatName ) );
 }
 
 SW_TEST_CASE( BossRaidEncounterTest, BuildKeepsPointAndGemBudgets )

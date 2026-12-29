@@ -13,11 +13,8 @@ namespace sw
     namespace
     {
         /** @brief 제재(`service_sanction`) 키 `<계정 16진>` 입니다. */
-        struct ServiceSanctionKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x";
-        };
-        using ServiceSanctionKey = ServiceKey<ServiceSanctionKeyLayout>;
+        constexpr utf8 kServiceSanctionKeyLayout[] = "%x";
+        using ServiceSanctionKey                   = ServiceKey<kServiceSanctionKeyLayout>;
 
         struct ServiceSanctionStoreInternal
         {

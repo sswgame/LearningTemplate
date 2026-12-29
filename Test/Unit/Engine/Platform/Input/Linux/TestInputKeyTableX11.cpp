@@ -12,10 +12,7 @@ using namespace sw;
 
 namespace
 {
-    struct InputKeyTableX11TestUtil
-    {
-        static constexpr uint32 kEvdevOffset = 8; ///< X 키 코드 = evdev 번호 + 8
-    };
+        constexpr uint32 kX11EvdevOffset = 8; ///< X 키 코드 = evdev 번호 + 8
 } // namespace
 
 /**
@@ -35,17 +32,16 @@ SW_TEST_CASE( InputKeyTableX11Test, KeypadLevelZeroIsTheSamePadKey )
  */
 SW_TEST_CASE( InputKeyTableX11Test, UnknownKeySymReadsThePhysicalKey )
 {
-    using Util                     = InputKeyTableX11TestUtil;
     constexpr uint32 kEvdevA       = 30;
     constexpr uint32 kEvdevDigit1  = 2;
     constexpr uint64 kCyrillicEf   = 0x6C6;
     constexpr uint64 kAmpersand    = 0x26;
     constexpr uint64 kLatinQ       = 0x71;
-    constexpr uint32 kUnmappedCode = 1 + Util::kEvdevOffset; // KEY_ESC - 키심이 정하는 키라 물리 표에 없다
+    constexpr uint32 kUnmappedCode = 1 + kX11EvdevOffset; // KEY_ESC - 키심이 정하는 키라 물리 표에 없다
 
-    SW_EXPECT_TRUE( InputKeyTable::mapX11Key( kCyrillicEf, kEvdevA + Util::kEvdevOffset ) == Key::A );
-    SW_EXPECT_TRUE( InputKeyTable::mapX11Key( kAmpersand, kEvdevDigit1 + Util::kEvdevOffset ) == Key::Digit1 );
-    SW_EXPECT_TRUE( InputKeyTable::mapX11Key( kLatinQ, kEvdevA + Util::kEvdevOffset ) == Key::Q ); // AZERTY: 키심이 이긴다
+    SW_EXPECT_TRUE( InputKeyTable::mapX11Key( kCyrillicEf, kEvdevA + kX11EvdevOffset ) == Key::A );
+    SW_EXPECT_TRUE( InputKeyTable::mapX11Key( kAmpersand, kEvdevDigit1 + kX11EvdevOffset ) == Key::Digit1 );
+    SW_EXPECT_TRUE( InputKeyTable::mapX11Key( kLatinQ, kEvdevA + kX11EvdevOffset ) == Key::Q ); // AZERTY: 키심이 이긴다
     SW_EXPECT_TRUE( InputKeyTable::mapX11Key( kCyrillicEf, kUnmappedCode ) == Key::Unknown );
     SW_EXPECT_TRUE( InputKeyTable::mapX11Key( kCyrillicEf, 0 ) == Key::Unknown ); // 입력기가 만든 가짜 키 이벤트
 }

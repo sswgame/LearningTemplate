@@ -33,11 +33,8 @@ namespace sw
 {
     namespace
     {
-        struct TameableComponentInternal
-        {
-            static constexpr int32  kMaxPoints = 100;         ///< 호감 · 충성도의 위 끝
-            static constexpr uint32 kSeedSalt  = 0x54414D45u; ///< "TAME" — 같은 씨앗을 쓰는 다른 규칙과 수열을 가른다
-        };
+        constexpr int32  kMaxPoints = 100;         ///< 호감 · 충성도의 위 끝
+        constexpr uint32 kSeedSalt  = 0x54414D45u; ///< "TAME" — 같은 씨앗을 쓰는 다른 규칙과 수열을 가른다
     } // namespace
 
     TameableComponent::TameableComponent( GameObject& owner )
@@ -139,12 +136,12 @@ namespace sw
 
         if ( _bSeeded == SW_FALSE )
         {
-            _random.setSeed( DeterministicRandom32::deriveSeed( WorldSeed::makeForWorld( *this, _seed ).getValue(), TameableComponentInternal::kSeedSalt ) );
+            _random.setSeed( DeterministicRandom32::deriveSeed( WorldSeed::makeForWorld( *this, _seed ).getValue(), kSeedSalt ) );
             _bSeeded = SW_TRUE;
         }
         if ( _random.nextChance( pSpecies->computeChance( _affinity ) ) == false )
         {
-            _affinity = MathUtil::min( _affinity + pSpecies->_affinityPerAttempt, TameableComponentInternal::kMaxPoints );
+            _affinity = MathUtil::min( _affinity + pSpecies->_affinityPerAttempt, kMaxPoints );
             return finish( TamingResult::RollFailed );
         }
         _bTamed  = SW_TRUE;
@@ -170,7 +167,7 @@ namespace sw
             return finish( TamingResult::TooFar );
         if ( pBag->requireInventory().consumeItem( pSpecies->_food.key(), 1 ) == false )
             return finish( TamingResult::NoFood );
-        _loyalty = MathUtil::min( _loyalty + pSpecies->_loyaltyPerFeed, TameableComponentInternal::kMaxPoints );
+        _loyalty = MathUtil::min( _loyalty + pSpecies->_loyaltyPerFeed, kMaxPoints );
         queueExperience( pSpecies->_experiencePerFeed );
         return finish( TamingResult::Fed );
     }

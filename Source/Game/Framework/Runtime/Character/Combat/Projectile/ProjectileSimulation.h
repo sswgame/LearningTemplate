@@ -209,26 +209,23 @@ namespace sw
          * @brief 상태 바이트(`serializeState`)에서 탄 한 줄의 칸 자리입니다. 줄 끝(깃발 다음)에서 잰 거리이고, 정의 이름은 길이(4) 뒤 글자라 줄 앞에 놓인다.
          * @details 깨진 바이트를 만드는 테스트가 손으로 세지 않고 이 값을 쓴다 — 칸을 더하면 여기 한 곳만 고친다(손으로 센 세 테스트가 칸을 더한 뒤 함께 낡았다).
          */
-        struct StateOffsetFromEnd
-        {
-            static constexpr size_t kFlags       = 1;
-            static constexpr size_t kBounceLeft  = 5;
-            static constexpr size_t kPierceLeft  = 9;
-            static constexpr size_t kHitCount    = 13; ///< 꿰뚫은 대상 수(4). 아래 자리는 꿰뚫은 대상이 없는 탄의 것이다(하나마다 4 바이트 앞으로 밀린다)
-            static constexpr size_t kTarget      = 17;
-            static constexpr size_t kTeam        = 21;
-            static constexpr size_t kOwner       = 25;
-            static constexpr size_t kPayload     = 29;
-            static constexpr size_t kID          = 33;
-            static constexpr size_t kRestitution = 37;
-            static constexpr size_t kRadius      = 45;
-            static constexpr size_t kRange       = 61;
-            static constexpr size_t kLifetime    = 69; ///< 나노초 int64(8)
-            static constexpr size_t kDamage      = 81;
-            static constexpr size_t kVelocity    = 93;
-            static constexpr size_t kPosition    = 105;
-            static constexpr size_t kNameLength  = 149; ///< 이름 글자를 뺀 한 줄의 바이트 수이기도 하다(꿰뚫은 대상이 없을 때)
-        };
+        static constexpr size_t kStateOffsetFlags       = 1;
+        static constexpr size_t kStateOffsetBounceLeft  = 5;
+        static constexpr size_t kStateOffsetPierceLeft  = 9;
+        static constexpr size_t kStateOffsetHitCount    = 13; ///< 꿰뚫은 대상 수(4). 아래 자리는 꿰뚫은 대상이 없는 탄의 것이다(하나마다 4 바이트 앞으로 밀린다)
+        static constexpr size_t kStateOffsetTarget      = 17;
+        static constexpr size_t kStateOffsetTeam        = 21;
+        static constexpr size_t kStateOffsetOwner       = 25;
+        static constexpr size_t kStateOffsetPayload     = 29;
+        static constexpr size_t kStateOffsetID          = 33;
+        static constexpr size_t kStateOffsetRestitution = 37;
+        static constexpr size_t kStateOffsetRadius      = 45;
+        static constexpr size_t kStateOffsetRange       = 61;
+        static constexpr size_t kStateOffsetLifetime    = 69; ///< 나노초 int64(8)
+        static constexpr size_t kStateOffsetDamage      = 81;
+        static constexpr size_t kStateOffsetVelocity    = 93;
+        static constexpr size_t kStateOffsetPosition    = 105;
+        static constexpr size_t kStateOffsetNameLength  = 149; ///< 이름 글자를 뺀 한 줄의 바이트 수이기도 하다(꿰뚫은 대상이 없을 때)
 
         ProjectileSimulation();
 

@@ -46,7 +46,7 @@ namespace sw
                         continue;
                     for ( const PartyMember& member : pParty->getMembers() )
                     {
-                        if ( listSeat[seat]._listMember.size() >= PartyNetLimit::kMaxMember )
+                        if ( listSeat[seat]._listMember.size() >= PartyNetSeat::kMaxMember )
                             break;
                         PartyNetMember wire;
                         wire._name    = string( member._id.view() );
@@ -181,8 +181,8 @@ namespace sw
         _listEvent.clear();
         // 팀 표식은 자리에 앉은 연결에만 보낸다. 새로 들어온 연결 때문에 `_listJoining` 을 보므로 편성 보내기보다 먼저 돈다.
         vector<CoopPing> listMark = group.collectMarks();
-        if ( listMark.size() > PartyNetLimit::kMaxMark )
-            listMark.resize( PartyNetLimit::kMaxMark );
+        if ( listMark.size() > PartyMarkStateBody::kMaxMark )
+            listMark.resize( PartyMarkStateBody::kMaxMark );
         const bool    bMarkChanged = ( listMark == _listSentMark ) == false;
         vector<int32> listMarkTarget;
         if ( bMarkChanged )

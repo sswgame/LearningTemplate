@@ -425,11 +425,11 @@ namespace sw
         if ( bAnySkin )
             inoutTarget._listSkin.resize( baseVertex, MeshSkinVertex::makeZeroWeight() );
         if ( bAnyGroup )
-            inoutTarget._listVertexGroup.resize( baseVertex, CharacterGeometryConstant::kNoGroup );
+            inoutTarget._listVertexGroup.resize( baseVertex, AppearanceGeometry::kNoGroup );
         const bool bAnyPart = inoutTarget._listTrianglePart.empty() == false || source._listTrianglePart.empty() == false ||
-                              trianglePart != CharacterGeometryConstant::kNoPart;
+                              trianglePart != AppearanceGeometry::kNoPart;
         if ( bAnyPart )
-            inoutTarget._listTrianglePart.resize( targetTriangles, CharacterGeometryConstant::kNoPart );
+            inoutTarget._listTrianglePart.resize( targetTriangles, AppearanceGeometry::kNoPart );
 
         for ( uint32 vertex = 0; vertex < sourceVertexCount; ++vertex )
         {
@@ -442,7 +442,7 @@ namespace sw
                 inoutTarget._listSkin.push_back( source._listSkin.size() == sourceVertexCount ? source._listSkin[vertex] : MeshSkinVertex::makeZeroWeight() );
             if ( bAnyGroup )
             {
-                uint16 group = CharacterGeometryConstant::kNoGroup;
+                uint16 group = AppearanceGeometry::kNoGroup;
                 if ( source._listVertexGroup.size() == sourceVertexCount && source._listVertexGroup[vertex] < source._listGroupName.size() )
                     group = AppearanceGeometryInternal::getOrCreateGroup( inoutTarget, source._listGroupName[source._listVertexGroup[vertex]] );
                 inoutTarget._listVertexGroup.push_back( group );
@@ -457,9 +457,9 @@ namespace sw
             for ( uint32 triangle = 0; triangle < source.getTriangleCount(); ++triangle )
             {
                 const bool bSourceHasPart = source._listTrianglePart.size() == source.getTriangleCount();
-                inoutTarget._listTrianglePart.push_back( trianglePart != CharacterGeometryConstant::kNoPart ? trianglePart
-                                                                                                            : ( bSourceHasPart ? source._listTrianglePart[triangle]
-                                                                                                                               : CharacterGeometryConstant::kNoPart ) );
+                inoutTarget._listTrianglePart.push_back( trianglePart != AppearanceGeometry::kNoPart ? trianglePart
+                                                                                                     : ( bSourceHasPart ? source._listTrianglePart[triangle]
+                                                                                                                        : AppearanceGeometry::kNoPart ) );
             }
         }
         // 모프는 이름으로 맞춘다. 한쪽에만 있는 모프는 다른 쪽 구간이 0 이다.

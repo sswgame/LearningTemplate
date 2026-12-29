@@ -10,13 +10,10 @@ namespace sw
 {
     namespace
     {
-        struct RenderViewSchedulerInternal
-        {
-            /** @brief 갱신 시각 비교의 여유(초)입니다. 60 Hz 프레임 여섯이 0.1 초에 조금 못 미쳐 한 프레임 늦게 그리는 일을 막습니다. */
-            static constexpr float64 kTimeSlack = MathUtil::kLooseEpsilon;
-            /** @brief 처음 보는 뷰의 늦은 정도입니다. 어떤 기다린 뷰보다 먼저 그립니다. */
-            static constexpr float64 kNeverRenderedOverdue = 1.0e30;
-        };
+        /** @brief 갱신 시각 비교의 여유(초)입니다. 60 Hz 프레임 여섯이 0.1 초에 조금 못 미쳐 한 프레임 늦게 그리는 일을 막습니다. */
+        constexpr float64 kTimeSlack = MathUtil::kLooseEpsilon;
+        /** @brief 처음 보는 뷰의 늦은 정도입니다. 어떤 기다린 뷰보다 먼저 그립니다. */
+        constexpr float64 kNeverRenderedOverdue = 1.0e30;
     } // namespace
 
     RenderViewScheduler::RenderViewScheduler()
@@ -64,7 +61,7 @@ namespace sw
             Entry&           entry        = _listEntry[entryIndex];
             entry._bSeen                  = SW_TRUE;
             _listScratchEntryIndex[index] = entryIndex;
-            float64 overdue               = RenderViewSchedulerInternal::kNeverRenderedOverdue;
+            float64 overdue               = kNeverRenderedOverdue;
             if ( entry._lastRenderTime >= 0.0 )
             {
                 const float64 interval = candidate._updateRate > 0.0f ? 1.0 / static_cast<float64>( candidate._updateRate ) : 0.0;
@@ -101,7 +98,7 @@ namespace sw
             const Candidate& candidate = pCandidate[index];
             if ( candidate._bVisible == SW_FALSE )
                 break; // 보이는 뷰가 앞에 모여 있다
-            if ( _listScratchListOverdue[index] + RenderViewSchedulerInternal::kTimeSlack < 0.0 )
+            if ( _listScratchListOverdue[index] + kTimeSlack < 0.0 )
                 continue; // 아직 때가 아니다
             if ( candidate._bBudgeted == SW_FALSE )
             {

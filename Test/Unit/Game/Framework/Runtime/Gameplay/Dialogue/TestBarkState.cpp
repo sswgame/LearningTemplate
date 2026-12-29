@@ -39,8 +39,8 @@ SW_TEST_CASE( BarkBoardTest, HigherPriorityInterruptsAndLinesRotate )
 /** @brief [BarkBoardTest] 줄이 없는 사건과 아무도 내지 않는 사건의 줄은 시작할 때 오류다 */
 SW_TEST_CASE( BarkBoardTest, LinesAndEventsMustMatch )
 {
-    static constexpr const utf8* kArrEvent[] = { ActionBarkEvent::kAssist, ActionBarkEvent::kFinisher };
-    vector<BarkLineDef>          listLine{ makeLine( ActionBarkEvent::kAssist, "hold", 0 ), makeLine( ActionBarkEvent::kFinisher, "brutal", 0 ) };
+    static constexpr const utf8* kArrEvent[] = { BarkState::kAssistEvent, BarkState::kFinisherEvent };
+    vector<BarkLineDef>          listLine{ makeLine( BarkState::kAssistEvent, "hold", 0 ), makeLine( BarkState::kFinisherEvent, "brutal", 0 ) };
     SW_EXPECT_TRUE( BarkState::validateEvents( listLine, kArrEvent, "Test" ) );
     listLine[1]._event = hashed_string( "finisherr" );
     SW_EXPECT_LOG( "Bark.LineMissing" );

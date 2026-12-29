@@ -291,13 +291,13 @@ namespace sw
 
     void AccountService::onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& bus, const ServerBusMessage& message )
     {
-        if ( AccountBus::kRevokeTopic.matches( message ) == false )
+        if ( AccountService::kRevokeTopic.matches( message ) == false )
         {
             (void)_presence.handlePushMessage( bus, message );
             return;
         }
         AccountRevoked notification;
-        if ( AccountBus::kRevokeTopic.readFromPeer( bus, message, notification ) == false )
+        if ( AccountService::kRevokeTopic.readFromPeer( bus, message, notification ) == false )
             return; // 이 서버가 보낸 알림은 이미 끊었다. 읽기 거절은 (타입, 결과, 버전)마다 한 번 로그와 카운터를 남겼고, 그 세션은 영속 레코드 다시 읽기로 끊긴다
         if ( notification._reasonCode.empty() == false && findSessionID( notification._accountID ) == notification._sessionID )
             _mapAccountToReasonCode[notification._accountID] = notification._reasonCode;
@@ -492,7 +492,7 @@ namespace sw
             (void)attachHostOnce( host ); // 서버가 한 대이거나 캐시가 없다. 주제는 접속 상태가 켜질 때만 듣는다
             return;
         }
-        (void)attachHostOnce( host, { AccountBus::kRevokeTopic.getName(), CacheAccountPresence::makePushTopic( host.getServerBus()->getServerID() ) } );
+        (void)attachHostOnce( host, { AccountService::kRevokeTopic.getName(), CacheAccountPresence::makePushTopic( host.getServerBus()->getServerID() ) } );
     }
 
     void AccountService::publishRemoteRevocations( OnlineServiceHost& host )
@@ -504,8 +504,8 @@ namespace sw
         {
             const string reasonCode = takeReasonCode( event._accountID );
             if ( pBus == nullptr )
-                continue;                                                                                                                     // 서버가 한 대이므로 접속해 있지 않은 세션(재접속 유예)은 알릴 곳이 없다
-            (void)AccountBus::kRevokeTopic.publish( *pBus, AccountRevoked{ reasonCode, event._accountID, event._sessionID, event._reason } ); // 실패는 발행이 오류 로그로 남겼다
+                continue;                                                                                                                         // 서버가 한 대이므로 접속해 있지 않은 세션(재접속 유예)은 알릴 곳이 없다
+            (void)AccountService::kRevokeTopic.publish( *pBus, AccountRevoked{ reasonCode, event._accountID, event._sessionID, event._reason } ); // 실패는 발행이 오류 로그로 남겼다
         }
     }
 } // namespace sw

@@ -36,15 +36,12 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorWorkspaceSubsystemInternal
-        {
-            /** @brief 창 제목 끝의 에디터 이름입니다. */
-            static constexpr const utf8* kEditorName = "SW Editor";
-            /** @brief 제목 조각 사이의 구분입니다(UTF-8 em dash). */
-            static constexpr string_view kSeparator = " \xE2\x80\x94 ";
-            /** @brief 씬이 없을 때 씬 이름 위치에 쓰는 글입니다. */
-            static constexpr string_view kNoScene = "(no scene)";
-        };
+        /** @brief 창 제목 끝의 에디터 이름입니다. */
+        constexpr const utf8* kEditorName = "SW Editor";
+        /** @brief 제목 조각 사이의 구분입니다(UTF-8 em dash). */
+        constexpr string_view kEditorWorkspaceSubsystemSeparator = " \xE2\x80\x94 ";
+        /** @brief 씬이 없을 때 씬 이름 위치에 쓰는 글입니다. */
+        constexpr string_view kNoScene = "(no scene)";
     } // namespace
 
     span<const utf8* const> EditorWorkspaceSubsystem::getSubsystemDependencies() const
@@ -557,15 +554,15 @@ namespace sw::editor
 
         string title;
         title.append( gameName );
-        title.append( EditorWorkspaceSubsystemInternal::kSeparator );
+        title.append( kEditorWorkspaceSubsystemSeparator );
         if ( sceneName.empty() )
-            title.append( EditorWorkspaceSubsystemInternal::kNoScene );
+            title.append( kNoScene );
         else
             title.append( sceneName );
         if ( bDirty )
             title.append( "*" );
-        title.append( EditorWorkspaceSubsystemInternal::kSeparator );
-        title.append( EditorWorkspaceSubsystemInternal::kEditorName );
+        title.append( kEditorWorkspaceSubsystemSeparator );
+        title.append( kEditorName );
         if ( StringUtil::isNullOrEmpty( pPlayState ) == false )
         {
             title.append( " (" );
@@ -579,8 +576,8 @@ namespace sw::editor
     {
         // `*` 는 씬 이름 바로 뒤, 에디터 이름 앞의 구분 앞에만 붙는다.
         string marker{ "*" };
-        marker.append( EditorWorkspaceSubsystemInternal::kSeparator );
-        marker.append( EditorWorkspaceSubsystemInternal::kEditorName );
+        marker.append( kEditorWorkspaceSubsystemSeparator );
+        marker.append( kEditorName );
         return title.find( string_view{ marker } ) != string_view::npos;
     }
 } // namespace sw::editor

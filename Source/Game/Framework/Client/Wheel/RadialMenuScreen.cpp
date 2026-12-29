@@ -22,13 +22,10 @@ namespace sw
 {
     namespace
     {
-        struct RadialMenuScreenInternal
-        {
-            static constexpr float32 kRadius        = 200.0f;
-            static constexpr float32 kHalfWidth     = 80.0f;
-            static constexpr float32 kHalfHeight    = 24.0f;
-            static constexpr float32 kStickDeadZone = 0.5f;
-        };
+        constexpr float32 kRadialMenuScreenRadius    = 200.0f;
+        constexpr float32 kRadialMenuScreenHalfWidth = 80.0f;
+        constexpr float32 kHalfHeight                = 24.0f;
+        constexpr float32 kStickDeadZone             = 0.5f;
     } // namespace
 
     RadialMenuScreen::RadialMenuScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
@@ -70,7 +67,7 @@ namespace sw
         if ( pPad == nullptr || pUI == nullptr )
             return;
         // 스틱을 놓으면 마지막 칸의 포커스가 남아 확인 단추로 고른다.
-        const optional<int32> slot = findStickSlot( pPad->getRightStick(), static_cast<int32>( _listButton.size() ), RadialMenuScreenInternal::kStickDeadZone );
+        const optional<int32> slot = findStickSlot( pPad->getRightStick(), static_cast<int32>( _listButton.size() ), kStickDeadZone );
         if ( slot.has_value() )
             (void)pUI->getInputRouter().getFocusManager().setFocus( getTree(), _listButton[static_cast<size_t>( *slot )]->getID() );
     }
@@ -83,7 +80,6 @@ namespace sw
 
     bool RadialMenuScreen::populateWidgets( const vector<string>& listLabel )
     {
-        using Internal     = RadialMenuScreenInternal;
         PanelWidget* pRing = getTree().findWidget<PanelWidget>( hashed_string( kRingName ) );
         if ( pRing == nullptr )
         {
@@ -100,12 +96,12 @@ namespace sw
             nameBuilder.appendFormat( "Wheel%#", index );
             button->setName( hashed_string( nameBuilder.view() ) );
             button->setCommand( hashed_string( "PickSlot" ) ); // 명령 함수 `pickSlot`
-            const float2     center = computeSlotOffset( index, count, Internal::kRadius );
+            const float2     center = computeSlotOffset( index, count, kRadialMenuScreenRadius );
             WidgetLayoutSlot slot   = button->getLayoutSlot();
             slot._anchorMin         = float2{ 0.5f, 0.5f };
             slot._anchorMax         = float2{ 0.5f, 0.5f };
-            slot._offsetMin         = float2{ center._x - Internal::kHalfWidth, center._y - Internal::kHalfHeight };
-            slot._offsetMax         = float2{ center._x + Internal::kHalfWidth, center._y + Internal::kHalfHeight };
+            slot._offsetMin         = float2{ center._x - kRadialMenuScreenHalfWidth, center._y - kHalfHeight };
+            slot._offsetMax         = float2{ center._x + kRadialMenuScreenHalfWidth, center._y + kHalfHeight };
             button->setLayoutSlot( slot );
             unique_ptr<TextWidget> label = make_unique<TextWidget>();
             label->setText( listLabel[static_cast<size_t>( index )] );

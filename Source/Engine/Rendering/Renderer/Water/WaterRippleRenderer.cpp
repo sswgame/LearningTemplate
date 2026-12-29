@@ -18,15 +18,12 @@ namespace sw
 {
     namespace
     {
-        struct WaterRippleRendererInternal
-        {
-            static constexpr uint32 kTexelCount = SW_WATER_RIPPLE_SIZE * SW_WATER_RIPPLE_SIZE;
-            /// @brief 원천 하나의 원소 수입니다(모양 · 거품 — water_ripple_simulate.hlsl 의 g_WaterRippleSources).
-            static constexpr uint32 kElementPerSource   = 2;
-            static constexpr uint32 kSourceElementCount = SW_WATER_RIPPLE_SOURCE_CAPACITY * kElementPerSource;
-            /// @brief 세기를 재는 속력의 하한(m/s)입니다. 0 으로 나누지 않는다.
-            static constexpr float32 kMinFullSpeed = 0.01f;
-        };
+        constexpr uint32 kWaterRippleRendererTexelCount = SW_WATER_RIPPLE_SIZE * SW_WATER_RIPPLE_SIZE;
+        /// @brief 원천 하나의 원소 수입니다(모양 · 거품 — water_ripple_simulate.hlsl 의 g_WaterRippleSources).
+        constexpr uint32 kElementPerSource   = 2;
+        constexpr uint32 kSourceElementCount = SW_WATER_RIPPLE_SOURCE_CAPACITY * kElementPerSource;
+        /// @brief 세기를 재는 속력의 하한(m/s)입니다. 0 으로 나누지 않는다.
+        constexpr float32 kMinFullSpeed = 0.01f;
     } // namespace
 
     WaterRippleRenderer::WaterRippleRenderer()
@@ -63,7 +60,7 @@ namespace sw
         const float32 distance = float3::getHorizontalDistance( lastPosition, draw._position );
         if ( distance > draw._radius * kTeleportRadiusScale )
             return 0.0f;
-        return MathUtil::saturate( distance / ( deltaTime * MathUtil::max( draw._fullSpeed, WaterRippleRendererInternal::kMinFullSpeed ) ) );
+        return MathUtil::saturate( distance / ( deltaTime * MathUtil::max( draw._fullSpeed, kMinFullSpeed ) ) );
     }
 
     uint32 WaterRippleRenderer::writeSources( const vector<WaterWakeDrawData>& listSource, float32 deltaTime )
@@ -103,7 +100,7 @@ namespace sw
         VectorUtil::removeIf( _listTracked, []( const TrackedSource& tracked )
         { return tracked._bSeen == false; } );
         // 버퍼 전체를 올린다 — 쓰지 않는 원소도 정해진 값(0)이다.
-        _listSourceElement.resize( WaterRippleRendererInternal::kSourceElementCount, float4{} );
+        _listSourceElement.resize( kSourceElementCount, float4{} );
         return sourceCount;
     }
 
@@ -171,11 +168,11 @@ namespace sw
     bool WaterRippleRenderer::ensureResources( IRHIDevice& device )
     {
         constexpr uint32 kStride = static_cast<uint32>( sizeof( float4 ) );
-        bool             bReady  = _sources.ensureCapacity( &device, kStride, WaterRippleRendererInternal::kSourceElementCount, kRHIStructuredReadUsage, true, false, nullptr );
+        bool             bReady  = _sources.ensureCapacity( &device, kStride, kSourceElementCount, kRHIStructuredReadUsage, true, false, nullptr );
         for ( RHIStructuredBuffer& state : _arrState )
         {
             // 처음 걸음은 지난 상태를 0 으로 읽고(`_reset`) 쓰는 쪽 전체를 덮는다 — 시작 내용을 올리지 않는다.
-            bReady = bReady && state.ensureCapacity( &device, kStride, WaterRippleRendererInternal::kTexelCount, kRHIStructuredReadWriteUsage, true, true, nullptr );
+            bReady = bReady && state.ensureCapacity( &device, kStride, kWaterRippleRendererTexelCount, kRHIStructuredReadWriteUsage, true, true, nullptr );
         }
         RHITextureDesc outputDesc{};
         outputDesc._width                         = SW_WATER_RIPPLE_SIZE;

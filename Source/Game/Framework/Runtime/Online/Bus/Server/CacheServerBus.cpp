@@ -14,11 +14,8 @@ namespace sw
     namespace
     {
         /** @brief 버스 주제의 캐시 채널 `bus:<주제>` 입니다. */
-        struct CacheBusChannelShape
-        {
-            static constexpr const utf8* kLayout = "bus:%s";
-        };
-        using CacheBusChannel = ServiceKey<CacheBusChannelShape>;
+        constexpr utf8 kCacheBusChannelLayout[] = "bus:%s";
+        using CacheBusChannel                   = ServiceKey<kCacheBusChannelLayout>;
 
         struct CacheServerBusInternal
         {

@@ -16,19 +16,15 @@ namespace sw
 {
     namespace
     {
-        /** @brief HTTP/2 오류 코드입니다(RFC 9113 7절). */
-        struct HTTP2ErrorCode
-        {
-            static constexpr uint32 kNoError          = 0;
-            static constexpr uint32 kProtocolError    = 1;
-            static constexpr uint32 kFlowControlError = 3;
-            static constexpr uint32 kFrameSizeError   = 6;
-            static constexpr uint32 kCancel           = 8;
-            static constexpr uint32 kCompressionError = 9;
-        };
-
         struct HTTP2ConnectionInternal
         {
+            static constexpr uint32 kNoErrorCode          = 0;
+            static constexpr uint32 kProtocolErrorCode    = 1;
+            static constexpr uint32 kFlowControlErrorCode = 3;
+            static constexpr uint32 kFrameSizeErrorCode   = 6;
+            static constexpr uint32 kCancelErrorCode      = 8;
+            static constexpr uint32 kCompressionErrorCode = 9;
+
             static constexpr uint32 kWindowMask               = 0x7FFFFFFFu; ///< WINDOW_UPDATE 증가량의 예약 비트를 뺀 마스크
             static constexpr size_t kPaddingLengthSize        = 1;
             static constexpr size_t kPrioritySize             = 5;
@@ -455,7 +451,7 @@ namespace sw
         // 세 자리 100 ~ 599 만 받는다(RFC 9113 8.3.2) — "0" 이면 응답이 전송 실패(`HTTPClientResponse::getType`)로 읽히고, 음수 · 큰 수는 갈래를 속인다
         if ( statusCount != 1 || bStatusValid == false )
         {
-            failStream( _headerStreamID, "response :status is missing, repeated or not a three-digit code", true, HTTP2ErrorCode::kProtocolError, outBytes );
+            failStream( _headerStreamID, "response :status is missing, repeated or not a three-digit code", true, HTTP2ConnectionInternal::kProtocolErrorCode, outBytes );
             return {};
         }
         if ( HTTP2ConnectionInternal::kStatusInformationalBegin <= status && status < HTTP2ConnectionInternal::kStatusInformationalEnd )
@@ -493,12 +489,12 @@ namespace sw
         Stream& stream = streamIt->second;
         if ( stream._bHeadDone == SW_FALSE )
         {
-            failStream( header._streamID, "DATA before the response headers", true, HTTP2ErrorCode::kProtocolError, outBytes );
+            failStream( header._streamID, "DATA before the response headers", true, HTTP2ConnectionInternal::kProtocolErrorCode, outBytes );
             return {};
         }
         if ( stream._responseBytes.size() + dataSize > static_cast<size_t>( _settings._maxResponseBodyBytes ) )
         {
-            failStream( header._streamID, "response body is too large", true, HTTP2ErrorCode::kCancel, outBytes );
+            failStream( header._streamID, "response body is too large", true, HTTP2ConnectionInternal::kCancelErrorCode, outBytes );
             return {};
         }
         stream._responseBytes.append( pBody + offset, dataSize );
@@ -543,7 +539,7 @@ namespace sw
         response._listHeader = std::move( stream._listHeader );
         response._bodyBytes  = std::move( stream._responseBytes );
         if ( stream._bRequestEnded == SW_FALSE )
-            (void)HTTP2FrameHeader::writeRstStream( streamID, HTTP2ErrorCode::kNoError, outBytes ); // 응답이 먼저 끝났다 — 남은 본문은 보내지 않는다(RFC 9113 8.1)
+            (void)HTTP2FrameHeader::writeRstStream( streamID, HTTP2ConnectionInternal::kNoErrorCode, outBytes ); // 응답이 먼저 끝났다 — 남은 본문은 보내지 않는다(RFC 9113 8.1)
         _mapStream.erase( streamIt );
     }
 
@@ -580,7 +576,7 @@ namespace sw
         {
             if ( stream._requestID != requestID )
                 continue;
-            failStream( streamID, pFailure, true, HTTP2ErrorCode::kCancel, outBytes );
+            failStream( streamID, pFailure, true, HTTP2ConnectionInternal::kCancelErrorCode, outBytes );
             return; // 지운 뒤라 순회를 바로 끝낸다
         }
         if ( VectorUtil::removeSingleBy<&Queued::_requestID>( _listQueued, requestID ) != 0 )

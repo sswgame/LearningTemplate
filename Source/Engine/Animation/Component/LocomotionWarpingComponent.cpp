@@ -18,11 +18,8 @@ namespace sw
 {
     namespace
     {
-        struct LocomotionWarpingComponentInternal
-        {
-            static constexpr float32 kMinMovingSpeed   = 0.1f;  ///< 이보다 느리면 서 있는 것으로 본다(m/s)
-            static constexpr float32 kMinAuthoredSpeed = 0.05f; ///< 클립 속도가 이보다 작으면 보폭을 맞추지 않는다
-        };
+        constexpr float32 kMinMovingSpeed   = 0.1f;  ///< 이보다 느리면 서 있는 것으로 본다(m/s)
+        constexpr float32 kMinAuthoredSpeed = 0.05f; ///< 클립 속도가 이보다 작으면 보폭을 맞추지 않는다
     } // namespace
 
     AnimationPoseAccess LocomotionWarpingComponent::getPoseAccess() const
@@ -125,7 +122,7 @@ namespace sw
         if ( bWritesPlayRate )
         {
             const float32 authored = pAnimator->getCurveValue( _speedCurve );
-            if ( authored > LocomotionWarpingComponentInternal::kMinAuthoredSpeed )
+            if ( authored > kMinAuthoredSpeed )
             {
                 const float32 rate = MathUtil::clamp( speed / authored, _minPlayRate, _maxPlayRate );
                 pAnimator->setPlayRate( rate );
@@ -134,7 +131,7 @@ namespace sw
         }
 
         _orientationAngle = 0.0f;
-        if ( _bOrientationWarping && speed >= LocomotionWarpingComponentInternal::kMinMovingSpeed )
+        if ( _bOrientationWarping && speed >= kMinMovingSpeed )
         {
             const float32 facingYaw  = OrientationUtil::computeYawFromWorld( pRoot->getWorldMatrix() );
             const float32 movingYaw  = OrientationUtil::computeYaw( _measuredVelocity );

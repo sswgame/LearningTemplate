@@ -11,11 +11,8 @@ namespace sw
 {
     namespace
     {
-        struct JointComponentInternal
-        {
-            /** @brief Cone 기준 축의 수직 성분이 이보다 짧으면 비틀림 축과 평행하다고 본다(단위 축 기준). */
-            static constexpr float32 kMinNormalAxisLength = MathUtil::kCoarseEpsilon;
-        };
+        /** @brief Cone 기준 축의 수직 성분이 이보다 짧으면 비틀림 축과 평행하다고 본다(단위 축 기준). */
+        constexpr float32 kMinNormalAxisLength = MathUtil::kCoarseEpsilon;
     } // namespace
 
     float32 JointComponent::getJointPosition() const
@@ -82,7 +79,7 @@ namespace sw
             // Cone 기준 축은 비틀림 축에 수직이어야 한다(Jolt 가 두 축과 그 외적으로 기준 회전을 짓는다). 수직 성분만 남기고(그람-슈미트, 언리얼 구속 틀과 같다),
             // 평행해 남는 것이 없으면 0 축을 넘겨 백엔드가 거절한다.
             const float3 twist     = _axis.normalized();
-            const float3 normal    = type == PhysicsJointType::Cone ? ( _normalAxis - twist * _normalAxis.dot( twist ) ).normalizedOr( float3{}, JointComponentInternal::kMinNormalAxisLength ) : _normalAxis;
+            const float3 normal    = type == PhysicsJointType::Cone ? ( _normalAxis - twist * _normalAxis.dot( twist ) ).normalizedOr( float3{}, kMinNormalAxisLength ) : _normalAxis;
             desc._normalAxis       = float3::transform( normal, rotation ).normalized();
             desc._swingLimitNormal = _swingLimitNormal.radians();
             desc._swingLimitPlane  = _swingLimitPlane.radians();

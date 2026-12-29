@@ -14,11 +14,8 @@ namespace sw
 {
     namespace
     {
-        struct BattleRoyaleFieldInternal
-        {
-            static constexpr float32 kStandingTolerance = 0.5f; ///< 선 표적의 반높이(m) — 이보다 덜 떨어지면 낙차가 없는 것과 같다
-            static constexpr float32 kProneTolerance    = 0.2f;
-        };
+        constexpr float32 kBattleRoyaleFieldStandingTolerance = 0.5f; ///< 선 표적의 반높이(m) — 이보다 덜 떨어지면 낙차가 없는 것과 같다
+        constexpr float32 kProneTolerance                     = 0.2f;
     } // namespace
 
     BattleRoyaleHazard BattleRoyaleHazard::makeThrown( const BattleRoyaleThrowableDef& def, const float2& target, int32 owner )
@@ -99,14 +96,13 @@ namespace sw
 
     float32 BattleRoyaleField::computeBallisticScale( float32 distance, float32 speed, float32 gravityScale, float32 zeroDistance, Radians aimError, bool bTargetProne )
     {
-        using Internal = BattleRoyaleFieldInternal;
         if ( distance <= 0.0f )
             return 1.0f;
         float32 drop = speed > 0.0f ? Ballistics::computeDrop( distance, speed, gravityScale ) : 0.0f;
         if ( speed > 0.0f && zeroDistance > 0.0f ) // 영점: 조준선을 영점 거리의 낙차만큼 올린다(거리에 비례한다)
             drop -= Ballistics::computeDrop( zeroDistance, speed, gravityScale ) * distance / zeroDistance;
         const float32 error     = float2{ drop, distance * MathUtil::tan( aimError.radians() ) }.getLength();
-        const float32 tolerance = bTargetProne ? Internal::kProneTolerance : Internal::kStandingTolerance;
+        const float32 tolerance = bTargetProne ? kProneTolerance : kBattleRoyaleFieldStandingTolerance;
         return error <= tolerance ? 1.0f : tolerance / error;
     }
 

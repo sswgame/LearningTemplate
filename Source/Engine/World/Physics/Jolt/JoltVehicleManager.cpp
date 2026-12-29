@@ -133,13 +133,10 @@ namespace sw
             const JoltSurfaceVelocityMap& _mapSurfaceVelocity;
         };
 
-        struct JoltVehicleManagerInternal
-        {
-            /** @brief 바퀴 충돌 원기둥의 볼록 반지름 비율입니다(Jolt 권장값). */
-            static constexpr float32 kCylinderConvexRadiusFraction = 0.1f;
-            /** @brief 이륜차 기울임 감쇠의 상한(1/초)입니다. 감쇠 / 구름 관성이 이 값이면 60Hz 스텝 한 번에 각속도의 절반을 줄인다. */
-            static constexpr float32 kMaxLeanDampingRate = 30.0f;
-        };
+        /** @brief 바퀴 충돌 원기둥의 볼록 반지름 비율입니다(Jolt 권장값). */
+        constexpr float32 kCylinderConvexRadiusFraction = 0.1f;
+        /** @brief 이륜차 기울임 감쇠의 상한(1/초)입니다. 감쇠 / 구름 관성이 이 값이면 60Hz 스텝 한 번에 각속도의 절반을 줄인다. */
+        constexpr float32 kMaxLeanDampingRate = 30.0f;
     } // namespace
 
     PhysicsVehicleHandle JoltVehicleManager::create( PhysicsBodyHandle chassis, const JPH::BodyID& chassisBodyID, JPH::ObjectLayer testerLayer, const PhysicsWheeledVehicleDesc& desc )
@@ -229,11 +226,11 @@ namespace sw
             {
                 const float32 inverseRollInertia = lock.GetBody().GetMotionProperties()->GetLocalSpaceInverseInertia().GetAxisZ().GetZ();
                 if ( inverseRollInertia > 0.0f )
-                    pLean->mLeanSpringDamping = MathUtil::min( pLean->mLeanSpringDamping, JoltVehicleManagerInternal::kMaxLeanDampingRate / inverseRollInertia );
+                    pLean->mLeanSpringDamping = MathUtil::min( pLean->mLeanSpringDamping, kMaxLeanDampingRate / inverseRollInertia );
             }
             record._pConstraint = JoltUtil::createObject<JPH::VehicleConstraint>( lock.GetBody(), settings );
         }
-        record._pTester = JoltUtil::createObject<JPH::VehicleCollisionTesterCastCylinder>( testerLayer, JoltVehicleManagerInternal::kCylinderConvexRadiusFraction );
+        record._pTester = JoltUtil::createObject<JPH::VehicleCollisionTesterCastCylinder>( testerLayer, kCylinderConvexRadiusFraction );
         record._pConstraint->SetVehicleCollisionTester( record._pTester );
         record._chassis       = chassis;
         record._chassisBodyID = chassisBodyID;

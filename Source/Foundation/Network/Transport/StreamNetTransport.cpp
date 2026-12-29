@@ -12,17 +12,14 @@ namespace sw
 {
     namespace
     {
-        struct StreamNetTransportInternal
-        {
-            /** @brief 편지함이 드는 데이터그램 상한입니다 — 넘으면 버린다(UDP 소켓의 받는 버퍼가 차면 커널이 버리는 것과 같다). */
-            static constexpr size_t kMaxInboxPackets = 4096;
-            /**
-             * @brief 연결 하나가 편지함에 둘 수 있는 데이터그램 몫입니다. 넘는 것은 그 연결의 것만 버린다.
-             * @details 전체 상한만 두면 한 연결이 몰아 보내 편지함을 채워 다른 연결의 데이터그램이 버려졌다(UDP 는 소켓이 하나라도 상대마다 커널 버퍼를 나눠 다투지 않는
-             *          대신 받는 쪽이 매 틱 비운다). 몫은 신뢰 창(256)과 같은 크기라 한 틱에 정상 연결이 보내는 양을 넘는다.
-             */
-            static constexpr int32 kMaxInboxPacketsPerConnection = 256;
-        };
+        /** @brief 편지함이 드는 데이터그램 상한입니다 — 넘으면 버린다(UDP 소켓의 받는 버퍼가 차면 커널이 버리는 것과 같다). */
+        constexpr size_t kMaxInboxPackets = 4096;
+        /**
+         * @brief 연결 하나가 편지함에 둘 수 있는 데이터그램 몫입니다. 넘는 것은 그 연결의 것만 버린다.
+         * @details 전체 상한만 두면 한 연결이 몰아 보내 편지함을 채워 다른 연결의 데이터그램이 버려졌다(UDP 는 소켓이 하나라도 상대마다 커널 버퍼를 나눠 다투지 않는
+         *          대신 받는 쪽이 매 틱 비운다). 몫은 신뢰 창(256)과 같은 크기라 한 틱에 정상 연결이 보내는 양을 넘는다.
+         */
+        constexpr int32 kMaxInboxPacketsPerConnection = 256;
     } // namespace
 
     StreamNetTransport::StreamNetTransport( unique_ptr<IStreamTransport> pStream )
@@ -247,9 +244,9 @@ namespace sw
             datagram._from = peer->_address;
             ScopedLock<mutex> lock{ _mutex };
             // 연결 몫은 서버만 둔다 — 클라이언트는 연결이 하나라 몫이 편지함 전체다(탭이 멈췄다 깨어난 브라우저가 몫에 걸려 버리지 않게)
-            const int32 connectionShare = _serverAddress.isValid() ? static_cast<int32>( StreamNetTransportInternal::kMaxInboxPackets ) : StreamNetTransportInternal::kMaxInboxPacketsPerConnection;
+            const int32 connectionShare = _serverAddress.isValid() ? static_cast<int32>( kMaxInboxPackets ) : kMaxInboxPacketsPerConnection;
             int32&      queuedCount     = _mapInboxCountByAddress[datagram._from];
-            const bool  bHasRoom        = _listInbox.size() < StreamNetTransportInternal::kMaxInboxPackets && queuedCount < connectionShare;
+            const bool  bHasRoom        = _listInbox.size() < kMaxInboxPackets && queuedCount < connectionShare;
             if ( bHasRoom )
             {
                 ++queuedCount;

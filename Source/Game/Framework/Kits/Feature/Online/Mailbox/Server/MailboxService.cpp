@@ -22,10 +22,7 @@ namespace sw
 {
     namespace
     {
-        struct MailboxServiceInternal
-        {
-            static constexpr const utf8* kArrExpiryAction[] = { "discarded", "returned", "removed" };
-        };
+        constexpr const utf8* kArrExpiryAction[] = { "discarded", "returned", "removed" };
 
         /** @brief 저장소 스레드가 쓰는 요청 쪽 값입니다. 복사한 값이며 서비스 멤버를 건드리지 않습니다. */
         struct MailboxCallInput
@@ -111,7 +108,6 @@ namespace sw
         {
             vector<LedgerBalanceChange> _listChange{};
         };
-
     } // namespace
 
     MailboxService::MailboxService()
@@ -170,7 +166,7 @@ namespace sw
         for ( int32 actionIndex = 0; actionIndex < static_cast<int32>( SW_COUNT_OF( _arrExpiredCounter ) ); ++actionIndex )
         {
             const vector<MetricLabel> listLabel{
-                MetricLabel{ "action", MailboxServiceInternal::kArrExpiryAction[actionIndex] }
+                MetricLabel{ "action", kArrExpiryAction[actionIndex] }
             };
             _arrExpiredCounter[actionIndex] = metricRegistry.registerCounter( "mailbox_expired_total", "Expired mail handled by the sweep", listLabel );
         }

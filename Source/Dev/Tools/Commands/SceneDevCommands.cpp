@@ -257,9 +257,9 @@ namespace sw
             /** @brief 열거자 이름입니다. 범위 밖이면 "Unknown" 입니다. */
             static constexpr const utf8* getName( Priority priority )
             {
-                constexpr const utf8* kArrName[PriorityInfo::kCount] = { "Lowest", "Low", "Normal", "High", "Highest" };
-                const uint32          index                          = static_cast<uint32>( priority );
-                return index < PriorityInfo::kCount ? kArrName[index] : "Unknown";
+                constexpr const utf8* kArrName[kPriorityCount] = { "Lowest", "Low", "Normal", "High", "Highest" };
+                const uint32          index                    = static_cast<uint32>( priority );
+                return index < kPriorityCount ? kArrName[index] : "Unknown";
             }
         };
     } // namespace

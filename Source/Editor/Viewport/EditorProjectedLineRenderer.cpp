@@ -11,11 +11,8 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorProjectedLineRendererInternal
-        {
-            /** @brief 디버그 선의 굵기(픽셀)입니다. 선택 외곽선(2.0)보다 가늘어 겹쳐도 구분된다. */
-            static constexpr float32 kLineThickness = 1.5f;
-        };
+        /** @brief 디버그 선의 굵기(픽셀)입니다. 선택 외곽선(2.0)보다 가늘어 겹쳐도 구분된다. */
+        constexpr float32 kEditorProjectedLineRendererLineThickness = 1.5f;
     } // namespace
 
     EditorProjectedLineRenderer::EditorProjectedLineRenderer( ImDrawList* pDrawList, const float4x4& viewProjection, const float2& canvasPosition,
@@ -34,7 +31,7 @@ namespace sw::editor
         ImVec2 screenTo;
         if ( EditorViewportProjectionUtil::projectSegment( _viewProjection, from, to, _canvasPosition, _canvasSize, screenFrom, screenTo ) == false )
             return;
-        _pDrawList->AddLine( screenFrom, screenTo, EditorColorUtil::toImU32( Color::fromFloat4( color ) ), EditorProjectedLineRendererInternal::kLineThickness );
+        _pDrawList->AddLine( screenFrom, screenTo, EditorColorUtil::toImU32( Color::fromFloat4( color ) ), kEditorProjectedLineRendererLineThickness );
         ++_drawnSegmentCount;
     }
 } // namespace sw::editor

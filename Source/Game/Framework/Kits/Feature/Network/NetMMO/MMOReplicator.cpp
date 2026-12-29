@@ -137,12 +137,12 @@ namespace sw
 
     void MMOReplicator::setNetObject( const MMONetObject& netObject )
     {
-        if ( netObject._listState.size() > NetMMOLimit::kMaxStateBytes )
+        if ( netObject._listState.size() > MMONetObjectUpdateEntry::kMaxStateBytes )
         {
             if ( _oversizedNetObjectCount == 0 )
             {
                 SW_LOG_ERROR_ID( "MMOReplicator.MMOReplicatorNetObjectStateBytes", "MMOReplicator: entity %# has %# state bytes, more than the limit %# - ignored (a state schema defect: shrink or quantize the state; further ones are only counted)", netObject._netObjectID,
-                                 static_cast<int32>( netObject._listState.size() ), NetMMOLimit::kMaxStateBytes );
+                                 static_cast<int32>( netObject._listState.size() ), MMONetObjectUpdateEntry::kMaxStateBytes );
             }
             ++_oversizedNetObjectCount;
             return;

@@ -35,27 +35,17 @@ namespace sw
 
     namespace
     {
-        /** @brief 접속 상태의 서버 버스 주제입니다. 내보내는 클래스의 정적 멤버로 두지 않습니다(지연 로드 모듈은 데이터를 가져올 수 없습니다). */
-        struct CacheAccountPresenceBus
-        {
-            static constexpr ServerBusTopicFamily<OnlinePushRelay> kPushTopic{ "push." }; ///< 뒤에 서버 16진. 그 서버에 접속한 계정에게 가는 알림 중계이다
-        };
-
         /** @brief 계정 → 접속 서버 기록 `presence:<계정 16진>` 입니다. */
-        struct PresenceAccountKeyLayout
-        {
-            static constexpr const utf8* kLayout = "presence:%x";
-        };
+        constexpr utf8 kPresenceAccountKeyLayout[] = "presence:%x";
         /** @brief 표시 이름 → 계정 기록 `presence.name:<이름 해시 16진>` 입니다. 이름은 키 규칙(`[0-9a-z_.:/-]`) 밖의 글자를 가질 수 있어 대소문자를 무시한 해시로 적고, 값에 실린 이름으로 다시 견준다. */
-        struct PresenceNameKeyLayout
-        {
-            static constexpr const utf8* kLayout = "presence.name:%x";
-        };
-        using PresenceAccountKey = ServiceKey<PresenceAccountKeyLayout>;
-        using PresenceNameKey    = ServiceKey<PresenceNameKeyLayout>;
+        constexpr utf8 kPresenceNameKeyLayout[] = "presence.name:%x";
+        using PresenceAccountKey                = ServiceKey<kPresenceAccountKeyLayout>;
+        using PresenceNameKey                   = ServiceKey<kPresenceNameKeyLayout>;
 
         struct CacheAccountPresenceInternal
         {
+            static constexpr ServerBusTopicFamily<OnlinePushRelay> kPushTopic{ "push." }; ///< 뒤에 서버 16진. 그 서버에 접속한 계정에게 가는 알림 중계이다
+
             /**
              * @brief 틱마다 다시 기록을 맡기는 계정 수의 상한입니다. 계정당 비교 후 쓰기 둘과 이름 레코드 인코딩이라 연결 상한(4096)을 한 틱에 맡기면 1 ms 를 넘는다.
              *        4096 개가 비는 데 16 틱이면 되어 주기(기본 30 초)와 시한(기본 60 초)의 차이 안에 든다.
@@ -182,14 +172,14 @@ namespace sw
         if ( _pHost == nullptr || message.getTopic() != makePushTopic( _serverID ) )
             return false;
         OnlinePushRelay relay;
-        if ( CacheAccountPresenceBus::kPushTopic.read( bus, message, relay ) == ServerBusReadResult::Read )
+        if ( CacheAccountPresenceInternal::kPushTopic.read( bus, message, relay ) == ServerBusReadResult::Read )
             deliverRelay( relay ); // 못 읽으면 읽기가 로그와 카운터를 남겼다
         return true;
     }
 
     string CacheAccountPresence::makePushTopic( uint64 serverID )
     {
-        return CacheAccountPresenceBus::kPushTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
+        return CacheAccountPresenceInternal::kPushTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
     }
 
     uint64 CacheAccountPresence::openLookup( const AccountPresenceDelegate& onFound, const Subscription& owner )
@@ -351,7 +341,7 @@ namespace sw
             deliverRelay( relay ); // 그사이 이 서버로 옮겨 왔다
             return;
         }
-        (void)CacheAccountPresenceBus::kPushTopic.publish( *_pHost->getServerBus(), ServiceKeyUtil::makeHex64( serverID ), relay ); // 실패는 발행이 로그로 남겼다
+        (void)CacheAccountPresenceInternal::kPushTopic.publish( *_pHost->getServerBus(), ServiceKeyUtil::makeHex64( serverID ), relay ); // 실패는 발행이 로그로 남겼다
     }
 
     const AccountIdentity* CacheAccountPresence::findLostEntry( AccountID accountID, const CacheReply& reply ) const

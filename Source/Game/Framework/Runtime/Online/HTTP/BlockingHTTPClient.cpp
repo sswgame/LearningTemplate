@@ -10,10 +10,7 @@ namespace sw
 {
     namespace
     {
-        struct BlockingHTTPClientInternal
-        {
-            static constexpr Duration kMaxProgressWait = Duration::fromSeconds( 1 ); ///< 사건(응답 · 해석 끝 · 요청 시한)이 없을 때 한 번 잠드는 상한 — 깨우는 것은 사건이다
-        };
+        constexpr Duration kMaxProgressWait = Duration::fromSeconds( 1 ); ///< 사건(응답 · 해석 끝 · 요청 시한)이 없을 때 한 번 잠드는 상한 — 깨우는 것은 사건이다
     } // namespace
 
     BlockingHTTPClient::BlockingHTTPClient()
@@ -51,7 +48,6 @@ namespace sw
 
     HTTPClientResponse BlockingHTTPClient::send( const HTTPClientRequest& request )
     {
-        using Internal = BlockingHTTPClientInternal;
         const ScopedDeferredLog    deferredLog;
         ScopedLock<mutex>          lock{ _sendMutex };
         HTTPClient&                client    = _client.get();
@@ -66,7 +62,7 @@ namespace sw
             if ( pResponse != nullptr )
                 return std::move( *pResponse );
             // 응답은 반드시 한 번 온다 — 시한이 지나면 `update` 가 전송 실패로 끝낸다. 응답이 쌓이거나 시한이 오면 깬다.
-            client.waitForProgress( Internal::kMaxProgressWait );
+            client.waitForProgress( kMaxProgressWait );
         }
     }
 } // namespace sw

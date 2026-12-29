@@ -21,11 +21,8 @@ namespace sw
 
     namespace
     {
-        struct LightCookieAtlasInternal
-        {
-            /** @brief 아틀라스 렌더 타깃의 이름입니다(텍스처 캐시 밖 — 렌더러가 소유한다). */
-            static constexpr string_view kAtlasName = "lightcookieatlas";
-        };
+        /** @brief 아틀라스 렌더 타깃의 이름입니다(텍스처 캐시 밖 — 렌더러가 소유한다). */
+        constexpr string_view kAtlasName = "lightcookieatlas";
     } // namespace
 
     LightCookieAtlas::LightCookieAtlas() = default;
@@ -57,7 +54,6 @@ namespace sw
 
     void LightCookieAtlas::assignCells( IRHIDevice* pDevice, const vector<GPULightCookie>& listCookie, vector<GPULight>& inoutListLight )
     {
-        using Internal       = LightCookieAtlasInternal;
         _bHasCookies         = SW_FALSE;
         TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
         if ( pDevice == nullptr || pCache == nullptr )
@@ -72,7 +68,7 @@ namespace sw
         if ( bAtlasMissing && _atlasCreate.canAttempt() )
         {
             _atlas = make_unique<Texture2D>();
-            if ( _atlas->createRenderTarget( pDevice, Internal::kAtlasName, shaderslot::kLightCookieAtlasSize, shaderslot::kLightCookieAtlasSize, RHIFormat::R8G8B8A8_UNORM,
+            if ( _atlas->createRenderTarget( pDevice, kAtlasName, shaderslot::kLightCookieAtlasSize, shaderslot::kLightCookieAtlasSize, RHIFormat::R8G8B8A8_UNORM,
                                              RenderTargetColorSpace::Linear ) ==
                  false )
             {

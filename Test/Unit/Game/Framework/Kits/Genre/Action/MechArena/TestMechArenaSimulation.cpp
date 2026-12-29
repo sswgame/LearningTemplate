@@ -101,14 +101,14 @@ namespace
     constexpr size_t kMechPositionsSize    = 48; ///< 위치, 속도, 앞, 대시 방향
     constexpr size_t kMechTimersSize       = 12; ///< 대시, 경직, 변형 쿨다운
     constexpr size_t kMechInputSize        = 13; ///< 이동 둘, 스킬 슬롯, 버튼 비트 한 바이트
-    // 탄 한 줄(정의 이름 "missile" 7 글자). 칸 자리는 줄 끝에서 잰 `StateOffsetFromEnd` 를 줄 앞에서 잰 자리로 바꿔 쓴다.
-    using ProjectileAt                          = ProjectileSimulation::StateOffsetFromEnd;
-    constexpr size_t kMechProjectileSize        = ProjectileAt::kNameLength + 7;
-    constexpr size_t kMechProjectileVelocity    = kMechProjectileSize - ProjectileAt::kVelocity;
-    constexpr size_t kMechProjectileRange       = kMechProjectileSize - ProjectileAt::kRange;
-    constexpr size_t kMechProjectileRestitution = kMechProjectileSize - ProjectileAt::kRestitution;
-    constexpr size_t kMechProjectilePayload     = kMechProjectileSize - ProjectileAt::kPayload;
-    constexpr size_t kMechProjectileOwner       = kMechProjectileSize - ProjectileAt::kOwner;
+    // 탄 한 줄(정의 이름 "missile" 7 글자). 칸 자리는 줄 끝에서 잰 `kStateOffset*` 를 줄 앞에서 잰 자리로 바꿔 쓴다.
+    using ProjectileAt                          = ProjectileSimulation;
+    constexpr size_t kMechProjectileSize        = ProjectileAt::kStateOffsetNameLength + 7;
+    constexpr size_t kMechProjectileVelocity    = kMechProjectileSize - ProjectileAt::kStateOffsetVelocity;
+    constexpr size_t kMechProjectileRange       = kMechProjectileSize - ProjectileAt::kStateOffsetRange;
+    constexpr size_t kMechProjectileRestitution = kMechProjectileSize - ProjectileAt::kStateOffsetRestitution;
+    constexpr size_t kMechProjectilePayload     = kMechProjectileSize - ProjectileAt::kStateOffsetPayload;
+    constexpr size_t kMechProjectileOwner       = kMechProjectileSize - ProjectileAt::kStateOffsetOwner;
 
     /** @brief 카탈로그와 판 하나입니다. 팀은 A(0), B(1)로 시작합니다. */
     struct MechArenaRulesTest

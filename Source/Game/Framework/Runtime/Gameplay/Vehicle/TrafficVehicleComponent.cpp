@@ -27,16 +27,13 @@ namespace sw
     {
         const SpatialGridLayerDesc kTrafficLayer{ "TrafficVehicle", WorldPlane::XZ, 0 };
 
-        struct TrafficVehicleComponentInternal
-        {
-            static constexpr float32 kLookAheadBase     = 3.0f; ///< 조향이 겨누는 앞 거리(m)
-            static constexpr float32 kLookAheadPerSpeed = 0.4f; ///< 속도 1 m/s 마다 더하는 앞 거리(m)
-            static constexpr float32 kSteerGain         = 2.0f;
-            static constexpr float32 kThrottleGain      = 2.0f; ///< 속도 차 1 m/s 마다의 페달. 작으면 감속 곡선을 늦게 따라가 정지선을 넘는다
-            static constexpr float32 kLaneEndSlack      = 0.5f; ///< 끝에서 이 안이면 다음 차로다(m)
-            static constexpr size_t  kInlineNearCount   = 16;   ///< 설 거리 안의 차(넘치면 힙으로 간다)
-            static constexpr float32 kStandingSpeed     = 0.2f; ///< 이보다 느리면 선 것이다 — 더 당기면 후진하므로 페달을 놓는다
-        };
+        constexpr float32 kLookAheadBase     = 3.0f; ///< 조향이 겨누는 앞 거리(m)
+        constexpr float32 kLookAheadPerSpeed = 0.4f; ///< 속도 1 m/s 마다 더하는 앞 거리(m)
+        constexpr float32 kSteerGain         = 2.0f;
+        constexpr float32 kThrottleGain      = 2.0f; ///< 속도 차 1 m/s 마다의 페달. 작으면 감속 곡선을 늦게 따라가 정지선을 넘는다
+        constexpr float32 kLaneEndSlack      = 0.5f; ///< 끝에서 이 안이면 다음 차로다(m)
+        constexpr size_t  kInlineNearCount   = 16;   ///< 설 거리 안의 차(넘치면 힙으로 간다)
+        constexpr float32 kStandingSpeed     = 0.2f; ///< 이보다 느리면 선 것이다 — 더 당기면 후진하므로 페달을 놓는다
     } // namespace
 
     TrafficVehicleComponent::TrafficVehicleComponent( GameObject& owner )
@@ -153,12 +150,12 @@ namespace sw
         if ( pRoot == nullptr )
             return freeDistance;
         // 설 거리보다 먼 앞차는 속도를 바꾸지 않는다. 합류하는 차는 합류점 건너편에서 오므로 두 배로 본다. 상대 차의 반 길이는 색인의 반 크기가 더한다.
-        const float32                                                               laneLength = path.getLength();
-        const SplinePath*                                                           pNextPath  = TrafficLaneComponent::findPath( manager.resolveGameObject( _nextLane ) );
-        const float32                                                               remaining  = laneLength - _distance;
-        const float32                                                               reach      = desiredSpeed * desiredSpeed / ( 2.0f * TrafficRules::kDeceleration ) + TrafficRules::kMinGap + _length * 0.5f;
-        const float32                                                               radius     = remaining < reach ? reach * 2.0f : reach;
-        small_vector<Component*, TrafficVehicleComponentInternal::kInlineNearCount> listNear;
+        const float32                              laneLength = path.getLength();
+        const SplinePath*                          pNextPath  = TrafficLaneComponent::findPath( manager.resolveGameObject( _nextLane ) );
+        const float32                              remaining  = laneLength - _distance;
+        const float32                              reach      = desiredSpeed * desiredSpeed / ( 2.0f * TrafficRules::kDeceleration ) + TrafficRules::kMinGap + _length * 0.5f;
+        const float32                              radius     = remaining < reach ? reach * 2.0f : reach;
+        small_vector<Component*, kInlineNearCount> listNear;
         SpatialLayerUtil::collectNear( manager, kTrafficLayer, pRoot->getWorldPosition(), radius, listNear );
         for ( const Component* pKey : listNear )
         {
@@ -263,7 +260,6 @@ namespace sw
             return;
         }
 
-        using Internal                     = TrafficVehicleComponentInternal;
         const GameObject*           pLane  = manager.resolveGameObject( _lane );
         const TrafficLaneComponent* pRule  = pLane != nullptr ? pLane->getComponent<TrafficLaneComponent>() : nullptr;
         const SplinePath*           pPath  = TrafficLaneComponent::findPath( pLane );
@@ -304,21 +300,21 @@ namespace sw
             const KinematicVehicleMotor& motor = pVehicle->getMotor();
             _distance                          = pPath->findClosest( motor.getPosition() )._distance;
             _speed                             = MathUtil::max( motor.getForwardSpeed(), 0.0f );
-            const float32 aimDistance          = _distance + Internal::kLookAheadBase + Internal::kLookAheadPerSpeed * _speed;
+            const float32 aimDistance          = _distance + kLookAheadBase + kLookAheadPerSpeed * _speed;
             // 정지선에 설 차는 다음 차로를 겨누지 않는다 — 겨누면 서기 전에 교차로 쪽으로 꺾여 선을 넘는다
             const SplinePath* pNextPath = aimDistance > length && bStop == false ? TrafficLaneComponent::findPath( manager.resolveGameObject( _nextLane ) ) : nullptr;
             const float3      aim       = pNextPath != nullptr ? pNextPath->sampleAtDistance( aimDistance - length )._position : pPath->sampleAtDistance( aimDistance )._position;
 
             KinematicVehicleInput input{};
-            input._steer         = KinematicVehicleMotor::computeSteerToward( motor.getPosition(), motor.getYaw(), aim, Internal::kSteerGain );
-            input._throttle      = MathUtil::clamp( ( target - _speed ) * Internal::kThrottleGain, -1.0f, 1.0f );
-            const bool bStanding = _speed < Internal::kStandingSpeed;
-            if ( bStanding && target < Internal::kStandingSpeed )
+            input._steer         = KinematicVehicleMotor::computeSteerToward( motor.getPosition(), motor.getYaw(), aim, kSteerGain );
+            input._throttle      = MathUtil::clamp( ( target - _speed ) * kThrottleGain, -1.0f, 1.0f );
+            const bool bStanding = _speed < kStandingSpeed;
+            if ( bStanding && target < kStandingSpeed )
                 input._throttle = 0.0f;
             pVehicle->setAutoInput( input );
         }
 
-        const bool bLaneDone = _distance >= length - Internal::kLaneEndSlack;
+        const bool bLaneDone = _distance >= length - kLaneEndSlack;
         if ( bLaneDone && bEnd == false )
         {
             _lane     = _nextLane;

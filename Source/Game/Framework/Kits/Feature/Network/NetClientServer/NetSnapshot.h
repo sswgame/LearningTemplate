@@ -22,15 +22,20 @@ namespace sw
 {
     class ValidationContext;
 
-    /** @brief 스냅샷 · 입력 선 형식의 상한입니다. 본문 형식(`PROPERTY( MaxCount )`)과 메시지 표가 함께 쓴다. */
-    struct NetSnapshotLimit
+    /** @brief 통째로 실은 복제 객체 하나입니다. */
+    REFLECT()
+    struct NetSnapshotObjectBody
     {
+        REFLECT_BODY();
+
         static constexpr int32 kMaxNetObjectBytes = 255; ///< 복제 객체 하나의 상태 바이트 상한
-        static constexpr int32 kDeltaChunkBytes   = 4;   ///< 칸 델타의 조각 크기
-        static constexpr int32 kMaxChunkCount     = ( kMaxNetObjectBytes + kDeltaChunkBytes - 1 ) / kDeltaChunkBytes;
-        static constexpr int32 kMaxListedObjects  = 512; ///< 목록 하나(사라짐 · 통째 · 조각)의 항목 상한. 메시지 하나(1024 B)에 드는 수보다 크게 잡아 바이트 예산이 먼저 막는다
-        static constexpr int32 kMaxInputBytes     = 255; ///< 틱 하나의 입력 상한
-        static constexpr int32 kMaxInputCount     = 32;  ///< 입력 메시지 하나의 입력 수 상한
+
+        PROPERTY()
+        uint32 _netObjectID{ 0 };
+        PROPERTY()
+        uint32 _typeID{ 0 }; ///< 받는 쪽은 `NetSnapshot::readDelta` 의 모음으로만 `NetObjectTypeID` 로 되돌린다
+        PROPERTY( MaxCount = NetSnapshotObjectBody::kMaxNetObjectBytes, Min = 0, Max = 255 )
+        vector<uint8> _state{};
     };
 
     /**
@@ -43,7 +48,7 @@ namespace sw
     struct NetOwnerState
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = NetSnapshotLimit::kMaxNetObjectBytes, Min = 0, Max = 255 )
+        PROPERTY( MaxCount = NetSnapshotObjectBody::kMaxNetObjectBytes, Min = 0, Max = 255 )
         vector<uint8> _buffer{};
         PROPERTY()
         uint32 _inputTick{ 0 }; ///< 서버가 이 상태를 만들 때 쓴 마지막 입력 틱
@@ -51,29 +56,20 @@ namespace sw
         bool _bPresent{ false }; ///< 서버가 이 클라이언트의 상태를 아직 정하지 않았으면 false 이다
     };
 
-    /** @brief 통째로 실은 복제 객체 하나입니다. */
-    REFLECT()
-    struct NetSnapshotObjectBody
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        uint32 _netObjectID{ 0 };
-        PROPERTY()
-        uint32 _typeID{ 0 }; ///< 받는 쪽은 `NetSnapshot::readDelta` 의 모음으로만 `NetObjectTypeID` 로 되돌린다
-        PROPERTY( MaxCount = NetSnapshotLimit::kMaxNetObjectBytes, Min = 0, Max = 255 )
-        vector<uint8> _state{};
-    };
-
     /** @brief 기준에서 바뀐 조각만 실은 복제 객체 하나입니다. 비트 수(조각 수)와 바이트 수는 받는 쪽 기준의 크기와 맞아야 한다. */
     REFLECT()
     struct NetSnapshotChunkBody
     {
         REFLECT_BODY();
+
+        static constexpr int32 kDeltaChunkBytes = 4; ///< 칸 델타의 조각 크기
+        static constexpr int32 kMaxChunkCount   = ( NetSnapshotObjectBody::kMaxNetObjectBytes + kDeltaChunkBytes - 1 ) / kDeltaChunkBytes;
+
         PROPERTY()
         uint32 _netObjectID{ 0 };
-        PROPERTY( MaxCount = NetSnapshotLimit::kMaxChunkCount )
+        PROPERTY( MaxCount = NetSnapshotChunkBody::kMaxChunkCount )
         DynamicBitset _changedChunk{}; ///< 조각마다 바뀌었는지
-        PROPERTY( MaxCount = NetSnapshotLimit::kMaxNetObjectBytes, Min = 0, Max = 255 )
+        PROPERTY( MaxCount = NetSnapshotObjectBody::kMaxNetObjectBytes, Min = 0, Max = 255 )
         vector<uint8> _bytes{}; ///< 바뀐 조각을 앞에서부터 이은 것
     };
 
@@ -82,6 +78,9 @@ namespace sw
     struct NetSnapshotBody
     {
         REFLECT_BODY();
+
+        static constexpr int32 kMaxListedObjects = 512; ///< 목록 하나(사라짐 · 통째 · 조각)의 항목 상한. 메시지 하나(1024 B)에 드는 수보다 크게 잡아 바이트 예산이 먼저 막는다
+
         PROPERTY()
         uint32 _tick{ 0 };
         PROPERTY()
@@ -99,11 +98,11 @@ namespace sw
         uint32 _firstMissingInputTick{ 0 };
         PROPERTY()
         NetOwnerState _ownerState{};
-        PROPERTY( MaxCount = NetSnapshotLimit::kMaxListedObjects )
+        PROPERTY( MaxCount = NetSnapshotBody::kMaxListedObjects )
         vector<uint32> _listRemoved{};
-        PROPERTY( MaxCount = NetSnapshotLimit::kMaxListedObjects )
+        PROPERTY( MaxCount = NetSnapshotBody::kMaxListedObjects )
         vector<NetSnapshotObjectBody> _listFull{};
-        PROPERTY( MaxCount = NetSnapshotLimit::kMaxListedObjects )
+        PROPERTY( MaxCount = NetSnapshotBody::kMaxListedObjects )
         vector<NetSnapshotChunkBody> _listChunk{};
     };
 
@@ -112,7 +111,10 @@ namespace sw
     struct NetInputItemBody
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = NetSnapshotLimit::kMaxInputBytes, Min = 0, Max = 255 )
+
+        static constexpr int32 kMaxInputBytes = 255; ///< 틱 하나의 입력 상한
+
+        PROPERTY( MaxCount = NetInputItemBody::kMaxInputBytes, Min = 0, Max = 255 )
         vector<uint8> _bytes{};
     };
 
@@ -121,9 +123,12 @@ namespace sw
     struct SW_KIT_API NetInputBody
     {
         REFLECT_BODY();
+
+        static constexpr int32 kMaxInputCount = 32; ///< 입력 메시지 하나의 입력 수 상한
+
         PROPERTY()
         uint32 _firstTick{ 0 };
-        PROPERTY( MaxCount = NetSnapshotLimit::kMaxInputCount )
+        PROPERTY( MaxCount = NetInputBody::kMaxInputCount )
         vector<NetInputItemBody> _listInput{};
 
         /** @brief @p window 의 확인되지 않은 입력을 오래된 것부터 메시지 상한 안에서 담습니다. 못 실은 새 입력은 확인이 올라간 뒤 다음 메시지가 싣는다. */
@@ -154,8 +159,8 @@ namespace sw
                                            // 비신뢰 — 입력 창을 겹쳐 보내고 서버가 틱 번호로 거르므로 순서 보장이 필요 없다(언리얼 이동 RPC 와 같다).
                                            NetLimitedMessageDesc<NetMessageBodyDesc<struct NetClientServerInputMessage, 2, NetMessageDirection::ToServer, NetChannelType::Unreliable, NetInputBody>, NetRequestLimit::kPerTick>>;
 
-        static constexpr int32 kMaxInputBytes      = NetSnapshotLimit::kMaxInputBytes; ///< 틱 하나의 입력 상한. 클라이언트는 넘는 입력을 보내지 않고, 서버는 넘는 길이를 손상된 메시지로 본다
-        static constexpr int32 kMaxInputCount      = NetSnapshotLimit::kMaxInputCount; ///< 입력 메시지 하나에 싣는 입력 수의 상한이자, 클라이언트가 확인을 기다리며 보관하는 입력 수의 상한이다. 두 쪽이 같은 값을 쓴다
+        static constexpr int32 kMaxInputBytes      = NetInputItemBody::kMaxInputBytes; ///< 틱 하나의 입력 상한. 클라이언트는 넘는 입력을 보내지 않고, 서버는 넘는 길이를 손상된 메시지로 본다
+        static constexpr int32 kMaxInputCount      = NetInputBody::kMaxInputCount;     ///< 입력 메시지 하나에 싣는 입력 수의 상한이자, 클라이언트가 확인을 기다리며 보관하는 입력 수의 상한이다. 두 쪽이 같은 값을 쓴다
         static constexpr int32 kMaxClaimsPerIntent = 8;                                ///< 의도 입력 하나(`ReplicationClient::sendIntent`)에 싣는 맞음 주장의 상한. 의도 + 주장이 `kMaxInputBytes` 안에 든다
         /**
          * @brief 입력 한 틱의 크기 규칙입니다(보내는 창과 받는 버퍼가 함께 쓴다).
@@ -239,9 +244,9 @@ namespace sw
     {
         REFLECT_BODY( DevReflect );
         /** @brief 복제 객체 하나의 상태 바이트 상한입니다. 넘는 복제 객체는 싣지 않으며, 복원한 스냅샷에도 넣지 않으므로 서버와 클라이언트의 기준이 같습니다. */
-        static constexpr int32 kMaxNetObjectBytes = NetSnapshotLimit::kMaxNetObjectBytes;
+        static constexpr int32 kMaxNetObjectBytes = NetSnapshotObjectBody::kMaxNetObjectBytes;
         /** @brief 칸 델타의 조각 크기입니다. 조각마다 마스크 1 비트라 작을수록 덜 싣고 마스크가 는다 — 대개의 칸(실수 · 정수 하나)이 4 바이트다. */
-        static constexpr size_t kDeltaChunkBytes = static_cast<size_t>( NetSnapshotLimit::kDeltaChunkBytes );
+        static constexpr size_t kDeltaChunkBytes = static_cast<size_t>( NetSnapshotChunkBody::kDeltaChunkBytes );
         /** @brief `writeDelta` 의 복제 객체별 결과입니다. `outListCurrent` 에 들어가는 값입니다. */
         static constexpr uint8 kNetObjectNotSent        = 0; ///< 예산에 들어가지 못했다. 받는 쪽은 기준 값을 그대로 쓴다
         static constexpr uint8 kNetObjectAlreadyCurrent = 1; ///< 받는 쪽 기준이 이미 지금 상태이다(확인된 것)

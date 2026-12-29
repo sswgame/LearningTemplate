@@ -16,13 +16,10 @@ namespace sw
 {
     namespace
     {
-        struct AsymmetricHorrorGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "AHGM" };
-            static constexpr int32           kPlayer    = 0;  ///< 늘 사람이 잡는 생존자(카메라 · 감시 값의 주인)
-            static constexpr int32           kCompanion = 1;  ///< 감시 값이 동료로 읽는 생존자
-            static constexpr int32           kKiller    = -1; ///< 개발 명령이 살인마를 가리키는 번호(판의 이벤트와 같다)
-        };
+        constexpr StateFormatDesc kAsymmetricHorrorGameModeStateFormat{ "AHGM" };
+        constexpr int32           kAsymmetricHorrorGameModePlayer = 0;  ///< 늘 사람이 잡는 생존자(카메라 · 감시 값의 주인)
+        constexpr int32           kCompanion                      = 1;  ///< 감시 값이 동료로 읽는 생존자
+        constexpr int32           kKiller                         = -1; ///< 개발 명령이 살인마를 가리키는 번호(판의 이벤트와 같다)
     } // namespace
 
     AsymmetricHorrorGameModeComponent::AsymmetricHorrorGameModeComponent( GameObject& owner )
@@ -90,7 +87,7 @@ namespace sw
         const bool bKnown = VectorUtil::isValidIndex( _listCommand, survivor );
         if ( isAcceptingInput() == false || bKnown == false )
             return false;
-        if ( survivor != AsymmetricHorrorGameModeComponentInternal::kPlayer && command.isIdle() == false )
+        if ( survivor != kAsymmetricHorrorGameModePlayer && command.isIdle() == false )
             SeatMaskUtil::claim( _humanMask, survivor );
         AsymmetricHorrorCommand& pending = _listCommand[static_cast<size_t>( survivor )];
         pending._move                    = command._move;
@@ -102,7 +99,7 @@ namespace sw
 
     void AsymmetricHorrorGameModeComponent::releaseSurvivor( int32 survivor )
     {
-        if ( survivor == AsymmetricHorrorGameModeComponentInternal::kPlayer || VectorUtil::isValidIndex( _listCommand, survivor ) == false )
+        if ( survivor == kAsymmetricHorrorGameModePlayer || VectorUtil::isValidIndex( _listCommand, survivor ) == false )
             return;
         SeatMaskUtil::release( _humanMask, survivor );
         _listCommand[static_cast<size_t>( survivor )] = AsymmetricHorrorCommand{};
@@ -112,7 +109,7 @@ namespace sw
     {
         if ( isAutoPlayOn() )
             return false;
-        return survivor == AsymmetricHorrorGameModeComponentInternal::kPlayer || SeatMaskUtil::has( _humanMask, survivor );
+        return survivor == kAsymmetricHorrorGameModePlayer || SeatMaskUtil::has( _humanMask, survivor );
     }
 
     void AsymmetricHorrorGameModeComponent::interact( int32 survivor )
@@ -208,10 +205,9 @@ namespace sw
         match.pollEvents( _listEvent );
         for ( const AsymmetricHorrorEvent& event : _listEvent )
         {
-            using Internal               = AsymmetricHorrorGameModeComponentInternal;
             const bool           bResult = event._type == AsymmetricHorrorEvent::Type::SkillCheckResult;
             const bool           bCheck  = event._type == AsymmetricHorrorEvent::Type::SkillCheckStarted || bResult;
-            const bool           bOthers = bCheck && event._subject != Internal::kPlayer; // 남의 스킬 체크는 알리지 않는다
+            const bool           bOthers = bCheck && event._subject != kAsymmetricHorrorGameModePlayer; // 남의 스킬 체크는 알리지 않는다
             const hashed_string* pSound  = bOthers ? nullptr : &_arrEventSound[event._type];
             if ( bResult && bOthers == false )
                 pSound = event._value > 0.0f ? &_checkPassedSound : &_checkFailedSound;
@@ -242,7 +238,7 @@ namespace sw
 
     bool AsymmetricHorrorGameModeComponent::tryGetCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
-        const AsymmetricHorrorSurvivor* pPlayer = _match.has_value() ? _match->findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer ) : nullptr; // 카메라는 판을 열기 전에도 묻는다
+        const AsymmetricHorrorSurvivor* pPlayer = _match.has_value() ? _match->findSurvivor( kAsymmetricHorrorGameModePlayer ) : nullptr; // 카메라는 판을 열기 전에도 묻는다
         return tryMakeCameraFocus( toAbsolute( pPlayer != nullptr ? pPlayer->_position : float3{} )._value, outFocusObject, outFocusPosition );
     }
 
@@ -270,25 +266,25 @@ namespace sw
 
     optional<SurvivorState> AsymmetricHorrorGameModeComponent::findPlayerState() const
     {
-        const AsymmetricHorrorSurvivor* const pPlayer = findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer );
+        const AsymmetricHorrorSurvivor* const pPlayer = findSurvivor( kAsymmetricHorrorGameModePlayer );
         return pPlayer != nullptr ? optional<SurvivorState>{ pPlayer->_state } : nullopt;
     }
 
     optional<SurvivorState> AsymmetricHorrorGameModeComponent::findCompanionState() const
     {
-        const AsymmetricHorrorSurvivor* const pCompanion = findSurvivor( AsymmetricHorrorGameModeComponentInternal::kCompanion );
+        const AsymmetricHorrorSurvivor* const pCompanion = findSurvivor( kCompanion );
         return pCompanion != nullptr ? optional<SurvivorState>{ pCompanion->_state } : nullopt;
     }
 
     optional<int32> AsymmetricHorrorGameModeComponent::findPlayerHookStage() const
     {
-        const AsymmetricHorrorSurvivor* const pPlayer = findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer );
+        const AsymmetricHorrorSurvivor* const pPlayer = findSurvivor( kAsymmetricHorrorGameModePlayer );
         return pPlayer != nullptr ? optional<int32>{ pPlayer->_hookStage } : nullopt;
     }
 
     optional<float32> AsymmetricHorrorGameModeComponent::findPlayerScore() const
     {
-        const AsymmetricHorrorSurvivor* const pPlayer = findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer );
+        const AsymmetricHorrorSurvivor* const pPlayer = findSurvivor( kAsymmetricHorrorGameModePlayer );
         if ( pPlayer == nullptr )
             return nullopt;
         float32 total = 0.0f;
@@ -301,7 +297,7 @@ namespace sw
 
     optional<float32> AsymmetricHorrorGameModeComponent::findSkillCheckLeft() const
     {
-        constexpr int32                  kPlayer   = AsymmetricHorrorGameModeComponentInternal::kPlayer;
+        constexpr int32                  kPlayer   = kAsymmetricHorrorGameModePlayer;
         const InteractionProgress* const pProgress = _match.has_value() ? _match->findActivityProgress( kPlayer ) : nullptr;
         const bool                       bOpen     = pProgress != nullptr && pProgress->hasPendingSkillCheck() && pProgress->getSkillCheckParticipant() == static_cast<uint32>( kPlayer );
         return bOpen ? optional<float32>{ pProgress->getSkillCheckTargetTime() - pProgress->getTime() } : nullopt;
@@ -354,32 +350,30 @@ namespace sw
 
     bool AsymmetricHorrorGameModeComponent::place( int32 subject, float32 x, float32 z )
     {
-        using Internal = AsymmetricHorrorGameModeComponentInternal;
         if ( _match.has_value() == false )
             return false;
         const float3 position{ x, 0.0f, z };
-        if ( subject != Internal::kKiller )
+        if ( subject != kKiller )
             return _match->placeSurvivor( subject, position );
-        _match->placeKiller( position, _match->findSurvivor( Internal::kPlayer )->_position ); // 무대에는 생존자가 하나는 있다(`populate`)
+        _match->placeKiller( position, _match->findSurvivor( kAsymmetricHorrorGameModePlayer )->_position ); // 무대에는 생존자가 하나는 있다(`populate`)
         return true;
     }
 
     float32 AsymmetricHorrorGameModeComponent::getPlayerX() const
     {
-        const AsymmetricHorrorSurvivor* pPlayer = requireMatch().findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer );
+        const AsymmetricHorrorSurvivor* pPlayer = requireMatch().findSurvivor( kAsymmetricHorrorGameModePlayer );
         return pPlayer != nullptr ? pPlayer->_position._x : 0.0f;
     }
 
     SurvivorActivity AsymmetricHorrorGameModeComponent::getPlayerActivity() const
     {
-        const AsymmetricHorrorSurvivor* pPlayer = requireMatch().findSurvivor( AsymmetricHorrorGameModeComponentInternal::kPlayer );
+        const AsymmetricHorrorSurvivor* pPlayer = requireMatch().findSurvivor( kAsymmetricHorrorGameModePlayer );
         return pPlayer != nullptr ? pPlayer->_activity : SurvivorActivity::None;
     }
 
     void AsymmetricHorrorGameModeComponent::serializeGameState( StateIO& io )
     {
-        using Internal = AsymmetricHorrorGameModeComponentInternal;
-        io.header( Internal::kStateFormat );
+        io.header( kAsymmetricHorrorGameModeStateFormat );
         if ( io.isOk() == false )
             return;
         // 판은 같은 카탈로그 · 설정으로 새로 연 뒤에 읽는다(키트 계약). 무대와 생존자는 바이트가 정한다.

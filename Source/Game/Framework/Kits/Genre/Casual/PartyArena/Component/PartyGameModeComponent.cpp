@@ -21,10 +21,7 @@ namespace sw
 {
     namespace
     {
-        struct PartyGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "PTGM" };
-        };
+        constexpr StateFormatDesc kPartyGameModeStateFormat{ "PTGM" };
     } // namespace
 
     PartyGameModeComponent::PartyGameModeComponent( GameObject& owner )
@@ -291,7 +288,7 @@ namespace sw
 
     void PartyGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( PartyGameModeComponentInternal::kStateFormat );
+        io.header( kPartyGameModeStateFormat );
         if ( io.isOk() == false )
             return;
         // 열린 판(`_series`)만 쓰고 읽는다. 열리지 않은 판은 시리즈도 카탈로그도 없어 어느 쪽이든 거절이다.

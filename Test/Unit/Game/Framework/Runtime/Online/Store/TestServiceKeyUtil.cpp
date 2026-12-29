@@ -46,82 +46,37 @@ SW_TEST_CASE( ServiceKeyUtilTest, HexKeysAreFixedWidthLowercaseAndOrdered )
 
 namespace
 {
-    struct TestPairKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%x/%x";
-    };
-    struct TestMixedKeyLayout
-    {
-        static constexpr const utf8* kLayout = "lb/%s/%t.%x/end";
-    };
+    constexpr utf8 kTestPairKeyLayout[] = "%x/%x";
+    constexpr utf8 kTestMixedKeyLayout[] = "lb/%s/%t.%x/end";
     /** @brief 채팅 기록 키(`chat_history`)와 같은 모양이다. */
-    struct TestHistoryKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%s/%t.%x.%x";
-    };
+    constexpr utf8 kTestHistoryKeyLayout[] = "%s/%t.%x.%x";
     /** @brief 길드 꺼내기 허용 키(`social_guild_storage_grant`)와 같은 모양이다. */
-    struct TestGrantKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%x/%x/%x/%s";
-    };
+    constexpr utf8 kTestGrantKeyLayout[] = "%x/%x/%x/%s";
     /** @brief 순위표 정산 작업 id 와 같은 모양이다. */
-    struct TestJobKeyLayout
-    {
-        static constexpr const utf8* kLayout = "lb.settle.%s.%h";
-    };
+    constexpr utf8 kTestJobKeyLayout[] = "lb.settle.%s.%h";
 
     /** @brief 원장 잔액 키(`ledger_balance`)와 같은 모양이다. 두 칸 모두 바깥에서 온 글이다. */
-    struct TestTwoTextKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%s/%s";
-    };
+    constexpr utf8 kTestTwoTextKeyLayout[] = "%s/%s";
     /** @brief 감사 줄 키(`service_audit`)와 같은 모양이다. */
-    struct TestPathKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%p/%t/%x";
-    };
+    constexpr utf8 kTestPathKeyLayout[] = "%p/%t/%x";
 
     // 아래 모양 글은 각 표의 kLayout 을 그대로 옮긴 것이다(친구 줄 · 막음 역색인, 통계 · 업적 · 계정 연동, 업적 보상 멱등 키, TTL 색인, 우편, 버스 채널, 관계 개수, 푸시 기기).
-    struct TestAccountPairKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%x/%x";
-    };
-    struct TestAccountNameKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%x/%s";
-    };
-    struct TestAchievementMailKeyLayout
-    {
-        static constexpr const utf8* kLayout = "ach.%x.%s";
-    };
-    struct TestTTLIndexKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%t/%s";
-    };
-    struct TestMailItemKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%x/%t.%x";
-    };
-    struct TestBusChannelShape
-    {
-        static constexpr const utf8* kLayout = "bus:%s";
-    };
-    struct TestCountKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%x";
-    };
-    struct TestDeviceKeyLayout
-    {
-        static constexpr const utf8* kLayout = "%x/%s.%x";
-    };
+    constexpr utf8 kTestAccountPairKeyLayout[] = "%x/%x";
+    constexpr utf8 kTestAccountNameKeyLayout[] = "%x/%s";
+    constexpr utf8 kTestAchievementMailKeyLayout[] = "ach.%x.%s";
+    constexpr utf8 kTestTTLIndexKeyLayout[] = "%t/%s";
+    constexpr utf8 kTestMailItemKeyLayout[] = "%x/%t.%x";
+    constexpr utf8 kTestBusChannelLayout[] = "bus:%s";
+    constexpr utf8 kTestCountKeyLayout[] = "%x";
+    constexpr utf8 kTestDeviceKeyLayout[] = "%x/%s.%x";
 } // namespace
 
 /** @brief [ServiceKeyUtilTest] 강형 키는 모양 글대로 칸을 붙이고(접두 · 구분 · 꼬리 글자 그대로), 시각의 음수는 0 이다 */
 SW_TEST_CASE( ServiceKeyUtilTest, ServiceKeyFollowsTheLayoutOfItsTable )
 {
     // 틀리면: 칸 사이 글자를 빼먹으면 "/" · "." 단언이, 꼬리 글자를 붙이지 않으면 "/end" 단언이, 음수 시각을 그대로 바꾸면 "ffff…" 가 되어 0 단언이 진다.
-    using MixedKey = ServiceKey<TestMixedKeyLayout>;
-    SW_EXPECT_EQUAL( string_view( "000000000000002a/00000000000000ff" ), ServiceKey<TestPairKeyLayout>( uint64( 0x2a ), uint64( 0xff ) ).view() );
+    using MixedKey = ServiceKey<kTestMixedKeyLayout>;
+    SW_EXPECT_EQUAL( string_view( "000000000000002a/00000000000000ff" ), ServiceKey<kTestPairKeyLayout>( uint64( 0x2a ), uint64( 0xff ) ).view() );
     const optional<MixedKey> mixed    = MixedKey::tryMake( string_view( "board" ), UnixMilliseconds{ 16 }, uint64( 3 ) );
     const optional<MixedKey> negative = MixedKey::tryMake( string_view( "b" ), UnixMilliseconds{ -5 }, uint64( 1 ) );
     SW_REQUIRE_TRUE( mixed.has_value() && negative.has_value() );
@@ -147,7 +102,7 @@ SW_TEST_CASE( ServiceKeyUtilTest, ServiceKeyFollowsTheLayoutOfItsTable )
 SW_TEST_CASE( ServiceKeyUtilTest, BoundedTextRefusesItsSeparatorAndPathPartsCountFromTheEnd )
 {
     // 틀리면: 만들기가 구분 글자를 보지 않으면 `a/b` 가 `a` 의 열거 접두 `a/` 에 걸려 없음 단언이, 경로 칸을 앞에서 끊으면 `liveops/spring.sale` 단언이 진다.
-    using TwoTextKey = ServiceKey<TestTwoTextKeyLayout>;
+    using TwoTextKey = ServiceKey<kTestTwoTextKeyLayout>;
     SW_EXPECT_FALSE( TwoTextKey::tryMake( string_view( "a/b" ), string_view( "c" ) ).has_value() );
     SW_EXPECT_FALSE( TwoTextKey::tryMakePrefix( string_view( "a/b" ) ).has_value() );
     const optional<string> ownerPrefix = TwoTextKey::tryMakePrefix( string_view( "a" ) );
@@ -161,7 +116,7 @@ SW_TEST_CASE( ServiceKeyUtilTest, BoundedTextRefusesItsSeparatorAndPathPartsCoun
     SW_EXPECT_EQUAL( string_view( "a" ), owner );
     SW_EXPECT_EQUAL( string_view( "b/c" ), rest );
 
-    using PathKey = ServiceKey<TestPathKeyLayout>;
+    using PathKey = ServiceKey<kTestPathKeyLayout>;
     const PathKey path( string_view( "liveops/spring.sale" ), UnixMilliseconds{ 16 }, uint64( 3 ) );
     SW_EXPECT_EQUAL( string_view( "liveops/spring.sale/0000000000000010/0000000000000003" ), path.view() );
     string_view      subject;
@@ -180,7 +135,7 @@ SW_TEST_CASE( ServiceKeyUtilTest, ServiceKeyParsesOnlyItsLayout )
 {
     // 틀리면: 길이를 보지 않으면 짧은 키 단언이(범위 밖 읽기), 구분 글자를 보지 않으면 "." 단언이, 끝을 보지 않으면 꼬리 글자 단언이,
     //         좁은 형식의 범위를 보지 않으면 uint32 단언이, 글 칸 검사를 빼면 tryMake 단언이 진다.
-    using PairKey = ServiceKey<TestPairKeyLayout>;
+    using PairKey = ServiceKey<kTestPairKeyLayout>;
     uint64 first  = 0;
     uint64 second = 0;
     SW_REQUIRE_TRUE( PairKey::tryParse( PairKey( uint64( 7 ), uint64( 9 ) ).view(), first, second ) );
@@ -198,7 +153,7 @@ SW_TEST_CASE( ServiceKeyUtilTest, ServiceKeyParsesOnlyItsLayout )
     uint32 narrow = 0;
     SW_EXPECT_FALSE( PairKey::tryParse( "0000000100000000/0000000000000009", narrow, second ) );
 
-    using JobKey = ServiceKey<TestJobKeyLayout>;
+    using JobKey = ServiceKey<kTestJobKeyLayout>;
     string_view board;
     uint32      season = 0;
     SW_EXPECT_FALSE( JobKey::tryParse( "lb.settle.a.b.00000001", board, season ) ); // 보드 칸은 첫 '.' 까지라 꼬리가 모양과 다르다
@@ -209,9 +164,9 @@ SW_TEST_CASE( ServiceKeyUtilTest, ServiceKeyParsesOnlyItsLayout )
     SW_REQUIRE_TRUE( made.has_value() );
     SW_EXPECT_EQUAL( string_view( "lb.settle.a_b.0000002a" ), made->view() );
 
-    SW_EXPECT_EQUAL( string( "000000000000000a/" ), ServiceKey<TestGrantKeyLayout>::makePrefix( uint64( 10 ) ) );
-    SW_EXPECT_EQUAL( string( "lb/" ), ServiceKey<TestMixedKeyLayout>::makePrefix() );
-    const optional<string> historyPrefix = ServiceKey<TestHistoryKeyLayout>::tryMakePrefix( string_view( "world.kr" ) );
+    SW_EXPECT_EQUAL( string( "000000000000000a/" ), ServiceKey<kTestGrantKeyLayout>::makePrefix( uint64( 10 ) ) );
+    SW_EXPECT_EQUAL( string( "lb/" ), ServiceKey<kTestMixedKeyLayout>::makePrefix() );
+    const optional<string> historyPrefix = ServiceKey<kTestHistoryKeyLayout>::tryMakePrefix( string_view( "world.kr" ) );
     SW_REQUIRE_TRUE( historyPrefix.has_value() );
     SW_EXPECT_EQUAL( string( "world.kr/" ), *historyPrefix );
 }
@@ -225,11 +180,11 @@ SW_TEST_CASE( ServiceKeyUtilTest, StoredKeySamplesRoundTripByteForByte )
     UnixMilliseconds  sent{};
     uint64            server   = 0;
     uint32            sequence = 0;
-    SW_REQUIRE_TRUE( ServiceKey<TestHistoryKeyLayout>::tryParse( history, channel, sent, server, sequence ) );
+    SW_REQUIRE_TRUE( ServiceKey<kTestHistoryKeyLayout>::tryParse( history, channel, sent, server, sequence ) );
     SW_EXPECT_EQUAL( string_view( "world.kr_1" ), channel );
     SW_EXPECT_EQUAL( int64( 0x18c2b3a4f00 ), sent.count() );
     SW_EXPECT_EQUAL( uint32( 7 ), sequence );
-    const optional<ServiceKey<TestHistoryKeyLayout>> historyMade = ServiceKey<TestHistoryKeyLayout>::tryMake( channel, sent, server, sequence );
+    const optional<ServiceKey<kTestHistoryKeyLayout>> historyMade = ServiceKey<kTestHistoryKeyLayout>::tryMake( channel, sent, server, sequence );
     SW_REQUIRE_TRUE( historyMade.has_value() );
     SW_EXPECT_EQUAL( history, historyMade->view() );
 
@@ -238,18 +193,18 @@ SW_TEST_CASE( ServiceKeyUtilTest, StoredKeySamplesRoundTripByteForByte )
     uint64            depositor = 0;
     uint64            grantee   = 0;
     string_view       asset;
-    SW_REQUIRE_TRUE( ServiceKey<TestGrantKeyLayout>::tryParse( grant, guild, depositor, grantee, asset ) );
+    SW_REQUIRE_TRUE( ServiceKey<kTestGrantKeyLayout>::tryParse( grant, guild, depositor, grantee, asset ) );
     SW_EXPECT_EQUAL( uint64( 12 ), grantee );
     SW_EXPECT_EQUAL( string_view( "gold.coin" ), asset );
-    SW_EXPECT_EQUAL( grant, ServiceKey<TestGrantKeyLayout>( guild, depositor, grantee, asset ).view() );
+    SW_EXPECT_EQUAL( grant, ServiceKey<kTestGrantKeyLayout>( guild, depositor, grantee, asset ).view() );
 
     const string_view job = "lb.settle.season.00000001";
     string_view       board;
     uint32            season = 0;
-    SW_REQUIRE_TRUE( ServiceKey<TestJobKeyLayout>::tryParse( job, board, season ) );
+    SW_REQUIRE_TRUE( ServiceKey<kTestJobKeyLayout>::tryParse( job, board, season ) );
     SW_EXPECT_EQUAL( string_view( "season" ), board );
     SW_EXPECT_EQUAL( uint32( 1 ), season );
-    const optional<ServiceKey<TestJobKeyLayout>> jobMade = ServiceKey<TestJobKeyLayout>::tryMake( board, season );
+    const optional<ServiceKey<kTestJobKeyLayout>> jobMade = ServiceKey<kTestJobKeyLayout>::tryMake( board, season );
     SW_REQUIRE_TRUE( jobMade.has_value() );
     SW_EXPECT_EQUAL( job, jobMade->view() );
 }
@@ -261,55 +216,55 @@ SW_TEST_CASE( ServiceKeyUtilTest, HandSlicedKeySamplesRoundTripByteForByte )
     const string_view link  = "000000000000000b/000000000000000c";
     uint64            owner = 0;
     uint64            other = 0;
-    SW_REQUIRE_TRUE( ServiceKey<TestAccountPairKeyLayout>::tryParse( link, owner, other ) );
+    SW_REQUIRE_TRUE( ServiceKey<kTestAccountPairKeyLayout>::tryParse( link, owner, other ) );
     SW_EXPECT_EQUAL( uint64( 12 ), other );
-    SW_EXPECT_EQUAL( link, ServiceKey<TestAccountPairKeyLayout>( owner, other ).view() );
-    SW_EXPECT_EQUAL( string( "000000000000000b/" ), ServiceKey<TestAccountPairKeyLayout>::makePrefix( uint64( 11 ) ) );
+    SW_EXPECT_EQUAL( link, ServiceKey<kTestAccountPairKeyLayout>( owner, other ).view() );
+    SW_EXPECT_EQUAL( string( "000000000000000b/" ), ServiceKey<kTestAccountPairKeyLayout>::makePrefix( uint64( 11 ) ) );
 
     const string_view stat = "000000000000000b/kills.total/2";
     string_view       name;
-    SW_REQUIRE_TRUE( ServiceKey<TestAccountNameKeyLayout>::tryParse( stat, owner, name ) );
+    SW_REQUIRE_TRUE( ServiceKey<kTestAccountNameKeyLayout>::tryParse( stat, owner, name ) );
     SW_EXPECT_EQUAL( string_view( "kills.total/2" ), name ); // 끝 칸은 구분 글자를 담아도 키 끝까지다
-    SW_EXPECT_EQUAL( stat, ServiceKey<TestAccountNameKeyLayout>( owner, name ).view() );
+    SW_EXPECT_EQUAL( stat, ServiceKey<kTestAccountNameKeyLayout>( owner, name ).view() );
 
     const string_view mail = "ach.000000000000000b.first_win";
-    SW_REQUIRE_TRUE( ServiceKey<TestAchievementMailKeyLayout>::tryParse( mail, owner, name ) );
+    SW_REQUIRE_TRUE( ServiceKey<kTestAchievementMailKeyLayout>::tryParse( mail, owner, name ) );
     SW_EXPECT_EQUAL( string_view( "first_win" ), name );
-    SW_EXPECT_EQUAL( mail, ServiceKey<TestAchievementMailKeyLayout>( owner, name ).view() );
+    SW_EXPECT_EQUAL( mail, ServiceKey<kTestAchievementMailKeyLayout>( owner, name ).view() );
 
     const string_view ttl = "0000018c2b3a4f00/000000000000000b/0000018c2b3a4f00.00000000000000ff";
     UnixMilliseconds  time{};
     string_view       target;
-    SW_REQUIRE_TRUE( ServiceKey<TestTTLIndexKeyLayout>::tryParse( ttl, time, target ) );
+    SW_REQUIRE_TRUE( ServiceKey<kTestTTLIndexKeyLayout>::tryParse( ttl, time, target ) );
     SW_EXPECT_EQUAL( string_view( "000000000000000b/0000018c2b3a4f00.00000000000000ff" ), target );
-    SW_EXPECT_EQUAL( ttl, ServiceKey<TestTTLIndexKeyLayout>( time, target ).view() );
+    SW_EXPECT_EQUAL( ttl, ServiceKey<kTestTTLIndexKeyLayout>( time, target ).view() );
 
     uint64 recipient = 0;
     uint64 hash      = 0;
-    SW_REQUIRE_TRUE( ServiceKey<TestMailItemKeyLayout>::tryParse( target, recipient, time, hash ) );
+    SW_REQUIRE_TRUE( ServiceKey<kTestMailItemKeyLayout>::tryParse( target, recipient, time, hash ) );
     SW_EXPECT_EQUAL( uint64( 11 ), recipient );
     SW_EXPECT_EQUAL( int64( 0x18c2b3a4f00 ), time.count() );
-    SW_EXPECT_EQUAL( target, ServiceKey<TestMailItemKeyLayout>( recipient, time, hash ).view() );
+    SW_EXPECT_EQUAL( target, ServiceKey<kTestMailItemKeyLayout>( recipient, time, hash ).view() );
 
     const string_view channel = "bus:chat.server.1";
     string_view       topic;
-    SW_REQUIRE_TRUE( ServiceKey<TestBusChannelShape>::tryParse( channel, topic ) );
+    SW_REQUIRE_TRUE( ServiceKey<kTestBusChannelLayout>::tryParse( channel, topic ) );
     SW_EXPECT_EQUAL( string_view( "chat.server.1" ), topic );
-    SW_EXPECT_EQUAL( channel, ServiceKey<TestBusChannelShape>( topic ).view() );
+    SW_EXPECT_EQUAL( channel, ServiceKey<kTestBusChannelLayout>( topic ).view() );
 
     // 손 조립하던 계정 접두("%#/" + makeHex64)와 개수 키(makeHex64)도 모양에서 나온 글이 같은 바이트다
     const string_view count = "000000000000000b";
-    SW_REQUIRE_TRUE( ServiceKey<TestCountKeyLayout>::tryParse( count, owner ) );
-    SW_EXPECT_EQUAL( count, ServiceKey<TestCountKeyLayout>( owner ).view() );
-    SW_EXPECT_EQUAL( string( "000000000000000b/" ), ServiceKey<TestMailItemKeyLayout>::makePrefix( uint64( 11 ) ) );
+    SW_REQUIRE_TRUE( ServiceKey<kTestCountKeyLayout>::tryParse( count, owner ) );
+    SW_EXPECT_EQUAL( count, ServiceKey<kTestCountKeyLayout>( owner ).view() );
+    SW_EXPECT_EQUAL( string( "000000000000000b/" ), ServiceKey<kTestMailItemKeyLayout>::makePrefix( uint64( 11 ) ) );
     const string_view device = "000000000000000b/fcm.00000000000000ff";
     string_view       provider;
-    SW_REQUIRE_TRUE( ServiceKey<TestDeviceKeyLayout>::tryParse( device, owner, provider, hash ) );
+    SW_REQUIRE_TRUE( ServiceKey<kTestDeviceKeyLayout>::tryParse( device, owner, provider, hash ) );
     SW_EXPECT_EQUAL( string_view( "fcm" ), provider );
-    const optional<ServiceKey<TestDeviceKeyLayout>> deviceMade = ServiceKey<TestDeviceKeyLayout>::tryMake( owner, provider, hash );
+    const optional<ServiceKey<kTestDeviceKeyLayout>> deviceMade = ServiceKey<kTestDeviceKeyLayout>::tryMake( owner, provider, hash );
     SW_REQUIRE_TRUE( deviceMade.has_value() );
     SW_EXPECT_EQUAL( device, deviceMade->view() );
-    SW_EXPECT_EQUAL( string( "000000000000000b/" ), ServiceKey<TestDeviceKeyLayout>::makePrefix( uint64( 11 ) ) );
+    SW_EXPECT_EQUAL( string( "000000000000000b/" ), ServiceKey<kTestDeviceKeyLayout>::makePrefix( uint64( 11 ) ) );
 }
 
 /** @brief [ServiceKeyUtilTest] 토큰 글은 소문자 · 숫자 · 넘긴 부호만 받고, 빈 글 · 상한 넘김 · 그 밖의 바이트(대문자 · 공백 · 널 · 비 ASCII · 넘기지 않은 부호)는 거절한다 */

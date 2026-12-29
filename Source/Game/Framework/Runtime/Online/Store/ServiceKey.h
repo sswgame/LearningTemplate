@@ -1,6 +1,6 @@
 /**
  * @file ServiceKey.h
- * @brief 표마다 모양이 정해진 서비스 저장소 키(`ServiceKey<TShape>`)입니다.
+ * @brief 표마다 모양이 정해진 서비스 저장소 키(`ServiceKey<kLayout>`)입니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -327,7 +327,7 @@ namespace sw
 
     /**
      * @class ServiceKey
-     * @brief 표 하나의 저장소 키입니다. 접두 · 칸 · 구분 글자는 @p TShape 의 `kLayout` 한 줄로 정하고, 만들기 · 읽기 · 열거 접두가 모두 그 한 줄을 쓴다.
+     * @brief 표 하나의 저장소 키입니다. 접두 · 칸 · 구분 글자는 모양 글 @p kLayout 한 줄로 정하고, 만들기 · 읽기 · 열거 접두가 모두 그 한 줄을 쓴다.
      * @details `kLayout` 의 "%x" 는 부호 없는 정수(16진 16자), "%h" 는 32 비트 이하 부호 없는 정수(16진 8자), "%t" 는 유닉스 시각(음수는 0), "%s" 는 글이고 나머지 글자는 그대로 붙는다.
      *          인자 수 · 종류가 모양과 다르면 컴파일되지 않고, 표마다 형식이 달라 다른 표의 키를 섞어 넘기지 못한다(DynamoDB 키 스키마, 언리얼 `FUniqueNetId` 처럼 종류가 붙은 키).
      *          저장된 키의 칸은 `tryParse` 로 꺼낸다. 글 칸은 뒤따르는 구분 글자까지라, 그 글자를 담은 값은 다른 칸 값과 같은 키가 되거나 다른 주인의 접두에 걸린다.
@@ -335,22 +335,22 @@ namespace sw
      *          그 칸에 `ServiceKeySegment`(구분 글자 없음을 검사한 글)를 넘기면 생성자 · `makePrefix` 가 열린다.
      *          "%p" 는 구분 글자를 담는 계층 이름(감사 주체 `liveops/<id>`)이다. 뒤 칸이 모두 폭이 정해져 끝에서 세어 읽고, 그 접두는 아래 이름까지 고른다(운영자 접두 조회가 바라는 동작).
      * @code
-     *   struct SocialLinkKeyLayout { static constexpr const utf8* kLayout = "%x/%x"; }; // <주인>/<상대>
-     *   using SocialLinkKey = ServiceKey<SocialLinkKeyLayout>;
+     *   constexpr utf8 kSocialLinkKeyLayout[] = "%x/%x"; // <주인>/<상대>
+     *   using SocialLinkKey = ServiceKey<kSocialLinkKeyLayout>;
      *   transaction.erase( table, SocialLinkKey{ ownerID, otherID }.view() );
      *   uint64 owner = 0;
      *   uint64 other = 0;
      *   if ( SocialLinkKey::tryParse( record._key, owner, other ) ) { ... }
      * @endcode
      */
-    template <typename TShape>
+    template <const utf8* kLayout>
     class ServiceKey
     {
-        static_assert( ServiceKeyLayout::isReadable( TShape::kLayout ), "a text part must be followed by a literal character or end the layout, and nothing but fixed-width parts may follow a path part" );
+        static_assert( ServiceKeyLayout::isReadable( kLayout ), "a text part must be followed by a literal character or end the layout, and nothing but fixed-width parts may follow a path part" );
 
         // 칸 값이 아닌 인자(복사 · `optional` 변환)에서는 `getType` 의 static_assert 를 부르지 않도록 `std::conjunction` 이 앞 조건이 참일 때만 연다
         template <typename... TArgs>
-        struct HasNoBoundedText : std::bool_constant<ServiceKeyLayout::hasBoundedText<TArgs...>( TShape::kLayout ) == false>
+        struct HasNoBoundedText : std::bool_constant<ServiceKeyLayout::hasBoundedText<TArgs...>( kLayout ) == false>
         {
         };
 
@@ -361,8 +361,8 @@ namespace sw
         explicit ServiceKey( const TArgs&... args )
             : _key{}
         {
-            static_assert( ServiceKeyLayout::matches<TArgs...>( TShape::kLayout ), "the arguments do not match the key layout of this table" );
-            const utf8* pLayout = TShape::kLayout;
+            static_assert( ServiceKeyLayout::matches<TArgs...>( kLayout ), "the arguments do not match the key layout of this table" );
+            const utf8* pLayout = kLayout;
             ( ServiceKeyLayout::appendPart( _key, pLayout, args ), ... );
             ServiceKeyLayout::appendLiteral( _key, pLayout );
         }
@@ -371,7 +371,7 @@ namespace sw
         template <typename... TArgs>
         [[nodiscard]] static optional<ServiceKey> tryMake( const TArgs&... args )
         {
-            static_assert( ServiceKeyLayout::matches<TArgs...>( TShape::kLayout ), "the arguments do not match the key layout of this table" );
+            static_assert( ServiceKeyLayout::matches<TArgs...>( kLayout ), "the arguments do not match the key layout of this table" );
             ServiceKey key{ EmptyTag{} };
             if ( appendChecked( key._key, args... ) == false )
                 return nullopt;
@@ -382,7 +382,7 @@ namespace sw
         template <typename... TArgs>
         [[nodiscard]] static bool tryParse( string_view key, TArgs&... outArgs )
         {
-            static_assert( ServiceKeyLayout::matches<TArgs...>( TShape::kLayout ), "the outputs do not match the key layout of this table" );
+            static_assert( ServiceKeyLayout::matches<TArgs...>( kLayout ), "the outputs do not match the key layout of this table" );
             std::tuple<TArgs...> values{};
             if ( readAll( key, values, std::index_sequence_for<TArgs...>{} ) == false )
                 return false;
@@ -397,10 +397,10 @@ namespace sw
         template <typename... TArgs>
         [[nodiscard]] static string makePrefix( const TArgs&... args )
         {
-            static_assert( ServiceKeyLayout::matches<TArgs...>( TShape::kLayout, false ), "the arguments do not match the leading parts of this table's key layout" );
-            static_assert( ServiceKeyLayout::hasBoundedText<TArgs...>( TShape::kLayout ) == false, "a text part followed by a separator can fail; use tryMakePrefix" );
+            static_assert( ServiceKeyLayout::matches<TArgs...>( kLayout, false ), "the arguments do not match the leading parts of this table's key layout" );
+            static_assert( ServiceKeyLayout::hasBoundedText<TArgs...>( kLayout ) == false, "a text part followed by a separator can fail; use tryMakePrefix" );
             string      prefix;
-            const utf8* pLayout = TShape::kLayout;
+            const utf8* pLayout = kLayout;
             ( ServiceKeyLayout::appendPart( prefix, pLayout, args ), ... );
             ServiceKeyLayout::appendLiteral( prefix, pLayout );
             return prefix;
@@ -413,7 +413,7 @@ namespace sw
         template <typename... TArgs>
         [[nodiscard]] static optional<string> tryMakePrefix( const TArgs&... args )
         {
-            static_assert( ServiceKeyLayout::matches<TArgs...>( TShape::kLayout, false ), "the arguments do not match the leading parts of this table's key layout" );
+            static_assert( ServiceKeyLayout::matches<TArgs...>( kLayout, false ), "the arguments do not match the leading parts of this table's key layout" );
             string prefix;
             if ( appendChecked( prefix, args... ) == false )
                 return nullopt;
@@ -437,7 +437,7 @@ namespace sw
         template <typename... TArgs>
         [[nodiscard]] static bool appendChecked( string& outKey, const TArgs&... args )
         {
-            const utf8* pLayout = TShape::kLayout;
+            const utf8* pLayout = kLayout;
             bool        bValid  = true;
             ( ( bValid = bValid && ServiceKeyLayout::isWithinPart( pLayout, args ), ServiceKeyLayout::appendPart( outKey, pLayout, args ) ), ... );
             ServiceKeyLayout::appendLiteral( outKey, pLayout );
@@ -447,7 +447,7 @@ namespace sw
         template <typename... TArgs, size_t... Index>
         [[nodiscard]] static bool readAll( string_view key, std::tuple<TArgs...>& outValues, std::index_sequence<Index...> )
         {
-            const utf8* pLayout  = TShape::kLayout;
+            const utf8* pLayout  = kLayout;
             size_t      position = 0;
             bool        bRead    = true;
             ( ( bRead = bRead && ServiceKeyLayout::readPart( key, position, pLayout, std::get<Index>( outValues ) ) ), ... );

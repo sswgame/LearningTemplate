@@ -18,10 +18,7 @@ namespace sw
 {
     namespace
     {
-        struct CardRunGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "CRGM" };
-        };
+        constexpr StateFormatDesc kCardRunGameModeStateFormat{ "CRGM" };
     } // namespace
 
     /** @brief 판의 단계마다 자리 수 · 자리 이름 · 고르기 · 건너뛰기 · 자동 진행입니다. 단계를 더하면 여기 한 줄을 더합니다. */
@@ -480,7 +477,7 @@ namespace sw
 
     void CardRunGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( CardRunGameModeComponentInternal::kStateFormat );
+        io.header( kCardRunGameModeStateFormat );
         if ( io.isOk() == false || io.validateFilled( _run ) == false )
             return;
         // 판을 먼저 읽고, 읽은 판으로 전투를 새로 만들어 그 위에 전투 상태를 읽는다. 끝까지 맞을 때만 갈아 끼운다.

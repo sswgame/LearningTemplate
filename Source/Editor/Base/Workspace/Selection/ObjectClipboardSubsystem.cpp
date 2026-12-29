@@ -12,13 +12,10 @@ namespace sw::editor
 {
     namespace
     {
-        struct ObjectClipboardSubsystemInternal
-        {
-            /** @brief 맡김 칸의 키입니다. */
-            static constexpr string_view kStoreKey = "editor.objectCopyBuffer";
-            /** @brief 맡긴 형식의 판입니다. 항목 모양이 바뀌면 올린다(옛 판은 버린다). */
-            static constexpr FormatDesc kFormat{ "EDCP", 2 };
-        };
+        /** @brief 맡김 칸의 키입니다. */
+        constexpr string_view kObjectClipboardSubsystemStoreKey = "editor.objectCopyBuffer";
+        /** @brief 맡긴 형식의 판입니다. 항목 모양이 바뀌면 올린다(옛 판은 버린다). */
+        constexpr FormatDesc kObjectClipboardSubsystemFormat{ "EDCP", 2 };
     } // namespace
 
     SubsystemInitResult ObjectClipboardSubsystem::initializeSubsystem()
@@ -26,12 +23,12 @@ namespace sw::editor
         // 선택 조회(②): 맡김 칸이 없는 호스트(테스트 · 도구)는 빈 버퍼로 시작한다.
         IModuleStateTable* const pStore = editor::EditorSubsystem::findSubsystem<IModuleStateTable>();
         vector<uint8>            bytes;
-        if ( pStore == nullptr || pStore->take( ObjectClipboardSubsystemInternal::kStoreKey, bytes ) == false )
+        if ( pStore == nullptr || pStore->take( kObjectClipboardSubsystemStoreKey, bytes ) == false )
             return SubsystemInitResult::Succeeded;
         Archive archive( bytes.data(), bytes.size() );
         // 항목 하나는 적어도 글 넷의 길이 · id · 프리팹의 판 · 뿌리 표시다.
         constexpr uint32 kMinEntryBytes = sizeof( uint32 ) * 4 + sizeof( uint64 ) * 2 + sizeof( uint8 );
-        if ( archive.validateFormatHeader( ObjectClipboardSubsystemInternal::kFormat ).has_value() == false )
+        if ( archive.validateFormatHeader( kObjectClipboardSubsystemFormat ).has_value() == false )
             return SubsystemInitResult::Succeeded;
         const uint32 count = archive.readCount( kMinEntryBytes );
         if ( archive.isError() )
@@ -55,13 +52,13 @@ namespace sw::editor
         if ( pStore == nullptr || _listEntry.empty() )
             return;
         Archive archive;
-        archive.writeFormatHeader( ObjectClipboardSubsystemInternal::kFormat );
+        archive.writeFormatHeader( kObjectClipboardSubsystemFormat );
         archive << static_cast<uint32>( _listEntry.size() );
         for ( const ObjectClipboardEntry& entry : _listEntry )
         {
             archive << string_view{ entry._name.c_str() } << entry._savedID << entry._stateBytes << string_view{ entry._prefabPath } << entry._prefabSourceHash << string_view{ entry._prefabOverrideXML }
                     << entry._bRoot;
         }
-        pStore->store( ObjectClipboardSubsystemInternal::kStoreKey, archive.releaseBytes() );
+        pStore->store( kObjectClipboardSubsystemStoreKey, archive.releaseBytes() );
     }
 } // namespace sw::editor

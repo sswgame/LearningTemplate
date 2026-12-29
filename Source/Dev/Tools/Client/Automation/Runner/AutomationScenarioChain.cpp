@@ -15,14 +15,11 @@ namespace sw
 {
     namespace
     {
-        struct AutomationScenarioChainInternal
-        {
-            /**
-             * @brief 진행 중인 단계가 없을 때 돌려주는 빈 경로입니다.
-             * @details 이미지 적재 때 선다 — 함수 안 정적 변수면 처음 부른 때(기준선 뒤)에 Debug STL 프록시를 잡아 종료 누수 보고에 남는다.
-             */
-            static inline const string s_emptyPath{};
-        };
+        /**
+         * @brief 진행 중인 단계가 없을 때 돌려주는 빈 경로입니다.
+         * @details 이미지 적재 때 선다 — 함수 안 정적 변수면 처음 부른 때(기준선 뒤)에 Debug STL 프록시를 잡아 종료 누수 보고에 남는다.
+         */
+        const string s_emptyPath{};
     } // namespace
 
     AutomationScenarioChain::AutomationScenarioChain()
@@ -121,7 +118,7 @@ namespace sw
 
     const string& AutomationScenarioChain::getCurrentPath() const
     {
-        return _stageIndex < _listPath.size() && _bFinished == false ? _listPath[_stageIndex] : AutomationScenarioChainInternal::s_emptyPath;
+        return _stageIndex < _listPath.size() && _bFinished == false ? _listPath[_stageIndex] : s_emptyPath;
     }
 
     bool AutomationScenarioChain::onStageEnded( const AutomationRunResult& runResult, string_view scenarioName )

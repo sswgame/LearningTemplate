@@ -23,11 +23,8 @@ namespace sw
 {
     namespace
     {
-        struct UIScaleSettingsInternal
-        {
-            /** @brief 안전 영역 비율의 상한입니다(각 변 10 %이며, 언리얼 r.DebugSafeZone 과 같은 범위입니다). */
-            static constexpr float32 kMaxSafeZoneRatio = 0.1f;
-        };
+        /** @brief 안전 영역 비율의 상한입니다(각 변 10 %이며, 언리얼 r.DebugSafeZone 과 같은 범위입니다). */
+        constexpr float32 kMaxSafeZoneRatio = 0.1f;
     } // namespace
 
     bool UIScaleSettings::loadFromAsset( const AssetID& assetID )
@@ -119,7 +116,7 @@ namespace sw
         if ( settings._bApplyContentScale )
             scale *= validContentScale;
 
-        const float32 ratio = MathUtil::clamp( safeZoneRatio, 0.0f, UIScaleSettingsInternal::kMaxSafeZoneRatio );
+        const float32 ratio = MathUtil::clamp( safeZoneRatio, 0.0f, kMaxSafeZoneRatio );
         UIViewport    viewport{};
         viewport._physicalSize    = physicalSize;
         viewport._uiScale         = scale;

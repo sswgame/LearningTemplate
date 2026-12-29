@@ -19,12 +19,9 @@ namespace sw
 {
     namespace
     {
-        struct SeatNetSessionComponentInternal
-        {
-            static constexpr float32 kMaxStepTime = 1.0f; ///< 멈췄다 돌아온 뒤의 한 번이 세는 상한(초)
-            static constexpr float32 kToneHertz   = 440.0f;
-            static constexpr uint32  kToneEpoch   = 0xFFFFFFFFu; ///< 시험음의 흐름 번호(연결 · 호스트와 겹치지 않는다)
-        };
+        constexpr float32 kSeatNetSessionMaxStepTime = 1.0f; ///< 멈췄다 돌아온 뒤의 한 번이 세는 상한(초)
+        constexpr float32 kToneHertz                 = 440.0f;
+        constexpr uint32  kToneEpoch                 = 0xFFFFFFFFu; ///< 시험음의 흐름 번호(연결 · 호스트와 겹치지 않는다)
     } // namespace
 
     SeatNetSessionComponent::SeatNetSessionComponent( GameObject& owner )
@@ -59,9 +56,8 @@ namespace sw
 
     void SeatNetSessionComponent::updateNetSession( GameObjectManager& manager )
     {
-        using Internal                 = SeatNetSessionComponentInternal;
         const MonotonicNanoseconds now = GameInstanceSubsystem::getSubsystem<DeterministicRunSubsystem>().getClock().now();
-        const float32              dt  = MathUtil::min( ( now - _lastUpdateTime ).toSecondsFloat32(), Internal::kMaxStepTime );
+        const float32              dt  = MathUtil::min( ( now - _lastUpdateTime ).toSecondsFloat32(), kSeatNetSessionMaxStepTime );
         _lastUpdateTime                = now;
         if ( isServer() == false )
         {
@@ -125,11 +121,10 @@ namespace sw
         GameObjectManager* pManager  = findMutableManager();
         if ( bCanSpeak == false || pManager == nullptr )
             return false;
-        using Internal                = SeatNetSessionComponentInternal;
-        const vector<int16> listFrame = VoiceChatEncoder::makeToneFrame( Internal::kToneHertz, _toneSequence * VoiceChatFormat::kFrameSamples );
+        const vector<int16> listFrame = VoiceChatEncoder::makeToneFrame( kToneHertz, _toneSequence * VoiceChatFormat::kFrameSamples );
         SeatHeardBody       block;
         block._seat  = seat;
-        block._epoch = Internal::kToneEpoch;
+        block._epoch = kToneEpoch;
         if ( _toneEncoder.encode( listFrame.data(), block._bytes ) == false )
             return false;
         block._sequence = ++_toneSequence;

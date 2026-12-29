@@ -14,15 +14,12 @@ namespace sw
 {
     namespace
     {
-        struct SceneLoadLeakCheckInternal
-        {
-            static constexpr const utf8* kEmptySceneName = "LeakProbeEmpty";
-            /**
-             * @brief 빈 씬으로 바꾼 뒤 재기 전에 기다리는 프레임 수입니다 — 옛 씬의 마지막 패킷이 렌더 큐를 지나고(쌓이는 패킷 수 = 링 칸 수 − 1)
-             *        GPU 가 그 프레임을 끝내 펜스 해제가 도는 수다(앞서가기 상한 = 프레임 인 플라이트 수).
-             */
-            static constexpr uint32 kStabilityFrames = ( constant::render::kRenderFrameQueueDepth - 1u ) + constant::render::kMaxFrameCountInFlight;
-        };
+        constexpr const utf8* kEmptySceneName = "LeakProbeEmpty";
+        /**
+         * @brief 빈 씬으로 바꾼 뒤 재기 전에 기다리는 프레임 수입니다 — 옛 씬의 마지막 패킷이 렌더 큐를 지나고(쌓이는 패킷 수 = 링 칸 수 − 1)
+         *        GPU 가 그 프레임을 끝내 펜스 해제가 도는 수다(앞서가기 상한 = 프레임 인 플라이트 수).
+         */
+        constexpr uint32 kSceneLoadLeakCheckStabilityFrames = ( constant::render::kRenderFrameQueueDepth - 1u ) + constant::render::kMaxFrameCountInFlight;
     } // namespace
 
     SceneLoadLeakCheck::SceneLoadLeakCheck()
@@ -77,7 +74,7 @@ namespace sw
         _result = LeakCurveResult{};
         SW_LOG_INFO_ID( "SceneLoadLeakCheck.SceneLeakCheckControl", "Scene leak probe: '%#', 1 control round + %# warmup + %# measured rounds", _scenePath, LeakCurveCriteria::kDefaultWarmupRounds, measuredRounds );
         _phase           = Phase::Stabilizing; // `update` 의 첫 호출이 대조 회차를 연다
-        _stabilityFrames = SceneLoadLeakCheckInternal::kStabilityFrames;
+        _stabilityFrames = kSceneLoadLeakCheckStabilityFrames;
         return true;
     }
 
@@ -100,14 +97,14 @@ namespace sw
                     finish();
                     break;
                 }
-                manager.createEmptyActiveScene( SceneLoadLeakCheckInternal::kEmptySceneName );
+                manager.createEmptyActiveScene( kEmptySceneName );
                 _stabilityFrames = 0;
                 _phase           = Phase::Stabilizing;
                 break;
             }
             case Phase::Stabilizing:
             {
-                if ( ++_stabilityFrames < SceneLoadLeakCheckInternal::kStabilityFrames )
+                if ( ++_stabilityFrames < kSceneLoadLeakCheckStabilityFrames )
                     break;
                 // 처음 호출(`start` 직후)은 아직 열린 창이 없어 회차를 연다. 그 뒤에는 열린 창을 닫는다.
                 MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
@@ -133,7 +130,7 @@ namespace sw
         if ( _round == 0 )
         {
             // 대조 회차: 로드 없이 빈 씬만 만든다. 이 양이 로드 회차마다 들어 있는 빈 씬 몫이다.
-            manager.createEmptyActiveScene( SceneLoadLeakCheckInternal::kEmptySceneName );
+            manager.createEmptyActiveScene( kEmptySceneName );
             _phase = Phase::Stabilizing;
             return;
         }
@@ -177,7 +174,7 @@ namespace sw
             return;
         }
         ++_round;
-        _stabilityFrames = SceneLoadLeakCheckInternal::kStabilityFrames; // 다음 프레임에 `update` 가 회차를 연다(열린 창이 없으니 `beginRound` 로 간다)
+        _stabilityFrames = kSceneLoadLeakCheckStabilityFrames; // 다음 프레임에 `update` 가 회차를 연다(열린 창이 없으니 `beginRound` 로 간다)
         _phase           = Phase::Stabilizing;
     }
 

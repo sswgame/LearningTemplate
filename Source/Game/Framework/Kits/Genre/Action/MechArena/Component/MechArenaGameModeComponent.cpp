@@ -25,14 +25,11 @@ namespace sw
 {
     namespace
     {
-        struct MechArenaGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "MAGM" };
+        constexpr StateFormatDesc kMechArenaGameModeStateFormat{ "MAGM" };
 
-            static constexpr uint32  kBotSalt      = 1; ///< 판 씨앗에서 컴퓨터 손놀림의 수열을 뽑는 소금
-            static constexpr float32 kEvenChance   = 0.5f;
-            static constexpr float32 kMinDirection = MathUtil::kCoarseEpsilon;
-        };
+        constexpr uint32  kBotSalt                       = 1; ///< 판 씨앗에서 컴퓨터 손놀림의 수열을 뽑는 소금
+        constexpr float32 kEvenChance                    = 0.5f;
+        constexpr float32 kMechArenaGameModeMinDirection = MathUtil::kCoarseEpsilon;
     } // namespace
 
     MechArenaGameModeComponent::MechArenaGameModeComponent( GameObject& owner )
@@ -116,7 +113,7 @@ namespace sw
         _simulation.emplace( std::move( *opened ) );
         requireSimulation().start();
         _timer  = FixedStepTimer{ _rules._fixedStep, constant::time::kDefaultMaxFrameSeconds };
-        _random = DeterministicRandom32( DeterministicRandom32::deriveSeed( _rules._seed, MechArenaGameModeComponentInternal::kBotSalt ) );
+        _random = DeterministicRandom32( DeterministicRandom32::deriveSeed( _rules._seed, kBotSalt ) );
         _listAIState.assign( static_cast<size_t>( requireSimulation().getPilotCount() ), MechArenaAIState{} );
         _command = MechInput{};
         return true;
@@ -330,7 +327,6 @@ namespace sw
 
     MechInput MechArenaGameModeComponent::makeBotInput( int32 pilot, StepSeconds step )
     {
-        using Internal              = MechArenaGameModeComponentInternal;
         MechArenaAIState& hand      = _listAIState[static_cast<size_t>( pilot )];
         const bool        bDecision = hand._think.updateRepeat( step, _botThink, true );
         const MechPilot&  self      = *requireSimulation().findPilot( pilot );
@@ -343,10 +339,10 @@ namespace sw
         const float3  offset   = requireSimulation().findPilot( *target )->_position - self._position;
         const float3  toTarget = float3( offset._x, 0.0f, offset._z );
         const float32 distance = toTarget.getLength();
-        const float3  forward  = toTarget.normalizedOr( self._forward, Internal::kMinDirection );
+        const float3  forward  = toTarget.normalizedOr( self._forward, kMechArenaGameModeMinDirection );
         if ( bDecision )
         {
-            hand._strafeSign = _random.nextChance( Internal::kEvenChance ) ? 1.0f : -1.0f;
+            hand._strafeSign = _random.nextChance( kEvenChance ) ? 1.0f : -1.0f;
             input.setDown( MechButton::Dash, _random.nextChance( _botDashChance ) );
             input.setDown( MechButton::Special, _random.nextChance( _botSpecialChance ) );
             input.setDown( MechButton::Melee, distance <= _botMeleeRange );
@@ -432,7 +428,7 @@ namespace sw
 
     void MechArenaGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( MechArenaGameModeComponentInternal::kStateFormat );
+        io.header( kMechArenaGameModeStateFormat );
         if ( io.isOk() == false )
             return;
         // 열린 판만 쓰고 읽는다. 열리지 않은 판은 카탈로그도 판도 없어 어느 쪽이든 거절이다.
