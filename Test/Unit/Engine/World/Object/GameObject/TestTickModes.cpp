@@ -1103,7 +1103,7 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteRaisesGroupAndIsRemoved )
     TickModeMainChainTestComponent* pFollower = fixture._pFollower;
     SW_EXPECT_FALSE( ComponentTestAccess::addTickPrerequisite( *pFollower, Component::kMainTickID, ComponentTestAccess::getTickHandle( *pFollower ), TickPrerequisiteType::OrderOnly ) );
     SW_EXPECT_FALSE( ComponentTestAccess::unregisterSubTick( *pFollower, 0 ) );
-    const vector<SubTickPrerequisite>* pListPrerequisite = ComponentTestAccess::findTickPrerequisites( *pFollower, 0 );
+    const vector<SubTickPrerequisite>* pListPrerequisite = pFollower->getSubTicks().findPrerequisites( Component::kMainTickID );
     SW_REQUIRE_TRUE( pListPrerequisite != nullptr );
     SW_EXPECT_EQUAL( size_t{ 1 }, pListPrerequisite->size() );
 
@@ -1163,14 +1163,14 @@ SW_TEST_CASE( TickModesTest, MainTickPrerequisiteAddedDuringTickIsDeferred )
     pSetter->_onFirstTick               = Delegate<void( Component& )>( [&]( Component& self )
     {
         bAccepted       = ComponentTestAccess::addTickPrerequisite( self, Component::kMainTickID, leaderHandle, TickPrerequisiteType::OrderOnly );
-        bListDuringTick = ComponentTestAccess::findTickPrerequisites( self, 0 ) != nullptr;
+        bListDuringTick = self.getSubTicks().findPrerequisites( Component::kMainTickID ) != nullptr;
     } );
     manager.beginPlay();
     manager.update( GameSeconds{ kMainChainDeltaTime } );
     SW_EXPECT_TRUE( pSetter->_bRanFrozen == SW_TRUE );
     SW_EXPECT_TRUE( bAccepted );
     SW_EXPECT_FALSE( bListDuringTick ); // 틱 중에는 목록이 얼어 있다
-    const vector<SubTickPrerequisite>* pListPrerequisite = ComponentTestAccess::findTickPrerequisites( *pSetter, 0 );
+    const vector<SubTickPrerequisite>* pListPrerequisite = pSetter->getSubTicks().findPrerequisites( Component::kMainTickID );
     SW_REQUIRE_TRUE( pListPrerequisite != nullptr );
     SW_EXPECT_EQUAL( size_t{ 1 }, pListPrerequisite->size() );
 

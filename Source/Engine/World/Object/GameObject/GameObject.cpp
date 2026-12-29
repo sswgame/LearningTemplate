@@ -194,7 +194,7 @@ namespace sw
     {
         // 컴포넌트를 먼저 표시한다(헤더 설명). 이미 표시된 것은 건너뛰는 `forEachComponent` 라 두 번째 호출은 아무것도 하지 않는다.
         forEachComponent( []( Component* pComp )
-        { pComp->markPendingDestroy(); } );
+        { (void)pComp->tryMarkPendingDestroy(); } );
         return _bIsPendingDestroy.exchange( true, std::memory_order_acq_rel ) == false;
     }
 
@@ -680,7 +680,7 @@ namespace sw
         // 삭제 예정 오브젝트에 붙으면 삭제 예정으로 시작한다(목록 · 버킷에 넣기 전에). "삭제 예정 오브젝트의 컴포넌트는 삭제 예정" 이라
         // 순회가 컴포넌트만 본다(`isPendingDestroy` 설명). 오브젝트를 파괴할 때 함께 해체되므로 지연 파괴 목록에는 넣지 않는다.
         if ( isPendingDestroy() )
-            pComp->markPendingDestroy();
+            (void)pComp->tryMarkPendingDestroy();
         _listComponent.push_back( pComp );
         // 오브젝트 목록에 넣는 바로 그 시점에 매니저의 타입별 목록(버킷)에도 넣는다. `onRegister` 안에서 씬을 찾는 코드가 둘 중 어느 순회로든 같은 답을 받는다.
         manager.registerTypedComponent( pComp );

@@ -58,7 +58,7 @@ namespace sw
         void setFrameTimes( span<const TickFrameTime> listClockTime );
         /**
          * @brief 컴포넌트 틱 단계 하나입니다 — 플러시 → 쓰기 큐 준비 → 동결 → 그룹 [@p firstGroup, @p endGroup) → 동결 해제.
-         * @details 쌓인 구조 변경 · 쓰기는 비우지 않습니다(`StructuralChangeBuffer::drain`).
+         * @details 쌓인 구조 변경 · 쓰기는 비우지 않습니다(`StructuralChangeBuffer::flush`).
          */
         void tickPhase( uint32 firstGroup, uint32 endGroup );
 

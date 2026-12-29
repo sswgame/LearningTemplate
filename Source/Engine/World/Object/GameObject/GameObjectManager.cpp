@@ -324,7 +324,7 @@ namespace sw
         SceneTimeClocks         _timeClocks;  ///< 씬의 시계 트리(`getTimeClocks`). 컴포넌트가 정지 구독을 쥐므로 맨 앞에 둔다(가장 늦게 사라진다)
         WorldOrigin             _worldOrigin; ///< 오브젝트 자리가 기준한 월드 원점(`getWorldOrigin`)
         SceneTransformHierarchy _transformHierarchy;
-        SceneMoveQueue          _moveDispatch; ///< 구독자(씬 서브시스템)보다 먼저 서고 나중에 내려간다
+        SceneMoveQueue          _moveQueue; ///< 구독자(씬 서브시스템)보다 먼저 서고 나중에 내려간다
         PrimitiveRegistry       _primitiveRegistry;
         CameraRegistry          _cameraRegistry;
         TagIndex                _tagIndex;
@@ -353,7 +353,7 @@ namespace sw
             : _timeClocks{}
             , _worldOrigin{}
             , _transformHierarchy{}
-            , _moveDispatch{}
+            , _moveQueue{}
             , _primitiveRegistry{}
             , _cameraRegistry{ _componentRegistry } // 참조만 쥔다 — 타입별 레지스트리는 바로 아래 칸에서 선다
             , _tagIndex{}
@@ -1110,9 +1110,9 @@ namespace sw
         return _pState->_transformHierarchy.hasDirty();
     }
 
-    SceneMoveQueue& GameObjectManager::getMoveDispatch()
+    SceneMoveQueue& GameObjectManager::getMoveQueue()
     {
-        return _pState->_moveDispatch;
+        return _pState->_moveQueue;
     }
 
     PrimitiveRegistry& GameObjectManager::getPrimitiveRegistry()

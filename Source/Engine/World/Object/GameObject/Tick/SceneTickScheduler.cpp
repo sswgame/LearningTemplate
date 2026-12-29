@@ -44,7 +44,7 @@ namespace sw
                     return;
                 const TickBatchCall call{ dispatch._time, item._subTickID, item._interval, dispatch._listClockTime };
                 // 게임 스레드 서브틱은 칸 길(Task · Main 모드 · 기준 길)에서도 파도 · 스테이지와 같은 함수로 틱 뒤 큐에 간다.
-                if ( item._subTickID != 0 && ReflectAccess<ComponentTickAccessTag>::isGameThreadSubTick( *pComp, item._subTickID ) )
+                if ( item._subTickID != 0 && pComp->getSubTicks().isGameThread( item._subTickID ) )
                 {
                     const TickBatchElement element{ pComp, &pComp->getOwner(), clock };
                     TickBatchUtil::tickOnGameThread( StructuralChangeBuffer::getThreadState(), &element, 1, call );
@@ -199,7 +199,7 @@ namespace sw
 
         // 틱 중의 세터가 쓸 대기 칸 목록 · 쓰기 큐를 슬롯 수만큼 미리 잡아 둔다(워커는 자기 칸만 만진다).
         _pHierarchy->beginTickWrites();
-        const ScopedStructuralFreeze freeze{ *_pStructuralChangeBuffer, StructuralFreezeType::ParallelTick };
+        const ScopedStructuralFreeze freeze{ *_pStructuralChangeBuffer, ScopedStructuralFreeze::Type::ParallelTick };
         {
             // 씬 틱은 자기가 낸 일만 기다린다. 틱의 병렬 일은 `parallelFor` 이 합류까지, Task 모드는 자기 태스크 그룹(`waitTaskGroup`)를 기다린다.
             // 주의: `TaskSubsystem::waitAll()` 은 엔진 전체의 태스크(렌더 스레드의 패스 기록, 에셋 스트리밍, 비동기 씬 로드, 오디오 재생)가 빌 때까지

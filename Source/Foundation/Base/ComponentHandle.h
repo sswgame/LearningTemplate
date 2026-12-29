@@ -57,7 +57,7 @@ namespace sw
      * @brief 타입 없는 핸들에서 타입 핸들을 만드는 생성자의 패스키입니다. 생성자를 `GameObjectManager` 만 부를 수 있습니다.
      * @details 타입 없는 핸들을 타입 핸들로 바꾸는 길은 대상의 타입을 확인하는 `GameObjectManager::makeTypedHandle` 하나다.
      *          누구나 부를 수 있는 변환을 두면 확인 없이 다른 타입의 컴포넌트를 가리키는 타입 핸들이 생긴다.
-     *          열쇠는 Engine 의 `ComponentHandleCastAccess`(`GameObjectManagerResolve.inl`)가 낸다. 이 층은 Engine 형식을 친구로 적지 않는다.
+     *          열쇠는 Engine 의 `GameObjectManager::ComponentHandleCastAccess`(비공개)가 낸다. 이 층은 Engine 형식을 친구로 적지 않는다.
      */
     class ComponentHandleCastKey : public PassKey
     {

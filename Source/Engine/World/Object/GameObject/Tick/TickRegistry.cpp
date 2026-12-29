@@ -50,7 +50,7 @@ namespace sw
 
     TickBatchFunction TickTypeDispatchCache::resolveFunction( TickBatchRegistrySubsystem* pBatchRegistry, const TickItem& item )
     {
-        if ( item._subTickID != 0 && ReflectAccess<ComponentTickAccessTag>::isGameThreadSubTick( *item._pComponent, item._subTickID ) )
+        if ( item._subTickID != 0 && item._pComponent->getSubTicks().isGameThread( item._subTickID ) )
             return &TickBatchUtil::tickOnGameThread;
         return resolve( pBatchRegistry, item._pComponent )._pFunction;
     }
@@ -177,7 +177,7 @@ namespace sw
                 const uint8 group = static_cast<uint8>( pComp->getTickGroup() );
                 if ( group < kGroupCount )
                 {
-                    const vector<SubTickPrerequisite>* pListPrerequisite     = pComp->findTickPrerequisites( 0 ); // 주 틱 선행 조건(`addTickPrerequisite`)
+                    const vector<SubTickPrerequisite>* pListPrerequisite     = pComp->getSubTicks().findPrerequisites( Component::kMainTickID ); // 주 틱 선행 조건(`addTickPrerequisite`)
                     const uint32                       mainPrerequisiteCount = pListPrerequisite != nullptr ? static_cast<uint32>( pListPrerequisite->size() ) : 0u;
 
                     TickItem& item         = listItem.emplace_back();
@@ -189,7 +189,7 @@ namespace sw
                     prerequisiteCount += mainPrerequisiteCount;
                 }
             }
-            pComp->forEachSubTick( [&listItem, &prerequisiteCount, pComp]( const SubTickRecord& subTick )
+            pComp->getSubTicks().forEach( [&listItem, &prerequisiteCount, pComp]( const Component::SubTickRecord& subTick )
             {
                 if ( subTick._bActive != SW_TRUE )
                     return;
@@ -316,7 +316,7 @@ namespace sw
             Component* const      pComp      = item._pComponent;
             const TypeInfo* const pType      = pComp->getCachedTypeInfo();
             const uint32          typeID     = pType != nullptr ? pType->_typeID : 0u;
-            const uint32          blockIndex = pComp->_pPoolEntry != nullptr ? pComp->_pPoolEntry->_pool.getBlockIndex( pComp ) : constant::InvalidIndex::kUint32;
+            const uint32          blockIndex = pComp->getPoolEntry() != nullptr ? pComp->getPoolEntry()->_pool.getBlockIndex( pComp ) : constant::InvalidIndex::kUint32;
             item._batchKey                   = ( static_cast<uint64>( typeID ) << 32 ) | blockIndex;
             pBatchList->_listPending.push_back( TickBatchList::PendingElement{
                 item._batchKey, TickBatchElement::make( *pComp, *pObject ) } );

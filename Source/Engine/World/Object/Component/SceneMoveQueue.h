@@ -83,7 +83,7 @@ namespace sw
         void takeMoved( vector<SceneComponent*>& outListMoved );
 
     private:
-        SceneMoveQueue*    _pDispatch;
+        SceneMoveQueue*    _pQueue;
         GameObjectManager* _pManager;
         uint32             _index;
     };

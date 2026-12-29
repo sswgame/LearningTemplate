@@ -129,7 +129,7 @@ namespace sw
     class SW_API GameObjectManager
     {
         friend class GameObject;
-        friend class StructuralChangeBuffer;    ///< `drain` 이 틱 뒤 시작 줄(`dispatchPendingBeginPlay`)을 돌린다
+        friend class StructuralChangeBuffer;    ///< `flush` 가 틱 뒤 시작 줄(`dispatchPendingBeginPlay`)을 돌린다
         friend class ISceneParallelFrameSystem; ///< 게임 스레드에서 도는 병렬 시스템도 같은 잡 컨텍스트(명령 버퍼 = 틱 뒤 큐)로 돈다
         friend class TickContext;               ///< 주 틱의 잡 컨텍스트도 같은 명령 버퍼(틱 뒤 큐)를 문다
         friend class Component;                 ///< 파생 기록은 주인 자신만 적는다(`Component::recordSpawnedChild`)
@@ -437,7 +437,7 @@ namespace sw
          * @brief 콜백 동결 구간을 엽니다. 날 포인터 목록을 든 채 사용자 콜백(고정 스텝 훅 · 물리 사건 · 애니메이션 알림)을 부르는 자리가 그 동안 쥔다.
          * @details 구간 안의 컴포넌트 제거는 삭제 대기 표시만 하고 파괴 단계에서 해체한다. 트랜스폼 쓰기 · 컴포넌트 추가는 바로 된다(병렬 틱 동결과 다르다).
          */
-        [[nodiscard]] ScopedStructuralFreeze freezeComponentDestroy() { return ScopedStructuralFreeze{ _structuralChangeBuffer, StructuralFreezeType::Callback }; }
+        [[nodiscard]] ScopedStructuralFreeze freezeComponentDestroy() { return ScopedStructuralFreeze{ _structuralChangeBuffer, ScopedStructuralFreeze::Type::Callback }; }
 
         using StructuralChangeDelegate = StructuralChangeBuffer::Callback;
         using PostTickDelegate         = StructuralChangeBuffer::Callback;
@@ -524,6 +524,9 @@ namespace sw
         }
 
     private:
+        /** @brief 타입 핸들 열쇠(`ComponentHandleCastKey`, Foundation)를 내는 접근 형식입니다. `makeTypedHandle` 만 쓴다(정의는 `GameObjectManagerResolve.inl`). */
+        struct ComponentHandleCastAccess;
+
         /** @brief 컴포넌트 일을 핸들로 다시 찾아 부르는 틱 뒤 작업입니다(위 두 함수가 함께 쓴다). 사라졌거나 삭제 대기면 부르지 않는다. */
         template <typename TComponent, typename TFunc>
         PostTickDelegate makeComponentPostTickTask( const TComponent& self, TFunc func ) const;
@@ -549,7 +552,7 @@ namespace sw
          */
         PrimitiveRegistry& getPrimitiveRegistry();
         /** @brief 움직인 씬 컴포넌트를 구독자마다 모으는 곳입니다. 구독은 `SceneMoveListener` 로 합니다. */
-        SceneMoveQueue& getMoveDispatch();
+        SceneMoveQueue& getMoveQueue();
         /** @brief 그릴 수 있는 컴포넌트의 레지스트리입니다. */
         const PrimitiveRegistry& getPrimitiveRegistry() const;
 
