@@ -10,6 +10,7 @@
 
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
+#include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 
 namespace sw
 {
@@ -26,7 +27,7 @@ namespace sw
         float32 _weight = 1.0f;
     };
 
-    /** @brief 상태 칸의 형식(정수 · 실수 · 벡터 · 정수 좌표 · 글 · 이름 · 오브젝트 핸들 · 비트필드 · 구조체 · 시퀀스)을 하나씩 든 컴포넌트입니다. 상태가 아닌 칸(`_tuning`)은 해시에 들지 않는다. */
+    /** @brief 상태 칸의 형식(정수 · 실수 · 벡터 · 정수 좌표 · 글 · 이름 · 오브젝트 핸들 · 값 형식 · 비트필드 · 구조체 · 시퀀스)을 하나씩 든 컴포넌트입니다. 상태가 아닌 칸(`_tuning`)은 해시에 들지 않는다. */
     REFLECT( HideInMenu )
     struct StateHashTestComponent : public Component
     {
@@ -55,6 +56,12 @@ namespace sw
 
         PROPERTY( RuntimeState )
         StateHashTestPart _part;
+
+        PROPERTY( RuntimeState )
+        ValueTypeSubject _value; ///< 값 형식 — 자기 `hashState` 로 접는다
+
+        PROPERTY( RuntimeState )
+        vector<ValueTypeSubject> _listValue;
 
         PROPERTY( RuntimeState )
         vector<int32> _listVisited;

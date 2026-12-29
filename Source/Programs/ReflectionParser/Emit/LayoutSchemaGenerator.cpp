@@ -731,6 +731,11 @@ namespace sw
         {
             const ParsedTypeInfo& type = _header._listType[typeIndex];
             TypePlan&             plan = _listPlan[typeIndex];
+            if ( type._bValue == SW_TRUE )
+            {
+                plan._reason = "REFLECT( Value ) type is carried as one value, not as fields";
+                continue;
+            }
             LayoutSchemaEmitState state( _header, _sourceFilePath, type );
 
             LayoutCanonicalBuilder canonical;

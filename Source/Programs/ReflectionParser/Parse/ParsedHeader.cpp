@@ -287,6 +287,7 @@ namespace sw
         , _bHidden{ SW_FALSE }
         , _bInterface{ SW_FALSE }
         , _bDevReflect{ SW_FALSE }
+        , _bValue{ SW_FALSE }
         , _reservedTraits{ 0 }
     {
     }

@@ -19,6 +19,7 @@
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectValueOps.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -182,6 +183,15 @@ namespace
                     return true;
             }
             return false;
+        }
+        // 값 하나로 싣는 형식(`REFLECT( Value )`)은 함수 표의 바이트 하나를 바꿔 읽힌다.
+        if ( pType != nullptr && pType->_pValueOps != nullptr )
+        {
+            vector<uint8> bytes;
+            pType->_pValueOps->_pWriteBinary( pValue, bytes );
+            bytes[0]      = static_cast<uint8>( bytes[0] ^ 1u );
+            size_t offset = 0;
+            return pType->_pValueOps->_pReadBinary( pValue, bytes.data(), bytes.size(), offset );
         }
         // 리플렉션 밖 값 형식(Countdown)은 자기 상태 코덱을 낸다. 해시가 그 바이트를 접으므로 코덱이 받는 바이트 하나를 바꿔 읽힌다.
         // 읽기가 받아도 다시 쓴 바이트가 같으면 값은 그대로라(초기화 전 객체가 머리만 읽는 코덱) 다음 바이트로 간다.

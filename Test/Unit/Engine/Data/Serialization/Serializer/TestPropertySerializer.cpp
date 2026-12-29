@@ -1270,6 +1270,18 @@ SW_TEST_CASE( ValueSerializerTest, HandleWireIsPinned )
 }
 
 /**
+ * @brief [ValueSerializerTest] `REFLECT( Value )` 로 등록한 형식은 이진 · 저장 글 · 사람용 글에서 값 하나로 실린다 — 생성기가 함수 표를 잇지 않으면 칸 0 개인 구조체로 실려 진다
+ */
+SW_TEST_CASE( ValueSerializerTest, ReflectedValueTypeIsOneValue )
+{
+    ValueTypeSubject value;
+    value._number = 0x0102;
+    expectPinnedValue( value, { 0x02, 0x01, 0x00, 0x00 }, "258", "#258" );
+    expectPinnedReject( value, { "", "#258", "abc" } );
+    SW_EXPECT_TRUE( ValueSerializer::hasBinaryValueCodec( ReflectBuiltinInfo::getReflectTypeName<ValueTypeSubject>(), getContext() ) );
+}
+
+/**
  * @brief [ValueSerializerTest] 빌린 문맥이 덮은 내장형 처리기는 그 종류 · 그 형식만 가리고, 나머지는 빌린 표로 간다 — 사본에 더한 등록은 원본에 새지 않는다
  * @details 문맥 표는 등록한 내장형만 칸을 둔다(오브젝트 문맥이 핸들 처리기 둘만 덮는다). 칸을 잘못 고르거나 빈 칸이 빌린 표를 가리면 이 케이스가 진다.
  */

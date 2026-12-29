@@ -222,6 +222,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 - 캐시 · 등록 · 언로드를 바꾸면 무효화 순서와 모듈 재등록 테스트를 함께 쓴다.
 - 내장 형식은 `ReflectBuiltins.xxx` 한 곳에. 손 처리기는 Layout 이 none 인 State 형식만.
+- 칸을 드러내지 않고 값 하나로 싣는 형식은 `REFLECT( Value )` 로 등록하고 `toText` · `assign` · `toString` 을 낸다(상태 칸에 둘 형식은 `hashState` 도, `ReflectValueOps.h`). 보통의 `REFLECT` 로 올리면 칸 0 개인 구조체라 저장이 비고 상태 해시에서 빠진다. PROPERTY 칸 · 기반 · `Version` 은 함께 쓰지 못한다(파서 오류).
 - 세이브에서 핸들을 빼지 않는다. 집합 · 맵은 RuntimeState 로 쓰지 않는다. private · protected 중첩 구조체 · 클래스는 바깥 형식이 `REFLECT` 일 때만 반사한다(컴포넌트는 public 만, 바깥이 `REFLECT( DevReflect )` 면 배포에 friend 가 없어 반사하지 않는다).
 - 리플렉션의 새 뜻은 새 매크로가 아니라 지정자로 한다. 매크로는 `REFLECT` · `ENUM` · `ENUMERATOR` · `PROPERTY` · `FUNCTION` · `REFLECT_BODY`(템플릿 컨테이너 표식 `REFLECT_CONTAINER` 는 파서 픽스처가 쓰는 동안)이고, 옵션은 괄호 안에 적는다(`REFLECT_BODY( DevReflect )` · `REFLECT_BODY( Override )` · `PROPERTY( Interface = I )`). 선언 앞 어노테이션(`REFLECT` · `PROPERTY` · `FUNCTION` · `ENUM` · `REFLECT_CONTAINER`)은 제 줄에 두고 선언은 다음 줄이다(강제: `.clang-format` 의 `StatementMacros`. `[[nodiscard]]` 는 `FUNCTION` 앞 같은 줄).
 - 값 멤버의 표지는 `PROPERTY( … )` 하나다. 새 뜻은 새 표지 매크로가 아니라 `PROPERTY` 의 키(`PredefinedAnnotationField.xxx`)로 더한다(파서가 표 하나를 읽어 키 오타 · 겹침을 한 곳에서 막는다). 컴포넌트와 상태 칸(`RuntimeState` · `SaveGame`)을 가진 형식의 값 멤버는 모두 `PROPERTY` 를 적는다(없으면 생성 오류).

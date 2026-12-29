@@ -132,8 +132,11 @@ class RenameRuleTest(unittest.TestCase):
             "    float32 _plainField;\n};\n"
             # 실제 사례(38724f6c69d): 테스트 접근용 반사를 데이터 형식으로 읽어 JSON 맵 열쇠 "Mesh" · 손으로 쓴 `<VisemeTrack>` 을 모르는 칸이라 했다
             "REFLECT( DevReflect )\nclass Probe\n{\n    PROPERTY( NoSave )\n    uint32 _cursor;\n};\n"
+            # 값 하나로 싣는 형식은 글 하나로 적혀 데이터에 그 이름의 원소 · 칸이 없다. 글자가 겹치는 다른 키(`DisplayName = "Value"`)는 빼는 까닭이 아니다
+            "REFLECT( Category = \"Core\", Value )\nstruct Handle\n{\n    uint64 _id;\n};\n"
+            "REFLECT( DisplayName = \"a, Value\" )\nstruct Labeled\n{\n    PROPERTY()\n    Handle _target;\n};\n"
             "ENUM()\nenum class Mode : uint8\n{\n    Fast ENUMERATOR( Meta = \"a, b\" ) = 1,\n    Slow,\n};\n")})
-        assert "Probe" not in schema.types, schema.types.keys()
+        assert set(schema.types) == {"Shot", "Labeled"}, schema.types.keys()
         shot = schema.types["Shot"]
         assert shot.bases == ["Base", "IStep"], shot
         assert [item.data_names for item in shot.fields] == [("_fileName", "fileName"), ("_bHoldFrame", "holdFrame"), ("clips", "clips", "clip")], shot.fields
