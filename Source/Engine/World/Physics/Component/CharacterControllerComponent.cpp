@@ -760,8 +760,7 @@ namespace sw
         _queuedStepVelocity      = beginStep( command, MathUtil::min( _frameMoveScale, MathUtil::max( input._moveScale, 0.0f ) ), pScene->getGravity()._y, deltaTime );
         _frameRootMotionVelocity = frameRootMotion;
         pScene->setCharacterUp( _character, getUpDirection() );
-        _state = pass == CharacterMotionPass::Live ? pScene->moveCharacter( _character, _queuedStepVelocity, deltaTime )
-                                                   : pScene->replayCharacterMove( _character, _queuedStepVelocity, deltaTime );
+        _state = pScene->moveCharacter( _character, _queuedStepVelocity, deltaTime, pass );
         finishStep( deltaTime );
         return getMotionState();
     }

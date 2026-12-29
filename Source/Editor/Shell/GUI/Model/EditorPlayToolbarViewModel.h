@@ -10,20 +10,13 @@
 #include "Core/Container/EnumArray.h"
 
 #include "Editor/Base/Workspace/NetPlay/EditorNetPlayParams.h"
+#include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
-    /** @brief 플레이를 시작하는 단추의 종류입니다. 미저장 확인 모달이 어느 쪽을 이어 갈지 기억합니다. */
-    ENUM()
-    enum class EditorPlaySessionMode : uint8
-    {
-        Play = 0,
-        Simulate,
-    };
-
     /** @brief 재생 단추 뒤의 묶음입니다. 줄에 들지 않는 묶음부터 끝까지 넘침 펼침으로 옮긴다. */
     ENUM()
     enum class EditorPlayToolbarSection : uint8
@@ -36,13 +29,13 @@ namespace sw::editor
     /** @brief 툴바가 프레임 사이에 기억하는 보기 값입니다(기록하지 않는다). */
     struct EditorPlayToolbarUIState
     {
-        EditorNetPlayParams                          _netParamsEdit{};      ///< Net Mode 위젯이 제자리에서 고치는 편집 버퍼(프레임마다 ViewState 값을 대입한다 — 칸을 다시 써 할당하지 않는다)
-        int32                                        _stepFrameCount{ 10 }; ///< "Step N" 이 진행할 프레임 수
-        EditorPlaySessionMode                        _pendingSession{ EditorPlaySessionMode::Play };
-        uint8                                        _bConfirmUnsavedPlay{ SW_FALSE }; ///< 다음 그리기에서 미저장 확인 모달을 연다
-        uint8                                        _bStartAtCamera{ SW_FALSE };      ///< Play 를 에디터 카메라 위치에서 시작한다
-        uint8                                        _bAutoplayOffered{ SW_FALSE };    ///< 마지막 프레임에 자동 플레이 단추를 내놓았다(줄에 그렸거나 ">>" 펼침 안에 있다)
-        EnumArray<EditorPlayToolbarSection, float32> _arrSectionWidth{};               ///< 묶음마다 마지막으로 그린 폭(넘침 판정)
+        EditorNetPlayParams                          _netParamsEdit{};                               ///< Net Mode 위젯이 제자리에서 고치는 편집 버퍼(프레임마다 ViewState 값을 대입한다 — 칸을 다시 써 할당하지 않는다)
+        int32                                        _stepFrameCount{ 10 };                          ///< "Step N" 이 진행할 프레임 수
+        EditorPlaySessionMode                        _pendingSession{ EditorPlaySessionMode::Play }; ///< 미저장 확인 모달이 이어 갈 세션 종류
+        uint8                                        _bConfirmUnsavedPlay{ SW_FALSE };               ///< 다음 그리기에서 미저장 확인 모달을 연다
+        uint8                                        _bStartAtCamera{ SW_FALSE };                    ///< Play 를 에디터 카메라 위치에서 시작한다
+        uint8                                        _bAutoplayOffered{ SW_FALSE };                  ///< 마지막 프레임에 자동 플레이 단추를 내놓았다(줄에 그렸거나 ">>" 펼침 안에 있다)
+        EnumArray<EditorPlayToolbarSection, float32> _arrSectionWidth{};                             ///< 묶음마다 마지막으로 그린 폭(넘침 판정)
     };
 
     /** @brief 툴바가 한 프레임 그릴 값입니다(`EditorPlayToolbarViewModel::gather`). */

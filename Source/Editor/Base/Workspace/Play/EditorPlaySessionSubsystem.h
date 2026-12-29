@@ -16,6 +16,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Base/EditorSubsystem.h"
+#include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
 
 #include "Engine/World/Scene/ScenePlaySnapshot.h"
 
@@ -37,7 +38,7 @@ namespace sw::editor
 
     /**
      * @class EditorPlaySessionWriteKey
-     * @brief 플레이 세션을 바꾸는 함수(`EditorPlaySessionSubsystem::play` · `setState` · `findData` …)의 게임 스레드 전용 열쇠입니다(passkey).
+     * @brief 플레이 세션을 바꾸는 함수(`EditorPlaySessionSubsystem::startSession` · `setState` · `findData` …)의 게임 스레드 전용 열쇠입니다(passkey).
      * @details 만들 수 있는 쪽은 게임 스레드의 입구뿐이다 — UI 명령 적용(`EditorUICommand::apply`), 호스트 훅(`ImGuiEditor` 의 `stopSimulation` · `onHostFrameEnd`),
      *          콘솔 명령(`EditorPlayConsoleCommands`), 자동화 단계 초기화(`EditorAutomationPlayReset`). ViewModel · 패널은 열쇠를 만들 수 없어 세션을 바로 바꾸지 못하고
      *          명령(`EditorUICommandQueueSubsystem`)을 보낸다 — 에디터 UI 스레드 분리의 출력 계약을 형식이 막는다(언리얼 Slate 가 게임 상태를 명령으로만 바꾸는 자리).
@@ -311,10 +312,8 @@ namespace sw::editor
         SW_EDITOR_API static void setState( PlaySessionData& data, PlaySessionState state );
         /** @brief 매 에디터 프레임에 부릅니다. 미룬 시작이 있고 씬 로드가 끝났으면 시작합니다. */
         static void update( const EditorPlaySessionWriteKey& key );
-        /** @brief 플레이어가 조종하는 플레이를 시작합니다. Simulate 중이면 플레이어 모드로 바꿉니다. */
-        static void play( const EditorPlaySessionWriteKey& key );
-        /** @brief 월드만 실행하는 Simulate 를 시작합니다. 플레이 중이면 Simulate 로 바꿉니다. */
-        static void simulate( const EditorPlaySessionWriteKey& key );
+        /** @brief @p mode 세션을 시작합니다. 다른 종류의 세션이 도는 중이면 그 종류로 바꿉니다. */
+        static void startSession( const EditorPlaySessionWriteKey& key, EditorPlaySessionMode mode );
         /** @brief 시뮬레이션을 일시정지합니다. */
         static void pause( const EditorPlaySessionWriteKey& key ) { setState( key, PlaySessionState::Paused ); }
         /** @brief 시뮬레이션을 정지하고 씬을 롤백합니다. */

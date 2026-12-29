@@ -350,9 +350,8 @@ namespace sw
         void    driveJointToRotation( PhysicsJointHandle joint, const quaternion& targetRotationA, const quaternion& targetRotationB, float32 maxTorque ) override;
 
         void                    destroyCharacter( PhysicsCharacterHandle character ) override;
-        PhysicsCharacterState3D moveCharacter( PhysicsCharacterHandle character, const float3& velocity, float32 deltaTime ) override;
+        PhysicsCharacterState3D moveCharacter( PhysicsCharacterHandle character, const float3& velocity, float32 deltaTime, CharacterMotionPass pass ) override;
         void                    moveCharacters( span<const PhysicsCharacterMove3D> listMove, float32 deltaTime ) override;
-        PhysicsCharacterState3D replayCharacterMove( PhysicsCharacterHandle character, const float3& velocity, float32 deltaTime ) override;
         void                    setCharacterPosition( PhysicsCharacterHandle character, const float3& position ) override;
         void                    refreshCharacterContacts( PhysicsCharacterHandle character ) override;
         void                    setCharacterUp( PhysicsCharacterHandle character, const float3& up ) override;

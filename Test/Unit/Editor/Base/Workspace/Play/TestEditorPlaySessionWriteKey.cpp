@@ -35,8 +35,8 @@ static_assert( std::is_aggregate_v<EditorPlaySessionWriteKey> == false, "an aggr
 // 열쇠를 받은 쪽은 참조로 넘겨 쓰고, 복사 · 이동은 막혀 멤버에 들고 나가지 못한다(`PassKey`).
 static_assert( std::is_copy_constructible_v<EditorPlaySessionWriteKey> == false && std::is_move_constructible_v<EditorPlaySessionWriteKey> == false, "a stored key would outlive the game-thread entry point" );
 // 세션을 바꾸는 정적 함수는 열쇠를 받는다 — 열쇠 없는 모양이 다시 생기면 이 단언이 멈춘다.
-static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::play ), void ( * )( const EditorPlaySessionWriteKey& )>, "play needs the write key" );
-static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::simulate ), void ( * )( const EditorPlaySessionWriteKey& )>, "simulate needs the write key" );
+static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::startSession ), void ( * )( const EditorPlaySessionWriteKey&, EditorPlaySessionMode )>,
+               "starting a session needs the write key" );
 static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::pause ), void ( * )( const EditorPlaySessionWriteKey& )>, "pause needs the write key" );
 static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::stop ), void ( * )( const EditorPlaySessionWriteKey& )>, "stop needs the write key" );
 static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::findData ), PlaySessionData* (*)( const EditorPlaySessionWriteKey& )>, "mutable session data needs the write key" );

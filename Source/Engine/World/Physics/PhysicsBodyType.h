@@ -1,6 +1,6 @@
 /**
  * @file PhysicsBodyType.h
- * @brief 2D 와 3D 물리가 함께 쓰는 기본 타입입니다. 바디 종류, 관절 종류, 모터, 접촉 단계를 담습니다(핸들은 `Engine/Base/PhysicsHandle.h`).
+ * @brief 2D 와 3D 물리가 함께 쓰는 기본 타입입니다. 바디 종류, 관절 종류, 모터, 접촉 단계, 캐릭터 걸음 종류를 담습니다(핸들은 `Engine/Base/PhysicsHandle.h`).
  * @details 백엔드(Jolt, Box2D)와 무관한 값만 둔다. 차원마다 다른 것은 벡터와 회전 타입뿐이다(`PhysicsDimension3D`, `PhysicsDimension2D`).
  *          그 위의 서술자와 결과 타입은 차원 트레이트를 받는 템플릿 하나씩이다(`PhysicsBodyDesc.h`, `Collision/PhysicsCastHit.h`).
  */
@@ -59,6 +59,14 @@ namespace sw
         Begin = 0,
         Stay,
         End,
+    };
+
+    /** @brief 캐릭터를 옮기는 걸음(`IPhysicsScene::moveCharacter` · `CharacterControllerComponent::simulateMotion`)이 실제 걸음인지 되감아 다시 돌리는 걸음인지입니다. */
+    ENUM()
+    enum class CharacterMotionPass : uint8
+    {
+        Live = 0, ///< 실제 걸음 — 밖에서 쌓은 충격(점프 · 발사 · 루트 모션 · 멈춤)을 꺼내 쓰고 닿은 바디를 민다
+        Replay,   ///< 되감은 입력을 다시 돌린다 — 밖의 충격은 이미 그 입력의 실제 걸음이 썼고, 세계를 다시 밀지 않는다
     };
 
     /**

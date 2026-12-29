@@ -451,22 +451,20 @@ namespace sw
         return finishEdit( result );
     }
 
-    HousingPlaceResult HousingPlotComponent::openVisit()
+    HousingPlaceResult HousingPlotComponent::applyEdit( HousingEditOp op )
     {
         uint32 unusedID = 0;
-        return applyEdit( HousingEditRequest{ HousingEditOp::OpenVisit, {}, 0 }, unusedID );
+        return applyEdit( HousingEditRequest{ op, {}, 0 }, unusedID );
     }
 
-    HousingPlaceResult HousingPlotComponent::closeVisit()
+    HousingPlaceResult HousingPlotComponent::setVisitOpen( bool bOpen )
     {
-        uint32 unusedID = 0;
-        return applyEdit( HousingEditRequest{ HousingEditOp::CloseVisit, {}, 0 }, unusedID );
+        return applyEdit( bOpen ? HousingEditOp::OpenVisit : HousingEditOp::CloseVisit );
     }
 
     HousingPlaceResult HousingPlotComponent::visit()
     {
-        uint32 unusedID = 0;
-        return applyEdit( HousingEditRequest{ HousingEditOp::Visit, {}, 0 }, unusedID );
+        return applyEdit( HousingEditOp::Visit );
     }
 
     HousingPlaceResult HousingPlotComponent::receiveGuest( uint64 guestID )
@@ -478,8 +476,7 @@ namespace sw
 
     HousingPlaceResult HousingPlotComponent::expand()
     {
-        uint32 unusedID = 0;
-        return applyEdit( HousingEditRequest{ HousingEditOp::Expand, {}, 0 }, unusedID );
+        return applyEdit( HousingEditOp::Expand );
     }
 
     HousingPlaceResult HousingPlotComponent::place( const HousingCandidate& candidate, uint32& outPlacementID )
@@ -512,20 +509,17 @@ namespace sw
 
     HousingPlaceResult HousingPlotComponent::undo()
     {
-        uint32 unusedID = 0;
-        return applyEdit( HousingEditRequest{ HousingEditOp::Undo, {}, 0 }, unusedID );
+        return applyEdit( HousingEditOp::Undo );
     }
 
     HousingPlaceResult HousingPlotComponent::redo()
     {
-        uint32 unusedID = 0;
-        return applyEdit( HousingEditRequest{ HousingEditOp::Redo, {}, 0 }, unusedID );
+        return applyEdit( HousingEditOp::Redo );
     }
 
     HousingPlaceResult HousingPlotComponent::claim()
     {
-        uint32 unusedID = 0;
-        return applyEdit( HousingEditRequest{ HousingEditOp::Claim, {}, 0 }, unusedID );
+        return applyEdit( HousingEditOp::Claim );
     }
 
     bool HousingPlotComponent::isOwnedLocally() const

@@ -398,7 +398,7 @@ namespace
         {
             for ( uint32 step = 0; step < stepCount; ++step )
             {
-                (void)scene.moveCharacter( character, float3{ kWalkSpeed, 0.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame );
+                (void)scene.moveCharacter( character, float3{ kWalkSpeed, 0.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame, CharacterMotionPass::Live );
                 scene.step( PhysicsScene3DTestInternal::kFrame );
                 for ( const PhysicsBodyHandle link : listLink )
                 {
@@ -632,8 +632,8 @@ SW_TEST_CASE( PhysicsCharacterTest, BatchMoveEqualsOneByOne )
     };
     for ( uint32 step = 0; step < 30; ++step )
     {
-        (void)pSingle->moveCharacter( singleA, velocityA, PhysicsScene3DTestInternal::kFrame );
-        (void)pSingle->moveCharacter( singleB, velocityB, PhysicsScene3DTestInternal::kFrame );
+        (void)pSingle->moveCharacter( singleA, velocityA, PhysicsScene3DTestInternal::kFrame, CharacterMotionPass::Live );
+        (void)pSingle->moveCharacter( singleB, velocityB, PhysicsScene3DTestInternal::kFrame, CharacterMotionPass::Live );
         pBatch->moveCharacters( arrMove, PhysicsScene3DTestInternal::kFrame );
     }
     PhysicsCharacterState3D single{};
@@ -671,7 +671,7 @@ SW_TEST_CASE( PhysicsCharacterTest, SnapshotGridFollowsTeleportResizeAndDestroy 
         pScene->setCharacterPosition( walker, float3{} );
         for ( uint32 step = 0; step < 120; ++step )
         {
-            (void)pScene->moveCharacter( walker, float3{ 2.0f, 0.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame );
+            (void)pScene->moveCharacter( walker, float3{ 2.0f, 0.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame, CharacterMotionPass::Live );
         }
         PhysicsCharacterState3D state{};
         SW_EXPECT_TRUE( pScene->tryGetCharacterState( walker, state ) );
@@ -728,7 +728,7 @@ SW_TEST_CASE( PhysicsCharacterTest, SnapshotSurvivesBulkDestroy )
         pScene->setCharacterPosition( walker, float3{} );
         for ( uint32 step = 0; step < 120; ++step )
         {
-            (void)pScene->moveCharacter( walker, float3{ 2.0f, 0.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame );
+            (void)pScene->moveCharacter( walker, float3{ 2.0f, 0.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame, CharacterMotionPass::Live );
         }
         PhysicsCharacterState3D state{};
         SW_EXPECT_TRUE( pScene->tryGetCharacterState( walker, state ) );
@@ -882,7 +882,7 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersAreNotStairStepped )
 
     for ( uint32 step = 0; step < 120; ++step ) // 2 초 — 막는 것이 없으면 4 m 를 걷는다
     {
-        (void)pScene->moveCharacter( walker, float3{ 2.0f, -2.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame );
+        (void)pScene->moveCharacter( walker, float3{ 2.0f, -2.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame, CharacterMotionPass::Live );
     }
     PhysicsCharacterState3D state{};
     SW_REQUIRE_TRUE( pScene->tryGetCharacterState( walker, state ) );
@@ -893,7 +893,7 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersAreNotStairStepped )
     pScene->setCharacterPosition( walker, float3{ 1.0f, 0.6f, 0.0f } );
     for ( uint32 step = 0; step < 60; ++step )
     {
-        (void)pScene->moveCharacter( walker, float3{ 0.0f, -2.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame );
+        (void)pScene->moveCharacter( walker, float3{ 0.0f, -2.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame, CharacterMotionPass::Live );
     }
     SW_REQUIRE_TRUE( pScene->tryGetCharacterState( walker, state ) );
     SW_EXPECT_TRUE( state._position._y > 0.2f ); // 바닥까지 지나치지 않고 상대 위에 섰다
@@ -901,7 +901,7 @@ SW_TEST_CASE( PhysicsCharacterTest, CharactersAreNotStairStepped )
     // 아래로 미는 속도 없이 걸어 내려온다 — 바닥에 붙지 않으면 상대 윗면 높이에 뜬 채 남는다.
     for ( uint32 step = 0; step < 60; ++step )
     {
-        (void)pScene->moveCharacter( walker, float3{ 2.0f, 0.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame );
+        (void)pScene->moveCharacter( walker, float3{ 2.0f, 0.0f, 0.0f }, PhysicsScene3DTestInternal::kFrame, CharacterMotionPass::Live );
     }
     SW_REQUIRE_TRUE( pScene->tryGetCharacterState( walker, state ) );
     SW_EXPECT_TRUE( state._position._x > 1.5f );

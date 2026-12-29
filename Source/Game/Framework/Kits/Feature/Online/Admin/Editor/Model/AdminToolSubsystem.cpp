@@ -162,12 +162,7 @@ namespace sw::editor
         request._reasonCode   = string( reasonCode );
         request._memo         = string( memo );
         // 예전에는 음수 기간이 0(해제)이 되고 큰 기간은 넘쳐 음수 시각이 되었다.
-        if ( AdminToolSubsystem::tryMakeEnd( getNow(), durationSeconds, request._until ) == false )
-        {
-            rejectLocally( AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>() );
-            return;
-        }
-        send( { AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>(), std::move( request ) } );
+        sendWithEnd( AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>(), std::move( request ), &AdminRequest::_until, getNow(), durationSeconds );
     }
 
     void AdminToolSubsystem::requestScopedSanction( AccountID accountID, string_view scope, ServiceScopedSanctionType type, int64 durationSeconds, string_view reasonCode, string_view memo )
@@ -178,12 +173,7 @@ namespace sw::editor
         request._scopedType    = type;
         request._reasonCode    = string( reasonCode );
         request._memo          = string( memo );
-        if ( AdminToolSubsystem::tryMakeEnd( getNow(), durationSeconds, request._until ) == false )
-        {
-            rejectLocally( AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>() );
-            return;
-        }
-        send( { AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>(), std::move( request ) } );
+        sendWithEnd( AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>(), std::move( request ), &AdminRequest::_until, getNow(), durationSeconds );
     }
 
     void AdminToolSubsystem::requestChannelOperator( AccountID accountID, uint32 channelNumber, bool bAssign, string_view memo )
@@ -234,12 +224,7 @@ namespace sw::editor
         request._start      = getNow();
         request._memo       = string( memo );
         // 예전에는 음수 기간이 0(해제할 때까지)이 되어 끝나지 않는 점검이 걸렸다.
-        if ( AdminToolSubsystem::tryMakeEnd( request._start, durationSeconds, request._end ) == false )
-        {
-            rejectLocally( AdminProtocol::Table::getIDOf<AdminSetMaintenanceMethod>() );
-            return;
-        }
-        send( { AdminProtocol::Table::getIDOf<AdminSetMaintenanceMethod>(), std::move( request ) } );
+        sendWithEnd( AdminProtocol::Table::getIDOf<AdminSetMaintenanceMethod>(), std::move( request ), &AdminRequest::_end, request._start, durationSeconds );
     }
 
     void AdminToolSubsystem::requestClearMaintenance( string_view scope, string_view memo )
@@ -259,12 +244,7 @@ namespace sw::editor
         request._bLiteralText   = SW_TRUE;
         request._start          = getNow();
         request._memo           = string( memo );
-        if ( AdminToolSubsystem::tryMakeEnd( request._start, durationSeconds, request._end ) == false )
-        {
-            rejectLocally( AdminProtocol::Table::getIDOf<AdminPostAnnouncementMethod>() );
-            return;
-        }
-        send( { AdminProtocol::Table::getIDOf<AdminPostAnnouncementMethod>(), std::move( request ) } );
+        sendWithEnd( AdminProtocol::Table::getIDOf<AdminPostAnnouncementMethod>(), std::move( request ), &AdminRequest::_end, request._start, durationSeconds );
     }
 
     void AdminToolSubsystem::requestRemoveAnnouncement( uint64 announcementID, string_view memo )
@@ -339,6 +319,16 @@ namespace sw::editor
                                                        ? SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &AdminToolSubsystem::onRefreshReply, this )
                                                        : SW_DELEGATE_METHOD( AdminClient::ReplyDelegate, &AdminToolSubsystem::onReply, this );
         _pActive->sendCommand( desc._method, desc._request, NetIdempotencyKey{}, std::move( onReplyDelegate ) );
+    }
+
+    void AdminToolSubsystem::sendWithEnd( uint16 method, AdminRequest&& request, UnixMilliseconds AdminRequest::* pEnd, UnixMilliseconds start, int64 durationSeconds )
+    {
+        if ( AdminToolSubsystem::tryMakeEnd( start, durationSeconds, request.*pEnd ) == false )
+        {
+            rejectLocally( method );
+            return;
+        }
+        send( { method, std::move( request ) } );
     }
 
     string AdminToolSubsystem::makeReplyLine( const AdminClient::Reply& reply )

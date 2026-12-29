@@ -118,7 +118,7 @@ namespace sw
             }
             case MeadowHomeCommand::ToggleVisit:
             {
-                (void)( plot.isOpenToVisitors() ? plot.closeVisit() : plot.openVisit() );
+                (void)plot.setVisitOpen( plot.isOpenToVisitors() == false );
                 break;
             }
             case MeadowHomeCommand::Use:

@@ -368,21 +368,21 @@ SW_TEST_CASE( MaterialInstanceTest, KeywordsMustBeDeclaredByParent )
     const uint64                 baseHash = instance->getPermutationHash();
     SW_EXPECT_EQUAL( material->getPermutationHash(), baseHash );
 
-    SW_EXPECT_FALSE( instance->enableKeyword( hashed_string( "MATERIAL_TAG_BENCH_CHURN" ) ) );
-    SW_EXPECT_FALSE( instance->enableKeyword( hashed_string( "Wet" ) ) );
+    SW_EXPECT_FALSE( instance->setKeywordEnabled( hashed_string( "MATERIAL_TAG_BENCH_CHURN" ), true ) );
+    SW_EXPECT_FALSE( instance->setKeywordEnabled( hashed_string( "Wet" ), true ) );
     SW_EXPECT_EQUAL( baseHash, instance->getPermutationHash() );
 
     shared_ptr<MaterialInstance> orphan = MaterialInstance::create( nullptr );
-    SW_EXPECT_FALSE( orphan->enableKeyword( hashed_string( "Detail" ) ) );
+    SW_EXPECT_FALSE( orphan->setKeywordEnabled( hashed_string( "Detail" ), true ) );
 
     // 이름으로 켜도 키워드로 켜도 같은 스위치 한 칸이고, 부모가 그 스위치를 켠 것과 같은 define · 해시다(쿠커가 굽는 조합).
-    SW_EXPECT_TRUE( instance->enableKeyword( hashed_string( "MATERIAL_DETAIL" ) ) );
+    SW_EXPECT_TRUE( instance->setKeywordEnabled( hashed_string( "MATERIAL_DETAIL" ), true ) );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( instance->getCachedShaderDefines(), "MATERIAL_DETAIL" ) );
     SW_EXPECT_FALSE( MaterialInstanceTestUtil::hasDefine( instance->getCachedShaderDefines(), "MATERIAL_PLAIN" ) ); // 덮어쓰기는 define 글이 아니라 부모 칸의 값이다
     SW_REQUIRE_TRUE( material->setStaticSwitch( hashed_string( "Detail" ), true ) );
     shared_ptr<MaterialInstance> plain = MaterialInstance::create( material.get() );
     SW_EXPECT_EQUAL( plain->getPermutationHash(), instance->getPermutationHash() );
-    SW_EXPECT_TRUE( instance->disableKeyword( hashed_string( "Detail" ) ) );
+    SW_EXPECT_TRUE( instance->setKeywordEnabled( hashed_string( "Detail" ), false ) );
     SW_EXPECT_FALSE( MaterialInstanceTestUtil::hasDefine( instance->getCachedShaderDefines(), "MATERIAL_DETAIL" ) );
 }
 
@@ -399,7 +399,7 @@ SW_TEST_CASE( MaterialInstanceTest, QueriesAnswerFromTheVariantDefines )
     SW_EXPECT_FALSE( material->isKeywordEnabled( "Detail" ) ); // 스위치 이름은 키워드가 아니다
 
     shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
-    SW_REQUIRE_TRUE( instance->enableKeyword( hashed_string( "Detail" ) ) );
+    SW_REQUIRE_TRUE( instance->setKeywordEnabled( hashed_string( "Detail" ), true ) );
     SW_EXPECT_FALSE( material->isKeywordEnabled( "MATERIAL_DETAIL" ) ); // 부모는 그대로다
 
     const vector<string> listDefine{ "MATERIAL_TEXTURE_COUNT=3", "MATERIAL_X" };
@@ -505,7 +505,7 @@ SW_TEST_CASE( MaterialInstanceTest, ShaderLODDefineFollowsTheLowerOfAssetAndPlat
 }
 
 /**
- * @brief [MaterialInstanceTest] 키워드를 내는 Bool 칸은 값 API 가 오류로 거절해 define · 해시가 그대로다. 런타임 전환은 부모가 선언한 런타임 스위치(`enableKeyword`)로, 고정한 값은 자식 머티리얼로만 된다
+ * @brief [MaterialInstanceTest] 키워드를 내는 Bool 칸은 값 API 가 오류로 거절해 define · 해시가 그대로다. 런타임 전환은 부모가 선언한 런타임 스위치(`setKeywordEnabled`)로, 고정한 값은 자식 머티리얼로만 된다
  * @details 변이: 값 API 가 키워드 칸을 받으면(예전) 쿠킹하지 않은 `MATERIAL_DETAIL_MASK` 조합이 생겨 해시 줄이 진다.
  */
 SW_TEST_CASE( MaterialInstanceTest, KeywordValueIsRejected )
@@ -528,7 +528,7 @@ SW_TEST_CASE( MaterialInstanceTest, KeywordValueIsRejected )
     shared_ptr<Material> switches = Material::create();
     SW_REQUIRE_TRUE( switches->loadFromDetachedText( MaterialInstanceSwitchTestUtil::kSwitchMaterial ) );
     shared_ptr<MaterialInstance> runtime = MaterialInstance::create( switches.get() );
-    SW_EXPECT_TRUE( runtime->enableKeyword( hashed_string( "Detail" ) ) );
+    SW_EXPECT_TRUE( runtime->setKeywordEnabled( hashed_string( "Detail" ), true ) );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( runtime->getCachedShaderDefines(), "MATERIAL_DETAIL" ) );
 }
 
@@ -542,7 +542,7 @@ SW_TEST_CASE( MaterialInstanceTest, ParentReloadRefreshesInstanceCaches )
     shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceReloadTestUtil::makeParent( "MATERIAL_DETAIL", "1 1 1 1" ) ) );
     shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
-    SW_REQUIRE_TRUE( instance->enableKeyword( hashed_string( "Detail" ) ) );
+    SW_REQUIRE_TRUE( instance->setKeywordEnabled( hashed_string( "Detail" ), true ) );
     instance->setScalarParameter( hashed_string( "_roughness" ), 0.25f );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( instance->getCachedShaderDefines(), "MATERIAL_DETAIL" ) );
     const MaterialRenderBinding before     = instance->updateRenderBinding( MaterialRenderInputs::capture() );

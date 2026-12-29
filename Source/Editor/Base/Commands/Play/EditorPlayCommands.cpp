@@ -213,13 +213,13 @@ namespace sw::editor
     {
         static DevCommandResult runPlay( const vector<string>& /*listArgument*/ )
         {
-            EditorPlaySessionSubsystem::play( EditorPlaySessionWriteKey{} );
+            EditorPlaySessionSubsystem::startSession( EditorPlaySessionWriteKey{}, EditorPlaySessionMode::Play );
             return DevCommandReply::ok( "play" );
         }
 
         static DevCommandResult runSimulate( const vector<string>& /*listArgument*/ )
         {
-            EditorPlaySessionSubsystem::simulate( EditorPlaySessionWriteKey{} );
+            EditorPlaySessionSubsystem::startSession( EditorPlaySessionWriteKey{}, EditorPlaySessionMode::Simulate );
             return DevCommandReply::ok( "simulate" );
         }
 

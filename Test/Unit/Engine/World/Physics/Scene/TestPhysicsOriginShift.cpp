@@ -169,7 +169,7 @@ SW_TEST_CASE( PhysicsOriginShiftTest, CharactersMoveWithTheOrigin )
     SW_EXPECT_NEAR( -90.0f, state3D._position._x, 1e-4f );
     SW_EXPECT_NEAR( -37.0f, state3D._position._z, 1e-4f );
     // 다음 이동이 가상 캐릭터의 자리에서 시작한다 — 옮기지 않았으면 옛 자리로 되돌아간다
-    state3D = pScene3D->moveCharacter( character3D, float3{}, 1.0f / 60.0f );
+    state3D = pScene3D->moveCharacter( character3D, float3{}, 1.0f / 60.0f, CharacterMotionPass::Live );
     SW_EXPECT_NEAR( -90.0f, state3D._position._x, 1e-3f );
 
     const unique_ptr<IPhysicsScene2D> pScene2D = system.createScene2D();

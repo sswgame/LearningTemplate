@@ -613,16 +613,10 @@ namespace sw
         return _musicPath.empty() ? nullptr : "music"; // 보이스는 오디오 스레드가 멈춘다(`stopAllPlayback`) — 게임 스레드의 게시 값은 블록 하나 늦다
     }
 
-    void AudioSubsystem::pauseMusic()
+    void AudioSubsystem::setMusicPaused( bool bPaused )
     {
         if ( _musicPlayingID.isValid() )
-            _pEngine->setPaused( _musicPlayingID, true );
-    }
-
-    void AudioSubsystem::resumeMusic()
-    {
-        if ( _musicPlayingID.isValid() )
-            _pEngine->setPaused( _musicPlayingID, false );
+            _pEngine->setPaused( _musicPlayingID, bPaused );
     }
 
     bool AudioSubsystem::loadMixer( const AssetID& assetID )
@@ -798,12 +792,8 @@ namespace sw
 
     void AudioSoundPlayer::setMusicPaused( bool bPaused )
     {
-        if ( _audio.isInitialized() == false )
-            return;
-        if ( bPaused )
-            _audio.pauseMusic();
-        else
-            _audio.resumeMusic();
+        if ( _audio.isInitialized() )
+            _audio.setMusicPaused( bPaused );
     }
 
     optional<float32> AudioSoundPlayer::findMusicSeconds() const

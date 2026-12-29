@@ -187,13 +187,7 @@ namespace sw
         }
 
         /** @brief 셰이프 쌍 하나가 떨어졌습니다. 모르는 쌍(이미 끝낸 쌍)이면 무시합니다. */
-        void endSubContact( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
-        {
-            typename PairMap::iterator iter = _mapPair.find( PhysicsBodyPairKey::make( bodyA, bodyB ) );
-            if ( iter == _mapPair.end() || iter->second._subContactCount <= 0 )
-                return;
-            --iter->second._subContactCount;
-        }
+        void endSubContact( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) { (void)releaseSubContact( bodyA, bodyB ); }
 
         /**
          * @brief 셰이프 쌍 하나가 잠들어 백엔드가 알림을 멈췄습니다(Jolt 는 바디가 잠들면 그 접촉마다 제거를 알린다). 쌍은 끝나지 않고 쉽니다.
@@ -202,11 +196,9 @@ namespace sw
          */
         void suspendSubContact( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
         {
-            typename PairMap::iterator iter = _mapPair.find( PhysicsBodyPairKey::make( bodyA, bodyB ) );
-            if ( iter == _mapPair.end() || iter->second._subContactCount <= 0 )
-                return;
-            --iter->second._subContactCount;
-            ++iter->second._suspendedCount;
+            PairState* pState = releaseSubContact( bodyA, bodyB );
+            if ( pState != nullptr )
+                ++pState->_suspendedCount;
         }
 
         /**
@@ -443,6 +435,16 @@ namespace sw
         };
 
         using PairMap = unordered_map<PhysicsBodyPairKey, PairState>;
+
+        /** @brief 쌍의 닿은 셰이프 쌍 수를 하나 줄이고 그 쌍을 돌려줍니다. 모르는 쌍이거나 닿은 셰이프 쌍이 없으면 nullptr 입니다. */
+        PairState* releaseSubContact( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB )
+        {
+            typename PairMap::iterator iter = _mapPair.find( PhysicsBodyPairKey::make( bodyA, bodyB ) );
+            if ( iter == _mapPair.end() || iter->second._subContactCount <= 0 )
+                return nullptr;
+            --iter->second._subContactCount;
+            return &iter->second;
+        }
 
         bool isStayListener( const PhysicsContactBody& body ) const { return ContainerUtil::contains( _uniqueStayUserData, body._userData ); }
 

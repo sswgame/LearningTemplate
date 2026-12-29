@@ -15,6 +15,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/World/Physics/Component/CharacterControllerBaseComponent.h"
+#include "Engine/World/Physics/PhysicsBodyType.h"
 #include "Engine/World/Physics/Scene/PhysicsCommandSlot.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -22,14 +23,6 @@
 namespace sw
 {
     struct CharacterCommand3D;
-
-    /** @brief 손으로 돌리는 걸음(`CharacterControllerComponent::simulateMotion`)이 실제 걸음인지 되감아 다시 돌리는 걸음인지입니다. */
-    ENUM()
-    enum class CharacterMotionPass : uint8
-    {
-        Live = 0, ///< 실제 걸음 — 밖에서 쌓은 충격(점프 · 발사 · 루트 모션 · 멈춤)을 꺼내 쓰고 닿은 바디를 민다
-        Replay,   ///< 되감은 입력을 다시 돌린다 — 밖의 충격은 이미 그 입력의 실제 걸음이 썼고, 세계를 다시 밀지 않는다
-    };
 
     /**
      * @brief 한 걸음의 이동 입력입니다 — 이동기가 의도에서 만든다. 걸음 하나가 (상태, 입력)만의 함수가 되게, 컨트롤러에 남는 요청(`setMoveVelocity` …)과 같은 값을 걸음마다 통째로 준다.

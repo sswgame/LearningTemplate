@@ -394,17 +394,7 @@ namespace sw
         }
     }
 
-    bool MaterialInstance::enableKeyword( const hashed_string& keyword )
-    {
-        return setRuntimeSwitch( keyword, true );
-    }
-
-    bool MaterialInstance::disableKeyword( const hashed_string& keyword )
-    {
-        return setRuntimeSwitch( keyword, false );
-    }
-
-    bool MaterialInstance::setRuntimeSwitch( const hashed_string& keyword, bool bEnabled )
+    bool MaterialInstance::setKeywordEnabled( const hashed_string& keyword, bool bEnabled )
     {
         const MaterialStaticSwitch* pSwitch = _pParentMaterial != nullptr ? _pParentMaterial->getPermutations().findSwitch( keyword, true ) : nullptr;
         if ( pSwitch == nullptr )
@@ -435,7 +425,7 @@ namespace sw
         if ( pProp == nullptr || pProp->usesShaderKeyword() == false )
             return false;
         SW_LOG_ERROR_ID( "MaterialInstance.StaticValueRejected",
-                         "Material instance of '%#': '%#' emits a shader keyword - a runtime value would make an uncooked permutation, so set it in a child material (_base) or use a runtime switch (enableKeyword)",
+                         "Material instance of '%#': '%#' emits a shader keyword - a runtime value would make an uncooked permutation, so set it in a child material (_base) or use a runtime switch (setKeywordEnabled)",
                          getParentName(), name.c_str() );
         return true;
     }

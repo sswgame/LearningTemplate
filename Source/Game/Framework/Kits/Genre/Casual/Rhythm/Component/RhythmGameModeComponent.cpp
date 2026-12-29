@@ -67,21 +67,15 @@ namespace sw
         return true;
     }
 
-    bool RhythmGameModeComponent::pressLane( int32 lane )
+    bool RhythmGameModeComponent::setLaneHeld( int32 lane, bool bHeld )
     {
         const bool bValidLane = isAcceptingInput() && 0 <= lane && lane < _pChart->getLaneCount();
         if ( bValidLane == false )
             return false;
-        _session.press( lane, _musicTime );
-        return true;
-    }
-
-    bool RhythmGameModeComponent::releaseLane( int32 lane )
-    {
-        const bool bValidLane = isAcceptingInput() && 0 <= lane && lane < _pChart->getLaneCount();
-        if ( bValidLane == false )
-            return false;
-        _session.release( lane, _musicTime );
+        if ( bHeld )
+            _session.press( lane, _musicTime );
+        else
+            _session.release( lane, _musicTime );
         return true;
     }
 

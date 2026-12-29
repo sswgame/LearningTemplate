@@ -214,8 +214,8 @@ namespace sw
         [[nodiscard]] bool hasEnabledCookedRuntimeSwitch() const;
 
     private:
-        /** @brief 정적 스위치를 이름으로 찾습니다. @p bMatchKeyword 면 켬 키워드도 이름으로 받습니다(`Material::setStaticSwitch` · 인스턴스 `enableKeyword`). 없으면 nullptr 입니다. */
-        [[nodiscard]] SW_API const MaterialStaticSwitch* findSwitch( const hashed_string& name, bool bMatchKeyword ) const;
+        /** @brief 정적 스위치를 이름으로 찾습니다. @p bMatchKeyword 면 켬 키워드도 이름으로 받습니다(`Material::setStaticSwitch` · 인스턴스 `setKeywordEnabled`). 없으면 nullptr 입니다. */
+        [[nodiscard]] const MaterialStaticSwitch* findSwitch( const hashed_string& name, bool bMatchKeyword ) const;
     };
 
     /// @brief 머티리얼 에셋의 디스크립터입니다(셰이더 경로, 프로퍼티, 퍼뮤테이션).

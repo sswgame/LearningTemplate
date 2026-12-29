@@ -123,9 +123,8 @@ namespace sw
             void driveJointToRotation( PhysicsJointHandle joint, const float32& targetRotationA, const float32& targetRotationB, float32 maxTorque ) override;
 
             void                    destroyCharacter( PhysicsCharacterHandle character ) override;
-            PhysicsCharacterState2D moveCharacter( PhysicsCharacterHandle character, const float2& velocity, float32 deltaTime ) override;
+            PhysicsCharacterState2D moveCharacter( PhysicsCharacterHandle character, const float2& velocity, float32 deltaTime, CharacterMotionPass pass ) override;
             void                    moveCharacters( span<const PhysicsCharacterMove2D> listMove, float32 deltaTime ) override;
-            PhysicsCharacterState2D replayCharacterMove( PhysicsCharacterHandle character, const float2& velocity, float32 deltaTime ) override;
             void                    setCharacterPosition( PhysicsCharacterHandle character, const float2& position ) override;
             void                    refreshCharacterContacts( PhysicsCharacterHandle character ) override;
 
@@ -1732,11 +1731,12 @@ namespace sw
     {
         for ( const PhysicsCharacterMove2D& move : listMove )
         {
-            (void)moveCharacter( move._character, move._velocity, deltaTime );
+            (void)moveCharacter( move._character, move._velocity, deltaTime, CharacterMotionPass::Live );
         }
     }
 
-    PhysicsCharacterState2D Box2DPhysicsScene::moveCharacter( PhysicsCharacterHandle character, const float2& velocity, float32 deltaTime )
+    // 걸음 종류를 가르지 않는다 — 무버는 바디를 밀지 않아(쓸기뿐이다) 다시 돌려도 세계가 바뀌지 않는다.
+    PhysicsCharacterState2D Box2DPhysicsScene::moveCharacter( PhysicsCharacterHandle character, const float2& velocity, float32 deltaTime, CharacterMotionPass /*pass*/ )
     {
         CharacterRecord* pRecord = _characters.find( character.getSlot() );
         if ( pRecord == nullptr )
@@ -1820,14 +1820,9 @@ namespace sw
             setBodyTransform( pRecord->_innerBody, position, 0.0f );
     }
 
-    PhysicsCharacterState2D Box2DPhysicsScene::replayCharacterMove( PhysicsCharacterHandle character, const float2& velocity, float32 deltaTime )
-    {
-        return moveCharacter( character, velocity, deltaTime ); // 무버는 바디를 밀지 않는다(쓸기뿐이다) — 다시 돌려도 세계가 바뀌지 않는다
-    }
-
     void Box2DPhysicsScene::refreshCharacterContacts( PhysicsCharacterHandle character )
     {
-        (void)moveCharacter( character, float2{}, 0.0f ); // 길이 0 의 이동은 자리를 두고 디딤만 다시 찾는다(무버는 접촉을 이어 쓰지 않는다)
+        (void)moveCharacter( character, float2{}, 0.0f, CharacterMotionPass::Replay ); // 길이 0 의 이동은 자리를 두고 디딤만 다시 찾는다(무버는 접촉을 이어 쓰지 않는다)
     }
 
     const PhysicsCharacterState2D* Box2DPhysicsScene::findCharacterState( PhysicsCharacterHandle character ) const

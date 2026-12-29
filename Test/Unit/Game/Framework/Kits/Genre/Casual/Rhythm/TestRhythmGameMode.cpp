@@ -97,8 +97,8 @@ SW_TEST_CASE( RhythmGameModeTest, CommandsBeforeTheSongOpensAreRefused )
     RhythmGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<RhythmGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_EXPECT_FALSE( pGameMode->submitMusicTime( 1.0f ) );
-    SW_EXPECT_FALSE( pGameMode->pressLane( 0 ) );
-    SW_EXPECT_FALSE( pGameMode->releaseLane( 0 ) );
+    SW_EXPECT_FALSE( pGameMode->setLaneHeld( 0, true ) );
+    SW_EXPECT_FALSE( pGameMode->setLaneHeld( 0, false ) );
     SW_EXPECT_NULL( pGameMode->findChart() );
 }
 
@@ -125,9 +125,9 @@ SW_TEST_CASE_F( RhythmGameModeTest, LaneCommandsAreJudgedAndTheStateRoundTrips )
 {
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
-    SW_EXPECT_FALSE( _pGameMode->pressLane( 2 ) ); // 없는 레인
+    SW_EXPECT_FALSE( _pGameMode->setLaneHeld( 2, true ) ); // 없는 레인
     SW_EXPECT_TRUE( _pGameMode->submitMusicTime( 2.01f ) );
-    SW_EXPECT_TRUE( _pGameMode->pressLane( 0 ) );
+    SW_EXPECT_TRUE( _pGameMode->setLaneHeld( 0, true ) );
     advance( 1 );
     SW_EXPECT_EQUAL( 1, _pGameMode->getJudged() );
     SW_EXPECT_EQUAL( 0, _pGameMode->getMissed() );
@@ -151,11 +151,11 @@ SW_TEST_CASE_F( RhythmGameModeTest, EarlyReleaseBreaksTheHold )
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     SW_EXPECT_TRUE( _pGameMode->submitMusicTime( 2.0f ) );
-    SW_EXPECT_TRUE( _pGameMode->pressLane( 0 ) );
+    SW_EXPECT_TRUE( _pGameMode->setLaneHeld( 0, true ) );
     advance( 1 );
     SW_EXPECT_EQUAL( hashed_string( "Cool" ), _pGameMode->getLastGrade() );
     SW_EXPECT_TRUE( _pGameMode->submitMusicTime( 2.8f ) );
-    SW_EXPECT_TRUE( _pGameMode->releaseLane( 0 ) );
+    SW_EXPECT_TRUE( _pGameMode->setLaneHeld( 0, false ) );
     advance( 1 );
     SW_EXPECT_EQUAL( 1, RhythmGameModeComponentTestAccess::getHoldBreakCount( *_pGameMode ) );
     SW_EXPECT_EQUAL( 1, _pGameMode->getMissed() );
@@ -172,7 +172,7 @@ SW_TEST_CASE_F( RhythmGameModeTest, AutoPlayedSongIsClearedWithTheReward )
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     SW_EXPECT_FALSE( _pGameMode->submitMusicTime( 3.0f ) ); // 이 판의 시계가 아니다
-    SW_EXPECT_FALSE( _pGameMode->pressLane( 0 ) );
+    SW_EXPECT_FALSE( _pGameMode->setLaneHeld( 0, true ) );
     advance( 60 * 5 );
     SW_EXPECT_EQUAL( MatchResult::Win, _pGameMode->getState() );
     SW_EXPECT_EQUAL( 3, _pGameMode->getMaxCombo() );
@@ -192,13 +192,13 @@ SW_TEST_CASE_F( RhythmGameModeTest, PlayedSongKeepsInputRecordsThatReplayToTheSa
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     SW_REQUIRE_TRUE( _pGameMode->submitMusicTime( 2.01f ) );
-    SW_REQUIRE_TRUE( _pGameMode->pressLane( 0 ) ); // 롱노트의 머리
+    SW_REQUIRE_TRUE( _pGameMode->setLaneHeld( 0, true ) ); // 롱노트의 머리
     advance( 1 );
     SW_REQUIRE_TRUE( _pGameMode->submitMusicTime( 3.0f ) );
-    SW_REQUIRE_TRUE( _pGameMode->pressLane( 1 ) );
+    SW_REQUIRE_TRUE( _pGameMode->setLaneHeld( 1, true ) );
     advance( 1 );
     SW_REQUIRE_TRUE( _pGameMode->submitMusicTime( 4.0f ) );
-    SW_REQUIRE_TRUE( _pGameMode->releaseLane( 0 ) ); // 롱노트의 끝 — 마지막 판정이라 판이 끝난다
+    SW_REQUIRE_TRUE( _pGameMode->setLaneHeld( 0, false ) ); // 롱노트의 끝 — 마지막 판정이라 판이 끝난다
     SW_EXPECT_EQUAL( MatchResult::Win, _pGameMode->getState() );
     SW_EXPECT_EQUAL( size_t{ 3 }, _pGameMode->getSession().getInputRecords().size() );
     advance( 1 ); // 끝난 판을 다시 돌려 견주는 것은 이 프레임이다
@@ -213,10 +213,10 @@ SW_TEST_CASE_F( RhythmGameModeTest, AutoPlayTurnedOnMidSongPlaysTheRest )
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     SW_REQUIRE_TRUE( _pGameMode->submitMusicTime( 2.01f ) );
-    SW_REQUIRE_TRUE( _pGameMode->pressLane( 0 ) ); // 롱노트의 머리는 손으로
+    SW_REQUIRE_TRUE( _pGameMode->setLaneHeld( 0, true ) ); // 롱노트의 머리는 손으로
     advance( 1 );
     SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_bAutoPlay", "true" ) );
-    SW_EXPECT_FALSE( _pGameMode->pressLane( 1 ) );
+    SW_EXPECT_FALSE( _pGameMode->setLaneHeld( 1, true ) );
     SW_REQUIRE_TRUE( _pGameMode->submitMusicTime( 4.5f ) ); // 레인 1 의 판정 시각(3 초)과 롱노트의 끝(4 초)을 지난다
     advance( 1 );
     SW_EXPECT_EQUAL( MatchResult::Win, _pGameMode->getState() );

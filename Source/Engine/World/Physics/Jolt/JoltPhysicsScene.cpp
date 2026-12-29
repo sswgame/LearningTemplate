@@ -3289,24 +3289,14 @@ namespace sw
         // `record` 가 여기서 소멸하며 Jolt 가 속 바디를 지운다.
     }
 
-    PhysicsCharacterState3D JoltPhysicsScene::moveCharacter( PhysicsCharacterHandle character, const float3& velocity, float32 deltaTime )
+    PhysicsCharacterState3D JoltPhysicsScene::moveCharacter( PhysicsCharacterHandle character, const float3& velocity, float32 deltaTime, CharacterMotionPass pass )
     {
         CharacterRecord* pRecord = _characters.find( character.getSlot() );
         if ( pRecord == nullptr || pRecord->_pCharacter == nullptr )
             return PhysicsCharacterState3D{};
         // 일괄 이동과 같은 두 단계를 바로 잇는다 — 다음 캐릭터는 이 캐릭터의 새 자리를 본다.
         runCharacterMove( *pRecord, velocity, deltaTime, _tempAllocator );
-        commitCharacterMove( *pRecord, deltaTime, true );
-        return pRecord->_state;
-    }
-
-    PhysicsCharacterState3D JoltPhysicsScene::replayCharacterMove( PhysicsCharacterHandle character, const float3& velocity, float32 deltaTime )
-    {
-        CharacterRecord* pRecord = _characters.find( character.getSlot() );
-        if ( pRecord == nullptr || pRecord->_pCharacter == nullptr )
-            return PhysicsCharacterState3D{};
-        runCharacterMove( *pRecord, velocity, deltaTime, _tempAllocator );
-        commitCharacterMove( *pRecord, deltaTime, false );
+        commitCharacterMove( *pRecord, deltaTime, pass == CharacterMotionPass::Live );
         return pRecord->_state;
     }
 

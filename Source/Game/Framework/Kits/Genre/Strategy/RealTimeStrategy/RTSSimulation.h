@@ -515,6 +515,10 @@ namespace sw
         void updateDefeat();
 
         RTSCommandResult pushOrder( RTSUnit& unit, const RTSOrder& order, bool bQueue );
+        /** @brief 지점 명령(이동 · 공격 이동)을 붙입니다. 못 쏘는 유닛의 공격 이동은 이동이 됩니다. */
+        RTSCommandResult issuePointOrder( RTSUnitID unitID, RTSOrderType type, const float3& target, bool bQueue );
+        /** @brief 판정을 통과한 대상 명령(공격 · 채집 · 타기)을 붙입니다. */
+        RTSCommandResult pushTargetOrder( RTSUnit& unit, RTSOrderType type, const RTSUnit& target, bool bQueue );
         void             finishOrder( RTSUnit& unit );
         void             clearOrders( RTSUnit& unit );
         /** @brief 목표 쪽으로 걷습니다. 목표가 움직이면 간격을 두고 경로를 다시 구합니다. */

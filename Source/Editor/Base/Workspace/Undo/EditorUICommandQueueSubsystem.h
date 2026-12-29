@@ -15,6 +15,7 @@
 #include "Core/Container/vector.h"
 
 #include "Editor/Base/EditorSubsystem.h"
+#include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Base/Workspace/View/EditorViewRect.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -63,7 +64,7 @@ namespace sw::editor
         static EditorUICommand makeFitViewTarget( EditorViewType view, uint32 width, uint32 height );
         static EditorUICommand makeFitPreviewTarget( uint32 targetID, uint32 width, uint32 height );
         static EditorUICommand makeFreePreviewTarget( uint32 targetID );
-        static EditorUICommand makeStart( bool bSimulate, bool bStartAtCamera );
+        static EditorUICommand makeStart( EditorPlaySessionMode mode, bool bStartAtCamera );
         static EditorUICommand makeStep( uint32 frameCount );
         /** @brief 칸이 없는 종류(Pause · Resume · Stop · ToggleEject · KeepSelectedChanges)입니다. */
         static EditorUICommand make( EditorUICommandType type );

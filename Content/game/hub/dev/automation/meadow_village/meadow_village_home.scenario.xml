@@ -124,13 +124,13 @@
 	<!-- ⑤ 방문: 닫힌 부지는 받지 않는다. 연 동안 손님마다 한 번 센다 -->
 	<DevCommand line="housing.guest VillageState 100" expect="Failed"/>
 	<Expect watch="Housing.LastResult" target="VillageState" is="NotOpen"/>
-	<DevCommand line="exec VillageState openVisit"/>
+	<DevCommand line="exec VillageState setVisitOpen true"/>
 	<Expect watch="Housing.OpenToVisitors" target="VillageState" equals="1"/>
 	<DevCommand line="housing.guest VillageState 100"/>
 	<DevCommand line="housing.guest VillageState 100"/>
 	<DevCommand line="housing.guest VillageState 101"/>
 	<Expect watch="Housing.VisitCount" target="VillageState" equals="2"/>
-	<DevCommand line="exec VillageState closeVisit"/>
+	<DevCommand line="exec VillageState setVisitOpen false"/>
 	<Expect watch="Housing.OpenToVisitors" target="VillageState" equals="0"/>
 
 	<!-- 방치 보상: 보관함을 처음 열면 시각만 적고(쉼표 키), 그 뒤에는 쌓인 만큼(시간당 20, 최대 8 시간)을 받는다 -->
