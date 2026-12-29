@@ -79,7 +79,7 @@ namespace sw::editor
         const string& prefabPath   = _model.getPrefabPath();
         const string& instanceName = _model.getInstanceName();
 
-        PrefabEditorPanel* const pPrefabPanel = getInEditorScope<EditorPanelCollectionSubsystem>().findPanel<PrefabEditorPanel>();
+        PrefabEditorPanel* const pPrefabPanel = EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().findPanel<PrefabEditorPanel>();
         PrefabEditorPanel* const pWindow      = pPrefabPanel != nullptr && pPrefabPanel->isOpen() && pPrefabPanel->isIsolating() ? pPrefabPanel : nullptr; // 프리팹 창이 열려 문서를 격리 중이면 그 창
         // 대상이 없으면 빈 덮어쓰기 표와 "모두 적용 · 되돌리기" 대신 무엇을 하면 되는지 한 줄 — 앱 화면 규칙의 빈 상태(ui_audit 15).
         const bool bHasInstance = prefabPath.empty() == false || instanceName.empty() == false;

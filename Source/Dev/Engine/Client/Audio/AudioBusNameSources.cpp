@@ -22,7 +22,7 @@ namespace sw
         {
             static void collectBusNames( vector<hashed_string>& outNames )
             {
-                PropertyNameSource::collectDefNames( engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineDefaultSettings<AudioMixerDef, &EngineDefaultAssets::_audioMixer>>()._buses, outNames );
+                PropertyNameSource::collectDefNames( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineDefaultSettings<AudioMixerDef, &EngineDefaultAssets::_audioMixer>>()._buses, outNames );
             }
         };
     } // namespace

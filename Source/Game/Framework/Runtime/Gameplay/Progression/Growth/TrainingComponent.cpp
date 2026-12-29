@@ -134,7 +134,7 @@ namespace sw
     void TrainingComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
+        EventDispatcherSubsystem* const pDispatcher = GameInstanceSubsystem::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher != nullptr )
             _saveLoadedSubscription = pDispatcher->subscribe<SaveGameLoadedEvent, &TrainingComponent::onSaveGameLoaded>( GameEventUtil::getChannel(), this );
     }

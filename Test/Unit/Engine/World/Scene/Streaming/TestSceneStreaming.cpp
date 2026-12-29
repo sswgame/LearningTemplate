@@ -128,7 +128,7 @@ namespace
         ~LatchedContentFileSource() override
         {
             release();
-            engine::getSubsystem<AsyncFileIOSubsystem>().waitIdle();
+            engine::EngineScopeUtil::getSubsystem<AsyncFileIOSubsystem>().waitIdle();
         }
         LatchedContentFileSource( const LatchedContentFileSource& )            = delete;
         LatchedContentFileSource& operator=( const LatchedContentFileSource& ) = delete;
@@ -384,7 +384,7 @@ SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
     SW_EXPECT_TRUE( cooked._streamingCells[0].hasFileContent() );
     SW_EXPECT_TRUE( cooked._streamingCells[0]._gameObjectNodes.empty() ); // 색인만 상주한다
 
-    AssetPaths&                              paths = engine::getSubsystem<AssetPaths>();
+    AssetPaths&                              paths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
     LatchedContentFileSource                 latched{ paths.getFileSource(), kFileName };
     const AssetPaths::FileSourceSubscription contentSource = paths.setFileSource( &latched );
     Scene                                    scene{ "Cooked" };
@@ -400,7 +400,7 @@ SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
     streaming.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 0u, streaming.getLoadingCellCount() );
     latched.release();
-    engine::getSubsystem<AsyncFileIOSubsystem>().waitIdle(); // 취소한 읽기의 완료까지 끝났다 — 결과는 완료가 쥔 사본과 함께 사라졌다
+    engine::EngineScopeUtil::getSubsystem<AsyncFileIOSubsystem>().waitIdle(); // 취소한 읽기의 완료까지 끝났다 — 결과는 완료가 쥔 사본과 함께 사라졌다
     for ( uint32 frame = 0; frame < 3; ++frame )
     {
         streaming.update( GameSeconds{ 0.0f } );

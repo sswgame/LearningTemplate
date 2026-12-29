@@ -458,7 +458,7 @@ SW_TEST_CASE( PhysicsClockStepTest, PartialSteps3DKeepStandingBodiesAndAdvanceSt
     constexpr uint32 kIterationCount    = 90;
     constexpr uint32 kPartialPerIterate = 3;
 
-    const PhysicsSubsystem&           system         = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system         = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene3D> pPlain         = system.createScene3D();
     const unique_ptr<IPhysicsScene3D> pMixed         = system.createScene3D();
     const unique_ptr<IPhysicsScene3D> pFastReference = system.createScene3D();
@@ -511,7 +511,7 @@ SW_TEST_CASE( PhysicsClockStepTest, PartialSteps2DKeepStandingBodiesAndAdvanceSt
     constexpr uint32  kPartialPerIterate = 3;
     constexpr float32 kTolerance         = 0.02f;
 
-    const PhysicsSubsystem&           system         = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSubsystem&           system         = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene2D> pPlain         = system.createScene2D();
     const unique_ptr<IPhysicsScene2D> pMixed         = system.createScene2D();
     const unique_ptr<IPhysicsScene2D> pFastReference = system.createScene2D();

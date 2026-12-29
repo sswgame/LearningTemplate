@@ -345,7 +345,7 @@ namespace sw::editor
                 optional<PropertyShapeValue>          found;
                 const EditorSelectionSubsystem* const pSelection = editor::EditorFocusUtil::findMainSceneSelection();
                 const GameObject*                     pObject    = pSelection != nullptr ? pSelection->getPrimaryObject() : nullptr;
-                SceneViewSubsystem* const             pSceneView = editor::findSubsystem<SceneViewSubsystem>();
+                SceneViewSubsystem* const             pSceneView = editor::EditorSubsystem::findSubsystem<SceneViewSubsystem>();
                 if ( pObject == nullptr || pSceneView == nullptr )
                     return found;
                 forEachShape( *pObject, pSceneView->getPropertyShapeSession(), [&]( const Component& /*component*/, const PropertyShapeInfo& /*decl*/, const PropertyShapeValue& value, const PropertyShapeOwner& /*owner*/ )
@@ -388,7 +388,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool tryGetCommitCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                SceneViewSubsystem* const pSceneView = editor::findSubsystem<SceneViewSubsystem>();
+                SceneViewSubsystem* const pSceneView = editor::EditorSubsystem::findSubsystem<SceneViewSubsystem>();
                 if ( pSceneView == nullptr )
                     return false;
                 outValue = static_cast<float64>( pSceneView->getPropertyShapeSession()._viewModel.getCommitCount() );
@@ -397,7 +397,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool tryGetDrawnHandleCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                SceneViewSubsystem* const pSceneView = editor::findSubsystem<SceneViewSubsystem>();
+                SceneViewSubsystem* const pSceneView = editor::EditorSubsystem::findSubsystem<SceneViewSubsystem>();
                 if ( pSceneView == nullptr )
                     return false;
                 outValue = static_cast<float64>( pSceneView->getPropertyShapeSession()._drawnHandleCount );
@@ -448,7 +448,7 @@ namespace sw::editor
             if ( pSelector != nullptr )
             {
                 const PropertyInfo* pSelectorProp = type.findProperty( hashed_string{ pSelector->c_str() } );
-                const EnumInfo*     pEnum         = pSelectorProp != nullptr ? editor::getSubsystem<TypeRegistry>().findEnum( pSelectorProp->_typeName ) : nullptr;
+                const EnumInfo*     pEnum         = pSelectorProp != nullptr ? editor::EditorSubsystem::getSubsystem<TypeRegistry>().findEnum( pSelectorProp->_typeName ) : nullptr;
                 if ( pEnum == nullptr || Internal::isEveryTypeEnumerator( *pEnum, types ) == false )
                     return unexpected( Error{ ErrorType::InvalidArgument, "ShapeSelector needs an enum property with an enumerator named after each listed shape", prop._name.view() } );
                 decl._pSelectorProperty = pSelectorProp;
@@ -740,7 +740,7 @@ namespace sw::editor
         const TypeInfo*     pType      = pComponent != nullptr ? pComponent->getTypeInfo() : nullptr;
         const bool          bElement   = command._handle._listProperty.empty() == false;
         const PropertyInfo* pListProp  = pType != nullptr && bElement ? pType->findProperty( command._handle._listProperty ) : nullptr;
-        const TypeInfo*     pOwnerType = bElement ? ( pListProp != nullptr ? PropertyShapeHandleViewModelInternal::findOwnerType( *pListProp, editor::getSubsystem<TypeRegistry>() ) : nullptr ) : pType;
+        const TypeInfo*     pOwnerType = bElement ? ( pListProp != nullptr ? PropertyShapeHandleViewModelInternal::findOwnerType( *pListProp, editor::EditorSubsystem::getSubsystem<TypeRegistry>() ) : nullptr ) : pType;
         const PropertyInfo* pProp      = pOwnerType != nullptr ? pOwnerType->findProperty( command._handle._property ) : nullptr;
         const string        display    = pProp != nullptr ? pProp->_metadata->getEditor()._displayName : string{};
         _object                        = command._object;
@@ -754,7 +754,7 @@ namespace sw::editor
     {
         GameObject* pObject    = editor::EditorSceneUtil::findGameObject( command._object );
         Component*  pComponent = pObject != nullptr ? pObject->findComponentByID( command._handle._componentID ) : nullptr;
-        if ( pComponent != nullptr && applyDrag( *pComponent, command._handle, command._ray, editor::getSubsystem<TypeRegistry>() ) )
+        if ( pComponent != nullptr && applyDrag( *pComponent, command._handle, command._ray, editor::EditorSubsystem::getSubsystem<TypeRegistry>() ) )
             _bChanged = 1;
     }
 
@@ -832,7 +832,7 @@ namespace sw::editor
             return cached->second;
 
         vector<PropertyShapeNestedField> nestedProperties;
-        const TypeRegistry&              registry = editor::getSubsystem<TypeRegistry>();
+        const TypeRegistry&              registry = editor::EditorSubsystem::getSubsystem<TypeRegistry>();
         for ( const PropertyInfo& prop : type.getProperties() )
         {
             const ISequenceContainerWrapper* pSequence = prop.findFlatSequence();
@@ -891,7 +891,7 @@ namespace sw::editor
         prototype._thickness                      = PropertyShapeHandleViewModelInternal::kLineThickness;
         prototype._colorRole                      = EditorVisualizerColorRole::SelectionOutline; // 선택한 오브젝트의 값이다 — 강조색은 선택에만(에디터 화면 규칙)
         prototype._color._w                       = PropertyShapeHandleViewModelInternal::kLineAlpha;
-        PropertyShapeHandleSession&     session   = editor::getSubsystem<SceneViewSubsystem>().getPropertyShapeSession();
+        PropertyShapeHandleSession&     session   = editor::EditorSubsystem::getSubsystem<SceneViewSubsystem>().getPropertyShapeSession();
         const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
         for ( const GameObjectHandle handle : session.collectShapeOwners( *args._pObjectManager, selection.getSelectedHandles(), selection.getRevision() ) )
         {

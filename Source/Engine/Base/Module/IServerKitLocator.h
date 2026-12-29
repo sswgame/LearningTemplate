@@ -109,8 +109,8 @@ namespace sw
         [[nodiscard]] const utf8* fill( [[maybe_unused]] const ISubsystemLocator& scope )
         {
             // 두 목록이 비면 팩 확장이 범위를 쓰지 않는다
-            _required               = std::tuple<TRequired*...>{ findInLocator<TRequired>( scope )... };
-            _optional               = std::tuple<TOptional*...>{ findInLocator<TOptional>( scope )... };
+            _required               = std::tuple<TRequired*...>{ ISubsystemLocator::findInLocator<TRequired>( scope )... };
+            _optional               = std::tuple<TOptional*...>{ ISubsystemLocator::findInLocator<TOptional>( scope )... };
             const utf8* pMissingKit = nullptr;
             ( ( pMissingKit = ( pMissingKit == nullptr && std::get<TRequired*>( _required ) == nullptr ) ? std::remove_const_t<TRequired>::kProviderKit : pMissingKit ), ... );
             return pMissingKit;

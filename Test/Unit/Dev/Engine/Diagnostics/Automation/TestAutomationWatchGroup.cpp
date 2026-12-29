@@ -129,7 +129,7 @@ SW_TEST_CASE( AutomationWatchGroupTest, TextSlotResolvesLocalizedMessages, ._tim
     const test::ScopedScratchDomain domain;
     LocalizationTestUtil::writeSourceTable( domain.getFolder(), "en", R"("ui.title": { "source": "Title" })" );
     const AbsolutePath projectPath = LocalizationTestUtil::writeProject( domain.getFolder(), "en", "[]" );
-    LocalizationSubsystem& localization = engine::getSubsystem<LocalizationSubsystem>();
+    LocalizationSubsystem& localization = engine::EngineScopeUtil::getSubsystem<LocalizationSubsystem>();
     SW_REQUIRE_TRUE( localization.mountProject( test::ScopedScratchDomain::toID( projectPath ), LocalizationScope::Game ) );
 
     AutomationWatchValue value;

@@ -41,7 +41,7 @@ SW_TEST_CASE( NetSessionFrameHooksTest, ListenHostShowsTheFrameClock )
     using Util = NetSessionFrameHooksTestUtil;
     Logger::clearClockNumber();
 
-    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     const EngineFrameHooks hooks = session.makeClientHostFrameHooks();
     EngineFrameContext     context{};
@@ -68,7 +68,7 @@ SW_TEST_CASE( NetSessionFrameHooksTest, ListenHostShowsTheFrameClock )
 /** @brief [NetSessionFrameHooksTest] 프레임 끝 훅은 종료 코드를 정하지 않고, 서버 틱을 모르는 세션에서는 상태 해시를 남기지 않는다 */
 SW_TEST_CASE( NetSessionFrameHooksTest, FrameEndDoesNotAskToQuit )
 {
-    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     const EngineFrameHooks hooks = session.makeClientHostFrameHooks();
     EngineFrameContext     context{};
@@ -78,7 +78,7 @@ SW_TEST_CASE( NetSessionFrameHooksTest, FrameEndDoesNotAskToQuit )
 /** @brief [NetSessionFrameHooksTest] 서버 루프가 끝낸 틱을 세션이 들어, 이력 · 보내기가 읽는 `tryGetServerTick` 이 그 틱을 준다. 세션을 열지 않은 서버도 같고, 닫으면 잊는다 */
 SW_TEST_CASE( NetSessionFrameHooksTest, FinishedServerTickIsTheSessionTick )
 {
-    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     uint64 tick = 0;
     SW_EXPECT_FALSE( session.tryGetServerTick( tick ) );
@@ -101,7 +101,7 @@ SW_TEST_CASE( NetSessionFrameHooksTest, FinishedServerTickIsTheSessionTick )
 /** @brief [NetSessionFrameHooksTest] 결함: 클라이언트 세션을 닫거나 서버로 다시 연 뒤에도 `getServerAddress` 가 옛 서버 주소를 줬다(감사 NW-05) */
 SW_TEST_CASE( NetSessionFrameHooksTest, ClosedClientForgetsTheServerAddress )
 {
-    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     NetSessionParams clientParams;
     clientParams._role          = NetSessionRole::Client;

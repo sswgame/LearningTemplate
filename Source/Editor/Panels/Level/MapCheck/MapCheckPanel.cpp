@@ -40,7 +40,7 @@ namespace sw::editor
             /** @brief 상태줄의 맵 검사 수 — 오류가 있으면 빨강, 경고만 있으면 주황, 없으면 흐리게. 누르면 Map Check 창. */
             static void drawStatusItem()
             {
-                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                const EditorPanelCollectionSubsystem* const pPanels = EditorSubsystem::findInEditorScope<EditorPanelCollectionSubsystem>();
                 MapCheckPanel* const                        pPanel  = pPanels != nullptr ? pPanels->findPanel<MapCheckPanel>() : nullptr;
                 if ( pPanel == nullptr )
                     return;

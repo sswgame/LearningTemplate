@@ -28,7 +28,7 @@ namespace sw
             /** @brief 남은 쓰기를 시나리오 끝(`<Pass/>`)과 에디터 정지 대기가 기다린다 — 쓰기가 끝나기 전에 파일을 읽는 단계가 오지 않게. */
             static AutomationReadiness getPendingWriteReadiness()
             {
-                const MemoryExportSubsystem* pExport = engine::findSubsystem<MemoryExportSubsystem>();
+                const MemoryExportSubsystem* pExport = engine::EngineScopeUtil::findSubsystem<MemoryExportSubsystem>();
                 if ( pExport == nullptr )
                     return AutomationReadiness::notApplicable();
                 const uint32 pendingCount = pExport->getPendingWriteCount();
@@ -56,7 +56,7 @@ namespace sw
                     outValue.setText( "no such memory tag" );
                     return false;
                 }
-                const MemoryProfiler* const pMemory = engine::findSubsystem<MemoryProfiler>();
+                const MemoryProfiler* const pMemory = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
                 if ( pMemory == nullptr || pMemory->isTrackingEnabled() == false )
                 {
                     outValue.setText( "memory tracking is off (-memory-tracking)" );
@@ -69,7 +69,7 @@ namespace sw
             /** @brief 감시 값 `Memory.ExportPendingWrites` — 워커에서 쓰는 중인 메모리 내보내기 수입니다. */
             [[nodiscard]] static bool tryGetPendingWriteCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const MemoryExportSubsystem* pExport = engine::findSubsystem<MemoryExportSubsystem>();
+                const MemoryExportSubsystem* pExport = engine::EngineScopeUtil::findSubsystem<MemoryExportSubsystem>();
                 if ( pExport == nullptr ) // 개발 호스트는 늘 세운다 — 없으면 버그
                 {
                     SW_LOG_ERROR_ID( "MemoryExport.WatchSubsystemMissing", "[Scenario] watch Memory.ExportPendingWrites: MemoryExportSubsystem is missing" );
@@ -95,14 +95,14 @@ namespace sw
     void MemoryExportSubsystem::shutdownSubsystem()
     {
         if ( _writeTaskGroup.isValid() )
-            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _writeTaskGroup, "MemoryExportSubsystem::shutdown" );
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( _writeTaskGroup, "MemoryExportSubsystem::shutdown" );
     }
 
     uint32 MemoryExportSubsystem::getPendingWriteCount() const
     {
         if ( _writeTaskGroup.isValid() == false )
             return 0;
-        return engine::getSubsystem<TaskSubsystem>().getTaskGroupPendingCount( _writeTaskGroup );
+        return engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getTaskGroupPendingCount( _writeTaskGroup );
     }
 
     void MemoryExportSubsystem::writeAsync( const shared_ptr<const MemorySnapshot>& pSnapshot, const AbsolutePath& folder )
@@ -114,7 +114,7 @@ namespace sw
             if ( result.has_value() == false )
                 SW_LOG_WARNING_ID( "MemoryExport.Failed", "memory export: %#", result.error() );
         };
-        TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
+        TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
         TaskHandle     handle      = taskManager.emplaceTask( "MemoryExportWrite", SW_DELEGATE_LAMBDA( TaskDelegate, writeNow ) );
         handle.setPriority( Priority::Low );
         taskManager.addToTaskGroup( _writeTaskGroup, handle, "MemoryExportWrite" ); // 제출 전에 넣는다
@@ -123,7 +123,7 @@ namespace sw
 
     void MemoryExportSubsystem::exportOnLoopEnd()
     {
-        const CommandLine* pCommandLine = engine::findSubsystem<CommandLine>();
+        const CommandLine* pCommandLine = engine::EngineScopeUtil::findSubsystem<CommandLine>();
         AbsolutePath       root;
         if ( pCommandLine == nullptr || pCommandLine->tryGetArgument( DevToolsArguments::kMemoryExport, root ) == false )
             return;

@@ -38,7 +38,7 @@ namespace sw
 
         GameObject& owner = getOwner();
         // 씬 매니저가 루트를 씬 전환 너머로 옮겨 심는다(유니티 `Object.PersistAcrossScenes` — 태그를 붙이지 않는다).
-        SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
+        SceneSubsystem* pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
         if ( _bPersistent && pSceneManager != nullptr )
             pSceneManager->markPersistent( &owner );
     }

@@ -123,7 +123,7 @@ namespace
         /** @brief 활성 메모리 프로파일러의 살아 있는 바이트입니다. 프로파일러가 없으면(배포본) 0 입니다. */
         static uint64 readLiveBytes()
         {
-            const MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
+            const MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
             return pProfiler != nullptr ? pProfiler->getLiveAllocatedBytes() : 0;
         }
     };
@@ -195,7 +195,7 @@ SW_TEST_CASE( PackScaleTest, Patch1g, ._pTags = "bench", ._pDisabledReason = "be
 {
     using Internal                        = PackScaleTestInternal;
     const AbsolutePath          packPath  = test::makeScratchPath( "patch1g.pack" );
-    INetSecurityProvider* const pProvider = engine::findSubsystem<INetSecurityProvider>();
+    INetSecurityProvider* const pProvider = engine::EngineScopeUtil::findSubsystem<INetSecurityProvider>();
     PackWriterDesc              desc      = PackTestUtil::makeDesc( "" );
     desc._pDigestProvider                 = pProvider;
     vector<uint64>                  hashes;

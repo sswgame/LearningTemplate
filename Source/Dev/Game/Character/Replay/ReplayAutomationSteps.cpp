@@ -107,7 +107,7 @@ namespace sw
 
             static ReplaySubsystem* findReplay( IAutomationStepContext& context, const AutomationStep& step )
             {
-                ReplaySubsystem* const pReplay = game::findSubsystem<ReplaySubsystem>();
+                ReplaySubsystem* const pReplay = GameInstanceSubsystem::findSubsystem<ReplaySubsystem>();
                 if ( pReplay == nullptr )
                     context.recordFailure( step, "there is no game instance with a replay session" );
                 return pReplay;

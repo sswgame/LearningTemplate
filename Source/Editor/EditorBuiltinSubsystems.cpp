@@ -58,8 +58,8 @@ namespace sw::editor
 {
     void EditorBuiltinSubsystems::install( SubsystemCollection& scope )
     {
-        // 도구 기본값은 셸이 install 전에 이 범위에 건다 — 아직 활성 범위가 아니라 `editor::getSubsystem` 으로는 찾지 못한다.
-        EditorToolDefaults* const pToolDefaults = findInLocator<EditorToolDefaults>( scope );
+        // 도구 기본값은 셸이 install 전에 이 범위에 건다 — 아직 활성 범위가 아니라 `editor::EditorSubsystem::getSubsystem` 으로는 찾지 못한다.
+        EditorToolDefaults* const pToolDefaults = ISubsystemLocator::findInLocator<EditorToolDefaults>( scope );
         SW_ASSERT( pToolDefaults != nullptr );
         const EditorToolDefaults& toolDefaults = *pToolDefaults;
         // 하위 객체는 범위가 소유하고 모두 `EditorSubsystem` 이다(`EditorSubsystem::resetAllToFreshEditor` 가 그렇게 훑는다). 넣는 순서는 뜻이 없고, 초기화 순서는 각자 선언한 의존이 정하며 종료 · 소멸은 그 역순이다.
@@ -113,13 +113,13 @@ namespace sw::editor
     {
         // 확장 모듈이 올린 현지화 프로젝트(`SW_LOCALIZATION_PROJECT`)를 붙인다 — 확장은 에디터 범위가 선 뒤에 올라오고 내려가므로 기동 순서에 기대지 않고 프레임 앞마다 맞춘다.
         // 등록 번호가 같으면 아무것도 하지 않는다. 못 올린 프로젝트는 그 읽기가 이유를 남겼다(프레임마다 되풀이하지 않는다).
-        if ( LocalizationSubsystem* const pLocalization = editor::findSubsystem<LocalizationSubsystem>() )
+        if ( LocalizationSubsystem* const pLocalization = editor::EditorSubsystem::findSubsystem<LocalizationSubsystem>() )
             (void)pLocalization->syncModuleProjects();
-        editor::getSubsystem<EditorExtensionHostSubsystem>().syncWithRegistry(); // 패널이 그리기 전에 찾을 수 있게 먼저
-        editor::getSubsystem<EditorPanelCollectionSubsystem>().syncWithRegistry();
-        editor::getSubsystem<EditorPopupSubsystem>().syncWithRegistry();
-        editor::getSubsystem<ComponentInspectorSubsystem>().syncWithRegistry();
-        editor::getSubsystem<PropertyDrawerSubsystem>().syncWithRegistry();
+        editor::EditorSubsystem::getSubsystem<EditorExtensionHostSubsystem>().syncWithRegistry(); // 패널이 그리기 전에 찾을 수 있게 먼저
+        editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().syncWithRegistry();
+        editor::EditorSubsystem::getSubsystem<EditorPopupSubsystem>().syncWithRegistry();
+        editor::EditorSubsystem::getSubsystem<ComponentInspectorSubsystem>().syncWithRegistry();
+        editor::EditorSubsystem::getSubsystem<PropertyDrawerSubsystem>().syncWithRegistry();
         EditorCommandGUI::syncWithRegistry();
     }
 

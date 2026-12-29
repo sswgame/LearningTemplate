@@ -171,7 +171,7 @@ SW_TEST_CASE( PackCookerTest, DLCOnlyShaderVariantsGoToTheDLCPack )
 SW_TEST_CASE( PackCookerTest, ImportSourceFoldersAreExcludedByTheIdentityRules )
 {
     const PackConfig config;
-    for ( const AssetImportedFolder& imported : engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules()._importedFolders )
+    for ( const AssetImportedFolder& imported : engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules()._importedFolders )
     {
         StringBuilder<constant::buffer::kMax128> path;
         if ( imported._bPackedSource )

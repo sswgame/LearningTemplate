@@ -73,7 +73,7 @@ namespace sw
             static constexpr int32 kSectionOrder = 295;
 
             /** @brief 활성 씬의 애니메이션 시스템입니다(없으면 nullptr). */
-            static AnimationSubsystem* findActiveAnimationSystem() { return findSceneSubsystem<AnimationSubsystem>( engine::ActiveSceneUtil::findActiveObjectManager() ); }
+            static AnimationSubsystem* findActiveAnimationSystem() { return ISceneSubsystem::findSceneSubsystem<AnimationSubsystem>( engine::ActiveSceneUtil::findActiveObjectManager() ); }
 
             /** @brief 활성 씬 애니메이션 시스템의 되감기 기록기입니다(씬 · 관찰자가 없으면 nullptr). */
             static AnimationRewindRecorder* findActiveRewind()
@@ -127,7 +127,7 @@ namespace sw
                 const vector<AnimationRewindTrack>& tracks = pRewind->getTracks();
                 if ( tracks.empty() )
                     return;
-                const DebugHUDRegistrySubsystem* const pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
+                const DebugHUDRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<DebugHUDRegistrySubsystem>();
                 const GameObjectHandle                 target    = pRegistry != nullptr ? pRegistry->getTarget() : GameObjectHandle{};
                 const AnimationRewindTrack*            pTrack    = tracks.data();
                 for ( const AnimationRewindTrack& track : tracks )

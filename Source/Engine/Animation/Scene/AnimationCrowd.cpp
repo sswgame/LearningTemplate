@@ -328,8 +328,8 @@ namespace sw
         AnimationCrowdInternal::EvaluateJob job{};
         job._ppBucket = _scratchEvaluates.data();
         job._clock    = _clock;
-        engine::parallelFor( static_cast<uint32>( _scratchEvaluates.size() ), ParallelSchedule::serialBelow( AnimationCrowdInternal::kParallelBucketCount ),
-                             SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationCrowdInternal::EvaluateJob::runRange, &job ) );
+        EngineThreadAccess::parallelFor( static_cast<uint32>( _scratchEvaluates.size() ), ParallelSchedule::serialBelow( AnimationCrowdInternal::kParallelBucketCount ),
+                                         SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationCrowdInternal::EvaluateJob::runRange, &job ) );
     }
 
     void AnimationCrowd::endFrame()
@@ -401,14 +401,14 @@ namespace sw
         bake._skinMesh = AnimationCrowdInternal::createGeometryCopy( *sourceMesh );
         (void)bake._skinMesh->setSkin( sourceMesh->getSkinVertices(), sourceMesh->getSkinBinding() );
         // 결정적 실행은 이번 프레임에 끝낸다 — 언제 넘어가느냐가 워커 도착에 달리지 않게. 작업 풀이 없으면(테스트 · 도구) 지금 한다.
-        const bool bRunNow = engine::isEveryEngineSubsystemBound() == false || DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
+        const bool bRunNow = engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false || DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
         if ( bRunNow )
         {
             bake.run();
             finishVertexAnimation( entry );
             return entry._mesh;
         }
-        TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
+        TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
         bake._task                 = taskManager.emplaceTask( "VertexAnimationBake", SW_DELEGATE_METHOD( TaskDelegate, &VertexAnimationBake::run, &bake ) );
         taskManager.addToTaskGroup( _vertexAnimationTaskGroup, bake._task, "VertexAnimationBake" );
         bake._task.submit();
@@ -432,8 +432,8 @@ namespace sw
 
     void AnimationCrowd::waitForVertexAnimations()
     {
-        if ( engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _vertexAnimationTaskGroup, "AnimationCrowd::waitForVertexAnimations" );
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( _vertexAnimationTaskGroup, "AnimationCrowd::waitForVertexAnimations" );
     }
 
     void AnimationCrowd::clear()

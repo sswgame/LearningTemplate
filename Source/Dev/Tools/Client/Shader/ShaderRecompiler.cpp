@@ -34,7 +34,7 @@ namespace sw
         {
             static const ShaderRecompiler* findRecompiler()
             {
-                const ShaderHotReloadSubsystem* const pShaderHotReload = engine::findSubsystem<ShaderHotReloadSubsystem>();
+                const ShaderHotReloadSubsystem* const pShaderHotReload = engine::EngineScopeUtil::findSubsystem<ShaderHotReloadSubsystem>();
                 return pShaderHotReload != nullptr ? pShaderHotReload->findShaderRecompiler() : nullptr;
             }
 
@@ -76,8 +76,8 @@ namespace sw
 
     void ShaderRecompiler::queueReloadAll()
     {
-        AssetPaths* const           pPaths         = engine::findSubsystem<AssetPaths>();
-        ShaderCacheSubsystem* const pShaderCache   = engine::findSubsystem<ShaderCacheSubsystem>();
+        AssetPaths* const           pPaths         = engine::EngineScopeUtil::findSubsystem<AssetPaths>();
+        ShaderCacheSubsystem* const pShaderCache   = engine::EngineScopeUtil::findSubsystem<ShaderCacheSubsystem>();
         const bool                  bServicesReady = pPaths != nullptr && pShaderCache != nullptr;
         if ( _bInitialized.load( std::memory_order_acquire ) == false || bServicesReady == false )
             return;
@@ -188,7 +188,7 @@ namespace sw
         }
 
         const Stopwatch               stopwatch;
-        ShaderCacheSubsystem&         shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
+        ShaderCacheSubsystem&         shaderCache = engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>();
         const ShaderCompileKey* const pKey        = shaderCache.findEditCompileKey();
         if ( pKey == nullptr )
         {
@@ -198,7 +198,7 @@ namespace sw
         vector<string>                   changedPaths;
         uint32                           changed  = 0;
         uint32                           failed   = 0;
-        HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
+        HotReloadTrackerSubsystem* const pTracker = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>();
         vector<ReloadBatchResult>        reloadResults; // 변형마다의 결과 — 묶음 끝에 파일마다 한 번 적는다(`HotReloadTrackerSubsystem::recordBatch`)
         reloadResults.reserve( toCompileList.size() );
         // 셰이더 DDC 는 켜 둔 채로 돈다. 소스가 안 바뀐 셰이더는 컴파일러 안에서 DDC 에 맞아 컴파일러를

@@ -54,7 +54,7 @@ namespace sw
                 }
                 bool              bWritten   = false;
                 const string_view identityID = StringUtil::endsWith( assetID, kShaderSuffix ) ? string_view{} : assetID;
-                if ( engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().writeAssetText( *diskPath, identityID, text, &bWritten ) == false )
+                if ( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().writeAssetText( *diskPath, identityID, text, &bWritten ) == false )
                     return false; // 까닭은 쓰기가 남겼다
                 if ( bWritten && pOutWrittenCount != nullptr )
                     ++*pOutWrittenCount;
@@ -183,7 +183,7 @@ namespace sw
             static bool runCommandlet( CommandletContext& context )
             {
                 const WriteMode   mode         = context._commandLine.isFlagGiven( DevToolsArguments::kCheckMaterialGraphs ) ? WriteMode::CheckOnly : WriteMode::Apply;
-                const AssetPaths& assetPaths   = engine::getSubsystem<AssetPaths>();
+                const AssetPaths& assetPaths   = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
                 uint32            changedCount = 0;
                 const bool        bCompiled    = MaterialGraphCooker::cookAll( assetPaths, assetPaths.getRootFolderPath(), mode, &changedCount );
                 if ( mode == WriteMode::Apply )

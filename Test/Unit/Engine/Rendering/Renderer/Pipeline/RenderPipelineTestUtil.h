@@ -65,7 +65,7 @@ namespace sw::test
          */
         [[nodiscard]] static vector<string> collectPipelineIDs( bool bGamePacks )
         {
-            const AssetPaths&   paths       = engine::getSubsystem<AssetPaths>();
+            const AssetPaths&   paths       = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
             const AbsolutePath& contentRoot = paths.getRootFolderPath();
             vector<string>      domains{ "engine" };
             if ( bGamePacks )

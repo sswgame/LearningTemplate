@@ -18,7 +18,7 @@ using namespace sw;
 /** @brief [TestCaseStateSnapshotTest] 되돌리지 않은 전역 변수는 그 이름으로 한 번 나오고, 되돌린 것 · 이미 알린 것은 나오지 않는다 */
 SW_TEST_CASE( TestCaseStateSnapshotTest, UnrestoredVariableIsNamedOnce )
 {
-    GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_standardInputCommands" );
+    GlobalVariableInfo* pInfo = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_standardInputCommands" );
     SW_REQUIRE_NOT_NULL( pInfo );
     const int32           kept = pInfo->getValue<int32>();
     TestCaseStateSnapshot probe;
@@ -52,7 +52,7 @@ SW_TEST_CASE( TestCaseStateSnapshotTest, UnrestoredVariableIsNamedOnce )
  */
 SW_TEST_CASE( TestCaseStateSnapshotTest, UnrestoredVariableIsNamedAcrossRegistrationChange )
 {
-    GlobalVariableManager& manager = engine::getSubsystem<GlobalVariableManager>();
+    GlobalVariableManager& manager = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
     GlobalVariableInfo*    pInfo   = manager.findVariable( "gv_standardInputCommands" );
     SW_REQUIRE_NOT_NULL( pInfo );
     const int32           kept = pInfo->getValue<int32>();

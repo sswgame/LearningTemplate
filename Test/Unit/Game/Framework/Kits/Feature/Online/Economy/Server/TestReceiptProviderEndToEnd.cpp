@@ -75,7 +75,7 @@ namespace
 
         void start()
         {
-            INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
+            INetSecurityProvider& security = GameInstanceSubsystem::getSubsystem<INetSecurityProvider>();
             TLSContextDesc        settings;
             SW_REQUIRE_TRUE( security.tryMakeSelfSignedCertificate( "localhost", 1, settings._certificatePEM, settings._privateKeyPEM ) );
             _trustFile                                = test::ProviderEndpointTestUtil::writeScratchText( "store-trust.pem", settings._certificatePEM );
@@ -154,7 +154,7 @@ namespace
 
         void make()
         {
-            INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
+            INetSecurityProvider& security = GameInstanceSubsystem::getSubsystem<INetSecurityProvider>();
             string                googleKey;
             NetPublicKey          publicKey;
             SW_REQUIRE_TRUE( security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, googleKey, publicKey ) );
@@ -174,7 +174,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax256> payload;
             payload.appendFormat( R"({"transactionId":"%#","productId":"gem100","bundleId":"%#","environment":"Production","appAccountToken":"tok","quantity":1,"purchaseDate":1700000000000})", kAppleOrder, kAppID );
-            const string transaction = _appleSigner.makeJWS( game::getSubsystem<INetSecurityProvider>(), payload.view() );
+            const string transaction = _appleSigner.makeJWS( GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), payload.view() );
             SW_EXPECT_FALSE( transaction.empty() );
             return transaction;
         }
@@ -342,7 +342,7 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitParamsSelectTheProviders )
 
     FakeStoreEndpoint endpoint;
     endpoint.start();
-    INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
+    INetSecurityProvider& security = GameInstanceSubsystem::getSubsystem<INetSecurityProvider>();
     string                googleKey;
     NetPublicKey          publicKey;
     SW_REQUIRE_TRUE( security.tryMakeSigningKeyPair( NetSignatureAlgorithm::RsaPkcs1SHA256, googleKey, publicKey ) );

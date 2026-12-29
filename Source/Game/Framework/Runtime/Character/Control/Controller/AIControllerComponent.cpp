@@ -34,7 +34,7 @@ namespace sw
             /** @brief 방금 한 판단(상태 이름 · 행동 트리의 머문 잎)을 비주얼 로거에 적습니다. 로거가 꺼져 있으면 하는 일이 없다. */
             static void logDecision( const AIControllerComponent& controller, const PawnComponent& pawn )
             {
-                IVisualLogger* const        pLogger  = game::findSubsystem<IVisualLogger>();
+                IVisualLogger* const        pLogger  = GameInstanceSubsystem::findSubsystem<IVisualLogger>();
                 const GameObject&           owner    = pawn.getOwner();
                 const SceneComponent* const pScene   = pawn.findOwnerScene();
                 const bool                  bLogging = pLogger != nullptr && pLogger->isEnabled();

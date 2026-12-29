@@ -207,7 +207,7 @@ SW_TEST_CASE( ShaderRequestLogTest, RequestSpreadsToEveryScenarioBackend )
  */
 SW_TEST_CASE( ShaderRequestLogTest, RemoveMissingSourcesSkipsGoneSources )
 {
-    const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::getSubsystem<AssetPaths>() );
+    const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::EngineScopeUtil::getSubsystem<AssetPaths>() );
     SW_REQUIRE_TRUE( resolver.has_value() );
     vector<ShaderCompileDesc> descs = {
         makeRequestDesc( "engine/shaders/gpu/gpu_nan_check.hlsl", RHIBackend::DirectX12 ),

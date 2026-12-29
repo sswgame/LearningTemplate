@@ -82,7 +82,7 @@ namespace sw
 
             static void writeFPS( DebugHUDSectionWriter& writer )
             {
-                const DebugHUDRegistrySubsystem& registry = engine::getSubsystem<DebugHUDRegistrySubsystem>();
+                const DebugHUDRegistrySubsystem& registry = engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>();
                 float32                          seconds[DebugHUDRegistrySubsystem::kFrameHistoryCount];
                 const uint32                     count = registry.copyFrameHistory( seconds );
                 if ( count == 0 )
@@ -110,7 +110,7 @@ namespace sw
 
             static void writeTiming( DebugHUDSectionWriter& writer )
             {
-                FrameProfilerSubsystem& profiler  = engine::getSubsystem<FrameProfilerSubsystem>();
+                FrameProfilerSubsystem& profiler  = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
                 static const uint32     s_gtSlot  = profiler.registerScope( ProfileKey::kGameFrame.c_str() );
                 static const uint32     s_rtSlot  = profiler.registerScope( ProfileKey::kRenderFrame.c_str() );
                 static const uint32     s_gpuSlot = profiler.registerScope( ProfileKey::kGPUFrame.c_str(), &ProfileStatGroup::kGPUFrame );
@@ -121,7 +121,7 @@ namespace sw
 
             static void writeDraw( DebugHUDSectionWriter& writer )
             {
-                FrameProfilerSubsystem& profiler    = engine::getSubsystem<FrameProfilerSubsystem>();
+                FrameProfilerSubsystem& profiler    = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
                 static const uint32     s_drawSlot  = profiler.registerScope( ProfileKey::kDrawIndirectCalls.c_str() );
                 static const uint32     s_batchSlot = profiler.registerScope( ProfileKey::kDrawGPUBatchCount.c_str() );
                 static const uint32     s_quadSlot  = profiler.registerScope( ProfileKey::kCanvasQuads.c_str() );
@@ -133,14 +133,14 @@ namespace sw
                 // 렌더링 런타임 디버그 줄(언리얼 `stat rhi` · Godot Monitors 의 프리미티브 · VRAM): 삼각형은 주 시점 씬 드로우의 상한(GPU 컬링 전), 전이는 그래프가 낸 수.
                 static const uint32 s_transitionSlot = profiler.registerScope( ProfileKey::kGraphTransitions.c_str() );
                 writer.addLineFormat( "graph transitions", "%#", profiler.getLastFrameCount( s_transitionSlot ) );
-                if ( RenderDebugRegistrySubsystem* const pDebug = engine::findSubsystem<RenderDebugRegistrySubsystem>() )
+                if ( RenderDebugRegistrySubsystem* const pDebug = engine::EngineScopeUtil::findSubsystem<RenderDebugRegistrySubsystem>() )
                 {
                     pDebug->requestStats(); // 보이는 동안만 렌더러가 센다
                     const RenderFrameStats stats = pDebug->getStats();
                     if ( stats._serial != 0 )
                         writer.addLineFormat( "triangles", "%# at most (%# draws)", stats._triangleCount, stats._drawCount );
                 }
-                const RHISubsystem* const pRHISubsystem = engine::findSubsystem<RHISubsystem>();
+                const RHISubsystem* const pRHISubsystem = engine::EngineScopeUtil::findSubsystem<RHISubsystem>();
                 const RHI* const          pRHI          = pRHISubsystem != nullptr ? pRHISubsystem->findRHI() : nullptr;
                 if ( pRHI != nullptr && pRHI->hasDevice() )
                     writer.addLineFormat( "GPU memory", "%.1f MB", DebugHUDSectionWriter::toMegabytes( pRHI->getDevice().getMemoryTracker().getTrackedBytes() ) );
@@ -148,7 +148,7 @@ namespace sw
 
             static void writeMemory( DebugHUDSectionWriter& writer )
             {
-                const MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
+                const MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
                 if ( pProfiler == nullptr || pProfiler->isTrackingEnabled() == false )
                 {
                     // 태그 집계(Debug 의 MemoryProfiler)가 없는 구성이다. C 런타임 힙만 본다.
@@ -200,7 +200,7 @@ namespace sw
 
             static void writeAudio( DebugHUDSectionWriter& writer )
             {
-                const AudioSubsystem* pAudio = engine::findSubsystem<AudioSubsystem>();
+                const AudioSubsystem* pAudio = engine::EngineScopeUtil::findSubsystem<AudioSubsystem>();
                 if ( pAudio == nullptr || pAudio->isInitialized() == false )
                 {
                     DebugSceneStatLines::writeAudio( writer, nullptr );
@@ -212,7 +212,7 @@ namespace sw
 
             static void writeInput( DebugHUDSectionWriter& writer )
             {
-                const InputSubsystem& input = engine::getSubsystem<InputSubsystem>();
+                const InputSubsystem& input = engine::EngineScopeUtil::getSubsystem<InputSubsystem>();
                 writer.addLine( "device", LocalizedText::findEnum( input.getActiveGlyphStyle() ) );
                 writer.addLine( "keyboard", getKeyboardFocusName( input.getKeyboardFocus() ) );
                 if ( const MouseDevice* pMouse = input.getMouse() )
@@ -250,7 +250,7 @@ namespace sw
              */
             static void writeScenario( DebugHUDSectionWriter& writer )
             {
-                const IAutomationRuntime* const  pRuntime = engine::findSubsystem<IAutomationRuntime>();
+                const IAutomationRuntime* const  pRuntime = engine::EngineScopeUtil::findSubsystem<IAutomationRuntime>();
                 const AutomationRunStatus* const pStatus  = pRuntime != nullptr ? pRuntime->findRunStatus() : nullptr;
                 if ( pStatus == nullptr )
                 {
@@ -301,7 +301,7 @@ namespace sw
             {
                 // 게임이 쓴 디버그 값(`DebugOverlaySubsystem`)이다. 에디터 게임 뷰의 줄과 같은 것이다.
                 vector<DebugOverlayRow> rows;
-                engine::getSubsystem<DebugOverlaySubsystem>().collectRows( rows );
+                engine::EngineScopeUtil::getSubsystem<DebugOverlaySubsystem>().collectRows( rows );
                 if ( rows.empty() )
                     writer.addLine( "values", "none" );
                 for ( const DebugOverlayRow& row : rows )
@@ -364,7 +364,7 @@ namespace sw
                     writer.addLineFormat( label, "%# coarse, %# virtual, %# replans", stats._coarseRouteAgentCount, stats._virtualAgentCount, stats._replanCount );
                 }
                 writer.addLineFormat( "path requests waiting", "%#", navigation.getPendingPathRequestCount() );
-                const DebugHUDRegistrySubsystem* pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
+                const DebugHUDRegistrySubsystem* pRegistry = engine::EngineScopeUtil::findSubsystem<DebugHUDRegistrySubsystem>();
                 const GameObjectHandle           target    = pRegistry != nullptr ? pRegistry->getTarget() : GameObjectHandle{};
                 const GameObject*                pTarget   = target.isValid() ? pManager->resolveGameObject( target ) : nullptr;
                 const NavMeshAgentComponent*     pAgent    = pTarget != nullptr ? pTarget->getComponent<NavMeshAgentComponent>() : nullptr;

@@ -22,8 +22,8 @@ namespace sw
              */
             static DevCommandResult runDump( const vector<string>& /*arguments*/ )
             {
-                const FrameRendererSubsystem* const pFrameRenderer = engine::findSubsystem<FrameRendererSubsystem>();
-                const RenderThreadSubsystem* const  pRenderThread  = engine::findSubsystem<RenderThreadSubsystem>();
+                const FrameRendererSubsystem* const pFrameRenderer = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
+                const RenderThreadSubsystem* const  pRenderThread  = engine::EngineScopeUtil::findSubsystem<RenderThreadSubsystem>();
                 RenderThread* const                 pThread        = pRenderThread != nullptr ? pRenderThread->findRenderThread() : nullptr;
                 if ( pFrameRenderer == nullptr || pThread == nullptr )
                     return DevCommandFailure::make( "no renderer in this run" );

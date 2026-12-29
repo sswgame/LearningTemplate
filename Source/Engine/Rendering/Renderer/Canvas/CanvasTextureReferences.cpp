@@ -28,7 +28,7 @@ namespace sw
         {
             state._bSeen = SW_FALSE;
         }
-        const bool bServices = engine::isEveryEngineSubsystemBound();
+        const bool bServices = engine::EngineScopeUtil::isEveryEngineSubsystemBound();
         for ( const CanvasTargetDrawList& target : frame._targets )
         {
             CanvasTargetReference* pState = findTarget( target._targetPath );
@@ -52,7 +52,7 @@ namespace sw
                 }
                 continue;
             }
-            TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+            TextureCache& textures = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
             if ( pState->_pTexture != nullptr )
             {
                 // 위젯이 그리기 크기를 바꿨으면 텍스처를 그 크기로 다시 만든다(같은 객체, 새 GPU 자원). 다시 만든 텍스처는 비어 있으므로 다시 그린다.

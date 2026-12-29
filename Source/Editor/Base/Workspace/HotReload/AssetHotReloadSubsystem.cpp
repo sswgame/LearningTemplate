@@ -75,7 +75,7 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.AssetImportBusy` — 원본 임포트가 돌거나 기다리면 1 입니다(감시 값은 에디터 없는 호스트에도 등록돼 조회가 nullptr 일 수 있다). 시나리오가 임포트가 끝나기를 기다린다. */
             [[nodiscard]] static bool tryGetImportBusy( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const AssetHotReloadSubsystem* pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+                const AssetHotReloadSubsystem* pHotReload = editor::EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>();
                 outValue                                  = pHotReload != nullptr && pHotReload->isImportBusy() ? 1.0 : 0.0;
                 return true;
             }
@@ -83,7 +83,7 @@ namespace sw::editor
             /** @brief 감시 값 `Editor.AssetCascadeReloadCount` — 연쇄로 다시 읽은 에셋의 누적 수입니다(부모를 고친 뒤 자식이 다시 읽혔는지 시나리오가 기다린다). */
             [[nodiscard]] static bool tryGetCascadeReloadCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const AssetHotReloadSubsystem* pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+                const AssetHotReloadSubsystem* pHotReload = editor::EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>();
                 outValue                                  = pHotReload != nullptr ? static_cast<float64>( pHotReload->getCascadeReloadCount() ) : 0.0;
                 return true;
             }
@@ -91,14 +91,14 @@ namespace sw::editor
             /** @brief `Editor.AssetImportBusy` 의 활동 수 — 끝난 원본 임포트의 누적 수입니다. 기다리는 원본이 여럿이면 하나씩 끝날 때마다 오른다. */
             [[nodiscard]] static uint64 getImportActivity( const GameObjectManager* /*pManager*/ )
             {
-                const AssetHotReloadSubsystem* pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+                const AssetHotReloadSubsystem* pHotReload = editor::EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>();
                 return pHotReload != nullptr ? pHotReload->getFinishedImportCount() : 0u;
             }
 
             /** @brief 감시 값 `Editor.AssetImportFinishedCount` — 끝난 원본 임포트의 누적 수입니다(`WaitUntil` 이 임포트가 시작돼 끝난 것을 알아본다). */
             [[nodiscard]] static bool tryGetImportFinishedCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const AssetHotReloadSubsystem* pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+                const AssetHotReloadSubsystem* pHotReload = editor::EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>();
                 outValue                                  = pHotReload != nullptr ? static_cast<float64>( pHotReload->getFinishedImportCount() ) : 0.0;
                 return true;
             }
@@ -107,7 +107,7 @@ namespace sw::editor
              * @brief 디스크 경로 @p diskPath 의 에셋 id 를 디스크 표기(대소문자 그대로, `/` 구분)로 돌려줍니다 — 감시 사건과 저장이 같은 규칙으로 쓴다. 트리 밖이면 빈 글입니다.
              * @details 콘텐츠 루트(임포트 원본도 그 아래다) · 작업 도메인을 한 규칙(`AssetPaths::toContentAssetID`, 짝은 `joinContentPath`)으로 푼다.
              */
-            static string makeTreePath( string_view diskPath ) { return AssetPaths::toContentAssetID( editor::getSubsystem<AssetPaths>().getRootFolderPath(), diskPath ); }
+            static string makeTreePath( string_view diskPath ) { return AssetPaths::toContentAssetID( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath(), diskPath ); }
 
             /** @brief 감시 사건의 트리 표기(`makeTreePath`)입니다. 사건의 `_folder` 는 감시 루트(콘텐츠 루트 · 작업 도메인 폴더)이고 `_filename` 은 그 아래 상대 경로다(`FileWatcher::pushChange`). */
             static string makeEventPath( const FileChangeEvent& changeEvent ) { return makeTreePath( changeEvent.makePath().str() ); }
@@ -128,7 +128,7 @@ namespace sw::editor
             /** @brief 시작 차단 조건 — 시나리오 사본 폴더를 새로 만든 뒤 파일 감시가 그 쓰기를 알릴 때까지 진행 중입니다. 에디터가 없으면 해당 없음입니다. */
             static AutomationReadiness getFenceReadiness()
             {
-                AssetHotReloadSubsystem* pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>(); // 에디터 범위가 없으면 nullptr — 막지 않는다
+                AssetHotReloadSubsystem* pHotReload = editor::EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>(); // 에디터 범위가 없으면 nullptr — 막지 않는다
                 if ( pHotReload == nullptr )
                     return AutomationReadiness::notApplicable();
                 return pHotReload->pollContentWatchFence() ? AutomationReadiness::waiting( 0, "the file watch has not reported the scratch copy yet" ) : AutomationReadiness::ready();
@@ -143,7 +143,7 @@ namespace sw::editor
             {
                 // 반환 객체는 하나다 — 두 지역 변수를 각각 return 하면 NRVO 가 빠진다(`-Wnrvo`).
                 vector<string>        extensions{};
-                const vector<string>& configuredList = editor::getSubsystem<EditorToolDefaults>()._hotReloadExtensions;
+                const vector<string>& configuredList = editor::EditorSubsystem::getSubsystem<EditorToolDefaults>()._hotReloadExtensions;
                 if ( configuredList.empty() )
                 {
                     EditorAssetTypeRegistry::appendReloadableSuffixes( extensions );
@@ -263,10 +263,10 @@ namespace sw::editor
         if ( AssetIdentityProjectRules::load( ProcessRoots::get()._project, *pIdentityRules ) )
             _pIdentityRules = pIdentityRules; // 못 읽으면 이유는 load 가 남겼다 — 색인은 기동 때 것 그대로다
 
-        FileChangeWatcher&       fileWatch = getSubsystem<FileChangeWatcher>(); // 필수 — 에디터가 서는 호스트는 늘 개발 계층(`DevToolsModule`)을 세운다. 없으면 호스트 결함이라 멈춘다
+        FileChangeWatcher&       fileWatch = EditorSubsystem::getSubsystem<FileChangeWatcher>(); // 필수 — 에디터가 서는 호스트는 늘 개발 계층(`DevToolsModule`)을 세운다. 없으면 호스트 결함이라 멈춘다
         const FileChangeDelegate fileWatchDelegate{ SW_DELEGATE_METHOD( FileChangeDelegate, &AssetHotReloadSubsystem::onAssetFileChanged, this ) };
         const FileChangeDelegate treeWatchDelegate{ SW_DELEGATE_METHOD( FileChangeDelegate, &AssetHotReloadSubsystem::onAssetTreeChanged, this ) };
-        const AbsolutePath&      rootFolder = editor::getSubsystem<AssetPaths>().getRootFolderPath();
+        const AbsolutePath&      rootFolder = editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath();
         // 임포트 원본(도메인 폴더의 `raw/`)도 이 아래다. 원본은 언리얼 Auto Reimport 처럼 다시 임포트하고, 그 산출물의 변경은 같은 감시가 다시 알린다.
         _assetWatch = fileWatch.watch( rootFolder, ScanDepth::Recursive, extensions, fileWatchDelegate );
         if ( _assetWatch.isActive() == false )
@@ -281,7 +281,7 @@ namespace sw::editor
             _scratchContentWatch = fileWatch.watch( scratchFolder, ScanDepth::Recursive, {}, treeWatchDelegate );
         }
         // 선택 조회(②): 맡김 칸이 없는 호스트(테스트 · 도구)는 이어받을 것이 없다.
-        IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
+        IModuleStateTable* const pStore = editor::EditorSubsystem::findSubsystem<IModuleStateTable>();
         if ( pStore != nullptr )
         {
             vector<string> pendingPaths;
@@ -348,7 +348,7 @@ namespace sw::editor
         appendQuestionPaths( _overwriteQuestions, pendingPaths );
         _overwriteQuestions.clear();
         ++_overwriteQuestionGeneration;
-        IModuleStateTable* const pStore = pendingPaths.empty() ? nullptr : editor::findSubsystem<IModuleStateTable>(); // 종료 경로라 이미 없을 수 있다
+        IModuleStateTable* const pStore = pendingPaths.empty() ? nullptr : editor::EditorSubsystem::findSubsystem<IModuleStateTable>(); // 종료 경로라 이미 없을 수 있다
         if ( pStore != nullptr )
             storePendingPaths( *pStore, pendingPaths );
 
@@ -462,7 +462,7 @@ namespace sw::editor
             AssetIdentityReadInput input{};
             input._pRules = _pIdentityRules;
             input._reads.reserve( _pendingIdentity.size() );
-            const AbsolutePath& contentRoot = editor::getSubsystem<AssetPaths>().getRootFolderPath();
+            const AbsolutePath& contentRoot = editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath();
             for ( string& targetID : _pendingIdentity.takeAll() )
             {
                 AbsolutePath absPath = AssetPaths::joinContentPath( contentRoot, targetID ); // 글 잇기만 한다 — 디스크는 워커가 본다
@@ -613,13 +613,13 @@ namespace sw::editor
     void AssetHotReloadSubsystem::applyChangedFile( const string& relativePath )
     {
         // 놓인 채 남은 항목은 먼저 비운다 — 아무도 안 쓰는 파일을 다시 읽지 않고, 다음 요청이 새 파일을 읽는다.
-        if ( AssetManager* const pAssetManager = findSubsystem<AssetManager>() )
+        if ( AssetManager* const pAssetManager = EditorSubsystem::findSubsystem<AssetManager>() )
             (void)pAssetManager->collectUnusedAssets( 0 );
         // 사건을 꺼낸 때 파일이 이미 없으면(이름을 바꾸고 지운 사본 폴더의 늦은 "바뀜" 사건) 다시 읽을 내용이 없다 — 지운 사건이다.
         // 캐시의 다시 읽기는 파일을 디스크에서 읽어 `File.NotFound` 를 남겼다(시나리오 `asset_manage` 다음 단계에서 났다). 캐시가 든 파일만 디스크에 묻는다(묶음 수천 개에 stat 수천 번을 하지 않는다).
         const AssetReloadRoute route = EditorAssetTypeRegistry::findReloadRoute( relativePath );
         const bool             bHeld = isHeldInCaches( route, AssetHotReloadSubsystemInternal::toAssetID( relativePath ) );
-        if ( bHeld && FileUtil::exists( AssetPaths::joinContentPath( editor::getSubsystem<AssetPaths>().getRootFolderPath(), relativePath ) ) == false )
+        if ( bHeld && FileUtil::exists( AssetPaths::joinContentPath( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath(), relativePath ) ) == false )
         {
             SW_LOG_INFO_ID( "AssetHotReloadSubsystem.ChangedFileGone", "Hot reload skipped %# - the file was removed before its change was handled", relativePath.c_str() );
             return;
@@ -642,7 +642,7 @@ namespace sw::editor
             (void)reloadChangedAsset( AssetID{ assetID } ); // 결과는 다시 읽기가 추적기에 적는다(`reloadCaches`)
             return;
         }
-        const optional<DiskPath> diskPath     = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
+        const optional<DiskPath> diskPath     = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( assetID );
         const string             relativePath = diskPath.has_value() ? AssetHotReloadSubsystemInternal::makeTreePath( diskPath->str() ) : string{};
         if ( relativePath.empty() )
         {
@@ -661,7 +661,7 @@ namespace sw::editor
         const auto itApplied = _appliedContentHashMap.find( PathUtil::normalizePath( relativePath ).str() );
         if ( itApplied == _appliedContentHashMap.end() )
             return false;
-        const expected<uint64> contentHash = ContentHash::computeFile( AssetPaths::joinContentPath( editor::getSubsystem<AssetPaths>().getRootFolderPath(), relativePath ) );
+        const expected<uint64> contentHash = ContentHash::computeFile( AssetPaths::joinContentPath( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath(), relativePath ) );
         return contentHash.has_value() && *contentHash == itApplied->second; // 읽지 못한 파일은 적용했다고 보지 않는다
     }
 
@@ -708,7 +708,7 @@ namespace sw::editor
 
     bool AssetHotReloadSubsystem::isHeldInCaches( const AssetReloadRoute& route, const AssetID& assetID )
     {
-        AssetManager* pAssetManager = findSubsystem<AssetManager>();
+        AssetManager* pAssetManager = EditorSubsystem::findSubsystem<AssetManager>();
         if ( route._pCacheTypeName == nullptr || pAssetManager == nullptr )
             return false;
         if ( route._pCacheTypeName[0] != '\0' )
@@ -765,7 +765,7 @@ namespace sw::editor
         vector<EditorAssetImportItem> items       = _queuedImport.getList();
         const size_t                  sourceCount = items.size();
         // 경로 상태 · 작업 시스템은 여기(에디터 스레드)서 찾아 워커에 넘긴다 — 워커는 에디터 서비스 범위를 읽지 않는다.
-        if ( _pImportJob->request( std::move( items ), editor::getSubsystem<AssetPaths>(), editor::findSubsystem<TaskSubsystem>() ) == false )
+        if ( _pImportJob->request( std::move( items ), editor::EditorSubsystem::getSubsystem<AssetPaths>(), editor::EditorSubsystem::findSubsystem<TaskSubsystem>() ) == false )
         {
             SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.AssetImportJobStill", "Asset import job is still running - %# source(s) wait for the next frame", sourceCount );
             return;
@@ -795,7 +795,7 @@ namespace sw::editor
                 continue; // 바뀐 입력(역참조만 찾았다)은 원본 임포트로 세지 않는다
             ++_finishedImportCount;
             // 손 에셋을 덮게 되어 멈춘 원본 — 사람이 있는 실행이면 확인 창이 묻는다. 자동 실행은 잡이 남긴 오류 로그가 실패 보고다.
-            const bool bAskOverwrite = itemResult._overwriteTargets.empty() == false && index < _runningImport.size() && getSubsystem<CommandLine>().isAutomatedRun() == false &&
+            const bool bAskOverwrite = itemResult._overwriteTargets.empty() == false && index < _runningImport.size() && EditorSubsystem::getSubsystem<CommandLine>().isAutomatedRun() == false &&
                                        ContainerUtil::containsIf( _overwriteQuestions, [&itemResult]( const OverwriteQuestion& question )
             { return question._item._relativePath == itemResult._relativePath; } ) == false;
             if ( bAskOverwrite )
@@ -873,9 +873,9 @@ namespace sw::editor
         if ( route._pfnImportBatch != nullptr )
             return ReloadResult::NotTracked;
         // 소스를 임포트하는 종류는 임포트하는 것이 리로드다 — 임포트된 결과의 쓰기가 다음 감시 이벤트로 온다(그 결과를 읽는 캐시가 없어도 임포트는 한다).
-        if ( route._pfnImportSource != nullptr && route._pfnImportSource( editor::getSubsystem<AssetPaths>(), relativePath ) )
+        if ( route._pfnImportSource != nullptr && route._pfnImportSource( editor::EditorSubsystem::getSubsystem<AssetPaths>(), relativePath ) )
         {
-            if ( HotReloadTrackerSubsystem* const pTracker = findSubsystem<HotReloadTrackerSubsystem>() )
+            if ( HotReloadTrackerSubsystem* const pTracker = EditorSubsystem::findSubsystem<HotReloadTrackerSubsystem>() )
                 pTracker->record( HotReloadType::Asset, relativePath, ReloadResult::Reloaded );
             return ReloadResult::Reloaded;
         }
@@ -895,7 +895,7 @@ namespace sw::editor
             if ( pObjects != nullptr )
                 (void)notifyAssetUsers( *pObjects, relativePath );
             // 미리보기 씬(프리팹 · 머티리얼 · 캐릭터 창)도 같은 에셋을 쓴다 — 빼면 게임 뷰는 새것, 열린 편집기는 옛것을 보인다.
-            SceneSubsystem* const pSceneManager = findSubsystem<SceneSubsystem>();
+            SceneSubsystem* const pSceneManager = EditorSubsystem::findSubsystem<SceneSubsystem>();
             uint32                previewUsers  = 0;
             if ( pSceneManager != nullptr )
             {
@@ -910,7 +910,7 @@ namespace sw::editor
                 SW_LOG_INFO_ID( "AssetHotReloadSubsystem.PreviewUsersNotified", "%# preview component(s) use the reloaded '%#'", previewUsers, relativePath );
         }
         // 결과를 적는 한 곳 — 실패(캐시가 파일을 읽지 못해 이전 판으로 돈다)도 여기서 적는다. NotTracked 는 집계가 버린다.
-        if ( HotReloadTrackerSubsystem* const pTracker = findSubsystem<HotReloadTrackerSubsystem>() )
+        if ( HotReloadTrackerSubsystem* const pTracker = EditorSubsystem::findSubsystem<HotReloadTrackerSubsystem>() )
         {
             pTracker->record( HotReloadType::Asset, relativePath, result, pReason );
             if ( result != ReloadResult::NotTracked )
@@ -926,7 +926,7 @@ namespace sw::editor
             return ReloadResult::NotTracked;
 
         // 에디터는 `EngineSubsystems.h` 를 볼 수 없다(모듈 경계). 호스트가 넘겨준 서비스를 쓴다. 에셋 관리자가 없는 실행(헤드리스 도구)은 가진 캐시가 없다.
-        AssetManager* pAssetManager = findSubsystem<AssetManager>();
+        AssetManager* pAssetManager = EditorSubsystem::findSubsystem<AssetManager>();
         if ( pAssetManager == nullptr )
             return ReloadResult::NotTracked;
         const utf8* const kCacheFailedReason = "the asset cache could not read the file - the previous version runs";

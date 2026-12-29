@@ -60,7 +60,7 @@ namespace sw
 
     bool PhoneComponent::openPhone()
     {
-        UISubsystem* const pUI = game::findSubsystem<UISubsystem>();
+        UISubsystem* const pUI = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         if ( pUI == nullptr || _screen.find() != nullptr )
             return false;
         _screen = RowPanelScreen::openOwned<&PhoneComponent::populateRows, &PhoneComponent::handleRow>( *pUI, _panelDocument.path(), *this );

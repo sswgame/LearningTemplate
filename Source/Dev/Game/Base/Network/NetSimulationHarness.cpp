@@ -138,7 +138,7 @@ namespace sw
     bool NetSimulationWorld::instantiateMinigameMap( string_view minigame )
     {
         GamePack packConfig{};
-        packConfig._packRoot = game::getSubsystem<const GameConfig>()._packRoot;
+        packConfig._packRoot = GameInstanceSubsystem::getSubsystem<const GameConfig>()._packRoot;
         MinigameDef definition{};
         if ( MinigameSubsystem::loadDefinitionFile( packConfig, minigame, definition ) == false )
             return false; // 이유는 읽기가 남겼다

@@ -90,7 +90,7 @@ namespace sw
 
     bool AutomationWatchUtil::tryGetScopeMilliseconds( const utf8* pScopeName, bool bPeak, float64& outValue )
     {
-        FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
+        FrameProfilerSubsystem* const pProfiler = engine::EngineScopeUtil::findSubsystem<FrameProfilerSubsystem>();
         if ( pProfiler == nullptr || pProfiler->isEnabled() == false )
             return false;
         const uint32 slot = pProfiler->registerScope( pScopeName );

@@ -120,7 +120,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleCacheSharesAndReloadReachesHolders )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "table.txt" ), "first" ).has_value() );
     {
         const Util::ScopedModuleCache scope;
-        AssetCacheBase* const         pCache = engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName );
+        AssetCacheBase* const         pCache = engine::EngineScopeUtil::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName );
         SW_REQUIRE_TRUE( pCache != nullptr );
 
         const shared_ptr<const SharedAssetCacheTestAsset> held  = Util::Cache::load( id ).snapshot();
@@ -147,7 +147,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleCacheSharesAndReloadReachesHolders )
         SW_EXPECT_TRUE( fresh.get() != held.get() );
         SW_EXPECT_EQUAL( string( "second" ), fresh->_text );
     }
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetManager>().findAssetCache( SharedAssetCacheTestUtil::Cache::kAssetTypeName ) == nullptr );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetManager>().findAssetCache( SharedAssetCacheTestUtil::Cache::kAssetTypeName ) == nullptr );
 }
 
 /**
@@ -169,19 +169,19 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleUnloadDropsEntriesAndReloadStartsFresh
         held = Util::Cache::load( id ).snapshot();
         ref  = Util::Cache::load( id );
         SW_REQUIRE_TRUE( held != nullptr );
-        AssetCacheBase* const pCache = engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName );
+        AssetCacheBase* const pCache = engine::EngineScopeUtil::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName );
         SW_REQUIRE_TRUE( pCache != nullptr );
         SW_EXPECT_TRUE( pCache->isCached( id ) );
     }
     // 내렸다 — 레지스트리에 없고, 쥔 쪽은 표보다 오래 살아 옛 값을 읽는다.
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName ) == nullptr );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName ) == nullptr );
     SW_EXPECT_EQUAL( string( "first" ), held->_text );
     SW_EXPECT_EQUAL( string( "first" ), ref->_text );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "module.txt" ), "second" ).has_value() );
     {
         const Util::ScopedModuleCache reloaded;
-        AssetCacheBase* const         pCache = engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName );
+        AssetCacheBase* const         pCache = engine::EngineScopeUtil::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName );
         SW_REQUIRE_TRUE( pCache != nullptr );
         SW_EXPECT_FALSE( pCache->isCached( id ) ); // 앞 이미지의 항목을 이어 받지 않는다
         SW_EXPECT_EQUAL( size_t( 0 ), pCache->getCachedCount() );
@@ -207,7 +207,7 @@ SW_TEST_CASE( SharedAssetCacheTest, ModuleUnloadLeavesOtherModuleCacheIntact )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mine.txt" ), "first" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "other.txt" ), "other" ).has_value() );
 
-    AssetManager&                                          assetManager = engine::getSubsystem<AssetManager>();
+    AssetManager&                                          assetManager = engine::EngineScopeUtil::getSubsystem<AssetManager>();
     const Util::ScopedOtherModuleCache                     otherModule;
     const shared_ptr<const SharedAssetCacheOtherTestAsset> otherHeld = Util::OtherCache::load( otherID ).snapshot();
     SW_REQUIRE_TRUE( otherHeld != nullptr );
@@ -315,7 +315,7 @@ SW_TEST_CASE( SharedAssetCacheTest, RetainedValueSurvivesReleaseUntilTheFileChan
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "retained.txt" ), "first" ).has_value() );
 
     const Util::ScopedModuleCache scope;
-    AssetCacheBase* const         pCache = engine::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName );
+    AssetCacheBase* const         pCache = engine::EngineScopeUtil::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName );
     SW_REQUIRE_TRUE( pCache != nullptr );
     const CacheStatsCounters* const pStats = CacheStats::getOrCreate( Util::Cache::kAssetTypeName ).getCounters();
     SW_REQUIRE_TRUE( pStats != nullptr );

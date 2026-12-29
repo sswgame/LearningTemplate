@@ -18,7 +18,7 @@ SW_TEST_CASE( MemorySnapshotGPUSourceTest, FollowsTheRenderDevice )
 {
     MemorySnapshotSources sources;
     MemorySnapshotSourceRegistration::fillAll( sources );
-    const IEngineRenderer* const pEngineRenderer = engine::findSubsystem<IEngineRenderer>();
+    const IEngineRenderer* const pEngineRenderer = engine::EngineScopeUtil::findSubsystem<IEngineRenderer>();
     const IRHIDevice* const      pDevice         = pEngineRenderer != nullptr ? pEngineRenderer->findDevice() : nullptr;
     SW_EXPECT_TRUE( ( sources._pGPUTracker != nullptr ) == ( pDevice != nullptr ) );
     SW_EXPECT_TRUE( sources._gpuBackendName.empty() == ( pDevice == nullptr ) );

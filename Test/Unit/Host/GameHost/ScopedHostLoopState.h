@@ -22,8 +22,8 @@ namespace sw::test
     {
     public:
         ScopedHostLoopState()
-            : _pScenes{ engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<SceneSubsystem>() : nullptr }
-            , _pStateStore{ engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<IModuleStateTable>() : nullptr }
+            : _pScenes{ engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? engine::EngineScopeUtil::findSubsystem<SceneSubsystem>() : nullptr }
+            , _pStateStore{ engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? engine::EngineScopeUtil::findSubsystem<IModuleStateTable>() : nullptr }
             , _bWasPlaying{ _pScenes != nullptr && _pScenes->isWorldPlaying() }
             , _bWasSaveBlocked{ _pScenes != nullptr && _pScenes->isSaveBlocked() }
         {

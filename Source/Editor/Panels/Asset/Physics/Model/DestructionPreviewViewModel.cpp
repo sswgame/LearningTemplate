@@ -499,8 +499,8 @@ namespace sw::editor
             return false;
         }
         // `.fracture` 를 낸 원본(`raw/<x>/models/a.glb`)을 찾는다 — 손으로 둔 메시는 원본이 없어 다시 쪼갤 길이 없다.
-        const AssetPaths&        paths      = editor::getSubsystem<AssetPaths>();
-        const string             sourceID   = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().findImportedSource( paths.getRootFolderPath(), _subjectMeshPath );
+        const AssetPaths&        paths      = editor::EditorSubsystem::getSubsystem<AssetPaths>();
+        const string             sourceID   = ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().findImportedSource( paths.getRootFolderPath(), _subjectMeshPath );
         const optional<DiskPath> sourceDisk = sourceID.empty() ? optional<DiskPath>{} : paths.toDiskPath( sourceID );
         if ( sourceDisk.has_value() == false )
         {

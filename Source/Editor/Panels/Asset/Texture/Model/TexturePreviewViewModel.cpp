@@ -114,7 +114,7 @@ namespace sw::editor
         outStaged._importedPath           = TextureImporter::resolveTextureAsset( path );
         const optional<DiskPath> diskPath = EditorPaths::resolveWritePath( outStaged._importedPath );
         outStaged._diskPath               = diskPath.has_value() ? *diskPath : DiskPath{};
-        outStaged._contentSerial          = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
+        outStaged._contentSerial          = editor::EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
         if ( outStaged._diskPath.empty() || FileUtil::exists( outStaged._diskPath ) == false )
         {
             outStatus = SW_LOCKEY( "EdStatus", "TextureNotImported" );
@@ -151,7 +151,7 @@ namespace sw::editor
     {
         if ( _document._diskPath.empty() )
             return;
-        const uint64 serial = editor::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
+        const uint64 serial = editor::EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>().getContentChangeSerial();
         if ( AssetHotReloadSubsystem::pollContentChange( _document._diskPath, serial, _document._contentSerial, _document._contentHash ) == false )
             return;
         const string path = _documentPath;
@@ -185,7 +185,7 @@ namespace sw::editor
             _bUndecodable = result._bDecoded ? SW_FALSE : SW_TRUE;
             _bImageDirty  = SW_TRUE;
         }
-        EditorRenderViewSubsystem* const pRenderView = editor::findSubsystem<EditorRenderViewSubsystem>();
+        EditorRenderViewSubsystem* const pRenderView = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
         if ( poll == EditorJobPoll::Running && pRenderView != nullptr )
             pRenderView->requestAnimationFrame(); // 끝난 결과를 받을 프레임이 온다(에디터 유휴로 들지 않는다)
 

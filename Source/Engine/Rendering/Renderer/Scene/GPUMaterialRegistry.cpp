@@ -344,7 +344,7 @@ namespace sw
         _changedOwnerScratchList.clear();
         if ( bTargeted && bInputsSame == false )
         {
-            const MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
+            const MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
             bTargeted                         = pCache != nullptr &&
                                                 pCache->getRenderValueLog().collectChangedOwners( _lastRefreshInputs._materialRevision, inputs._materialRevision, _changedOwnerScratchList );
         }

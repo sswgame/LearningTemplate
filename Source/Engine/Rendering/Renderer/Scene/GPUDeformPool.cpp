@@ -346,26 +346,26 @@ namespace sw
         }
         if ( bAnyDelta )
         {
-            engine::parallelFor( chunks, ParallelSchedule::byCost(), [pJob, pStart]( uint32, SkinFillChunk& chunk )
+            EngineThreadAccess::parallelFor( chunks, ParallelSchedule::byCost(), [pJob, pStart]( uint32, SkinFillChunk& chunk )
             {
                 const SkinFillJob& job = pJob[chunk._job];
                 if ( job._deltaCount > 0 )
                     GPUDeformPoolInternal::countSkinDeltas( *job._pMesh, chunk._begin, chunk._end, pStart + job._startFirst );
             } );
-            engine::parallelFor( span<SkinFillJob>( _scratchSkinFillJobs ), ParallelSchedule::byCost(), [pStart]( uint32, SkinFillJob& job )
+            EngineThreadAccess::parallelFor( span<SkinFillJob>( _scratchSkinFillJobs ), ParallelSchedule::byCost(), [pStart]( uint32, SkinFillJob& job )
             {
                 if ( job._deltaCount > 0 )
                     GPUDeformPoolInternal::computeSkinDeltaPrefixSum( job._vertexCount, pStart + job._startFirst );
             } );
         }
-        engine::parallelFor( chunks, ParallelSchedule::byCost(), [pJob, pRest, pWeight, pStart]( uint32, SkinFillChunk& chunk )
+        EngineThreadAccess::parallelFor( chunks, ParallelSchedule::byCost(), [pJob, pRest, pWeight, pStart]( uint32, SkinFillChunk& chunk )
         {
             const SkinFillJob& job = pJob[chunk._job];
             GPUDeformPoolInternal::fillSkinRestWeight( *job._pMesh, chunk._begin, chunk._end, pRest + job._restFirst, pWeight + job._weightFirst, pStart + job._startFirst );
         } );
         if ( bAnyDelta )
         {
-            engine::parallelFor( chunks, ParallelSchedule::byCost(), [pJob, pRest, pStart]( uint32, SkinFillChunk& chunk )
+            EngineThreadAccess::parallelFor( chunks, ParallelSchedule::byCost(), [pJob, pRest, pStart]( uint32, SkinFillChunk& chunk )
             {
                 const SkinFillJob& job = pJob[chunk._job];
                 if ( job._deltaCount > 0 )
@@ -900,7 +900,7 @@ namespace sw
             const uint32* const      pSkinSlot     = _skinSlots.data();
             const uint32* const      pPaletteIndex = _scratchPaletteIndices.data();
             // 읽기: 인스턴스 메시 · 칸 · 팔레트. 쓰기: 팔레트 버퍼의 그 인스턴스 본 행 · 프레임 값(인스턴스끼리 겹치지 않는다).
-            engine::parallelFor( span<GPUSkinInstanceRow>( _skinRows ), ParallelSchedule::byCost(), [&, pPalette, pSkinMesh, pSkinSlot, pPaletteIndex]( uint32 skinIndex, GPUSkinInstanceRow& row )
+            EngineThreadAccess::parallelFor( span<GPUSkinInstanceRow>( _skinRows ), ParallelSchedule::byCost(), [&, pPalette, pSkinMesh, pSkinSlot, pPaletteIndex]( uint32 skinIndex, GPUSkinInstanceRow& row )
             {
                 const uint32          found  = pPaletteIndex[pSkinSlot[skinIndex]];
                 const GPUSkinPalette* pFound = ( found != kInvalidPoolBase ) ? &palettes[found] : nullptr;

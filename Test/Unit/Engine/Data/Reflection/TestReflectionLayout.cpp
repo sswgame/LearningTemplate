@@ -276,11 +276,11 @@ SW_TEST_CASE( ReflectionContainersTest, StagedMapEntryUsesTheTypeAlignment )
 SW_TEST_CASE( ReflectionInnerTypesTest, FindOuterStruct )
 {
     const sw::TypeInfo* pTypeInfoFullyQualifiedName =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct" ) );
     SW_EXPECT_TRUE( pTypeInfoFullyQualifiedName != nullptr );
 
     const sw::TypeInfo* pTypeInfoShort =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "OuterStruct" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "OuterStruct" ) );
     SW_EXPECT_TRUE( pTypeInfoShort != nullptr );
 
     if ( pTypeInfoFullyQualifiedName == nullptr )
@@ -301,11 +301,11 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindOuterStruct )
 SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerStruct )
 {
     const sw::TypeInfo* pTypeInfoFullyQualifiedName =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerStruct" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerStruct" ) );
     SW_EXPECT_TRUE( pTypeInfoFullyQualifiedName != nullptr );
 
     const sw::TypeInfo* pTypeInfoShort =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "InnerStruct" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "InnerStruct" ) );
     SW_EXPECT_TRUE( pTypeInfoShort != nullptr );
 
     if ( pTypeInfoFullyQualifiedName == nullptr )
@@ -333,11 +333,11 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerStruct )
 SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerClass )
 {
     const sw::TypeInfo* pTypeInfoFullyQualifiedName =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerClass" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerClass" ) );
     SW_EXPECT_TRUE( pTypeInfoFullyQualifiedName != nullptr );
 
     const sw::TypeInfo* pTypeInfoShort =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "InnerClass" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "InnerClass" ) );
     SW_EXPECT_TRUE( pTypeInfoShort != nullptr );
 
     if ( pTypeInfoFullyQualifiedName == nullptr )
@@ -359,7 +359,7 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerClass )
  */
 SW_TEST_CASE( ReflectionInnerTypesTest, FindHiddenNestedTypes )
 {
-    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo*     pRecord  = registry.findType( sw::hashed_string( "sw::InnerNamespaceForTest::HiddenNestedOwner::HiddenNestedRecord" ) );
     SW_REQUIRE_TRUE( pRecord != nullptr );
     SW_EXPECT_TRUE( pRecord->findProperty( sw::hashed_string( "_count" ) ) != nullptr );
@@ -384,14 +384,14 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindHiddenNestedTypes )
 SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerEnum )
 {
     const sw::EnumInfo* pEnumInfoFullyQualifiedName =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerEnum" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerEnum" ) );
     SW_EXPECT_TRUE( pEnumInfoFullyQualifiedName != nullptr );
 
     // 중첩 열거의 등록 이름은 바깥 형식을 포함한다(잎 이름만으로는 다른 형식의 같은 이름과 겹친다).
     const sw::EnumInfo* pEnumInfoScoped =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "OuterStruct::InnerEnum" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "OuterStruct::InnerEnum" ) );
     SW_EXPECT_TRUE( pEnumInfoScoped == pEnumInfoFullyQualifiedName );
-    SW_EXPECT_TRUE( sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "InnerEnum" ) ) == nullptr );
+    SW_EXPECT_TRUE( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "InnerEnum" ) ) == nullptr );
 
     if ( pEnumInfoFullyQualifiedName == nullptr )
         return;
@@ -409,7 +409,7 @@ SW_TEST_CASE( ReflectionInnerTypesTest, FindInnerEnum )
 SW_TEST_CASE( ReflectionInnerTypesTest, InnerStructSerializationRoundtrip )
 {
     const sw::TypeInfo* pTypeInfo =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerStruct" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InnerNamespaceForTest::OuterStruct::InnerStruct" ) );
     SW_EXPECT_TRUE( pTypeInfo != nullptr );
     if ( pTypeInfo == nullptr )
         return;
@@ -442,7 +442,7 @@ SW_TEST_CASE( ReflectionInnerTypesTest, InnerStructSerializationRoundtrip )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, BitfieldPropertyMetadata )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
+    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
     const sw::PropertyInfo* pPropActive = pType->findProperty( sw::hashed_string( "_bActive" ) );
@@ -471,7 +471,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldPropertyMetadata )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, BitfieldGetSetValue )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
+    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
     const sw::PropertyInfo* pPropActive  = pType->findProperty( sw::hashed_string( "_bActive" ) );
@@ -516,7 +516,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldGetSetValue )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, BitfieldReadsAsObjectNumber )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
+    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
     const sw::PropertyInfo* pPropCanJump = pType->findProperty( sw::hashed_string( "_bCanJump" ) );
     const sw::PropertyInfo* pPropScore   = pType->findProperty( sw::hashed_string( "_score" ) );
@@ -524,7 +524,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldReadsAsObjectNumber )
     SW_REQUIRE_NOT_NULL( pPropScore );
 
     sw::BitfieldTestSubject       subject;
-    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() );
+    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
     float64                       number    = -1.0;
     SW_EXPECT_TRUE( pPropCanJump->readObjectNumber( flagIndex, &subject, number ) );
     SW_EXPECT_NEAR( 0.0, number, 1e-9 );
@@ -534,7 +534,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldReadsAsObjectNumber )
     SW_EXPECT_NEAR( 1.0, number, 1e-9 );
 
     // 비트필드가 아닌 수 칸은 그대로 수다.
-    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() ), &subject, number ) );
+    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() ), &subject, number ) );
     SW_EXPECT_NEAR( 100.0, number, 1e-9 );
 }
 
@@ -543,7 +543,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldReadsAsObjectNumber )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, BitfieldWritesAsObjectNumber )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
+    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
     const sw::PropertyInfo* pPropCanJump = pType->findProperty( sw::hashed_string( "_bCanJump" ) );
     const sw::PropertyInfo* pPropScore   = pType->findProperty( sw::hashed_string( "_score" ) );
@@ -552,7 +552,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldWritesAsObjectNumber )
 
     sw::BitfieldTestSubject subject;
     subject._bActive                        = SW_TRUE;
-    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() );
+    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
     SW_EXPECT_TRUE( pPropCanJump->writeObjectNumber( flagIndex, &subject, 1.0 ) );
     SW_EXPECT_EQUAL( SW_TRUE, subject._bCanJump );
     SW_EXPECT_EQUAL( SW_TRUE, subject._bActive ); // 같은 바이트의 이웃 비트는 그대로다
@@ -562,8 +562,8 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldWritesAsObjectNumber )
     SW_EXPECT_TRUE( pPropCanJump->readObjectNumber( flagIndex, &subject, number ) );
     SW_EXPECT_NEAR( 0.0, number, 1e-9 );
 
-    SW_EXPECT_TRUE( pPropScore->writeObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() ), &subject, 42.0 ) );
-    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName, sw::engine::getSubsystem<sw::TypeRegistry>() ), &subject, number ) );
+    SW_EXPECT_TRUE( pPropScore->writeObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() ), &subject, 42.0 ) );
+    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() ), &subject, number ) );
     SW_EXPECT_NEAR( 42.0, number, 1e-9 );
 }
 
@@ -572,7 +572,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldWritesAsObjectNumber )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, BitfieldSerializationRoundtrip )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
+    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
     sw::BitfieldTestSubject source;
@@ -618,7 +618,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldSerializationRoundtrip )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldGetSetValue )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::WideBitfieldTestSubject>();
+    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::WideBitfieldTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
     const sw::PropertyInfo* pProp16A = pType->findProperty( sw::hashed_string( "_bFlag16_A" ) );
@@ -683,7 +683,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldGetSetValue )
  */
 SW_TEST_CASE( ReflectionBitfieldTest, WideBitfieldSerializationRoundtrip )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::WideBitfieldTestSubject>();
+    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::WideBitfieldTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
     sw::WideBitfieldTestSubject source;

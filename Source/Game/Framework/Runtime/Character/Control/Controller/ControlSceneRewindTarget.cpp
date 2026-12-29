@@ -27,17 +27,17 @@ namespace sw
     {
         /**
          * @brief 키에 드는 서브시스템을 씬 · 엔진 범위 · 게임 범위 차례로 @p outEntries 에 채웁니다. 씬은 등록 줄의 선언, 엔진 · 게임 범위는 컬렉션이 붙인 형식의 선언(`Subsystem::getSimulationState`)이다.
-         * @details 엔진 범위는 호스트가 넘긴 범위부터 부모까지 걷는다(`engine::getEngineSubsystems`). 엔진 · 게임 범위에 매단 씬 범위가 있어도 씬 서브시스템은 컬렉션이 선언을 붙이지 않아 `Process` 로 보이므로 덩이가 두 번 들지 않는다.
+         * @details 엔진 범위는 호스트가 넘긴 범위부터 부모까지 걷는다(`engine::EngineScopeUtil::getEngineSubsystems`). 엔진 · 게임 범위에 매단 씬 범위가 있어도 씬 서브시스템은 컬렉션이 선언을 붙이지 않아 `Process` 로 보이므로 덩이가 두 번 들지 않는다.
          */
         void collectSimulationStateEntries( const GameObjectManager& manager, vector<Subsystem*>& outSubsystems )
         {
             manager.collectSimulationStateEntries( outSubsystems );
-            for ( const ISubsystemLocator* pScope = engine::getEngineSubsystems(); pScope != nullptr; pScope = pScope->getParentScope() )
+            for ( const ISubsystemLocator* pScope = engine::EngineScopeUtil::getEngineSubsystems(); pScope != nullptr; pScope = pScope->getParentScope() )
             {
                 pScope->collectInitializedSubsystems( outSubsystems );
             }
             // 도는 인스턴스의 게임 범위다(`GameInstance::startInstance` 가 건다). 키를 찍는 인스턴스와 같다.
-            if ( const SubsystemCollection* const pGameScope = game::findGameScope() )
+            if ( const SubsystemCollection* const pGameScope = GameInstanceSubsystem::findGameScope() )
                 pGameScope->collectInitializedSubsystems( outSubsystems );
         }
 
@@ -48,7 +48,7 @@ namespace sw
          */
         void dispatchQueuedEvents()
         {
-            if ( EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>() )
+            if ( EventDispatcherSubsystem* const pDispatcher = GameInstanceSubsystem::findSubsystem<EventDispatcherSubsystem>() )
                 pDispatcher->processEvents();
         }
 
@@ -133,7 +133,7 @@ namespace sw
             return false;
         }
         // 버린 시간선에서 큐에 넣은 이벤트가 되돌린 시간선에 나뉘지 않게 먼저 버린다.
-        if ( EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>() )
+        if ( EventDispatcherSubsystem* const pDispatcher = GameInstanceSubsystem::findSubsystem<EventDispatcherSubsystem>() )
             pDispatcher->discardQueuedEvents();
         // 서브시스템 상태는 오브젝트를 주인 id 로 짝짓는다. 다른 실행에서 찍은 키는 id 가 새로 매겨지므로 스냅샷 복원이 낸 id 표로 옮긴다.
         unordered_map<uint64, uint64> objectIDMap;

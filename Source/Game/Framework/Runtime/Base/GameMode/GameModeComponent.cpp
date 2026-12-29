@@ -356,7 +356,7 @@ namespace sw
         if ( bPlayerRequested || _bAutoPlay )
             return true;
         // 개발 스위치는 개발 구성에만 있다(Dev/ 의 서브시스템이 칸을 채운다) — 배포본은 칸이 비어 씬 데이터만 본다.
-        const IGameAutoplayQuery* pDevSwitch = game::findSubsystem<IGameAutoplayQuery>();
+        const IGameAutoplayQuery* pDevSwitch = GameInstanceSubsystem::findSubsystem<IGameAutoplayQuery>();
         return pDevSwitch != nullptr && pDevSwitch->isGameAutoplayOn();
     }
 

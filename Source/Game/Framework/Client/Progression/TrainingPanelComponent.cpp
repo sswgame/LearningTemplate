@@ -35,7 +35,7 @@ namespace sw
 
     bool TrainingPanelComponent::openTraining()
     {
-        UISubsystem* const pUI      = game::findSubsystem<UISubsystem>();
+        UISubsystem* const pUI      = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         const bool         bCanOpen = pUI != nullptr && getOwner().getComponent<TrainingComponent>() != nullptr;
         if ( bCanOpen == false || isScreenOpen() )
             return false;

@@ -128,7 +128,7 @@ namespace sw
             }
             // 갈래는 내장 타입 표 한 곳(`reflect` 이름공간)이 정한다 — 숫자 · bool 은 수, 글 갈래는 글로 읽는다.
             // Other 가 아닌 갈래는 내장 타입에서만 나오므로 아래 갈래 안에서는 자리가 있다.
-            const ReflectValueTypeInfo facts        = pProperty->resolveValueTypes( engine::getSubsystem<TypeRegistry>() );
+            const ReflectValueTypeInfo facts        = pProperty->resolveValueTypes( engine::EngineScopeUtil::getSubsystem<TypeRegistry>() );
             const ReflectBuiltinIndex  builtinIndex = facts._builtinIndex;
             const ReflectBuiltinType   builtinClass = ReflectBuiltinInfo::getBuiltinType( builtinIndex );
             const void* const          pValue       = pProperty->getRawPointer( static_cast<const void*>( pComponent ) );

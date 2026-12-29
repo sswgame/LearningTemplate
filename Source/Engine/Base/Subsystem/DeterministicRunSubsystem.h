@@ -112,7 +112,7 @@ namespace sw
 
     /**
      * @class DeterministicRunSubsystem
-     * @brief 결정적 실행 정책을 드는 엔진 서비스 서브시스템입니다(`engine::getSubsystem<DeterministicRunSubsystem>()`). 정책은 게임 스레드에서 프레임 사이에 바꾸고, 어느 스레드에서나 읽습니다(칸 하나를 읽을 뿐이다).
+     * @brief 결정적 실행 정책을 드는 엔진 서비스 서브시스템입니다(`engine::EngineScopeUtil::getSubsystem<DeterministicRunSubsystem>()`). 정책은 게임 스레드에서 프레임 사이에 바꾸고, 어느 스레드에서나 읽습니다(칸 하나를 읽을 뿐이다).
      */
     class SW_API DeterministicRunSubsystem final : public Subsystem
     {

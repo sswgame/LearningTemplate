@@ -136,7 +136,7 @@ namespace sw::editor
 
     string EditorSourceLocation::getOpenCommandTemplate()
     {
-        const string& configured = getInEditorScope<EditorPreferencesFile>().get<EditorGeneralPreferences>()._ideOpenCommand;
+        const string& configured = EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorGeneralPreferences>()._ideOpenCommand;
         if ( configured.empty() == false )
             return configured;
 #if defined( SW_PLATFORM_WINDOWS )

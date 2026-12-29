@@ -258,7 +258,7 @@ namespace sw
     bool AnimationGraphAsset::assignPoseNode( const AnimationGraphPoseNodeDef& def, AnimationGraphNode& inoutNode, ValidationContext& context )
     {
         inoutNode._poseNode                = def;
-        const AnimationPoseNodeType* pType = engine::getSubsystem<AnimationPoseNodeRegistrySubsystem>().findType( def._type );
+        const AnimationPoseNodeType* pType = engine::EngineScopeUtil::getSubsystem<AnimationPoseNodeRegistrySubsystem>().findType( def._type );
         if ( pType == nullptr )
         {
             context.addError( "AnimationGraphAsset.AnimationGraphNodeUnknown", "node \'%#\' has an unknown pose_node type '%#'", inoutNode._name.c_str(), def._type.c_str() );

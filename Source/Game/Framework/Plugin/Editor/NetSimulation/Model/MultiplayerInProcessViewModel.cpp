@@ -20,7 +20,7 @@ namespace sw::editor
         struct MultiplayerInProcessViewModelInternal
         {
             /** @brief 이 확장의 에디터 서브시스템입니다(필수 — 확장이 올라와 있으면 있다). */
-            static NetSimulationEditorSubsystem& getSession() { return editor::getSubsystem<NetSimulationEditorSubsystem>(); }
+            static NetSimulationEditorSubsystem& getSession() { return editor::EditorSubsystem::getSubsystem<NetSimulationEditorSubsystem>(); }
         };
     } // namespace
 
@@ -79,7 +79,7 @@ namespace sw::editor
 
     void MultiplayerInProcessViewModel::recordGameInputFocused()
     {
-        editor::getSubsystem<EditorRenderViewSubsystem>().recordGameInputSurfaceFocused();
+        editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().recordGameInputSurfaceFocused();
     }
 
     void MultiplayerInProcessViewModel::setInputFocus( int32 worldIndex )

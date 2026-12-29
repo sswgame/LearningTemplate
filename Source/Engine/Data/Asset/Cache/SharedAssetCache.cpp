@@ -12,7 +12,7 @@ namespace sw
 {
     AssetCacheBase& SharedAssetCacheLookup::getCache( const utf8* pTypeName )
     {
-        AssetManager* const   pAssetManager = engine::findSubsystem<AssetManager>();
+        AssetManager* const   pAssetManager = engine::EngineScopeUtil::findSubsystem<AssetManager>();
         AssetCacheBase* const pCache        = pAssetManager != nullptr ? pAssetManager->findAssetCache( pTypeName ) : nullptr;
         if ( pCache == nullptr )
         {
@@ -25,16 +25,16 @@ namespace sw
     AssetCacheBase* SharedAssetCacheLookup::findCache( const utf8* pTypeName )
     {
         // 엔진 서비스가 서기 전 · 내려간 뒤(정적 객체 · 서비스 없는 테스트가 지은 컴포넌트)에도 부른다 — 그때는 캐시가 없다.
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return nullptr;
-        AssetManager* const pAssetManager = engine::findSubsystem<AssetManager>();
+        AssetManager* const pAssetManager = engine::EngineScopeUtil::findSubsystem<AssetManager>();
         return pAssetManager != nullptr ? pAssetManager->findAssetCache( pTypeName ) : nullptr;
     }
 
     Subscription SharedAssetCacheLookup::registerModuleCache( AssetCacheBase& cache, AssetCacheReloadFunction pReload )
     {
         // 모듈 서브시스템은 엔진 서비스가 선 뒤에 선다(`engine::ModuleRegistrationUtil::registerModuleTypes`).
-        AssetManager* const pAssetManager = engine::findSubsystem<AssetManager>();
+        AssetManager* const pAssetManager = engine::EngineScopeUtil::findSubsystem<AssetManager>();
         if ( pAssetManager == nullptr )
         {
             SW_LOG_ERROR_ID( "SharedAssetCache.NoAssetManager", "Shared asset cache '%#' has no asset manager to register with", cache.getAssetTypeName() );
@@ -45,20 +45,20 @@ namespace sw
 
     uint32 SharedAssetCacheLookup::getReloadEpoch()
     {
-        const AssetManager* const pAssetManager = engine::findSubsystem<AssetManager>();
+        const AssetManager* const pAssetManager = engine::EngineScopeUtil::findSubsystem<AssetManager>();
         return pAssetManager != nullptr ? pAssetManager->getReloadEpoch() : 0u;
     }
 
     void SharedAssetCacheLookup::advanceReloadEpoch()
     {
-        AssetManager* const pAssetManager = engine::findSubsystem<AssetManager>();
+        AssetManager* const pAssetManager = engine::EngineScopeUtil::findSubsystem<AssetManager>();
         if ( pAssetManager != nullptr )
             pAssetManager->advanceReloadEpoch();
     }
 
     void SharedAssetCacheLookup::ensureMainThread()
     {
-        if ( engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<TaskSubsystem>().ensureMainThread();
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().ensureMainThread();
     }
 } // namespace sw

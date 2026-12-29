@@ -129,7 +129,7 @@ namespace sw
         {
             static DevCommandResult runSuspend( const vector<string>& arguments )
             {
-                const optional<OnlineSanctionKits> kits = OnlineSanctionKits::resolve( game::findSubsystem<IServerKitLocator>() );
+                const optional<OnlineSanctionKits> kits = OnlineSanctionKits::resolve( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
                 if ( kits.has_value() == false )
                     return DevCommandFailure::make( "hub.online.suspend: needs a dedicated server with the account kit" );
                 kits->get<ServiceStore>().submit( make_unique<OnlineSuspendJob>( kits->get<IAccountNameIndex>(), arguments[0] ) );
@@ -138,7 +138,7 @@ namespace sw
 
             static DevCommandResult runChannelOperator( const vector<string>& arguments )
             {
-                const optional<OnlineSanctionKits> kits = OnlineSanctionKits::resolve( game::findSubsystem<IServerKitLocator>() );
+                const optional<OnlineSanctionKits> kits = OnlineSanctionKits::resolve( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
                 if ( kits.has_value() == false )
                     return DevCommandFailure::make( "hub.online.channeloperator: needs a dedicated server with the account kit" );
                 int32 number = 0;

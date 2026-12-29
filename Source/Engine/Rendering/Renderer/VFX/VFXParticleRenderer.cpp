@@ -289,7 +289,7 @@ namespace sw
             return;
         }
         // 셰이더는 셋업이 데웠다(`FrameRenderer::createFeaturePSOs`) — 여기는 드라이버 생성만 남는다.
-        const RHIPipelineStateDesc desc = makePSODesc( transparentDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderParticle.get() );
+        const RHIPipelineStateDesc desc = makePSODesc( transparentDesc, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderParticle.get() );
         _psoDescHash                    = desc.computeHash();
         (void)psoManager.getOrCreateGlobalPSO( desc, "particle" ); // 못 만들면 이유를 남기고 0 을 적는다 — 입자를 그리지 않는다
     }

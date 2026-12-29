@@ -133,8 +133,8 @@ namespace sw
         pManager->executeOrDeferPostTickOnScene( [cue, position]( GameObjectManager& sceneManager )
         {
             // 연출은 클라이언트 전용 창구가 낸다 — 전용 서버는 창구가 없어 이벤트만 낸다(`AbilitySystemComponent::playCueDef` 와 같은 길).
-            IAbilityCueSink* const pCueSink = game::findSubsystem<IAbilityCueSink>();
-            const AbilityCatalog*  pCatalog = pCueSink != nullptr ? game::findSubsystem<const AbilityCatalog>() : nullptr;
+            IAbilityCueSink* const pCueSink = GameInstanceSubsystem::findSubsystem<IAbilityCueSink>();
+            const AbilityCatalog*  pCatalog = pCueSink != nullptr ? GameInstanceSubsystem::findSubsystem<const AbilityCatalog>() : nullptr;
             if ( pCatalog == nullptr )
                 return;
             // 큐 이름은 데이터가 적은 태그다 — 선언되지 않았으면 오류 로그를 남기고 연출 없이 끝난다(이벤트는 위에서 이미 냈다).

@@ -47,10 +47,10 @@ namespace sw::test
         }
         /** @brief 범위 동안 공급자를 @p pProvider 로 둡니다(리플렉션 답을 테스트가 정할 때). */
         explicit ScopedFakeShaderBytecode( unique_ptr<IShaderBytecodeProvider> pProvider )
-            : _pPrevious{ ShaderCacheTestAccess::exchangeProvider( engine::getSubsystem<ShaderCacheSubsystem>(), std::move( pProvider ) ) }
+            : _pPrevious{ ShaderCacheTestAccess::exchangeProvider( engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>(), std::move( pProvider ) ) }
         {
         }
-        ~ScopedFakeShaderBytecode() { (void)ShaderCacheTestAccess::exchangeProvider( engine::getSubsystem<ShaderCacheSubsystem>(), std::move( _pPrevious ) ); }
+        ~ScopedFakeShaderBytecode() { (void)ShaderCacheTestAccess::exchangeProvider( engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>(), std::move( _pPrevious ) ); }
         ScopedFakeShaderBytecode( const ScopedFakeShaderBytecode& )            = delete;
         ScopedFakeShaderBytecode& operator=( const ScopedFakeShaderBytecode& ) = delete;
 

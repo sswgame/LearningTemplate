@@ -37,7 +37,7 @@ namespace sw
             static bool applyAssetTag( const UserSettingApplyParams& context )
             {
                 // 모르는 축 · 여러 값 축 · 닫힌 목록 밖의 값은 `AssetTags` 가 오류로 남긴다 — 스키마의 param 오타가 조용히 지나가지 않는다.
-                return engine::getSubsystem<AssetTags>().setAxisValue( context._param, context._value );
+                return engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( context._param, context._value );
             }
 
             static bool parseValue( string_view text, float32& outValue ) { return StringUtil::parseFloat( text, outValue ); }

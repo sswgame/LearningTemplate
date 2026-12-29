@@ -13,7 +13,7 @@ namespace sw
 {
     uint32 ScreenshotRequestQueueSubsystem::requestScreenshot( const AbsolutePath& filePath, RHITextureHandle sourceTexture, RHIFormat sourceFormat )
     {
-        ScreenshotRequestQueueSubsystem* const pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>(); // 렌더러를 짓지 않는 호스트(전용 서버)에는 없다
+        ScreenshotRequestQueueSubsystem* const pMailbox = engine::EngineScopeUtil::findSubsystem<ScreenshotRequestQueueSubsystem>(); // 렌더러를 짓지 않는 호스트(전용 서버)에는 없다
         if ( pMailbox == nullptr )
         {
             SW_LOG_ERROR_ID( "ScreenshotRequestQueueSubsystem.ScreenshotNotRequestedHost", "Screenshot '%#' was not requested - this host has no screenshot mailbox (no renderer)", filePath.str() );
@@ -24,13 +24,13 @@ namespace sw
 
     ScreenshotTicketState ScreenshotRequestQueueSubsystem::findScreenshotResult( uint32 ticket )
     {
-        const ScreenshotRequestQueueSubsystem* const pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
+        const ScreenshotRequestQueueSubsystem* const pMailbox = engine::EngineScopeUtil::findSubsystem<ScreenshotRequestQueueSubsystem>();
         return pMailbox != nullptr ? pMailbox->findResult( ticket ) : ScreenshotTicketState::Unknown;
     }
 
     uint32 ScreenshotRequestQueueSubsystem::requestScreenshotPNGBytes( string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat )
     {
-        ScreenshotRequestQueueSubsystem* const pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
+        ScreenshotRequestQueueSubsystem* const pMailbox = engine::EngineScopeUtil::findSubsystem<ScreenshotRequestQueueSubsystem>();
         if ( pMailbox == nullptr )
         {
             SW_LOG_ERROR_ID( "ScreenshotRequestQueueSubsystem.ScreenshotBytesNotRequestedHost", "Screenshot byte request '%#' was not requested - this host has no screenshot mailbox (no renderer)", requestName );
@@ -41,7 +41,7 @@ namespace sw
 
     bool ScreenshotRequestQueueSubsystem::takeScreenshotPNGBytes( uint32 ticket, vector<uint8>& outPNGBytes )
     {
-        ScreenshotRequestQueueSubsystem* const pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
+        ScreenshotRequestQueueSubsystem* const pMailbox = engine::EngineScopeUtil::findSubsystem<ScreenshotRequestQueueSubsystem>();
         return pMailbox != nullptr && pMailbox->takePNGBytes( ticket, outPNGBytes ); // 우편함이 없으면 받은 사진이 없다
     }
 

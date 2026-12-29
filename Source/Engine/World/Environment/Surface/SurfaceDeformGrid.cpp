@@ -522,7 +522,7 @@ namespace sw
         job._tileCount            = tileCount;
         job._firstTileRow         = job._rect._minZ / kDirtyTileSize;
         const uint32 tileRowCount = ( job._rect._maxZ - 1 ) / kDirtyTileSize + 1 - job._firstTileRow;
-        engine::parallelFor( tileRowCount, ParallelSchedule::serialBelow( Internal::kRippleParallelTileRowCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &StepJob::stepTileRows, &job ) );
+        EngineThreadAccess::parallelFor( tileRowCount, ParallelSchedule::serialBelow( Internal::kRippleParallelTileRowCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &StepJob::stepTileRows, &job ) );
         std::swap( _heights, _previousList );
 
         ScopedLock<SpinLock> lock{ job._lock };
@@ -773,7 +773,7 @@ namespace sw
         job._dirtyTiles   = span<uint8>( _dirtyTiles );
         job._tileCount    = tileCount;
         job._firstTileRow = firstRow;
-        engine::parallelFor( endRow - firstRow, ParallelSchedule::serialBelow( SurfaceDeformGridInternal::kParallelTileRowCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &FillJob::fillTileRows, &job ) );
+        EngineThreadAccess::parallelFor( endRow - firstRow, ParallelSchedule::serialBelow( SurfaceDeformGridInternal::kParallelTileRowCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &FillJob::fillTileRows, &job ) );
     }
 
     void SurfaceDeformGrid::FillJob::fillTileRows( uint32 startRow, uint32 endRow ) const

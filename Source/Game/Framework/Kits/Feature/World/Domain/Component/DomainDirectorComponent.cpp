@@ -84,7 +84,7 @@ namespace sw
 
     void DomainDirectorComponent::preloadWorlds()
     {
-        SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();
+        SceneSubsystem* const pScenes = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
         if ( pScenes == nullptr || _preloadScenes.empty() )
             return;
         // 미리 읽은 세트는 다시 청하지 않으면 놓이므로(`gv_scenePreloadAheadFrames`) 프레임마다 청한다. 디렉터가 사라지면 그 프레임 수 뒤에 놓인다.

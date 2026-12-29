@@ -93,7 +93,7 @@ namespace sw
      * @details 병렬 패스 기록이 여러 스레드에서 동시에 같은 구간을 누적하므로 relaxed 원자 덧셈을
      *          씁니다. 구간은 이름당 슬롯 하나로 고정되고, 슬롯 번호는 매크로가 static 으로 캐시합니다.
      *
-     *          소유는 `Engine` 이고 조회는 `engine::getSubsystem<FrameProfilerSubsystem>()` 입니다(함수 지역 static 싱글턴은 수명이 아무에게도
+     *          소유는 `Engine` 이고 조회는 `engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>()` 입니다(함수 지역 static 싱글턴은 수명이 아무에게도
      *          속하지 않아 종료 순서를 정할 수 없습니다).
      */
     class SW_API FrameProfilerSubsystem : public Subsystem
@@ -152,7 +152,7 @@ namespace sw
 
         /**
          * @brief 매크로(`SW_PROFILE_SCOPE` · `SW_PROFILE_COUNT`)가 부르는 엔진 범위 창구입니다 — 엔진의 FrameProfilerSubsystem 를 찾는 일을 .cpp 에 둡니다.
-         * @details 매크로가 `engine::getSubsystem` 을 직접 펼치면 그 선언(엔진 · 앱 · 테스트 전용 `EngineSubsystems.h`)을 포함하지 않은 파일과
+         * @details 매크로가 `engine::EngineScopeUtil::getSubsystem` 을 직접 펼치면 그 선언(엔진 · 앱 · 테스트 전용 `EngineSubsystems.h`)을 포함하지 않은 파일과
          *          모듈(GameFramework · 플러그인)에서 컴파일되지 않았다. 창구를 내보낸 함수로 두어 이 헤더 하나로 어디서나 쓴다.
          */
         static ProfileScopeID registerEngineScopeSite( const utf8* pName, source_location location = source_location::current() );

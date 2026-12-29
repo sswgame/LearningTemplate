@@ -72,7 +72,7 @@ namespace sw::editor
 
     uint32 EditorBakeSubsystem::getActiveSceneFinishedRunCount() const
     {
-        return getFinishedRunCount( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() );
+        return getFinishedRunCount( editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration() );
     }
 
     void EditorBakeSubsystem::start( const EditorPlaySessionWriteKey& key )
@@ -96,7 +96,7 @@ namespace sw::editor
         _bakedCount      = 0;
         _lastError.clear();
         _bDeferFirstSlice = SW_TRUE;
-        _sceneGeneration  = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
+        _sceneGeneration  = editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration();
         _heldEditCount    = EditorPlaySessionSubsystem::getHeldSceneEditCount();
         _bRunning         = SW_TRUE;
         _hold             = EditorPlaySessionSubsystem::lockSceneEdits( key );
@@ -141,7 +141,7 @@ namespace sw::editor
 
     const utf8* EditorBakeSubsystem::findStopReason() const
     {
-        const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
+        const SceneSubsystem* pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
         const Scene*          pScene        = editor::EditorSceneUtil::getActiveScene();
         const bool            bSceneGone    = pSceneManager == nullptr || pScene == nullptr || pSceneManager->getSceneGeneration() != _sceneGeneration;
         if ( bSceneGone )
@@ -175,7 +175,7 @@ namespace sw::editor
             reportFailure( failure );
             return {};
         }
-        if ( editor::getSubsystem<AssetPaths>().toDiskPath( assetPath ).has_value() == false )
+        if ( editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( assetPath ).has_value() == false )
         {
             StringBuilder<>::appendFormatTo( failure, "could not write %#", assetPath );
             reportFailure( failure ); // 쓸 자리가 없으면 굽지 않는다
@@ -187,7 +187,7 @@ namespace sw::editor
     template <class TData>
     bool EditorBakeSubsystem::writeBaked( const string& assetPath, const TData& data )
     {
-        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
+        const optional<DiskPath> diskPath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( assetPath );
         AssetWriter              writer{ AssetWriteBaseline::None };
         const AssetWriteResult   written = diskPath.has_value() ? writer.saveAsset( *diskPath, data ) : AssetWriteResult::Failed;
         if ( written == AssetWriteResult::Written )
@@ -213,8 +213,8 @@ namespace sw::editor
         ++_finishedRunCount;
         _hold.release();
         if ( _bakedCount > 0 )
-            editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved(); // 대상의 결과 경로가 바뀌었다 — 저장해야 남는다
-        EditorNotificationSubsystem& notification = editor::getSubsystem<EditorNotificationSubsystem>();
+            editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved(); // 대상의 결과 경로가 바뀌었다 — 저장해야 남는다
+        EditorNotificationSubsystem& notification = editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>();
         const uint32                 targetCount  = getTargetCount();
         utf8                         messages[constant::buffer::kMax512];
         if ( targetCount == 0 )

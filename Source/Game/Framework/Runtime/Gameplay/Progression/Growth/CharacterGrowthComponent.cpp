@@ -175,7 +175,7 @@ namespace sw
     {
         if ( _pStatsOverride != nullptr )
             return _pStatsOverride;
-        PlayerStatsSubsystem* const pSubsystem = game::findSubsystem<PlayerStatsSubsystem>();
+        PlayerStatsSubsystem* const pSubsystem = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
         return pSubsystem != nullptr && pSubsystem->isActive() ? &pSubsystem->requireStats() : nullptr;
     }
 

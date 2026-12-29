@@ -49,7 +49,7 @@ namespace sw
 
     SubsystemInitResult UIWidgetComponentSubsystem::initializeSubsystem()
     {
-        _pUI                      = &engine::getSubsystem<UISubsystem>();
+        _pUI                      = &engine::EngineScopeUtil::getSubsystem<UISubsystem>();
         _pointerSubscription      = _pUI->onPointerProcessed().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIWidgetComponentSubsystem::processWorldPointer, this ) );
         _beforeLayoutSubscription = _pUI->onUpdateBeforeLayout().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIWidgetComponentSubsystem::updateScreenMarkers, this ) );
         _afterLayoutSubscription  = _pUI->onUpdateAfterLayout().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIWidgetComponentSubsystem::updateAfterLayout, this ) );
@@ -87,7 +87,7 @@ namespace sw
 
     unique_ptr<Widget> UIWidgetComponentSubsystem::instantiateDocument( string_view documentPath )
     {
-        UIDocumentCacheSubsystem&                         documents = engine::getSubsystem<UIDocumentCacheSubsystem>();
+        UIDocumentCacheSubsystem&                         documents = engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>();
         const expected<shared_ptr<const UIDocumentAsset>> document  = documents.loadDocument( documentPath );
         vector<UIBindingDef>                              bindings;
         // 화면 공간 내용은 마커 화면의 루트 캔버스(깊이 1) 아래에 붙는다(`addScreenMarker`). 월드 공간은 자기 트리의 루트라 더 얕다.

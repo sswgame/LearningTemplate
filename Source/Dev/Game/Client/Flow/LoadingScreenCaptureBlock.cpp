@@ -24,7 +24,7 @@ namespace sw
          */
         AutomationReadiness getScreenFadeReadiness()
         {
-            const LoadingScreenSubsystem* pController = game::findSubsystem<LoadingScreenSubsystem>();
+            const LoadingScreenSubsystem* pController = GameInstanceSubsystem::findSubsystem<LoadingScreenSubsystem>();
             const UISubsystem*            pUISystem   = pController != nullptr ? pController->getUISubsystem() : nullptr;
             if ( pUISystem == nullptr )
                 return AutomationReadiness::notApplicable();

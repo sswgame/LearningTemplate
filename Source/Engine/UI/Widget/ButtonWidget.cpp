@@ -18,7 +18,7 @@ namespace sw
         : BorderPanel{}
         , _onClicked{}
     {
-        const UIWidgetSkin::Button& skin = engine::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._button;
+        const UIWidgetSkin::Button& skin = engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._button;
         setBackground( skin._brush._normal );
         setStateBrushes( skin._brush._hovered, skin._brush._pressed, skin._brush._disabled );
         setContentPadding( skin._padding );

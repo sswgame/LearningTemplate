@@ -1403,7 +1403,7 @@ namespace sw
         const int32                  kills     = requireMatch().findPlayer( kPlayer )->_kills;
         const BattleRoyaleSeasonDef& season    = _pCatalog->getSeasonSettings();
         _seasonXP                              = static_cast<int32>( season.computeMatchXP( kills, bWon ) );
-        PlayerStatsSubsystem* const pStats     = game::findSubsystem<PlayerStatsSubsystem>();
+        PlayerStatsSubsystem* const pStats     = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
         const bool                  bStatsOpen = pStats != nullptr && pStats->isActive();
         if ( season.isDeclared() == false || bStatsOpen == false )
             return; // 시즌이 없는 카탈로그이거나 통계를 두지 않는 호스트(전용 서버 · 테스트)
@@ -1420,7 +1420,7 @@ namespace sw
     {
         _seasonTier                             = 0;
         const BattleRoyaleSeasonDef& season     = _pCatalog->getSeasonSettings();
-        PlayerStatsSubsystem* const  pStats     = game::findSubsystem<PlayerStatsSubsystem>();
+        PlayerStatsSubsystem* const  pStats     = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
         const bool                   bStatsOpen = pStats != nullptr && pStats->isActive();
         if ( season.isDeclared() == false || bStatsOpen == false )
             return; // 시즌이 없는 카탈로그이거나 통계를 두지 않는 호스트(전용 서버 · 테스트)

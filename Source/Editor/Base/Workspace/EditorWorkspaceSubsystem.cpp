@@ -176,7 +176,7 @@ namespace sw::editor
 
     SubsystemInitResult EditorWorkspaceSubsystem::initializeSubsystem()
     {
-        SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>(); // 씬 없는 호스트(도구 · 테스트)는 열 씬도 없다
+        SceneSubsystem* const pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>(); // 씬 없는 호스트(도구 · 테스트)는 열 씬도 없다
         if ( pSceneManager != nullptr )
         {
             _sceneLoadRequestedSubscription = pSceneManager->onSceneLoadRequested().add( SW_DELEGATE_METHOD( SceneLoadRequestedHandler, &EditorWorkspaceSubsystem::onSceneLoadRequested, this ) );
@@ -191,7 +191,7 @@ namespace sw::editor
         if ( EditorPlaySessionSubsystem::isStopped() == false )
             return;
         // 뒤 요청이 앞 요청을 밀어낸다(`SceneSubsystem::loadSceneAsync`) — 마지막 것 하나만 든다.
-        const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().toDiskPath( scenePath );
+        const optional<DiskPath> path = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( scenePath );
         if ( path.has_value() )
             _requestedSceneBaseline.emplace( *path );
         else
@@ -203,7 +203,7 @@ namespace sw::editor
         const Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
         if ( pScene == nullptr || pScene->getSourcePath().empty() )
             return nullopt;
-        return editor::getSubsystem<AssetPaths>().toDiskPath( pScene->getSourcePath() );
+        return editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( pScene->getSourcePath() );
     }
 
     void EditorWorkspaceSubsystem::captureWrittenScene()
@@ -278,7 +278,7 @@ namespace sw::editor
                 captureWrittenScene();
         }
         // 미리보기 씬(프리팹 · 캐릭터 창)도 같은 참조를 든다 — 옛 경로로 남으면 그 창의 다음 저장이 정체성을 찾지 못해 없는 경로를 적는다.
-        SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
+        SceneSubsystem* const pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
         if ( pSceneManager != nullptr )
         {
             for ( const PreviewSceneEntry& preview : pSceneManager->getPreviewScenes() )

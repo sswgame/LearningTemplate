@@ -233,7 +233,7 @@ namespace sw
 
     bool SourceStringTable::saveToFile( const AbsolutePath& absPath ) const
     {
-        return engine::getSubsystem<AssetComposition>().writeAssetText( absPath, saveToString() );
+        return engine::EngineScopeUtil::getSubsystem<AssetComposition>().writeAssetText( absPath, saveToString() );
     }
 
     void SourceStringTable::setCulture( string_view culture )
@@ -277,7 +277,7 @@ namespace sw
 
     bool TranslationTable::saveToFile( const AbsolutePath& absPath ) const
     {
-        return engine::getSubsystem<AssetComposition>().writeAssetText( absPath, saveToString() );
+        return engine::EngineScopeUtil::getSubsystem<AssetComposition>().writeAssetText( absPath, saveToString() );
     }
 
     TranslationState TranslationTable::computeState( string_view key, const SourceTextEntry* pSource ) const

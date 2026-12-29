@@ -24,7 +24,7 @@ namespace
         /** @param secretArgumentMask 가릴 인자 자리 비트(콘솔 가림은 등록이 밝힌 자리만 본다). */
         ScopedCommand( const utf8* pName, const utf8* pUsage, DevCommandFunction pFunc, uint32 secretArgumentMask = 0 )
             : _command{ pName, pUsage, "help", pFunc, nullptr, nullptr, nullptr, secretArgumentMask }
-            , _registration{ engine::getSubsystem<DevCommandRegistrySubsystem>().subscribeEntry( &_command ) }
+            , _registration{ engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().subscribeEntry( &_command ) }
         {
         }
         ScopedCommand( const ScopedCommand& )            = delete;

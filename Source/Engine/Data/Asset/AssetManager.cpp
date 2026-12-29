@@ -76,8 +76,8 @@ namespace sw
         [[nodiscard]] bool readOwnedDLC( vector<uint32>& outAppIDs )
         {
             string text;
-            if ( engine::isEveryEngineSubsystemBound() )
-                engine::getSubsystem<CommandLine>().overrideIfGiven( EngineDevArguments::kOwnDLC, text );
+            if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+                engine::EngineScopeUtil::getSubsystem<CommandLine>().overrideIfGiven( EngineDevArguments::kOwnDLC, text );
             for ( const string_view token : StringUtil::split( text, ",", StringUtil::kSplitTrimDropEmpty ) )
             {
                 int64      appID    = 0;
@@ -95,7 +95,7 @@ namespace sw
         /** @brief 읽기가 싣는 설정 사본(데이터 상속 깊이 상한 — `AssetComposition::setInheritanceMaxDepth`)을 뜹니다. 게임 스레드(기동 · 다시 읽기 알림)만 부른다. */
         void publishLoadPolicy()
         {
-            engine::getSubsystem<AssetComposition>().setInheritanceMaxDepth( engine::getSubsystem<EngineConfig>()._dataInheritanceMaxDepth );
+            engine::EngineScopeUtil::getSubsystem<AssetComposition>().setInheritanceMaxDepth( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._dataInheritanceMaxDepth );
         }
     } // namespace
 
@@ -103,7 +103,7 @@ namespace sw
     {
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _loadTaskGroupMutex };
-        engine::getSubsystem<TaskSubsystem>().addToTaskGroup( _loadTaskGroup, task, "AssetLoad" );
+        engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().addToTaskGroup( _loadTaskGroup, task, "AssetLoad" );
     }
 
     void AssetManager::launchLoadJob( string_view name, const TaskDelegate& job )
@@ -117,7 +117,7 @@ namespace sw
             job();
             return;
         }
-        TaskHandle handle = engine::getSubsystem<TaskSubsystem>().emplaceTask( name, job );
+        TaskHandle handle = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().emplaceTask( name, job );
         handle.setPriority( Priority::Low ); // 백그라운드 IO 큐에서 돌아 프레임 작업을 막지 않는다(AssetStreamingQueueSubsystem 와 같다)
         addLoadTask( handle );               // 제출 전에 — 결정적 실행의 프레임 경계 대기가 놓치지 않는다
         handle.submit();
@@ -131,16 +131,16 @@ namespace sw
             loadTaskGroup = _loadTaskGroup;
         }
         if ( loadTaskGroup.isValid() )
-            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( loadTaskGroup, pOwner );
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( loadTaskGroup, pOwner );
     }
 
     void AssetManager::finishPendingAssetJobs()
     {
         const ScopedMemoryTag         memoryScope{ kSubsystemMemoryTag };
         constexpr string_view         kOwner      = "AssetManager::finishPendingAssetJobs";
-        TaskSubsystem&                taskManager = engine::getSubsystem<TaskSubsystem>();
-        AssetStreamingQueueSubsystem& streaming   = engine::getSubsystem<AssetStreamingQueueSubsystem>();
-        AsyncFileIOSubsystem&         asyncIO     = engine::getSubsystem<AsyncFileIOSubsystem>();
+        TaskSubsystem&                taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
+        AssetStreamingQueueSubsystem& streaming   = engine::EngineScopeUtil::getSubsystem<AssetStreamingQueueSubsystem>();
+        AsyncFileIOSubsystem&         asyncIO     = engine::EngineScopeUtil::getSubsystem<AsyncFileIOSubsystem>();
         for ( ;; )
         {
             TaskGroupHandle loadTaskGroup;
@@ -192,13 +192,13 @@ namespace sw
     bool AssetManager::initialize()
     {
         // 루트는 경로 상태의 주인(코어 범위의 `ContentRootSubsystem`)이 이미 찾았다 — 여기서 다시 찾지 않고 찾았는지만 본다.
-        if ( engine::getSubsystem<AssetPaths>().isInitialized() == false )
+        if ( engine::EngineScopeUtil::getSubsystem<AssetPaths>().isInitialized() == false )
         {
             SW_LOG_ERROR_ID( "AssetManager.FailedInitializeAssetManagerContent", "Failed to initialize AssetManager - the content root was not found" );
             return false;
         }
         _diskDomainUnmountedSubscription =
-            engine::getSubsystem<AssetPaths>().onDiskDomainUnmounted().add( SW_DELEGATE_METHOD( Delegate<void( string_view )>, &AssetManager::onDiskDomainUnmounted, this ) );
+            engine::EngineScopeUtil::getSubsystem<AssetPaths>().onDiskDomainUnmounted().add( SW_DELEGATE_METHOD( Delegate<void( string_view )>, &AssetManager::onDiskDomainUnmounted, this ) );
         return true;
     }
 
@@ -207,11 +207,11 @@ namespace sw
         // 우선순위 적용과 마운트를 여기서 붙여 둔다. 둘을 호출자에게 맡기면 순서를 뒤집거나
         // 사이에 다른 것을 끼워 넣을 수 있고, 실제로 그래서 팩이 게임 도메인 없이 실린 적이 있다.
         if ( searchPriorities.empty() == false )
-            engine::getSubsystem<AssetPaths>().setSearchPriority( searchPriorities );
+            engine::EngineScopeUtil::getSubsystem<AssetPaths>().setSearchPriority( searchPriorities );
 
         // 소스를 읽는 실행(개발 · 쿠킹)은 팩을 올리지 않는다 — 팩은 쿠킹의 산출물이라 소스와 섞어 읽으면 어긋난 쿠킹본을 모르고 읽는다.
         _pPackManager->setContentSource( source );
-        const bool bOwnDLCGiven = engine::isEveryEngineSubsystemBound() && engine::getSubsystem<CommandLine>().isArgumentProvided( EngineDevArguments::kOwnDLC );
+        const bool bOwnDLCGiven = engine::EngineScopeUtil::isEveryEngineSubsystemBound() && engine::EngineScopeUtil::getSubsystem<CommandLine>().isArgumentProvided( EngineDevArguments::kOwnDLC );
         if ( bOwnDLCGiven && source != ContentSource::Cooked )
             SW_LOG_WARNING_ID( "AssetManager.OwnDLCIgnored", "-own-dlc 는 -cooked-content 와 함께만 듣는다 - 소스 실행은 DLC 를 모두 읽는다" );
         return source == ContentSource::Cooked && mountStartupPacks();
@@ -220,7 +220,7 @@ namespace sw
     bool AssetManager::mountStartupPacks()
     {
         // 서명을 요구하는 채널(`Signed`)은 마운트 전에 신뢰 설정을 건다. 키나 제공자가 없으면 기동을 멈춘다(서명 없이 패치 · 청크 목록을 올리지 않는다). 스토어 채널은 서명을 보지 않는다.
-        const EngineConfig*      pEngineConfig = engine::findSubsystem<EngineConfig>();
+        const EngineConfig*      pEngineConfig = engine::EngineScopeUtil::findSubsystem<EngineConfig>();
         optional<PackPatchTrust> trust;
         if ( pEngineConfig != nullptr && pEngineConfig->_patchSignaturePolicy == PatchSignaturePolicy::Signed )
         {
@@ -236,7 +236,7 @@ namespace sw
         vector<uint32> ownedAppIDs;
         if ( readOwnedDLC( ownedAppIDs ) == false )
             return false;
-        const bool bDedicatedServer = engine::isEveryEngineSubsystemBound() && engine::getSubsystem<AssetTags>().capture().contains( AssetTags::kTargetAxis, AssetTags::kServerTarget );
+        const bool bDedicatedServer = engine::EngineScopeUtil::isEveryEngineSubsystemBound() && engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().contains( AssetTags::kTargetAxis, AssetTags::kServerTarget );
         _pPackManager->setDLCEntitlementValidator( PackManager::makeStartupDLCValidator( bDedicatedServer ? BuildTarget::Server : BuildTarget::Client, std::move( ownedAppIDs ) ) );
 
         // 팩 폴더는 한 곳이다(`ProcessRoots::_packs` - 실행 파일 기준). 예전에는 실행 파일 · 작업 폴더 · 프로젝트 · "Bin/Packs" 를 차례로 찾았다(띄운 자리에 따라 다른 팩).
@@ -246,7 +246,7 @@ namespace sw
             return false;
         // 엔진 팩과 활성 게임 팩이 빠지면 기동하지 않는다(게임의 나머지 팩은 마운트 뒤에 본다). 게임 프리셋을 읽기 전이면 활성 게임 팩은 아직 모른다(`mountContent` 와 같은 규칙).
         packFolder._requiredDomains.push_back( constant::path::kEnginePack );
-        const GameConfig* const pGameConfig = engine::findSubsystem<GameConfig>();
+        const GameConfig* const pGameConfig = engine::EngineScopeUtil::findSubsystem<GameConfig>();
         if ( pGameConfig != nullptr && pGameConfig->_packRoot.isSet() )
             packFolder._requiredDomains.push_back( pGameConfig->_packRoot.get() );
         if ( _pPackManager->mountPackFolder( packFolder ).has_value() == false )
@@ -307,13 +307,13 @@ namespace sw
 
     void AssetManager::clearStreamingCompletionRecord()
     {
-        engine::getSubsystem<AssetStreamingQueueSubsystem>().clearCompletionRecord();
+        engine::EngineScopeUtil::getSubsystem<AssetStreamingQueueSubsystem>().clearCompletionRecord();
     }
 
     uint32 AssetManager::reloadComposedDependents() const
     {
         vector<string> assetIDs;
-        engine::getSubsystem<AssetComposition>().takePendingReload( assetIDs );
+        engine::EngineScopeUtil::getSubsystem<AssetComposition>().takePendingReload( assetIDs );
         if ( assetIDs.empty() )
             return 0;
         vector<string> staleList; // 태그 · 층이 바뀐 것만 다시 읽는다 — 다시 읽지 못한 것은 다음 바뀜이 다시 고른다
@@ -499,9 +499,9 @@ namespace sw
         // 소스를 읽는 작업(쿠킹 · 임포트 · 대조 · 베이크, 등록 줄의 `CommandletContent::Source`)과 에디터는 늘 소스를 읽는다. 팩은 쿠킹의 산출물이라 자기 팩을 읽으면 순환이다.
         // 개발 구성도 `-cooked-content` 면 배포와 같은 길(쿠킹한 팩만)을 읽는다 — 배포 읽기 경로를 배포 빌드 없이 돌려 본다.
         ContentSource source = kBuildContentSource;
-        if ( engine::isEveryEngineSubsystemBound() )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
         {
-            const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
+            const CommandLine& commandLine = engine::EngineScopeUtil::getSubsystem<CommandLine>();
             // 에디터는 작업 줄이 아니다 — 원본 `raw/…` 를 임포트하고 `Content/` 에 쓰므로 같은 규칙을 여기서 함께 본다.
             const bool bReadsSource = CommandletRegistration::findRequiredContent( commandLine ) == CommandletContent::Source || commandLine.isFlagGiven( EngineDevArguments::kEnableEditor );
             const bool bCookedGiven = commandLine.isFlagGiven( EngineDevArguments::kCookedContent );
@@ -519,7 +519,7 @@ namespace sw
         // 쿠킹한 콘텐츠는 팩만 읽는다(낱개 파일을 읽지 않는다) — 마운트가 지면(패치 서명 · 사슬 분기 · 신뢰 키) 팩 0 개로 이어 가면 그 뒤 읽기가 모두 "없음" 이 된다.
         // 기동 실패로 멈춘다(감사 A-4, 언리얼의 필수 pak 마운트 · 서명 실패 치명 오류). 소스 콘텐츠는 느슨한 트리만 있어도 기동한다.
         // 읽기가 싣는 설정 사본은 여기(기동 스레드)와 다시 읽기 알림(게임 스레드)에서만 뜬다 — 로드 워커는 `EngineConfig` 를 직접 읽지 않는다.
-        ConfigSubsystem* const pConfigManager = engine::findSubsystem<ConfigSubsystem>();
+        ConfigSubsystem* const pConfigManager = engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>();
         if ( pConfigManager == nullptr )
         {
             SW_LOG_ERROR_ID( "AssetManager.NoConfigManager", "AssetManager needs the Config subsystem - the load policy copy is taken from it" );
@@ -527,7 +527,7 @@ namespace sw
         }
         publishLoadPolicy();
         _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &AssetManager::onConfigReloaded, this ) );
-        const bool bMounted         = mountContent( engine::getSubsystem<EngineConfig>()._assetSearch._assetSearchPriorities, source );
+        const bool bMounted         = mountContent( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._assetSearch._assetSearchPriorities, source );
         if ( source == ContentSource::Cooked && bMounted == false )
         {
             SW_LOG_ERROR_ID( "AssetManager.CookedMountFailed", "Cooked content: the startup packs could not be mounted - a cooked build reads only packs, so it cannot start" );
@@ -656,7 +656,7 @@ namespace sw
         SW_LOG_INFO_ID( "AssetManager.AssetIndexInstalled", "Asset index: %# assets from %# layers", merged->getCount(), layers.size() );
         (void)AssetIndex::installRebuilt( std::move( *merged ) ); // 기동 뒤 에디터가 적은 줄(만들기 · 옮기기)은 어느 층에도 없다 — 새 표에 다시 적는다
         // 붙인 팩이 바뀌었다 — 팩 매니페스트 종류 표를 다음 판정에 다시 짓게 한다(기동 첫 색인은 칸이 아직 서지 않았을 수 있다).
-        if ( IAssetTypeSource* const pTypes = engine::findSubsystem<IAssetTypeSource>() )
+        if ( IAssetTypeSource* const pTypes = engine::EngineScopeUtil::findSubsystem<IAssetTypeSource>() )
             pTypes->invalidate();
         return true;
     }

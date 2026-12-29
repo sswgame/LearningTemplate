@@ -27,7 +27,7 @@ namespace sw::editor
     SubsystemInitResult EditorModuleUnloadSubsystem::initializeSubsystem()
     {
         using PhaseDelegate                   = ModuleRegistrationHostSubsystem::ModulePhaseDelegate;
-        ModuleRegistrationHostSubsystem& host = editor::getSubsystem<ModuleRegistrationHostSubsystem>();
+        ModuleRegistrationHostSubsystem& host = editor::EditorSubsystem::getSubsystem<ModuleRegistrationHostSubsystem>();
         _registrationRemovedSubscription      = host.subscribeModulePhase( ModulePhase::ObjectsDetached, SW_DELEGATE_METHOD( PhaseDelegate, &EditorModuleUnloadSubsystem::onModuleObjectsDetached, this ) );
         _moduleUnloadingSubscription          = host.subscribeModulePhase( ModulePhase::Unloading, SW_DELEGATE_METHOD( PhaseDelegate, &EditorModuleUnloadSubsystem::onModuleUnloading, this ) );
         return SubsystemInitResult::Succeeded;
@@ -47,6 +47,6 @@ namespace sw::editor
 
     void EditorModuleUnloadSubsystem::onModuleUnloading( string_view /*moduleName*/ )
     {
-        editor::getSubsystem<EditorDefaultObjectSubsystem>().clear();
+        editor::EditorSubsystem::getSubsystem<EditorDefaultObjectSubsystem>().clear();
     }
 } // namespace sw::editor

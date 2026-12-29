@@ -91,7 +91,7 @@ namespace sw
 
     bool SkillTreeComponent::openSkillTree()
     {
-        UISubsystem* const pUI      = game::findSubsystem<UISubsystem>();
+        UISubsystem* const pUI      = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         const bool         bCanOpen = pUI != nullptr && getOwner().getComponent<CharacterGrowthComponent>() != nullptr;
         if ( bCanOpen == false || isScreenOpen() )
             return false;

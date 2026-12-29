@@ -565,7 +565,7 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderHashesEachInputOncePerSession )
     ShaderCompileDesc desc = makeDesc( "PSMain" );
     desc._enginePolicy     = ShaderEnginePolicy{};
 
-    const ContentHashCacheSubsystem& hashCache = engine::getSubsystem<ContentHashCacheSubsystem>();
+    const ContentHashCacheSubsystem& hashCache = engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>();
     const RuntimeShaderBytecodeProvider sessionProvider{ false, Duration::fromHours( 1 ) };
     const uint64                     base = hashCache.getHashedByteCount();
     SW_EXPECT_FALSE( sessionProvider.isCurrent( result, desc ) );

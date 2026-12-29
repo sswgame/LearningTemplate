@@ -98,7 +98,7 @@ namespace sw::editor
             template <PanelTimeField kField>
             [[nodiscard]] static bool tryGetWatchedPanel( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                const EditorPanelCollectionSubsystem* const pPanels = EditorSubsystem::findInEditorScope<EditorPanelCollectionSubsystem>();
                 uint64                                      drawNanos{ 0 };
                 uint64                                      gatherNanos{ 0 };
                 uint64                                      skippedCount{ 0 };
@@ -116,7 +116,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool tryGetPanelCreate( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                const EditorPanelCollectionSubsystem* const pPanels = EditorSubsystem::findInEditorScope<EditorPanelCollectionSubsystem>();
                 if ( pPanels == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanels->getLastPanelCreateNanoseconds() ) / static_cast<float64>( constant::time::kNanosecondsPerMillisecond );
@@ -125,7 +125,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool tryGetPanelsDraw( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                const EditorPanelCollectionSubsystem* const pPanels = EditorSubsystem::findInEditorScope<EditorPanelCollectionSubsystem>();
                 if ( pPanels == nullptr || gv_editorWatchPanel.get().empty() )
                     return false;
                 outValue = static_cast<float64>( pPanels->getLastPanelsDrawNanoseconds() ) / static_cast<float64>( constant::time::kNanosecondsPerMicrosecond );
@@ -134,7 +134,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool tryGetCopyCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                const EditorPanelCollectionSubsystem* const pPanels = EditorSubsystem::findInEditorScope<EditorPanelCollectionSubsystem>();
                 if ( pPanels == nullptr )
                     return false;
                 outValue = static_cast<float64>( pPanels->getDocumentAutosave().getWrittenCount() );
@@ -143,7 +143,7 @@ namespace sw::editor
 
             static DevCommandResult runNow( const vector<string>& /*arguments*/ )
             {
-                getInEditorScope<EditorPanelCollectionSubsystem>().getDocumentAutosave().requestNow();
+                EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().getDocumentAutosave().requestNow();
                 return DevCommandReply::ok( "the next frame writes the autosave copies of the dirty documents (ignores the interval)" );
             }
         };
@@ -522,13 +522,13 @@ namespace sw::editor
     {
         if ( findPanelByID( panelID.getView() ) == nullptr )
             return false;
-        editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( panelID.getView() );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( panelID.getView() );
         return true;
     }
 
     bool EditorPanelCollectionSubsystem::maximizePanel( EditorPanelID keepPanelID )
     {
-        EditorDockLayout* pDock = editor::findSubsystem<EditorDockLayout>(); // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
+        EditorDockLayout* pDock = editor::EditorSubsystem::findSubsystem<EditorDockLayout>(); // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
         if ( pDock == nullptr )
             return false;
         // 직전 배치는 에디터 상태 폴더의 임시 레이아웃으로 둔다(이름 붙인 레이아웃 목록에 섞이지 않게).
@@ -552,7 +552,7 @@ namespace sw::editor
 
     bool EditorPanelCollectionSubsystem::restoreMaximizedLayout()
     {
-        EditorDockLayout* pDock = editor::findSubsystem<EditorDockLayout>(); // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
+        EditorDockLayout* pDock = editor::EditorSubsystem::findSubsystem<EditorDockLayout>(); // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
         if ( pDock == nullptr )
             return false;
         const AbsolutePath folder = EditorPaths::getEditorStateFolder().join( "Temp" );
@@ -625,7 +625,7 @@ namespace sw::editor
         const EditorJobPoll                 poll = _writeJob.take( writtenList ); // 주기와 무관하게 끝난 결과는 프레임마다 받는다 — 확정이 아래 꺼내기보다 먼저다
         if ( poll == EditorJobPoll::Ready )
             confirmWrittenCopies( panels, writtenList );
-        if ( _bForceNext == false && _sinceCopy.getElapsed() < editor::getSubsystem<EditorToolDefaults>()._documentAutosave )
+        if ( _bForceNext == false && _sinceCopy.getElapsed() < editor::EditorSubsystem::getSubsystem<EditorToolDefaults>()._documentAutosave )
             return;
         if ( poll == EditorJobPoll::Running )
             return; // 앞 묶음이 아직 쓰는 중이다 — 다음 프레임에 다시 본다

@@ -33,7 +33,7 @@ namespace sw
         struct HubSignedFlow
         {
             OnlineSessionSubsystem* _pSession{ AccountClient::findSignedSession() };
-            HubOnlineFlow*          _pFlow{ _pSession != nullptr ? game::findSubsystem<HubOnlineFlow>() : nullptr };
+            HubOnlineFlow*          _pFlow{ _pSession != nullptr ? GameInstanceSubsystem::findSubsystem<HubOnlineFlow>() : nullptr };
         };
 
         struct HubOnlineKioskComponentInternal
@@ -136,9 +136,9 @@ namespace sw
 
     bool HubOnlineKioskComponent::openPanel()
     {
-        UISubsystem* const            pUI      = game::findSubsystem<UISubsystem>();
-        OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-        HubOnlineFlow* const          pFlow    = game::findSubsystem<HubOnlineFlow>();
+        UISubsystem* const            pUI      = GameInstanceSubsystem::findSubsystem<UISubsystem>();
+        OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
+        HubOnlineFlow* const          pFlow    = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();
         const bool                    bMissing = pUI == nullptr || pSession == nullptr || pFlow == nullptr;
         if ( bMissing )
             return false;
@@ -214,8 +214,8 @@ namespace sw
 
     uint64 HubOnlineKioskComponent::computeRevision() const
     {
-        const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
-        const HubOnlineFlow* const          pFlow    = game::findSubsystem<HubOnlineFlow>();
+        const OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
+        const HubOnlineFlow* const          pFlow    = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();
         const EconomyClient* const          pEconomy = pSession != nullptr ? pSession->find<EconomyClient>() : nullptr;
         uint64                              revision = pFlow != nullptr ? pFlow->computeReplyRevision() : 0;
         if ( pEconomy != nullptr )
@@ -255,7 +255,7 @@ namespace sw
         _shownIDs.clear();
         _shownNames.clear();
         OnlineSessionSubsystem* const pSession = AccountClient::findSignedSession();
-        const HubOnlineFlow* const    pFlow    = game::findSubsystem<HubOnlineFlow>();
+        const HubOnlineFlow* const    pFlow    = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();
         if ( pSession == nullptr || pFlow == nullptr )
             addRow( SW_LOCKEYREF( "HubShop", "NotLoggedIn" ), nullptr, 0 );
         else if ( isPost() )

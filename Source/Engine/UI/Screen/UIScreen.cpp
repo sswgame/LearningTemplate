@@ -186,7 +186,7 @@ namespace sw
     {
         if ( command.empty() )
             return;
-        const bool bHandled = onCommand( command, source ) || ( _pUISubsystem != nullptr && engine::getSubsystem<UIGlobalCommandRegistrySubsystem>().tryExecute( command, source ) );
+        const bool bHandled = onCommand( command, source ) || ( _pUISubsystem != nullptr && engine::EngineScopeUtil::getSubsystem<UIGlobalCommandRegistrySubsystem>().tryExecute( command, source ) );
         if ( bHandled )
             return;
         const utf8* pOrigin = _documentPath.empty() ? "built in code" : _documentPath.c_str();

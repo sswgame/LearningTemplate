@@ -296,7 +296,7 @@ namespace sw::editor
             {
                 static test::TestStep runEveryPanelDraws( test::TestStepContext& context )
                 {
-                    EditorPanelCollectionSubsystem& panels    = editor::getSubsystem<EditorPanelCollectionSubsystem>();
+                    EditorPanelCollectionSubsystem& panels    = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>();
                     EveryPanelTestState&          testState     = context.getTestState<EveryPanelTestState>();
                     const uint32                  stepIndex = context.getStepIndex();
                     if ( stepIndex > testState._items.size() )
@@ -329,7 +329,7 @@ namespace sw::editor
                     }
                     if ( stepIndex == testState._items.size() )
                         return test::TestStep::Continue; // 마지막 패널을 닫은 프레임을 그린 뒤 끝낸다
-                    editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( testState._items[stepIndex]._id );
+                    editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( testState._items[stepIndex]._id );
                     return test::TestStep::WaitStable; // 도킹 · 첫 그리기 · 패널이 부른 에셋까지 — 프레임 수를 어림하지 않는다
                 }
 
@@ -350,7 +350,7 @@ namespace sw::editor
             {
 
                 uint32 checkedCount{ 0 };
-                for ( const EditorPanelEntry& entry : editor::getSubsystem<EditorPanelCollectionSubsystem>().getPanels() )
+                for ( const EditorPanelEntry& entry : editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().getPanels() )
                 {
                     const bool bSkipPanel = entry._pInstance == nullptr || entry._pInstance->isOpen() == false || entry._pInstance->getDefaultDockSlot() == EditorDockSlot::Floating;
                     if ( bSkipPanel )
@@ -376,7 +376,7 @@ namespace sw::editor
                 constexpr const utf8* kFirstPath  = "engine/materials/default/bench_textured.material";
                 constexpr const utf8* kSecondPath = "engine/materials/sprite/sprite_2d.material";
 
-                MaterialCache& cache = editor::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+                MaterialCache& cache = editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
                 (void)cache.collectUnused( 0 ); // 놓인 채 유예 중인 항목은 쥔 쪽이 없는 것이다
                 if ( context.expect( cache.isCached( kFirstPath ) == false, "the first probe material is already held by something else" ) == false )
                     return test::TestStep::Done;
@@ -473,10 +473,10 @@ namespace sw::editor
 #if defined( SW_PLATFORM_WINDOWS )
                         HWND       hWnd = static_cast<HWND>( IImGuiPlatformBackend::tryGetViewportWin32Handle( ImGui::GetMainViewport() ) );
                         RECT       client{};
-                        const bool bCanProbeWindowGrowth = hWnd != nullptr && GetClientRect( hWnd, &client ) && editor::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice() != nullptr;
+                        const bool bCanProbeWindowGrowth = hWnd != nullptr && GetClientRect( hWnd, &client ) && editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice() != nullptr;
                         if ( bCanProbeWindowGrowth )
                         {
-                            const IRHIDevice* pDevice    = editor::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
+                            const IRHIDevice* pDevice    = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
                             const bool        bGrew      = ( testState._suggestedRect.right - testState._suggestedRect.left ) > ( testState._originalRect.right - testState._originalRect.left );
                             const bool        bMatchesBb = pDevice->getBackBufferExtent() == RHILogicalExtent{ static_cast<uint32>( client.right ), static_cast<uint32>( client.bottom ) };
                             RECT              windowRect{};

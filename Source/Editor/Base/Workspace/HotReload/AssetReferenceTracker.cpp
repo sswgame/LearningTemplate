@@ -67,7 +67,7 @@ namespace sw::editor
                 _index.makeChangeRequests( changedPaths, requests );
                 _changeSerial    = contentChangeSerial;
                 _bChangeInFlight = SW_TRUE;
-                _changeJob.start<&EditorAssetIndexChangeInput::read>( "EditorAssetIndexChange", EditorAssetIndexChangeInput{ editor::getSubsystem<AssetPaths>().getRootFolderPath(), std::move( requests ) } );
+                _changeJob.start<&EditorAssetIndexChangeInput::read>( "EditorAssetIndexChange", EditorAssetIndexChangeInput{ editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath(), std::move( requests ) } );
                 return;
             }
         }
@@ -77,7 +77,7 @@ namespace sw::editor
     void AssetReferenceTracker::refreshFile( string_view assetID )
     {
         if ( _index.isReady() )
-            _index.applyChanges( editor::getSubsystem<AssetPaths>().getRootFolderPath(), { string( assetID ) } );
+            _index.applyChanges( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath(), { string( assetID ) } );
     }
 
     void AssetReferenceTracker::restartPendingScan( uint64 contentChangeSerial, AssetHotReloadSubsystem& changeSource )
@@ -105,6 +105,6 @@ namespace sw::editor
         // 이 스캔이 지금까지의 변경을 모두 담는다 — 그 뒤에 오는 변경만 기억한다.
         changeSource.discardChangedPaths();
         // 워커는 에디터 범위를 찾지 않는다 — 여기서 찾아 넘긴다. 작업 관리자는 엔진 기동이 늘 올리므로 없으면 버그다.
-        _job.start<&EditorAssetIndexScanInput::scan>( "EditorAssetIndexScan", EditorAssetIndexScanInput{ editor::getSubsystem<AssetPaths>().getRootFolderPath(), &editor::getSubsystem<TaskSubsystem>() } );
+        _job.start<&EditorAssetIndexScanInput::scan>( "EditorAssetIndexScan", EditorAssetIndexScanInput{ editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath(), &editor::EditorSubsystem::getSubsystem<TaskSubsystem>() } );
     }
 } // namespace sw::editor

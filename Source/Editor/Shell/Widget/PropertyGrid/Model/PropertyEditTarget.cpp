@@ -321,7 +321,7 @@ namespace sw::editor
 
     optional<SceneKey> PropertyEditTarget::findSceneKey( const GameObject& object )
     {
-        const SceneSubsystem* pSceneManager = editor::findSubsystem<SceneSubsystem>();
+        const SceneSubsystem* pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return nullopt;
         return pSceneManager->findSceneKeyOf( object.getManager() );

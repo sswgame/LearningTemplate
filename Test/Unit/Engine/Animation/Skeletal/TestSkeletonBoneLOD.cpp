@@ -269,7 +269,7 @@ SW_TEST_CASE( SkeletonBoneLODTest, SkinnedBoundsCoverTheReferenceBones )
     SW_REQUIRE_TRUE( pUnit != nullptr );
     pUnit->setSkinSourceMesh( SkeletonBoneLODTestUtil::makeMesh() ); // 정점은 원점에서 몇 m 안이다
     pUnit->setSkeleton( skeleton );
-    SW_EXPECT_TRUE( pUnit->getBoundsRadius() >= 97.0f * MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._skinnedBoundsScale );
+    SW_EXPECT_TRUE( pUnit->getBoundsRadius() >= 97.0f * MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._skinnedBoundsScale );
 }
 
 /**

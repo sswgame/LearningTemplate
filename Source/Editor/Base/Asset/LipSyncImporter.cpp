@@ -42,7 +42,7 @@ namespace sw::editor
              */
             [[nodiscard]] string load()
             {
-                if ( LipSyncImporter::hasDecodableVoiceExtensions( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules() ) == false )
+                if ( LipSyncImporter::hasDecodableVoiceExtensions( ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() ) == false )
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
                     problemBuilder.appendFormat( "%# 의 '%#' 줄 원본 확장자가 공통 디코더가 읽는 소리 접미사(AudioClipAssetType)와 다릅니다 - 비즘 트랙을 임포트하지 않습니다", AssetIdentityRules::kConfigFile,
@@ -94,7 +94,7 @@ namespace sw::editor
             string_view  getDigestHeader() const override { return kImportDigestHeader; }
             string_view  getImportedLabel() const override { return "viseme track"; }
             uint64       findCodeDigest() const override { return CookCodeDigest::find( CookerID::LipSyncImport ); }
-            bool         isSourceFile( string_view path ) const override { return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( VisemeTrack::kVoiceFolder, path ); }
+            bool         isSourceFile( string_view path ) const override { return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( VisemeTrack::kVoiceFolder, path ); }
             AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override
             {
                 // 런타임이 트랙을 찾는 곁 파일 규칙과 같은 함수로 자리를 짓는다(둘이 갈리면 구운 트랙을 런타임이 못 찾는다).
@@ -144,12 +144,12 @@ namespace sw::editor
         if ( problem.empty() == false || bFound == false )
             return AssetImportSummary::makeFailed( std::move( problem ) );
         const LipSyncSourceImporter importer{ *pTable, inputs._tablePath, inputs._tableHash, *inputs._pDecoder };
-        return AssetImportPipeline::importAll( assetPaths.getRootFolderPath(), importer, mode, editor::findSubsystem<TaskSubsystem>() ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+        return AssetImportPipeline::importAll( assetPaths.getRootFolderPath(), importer, mode, editor::EditorSubsystem::findSubsystem<TaskSubsystem>() ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
     }
 
     bool LipSyncImporter::isRawVoicePath( string_view path )
     {
-        return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( VisemeTrack::kVoiceFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, VisemeTrack::kVoiceFolder );
+        return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( VisemeTrack::kVoiceFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, VisemeTrack::kVoiceFolder );
     }
 
     bool LipSyncImporter::hasDecodableVoiceExtensions( const AssetIdentityRules& rules )

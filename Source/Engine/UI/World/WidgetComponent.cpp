@@ -91,14 +91,14 @@ namespace sw
 
             /**
              * @brief @p widget 의 씬이 받은 엔진 범위(`SceneEngineSubsystems::_pEngineSubsystems`)에서 찾은 위젯 컴포넌트 서비스입니다. 서버처럼 없거나 시작 전이면 nullptr 입니다.
-             * @details 전역 표(`engine::findSubsystem`)를 다시 찾지 않는다 — 씬 쪽은 만들 때 받은 묶음만 본다(`SceneEngineSubsystems.h` 머리말).
+             * @details 전역 표(`engine::EngineScopeUtil::findSubsystem`)를 다시 찾지 않는다 — 씬 쪽은 만들 때 받은 묶음만 본다(`SceneEngineSubsystems.h` 머리말).
              */
             static UIWidgetComponentSubsystem* findWidgetSubsystem( const WidgetComponent& widget )
             {
                 const GameObjectManager* pManager = widget.findManager();
                 if ( pManager == nullptr )
                     return nullptr;
-                UIWidgetComponentSubsystem* pService = findSubsystemFrom<UIWidgetComponentSubsystem>( pManager->getSceneEngineSubsystems()._pEngineSubsystems );
+                UIWidgetComponentSubsystem* pService = ISubsystemLocator::findSubsystemFrom<UIWidgetComponentSubsystem>( pManager->getSceneEngineSubsystems()._pEngineSubsystems );
                 return pService != nullptr && pService->isActive() ? pService : nullptr;
             }
         };

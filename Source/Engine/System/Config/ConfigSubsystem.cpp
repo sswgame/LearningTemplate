@@ -56,7 +56,7 @@ namespace sw
         if ( loadEngineConfig( engineSource ) == nullptr )
             return SubsystemInitResult::Failed;
         // 사용자 설정이 기동 때 저장값을 넣거나 메뉴 · 콘솔이 바꾸면 그 자리에서 다시 읽는다.
-        GlobalVariableInfo* const pRenderQualityVariable = engine::getSubsystem<GlobalVariableManager>().findVariableOf( gv_renderQuality );
+        GlobalVariableInfo* const pRenderQualityVariable = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariableOf( gv_renderQuality );
         if ( pRenderQualityVariable == nullptr )
         {
             SW_LOG_ERROR_ID( "ConfigSubsystem.RenderQualityVariableMissing", "gv_renderQuality is not registered - the render quality option cannot reach the engine config" );
@@ -333,7 +333,7 @@ namespace sw
     SW_ENGINE_SUBSYSTEM( ConfigSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         ConfigSubsystem& configManager = scope.emplaceSubsystem<ConfigSubsystem>();
-        // 호스트 설정 둘은 Config 가 소유한다 - 읽는 것은 Config 의 초기화이고, 서브시스템 칸(`engine::getSubsystem<EngineConfig>()`)은 이 자리의 주소를 묶는다.
+        // 호스트 설정 둘은 Config 가 소유한다 - 읽는 것은 Config 의 초기화이고, 서브시스템 칸(`engine::EngineScopeUtil::getSubsystem<EngineConfig>()`)은 이 자리의 주소를 묶는다.
         (void)scope.exposeMember( configManager, configManager.getHostEngineConfig() );                     // 새 범위 - 겹치지 않는다
         (void)scope.exposeMember( configManager, configManager.getHostGameConfig() );                       // 새 범위 - 겹치지 않는다
         (void)scope.exposeMember( configManager, configManager.getHostEngineConfig()._characterMeshCache ); // 게임에 보이는 조각 - 엔진 설정 안의 자리라 다시 읽어도 주소가 같다

@@ -90,8 +90,8 @@ namespace sw::editor
 
     bool EditorInputGUI::drawContextMenu( const EditorContextMenuSubject& subject )
     {
-        EditorCommandSubsystem& registry = editor::getSubsystem<EditorCommandSubsystem>();
-        EditorOpenContextMenu&  state    = editor::getSubsystem<EditorInputActionSubsystem>().getOpenContextMenu();
+        EditorCommandSubsystem& registry = editor::EditorSubsystem::getSubsystem<EditorCommandSubsystem>();
+        EditorOpenContextMenu&  state    = editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().getOpenContextMenu();
         const ImGuiID           popupKey = ImGui::GetID( subject._pPopupID );
         EditorContextMenuState  menuState; // 항목과 켜짐 — Model 이 모은 값만 읽는다(판정을 부르지 않는다)
 
@@ -153,7 +153,7 @@ namespace sw::editor
         // 고른 명령은 다음 프레임 첫머리에 실행한다 — 패널이 그리는 중인 목록(컴포넌트 카드 · 행)이 명령 뒤에 남지 않는다.
         if ( chosenCommandID.empty() == false )
         {
-            editor::getSubsystem<EditorInputActionSubsystem>().queueCommand( chosenCommandID, state._target );
+            editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().queueCommand( chosenCommandID, state._target );
             state._popupKey = 0;
         }
         return true;
@@ -393,16 +393,16 @@ namespace sw::editor
 
     bool EditorInputGUI::wasActionTriggered( EditorInputAction action )
     {
-        return editor::getSubsystem<EditorInputActionSubsystem>().wasActionTriggered( action );
+        return editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().wasActionTriggered( action );
     }
 
     bool EditorInputGUI::isActionDown( EditorInputAction action )
     {
-        return editor::getSubsystem<EditorInputActionSubsystem>().isActionDown( action );
+        return editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().isActionDown( action );
     }
 
     void EditorInputGUI::setModeLayerEnabled( string_view layer, bool bEnabled )
     {
-        editor::getSubsystem<EditorInputActionSubsystem>().getShortcuts().setModeLayerEnabled( layer, bEnabled );
+        editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().getShortcuts().setModeLayerEnabled( layer, bEnabled );
     }
 } // namespace sw::editor

@@ -47,7 +47,7 @@ namespace sw
         struct HubOnlineFlowInternal
         {
             /** @brief 씬의 넷 링크를 뗍니다. 씬의 처리기는 다음 프레임에 내려가므로 세션은 그 뒤에 닫거나 연다. */
-            static void detachSceneNetLink() { game::getSubsystem<SceneSubsystem>().setNetContext( SceneNetContext{} ); }
+            static void detachSceneNetLink() { GameInstanceSubsystem::getSubsystem<SceneSubsystem>().setNetContext( SceneNetContext{} ); }
 
             /** @brief 방(로비 · 세션)에서 내보내진 까닭을 플레이어에게 알립니다. UI 가 없는 프로세스는 건너뜁니다. */
             static void showRemovalNotification( KickReason reason )
@@ -56,7 +56,7 @@ namespace sw
                 static constexpr const utf8* kNotificationKeys[] = { SW_LOCKEYREF( "Hub", "RemovedForAbuse" ), SW_LOCKEYREF( "Hub", "RemovedForCheating" ), SW_LOCKEYREF( "Hub", "RemovedForIdling" ),
                                                                      SW_LOCKEYREF( "Hub", "RemovedForOther" ) };
                 static_assert( std::size( kNotificationKeys ) + 1 == static_cast<size_t>( KickReason::Count ) );
-                IPlayerNotificationSink* const pNotifications = game::findSubsystem<IPlayerNotificationSink>();
+                IPlayerNotificationSink* const pNotifications = GameInstanceSubsystem::findSubsystem<IPlayerNotificationSink>();
                 const bool                     bKnownReason   = reason != KickReason::None && reason < KickReason::Count;
                 if ( pNotifications != nullptr && bKnownReason )
                     pNotifications->postNotification( kNotificationKeys[static_cast<size_t>( reason ) - 1], Duration::fromSeconds( 6 ), PlayerNotificationType::Info );
@@ -66,7 +66,7 @@ namespace sw
             static vector<LobbySetting> readRoomSettings()
             {
                 vector<LobbySetting>           settingList;
-                const GameObjectManager* const pManager = Scene::findObjectManager( game::getSubsystem<SceneSubsystem>().getActiveScene() );
+                const GameObjectManager* const pManager = Scene::findObjectManager( GameInstanceSubsystem::getSubsystem<SceneSubsystem>().getActiveScene() );
                 if ( pManager == nullptr )
                     return settingList;
                 for ( const ContentRulesComponent* const pRules : pManager->getComponentRegistry().getAll<ContentRulesComponent>() )
@@ -97,7 +97,7 @@ namespace sw
             /** @brief 로그인하면 열려 있고 붐비지 않는 첫 채널에 들어갑니다(상용 게임의 자동 배정). 이미 채널에 있거나 채널이 없으면 아무것도 하지 않습니다. 다른 채널은 플레이어가 옮깁니다. */
             static void onChannelList( const OnlineResult<ChannelListReply>& result )
             {
-                OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
                 const bool                    bSeated  = result.isOk() && result._reply._currentNumber != 0;
                 const bool                    bSkip    = bSeated || pSession == nullptr;
                 if ( result.isOk() == false || bSkip )
@@ -197,7 +197,7 @@ namespace sw
 
     bool HubOnlineFlow::requestMatch( const MinigameDef& definition )
     {
-        OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+        OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
         const AccountClient* const    pAccount = pSession != nullptr ? pSession->find<AccountClient>() : nullptr;
         if ( pAccount == nullptr || pAccount->isLoggedIn() == false )
         {
@@ -240,7 +240,7 @@ namespace sw
             SW_LOG_WARNING_ID( "Hub.MatchBusy", "[Hub] match '%#' is refused - another match is queued or running (step %#)", minigameName.c_str(), static_cast<int32>( _matchState ) );
             return false;
         }
-        const NetSessionSubsystem& netSession = game::getSubsystem<NetSessionSubsystem>();
+        const NetSessionSubsystem& netSession = GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>();
         if ( netSession.getRole() == NetSessionRole::Server )
         {
             SW_LOG_WARNING_ID( "Hub.MatchHostCannotLeave", "[Hub] match '%#' is refused - this process hosts the session its players are in", minigameName.c_str() );
@@ -259,7 +259,7 @@ namespace sw
     void HubOnlineFlow::onRoomLobbyCreated( const OnlineResult<MatchmakingLobbyReply>& result )
     {
         onLobbyReply( result ); // `_lobby` 가 만든 방이 된다
-        OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+        OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
         if ( result.isOk() == false || pSession == nullptr )
         {
             failRoomMatch( result );
@@ -278,7 +278,7 @@ namespace sw
             SW_LOG_INFO_ID( "Hub.OnlineRoomStarted", "[Hub] online room started (lobby %#)", result._reply._lobby._lobbyID );
             return;
         }
-        if ( OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>() )
+        if ( OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>() )
             requestLeaveLobby( *pSession ); // 시작하지 못한 방을 남기지 않는다
         failRoomMatch( result );
     }
@@ -356,7 +356,7 @@ namespace sw
         OnlineSessionSubsystem& session  = instance.getSubsystem<OnlineSessionSubsystem>();
         AccountClient* const    pAccount = session.find<AccountClient>();
         // 전용 서버도 이 흐름을 돌린다. 서버의 같은 라우터는 `HubSessionKickServer` 가 같은 메시지 영역을 쥐므로 클라이언트 역할에만 단다.
-        NetSessionSubsystem& netSession = game::getSubsystem<NetSessionSubsystem>();
+        NetSessionSubsystem& netSession = GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>();
         if ( netSession.getRole() == NetSessionRole::Client )
             _sessionKick.open( netSession.getRouter() ); // 처리기가 내려갔으면 다시 단다
         else if ( netSession.getRole() == NetSessionRole::Server )
@@ -487,7 +487,7 @@ namespace sw
 
     void HubOnlineFlow::onLobbyList( const OnlineResult<MatchmakingLobbyListReply>& result )
     {
-        OnlineSessionSubsystem* const pSession  = game::findSubsystem<OnlineSessionSubsystem>();
+        OnlineSessionSubsystem* const pSession  = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
         const bool                    bHasLobby = result.isOk() && result._reply._lobbies.empty() == false;
         if ( bHasLobby == false || pSession == nullptr )
         {
@@ -548,7 +548,7 @@ namespace sw
 
     void HubOnlineFlow::applyLobby( const LobbySnapshot& lobby )
     {
-        const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+        const OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
         const AccountClient* const          pAccount = pSession != nullptr ? pSession->find<AccountClient>() : nullptr;
         if ( pAccount == nullptr )
             return;
@@ -578,7 +578,7 @@ namespace sw
 
     bool HubOnlineFlow::requestSessionKick( int32 memberIndex, KickReason reason )
     {
-        return _sessionKick.request( game::getSubsystem<NetSessionSubsystem>().getPeers(), memberIndex, reason );
+        return _sessionKick.request( GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>().getPeers(), memberIndex, reason );
     }
 
     void HubOnlineFlow::pollMatches( OnlineSessionSubsystem& session )
@@ -628,7 +628,7 @@ namespace sw
 
     void HubOnlineFlow::startMatch( OnlineSessionSubsystem& session )
     {
-        const NetSessionSubsystem& netSession = game::getSubsystem<NetSessionSubsystem>();
+        const NetSessionSubsystem& netSession = GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>();
         const bool                 bInHub     = netSession.getRole() == NetSessionRole::Client;
         _hubAddress                           = bInHub ? netSession.getServerAddress() : NetAddress{}; // 혼자 하는 허브면 돌아갈 세션이 없다
         _bHubTicket                           = bInHub && netSession.isTicketBound() ? SW_TRUE : SW_FALSE;
@@ -668,7 +668,7 @@ namespace sw
         const bool bMatch = _matchState == HubMatchState::MatchTicket;
         // 허브 세션은 지금 씬에 걸린다. 씬을 옮기는 중(잃은 서버의 월드에서 세션 전 자리로 돌아가는 길)이면 그 씬이 선 뒤에 연다 —
         // 먼저 열면 돌아갈 자리의 복원이 열린 세션 때문에 거절돼 혼자 하던 진행을 잃는다(`SaveGameSubsystem.LoadInNetSession`).
-        if ( bMatch == false && game::getSubsystem<GameSceneSubsystem>().isTraveling() )
+        if ( bMatch == false && GameInstanceSubsystem::getSubsystem<GameSceneSubsystem>().isTraveling() )
             return;
         const NetGameTicket ticket = std::move( *_pendingTicket );
         _pendingTicket             = nullopt;
@@ -680,7 +680,7 @@ namespace sw
             reconnectHub( session );
             return;
         }
-        NetSessionSubsystem&  netSession = game::getSubsystem<NetSessionSubsystem>();
+        NetSessionSubsystem&  netSession = GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>();
         NetConnectCredentials credentials;
         NetSessionParams      params;
         AccountClient::makeConnectCredentials( ticket, credentials );
@@ -701,7 +701,7 @@ namespace sw
             leaveHub();
             return;
         }
-        game::getSubsystem<SceneSubsystem>().setNetContext( netSession.makeNetLink() );
+        GameInstanceSubsystem::getSubsystem<SceneSubsystem>().setNetContext( netSession.makeNetLink() );
         clearMatch(); // 허브로 돌아왔다
     }
 
@@ -722,7 +722,7 @@ namespace sw
     {
         if ( _matchState != HubMatchState::MatchConnect )
             return;
-        NetSessionSubsystem& netSession = game::getSubsystem<NetSessionSubsystem>();
+        NetSessionSubsystem& netSession = GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>();
         if ( netSession.getConnectedCount() == 0 )
         {
             if ( netSession.hasConnectFailed() == false )
@@ -731,9 +731,9 @@ namespace sw
             reconnectHub( session );
             return;
         }
-        game::getSubsystem<SceneSubsystem>().setNextSceneNetLink( netSession.makeNetLink() ); // 매치 씬이 받는다
+        GameInstanceSubsystem::getSubsystem<SceneSubsystem>().setNextSceneNetLink( netSession.makeNetLink() ); // 매치 씬이 받는다
         _matchState = HubMatchState::Playing;
-        if ( game::getSubsystem<MinigameSubsystem>().enterMatch( _matchMinigame.view(), _assignment._matchID ) )
+        if ( GameInstanceSubsystem::getSubsystem<MinigameSubsystem>().enterMatch( _matchMinigame.view(), _assignment._matchID ) )
             return;
         SW_LOG_ERROR_ID( "Hub.MatchNotEntered", "[Hub] match %# could not be entered (see the messages above) - returning to the hub session", _assignment._matchID );
         reconnectHub( session );
@@ -741,11 +741,11 @@ namespace sw
 
     void HubOnlineFlow::updateMatchExit( OnlineSessionSubsystem& session )
     {
-        MinigameSubsystem& minigames = game::getSubsystem<MinigameSubsystem>();
+        MinigameSubsystem& minigames = GameInstanceSubsystem::getSubsystem<MinigameSubsystem>();
         const bool         bPlaying  = _matchState == HubMatchState::Playing;
         // 판 도중 서버를 잃었다(서버가 내려감 · 시간 초과) — 남은 화면에 세워 두지 않고 나온다. 들어가는 · 나오는 중이면 끝난 뒤에 본다.
         const bool bLost = bPlaying && minigames.getStack().findMatchID() != 0 && minigames.isEntering() == false && minigames.isLeaving() == false &&
-                           game::getSubsystem<NetSessionSubsystem>().getConnectedCount() == 0;
+                           GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>().getConnectedCount() == 0;
         if ( bLost )
             (void)minigames.leave( hashed_string( kResultDisconnected ) ); // 실패는 leave 가 알렸다
         if ( bPlaying && minigames.getStack().findMatchID() == 0 )
@@ -788,7 +788,7 @@ namespace sw
 
     void HubOnlineFlow::updateHubLoss( OnlineSessionSubsystem& session, GameInstance& instance )
     {
-        NetSessionSubsystem& netSession = game::getSubsystem<NetSessionSubsystem>();
+        NetSessionSubsystem& netSession = GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>();
         if ( _matchState == HubMatchState::HubLost )
         {
             if ( _bReconnectHub == SW_TRUE )
@@ -802,7 +802,7 @@ namespace sw
             return;
         }
         // 미니게임 안이면 허브 씬으로 돌아온 뒤에 본다 — 다시 건 링크가 혼자 하는 미니게임 씬에 닿지 않게.
-        const MinigameSubsystem& minigames    = game::getSubsystem<MinigameSubsystem>();
+        const MinigameSubsystem& minigames    = GameInstanceSubsystem::getSubsystem<MinigameSubsystem>();
         const bool               bInHub       = _matchState == HubMatchState::None && minigames.getStack().isEmpty() && minigames.isEntering() == false && minigames.isLeaving() == false;
         const bool               bSessionLeft = netSession.getRole() == NetSessionRole::None && _matchState == HubMatchState::None;
         if ( netSession.getConnectedCount() > 0 || bSessionLeft )
@@ -810,7 +810,7 @@ namespace sw
         if ( bInHub == false || netSession.getRole() != NetSessionRole::Client )
             return;
         // 시간 초과는 세션이 되풀이해 시도한다 — 다시 붙는 길에는 한도가 있다(서버의 사본에 끝없이 세워 두지 않는다).
-        const bool bReconnectExpired = _reconnectDeadline != MonotonicNanoseconds{} && game::getSubsystem<DeterministicRunSubsystem>().getClock().now() >= _reconnectDeadline;
+        const bool bReconnectExpired = _reconnectDeadline != MonotonicNanoseconds{} && GameInstanceSubsystem::getSubsystem<DeterministicRunSubsystem>().getClock().now() >= _reconnectDeadline;
         if ( netSession.getLostReason().has_value() == false && bReconnectExpired == false )
             return;
         if ( _sessionKick.consumeRemoval() )
@@ -841,7 +841,7 @@ namespace sw
 
     void HubOnlineFlow::reconnectHub( OnlineSessionSubsystem& session )
     {
-        NetSessionSubsystem& netSession = game::getSubsystem<NetSessionSubsystem>();
+        NetSessionSubsystem& netSession = GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>();
         HubOnlineFlowInternal::detachSceneNetLink();
         netSession.shutdown();
         if ( _hubAddress.isValid() == false )
@@ -856,7 +856,7 @@ namespace sw
             return;
         }
         if ( _reconnectDeadline == MonotonicNanoseconds{} )
-            _reconnectDeadline = game::getSubsystem<DeterministicRunSubsystem>().getClock().now() + session.getGameSettings()._onlineHubReconnect;
+            _reconnectDeadline = GameInstanceSubsystem::getSubsystem<DeterministicRunSubsystem>().getClock().now() + session.getGameSettings()._onlineHubReconnect;
         if ( _bHubTicket == SW_TRUE )
         {
             _matchState = HubMatchState::HubTicket;
@@ -872,7 +872,7 @@ namespace sw
             leaveHub();
             return;
         }
-        game::getSubsystem<SceneSubsystem>().setNetContext( netSession.makeNetLink() );
+        GameInstanceSubsystem::getSubsystem<SceneSubsystem>().setNetContext( netSession.makeNetLink() );
         clearMatch();
     }
 
@@ -983,7 +983,7 @@ namespace sw
 
     void HubOnlineFlow::onLinksToAccept( const OnlineResult<SocialLinksReply>& result )
     {
-        OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+        OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
         if ( result.isOk() == false || pSession == nullptr )
             return;
         for ( const SocialLink& link : result._reply._links )
@@ -1168,7 +1168,7 @@ namespace sw
         {
             ++_parcelReturnedCount;
             // 반송은 클라이언트 목록 캐시를 고치지 않는다 — 다시 읽어 화면에서 뺀다
-            if ( OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>() )
+            if ( OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>() )
                 requestMailList( *pSession );
             return;
         }

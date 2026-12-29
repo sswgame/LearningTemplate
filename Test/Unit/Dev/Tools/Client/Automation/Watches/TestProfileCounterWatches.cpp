@@ -21,7 +21,7 @@ using namespace sw;
  */
 SW_TEST_CASE( ProfileCounterWatchesTest, UnknownNameHasNoValue )
 {
-    (void)engine::getSubsystem<FrameProfilerSubsystem>().registerScope( "ProfileCounterWatchesTest.Known" );
+    (void)engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>().registerScope( "ProfileCounterWatchesTest.Known" );
     for ( const utf8* pWatchName : { "Profile.ScopeCalls", "Profile.Count" } )
     {
         const AutomationWatchRegistration* const pWatch = AutomationWatchRegistry::find( pWatchName );
@@ -40,7 +40,7 @@ SW_TEST_CASE( ProfileCounterWatchesTest, GPUScopeHasNoValueUntilFrameIsReadBack 
 {
     const AutomationWatchRegistration* const pWatch = AutomationWatchRegistry::find( "Profile.ScopeCalls" );
     SW_REQUIRE_NOT_NULL( pWatch );
-    FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
+    FrameProfilerSubsystem& profiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
     const uint32            ranSlot  = profiler.registerScope( "ProfileCounterWatchesTest.GPURan", &ProfileStatGroup::kGPUPass );
     (void)profiler.registerScope( "ProfileCounterWatchesTest.GPUSkipped", &ProfileStatGroup::kGPUPass );
     const AutomationWatchQuery skipped = AutomationWatchQuery::make( nullptr, {}, "ProfileCounterWatchesTest.GPUSkipped" );

@@ -25,8 +25,8 @@ namespace sw
         /** @brief 게임 범위의 세션과 흐름입니다. 하나라도 없으면 false 이고 부르는 쪽이 `kNoGameReply` 로 답한다. */
         [[nodiscard]] static bool tryGetContext( OnlineSessionSubsystem*& pOutSession, HubOnlineFlow*& pOutFlow )
         {
-            pOutSession = game::findSubsystem<OnlineSessionSubsystem>();
-            pOutFlow    = game::findSubsystem<HubOnlineFlow>();
+            pOutSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
+            pOutFlow    = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();
             return pOutSession != nullptr && pOutFlow != nullptr;
         }
 
@@ -34,7 +34,7 @@ namespace sw
         template <auto TGetter>
         [[nodiscard]] static bool readFlowGetter( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+            const HubOnlineFlow* const pFlow = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();
             if ( pFlow == nullptr )
                 return false;
             outValue.setValue( std::invoke( TGetter, *pFlow ) );
@@ -45,7 +45,7 @@ namespace sw
         template <auto TGetter>
         [[nodiscard]] static bool readSessionGetter( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+            const OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
             if ( pSession == nullptr )
                 return false;
             outValue.setValue( std::invoke( TGetter, *pSession ) );
@@ -56,7 +56,7 @@ namespace sw
         template <auto TGetter>
         [[nodiscard]] static bool readFlowResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
         {
-            const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
+            const HubOnlineFlow* const pFlow = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();
             if ( pFlow == nullptr )
                 return false;
             const auto& result = ( pFlow->*TGetter )();

@@ -923,7 +923,7 @@ namespace sw::editor
             static vector<string_view> collectFormatSuffixes()
             {
                 vector<string_view> suffixes;
-                for ( const AssetImportedFolder& imported : getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules()._importedFolders )
+                for ( const AssetImportedFolder& imported : ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules()._importedFolders )
                 {
                     if ( imported._folder != ModelImporter::kImportFolder )
                         continue;
@@ -1071,7 +1071,7 @@ namespace sw::editor
              */
             static bool hasImageSources( const AbsolutePath& contentRoot, const AbsolutePath& imageFolder, string_view text )
             {
-                const AssetIdentityRules&               rules     = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
+                const AssetIdentityRules&               rules     = ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules();
                 const string                            folderKey = PathUtil::normalizePath( imageFolder.str() ).str();
                 StringBuilder<constant::buffer::kMax32> endingBuilder;
                 endingBuilder.appendFormat( "%#\"", TextureImporter::kImportedExtension );
@@ -1344,7 +1344,7 @@ namespace sw::editor
             problemBuilder.appendFormat( "ModelImporter: %#", hashInput.error() );
             return AssetImportSummary::makeFailed( problemBuilder.toString() );
         }
-        TaskSubsystem* const      pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+        TaskSubsystem* const      pTaskManager = editor::EditorSubsystem::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
         const ModelSourceImporter importer{ assetPaths, config, std::move( *hashInput ), pTaskManager };
         AssetImportSummary        summary = AssetImportPipeline::importAll( contentRoot, importer, mode, pTaskManager );
         for ( const string& rule : config.findRulesMatchingNothing( summary._sourcePaths ) )
@@ -1439,7 +1439,7 @@ namespace sw::editor
 
     AbsolutePath ModelImporter::makeImportedFormatFolder( const AbsolutePath& sideFolder, string_view outputSuffix )
     {
-        for ( const AssetImportedFolder& imported : getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules()._importedFolders )
+        for ( const AssetImportedFolder& imported : ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules()._importedFolders )
         {
             const string_view formatFolder = imported._folder == kImportFolder ? imported.findFormatFolder( outputSuffix ) : string_view{};
             if ( formatFolder.empty() )
@@ -1485,7 +1485,7 @@ namespace sw::editor
     string ModelImporter::recordOutputIdentity( const AssetPaths& assetPaths, const AbsolutePath& outputPath )
     {
         string                    outputID = assetPaths.toAssetID( outputPath );
-        const optional<AssetGUID> guid     = outputID.empty() ? nullopt : getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().readIdentity( outputPath, outputID );
+        const optional<AssetGUID> guid     = outputID.empty() ? nullopt : ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().readIdentity( outputPath, outputID );
         if ( guid.has_value() )
             AssetIndex::record( *guid, outputID );
         return outputID;

@@ -299,7 +299,7 @@ SW_TEST_CASE( SceneAssemblyTest, UnusedOverridesSurviveSavingWithoutThePrefab )
     Scene scene{ "Outer" };
     SW_REQUIRE_TRUE( scene.instantiate( doc ) );
 
-    PrefabCache& prefabs = engine::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
+    PrefabCache& prefabs = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
     Util::write( domain, "crate.prefab.xml", "<Broken />" );
     (void)prefabs.evictDomain( test::ScopedScratchDomain::kDomain ); // 버린 수는 보지 않는다
     SceneDocument withoutPrefab{};
@@ -703,7 +703,7 @@ SW_TEST_CASE( SceneAssemblyTest, UnloadedSceneKeepsTheNextScenesLayerTags )
                  Util::makeScene( "Tagged", { Util::makeGameObject( "1", "Always", "0,0,0" ) }, "<_dataLayers><SceneDataLayerDef _name=\"TagWinter\" _bInitiallyActive=\"true\" /></_dataLayers>" ) );
     SceneDocument doc{};
     SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "tagged.scene.xml" ) ) );
-    const AssetTags& tags = engine::getSubsystem<AssetTags>();
+    const AssetTags& tags = engine::EngineScopeUtil::getSubsystem<AssetTags>();
 
     unique_ptr<Scene> previous = make_unique<Scene>( "Previous" );
     SW_REQUIRE_TRUE( previous->instantiate( doc ) );
@@ -1193,7 +1193,7 @@ SW_TEST_CASE( ObjectStateBatchTest, ResolverIsAskedOnlyForWhatTheBatchLacks )
 SW_TEST_CASE( SceneAssemblyTest, DiskReadResolvesConditionsLikeTheAssetRead )
 {
     const test::ScopedScratchDomain domain;
-    AssetTags&                      tags     = engine::getSubsystem<AssetTags>();
+    AssetTags&                      tags     = engine::EngineScopeUtil::getSubsystem<AssetTags>();
     const AssetTagSet               previous = tags.exchange( tags.capture() );
     SW_EXPECT_TRUE( tags.setAxisValue( "platform", "android" ) );
     Util::write( domain, "conditional.scene.xml",

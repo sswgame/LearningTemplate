@@ -78,7 +78,7 @@ namespace sw
         if ( path.empty() )
             return nullptr;
         // 칸이 비면 셰이프를 만들 엔진이 없다(엔진 없는 도구 · 테스트, 엔진이 내려간 뒤).
-        PhysicsMeshShapeCacheSubsystem* const pTable = engine::findSubsystem<PhysicsMeshShapeCacheSubsystem>();
+        PhysicsMeshShapeCacheSubsystem* const pTable = engine::EngineScopeUtil::findSubsystem<PhysicsMeshShapeCacheSubsystem>();
         if ( pTable == nullptr )
             return nullptr;
         return pTable->load( path, section );

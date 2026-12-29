@@ -46,7 +46,7 @@ namespace sw::editor
             detailBuilder.appendFormat( "%# (1 to %#)", settings._clientCount, kMaxClients );
             return unexpected( Error{ ErrorType::InvalidArgument, "the client count is out of range", detailBuilder.view() } );
         }
-        SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
+        SceneSubsystem* pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return unexpected( Error{ ErrorType::NotFound, "no scene manager" } );
 

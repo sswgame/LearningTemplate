@@ -270,7 +270,7 @@ SW_TEST_CASE( ModelImportOutputsTest, ReimportClearsRenamedOutputs )
 {
     using Util = ModelImportOutputsTestUtil;
     const Util::ScratchModel model{ "reimportnames" };
-    const AssetPaths&        assetPaths = editor::getSubsystem<AssetPaths>();
+    const AssetPaths&        assetPaths = editor::EditorSubsystem::getSubsystem<AssetPaths>();
     SW_REQUIRE_TRUE( Util::writeCrate( model._sourcePath, "Bark", "Wood", "Stone" ) );
     SW_REQUIRE_TRUE( ModelImporter::importModel( assetPaths, model._sourcePath, ModelImportRule{}, model._meshPath ) );
     SW_EXPECT_TRUE( FileUtil::isRegularFile( model.makeImagePath( "bark.png" ) ) );
@@ -305,7 +305,7 @@ SW_TEST_CASE( ModelImportOutputsTest, FirstImportRefersToOutputsByIdentity )
     const Util::ScratchModel     model{ "firstreference" };
     SW_REQUIRE_TRUE( Util::writeCrate( model._sourcePath, "Bark", "Wood", "Stone" ) );
     SW_REQUIRE_TRUE( AssetMeta::saveSidecar( model._sourcePath, AssetGUID::create() ) );
-    SW_REQUIRE_TRUE( ModelImporter::importModel( editor::getSubsystem<AssetPaths>(), model._sourcePath, ModelImportRule{}, model._meshPath ) );
+    SW_REQUIRE_TRUE( ModelImporter::importModel( editor::EditorSubsystem::getSubsystem<AssetPaths>(), model._sourcePath, ModelImportRule{}, model._meshPath ) );
 
     AssetMeta sourceMeta;
     SW_REQUIRE_TRUE( AssetImportPathFilter::readSourceMeta( model._sourcePath, sourceMeta ) );
@@ -365,7 +365,7 @@ SW_TEST_CASE( ModelImportOutputsTest, HandTextureWithTheImageNameStopsTheImport 
     SW_REQUIRE_TRUE( FileUtil::writeFile( handPath, "hand" ).has_value() && AssetMeta::saveSidecar( handPath, AssetGUID::create() ) );
     SW_REQUIRE_TRUE( Util::writeCrate( model._sourcePath, "Bark", "Wood", "Stone" ) );
     SW_EXPECT_LOG( "ModelImporter.ImageNameTaken" );
-    SW_EXPECT_FALSE( ModelImporter::importModel( editor::getSubsystem<AssetPaths>(), model._sourcePath, ModelImportRule{}, model._meshPath ) );
+    SW_EXPECT_FALSE( ModelImporter::importModel( editor::EditorSubsystem::getSubsystem<AssetPaths>(), model._sourcePath, ModelImportRule{}, model._meshPath ) );
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( handPath, text ).has_value() );
     SW_EXPECT_EQUAL( string( "hand" ), text );

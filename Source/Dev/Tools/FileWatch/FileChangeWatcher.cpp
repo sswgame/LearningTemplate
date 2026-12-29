@@ -274,7 +274,7 @@ namespace sw
             /** @brief 끝 차단 `FileWatchPending` — 바깥 쓰기의 사건이 아직 받는 쪽에 가지 않았으면 진행 중입니다. 정지 대기 · `<Pass/>` 가 고정 프레임 대신 이것을 기다린다. */
             static AutomationReadiness getPendingChangeReadiness()
             {
-                const FileChangeWatcher* pFileWatch = engine::findSubsystem<FileChangeWatcher>();
+                const FileChangeWatcher* pFileWatch = engine::EngineScopeUtil::findSubsystem<FileChangeWatcher>();
                 if ( pFileWatch == nullptr )
                     return AutomationReadiness::notApplicable(); // 개발 계층이 없는 호스트(테스트 · 도구)
                 const uint32 pendingRootCount = pFileWatch->getPendingRootCount();
@@ -335,7 +335,7 @@ namespace sw
         {
             root._pScan->_bCancel.store( true, std::memory_order_relaxed );
         }
-        TaskSubsystem* const pTaskManager = engine::findSubsystem<TaskSubsystem>(); // 선택: 호스트 종료 끝이라 작업 시스템이 먼저 내려갔으면 도는 잡도 없다
+        TaskSubsystem* const pTaskManager = engine::EngineScopeUtil::findSubsystem<TaskSubsystem>(); // 선택: 호스트 종료 끝이라 작업 시스템이 먼저 내려갔으면 도는 잡도 없다
         if ( pTaskManager != nullptr && _scanTaskGroup.isValid() )
             pTaskManager->waitTaskGroup( _scanTaskGroup, "FileChangeWatcher::~FileChangeWatcher" );
     }
@@ -452,7 +452,7 @@ namespace sw
             return;
         // 감시 트리의 파일이 바뀌었다 — 바깥 도구(git, 바깥 편집기, 기다리지 않은 쿠커 자식)가 만들거나 지운 파일은 이 프로세스의 `FileUtil` 이 몰라 경로 캐시의
         // "없음" · "있음" 이 낡았을 수 있다. 받는 쪽이 새 경로를 묻기 전에 한 번 비운다.
-        engine::getSubsystem<AssetPaths>().clearPathCache();
+        engine::EngineScopeUtil::getSubsystem<AssetPaths>().clearPathCache();
         for ( auto& [rootID, events] : batches )
         {
             dispatch( rootID, events );
@@ -462,7 +462,7 @@ namespace sw
     void FileChangeWatcher::waitForScan()
     {
         if ( _scanTaskGroup.isValid() )
-            engine::getSubsystem<TaskSubsystem>().waitTaskGroup( _scanTaskGroup, "FileChangeWatcher::waitForScan" );
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( _scanTaskGroup, "FileChangeWatcher::waitForScan" );
     }
 
     void FileChangeWatcher::collectEvents( Root& root, MonotonicNanoseconds now )
@@ -521,7 +521,7 @@ namespace sw
 
         // 큰 트리(에셋 수십만)를 훑으면 몇 초 걸린다 — 프레임을 막지 않게 워커에서 돌리고 결과만 다음 `update` 가 가져간다.
         const shared_ptr<RootScan> pScan       = root._pScan;
-        TaskSubsystem&             taskManager = engine::getSubsystem<TaskSubsystem>();
+        TaskSubsystem&             taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
         TaskHandle                 handle      = taskManager.emplaceTask( "FileWatchScan", SW_DELEGATE_LAMBDA( TaskDelegate, [pScan]()
         { pScan->run(); } ) );
         taskManager.addToTaskGroup( _scanTaskGroup, handle, "FileWatchScan" ); // 제출 전에 넣는다

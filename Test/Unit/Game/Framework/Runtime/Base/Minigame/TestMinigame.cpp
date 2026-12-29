@@ -612,7 +612,7 @@ SW_TEST_CASE( MinigameTest, AnchorPlacementIsAbsolute )
 /** @brief [MinigameTest] 게임의 미니게임 정의 파일은 팩 매니페스트가 모두 선언한다 — 줄이 없으면 진입 · 허브 입구 · 시나리오가 돌려야 "선언되지 않았다" 로 진다 */
 SW_TEST_CASE( MinigameTest, EveryGameDefinitionFileIsDeclaredInThePack )
 {
-    const AbsolutePath&                               contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+    const AbsolutePath&                               contentRoot = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath();
     const expected<shared_ptr<const ContentPackList>> packs       = ContentPackList::loadCached( "game" );
     SW_REQUIRE_TRUE( packs.has_value() );
     const expected<vector<string>> assetIDs = ( *packs )->resolveTypeInEveryPack( MinigameCatalog::kDataType );

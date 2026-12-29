@@ -64,7 +64,7 @@ namespace sw
                 const AbsolutePath folder   = MemorySnapshotExport::reserveFolder( root );
                 if ( folder.empty() )
                     return DevCommandFailure::makeFormat( "memory.export: could not create a folder under '%#'", root.str() );
-                MemoryExportSubsystem* const pExport = engine::findSubsystem<MemoryExportSubsystem>(); // 개발 도구 클라이언트가 기동 범위에 세운다 — 엔진 서브시스템 칸이 없는 타입이다
+                MemoryExportSubsystem* const pExport = engine::EngineScopeUtil::findSubsystem<MemoryExportSubsystem>(); // 개발 도구 클라이언트가 기동 범위에 세운다 — 엔진 서브시스템 칸이 없는 타입이다
                 if ( pExport == nullptr )
                     return DevCommandFailure::make( "memory.export: no memory export subsystem in this host" );
                 pExport->writeAsync( make_shared<const MemorySnapshot>( std::move( snapshot ) ), folder );
@@ -113,7 +113,7 @@ namespace sw
             /** @brief `memory.report`: 태그 표(살아 있는 · 최고치 · 예산)를 로그로 한 번 남깁니다. */
             static DevCommandResult runReport( const vector<string>& /*arguments*/ )
             {
-                const MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
+                const MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
                 if ( pProfiler == nullptr )
                     return DevCommandFailure::make( "memory: no memory profiler in this build" );
                 MemoryBudgetMonitor::logMemoryReport( *pProfiler, "memory.report" );
@@ -123,7 +123,7 @@ namespace sw
             /** @brief `memory.tracking [on|off]`: 메모리 태그 추적을 켜고 끕니다(인자가 없으면 지금 상태를 답한다). 켜거나 끄면 최고치를 다시 잰다 — 꺼진 동안의 할당은 세지 않았다. */
             static DevCommandResult runTracking( const vector<string>& arguments )
             {
-                MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
+                MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
                 if ( pProfiler == nullptr )
                     return DevCommandFailure::make( "memory: no memory profiler in this build" );
                 if ( arguments.size() == 1 )

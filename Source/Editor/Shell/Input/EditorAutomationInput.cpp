@@ -137,7 +137,7 @@ namespace sw::editor
              */
             static State* findState()
             {
-                EditorAutomationInputSubsystem* pInput = findInEditorScope<EditorAutomationInputSubsystem>();
+                EditorAutomationInputSubsystem* pInput = EditorSubsystem::findInEditorScope<EditorAutomationInputSubsystem>();
                 return pInput != nullptr ? &pInput->getState() : nullptr;
             }
 

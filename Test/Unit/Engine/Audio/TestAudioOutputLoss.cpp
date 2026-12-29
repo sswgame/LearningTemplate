@@ -84,7 +84,7 @@ SW_TEST_CASE( AudioSubsystemTest, OutputLossFallsBackToOfflineRender )
     sw::AudioSubsystem service{ &FakeOutputDevice::create };
     SW_REQUIRE_TRUE( service.initialize( makeOutputConfig() ) );
     SW_REQUIRE_TRUE( service.isOutputOpen() );
-    SW_EXPECT_TRUE( service.getMixerPath() == sw::engine::getSubsystem<sw::EngineDefaultAssets>()._audioMixer.get() ); // 믹서 경로는 표의 칸에서만 온다
+    SW_EXPECT_TRUE( service.getMixerPath() == sw::engine::EngineScopeUtil::getSubsystem<sw::EngineDefaultAssets>()._audioMixer.get() ); // 믹서 경로는 표의 칸에서만 온다
 
     FakeOutputDevice::s_bDeviceAvailable = false;
 

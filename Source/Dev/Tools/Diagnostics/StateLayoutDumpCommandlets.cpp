@@ -43,7 +43,7 @@ namespace sw
                 // 칸 핸들은 부모의 다음 칸을 더하면 무효가 된다(ordered_map 은 vector 라 옮긴다) — 한 칸을 다 채운 뒤 다음 칸을 만든다
                 const JSONValue states = root.set( StateLayoutKey::kStates );
                 states.setObject();
-                engine::getSubsystem<TypeRegistry>().forEachType( [&ignored, &states]( const TypeInfo& type )
+                engine::EngineScopeUtil::getSubsystem<TypeRegistry>().forEachType( [&ignored, &states]( const TypeInfo& type )
                 {
                     const string layout = StateIO::describeReflectedLayout( type, true, ignored );
                     if ( layout.empty() )

@@ -67,7 +67,7 @@ namespace sw::editor
 
     vector<string> EditorMapCheck::collectPackAssets( const vector<string>& packRoots )
     {
-        const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
+        const AssetPaths& assetPaths = editor::EditorSubsystem::getSubsystem<AssetPaths>();
         vector<string>    assets;
         vector<DiskPath>  files;
         for ( const string& packRoot : packRoots )

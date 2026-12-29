@@ -461,8 +461,8 @@ namespace sw
     void TextureCache::refreshQualitySettings()
     {
         // 로드 워커 · 렌더 스레드는 변수를 직접 읽지 않는다 — 게임 스레드가 여기서 뜬 사본만 본다(언리얼 콘솔 변수의 렌더 스레드 사본과 같은 생각).
-        if ( engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<TaskSubsystem>().ensureMainThread();
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().ensureMainThread();
         _impl->_qualityMipDrop.store( gv_textureMipDrop, std::memory_order_relaxed );
     }
 
@@ -491,9 +491,9 @@ namespace sw
 
     void TextureCache::releasePlaceholderTextures()
     {
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return;
-        const EngineDefaultAssets& defaults = engine::getSubsystem<EngineDefaultAssets>();
+        const EngineDefaultAssets& defaults = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
         // 자리를 먼저 비운다(참조가 0 이 되어 내린 텍스처를 가리키는 자리가 남지 않게). `release` 는 캐시 잠금을 잡으므로 잎 잠금(`_placeholderMutex`)을 놓은 뒤 부른다.
         bool bLoadingHeld{ false };
         bool bMissingHeld{ false };
@@ -510,7 +510,7 @@ namespace sw
 
     void TextureCache::ensurePlaceholderTextures()
     {
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return; // 도구 · 테스트 — 자리 텍스처가 없으면 번호를 예약하지 않는다(업로드가 끝날 때 등록한다)
         const auto isResident = []( const Texture2D* pTexture )
         { return pTexture != nullptr && pTexture->isRHIValid(); };
@@ -520,7 +520,7 @@ namespace sw
         // `acquire` 는 로드를 기다리고 `acquire` · `release` 는 캐시 잠금을 잡는다. 둘 다 잎 잠금(`_placeholderMutex`) 밖에서 부르고, 잠금 안에서는 자리만 바꾼다.
         // 두 스레드가 함께 올리면 늦은 쪽이 받은 참조를 놓는다.
         const ScopedDeferredLog    deferredLog;
-        const EngineDefaultAssets& defaults      = engine::getSubsystem<EngineDefaultAssets>();
+        const EngineDefaultAssets& defaults      = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
         const auto                 ensureStandIn = [this, &isResident]( atomic<Texture2D*>& slot, const string& path )
         {
             if ( isResident( slot.load( std::memory_order_acquire ) ) )
@@ -2153,12 +2153,12 @@ namespace sw
 
     Texture2D* AssetRefCache<Texture2D>::load( string_view path )
     {
-        return engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().acquire( path );
+        return engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>().acquire( path );
     }
 
     TextureHandle AssetRefCache<Texture2D>::request( string_view path )
     {
-        return engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( path, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
+        return engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( path, TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
     }
 
     TextureStreamingCounters TextureStreamingCounters::read( FrameProfilerSubsystem& profiler )

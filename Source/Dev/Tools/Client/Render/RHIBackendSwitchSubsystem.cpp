@@ -42,7 +42,7 @@ namespace sw
             /** @brief gv_rhiBackend 의 변수 정보를 찾습니다. 없거나 엔진 서비스가 묶이지 않았으면(크래시 보고 프로세스) nullptr 입니다. */
             static GlobalVariableInfo* findBackendVariable()
             {
-                GlobalVariableManager* const pVariables = engine::findSubsystem<GlobalVariableManager>();
+                GlobalVariableManager* const pVariables = engine::EngineScopeUtil::findSubsystem<GlobalVariableManager>();
                 return pVariables != nullptr ? pVariables->findVariableOf( gv_rhiBackend ) : nullptr;
             }
 
@@ -78,7 +78,7 @@ namespace sw
             /** @brief 준비 함수가 시나리오가 시작할 때의 백엔드를 교체기에 적습니다(`RHIBackendSwitchSubsystem::recordStartBackend`). 교체기는 백엔드 교체 · 모듈 리로드에서 내려가지 않는 기동 단계다. */
             [[nodiscard]] static expected<void> prepareSwapBackend( IAutomationStepContext& /*runner*/, const AutomationStep& /*step*/ )
             {
-                RHIBackendSwitchSubsystem* pSwitcher = engine::findSubsystem<RHIBackendSwitchSubsystem>();
+                RHIBackendSwitchSubsystem* pSwitcher = engine::EngineScopeUtil::findSubsystem<RHIBackendSwitchSubsystem>();
                 if ( pSwitcher == nullptr || pSwitcher->recordStartBackend() == false )
                     return unexpected( Error{ ErrorType::Unsupported, "backend switching is not available in this process (no RHI)" } );
                 return {};
@@ -87,7 +87,7 @@ namespace sw
             /** @brief 교체를 요청합니다. 이미 그 백엔드이고 대기 중인 교체도 없으면 아무것도 하지 않습니다. 끝은 `RHI.SwapPending` 이 0 이 되는 것으로 봅니다. */
             static bool runSwapBackend( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                RHIBackendSwitchSubsystem* pSwitcher = engine::findSubsystem<RHIBackendSwitchSubsystem>();
+                RHIBackendSwitchSubsystem* pSwitcher = engine::EngineScopeUtil::findSubsystem<RHIBackendSwitchSubsystem>();
                 RHIBackend                 committed{};
                 if ( pSwitcher == nullptr || pSwitcher->tryGetCommittedBackend( committed ) == false )
                 {
@@ -138,7 +138,7 @@ namespace sw
              */
             static DevCommandResult runRemoveDevice( const vector<string>& arguments )
             {
-                RHIBackendSwitchSubsystem* pSwitcher = engine::findSubsystem<RHIBackendSwitchSubsystem>();
+                RHIBackendSwitchSubsystem* pSwitcher = engine::EngineScopeUtil::findSubsystem<RHIBackendSwitchSubsystem>();
                 if ( arguments.size() == 1 )
                 {
                     int32       waitMilliseconds = 0;
@@ -156,7 +156,7 @@ namespace sw
 
             [[nodiscard]] static bool readCommittedBackend( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
             {
-                const RHIBackendSwitchSubsystem* pSwitcher = engine::findSubsystem<RHIBackendSwitchSubsystem>();
+                const RHIBackendSwitchSubsystem* pSwitcher = engine::EngineScopeUtil::findSubsystem<RHIBackendSwitchSubsystem>();
                 RHIBackend                       backend{};
                 if ( pSwitcher == nullptr || pSwitcher->tryGetCommittedBackend( backend ) == false )
                     return false;
@@ -166,7 +166,7 @@ namespace sw
 
             [[nodiscard]] static bool readSwapPending( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const RHIBackendSwitchSubsystem* pSwitcher = engine::findSubsystem<RHIBackendSwitchSubsystem>();
+                const RHIBackendSwitchSubsystem* pSwitcher = engine::EngineScopeUtil::findSubsystem<RHIBackendSwitchSubsystem>();
                 if ( pSwitcher == nullptr )
                     return false;
                 outValue = pSwitcher->isSwapPending() ? 1.0 : 0.0;
@@ -177,7 +177,7 @@ namespace sw
             template <auto kGetter>
             [[nodiscard]] static bool readRendererCounter( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const IEngineRenderer* pEngineRenderer = engine::findSubsystem<IEngineRenderer>();
+                const IEngineRenderer* pEngineRenderer = engine::EngineScopeUtil::findSubsystem<IEngineRenderer>();
                 if ( pEngineRenderer == nullptr )
                     return false;
                 outValue = static_cast<float64>( ( pEngineRenderer->*kGetter )().get() );

@@ -61,7 +61,7 @@ namespace sw::editor
                     const ImGuiViewport* pViewport = ImGui::GetMainViewport();
                     if ( context.expect( pViewport != nullptr, "no main viewport" ) == false )
                         return test::TestStep::Done;
-                    EditorPanelCollectionSubsystem& panelManager = editor::getSubsystem<EditorPanelCollectionSubsystem>();
+                    EditorPanelCollectionSubsystem& panelManager = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>();
                     const uint32                  stepIndex    = context.getStepIndex();
 
                     if ( stepIndex == 0 )

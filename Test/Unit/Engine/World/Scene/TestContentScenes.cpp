@@ -15,7 +15,7 @@ using namespace sw;
 // 엔진과 활성 게임의 씬 파일(하위 폴더 포함)이 모두 지금 형식으로 읽힌다 — 시나리오가 여는 씬은 시나리오를 돌려야 깨진 줄 알았다(옛 <WorldSettings> 가 남은 씬 다섯).
 SW_TEST_CASE( ContentScenesTest, EngineAndActiveGameScenesLoad )
 {
-    const AbsolutePath& contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+    const AbsolutePath& contentRoot = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath();
     vector<string>      domains = AssetPaths::collectProjectDomains( contentRoot );
     domains.push_back( "engine" );
     vector<AbsolutePath> folders;

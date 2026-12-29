@@ -246,7 +246,7 @@ namespace sw
         // 후보마다 독립이다(위치는 (시드, 번호) 해시, 판정은 읽기 전용 표면 · 제외 영역) - 구간으로 나눠 워커에 돌린다. 풀 레이어(후보 약 6 만)가 Debug 에서 0.2 초였다.
         // 결과 칸은 `parallelFor` 가 후보마다 건넨다(워커가 목록에 쓰기 접근을 하지 않는다 - 경합 감지기는 다른 칸이어도 쓰기로 본다).
         const Internal::SampleJob job{ &rule, &region, pSurface, &exclusions, nullptr };
-        engine::parallelFor( span<PlacementCandidate>( outCandidates ), ParallelSchedule::byCost(), job );
+        EngineThreadAccess::parallelFor( span<PlacementCandidate>( outCandidates ), ParallelSchedule::byCost(), job );
     }
 
     bool PlacementScatter::resampleCandidates( const PlacementRule& rule, const AABB2D& region, const IPlacementSurface* pSurface,
@@ -259,7 +259,7 @@ namespace sw
         if ( inoutCandidates.size() != candidateCount )
             return false;
         const Internal::SampleJob job{ &rule, &region, pSurface, &exclusions, &dirtyArea };
-        engine::parallelFor( span<PlacementCandidate>( inoutCandidates ), ParallelSchedule::byCost(), job );
+        EngineThreadAccess::parallelFor( span<PlacementCandidate>( inoutCandidates ), ParallelSchedule::byCost(), job );
         return true;
     }
 

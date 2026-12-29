@@ -1,7 +1,7 @@
 /**
  * @file EditorScratchDomain.h
  * @brief 에디터 테스트가 케이스 폴더를 콘텐츠 도메인으로 붙이는 픽스처입니다.
- * @details 엔진 쪽 픽스처(`ScopedScratchDomain`)는 `EngineSubsystems.h` 를 봐 에디터가 include 하지 못한다 — 에디터 창구(`editor::getSubsystem`)를 쓴다.
+ * @details 엔진 쪽 픽스처(`ScopedScratchDomain`)는 `EngineSubsystems.h` 를 봐 에디터가 include 하지 못한다 — 에디터 창구(`editor::EditorSubsystem::getSubsystem`)를 쓴다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -27,13 +27,13 @@ namespace sw::test
             : _folder{ makeScratchPath( kDomain ) }
             , _bMounted{ SW_FALSE }
         {
-            _bMounted = FileUtil::ensureFolderExists( _folder ).has_value() && editor::getSubsystem<AssetPaths>().mountDiskDomain( kDomain, _folder );
+            _bMounted = FileUtil::ensureFolderExists( _folder ).has_value() && editor::EditorSubsystem::getSubsystem<AssetPaths>().mountDiskDomain( kDomain, _folder );
             SW_EXPECT_TRUE( _bMounted );
         }
         ~EditorScratchDomain()
         {
             if ( _bMounted )
-                (void)editor::getSubsystem<AssetPaths>().unmountDiskDomain( kDomain );
+                (void)editor::EditorSubsystem::getSubsystem<AssetPaths>().unmountDiskDomain( kDomain );
         }
         EditorScratchDomain( const EditorScratchDomain& )            = delete;
         EditorScratchDomain& operator=( const EditorScratchDomain& ) = delete;

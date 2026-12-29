@@ -24,7 +24,7 @@ namespace sw::editor
         {
             outState._cornerNames.push_back( DebugHUDSubsystem::getCornerName( static_cast<UICorner>( corner ) ) );
         }
-        const DebugHUDRegistrySubsystem* pRegistry = editor::findSubsystem<DebugHUDRegistrySubsystem>();
+        const DebugHUDRegistrySubsystem* pRegistry = editor::EditorSubsystem::findSubsystem<DebugHUDRegistrySubsystem>();
         if ( pRegistry == nullptr )
             return;
         for ( const DebugHUDSectionRegistration* pSection : pRegistry->getSections() )
@@ -37,41 +37,41 @@ namespace sw::editor
 
     void EditorDebugHUDControlsViewModel::gatherToggle( EditorDebugHUDControlsState& outState )
     {
-        const DebugHUDSubsystem* pHUD = editor::findSubsystem<DebugHUDSubsystem>();
+        const DebugHUDSubsystem* pHUD = editor::EditorSubsystem::findSubsystem<DebugHUDSubsystem>();
         outState._bAvailable          = pHUD != nullptr;
         outState._bShown              = pHUD != nullptr && pHUD->isShown();
     }
 
     void EditorDebugHUDControlsViewModel::setShown( bool bShown )
     {
-        DebugHUDSubsystem* pHUD = editor::findSubsystem<DebugHUDSubsystem>();
+        DebugHUDSubsystem* pHUD = editor::EditorSubsystem::findSubsystem<DebugHUDSubsystem>();
         if ( pHUD != nullptr )
             pHUD->setShown( bShown );
     }
 
     bool EditorDebugHUDControlsViewModel::setSectionShown( const utf8* pName, bool bShown )
     {
-        DebugHUDSubsystem* pHUD = editor::findSubsystem<DebugHUDSubsystem>();
+        DebugHUDSubsystem* pHUD = editor::EditorSubsystem::findSubsystem<DebugHUDSubsystem>();
         return pHUD != nullptr && pHUD->setSectionShown( pName, bShown );
     }
 
     void EditorDebugHUDControlsViewModel::setCorner( int32 corner )
     {
-        DebugHUDSubsystem* pHUD = editor::findSubsystem<DebugHUDSubsystem>();
+        DebugHUDSubsystem* pHUD = editor::EditorSubsystem::findSubsystem<DebugHUDSubsystem>();
         if ( pHUD != nullptr )
             pHUD->setCorner( static_cast<UICorner>( corner ) ); // 범위 밖 값은 `getCornerName` 이 모서리 표 안으로 접는다
     }
 
     void EditorDebugHUDControlsViewModel::setOpacity( float32 opacity )
     {
-        DebugHUDSubsystem* pHUD = editor::findSubsystem<DebugHUDSubsystem>();
+        DebugHUDSubsystem* pHUD = editor::EditorSubsystem::findSubsystem<DebugHUDSubsystem>();
         if ( pHUD != nullptr )
             pHUD->setOpacity( opacity );
     }
 
     bool EditorDebugHUDControlsViewModel::openWindow()
     {
-        DebugHUDSubsystem* pHUD = editor::findSubsystem<DebugHUDSubsystem>();
+        DebugHUDSubsystem* pHUD = editor::EditorSubsystem::findSubsystem<DebugHUDSubsystem>();
         return pHUD != nullptr && pHUD->openWindow();
     }
 } // namespace sw::editor

@@ -304,7 +304,7 @@ namespace sw::editor
         if ( _bPresetTableAttempted == SW_FALSE )
         {
             _bPresetTableAttempted = SW_TRUE;
-            _bPresetTableFailed    = _presetTable.loadFromAsset( AssetID{ editor::getSubsystem<const EngineDefaultAssets>()._netEmulationPresets.get() } ) ? SW_FALSE : SW_TRUE;
+            _bPresetTableFailed    = _presetTable.loadFromAsset( AssetID{ editor::EditorSubsystem::getSubsystem<const EngineDefaultAssets>()._netEmulationPresets.get() } ) ? SW_FALSE : SW_TRUE;
         }
         outState._bPresetTableFailed = _bPresetTableFailed;
         outState._presetLabels.resize( _presetTable._presets.size() );

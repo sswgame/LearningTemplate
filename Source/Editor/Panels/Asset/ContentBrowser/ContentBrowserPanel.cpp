@@ -164,7 +164,7 @@ namespace sw::editor
              */
             static AutomationReadiness getReferenceIndexReadiness()
             {
-                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                const EditorPanelCollectionSubsystem* const pPanels = EditorSubsystem::findInEditorScope<EditorPanelCollectionSubsystem>();
                 const ContentBrowserPanel* const            pPanel  = pPanels != nullptr ? pPanels->findPanel<ContentBrowserPanel>() : nullptr;
                 if ( pPanel == nullptr )
                     return AutomationReadiness::notApplicable();
@@ -189,7 +189,7 @@ namespace sw::editor
             /** @brief 선택 밖 항목에서 메뉴를 열면 그 항목만 고릅니다(R2). */
             static void selectOnlyAsset( uint64 assetID )
             {
-                const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+                const EditorPanelCollectionSubsystem* const pPanels = EditorSubsystem::findInEditorScope<EditorPanelCollectionSubsystem>();
                 ContentBrowserPanel* const                  pPanel  = pPanels != nullptr ? pPanels->findPanel<ContentBrowserPanel>() : nullptr;
                 const AbsolutePath                          path    = ContentBrowserViewModel::findPayloadAssetFile( assetID );
                 if ( pPanel != nullptr && path.empty() == false )

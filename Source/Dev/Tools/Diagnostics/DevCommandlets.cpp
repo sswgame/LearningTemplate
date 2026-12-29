@@ -48,7 +48,7 @@ namespace sw
              */
             static bool runScenarioPerBackendTask( CommandletContext& context )
             {
-                IAutomationRuntime* const pAutomation = engine::findSubsystem<IAutomationRuntime>();
+                IAutomationRuntime* const pAutomation = engine::EngineScopeUtil::findSubsystem<IAutomationRuntime>();
                 if ( pAutomation == nullptr )
                 {
                     SW_LOG_ERROR_ID( "Headless.ScenarioBackendsNeedsBuild", "-scenario-backends needs a development build (Debug or Release) - Shipping has no automation runner" );
@@ -67,7 +67,7 @@ namespace sw
             {
                 AbsolutePath reflectionDocsDir;
                 context._commandLine.overrideIfGiven( DevToolsArguments::kWriteReflectionDocs, reflectionDocsDir );
-                return ReflectionDocWriter::writeMarkdown( engine::getSubsystem<TypeRegistry>(), reflectionDocsDir ) != 0;
+                return ReflectionDocWriter::writeMarkdown( engine::EngineScopeUtil::getSubsystem<TypeRegistry>(), reflectionDocsDir ) != 0;
             }
 
             static bool isBakeRetargetRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( DevToolsArguments::kBakeRetarget ); }

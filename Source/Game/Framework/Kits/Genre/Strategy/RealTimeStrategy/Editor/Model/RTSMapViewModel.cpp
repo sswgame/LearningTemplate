@@ -218,7 +218,7 @@ namespace sw::editor
     void RTSMapViewModel::watchTileMapFolder()
     {
         _tileMapWatch.reset();
-        IDirectoryWatcher* pFolderWatch = findSubsystem<IDirectoryWatcher>(); // 개발 도구가 건다. 없으면 Reload 단추로 읽는다
+        IDirectoryWatcher* pFolderWatch = EditorSubsystem::findSubsystem<IDirectoryWatcher>(); // 개발 도구가 건다. 없으면 Reload 단추로 읽는다
         if ( pFolderWatch == nullptr )
             return;
         const IDirectoryWatcher::ChangedDelegate onChanged = SW_DELEGATE_METHOD( IDirectoryWatcher::ChangedDelegate, &RTSMapViewModel::onTileMapFolderChanged, this );

@@ -33,7 +33,7 @@ namespace sw
 
     AnimationSkinAllocation::AnimationSkinAllocation()
     {
-        AnimationSkinAllocationRegistrySubsystem& registry = engine::getSubsystem<AnimationSkinAllocationRegistrySubsystem>();
+        AnimationSkinAllocationRegistrySubsystem& registry = engine::EngineScopeUtil::getSubsystem<AnimationSkinAllocationRegistrySubsystem>();
         ScopedLock<SpinLock>                      lock{ registry._spinLock };
         _slot = registry._slotAllocator.reserve( registry._generations );
         if ( _slot == registry._generations.size() )
@@ -43,7 +43,7 @@ namespace sw
 
     AnimationSkinAllocation::~AnimationSkinAllocation()
     {
-        AnimationSkinAllocationRegistrySubsystem& registry = engine::getSubsystem<AnimationSkinAllocationRegistrySubsystem>();
+        AnimationSkinAllocationRegistrySubsystem& registry = engine::EngineScopeUtil::getSubsystem<AnimationSkinAllocationRegistrySubsystem>();
         ScopedLock<SpinLock>                      lock{ registry._spinLock };
         ++registry._generations[_slot];        // 다음 주인은 새 세대다
         registry._slotAllocator.push( _slot ); // 이중 반납은 소멸자가 한 번뿐이라 없다

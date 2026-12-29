@@ -63,10 +63,10 @@ namespace sw
             [[nodiscard]] static bool cookScenes( const AbsolutePath& cookedDir, const CookCache& cookStore, const uint64 reflectionDigest, const AnimationCrowdSettings& crowdSettings,
                                                   bool bCrowdSettingsLoaded, const ShippedRenderFeatureCheck& featureCheck )
             {
-                const AbsolutePath contentRoot      = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+                const AbsolutePath contentRoot      = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath();
                 uint32             sceneFailedCount = 0;
                 // 쿠킹용 씬도 런타임 씬과 같은 엔진 서비스 묶음(씬 매니저의 것 — 의존 칸에 있다)으로 짓는다.
-                const SceneEngineSubsystems& sceneServices = engine::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems();
+                const SceneEngineSubsystems& sceneServices = engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems();
                 // 쿠커별 시간(`Headless.CookStageTimes`) — 씬 쿠킹 병렬화가 빌드 시간을 줄일 수 있는지의 근거다.
                 Stopwatch    stageStopwatch;
                 const uint32 sceneCount        = SceneCooker::cookAllScenes( sceneServices, contentRoot, cookedDir, cookStore, reflectionDigest, featureCheck, sceneFailedCount );
@@ -111,7 +111,7 @@ namespace sw
             /** @brief 팩에 담을 셰이더 바이너리의 백엔드입니다 — 명령줄 백엔드(`-dx12` …), 없으면 엔진 설정의 `_defaultRHI` 입니다. */
             static RHIBackend resolveShaderTarget( const CommandLine& commandLine )
             {
-                RHIBackend backend = engine::getSubsystem<EngineConfig>()._window._defaultRHI;
+                RHIBackend backend = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._window._defaultRHI;
                 RHIBackend commandLineBackend{};
                 if ( RHI::tryGetCommandLineBackend( commandLine, commandLineBackend ) )
                     backend = commandLineBackend;
@@ -170,8 +170,8 @@ namespace sw
             {
                 PackCookParams params;
                 params._projectRoot      = ProcessRoots::get()._project; // 참조 칸 표(`Config/Dev/AssetReferenceFields*.json`) — 쓰는 것만 담는 고르기가 읽는다
-                params._contentRoot      = engine::getSubsystem<AssetPaths>().getRootFolderPath();
-                params._searchPriorities = engine::getSubsystem<AssetPaths>().getSearchPriority();
+                params._contentRoot      = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath();
+                params._searchPriorities = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getSearchPriority();
                 params._cookedDir        = cookedDir;
                 commandLine.overrideIfGiven( DevToolsArguments::kPackDir, params._packOutputDir ); // 비면 cookAllPacks 가 오류로 멈춘다
                 commandLine.overrideIfGiven( DevToolsArguments::kCookDLC, params._onlyDLC );
@@ -181,10 +181,10 @@ namespace sw
                 // 실행기가 없는 구성(Shipping · 전용 서버)은 실행기가 스스로 등록하지 않는다 — 그 구성이 굽는 팩에는 시나리오를 담지 않는다.
                 // 배포 대상의 팩(`-pack-for-shipping`)도 담지 않는다 — 교차 빌드(Android · 웹)는 호스트 개발 App(실행기가 있다)이 굽는다.
                 const bool bShippingPack   = commandLine.isArgumentProvided( DevToolsArguments::kPackForShipping );
-                const bool bHasAutomation  = engine::findSubsystem<IAutomationRuntime>() != nullptr;
+                const bool bHasAutomation  = engine::EngineScopeUtil::findSubsystem<IAutomationRuntime>() != nullptr;
                 params._bIncludeAutomation = bHasAutomation && bShippingPack == false;
                 // 청크 목록의 팩 SHA-256 은 GameFramework 가 공개한 제공자로 센다. 없으면 미루는 청크를 쓰는 쿠킹이 목록 단계에서 멈춘다(`PackCooker.ChunkDigestProviderMissing`).
-                params._pDigestProvider = engine::findSubsystem<INetSecurityProvider>();
+                params._pDigestProvider = engine::EngineScopeUtil::findSubsystem<INetSecurityProvider>();
                 return params;
             }
 
@@ -255,7 +255,7 @@ namespace sw
                 commandLine.overrideIfGiven( DevToolsArguments::kPatchSignKey, signKeyPath );
                 if ( signKeyPath.empty() )
                     return true;
-                INetSecurityProvider* const pProvider = engine::findSubsystem<INetSecurityProvider>();
+                INetSecurityProvider* const pProvider = engine::EngineScopeUtil::findSubsystem<INetSecurityProvider>();
                 if ( pProvider == nullptr )
                 {
                     SW_LOG_ERROR_ID( "Headless.PatchSignKeyGiven", "-patch-sign-key was given but no INetSecurityProvider is published (GameFramework is not loaded) - nothing is signed or written" );
@@ -380,11 +380,11 @@ namespace sw
                 // 교차 쿠킹(호스트 App 이 Android · 웹 팩을 굽는다)은 대상 플랫폼의 조건을 푼다 — 주지 않으면 이 기계의 플랫폼이다(`Engine` 기동). 쿠킹 입력을 읽기 전에 둔다.
                 string cookPlatform;
                 commandLine.overrideIfGiven( DevToolsArguments::kCookPlatform, cookPlatform );
-                if ( cookPlatform.empty() == false && engine::getSubsystem<AssetTags>().setAxisValue( AssetTags::kPlatformAxis, cookPlatform ) == false )
+                if ( cookPlatform.empty() == false && engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( AssetTags::kPlatformAxis, cookPlatform ) == false )
                     return false; // 모르는 플랫폼 — 이유는 setAxisValue 가 남겼다
                 SW_LOG_INFO_ID( "Headless.StartingHeadlessCook", "Starting Headless (Cook%#) -> '%#'...", bCookAll ? "All" : ( bCookPacks ? "Packs" : "Scenes" ), cookedDir.str() );
                 AnimationCrowdSettings crowdSettings{};
-                const bool             bCrowdSettingsLoaded = crowdSettings.loadFromAsset( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._animationCrowdSettings.get() } );
+                const bool             bCrowdSettingsLoaded = crowdSettings.loadFromAsset( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._animationCrowdSettings.get() } );
                 expected<CookCache>    localCookCache       = CookCache::makeLocal();
                 if ( localCookCache.has_value() == false )
                 {
@@ -394,10 +394,10 @@ namespace sw
                 const CookCache& cookStore = *localCookCache;
                 // 앞 쿠킹이 남긴 내용 해시를 싣는다 — 도장이 같은 입력은 읽지 않는다. 캐시라 못 읽어도 빈 채로 계속한다(다음 저장이 새로 쓴다).
                 const ScopedLocalContentHashCache hashCacheScope{ LocalContentHashCacheUse::LoadAndSave };
-                const ContentHashCacheSubsystem&  hashCache         = engine::getSubsystem<ContentHashCacheSubsystem>();
+                const ContentHashCacheSubsystem&  hashCache         = engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>();
                 const uint64                      hashedBytesBefore = hashCache.getHashedByteCount();
                 // 입력 맵 묶음은 게임 시작의 검사와 같은 길로 먼저 본다 — 겹친 묶음은 배포본이 뜨지 않으므로 구울 까닭이 없다. 쿠킹 세션 밖이다(출력의 입력이 아니다).
-                if ( InputMapSourceList::validatePack( engine::getSubsystem<GameConfig>()._packRoot.get() ) == false )
+                if ( InputMapSourceList::validatePack( engine::EngineScopeUtil::getSubsystem<GameConfig>()._packRoot.get() ) == false )
                 {
                     SW_LOG_ERROR_ID( "Headless.InputMapSourceListRejected", "Cooking stopped: the input map bundle of the active game pack was rejected (listed above)" );
                     return false;
@@ -428,21 +428,21 @@ namespace sw
                 if ( bCooksPacks )
                 {
                     PackStorageSettings storageSettings;
-                    if ( storageSettings.loadFromAsset( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._packStorage.get() } ) == false )
+                    if ( storageSettings.loadFromAsset( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._packStorage.get() } ) == false )
                         return false;
                     packParams._storedExtensions = std::move( storageSettings._storedExtensions );
                 }
                 // 리플렉션 지문은 세션 밖에서 한 번 구한다.
                 const bool   bCooksScenes     = bCookScenes || bCookAll;
-                const uint64 reflectionDigest = bCooksScenes ? CookReflectionDigest::compute( engine::getSubsystem<TypeRegistry>() ) : 0;
+                const uint64 reflectionDigest = bCooksScenes ? CookReflectionDigest::compute( engine::EngineScopeUtil::getSubsystem<TypeRegistry>() ) : 0;
                 // 렌더 기능 대조의 자리 · 범위도 세션 밖에서 한 번 — 설정 층 · 파이프라인을 읽는다. 데이터 파일 출처(카메라 프리셋 렌즈 …)는 구울 출력이 없어 여기서 바로 대조한다.
                 ShippedRenderFeatureCheck featureCheck;
                 const bool                bFeatureCheckFailed = bCooksScenes && ( featureCheck.collectShipped( bCooksPacks ? &reachedAssetSet : nullptr ) == false ||
-                                                                                  featureCheck.validateDataSources( engine::getSubsystem<AssetPaths>().getRootFolderPath() ) == false );
+                                                                                  featureCheck.validateDataSources( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath() ) == false );
                 if ( bFeatureCheckFailed )
                     return false;
                 // 세션 안에서는 작업(`CookJob`) 밖의 에셋 읽기가 실패한다 — 쿠커가 읽은 것이 모두 그 출력의 입력으로 기록된다.
-                const CookSession cookSession{ engine::getSubsystem<AssetPaths>(), cookedDir };
+                const CookSession cookSession{ engine::EngineScopeUtil::getSubsystem<AssetPaths>(), cookedDir };
                 if ( cookSession.isOpen() == false )
                     return false; // 까닭은 세션이 남겼다
                 bool bSucceeded = true;

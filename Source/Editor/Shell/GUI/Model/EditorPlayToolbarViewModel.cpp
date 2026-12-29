@@ -16,13 +16,13 @@ namespace sw::editor
 {
     void EditorPlayToolbarViewModel::updateNetPlay()
     {
-        editor::getSubsystem<EditorNetPlaySessionSubsystem>().update();
+        editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>().update();
     }
 
     const EditorPlayToolbarViewState& EditorPlayToolbarViewModel::gather()
     {
         EditorPlayToolbarViewState&    outState    = _viewState;
-        EditorNetPlaySessionSubsystem& netSession  = editor::getSubsystem<EditorNetPlaySessionSubsystem>();
+        EditorNetPlaySessionSubsystem& netSession  = editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>();
         const EditorPlayStateSnapshot  play        = EditorPlaySessionSubsystem::getUIState(); // UI 는 넘긴 상태만 읽는다
         const PlaySessionState         playState   = play._state;
         const bool                     bSimulating = play.isSimulating();
@@ -36,14 +36,14 @@ namespace sw::editor
         outState._bPlaying                         = playState == PlaySessionState::Playing && bSimulating == false ? SW_TRUE : SW_FALSE;
         outState._bSimulating                      = playState == PlaySessionState::Playing && bSimulating ? SW_TRUE : SW_FALSE;
         outState._bPaused                          = playState == PlaySessionState::Paused ? SW_TRUE : SW_FALSE;
-        outState._timeScale                        = editor::getSubsystem<GameTimeScaleSubsystem>().getSetting(); // 정지(0)가 아니라 정한 배율 — 정지 메뉴가 뜬 채 끌면 0 부터 적혀 재개해도 멈춘다
+        outState._timeScale                        = editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().getSetting(); // 정지(0)가 아니라 정한 배율 — 정지 메뉴가 뜬 채 끌면 0 부터 적혀 재개해도 멈춘다
         return outState;
     }
 
     void EditorPlayToolbarViewModel::requestSession( EditorPlaySessionMode session )
     {
         _uiState._pendingSession = session;
-        const bool bSceneDirty   = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved();
+        const bool bSceneDirty   = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved();
         if ( bSceneDirty && EditorPlaySessionSubsystem::getUIState().isStopped() )
             _uiState._bConfirmUnsavedPlay = SW_TRUE;
         else
@@ -85,22 +85,22 @@ namespace sw::editor
 
     void EditorPlayToolbarViewModel::setTimeScale( float32 timeScale )
     {
-        editor::getSubsystem<GameTimeScaleSubsystem>().set( timeScale );
+        editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().set( timeScale );
     }
 
     void EditorPlayToolbarViewModel::setNetPlayParams( const EditorNetPlayParams& playParams )
     {
-        editor::getSubsystem<EditorNetPlaySessionSubsystem>().getPlayParams() = playParams;
+        editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>().getPlayParams() = playParams;
     }
 
     void EditorPlayToolbarViewModel::startNetPlay()
     {
-        EditorNetPlaySessionSubsystem& session = editor::getSubsystem<EditorNetPlaySessionSubsystem>();
+        EditorNetPlaySessionSubsystem& session = editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>();
         (void)session.start( session.getPlayParams(), {} ); // 실패 이유는 세션이 로그에 남긴다
     }
 
     void EditorPlayToolbarViewModel::stopNetPlay()
     {
-        editor::getSubsystem<EditorNetPlaySessionSubsystem>().requestStop(); // 합친 트레이스는 Profiler 창의 프레임 단계가 Timeline 탭에 연다
+        editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>().requestStop(); // 합친 트레이스는 Profiler 창의 프레임 단계가 Timeline 탭에 연다
     }
 } // namespace sw::editor

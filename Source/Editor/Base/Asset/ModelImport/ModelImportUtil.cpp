@@ -29,7 +29,7 @@ namespace sw::editor
 {
     bool ModelImportUtil::isSourceModel( string_view path )
     {
-        return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( ModelImporter::kImportFolder, path );
+        return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( ModelImporter::kImportFolder, path );
     }
 
     void* ModelImportUtil::allocate( void* /*pUser*/, cgltf_size size )

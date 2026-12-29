@@ -44,7 +44,7 @@ namespace sw::editor
 
     bool PrefabEditorPanel::openWindow( string_view prefabPath )
     {
-        const PrefabEditorPanel* const pWindow = getInEditorScope<EditorPanelCollectionSubsystem>().findPanel<PrefabEditorPanel>();
+        const PrefabEditorPanel* const pWindow = EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().findPanel<PrefabEditorPanel>();
         return pWindow != nullptr && PrefabEditorViewModel::requestOpenWindow( prefabPath, kPanelID );
     }
 

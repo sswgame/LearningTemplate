@@ -729,7 +729,7 @@ namespace sw
         NetConnectCredentials    credentials;
         AccountClient::makeConnectCredentials( ticket, credentials );
         NetSessionParams params;
-        const bool       bReady = engine::getSubsystem<NetSessionSubsystem>().tryMakeTicketClientParams( settings._gameAddress, credentials, params );
+        const bool       bReady = engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().tryMakeTicketClientParams( settings._gameAddress, credentials, params );
         credentials.secureZero();
         if ( bReady == false )
         {

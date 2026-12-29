@@ -43,7 +43,7 @@ namespace sw::editor
                 const XMLNode root = doc.getRoot();
                 if ( root.isValid() == false )
                     return;
-                GlobalVariableManager& gvm = editor::getSubsystem<GlobalVariableManager>();
+                GlobalVariableManager& gvm = editor::EditorSubsystem::getSubsystem<GlobalVariableManager>();
                 for ( const XMLNode varNode : root.children( kVariableTag ) )
                 {
                     const auto [def, bRead]   = XMLFields::readPropertiesAndReport<GlobalVariablePresetEntryDef>( varNode, kRootName );
@@ -61,13 +61,13 @@ namespace sw::editor
         const AbsolutePath stateDir = EditorPaths::getEditorStateFolder();
         if ( stateDir.empty() )
             return {};
-        const string packName = editor::getSubsystem<const GameConfig>()._gameName;
+        const string packName = editor::EditorSubsystem::getSubsystem<const GameConfig>()._gameName;
         return stateDir.join( "GlobalVariablePresets" ).join( packName );
     }
 
     DiskPath EditorGlobalVariableCommands::getComponentPresetFolderPath()
     {
-        return EditorPaths::findContentFolder( PathUtil::joinPath( PathUtil::joinPath( editor::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kDefinitionsFolder ), constant::path::kPresetsFolder ) );
+        return EditorPaths::findContentFolder( PathUtil::joinPath( PathUtil::joinPath( editor::EditorSubsystem::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kDefinitionsFolder ), constant::path::kPresetsFolder ) );
     }
 
     vector<DiskPath> EditorGlobalVariableCommands::collectComponentPresetFolderPaths()
@@ -77,7 +77,7 @@ namespace sw::editor
 
     string EditorGlobalVariableCommands::makePresetText( string_view presetName )
     {
-        GlobalVariableManager& gvm = editor::getSubsystem<GlobalVariableManager>();
+        GlobalVariableManager& gvm = editor::EditorSubsystem::getSubsystem<GlobalVariableManager>();
 
         XMLDocument             doc;
         XMLNode                 root = doc.appendRoot( EditorGlobalVariableCommandsInternal::kRootName );
@@ -148,7 +148,7 @@ namespace sw::editor
 
     string EditorGlobalVariableCommands::captureValues( const vector<string>& names )
     {
-        GlobalVariableManager& gvm = editor::getSubsystem<GlobalVariableManager>();
+        GlobalVariableManager& gvm = editor::EditorSubsystem::getSubsystem<GlobalVariableManager>();
         XMLDocument            doc;
         XMLNode                root = doc.appendRoot( EditorGlobalVariableCommandsInternal::kRootName );
         for ( const string& name : names )

@@ -200,7 +200,7 @@ namespace sw
         /**
          * @brief 대기 줄의 앞 @p maxJobCount 개를 워커에 넘깁니다(주인 스레드). 남은 요청은 줄 앞에 남아 다음 넘기기가 잇는다(요청 순서). 앞서 넘긴 일이 수확되지 않았으면 먼저 수확합니다 — 비행 줄은 한 벌이다.
          * @details @p pTaskManager 가 nullptr 이면(테스트 · 도구 · 호스트 없는 시뮬레이션) 이 자리에서 모두 풉니다. 결과는 그래도 다음 `complete` 에서 칸에 든다(워커 유무와 같은 순서).
-         *          풀은 주인이 넘긴다 — 엔진과 게임 프레임워크가 서비스를 찾는 창구가 달라(`engine::` · `game::`) 이 공용 헤더는 어느 쪽도 고르지 않는다.
+         *          풀은 주인이 넘긴다 — 엔진과 게임 프레임워크가 서비스를 찾는 창구가 달라(`EngineScopeUtil` · `GameInstanceSubsystem`) 이 공용 헤더는 어느 쪽도 고르지 않는다.
          */
         void launch( string_view taskName, TaskSubsystem* pTaskManager, uint32 maxJobCount )
         {

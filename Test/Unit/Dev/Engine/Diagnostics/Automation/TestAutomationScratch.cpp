@@ -23,7 +23,7 @@ SW_TEST_FILE_BEGIN( TestAutomationScratch )
  */
 SW_TEST_CASE( AutomationScratchTest, ScratchDomainLivesUnderTheRunRoot )
 {
-    const sw::AssetPaths&            paths = sw::engine::getSubsystem<sw::AssetPaths>();
+    const sw::AssetPaths&            paths = sw::engine::EngineScopeUtil::getSubsystem<sw::AssetPaths>();
     const sw::optional<sw::DiskPath> file  = paths.toDiskPath( "scratch/assetmanage/probe.material" );
     SW_REQUIRE_TRUE( file.has_value() );
     SW_EXPECT_TRUE( sw::PathUtil::isPathUnderRoot( sw::ProcessRoots::get()._run.str(), file->str(), sw::RootInclusion::ExcludeRoot ) );
@@ -41,7 +41,7 @@ SW_TEST_CASE( AutomationScratchTest, ScratchDomainLivesUnderTheRunRoot )
  */
 SW_TEST_CASE( AutomationScratchTest, LeftoversUnderTheContentTreeAreNotScratchIDs )
 {
-    const sw::AssetPaths&  paths    = sw::engine::getSubsystem<sw::AssetPaths>();
+    const sw::AssetPaths&  paths    = sw::engine::EngineScopeUtil::getSubsystem<sw::AssetPaths>();
     const sw::AbsolutePath leftover = paths.getRootFolderPath().join( sw::AssetPaths::getDomainName( sw::AssetDomainRole::Scratch ) ).join( "assetmanage_p12/probe.material" );
     SW_EXPECT_TRUE( paths.toAssetID( leftover ).empty() );
 }

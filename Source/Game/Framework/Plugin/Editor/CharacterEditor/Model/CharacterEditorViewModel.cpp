@@ -134,7 +134,7 @@ namespace sw::editor
 
     void CharacterEditorViewModel::ensurePackData()
     {
-        const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
+        const string& packRoot = editor::EditorSubsystem::getSubsystem<const GameConfig>()._packRoot.get();
         if ( _packDataState != PackDataState::Unread && packRoot == _packRoot )
             return;
         _packRoot = packRoot;
@@ -201,7 +201,7 @@ namespace sw::editor
     {
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
-        const optional<DiskPath> readPath = editor::getSubsystem<AssetPaths>().findLooseFile( path );
+        const optional<DiskPath> readPath = editor::EditorSubsystem::getSubsystem<AssetPaths>().findLooseFile( path );
         if ( readPath.has_value() == false )
             return ToolAssetLoadResult::Missing; // 새 소켓 파일 — 저장하면 만든다
         outStaged._baseline.emplace( *readPath );
@@ -226,7 +226,7 @@ namespace sw::editor
     bool CharacterEditorViewModel::reloadSocketFile( string_view openPath )
     {
         ensureTypeTable(); // 종류 표 없이 읽으면 모든 type 가 모르는 종류다
-        if ( openPath.empty() || editor::getSubsystem<AssetPaths>().findLooseFile( openPath ).has_value() == false )
+        if ( openPath.empty() || editor::EditorSubsystem::getSubsystem<AssetPaths>().findLooseFile( openPath ).has_value() == false )
         {
             _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdSocketFileMissing", TextArgumentList().addText( "path", openPath ) );
             return false; // 디스크에서 사라진 파일로 열린 표를 비우지 않는다
@@ -244,7 +244,7 @@ namespace sw::editor
         // 다시 읽은 횟수는 종류 하나가 나눠 쓴다 — 다른 소켓 파일의 다시 읽기와 우리 저장은 내용이 같아 걸리지 않는다.
         if ( _pReloadWatch->takeChanged() && openPath.empty() == false )
         {
-            const optional<DiskPath> socketPath = editor::getSubsystem<AssetPaths>().findLooseFile( openPath );
+            const optional<DiskPath> socketPath = editor::EditorSubsystem::getSubsystem<AssetPaths>().findLooseFile( openPath );
             if ( socketPath.has_value() && _writer.isChangedOnDisk( *socketPath ) )
                 _bExternalChange = SW_TRUE;
         }
@@ -269,7 +269,7 @@ namespace sw::editor
         }
         if ( string_view( inoutOpenedAsset ) == assetPath )
             return; // 이 id 는 이미 열었거나 열기에 실패했다 — 그리기마다 경로를 풀고 깨진 파일을 다시 읽지 않는다(실패는 `loadAppearanceData` 가 성공한 뒤에 다시 시도한다)
-        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
+        const optional<DiskPath> diskPath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( assetPath );
         if ( diskPath.has_value() == false )
         {
             inoutOpenedAsset = assetPath;
@@ -337,7 +337,7 @@ namespace sw::editor
         if ( _sockets.isUnsaved() )
         {
             const string_view        socketPath( _paths._socketPath.c_str() );
-            const optional<DiskPath> writePath = editor::getSubsystem<AssetPaths>().toDiskPath( socketPath );
+            const optional<DiskPath> writePath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( socketPath );
             // 경로 칸이 연 문서가 아니면 다른 이름 저장이다 — 그 자리 확인과 열린 경로 옮기기는 패널 기반이 한다(`EditorDocumentPanel::getSaveAssetPath`)
             if ( writePath.has_value() == false || _sockets.saveDocument( writer, *writePath ) == false )
             {
@@ -472,7 +472,7 @@ namespace sw::editor
 
     CharacterEditorStoreSubsystem* CharacterEditorViewModel::findLocalStore()
     {
-        CharacterEditorStoreSubsystem* const pStore = editor::findSubsystem<CharacterEditorStoreSubsystem>(); // 열지 못했으면 없다(오류 로그가 남았다)
+        CharacterEditorStoreSubsystem* const pStore = editor::EditorSubsystem::findSubsystem<CharacterEditorStoreSubsystem>(); // 열지 못했으면 없다(오류 로그가 남았다)
         if ( pStore == nullptr )
             _status = SW_LOCKEY( "EdPlugin", "CharEdLocalStoreClosed" );
         return pStore;
@@ -652,7 +652,7 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax256> presetFile;
         presetFile.appendFormat( "%#%#", presetID.c_str(), AppearanceDatabase::kPresetExtension );
         const string             assetID   = PathUtil::joinPath( string_view( _paths._exportFolder.c_str() ), presetFile.view() );
-        const optional<DiskPath> writePath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
+        const optional<DiskPath> writePath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( assetID );
         AssetWriter              writer{ AssetWriteBaseline::None }; // 내보내기는 연 문서가 아니다 — 읽기 전용만 본다
         const bool               bWritten = writePath.has_value() && writer.save( *writePath, [&doc]( const AbsolutePath& writable )
         { return doc.saveCompleteToFile( writable ); } ) == AssetWriteResult::Written;
@@ -668,7 +668,7 @@ namespace sw::editor
             _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdExportedPresetErrors", TextArgumentList().addText( "issues", _database.getLoadIssues().joinMessages() ) );
             return false;
         }
-        AppearanceDatabase* pGameData = game::findSubsystem<AppearanceDatabase>();
+        AppearanceDatabase* pGameData = GameInstanceSubsystem::findSubsystem<AppearanceDatabase>();
         if ( pGameData == nullptr )
         {
             SW_LOG_WARNING_ID( "CharacterEditorViewModel.ExportedAppearancePresetGame", "Exported appearance preset '%#' - this game has no AppearanceDatabase service, so scenes use it after the game loads it", presetID.c_str() );

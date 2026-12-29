@@ -71,7 +71,7 @@ namespace sw
 
     bool RadialWheelComponent::openQuickWheel()
     {
-        UISubsystem*                    pUI        = game::findSubsystem<UISubsystem>();
+        UISubsystem*                    pUI        = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         const QuickSlotComponent* const pQuickSlot = getOwner().getComponent<QuickSlotComponent>();
         const bool                      bCanOpen   = pUI != nullptr && pQuickSlot != nullptr;
         if ( bCanOpen == false || _screen.find() != nullptr )

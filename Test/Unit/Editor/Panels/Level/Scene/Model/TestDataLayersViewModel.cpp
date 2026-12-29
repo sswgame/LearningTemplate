@@ -44,8 +44,8 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._pTags = "
 
     sw::Scene* const pScene = sw::editor::EditorSceneUtil::getActiveScene();
     SW_REQUIRE_NOT_NULL( pScene );
-    SW_REQUIRE_NOT_NULL( sw::editor::findEditorScope() ); // 헤드리스 에디터의 서비스 범위 안에서 돈다
-    sw::editor::EditorWorkspaceSubsystem& workspace = sw::editor::getSubsystem<sw::editor::EditorWorkspaceSubsystem>();
+    SW_REQUIRE_NOT_NULL( sw::editor::EditorSubsystem::findEditorScope() ); // 헤드리스 에디터의 서비스 범위 안에서 돈다
+    sw::editor::EditorWorkspaceSubsystem& workspace = sw::editor::EditorSubsystem::getSubsystem<sw::editor::EditorWorkspaceSubsystem>();
     const bool                            bWasDirty = workspace.isSceneUnsaved();
     const sw::SceneSettings               original  = pScene->getSceneSettings();
     sw::SceneSettings                     withProbe = original;

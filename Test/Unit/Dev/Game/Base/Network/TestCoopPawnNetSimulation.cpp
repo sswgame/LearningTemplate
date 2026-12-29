@@ -194,7 +194,7 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, SeatInputDrivesItsOwnPawnAndBodiesReach
     CoopPawnNetSimulationGame game;
     game._prefabID = test::ScopedScratchDomain::makeID( "coop_pawn.prefab.xml" ).str();
     NetSimulationHarness   harness;
-    SceneSubsystem& sceneManager = game::getSubsystem<SceneSubsystem>();
+    SceneSubsystem& sceneManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     const expected<int32> first = harness.addClient( NetSimulationLinkConditions{} );
     SW_REQUIRE_TRUE( first.has_value() );
@@ -253,7 +253,7 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, ServerPickupRemovalReachesClients, ._ti
     CoopPawnNetSimulationGame game;
     game._prefabID = test::ScopedScratchDomain::makeID( "coop_pawn.prefab.xml" ).str();
     NetSimulationHarness   harness;
-    SceneSubsystem& sceneManager = game::getSubsystem<SceneSubsystem>();
+    SceneSubsystem& sceneManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     const expected<int32> first = harness.addClient( NetSimulationLinkConditions{} );
     SW_REQUIRE_TRUE( first.has_value() );
@@ -292,7 +292,7 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, RewoundServerPickupReturnsToClients, ._
     game._prefabID = test::ScopedScratchDomain::makeID( "coop_pawn.prefab.xml" ).str();
     ItemCatalog          items; // 서버 월드의 가방이 읽는다
     NetSimulationHarness harness;
-    SW_REQUIRE_TRUE( harness.initialize( game::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
+    SW_REQUIRE_TRUE( harness.initialize( GameInstanceSubsystem::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     const expected<int32> added = harness.addClient( NetSimulationLinkConditions{} );
     SW_REQUIRE_TRUE( added.has_value() );
     int32 clientIndex = *added;
@@ -334,7 +334,7 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, RewoundDroppedPickupStandsAgainOnClient
     game._prefabID = test::ScopedScratchDomain::makeID( "coop_pawn.prefab.xml" ).str();
     ItemCatalog          items; // 서버 월드의 가방이 읽는다
     NetSimulationHarness harness;
-    SW_REQUIRE_TRUE( harness.initialize( game::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
+    SW_REQUIRE_TRUE( harness.initialize( GameInstanceSubsystem::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     InventoryComponent* const pBag = CoopPawnNetSimulationGame::initializeBag( harness.getServer(), items );
     SW_REQUIRE_NOT_NULL( pBag );
     const InventorySlot gem      = CoopPawnNetSimulationGame::makeGem();
@@ -376,7 +376,7 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, GonePickupTurnedOnLaterStaysHidden, ._t
     CoopPawnNetSimulationGame game;
     game._prefabID = test::ScopedScratchDomain::makeID( "coop_pawn.prefab.xml" ).str();
     NetSimulationHarness harness;
-    SW_REQUIRE_TRUE( harness.initialize( game::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
+    SW_REQUIRE_TRUE( harness.initialize( GameInstanceSubsystem::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     const expected<int32> added = harness.addClient( NetSimulationLinkConditions{} );
     SW_REQUIRE_TRUE( added.has_value() );
     int32 clientIndex = *added;
@@ -416,7 +416,7 @@ SW_TEST_CASE( CoopPawnNetSimulationTest, DroppedPickupReachesClientsAndLeavesWit
     CoopPawnNetSimulationGame game;
     game._prefabID = test::ScopedScratchDomain::makeID( "coop_pawn.prefab.xml" ).str();
     NetSimulationHarness harness;
-    SW_REQUIRE_TRUE( harness.initialize( game::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
+    SW_REQUIRE_TRUE( harness.initialize( GameInstanceSubsystem::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     GameObjectManager& serverManager = harness.getServer().getObjectManager();
 
     int32 clientIndex = 0;

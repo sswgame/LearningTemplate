@@ -43,7 +43,7 @@ namespace
     /** @brief 엔진 노드 종류가 등록된 표입니다. */
     const RigNodeRegistrySubsystem& getRigNodeRegistry()
     {
-        return engine::getSubsystem<RigNodeRegistrySubsystem>();
+        return engine::EngineScopeUtil::getSubsystem<RigNodeRegistrySubsystem>();
     }
 
     /** @brief 새 노드 틀의 값입니다 — 사슬 스켈레톤의 끝 본(`bone4`)을 고르고 조상을 차례로, 대상은 `Grip`. */

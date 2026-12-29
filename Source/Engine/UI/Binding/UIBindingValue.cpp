@@ -284,10 +284,10 @@ namespace sw
             }
             outPath._properties.push_back( PropertyHandle::of( *pType, *pProperty ) );
             if ( bIsLast == false )
-                pType = pProperty->resolveValueTypes( engine::getSubsystem<TypeRegistry>() )._pType;
+                pType = pProperty->resolveValueTypes( engine::EngineScopeUtil::getSubsystem<TypeRegistry>() )._pType;
         }
         const PropertyInfo&       leaf         = outPath.getLeafProperty();
-        const ReflectBuiltinIndex builtinIndex = leaf.resolveValueTypes( engine::getSubsystem<TypeRegistry>() )._builtinIndex;
+        const ReflectBuiltinIndex builtinIndex = leaf.resolveValueTypes( engine::EngineScopeUtil::getSubsystem<TypeRegistry>() )._builtinIndex;
         if ( leaf._bIsContainer == SW_TRUE )
             outPath._type = ReflectBuiltinType::Other;
         else
@@ -319,7 +319,7 @@ namespace sw
         if ( leaf._bIsBitField == SW_TRUE )
             return UIBindingValue::makeBool( leaf.getValue<bool>( pOwner ) );
         const void*               pValue       = leaf.getRawPointer( pOwner );
-        const ReflectBuiltinIndex builtinIndex = leaf.resolveValueTypes( engine::getSubsystem<TypeRegistry>() )._builtinIndex; // 숫자 · 글 갈래만 보고, 그 갈래는 내장 타입에서만 나온다
+        const ReflectBuiltinIndex builtinIndex = leaf.resolveValueTypes( engine::EngineScopeUtil::getSubsystem<TypeRegistry>() )._builtinIndex; // 숫자 · 글 갈래만 보고, 그 갈래는 내장 타입에서만 나온다
         return UIBindingValueInternal::getTypeOps( path._type ).pRead( leaf, ObjectAddress{ pOwner }, ValueAddress{ pValue }, builtinIndex );
     }
 
@@ -340,7 +340,7 @@ namespace sw
             return true;
         }
         void*                     pValue       = leaf.getRawPointer( pOwner );
-        const ReflectBuiltinIndex builtinIndex = leaf.resolveValueTypes( engine::getSubsystem<TypeRegistry>() )._builtinIndex; // 숫자 · 글 갈래만 보고, 그 갈래는 내장 타입에서만 나온다
+        const ReflectBuiltinIndex builtinIndex = leaf.resolveValueTypes( engine::EngineScopeUtil::getSubsystem<TypeRegistry>() )._builtinIndex; // 숫자 · 글 갈래만 보고, 그 갈래는 내장 타입에서만 나온다
         return UIBindingValueInternal::getTypeOps( path._type ).pWrite( leaf, MutableObjectAddress{ pOwner }, MutableValueAddress{ pValue }, builtinIndex, value );
     }
 

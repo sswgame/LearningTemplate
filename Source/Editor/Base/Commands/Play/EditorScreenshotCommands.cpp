@@ -18,7 +18,7 @@ namespace sw::editor
     {
         struct EditorScreenshotCommandsInternal
         {
-            static EditorScreenshotState& getState() { return editor::getSubsystem<EditorRenderViewSubsystem>().getScreenshotState(); }
+            static EditorScreenshotState& getState() { return editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getScreenshotState(); }
 
             static void request( string_view path, RHITextureHandle sourceTexture )
             {
@@ -38,12 +38,12 @@ namespace sw::editor
             {
                 if ( state != ScreenshotTicketState::Written )
                 {
-                    editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotFailed" ), NotificationType::Error } );
+                    editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotFailed" ), NotificationType::Error } );
                     return;
                 }
                 EditorNotificationDesc desc{ SW_LOCKEY( "EdCommon", "NotifyScreenshotSaved" ), path, NotificationType::Success };
                 desc._revealPath = path;
-                editor::getSubsystem<EditorNotificationSubsystem>().push( desc );
+                editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( desc );
             }
         };
     } // namespace
@@ -56,10 +56,10 @@ namespace sw::editor
     void EditorScreenshotCommands::captureSceneView()
     {
         // 씬 뷰 RT 는 에디터가 요청한 R8G8B8A8_UNORM 이다(`EditorRenderViewSubsystem::ensureViewTargetSize`). 단축키 · 버튼(UI)이 부르므로 UI 쪽 타깃 값을 읽는다.
-        const RHITextureHandle renderTarget = editor::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Scene )._renderTarget;
+        const RHITextureHandle renderTarget = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Scene )._renderTarget;
         if ( renderTarget == nullptr )
         {
-            editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotNoSceneView" ), NotificationType::Warning } );
+            editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotNoSceneView" ), NotificationType::Warning } );
             return;
         }
         EditorScreenshotCommandsInternal::request( RenderTargetImageFile::reserveScreenshotPath().str(), renderTarget );

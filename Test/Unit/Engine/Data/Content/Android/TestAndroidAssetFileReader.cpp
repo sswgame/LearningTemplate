@@ -19,7 +19,7 @@ using namespace sw;
 /** @brief [AndroidAssetFileReaderTest] APK 의 팩은 압축 없이 들어 있어 파일 기준 위치로 읽히고, 파일 끝을 넘는 구간과 없는 이름은 진다 */
 SW_TEST_CASE( AndroidAssetFileReaderTest, PacksInTheAPKAreListedAndReadByRange )
 {
-    const IContentFileSource& source      = engine::getSubsystem<AssetPaths>().getFileSource();
+    const IContentFileSource& source      = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getFileSource();
     const AbsolutePath&       packsFolder = ProcessRoots::get()._packs;
     vector<DiskPath>          packs;
     SW_REQUIRE_TRUE( source.collectFiles( packsFolder, packs ) );

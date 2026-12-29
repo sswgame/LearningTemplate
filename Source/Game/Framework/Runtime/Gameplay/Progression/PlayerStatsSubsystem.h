@@ -37,7 +37,7 @@ namespace sw
 
     /**
      * @class PlayerStatsSubsystem
-     * @brief 통계 · 업적 · 플랫폼의 소유자입니다. 게임 스레드에서 씁니다(`game::findSubsystem<PlayerStatsSubsystem>()`).
+     * @brief 통계 · 업적 · 플랫폼의 소유자입니다. 게임 스레드에서 씁니다(`GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>()`).
      */
     class SW_GAME_API PlayerStatsSubsystem final : public GameInstanceSubsystem
     {
@@ -92,7 +92,7 @@ namespace sw
             const string_view fileName = findProgressFileName( gameMode );
             if ( fileName.empty() )
                 return false;
-            PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+            PlayerStatsSubsystem* const pStats = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
             if ( pStats == nullptr || pStats->_pPlatform == nullptr )
                 reportProgressNotStored( fileName );
             else if ( pStats->readStateFile( fileName, inoutState ) == false )
@@ -103,7 +103,7 @@ namespace sw
         template <typename TState>
         static void saveProgress( const GameModeComponent& gameMode, const TState& state )
         {
-            PlayerStatsSubsystem* const pStats = game::findSubsystem<PlayerStatsSubsystem>();
+            PlayerStatsSubsystem* const pStats = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
             if ( pStats == nullptr || pStats->_pPlatform == nullptr )
                 return;
             const string_view fileName = findProgressFileName( gameMode );

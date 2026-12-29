@@ -139,7 +139,7 @@ SW_TEST_CASE( NetSecurityTest, ClientRefusesATrustAssetFromAModPack )
     const AbsolutePath    modPack       = files._folder.join( "mod.pack" );
     SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( modPack, {}, { { string( kTrustAssetID ), certificatePEM } } ) );
 
-    PackManager& packs = game::getSubsystem<AssetManager>().getPackManager();
+    PackManager& packs = GameInstanceSubsystem::getSubsystem<AssetManager>().getPackManager();
     SW_REQUIRE_TRUE( packs.mountPatchPack( modPack, packs.getTopPriority() + 1000, {} ) );
     const ScopeExit unmountPack{ [&packs, &modPack]() { (void)packs.unmountPack( modPack ); } };
 

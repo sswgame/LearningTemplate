@@ -145,10 +145,10 @@ namespace sw
     void CameraComponent::declareRenderTexture() const
     {
         // 렌더 텍스처의 크기를 먼저 알린다 — 그 텍스처를 읽는 머티리얼이 카메라보다 먼저 빌려도 같은 크기로 만들어지게.
-        const bool bNoRenderTextureToDeclare = _renderOutput._target != CameraOutputTarget::RenderTexture || _renderOutput._renderTexture.empty() || engine::isEveryEngineSubsystemBound() == false;
+        const bool bNoRenderTextureToDeclare = _renderOutput._target != CameraOutputTarget::RenderTexture || _renderOutput._renderTexture.empty() || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false;
         if ( bNoRenderTextureToDeclare )
             return;
-        IRenderTargetDeclarationSink* pSink = engine::findSubsystem<IRenderTargetDeclarationSink>();
+        IRenderTargetDeclarationSink* pSink = engine::EngineScopeUtil::findSubsystem<IRenderTargetDeclarationSink>();
         if ( pSink != nullptr ) // 텍스처 캐시를 범위에 걸지 않은 하네스는 알릴 곳이 없다
             pSink->declareRenderTarget( _renderOutput._renderTexture.view(), _renderOutput._renderTextureWidth, _renderOutput._renderTextureHeight, RenderTargetColorSpace::Linear );
     }

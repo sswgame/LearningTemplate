@@ -254,7 +254,7 @@ namespace sw::editor
         float32              low        = bFixed ? viewParams._rangeLow : ( bLinearize ? viewParams._nearPlane : 0.0f );
         float32              high       = bFixed ? viewParams._rangeHigh : ( bLinearize ? viewParams._farPlane : 1.0f );
         const bool           bAutoRange = bFixed == false && viewParams._bAutoDepthRange != SW_FALSE;
-        TaskSubsystem* const pTasks     = editor::findSubsystem<TaskSubsystem>();
+        TaskSubsystem* const pTasks     = editor::EditorSubsystem::findSubsystem<TaskSubsystem>();
 
         const RenderTargetReadback::TexelReader reader = RenderTargetReadback::makeTexelReader( bytes, layout, format, bDepth );
         if ( bDepth && bAutoRange )

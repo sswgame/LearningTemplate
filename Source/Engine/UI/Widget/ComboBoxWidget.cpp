@@ -96,10 +96,10 @@ namespace sw
     ComboBoxWidget::ComboBoxWidget()
         : ChoiceButtonWidget{ TextAlignment::Start, AccessibleRole::ComboBox }
         , _popupScreen{ kInvalidUIScreenHandle }
-        , _popup{ engine::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._comboBox._popup }
-        , _arrowColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._comboBox._arrow._color }
+        , _popup{ engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._comboBox._popup }
+        , _arrowColor{ engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._comboBox._arrow._color }
     {
-        setContentPadding( engine::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._comboBox._padding );
+        setContentPadding( engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._comboBox._padding );
     }
 
     ComboBoxWidget::~ComboBoxWidget() = default;
@@ -209,7 +209,7 @@ namespace sw
         using Internal = ComboBoxWidgetInternal;
         // 아래 화살표: 가로 막대 셋을 줄여 쌓은 삼각형이다(오른쪽 끝에 놓으며, 오른쪽에서 왼쪽이면 왼쪽 끝).
         const float2&              size    = getGeometry()._size;
-        const UIWidgetSkin::Arrow& skin    = engine::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._comboBox._arrow;
+        const UIWidgetSkin::Arrow& skin    = engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._comboBox._arrow;
         const float32              centerX = isRightToLeft() ? skin._areaWidth * 0.5f : size._x - skin._areaWidth * 0.5f;
         const float32              top     = size._y * 0.5f - Internal::kArrowHalfHeight;
         CanvasBrush                arrow{};

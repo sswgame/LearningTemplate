@@ -22,7 +22,7 @@ namespace sw
 
     GenericWindow* MainWindowSubsystem::findMainWindow()
     {
-        const MainWindowSubsystem* const pHost = engine::findSubsystem<MainWindowSubsystem>();
+        const MainWindowSubsystem* const pHost = engine::EngineScopeUtil::findSubsystem<MainWindowSubsystem>();
         return pHost != nullptr ? pHost->findWindow() : nullptr;
     }
 

@@ -84,7 +84,7 @@ namespace
                 tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ index + 1 } ), RHIMemoryType::Buffer, 1024 );
             }
             MemorySnapshotSources sources{};
-            sources._pProfiler      = engine::findSubsystem<MemoryProfiler>();
+            sources._pProfiler      = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
             sources._pGPUTracker    = &tracker;
             sources._gpuBackendName = "Bench";
 

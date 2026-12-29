@@ -199,8 +199,8 @@ namespace sw
 
         if ( pTaskManager != nullptr )
             linkSubsystemSlots( pTaskManager );
-        else if ( engine::isEveryEngineSubsystemBound() )
-            linkSubsystemSlots( &engine::getSubsystem<TaskSubsystem>() );
+        else if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+            linkSubsystemSlots( &engine::EngineScopeUtil::getSubsystem<TaskSubsystem>() );
         // 패스별 GPU 시간을 보고할 프로파일러다 — 호스트가 건 렌더러 하나만 계측한다(타임스탬프 슬롯 · `GPU.<패스>` 구간이 하나다).
         _state._gpuPassTimeline.linkProfiler( _host._pProfiler );
 
@@ -576,7 +576,7 @@ namespace sw
         _passExecutor.getFramePassRecorder().prepareMeshMorphPool( phase );
         _state._gpuScene.setVertexPoolEnabled( _state._settings._bVertexPool != SW_FALSE );
         _state._gpuScene.setMeshletCulling( _state._settings._bMeshletCulling != SW_FALSE );
-        _state._gpuScene.upload( phase, engine::getSubsystem<EngineConfig>()._render._meshPoolMaxVertices );
+        _state._gpuScene.upload( phase, engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._meshPoolMaxVertices );
     }
 
     void FrameRenderer::updateTextureUploads( IRHIDevice* pDevice, uint32 viewHeightPixels )
@@ -584,12 +584,12 @@ namespace sw
         // 게임 스레드가 맡긴 텍스처 구간(지형 스플랫 칠하기)을 기록 전에 올린다. 전송은 이번 프레임이 기록한 것보다 먼저 실행되므로(전송 계약 3) 아무것도 기록하기 전에 한 번 부른다.
         // 렌더러마다 부르면 미리보기가 주 화면을 기록한 뒤에 전송을 내고(주 화면이 전이를 기록한 텍스처의 앞 상태가 어긋나고 백엔드마다 보는 내용이 다르다), 프레임당 상한 · 프레임 수를 여러 번 센다.
         // 그리지 않는 프레임도 같은 길이다 — 결정적 실행은 상한 없이 끝내므로 그리는 프레임이 따라잡을 몫이 남지 않는다.
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return;
         // 결정적 실행(`DeterministicRunPolicy::shouldFinishAssetJobsEachFrame`)은 업로드 끝남을 이 자리에서 기다린다. 프레임당 개수 상한은 `FrameCountLimit` 이 스스로 푼다.
         // 새 머티리얼의 초기화는 여기서 하지 않는다 — 머티리얼은 게임 스레드 객체다(`EngineRenderer::submitFrame`). 상수 버퍼는 `GPUScene::upload` 의 프록시가 만든다.
         SW_PROFILE_SCOPE( "RT.TextureRegionUpdates" );
-        TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+        TextureCache& textures = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
         {
             SW_PROFILE_SCOPE( "RT.Texture.regionFlush" );
             textures.selectReadyLayerBakes(); // 이번 프레임에 끝나는 로드보다 앞 — 그 텍스처는 다음 프레임부터 셰이더에 보인다
@@ -598,7 +598,7 @@ namespace sw
         // 워커가 읽어 둔 비동기 텍스처를 올린다 — 디바이스를 쓰는 스레드는 여기다(DX11 즉시 컨텍스트 · GL). 프레임당 상한이 있다.
         // 결정적 실행이면 상한 없이 모두 올리고 업로드 끝남까지 이 자리에서 기다린다.
         // 프레임당 상한 · 스트리밍 풀 예산은 `EngineConfig::_render`(Config/Engine/EngineConfig.json)가 정본이다.
-        const TextureStreamingSettings& streamingConfig = engine::getSubsystem<EngineConfig>()._render._textureStreaming;
+        const TextureStreamingSettings& streamingConfig = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._textureStreaming;
         {
             SW_PROFILE_SCOPE( "RT.Texture.completeLoads" );
             if ( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() )
@@ -687,7 +687,7 @@ namespace sw
         _fog.setSmokeHoleCount( 0 );
         if ( bVolumetricFog == false || _pDevice == nullptr )
             return;
-        const uint32 maxCount = engine::getSubsystem<EngineConfig>()._render._volumetricFog._maxLocalVolumeCount;
+        const uint32 maxCount = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._volumetricFog._maxLocalVolumeCount;
         for ( const LocalFogVolumeDrawData& volume : _state._frameLocalFogVolumes )
         {
             if ( volume._density <= 0.0f )
@@ -792,7 +792,7 @@ namespace sw
         const bool bMissingPSO = GPULightBuffer::isComputeProducer( requested ) && _psoManager.getEnginePSO( "LightGrid" ) == nullptr;
         if ( bMissingPSO == false )
             return requested;
-        SW_LOG_ERROR_ONCE_ID( "FrameRenderer.LightGridComputePSO", "The light grid compute PSO (%#) is missing - every pixel walks every light", engine::getSubsystem<EngineDefaultAssets>()._shaderLightGrid.c_str() );
+        SW_LOG_ERROR_ONCE_ID( "FrameRenderer.LightGridComputePSO", "The light grid compute PSO (%#) is missing - every pixel walks every light", engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderLightGrid.c_str() );
         return LightGridProducer::None;
     }
 
@@ -925,8 +925,8 @@ namespace sw
         if ( hdriPath != _state._skyHdriPath )
         {
             _state._skyHdriPath = hdriPath;
-            _state._skyHdriLoad = hdriPath.empty() || engine::isEveryEngineSubsystemBound() == false ? TextureHandle{}
-                                                                                                     : engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( hdriPath.view(), TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
+            _state._skyHdriLoad = hdriPath.empty() || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false ? TextureHandle{}
+                                                                                                                      : engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( hdriPath.view(), TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
         }
         if ( bHasSky == false )
         {
@@ -1031,7 +1031,7 @@ namespace sw
         // 볼륨 안개 — 파이프라인의 froxel 패스와 그 PSO 가 있어야 켠다(없으면 상태가 이유를 낸다). 추가 뷰는 고르기에서 뺀다(`prepareExtraView`).
         const RenderGraphPassDesc* pFogVolumePass = _pipelineResource.findUniquePass( "VolumetricFog" );
         const bool                 bFogPassReady  = pFogVolumePass != nullptr && _psoManager.getPassPSO( *pFogVolumePass ) != nullptr;
-        _fog.prepareVolumetricFog( _pDevice != nullptr, bFogPassReady, engine::getSubsystem<EngineConfig>()._render._volumetricFog );
+        _fog.prepareVolumetricFog( _pDevice != nullptr, bFogPassReady, engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._volumetricFog );
         sceneState._bVolumetricFog = _fog.getVolumeState() == FogVolumeState::Active ? SW_TRUE : SW_FALSE;
         return sceneState;
     }
@@ -1070,7 +1070,7 @@ namespace sw
         if ( _pDevice != nullptr )
         {
             mainSceneState._hiddenBatchMask = _state._passVisibility.updateHiddenMask( _state._gpuScene, mainFrustum, _pDevice->getFrameNumber(),
-                                                                                       engine::getSubsystem<EngineConfig>()._render._passVisibilityHoldFrames );
+                                                                                       engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._passVisibilityHoldFrames );
         }
         const FrameViewResources::PassSelectionResult selection = _viewResources.applyViewPassSelection( _state.getMainView(), mainViewProj, mainSceneState, _state._transientAliasPlan, _extensionHost.getPasses() );
         _publishedVisibilitySkippedPasses.store( selection._visibilitySkippedCount );
@@ -1601,7 +1601,7 @@ namespace sw
 
     uint32 FrameRenderer::prepareLocalShadowCullInputs()
     {
-        const RenderSettings& render    = engine::getSubsystem<EngineConfig>()._render;
+        const RenderSettings& render    = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render;
         const uint32          slotLimit = render._shadowLocalCullSlotLimit;
         if ( render._bRectLightShadows )
             SW_LOG_ERROR_ONCE_ID( "FrameRenderer.RectLightShadowsMissing", "EngineConfig _render._bRectLightShadows is on, but rect lights have no shadow path yet - they draw unshadowed" );
@@ -1638,7 +1638,7 @@ namespace sw
         const ViewShadowData& shadow       = _state.getMainView()._shadow;
         const bool            bHasCascades = shadow._bValid == SW_TRUE && shadow._cascadeCount >= 2;
         // 점광 · 스폿 타일이 슬롯 상한을 넘으면 합친 칸이 넘친 타일을 그린다. 방향광이 그 칸에 남으면 화면 크기 문턱이 통째로 꺼져 작은 그림자가 튀므로 나눈다.
-        const uint32 localSlotLimit     = engine::getSubsystem<EngineConfig>()._render._shadowLocalCullSlotLimit;
+        const uint32 localSlotLimit     = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._shadowLocalCullSlotLimit;
         const bool   bLocalTileOverflow = _state._frameShadow._localTiles.size() > localSlotLimit;
         const bool   bWanted            = _state._settings._bShadowCascadeCulling != SW_FALSE || bLocalTileOverflow;
         const bool   bEnabled           = bWanted && _pDevice != nullptr && bHasCascades;
@@ -1710,10 +1710,10 @@ namespace sw
 
         // 렌더 텍스처는 캐시에서 빌린다 — 머티리얼이 같은 경로로 읽는다. 크기는 텍스처의 실제 크기다(먼저 만든 쪽이 정했다).
         const bool bRenderTexture       = view._outputType == RenderViewOutputType::RenderTexture;
-        const bool bBorrowRenderTexture = bRenderTexture && ( view._outputPath == request._renderTexture ) == false && engine::isEveryEngineSubsystemBound();
+        const bool bBorrowRenderTexture = bRenderTexture && ( view._outputPath == request._renderTexture ) == false && engine::EngineScopeUtil::isEveryEngineSubsystemBound();
         if ( bBorrowRenderTexture )
         {
-            TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+            TextureCache& textures = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
             textures.getRenderTargetDeclarationSink().declareRenderTarget( request._renderTexture.view(), request._outputWidth, request._outputHeight, RenderTargetColorSpace::Linear ); // 선형 장면 값(FrameRecorder `g_DisplayOutput.z`)
             // 기다리지 않고 요청한다 — 0 채우기 전송은 진행 중인 프레임 뒤에 실행되므로(전송 계약 3) 이 스레드의 펌프가 끝낸다(`CanvasTextureReferences::prepareTargets` 와 같다).
             // 옛 경로의 핸들은 덮어쓰며 놓인다(캐시에 돌려준다).
@@ -2109,13 +2109,13 @@ namespace sw
         static void warmLightCookieAtlas( FrameRenderer& /*renderer*/, vector<RHIPipelineStateDesc>& inoutDescs )
         {
             // 아틀라스 포맷은 셰이더 바이트코드에 들지 않는다(RT 수만 든다, `RHIShaderRequest::resolveGraphics`). 그래서 아틀라스와 같은 RGBA8 로 데운다.
-            inoutDescs.push_back( LightCookieAtlas::makeCellPSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderFullscreenBlit.get(), RHIFormat::R8G8B8A8_UNORM ) );
+            inoutDescs.push_back( LightCookieAtlas::makeCellPSODesc( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderFullscreenBlit.get(), RHIFormat::R8G8B8A8_UNORM ) );
         }
         static void releaseLightCookieAtlas( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._cookieAtlas.release( pDevice ); }
         static void createDeferredTileLighting( FrameRenderer& renderer, IRHIDevice& device ) { renderer._state._deferredTilePSOs.create( renderer._psoManager, renderer._pipelineResource, device ); }
         static void warmTextureLayerBake( FrameRenderer& /*renderer*/, vector<RHIPipelineStateDesc>& inoutDescs )
         {
-            inoutDescs.push_back( TextureLayerBakeRequest::makePSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderLayerBake.get(), constant::render::kOffscreenColorFormat ) );
+            inoutDescs.push_back( TextureLayerBakeRequest::makePSODesc( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderLayerBake.get(), constant::render::kOffscreenColorFormat ) );
         }
         static void preRenderCanvas( FrameRenderer& renderer, const RHIUploadPhase& phase )
         {
@@ -2129,7 +2129,7 @@ namespace sw
             // 입자 PSO 는 투명 패스 PSO 의 서술 위에 짓는다 — 투명 패스가 없는 파이프라인은 데울 것이 없다.
             RHIPipelineStateDesc transparentDesc{};
             if ( renderer._psoManager.getCache().tryGetDesc( renderer._psoManager.getEnginePSO( "Transparent" ), transparentDesc ) )
-                inoutDescs.push_back( VFXParticleRenderer::makePSODesc( transparentDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderParticle.get() ) );
+                inoutDescs.push_back( VFXParticleRenderer::makePSODesc( transparentDesc, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderParticle.get() ) );
         }
         static void preRenderParticles( FrameRenderer& renderer, const RHIUploadPhase& phase )
         {
@@ -2148,13 +2148,13 @@ namespace sw
             const bool           bHasOpaqueDesc = renderer._psoManager.getCache().tryGetDesc( renderer._psoManager.getEnginePSO( "ForwardOpaque" ), opaqueDesc ) ||
                                                   renderer._psoManager.getCache().tryGetDesc( renderer._psoManager.getEnginePSO( "ForwardOnlyOpaque" ), opaqueDesc );
             if ( bHasOpaqueDesc )
-                inoutDescs.push_back( StrandHairRenderer::makePSODesc( opaqueDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHair.get() ) );
+                inoutDescs.push_back( StrandHairRenderer::makePSODesc( opaqueDesc, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderStrandHair.get() ) );
             for ( const RenderGraphPassDesc& pass : renderer._pipelineResource.getDesc()._passes )
             {
                 const bool           bDepthPass = RenderPassTypeInfo::find( pass._type ).shouldDrawStrandHairDepth();
                 RHIPipelineStateDesc passDesc{};
                 if ( bDepthPass && renderer._psoManager.getCache().tryGetDesc( renderer._psoManager.getPassPSO( pass ), passDesc ) )
-                    inoutDescs.push_back( StrandHairRenderer::makeDepthPSODesc( passDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHairDepth.get() ) );
+                    inoutDescs.push_back( StrandHairRenderer::makeDepthPSODesc( passDesc, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderStrandHairDepth.get() ) );
             }
         }
         static void preRenderStrandHair( FrameRenderer& renderer, const RHIUploadPhase& phase )

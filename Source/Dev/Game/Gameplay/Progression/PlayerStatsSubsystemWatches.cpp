@@ -24,7 +24,7 @@ namespace sw
             /** @brief 도는 중인 통계 서브시스템입니다. 없으면 @p outValue 에 까닭을 적고 nullptr 입니다. */
             static const PlayerStatsSubsystem* findActiveStats( AutomationWatchValue& outValue )
             {
-                const PlayerStatsSubsystem* const pSubsystem = game::findSubsystem<PlayerStatsSubsystem>();
+                const PlayerStatsSubsystem* const pSubsystem = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
                 if ( pSubsystem != nullptr && pSubsystem->isActive() )
                     return pSubsystem;
                 outValue.setText( "no player stats on this host" );
@@ -54,7 +54,7 @@ namespace sw
             /** @brief 감시 값 `Stats.PlatformAchievementCount` 입니다. 플랫폼(로컬 구현)이 받은 업적 수 — 추적기에서 플랫폼까지 닿았는지 본다. */
             [[nodiscard]] static bool tryGetPlatformAchievementCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const PlayerStatsSubsystem* const  pSubsystem = game::findSubsystem<PlayerStatsSubsystem>();
+                const PlayerStatsSubsystem* const  pSubsystem = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
                 const LocalPlatformServices* const pLocal     = pSubsystem != nullptr ? pSubsystem->findLocalPlatform() : nullptr;
                 if ( pLocal == nullptr )
                     return false;

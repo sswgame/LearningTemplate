@@ -47,7 +47,7 @@ namespace sw
 
     /**
      * @class ReplaySubsystem
-     * @brief 게임 인스턴스 하나의 리플레이 기록 세션입니다(`game::findSubsystem<ReplaySubsystem>()`).
+     * @brief 게임 인스턴스 하나의 리플레이 기록 세션입니다(`GameInstanceSubsystem::findSubsystem<ReplaySubsystem>()`).
      * @details 반사는 개발 도구가 감시 값을 이름으로 찾게 하려는 것이다(`FUNCTION( Watch )`, `ReflectedDevEntrySubsystem`) — 형식 이름이 `kSubsystemName` 과 같아야 한다.
      */
     REFLECT()

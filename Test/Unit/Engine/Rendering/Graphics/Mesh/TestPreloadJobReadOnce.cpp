@@ -99,14 +99,14 @@ SW_TEST_CASE( PreloadJobTest, PinnedAssetIsReadOnce )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( kFileName ), bytes.data(), bytes.size() ).has_value() );
     const string path = test::ScopedScratchDomain::makeID( kFileName ).str();
 
-    AssetPaths&                              paths = engine::getSubsystem<AssetPaths>();
+    AssetPaths&                              paths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
     const CountingContentFileSource          counter{ paths.getFileSource(), kFileName };
     const AssetPaths::FileSourceSubscription bind = paths.setFileSource( &counter );
 
     AssetStreamingQueueSubsystem queue;
     {
         PreloadJob preload{ vector<string>{ path }, Priority::Normal, 4 };
-        preload.enablePinning( engine::getSubsystem<AssetManager>(), uint64{ 1 } << 20 );
+        preload.enablePinning( engine::EngineScopeUtil::getSubsystem<AssetManager>(), uint64{ 1 } << 20 );
         SW_REQUIRE_TRUE( test::waitUntil( [&]()
         {
             preload.update( queue );

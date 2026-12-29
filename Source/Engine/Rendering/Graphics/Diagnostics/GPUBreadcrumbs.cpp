@@ -46,7 +46,7 @@ namespace sw
 
     uint32 GPUBreadcrumbs::beginPass( IRHIPassCommandList& commands, string_view passName )
     {
-        GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>();
+        GPUBreadcrumbLogSubsystem* const pLog = engine::EngineScopeUtil::findSubsystem<GPUBreadcrumbLogSubsystem>();
         // 서비스 범위가 없는 도구 · 테스트는 표지를 남기지 않는다
         if ( pLog == nullptr || pLog->isEnabled() == false )
             return 0;
@@ -110,12 +110,12 @@ namespace sw
     void GPUBreadcrumbs::reportDeviceLost( const utf8* pBackend, const uint32* pGPUID, uint32 gpuCount )
     {
         // 보고 여부는 이 실행(서비스 범위)의 것이다. 표가 없으면(엔진 없는 도구) 막을 상태가 없어 늘 보고한다 — 이름은 풀지 못한다.
-        GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>();
+        GPUBreadcrumbLogSubsystem* const pLog = engine::EngineScopeUtil::findSubsystem<GPUBreadcrumbLogSubsystem>();
         if ( pLog != nullptr && pLog->claimLostReport() == false )
             return;
         const utf8* pBackendName = pBackend != nullptr ? pBackend : "unknown";
         // 크래시 문맥 · 빵부스러기는 엔진 서비스의 처리기에 남긴다. 엔진 없는 도구면 처리기가 없다 — 로그만 남는다.
-        CrashHandler* const pCrashHandler = engine::findSubsystem<CrashHandler>();
+        CrashHandler* const pCrashHandler = engine::EngineScopeUtil::findSubsystem<CrashHandler>();
         utf8                names[constant::buffer::kMax64];
         const auto          resolveName = [pLog, &names]( uint32 id )
         { return pLog != nullptr && pLog->tryResolve( id, names, sizeof( names ) ); };

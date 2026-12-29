@@ -61,7 +61,7 @@ namespace sw::editor
 
     ToolAssetLoadResult CollisionResponseEditModel::readDocument( string_view path, CollisionResponseDocument& outStaged, string& outStatus ) const
     {
-        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        const optional<DiskPath> diskPath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( path );
         if ( diskPath.has_value() == false || FileUtil::isRegularFile( *diskPath ) == false )
         {
             outStatus = SW_LOCKEY( "EdStatus", "PhysicsSettingsMissing" );
@@ -212,7 +212,7 @@ namespace sw::editor
 
     const string& CollisionResponseEditModel::getProjectDocumentPath()
     {
-        return editor::getSubsystem<const EngineDefaultAssets>()._physicsSettings.get();
+        return editor::EditorSubsystem::getSubsystem<const EngineDefaultAssets>()._physicsSettings.get();
     }
 
     bool CollisionResponseEditModel::cycleResponse( uint32 profileIndex, uint32 channelIndex )

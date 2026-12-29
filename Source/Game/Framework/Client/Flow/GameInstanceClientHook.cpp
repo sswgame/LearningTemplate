@@ -50,15 +50,15 @@ namespace sw
             void registerSessionCommands( GameSceneSubsystem& flow ) override
             {
                 // 창이 없는 클라이언트 호스트(헤드리스)에는 UI 가 없다 — UI 전역 명령 표도 쓰지 않는다.
-                if ( game::findSubsystem<UISubsystem>() == nullptr )
+                if ( GameInstanceSubsystem::findSubsystem<UISubsystem>() == nullptr )
                     return;
-                GameSessionCommands::registerCommands( flow, game::getSubsystem<UIGlobalCommandRegistrySubsystem>() );
+                GameSessionCommands::registerCommands( flow, GameInstanceSubsystem::getSubsystem<UIGlobalCommandRegistrySubsystem>() );
             }
 
             void offerRefusedStatsDiscard() override
             {
-                UISubsystem* const                pUI      = game::findSubsystem<UISubsystem>();
-                const PlayerStatsSubsystem* const pStats   = game::findSubsystem<PlayerStatsSubsystem>();
+                UISubsystem* const                pUI      = GameInstanceSubsystem::findSubsystem<UISubsystem>();
+                const PlayerStatsSubsystem* const pStats   = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
                 const bool                        bRefused = pStats != nullptr && pStats->hasRefusedStats();
                 if ( pUI == nullptr || bRefused == false )
                     return;
@@ -71,7 +71,7 @@ namespace sw
                 // 창은 답하면 스스로 닫고, 게임 인스턴스가 끝나면 UI 시스템이 닫는다 — 핸들을 쥘 쪽이 없다.
                 (void)ConfirmDialogScreen::open( *pUI, desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, []( ConfirmDialogResult result )
                 {
-                    PlayerStatsSubsystem* const pAnswered = game::findSubsystem<PlayerStatsSubsystem>();
+                    PlayerStatsSubsystem* const pAnswered = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
                     if ( result != ConfirmDialogResult::Accepted || pAnswered == nullptr )
                         return;
                     pAnswered->discardRefusedStats();
@@ -81,18 +81,18 @@ namespace sw
 
             bool openMinigameUI( ScopedGameFeature& scope, const MinigameDef& definition ) override
             {
-                UISubsystem* const pUI = game::findSubsystem<UISubsystem>();
+                UISubsystem* const pUI = GameInstanceSubsystem::findSubsystem<UISubsystem>();
                 if ( pUI == nullptr ) // 창이 없는 클라이언트 호스트(헤드리스)에는 열 화면이 없다
                     return true;
                 // 미니게임이 켜진 동안만 일시정지 메뉴에 "미니게임 나가기" 가 보인다 — 덮이면 덮은 미니게임의 것이 걸린다.
-                const shared_ptr<Subscription> pLeaveCommand = sw::make_shared<Subscription>( game::getSubsystem<UIGlobalCommandRegistrySubsystem>().registerCommand(
+                const shared_ptr<Subscription> pLeaveCommand = sw::make_shared<Subscription>( GameInstanceSubsystem::getSubsystem<UIGlobalCommandRegistrySubsystem>().registerCommand(
                     hashed_string( UIGlobalCommandRegistrySubsystem::kLeaveMinigame ), SW_DELEGATE_LAMBDA( UICommandDelegate, []( const hashed_string&, Widget& )
-                { game::getSubsystem<MinigameSubsystem>().requestQuit(); } ) ) );
+                { GameInstanceSubsystem::getSubsystem<MinigameSubsystem>().requestQuit(); } ) ) );
                 scope.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [pLeaveCommand]()
                 { pLeaveCommand->reset(); } ) );
                 if ( definition._uiTheme.empty() == false )
                 {
-                    UIThemeSubsystem* const pThemes = &game::getSubsystem<UIThemeSubsystem>();
+                    UIThemeSubsystem* const pThemes = &GameInstanceSubsystem::getSubsystem<UIThemeSubsystem>();
                     if ( pThemes->setGameTheme( definition._uiTheme ) == false )
                     {
                         SW_LOG_ERROR_ID( "GameInstanceClientHook.MinigameThemeNotSet", "미니게임 '%#': UI 테마 '%#' 를 걸지 못했습니다(위 기록을 보세요)", definition._name.c_str(), definition._uiTheme.c_str() );

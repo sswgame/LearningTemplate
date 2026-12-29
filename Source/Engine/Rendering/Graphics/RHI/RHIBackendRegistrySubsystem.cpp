@@ -37,7 +37,7 @@ namespace sw
 #if SW_WITH_DYNAMIC_MODULES
             [[nodiscard]] static bool tryLoadBackendModule( RHIBackend backend, const utf8* pModuleBaseName )
             {
-                RHIBackendRegistrySubsystem& reg        = engine::getSubsystem<RHIBackendRegistrySubsystem>();
+                RHIBackendRegistrySubsystem& reg        = engine::EngineScopeUtil::getSubsystem<RHIBackendRegistrySubsystem>();
                 const string                 dllName    = DynamicLibrary::formatSharedLibraryName( pModuleBaseName );
                 const string                 modulePath = DynamicLibrary::findModuleLibraryPath( pModuleBaseName ).str(); // Bin/Modules
 
@@ -49,7 +49,7 @@ namespace sw
             /** @brief 요청한 RHI MODULE 을 필요할 때 하나씩 로드합니다(한꺼번에 로드하지 않습니다). */
             [[nodiscard]] static bool ensureBackendModuleLoaded( RHIBackend backend )
             {
-                RHIBackendRegistrySubsystem& reg    = engine::getSubsystem<RHIBackendRegistrySubsystem>();
+                RHIBackendRegistrySubsystem& reg    = engine::EngineScopeUtil::getSubsystem<RHIBackendRegistrySubsystem>();
                 const RHIBackendEntry*       pEntry = reg.findBackend( backend );
                 if ( pEntry != nullptr && pEntry->_factory.isBound() )
                     return true;

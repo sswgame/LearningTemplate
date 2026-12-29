@@ -72,7 +72,7 @@ namespace sw
 
     uint32 AutomationBlocker::countPendingCaptureJobs( const GameObjectManager* pManager )
     {
-        const IEngineRenderer* const pEngineRenderer = engine::findSubsystem<IEngineRenderer>();
+        const IEngineRenderer* const pEngineRenderer = engine::EngineScopeUtil::findSubsystem<IEngineRenderer>();
         return pEngineRenderer != nullptr ? pEngineRenderer->countPendingCaptureJobs( pManager ) : 0u;
     }
 

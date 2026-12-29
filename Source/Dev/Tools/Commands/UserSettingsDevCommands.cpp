@@ -20,7 +20,7 @@ namespace sw
         {
             static DevCommandResult runApply( const vector<string>& arguments )
             {
-                UserSettingsSubsystem* const pSettings = &engine::getSubsystem<UserSettingsSubsystem>();
+                UserSettingsSubsystem* const pSettings = &engine::EngineScopeUtil::getSubsystem<UserSettingsSubsystem>();
                 for ( const string& argument : arguments )
                 {
                     string_view key;
@@ -42,7 +42,7 @@ namespace sw
 
             static DevCommandResult runConfirm( const vector<string>& /*arguments*/ )
             {
-                UserSettingsSubsystem& settings = engine::getSubsystem<UserSettingsSubsystem>();
+                UserSettingsSubsystem& settings = engine::EngineScopeUtil::getSubsystem<UserSettingsSubsystem>();
                 if ( settings.isAwaitingConfirm() == false )
                     return DevCommandFailure::make( "settings: nothing awaits confirmation" );
                 settings.confirmChanges();

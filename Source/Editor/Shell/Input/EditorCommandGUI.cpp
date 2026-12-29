@@ -34,7 +34,7 @@ namespace sw::editor
             static void formatShortcut( const void* pContext, string& outLabel )
             {
                 const EditorCommandDesc& desc = *static_cast<const EditorCommandDesc*>( pContext );
-                getInEditorScope<EditorInputActionSubsystem>().getShortcuts().formatShortcutLabel( desc._inputAction, outLabel );
+                EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getShortcuts().formatShortcutLabel( desc._inputAction, outLabel );
             }
 
             // ------------------------------------------------------------------------------
@@ -45,7 +45,7 @@ namespace sw::editor
             {
                 const EditorCommandDesc& desc = registry.getCommands()[commandIndex];
                 if ( EditorCommandGUI::drawCommandMenuItem( desc, registry.isEnabledInSnapshot( commandIndex ) ) )
-                    (void)getInEditorScope<EditorCommandSubsystem>().request( desc._id, EditorCommandTarget::none() ); // 씬 편집은 게임 스레드가 실행한다
+                    (void)EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().request( desc._id, EditorCommandTarget::none() ); // 씬 편집은 게임 스레드가 실행한다
             }
 
             /** @brief 메뉴 하나의 항목을 구분선과 함께 그립니다. */
@@ -63,7 +63,7 @@ namespace sw::editor
 
     void EditorCommandGUI::drawMainMenus()
     {
-        const EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();
+        const EditorCommandSubsystem& registry = EditorSubsystem::getInEditorScope<EditorCommandSubsystem>();
         for ( const EditorMenu& menu : registry.getMenus() )
         {
             if ( menu._parentPath != commandmenu::kMainMenuBar )
@@ -79,7 +79,7 @@ namespace sw::editor
 
     void EditorCommandGUI::drawMenuItems( string_view menuPath )
     {
-        const EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();
+        const EditorCommandSubsystem& registry = EditorSubsystem::getInEditorScope<EditorCommandSubsystem>();
         const EditorMenu*             pMenu    = registry.findMenu( menuPath );
         if ( pMenu != nullptr )
             EditorCommandGUIInternal::drawMenu( registry, *pMenu );
@@ -101,13 +101,13 @@ namespace sw::editor
 
     bool EditorCommandGUI::drawCommandMenuItem( string_view commandID, const EditorCommandTarget& target )
     {
-        const EditorCommandDesc* pDesc = getInEditorScope<EditorCommandSubsystem>().find( commandID );
+        const EditorCommandDesc* pDesc = EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().find( commandID );
         if ( pDesc == nullptr )
             reportFatalError( "Menu item names command '%#' which is not registered", string( commandID ).c_str() );
         const bool bPressed = drawCommandMenuItem( *pDesc, EditorCommandSubsystem::isEnabled( *pDesc, target ) );
         EditorAutomationTags::recordFormat( "menu.%#", pDesc->_id.c_str() );
         if ( bPressed )
-            getInEditorScope<EditorInputActionSubsystem>().queueCommand( pDesc->_id, target );
+            EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().queueCommand( pDesc->_id, target );
         return bPressed;
     }
 
@@ -123,11 +123,11 @@ namespace sw::editor
 
     bool EditorCommandGUIInternal::drawCommandButton( string_view commandID, bool bIconOnly )
     {
-        const EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();
+        const EditorCommandSubsystem& registry = EditorSubsystem::getInEditorScope<EditorCommandSubsystem>();
         const EditorCommandDesc*      pDesc    = registry.find( commandID );
         if ( pDesc == nullptr )
             reportFatalError( "Toolbar button names command '%#' which is not registered", string( commandID ).c_str() );
-        EditorInputActionSubsystem& inputActions = getInEditorScope<EditorInputActionSubsystem>();
+        EditorInputActionSubsystem& inputActions = EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>();
 
         const bool bEnabled = registry.isEnabledInSnapshot( static_cast<uint32>( pDesc - registry.getCommands().data() ) );
         // 툴팁은 이름 줄, 설명 줄, 흐린 단축키 순이다. 단추가 툴팁을 띄우는 프레임에만 그린다.
@@ -165,7 +165,7 @@ namespace sw::editor
     void EditorCommandGUI::registerDefaults()
     {
         // 컨텍스트가 없으면 메뉴가 통째로 비고 단축키가 동작하지 않는다 — 조용히 반환하지 않고 필수 서비스 조회가 모든 구성에서 멈춘다.
-        EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();
+        EditorCommandSubsystem& registry = EditorSubsystem::getInEditorScope<EditorCommandSubsystem>();
         registry.clear();
         registry.markSynced( NamedEntryRegistry<EditorCommandRegistration>::getList().getGeneration(), EditorDataLocalization::getRevision() );
 
@@ -179,7 +179,7 @@ namespace sw::editor
         if ( registry.validate( report ) == false )
             SW_LOG_ERROR_ID( "Editor.EditorCommandTableInconsistent", "The editor command table is inconsistent:\n%#", report.c_str() );
         // 명령이 가리키는 액션이 입력 맵에 없으면 그 단축키는 조용히 없는 것이 된다 — 표 · 등록 줄과 editor.input.xml 이 어긋난 것이다.
-        const InputMap& inputMap = getInEditorScope<EditorInputActionSubsystem>().getShortcuts().getInputMap();
+        const InputMap& inputMap = EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getShortcuts().getInputMap();
         for ( const EditorCommandDesc& desc : registry.getCommands() )
         {
             if ( desc._inputAction.empty() == false && inputMap.hasAction( hashed_string( desc._inputAction.c_str() ) ) == false )
@@ -207,7 +207,7 @@ namespace sw::editor
 
     void EditorCommandGUI::syncWithRegistry()
     {
-        EditorCommandSubsystem& registry   = getInEditorScope<EditorCommandSubsystem>();
+        EditorCommandSubsystem& registry   = EditorSubsystem::getInEditorScope<EditorCommandSubsystem>();
         const uint32            generation = NamedEntryRegistry<EditorCommandRegistration>::getList().getGeneration();
         if ( registry.isSyncedWith( generation, EditorDataLocalization::getRevision() ) == false )
             registerDefaults();

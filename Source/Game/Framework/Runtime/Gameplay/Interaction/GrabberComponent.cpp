@@ -163,7 +163,7 @@ namespace sw
 
     IGrabPhysics& GrabberComponent::getBackend()
     {
-        IGrabPhysics* pService = game::findSubsystem<IGrabPhysics>();
+        IGrabPhysics* pService = GameInstanceSubsystem::findSubsystem<IGrabPhysics>();
         if ( pService == nullptr )
             return _fallback;
         return *pService;

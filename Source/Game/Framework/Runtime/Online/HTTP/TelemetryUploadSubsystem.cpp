@@ -95,7 +95,7 @@ namespace sw
 
     expected<void> TelemetryUploadSubsystem::linkTelemetry( const string& endpoint )
     {
-        TelemetrySubsystem* const pTelemetry = game::findSubsystem<TelemetrySubsystem>();
+        TelemetrySubsystem* const pTelemetry = GameInstanceSubsystem::findSubsystem<TelemetrySubsystem>();
         if ( pTelemetry == nullptr )
         {
             // 텔레메트리는 클라이언트 호스트 서브시스템다(`TelemetrySubsystem::getSubsystemHost`). 전용 서버는 운영 지표를 따로 낸다(`ServerObservability`).
@@ -117,7 +117,7 @@ namespace sw
 
     expected<void> TelemetryUploadSubsystem::linkCrashReports( const string& endpoint )
     {
-        const CrashReportSubsystem* const pCrashReports = game::findSubsystem<CrashReportSubsystem>();
+        const CrashReportSubsystem* const pCrashReports = GameInstanceSubsystem::findSubsystem<CrashReportSubsystem>();
         const AbsolutePath                reportsFolder = pCrashReports != nullptr ? pCrashReports->getReportsFolder() : AbsolutePath{};
         if ( reportsFolder.empty() )
         {

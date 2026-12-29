@@ -86,7 +86,7 @@ namespace sw
             {
                 if ( _pInput != nullptr )
                     return;
-                _pInput = engine::findSubsystem<InputSubsystem>();
+                _pInput = engine::EngineScopeUtil::findSubsystem<InputSubsystem>();
                 if ( _pInput != nullptr )
                     _pInput->hideFrameEdges();
             }
@@ -104,7 +104,7 @@ namespace sw
              */
             static const TypeInfo* findComponentType( const hashed_string& typeName )
             {
-                const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
+                const TypeRegistry& registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
                 const TypeInfo*     pType    = registry.findType( typeName );
                 if ( pType != nullptr )
                     return pType;
@@ -139,7 +139,7 @@ namespace sw
             static const TypeInfo* findComponentTypeCached( const hashed_string& typeName )
             {
                 ComponentTypeCache& cache      = t_typeCache;
-                const uint32        generation = engine::getSubsystem<TypeRegistry>().getGeneration();
+                const uint32        generation = engine::EngineScopeUtil::getSubsystem<TypeRegistry>().getGeneration();
                 if ( cache._generation != generation )
                 {
                     for ( ComponentTypeCache::Slot& slot : cache._slots )
@@ -992,7 +992,7 @@ namespace sw
     void GameObjectManager::notifyWorldOriginShifted( const float3& delta )
     {
         // 남은 디버그 도형은 옛 원점 기준 자리다 — 세계와 함께 옮긴다.
-        IDebugDrawQueue* const pDebugDraw = engine::findSubsystem<IDebugDrawQueue>();
+        IDebugDrawQueue* const pDebugDraw = engine::EngineScopeUtil::findSubsystem<IDebugDrawQueue>();
         if ( pDebugDraw != nullptr )
             pDebugDraw->applyWorldOffset( delta );
         for ( SceneSubsystemEntry& entry : _pState->_sceneSubsystems )
@@ -1128,7 +1128,7 @@ namespace sw
     {
         if ( pGameObject == nullptr )
             return nullptr;
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
         {
             if ( bLogWarning )
                 SW_LOG_WARNING_ID( "GameObjectManager.CannotCreateComponentName", "Cannot create component '%#' by name - engine services (TypeRegistry) are not bound", typeName.c_str() );
@@ -1154,9 +1154,9 @@ namespace sw
     vector<hashed_string> GameObjectManager::getRegisteredComponentTypeNames()
     {
         vector<hashed_string> names;
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return names;
-        engine::getSubsystem<TypeRegistry>().forEachType( [&names]( const TypeInfo& info )
+        engine::EngineScopeUtil::getSubsystem<TypeRegistry>().forEachType( [&names]( const TypeInfo& info )
         {
             if ( info._addComponent != nullptr )
                 names.push_back( info._name );
@@ -1260,8 +1260,8 @@ namespace sw
         {
             case SceneFrameStep::MainThreadTasks:
             {
-                if ( engine::isEveryEngineSubsystemBound() )
-                    engine::getSubsystem<TaskSubsystem>().dispatchMainThreadTasks();
+                if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+                    engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().dispatchMainThreadTasks();
                 break;
             }
             case SceneFrameStep::Destroy:

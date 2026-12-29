@@ -39,7 +39,7 @@ namespace sw::editor
             /** @brief 고른 오브젝트 id 입니다(에디터 범위가 없으면 0). */
             static uint64 getSelectedObjectID()
             {
-                const EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+                const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
                 return pWorkspace != nullptr ? pWorkspace->getSelectedObjectID() : 0;
             }
 
@@ -248,7 +248,7 @@ namespace sw::editor
             }
             // 틀 없이 등록한 종류(`Jiggle`)는 창에서 더하지 못한다 — 목록에 넣지 않는다.
             _nodeTypes.clear();
-            const RigNodeRegistrySubsystem& registry = editor::getSubsystem<RigNodeRegistrySubsystem>();
+            const RigNodeRegistrySubsystem& registry = editor::EditorSubsystem::getSubsystem<RigNodeRegistrySubsystem>();
             for ( const hashed_string& typeName : registry.getTypeNames() )
             {
                 if ( RigSaveParams::hasNodeTemplate( registry, typeName ) )
@@ -277,7 +277,7 @@ namespace sw::editor
         outState._content = RigDebugContent::NoRig;
 
         const uint64             objectID   = Internal::getSelectedObjectID();
-        RigTargetGizmoViewModel& targetEdit = editor::getSubsystem<EditorViewportToolSubsystem>().getRigTargetGizmo();
+        RigTargetGizmoViewModel& targetEdit = editor::EditorSubsystem::getSubsystem<EditorViewportToolSubsystem>().getRigTargetGizmo();
         if ( objectID != _selectedObjectID )
         {
             _selectedObjectID = objectID;
@@ -402,7 +402,7 @@ namespace sw::editor
         templateParams._bones          = Internal::collectBoneChain( pUnit->getSkeleton(), boneName );
         templateParams._name           = EditorNaming::makeUniqueInterned( typeName, "", [&instance]( const hashed_string& name )
         { return instance.findNode( name ) != nullptr; } );
-        const expected<string> itemXML = RigSaveParams::makeNodeXML( editor::getSubsystem<RigNodeRegistrySubsystem>(), templateParams );
+        const expected<string> itemXML = RigSaveParams::makeNodeXML( editor::EditorSubsystem::getSubsystem<RigNodeRegistrySubsystem>(), templateParams );
         if ( itemXML.has_value() == false )
         {
             _status = toString( itemXML.error() );
@@ -444,7 +444,7 @@ namespace sw::editor
 
     void RigDebugViewModel::setTargetGizmo( uint32 targetIndex, bool bOn ) const
     {
-        RigTargetGizmoViewModel& targetEdit = editor::getSubsystem<EditorViewportToolSubsystem>().getRigTargetGizmo();
+        RigTargetGizmoViewModel& targetEdit = editor::EditorSubsystem::getSubsystem<EditorViewportToolSubsystem>().getRigTargetGizmo();
         targetEdit                          = RigTargetGizmoViewModel{};
         targetEdit._objectID                = bOn ? _selectedObjectID : 0;
         targetEdit._targetIndex             = bOn ? optional<uint32>{ targetIndex } : nullopt;
@@ -465,7 +465,7 @@ namespace sw::editor
         const Skeleton&          skeleton = pUnit->getSkeleton();
         const float4x4           world    = pUnit->getWorldMatrix();
         const hashed_string      category( Internal::kDrawCategory );
-        DebugDrawQueueSubsystem& queue = editor::getSubsystem<DebugDrawQueueSubsystem>();
+        DebugDrawQueueSubsystem& queue = editor::EditorSubsystem::getSubsystem<DebugDrawQueueSubsystem>();
         for ( const uint32 boneIndex : bones )
         {
             if ( boneIndex >= models.size() || boneIndex >= skeleton.getBoneCount() )

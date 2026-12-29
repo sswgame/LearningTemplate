@@ -451,7 +451,7 @@
 
 | 합치지 않은 것 | 근거 |
 | --- | --- |
-| 서브시스템 범위 기반(`EditorSubsystem` · `ISceneSubsystem` · `GameInstanceSubsystem`)을 템플릿 하나로 | 범위마다 가상 계약(`resetToFreshEditor` · 씬 틱 · `kSimulationState`)이 달라 묶어도 형식이 남는다. 찾기는 이미 `findSubsystemFrom<T>` 하나 |
+| 서브시스템 범위 기반(`EditorSubsystem` · `ISceneSubsystem` · `GameInstanceSubsystem`)을 템플릿 하나로 | 범위마다 가상 계약(`resetToFreshEditor` · 씬 틱 · `kSimulationState`)이 달라 묶어도 형식이 남는다. 찾기는 이미 `ISubsystemLocator::findSubsystemFrom<T>` 하나 |
 | 씬 서브시스템 `onSceneCleared` 의 빈 기본값 | 있으면 비우기를 잊어도 컴파일되어 앞 씬 상태가 샌다 |
 | 키트 프로토콜 등록 항목 `kOnlineEntry`(11 개)의 매크로 · 생성 | 정의는 모듈 이미지 하나에만(`DuplicateNamePolicy::Fatal`)이라 매크로는 손 줄 둘을 바꿀 뿐이고 `create_online_kit` 가 이미 만든다 `OnlineProtocolService` · `OnlineProtocolClient` 가 `TProtocol::kOnlineEntry` 로 찾는다 |
 | 구현 하나인 Dev 인터페이스(`IAutomationRuntime` · `IAutomationLogCounter` · `IAutomationStepContext` · `IShaderCookProvider` · `IDevToolsClientSubsystem` · `IDevConsoleView`)의 구체화 | DLL 경계를 넘고 구현이 위쪽이라 아래 층이 위 층을 include 하게 된다 |

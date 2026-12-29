@@ -54,7 +54,7 @@ namespace
         {
             vector<AssetDigestEntry> entries;
             uint64 digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
-            engine::getSubsystem<AssetComposition>().collectTagDependentChanges( digestRevision, entries );
+            engine::EngineScopeUtil::getSubsystem<AssetComposition>().collectTagDependentChanges( digestRevision, entries );
             return ContainerUtil::containsIf( entries, [&id]( const AssetDigestEntry& entry )
             { return entry._assetID == id.str(); } );
         }
@@ -211,7 +211,7 @@ SW_TEST_CASE( AssetEntranceTest, LayerOverHandFormatUsesItsRule )
     Util::write( domain, "layers/night/testproject/b.material", R"(<MaterialDef _base="testproject/b.material" name="FromLayer" />)" );
     Util::write( domain, "b.retarget.xml", R"(<RetargetProfile><root source="root" target="root" /><pelvis source="pelvis" target="hips" /><chains><item name="LeftArm"><source><item>a</item></source><target><item>b</item></target></item></chains></RetargetProfile>)" );
     Util::write( domain, "layers/night/testproject/b.retarget.xml", R"(<RetargetProfile _base="testproject/b.retarget.xml"><pelvis target="hips_layer" /></RetargetProfile>)" );
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetComposition>().setLayers( { ScopedScratchDomain::makeID( "layers/night" ).str() } ) );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().setLayers( { ScopedScratchDomain::makeID( "layers/night" ).str() } ) );
 
     const shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->loadFromAsset( ScopedScratchDomain::makeID( "b.material" ) ) );
@@ -245,7 +245,7 @@ SW_TEST_CASE( AssetEntranceTest, FormatSaveKeepsConditionsInTheFile )
 {
     const ScopedScratchDomain   domain;
     const test::ScopedAssetTags scope{ Util::makeTags() };
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetTags>().setAxisValue( "quality", "low" ) );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( "quality", "low" ) );
     const AbsolutePath path = domain.makeDiskPath( "a.retarget.xml" );
     const string       text = R"(<RetargetProfile height_ratio="2"><_when _if="region.us" height_ratio="3" /><root source="root" target="root" /><pelvis source="pelvis" target="hips" />)"
                               R"(<chains><item name="LeftArm"><source><item>a</item></source><target><item>b</item></target></item></chains></RetargetProfile>)";

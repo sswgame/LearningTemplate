@@ -134,7 +134,7 @@ namespace sw
             return ActionResult::Failed;
         }
         const ActionResult         result    = _pEntry->_function( context, _params.get() );
-        IActionCallListener* const pListener = engine::findSubsystem<IActionCallListener>();
+        IActionCallListener* const pListener = engine::EngineScopeUtil::findSubsystem<IActionCallListener>();
         if ( pListener != nullptr )
             pListener->onActionCalled( *_pEntry, context, result );
         return result;

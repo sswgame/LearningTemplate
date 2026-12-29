@@ -162,7 +162,7 @@ namespace sw
     void SkinLayerBakeBinding::apply( uint64 ownerKey, uint32 resolvedSerial, vector_reference<const ResolvedSkinLayer> layers, vector_reference<const SkinLayerSmearState> smears, uint32 resolution, MaterialInstance& instance )
     {
         using Internal       = SkinLayerBakeBindingInternal;
-        TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( game::findSubsystem<AssetManager>() );
+        TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( GameInstanceSubsystem::findSubsystem<AssetManager>() );
         if ( pCache == nullptr )
             return;
         if ( layers.empty() )
@@ -275,7 +275,7 @@ namespace sw
         }
         _applied             = BakeSet{};
         _pending             = BakeSet{};
-        TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( game::findSubsystem<AssetManager>() ); // 에셋 서비스가 먼저 내려갔으면(종료) 놓을 것이 없다
+        TextureCache* pCache = AssetManager::findAssetCache<TextureCache>( GameInstanceSubsystem::findSubsystem<AssetManager>() ); // 에셋 서비스가 먼저 내려갔으면(종료) 놓을 것이 없다
         for ( SmearTexture& texture : _smearTextures )
         {
             texture._load = TextureHandle{};

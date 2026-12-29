@@ -39,7 +39,7 @@ namespace sw::editor
 
     MemoryProfiler* ProfilerViewModel::findMemoryProfiler()
     {
-        return editor::findSubsystem<MemoryProfiler>();
+        return editor::EditorSubsystem::findSubsystem<MemoryProfiler>();
     }
 
     bool ProfilerViewModel::gatherMemory( ProfilerMemoryViewState& outState )
@@ -101,7 +101,7 @@ namespace sw::editor
 
     IRHIDevice* ProfilerViewModel::findRHIDevice()
     {
-        return editor::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
+        return editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
     }
 
     bool ProfilerViewModel::gatherGPUMemory( ProfilerGPUMemoryViewState& outState )
@@ -123,12 +123,12 @@ namespace sw::editor
 
     uint32 ProfilerViewModel::getWorkerCount()
     {
-        return editor::getSubsystem<TaskSubsystem>().getWorkerCount();
+        return editor::EditorSubsystem::getSubsystem<TaskSubsystem>().getWorkerCount();
     }
 
     AbsolutePath ProfilerViewModel::takeMergedNetPlayTrace()
     {
-        return editor::getSubsystem<EditorNetPlaySessionSubsystem>().takeUnopenedMergedTrace();
+        return editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>().takeUnopenedMergedTrace();
     }
 
     void ProfilerViewModel::gatherScene( ProfilerSceneViewState& outState ) const

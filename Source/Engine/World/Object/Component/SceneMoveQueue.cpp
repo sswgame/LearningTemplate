@@ -31,7 +31,7 @@ namespace sw
 
     void SceneMoveQueue::push( uint32 slot, uint8 consumerMask )
     {
-        const uint32 scratch = engine::getParallelScratchSlot();
+        const uint32 scratch = EngineThreadAccess::getParallelScratchSlot();
         for ( uint32 index = 0; index < kMaxConsumerCount; ++index )
         {
             if ( ( consumerMask & ( 1u << index ) ) == 0 )
@@ -56,7 +56,7 @@ namespace sw
                 continue;
             queue._bUsed = true;
             queue._scratchList.clear();
-            queue._scratchList.resize( engine::getParallelScratchSlotCount() ); // 워커마다 자기 칸만 쓴다 — 여기서 한 번 잡고 도는 동안 바뀌지 않는다
+            queue._scratchList.resize( EngineThreadAccess::getParallelScratchSlotCount() ); // 워커마다 자기 칸만 쓴다 — 여기서 한 번 잡고 도는 동안 바뀌지 않는다
             return index;
         }
         reportFatalError( "SceneMoveQueue is out of consumer slots (%# per manager)", kMaxConsumerCount );
@@ -99,14 +99,14 @@ namespace sw
             return; // 칸이 비었거나 다른 컴포넌트의 것이다 — 비트는 칸을 놓을 때 이미 내려갔다
         const uint8         keep     = static_cast<uint8>( ~( 1u << _index ) );
         const uint32        index    = slot & SceneTransformPage::kSlotMask;
-        SceneTransformPage& page     = *engine::getSubsystem<SceneTransformStorageSubsystem>().findPage( slot );
+        SceneTransformPage& page     = *engine::EngineScopeUtil::getSubsystem<SceneTransformStorageSubsystem>().findPage( slot );
         page._moveInterests[index]   = static_cast<uint8>( page._moveInterests[index] & keep );
         page._moveQueuedArray[index] = static_cast<uint8>( page._moveQueuedArray[index] & keep ); // 줄에 남은 칸 번호는 꺼낼 때 건너뛴다
     }
 
     bool SceneMoveListener::isAlive( uint32 slot, const SceneComponent* pComponent )
     {
-        const SceneTransformPage* pPage = engine::getSubsystem<SceneTransformStorageSubsystem>().findPage( slot );
+        const SceneTransformPage* pPage = engine::EngineScopeUtil::getSubsystem<SceneTransformStorageSubsystem>().findPage( slot );
         return pPage != nullptr && pComponent != nullptr && pPage->_owners[slot & SceneTransformPage::kSlotMask] == pComponent;
     }
 
@@ -114,7 +114,7 @@ namespace sw
     {
         outMovedList.clear();
         const uint8                           bit       = static_cast<uint8>( 1u << _index );
-        const SceneTransformStorageSubsystem& storage   = engine::getSubsystem<SceneTransformStorageSubsystem>();
+        const SceneTransformStorageSubsystem& storage   = engine::EngineScopeUtil::getSubsystem<SceneTransformStorageSubsystem>();
         const uint8                           keep      = static_cast<uint8>( ~bit );
         const auto                            takeSlots = [&]( vector<uint32>& slots )
         {

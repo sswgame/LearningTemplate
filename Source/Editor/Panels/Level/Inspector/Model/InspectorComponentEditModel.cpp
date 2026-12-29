@@ -134,7 +134,7 @@ namespace sw::editor
         const uint64                  objectID    = target._objectID;
         const uint64                  componentID = target._componentID;
         // 델리게이트(64 B)는 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, pEdit = make_shared<const ComponentEditDelegate>( edit )]( EditorTransaction& transaction )
+        EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [scope, objectID, componentID, pEdit = make_shared<const ComponentEditDelegate>( edit )]( EditorTransaction& transaction )
         {
             // 기록은 인스펙터 틀의 확장 영역 구간이 `Record` 일 때만 남긴다 — 베이크 잠금(`Refused`)에서 쓰면 기록 없는 편집이 된다.
             if ( EditorPlaySessionSubsystem::routeSceneEdit( "Edit component" ) == EditorSceneEditRoute::Refused )
@@ -195,16 +195,16 @@ namespace sw::editor
 
     void InspectorComponentEditModel::openSpriteClipTool()
     {
-        editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( EditorAssetType{ SpriteClipAsset::kAssetType } );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( EditorAssetType{ SpriteClipAsset::kAssetType } );
     }
 
     GizmoToolState InspectorComponentEditModel::getGizmoTool()
     {
-        return editor::getSubsystem<EditorWorkspaceSubsystem>().getGizmoTool();
+        return editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getGizmoTool();
     }
 
     void InspectorComponentEditModel::setGizmoTool( const GizmoToolState& tool )
     {
-        editor::getSubsystem<EditorWorkspaceSubsystem>().setGizmoTool( tool );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setGizmoTool( tool );
     }
 } // namespace sw::editor

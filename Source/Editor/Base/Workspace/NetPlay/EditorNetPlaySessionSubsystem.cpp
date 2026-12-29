@@ -391,7 +391,7 @@ namespace sw::editor
         if ( tracePath.empty() == false )
             StringBuilder<>::emplaceFormatTo( arguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_traceSaveOnExit ), tracePath.str() );
         // 자동화 실행의 자식도 자동화 실행이다(ProcessCommand::forEngineChild) — 빠지면 약한 GPU 의 클라이언트가 품질 low 를 골라 서버와 합성이 갈려 접속이 끊겼다(editor.net_asset_digest, Linux).
-        const ProcessCommand command     = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), executablePath, std::move( arguments ) );
+        const ProcessCommand command     = ProcessCommand::forEngineChild( editor::EditorSubsystem::getSubsystem<CommandLine>(), executablePath, std::move( arguments ) );
         const string         commandText = command.toCommandLine(); // 로그용 — 비밀 값(디버그 채널 토큰)은 명령줄에 없다(표준 입력으로 넘긴다)
         ProcessParams        params;
         params._bPipeStandardInput = true; // `quit` 과 `pause` 를 보내는 채널

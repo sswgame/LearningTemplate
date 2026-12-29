@@ -120,7 +120,7 @@ namespace sw
             _screen.reset();
             return;
         }
-        UISubsystem* const pUI      = game::findSubsystem<UISubsystem>();
+        UISubsystem* const pUI      = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         const bool         bNoUI    = pUI == nullptr || pUI->isInitialized() == false;
         const bool         bNothing = _choices.isActive() == false || _screen.find() != nullptr;
         if ( bNoUI || bNothing )

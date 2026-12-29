@@ -41,7 +41,7 @@ SW_TEST_FILE_BEGIN( TestReflectionTypeInfo )
 SW_TEST_CASE( ReflectionTypeRegistryTest, FindRegisteredClass )
 {
     const sw::TypeInfo* pInfo =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
 
     SW_EXPECT_TRUE( pInfo != nullptr );
     if ( pInfo == nullptr )
@@ -90,7 +90,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeFullyQualifiedNameMatchesTheParser
 {
     SW_EXPECT_TRUE( sw::typeFullyQualifiedName<sw::SampleStatus>() == sw::hashed_string( "sw::SampleStatus" ) );
     SW_EXPECT_TRUE( sw::typeFullyQualifiedName<sw::SampleTestSubject>() == sw::hashed_string( "sw::SampleTestSubject" ) );
-    SW_EXPECT_NOT_NULL( sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::typeFullyQualifiedName<sw::SampleTestSubject>() ) );
+    SW_EXPECT_NOT_NULL( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::typeFullyQualifiedName<sw::SampleTestSubject>() ) );
 }
 
 /**
@@ -99,7 +99,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeFullyQualifiedNameMatchesTheParser
 SW_TEST_CASE( ReflectionTypeRegistryTest, FindNonExistentClass )
 {
     const sw::TypeInfo* pInfo =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::NotExist" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::NotExist" ) );
 
     SW_EXPECT_TRUE( pInfo == nullptr );
 }
@@ -109,23 +109,23 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, FindNonExistentClass )
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, PrimitiveBuiltins )
 {
-    const sw::TypeInfo* pI32 = sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "int32" ) );
+    const sw::TypeInfo* pI32 = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "int32" ) );
     SW_REQUIRE_NOT_NULL( pI32 );
     SW_EXPECT_TRUE( pI32->isPrimitive() );
     SW_EXPECT_EQUAL( sizeof( int32 ), pI32->_size );
     SW_EXPECT_FALSE( pI32->canConstruct() );
 
-    const sw::TypeInfo* pF32 = sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "float32" ) );
+    const sw::TypeInfo* pF32 = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "float32" ) );
     SW_REQUIRE_NOT_NULL( pF32 );
     SW_EXPECT_TRUE( pF32->isPrimitive() );
 
-    const sw::TypeInfo* pStr = sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "string" ) );
+    const sw::TypeInfo* pStr = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "string" ) );
     SW_REQUIRE_NOT_NULL( pStr );
     SW_EXPECT_TRUE( pStr->isPrimitive() );
     SW_EXPECT_EQUAL( sizeof( sw::string ), pStr->_size );
 
     // ReflectBuiltins 별칭 → canonical TypeInfo (직렬화 핸들러 resolve 용).
-    const sw::TypeInfo* pViaInt = sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "int32" ) );
+    const sw::TypeInfo* pViaInt = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "int32" ) );
     SW_REQUIRE_NOT_NULL( pViaInt );
     SW_EXPECT_EQUAL( pI32->_typeID, pViaInt->_typeID );
     SW_EXPECT_TRUE( pViaInt->_name == sw::hashed_string( "int32" ) );
@@ -137,7 +137,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, PrimitiveBuiltins )
 SW_TEST_CASE( ReflectionTypeInfoTest, PropertyCount )
 {
     const sw::TypeInfo* pInfo =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( pInfo != nullptr );
     if ( pInfo == nullptr )
         return;
@@ -151,7 +151,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyCount )
 SW_TEST_CASE( ReflectionTypeInfoTest, FindExistingProperty )
 {
     const sw::TypeInfo* pInfo =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( pInfo != nullptr );
     if ( pInfo == nullptr )
         return;
@@ -330,7 +330,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataSupport )
 SW_TEST_CASE( ReflectionTypeInfoTest, FindNonExistentProperty )
 {
     const sw::TypeInfo* pInfo =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( pInfo != nullptr );
     if ( pInfo == nullptr )
         return;
@@ -345,7 +345,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindNonExistentProperty )
 SW_TEST_CASE( ReflectionTypeInfoTest, IsA_SameType )
 {
     const sw::TypeInfo* pInfo =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( pInfo != nullptr );
     if ( pInfo == nullptr )
         return;
@@ -359,7 +359,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, IsA_SameType )
 SW_TEST_CASE( ReflectionTypeInfoTest, IsA_ParentType )
 {
     const sw::TypeInfo* pInfo =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( pInfo != nullptr );
     if ( pInfo == nullptr )
         return;
@@ -373,7 +373,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, IsA_ParentType )
 SW_TEST_CASE( ReflectionTypeInfoTest, IsA_UnrelatedType )
 {
     const sw::TypeInfo* pInfo =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( pInfo != nullptr );
     if ( pInfo == nullptr )
         return;
@@ -387,7 +387,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, IsA_UnrelatedType )
 SW_TEST_CASE( ReflectionPropertyInfoTest, OffsetCorrectness )
 {
     const sw::TypeInfo* pInfo =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( pInfo != nullptr );
     if ( pInfo == nullptr )
         return;
@@ -416,7 +416,7 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, OffsetCorrectness )
 SW_TEST_CASE( ReflectionPropertyInfoTest, GetValuePointer )
 {
     const sw::TypeInfo* pInfo =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( pInfo != nullptr );
     if ( pInfo == nullptr )
         return;
@@ -456,7 +456,7 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, AnnotationFlagMarksOnlyTheMarkedField 
 SW_TEST_CASE( ReflectionPropertyInfoTest, SetValue )
 {
     const sw::TypeInfo* pInfo =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( pInfo != nullptr );
     if ( pInfo == nullptr )
         return;
@@ -479,7 +479,7 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, SetValue )
 SW_TEST_CASE( ReflectionPropertyInfoTest, SetValue_NoDuplicateWrite )
 {
     const sw::TypeInfo* pInfo =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::DummySubject" ) );
     SW_EXPECT_TRUE( pInfo != nullptr );
     if ( pInfo == nullptr )
         return;
@@ -502,20 +502,20 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, SetValue_NoDuplicateWrite )
 SW_TEST_CASE( ReflectionTypeRegistryTest, TypeAndEnumAliasLookup )
 {
     const sw::TypeInfo* pCanonical =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::RenameCompatSubject" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::RenameCompatSubject" ) );
     SW_REQUIRE_NOT_NULL( pCanonical );
 
     const sw::TypeInfo* pViaAlias =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::LegacyRenameSubject" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::LegacyRenameSubject" ) );
     SW_REQUIRE_NOT_NULL( pViaAlias );
     SW_EXPECT_EQUAL( pCanonical->_typeID, pViaAlias->_typeID );
     SW_EXPECT_TRUE( pViaAlias->_fullyQualifiedName == sw::hashed_string( "sw::RenameCompatSubject" ) );
 
     const sw::EnumInfo* pEnumCanonical =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "sw::SampleStatus" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "sw::SampleStatus" ) );
     SW_REQUIRE_NOT_NULL( pEnumCanonical );
     const sw::EnumInfo* pEnumAlias =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "sw::LegacySampleStatus" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "sw::LegacySampleStatus" ) );
     SW_REQUIRE_NOT_NULL( pEnumAlias );
     SW_EXPECT_TRUE( pEnumAlias->_fullyQualifiedName == sw::hashed_string( "sw::SampleStatus" ) );
 
@@ -580,7 +580,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, ForEachMethodVisitsDeclaredOrder )
 SW_TEST_CASE( ReflectionTypeRegistryTest, RegisterTypeDescAliasesAndInheritedMethods )
 {
     const sw::test::ScopedTestModule scopedModule( "TestTypeDesc" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
 
     static constexpr sw::FunctionDesc::InvokeFunction kInvoke = []( void*, const sw::TaskArgs& )
     { return sw::TaskValue{}; };
@@ -651,10 +651,10 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DynamicMethodInvoke )
     info._methods.push_back( funcInfo );
 
     const sw::test::ScopedTestModule scopedModule( "TestDynamicInvoke" );
-    sw::engine::getSubsystem<sw::TypeRegistry>().registerClass( info );
+    sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().registerClass( info );
 
     // 이름으로 부르는 길은 `ReflectionInvoke::callByName` 하나다 — 인자는 인자 타입의 변환(`_pType`)을 거친다.
-    const sw::TypeInfo* pRegistered = sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InvokableTestSubject" ) );
+    const sw::TypeInfo* pRegistered = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::InvokableTestSubject" ) );
     SW_REQUIRE_NOT_NULL( pRegistered );
     const sw::ReflectCallResult result = sw::ReflectionInvoke::callByName( *pRegistered, &subject, sw::hashed_string( "addScore" ), { sw::ReflectedValue::make<int32>( 50 ) } );
     SW_EXPECT_TRUE( result == sw::ReflectCallResult::Ok );
@@ -725,7 +725,7 @@ namespace
         info._fullyQualifiedName = sw::hashed_string( pFullyQualifiedName );
         info._size               = 1;
         info._moduleName         = sw::hashed_string( pModuleName );
-        sw::engine::getSubsystem<sw::TypeRegistry>().registerClass( info );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().registerClass( info );
     }
 
     /** @brief 재등록 테스트의 타입 — 프로퍼티 @p propertyCount 개, 첫 프로퍼티는 세이브 대상(판정 비트가 켜진다). */
@@ -806,7 +806,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, ParameterDescWithoutNameOrDefaultIsEmpty )
 SW_TEST_CASE( ReflectionTypeInfoTest, ReflectCtorPlacementNew )
 {
     const sw::TypeInfo* pTypeInfo =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::CtorDemoSubject" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::CtorDemoSubject" ) );
     SW_REQUIRE_TRUE( pTypeInfo != nullptr );
     SW_EXPECT_TRUE( pTypeInfo->canConstruct() );
 
@@ -838,7 +838,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, ReflectCtorPlacementNew )
 SW_TEST_CASE( ReflectionTypeInfoTest, PropertyAnnotationMetadataCodegen )
 {
     const sw::TypeInfo* pTypeInfo =
-        sw::engine::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::MetadataDemoSubject" ) );
+        sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType( sw::hashed_string( "sw::MetadataDemoSubject" ) );
     SW_REQUIRE_TRUE( pTypeInfo != nullptr );
     const sw::PropertyInfo* pHp = pTypeInfo->findProperty( sw::hashed_string( "_hp" ) );
     SW_REQUIRE_TRUE( pHp != nullptr );
@@ -853,7 +853,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyAnnotationMetadataCodegen )
  */
 SW_TEST_CASE( ReflectionMetadataTest, TypeMetadataQuery )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::MetaTestSubject>();
+    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::MetaTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
     SW_EXPECT_TRUE( pType->getCategory() == "Gameplay" );
@@ -875,7 +875,7 @@ SW_TEST_CASE( ReflectionMetadataTest, TypeMetadataQuery )
  */
 SW_TEST_CASE( ReflectionMetadataTest, PropertyMetadataQuery )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::MetaTestSubject>();
+    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::MetaTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
     const sw::PropertyInfo* pHealth = pType->findProperty( sw::hashed_string( "_health" ) );
@@ -906,7 +906,7 @@ SW_TEST_CASE( ReflectionMetadataTest, PropertyMetadataQuery )
  */
 SW_TEST_CASE( ReflectionMetadataTest, FunctionMetadataQuery )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::MetaTestSubject>();
+    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::MetaTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
     const sw::FunctionInfo* pMethod = pType->findMethod( sw::hashed_string( "resetHealth" ), sw::TypeScope::Own );
@@ -929,7 +929,7 @@ SW_TEST_CASE( ReflectionMetadataTest, FunctionMetadataQuery )
  */
 SW_TEST_CASE( ReflectionMetadataTest, EnumMetadataQuery )
 {
-    const sw::EnumInfo* pEnumInfo = sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "TestMetaEnum" ) );
+    const sw::EnumInfo* pEnumInfo = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "TestMetaEnum" ) );
     SW_REQUIRE_NOT_NULL( pEnumInfo );
 
     const sw::string* pDoc = pEnumInfo->findCustomMeta( sw::hashed_string( "Doc" ) );
@@ -946,7 +946,7 @@ SW_TEST_CASE( ReflectionMetadataTest, EnumMetadataQuery )
  */
 SW_TEST_CASE( ReflectionMetadataTest, EnumeratorMetadataQuery )
 {
-    const sw::EnumInfo* pEnumInfo = sw::engine::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "TestMetaEnum" ) );
+    const sw::EnumInfo* pEnumInfo = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "TestMetaEnum" ) );
     SW_REQUIRE_NOT_NULL( pEnumInfo );
 
     const sw::EnumeratorEditorMetadata& first = pEnumInfo->findEnumeratorEditorMetadata( sw::hashed_string( "First" ) );
@@ -973,7 +973,7 @@ SW_TEST_CASE( ReflectionMetadataTest, EnumeratorMetadataQuery )
  */
 SW_TEST_CASE( ReflectionMetadataTest, TransientPropertySerialization )
 {
-    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::MetaTestSubject>();
+    const sw::TypeInfo* pType = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findType<sw::MetaTestSubject>();
     SW_REQUIRE_NOT_NULL( pType );
 
     sw::MetaTestSubject sourceSubject;
@@ -1017,7 +1017,7 @@ SW_TEST_CASE( ReflectionMetadataTest, TransientPropertySerialization )
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, LookupCachesAreBuiltAfterRegistrationBatch )
 {
-    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
 
     // 전체를 다시 짓는 길(`populateLookupCaches`)은 제품이 부르지 않는다. 여기서 한 번 돌려 배치 밖에서 등록된 픽스처 타입까지 지어진 상태로 만든다.
     sw::TypeRegistryTestAccess::populateLookupCaches( registry );
@@ -1048,7 +1048,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ParentChainLoopDoesNotHang )
     const sw::test::ScopedTestModule scopedModule( "TestParentLoop" );
     SW_EXPECT_LOG( "Reflection.ParentChainLoop" ); // 순환을 알리는 오류가 이 케이스가 보려는 동작이다
 
-    sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
 
     sw::TypeInfo typeA;
     typeA._name               = sw::hashed_string( "LoopA" );
@@ -1099,7 +1099,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ParentChainLoopDoesNotHang )
 SW_TEST_CASE( ReflectionTypeRegistryTest, ParentTypePointerIsResolvedAfterBatch )
 {
     const sw::test::ScopedTestModule scopedModule( "TestParentChain" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
 
     sw::TypeInfo typeRoot;
     typeRoot._name               = sw::hashed_string( "ChainRoot" );
@@ -1165,7 +1165,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
 {
     const sw::test::ScopedTestModule scopedModule( "TestAncestorDisplay" );
 
-    sw::TypeRegistry&       registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&       registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::hashed_string moduleName( "TestAncestorDisplay" );
 
     auto makeType = [&]( const utf8* pName, const utf8* pFullyQualifiedName, const utf8* pParentFullyQualifiedName )
@@ -1327,7 +1327,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyMatchesMergedList )
 {
-    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo*     pSubject = registry.findType( sw::hashed_string( "sw::DummySubject" ) );
     const sw::TypeInfo*     pBase    = registry.findType( sw::hashed_string( "sw::DummyBase" ) );
     SW_REQUIRE_NOT_NULL( pSubject );
@@ -1367,7 +1367,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyMatchesMergedList )
 SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyUsesMergedMapWhenLarge )
 {
     const sw::test::ScopedTestModule scopedModule( "TestHierarchyMap" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
 
     sw::TypeInfo typeRoot;
     typeRoot._name               = sw::hashed_string( "MapRoot" );
@@ -1424,7 +1424,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyUsesMergedMapWhenLa
 SW_TEST_CASE( ReflectionTypeInfoTest, DerivedPropertySharingBaseAttributeNameIsReported )
 {
     const sw::test::ScopedTestModule scopedModule( "TestSharedDataName" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
 
     sw::TypeInfo typeBase;
     typeBase._name               = sw::hashed_string( "SharedNameBase" );
@@ -1454,7 +1454,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DerivedPropertySharingBaseAttributeNameIsR
 SW_TEST_CASE( ReflectionTypeRegistryTest, TypeLookupCacheFollowsRegistryGeneration )
 {
     const sw::test::ScopedTestModule scopedModule( "TestLookupCache" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::hashed_string          fullyQualifiedName( "swtest::CacheProbe" );
     sw::TypeLookupCache              cache;
 
@@ -1498,7 +1498,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeLookupCacheFollowsRegistryGenerati
 SW_TEST_CASE( ReflectionTypeRegistryTest, SecondUnloadLeavesEarlierTombstonesAlone )
 {
     const sw::test::ScopedTestModule scopedModule( "TestTombstoneUnload" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::hashed_string          firstFullyQualifiedName( "swtest::TombstoneFirst" );
     const sw::hashed_string          secondFullyQualifiedName( "swtest::TombstoneSecond" );
     const auto                       countProperties = []( const sw::TypeInfo& type )
@@ -1636,7 +1636,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeCacheSlotNeverPairsAGenerationWith
 SW_TEST_CASE( ReflectionTypeRegistryTest, TypeInfoAddressIsStableAcrossRegistrations )
 {
     const sw::test::ScopedTestModule scopedModule( "TestStableAddress" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
 
     sw::TypeInfo typeFirst;
     typeFirst._name               = sw::hashed_string( "StableFirst" );
@@ -1687,7 +1687,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, EveryBitFieldLiesBetweenItsNeighbours )
 {
     uint32                 bitFieldCount = 0;
     sw::vector<sw::string> violations;
-    sw::engine::getSubsystem<sw::TypeRegistry>().forEachType( [&bitFieldCount, &violations]( const sw::TypeInfo& typeInfo )
+    sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().forEachType( [&bitFieldCount, &violations]( const sw::TypeInfo& typeInfo )
     {
         const sw::vector<sw::PropertyInfo>& properties    = typeInfo._properties;
         const auto                          isPlainProperty = []( const sw::PropertyInfo& property )
@@ -1746,7 +1746,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, EveryBitFieldLiesBetweenItsNeighbours )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredRangeNeedsARangeReadableType )
 {
-    const sw::TypeRegistry& registry   = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeRegistry& registry   = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const auto makeRanged = []( const utf8* pTypeName, const bool bRanged )
     {
         sw::PropertyInfo prop( sw::hashed_string( "_value" ), sw::hashed_string( pTypeName ), 0 );
@@ -1781,7 +1781,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredRangeNeedsARangeReadableType )
 SW_TEST_CASE( ReflectionTypeRegistryTest, RangedAliasPropertyRegistersWithoutRelocking )
 {
     const sw::test::ScopedTestModule scopedModule( "TestRangedAlias" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
 
     sw::PropertyInfo prop( sw::hashed_string( "_count" ), sw::hashed_string( "int" ), 0 );
     prop._metadata.edit()._flags |= sw::PropertyMetadataFlag::HasMinRange;
@@ -1804,7 +1804,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RangedAliasPropertyRegistersWithoutRel
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredMaxCountNeedsACountableType )
 {
-    const sw::TypeRegistry& registry    = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeRegistry& registry    = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const auto makeCounted = []( const utf8* pTypeName, const uint32 maxCount )
     {
         sw::PropertyInfo prop( sw::hashed_string( "_value" ), sw::hashed_string( pTypeName ), 0 );
@@ -1835,7 +1835,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DeclaredMaxCountNeedsACountableType )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, OneSidedRangeOnlyBoundsThatSide )
 {
-    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
 
     const sw::TypeInfo* pLight = registry.findType( sw::hashed_string( "sw::LightComponent" ) );
     SW_REQUIRE_NOT_NULL( pLight );
@@ -1860,7 +1860,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, OneSidedRangeOnlyBoundsThatSide )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, DescribeTypeShowsTheRegisteredLayout )
 {
-    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
 
     const sw::string camera = registry.describeType( sw::hashed_string( "CameraComponent" ) );
     for ( const utf8* pExpected : { "TYPE sw::CameraComponent", "parents:", "sw::SceneComponent", "[sw::CameraComponent]", "PROPERTY _fovY : Radians",
@@ -1887,7 +1887,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DescribeTypeShowsTheRegisteredLayout )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, EveryReflectedParentIsRegistered )
 {
-    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     sw::string              report;
     registry.forEachType( [&registry, &report]( const sw::TypeInfo& typeInfo )
     {
@@ -1912,7 +1912,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedPropertyListFollowsItsBase )
 {
     const sw::test::ScopedTestModule scopedModule( "TestMergeBase" );
     const sw::test::ScopedTestModule scopedModule1( "TestMergeDerived" );
-    sw::TypeRegistry&                registry     = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry     = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const auto                       makeProperty = []( const utf8* pName, size_t offset )
     {
         return sw::PropertyInfo{ sw::hashed_string( pName ), sw::hashed_string( "int32" ), offset };
@@ -1958,7 +1958,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedPropertyListFollowsItsBase )
 SW_TEST_CASE( ReflectionTypeRegistryTest, TypeScopeSeparatesOwnFromInherited )
 {
     const sw::test::ScopedTestModule scopedModule( "TestTypeScope" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const auto                       addMembers = []( sw::TypeInfo& info, const utf8* pProperty, const utf8* pMethod, const utf8* pEvent )
     {
         info._moduleName = sw::hashed_string( "TestTypeScope" );
@@ -2036,7 +2036,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, SchemaLayoutHashFollowsTheAuthoredProp
         info._fullyQualifiedName = sw::hashed_string( "swtest::SchemaLayoutHashType" );
         info._size               = 8;
         info._properties       = { property };
-        info.computeDerivedFlags( sw::engine::getSubsystem<sw::TypeRegistry>().makeResolver() );
+        info.computeDerivedFlags( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().makeResolver() );
         return info.getSchemaLayoutHash();
     };
     const uint32 plain = computeHash( "int32", 0u, "" );
@@ -2058,7 +2058,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, PropertyHandleGoesStaleWhenItsDeclarin
 {
     const sw::test::ScopedTestModule scopedModule( "TestHandleBase" );
     const sw::test::ScopedTestModule scopedModule1( "TestHandleDerived" );
-    sw::TypeRegistry&                registry     = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry     = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const auto                       makeProperty = []( const utf8* pName, size_t offset )
     {
         return sw::PropertyInfo{ sw::hashed_string( pName ), sw::hashed_string( "int32" ), offset };
@@ -2117,7 +2117,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, UnrelatedRegistrationKeepsInheritedPro
 {
     const sw::test::ScopedTestModule scopedModule( "TestStableBase" );
     const sw::test::ScopedTestModule scopedModule1( "TestStableOther" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
 
     sw::TypeInfo base;
     base._name               = sw::hashed_string( "StableBase" );
@@ -2166,7 +2166,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReregisteringTheSameTypeIsSilent )
 {
     const sw::test::ScopedTestModule scopedModule( "TestShortNameCollision" );
     const TwinNameFactory            factory  = makeTwinNameFactory();
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     registry.registerClass( factory.makeType( "swtest::left" ) );
     registry.registerClass( factory.makeType( "swtest::left" ) );
     registry.registerEnum( factory.makeEnum( "swtest::left" ) );
@@ -2185,7 +2185,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ShortNameCollisionIsReported )
 {
     const sw::test::ScopedTestModule scopedModule( "TestShortNameCollision" );
     const TwinNameFactory            factory  = makeTwinNameFactory();
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     registry.registerClass( factory.makeType( "swtest::left" ) );
     registry.registerEnum( factory.makeEnum( "swtest::left" ) );
 
@@ -2212,7 +2212,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, NamespaceMoveAfterTheOldModuleUnloadsT
 {
     const sw::test::ScopedTestModule scopedModule( "TestShortNameCollision" );
     const TwinNameFactory            factory  = makeTwinNameFactory();
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     registry.registerClass( factory.makeType( "swtest::left" ) );
     registry.registerEnum( factory.makeEnum( "swtest::left" ) );
     registry.unregisterTypesByModule( "TestShortNameCollision" );
@@ -2240,7 +2240,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeNameHashClashIsReported )
 {
     SW_REQUIRE_EQUAL( sw::hashed_string::computeHash( kHashTwinA ), sw::hashed_string::computeHash( kHashTwinB ) );
     const sw::test::ScopedTestModule scopedModule( "TestWireNameClash" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     sw::TypeInfo                     first;
     first._fullyQualifiedName  = sw::hashed_string( kHashTwinA );
     first._moduleName          = sw::hashed_string( "TestWireNameClash" );
@@ -2262,7 +2262,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeNameHashClashIsReported )
 SW_TEST_CASE( ReflectionTypeRegistryTest, FieldNameHashClashIsReported )
 {
     const sw::test::ScopedTestModule scopedModule( "TestFieldNameClash" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     sw::TypeInfo                     info;
     info._name               = sw::hashed_string( "FieldClashType" );
     info._fullyQualifiedName = sw::hashed_string( "swtest::FieldClashType" );
@@ -2283,7 +2283,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, FieldNameHashClashIsReported )
 SW_TEST_CASE( ReflectionTypeRegistryTest, RemovedFieldNameReuseIsReported )
 {
     const sw::test::ScopedTestModule scopedModule( "TestRemovedField" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     // 대소문자 무시 FNV-1a 32 비트가 같은 쌍이다(생일 탐색으로 찾았다).
     SW_REQUIRE_EQUAL( sw::hashed_string::computeHash( "fd.key361848" ), sw::hashed_string::computeHash( "fd.key1029844" ) );
 
@@ -2321,7 +2321,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RemovedFieldNameReuseIsReported )
 SW_TEST_CASE( ReflectionTypeRegistryTest, RetiredTypeNameReuseIsReported )
 {
     const sw::test::ScopedTestModule scopedModule( "TestRetiredType" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     constexpr const utf8*            kRetired = "swtest::retired.k80468";
     constexpr const utf8*            kTwin    = "swtest::retired.k1250800"; // 대소문자 무시 FNV-1a 32 비트가 같다
     SW_REQUIRE_EQUAL( sw::hashed_string::computeHash( kRetired ), sw::hashed_string::computeHash( kTwin ) );
@@ -2346,7 +2346,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RetiredTypeNameReuseIsReported )
 SW_TEST_CASE( ReflectionTypeRegistryTest, ClassAndEnumWithTheSameNameAreAClash )
 {
     const sw::test::ScopedTestModule scopedModule( "TestTypeClash" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     sw::TypeInfo                     type;
     type._name               = sw::hashed_string( "TypeClashTwin" );
     type._fullyQualifiedName = sw::hashed_string( "swtest::left::TypeClashTwin" );
@@ -2371,7 +2371,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ClassAndEnumWithTheSameNameAreAClash )
 SW_TEST_CASE( ReflectionTypeRegistryTest, UnregisteringAModuleErasesOnlyItsWireNames )
 {
     const sw::test::ScopedTestModule keepModule( "TestWireIndexKeep" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     sw::TypeInfo                     kept;
     kept._name               = sw::hashed_string( "WireIndexKept" );
     kept._fullyQualifiedName = sw::hashed_string( "swtest::WireIndexKept" );
@@ -2409,7 +2409,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, UnregisteringAModuleErasesOnlyItsWireN
 SW_TEST_CASE( ReflectionTypeRegistryTest, TypeAliasDoesNotOverwriteALiveTarget )
 {
     const sw::test::ScopedTestModule scopedModule( "TestAliasConflict" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     registerEmptyTestClass( "AliasTargetFirst", "sw::AliasTargetFirst", "TestAliasConflict" );
     registerEmptyTestClass( "AliasTargetSecond", "sw::AliasTargetSecond", "TestAliasConflict" );
 
@@ -2433,7 +2433,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeAliasDoesNotOverwriteALiveTarget )
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedTypesQueryDoesNotNestTheRegistryLock, ._pTags = "slow", ._timeout = sw::Duration::fromSeconds( 60 ) )
 {
-    sw::TypeRegistry&         registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&         registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo* const pBase    = registry.findType<sw::DummyBase>();
     const sw::TypeInfo* const pDerived = registry.findType<sw::DummySubject>();
     SW_REQUIRE_NOT_NULL( pBase );
@@ -2471,7 +2471,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedTypesQueryDoesNotNestTheRegistr
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, InheritedPropertiesStayReadableWhileDescendantsRelink, ._pTags = "slow", ._timeout = sw::Duration::fromSeconds( 60 ) )
 {
-    sw::TypeRegistry&         registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&         registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo* const pDerived = registry.findType<sw::DummySubject>();
     SW_REQUIRE_NOT_NULL( pDerived );
     const size_t propertyCount = pDerived->getProperties().size();
@@ -2504,7 +2504,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, InheritedPropertiesStayReadableWhileDe
 SW_TEST_CASE( ReflectionTypeRegistryTest, ReregisteringSwapsInANewTypeInfoAndRetiresTheOld )
 {
     const sw::test::ScopedTestModule scopedModule( "TestReregister" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::hashed_string          fullyQualifiedName( "swtest::ReregisterProbe" );
 
     registry.registerClass( makeReloadProbeType( 2 ) );
@@ -2538,7 +2538,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReregisteringSwapsInANewTypeInfoAndRet
 SW_TEST_CASE( ReflectionTypeRegistryTest, TypeInfoStaysReadableWhileTheSameTypeIsRegisteredAgain, ._pTags = "slow", ._timeout = sw::Duration::fromSeconds( 60 ) )
 {
     const sw::test::ScopedTestModule scopedModule( "TestReregister" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::hashed_string          fullyQualifiedName( "swtest::ReregisterProbe" );
     registry.registerClass( makeReloadProbeType( 2 ) );
     const sw::TypeInfo* const pHeld = registry.findType( fullyQualifiedName );

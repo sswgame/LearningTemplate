@@ -21,14 +21,14 @@ namespace sw::test
     {
     public:
         explicit ScopedAssetTags( const AssetTagSet& tags )
-            : _previous{ engine::getSubsystem<AssetTags>().exchange( tags ) }
-            , _previousLayers{ engine::getSubsystem<AssetComposition>().getLayers() }
+            : _previous{ engine::EngineScopeUtil::getSubsystem<AssetTags>().exchange( tags ) }
+            , _previousLayers{ engine::EngineScopeUtil::getSubsystem<AssetComposition>().getLayers() }
         {
         }
         ~ScopedAssetTags()
         {
-            AssetComposition& composition = engine::getSubsystem<AssetComposition>();
-            (void)engine::getSubsystem<AssetTags>().exchange( _previous );
+            AssetComposition& composition = engine::EngineScopeUtil::getSubsystem<AssetComposition>();
+            (void)engine::EngineScopeUtil::getSubsystem<AssetTags>().exchange( _previous );
             (void)composition.setLayers( _previousLayers );
             vector<string> pendingList;
             composition.takePendingReload( pendingList );

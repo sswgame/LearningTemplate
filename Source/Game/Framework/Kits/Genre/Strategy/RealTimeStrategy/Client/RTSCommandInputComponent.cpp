@@ -262,7 +262,7 @@ namespace sw
             bValid = false;
         }
         // 입력 액션은 입력 맵에 있어야 한다. 입력이 없는 실행(헤드리스)은 보지 않는다.
-        const InputSubsystem* pInput = game::findSubsystem<InputSubsystem>();
+        const InputSubsystem* pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr )
             return bValid;
         const InputMap& inputMap = pInput->getInputMap();

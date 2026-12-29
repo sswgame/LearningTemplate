@@ -57,38 +57,38 @@ namespace sw::editor
         const ISubsystemLocator* s_pHostSubsystems{ nullptr }; ///< App 이 넘긴 호스트 서브시스템 범위
     } // namespace
 
-    void linkEditorSubsystems( const ISubsystemLocator& hostServices )
+    void EditorSubsystem::linkEditorSubsystems( const ISubsystemLocator& hostServices )
     {
         s_pHostSubsystems = &hostServices;
     }
 
-    void unlinkEditorSubsystems()
+    void EditorSubsystem::unlinkEditorSubsystems()
     {
         s_pHostSubsystems = nullptr;
     }
 
-    const ISubsystemLocator* findHostSubsystems()
+    const ISubsystemLocator* EditorSubsystem::findHostSubsystems()
     {
         return s_pHostSubsystems;
     }
 
     Scene* EditorSceneUtil::getActiveScene()
     {
-        SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
+        SceneSubsystem* pSceneManager = EditorSubsystem::findSubsystem<SceneSubsystem>();
         return pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
     }
 
     Scene* EditorFocusUtil::getFocusedScene()
     {
-        SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
+        SceneSubsystem* pSceneManager = EditorSubsystem::findSubsystem<SceneSubsystem>();
         return pSceneManager != nullptr ? pSceneManager->getFocusedScene() : nullptr;
     }
 
     CommandStack* EditorFocusUtil::getFocusedCommandStack()
     {
-        const EditorFocusSubsystem* const  pFocus  = findSubsystem<EditorFocusSubsystem>();
-        CommandStack* const                pMain   = findSubsystem<CommandStack>();
-        const IEditorPanelSubsystem* const pPanels = findSubsystem<IEditorPanelSubsystem>(); // 셸 없는 테스트 호스트에는 패널이 없다
+        const EditorFocusSubsystem* const  pFocus  = EditorSubsystem::findSubsystem<EditorFocusSubsystem>();
+        CommandStack* const                pMain   = EditorSubsystem::findSubsystem<CommandStack>();
+        const IEditorPanelSubsystem* const pPanels = EditorSubsystem::findSubsystem<IEditorPanelSubsystem>(); // 셸 없는 테스트 호스트에는 패널이 없다
         if ( pPanels == nullptr )
             return pMain;
         uint32                          focusedWindowID{ 0 };
@@ -99,14 +99,14 @@ namespace sw::editor
 
     void EditorFocusUtil::setFocusedPanel( string_view panelID )
     {
-        EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>(); // 에디터 범위가 내려간 뒤(종료 중 패널 소멸)에는 걸 곳이 없다
+        EditorFocusSubsystem* const pFocus = EditorSubsystem::findSubsystem<EditorFocusSubsystem>(); // 에디터 범위가 내려간 뒤(종료 중 패널 소멸)에는 걸 곳이 없다
         if ( pFocus != nullptr && pFocus->_focusedPanelID != panelID )
             pFocus->_focusedPanelID = string{ panelID };
     }
 
     EditorSelectionSubsystem* EditorFocusUtil::getFocusedSelection()
     {
-        const EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>();
+        const EditorFocusSubsystem* const pFocus = EditorSubsystem::findSubsystem<EditorFocusSubsystem>();
         if ( pFocus != nullptr && pFocus->_pFocusedSelection != nullptr )
             return pFocus->_pFocusedSelection;
         return EditorFocusUtil::findMainSceneSelection();
@@ -123,7 +123,7 @@ namespace sw::editor
 
     void EditorFocusUtil::setFocusedSelection( EditorSelectionSubsystem* pSelection )
     {
-        EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>();
+        EditorFocusSubsystem* const pFocus = EditorSubsystem::findSubsystem<EditorFocusSubsystem>();
         if ( pFocus == nullptr )
             return;
         // 목록에 오른(구독이 사는) 미리보기 선택만 대상이 된다 — 풀린 선택을 가리키는 길이 없다.
@@ -132,8 +132,8 @@ namespace sw::editor
 
     EditorSelectionSubsystem* EditorFocusUtil::findMainSceneSelection()
     {
-        // 타입 조회(`findSubsystem<EditorSelectionSubsystem>`)는 막혀 있다 — 범위를 직접 본다. 이 파일만 메인 선택이 어디 있는지 안다.
-        return findInEditorScope<EditorSelectionSubsystem>();
+        // 타입 조회(`EditorSubsystem::findSubsystem<EditorSelectionSubsystem>`)는 막혀 있다 — 범위를 직접 본다. 이 파일만 메인 선택이 어디 있는지 안다.
+        return EditorSubsystem::findInEditorScope<EditorSelectionSubsystem>();
     }
 
     EditorSelectionSubsystem& EditorFocusUtil::getMainSceneSelection()
@@ -155,13 +155,13 @@ namespace sw::editor
     const vector<EditorSelectionSubsystem*>& EditorFocusUtil::getPreviewSelections()
     {
         static const vector<EditorSelectionSubsystem*> s_emptyList; // 에디터 범위가 없을 때(테스트 · 종료)의 빈 목록
-        const EditorFocusSubsystem* const              pFocus = findSubsystem<EditorFocusSubsystem>();
+        const EditorFocusSubsystem* const              pFocus = EditorSubsystem::findSubsystem<EditorFocusSubsystem>();
         return pFocus != nullptr ? pFocus->_previewSelections : s_emptyList;
     }
 
     Subscription EditorFocusUtil::registerPreviewSelection( EditorSelectionSubsystem& selection )
     {
-        EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>();
+        EditorFocusSubsystem* const pFocus = EditorSubsystem::findSubsystem<EditorFocusSubsystem>();
         if ( pFocus == nullptr )
             return Subscription{};
         VectorUtil::addUnique( pFocus->_previewSelections, &selection );
@@ -170,13 +170,13 @@ namespace sw::editor
 
     GameObjectManager* EditorSceneUtil::getActiveObjectManager()
     {
-        const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
+        const SceneSubsystem* pSceneManager = EditorSubsystem::findSubsystem<SceneSubsystem>();
         return pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
     }
 
     Scene* EditorSceneUtil::findSceneOf( const GameObjectManager* pManager )
     {
-        const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
+        const SceneSubsystem* pSceneManager = EditorSubsystem::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr || pManager == nullptr )
             return nullptr;
         Scene* pActive = pSceneManager->getActiveScene();
@@ -192,7 +192,7 @@ namespace sw::editor
 
     Scene* EditorSceneUtil::findSceneByKey( const SceneKey sceneKey )
     {
-        const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
+        const SceneSubsystem* pSceneManager = EditorSubsystem::findSubsystem<SceneSubsystem>();
         return pSceneManager != nullptr ? pSceneManager->findScene( sceneKey ) : nullptr;
     }
 

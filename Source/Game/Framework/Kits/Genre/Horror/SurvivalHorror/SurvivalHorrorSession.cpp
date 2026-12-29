@@ -157,7 +157,7 @@ namespace sw
         if ( inventory.initialize( items.makeShapeLookup(), rules._gridWidth, rules._gridHeight ) == false )
             return nullopt;
         // 카탈로그를 읽을 때 같은 기본 레지스트리로 검증했다. 여기서 지지 못하면 레지스트리가 바뀐 결함이라 판을 열지 않는다.
-        const GimmickNodeRegistry& registry = game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry();
+        const GimmickNodeRegistry& registry = GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry();
         const hashed_string        orderType( "Sequence" );
         vector<SequenceState>      sequences( catalog.getSequenceDefs().size() );
         for ( size_t index = 0; index < sequences.size(); ++index )

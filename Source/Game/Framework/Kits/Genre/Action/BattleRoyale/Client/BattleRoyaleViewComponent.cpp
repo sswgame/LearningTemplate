@@ -265,7 +265,7 @@ namespace sw
         const bool bDeathcam = director.findDeathcamTarget().has_value();
         if ( bDeathcam && _bKillcamTried == SW_FALSE )
         {
-            ReplaySubsystem* const pReplay = game::findSubsystem<ReplaySubsystem>();
+            ReplaySubsystem* const pReplay = GameInstanceSubsystem::findSubsystem<ReplaySubsystem>();
             if ( pReplay != nullptr && pReplay->isRecording() )
             {
                 const expected<void> started = pReplay->startKillcam( Duration::fromSeconds( 3 ) );

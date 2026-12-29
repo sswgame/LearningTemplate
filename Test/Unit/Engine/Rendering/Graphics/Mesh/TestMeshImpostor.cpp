@@ -258,7 +258,7 @@ SW_TEST_CASE( MeshImpostorTest, AtlasesBelongToTheirModelSource )
     const vector<string> sourceIDs{ "raw/common/models/tree.gltf" };
     const vector<string> outputIDs{ MeshImpostor::makeAlbedoPath( "common/models/tree.mesh" ), MeshImpostor::makeNormalDepthPath( "common/models/tree.mesh" ) };
     vector<size_t>       sourceIndices;
-    engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().matchImportedOutputs( sourceIDs, outputIDs, sourceIndices );
+    engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().matchImportedOutputs( sourceIDs, outputIDs, sourceIndices );
     SW_REQUIRE_EQUAL( outputIDs.size(), sourceIndices.size() );
     SW_EXPECT_EQUAL( size_t{ 0 }, sourceIndices[0] );
     SW_EXPECT_EQUAL( size_t{ 0 }, sourceIndices[1] );

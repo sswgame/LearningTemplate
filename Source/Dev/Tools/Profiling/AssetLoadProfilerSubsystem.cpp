@@ -61,7 +61,7 @@ namespace sw
     void AssetLoadProfilerSubsystem::refreshEnabled()
     {
         // 변수는 게임 스레드(콘솔 · 명령줄 · 이 서비스)만 쓰고 읽는다 — 다른 스레드의 `submit` 은 이 사본을 본다.
-        TaskSubsystem* const pTasks = engine::findSubsystem<TaskSubsystem>();
+        TaskSubsystem* const pTasks = engine::EngineScopeUtil::findSubsystem<TaskSubsystem>();
         if ( pTasks != nullptr )
             pTasks->ensureMainThread();
         _bEnabled.store( gv_assetLoadProfile != 0 ? SW_TRUE : SW_FALSE, std::memory_order_relaxed );
@@ -77,7 +77,7 @@ namespace sw
         if ( isEnabled() == false || _bSceneUpdateActive.load( std::memory_order_relaxed ) == SW_FALSE )
             return;
         // 워커의 동기 로드(씬 로드 잡 · 병렬 틱)는 게임 스레드를 멈추지 않는다.
-        const TaskSubsystem* const pTasks = engine::findSubsystem<TaskSubsystem>();
+        const TaskSubsystem* const pTasks = engine::EngineScopeUtil::findSubsystem<TaskSubsystem>();
         if ( pTasks != nullptr && pTasks->isMainThread() == false )
             return;
         bool bReport = false;
@@ -106,7 +106,7 @@ namespace sw
             return;
         // 프레임 프로파일러 구간은 잠금 밖에서 더한다(그쪽도 스레드 안전하다). 번호는 종류마다 한 번 받는다.
         EnumArray<AssetLoadPhase, uint32> slots{};
-        FrameProfilerSubsystem* const     pProfiler = engine::findSubsystem<FrameProfilerSubsystem>(); // 묶이기 전이면 nullptr
+        FrameProfilerSubsystem* const     pProfiler = engine::EngineScopeUtil::findSubsystem<FrameProfilerSubsystem>(); // 묶이기 전이면 nullptr
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };

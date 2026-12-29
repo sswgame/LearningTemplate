@@ -39,7 +39,7 @@ namespace sw
         // 작업자는 제 블록의 칸(블록끼리 겹치지 않는다)과 제 블록의 표시에만 쓴다. 바뀐 칸 장부는 뒤에서 칸 차례로 적는다.
         const GPUInstance* const pSource = slotInstances.data();
         GPUInstance* const       pStored = _slots.data();
-        engine::parallelFor( span<CompareBlock>( _compareBlocks ), ParallelSchedule::byCost(), [pSource, pStored]( uint32, CompareBlock& block )
+        EngineThreadAccess::parallelFor( span<CompareBlock>( _compareBlocks ), ParallelSchedule::byCost(), [pSource, pStored]( uint32, CompareBlock& block )
         {
             uint64 changedMask = 0; // 블록끼리 캐시 라인을 나눠 써서 끝에 한 번만 적는다
             for ( uint32 offset = 0; offset < block._count; ++offset )

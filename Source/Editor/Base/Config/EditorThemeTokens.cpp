@@ -95,7 +95,7 @@ namespace sw::editor
     bool EditorThemeTokens::loadThemeAsset( const AssetID& id, EditorThemeConfig& outConfig )
     {
         const string&            assetID   = id.str();
-        const optional<DiskPath> themeFile = editor::getSubsystem<AssetPaths>().findLooseFile( assetID );
+        const optional<DiskPath> themeFile = editor::EditorSubsystem::getSubsystem<AssetPaths>().findLooseFile( assetID );
         if ( themeFile.has_value() == false )
         {
             SW_LOG_ERROR_ID( "EditorThemeTokens.ThemeTokensNotLoaded", "Theme tokens were not loaded: %# is not a loose file", assetID.c_str() );

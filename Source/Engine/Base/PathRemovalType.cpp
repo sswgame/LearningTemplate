@@ -37,7 +37,7 @@ namespace sw::engine
     uint32 PathRemovalUtil::removePaths( span<const AbsolutePath> paths, PathRemovalType type, vector<uint8>& outRemovedList )
     {
         outRemovedList.assign( paths.size(), SW_FALSE );
-        parallelFor( span<uint8>( outRemovedList ), ParallelSchedule::serialBelow( kSerialBelowCount ), [paths, type]( uint32 index, uint8& outRemoved )
+        EngineThreadAccess::parallelFor( span<uint8>( outRemovedList ), ParallelSchedule::serialBelow( kSerialBelowCount ), [paths, type]( uint32 index, uint8& outRemoved )
         { outRemoved = removeOne( paths[index], type ) ? SW_TRUE : SW_FALSE; } );
         uint32 removedCount = 0;
         for ( const uint8 bRemoved : outRemovedList )

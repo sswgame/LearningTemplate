@@ -1129,7 +1129,7 @@ namespace sw::editor
      * @brief ImGui 스타일 색 · 값 · 글꼴 · 줄바꿈 위치를 범위 동안 바꾸고, 범위 끝에서 넣은 개수만큼 되돌립니다. 에디터의 `PushStyleColor` · `PushStyleVar` · `PushFont` · `PushTextWrapPos` 입구입니다.
      * @details `PopStyleColor( n )` 의 n 을 손으로 세면 넣은 수와 어긋나 ImGui 가 단언으로 멈추거나 다른 위젯 색이 샜다. 개수는 범위가 든다.
      *          쓰는 꼴: `const ScopedEditorStyle style{ { ImGuiCol_Text, color }, { ImGuiCol_Border, border } };`, 값은 `{ { ImGuiStyleVar_ItemSpacing, EditorPx{ 4.0f }, EditorPx{ 2.0f } } }`.
-     *          색과 값을 함께 바꾸면 `ScopedEditorStyle style( { 색… }, { 값… } )`. 글꼴은 `const ScopedEditorStyle mono( getInEditorScope<const EditorFontSetup>().getMonoFont() );`.
+     *          색과 값을 함께 바꾸면 `ScopedEditorStyle style( { 색… }, { 값… } )`. 글꼴은 `const ScopedEditorStyle mono( EditorSubsystem::getInEditorScope<const EditorFontSetup>().getMonoFont() );`.
      *          조건에 따라 넣는 것은 빈 범위에 `push` 한다. 힙을 쓰지 않는다. 창 하나에만 걸 값(창 여백 · 테두리)은 `ImGui::Begin` 바로 뒤에 범위가 끝나게 블록으로 감싼다.
      */
     class SW_EDITOR_API ScopedEditorStyle

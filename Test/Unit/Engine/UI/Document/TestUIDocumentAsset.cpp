@@ -401,7 +401,7 @@ SW_TEST_CASE( UIDocumentTest, TagOverrideVariantsAreCachedApart )
     cache.registerMemoryDocument( kPath, makeDocument( "<TextWidget _name=\"Title\" _text=\"Wide\"><_when _if=\"screen.compact\" _text=\"Narrow\"/></TextWidget>" ) );
     AssetTagSet tagOverride;
     tagOverride.add( "screen.compact" );
-    AssetTagSet engineTags = engine::getSubsystem<AssetTags>().capture();
+    AssetTagSet engineTags = engine::EngineScopeUtil::getSubsystem<AssetTags>().capture();
     engineTags.removeAxis( "screen" );
     const test::ScopedAssetTags scope{ engineTags }; // 엔진 판은 screen 축이 없다 — compact 가 아니다
 
@@ -415,7 +415,7 @@ SW_TEST_CASE( UIDocumentTest, TagOverrideVariantsAreCachedApart )
     SW_EXPECT_FALSE( engineDoc->get() == variantDoc->get() );
     SW_EXPECT_TRUE( cache.loadDocument( kPath, tagOverride )->get() == variantDoc->get() );
     SW_EXPECT_EQUAL( parseCount + 2u, readParseCount() );
-    SW_EXPECT_TRUE( engine::getSubsystem<AssetTags>().capture() == engineTags );
+    SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().capture() == engineTags );
 
     vector<UIBindingDef>     bindings;
     const unique_ptr<Widget> wide   = ( **engineDoc ).instantiate( cache, AssetTagSet{}, bindings, 0 ).value_or( nullptr );

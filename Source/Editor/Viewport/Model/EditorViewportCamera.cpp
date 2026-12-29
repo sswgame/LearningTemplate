@@ -178,12 +178,12 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax32> name;
         formatstring( name, "POI %#", slot + 1 );
         bookmark._name = name.c_str();
-        editor::getSubsystem<EditorWorkspaceSubsystem>().setCameraBookmark( slot, bookmark );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setCameraBookmark( slot, bookmark );
     }
 
     void EditorViewportCamera::goToBookmark( uint32 slot )
     {
-        const CameraBookmark* pBookmark = editor::getSubsystem<EditorWorkspaceSubsystem>().getCameraBookmark( slot );
+        const CameraBookmark* pBookmark = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getCameraBookmark( slot );
         if ( pBookmark != nullptr )
             applyBookmark( *pBookmark );
     }

@@ -61,7 +61,7 @@ namespace sw::editor
             }
             _bServiceRegistered = SW_TRUE;
         }
-        expected<unique_ptr<ITLSContext>> tlsContext = NetSecurity::createClientTLSContext( game::getSubsystem<INetSecurityProvider>(), tlsTrustFile, "" );
+        expected<unique_ptr<ITLSContext>> tlsContext = NetSecurity::createClientTLSContext( GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), tlsTrustFile, "" );
         if ( tlsContext.has_value() == false )
         {
             _state = AdminToolConnectionState::Failed;

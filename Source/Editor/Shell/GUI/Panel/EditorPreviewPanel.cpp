@@ -83,14 +83,14 @@ namespace sw::editor
         template <auto kField>
         [[nodiscard]] bool tryGetPreviewBar( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = static_cast<float64>( getInEditorScope<EditorPanelCollectionSubsystem>().getPreviewBarRecord().*kField );
+            outValue = static_cast<float64>( EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().getPreviewBarRecord().*kField );
             return true;
         }
 
         /** @brief 감시 값 `Editor.PreviewTickCount` — 씬 매니저가 미리보기 씬들을 틱한 횟수의 합입니다. 숨은 창이면 늘지 않아야 한다. */
         [[nodiscard]] bool tryGetPreviewTickCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
+            const SceneSubsystem* pSceneManager = EditorSubsystem::findSubsystem<SceneSubsystem>();
             if ( pSceneManager == nullptr )
                 return false;
             uint64 tickCount = 0;
@@ -105,7 +105,7 @@ namespace sw::editor
         /** @brief 감시 값 `Editor.PreviewSceneCount` — 씬 매니저가 가진 미리보기 씬 수입니다. 미리보기 창을 닫으면 그 창의 씬이 빠진다(감사 E-14). */
         [[nodiscard]] bool tryGetPreviewSceneCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
+            const SceneSubsystem* pSceneManager = EditorSubsystem::findSubsystem<SceneSubsystem>();
             if ( pSceneManager == nullptr )
                 return false;
             outValue = static_cast<float64>( pSceneManager->getPreviewScenes().size() );
@@ -273,7 +273,7 @@ namespace sw::editor
                     _requestedSky = string{};
                 EditorAutomationTags::recordFormat( "%#.sky.0", scope );
                 uint32 skyIndex = 0;
-                for ( const DataPath& sky : editor::getSubsystem<EditorToolDefaults>()._previewSkies )
+                for ( const DataPath& sky : editor::EditorSubsystem::getSubsystem<EditorToolDefaults>()._previewSkies )
                 {
                     ++skyIndex;
                     if ( EditorWidgets::drawSelectable( { Internal::makeSkyLabel( sky.get() ).c_str(), sky == current } ) )
@@ -449,7 +449,7 @@ namespace sw::editor
         if ( pScene == nullptr )
             return;
         _pSelection->linkPreviewScope( *pScene, getDocumentCommandStack() );
-        _moduleUnloadingSubscription = editor::getSubsystem<ModuleRegistrationHostSubsystem>().subscribeModulePhase(
+        _moduleUnloadingSubscription = editor::EditorSubsystem::getSubsystem<ModuleRegistrationHostSubsystem>().subscribeModulePhase(
             ModulePhase::Unloading, SW_DELEGATE_METHOD( ModuleRegistrationHostSubsystem::ModulePhaseDelegate, &EditorPreviewPanel::onModuleUnloading, this ) );
         populatePreviewScene( *pScene );
         _bFloorChanged = SW_TRUE; // 새 씬의 바닥은 켜져 있다 — 막대에서 끈 채 다시 연 창은 다시 끈다
@@ -464,7 +464,7 @@ namespace sw::editor
         record._bAxesShown   = _bAxesShown;
         record._bSkyPrefab   = _viewport.hasSky() && _viewport.getSkyPrefab().empty() == false;
         record._bModelSphere = getPreviewModel() == MeshAssetFormat::kBuiltinSphere;
-        getInEditorScope<EditorPanelCollectionSubsystem>().setPreviewBarRecord( record );
+        EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().setPreviewBarRecord( record );
     }
 
     void EditorPreviewPanel::preparePreviewFrame( bool bFocused )
@@ -492,7 +492,7 @@ namespace sw::editor
             _requestedModel = {};
         }
         Scene*                    pScene        = _viewport.getScene();
-        SceneSubsystem*           pSceneManager = findSubsystem<SceneSubsystem>();
+        SceneSubsystem*           pSceneManager = EditorSubsystem::findSubsystem<SceneSubsystem>();
         const ScenePreviewPolicy* pPolicy       = pScene != nullptr && pSceneManager != nullptr ? pSceneManager->findPreviewPolicy( pScene ) : nullptr;
         if ( pPolicy == nullptr )
             return; // 붙인 씬(넷 재생)은 가진 쪽이 시간을 정한다
@@ -521,7 +521,7 @@ namespace sw::editor
         {
             if ( _bFocusApplied )
                 return;
-            (void)editor::getSubsystem<SceneSubsystem>().focusScene( pScene ); // 이 창의 씬이라 늘 알려진 씬이다
+            (void)editor::EditorSubsystem::getSubsystem<SceneSubsystem>().focusScene( pScene ); // 이 창의 씬이라 늘 알려진 씬이다
             if ( _pSelection->isPreviewScope() )
                 EditorFocusUtil::setFocusedSelection( _pSelection.get() ); // 포커스를 잃어도 남는다 — 인스펙터가 이 선택을 고친다(`EditorFocusUtil::getFocusedSelection`)
             _bFocusApplied = SW_TRUE;
@@ -530,7 +530,7 @@ namespace sw::editor
         if ( _bFocusApplied == false )
             return;
         // 소멸자 · 종료에서도 오는 길이라 씬 관리자가 먼저 내려갔을 수 있다 — 초점 씬을 풀 대상이 없을 뿐 오류가 아니다.
-        SceneSubsystem* pSceneManager    = findSubsystem<SceneSubsystem>(); // 종료 순서에 따라 이미 없을 수 있다
+        SceneSubsystem* pSceneManager    = EditorSubsystem::findSubsystem<SceneSubsystem>(); // 종료 순서에 따라 이미 없을 수 있다
         const bool      bOwnSceneFocused = pSceneManager != nullptr && pScene != nullptr && pSceneManager->getFocusedScene() == pScene;
         if ( bOwnSceneFocused )
             pSceneManager->clearSceneFocus();

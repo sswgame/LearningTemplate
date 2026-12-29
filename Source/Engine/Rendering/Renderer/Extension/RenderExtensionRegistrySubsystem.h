@@ -39,7 +39,7 @@ namespace sw
     /**
      * @class RenderExtensionRegistrySubsystem
      * @brief 엔진 서비스 범위의 서브시스템입니다. 엔진이 소유하므로 모듈이 내려가도 사라지지 않습니다.
-     * @details 렌더러는 `engine::findSubsystem<RenderExtensionRegistrySubsystem>()`, 모듈은 `game::findSubsystem<RenderExtensionRegistrySubsystem>()` 로 찾습니다(아래 선택 칸, 등록은 GameVisible).
+     * @details 렌더러는 `engine::EngineScopeUtil::findSubsystem<RenderExtensionRegistrySubsystem>()`, 모듈은 `GameInstanceSubsystem::findSubsystem<RenderExtensionRegistrySubsystem>()` 로 찾습니다(아래 선택 칸, 등록은 GameVisible).
      */
     class SW_API RenderExtensionRegistrySubsystem : public Subsystem
     {

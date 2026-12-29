@@ -26,7 +26,7 @@ namespace sw
     vector<unique_ptr<LockedSwapQueue<DeferredDelegateQueue::KeyedCallback>>> DeferredDelegateQueue::makeSlotList()
     {
         // 서비스가 없으면(엔진 없는 테스트) 슬롯 하나 + 넘침이다.
-        const uint32                                       slotCount = engine::getParallelScratchSlotCount() + 1;
+        const uint32                                       slotCount = EngineThreadAccess::getParallelScratchSlotCount() + 1;
         vector<unique_ptr<LockedSwapQueue<KeyedCallback>>> slots;
         slots.reserve( slotCount );
         for ( uint32 slot = 0; slot < slotCount; ++slot )
@@ -90,7 +90,7 @@ namespace sw
     {
         keyed._key = StructuralChangeBuffer::getThreadState().computeOrderKey( _sequence.fetch_add( 1, std::memory_order_relaxed ) );
         // 슬롯을 받지 못한 스레드(도우미 칸이 다 찬 드문 경우)는 끝의 넘침 큐로 간다 — 같은 키로 정렬되므로 순서는 같다.
-        const uint32 slot = MathUtil::min( engine::getParallelScratchSlot(), static_cast<uint32>( _slots.size() - 1 ) );
+        const uint32 slot = MathUtil::min( EngineThreadAccess::getParallelScratchSlot(), static_cast<uint32>( _slots.size() - 1 ) );
         _slots[slot]->push( std::move( keyed ) );
     }
 

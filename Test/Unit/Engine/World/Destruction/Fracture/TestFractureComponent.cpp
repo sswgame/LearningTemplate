@@ -92,7 +92,7 @@ SW_TEST_CASE( FractureComponentTest, RestingDebrisReleasesItsShapeWithItsBody )
     GameObjectManager manager;
     SW_REQUIRE_NOT_NULL( test::PhysicsTestBodies::addBox2D( *manager.createGameObject( hashed_string( "Floor" ) ), float3{ 0.0f, -0.5f, 0.0f }, float2{ 10.0f, 0.5f },
                                                             PhysicsBodyType::Static, false ) );
-    const TypeInfo* pType = engine::getSubsystem<TypeRegistry>().findType( hashed_string( "sw::Fracture2DComponent" ) );
+    const TypeInfo* pType = engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findType( hashed_string( "sw::Fracture2DComponent" ) );
     SW_REQUIRE_NOT_NULL( pType );
     GameObject* pWall = manager.createGameObject( hashed_string( "Wall" ) );
     SW_REQUIRE_NOT_NULL( pType->_addComponent( pWall ) );

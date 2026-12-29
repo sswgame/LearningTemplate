@@ -59,13 +59,13 @@ namespace sw
             }
 
             /** @brief (머티리얼, 텍스처) 인스턴스 표입니다. 엔진 서비스가 없으면(캐시를 쓸 엔진이 없다) 멈춘다. */
-            static AssetCache<TextureInstanceCachePolicy>& getTextureInstanceCache() { return engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<TextureInstanceCachePolicy>>(); }
+            static AssetCache<TextureInstanceCachePolicy>& getTextureInstanceCache() { return engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<AssetCache<TextureInstanceCachePolicy>>(); }
         };
     } // namespace
 
     hashed_string SpriteRenderUtil::getSpriteMaterialPath()
     {
-        static const hashed_string s_spriteMaterial( engine::getSubsystem<EngineDefaultAssets>()._spriteMaterial.c_str() ); // 경로의 원본은 *.defaultassets.xml
+        static const hashed_string s_spriteMaterial( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._spriteMaterial.c_str() ); // 경로의 원본은 *.defaultassets.xml
         return s_spriteMaterial;
     }
 
@@ -77,7 +77,7 @@ namespace sw
 
     uint32 SpriteRenderUtil::resolveSortKey( const hashed_string& layerName, int32 orderInLayer, string_view ownerLabel )
     {
-        const Render2DSettings& settings = engine::getSubsystem<Render2DSettings>();
+        const Render2DSettings& settings = engine::EngineScopeUtil::getSubsystem<Render2DSettings>();
         uint32                  sortKey  = 0;
         if ( settings.tryResolveSortKey( layerName, orderInLayer, sortKey ) == false )
             SW_LOG_ERROR_ID( "SpriteRenderUtil.UnknownSortingLayerDrawn", "'%#': unknown sorting layer '%#' - drawn in 'Default' (layers are listed in *.render2d.xml)", ownerLabel, layerName.c_str() );

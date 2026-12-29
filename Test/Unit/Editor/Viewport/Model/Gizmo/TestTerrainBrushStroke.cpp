@@ -110,9 +110,9 @@ SW_TEST_CASE( TerrainBrushStrokeTest, StrokeAppliesWhileDownAndEndsOnRelease )
 SW_TEST_CASE( TerrainBrushStrokeTest, BrushCommandAcceptsEveryNamedMode )
 {
     using sw::editor::TerrainBrushMode;
-    const sw::DevCommandRegistration* pCommand = sw::editor::getSubsystem<sw::DevCommandRegistrySubsystem>().findCommand( "terrain.brush" );
+    const sw::DevCommandRegistration* pCommand = sw::editor::EditorSubsystem::getSubsystem<sw::DevCommandRegistrySubsystem>().findCommand( "terrain.brush" );
     SW_REQUIRE_TRUE( pCommand != nullptr );
-    sw::editor::TerrainBrushParams&      params = sw::editor::getSubsystem<sw::editor::EditorViewportToolSubsystem>().getTerrainBrush().getParams();
+    sw::editor::TerrainBrushParams&      params = sw::editor::EditorSubsystem::getSubsystem<sw::editor::EditorViewportToolSubsystem>().getTerrainBrush().getParams();
     const sw::editor::TerrainBrushParams saved  = params;
     sw::vector<sw::string>               modeNames;
     for ( const TerrainBrushMode mode : sw::EnumRange<TerrainBrushMode>{} )

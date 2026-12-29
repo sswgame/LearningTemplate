@@ -540,23 +540,23 @@ namespace sw
 
         unique_ptr<IHubServer> createServer( INetPeers& peers, NetMessageRouter& router, const HubRules& rules, const StreamingCellGridDef& gridDef ) override
         {
-            const expected<void> verified = HubServerKits::validateRequiredKits( game::findSubsystem<IServerKitLocator>() );
+            const expected<void> verified = HubServerKits::validateRequiredKits( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
             if ( verified.has_value() == false )
             {
                 SW_LOG_ERROR_ID( "Hub.ServerKitMissing", "[Hub] the server was not started: %#", verified.error() );
                 return {};
             }
             unique_ptr<HubServerLink> pServer = make_unique<HubServerLink>();
-            if ( const GameSettings* const pSettings = game::findSubsystem<GameSettings>() )
+            if ( const GameSettings* const pSettings = GameInstanceSubsystem::findSubsystem<GameSettings>() )
                 pServer->setSessionKickPolicy( pSettings->_minSessionKickVote, pSettings->_maxSessionKickBan );
             const HubServiceStoreSource source = SW_DELEGATE_LAMBDA( HubServiceStoreSource, []() -> ServiceStore*
             {
-                const optional<HubServerKits> kits = HubServerKits::resolve( game::findSubsystem<IServerKitLocator>() );
+                const optional<HubServerKits> kits = HubServerKits::resolve( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
                 return kits.has_value() ? &kits->get<ServiceStore>() : nullptr;
             } );
             if ( pServer->initialize( peers, router, rules, gridDef, source ) == false )
                 return {};
-            if ( IServerKitLocator* const pLocator = game::findSubsystem<IServerKitLocator>() )
+            if ( IServerKitLocator* const pLocator = GameInstanceSubsystem::findSubsystem<IServerKitLocator>() )
                 pServer->holdBeforeWithdraw( pLocator->subscribeBeforeWithdraw( SW_DELEGATE_METHOD( Delegate<void()>, &HubServerLink::flushProfiles, pServer.get() ) ) );
             return pServer;
         }

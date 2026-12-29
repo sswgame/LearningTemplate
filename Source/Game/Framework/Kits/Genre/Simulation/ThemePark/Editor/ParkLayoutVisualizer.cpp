@@ -24,7 +24,7 @@ namespace sw::editor
             /** @brief 배치 파일의 선분(놀이기구 영역 · 입구 · 트랙)과 놀이기구 이름을 모읍니다. 이름 색은 테마 토큰 `Viewport.Label` 입니다. */
             static void gather( const EditorViewportVisualizerArgs& /*args*/, EditorVisualizerDrawList& outDrawList )
             {
-                ParkLayoutPreviewSubsystem* pPreview = findSubsystem<ParkLayoutPreviewSubsystem>();
+                ParkLayoutPreviewSubsystem* pPreview = EditorSubsystem::findSubsystem<ParkLayoutPreviewSubsystem>();
                 if ( pPreview == nullptr )
                     return;
                 (void)pPreview->refresh(); // 바뀌었을 때만 다시 읽는다. 읽기 실패는 refresh 가 알린다

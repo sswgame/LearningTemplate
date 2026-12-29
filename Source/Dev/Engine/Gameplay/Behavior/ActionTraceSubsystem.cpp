@@ -90,7 +90,7 @@ namespace sw
             /** @brief `action.trace on|off|clear` — 범용 Action 추적(HUD 섹션 `action`). */
             static DevCommandResult runTrace( const vector<string>& arguments )
             {
-                ActionTraceSubsystem& trace = engine::getSubsystem<ActionTraceSubsystem>();
+                ActionTraceSubsystem& trace = engine::EngineScopeUtil::getSubsystem<ActionTraceSubsystem>();
                 if ( arguments[0] == "clear" )
                 {
                     trace.clear();
@@ -106,7 +106,7 @@ namespace sw
             /** @brief HUD 섹션 `action` — 최근 동작 호출(늦은 것부터): 이름 · 결과 · 시작/중단. */
             static void writeSection( DebugHUDSectionWriter& writer )
             {
-                const ActionTraceSubsystem& trace = engine::getSubsystem<ActionTraceSubsystem>();
+                const ActionTraceSubsystem& trace = engine::EngineScopeUtil::getSubsystem<ActionTraceSubsystem>();
                 if ( trace.isEnabled() == false )
                 {
                     writer.addLine( "trace", "off (action.trace on)" );

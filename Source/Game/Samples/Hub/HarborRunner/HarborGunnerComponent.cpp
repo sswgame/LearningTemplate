@@ -97,8 +97,8 @@ namespace sw
         const bool bBound = _weapon.getDef()._id == _weaponID.key();
         if ( _bArmed == SW_TRUE && bBound )
             return true;
-        const WeaponCatalog* const     pWeapons     = game::findSubsystem<const WeaponCatalog>();
-        const ProjectileCatalog* const pProjectiles = game::findSubsystem<const ProjectileCatalog>();
+        const WeaponCatalog* const     pWeapons     = GameInstanceSubsystem::findSubsystem<const WeaponCatalog>();
+        const ProjectileCatalog* const pProjectiles = GameInstanceSubsystem::findSubsystem<const ProjectileCatalog>();
         const WeaponDef* const         pWeapon      = pWeapons != nullptr ? pWeapons->find( _weaponID.key() ) : nullptr;
         const ProjectileDef* const     pProjectile  = pWeapon != nullptr && pProjectiles != nullptr ? pProjectiles->find( pWeapon->_projectileID.key() ) : nullptr;
         if ( pProjectile == nullptr )

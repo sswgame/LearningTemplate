@@ -19,7 +19,7 @@ using namespace sw;
 /** @brief [FileReadDiagnosticsTest] 지연을 켜면 이어진 두 읽기는 적어도 지연 둘만큼, 대역폭을 켜면 적어도 바이트 / 대역폭만큼 걸리고, 둘 다 끄면 기다리지 않는다 */
 SW_TEST_CASE( FileReadDiagnosticsTest, LatencyAndBandwidthAreLowerBounds )
 {
-    GlobalVariableManager& variables = engine::getSubsystem<GlobalVariableManager>();
+    GlobalVariableManager& variables = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
     GlobalVariableInfo*    pLatency  = variables.findVariable( "gv_ioEmulationReadLatencyMs" );
     GlobalVariableInfo*    pRate     = variables.findVariable( "gv_ioEmulationReadKilobytesPerSecond" );
     SW_REQUIRE_NOT_NULL( pLatency );

@@ -618,7 +618,7 @@ namespace sw::editor
     string EditorPropertyGrid::findShortcutLabel( EditorInputAction action )
     {
         string                            label;
-        const EditorInputActionSubsystem* pInputActions = findInEditorScope<EditorInputActionSubsystem>();
+        const EditorInputActionSubsystem* pInputActions = EditorSubsystem::findInEditorScope<EditorInputActionSubsystem>();
         if ( pInputActions != nullptr )
             pInputActions->getShortcuts().formatShortcutLabel( editorinput::getActionName( action ), label );
         return label;

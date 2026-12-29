@@ -175,7 +175,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeRestoresCPUTexture )
 SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeSurvivesDeletedFile )
 {
     constexpr string_view kPath = "engine/test/device_change/deleted.dds";
-    if ( engine::getSubsystem<AssetPaths>().isExcludedForHost( kPath ) == false )
+    if ( engine::EngineScopeUtil::getSubsystem<AssetPaths>().isExcludedForHost( kPath ) == false )
         SW_EXPECT_LOG( "DDS.ReadFailed" ); // 전용 서버는 텍스처를 패키지에서 빼 읽기 오류를 남기지 않는다
     SW_EXPECT_LOG( "Texture.LoadFailed" );
     FakeBindlessFactory device;
@@ -460,7 +460,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, CPUByteWriteRejectsAWrappingRegion )
 SW_TEST_CASE( Texture2DStableSRVTest, StandInReservationRunsOutsideTheCacheLock )
 {
     // 서버 단위 실행은 임포트 단계 없이 돌아 엔진 자리 텍스처 .dds 가 없다.
-    const EngineDefaultAssets& defaults = engine::getSubsystem<EngineDefaultAssets>();
+    const EngineDefaultAssets& defaults = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
     if ( AssetIO::hasAsset( AssetID{ defaults._loadingTexture.get() } ) == false || AssetIO::hasAsset( AssetID{ defaults._missingTexture.get() } ) == false )
         SW_TEST_SKIP( "engine stand-in textures are not imported in this configuration (server unit runs without Import.assets)" );
     FakeBindlessFactory   device;
@@ -494,7 +494,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, StandInReservationRunsOutsideTheCacheLock 
  */
 SW_TEST_CASE( Texture2DStableSRVTest, ReleasedTextureDoesNotStreamTopMips )
 {
-    const EngineDefaultAssets& defaults = engine::getSubsystem<EngineDefaultAssets>();
+    const EngineDefaultAssets& defaults = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
     if ( AssetIO::hasAsset( AssetID{ defaults._loadingTexture.get() } ) == false || AssetIO::hasAsset( AssetID{ defaults._missingTexture.get() } ) == false )
         SW_TEST_SKIP( "engine stand-in textures are not imported in this configuration (server unit runs without Import.assets)" );
 
@@ -541,10 +541,10 @@ SW_TEST_CASE( Texture2DStableSRVTest, ReleasedTextureDoesNotStreamTopMips )
  */
 SW_TEST_CASE( Texture2DStableSRVTest, StreamInSurvivesRequestsThatGrowTheCache )
 {
-    const EngineDefaultAssets& defaults = engine::getSubsystem<EngineDefaultAssets>();
+    const EngineDefaultAssets& defaults = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
     if ( AssetIO::hasAsset( AssetID{ defaults._loadingTexture.get() } ) == false || AssetIO::hasAsset( AssetID{ defaults._missingTexture.get() } ) == false )
         SW_TEST_SKIP( "engine stand-in textures are not imported in this configuration (server unit runs without Import.assets)" );
-    GlobalVariableInfo* const pMipDrop = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_textureMipDrop" );
+    GlobalVariableInfo* const pMipDrop = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_textureMipDrop" );
     SW_REQUIRE_NOT_NULL( pMipDrop );
     const test::ScopedGlobalVariableValue mipDrop{ *pMipDrop, "1" }; // 캐시가 만들어질 때 뜬다
 

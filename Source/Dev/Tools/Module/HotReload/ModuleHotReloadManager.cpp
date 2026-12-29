@@ -368,7 +368,7 @@ namespace sw
         if ( build._bSucceeded == false )
         {
             // 빌드 실패도 모듈 리로드 실패다 — 옛 이미지로 계속 돈다(집계가 낡음으로 보인다). 이 프로세스가 시작한 빌드만 여기에 온다.
-            if ( HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>() )
+            if ( HotReloadTrackerSubsystem* const pTracker = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>() )
                 pTracker->record( HotReloadType::Module, build._finishedModuleName, ReloadResult::Failed, "the module build failed - the previous image runs" );
             (void)_failedBuildName.add( build._finishedModuleName ); // 이미 있으면 같은 낡음이다
             // 실패한 빌드가 다시 쓴 모듈은 반쯤 완성된 집합일 수 있으므로 로드하지 않는다. 파일은 그대로라 다음에 성공한 빌드의 변경과 함께 로드된다.
@@ -405,7 +405,7 @@ namespace sw
 
     void ModuleHotReloadManager::clearFailedBuilds()
     {
-        HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
+        HotReloadTrackerSubsystem* const pTracker = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>();
         vector<ReloadBatchResult>        results;
         for ( string& name : _failedBuildName.takeAll() )
         {
@@ -484,7 +484,7 @@ namespace sw
         {
             // 막힌 그래프에서 온 변경은 올리지 못한다. 말없이 대기로 두면 새 코드가 돌고 있다고 여기므로 실패로 알리고 예약을 비운다.
             const vector<string>             refusedList = takeScheduledReloads();
-            HotReloadTrackerSubsystem* const pTracker    = engine::findSubsystem<HotReloadTrackerSubsystem>();
+            HotReloadTrackerSubsystem* const pTracker    = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>();
             for ( const string& name : refusedList )
             {
                 SW_LOG_ERROR_ID( "ModuleHotReloadManager.ReloadGraphBrokenRestart", "Reload graph is broken — restart the process (ignored %#)", name );
@@ -657,7 +657,7 @@ namespace sw
         outParams._originalModulePath      = context._originalModulePath;
         outParams._bReplacingLoadedLibrary = context._library.isValid();
         // 자동화 실행은 프로세스마다 모듈 150 여 개의 PDB 를 복사하느라 기동이 0.6 초 길었다. 프로세스 안의 심볼 풀이는 `Bin/Symbols` 의 원본을 이름으로 찾아 복사본을 쓰지 않는다.
-        const CommandLine* const pCommandLine = engine::findSubsystem<CommandLine>();
+        const CommandLine* const pCommandLine = engine::EngineScopeUtil::findSubsystem<CommandLine>();
         outParams._bCopyDebugSymbols          = pCommandLine == nullptr || pCommandLine->isAutomatedRun() == false || Process::isDebuggerPresent();
 
         // 이 매니저가 올리지 않은 의존(공용 GameFramework · Engine)은 넣지 않는다 — 원래 이름 그대로 이미 올라온 라이브러리에 묶인다.
@@ -894,7 +894,7 @@ namespace sw
         flushTasksBeforeUnload();
         ShutdownPhaseLog::write( owner.c_str(), "flush" ); // onBeforeReload 도 이 칸에 든다
         // 등록 걷기와 이미지 내리기를 따로 남긴다. 서비스가 없으면 `ModuleLibrary::unload` 가 등록을 걷지 않고 라이브러리를 둔다 — 같은 조건에서만 먼저 걷는다.
-        if ( engine::isEveryEngineSubsystemBound() )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
         {
             context._library.unregisterTypes();
             ShutdownPhaseLog::write( owner.c_str(), "unregisterTypes" );
@@ -908,7 +908,7 @@ namespace sw
         if ( _sharedModules.empty() )
             return;
         // 서비스가 이미 내려갔으면 등록을 제 이름으로 해제할 곳이 없다. `ModuleLibrary::unload` 가 라이브러리를 프로세스 끝까지 둔다.
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
         {
             _sharedModules.clear();
             return;
@@ -931,12 +931,12 @@ namespace sw
         // clear() 는 부르지 않는다. 그러면 관계없는 GPUScene · 씬 로드 작업까지 버리고 onTaskFinished 정리를 건너뛴다.
         // 도는 씬 로드는 취소하지 않고 멈춰 둔다 — 지은 씬만 코드가 있을 때 없애고, 같은 약속으로 다시 띄운다. 약속을 쥔 모듈 코드(씬 흐름)는 값으로 물어보기만 하고
         // 이어 부르기(`then`)를 걸지 않으므로 내려간 코드를 부르지 않는다. 새로 선 쪽은 `replayPendingLoadRequests` 로 이어받는다.
-        SceneSubsystem* const pScenes = engine::findSubsystem<SceneSubsystem>(); // 서비스가 없으면(묶이기 전 · 내려간 뒤) nullptr
+        SceneSubsystem* const pScenes = engine::EngineScopeUtil::findSubsystem<SceneSubsystem>(); // 서비스가 없으면(묶이기 전 · 내려간 뒤) nullptr
         if ( pScenes != nullptr )
             pScenes->suspendPendingLoad();
 
         // 렌더 스레드는 TaskSubsystem 밖에서 돈다. Present 훅이 모듈 코드를 실행 중일 수 있으므로 먼저 비운다.
-        TaskSubsystem* const pTasks = engine::findSubsystem<TaskSubsystem>();
+        TaskSubsystem* const pTasks = engine::EngineScopeUtil::findSubsystem<TaskSubsystem>();
         if ( _flushWorkers.isBound() )
             _flushWorkers.get()();
         // 엔진 전체 대기가 맞다 — 모듈 코드는 어떤 태스크든 가상 함수 · 델리게이트로 들어올 수 있어 낸 쪽으로 가를 수 없다(`GameHostLoop::flushRenderWorkers` 의 같은 주석).
@@ -945,7 +945,7 @@ namespace sw
 
         // 큐에 든 이벤트는 그것을 넣은 모듈의 vtable(소멸자 · 타입)을 가진다 — 워커를 비운 지금 배달하고 비워, 내려간 코드를 가리키는 이벤트가 남지 않게 한다.
         // 그 모듈의 구독자는 인스턴스와 함께 이미 풀렸으므로 남은 구독자(엔진 · 다른 모듈)만 받는다.
-        EventDispatcherSubsystem* const pEventDispatcher = engine::findSubsystem<EventDispatcherSubsystem>();
+        EventDispatcherSubsystem* const pEventDispatcher = engine::EngineScopeUtil::findSubsystem<EventDispatcherSubsystem>();
         if ( pEventDispatcher != nullptr )
             pEventDispatcher->processEvents();
     }
@@ -1045,7 +1045,7 @@ namespace sw
         ++_finishedReloadCount;
         if ( result.has_value() )
             ++_completedReloadCount;
-        HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
+        HotReloadTrackerSubsystem* const pTracker = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>();
         if ( pTracker == nullptr )
             return;
         fixed_string<constant::buffer::kMax512> reason;

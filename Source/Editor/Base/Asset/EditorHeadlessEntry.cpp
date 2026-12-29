@@ -66,12 +66,12 @@ namespace sw::editor
                     : _pService{ pService }
                 {
                     if ( _pService != nullptr )
-                        linkEditorSubsystems( *_pService );
+                        EditorSubsystem::linkEditorSubsystems( *_pService );
                 }
                 ~ScopedHeadlessService()
                 {
                     if ( _pService != nullptr )
-                        unlinkEditorSubsystems();
+                        EditorSubsystem::unlinkEditorSubsystems();
                 }
 
                 ScopedHeadlessService( const ScopedHeadlessService& )            = delete;
@@ -82,7 +82,7 @@ namespace sw::editor
             static const utf8* runImport( EditorImportType type, WriteMode mode, AssetImportSummary& outSummary )
             {
                 // 경로 상태는 이 호출이 묶은 호스트 서브시스템에서 한 번 찾아 넘긴다 — 임포트는 워커에서 돌아 서비스를 찾지 않는다.
-                const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
+                const AssetPaths& assetPaths = editor::EditorSubsystem::getSubsystem<AssetPaths>();
                 switch ( type )
                 {
                     case EditorImportType::Texture:
@@ -199,7 +199,7 @@ namespace sw::editor
             static uint32 validateReflectedProperties( const AssetReferenceFields& params )
             {
                 uint32 problemCount{ 0 };
-                editor::getSubsystem<TypeRegistry>().forEachType( [&params, &problemCount]( const TypeInfo& type )
+                editor::EditorSubsystem::getSubsystem<TypeRegistry>().forEachType( [&params, &problemCount]( const TypeInfo& type )
                 {
                     for ( const PropertyInfo& property : type._properties )
                     {
@@ -279,8 +279,8 @@ namespace sw::editor
                 uint32 problemCount = validateReflectedProperties( params );
 
                 // 콘텐츠 루트(배포 · 원본 · 개발 전용)의 파일이 있는 것이다. 산출물도 커밋한 파일이 있어야 한다. 참조자는 그 가운데 글 에셋이다(임포터가 맞추는 산출물은 뺀다).
-                const AbsolutePath&       contentRoot   = editor::getSubsystem<AssetPaths>().getRootFolderPath();
-                const AssetIdentityRules& identityRules = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
+                const AbsolutePath&       contentRoot   = editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath();
+                const AssetIdentityRules& identityRules = ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules();
                 vector<AbsolutePath>      files;
                 if ( EditorContentScan::collectFiles( contentRoot, "", files, ScanDepth::Recursive ) == false )
                 {

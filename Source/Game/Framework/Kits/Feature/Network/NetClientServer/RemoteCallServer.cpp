@@ -126,7 +126,7 @@ namespace sw
                 {
                     const RemoteCallCodec::ArgumentOps* pArgumentOps = RemoteCallCodec::findArgumentOps( parameter );
                     const bool                          bWire        = pArgumentOps == &RemoteCallCodec::kEnumArgument
-                                                                         ? game::getSubsystem<TypeRegistry>().findEnum( parameter._pType->_pGetTypeName() ) != nullptr
+                                                                         ? GameInstanceSubsystem::getSubsystem<TypeRegistry>().findEnum( parameter._pType->_pGetTypeName() ) != nullptr
                                                                          : pArgumentOps != nullptr;
                     // 서버가 받는 이름 인자(`hashed_string`)는 받은 글을 전역 이름 풀에 넣는다 — 풀은 지우지 않으므로 클라이언트가 고른 글마다 메모리가 영영 는다.
                     const bool bInternedFromClient = function._metadata->_netRole == FunctionNetRole::Server && parameter._pType->_builtinIndex == ReflectBuiltinIndex::khashed_string;
@@ -219,7 +219,7 @@ namespace sw
 
     bool RemoteCallServer::addFunctionRate( const RemoteCallFunctionRate& rate )
     {
-        const TypeInfo* const     pType           = game::getSubsystem<TypeRegistry>().findType( rate._typeName );
+        const TypeInfo* const     pType           = GameInstanceSubsystem::getSubsystem<TypeRegistry>().findType( rate._typeName );
         const FunctionInfo* const pFunction       = pType != nullptr ? RemoteCallCodec::findFunction( *pType, rate._functionName.view() ) : nullptr;
         const bool                bServerFunction = pFunction != nullptr && RemoteCallCodec::isRoleReceivedBy( pFunction->_metadata->_netRole, NetPeerRole::Server );
         const bool                bUnlimited      = bServerFunction && pFunction->_metadata->_maxCallsPerSecond == 0;

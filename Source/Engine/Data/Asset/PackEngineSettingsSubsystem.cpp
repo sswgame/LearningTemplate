@@ -24,7 +24,7 @@ namespace sw
     SubsystemInitResult PackEngineSettingsSubsystem::initializeSubsystem()
     {
         // 창 제목 · 스키마 · UI 규칙은 팩에만 있다 — 못 읽으면 대신 쓸 값이 없으므로 기동을 멈춘다(이유는 loadFromPack 이 남긴다).
-        const DataPath& packRoot = engine::getSubsystem<GameConfig>()._packRoot;
+        const DataPath& packRoot = engine::EngineScopeUtil::getSubsystem<GameConfig>()._packRoot;
         if ( _settings->loadFromPack( packRoot ) == false )
         {
             SW_LOG_ERROR_ID( "PackEngineSettings.PackEngineSettingsCould", "Pack engine settings of '%#' could not be read - stopping startup", packRoot.c_str() );
@@ -37,7 +37,7 @@ namespace sw
         {
             layerRoots.push_back( root.get() );
         }
-        if ( engine::getSubsystem<AssetComposition>().setLayers( layerRoots ) == false )
+        if ( engine::EngineScopeUtil::getSubsystem<AssetComposition>().setLayers( layerRoots ) == false )
             return SubsystemInitResult::Failed;
         AssetRemap::clear();
         if ( _settings->_assetRemap.isSet() && AssetRemap::loadFromAsset( AssetID{ _settings->_assetRemap.get() } ) == false )

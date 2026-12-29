@@ -88,8 +88,8 @@ namespace sw::editor
              */
             static EditorPanel* openAndFocus( test::TestStepContext& context, const utf8* pPanelID )
             {
-                (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( pPanelID, true );
-                EditorPanel* pPanel = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanelByID( pPanelID );
+                (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( pPanelID, true );
+                EditorPanel* pPanel = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().findPanelByID( pPanelID );
                 if ( context.expect( pPanel != nullptr, "the panel is not registered" ) == false )
                     return nullptr;
                 if ( context.getStepIndex() == 0 )
@@ -115,7 +115,7 @@ namespace sw::editor
                 const SceneViewPanel* pPanel = openSceneView( context );
                 if ( pPanel == nullptr )
                     return test::TestStep::Done;
-                DebugDrawQueueSubsystem& queue = editor::getSubsystem<DebugDrawQueueSubsystem>();
+                DebugDrawQueueSubsystem& queue = editor::EditorSubsystem::getSubsystem<DebugDrawQueueSubsystem>();
 
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
@@ -164,7 +164,7 @@ namespace sw::editor
                 (void)context.expect( EditorSceneCommands::selectObjects( matches ) == 2, "selectObjects did not take both tagged objects" );
                 (void)context.expect( editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectCount() == 2, "the editor selection does not hold both tagged objects" );
 
-                editor::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
+                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
                 pManager->destroyGameObject( pFirst );
                 pManager->destroyGameObject( pOther );
                 return test::TestStep::Done;
@@ -178,7 +178,7 @@ namespace sw::editor
                 EditorTransaction     transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
                 constexpr const utf8* kPanelID    = HistoryPanel::kPanelID;
                 constexpr const utf8* kLayoutName = "selftest";
-                EditorDockLayout*     pDock       = editor::findSubsystem<EditorDockLayout>();
+                EditorDockLayout*     pDock       = editor::EditorSubsystem::findSubsystem<EditorDockLayout>();
                 if ( context.expect( pDock != nullptr, "no dock layout" ) == false )
                     return test::TestStep::Done;
                 // 프로세스마다 따로 — 백엔드별 실행이 나란히 돌 때 같은 파일을 덮어쓰면 방금 저장한 레이아웃을 다른 실행의 것으로 읽는다.
@@ -189,7 +189,7 @@ namespace sw::editor
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
-                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, true );
+                    (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, true );
                     return test::TestStep::Continue;
                 }
                 if ( stepIndex == 1 )
@@ -200,16 +200,16 @@ namespace sw::editor
                     (void)FileUtil::readTextFile( EditorLayoutStore::makeImguiINIPath( folder, kLayoutName ), iniText ); // 없으면 아래 단언이 알린다
                     (void)context.expect( iniText.find( "[Docking]" ) != string::npos && iniText.find( "[Window][Hierarchy]" ) != string::npos,
                                           "the saved layout has no docking section or no hierarchy window" );
-                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, false );
+                    (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, false );
                     (void)context.expect( pDock->requestLoadNamedLayout( kLayoutName, folder ), "could not load the named layout" );
                     return test::TestStep::WaitStable; // 다음 프레임 시작에 적용되고 그 프레임에 창이 다시 만들어진다 — 정지(도크 적용 끝)까지
                 }
 
-                const EditorPanel* pPanel = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanelByID( kPanelID );
+                const EditorPanel* pPanel = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().findPanelByID( kPanelID );
                 (void)context.expect( pPanel != nullptr && pPanel->isOpen(), "loading the layout did not reopen the panel it saved open" );
                 const ImGuiWindow* pHierarchy = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( HierarchyPanel::kPanelTitle ).c_str() );
                 (void)context.expect( pHierarchy != nullptr && pHierarchy->DockId != 0, "the hierarchy is no longer docked after loading the layout" );
-                (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, false );
+                (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kPanelID, false );
                 (void)EditorLayoutStore::remove( folder, kLayoutName ); // 임시 폴더이므로 남아도 다음 실행이 덮어쓴다
                 return test::TestStep::Done;
             }
@@ -231,7 +231,7 @@ namespace sw::editor
                 void finishGizmo( GameObjectManager* pManager ) const
                 {
                     EditorAutomationInput::moveMouseAway();
-                    editor::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
+                    editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
                     GameObject* pObject = pManager != nullptr ? pManager->findGameObjectByID( _objectID ) : nullptr;
                     if ( pObject != nullptr )
                         pManager->destroyGameObject( pObject );
@@ -381,7 +381,7 @@ namespace sw::editor
                     const EditorGridStats&      grid      = client.getGridStats();
                     const bool                  bGrid     = grid._frame == frame;
                     const bool                  bGizmo    = wasGizmoDrawn( client, frame );
-                    const bool                  bSceneRan = editor::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewType::Scene );
+                    const bool                  bSceneRan = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewType::Scene );
                     const bool                  bAllDrawn = bGrid && bGizmo && bSceneRan;
                     if ( bAllDrawn == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame )
                         return test::TestStep::Continue;
@@ -409,15 +409,15 @@ namespace sw::editor
                         (void)context.expect( testState._objectID != 0, "could not create the probe object" );
                         return test::TestStep::Continue;
                     }
-                    const EditorViewTargetState& view        = editor::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Game );
+                    const EditorViewTargetState& view        = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Game );
                     int32                        vertexCount = 0;
                     const bool                   bImage      = view._pTextureID != nullptr && countVerticesAfterGameImage( reinterpret_cast<ImTextureID>( view._pTextureID ), vertexCount );
                     if ( bImage == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame ) // 이미지가 이 프레임에 그려졌다는 것이 조건이다(프레임 수를 어림하지 않는다)
                         return test::TestStep::Continue;
                     (void)context.expect( bImage, "the game view image was not drawn while its tab was in front" );
-                    (void)context.expect( editor::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewType::Game ), "the game view did not mark itself drawn" );
-                    (void)context.expect( editor::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewType::Scene ) == false, "the scene view was drawn behind the game view tab" );
-                    const SceneViewPanel* pSceneView    = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<SceneViewPanel>();
+                    (void)context.expect( editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewType::Game ), "the game view did not mark itself drawn" );
+                    (void)context.expect( editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewType::Scene ) == false, "the scene view was drawn behind the game view tab" );
+                    const SceneViewPanel* pSceneView    = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<SceneViewPanel>();
                     const bool            bGridDrawnNow = pSceneView != nullptr && pSceneView->getViewportClient().getGridStats()._frame == ImGui::GetFrameCount();
                     (void)context.expect( bGridDrawnNow == false, "the grid was drawn while only the game view was visible" );
                     // 카메라 없음 안내가 없으면 이미지 뒤에 그린 것이 하나도 없어야 한다. 격자, 기즈모, 시각화, 통계, 방향 큐브는 씬 뷰가 그린다.
@@ -472,13 +472,13 @@ namespace sw::editor
             static test::TestStep runGameViewPointerOriginReachesTheGame( test::TestStepContext& context )
             {
                 const GameViewPanel*  pPanel   = openGameView( context );
-                const UISubsystem&    uiSystem = editor::getSubsystem<UISubsystem>();
-                const InputSubsystem& input    = editor::getSubsystem<InputSubsystem>();
+                const UISubsystem&    uiSystem = editor::EditorSubsystem::getSubsystem<UISubsystem>();
+                const InputSubsystem& input    = editor::EditorSubsystem::getSubsystem<InputSubsystem>();
                 if ( pPanel == nullptr )
                     return test::TestStep::Done;
                 // 게임이 받은 자리는 마지막으로 넘긴 UI 프레임 값 묶음이다(`EditorUIFrameOutput`) — 그 묶음이 게임 뷰를 그렸고, 그 자리와 런타임 UI · 입력이 같은지 본다.
                 const uint32              stepIndex = context.getStepIndex();
-                const EditorUIFrameOutput frame     = editor::getSubsystem<EditorRenderViewSubsystem>().getPublishedUIFrame();
+                const EditorUIFrameOutput frame     = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getPublishedUIFrame();
                 const bool                bDrawn    = frame.wasViewDrawn( EditorViewType::Game );
                 if ( bDrawn == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame ) // 그려졌다는 것이 조건이다(프레임 수를 어림하지 않는다)
                     return test::TestStep::Continue;

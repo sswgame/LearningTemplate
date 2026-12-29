@@ -46,7 +46,7 @@ namespace sw
                     const XMLNode       defaultChild = defaults.isValid() ? defaults.findChild( child.getName() ) : XMLNode{};
                     const PropertyInfo* pProperty    = type.findPropertyByNameText( child.getName() );
                     const bool          bStruct      = pProperty != nullptr && pProperty->_bIsContainer == SW_FALSE;
-                    const TypeInfo*     pNestedType  = bStruct ? engine::getSubsystem<TypeRegistry>().findType( pProperty->_typeName ) : nullptr;
+                    const TypeInfo*     pNestedType  = bStruct ? engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findType( pProperty->_typeName ) : nullptr;
                     if ( pNestedType == nullptr )
                     {
                         if ( defaultChild.isValid() && child.toString() == defaultChild.toString() )

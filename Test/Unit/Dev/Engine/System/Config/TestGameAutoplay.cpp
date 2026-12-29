@@ -38,7 +38,7 @@ SW_TEST_CASE( GameAutoplayTest, FakeGameRegistersAndTheSwitchFlipsItsVariable )
 {
     const GameAutoplayRegistration* pBefore = GameAutoplayRegistration::getEntries().findLast(); // 올라 있는 게임의 등록(없으면 nullptr)
 
-    GlobalVariableManager& variables = engine::getSubsystem<GlobalVariableManager>();
+    GlobalVariableManager& variables = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
     SW_REQUIRE_TRUE( variables.registerVariable( "gv_fakeGameAutoPlay", s_fakeGameAutoPlay, int32{ 0 }, "fake game autoplay", "", "GameAutoplayTest" ) );
     GlobalVariableInfo* pInfo = variables.findVariable( "gv_fakeGameAutoPlay" );
     SW_EXPECT_NOT_NULL( pInfo );

@@ -22,7 +22,7 @@ namespace sw
     void CollectibleComponent::onBeginPlay()
     {
         TriggerComponent::onBeginPlay();
-        const PlayerStatsSubsystem* const pSubsystem = game::findSubsystem<PlayerStatsSubsystem>();
+        const PlayerStatsSubsystem* const pSubsystem = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
         if ( pSubsystem == nullptr || pSubsystem->isActive() == false )
             return;
         if ( CollectionCodex::isFound( pSubsystem->requireStats(), _statID ) )
@@ -41,7 +41,7 @@ namespace sw
 
     bool CollectibleComponent::onVolumeActivated( const GameObject& /*activator*/ )
     {
-        PlayerStatsSubsystem* const pSubsystem = game::findSubsystem<PlayerStatsSubsystem>();
+        PlayerStatsSubsystem* const pSubsystem = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
         GameObjectManager* const    pManager   = findMutableManager();
         const bool                  bNoStats   = pSubsystem == nullptr || pSubsystem->isActive() == false;
         if ( bNoStats || pManager == nullptr )
@@ -53,7 +53,7 @@ namespace sw
         (void)pSubsystem->save(); // 수집은 드물고 잃으면 안 된다
         hideVisuals();
         SW_LOG_INFO_ID( "Collectible.Found", "모험 도감에 적었습니다: %#", _displayName.c_str() );
-        if ( ISubtitleSink* const pSubtitles = game::findSubsystem<ISubtitleSink>() )
+        if ( ISubtitleSink* const pSubtitles = GameInstanceSubsystem::findSubsystem<ISubtitleSink>() )
             (void)pSubtitles->postSubtitle( CollectionCodex::getSpeakerKey(), _displayName, Duration::zero() );
         return true;
     }

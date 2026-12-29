@@ -348,7 +348,7 @@ namespace sw
         // 커맨드라인이 고른 것은 폴백하지 않는다. 쓸 수 없으면 아래에서 에러로 선다.
         // 조용히 다른 백엔드로 뜨면 "네 백엔드를 확인했다" 가 거짓이 된다.
         RHIBackend commandLineBackend{};
-        const bool bCommandLineOverride = RHI::tryGetCommandLineBackend( engine::getSubsystem<CommandLine>(), commandLineBackend );
+        const bool bCommandLineOverride = RHI::tryGetCommandLineBackend( engine::EngineScopeUtil::getSubsystem<CommandLine>(), commandLineBackend );
         if ( bCommandLineOverride )
         {
             currentBackend = commandLineBackend;
@@ -399,7 +399,7 @@ namespace sw
             _device.reset();
         }
         // 디바이스가 모두 사라진 뒤에 MODULE DLL 을 내린다. 그래야 FreeLibrary 가 안전하다.
-        engine::getSubsystem<RHIBackendRegistrySubsystem>().unloadModules();
+        engine::EngineScopeUtil::getSubsystem<RHIBackendRegistrySubsystem>().unloadModules();
     }
 
     bool RHI::recreateSurfaceForSwap( IRenderSurface* pSurface, const RHIBackend previousBackend, const RHIBackend nextBackend )
@@ -412,7 +412,7 @@ namespace sw
 
     RHIInitResult RHI::initializeDevice( RHIBackend backend )
     {
-        _device = engine::getSubsystem<RHIBackendRegistrySubsystem>().createDevice( backend );
+        _device = engine::EngineScopeUtil::getSubsystem<RHIBackendRegistrySubsystem>().createDevice( backend );
         if ( _device == nullptr )
         {
             SW_LOG_ERROR_ID( "RHI.FailedCreateRHIDevice", "Failed to create RHI Device!" );

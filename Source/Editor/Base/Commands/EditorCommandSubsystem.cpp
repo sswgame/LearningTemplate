@@ -71,7 +71,7 @@ namespace sw::editor
 
             static DevCommandResult runEditorCommand( const vector<string>& arguments )
             {
-                EditorCommandSubsystem* const pCommands = editor::findSubsystem<EditorCommandSubsystem>();
+                EditorCommandSubsystem* const pCommands = editor::EditorSubsystem::findSubsystem<EditorCommandSubsystem>();
                 if ( pCommands == nullptr )
                     return DevCommandFailure::invalidArguments();
                 EditorCommandTarget target = EditorCommandTarget::none();
@@ -88,7 +88,7 @@ namespace sw::editor
             }
 
             /** @brief 게임 단계 — UI 가 넘긴 씬 편집 명령을 실행합니다(거래 · 되돌리기 기록은 게임 스레드가 연다). */
-            static void run( const EditorPlaySessionWriteKey& /*key*/ ) { editor::getSubsystem<EditorCommandSubsystem>().runRequestedSceneCommands(); }
+            static void run( const EditorPlaySessionWriteKey& /*key*/ ) { editor::EditorSubsystem::getSubsystem<EditorCommandSubsystem>().runRequestedSceneCommands(); }
         };
     } // namespace
 
@@ -269,7 +269,7 @@ namespace sw::editor
 
     bool EditorCommandSubsystem::executeOnAsset( string_view commandID, string_view assetText )
     {
-        const EditorCommandSubsystem* pCommands = findInEditorScope<EditorCommandSubsystem>();
+        const EditorCommandSubsystem* pCommands = EditorSubsystem::findInEditorScope<EditorCommandSubsystem>();
         return pCommands != nullptr && pCommands->execute( commandID, makeAssetTarget( assetText ) );
     }
 

@@ -108,7 +108,7 @@ namespace sw::editor
                     constexpr uint32 kNarrowWidth       = 640; // 에디터 최소 크기보다 작다. 창은 최소 크기에서 멈춰야 한다
                     constexpr uint32 kNarrowHeight      = 360;
 
-                    const MainWindowSubsystem* const pWindowHost = editor::findSubsystem<MainWindowSubsystem>();
+                    const MainWindowSubsystem* const pWindowHost = editor::EditorSubsystem::findSubsystem<MainWindowSubsystem>();
                     GenericWindow* pWindow = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
                     if ( context.expect( pWindow != nullptr, "no active window" ) == false )
                         return test::TestStep::Done;
@@ -213,8 +213,8 @@ namespace sw::editor
                     constexpr uint32 kCaseCount = static_cast<uint32>( sizeof( kFilterCases ) / sizeof( kFilterCases[0] ) );
 
                     HierarchyTestState& testState = context.getTestState<HierarchyTestState>();
-                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<HierarchyPanel>( true );
-                    HierarchyPanel* pHierarchy = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<HierarchyPanel>();
+                    (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<HierarchyPanel>( true );
+                    HierarchyPanel* pHierarchy = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<HierarchyPanel>();
                     if ( context.expect( pHierarchy != nullptr, "no hierarchy panel" ) == false )
                         return test::TestStep::Done;
 
@@ -263,8 +263,8 @@ namespace sw::editor
                     constexpr uint32 kRootCount = 300;
 
                     OffscreenRowTestState& testState = context.getTestState<OffscreenRowTestState>();
-                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<HierarchyPanel>( true );
-                    HierarchyPanel*    pHierarchy = editor::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<HierarchyPanel>();
+                    (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<HierarchyPanel>( true );
+                    HierarchyPanel*    pHierarchy = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<HierarchyPanel>();
                     GameObjectManager* pManager   = editor::EditorSceneUtil::getActiveObjectManager();
                     if ( context.expect( pHierarchy != nullptr && pManager != nullptr, "no hierarchy panel or active scene" ) == false )
                         return test::TestStep::Done;
@@ -385,12 +385,12 @@ namespace sw::editor
                 const uint32 stepIndex = context.getStepIndex();
                 if ( stepIndex == 0 )
                 {
-                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kSceneViewPanelID, false );
+                    (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kSceneViewPanelID, false );
                     return test::TestStep::Continue;
                 }
                 if ( stepIndex > kResizeFrameCount )
                 {
-                    (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kSceneViewPanelID, true );
+                    (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kSceneViewPanelID, true );
                     return test::TestStep::Done;
                 }
 
@@ -398,7 +398,7 @@ namespace sw::editor
                 const uint32 width  = 256u + ( stepIndex % 2u ) * 64u;
                 const uint32 height = 144u + ( stepIndex % 2u ) * 36u;
                 EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFitViewTarget( EditorViewType::Scene, width, height ) );
-                const EditorViewTargetState& view = editor::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Scene );
+                const EditorViewTargetState& view = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Scene );
                 // 렌더 텍스처는 엔진이 렌더 쪽에서 만든다 — 요청한 크기는 다음 UI 프레임의 타깃 값에 보이고, 텍스처는 올라간 프레임부터 그린다(언리얼 `ResizeTarget` 과 같다).
                 // 이 테스트가 지키는 것은 그리던 텍스처를 매 프레임 놓아도 안전하다는 것이다(놓기는 그리기 해제 큐가 그 프레임 뒤로 미룬다).
                 SentSize& sent = context.getTestState<SentSize>();
@@ -495,7 +495,7 @@ namespace sw::editor
                     return test::TestStep::Continue;
                 }
 
-                const EditorViewTargetState& view         = editor::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Scene );
+                const EditorViewTargetState& view         = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewType::Scene );
                 const ImTextureID            textureID    = reinterpret_cast<ImTextureID>( view._pTextureID );
                 const ImGuiContext&          imguiContext = *ImGui::GetCurrentContext();
                 int32                        imageCommandIndex{ constant::invalid_index::kInt32 };

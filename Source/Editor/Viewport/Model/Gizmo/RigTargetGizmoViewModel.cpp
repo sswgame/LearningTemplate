@@ -105,7 +105,7 @@ namespace sw::editor
         outState._projection = pActiveCamera->getProjectionMatrix( canvasAspect );
         outState._world      = offset.toMatrix() * target._parentWorld;
         outState._object     = target._pModifier->getOwner().getHandle();
-        outState._bRotate    = editor::getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation() == GizmoOperation::Rotate;
+        outState._bRotate    = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation() == GizmoOperation::Rotate;
         outState._bAvailable = true;
     }
 

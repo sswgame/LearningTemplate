@@ -45,7 +45,7 @@ namespace sw
 
     MeleeHitAuthority MeleeHit::getProcessAuthority()
     {
-        const NetSessionSubsystem* pSession = engine::findSubsystem<NetSessionSubsystem>();
+        const NetSessionSubsystem* pSession = engine::EngineScopeUtil::findSubsystem<NetSessionSubsystem>();
         return pSession != nullptr && pSession->getRole() == NetSessionRole::Client ? MeleeHitAuthority::Predicted : MeleeHitAuthority::Authority;
     }
 

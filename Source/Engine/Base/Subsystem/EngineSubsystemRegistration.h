@@ -8,7 +8,7 @@
  *          | `SW_ENGINE_SUBSYSTEM( Type, 단계, 공장 )` | 서브시스템을 만든다. 공장 자리에 `engine::kDefaultSubsystemFactory` 를 두면 인자 없이 만든다 |
  *          | `SW_ENGINE_SUBSYSTEM_SLOT( Type )` | 범위에 걸린 `Type`(공장이 만든 것 · 값 묶음 · 안의 객체)을 서브시스템 칸에 묶는다 |
  *          - 필수 여부 · const · 게임 모듈 노출은 타입 헤더의 칸 선언(`SW_SUBSYSTEM_SLOT`, `Core/Subsystem/SubsystemSlot.h`)이 말한다 — 부르는 TU 가 컴파일 때 알아야 한다.
- *            `GameVisible` 이면 게임 모듈(SWGame)의 범위에도 건다(`engine::linkModuleSubsystems`), `HostOnly` 면 호스트 · 에디터 전용.
+ *            `GameVisible` 이면 게임 모듈(SWGame)의 범위에도 건다(`engine::EngineScopeUtil::linkModuleSubsystems`), `HostOnly` 면 호스트 · 에디터 전용.
  *          - 수명도 형식이 말한다. 키 선언 `kSimulationState`(`SubsystemSimulationState`)가 있으면 `GameInstance` 라 두 함수를 재정의해야 하고, 없으면 `Process` 다
  *            (`kSubsystemLifetimeConsistent` — 어긋나면 등록 줄이 컴파일되지 않는다).
  *          - 단계: `Shared`(초기화 · 종료할 것이 없고 수명만 있는 공용 서브시스템 — 엔진 범위의 어느 것보다 먼저 서고 나중에 사라진다) · `Startup`(기동 단계).
@@ -17,7 +17,7 @@
  *            받지 않는 순서(초기화 때 칸으로 읽는 것)만 서브시스템이 선언한다(`Subsystem::getSubsystemDependencies`).
  *            받지 않은 공장끼리는 이름 순으로 돈다(링크 순서에 기대지 않는다). 순환 · 더 늦은 단계의 타입 · 등록 없이 같은 단계에 걸린 타입을 받으면 기동이 멈춘다.
  *          서브시스템을 더하려면 범위에 넣는 .cpp 에 등록 한 줄이고, 칸으로 찾게 하려면 헤더의 칸 선언과 칸 등록 한 줄을 더한다. 칸 등록이 빠지면 그 칸을 읽는 쪽이
- *          링크 오류이고, 필수 칸이 비면 엔진이 그 이름을 대며 서지 않는다(`engine::linkEngineSubsystems`). 클라이언트 전용 폴더(Renderer)는 Server 타깃이 짓지 않으므로 그 등록도 없다.
+ *          링크 오류이고, 필수 칸이 비면 엔진이 그 이름을 대며 서지 않는다(`engine::EngineScopeUtil::linkEngineSubsystems`). 클라이언트 전용 폴더(Renderer)는 Server 타깃이 짓지 않으므로 그 등록도 없다.
  *          호스트가 다른 서브시스템은 형식의 `kSubsystemHost` 로 말하고(전용 서버는 창 · RHI · 렌더러 · 렌더 스레드 · 씬 디바이스를 만들지 않는다), 목록이 `EngineSubsystemFactoryContext::_host` 로 거른다.
  *
  *          이 헤더는 엔진 바닥 층(0)이다 — 위 층의 형식은 앞으로 선언만 한다. 공장이 읽는 호스트 값(`EngineStartupContext`)도 여기 둔다.
@@ -203,7 +203,7 @@ namespace sw
             T& get() const
             {
                 requireDependency( Hash::computeTypeKey<std::remove_const_t<T>>(), Hash::computeTypeKey<T>(), SW_FUNCTION_SIGNATURE );
-                return getSubsystemFrom<T>( &_scope );
+                return ISubsystemLocator::getSubsystemFrom<T>( &_scope );
             }
             /** @brief `get` 의 판정만 합니다(멈추지 않는다). 순환 · 더 늦은 단계 · 등록 없이 같은 단계에 걸린 타입 · 어디에도 없는 타입이면 오류입니다. */
             template <class T>

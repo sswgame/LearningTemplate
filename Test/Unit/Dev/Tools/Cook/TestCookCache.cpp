@@ -61,7 +61,7 @@ namespace
         /** @brief 대상 축을 @p pTarget 으로 두고 새 실행으로 굽습니다(그 대상의 쿠킹 실행). */
         CookResult cookForTarget( const utf8* pTarget, const CookJobDesc& desc, string_view outputID, CookTagUse tagUse )
         {
-            if ( engine::getSubsystem<AssetTags>().setAxisValue( AssetTags::kTargetAxis, pTarget ) == false )
+            if ( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( AssetTags::kTargetAxis, pTarget ) == false )
                 return CookResult::Failed;
             return cook( makeNextRun(), desc, outputID, tagUse );
         }
@@ -322,7 +322,7 @@ SW_TEST_CASE( CookCacheTest, CookAxisTagsAreInTheJobKey )
 {
     CookFixture fixture;
     SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._inputPath, "one" ).has_value() );
-    AssetTags&        tags     = engine::getSubsystem<AssetTags>();
+    AssetTags&        tags     = engine::EngineScopeUtil::getSubsystem<AssetTags>();
     const AssetTagSet previous = tags.exchange( tags.capture() );
     SW_EXPECT_TRUE( tags.setAxisValue( "platform", "windows" ) );
     SW_EXPECT_EQUAL( CookResult::Cooked, fixture.cook( fixture._cookCache, kDesc, "x.bin" ) );
@@ -343,7 +343,7 @@ SW_TEST_CASE( CookCacheTest, TargetFreeOutputIsCookedOnceForEveryTarget )
 {
     CookFixture fixture;
     SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._inputPath, "<table><entry key=\"a\"/></table>" ).has_value() );
-    AssetTags&        tags     = engine::getSubsystem<AssetTags>();
+    AssetTags&        tags     = engine::EngineScopeUtil::getSubsystem<AssetTags>();
     const AssetTagSet previous = tags.exchange( tags.capture() );
     const ScopeExit   restoreTags{ [&tags, &previous]()
     { (void)tags.exchange( previous ); } };
@@ -367,7 +367,7 @@ SW_TEST_CASE( CookCacheTest, TargetDependentInputsKeepTargetKeys )
 {
     constexpr string_view kConditionText = "<table><_when _if=\"target.server\" hidden=\"true\"/></table>";
     CookFixture           fixture;
-    AssetTags&            tags     = engine::getSubsystem<AssetTags>();
+    AssetTags&            tags     = engine::EngineScopeUtil::getSubsystem<AssetTags>();
     const AssetTagSet     previous = tags.exchange( tags.capture() );
     const ScopeExit       restoreTags{ [&tags, &previous]()
     { (void)tags.exchange( previous ); } };

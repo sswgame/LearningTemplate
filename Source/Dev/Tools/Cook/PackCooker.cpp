@@ -263,7 +263,7 @@ namespace sw
                 string         resolvedText;
                 bool           bResolved = false;
                 vector<string> loadTags;
-                if ( AssetComposer::tryResolveConditions( inoutText, id, AssetTagTiming::Cook, engine::getSubsystem<AssetTags>().capture(), resolvedText, bResolved, loadTags ) == false )
+                if ( AssetComposer::tryResolveConditions( inoutText, id, AssetTagTiming::Cook, engine::EngineScopeUtil::getSubsystem<AssetTags>().capture(), resolvedText, bResolved, loadTags ) == false )
                     return false;
                 if ( bResolved )
                     inoutText = std::move( resolvedText );
@@ -317,7 +317,7 @@ namespace sw
                 if ( pReferences == nullptr )
                     return false;
                 const DataCatalogReferenceRules& references = *pReferences;
-                DataInheritanceDiskSource        source{ params._contentRoot, engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
+                DataInheritanceDiskSource        source{ params._contentRoot, engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
                 bool                             bValid = true;
                 for ( const vector<string>& roots : selection._gameLayerRoots )
                 {
@@ -418,7 +418,7 @@ namespace sw
                 if ( references.getFieldRows().empty() )
                     return true;
                 DataCatalogKeyCheck       check( references );
-                DataInheritanceDiskSource source{ params._contentRoot, engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
+                DataInheritanceDiskSource source{ params._contentRoot, engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
                 bool                      bRead = true;
                 for ( const PackDomainCandidates& candidates : candidateList )
                 {
@@ -481,7 +481,7 @@ namespace sw
                         bool           bResolved = false;
                         vector<string> loadTags;
                         const bool     bRead = AssetIO::readTextFile( file._absolutePath, text ) &&
-                                               AssetComposer::tryResolveConditions( text, file._assetID, AssetTagTiming::Load, engine::getSubsystem<AssetTags>().capture(), resolvedText, bResolved, loadTags );
+                                               AssetComposer::tryResolveConditions( text, file._assetID, AssetTagTiming::Load, engine::EngineScopeUtil::getSubsystem<AssetTags>().capture(), resolvedText, bResolved, loadTags );
                         if ( bRead && loadTags.empty() )
                             continue;
                         if ( bRead )
@@ -1053,7 +1053,7 @@ namespace sw
                 if ( configText.has_value() == false )
                     return unexpected( configText.error() );
                 string canonical = std::move( *configText );
-                for ( const AssetImportedFolder& imported : engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules()._importedFolders )
+                for ( const AssetImportedFolder& imported : engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules()._importedFolders )
                 {
                     canonical.append( "\nimported=" ).append( imported._folder ).append( imported._bPackedSource ? ";packed" : ";raw" );
                     for ( const string& suffix : imported._outputSuffixes )
@@ -1119,7 +1119,7 @@ namespace sw
                     bytes.assign( layerText.begin(), layerText.end() );
                     return true;
                 }
-                DataInheritanceDiskSource source{ contentRoot, engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
+                DataInheritanceDiskSource source{ contentRoot, engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
                 string                    flatText;
                 bool                      bComposed = false;
                 if ( AssetComposer::compose( text, absPath.str(), AssetComposeContext::forPackCook( source ), flatText, bComposed ) == false )
@@ -2056,7 +2056,7 @@ namespace sw
             return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;
 
         // 임포트 원본은 도메인의 `raw` 폴더라 훑지 않는다. 배포 폴더에 원본을 두는 팩 포함 폴더(음성)만 원본 · 산출물(`<줄>.visemes.xml`) 밖의 장부를 뺀다(판정은 정체성 규칙의 것).
-        for ( const AssetImportedFolder& imported : engine::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules()._importedFolders )
+        for ( const AssetImportedFolder& imported : engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules()._importedFolders )
         {
             if ( imported.isExcludedFromPack( normalized ) )
                 return false;

@@ -28,7 +28,7 @@ namespace sw
 
     /**
      * @class GameSceneSubsystem
-     * @brief 게임 인스턴스 서브시스템입니다(`game::findSubsystem<GameSceneSubsystem>()` · 인스턴스의 `getSubsystem<GameSceneSubsystem>()`). 언리얼 `UGameInstance` 의 맵 이동 · 로딩 화면 연결 자리입니다.
+     * @brief 게임 인스턴스 서브시스템입니다(`GameInstanceSubsystem::findSubsystem<GameSceneSubsystem>()` · 인스턴스의 `getSubsystem<GameSceneSubsystem>()`). 언리얼 `UGameInstance` 의 맵 이동 · 로딩 화면 연결 자리입니다.
      * @details `GameInstance` 가 생성자에서 자기 gamesettings · 화면 전환 · 로딩 화면을 넘겨 만들고, 초기화(`onInitialize` 앞)에서 씬 로드 받아들임 알림을 건다 —
      *          누가 씬 로드를 요청했든(게임 · 시나리오 · 콘솔) 게임 이동이면 로딩 화면을 띄우고, 끝나면 `SceneLoadCompletedEvent` 를 낸다.
      *          프레임마다 인스턴스가 `update` 를 부른다(넷 세션 · 파생 프레임 앞). 게임 스레드에서만 쓴다.

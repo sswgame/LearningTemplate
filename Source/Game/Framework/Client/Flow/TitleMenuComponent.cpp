@@ -46,7 +46,7 @@ namespace sw
     void TitleMenuComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        UISubsystem* pUI = game::findSubsystem<UISubsystem>();
+        UISubsystem* pUI = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         if ( pUI == nullptr || pUI->isInitialized() == false )
             return;
         _menu = UIOwnedScreen( *pUI, pUI->openScreen<MainMenuScreen>( pUI->getEngineDefaultAssets()._uiMainMenu.get() ) ); // 열지 못하면 문서 생성 단계가 까닭을 남긴다

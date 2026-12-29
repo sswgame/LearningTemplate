@@ -677,7 +677,7 @@ namespace sw
     uint64 StateIO::computeReflectedLayoutHash( const TypeInfo& type )
     {
         string canonical;
-        StateIOInternal::appendCanonical( engine::getSubsystem<TypeRegistry>(), type, true, 0, canonical, nullptr );
+        StateIOInternal::appendCanonical( engine::EngineScopeUtil::getSubsystem<TypeRegistry>(), type, true, 0, canonical, nullptr );
         return LayoutSerializer::computeSchemaHash( StateIOInternal::kLayoutRuleVersion, canonical, {} );
     }
 
@@ -689,7 +689,7 @@ namespace sw
     string StateIO::describeReflectedLayout( const TypeInfo& type, const bool bStateRoleOnly, ValidationContext& context )
     {
         string canonical;
-        StateIOInternal::appendCanonical( engine::getSubsystem<TypeRegistry>(), type, bStateRoleOnly, 0, canonical, &context );
+        StateIOInternal::appendCanonical( engine::EngineScopeUtil::getSubsystem<TypeRegistry>(), type, bStateRoleOnly, 0, canonical, &context );
         return canonical;
     }
 
@@ -773,7 +773,7 @@ namespace sw
     {
         using Internal               = StateIOInternal;
         using LeafType               = Internal::LeafType;
-        const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
+        const TypeRegistry& registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
         if ( constant::reflection::kValueLimits.allowsDepth( depth ) == false )
         {
             fail();

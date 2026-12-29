@@ -311,7 +311,7 @@ namespace sw::editor
 
     bool RhythmChartEditModel::startPreview( string_view musicPath, float32 fromBeat )
     {
-        AudioSubsystem* const pAudio = editor::findSubsystem<AudioSubsystem>();
+        AudioSubsystem* const pAudio = editor::EditorSubsystem::findSubsystem<AudioSubsystem>();
         const bool            bReady = pAudio != nullptr && pAudio->isInitialized() && isRuntimeLoaded();
         if ( bReady == false || musicPath.empty() )
             return false;
@@ -328,7 +328,7 @@ namespace sw::editor
         if ( _bPreviewActive == SW_FALSE )
             return;
         _bPreviewActive              = SW_FALSE;
-        AudioSubsystem* const pAudio = editor::findSubsystem<AudioSubsystem>();
+        AudioSubsystem* const pAudio = editor::EditorSubsystem::findSubsystem<AudioSubsystem>();
         if ( pAudio != nullptr && pAudio->isInitialized() )
             pAudio->stopMusic();
     }
@@ -337,7 +337,7 @@ namespace sw::editor
     {
         if ( _bPreviewActive == SW_FALSE )
             return nullopt;
-        AudioSubsystem* const pAudio = editor::findSubsystem<AudioSubsystem>();
+        AudioSubsystem* const pAudio = editor::EditorSubsystem::findSubsystem<AudioSubsystem>();
         if ( pAudio == nullptr || pAudio->isInitialized() == false )
         {
             _bPreviewActive = SW_FALSE;

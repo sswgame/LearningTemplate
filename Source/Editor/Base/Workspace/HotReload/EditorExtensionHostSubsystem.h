@@ -4,7 +4,7 @@
  * @details 언리얼에서 에디터가 플러그인 모듈의 `UEditorSubsystem` 파생 클래스를 찾아 만들어 주는 것에 해당한다. 확장 모듈은 에디터가 뜬 뒤에도
  *          핫 리로드로 로드되고 언로드되므로, 에디터 범위가 처음 한 번 만드는 내장 서브시스템과 따로 둔다. 등록 목록의 세대가 바뀌면 맞추고
  *          (`syncWithRegistry`), 모듈을 내리기 전에 그 줄이 빠지면 그 자리에서 종료한다(`syncWithRegistry`). 확장 코드는 함수 정적 싱글턴을 두지 않고
- *          `editor::findSubsystem<T>()` 로 찾는다.
+ *          `editor::EditorSubsystem::findSubsystem<T>()` 로 찾는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -95,7 +95,7 @@ namespace sw::editor
     };
 } // namespace sw::editor
 
-/** @brief 확장의 에디터 서브시스템을 등록합니다. 서브시스템의 .cpp 에 한 줄 둡니다. 에디터가 만들어 에디터 범위에 등록하고, `editor::findSubsystem<T>()` 로 찾습니다. */
+/** @brief 확장의 에디터 서브시스템을 등록합니다. 서브시스템의 .cpp 에 한 줄 둡니다. 에디터가 만들어 에디터 범위에 등록하고, `editor::EditorSubsystem::findSubsystem<T>()` 로 찾습니다. */
 #define SW_EDITOR_SUBSYSTEM( TSubsystem, order )                                                                                                                  \
     SW_EDITOR_REGISTER( ::sw::editor::EditorSubsystemRegistration, Subsystem_##TSubsystem, { TSubsystem::kSubsystemName, order },                                 \
                         &::sw::editor::EditorSubsystemRegistration::create<TSubsystem>, &::sw::editor::EditorSubsystemRegistration::registerBorrowed<TSubsystem>, \

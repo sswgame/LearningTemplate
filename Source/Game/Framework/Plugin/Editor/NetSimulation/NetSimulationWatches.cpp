@@ -28,7 +28,7 @@ namespace sw::editor
             /** @brief 돌고 있는 한 프로세스 재생 세션입니다(에디터 서브시스템이 없거나 돌지 않으면 nullptr). */
             static const NetSimulationEditorSubsystem* findRunningSession()
             {
-                const NetSimulationEditorSubsystem* pSession = editor::findSubsystem<NetSimulationEditorSubsystem>();
+                const NetSimulationEditorSubsystem* pSession = editor::EditorSubsystem::findSubsystem<NetSimulationEditorSubsystem>();
                 return pSession != nullptr && pSession->isRunning() ? pSession : nullptr;
             }
 
@@ -138,7 +138,7 @@ namespace sw::editor
                 EditorNetSimulationDesc settings;
                 settings._clientCount                 = clientCount;
                 settings._gameName                    = StringUtil::join( span<const string>( arguments ).subspan( 1 ), " " );
-                NetSimulationEditorSubsystem& session = editor::getSubsystem<NetSimulationEditorSubsystem>();
+                NetSimulationEditorSubsystem& session = editor::EditorSubsystem::getSubsystem<NetSimulationEditorSubsystem>();
                 const expected<void>          started = session.start( settings );
                 if ( started.has_value() == false )
                     return DevCommandFailure::makeFormat( "netsim.start: %#", started.error() );
@@ -163,7 +163,7 @@ namespace sw::editor
             /** @brief `netsim.addclient` — 돌고 있는 세션에 클라이언트 하나를 늦게 붙입니다(늦은 참가 시나리오). 입력 초점은 그대로 둔다. */
             static DevCommandResult runAddClient( const vector<string>& /*arguments*/ )
             {
-                NetSimulationEditorSubsystem* pSession = editor::findSubsystem<NetSimulationEditorSubsystem>();
+                NetSimulationEditorSubsystem* pSession = editor::EditorSubsystem::findSubsystem<NetSimulationEditorSubsystem>();
                 if ( pSession == nullptr || pSession->isRunning() == false )
                     return DevCommandFailure::make( "netsim.addclient: no in-process play session is running" );
                 const expected<int32> client = pSession->addClient();

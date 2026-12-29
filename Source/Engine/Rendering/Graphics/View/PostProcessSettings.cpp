@@ -219,7 +219,7 @@ namespace sw
         const PropertyListView valueList    = PostProcessSettings::StaticType()->getProperties();
         const PropertyListView overrideList = PostProcessOverrides::StaticType()->getProperties();
         SW_ASSERT( valueList.size() == overrideList.size() );
-        const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
+        const TypeRegistry& registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
         const float32       alpha    = MathUtil::saturate( weight );
         const size_t        count    = MathUtil::min( valueList.size(), overrideList.size() );
         for ( size_t index = 0; index < count; ++index )

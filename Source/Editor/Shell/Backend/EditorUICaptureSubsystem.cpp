@@ -50,7 +50,7 @@ namespace sw::editor
             /** @brief 개발 도구의 시작 인자 사진 장부입니다. 없으면(렌더러 없음) @p what 을 적은 오류를 남기고 nullptr 입니다 — `-gv_screenshotQuit` 이 끝낼 근거를 잃는다. */
             static StartupCaptureSubsystem* findStartupCaptureSubsystem( string_view what )
             {
-                StartupCaptureSubsystem* const pStartupCapture = editor::findSubsystem<StartupCaptureSubsystem>();
+                StartupCaptureSubsystem* const pStartupCapture = editor::EditorSubsystem::findSubsystem<StartupCaptureSubsystem>();
                 if ( pStartupCapture == nullptr )
                     SW_LOG_ERROR_ID( "EditorUICaptureSubsystem.StartupLedgerMissing", "Editor UI capture %# but this host has no startup capture ledger (no renderer)", what );
                 return pStartupCapture;

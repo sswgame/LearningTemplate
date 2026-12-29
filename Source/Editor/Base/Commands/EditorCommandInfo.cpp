@@ -60,7 +60,7 @@ namespace sw::editor
         const EditorCommandInfo* const pRow = &_rows[itRow->second];
         _usedList[itRow->second]            = SW_TRUE;
         // 명령 글은 데이터라 컴파일이 아이콘 이름을 보지 못한다 — 명령 목록을 짓는 기동에서 알린다(그리기 전).
-        const EditorIconGlyphTable* pIconTable   = editor::findSubsystem<EditorIconGlyphTable>(); // 선택: 에디터 범위 없이 명령 글만 읽는 테스트에는 없다
+        const EditorIconGlyphTable* pIconTable   = editor::EditorSubsystem::findSubsystem<EditorIconGlyphTable>(); // 선택: 에디터 범위 없이 명령 글만 읽는 테스트에는 없다
         const bool                  bIconChecked = pRow->_icon.empty() == false && pIconTable != nullptr;
         if ( bIconChecked && pIconTable->findGlyph( hashed_string{ string_view{ pRow->_icon } } ) == nullptr )
             SW_LOG_ERROR_ID( "EditorCommand.UnknownIcon", "Editor command '%#' names icon '%#' which the icon table does not have", inoutDesc._id.c_str(), pRow->_icon.c_str() );

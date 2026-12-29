@@ -85,7 +85,7 @@ namespace sw
              */
             static void markReadContextChanged( const vector<string>& keys )
             {
-                AssetPaths* const pAssetPaths = engine::findSubsystem<AssetPaths>();
+                AssetPaths* const pAssetPaths = engine::EngineScopeUtil::findSubsystem<AssetPaths>();
                 if ( pAssetPaths != nullptr )
                     pAssetPaths->markReadContextChanged( keys );
             }

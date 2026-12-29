@@ -285,7 +285,7 @@ namespace sw
             kCrashReports, kAfterObservabilities, [this]
         { return collectPreviousCrashes(); },
             []
-        { engine::getSubsystem<CrashReportSubsystem>().shutdown(); } ); // 묶을 폴더가 없어 초기화하지 않았어도 된다
+        { engine::EngineScopeUtil::getSubsystem<CrashReportSubsystem>().shutdown(); } ); // 묶을 폴더가 없어 초기화하지 않았어도 된다
         // 서버 문맥을 호스트 범위에 빌려 건다. 문맥이 지표 · 상태 레지스트리를 빌려주므로 관측 뒤, 게임 · 키트가 기동하며 찾으므로 게임 앞.
         _launch.addDelegateHostSubsystem(
             kServiceContext, kAfterObservabilities, [this]
@@ -297,16 +297,16 @@ namespace sw
             context._pHealthRegistry             = _observability.getHealthRegistry();
             context._pKitDirectory               = &_kitFolder;
             // 게임 쪽(네트워크 세션)에는 공유 형식인 설정과 지표 레지스트리만 건다. 서버 서비스 문맥은 `Engine/Network/Server/` 형식이라 클라이언트와 함께 짓는 코드가 알면 안 된다.
-            engine::getSubsystem<NetSessionSubsystem>().linkMetricRegistry( metricRegistry ); // 게임이 포트를 열 때 샤드별 지표를 올린다
+            engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().linkMetricRegistry( metricRegistry ); // 게임이 포트를 열 때 샤드별 지표를 올린다
             // 키트 창구는 게임 모듈 범위에도 걸린다(`GameHostLoop::fillModuleSubsystemScope`). 게임 서버 코드가 백필 같은 키트 인터페이스를 찾는다.
-            // 설정은 `engine::findSubsystem<const ServerConfig>()` 로 찾는다.
+            // 설정은 `engine::EngineScopeUtil::findSubsystem<const ServerConfig>()` 로 찾는다.
             return _launch.getHostScope().registerBorrowed( _pServerConfig ) && _launch.getHostScope().registerBorrowed<IServerKitLocator>( &_kitFolder );
         }, [this]
         {
             _launch.getHostScope().unregisterBorrowed<const ServerConfig>(); // 게임과 모듈이 내려간 뒤, 레지스트리를 지우기 전
             _launch.getHostScope().unregisterBorrowed<IServerKitLocator>();
             // 세션은 엔진 종료에 닫힌다(관측보다 늦다). 지운 레지스트리에 쓰지 않게 여기서 푼다.
-            engine::getSubsystem<NetSessionSubsystem>().unlinkMetricRegistry();
+            engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().unlinkMetricRegistry();
         } );
         _launch.addGameHostSubsystem( nullptr, kAfterServiceContexts );
         // 표준 입력 명령 채널.
@@ -425,7 +425,7 @@ namespace sw
             return false;
         // 게임 포트는 키트가 인증기와 점검 표를 세운 뒤에야 접속을 받는다. 언리얼도 GameMode(PreLogin 판정)를 세운 뒤 UWorld::Listen 으로 넷 드라이버를 연다.
         // 티켓 포트에 인증기가 묶이지 않았으면 `startListening` 이 거절하고 서버는 뜨지 않는다(모든 접속을 거절하는 서버가 된다).
-        NetSessionSubsystem& netSession = engine::getSubsystem<NetSessionSubsystem>();
+        NetSessionSubsystem& netSession = engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>();
         if ( netSession.isListenPending() && netSession.startListening() == false )
             return false;
 
@@ -476,7 +476,7 @@ namespace sw
         if ( _pServerConfig->_bJSONLogs )
         {
             // 로거는 엔진 기동에서 이미 섰다. 설정을 읽은 지금부터 줄이 JSON 한 줄로 나간다(콘솔 장치는 꺼진다). 켰는데 못 켜면 수집기가 못 읽는 줄을 내는 서버가 되므로 기동을 멈춘다.
-            LoggerSubsystem* const pLogger = engine::findSubsystem<LoggerSubsystem>();
+            LoggerSubsystem* const pLogger = engine::EngineScopeUtil::findSubsystem<LoggerSubsystem>();
             if ( pLogger == nullptr || pLogger->enableJSONLinesOutput() == false )
             {
                 SW_LOG_ERROR_ID( "Server.ServerConfigBJSONLogsBut", "Server config _bJSONLogs is on but the log backend could not add the JSON lines output" );
@@ -506,7 +506,7 @@ namespace sw
     bool ServerApp::startServerService()
     {
         // 서비스를 공개하는 모듈(GameFramework)은 리로드하지 않는 공용 모듈이라 찾은 창구는 엔진 종료까지 산다.
-        IServerService* const pService = engine::findSubsystem<IServerService>();
+        IServerService* const pService = engine::EngineScopeUtil::findSubsystem<IServerService>();
         if ( pService == nullptr )
         {
             if ( _pServerConfig->_bOnlineServices == false )
@@ -526,10 +526,10 @@ namespace sw
 
     bool ServerApp::collectPreviousCrashes()
     {
-        const AbsolutePath crashFolder = engine::getSubsystem<CrashHandler>().getReportFolder();
-        if ( crashFolder.empty() || engine::isEveryEngineSubsystemBound() == false )
+        const AbsolutePath crashFolder = engine::EngineScopeUtil::getSubsystem<CrashHandler>().getReportFolder();
+        if ( crashFolder.empty() || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return true;
-        CrashReportSubsystem& crashReports  = engine::getSubsystem<CrashReportSubsystem>();
+        CrashReportSubsystem& crashReports  = engine::EngineScopeUtil::getSubsystem<CrashReportSubsystem>();
         const AbsolutePath    reportsFolder = crashFolder.getParent().join( constant::path::kCrashesFolder );
         crashReports.initialize( crashFolder, reportsFolder, Process::getSessionID() );
         // 서버의 보내기 동의는 플레이어 설정이 아니라 운영 설정(`ServerConfig::_crashReportConsent`)의 몫이다 — 기본은 기계 안에만(`local`).
@@ -560,7 +560,7 @@ namespace sw
         // 서비스 연결(로그인 · 채팅 …) + 게임 UDP 접속(복제 키트의 플레이어, 끊김 처리가 아직 돌지 않은 것까지) + 키트가 끝내야 하는 진행 중인 일(매치 · 거래). 셋이 모두 0 이어야 조용히 내려갈 수 있다.
         const int32                serviceConnections = getServiceConnectionCount();
         const int32                openJob            = _pServerService != nullptr ? _pServerService->getOpenJobCount() : 0;
-        const NetSessionSubsystem* pNetSession        = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
+        const NetSessionSubsystem* pNetSession        = engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? engine::EngineScopeUtil::findSubsystem<NetSessionSubsystem>() : nullptr;
         const bool                 bListening         = pNetSession != nullptr && pNetSession->isListening();
         const int32                gameConnections    = bListening ? pNetSession->getUnfinishedConnectionCount() : 0;
         return serviceConnections + gameConnections + openJob;
@@ -577,7 +577,7 @@ namespace sw
         notification._graceSeconds = static_cast<uint32>( wait.toSeconds() ); // 와이어 칸은 정수 초
         if ( _pServerService != nullptr )
             _pServerService->beginShutdown( notification );
-        NetSessionSubsystem* const pNetSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
+        NetSessionSubsystem* const pNetSession = engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? engine::EngineScopeUtil::findSubsystem<NetSessionSubsystem>() : nullptr;
         if ( pNetSession != nullptr && pNetSession->isListening() )
             pNetSession->sendShutdownNotification( NetShutdownNotification{ ServerDrain::shouldWaitFor( cause ) ? NetShutdownReason::ServerRestart : NetShutdownReason::ServerStopped, notification._graceSeconds } );
         if ( wait > Duration::zero() )
@@ -597,7 +597,7 @@ namespace sw
         const bool bFrameBarrier = DeterministicRunUtil::getRunPolicy().getFrameBarrier() != nullptr;
         if ( bFrameBarrier )
         {
-            DeterministicRunSubsystem& deterministicRun = engine::getSubsystem<DeterministicRunSubsystem>();
+            DeterministicRunSubsystem& deterministicRun = engine::EngineScopeUtil::getSubsystem<DeterministicRunSubsystem>();
             DeterministicRunPolicy     policy           = deterministicRun.getPolicy();
             policy.setFixedFrameDelta( _tickInterval );
             deterministicRun.setPolicy( policy );
@@ -682,8 +682,8 @@ namespace sw
     {
         if ( _bFrameBarrier == false )
             return GameStepFlow::Continue;
-        engine::getSubsystem<NetSessionSubsystem>().pollTransport();
-        if ( engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock() )
+        engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().pollTransport();
+        if ( engine::EngineScopeUtil::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock() )
             return GameStepFlow::Continue;
         _server._observability.markAlive( MonotonicClock::now() ); // 남을 기다리는 중이다 — 위의 콘솔 · 서비스 갱신은 계속 돈다
         return GameStepFlow::EndFrame;
@@ -692,7 +692,7 @@ namespace sw
     void ServerApp::Loop::beginTick()
     {
         // 씬을 연 틱은 세대(`applyScene` 이 활성화마다 올린다)로 안다. 활성 씬 포인터 비교는 옛 씬이 풀린 자리에 새 씬이 앉으면 놓친다.
-        _sceneGenerationBefore = engine::getSubsystem<SceneSubsystem>().getSceneGeneration();
+        _sceneGenerationBefore = engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().getSceneGeneration();
         _tickStart             = MonotonicClock::now();
         _server._launch.getEngine().beginFrame( GameSeconds{ _tickStep }, RealSeconds{ _tickStep.count() } ); // 서버에는 시간 배율이 없다 — 틱 하나가 실제 경과다.
         _server._launch.getHostLoop()->beginFrame();
@@ -718,13 +718,13 @@ namespace sw
     void ServerApp::Loop::finishTick()
     {
         _tickTime     = MonotonicClock::now() - _tickStart;
-        _bSceneOpened = engine::getSubsystem<SceneSubsystem>().getSceneGeneration() != _sceneGenerationBefore;
+        _bSceneOpened = engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().getSceneGeneration() != _sceneGenerationBefore;
         _server._statusTickSum += _tickTime;
         _server._statusTickMax = _tickTime > _server._statusTickMax ? _tickTime : _server._statusTickMax;
         ++_server._statusTickSampleCount;
         ++_server._tickCount;
         // 끝낸 틱 번호는 세션 하나로 들어간다. 로그의 틱 시계 · 상태 해시 이력(`-gv_stateHashHistory=N`, 배포에는 없다) · 클라이언트에 보내는 번호가 그 한 값을 읽는다.
-        engine::getSubsystem<NetSessionSubsystem>().finishServerTick( _server._tickCount );
+        engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().finishServerTick( _server._tickCount );
         // 틱 지표 · 상태 박동 · 프레임 이력(O1) · 느린 틱 덤프 · 사용률 창(O5)은 관측이 든다.
         _server._observability.recordTick( _tickTime, _server._tickCount, _server.getServiceConnectionCount(), _server._droppedTickCount, MonotonicClock::now() );
         if ( _server._pDebugControl != nullptr )

@@ -73,7 +73,7 @@ SW_TEST_CASE( EditorIconNames, EveryNameCodeAndDataUseIsInTheTable )
     }
 
     uint32 metaCount{ 0 };
-    editor::getSubsystem<TypeRegistry>().forEachType(
+    editor::EditorSubsystem::getSubsystem<TypeRegistry>().forEachType(
         [&]( const TypeInfo& type )
     {
         const string* pIcon = type.findCustomMeta( "Icon" );

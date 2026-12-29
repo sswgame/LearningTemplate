@@ -29,7 +29,7 @@ namespace sw::editor
 
             static void validatePartPrefabs( const GameObjectManager& /*manager*/, EditorMapCheckReport& outReport )
             {
-                const AssetPaths& paths = editor::getSubsystem<AssetPaths>();
+                const AssetPaths& paths = editor::EditorSubsystem::getSubsystem<AssetPaths>();
                 for ( const string& assetID : outReport.getPackAssets() )
                 {
                     const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( assetID );

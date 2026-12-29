@@ -77,7 +77,7 @@ namespace sw
             /** @brief 감시 값이 읽는 서버 목록 클라이언트입니다. 온라인 세션이 없으면 nullptr 입니다. */
             static const ServerDirectoryClient* findDirectory()
             {
-                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                const OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
                 return pSession != nullptr ? &pSession->get<ServerDirectoryClient>() : nullptr;
             }
 

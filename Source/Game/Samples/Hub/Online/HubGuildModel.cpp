@@ -155,7 +155,7 @@ namespace sw
             ++_refusedCount;
             SW_LOG_INFO_ID( "Hub.OnlineGuildRefused", "[Hub] guild request refused (error %#, result %#)", result._errorCode, static_cast<int32>( result._reply._result ) );
         }
-        OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+        OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
         if ( pSession == nullptr )
             return;
         // 누름마다 다섯 목록을 다시 읽으면 여덟 번쯤 누르면 계정 요청 창(`_requestBurstPerAccount`)이 찬다. 답이 바뀐 것을 담는 요청은 그 답만 쓴다.
@@ -190,7 +190,7 @@ namespace sw
         if ( result.isOk() == false )
             return;
         _browse                                = result._reply._browse;
-        OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+        OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
         if ( _browse._myGuildID == 0 || pSession == nullptr )
         {
             _guild    = GuildInfo{};

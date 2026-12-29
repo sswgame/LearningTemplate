@@ -135,14 +135,14 @@ namespace sw
 
     void RenderConvergenceSample::publish( const RenderConvergenceSample& sample )
     {
-        engine::getSubsystem<RenderConvergenceStatusSubsystem>()._sample.writeRetrying( sample );
+        engine::EngineScopeUtil::getSubsystem<RenderConvergenceStatusSubsystem>()._sample.writeRetrying( sample );
     }
 
     RenderConvergenceSample RenderConvergenceSample::readPublished()
     {
         // 한 번에 올린 값 한 벌을 읽는다(정착 조건이 여러 칸을 한 표본으로 본다). 쓰기와 겹치면 끝나기를 기다린다.
         RenderConvergenceSample sample{};
-        engine::getSubsystem<RenderConvergenceStatusSubsystem>()._sample.readWaiting( sample );
+        engine::EngineScopeUtil::getSubsystem<RenderConvergenceStatusSubsystem>()._sample.readWaiting( sample );
         return sample;
     }
 
@@ -153,32 +153,32 @@ namespace sw
 
     void RenderConvergenceSample::setMinStillFramesThreshold( uint32 minStillFrames )
     {
-        engine::getSubsystem<RenderConvergenceStatusSubsystem>()._minStillFrames = minStillFrames;
+        engine::EngineScopeUtil::getSubsystem<RenderConvergenceStatusSubsystem>()._minStillFrames = minStillFrames;
     }
 
     void RenderConvergenceSample::setMaxExposureErrorThreshold( float32 maxErrorEv )
     {
-        engine::getSubsystem<RenderConvergenceStatusSubsystem>()._maxExposureErrorEv = maxErrorEv;
+        engine::EngineScopeUtil::getSubsystem<RenderConvergenceStatusSubsystem>()._maxExposureErrorEv = maxErrorEv;
     }
 
     void RenderConvergenceSample::setMaxGIErrorThreshold( float32 maxError )
     {
-        engine::getSubsystem<RenderConvergenceStatusSubsystem>()._maxGIErrorBits.store( BitUtil::floatToBits( maxError ), std::memory_order_relaxed );
+        engine::EngineScopeUtil::getSubsystem<RenderConvergenceStatusSubsystem>()._maxGIErrorBits.store( BitUtil::floatToBits( maxError ), std::memory_order_relaxed );
     }
 
     void RenderConvergenceSample::setMaxHistoryShareThreshold( float32 maxShare )
     {
-        engine::getSubsystem<RenderConvergenceStatusSubsystem>()._maxHistoryShare = maxShare;
+        engine::EngineScopeUtil::getSubsystem<RenderConvergenceStatusSubsystem>()._maxHistoryShare = maxShare;
     }
 
     optional<float32> RenderConvergenceSample::getMaxHistoryShareThreshold()
     {
-        return engine::getSubsystem<RenderConvergenceStatusSubsystem>()._maxHistoryShare;
+        return engine::EngineScopeUtil::getSubsystem<RenderConvergenceStatusSubsystem>()._maxHistoryShare;
     }
 
     optional<float32> RenderConvergenceSample::getMaxGIErrorThreshold()
     {
-        const uint32 bits = engine::getSubsystem<RenderConvergenceStatusSubsystem>()._maxGIErrorBits.load( std::memory_order_relaxed );
+        const uint32 bits = engine::EngineScopeUtil::getSubsystem<RenderConvergenceStatusSubsystem>()._maxGIErrorBits.load( std::memory_order_relaxed );
         if ( bits == 0 )
             return nullopt; // 다른 문턱과 같이 "없음" 을 값과 가른다
         return BitUtil::bitsToFloat( bits );
@@ -186,22 +186,22 @@ namespace sw
 
     optional<uint32> RenderConvergenceSample::getMinStillFramesThreshold()
     {
-        return engine::getSubsystem<RenderConvergenceStatusSubsystem>()._minStillFrames;
+        return engine::EngineScopeUtil::getSubsystem<RenderConvergenceStatusSubsystem>()._minStillFrames;
     }
 
     optional<float32> RenderConvergenceSample::getMaxExposureErrorThreshold()
     {
-        return engine::getSubsystem<RenderConvergenceStatusSubsystem>()._maxExposureErrorEv;
+        return engine::EngineScopeUtil::getSubsystem<RenderConvergenceStatusSubsystem>()._maxExposureErrorEv;
     }
 
     void RenderPresentCounter::addOne()
     {
-        engine::getSubsystem<RenderConvergenceStatusSubsystem>()._presentedFrameCount.fetch_add( 1, std::memory_order_relaxed );
+        engine::EngineScopeUtil::getSubsystem<RenderConvergenceStatusSubsystem>()._presentedFrameCount.fetch_add( 1, std::memory_order_relaxed );
     }
 
     uint64 RenderPresentCounter::read()
     {
-        return engine::getSubsystem<RenderConvergenceStatusSubsystem>()._presentedFrameCount.load( std::memory_order_relaxed );
+        return engine::EngineScopeUtil::getSubsystem<RenderConvergenceStatusSubsystem>()._presentedFrameCount.load( std::memory_order_relaxed );
     }
 
     SW_ENGINE_SUBSYSTEM_SLOT( RenderConvergenceStatusSubsystem );

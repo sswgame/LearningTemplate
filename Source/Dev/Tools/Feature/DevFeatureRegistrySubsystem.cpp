@@ -22,7 +22,7 @@ namespace sw
             template <auto pGetter>
             [[nodiscard]] static bool readRegistry( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const DevFeatureRegistrySubsystem* const pRegistry = engine::findSubsystem<DevFeatureRegistrySubsystem>();
+                const DevFeatureRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<DevFeatureRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return false;
                 outValue = static_cast<float64>( ( pRegistry->*pGetter )() );

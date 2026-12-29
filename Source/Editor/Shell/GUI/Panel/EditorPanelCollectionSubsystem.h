@@ -254,7 +254,7 @@ namespace sw::editor
         template <typename TPanel>
         static void runOpenCommand()
         {
-            EditorPanelCollectionSubsystem* pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+            EditorPanelCollectionSubsystem* pPanels = EditorSubsystem::findInEditorScope<EditorPanelCollectionSubsystem>();
             if ( pPanels != nullptr )
                 (void)pPanels->setPanelOpen<TPanel>( true );
         }

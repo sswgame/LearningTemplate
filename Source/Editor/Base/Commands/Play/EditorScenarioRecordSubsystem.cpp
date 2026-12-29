@@ -51,7 +51,7 @@ namespace sw::editor
 
             static DevCommandResult runRecord( const vector<string>& arguments )
             {
-                EditorScenarioRecordSubsystem& recorder = editor::getSubsystem<EditorScenarioRecordSubsystem>();
+                EditorScenarioRecordSubsystem& recorder = editor::EditorSubsystem::getSubsystem<EditorScenarioRecordSubsystem>();
                 if ( arguments.size() == 2 && arguments[0] == "start" )
                     return start( recorder, arguments[1] );
                 if ( arguments.size() == 1 && arguments[0] == "stop" )
@@ -62,7 +62,7 @@ namespace sw::editor
             /** @brief 메뉴 커맨드 — 녹화 중이 아니면 새 번호의 기본 경로로 시작하고, 녹화 중이면 멈추고 씁니다. */
             static void runToggle()
             {
-                EditorScenarioRecordSubsystem& recorder = editor::getSubsystem<EditorScenarioRecordSubsystem>();
+                EditorScenarioRecordSubsystem& recorder = editor::EditorSubsystem::getSubsystem<EditorScenarioRecordSubsystem>();
                 const DevCommandResult         result   = recorder.isRecording() ? recorder.stop() : start( recorder, EditorScenarioRecordSubsystem::makeDefaultOutputPath() );
                 if ( result.has_value() )
                     SW_LOG_INFO_ID( "EditorScenarioRecord.Reply", "%#", *result );
@@ -73,16 +73,16 @@ namespace sw::editor
             /** @brief 프레임 단계 — 녹화 중이면 이번 입력 프레임의 이벤트를 엔진 프레임의 실제 경과(재생과 같은 시계)와 함께 넘깁니다. */
             static void runFrame()
             {
-                EditorScenarioRecordSubsystem* const pRecorder = editor::findSubsystem<EditorScenarioRecordSubsystem>(); // 확장 등록이 프레임 앞에 만든다
+                EditorScenarioRecordSubsystem* const pRecorder = editor::EditorSubsystem::findSubsystem<EditorScenarioRecordSubsystem>(); // 확장 등록이 프레임 앞에 만든다
                 if ( pRecorder == nullptr || pRecorder->isRecording() == false )
                     return;
-                pRecorder->update( editor::getSubsystem<InputSubsystem>(), editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() );
+                pRecorder->update( editor::EditorSubsystem::getSubsystem<InputSubsystem>(), editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() );
             }
 
             /** @brief 감시 값 `Editor.RecordedStepCount` 입니다. 마지막으로 쓴 녹화 파일을 시나리오로 다시 읽은 단계 수라, 읽히지 않는 파일이면 값이 없습니다. */
             [[nodiscard]] static bool tryGetRecordedStepCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorScenarioRecordSubsystem* const pRecorder = editor::findSubsystem<EditorScenarioRecordSubsystem>();
+                const EditorScenarioRecordSubsystem* const pRecorder = editor::EditorSubsystem::findSubsystem<EditorScenarioRecordSubsystem>();
                 const bool                                 bWritten  = pRecorder != nullptr && pRecorder->isRecording() == false;
                 if ( bWritten == false || pRecorder->getOutputPath().empty() )
                     return false;
@@ -140,12 +140,12 @@ namespace sw::editor
             return DevCommandFailure::make( Error{ ErrorType::NotFound, "not recording", string_view{} } );
         ScenarioRecordParams params;
         params._name                        = AutomationScenario::getScenarioStem( _outputPath );
-        const MainWindowSubsystem* pWindows = editor::findSubsystem<MainWindowSubsystem>(); // 에디터를 닫는 중이면 창이 먼저 내려갔을 수 있다
+        const MainWindowSubsystem* pWindows = editor::EditorSubsystem::findSubsystem<MainWindowSubsystem>(); // 에디터를 닫는 중이면 창이 먼저 내려갔을 수 있다
         const GenericWindow*       pWindow  = pWindows != nullptr ? pWindows->findWindow() : nullptr;
         params._clientWidth                 = pWindow != nullptr ? pWindow->getWidth() : 0;
         params._clientHeight                = pWindow != nullptr ? pWindow->getHeight() : 0;
         // 시나리오가 녹화를 켰으면 그 입력이 녹화할 내용이다 — 사람이 켠 녹화에는 가상 입력이 없다.
-        const AutomationSessionSubsystem* pSession = editor::findSubsystem<AutomationSessionSubsystem>();
+        const AutomationSessionSubsystem* pSession = editor::EditorSubsystem::findSubsystem<AutomationSessionSubsystem>();
         params._bIncludeSynthetic                  = pSession != nullptr && pSession->isBusy();
         const ScenarioRecordOutput output          = _pRecorder->stop( params );
         AssetWriter                writer{ AssetWriteBaseline::None };

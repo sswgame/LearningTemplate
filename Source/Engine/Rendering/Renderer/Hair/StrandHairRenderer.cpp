@@ -108,7 +108,7 @@ namespace sw
         RHIPipelineStateDesc passDesc{};
         if ( source == nullptr || psoManager.getCache().tryGetDesc( source, passDesc ) == false )
             return;
-        const RHIPipelineStateDesc desc = makeDepthPSODesc( passDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHairDepth.get() );
+        const RHIPipelineStateDesc desc = makeDepthPSODesc( passDesc, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderStrandHairDepth.get() );
         pEntry->_descHash               = desc.computeHash();
         (void)psoManager.getOrCreateGlobalPSO( desc, "strand_hair_depth" ); // 못 만들면 이유를 남기고 0 을 적는다. 그 패스에 머리카락이 빠진다
     }
@@ -147,7 +147,7 @@ namespace sw
             SW_LOG_ERROR_ID( "StrandHairRenderer.OpaquePSODesc", "불투명 패스 PSO 의 서술이 없어 가닥 머리카락을 그리지 않는다" );
             return;
         }
-        const RHIPipelineStateDesc desc = makePSODesc( opaqueDesc, engine::getSubsystem<EngineDefaultAssets>()._shaderStrandHair.get() );
+        const RHIPipelineStateDesc desc = makePSODesc( opaqueDesc, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderStrandHair.get() );
         _psoDescHash                    = desc.computeHash();
         (void)psoManager.getOrCreateGlobalPSO( desc, "strand_hair" ); // 못 만들면 이유를 남기고 0 을 적는다. 머리카락을 그리지 않는다
     }

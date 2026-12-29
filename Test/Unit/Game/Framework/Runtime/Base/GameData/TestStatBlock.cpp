@@ -78,9 +78,9 @@ SW_TEST_CASE( StatBlockTest, RepeatedNameFailsReadCheck )
     StatBlock cost;
     vector<StatValue>& values = *static_cast<vector<StatValue>*>( pList->getRawPointer( &cost ) ); // 칸이 비공개라 프로퍼티로 쓴다
     values.push_back( StatValue{ hashed_string( "gold" ), 5.0f } );
-    SW_EXPECT_FALSE( ReflectionValidation::validateRead( *pType, &cost, engine::getSubsystem<TypeRegistry>() ).hasError() );
+    SW_EXPECT_FALSE( ReflectionValidation::validateRead( *pType, &cost, engine::EngineScopeUtil::getSubsystem<TypeRegistry>() ).hasError() );
     values.push_back( StatValue{ hashed_string( "gold" ), 5.0f } );
-    SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &cost, engine::getSubsystem<TypeRegistry>() ).hasError() );
+    SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &cost, engine::EngineScopeUtil::getSubsystem<TypeRegistry>() ).hasError() );
 }
 
 SW_TEST_FILE_END()

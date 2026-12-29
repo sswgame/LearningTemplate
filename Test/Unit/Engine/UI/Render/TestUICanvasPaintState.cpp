@@ -300,7 +300,7 @@ SW_TEST_CASE( UICanvasPaintStateTest, PreparedTextLayoutMatchesSerialPaint )
 /** @brief [UICanvasPaintStateTest] 워커에 나눠 다시 칠한 목록은 호출 스레드에서 칠한 목록과 같다 — 자르기, 둥근 모서리, 불투명도, 글, 자식 위 그림(스크롤 막대)을 거친다 */
 SW_TEST_CASE( UICanvasPaintStateTest, ParallelRepaintMatchesSerialPaint )
 {
-    SW_REQUIRE_TRUE( engine::isEveryEngineSubsystemBound() ); // 아니면 둘 다 직렬이라 늘 같다
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::isEveryEngineSubsystemBound() ); // 아니면 둘 다 직렬이라 늘 같다
     sw::test::FakeFontSubsystemFixture fixture{};
     FontCatalogDef                     catalog = sw::test::FakeFontSubsystemFixture::makeCatalog( "Body" );
     sw::test::FakeFontSubsystemFixture::addFamily( catalog, "Body", "fonts/body.ttf" );

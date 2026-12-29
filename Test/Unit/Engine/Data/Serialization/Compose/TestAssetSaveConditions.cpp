@@ -166,7 +166,7 @@ SW_TEST_CASE( AssetSaveConditionTest, LayeredAssetIsNotSavedOverTheOriginal )
     (void)domain.makeDiskFolder( "layers/night/testproject" ).str();
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "layers/night/testproject/doc.xml" ), R"(<Doc _base="testproject/doc.xml" a="layer" />)" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "doc.xml" ), R"(<Doc a="base" />)" ).has_value() );
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetComposition>().setLayers( { ScopedScratchDomain::makeID( "layers/night" ).str() } ) );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().setLayers( { ScopedScratchDomain::makeID( "layers/night" ).str() } ) );
 
     const AssetID id = ScopedScratchDomain::makeID( "doc.xml" );
     string        flatText;

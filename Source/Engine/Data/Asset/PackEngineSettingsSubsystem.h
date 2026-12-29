@@ -16,7 +16,7 @@ namespace sw
      * @class PackEngineSettingsSubsystem
      * @brief 기동 순서의 PackEngineSettings 자리입니다 — 팩을 마운트한 뒤(`AssetManager`) 활성 팩의 `<Engine>` 요소를 읽고 그 값을 소유합니다.
      * @details 읽지 못하면 기동을 멈춘다(대신 쓸 값이 없다). 창 · 사용자 설정 · 텔레메트리 · UI · 렌더러가 이 뒤에 선다(각자 의존으로 적는다).
-     *          호스트는 소유한 값을 범위에 `exposeMember` 로 걸어 서비스 표(`engine::getSubsystem<PackEngineSettings>()`)가 찾게 한다.
+     *          호스트는 소유한 값을 범위에 `exposeMember` 로 걸어 서비스 표(`engine::EngineScopeUtil::getSubsystem<PackEngineSettings>()`)가 찾게 한다.
      */
     class SW_API PackEngineSettingsSubsystem : public Subsystem
     {

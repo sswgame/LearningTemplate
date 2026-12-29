@@ -156,7 +156,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool tryGetToolActive( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                EditorViewportToolSubsystem* const pTools = findInEditorScope<EditorViewportToolSubsystem>();
+                EditorViewportToolSubsystem* const pTools = EditorSubsystem::findInEditorScope<EditorViewportToolSubsystem>();
                 if ( pTools == nullptr )
                     return false;
                 outValue = EditorWidgets::isCurrentOrPreviousFrame( pTools->getTerrainBrush().getLastActiveFrame() ) ? 1.0 : 0.0;

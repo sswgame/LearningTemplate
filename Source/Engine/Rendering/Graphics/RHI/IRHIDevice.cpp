@@ -895,9 +895,9 @@ namespace sw
             return false;
 
         // 정책 값은 EngineConfig 의 `_rhi` 하나다 — 장치를 만들 때 한 번 읽는 기동 값이라 실행 중에 바꾸는 개발 변수로 두지 않는다.
-        const RHISettings& rhiConfig = engine::getSubsystem<EngineConfig>()._rhi;
+        const RHISettings& rhiConfig = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._rhi;
         // 대기가 한 번도 없던 프로세스에서도 감시가 0 을 읽게 잠금 대기 구간 이름을 먼저 둔다(같은 이름이면 같은 슬롯이다. 배포는 재지 않아 이름만 남는다).
-        engine::getSubsystem<FrameProfilerSubsystem>().registerScope( kBindlessLockWaitScope );
+        engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>().registerScope( kBindlessLockWaitScope );
 
         // 요청 포맷은 모든 열거자를 나열한 switch 로 고른다. 범위 밖 값은 기본 포맷으로 대신하지 않고 멈춘다.
         RHIFormat requestedFormat = RHIFormat::Unknown;
@@ -949,7 +949,7 @@ namespace sw
         deviceDesc._bSynchronizationValidation = rhiConfig._bSynchronizationValidation;
         {
             // 검증 층 · DRED · GPU 브레드크럼은 장치를 만들기 전에만 걸 수 있어 여기서 한 번 정한다(설정 기본값, 시작 인자가 이긴다 — `RHIDiagnosticSwitches::resolve`).
-            const CommandLine*                    pCommandLine = engine::isEveryEngineSubsystemBound() ? &engine::getSubsystem<CommandLine>() : nullptr;
+            const CommandLine*                    pCommandLine = engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? &engine::EngineScopeUtil::getSubsystem<CommandLine>() : nullptr;
             const expected<RHIDiagnosticSwitches> switches     = RHIDiagnosticSwitches::resolve( rhiConfig, pCommandLine, kCurrentRHIDiagnosticBuild );
             if ( switches.has_value() == false )
             {
@@ -960,7 +960,7 @@ namespace sw
             deviceDesc._bDRED            = switches->_bDRED;
             _bGPUBreadcrumbs             = switches->_bGPUBreadcrumbs ? SW_TRUE : SW_FALSE;
             // 패스 표 쪽(`GPUBreadcrumbs::beginPass`)도 같은 기동 값을 본다. 서비스 범위가 없는 실행은 표가 없어 표지를 남기지 않는다.
-            if ( GPUBreadcrumbLogSubsystem* const pLog = engine::findSubsystem<GPUBreadcrumbLogSubsystem>() )
+            if ( GPUBreadcrumbLogSubsystem* const pLog = engine::EngineScopeUtil::findSubsystem<GPUBreadcrumbLogSubsystem>() )
                 pLog->setEnabledAtDeviceCreation( switches->_bGPUBreadcrumbs );
             SW_LOG_INFO_ID( "RHI.DiagnosticSwitches",
                             "Graphics API validation layer: %#, DRED: %#, GPU breadcrumbs: %# (EngineConfig _rhi._validationLayer · _dred · _gpuBreadcrumbs, -rhi-validation · -rhi-dred · -rhi-breadcrumbs)",
@@ -979,9 +979,9 @@ namespace sw
             deviceDesc._bPreferMinimumPower = rhiConfig._bPreferMinimumPower;
         }
         _bSoftwareAdapter = SW_FALSE;
-        if ( engine::isEveryEngineSubsystemBound() )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
         {
-            const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
+            const CommandLine& commandLine = engine::EngineScopeUtil::getSubsystem<CommandLine>();
             bool               bCLIVSync{ false };
             if ( commandLine.tryGetArgument( CommandLineArgument::VSYNC, bCLIVSync ) )
                 swapChainDesc._bVSync = bCLIVSync;
@@ -1904,7 +1904,7 @@ namespace sw
                              desc._vertexShaderPath );
             return false;
         }
-        ScopedBusyTime busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
+        ScopedBusyTime busy{ engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
         if ( RHIShaderRequest::populateGraphicsStages( desc, _shaderTargetFormat, _startupCapabilities, outStages ) == false )
             return false;
         // 셰이더가 요구하는 장치 기능(SPIR-V capability · 단계의 저장 자원 쓰기)은 켠 기능 안이어야 한다 — 백엔드마다 따로 보지 않는다.
@@ -1919,7 +1919,7 @@ namespace sw
     RHIPipelineStateHandle IRHIDevice::createPipelineState( const RHIResourceCreateKey&, const RHICompiledGraphicsStages& stages )
     {
         SW_ASSERT( _bResourceFrontBound != SW_FALSE );
-        ScopedBusyTime               busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() }; // 드라이버 링크 · 특수화도 컴파일 시간이다
+        ScopedBusyTime               busy{ engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() }; // 드라이버 링크 · 특수화도 컴파일 시간이다
         const RHIPipelineStateHandle pso = createPipelineStateNative( stages._desc, stages );
         RHIPipelineShaderInfo        info{};
         for ( const RHICompiledShaderStage* pStage : { &stages._vertex, &stages._pixel, &stages._geometry, &stages._hull, &stages._domain } )
@@ -1939,7 +1939,7 @@ namespace sw
         }
         if ( shaderPath.empty() ) // 빈 레코드를 등록하지 않는다
             return false;
-        ScopedBusyTime busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
+        ScopedBusyTime busy{ engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
         if ( RHIShaderRequest::populateComputeStage( shaderPath, entryPoint, defines, _shaderTargetFormat, outStage ) == false )
             return false;
         if ( RHIDeviceFeatureTable::validateEnabled( outStage._requiredFeatures, _startupCapabilities._deviceFeatures, "createComputePipelineState", string( shaderPath ).c_str() ) == false )
@@ -1950,7 +1950,7 @@ namespace sw
     RHIPipelineStateHandle IRHIDevice::createComputePipelineState( const RHIResourceCreateKey&, const RHICompiledShaderStage& stage, string_view label )
     {
         SW_ASSERT( _bResourceFrontBound != SW_FALSE && stage.isPresent() ); // 앞단(`compileComputeStage`)이 성공한 스테이지만 온다
-        ScopedBusyTime               busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
+        ScopedBusyTime               busy{ engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() };
         const RHIPipelineStateHandle pso = createComputePipelineStateNative( stage, label );
         recordPipelineShaderInfo( pso, RHIPipelineShaderInfo{ stage._groupSize, stage._rootConstantBytes } );
         return pso;

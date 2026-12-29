@@ -30,7 +30,7 @@ namespace sw
         ++_playCount;
         if ( _voice.empty() == false )
             (void)GameSound::play( _voice.getAssetID() );
-        ISubtitleSink* const pSink = game::findSubsystem<ISubtitleSink>();
+        ISubtitleSink* const pSink = GameInstanceSubsystem::findSubsystem<ISubtitleSink>();
         if ( pSink == nullptr )
             return;
         for ( const uint32 lineID : _postedLines )

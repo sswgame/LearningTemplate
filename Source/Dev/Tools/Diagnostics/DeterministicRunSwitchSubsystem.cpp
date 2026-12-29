@@ -91,14 +91,14 @@ namespace sw
             }
             setFrameBarrier( _barrier.get() );
             // 첫 프레임이 아니라 붙는 순간부터 흐른다 — 서버는 첫 틱 앞의 초기화에서 이미 기한을 정한다.
-            engine::getSubsystem<DeterministicRunSubsystem>().startFixedStepClock( UnixMilliseconds{ unixMilliseconds } );
+            engine::EngineScopeUtil::getSubsystem<DeterministicRunSubsystem>().startFixedStepClock( UnixMilliseconds{ unixMilliseconds } );
             return SubsystemInitResult::Succeeded;
         }
 
         /** @brief 정책의 장벽 칸을 바꿉니다. */
         static void setFrameBarrier( IFrameBarrier* pBarrier )
         {
-            DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
+            DeterministicRunSubsystem& run    = engine::EngineScopeUtil::getSubsystem<DeterministicRunSubsystem>();
             DeterministicRunPolicy     policy = run.getPolicy();
             policy.setFrameBarrier( pBarrier );
             run.setPolicy( policy );
@@ -107,7 +107,7 @@ namespace sw
         /** @brief `gv_environmentAnimate` 의 지금 값을 정책에 옮깁니다. */
         static void applyEnvironmentFreeze()
         {
-            DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
+            DeterministicRunSubsystem& run    = engine::EngineScopeUtil::getSubsystem<DeterministicRunSubsystem>();
             DeterministicRunPolicy     policy = run.getPolicy();
             policy.setFreezeEnvironmentTime( gv_environmentAnimate == 0 );
             run.setPolicy( policy );
@@ -123,7 +123,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "DeterministicRunSwitchSubsystem.DeltaOutOfRange", "고정 프레임 시간 '%#' 초가 범위를 넘어 정책을 바꾸지 않았습니다", static_cast<float32>( gv_fixedFrameDelta ) );
                 return;
             }
-            DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
+            DeterministicRunSubsystem& run    = engine::EngineScopeUtil::getSubsystem<DeterministicRunSubsystem>();
             DeterministicRunPolicy     policy = run.getPolicy();
             policy.setFixedFrameDelta( delta );
             run.setPolicy( policy );
@@ -136,7 +136,7 @@ namespace sw
         template <typename TStorage>
         [[nodiscard]] static bool subscribe( const TStorage& variable, const utf8* pName, GlobalVariableChangedDelegate delegate, Subscription& outSubscription )
         {
-            GlobalVariableInfo* const pVariable = engine::getSubsystem<GlobalVariableManager>().findVariableOf( variable );
+            GlobalVariableInfo* const pVariable = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariableOf( variable );
             if ( pVariable == nullptr )
             {
                 SW_LOG_ERROR_ID( "DeterministicRunSwitchSubsystem.VariableMissing", "결정적 실행 스위치 '%#' 의 등록이 없다", pName );

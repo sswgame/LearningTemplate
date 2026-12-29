@@ -175,7 +175,7 @@ namespace sw
              */
             [[nodiscard]] static bool tryComputePackDigest( const AbsolutePath& packPath, uint64 fileSize, PackDigest& outDigest )
             {
-                INetSecurityProvider* const pProvider = game::findSubsystem<INetSecurityProvider>();
+                INetSecurityProvider* const pProvider = GameInstanceSubsystem::findSubsystem<INetSecurityProvider>();
                 if ( pProvider == nullptr )
                     return false;
                 vector<uint8> chunk;
@@ -212,7 +212,7 @@ namespace sw
             [[nodiscard]] static bool buildPack( const AbsolutePath& sourceFolder, const AbsolutePath& packPath, const ModSupportSettings& settings )
             {
                 PackStorageSettings storage;
-                return storage.loadFromAsset( AssetID{ game::getSubsystem<EngineDefaultAssets>()._packStorage.get() } ) && ModPackBuilder::buildFromFolder( sourceFolder, packPath, settings, storage );
+                return storage.loadFromAsset( AssetID{ GameInstanceSubsystem::getSubsystem<EngineDefaultAssets>()._packStorage.get() } ) && ModPackBuilder::buildFromFolder( sourceFolder, packPath, settings, storage );
             }
 
             /** @brief @p paths 를 처음 나온 순서로 훑어 @p inoutPathSet 에 없던 경로만 @p inoutPaths 끝에 더합니다. 집합으로 보므로 목록을 다시 훑지 않는다(경로 수의 제곱을 피한다). */
@@ -313,7 +313,7 @@ namespace sw
         request._installFolder = getInstallFolder();
         request._buildFolder   = ProcessRoots::get()._cache.join( ModSessionInternal::kInstallFolderName );
         // 빌드가 아니라 이 프로세스가 선 역할로 가른다 — 클라이언트 코드를 함께 담은 개발 구성의 Server 도 운영자가 설치 폴더에 둔 목록에 맞는 모드만 올린다.
-        request._role = game::getSubsystem<AssetTags>().capture().contains( AssetTags::kTargetAxis, AssetTags::kServerTarget ) ? ModSessionRole::DedicatedServer : ModSessionRole::Local;
+        request._role = GameInstanceSubsystem::getSubsystem<AssetTags>().capture().contains( AssetTags::kTargetAxis, AssetTags::kServerTarget ) ? ModSessionRole::DedicatedServer : ModSessionRole::Local;
         ModAllowList allowList;
         if ( request._role == ModSessionRole::DedicatedServer )
         {
@@ -397,7 +397,7 @@ namespace sw
             _mountedPackPaths.push_back( packPaths[orderIndex] );
         }
         // 모드 팩의 매니페스트도 종류 표에 든다 — 색인을 다시 지을 때 표가 그 팩까지 다시 짓는다.
-        IAssetTypeSource& types = game::getSubsystem<IAssetTypeSource>();
+        IAssetTypeSource& types = GameInstanceSubsystem::getSubsystem<IAssetTypeSource>();
         for ( const size_t manifestIndex : orders )
         {
             _typePackRoots.push_back( ModManifest::makePackRoot( manifests[manifestIndex]._id ) );
@@ -419,7 +419,7 @@ namespace sw
                 return false;
             }
         }
-        vector<string> layerRoots = game::getSubsystem<AssetComposition>().getLayers();
+        vector<string> layerRoots = GameInstanceSubsystem::getSubsystem<AssetComposition>().getLayers();
         // 경로마다 모은 목록을 훑지 않는다(켠 모드들의 덮어쓰기 · 층 수의 제곱). 목록은 처음 나온 순서다.
         unordered_set<string> overridePathSet;
         unordered_set<string> layerPathSet;
@@ -434,8 +434,8 @@ namespace sw
         // 모드 층은 게임 팩의 층 위에 모드 순서대로 얹는다 — 뒤(우선순위가 높은) 모드의 차이가 나중에 얹혀 이긴다.
         if ( _layerPaths.empty() == false )
         {
-            _previousLayerRoots = game::getSubsystem<AssetComposition>().getLayers();
-            if ( game::getSubsystem<AssetComposition>().setLayers( layerRoots ) == false )
+            _previousLayerRoots = GameInstanceSubsystem::getSubsystem<AssetComposition>().getLayers();
+            if ( GameInstanceSubsystem::getSubsystem<AssetComposition>().setLayers( layerRoots ) == false )
             {
                 release();
                 return false;
@@ -475,7 +475,7 @@ namespace sw
     {
         DeclarationCatalogSubsystem::removeNames( _declaredNames );
         // 층을 먼저 되돌린다 — 팩을 내린 뒤의 다시 읽기가 사라진 층 뿌리를 보지 않게.
-        if ( _bLayersSet != 0 && game::getSubsystem<AssetComposition>().setLayers( _previousLayerRoots ) == false )
+        if ( _bLayersSet != 0 && GameInstanceSubsystem::getSubsystem<AssetComposition>().setLayers( _previousLayerRoots ) == false )
             SW_LOG_ERROR_ID( "ModSession.LayersNotRestored", "The asset layers before the mods could not be restored - the next session may still see mod layers" );
         _bLayersSet = 0;
         _previousLayerRoots.clear();
@@ -488,7 +488,7 @@ namespace sw
         const bool bHadMounts = _mountedPackPaths.empty() == false;
         _mountedPackPaths.clear();
         // 모드 팩 매니페스트를 종류 표에서 뺀다 — 아래 색인 다시 짓기가 표를 다시 짓게 한다.
-        if ( IAssetTypeSource* const pTypes = game::findSubsystem<IAssetTypeSource>() )
+        if ( IAssetTypeSource* const pTypes = GameInstanceSubsystem::findSubsystem<IAssetTypeSource>() )
         {
             for ( const string& packRoot : _typePackRoots )
             {
@@ -630,7 +630,7 @@ namespace sw
         }
 
         PackReader reader;
-        if ( reader.open( game::getSubsystem<AssetPaths>().getFileSource(), packPath ) == false )
+        if ( reader.open( GameInstanceSubsystem::getSubsystem<AssetPaths>().getFileSource(), packPath ) == false )
         {
             SW_LOG_ERROR_ID( "ModSession.NotAPack", "Mod pack '%#' is not a valid pack", packPath.str() );
             return false;

@@ -61,7 +61,7 @@ namespace sw::editor
 
             static void resetEditor()
             {
-                SubsystemCollection* const pScope = editor::findEditorScope();
+                SubsystemCollection* const pScope = editor::EditorSubsystem::findEditorScope();
                 if ( pScope == nullptr ) // 선택: 편집기를 켜지 않은 체인(게임 시나리오)에는 범위가 없다
                     return;
                 EditorAutomationPlayReset::stopSession();
@@ -87,8 +87,8 @@ namespace sw::editor
                 // 문서 패널은 열 때 지금 포커스를 받는다(앞 단계의 *.abilities.xml 을 다음 단계의 카탈로그 패널이 열었다).
                 EditorSubsystem::resetAllToFreshEditor( *pScope );
                 EditorSaveFileLock::releaseStaleLocks(); // 죽은 앞 프로세스가 장부에 남긴 잠금 — 소멸자가 돌지 못한 몫이다
-                (void)editor::getSubsystem<EditorPanelCollectionSubsystem>().resetAllPanels();
-                EditorDockLayout* pDock = editor::findSubsystem<EditorDockLayout>(); // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
+                (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().resetAllPanels();
+                EditorDockLayout* pDock = editor::EditorSubsystem::findSubsystem<EditorDockLayout>(); // 선택: 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없다
                 if ( pDock != nullptr )
                     pDock->requestResetDefault();
             }

@@ -24,7 +24,7 @@ using namespace sw;
 SW_TEST_CASE( EngineDefaultSettingsTest, StartupLoadsEveryRegisteredDefault )
 {
     const test::ScopedAssertCapture     capture;
-    const EngineDefaultAssetsSubsystem* pDefaultAssets = engine::findSubsystem<EngineDefaultAssetsSubsystem>();
+    const EngineDefaultAssetsSubsystem* pDefaultAssets = engine::EngineScopeUtil::findSubsystem<EngineDefaultAssetsSubsystem>();
     SW_REQUIRE_NOT_NULL( pDefaultAssets );
     uint32 hostCount = 0;
     {
@@ -49,7 +49,7 @@ SW_TEST_CASE( EngineDefaultSettingsTest, StartupSettingsReadWithoutDiskIO )
 {
     SW_REQUIRE_TRUE( ProcessRoots::get()._bSourceTree != 0 );
     const test::ScopedAssertCapture     capture;
-    const EngineDefaultAssetsSubsystem* pDefaultAssets = engine::findSubsystem<EngineDefaultAssetsSubsystem>();
+    const EngineDefaultAssetsSubsystem* pDefaultAssets = engine::EngineScopeUtil::findSubsystem<EngineDefaultAssetsSubsystem>();
     SW_REQUIRE_NOT_NULL( pDefaultAssets );
     uint32 hostCount = 0;
     for ( const EngineDefaultAssetsSubsystem::LoadedSettings& loaded : pDefaultAssets->getLoadedSettings() )

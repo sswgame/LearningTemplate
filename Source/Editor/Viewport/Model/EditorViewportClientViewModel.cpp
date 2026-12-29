@@ -70,7 +70,7 @@ namespace sw::editor
         inoutArgs._pActiveCamera    = EditorViewportClientViewModelInternal::findSceneViewCamera();
         inoutArgs._pCameraRegistry  = pManager != nullptr ? &pManager->getCameraRegistry() : nullptr;
         inoutArgs._pColliders       = pManager != nullptr ? &pManager->getSubsystem<sw::ScenePhysicsSubsystem>().getColliders2D() : nullptr;
-        inoutArgs._pDebugDrawQueue  = &editor::getSubsystem<DebugDrawQueueSubsystem>();
+        inoutArgs._pDebugDrawQueue  = &editor::EditorSubsystem::getSubsystem<DebugDrawQueueSubsystem>();
         inoutArgs._pObjectManager   = pManager;
     }
 
@@ -98,21 +98,21 @@ namespace sw::editor
 
     GizmoOperation EditorViewportClientViewModel::getGizmoOperation()
     {
-        return editor::getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation();
+        return editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation();
     }
 
     void EditorViewportClientViewModel::setGizmoOperation( GizmoOperation operation )
     {
-        editor::getSubsystem<EditorWorkspaceSubsystem>().setGizmoOperation( operation );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setGizmoOperation( operation );
     }
 
     bool EditorViewportClientViewModel::maximizeSceneView()
     {
-        return editor::getSubsystem<IEditorPanelSubsystem>().maximizePanel( editorpanel::kSceneView );
+        return editor::EditorSubsystem::getSubsystem<IEditorPanelSubsystem>().maximizePanel( editorpanel::kSceneView );
     }
 
     bool EditorViewportClientViewModel::restoreMaximizedLayout()
     {
-        return editor::getSubsystem<IEditorPanelSubsystem>().restoreMaximizedLayout();
+        return editor::EditorSubsystem::getSubsystem<IEditorPanelSubsystem>().restoreMaximizedLayout();
     }
 } // namespace sw::editor

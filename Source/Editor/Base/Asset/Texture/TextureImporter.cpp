@@ -608,7 +608,7 @@ namespace sw::editor
             static constexpr uint64 kVariantEncoderVersion = 0;
 
             /** @brief 임포트하는 원본 이미지 확장자인지 확인합니다. `.dds`, `import.stamp` 같은 파일은 원본이 아닙니다. */
-            static bool isSourceImage( string_view path ) { return getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportSource( TextureImporter::kImportFolder, path ); }
+            static bool isSourceImage( string_view path ) { return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( TextureImporter::kImportFolder, path ); }
         };
 
         /**
@@ -882,7 +882,7 @@ namespace sw::editor
 
     AssetImportSummary TextureImporter::cookTextureVariants( const AbsolutePath& contentRoot, const TextureImportConfig& config, const TextureFormatFamily& family, WriteMode mode )
     {
-        TaskSubsystem* const               pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 굽는다(`importAllTextures` 와 같다)
+        TaskSubsystem* const               pTaskManager = editor::EditorSubsystem::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 굽는다(`importAllTextures` 와 같다)
         const TextureVariantSourceImporter importer{ config, pTaskManager, family };
         return AssetImportPipeline::importAll( contentRoot, importer, mode, pTaskManager );
     }
@@ -989,7 +989,7 @@ namespace sw::editor
     AssetImportSummary TextureImporter::importAllTextures( const AbsolutePath& contentRoot, const TextureImportConfig& config, WriteMode mode )
     {
         // 작업 시스템은 여기(호출 스레드)서 한 번 찾아 값으로 넘긴다 — 임포트는 워커에서 도는데 워커는 에디터 서비스 범위를 읽지 않는다(`findEditorScope`).
-        TaskSubsystem* const        pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
+        TaskSubsystem* const        pTaskManager = editor::EditorSubsystem::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
         const TextureSourceImporter importer{ config, pTaskManager };
         return AssetImportPipeline::importAll( contentRoot, importer, mode, pTaskManager );
     }

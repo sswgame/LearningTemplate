@@ -28,7 +28,7 @@ namespace sw::editor
 
             static DevCommandResult runConnect( const vector<string>& arguments )
             {
-                AdminToolSubsystem* const pTool = editor::findSubsystem<AdminToolSubsystem>();
+                AdminToolSubsystem* const pTool = editor::EditorSubsystem::findSubsystem<AdminToolSubsystem>();
                 if ( pTool == nullptr )
                     return DevCommandFailure::make( kNoToolReply );
                 const expected<void> opened = pTool->connectWithLogin( arguments[0], "editor", arguments[1], arguments[2] );
@@ -40,7 +40,7 @@ namespace sw::editor
             /** @brief 계정 하나에 거는 명령입니다. */
             static DevCommandResult runAccount( const vector<string>& arguments )
             {
-                AdminToolSubsystem* const pTool = editor::findSubsystem<AdminToolSubsystem>();
+                AdminToolSubsystem* const pTool = editor::EditorSubsystem::findSubsystem<AdminToolSubsystem>();
                 if ( pTool == nullptr )
                     return DevCommandFailure::make( kNoToolReply );
                 AccountID accountID = kInvalidAccountID;
@@ -79,7 +79,7 @@ namespace sw::editor
             /** @brief 계정과 무관한 운영 명령입니다. */
             static DevCommandResult runService( const vector<string>& arguments )
             {
-                AdminToolSubsystem* const pTool = editor::findSubsystem<AdminToolSubsystem>();
+                AdminToolSubsystem* const pTool = editor::EditorSubsystem::findSubsystem<AdminToolSubsystem>();
                 if ( pTool == nullptr )
                     return DevCommandFailure::make( kNoToolReply );
                 const string& verb = arguments[0];
@@ -130,7 +130,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readLoggedIn( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                AdminToolSubsystem* const pTool = editor::findSubsystem<AdminToolSubsystem>();
+                AdminToolSubsystem* const pTool = editor::EditorSubsystem::findSubsystem<AdminToolSubsystem>();
                 if ( pTool == nullptr )
                     return false;
                 outValue = pTool->getConnection().getLogin().getState() == AccountGMLoginState::LoggedIn ? 1.0 : 0.0;
@@ -139,7 +139,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool readOpenReports( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const AdminToolSubsystem* const pTool = editor::findSubsystem<AdminToolSubsystem>();
+                const AdminToolSubsystem* const pTool = editor::EditorSubsystem::findSubsystem<AdminToolSubsystem>();
                 if ( pTool == nullptr )
                     return false;
                 outValue = static_cast<float64>( pTool->getReports().size() );
@@ -149,7 +149,7 @@ namespace sw::editor
             /** @brief 조회한 계정의 자산 `query._key` 잔액입니다. 조회 전이면 값이 없고, 목록에 없는 자산은 0 입니다. */
             [[nodiscard]] static bool readBalance( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const AdminToolSubsystem* const pTool = editor::findSubsystem<AdminToolSubsystem>();
+                const AdminToolSubsystem* const pTool = editor::EditorSubsystem::findSubsystem<AdminToolSubsystem>();
                 if ( pTool == nullptr || pTool->hasLookup() == false )
                     return false;
                 const LedgerBalance* const pBalance = VectorUtil::findBy<&LedgerBalance::_assetID>( pTool->getLookup()._balances, LedgerAssetID::parseOrEmpty( query._key ) );

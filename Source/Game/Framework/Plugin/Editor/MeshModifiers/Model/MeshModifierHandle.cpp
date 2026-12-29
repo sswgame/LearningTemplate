@@ -434,7 +434,7 @@ namespace sw::editor
             static bool hasLiveTarget( const MeshModifierEditorSubsystem* pSession ) { return pSession != nullptr && pSession->hasTarget() && pSession->findTarget() != nullptr; }
             void        resetToFreshEditor() override
             {
-                _drag.end( getSubsystem<EditorViewportToolSubsystem>().getMouseCapture() );
+                _drag.end( EditorSubsystem::getSubsystem<EditorViewportToolSubsystem>().getMouseCapture() );
                 _bFrameValid = SW_FALSE;
             }
 
@@ -444,7 +444,7 @@ namespace sw::editor
              */
             void collectSegments( bool bStage, EditorVisualizerDrawList& outDrawList )
             {
-                MeshModifierEditorSubsystem* pSession = findSubsystem<MeshModifierEditorSubsystem>();
+                MeshModifierEditorSubsystem* pSession = EditorSubsystem::findSubsystem<MeshModifierEditorSubsystem>();
                 if ( hasLiveTarget( pSession ) == false )
                     return;
                 if ( bStage == false )
@@ -473,7 +473,7 @@ namespace sw::editor
                 outState._dragModifierIndex = _drag.getModifierIndex();
                 _bFrameValid                = SW_FALSE;
 
-                MeshModifierEditorSubsystem* pSession = findSubsystem<MeshModifierEditorSubsystem>();
+                MeshModifierEditorSubsystem* pSession = EditorSubsystem::findSubsystem<MeshModifierEditorSubsystem>();
                 if ( pSession != nullptr )
                     pSession->flushEdit(); // 놓은 프레임에 위젯이 아직 활성이었으면 여기서 올린다
                 if ( hasLiveTarget( pSession ) == false )
@@ -520,8 +520,8 @@ namespace sw::editor
             /** @brief 명령들을 차례로 적용합니다. 공간 정보가 없으면(대상이 없다) 놓기만 한다. */
             void apply( const vector<MeshModifierHandleCommand>& commands )
             {
-                MeshModifierEditorSubsystem* pSession     = findSubsystem<MeshModifierEditorSubsystem>();
-                EditorViewportMouseCapture&  mouseCapture = getSubsystem<EditorViewportToolSubsystem>().getMouseCapture();
+                MeshModifierEditorSubsystem* pSession     = EditorSubsystem::findSubsystem<MeshModifierEditorSubsystem>();
+                EditorViewportMouseCapture&  mouseCapture = EditorSubsystem::getSubsystem<EditorViewportToolSubsystem>().getMouseCapture();
                 for ( const MeshModifierHandleCommand& command : commands )
                 {
                     const bool bCannotApply = _bFrameValid == SW_FALSE || pSession == nullptr;
@@ -589,7 +589,7 @@ namespace sw::editor
 
     void MeshModifierHandleViewState::gather( MeshModifierHandleViewState& outState )
     {
-        getSubsystem<MeshModifiersVisualizerSubsystem>().gather( outState );
+        EditorSubsystem::getSubsystem<MeshModifiersVisualizerSubsystem>().gather( outState );
     }
 
     bool MeshModifierHandleCommand::step( const MeshModifierHandleViewState& state, bool bMouseDown, const Ray* pRay, vector<MeshModifierHandleCommand>& outCommands )
@@ -638,22 +638,22 @@ namespace sw::editor
 
     void MeshModifierHandleCommand::apply( const vector<MeshModifierHandleCommand>& commands )
     {
-        getSubsystem<MeshModifiersVisualizerSubsystem>().apply( commands );
+        EditorSubsystem::getSubsystem<MeshModifiersVisualizerSubsystem>().apply( commands );
     }
 
     bool MeshModifierHandleCommand::isDragging()
     {
-        const MeshModifiersVisualizerSubsystem* pVisualizer = findSubsystem<MeshModifiersVisualizerSubsystem>();
+        const MeshModifiersVisualizerSubsystem* pVisualizer = EditorSubsystem::findSubsystem<MeshModifiersVisualizerSubsystem>();
         return pVisualizer != nullptr && pVisualizer->isDragging();
     }
 
     void MeshModifierPreviewGatherer::gatherPreview( const EditorViewportVisualizerArgs& /*args*/, EditorVisualizerDrawList& outDrawList )
     {
-        getSubsystem<MeshModifiersVisualizerSubsystem>().collectSegments( false, outDrawList );
+        EditorSubsystem::getSubsystem<MeshModifiersVisualizerSubsystem>().collectSegments( false, outDrawList );
     }
 
     void MeshModifierPreviewGatherer::gatherStage( const EditorViewportVisualizerArgs& /*args*/, EditorVisualizerDrawList& outDrawList )
     {
-        getSubsystem<MeshModifiersVisualizerSubsystem>().collectSegments( true, outDrawList );
+        EditorSubsystem::getSubsystem<MeshModifiersVisualizerSubsystem>().collectSegments( true, outDrawList );
     }
 } // namespace sw::editor

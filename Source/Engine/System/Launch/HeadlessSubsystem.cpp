@@ -60,7 +60,7 @@ namespace sw
         // 작업(테스트 · 쿠킹 · 도구)의 조회는 이 서브시스템의 의존이 아니다 — 초기화 조회 검사에서 뺀다(`SubsystemCollection::ScopedHostedCommandlet`).
         const SubsystemCollection::ScopedHostedCommandlet hostedTask;
         // 작업 하나가 돌았거나 거절됐으면 이 단계에 기대는 단계(창 · RHI · 렌더러)를 건너뛴다. 고르는 규칙은 `CommandletRegistration::selectAndRun`.
-        CommandletContext         context{ engine::getSubsystem<CommandLine>(), _state, _host };
+        CommandletContext         context{ engine::EngineScopeUtil::getSubsystem<CommandLine>(), _state, _host };
         const CommandletSelection result = CommandletRegistration::runRequested( context );
         return result == CommandletSelection::NotRequested ? SubsystemInitResult::Succeeded : SubsystemInitResult::SkipDependents;
     }

@@ -34,7 +34,7 @@ namespace sw
 
     SubsystemInitResult PhysicsSubsystem::initializeSubsystem()
     {
-        return initialize( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._physicsSettings.get() } ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
+        return initialize( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._physicsSettings.get() } ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
     }
 
     span<const utf8* const> PhysicsSubsystem::getSubsystemDependencies() const
@@ -120,8 +120,8 @@ namespace sw
 
     float3 PhysicsSubsystem::getConfiguredGravity()
     {
-        if ( engine::isEveryEngineSubsystemBound() )
-            return engine::getSubsystem<PhysicsSubsystem>().getSettings()._gravity;
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+            return engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().getSettings()._gravity;
         return PhysicsSettings{}._gravity;
     }
 

@@ -135,7 +135,7 @@ namespace
 
     HotReloadTrackerSubsystem& requireTracker()
     {
-        HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
+        HotReloadTrackerSubsystem* const pTracker = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>();
         SW_EXPECT_TRUE( pTracker != nullptr ); // 테스트 호스트가 늘 세운다
         return *pTracker;
     }

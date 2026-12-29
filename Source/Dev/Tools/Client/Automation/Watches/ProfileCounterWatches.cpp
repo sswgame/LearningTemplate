@@ -43,7 +43,7 @@ namespace sw
             template <typename FnRead>
             [[nodiscard]] static bool tryGetSlot( const AutomationWatchQuery& query, bool bCounter, FnRead&& readFunction, AutomationWatchValue& outValue )
             {
-                const FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
+                const FrameProfilerSubsystem* const pProfiler = engine::EngineScopeUtil::findSubsystem<FrameProfilerSubsystem>();
                 if ( pProfiler == nullptr )
                     return false;
                 bool         bNameKnown = false;

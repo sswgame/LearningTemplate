@@ -75,7 +75,7 @@ namespace sw
 
     expected<test::BaselineWriteMode> AutomationGoldenUtil::readWriteMode()
     {
-        const CommandLine& commandLine    = engine::getSubsystem<CommandLine>();
+        const CommandLine& commandLine    = engine::EngineScopeUtil::getSubsystem<CommandLine>();
         bool               bUpdate        = false;
         bool               bRecordMissing = false;
         commandLine.overrideIfGiven( DevToolsArguments::kScenarioUpdateGolden, bUpdate );
@@ -137,7 +137,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Automation.FixtureFolderMissing", "[Scenario] 시나리오 픽스처 폴더 '%#' 가 없다 - 골든 · 테스트 입력이 그 아래에 있다", folder.c_str() );
             return false;
         }
-        return engine::getSubsystem<AssetPaths>().mountDiskDomain( AssetPaths::getDomainName( AssetDomainRole::ScenarioFixture ), folder ); // 거절하면 이유를 로그로 남긴다
+        return engine::EngineScopeUtil::getSubsystem<AssetPaths>().mountDiskDomain( AssetPaths::getDomainName( AssetDomainRole::ScenarioFixture ), folder ); // 거절하면 이유를 로그로 남긴다
     }
 
     string AutomationGoldenUtil::makeGoldenID( string_view folderID, string_view scenarioName, string_view goldenName, string_view backendTag, string_view platformTag )

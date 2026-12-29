@@ -43,7 +43,7 @@ namespace sw
 
     bool SceneLoadLeakCheck::start( string_view scenePath, uint32 measuredRounds )
     {
-        MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
+        MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
         if ( pProfiler == nullptr )
         {
             SW_LOG_ERROR_ID( "SceneLoadLeakCheck.SceneLeakCheckNeeds", "Scene leak probe needs the memory profiler (it is not running)" );
@@ -110,7 +110,7 @@ namespace sw
                 if ( ++_stabilityFrames < SceneLoadLeakCheckInternal::kStabilityFrames )
                     break;
                 // 처음 호출(`start` 직후)은 아직 열린 창이 없어 회차를 연다. 그 뒤에는 열린 창을 닫는다.
-                MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
+                MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
                 if ( pProfiler == nullptr )
                 {
                     _phase = Phase::Idle;
@@ -127,7 +127,7 @@ namespace sw
 
     void SceneLoadLeakCheck::beginRound( SceneSubsystem& manager )
     {
-        MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
+        MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
         pProfiler->getLeakSpan().open( LeakSpanDetail::TagTotals );
         _stabilityFrames = 0;
         if ( _round == 0 )
@@ -150,7 +150,7 @@ namespace sw
     void SceneLoadLeakCheck::endRound()
     {
         // 다음 회차를 여는 일은 `update` 가 다음 프레임에 한다(창이 닫힌 뒤 한 프레임을 두어 닫는 일의 할당이 다음 창에 섞이지 않게 한다).
-        MemoryProfiler*      pProfiler = engine::findSubsystem<MemoryProfiler>();
+        MemoryProfiler*      pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
         const LeakSpanReport report    = pProfiler->getLeakSpan().close();
         if ( report._bValid == false )
         {
@@ -183,7 +183,7 @@ namespace sw
 
     void SceneLoadLeakCheck::finish()
     {
-        MemoryProfiler* pProfiler = engine::findSubsystem<MemoryProfiler>();
+        MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
         if ( pProfiler != nullptr )
         {
             if ( pProfiler->getLeakSpan().isOpen() )

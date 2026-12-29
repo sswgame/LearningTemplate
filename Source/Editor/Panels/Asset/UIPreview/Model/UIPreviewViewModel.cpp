@@ -52,7 +52,7 @@ namespace sw::editor
 
     const DataPath& UIPreviewViewModel::getDefaultDocument()
     {
-        return editor::getSubsystem<EditorToolDefaults>()._uiPreviewDocument;
+        return editor::EditorSubsystem::getSubsystem<EditorToolDefaults>()._uiPreviewDocument;
     }
 
     UIPreviewViewModel::UIPreviewViewModel( CommandStack& documentStack )
@@ -137,7 +137,7 @@ namespace sw::editor
         {
             // 테이블 경로는 에디터 기본 에셋 테이블이 원본이다. 읽지 못하면(이유는 테이블이 알린다) 목록이 비어 미리보기를 세우지 않는다.
             _bResolutionTableAttempted = SW_TRUE;
-            if ( _resolutionTable.loadFromAsset( AssetID{ editor::getSubsystem<const EditorDefaultAssets>()._uiResolutionPresets.get() } ) == false )
+            if ( _resolutionTable.loadFromAsset( AssetID{ editor::EditorSubsystem::getSubsystem<const EditorDefaultAssets>()._uiResolutionPresets.get() } ) == false )
                 return nullptr;
             _resolutionIndex = _resolutionTable.findDefaultIndex();
         }
@@ -149,7 +149,7 @@ namespace sw::editor
     void UIPreviewViewModel::closePreview()
     {
         // 닫힐 때는 오프스크린 화면 서비스가 먼저 내려갔을 수 있다(소멸자 · 종료) — 풀 화면이 이미 사라진 것이라 오류가 아니다.
-        UIOffscreenScreensSubsystem* pOffscreen = editor::findSubsystem<UIOffscreenScreensSubsystem>(); // 종료 순서에 따라 이미 없을 수 있다
+        UIOffscreenScreensSubsystem* pOffscreen = editor::EditorSubsystem::findSubsystem<UIOffscreenScreensSubsystem>(); // 종료 순서에 따라 이미 없을 수 있다
         if ( pOffscreen != nullptr && _screen != kInvalidUIScreenHandle )
             pOffscreen->remove( _screen ); // 호버 · 잡기 · 포커스는 트리 소멸자가 끊는다
         _screen = kInvalidUIScreenHandle;
@@ -274,7 +274,7 @@ namespace sw::editor
     void UIPreviewViewModel::syncLanguage()
     {
         UIOffscreenScreensSubsystem& offscreen = getOffscreenScreens();
-        LocalizationSubsystem*       pGame     = editor::findSubsystem<LocalizationSubsystem>();
+        LocalizationSubsystem*       pGame     = editor::EditorSubsystem::findSubsystem<LocalizationSubsystem>();
         if ( _languages.empty() )
             UIPreviewLogic::makeLanguageChoices( pGame != nullptr ? pGame->getAvailableLanguages() : vector<string>{}, _languages );
         if ( _language.empty() || pGame == nullptr )
@@ -325,7 +325,7 @@ namespace sw::editor
 
     UIScreen* UIPreviewViewModel::findPreviewScreen() const
     {
-        UIOffscreenScreensSubsystem* pOffscreen = editor::findSubsystem<UIOffscreenScreensSubsystem>();
+        UIOffscreenScreensSubsystem* pOffscreen = editor::EditorSubsystem::findSubsystem<UIOffscreenScreensSubsystem>();
         return pOffscreen != nullptr ? pOffscreen->findScreen( _screen ) : nullptr;
     }
 
@@ -336,7 +336,7 @@ namespace sw::editor
 
     bool UIPreviewViewModel::saveDocument( AssetWriter& writer )
     {
-        UIDocumentCacheSubsystem* pDocuments = editor::findSubsystem<UIDocumentCacheSubsystem>();
+        UIDocumentCacheSubsystem* pDocuments = editor::EditorSubsystem::findSubsystem<UIDocumentCacheSubsystem>();
         const UIScreen*           pScreen    = findPreviewScreen();
         if ( pScreen == nullptr || pDocuments == nullptr )
             return false;
@@ -347,7 +347,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "UIPreviewViewModel.UIPreviewCannotSaved", "UI Preview: '%#' cannot be saved - %#", _openedDocument.c_str(), ( text.has_value() ? completeText : text ).error() );
             return false;
         }
-        const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().toDiskPath( _openedDocument );
+        const optional<DiskPath> path = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( _openedDocument );
         // 미리보기 사본은 기기 견본의 태그로 합친 변형이다 — 그 태그로 원본의 조건(`_when`)을 되돌려 쓴다(FileUtil 로 바로 쓰면 푼 변형이 파일에 박힌다).
         const AssetWriteResult saved = path.has_value() ? writer.save( *path, [&]( const AbsolutePath& writable )
         { return AssetComposer::saveText( writable, AssetSaveText::makeWithComplete( *text, *completeText ), &pScreen->getAssetTagOverride() ); } )
@@ -475,7 +475,7 @@ namespace sw::editor
 
     const TypeInfo* UIPreviewViewModel::findWidgetType( const hashed_string& typeName )
     {
-        const TypeRegistry* pRegistry = editor::findSubsystem<TypeRegistry>();
+        const TypeRegistry* pRegistry = editor::EditorSubsystem::findSubsystem<TypeRegistry>();
         return pRegistry != nullptr ? pRegistry->findType( typeName ) : nullptr;
     }
 
@@ -523,7 +523,7 @@ namespace sw::editor
 
     void UIPreviewViewModel::refreshPalette()
     {
-        TypeRegistry* pRegistry     = editor::findSubsystem<TypeRegistry>();
+        TypeRegistry* pRegistry     = editor::EditorSubsystem::findSubsystem<TypeRegistry>();
         const uint32  generation    = TypeRegistry::getGeneration();
         const bool    bPaletteStale = _paletteTypes.empty() || generation != _paletteGeneration;
         if ( pRegistry != nullptr && bPaletteStale )
@@ -747,7 +747,7 @@ namespace sw::editor
     void UIPreviewViewModel::setNavigationMode( bool bNavigation )
     {
         _bNavigationMode                        = bNavigation;
-        UIOffscreenScreensSubsystem* pOffscreen = editor::findSubsystem<UIOffscreenScreensSubsystem>();
+        UIOffscreenScreensSubsystem* pOffscreen = editor::EditorSubsystem::findSubsystem<UIOffscreenScreensSubsystem>();
         if ( pOffscreen != nullptr )
             pOffscreen->setNavigationMode( _screen, bNavigation );
     }
@@ -948,14 +948,14 @@ namespace sw::editor
 
     RHITextureHandle UIPreviewViewModel::findTargetTexture() const
     {
-        AssetManager* const    pAssets  = editor::findSubsystem<AssetManager>();
+        AssetManager* const    pAssets  = editor::EditorSubsystem::findSubsystem<AssetManager>();
         const Texture2D* const pTexture = pAssets != nullptr && _targetPath.empty() == false ? pAssets->getAssetCache<TextureCache>().find( _targetPath ) : nullptr;
         return pTexture != nullptr && pTexture->isRHIValid() ? pTexture->getHandle() : RHITextureHandle{ 0 };
     }
 
     UISubsystem* UIPreviewViewModel::findUISystem()
     {
-        return editor::findSubsystem<UISubsystem>();
+        return editor::EditorSubsystem::findSubsystem<UISubsystem>();
     }
 
     void UIPreviewViewModel::collectThemeNames( vector<hashed_string>& outNames )
@@ -969,11 +969,11 @@ namespace sw::editor
 
     UIThemeSubsystem& UIPreviewViewModel::getThemeController()
     {
-        return editor::getSubsystem<UIThemeSubsystem>();
+        return editor::EditorSubsystem::getSubsystem<UIThemeSubsystem>();
     }
 
     UIOffscreenScreensSubsystem& UIPreviewViewModel::getOffscreenScreens()
     {
-        return editor::getSubsystem<UIOffscreenScreensSubsystem>();
+        return editor::EditorSubsystem::getSubsystem<UIOffscreenScreensSubsystem>();
     }
 } // namespace sw::editor

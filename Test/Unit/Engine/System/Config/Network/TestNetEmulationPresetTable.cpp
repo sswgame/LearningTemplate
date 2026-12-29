@@ -21,7 +21,7 @@ using namespace sw;
 SW_TEST_CASE( NetEmulationPresetTableTest, ShippedTableMakesConditionsByName )
 {
     NetEmulationPresetTable table;
-    SW_REQUIRE_TRUE( table.loadFromAsset( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._netEmulationPresets.get() } ) );
+    SW_REQUIRE_TRUE( table.loadFromAsset( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._netEmulationPresets.get() } ) );
     SW_REQUIRE_TRUE( table._presets.empty() == false );
 
     const NetEmulationPresetDef* pLTE = table.findPreset( "LTE" );

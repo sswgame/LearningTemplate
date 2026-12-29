@@ -164,7 +164,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, StaleCookedNavMeshIsRefusedInCookedConten
     staleEntry._settingsHash = NavMeshSettings::computeAgentTypeHash( settings._agentTypes[0] ) + 1u;
     shared_ptr<NavMeshAsset> pStale = make_shared<NavMeshAsset>();
     pStale->setEntry( staleEntry );
-    PackManager* pPacks = engine::findSubsystem<PackManager>(); // 테스트 호스트는 에셋 매니저가 팩 매니저를 건다
+    PackManager* pPacks = engine::EngineScopeUtil::findSubsystem<PackManager>(); // 테스트 호스트는 에셋 매니저가 팩 매니저를 건다
     SW_REQUIRE_NOT_NULL( pPacks );
 
     for ( const ContentSource source : { ContentSource::Cooked, ContentSource::Source } )
@@ -202,7 +202,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, CookedNavMeshWithOtherInputIsRefusedInCoo
     staleEntry._inputHash    = 1u; // 바닥 기하의 해시가 아니다
     shared_ptr<NavMeshAsset> pStale = make_shared<NavMeshAsset>();
     pStale->setEntry( staleEntry );
-    PackManager* pPacks = engine::findSubsystem<PackManager>();
+    PackManager* pPacks = engine::EngineScopeUtil::findSubsystem<PackManager>();
     SW_REQUIRE_NOT_NULL( pPacks );
 
     for ( const ContentSource source : { ContentSource::Cooked, ContentSource::Source } )
@@ -233,7 +233,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, SceneWithoutSurfaceHasNoNavMeshInEitherRu
     SW_EXPECT_LOG( "SceneNavigationSubsystem.NavmeshNoSurface" );
     const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
     const hashed_string   agentName = settings._agentTypes[0]._name;
-    PackManager*          pPacks    = engine::findSubsystem<PackManager>();
+    PackManager*          pPacks    = engine::EngineScopeUtil::findSubsystem<PackManager>();
     SW_REQUIRE_NOT_NULL( pPacks );
 
     for ( const ContentSource source : { ContentSource::Cooked, ContentSource::Source } )
@@ -361,7 +361,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, CookedNavMeshWithOtherLayersRebakesOnlyTh
     SceneDocument::GameObjectNode wall = test::SceneTestNode::make( 2, "Wall", "0,0,0" );
     wall._dataLayers.push_back( "Night" );
     doc._gameObjectNodes.push_back( wall );
-    PackManager* pPacks = engine::findSubsystem<PackManager>();
+    PackManager* pPacks = engine::EngineScopeUtil::findSubsystem<PackManager>();
     SW_REQUIRE_NOT_NULL( pPacks );
 
     shared_ptr<NavMeshAsset> pCooked = make_shared<NavMeshAsset>();

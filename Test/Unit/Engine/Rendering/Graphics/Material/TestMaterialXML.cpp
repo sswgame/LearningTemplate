@@ -112,7 +112,7 @@ SW_TEST_CASE( MaterialXMLTest, ShaderTypeIsNotAFileField )
  */
 SW_TEST_CASE( MaterialXMLTest, AssetFormatAcceptsCurrentMaterialXML )
 {
-    const sw::string                                 shaderPath = sw::engine::getSubsystem<sw::EngineDefaultAssets>()._shaderForwardLit.get();
+    const sw::string                                 shaderPath = sw::engine::EngineScopeUtil::getSubsystem<sw::EngineDefaultAssets>()._shaderForwardLit.get();
     sw::StringBuilder<sw::constant::buffer::kMax512> currentBuilder;
     currentBuilder.appendFormat( R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="CurrentMat" shaderPath="%#" surfaceModel="Lit" alphaMode="Opaque">

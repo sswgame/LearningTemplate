@@ -298,7 +298,7 @@ namespace sw
         job._pGeometry     = &geometry;
         job._pExtraVolumes = pExtraVolumes;
         job._tileCountX    = MathUtil::max( 1, grid._tileCountX );
-        engine::parallelFor( span<NavMeshAssetInternal::TileBake>( bakes ), ParallelSchedule::serialBelow( 2 ), job );
+        EngineThreadAccess::parallelFor( span<NavMeshAssetInternal::TileBake>( bakes ), ParallelSchedule::serialBelow( 2 ), job );
 
         uint32 failedCount = 0;
         uint32 filledCount = 0;

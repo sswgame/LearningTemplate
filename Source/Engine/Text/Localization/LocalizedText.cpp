@@ -159,7 +159,7 @@ namespace sw
 
     const utf8* LocalizedText::find( string_view fullKey, const utf8* pSourceText )
     {
-        const LocalizationSubsystem* const pLocalization = engine::findSubsystem<const LocalizationSubsystem>();
+        const LocalizationSubsystem* const pLocalization = engine::EngineScopeUtil::findSubsystem<const LocalizationSubsystem>();
         if ( pLocalization == nullptr )
             return pSourceText;
         const utf8* pFound = pLocalization->findStringByText( fullKey );
@@ -173,7 +173,7 @@ namespace sw
     {
         const utf8* const                  pPattern      = find( fullKey, pSourceText );
         const string_view                  pattern       = pPattern != nullptr ? string_view( pPattern ) : string_view{};
-        const LocalizationSubsystem* const pLocalization = engine::findSubsystem<const LocalizationSubsystem>();
+        const LocalizationSubsystem* const pLocalization = engine::EngineScopeUtil::findSubsystem<const LocalizationSubsystem>();
         if ( pLocalization == nullptr )
         {
             string text;
@@ -190,7 +190,7 @@ namespace sw
 
     string LocalizedText::resolveNow( string_view text )
     {
-        return resolve( engine::findSubsystem<const LocalizationSubsystem>(), text );
+        return resolve( engine::EngineScopeUtil::findSubsystem<const LocalizationSubsystem>(), text );
     }
 
     string LocalizedText::makeEnumKey( string_view enumName, string_view enumeratorName )

@@ -24,10 +24,10 @@ namespace sw
             /** @brief 런타임이 쓰는 물리 표입니다. 초기화된 `PhysicsSubsystem` 이 있으면 그것, 없으면 기동이 읽어 둔 것이다. */
             static const PhysicsSettings& getSettings()
             {
-                const PhysicsSubsystem& system = engine::getSubsystem<PhysicsSubsystem>();
+                const PhysicsSubsystem& system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
                 if ( system.isInitialized() )
                     return system.getSettings();
-                return engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineDefaultSettings<PhysicsSettings, &EngineDefaultAssets::_physicsSettings>>();
+                return engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineDefaultSettings<PhysicsSettings, &EngineDefaultAssets::_physicsSettings>>();
             }
 
             /** @brief 프로필 표입니다. 런타임 레이어 번호(`PhysicsSettings::findLayerIndex`)가 닿는 앞 `kMaxLayerCount` 개만 낸다. */

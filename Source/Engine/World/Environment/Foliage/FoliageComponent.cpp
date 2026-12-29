@@ -146,7 +146,7 @@ namespace sw
             static unique_ptr<EnvironmentMaterial> createImpostorMaterial( const FoliageLayer& layer, const MeshImpostor& impostor, string_view meshPath )
             {
                 unique_ptr<EnvironmentMaterial> pMaterial = sw::make_unique<EnvironmentMaterial>();
-                (void)pMaterial->acquire( engine::getSubsystem<EngineDefaultAssets>()._impostorMaterial.get() );
+                (void)pMaterial->acquire( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._impostorMaterial.get() );
                 if ( pMaterial->getInstance() != nullptr )
                     impostor.applyMaterialParameters( *pMaterial->getInstance(), meshPath, layer._tint.toLinear() );
                 return pMaterial;
@@ -309,7 +309,7 @@ namespace sw
         // 짓기는 게임 스레드에서만 한다 - 머티리얼 인스턴스와 프리미티브 레지스트리를 만진다. 비동기 씬 로드는 이 함수를 워커에서 부르고(`Component::onPostLoad`),
         // 거기서 지으면 다른 스레드가 쓰는 공유 머티리얼을 읽는다. 워커면 씬 프레임(틱 뒤)으로 미룬다 - 편집 모드에서도 돈다(`onBeginPlay` 는 편집 모드에서 오지 않는다).
         // 그때는 씬이 다 섰으므로 지형이 뒤에 생기는 로드 순서에서도 한 번에 지형 위다.
-        const TaskSubsystem*     pTaskManager   = engine::findSubsystem<TaskSubsystem>(); // 선택: 작업 시스템 없는 호스트(테스트)는 한 스레드다
+        const TaskSubsystem*     pTaskManager   = engine::EngineScopeUtil::findSubsystem<TaskSubsystem>(); // 선택: 작업 시스템 없는 호스트(테스트)는 한 스레드다
         const GameObjectManager* pManager       = findManager();
         const bool               bOffMainThread = pTaskManager != nullptr && pTaskManager->isMainThread() == false;
         if ( bOffMainThread && pManager != nullptr )
@@ -782,8 +782,8 @@ namespace sw
         const FoliageComponent* const          pSelf       = this;
         vector<PlacementCandidate>* const      pCandidates = _layerCandidates.data();
         const vector<PlacedVolumeShape>* const pExclusions = &exclusions;
-        engine::parallelFor( span<vector<PlacementInstance>>( outLayerInstances ), ParallelSchedule::byCost(),
-                             [pSelf, pTerrain, pDirtyArea, pExclusions, pCandidates]( uint32 layerIndex, vector<PlacementInstance>& outInstances )
+        EngineThreadAccess::parallelFor( span<vector<PlacementInstance>>( outLayerInstances ), ParallelSchedule::byCost(),
+                                         [pSelf, pTerrain, pDirtyArea, pExclusions, pCandidates]( uint32 layerIndex, vector<PlacementInstance>& outInstances )
         { pSelf->computeLayerInstances( layerIndex, pTerrain, pDirtyArea, *pExclusions, &pCandidates[layerIndex], outInstances ); } );
     }
 
@@ -1123,7 +1123,7 @@ namespace sw
     {
         using Internal = FoliageComponentInternal;
         // 메시 → 임포스터로 가는 쪽은 바로, 돌아오는 쪽은 메시 LOD 와 같은 여유를 두고 바꾼다 — 경계에 선 카메라가 셀을 프레임마다 바꾸지 않게.
-        const float32 hysteresis = bKeepHysteresis ? MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis : 0.0f;
+        const float32 hysteresis = bKeepHysteresis ? MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis : 0.0f;
         for ( Cell& cell : _cells )
         {
             const FoliageLayer& layer    = _layers[cell._layerIndex];

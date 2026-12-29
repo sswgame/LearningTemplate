@@ -295,7 +295,7 @@ namespace sw::editor
         outState._bExportPending = poll == EditorJobPoll::Running ? SW_TRUE : SW_FALSE;
 
         outState._statusLine       = _statusLine;
-        outState._bRemoteAvailable = editor::getSubsystem<EditorNetPlaySessionSubsystem>().getRemoteInspector().isConnected() ? SW_TRUE : SW_FALSE;
+        outState._bRemoteAvailable = editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>().getRemoteInspector().isConnected() ? SW_TRUE : SW_FALSE;
         // 아래는 스냅숏 · 보기 설정이 바뀐 때만 짓는다. 안 바뀐 프레임에 시트 전체의 글 · 정렬 · 거르기(에셋 시트는 수천 줄)를 다시 짓지 않는다.
         if ( outState._builtGeneration == _mutationGeneration )
             return;
@@ -393,7 +393,7 @@ namespace sw::editor
         }
         addSnapshot( MemorySnapshotSources::captureLocal( *policy ) );
         // 힙 통계는 할당기가 모든 블록을 도는 질의라 찍을 때만 묻는다(유니티 Memory Profiler 도 스냅숏에 힙을 담는다).
-        const IRHIDevice* const pDevice = editor::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
+        const IRHIDevice* const pDevice = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
         if ( pDevice != nullptr )
         {
             _snapshotHeaps.back() = pDevice->queryGPUMemoryHeaps();
@@ -422,7 +422,7 @@ namespace sw::editor
 
     void MemoryViewModel::captureRemote()
     {
-        EditorRemoteInspector& inspector = editor::getSubsystem<EditorNetPlaySessionSubsystem>().getRemoteInspector();
+        EditorRemoteInspector& inspector = editor::EditorSubsystem::getSubsystem<EditorNetPlaySessionSubsystem>().getRemoteInspector();
         string                 body;
         MemorySnapshot         snapshot;
         // 요청은 루프백 채널에서 답을 기다리는 동기 방식이다 — 누를 때만 묻는다(Multiplayer 창 Inspector 와 같은 규칙).

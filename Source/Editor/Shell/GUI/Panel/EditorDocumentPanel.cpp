@@ -187,21 +187,21 @@ namespace sw::editor
     // 문서 상태 · 읽기 · 저장 · 되돌리기(ImGui 없음)
     void EditorDocumentPanel::requestOpenDocument( string_view assetPath )
     {
-        editor::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ assetPath }.c_str() );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ assetPath }.c_str() );
     }
 
     void EditorDocumentPanel::collectOpenCandidates()
     {
         // 열 때 한 번 모은다 — 에디터의 에셋 색인에서 읽는다(디스크를 걷지 않는다).
         vector<EditorAssetIndexEntry> entries;
-        EditorAssetClassifier::collectEntriesOnUIThread( editor::getSubsystem<AssetPaths>(), entries );
+        EditorAssetClassifier::collectEntriesOnUIThread( editor::EditorSubsystem::getSubsystem<AssetPaths>(), entries );
         EditorDocumentPanel::collectCandidates( entries, _type, [this]( string_view path )
         { return canAcceptDocumentPath( path ); }, _openCandidates );
     }
 
     void EditorDocumentPanel::restoreFocusAfterCancel()
     {
-        EditorDocumentPanel::restoreFocusAfterCancel( editor::getSubsystem<EditorWorkspaceSubsystem>(), _loadedAssetPath );
+        EditorDocumentPanel::restoreFocusAfterCancel( editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>(), _loadedAssetPath );
     }
 
     EditorDocumentPanel::EditorDocumentPanel( const EditorAssetType& type, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize )
@@ -232,7 +232,7 @@ namespace sw::editor
         if ( loadPolicy == EditorDocumentLoadPolicy::OnFocus )
             _bLoaded = SW_TRUE;
         // 열린 문서의 에셋을 옮기면 경로가 따라가고, 글을 고친 참조 문서는 다시 읽는다 — 옛 id 로 남으면 다음 저장이 옛 자리에 파일을 다시 만들거나 고친 참조를 덮는다(감사 P0-4).
-        EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>(); // 작업 공간 없는 패널 테스트는 옮김도 없다
+        EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>(); // 작업 공간 없는 패널 테스트는 옮김도 없다
         if ( pWorkspace != nullptr )
         {
             _assetsMovedSubscription = pWorkspace->getAssetsMovedDelegate().add(
@@ -321,14 +321,14 @@ namespace sw::editor
             _loadedAssetPath = savedPath;
             EditorDocumentPanel::rememberRecent( _recentPaths, _loadedAssetPath, kMaxRecentDocumentCount );
             // 포커스가 옛 파일에 남으면 다음 그리기가 그것을 새 문서로 보고 다시 연다(작업 공간 없는 패널 테스트는 포커스도 없다)
-            if ( EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>() )
+            if ( EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>() )
                 EditorDocumentPanel::restoreFocusAfterCancel( *pWorkspace, _loadedAssetPath );
         }
         syncDocumentUndoBaseline(); // 저장한 글이 새 기준이다 — 안 그러면 앞 글로 되돌렸을 때 디스크와 달라도 "저장됨" 으로 보인다
         // 저장한 원본이 사본보다 새것이다 — 남기면 다음 기동이 이미 저장한 일을 복구하라고 묻는다(씬 자동 저장의 `onSceneSaved` 와 같다)
         EditorDocumentAutosaveEntry::remove( EditorAutosaveCommands::getSessionFolder(), _loadedAssetPath );
         _lastCopyTextHash                         = 0;
-        AssetHotReloadSubsystem* const pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>(); // 컨텍스트 없는 패널 테스트는 감시도 없다
+        AssetHotReloadSubsystem* const pHotReload = editor::EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>(); // 컨텍스트 없는 패널 테스트는 감시도 없다
         if ( _loadedAssetPath.empty() == false && pHotReload != nullptr )
             pHotReload->applySavedAsset( _loadedAssetPath );
     }
@@ -359,7 +359,7 @@ namespace sw::editor
     {
         if ( assetPath.empty() )
             return nullopt;
-        return editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
+        return editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( assetPath );
     }
 
     bool EditorDocumentPanel::hasNewFocusedDocument() const
@@ -369,7 +369,7 @@ namespace sw::editor
 
     string_view EditorDocumentPanel::getMatchingFocusedPath() const
     {
-        const string_view focused = editor::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
+        const string_view focused = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getFocusedAssetPath();
         return isDocumentPathAccepted( focused ) ? focused : string_view{};
     }
 
@@ -500,7 +500,7 @@ namespace sw::editor
         // 읽을 경로는 여기서 한 번 정해 파생에 넘긴다. 열린 경로는 읽기 결과를 본 뒤에만 바꾼다.
         // 첫 읽기(`EditorDocumentLoadPolicy::OnOpen`) · 그리기 전 Reload 도 포커스 문서를 연다(작업 공간 없는 패널 테스트는 포커스도 없다).
         const bool bNoDocument = _loadedAssetPath.empty() && _acceptedAssetPath.empty();
-        if ( bNoDocument && editor::findSubsystem<EditorWorkspaceSubsystem>() != nullptr )
+        if ( bNoDocument && editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>() != nullptr )
             acceptFocusedDocument();
         string path = _acceptedAssetPath.empty() ? _loadedAssetPath : std::move( _acceptedAssetPath );
         _acceptedAssetPath.clear();
@@ -525,7 +525,7 @@ namespace sw::editor
             // (작업 공간 없는 패널 테스트는 포커스도 없다).
             if ( bKeepPrevious )
             {
-                if ( EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>() )
+                if ( EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>() )
                     EditorDocumentPanel::restoreFocusAfterCancel( *pWorkspace, _loadedAssetPath );
             }
             return;

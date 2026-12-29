@@ -26,7 +26,7 @@ namespace sw
         if ( section._pFunc != nullptr )
             section._pFunc( writer );
         writeWatches( section, writer );
-        const DebugHUDRegistrySubsystem* const pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
+        const DebugHUDRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<DebugHUDRegistrySubsystem>();
         if ( pRegistry == nullptr )
             return;
         for ( uint32 index = firstLine; index < writer.getLineCount(); ++index )
@@ -63,7 +63,7 @@ namespace sw
             /** @brief 명령 @p pCommand 의 섹션 인자를 등록부에서 찾습니다. 등록부 · 섹션이 없으면 실패입니다. */
             [[nodiscard]] static expected<const DebugHUDSectionRegistration*, DevCommandFailure> findSection( const utf8* pCommand, const string& name )
             {
-                const DebugHUDRegistrySubsystem* const pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
+                const DebugHUDRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<DebugHUDRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return DevCommandFailure::makeFormat( "%#: no debug HUD registry", pCommand );
                 const DebugHUDSectionRegistration* const pSection = pRegistry->findSection( name );
@@ -151,7 +151,7 @@ namespace sw
             /** @brief `hud.budget <섹션> <줄> <상한>` · `hud.budget clear` · `hud.budget reset`(데이터 예산). */
             static DevCommandResult runBudget( const vector<string>& arguments )
             {
-                DebugHUDRegistrySubsystem* const pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
+                DebugHUDRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<DebugHUDRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return DevCommandFailure::make( "hud.budget: no debug HUD registry" );
                 if ( arguments.size() == 1 && arguments[0] == "clear" )

@@ -32,7 +32,7 @@ namespace sw
 
     void CameraUserSettings::saveChosenPreset( const hashed_string& id )
     {
-        UserSettingsSubsystem* pSettings = game::findSubsystem<UserSettingsSubsystem>();
+        UserSettingsSubsystem* pSettings = GameInstanceSubsystem::findSubsystem<UserSettingsSubsystem>();
         if ( pSettings == nullptr )
             return;
         // 이 설정 하나만 확정한다 — 메뉴가 보류한 다른 값(확인을 기다리는 해상도)을 시점 키가 확정하지 않는다.

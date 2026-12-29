@@ -136,7 +136,7 @@ namespace sw
             }
 
             /** @brief 9-슬라이스와 타일 메시 캐시입니다. 엔진 서비스가 없으면(캐시를 쓸 엔진이 없다) 멈춘다. */
-            static AssetCache<SlicedMeshCachePolicy>& getSlicedMeshCache() { return engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<SlicedMeshCachePolicy>>(); }
+            static AssetCache<SlicedMeshCachePolicy>& getSlicedMeshCache() { return engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<AssetCache<SlicedMeshCachePolicy>>(); }
         };
     } // namespace
 

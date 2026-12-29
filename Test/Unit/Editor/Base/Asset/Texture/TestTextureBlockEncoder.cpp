@@ -206,7 +206,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, BandsDoNotChangeTheBytes )
         vector<uint8> serials;
         vector<uint8> parallelList;
         SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, sources.data(), kWidth, kHeight, serials ) );
-        SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, sources.data(), kWidth, kHeight, parallelList, editor::findSubsystem<TaskSubsystem>() ) );
+        SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, sources.data(), kWidth, kHeight, parallelList, editor::EditorSubsystem::findSubsystem<TaskSubsystem>() ) );
         SW_EXPECT_TRUE( serials == rows );
         SW_EXPECT_TRUE( parallelList == rows );
     }

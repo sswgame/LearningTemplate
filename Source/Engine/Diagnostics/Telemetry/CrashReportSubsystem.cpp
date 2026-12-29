@@ -664,14 +664,14 @@ namespace sw
     SubsystemInitResult CrashReportStartupSubsystem::initializeSubsystem()
     {
         // App 이 -crash-reporter 를 알아듣는다(App::initialize 헤드리스 분기). 모은 수는 쓰지 않는다 — 보고 프로세스가 폴더를 다시 본다.
-        (void)start( engine::getSubsystem<CrashReportSubsystem>(), engine::getSubsystem<UserSettingsSubsystem>(), engine::getSubsystem<CrashHandler>().getReportFolder(),
+        (void)start( engine::EngineScopeUtil::getSubsystem<CrashReportSubsystem>(), engine::EngineScopeUtil::getSubsystem<UserSettingsSubsystem>(), engine::EngineScopeUtil::getSubsystem<CrashHandler>().getReportFolder(),
                      FileUtil::getExecutablePath() );
         return SubsystemInitResult::Succeeded;
     }
 
     void CrashReportStartupSubsystem::shutdownSubsystem()
     {
-        engine::getSubsystem<CrashReportSubsystem>().shutdown(); // 동의 구독을 뗀다 — 사용자 설정이 이 뒤에 내려간다
+        engine::EngineScopeUtil::getSubsystem<CrashReportSubsystem>().shutdown(); // 동의 구독을 뗀다 — 사용자 설정이 이 뒤에 내려간다
     }
 
     span<const utf8* const> CrashReportStartupSubsystem::getSubsystemDependencies() const

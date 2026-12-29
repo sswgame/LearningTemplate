@@ -22,7 +22,7 @@ using namespace sw;
 /** @brief [SkirmishLockstepSessionTest] 판의 월드에 들어왔던 상대가 나가면 락스텝을 한 번 놓는다 — 기다리던 상대(아직 들어오지 않음)는 나간 것이 아니다 */
 SW_TEST_CASE( SkirmishLockstepSessionTest, PeerLeavingTheWorldReleasesTheLockstep )
 {
-    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     ServerConfig config = test::LoopbackServerConfig::make();
     NetSessionParams params;
@@ -48,7 +48,7 @@ SW_TEST_CASE( SkirmishLockstepSessionTest, PeerLeavingTheWorldReleasesTheLockste
 /** @brief [SkirmishLockstepSessionTest] 판 도중에 세션이 닫히면 락스텝을 한 번 놓는다 — 명령을 쌓으며 영영 기다리지 않고, 새 세션에서 다시 열린다 */
 SW_TEST_CASE( SkirmishLockstepSessionTest, ClosedSessionReleasesTheLockstep )
 {
-    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     ServerConfig config = test::LoopbackServerConfig::make();
     NetSessionParams params;

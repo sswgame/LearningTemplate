@@ -851,7 +851,7 @@ namespace sw
 
     string PrefabCache::loadFieldOrigin( string_view assetRelativePath, string_view componentKey, string_view fieldName )
     {
-        const optional<uint32> maxDepth = engine::getSubsystem<AssetComposition>().findInheritanceMaxDepth();
+        const optional<uint32> maxDepth = engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth();
         if ( maxDepth.has_value() == false )
         {
             DataInheritance::reportNoDepthLimit( assetRelativePath );

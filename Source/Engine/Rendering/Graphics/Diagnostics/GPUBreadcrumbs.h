@@ -36,7 +36,7 @@ namespace sw
      * @class GPUBreadcrumbs
      * @brief 패스 이름 표와 디바이스 소실 보고의 창구입니다. 모든 함수는 어느 스레드에서 불러도 됩니다(패스는 병렬로 기록될 수 있다).
      * @details 상태(이름 표 · CPU 가 마지막으로 기록한 패스 · 소실 보고 여부)는 서비스 범위의 서브시스템 `GPUBreadcrumbLogSubsystem` 가 갖고, 이 창구는 서비스 표의 칸으로 찾는다
-     *          (`engine::findSubsystem<GPUBreadcrumbLogSubsystem>()`). 칸이 비면(엔진 없는 도구 · 테스트) 표지를 남기지 않고 소실 보고는 이름 없이 로그만 남긴다.
+     *          (`engine::EngineScopeUtil::findSubsystem<GPUBreadcrumbLogSubsystem>()`). 칸이 비면(엔진 없는 도구 · 테스트) 표지를 남기지 않고 소실 보고는 이름 없이 로그만 남긴다.
      */
     class SW_API GPUBreadcrumbs
     {

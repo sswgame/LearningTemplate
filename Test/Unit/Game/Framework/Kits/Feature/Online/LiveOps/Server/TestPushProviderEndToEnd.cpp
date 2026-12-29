@@ -81,7 +81,7 @@ namespace
 
         void start()
         {
-            INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
+            INetSecurityProvider& security = GameInstanceSubsystem::getSubsystem<INetSecurityProvider>();
             TLSContextDesc        settings;
             if ( _bOfferHTTP2 == SW_TRUE )
                 settings._alpnProtocols.push_back( HTTPClient::kHTTP2ProtocolID );
@@ -310,7 +310,7 @@ namespace
         {
             _apns.start();
             _fcm.start();
-            INetSecurityProvider& security = game::getSubsystem<INetSecurityProvider>();
+            INetSecurityProvider& security = GameInstanceSubsystem::getSubsystem<INetSecurityProvider>();
             string                fcmKey;
             string                apnsKey;
             NetPublicKey          publicKey;
@@ -559,7 +559,7 @@ SW_TEST_CASE( PushKitAssemblyTest, KitParamsSelectTheProviders )
     apns.start();
     string       apnsKey;
     NetPublicKey publicKey;
-    SW_REQUIRE_TRUE( game::getSubsystem<INetSecurityProvider>().tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, apnsKey, publicKey ) );
+    SW_REQUIRE_TRUE( GameInstanceSubsystem::getSubsystem<INetSecurityProvider>().tryMakeSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, apnsKey, publicKey ) );
     const test::ScopedEnvironmentVariable    apnsEnv{ kAPNSEnv, apnsKey };
     StringBuilder<constant::buffer::kMax256> textBuilder2;
     textBuilder2.appendFormat( R"({"providers":[{"type":"apns","keyEnvironment":"%#","keyId":"key","teamId":"team","topic":"%#","tokenRefreshMin":1200,"sendUrl":"https://localhost:%#"}]})", kAPNSEnv, kTopic, apns.getPort() );

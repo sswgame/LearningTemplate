@@ -46,7 +46,7 @@ namespace sw::editor
 
         [[nodiscard]] bool tryGetSceneDirty( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+            const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
             if ( pWorkspace == nullptr )
                 return false;
             outValue = pWorkspace->isSceneUnsaved() ? 1.0 : 0.0;
@@ -56,7 +56,7 @@ namespace sw::editor
         /** @brief 창 제목에 미저장 표시(`*`)가 있으면 1 입니다. 셸이 실제로 창에 설정한 제목을 읽습니다. */
         [[nodiscard]] bool tryGetWindowTitleDirty( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const MainWindowSubsystem* pWindowHost = editor::findSubsystem<MainWindowSubsystem>();
+            const MainWindowSubsystem* pWindowHost = editor::EditorSubsystem::findSubsystem<MainWindowSubsystem>();
             if ( pWindowHost == nullptr ) // 필수 서비스: 없으면 버그
             {
                 SW_LOG_ERROR_ID( "EditorWorkspaceWatches.WatchEditorWindowTitleDirtyMainWindowSubsystem", "[Scenario] watch Editor.WindowTitleDirty: MainWindowSubsystem is missing" );
@@ -110,7 +110,7 @@ namespace sw::editor
             if ( selectedID == 0 )
                 outValue.setEnum( AutomationObjectMatch::None );
             else
-                outValue.setEnum( editor::getSubsystem<DebugHUDRegistrySubsystem>().getTarget().objectID() == selectedID ? AutomationObjectMatch::Same : AutomationObjectMatch::Other );
+                outValue.setEnum( editor::EditorSubsystem::getSubsystem<DebugHUDRegistrySubsystem>().getTarget().objectID() == selectedID ? AutomationObjectMatch::Same : AutomationObjectMatch::Other );
             return true;
         }
 
@@ -167,7 +167,7 @@ namespace sw::editor
         /** @brief 툴이 겨누는 씬과 Undo 스택이 메인 씬의 것이면 1 입니다 — 포커스를 쥔 미리보기 창이 닫힌 뒤에도 남아 있으면 0 입니다(선택은 포커스를 잃어도 남는 것이 정상이라 보지 않는다). */
         [[nodiscard]] bool tryGetToolFocusIsMain( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const CommandStack* pMainStack = findWatchCommandStack( editor::findSubsystem<CommandStack>(), "Editor.ToolFocusIsMain" );
+            const CommandStack* pMainStack = findWatchCommandStack( editor::EditorSubsystem::findSubsystem<CommandStack>(), "Editor.ToolFocusIsMain" );
             if ( pMainStack == nullptr )
                 return false;
             if ( editor::EditorSceneUtil::getActiveScene() == nullptr )
@@ -257,7 +257,7 @@ namespace sw::editor
             const optional<uint64>                sceneHash = EditorWatchUtil::computeEditedSceneHash();
             string                                selected;
             string                                undoState;
-            const EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+            const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
             const bool                            bReadable  = pWorkspace != nullptr && sceneHash.has_value() && tryMakeSelectedNames( selected ) && tryMakeUndoState( undoState );
             if ( bReadable == false )
             {
@@ -273,7 +273,7 @@ namespace sw::editor
 
         [[nodiscard]] bool tryGetLoadingScreenShown( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = editor::getSubsystem<UISubsystem>().isLoadingScreenShown() ? 1.0 : 0.0;
+            outValue = editor::EditorSubsystem::getSubsystem<UISubsystem>().isLoadingScreenShown() ? 1.0 : 0.0;
             return true;
         }
 
@@ -309,7 +309,7 @@ namespace sw::editor
         /** @brief 게임 디버그 HUD 의 켜짐(`debug.hud`) 상태입니다. 화면이 열렸는지(엔진 감시 값 `DebugHUDSubsystem.Shown`)와 달리 정지 상태에서도 켜짐 여부를 반환합니다. 조종자가 없으면 값을 내지 않습니다. */
         [[nodiscard]] bool tryGetDebugHUDEnabled( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const DebugHUDSubsystem* pHUD = editor::findSubsystem<DebugHUDSubsystem>();
+            const DebugHUDSubsystem* pHUD = editor::EditorSubsystem::findSubsystem<DebugHUDSubsystem>();
             if ( pHUD == nullptr )
                 return false; // HUD 를 아직 만들지 않았다
             outValue = pHUD->isShown() ? 1.0 : 0.0;
@@ -326,7 +326,7 @@ namespace sw::editor
         /** @brief 렌더 스레드에 살아 있는 화면 밖 씬 렌더러 수입니다(미리보기 씬 하나에 하나). 그 씬이 사라진 다음 렌더 프레임에 줄어듭니다. 서브시스템이 없으면 false 입니다. */
         [[nodiscard]] bool tryGetScenePreviewRenderers( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const OffscreenSceneRenderers* pRenderers = editor::findSubsystem<OffscreenSceneRenderers>();
+            const OffscreenSceneRenderers* pRenderers = editor::EditorSubsystem::findSubsystem<OffscreenSceneRenderers>();
             if ( pRenderers == nullptr ) // 필수 서비스: 없으면 버그
             {
                 SW_LOG_ERROR_ID( "EditorWorkspaceWatches.WatchScenePreviewRenderersFrameRendererMissing", "[Scenario] watch ScenePreviewRenderers: OffscreenSceneRenderers is missing" );

@@ -45,7 +45,7 @@ namespace
             void writeOutside( const utf8* pText ) const
             {
                 SW_EXPECT_TRUE( sw::FileUtil::writeFile( _diskPath, sw::string_view( pText ) ).has_value() );
-                SW_EXPECT_TRUE( sw::editor::getSubsystem<sw::AssetManager>().getAssetCache<sw::PrefabCache>().reload( sw::AssetID{ _id } ) != sw::ReloadResult::Failed );
+                SW_EXPECT_TRUE( sw::editor::EditorSubsystem::getSubsystem<sw::AssetManager>().getAssetCache<sw::PrefabCache>().reload( sw::AssetID{ _id } ) != sw::ReloadResult::Failed );
             }
 
             [[nodiscard]] sw::string readText() const

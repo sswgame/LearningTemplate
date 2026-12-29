@@ -473,7 +473,7 @@ namespace sw
         const BarkLineDef* const pLine = _radio.request( _pCatalog->getLines(), DispatchCatalog::makeRadioEvent( serviceID, radioEvent ) );
         if ( pLine == nullptr )
             return;
-        ISubtitleSink* const pSubtitles = game::findSubsystem<ISubtitleSink>();
+        ISubtitleSink* const pSubtitles = GameInstanceSubsystem::findSubsystem<ISubtitleSink>();
         if ( pSubtitles != nullptr )
             (void)pSubtitles->postSubtitle( pLine->_speaker.c_str(), pLine->_lineID.c_str(), pLine->_length ); // 읽기 시간 안에 사라져 내릴 일이 없다
     }

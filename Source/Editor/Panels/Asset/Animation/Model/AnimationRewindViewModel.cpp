@@ -42,7 +42,7 @@ namespace sw::editor
                 GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return nullptr;
-                const uint64                 objectID = editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID();
+                const uint64                 objectID = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObjectID();
                 GameObject*                  pObject  = objectID != 0 ? pManager->findGameObjectByID( objectID ) : nullptr;
                 const SkeletalMeshComponent* pUnit    = pObject != nullptr ? pObject->getComponent<SkeletalMeshComponent>() : nullptr;
                 return pUnit != nullptr && pUnit->getHandle().isValid() ? rewind.findTrack( pUnit->getHandle() ) : nullptr;
@@ -193,7 +193,7 @@ namespace sw::editor
             return;
         const float64               viewTime  = Internal::getViewTime( *pRewind );
         const AnimationRewindTrack* pSelected = Internal::findSelectedTrack( *pRewind );
-        DebugDrawQueueSubsystem&    queue     = editor::getSubsystem<DebugDrawQueueSubsystem>();
+        DebugDrawQueueSubsystem&    queue     = editor::EditorSubsystem::getSubsystem<DebugDrawQueueSubsystem>();
         const WorldOrigin&          origin    = editor::EditorSceneUtil::getActiveScene()->getObjectManager()->getWorldOrigin(); // 되감기가 있으면 활성 씬이 있다(`findActiveRewind`)
         for ( const AnimationRewindTrack& track : pRewind->getTracks() )
         {

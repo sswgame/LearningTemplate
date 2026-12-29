@@ -244,7 +244,7 @@ SW_TEST_CASE( PrefabVariantTest, ReloadOfBaseReachesCachedVariant )
  */
 SW_TEST_CASE( PrefabVariantTest, UnmountedDomainDropsCachedPrefabs )
 {
-    PrefabCache&  cache   = engine::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
+    PrefabCache&  cache   = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
     const AssetID baseID  = test::ScopedScratchDomain::makeID( "base.prefab.xml" );
     const AssetID childID = test::ScopedScratchDomain::makeID( "child.prefab.xml" );
     {

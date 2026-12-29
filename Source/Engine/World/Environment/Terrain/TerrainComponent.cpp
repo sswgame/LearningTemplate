@@ -340,7 +340,7 @@ namespace sw
         if ( _staleChunks.empty() )
             return;
         const GameObjectManager* const pManager = findManager();
-        const EngineConfig* const      pConfig  = pManager != nullptr ? findSubsystemFrom<EngineConfig>( pManager->getSceneEngineSubsystems()._pEngineSubsystems ) : nullptr;
+        const EngineConfig* const      pConfig  = pManager != nullptr ? ISubsystemLocator::findSubsystemFrom<EngineConfig>( pManager->getSceneEngineSubsystems()._pEngineSubsystems ) : nullptr;
         if ( pConfig == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "Terrain.NoRebuildBudget", "Terrain: the scene has no EngineConfig (_terrain._maxChunkMeshRebuildsPerFrame) - the written chunks keep their old mesh" );
@@ -633,7 +633,7 @@ namespace sw
         if ( _cpuSplatPaths[0].empty() )
             return true;
         // 바뀐 사각형만 평면마다 한 번에 올린다(렌더 스레드가 다음 프레임 기록 전에 올린다).
-        TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+        TextureCache& textures = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
         const uint32  width    = rect._maxX - rect._minX + 1;
         const uint32  height   = rect._maxZ - rect._minZ + 1;
         for ( uint32 plane = 0; plane < SurfaceLayerWeights::kPlaneCount; ++plane )
@@ -712,8 +712,8 @@ namespace sw
         {
             if ( path.empty() )
                 continue;
-            if ( engine::isEveryEngineSubsystemBound() )
-                engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().releaseCPUTexture( path );
+            if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+                engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>().releaseCPUTexture( path );
             path.clear();
         }
     }
@@ -874,10 +874,10 @@ namespace sw
         _heightfield.setSplat( data._width, data._height, data._bytes );
         _layerWeightsSourceHash = data._sourceHash;
         // 그리는 호스트는 이 바이트로 자기 GPU 텍스처를 만든다(칠하기도 이 텍스처를 고친다). 엔진 서비스가 없으면(CPU 테스트) CPU 값만 둔다.
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return true;
         // RGBA8 한 장에 레이어 넷이다 - 평면마다 텍스처 하나를 만든다.
-        TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+        TextureCache& textures = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
         for ( uint32 plane = 0; plane < SurfaceLayerWeights::kPlaneCount; ++plane )
         {
             vector<uint8> rgbaBytes;
@@ -1059,7 +1059,7 @@ namespace sw
         job._pLayout             = &_layout;
         job._pRequest            = requests.data();
         job._geomorphLODDistance = _bGeomorph == SW_TRUE ? _lodDistance : 0.0f;
-        engine::parallelFor( span<Internal::ChunkMeshBuild>( builds ), ParallelSchedule::serialBelow( Internal::kParallelChunkMeshCount ), job );
+        EngineThreadAccess::parallelFor( span<Internal::ChunkMeshBuild>( builds ), ParallelSchedule::serialBelow( Internal::kParallelChunkMeshCount ), job );
 
         // 메시 생성과 배치 교체는 레지스트리 더티 표시를 건드리므로 이 스레드에서 한다.
         for ( uint32 index = 0; index < rebuildCount; ++index )

@@ -33,7 +33,7 @@ namespace
 
         static unique_ptr<IPhysicsScene3D> createScene()
         {
-            const PhysicsSubsystem& system = engine::getSubsystem<PhysicsSubsystem>();
+            const PhysicsSubsystem& system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
             return system.createScene3D( system.getSettings() );
         }
 

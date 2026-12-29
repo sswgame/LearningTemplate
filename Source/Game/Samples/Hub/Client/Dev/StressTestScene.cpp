@@ -682,7 +682,7 @@ namespace sw
 
     Scene* StressTestScene::ensureBenchScene()
     {
-        SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
+        SceneSubsystem* pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return nullptr;
 
@@ -2238,7 +2238,7 @@ namespace sw
         const string sceneLoadPath = gv_stressTestSceneLoadPath.getPath();
         if ( sceneLoadPath.empty() == false )
         {
-            SceneSubsystem* pSceneManager = game::findSubsystem<SceneSubsystem>();
+            SceneSubsystem* pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
             const bool      bRequested    = pSceneManager != nullptr && pSceneManager->loadSceneAsync( sceneLoadPath, SceneLoadType::Travel ).isValid();
             SW_LOG_INFO_ID( "StressTestScene.ProbeFrameAsyncScene", "[Bench] probe frame %#: async scene load '%#' %#", _probeFrame, sceneLoadPath.c_str(), bRequested ? "requested" : "failed" );
         }
@@ -2248,7 +2248,7 @@ namespace sw
     {
         outSettings = StressTestSceneSettings{};
         string               path;
-        const expected<void> found = GamePackDataUtil::tryMakeTypePath( game::getSubsystem<const GameConfig>()._packRoot.get(), kDataType, path );
+        const expected<void> found = GamePackDataUtil::tryMakeTypePath( GameInstanceSubsystem::getSubsystem<const GameConfig>()._packRoot.get(), kDataType, path );
         if ( found.has_value() == false )
         {
             SW_LOG_ERROR_ID( "StressTestScene.NoSettingsPath", "[Bench] the game has no bench settings path: %#", found.error() );

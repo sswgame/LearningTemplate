@@ -26,8 +26,8 @@ namespace sw
         {
             static DevCommandResult runOpen( const vector<string>& arguments )
             {
-                FriendList* const  pFriends = game::findSubsystem<FriendList>();
-                UISubsystem* const pUI      = game::findSubsystem<UISubsystem>();
+                FriendList* const  pFriends = GameInstanceSubsystem::findSubsystem<FriendList>();
+                UISubsystem* const pUI      = GameInstanceSubsystem::findSubsystem<UISubsystem>();
                 if ( pFriends == nullptr || pUI == nullptr )
                     return DevCommandFailure::make( "social.friendlist: no friend list model in the game scope" );
                 const expected<string, DevCommandFailure> documentPath = DevCommandRegistrySubsystem::readAssetArgument( arguments[0] );

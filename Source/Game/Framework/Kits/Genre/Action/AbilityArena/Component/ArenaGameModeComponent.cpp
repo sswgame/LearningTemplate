@@ -73,7 +73,7 @@ namespace sw
                     inoutEffect = AbilityEffectSpec{};
                     return;
                 }
-                const AbilityCatalog*              pCatalog = game::findSubsystem<const AbilityCatalog>();
+                const AbilityCatalog*              pCatalog = GameInstanceSubsystem::findSubsystem<const AbilityCatalog>();
                 shared_ptr<const AbilityEffectDef> pDef     = pCatalog != nullptr ? pCatalog->findEffect( saved._effectID ) : nullptr;
                 if ( io.validate( pDef != nullptr ) )
                     inoutEffect = saved.makeSpec( std::move( pDef ) );
@@ -138,7 +138,7 @@ namespace sw
 
     bool ArenaGameModeComponent::startGame()
     {
-        const AbilityCatalog* pCatalog = game::findSubsystem<const AbilityCatalog>();
+        const AbilityCatalog* pCatalog = GameInstanceSubsystem::findSubsystem<const AbilityCatalog>();
         if ( pCatalog == nullptr || pCatalog->getAbilitySetCount() == 0 )
         {
             SW_LOG_ERROR_ID( "ArenaGameMode.AbilityCatalogNotLoaded", "[Arena] the ability catalog is not loaded - the arena cannot start" );
@@ -702,7 +702,7 @@ namespace sw
         if ( isStarted() == false )
             return;
         // 날아가는 값은 탄 정의다(어빌리티는 어느 탄인지와 실을 스펙만 정한다). 아레나에는 벽이 없어 날지 않거나 사거리가 없는 탄은 받지 않는다.
-        const ProjectileCatalog* pCatalog    = game::findSubsystem<const ProjectileCatalog>();
+        const ProjectileCatalog* pCatalog    = GameInstanceSubsystem::findSubsystem<const ProjectileCatalog>();
         const ProjectileDef*     pProjectile = pCatalog != nullptr ? pCatalog->find( request._projectileID ) : nullptr;
         const bool               bUnusable   = pProjectile == nullptr || pProjectile->_speed <= 0.0f || pProjectile->_range <= 0.0f;
         if ( bUnusable )
@@ -849,7 +849,7 @@ namespace sw
     void ArenaGameModeComponent::onRegister( GameObjectManager& manager )
     {
         GameModeComponent::onRegister( manager );
-        EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
+        EventDispatcherSubsystem* const pDispatcher = GameInstanceSubsystem::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher != nullptr )
             _damageSubscription = pDispatcher->subscribe<DamageAppliedEvent, &ArenaGameModeComponent::handleDamageApplied>( GameEventUtil::getChannel(), this );
     }

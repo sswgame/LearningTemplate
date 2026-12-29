@@ -76,10 +76,10 @@ namespace sw
 
     SubsystemInitResult UIThemeSubsystem::initializeSubsystem()
     {
-        _pStyleSheets = &engine::getSubsystem<UIDocumentCacheSubsystem>();
+        _pStyleSheets = &engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>();
         // 테마 목록은 팩 설정(`_uiThemes`, 필수)이 가리킨다. 모르는 키는 기동 오류다(배율 규칙과 같다).
         UIThemeCatalog themes{};
-        if ( themes.loadFromAsset( AssetID{ engine::getSubsystem<PackEngineSettings>()._uiThemes.get() } ) == false )
+        if ( themes.loadFromAsset( AssetID{ engine::EngineScopeUtil::getSubsystem<PackEngineSettings>()._uiThemes.get() } ) == false )
             return SubsystemInitResult::Failed;
         setCatalog( themes );
         return SubsystemInitResult::Succeeded;

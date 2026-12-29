@@ -50,7 +50,7 @@ namespace sw
 
     SubsystemInitResult UIOffscreenScreensSubsystem::initializeSubsystem()
     {
-        _pUI                = &engine::getSubsystem<UISubsystem>();
+        _pUI                = &engine::EngineScopeUtil::getSubsystem<UISubsystem>();
         _updateSubscription = _pUI->onUpdateAfterLayout().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIOffscreenScreensSubsystem::update, this ) );
         return SubsystemInitResult::Succeeded;
     }

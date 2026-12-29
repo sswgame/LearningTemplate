@@ -138,7 +138,7 @@ namespace sw::editor
 
     void DebugStatsViewModel::releaseProfiler()
     {
-        _profilerRequest.set( editor::getSubsystem<FrameProfilerSubsystem>(), false );
+        _profilerRequest.set( editor::EditorSubsystem::getSubsystem<FrameProfilerSubsystem>(), false );
     }
 
     bool DebugStatsViewModel::selectMapPoint( const float2& target, float32 maxDistance )
@@ -156,7 +156,7 @@ namespace sw::editor
         if ( pObject == nullptr )
             return false;
         editor::EditorFocusUtil::getMainSceneSelection().selectObject( pObject );
-        editor::getSubsystem<DebugHUDRegistrySubsystem>().setTarget( handle );
+        editor::EditorSubsystem::getSubsystem<DebugHUDRegistrySubsystem>().setTarget( handle );
         const SceneComponent* const pRoot = pObject->getPrimarySceneComponent();
         if ( pRoot != nullptr )
             (void)SceneViewModel::requestFocus( pRoot->getWorldPosition(), DebugStatsViewModelInternal::kFocusRadius ); // 씬 뷰가 없으면 고르기만 한다
@@ -175,7 +175,7 @@ namespace sw::editor
         _mapPositions.clear();
         _mapObjects.clear();
         vector<const DebugHUDSectionRegistration*> sections;
-        for ( const DebugHUDSectionRegistration* pSection : editor::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
+        for ( const DebugHUDSectionRegistration* pSection : editor::EditorSubsystem::getSubsystem<DebugHUDRegistrySubsystem>().getSections() )
         {
             if ( pSection->_pFunc == nullptr || pSection->isUserSection() == false )
                 continue;
@@ -192,7 +192,7 @@ namespace sw::editor
 
         const DebugHUDSectionRegistration& section = *sections[_sectionIndex];
         _sectionName                               = section._pName;
-        _profilerRequest.set( editor::getSubsystem<FrameProfilerSubsystem>(), section.hasFlag( DebugHUDSectionFlag::UsesFrameProfiler ) );
+        _profilerRequest.set( editor::EditorSubsystem::getSubsystem<FrameProfilerSubsystem>(), section.hasFlag( DebugHUDSectionFlag::UsesFrameProfiler ) );
 
         _pWriter->reset();
         DebugHUDSectionLines::write( section, *_pWriter );

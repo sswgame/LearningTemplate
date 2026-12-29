@@ -2,7 +2,7 @@
  * @file GamePackDataUtil.h
  * @brief 게임 팩 안 데이터의 자리를 팩 매니페스트(`ContentPackManifest`)에서 찾는 도우미입니다.
  * @details 게임 코드와 에디터 확장은 경로를 적지 않고 카탈로그 타입의 `kDataType` 와 팩 루트로 자리를 얻는다. 자리는 팩 매니페스트가 종류마다 적은 GUID 다(폴더 종류는 폴더).
- *          프레임워크는 게임 이름을 모르므로 팩 루트는 부르는 쪽이 넘긴다(게임 인스턴스는 자기 `GamePack::_packRoot`, 에디터 확장은 활성 게임의 `game::getSubsystem<const GameConfig>()._packRoot.get()`).
+ *          프레임워크는 게임 이름을 모르므로 팩 루트는 부르는 쪽이 넘긴다(게임 인스턴스는 자기 `GamePack::_packRoot`, 에디터 확장은 활성 게임의 `GameInstanceSubsystem::getSubsystem<const GameConfig>()._packRoot.get()`).
  */
 #pragma once
 #include "Core/Base/Macros.h"

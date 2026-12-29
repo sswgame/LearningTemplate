@@ -45,14 +45,14 @@ namespace sw::editor
             {
                 // 프리팹은 정체성으로 들었다 — 기록 뒤에 옮겼으면 새 자리에 쓰고, 지웠으면 쓰지 않는다(옛 자리에 되살리면 GUID 가 두 벌이다).
                 const optional<string>   prefabPath = prefab.resolve();
-                const optional<DiskPath> filePath   = prefabPath.has_value() ? editor::getSubsystem<AssetPaths>().toDiskPath( *prefabPath ) : nullopt;
+                const optional<DiskPath> filePath   = prefabPath.has_value() ? editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( *prefabPath ) : nullopt;
                 if ( filePath.has_value() == false )
                     return; // 풀기 · 경로 풀기가 이유를 남겼다
                 const AssetWriteResult written = AssetWriter::replaceText( *filePath, AssetFileExpectation::existingText( expectedText ), text );
                 if ( written == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
                     SW_LOG_ERROR_ID( "EditorInspectorCommands.CouldNotWriteBack", "Could not write '%#' back", filePath->c_str() );
                 // 이 단계는 에셋 관리자가 있을 때만 기록된다(`applyToPrefab`) - 여기서는 필수다.
-                (void)editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().reload( AssetID{ *prefabPath } ); // 못 읽으면 캐시가 오류를 남기고 이전 판을 지킨다
+                (void)editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().reload( AssetID{ *prefabPath } ); // 못 읽으면 캐시가 오류를 남기고 이전 판을 지킨다
             }
 
             /** @brief 적용한 인스턴스 @p objectID 의 프리팹 판을 @p sourceHash 로 둡니다("Write Prefab" 의 인스턴스 쪽 단계). 그사이 없어졌으면 할 일이 없습니다. */
@@ -150,13 +150,13 @@ namespace sw::editor
         const bool bNothingToApply = pObject == nullptr || assetID.view().empty();
         if ( bNothingToApply )
             return false;
-        EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
         if ( pWorkspace == nullptr )
         {
             AssetWriter writer{ AssetWriteBaseline::None }; // 인스턴스 기록이 없는 도구다 — 파일만 쓴다
             return applyToPrefab( writer, pObject, assetID );
         }
-        const optional<DiskPath> filePath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID.view() );
+        const optional<DiskPath> filePath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( assetID.view() );
         if ( filePath.has_value() == false )
             return false; // 이유는 toDiskPath 가 남겼다
         // 연 문서가 없으므로 기준은 인스턴스가 나온 판이다. 지금 디스크를 기준으로 뜨면 밖에서 바뀐 내용을 옛 인스턴스가 말없이 덮는다.
@@ -178,11 +178,11 @@ namespace sw::editor
             return false;
 
         // 도구나 테스트처럼 에셋 관리자와 에디터 범위가 없으면 파일만 쓴다. 캐시도 다른 인스턴스도 없기 때문이다.
-        EditorWorkspaceSubsystem* const pWorkspace   = editor::findSubsystem<EditorWorkspaceSubsystem>();
-        PrefabCache*                    pPrefabCache = AssetManager::findAssetCache<PrefabCache>( editor::findSubsystem<AssetManager>() );
+        EditorWorkspaceSubsystem* const pWorkspace   = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
+        PrefabCache*                    pPrefabCache = AssetManager::findAssetCache<PrefabCache>( editor::EditorSubsystem::findSubsystem<AssetManager>() );
 
         // 고치기 전의 원형과 파일 내용이다. 다른 인스턴스의 덮어쓴 값을 옛 원형과 비교해 뽑고, 되돌리기가 이것으로 파일을 되돌린다.
-        const optional<DiskPath> filePath = editor::getSubsystem<AssetPaths>().toDiskPath( prefabPath );
+        const optional<DiskPath> filePath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( prefabPath );
         if ( filePath.has_value() == false )
             return false; // 이유는 toDiskPath 가 남겼다
         // 바이트 그대로 든다(BOM 포함). 되돌린 파일이 원래 바이트여야 인스턴스가 든 옛 판과 디스크가 맞는다.
@@ -259,7 +259,7 @@ namespace sw::editor
                 const UndoAssetRef savedPrefab = UndoAssetRef::capture( prefabPath );
                 transaction.pushAssetText<&EditorInspectorCommandsInternal::writePrefabFile>( savedPrefab, oldFileText, newFileText, "Write Prefab" );
                 // 적용은 인스턴스의 상태를 바꾸지 않아 오브젝트 단계가 없다. 파일과 함께 인스턴스의 판도 되돌린다. 파일 쓰기가 거절되면 판이 디스크와 달라 다음 적용이 묻는다.
-                const SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
+                const SceneSubsystem* const pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
                 const optional<SceneKey>    sceneKey      = bInstanceOfPrefab && pSceneManager != nullptr ? pSceneManager->findSceneKeyOf( pManager ) : nullopt;
                 if ( sceneKey.has_value() )
                 {
@@ -299,7 +299,7 @@ namespace sw::editor
         if ( pObject == nullptr || prefabPath.empty() )
             return false;
 
-        AssetManager* pAssetManager = editor::findSubsystem<AssetManager>();
+        AssetManager* pAssetManager = editor::EditorSubsystem::findSubsystem<AssetManager>();
         if ( pAssetManager == nullptr )
         {
             SW_LOG_ERROR_ID( "EditorInspectorCommands.RevertPrefabRefusedNo", "Revert to prefab refused: no AssetManager (prefab cache) for '%#'", string{ prefabPath }.c_str() );
@@ -317,7 +317,7 @@ namespace sw::editor
         if ( pObject == nullptr )
             return false;
 
-        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>(); // 필수 - 에디터 명령이다
+        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>(); // 필수 - 에디터 명령이다
         // 부품은 바깥 프리팹 인스턴스가 다시 스폰한다. 부품만 연결을 끊으면 다음 로드에 같은 부품이 하나 더 생긴다. 유니티도 중첩 자식만 따로 풀지 못한다.
         // 그래서 맨 바깥에 놓인 인스턴스를 한 단계 푼다(유니티 Unpack Prefab). 그 바로 아래 부품은 씬이 자기 프리팹의 인스턴스로 기록한다.
         GameObject* pTarget = pObject;
@@ -356,7 +356,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "EditorInspectorCommands.ApplyOuterPrefabRefused", "Apply to outer prefab refused: '%#' has no attached outer instance", pPart != nullptr ? pPart->getName().c_str() : "(null)" );
             return false;
         }
-        const string outerPath{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pOuter ) };
+        const string outerPath{ editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pOuter ) };
         if ( outerPath.empty() )
         {
             SW_LOG_WARNING_ID( "EditorInspectorCommands.OuterInstanceNoPrefab", "The outer instance '%#' of '%#' has no prefab - nothing to apply to", pOuter->getName().c_str(), pPart->getName().c_str() );
@@ -377,8 +377,8 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "EditorInspectorCommands.PrefabCreationRefused", "Prefab creation refused: %#", rejected._rejectReason.c_str() );
             return rejected;
         }
-        EditorWorkspaceSubsystem&        workspace    = editor::getSubsystem<EditorWorkspaceSubsystem>(); // 필수 서비스 - 없으면 버그라 멈춘다(대상 확인 뒤에 조회: 대상 없는 호출은 위에서 거절)
-        SceneSubsystem&                  sceneManager = editor::getSubsystem<SceneSubsystem>();
+        EditorWorkspaceSubsystem&        workspace    = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>(); // 필수 서비스 - 없으면 버그라 멈춘다(대상 확인 뒤에 조회: 대상 없는 호출은 위에서 거절)
+        SceneSubsystem&                  sceneManager = editor::EditorSubsystem::getSubsystem<SceneSubsystem>();
         PrefabInstanceRegistrySubsystem& registry     = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
 
         // 부모를 먼저 기록한다. 프리팹 쓰기는 기록 순서(스폰 순서)로 돌며 부모 노드가 자식 노드보다 앞에 있다고 가정한다.
@@ -406,7 +406,7 @@ namespace sw::editor
         for ( const GameObject* pChild : attaches )
         {
             string holder;
-            if ( GameObjectReference::tryGetReferenceTo( sceneManager, editor::getSubsystem<TypeRegistry>(), *pScene, pChild->getObjectID(), holder ) == false )
+            if ( GameObjectReference::tryGetReferenceTo( sceneManager, editor::EditorSubsystem::getSubsystem<TypeRegistry>(), *pScene, pChild->getObjectID(), holder ) == false )
                 continue;
             StringBuilder<constant::buffer::kMax512> reasonBuilder;
             reasonBuilder.appendFormat( "'%#' is referenced by %# - a scene object reference cannot follow an object the prefab respawns; clear the reference first", pChild->getName().c_str(), holder );

@@ -346,7 +346,7 @@ namespace sw
         }
         Internal::PositionClasses classes;
         Internal::populatePositionClasses( vertices, classes );
-        engine::parallelFor( span<Internal::RangeResult>( ranges ), ParallelSchedule::serialBelow( 2 ), [&inoutMesh, &classes, bPruneUsed]( uint32 /*rangeIndex*/, Internal::RangeResult& range )
+        EngineThreadAccess::parallelFor( span<Internal::RangeResult>( ranges ), ParallelSchedule::serialBelow( 2 ), [&inoutMesh, &classes, bPruneUsed]( uint32 /*rangeIndex*/, Internal::RangeResult& range )
         { Internal::selectRangeVertices( inoutMesh, classes, bPruneUsed, range ); } );
         for ( size_t levelIndex = 0; levelIndex < settings._levels.size(); ++levelIndex )
         {
@@ -370,8 +370,8 @@ namespace sw
                 }
             }
             // 구간끼리 입력 · 결과 칸이 따로라 나눠 돌린다(메시는 읽기만 한다). 구간이 많은 차림의 합치기 비용이 대부분 여기다.
-            engine::parallelFor( span<Internal::RangeResult>( ranges ), ParallelSchedule::serialBelow( 2 ),
-                                 [&inoutMesh]( uint32 /*rangeIndex*/, Internal::RangeResult& range )
+            EngineThreadAccess::parallelFor( span<Internal::RangeResult>( ranges ), ParallelSchedule::serialBelow( 2 ),
+                                             [&inoutMesh]( uint32 /*rangeIndex*/, Internal::RangeResult& range )
             { Internal::simplifyRange( inoutMesh, range._rule._maxError, range ); } );
             Internal::clampRangeErrors( inoutMesh, ranges );
             float32 relativeError = 0.0f;

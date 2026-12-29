@@ -62,12 +62,12 @@ namespace sw::editor
             void update()
             {
                 // 선택(②): 창 호스트 · 창은 헤드리스 실행에 없다. 없으면 제목을 쓸 곳이 없다.
-                MainWindowSubsystem* pWindowHost = editor::findSubsystem<MainWindowSubsystem>();
+                MainWindowSubsystem* pWindowHost = editor::EditorSubsystem::findSubsystem<MainWindowSubsystem>();
                 GenericWindow*       pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
                 if ( pWindow == nullptr )
                     return;
-                const PackEngineSettings& packEngineSettings = editor::getSubsystem<const PackEngineSettings>(); // 필수 - 창이 있으면 팩 설정도 있다
-                const bool                bDirty             = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() || editor::getSubsystem<EditorPanelCollectionSubsystem>().countDirtyDocuments() > 0;
+                const PackEngineSettings& packEngineSettings = editor::EditorSubsystem::getSubsystem<const PackEngineSettings>(); // 필수 - 창이 있으면 팩 설정도 있다
+                const bool                bDirty             = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() || editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().countDirtyDocuments() > 0;
                 if ( rebuildIfChanged( packEngineSettings._windowTitle, findScenePath(), bDirty, findPlayState(), pWindowHost->getBaseTitle() ) )
                     pWindowHost->setBaseTitle( _title );
             }
@@ -129,7 +129,7 @@ namespace sw::editor
             {
                 // 대화상자는 별도 스레드가 띄우고 결과만 큐에 담는다 — 여기(메인 스레드)서 넘긴다.
                 FileDialog::pollResults();
-                editor::getSubsystem<EditorInputActionSubsystem>().processFrame( editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count() );
+                editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().processFrame( editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count() );
                 EditorMenuBar::processOpenPanelRequests();
                 EditorMenuBar::processSceneSession();
             }
@@ -137,7 +137,7 @@ namespace sw::editor
             /** @brief 2) 버전 관리 상태를 갱신합니다(UI 쪽 표시 상태). */
             static void runSourceControl()
             {
-                editor::getSubsystem<EditorSourceControlSubsystem>().update();
+                editor::EditorSubsystem::getSubsystem<EditorSourceControlSubsystem>().update();
             }
 
             /**
@@ -146,18 +146,18 @@ namespace sw::editor
              */
             static void runAssetReload( const EditorPlaySessionWriteKey& /*key*/ )
             {
-                editor::getSubsystem<AssetHotReloadSubsystem>().update();
+                editor::EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>().update();
             }
 
             /** @brief 3) 열린 패널, 팝업, 알림을 그립니다. */
             static void runPanels()
             {
-                editor::getSubsystem<EditorPanelCollectionSubsystem>().drawOpenPanels();
+                editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().drawOpenPanels();
                 // 패널이 처음 나타나며 가져간 포커스보다 나중에 실행해야 한다
-                editor::getSubsystem<EditorDockLayout>().updateDefaultTabSelection(); // 필수 - 아래 패널 관리자와 같은 컨텍스트 서브시스템이다
-                editor::getSubsystem<EditorPopupSubsystem>().drawOpenPopups();
+                editor::EditorSubsystem::getSubsystem<EditorDockLayout>().updateDefaultTabSelection(); // 필수 - 아래 패널 관리자와 같은 컨텍스트 서브시스템이다
+                editor::EditorSubsystem::getSubsystem<EditorPopupSubsystem>().drawOpenPopups();
                 EditorStatusViewModel::syncShaderReloadNotifications(); // 셰이더 재컴파일 실패 알림을 띄우고 고친 파일의 것은 닫는다
-                EditorNotificationSubsystem& notificationManager = editor::getSubsystem<EditorNotificationSubsystem>();
+                EditorNotificationSubsystem& notificationManager = editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>();
                 notificationManager.update( ImGui::GetIO().DeltaTime );
                 EditorNotificationView::draw( notificationManager.getNotifications() );
             }
@@ -165,7 +165,7 @@ namespace sw::editor
             /** @brief 5) 창 제목에 게임, 씬, 미저장, 플레이 상태를 반영합니다. 여기서는 평소 제목만 정하고(`MainWindowSubsystem::setBaseTitle`), 창에 거는 것은 엔진이 프레임 끝에 한다. */
             static void runWindowTitle()
             {
-                editor::getSubsystem<EditorWindowTitleSubsystem>().update(); // 필수 - 이 파일의 SW_EDITOR_SUBSYSTEM 이 범위와 함께 만든다
+                editor::EditorSubsystem::getSubsystem<EditorWindowTitleSubsystem>().update(); // 필수 - 이 파일의 SW_EDITOR_SUBSYSTEM 이 범위와 함께 만든다
             }
 
             /** @brief 6) 끝난 스크린샷 요청의 토스트를 띄웁니다. */

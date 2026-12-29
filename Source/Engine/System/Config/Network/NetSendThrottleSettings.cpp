@@ -19,7 +19,7 @@ namespace sw
 
     void NetSendThrottleSettings::applyEngineConfigTo( NetEndpointDesc& inoutSettings )
     {
-        engine::getSubsystem<EngineConfig>()._netSendThrottle.applyTo( inoutSettings );
+        engine::EngineScopeUtil::getSubsystem<EngineConfig>()._netSendThrottle.applyTo( inoutSettings );
     }
 
     void NetSendThrottleSettings::validate( ValidationContext& context ) const

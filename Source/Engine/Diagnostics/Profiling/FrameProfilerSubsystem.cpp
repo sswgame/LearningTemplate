@@ -150,29 +150,29 @@ namespace sw
 
     ProfileScopeID FrameProfilerSubsystem::registerEngineScopeSite( const utf8* pName, source_location location )
     {
-        return engine::getSubsystem<FrameProfilerSubsystem>().registerScopeSite( pName, location );
+        return engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>().registerScopeSite( pName, location );
     }
 
     ProfileScopeID FrameProfilerSubsystem::registerEngineNamedScope( const utf8* pPrefix, const utf8* pName, const ProfileStatGroup* pGroup, source_location location )
     {
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return ProfileScopeID{};
-        return engine::getSubsystem<FrameProfilerSubsystem>().registerNamedScopeSite( pPrefix, pName, location, pGroup );
+        return engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>().registerNamedScopeSite( pPrefix, pName, location, pGroup );
     }
 
     uint32 FrameProfilerSubsystem::registerEngineCounter( const utf8* pName )
     {
-        return engine::getSubsystem<FrameProfilerSubsystem>().registerScope( pName );
+        return engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>().registerScope( pName );
     }
 
     void FrameProfilerSubsystem::addEngineCount( uint32 slot, uint64 count )
     {
-        engine::getSubsystem<FrameProfilerSubsystem>().addCount( slot, count );
+        engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>().addCount( slot, count );
     }
 
     bool FrameProfilerSubsystem::isEngineEnabled()
     {
-        return engine::getSubsystem<FrameProfilerSubsystem>().isEnabled();
+        return engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>().isEnabled();
     }
 
     uint32 FrameProfilerSubsystem::getScopeCount() const
@@ -452,7 +452,7 @@ namespace sw
             _zoneToken = pBackend->beginZone( *scopeID._pSite );
         }
 #endif
-        if ( _slot < FrameProfilerSubsystem::kMaxScope && engine::getSubsystem<FrameProfilerSubsystem>().isEnabled() )
+        if ( _slot < FrameProfilerSubsystem::kMaxScope && engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>().isEnabled() )
         {
             _depth      = t_profileScopeDepth++;
             _startNanos = nowNanos();
@@ -468,7 +468,7 @@ namespace sw
         if ( _slot < FrameProfilerSubsystem::kMaxScope )
         {
             const uint64            endNanos = nowNanos();
-            FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
+            FrameProfilerSubsystem& profiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
             profiler.addSample( _slot, endNanos - _startNanos );
             --t_profileScopeDepth;
             // 타임라인은 켤 때만 남긴다 — 꺼져 있으면 bool 하나 읽기다.

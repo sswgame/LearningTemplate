@@ -19,7 +19,7 @@ namespace sw::editor
             template <typename TMove>
             static void requestMove( const TMove& move )
             {
-                getInEditorScope<EditorCommandSubsystem>().requestHistoryMove( SW_DELEGATE_LAMBDA( Delegate<void()>, move ) );
+                EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestHistoryMove( SW_DELEGATE_LAMBDA( Delegate<void()>, move ) );
             }
         };
     } // namespace
@@ -27,7 +27,7 @@ namespace sw::editor
     void HistoryViewModel::gather( HistoryViewState& outState ) const
     {
         // 스택이 아니라 게임 단계 끝이 지은 스냅샷을 읽는다(`EditorUndoHistorySubsystem::publishSnapshot`). 메인 기록은 선택 서비스다 — 종료할 때 결합이 먼저 풀린다(그때 비운다).
-        const EditorUndoHistorySubsystem* const pHistory = editor::findSubsystem<EditorUndoHistorySubsystem>();
+        const EditorUndoHistorySubsystem* const pHistory = editor::EditorSubsystem::findSubsystem<EditorUndoHistorySubsystem>();
         if ( pHistory == nullptr || pHistory->getSnapshot()._bAvailable == SW_FALSE )
         {
             outState._bAvailable = false;
@@ -47,18 +47,18 @@ namespace sw::editor
 
     uint64 HistoryViewModel::getGatherGeneration() const
     {
-        const EditorUndoHistorySubsystem* const pHistory = editor::findSubsystem<EditorUndoHistorySubsystem>();
+        const EditorUndoHistorySubsystem* const pHistory = editor::EditorSubsystem::findSubsystem<EditorUndoHistorySubsystem>();
         return pHistory != nullptr ? pHistory->getSnapshot()._generation : 0;
     }
 
     void HistoryViewModel::undo()
     {
-        (void)getInEditorScope<EditorCommandSubsystem>().request( EditorCommandIDs::kEditUndo, EditorCommandTarget::none() ); // Ctrl+Z 와 같은 명령 — 게임 단계가 실행한다
+        (void)EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().request( EditorCommandIDs::kEditUndo, EditorCommandTarget::none() ); // Ctrl+Z 와 같은 명령 — 게임 단계가 실행한다
     }
 
     void HistoryViewModel::redo()
     {
-        (void)getInEditorScope<EditorCommandSubsystem>().request( EditorCommandIDs::kEditRedo, EditorCommandTarget::none() );
+        (void)EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().request( EditorCommandIDs::kEditRedo, EditorCommandTarget::none() );
     }
 
     void HistoryViewModel::clear()

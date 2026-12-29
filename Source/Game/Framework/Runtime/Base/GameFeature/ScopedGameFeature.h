@@ -5,7 +5,7 @@
  *          정의의 `features` 로 들어갈 때 켜고 나올 때 끄는 것. 키트 23 개 이상이 한 게임 인스턴스에 등록되면 서비스 · 전역 값이 미니게임 사이로 새므로
  *          기능의 켜기 함수는 게임 범위가 아니라 이 범위만 받는다 — 거는 길이 모두 되돌릴 일을 함께 적어, 끄기를 빠뜨린 등록을 쓸 수 없다.
  *          언리얼 Game Features(`UGameFeatureAction::OnGameFeatureActivating` · `OnGameFeatureDeactivating`)와 같은 자리다(액션마다 끄기를 손으로 적지 않는 점만 다르다).
- *          서비스는 게임 범위(`game::findSubsystem<T>()`)에 그대로 걸린다 — 찾는 쪽은 기능 묶음을 몰라도 된다.
+ *          서비스는 게임 범위(`GameInstanceSubsystem::findSubsystem<T>()`)에 그대로 걸린다 — 찾는 쪽은 기능 묶음을 몰라도 된다.
  *          카탈로그 선언: 기능이 읽는 종류는 켜기 함수(`registerCatalog`) 한 곳에만 적고, 팩 매니페스트에 그 종류의 줄이 있으면 선언된 것이다. 미니게임 범위는 제 이름이 소유인 줄을
  *          먼저 본다(`CatalogRule::OwnedData`), 게임 범위는 팩 공용 줄만 본다(`CatalogRule::PackData` — 게임 인스턴스의 필수 데이터와 같은 규칙).
  *          미니게임 정의에 종류 목록을 한 벌 더 적지 않는다 — 언리얼도 데이터 원천은 Game Feature 의 액션이 적고 Experience 정의가 되적지 않는다.
@@ -83,14 +83,14 @@ namespace sw
         [[nodiscard]] bool activateFeatures( const vector<hashed_string>& features );
 
         /**
-         * @brief @p pService 를 게임 범위에 타입 @p T 로 겁니다(`game::findSubsystem<T>()` 가 찾는다). 끌 때 풉니다. @p pService 는 끌 때까지 살아야 한다.
+         * @brief @p pService 를 게임 범위에 타입 @p T 로 겁니다(`GameInstanceSubsystem::findSubsystem<T>()` 가 찾는다). 끌 때 풉니다. @p pService 는 끌 때까지 살아야 한다.
          * @return 같은 타입(const 든 아니든)이 게임 범위나 그 위(엔진)에 이미 있으면 알리고 false 입니다 — 기능 둘이 같은 서비스를 걸어 뒤의 것이 앞의 것을 소리 없이 가리지 않게.
          */
         template <class T>
         [[nodiscard]] bool registerService( T* pService )
         {
             using TPlain            = std::remove_const_t<T>;
-            const bool bCanRegister = pService != nullptr && findSubsystemFrom<const TPlain>( &_gameScope ) == nullptr;
+            const bool bCanRegister = pService != nullptr && ISubsystemLocator::findSubsystemFrom<const TPlain>( &_gameScope ) == nullptr;
             if ( bCanRegister == false || _gameScope.registerBorrowed( pService ) == false )
             {
                 reportServiceConflict( Hash::computeTypeKey<T>() );
@@ -102,7 +102,7 @@ namespace sw
         }
 
         /**
-         * @brief 카탈로그 @p TCatalog(종류 `TCatalog::kDataType`)를 공유 캐시에서 받아 게임 범위에 const 로 겁니다(`game::findSubsystem<const TCatalog>()`). 끌 때 풀고 놓습니다.
+         * @brief 카탈로그 @p TCatalog(종류 `TCatalog::kDataType`)를 공유 캐시에서 받아 게임 범위에 const 로 겁니다(`GameInstanceSubsystem::findSubsystem<const TCatalog>()`). 끌 때 풀고 놓습니다.
          * @details 팩 매니페스트에 그 종류의 줄이 있어야 한다(`CatalogRule`). 경로는 게임 인스턴스의 필수 데이터와 같은 규칙이다(`GamePack::makeRequiredDataPath`).
          *          공유 캐시의 `SharedAssetRef` 를 쥐고 다시 읽히면 `rebindReloadedCatalogs` 가 칸을 새 판으로 바꿔 건다 — 게임 인스턴스의 필수 카탈로그
          *          (`GameInstance::loadRequiredCatalog` · `followScopedSubsystem`)와 같은 길이다. 스냅숏 사본은 두지 않는다(찾는 쪽이 옛 판을 계속 보지 않게).
@@ -123,7 +123,7 @@ namespace sw
                 reportCatalogFailure( TCatalog::kDataType, path );
                 return false;
             }
-            if ( registerService( pCatalog ) == false ) // const 칸이다 — 찾는 쪽은 `game::findSubsystem<const TCatalog>()`
+            if ( registerService( pCatalog ) == false ) // const 칸이다 — 찾는 쪽은 `GameInstanceSubsystem::findSubsystem<const TCatalog>()`
                 return false;
             // 끌 때의 풀기(위 `registerService` 의 되돌릴 일)는 타입으로 푼다 — 다시 건 판도 같은 칸이다
             const SharedAssetRef<TCatalog>* const pFollowed = pRef.get();
@@ -141,7 +141,7 @@ namespace sw
         void rebindReloadedCatalogs();
 
         /**
-         * @brief 서비스 @p T 를 기본 생성해 이 범위가 쥐고 게임 범위에 겁니다(`game::findSubsystem<T>()`). 끌 때 풀고 지운다.
+         * @brief 서비스 @p T 를 기본 생성해 이 범위가 쥐고 게임 범위에 겁니다(`GameInstanceSubsystem::findSubsystem<T>()`). 끌 때 풀고 지운다.
          * @details 게임 코드가 멤버로 쥐던 레지스트리(어빌리티 클래스 등)를 기능 수명으로 옮기는 자리다 — 언리얼 Game Feature 액션 `AddComponents` 가 켤 때 만들고 끌 때 지우는 것과 같다.
          * @return 같은 타입이 이미 걸려 있으면 알리고 false 입니다(`registerService`).
          */

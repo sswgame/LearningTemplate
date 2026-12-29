@@ -259,7 +259,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, CookedFlattenedNodeSpawnsFromTemplate )
     SW_EXPECT_TRUE( pDerivedRoot->isTransient() );
     SW_EXPECT_TRUE( pDerivedWheel->isTransient() );
 
-    PackManager* pPacks = engine::findSubsystem<PackManager>(); // 테스트 호스트는 에셋 매니저가 팩 매니저를 건다
+    PackManager* pPacks = engine::EngineScopeUtil::findSubsystem<PackManager>(); // 테스트 호스트는 에셋 매니저가 팩 매니저를 건다
     SW_REQUIRE_NOT_NULL( pPacks );
     const test::ScopedContentSource     cookedContent{ *pPacks, ContentSource::Cooked };
     PrefabCache                         cookedCache;

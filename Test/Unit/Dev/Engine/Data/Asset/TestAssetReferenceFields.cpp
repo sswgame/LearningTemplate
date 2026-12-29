@@ -34,7 +34,7 @@ SW_TEST_CASE( AssetReferenceFieldsTest, ProjectRulesReadWithoutDiskIO )
     const test::ScopedAssertCapture capture;
     {
         const ScopedDisallowDiskIO forbidden;
-        SW_EXPECT_FALSE( AssetReferenceFields::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() ).getDomains().empty() );
+        SW_EXPECT_FALSE( AssetReferenceFields::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() ).getDomains().empty() );
     }
     SW_EXPECT_EQUAL( 0u, capture.getCount() );
 }

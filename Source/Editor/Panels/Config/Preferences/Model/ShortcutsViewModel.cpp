@@ -10,12 +10,12 @@ namespace sw::editor
 {
     EditorShortcutMap& ShortcutsViewModel::getShortcuts()
     {
-        return editor::getSubsystem<EditorInputActionSubsystem>().getShortcuts();
+        return editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().getShortcuts();
     }
 
     const EditorCommandSubsystem& ShortcutsViewModel::getCommandRegistry()
     {
-        return editor::getSubsystem<EditorCommandSubsystem>();
+        return editor::EditorSubsystem::getSubsystem<EditorCommandSubsystem>();
     }
 
     uint32 ShortcutsViewModel::countModifiedShortcuts()
@@ -45,7 +45,7 @@ namespace sw::editor
 
     void ShortcutsViewModel::setCommandsSuspended( bool bSuspended )
     {
-        EditorInputActionSubsystem* const pInput = editor::findSubsystem<EditorInputActionSubsystem>(); // 선택: 종료 경로에서 컨텍스트가 먼저 사라진다
+        EditorInputActionSubsystem* const pInput = editor::EditorSubsystem::findSubsystem<EditorInputActionSubsystem>(); // 선택: 종료 경로에서 컨텍스트가 먼저 사라진다
         if ( pInput != nullptr )
             pInput->setCommandsSuspended( bSuspended );
     }

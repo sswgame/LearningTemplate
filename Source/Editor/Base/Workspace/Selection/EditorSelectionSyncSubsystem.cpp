@@ -21,7 +21,7 @@ namespace sw::editor
             /** @brief 문맥 @p context 칸의 번호입니다(감시 값 — 시나리오가 "이 문맥이 바뀌었나" 를 Store · sameAs 로 본다). 채널이 없으면 값을 내지 않습니다. */
             [[nodiscard]] static bool tryGetSequence( EditorSelectionContext context, float64& outValue )
             {
-                const EditorSelectionSyncSubsystem* pSync = editor::findSubsystem<EditorSelectionSyncSubsystem>();
+                const EditorSelectionSyncSubsystem* pSync = editor::EditorSubsystem::findSubsystem<EditorSelectionSyncSubsystem>();
                 if ( pSync == nullptr )
                     return false;
                 outValue = static_cast<float64>( pSync->getEntry( context )._sequence );
@@ -41,7 +41,7 @@ namespace sw::editor
             /** @brief 메인 씬 칸에 애셋이 있으면 1 입니다(콘텐츠 브라우저가 테두리로 보일 애셋). */
             [[nodiscard]] static bool tryGetMainAssetExists( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const EditorSelectionSyncSubsystem* pSync = editor::findSubsystem<EditorSelectionSyncSubsystem>();
+                const EditorSelectionSyncSubsystem* pSync = editor::EditorSubsystem::findSubsystem<EditorSelectionSyncSubsystem>();
                 if ( pSync == nullptr )
                     return false;
                 outValue = pSync->getEntry( EditorSelectionContext::MainScene )._assetPath.empty() ? 0.0 : 1.0;
@@ -90,7 +90,7 @@ namespace sw::editor
     string EditorSelectionSyncSubsystem::findObjectAssetPath( const GameObject& object )
     {
         // 프리팹 인스턴스가 먼저다 — 프리팹 안의 메시가 아니라 놓은 프리팹이 그 오브젝트의 애셋이다(언리얼 Sync to Content Browser 가 액터의 블루프린트를 고르는 것과 같다).
-        const EditorWorkspaceSubsystem* pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+        const EditorWorkspaceSubsystem* pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
         if ( pWorkspace != nullptr )
         {
             const string_view prefabPath = pWorkspace->findPrefabPath( &object );

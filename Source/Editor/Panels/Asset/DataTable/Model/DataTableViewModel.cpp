@@ -232,7 +232,7 @@ namespace sw::editor
         StringBuilder<constant::buffer::kMax1024> project;
         project.appendFormat( "-loc-project=%#", _localizationSheet._projectPath.str() );
         arguments.push_back( project.toString() );
-        ProcessCommand command = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), std::move( arguments ) );
+        ProcessCommand command = ProcessCommand::forEngineChild( editor::EditorSubsystem::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), std::move( arguments ) );
         if ( _pLocalizationToolJob->request( std::move( command ), ProcessRoots::get()._project.str() ) == false )
             return false;
         _runningTool            = tool;
@@ -501,7 +501,7 @@ namespace sw::editor
 
     string DataTableViewModel::makeGameDataAssetID( const DiskPath& absolutePath )
     {
-        return editor::getSubsystem<AssetPaths>().toAssetID( absolutePath );
+        return editor::EditorSubsystem::getSubsystem<AssetPaths>().toAssetID( absolutePath );
     }
 
     ToolAssetLoadResult DataTableViewModel::readDocument( string_view path, DataTableGameDataFile& outStaged, string& outStatus ) const

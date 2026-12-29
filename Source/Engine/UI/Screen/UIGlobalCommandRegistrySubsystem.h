@@ -38,7 +38,7 @@ namespace sw
 
         UIGlobalCommandRegistrySubsystem();
 
-        // Subsystem — 엔진 범위의 서브시스템이다(`engine::getSubsystem<UIGlobalCommandRegistrySubsystem>()`, 게임은 `game::getSubsystem<UIGlobalCommandRegistrySubsystem>()`).
+        // Subsystem — 엔진 범위의 서브시스템이다(`engine::EngineScopeUtil::getSubsystem<UIGlobalCommandRegistrySubsystem>()`, 게임은 `GameInstanceSubsystem::getSubsystem<UIGlobalCommandRegistrySubsystem>()`).
         /** @brief 서브시스템 이름입니다. */
         SW_SUBSYSTEM_NAME( "UIGlobalCommands", MemoryTag::UI );
 

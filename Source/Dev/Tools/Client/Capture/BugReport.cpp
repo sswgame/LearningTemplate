@@ -188,14 +188,14 @@ namespace sw
                 const bool bValid     = DevCommandRegistrySubsystem::readIntArgument( arguments[0], 1, static_cast<int32>( BugReport::kMaxInputFrameCount ), frameCount );
                 if ( bValid == false )
                     return DevCommandFailure::makeFormat( "bugreport.input.start <frames 1..%#>", BugReport::kMaxInputFrameCount );
-                getSubsystemFrom<DevToolsHostSubsystem>( engine::getEngineSubsystems() ).startSessionInputRecording( static_cast<uint32>( frameCount ) );
+                ISubsystemLocator::getSubsystemFrom<DevToolsHostSubsystem>( engine::EngineScopeUtil::getEngineSubsystems() ).startSessionInputRecording( static_cast<uint32>( frameCount ) );
                 return DevCommandReply::okFormat( "bugreport.input.start -> recording up to %# frames", frameCount );
             }
 
             /** @brief `bugreport.input.stop` — 세션 입력 기록을 멈춘다. 담은 프레임은 다음 bugreport 가 담는다. */
             static DevCommandResult runInputStop( const vector<string>& /*arguments*/ )
             {
-                DevToolsHostSubsystem& host = getSubsystemFrom<DevToolsHostSubsystem>( engine::getEngineSubsystems() );
+                DevToolsHostSubsystem& host = ISubsystemLocator::getSubsystemFrom<DevToolsHostSubsystem>( engine::EngineScopeUtil::getEngineSubsystems() );
                 host.stopSessionInputRecording();
                 return DevCommandReply::okFormat( "bugreport.input.stop -> %# frames", host.getSessionInput().getFrameCount() );
             }
@@ -206,12 +206,12 @@ namespace sw
              */
             static DevCommandResult runReplay( const vector<string>& arguments )
             {
-                DevToolsHostSubsystem& host   = getSubsystemFrom<DevToolsHostSubsystem>( engine::getEngineSubsystems() );
+                DevToolsHostSubsystem& host   = ISubsystemLocator::getSubsystemFrom<DevToolsHostSubsystem>( engine::EngineScopeUtil::getEngineSubsystems() );
                 const AbsolutePath     folder = arguments.empty() ? BugReport::findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( arguments[0] );
                 BugReport              recorded;
                 if ( folder.empty() || BugReport::readInfo( folder, recorded ) == false )
                     return DevCommandFailure::make( "bugreport.replay: could not read the report info (see the log)" );
-                DevCommandResult moved = BugReportInternal::moveTo( engine::getSubsystem<SceneSubsystem>(), folder, recorded );
+                DevCommandResult moved = BugReportInternal::moveTo( engine::EngineScopeUtil::getSubsystem<SceneSubsystem>(), folder, recorded );
                 if ( moved.has_value() == false )
                     return moved;
                 const BugReportInputs current = BugReport::makeInputs( string_view{} );
@@ -219,7 +219,7 @@ namespace sw
                 {
                     SW_LOG_WARNING_ID( "BugReport.ReplayEnvironmentDiffers", "bugreport.replay: environment differs - %#", line );
                 }
-                if ( host.playSessionInput( engine::getSubsystem<InputSubsystem>(), folder.join( BugReport::kInputFileName ) ) == false )
+                if ( host.playSessionInput( engine::EngineScopeUtil::getSubsystem<InputSubsystem>(), folder.join( BugReport::kInputFileName ) ) == false )
                     return DevCommandFailure::makeFormat( "bugreport.replay: no input recording in '%#'", folder.str() );
                 SW_LOG_INFO_ID( "BugReport.ReplayStarted", "bugreport.replay: playing %# input frames from %#", host.getSessionInput().getFrameCount(), folder.str() );
                 return DevCommandReply::okFormat( "bugreport.replay -> %#", folder.str() );
@@ -228,7 +228,7 @@ namespace sw
             /** @brief `bugreport.goto [폴더]` — 폴더를 주지 않으면 가장 최근 BugReport 폴더다. */
             static DevCommandResult runBugReportGoto( const vector<string>& arguments )
             {
-                return BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), arguments.empty() ? string_view{} : string_view( arguments[0] ) );
+                return BugReport::goTo( engine::EngineScopeUtil::getSubsystem<SceneSubsystem>(), arguments.empty() ? string_view{} : string_view( arguments[0] ) );
             }
         };
     } // namespace
@@ -374,10 +374,10 @@ namespace sw
         if ( pSink != nullptr )
             inputs._logFilePath = FileUtil::toDiskPath( pSink->getLogFilePath() );
 
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return inputs;
-        inputs._report._game           = engine::getSubsystem<PackEngineSettings>()._windowTitle;
-        const FrameRenderer* pRenderer = engine::findSubsystem<FrameRenderer>();
+        inputs._report._game           = engine::EngineScopeUtil::getSubsystem<PackEngineSettings>()._windowTitle;
+        const FrameRenderer* pRenderer = engine::EngineScopeUtil::findSubsystem<FrameRenderer>();
         if ( pRenderer != nullptr && pRenderer->getDevice() != nullptr )
         {
             inputs._report._rhiBackend = pRenderer->getDevice()->getBackendName();
@@ -385,7 +385,7 @@ namespace sw
             const utf8* pFlag   = RHIBackendInfoTable::findCommandLineName( pRenderer->getDevice()->getBackendType() );
             inputs._backendFlag = pFlag != nullptr ? pFlag : "";
         }
-        SceneSubsystem& sceneManager = engine::getSubsystem<SceneSubsystem>();
+        SceneSubsystem& sceneManager = engine::EngineScopeUtil::getSubsystem<SceneSubsystem>();
         Scene*          pScene       = sceneManager.getActiveScene();
         if ( pScene != nullptr )
         {
@@ -399,8 +399,8 @@ namespace sw
                 inputs._report._cameraRotationDegrees = computeRotationDegrees( pCamera->getCameraForward() );
             }
         }
-        inputs._pFrameProfiler                   = &engine::getSubsystem<FrameProfilerSubsystem>();
-        const DevToolsHostSubsystem* const pHost = engine::findSubsystem<DevToolsHostSubsystem>();
+        inputs._pFrameProfiler                   = &engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
+        const DevToolsHostSubsystem* const pHost = engine::EngineScopeUtil::findSubsystem<DevToolsHostSubsystem>();
         if ( pHost != nullptr && pHost->getSessionInput().getFrameCount() > 0 )
         {
             const ReplayRawInputTrack& recording = pHost->getSessionInput();
@@ -408,7 +408,7 @@ namespace sw
             inputs._report._inputFrameCount      = recording.getFrameCount();
             inputs._report._inputSeconds         = recording.getTotalDuration();
         }
-        inputs._bEditor = engine::getSubsystem<CommandLine>().isFlagGiven( EngineDevArguments::kEnableEditor );
+        inputs._bEditor = engine::EngineScopeUtil::getSubsystem<CommandLine>().isFlagGiven( EngineDevArguments::kEnableEditor );
         return inputs;
     }
 

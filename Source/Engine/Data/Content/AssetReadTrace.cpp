@@ -21,7 +21,7 @@ namespace sw
             /** @brief 지금의 읽기 문맥 번호입니다(`AssetPaths::getReadContextRevision`). 경로 서비스가 없는 호스트(엔진 범위 없이 도는 도구)는 없음이다. */
             [[nodiscard]] static optional<uint64> findReadContextRevision()
             {
-                const AssetPaths* const pAssetPaths = engine::findSubsystem<AssetPaths>();
+                const AssetPaths* const pAssetPaths = engine::EngineScopeUtil::findSubsystem<AssetPaths>();
                 return pAssetPaths != nullptr ? optional<uint64>{ pAssetPaths->getReadContextRevision() } : nullopt;
             }
         };
@@ -43,7 +43,7 @@ namespace sw
         // 묻지 않은 읽기는 아래 줄 대조가 전부다(경로 교체는 `AssetIO` 가 지금 표로 다시 푼다).
         if ( _contextKeys.empty() == false )
         {
-            const AssetPaths* const pAssetPaths = engine::findSubsystem<AssetPaths>();
+            const AssetPaths* const pAssetPaths = engine::EngineScopeUtil::findSubsystem<AssetPaths>();
             if ( ( pAssetPaths != nullptr ) != _readContextRevision.has_value() )
                 return false;
             const auto isChanged = [this, pAssetPaths]( const string& key )

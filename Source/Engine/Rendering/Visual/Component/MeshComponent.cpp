@@ -107,11 +107,11 @@ namespace sw
     void MeshComponent::resolveMaterialAsset()
     {
         const hashed_string path = getMaterialPath();
-        if ( path == _requestedMaterialPath || engine::isEveryEngineSubsystemBound() == false )
+        if ( path == _requestedMaterialPath || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return;
         _requestedMaterialPath = path;
         // 새 머티리얼을 넘긴 뒤 옛 것을 놓는다(옮겨 받는 대입이 옛 값을 마지막에 반납한다).
-        MaterialCache::Handle handle = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( path.view() );
+        MaterialCache::Handle handle = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( path.view() );
         setMaterial( handle.get() );
         _materialHandle = std::move( handle );
     }

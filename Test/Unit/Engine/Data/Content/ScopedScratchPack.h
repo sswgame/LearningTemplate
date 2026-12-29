@@ -64,7 +64,7 @@ namespace sw::test
             manifestName.appendFormat( "%#.pack.xml", ScopedScratchDomain::kDomain );
             if ( FileUtil::writeFile( _domain.makeDiskPath( manifestName.view() ), manifest.view() ).has_value() == false )
                 return false;
-            engine::getSubsystem<IAssetTypeSource>().invalidate(); // 붙인 뒤 매니페스트를 새로 썼다
+            engine::EngineScopeUtil::getSubsystem<IAssetTypeSource>().invalidate(); // 붙인 뒤 매니페스트를 새로 썼다
             return true;
         }
 

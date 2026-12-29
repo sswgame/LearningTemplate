@@ -301,7 +301,7 @@ namespace sw
         } );
         // 텍스처 크기는 캐시가 계산한 논리 바이트를 그대로 쓴다(메모리 스냅숏과 같은 수).
         unordered_map<string, uint64> textureBytesMap;
-        AssetManager* const           pAssets = engine::findSubsystem<AssetManager>();
+        AssetManager* const           pAssets = engine::EngineScopeUtil::findSubsystem<AssetManager>();
         if ( pAssets != nullptr )
         {
             vector<AssetMemoryEntry> entries;

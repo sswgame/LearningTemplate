@@ -117,14 +117,14 @@ namespace
         {
             scan._colorKeySet.insert( EditorComponentIconTable::makeColorKey( row._color ) );
         }
-        editor::getSubsystem<TypeRegistry>().forEachType(
+        editor::EditorSubsystem::getSubsystem<TypeRegistry>().forEachType(
             [&scan]( const TypeInfo& type )
         {
             if ( const string* pColor = type.findCustomMeta( "IconColor" ) )
                 scan._colorKeySet.insert( EditorComponentIconTable::makeColorKey( *pColor ) );
         } );
         // 열거값마다 적은 색(`ENUMERATOR( Color = "Signal.Error" )`)도 데이터가 이름으로 드는 색이다 — 컴파일러가 목록과 대조하지 못한다.
-        editor::getSubsystem<TypeRegistry>().forEachEnum(
+        editor::EditorSubsystem::getSubsystem<TypeRegistry>().forEachEnum(
             [&scan]( const EnumInfo& info )
         {
             for ( const EnumeratorInfo& enumerator : info._enumerators )

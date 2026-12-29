@@ -21,7 +21,7 @@ namespace sw
         /** @brief 선 텔레메트리 서비스입니다. 서지 않았으면 nullptr — "꺼져 있어 0" 과 "서비스가 없어 0" 을 가른다. */
         [[nodiscard]] TelemetrySubsystem* findInitializedTelemetry()
         {
-            TelemetrySubsystem* const pTelemetry = engine::findSubsystem<TelemetrySubsystem>();
+            TelemetrySubsystem* const pTelemetry = engine::EngineScopeUtil::findSubsystem<TelemetrySubsystem>();
             return pTelemetry != nullptr && pTelemetry->isInitialized() ? pTelemetry : nullptr;
         }
 

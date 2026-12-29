@@ -926,7 +926,7 @@ namespace sw
             const string name = StringUtil::utf16ToUTF8( adapterDesc.Description );
             formatTruncated( names, constant::buffer::kMax256, "%# (vendor %#, device %#, VRAM %# MB)", name.c_str(), adapterDesc.VendorId, adapterDesc.DeviceId,
                              static_cast<uint32>( adapterDesc.DedicatedVideoMemory / constant::memory::kBytesPerMegabyte ) );
-            engine::getSubsystem<CrashHandler>().setContextValue( CrashContextKey::GPU, names );
+            engine::EngineScopeUtil::getSubsystem<CrashHandler>().setContextValue( CrashContextKey::GPU, names );
             SW_LOG_INFO_ID( "D3D12.AdapterSelected", "Direct3D 12 adapter: %#", names );
         }
         markInitPhase( "adapter" );
@@ -2244,7 +2244,7 @@ namespace sw
         // Present 의 300 us 가 어디로 가는지 측정하려고 닫기 · 제출 / DXGI Present / 펜스 신호 · 다음 이미지로 나눠 측정한다.
         {
             SW_PROFILE_SCOPE( "RT.Present.submit" );
-            static const uint32 s_slotSubmitListCount = engine::getSubsystem<FrameProfilerSubsystem>().registerScope( "RT.Present.submit.listCount" );
+            static const uint32 s_slotSubmitListCount = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>().registerScope( "RT.Present.submit.listCount" );
             if ( _frameStreamState._bRecording != SW_FALSE && _pActiveFrameList != nullptr )
             {
                 SW_PROFILE_SCOPE( "RT.Present.submit.close" );
@@ -2300,7 +2300,7 @@ namespace sw
                 if ( _pendingSubmits.empty() == false && _commandQueue != nullptr )
                 {
                     SW_PROFILE_SCOPE( "RT.Present.submit.execute" );
-                    engine::getSubsystem<FrameProfilerSubsystem>().addCount( s_slotSubmitListCount, _pendingSubmits.size() );
+                    engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>().addCount( s_slotSubmitListCount, _pendingSubmits.size() );
                     _commandQueue->ExecuteCommandLists( static_cast<UINT>( _pendingSubmits.size() ),
                                                         _pendingSubmits.data() );
                 }

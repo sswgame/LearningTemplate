@@ -229,7 +229,7 @@ namespace sw
             /** @brief 시퀀스가 도는 씬이 받은 소리 창구입니다. 없으면(전용 서버 — 오디오를 짓지 않는다 · 하네스) nullptr 입니다. */
             static ISoundPlayer* findSoundPlayer( const SequenceSpanContext& context )
             {
-                return context._pManager != nullptr ? findSubsystemFrom<ISoundPlayer>( context._pManager->getSceneEngineSubsystems()._pEngineSubsystems ) : nullptr;
+                return context._pManager != nullptr ? ISubsystemLocator::findSubsystemFrom<ISoundPlayer>( context._pManager->getSceneEngineSubsystems()._pEngineSubsystems ) : nullptr;
             }
 
             static void enterAudio( const SequenceSpanContext& context )
@@ -262,7 +262,7 @@ namespace sw
 
             static void enterSubtitle( const SequenceSpanContext& context )
             {
-                ISubtitleSink* pSubtitles = engine::findSubsystem<ISubtitleSink>();
+                ISubtitleSink* pSubtitles = engine::EngineScopeUtil::findSubsystem<ISubtitleSink>();
                 if ( pSubtitles == nullptr )
                     return;                                                          // 보일 곳이 없는 구성(전용 서버 · 하네스)이다
                 const string text = LocalizedMessage( context._pItem->_text ).str(); // 키째 넘긴다 — 보이는 동안 언어를 바꾸면 그 언어로 풀린다
@@ -277,7 +277,7 @@ namespace sw
             static void exitSubtitle( const SequenceSpanContext& context )
             {
                 // 구간 끝까지 보였으면 읽기 시간으로 이미 내려갔을 수 있다 — 없는 줄 번호는 받는 쪽이 무시한다. 멈춤 · 되감기 · 건너뛰기에서 줄이 남지 않게 한다.
-                ISubtitleSink* pSubtitles = engine::findSubsystem<ISubtitleSink>();
+                ISubtitleSink* pSubtitles = engine::EngineScopeUtil::findSubsystem<ISubtitleSink>();
                 if ( pSubtitles != nullptr && context._pState->_subtitleLineID != 0 )
                     pSubtitles->removeSubtitle( context._pState->_subtitleLineID );
                 context._pState->_subtitleLineID = 0;

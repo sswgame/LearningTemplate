@@ -292,7 +292,7 @@ SW_TEST_CASE( GameFlowTest, TitleEndsTheGameBeforeItRequestsTheScene )
     SaveBlockList                  saveBlockList;
     GameSceneSubsystem        flow( settings, transition, &loading.getLoadingScreen(), saveBlockList );
 
-    EventDispatcherSubsystem& dispatcher = engine::getSubsystem<EventDispatcherSubsystem>();
+    EventDispatcherSubsystem& dispatcher = engine::EngineScopeUtil::getSubsystem<EventDispatcherSubsystem>();
     dispatcher.push( SceneLoadCompletedEvent{} ); // 하던 게임이 남긴 것
     bool               bEndedBeforeRequest = false;
     const Subscription subscription        = sceneManager.onSceneLoadRequested().add( SW_DELEGATE_LAMBDA( SceneLoadRequestedHandler, [&]( const string& scenePath, SceneLoadType type, const TaskFuture<SceneHandle>& future )

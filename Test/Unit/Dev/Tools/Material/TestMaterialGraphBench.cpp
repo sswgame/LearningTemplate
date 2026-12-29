@@ -96,7 +96,7 @@ namespace
             if ( FileUtil::writeFile( domain.makeDiskPath( fileName.view() ), makeChain( nodeCount ).saveToString() ).has_value() == false )
                 return false;
             const string                  graphID    = test::ScopedScratchDomain::makeID( fileName.view() ).str();
-            const AssetPaths&             assetPaths = engine::getSubsystem<AssetPaths>();
+            const AssetPaths&             assetPaths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
             unordered_map<string, string> firstStemOwnerMap;
             uint32                        firstWrittenCount = 0;
             const Stopwatch               firstWatch;

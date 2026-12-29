@@ -353,7 +353,7 @@ SW_TEST_CASE( WeatherStateTest, SceneWriterScalesAndRestoresTheScene )
     WeatherSceneWriter writer;
     writer.open( &catalog );
     SW_EXPECT_TRUE( writer.isOpen() );
-    if ( game::findSubsystem<ISoundPlayer>() != nullptr )
+    if ( GameInstanceSubsystem::findSubsystem<ISoundPlayer>() != nullptr )
         SW_EXPECT_LOG( "AudioEngine.UnknownAudioEvent" ); // 소리를 내려 한다 — 이벤트 라이브러리는 게임이 설 때 싣는다
     writer.apply( manager, weather, 12.0f );
     SW_EXPECT_NEAR( 0.5f, pSun->getIntensity(), 1.0e-6f );

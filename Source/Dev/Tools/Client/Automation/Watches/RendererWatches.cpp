@@ -31,7 +31,7 @@ namespace sw
             template <auto kGetter>
             [[nodiscard]] static bool tryGetPublished( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
+                const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
                 outValue = AutomationWatchUtil::toWatchNumber( ( pSubsystem->getFrameRenderer().*kGetter )() );
@@ -42,7 +42,7 @@ namespace sw
             template <auto kGetter>
             [[nodiscard]] static bool tryGetPacketValue( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
+                const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
                 outValue = AutomationWatchUtil::toWatchNumber( ( pSubsystem->getPacketBuilder().getViewSetup().*kGetter )() );
@@ -52,7 +52,7 @@ namespace sw
             /** @brief 감시 값 `GPU.NanCheckActive` 입니다. */
             [[nodiscard]] static bool tryGetNanCheckActive( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
+                const RenderDebugRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderDebugRegistrySubsystem>();
                 outValue                                            = pRegistry != nullptr && pRegistry->isNanCheckActive() ? 1.0 : 0.0;
                 return true;
             }
@@ -60,7 +60,7 @@ namespace sw
             /** @brief 감시 값 `GPU.NanPixelCount` 입니다. 감시가 꺼져 있으면 값이 없다(0 을 주면 깨끗하다고 읽힌다). */
             [[nodiscard]] static bool tryGetNanPixelCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
+                const RenderDebugRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pRegistry == nullptr || pRegistry->isNanCheckActive() == false )
                     return false;
                 outValue = static_cast<float64>( pRegistry->getNanTexelCount() );
@@ -71,7 +71,7 @@ namespace sw
             template <auto kGetter>
             [[nodiscard]] static bool tryGetPassVisibility( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
+                const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
                 outValue = AutomationWatchUtil::toWatchNumber( ( pSubsystem->getFrameRenderer().getPassVisibility().*kGetter )() );
@@ -82,7 +82,7 @@ namespace sw
             template <typename TRead>
             [[nodiscard]] static bool tryGetCullStats( float64& outValue, TRead read )
             {
-                const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
+                const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
                 FrameRenderer& renderer = pSubsystem->getFrameRenderer();
@@ -125,7 +125,7 @@ namespace sw
             /** @brief 컬링한 시점 수입니다(장면 + 그림자). 세는 값이라 빠진 수처럼 읽을 때 요청하고, 아직 되읽지 않았으면 false 다. */
             [[nodiscard]] static bool tryGetCulledViews( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
+                const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
                 FrameRenderer& renderer = pSubsystem->getFrameRenderer();
@@ -145,7 +145,7 @@ namespace sw
             /** @brief `GPUPassTimeline` 이 프로파일러에 넣은 프레임 GPU 시간입니다. 프로파일러 계측이 꺼져 있으면 타임스탬프를 쓰지 않아 0 이다(`gpu.timings on` 이 켠다). */
             [[nodiscard]] static bool tryGetGPUFrameMilliseconds( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
+                const FrameProfilerSubsystem* const pProfiler = engine::EngineScopeUtil::findSubsystem<FrameProfilerSubsystem>();
                 return pProfiler != nullptr && GPUTimingRow::tryGetFrameMilliseconds( *pProfiler, outValue );
             }
 
@@ -155,7 +155,7 @@ namespace sw
              */
             [[nodiscard]] static const VFXGPUMeshReadback* findMeshReadback()
             {
-                const FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
+                const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return nullptr;
                 const VFXGPUMeshReadback& readback = pSubsystem->getFrameRenderer().getVFXGPUMeshReadback();

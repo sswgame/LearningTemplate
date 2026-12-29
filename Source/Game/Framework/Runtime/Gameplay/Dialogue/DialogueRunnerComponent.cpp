@@ -577,7 +577,7 @@ namespace sw
 
     const string& DialogueRunnerComponent::getRevealedText() const
     {
-        const LocalizationSubsystem* const pLocalization = game::findSubsystem<LocalizationSubsystem>();
+        const LocalizationSubsystem* const pLocalization = GameInstanceSubsystem::findSubsystem<LocalizationSubsystem>();
         const uint32                       textRevision  = pLocalization != nullptr ? pLocalization->getTextRevision() : 0;
         const uint32                       shownCount    = isRevealing() ? static_cast<uint32>( _revealProgress ) : _revealTotal;
         RevealedTextCache&                 cache         = _revealedText;
@@ -663,7 +663,7 @@ namespace sw
 
     bool DialogueRunnerComponent::maskLine( string& inoutText )
     {
-        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
+        ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         if ( pRating == nullptr )
             return false;
         string shown = LocalizedText::resolveNow( inoutText );
@@ -700,7 +700,7 @@ namespace sw
                 _voiceObject = pSpeaker->getHandle();
             return;
         }
-        ISoundPlayer* const pSound = game::findSubsystem<ISoundPlayer>(); // 얼굴 없는 화자(내레이션)는 소리만
+        ISoundPlayer* const pSound = GameInstanceSubsystem::findSubsystem<ISoundPlayer>(); // 얼굴 없는 화자(내레이션)는 소리만
         if ( pSound != nullptr )
             _narrationPlayingID = pSound->play( pNode->_voice.getAssetID(), hashed_string{}, &getOwner() );
     }
@@ -856,7 +856,7 @@ namespace sw
 
     ISubtitleSink* DialogueRunnerComponent::findSubtitleSink() const
     {
-        return _pSubtitleSinkOverride != nullptr ? _pSubtitleSinkOverride : game::findSubsystem<ISubtitleSink>();
+        return _pSubtitleSinkOverride != nullptr ? _pSubtitleSinkOverride : GameInstanceSubsystem::findSubsystem<ISubtitleSink>();
     }
 
     void DialogueRunnerComponent::removePostedSubtitle()

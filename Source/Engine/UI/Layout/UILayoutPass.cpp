@@ -241,7 +241,7 @@ namespace sw
 
     TextDirection UILayoutPass::getCultureDirection( const LocalizationSubsystem* pLocalization )
     {
-        const LocalizationSubsystem* pCulture = pLocalization != nullptr ? pLocalization : engine::findSubsystem<LocalizationSubsystem>();
+        const LocalizationSubsystem* pCulture = pLocalization != nullptr ? pLocalization : engine::EngineScopeUtil::findSubsystem<LocalizationSubsystem>();
         return pCulture != nullptr ? pCulture->getTextDirection() : TextDirection::LeftToRight;
     }
 

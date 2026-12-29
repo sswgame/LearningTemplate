@@ -52,7 +52,7 @@ namespace
     {
     public:
         TicketServer()
-            : _session{ engine::getSubsystem<AssetComposition>() }
+            : _session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() }
             , _authenticator{}
             , _content{}
             , _bRegistered{ SW_FALSE }
@@ -73,7 +73,7 @@ namespace
 
         [[nodiscard]] bool open()
         {
-            _session.getConnectSecurity().setProvider( &game::getSubsystem<INetSecurityProvider>() );
+            _session.getConnectSecurity().setProvider( &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>() );
             ServerConfig config        = test::LoopbackServerConfig::make();
             config._bGameConnectTicket = true;
             NetSessionParams params;

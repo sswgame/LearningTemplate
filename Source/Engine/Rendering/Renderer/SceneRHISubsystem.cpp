@@ -38,16 +38,16 @@ namespace sw
         }
         IRHIDevice* const pDevice = &pRHI->getDevice();
         _renderBinding.linkDevice( pDevice );
-        engine::getSubsystem<SceneSubsystem>().setRenderBinding( &_renderBinding );
+        engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().setRenderBinding( &_renderBinding );
         linkAssetCaches( pDevice );
-        engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().ensurePlaceholderTextures(); // 렌더 스레드의 첫 요청이 디스크를 읽지 않게(TextureCache::ensurePlaceholderTextures)
+        engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>().ensurePlaceholderTextures(); // 렌더 스레드의 첫 요청이 디스크를 읽지 않게(TextureCache::ensurePlaceholderTextures)
         return SubsystemInitResult::Succeeded;
     }
 
     void SceneRHISubsystem::linkAssetCaches( IRHIDevice* pDevice )
     {
         // GPU 자원을 가진 캐시가 쓸 디바이스 — 게임 스레드 요청(텍스처)과 다시 로드(텍스처 · 머티리얼 · 메시)는 디바이스를 인자로 받지 않는다
-        AssetManager& assetManager = engine::getSubsystem<AssetManager>();
+        AssetManager& assetManager = engine::EngineScopeUtil::getSubsystem<AssetManager>();
         // 장치가 바뀌면 캐시가 놓인 채 남은 항목을 비운다. 머티리얼이 먼저다 — 지운 머티리얼이 놓은 텍스처까지 텍스처 캐시가 옛 장치에서 내린다.
         assetManager.getAssetCache<MaterialCache>().linkDevice( pDevice );
         assetManager.getAssetCache<MeshCache>().linkDevice( pDevice );
@@ -56,7 +56,7 @@ namespace sw
 
     void SceneRHISubsystem::shutdownSubsystem()
     {
-        engine::getSubsystem<SceneSubsystem>().setRenderBinding( nullptr );
+        engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().setRenderBinding( nullptr );
         _renderBinding.linkDevice( nullptr );
         linkAssetCaches( nullptr );
     }
@@ -84,7 +84,7 @@ namespace sw
             if ( bNeedsDefaultMaterial )
                 pMeshComp->setMaterial( pDefaultMaterial );
         } );
-        engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().initializePending( _pDevice );
+        engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().initializePending( _pDevice );
         pObjectManager->flushSceneTransforms();
     }
 

@@ -134,7 +134,7 @@ namespace sw
         const bool bInputBound = isTimeRunning() && _binding._pInput != nullptr;
         if ( bInputBound == false || gameMode.isAcceptingInput() == false )
             return;
-        InputSubsystem* const pInput   = game::findSubsystem<InputSubsystem>();
+        InputSubsystem* const pInput   = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         ControlSystem* const  pControl = ControlSystem::find( manager );
         const uint32          users    = _binding._inputUser == GameModeInputUser::Primary ? 1u : InputSubsystem::kMaxLocalUsers;
         if ( pControl != nullptr && pControl->isPlayingBack() )
@@ -152,7 +152,7 @@ namespace sw
         if ( pInput == nullptr )
             return;
         // 일시정지 메뉴 같은 UI 가 먹은 입력은 보이지 않는다(`GameInputView`).
-        const IInputCaptureQuery* const pCapture = game::findSubsystem<IInputCaptureQuery>();
+        const IInputCaptureQuery* const pCapture = GameInstanceSubsystem::findSubsystem<IInputCaptureQuery>();
         for ( uint32 user = 0; user < MathUtil::min( users, pInput->getLocalUserCount() ); ++user )
         {
             const InputMap* const pUserMap = _binding._inputUser == GameModeInputUser::Primary ? &pInput->getInputMap() : pInput->findUserMap( user );

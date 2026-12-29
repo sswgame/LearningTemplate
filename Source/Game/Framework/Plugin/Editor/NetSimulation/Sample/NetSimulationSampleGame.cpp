@@ -472,7 +472,7 @@ namespace sw
 
     float2 NetSimulationSampleGame::readKeyboardMove( const NetSimulationWorld& world )
     {
-        InputSubsystem* pInput = world.hasInputFocus() ? game::findSubsystem<InputSubsystem>() : nullptr;
+        InputSubsystem* pInput = world.hasInputFocus() ? GameInstanceSubsystem::findSubsystem<InputSubsystem>() : nullptr;
         if ( pInput == nullptr )
             return float2{ 0.0f, 0.0f };
         // 장치를 직접 묻지 않고 입력 맵 액션으로 읽는다 — 처음 읽을 때 WASD · 화살표를 한 액션에 묶는다(이미 있으면 그대로).

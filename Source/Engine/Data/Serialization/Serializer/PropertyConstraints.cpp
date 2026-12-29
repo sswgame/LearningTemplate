@@ -197,7 +197,7 @@ namespace sw
             /** @brief 읽기 검사(`REFLECT( ReadValidate )`)가 오류를 적지 않으면 true 입니다. */
             static bool isReadValid( const TypeInfo& typeInfo, const ObjectAddress instance )
             {
-                return ReflectionValidation::validateRead( typeInfo, instance.get(), engine::getSubsystem<TypeRegistry>() ).hasError() == false;
+                return ReflectionValidation::validateRead( typeInfo, instance.get(), engine::EngineScopeUtil::getSubsystem<TypeRegistry>() ).hasError() == false;
             }
         };
     } // namespace
@@ -254,7 +254,7 @@ namespace sw
     {
         if ( isRequiredEnumTable( prop ) == false )
             return;
-        const EnumInfo* const pEnum = engine::getSubsystem<TypeRegistry>().findEnum( prop._container._keyTypeName );
+        const EnumInfo* const pEnum = engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findEnum( prop._container._keyTypeName );
         if ( pEnum == nullptr )
             return; // 열거형을 모르면 키를 읽지도 못한다 — 읽기가 orphan 으로 알렸다
         for ( const EnumeratorInfo& enumerator : pEnum->_enumerators )
@@ -271,7 +271,7 @@ namespace sw
     {
         // 인턴되지 않은 이름은 등록된 형식이 아니다 — 원문 글로 새 이름을 만들지 않는다.
         const hashed_string type = typeName.empty() ? hashed_string{} : hashed_string::findInterned( typeName );
-        return type.empty() ? nullptr : engine::getSubsystem<TypeRegistry>().findType( type );
+        return type.empty() ? nullptr : engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findType( type );
     }
 
     void PropertyConstraints::collectRangeErrors( const TypeInfo& typeInfo, const ObjectAddress instance, const string& prefix, vector<string>& outErrors,

@@ -40,7 +40,7 @@ namespace sw::editor
         , _pReplay{ make_unique<ReplayRawInputTrack>() }
         , _replayPlayback{}
         , _conflicts{}
-        , _replayFilePath{ editor::getSubsystem<EditorToolDefaults>()._inputReplayFile } // 처음 가리키는 파일 — 원본은 EditorToolDefaults.json
+        , _replayFilePath{ editor::EditorSubsystem::getSubsystem<EditorToolDefaults>()._inputReplayFile } // 처음 가리키는 파일 — 원본은 EditorToolDefaults.json
         , _selectedAction{ "" }
         , _newBindingLayer{}
         , _plot{}
@@ -149,7 +149,7 @@ namespace sw::editor
 
     string InputMapViewModel::getDefaultDocument()
     {
-        return getSubsystem<const EngineDefaultAssets>()._debugKeyInputMap.get(); // 경로의 원본은 *.defaultassets.xml
+        return EditorSubsystem::getSubsystem<const EngineDefaultAssets>()._debugKeyInputMap.get(); // 경로의 원본은 *.defaultassets.xml
     }
 
     ToolAssetLoadResult InputMapViewModel::readDocument( string_view path, unique_ptr<InputMap>& outStaged, string& /*outStatus*/ ) const
@@ -187,7 +187,7 @@ namespace sw::editor
         {
             for ( const AssetID& asset : assets )
             {
-                const optional<DiskPath> filePath = editor::getSubsystem<AssetPaths>().toDiskPath( asset.view() );
+                const optional<DiskPath> filePath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( asset.view() );
                 if ( filePath.has_value() )
                     writer.acceptRead( AssetReadBaseline{ *filePath } );
             }
@@ -208,7 +208,7 @@ namespace sw::editor
         }
         else
         {
-            const optional<DiskPath> inputMapFile = path.empty() ? optional<DiskPath>{} : editor::getSubsystem<AssetPaths>().toDiskPath( pathText );
+            const optional<DiskPath> inputMapFile = path.empty() ? optional<DiskPath>{} : editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( pathText );
             if ( inputMapFile.has_value() )
             {
                 saved = writer.save( *inputMapFile, [this]( const AbsolutePath& writable )
@@ -250,7 +250,7 @@ namespace sw::editor
             const bool bSameAsDisk = bHasDisk && onDisk.writeSourceText( sourceIndex, diskText ) && editedText == diskText;
             if ( bSameAsDisk )
                 continue;
-            const optional<DiskPath> filePath = editor::getSubsystem<AssetPaths>().toDiskPath( _pInputMap->getSourceAssetPath( sourceIndex ) );
+            const optional<DiskPath> filePath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( _pInputMap->getSourceAssetPath( sourceIndex ) );
             if ( filePath.has_value() == false )
                 return AssetWriteResult::Failed;
             sourceIndices.push_back( sourceIndex );
@@ -727,7 +727,7 @@ namespace sw::editor
 
     void InputMapViewModel::saveReplay() const
     {
-        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( _replayFilePath.get() );
+        const optional<DiskPath> diskPath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( _replayFilePath.get() );
         AssetWriter              writer{ AssetWriteBaseline::None };
         const AssetWriteResult   written = diskPath.has_value() ? writer.saveAsset( *diskPath, *_pReplay ) : AssetWriteResult::Failed;
         if ( written == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
@@ -738,7 +738,7 @@ namespace sw::editor
     {
         _replayPlayback.reset();
         _pReplay->stopRecording(); // 녹화 중이면 읽은 프레임 뒤에 이어 적는다
-        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().findLooseFile( _replayFilePath.get() );
+        const optional<DiskPath> diskPath = editor::EditorSubsystem::getSubsystem<AssetPaths>().findLooseFile( _replayFilePath.get() );
         if ( diskPath.has_value() == false )
             SW_LOG_ERROR_ID( "InputMapViewModel.CouldNotLoadInput", "Could not load input replay '%#': no such file on disk", _replayFilePath.c_str() );
         else if ( _pReplay->loadFromFile( *diskPath ) == false )
@@ -747,7 +747,7 @@ namespace sw::editor
 
     InputSubsystem& InputMapViewModel::getInputSubsystem()
     {
-        return editor::getSubsystem<InputSubsystem>();
+        return editor::EditorSubsystem::getSubsystem<InputSubsystem>();
     }
 
     float32 InputMapViewModel::getEffectiveTriggerTime( const ActionBinding& binding )
@@ -820,7 +820,7 @@ namespace sw::editor
 
     ViewportInputOverlayConfig& InputMapViewModel::editViewportOverlay()
     {
-        return editor::getSubsystem<ViewportInputOverlaySubsystem>()._config;
+        return editor::EditorSubsystem::getSubsystem<ViewportInputOverlaySubsystem>()._config;
     }
 
     namespace

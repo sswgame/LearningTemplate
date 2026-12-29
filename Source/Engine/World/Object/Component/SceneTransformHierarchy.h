@@ -31,7 +31,7 @@ namespace sw
      * @details 언리얼의 `UpdateComponentToWorld` 계층, 유니티의 `TransformHierarchy` 에 해당한다. 값 자체는 전역
      *          `SceneTransformStorageSubsystem` 의 슬롯에 있고, 이 타입은 한 씬에서 "무엇을 언제 다시 합성하나"를 맡는다. 매니저의 tick 은
      *          `beginTickWrites`, `applyTickWrites`, `flush` 를 차례로 부를 뿐 그 안의 알고리즘을 모른다. **"상태를 가진 시스템 타입
-     *          하나, `engine::parallelFor`, 매니저 tick 의 단계 한 줄"** 이 병렬 시스템 하나의 구조이고, 이 타입이 그 첫 예다.
+     *          하나, `EngineThreadAccess::parallelFor`, 매니저 tick 의 단계 한 줄"** 이 병렬 시스템 하나의 구조이고, 이 타입이 그 첫 예다.
      *
      *          틱 중 쓰기는 두 경로가 있다. 자기 오브젝트를 틱하는 스레드의 세터는 슬롯의 대기 위치에 바로 쓰고 슬롯 번호만 스레드 목록에
      *          올린다(`findPendingSlotList`). 다른 오브젝트의 컴포넌트에 쓰는 것은 두 스레드가 한 슬롯에 쓸 수 있으므로 쓰기 큐로 보낸다
@@ -206,7 +206,7 @@ namespace sw
             vector<QueuedTeleport>      _teleports;    ///< 틱 중에 순간이동한 컴포넌트
         };
 
-        /** @brief 스레드 슬롯 수(`engine::getParallelScratchSlotCount()`)만큼 스크래치를 잡고 워커가 볼 포인터 · 개수를 맞춥니다(게임 스레드, 병렬 구간 밖). */
+        /** @brief 스레드 슬롯 수(`EngineThreadAccess::getParallelScratchSlotCount()`)만큼 스크래치를 잡고 워커가 볼 포인터 · 개수를 맞춥니다(게임 스레드, 병렬 구간 밖). */
         void prepareThreadScratch();
 
         /** @brief 루트의 대기 플래그를 잡아 본 목록에 올립니다. 이미 잡혀 있으면 false 를 반환합니다. */
@@ -255,7 +255,7 @@ namespace sw
     private:
         /** @brief 이번 플러시가 순회할 루트입니다. 더러워진 노드가 자기 루트를 한 번씩 올립니다. */
         vector<SceneComponent*> _dirtyRoots;
-        /** @brief 스레드 슬롯마다의 스크래치입니다. `engine::getParallelScratchSlotCount()` 크기입니다(`prepareThreadScratch`). */
+        /** @brief 스레드 슬롯마다의 스크래치입니다. `EngineThreadAccess::getParallelScratchSlotCount()` 크기입니다(`prepareThreadScratch`). */
         vector<ThreadScratch> _threadScratchList;
         /// @brief 워커가 자기 스크래치를 찾는 포인터와 개수입니다. 바깥 컨테이너를 워커가 인덱싱하면 레이스 탐지기가 쓰기로 계산합니다. `prepareThreadScratch` 가 맞춥니다.
         ThreadScratch* _pThreadScratch;
@@ -270,7 +270,7 @@ namespace sw
         vector<uint32> _writeGroupStarts;
         /** @brief 배치를 대상 버킷으로 나눈 건 번호입니다. 버킷마다 배열 순서를 유지합니다. 프레임마다 비우고 다시 채우며 할당은 재사용합니다. */
         vector<vector<uint32>> _batchBuckets;
-        /** @brief 스레드 슬롯마다 하나씩 재사용하는 DFS 스택입니다. `engine::getParallelScratchSlotCount()` 크기입니다. */
+        /** @brief 스레드 슬롯마다 하나씩 재사용하는 DFS 스택입니다. `EngineThreadAccess::getParallelScratchSlotCount()` 크기입니다. */
         vector<FlushStack> _scratchStacks;
         /**
          * @brief 트랜스폼이 바뀔 때마다 오르는 세대입니다. 바깥에서 "무엇이 바뀌었나"를 싸게 확인하는 변경 카운터입니다.

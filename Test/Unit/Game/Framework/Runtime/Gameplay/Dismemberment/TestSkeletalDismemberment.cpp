@@ -424,7 +424,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, ThreatLegBreakSeversUnlessGoreIsOff )
     pShown->getComponent<InfectedComponent>()->damage( manager, 0.0f, 10.0f );
     SW_EXPECT_EQUAL( 1u, pShown->getComponent<SkeletalDismembermentComponent>()->getSeveredCount() );
 
-    GlobalVariableManager* pVariables = game::findSubsystem<GlobalVariableManager>();
+    GlobalVariableManager* pVariables = GameInstanceSubsystem::findSubsystem<GlobalVariableManager>();
     SW_REQUIRE_NOT_NULL( pVariables );
     GlobalVariableInfo* pGore = pVariables->findVariable( "gv_gore" );
     SW_REQUIRE_NOT_NULL( pGore );

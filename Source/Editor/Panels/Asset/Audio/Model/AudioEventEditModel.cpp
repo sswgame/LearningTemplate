@@ -119,7 +119,7 @@ namespace sw::editor
     {
         // 검사를 통과하지 못하면 쓰지 않고 오류를 남긴다(고친 사본은 그대로 남아 계속 고칠 수 있다).
         // 고치지 않았어도 쓴다 — 언제 저장할지는 문서 패널이 정한다(Ctrl+S 는 dirty 일 때만, 저장 왕복 시나리오는 고치지 않고 저장해 정규 꼴을 만든다).
-        const optional<DiskPath> libraryFile = getSubsystem<AssetPaths>().toDiskPath( _libraryName.view() );
+        const optional<DiskPath> libraryFile = EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( _libraryName.view() );
         return libraryFile.has_value() && writer.save( *libraryFile, [this]( const AbsolutePath& writable )
         { return _library.saveToAsset( writable ); } ) == AssetWriteResult::Written;
     }
@@ -256,12 +256,12 @@ namespace sw::editor
 
     AudioSubsystem* AudioEventEditModel::findAudioSubsystem()
     {
-        return editor::findSubsystem<AudioSubsystem>();
+        return editor::EditorSubsystem::findSubsystem<AudioSubsystem>();
     }
 
     AudioSubsystem& AudioEventEditModel::getAudioSubsystem()
     {
-        return editor::getSubsystem<AudioSubsystem>();
+        return editor::EditorSubsystem::getSubsystem<AudioSubsystem>();
     }
 
     bool AudioEventEditModel::tryGetStats( AudioEngineStats& outStats )

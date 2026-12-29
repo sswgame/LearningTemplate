@@ -102,7 +102,7 @@ namespace
         const string           _previousFallback;
 
         ScopedGameLocalization()
-            : _localization{ engine::getSubsystem<LocalizationSubsystem>() }
+            : _localization{ engine::EngineScopeUtil::getSubsystem<LocalizationSubsystem>() }
             , _previousLanguage{ _localization.getCurrentLanguage() }
             , _previousFallback{ _localization.getFallbackLanguage() }
         {

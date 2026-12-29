@@ -60,7 +60,7 @@ namespace sw::editor
         {
             [[nodiscard]] static bool tryGetExplorerLaunchCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                EditorAssetSubsystem* const pAssets = editor::findSubsystem<EditorAssetSubsystem>();
+                EditorAssetSubsystem* const pAssets = editor::EditorSubsystem::findSubsystem<EditorAssetSubsystem>();
                 if ( pAssets == nullptr )
                     return false;
                 outValue = static_cast<float64>( pAssets->getExplorerRecord()._launchCount );
@@ -69,7 +69,7 @@ namespace sw::editor
 
             [[nodiscard]] static bool tryGetExplorerCommandWellFormed( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                EditorAssetSubsystem* const pAssets = editor::findSubsystem<EditorAssetSubsystem>();
+                EditorAssetSubsystem* const pAssets = editor::EditorSubsystem::findSubsystem<EditorAssetSubsystem>();
                 if ( pAssets == nullptr )
                     return false;
                 const string_view command{ pAssets->getExplorerRecord()._lastCommand };
@@ -90,7 +90,7 @@ namespace sw::editor
             {
                 bool                        bDryRun       = false;
                 const bool                  bReadArgument = StringUtil::tryParseBool( arguments[0], bDryRun );
-                EditorAssetSubsystem* const pAssets       = editor::findSubsystem<EditorAssetSubsystem>();
+                EditorAssetSubsystem* const pAssets       = editor::EditorSubsystem::findSubsystem<EditorAssetSubsystem>();
                 if ( bReadArgument == false || pAssets == nullptr )
                     return DevCommandFailure::invalidArguments();
                 pAssets->getExplorerRecord()._bDryRun = bDryRun;
@@ -103,7 +103,7 @@ namespace sw::editor
              */
             static void notifyDeleteFailed( const AbsolutePath& path, const utf8* pReason )
             {
-                EditorNotificationSubsystem* const pNotifications = editor::findSubsystem<EditorNotificationSubsystem>();
+                EditorNotificationSubsystem* const pNotifications = editor::EditorSubsystem::findSubsystem<EditorNotificationSubsystem>();
                 if ( pNotifications == nullptr )
                     return;
                 fixed_string<constant::buffer::kMax1024> message;
@@ -113,7 +113,7 @@ namespace sw::editor
 
             static DevCommandResult runNotifyReveal( const vector<string>& arguments )
             {
-                EditorNotificationSubsystem* const pNotifications = editor::findSubsystem<EditorNotificationSubsystem>();
+                EditorNotificationSubsystem* const pNotifications = editor::EditorSubsystem::findSubsystem<EditorNotificationSubsystem>();
                 if ( pNotifications == nullptr )
                     return DevCommandFailure::invalidArguments();
                 EditorNotificationDesc desc{ "Reveal", arguments[0], NotificationType::Success };
@@ -198,10 +198,10 @@ namespace sw::editor
                 {
                     if ( AssetRedirect::isTable( referrerID ) )
                         continue; // 리다이렉트 표의 옛 경로 줄은 고칠 참조가 아니다
-                    const AssetPaths&        assetPaths   = editor::getSubsystem<AssetPaths>();
+                    const AssetPaths&        assetPaths   = editor::EditorSubsystem::getSubsystem<AssetPaths>();
                     const optional<DiskPath> referrerFile = assetPaths.findLooseFile( referrerID ); // 해석 하나(붙인 도메인 · 대소문자 규칙)
                     // 임포트 산출물의 글(임포터가 쓴 머티리얼 · 프리팹)은 임포터가 원본에서 다시 쓴다 — 손으로 고치면 다음 임포트가 덮는다(언리얼 재임포트와 같다)
-                    if ( referrerFile.has_value() && getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().isImportOutput( assetPaths.getRootFolderPath(), *referrerFile, referrerID ) )
+                    if ( referrerFile.has_value() && ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportOutput( assetPaths.getRootFolderPath(), *referrerFile, referrerID ) )
                         continue;
                     PreparedRewrite rewrite{};
                     if ( referrerFile.has_value() == false || rewrite.readOriginal( *referrerFile ) == false )
@@ -414,7 +414,7 @@ namespace sw::editor
             /** @brief 막 생긴 파일(새로 만들기 · 복제 · 가져오기)에 새 GUID 를 줍니다. 콘텐츠 트리 밖이면 정체성이 없다(할 일 없음). */
             [[nodiscard]] static bool assignNewIdentity( const AbsolutePath& absPath )
             {
-                const string       assetID = editor::getSubsystem<AssetPaths>().toAssetID( absPath );
+                const string       assetID = editor::EditorSubsystem::getSubsystem<AssetPaths>().toAssetID( absPath );
                 AssetIdentityRules rules;
                 if ( assetID.empty() )
                     return true;
@@ -458,7 +458,7 @@ namespace sw::editor
              */
             [[nodiscard]] static bool isImportBusy()
             {
-                const AssetHotReloadSubsystem* const pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+                const AssetHotReloadSubsystem* const pHotReload = editor::EditorSubsystem::findSubsystem<AssetHotReloadSubsystem>();
                 return pHotReload != nullptr && pHotReload->isImportBusy();
             }
 
@@ -479,7 +479,7 @@ namespace sw::editor
              */
             [[nodiscard]] static bool rejectOpenDocumentDelete( const AbsolutePath& absolutePath )
             {
-                const string deletedID = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath );
+                const string deletedID = editor::EditorSubsystem::getSubsystem<AssetPaths>().toAssetID( absolutePath );
                 if ( deletedID.empty() )
                     return false; // 콘텐츠 트리 밖 파일은 문서로 열 수 없다
                 vector<EditorOpenDocument> openList;
@@ -488,7 +488,7 @@ namespace sw::editor
                 if ( openDocument.has_value() == false )
                     return false;
                 SW_LOG_WARNING_ID( "EditorAssetFileCommands.DeleteRefusedOpenDocument", "Not deleted - '%#' is open in an editor, close it first", *openDocument );
-                EditorNotificationSubsystem* const pNotifications = editor::findSubsystem<EditorNotificationSubsystem>();
+                EditorNotificationSubsystem* const pNotifications = editor::EditorSubsystem::findSubsystem<EditorNotificationSubsystem>();
                 if ( pNotifications != nullptr )
                 {
                     pNotifications->push( { SW_LOCKEY( "EdCommon", "DeleteRefusedTitle" ),
@@ -529,12 +529,12 @@ namespace sw::editor
 
     optional<AbsolutePath> EditorAssetFileCommands::findOperationPath( string_view assetID )
     {
-        return editor::getSubsystem<AssetPaths>().findLooseFile( assetID ).transform( &EditorAssetWriteKey::toWritablePath );
+        return editor::EditorSubsystem::getSubsystem<AssetPaths>().findLooseFile( assetID ).transform( &EditorAssetWriteKey::toWritablePath );
     }
 
     optional<AbsolutePath> EditorAssetFileCommands::makeOperationPath( string_view assetID )
     {
-        return editor::getSubsystem<AssetPaths>().toDiskPath( assetID ).transform( &EditorAssetWriteKey::toWritablePath );
+        return editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( assetID ).transform( &EditorAssetWriteKey::toWritablePath );
     }
 
     AbsolutePath EditorAssetFileCommands::makeUniquePath( const AbsolutePath& folderAbs, string_view stem, string_view suffix )
@@ -591,7 +591,7 @@ namespace sw::editor
         }
         else
         {
-            const EngineDefaultAssets* pAssets = editor::findSubsystem<const EngineDefaultAssets>();
+            const EngineDefaultAssets* pAssets = editor::EditorSubsystem::findSubsystem<const EngineDefaultAssets>();
             if ( pAssets == nullptr )
             {
                 SW_LOG_ERROR_ID( "EditorAssetFileCommands.EngineDefaultAssetsNot", "Engine default assets are not loaded - the new asset template has no source" );
@@ -618,7 +618,7 @@ namespace sw::editor
         const AssetWriteResult written = AssetWriter{ AssetWriteBaseline::None }.writeText( outAssetAbs, text );
         if ( EditorAssetFileCommandsInternal::finishNewAsset( outAssetAbs, written == AssetWriteResult::Written ) == false )
             return false;
-        SW_LOG_INFO_ID( "Asset.Created", "Created '%#'", editor::getSubsystem<AssetPaths>().toAssetID( outAssetAbs ) );
+        SW_LOG_INFO_ID( "Asset.Created", "Created '%#'", editor::EditorSubsystem::getSubsystem<AssetPaths>().toAssetID( outAssetAbs ) );
         return true;
     }
 
@@ -662,7 +662,7 @@ namespace sw::editor
             outPlan._failure = "an asset import is running - try again when it finishes";
             return false;
         }
-        const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
+        const AssetPaths& assetPaths = editor::EditorSubsystem::getSubsystem<AssetPaths>();
         // 옮기기마다 계획한 id 목록을 훑지 않는다(폴더를 옮기면 옮기는 에셋 수의 제곱). 계획 목록의 순서는 그대로다.
         unordered_set<string>   oldIDSet;
         unordered_set<string>   newIDSet;
@@ -746,13 +746,13 @@ namespace sw::editor
 
     void EditorAssetFileCommands::collectOpenDocuments( vector<EditorOpenDocument>& outList )
     {
-        const IEditorPanelSubsystem* const pPanelSubsystem = editor::findSubsystem<IEditorPanelSubsystem>(); // 셸 없는 테스트 호스트에는 패널이 없다
+        const IEditorPanelSubsystem* const pPanelSubsystem = editor::EditorSubsystem::findSubsystem<IEditorPanelSubsystem>(); // 셸 없는 테스트 호스트에는 패널이 없다
         if ( pPanelSubsystem != nullptr )
             pPanelSubsystem->collectOpenDocuments( outList );
         const Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
         if ( pScene == nullptr || pScene->getSourcePath().empty() )
             return;
-        const EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+        const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
         outList.push_back( EditorOpenDocument{ pScene->getSourcePath(), pWorkspace != nullptr && pWorkspace->isSceneUnsaved(), {} } ); // 씬의 새 참조는 옮긴 뒤 메모리에서 바꿔 끼운다(`remapSceneAssetPaths`)
     }
 
@@ -852,10 +852,10 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "EditorAssetFileCommands.MoveRolledBack", "Move rolled back - %#. Nothing changed on disk", outPlan._failure );
             else
                 SW_LOG_ERROR_ID( "EditorAssetFileCommands.MoveIncomplete", "Move failed (%#) and some files could not be put back - see EditorFileTransaction.RollbackIncomplete", outPlan._failure );
-            EditorNotificationSubsystem* const pNotifications = editor::findSubsystem<EditorNotificationSubsystem>();
+            EditorNotificationSubsystem* const pNotifications = editor::EditorSubsystem::findSubsystem<EditorNotificationSubsystem>();
             if ( pNotifications != nullptr )
                 pNotifications->push( { "Move failed", outPlan._failure, finished == Finish::RolledBack ? NotificationType::Warning : NotificationType::Error } );
-            inoutIndex.applyChanges( editor::getSubsystem<AssetPaths>().getRootFolderPath(), EditorAssetFileCommandsInternal::collectMovedIDs( outPlan ) );
+            inoutIndex.applyChanges( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath(), EditorAssetFileCommandsInternal::collectMovedIDs( outPlan ) );
             return false;
         }
 
@@ -866,14 +866,14 @@ namespace sw::editor
             if ( rewrite._bConfig == false ) // 설정 파일은 에셋 색인의 줄이 아니다(설정 감시가 다시 읽는다)
                 changedList.push_back( rewrite._referrerID );
         }
-        inoutIndex.applyChanges( editor::getSubsystem<AssetPaths>().getRootFolderPath(), changedList );
+        inoutIndex.applyChanges( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath(), changedList );
         // 실행 중 GUID 색인도 새 자리를 안다 — 살아 있는 참조(`AssetRef<T>`)를 새 경로로 다시 넣을 때 GUID 를 잃지 않는다(`.meta` 는 색인의 줄이 아니라 false 다).
         for ( const EditorAssetMove& move : outPlan._moves )
         {
             (void)AssetIndex::move( move._oldID, move._newID );
         }
         outPlan._fixedFileCount                    = static_cast<uint32>( referrerRewriteCount );
-        EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
         if ( pWorkspace != nullptr )
         {
             // 열린 문서 · 씬 · 포커스 · 선택이 새 id 를 따르고, 깨끗한 참조 문서는 고친 글을 다시 읽는다. `.meta`(`referrerRewriteCount` 뒤)는 문서가 아니다.
@@ -954,7 +954,7 @@ namespace sw::editor
                 paths.push_back( metaPath );
             if ( FileUtil::moveToRecycleBin( paths ).has_value() )
             {
-                SW_LOG_INFO_ID( "Asset.Recycled", "Moved '%#' to the recycle bin", editor::getSubsystem<AssetPaths>().toAssetID( absolutePath ) );
+                SW_LOG_INFO_ID( "Asset.Recycled", "Moved '%#' to the recycle bin", editor::EditorSubsystem::getSubsystem<AssetPaths>().toAssetID( absolutePath ) );
                 return true;
             }
             SW_LOG_ERROR_ID( "EditorAssetFileCommands.CouldNotMoveRecycle", "Could not move '%#' to the recycle bin - it is kept", absolutePath.str() );
@@ -977,7 +977,7 @@ namespace sw::editor
 
     bool EditorAssetFileCommands::replaceAssetContent( const AbsolutePath& targetAbs, const AbsolutePath& newContentAbs )
     {
-        const string       assetID = editor::getSubsystem<AssetPaths>().toAssetID( targetAbs );
+        const string       assetID = editor::EditorSubsystem::getSubsystem<AssetPaths>().toAssetID( targetAbs );
         AssetIdentityRules rules;
         if ( assetID.empty() )
         {
@@ -1078,7 +1078,7 @@ namespace sw::editor
         if ( command.empty() )
             return false;
 
-        EditorExplorerRecord& record = editor::getSubsystem<EditorAssetSubsystem>().getExplorerRecord();
+        EditorExplorerRecord& record = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getExplorerRecord();
         ++record._launchCount;
         record._lastCommand = command;
         if ( record._bDryRun )

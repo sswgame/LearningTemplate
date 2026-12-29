@@ -105,12 +105,12 @@ SW_TEST_CASE( MaterialLateColorSpaceTest, LateDeclarationRetagsParentAndInstance
 {
     using Util = MaterialLateColorSpaceTestUtil;
     // 머티리얼 요청이 엔진 자리 텍스처를 올린다. 서버 단위 실행은 임포트 단계(`Import.assets`) 없이 돌아 그 .dds 산출물이 없다.
-    const EngineDefaultAssets& defaults = engine::getSubsystem<EngineDefaultAssets>();
+    const EngineDefaultAssets& defaults = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
     if ( AssetIO::hasAsset( AssetID{ defaults._loadingTexture.get() } ) == false || AssetIO::hasAsset( AssetID{ defaults._missingTexture.get() } ) == false )
         SW_TEST_SKIP( "engine stand-in textures are not imported in this configuration (server unit runs without Import.assets)" );
     test::FakeBindlessFactory device;
-    TextureCache&             textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
-    MaterialCache* const      pCache   = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
+    TextureCache&             textures = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+    MaterialCache* const      pCache   = AssetManager::findAssetCache<MaterialCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
     SW_REQUIRE_NOT_NULL( pCache );
     const Util::ScopedCacheDevice bound{ textures, device }; // 아래 핸들 · 머티리얼보다 먼저 만들어 나중에 정리한다
 

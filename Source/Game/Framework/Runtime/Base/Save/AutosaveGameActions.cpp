@@ -36,7 +36,7 @@ namespace sw
         {
             if ( GameplayAuthorityInfo::findServerWorld( context ) == nullptr )
                 return ActionResult::Failed;
-            AutosaveController* const pAutosave = game::findSubsystem<AutosaveController>();
+            AutosaveController* const pAutosave = GameInstanceSubsystem::findSubsystem<AutosaveController>();
             if ( pAutosave == nullptr )
                 return ActionResult::Failed;
             if ( params._trigger == AutosaveTrigger::Checkpoint )

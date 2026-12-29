@@ -81,7 +81,7 @@ SW_TEST_CASE( PropertyUnitsTest, UnitsMatchHowValuesAreStored )
     SW_REQUIRE_NOT_NULL( sw::HealthBarComponent::StaticType() );
 
     sw::vector<const sw::TypeInfo*> types;
-    sw::game::getSubsystem<sw::TypeRegistry>().forEachType( [&types]( const sw::TypeInfo& typeInfo )
+    sw::GameInstanceSubsystem::getSubsystem<sw::TypeRegistry>().forEachType( [&types]( const sw::TypeInfo& typeInfo )
     { types.push_back( &typeInfo ); } );
     SW_REQUIRE_TRUE( types.size() > 50 );
 

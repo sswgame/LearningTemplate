@@ -154,7 +154,7 @@ namespace sw
     SubsystemInitResult LoadingScreenSubsystem::initializeSubsystem()
     {
         // 게임 인스턴스가 초기화 앞에 gamesettings 를 게임 범위에 건다. 없으면(테스트 범위) 문서 기본값을 둔다.
-        if ( const GameSettings* pSettings = game::findSubsystem<GameSettings>() )
+        if ( const GameSettings* pSettings = GameInstanceSubsystem::findSubsystem<GameSettings>() )
         {
             LoadingScreenSettings settings = _settings;
             settings._documentPath         = pSettings->_loadingScreen; // 칸이 없으면 로딩 화면 없음(`_documentPath.isSet()`)
@@ -164,10 +164,10 @@ namespace sw
                 return SubsystemInitResult::Failed;
             setSettings( settings );
         }
-        UISubsystem* pUISystem = game::findSubsystem<UISubsystem>();
+        UISubsystem* pUISystem = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         linkUISystem( pUISystem != nullptr && pUISystem->isInitialized() ? pUISystem : nullptr );
         // 버스가 없는 범위(도구 · 테스트)는 받을 이벤트도 없다.
-        EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
+        EventDispatcherSubsystem* const pDispatcher = GameInstanceSubsystem::findSubsystem<EventDispatcherSubsystem>();
         if ( pDispatcher == nullptr )
             return SubsystemInitResult::Succeeded;
         _sceneLoadSubscription  = pDispatcher->subscribe<SceneLoadCompletedEvent, &LoadingScreenSubsystem::onSceneLoadCompleted>( GameEventUtil::getChannel(), this );
@@ -187,7 +187,7 @@ namespace sw
     void LoadingScreenSubsystem::onSceneLoadCompleted( const SceneLoadCompletedEvent& event )
     {
         _loadFailureDialog.reset();
-        const SceneSubsystem* const pSceneManager    = game::findSubsystem<SceneSubsystem>();
+        const SceneSubsystem* const pSceneManager    = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
         const bool                  bSuperseded      = pSceneManager != nullptr && pSceneManager->isTransitioning(); // 뒤 요청에 밀렸다 — 그 로드의 끝이 온다
         const bool                  bNothingToReport = event._bSuccess || bSuperseded;
         if ( bNothingToReport || isUIReady() == false )
@@ -197,7 +197,7 @@ namespace sw
         _loadFailureDialog                        = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISubsystem, SW_LOCKEYREF( "SceneLoad", "FailedTitle" ), SW_LOCKEYREF( "SceneLoad", "FailedMessage" ),
                                                                                                      SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pLevelName]( ConfirmDialogResult result )
         {
-            SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();
+            SceneSubsystem* const pScenes = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
             const bool            bRetry  = result == ConfirmDialogResult::Accepted && pScenes != nullptr;
             if ( bRetry && pScenes->loadSceneAsync( *pLevelName, SceneLoadType::Travel ).isValid() == false )
                 SW_LOG_ERROR_ID( "LoadingScreen.RetryNotRequested", "The scene '%#' could not be requested again", pLevelName->c_str() );
@@ -218,7 +218,7 @@ namespace sw
         _saveFailureDialog                   = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISubsystem, SW_LOCKEYREF( "SaveGame", "SaveFailedTitle" ), SW_LOCKEYREF( "SaveGame", "SaveFailedMessage" ),
                                                                                                 SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pSlot]( ConfirmDialogResult result )
         {
-            SaveGameSubsystem* const pSlots = game::findSubsystem<SaveGameSubsystem>();
+            SaveGameSubsystem* const pSlots = GameInstanceSubsystem::findSubsystem<SaveGameSubsystem>();
             if ( result == ConfirmDialogResult::Accepted && pSlots != nullptr )
                 (void)pSlots->save( *pSlot ); // 또 지면 그 이벤트가 다시 알린다
         } ) );
@@ -235,7 +235,7 @@ namespace sw
         _saveFailureDialog                   = LoadingScreenSubsystemInternal::openRetryDialog( *_pUISubsystem, SW_LOCKEYREF( "SaveGame", "LoadFailedTitle" ), SW_LOCKEYREF( "SaveGame", "LoadFailedMessage" ),
                                                                                                 SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pSlot]( ConfirmDialogResult result )
         {
-            SaveGameSubsystem* const pSlots = game::findSubsystem<SaveGameSubsystem>();
+            SaveGameSubsystem* const pSlots = GameInstanceSubsystem::findSubsystem<SaveGameSubsystem>();
             if ( result == ConfirmDialogResult::Accepted && pSlots != nullptr )
                 (void)pSlots->load( *pSlot ); // 맡기지 못하면 `load` 가 알린다
         } ) );

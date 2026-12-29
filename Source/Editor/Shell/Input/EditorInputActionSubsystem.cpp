@@ -46,7 +46,7 @@ namespace sw::editor
     SubsystemInitResult EditorInputActionSubsystem::initializeSubsystem()
     {
         // 엔진 입력 매니저는 클라이언트 호스트에 늘 있다(필수) — 에디터 키도 같은 장치 · 같은 맵 규칙으로 판정한다.
-        return _shortcuts.connect( editor::getSubsystem<InputSubsystem>() ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
+        return _shortcuts.connect( editor::EditorSubsystem::getSubsystem<InputSubsystem>() ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
     }
 
     void EditorInputActionSubsystem::shutdownSubsystem()
@@ -62,7 +62,7 @@ namespace sw::editor
         // 지난 프레임 메뉴에서 고른 명령부터 — 패널을 그리기 전이라 그리는 중인 목록이 없다. 실행이 다시 넣은 것은 다음 프레임이다.
         vector<QueuedCommand> runs;
         runs.swap( _queuedCommands );
-        EditorCommandSubsystem& registry = editor::getSubsystem<EditorCommandSubsystem>();
+        EditorCommandSubsystem& registry = editor::EditorSubsystem::getSubsystem<EditorCommandSubsystem>();
         for ( const QueuedCommand& queued : runs )
         {
             (void)registry.request( queued._commandID, queued._target ); // 그 사이 꺼졌으면 아무 일도 없다(메뉴의 회색과 같은 조건). 씬 편집은 게임 스레드가 실행한다
@@ -71,7 +71,7 @@ namespace sw::editor
         syncFocusedPanelLayer();
         _shortcuts.update( deltaSeconds );
         // ImGui 의 클릭 · 끌기 · 더블클릭 판정(항목 단추 · 맥락 메뉴 · 끌어 놓기)도 엔진 입력 설정의 값 하나를 쓴다 — 두 곳에 숫자를 두지 않는다.
-        const InputSettings& input = editor::getSubsystem<InputSubsystem>().getTriggerRules().getSettings();
+        const InputSettings& input = editor::EditorSubsystem::getSubsystem<InputSubsystem>().getTriggerRules().getSettings();
         ImGuiIO&             io    = ImGui::GetIO();
         io.MouseDragThreshold      = input._dragThreshold;
         io.MouseDoubleClickTime    = input._doubleClick.toSecondsFloat32();
@@ -111,7 +111,7 @@ namespace sw::editor
     bool EditorInputActionSubsystem::decideKeyboardOwner()
     {
         // 패널을 그리기 전이라 이번 프레임 포커스는 아직 없다 — 지난 프레임에 게임 뷰 · 게임 입력 면(한 프로세스 재생 뷰포트)이 포커스였는지를 본다.
-        EditorRenderViewSubsystem& views            = editor::getSubsystem<EditorRenderViewSubsystem>();
+        EditorRenderViewSubsystem& views            = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>();
         const bool                 bGameViewFocused = views.wasGameInputFocusedLastFrame();
         const bool                 bEditorOwns      = EditorPlaySessionSubsystem::getUIState().isSimulating() || ( ImGui::GetIO().WantCaptureKeyboard && bGameViewFocused == false );
         views.setEditorOwnsKeyboard( bEditorOwns ); // 엔진 포커스는 게임 스레드가 넘긴 값으로 입힌다(`applyKeyboardOwner`)
@@ -123,12 +123,12 @@ namespace sw::editor
         if ( bEditorOwns == false )
             _toolFocus.reset();
         else if ( _toolFocus.isActive() == false )
-            _toolFocus = editor::getSubsystem<InputSubsystem>().claimKeyboardFocus( InputKeyboardFocus::Tool );
+            _toolFocus = editor::EditorSubsystem::getSubsystem<InputSubsystem>().claimKeyboardFocus( InputKeyboardFocus::Tool );
     }
 
     void EditorInputActionSubsystem::forwardEditorKeyboard( bool bEditorOwnsKeyboard )
     {
-        InputSubsystem&       input = editor::getSubsystem<InputSubsystem>();
+        InputSubsystem&       input = editor::EditorSubsystem::getSubsystem<InputSubsystem>();
         vector<RawInputEvent> events;
         if ( bEditorOwnsKeyboard )
             ImGuiKeyForward::appendKeyChanges( events );
@@ -138,7 +138,7 @@ namespace sw::editor
 
     void EditorInputActionSubsystem::syncFocusedPanelLayer()
     {
-        const EditorPanelCollectionSubsystem& panelManager = editor::getSubsystem<EditorPanelCollectionSubsystem>();
+        const EditorPanelCollectionSubsystem& panelManager = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>();
         string_view                           focusedPanelID{};
         for ( const EditorPanelEntry& entry : panelManager.getPanels() )
         {

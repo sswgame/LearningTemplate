@@ -142,7 +142,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 ### Locks, services, memory
 
 - 잠금은 `sw::mutex` · `sw::shared_mutex` · `SpinLock` 과 `ScopedLock.h` 가드, `std::` 잠금 금지. 원자 값은 층과 상관없이 `sw::atomic`(`Core/Base/atomic.h`)이고 `std::atomic` 칸은 쓰지 않는다(`cpp-style` 규칙 23, 형질 조회 · 펜스는 std). 계약은 `SW_GUARDED_BY` · `SW_REQUIRES_LOCK` · `SW_EXCLUDES_LOCK`, "이 스레드 전용" 은 `ThreadRole`. 이름이 `Locked` 로 끝나는 함수는 선언에 `SW_REQUIRES_LOCK`(읽기만 하면 `SW_REQUIRES_SHARED_LOCK`)을 붙인다(붙여야 clang `-Wthread-safety` 가 잠그지 않은 호출을 경고한다. 이름만으로는 검사되지 않는다). 잠금이 인자의 칸이면 `SW_REQUIRES_LOCK( connection._mutex )`, 접근자로 내주면 접근자에 `SW_RETURNS_LOCK( _mutex )`, 잠금 안에서 불리는 람다는 인자의 잠금을 적는다(`[]( T& x ) SW_REQUIRES_LOCK( x.getMutex() )`). 계약은 정의가 아니라 선언에 붙인다(정의에만 붙이면 본문만 분석되고 호출 자리는 검사되지 않는다). 선언에서 잠금의 이름을 댈 수 없으면(잠금이 `.cpp` 에 정의한 형식의 칸이다 · 여러 객체가 잠금 하나를 나눠 쓴다) `Locked` 함수를 잠금 주인의 멤버로 옮긴다(`StreamMessageEndpoint::Connection` · `LoopbackNetworkState`). 잎 잠금을 쥔 채 로그를 남기거나 바깥을 부르지 않는다. `SpinLock` 은 다른 잠금을 잡지 않는 잎 잠금에만. 새 락프리 구조를 만들지 않고, 고정 용량 큐를 무한 목록 대신 쓰지 않는다.
-- 서비스는 `engine::` · `game::` · `editor::` 의 `getSubsystem<T>()` / `findSubsystem<T>()`. 이름 붙은 접근자 · `getInstance()` 금지. `editor::` 의 둘은 에디터 스레드에서만 부르고, 워커가 읽는 호스트 서비스는 `getSubsystemFrom<T>( editor::findHostSubsystems() )` 로 찾는다. 프로세스마다 Engine 하나 · GameInstance 하나.
+- 서비스는 범위마다 정적 창구 `engine::EngineScopeUtil` · `GameInstanceSubsystem` · `editor::EditorSubsystem` 의 `getSubsystem<T>()` / `findSubsystem<T>()`. 이름 붙은 접근자 · `getInstance()` 금지. `EditorSubsystem` 의 둘은 에디터 스레드에서만 부르고, 워커가 읽는 호스트 서비스는 `ISubsystemLocator::getSubsystemFrom<T>( editor::EditorSubsystem::findHostSubsystems() )` 로 찾는다. 프로세스마다 Engine 하나 · GameInstance 하나.
 - 새 엔진 서비스는 형식에 `SW_SUBSYSTEM_SLOT( T, 필수, 노출 )` 을 선언하고 .cpp 에 `SW_ENGINE_SUBSYSTEM( T, 단계, 공장 )` · `SW_ENGINE_SUBSYSTEM_SLOT( T )` 을 둔다. 수명 · 노출은 형식이 말하고, 공장이 받은 서브시스템(`scope.get<T>()`)이 만드는 순서와 수명 의존이다 — 같은 의존을 `getSubsystemDependencies` 에 또 적지 않는다. 동적 모듈은 `SW_MODULE_SUBSYSTEM`. 테스트는 스코프(`game::ScopedGameScope`)로 주입.
 - 메모리 태그는 함수 인자로 넘기지 않는다(사용자 지적, 언리얼 `LLM_SCOPE` 와 같다). 일을 하는 함수가 몸통에서 `ScopedMemoryTag{ kSubsystemMemoryTag }` 로 열고, 프레임 루프의 단계는 `FrameStep` 표에 `of<MemoryTag::…>` 줄로만 더한다(강제: 컴파일).
 - 여럿이 같이 쓰는 캐시 · 풀은 제 태그로 센다(처음 놓친 호출자의 태그로 세지 않는다). 틀이 태그를 받아 스스로 구간을 연다(강제: 컴파일 — 태그 없이는 지을 수 없다): 정책 칸 `kMemoryTag`(`AssetCache<정책>` · `ComponentDataPool` 페이지), 생성자 인자(`PoolAllocator` · `WeakInternTable` · `AssetLoadTable`), 로드 작업(`AssetLoadOperation`). 틀을 쓰지 않는 캐시는 형식에 `kMemoryTag` 를 두고 넣는 함수 몸통에서 연다. RHI 장치 안쪽 표는 `IRHIDevice` 의 입구가 연다(`ScopedRHIDeviceMemoryTag` — 생성은 열쇠 `RHIResourceCreateKey`, 등록 · 해제는 `requireRegistryMutable` 의 반환값, 그 밖에 표가 남는 입구는 몸통의 지역 값). 백엔드(`…Native`)에는 구간을 적지 않는다.
@@ -172,7 +172,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | --- | --- | --- |
 | `SW_API` | `Engine.dll` | `Core/Base/Macros.h` 가 `SW_EXPORTS` · `SW_IMPORTS` 로 고른다 |
 | `SW_MODULE_API` | 동적으로 읽는 모든 모듈의 C-ABI 진입점 | `Core/Base/Macros.h` 가 `SW_MODULE_EXPORTS` 로 고른다 |
-| `SW_GAME_API` | `GameFramework.dll`(Base, 게임 서비스 연결 함수 `linkGameSubsystems` 포함) | CMake `sw_configure_dll_exports` GAME |
+| `SW_GAME_API` | `GameFramework.dll`(Base, 게임 서비스 연결 함수 `GameInstanceSubsystem::linkGameSubsystems` 포함) | CMake `sw_configure_dll_exports` GAME |
 | `SW_KIT_API` | 키트 DLL 클래스(`Game/Framework/Kits`) | CMake `sw_configure_kit_module_compile_internal` |
 | `SW_KIT_SERVER_API` / `SW_KIT_CLIENT_API` | `Game_Server_<X>` / `Game_Client_<X>` | 같음 |
 | `SW_KIT_BASE_API` / `SW_KIT_BASE_CLIENT_API` | 장르 바탕 키트 `Game_<장르>Base` / `Game_Client_<장르>Base`(같은 장르의 키트가 링크) | 같음 |
@@ -245,12 +245,12 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 ## Parallel and async
 
-일의 모양(N 에 비례하는 독립 · 사슬 · N²)으로 고르고 오늘의 개수로 고르지 않는다. API 는 `TaskSubsystem.h` · `EngineThreadAccess.h`(`engine::parallelFor`). 새 스레드 풀 금지. 병렬로 돌 수 있는 것은 바꿀 수 있는 자리를 공유하지 않는다.
+일의 모양(N 에 비례하는 독립 · 사슬 · N²)으로 고르고 오늘의 개수로 고르지 않는다. API 는 `TaskSubsystem.h` · `EngineThreadAccess.h`(`EngineThreadAccess::parallelFor`). 새 스레드 풀 금지. 병렬로 돌 수 있는 것은 바꿀 수 있는 자리를 공유하지 않는다.
 
 | 일 | 도구 |
 | --- | --- |
-| 한 단계의 독립 항목 N 개 | `engine::parallelFor( count, ParallelSchedule::byCost(), body )`(항목 비용을 알면 `serialBelow( n )`). 본문은 `out[index]` 에만 쓰고 공유 쓰기는 끝난 뒤 목록 순서로 |
-| 항목마다 출력 슬롯 하나 이상 | `engine::parallelFor( span<T>( list ), schedule, body )` · `engine::parallelFor( count, schedule, body, span<T0>, … )`. 출력 컨테이너를 캡처하지 않는다 |
+| 한 단계의 독립 항목 N 개 | `EngineThreadAccess::parallelFor( count, ParallelSchedule::byCost(), body )`(항목 비용을 알면 `serialBelow( n )`). 본문은 `out[index]` 에만 쓰고 공유 쓰기는 끝난 뒤 목록 순서로 |
+| 항목마다 출력 슬롯 하나 이상 | `EngineThreadAccess::parallelFor( span<T>( list ), schedule, body )` · `EngineThreadAccess::parallelFor( count, schedule, body, span<T0>, … )`. 출력 컨테이너를 캡처하지 않는다 |
 | 합 · 최소 · 최대 · 개수 | `TaskSubsystem::parallelReduce`(작업자 수가 달라도 같은 비트, atomic 아님) |
 | 프레임을 넘는 일 | `emplaceTask` + `addToTaskGroup( ownerTaskGroup )`, 주인이 `waitTaskGroup`. `waitAll` 금지 |
 | 정해진 시점까지만 끝나면 되는 일(그사이 다른 일이 있다) | 태스크 그룹에 넣은 태스크로 일찍 내고 결과를 쓰는 곳 바로 앞에서 `waitTaskGroup`(`parallelFor` 는 부른 자리에서 기다려 겹치지 않는다). 태스크 그룹 핸들은 결과를 가진 형식이 쥐고 읽는 접근자가 합류한다(호출처가 순서를 기억하지 않는다). 지금 게임의 개수로 "작다" 하지 않고 N 에 비례하면 대상이다(사용자 결정) |

@@ -55,7 +55,7 @@ namespace sw
     public:
         /**
          * @brief 콘텐츠 정책입니다 — 쿠킹본 · 소스 중 무엇을 읽는가를 묻는 곳은 모두 이것 하나를 본다(씬 · 프리팹 · 셰이더 · 낱개 파일).
-         * @details 엔진 범위의 팩 매니저(`engine::findSubsystem<PackManager>()` — 에셋 매니저가 소유하고 범위에 건다)의 값이고, 없으면(엔진 없이 도는 도구) 빌드 기본값(`kBuildContentSource`)이다.
+         * @details 엔진 범위의 팩 매니저(`engine::EngineScopeUtil::findSubsystem<PackManager>()` — 에셋 매니저가 소유하고 범위에 건다)의 값이고, 없으면(엔진 없이 도는 도구) 빌드 기본값(`kBuildContentSource`)이다.
          */
         static ContentSource getContentSource();
         /**
@@ -121,7 +121,7 @@ namespace sw
 
         /**
          * @brief 에셋의 @p range 를 비동기로 읽습니다(전체는 `ByteRange::whole()`, 텍스처 밉 · 셀 · 내비 타일은 구간). 찾는 순서는 `readBinaryAsset` 와 같고(낱개 파일 · 팩, OS 경로는 오류), 읽기는
-         *        `engine::getSubsystem<AsyncFileIOSubsystem>()` 가 합니다. 팩 항목의 압축 해제 · CRC 는 완료를 받은 태스크 워커에서 합니다.
+         *        `engine::EngineScopeUtil::getSubsystem<AsyncFileIOSubsystem>()` 가 합니다. 팩 항목의 압축 해제 · CRC 는 완료를 받은 태스크 워커에서 합니다.
          * @details 찾는 일(낱개 파일의 존재 확인 · 팩 색인)은 부른 스레드에서 하고, 바이트 읽기만 IO 스레드로 갑니다. 낱개 파일은 `IContentFileSource::readAsync`,
          *          팩은 저장(Stored) 항목이면 그 구간, 블록 압축 항목이면 걸친 블록만 풀어 자른 구간이다(`PackReader::readAsync`).
          * @return 건 읽기의 핸들(취소 · 기다리기). 어디에도 없거나 구간을 읽을 수 없으면 아무것도 걸지 않고 `isValid() == false` 이며 @p onComplete 는 불리지 않습니다.
@@ -154,7 +154,7 @@ namespace sw
          * @return 폴더가 없으면 `FolderMissing`, 인자가 잘못됐거나 디스크 폴더를 읽지 못하면 `Failed` 입니다. 그 둘이면 @p outIDs 는 비어 있습니다.
          */
         [[nodiscard]] static AssetFolderListing collectAssets( const AssetID& folderID, string_view extension, vector<AssetID>& outIDs );
-        // VFS 팩 매니저는 `AssetManager` 가 소유하고 엔진 범위에 건다 — 이 입구는 `engine::findSubsystem<PackManager>()`(서비스 표의 칸)로 읽는다. 정적 칸을 두지 않는다.
+        // VFS 팩 매니저는 `AssetManager` 가 소유하고 엔진 범위에 건다 — 이 입구는 `engine::EngineScopeUtil::findSubsystem<PackManager>()`(서비스 표의 칸)로 읽는다. 정적 칸을 두지 않는다.
 
     private:
         /** @brief `collectAssets` 의 몸통입니다(읽기 기록 앞). */

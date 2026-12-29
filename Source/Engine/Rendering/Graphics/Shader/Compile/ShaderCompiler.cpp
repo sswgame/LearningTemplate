@@ -116,13 +116,13 @@ namespace sw
             /** @brief 기동이 열어 둔 DDC 입니다(컴파일 워커에서 부른다). */
             static const expected<DerivedDataCache>& getDerivedDataCache()
             {
-                return engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineStartupSettings<expected<DerivedDataCache>, &ShaderCompilerInternal::openDerivedDataCache>>();
+                return engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineStartupSettings<expected<DerivedDataCache>, &ShaderCompilerInternal::openDerivedDataCache>>();
             }
 
             /** @brief 기동이 읽어 둔 경고 목록입니다(컴파일 워커에서 부른다). */
             static const expected<ShaderWarningPolicy>& getWarningPolicy()
             {
-                return engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineStartupSettings<expected<ShaderWarningPolicy>, &ShaderCompilerInternal::readWarningPolicy>>();
+                return engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineStartupSettings<expected<ShaderWarningPolicy>, &ShaderCompilerInternal::readWarningPolicy>>();
             }
 
             /** @brief 컴파일 한 건의 동작 — 작업 키의 쿠커 쪽 값과 기록을 찾는 동작 키입니다. */
@@ -207,7 +207,7 @@ namespace sw
             /** @brief 요청 하나의 소스 해석기입니다. include 루트를 풀지 못하면 nullptr 입니다(오류는 남았다). */
             static shared_ptr<const ShaderSourceResolver> createResolver()
             {
-                optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::getSubsystem<AssetPaths>() );
+                optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::EngineScopeUtil::getSubsystem<AssetPaths>() );
                 if ( resolver.has_value() == false )
                     return nullptr;
                 return sw::make_shared<const ShaderSourceResolver>( std::move( *resolver ) );
@@ -800,7 +800,7 @@ namespace sw
                     LoadedRecord _source;
                 };
 
-                static void runStage( size_t count, const ParallelBlockDelegate& body ) { engine::parallelFor( static_cast<uint32>( count ), ParallelSchedule::serialBelow( 1 ), body ); }
+                static void runStage( size_t count, const ParallelBlockDelegate& body ) { EngineThreadAccess::parallelFor( static_cast<uint32>( count ), ParallelSchedule::serialBelow( 1 ), body ); }
 
                 /** @brief 요청을 풉니다. 풀지 못한 요청은 여기서 끝난다. */
                 void resolveRange( uint32 start, uint32 end )
@@ -1038,7 +1038,7 @@ namespace sw
 
     ShaderEnginePolicy ShaderEnginePolicy::capture()
     {
-        const RenderSettings& render = engine::getSubsystem<EngineConfig>()._render;
+        const RenderSettings& render = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render;
         ShaderEnginePolicy    policy;
         for ( const ShaderEnginePolicy::Value value : EnumRange<ShaderEnginePolicy::Value>{} )
         {
@@ -1181,13 +1181,13 @@ namespace sw
     {
         using Internal = ShaderCompilerInternal;
         vector<optional<uint64>>          hashes( descs.size() );
-        ShaderCompileSession              session{ engine::getSubsystem<AssetPaths>() };
+        ShaderCompileSession              session{ engine::EngineScopeUtil::getSubsystem<AssetPaths>() };
         const expected<DerivedDataCache>& cache = Internal::getDerivedDataCache();
         if ( session.getResolver() == nullptr || cache.has_value() == false )
             return hashes;
         vector<optional<Internal::CompileAction>> actions( descs.size() );
         const Internal::ActionJob                 actionJob{ &descs, &session };
-        engine::parallelFor( span<optional<Internal::CompileAction>>( actions ), ParallelSchedule::serialBelow( 1 ), actionJob );
+        EngineThreadAccess::parallelFor( span<optional<Internal::CompileAction>>( actions ), ParallelSchedule::serialBelow( 1 ), actionJob );
         const vector<uint32> orders = Internal::makeGroupedOrder( descs );
         for ( size_t begin = 0; begin < orders.size(); )
         {
@@ -1302,7 +1302,7 @@ namespace sw
     void ShaderCompiler::runBatch( const vector<ShaderCompileDesc>& descs, ShaderRecordScope recordScope, const SlotWriteDelegate& writeSlot )
     {
         using Internal = ShaderCompilerInternal;
-        ShaderCompileSession session{ engine::getSubsystem<AssetPaths>() };
+        ShaderCompileSession session{ engine::EngineScopeUtil::getSubsystem<AssetPaths>() };
         const vector<uint32> orders = Internal::makeGroupedOrder( descs );
         for ( size_t begin = 0; begin < orders.size(); )
         {

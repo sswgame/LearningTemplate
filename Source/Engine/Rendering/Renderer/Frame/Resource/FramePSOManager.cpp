@@ -240,7 +240,7 @@ namespace sw
             // 첫 칸은 화면 UI 대상 포맷(SDR 이면 백버퍼 포맷)이다 — HDR 이면 백버퍼(R10G10B10A2 · R16F)에 그리는 출력 패스는 인코딩 하나뿐이라 그 포맷의 변형을 만들지 않는다.
             const RHIFormat targetFormats[] = { _pDevice->getUITargetFormat(), constant::render::kOffscreenColorFormat, constant::render::kBackBufferFormat,
                                                 bDisplayHDR ? RHIFormat::R16G16B16A16_FLOAT : RHIFormat::Unknown };
-            for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
+            for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
             {
                 const hashed_string        passType{ info.getName() };
                 const RenderGraphPassDesc* pTonemap       = info.isTonemapStage() ? _pipeline.findUniquePass( passType ) : nullptr;
@@ -279,7 +279,7 @@ namespace sw
             // 셰이더와 define 은 쿠커와 같은 함수(RenderPassTypeInfo::selectShader)로 정한다. 어긋나면 Shipping 에서 매니페스트 미스가 난다.
             const RenderPassTypeInfo& info = RenderPassTypeInfo::find( passType );
             // 스테이지(경로 · 진입점 · define)는 쿠커와 같은 함수(`RenderPassTypeInfo::enumerateShaderStages`)로 정한다. 어긋나면 Shipping 에서 매니페스트 미스가 난다.
-            const RenderPassShaderStages stages = RenderPassTypeInfo::enumerateShaderStages( passType, pPassDesc, _pipeline.getDesc()._attachments, engine::getSubsystem<EngineDefaultAssets>() );
+            const RenderPassShaderStages stages = RenderPassTypeInfo::enumerateShaderStages( passType, pPassDesc, _pipeline.getDesc()._attachments, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>() );
 
             RHIPipelineStateDesc& desc = outDesc;
             desc                       = RHIPipelineStateDesc{};
@@ -423,9 +423,9 @@ namespace sw
         // 엔진 PSO 는 패스 종류의 표(RenderPassTypeInfo)를 줄 차례로 훑어 만든다. 셰이더 경로는 파이프라인 XML 패스 설정이 먼저이고
         // 표의 EngineDefaultAssets 경로는 마지막 폴백일 뿐이다. 셰이더 쿠커가 같은 표를 훑는다.
         // 저장소에 이미 있는 패스는 만들지 않는다 — 미리보기 씬 렌더러는 주 렌더러의 저장소를 함께 쓰고(`shareCache`), 주 렌더러가 같은 파이프라인으로 먼저 만들었다.
-        const EngineDefaultAssets& engineDefaultAssets = engine::getSubsystem<EngineDefaultAssets>();
+        const EngineDefaultAssets& engineDefaultAssets = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
         const RHICapabilities      caps                = _impl->_pDevice->getCapabilities();
-        for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
+        for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
         {
             const hashed_string passType{ info.getName() };
             const bool          bMissing = info.hasDefaultShader() && _impl->_pCache->findEnginePSO( passType ) == nullptr;
@@ -556,9 +556,9 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.PSO.compileStages" );
             const IRHIDevice&         device  = *_impl->_pDevice;
             ShaderBindingLayoutCache& layouts = _impl->_pCache->getBindingLayoutCache();
-            engine::parallelFor( span<Impl::PassPSOJob>( jobs ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, Impl::PassPSOJob& job )
+            EngineThreadAccess::parallelFor( span<Impl::PassPSOJob>( jobs ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, Impl::PassPSOJob& job )
             { job._prepared.prepare( device, job._desc, layouts ); } );
-            engine::parallelFor( span<Impl::ComputePSOJob>( computeJobs ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, Impl::ComputePSOJob& computeJob )
+            EngineThreadAccess::parallelFor( span<Impl::ComputePSOJob>( computeJobs ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, Impl::ComputePSOJob& computeJob )
             {
                 computeJob._bCompiled = device.compileComputeStage( computeJob._shaderPath, string_view( computeJob._entryPoint ), computeJob._defines, computeJob._stage );
                 if ( computeJob._stage.isPresent() == false )
@@ -802,7 +802,7 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.PSO.compileStages" );
             const IRHIDevice&         device  = *_impl->_pDevice;
             ShaderBindingLayoutCache& layouts = _impl->_pCache->getBindingLayoutCache();
-            engine::parallelFor( span<WarmSlot>( slots ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, WarmSlot& slot )
+            EngineThreadAccess::parallelFor( span<WarmSlot>( slots ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, WarmSlot& slot )
             { slot._prepared.prepare( device, *slot._pDesc, layouts ); } );
         }
         for ( WarmSlot& slot : slots )

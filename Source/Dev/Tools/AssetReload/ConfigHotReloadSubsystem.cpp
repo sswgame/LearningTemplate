@@ -108,7 +108,7 @@ namespace sw
                 return handlerResult != ReloadResult::NotTracked; // 처음 맡은 처리기에서 멈춘다
             }, fullPath );
         }
-        if ( HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>() )
+        if ( HotReloadTrackerSubsystem* const pTracker = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>() )
         {
             pTracker->record( HotReloadType::Config, fullPath, result, "the file did not parse - see the log for the key" );
             if ( result != ReloadResult::NotTracked )

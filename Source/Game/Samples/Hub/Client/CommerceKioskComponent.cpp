@@ -40,7 +40,7 @@ namespace sw
 
     bool CommerceKioskComponent::openPanel( const hashed_string& type )
     {
-        UISubsystem* const           pUI    = game::findSubsystem<UISubsystem>();
+        UISubsystem* const           pUI    = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         CommerceDemoComponent* const pDemo  = findDemo();
         const bool                   bReady = pUI != nullptr && pDemo != nullptr;
         if ( bReady == false || pDemo->selectKiosk( type, _place ) == false )

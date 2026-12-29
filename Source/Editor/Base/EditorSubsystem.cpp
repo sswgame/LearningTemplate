@@ -56,13 +56,13 @@ namespace sw::editor
         }
     }
 
-    SubsystemCollection* findEditorScope()
+    SubsystemCollection* EditorSubsystem::findEditorScope()
     {
         assertEditorThread();
         return s_editorScope._pScope;
     }
 
-    void setEditorScope( SubsystemCollection* pScope )
+    void EditorSubsystem::setEditorScope( SubsystemCollection* pScope )
     {
         s_editorScope._ownerThreadID.store( pScope != nullptr ? ThreadUtil::getCurrentThreadID() : thread::id{} );
         s_editorScope._pScope = pScope;

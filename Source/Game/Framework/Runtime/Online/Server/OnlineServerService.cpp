@@ -115,7 +115,7 @@ namespace sw
             return launched;
         }
         _bStarted        = SW_TRUE;
-        _moduleUnloading = game::getSubsystem<ModuleRegistrationHostSubsystem>().subscribeModulePhase(
+        _moduleUnloading = GameInstanceSubsystem::getSubsystem<ModuleRegistrationHostSubsystem>().subscribeModulePhase(
             ModulePhase::Unloading, SW_DELEGATE_METHOD( ModuleRegistrationHostSubsystem::ModulePhaseDelegate, &OnlineServerService::onModuleUnloading, this ) );
         return {};
     }
@@ -171,7 +171,7 @@ namespace sw
         }
         if ( _bRunning == SW_FALSE )
             return;
-        const NetSessionSubsystem* const pNetSession = game::findSubsystem<NetSessionSubsystem>();
+        const NetSessionSubsystem* const pNetSession = GameInstanceSubsystem::findSubsystem<NetSessionSubsystem>();
         if ( pNetSession != nullptr && pNetSession->getRole() == NetSessionRole::Server )
             _runtime.setGameConnectionCount( pNetSession->getConnectedCount() ); // 디렉터리의 부하는 게임 포트의 손님 수다
         _runtime.update( now );

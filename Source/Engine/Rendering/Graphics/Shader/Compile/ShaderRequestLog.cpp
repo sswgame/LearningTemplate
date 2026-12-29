@@ -269,7 +269,7 @@ namespace sw
         using Internal = ShaderRequestLogInternal;
         ShaderWarmSummary summary{};
         summary._requestCount                         = static_cast<uint32>( _lineMap.size() );
-        const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::getSubsystem<AssetPaths>() );
+        const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::EngineScopeUtil::getSubsystem<AssetPaths>() );
         if ( resolver.has_value() == false )
         {
             summary._failedCount = summary._requestCount; // 해석기가 까닭을 남겼다

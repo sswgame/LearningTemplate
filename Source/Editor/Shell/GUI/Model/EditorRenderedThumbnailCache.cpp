@@ -49,7 +49,7 @@ namespace sw::editor
             /** @brief 끝난 셰이더 재컴파일 묶음 수입니다. 셰이더 파일을 저장해도 이 묶음(Ctrl+F8)이 돌기 전까지는 옛 셰이더로 그린다. 재컴파일기가 없는 실행은 0 이다. */
             static uint32 getShaderPassCount()
             {
-                const ShaderHotReloadSubsystem* const pShaderHotReload = editor::findSubsystem<ShaderHotReloadSubsystem>();
+                const ShaderHotReloadSubsystem* const pShaderHotReload = editor::EditorSubsystem::findSubsystem<ShaderHotReloadSubsystem>();
                 const ShaderRecompiler* const         pRecompiler      = pShaderHotReload != nullptr ? pShaderHotReload->findShaderRecompiler() : nullptr;
                 return pRecompiler != nullptr ? pRecompiler->getCompletedPassCount() : 0;
             }
@@ -113,7 +113,7 @@ namespace sw::editor
         if ( _moduleUnloadingSubscription.isActive() )
             return;
         using PhaseDelegate                   = ModuleRegistrationHostSubsystem::ModulePhaseDelegate;
-        ModuleRegistrationHostSubsystem& host = editor::getSubsystem<ModuleRegistrationHostSubsystem>();
+        ModuleRegistrationHostSubsystem& host = editor::EditorSubsystem::getSubsystem<ModuleRegistrationHostSubsystem>();
         _moduleUnloadingSubscription          = host.subscribeModulePhase( ModulePhase::Unloading, SW_DELEGATE_METHOD( PhaseDelegate, &EditorRenderedThumbnailCache::onModuleUnloading, this ) );
         _moduleTypesRegisteredSubscription    = host.subscribeModulePhase( ModulePhase::TypesRegistered, SW_DELEGATE_METHOD( PhaseDelegate, &EditorRenderedThumbnailCache::onModuleTypesRegistered, this ) );
     }
@@ -168,7 +168,7 @@ namespace sw::editor
         }
         if ( pEntry->_targetID == 0 )
             return nullptr;
-        const EditorPreviewTargetState* pTarget = editor::getSubsystem<EditorRenderViewSubsystem>().findUIPreviewTargetState( pEntry->_targetID );
+        const EditorPreviewTargetState* pTarget = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().findUIPreviewTargetState( pEntry->_targetID );
         if ( pTarget != nullptr && pTarget->_state._pTextureID != nullptr )
             return pTarget->_state._pTextureID;
         // 에디터가 뷰 타깃을 모두 놓았다(시나리오 단계 사이 · 디바이스 교체) — 다시 그린다.

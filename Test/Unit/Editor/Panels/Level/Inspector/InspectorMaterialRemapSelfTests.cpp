@@ -88,7 +88,7 @@ namespace sw::editor
                     _sideFolder                 = ModelImporter::makeImportedSideFolder( meshPath );
                     if ( context.expect( writeSource(), "could not write the probe glTF" ) == false )
                         return finish();
-                    if ( context.expect( ModelImporter::importModel( editor::getSubsystem<AssetPaths>(), _sourcePath, ModelImportRule{}, meshPath ), "the probe glTF did not import" ) == false )
+                    if ( context.expect( ModelImporter::importModel( editor::EditorSubsystem::getSubsystem<AssetPaths>(), _sourcePath, ModelImportRule{}, meshPath ), "the probe glTF did not import" ) == false )
                         return finish();
                     (void)_model.refresh( kSourceID );
                     const vector<ModelMaterialSlot>& slots = _model.getMaterialSlots();
@@ -115,7 +115,7 @@ namespace sw::editor
                 {
                     const AbsolutePath       modelFolder = _sourcePath.getParent();
                     const AbsolutePath       imagePath   = modelFolder.getParent().join( "textures/pair/wood.png" );
-                    const optional<DiskPath> image       = editor::getSubsystem<AssetPaths>().toDiskPath( "raw/editor/textures/splash.png" );
+                    const optional<DiskPath> image       = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( "raw/editor/textures/splash.png" );
                     const bool               bImageCopied = image.has_value() && FileUtil::ensureParentFolderExists( imagePath ).has_value() && FileUtil::copyFile( *image, imagePath ).has_value();
                     // 텍스처 임포트는 쓰임을 선언하지 않은 원본을 거절한다 — 베낀 이미지의 서술에 쓰임을 적는다(새 GUID, 원본 서술은 베끼지 않는다).
                     AssetImportOverride typeOverride;

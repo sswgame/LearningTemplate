@@ -90,7 +90,7 @@ SW_TEST_CASE( PostProcessVolumeTest, OverrideFlagsPairEveryValue )
         {
             const PropertyInfo& prop = valueList[index];
             SW_EXPECT_TRUE( PropertyRoleUtil::applyInterpolated( prop, MutableObjectAddress( &scratch ), ValueAddress( prop.getRawPointer( static_cast<const void*>( &scratch ) ) ),
-                                                                 ValueAddress( prop.getRawPointer( static_cast<const void*>( &other ) ) ), 0.5f, engine::getSubsystem<TypeRegistry>() ) );
+                                                                 ValueAddress( prop.getRawPointer( static_cast<const void*>( &other ) ) ), 0.5f, engine::EngineScopeUtil::getSubsystem<TypeRegistry>() ) );
         }
     }
 }

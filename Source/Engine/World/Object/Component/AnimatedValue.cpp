@@ -144,7 +144,7 @@ namespace sw
             /** @brief @p path 를 따라 잎을 찾습니다. 프레임마다 불리므로 할당하지 않습니다. */
             [[nodiscard]] static bool tryGetLeaf( const TypeInfo& type, void* pRoot, const string_view path, Leaf& outLeaf )
             {
-                const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
+                const TypeRegistry& registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
                 const TypeInfo*     pType    = &type;
                 void*               pOwner   = pRoot;
                 size_t              cursor   = 0;

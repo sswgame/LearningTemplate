@@ -66,7 +66,7 @@ namespace sw
 
     void ShaderHotReloadSubsystem::discardShaders( const vector<string>& sourceFolders )
     {
-        engine::getSubsystem<ShaderCacheSubsystem>().clearCache();
+        engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().clearCache();
         notifyRenderers( sourceFolders, false ); // 경로는 부분 문자열로 맞춘다(`ShaderBindingLayoutCache::matchesShaderPath`) — 폴더면 그 아래 모두다
     }
 

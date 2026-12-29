@@ -37,7 +37,7 @@ namespace sw::editor
         if ( _bLoaded == SW_TRUE && _revision == revision )
             return _favorites;
         ContentBrowserFavoriteTable table;
-        const string&               tablePath = editor::getSubsystem<const EditorDefaultAssets>()._contentBrowserFavorites.get();
+        const string&               tablePath = editor::EditorSubsystem::getSubsystem<const EditorDefaultAssets>()._contentBrowserFavorites.get();
         if ( ReflectedXMLFile::loadDesc( AssetID{ tablePath }, table ) == false )
             SW_LOG_ERROR_ID( "ContentBrowser.FavoritesCannotRead", "Content browser favorites '%#' could not be read strictly - the list is empty", tablePath );
         for ( ContentBrowserFavorite& favorite : table._favorites )

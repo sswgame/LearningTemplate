@@ -44,7 +44,7 @@ namespace sw
     {
         _heardList.clear();
         _sentStateIndex = 0;
-        _lastUpdateTime = game::getSubsystem<DeterministicRunSubsystem>().getClock().now();
+        _lastUpdateTime = GameInstanceSubsystem::getSubsystem<DeterministicRunSubsystem>().getClock().now();
         if ( isServer() )
         {
             _server.initialize( link._pPeers, getSeatCount(), kHostSeat + 1 );
@@ -60,7 +60,7 @@ namespace sw
     void SeatNetSessionComponent::updateNetSession( GameObjectManager& manager )
     {
         using Internal                 = SeatNetSessionComponentInternal;
-        const MonotonicNanoseconds now = game::getSubsystem<DeterministicRunSubsystem>().getClock().now();
+        const MonotonicNanoseconds now = GameInstanceSubsystem::getSubsystem<DeterministicRunSubsystem>().getClock().now();
         const float32              dt  = MathUtil::min( ( now - _lastUpdateTime ).toSecondsFloat32(), Internal::kMaxStepTime );
         _lastUpdateTime                = now;
         if ( isServer() == false )

@@ -35,7 +35,7 @@ namespace sw::editor
         /** @brief 씬 뷰 클라이언트를 반환합니다. 씬 뷰 패널이 없으면 nullptr 입니다. */
         const EditorViewportClient* findSceneViewClient()
         {
-            const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+            const EditorPanelCollectionSubsystem* const pPanels = EditorSubsystem::findInEditorScope<EditorPanelCollectionSubsystem>();
             const SceneViewPanel* const                 pPanel  = pPanels != nullptr ? pPanels->findPanel<SceneViewPanel>() : nullptr;
             return pPanel != nullptr ? &pPanel->getViewportClient() : nullptr;
         }
@@ -230,7 +230,7 @@ namespace sw::editor
         /** @brief 씬 뷰의 호버 오브젝트를 구분합니다. `-gv_editorWatchObject` 오브젝트이면 1, 없으면 0, 다른 오브젝트이면 -1 입니다. */
         [[nodiscard]] bool tryGetHoveredObject( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            const EditorViewportToolSubsystem* pTools = findInEditorScope<EditorViewportToolSubsystem>();
+            const EditorViewportToolSubsystem* pTools = EditorSubsystem::findInEditorScope<EditorViewportToolSubsystem>();
             if ( pTools == nullptr )
                 return false;
             const uint64 hoveredID = pTools->getSelectionBounds()._hoveredObjectID;
@@ -244,7 +244,7 @@ namespace sw::editor
         /** @brief 선택 상자 시각화가 지난 프레임에 그린 상자 수입니다. */
         [[nodiscard]] bool tryGetSelectionOutlineBoxes( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const EditorViewportToolSubsystem* pTools = findInEditorScope<EditorViewportToolSubsystem>();
+            const EditorViewportToolSubsystem* pTools = EditorSubsystem::findInEditorScope<EditorViewportToolSubsystem>();
             if ( pTools == nullptr )
                 return false;
             outValue = static_cast<float64>( pTools->getSelectionBounds()._drawnBoxCount );

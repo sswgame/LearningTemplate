@@ -58,7 +58,7 @@ namespace
         /** @brief @p type 을 등록(다시 등록)한 뒤의 지문입니다. */
         static uint64 computeWith( const TypeInfo& type )
         {
-            TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
+            TypeRegistry& registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
             registry.registerClass( type );
             return CookReflectionDigest::compute( registry );
         }

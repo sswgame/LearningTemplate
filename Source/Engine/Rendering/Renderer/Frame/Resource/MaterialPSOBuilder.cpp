@@ -229,7 +229,7 @@ namespace sw
                     const Job* const          pJob    = _callerJobs.data() + firstNew;
                     const IRHIDevice&         device  = *pDevice;
                     ShaderBindingLayoutCache& layouts = _layoutCache;
-                    engine::parallelFor( span<PreparedGraphicsPSO>( freshList ), ParallelSchedule::byCost(), [pJob, &device, &layouts]( uint32 index, PreparedGraphicsPSO& prepared )
+                    EngineThreadAccess::parallelFor( span<PreparedGraphicsPSO>( freshList ), ParallelSchedule::byCost(), [pJob, &device, &layouts]( uint32 index, PreparedGraphicsPSO& prepared )
                     { prepared.prepare( device, pJob[index]._desc, layouts ); } );
                 }
                 for ( PreparedGraphicsPSO& fresh : freshList )

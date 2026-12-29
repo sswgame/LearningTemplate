@@ -26,7 +26,7 @@ namespace sw
             const vector<string> pendingNames = commandLine.collectPendingGlobalNames();
             for ( const string& pendingName : pendingNames )
             {
-                if ( engine::getSubsystem<GlobalVariableManager>().findVariable( pendingName ) == nullptr )
+                if ( engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( pendingName ) == nullptr )
                     SW_LOG_WARNING_ID( "HostSubsystems.NoSuchGlobalVariable", "%#: no such global variable. Ignored", pendingName.c_str() );
             }
         }
@@ -156,7 +156,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "HostLaunch.GameModuleCouldNotStart", "The game module could not be started" );
                 return false;
             }
-            // 시나리오 체인이 단계마다 게임을 처음부터 다시 세운다(`AutomationSessionSubsystem::startStage` 가 `engine::findSubsystem<IHostLoop>()` 로 찾는다).
+            // 시나리오 체인이 단계마다 게임을 처음부터 다시 세운다(`AutomationSessionSubsystem::startStage` 가 `engine::EngineScopeUtil::findSubsystem<IHostLoop>()` 로 찾는다).
             return getHostScope().registerBorrowed<IHostLoop>( _hostLoop.get() );
         }, [this]()
         {

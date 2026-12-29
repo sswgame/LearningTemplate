@@ -145,9 +145,9 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, RunClockFollowsThePolicyClock )
     test::ScopedDeterministicRunPolicy policyGuard;
     const IClock&                      runClock = DeterministicRunUtil::getRunClock();
     ManualClock                        testClock{ MonotonicMilliseconds{ 5 } };
-    DeterministicRunPolicy             policy = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
+    DeterministicRunPolicy             policy = engine::EngineScopeUtil::getSubsystem<DeterministicRunSubsystem>().getPolicy();
     policy.setClock( testClock );
-    engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
+    engine::EngineScopeUtil::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
     SW_EXPECT_EQUAL( int64( 5 ), runClock.nowMilliseconds().count() );
     testClock.advance( Duration::fromMilliseconds( 3 ) );
     SW_EXPECT_EQUAL( int64( 8 ), runClock.nowMilliseconds().count() );

@@ -153,7 +153,7 @@ namespace sw
         io.value( _layout ); // 지갑은 상태 칸이라 `reflectedAs` 가 먼저 읽었다
         if ( io.isOk() == false )
             return;
-        _furnitureState.serializeFurniture( io, _layout, game::findSubsystem<const ItemCatalog>() );
+        _furnitureState.serializeFurniture( io, _layout, GameInstanceSubsystem::findSubsystem<const ItemCatalog>() );
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 세션 주체(계정 없는 연결)는 그 세션에만 뜻이 있다 — 지금 주인이 아니면 잇지 않는다(불러온 판에서 아무도 열지 못하는 부지가 된다).
@@ -326,7 +326,7 @@ namespace sw
         if ( _netRole == HousingNetRole::Client )
             return finishUse( HousingUseResult::ServerOnly );
         Inventory* const         pBag   = findMaterialBag();
-        const ItemCatalog* const pItems = game::findSubsystem<const ItemCatalog>();
+        const ItemCatalog* const pItems = GameInstanceSubsystem::findSubsystem<const ItemCatalog>();
         if ( pBag == nullptr || pItems == nullptr )
             return finishUse( HousingUseResult::Refused );
         return finishUse( _furnitureState.deposit( _layout, *pItems, placementID, *pBag, itemID, count ) );

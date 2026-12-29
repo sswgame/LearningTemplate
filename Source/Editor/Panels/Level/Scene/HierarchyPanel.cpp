@@ -120,7 +120,7 @@ namespace sw::editor
             static void drawAddComponentSubmenu( const EditorCommandTarget& target )
             {
                 const uint64                                objectID = HierarchyCommands::findTargetObjectID( target );
-                const EditorPanelCollectionSubsystem* const pPanels  = findInEditorScope<EditorPanelCollectionSubsystem>();
+                const EditorPanelCollectionSubsystem* const pPanels  = EditorSubsystem::findInEditorScope<EditorPanelCollectionSubsystem>();
                 HierarchyPanel* const                       pPanel   = pPanels != nullptr ? pPanels->findPanel<HierarchyPanel>() : nullptr;
                 if ( objectID == 0 || pPanel == nullptr )
                     return;

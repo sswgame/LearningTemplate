@@ -159,7 +159,7 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleSettingsMustBeComplete )
 /** @brief [UIScreenServicesTest] 줄 번호로 일찍 내린다(시퀀서 자막 구간을 나갈 때) — 보이는 줄이든 기다리는 줄이든, 없는 번호는 아무 일도 없다 */
 SW_TEST_CASE( UIScreenServicesTest, SubtitleRemoveByLineID )
 {
-    GlobalVariableInfo* pSubtitles = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_subtitles" );
+    GlobalVariableInfo* pSubtitles = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_subtitles" );
     SW_REQUIRE_NOT_NULL( pSubtitles );
     const test::ScopedGlobalVariableValue subtitlesValue{ *pSubtitles, "false" }; // 화면을 열지 않고 차례만 본다 — 케이스가 어떻게 끝나도 되돌린다
     SW_REQUIRE_TRUE( subtitlesValue.isApplied() );
@@ -190,7 +190,7 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleRemoveByLineID )
 /** @brief [UIScreenServicesTest] 자막 차례: 두 줄까지 보이고 나머지는 기다린다. 기다리는 동안 시간이 흐르지 않고, 앞줄이 끝나면 먼저 온 줄이 올라온다. 꺼 두어도 시간은 흐른다 */
 SW_TEST_CASE( UIScreenServicesTest, SubtitleQueueOrder )
 {
-    GlobalVariableInfo* pSubtitles = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_subtitles" );
+    GlobalVariableInfo* pSubtitles = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_subtitles" );
     SW_REQUIRE_NOT_NULL( pSubtitles );
     const test::ScopedGlobalVariableValue subtitlesValue{ *pSubtitles, "false" }; // 화면을 열지 않고 차례만 본다 — 케이스가 어떻게 끝나도 되돌린다
     SW_REQUIRE_TRUE( subtitlesValue.isApplied() );
@@ -234,7 +234,7 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleQueueOrder )
  */
 SW_TEST_CASE( UIScreenServicesTest, SubtitlesStandWhileTheGameIsPaused )
 {
-    GlobalVariableInfo* pSubtitles = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_subtitles" );
+    GlobalVariableInfo* pSubtitles = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_subtitles" );
     SW_REQUIRE_NOT_NULL( pSubtitles );
     const test::ScopedGlobalVariableValue subtitlesValue{ *pSubtitles, "false" }; // 화면을 열지 않고 시간만 본다
     SW_REQUIRE_TRUE( subtitlesValue.isApplied() );

@@ -21,7 +21,7 @@ using namespace sw;
 /** @brief [AbilityCueSinkTest] 빈 큐는 아무것도 스폰하지 않고 씬의 오브젝트는 그대로다 */
 SW_TEST_CASE( AbilityCueSinkTest, EmptyCueSpawnsNothing )
 {
-    IAbilityCueSink* const pSink = game::findSubsystem<IAbilityCueSink>();
+    IAbilityCueSink* const pSink = GameInstanceSubsystem::findSubsystem<IAbilityCueSink>();
     SW_REQUIRE_NOT_NULL( pSink );
     GameObjectManager manager;
     (void)manager.createGameObject( hashed_string( "Caster" ) );
@@ -40,7 +40,7 @@ SW_TEST_CASE( AbilityCueSinkTest, EmptyCueSpawnsNothing )
 /** @brief [AbilityCueSinkTest] 흔들림을 적은 큐는 큐 자리에서 적은 크기 · 길이 · 반경으로 흔들림을 한 번 요청하고, 적지 않은 큐는 요청하지 않는다 */
 SW_TEST_CASE( AbilityCueSinkTest, ShakeCueRequestsCameraShake )
 {
-    IAbilityCueSink* const pSink = game::findSubsystem<IAbilityCueSink>();
+    IAbilityCueSink* const pSink = GameInstanceSubsystem::findSubsystem<IAbilityCueSink>();
     SW_REQUIRE_NOT_NULL( pSink );
     GameObjectManager      manager;
     CameraShakeRequest     last;

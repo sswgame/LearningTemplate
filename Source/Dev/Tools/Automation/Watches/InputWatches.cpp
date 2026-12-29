@@ -29,7 +29,7 @@ namespace sw
         template <bool ( InputSubsystem::*kRead )() const>
         [[nodiscard]] bool tryGetInputFlag( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const InputSubsystem* const pInput = engine::findSubsystem<InputSubsystem>();
+            const InputSubsystem* const pInput = engine::EngineScopeUtil::findSubsystem<InputSubsystem>();
             if ( pInput == nullptr )
                 return false;
             outValue = ( pInput->*kRead )() ? 1.0 : 0.0;
@@ -39,7 +39,7 @@ namespace sw
         /** @brief 감시 값 `Input.VirtualCursorEnabled` 입니다. 패드 가상 커서가 켜져 있으면 1 입니다(명령형 디렉터가 플레이 동안 켠다). */
         [[nodiscard]] bool tryGetVirtualCursorEnabled( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const InputSubsystem* const pInput = engine::findSubsystem<InputSubsystem>();
+            const InputSubsystem* const pInput = engine::EngineScopeUtil::findSubsystem<InputSubsystem>();
             if ( pInput == nullptr )
                 return false;
             outValue = pInput->getVirtualCursor().isEnabled() ? 1.0 : 0.0;
@@ -50,7 +50,7 @@ namespace sw
         template <int32 int2::* kAxis>
         [[nodiscard]] bool tryGetMousePosition( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const InputSubsystem* const pInput = engine::findSubsystem<InputSubsystem>();
+            const InputSubsystem* const pInput = engine::EngineScopeUtil::findSubsystem<InputSubsystem>();
             const MouseDevice* const    pMouse = pInput != nullptr ? pInput->getMouse() : nullptr;
             if ( pMouse == nullptr )
                 return false;
@@ -61,7 +61,7 @@ namespace sw
         /** @brief 감시 값 `Input.RawMouseEvents` 입니다. OS 에서 받은 원시 마우스 이동 보고 수입니다(Win32 WM_INPUT — 커서 잠금 중에만 등록한다). 늘기만 한다. */
         [[nodiscard]] bool tryGetRawMouseEvents( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const InputSubsystem* const pInput = engine::findSubsystem<InputSubsystem>();
+            const InputSubsystem* const pInput = engine::EngineScopeUtil::findSubsystem<InputSubsystem>();
             if ( pInput == nullptr )
                 return false;
             outValue = static_cast<float64>( pInput->getRawMouseEventCount().get() );
@@ -71,7 +71,7 @@ namespace sw
         /** @brief 0 번 패드입니다. 엔진 서비스가 묶이기 전이면 nullptr 입니다. */
         [[nodiscard]] GamepadDevice* findFirstGamepad()
         {
-            const InputSubsystem* const pInput = engine::findSubsystem<InputSubsystem>();
+            const InputSubsystem* const pInput = engine::EngineScopeUtil::findSubsystem<InputSubsystem>();
             return pInput != nullptr ? pInput->getGamepad( 0 ) : nullptr;
         }
 

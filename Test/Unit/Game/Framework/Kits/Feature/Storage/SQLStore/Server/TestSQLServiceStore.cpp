@@ -776,7 +776,7 @@ SW_TEST_CASE( SQLServiceStoreTest, FailedMigrationStopsTheStartup )
 /** @brief 키트의 드라이버 서브시스템이 서버 조립이 찾는 이름으로 공개되고, "memory" 는 프로세스 안에서 데이터를 나눠 쓰며 모르는 이름은 오류다. */
 SW_TEST_CASE( SQLServiceStoreTest, StoreDriverSubsystemMakesStores )
 {
-    IServiceStoreDriver* pDriver = game::findSubsystem<IServiceStoreDriver>();
+    IServiceStoreDriver* pDriver = GameInstanceSubsystem::findSubsystem<IServiceStoreDriver>();
     SW_REQUIRE_NOT_NULL( pDriver );
     string                   error;
     unique_ptr<ServiceStore> first = pDriver->createServiceStore( "memory", "", "", 1, UnixMilliseconds{ 1 } ).value_or( nullptr );

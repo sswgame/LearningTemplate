@@ -159,7 +159,7 @@ namespace sw
         if ( pRoot == nullptr || tryMarkQueued( pRoot ) == false )
             return;
         // 스크래치는 배치가 시작하기 전(mergeQueuedDirtyRoots 의 짝)에 슬롯 수만큼 잡혀 있다. 여기서는 자기 칸만 만진다.
-        const uint32 slot = engine::getParallelScratchSlot();
+        const uint32 slot = EngineThreadAccess::getParallelScratchSlot();
         if ( slot < _threadScratchCount )
         {
             _pThreadScratch[slot]._dirtyRoots.push_back( pRoot );
@@ -174,7 +174,7 @@ namespace sw
 
     void SceneTransformHierarchy::prepareThreadScratch()
     {
-        const uint32 slotCount = engine::getParallelScratchSlotCount();
+        const uint32 slotCount = EngineThreadAccess::getParallelScratchSlotCount();
         if ( _threadScratchList.size() < slotCount )
             _threadScratchList.resize( slotCount );
         _pThreadScratch     = _threadScratchList.data();
@@ -208,13 +208,13 @@ namespace sw
 
     vector<uint32>* SceneTransformHierarchy::findPendingSlotList()
     {
-        const uint32 slot = engine::getParallelScratchSlot();
+        const uint32 slot = EngineThreadAccess::getParallelScratchSlot();
         return ( slot < _threadScratchCount ) ? &_pThreadScratch[slot]._pendingSlots : nullptr;
     }
 
     bool SceneTransformHierarchy::queueWriteParallel( const SceneTransformWrite& write )
     {
-        const uint32 slot = engine::getParallelScratchSlot();
+        const uint32 slot = EngineThreadAccess::getParallelScratchSlot();
         if ( slot >= _threadScratchCount )
             return false;
 
@@ -238,7 +238,7 @@ namespace sw
 
     bool SceneTransformHierarchy::queueTeleportParallel( SceneComponent& target, TeleportType type )
     {
-        const uint32 slot = engine::getParallelScratchSlot();
+        const uint32 slot = EngineThreadAccess::getParallelScratchSlot();
         if ( slot >= _threadScratchCount )
             return false;
         _pThreadScratch[slot]._teleports.push_back( QueuedTeleport{ &target, type } );
@@ -402,13 +402,13 @@ namespace sw
             }
         };
         PendingSlotJob job{};
-        job._pStorage     = &engine::getSubsystem<SceneTransformStorageSubsystem>();
+        job._pStorage     = &engine::EngineScopeUtil::getSubsystem<SceneTransformStorageSubsystem>();
         job._pRegistry    = &registry;
         job._pScratch     = _pThreadScratch;
         job._pActiveSlot  = _activeScratchSlots.data();
         job._pActiveStart = _activeScratchStarts.data();
         job._activeCount  = static_cast<uint32>( _activeScratchSlots.size() );
-        engine::parallelFor( totalCount, ParallelSchedule::serialBelow( kParallelWriteCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &PendingSlotJob::applyRange, &job ) );
+        EngineThreadAccess::parallelFor( totalCount, ParallelSchedule::serialBelow( kParallelWriteCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &PendingSlotJob::applyRange, &job ) );
         return job._changedCount.load( std::memory_order_relaxed );
     }
 
@@ -452,7 +452,7 @@ namespace sw
             return applyOrderedWrites( _orderedWrites.data(), 0, totalCount );
 
         // 대상 경계에서만 자른다 — 한 컴포넌트는 한 워커만 쓴다.
-        const uint32 slotCount = MathUtil::max( 1u, engine::getParallelScratchSlotCount() );
+        const uint32 slotCount = MathUtil::max( 1u, EngineThreadAccess::getParallelScratchSlotCount() );
         const uint32 groupSize = MathUtil::max( kParallelWriteCount / 4, totalCount / ( slotCount * 2 ) );
         _writeGroupStarts.clear();
         _writeGroupStarts.push_back( 0 );
@@ -485,7 +485,7 @@ namespace sw
         job._pOrdered           = _orderedWrites.data();
         job._pGroupStart        = _writeGroupStarts.data();
         const uint32 groupCount = static_cast<uint32>( _writeGroupStarts.size() - 1 );
-        engine::parallelFor( groupCount, ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &GroupWriteJob::applyRange, &job ) );
+        EngineThreadAccess::parallelFor( groupCount, ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &GroupWriteJob::applyRange, &job ) );
         return job._changedCount.load( std::memory_order_relaxed );
     }
 
@@ -556,7 +556,7 @@ namespace sw
         RangeWriteJob job{};
         job._pManager = &manager;
         job._pWrite   = pWrite;
-        engine::parallelFor( count, ParallelSchedule::serialBelow( kParallelWriteCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &RangeWriteJob::applyRange, &job ) );
+        EngineThreadAccess::parallelFor( count, ParallelSchedule::serialBelow( kParallelWriteCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &RangeWriteJob::applyRange, &job ) );
         return job._changedCount.load( std::memory_order_relaxed );
     }
 
@@ -608,7 +608,7 @@ namespace sw
         job._pManager = &manager;
         job._pWrite   = pWrite;
         job._pBucket  = _batchBuckets.data();
-        engine::parallelFor( bucketCount, ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &BucketWriteJob::applyRange, &job ) );
+        EngineThreadAccess::parallelFor( bucketCount, ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &BucketWriteJob::applyRange, &job ) );
         return job._changedCount.load( std::memory_order_relaxed );
     }
 
@@ -643,7 +643,7 @@ namespace sw
             return;
 
         // 스크래치는 스레드 슬롯마다 하나다. 워커 수는 서비스가 묶인 뒤에야 알 수 있으므로 여기서 맞춘다(한 번만 자란다).
-        const uint32 slotCount = engine::getParallelScratchSlotCount();
+        const uint32 slotCount = EngineThreadAccess::getParallelScratchSlotCount();
         if ( _scratchStacks.size() < slotCount )
             _scratchStacks.resize( slotCount );
 
@@ -657,7 +657,7 @@ namespace sw
 
             void flushRange( uint32 start, uint32 end ) const
             {
-                FlushStack& stack = _pScratch[engine::getParallelScratchSlot()];
+                FlushStack& stack = _pScratch[EngineThreadAccess::getParallelScratchSlot()];
                 for ( uint32 rootIndex = start; rootIndex < end; ++rootIndex )
                 {
                     if ( _ppRoot[rootIndex] != nullptr )
@@ -669,8 +669,8 @@ namespace sw
         job._ppRoot   = _dirtyRoots.data();
         job._pScratch = _scratchStacks.data();
 
-        engine::parallelFor( static_cast<uint32>( _dirtyRoots.size() ), ParallelSchedule::serialBelow( kParallelFlushRootCount ),
-                             SW_DELEGATE_METHOD( ParallelBlockDelegate, &RootFlushJob::flushRange, &job ) );
+        EngineThreadAccess::parallelFor( static_cast<uint32>( _dirtyRoots.size() ), ParallelSchedule::serialBelow( kParallelFlushRootCount ),
+                                         SW_DELEGATE_METHOD( ParallelBlockDelegate, &RootFlushJob::flushRange, &job ) );
 
         releaseDirtyRoots();
     }

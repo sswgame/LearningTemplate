@@ -91,7 +91,7 @@ namespace sw::editor
         /** @brief 지금 백엔드의 App 명령줄 플래그(`-dx12` …)입니다. 모르면 빈 글이라 App 이 설정의 기본 백엔드로 뜬다. */
         static string makeBackendArgument()
         {
-            const FrameRenderer& renderer = editor::getSubsystem<FrameRenderer>();
+            const FrameRenderer& renderer = editor::EditorSubsystem::getSubsystem<FrameRenderer>();
             if ( renderer.getDevice() == nullptr )
                 return string{}; // 장치가 아직 없으면 플래그를 모른다
             const utf8* pFlag = RHIBackendInfoTable::findCommandLineName( renderer.getDevice()->getBackendType() );
@@ -269,7 +269,7 @@ namespace sw::editor
         if ( _bScenarioListDirty == SW_TRUE )
         {
             _bScenarioListDirty       = SW_FALSE;
-            const AbsolutePath   root = editor::getSubsystem<AssetPaths>().getRootFolderPath();
+            const AbsolutePath   root = editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath();
             vector<AbsolutePath> filePaths;
             if ( AssetPaths::collectContentFiles( root, ".xml", filePaths ) == false )
                 filePaths.clear(); // 도중에 멈춘 목록을 전부로 보이지 않는다
@@ -286,7 +286,7 @@ namespace sw::editor
                 // 에디터 상태 폴더는 주지 않는다 — 시나리오 실행은 자식 프로세스가 제 실행 뿌리 아래 폴더를 쓴다(`EditorPaths::getEditorStateFolder`).
                 const string         backendArgument = makeBackendArgument(); // " -dx12" 꼴 — 앞 공백 · 줄표를 뗀다
                 const ProcessCommand command         = ProcessCommand::forEngineChild(
-                    editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), TestRunOutputParser::makeScenarioArguments( scenarioPath, backendArgument.empty() ? string_view{} : string_view( backendArgument ).substr( 2 ) ) );
+                    editor::EditorSubsystem::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), TestRunOutputParser::makeScenarioArguments( scenarioPath, backendArgument.empty() ? string_view{} : string_view( backendArgument ).substr( 2 ) ) );
                 if ( _pJob->request( command, getBinFolder() ) )
                 {
                     _externalRunType = ExternalRunType::Scenario;
@@ -320,7 +320,7 @@ namespace sw::editor
         {
             // 작업 폴더는 Bin 이다 — 테스트는 거기서 위로 올라가며 Content/ 를 찾는다(CLAUDE.md 의 테스트 실행 규칙).
             // 자동화 실행이 부른 테스트 자식도 자동화 실행이다(ProcessCommand::forEngineChild)
-            const ProcessCommand command = ProcessCommand::forEngineChild( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), TestRunOutputParser::makeUnitTestArguments( filter ) );
+            const ProcessCommand command = ProcessCommand::forEngineChild( editor::EditorSubsystem::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), TestRunOutputParser::makeUnitTestArguments( filter ) );
             if ( _pJob->request( command, getBinFolder() ) )
             {
                 _externalRunType = ExternalRunType::UnitTestRun;

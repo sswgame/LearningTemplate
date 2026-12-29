@@ -161,8 +161,8 @@ namespace sw::editor
                 GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "no edited scene" );
-                CommandStack&           stack    = editor::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
-                EditorCommandSubsystem& registry = getInEditorScope<EditorCommandSubsystem>();
+                CommandStack&           stack    = editor::EditorSubsystem::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
+                EditorCommandSubsystem& registry = EditorSubsystem::getInEditorScope<EditorCommandSubsystem>();
 
                 vector<uint64> selectedIDs;
                 editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectIDs( selectedIDs );
@@ -296,7 +296,7 @@ namespace sw::editor
                         break;
                     model.endFrame();
                     // 씬 대상의 쓰기와 마감은 게임 단계 요청이다 — 콘솔은 게임 스레드라 그 단계를 지금 돌린다(호스트 프레임의 `applyUICommands` 자리와 같다).
-                    getInEditorScope<EditorCommandSubsystem>().runRequestedSceneCommands();
+                    EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().runRequestedSceneCommands();
                     after = EditorWatchUtil::computeEditedSceneHash();
                     if ( after.has_value() == false )
                     {
@@ -344,7 +344,7 @@ namespace sw::editor
             {
                 if ( editor::EditorSceneUtil::getActiveObjectManager() == nullptr )
                     return DevCommandFailure::make( "no edited scene" );
-                CommandStack&       stack = editor::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
+                CommandStack&       stack = editor::EditorSubsystem::getSubsystem<CommandStack>(); // 필수 - 에디터 서브시스템이다
                 vector<GameObject*> selectedList;
                 editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( selectedList );
                 vector<EditorPropertyGridTarget> targets;

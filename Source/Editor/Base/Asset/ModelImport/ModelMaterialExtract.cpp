@@ -103,7 +103,7 @@ namespace sw::editor
         {
             const string              slot{ PathUtil::removeExtension( PathUtil::getFileNamePart( slotPath.str() ) ) };
             const AssetMaterialRemap* pRemap = Internal::findRemap( meta, slot );
-            if ( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules().hasOwnIdentity( slotPath, AssetPaths::toContentAssetID( *contentRoot, slotPath.str() ) ) )
+            if ( ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().hasOwnIdentity( slotPath, AssetPaths::toContentAssetID( *contentRoot, slotPath.str() ) ) )
                 continue; // 사람이 둔 머티리얼이다
             slots.push_back( ModelMaterialSlot{ slot, pRemap != nullptr ? pRemap->_material : string{} } );
         }
@@ -174,7 +174,7 @@ namespace sw::editor
         EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "extract materials" };
         if ( transaction.begin() == false )
             return unexpected( Error{ ErrorType::ExternalFailure, "the file journal for extracting materials could not be opened", sourcePath.str() } );
-        const AssetIdentityRules& rules    = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
+        const AssetIdentityRules& rules    = ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules();
         bool                      bWritten = true;
         for ( size_t index = 0; bWritten && index < pendingList.size(); ++index )
         {

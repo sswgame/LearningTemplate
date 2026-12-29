@@ -405,7 +405,7 @@ namespace sw
 
     void CaseViewComponent::openMenu()
     {
-        UISubsystem* const pUI            = game::findSubsystem<UISubsystem>();
+        UISubsystem* const pUI            = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         const bool         bNothingToOpen = _menuDocument.empty() || _bMenuFailed || _menu.find() != nullptr;
         const bool         bNoUI          = pUI == nullptr || pUI->isInitialized() == false;
         if ( bNoUI || bNothingToOpen )

@@ -23,7 +23,7 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( SceneViewOverlayLayoutSubsystemTest, ChangesAreSavedAndReadBack )
 {
-    GlobalVariableInfo* pInfo = editor::getSubsystem<GlobalVariableManager>().findVariableOf( gv_editorStateDir );
+    GlobalVariableInfo* pInfo = editor::EditorSubsystem::getSubsystem<GlobalVariableManager>().findVariableOf( gv_editorStateDir );
     SW_REQUIRE_NOT_NULL( pInfo );
     test::ScopedGlobalVariableValue stateDir{ *pInfo, test::makeScratchPath( "SceneViewOverlayLayoutSubsystem" ).str() }; // 케이스가 어떻게 끝나도 앞 값으로 되돌린다
     SW_REQUIRE_TRUE( stateDir.isApplied() );

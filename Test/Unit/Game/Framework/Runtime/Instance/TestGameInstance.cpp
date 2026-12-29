@@ -84,7 +84,7 @@ namespace
         {
             ++_initializeCount;
             _initializeOrder      = ++_hookCounter;
-            _pContentAtInitialize = sw::game::findSubsystem<sw::IContentConfiguration>();
+            _pContentAtInitialize = sw::GameInstanceSubsystem::findSubsystem<sw::IContentConfiguration>();
             switch ( _step )
             {
                 case LifecycleTestStep::Succeed:
@@ -167,9 +167,9 @@ namespace
 
         static ProcessGameState capture()
         {
-            sw::NetSessionSubsystem* const pNetSession = sw::game::findSubsystem<sw::NetSessionSubsystem>();
-            sw::InputSubsystem* const      pInput      = sw::game::findSubsystem<sw::InputSubsystem>();
-            return ProcessGameState{ sw::game::findGameScope(), pNetSession != nullptr ? pNetSession->getConnectSecurity().findProvider() : nullptr,
+            sw::NetSessionSubsystem* const pNetSession = sw::GameInstanceSubsystem::findSubsystem<sw::NetSessionSubsystem>();
+            sw::InputSubsystem* const      pInput      = sw::GameInstanceSubsystem::findSubsystem<sw::InputSubsystem>();
+            return ProcessGameState{ sw::GameInstanceSubsystem::findGameScope(), pNetSession != nullptr ? pNetSession->getConnectSecurity().findProvider() : nullptr,
                                      pInput != nullptr ? pInput->getInputMap().getActionNames().size() : 0u };
         }
         bool equals( const ProcessGameState& other ) const { return _pGameScope == other._pGameScope && _pSecurity == other._pSecurity && _inputActionCount == other._inputActionCount; }
@@ -185,16 +185,16 @@ SW_TEST_CASE( GameInstanceTest, StartsAndShutsDownOnceAndRestoresTheProcess )
     MemoryLocalStoreBackend database;
     LifecycleTestGame       game{ database, LifecycleTestStep::Succeed };
     SW_REQUIRE_TRUE( game.initialize( nullptr ) );
-    SW_EXPECT_TRUE( game::findGameScope() == &game.getOwnScope() );
-    SW_EXPECT_NOT_NULL( game::findSubsystem<GameSettings>() );
-    SW_EXPECT_NOT_NULL( game::findSubsystem<LifecycleTestService>() );
+    SW_EXPECT_TRUE( GameInstanceSubsystem::findGameScope() == &game.getOwnScope() );
+    SW_EXPECT_NOT_NULL( GameInstanceSubsystem::findSubsystem<GameSettings>() );
+    SW_EXPECT_NOT_NULL( GameInstanceSubsystem::findSubsystem<LifecycleTestService>() );
     SW_EXPECT_EQUAL( 1u, game.getInitializeCount() );
 
     game.shutdown();
     game.shutdown(); // 두 번째 종료는 아무것도 하지 않는다
     SW_EXPECT_EQUAL( 1u, game.getShutdownCount() );
     SW_EXPECT_TRUE( ProcessGameState::capture().equals( before ) );
-    SW_EXPECT_NULL( game::findSubsystem<LifecycleTestService>() );
+    SW_EXPECT_NULL( GameInstanceSubsystem::findSubsystem<LifecycleTestService>() );
 }
 
 /** @brief [GameInstanceTest] 파생 초기화가 실패하면 세운 것을 한 길로 거둔다 — 게임 범위 · 보안 제공자가 앞으로 돌아가고, 들어간 파생 훅은 짝으로 한 번 내린다 */
@@ -208,7 +208,7 @@ SW_TEST_CASE( GameInstanceTest, FailedDerivedInitializeRollsEverythingBack )
     SW_EXPECT_EQUAL( 1u, game.getInitializeCount() );
     SW_EXPECT_EQUAL( 1u, game.getShutdownCount() );
     SW_EXPECT_TRUE( ProcessGameState::capture().equals( before ) );
-    SW_EXPECT_NULL( game::findSubsystem<GameSettings>() );
+    SW_EXPECT_NULL( GameInstanceSubsystem::findSubsystem<GameSettings>() );
 
     // 실패한 인스턴스가 남긴 것이 없다 — 새 인스턴스가 정상으로 선다.
     LifecycleTestGame next{ database, LifecycleTestStep::Succeed };
@@ -254,9 +254,9 @@ SW_TEST_CASE( GameInstanceTest, SecondInstanceIsRejectedWhileOneRuns )
     SW_REQUIRE_TRUE( first.initialize( nullptr ) );
     SW_EXPECT_FALSE( second.initialize( nullptr ) );
     SW_EXPECT_EQUAL( 0u, second.getInitializeCount() );
-    SW_EXPECT_TRUE( game::findGameScope() == &first.getOwnScope() ); // 앞 인스턴스의 지금 범위가 그대로다
+    SW_EXPECT_TRUE( GameInstanceSubsystem::findGameScope() == &first.getOwnScope() ); // 앞 인스턴스의 지금 범위가 그대로다
     second.shutdown();                                               // 서지 못한 인스턴스의 종료는 앞 인스턴스를 건드리지 않는다
-    SW_EXPECT_TRUE( game::findGameScope() == &first.getOwnScope() );
+    SW_EXPECT_TRUE( GameInstanceSubsystem::findGameScope() == &first.getOwnScope() );
 
     first.shutdown();
     SW_REQUIRE_TRUE( second.initialize( nullptr ) );
@@ -276,12 +276,12 @@ SW_TEST_CASE( GameInstanceTest, InstanceChainsOntoTheCurrentScopeAndRestoresIt )
     SW_EXPECT_LOG( "GameInstance.GameInstanceCannotStart4" );
     SW_EXPECT_LOG( "GameInstance.GameInstanceRolledBack" );
     SW_EXPECT_FALSE( game.initialize( nullptr ) );
-    SW_EXPECT_TRUE( game::findGameScope() == &testScope );
+    SW_EXPECT_TRUE( GameInstanceSubsystem::findGameScope() == &testScope );
 
     LifecycleTestGame next{ database, LifecycleTestStep::FailDerived }; // 범위를 건 뒤에 멈추는 길
     SW_EXPECT_FALSE( next.initialize( nullptr ) );
-    SW_EXPECT_TRUE( game::findGameScope() == &testScope );
-    SW_EXPECT_TRUE( game::findSubsystem<LifecycleTestService>() == &outerService );
+    SW_EXPECT_TRUE( GameInstanceSubsystem::findGameScope() == &testScope );
+    SW_EXPECT_TRUE( GameInstanceSubsystem::findSubsystem<LifecycleTestService>() == &outerService );
 }
 
 /**
@@ -309,8 +309,8 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
     SW_EXPECT_LOG( "SaveGameSubsystem.SaveSlotCouldNot2" ); // 세션이 닫힌 뒤의 불러오기는 없는 칸까지 간다
     GameTimeScaleSubsystem timeScale;
     timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
-    NetSessionSubsystem server{ engine::getSubsystem<AssetComposition>() };
-    NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem server{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     const ServerConfig  config = test::LoopbackServerConfig::make();
     NetSessionParams    serverParams;
     SW_REQUIRE_TRUE( server.tryMakeServerParams( config, serverParams ) );

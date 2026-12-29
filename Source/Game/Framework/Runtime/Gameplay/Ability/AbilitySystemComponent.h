@@ -209,11 +209,11 @@ namespace sw
         /** @brief true 면 주 틱을 늘 끄고 게임이 `advanceTime` 으로 시간을 넣습니다(턴제). false(기본)면 시간으로 움직일 것이 있을 때만 틱합니다. */
         void setManualTime( bool bManualTime );
 
-        /** @brief id 로 이펙트, 어빌리티, 세트를 찾을 카탈로그를 정합니다. nullptr 이면 게임 서비스(`game::findSubsystem<const AbilityCatalog>()`)를 씁니다. */
+        /** @brief id 로 이펙트, 어빌리티, 세트를 찾을 카탈로그를 정합니다. nullptr 이면 게임 서비스(`GameInstanceSubsystem::findSubsystem<const AbilityCatalog>()`)를 씁니다. */
         void setCatalog( const AbilityCatalog* pCatalog ) { _pCatalog = pCatalog; }
         /** @brief 쓸 카탈로그입니다. 정해 둔 카탈로그가 없으면 게임 서비스를 쓰고, 그것도 없으면 nullptr 입니다. */
         const AbilityCatalog* findCatalog() const;
-        /** @brief 클래스 이름으로 어빌리티 · 어트리뷰트 세트를 만들 레지스트리를 정합니다. nullptr 이면 게임 서비스(`game::findSubsystem<AbilityClassRegistry>()`)를 씁니다. */
+        /** @brief 클래스 이름으로 어빌리티 · 어트리뷰트 세트를 만들 레지스트리를 정합니다. nullptr 이면 게임 서비스(`GameInstanceSubsystem::findSubsystem<AbilityClassRegistry>()`)를 씁니다. */
         void setClassRegistry( const AbilityClassRegistry* pClassRegistry ) { _pClassRegistry = pClassRegistry; }
         /** @brief 쓸 클래스 레지스트리입니다. 정해 둔 것이 없으면 게임 서비스를 쓰고, 그것도 없으면 nullptr 입니다. */
         const AbilityClassRegistry* findClassRegistry() const;

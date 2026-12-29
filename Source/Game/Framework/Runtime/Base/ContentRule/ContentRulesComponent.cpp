@@ -95,7 +95,7 @@ namespace sw
             }
         }
         // 씬이 선언하지 않은 규칙(등급 표)은 기기의 연령 기록이 정한다
-        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
+        ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         return pRating != nullptr ? pRating->readRule( id ) : nullopt;
     }
 
@@ -106,7 +106,7 @@ namespace sw
 
     int32 ContentRulesComponent::getAllowedAge() const
     {
-        ContentRatingSubsystem* const pRating = game::findSubsystem<ContentRatingSubsystem>();
+        ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         return pRating != nullptr ? pRating->getAllowedAge() : MathUtil::kMaxInt32;
     }
 

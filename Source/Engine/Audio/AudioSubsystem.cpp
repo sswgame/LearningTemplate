@@ -80,7 +80,7 @@ namespace sw
                 float32 volume{ 0.0f };
                 if ( StringUtil::parseFloat( context._value, volume ) == false )
                     return false;
-                if ( AudioSubsystem* pAudio = engine::findSubsystem<AudioSubsystem>() )
+                if ( AudioSubsystem* pAudio = engine::EngineScopeUtil::findSubsystem<AudioSubsystem>() )
                     pAudio->setBusVolume( hashed_string( context._param ), volume );
                 return true;
             }
@@ -90,7 +90,7 @@ namespace sw
                 bool bMute{ false };
                 if ( StringUtil::tryParseBool( context._value, bMute ) == false )
                     return false;
-                if ( AudioSubsystem* pAudio = engine::findSubsystem<AudioSubsystem>() )
+                if ( AudioSubsystem* pAudio = engine::EngineScopeUtil::findSubsystem<AudioSubsystem>() )
                     pAudio->setMute( bMute );
                 return true;
             }
@@ -100,7 +100,7 @@ namespace sw
                 AudioSpeakerMode mode{ AudioSpeakerMode::Auto };
                 if ( AudioSubsystem::tryParseSpeakerMode( context._value, mode ) == false )
                     return false;
-                AudioSubsystem* pAudio = engine::findSubsystem<AudioSubsystem>();
+                AudioSubsystem* pAudio = engine::EngineScopeUtil::findSubsystem<AudioSubsystem>();
                 // 장치가 그만큼의 채널을 갖지 않으면 서비스가 오류를 남기고 거절한다(지금 구성을 그대로 쓴다).
                 return pAudio == nullptr || pAudio->setSpeakerMode( mode );
             }
@@ -183,7 +183,7 @@ namespace sw
 
     SubsystemInitResult AudioSubsystem::initializeSubsystem()
     {
-        return initialize( engine::getSubsystem<EngineConfig>()._audio ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
+        return initialize( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._audio ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
     }
 
     bool AudioSubsystem::initialize( const AudioSettings& config )
@@ -211,7 +211,7 @@ namespace sw
         _reopenSecondsLeft = 0.0; // 장치 없이 시작하면 첫 update 가 바로 다시 열어 본다
 
         // 믹서 그래프는 엔진 데이터가 기준이다. 없거나 틀리면 코드 그래프로 대신하지 않고 기동이 실패한다.
-        const string& mixerPath = engine::getSubsystem<EngineDefaultAssets>()._audioMixer.get();
+        const string& mixerPath = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._audioMixer.get();
         AudioMixerDef mixerDesc;
         if ( mixerDesc.loadFromAsset( AssetID{ mixerPath } ) == false )
         {

@@ -36,7 +36,7 @@ namespace
 SW_TEST_CASE( NetEmulationSubsystemTest, FindsOnlyTheEmulationTheSessionHolds )
 {
     test::FakeNetSecurityProvider provider; // 세션보다 먼저 선언한다(`TestNetSessionTicketLink.cpp` 와 같은 세우기)
-    NetSessionSubsystem           session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem           session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     session.getConnectSecurity().setProvider( &provider );
     NetEmulationSubsystem emulation{ session };
@@ -66,8 +66,8 @@ SW_TEST_CASE( NetEmulationSubsystemTest, FindsOnlyTheEmulationTheSessionHolds )
 SW_TEST_CASE( NetEmulationSubsystemTest, AnotherOwnersDecoratorIsNotReturned )
 {
     test::FakeNetSecurityProvider provider;
-    NetSessionSubsystem           session{ engine::getSubsystem<AssetComposition>() };
-    NetSessionSubsystem           otherSession{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem           session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem           otherSession{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     otherSession.setRunWireContent( NetSessionWireContent{} );
     session.getConnectSecurity().setProvider( &provider );
@@ -94,13 +94,13 @@ SW_TEST_CASE( NetEmulationSubsystemTest, AnotherOwnersDecoratorIsNotReturned )
 SW_TEST_CASE( NetEmulationSubsystemTest, UnknownPresetLeavesTheLineUntouched )
 {
     SW_EXPECT_LOG( "NetEmulationSubsystem.GvNetEmulationPresetNotPreset" );
-    GlobalVariableInfo* const pPreset = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_netEmulationPreset" );
+    GlobalVariableInfo* const pPreset = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_netEmulationPreset" );
     SW_REQUIRE_NOT_NULL( pPreset );
     test::ScopedGlobalVariableValue presetValue{ *pPreset, "no-such-preset" };
     SW_REQUIRE_TRUE( presetValue.isApplied() );
 
     test::FakeNetSecurityProvider provider;
-    NetSessionSubsystem           session{ engine::getSubsystem<AssetComposition>() };
+    NetSessionSubsystem           session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     session.getConnectSecurity().setProvider( &provider );
     NetEmulationSubsystem emulation{ session };

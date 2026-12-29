@@ -126,9 +126,9 @@ namespace
 SW_TEST_CASE( ModuleAutoRegisterHeadsTest, ReRegisterAfterUnregisterRemountsSubsystemsAndObjects )
 {
     using Util                                   = ModuleAutoRegisterHeadsTestUtil;
-    ModuleRegistrationHostSubsystem* const pHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
+    ModuleRegistrationHostSubsystem* const pHost = engine::EngineScopeUtil::findSubsystem<ModuleRegistrationHostSubsystem>();
     SW_REQUIRE_TRUE( pHost != nullptr );
-    SW_REQUIRE_TRUE( engine::findSubsystem<SceneSubsystem>() != nullptr ); // 올리기 · 걷기가 진행 중인 씬 로드를 기다린다
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::findSubsystem<SceneSubsystem>() != nullptr ); // 올리기 · 걷기가 진행 중인 씬 로드를 기다린다
 
     Util::HeadGuard                                                         guard;
     Util::CountingObjectAutoRegister                                           objectAutoRegister;
@@ -166,9 +166,9 @@ SW_TEST_CASE( ModuleAutoRegisterHeadsTest, ReRegisterAfterUnregisterRemountsSubs
 SW_TEST_CASE( ModuleAutoRegisterHeadsTest, FailedSubsystemMountRollsBackTheModule )
 {
     using Util                                   = ModuleAutoRegisterHeadsTestUtil;
-    ModuleRegistrationHostSubsystem* const pHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
+    ModuleRegistrationHostSubsystem* const pHost = engine::EngineScopeUtil::findSubsystem<ModuleRegistrationHostSubsystem>();
     SW_REQUIRE_TRUE( pHost != nullptr );
-    SW_REQUIRE_TRUE( engine::findSubsystem<SceneSubsystem>() != nullptr );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::findSubsystem<SceneSubsystem>() != nullptr );
 
     Util::HeadGuard                                                             guard;
     Util::CountingObjectAutoRegister                                               objectAutoRegister;
@@ -193,9 +193,9 @@ SW_TEST_CASE( ModuleAutoRegisterHeadsTest, FailedSubsystemMountRollsBackTheModul
 SW_TEST_CASE( ModuleAutoRegisterHeadsTest, PhasesArePublishedInOrderAndStopAfterReset )
 {
     using Util                                   = ModuleAutoRegisterHeadsTestUtil;
-    ModuleRegistrationHostSubsystem* const pHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>();
+    ModuleRegistrationHostSubsystem* const pHost = engine::EngineScopeUtil::findSubsystem<ModuleRegistrationHostSubsystem>();
     SW_REQUIRE_TRUE( pHost != nullptr );
-    SW_REQUIRE_TRUE( engine::findSubsystem<SceneSubsystem>() != nullptr );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::findSubsystem<SceneSubsystem>() != nullptr );
 
     Util::HeadGuard               guard;
     Util::CountingObjectAutoRegister objectAutoRegister; // 붙는 차례 AfterSubsystems · 떼는 차례 0 — 내릴 때 줄 떼기 알림이 한 번이다

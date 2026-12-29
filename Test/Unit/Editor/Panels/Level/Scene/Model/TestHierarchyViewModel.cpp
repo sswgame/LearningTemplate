@@ -116,7 +116,7 @@ SW_TEST_CASE( HierarchyViewModelTest, DeferredRebuildSkipsDestroyedRowsAndRename
 {
     using Internal = HierarchyViewModelTestInternal;
     const sw::test::ScopedDeterministicRunPolicy wallClock{ false };
-    sw::GlobalVariableManager&                   variables = sw::editor::getSubsystem<sw::GlobalVariableManager>();
+    sw::GlobalVariableManager&                   variables = sw::editor::EditorSubsystem::getSubsystem<sw::GlobalVariableManager>();
     sw::GlobalVariableInfo* const                pWindow   = variables.findVariable( "gv_editorRefreshWindowMilliseconds" );
     sw::GlobalVariableInfo* const                pBudget   = variables.findVariable( "gv_editorRefreshBudgetMicroseconds" );
     SW_REQUIRE_NOT_NULL( pWindow );

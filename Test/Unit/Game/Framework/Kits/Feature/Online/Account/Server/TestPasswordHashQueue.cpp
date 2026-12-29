@@ -68,7 +68,7 @@ namespace
 SW_TEST_CASE( PasswordHashQueueTest, TicketBoundsInFlightAndQueued )
 {
     using Internal              = PasswordHashQueueTestInternal;
-    TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
+    TaskSubsystem* pTaskManager = GameInstanceSubsystem::findSubsystem<TaskSubsystem>();
     SW_REQUIRE_NOT_NULL( pTaskManager );
     Internal::CountingHasher hasher;
     PasswordHashQueue        queue;
@@ -110,7 +110,7 @@ SW_TEST_CASE( PasswordHashQueueTest, TicketBoundsInFlightAndQueued )
 SW_TEST_CASE( PasswordHashQueueTest, ShutdownFinishesRunningAndCancelsQueued )
 {
     using Internal              = PasswordHashQueueTestInternal;
-    TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
+    TaskSubsystem* pTaskManager = GameInstanceSubsystem::findSubsystem<TaskSubsystem>();
     SW_REQUIRE_NOT_NULL( pTaskManager );
     Internal::CountingHasher hasher;
     PasswordHashQueue        queue;
@@ -138,12 +138,12 @@ SW_TEST_CASE( PasswordHashQueueTest, ShutdownFinishesRunningAndCancelsQueued )
 SW_TEST_CASE( PasswordHashQueueTest, FixedStepRunFinishesHashesInOnePoll )
 {
     using Internal              = PasswordHashQueueTestInternal;
-    TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
+    TaskSubsystem* pTaskManager = GameInstanceSubsystem::findSubsystem<TaskSubsystem>();
     SW_REQUIRE_NOT_NULL( pTaskManager );
     test::ScopedDeterministicRunPolicy policyGuard;
-    DeterministicRunPolicy             policy = game::getSubsystem<DeterministicRunSubsystem>().getPolicy();
+    DeterministicRunPolicy             policy = GameInstanceSubsystem::getSubsystem<DeterministicRunSubsystem>().getPolicy();
     policy.setFixedFrameDelta( Duration::fromMilliseconds( 16 ) );
-    game::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
+    GameInstanceSubsystem::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
 
     Internal::CountingHasher hasher;
     PasswordHashQueue        queue;
@@ -163,7 +163,7 @@ SW_TEST_CASE( PasswordHashQueueTest, FixedStepRunFinishesHashesInOnePoll )
 SW_TEST_CASE( PasswordHashQueueTest, MissingLimitIsAStartupError )
 {
     using Internal              = PasswordHashQueueTestInternal;
-    TaskSubsystem* pTaskManager = game::findSubsystem<TaskSubsystem>();
+    TaskSubsystem* pTaskManager = GameInstanceSubsystem::findSubsystem<TaskSubsystem>();
     SW_REQUIRE_NOT_NULL( pTaskManager );
     Internal::CountingHasher hasher;
     PasswordHashQueue        noConcurrent;

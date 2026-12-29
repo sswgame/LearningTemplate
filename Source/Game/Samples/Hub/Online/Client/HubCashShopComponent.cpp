@@ -145,8 +145,8 @@ namespace sw
 
     bool HubCashShopComponent::openPanel()
     {
-        UISubsystem* const            pUI      = game::findSubsystem<UISubsystem>();
-        OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+        UISubsystem* const            pUI      = GameInstanceSubsystem::findSubsystem<UISubsystem>();
+        OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
         EconomyClient* const          pEconomy = HubCashShopComponentInternal::findEconomy();
         const bool                    bMissing = pUI == nullptr || pSession == nullptr || pEconomy == nullptr;
         if ( bMissing )
@@ -281,7 +281,7 @@ namespace sw
     {
         // 월 결제 한도 — 금액을 아직 못 받았으면 모른다고 적는다
         static const hashed_string    s_limitRule( "commerce.monthlyPayLimit" );
-        ContentRatingSubsystem* const pRating   = game::findSubsystem<ContentRatingSubsystem>();
+        ContentRatingSubsystem* const pRating   = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         const optional<int32>         limit     = pRating != nullptr ? pRating->readRule( s_limitRule ) : nullopt;
         const optional<int64>&        monthPaid = economy.getMonthPaid();
         if ( limit.has_value() && monthPaid.has_value() )

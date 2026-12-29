@@ -47,7 +47,7 @@ namespace sw
              */
             static bool isRestoreRefused( string_view slot )
             {
-                const NetSessionSubsystem* const pNetSession = game::findSubsystem<NetSessionSubsystem>();
+                const NetSessionSubsystem* const pNetSession = GameInstanceSubsystem::findSubsystem<NetSessionSubsystem>();
                 if ( pNetSession == nullptr || pNetSession->isActive() == false )
                     return false;
                 SW_LOG_WARNING_ID( "SaveGameSubsystem.LoadInNetSession", "Save slot '%#' is not loaded - a net session is open and a local restore would split this peer from the session", slot );
@@ -331,7 +331,7 @@ namespace sw
         if ( bLoaded )
         {
             ++_loadedSlotCount;
-            if ( AutosaveController* const pAutosave = game::findSubsystem<AutosaveController>() )
+            if ( AutosaveController* const pAutosave = GameInstanceSubsystem::findSubsystem<AutosaveController>() )
                 pAutosave->resetProgress(); // 앞 진행의 체크포인트 · 요청으로 되돌린 진행을 저장하지 않는다(자동 저장 되돌리기는 아래 완료가 제 슬롯의 것으로 잇는다)
         }
         GameSceneSubsystem& sceneFlow = _gameScope.get<GameSceneSubsystem>();

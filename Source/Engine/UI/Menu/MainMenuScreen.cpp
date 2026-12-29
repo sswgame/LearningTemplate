@@ -56,7 +56,7 @@ namespace sw
         if ( getUISubsystem() == nullptr )
             return;
         static const hashed_string s_quitName( UIGlobalCommandRegistrySubsystem::kQuitGame );
-        engine::getSubsystem<UIGlobalCommandRegistrySubsystem>().updateCommandButtonVisibility( getTree(), s_quitName );
+        engine::EngineScopeUtil::getSubsystem<UIGlobalCommandRegistrySubsystem>().updateCommandButtonVisibility( getTree(), s_quitName );
     }
 
     void MainMenuScreen::onQuitConfirmed( UISubsystem& ui, UIScreenHandle menu, ConfirmDialogResult result )
@@ -67,6 +67,6 @@ namespace sw
         static const hashed_string s_quitName( UIGlobalCommandRegistrySubsystem::kQuitGame );
         Widget*                    pButton = pMenu->getTree().findWidgetByName( s_quitName );
         if ( pButton != nullptr )
-            (void)engine::getSubsystem<UIGlobalCommandRegistrySubsystem>().tryExecute( s_quitName, *pButton ); // 표에 없으면 단추가 접혀 여기 오지 않는다
+            (void)engine::EngineScopeUtil::getSubsystem<UIGlobalCommandRegistrySubsystem>().tryExecute( s_quitName, *pButton ); // 표에 없으면 단추가 접혀 여기 오지 않는다
     }
 } // namespace sw

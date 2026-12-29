@@ -51,7 +51,7 @@ namespace sw::editor
         template <typename TPanel, bool bOpenOnly = true, typename TFnRead>
         [[nodiscard]] static bool readPanel( const TFnRead& readFunction )
         {
-            const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
+            const EditorPanelCollectionSubsystem* const pPanels = EditorSubsystem::findInEditorScope<EditorPanelCollectionSubsystem>();
             const TPanel* const                         pPanel  = pPanels != nullptr ? pPanels->findPanel<TPanel>() : nullptr;
             return pPanel != nullptr && ( bOpenOnly == false || pPanel->isOpen() ) && readFunction( *pPanel );
         }

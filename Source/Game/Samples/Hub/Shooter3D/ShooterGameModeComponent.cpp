@@ -383,7 +383,7 @@ namespace sw
         if ( isMatchEnded() )
             return true; // 돌아갈 맵을 기다린다
         const SceneNetContext* const   pLink       = SceneNetContextSubsystem::findBoundFor( *this );
-        const MinigameSubsystem* const pFlow       = game::findSubsystem<MinigameSubsystem>();
+        const MinigameSubsystem* const pFlow       = GameInstanceSubsystem::findSubsystem<MinigameSubsystem>();
         const MinigameDef* const       pActive     = pFlow != nullptr ? pFlow->findActiveDefinition() : nullptr;
         const bool                     bServer     = pLink != nullptr && pLink->_role == NetPeerRole::Server; // 매치 서버의 판은 다음에 배정받은 사람이 잇는다
         const bool                     bLocalMatch = bServer == false && pActive != nullptr && pActive->isMatch();
@@ -607,9 +607,9 @@ namespace sw
     {
         _bPacingReady = SW_FALSE;
         // 적 종류(프리팹 + 프리셋)는 씬 데이터가 정본이다(C++ 에 기본값이 없다). 비었거나 외형 표에 없는 프리셋이면 이유를 남기고 적을 내지 않는다.
-        const AppearanceDatabase*          pAppearance = game::findSubsystem<AppearanceDatabase>();
+        const AppearanceDatabase*          pAppearance = GameInstanceSubsystem::findSubsystem<AppearanceDatabase>();
         const bool                         bEnemiesSet = _enemyTypes.empty() == false && _eliteEnemyType._prefab.empty() == false;
-        const ShooterAutoPlayParams* const pParams     = game::findSubsystem<ShooterAutoPlayParams>();
+        const ShooterAutoPlayParams* const pParams     = GameInstanceSubsystem::findSubsystem<ShooterAutoPlayParams>();
         if ( pParams != nullptr && pParams->isEnemiesOff() )
             return; // 개발 스위치 — 적 없는 판(두 사람 대전 시나리오)
         if ( _bSpawnEnemies == SW_FALSE )
@@ -772,7 +772,7 @@ namespace sw
                 case AIDirectorEventType::PhaseChanged:
                 {
                     // 쌓기로 돌아왔다 = 새 웨이브. 진행 사건(동의가 없으면 텔레메트리가 버린다).
-                    TelemetrySubsystem* pTelemetry = game::findSubsystem<TelemetrySubsystem>();
+                    TelemetrySubsystem* pTelemetry = GameInstanceSubsystem::findSubsystem<TelemetrySubsystem>();
                     const bool          bNewWave   = event._source.empty() == false && event._id == _pProfile->getPhases()[static_cast<size_t>( _pProfile->getStartPhaseIndex().value() )]._id;
                     if ( pTelemetry != nullptr && bNewWave )
                     {
@@ -780,7 +780,7 @@ namespace sw
                         waveReached.setInt( "wave", getWave() ).setInt( "kills", _killCount ).setFloat( "seconds", static_cast<float64>( _director.getTime() ) );
                         (void)pTelemetry->record( waveReached );
                     }
-                    PlayerStatsSubsystem* pPlayerStats = game::findSubsystem<PlayerStatsSubsystem>();
+                    PlayerStatsSubsystem* pPlayerStats = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
                     const bool            bStatsActive = pPlayerStats != nullptr && pPlayerStats->isActive();
                     if ( bStatsActive && bNewWave )
                         (void)pPlayerStats->requireStats().submit( _bestWaveStat, static_cast<float64>( getWave() ) ); // 기록이 좋아질 때만 바뀐다
@@ -1176,7 +1176,7 @@ namespace sw
             {
                 record._bCounted = SW_TRUE;
                 ++_killCount;
-                PlayerStatsSubsystem* pPlayerStats = game::findSubsystem<PlayerStatsSubsystem>();
+                PlayerStatsSubsystem* pPlayerStats = GameInstanceSubsystem::findSubsystem<PlayerStatsSubsystem>();
                 if ( pPlayerStats != nullptr && pPlayerStats->isActive() )
                     (void)pPlayerStats->requireStats().increment( _enemiesKilledStat ); // 업적(`hub.stats.xml`)이 이 통계를 본다
                 if ( _bPacingReady == SW_TRUE )

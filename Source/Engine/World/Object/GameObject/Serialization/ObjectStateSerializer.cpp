@@ -237,7 +237,7 @@ namespace sw
                     return false;
                 pMissing->setOriginalElement( element );
                 // 아는 타입인데 이름으로 만들지 못한다 — 데이터로 놓을 수 없는 컴포넌트(`REFLECT( NotPlaceable )` · 추상)다. 데이터가 틀렸으니 오류다(원문은 남겨 저장이 지우지 않는다).
-                const TypeInfo* pKnownType = engine::isEveryEngineSubsystemBound() ? engine::getSubsystem<TypeRegistry>().findType( hashed_string( element._typeName ) ) : nullptr;
+                const TypeInfo* pKnownType = engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findType( hashed_string( element._typeName ) ) : nullptr;
                 if ( pKnownType != nullptr )
                 {
                     SW_LOG_ERROR_ID( "ObjectStateSerializer.ComponentNotPlaceable", "'%#' has a component '%#' that data cannot place (not placeable or abstract - code spawns it) - not created, kept as MissingComponent (source: %#)",
@@ -647,7 +647,7 @@ namespace sw
                 if constexpr ( build::kWithClientCode == false )
                     return true;
                 else
-                    return engine::isEveryEngineSubsystemBound() && engine::getSubsystem<AssetTags>().capture().contains( AssetTags::kTargetAxis, AssetTags::kServerTarget );
+                    return engine::EngineScopeUtil::isEveryEngineSubsystemBound() && engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().contains( AssetTags::kTargetAxis, AssetTags::kServerTarget );
             }
 
             /** @brief 표가 쓰이는 프로세스입니다 — 서버 코드를 지은 구성이 전용 서버로 섰을 때다. */
@@ -1337,7 +1337,7 @@ namespace sw
         {
             if ( ObjectStateSerializerInternal::isServerHost() == false )
                 return false; // 클라이언트 호스트는 그 모듈을 올렸다 — 모르면 진짜 모르는 형식이다
-            const unordered_set<string>& nameSet = engine::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<ClientOnlyTypeNames>();
+            const unordered_set<string>& nameSet = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<ClientOnlyTypeNames>();
             return ContainerUtil::contains( nameSet, typeName );
         }
     }

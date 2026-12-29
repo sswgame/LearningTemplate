@@ -180,7 +180,7 @@ namespace sw
         // 걸었던 스냅샷은 카메라가 다른 대상으로 옮겨 가도 0 으로 한 번 푼다.
         const float32 soundIntensity = bLocalView ? _deafness : 0.0f;
         const bool    bDriveSound    = soundIntensity > 0.0f || _bSoundApplied == SW_TRUE;
-        ISoundPlayer* pSound         = bDriveSound ? game::findSubsystem<ISoundPlayer>() : nullptr;
+        ISoundPlayer* pSound         = bDriveSound ? GameInstanceSubsystem::findSubsystem<ISoundPlayer>() : nullptr;
         if ( pSound != nullptr )
         {
             pSound->setSnapshotIntensity( FlashReactionComponentInternal::getSnapshotName(), soundIntensity );

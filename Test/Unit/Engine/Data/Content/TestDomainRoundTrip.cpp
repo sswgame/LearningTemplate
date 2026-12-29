@@ -86,7 +86,7 @@ SW_TEST_CASE( DomainRoundTripTest, OnlyTheOpenedDomainFileChanges )
 {
     using Internal = DomainRoundTripTestInternal;
     const ScopedSharedFiles files;
-    const AssetPaths&       paths = engine::getSubsystem<AssetPaths>();
+    const AssetPaths&       paths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
     const string            game{ Internal::kGamePack };
     const string            common{ "common" };
 

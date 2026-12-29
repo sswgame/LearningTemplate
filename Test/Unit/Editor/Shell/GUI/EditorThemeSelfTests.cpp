@@ -116,7 +116,7 @@ namespace sw::editor
                     }
                     // 되돌린다. 사용자의 에디터 설정에 테스트의 테마가 남지 않게 하기 위해서다. 메모리(활성 설정)는 저장으로, 파일은 원래 바이트로 되돌린다. 저장기가 줄 끝과 마지막 줄바꿈을 바꾸기 때문이다.
                     SwatchTestState& testState = context.getTestState<SwatchTestState>();
-                    getInEditorScope<EditorMainFrameSubsystem>().getMenuBarState()._bShowThemePreferences = false;
+                    EditorSubsystem::getInEditorScope<EditorMainFrameSubsystem>().getMenuBarState()._bShowThemePreferences = false;
                     EditorThemeUtil::applyTheme( testState._theme );
                     EditorThemeUtil::saveToConfig();
                     if ( testState._bConfigExisted && FileUtil::writeFile( EditorPreferencesStore::getDefaultFilePath(), testState._configBytes.data(), testState._configBytes.size() ).has_value() == false )

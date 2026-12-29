@@ -121,7 +121,7 @@ SW_TEST_CASE_F( OnlineSessionSubsystemTest, ConnectsAndDisconnects )
  */
 SW_TEST_CASE_F( OnlineSessionSubsystemTest, FailedReconnectKeepsTheLiveConnection )
 {
-    if ( game::findSubsystem<INetSecurityProvider>() == nullptr )
+    if ( GameInstanceSubsystem::findSubsystem<INetSecurityProvider>() == nullptr )
         SW_TEST_SKIP( "no INetSecurityProvider in this run - the TLS step is not reached" );
     test::OnlineTestFixture fixture;
     _settings._onlineRequestRetryLimit     = 3;

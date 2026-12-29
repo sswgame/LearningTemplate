@@ -172,7 +172,7 @@ namespace sw
 
     void DynamicGameModuleLoader::onAfterKitReload()
     {
-        SceneSubsystem* const pSceneManager = engine::findSubsystem<SceneSubsystem>();
+        SceneSubsystem* const pSceneManager = engine::EngineScopeUtil::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return;
         vector<Scene*> scenes;

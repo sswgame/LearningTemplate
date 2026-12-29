@@ -466,7 +466,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
     const hashed_string               keyTypeName( CatalogKeyBase::kTypeName );
     vector<PropertyRecord>            records;
     vector<pair<string, string>> parents; // (형식, 부모 형식 이름 — 이름공간 뺌)
-    TypeRegistry&                     registry = engine::getSubsystem<TypeRegistry>();
+    TypeRegistry&                     registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
     registry.forEachType( [&]( const TypeInfo& type )
     {
         const string_view parent   = type._parentFullyQualifiedName.view();

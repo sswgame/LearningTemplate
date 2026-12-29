@@ -49,7 +49,7 @@ namespace sw::editor
 
             static DevCommandResult runOverlayReset( const vector<string>& /*arguments*/ )
             {
-                editor::getSubsystem<SceneViewOverlayLayoutSubsystem>().resetToDefault();
+                editor::EditorSubsystem::getSubsystem<SceneViewOverlayLayoutSubsystem>().resetToDefault();
                 return DevCommandReply::ok( "scene view overlays reset" );
             }
 
@@ -59,7 +59,7 @@ namespace sw::editor
                 const bool bInvalid = DevCommandRegistrySubsystem::readOptionalBoolArgument( arguments, 1, bVisible ) == false || SceneViewOverlayLayoutSubsystem::isKnownBarID( arguments[0] ) == false;
                 if ( bInvalid )
                     return DevCommandFailure::invalidArguments();
-                (void)editor::getSubsystem<SceneViewOverlayLayoutSubsystem>().setBarVisible( arguments[0], bVisible ); // 씬 뷰 바는 초기화에서 모두 등록했다
+                (void)editor::EditorSubsystem::getSubsystem<SceneViewOverlayLayoutSubsystem>().setBarVisible( arguments[0], bVisible ); // 씬 뷰 바는 초기화에서 모두 등록했다
                 return DevCommandReply::okFormat( "overlay %#%#", arguments[0], ( bVisible ? " shown" : " hidden" ) );
             }
         };
@@ -67,12 +67,12 @@ namespace sw::editor
 
     void SceneViewModel::postRequest( SceneViewRequest request )
     {
-        editor::getSubsystem<SceneViewSubsystem>().pushRequest( request );
+        editor::EditorSubsystem::getSubsystem<SceneViewSubsystem>().pushRequest( request );
     }
 
     bool SceneViewModel::requestFocus( const float3& target, float32 radius )
     {
-        if ( getInEditorScope<EditorPanelCollectionSubsystem>().findPanelByID( editorpanel::kSceneView.c_str() ) == nullptr )
+        if ( EditorSubsystem::getInEditorScope<EditorPanelCollectionSubsystem>().findPanelByID( editorpanel::kSceneView.c_str() ) == nullptr )
             return false;
         SceneViewRequest request{ SceneViewRequestType::CameraFocus };
         request._poses[0] = target._x;
@@ -85,7 +85,7 @@ namespace sw::editor
 
     bool SceneViewModel::takeRequest( SceneViewRequest& outRequest )
     {
-        return editor::getSubsystem<SceneViewSubsystem>().popRequest( outRequest );
+        return editor::EditorSubsystem::getSubsystem<SceneViewSubsystem>().popRequest( outRequest );
     }
 
     bool SceneViewModel::tryGetCameraPosition( float3& outPosition )
@@ -99,7 +99,7 @@ namespace sw::editor
 
     bool SceneViewModel::tryGetViewMode( EditorViewType type, RenderViewMode& outMode )
     {
-        const FrameRenderer* pRenderer = editor::findSubsystem<FrameRenderer>();
+        const FrameRenderer* pRenderer = editor::EditorSubsystem::findSubsystem<FrameRenderer>();
         if ( pRenderer == nullptr ) // 필수 서비스: 없으면 버그
         {
             SW_LOG_ERROR_ID( "SceneViewModel.ViewModeFrameRenderer", "[Scenario] view mode watch: FrameRenderer is missing" );
@@ -111,7 +111,7 @@ namespace sw::editor
 
     bool SceneViewModel::tryGetGizmoOperation( GizmoOperation& outOperation )
     {
-        const EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+        const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
         if ( pWorkspace == nullptr )
             return false;
         outOperation = pWorkspace->getGizmoOperation();
@@ -120,13 +120,13 @@ namespace sw::editor
 
     float32 SceneViewModel::getUnscaledDeltaTime()
     {
-        return editor::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count();
+        return editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count();
     }
 
     void SceneViewModel::gatherDebugCategories( vector<SceneViewDebugCategoryRow>& outRows )
     {
         outRows.clear();
-        const DebugDrawQueueSubsystem& queue = editor::getSubsystem<DebugDrawQueueSubsystem>();
+        const DebugDrawQueueSubsystem& queue = editor::EditorSubsystem::getSubsystem<DebugDrawQueueSubsystem>();
         vector<hashed_string>          categories;
         queue.collectCategories( categories );
         for ( const hashed_string& category : categories )
@@ -137,7 +137,7 @@ namespace sw::editor
 
     void SceneViewModel::setDebugCategoryEnabled( const hashed_string& category, bool bEnabled )
     {
-        editor::getSubsystem<DebugDrawQueueSubsystem>().setCategoryEnabled( category, bEnabled );
+        editor::EditorSubsystem::getSubsystem<DebugDrawQueueSubsystem>().setCategoryEnabled( category, bEnabled );
     }
 
     // 오버레이 명령은 배치의 주인(`SceneViewOverlayLayoutSubsystem`)을 바로 고친다 — 씬 뷰 창이 가려져 그리지 않아도 적용된다(언리얼 뷰포트 설정 객체와 같은 선).

@@ -40,7 +40,7 @@ namespace sw
 
             static IServerDirectoryControl* findServiceControl()
             {
-                const optional<LiveOpsEventDevKits> kits = LiveOpsEventDevKits::resolve( game::findSubsystem<IServerKitLocator>() );
+                const optional<LiveOpsEventDevKits> kits = LiveOpsEventDevKits::resolve( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
                 return kits.has_value() ? kits->find<IServerDirectoryControl>() : nullptr;
             }
 
@@ -89,7 +89,7 @@ namespace sw
 
             static DevCommandResult runOpenEvent( const vector<string>& arguments )
             {
-                const optional<LiveOpsEventDevKits> kits     = LiveOpsEventDevKits::resolve( game::findSubsystem<IServerKitLocator>() );
+                const optional<LiveOpsEventDevKits> kits     = LiveOpsEventDevKits::resolve( GameInstanceSubsystem::findSubsystem<IServerKitLocator>() );
                 ILiveEventControl* const            pControl = kits.has_value() ? kits->find<ILiveEventControl>() : nullptr;
                 if ( pControl == nullptr )
                     return DevCommandFailure::make( "liveops.openevent: needs a dedicated server with the live-ops kit" );

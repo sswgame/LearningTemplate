@@ -522,7 +522,7 @@ SW_TEST_CASE( DialogueRunnerTest, CurrentLineStaysAKey )
 /** @brief [DialogueRunnerTest] HUD 가 읽는 타자 글은 보인 글자 수 · 언어가 바뀌면 따라온다. 다 나온 줄은 더 긴 언어로 바꿔도 잘리지 않는다 */
 SW_TEST_CASE( DialogueRunnerTest, RevealedTextFollowsProgressAndLanguage )
 {
-    LocalizationSubsystem* const pLocalization = game::findSubsystem<LocalizationSubsystem>();
+    LocalizationSubsystem* const pLocalization = GameInstanceSubsystem::findSubsystem<LocalizationSubsystem>();
     SW_REQUIRE_TRUE( pLocalization != nullptr );
     LocalizationSubsystem& localization = *pLocalization;
     const string           previousLanguage{ localization.getCurrentLanguage() };

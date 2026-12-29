@@ -399,7 +399,7 @@ namespace sw
 
             [[nodiscard]] static bool tryGetLiveEventOpen( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                const OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
                 outValue.setNumber( pSession->get<LiveOpsClient>().hasEventType( query._key ) ? 1.0 : 0.0 );
@@ -455,7 +455,7 @@ namespace sw
 
             [[nodiscard]] static bool tryGetTradeItem( bool bOwnSide, AutomationWatchValue& outValue )
             {
-                OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
                 const TradeSide* const pSide = findTradeSide( *pSession, bOwnSide );
@@ -469,7 +469,7 @@ namespace sw
             /** @brief 지금 가진 정의 `query._key` 의 장비 개체입니다. */
             [[nodiscard]] static bool tryGetOwnedEquipment( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                const OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
                 setItemText( findOwnedEquipment( pSession->get<EconomyClient>(), query._key ), outValue );
@@ -479,7 +479,7 @@ namespace sw
             /** @brief 가진 정의 `query._key` 의 장비 개체에 원장이 적은 내구도입니다. 가방의 값과 달리 보고한 마모가 처리돼야 줄어듭니다. 갖지 않았으면 값이 없습니다. */
             [[nodiscard]] static bool tryGetOwnedDurability( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                const OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
                 const LedgerItem* const pItem = findOwnedEquipment( pSession->get<EconomyClient>(), query._key );
@@ -497,7 +497,7 @@ namespace sw
 
             [[nodiscard]] static bool tryGetTradeState( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
+                const OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
                 const TradeSnapshot& snapshot = pSession->get<TradeClient>().getSnapshot();

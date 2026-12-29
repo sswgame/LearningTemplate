@@ -113,7 +113,7 @@ namespace sw
         unique_ptr<ITLSContext> tlsContext;
         if ( parsed._bTLS == SW_TRUE )
         {
-            expected<unique_ptr<ITLSContext>> created = NetSecurity::createClientTLSContext( game::getSubsystem<INetSecurityProvider>(), parsed._trustFile, parsed._host );
+            expected<unique_ptr<ITLSContext>> created = NetSecurity::createClientTLSContext( GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), parsed._trustFile, parsed._host );
             if ( created.has_value() == false )
                 return unexpected( created.error() );
             tlsContext = std::move( *created );

@@ -219,7 +219,7 @@ namespace sw::editor
 
     void QuickSearchPopup::open( QuickSearchMode mode )
     {
-        QuickSearchPopup* pPopup = getInEditorScope<EditorPopupSubsystem>().findPopup<QuickSearchPopup>( kPopupID );
+        QuickSearchPopup* pPopup = EditorSubsystem::getInEditorScope<EditorPopupSubsystem>().findPopup<QuickSearchPopup>( kPopupID );
         if ( pPopup == nullptr )
             return;
         // 다른 입구로 열려 있으면 닫았다 다시 열어 제공자 순서 · 검색 칸을 그 입구로 새로 맞춘다(VS Code 의 Ctrl+P 에서 Ctrl+Shift+P).
@@ -231,12 +231,12 @@ namespace sw::editor
 
     void QuickSearchPopup::close()
     {
-        getInEditorScope<EditorPopupSubsystem>().closePopup( kPopupID );
+        EditorSubsystem::getInEditorScope<EditorPopupSubsystem>().closePopup( kPopupID );
     }
 
     void QuickSearchPopup::toggle( QuickSearchMode mode )
     {
-        QuickSearchPopup* pPopup      = getInEditorScope<EditorPopupSubsystem>().findPopup<QuickSearchPopup>( kPopupID );
+        QuickSearchPopup* pPopup      = EditorSubsystem::getInEditorScope<EditorPopupSubsystem>().findPopup<QuickSearchPopup>( kPopupID );
         const bool        bOpenInMode = pPopup != nullptr && pPopup->EditorPopup::isOpen() && pPopup->_mode == mode;
         if ( bOpenInMode )
             pPopup->EditorPopup::close();
@@ -246,12 +246,12 @@ namespace sw::editor
 
     bool QuickSearchPopup::isOpen()
     {
-        return getInEditorScope<EditorPopupSubsystem>().isPopupOpen( kPopupID );
+        return EditorSubsystem::getInEditorScope<EditorPopupSubsystem>().isPopupOpen( kPopupID );
     }
 
     bool QuickSearchPopup::isIndexing()
     {
-        EditorPopupSubsystem&   popups = getInEditorScope<EditorPopupSubsystem>();
+        EditorPopupSubsystem&   popups = EditorSubsystem::getInEditorScope<EditorPopupSubsystem>();
         const QuickSearchPopup* pPopup = popups.findPopup<QuickSearchPopup>( kPopupID );
         return pPopup != nullptr && popups.isPopupOpen( kPopupID ) && pPopup->_fileIndexJob.isPending();
     }

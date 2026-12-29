@@ -111,7 +111,7 @@ namespace sw
 
         static bool addEnum( RemoteCallBody& inoutBody, const FunctionParameterInfo& parameter, TaskValue& value )
         {
-            const EnumInfo* pEnumInfo = game::getSubsystem<TypeRegistry>().findEnum( parameter._pType->_pGetTypeName() );
+            const EnumInfo* pEnumInfo = GameInstanceSubsystem::getSubsystem<TypeRegistry>().findEnum( parameter._pType->_pGetTypeName() );
             if ( pEnumInfo == nullptr )
                 return false;
             inoutBody._integers.push_back( pEnumInfo->readValueFromMemory( value.getRawPointer() ) ); // 넣기 전의 변환이 이미 이 열거형의 값으로 담았다

@@ -418,7 +418,7 @@ namespace sw::editor
             }
 
             // 로그 줄은 고정폭이다 — 시각 · 태그 열이 줄마다 맞아야 읽힌다(본문 UI 는 그로테스크). 줄 높이도 이 글꼴로 잰다.
-            const ScopedEditorStyle monoFont( getInEditorScope<const EditorFontSetup>().getMonoFont() );
+            const ScopedEditorStyle monoFont( EditorSubsystem::getInEditorScope<const EditorFontSetup>().getMonoFont() );
             // 맨 아래에 붙어 있을 때만 새 로그를 따라간다 — 값은 지난 프레임 배치 기준이다(스크롤은 다음 Begin 에 적용된다).
             const float32 lineHeight = ImGui::GetTextLineHeightWithSpacing();
             const bool    bAtBottom  = OutputLogRows::isScrolledToBottom( ImGui::GetScrollY(), ImGui::GetScrollMaxY(), lineHeight * 0.5f );

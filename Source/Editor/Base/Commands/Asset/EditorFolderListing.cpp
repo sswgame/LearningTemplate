@@ -73,7 +73,7 @@ namespace sw::editor
                 const string mirrorID = AssetIdentityRules::findImportSourceContentID( folderID );
                 if ( mirrorID.empty() )
                     return false; // 도메인 없는 `raw` 는 짝 폴더가 없다
-                const AssetIdentityRules& rules     = getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules();
+                const AssetIdentityRules& rules     = ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules();
                 const AbsolutePath        mirrorAbs = AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), mirrorID );
                 // 형식 폴더로 나눈 산출물(모델의 머티리얼 · 클립 · 리그)의 짝 폴더들이다. 직속만 볼 때는 원본 줄기 폴더(`materials/a/`)만 산출물이다.
                 vector<AbsolutePath> formatAbsList;
@@ -167,7 +167,7 @@ namespace sw::editor
         (void)VectorUtil::removeIf( outList, [&companionSet]( const EditorFolderListingEntry& entry )
         { return entry._bIsFolder == false && ContainerUtil::contains( companionSet, PathUtil::normalizePath( entry._relativePath ).str() ); } );
         if ( bOutputsAppended )
-            attachImportedOutputs( getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::findHostSubsystems() ).getIdentityRules(), outList );
+            attachImportedOutputs( ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules(), outList );
     }
 
     void EditorFolderListing::attachImportedOutputs( const AssetIdentityRules& rules, vector<EditorFolderListingEntry>& inoutList )
@@ -203,7 +203,7 @@ namespace sw::editor
     void EditorFolderListing::collectChildFolders( const AbsolutePath& folderAbs, vector<AbsolutePath>& outList )
     {
         outList.clear();
-        editor::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().add();
+        editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().add();
         if ( folderAbs.empty() || FileUtil::isFolder( folderAbs ) == false )
             return;
 

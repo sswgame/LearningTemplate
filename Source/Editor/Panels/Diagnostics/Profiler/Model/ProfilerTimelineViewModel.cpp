@@ -54,7 +54,7 @@ namespace sw::editor
 
     FrameProfilerSubsystem& ProfilerTimelineViewModel::getFrameProfiler()
     {
-        return editor::getSubsystem<FrameProfilerSubsystem>(); // 필수 서비스: 없으면 버그
+        return editor::EditorSubsystem::getSubsystem<FrameProfilerSubsystem>(); // 필수 서비스: 없으면 버그
     }
 
     bool ProfilerTimelineViewModel::isRecording()
@@ -94,7 +94,7 @@ namespace sw::editor
 
     optional<uint32> ProfilerTimelineViewModel::countRecentThreads( uint32 frameCount )
     {
-        const FrameProfilerSubsystem* pProfiler = editor::findSubsystem<FrameProfilerSubsystem>(); // 감시 값은 셸 없는 실행에서도 읽힌다 — 없음은 부르는 쪽이 알린다
+        const FrameProfilerSubsystem* pProfiler = editor::EditorSubsystem::findSubsystem<FrameProfilerSubsystem>(); // 감시 값은 셸 없는 실행에서도 읽힌다 — 없음은 부르는 쪽이 알린다
         if ( pProfiler == nullptr )
             return nullopt;
         return pProfiler->getTimeline().countActiveThreads( frameCount );

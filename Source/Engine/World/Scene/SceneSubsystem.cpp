@@ -478,7 +478,7 @@ namespace sw
         _pScenePreload     = createScenePreload( std::move( assets ) );
         _preloadHeldFrames = 0;
         // 첫 요청을 지금 낸다 — 등록을 한 프레임에 다 부르면(결정적 실행) 다음 프레임의 `updateScenePreload` 는 등록 훅의 동기 로드보다 늦다.
-        AssetStreamingQueueSubsystem* const pQueue = engine::findSubsystem<AssetStreamingQueueSubsystem>();
+        AssetStreamingQueueSubsystem* const pQueue = engine::EngineScopeUtil::findSubsystem<AssetStreamingQueueSubsystem>();
         if ( pQueue != nullptr && _pScenePreload != nullptr )
             _pScenePreload->update( *pQueue );
     }
@@ -541,7 +541,7 @@ namespace sw
 
     void SceneSubsystem::updateScenePreload()
     {
-        AssetStreamingQueueSubsystem* const pQueue    = engine::findSubsystem<AssetStreamingQueueSubsystem>();
+        AssetStreamingQueueSubsystem* const pQueue    = engine::EngineScopeUtil::findSubsystem<AssetStreamingQueueSubsystem>();
         const uint32                        maxFrames = static_cast<uint32>( static_cast<int32>( gv_scenePreloadAheadFrames ) );
         for ( AheadPreload& ahead : _aheadPreloads )
         {
@@ -738,14 +738,14 @@ namespace sw
         const string sourceID = AssetCookPath::toSourcePath( pScene->getSourcePath(), SceneDocument::kAssetType );
         if ( sourceID != pScene->getSourcePath() )
             SW_LOG_WARNING_ID( "SceneSubsystem.ScenePathNotName", "Scene path '%#' is not a name the cooker cooks - saving as '%#'", pScene->getSourcePath(), sourceID );
-        const optional<DiskPath> absPath = engine::getSubsystem<AssetPaths>().toDiskPath( sourceID );
+        const optional<DiskPath> absPath = engine::EngineScopeUtil::getSubsystem<AssetPaths>().toDiskPath( sourceID );
         return absPath.has_value() && writeActiveScene( AssetWriteKey{}.toWritablePath( *absPath ), sourceID );
     }
 
     bool SceneSubsystem::saveActiveSceneAs( const AbsolutePath& absPath )
     {
         const optional<AbsolutePath> outPath  = AbsolutePath::tryMake( AssetCookPath::toSourcePath( absPath.str(), SceneDocument::kAssetType ) );
-        const string                 sourceID = outPath.has_value() ? engine::getSubsystem<AssetPaths>().toAssetID( *outPath ) : string{};
+        const string                 sourceID = outPath.has_value() ? engine::EngineScopeUtil::getSubsystem<AssetPaths>().toAssetID( *outPath ) : string{};
         if ( sourceID.empty() )
         {
             SW_LOG_ERROR_ID( "SceneSubsystem.SaveSceneOutsideContent", "Save Scene As: '%#' is outside the content root and every mounted disk domain - a scene saved there cannot be opened again", absPath.str() );
@@ -1395,19 +1395,19 @@ namespace sw
     {
         GameObjectManager* ActiveSceneUtil::findActiveObjectManager()
         {
-            const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
+            const SceneSubsystem* pSceneManager = EngineScopeUtil::findSubsystem<SceneSubsystem>();
             return pSceneManager != nullptr ? pSceneManager->findActiveObjectManager() : nullptr;
         }
 
         Scene* ActiveSceneUtil::findActiveScene()
         {
-            const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
+            const SceneSubsystem* pSceneManager = EngineScopeUtil::findSubsystem<SceneSubsystem>();
             return pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
         }
 
         GameObject* ActiveSceneUtil::findActiveObject( const hashed_string& name )
         {
-            const SceneSubsystem* pSceneManager = findSubsystem<SceneSubsystem>();
+            const SceneSubsystem* pSceneManager = EngineScopeUtil::findSubsystem<SceneSubsystem>();
             return pSceneManager != nullptr ? pSceneManager->findActiveObject( name ) : nullptr;
         }
     } // namespace engine

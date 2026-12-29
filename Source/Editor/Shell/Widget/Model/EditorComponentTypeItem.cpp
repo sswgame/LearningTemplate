@@ -17,7 +17,7 @@ namespace sw::editor
         vector<EditorComponentTypeItem> items;
         if ( types.empty() )
             return items;
-        const TypeRegistry& registry = editor::getSubsystem<TypeRegistry>();
+        const TypeRegistry& registry = editor::EditorSubsystem::getSubsystem<TypeRegistry>();
         items.reserve( types.size() );
         for ( const hashed_string& typeName : types )
         {

@@ -1,5 +1,5 @@
 // 정의 매크로(`SW_TEST_GLOBAL_VARIABLE` · `SW_GLOBAL_VARIABLE`)는 정적 등록자를 전역 리스트에 매달고, 엔진 기동이
-// 그 리스트를 프로세스 매니저(`engine::getSubsystem<GlobalVariableManager>()`)에 등록한다. 매니저 자체의 동작은 `GlobalVariableTest` 가 지역 매니저로 본다(nogpu).
+// 그 리스트를 프로세스 매니저(`engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>()`)에 등록한다. 매니저 자체의 동작은 `GlobalVariableTest` 가 지역 매니저로 본다(nogpu).
 // 이 파일의 변수는 Engine 이미지에 오르므로 테스트용 매크로로만 정의한다 — 일반 매크로로 두면 에디터 전역 변수 목록에 테스트 변수가 섞인다.
 // 일반 매크로의 "표시 없음" 은 엔진의 `gv_rhiBackend` 로 본다.
 #include "pch.h"
@@ -37,7 +37,7 @@ SW_EXTERN_TEST_GLOBAL_VARIABLE( TestGlobalVariableMode, gv_testMacroEnum );
  */
 SW_TEST_CASE( GlobalVariableMacroTest, DefinedVariablesAreRegisteredAtStartup )
 {
-    sw::GlobalVariableManager& manager = sw::engine::getSubsystem<sw::GlobalVariableManager>();
+    sw::GlobalVariableManager& manager = sw::engine::EngineScopeUtil::getSubsystem<sw::GlobalVariableManager>();
 
     sw::GlobalVariableInfo* pBoolInfo = manager.findVariable( "gv_testMacroBool" );
     SW_REQUIRE_NOT_NULL( pBoolInfo );
@@ -74,7 +74,7 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinedVariablesAreRegisteredAtStartup )
  */
 SW_TEST_CASE( GlobalVariableMacroTest, NameMacroIsTheRegisteredName )
 {
-    sw::GlobalVariableManager& manager = sw::engine::getSubsystem<sw::GlobalVariableManager>();
+    sw::GlobalVariableManager& manager = sw::engine::EngineScopeUtil::getSubsystem<sw::GlobalVariableManager>();
 
     sw::GlobalVariableInfo* const pIntInfo = manager.findVariable( SW_GLOBAL_VARIABLE_NAME( gv_testMacroInt ) );
     SW_REQUIRE_NOT_NULL( pIntInfo );
@@ -92,7 +92,7 @@ SW_TEST_CASE( GlobalVariableMacroTest, NameMacroIsTheRegisteredName )
  */
 SW_TEST_CASE( GlobalVariableMacroTest, DefinitionTakesStorageFromTypeAndDefaultFromVariable )
 {
-    sw::GlobalVariableManager& manager = sw::engine::getSubsystem<sw::GlobalVariableManager>();
+    sw::GlobalVariableManager& manager = sw::engine::EngineScopeUtil::getSubsystem<sw::GlobalVariableManager>();
 
     sw::GlobalVariableInfo* pEnumInfo = manager.findVariable( "gv_testMacroEnum" );
     SW_REQUIRE_NOT_NULL( pEnumInfo );
@@ -117,7 +117,7 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinitionTakesStorageFromTypeAndDefaultF
         modeTable._nameToValue.insert_or_assign( name, value );
         modeTable._valueToName.try_emplace( value, name );
     }
-    sw::engine::getSubsystem<sw::TypeRegistry>().registerEnum( std::move( modeTable ) );
+    sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().registerEnum( std::move( modeTable ) );
 
     // 쓰고 되돌리면 등록 때 변수에서 읽은 기본값으로 돌아온다. 1 바이트 enum 에 1 바이트만 쓴다.
     SW_EXPECT_TRUE( pEnumInfo->setValue<int32>( static_cast<int32>( TestGlobalVariableMode::First ) ) );
@@ -161,7 +161,7 @@ namespace
  */
 SW_TEST_CASE( GlobalVariableMacroTest, EngineEnumVariableTakesEnumeratorNames )
 {
-    sw::GlobalVariableManager& manager = sw::engine::getSubsystem<sw::GlobalVariableManager>();
+    sw::GlobalVariableManager& manager = sw::engine::EngineScopeUtil::getSubsystem<sw::GlobalVariableManager>();
     SW_REQUIRE_TRUE( manager.registerVariable( kTestEngineEnumVariable, s_testEngineEnumVariable, static_cast<int32>( sw::RHIBackend::DirectX12 ),
                                                "engine enum test variable", "RHIBackend", kTestEngineEnumModule, true ) );
     sw::GlobalVariableInfo* pInfo = manager.findVariable( kTestEngineEnumVariable );
@@ -184,7 +184,7 @@ SW_TEST_CASE( GlobalVariableMacroTest, EngineEnumVariableTakesEnumeratorNames )
  */
 SW_TEST_CASE( GlobalVariableMacroTest, ChangeHookIsASubscriptionAndSilentWriteSkipsIt )
 {
-    sw::GlobalVariableManager& manager = sw::engine::getSubsystem<sw::GlobalVariableManager>();
+    sw::GlobalVariableManager& manager = sw::engine::EngineScopeUtil::getSubsystem<sw::GlobalVariableManager>();
     SW_REQUIRE_TRUE( manager.registerVariable( kTestEngineEnumVariable, s_testEngineEnumVariable, static_cast<int32>( sw::RHIBackend::DirectX12 ),
                                                "engine enum test variable", "RHIBackend", kTestEngineEnumModule, true ) );
     sw::GlobalVariableInfo* pInfo = manager.findVariable( kTestEngineEnumVariable );

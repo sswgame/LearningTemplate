@@ -71,7 +71,7 @@ SW_TEST_CASE( CharacterMoveHistoryTest, KeepsTheLatestStepsPerCharacter )
 /** @brief [CharacterMoveHistoryTest] 캐릭터 컴포넌트를 떼면 엔진 창구가 그 기록을 놓는다 — 스폰과 제거를 되풀이하는 판에서 사라진 캐릭터의 고리가 판이 끝날 때까지 쌓였다 */
 SW_TEST_CASE( CharacterMoveHistoryTest, UnregisteredCharacterLeavesNoRecord )
 {
-    CharacterMoveHistorySubsystem& history = engine::getSubsystem<CharacterMoveHistorySubsystem>();
+    CharacterMoveHistorySubsystem& history = engine::EngineScopeUtil::getSubsystem<CharacterMoveHistorySubsystem>();
     history.resetGameInstanceState( GameInstanceBoundary::Ended ); // 앞 케이스가 남긴 진단 기록을 비우고 시작한다
     GameObjectManager manager;
     GameObject* const pObject = manager.createGameObject( hashed_string( "Summoned" ) );

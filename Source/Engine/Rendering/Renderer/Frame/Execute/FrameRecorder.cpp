@@ -2855,7 +2855,7 @@ namespace sw
         }
 
         // 칸에 옮겨 그리는 PSO(전체 화면 블릿 셰이더, 아틀라스 포맷)는 PSO 관리자가 저장소에 둔다 — 디바이스를 바꾸면 저장소가 비고 다시 만든다.
-        const RHIPipelineStateHandle pso = _psoManager.getOrCreateGlobalPSO( LightCookieAtlas::makeCellPSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderFullscreenBlit.get(), pAtlas->getFormat() ), "2D light cookie atlas" );
+        const RHIPipelineStateHandle pso = _psoManager.getOrCreateGlobalPSO( LightCookieAtlas::makeCellPSODesc( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderFullscreenBlit.get(), pAtlas->getFormat() ), "2D light cookie atlas" );
         if ( pso == nullptr )
         {
             _state._cookieAtlas.clearPendingDraws();
@@ -2895,9 +2895,9 @@ namespace sw
     void FrameRecorder::drawTextureLayerBakes()
     {
         const bool bNoRecorder = _pDevice == nullptr || _pCmd == nullptr;
-        if ( bNoRecorder || engine::isEveryEngineSubsystemBound() == false )
+        if ( bNoRecorder || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return;
-        TextureCache&                   textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+        TextureCache&                   textures = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
         vector<TextureLayerBakeRequest> requests;
         textures.takeLayerBakes( requests );
         if ( requests.empty() )
@@ -2935,7 +2935,7 @@ namespace sw
                 textures.deferLayerBake( std::move( request ) ); // 읽는 중이거나 디바이스 교체로 다시 만드는 중 — 다음 프레임에 다시
                 continue;
             }
-            const RHIPipelineStateHandle pso = _psoManager.getOrCreateGlobalPSO( TextureLayerBakeRequest::makePSODesc( engine::getSubsystem<EngineDefaultAssets>()._shaderLayerBake.get(), targets[1][0]->getFormat() ), "UV layer bake" );
+            const RHIPipelineStateHandle pso = _psoManager.getOrCreateGlobalPSO( TextureLayerBakeRequest::makePSODesc( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderLayerBake.get(), targets[1][0]->getFormat() ), "UV layer bake" );
             if ( pso == nullptr )
                 continue; // 못 만든 까닭은 PSO 관리자가 남겼다
 

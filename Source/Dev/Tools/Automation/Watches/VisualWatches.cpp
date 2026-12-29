@@ -93,7 +93,7 @@ namespace sw
                     return false;
                 const size_t                                  channel = kChannelNames.find( query._key[dot + 1] );
                 const shared_ptr<MaterialParameterCollection> pCollection =
-                    channel != string_view::npos ? engine::getSubsystem<AssetManager>().getAssetCache<AssetCache<MaterialParameterCollectionCachePolicy>>().findLive( AssetID{ *collectionPath } ) : nullptr;
+                    channel != string_view::npos ? engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<AssetCache<MaterialParameterCollectionCachePolicy>>().findLive( AssetID{ *collectionPath } ) : nullptr;
                 const float4* pValue = pCollection != nullptr ? pCollection->findValue( hashed_string( query._key.substr( 0, dot ) ) ) : nullptr;
                 if ( pValue == nullptr )
                 {

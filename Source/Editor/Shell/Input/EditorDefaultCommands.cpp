@@ -76,14 +76,14 @@ namespace sw::editor
             {
                 if ( paths.empty() )
                     return;
-                const string sceneID = editor::getSubsystem<AssetPaths>().toAssetID( FileUtil::toDiskPath( paths[0] ) );
+                const string sceneID = editor::EditorSubsystem::getSubsystem<AssetPaths>().toAssetID( FileUtil::toDiskPath( paths[0] ) );
                 if ( sceneID.empty() )
                 {
                     SW_LOG_ERROR_ID( "Editor.OpenSceneOutsideContent", "Open Scene: '%#' is outside the content root and every mounted disk domain", paths[0] );
                     warn( SW_LOCKEY( "EdCommon", "NotifySceneTitle" ), SW_LOCKEY( "EdCommon", "NotifySceneOpenFailed" ) );
                     return;
                 }
-                editor::getSubsystem<EditorWorkspaceSubsystem>().requestLoadScene( sceneID );
+                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestLoadScene( sceneID );
             }
 
             /// @brief 테이블은 `void()` 를 요구하는데 `tryCreateNewScene` 은 `bool` 을 반환합니다. 이 차이를 맞추려고 둡니다.
@@ -115,7 +115,7 @@ namespace sw::editor
             static void runRedo() { (void)EditorUndoCommands::redo(); }
 
             /** @brief 모듈 컴파일러입니다. 선택이다 — Shipping 에는 없다(GameHostLoop 가 SW_SHIPPING 에서 만들지 않는다). */
-            static IModuleCompiler* findCompiler() { return findSubsystem<IModuleCompiler>(); }
+            static IModuleCompiler* findCompiler() { return EditorSubsystem::findSubsystem<IModuleCompiler>(); }
 
             static void runCompileGame()
             {
@@ -147,11 +147,11 @@ namespace sw::editor
 
             static void runPlay()
             {
-                const bool bWarnUnsavedBeforePlay = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() && EditorPlaySessionSubsystem::getUIState().isStopped();
+                const bool bWarnUnsavedBeforePlay = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() && EditorPlaySessionSubsystem::getUIState().isStopped();
                 if ( bWarnUnsavedBeforePlay )
                 {
-                    editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayUnsaved" ),
-                                                                                NotificationType::Warning } );
+                    editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayUnsaved" ),
+                                                                                                 NotificationType::Warning } );
                     return;
                 }
                 // 이 UI 프레임 뒤 게임 틱 시작에 적용된다(UI 출력 계약). 단축키 Play 는 카메라에서 시작을 쓰지 않으므로 앞 툴바 세션이 남긴 시작 위치를 지운다(언리얼 Play 도 "Play From Here" 가 아니면 기본 시작점).
@@ -171,7 +171,7 @@ namespace sw::editor
                 GameObject* pObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
                 if ( pObject == nullptr )
                     return nullptr;
-                const uint64 componentID = editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedComponentID();
+                const uint64 componentID = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getSelectedComponentID();
                 if ( componentID == 0 )
                     return nullptr;
                 return pObject->findComponentByID( componentID );
@@ -179,7 +179,7 @@ namespace sw::editor
 
             static void warn( const utf8* pTitle, const utf8* pDetail )
             {
-                editor::getSubsystem<EditorNotificationSubsystem>().push( { pTitle, pDetail, NotificationType::Warning } );
+                editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { pTitle, pDetail, NotificationType::Warning } );
             }
 
             /** @brief 붙여넣기 대상 @p pTarget 이 있고 복사한 컴포넌트가 있으면 작업 공간을, 아니면 알리고 nullptr 입니다(@p pMissingTargetKey 는 대상이 없을 때의 글). */
@@ -190,7 +190,7 @@ namespace sw::editor
                     warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), pMissingTargetKey );
                     return nullptr;
                 }
-                const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+                const EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
                 if ( workspace.hasCopiedComponent() == false )
                 {
                     warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), SW_LOCKEY( "EdCommon", "NotifyClipboardEmpty" ) );
@@ -238,7 +238,7 @@ namespace sw::editor
             static void requestLoadPreset( uint64 componentID, const AbsolutePath& presetPath )
             {
                 // 경로는 델리게이트 인라인 버퍼(40 B)를 넘으므로 공유 상태로 붙잡는다.
-                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [componentID, pPath = make_shared<const AbsolutePath>( presetPath )]( EditorTransaction& transaction )
+                EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [componentID, pPath = make_shared<const AbsolutePath>( presetPath )]( EditorTransaction& transaction )
                 {
                     if ( EditorPlaySessionSubsystem::validateSceneEdit( "Load Component Preset" ) == false ) // 창이 열린 동안 플레이 · 베이크가 시작됐을 수 있다
                         return;
@@ -251,7 +251,7 @@ namespace sw::editor
             /** @brief 프리셋 저장 창의 결과(UI 프레임)를 게임 단계로 넘깁니다 — 컴포넌트 값을 읽는 일도 씬을 쥔 쪽이 한다. 씬을 바꾸지 않아 거래는 빈 채로 닫힌다. */
             static void requestSavePreset( uint64 componentID, const AbsolutePath& presetPath )
             {
-                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [componentID, pPath = make_shared<const AbsolutePath>( presetPath )]( EditorTransaction& /*transaction*/ )
+                EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( SW_DELEGATE_LAMBDA( Delegate<void( EditorTransaction& )>, [componentID, pPath = make_shared<const AbsolutePath>( presetPath )]( EditorTransaction& /*transaction*/ )
                 {
                     const Component* pComp = findPresetComponent( componentID );
                     if ( pComp != nullptr && EditorTransformCommands::saveComponentPresetTo( pComp, *pPath ) == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다
@@ -319,7 +319,7 @@ namespace sw::editor
                 pOutObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
                 if ( pOutObject == nullptr )
                     return {};
-                return string{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pOutObject ) };
+                return string{ editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pOutObject ) };
             }
 
             static void runApplyPrefabOverrides( EditorTransaction& /*transaction*/ )
@@ -388,7 +388,7 @@ namespace sw::editor
             {
                 // 프레임마다 도는 활성 조건이라 경로를 `string` 으로 복사하지 않는다(`findSelectedPrefabPath` 는 동작 쪽)
                 const GameObject* pObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
-                return editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject ).empty() == false;
+                return editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject ).empty() == false;
             }
         };
     } // namespace

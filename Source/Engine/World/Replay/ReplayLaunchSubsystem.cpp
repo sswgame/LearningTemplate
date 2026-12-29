@@ -20,7 +20,7 @@ namespace sw
 
     bool ReplayLaunchSubsystem::readCommandLine()
     {
-        const CommandLine* const pCommandLine = engine::findSubsystem<CommandLine>();
+        const CommandLine* const pCommandLine = engine::EngineScopeUtil::findSubsystem<CommandLine>();
         if ( pCommandLine == nullptr )
             return true; // 명령줄 없이 선 범위(테스트 하네스)는 요청도 없다
         const CommandLine& commandLine = *pCommandLine;

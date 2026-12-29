@@ -47,7 +47,7 @@ namespace sw::editor
              */
             static void setScenePlaying( bool bPlaying )
             {
-                editor::getSubsystem<SceneSubsystem>().setScenePlaying( bPlaying ); // 플레이는 에디터가 떠 있을 때만 시작한다 - SceneSubsystem 는 필수
+                editor::EditorSubsystem::getSubsystem<SceneSubsystem>().setScenePlaying( bPlaying ); // 플레이는 에디터가 떠 있을 때만 시작한다 - SceneSubsystem 는 필수
             }
 
             [[nodiscard]] static bool capturePlaySnapshot( PlaySessionData& data, PlaySessionData::SnapshotSaveFunction pfnSave )
@@ -66,7 +66,7 @@ namespace sw::editor
                 }
 
                 // Stop 할 때 활성 씬이 이 씬인지 알아보려고 세대를 기록하고, 아니면 다시 만들려고 이름과 소스 경로를 기록한다.
-                data._snapshot._sceneGeneration = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
+                data._snapshot._sceneGeneration = editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration();
                 data._snapshot._sceneName       = pScene->getName();
                 data._snapshot._sceneSourcePath = pScene->getSourcePath();
                 data._snapshot._sceneAssembly   = pScene->captureAssembly();
@@ -174,7 +174,7 @@ namespace sw::editor
             static void restorePlaySnapshot( PlaySessionData& data )
             {
                 // 진행 중인 로드는 늘 취소한다 — 플레이가 건 이동이 아직 끝나지 않았으면 씬 세대는 그대로이고, Stop 뒤에 끝나며 편집 씬을 저장 확인 없이 바꿔 끼웠다.
-                SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
+                SceneSubsystem& sceneManager = editor::EditorSubsystem::getSubsystem<SceneSubsystem>();
                 sceneManager.cancelPendingAsyncLoads();
                 if ( data._snapshot._bStartedWithoutScene == SW_TRUE )
                 {
@@ -311,13 +311,13 @@ namespace sw::editor
 
     EditorPlayStateSnapshot EditorPlaySessionSubsystem::getUIState()
     {
-        const EditorPlaySessionSubsystem* const pSession = findSubsystem<EditorPlaySessionSubsystem>();
+        const EditorPlaySessionSubsystem* const pSession = EditorSubsystem::findSubsystem<EditorPlaySessionSubsystem>();
         return pSession != nullptr ? pSession->_uiState : EditorPlayStateSnapshot{};
     }
 
     void EditorPlaySessionSubsystem::publishState( const EditorPlaySessionWriteKey& /*key*/ )
     {
-        EditorPlaySessionSubsystem* const pSession = findSubsystem<EditorPlaySessionSubsystem>();
+        EditorPlaySessionSubsystem* const pSession = EditorSubsystem::findSubsystem<EditorPlaySessionSubsystem>();
         if ( pSession == nullptr )
             return;
         const EditorPlayStateSnapshot state = makeStateSnapshot( pSession->_data );
@@ -327,7 +327,7 @@ namespace sw::editor
 
     void EditorPlaySessionSubsystem::beginUIFrame()
     {
-        EditorPlaySessionSubsystem* const pSession = findSubsystem<EditorPlaySessionSubsystem>();
+        EditorPlaySessionSubsystem* const pSession = EditorSubsystem::findSubsystem<EditorPlaySessionSubsystem>();
         if ( pSession == nullptr )
             return;
         ScopedLock<mutex> lock{ pSession->_stateMutex };
@@ -500,7 +500,7 @@ namespace sw::editor
     PlaySessionData* EditorPlaySessionSubsystem::findDataInternal()
     {
         // 선택 조회(필수 아님): 에디터 셸이 아직 만들어지지 않았거나 이미 종료된 시점에도 정적 함수가 불릴 수 있다(패널 정리 경로). 그때는 "정지" 로 응답한다.
-        EditorPlaySessionSubsystem* pSession = findSubsystem<EditorPlaySessionSubsystem>();
+        EditorPlaySessionSubsystem* pSession = EditorSubsystem::findSubsystem<EditorPlaySessionSubsystem>();
         return pSession != nullptr ? &pSession->_data : nullptr;
     }
 
@@ -603,7 +603,7 @@ namespace sw::editor
         }
         if ( data._bStartQueued == SW_FALSE )
             return;
-        if ( editor::getSubsystem<SceneSubsystem>().isTransitioning() )
+        if ( editor::EditorSubsystem::getSubsystem<SceneSubsystem>().isTransitioning() )
             return;
         data._bStartQueued = SW_FALSE;
         setState( data, data._queuedState );
@@ -619,7 +619,7 @@ namespace sw::editor
 
         // 씬을 여는 중이면 시작을 미룬다. 언리얼의 RequestPlaySession 처럼 요청을 등록해 두고 로드가 끝난 프레임에 update 가 시작한다. 지금 시작하면
         // 스냅샷은 곧 언로드될 씬을 찍고, 플레이 중에 로드가 끝나 씬이 바뀐다. 그러면 Stop 이 되돌릴 씬이 사용자가 막 연 씬이 아니게 된다.
-        if ( data._state == PlaySessionState::Stopped && editor::getSubsystem<SceneSubsystem>().isTransitioning() )
+        if ( data._state == PlaySessionState::Stopped && editor::EditorSubsystem::getSubsystem<SceneSubsystem>().isTransitioning() )
         {
             if ( data._bStartQueued == SW_FALSE )
                 SW_LOG_INFO_ID( "EditorPlaySessionSubsystem.OpeningScenePlayStarts", "Opening the scene - play starts when loading finishes." );
@@ -639,7 +639,7 @@ namespace sw::editor
         // 에셋 파일 편집은 Stop 이 되돌리지 않아 처음부터 맡긴 내역에 오른다(`CommandStack::pushAssetEdit`).
         // 플레이와 일시정지 사이에서는 비우기만 한다.
         // 선택 조회(②): 이 상태 전환은 에디터 범위 없이 테스트하므로 스택이 없을 수 있다. 스택이 없으면 맡길 편집 내역도 없다.
-        CommandStack* pCommandStack            = editor::findSubsystem<CommandStack>();
+        CommandStack* pCommandStack            = editor::EditorSubsystem::findSubsystem<CommandStack>();
         const bool    bShouldClearCommandStack = pCommandStack != nullptr && previous != PlaySessionState::Stopped && state != PlaySessionState::Stopped;
         if ( bShouldClearCommandStack )
             pCommandStack->clear();
@@ -675,10 +675,10 @@ namespace sw::editor
                 pCommandStack->resumeHistory();
             // 씬을 다시 만들었어도 편집하던 그 씬이다 — 워크스페이스가 "새 씬" 으로 여겨 미저장 표시 · 방금 되찾은 편집 내역을 버리지 않게 하고, 선택은 원래 id 로 잇는다.
             // 선택 조회(②): 컨텍스트 없는 테스트에는 작업 공간이 없다.
-            EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
+            EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
             if ( pWorkspace != nullptr )
             {
-                pWorkspace->setObservedSceneGeneration( editor::getSubsystem<SceneSubsystem>().getSceneGeneration() );
+                pWorkspace->setObservedSceneGeneration( editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration() );
                 pWorkspace->refreshSelectionAfterRestore();
             }
             EditorTransaction keepTransaction{ "Keep Simulation Changes" }; // 남긴 오브젝트 모두가 되돌리기 한 단계다
@@ -710,7 +710,7 @@ namespace sw::editor
     SubsystemInitResult EditorPlaySessionSubsystem::initializeSubsystem()
     {
         // 선택 조회(②): 에디터 범위만 세우는 테스트 · 도구에는 씬 관리자가 없다. 그때는 정지 상태로 시작한다.
-        SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
+        SceneSubsystem* const pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
         const bool            bResumed      = pSceneManager != nullptr && restoreSessionState( _data, pSceneManager->takePlaySnapshot() ) && _data._state != PlaySessionState::Stopped;
         if ( bResumed )
             SW_LOG_INFO_ID( "EditorPlaySessionSubsystem.ResumedPlaySession", "Resumed the play session across the editor reload (%#).", _data._bSimulate == SW_TRUE ? "simulate" : "play" );
@@ -720,7 +720,7 @@ namespace sw::editor
     void EditorPlaySessionSubsystem::shutdownSubsystem()
     {
         // 선택 조회(②): 종료 경로라 호스트가 서비스 결합을 먼저 풀었을 수 있다. 그때는 다음 인스턴스가 이어받을 세션도 없다.
-        SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
+        SceneSubsystem* const pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return;
         pSceneManager->stashPlaySnapshot( saveSessionState( _data ) );

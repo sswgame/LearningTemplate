@@ -119,7 +119,7 @@ SW_TEST_CASE( HideSeekNetSimulationTest, RemoteBrushReachesItsSeatAfterAPlayerLe
 
     HideSeekNetSimulationGame game;
     NetSimulationHarness      harness;
-    SceneSubsystem&    sceneManager = game::getSubsystem<SceneSubsystem>();
+    SceneSubsystem&    sceneManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     const expected<int32> client = harness.addClient( NetSimulationLinkConditions{} );
     SW_REQUIRE_TRUE( client.has_value() );
@@ -167,7 +167,7 @@ SW_TEST_CASE( HideSeekNetSimulationTest, RemoteBodyIsInterpolatedBetweenStates, 
 
     HideSeekNetSimulationGame game;
     NetSimulationHarness      harness;
-    SceneSubsystem&    sceneManager = game::getSubsystem<SceneSubsystem>();
+    SceneSubsystem&    sceneManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     const expected<int32> client = harness.addClient( makeLatency( 80 ) );
     SW_REQUIRE_TRUE( client.has_value() );
@@ -233,7 +233,7 @@ SW_TEST_CASE( HideSeekNetSimulationTest, LocalBodyIsCorrectedOnlyByTheServerDiff
     HideSeekNetSimulationGame game;
     game._bClientPawn = true;
     NetSimulationHarness   harness;
-    SceneSubsystem& sceneManager = game::getSubsystem<SceneSubsystem>();
+    SceneSubsystem& sceneManager = GameInstanceSubsystem::getSubsystem<SceneSubsystem>();
     SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     const expected<int32> client = harness.addClient( makeLatency( 100 ) );
     SW_REQUIRE_TRUE( client.has_value() );

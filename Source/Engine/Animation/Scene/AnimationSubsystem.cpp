@@ -469,7 +469,7 @@ namespace sw
         if ( _crowdSettingsState == RequiredTableState::NotLoaded )
         {
             AnimationCrowdSettings settings;
-            _crowdSettingsState = loadRequiredTable( settings, engine::getSubsystem<EngineDefaultAssets>()._animationCrowdSettings.get(), "crowd" );
+            _crowdSettingsState = loadRequiredTable( settings, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._animationCrowdSettings.get(), "crowd" );
             if ( _crowdSettingsState == RequiredTableState::Ready )
                 _crowd.setSettings( settings );
         }
@@ -586,7 +586,7 @@ namespace sw
             return;
         // 못 읽으면 모든 유닛이 매 프레임 돈다(LOD 를 판정하지 않는다).
         if ( _lodSettingsState == RequiredTableState::NotLoaded )
-            _lodSettingsState = loadRequiredTable( _lodSettings, engine::getSubsystem<EngineDefaultAssets>()._animationLODSettings.get(), "LOD" );
+            _lodSettingsState = loadRequiredTable( _lodSettings, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._animationLODSettings.get(), "LOD" );
         if ( _lodSettingsState == RequiredTableState::Failed )
             return;
         _bLODApplied = SW_TRUE;
@@ -613,7 +613,7 @@ namespace sw
             const float32 reach = pSun->getShadowViewDistance() > 0.0f ? pSun->getShadowViewDistance() : 2.0f * pSun->getShadowExtent();
             job._shadowSweep    = pSun->getLightDirection() * reach;
         }
-        engine::parallelFor( static_cast<uint32>( clientCount ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSubsystemInternal::LODEvaluateJob::runRange, &job ) );
+        EngineThreadAccess::parallelFor( static_cast<uint32>( clientCount ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSubsystemInternal::LODEvaluateJob::runRange, &job ) );
         // 예산은 보이는 것만 센다 — 화면 밖은 포즈를 만들지 않거나(0), 판정 캐릭터(`AlwaysTickPoseAndRefreshBones`)라 예산에 밀리면 안 된다. 순번은 클라이언트 순서다.
         _scratchBudgetItems.clear();
         for ( const AnimationLODState& state : _scratchLODStates )
@@ -862,7 +862,7 @@ namespace sw
         job._deltaSeconds   = deltaSeconds;
         job._frameIndex     = _frameIndex;
         job._updateFrame    = _updateFrame;
-        engine::parallelFor( slotCount, ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSubsystemInternal::BeginJob::runRange, &job ) );
+        EngineThreadAccess::parallelFor( slotCount, ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSubsystemInternal::BeginJob::runRange, &job ) );
         // 압축과 작업 준비(게임 스레드 전용 — 다른 오브젝트를 읽는다)는 성분 순서로 직렬이다. 뒤 순회가 할 일이 있는지도 여기서 함께 모은다.
         for ( uint32 componentIndex = 0; componentIndex < componentCount; ++componentIndex )
         {
@@ -906,14 +906,14 @@ namespace sw
             AnimationSubsystemInternal::PoseJob job{};
             job._pComponent     = &_componentActive;
             job._pCounterSlot   = s_counterSlots;
-            job._bTiming        = engine::getSubsystem<FrameProfilerSubsystem>().isEnabled();
+            job._bTiming        = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>().isEnabled();
             job._pPoseMeshCount = &countedMesh;
             job._pPoseBoneCount = &countedBone;
             // 성분 구간은 일하는 유닛 칸을 빠짐없이 한 번씩 덮으므로 모든 칸이 이번 프레임의 답으로 덮인다.
             _scratchFinishes.resize( _componentActive.getSkeletalMeshCount() );
             job._pFinishNeeded = _scratchFinishes.data();
             // 성분 하나가 항목 하나다 — 항목마다 비용이 다르지만(성분 크기) 앞 항목을 직접 돌아 잰 값으로 나눌지 정한다. 독립 유닛만 있으면 크기 1 의 성분 N 개라 예전과 같은 모양이다.
-            engine::parallelFor( _componentActive.getComponentCount(), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSubsystemInternal::PoseJob::runRange, &job ) );
+            EngineThreadAccess::parallelFor( _componentActive.getComponentCount(), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSubsystemInternal::PoseJob::runRange, &job ) );
         }
         const uint32 poseMeshCount = countedMesh.load( std::memory_order_relaxed );
         const uint32 poseBoneCount = countedBone.load( std::memory_order_relaxed );
@@ -1000,7 +1000,7 @@ namespace sw
             AnimationSubsystemInternal::TimeJob job{};
             job._ppSkeletalMesh  = activeList.data();
             job._pbAnySyncPlayer = &bAnySyncPlayer;
-            engine::parallelFor( static_cast<uint32>( activeList.size() ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSubsystemInternal::TimeJob::runRange, &job ) );
+            EngineThreadAccess::parallelFor( static_cast<uint32>( activeList.size() ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSubsystemInternal::TimeJob::runRange, &job ) );
         }
         if ( bAnySyncPlayer.load( std::memory_order_relaxed ) == SW_TRUE )
             synchronizeGroups();

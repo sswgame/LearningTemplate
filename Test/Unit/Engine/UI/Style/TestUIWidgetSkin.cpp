@@ -28,7 +28,7 @@ namespace
         static constexpr const utf8* kSkinField = "_skin";
 
         explicit UIWidgetSkinTestAccess( UIWidgetSkin skin )
-            : _service{ engine::getSubsystem<UIWidgetSkinSubsystem>() }
+            : _service{ engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>() }
             , _previous{ test::ReflectedFieldRead::readReference<shared_ptr<const UIWidgetSkin>>( _service, kSkinField ) }
         {
             test::ReflectedFieldRead::edit<shared_ptr<const UIWidgetSkin>>( _service, kSkinField ) = make_shared<UIWidgetSkin>( std::move( skin ) );
@@ -48,7 +48,7 @@ namespace
         static string readSheetText()
         {
             string text;
-            SW_EXPECT_TRUE( AssetIO::readTextAsset( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._uiWidgetSkin.get() }, text ) );
+            SW_EXPECT_TRUE( AssetIO::readTextAsset( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._uiWidgetSkin.get() }, text ) );
             return text;
         }
 

@@ -64,7 +64,7 @@ namespace sw
     void RadialMenuScreen::onTick( float32 deltaSeconds )
     {
         UIScreen::onTick( deltaSeconds );
-        const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+        const InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         UISubsystem* const          pUI    = getUISubsystem();
         const GamepadDevice* const  pPad   = pInput != nullptr ? pInput->getGamepad() : nullptr;
         if ( pPad == nullptr || pUI == nullptr )

@@ -80,7 +80,7 @@ namespace sw
     /**
      * @class DeferredDelegateQueue
      * @brief 병렬 틱이 미룬 일을 담았다가 틱 뒤 게임 스레드에서 `TickOrderKey` 순으로 실행합니다.
-     * @details 넣기는 아무 스레드나 합니다 — 스레드 슬롯마다 자기 큐에 넣어(`engine::getParallelScratchSlot`, 슬롯 잠금은 비우는 쪽과만 겨룬다) 투사체
+     * @details 넣기는 아무 스레드나 합니다 — 스레드 슬롯마다 자기 큐에 넣어(`EngineThreadAccess::getParallelScratchSlot`, 슬롯 잠금은 비우는 쪽과만 겨룬다) 투사체
      *          수천이 한 뮤텍스에 줄 서지 않습니다(유니티 `EntityCommandBuffer.ParallelWriter` 의 스레드별 체인 + sortKey 병합). 비우기는 한 스레드만
      *          하고, 슬롯마다 맞바꿔 모은 뒤 키로 정렬해 잠금 밖에서 실행합니다. 실행 중에 새로 넣은 일은 다음 비우기로 갑니다.
      */
@@ -92,7 +92,7 @@ namespace sw
         using ObjectCallback    = Delegate<void( GameObject& )>;
         using SceneCallback     = Delegate<void( GameObjectManager& )>;
 
-        /** @brief 스레드 슬롯 수(`engine::getParallelScratchSlotCount`)만큼 큐를 잡고, 슬롯을 받지 못한 스레드가 쓸 넘침 큐 하나를 더합니다. */
+        /** @brief 스레드 슬롯 수(`EngineThreadAccess::getParallelScratchSlotCount`)만큼 큐를 잡고, 슬롯을 받지 못한 스레드가 쓸 넘침 큐 하나를 더합니다. */
         DeferredDelegateQueue();
 
         DeferredDelegateQueue( const DeferredDelegateQueue& )            = delete;

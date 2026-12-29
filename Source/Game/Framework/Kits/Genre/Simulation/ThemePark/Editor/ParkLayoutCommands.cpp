@@ -19,7 +19,7 @@ namespace sw::editor
         // [doc:command-open]
         void openParkLayoutPanel()
         {
-            if ( editor::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<ParkLayoutPanel>( true ) )
+            if ( editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen<ParkLayoutPanel>( true ) )
                 SW_LOG_INFO_ID( "ParkLayoutCommands.ParkLayoutPanelOpened", "Park Layout panel opened" );
         }
         // [/doc:command-open]

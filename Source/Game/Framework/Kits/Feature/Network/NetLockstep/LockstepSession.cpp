@@ -20,7 +20,7 @@ namespace sw
     bool NetLockstepDuelLink::attach( INetMessageHandler& handler )
     {
         close();
-        NetSessionSubsystem* const pNetSession = game::findSubsystem<NetSessionSubsystem>();
+        NetSessionSubsystem* const pNetSession = GameInstanceSubsystem::findSubsystem<NetSessionSubsystem>();
         if ( pNetSession == nullptr || pNetSession->isActive() == false )
             return true; // 혼자 하는 판이다
         _subscription = pNetSession->getRouter().registerHandler( &handler );

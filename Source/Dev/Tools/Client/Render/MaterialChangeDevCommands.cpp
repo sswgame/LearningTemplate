@@ -35,7 +35,7 @@ namespace sw
 
             static DevCommandResult runMaterialChanges( const vector<string>& arguments )
             {
-                MaterialChangeHistorySubsystem* const pHistory = engine::findSubsystem<MaterialChangeHistorySubsystem>();
+                MaterialChangeHistorySubsystem* const pHistory = engine::EngineScopeUtil::findSubsystem<MaterialChangeHistorySubsystem>();
                 if ( pHistory == nullptr )
                     return DevCommandFailure::make( "no material change history in this process" );
                 bool bRecording = false;

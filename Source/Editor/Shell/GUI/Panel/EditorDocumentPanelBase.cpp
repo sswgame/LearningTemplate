@@ -21,7 +21,7 @@ namespace sw::editor
         : EditorPanel{ EditorPanelOpenState::Closed, initialSize }
         , _bConfirmClose{ SW_FALSE }
         , _lastCaptureMicroseconds{ 0 }
-        , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) ) }
+        , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::makeConfiguredLimit( editor::EditorSubsystem::getSubsystem<EditorToolDefaults>() ) ) }
     {
     }
 

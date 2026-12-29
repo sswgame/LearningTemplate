@@ -87,13 +87,13 @@ namespace sw
         , _bKeepCaretOnFocus{ SW_FALSE }
         , _bHintShown{ SW_FALSE }
         , _bLocalized{ SW_TRUE }
-        , _textColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._textColor }
-        , _hintColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._hintColor }
-        , _selectionColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._selectionColor }
-        , _caretColor{ engine::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._caretColor }
+        , _textColor{ engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._textColor }
+        , _hintColor{ engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._hintColor }
+        , _selectionColor{ engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._selectionColor }
+        , _caretColor{ engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._caretColor }
     {
-        setBackground( engine::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._background );
-        setContentPadding( engine::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._padding );
+        setBackground( engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._background );
+        setContentPadding( engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._padding );
         unique_ptr<TextWidget> display = make_unique<TextWidget>();
         TextLayoutStyle        style   = display->getTextStyle();
         style._bWrap                   = false;
@@ -230,7 +230,7 @@ namespace sw
 
     UIClipboardSubsystem* TextInputWidget::findClipboard() const
     {
-        return findUISubsystem() != nullptr ? &engine::getSubsystem<UIClipboardSubsystem>() : nullptr; // 화면 스택의 위젯만 클립보드를 쓴다
+        return findUISubsystem() != nullptr ? &engine::EngineScopeUtil::getSubsystem<UIClipboardSubsystem>() : nullptr; // 화면 스택의 위젯만 클립보드를 쓴다
     }
 
     void TextInputWidget::notifyClipboardWriteFailed() const
@@ -240,7 +240,7 @@ namespace sw
         UINotificationDef notification{};
         notification._text = SW_LOCALIZED_MESSAGE( "Notification", "ClipboardWriteFailed" ).str();
         notification._type = UINotificationType::Warning;
-        engine::getSubsystem<UINotificationSubsystem>().post( notification );
+        engine::EngineScopeUtil::getSubsystem<UINotificationSubsystem>().post( notification );
     }
 
     bool TextInputWidget::handleEditAction( const hashed_string& action )
@@ -505,14 +505,14 @@ namespace sw
             const float32 last  = computeEdgeX( _caretByte + static_cast<uint32>( _composition.size() ) );
             CanvasBrush   underline{};
             underline._color = _caretColor;
-            painter.fillRect( float2{ MathUtil::min( first, last ), top + display._size._y - engine::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._underlineThickness },
-                              float2{ MathUtil::abs( last - first ), engine::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._underlineThickness }, underline );
+            painter.fillRect( float2{ MathUtil::min( first, last ), top + display._size._y - engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._underlineThickness },
+                              float2{ MathUtil::abs( last - first ), engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._underlineThickness }, underline );
         }
         // 커서는 조합 중이면 조합 글 끝에 둔다.
         const uint32 caretDisplayByte = _caretByte + static_cast<uint32>( _composition.size() );
         CanvasBrush  caret{};
         caret._color = _caretColor;
-        painter.fillRect( float2{ computeEdgeX( caretDisplayByte ), top }, float2{ engine::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._caretWidth, display._size._y }, caret );
+        painter.fillRect( float2{ computeEdgeX( caretDisplayByte ), top }, float2{ engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._textInput._caretWidth, display._size._y }, caret );
     }
 
     void TextInputWidget::describeAccessible( AccessibleInfo& outInfo )

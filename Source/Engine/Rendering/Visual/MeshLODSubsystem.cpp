@@ -142,12 +142,12 @@ namespace sw
             if ( pDraw->_meshID == mesh.getContentID() && Memory::compare( &pDraw->_tint, &tint, sizeof( float4 ) ) == 0 )
                 return pDraw.get();
         }
-        if ( engine::isEveryEngineSubsystemBound() == false )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return nullptr;
         unique_ptr<ImpostorDraw> pCreated = sw::make_unique<ImpostorDraw>();
         pCreated->_meshID                 = mesh.getContentID();
         pCreated->_tint                   = tint;
-        pCreated->_materialHandle         = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( engine::getSubsystem<EngineDefaultAssets>()._impostorMaterial.get() );
+        pCreated->_materialHandle         = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquireForDraw( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._impostorMaterial.get() );
         pCreated->_card                   = mesh.getImpostor().createCard();
         if ( pCreated->_materialHandle.get() == nullptr || pCreated->_card == nullptr )
             return nullptr;
@@ -210,7 +210,7 @@ namespace sw
         float32 radius     = 0.0f;
         float32 worldScale = 1.0f;
         MeshLODSubsystemInternal::computeMeshBounds( component, center, radius, worldScale );
-        return computeAllowedError( _views, center, radius, worldScale, MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() ).computeErrorNDC() );
+        return computeAllowedError( _views, center, radius, worldScale, MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() ).computeErrorNDC() );
     }
 
     optional<float32> MeshLODSubsystem::computeAllowedError( const LODViewSet& views, const float3& center, float32 radius, float32 worldScale, float32 errorNDC )
@@ -264,7 +264,7 @@ namespace sw
         else if ( hasViews() == false )
             text.append( "no-views" );
         else
-            text.appendFormat( "cpu (strict pick %#, refine hysteresis %#)", levels.selectLOD( allowedError ), MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis );
+            text.appendFormat( "cpu (strict pick %#, refine hysteresis %#)", levels.selectLOD( allowedError ), MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis );
         return text.toString();
     }
 
@@ -279,7 +279,7 @@ namespace sw
         }
         // 사본이 읽는 월드 캐시는 펼친 뒤여야 한다(`FlushEnd` 본문이 펼친다).
         SW_ASSERT( _manager.hasDirtySceneTransforms() == false );
-        const MeshLODSettings& settings = MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() ); // 워커 본문은 서비스를 찾지 않고 입력에 실린 값을 읽는다
+        const MeshLODSettings& settings = MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() ); // 워커 본문은 서비스를 찾지 않고 입력에 실린 값을 읽는다
         updateImpostorLOD( settings._refineHysteresis );
         // GPU 컬링이 인스턴스마다 단계를 고르는 프레임은 그것이 고르는 컴포넌트의 단계를 건드리지 않는다(고정 단계 · 대기 뷰가 생기면 빌더가 다음 빌드에 CPU 로 돌려 놓는다).
         const uint8 bGPUPicks = _bGPUSelectionActive == SW_TRUE && needsCPUSelection() == false ? SW_TRUE : SW_FALSE;
@@ -307,7 +307,7 @@ namespace sw
             }
             if ( _manager.getPrimitiveRegistry().getLODPrimitives().empty() )
                 return false;
-            inoutInput._skinBudget = _skinnedSlotCount > 0 ? engine::getSubsystem<EngineConfig>()._render._meshDeformPoolMaxVertices : 0;
+            inoutInput._skinBudget = _skinnedSlotCount > 0 ? engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._meshDeformPoolMaxVertices : 0;
             selectFreshSlots( inoutInput, inoutOutput );
             return true;
         } );
@@ -348,7 +348,7 @@ namespace sw
             oldSkinned += MeshLODSubsystemInternal::usesSkinBudget( inoutSlots[slot] ) ? 1u : 0u;
         }
         // 바뀐 칸만 베낀다. 스레드 안전: 본문은 컴포넌트 · 메시 · 펼친 월드 캐시를 읽고 자기 칸의 사본과 깃발에만 쓴다(칸 번호는 겹치지 않는다).
-        engine::parallelFor( changedCount, ParallelSchedule::byCost(), [this, &registry, &primitives, &inoutSlots]( uint32 start, uint32 end )
+        EngineThreadAccess::parallelFor( changedCount, ParallelSchedule::byCost(), [this, &registry, &primitives, &inoutSlots]( uint32 start, uint32 end )
         {
             for ( uint32 changedIndex = start; changedIndex < end; ++changedIndex )
             {
@@ -407,7 +407,7 @@ namespace sw
         if ( _freshSlots.empty() )
             return;
         // 새로 생긴 · 순간이동한 칸(과 `update` 가 모두 고르라 한 프레임)은 한 프레임 늦추지 않는다(지난 자리의 거친 단계로 그리지 않게). 씬을 연 첫 프레임은 모든 칸을 여기서 고른다.
-        engine::parallelFor( static_cast<uint32>( _freshSlots.size() ), ParallelSchedule::byCost(), [this, &inoutInput, &inoutOutput]( uint32 start, uint32 end )
+        EngineThreadAccess::parallelFor( static_cast<uint32>( _freshSlots.size() ), ParallelSchedule::byCost(), [this, &inoutInput, &inoutOutput]( uint32 start, uint32 end )
         {
             for ( uint32 freshIndex = start; freshIndex < end; ++freshIndex )
             {
@@ -447,7 +447,7 @@ namespace sw
         SW_PROFILE_SCOPE( "Job.MeshLOD.select" );
         // 고르기(화면 크기 · 판정)는 칸마다 독립이라 워커로 나눈다.
         // 스레드 안전: 본문은 일의 입력을 읽고 자기 칸 `_pickedList[index]` 에만 쓴다.
-        engine::parallelFor( span<LODSelection>( outOutput._pickedList ), ParallelSchedule::byCost(), [&input]( uint32 index, LODSelection& outPicked )
+        EngineThreadAccess::parallelFor( span<LODSelection>( outOutput._pickedList ), ParallelSchedule::byCost(), [&input]( uint32 index, LODSelection& outPicked )
         { outPicked = computeLOD( input, input._slots[index] ); } );
         // 고정 단계는 비교용이라 예산으로 바꾸지 않는다(넘치면 풀이 빼고 오류를 남긴다).
         if ( input._forcedLOD < 0 )

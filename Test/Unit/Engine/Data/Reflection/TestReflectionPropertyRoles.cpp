@@ -160,7 +160,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, DerivedFlagsAreBuiltByRegistrationNotB
     sw::TypeInfo copy = *pType; // 사본은 파생 캐시를 비운다(대입 연산자)
     SW_EXPECT_FALSE( copy.hasDerivedFlags() );
     copy.rebuildDerivedCaches();
-    copy.computeDerivedFlags( sw::engine::getSubsystem<sw::TypeRegistry>().makeResolver() );
+    copy.computeDerivedFlags( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().makeResolver() );
     SW_EXPECT_EQUAL( pType->hasSaveGameProperty(), copy.hasSaveGameProperty() );
     SW_EXPECT_EQUAL( sw::TypeInfoTestAccess::usesPODCopyFastPath( *pType ), sw::TypeInfoTestAccess::usesPODCopyFastPath( copy ) );
     SW_EXPECT_EQUAL( pType->hasValidator(), copy.hasValidator() );
@@ -176,7 +176,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, AssignmentClearsEveryDerivedCache )
 
     sw::TypeInfo copy = *pType;
     copy.rebuildDerivedCaches();
-    copy.computeDerivedFlags( sw::engine::getSubsystem<sw::TypeRegistry>().makeResolver() );
+    copy.computeDerivedFlags( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().makeResolver() );
     SW_REQUIRE_TRUE( sw::TypeInfoTestAccess::isLookupCacheBuilt( copy ) );
     SW_REQUIRE_TRUE( copy.hasDerivedFlags() );
 
@@ -185,7 +185,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, AssignmentClearsEveryDerivedCache )
     SW_EXPECT_FALSE( copy.hasDerivedFlags() );
 
     copy.rebuildDerivedCaches();
-    copy.computeDerivedFlags( sw::engine::getSubsystem<sw::TypeRegistry>().makeResolver() );
+    copy.computeDerivedFlags( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().makeResolver() );
     SW_EXPECT_TRUE( sw::TypeInfoTestAccess::isLookupCacheBuilt( copy ) );
     SW_EXPECT_EQUAL( pType->getProperties().size(), copy.getProperties().size() );
     SW_EXPECT_EQUAL( pType->hasSaveGameProperty(), copy.hasSaveGameProperty() );
@@ -231,23 +231,23 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsNumbersVectorsAndRotations
     sw::PropertyRoleSubject subject;
     const float32           opacityFrom = 0.0f;
     const float32           opacityTo   = 1.0f;
-    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pOpacity, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &opacityFrom }, sw::ValueAddress{ &opacityTo }, 0.25f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pOpacity, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &opacityFrom }, sw::ValueAddress{ &opacityTo }, 0.25f, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_NEAR( 0.25f, subject._opacity, 1e-5f );
 
     const int32 stepFrom = 0;
     const int32 stepTo   = 10;
-    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pStep, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &stepFrom }, sw::ValueAddress{ &stepTo }, 0.46f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pStep, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &stepFrom }, sw::ValueAddress{ &stepTo }, 0.46f, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_EQUAL( 5, subject._step );
 
     const sw::float3 offsetFrom( 0.0f, 0.0f, 0.0f );
     const sw::float3 offsetTo( 2.0f, 4.0f, -8.0f );
-    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pOffset, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &offsetFrom }, sw::ValueAddress{ &offsetTo }, 0.5f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pOffset, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &offsetFrom }, sw::ValueAddress{ &offsetTo }, 0.5f, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_NEAR( 1.0f, subject._offset._x, 1e-5f );
     SW_EXPECT_NEAR( -4.0f, subject._offset._z, 1e-5f );
 
     const sw::quaternion rotationFrom = sw::quaternion::Identity;
     const sw::quaternion rotationTo   = sw::quaternion::makeFromYawPitchRoll( sw::float3( 1.0f, 0.0f, 0.0f ) );
-    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pRotation, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &rotationFrom }, sw::ValueAddress{ &rotationTo }, 1.0f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( *pRotation, sw::MutableObjectAddress{ &subject }, sw::ValueAddress{ &rotationFrom }, sw::ValueAddress{ &rotationTo }, 1.0f, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_NEAR( rotationTo._w, subject._rotation._w, 1e-4f );
 
     // 글은 섞지 않는다
@@ -258,7 +258,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsNumbersVectorsAndRotations
     sw::SampleTestSubject textSubject;
     const sw::string      textFrom( "a" );
     const sw::string      textTo( "b" );
-    SW_EXPECT_FALSE( sw::PropertyRoleUtil::applyInterpolated( *pName, sw::MutableObjectAddress{ &textSubject }, sw::ValueAddress{ &textFrom }, sw::ValueAddress{ &textTo }, 0.5f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
+    SW_EXPECT_FALSE( sw::PropertyRoleUtil::applyInterpolated( *pName, sw::MutableObjectAddress{ &textSubject }, sw::ValueAddress{ &textFrom }, sw::ValueAddress{ &textTo }, 0.5f, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() ) );
 
     size_t interpCount = 0;
     for ( const sw::PropertyInfo& prop : pType->getProperties() )
@@ -278,7 +278,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpBlendsRadians )
     const sw::Radians from = sw::Radians::fromDegrees( 40.0f );
     const sw::Radians to   = sw::Radians::fromDegrees( 80.0f );
     sw::Radians       out{};
-    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( angleProp, sw::MutableObjectAddress{ &out }, sw::ValueAddress{ &from }, sw::ValueAddress{ &to }, 0.5f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( angleProp, sw::MutableObjectAddress{ &out }, sw::ValueAddress{ &from }, sw::ValueAddress{ &to }, 0.5f, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_NEAR( sw::Radians::fromDegrees( 60.0f ).radians(), out.radians(), 1e-6f );
 }
 
@@ -296,7 +296,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpKeepsWideIntegersExact )
     const auto             blendSigned = [&signedProp, &wideOut]( const int64& from, const int64& to, float32 alpha )
     {
         wideOut = 0;
-        return sw::PropertyRoleUtil::applyInterpolated( signedProp, sw::MutableObjectAddress{ &wideOut }, sw::ValueAddress{ &from }, sw::ValueAddress{ &to }, alpha, sw::engine::getSubsystem<sw::TypeRegistry>() );
+        return sw::PropertyRoleUtil::applyInterpolated( signedProp, sw::MutableObjectAddress{ &wideOut }, sw::ValueAddress{ &from }, sw::ValueAddress{ &to }, alpha, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
     };
     SW_REQUIRE_TRUE( blendSigned( wideFrom, wideTo, 0.0f ) );
     SW_EXPECT_EQUAL( wideFrom, wideOut );
@@ -321,11 +321,11 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, InterpKeepsWideIntegersExact )
     constexpr uint64       kUnsignedMax = ~uint64{ 0 };
     const uint64           nearMax      = kUnsignedMax - 10;
     uint64                 unsignedOut  = 0;
-    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( unsignedProp, sw::MutableObjectAddress{ &unsignedOut }, sw::ValueAddress{ &nearMax }, sw::ValueAddress{ &kUnsignedMax }, 1.0f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( unsignedProp, sw::MutableObjectAddress{ &unsignedOut }, sw::ValueAddress{ &nearMax }, sw::ValueAddress{ &kUnsignedMax }, 1.0f, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_EQUAL( kUnsignedMax, unsignedOut );
-    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( unsignedProp, sw::MutableObjectAddress{ &unsignedOut }, sw::ValueAddress{ &nearMax }, sw::ValueAddress{ &kUnsignedMax }, 0.5f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( unsignedProp, sw::MutableObjectAddress{ &unsignedOut }, sw::ValueAddress{ &nearMax }, sw::ValueAddress{ &kUnsignedMax }, 0.5f, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_EQUAL( kUnsignedMax - 5, unsignedOut );
-    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( unsignedProp, sw::MutableObjectAddress{ &unsignedOut }, sw::ValueAddress{ &nearMax }, sw::ValueAddress{ &kUnsignedMax }, 0.0f, sw::engine::getSubsystem<sw::TypeRegistry>() ) );
+    SW_REQUIRE_TRUE( sw::PropertyRoleUtil::applyInterpolated( unsignedProp, sw::MutableObjectAddress{ &unsignedOut }, sw::ValueAddress{ &nearMax }, sw::ValueAddress{ &kUnsignedMax }, 0.0f, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_EQUAL( nearMax, unsignedOut );
 }
 
@@ -352,7 +352,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, BlendPropertiesMixesBlendableValuesAnd
 
     sw::PropertyRoleSubject out;
     out._heroName = "untouched";
-    sw::PropertyRoleUtil::blendProperties( *pType, sw::ObjectAddress{ &from }, sw::ObjectAddress{ &to }, 0.5f, sw::MutableObjectAddress{ &out }, sw::engine::getSubsystem<sw::TypeRegistry>() );
+    sw::PropertyRoleUtil::blendProperties( *pType, sw::ObjectAddress{ &from }, sw::ObjectAddress{ &to }, 0.5f, sw::MutableObjectAddress{ &out }, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
     SW_EXPECT_NEAR( 0.5f, out._opacity, 1e-6f );
     SW_EXPECT_EQUAL( 5, out._step );
     SW_EXPECT_EQUAL( 20, out._health ); // `Interp` 를 적지 않았어도 섞을 수 있는 형식의 칸은 섞는다
@@ -360,8 +360,8 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, BlendPropertiesMixesBlendableValuesAnd
     SW_EXPECT_NEAR( -4.0f, out._offset._z, 1e-6f );
     SW_EXPECT_EQUAL( sw::string( "untouched" ), out._heroName );
 
-    const sw::PropertyRoleSubject early = sw::PropertyRoleUtil::blendValues( from, to, 0.25f, sw::engine::getSubsystem<sw::TypeRegistry>() );
-    const sw::PropertyRoleSubject late  = sw::PropertyRoleUtil::blendValues( from, to, 0.75f, sw::engine::getSubsystem<sw::TypeRegistry>() );
+    const sw::PropertyRoleSubject early = sw::PropertyRoleUtil::blendValues( from, to, 0.25f, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
+    const sw::PropertyRoleSubject late  = sw::PropertyRoleUtil::blendValues( from, to, 0.75f, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
     SW_EXPECT_EQUAL( sw::string( "from" ), early._heroName );
     SW_EXPECT_EQUAL( sw::string( "to" ), late._heroName );
     SW_EXPECT_NEAR( 0.25f, early._opacity, 1e-6f );
@@ -374,7 +374,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, BlendPropertiesMixesBlendableValuesAnd
 SW_TEST_CASE( ReflectionPropertyRoleTest, EveryRegisteredRolePropertyIsUsable )
 {
     sw::string failures;
-    sw::engine::getSubsystem<sw::TypeRegistry>().forEachType( [&failures]( const sw::TypeInfo& type )
+    sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().forEachType( [&failures]( const sw::TypeInfo& type )
     {
         for ( const sw::PropertyInfo& prop : type._properties )
         {
@@ -395,7 +395,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, EveryRegisteredRolePropertyIsUsable )
  */
 SW_TEST_CASE( ReflectionPropertyRoleTest, BuiltinLayoutGivesComponentCountAndSize )
 {
-    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     for ( size_t index = 0; index < static_cast<size_t>( sw::ReflectBuiltinIndex::kCount ); ++index )
     {
         const sw::ReflectBuiltinIndex  builtinIndex = static_cast<sw::ReflectBuiltinIndex>( index );

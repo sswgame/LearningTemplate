@@ -45,7 +45,7 @@ namespace sw::editor
                     return nullptr;
                 }
 
-                PrefabCache& prefabCache = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
+                PrefabCache& prefabCache = editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
                 GameObject*  pSpawned    = prefabCache.spawn( pManager, pPath, SpawnLifetime::Persistent );
                 if ( pSpawned == nullptr )
                 {
@@ -57,7 +57,7 @@ namespace sw::editor
                     SW_LOG_WARNING_ID( "EditorAssetCommands.SpawnedPrefabCouldNot", "Spawned prefab could not be put under '%#' - it stays at the root", desc._pParent->getName().c_str() );
 
                 const shared_ptr<const PrefabAsset> pPrefab = prefabCache.loadPrefab( pPath ); // 방금 스폰한 캐시의 판이다
-                editor::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pSpawned, pPath, pPrefab != nullptr ? pPrefab->getSourceHash() : 0 );
+                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setPlacedPrefabPath( *pSpawned, pPath, pPrefab != nullptr ? pPrefab->getSourceHash() : 0 );
 
                 SceneComponent* pSceneComponent = desc._pPose != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
                 if ( pSceneComponent != nullptr )
@@ -120,8 +120,8 @@ namespace sw::editor
         const EditorAssetType panelType = EditorAssetTypeRegistry::findPanelTypeForPath( relativePath );
         if ( panelType.isUnknown() == false )
         {
-            editor::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
-            editor::getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( panelType );
+            editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
+            editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( panelType );
             return true;
         }
 
@@ -134,7 +134,7 @@ namespace sw::editor
         // 포커스만 세우면 그 창이 이미 열려 있을 때만 문서가 열려, 콘텐츠 브라우저에서 두 번 눌러도 아무 일이 없었다.
         if ( EditorAssetTypeRegistry::findType( relativePath ).isUnknown() )
             return false;
-        EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
+        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
         workspace.setFocusedAssetPath( string{ relativePath }.c_str() );
         workspace.requestOpenPanelForDocument( relativePath );
         return true;
@@ -142,7 +142,7 @@ namespace sw::editor
 
     void EditorAssetCommands::focusPath( string_view relativePath )
     {
-        editor::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
+        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ relativePath }.c_str() );
     }
 
     GameObject* EditorAssetCommands::spawnPrefab( GameObjectManager* pManager, const utf8* pPath, const EditorPrefabSpawnDesc& desc )

@@ -84,7 +84,7 @@ namespace sw
                 if ( pRegistration->_reference != AutomationStepReference::DevCommandLine )
                     return StableStep::None;
                 const vector<string>                     tokens    = readCommandTokens( step );
-                const DevCommandRegistrySubsystem* const pCommands = engine::findSubsystem<DevCommandRegistrySubsystem>();
+                const DevCommandRegistrySubsystem* const pCommands = engine::EngineScopeUtil::findSubsystem<DevCommandRegistrySubsystem>();
                 const DevCommandRegistration*            pCommand  = tokens.size() == 1 && pCommands != nullptr ? pCommands->findCommand( tokens[0] ) : nullptr;
                 if ( pCommand == nullptr || pCommand->_bRenderStableOrder == SW_FALSE )
                     return StableStep::None;
@@ -156,7 +156,7 @@ namespace sw
         if ( pRegistration->_reference == AutomationStepReference::GlobalVariable )
         {
             const expected<AutomationVariableParams> variable   = step.readPart<AutomationVariableParams>();
-            GlobalVariableManager* const             pVariables = engine::findSubsystem<GlobalVariableManager>();
+            GlobalVariableManager* const             pVariables = engine::EngineScopeUtil::findSubsystem<GlobalVariableManager>();
             const bool                               bFound     = variable.has_value() && pVariables != nullptr && pVariables->findVariable( variable->_name ) != nullptr;
             if ( variable.has_value() && bFound == false )
             {
@@ -167,7 +167,7 @@ namespace sw
 
         // 입력 단계(`Tap` · `Press` · `Release`)의 검사 함수가 `slot` 의 키 · 버튼 이름을 리플렉션 enum 표(`findKeyByName` — 엔진 서비스의 TypeRegistry)에 묻는다.
         const expected<AutomationSlotParams> slot = step.readPart<AutomationSlotParams>();
-        if ( slot.has_value() && engine::isEveryEngineSubsystemBound() == false )
+        if ( slot.has_value() && engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
         {
             outName = slot->_slot;
             return &AutomationStepDependencies::_pInputKey;
@@ -177,7 +177,7 @@ namespace sw
         {
             const vector<string> tokens = AutomationStepValidationInternal::readCommandTokens( step );
             // line 이 없거나 비면 이름을 묻기 전에 검사 함수가 속성 오류로 거절한다 — 그 거절을 보려고 여기서는 모르는 것으로 세지 않는다.
-            if ( tokens.empty() == false && engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( tokens[0] ) == nullptr )
+            if ( tokens.empty() == false && engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().findCommand( tokens[0] ) == nullptr )
             {
                 outName = tokens[0];
                 return &AutomationStepDependencies::_pDevCommand;

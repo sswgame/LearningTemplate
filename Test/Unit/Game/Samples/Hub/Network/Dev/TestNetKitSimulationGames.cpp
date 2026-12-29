@@ -74,7 +74,7 @@ namespace
             : _pGame{ NetKitSimulationTestUtil::createGame( name ) }
         {
             SW_REQUIRE_NOT_NULL( _pGame.get() );
-            SW_REQUIRE_TRUE( _harness.initialize( game::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), NetSimulationDesc{}, _pGame.get() ) );
+            SW_REQUIRE_TRUE( _harness.initialize( GameInstanceSubsystem::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), NetSimulationDesc{}, _pGame.get() ) );
             for ( int32 index = 0; index < clientCount; ++index )
             {
                 SW_REQUIRE_TRUE( _harness.addClient( NetSimulationLinkConditions{} ).has_value() );

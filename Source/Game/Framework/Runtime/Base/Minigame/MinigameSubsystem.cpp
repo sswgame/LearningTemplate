@@ -70,7 +70,7 @@ namespace sw
             /** @brief 넷 세션이 열렸으면 true 입니다(엔진 서비스가 없는 범위는 혼자 하는 게임으로 본다). */
             static bool isNetSessionActive()
             {
-                const NetSessionSubsystem* const pNetSession = game::findSubsystem<NetSessionSubsystem>();
+                const NetSessionSubsystem* const pNetSession = GameInstanceSubsystem::findSubsystem<NetSessionSubsystem>();
                 return pNetSession != nullptr && pNetSession->isActive();
             }
 
@@ -84,7 +84,7 @@ namespace sw
             /** @brief 이 프로세스가 첫 씬을 매치로 띄우는 서버인지입니다 — 매치를 여는 쪽이라 줄을 서지 않는다(`Server -gv_firstMinigame=<매치형>`). */
             static bool isOpeningMatchServer()
             {
-                const NetSessionSubsystem* const pNetSession = game::findSubsystem<NetSessionSubsystem>();
+                const NetSessionSubsystem* const pNetSession = GameInstanceSubsystem::findSubsystem<NetSessionSubsystem>();
                 return pNetSession != nullptr && pNetSession->getRole() == NetSessionRole::Server && MinigameSubsystem::findActivePlayScene() == nullptr;
             }
 
@@ -183,7 +183,7 @@ namespace sw
     SubsystemInitResult MinigameSubsystem::initializeSubsystem()
     {
         // 누가 요청했든 게임 이동을 듣는다 — 세이브 불러오기 · 타이틀로 · 시나리오의 씬 열기가 칸 스택을 낡게 만든다(씬 흐름 `GameSceneSubsystem` 와 같은 알림).
-        SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+        SceneSubsystem* const pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
         if ( pSceneManager != nullptr )
             _worldPlayChanged = pSceneManager->onWorldPlayChanged().add( SW_DELEGATE_METHOD( Delegate<void( bool )>, &MinigameSubsystem::onWorldPlayChanged, this ) );
         if ( pSceneManager != nullptr )
@@ -303,17 +303,17 @@ namespace sw
     {
         const string_view name = definition._name.view();
         // 등록부는 GameFramework 의 모듈 서브시스템이다 — 없으면 호스트가 모듈을 올리지 않은 것이라 멈춘다.
-        if ( definition.validate( game::getSubsystem<GameFeatureSubsystem>(), name ) == false )
+        if ( definition.validate( GameInstanceSubsystem::getSubsystem<GameFeatureSubsystem>(), name ) == false )
             return false;
         // 입력 서비스가 없는 실행(전용 서버)은 켤 입력이 없다.
-        const InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+        const InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         return pInput == nullptr || definition.validateInputLayers( pInput->getInputMap(), name );
     }
 
     bool MinigameSubsystem::validateDepth( string_view name ) const
     {
         // 정책 값은 엔진 설정이다 — 없으면(0) 기본값으로 메우지 않고 진입을 거절한다.
-        const uint32 depthLimit = game::getSubsystem<const MinigameSettings>()._stackDepthLimit;
+        const uint32 depthLimit = GameInstanceSubsystem::getSubsystem<const MinigameSettings>()._stackDepthLimit;
         if ( depthLimit == 0 )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.DepthLimitMissing", "Minigame '%#' is refused - EngineConfig _minigame._stackDepthLimit must be > 0 (Config/Engine/EngineConfig.json)", name );
@@ -337,7 +337,7 @@ namespace sw
     {
         // 받아들임 알림은 요청 안에서 동기로 온다 — 그동안만 이 흐름의 요청으로 표시해 장치 밖 이동으로 보지 않게 한다.
         _bRequestingScene   = SW_TRUE;
-        const bool bRequest = game::getSubsystem<GameSceneSubsystem>().requestSceneLoad( scenePath, onLoaded, sessionTravel, onActivated );
+        const bool bRequest = GameInstanceSubsystem::getSubsystem<GameSceneSubsystem>().requestSceneLoad( scenePath, onLoaded, sessionTravel, onActivated );
         _bRequestingScene   = SW_FALSE;
         return bRequest;
     }
@@ -409,7 +409,7 @@ namespace sw
         }
         // 들어가기 직전에 저장을 한 번 맡긴다 — 저장을 막는 미니게임이면 바깥 진행의 마지막 좋은 저장이 여기 남는다. 정책이 없는 게임은 자동 저장이 없다.
         // 맡기지 못했으면(쓰는 중 · 막힘 — 쌓인 진입) 마지막 저장이 그대로 남는다.
-        if ( AutosaveController* const pAutosave = game::findSubsystem<AutosaveController>() )
+        if ( AutosaveController* const pAutosave = GameInstanceSubsystem::findSubsystem<AutosaveController>() )
             saveBeforeEntering( *pAutosave, definition._name, bCaptureSave ? &sceneSave : nullptr );
         outReturnPoint = std::move( suspended );
         return true;
@@ -447,7 +447,7 @@ namespace sw
             return false;
         if ( definition.isMatch() && MinigameSubsystemInternal::isOpeningMatchServer() == false )
         {
-            IMinigameMatchmaking* const pMatchmaking = game::findSubsystem<IMinigameMatchmaking>();
+            IMinigameMatchmaking* const pMatchmaking = GameInstanceSubsystem::findSubsystem<IMinigameMatchmaking>();
             if ( pMatchmaking != nullptr )
                 return pMatchmaking->requestMatch( definition ); // 배정되면 창구가 매치 세션으로 옮긴 뒤 `enterMatch` 를 부른다
             SW_LOG_ERROR_ID( "MinigameSubsystem.NoMatchmaking", "Minigame '%#' is a match (matchMode '%#') but this game binds no matchmaking (IMinigameMatchmaking) - nothing is entered", name,
@@ -491,7 +491,7 @@ namespace sw
         Scene* const                          pScene      = MinigameSubsystem::findActivePlayScene();
         const SceneNetContextSubsystem* const pLink       = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetContextSubsystem>() : nullptr;
         const bool                            bReplicated = definition._entry == MinigameEntry::SubLevel && pLink != nullptr && pLink->isBound();
-        if ( bReplicated && game::getSubsystem<const MinigameSettings>()._subLevelReady <= Duration::zero() )
+        if ( bReplicated && GameInstanceSubsystem::getSubsystem<const MinigameSettings>()._subLevelReady <= Duration::zero() )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.ReadyLimitMissing", "Minigame '%#' is refused - EngineConfig _minigame._subLevelReady must be > 0 (Config/Engine/EngineConfig.json)", name );
             return false;
@@ -660,7 +660,7 @@ namespace sw
             }
             else if constexpr ( std::is_same_v<T, MinigameEntranceReturn> )
             {
-                return game::getSubsystem<GameSceneSubsystem>().getEntranceScene();
+                return GameInstanceSubsystem::getSubsystem<GameSceneSubsystem>().getEntranceScene();
             }
             else
             {
@@ -687,7 +687,7 @@ namespace sw
         SW_ASSERT( frames.empty() == false );
         if ( rejectIfLoadPending( "load" ) )
             return false;
-        const uint32 depthLimit = game::getSubsystem<const MinigameSettings>()._stackDepthLimit;
+        const uint32 depthLimit = GameInstanceSubsystem::getSubsystem<const MinigameSettings>()._stackDepthLimit;
         if ( frames.size() > depthLimit )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.SavedDepthOverLimit", "The save was made %# minigames deep but the limit is %# (EngineConfig _minigame._stackDepthLimit) - it is not loaded",
@@ -824,7 +824,7 @@ namespace sw
 
     bool MinigameSubsystem::preload( string_view name )
     {
-        SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+        SceneSubsystem* const pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
         MinigameDef           definition;
         if ( pSceneManager == nullptr || loadDefinition( name, definition ) == false )
             return false;
@@ -942,7 +942,7 @@ namespace sw
 
     void MinigameSubsystem::deliverPendingResults()
     {
-        const SceneSubsystem* const pSceneManager = game::findSubsystem<SceneSubsystem>();
+        const SceneSubsystem* const pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
         const Scene* const          pScene        = MinigameSubsystem::findActivePlayScene();
         const bool                  bSceneStable  = _stack.getResultCount() != 0 && pScene != nullptr && pSceneManager->isTransitioning() == false;
         const bool                  bMoving       = bSceneStable && ( isEntering() || isLeaving() );
@@ -962,7 +962,7 @@ namespace sw
         const bool bInMinigame = _stack.isEmpty() == false || isLeaving() || isObserving();
         if ( bInMinigame )
             clearForOutsideTravel( scenePath );
-        if ( game::getSubsystem<GameSceneSubsystem>().isTitleScene( scenePath ) )
+        if ( GameInstanceSubsystem::getSubsystem<GameSceneSubsystem>().isTitleScene( scenePath ) )
             _stack.clearResults(); // 하던 게임이 끝났다 — 다음 게임의 허브가 지난 게임의 보상을 받지 않는다
     }
 
@@ -1101,8 +1101,8 @@ namespace sw
 
     unique_ptr<ScopedGameFeature> MinigameSubsystem::activate( const MinigameDef& definition, ActivationRole role )
     {
-        InputSubsystem* const         pInput = game::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
-        unique_ptr<ScopedGameFeature> scope  = make_unique<ScopedGameFeature>( _gameScope, game::getSubsystem<GlobalVariableManager>(), _gamePack, pInput != nullptr ? &pInput->getInputMap() : nullptr,
+        InputSubsystem* const         pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>(); // 입력 서비스가 없는 호스트(전용 서버)는 입력 레이어를 걸지 않는다
+        unique_ptr<ScopedGameFeature> scope  = make_unique<ScopedGameFeature>( _gameScope, GameInstanceSubsystem::getSubsystem<GlobalVariableManager>(), _gamePack, pInput != nullptr ? &pInput->getInputMap() : nullptr,
                                                                                definition._name, ScopedGameFeature::CatalogRule::OwnedData );
         if ( scope->activateFeatures( definition._features ) == false )
             return nullptr;
@@ -1191,8 +1191,8 @@ namespace sw
             if ( VectorUtil::contains( names, name ) == false )
                 _replicationServer.removeEntry( name );
         }
-        const MonotonicNanoseconds now           = game::getSubsystem<DeterministicRunSubsystem>().getClock().now();
-        const MonotonicNanoseconds readyDeadline = now + game::getSubsystem<const MinigameSettings>()._subLevelReady;
+        const MonotonicNanoseconds now           = GameInstanceSubsystem::getSubsystem<DeterministicRunSubsystem>().getClock().now();
+        const MonotonicNanoseconds readyDeadline = now + GameInstanceSubsystem::getSubsystem<const MinigameSettings>()._subLevelReady;
         for ( const string& name : names )
         {
             const MinigameNetEntry* const     pEntry    = VectorUtil::findBy<&MinigameNetEntry::_name>( _replicationServer.getEntries(), name );
@@ -1342,7 +1342,7 @@ namespace sw
 
     bool MinigameSubsystem::openLocalUsers( ScopedGameFeature& scope, const MinigameDef& definition )
     {
-        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+        InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         if ( definition._localPlayerCount <= 1 || pInput == nullptr )
             return true;
         if ( pInput->openLocalUsers( static_cast<uint32>( definition._localPlayerCount ) ) == false )
@@ -1356,7 +1356,7 @@ namespace sw
     {
         if ( definition._inputContexts.empty() )
             return true;
-        InputSubsystem* const pInput = game::findSubsystem<InputSubsystem>();
+        InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         if ( pInput == nullptr )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.InputContextNeedsInput", "Minigame '%#' lists input contexts but the engine service InputSubsystem is not bound to the game services", definition._name.c_str() );

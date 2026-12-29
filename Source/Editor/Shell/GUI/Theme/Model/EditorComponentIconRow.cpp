@@ -50,8 +50,8 @@ namespace sw::editor
             /** @brief 지금 타입 테이블 세대의 캐시입니다. 모듈 언로드 · 리로드면 같은 주소에 다른 타입이 올 수 있다 — 세대가 바뀌면 비운다. */
             static EditorComponentIconCache& getValidCache()
             {
-                EditorComponentIconCache& cache      = getInEditorScope<EditorWidgetStateSubsystem>().getComponentIconCache();
-                const uint32              generation = editor::getSubsystem<TypeRegistry>().getGeneration();
+                EditorComponentIconCache& cache      = EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getComponentIconCache();
+                const uint32              generation = editor::EditorSubsystem::getSubsystem<TypeRegistry>().getGeneration();
                 if ( cache._generation != generation )
                 {
                     if ( cache._generation != constant::invalid_index::kUint32 ) // 처음은 기동이 봤다(`ImGuiEditor::initializeEditorScope`)
@@ -66,11 +66,11 @@ namespace sw::editor
             /** @brief @p owner 가 드는 아이콘 · 색 이름이 표에 있으면 true 입니다. 없으면 오류를 남깁니다. */
             static bool validateRowNames( const utf8* pOwner, string_view iconName, string_view colorName )
             {
-                const bool bIcon = editor::getSubsystem<EditorIconGlyphTable>().findGlyph( hashed_string{ iconName } ) != nullptr;
+                const bool bIcon = editor::EditorSubsystem::getSubsystem<EditorIconGlyphTable>().findGlyph( hashed_string{ iconName } ) != nullptr;
                 if ( bIcon == false )
-                    SW_LOG_ERROR_ID( "EditorComponentIcon.UnknownIcon", "%# names icon '%#' which the icon table does not have (%#)", pOwner, iconName, editor::getSubsystem<const EditorDefaultAssets>()._iconGlyphTable.get() );
+                    SW_LOG_ERROR_ID( "EditorComponentIcon.UnknownIcon", "%# names icon '%#' which the icon table does not have (%#)", pOwner, iconName, editor::EditorSubsystem::getSubsystem<const EditorDefaultAssets>()._iconGlyphTable.get() );
                 const string colorKey = EditorComponentIconTable::makeColorKey( colorName );
-                const bool   bColor   = getInEditorScope<EditorThemeSubsystem>().getConfig().findColor( hashed_string{ string_view{ colorKey } } ) != nullptr;
+                const bool   bColor   = EditorSubsystem::getInEditorScope<EditorThemeSubsystem>().getConfig().findColor( hashed_string{ string_view{ colorKey } } ) != nullptr;
                 if ( bColor == false )
                     SW_LOG_ERROR_ID( "EditorComponentIcon.UnknownColor", "%# names color '%#' but the theme has no '%#'", pOwner, colorName, colorKey );
                 return bIcon && bColor;
@@ -78,7 +78,7 @@ namespace sw::editor
 
             static EditorComponentIconRow resolve( const EditorComponentIconName& row )
             {
-                return EditorComponentIconRow{ EditorIconGlyphTable::findPublishedGlyph( row._iconName ), getInEditorScope<EditorThemeSubsystem>().findColor( row._colorKey ), row._bBillboard };
+                return EditorComponentIconRow{ EditorIconGlyphTable::findPublishedGlyph( row._iconName ), EditorSubsystem::getInEditorScope<EditorThemeSubsystem>().findColor( row._colorKey ), row._bBillboard };
             }
         };
     } // namespace
@@ -93,7 +93,7 @@ namespace sw::editor
         {
             bValid = Internal::validateRowNames( row._category.c_str(), row._icon, row._color ) && bValid;
         }
-        editor::getSubsystem<TypeRegistry>().forEachType( [&bValid, &iconTable]( const TypeInfo& type )
+        editor::EditorSubsystem::getSubsystem<TypeRegistry>().forEachType( [&bValid, &iconTable]( const TypeInfo& type )
         {
             const string* pIcon  = type.findCustomMeta( "Icon" );
             const string* pColor = type.findCustomMeta( "IconColor" );

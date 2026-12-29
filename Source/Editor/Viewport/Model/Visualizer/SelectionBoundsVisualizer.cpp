@@ -74,7 +74,7 @@ namespace sw::editor
         const vector<GameObjectHandle>& handles  = selection.getSelectedHandles();
         GameObjectManager*              pManager = selection.findObjectManager();
         // 되돌리기 기록 세대는 트랜스폼이 그대로인 편집 · 되돌리기(메시 · 콜라이더 크기)도 그 프레임에 모으게 한다. 씬이 없으면 요약이 0 이라 늘 처음부터다.
-        const EditorUndoHistorySubsystem* const pHistory          = editor::findSubsystem<EditorUndoHistorySubsystem>();
+        const EditorUndoHistorySubsystem* const pHistory          = editor::EditorSubsystem::findSubsystem<EditorUndoHistorySubsystem>();
         const uint64                            historyGeneration = pHistory != nullptr ? pHistory->getSnapshot()._generation : 0;
         const uint64                            membershipDigest  = pManager != nullptr ? Hasher{}.add( selection.getRevision() ).add( pManager->getStructureGeneration() ).add( historyGeneration ).finish() : 0;
         // 씬 뷰 카메라가 스스로 쓴 트랜스폼은 뺀 세대다 — 큰 선택을 둔 채 카메라를 날리는 프레임마다 선택 전체의 상자를 다시 세지 않는다(`EditorSelectionSubsystem::excludeTransformWrites`).

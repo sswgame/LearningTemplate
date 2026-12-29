@@ -82,7 +82,7 @@ namespace sw
              */
             expected<shared_ptr<const ContentPackList>> findPackList( string_view gamePackRoot ) const
             {
-                const uint64 generation = engine::getSubsystem<AssetPaths>().getDiskDomainGeneration();
+                const uint64 generation = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getDiskDomainGeneration();
                 const string key        = StringUtil::toLower( PathRules::trimTrailingSlashes( gamePackRoot ) );
                 uint64       epoch      = 0;
                 {
@@ -107,7 +107,7 @@ namespace sw
             bool tryGetDeclaration( string_view assetID, AssetTypeDeclaration& outDeclaration ) const override
             {
                 // 붙인 디스크 도메인(테스트 픽스처 · 도구)도 팩이다. 판정마다 목록을 복사하지 않고 세대만 견준다 — 바뀌었을 때만 목록을 읽어 다시 짓는다.
-                const AssetPaths&         assetPaths = engine::getSubsystem<AssetPaths>();
+                const AssetPaths&         assetPaths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
                 const uint64              generation = assetPaths.getDiskDomainGeneration();
                 const optional<AssetGUID> guid       = AssetIndex::resolveGUID( assetID );
                 ScopedLock<mutex>         lock{ _mutex };
@@ -150,7 +150,7 @@ namespace sw
                 }
                 // 매니페스트를 고치면 다시 짓는다(개발 구성 — 감시 창구가 없으면 걸지 않는다). 팩 목록이 바뀌었을 수 있어 감시를 모두 다시 건다.
                 _watches.clear();
-                IDirectoryWatcher* const pWatch = engine::findSubsystem<IDirectoryWatcher>();
+                IDirectoryWatcher* const pWatch = engine::EngineScopeUtil::findSubsystem<IDirectoryWatcher>();
                 vector<string>           contentPacks;
                 if ( pWatch == nullptr || ContentPackManifest::collectContentPackRoots( contentPacks ) == false )
                     return;
@@ -587,14 +587,14 @@ namespace sw
         outPackRoots.clear();
         if ( AssetIO::getContentSource() == ContentSource::Cooked )
         {
-            const PackManager* const pPacks = engine::findSubsystem<PackManager>();
+            const PackManager* const pPacks = engine::EngineScopeUtil::findSubsystem<PackManager>();
             if ( pPacks == nullptr )
                 return false;
             outPackRoots = pPacks->getMountedDomainsByPriority();
             return true;
         }
         outPackRoots.assign( std::begin( constant::path::kSharedPacks ), std::end( constant::path::kSharedPacks ) );
-        for ( string& domain : AssetPaths::collectProjectDomains( engine::getSubsystem<AssetPaths>().getRootFolderPath() ) )
+        for ( string& domain : AssetPaths::collectProjectDomains( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath() ) )
         {
             outPackRoots.push_back( std::move( domain ) );
         }
@@ -629,7 +629,7 @@ namespace sw
     expected<shared_ptr<const ContentPackList>> ContentPackList::loadCached( string_view gamePackRoot )
     {
         // 칸이 서기 전(기동 앞 단계) · 칸이 없는 실행은 들고 있는 목록이 없다 — 그때는 바로 읽는다. 결과는 같고 읽는 횟수만 다르다.
-        const ContentPackTypeSourceSubsystem* const pSource = engine::findSubsystem<ContentPackTypeSourceSubsystem>();
+        const ContentPackTypeSourceSubsystem* const pSource = engine::EngineScopeUtil::findSubsystem<ContentPackTypeSourceSubsystem>();
         if ( pSource != nullptr )
             return pSource->getPackTypeSource().findPackList( gamePackRoot );
         expected<ContentPackList> list = load( gamePackRoot );

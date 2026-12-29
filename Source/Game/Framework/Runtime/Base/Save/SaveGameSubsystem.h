@@ -32,7 +32,7 @@ namespace sw
     class SubsystemCollection;
 
     /**
-     * @class SaveGameSubsystem @brief 게임 인스턴스 서브시스템입니다(`game::findSubsystem<SaveGameSubsystem>()`). 파일 머리말 참고. 게임 스레드에서만 쓴다.
+     * @class SaveGameSubsystem @brief 게임 인스턴스 서브시스템입니다(`GameInstanceSubsystem::findSubsystem<SaveGameSubsystem>()`). 파일 머리말 참고. 게임 스레드에서만 쓴다.
      * @details 반사는 개발 도구가 감시 값 · 개발 명령을 이름으로 찾게 하려는 것이다(`FUNCTION( DevCommand )` · `PROPERTY( Watch )`, `ReflectedDevEntrySubsystem`) — 형식 이름이 `kSubsystemName` 과 같아야 한다.
      */
     REFLECT()

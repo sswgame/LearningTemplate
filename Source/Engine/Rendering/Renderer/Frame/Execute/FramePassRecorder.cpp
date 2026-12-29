@@ -410,7 +410,7 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.Deform.rebuildMorphPool" );
             _state._deform._meshMorphPool.update( phase, _state._deform._scratchMorphMeshes, _state._deform._scratchSkinMeshes, _state._deform._scratchSkinSlots,
                                                   _state._deform._scratchSkinLODs, _state._deform._scratchSkinOptionalList,
-                                                  engine::getSubsystem<EngineConfig>()._render._meshDeformPoolMaxVertices );
+                                                  engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._meshDeformPoolMaxVertices );
             // 변형 프로그램(에디터 모디파이어 미리보기)은 레스트와 따로 바뀐다 - 번호가 바뀐 프레임에만 올린다
             _state._deform._meshMorphPool.updateDeformPrograms( phase );
         }
@@ -1074,7 +1074,7 @@ namespace sw
         // 인스턴스 LOD 선택은 그 뷰를 그리는 카메라로 한다. 추가 뷰는 자기 카메라, 그림자 슬롯과 주 시점은 주 카메라다(그림자는 가장 고운 단계가 아니라 카메라가 보는 단계로 그린다).
         // 절두체 밖의 가림 물체는 허용 오차가 무한이 아니라 거리에서 나온 값을 받는다. CPU 선택(`LODView::computeAllowedError`)은 그 경우 가장 낮은 단계였다.
         const RenderView&      lodView     = ( pView != nullptr ) ? pView->_cullInput : _state.getMainView()._cullInput;
-        const MeshLODSettings& lodSettings = MeshLODSettings::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() );
+        const MeshLODSettings& lodSettings = MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() );
         float32                scaleY      = 0.0f;
         float32                depthRows[4];
         LODView::computeProjectionTerms( lodView._viewProj, depthRows, scaleY );

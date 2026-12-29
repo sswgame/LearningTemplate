@@ -285,7 +285,7 @@ namespace sw
         const PawnComponent* pHero     = findHeroPawn();
         if ( pHero == nullptr )
             return;
-        const GameSceneSubsystem* const pSceneFlow = game::findSubsystem<GameSceneSubsystem>();
+        const GameSceneSubsystem* const pSceneFlow = GameInstanceSubsystem::findSubsystem<GameSceneSubsystem>();
         if ( pSceneFlow != nullptr && pSceneFlow->hasPendingSceneLoad() )
             return; // 맵 · 전투 씬으로 옮겨 가는 중이다 — 내려갈 씬에서 걷거나 다른 이동을 겹쳐 걸지 않는다
         if ( _pendingTalk == TalkRequest::Relink )
@@ -425,7 +425,7 @@ namespace sw
             SW_LOG_ERROR_ID( "OverworldGameMode.WarpMapNoScene", "[Overworld] the warp target map '%#' %# - the hero stays", mapPath, bRead ? "names no scene" : "cannot be read" );
             return;
         }
-        GameSceneSubsystem* const pSceneFlow = game::findSubsystem<GameSceneSubsystem>();
+        GameSceneSubsystem* const pSceneFlow = GameInstanceSubsystem::findSubsystem<GameSceneSubsystem>();
         if ( pSceneFlow == nullptr )
         {
             SW_LOG_ERROR_ID( "OverworldGameMode.WarpNoSceneFlow", "[Overworld] the warp to map '%#' has no game to travel in - the hero stays", mapPath );
@@ -443,7 +443,7 @@ namespace sw
 
     void OverworldGameModeComponent::enterEncounter( const GameObjectManager& manager ) const
     {
-        MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
+        MinigameSubsystem* const pFlow = GameInstanceSubsystem::findSubsystem<MinigameSubsystem>();
         if ( pFlow == nullptr )
         {
             SW_LOG_ERROR_ID( "OverworldGameMode.EncounterNoMinigameFlow", "[Overworld] a wild encounter has no game to enter '%#' in - the encounter is dropped", _encounterMinigame.c_str() );

@@ -131,8 +131,8 @@ SW_TEST_CASE( XMLBinaryTest, LayersAddRowsToACookedCatalog )
         SW_EXPECT_EQUAL( 3u, rowCount );
     };
     SW_REQUIRE_TRUE( FileUtil::writeFile( layerPath, kLayerText ).has_value() );
-    const test::ScopedAssetTags scope{ engine::getSubsystem<AssetTags>().capture() }; // 태그는 그대로 두고, 아래에서 얹는 층을 끝에 되돌린다
-    (void)engine::getSubsystem<AssetComposition>().setLayers( { root } );
+    const test::ScopedAssetTags scope{ engine::EngineScopeUtil::getSubsystem<AssetTags>().capture() }; // 태그는 그대로 두고, 아래에서 얹는 층을 끝에 되돌린다
+    (void)engine::EngineScopeUtil::getSubsystem<AssetComposition>().setLayers( { root } );
     expectRows();
     SW_REQUIRE_TRUE( FileUtil::writeFile( layerPath, layerBytes.data(), layerBytes.size() ).has_value() );
     expectRows();

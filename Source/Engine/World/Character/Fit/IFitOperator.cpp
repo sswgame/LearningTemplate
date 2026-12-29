@@ -90,7 +90,7 @@ namespace sw
                 VectorUtil::sort( sortedList, []( const SortedPoint& lhs, const SortedPoint& rhs )
                 { return lhs._key < rhs._key; } );
                 // 정점끼리 독립이라 구간으로 나눠 돌린다. 본문은 부품 · 원본 사본 · 정렬 목록을 읽기만 하고 제 구간의 칸에만 쓴다.
-                engine::parallelFor(
+                EngineThreadAccess::parallelFor(
                     static_cast<uint32>( inoutAmounts.size() ), ParallelSchedule::byCost(),
                     [&part, &sources, &sortedList, sortAxis, falloffWidth]( uint32 start, uint32 end, span<float32> outAmounts )
                 {
@@ -223,7 +223,7 @@ namespace sw
                 const uint16        outerFilter = static_cast<uint16>( pair._outerPart );
                 vector<float32>     amounts( inner._positions.size(), 0.0f );
                 // 정점마다 광선 하나라 구간으로 나눠 돌린다. 본문은 안쪽 부품 · 표면 BVH 를 읽기만 하고, 제 구간의 칸과 구간마다 만든 후보 · 교차 스크래치에만 쓴다.
-                engine::parallelFor(
+                EngineThreadAccess::parallelFor(
                     static_cast<uint32>( amounts.size() ), ParallelSchedule::byCost(),
                     [&inner, &surface, outerFilter, search, margin]( uint32 start, uint32 end, span<float32> outAmounts )
                 {
@@ -278,7 +278,7 @@ namespace sw
                 const uint16      innerFilter  = static_cast<uint16>( pair._innerPart );
                 vector<float32>   amounts( outer._positions.size(), 0.0f );
                 // 정점마다 광선 둘이라 구간으로 나눠 돌린다. 본문은 바깥 부품 · 표면 BVH 를 읽기만 하고, 제 구간의 칸과 구간마다 만든 후보 스크래치에만 쓴다.
-                engine::parallelFor(
+                EngineThreadAccess::parallelFor(
                     static_cast<uint32>( amounts.size() ), ParallelSchedule::byCost(),
                     [&outer, &surface, innerFilter, search, distance]( uint32 start, uint32 end, span<float32> outAmounts )
                 {
@@ -336,7 +336,7 @@ namespace sw
                 const FitPartState&       innerRead   = inner;
                 vector<uint8>             vertexCoveredList( inner._positions.size(), SW_FALSE );
                 // 정점마다 광선 하나라 구간으로 나눠 돌린다. 본문은 안쪽 부품 · 표면 BVH 를 읽기만 하고, 제 구간의 칸과 구간마다 만든 후보 스크래치에만 쓴다.
-                engine::parallelFor(
+                EngineThreadAccess::parallelFor(
                     static_cast<uint32>( vertexCoveredList.size() ), ParallelSchedule::byCost(),
                     [&innerRead, &surface, distance, outerFilter]( uint32 start, uint32 end, span<uint8> outCovered )
                 {
@@ -403,7 +403,7 @@ namespace sw
                 // 정점마다 가장 가까운 점 하나라 거리는 구간으로 나눠 구하고(본문은 읽기만 하고 제 칸 · 제 스크래치에 쓴다), 세기 · 점 모으기는 정점 순서로 한다.
                 vector<float32> signedDistances( tested._positions.size(), 0.0f );
                 vector<uint8>   foundList( tested._positions.size(), SW_FALSE );
-                engine::parallelFor(
+                EngineThreadAccess::parallelFor(
                     static_cast<uint32>( signedDistances.size() ), ParallelSchedule::byCost(),
                     [&tested, &surface, search, surfaceFilter]( uint32 start, uint32 end, span<float32> outSignedDistances, span<uint8> outFound )
                 {

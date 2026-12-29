@@ -243,7 +243,7 @@ namespace sw
             {
                 if ( FileUtil::isFolder( rootDir ) == false )
                     return true;
-                const bool bInsideDomain = AssetPaths::toContentAssetID( engine::getSubsystem<AssetPaths>().getRootFolderPath(), rootDir.str() ).empty() == false;
+                const bool bInsideDomain = AssetPaths::toContentAssetID( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath(), rootDir.str() ).empty() == false;
                 return bInsideDomain ? FileUtil::collectFiles( rootDir, extension, outFiles, ScanDepth::Recursive ) : AssetPaths::collectContentFiles( rootDir, extension, outFiles );
             }
 
@@ -320,7 +320,7 @@ namespace sw
              */
             static string makeOriginID( const string& absPath )
             {
-                const AbsolutePath& contentRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath();
+                const AbsolutePath& contentRoot = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath();
                 const string        assetID     = AssetPaths::toContentAssetID( contentRoot, absPath );
                 if ( assetID.empty() )
                 {
@@ -444,7 +444,7 @@ namespace sw
              */
             static void collectPassTypeTableRequests( const EngineDefaultAssets& engineDefaultAssets, RequestList& outRequests )
             {
-                for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
+                for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
                 {
                     const hashed_string passType{ info.getName() };
                     // 파이프라인 퍼뮤테이션을 요구하는 패스와 대신 그리는 슬롯은 1) 의 파이프라인 패스로만 쿠킹한다(런타임도 서술 없이는 만들지 않는다).
@@ -795,7 +795,7 @@ namespace sw
              */
             [[nodiscard]] static bool collectReferencedShaderRequests( const AbsolutePath& rootDir, RequestList& outRequests )
             {
-                const AssetReferenceFields& rules = AssetReferenceFields::getLoaded( engine::getSubsystem<EngineDefaultAssetsSubsystem>() );
+                const AssetReferenceFields& rules = AssetReferenceFields::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() );
                 // 1) ~ 5) 가 요청한 원본만 — 여기서 더한 원본도 다른 글 에셋의 출처를 받는다
                 const unordered_set<string> requestedShaderSet = outRequests.makeShaderPathSet();
                 bool                        bAllRead           = true;

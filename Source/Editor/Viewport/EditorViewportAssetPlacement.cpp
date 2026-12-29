@@ -87,7 +87,7 @@ namespace sw::editor
 
     void EditorViewportAssetPlacement::updateDragYaw()
     {
-        const float32 step = getInEditorScope<EditorPreferencesFile>().get<EditorViewportPreferences>()._placementRotateStep.radians();
+        const float32 step = EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorViewportPreferences>()._placementRotateStep.radians();
         if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportPlacementRotate ) )
             _stats._yaw = EditorPlacementDrag::stepYaw( _stats._yaw, step, 1 );
         if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportPlacementRotateBack ) )

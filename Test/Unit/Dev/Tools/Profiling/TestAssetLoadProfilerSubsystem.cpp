@@ -21,7 +21,7 @@ using namespace sw;
  */
 SW_TEST_CASE( AssetLoadProfilerTest, OtherThreadsReadTheRefreshedCopy )
 {
-    GlobalVariableManager& variables = engine::getSubsystem<GlobalVariableManager>();
+    GlobalVariableManager& variables = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
     GlobalVariableInfo*    pInfo     = variables.findVariable( "gv_assetLoadProfile" );
     SW_REQUIRE_NOT_NULL( pInfo );
     test::ScopedGlobalVariableValue profileValue{ *pInfo, "1" }; // 케이스가 어떻게 끝나도 앞 값으로 되돌린다

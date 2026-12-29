@@ -36,9 +36,9 @@ namespace sw
 
     void UserSettingsHost::update( RealSeconds deltaTime )
     {
-        if ( _bInitialized == SW_FALSE || engine::isEveryEngineSubsystemBound() == false )
+        if ( _bInitialized == SW_FALSE || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return;
-        UserSettingsSubsystem& settings = engine::getSubsystem<UserSettingsSubsystem>();
+        UserSettingsSubsystem& settings = engine::EngineScopeUtil::getSubsystem<UserSettingsSubsystem>();
         settings.update( deltaTime );
         DisplaySettingsRequest request;
         if ( settings.consumeDisplayRequest( request ) )

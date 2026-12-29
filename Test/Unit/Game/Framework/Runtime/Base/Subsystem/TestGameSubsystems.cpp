@@ -31,7 +31,7 @@ using namespace sw;
 /** @brief [GameServiceTest] 안 범위가 같은 타입을 가리고, 안 범위에 없는 타입은 바깥 범위에서 찾는다. 안 범위를 풀면 바깥 범위가 지금 범위로 돌아온다 */
 SW_TEST_CASE( GameServiceTest, NestedScopesShadowAndRestore )
 {
-    SubsystemCollection* const pBefore = game::findGameScope();
+    SubsystemCollection* const pBefore = GameInstanceSubsystem::findGameScope();
     ScopeTestService           outerService{ 1 };
     OuterOnlyTestService       outerOnly{ 2 };
     ScopeTestService           innerService{ 3 };
@@ -42,31 +42,31 @@ SW_TEST_CASE( GameServiceTest, NestedScopesShadowAndRestore )
     SW_REQUIRE_TRUE( innerScope.registerBorrowed( &innerService ) );
     {
         const game::ScopedGameScope outer{ outerScope };
-        SW_EXPECT_TRUE( game::findGameScope() == &outerScope );
-        SW_EXPECT_TRUE( game::findSubsystem<ScopeTestService>() == &outerService );
+        SW_EXPECT_TRUE( GameInstanceSubsystem::findGameScope() == &outerScope );
+        SW_EXPECT_TRUE( GameInstanceSubsystem::findSubsystem<ScopeTestService>() == &outerService );
         {
             const game::ScopedGameScope inner{ innerScope };
-            SW_EXPECT_TRUE( game::findGameScope() == &innerScope );
-            SW_EXPECT_TRUE( game::findSubsystem<ScopeTestService>() == &innerService );  // 가린다
-            SW_EXPECT_TRUE( game::findSubsystem<OuterOnlyTestService>() == &outerOnly ); // 상위로 찾는다
-            SW_EXPECT_EQUAL( 3, game::getSubsystem<ScopeTestService>()._value );
+            SW_EXPECT_TRUE( GameInstanceSubsystem::findGameScope() == &innerScope );
+            SW_EXPECT_TRUE( GameInstanceSubsystem::findSubsystem<ScopeTestService>() == &innerService );  // 가린다
+            SW_EXPECT_TRUE( GameInstanceSubsystem::findSubsystem<OuterOnlyTestService>() == &outerOnly ); // 상위로 찾는다
+            SW_EXPECT_EQUAL( 3, GameInstanceSubsystem::getSubsystem<ScopeTestService>()._value );
         }
-        SW_EXPECT_TRUE( game::findGameScope() == &outerScope );
-        SW_EXPECT_TRUE( game::findSubsystem<ScopeTestService>() == &outerService );
+        SW_EXPECT_TRUE( GameInstanceSubsystem::findGameScope() == &outerScope );
+        SW_EXPECT_TRUE( GameInstanceSubsystem::findSubsystem<ScopeTestService>() == &outerService );
     }
-    SW_EXPECT_TRUE( game::findGameScope() == pBefore );
-    SW_EXPECT_NULL( game::findSubsystem<OuterOnlyTestService>() );
+    SW_EXPECT_TRUE( GameInstanceSubsystem::findGameScope() == pBefore );
+    SW_EXPECT_NULL( GameInstanceSubsystem::findSubsystem<OuterOnlyTestService>() );
 }
 
 /** @brief [GameServiceTest] 게임 범위에 없는 서비스는 호스트(엔진) 서비스에서 찾는다 — 지금 범위가 있든 없든 같다 */
 SW_TEST_CASE( GameServiceTest, FallsThroughToHostServices )
 {
-    const ISubsystemLocator* const pHost = game::internal::findHostSubsystems();
+    const ISubsystemLocator* const pHost = GameInstanceSubsystem::findHostSubsystems();
     SW_REQUIRE_NOT_NULL( pHost );
     SubsystemCollection         emptyScope;
     const game::ScopedGameScope scoped{ emptyScope };
     // 엔진이 서 있으면 호스트 표에 무엇이든 있다 — 범위에 없는 타입을 범위가 막지 않는지만 본다.
-    SW_EXPECT_TRUE( game::findSubsystem<ScopeTestService>() == findSubsystemFrom<ScopeTestService>( pHost ) );
+    SW_EXPECT_TRUE( GameInstanceSubsystem::findSubsystem<ScopeTestService>() == ISubsystemLocator::findSubsystemFrom<ScopeTestService>( pHost ) );
 }
 
 /**
@@ -79,7 +79,7 @@ SW_TEST_CASE( GameServiceTest, HostOnlyServicesStayHiddenWithoutAHostBinding )
     SW_EXPECT_TRUE( engine::EngineScopeUtil::isHostOnlySubsystem( Hash::computeTypeKey<AsyncFileIOSubsystem>() ) );
     SW_EXPECT_FALSE( engine::EngineScopeUtil::isHostOnlySubsystem( Hash::computeTypeKey<StateHashHistorySubsystem>() ) );
     SW_EXPECT_FALSE( engine::EngineScopeUtil::isHostOnlySubsystem( Hash::computeTypeKey<ScopeTestService>() ) ); // 등록이 없는 타입은 거르지 않는다
-    SW_EXPECT_NULL( game::findSubsystem<AsyncFileIOSubsystem>() );
+    SW_EXPECT_NULL( GameInstanceSubsystem::findSubsystem<AsyncFileIOSubsystem>() );
 }
 
 SW_TEST_FILE_END()

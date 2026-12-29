@@ -1,6 +1,6 @@
 /**
  * @file EditorSubsystems.h
- * @brief 에디터 모듈 안에서 서비스를 찾는 함수와 활성 씬 바로가기입니다. 에디터 범위(`SubsystemCollection`)에서 먼저 찾고, 없으면 호스트(엔진) 서비스 테이블을 봅니다.
+ * @brief 에디터 모듈 안에서 서비스를 찾는 `EditorSubsystem::findSubsystem<T>()` · `getSubsystem<T>()` 의 본문과 활성 씬 바로가기입니다. 에디터 범위(`SubsystemCollection`)에서 먼저 찾고, 없으면 호스트(엔진) 서비스 테이블을 봅니다.
  * @details 에디터 범위는 에디터 셸(`ImGuiEditor`)이 소유하고, 서브시스템을 넣은 뒤 "지금 범위" 로 등록한다.
  *          언리얼에서 에디터가 `UEditorSubsystem` 을 보관하는 방식에 해당한다. 셸 없이 도는 테스트는 자기 범위를 만들어
  *          `ScopedEditorScope` 로 잠시 등록한다. 게임 쪽에서 같은 일을 하는 파일은 `GameSubsystems.h` 다.
@@ -33,15 +33,9 @@ namespace sw::editor
     class EditorSelectionSubsystem;
 
     /**
-     * @brief App 이 넘긴 호스트(엔진) 서브시스템 범위입니다(`linkEditorSubsystems`). 없으면 nullptr 입니다. 어느 스레드에서도 부릅니다.
-     * @details 에디터 범위를 보지 않으므로 워커가 호스트 서비스를 찾는 길이다(`getSubsystemFrom<T>( findHostSubsystems() )`). `editor::getSubsystem<T>()` 은 에디터 범위를 먼저 봐 에디터 스레드에서만 부른다.
-     */
-    SW_EDITOR_API const ISubsystemLocator* findHostSubsystems();
-
-    /**
      * @brief 에디터 범위에서 타입으로 찾지 못하게 막은 서브시스템이면 true 입니다. 클래스에 `static constexpr bool kAccessorOnly = true;` 를 적어 막습니다(엔진 형식은 아래 특수화).
      * @details 선택처럼 인스턴스가 여럿인 서브시스템이 있다. 메인 씬의 선택과 미리보기 창마다의 선택이 따로 있어 "어느 것" 인지가 중요하다.
-     *          타입 조회(`findSubsystem<T>`, `editor::getSubsystem<T>`)는 늘 메인 것을 돌려주므로, 창이 대상인데 메인을 고치는 결함이
+     *          타입 조회(`findSubsystem<T>`, `editor::EditorSubsystem::getSubsystem<T>`)는 늘 메인 것을 돌려주므로, 창이 대상인데 메인을 고치는 결함이
      *          새 호출부마다 다시 생긴다. 그래서 조회를 컴파일 단계에서 막고, 의도가 드러나는 접근자(`EditorFocusUtil::getMainSceneSelection`, `EditorFocusUtil::getFocusedSelection`,
      *          `EditorFocusUtil::findSelectionOf`)로만 얻게 한다.
      */
@@ -54,7 +48,7 @@ namespace sw::editor
     struct IsAccessorOnlySubsystem<T, std::void_t<decltype( T::kAccessorOnly )>> : std::bool_constant<T::kAccessorOnly>
     {
     };
-    /** @brief 임포터 · 색인 · 종류 판정이 워커에서 읽는 기동 설정입니다. 에디터 범위로 찾으면 워커에서 멈추므로 `getSubsystemFrom<T>( findHostSubsystems() )` 만 남긴다. */
+    /** @brief 임포터 · 색인 · 종류 판정이 워커에서 읽는 기동 설정입니다. 에디터 범위로 찾으면 워커에서 멈추므로 `ISubsystemLocator::getSubsystemFrom<T>( EditorSubsystem::findHostSubsystems() )` 만 남긴다. */
     template <>
     struct IsAccessorOnlySubsystem<EngineDefaultAssetsSubsystem> : std::true_type
     {
@@ -62,31 +56,17 @@ namespace sw::editor
     template <typename T>
     inline constexpr bool kIsAccessorOnlySubsystem = IsAccessorOnlySubsystem<std::remove_cv_t<T>>::value;
 
-    /** @brief App 이 넘긴 호스트 서브시스템 범위를 연결합니다. 범위는 `unlinkEditorSubsystems` 까지 살아 있어야 합니다(호스트가 소유). */
-    void linkEditorSubsystems( const ISubsystemLocator& hostServices );
-    void unlinkEditorSubsystems();
-
-    /**
-     * @brief 에디터 서비스를 찾습니다. 없으면 nullptr 이므로 받는 쪽이 확인해야 합니다.
-     * @details 지금 에디터 범위와 그 상위 범위에서 먼저 찾고, 없으면 호스트 서브시스템 범위를 본다. 게임 쪽 `game::findSubsystem<T>()` 와 계약이 같다.
-     *          한쪽만 실패 위치에 assert 를 두면 Debug 에서만 프로세스가 죽는다. 그래서 두 함수 모두 받는 쪽이 널을 검사해야 한다.
-     */
     template <typename T>
-    [[nodiscard]] T* findSubsystem()
+    auto* EditorSubsystem::findSubsystem()
     {
-        static_assert( kIsAccessorOnlySubsystem<T> == false, "use the named accessor (EditorFocusUtil::getMainSceneSelection / getFocusedSelection), or getSubsystemFrom<T>( findHostSubsystems() ) for host settings that workers read" );
-        return findSubsystemFrom<T>( findEditorScope(), findHostSubsystems() );
+        static_assert( kIsAccessorOnlySubsystem<T> == false, "use the named accessor (EditorFocusUtil::getMainSceneSelection / getFocusedSelection), or ISubsystemLocator::getSubsystemFrom<T>( EditorSubsystem::findHostSubsystems() ) for host settings that workers read" );
+        return ISubsystemLocator::findSubsystemFrom<T>( EditorSubsystem::findEditorScope(), EditorSubsystem::findHostSubsystems() );
     }
 
-    /**
-     * @brief 반드시 있어야 하는 에디터 · 호스트 서브시스템 @p T 입니다(`findSubsystem<T>()` 와 같은 순서). 없으면 부른 쪽의 잘못이라 모든 구성에서 오류 로그를 남기고 멈춥니다.
-     * @details 에디터가 떠 있으면 늘 있는 서비스(워크스페이스, 씬 관리자, 알림 관리자…)는 `findSubsystem` 으로 받아 nullptr 에서 조용히 돌아가지 말고 이것으로 받는다.
-     *          테스트나 도구에서 정말 없을 수 있는 것만 `findSubsystem` 으로 받고, 그 자리에 왜 선택인지 한 줄 적는다.
-     */
     template <typename T>
-    T& getSubsystem()
+    auto& EditorSubsystem::getSubsystem()
     {
-        return ::sw::internal::LowLevelReportUtil::requireNonNull( editor::findSubsystem<T>(), SW_FUNCTION_SIGNATURE );
+        return ::sw::internal::LowLevelReportUtil::requireNonNull( findSubsystem<T>(), SW_FUNCTION_SIGNATURE );
     }
 
     /** @brief 이 객체가 사는 동안 범위를 "지금 에디터 범위" 로 등록합니다. 셸 없이 도는 테스트가 쓴다(`ScopedSubsystemCollection`). */
@@ -94,7 +74,7 @@ namespace sw::editor
     {
     public:
         explicit ScopedEditorScope( SubsystemCollection& scope )
-            : ScopedSubsystemCollection{ scope, findEditorScope(), &setEditorScope }
+            : ScopedSubsystemCollection{ scope, EditorSubsystem::findEditorScope(), &EditorSubsystem::setEditorScope }
         {
         }
     };

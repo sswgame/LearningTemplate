@@ -8,7 +8,7 @@
  *          시간 정책은 FrameClock, 장치 교체 · 다시 만들기와 모듈 수명은 게임 호스트 루프(`GameHostLoop` — 교체 요청은 개발 도구의 RHIBackendSwitchSubsystem)가 맡습니다.
  *          개발 전용 몫(에디터 호스트 모듈 · 자동화 실행기 · 핫 리로드 · 개발 콘솔 · 셸 액션 · 에디터 모듈 헤드리스 작업 · 초상화 굽기 · 기동 측정)은 개발 계층(`IDevToolsModule` — Server 와 같이 쓴다)이
  *          DevTools 에 든다 — 배포 App 은 그 코드를 컴파일하지 않고, 개발 전용 인자를 받으면 오류로 멈춘다. 크래시 보고 프로세스는 배포도 쓰므로 이 TU 의 `App::runHeadlessCommandlets` 다.
- *          자동화가 찾아야 하는 호스트 객체(핫 리로드 컨트롤러)는 정적 포인터가 아니라 호스트 범위(`HostLaunch::getHostScope`)에 걸고 `engine::findSubsystem<T>()` 로 찾게 합니다.
+ *          자동화가 찾아야 하는 호스트 객체(핫 리로드 컨트롤러)는 정적 포인터가 아니라 호스트 범위(`HostLaunch::getHostScope`)에 걸고 `engine::EngineScopeUtil::findSubsystem<T>()` 로 찾게 합니다.
  *          런타임 UI 에 끼우는 것(일시정지 메뉴의 "끝내기", 운영체제 클립보드, 스크린 리더)은 엔진의 `UIPlatformBinding` 이 맡습니다.
  */
 #include "pch.h"
@@ -356,7 +356,7 @@ namespace sw
         // (present="true")는 그 단계에서 자동화 세션이 메인 창을 띄운다(`AutomationSessionSubsystem::applyPresentPolicy`).
         // 스플래시는 엔진 기동이 에셋 직후 띄웠다(`SplashSubsystem`) — 여기서는 남은 단계의 진행을 적고 닫는다.
         SplashWindow           noSplash;
-        SplashSubsystem* const pSplashHost = engine::findSubsystem<SplashSubsystem>();
+        SplashSubsystem* const pSplashHost = engine::EngineScopeUtil::findSubsystem<SplashSubsystem>();
         SplashWindow&          splash      = pSplashHost != nullptr ? pSplashHost->getSplash() : noSplash; // 렌더러 없는 구성은 스플래시 단계가 없다
 
         // 기동이 중간에 멈추면 스플래시를 닫는다. 창을 띄울 차례가 된 성공 경로만 `release` 한다(창이 뜰 때 `onStartupFrameEnded` 가 닫는다).
@@ -452,7 +452,7 @@ namespace sw
 
         // 주 창은 엔진 범위의 서브시스템(MainWindow)이 소유한다. 엔진 기동(RHI)이 기본 창을 만들어 넘겨 두었으면 그것을 쓰고, 없으면(헤드리스 작업 등) 여기서 만들어 넘긴다.
         // App 은 관찰 포인터만 든다 — 창은 엔진 종료 때 그 서브시스템이 파괴한다.
-        MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        MainWindowSubsystem* const pWindowHost = engine::EngineScopeUtil::findSubsystem<MainWindowSubsystem>();
         if ( pWindowHost == nullptr )
         {
             SW_LOG_ERROR_ID( "App.EngineScopeNoMainWindow", "The engine scope has no MainWindow subsystem!" );
@@ -460,7 +460,7 @@ namespace sw
         }
         if ( pWindowHost->findWindow() == nullptr )
         {
-            unique_ptr<GenericWindow> window = GenericWindow::createMainWindow( engine::getSubsystem<PackEngineSettings>()._windowTitle.c_str(), width, height, commandLine );
+            unique_ptr<GenericWindow> window = GenericWindow::createMainWindow( engine::EngineScopeUtil::getSubsystem<PackEngineSettings>()._windowTitle.c_str(), width, height, commandLine );
             if ( window == nullptr )
             {
                 SW_LOG_ERROR_ID( "App.FailedCreatePlatformWindow", "Failed to create platform window!" );
@@ -498,10 +498,10 @@ namespace sw
         const bool bSuspended = event == WindowLifecycleEvent::AppSuspended;
         if ( bSuspended )
         {
-            if ( InputSubsystem* const pInput = engine::findSubsystem<InputSubsystem>() ) // 선택: 헤드리스 구성은 입력이 없다
+            if ( InputSubsystem* const pInput = engine::EngineScopeUtil::findSubsystem<InputSubsystem>() ) // 선택: 헤드리스 구성은 입력이 없다
                 pInput->onAppSuspended();
         }
-        if ( AudioSubsystem* const pAudio = engine::findSubsystem<AudioSubsystem>() ) // 선택: 오디오 없는 구성
+        if ( AudioSubsystem* const pAudio = engine::EngineScopeUtil::findSubsystem<AudioSubsystem>() ) // 선택: 오디오 없는 구성
         {
             if ( bSuspended )
                 pAudio->suspendOutput();
@@ -549,11 +549,11 @@ namespace sw
         if ( _bShowWindowPending == SW_FALSE )
             return;
         // 활성 씬이 선 프레임 다음 프레임이 끝나면 그 씬의 첫 그림이 나와 있다(렌더 스레드가 한 프레임 늦게 낸다). 그때 스플래시를 닫고 주 창을 띄운다.
-        const bool bSceneActive = engine::getSubsystem<SceneSubsystem>().getActiveScene() != nullptr;
+        const bool bSceneActive = engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().getActiveScene() != nullptr;
         if ( bSceneActive && _bActiveSceneSeen == SW_TRUE )
         {
             _bShowWindowPending = SW_FALSE;
-            if ( SplashSubsystem* const pSplashHost = engine::findSubsystem<SplashSubsystem>() ) // 선택: 렌더러 없는 구성은 스플래시가 없다
+            if ( SplashSubsystem* const pSplashHost = engine::EngineScopeUtil::findSubsystem<SplashSubsystem>() ) // 선택: 렌더러 없는 구성은 스플래시가 없다
                 pSplashHost->getSplash().dismiss();
             _pWindow->showWindow( true );
             if ( pDevToolsModule != nullptr )
@@ -567,7 +567,7 @@ namespace sw
         FramePacingInputs            inputs;
         const IDevToolsModule* const pDevToolsModule = _launch.findDevToolsModule();
         inputs._bAutomationRun                       = pDevToolsModule != nullptr && pDevToolsModule->isAutomationBusy();
-        const NetSessionSubsystem* const pNetSession = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<NetSessionSubsystem>() : nullptr;
+        const NetSessionSubsystem* const pNetSession = engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? engine::EngineScopeUtil::findSubsystem<NetSessionSubsystem>() : nullptr;
         inputs._bListenHost                          = pNetSession != nullptr && pNetSession->isListening();
         inputs._bMinimized                           = _pWindow->isMinimized();
         inputs._bFocused                             = _pWindow->hasFocus();
@@ -648,7 +648,7 @@ namespace sw
         // 결정적 실행의 프레임 고정 시간(0 이면 벽시계) — 채우는 쪽(자동화 · 개발 스위치)이 없는 배포본은 늘 0 이다. 엔진 시계(게임 시한)도 같은 고정 시간만큼 민다.
         if ( tryAdvanceRunClock() == false )
             return GameStepFlow::EndFrame; // 다른 프로세스를 기다리는 동안 창 메시지를 처리하고 다시 온다
-        const float32 timeScale = engine::getSubsystem<GameTimeScaleSubsystem>().get();
+        const float32 timeScale = engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().get();
         _frameTime              = _app._frameClock.advance( timeScale, RealSeconds{ DeterministicRunUtil::getRunPolicy().getFixedFrameDelta().toSecondsFloat32() } );
         if ( _app._frameClock.isStepCapped() && _app._bStepCapLogged == SW_FALSE )
         {
@@ -729,7 +729,7 @@ namespace sw
         // 창 모달 루프 안의 프레임은 건너뛴다 — 교체가 창을 다시 만들면 아직 그 창에서 도는 모달 루프의 HWND 가 사라진다. 예약은 남아 루프가 끝난 뒤 첫 프레임이 한다.
         // 실패는 반환값으로 따로 다루지 않는다 — 장치나 모듈 인스턴스가 없으면 게임 호스트 루프가 종료(DeviceLost)를 이미 요청했고, 되돌린 교체는 렌더러가 센다(`RHI.SwapFailedCount`).
         if ( _app._pWindow->isInModalLoopUpdate() == false )
-            (void)_app.getHostLoop()->applyPendingDeviceChange( engine::getSubsystem<QuitRequestSubsystem>() );
+            (void)_app.getHostLoop()->applyPendingDeviceChange( engine::EngineScopeUtil::getSubsystem<QuitRequestSubsystem>() );
     }
 
     void App::Frame::endEngineFrame()
@@ -750,9 +750,9 @@ namespace sw
 
     bool App::tryAdvanceRunClock()
     {
-        if ( NetSessionSubsystem* const pSession = engine::findSubsystem<NetSessionSubsystem>() )
+        if ( NetSessionSubsystem* const pSession = engine::EngineScopeUtil::findSubsystem<NetSessionSubsystem>() )
             pSession->pollTransport();
-        return engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock();
+        return engine::EngineScopeUtil::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock();
     }
 
     optional<FrameTime> App::runExtraGameSteps( FrameTime step )
@@ -764,7 +764,7 @@ namespace sw
             GameHostLoop& _hostLoop;
 
             bool         isQuitRequested() const { return _engine.isQuitRequested(); }
-            float32      getTimeScale() const { return engine::getSubsystem<GameTimeScaleSubsystem>().get(); }
+            float32      getTimeScale() const { return engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().get(); }
             GameStepFlow advanceGameStep( GameSeconds deltaTime ) { return _engine.advanceGameStep( deltaTime ); }
             // 결정적 실행의 엔진 시계(게임 시한)도 걸음마다 민다 — 고정 델타 N 배속 한 프레임이 1 배속 N 프레임만큼 흐른다.
             // 프레임 장벽이 있으면 걸음마다 남을 기다린다 — 건너뛰면 프로세스마다 걸음 수가 갈린다. 조정자가 연결을 끊으면 장벽이 실행을 끝낸다.
@@ -792,7 +792,7 @@ namespace sw
         _frameClock.start();
 
         // 페이서는 주 창 서비스가 든다 — 창(`_pWindow`)을 그 서비스에서 받았으므로 여기서 없으면 결함이다.
-        MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        MainWindowSubsystem* const pWindowHost = engine::EngineScopeUtil::findSubsystem<MainWindowSubsystem>();
         if ( pWindowHost == nullptr )
         {
             SW_LOG_ERROR_ID( "App.EngineScopeNoMainWindow2", "The engine scope has no MainWindow subsystem - the main loop cannot pace frames" );
@@ -863,7 +863,7 @@ namespace sw
     bool App::onWindowMessage( const NativeWindowEvent& event )
     {
         // 무인 자동화는 사람의 마우스와 키보드 입력을 여기서 버린다. 에디터(ImGui)와 게임 입력 둘 다에 닿지 않는다.
-        if ( engine::isEveryEngineSubsystemBound() && engine::getSubsystem<InputSubsystem>().shouldDropNativeEvent( event ) )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() && engine::EngineScopeUtil::getSubsystem<InputSubsystem>().shouldDropNativeEvent( event ) )
             return false;
 
         // 이벤트를 호스트 모듈(에디터 ImGui)에 먼저 보낸다.
@@ -871,8 +871,8 @@ namespace sw
         const bool          bConsumedByEditor = ( pHostLoop != nullptr && pHostLoop->processHostModuleEvent( event ) );
 
         // 에디터가 가로채지 않았을 때만 게임 InputSubsystem 로 전달한다.
-        if ( bConsumedByEditor == false && engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<InputSubsystem>().processNativeEvent( event );
+        if ( bConsumedByEditor == false && engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+            engine::EngineScopeUtil::getSubsystem<InputSubsystem>().processNativeEvent( event );
 
         // Win32 OS 수준의 포커스와 활성화(DefWindowProc)가 정상적으로 동작하도록 false 를 반환한다.
         return false;

@@ -67,7 +67,7 @@ namespace sw
             /** @brief 액션을 가진 입력 맵입니다(게임 맵, 없으면 UI 맵 — 글리프와 같은 차례). 어디에도 없으면 nullptr 입니다. */
             static const InputMap* findActionMap( const IAutomationStepContext& runner, const hashed_string& action )
             {
-                const UISubsystem* const  pUI = engine::findSubsystem<UISubsystem>();
+                const UISubsystem* const  pUI = engine::EngineScopeUtil::findSubsystem<UISubsystem>();
                 const UIActionGlyphSource maps{ runner.findInputManager(), pUI != nullptr ? pUI->getInputRouter().getUIInputMap() : nullptr };
                 return maps.findActionMap( action );
             }

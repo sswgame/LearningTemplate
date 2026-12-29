@@ -23,7 +23,7 @@ SW_TEST_CASE( ReflectVisitTest, VisitsBaseFirstAndNestedValues )
     subject._parts.resize( 2 );
     subject._parts[1]._weight = 3.0f;
 
-    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildSubject" ) );
     SW_REQUIRE_TRUE( pType != nullptr );
 
@@ -58,7 +58,7 @@ SW_TEST_CASE( ReflectVisitTest, StopEndsTheWalk )
 {
     sw::ValidatedChildSubject subject;
     subject._parts.resize( 3 );
-    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildSubject" ) );
     SW_REQUIRE_TRUE( pType != nullptr );
 
@@ -99,7 +99,7 @@ SW_TEST_CASE( ReflectVisitTest, ObjectEndHookFollowsEachObject )
 
     sw::ValidatedChildSubject subject;
     subject._parts.resize( 2 );
-    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildSubject" ) );
     SW_REQUIRE_TRUE( pType != nullptr );
 
@@ -118,7 +118,7 @@ SW_TEST_CASE( ReflectVisitTest, ObjectEndHookFollowsEachObject )
  */
 SW_TEST_CASE( ReflectVisitTest, SchemaWalkAndDeclaredPropertiesOnly )
 {
-    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildSubject" ) );
     SW_REQUIRE_TRUE( pType != nullptr );
 
@@ -160,7 +160,7 @@ SW_TEST_CASE( ReflectVisitTest, LeafRemapReachesEveryDepth )
     shapes._groupToID["g"].insert( 10 );
     shapes._after = 11;
 
-    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     auto                    filter   = []( const sw::TypeInfo&, const sw::PropertyInfo& prop )
     { return ( prop._name == sw::hashed_string( "_inner" ) ) == false; };
     auto remap = []( const int32& value, const sw::PropertyInfo& )
@@ -193,7 +193,7 @@ SW_TEST_CASE( ReflectVisitTest, LeafRemapReachesEveryDepth )
 SW_TEST_CASE( ReflectVisitTest, LeafHoldingSettlesOnTypeCycles )
 {
     const sw::test::ScopedTestModule scopedModule( "TestLeafCycle" );
-    sw::TypeRegistry&                registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    sw::TypeRegistry&                registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::PropertyInfo*          pList    = sw::NestedContainerSubject::StaticType()->findProperty( sw::hashed_string( "_innerList" ) );
     SW_REQUIRE_NOT_NULL( pList );
     SW_REQUIRE_NOT_NULL( pList->_container._pWrapper );

@@ -105,7 +105,7 @@ namespace sw
             // 켤 때마다 엔진 설정의 지금 값(품질 단계 · 다시 읽기 반영)을 받는다. 값은 엔진 설정을 읽을 때 검사했다.
             if ( _dynamicResolutionController == nullptr )
                 _dynamicResolutionController = make_unique<DynamicResolutionController>();
-            if ( _dynamicResolutionController->configure( engine::getSubsystem<EngineConfig>()._render._autoRenderScale ) == false )
+            if ( _dynamicResolutionController->configure( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._autoRenderScale ) == false )
                 return 1.0f; // 읽기가 검사했으니 오지 않는 길
             _bAutoRenderScaleActive = SW_TRUE;
         }
@@ -229,7 +229,7 @@ namespace sw
         const bool bCanCapture = _reflectionCapture != nullptr && pFrameRenderer != nullptr;
         if ( bCanCapture == false || activeScene.getObjectManager() == nullptr )
             return false;
-        const uint32 mipCount = engine::getSubsystem<EngineConfig>()._render._reflectionProbeFilterMipCount;
+        const uint32 mipCount = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._reflectionProbeFilterMipCount;
         return _reflectionCapture->update( *activeScene.getObjectManager(), *pFrameRenderer->getViewCaptureMailbox(), mipCount, outRequest );
     }
 

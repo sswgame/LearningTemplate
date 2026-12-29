@@ -577,7 +577,7 @@ namespace sw
             if ( _surfaceHaptics[index]._surface != surface )
                 continue;
             _surfaceName           = surface;
-            InputSubsystem* pInput = game::findSubsystem<InputSubsystem>();
+            InputSubsystem* pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
             GamepadDevice*  pPad   = pInput != nullptr ? pInput->getGamepad( 0 ) : nullptr;
             if ( pPad != nullptr )
                 (void)pPad->playHaptic( _haptics[index].snapshot() );

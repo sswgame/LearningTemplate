@@ -249,14 +249,14 @@ namespace sw
     {
         if ( _pCatalog != nullptr ) // 재정의 칸이다(필수 값이 아니다): 게임 서비스 없이 도는 단위 테스트 5 파일이 지역 카탈로그를 건다(세이브 테스트는 중간에 바꾼다). 둘 다 없으면 nullptr 를 돌려 호출자가 거절한다
             return _pCatalog;
-        return game::findSubsystem<const AbilityCatalog>();
+        return GameInstanceSubsystem::findSubsystem<const AbilityCatalog>();
     }
 
     const AbilityClassRegistry* AbilitySystemComponent::findClassRegistry() const
     {
         if ( _pClassRegistry != nullptr )
             return _pClassRegistry;
-        return game::findSubsystem<AbilityClassRegistry>();
+        return GameInstanceSubsystem::findSubsystem<AbilityClassRegistry>();
     }
 
     bool AbilitySystemComponent::giveAbilitySet( const hashed_string& setID )
@@ -471,7 +471,7 @@ namespace sw
         const int32           roundedDamage = MathUtil::roundToIntClamped<int32>( amount );
         if ( roundedDamage <= 0 )
             return;
-        if ( IDamageNumberSink* pDamageNumbers = game::findSubsystem<IDamageNumberSink>() )
+        if ( IDamageNumberSink* pDamageNumbers = GameInstanceSubsystem::findSubsystem<IDamageNumberSink>() )
             pDamageNumbers->spawnDamageNumber( *pManager, position, roundedDamage );
     }
 
@@ -520,7 +520,7 @@ namespace sw
     {
         Component::onRegister( manager );
         // 모듈 내림은 이 컴포넌트만 듣는다(기반 가상 함수로 모든 컴포넌트를 훑지 않는다 — 언리얼 `FCoreUObjectDelegates` 구독 자리).
-        _moduleUnloadingSubscription = game::getSubsystem<ModuleRegistrationHostSubsystem>().subscribeModulePhase(
+        _moduleUnloadingSubscription = GameInstanceSubsystem::getSubsystem<ModuleRegistrationHostSubsystem>().subscribeModulePhase(
             ModulePhase::Unloading, SW_DELEGATE_METHOD( ModuleRegistrationHostSubsystem::ModulePhaseDelegate, &AbilitySystemComponent::onModuleUnloading, this ) );
     }
 
@@ -2032,7 +2032,7 @@ namespace sw
     void AbilitySystemComponent::playCueDef( TagID cueTag, AbilityCuePhase phase ) const
     {
         // 연출은 클라이언트 전용 창구가 낸다 — 전용 서버는 창구가 없어 큐를 내기만 하고 그리지 · 소리 내지 않는다.
-        IAbilityCueSink* const pCueSink = game::findSubsystem<IAbilityCueSink>();
+        IAbilityCueSink* const pCueSink = GameInstanceSubsystem::findSubsystem<IAbilityCueSink>();
         if ( pCueSink == nullptr )
             return;
         // 결정: 큐 태그 → 연출은 데이터(카탈로그의 `<AbilityCue>`)가 정한다. 큐를 내는 길은 이 함수 하나라 즉시 · 주기 · 걸림 · 해제가 모두 같은 표를 본다.

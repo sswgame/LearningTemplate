@@ -68,7 +68,7 @@ namespace sw
                 const uint8* const         pBytes  = reinterpret_cast<const uint8*>( pFetch->data );
                 const uint64               size    = static_cast<uint64>( pFetch->numBytes );
                 // 목록과 다른 바이트는 디스크에 두지 않는다. SHA-256 은 GameFramework 가 공개한 제공자로 센다 — 없으면 받기를 진 것으로 본다(견주지 않고 쓰지 않는다).
-                INetSecurityProvider* const pProvider = engine::findSubsystem<INetSecurityProvider>();
+                INetSecurityProvider* const pProvider = engine::EngineScopeUtil::findSubsystem<INetSecurityProvider>();
                 if ( pProvider == nullptr )
                     SW_LOG_ERROR_ID( "WebPackChunkSource.NoDigestProvider", "Chunk pack '%#' was fetched but no INetSecurityProvider is published to check it", request._url );
                 if ( pProvider == nullptr || request._pack.matchesBytes( *pProvider, pBytes, size, request._url ) == false )

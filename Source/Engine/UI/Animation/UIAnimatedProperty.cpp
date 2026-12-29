@@ -43,7 +43,7 @@ namespace sw
             return unexpected( Error{ ErrorType::Unsupported, "an animated property cannot be a container", path } );
         }
         const PropertyInfo&       leaf         = outProperty._path.getLeafProperty();
-        const ReflectBuiltinIndex builtinIndex = leaf.resolveValueTypes( engine::getSubsystem<TypeRegistry>() )._builtinIndex;
+        const ReflectBuiltinIndex builtinIndex = leaf.resolveValueTypes( engine::EngineScopeUtil::getSubsystem<TypeRegistry>() )._builtinIndex;
         const uint8               count        = leaf._bIsBitField == SW_TRUE ? 0 : static_cast<uint8>( AnimatedPropertyUtil::findInterpolatedCount( builtinIndex ) );
         outProperty._type                      = count > 0 ? UIAnimatedValueType::Float : UIAnimatedValueType::Discrete;
         outProperty._componentCount            = count;

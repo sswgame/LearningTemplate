@@ -45,13 +45,13 @@ SW_TEST_CASE( CustomizationValueSetTest, RepeatedOrEmptyParameterFailsReadCheck 
 
     CustomizationValueSet repeated;
     Internal::getList( *pList, repeated ).push_back( Internal::makeValue( "height", 1.0f ) );
-    SW_EXPECT_FALSE( ReflectionValidation::validateRead( *pType, &repeated, engine::getSubsystem<TypeRegistry>() ).hasError() );
+    SW_EXPECT_FALSE( ReflectionValidation::validateRead( *pType, &repeated, engine::EngineScopeUtil::getSubsystem<TypeRegistry>() ).hasError() );
     Internal::getList( *pList, repeated ).push_back( Internal::makeValue( "height", 2.0f ) );
-    SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &repeated, engine::getSubsystem<TypeRegistry>() ).hasError() );
+    SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &repeated, engine::EngineScopeUtil::getSubsystem<TypeRegistry>() ).hasError() );
 
     CustomizationValueSet unnamed;
     Internal::getList( *pList, unnamed ).push_back( Internal::makeValue( "", 1.0f ) );
-    SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &unnamed, engine::getSubsystem<TypeRegistry>() ).hasError() );
+    SW_EXPECT_TRUE( ReflectionValidation::validateRead( *pType, &unnamed, engine::EngineScopeUtil::getSubsystem<TypeRegistry>() ).hasError() );
 }
 
 SW_TEST_FILE_END()

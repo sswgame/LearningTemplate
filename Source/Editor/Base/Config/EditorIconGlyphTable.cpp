@@ -94,7 +94,7 @@ namespace sw::editor
 
     const EditorComponentIconTable& EditorIconGlyphTable::getComponentIconTable()
     {
-        const EditorComponentIconTable* pTable = editor::findSubsystem<const EditorComponentIconTable>();
+        const EditorComponentIconTable* pTable = editor::EditorSubsystem::findSubsystem<const EditorComponentIconTable>();
         if ( pTable == nullptr )
             reportFatalError( "The component icon table is asked for without an editor context (the shell lends it to the context scope)" );
         return *pTable;
@@ -103,7 +103,7 @@ namespace sw::editor
     const utf8* EditorIconGlyphTable::findPublishedGlyph( const hashed_string& name )
     {
         static const hashed_string  s_missingName{ EditorIconGlyphTable::kMissingIconName };
-        EditorIconGlyphTable* const pTable = editor::findSubsystem<EditorIconGlyphTable>();
+        EditorIconGlyphTable* const pTable = editor::EditorSubsystem::findSubsystem<EditorIconGlyphTable>();
         if ( pTable == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "EditorIcon.TableNotLoaded", "Editor icon '%#' was asked for without an editor context (the shell lends the icon table to it) - a static table must hold the name, not the glyph", name.c_str() );

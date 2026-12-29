@@ -47,7 +47,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     /**
      * @brief IGame 수명주기를 고정하고 팩 설정 및 런타임 상태 스냅샷 직렬화를 지원합니다.
-     * @details 프로세스당 하나만 돈다. 게임 범위의 지금 범위(`game::findGameScope`)와 서비스 창구는 프로세스에 하나라, 인스턴스 둘이 함께 서면 뒤의 것이 앞의 조회를
+     * @details 프로세스당 하나만 돈다. 게임 범위의 지금 범위(`GameInstanceSubsystem::findGameScope`)와 서비스 창구는 프로세스에 하나라, 인스턴스 둘이 함께 서면 뒤의 것이 앞의 조회를
      *          덮는다. 호스트는 옛 인스턴스를 내린 뒤 새 것을 세우고(리로드 · 재시작), 이미 하나가 돌 때 `initialize` 는 아무것도 걸지 않고 거절한다(언리얼 `UGameInstance` 하나와 같은 자리).
      *          여러 월드 · 병렬 게임 테스트가 실제로 필요해지면 그때 게임 컨텍스트를 호출 경계로 넘기도록 바꾼다.
      */
@@ -65,7 +65,7 @@ namespace sw
         /**
          * @brief configureGamePack 으로 팩 설정을 채우고 gamesettings 를 읽은 뒤 onInitialize 를 부릅니다.
          * @details 팩 루트는 게임 프리셋 `Config/Game/<게임>.json` 의 값이다(그 파일의 유일한 칸). gamesettings 를 못 읽으면 false 다(기본값 폴백 없음).
-         *          읽은 `GameSettings` 는 게임 서비스(`game::findSubsystem<GameSettings>()`)로 등록하고, 다국어(`_localizationProject`)와
+         *          읽은 `GameSettings` 는 게임 서비스(`GameInstanceSubsystem::findSubsystem<GameSettings>()`)로 등록하고, 다국어(`_localizationProject`)와
          *          게임플레이 입력 맵 묶음(`InputMapSourceList`)도 여기서 적용한다. 묶음이 깨졌으면 게임을 띄우지 않는다.
          *          커스텀 칸을 읽는 킷 코드는 이 서비스로 읽는다. 서비스로 등록하지 않으면 제품에서 늘 기본값을 쓴다.
          *          사운드 이벤트 라이브러리(`_audioEvents`)도 `onInitialize` 앞에 올리고 `shutdown` 이 내린다. 적었는데 못 읽거나 `onInitialize` 가 false 면 false 다
@@ -132,10 +132,10 @@ namespace sw
         // --------------------------------------------------------------------------
         /**
          * @brief 이 인스턴스가 소유한 서브시스템 @p T 입니다(`ScreenTransitionSubsystem` · `LoadingScreenSubsystem` · `GameSceneSubsystem` · `LocalStoreSubsystem`). 생성 뒤에는 늘 있다.
-         * @details 언리얼 `UGameInstance::GetSubsystem<T>()` 자리다. 게임 범위에 있으므로 키트는 인스턴스 없이 `game::findSubsystem<T>()` 로도 찾는다.
+         * @details 언리얼 `UGameInstance::GetSubsystem<T>()` 자리다. 게임 범위에 있으므로 키트는 인스턴스 없이 `GameInstanceSubsystem::findSubsystem<T>()` 로도 찾는다.
          *          화면 전환은 FadeOut → 실행 → FadeIn 을, 로딩 화면은 씬 로드 동안 gamesettings 의 `_loadingScreen` 문서를, 씬 흐름은 첫 씬 · 타이틀 요청과 로드 알림을 맡는다
          *          (파생 초기화 뒤 `startFirstScene` 이 `GameSceneSubsystem::requestFirstScene` 으로 첫 씬을 연다).
-         *          네트워크 세션(`NetSessionSubsystem`)은 엔진 수명이라 여기 없다 — 키트와 게임은 `game::findSubsystem<NetSessionSubsystem>()` 의 라우터에 처리기를 단다.
+         *          네트워크 세션(`NetSessionSubsystem`)은 엔진 수명이라 여기 없다 — 키트와 게임은 `GameInstanceSubsystem::findSubsystem<NetSessionSubsystem>()` 의 라우터에 처리기를 단다.
          */
         template <class T>
         T& getSubsystem() const
@@ -211,7 +211,7 @@ namespace sw
          */
         GameStateSnapshot& getStateSnapshot() { return _stateSnapshot; }
         /**
-         * @brief 이 인스턴스의 게임 범위에 객체(카탈로그 · 데이터베이스 — 보통 파생의 멤버)를 겁니다. `game::findSubsystem<T>()` 가 찾는다.
+         * @brief 이 인스턴스의 게임 범위에 객체(카탈로그 · 데이터베이스 — 보통 파생의 멤버)를 겁니다. `GameInstanceSubsystem::findSubsystem<T>()` 가 찾는다.
          * @details 범위는 이 인스턴스가 소유하므로 인스턴스가 내려가면 함께 풀린다 — 짝으로 풀 일이 없다. 같은 타입이 이미 걸려 있으면
          *          알리고 걸지 않는다(키트 둘이 같은 카탈로그 타입을 서비스로 쓰는 조립 — 나중 것이 앞 것을 소리 없이 덮지 않는다).
          * @return 걸었으면 true 입니다. 충돌이면 false 이고 부르는 쪽(`onInitialize`)은 그것을 초기화 실패로 돌려준다 — 키트가 다른 객체를 보며 도는 게임을 띄우지 않는다.
@@ -224,7 +224,7 @@ namespace sw
             reportScopedSubsystemConflict( Hash::computeTypeKey<T>() );
             return false;
         }
-        /** @brief 이 인스턴스의 게임 범위입니다(기동 뒤 `game::findGameScope()` 와 같다). */
+        /** @brief 이 인스턴스의 게임 범위입니다(기동 뒤 `GameInstanceSubsystem::findGameScope()` 와 같다). */
         SubsystemCollection& getGameScope() { return _gameScope; }
 
         /**
@@ -258,7 +258,7 @@ namespace sw
                 return outCatalog != nullptr;
             } ) == false )
                 return false;
-            if ( registerScopedSubsystem( outCatalog.get() ) == false ) // const 칸이다 — 찾는 쪽은 `game::findSubsystem<const TCatalog>()` 로 찾는다
+            if ( registerScopedSubsystem( outCatalog.get() ) == false ) // const 칸이다 — 찾는 쪽은 `GameInstanceSubsystem::findSubsystem<const TCatalog>()` 로 찾는다
                 return false;
             followScopedSubsystem( outCatalog );
             return true;
@@ -356,7 +356,7 @@ namespace sw
         Subscription                      _netClientSaveBlock;   ///< 서버의 월드에 있는 동안의 세이브 막기(`updateNetSaveBlock`)
         Subscription                      _clientSessionOpening; ///< 클라이언트 세션 열기 알림의 구독(`onClientSessionOpening`)
         vector<uint8>                     _preSessionSave;       ///< 세션을 열기 전 자리(`SerializePurpose::SaveGame` 봉투). 비면 돌아갈 혼자 하던 자리가 없다
-        SubsystemCollection               _gameScope;            ///< 게임 범위 — 인스턴스 서브시스템(화면 전환 · 로딩 화면)을 소유하고, 기동부터 종료까지 `game::findSubsystem<T>()` 의 지금 범위다
+        SubsystemCollection               _gameScope;            ///< 게임 범위 — 인스턴스 서브시스템(화면 전환 · 로딩 화면)을 소유하고, 기동부터 종료까지 `GameInstanceSubsystem::findSubsystem<T>()` 의 지금 범위다
         SharedAssetRef<ItemCatalog>       _pItemCatalog;         ///< `<RequiredData type="items">` 를 적은 게임의 아이템 카탈로그(공유 캐시의 한 벌, 게임 범위 서비스)
         unique_ptr<AppearanceDatabase>    _pAppearanceDatabase;  ///< `<RequiredData type="appearance">` 를 적은 게임의 외형 데이터(게임 범위 서비스)
         unique_ptr<AppearanceDataWatcher> _pAppearanceWatcher;   ///< 외형 데이터 핫 리로드(`update` 가 돌린다). 감시 창구가 없으면 비었다

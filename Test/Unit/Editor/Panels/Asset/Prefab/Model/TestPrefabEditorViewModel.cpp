@@ -95,7 +95,7 @@ SW_TEST_CASE( PrefabEditorViewModelTest, ExitWithALostRootFails )
                          .has_value() );
     const string prefabPath = test::ScopedScratchDomain::makeID( "stage.prefab.xml" ).str();
     // 프리팹 창처럼 미리보기 씬에 띄운다 — 등록하지 않은 지역 씬이면 스폰한 루트의 프리팹 경로를 기록할 씬을 찾지 못한다(`EditorWorkspaceSubsystem::setPlacedPrefabPath`)
-    SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
+    SceneSubsystem* const pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
     SW_REQUIRE_NOT_NULL( pSceneManager );
     Scene* const pScene = pSceneManager->createPreviewScene( "PrefabStage" );
     SW_REQUIRE_NOT_NULL( pScene );
@@ -127,7 +127,7 @@ SW_TEST_CASE( PrefabEditorViewModelTest, RowsRebuildOnlyWhenStructureOrSelection
                                           "</_components></GameObject></Prefab>" )
                          .has_value() );
     const string prefabPath = test::ScopedScratchDomain::makeID( "rows.prefab.xml" ).str();
-    SceneSubsystem* const pSceneManager = editor::findSubsystem<SceneSubsystem>();
+    SceneSubsystem* const pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
     SW_REQUIRE_NOT_NULL( pSceneManager );
     Scene* const pScene = pSceneManager->createPreviewScene( "PrefabRows" );
     SW_REQUIRE_NOT_NULL( pScene );

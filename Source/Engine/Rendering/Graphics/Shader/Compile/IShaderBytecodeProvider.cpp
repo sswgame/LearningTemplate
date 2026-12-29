@@ -109,7 +109,7 @@ namespace sw
                 return _pSession;
         }
         // 세션을 짓는 일은 소스 루트를 풀어(실패하면 로그) 잠금 밖에서 한다. 두 스레드가 함께 지으면 먼저 넣은 쪽을 쓴다.
-        shared_ptr<ShaderCompileSession> pFresh = sw::make_shared<ShaderCompileSession>( engine::getSubsystem<AssetPaths>() );
+        shared_ptr<ShaderCompileSession> pFresh = sw::make_shared<ShaderCompileSession>( engine::EngineScopeUtil::getSubsystem<AssetPaths>() );
         ScopedLock<mutex>                lock{ _sessionMutex };
         if ( isSessionUsable( writeSerial ) )
             return _pSession;

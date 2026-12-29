@@ -38,14 +38,14 @@ namespace sw
             /** @brief 그 경로가 로드한 프로젝트의 파일이면 true 입니다. */
             bool isCached( string_view relativePath ) const override
             {
-                const LocalizationSubsystem* const pLocalization = engine::findSubsystem<LocalizationSubsystem>();
+                const LocalizationSubsystem* const pLocalization = engine::EngineScopeUtil::findSubsystem<LocalizationSubsystem>();
                 return pLocalization != nullptr && pLocalization->isProjectFile( relativePath );
             }
 
             /** @brief 그 파일이 든 프로젝트를 다시 읽습니다(`LocalizationSubsystem::reloadChangedFile`). Failed 는 관리자가 오류로 남기고 지금 표를 지킨다. */
             [[nodiscard]] ReloadResult reload( const AssetID& assetID )
             {
-                LocalizationSubsystem* const pLocalization = engine::findSubsystem<LocalizationSubsystem>();
+                LocalizationSubsystem* const pLocalization = engine::EngineScopeUtil::findSubsystem<LocalizationSubsystem>();
                 if ( pLocalization == nullptr )
                     return ReloadResult::NotTracked;
                 return pLocalization->reloadChangedFile( assetID );
@@ -54,7 +54,7 @@ namespace sw
             /** @brief 로드한 프로젝트 개수입니다. */
             size_t getCachedCount() const override
             {
-                const LocalizationSubsystem* const pLocalization = engine::findSubsystem<LocalizationSubsystem>();
+                const LocalizationSubsystem* const pLocalization = engine::EngineScopeUtil::findSubsystem<LocalizationSubsystem>();
                 return pLocalization != nullptr ? pLocalization->getMountedProjectNames().size() : 0u;
             }
 

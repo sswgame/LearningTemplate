@@ -48,7 +48,7 @@ namespace sw
                     return unexpected( Error{ ErrorType::Unsupported, "layout schema dependencies nest too deeply" } );
                 visitedList.push_back( &schema );
 
-                TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
+                TypeRegistry& registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
                 for ( uint32 index = 0; index < schema._dependencyCount; ++index )
                 {
                     const LayoutSchema::Dependency& dependency = schema._pDependency[index];

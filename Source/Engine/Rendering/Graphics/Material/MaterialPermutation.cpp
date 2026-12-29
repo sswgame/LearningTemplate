@@ -161,13 +161,13 @@ namespace sw
 
     uint64 MaterialPermutation::getPermutationGeneration()
     {
-        const MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
+        const MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
         return pCache != nullptr ? pCache->getPermutationLog().getGeneration() : 0u; // 0 = 모름(세대는 1 부터)
     }
 
     void MaterialPermutation::recordPermutationChange( const void* pOwner )
     {
-        MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::findSubsystem<AssetManager>() );
+        MaterialCache* const pCache = AssetManager::findAssetCache<MaterialCache>( engine::EngineScopeUtil::findSubsystem<AssetManager>() );
         if ( pCache != nullptr )
             pCache->getPermutationLog().record( pOwner ); // 엔진 없이 만든 머티리얼은 읽는 쪽도 "모름" 이라 적을 곳이 없다
     }

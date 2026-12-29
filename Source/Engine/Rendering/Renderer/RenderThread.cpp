@@ -49,7 +49,7 @@ namespace sw
              * @brief 스크린샷 우편함 서비스입니다. 렌더러를 짓지 않는 호스트(전용 서버)와 서비스 범위가 서지 않은 곳에는 없어 nullptr 입니다.
              * @details 없으면 꺼낼 요청도, 결과를 알릴 곳도 없다(요청 창구 `ScreenshotRequestQueueSubsystem::requestScreenshot` 이 요청을 오류로 알리고 버린다).
              */
-            static ScreenshotRequestQueueSubsystem* findMailbox() { return engine::findSubsystem<ScreenshotRequestQueueSubsystem>(); }
+            static ScreenshotRequestQueueSubsystem* findMailbox() { return engine::EngineScopeUtil::findSubsystem<ScreenshotRequestQueueSubsystem>(); }
 
             /**
              * @brief 사진 한 장의 파일 쓰기입니다. 렌더 스레드가 GPU 에서 읽어 만들고, 워커가 RGBA 로 풀어 쓴 뒤 우편함에 알린다.
@@ -114,7 +114,7 @@ namespace sw
             /** @brief 사진 한 장의 쓰기를 워커 잡 @p pTaskName 으로 냅니다(패킷 사진 · 실행 중 요청). */
             static void submitWrite( const utf8* pTaskName, const shared_ptr<ScreenshotFileWrite>& pWrite )
             {
-                engine::getSubsystem<TaskSubsystem>().emplaceTask( pTaskName, SW_DELEGATE_FUNCTION( TaskArgsDelegate, runScreenshotFileWrite ), TaskArgs::make( pWrite ) ).submit();
+                engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().emplaceTask( pTaskName, SW_DELEGATE_FUNCTION( TaskArgsDelegate, runScreenshotFileWrite ), TaskArgs::make( pWrite ) ).submit();
             }
 
             /** @brief 컨텍스트가 스레드에 묶이는 디바이스(DX11, GL)면 이 스레드에서 컨텍스트를 뗍니다. 묶이지 않는 디바이스는 할 일이 없습니다. */
@@ -193,7 +193,7 @@ namespace sw
     bool RenderThread::attach( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers )
     {
         // 기동 값이다. 품질 단계를 바꿔 엔진 설정을 다시 읽어도 스레드 모드는 그대로다(언리얼 `r.RHIThread.Enable` 도 기동 때 정한다).
-        _bConfiguredWorker = engine::getSubsystem<EngineConfig>()._render._bRenderThread ? SW_TRUE : SW_FALSE;
+        _bConfiguredWorker = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._bRenderThread ? SW_TRUE : SW_FALSE;
         const bool bWorker = RenderThreadInternal::shouldUseDedicatedThread( gv_useRenderThread, _bConfiguredWorker != SW_FALSE );
         return bWorker ? start( pDevice, pFrameRenderer, pOffscreenRenderers ) : linkInline( pDevice, pFrameRenderer, pOffscreenRenderers );
     }
@@ -286,7 +286,7 @@ namespace sw
                 if ( start( pSavedDevice, pSavedFrameRenderer, pSavedOffscreenRenderers ) == false )
                 {
                     // 거절한 요청을 되돌린다 — 남겨 두면 프레임마다 다시 켜려다 같은 오류를 낸다. 이번 프레임은 아래 인라인 제출로 간다.
-                    GlobalVariableInfo* const pVariable = engine::getSubsystem<GlobalVariableManager>().findVariableOf( gv_useRenderThread );
+                    GlobalVariableInfo* const pVariable = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariableOf( gv_useRenderThread );
                     if ( pVariable != nullptr )
                         (void)pVariable->setValueWithoutNotify<int32>( 0 );
                 }
@@ -430,8 +430,8 @@ namespace sw
             if ( _stop.isStopRequested() && currentTail == _head.load( std::memory_order_acquire ) )
             {
                 // 이 스레드가 태스크를 기다리며 받은 도우미 슬롯을 반환한다. 렌더 스레드는 백엔드 교체와 토글마다 새로 만들어진다.
-                if ( engine::isEveryEngineSubsystemBound() )
-                    engine::getSubsystem<TaskSubsystem>().releaseCurrentThreadHelperSlot();
+                if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+                    engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().releaseCurrentThreadHelperSlot();
                 break;
             }
 

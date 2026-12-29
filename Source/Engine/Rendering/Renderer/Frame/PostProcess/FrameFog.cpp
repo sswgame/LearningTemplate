@@ -61,7 +61,7 @@ namespace sw
 
     atomic<FogVolumeState>& FrameFogInternal::lastMainVolumeState()
     {
-        return engine::getSubsystem<FrameFogVolumeSubsystem>().getState();
+        return engine::EngineScopeUtil::getSubsystem<FrameFogVolumeSubsystem>().getState();
     }
 
     void FrameFog::applyFrameFog( bool bHasFog, const FogSettings& fog )

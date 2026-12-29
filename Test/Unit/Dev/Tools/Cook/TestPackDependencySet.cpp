@@ -612,7 +612,7 @@ SW_TEST_CASE( PackReachabilityTest, UnfollowedPropertiesAreNotFollowed )
 SW_TEST_CASE( PackReachabilityTest, CodeRootsAreRoots )
 {
     SW_EXPECT_TRUE( AssetCookRoot::hasRoot( constant::path::kEngineDefaultAssets ) );
-    const EngineDefaultAssets& defaultAssets = engine::getSubsystem<EngineDefaultAssets>();
+    const EngineDefaultAssets& defaultAssets = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
     for ( const DataPath* const pSettings : { &defaultAssets._audioMixer, &defaultAssets._physicsSettings, &defaultAssets._render2DSettings, &defaultAssets._blendPresets } )
     {
         SW_REQUIRE_TRUE( pSettings->isSet() );

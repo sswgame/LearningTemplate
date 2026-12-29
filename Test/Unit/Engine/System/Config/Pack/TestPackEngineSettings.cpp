@@ -81,7 +81,7 @@ SW_TEST_CASE( PackEngineSettingsTest, PlatformRemapAppliesOverThePackValue )
     SW_REQUIRE_EQUAL( sw::string( "engine/settings/ui_themes.xml" ), chosen );
 
     SW_REQUIRE_TRUE( sw::AssetRemap::loadFromDetachedText( "<AssetRemap><Remap id=\"engine/settings/ui_themes.xml\" when=\"platform.android\" to=\"engine/ui/ui_themes.android.xml\" /></AssetRemap>", "test" ) );
-    sw::AssetTags&  tags = sw::engine::getSubsystem<sw::AssetTags>();
+    sw::AssetTags&  tags = sw::engine::EngineScopeUtil::getSubsystem<sw::AssetTags>();
     sw::AssetTagSet android;
     android.add( "platform.android" );
     const sw::AssetTagSet previous = tags.exchange( android );
@@ -150,7 +150,7 @@ SW_TEST_CASE( PackEngineSettingsTest, EveryGamePackHasReadableEngineSettings )
  */
 SW_TEST_CASE( PackEngineSettingsTest, StartupBindsTheActivePackSettings )
 {
-    const sw::PackEngineSettings& settings = sw::engine::getSubsystem<sw::PackEngineSettings>();
+    const sw::PackEngineSettings& settings = sw::engine::EngineScopeUtil::getSubsystem<sw::PackEngineSettings>();
     SW_EXPECT_TRUE( settings._windowTitle.empty() == false );
 }
 

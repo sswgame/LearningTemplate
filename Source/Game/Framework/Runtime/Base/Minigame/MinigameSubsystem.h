@@ -57,7 +57,7 @@ namespace sw
 
     /**
      * @class MinigameSubsystem
-     * @brief 게임 인스턴스 서브시스템입니다(`game::findSubsystem<MinigameSubsystem>()`). 게임 스레드에서만 부릅니다.
+     * @brief 게임 인스턴스 서브시스템입니다(`GameInstanceSubsystem::findSubsystem<MinigameSubsystem>()`). 게임 스레드에서만 부릅니다.
      * @details 반사는 개발 도구가 감시 값을 이름으로 찾게 하려는 것이다(`PROPERTY( Watch )`, `ReflectedDevEntrySubsystem`). 형식 이름이 `kSubsystemName` 과 같아야 한다.
      */
     REFLECT()

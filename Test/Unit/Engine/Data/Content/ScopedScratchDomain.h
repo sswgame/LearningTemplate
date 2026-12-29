@@ -36,7 +36,7 @@ namespace sw::test
             : _folder{ makeScratchPath( kDomain ) }
             , _bMounted{ SW_FALSE }
         {
-            _bMounted = FileUtil::ensureFolderExists( _folder ).has_value() && engine::getSubsystem<AssetPaths>().mountDiskDomain( kDomain, _folder );
+            _bMounted = FileUtil::ensureFolderExists( _folder ).has_value() && engine::EngineScopeUtil::getSubsystem<AssetPaths>().mountDiskDomain( kDomain, _folder );
             if ( _bMounted == false )
             {
                 fixed_string<constant::buffer::kMax512> text;
@@ -47,7 +47,7 @@ namespace sw::test
         ~ScopedScratchDomain()
         {
             if ( _bMounted )
-                (void)engine::getSubsystem<AssetPaths>().unmountDiskDomain( kDomain ); // 붙인 것만 떼므로 실패하면 AssetPaths 가 오류로 남긴다
+                (void)engine::EngineScopeUtil::getSubsystem<AssetPaths>().unmountDiskDomain( kDomain ); // 붙인 것만 떼므로 실패하면 AssetPaths 가 오류로 남긴다
         }
         ScopedScratchDomain( const ScopedScratchDomain& )            = delete;
         ScopedScratchDomain& operator=( const ScopedScratchDomain& ) = delete;
@@ -80,7 +80,7 @@ namespace sw::test
         /** @brief `toID` 의 글입니다(클립 폴더 · 그래프 경로처럼 경로 글을 받는 컴포넌트 칸에 넣는다). 밖이면 케이스 실패이고 빈 글입니다. */
         [[nodiscard]] static string toIDText( const AbsolutePath& diskPath )
         {
-            string id = engine::getSubsystem<AssetPaths>().toAssetID( diskPath );
+            string id = engine::EngineScopeUtil::getSubsystem<AssetPaths>().toAssetID( diskPath );
             if ( id.empty() )
             {
                 fixed_string<constant::buffer::kMax512> text;

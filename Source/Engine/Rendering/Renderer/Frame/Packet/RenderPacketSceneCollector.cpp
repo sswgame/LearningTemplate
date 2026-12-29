@@ -160,9 +160,9 @@ namespace sw
         SceneEnvironmentSubsystem* pEnvironment   = pActiveObjects != nullptr ? &pActiveObjects->getSubsystem<SceneEnvironmentSubsystem>() : nullptr;
         packet._bHasSky                           = ( pEnvironment != nullptr && pEnvironment->tryGetSky( packet._sky ) ) ? SW_TRUE : SW_FALSE;
         // 볼륨 구름의 품질 — 끈 품질 단계 · 플랫폼이면 평면 구름으로 싣는다(렌더 스레드는 설정을 읽지 않는다).
-        packet._sky._clouds.applyQuality( engine::getSubsystem<EngineConfig>()._render._skyClouds );
+        packet._sky._clouds.applyQuality( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._skyClouds );
         // 스카이 라이트 — 하늘을 거칠기 단계마다 거른 환경광이다. 하늘이 바뀐 프레임에만 다시 거르고(`SkyLightCache`), 하늘이 없으면 없다(그 씬의 환경광은 앰비언트 색이다).
-        const SkyLightData* const pSkyLight = _skyLight.update( packet._bHasSky != SW_FALSE ? &packet._sky : nullptr, engine::getSubsystem<EngineConfig>()._render._skyLight );
+        const SkyLightData* const pSkyLight = _skyLight.update( packet._bHasSky != SW_FALSE ? &packet._sky : nullptr, engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._skyLight );
 
         // 씬의 모든 라이트다. 방향광 · 점광 · 스폿이 한 목록으로 간다. 위의 키라이트는 앰비언트의 출처이고, 목록이 비면
         // 그 씬은 환경광만 받는다(키라이트로 대신 비추지 않는다). 그림자를 켠 점광 · 스폿은 번호 · 정체를 따로 받아 아래에서 아틀라스 칸을 준다.
@@ -193,7 +193,7 @@ namespace sw
             packet._surfaceDeform = SurfaceDeformBinding{};
         // 비 가림 맵 — 씬이 켜고 품질이 크기를 정한다(0 이면 없다).
         if ( pEnvironment != nullptr && pEnvironment->tryGetRainOcclusion( packet._rainOcclusion ) )
-            packet._rainOcclusion._resolution = engine::getSubsystem<EngineConfig>()._render._rainOcclusionResolution;
+            packet._rainOcclusion._resolution = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._rainOcclusionResolution;
         packet._materialGlobals     = pEnvironment != nullptr ? pEnvironment->collectMaterialGlobals() : MaterialGlobals{};
         packet._environmentIdentity = pEnvironment != nullptr ? pEnvironment->getIdentity() : IdentityToken{};
         return lights;
@@ -246,18 +246,18 @@ namespace sw
     {
         RenderPacketSceneCollectorInternal::collectFog( packet, activeScene, camera.getCameraPosition() );
         // 투명 정렬의 깊이 — 직교 카메라는 시선 축(같은 Z 의 스프라이트가 카메라를 따라 앞뒤가 바뀌지 않게), 원근은 거리(*.render2d.xml).
-        _gpuSceneBuilder->setTransparentSortAxis( engine::getSubsystem<Render2DSettings>().computeTransparentSortAxis( camera.isOrthographic(), camera.getCameraForward() ) );
+        _gpuSceneBuilder->setTransparentSortAxis( engine::EngineScopeUtil::getSubsystem<Render2DSettings>().computeTransparentSortAxis( camera.isOrthographic(), camera.getCameraForward() ) );
     }
 
     void RenderPacketSceneCollector::populateShadows( RenderFramePacket& packet, const RenderPacketKeyLights& lights )
     {
         FrameShadowData::populateFrame( lights.getShadowCaster(), packet._bHasViewProj == SW_TRUE ? &packet._viewProj : nullptr, packet._settings._shadowMapResolution,
-                                        engine::getSubsystem<EngineConfig>()._render, _shadowLights, _localShadowAtlas, packet._lights, packet._shadow );
+                                        engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render, _shadowLights, _localShadowAtlas, packet._lights, packet._shadow );
     }
 
     void RenderPacketSceneCollector::populateViewShadows( RenderFramePacket& packet, const RenderPacketKeyLights& lights ) const
     {
-        const RenderSettings& renderConfig = engine::getSubsystem<EngineConfig>()._render;
+        const RenderSettings& renderConfig = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render;
         for ( RenderViewRequest& view : packet._views )
         {
             if ( view._bRender == SW_TRUE )
@@ -376,7 +376,7 @@ namespace sw
         if ( bNoMarkerScene || _gpuSceneBuilder == nullptr )
             return;
         // 기록이 다른 관리자(미리보기 씬)의 것이면 프리미티브 번호가 이 스냅샷의 것이 아니다 — 월드 점을 쓴다.
-        if ( engine::getSubsystem<UIWidgetComponentSubsystem>().getMarkers().getGPUMarkerManager() != pActiveScene->getObjectManager() )
+        if ( engine::EngineScopeUtil::getSubsystem<UIWidgetComponentSubsystem>().getMarkers().getGPUMarkerManager() != pActiveScene->getObjectManager() )
             return;
         for ( CanvasMarkerRecord& record : packet._canvas._markers )
         {

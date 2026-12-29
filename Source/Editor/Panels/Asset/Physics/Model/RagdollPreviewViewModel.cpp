@@ -190,13 +190,13 @@ namespace sw::editor
         frame._axisX  = rotation.getRightVector();
         frame._axisY  = rotation.getUpVector();
         frame._axisZ  = rotation.getForwardVector();
-        editor::getSubsystem<SceneViewSubsystem>().getPropertyShapeSession().collectInstanceHandles( *getBodyType(), editSelectedBody(), frame, 0, outHandles );
+        editor::EditorSubsystem::getSubsystem<SceneViewSubsystem>().getPropertyShapeSession().collectInstanceHandles( *getBodyType(), editSelectedBody(), frame, 0, outHandles );
     }
 
     void RagdollPreviewViewModel::dragShapeHandle( const PropertyShapeHandle& handle, const Ray& ray )
     {
         void* pBody = editSelectedBody();
-        if ( pBody == nullptr || PropertyShapeHandleViewModel::applyDragTo( MutableObjectAddress{ pBody }, *getBodyType(), handle, ray, editor::getSubsystem<TypeRegistry>() ) == false )
+        if ( pBody == nullptr || PropertyShapeHandleViewModel::applyDragTo( MutableObjectAddress{ pBody }, *getBodyType(), handle, ray, editor::EditorSubsystem::getSubsystem<TypeRegistry>() ) == false )
             return;
         refreshBodyRows();
     }

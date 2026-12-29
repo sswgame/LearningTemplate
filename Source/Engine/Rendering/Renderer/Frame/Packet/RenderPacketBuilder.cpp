@@ -83,8 +83,8 @@ namespace sw
         // 렌더 설정 스위치는 여기서 한 번 뜬다(게임 스레드) — 이 패킷을 짓는 쪽(그림자 텍셀 스냅)과 렌더 스레드가 같은 값을 본다.
         packet._settings = RenderFrameSettings::capture();
         // 패킷 밖 소비자(텍스처 로드 워커 · 업로드 펌프)의 사본도 같은 자리에서 다시 뜬다.
-        if ( engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().refreshQualitySettings();
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+            engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>().refreshQualitySettings();
         return packet;
     }
 
@@ -138,7 +138,7 @@ namespace sw
         const bool bSubmitMainCanvas = bSceneMain == false && bUIReady && pUISystem->getPaintState().getCanvas().isEmpty() == false;
         if ( bSubmitMainCanvas )
         {
-            const UIScreenMarkers& markers  = engine::getSubsystem<UIWidgetComponentSubsystem>().getMarkers();
+            const UIScreenMarkers& markers  = engine::EngineScopeUtil::getSubsystem<UIWidgetComponentSubsystem>().getMarkers();
             packet._canvas._pMainOutput     = pUISystem->getPaintState().getSharedCanvas(); // 포인터만 싣는다(베끼지 않는다)
             packet._canvas._anchors         = markers.getCanvasAnchors();                   // 화면 마커 위치 — 사각형과 달리 프레임마다 바뀐다
             packet._canvas._contentRevision = pUISystem->getPaintState().getCanvasRevision();
@@ -151,8 +151,8 @@ namespace sw
         }
         if ( bUIReady )
         {
-            engine::getSubsystem<UIWidgetComponentSubsystem>().appendWorldCanvases( packet._canvas._targets ); // 월드 공간 UI 의 렌더 텍스처
-            engine::getSubsystem<UIOffscreenScreensSubsystem>().appendCanvases( packet._canvas._targets );     // 화면 스택 밖 화면(에디터 UI 미리보기)
+            engine::EngineScopeUtil::getSubsystem<UIWidgetComponentSubsystem>().appendWorldCanvases( packet._canvas._targets ); // 월드 공간 UI 의 렌더 텍스처
+            engine::EngineScopeUtil::getSubsystem<UIOffscreenScreensSubsystem>().appendCanvases( packet._canvas._targets );     // 화면 스택 밖 화면(에디터 UI 미리보기)
         }
         // 개발 겹치기(디버그 HUD · 디버그 드로우 · 테스트 그림 — 개발 도구가 `SW_CANVAS_OVERLAY` 로 등록한다)를 등록이 밝힌 층(주 출력 UI 위 · 개발 겹치기 층)에 칠한다. 등록이 없으면(배포본) 값도 만들지 않는다.
         // 글리프 캐시의 프레임 시계다(프로파일러 프레임 수는 꺼지면 늘 0 이라 래스터화 예산이 되살아나지 않는다). 캐시가 없으면 글리프를 그리지 않으므로 값이 쓰이지 않는다.

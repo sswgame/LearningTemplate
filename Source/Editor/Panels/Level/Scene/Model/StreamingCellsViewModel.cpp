@@ -39,7 +39,7 @@ namespace sw::editor
     {
         // 위반 줄의 오브젝트 이름 글은 (미리보기, 씬 편집) 번호가 같은 동안 그대로다 — 프레임마다 다시 만들지 않게 쥐었다가 돌려준다(이름을 고치거나 오브젝트를 지우면 편집 번호가 올라 다시 만든다). 위반 상태를 벗어나면 버린다.
         // 창 상태는 패널 멤버 하나다 — 이 모델의 `gather` 는 한 상태 객체에만 부른다.
-        const EditorWorkspaceSubsystem*   pWorkspace       = editor::findSubsystem<EditorWorkspaceSubsystem>(); // 선택: 셸 없는 테스트 호스트에는 없다
+        const EditorWorkspaceSubsystem*   pWorkspace       = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>(); // 선택: 셸 없는 테스트 호스트에는 없다
         const uint32                      editSerial       = pWorkspace != nullptr ? pWorkspace->getSceneEditSerial() : 0;
         vector<StreamingCellViolationRow> keptViolations   = std::move( outState._violations );
         const bool                        bViolationCached = _gatheredViolationSerial == _previewSerial && _gatheredViolationEditSerial == editSerial;
@@ -73,7 +73,7 @@ namespace sw::editor
             return;
         }
         // 다른 씬의 결과는 그 씬의 오브젝트 id 라 버린다.
-        if ( _bHasPreview != SW_FALSE && _previewSceneGeneration != editor::getSubsystem<SceneSubsystem>().getSceneGeneration() )
+        if ( _bHasPreview != SW_FALSE && _previewSceneGeneration != editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration() )
         {
             *_pPreview   = StreamingCellPreview{};
             _bHasPreview = SW_FALSE;
@@ -135,7 +135,7 @@ namespace sw::editor
         *_pPreview                   = StreamingCellPreview{};
         _bHasPreview                 = SW_FALSE;
         Scene*          pScene       = editor::EditorSceneUtil::getActiveScene();
-        SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
+        SceneSubsystem& sceneManager = editor::EditorSubsystem::getSubsystem<SceneSubsystem>();
         if ( pScene == nullptr )
             return false; // 활성 씬이 없을 수 있다 — 패널이 빈 안내를 그린다
         const bool bSplit = StreamingCellPreview::rebuild( *pScene, *_pPreview );

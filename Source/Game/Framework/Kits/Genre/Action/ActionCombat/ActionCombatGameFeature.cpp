@@ -15,7 +15,7 @@ namespace sw
         /** @brief 지금 걸린 몬스터 표의 `<Combatant>` 입니다. 표가 없거나 적지 않았으면 오류를 남기고 nullptr 입니다(다시 읽힌 표를 따라가도록 쓸 때마다 찾는다). */
         const MonsterCombatantDef* findCombatantDef()
         {
-            const MonsterCatalog* const      pMonsters  = game::findSubsystem<const MonsterCatalog>();
+            const MonsterCatalog* const      pMonsters  = GameInstanceSubsystem::findSubsystem<const MonsterCatalog>();
             const MonsterCombatantDef* const pCombatant = pMonsters != nullptr ? pMonsters->findCombatant() : nullptr;
             if ( pCombatant == nullptr )
                 SW_LOG_ERROR_ID( "ActionCombat.NoCombatantSet", "몬스터 표(*.monsters.xml)에 <Combatant abilitySet=\"...\"/> 가 없다 - 게임 기능 ActionCombat 가 허수아비에 줄 어빌리티 세트를 모른다" );

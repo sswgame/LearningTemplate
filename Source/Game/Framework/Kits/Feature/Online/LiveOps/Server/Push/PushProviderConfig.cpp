@@ -44,7 +44,7 @@ namespace sw
                 if ( sendURL.has_value() == false )
                     return unexpected( sendURL.error() ); // 서비스 계정의 프로젝트 id 가 보낼 주소의 출처를 바꾼다
                 settings._sendURL = std::move( *sendURL );
-                return unique_ptr<IPushNotificationProvider>( make_unique<FCMPushProvider>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &( *started )->get() ) );
+                return unique_ptr<IPushNotificationProvider>( make_unique<FCMPushProvider>( std::move( settings ), &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), &( *started )->get() ) );
             }
 
             /** @brief 환경 변수의 인증 키로 APNs 제공자를 만들고 HTTP/2 만 받는 클라이언트의 TLS(ALPN h2)를 준비합니다. 키가 ES256 서명에 못 쓰이면 기동을 멈춘다. */
@@ -68,13 +68,13 @@ namespace sw
                 }
                 vector<uint8>        probeSignature;
                 const uint8          probe      = 0;
-                const bool           bKeyUsable = game::getSubsystem<INetSecurityProvider>().signData( NetSignatureAlgorithm::EcdsaP256Sha256, settings._privateKeyPEM.reveal(), &probe, 1, probeSignature );
+                const bool           bKeyUsable = GameInstanceSubsystem::getSubsystem<INetSecurityProvider>().signData( NetSignatureAlgorithm::EcdsaP256Sha256, settings._privateKeyPEM.reveal(), &probe, 1, probeSignature );
                 const expected<void> ready      = bKeyUsable ? httpClient.registerHostTLS( settings._baseURL, trustFile, PushProviderConfig::kTrustOption ) // 실패 이유는 등록이 채운다
                                                              : expected<void>{ unexpected( Error{ ErrorType::InvalidArgument, "the APNs authentication key is not a usable ES256 private key (.p8 PEM)",
                                                                                                   entry._keyEnvironment } ) };
                 if ( ready.has_value() == false )
                     return unexpected( ready.error() ); // 키는 settings 의 소멸자가 지운다
-                return unique_ptr<IPushNotificationProvider>( make_unique<APNSPushProvider>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &httpClient.get() ) );
+                return unique_ptr<IPushNotificationProvider>( make_unique<APNSPushProvider>( std::move( settings ), &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), &httpClient.get() ) );
             }
         };
     } // namespace

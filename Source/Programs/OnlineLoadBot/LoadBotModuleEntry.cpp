@@ -306,13 +306,13 @@ namespace sw
                     runnerSettings._gameServerID    = params._gameServerID;
                     runnerSettings._gameWireVersion = params._gameWireVersion;
                     // 게임 인스턴스가 없어 넣는 쪽이 없다 — 티켓 연결의 암호 제공자를 봇이 넣는다
-                    engine::getSubsystem<NetSessionSubsystem>().getConnectSecurity().setProvider( &game::getSubsystem<INetSecurityProvider>() );
+                    engine::EngineScopeUtil::getSubsystem<NetSessionSubsystem>().getConnectSecurity().setProvider( &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>() );
                 }
 
                 unique_ptr<ITLSContext> tlsContext;
                 if ( params._tlsTrustFile.empty() == false )
                 {
-                    expected<unique_ptr<ITLSContext>> created = NetSecurity::createClientTLSContext( game::getSubsystem<INetSecurityProvider>(), params._tlsTrustFile.str(), "" );
+                    expected<unique_ptr<ITLSContext>> created = NetSecurity::createClientTLSContext( GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), params._tlsTrustFile.str(), "" );
                     if ( created.has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotTLSClientContext", "OnlineLoadBot: TLS client context failed: %#", created.error() );

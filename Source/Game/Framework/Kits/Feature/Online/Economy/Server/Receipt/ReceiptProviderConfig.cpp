@@ -75,7 +75,7 @@ namespace sw
                 { return httpClient.registerHostTLS( settings._baseURL, trustFile, ReceiptProviderConfig::kTrustOption ); } );
                 if ( tls.has_value() == false )
                     return unexpected( tls.error() );
-                return ValidatorResult( make_unique<AppleReceiptValidator>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &httpClient.get() ) );
+                return ValidatorResult( make_unique<AppleReceiptValidator>( std::move( settings ), &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), &httpClient.get() ) );
             }
 
             [[nodiscard]] static ValidatorResult createGoogle( const ReceiptProviderConfig& config, const GoogleReceiptEntry& google, string_view trustFile, OnlineProviderClients& clients )
@@ -86,7 +86,7 @@ namespace sw
                 settings._voidedPollInterval = google._voidedPoll;
                 const ServiceAccountClientDesc desc{ google._serviceAccountEnvironment, google._tokenURL, google._baseURL, trustFile, ReceiptProviderConfig::kTrustOption };
                 return clients.startServiceAccountClient( desc, settings._credentials, settings._baseURL ).and_then( [&]( OwnedHTTPClient* pClient )
-                { return ValidatorResult( make_unique<GoogleReceiptValidator>( std::move( settings ), &game::getSubsystem<INetSecurityProvider>(), &pClient->get() ) ); } );
+                { return ValidatorResult( make_unique<GoogleReceiptValidator>( std::move( settings ), &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>(), &pClient->get() ) ); } );
             }
 
             /**

@@ -31,9 +31,9 @@ SW_TEST_CASE( WriteIDTest, AssetIDCharAndDomainFoldCase )
 
 SW_TEST_CASE( WriteIDTest, GlobalIDKeepsItsDomain )
 {
-    const optional<DiskPath> path = engine::getSubsystem<AssetPaths>().toDiskPath( "common/materials/new_not_yet.material" );
+    const optional<DiskPath> path = engine::EngineScopeUtil::getSubsystem<AssetPaths>().toDiskPath( "common/materials/new_not_yet.material" );
     SW_REQUIRE_TRUE( path.has_value() );
-    SW_EXPECT_EQUAL( engine::getSubsystem<AssetPaths>().toAssetID( *path ), string( "common/materials/new_not_yet.material" ) );
+    SW_EXPECT_EQUAL( engine::EngineScopeUtil::getSubsystem<AssetPaths>().toAssetID( *path ), string( "common/materials/new_not_yet.material" ) );
 }
 
 /**
@@ -43,7 +43,7 @@ SW_TEST_CASE( WriteIDTest, GlobalIDKeepsItsDomain )
  */
 SW_TEST_CASE( WriteIDTest, MixedCaseIDWritesLowercaseInTheContentTree )
 {
-    const AssetPaths&        assetPaths = engine::getSubsystem<AssetPaths>();
+    const AssetPaths&        assetPaths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
     const optional<DiskPath> domainRoot = assetPaths.toDiskPath( "engine" );
     const optional<DiskPath> path       = assetPaths.toDiskPath( "engine/Write_ID_Test_Not_Yet/MixedCase.XML" );
     SW_REQUIRE_TRUE( domainRoot.has_value() && path.has_value() );
@@ -96,36 +96,36 @@ SW_TEST_CASE( WriteIDTest, NewNamesUnderContentMustBeLowercase )
 SW_TEST_CASE( WriteIDTest, RelativeKeyWritesTheFileReadingPicked )
 {
     // engine 에만 있는 상대 키 — 읽기가 고른 그 파일에 쓴다(검색 순서의 앞 도메인에 새로 만들지 않는다).
-    const optional<DiskPath> path = engine::getSubsystem<AssetPaths>().toDiskPath( "shaders/surface/forward_lit.hlsl" );
+    const optional<DiskPath> path = engine::EngineScopeUtil::getSubsystem<AssetPaths>().toDiskPath( "shaders/surface/forward_lit.hlsl" );
     SW_REQUIRE_TRUE( path.has_value() );
-    SW_EXPECT_EQUAL( engine::getSubsystem<AssetPaths>().toAssetID( *path ), string( "engine/shaders/surface/forward_lit.hlsl" ) );
+    SW_EXPECT_EQUAL( engine::EngineScopeUtil::getSubsystem<AssetPaths>().toAssetID( *path ), string( "engine/shaders/surface/forward_lit.hlsl" ) );
 }
 
 // 작업 도메인은 폴더가 아직 없어도 도메인이다(빈 트리의 첫 쓰기) — 상대 키로 거절하지 않는다.
 SW_TEST_CASE( WriteIDTest, ScratchDomainNeedsNoFolderYet )
 {
-    const optional<DiskPath> path = engine::getSubsystem<AssetPaths>().toDiskPath( "scratch/write_id_test_not_yet/new.appearance.xml" );
+    const optional<DiskPath> path = engine::EngineScopeUtil::getSubsystem<AssetPaths>().toDiskPath( "scratch/write_id_test_not_yet/new.appearance.xml" );
     SW_REQUIRE_TRUE( path.has_value() );
-    SW_EXPECT_EQUAL( engine::getSubsystem<AssetPaths>().toAssetID( *path ), string( "scratch/write_id_test_not_yet/new.appearance.xml" ) );
+    SW_EXPECT_EQUAL( engine::EngineScopeUtil::getSubsystem<AssetPaths>().toAssetID( *path ), string( "scratch/write_id_test_not_yet/new.appearance.xml" ) );
 }
 
 SW_TEST_CASE( WriteIDTest, MissingRelativeKeyHasNoDomain )
 {
     SW_EXPECT_LOG( "AssetPaths.WriteRelativeKeyMissing" );
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetPaths>().toDiskPath( "materials/no_such_file_anywhere.material" ).has_value() ); // 작업 폴더로 물러나지 않는다
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetPaths>().toDiskPath( "materials/no_such_file_anywhere.material" ).has_value() ); // 작업 폴더로 물러나지 않는다
 }
 
 SW_TEST_CASE( WriteIDTest, ParentComponentLeavesTheTree )
 {
     SW_EXPECT_LOG( "AssetPaths.WriteNotAssetID" );
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetPaths>().toDiskPath( "engine/../../x.txt" ).has_value() );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetPaths>().toDiskPath( "engine/../../x.txt" ).has_value() );
 }
 
 SW_TEST_CASE( WriteIDTest, DiskPathIsNotAnAssetID )
 {
     // 디스크 경로는 쓰기 입구에 들어오지 않는다 — 디스크에 쓰는 쪽은 `save*(AbsolutePath)` 를 바로 부른다.
     SW_EXPECT_LOG( "AssetPaths.WriteNotAssetID" );
-    SW_EXPECT_FALSE( engine::getSubsystem<AssetPaths>().toDiskPath( ProcessRoots::get()._content.join( "engine/x.txt" ).str() ).has_value() );
+    SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetPaths>().toDiskPath( ProcessRoots::get()._content.join( "engine/x.txt" ).str() ).has_value() );
     SW_EXPECT_TRUE( AssetPaths::normalizeAssetID( ProcessRoots::get()._content.str() ).empty() );
 }
 
@@ -134,7 +134,7 @@ SW_TEST_CASE( WriteIDTest, DiskPathIsNotAnAssetID )
  */
 SW_TEST_CASE( WriteIDTest, ColonOrNulIsNotAnAssetID )
 {
-    const AssetPaths& assetPaths = engine::getSubsystem<AssetPaths>();
+    const AssetPaths& assetPaths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
     SW_EXPECT_TRUE( AssetPaths::normalizeAssetID( "engine/x.xml:stream" ).empty() );
     SW_EXPECT_TRUE( AssetPaths::normalizeAssetID( string_view( "engine/x\0.xml", 13 ) ).empty() );
     SW_EXPECT_FALSE( assetPaths.findLooseFile( "engine:x" ).has_value() );
@@ -165,7 +165,7 @@ SW_TEST_CASE( WriteIDTest, CookSessionClosesOnlyThroughItsToken )
 SW_TEST_CASE( WriteIDTest, BareDomainIsTheDomainRoot )
 {
     // 도메인 이름만인 id 는 그 도메인의 배포 폴더다(에디터의 도메인 폴더 - 콘텐츠 브라우저 루트).
-    const optional<DiskPath> path = engine::getSubsystem<AssetPaths>().toDiskPath( "engine" );
+    const optional<DiskPath> path = engine::EngineScopeUtil::getSubsystem<AssetPaths>().toDiskPath( "engine" );
     SW_REQUIRE_TRUE( path.has_value() );
     SW_EXPECT_TRUE( FileUtil::isFolder( *path ) );
     SW_EXPECT_EQUAL( ProcessRoots::get()._content.join( "engine/resource" ).str(), path->str() );

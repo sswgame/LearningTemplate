@@ -203,7 +203,7 @@ SW_TEST_CASE( VFXSimulationSpaceTest, OpenSkyEmitterIsNotBornUnderARoof )
  */
 SW_TEST_CASE( VFXSimulationSpaceTest, ReplayFollowsTheEffectsQuality )
 {
-    GlobalVariableInfo* const pScale = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_effectsSpawnScale" );
+    GlobalVariableInfo* const pScale = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_effectsSpawnScale" );
     SW_REQUIRE_NOT_NULL( pScale );
     shared_ptr<VFXEffectDef> pEffect = make_shared<VFXEffectDef>();
     pEffect->_emitters.push_back( Util::makeEmitter( VFXSimulationSpace::Local ) );
@@ -233,7 +233,7 @@ SW_TEST_CASE( VFXSimulationSpaceTest, ReplayFollowsTheEffectsQuality )
  */
 SW_TEST_CASE( VFXSimulationSpaceTest, LoopingEffectFollowsTheEffectsQuality )
 {
-    GlobalVariableInfo* const pScale = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_effectsSpawnScale" );
+    GlobalVariableInfo* const pScale = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_effectsSpawnScale" );
     SW_REQUIRE_NOT_NULL( pScale );
     shared_ptr<VFXEffectDef> pEffect = make_shared<VFXEffectDef>();
     pEffect->_emitters.push_back( Util::makeEmitter( VFXSimulationSpace::Local ) );
@@ -263,7 +263,7 @@ SW_TEST_CASE( VFXSimulationSpaceTest, LoopingEffectFollowsTheEffectsQuality )
  */
 SW_TEST_CASE( VFXSimulationSpaceTest, BillboardBatchCarriesComponentRenderFlags )
 {
-    GlobalVariableInfo* const pScale = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_effectsSpawnScale" );
+    GlobalVariableInfo* const pScale = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_effectsSpawnScale" );
     SW_REQUIRE_NOT_NULL( pScale );
     const test::ScopedGlobalVariableValue full{ *pScale, "1" };
     shared_ptr<VFXEffectDef>              pEffect = make_shared<VFXEffectDef>();

@@ -138,7 +138,7 @@ namespace sw
         /** @brief 등록된 전역 변수입니다. 엔진 서비스가 묶이기 전이거나 모르는 이름이면 nullptr 입니다. */
         static GlobalVariableInfo* findVariableInfo( string_view name )
         {
-            GlobalVariableManager* const pVariables = engine::findSubsystem<GlobalVariableManager>();
+            GlobalVariableManager* const pVariables = engine::EngineScopeUtil::findSubsystem<GlobalVariableManager>();
             return pVariables != nullptr ? pVariables->findVariable( name ) : nullptr;
         }
 
@@ -189,7 +189,7 @@ namespace sw
             if ( pInfo->_type == GlobalVariableType::Enum )
             {
                 // 열거자 이름으로 낸다 — 값을 넣는 쪽(`<Variable>` · 명령줄)도 이름만 받는다. Core 의 `getValueAsString` 은 리플렉션을 몰라 숫자다.
-                const EnumInfo* pEnum = engine::getSubsystem<TypeRegistry>().findEnum( hashed_string( pInfo->_enumType.c_str() ) );
+                const EnumInfo* pEnum = engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findEnum( hashed_string( pInfo->_enumType.c_str() ) );
                 if ( pEnum == nullptr )
                 {
                     outValue.setText( "the enum of this variable is not reflected" );
@@ -532,7 +532,7 @@ namespace sw
         {
             AutomationRunner&              runner = asRunner( context );
             const AutomationVariableParams params = step.readValidatedProperties<AutomationVariableParams>();
-            if ( engine::getSubsystem<GlobalVariableManager>().setValueFromString( params._name, params._value ) == false )
+            if ( engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().setValueFromString( params._name, params._value ) == false )
                 runner.recordFailureFormat( step, "could not set %# to '%#'", params._name, params._value );
             return true;
         }
@@ -686,7 +686,7 @@ namespace sw
          */
         static void restartViewHistory( AutomationStepTimeline& run )
         {
-            IEngineRenderer* const pEngineRenderer = engine::findSubsystem<IEngineRenderer>();
+            IEngineRenderer* const pEngineRenderer = engine::EngineScopeUtil::findSubsystem<IEngineRenderer>();
             if ( pEngineRenderer == nullptr || pEngineRenderer->findRenderThread() == nullptr )
             {
                 run._historyRestartPresentedFrames = 0u;

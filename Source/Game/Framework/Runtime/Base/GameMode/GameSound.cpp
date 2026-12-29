@@ -8,56 +8,56 @@ namespace sw
 {
     bool GameSound::play( const AssetID& assetID, const hashed_string& bus )
     {
-        ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>();
+        ISoundPlayer* pPlayer = GameInstanceSubsystem::findSubsystem<ISoundPlayer>();
         return pPlayer != nullptr && pPlayer->play( assetID, bus, nullptr ).isValid();
     }
 
     bool GameSound::playMusic( const AssetID& assetID )
     {
-        ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>();
+        ISoundPlayer* pPlayer = GameInstanceSubsystem::findSubsystem<ISoundPlayer>();
         return pPlayer != nullptr && pPlayer->playMusic( assetID );
     }
 
     bool GameSound::playAdaptiveMusic( const AssetID& assetID )
     {
-        ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>();
+        ISoundPlayer* pPlayer = GameInstanceSubsystem::findSubsystem<ISoundPlayer>();
         return pPlayer != nullptr && pPlayer->playAdaptiveMusic( assetID );
     }
 
     void GameSound::stopMusic()
     {
-        if ( ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>() )
+        if ( ISoundPlayer* pPlayer = GameInstanceSubsystem::findSubsystem<ISoundPlayer>() )
             pPlayer->stopMusic();
     }
 
     void GameSound::setMusicPaused( bool bPaused )
     {
-        if ( ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>() )
+        if ( ISoundPlayer* pPlayer = GameInstanceSubsystem::findSubsystem<ISoundPlayer>() )
             pPlayer->setMusicPaused( bPaused );
     }
 
     optional<float32> GameSound::findMusicSeconds()
     {
-        const ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>();
+        const ISoundPlayer* pPlayer = GameInstanceSubsystem::findSubsystem<ISoundPlayer>();
         return pPlayer != nullptr ? pPlayer->findMusicSeconds() : nullopt;
     }
 
     bool GameSound::loadEvents( const AssetID& assetID )
     {
         // 창구가 없으면(전용 서버 — 오디오를 짓지 않는다) 할 일이 없다. 서버는 소리 파일을 읽지 않는다.
-        ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>();
+        ISoundPlayer* pPlayer = GameInstanceSubsystem::findSubsystem<ISoundPlayer>();
         return pPlayer == nullptr || pPlayer->loadEvents( assetID );
     }
 
     void GameSound::unloadEvents( string_view path )
     {
-        if ( ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>() )
+        if ( ISoundPlayer* pPlayer = GameInstanceSubsystem::findSubsystem<ISoundPlayer>() )
             pPlayer->unloadEvents( path );
     }
 
     SoundPlayingID GameSound::postEvent( const hashed_string& eventName, const optional<float3>& position )
     {
-        ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>();
+        ISoundPlayer* pPlayer = GameInstanceSubsystem::findSubsystem<ISoundPlayer>();
         if ( pPlayer == nullptr || eventName.empty() )
             return SoundPlayingID{};
         return pPlayer->postEvent( PostEventDesc{ eventName, position } );
@@ -65,21 +65,21 @@ namespace sw
 
     void GameSound::setObjectParameter( const GameObject& object, const hashed_string& name, float32 value )
     {
-        ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>();
+        ISoundPlayer* pPlayer = GameInstanceSubsystem::findSubsystem<ISoundPlayer>();
         if ( pPlayer != nullptr )
             pPlayer->setObjectParameter( object, name, value );
     }
 
     void GameSound::setParameter( const hashed_string& name, float32 value )
     {
-        ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>();
+        ISoundPlayer* pPlayer = GameInstanceSubsystem::findSubsystem<ISoundPlayer>();
         if ( pPlayer != nullptr )
             pPlayer->setParameter( name, value );
     }
 
     void GameSound::stop( SoundPlayingID playingID, Duration fadeSeconds )
     {
-        ISoundPlayer* pPlayer = game::findSubsystem<ISoundPlayer>();
+        ISoundPlayer* pPlayer = GameInstanceSubsystem::findSubsystem<ISoundPlayer>();
         if ( pPlayer != nullptr )
             pPlayer->stop( playingID, fadeSeconds );
     }

@@ -203,7 +203,7 @@ namespace sw
     {
         if ( _recordPath.empty() || _recorder.isRecording() )
             return;
-        Scene*                   pScene   = engine::getSubsystem<SceneSubsystem>().getActiveScene();
+        Scene*                   pScene   = engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().getActiveScene();
         const GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
         const bool               bReady   = pManager != nullptr && pManager->hasBegunPlay() && AutomationBlocker::findWaiting( AutomationBlockScope::Start ).isWaiting() == false;
         if ( bReady )
@@ -223,7 +223,7 @@ namespace sw
         const GenericWindow* pWindow      = MainWindowSubsystem::findMainWindow();
         settings._clientWidth             = pWindow != nullptr ? pWindow->getWidth() : 0;
         settings._clientHeight            = pWindow != nullptr ? pWindow->getHeight() : 0;
-        Scene*                   pScene   = engine::getSubsystem<SceneSubsystem>().getActiveScene();
+        Scene*                   pScene   = engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().getActiveScene();
         const GameObjectManager* pManager = Scene::findObjectManager( pScene );
         for ( const string& checkpointText : _recordWatches )
         {
@@ -287,7 +287,7 @@ namespace sw
         _reproduceInput._backendName       = AutomationRunner::findBackendName();
         _reproduceInput._scenarioArgument  = string( scenarioArgument );
         _reproduceInput._failurePolicy     = failurePolicy;
-        const CommandLine& commandLine     = engine::getSubsystem<CommandLine>(); // 아래 전역 변수 관리자도 바로 getSubsystem 이라 묶임 검사는 두지 않는다
+        const CommandLine& commandLine     = engine::EngineScopeUtil::getSubsystem<CommandLine>(); // 아래 전역 변수 관리자도 바로 getSubsystem 이라 묶임 검사는 두지 않는다
         _reproduceInput._bEditor           = commandLine.isFlagGiven( EngineDevArguments::kEnableEditor );
         _reproduceInput._originalArguments = commandLine.getOriginalArguments();
         _loadRequest                       = readLoadRequest( commandLine );
@@ -297,7 +297,7 @@ namespace sw
         (void)AutomationGoldenUtil::mountFixtureDomain();
         _startVariables.clear();
         vector<GlobalVariableInfo*> variables;
-        engine::getSubsystem<GlobalVariableManager>().collectVariables( variables );
+        engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().collectVariables( variables );
         for ( const GlobalVariableInfo* pVariable : variables )
         {
             _startVariables.emplace_back( pVariable->_name, pVariable->getValueAsString() );
@@ -341,14 +341,14 @@ namespace sw
         {
             // 앞 단계의 씬을 먼저 비운다 — 변수를 되돌리고 거는 사이에 앞 씬이 다음 단계의 설정(렌더 파이프라인)으로 그려지면 둘이 맞지 않는 조합이 생긴다
             // (2D 쿠키 빛을 3D 파이프라인이 그리면 DX11 · GL 의 흉내 슬롯이 겹친다). 빈 씬은 어느 설정으로 그려도 된다.
-            (void)engine::getSubsystem<SceneSubsystem>().createEmptyActiveScene( kStageResetSceneName );
+            (void)engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().createEmptyActiveScene( kStageResetSceneName );
             restoreStartVariables();
             // 사람(무인 실행에서는 앞 단계)이 정한 프로세스 수명 값도 시작 값으로 — 사용자 설정, 마지막 입력 장치(글리프 · UI 입력 방식). 게임을 다시 시작하는 것만으로는 바뀌지 않아야 한다
             // (패드를 쥔 사람의 타이틀 복귀가 키보드 글리프로 바뀌지 않게).
             // 셋 다 필수 서브시스템이다(`SW_SUBSYSTEM_SLOT( …, Required, … )`) — 없으면 바인딩이 이미 멈췄으므로 널 검사로 넘기지 않는다.
-            (void)engine::getSubsystem<UserSettingsSubsystem>().restoreScenarioBaseline();
-            engine::getSubsystem<InputSubsystem>().setActiveGlyphStyle( InputGlyphStyle::KeyboardMouse );
-            engine::getSubsystem<UISubsystem>().setInputMode( UIInputMode::Pointer );
+            (void)engine::EngineScopeUtil::getSubsystem<UserSettingsSubsystem>().restoreScenarioBaseline();
+            engine::EngineScopeUtil::getSubsystem<InputSubsystem>().setActiveGlyphStyle( InputGlyphStyle::KeyboardMouse );
+            engine::EngineScopeUtil::getSubsystem<UISubsystem>().setInputMode( UIInputMode::Pointer );
             // 창 크기도 시작 때로 — 앞 단계가 바꾼 크기에서 편집기의 기본 배치를 세우면 도크 칸이 새 프로세스와 화소 몇 개 달라 골든이 어긋났다(씬 뷰 160x64 대 62).
             restoreStartWindowSize();
             // 게임 인스턴스와 무관한 에디터 세션(패널 · 팝업 · 배치)도 새 프로세스처럼 — 에디터가 등록한 되돌리기를 부른다. 게임과 함께 사라질 상태는 아래 재시작이 비운다.
@@ -371,7 +371,7 @@ namespace sw
             }
             // 거둔 사본의 셰이더로 만든 것도 버린다. 남기면 같은 자리에 뜬 다음 사본의 깨진 셰이더가 앞 단계의 성공 판으로 그려진다.
             // 사본의 셰이더는 굽지 않아 컴파일을 허락한 단계만 만든다. 나머지 단계는 캐시를 그대로 둔다(PSO 를 다시 만드는 시간을 아낀다).
-            ShaderHotReloadSubsystem* const pShaderHotReload = engine::findSubsystem<ShaderHotReloadSubsystem>(); // 선택: 렌더러가 없는 실행에는 없다
+            ShaderHotReloadSubsystem* const pShaderHotReload = engine::EngineScopeUtil::findSubsystem<ShaderHotReloadSubsystem>(); // 선택: 렌더러가 없는 실행에는 없다
             const bool                      bCompiledScratch = endedParams._bAllowsShaderCompile && discardedFolders.empty() == false;
             if ( bCompiledScratch && pShaderHotReload != nullptr )
                 pShaderHotReload->discardShaders( discardedFolders );
@@ -413,13 +413,13 @@ namespace sw
         if ( _runPolicyError.empty() == false && _pRunner->isActive() )
             _pRunner->finish( AutomationRunResult::failed( AutomationFailureType::LoadError, _runPolicyError, {} ) );
         _screenshotBaseline = completedScreenshotCount;
-        engine::getSubsystem<ShaderCacheSubsystem>().setEditCompileAllowed( _pRunner->getScenario().getTestParams()._bAllowsShaderCompile );
+        engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().setEditCompileAllowed( _pRunner->getScenario().getTestParams()._bAllowsShaderCompile );
         applyPresentPolicy();
         if ( _pRunner->isActive() )
         {
             // 단계의 `<Launch>` 값을 건다(첫 단계는 명령줄로 이미 같다). 실행 중에 걸어도 다 듣는다 — 렌더 파이프라인은 다시 고르고(`FrameRendererSubsystem`),
             // 씬이 세울 때 읽는 값(스트레스 씬 · 첫 씬)은 아래에서 씬을 새로 열 때 읽힌다. 실행기의 `<Launch>` 확인(`prepare`)이 걸렸는지 본다.
-            GlobalVariableManager& globalVariables = engine::getSubsystem<GlobalVariableManager>();
+            GlobalVariableManager& globalVariables = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
             string                 startScene;
             // 이 단계의 `<Launch>` 는 이 단계의 명령줄이다 — 아래 재시작의 사용자 설정 적용(`GameInstance` → `reapplyAll`)이 설정에 묶인 변수를 기본값으로 덮지 않게 한다.
             vector<string> stageGlobalList;
@@ -427,7 +427,7 @@ namespace sw
             {
                 stageGlobalList.push_back( variable._name );
             }
-            engine::getSubsystem<CommandLine>().setStageGlobalVariables( std::move( stageGlobalList ) );
+            engine::EngineScopeUtil::getSubsystem<CommandLine>().setStageGlobalVariables( std::move( stageGlobalList ) );
             for ( const NamedText& variable : _pRunner->getScenario().getTestParams()._launchVariables )
             {
                 GlobalVariableInfo* const pVariable = globalVariables.findVariable( variable._name );
@@ -444,18 +444,18 @@ namespace sw
             }
             // 결정적 실행 정책: 애니메이터가 시작 클립을 기다리고(첫 포즈가 디스크 지연에 달리지 않게), 에셋 도착을 프레임에 묶는다(끄면 셰이더 캐시가 빈 첫 실행의
             // 느린 프레임이 다른 그림을 낸다). 게임이 서기 전에 건다(첫 단계는 게임이 이 뒤에 서고, 다음 단계는 아래에서 다시 선다). 환경 시간 멈춤은 시나리오가 고른다.
-            DeterministicRunPolicy policy = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy();
+            DeterministicRunPolicy policy = engine::EngineScopeUtil::getSubsystem<DeterministicRunSubsystem>().getPolicy();
             policy.setWaitForAnimationClips( true );
             policy.setFinishAssetJobsEachFrame( true );
             policy.setSkipLoadingScreenMinimum( true ); // 로딩 화면 최소 0.5 초는 사람에게 보이는 몫이다 — 시나리오 시작 시간의 15 % 였다(2026-11-17 측정)
             const AutomationScenario& scenario = _pRunner->getScenario();
             policy.setFixedFrameDelta( Duration::fromSeconds( scenario.getFixedDelta() ) ); // 시나리오 프레임 시간 — App 이 벽시계 대신 흘린다
-            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
+            engine::EngineScopeUtil::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
             // 둘째 단계부터는 게임을 처음부터 다시 세운다 — 새 게임 인스턴스가 기동 때처럼 첫 씬(`gv_firstScene` > 타이틀 > 시작 맵)을 열거나 벤치를 세운다.
             // 그래서 단계는 첫 단계와 같은 길로 선다(첫 씬을 선언하지 않은 단계도 체인에 든다). 재시작할 호스트가 없으면 앞 단계의 상태로 돌지 않고 멈춘다.
             if ( bLaterStage )
             {
-                IHostLoop* const                           pHostLoop = engine::findSubsystem<IHostLoop>();
+                IHostLoop* const                           pHostLoop = engine::EngineScopeUtil::findSubsystem<IHostLoop>();
                 string                                     leak;
                 const IHostLoop::GameInstanceEndedDelegate onInstanceEnded = SW_DELEGATE_LAMBDA( IHostLoop::GameInstanceEndedDelegate, [this, &leak]()
                 {
@@ -529,7 +529,7 @@ namespace sw
 
     void AutomationSessionSubsystem::restoreStartVariables()
     {
-        GlobalVariableManager& globalVariables = engine::getSubsystem<GlobalVariableManager>();
+        GlobalVariableManager& globalVariables = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
         for ( const auto& [name, value] : _startVariables )
         {
             GlobalVariableInfo* const pVariable = globalVariables.findVariable( name );
@@ -635,18 +635,18 @@ namespace sw
 
     uint32 AutomationSessionSubsystem::findCompletedScreenshotCount()
     {
-        const ScreenshotRequestQueueSubsystem* const pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
+        const ScreenshotRequestQueueSubsystem* const pMailbox = engine::EngineScopeUtil::findSubsystem<ScreenshotRequestQueueSubsystem>();
         return pMailbox != nullptr ? pMailbox->getCompletedPacketCount() : 0u;
     }
 
     void AutomationSessionSubsystem::updateRunTitle()
     {
-        MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        MainWindowSubsystem* const pWindowHost = engine::EngineScopeUtil::findSubsystem<MainWindowSubsystem>();
         const RHI* const           pRHI        = _pEngineRenderer != nullptr ? _pEngineRenderer->findRHI() : nullptr;
         const utf8* const          pBackend    = pRHI != nullptr && pRHI->hasDevice() ? RHI::getBackendTypeName( pRHI->getCommittedBackend() ) : "";
         const bool                 bRunning    = _pRunner != nullptr && _pRunner->isActive();
         const bool                 bHasWindow  = pWindowHost != nullptr && pWindowHost->findWindow() != nullptr;
-        _runTitle.onFrameEnd( bHasWindow ? pWindowHost : nullptr, &engine::getSubsystem<CommandLine>(), pBackend,
+        _runTitle.onFrameEnd( bHasWindow ? pWindowHost : nullptr, &engine::EngineScopeUtil::getSubsystem<CommandLine>(), pBackend,
                               bRunning ? &_runStatus : nullptr );
     }
 
@@ -786,7 +786,7 @@ namespace sw
             return nullptr;
         const string     lastStage = _owner._pRunner != nullptr ? _owner._pRunner->getScenario().getName() : string( _owner._pChain->getCurrentPath() );
         optional<uint64> maxLeakedBytes{ nullopt };
-        if ( engine::getSubsystem<CommandLine>().isFlagGiven( EngineDevArguments::kMemoryTracking ) )
+        if ( engine::EngineScopeUtil::getSubsystem<CommandLine>().isFlagGiven( EngineDevArguments::kMemoryTracking ) )
             maxLeakedBytes = _owner._maxShutdownLeakBytes;
         return make_unique<AutomationShutdownWatch>( lastStage, maxLeakedBytes );
     }

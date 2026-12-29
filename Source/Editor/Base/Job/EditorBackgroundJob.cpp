@@ -20,7 +20,7 @@ namespace sw::editor
             static TaskHandle submitJob( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, TaskGroupHandle* pJobGroup, const TaskHandle* pAfter )
             {
                 // 선택 조회(②): 작업 시스템 없이 도는 도구 · 테스트는 호출 스레드에서 바로 실행한다(결과는 같고 비동기만 빠진다).
-                TaskSubsystem* pTaskManager = editor::findSubsystem<TaskSubsystem>();
+                TaskSubsystem* pTaskManager = editor::EditorSubsystem::findSubsystem<TaskSubsystem>();
                 if ( pTaskManager == nullptr )
                 {
                     delegate( args );
@@ -32,7 +32,7 @@ namespace sw::editor
                 if ( pAfter != nullptr && pAfter->isValid() )
                     (void)handle.runAfter( *pAfter );
                 // 태스크 그룹은 에디터 범위의 서브시스템이 든다(게임 스레드에서만 낸다). 컨텍스트가 없으면(테스트) 종료에서 기다릴 주인도 없으므로 넣지 않는다.
-                if ( EditorBackgroundJobSubsystem* pJobs = editor::findSubsystem<EditorBackgroundJobSubsystem>() )
+                if ( EditorBackgroundJobSubsystem* pJobs = editor::EditorSubsystem::findSubsystem<EditorBackgroundJobSubsystem>() )
                     pTaskManager->addToTaskGroup( pJobs->getTaskGroup(), handle, "EditorBackgroundJobs" );
                 // 태스크는 태스크 그룹 하나에만 완료를 알린다(`TaskGroupHandle::addTask`). 잡 객체의 태스크 그룹에는 잡 뒤에 도는 빈 태스크를 넣는다.
                 if ( pJobGroup != nullptr )
@@ -55,8 +55,8 @@ namespace sw::editor
              */
             static AutomationReadiness getBackgroundJobsReadiness()
             {
-                const EditorBackgroundJobSubsystem* pJobs        = editor::findSubsystem<EditorBackgroundJobSubsystem>(); // 선택: 편집기를 켜지 않은 실행에는 없다
-                TaskSubsystem*                      pTaskManager = editor::findSubsystem<TaskSubsystem>();
+                const EditorBackgroundJobSubsystem* pJobs        = editor::EditorSubsystem::findSubsystem<EditorBackgroundJobSubsystem>(); // 선택: 편집기를 켜지 않은 실행에는 없다
+                TaskSubsystem*                      pTaskManager = editor::EditorSubsystem::findSubsystem<TaskSubsystem>();
                 if ( pJobs == nullptr || pTaskManager == nullptr )
                     return AutomationReadiness::notApplicable();
                 const TaskGroupHandle& taskGroup = pJobs->getTaskGroup();
@@ -80,20 +80,20 @@ namespace sw::editor
 
     void EditorBackgroundJobSubsystem::wait( const TaskGroupHandle& jobGroup, string_view owner )
     {
-        TaskSubsystem* pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 제출이 같은 자리에서 돌았다(위) — 기다릴 것이 없다
+        TaskSubsystem* pTaskManager = editor::EditorSubsystem::findSubsystem<TaskSubsystem>(); // 선택: 없으면 제출이 같은 자리에서 돌았다(위) — 기다릴 것이 없다
         if ( pTaskManager != nullptr )
             pTaskManager->waitTaskGroup( jobGroup, owner );
     }
 
     void EditorBackgroundJobSubsystem::requestStop()
     {
-        if ( EditorBackgroundJobSubsystem* pJobs = editor::findSubsystem<EditorBackgroundJobSubsystem>() )
+        if ( EditorBackgroundJobSubsystem* pJobs = editor::EditorSubsystem::findSubsystem<EditorBackgroundJobSubsystem>() )
             pJobs->getStopSource().requestStop();
     }
 
     StopToken EditorBackgroundJobSubsystem::getStopSignal()
     {
-        const EditorBackgroundJobSubsystem* pJobs = editor::findSubsystem<EditorBackgroundJobSubsystem>();
+        const EditorBackgroundJobSubsystem* pJobs = editor::EditorSubsystem::findSubsystem<EditorBackgroundJobSubsystem>();
         return pJobs != nullptr ? pJobs->getStopSource().getToken() : StopToken{};
     }
 } // namespace sw::editor

@@ -269,7 +269,7 @@ namespace sw
         if ( bTypeRead == false )
             return false;
         const hashed_string& typeName = typeParams._type;
-        unique_ptr<RigNode>  node     = engine::getSubsystem<RigNodeRegistrySubsystem>().createNode( typeName );
+        unique_ptr<RigNode>  node     = engine::EngineScopeUtil::getSubsystem<RigNodeRegistrySubsystem>().createNode( typeName );
         if ( node == nullptr )
         {
             issues.addError( "RigAsset.RigUnknownNodeType", "unknown node type '%#'", typeName.c_str() );

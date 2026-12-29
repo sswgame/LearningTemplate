@@ -133,6 +133,6 @@ namespace sw::editor
 
     AudioSubsystem& AudioMixerViewModel::getAudioSubsystem()
     {
-        return editor::getSubsystem<AudioSubsystem>();
+        return editor::EditorSubsystem::getSubsystem<AudioSubsystem>();
     }
 } // namespace sw::editor

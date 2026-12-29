@@ -101,9 +101,9 @@ namespace sw
     {
         _bPending = SW_TRUE;
         const LaunchedBody launched{ body, {} };
-        if ( engine::isEveryEngineSubsystemBound() )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
         {
-            TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
+            TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
             TaskHandle     task        = taskManager.emplaceTask( _pName, SW_DELEGATE_METHOD( TaskDelegate, &LaunchedBody::run, &_state->addBody( launched ) ) );
             if ( task.isValid() )
             {
@@ -120,9 +120,9 @@ namespace sw
     {
         _bPending = SW_TRUE;
         const LaunchedBody launched{ {}, body };
-        if ( engine::isEveryEngineSubsystemBound() )
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
         {
-            TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
+            TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
             TaskHandle     task        = taskManager.emplaceParallelBlock( 0, count, SW_DELEGATE_METHOD( ParallelBlockDelegate, &LaunchedBody::runBlock, &_state->addBody( launched ) ) );
             if ( task.isValid() )
             {
@@ -141,7 +141,7 @@ namespace sw
             return;
         // 기다리는 동안 메인 스레드 태스크가 돌아 다시 들어올 수 있다 — 태스크 그룹 참조를 하나 들고 기다린다.
         const TaskGroupHandle taskGroup = _state->_taskGroup;
-        engine::getSubsystem<TaskSubsystem>().joinTaskGroup( taskGroup, _pName );
+        engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().joinTaskGroup( taskGroup, _pName );
         _bOnWorkers = SW_FALSE;
         _state->clearBodies();
     }

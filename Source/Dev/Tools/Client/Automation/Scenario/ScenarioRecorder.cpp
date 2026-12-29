@@ -593,7 +593,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Automation.CouldNotCreateDomain", "[Scenario] could not create '%#' for the '%#' domain", folder.c_str(), domain );
             return false;
         }
-        return engine::getSubsystem<AssetPaths>().mountDiskDomain( domain, folder ); // 거절하면 이유를 로그로 남긴다
+        return engine::EngineScopeUtil::getSubsystem<AssetPaths>().mountDiskDomain( domain, folder ); // 거절하면 이유를 로그로 남긴다
     }
 
     string ScenarioRecorder::makeReplayID( string_view outputPath )

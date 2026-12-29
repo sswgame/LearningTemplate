@@ -301,7 +301,7 @@ namespace sw
              */
             static void applyAutoRenderScaleForce()
             {
-                FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
+                FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return;
                 const float32 forced = static_cast<float32>( gv_autoRenderScaleForce );
@@ -406,7 +406,7 @@ namespace sw
                 if ( pFrameRenderer != nullptr && pRenderThread != nullptr )
                 {
                     (void)startup.emplaceSubsystem<ShaderHotReloadSubsystem>(
-                        *pFrameRenderer, *pRenderThread, registerShaderCompileRetryDialog( findSubsystemFrom<CommandLine>( &startup ), startup.find<ShaderCacheSubsystem>() ) );
+                        *pFrameRenderer, *pRenderThread, registerShaderCompileRetryDialog( ISubsystemLocator::findSubsystemFrom<CommandLine>( &startup ), startup.find<ShaderCacheSubsystem>() ) );
                     // `-gv_deviceLostPolicy` · `-gv_crashTest` — 엔진 렌더러가 선 기동만(렌더러를 끈 기동은 엔진 렌더러가 없다)
                     if ( EngineRendererSubsystem* const pEngineRenderer = startup.find<EngineRendererSubsystem>() )
                         (void)startup.emplaceSubsystem<StartupFaultSwitchSubsystem>( pEngineRenderer->getEngineRenderer() );
@@ -428,7 +428,7 @@ namespace sw
             {
                 applyMeshLODForce();         // `-gv_meshLodForce` — 다음 프레임의 LOD 선택부터 든다
                 applyAutoRenderScaleForce(); // `-gv_autoRenderScaleForce` · `-gv_thermalStatusForce` — 이번 프레임 패킷의 자동 렌더 배율부터 든다
-                if ( DebugHUDSubsystem* const pDebugHUD = engine::findSubsystem<DebugHUDSubsystem>() )
+                if ( DebugHUDSubsystem* const pDebugHUD = engine::EngineScopeUtil::findSubsystem<DebugHUDSubsystem>() )
                     pDebugHUD->update( pShellMap );
             }
 
@@ -439,27 +439,27 @@ namespace sw
                 if ( _bAssertDialogChecked == SW_FALSE )
                 {
                     _bAssertDialogChecked = SW_TRUE;
-                    installAssertDialogForInteractiveRun( engine::getSubsystem<CommandLine>() );
+                    installAssertDialogForInteractiveRun( engine::EngineScopeUtil::getSubsystem<CommandLine>() );
                 }
                 // 셰이더 재컴파일 · 강제 리로드 단축키(`ReloadShaders`)는 재컴파일기가 선 실행만(`gv_shaderHotReload`). 단축키의 뜻은 재컴파일기를 가진 이쪽이 읽는다(디버그 키 맵은 입력 사실만 낸다).
-                ShaderHotReloadSubsystem* const pShaderHotReload = engine::findSubsystem<ShaderHotReloadSubsystem>();
+                ShaderHotReloadSubsystem* const pShaderHotReload = engine::EngineScopeUtil::findSubsystem<ShaderHotReloadSubsystem>();
                 if ( ShaderRecompiler* const pRecompiler = pShaderHotReload != nullptr ? pShaderHotReload->findShaderRecompiler() : nullptr )
                 {
                     pRecompiler->update();
-                    if ( engine::getSubsystem<DebugKeyActionsSubsystem>().wasActionTriggered( &DebugKeyActionNames::_pReloadShaders ) )
+                    if ( engine::EngineScopeUtil::getSubsystem<DebugKeyActionsSubsystem>().wasActionTriggered( &DebugKeyActionNames::_pReloadShaders ) )
                     {
                         pRecompiler->queueReloadAll();
                         SW_LOG_INFO_ID( "DevTools.ForceShaderReload", "%#: force shader reload", DefaultInputActions::kReloadShaders );
                     }
                 }
                 // 시작 인자 사진(`-gv_screenshot`)의 차례 · 결과와 `-gv_screenshotQuit` 의 종료 — 렌더러가 있는 실행만 섰다.
-                StartupCaptureSubsystem* const pStartupCapture = engine::findSubsystem<StartupCaptureSubsystem>();
+                StartupCaptureSubsystem* const pStartupCapture = engine::EngineScopeUtil::findSubsystem<StartupCaptureSubsystem>();
                 return pStartupCapture != nullptr ? pStartupCapture->update() : kEngineFrameRunning;
             }
 
             unique_ptr<IDevConsoleView> createConsoleView() override
             {
-                DevOverlayScreensSubsystem* const pOverlay = engine::findSubsystem<DevOverlayScreensSubsystem>();
+                DevOverlayScreensSubsystem* const pOverlay = engine::EngineScopeUtil::findSubsystem<DevOverlayScreensSubsystem>();
                 return pOverlay != nullptr ? make_unique<DevConsoleOverlay>( *pOverlay ) : nullptr;
             }
 
@@ -479,7 +479,7 @@ namespace sw
                     return HostTaskResult::Failed;
                 }
                 // 굽는 동안 스플래시를 남기지 않는다. 렌더러 없는 구성은 스플래시 단계가 없다.
-                if ( SplashSubsystem* const pSplashHost = engine::findSubsystem<SplashSubsystem>() )
+                if ( SplashSubsystem* const pSplashHost = engine::EngineScopeUtil::findSubsystem<SplashSubsystem>() )
                     pSplashHost->getSplash().dismiss();
                 // 스튜디오 씬 · 패킷은 이 스레드가, 그리기 · 읽기는 렌더 스레드가 명령으로 한다(`PortraitRenderer`). 하나라도 실패하면 실패다.
                 RenderThread* const pRenderThread = engine.getRenderThread();
@@ -488,7 +488,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "DevToolsModule.PortraitBakeNeedsRender", "Portrait bake needs a render thread with a device (--render-portraits)" );
                     return HostTaskResult::Failed;
                 }
-                const bool bBaked = PortraitRenderer::renderPrefabList( *pRenderThread, engine::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), portraitList, portraitDir,
+                const bool bBaked = PortraitRenderer::renderPrefabList( *pRenderThread, engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems(), portraitList, portraitDir,
                                                                         static_cast<uint32>( portraitSize ) ); // 범위 밖은 명령줄 범위 표가 거절했다
                 return bBaked ? HostTaskResult::Finished : HostTaskResult::Failed;
             }

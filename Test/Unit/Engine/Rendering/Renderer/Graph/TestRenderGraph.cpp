@@ -366,7 +366,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionRecordsEachPassOnceInLevelOrder 
 
     test::FakeRHIDevice         device;
     RenderGraphExecutionContext context;
-    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) );
+    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), device ) );
 
     SW_EXPECT_EQUAL( 1, countA.load() );
     SW_EXPECT_EQUAL( 1, countB.load() );
@@ -403,7 +403,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionChainsSinglePassLevelsIntoOneLis
 
     test::FakeRHIDevice         device;
     RenderGraphExecutionContext context;
-    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) );
+    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), device ) );
 
     for ( const atomic<int32>* pCount : { &countA, &countB, &countC, &countD, &countE } )
     {
@@ -439,7 +439,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionSubmitsNothingWhenACommandListCa
     test::FakeRHIDevice device;
     device._maxCreatable = 2; // 레벨 0 의 둘은 만들고, 레벨 1 의 B 에서 실패한다
     RenderGraphExecutionContext context;
-    SW_EXPECT_FALSE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) );
+    SW_EXPECT_FALSE( graph.executeParallel( context, engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), device ) );
     SW_EXPECT_EQUAL( size_t( 0 ), device._executedList.size() );
     SW_EXPECT_EQUAL( 0, countA.load() );
     SW_EXPECT_EQUAL( 0, countB.load() );
@@ -873,7 +873,7 @@ SW_TEST_CASE( RenderGraphTest, DeferredJoinFollowsDeclaredHazardsInParallelExecu
     SW_REQUIRE_TRUE( frame.executeOnQueues( frameContext, device, *pGraphics, pAsync.get(), RenderGraphFinalJoin::Deferred ) );
 
     RenderGraphExecutionContext viewContext;
-    SW_REQUIRE_TRUE( view.executeParallel( viewContext, engine::getSubsystem<TaskSubsystem>(), device ) );
+    SW_REQUIRE_TRUE( view.executeParallel( viewContext, engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), device ) );
     SW_EXPECT_TRUE( bPendingAtShadow );
     SW_EXPECT_FALSE( bPendingAtReader );
     // 프레임 G F, 그림자까지 이어 기록한 리스트 G, 조인 J, 같은 리스트에 이어 기록한 읽는 패스 G — 조인이 따로 낸 빈 리스트가 없다.
@@ -1073,7 +1073,7 @@ SW_TEST_CASE( RenderGraphTest, InPassTransitionBecomesTheTrackedAccess )
         RenderGraphExecutionContext context;
         test::FakeRHIDevice         device;
         test::FakeRHICommandList    cmd( 0 );
-        SW_REQUIRE_TRUE( bParallel ? graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) : graph.execute( context, &cmd ) );
+        SW_REQUIRE_TRUE( bParallel ? graph.executeParallel( context, engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), device ) : graph.execute( context, &cmd ) );
         const vector<RenderGraphBarrier> hzbs = findBarriersFor( barriers, hzb );
         SW_REQUIRE_EQUAL( size_t{ 2 }, hzbs.size() ); // 짓기마다 전이 하나 — 끝 접근이 등록 접근이라 되돌림이 없다
         for ( const RenderGraphBarrier& barrier : hzbs )
@@ -1114,7 +1114,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionReturnsImportsAfterAParallelLeve
     collectIssuedBarriers( graph, barriers );
     test::FakeRHIDevice         device;
     RenderGraphExecutionContext context;
-    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) );
+    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), device ) );
     SW_EXPECT_EQUAL( size_t( 3 ), device._executedList.size() ); // A · B · 되돌림
     const vector<RenderGraphBarrier> grids = findBarriersFor( barriers, grid );
     SW_REQUIRE_EQUAL( size_t{ 2 }, grids.size() );
@@ -1142,7 +1142,7 @@ SW_TEST_CASE( RenderGraphTest, ExecuteParallelWithoutParallelRecordingChainsOneL
     test::FakeRHIDevice device;
     device._bParallelRecording = SW_FALSE;
     RenderGraphExecutionContext context;
-    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) );
+    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), device ) );
     SW_EXPECT_EQUAL( 1, countA.load() );
     SW_EXPECT_EQUAL( 1, countB.load() );
     SW_EXPECT_EQUAL( 1, countC.load() );
@@ -1187,7 +1187,7 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionFollowsMeasuredCostAndKeepsSubmi
     {
         device._executedList.clear();
         barriers.clear();
-        SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device, &clock ) );
+        SW_REQUIRE_TRUE( graph.executeParallel( context, engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), device, &clock ) );
         SW_EXPECT_EQUAL( expectedListCount, device._executedList.size() );
         vector<hashed_string> orderList;
         for ( const test::FakeRHICommandList* pList : device._executedList )
@@ -1387,7 +1387,7 @@ SW_TEST_CASE( RenderGraphTest, PlanOmitsDisabledPassesAndReadsTheForwardedSource
         if ( mode == 2u )
             cmd.beginCommandList(); // 큐 실행은 열린 그래픽스 리스트를 받는다
         const bool bExecuted = mode == 0u ? graph.execute( context, &cmd )
-                             : mode == 1u ? graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device )
+                             : mode == 1u ? graph.executeParallel( context, engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), device )
                                           : graph.executeOnQueues( context, device, cmd, nullptr );
         SW_REQUIRE_TRUE( bExecuted );
         SW_EXPECT_TRUE( hasBarrier( barriers, color, RenderGraphAccess::RenderTarget ) );
@@ -1440,7 +1440,7 @@ SW_TEST_CASE( RenderGraphTest, PlanSplitsLevelWithMixedForwardedReads )
     collectBarriers( graph, barriers );
     test::FakeRHIDevice         device;
     RenderGraphExecutionContext context;
-    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) );
+    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), device ) );
     SW_EXPECT_EQUAL( 5, callCount.load() );
     SW_EXPECT_TRUE( hasBarrier( barriers, color, RenderGraphAccess::UnorderedAccessRead ) );
     SW_EXPECT_TRUE( hasBarrier( barriers, color, RenderGraphAccess::ShaderRead ) );
@@ -1499,7 +1499,7 @@ SW_TEST_CASE( RenderGraphTest, FirstParallelRunKeepsTheAllocatedBuffers )
     graph.allocateBuffers( device, table );
     SW_REQUIRE_EQUAL( 1u, device._structuredCreateCount );
     RenderGraphExecutionContext context;
-    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::getSubsystem<TaskSubsystem>(), device ) );
+    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), device ) );
     SW_EXPECT_EQUAL( 1u, device._structuredCreateCount );
     SW_EXPECT_TRUE( device._destroyedBuffers.empty() ); // 칸을 놓았다면 그 버퍼가 파괴에 닿는다
     graph.releaseDeviceResources();

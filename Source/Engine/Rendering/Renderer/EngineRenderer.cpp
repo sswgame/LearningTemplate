@@ -93,21 +93,21 @@ namespace sw
         _pRenderThread  = _renderThreadSubsystem.findRenderThread();
         _pFrameRenderer = &_frameRendererSubsystem.getFrameRenderer();
         _pPacketBuilder = &_frameRendererSubsystem.getPacketBuilder();
-        _pSceneManager  = findSubsystemFrom<SceneSubsystem>( &_startupScope );
-        _pUISubsystem   = findSubsystemFrom<UISubsystem>( &_startupScope );
-        _pFontSubsystem = findSubsystemFrom<FontSubsystem>( &_startupScope );
+        _pSceneManager  = ISubsystemLocator::findSubsystemFrom<SceneSubsystem>( &_startupScope );
+        _pUISubsystem   = ISubsystemLocator::findSubsystemFrom<UISubsystem>( &_startupScope );
+        _pFontSubsystem = ISubsystemLocator::findSubsystemFrom<FontSubsystem>( &_startupScope );
         // 렌더 스레드가 앞 패킷을 그리며 엔진 설정(`_render`)을 읽는다 — 설정을 제자리에서 덮는 길(품질 옵션 · 파일 다시 읽기)은 받은 패킷을 끝낸 뒤에 덮는다.
-        if ( ConfigSubsystem* const pConfigManager = engine::findSubsystem<ConfigSubsystem>() )
+        if ( ConfigSubsystem* const pConfigManager = engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>() )
             pConfigManager->setWriteFence( SW_DELEGATE_METHOD( ConfigWriteFenceDelegate, &EngineRenderer::flushSubmittedPackets, this ) );
         // 장치 분실 정책은 짐작하지 않는다 — 값이 없으면 기동을 오류로 끝낸다(폴백 없음).
-        _deviceLostPolicy = engine::getSubsystem<EngineConfig>()._deviceLostPolicy;
+        _deviceLostPolicy = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._deviceLostPolicy;
         if ( _deviceLostPolicy == RHIDeviceLostPolicy::None )
         {
             SW_LOG_ERROR_ID( "Render.DeviceLostPolicyMissing", "EngineConfig _deviceLostPolicy is not set - add it to Config/Engine/EngineConfig.json (Quit or Recreate)" );
-            engine::getSubsystem<QuitRequestSubsystem>().request( ProcessExitCode::InitializationFailed );
+            engine::EngineScopeUtil::getSubsystem<QuitRequestSubsystem>().request( ProcessExitCode::InitializationFailed );
         }
         // 스왑체인은 주 창 크기를 따른다 — RHI 가 섰으면 주 창도 있다(RHI 가 만들어 넘긴 창이거나 호스트가 먼저 넘긴 창).
-        const MainWindowSubsystem* const pWindowHost = engine::findSubsystem<MainWindowSubsystem>();
+        const MainWindowSubsystem* const pWindowHost = engine::EngineScopeUtil::findSubsystem<MainWindowSubsystem>();
         GenericWindow* const             pMainWindow = _pRHI != nullptr && pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pMainWindow != nullptr )
         {
@@ -118,7 +118,7 @@ namespace sw
 
     void EngineRenderer::onShutdownBegin()
     {
-        if ( ConfigSubsystem* const pConfigManager = engine::findSubsystem<ConfigSubsystem>() )
+        if ( ConfigSubsystem* const pConfigManager = engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>() )
             pConfigManager->setWriteFence( {} ); // 렌더 스레드보다 먼저 뗀다 — 뗀 뒤의 덮기는 기다릴 렌더 스레드가 없다
         _mainWindowLifecycleSubscription.reset();
         _mainWindowResizeSubscription.reset(); // 창(MainWindow 단계가 파괴)과 RHI 보다 먼저 놓는다
@@ -365,7 +365,7 @@ namespace sw
                 {
                     SW_LOG_ERROR_ID( "Render.DeviceLostQuit", "The %# device was lost - quitting with exit code %# (EngineConfig _deviceLostPolicy)", RHI::getBackendTypeName( _pRHI->getCommittedBackend() ),
                                      static_cast<int32>( ProcessExitCode::DeviceLost ) );
-                    engine::getSubsystem<QuitRequestSubsystem>().request( ProcessExitCode::DeviceLost );
+                    engine::EngineScopeUtil::getSubsystem<QuitRequestSubsystem>().request( ProcessExitCode::DeviceLost );
                 }
             }
         }
@@ -379,9 +379,9 @@ namespace sw
             // 경로로 잡힌 머티리얼(메시의 저장된 참조)의 초기화는 게임 스레드가 한다(프레임당 상한, 패킷 빌더는 `Ready` 가 아닌 배치를 건너뛴다). 머티리얼은 게임 스레드
             // 객체이고 GPU 자원(상수 버퍼)은 렌더 스레드의 프록시가 만든다(언리얼 `UMaterial` / `FMaterialRenderProxy`) — 그래서 렌더 스레드를 기다리지 않는다.
             // 줄이 비어도 부른다 — 초기화를 마친 고정 머티리얼을 PSO 미리 만들기 값으로 옮기는 일도 여기서 한다.
-            engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().initializePending( &_pRHI->getDevice(), FrameCountLimit::fromCount( MaterialCache::kMaxInitsPerFrame ) );
+            engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().initializePending( &_pRHI->getDevice(), FrameCountLimit::fromCount( MaterialCache::kMaxInitsPerFrame ) );
             // 밉 스트리밍이 바꿔 끼운 옛 텍스처를 게임 스레드에서 해제한다 — 이미 만든 패킷이 옛 SRV 번호를 쓰는 동안은 `releaseHandle` 이 미룬다.
-            engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().releaseRetiredTextures( &_pRHI->getDevice() );
+            engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>().releaseRetiredTextures( &_pRHI->getDevice() );
         }
 
         // 패킷 · 씬 스냅샷은 FrameRenderer 단계가 만든다. 그 단계가 서지 않았으면(헤드리스 작업) 낼 패킷이 없다.
@@ -403,10 +403,10 @@ namespace sw
             packet._settings._displayOutput = applyDisplayOutput( packet._settings._displayOutput );
             // 그리지 않는 프레임도 패킷은 똑같이 짓는다 — 짓기가 게임 상태를 건드리는 몫(LOD 뷰 · 그려진 화면비 · 컷 소비)과 GPU 장면의 고친 구간이 그리는 실행과 같아야 한다.
             packet._drawMode = drawMode;
-            if ( const FrameSkipSubsystem* const pSimulationOnly = engine::findSubsystem<FrameSkipSubsystem>() )
+            if ( const FrameSkipSubsystem* const pSimulationOnly = engine::EngineScopeUtil::findSubsystem<FrameSkipSubsystem>() )
                 packet._simulationOnlySerial = pSimulationOnly->getLastSkippedSerial();
             // 이 프레임을 찍어 달라고 맡긴 것(`ScreenshotRequestQueueSubsystem::requestForNextPacket`)은 다음에 그리는 이 패킷에 싣는다. 그리지 않는 패킷은 싣지 않는다(다음에 그리는 패킷이 받는다).
-            ScreenshotRequestQueueSubsystem* const pMailbox = drawMode == FrameDrawMode::Draw ? engine::findSubsystem<ScreenshotRequestQueueSubsystem>() : nullptr;
+            ScreenshotRequestQueueSubsystem* const pMailbox = drawMode == FrameDrawMode::Draw ? engine::EngineScopeUtil::findSubsystem<ScreenshotRequestQueueSubsystem>() : nullptr;
             if ( pMailbox != nullptr )
                 packet._screenshot = pMailbox->takeForPacket();
 
@@ -466,7 +466,7 @@ namespace sw
 
             // 옛 디바이스의 GPU 자원은 recreateDevice 안의 shutdown 이 레지스트리에 통보하며 거둔다.
             _pRHI->getDevice().waitIdle( RHIWaitIdleReason::BackendSwap );
-            engine::getSubsystem<ShaderCacheSubsystem>().clearCache();
+            engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>().clearCache();
         }
 
         const uint64 shutdownMicroseconds = swapWatch.getElapsed().toMicroseconds();

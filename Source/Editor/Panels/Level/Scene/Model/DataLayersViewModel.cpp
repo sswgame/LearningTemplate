@@ -34,7 +34,7 @@ namespace sw::editor
         Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
         if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
             return;
-        const uint64 sceneGeneration = editor::getSubsystem<SceneSubsystem>().getSceneGeneration();
+        const uint64 sceneGeneration = editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration();
         if ( _sceneGeneration != sceneGeneration )
         {
             _sceneGeneration = sceneGeneration;

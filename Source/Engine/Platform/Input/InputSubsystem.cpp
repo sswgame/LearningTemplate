@@ -155,7 +155,7 @@ namespace sw
 
     SubsystemInitResult InputSubsystem::initializeSubsystem()
     {
-        const EngineConfig& config = engine::getSubsystem<EngineConfig>();
+        const EngineConfig& config = engine::EngineScopeUtil::getSubsystem<EngineConfig>();
         if ( initialize( config._input ) == false )
             return SubsystemInitResult::Failed;
         setBackgroundGamepadInput( config._bBackgroundGamepadInput );
@@ -1484,7 +1484,7 @@ namespace sw
         // 배타 가상 입력(시나리오 · 재생)은 창 포커스와 무관하게 게임을 조작한다 — 무인 실행은 창이 숨어 포커스가 없다. 그동안 실물 패드는 `GamepadDevice::pauseOutput` 이 꺼 둔다
         const bool bPadOwned = _bWindowFocused == SW_TRUE || isOSInputSuppressed();
         // 일시정지 메뉴는 모달이 아니라 커서를 바라는 화면이다 — 모달 · 로딩만 묻는 `isGameInputCaptured` 로는 걸리지 않아 둘 다 본다
-        const IInputCaptureQuery* const pCapture   = engine::findSubsystem<IInputCaptureQuery>();
+        const IInputCaptureQuery* const pCapture   = engine::EngineScopeUtil::findSubsystem<IInputCaptureQuery>();
         const bool                      bUIOwned   = pCapture != nullptr && ( pCapture->isGameInputCaptured() || pCapture->shouldShowCursor() );
         const bool                      bGameOwned = bPadOwned && bUIOwned == false;
         for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )

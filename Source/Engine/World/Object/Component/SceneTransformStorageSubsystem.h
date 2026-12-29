@@ -51,7 +51,7 @@ namespace sw
         using Pool = ComponentDataPool<SceneTransformPage, kMaxPageCount>;
 
         /**
-         * @brief 빈 저장소를 만듭니다. 서비스 범위가 하나 들고(등록 줄 — `EngineSubsystemRegistration.h`), 컴포넌트 · 계층 · 렌더 수집은 `engine::getSubsystem<SceneTransformStorageSubsystem>()` 로 찾는다.
+         * @brief 빈 저장소를 만듭니다. 서비스 범위가 하나 들고(등록 줄 — `EngineSubsystemRegistration.h`), 컴포넌트 · 계층 · 렌더 수집은 `engine::EngineScopeUtil::getSubsystem<SceneTransformStorageSubsystem>()` 로 찾는다.
          * @details 서비스 범위는 씬(엔진 범위)보다 먼저 서고 나중에 내려가 모든 컴포넌트보다 오래 산다
          *          (언리얼 `FSceneInterface` 의 트랜스폼 버퍼가 엔진 쪽 객체에 있는 자리).
          */

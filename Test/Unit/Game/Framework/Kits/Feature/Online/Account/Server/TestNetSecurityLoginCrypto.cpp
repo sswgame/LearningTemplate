@@ -30,7 +30,7 @@ namespace
 /** @brief [NetSecurityLoginCryptoTest] 키 섞기는 솔트 없는 HKDF-SHA256 이다 — RFC 5869 테스트 벡터 3(솔트 · 정보 없음)과 같은 바이트가 나온다. */
 SW_TEST_CASE( NetSecurityLoginCryptoTest, KeyedHashMatchesRfc5869 )
 {
-    NetSecurityLoginCrypto crypto{ &game::getSubsystem<INetSecurityProvider>() };
+    NetSecurityLoginCrypto crypto{ &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>() };
     uint8                  keys[22];
     for ( uint8& value : keys )
     {
@@ -56,7 +56,7 @@ SW_TEST_CASE( NetSecurityLoginCryptoTest, StartupCheckFailsWithoutArgon2id )
 /** @brief [NetSecurityLoginCryptoTest] Argon2id 는 같은 암호 · 솔트면 같은 해시, 솔트가 다르면 다른 해시다. 기동 확인(`tryProbePasswordHash`)도 통과한다. */
 SW_TEST_CASE( NetSecurityLoginCryptoTest, PasswordHashIsDeterministicPerSalt )
 {
-    NetSecurityPasswordHasher   crypto{ &game::getSubsystem<INetSecurityProvider>() };
+    NetSecurityPasswordHasher   crypto{ &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>() };
     const NetPasswordHashParams params = NetSecurityLoginCryptoTestUtil::makeSmallParams();
     SW_REQUIRE_TRUE( crypto.tryProbePasswordHash( params ) );
 
@@ -83,7 +83,7 @@ SW_TEST_CASE( NetSecurityLoginCryptoTest, PasswordHashIsDeterministicPerSalt )
 /** @brief [NetSecurityLoginCryptoTest] 난수는 채우고, 제공자가 없으면 모든 연산이 실패로 답한다(빈 바이트를 성공으로 넘기지 않는다). */
 SW_TEST_CASE( NetSecurityLoginCryptoTest, RandomFillsAndMissingProviderFails )
 {
-    NetSecurityLoginCrypto crypto{ &game::getSubsystem<INetSecurityProvider>() };
+    NetSecurityLoginCrypto crypto{ &GameInstanceSubsystem::getSubsystem<INetSecurityProvider>() };
     uint8                  firstArray[32]  = {};
     uint8                  seconds[32] = {};
     SW_REQUIRE_TRUE( crypto.fillRandom( firstArray, 32 ) );

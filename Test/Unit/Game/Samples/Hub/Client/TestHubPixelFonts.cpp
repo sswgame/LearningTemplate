@@ -33,9 +33,9 @@ namespace
 SW_TEST_CASE( HubPixelFontsTest, PixelFamiliesDrawHangul )
 {
     const test::ScopedAssetTags restored{ AssetTagSet{} }; // 층을 되돌린다
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetComposition>().setLayers( { kPixelFontLayer } ) );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().setLayers( { kPixelFontLayer } ) );
     FontSubsystem fontService;
-    SW_REQUIRE_TRUE( fontService.initialize( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._fontCatalog.get() } ) );
+    SW_REQUIRE_TRUE( fontService.initialize( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._fontCatalog.get() } ) );
     SW_EXPECT_NOT_NULL( fontService.getCatalog().findFamily( "Pretendard" ) );
 
     const FontFallbackChain defaultChain = fontService.getOrCreateFallbackChain( FontDesc{} );
@@ -62,7 +62,7 @@ SW_TEST_CASE( HubPixelFontsTest, PixelFamiliesDrawHangul )
 SW_TEST_CASE( HubPixelFontsTest, MinigameThemesAreInTheCatalog )
 {
     const test::ScopedAssetTags restored{ AssetTagSet{} };
-    SW_REQUIRE_TRUE( engine::getSubsystem<AssetComposition>().setLayers( { kPixelFontLayer } ) );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().setLayers( { kPixelFontLayer } ) );
     UIThemeCatalog themes;
     SW_REQUIRE_TRUE( themes.loadFromAsset( AssetID{ "engine/settings/ui_themes.xml" } ) );
     SW_EXPECT_TRUE( themes._defaultTheme == hashed_string( "default" ) );

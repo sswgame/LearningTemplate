@@ -338,7 +338,7 @@ SW_TEST_CASE( GameFeatureTest, ActivatesRegisteredFeaturesByName )
     SW_EXPECT_LOG( "ScopedGameFeature.DuplicateFeature" );
     SW_EXPECT_LOG( "ScopedGameFeature.UnknownFeature" );
     SW_EXPECT_LOG( "ScopedGameFeature.FeatureNotActivated" );
-    GameFeatureSubsystem&                registry = game::getSubsystem<GameFeatureSubsystem>();
+    GameFeatureSubsystem&                registry = GameInstanceSubsystem::getSubsystem<GameFeatureSubsystem>();
     static const GameFeatureRegistration s_feature{ "TestGameFeature", &activateTestFeature };
     static const GameFeatureRegistration s_failing{ "TestFailingGameFeature", &activateFailingTestFeature };
     const Subscription                   feature = registry.subscribeEntry( &s_feature );

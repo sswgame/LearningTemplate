@@ -543,7 +543,7 @@ namespace sw::editor
                 const string component = step.readValidatedProperties<EditorExpectObjectParams>()._component;
                 if ( component.empty() )
                     return {};
-                if ( editor::getSubsystem<TypeRegistry>().findType( hashed_string( component ) ) == nullptr )
+                if ( editor::EditorSubsystem::getSubsystem<TypeRegistry>().findType( hashed_string( component ) ) == nullptr )
                     return unexpected( Error{ ErrorType::NotFound, "unknown component type", component } );
                 return {};
             }
@@ -563,7 +563,7 @@ namespace sw::editor
 
                 vector<GameObject*> objects;
                 if ( params._component.empty() == false )
-                    EditorSceneCommands::collectObjectsWithComponent( *pManager, editor::getSubsystem<TypeRegistry>().findType( hashed_string( params._component ) ), objects );
+                    EditorSceneCommands::collectObjectsWithComponent( *pManager, editor::EditorSubsystem::getSubsystem<TypeRegistry>().findType( hashed_string( params._component ) ), objects );
                 else
                     pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), objects );
 
@@ -597,7 +597,7 @@ namespace sw::editor
                 const uint32  minNodeSide = step.readValidatedProperties<EditorDockLayoutParams>()._minNodeSize; // 0 이면 아래의 기본 최소 변
                 const float32 minSide     = minNodeSide > 0 ? static_cast<float32>( minNodeSide ) : kDefaultMinDockNodeSide;
 
-                const MainWindowSubsystem* const pWindowHost = editor::findSubsystem<MainWindowSubsystem>();
+                const MainWindowSubsystem* const pWindowHost = editor::EditorSubsystem::findSubsystem<MainWindowSubsystem>();
                 const GenericWindow*             pWindow     = pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
                 if ( pWindow == nullptr || ImGui::GetCurrentContext() == nullptr )
                 {
@@ -650,7 +650,7 @@ namespace sw::editor
             static string getSelfTestFilter( const AutomationStep& step )
             {
                 string filter;
-                editor::getSubsystem<CommandLine>().overrideIfGiven( DevToolsArguments::kTestFilter, filter );
+                editor::EditorSubsystem::getSubsystem<CommandLine>().overrideIfGiven( DevToolsArguments::kTestFilter, filter );
                 return filter.empty() ? step.readValidatedProperties<EditorSelfTestParams>()._filter : filter;
             }
 
@@ -660,7 +660,7 @@ namespace sw::editor
              */
             static AutomationStepReadiness waitUntilSelfTestsEnd( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
-                EditorSelfTestStepSubsystem* const pState = findSubsystem<EditorSelfTestStepSubsystem>();
+                EditorSelfTestStepSubsystem* const pState = EditorSubsystem::findSubsystem<EditorSelfTestStepSubsystem>();
                 if ( pState == nullptr )
                     return AutomationStepReadiness::Run; // 에디터 범위가 없다 - 단계가 결과 없음으로 진다
                 if ( pState->_pRequestedStep != &step )
@@ -684,7 +684,7 @@ namespace sw::editor
 
             static bool runSelfTest( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                EditorSelfTestStepSubsystem* const pState     = findSubsystem<EditorSelfTestStepSubsystem>();
+                EditorSelfTestStepSubsystem* const pState     = EditorSubsystem::findSubsystem<EditorSelfTestStepSubsystem>();
                 const bool                         bRequested = pState != nullptr && pState->_pRequestedStep == &step;
                 if ( pState != nullptr )
                     pState->_pRequestedStep = nullptr;

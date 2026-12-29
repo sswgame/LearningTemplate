@@ -61,7 +61,7 @@ namespace sw
     public:
         // 내비메시 하나를 통째로 베이크하거나 쿠킹본에서 채우는 도우미입니다.
         /**
-         * @brief 타일 격자의 모든 타일을 워커로 나눠 베이크하고(`engine::parallelFor`) 끼웁니다. @p geometry 의 색인은 여기서 짓습니다.
+         * @brief 타일 격자의 모든 타일을 워커로 나눠 베이크하고(`EngineThreadAccess::parallelFor`) 끼웁니다. @p geometry 의 색인은 여기서 짓습니다.
          * @param pOutTiles 있으면 끼운 타일(걸을 곳이 있는 것)을 끼우기 전 바이트 그대로 옮겨 받습니다. `installTiles` 로 같은 내비메시가 선다
          * @return 실패한 타일이 하나라도 있으면 false 입니다(나머지 타일은 끼운다).
          */

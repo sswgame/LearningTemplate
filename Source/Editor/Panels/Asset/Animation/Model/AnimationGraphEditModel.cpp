@@ -30,17 +30,17 @@ namespace sw::editor
 
     vector<hashed_string> AnimationGraphEditModel::getPoseNodeTypeNames()
     {
-        return getSubsystem<AnimationPoseNodeRegistrySubsystem>().getTypeNames();
+        return EditorSubsystem::getSubsystem<AnimationPoseNodeRegistrySubsystem>().getTypeNames();
     }
 
     bool AnimationGraphEditModel::tryMakeDefaultPoseNode( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef )
     {
-        return getSubsystem<AnimationPoseNodeRegistrySubsystem>().tryMakeDefaultDef( typeName, outDef );
+        return EditorSubsystem::getSubsystem<AnimationPoseNodeRegistrySubsystem>().tryMakeDefaultDef( typeName, outDef );
     }
 
     const AnimationPoseNodeType* AnimationGraphEditModel::findPoseNodeType( const hashed_string& typeName )
     {
-        return getSubsystem<AnimationPoseNodeRegistrySubsystem>().findType( typeName );
+        return EditorSubsystem::getSubsystem<AnimationPoseNodeRegistrySubsystem>().findType( typeName );
     }
 
     void AnimationGraphEditModel::commitLayerEdit( const DocumentEditRecorder& recorder, const utf8* pLayerEditLabel )

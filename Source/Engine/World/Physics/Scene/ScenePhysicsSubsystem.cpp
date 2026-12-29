@@ -247,7 +247,7 @@ namespace sw
 
     ScenePhysicsSubsystem::ScenePhysicsSubsystem( GameObjectManager& manager )
         : _manager{ manager }
-        , _pPhysicsSystem{ findSubsystemFrom<PhysicsSubsystem>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
+        , _pPhysicsSystem{ ISubsystemLocator::findSubsystemFrom<PhysicsSubsystem>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
         , _collider2Ds{}
         , _movedCollider2Ds{}
         , _sweptOverlap2Ds{}
@@ -721,7 +721,7 @@ namespace sw
             return;
         // 고정 스텝의 출처는 엔진 설정 하나다 — 물리는 그 스텝을 서브스텝 수로 나눈다(상한도 같은 배수).
         // 미리보기 씬 정책이 덮어쓰면 그 스텝이다(`setFixedStepOverride`).
-        const EngineConfig& engineConfig = engine::getSubsystem<EngineConfig>();
+        const EngineConfig& engineConfig = engine::EngineScopeUtil::getSubsystem<EngineConfig>();
         const uint32        subStepCount = pSettings->_subStepCount;
         const float32       fixedStep    = _fixedStepOverride > Duration::zero() ? _fixedStepOverride.toSecondsFloat32() : engineConfig._fixedDeltaTime;
         // 쌓인 시간은 그대로 두고 스텝과 프레임당 상한(스텝 수 × 스텝 길이)만 바꾼다.
@@ -900,7 +900,7 @@ namespace sw
     {
         using Pool = PhysicsPoseStorageSubsystem::Pool<TDimension>;
         using Page = PhysicsBodyPage<TDimension>;
-        Pool& pool = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<TDimension>();
+        Pool& pool = engine::EngineScopeUtil::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<TDimension>();
         buffer._bodies.clear();
         buffer._poseSlots.clear();
         for ( const PhysicsBodyHandle body : scene.getMovedBodies() )
@@ -948,7 +948,7 @@ namespace sw
         job._pBody     = buffer._bodies.data();
         job._pPoseSlot = buffer._poseSlots.data();
         job._stepCount = _stepSerial;
-        engine::parallelFor( count, ParallelSchedule::byCost(), job, span<PhysicsBodyState<TDimension>>( buffer._states ) );
+        EngineThreadAccess::parallelFor( count, ParallelSchedule::byCost(), job, span<PhysicsBodyState<TDimension>>( buffer._states ) );
     }
 
     void ScenePhysicsSubsystem::queuePoseWrite( PhysicsComponent& writer, const float3& position, const quaternion& rotation, const float3& scale )

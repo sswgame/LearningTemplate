@@ -36,7 +36,7 @@ SW_TEST_FILE_END()
 - 파일 자리는 FolderLayout 3 절이고 등록 목록은 없다. 유니티 묶음 감싸개(`SW_TEST_FILE_BEGIN`) 규칙은 [Testing](../../docs/agents/Testing.md) "단위 테스트" 이고, 헤더 형식의 줄 밖 정의도 감싸개 밖에 둔다.
 - 단언: `SW_EXPECT_TRUE` · `SW_EXPECT_FALSE` · `SW_EXPECT_EQUAL` · `SW_EXPECT_NEAR` · `SW_EXPECT_SNAPSHOT( 이름, 글 )`(케이스 옆 `Snapshots/<케이스>.<이름>.txt` 와 비교), `SW_REQUIRE_TRUE` · `SW_REQUIRE_EQUAL`(실패하면 케이스 끝).
 - 케이스가 일부러 내는 Warning · Error 는 로그 id 로 `SW_EXPECT_LOG( "영역.사건" )` 에 적는다. 쓰기는 `test::makeScratchPath( "이름" )` 폴더에만 한다.
-- 엔진 서비스(`engine::getSubsystem<T>()`)는 그대로 쓴다. 케이스는 헤드리스로 선 엔진 위에서 돈다.
+- 엔진 서비스(`engine::EngineScopeUtil::getSubsystem<T>()`)는 그대로 쓴다. 케이스는 헤드리스로 선 엔진 위에서 돈다.
 - 시각을 읽는 객체는 시계(`IClock`)를 받고 테스트는 `ManualClock` 을 민다. 다른 스레드 · OS 를 기다릴 때는 사건(문 · future · 완료 핸들)을, 사건이 없는 상태(카운터 · 연결 수)는 `test::waitUntil`(`Framework/TestWait.h`)을 쓴다. 잠을 남겨도 되는 곳은 실제 시계 자체를 시험하거나 실시간 멈춤이 입력일 때, 경합 창을 넓히기만 하는 잠뿐이다.
 
 선언은 셋이고, 모두 끝에 옵션을 붙일 수 있다.
