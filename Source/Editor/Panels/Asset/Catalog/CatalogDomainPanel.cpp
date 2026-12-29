@@ -8,7 +8,6 @@
 #include "Editor/Shell/Input/EditorInputGUI.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
-#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Foundation/Reflection/EnumInfo.h"
@@ -154,7 +153,7 @@ namespace sw::editor
 
     bool CatalogDomainPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        return AssetRefBase::isPathOfTarget( assetPath, getDomainModel().getType() );
+        return getDomainModel().canOpenPath( assetPath );
     }
 
     const CatalogFileSession& CatalogDomainPanel::getCatalogSession() const

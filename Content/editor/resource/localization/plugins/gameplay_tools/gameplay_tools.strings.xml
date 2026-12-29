@@ -324,7 +324,14 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdMoveCatalog.NoFileHint" source="Open a move catalog (*.moves.xml) with Open... to edit its frame data.">
+		<entry key="EdMoveCatalog.InheritedHitboxHint"
+		       source="These hitboxes are inherited. Edit them on the fighter that defines them.">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdMoveCatalog.NoFileHint"
+		       source="Open a move catalog (*.moves.xml) or a fighter catalog (*.fighters.xml) with Open... to edit its frame data.">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
 			</origins>

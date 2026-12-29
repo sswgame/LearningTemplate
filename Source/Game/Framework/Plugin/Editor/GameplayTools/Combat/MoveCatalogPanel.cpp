@@ -1,6 +1,6 @@
 /**
  * @file MoveCatalogPanel.cpp
- * @brief 기술 프레임 데이터 창입니다. 기술 카탈로그(`*.moves.xml`)의 기술을 골라 발생 · 지속 · 후딜 막대와 히트박스 · 캔슬 창 구간을 끌고, 히트박스 사각형을 평면 캔버스에서 고칩니다.
+ * @brief 기술 프레임 데이터 창입니다. 기술 카탈로그(`*.moves.xml`)나 격투 카탈로그(`*.fighters.xml`)의 기술을 골라 발생 · 지속 · 후딜 막대와 히트박스 · 캔슬 창 구간을 끌고, 히트박스 사각형을 평면 캔버스에서 고칩니다.
  * @details 언리얼은 몽타주의 Notify State 구간으로 판정 창을 끌고, 유니티 UFE 는 Move Editor 의 프레임 막대와 히트박스 상자를 고친다. 이 창이 그 자리다.
  *          문서 · 되돌리기 · 저장 · 검증은 틀(`CatalogDomainPanel`)이, 값과 편집 명령은 `MoveEditModel`(Model/, ImGui 없음)이 든다. 이 파일은 그리기와 끌기 결과를 명령으로 넘기는 일만 한다.
  *          막대 · 손잡이는 놓을 때 한 번 명령을 불러 끌기 한 번이 되돌리기 한 단계다.
@@ -233,7 +233,7 @@ namespace sw::editor
     const MoveFrameData* MoveCatalogPanel::findSelectedMove() const
     {
         const bool bSelected = 0 <= _selectedMove && static_cast<uint32>( _selectedMove ) < _model.getMoveCount();
-        return bSelected ? &_model.getCatalog().getAt( static_cast<size_t>( _selectedMove ) ) : nullptr;
+        return bSelected ? &_model.getMove( static_cast<uint32>( _selectedMove ) ) : nullptr;
     }
 
     optional<MoveFrameEdge> MoveCatalogPanel::findPhaseEdge( int32 section, EditorTimelineDragTarget target )
@@ -261,17 +261,17 @@ namespace sw::editor
         {
             for ( uint32 move = 0; move < moveCount; ++move )
             {
-                const MoveFrameData& data = _model.getCatalog().getAt( move );
+                const string&        label = _model.getMoveLabel( move );
                 const ScopedEditorID idScope( static_cast<int32>( move ) );
-                if ( EditorWidgets::drawSelectable( { data._id.c_str(), _selectedMove == static_cast<int32>( move ) } ) )
+                if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedMove == static_cast<int32>( move ) } ) )
                 {
                     _selectedMove   = static_cast<int32>( move );
                     _selectedHitbox = 0;
                 }
-                EditorAutomationTags::recordFormat( "moveCatalog.move.%#", data._id.c_str() ); // 시나리오가 기술을 고른다(editor/move_frame_edit)
+                EditorAutomationTags::recordFormat( "moveCatalog.move.%#", label.c_str() ); // 시나리오가 기술을 고른다(editor/move_frame_edit)
             }
         }
-        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( hasFile() == false || _model.isRuntimeLoaded() == false );
+        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( hasFile() == false || _model.canAddMove() == false );
         if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdMoveCatalog", "AddMove" ) } ) )
         {
             const optional<uint32> added = _model.addMove();
@@ -306,7 +306,7 @@ namespace sw::editor
     bool MoveCatalogPanel::drawMoveHeader( uint32 move )
     {
         const MoveFrameSummary summary = _model.computeSummary( move );
-        ImGui::TextUnformatted( _model.getCatalog().getAt( move )._id.c_str() );
+        ImGui::TextUnformatted( _model.getMoveLabel( move ).c_str() );
         ImGui::SameLine();
         ImGui::TextDisabled( "%s %d   %s %+d   %s %+d", SW_LOCKEY( "EdMoveCatalog", "TotalFrames" ), summary._totalFrames, SW_LOCKEY( "EdMoveCatalog", "OnHit" ), summary._hitAdvantage,
                              SW_LOCKEY( "EdMoveCatalog", "OnBlock" ), summary._blockAdvantage );
@@ -323,7 +323,7 @@ namespace sw::editor
 
     void MoveCatalogPanel::drawFrameTimeline( uint32 move )
     {
-        const MoveFrameData& data  = _model.getCatalog().getAt( move );
+        const MoveFrameData& data  = _model.getMove( move );
         const float64        total = static_cast<float64>( data.getTotalFrames() );
         EditorTimeline       timeline;
         timeline._pID              = "##moveFrames";
@@ -353,7 +353,7 @@ namespace sw::editor
                 reportEdit( _model.moveFrameEdge( move, *edge, drag._frames ) );
             return;
         }
-        const MoveFrameData& data        = _model.getCatalog().getAt( move );
+        const MoveFrameData& data        = _model.getMove( move );
         const int32          hitboxCount = static_cast<int32>( data._listHitbox.size() );
         const bool           bHitbox     = drag._row <= hitboxCount;
         const uint32         index       = static_cast<uint32>( bHitbox ? drag._row - 1 : drag._row - 1 - hitboxCount );
@@ -378,7 +378,7 @@ namespace sw::editor
 
     void MoveCatalogPanel::drawFrameValues( uint32 move )
     {
-        const MoveFrameData&   data     = _model.getCatalog().getAt( move );
+        const MoveFrameData&   data     = _model.getMove( move );
         const EditorIntegerRow arrRow[] = {
             {  XMLFields::getFieldAttributeName( &MoveFrameData::_startup ),   data._startup},
             {   XMLFields::getFieldAttributeName( &MoveFrameData::_active ),    data._active},
@@ -405,7 +405,7 @@ namespace sw::editor
     void MoveCatalogPanel::drawHitboxCanvas( uint32 move )
     {
         ImGui::SeparatorText( SW_LOCKEY( "EdMoveCatalog", "Hitbox" ) );
-        const MoveFrameData& data        = _model.getCatalog().getAt( move );
+        const MoveFrameData& data        = _model.getMove( move );
         const uint32         hitboxCount = static_cast<uint32>( data._listHitbox.size() );
         if ( hitboxCount == 0 )
         {
@@ -415,6 +415,9 @@ namespace sw::editor
             EditorAutomationTags::record( "moveCatalog.addHitbox" );
             return;
         }
+        const bool bOwnHitboxes = _model.hasOwnHitboxes( move );
+        if ( bOwnHitboxes == false )
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdMoveCatalog", "InheritedHitboxHint" ) );
         _selectedHitbox       = MathUtil::clamp( _selectedHitbox, 0, static_cast<int32>( hitboxCount ) - 1 );
         const uint32 selected = static_cast<uint32>( _selectedHitbox );
 
@@ -458,6 +461,8 @@ namespace sw::editor
                                   ImGui::GetColorU32( ImGuiCol_CheckMark ) );
         }
 
+        if ( bOwnHitboxes == false )
+            return;
         if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdMoveCatalog", "AddHitbox" ) } ) )
         {
             reportEdit( _model.addHitbox( move ) );
