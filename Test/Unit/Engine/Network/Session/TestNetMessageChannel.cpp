@@ -7,7 +7,7 @@
 #include "Engine/Network/Session/NetSessionSubsystem.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
-#include "Foundation/Network/Transport/INetTransport.h"
+#include "Foundation/Network/Transport/Datagram/INetTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"

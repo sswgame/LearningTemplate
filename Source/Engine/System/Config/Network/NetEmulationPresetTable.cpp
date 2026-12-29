@@ -8,7 +8,7 @@
 
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 
-#include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"
 
 namespace sw
 {

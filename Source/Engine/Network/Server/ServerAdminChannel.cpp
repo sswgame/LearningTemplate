@@ -11,7 +11,7 @@
 #include "Engine/System/Config/Network/ServerConfig.h"
 
 #include "Foundation/Network/NetAddress.h"
-#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
 #include "Foundation/Process/ShutdownSignal.h"
 
 namespace sw

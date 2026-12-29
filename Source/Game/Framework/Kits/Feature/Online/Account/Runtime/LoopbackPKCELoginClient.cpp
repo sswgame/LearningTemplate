@@ -12,7 +12,7 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
-#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
 
 namespace sw
 {

@@ -20,7 +20,7 @@
 
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
-#include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor

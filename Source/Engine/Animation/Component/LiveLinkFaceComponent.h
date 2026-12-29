@@ -16,7 +16,7 @@
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Network/NetAddress.h"
-#include "Foundation/Network/Transport/UDPNetTransport.h"
+#include "Foundation/Network/Transport/Datagram/UDPNetTransport.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

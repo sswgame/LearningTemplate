@@ -10,7 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
-#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
 
 namespace sw
 {

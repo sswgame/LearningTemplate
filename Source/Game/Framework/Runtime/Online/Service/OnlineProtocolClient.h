@@ -24,7 +24,7 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 
 #include "Foundation/Network/Message/INetMessageHandler.h"
-#include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Network/Request/NetRequestClient.h"
 
 #include <tuple>
 

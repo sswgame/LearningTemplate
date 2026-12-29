@@ -12,8 +12,8 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Foundation/Network/Transport/StreamConnectionState.h"
-#include "Unit/Foundation/Network/Transport/StreamSendQueueTestAccess.h"
+#include "Foundation/Network/Transport/Stream/StreamConnectionState.h"
+#include "Unit/Foundation/Network/Transport/Stream/StreamSendQueueTestAccess.h"
 
 namespace sw
 {

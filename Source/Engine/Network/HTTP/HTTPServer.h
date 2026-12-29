@@ -22,8 +22,8 @@
 
 #include "Engine/Network/HTTP/HTTPMessageParser.h"
 
-#include "Foundation/Network/Transport/IStreamTransport.h"
-#include "Foundation/Network/Transport/StreamPeer.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/StreamPeer.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw

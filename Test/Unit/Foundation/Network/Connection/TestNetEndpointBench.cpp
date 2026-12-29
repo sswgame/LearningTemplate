@@ -22,7 +22,7 @@
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
-#include "Foundation/Network/Transport/INetTransport.h"
+#include "Foundation/Network/Transport/Datagram/INetTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 

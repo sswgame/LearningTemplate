@@ -37,9 +37,9 @@
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
-#include "Foundation/Network/Transport/IStreamTransport.h"
-#include "Foundation/Network/Transport/ProxyProtocolAcceptTransport.h"
-#include "Foundation/Network/Transport/WebSocketAcceptTransport.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/ProxyProtocolAcceptTransport.h"
+#include "Foundation/Network/Transport/Stream/WebSocketAcceptTransport.h"
 
 namespace sw
 {

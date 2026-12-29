@@ -18,7 +18,7 @@
 #include "Engine/Network/Server/OpsHTTPEndpoint.h"
 #include "Engine/Network/Server/ServiceHealthRegistry.h"
 
-#include "Foundation/Network/Transport/UDPNetTransport.h"
+#include "Foundation/Network/Transport/Datagram/UDPNetTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"

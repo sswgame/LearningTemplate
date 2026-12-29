@@ -32,7 +32,7 @@
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/RESPConnection.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 
-#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
 
 namespace sw
 {

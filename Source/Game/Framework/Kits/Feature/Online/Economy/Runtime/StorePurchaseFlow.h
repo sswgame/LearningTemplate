@@ -19,7 +19,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 
-#include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Network/Request/NetRequestClient.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 

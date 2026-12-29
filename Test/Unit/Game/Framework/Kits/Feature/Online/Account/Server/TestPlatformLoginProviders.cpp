@@ -20,7 +20,7 @@
 #include "Engine/Network/HTTP/HTTPClient.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
-#include "Foundation/Network/Transport/StreamTransportDesc.h"
+#include "Foundation/Network/Transport/Stream/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/HTTP/HTTPServerRequestTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"

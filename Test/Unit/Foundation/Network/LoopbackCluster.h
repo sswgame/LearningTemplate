@@ -13,8 +13,8 @@
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Connection/NetEndpointThread.h"
-#include "Foundation/Network/Transport/INetTransport.h"
-#include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Foundation/Network/Transport/Datagram/INetTransport.h"
+#include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"
 #include "Unit/Foundation/Network/NetInboundReader.h"
 
 namespace sw::test

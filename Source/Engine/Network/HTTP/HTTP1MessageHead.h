@@ -17,7 +17,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Foundation/Network/StreamParseResult.h"
+#include "Foundation/Network/Transport/Stream/StreamParseResult.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw

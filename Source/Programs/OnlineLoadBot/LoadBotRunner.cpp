@@ -10,7 +10,7 @@
 
 #include "Programs/OnlineLoadBot/LoadBot.h"
 
-#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
 
 #include <algorithm>
 

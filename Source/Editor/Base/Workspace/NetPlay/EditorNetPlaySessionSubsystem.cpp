@@ -39,8 +39,8 @@
 #include "Engine/System/Subsystem/EngineDevArguments.h"
 #include "Engine/World/Scene/SceneLaunchVariables.h"
 
-#include "Foundation/Network/Transport/IStreamTransport.h"
-#include "Foundation/Network/Transport/UDPNetTransport.h"
+#include "Foundation/Network/Transport/Datagram/UDPNetTransport.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 

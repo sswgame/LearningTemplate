@@ -31,9 +31,9 @@
 #include "Core/Time/ExponentialBackoff.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Foundation/Network/Message/NetRequestClient.h"
-#include "Foundation/Network/Message/StreamMessageEndpoint.h"
 #include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/Request/NetRequestClient.h"
+#include "Foundation/Network/Request/StreamMessageEndpoint.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 

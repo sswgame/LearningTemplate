@@ -16,7 +16,7 @@
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeProtocol.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
 
-#include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Network/Request/NetRequestClient.h"
 
 namespace sw
 {

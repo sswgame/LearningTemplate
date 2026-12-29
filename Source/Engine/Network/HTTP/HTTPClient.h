@@ -40,8 +40,8 @@
 #include "Engine/Network/HTTP/HostNameResolver.h"
 
 #include "Foundation/Network/NetAddress.h"
-#include "Foundation/Network/Transport/IStreamTransport.h"
-#include "Foundation/Network/Transport/StreamPeer.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/StreamPeer.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

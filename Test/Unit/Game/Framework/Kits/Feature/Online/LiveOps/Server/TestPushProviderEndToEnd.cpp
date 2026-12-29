@@ -29,9 +29,9 @@
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
-#include "Foundation/Network/Transport/IStreamTransport.h"
-#include "Foundation/Network/Transport/StreamPeer.h"
-#include "Foundation/Network/Transport/StreamTransportDesc.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/StreamPeer.h"
+#include "Foundation/Network/Transport/Stream/StreamTransportDesc.h"
 #include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/HTTP/HTTPServerRequestTestAccess.h"

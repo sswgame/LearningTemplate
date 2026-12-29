@@ -13,9 +13,9 @@
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
-#include "Foundation/Network/Message/NetRequestClient.h"
-#include "Foundation/Network/Message/StreamMessageEndpoint.h"
-#include "Foundation/Network/Transport/StreamTransportDesc.h"
+#include "Foundation/Network/Request/NetRequestClient.h"
+#include "Foundation/Network/Request/StreamMessageEndpoint.h"
+#include "Foundation/Network/Transport/Stream/StreamTransportDesc.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Log/LogContextTestAccess.h"

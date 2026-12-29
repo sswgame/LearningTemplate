@@ -20,7 +20,7 @@
 #include "Engine/Network/HTTP/HTTPServer.h"
 
 #include "Foundation/Network/NetAddress.h"
-#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

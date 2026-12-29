@@ -16,9 +16,9 @@
 #include "Game/Framework/Runtime/Online/Security/NetSecurity.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
-#include "Foundation/Network/Transport/DelayedStreamTransport.h"
-#include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
+#include "Foundation/Network/Transport/Stream/DelayedStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
 
 namespace sw
 {

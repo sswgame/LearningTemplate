@@ -15,7 +15,7 @@
 #include "Engine/Animation/Facial/LiveLinkFaceLayout.h"
 #include "Engine/Data/Content/AssetID.h"
 
-#include "Foundation/Network/Transport/UDPNetTransport.h"
+#include "Foundation/Network/Transport/Datagram/UDPNetTransport.h"
 
 namespace sw
 {

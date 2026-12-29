@@ -8,7 +8,7 @@
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
-#include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
+#include "Unit/Foundation/Network/Transport/Stream/StreamTransportPair.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRESPCacheStore )

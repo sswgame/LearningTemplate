@@ -21,9 +21,9 @@
 #include "Programs/OnlineLoadBot/LoadBotMetrics.h"
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 
-#include "Foundation/Network/Message/NetRequestClient.h"
-#include "Foundation/Network/Message/StreamMessageEndpoint.h"
 #include "Foundation/Network/NetAddress.h"
+#include "Foundation/Network/Request/NetRequestClient.h"
+#include "Foundation/Network/Request/StreamMessageEndpoint.h"
 
 namespace sw
 {

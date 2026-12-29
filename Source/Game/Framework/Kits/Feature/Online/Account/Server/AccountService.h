@@ -30,7 +30,7 @@
 #include "Game/Framework/Runtime/Online/Service/PendingRequestTable.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
-#include "Foundation/Network/Transport/StreamTransportDesc.h"
+#include "Foundation/Network/Transport/Stream/StreamTransportDesc.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

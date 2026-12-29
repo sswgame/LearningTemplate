@@ -16,7 +16,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Foundation/Network/Message/NetRequestClient.h"
+#include "Foundation/Network/Request/NetRequestClient.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 #include <type_traits>

@@ -14,7 +14,7 @@
 #include "Engine/Diagnostics/Observability/DebugChannel.h"
 
 #include "Foundation/Network/NetAddress.h"
-#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
 #include "Foundation/Process/ShutdownSignal.h"
 
 // 개발 구성에만 있다 — 배포는 짓지 않고 `ServerApp` 이 `build::kShipping` 이 아닐 때만 만든다.

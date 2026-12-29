@@ -22,8 +22,8 @@
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/RESPParser.h"
 
 #include "Foundation/Network/NetConnectionState.h"
-#include "Foundation/Network/Transport/StreamPeer.h"
-#include "Foundation/Network/Transport/StreamTransportDesc.h"
+#include "Foundation/Network/Transport/Stream/StreamPeer.h"
+#include "Foundation/Network/Transport/Stream/StreamTransportDesc.h"
 
 namespace sw
 {

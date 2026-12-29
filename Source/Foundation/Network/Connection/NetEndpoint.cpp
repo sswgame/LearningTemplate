@@ -23,7 +23,7 @@
 
 #include "Foundation/Network/Connection/NetConnection.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
-#include "Foundation/Network/Transport/INetTransport.h"
+#include "Foundation/Network/Transport/Datagram/INetTransport.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw

@@ -34,10 +34,10 @@
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
-#include "Foundation/Network/Message/StreamFrameDecoder.h"
 #include "Foundation/Network/NetConnectionState.h"
-#include "Foundation/Network/Transport/StreamTransportDesc.h"
-#include "Foundation/Network/Transport/UDPNetTransport.h"
+#include "Foundation/Network/Transport/Datagram/UDPNetTransport.h"
+#include "Foundation/Network/Transport/Stream/StreamFrameDecoder.h"
+#include "Foundation/Network/Transport/Stream/StreamTransportDesc.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 

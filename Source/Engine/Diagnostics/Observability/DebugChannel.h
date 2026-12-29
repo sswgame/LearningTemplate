@@ -26,7 +26,7 @@
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 
 #include "Foundation/Network/NetAddress.h"
-#include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Network/Transport/Stream/IStreamTransport.h"
 
 namespace sw
 {
