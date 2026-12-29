@@ -236,13 +236,10 @@
 
 ## 7. Linux
 
-- `linux-verify` 를 돌려 빌드가 되고 크래시가 없는지 본다(include 대소문자 · 오디오 3 TU 의 컴파일). 판정 실패와 골든은 맞추지 않는다(사용자 결정 2026-12-30).
-- `kaykit_combat` 의 `.vk.linux` 골든 2 장을 다시 뜬다(쓰러지는 때가 바뀌었다, `1e00608296f`).
-- `.linux` 골든을 다시 뜨고 editor.flowterrain GL 크래시를 본다.
-- 잠금 계약을 붙인 `EpollStreamTransport.cpp` 가 컴파일되는지 본다(`w-contracts`).
-- `RHI/GL/Linux/GLXPlatformContext.cpp` 가 컴파일되는지 본다: 매크로 상수를 `constexpr` 로, 함수 형식을 `using` 으로 바꾸고 실패한 컨텍스트의 해제 조건을 한 겹으로 줄였다(Windows 에서는 검사할 수 없다).
-- UI · 입력 정리(`w-simplwidget`)가 고친 Linux 전용 파일 넷이 컴파일되는지 본다: `InputSubsystemX11.cpp` · `LinuxGamepadBackend.cpp`(진동 지우기를 `stopVibration` 하나로) · `X11PlatformClipboard.cpp` · `ATSPIAccessibilityBridge.cpp`(`-DSW_ENABLE_ATSPI=ON`). `PlatformInputSubsystem.cpp` 와 `MicrophoneDevice.cpp` 의 Linux 구간도 함께 보고, 두 파일의 웹 · Android 구간은 8 절의 웹 · Android 빌드에서 본다. 넷에 남긴 `EngineSubsystems.h` include 가 아직 쓰이는지도 본다.
-- 이름 계약을 맞추며 고친 Linux · 웹 전용 파일 다섯이 컴파일되는지 본다(`reports/w-contracts.md` 남긴 것 2, Windows 에서는 검사할 수 없다): `PosixPlatformFileSystem` · `ImGuiX11PlatformBackend` · `WaylandTextPainter` · `ATSPIAccessibilityBridge` · `WebSocketStreamTransport`(이것만 웹 빌드).
+통과 기준은 빌드와 크래시 없음이다. 판정 실패와 골든은 맞추지 않는다(사용자 결정 2026-12-30).
+
+- `linux-verify` 의 체인 셋(editor · hub · hub.shooter3d)을 끝까지 돌려 크래시가 없는지 보고, `editor.flowterrain` 의 GL 크래시를 재현해 본다. 고친 판의 단위 테스트(Release · 서버 Debug)도 전체를 한 번 더 돌린다.
+- 기본 구성이 짓지 않는 Linux 코드를 컴파일해 본다: Wayland 넷 · `ATSPIAccessibilityBridge`(`-DSW_ENABLE_ATSPI=ON`) · XTest, 퍼저 둘(`FuzzJSONDocument.cpp` · `FuzzEngineScope.cpp`).
 
 ## 8. 플랫폼 · 실기기
 

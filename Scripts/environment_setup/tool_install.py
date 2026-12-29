@@ -536,6 +536,15 @@ def resolve_vcpkg_commit(project_root: Path | None = None) -> str:
     return require_commit_sha(read_json(manifest_path).get("builtin-baseline"), "Vcpkg")
 
 
+def is_vcpkg_root_current(vcpkg_root: str) -> bool:
+    """캐시된 vcpkg 루트를 그대로 써도 되는지 봅니다. 프로젝트가 고정한 Tools/vcpkg 는 HEAD 가 기준선이어야 한다 — 기준선만 올라가면 옛 트리의 configure 가 "failed to git show versions/baseline.json" 으로 진다."""
+    if not is_vcpkg_root(vcpkg_root):
+        return False
+    if Path(vcpkg_root) != resolve_tools_subdir(KEY_VCPKG_TOOLS_SUBDIR, load_search_paths()):
+        return True   # 바깥 vcpkg 는 사용자의 것이라 옮기지 않는다
+    return run_git(["-C", vcpkg_root, "rev-parse", "HEAD"]).stdout.strip() == resolve_vcpkg_commit()
+
+
 def _remove_incomplete_vcpkg_tree(tools_dir: Path) -> None:
     """다운로드나 부트스트랩 도중 중단되어 불완전하게 남은 Tools/vcpkg 디렉터리를 삭제하여 정리합니다."""
     if not tools_dir.exists():

@@ -1,5 +1,5 @@
 {
-    "_comment": "자동화 · 검증의 시한(정본 한 곳). `_scenario` · `_devTools` 는 configure 가 C++ 상수 헤더(sw/config/TimeLimits.gen.h, Scripts/generators/config_headers.py)로 옮기고 C++ 이 그 값을 쓴다(`AutomationTimeLimits` 의 static_assert 가 대소 관계를 지킨다). `_scripts` 는 파이썬이 읽는다(Scripts/common/key_tables.py). 칸이 없으면 멈춘다(기본값 없음). 실행마다 바꾸는 대기 정책(`_stallFrames` · `_stallWall`)은 다시 짓지 않고 바꾸게 Config/Dev/DevConfig.json:_scenarioRun 에 둔다. `_preflightLoadSeconds` 는 load 단계(성능 최적화 때 골라 돈다, Scripts/verify/preflight_stages.py LoadStage)가 부하 항목 전부(81 개의 합 975 초)를 재고 예산을 넘은 항목을 두 번 더 돌리는 시한이다. `_preflightPeriodicSeconds` 는 push 뒤 떼어 띄우는 주기 검증(Scripts/verify/preflight_stages.py PeriodicStage)의 시한이다. 그 단계는 changed 한 번(시나리오 전부)이라 `_preflightChangedSeconds` 와 같다(실측 전의 값). `_preflightPeriodicStopSeconds` 는 다음 묶음 검증 · merge-branch 가 도는 주기 검증이 물러나기를 기다리는 시한이다. 표지를 1 초마다 보고 자식 트리를 끝내는 일이라 몇 초면 되고, 넘기면 시작하지 않는다(App 종료를 기다리는 `_shippingExitSeconds` 와 같은 값). 언리얼 Gauntlet 이 시한을 테스트 설정에 두는 자리다.",
+    "_comment": "자동화 · 검증의 시한(정본 한 곳). `_scenario` · `_devTools` 는 configure 가 C++ 상수 헤더(sw/config/TimeLimits.gen.h, Scripts/generators/config_headers.py)로 옮기고 C++ 이 그 값을 쓴다(`AutomationTimeLimits` 의 static_assert 가 대소 관계를 지킨다). `_scripts` 는 파이썬이 읽는다(Scripts/common/key_tables.py). 칸이 없으면 멈춘다(기본값 없음). 실행마다 바꾸는 대기 정책(`_stallFrames` · `_stallWall`)은 다시 짓지 않고 바꾸게 Config/Dev/DevConfig.json:_scenarioRun 에 둔다. `_preflightLoadSeconds` 는 load 단계(성능 최적화 때 골라 돈다, Scripts/verify/preflight_stages.py LoadStage)가 부하 항목 전부(81 개의 합 975 초)를 재고 예산을 넘은 항목을 두 번 더 돌리는 시한이다. `_preflightPeriodicSeconds` 는 push 뒤 떼어 띄우는 주기 검증(Scripts/verify/preflight_stages.py PeriodicStage)의 시한이다. 그 단계는 changed 한 번(시나리오 전부)이라 `_preflightChangedSeconds` 와 같다(실측 전의 값). `_preflightPeriodicStopSeconds` 는 다음 묶음 검증 · merge-branch 가 도는 주기 검증이 물러나기를 기다리는 시한이다. 표지를 1 초마다 보고 자식 트리를 끝내는 일이라 몇 초면 되고, 넘기면 시작하지 않는다(App 종료를 기다리는 `_shippingExitSeconds` 와 같은 값). `_linuxServerUnitSeconds` 는 Linux 서버 Debug 단위 전부의 시한이다(2026-12-30 실측 11,263 건 1,866 초). 자식 프로세스를 띄우는 테스트마다 -O0 엔진이 소스 콘텐츠를 다시 훑어 20 초 남짓 든다. 언리얼 Gauntlet 이 시한을 테스트 설정에 두는 자리다.",
     "_scenario": {
         "_defaultWallTimeoutSeconds": 150,
         "_hangGraceSeconds": 5,
@@ -46,7 +46,7 @@
         "_linuxChainSeconds": 3000,
         "_linuxStageSetSeconds": 1200,
         "_linuxServerStartSeconds": 120,
-        "_linuxServerUnitSeconds": 1800,
+        "_linuxServerUnitSeconds": 3600,
         "_ctestListSeconds": 300,
         "_preflightBuildSeconds": 18000,
         "_preflightTidySeconds": 36000,

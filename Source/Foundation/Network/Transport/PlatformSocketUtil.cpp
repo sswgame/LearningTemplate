@@ -34,9 +34,9 @@ namespace sw
     {
         struct PlatformSocketUtilInternal
         {
+#if defined( SW_PLATFORM_WINDOWS )
             static constexpr int32 kUDPConnectionResetCode = 12; ///< SIO_UDP_CONNRESET 의 번호(mstcpip.h 를 끌지 않는다)
 
-#if defined( SW_PLATFORM_WINDOWS )
             using NativeSocket                           = SOCKET;
             using SocketLength                           = int32;
             static constexpr NativeSocket kNativeInvalid = INVALID_SOCKET;

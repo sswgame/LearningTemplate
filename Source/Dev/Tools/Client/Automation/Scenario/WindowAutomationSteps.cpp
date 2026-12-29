@@ -135,9 +135,6 @@ namespace sw
     {
         struct WindowAutomationStepsInternal
         {
-            static constexpr int32 kBitmapBitsPerPixel = 32;
-            static constexpr uint8 kOpaqueAlpha        = 255;
-
             static expected<void> validateCapture( const AutomationStep& step )
             {
                 const expected<AutomationFileStepParams> read = step.readProperties<AutomationFileStepParams>();
@@ -211,6 +208,9 @@ namespace sw
             }
 
 #if defined( SW_PLATFORM_WINDOWS )
+            static constexpr int32 kBitmapBitsPerPixel = 32;
+            static constexpr uint8 kOpaqueAlpha        = 255;
+
             static HWND findWindowHandle()
             {
                 GenericWindow* pWindow = MainWindowSubsystem::findMainWindow();

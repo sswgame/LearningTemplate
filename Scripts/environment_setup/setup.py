@@ -23,8 +23,8 @@ from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext, run_command
 from common.tool_download import ensure_clang_format, install_python_packages, load_toolchain_config
 from generators.generator_output import generate_toolchain_cmake, write_generated_file
-from environment_setup.tool_install import PlatformSdk, find_lib_clang_dll_path, is_minimal_llvm_root
-from environment_setup.toolchain_detect import (find_manifest_tool_path, find_windows_sdk_path, get_or_find_cached, is_current_ninja, is_vcpkg_root, setup_ninja,
+from environment_setup.tool_install import PlatformSdk, find_lib_clang_dll_path, is_minimal_llvm_root, is_vcpkg_root_current
+from environment_setup.toolchain_detect import (find_manifest_tool_path, find_windows_sdk_path, get_or_find_cached, is_current_ninja, setup_ninja,
                                                 setup_render_doc)
 
 
@@ -217,7 +217,7 @@ class EnvironmentSetupManager:
     def _resolve_tools(self) -> tuple[str, str]:
         cached_vcpkg = self.existing_config.get(KEY_VCPKG_ROOT, "")
         # --install 은 캐시를 건너뛴다. 다른 OS 에서 부트스트랩한 트리에 이 OS 의 실행 파일을 만드는 일은 setup_vcpkg 가 한다.
-        if not self.install and cached_vcpkg and is_vcpkg_root(cached_vcpkg):
+        if not self.install and cached_vcpkg and is_vcpkg_root_current(cached_vcpkg):
             vcpkg_path = normalize_path(str(cached_vcpkg))
         else:
             from environment_setup.tool_install import setup_vcpkg

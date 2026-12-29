@@ -190,8 +190,8 @@ namespace sw
         QuestProgress* findProgressMutable( const hashed_string& questID );
         /** @brief 이미 찾은 진행 @p progress 의 지금 단계입니다. 진행 목록을 id 로 다시 찾지 않는다(`update` · `applyNotify` 가 진행마다 부른다). */
         const QuestStep* findStageOf( const QuestProgress& progress ) const;
-        /** @brief 퀘스트 @p questID 를 단계 @p stageID 로 넘깁니다. 진행은 id 로 찾는다(보상 동작이 다른 퀘스트를 시작하면 진행 목록이 커져 진행 참조가 무효가 된다). */
-        void enterStage( const hashed_string& questID, const QuestDef& quest, const hashed_string& stageID, int32 depth );
+        /** @brief 퀘스트 @p quest 를 단계 @p stageID 로 넘깁니다. 진행은 정의의 id 로 찾는다(보상 동작이 다른 퀘스트를 시작하면 진행 목록이 커져 진행과 그 안의 id 참조가 무효가 된다). */
+        void enterStage( const QuestDef& quest, const hashed_string& stageID, int32 depth );
         /** @brief 진행 중인 @p questID 를 규칙대로 실패시키고 `<Failure>` 동작을 부릅니다(`fail` · 시간 초과 · 실패 단계 · 끊긴 데이터의 한 길). 동작이 진행 목록을 키울 수 있어 id 로 받는다. */
         void markFailed( const hashed_string& questID );
         /** @brief 단계 보상 · 실패의 동작을 부릅니다. */
