@@ -19,6 +19,8 @@
 #include "Editor/Panels/Diagnostics/OutputLog/Model/OutputLogRows.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class AutomationLogPolicy;
@@ -27,9 +29,11 @@ namespace sw
 namespace sw::editor
 {
     /** @brief Logger 출력을 그대로 보여 주는 콘솔 창입니다. */
+    REFLECT( DevReflect )
     class OutputLogPanel : public EditorPanel
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "console";
 
@@ -67,8 +71,6 @@ namespace sw::editor
         void drawContent() override;
 
     private:
-        friend struct OutputLogPanelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 지우기, 필터, 레벨 토글 툴바를 그립니다. */
         void drawConsoleToolbar( bool& bNewLogs );
         /** @brief 필터를 통과한 로그 목록을 그립니다. */
@@ -103,41 +105,46 @@ namespace sw::editor
         void updatePlayReactions();
 
     private:
-        deque<OutputLogEntry> _listEntry           SW_GUARDED_BY( _entriesMutex );
-        ThreadRole                                 _uiThread;                  ///< UI 스레드 역할 — 그리기용 사본 · 행 · 선택은 패널을 그리는 스레드만 만진다(잠금이 아니라 분석용 능력)
-        deque<OutputLogEntry> _listDrawSnapshot    SW_GUARDED_BY( _uiThread ); ///< 꽉 찬 뒤에도 새 줄마다 앞줄을 O(1) 로 뺀다(vector 앞 지우기는 전체를 민다)
-        vector<string> _listTagCache               SW_GUARDED_BY( _uiThread ); ///< 태그 팝업이 보이는 태그 목록. `_snapshotGeneration` 이 바뀐 뒤 팝업을 열 때만 다시 짓는다
+        deque<OutputLogEntry> _listEntry SW_GUARDED_BY( _entriesMutex );
+        PROPERTY( NoSave )
+        ThreadRole _uiThread; ///< UI 스레드 역할 — 그리기용 사본 · 행 · 선택은 패널을 그리는 스레드만 만진다(잠금이 아니라 분석용 능력)
+        PROPERTY( NoSave )
+        deque<OutputLogEntry> _listDrawSnapshot SW_GUARDED_BY( _uiThread ); ///< 꽉 찬 뒤에도 새 줄마다 앞줄을 O(1) 로 뺀다(vector 앞 지우기는 전체를 민다)
+        vector<string> _listTagCache            SW_GUARDED_BY( _uiThread ); ///< 태그 팝업이 보이는 태그 목록. `_snapshotGeneration` 이 바뀐 뒤 팝업을 열 때만 다시 짓는다
+        PROPERTY( NoSave )
         vector<const OutputLogEntry*> _listVisible SW_GUARDED_BY( _uiThread );
         vector<OutputLogRow> _listRow              SW_GUARDED_BY( _uiThread );
         ListSelection _selection                   SW_GUARDED_BY( _uiThread ); ///< 고른 행(Shift · 끌기는 구간, Ctrl 은 낱개)
         string                                     _cachedFilter;
-        EditorLogTagFilter                         _tagFilter;
-        uint32                                     _cachedTagRevision;
-        mutex                                      _entriesMutex;
-        shared_ptr<const AutomationLogPolicy>      _pScenarioLogPolicy;            ///< 시나리오 세션의 로그 선언(`AutomationSessionSubsystem::getLogPolicy`) — 구독 전에 한 번 정하고 바꾸지 않는다. 세션이 없으면 nullptr
-        Subscription                               _logListenerSubscription;       ///< 전역 로그 리스너. 소멸자 · `shutdown` 이 항목보다 먼저 푼다(콜백이 항목을 만진다)
-        uint64 _errorSerial                        SW_GUARDED_BY( _entriesMutex ); ///< 받은 오류 행의 누계
-        uint64 _entrySerial                        SW_GUARDED_BY( _entriesMutex ); ///< 받은 행의 누계
-        uint64                                     _snapshotSerial;                ///< 그리기용 복사본이 따라잡은 누계. UI 스레드만 쓴다
-        uint64                                     _seenErrorSerial;               ///< Error Pause 가 마지막으로 확인한 누계
-        uint64                                     _snapshotGeneration;            ///< 그리기용 복사본이 바뀔 때(새 줄 · 지우기)마다 오른다. UI 스레드만 쓴다
-        uint64                                     _tagCacheGeneration;            ///< `_listTagCache` 를 지은 때의 `_snapshotGeneration`
-        uint64                                     _levelCountGeneration;          ///< `_levelCounts` 를 센 때의 `_snapshotGeneration`. 복사본이 바뀐 프레임에만 다시 센다
-        LevelCounts                                _levelCounts;                   ///< 툴바 칩의 레벨별 줄 수
-        uint64                                     _visibleGeneration;             ///< `_listVisible` · `_listRow` 를 지은 때의 `_snapshotGeneration`. 둘은 복사본 원소를 가리키므로 세대가 다르면 읽지 않는다
-        fixed_string<constant::buffer::kMax128>    _filterBuffer;
-        DevConsole                                 _devConsole;
-        fixed_string<constant::buffer::kMax512>    _commandBuffer;
-        EnumArray<LogLevel, bool>                  _arrLevelEnabled;               ///< 레벨마다 보이는지
-        EnumArray<LogLevel, bool>                  _arrCachedLevelEnabled;         ///< 목록을 지은 때의 `_arrLevelEnabled`
-        bool _bHasNewLogs                          SW_GUARDED_BY( _entriesMutex ); ///< NOLINT(sw-bool-flag): 로그 스레드가 잠금 아래 쓴다 — 잠금 없이 UI 스레드가 쓰는 아래 깃발 비트와 같은 바이트에 두면 갱신이 사라진다
-        uint8                                      _bAutoScroll     : 1;
-        uint8                                      _bCollapse       : 1; ///< 같은 행을 한 행으로 접는다(유니티의 Collapse)
-        uint8                                      _bClearOnPlay    : 1; ///< Play 를 시작하면 지운다
-        uint8                                      _bErrorPause     : 1; ///< Play 중 오류 행이 들어오면 멈춘다
-        uint8                                      _bScrollToEnd    : 1; ///< 다음 그리기에서 맨 아래로 내린다. 명령을 입력한 뒤에 켠다
-        uint8                                      _bWasStopped     : 1; ///< 지난 그리기에 Play 가 정지 상태였다
-        uint8                                      _bRowsChanged    : 1; ///< 행을 다시 만들었다. 선택 범위를 자른다
-        uint8                                      _bSelectDragging : 1; ///< 왼쪽으로 누른 채 행 위를 끌고 있다. 지나는 행까지 선택 구간을 넓힌다
+        PROPERTY( NoSave )
+        EditorLogTagFilter                      _tagFilter;
+        uint32                                  _cachedTagRevision;
+        mutex                                   _entriesMutex;
+        shared_ptr<const AutomationLogPolicy>   _pScenarioLogPolicy;            ///< 시나리오 세션의 로그 선언(`AutomationSessionSubsystem::getLogPolicy`) — 구독 전에 한 번 정하고 바꾸지 않는다. 세션이 없으면 nullptr
+        Subscription                            _logListenerSubscription;       ///< 전역 로그 리스너. 소멸자 · `shutdown` 이 항목보다 먼저 푼다(콜백이 항목을 만진다)
+        uint64 _errorSerial                     SW_GUARDED_BY( _entriesMutex ); ///< 받은 오류 행의 누계
+        uint64 _entrySerial                     SW_GUARDED_BY( _entriesMutex ); ///< 받은 행의 누계
+        uint64                                  _snapshotSerial;                ///< 그리기용 복사본이 따라잡은 누계. UI 스레드만 쓴다
+        uint64                                  _seenErrorSerial;               ///< Error Pause 가 마지막으로 확인한 누계
+        uint64                                  _snapshotGeneration;            ///< 그리기용 복사본이 바뀔 때(새 줄 · 지우기)마다 오른다. UI 스레드만 쓴다
+        uint64                                  _tagCacheGeneration;            ///< `_listTagCache` 를 지은 때의 `_snapshotGeneration`
+        uint64                                  _levelCountGeneration;          ///< `_levelCounts` 를 센 때의 `_snapshotGeneration`. 복사본이 바뀐 프레임에만 다시 센다
+        LevelCounts                             _levelCounts;                   ///< 툴바 칩의 레벨별 줄 수
+        uint64                                  _visibleGeneration;             ///< `_listVisible` · `_listRow` 를 지은 때의 `_snapshotGeneration`. 둘은 복사본 원소를 가리키므로 세대가 다르면 읽지 않는다
+        fixed_string<constant::buffer::kMax128> _filterBuffer;
+        PROPERTY( NoSave )
+        DevConsole                              _devConsole;
+        fixed_string<constant::buffer::kMax512> _commandBuffer;
+        EnumArray<LogLevel, bool>               _arrLevelEnabled;               ///< 레벨마다 보이는지
+        EnumArray<LogLevel, bool>               _arrCachedLevelEnabled;         ///< 목록을 지은 때의 `_arrLevelEnabled`
+        bool _bHasNewLogs                       SW_GUARDED_BY( _entriesMutex ); ///< NOLINT(sw-bool-flag): 로그 스레드가 잠금 아래 쓴다 — 잠금 없이 UI 스레드가 쓰는 아래 깃발 비트와 같은 바이트에 두면 갱신이 사라진다
+        uint8                                   _bAutoScroll     : 1;
+        uint8                                   _bCollapse       : 1; ///< 같은 행을 한 행으로 접는다(유니티의 Collapse)
+        uint8                                   _bClearOnPlay    : 1; ///< Play 를 시작하면 지운다
+        uint8                                   _bErrorPause     : 1; ///< Play 중 오류 행이 들어오면 멈춘다
+        uint8                                   _bScrollToEnd    : 1; ///< 다음 그리기에서 맨 아래로 내린다. 명령을 입력한 뒤에 켠다
+        uint8                                   _bWasStopped     : 1; ///< 지난 그리기에 Play 가 정지 상태였다
+        uint8                                   _bRowsChanged    : 1; ///< 행을 다시 만들었다. 선택 범위를 자른다
+        uint8                                   _bSelectDragging : 1; ///< 왼쪽으로 누른 채 행 위를 끌고 있다. 지나는 행까지 선택 구간을 넓힌다
     };
 } // namespace sw::editor

@@ -57,11 +57,11 @@ namespace sw
      * @class HubServerLink
      * @brief 서버 쪽입니다. 허브 규칙 · 원격 호출 · MMO 복제 · 진행 저장을 묶습니다. 라우터에는 사건만 받는 처리기로 달린다(게임 영역, 마스크 0).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class HubServerLink final : public IHubServer
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         HubServerLink();
         ~HubServerLink() override;
 
@@ -96,8 +96,6 @@ namespace sw
         [[nodiscard]] Subscription registerEquipment( uint32 avatarID, int32 connectionID, CharacterEquipmentComponent& equipment ) override;
 
     private:
-        friend struct HubServerLinkTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 라우터에 다는 사건 처리기입니다 — 링크가 창구를 함께 상속하지 않고 멤버로 든다(기반은 하나). 게임 영역 마스크 0 으로 연결 사건만 받는다. */
         class NetEvents final : public INetMessageHandler
         {
@@ -146,6 +144,7 @@ namespace sw
             uint8                                _bStatePending{ SW_FALSE }; ///< 주인이 아직 지금 가방을 받지 못했다
         };
 
+    public:
         /** @brief 들인 접속 하나 — 세션 객체와 그 세션 대상 등록입니다. 등록이 뒤 멤버라 대상보다 먼저 내린다. */
         struct AdmittedPlayer
         {
@@ -154,6 +153,7 @@ namespace sw
             PlayerBag                       _bag{};
         };
 
+    private:
         /** @brief 읽힌 진행으로 아바타를 세우고 세션 대상으로 등록합니다. 그 사이 연결이 닫혔으면 버립니다. */
         void completeAdmission( const HubProfileLoad& load );
         /** @brief 계정 @p accountID 의 진행을 읽는 중인 연결입니다. 없으면 음수입니다. */
@@ -191,19 +191,24 @@ namespace sw
          * @brief 연결을 계정 @p accountID 로 들입니다 — 진행 읽기를 맡기고, 읽히면 아바타를 세운다. 계정이 0 이면 받지 않고 끊습니다.
          * @details 연결 열림(`onConnectionOpened`)이 주체로 부른다. 테스트는 주체 없는 루프백 연결에 계정을 직접 넘긴다.
          */
+        FUNCTION( TestCallable )
         void acceptConnection( int32 connectionID, uint64 accountID );
         /** @brief 연결이 닫혔습니다 — 읽는 중이면 버리고, 들인 아바타는 진행 쓰기를 맡기고 내보냅니다. */
+        FUNCTION( TestCallable )
         void onConnectionClosed( int32 connectionID, NetDisconnectReason reason );
 
     private:
-        HubSimulation   _world;
+        PROPERTY( NoSave )
+        HubSimulation _world;
+        PROPERTY( NoSave )
         HubProfileStore _profiles;
         NetEvents       _netEvents;
         BagEvents       _bagEvents;
         PROPERTY( NoSave )
-        RemoteCallServer                             _remoteCalls; ///< 테스트가 개발 구성 칸으로 호출 통계를 읽는다
-        StreamingCellGrid                            _grid;        ///< 복제기보다 먼저 선언한다 — 복제기가 빌려 쓴다
-        MMOReplicator                                _replicator;
+        RemoteCallServer  _remoteCalls; ///< 테스트가 개발 구성 칸으로 호출 통계를 읽는다
+        StreamingCellGrid _grid;        ///< 복제기보다 먼저 선언한다 — 복제기가 빌려 쓴다
+        MMOReplicator     _replicator;
+        PROPERTY( NoSave )
         unordered_map<int32, AdmittedPlayer>         _mapAgent;          ///< 연결 → 들인 접속
         unordered_map<int32, uint64>                 _mapPendingAccount; ///< 진행을 읽는 중인 연결 → 계정
         vector<HubProfileLoad>                       _listLoadScratch;
@@ -211,13 +216,14 @@ namespace sw
         NetMessageWriter                             _bagWriter;
         unordered_map<uint32, HubPublishedNetObject> _mapPublished;     ///< 복제 객체 id → 복제기에 마지막으로 올린 값
         vector<Subscription>                         _listSubscription; ///< 라우터 등록. 처리기들보다 뒤에 선언한다 — 먼저 풀린다
-        HubServerStats                               _stats;
-        Subscription                                 _beforeWithdraw; ///< 저장소가 내려가기 직전의 알림(`flushProfiles`)
-        HubSessionKickServer                         _sessionKick;    ///< 투표 추방 · 세션 재입장 차단(허브 서버에는 방장이 없다)
-        int32                                        _minSessionKickVote;
-        int32                                        _maxSessionKickBan;
-        INetPeers*                                   _pPeers;
-        const NetMessageRouter*                      _pRouter; ///< 월드의 서버 시계(`getWorldClock`)를 읽는다. 서 있는 동안만 있다
-        Countdown                                    _autosaveTimer;
+        PROPERTY( NoSave )
+        HubServerStats          _stats;
+        Subscription            _beforeWithdraw; ///< 저장소가 내려가기 직전의 알림(`flushProfiles`)
+        HubSessionKickServer    _sessionKick;    ///< 투표 추방 · 세션 재입장 차단(허브 서버에는 방장이 없다)
+        int32                   _minSessionKickVote;
+        int32                   _maxSessionKickBan;
+        INetPeers*              _pPeers;
+        const NetMessageRouter* _pRouter; ///< 월드의 서버 시계(`getWorldClock`)를 읽는다. 서 있는 동안만 있다
+        Countdown               _autosaveTimer;
     };
 } // namespace sw

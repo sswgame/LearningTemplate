@@ -3,20 +3,21 @@
 #include "Game/Framework/Runtime/Character/Combat/AwakeningGauge.h"
 #include "Game/Framework/Runtime/Character/Combat/CommandMoveRunner.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestCommandMoveRunner )
+using namespace sw;
+
+namespace
 {
     /** @struct CommandMoveRunnerTestAccess @brief `CommandMoveRunner` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct CommandMoveRunnerTestAccess
     {
-        static void reset( CommandMoveRunner& self ) { self.reset(); }
+        static constexpr const utf8* kReset = "reset";
+
+        static void reset( CommandMoveRunner& self ) { test::ReflectedMethod<void()>::call( self, kReset ); }
     };
-} // namespace sw
 
-SW_TEST_FILE_BEGIN( TestCommandMoveRunner )
-
-namespace
-{
     constexpr const utf8* kCommandFrameXML = R"(<MoveCatalog>
   <Move id="strike" recovery="15"><Cancel moves="rush,awaken,swap"/></Move>
   <Move id="rush" recovery="20"/>
@@ -112,7 +113,7 @@ SW_TEST_CASE( CommandMoveRunnerTest, SwapCancelsOnlyListedRecovery )
     SW_EXPECT_FALSE( runner.step( CommandMoveTestUtil::makeFrame( 5 ), 1 ).has_value() ); // 한 번 누름은 한 번만 바꾼다
 
     // rush 의 후딜은 교체를 받지 않는다
-    sw::CommandMoveRunnerTestAccess::reset( runner );
+    CommandMoveRunnerTestAccess::reset( runner );
     (void)runner.step( CommandMoveTestUtil::makeFrame( 6 ), 1 );
     (void)runner.step( CommandMoveTestUtil::makeFrame( 5 ), 1 );
     (void)runner.step( CommandMoveTestUtil::makeFrame( 6, 1 ), 1 );

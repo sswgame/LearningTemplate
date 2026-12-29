@@ -16,9 +16,19 @@ namespace sw
      * @class AutomationReadiness
      * @brief 조건 하나의 지금 상태입니다 — 준비됨 · 해당 없음 · 진행 중(진척 수와 무엇을 기다리는지 한 줄). 기본 생성자가 없어 셋 중 하나를 골라야 한다.
      */
+    REFLECT( DevReflect )
     class AutomationReadiness
     {
     public:
+        REFLECT_BODY( DevReflect );
+        ENUM()
+        enum class State : uint8
+        {
+            Ready,
+            NotApplicable,
+            Waiting,
+        };
+
         /** @brief 기다릴 것이 없습니다. */
         [[nodiscard]] static constexpr AutomationReadiness ready() { return AutomationReadiness{ State::Ready, 0, nullptr }; }
         /** @brief 이 구성에는 이 일이 없습니다(파이프라인에 TAA 패스가 없다 · 자동 노출을 쓰지 않는다). 막지 않는다. */
@@ -36,16 +46,6 @@ namespace sw
         [[nodiscard]] constexpr const utf8* getWhat() const { return _pWhat != nullptr ? _pWhat : ""; }
 
     private:
-        friend struct AutomationReadinessTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        ENUM()
-        enum class State : uint8
-        {
-            Ready,
-            NotApplicable,
-            Waiting,
-        };
-
         constexpr AutomationReadiness( State state, uint64 progress, const utf8* pWhat )
             : _progress{ progress }
             , _pWhat{ pWhat }
@@ -56,7 +56,8 @@ namespace sw
     private:
         uint64      _progress;
         const utf8* _pWhat;
-        State       _state;
+        PROPERTY( NoSave )
+        State _state;
     };
 
     /** @brief 조건 하나의 지금 상태를 냅니다. 게임 스레드에서 프레임마다 불린다 — 비싼 훑기를 하지 않는다. */

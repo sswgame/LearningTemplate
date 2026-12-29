@@ -12,6 +12,7 @@
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -231,9 +232,11 @@ namespace sw
      *          그래서 전송이 위 층 대신 바이트를 들고, 위 층의 `setReceivePaused` 계약(멈춘 동안 `onStreamReceived` 가 오지 않는다)을 지킨다. 들고 있는 양이
      *          상한을 넘으면 `Overflow` 다 — 전송은 그 연결을 닫는다. 잠금은 소유자(연결 칸)가 잡는다.
      */
+    REFLECT( DevReflect )
     class SW_API StreamReceiveHold
     {
     public:
+        REFLECT_BODY( DevReflect );
         StreamReceiveHold();
 
         void setPaused( bool bPaused ) { _bPaused = bPaused ? SW_TRUE : SW_FALSE; }
@@ -244,9 +247,9 @@ namespace sw
         [[nodiscard]] SecretBuffer takeReleasable();
 
     private:
-        friend struct StreamReceiveHoldTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        PROPERTY( NoSave )
         SecretBuffer _heldBytes; ///< 위 층의 StreamFrame(로그인 비밀번호 · 세션 토큰)이 실린다 — 늘고 비우고 사라질 때 지운다
-        uint8        _bPaused;
+        PROPERTY( NoSave )
+        uint8 _bPaused;
     };
 } // namespace sw

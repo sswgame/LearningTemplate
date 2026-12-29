@@ -11,6 +11,9 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
+#include "Core/Path/AbsolutePath.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
@@ -25,8 +28,10 @@ namespace sw::editor
      * @struct ModelMaterialExtract
      * @brief 모델 원본 하나의 머티리얼 슬롯 표와 꺼내기입니다. 인스펙터(모델 Import Settings)와 테스트가 함께 쓴다.
      */
+    REFLECT( DevReflect )
     struct SW_EDITOR_API ModelMaterialExtract
     {
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 모델 원본 @p sourcePath 의 슬롯을 이름 순으로 모읍니다. 마지막 임포트가 쓴 슬롯 머티리얼과, 서술의 리맵에 오른 슬롯(모델에서 사라졌어도)입니다.
          * @details 사람이 둔 머티리얼(곁 `.meta`)은 넣지 않는다.
@@ -41,9 +46,8 @@ namespace sw::editor
         [[nodiscard]] static expected<uint32> extract( const AbsolutePath& sourcePath );
 
     private:
-        friend struct ModelMaterialExtractTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 슬롯 @p slot 을 꺼낼 손 머티리얼 자리(`<주인>/materials/<모델>_<슬롯>.material`, 소문자)입니다. 모델 원본 자리가 아니면 빈 경로입니다. */
-        [[nodiscard]] static AbsolutePath makeExtractPath( const AbsolutePath& sourcePath, string_view slot );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static AbsolutePath makeExtractPath( const AbsolutePath& sourcePath, string_view slot );
     };
 } // namespace sw::editor

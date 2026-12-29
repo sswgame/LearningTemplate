@@ -13,6 +13,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct ScheduleLocation;
@@ -138,9 +140,11 @@ namespace sw
      * @brief 카탈로그의 `<Spot>` 을 나눠 주는 기본 제공자입니다.
      * @details 같은 지역, 가까운 슬롯, 카탈로그 순서로 고릅니다. 겹치는 시간 창의 예약이 `capacity` 만큼 차면 그 슬롯은 찬 것입니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API ScheduleSpotSlotProvider : public IScheduleSlotProvider
     {
     public:
+        REFLECT_BODY( DevReflect );
         ScheduleSpotSlotProvider();
 
         void initialize( const ScheduleCatalog& catalog );
@@ -153,9 +157,8 @@ namespace sw
         void restoreState( const vector<ScheduleReservationSaveState>& listReservation ) override;
 
     private:
-        friend struct ScheduleSpotSlotProviderTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        const ScheduleCatalog*  _pCatalog;
+        const ScheduleCatalog* _pCatalog;
+        PROPERTY( NoSave )
         ScheduleReservationList _reservationList; ///< 슬롯 열쇠는 (0, 카탈로그 자리 번호)
     };
 } // namespace sw

@@ -10,22 +10,26 @@
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct GBufferLayoutTestAccess @brief `GBufferLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GBufferLayoutTestAccess
-    {
-        static const utf8*              getShadingModelName( optional<ShadingModelID> id ) { return GBufferLayout::getShadingModelName( std::move( id ) ); }
-        static optional<ShadingModelID> decodeShadingModel( float32 encoded ) { return GBufferLayout::decodeShadingModel( encoded ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGBufferLayout )
 
 // G버퍼 명세 한 벌 — 셰이더 판 번호 · PSO 포맷 · 값 풀이가 같은 표를 본다.
 
 using namespace sw;
+
+namespace
+{
+    /** @struct GBufferLayoutTestAccess @brief `GBufferLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GBufferLayoutTestAccess
+    {
+        static constexpr const utf8* kGetShadingModelName = "getShadingModelName";
+        static constexpr const utf8* kDecodeShadingModel = "decodeShadingModel";
+
+        static const utf8*              getShadingModelName( optional<ShadingModelID> id ) { return test::ReflectedMethod<const utf8*( optional<ShadingModelID> )>::callStatic<GBufferLayout>( kGetShadingModelName, std::move( id ) ); }
+        static optional<ShadingModelID> decodeShadingModel( float32 encoded ) { return test::ReflectedMethod<optional<ShadingModelID>( float32 )>::callStatic<GBufferLayout>( kDecodeShadingModel, encoded ); }
+    };
+} // namespace
 
 /**
  * @brief [GBufferLayoutTest] 셰이더의 판 번호(binding_output.hlsli `SW_GBUFFER_LAYOUT_VERSION`)가 C++ 명세의 판과 같다 — 한쪽만 바꾸면 진다

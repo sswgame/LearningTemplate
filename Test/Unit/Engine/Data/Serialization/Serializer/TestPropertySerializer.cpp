@@ -35,23 +35,9 @@
 #include "Unit/Engine/Data/Serialization/Format/SerializeWriteParamsTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Serializer/ArchiveTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Serializer/SerializerSample.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <algorithm>
-
-namespace sw
-{
-    /** @struct SchemaReadUtilTestAccess @brief `SchemaReadUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SchemaReadUtilTestAccess
-    {
-        static void*           createScratchInstance( const TypeInfo& typeInfo, vector<uint8>& listStorage ) { return SchemaReadUtil::createScratchInstance( typeInfo, listStorage ); }
-        static void            destroyScratchInstance( void* pInstance, const TypeInfo& typeInfo ) { SchemaReadUtil::destroyScratchInstance( pInstance, typeInfo ); }
-        static bool            applyPropertyTextCoerced( const PropertyInfo& prop, MutableObjectAddress instance, string_view valueString, const SerializeContext& context ) { return SchemaReadUtil::applyPropertyTextCoerced( prop, instance, valueString, context ); }
-        static bool            finishVersionedRead( uint32 fromVersion, uint32 currentVersion, const TypeInfo& typeInfo, const vector<SchemaOrphanValue>& listOrphan, SchemaOrphanPolicy orphanPolicy ) { return SchemaReadUtil::finishVersionedRead( fromVersion, currentVersion, typeInfo, listOrphan, orphanPolicy ); }
-        static bool            isValueOnlyCoercion( const hashed_string& targetTypeName, const hashed_string& wireTypeName ) { return SchemaReadUtil::isValueOnlyCoercion( targetTypeName, wireTypeName ); }
-        static FieldReadResult tryCoerceBinaryPayload( MutableValueAddress value, const hashed_string& targetTypeName, const uint8* pPayload, size_t payloadSize, const SerializeContext& context, const hashed_string& wireTypeName, BinaryWireVersion wireVersion = kCurrentBinaryWireVersion ) { return SchemaReadUtil::tryCoerceBinaryPayload( value, targetTypeName, pPayload, payloadSize, context, wireTypeName, wireVersion ); }
-        static bool            parseTextValueCoerced( MutableValueAddress value, const hashed_string& typeName, string_view valueString, const SerializeContext& context ) { return SchemaReadUtil::parseTextValueCoerced( value, typeName, valueString, context ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestPropertySerializer )
 
@@ -63,6 +49,25 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SchemaReadUtilTestAccess @brief `SchemaReadUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SchemaReadUtilTestAccess
+    {
+        static constexpr const utf8* kCreateScratchInstance = "createScratchInstance";
+        static constexpr const utf8* kDestroyScratchInstance = "destroyScratchInstance";
+        static constexpr const utf8* kApplyPropertyTextCoerced = "applyPropertyTextCoerced";
+        static constexpr const utf8* kFinishVersionedRead = "finishVersionedRead";
+        static constexpr const utf8* kIsValueOnlyCoercion = "isValueOnlyCoercion";
+        static constexpr const utf8* kTryCoerceBinaryPayload = "tryCoerceBinaryPayload";
+
+        static void*           createScratchInstance( const TypeInfo& typeInfo, vector<uint8>& listStorage ) { return test::ReflectedMethod<void*( const TypeInfo&, vector<uint8>& )>::callStatic<SchemaReadUtil>( kCreateScratchInstance, typeInfo, listStorage ); }
+        static void            destroyScratchInstance( void* pInstance, const TypeInfo& typeInfo ) { test::ReflectedMethod<void( void*, const TypeInfo& )>::callStatic<SchemaReadUtil>( kDestroyScratchInstance, pInstance, typeInfo ); }
+        static bool            applyPropertyTextCoerced( const PropertyInfo& prop, MutableObjectAddress instance, string_view valueString, const SerializeContext& context ) { return test::ReflectedMethod<bool( const PropertyInfo&, MutableObjectAddress, string_view, const SerializeContext& )>::callStatic<SchemaReadUtil>( kApplyPropertyTextCoerced, prop, instance, valueString, context ); }
+        static bool            finishVersionedRead( uint32 fromVersion, uint32 currentVersion, const TypeInfo& typeInfo, const vector<SchemaOrphanValue>& listOrphan, SchemaOrphanPolicy orphanPolicy ) { return test::ReflectedMethod<bool( uint32, uint32, const TypeInfo&, const vector<SchemaOrphanValue>&, SchemaOrphanPolicy )>::callStatic<SchemaReadUtil>( kFinishVersionedRead, fromVersion, currentVersion, typeInfo, listOrphan, orphanPolicy ); }
+        static bool            isValueOnlyCoercion( const hashed_string& targetTypeName, const hashed_string& wireTypeName ) { return test::ReflectedMethod<bool( const hashed_string&, const hashed_string& )>::callStatic<SchemaReadUtil>( kIsValueOnlyCoercion, targetTypeName, wireTypeName ); }
+        static FieldReadResult tryCoerceBinaryPayload( MutableValueAddress value, const hashed_string& targetTypeName, const uint8* pPayload, size_t payloadSize, const SerializeContext& context, const hashed_string& wireTypeName, BinaryWireVersion wireVersion = kCurrentBinaryWireVersion ) { return test::ReflectedMethod<FieldReadResult( MutableValueAddress, const hashed_string&, const uint8*, size_t, const SerializeContext&, const hashed_string&, BinaryWireVersion )>::callStatic<SchemaReadUtil>( kTryCoerceBinaryPayload, value, targetTypeName, pPayload, payloadSize, context, wireTypeName, wireVersion ); }
+        static bool            parseTextValueCoerced( MutableValueAddress value, const hashed_string& typeName, string_view valueString, const SerializeContext& context ) { return SchemaReadUtil::parseTextValueCoerced( value, typeName, nullptr, valueString, context ); }
+    };
+
     /** @brief 샘플 타입입니다. 코드젠이 올린 타입이라 늘 있다. */
     const TypeInfo& getSampleType()
     {

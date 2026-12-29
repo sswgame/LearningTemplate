@@ -44,11 +44,11 @@ namespace sw
         static float32 computeScreenIntensity( float32 distance, float32 cosViewAngle, bool bBlocked, float32 transmittance, float32 fullRadius, float32 maxRadius );
 
     private:
-        friend struct FlashbangComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void detonate( GameObjectManager& manager );
+        FUNCTION( TestCallable )
         void stepOnce();
         /** @brief 굉음의 세기(0..1)입니다. 보는 방향과 연막은 상관없고, 벽 뒤에서는 절반입니다. */
+        FUNCTION( TestCallable )
         static float32 computeDeafness( float32 distance, bool bBlocked, float32 fullRadius, float32 maxRadius );
 
     private:

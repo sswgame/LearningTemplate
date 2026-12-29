@@ -8,24 +8,32 @@
 #include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct EditorUICommandQueueSubsystemTestAccess @brief `EditorUICommandQueueSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorUICommandQueueSubsystemTestAccess
-    {
-        static uint32 getDroppedCount( const EditorUICommandQueueSubsystem& self ) { return self._droppedCount.load( std::memory_order_relaxed ); }
-        static bool   post( EditorUICommandQueueSubsystem& self, const EditorUICommand& command ) { return self.post( command ); }
-        static bool   postAt( EditorUICommandQueueSubsystem& self, const EditorUICommand& command, uint32 frame ) { return self.postAt( command, frame ); }
-        static uint32 getCollectingFrame( const EditorUICommandQueueSubsystem& self ) { return self.getCollectingFrame(); }
-        static void   takeDue( EditorUICommandQueueSubsystem& self, vector<EditorUICommand>& outList ) { self.takeDue( outList ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorUICommandQueueSubsystem )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct EditorUICommandQueueSubsystemTestAccess @brief `EditorUICommandQueueSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorUICommandQueueSubsystemTestAccess
+    {
+        static constexpr const utf8* kDroppedCountField = "_droppedCount";
+        static constexpr const utf8* kPost = "post";
+        static constexpr const utf8* kPostAt = "postAt";
+        static constexpr const utf8* kGetCollectingFrame = "getCollectingFrame";
+        static constexpr const utf8* kTakeDue = "takeDue";
+
+        static uint32 getDroppedCount( const EditorUICommandQueueSubsystem& self ) { return test::ReflectedFieldRead::readReference<atomic<uint32>>( self, kDroppedCountField ).load( std::memory_order_relaxed ); }
+        static bool   post( EditorUICommandQueueSubsystem& self, const EditorUICommand& command ) { return test::ReflectedMethod<bool( const EditorUICommand& )>::call( self, kPost, command ); }
+        static bool   postAt( EditorUICommandQueueSubsystem& self, const EditorUICommand& command, uint32 frame ) { return test::ReflectedMethod<bool( const EditorUICommand&, uint32 )>::call( self, kPostAt, command, frame ); }
+        static uint32 getCollectingFrame( const EditorUICommandQueueSubsystem& self ) { return test::ReflectedMethod<uint32()>::call( self, kGetCollectingFrame ); }
+        static void   takeDue( EditorUICommandQueueSubsystem& self, vector<EditorUICommand>& outList ) { test::ReflectedMethod<void( vector<EditorUICommand>& )>::call( self, kTakeDue, outList ); }
+    };
+} // namespace
 
 /**
  * @brief [EditorUICommandQueueSubsystemTest] UI 프레임 N 이 넣은 명령은 바로 뒤의 게임 틱 N+1 시작에 처음 나온다. 이미 꺼낸 틱 뒤에 넣은 명령은 다음 틱으로 간다

@@ -18,6 +18,7 @@
 #include "Core/Serialization/ReadLimits.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -69,9 +70,11 @@ namespace sw
      * @class TextGatherer
      * @brief 텍스트를 모으고 원문 테이블에 합칩니다. 파일 시스템을 훑는 일은 부르는 쪽(`LocalizationTools`)이 하고, 여기서는 텍스트와 파일 하나를 받습니다.
      */
+    REFLECT( DevReflect )
     class SW_EDITOR_API TextGatherer
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 코드에서 이 이름의 매크로 호출을 모읍니다. 앞의 둘은 (네임스페이스, 키, 원문) 세 리터럴, 뒤의 둘은 (네임스페이스, 키) 두 리터럴이다. */
         static constexpr const utf8* kArrCodeMacro[] = { "SW_LOCTEXT", "SW_LOCFORMAT", "SW_LOCKEY", "SW_LOCKEYFORMAT", "SW_LOCKEYREF", "SW_LOCALIZED_MESSAGE" };
         /** @brief 리플렉션 프로퍼티의 커스텀 메타입니다. 번역할 텍스트(`Localizable`), 사람이 읽는 텍스트가 아님(`NotLocalizable`), 최대 길이(`MaxLength=N`),
@@ -92,7 +95,10 @@ namespace sw
 
         /** @brief C++ 소스 텍스트 하나에서 `SW_LOCTEXT` 와 `SW_LOCFORMAT` 을 모읍니다. 주석, 문자열, `#define` 줄 안의 것은 건너뜁니다. */
         void gatherCodeText( string_view sourceText, string_view originName );
-        /** @brief 이미 푼 문서의 판입니다(@p root 아래를 훑는다). 같은 파일에 에셋 규칙도 적용하는 쪽이 한 번만 풀게 한다. */
+        /**
+         * @brief 이미 푼 리플렉션 XML(씬, 프리팹, 리플렉션으로 읽는 카탈로그) 하나를 @p root 아래로 훑습니다. 요소 이름이 리플렉션 타입이면 `Localizable` 프로퍼티의 값을 모읍니다.
+         * @details `Localizable` 도 `NotLocalizable` 도 아닌 문자열 프로퍼티에 사람이 읽는 텍스트로 보이는 값(단어 둘 이상이고 경로가 아님)이 있으면 하드코딩 의심으로 경고한다.
+         */
         void gatherReflectedXML( const XMLNode& root, string_view originName );
         /** @brief 사람이 읽는 텍스트로 보이는지 판정합니다. 글자 둘 이상인 단어가 둘 이상이고, 경로, 식별자, 숫자 목록이 아니어야 합니다. 싼 추정이라 경고만 합니다. */
         [[nodiscard]] static bool isLikelyUserFacingText( string_view value );
@@ -114,18 +120,13 @@ namespace sw
         uint32 getFileCount() const { return _fileCount; }
 
     private:
-        friend struct TextGathererTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         GatheredText& getOrCreateText( string_view key, GatheredTextType type, string_view origin, bool& outbAdded );
-        /**
-         * @brief 리플렉션 XML(씬, 프리팹, 리플렉션으로 읽는 카탈로그) 하나를 훑습니다. 요소 이름이 리플렉션 타입이면 `Localizable` 프로퍼티의 값을 모읍니다.
-         * @details `Localizable` 도 `NotLocalizable` 도 아닌 문자열 프로퍼티에 사람이 읽는 텍스트로 보이는 값(단어 둘 이상이고 경로가 아님)이 있으면 하드코딩 의심으로 경고한다.
-         */
-        void gatherReflectedXML( string_view xmlText, string_view originName );
 
     private:
-        vector<GatheredText>    _listText;
-        map<string, size_t>     _mapTextIndex;
+        PROPERTY( NoSave )
+        vector<GatheredText> _listText;
+        map<string, size_t>  _mapTextIndex;
+        PROPERTY( NoSave )
         vector<TextGatherIssue> _listIssue;
         uint32                  _fileCount;
     };

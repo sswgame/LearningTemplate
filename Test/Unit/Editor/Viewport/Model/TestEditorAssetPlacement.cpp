@@ -10,23 +10,24 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Physics/Scene/FakePhysicsScene.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Editor/Viewport/Model/EditorPlacementDrag.h"
 #include "Core/Math/Ray.h"
 
-namespace sw::editor
+SW_TEST_FILE_BEGIN( TestEditorAssetPlacement )
+using namespace sw;
+using namespace sw::editor;
+
+namespace
 {
     /** @struct EditorAssetPlacementTestAccess @brief `EditorAssetPlacement` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct EditorAssetPlacementTestAccess
     {
-        static float3 snapToGrid( const float3& position, float32 step, ViewDimension dimension ) { return EditorAssetPlacement::snapToGrid( position, step, dimension ); }
+        static constexpr const utf8* kSnapToGrid = "snapToGrid";
+
+        static float3 snapToGrid( const float3& position, float32 step, ViewDimension dimension ) { return test::ReflectedMethod<float3( const float3&, float32, ViewDimension )>::callStatic<EditorAssetPlacement>( kSnapToGrid, position, step, dimension ); }
     };
-} // namespace sw::editor
 
-SW_TEST_FILE_BEGIN( TestEditorAssetPlacement )
-using namespace sw;
-
-namespace
-{
     /** @brief 높이 2 m 의 무한한 단(위를 향한다) 하나입니다. 레이캐스트만 답한다. */
     class PlatformPhysicsScene final : public FakePhysicsScene3D
     {
@@ -115,16 +116,16 @@ SW_TEST_CASE( EditorAssetPlacementTest, RefusesWithoutVisibleSurface )
  */
 SW_TEST_CASE( EditorAssetPlacementTest, SnapKeepsSurfaceHeight )
 {
-    const sw::float3 snapped3D = sw::editor::EditorAssetPlacementTestAccess::snapToGrid( sw::float3{ 1.3f, 2.37f, -2.6f }, 0.5f, sw::ViewDimension::Scene3D );
+    const sw::float3 snapped3D = EditorAssetPlacementTestAccess::snapToGrid( sw::float3{ 1.3f, 2.37f, -2.6f }, 0.5f, sw::ViewDimension::Scene3D );
     SW_EXPECT_NEAR( 1.5f, snapped3D._x, 1e-6f );
     SW_EXPECT_NEAR( 2.37f, snapped3D._y, 1e-6f );
     SW_EXPECT_NEAR( -2.5f, snapped3D._z, 1e-6f );
 
-    const sw::float3 snapped2D = sw::editor::EditorAssetPlacementTestAccess::snapToGrid( sw::float3{ 1.3f, 2.37f, 0.0f }, 1.0f, sw::ViewDimension::Flat2D );
+    const sw::float3 snapped2D = EditorAssetPlacementTestAccess::snapToGrid( sw::float3{ 1.3f, 2.37f, 0.0f }, 1.0f, sw::ViewDimension::Flat2D );
     SW_EXPECT_NEAR( 1.0f, snapped2D._x, 1e-6f );
     SW_EXPECT_NEAR( 2.0f, snapped2D._y, 1e-6f );
 
-    const sw::float3 unsnapped = sw::editor::EditorAssetPlacementTestAccess::snapToGrid( sw::float3{ 1.3f, 2.37f, -2.6f }, 0.0f, sw::ViewDimension::Scene3D );
+    const sw::float3 unsnapped = EditorAssetPlacementTestAccess::snapToGrid( sw::float3{ 1.3f, 2.37f, -2.6f }, 0.0f, sw::ViewDimension::Scene3D );
     SW_EXPECT_NEAR( 1.3f, unsnapped._x, 1e-6f );
 
     sw::editor::EditorPlacementQuery query;

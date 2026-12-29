@@ -9,26 +9,30 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainHeightfieldTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestTerrainAssetBytes )
+
+using namespace sw;
+
+namespace
 {
     /** @struct LayerWeightsAssetTestAccess @brief `LayerWeightsAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct LayerWeightsAssetTestAccess
     {
-        static bool loadFromMemory( LayerWeightsAsset& self, const vector<uint8>& bytes, string_view sourceName ) { return self.loadFromMemory( bytes, sourceName ); }
+        static constexpr const utf8* kLoadFromMemory = "loadFromMemory";
+
+        static bool loadFromMemory( LayerWeightsAsset& self, const vector<uint8>& bytes, string_view sourceName ) { return test::ReflectedMethod<bool( const vector<uint8>&, string_view )>::call( self, kLoadFromMemory, bytes, sourceName ); }
     };
 
     /** @struct HeightfieldAssetTestAccess @brief `HeightfieldAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct HeightfieldAssetTestAccess
     {
-        static bool loadFromMemory( HeightfieldAsset& self, const vector<uint8>& bytes, string_view sourceName ) { return self.loadFromMemory( bytes, sourceName ); }
+        static constexpr const utf8* kLoadFromMemory = "loadFromMemory";
+
+        static bool loadFromMemory( HeightfieldAsset& self, const vector<uint8>& bytes, string_view sourceName ) { return test::ReflectedMethod<bool( const vector<uint8>&, string_view )>::call( self, kLoadFromMemory, bytes, sourceName ); }
     };
-
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestTerrainAssetBytes )
-
-using namespace sw;
+} // namespace
 
 /** @brief [TerrainAssetBytesTest] 하이트필드는 왕복하고, 어느 길이로 잘려도 · 해상도를 꾸며도 · 뒤에 남아도 거절한다 */
 SW_TEST_CASE( TerrainAssetBytesTest, HeightfieldRefusesTruncationAndCraftedResolution )

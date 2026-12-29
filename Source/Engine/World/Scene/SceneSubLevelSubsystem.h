@@ -57,6 +57,8 @@
 #include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/SubLevelSnapshot.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class FrameTimeBudget;
@@ -66,9 +68,11 @@ namespace sw
      * @class SceneSubLevelSubsystem
      * @brief 파일 머리말 참고.
      */
+    REFLECT( DevReflect )
     class SW_API SceneSubLevelSubsystem final : public ISceneSubsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 하위 레벨 적재는 스냅숏 복원이 다시 세운다.
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "SceneSubLevels", MemoryTag::Scene );
@@ -197,8 +201,6 @@ namespace sw
         void restoreState( Scene& scene, State state );
 
     private:
-        friend struct SceneSubLevelSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 워커와 나누는 읽기 결과입니다. 워커가 노드를 채운 뒤 단계를 올리고, 게임 스레드는 단계를 본 뒤에만 가져간다. */
         struct DocumentContent
         {
@@ -281,11 +283,13 @@ namespace sw
         /** @brief 오브젝트(또는 그 조상)가 든 하위 레벨의 앵커 오브젝트 id 입니다. 하위 레벨에 들지 않았으면 nullopt 입니다. */
         optional<uint64> findAnchorObjectID( uint64 objectID ) const;
         /** @brief 이름 @p name 의 하위 레벨 앵커의 파일 id 입니다 — 넓은 값이라 씬 파일의 작은 id 와 겹치지 않고, 프로세스가 달라도 같다. */
-        [[nodiscard]] static uint64 computeAnchorFileID( string_view name );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static uint64 computeAnchorFileID( string_view name );
         /**
          * @brief 씬 문서 @p doc 의 씬 오브젝트를 앵커 @p anchorFileID 아래의 멤버로 옮깁니다(파일 id · 글 상태 범위 · 쿠킹 상태 범위 · 앵커 · 이름). 문서를 다시 쓰지 않고 @p outListNode 를 채운다.
          * @details 파일 안 씬 인스턴스를 펼치는 규칙(`SceneDocument::expandSceneInstances`)과 같다 — 앵커 없는 멤버는 이 앵커에, 안쪽 인스턴스의 멤버는 안쪽 앵커에 붙는다.
          */
+        FUNCTION( TestCallable )
         static void makeMemberNodes( const SceneDocument& doc, string_view name, uint64 anchorFileID, vector<SceneDocument::GameObjectNode>& outListNode );
 
     private:

@@ -8,22 +8,30 @@
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw::editor
 {
     /** @struct EditorDocumentPanelTestAccess @brief `EditorDocumentPanel` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct EditorDocumentPanelTestAccess
     {
+        static constexpr const utf8* kRestoreWorkspaceFocusAfterCancel = "restoreWorkspaceFocusAfterCancel";
+
+        static constexpr const utf8* kRememberRecent = "rememberRecent";
+        static constexpr const utf8* kIsNewFocus = "isNewFocus";
+        static constexpr const utf8* kChooseDocumentToAccept = "chooseDocumentToAccept";
+        static constexpr const utf8* kApplyAssetMove = "applyAssetMove";
+
         template <typename... Args>
         static decltype( auto ) collectCandidates( Args&&... args )
         {
             return EditorDocumentPanel::collectCandidates( std::forward<Args>( args )... );
         }
-        static void        rememberRecent( vector<string>& inoutListPath, string_view assetPath, size_t maxCount ) { EditorDocumentPanel::rememberRecent( inoutListPath, assetPath, maxCount ); }
-        static bool        isNewFocus( string_view focused, string_view loaded ) { return EditorDocumentPanel::isNewFocus( focused, loaded ); }
-        static string_view chooseDocumentToAccept( string_view pending, string_view focused ) { return EditorDocumentPanel::chooseDocumentToAccept( pending, focused ); }
-        static void        restoreFocusAfterCancel( EditorWorkspaceSubsystem& workspace, const string& loaded ) { EditorDocumentPanel::restoreFocusAfterCancel( workspace, loaded ); }
-        static bool        applyAssetMove( const EditorAssetMoveEvent& event, string& inoutLoaded, vector<string>& inoutListRecent ) { return EditorDocumentPanel::applyAssetMove( event, inoutLoaded, inoutListRecent ); }
+        static void        rememberRecent( vector<string>& inoutListPath, string_view assetPath, size_t maxCount ) { test::ReflectedMethod<void( vector<string>&, string_view, size_t )>::callStatic<EditorDocumentPanel>( kRememberRecent, inoutListPath, assetPath, maxCount ); }
+        static bool        isNewFocus( string_view focused, string_view loaded ) { return test::ReflectedMethod<bool( string_view, string_view )>::callStatic<EditorDocumentPanel>( kIsNewFocus, focused, loaded ); }
+        static string_view chooseDocumentToAccept( string_view pending, string_view focused ) { return test::ReflectedMethod<string_view( string_view, string_view )>::callStatic<EditorDocumentPanel>( kChooseDocumentToAccept, pending, focused ); }
+        static void        restoreFocusAfterCancel( EditorWorkspaceSubsystem& workspace, const string& loaded ) { test::ReflectedMethod<void( EditorWorkspaceSubsystem&, const string& )>::callStatic<EditorDocumentPanel>( kRestoreWorkspaceFocusAfterCancel, workspace, loaded ); }
+        static bool        applyAssetMove( const EditorAssetMoveEvent& event, string& inoutLoaded, vector<string>& inoutListRecent ) { return test::ReflectedMethod<bool( const EditorAssetMoveEvent&, string&, vector<string>& )>::callStatic<EditorDocumentPanel>( kApplyAssetMove, event, inoutLoaded, inoutListRecent ); }
     };
 } // namespace sw::editor
 

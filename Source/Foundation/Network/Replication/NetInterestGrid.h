@@ -17,15 +17,19 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Spatial/SpatialHashGrid2D.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
      * @class NetInterestGrid
      * @brief 복제 객체 id 로 점을 넣고 빼며, 관찰자 중심에서 새로 보일 후보와 보이지 않게 될 판정을 줍니다.
      */
+    REFLECT( DevReflect )
     class SW_API NetInterestGrid
     {
     public:
+        REFLECT_BODY( DevReflect );
         NetInterestGrid();
 
         /**
@@ -53,10 +57,9 @@ namespace sw
         static uint32     getNetObjectID( SlotHandle key ) { return key.index(); }
 
     private:
-        friend struct NetInterestGridTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         SpatialHashGrid2D _grid;
         float32           _enterRadius;
-        float32           _leaveRadius;
+        PROPERTY( NoSave )
+        float32 _leaveRadius;
     };
 } // namespace sw

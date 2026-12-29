@@ -21,16 +21,8 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
-
-namespace sw
-{
-    /** @struct GhostHuntGameModeComponentTestAccess @brief `GhostHuntGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GhostHuntGameModeComponentTestAccess
-    {
-        static int32 getRemainingGhosts( const GhostHuntGameModeComponent& self ) { return self.getRemainingGhosts(); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGhostHuntGameMode )
 
@@ -38,6 +30,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct GhostHuntGameModeComponentTestAccess @brief `GhostHuntGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GhostHuntGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kGetRemainingGhosts = "getRemainingGhosts";
+
+        static int32 getRemainingGhosts( const GhostHuntGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetRemainingGhosts ); }
+    };
+
     constexpr const utf8* kGhostHuntGameModeXML = R"(<GhostHunt currency="Coins">
   <Flashlight range="8" angle="28.64789" strobeRange="10" strobeAngle="40.107045" strobeCharge="1"/>
   <Vacuum range="6" stages="20" alignThreshold="0.7" alignBonus="2" surgeFill="1" surgeDamage="50" dragSpeed="0" dragReduction="0.5"/>

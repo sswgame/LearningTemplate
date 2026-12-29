@@ -29,11 +29,11 @@ namespace sw
      * @class LocalPlatformServices
      * @brief 로컬 저장소 하나에 플랫폼 상태를 두는 `IPlatformServices` 입니다. 게임 스레드에서 씁니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API LocalPlatformServices final : public IPlatformServices
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         static constexpr const utf8* kAchievementsSlot = "platform/achievements"; ///< 푼 업적 id 목록(바이너리, 틀 `SWPA`)
         static constexpr const utf8* kStatsSlot        = "platform/stats";        ///< 통계 이름 · int64 값 목록(바이너리, 틀 `SWPS`)

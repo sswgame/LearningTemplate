@@ -16,15 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Renderer/Graph/RenderGraphTestAccess.h"
-
-namespace sw
-{
-    /** @struct RenderGraphImportedResourceTableTestAccess @brief `RenderGraphImportedResourceTable` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RenderGraphImportedResourceTableTestAccess
-    {
-        static const RenderGraphImportedResourceTable::Entry* findEntry( const RenderGraphImportedResourceTable& self, const hashed_string& name, uint32 slot ) { return self.findEntry( name, slot ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRenderGraph )
 
@@ -32,6 +24,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct RenderGraphImportedResourceTableTestAccess @brief `RenderGraphImportedResourceTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RenderGraphImportedResourceTableTestAccess
+    {
+        static constexpr const utf8* kFindEntryBySlot = "findEntryBySlot";
+
+        static const RenderGraphImportedResourceTable::Entry* findEntry( const RenderGraphImportedResourceTable& self, const hashed_string& name, uint32 slot ) { return test::ReflectedMethod<const RenderGraphImportedResourceTable::Entry*( const hashed_string&, uint32 )>::call( self, kFindEntryBySlot, name, slot ); }
+    };
+
     /** @brief 패스마다 몇 번 돌았는지 세고, 받은 가짜 리스트에 자기 이름을 적는 콜백을 만듭니다. */
     RenderGraphPassExecuteFunction makeCountingPass( atomic<int32>& callCount )
     {

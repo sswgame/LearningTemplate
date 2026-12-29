@@ -83,11 +83,10 @@ namespace sw
          */
         void onOwnerActiveInHierarchyChanged() override;
         /** @brief 레이캐스트 가림을 켜고 끕니다. */
+        FUNCTION( TestCallable )
         void setOcclusion( bool bOcclusion ) { _bOcclusion = bOcclusion; }
 
     private:
-        friend struct AudioEmitterComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         PROPERTY( Category = "Audio", DisplayName = "Event", Tooltip = "Event posted on begin play" )
         hashed_string _event{};
         PROPERTY( Category = "Audio", DisplayName = "Play On Begin Play", Tooltip = "Post the event when play begins" )

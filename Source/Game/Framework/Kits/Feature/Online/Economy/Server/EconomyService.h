@@ -199,11 +199,11 @@ namespace sw
     };
 
     /** @class EconomyService @brief 경제 요청 처리기입니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API EconomyService final : public OnlineProtocolService<EconomyService, EconomyProtocol>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         using LocalCallTable = OnlineLocalCallTable<OnlineResult<EconomyCallReply>>; ///< 같은 프로세스의 호출도 원격과 같은 모양(공통 범주는 `_errorCode`)으로 받는다
         using ReplyDelegate  = LocalCallTable::ReplyDelegate;
@@ -262,10 +262,8 @@ namespace sw
         uint16 validateRequest( OnlineServiceHost& host, const OnlineCallContext& context ) override;
 
     private:
-        friend struct EconomyServiceTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 보존 검사 한 번을 맡깁니다. 예약 회차가 부릅니다. 이미 도는 중이면 무시합니다. 테스트는 개발 메서드로 예약 회차를 기다리지 않고 부른다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void requestLedgerAudit();
 
         /** @brief 잔액 변경 알림 창구입니다. 서비스의 `notifyBalancesChanged` 로 넘깁니다. 서비스가 멤버로 들어 수명이 같다. */
@@ -357,6 +355,7 @@ namespace sw
         void  failRateLimitedByID( uint64 callID, Duration retryAfter );
         int32 getPendingCallCount() const { return _calls.getCount() + _localCalls.getCount(); }
         /** @brief 영수증 결과를 회수해 지급 작업을 맡기고 지표를 갱신합니다. 호스트가 있으면 `onServiceTick` 이 부릅니다. */
+        FUNCTION( TestCallable )
         void update( UnixMilliseconds now );
 
     private:

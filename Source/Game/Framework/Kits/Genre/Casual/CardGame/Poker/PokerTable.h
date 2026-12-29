@@ -43,8 +43,10 @@ namespace sw
      * @brief 판정 결과입니다. `_score` 하나로 크기를 비교합니다(족보 << 20 | 비교 숫자 5개 x 4비트).
      * @details 비교 숫자는 먼저 비교할 것부터 담는다. 풀하우스는 트리플과 페어, 투페어는 높은 페어, 낮은 페어, 키커 순이다. 에이스는 14 이다.
      */
+    REFLECT( DevReflect )
     struct SW_KIT_API PokerHandValue
     {
+        REFLECT_BODY( DevReflect );
         Card          _arrBest[5]{};     ///< 고른 5장이다
         uint32        _score{ 0 };       ///< 클수록 센 패이고, 같으면 무승부이다
         uint8         _arrTieBreak[5]{}; ///< 비교 숫자이다(2..14, 0 은 없음)
@@ -58,9 +60,8 @@ namespace sw
         static int32 compareHands( const PokerHandValue& lhs, const PokerHandValue& rhs );
 
     private:
-        friend struct PokerHandValueTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 정확히 5장의 족보를 판정합니다. */
+        FUNCTION( TestCallable )
         static PokerHandValue evaluateFive( const Card* pCard );
     };
 
@@ -217,8 +218,6 @@ namespace sw
         const CardPile& getBoard() const { return _board; }
 
     private:
-        friend struct PokerTableTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         [[nodiscard]] bool openHand();
         /** @brief @p fromSeat 다음(시계 방향)의 @p filter 에 맞는 자리입니다. 없으면 비어 있습니다. */
         optional<int32> findNextSeat( int32 fromSeat, PokerSeatFilter filter ) const;
@@ -231,8 +230,10 @@ namespace sw
         void            finishShowdown();
         void            finishUncontested( int32 winnerSeat );
         /** @brief 차례인 @p seat 의 행동을 처리합니다. 규칙에 어긋나면(차례가 아님, 체크 불가, 최소 레이즈 미달, 다시 열리지 않은 레이즈, 칩 부족) false 를 반환하고 아무것도 바꾸지 않습니다. */
-        [[nodiscard]] bool act( int32 seat, PokerActionType type, int32 amount = 0 );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool act( int32 seat, PokerActionType type, int32 amount = 0 );
         /** @brief @p seat 에게 레이즈가 열려 있으면 true 입니다. 이미 행동했고 온전한 레이즈보다 적게 맞춰야 하면(모자란 올인) 닫혀 있습니다. */
+        FUNCTION( TestCallable )
         bool canRaise( int32 seat ) const;
 
     private:

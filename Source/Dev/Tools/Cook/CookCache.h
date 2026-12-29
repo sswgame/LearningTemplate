@@ -27,6 +27,7 @@
 #include "Engine/Data/Content/CookJob.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -135,9 +136,11 @@ namespace sw
      * @class CookCache
      * @brief 기록 폴더와 DDC 한 쌍입니다. 파일 머리말 참고.
      */
+    REFLECT( DevReflect )
     class CookCache
     {
     public:
+        REFLECT_BODY( DevReflect );
         CookCache( AbsolutePath recordRootPath, DerivedDataCache derivedDataCache );
 
         /** @brief 로컬 저장소입니다. 기록은 `<프로젝트>/build/Cache/CookRecord`, DDC 는 `Config/Dev/DevConfig.json:_derivedData` 의 층 목록입니다. 설정을 못 읽으면 오류입니다. */
@@ -220,8 +223,6 @@ namespace sw
         int64 getOutputHashNanoseconds() const { return _outputHashNanos; }
 
     private:
-        friend struct CookCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 작업 @p desc 의 대상(`_target`)에 지금 켜진 쿠킹 축 태그(`platform.android,target.client`)를 더한 값입니다. 대상에 기대는 출력의 키다(`CookTagUse`).
          * @details 쿠커가 읽는 글의 조건(`_when`)이 그 값으로 풀린다. 키에 없으면 한 DDC 열쇠에 플랫폼마다 다른 바이트를 번갈아 쓴다 — 쿠커마다 적지 않고 모든 작업이 지나는 여기서 더한다.
@@ -267,11 +268,13 @@ namespace sw
         /** @brief 결과 하나를 세고, 요청받은 출력 id 로 적어 둡니다(`Skipped` 는 요청이 아니다). `cookFile` 의 모든 반환이 이것을 지난다 — 한 갈래가 빠지면 멀쩡한 출력이 지워진다. */
         CookResult record( string_view outputID, CookResult result ) const;
         /** @brief 출력 @p outputID 의 표지 기록 파일 경로입니다(파일 머리말 — 재사용 판정은 DDC 의 동작 기록을 본다). */
+        FUNCTION( TestCallable )
         AbsolutePath makeRecordPath( string_view outputID ) const;
 
     private:
-        AbsolutePath                  _recordRootPath;
-        DerivedDataCache              _derivedDataCache;
+        AbsolutePath     _recordRootPath;
+        DerivedDataCache _derivedDataCache;
+        PROPERTY( NoSave )
         mutable CookStats             _stats;             ///< 결과 수만 센다 — 출력을 만드는 일은 저장소의 상태를 바꾸지 않는다
         mutable unordered_set<string> _uniqueRequestedID; ///< 이 저장소로 `cookFile` 한 출력 id(`removeUnrequestedOutputs` 의 기준)
         mutable int64                 _outputHashNanos;   ///< `hashOutputFile` 에 쓴 시간(ns) — `_tally` 처럼 `cookFile` 을 부르는 스레드에서만 바뀐다

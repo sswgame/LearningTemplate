@@ -19,15 +19,19 @@
 
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     /**
      * @class CatalogDocument
      * @brief 테이블 편집기가 고치는 카탈로그 파일 하나입니다. 도메인 편집기(어빌리티 카탈로그 창 — GameplayTools 확장)도 같은 원문 편집을 쓰려고 내보낸다(주석 · 들여쓰기를 지키는 편집은 한 벌).
      */
+    REFLECT( DevReflect )
     class SW_EDITOR_API CatalogDocument
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 같은 이름의 원소(루트의 자식)를 한 테이블로 묶은 것입니다. */
         struct Group
         {
@@ -156,8 +160,6 @@ namespace sw::editor
         void setUndoAppliedDelegate( Delegate<void()> onApplied ) { _onUndoApplied = std::move( onApplied ); }
 
     private:
-        friend struct CatalogDocumentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 원문을 @p text 로 두고 다시 훑은 뒤 적용 콜백을 부릅니다. 저장 지점은 부르는 쪽이 정한다. */
         void assignText( string_view text );
         void rebuildFromText();
@@ -174,6 +176,7 @@ namespace sw::editor
         /** @brief 원문 고치기(`CatalogXMLText` 의 편집 함수)의 결과를 받습니다. 고치기가 실패했으면 그 이유를 상태 글로 남기고 false 입니다. */
         [[nodiscard]] bool applyEdit( const expected<string>& edited );
         /** @brief 문서 루트 원소의 이름입니다. 훑지 못했으면 빈 문자열입니다. */
+        FUNCTION( TestCallable )
         string getRootName() const;
 
     private:

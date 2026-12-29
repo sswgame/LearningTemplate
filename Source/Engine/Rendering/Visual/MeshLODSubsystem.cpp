@@ -210,10 +210,10 @@ namespace sw
         float32 radius     = 0.0f;
         float32 worldScale = 1.0f;
         MeshLODSubsystemInternal::computeMeshBounds( component, center, radius, worldScale );
-        return computeAllowedError( _views, center, radius, worldScale, MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() ).computeErrorNDC() );
+        return computeViewAllowedError( _views, center, radius, worldScale, MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() ).computeErrorNDC() );
     }
 
-    optional<float32> MeshLODSubsystem::computeAllowedError( const LODViewSet& views, const float3& center, float32 radius, float32 worldScale, float32 errorNDC )
+    optional<float32> MeshLODSubsystem::computeViewAllowedError( const LODViewSet& views, const float3& center, float32 radius, float32 worldScale, float32 errorNDC )
     {
         if ( views.hasViewToMeasure() == false )
             return nullopt;
@@ -605,7 +605,7 @@ namespace sw
         if ( input._forcedLOD >= 0 )
             return LODSelection{ static_cast<uint32>( input._forcedLOD ), 0.0f };
         // 뷰가 없으면(렌더 없는 실행 · 카메라 없는 프레임) 값이 없어 지난 단계를 둔다 — 무한 허용으로 고르면 모두 가장 거친 단계로 간다.
-        const optional<float32> allowedError = computeAllowedError( input._views, copy._center, copy._radius, copy._worldScale, input._errorNDC );
+        const optional<float32> allowedError = computeViewAllowedError( input._views, copy._center, copy._radius, copy._worldScale, input._errorNDC );
         if ( allowedError.has_value() == false )
             return LODSelection{};
         return LODSelection{ selectNextLOD( copy._levels, *allowedError, input.getHistoryLOD( copy ), input._refineHysteresis ), *allowedError };

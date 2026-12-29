@@ -8,17 +8,21 @@
 #include "Engine/Rendering/Renderer/Capture/RenderTargetImageFile.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestScreenshotPathUtil )
+using namespace sw;
+
+namespace
 {
     /** @struct RenderTargetImageFileTestAccess @brief `RenderTargetImageFile` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct RenderTargetImageFileTestAccess
     {
-        static AbsolutePath makeScreenshotPath( const LocalCalendarTime& localTime ) { return RenderTargetImageFile::makeScreenshotPath( localTime ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kMakeScreenshotPath = "makeScreenshotPath";
 
-SW_TEST_FILE_BEGIN( TestScreenshotPathUtil )
+        static AbsolutePath makeScreenshotPath( const LocalCalendarTime& localTime ) { return test::ReflectedMethod<AbsolutePath( const LocalCalendarTime& )>::callStatic<RenderTargetImageFile>( kMakeScreenshotPath, localTime ); }
+    };
+} // namespace
 
 /**
  * @brief [ScreenshotPathUtilTest] 기본 경로는 `<작업 폴더>/Screenshots/<yyyyMMdd-HHmmss>.png`(절대 경로)다 — 자리마다 0 을 채운다
@@ -32,7 +36,7 @@ SW_TEST_CASE( ScreenshotPathUtilTest, DefaultPathIsTimestampPNGUnderSaved )
     localTime._hour   = 9;
     localTime._minute = 5;
     localTime._second = 1;
-    SW_EXPECT_TRUE( sw::RenderTargetImageFileTestAccess::makeScreenshotPath( localTime ) == sw::ProcessRoots::get()._output.join( "Screenshots/20260307-090501.png" ) );
+    SW_EXPECT_TRUE( RenderTargetImageFileTestAccess::makeScreenshotPath( localTime ) == sw::ProcessRoots::get()._output.join( "Screenshots/20260307-090501.png" ) );
 }
 
 /**

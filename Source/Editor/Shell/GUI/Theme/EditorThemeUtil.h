@@ -12,6 +12,7 @@
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 struct ImDrawList;
 struct ImVec4;
@@ -76,9 +77,11 @@ namespace sw::editor
      * @class EditorThemeUtil
      * @brief 에디터 전체의 Look & Feel(색상 팔레트, 라운딩, 여백, 경계선)을 일관되게 제어하는 유틸리티입니다.
      */
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorThemeUtil
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 현재 적용된 테마 설정을 반환합니다. */
         static const EditorThemeConfig& getActiveTheme();
 
@@ -202,6 +205,7 @@ namespace sw::editor
         /** @brief 머리 색 셋(바탕 · 호버 · 누름)을 강조색으로 바꾼 범위입니다. */
         [[nodiscard]] static ScopedEditorStyle pushAccentHeader( float32 alpha = 1.0f );
         /** @brief 현재 테마 설정을 EditorAppearanceConfig(JSON)에 저장합니다. */
+        FUNCTION( TestCallable )
         static void saveToConfig();
     };
 

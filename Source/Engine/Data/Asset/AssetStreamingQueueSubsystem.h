@@ -11,6 +11,7 @@
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -37,9 +38,11 @@ namespace sw
      *          바이트를 읽는 요청(`requestAssetData`)은 워커가 찾고(낱개 파일 존재 확인은 느리다) 비동기 IO(`AssetIO::readBinaryAssetAsync` → `AsyncFileIOSubsystem`)로 읽어 워커를 막지 않고,
      *          팩 항목의 압축 해제와 CRC 는 완료를 받은 태스크 워커가 한다. 여러 요청의 해제가 나란히 돈다. 완료 콜백은 `update` 를 부른 스레드에서 실행된다.
      */
+    REFLECT( DevReflect )
     class SW_API AssetStreamingQueueSubsystem : public Subsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         AssetStreamingQueueSubsystem();
         ~AssetStreamingQueueSubsystem() override;
 
@@ -82,8 +85,6 @@ namespace sw
         void clearCompletionRecord();
 
     private:
-        friend struct AssetStreamingQueueSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 진행 중인 경로에 붙은 요청자 하나입니다. 콜백이 없어도 든다 — 남은 요청자가 있는지가 읽기를 멈출지를 정한다. */
         struct RequestCallback
         {
@@ -91,6 +92,7 @@ namespace sw
             OnStreamingDataCompleteDelegate _callback{};
         };
 
+    public:
         /** @brief 경로 하나의 상태입니다(`_mapPath`). 진행 여부 · 끝난 결과 · 세대 · 요청자 · 걸린 읽기를 한 칸에 둔다. */
         struct PathState
         {
@@ -103,6 +105,7 @@ namespace sw
             bool                    _bSucceeded{ false };
         };
 
+    private:
         struct CompletedItem
         {
             uint64                          _requestID{ 0 };
@@ -134,10 +137,13 @@ namespace sw
         void retainDetachedIOLocked( const AsyncReadHandle& handle ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 경로 하나의 요청을 통째로 거둡니다 — 남은 요청자 모두 실패, 걸린 읽기 멈춤, 세대 올림. 멈출 읽기 핸들을 @p outIOHandle 에 줍니다. */
         void cancelPathLocked( PathState& state, AsyncReadHandle& outIOHandle ) SW_REQUIRES_LOCK( _mutex );
+        FUNCTION( TestCallable )
         void shutdown();
 
     private:
-        mutable mutex                             _mutex;
+        PROPERTY( NoSave )
+        mutable mutex _mutex;
+        PROPERTY( NoSave )
         unordered_map<string, PathState> _mapPath SW_GUARDED_BY( _mutex ); ///< 경로마다 상태 하나(진행 · 결과 · 세대 · 요청자 · 읽기)
         /** @brief 진행 중인 세대 → 경로입니다. 찾기 태스크 · 읽기 완료는 세대만 든다 — 경로 글을 캡처하면 델리게이트 인라인 버퍼를 넘는다. 끝남 · 취소 · 종료가 지운다. */
         unordered_map<uint64, string> _mapActivePath SW_GUARDED_BY( _mutex );

@@ -15,6 +15,7 @@
 #include "Engine/UI/Screen/UIScreen.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -53,8 +54,10 @@ namespace sw
     };
 
     /** @brief 지도 한 장입니다. */
+    REFLECT( DevReflect )
     struct SW_KIT_CLIENT_API AreaMapDesc
     {
+        REFLECT_BODY( DevReflect );
         vector<AreaMapRoom>   _listRoom{};
         vector<AreaMapMarker> _listMarker{};
 
@@ -62,10 +65,9 @@ namespace sw
         UIScreenHandle open( UISubsystem& ui, string_view documentPath ) const;
 
     private:
-        friend struct AreaMapDescTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 패널 @p map 의 자식을 이 지도로 다시 짓습니다. 발견한 방이 없으면 비웁니다. 패널 크기가 고정되지 않았으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool populateMap( PanelWidget& map ) const;
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool populateMap( PanelWidget& map ) const;
     };
 
     /** @brief 지도 좌표를 패널 가운데 기준의 UI 단위(아래가 +y)로 옮깁니다. 가로세로 비율을 지킨다. */

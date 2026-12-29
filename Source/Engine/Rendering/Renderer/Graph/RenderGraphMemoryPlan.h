@@ -11,6 +11,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 힙에 놓을 항목 하나입니다(크기 · 정렬은 백엔드의 `getTextureAllocationInfo`, 수명은 레벨 구간). */
@@ -27,8 +29,10 @@ namespace sw
      * @struct RenderGraphMemoryPlan
      * @brief 배치 결과입니다 — 항목마다 오프셋(입력과 같은 차례)과 힙 크기.
      */
+    REFLECT( DevReflect )
     struct SW_API RenderGraphMemoryPlan
     {
+        REFLECT_BODY( DevReflect );
         /** @brief @p listItem 을 놓습니다. 크기 0 인 항목은 오프셋 0 · 크기 없이 둔다(부르는 쪽이 놓지 않는다). */
         static RenderGraphMemoryPlan make( const vector<RenderGraphMemoryItem>& listItem );
 
@@ -37,9 +41,8 @@ namespace sw
         uint64         _sumBytes{ 0 }; ///< 겹치지 않고 놓았다면의 합(절약을 재는 값)
 
     private:
-        friend struct RenderGraphMemoryPlanTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 두 항목의 수명(레벨 구간, 양끝 포함)이 겹치면 true 입니다 — 같은 레벨은 GPU 에서 겹칠 수 있다. */
+        FUNCTION( TestCallable )
         static bool overlapsInTime( const RenderGraphMemoryItem& left, const RenderGraphMemoryItem& right );
     };
 } // namespace sw

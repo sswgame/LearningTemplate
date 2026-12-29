@@ -10,6 +10,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     /**
@@ -46,9 +48,11 @@ namespace sw::editor
      * @details 트리를 그릴 때마다 보이는 노드마다 하위 폴더를 디스크에서 읽으면 트리가 펼쳐질수록 프레임이 느려진다(Debug 에서 16.8 ms).
      *          디스크가 바뀌면(Refresh 나 파일 감시의 변경 번호) 호출하는 쪽이 `clear` 한다.
      */
+    REFLECT( DevReflect )
     class ContentBrowserFolderCache
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 디스크를 읽는 함수를 받습니다. 테스트는 호출 횟수를 세는 함수를 넘깁니다. */
         explicit ContentBrowserFolderCache( ContentBrowserFolderScanFunction pfnScan );
 
@@ -61,8 +65,7 @@ namespace sw::editor
         void clear() { _mapChildFolder.clear(); }
 
     private:
-        friend struct ContentBrowserFolderCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        PROPERTY( NoSave )
         unordered_map<string, unique_ptr<vector<AbsolutePath>>> _mapChildFolder; ///< 정규화한 폴더 경로에서 하위 폴더로의 대응이다. 값을 힙에 두므로 테이블이 커져도 참조가 유효하다
         ContentBrowserFolderScanFunction                        _pfnScan;
         string                                                  _keyScratch; ///< 조회 키를 짓는 자리다. 트리가 보이는 노드마다 프레임마다 묻는다 — 용량을 다시 써 물을 때마다 글을 잡지 않는다

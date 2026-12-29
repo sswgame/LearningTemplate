@@ -22,6 +22,8 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct FunctionInfo;
@@ -31,9 +33,11 @@ namespace sw
      * @class ReflectedDevEntrySubsystem
      * @brief 파일 머리말 참고. 개발 기반 모듈(GameFrameworkDev)의 프로세스 범위 모듈 서브시스템이다. 모듈을 올리고 내리는 스레드 · 게임 스레드에서만 쓴다.
      */
+    REFLECT( DevReflect )
     class ReflectedDevEntrySubsystem final : public Subsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "ReflectedDevEntrySubsystem", MemoryTag::Reflection );
 
         /** @brief 반사 함수나 필드 하나에서 지은 개발 명령 또는 감시 값 한 줄입니다. 등록 줄의 글은 이 객체가 든다(주소가 바뀌지 않게 힙에 둔다). */
@@ -62,8 +66,6 @@ namespace sw
         void                shutdownSubsystem() override;
 
     private:
-        friend struct ReflectedDevEntrySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 모듈 @p moduleName 의 형식을 훑어 줄을 짓고 올립니다. 이미 있으면 먼저 뺀다(이 모듈 자신 · 핫 리로드). */
         void addModule( string_view moduleName );
         /** @brief 모듈 @p moduleName 의 줄을 레지스트리에서 빼고 지웁니다. */
@@ -72,6 +74,7 @@ namespace sw
          * @brief 형식 @p type 이 선언한 메서드 · 필드에서 줄을 짓습니다(기반의 것은 기반 형식의 몫이다). @p bComponent 면 대상은 오브젝트의 컴포넌트입니다.
          * @details 레지스트리에 올리지 않는다. 테스트가 짓는 규칙만 본다. 설명(`Tooltip`)이 없거나 수가 아닌 감시 값은 생성 코드가 이미 컴파일에서 막는다.
          */
+        FUNCTION( TestCallable )
         static void collectEntries( const TypeInfo& type, bool bComponent, vector<unique_ptr<Entry>>& outListEntry );
 
     private:

@@ -66,11 +66,11 @@ namespace sw::editor
      * @class FakeAdminProvider
      * @brief 서버 없이 도는 메모리 제공자입니다. 조회, 지급과 회수, 제재, 감사 열람만 처리하고 나머지 명령은 `Unavailable` 입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class FakeAdminProvider final : public IAdminCommandProvider
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 처음 들어 있는 계정입니다(`kSeedPlayerID` 의 "Player One" 은 cur.gold 100). */
         static constexpr AccountID kSeedPlayerID = 0x100;
@@ -99,15 +99,14 @@ namespace sw::editor
         void        sendCommand( uint16 method, const AdminRequest& request, const NetIdempotencyKey& key, AdminClient::ReplyDelegate onReply ) override;
 
     private:
-        friend struct FakeAdminProviderTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        AdminServiceResult      execute( uint16 method, const AdminRequest& request, AdminReply& outReply );
-        AdminServiceResult      executeLookup( const AdminRequest& request, AdminReply& outReply ) const;
-        AdminServiceResult      executeAdjust( const AdminRequest& request, AdminReply& outReply );
-        AdminServiceResult      executeSanction( const AdminRequest& request, AdminReply& outReply );
-        AdminServiceResult      executeListAudit( const AdminRequest& request, AdminReply& outReply ) const;
-        void                    appendAudit( const utf8* pAction, const AdminRequest& request, string_view before, string_view after );
-        FakeAdminAccount*       findMutableAccount( AccountID accountID );
+        AdminServiceResult execute( uint16 method, const AdminRequest& request, AdminReply& outReply );
+        AdminServiceResult executeLookup( const AdminRequest& request, AdminReply& outReply ) const;
+        AdminServiceResult executeAdjust( const AdminRequest& request, AdminReply& outReply );
+        AdminServiceResult executeSanction( const AdminRequest& request, AdminReply& outReply );
+        AdminServiceResult executeListAudit( const AdminRequest& request, AdminReply& outReply ) const;
+        void               appendAudit( const utf8* pAction, const AdminRequest& request, string_view before, string_view after );
+        FakeAdminAccount*  findMutableAccount( AccountID accountID );
+        FUNCTION( TestCallable )
         const FakeAdminAccount* findAccount( AccountID accountID ) const;
 
     private:

@@ -61,6 +61,7 @@
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Character/Fit/CharacterMeshUtil.h"
 #include "Engine/World/Destruction/Fracture/FractureAsset.h"
+#include "Engine/World/Destruction/Fracture/FractureSettings.h"
 
 namespace sw::editor
 {

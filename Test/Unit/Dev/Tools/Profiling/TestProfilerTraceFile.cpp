@@ -14,22 +14,23 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Engine/System/Console/DevCommandRegistrySubsystemTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #if !defined( SW_SHIPPING )
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestProfilerTraceFile )
+using namespace sw;
+
+namespace
 {
     /** @struct ProfilerTraceFileTestAccess @brief `ProfilerTraceFile` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ProfilerTraceFileTestAccess
     {
-        static expected<ProfilerLoadedTrace> parseTraceJSON( string_view json ) { return ProfilerTraceFile::parseTraceJSON( json ); }
+        static constexpr const utf8* kParseTraceJSON = "parseTraceJSON";
+
+        static expected<ProfilerLoadedTrace> parseTraceJSON( string_view json ) { return test::ReflectedMethod<expected<ProfilerLoadedTrace>( string_view )>::callStatic<ProfilerTraceFile>( kParseTraceJSON, json ); }
     };
-} // namespace sw
 
-SW_TEST_FILE_BEGIN( TestProfilerTraceFile )
-
-namespace
-{
     sw::vector<sw::ProfilerTimelineThread> makeThreads()
     {
         sw::vector<sw::ProfilerTimelineThread> listThread;
@@ -245,7 +246,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, WrittenFileParsesBackWithDepthAndNames )
     const sw::vector<sw::string> listName{ "GT.Frame", "GT.Scene.tick" };
     const sw::string             json = sw::ProfilerTraceFile::makeTraceJSON( makeThreads(), { 1000, 6000 }, listName, makeMeta() );
 
-    const sw::expected<sw::ProfilerLoadedTrace> parsed = sw::ProfilerTraceFileTestAccess::parseTraceJSON( json );
+    const sw::expected<sw::ProfilerLoadedTrace> parsed = ProfilerTraceFileTestAccess::parseTraceJSON( json );
     SW_REQUIRE_TRUE( parsed.has_value() );
     const sw::ProfilerLoadedTrace& trace = *parsed;
     SW_EXPECT_EQUAL( sw::string( "Game" ), trace._meta._processName );
@@ -274,20 +275,20 @@ SW_TEST_CASE( ProfilerTraceExportTest, WrittenFileParsesBackWithDepthAndNames )
 SW_TEST_CASE( ProfilerTraceExportTest, ParseRejectsBrokenAndEmptyInput )
 {
     SW_EXPECT_LOG( "JSON.ParseError" ); // "not json" 을 읽는 JSON 문서가 알린다 — 나머지 거절은 오류 글로만 돌아온다
-    const sw::expected<sw::ProfilerLoadedTrace> notJSON = sw::ProfilerTraceFileTestAccess::parseTraceJSON( "not json" );
+    const sw::expected<sw::ProfilerLoadedTrace> notJSON = ProfilerTraceFileTestAccess::parseTraceJSON( "not json" );
     SW_REQUIRE_FALSE( notJSON.has_value() );
     SW_EXPECT_FALSE( notJSON.error().message().empty() );
-    SW_EXPECT_FALSE( sw::ProfilerTraceFileTestAccess::parseTraceJSON( "{\"traceEvents\":[]}" ).has_value() );
-    SW_EXPECT_FALSE( sw::ProfilerTraceFileTestAccess::parseTraceJSON( "{\"other\":1}" ).has_value() );
+    SW_EXPECT_FALSE( ProfilerTraceFileTestAccess::parseTraceJSON( "{\"traceEvents\":[]}" ).has_value() );
+    SW_EXPECT_FALSE( ProfilerTraceFileTestAccess::parseTraceJSON( "{\"other\":1}" ).has_value() );
     // 배열만 있는 형식과 다른 도구가 낸 최소 파일도 읽는다.
-    const sw::expected<sw::ProfilerLoadedTrace> trace = sw::ProfilerTraceFileTestAccess::parseTraceJSON( "[{\"name\":\"a\",\"ph\":\"X\",\"pid\":1,\"tid\":7,\"ts\":5,\"dur\":2}]" );
+    const sw::expected<sw::ProfilerLoadedTrace> trace = ProfilerTraceFileTestAccess::parseTraceJSON( "[{\"name\":\"a\",\"ph\":\"X\",\"pid\":1,\"tid\":7,\"ts\":5,\"dur\":2}]" );
     SW_REQUIRE_TRUE( trace.has_value() );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), trace->_listThread.size() );
     SW_EXPECT_EQUAL( sw::string( "tid 7" ), trace->_listThread[0]._name );
     // 음수 · int64 나노초를 넘는 시각은 정수로 바꾸지 않고 거절한다(그대로 바꾸면 정의되지 않은 값이 들어갔다).
-    SW_EXPECT_FALSE( sw::ProfilerTraceFileTestAccess::parseTraceJSON( "[{\"name\":\"a\",\"ph\":\"X\",\"ts\":5,\"dur\":-2}]" ).has_value() );
-    SW_EXPECT_FALSE( sw::ProfilerTraceFileTestAccess::parseTraceJSON( "[{\"name\":\"a\",\"ph\":\"X\",\"ts\":1e30,\"dur\":2}]" ).has_value() );
-    SW_EXPECT_FALSE( sw::ProfilerTraceFileTestAccess::parseTraceJSON( "[{\"name\":\"a\",\"ph\":\"X\",\"ts\":5,\"dur\":2},{\"name\":\"Frame\",\"ph\":\"i\",\"ts\":-1}]" ).has_value() );
+    SW_EXPECT_FALSE( ProfilerTraceFileTestAccess::parseTraceJSON( "[{\"name\":\"a\",\"ph\":\"X\",\"ts\":5,\"dur\":-2}]" ).has_value() );
+    SW_EXPECT_FALSE( ProfilerTraceFileTestAccess::parseTraceJSON( "[{\"name\":\"a\",\"ph\":\"X\",\"ts\":1e30,\"dur\":2}]" ).has_value() );
+    SW_EXPECT_FALSE( ProfilerTraceFileTestAccess::parseTraceJSON( "[{\"name\":\"a\",\"ph\":\"X\",\"ts\":5,\"dur\":2},{\"name\":\"Frame\",\"ph\":\"i\",\"ts\":-1}]" ).has_value() );
 }
 
 /**
@@ -323,7 +324,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, MergeKeepsSameHostTimestamps )
     SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), processNameCount );
 
     // 다시 읽으면 스레드 줄 이름 앞에 프로세스가 붙는다(두 프로세스의 같은 스레드 이름을 가른다).
-    const sw::expected<sw::ProfilerLoadedTrace> parsed = sw::ProfilerTraceFileTestAccess::parseTraceJSON( json );
+    const sw::expected<sw::ProfilerLoadedTrace> parsed = ProfilerTraceFileTestAccess::parseTraceJSON( json );
     SW_REQUIRE_TRUE( parsed.has_value() );
     const sw::ProfilerLoadedTrace& trace = *parsed;
     SW_REQUIRE_EQUAL( static_cast<size_t>( 4 ), trace._listThread.size() );
@@ -425,7 +426,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, MarkersAndHostNameAreWritten )
     }
     SW_EXPECT_TRUE( bFoundMark );
 
-    const sw::expected<sw::ProfilerLoadedTrace> parsed = sw::ProfilerTraceFileTestAccess::parseTraceJSON( json );
+    const sw::expected<sw::ProfilerLoadedTrace> parsed = ProfilerTraceFileTestAccess::parseTraceJSON( json );
     SW_REQUIRE_TRUE( parsed.has_value() );
     const sw::ProfilerLoadedTrace& trace = *parsed;
     SW_EXPECT_EQUAL( sw::string( "PC1" ), trace._meta._hostName );
@@ -476,7 +477,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, NetFlowsAreWrittenAsBoundFlowEvents )
     SW_EXPECT_TRUE( bFoundStart );
     SW_EXPECT_TRUE( bFoundFinish );
 
-    SW_EXPECT_TRUE( sw::ProfilerTraceFileTestAccess::parseTraceJSON( json ).has_value() );
+    SW_EXPECT_TRUE( ProfilerTraceFileTestAccess::parseTraceJSON( json ).has_value() );
 }
 
 /**
@@ -496,7 +497,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, ExitCaptureSavesWithoutAnyFrame )
 
     sw::string json;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, json ).has_value() );
-    const sw::expected<sw::ProfilerLoadedTrace> parsed = sw::ProfilerTraceFileTestAccess::parseTraceJSON( json );
+    const sw::expected<sw::ProfilerLoadedTrace> parsed = ProfilerTraceFileTestAccess::parseTraceJSON( json );
     SW_REQUIRE_TRUE( parsed.has_value() );
     SW_EXPECT_EQUAL( sw::string( "Client1" ), parsed->_meta._processName );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), parsed->_listThread.size() );
@@ -538,7 +539,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, LaunchShutdownWritesAnOpenRecording )
     SW_EXPECT_FALSE( sw::ProfilerTraceFile::isRecording( profiler ) );
     sw::string json;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, json ).has_value() );
-    const sw::expected<sw::ProfilerLoadedTrace> parsed = sw::ProfilerTraceFileTestAccess::parseTraceJSON( json );
+    const sw::expected<sw::ProfilerLoadedTrace> parsed = ProfilerTraceFileTestAccess::parseTraceJSON( json );
     SW_REQUIRE_TRUE( parsed.has_value() );
     SW_EXPECT_TRUE( parsed->_listThread.empty() == false );
 }
@@ -560,7 +561,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, CommandRecordingUsesTheProcessName )
 
     sw::string json;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( path, json ).has_value() );
-    const sw::expected<sw::ProfilerLoadedTrace> parsed = sw::ProfilerTraceFileTestAccess::parseTraceJSON( json );
+    const sw::expected<sw::ProfilerLoadedTrace> parsed = ProfilerTraceFileTestAccess::parseTraceJSON( json );
     SW_REQUIRE_TRUE( parsed.has_value() );
     SW_EXPECT_EQUAL( sw::string( sw::ProfilerTraceFile::getProcessName() ), parsed->_meta._processName );
 }

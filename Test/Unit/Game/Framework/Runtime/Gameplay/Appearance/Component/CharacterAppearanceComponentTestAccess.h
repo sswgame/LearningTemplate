@@ -7,6 +7,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "CharacterAppearanceComponentTestAccess.h is test-only"
 #endif
@@ -16,8 +18,12 @@ namespace sw
     /** @struct CharacterAppearanceComponentTestAccess @brief `CharacterAppearanceComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct CharacterAppearanceComponentTestAccess
     {
-        static bool isMergedMeshAwaited( bool bHasMergedParts, bool bMeshMerged, bool bAssemblyInFlight ) { return CharacterAppearanceComponent::isMergedMeshAwaited( bHasMergedParts, bMeshMerged, bAssemblyInFlight ); }
-        static bool isFitAwaited( bool bFittedPart, bool bBaked, bool bAssemblyInFlight ) { return CharacterAppearanceComponent::isFitAwaited( bFittedPart, bBaked, bAssemblyInFlight ); }
-        static bool isSkinMaterial( const Material& material ) { return CharacterAppearanceComponent::isSkinMaterial( material ); }
+        static constexpr const utf8* kIsMergedMeshAwaited = "isMergedMeshAwaited";
+        static constexpr const utf8* kIsFitAwaited = "isFitAwaited";
+        static constexpr const utf8* kIsSkinMaterial = "isSkinMaterial";
+
+        static bool isMergedMeshAwaited( bool bHasMergedParts, bool bMeshMerged, bool bAssemblyInFlight ) { return test::ReflectedMethod<bool( bool, bool, bool )>::callStatic<CharacterAppearanceComponent>( kIsMergedMeshAwaited, bHasMergedParts, bMeshMerged, bAssemblyInFlight ); }
+        static bool isFitAwaited( bool bFittedPart, bool bBaked, bool bAssemblyInFlight ) { return test::ReflectedMethod<bool( bool, bool, bool )>::callStatic<CharacterAppearanceComponent>( kIsFitAwaited, bFittedPart, bBaked, bAssemblyInFlight ); }
+        static bool isSkinMaterial( const Material& material ) { return test::ReflectedMethod<bool( const Material& )>::callStatic<CharacterAppearanceComponent>( kIsSkinMaterial, material ); }
     };
 } // namespace sw

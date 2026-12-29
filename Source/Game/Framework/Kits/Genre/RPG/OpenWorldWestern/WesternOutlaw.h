@@ -36,9 +36,11 @@ namespace sw
      * @brief 플레이어 한 명의 명예입니다. 평판은 빌려 씁니다(생성자의 @p reputation). 그 평판의 카탈로그에 `WesternCatalog::getHonorReputation()` 의 세력이 있어야 단계가 정해집니다.
      *        단계가 바뀌면 빌려 온 평판에 `ReputationEvent` 가 쌓입니다. 이벤트는 디렉터(`WesternGameModeComponent`)가 꺼내 알립니다.
      */
+    REFLECT( DevReflect )
     class SW_KIT_API WesternHonor
     {
     public:
+        REFLECT_BODY( DevReflect );
         WesternHonor( const WesternCatalog& catalog, ReputationState& reputation );
 
         /** @brief 이름이 붙은 행동(낯선 이 돕기, 낙인, 강도)을 반영하고, 실제로 바뀐 값을 반환합니다. 모르는 행동이면 0 을 반환합니다. */
@@ -56,11 +58,10 @@ namespace sw
         void applyDialogueFlags( GameFlags& inoutFlags ) const;
 
     private:
-        friend struct WesternHonorTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 지금 단계의 효과를 반환합니다. 단계가 없으면 nullptr 을 반환합니다. */
         const WesternHonorTierDef* findTier() const;
-        int32                      changeValue( int32 delta );
+        FUNCTION( TestCallable )
+        int32 changeValue( int32 delta );
 
     private:
         ReputationState*      _pReputation; ///< 빌려 온 평판

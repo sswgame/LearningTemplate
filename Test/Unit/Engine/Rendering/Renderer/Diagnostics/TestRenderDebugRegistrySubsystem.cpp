@@ -7,19 +7,22 @@
 #include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct RenderDebugRegistrySubsystemTestAccess @brief `RenderDebugRegistrySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RenderDebugRegistrySubsystemTestAccess
-    {
-        static bool isPastStop( optional<uint32> passOrder, uint32 drawIndex, uint32 stopOrder, uint32 stopDraw ) { return RenderDebugRegistrySubsystem::isPastStop( std::move( passOrder ), drawIndex, stopOrder, stopDraw ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRenderDebugRegistrySubsystem )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct RenderDebugRegistrySubsystemTestAccess @brief `RenderDebugRegistrySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RenderDebugRegistrySubsystemTestAccess
+    {
+        static constexpr const utf8* kIsPastStop = "isPastStop";
+
+        static bool isPastStop( optional<uint32> passOrder, uint32 drawIndex, uint32 stopOrder, uint32 stopDraw ) { return test::ReflectedMethod<bool( optional<uint32>, uint32, uint32, uint32 )>::callStatic<RenderDebugRegistrySubsystem>( kIsPastStop, std::move( passOrder ), drawIndex, stopOrder, stopDraw ); }
+    };
+} // namespace
 
 /**
  * @brief [RenderDebugRegistryTest] 멈춤 패스 앞은 모두, 멈춤 패스는 그 번호까지 그리고, 뒤 패스 · 그 번호 뒤는 그리지 않는다 — 그래프에 없는 패스는 그린다

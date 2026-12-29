@@ -17,15 +17,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Replay/ReplayFileTestAccess.h"
-
-namespace sw
-{
-    /** @struct ReplayRecorderTestAccess @brief `ReplayRecorder` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ReplayRecorderTestAccess
-    {
-        static void recordRestore( ReplayRecorder& self, uint32 keyTick ) { self.recordRestore( keyTick ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestReplayRecorder )
 
@@ -33,6 +25,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ReplayRecorderTestAccess @brief `ReplayRecorder` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ReplayRecorderTestAccess
+    {
+        static constexpr const utf8* kRecordRestore = "recordRestore";
+
+        static void recordRestore( ReplayRecorder& self, uint32 keyTick ) { test::ReflectedMethod<void( uint32 )>::call( self, kRecordRestore, keyTick ); }
+    };
+
     constexpr uint64 kBuildID = 0x5157'0001'0002'0003ull;
 
     /** @brief 틱을 손으로 정하는 세계입니다(`setTick`, 처음은 0). 키는 바이트 하나다(덩이 쓰기만 본다). */

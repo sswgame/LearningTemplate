@@ -30,9 +30,11 @@ namespace sw
      * @brief 틱 순서의 키 스냅샷(바이트)입니다. 상한을 넘으면 가장 오래된 것부터 버린다 — 되감을 수 있는 범위는 남은 스냅샷이 덮는 틱이다.
      * @details 되감은 뒤 거기서 다시 돌면 미래가 갈라지므로, 부르는 쪽은 되감은 틱 뒤의 스냅샷을 먼저 버린다(`discardAfter`). 게임 스레드에서만 쓴다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API IntentRewindBuffer
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 키 스냅샷 하나입니다. */
         struct KeySnapshot
         {
@@ -59,15 +61,15 @@ namespace sw
         void discardAfter( uint32 tick );
 
     private:
-        friend struct IntentRewindBufferTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 모두 버립니다. 설정은 그대로입니다. */
         void clear();
 
     private:
+        PROPERTY( NoSave )
         vector<KeySnapshot> _listSnapshot; ///< 틱 오름차순
-        size_t              _byteCount;
-        size_t              _maxBytes;
-        uint32              _intervalTicks;
+        PROPERTY( NoSave )
+        size_t _byteCount;
+        size_t _maxBytes;
+        uint32 _intervalTicks;
     };
 } // namespace sw

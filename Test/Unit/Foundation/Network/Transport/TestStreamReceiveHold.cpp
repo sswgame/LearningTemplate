@@ -5,25 +5,29 @@
 
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct StreamReceiveHoldTestAccess @brief `StreamReceiveHold` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct StreamReceiveHoldTestAccess
-    {
-        static void clear( StreamReceiveHold& self )
-        {
-            self._heldBytes.secureZero();
-            self._bPaused = SW_FALSE;
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestStreamReceiveHold )
 
 // 브라우저 WebSocket 의 받는 쪽 배압 — 멈춘 동안은 들고, 다시 열면 받은 순서대로 넘기고, 상한을 넘으면 Overflow 다.
 
 using namespace sw;
+
+namespace
+{
+    /** @struct StreamReceiveHoldTestAccess @brief `StreamReceiveHold` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StreamReceiveHoldTestAccess
+    {
+        static constexpr const utf8* kHeldBytesField = "_heldBytes";
+        static constexpr const utf8* kPausedField = "_bPaused";
+
+        static void clear( StreamReceiveHold& self )
+        {
+            test::ReflectedFieldRead::edit<SecretBuffer>( self, kHeldBytesField ).secureZero();
+            test::ReflectedFieldRead::write<uint8>( self, kPausedField, SW_FALSE );
+        }
+    };
+} // namespace
 
 /** @brief [StreamReceiveHoldTest] 멈추지 않았으면 바로 넘기고, 멈춘 동안 받은 것은 들었다가 다시 열면 순서대로 한 번에 꺼낸다. */
 SW_TEST_CASE( StreamReceiveHoldTest, HoldsWhilePausedAndReleasesInOrder )

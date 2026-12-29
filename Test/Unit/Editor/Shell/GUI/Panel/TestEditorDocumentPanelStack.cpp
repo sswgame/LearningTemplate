@@ -21,15 +21,7 @@
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-
-namespace sw::editor
-{
-    /** @struct EditorPanelCollectionSubsystemTestAccess @brief `EditorPanelCollectionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorPanelCollectionSubsystemTestAccess
-    {
-        static EditorPanel* choosePanelForDocument( const vector<EditorPanel*>& listPanel, string_view assetPath ) { return EditorPanelCollectionSubsystem::choosePanelForDocument( listPanel, assetPath ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorDocumentPanelStack )
 
@@ -38,6 +30,14 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct EditorPanelCollectionSubsystemTestAccess @brief `EditorPanelCollectionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorPanelCollectionSubsystemTestAccess
+    {
+        static constexpr const utf8* kChoosePanelForDocument = "choosePanelForDocument";
+
+        static EditorPanel* choosePanelForDocument( const vector<EditorPanel*>& listPanel, string_view assetPath ) { return test::ReflectedMethod<EditorPanel*( const vector<EditorPanel*>&, string_view )>::callStatic<EditorPanelCollectionSubsystem>( kChoosePanelForDocument, listPanel, assetPath ); }
+    };
+
     /** @brief 글 한 줄이 문서인 시험용 문서 패널입니다. 그리지 않고 편집 · 되돌리기 · 다시 읽기만 부른다. */
     class StackTestPanel final : public EditorDocumentPanel
     {

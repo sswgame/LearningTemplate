@@ -2,19 +2,22 @@
 
 #include "Foundation/Network/Replication/NetInterestGrid.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct NetInterestGridTestAccess @brief `NetInterestGrid` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct NetInterestGridTestAccess
-    {
-        static float32 getLeaveRadius( const NetInterestGrid& self ) { return self._leaveRadius; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestNetInterestGrid )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct NetInterestGridTestAccess @brief `NetInterestGrid` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetInterestGridTestAccess
+    {
+        static constexpr const utf8* kLeaveRadiusField = "_leaveRadius";
+
+        static float32 getLeaveRadius( const NetInterestGrid& self ) { return test::ReflectedFieldRead::read<float32>( self, kLeaveRadiusField ); }
+    };
+} // namespace
 
 /**
  * @brief [NetInterestGridTest] 들어오는 반경 안만 새로 보일 후보이고, 나가는 반경 밖으로 가야 빠진다(히스테리시스). 높이(Y)는 거리에 들지 않는다

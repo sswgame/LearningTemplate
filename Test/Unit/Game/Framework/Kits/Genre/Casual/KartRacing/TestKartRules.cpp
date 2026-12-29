@@ -21,48 +21,70 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Genre/Casual/KartRacing/KartItemCatalogTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Character/Movement/KinematicVehicleMotorTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestKartRules )
+using namespace sw;
+
+namespace
 {
     /** @struct KartTrackTestAccess @brief `KartTrack` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct KartTrackTestAccess
     {
-        static float32         wrapDistance( const KartTrack& self, float32 distance ) { return self.wrapDistance( distance ); }
-        static float32         computeSignedGap( const KartTrack& self, float32 fromDistance, float32 toDistance ) { return self.computeSignedGap( fromDistance, toDistance ); }
-        static optional<int32> findBoostPadAt( const KartTrack& self, const float3& position ) { return self.findBoostPadAt( position ); }
+        static constexpr const utf8* kWrapDistance = "wrapDistance";
+        static constexpr const utf8* kComputeSignedGap = "computeSignedGap";
+        static constexpr const utf8* kFindBoostPadAt = "findBoostPadAt";
+
+        static float32         wrapDistance( const KartTrack& self, float32 distance ) { return test::ReflectedMethod<float32( float32 )>::call( self, kWrapDistance, distance ); }
+        static float32         computeSignedGap( const KartTrack& self, float32 fromDistance, float32 toDistance ) { return test::ReflectedMethod<float32( float32, float32 )>::call( self, kComputeSignedGap, fromDistance, toDistance ); }
+        static optional<int32> findBoostPadAt( const KartTrack& self, const float3& position ) { return test::ReflectedMethod<optional<int32>( const float3& )>::call( self, kFindBoostPadAt, position ); }
     };
 
     /** @struct KartRaceTestAccess @brief `KartRace` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct KartRaceTestAccess
     {
-        static float32         toSeconds( const KartRace& self, uint64 stepCount ) { return self.toSeconds( stepCount ); }
-        static bool            useItem( KartRace& self, int32 racer ) { return self.useItem( racer ); }
-        static bool            applyHit( KartRace& self, int32 victim, int32 attacker, const hashed_string& itemID, const KartItemFragment& def ) { return self.applyHit( victim, attacker, itemID, def ); }
-        static float32         computeRubberBandScale( const KartRace& self, int32 racer ) { return self.computeRubberBandScale( racer ); }
-        static float32         getRaceTime( const KartRace& self ) { return self.getRaceTime(); }
-        static optional<int32> findRacerAtPlace( const KartRace& self, int32 place ) { return self.findRacerAtPlace( place ); }
-        static void            step( KartRace& self ) { self.step(); }
+        static constexpr const utf8* kToSeconds = "toSeconds";
+
+        static constexpr const utf8* kUseItem = "useItem";
+        static constexpr const utf8* kApplyHit = "applyHit";
+        static constexpr const utf8* kComputeRubberBandScale = "computeRubberBandScale";
+        static constexpr const utf8* kGetRaceTime = "getRaceTime";
+        static constexpr const utf8* kFindRacerAtPlace = "findRacerAtPlace";
+        static constexpr const utf8* kStep = "step";
+
+        static float32         toSeconds( const KartRace& self, uint64 stepCount ) { return test::ReflectedMethod<float32( KartStepCount )>::call( self, kToSeconds, KartStepCount{ stepCount } ); }
+        static bool            useItem( KartRace& self, int32 racer ) { return test::ReflectedMethod<bool( int32 )>::call( self, kUseItem, racer ); }
+        static bool            applyHit( KartRace& self, int32 victim, int32 attacker, const hashed_string& itemID, const KartItemFragment& def ) { return test::ReflectedMethod<bool( int32, int32, const hashed_string&, const KartItemFragment& )>::call( self, kApplyHit, victim, attacker, itemID, def ); }
+        static float32         computeRubberBandScale( const KartRace& self, int32 racer ) { return test::ReflectedMethod<float32( int32 )>::call( self, kComputeRubberBandScale, racer ); }
+        static float32         getRaceTime( const KartRace& self ) { return test::ReflectedMethod<float32()>::call( self, kGetRaceTime ); }
+        static optional<int32> findRacerAtPlace( const KartRace& self, int32 place ) { return test::ReflectedMethod<optional<int32>( int32 )>::call( self, kFindRacerAtPlace, place ); }
+        static void            step( KartRace& self ) { test::ReflectedMethod<void()>::call( self, kStep ); }
     };
 
     /** @struct KartGhostPlayerTestAccess @brief `KartGhostPlayer` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct KartGhostPlayerTestAccess
     {
-        static bool isFinished( const KartGhostPlayer& self ) { return self.isFinished(); }
-        static bool step( KartGhostPlayer& self ) { return self.step(); }
+        static constexpr const utf8* kIsFinished = "isFinished";
+        static constexpr const utf8* kStep = "step";
+
+        static bool isFinished( const KartGhostPlayer& self ) { return test::ReflectedMethod<bool()>::call( self, kIsFinished ); }
+        static bool step( KartGhostPlayer& self ) { return test::ReflectedMethod<bool()>::call( self, kStep ); }
     };
 
     /** @struct KartGhostTestAccess @brief `KartGhost` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct KartGhostTestAccess
     {
-        static KartGhostFrame encodeInput( const KinematicVehicleInput& input, bool bUseItem = false ) { return KartGhost::encodeInput( input, bUseItem ); }
-        static bool           writeFrame( BitWriter& writer, const KartGhostFrame& frame ) { return KartGhost::writeFrame( writer, frame ); }
-        static bool           readFrame( BitReader& reader, KartGhostFrame& outFrame ) { return KartGhost::readFrame( reader, outFrame ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kEncodeInput = "encodeInput";
+        static constexpr const utf8* kWriteFrame = "writeFrame";
+        static constexpr const utf8* kReadFrame = "readFrame";
 
-SW_TEST_FILE_BEGIN( TestKartRules )
+        static KartGhostFrame encodeInput( const KinematicVehicleInput& input, bool bUseItem = false ) { return test::ReflectedMethod<KartGhostFrame( const KinematicVehicleInput&, bool )>::callStatic<KartGhost>( kEncodeInput, input, bUseItem ); }
+        static bool           writeFrame( BitWriter& writer, const KartGhostFrame& frame ) { return test::ReflectedMethod<bool( BitWriter&, const KartGhostFrame& )>::callStatic<KartGhost>( kWriteFrame, writer, frame ); }
+        static bool           readFrame( BitReader& reader, KartGhostFrame& outFrame ) { return test::ReflectedMethod<bool( BitReader&, KartGhostFrame& )>::callStatic<KartGhost>( kReadFrame, reader, outFrame ); }
+    };
+} // namespace
 
 // 카트 키트의 규칙: 트랙(거리 · 투영 · 문 · 패드 · 오프로드), 순위별 아이템 표, AI 판단, 고스트(양자화 · 직렬화 · 재생 경로), 경기(바퀴 · 체크포인트 · 역주행 · 결승 · 아이템 · 러버밴딩), 상태 바이트의 범위 검사.
 // 차는 실제 `KinematicVehicleMotor` 로 달린다 — 문 앞 1.5 m 에 세우고 페달을 밟아 지나게 한다. 키트 Game_KartRacing(nogpu).
@@ -269,8 +291,8 @@ namespace
             for ( int32 stepIndex = 0; stepIndex < 240; ++stepIndex )
             {
                 _race.setInput( index, input );
-                sw::KartRaceTestAccess::step( _race );
-                const float32 gap = sw::KartTrackTestAccess::computeSignedGap( _track, distance, racer( index )._distance );
+                KartRaceTestAccess::step( _race );
+                const float32 gap = KartTrackTestAccess::computeSignedGap( _track, distance, racer( index )._distance );
                 if ( bForward ? gap > 0.5f : gap < -0.5f )
                     return true;
             }
@@ -291,7 +313,7 @@ namespace
         {
             for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
             {
-                sw::KartRaceTestAccess::step( _race );
+                KartRaceTestAccess::step( _race );
             }
         }
     };
@@ -307,14 +329,14 @@ SW_TEST_CASE( KartTrackTest, DistanceMath )
     const float32 length = track.getLength();
     SW_EXPECT_TRUE( 500.0f < length && length < 800.0f );
 
-    SW_EXPECT_NEAR( 10.0f, sw::KartTrackTestAccess::wrapDistance( track, 10.0f ), kKartTolerance );
-    SW_EXPECT_NEAR( length - 10.0f, sw::KartTrackTestAccess::wrapDistance( track, -10.0f ), 0.01f );
-    SW_EXPECT_NEAR( 10.0f, sw::KartTrackTestAccess::wrapDistance( track, length + 10.0f ), 0.01f );
-    SW_EXPECT_NEAR( 0.0f, sw::KartTrackTestAccess::wrapDistance( track, length ), kKartTolerance );
+    SW_EXPECT_NEAR( 10.0f, KartTrackTestAccess::wrapDistance( track, 10.0f ), kKartTolerance );
+    SW_EXPECT_NEAR( length - 10.0f, KartTrackTestAccess::wrapDistance( track, -10.0f ), 0.01f );
+    SW_EXPECT_NEAR( 10.0f, KartTrackTestAccess::wrapDistance( track, length + 10.0f ), 0.01f );
+    SW_EXPECT_NEAR( 0.0f, KartTrackTestAccess::wrapDistance( track, length ), kKartTolerance );
 
-    SW_EXPECT_NEAR( 20.0f, sw::KartTrackTestAccess::computeSignedGap( track, 10.0f, 30.0f ), 0.01f );
-    SW_EXPECT_NEAR( -20.0f, sw::KartTrackTestAccess::computeSignedGap( track, 30.0f, 10.0f ), 0.01f );
-    SW_EXPECT_NEAR( 20.0f, sw::KartTrackTestAccess::computeSignedGap( track, length - 10.0f, 10.0f ), 0.01f ); // 결승선을 넘는다
+    SW_EXPECT_NEAR( 20.0f, KartTrackTestAccess::computeSignedGap( track, 10.0f, 30.0f ), 0.01f );
+    SW_EXPECT_NEAR( -20.0f, KartTrackTestAccess::computeSignedGap( track, 30.0f, 10.0f ), 0.01f );
+    SW_EXPECT_NEAR( 20.0f, KartTrackTestAccess::computeSignedGap( track, length - 10.0f, 10.0f ), 0.01f ); // 결승선을 넘는다
 
     const float32 turn = track.computeHeadingChange( 0.0f, 25.0f );
     SW_EXPECT_TRUE( turn < -0.1f && turn > -0.5f ); // 왼쪽으로 돈다
@@ -340,14 +362,14 @@ SW_TEST_CASE( KartTrackTest, Projection )
     const sw::float3 opposite = track.sample( 300.0f )._position;
     SW_EXPECT_NEAR( 300.0f, track.project( opposite, 290.0f, 30.0f )._distance, 1.0f );
     const float32 hinted = track.project( opposite, 0.0f, 20.0f )._distance; // 맞는 자리가 범위 밖이면 범위 안의 답이다
-    SW_EXPECT_TRUE( sw::MathUtil::abs( sw::KartTrackTestAccess::computeSignedGap( track, 0.0f, hinted ) ) < 40.0f );
+    SW_EXPECT_TRUE( sw::MathUtil::abs( KartTrackTestAccess::computeSignedGap( track, 0.0f, hinted ) ) < 40.0f );
     SW_EXPECT_NEAR( 300.0f, track.project( opposite, 0.0f, track.getLength() )._distance, 1.0f ); // 범위가 크면 전체를 본다
     SW_EXPECT_NEAR( 300.0f, track.project( opposite, 0.0f, -1.0f )._distance, 1.0f );
 
     sw::KartTrack empty;
     SW_EXPECT_FALSE( empty.isValid() );
     SW_EXPECT_NEAR( 0.0f, empty.project( opposite )._distance, kKartTolerance );
-    SW_EXPECT_NEAR( 0.0f, sw::KartTrackTestAccess::wrapDistance( empty, 50.0f ), kKartTolerance );
+    SW_EXPECT_NEAR( 0.0f, KartTrackTestAccess::wrapDistance( empty, 50.0f ), kKartTolerance );
     SW_EXPECT_NEAR( 1.0f, empty.sampleSurface( 0.0f, 0.0f )._speedScale, kKartTolerance );
 }
 
@@ -394,9 +416,9 @@ SW_TEST_CASE( KartTrackTest, BoostPadOncePerEntry )
     SW_REQUIRE_TRUE( track.initialize( def ) );
     const float32 padDistance = track.getLength() * 0.25f;
 
-    SW_EXPECT_TRUE( sw::KartTrackTestAccess::findBoostPadAt( track, track.sample( padDistance )._position ) == 0 );
-    SW_EXPECT_FALSE( sw::KartTrackTestAccess::findBoostPadAt( track, track.sample( padDistance + 10.0f )._position ).has_value() );
-    SW_EXPECT_FALSE( sw::KartTrackTestAccess::findBoostPadAt( track, KartTestUtil::makeOffsetPoint( track, padDistance, 3.0f ) ).has_value() );
+    SW_EXPECT_TRUE( KartTrackTestAccess::findBoostPadAt( track, track.sample( padDistance )._position ) == 0 );
+    SW_EXPECT_FALSE( KartTrackTestAccess::findBoostPadAt( track, track.sample( padDistance + 10.0f )._position ).has_value() );
+    SW_EXPECT_FALSE( KartTrackTestAccess::findBoostPadAt( track, KartTestUtil::makeOffsetPoint( track, padDistance, 3.0f ) ).has_value() );
 
     sw::KinematicVehicleMotor motor;
     motor.setGround( &track );
@@ -571,15 +593,15 @@ SW_TEST_CASE_F( KartRaceTest, BalloonBattleRanksByBalloonsAndEndsWithOneLeft )
     sw::KartItemFragment shell;
     shell._spinTime = sw::Duration::fromSeconds( 1 );
     SW_EXPECT_EQUAL( 2, racer( 1 )._balloonCount );
-    SW_EXPECT_TRUE( sw::KartRaceTestAccess::applyHit( _race, 1, 0, sw::hashed_string( "shell" ), shell ) );
+    SW_EXPECT_TRUE( KartRaceTestAccess::applyHit( _race, 1, 0, sw::hashed_string( "shell" ), shell ) );
     SW_EXPECT_EQUAL( 1, racer( 1 )._balloonCount );
-    SW_EXPECT_TRUE( sw::KartRaceTestAccess::applyHit( _race, 1, 0, sw::hashed_string( "shell" ), shell ) );
+    SW_EXPECT_TRUE( KartRaceTestAccess::applyHit( _race, 1, 0, sw::hashed_string( "shell" ), shell ) );
     SW_EXPECT_EQUAL( 3, racer( 1 )._finishPlace );
     SW_EXPECT_TRUE( racer( 1 )._bEliminated == SW_TRUE );
     SW_EXPECT_EQUAL( 1, _race.getFinishedCount() );
-    SW_EXPECT_FALSE( sw::KartRaceTestAccess::applyHit( _race, 1, 0, sw::hashed_string( "shell" ), shell ) ); // 빠진 차는 맞지 않는다
-    SW_EXPECT_TRUE( sw::KartRaceTestAccess::applyHit( _race, 2, 0, sw::hashed_string( "shell" ), shell ) );
-    SW_EXPECT_TRUE( sw::KartRaceTestAccess::applyHit( _race, 2, 0, sw::hashed_string( "shell" ), shell ) );
+    SW_EXPECT_FALSE( KartRaceTestAccess::applyHit( _race, 1, 0, sw::hashed_string( "shell" ), shell ) ); // 빠진 차는 맞지 않는다
+    SW_EXPECT_TRUE( KartRaceTestAccess::applyHit( _race, 2, 0, sw::hashed_string( "shell" ), shell ) );
+    SW_EXPECT_TRUE( KartRaceTestAccess::applyHit( _race, 2, 0, sw::hashed_string( "shell" ), shell ) );
     stepTimes( 1 );
     SW_EXPECT_EQUAL( sw::MatchPhase::Ended, _race.getPhase() );
     SW_EXPECT_EQUAL( 1, racer( 0 )._finishPlace );
@@ -1012,7 +1034,7 @@ SW_TEST_CASE( KartGhostTest, QuantizesInput )
     input._steer                   = -5.0f;
     input._bDriftHeld              = SW_TRUE;
     input._bJumpPressed            = SW_TRUE;
-    const sw::KartGhostFrame frame = sw::KartGhostTestAccess::encodeInput( input, true );
+    const sw::KartGhostFrame frame = KartGhostTestAccess::encodeInput( input, true );
     SW_EXPECT_EQUAL( 127, static_cast<int32>( frame._throttle ) );
     SW_EXPECT_EQUAL( -127, static_cast<int32>( frame._steer ) );
     const sw::KartGhostButton kPressed = sw::EnumUtil::setFlag( sw::EnumUtil::setFlag( sw::KartGhostButton::Drift, sw::KartGhostButton::Jump ), sw::KartGhostButton::UseItem );
@@ -1043,23 +1065,23 @@ SW_TEST_CASE( KartGhostTest, FrameBits )
     frame._steer    = 42;
     frame._buttons  = sw::KartGhostButton::Boost;
     sw::BitWriter writer;
-    SW_REQUIRE_TRUE( sw::KartGhostTestAccess::writeFrame( writer, frame ) );
+    SW_REQUIRE_TRUE( KartGhostTestAccess::writeFrame( writer, frame ) );
 
     sw::KartGhostFrame broken;
     broken._throttle = -128;
     sw::BitWriter brokenWriter;
-    SW_EXPECT_FALSE( sw::KartGhostTestAccess::writeFrame( brokenWriter, broken ) );
+    SW_EXPECT_FALSE( KartGhostTestAccess::writeFrame( brokenWriter, broken ) );
 
     const sw::vector<uint8> bytes = writer.releaseBytes();
     sw::BitReader           reader( bytes.data(), static_cast<int32>( bytes.size() ) );
     sw::KartGhostFrame      read;
-    SW_REQUIRE_TRUE( sw::KartGhostTestAccess::readFrame( reader, read ) );
+    SW_REQUIRE_TRUE( KartGhostTestAccess::readFrame( reader, read ) );
     SW_EXPECT_EQUAL( -127, static_cast<int32>( read._throttle ) );
     SW_EXPECT_EQUAL( 42, static_cast<int32>( read._steer ) );
     SW_EXPECT_EQUAL( sw::KartGhostButton::Boost, read._buttons );
 
     sw::BitReader emptyReader( bytes.data(), 0 );
-    SW_EXPECT_FALSE( sw::KartGhostTestAccess::readFrame( emptyReader, read ) );
+    SW_EXPECT_FALSE( KartGhostTestAccess::readFrame( emptyReader, read ) );
 }
 
 /**
@@ -1127,17 +1149,17 @@ SW_TEST_CASE( KartGhostTest, PlayerStopsAtEnd )
     SW_REQUIRE_TRUE( track.initialize( KartTestUtil::makeRingDef( 3, {} ) ) );
     sw::KartGhostPlayer player;
     player.initialize( ghost, sw::KinematicVehicleSettings{}, track );
-    SW_EXPECT_FALSE( sw::KartGhostPlayerTestAccess::isFinished( player ) );
+    SW_EXPECT_FALSE( KartGhostPlayerTestAccess::isFinished( player ) );
     SW_EXPECT_EQUAL( 2, player.advance( sw::GameSeconds{ 0.25f } ) );
     SW_EXPECT_EQUAL( 1, player.advance( sw::GameSeconds{ 0.25f } ) ); // 두 걸음 몫이지만 하나 남았다
-    SW_EXPECT_TRUE( sw::KartGhostPlayerTestAccess::isFinished( player ) );
+    SW_EXPECT_TRUE( KartGhostPlayerTestAccess::isFinished( player ) );
     SW_EXPECT_EQUAL( 3, getFrameIndex( player ) );
-    SW_EXPECT_FALSE( sw::KartGhostPlayerTestAccess::step( player ) );
+    SW_EXPECT_FALSE( KartGhostPlayerTestAccess::step( player ) );
     SW_EXPECT_EQUAL( 0, player.advance( sw::GameSeconds{ 0.25f } ) );
 
     sw::KartGhostPlayer empty;
-    SW_EXPECT_TRUE( sw::KartGhostPlayerTestAccess::isFinished( empty ) );
-    SW_EXPECT_FALSE( sw::KartGhostPlayerTestAccess::step( empty ) );
+    SW_EXPECT_TRUE( KartGhostPlayerTestAccess::isFinished( empty ) );
+    SW_EXPECT_FALSE( KartGhostPlayerTestAccess::step( empty ) );
 }
 
 /**
@@ -1168,14 +1190,14 @@ SW_TEST_CASE_F( KartRaceTest, GhostReplaysSamePath )
         input._vehicle._throttle = 1.0f;
         input._vehicle._steer    = stepIndex % 60 < 30 ? 0.123f : -0.2f;
         _race.setInput( 0, input );
-        sw::KartRaceTestAccess::step( _race );
+        KartRaceTestAccess::step( _race );
     }
     SW_REQUIRE_EQUAL( kStepCount, ghost.getFrameCount() );
     SW_EXPECT_TRUE( countEvents( sw::KartRaceEvent::Type::BoostPad ) >= 1 ); // 패드를 밟은 판이다
 
     sw::KartGhostPlayer player;
     player.initialize( ghost, sw::KinematicVehicleSettings{}, _track );
-    while ( sw::KartGhostPlayerTestAccess::step( player ) )
+    while ( KartGhostPlayerTestAccess::step( player ) )
     {
     }
     SW_EXPECT_EQUAL( kStepCount, getFrameIndex( player ) );
@@ -1195,7 +1217,7 @@ SW_TEST_CASE_F( KartRaceTest, PhasesAndCountdown )
     _race.start();
     SW_EXPECT_EQUAL( sw::MatchPhase::Waiting, _race.getPhase() );
     SW_EXPECT_EQUAL( 0, _race.update( sw::GameSeconds{ 0.0f } ) );
-    sw::KartRaceTestAccess::step( _race );
+    KartRaceTestAccess::step( _race );
     SW_EXPECT_EQUAL( sw::MatchPhase::Waiting, _race.getPhase() );
 
     SW_EXPECT_TRUE( _race.addRacer( sw::KinematicVehicleSettings{}, false ) == 0 );
@@ -1204,20 +1226,20 @@ SW_TEST_CASE_F( KartRaceTest, PhasesAndCountdown )
     SW_EXPECT_FALSE( _race.addRacer( sw::KinematicVehicleSettings{}, false ).has_value() );
     SW_EXPECT_EQUAL( 1, racer( 0 )._place );
 
-    sw::KartRaceTestAccess::step( _race );
-    sw::KartRaceTestAccess::step( _race );
+    KartRaceTestAccess::step( _race );
+    KartRaceTestAccess::step( _race );
     SW_EXPECT_EQUAL( sw::MatchPhase::Warmup, _race.getPhase() );
-    SW_EXPECT_NEAR( 0.0f, sw::KartRaceTestAccess::getRaceTime( _race ), kKartTolerance );
-    sw::KartRaceTestAccess::step( _race );
+    SW_EXPECT_NEAR( 0.0f, KartRaceTestAccess::getRaceTime( _race ), kKartTolerance );
+    KartRaceTestAccess::step( _race );
     SW_EXPECT_EQUAL( sw::MatchPhase::InProgress, _race.getPhase() );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Type::RaceStarted ) );
-    sw::KartRaceTestAccess::step( _race );
-    SW_EXPECT_NEAR( 0.1f, sw::KartRaceTestAccess::getRaceTime( _race ), kKartTolerance );
+    KartRaceTestAccess::step( _race );
+    SW_EXPECT_NEAR( 0.1f, KartRaceTestAccess::getRaceTime( _race ), kKartTolerance );
 
     sw::KartRace noTrack; // 열지 않은 경기다
     SW_EXPECT_FALSE( noTrack.addRacer( sw::KinematicVehicleSettings{}, false ).has_value() );
     SW_EXPECT_TRUE( noTrack.findRacer( 0 ) == nullptr );
-    SW_EXPECT_FALSE( sw::KartRaceTestAccess::findRacerAtPlace( noTrack, 1 ).has_value() );
+    SW_EXPECT_FALSE( KartRaceTestAccess::findRacerAtPlace( noTrack, 1 ).has_value() );
 }
 
 /**
@@ -1291,7 +1313,7 @@ SW_TEST_CASE_F( KartRaceTest, RevokedLapLeavesNoBestTime )
     SW_EXPECT_EQUAL( 2, racer( 0 )._lap );
     SW_REQUIRE_EQUAL( size_t( 1 ), racer( 0 )._listLapStepCount.size() );
     SW_REQUIRE_TRUE( raceBestLapTime().has_value() );
-    SW_EXPECT_NEAR( sw::KartRaceTestAccess::toSeconds( _race, racer( 0 )._listLapStepCount[0] ), *raceBestLapTime(), kKartTolerance );
+    SW_EXPECT_NEAR( KartRaceTestAccess::toSeconds( _race, racer( 0 )._listLapStepCount[0] ), *raceBestLapTime(), kKartTolerance );
 
     SW_REQUIRE_TRUE( drive( 0, 0.0f, false ) );
     SW_REQUIRE_TRUE( drive( 0, 0.0f, false ) ); // 1 바퀴를 지우고 출발선 전으로
@@ -1311,20 +1333,20 @@ SW_TEST_CASE_F( KartRaceTest, DriftChargeAndMiniTurboReachTheRaceEvents )
     for ( int32 stepIndex = 0; stepIndex < 90; ++stepIndex )
     {
         _race.setInput( 0, input );
-        sw::KartRaceTestAccess::step( _race );
+        KartRaceTestAccess::step( _race );
     }
     input._vehicle._steer      = -1.0f; // 트랙이 왼쪽으로 돈다
     input._vehicle._bDriftHeld = SW_TRUE;
     for ( int32 stepIndex = 0; stepIndex < 48; ++stepIndex ) // 첫 단계(0.6 초)를 넘긴다
     {
         _race.setInput( 0, input );
-        sw::KartRaceTestAccess::step( _race );
+        KartRaceTestAccess::step( _race );
     }
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Type::DriftCharged ) );
     SW_EXPECT_EQUAL( 0, countEvents( sw::KartRaceEvent::Type::MiniTurbo ) );
     input._vehicle._bDriftHeld = SW_FALSE;
     _race.setInput( 0, input );
-    sw::KartRaceTestAccess::step( _race );
+    KartRaceTestAccess::step( _race );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Type::MiniTurbo ) );
 }
 
@@ -1370,11 +1392,11 @@ SW_TEST_CASE_F( KartRaceTest, PlacesAndFinishTimeout )
     _settings._finishTimeout = sw::Duration::fromSeconds( 0.05 );
     open( KartTestUtil::makeRingDef( 1, {} ), 3 );
     _race.placeRacer( 2, _track.sample( -2.0f )._position, KartTestUtil::computeTrackYaw( _track, -2.0f ) ); // 격자 앞으로
-    sw::KartRaceTestAccess::step( _race );
-    SW_EXPECT_TRUE( sw::KartRaceTestAccess::findRacerAtPlace( _race, 1 ) == 2 );
+    KartRaceTestAccess::step( _race );
+    SW_EXPECT_TRUE( KartRaceTestAccess::findRacerAtPlace( _race, 1 ) == 2 );
     SW_EXPECT_EQUAL( 1, racer( 2 )._place );
-    SW_EXPECT_FALSE( sw::KartRaceTestAccess::findRacerAtPlace( _race, 0 ).has_value() );
-    SW_EXPECT_FALSE( sw::KartRaceTestAccess::findRacerAtPlace( _race, 4 ).has_value() );
+    SW_EXPECT_FALSE( KartRaceTestAccess::findRacerAtPlace( _race, 0 ).has_value() );
+    SW_EXPECT_FALSE( KartRaceTestAccess::findRacerAtPlace( _race, 4 ).has_value() );
     SW_EXPECT_TRUE( countEvents( sw::KartRaceEvent::Type::PlaceChanged ) >= 1 );
 
     _race.placeRacer( 1, _track.sample( -3.0f )._position, KartTestUtil::computeTrackYaw( _track, -3.0f ) );
@@ -1382,7 +1404,7 @@ SW_TEST_CASE_F( KartRaceTest, PlacesAndFinishTimeout )
     SW_REQUIRE_TRUE( drive( 2, 0.0f, true ) ); // 결승
     SW_EXPECT_EQUAL( 1, racer( 2 )._finishPlace );
     SW_REQUIRE_TRUE( racer( 2 )._finishTime.has_value() );
-    SW_EXPECT_NEAR( sw::KartRaceTestAccess::getRaceTime( _race ), *racer( 2 )._finishTime, 0.5f );
+    SW_EXPECT_NEAR( KartRaceTestAccess::getRaceTime( _race ), *racer( 2 )._finishTime, 0.5f );
 
     stepTimes( 10 );
     SW_REQUIRE_EQUAL( sw::MatchPhase::Ended, _race.getPhase() );
@@ -1390,9 +1412,9 @@ SW_TEST_CASE_F( KartRaceTest, PlacesAndFinishTimeout )
     SW_EXPECT_EQUAL( 3, racer( 0 )._finishPlace );
     SW_EXPECT_FALSE( racer( 1 )._finishTime.has_value() ); // 기록 없음
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Type::RaceEnded ) );
-    const float32 endedAt = sw::KartRaceTestAccess::getRaceTime( _race );
+    const float32 endedAt = KartRaceTestAccess::getRaceTime( _race );
     stepTimes( 5 );
-    SW_EXPECT_NEAR( endedAt, sw::KartRaceTestAccess::getRaceTime( _race ), kKartTolerance );
+    SW_EXPECT_NEAR( endedAt, KartRaceTestAccess::getRaceTime( _race ), kKartTolerance );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Type::RaceEnded ) );
 }
 
@@ -1404,7 +1426,7 @@ SW_TEST_CASE_F( KartRaceTest, KnockoutDropsTheLastCarEachLap )
     _settings._countdown = sw::Duration::fromSeconds( 0.01 ); // 카운트다운이 없으면 `start` 가 바로 출발해 켤 수 없다
     open( KartTestUtil::makeRingDef( 2, {} ), 3 );
     SW_EXPECT_TRUE( _race.setKnockoutPerCut( 1 ) );
-    sw::KartRaceTestAccess::step( _race );
+    KartRaceTestAccess::step( _race );
     SW_EXPECT_FALSE( _race.setKnockoutPerCut( 2 ) );
 
     SW_REQUIRE_TRUE( drive( 2, 0.0f, true ) );
@@ -1416,7 +1438,7 @@ SW_TEST_CASE_F( KartRaceTest, KnockoutDropsTheLastCarEachLap )
     SW_EXPECT_TRUE( racer( 0 )._bEliminated == SW_TRUE );
     SW_EXPECT_EQUAL( 3, racer( 0 )._finishPlace );
     SW_EXPECT_FALSE( racer( 0 )._finishTime.has_value() );
-    SW_EXPECT_TRUE( sw::KartRaceTestAccess::findRacerAtPlace( _race, 3 ) == 0 );
+    SW_EXPECT_TRUE( KartRaceTestAccess::findRacerAtPlace( _race, 3 ) == 0 );
 }
 
 /**
@@ -1460,14 +1482,14 @@ SW_TEST_CASE_F( KartRaceTest, WrongWayTimerCountsOnlyUnbrokenReversing )
     for ( int32 stepIndex = 0; stepIndex < 120 && racer( 0 )._wrongWaySince.has_value() == false; ++stepIndex )
     {
         _race.setInput( 0, input );
-        sw::KartRaceTestAccess::step( _race );
+        KartRaceTestAccess::step( _race );
     }
     SW_REQUIRE_TRUE( racer( 0 )._wrongWaySince.has_value() );
 
     // 멈추면(앞으로 달리지 않아도) 처음부터 다시 센다
     _race.placeRacer( 0, _track.sample( 200.0f )._position, yaw );
     _race.setInput( 0, sw::KartRacerInput{} );
-    sw::KartRaceTestAccess::step( _race );
+    KartRaceTestAccess::step( _race );
     SW_EXPECT_FALSE( racer( 0 )._wrongWaySince.has_value() );
 }
 
@@ -1485,17 +1507,17 @@ SW_TEST_CASE_F( KartRaceTest, WrongWayDetection )
     for ( int32 stepIndex = 0; stepIndex < 120 && racer( 0 )._bWrongWay == SW_FALSE; ++stepIndex )
     {
         _race.setInput( 0, input );
-        sw::KartRaceTestAccess::step( _race );
+        KartRaceTestAccess::step( _race );
     }
     SW_EXPECT_TRUE( racer( 0 )._bWrongWay == SW_TRUE );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Type::WrongWay ) );
-    SW_EXPECT_TRUE( sw::KartRaceTestAccess::getRaceTime( _race ) >= 0.5f );
+    SW_EXPECT_TRUE( KartRaceTestAccess::getRaceTime( _race ) >= 0.5f );
 
     _race.placeRacer( 0, _track.sample( 200.0f )._position, KartTestUtil::computeTrackYaw( _track, 200.0f ) );
     for ( int32 stepIndex = 0; stepIndex < 120 && racer( 0 )._bWrongWay == SW_TRUE; ++stepIndex )
     {
         _race.setInput( 0, input );
-        sw::KartRaceTestAccess::step( _race );
+        KartRaceTestAccess::step( _race );
     }
     SW_EXPECT_TRUE( racer( 0 )._bWrongWay == SW_FALSE );
     SW_EXPECT_EQUAL( 2, countEvents( sw::KartRaceEvent::Type::WrongWay ) );
@@ -1517,17 +1539,17 @@ SW_TEST_CASE_F( KartRaceTest, PressesLatchUntilNextStep )
     SW_EXPECT_TRUE( racer( 0 )._input._vehicle._bBoostPressed == SW_TRUE );
 
     _race.giveItem( 0, "boost" );
-    sw::KartRaceTestAccess::step( _race );
+    KartRaceTestAccess::step( _race );
     SW_EXPECT_TRUE( racer( 0 )._input._bUseItem == SW_FALSE );
     SW_EXPECT_TRUE( racer( 0 )._itemID.empty() ); // 그 걸음에 썼다
     SW_EXPECT_TRUE( racer( 0 )._motor.isBoosting() );
 
     sw::KartItemFragment hit;
     hit._spinTime = sw::Duration::fromSeconds( 1 );
-    SW_REQUIRE_TRUE( sw::KartRaceTestAccess::applyHit( _race, 0, -1, {}, hit ) );
+    SW_REQUIRE_TRUE( KartRaceTestAccess::applyHit( _race, 0, -1, {}, hit ) );
     _race.giveItem( 0, "boost" );
     _race.setInput( 0, pressed );
-    sw::KartRaceTestAccess::step( _race );
+    KartRaceTestAccess::step( _race );
     SW_EXPECT_TRUE( racer( 0 )._input._bUseItem == SW_FALSE );
     SW_EXPECT_EQUAL( sw::hashed_string( "boost" ), racer( 0 )._itemID ); // 도는 동안은 쓰지 못한다
 
@@ -1544,39 +1566,39 @@ SW_TEST_CASE_F( KartRaceTest, ItemUseAndShield )
     initializeRace( _race, _settings );
     SW_REQUIRE_TRUE( _race.addRacer( sw::KinematicVehicleSettings{}, false ) == 0 );
     _race.giveItem( 0, "boost" );
-    SW_EXPECT_FALSE( sw::KartRaceTestAccess::useItem( _race, 0 ) ); // 아직 시작 전
+    SW_EXPECT_FALSE( KartRaceTestAccess::useItem( _race, 0 ) ); // 아직 시작 전
     SW_EXPECT_EQUAL( sw::hashed_string( "boost" ), racer( 0 )._itemID );
     _race.start();
 
-    SW_EXPECT_FALSE( sw::KartRaceTestAccess::useItem( _race, -1 ) );
-    SW_EXPECT_TRUE( sw::KartRaceTestAccess::useItem( _race, 0 ) );
+    SW_EXPECT_FALSE( KartRaceTestAccess::useItem( _race, -1 ) );
+    SW_EXPECT_TRUE( KartRaceTestAccess::useItem( _race, 0 ) );
     SW_EXPECT_TRUE( racer( 0 )._motor.isBoosting() );
-    SW_EXPECT_FALSE( sw::KartRaceTestAccess::useItem( _race, 0 ) ); // 빈손
+    SW_EXPECT_FALSE( KartRaceTestAccess::useItem( _race, 0 ) ); // 빈손
     _race.giveItem( 0, "nothing" );
-    SW_EXPECT_FALSE( sw::KartRaceTestAccess::useItem( _race, 0 ) );
+    SW_EXPECT_FALSE( KartRaceTestAccess::useItem( _race, 0 ) );
 
     _race.giveItem( 0, "shield" );
-    SW_EXPECT_TRUE( sw::KartRaceTestAccess::useItem( _race, 0 ) );
+    SW_EXPECT_TRUE( KartRaceTestAccess::useItem( _race, 0 ) );
     SW_EXPECT_TRUE( racer( 0 )._shieldTime.isActive() );
 
     sw::KartItemFragment hit;
     hit._spinTime = sw::Duration::fromSeconds( 1 );
-    SW_EXPECT_FALSE( sw::KartRaceTestAccess::applyHit( _race, 0, -1, {}, hit ) );
+    SW_EXPECT_FALSE( KartRaceTestAccess::applyHit( _race, 0, -1, {}, hit ) );
     SW_EXPECT_FALSE( racer( 0 )._spinTime.isActive() );
     SW_EXPECT_FALSE( racer( 0 )._shieldTime.isActive() );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Type::ShieldBlocked ) );
 
-    SW_EXPECT_TRUE( sw::KartRaceTestAccess::applyHit( _race, 0, -1, {}, hit ) );
+    SW_EXPECT_TRUE( KartRaceTestAccess::applyHit( _race, 0, -1, {}, hit ) );
     SW_EXPECT_TRUE( racer( 0 )._spinTime.isActive() );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Type::Hit ) );
 
     _race.giveItem( 0, "shield" );
-    SW_EXPECT_TRUE( sw::KartRaceTestAccess::useItem( _race, 0 ) );
+    SW_EXPECT_TRUE( KartRaceTestAccess::useItem( _race, 0 ) );
     hit._bIgnoresShield = true;
-    SW_EXPECT_TRUE( sw::KartRaceTestAccess::applyHit( _race, 0, -1, {}, hit ) );
+    SW_EXPECT_TRUE( KartRaceTestAccess::applyHit( _race, 0, -1, {}, hit ) );
     SW_EXPECT_TRUE( racer( 0 )._shieldTime.isActive() ); // 뚫었으니 방어막은 그대로다
 
-    SW_EXPECT_FALSE( sw::KartRaceTestAccess::applyHit( _race, 9, -1, {}, hit ) );
+    SW_EXPECT_FALSE( KartRaceTestAccess::applyHit( _race, 9, -1, {}, hit ) );
 }
 
 /**
@@ -1615,20 +1637,20 @@ SW_TEST_CASE_F( KartRaceTest, ItemsFlyByTheirProjectile )
     SW_REQUIRE_TRUE( _race.addRacer( sw::KinematicVehicleSettings{}, false ) == 0 );
     _race.start();
     _race.giveItem( 0, "lost" );
-    SW_EXPECT_FALSE( sw::KartRaceTestAccess::useItem( _race, 0 ) );
+    SW_EXPECT_FALSE( KartRaceTestAccess::useItem( _race, 0 ) );
     SW_EXPECT_EQUAL( sw::hashed_string( "lost" ), racer( 0 )._itemID );
     SW_EXPECT_TRUE( _race.getProjectiles().empty() );
     _race.giveItem( 0, "boost" ); // 탄을 쓰지 않는 아이템은 그대로 된다
-    SW_EXPECT_TRUE( sw::KartRaceTestAccess::useItem( _race, 0 ) );
+    SW_EXPECT_TRUE( KartRaceTestAccess::useItem( _race, 0 ) );
     _race.giveItem( 0, "potion" ); // 조각이 없는 아이템은 카트 아이템이 아니다
-    SW_EXPECT_FALSE( sw::KartRaceTestAccess::useItem( _race, 0 ) );
+    SW_EXPECT_FALSE( KartRaceTestAccess::useItem( _race, 0 ) );
 
     // 탄의 값이 운동을 정한다: 녹색 껍질은 탄의 속력 45 로 날고 탄의 반지름만큼 앞에서 나간다.
     SW_REQUIRE_TRUE( _race.initialize( _settings, _track, &_items, &_rankTables, &_projectiles ) );
     SW_REQUIRE_TRUE( _race.addRacer( sw::KinematicVehicleSettings{}, false ) == 0 );
     _race.start();
     _race.giveItem( 0, "green" );
-    SW_REQUIRE_TRUE( sw::KartRaceTestAccess::useItem( _race, 0 ) );
+    SW_REQUIRE_TRUE( KartRaceTestAccess::useItem( _race, 0 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), _race.getProjectiles().size() );
     SW_EXPECT_NEAR( 45.0f, _race.getProjectiles()[0].getSpeed(), kKartTolerance );
     SW_EXPECT_NEAR( 1.2f, _race.getProjectiles()[0]._radius, kKartTolerance );
@@ -1643,7 +1665,7 @@ SW_TEST_CASE_F( KartRaceTest, BananaStaysAndHits )
 {
     open( KartTestUtil::makeRingDef( 3, {} ), 2 );
     _race.giveItem( 0, "banana" );
-    SW_REQUIRE_TRUE( sw::KartRaceTestAccess::useItem( _race, 0 ) );
+    SW_REQUIRE_TRUE( KartRaceTestAccess::useItem( _race, 0 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), _race.getProjectiles().size() );
     const sw::float3 dropped = _race.getProjectiles()[0]._position;
     const sw::float3 behind  = pointAhead( 0, -2.5f );
@@ -1656,16 +1678,16 @@ SW_TEST_CASE_F( KartRaceTest, BananaStaysAndHits )
     SW_EXPECT_EQUAL( 0, countEvents( sw::KartRaceEvent::Type::Hit ) );
 
     _race.placeRacer( 1, dropped, 0.0f );
-    sw::KartRaceTestAccess::step( _race );
+    KartRaceTestAccess::step( _race );
     SW_EXPECT_TRUE( _race.getProjectiles().empty() );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Type::Hit ) );
     SW_EXPECT_TRUE( racer( 1 )._spinTime.isActive() );
 
     _race.giveItem( 1, "banana" );
-    SW_REQUIRE_TRUE( sw::KartRaceTestAccess::useItem( _race, 1 ) );
+    SW_REQUIRE_TRUE( KartRaceTestAccess::useItem( _race, 1 ) );
     const sw::float3 ownBanana = _race.getProjectiles()[0]._position;
     _race.placeRacer( 1, ownBanana, 0.0f );
-    sw::KartRaceTestAccess::step( _race );
+    KartRaceTestAccess::step( _race );
     SW_EXPECT_EQUAL( size_t( 1 ), _race.getProjectiles().size() ); // 유예 중이다
     stepTimes( 40 );
     SW_EXPECT_TRUE( _race.getProjectiles().empty() );
@@ -1679,7 +1701,7 @@ SW_TEST_CASE_F( KartRaceTest, GreenShellFliesAndExpires )
     open( KartTestUtil::makeRingDef( 3, {} ), 2 );
     _race.placeRacer( 1, pointAhead( 0, 15.0f ), 0.0f );
     _race.giveItem( 0, "green" );
-    SW_REQUIRE_TRUE( sw::KartRaceTestAccess::useItem( _race, 0 ) );
+    SW_REQUIRE_TRUE( KartRaceTestAccess::useItem( _race, 0 ) );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Type::ItemUsed ) );
     stepTimes( 40 );
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Type::Hit ) );
@@ -1689,7 +1711,7 @@ SW_TEST_CASE_F( KartRaceTest, GreenShellFliesAndExpires )
 
     _race.placeRacer( 1, pointAhead( 0, -50.0f ), 0.0f ); // 비켰다
     _race.giveItem( 0, "green" );
-    SW_REQUIRE_TRUE( sw::KartRaceTestAccess::useItem( _race, 0 ) );
+    SW_REQUIRE_TRUE( KartRaceTestAccess::useItem( _race, 0 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), _race.getProjectiles().size() );
     stepTimes( 80 ); // 수명 1 초
     SW_EXPECT_TRUE( _race.getProjectiles().empty() );
@@ -1704,11 +1726,11 @@ SW_TEST_CASE_F( KartRaceTest, RedShellTargetsCarAhead )
     open( KartTestUtil::makeRingDef( 3, {} ), 3 );
     _race.placeRacer( 1, pointAhead( 0, 5.0f ), 0.0f );
     _race.placeRacer( 2, pointAhead( 0, 2.0f ), 0.0f );
-    sw::KartRaceTestAccess::step( _race );
-    const int32 ahead = sw::KartRaceTestAccess::findRacerAtPlace( _race, racer( 0 )._place - 1 ).value();
+    KartRaceTestAccess::step( _race );
+    const int32 ahead = KartRaceTestAccess::findRacerAtPlace( _race, racer( 0 )._place - 1 ).value();
     SW_REQUIRE_EQUAL( 2, ahead ); // 차 2 가 차 0 바로 앞이다
     _race.giveItem( 0, "red" );
-    SW_REQUIRE_TRUE( sw::KartRaceTestAccess::useItem( _race, 0 ) );
+    SW_REQUIRE_TRUE( KartRaceTestAccess::useItem( _race, 0 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), _race.getProjectiles().size() );
     SW_EXPECT_EQUAL( ahead, _race.getProjectiles()[0]._target.toIndex() );
 }
@@ -1724,17 +1746,17 @@ SW_TEST_CASE_F( KartRaceTest, LeaderShellChasesLeaderStillRacing )
     SW_REQUIRE_TRUE( racer( 2 )._bFinished == SW_TRUE );
 
     _race.giveItem( 2, "boost" );
-    SW_EXPECT_FALSE( sw::KartRaceTestAccess::useItem( _race, 2 ) ); // 들어온 차는 경기 밖이다
+    SW_EXPECT_FALSE( KartRaceTestAccess::useItem( _race, 2 ) ); // 들어온 차는 경기 밖이다
     sw::KartItemFragment hit;
     hit._spinTime = sw::Duration::fromSeconds( 1 );
-    SW_EXPECT_FALSE( sw::KartRaceTestAccess::applyHit( _race, 2, -1, {}, hit ) );
+    SW_EXPECT_FALSE( KartRaceTestAccess::applyHit( _race, 2, -1, {}, hit ) );
 
     _race.placeRacer( 1, pointAhead( 0, 4.0f ), 0.0f ); // 경기 중인 차의 맨 앞으로 세운다
-    sw::KartRaceTestAccess::step( _race );
-    SW_REQUIRE_TRUE( sw::KartRaceTestAccess::findRacerAtPlace( _race, 2 ) == 1 );
+    KartRaceTestAccess::step( _race );
+    SW_REQUIRE_TRUE( KartRaceTestAccess::findRacerAtPlace( _race, 2 ) == 1 );
 
     _race.giveItem( 0, "blue" );
-    SW_REQUIRE_TRUE( sw::KartRaceTestAccess::useItem( _race, 0 ) );
+    SW_REQUIRE_TRUE( KartRaceTestAccess::useItem( _race, 0 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), _race.getProjectiles().size() );
     SW_EXPECT_EQUAL( 1, _race.getProjectiles()[0]._target.toIndex() );
     stepTimes( 2 );
@@ -1760,7 +1782,7 @@ SW_TEST_CASE_F( KartRaceTest, ItemBoxesRespawn )
     SW_EXPECT_FALSE( _race.isItemBoxActive( 1 ) );
 
     _race.placeRacer( 0, boxPosition, 0.0f );
-    sw::KartRaceTestAccess::step( _race );
+    KartRaceTestAccess::step( _race );
     SW_EXPECT_FALSE( _race.isItemBoxActive( 0 ) );
     SW_EXPECT_EQUAL( sw::hashed_string( "banana" ), racer( 0 )._itemID ); // 1 등 표
     SW_EXPECT_EQUAL( 1, countEvents( sw::KartRaceEvent::Type::ItemBoxTaken ) );
@@ -1771,7 +1793,7 @@ SW_TEST_CASE_F( KartRaceTest, ItemBoxesRespawn )
 
     _race.giveItem( 0, "green" );
     _race.placeRacer( 0, boxPosition, 0.0f );
-    sw::KartRaceTestAccess::step( _race );
+    KartRaceTestAccess::step( _race );
     sw::hashed_string lastTaken( "stale" );
     SW_EXPECT_FALSE( _race.isItemBoxActive( 0 ) ); // 들고 있어도 깨진다
     SW_EXPECT_EQUAL( sw::hashed_string( "green" ), racer( 0 )._itemID );
@@ -1790,7 +1812,7 @@ SW_TEST_CASE_F( KartRaceTest, ItemBoxesRespawn )
     SW_REQUIRE_TRUE( plain.addRacer( sw::KinematicVehicleSettings{}, false ) == 0 );
     plain.start();
     plain.placeRacer( 0, boxPosition, 0.0f );
-    sw::KartRaceTestAccess::step( plain );
+    KartRaceTestAccess::step( plain );
     SW_EXPECT_TRUE( plain.isItemBoxActive( 0 ) );
     SW_EXPECT_TRUE( plain.findRacer( 0 )->_itemID.empty() );
 }
@@ -1822,20 +1844,20 @@ SW_TEST_CASE_F( KartRaceTest, RubberBandScale )
 
     _race.placeRacer( 0, _track.sample( length - 10.0f )._position, 0.0f );
     _race.placeRacer( 1, _track.sample( length - 70.0f )._position, 0.0f );
-    SW_EXPECT_NEAR( 1.0f, sw::KartRaceTestAccess::computeRubberBandScale( _race, 0 ), kKartTolerance );
+    SW_EXPECT_NEAR( 1.0f, KartRaceTestAccess::computeRubberBandScale( _race, 0 ), kKartTolerance );
     const float32 gap = racer( 0 )._progress - racer( 1 )._progress;
     SW_EXPECT_NEAR( 60.0f, gap, 1.0f );
-    SW_EXPECT_NEAR( 1.0f + 0.15f * gap / 120.0f, sw::KartRaceTestAccess::computeRubberBandScale( _race, 1 ), kKartTolerance );
+    SW_EXPECT_NEAR( 1.0f + 0.15f * gap / 120.0f, KartRaceTestAccess::computeRubberBandScale( _race, 1 ), kKartTolerance );
 
     _race.placeRacer( 1, _track.sample( length - 300.0f )._position, 0.0f );
-    SW_EXPECT_NEAR( 1.15f, sw::KartRaceTestAccess::computeRubberBandScale( _race, 1 ), kKartTolerance );
+    SW_EXPECT_NEAR( 1.15f, KartRaceTestAccess::computeRubberBandScale( _race, 1 ), kKartTolerance );
 
     _race.placeRacer( 1, _track.sample( length - 5.0f )._position, 0.0f );
     _race.placeRacer( 0, _track.sample( length - 65.0f )._position, 0.0f );
     const float32 lead = racer( 1 )._progress - racer( 0 )._progress;
-    SW_EXPECT_NEAR( 1.0f - 0.05f * lead / 120.0f, sw::KartRaceTestAccess::computeRubberBandScale( _race, 1 ), kKartTolerance );
+    SW_EXPECT_NEAR( 1.0f - 0.05f * lead / 120.0f, KartRaceTestAccess::computeRubberBandScale( _race, 1 ), kKartTolerance );
 
-    SW_EXPECT_NEAR( 1.0f, sw::KartRaceTestAccess::computeRubberBandScale( _race, -1 ), kKartTolerance );
+    SW_EXPECT_NEAR( 1.0f, KartRaceTestAccess::computeRubberBandScale( _race, -1 ), kKartTolerance );
 
     sw::KartRaceRules off = _settings;
     off._bRubberBand      = false;
@@ -1844,7 +1866,7 @@ SW_TEST_CASE_F( KartRaceTest, RubberBandScale )
     (void)plain.addRacer( sw::KinematicVehicleSettings{}, false );
     (void)plain.addRacer( sw::KinematicVehicleSettings{}, true );
     plain.start();
-    SW_EXPECT_NEAR( 1.0f, sw::KartRaceTestAccess::computeRubberBandScale( plain, 1 ), kKartTolerance );
+    SW_EXPECT_NEAR( 1.0f, KartRaceTestAccess::computeRubberBandScale( plain, 1 ), kKartTolerance );
 }
 
 /**
@@ -1872,10 +1894,10 @@ SW_TEST_CASE_F( KartRaceTest, StateRoundTripContinuesSameRace )
     for ( int32 stepIndex = 0; stepIndex < 30; ++stepIndex )
     {
         _race.setInput( 0, input );
-        sw::KartRaceTestAccess::step( _race );
+        KartRaceTestAccess::step( _race );
     }
     _race.giveItem( 0, "green" );
-    SW_REQUIRE_TRUE( sw::KartRaceTestAccess::useItem( _race, 0 ) );
+    SW_REQUIRE_TRUE( KartRaceTestAccess::useItem( _race, 0 ) );
 
     sw::Archive written;
     _race.writeState( written );
@@ -1893,12 +1915,12 @@ SW_TEST_CASE_F( KartRaceTest, StateRoundTripContinuesSameRace )
     {
         _race.setInput( 0, input );
         restored.setInput( 0, input );
-        sw::KartRaceTestAccess::step( _race );
-        sw::KartRaceTestAccess::step( restored );
+        KartRaceTestAccess::step( _race );
+        KartRaceTestAccess::step( restored );
     }
     SW_EXPECT_NEAR( racer( 0 )._motor.getPosition()._x, restored.findRacer( 0 )->_motor.getPosition()._x, kKartTolerance );
     SW_EXPECT_NEAR( racer( 0 )._motor.getPosition()._z, restored.findRacer( 0 )->_motor.getPosition()._z, kKartTolerance );
-    SW_EXPECT_NEAR( sw::KartRaceTestAccess::getRaceTime( _race ), sw::KartRaceTestAccess::getRaceTime( restored ), kKartTolerance );
+    SW_EXPECT_NEAR( KartRaceTestAccess::getRaceTime( _race ), KartRaceTestAccess::getRaceTime( restored ), kKartTolerance );
 
     sw::KartRace solo;
     initializeRace( solo, _settings );
@@ -1963,7 +1985,7 @@ SW_TEST_CASE_F( KartRaceTest, ReadStateRefusesBrokenTimes )
         sw::Archive reading( patched.data(), patched.size() );
         return _race.readState( reading );
     };
-    const float32 raceTime  = sw::KartRaceTestAccess::getRaceTime( _race );
+    const float32 raceTime  = KartRaceTestAccess::getRaceTime( _race );
     const uint64  raceTicks = sw::test::ReflectedFieldRead::readReference<sw::KartStepCount>( _race, kFieldRaceStep ).getTicks();
     const float32 nan       = std::numeric_limits<float32>::quiet_NaN();
     const float32 goodLap   = 1.0f;
@@ -1976,7 +1998,7 @@ SW_TEST_CASE_F( KartRaceTest, ReadStateRefusesBrokenTimes )
     const uint64 laterStep = raceTicks + 1;
     SW_EXPECT_TRUE( readInserted( firstFinishCountAt, &sameStep, sizeof( sameStep ) ) );
     SW_EXPECT_FALSE( readInserted( firstFinishCountAt, &laterStep, sizeof( laterStep ) ) );
-    SW_EXPECT_NEAR( raceTime, sw::KartRaceTestAccess::getRaceTime( _race ), kKartTolerance );
+    SW_EXPECT_NEAR( raceTime, KartRaceTestAccess::getRaceTime( _race ), kKartTolerance );
 }
 
 /**
@@ -2119,7 +2141,7 @@ SW_TEST_CASE_F( KartRaceTest, GhostReplaysStartBoostAndSlipstream )
 
     sw::KartGhostPlayer player;
     player.initialize( restored, sw::KinematicVehicleSettings{}, _track );
-    while ( sw::KartGhostPlayerTestAccess::step( player ) )
+    while ( KartGhostPlayerTestAccess::step( player ) )
     {
     }
     SW_EXPECT_NEAR( _race.findRacer( 2 )->_motor.getPosition()._x, player.getMotor().getPosition()._x, kKartTolerance );
@@ -2144,14 +2166,14 @@ SW_TEST_CASE_F( KartRaceTest, CoinsRaiseTopSpeedAndTheGhostReplaysThem )
         sw::KartRacerInput input;
         input._vehicle._throttle = 1.0f;
         _race.setInput( 0, input );
-        sw::KartRaceTestAccess::step( _race );
+        KartRaceTestAccess::step( _race );
     }
     SW_EXPECT_EQUAL( 1, racer( 0 )._coinCount );
     SW_EXPECT_TRUE( racer( 0 )._coinScale > 1.0f );
 
     sw::KartGhostPlayer player;
     player.initialize( ghost, sw::KinematicVehicleSettings{}, _track );
-    while ( sw::KartGhostPlayerTestAccess::step( player ) )
+    while ( KartGhostPlayerTestAccess::step( player ) )
     {
     }
     SW_EXPECT_NEAR( racer( 0 )._motor.getPosition()._x, player.getMotor().getPosition()._x, kKartTolerance );
@@ -2168,10 +2190,10 @@ SW_TEST_CASE_F( KartRaceTest, HoldingGuardSpendsTheTrailingItemInsteadOfSpinning
 
     sw::KartItemFragment hit;
     hit._spinTime = sw::Duration::fromSeconds( 1 );
-    SW_EXPECT_FALSE( sw::KartRaceTestAccess::applyHit( _race, 0, -1, {}, hit ) );
+    SW_EXPECT_FALSE( KartRaceTestAccess::applyHit( _race, 0, -1, {}, hit ) );
     SW_EXPECT_TRUE( racer( 0 )._itemID.empty() );
     SW_EXPECT_EQUAL( 1, racer( 0 )._guardCount );
-    SW_EXPECT_TRUE( sw::KartRaceTestAccess::applyHit( _race, 0, -1, {}, hit ) ); // 끌던 것이 없으면 맞는다
+    SW_EXPECT_TRUE( KartRaceTestAccess::applyHit( _race, 0, -1, {}, hit ) ); // 끌던 것이 없으면 맞는다
 }
 
 SW_TEST_FILE_END()

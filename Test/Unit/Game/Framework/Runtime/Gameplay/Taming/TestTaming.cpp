@@ -25,21 +25,7 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
-
-namespace sw
-{
-    /** @struct TamingRosterComponentTestAccess @brief `TamingRosterComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct TamingRosterComponentTestAccess
-    {
-        static bool takeBackStored( TamingRosterComponent& self, uint64 receipt, const hashed_string& speciesID ) { return self.takeBackStored( receipt, speciesID ); }
-    };
-
-    /** @struct TameableComponentTestAccess @brief `TameableComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct TameableComponentTestAccess
-    {
-        static void restoreTamed( TameableComponent& self, const GameObjectHandle& owner, const TamedCreatureRecord& record ) { self.restoreTamed( owner, record ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestTaming )
 
@@ -47,6 +33,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct TamingRosterComponentTestAccess @brief `TamingRosterComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TamingRosterComponentTestAccess
+    {
+        static constexpr const utf8* kTakeBackStored = "takeBackStored";
+
+        static bool takeBackStored( TamingRosterComponent& self, uint64 receipt, const hashed_string& speciesID ) { return test::ReflectedMethod<bool( uint64, const hashed_string& )>::call( self, kTakeBackStored, receipt, speciesID ); }
+    };
+
+    /** @struct TameableComponentTestAccess @brief `TameableComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TameableComponentTestAccess
+    {
+        static constexpr const utf8* kRestoreTamed = "restoreTamed";
+
+        static void restoreTamed( TameableComponent& self, const GameObjectHandle& owner, const TamedCreatureRecord& record ) { test::ReflectedMethod<void( const GameObjectHandle&, const TamedCreatureRecord& )>::call( self, kRestoreTamed, owner, record ); }
+    };
+
     struct TamingTestUtil
     {
         static constexpr const utf8* kCatalogText =

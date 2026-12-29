@@ -83,8 +83,10 @@ namespace sw
      * @struct ShaderBatchCooker
      * @brief 요청 수집과 일괄 쿠킹입니다. `App --cook-shaders` 와 테스트가 부릅니다.
      */
+    REFLECT( DevReflect )
     struct SW_DEV_TOOLS_API ShaderBatchCooker
     {
+        REFLECT_BODY( DevReflect );
 
         /**
          * @brief 렌더 파이프라인 에셋(pipeline XML)과 엔진 기동 데이터(*.defaultassets.xml)를 바탕으로
@@ -140,13 +142,12 @@ namespace sw
         [[nodiscard]] static bool writeCompilePlan( const AbsolutePath& planFile );
 
     private:
-        friend struct ShaderBatchCookerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 요청을 순서대로 보며 @p listAxis 의 어느 축에서든 아직 덮지 않은 값을 가진 요청만 고릅니다(퍼뮤테이션이 없는 요청은 빈 define 하나로 센다). 결정적이다 — 같은 요청 목록이면 같은 표본이다.
          * @details 표본은 모든 소스 · 진입점 · 스테이지 · define 을 한 번씩 컴파일 · 리플렉션 · 계약 검사에 지나게 한다. 전체 굽기는 배포 쿠킹(CookAssets — shipping-check)이 본다.
          */
-        [[nodiscard]] static vector<ShaderCookRequest> selectSample( const vector<ShaderCookRequest>& listRequest, const vector<ShaderCookSampleAxis>& listAxis );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static vector<ShaderCookRequest> selectSample( const vector<ShaderCookRequest>& listRequest, const vector<ShaderCookSampleAxis>& listAxis );
 
         /**
          * @brief 요청 목록을 모두 쿠킹하고, 리플렉션 매니페스트를 쓰고, 매니페스트에 없는 옛 바이너리를 지웁니다(`cookAllShaders` 의 본체).
@@ -159,6 +160,7 @@ namespace sw
          *          같은 바이너리 파일을 만드는 요청이 여럿이면 그 요청들은 한 작업 사슬로 순서대로 돈다(두 스레드가 같은 파일을 쓰지 않는다).
          *          엔진 서비스가 묶이지 않았거나 워커가 없으면 이 스레드가 요청 순서대로 모두 돈다.
          */
+        FUNCTION( TestCallable )
         static ShaderCookSummary cookRequests( const AbsolutePath&              cookedDir,
                                                const vector<ShaderCookRequest>& listRequest,
                                                const vector<RHIBackend>&        listTargetFormat );

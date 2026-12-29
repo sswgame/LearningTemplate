@@ -60,14 +60,15 @@ namespace sw
         KickShellState getShellState() const { return _state; }
 
     private:
-        friend struct KickableShellComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void move();
         void scanTouches();
         /** @brief 상태 @p state 의 껍질에 닿은 결과입니다. */
-        [[nodiscard]] static KickShellTouch computeTouch( KickShellState state, bool bFromAbove );
-        void                                stepOnce();
+        [[nodiscard]] FUNCTION( TestCallable )
+        static KickShellTouch computeTouch( KickShellState state, bool bFromAbove );
+        FUNCTION( TestCallable )
+        void stepOnce();
         /** @brief @p other 가 껍질에 닿았습니다(고정 스텝이 새로 닿은 것마다 부른다). */
+        FUNCTION( TestCallable )
         void touch( GameObject& other );
 
     private:

@@ -13,15 +13,19 @@
 
 #include "Engine/Base/Module/IServerKitLocator.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
      * @class ServerKitDirectory
      * @brief 키트 범위 하나를 빌려 공개합니다. 메인 스레드(서버 루프)에서만 씁니다.
      */
+    REFLECT( DevReflect )
     class ServerKitDirectory final : public IServerKitLocator
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 서버 서비스가 선 뒤 키트 범위를 공개합니다. 범위는 `withdraw` 까지 살아야 합니다. 이미 다른 범위가 있으면 조립 실수라 멈춥니다. */
         void publish( const ISubsystemLocator* pScope )
         {
@@ -41,11 +45,10 @@ namespace sw
         [[nodiscard]] Subscription subscribeBeforeWithdraw( const Delegate<void()>& onBeforeWithdraw ) override { return _onBeforeWithdraw.add( onBeforeWithdraw ); }
 
     private:
-        friend struct ServerKitDirectoryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         const ISubsystemLocator* findKitScope() const override { return findPublishedScope(); }
         /** @brief 지금 공개된 키트 범위입니다. 없으면 nullptr 입니다. 테스트가 이 형식으로 부른다(게임 모듈이 보는 `IServerKitLocator::findKitScope` 는 비공개라 그 이름은 열지 않는다). */
-        [[nodiscard]] const ISubsystemLocator* findPublishedScope() const { return _pScope; }
+        [[nodiscard]] FUNCTION( TestCallable )
+        const ISubsystemLocator* findPublishedScope() const { return _pScope; }
 
     private:
         const ISubsystemLocator*  _pScope{ nullptr };

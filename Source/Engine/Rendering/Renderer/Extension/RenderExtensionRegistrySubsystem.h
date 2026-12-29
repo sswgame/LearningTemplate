@@ -29,6 +29,8 @@
 
 #include "Engine/Rendering/Renderer/Extension/IRenderExtension.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 프록시 하나의 번호입니다. 0 은 등록 실패입니다. */
@@ -141,9 +143,11 @@ namespace sw
      * @class ExtensionSceneProxyRegistration
      * @brief 프록시 등록 하나의 수명입니다. 만들 때 프록시를 올리고(소유권을 넘긴다) 소멸할 때 flush 하고 프록시를 소멸시킵니다.
      */
+    REFLECT( DevReflect )
     class SW_API ExtensionSceneProxyRegistration
     {
     public:
+        REFLECT_BODY( DevReflect );
         ExtensionSceneProxyRegistration( RenderExtensionRegistrySubsystem& registry, unique_ptr<IExtensionSceneProxy> pProxy );
         ~ExtensionSceneProxyRegistration();
 
@@ -154,9 +158,8 @@ namespace sw
         [[nodiscard]] bool update( ExtensionProxyUpdateFunction update );
 
     private:
-        friend struct ExtensionSceneProxyRegistrationTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         RenderExtensionRegistrySubsystem& _registry;
-        ExtensionSceneProxyID             _id;
+        PROPERTY( NoSave )
+        ExtensionSceneProxyID _id;
     };
 } // namespace sw

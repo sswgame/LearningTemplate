@@ -15,27 +15,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct WheeledVehicleDriveComponentTestAccess @brief `WheeledVehicleDriveComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct WheeledVehicleDriveComponentTestAccess
-    {
-        static VehicleDriverInput toCarInput( const ControlIntent& intent, const float3& carForward, float32 forwardSpeed, float32 reverseSpeed, optional<int32> handBrakeIndex ) { return WheeledVehicleDriveComponent::toCarInput( intent, carForward, forwardSpeed, reverseSpeed, std::move( handBrakeIndex ) ); }
-    };
-
-    /** @struct KinematicVehicleComponentTestAccess @brief `KinematicVehicleComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct KinematicVehicleComponentTestAccess
-    {
-        static KinematicVehicleInput toVehicleInput( const ControlIntent& intent, float32 vehicleYaw, optional<int32> driftIndex, optional<int32> boostIndex, optional<int32> jumpIndex ) { return KinematicVehicleComponent::toVehicleInput( intent, vehicleYaw, std::move( driftIndex ), std::move( boostIndex ), std::move( jumpIndex ) ); }
-    };
-
-    /** @struct WheeledVehicleComponentTestAccess @brief `WheeledVehicleComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct WheeledVehicleComponentTestAccess
-    {
-        static PhysicsWheeledVehicleDesc makeVehicleDesc( const WheeledVehicleComponent& self ) { return self.makeVehicleDesc(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestVehicleInput )
 
@@ -45,6 +25,30 @@ using namespace sw;
 
 namespace
 {
+    /** @struct WheeledVehicleDriveComponentTestAccess @brief `WheeledVehicleDriveComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WheeledVehicleDriveComponentTestAccess
+    {
+        static constexpr const utf8* kToCarInput = "toCarInput";
+
+        static VehicleDriverInput toCarInput( const ControlIntent& intent, const float3& carForward, float32 forwardSpeed, float32 reverseSpeed, optional<int32> handBrakeIndex ) { return test::ReflectedMethod<VehicleDriverInput( const ControlIntent&, const float3&, float32, float32, optional<int32> )>::callStatic<WheeledVehicleDriveComponent>( kToCarInput, intent, carForward, forwardSpeed, reverseSpeed, std::move( handBrakeIndex ) ); }
+    };
+
+    /** @struct KinematicVehicleComponentTestAccess @brief `KinematicVehicleComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct KinematicVehicleComponentTestAccess
+    {
+        static constexpr const utf8* kToVehicleInput = "toVehicleInput";
+
+        static KinematicVehicleInput toVehicleInput( const ControlIntent& intent, float32 vehicleYaw, optional<int32> driftIndex, optional<int32> boostIndex, optional<int32> jumpIndex ) { return test::ReflectedMethod<KinematicVehicleInput( const ControlIntent&, float32, optional<int32>, optional<int32>, optional<int32> )>::callStatic<KinematicVehicleComponent>( kToVehicleInput, intent, vehicleYaw, std::move( driftIndex ), std::move( boostIndex ), std::move( jumpIndex ) ); }
+    };
+
+    /** @struct WheeledVehicleComponentTestAccess @brief `WheeledVehicleComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WheeledVehicleComponentTestAccess
+    {
+        static constexpr const utf8* kMakeVehicleDesc = "makeVehicleDesc";
+
+        static PhysicsWheeledVehicleDesc makeVehicleDesc( const WheeledVehicleComponent& self ) { return test::ReflectedMethod<PhysicsWheeledVehicleDesc()>::call( self, kMakeVehicleDesc ); }
+    };
+
     struct VehicleInputTestUtil
     {
         static ControlIntent makeMove( float32 right, float32 forward )

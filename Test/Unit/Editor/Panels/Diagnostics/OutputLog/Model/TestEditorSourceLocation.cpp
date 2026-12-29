@@ -6,20 +6,23 @@
 #include "Editor/Panels/Diagnostics/OutputLog/Model/EditorSourceLocation.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct EditorSourceLocationTestAccess @brief `EditorSourceLocation` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorSourceLocationTestAccess
-    {
-        static expected<ProcessCommand> makeOpenCommand( string_view commandTemplate, const EditorSourceLocation& location ) { return EditorSourceLocation::makeOpenCommand( commandTemplate, location ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorSourceLocation )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct EditorSourceLocationTestAccess @brief `EditorSourceLocation` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorSourceLocationTestAccess
+    {
+        static constexpr const utf8* kMakeOpenCommand = "makeOpenCommand";
+
+        static expected<ProcessCommand> makeOpenCommand( string_view commandTemplate, const EditorSourceLocation& location ) { return test::ReflectedMethod<expected<ProcessCommand>( string_view, const EditorSourceLocation& )>::callStatic<EditorSourceLocation>( kMakeOpenCommand, commandTemplate, location ); }
+    };
+} // namespace
 
 /**
  * @brief [EditorSourceLocationTest] 경로에 `%` 가 있으면 명령을 짓지 않는다. 기본 템플릿이 `cmd /c` 라 따옴표 안의 `%이름%` 도 펼쳐져 로그 본문이 명령 줄을 바꿨다

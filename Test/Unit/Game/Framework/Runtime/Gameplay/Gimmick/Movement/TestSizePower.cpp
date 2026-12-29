@@ -12,19 +12,22 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/SizePowerUpComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct SizePowerUpComponentTestAccess @brief `SizePowerUpComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SizePowerUpComponentTestAccess
-    {
-        static bool isGrown( const SizePowerUpComponent& self ) { return self.isGrown(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSizePower )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct SizePowerUpComponentTestAccess @brief `SizePowerUpComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SizePowerUpComponentTestAccess
+    {
+        static constexpr const utf8* kIsGrown = "isGrown";
+
+        static bool isGrown( const SizePowerUpComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsGrown ); }
+    };
+} // namespace
 
 /** @brief [SizePowerTest] 커지기는 한 번, 맞음은 큰 동안만 줄인다 */
 SW_TEST_CASE( SizePowerTest, GrowThenHitShrinksOnce )

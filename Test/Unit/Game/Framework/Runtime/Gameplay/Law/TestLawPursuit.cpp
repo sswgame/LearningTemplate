@@ -17,15 +17,6 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Stealth/StealthObserverComponentTestAccess.h"
 
-namespace sw
-{
-    /** @struct LawPursuitComponentTestAccess @brief `LawPursuitComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LawPursuitComponentTestAccess
-    {
-        static int32 getSentCount( const LawPursuitComponent& self ) { return self._sentCount; }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestLawPursuit )
 
 // LawPursuitTest — 추적 세력을 단계 수만큼 내보내고, 쓰러지면 예비를 보내고, 거둔다.
@@ -34,6 +25,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct LawPursuitComponentTestAccess @brief `LawPursuitComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LawPursuitComponentTestAccess
+    {
+        static constexpr const utf8* kSentCountField = "_sentCount";
+
+        static int32 getSentCount( const LawPursuitComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kSentCountField ); }
+    };
+
     GameObject* makeUnit( GameObjectManager& manager, const utf8* pName )
     {
         GameObject* pUnit = manager.createGameObject( hashed_string{ pName } );

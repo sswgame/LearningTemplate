@@ -23,24 +23,7 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
-
-namespace sw
-{
-    /** @struct ScavengerNetSessionComponentTestAccess @brief `ScavengerNetSessionComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ScavengerNetSessionComponentTestAccess
-    {
-        static float32 computeTalkGain( bool bSpeakerDead, bool bListenerDead, bool bRadio, int32 areaSteps, float32 neighborGain ) { return ScavengerNetSessionComponent::computeTalkGain( bSpeakerDead, bListenerDead, bRadio, areaSteps, neighborGain ); }
-    };
-
-    /** @struct ScavengerGameModeComponentTestAccess @brief `ScavengerGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ScavengerGameModeComponentTestAccess
-    {
-        static bool           isHuman( const ScavengerGameModeComponent& self, int32 player ) { return self.isHuman( player ); }
-        static ScavengerPhase getPhase( const ScavengerGameModeComponent& self ) { return self.getPhase(); }
-        static int32          getGroundScrapCount( const ScavengerGameModeComponent& self ) { return self.getGroundScrapCount(); }
-        static bool           isPlayerInShip( const ScavengerGameModeComponent& self ) { return self.isPlayerInShip(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestScavengerGameMode )
 
@@ -48,6 +31,28 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ScavengerNetSessionComponentTestAccess @brief `ScavengerNetSessionComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScavengerNetSessionComponentTestAccess
+    {
+        static constexpr const utf8* kComputeTalkGain = "computeTalkGain";
+
+        static float32 computeTalkGain( bool bSpeakerDead, bool bListenerDead, bool bRadio, int32 areaSteps, float32 neighborGain ) { return test::ReflectedMethod<float32( bool, bool, bool, int32, float32 )>::callStatic<ScavengerNetSessionComponent>( kComputeTalkGain, bSpeakerDead, bListenerDead, bRadio, areaSteps, neighborGain ); }
+    };
+
+    /** @struct ScavengerGameModeComponentTestAccess @brief `ScavengerGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScavengerGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kIsHuman = "isHuman";
+        static constexpr const utf8* kGetPhase = "getPhase";
+        static constexpr const utf8* kGetGroundScrapCount = "getGroundScrapCount";
+        static constexpr const utf8* kIsPlayerInShip = "isPlayerInShip";
+
+        static bool           isHuman( const ScavengerGameModeComponent& self, int32 player ) { return test::ReflectedMethod<bool( int32 )>::call( self, kIsHuman, player ); }
+        static ScavengerPhase getPhase( const ScavengerGameModeComponent& self ) { return test::ReflectedMethod<ScavengerPhase()>::call( self, kGetPhase ); }
+        static int32          getGroundScrapCount( const ScavengerGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetGroundScrapCount ); }
+        static bool           isPlayerInShip( const ScavengerGameModeComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsPlayerInShip ); }
+    };
+
     // 방으로 들어가는 문은 모두 잠겨 있고(lockedChance 1) 고철 셋은 값이 10 이다.
     constexpr const utf8* kScavengerGameModeXML = R"(<ScavengerCatalog terminalShop="terminal" currency="Credits" crewHealth="100">
   <Quota start="30" days="1" increase="50" steepness="16" randomness="0" overtime="5" credits="60"/>

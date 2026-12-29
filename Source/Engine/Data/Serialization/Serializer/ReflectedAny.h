@@ -7,6 +7,7 @@
 #include "Core/CoreMinimal.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -18,8 +19,10 @@ namespace sw
      * @brief 리플렉트 값을 (typeFullyQualifiedName + BinarySerializer 페이로드)로 저장합니다.
      * @details C# dynamic이 아니라 구체 TypeInfo만 허용합니다.
      */
+    REFLECT( DevReflect )
     struct SW_API ReflectedAny
     {
+        REFLECT_BODY( DevReflect );
         hashed_string _typeFullyQualifiedName;
         vector<uint8> _bytes;
 
@@ -30,11 +33,11 @@ namespace sw
         static void registerHandlers( SerializeContext& context );
 
     private:
-        friend struct ReflectedAnyTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief TypeInfo와 값 포인터로 ReflectAny를 만듭니다. */
+        FUNCTION( TestCallable )
         static ReflectedAny makeFrom( const TypeInfo& info, const void* pValue );
         /** @brief 저장된 값을 대상 TypeInfo로 꺼냅니다. */
-        [[nodiscard]] bool tryGetFrom( const TypeInfo& info, void* pOut ) const;
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool tryGetFrom( const TypeInfo& info, void* pOut ) const;
     };
 } // namespace sw

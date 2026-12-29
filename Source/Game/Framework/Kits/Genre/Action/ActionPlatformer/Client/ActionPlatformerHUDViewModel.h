@@ -31,9 +31,8 @@ namespace sw
         void show( const ActionPlatformerGameModeComponent& director );
 
     private:
-        friend struct ActionPlatformerHUDViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 가면 칸의 한 줄(이름과 랭크)입니다 — 풀지 않은 현지화 메시지다. 가면을 들지 않은 칸은 빈 글입니다. */
+        FUNCTION( TestCallable )
         static string makeMaskLine( string_view name, optional<int32> rank );
 
     private:

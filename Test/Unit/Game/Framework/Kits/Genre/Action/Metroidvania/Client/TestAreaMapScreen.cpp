@@ -12,21 +12,7 @@
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct AreaMapDescTestAccess @brief `AreaMapDesc` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AreaMapDescTestAccess
-    {
-        static bool populateMap( const AreaMapDesc& self, PanelWidget& map ) { return self.populateMap( map ); }
-    };
-
-    /** @struct AreaGraphTestAccess @brief `AreaGraph` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AreaGraphTestAccess
-    {
-        static bool discoverArea( AreaGraph& self, const hashed_string& areaID ) { return self.discoverArea( areaID ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAreaMapScreen )
 
@@ -34,6 +20,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct AreaMapDescTestAccess @brief `AreaMapDesc` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AreaMapDescTestAccess
+    {
+        static constexpr const utf8* kPopulateMap = "populateMap";
+
+        static bool populateMap( const AreaMapDesc& self, PanelWidget& map ) { return test::ReflectedMethod<bool( PanelWidget& )>::call( self, kPopulateMap, map ); }
+    };
+
+    /** @struct AreaGraphTestAccess @brief `AreaGraph` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AreaGraphTestAccess
+    {
+        static constexpr const utf8* kDiscoverArea = "discoverArea";
+
+        static bool discoverArea( AreaGraph& self, const hashed_string& areaID ) { return test::ReflectedMethod<bool( const hashed_string& )>::call( self, kDiscoverArea, areaID ); }
+    };
+
     constexpr float32 kTolerance = MathUtil::kCoarseEpsilon;
 
     struct AreaMapScreenTestInternal

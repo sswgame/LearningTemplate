@@ -6,15 +6,19 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     /**
      * @class EditorPopup
      * @brief 모달 · 플로팅 팝업 창의 추상 기반 인터페이스입니다.
      */
+    REFLECT( DevReflect )
     class EditorPopup
     {
     public:
+        REFLECT_BODY( DevReflect );
         virtual ~EditorPopup() = default;
 
         /** @brief 팝업의 고유 식별자(ID)를 반환합니다. */
@@ -60,6 +64,7 @@ namespace sw::editor
         virtual void onOpen() {}
 
         /** @brief 팝업을 엽니다. */
+        FUNCTION( TestCallable )
         void open()
         {
             if ( _bOpen == SW_FALSE )
@@ -70,8 +75,6 @@ namespace sw::editor
         }
 
     private:
-        friend struct EditorPopupTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         uint8 _bOpen : 1; ///< `open()` · `close()` 로만 바꾼다(`onOpen` 이 열 때 돈다)
     };
 } // namespace sw::editor

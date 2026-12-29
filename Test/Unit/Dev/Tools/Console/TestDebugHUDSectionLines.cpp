@@ -15,20 +15,24 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
-
-namespace sw
-{
-    /** @struct DebugHUDSectionLinesTestAccess @brief `DebugHUDSectionLines` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct DebugHUDSectionLinesTestAccess
-    {
-        static bool isPlainFileName( string_view fileName ) { return DebugHUDSectionLines::isPlainFileName( fileName ); }
-        static void applyBudgets( DebugHUDRegistrySubsystem& registry, const DebugHUDBudgetPolicy& policy ) { DebugHUDSectionLines::applyBudgets( registry, policy ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestDebugHUDSectionLines )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct DebugHUDSectionLinesTestAccess @brief `DebugHUDSectionLines` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DebugHUDSectionLinesTestAccess
+    {
+        static constexpr const utf8* kIsPlainFileName = "isPlainFileName";
+        static constexpr const utf8* kApplyBudgets = "applyBudgets";
+
+        static bool isPlainFileName( string_view fileName ) { return test::ReflectedMethod<bool( string_view )>::callStatic<DebugHUDSectionLines>( kIsPlainFileName, fileName ); }
+        static void applyBudgets( DebugHUDRegistrySubsystem& registry, const DebugHUDBudgetPolicy& policy ) { test::ReflectedMethod<void( DebugHUDRegistrySubsystem&, const DebugHUDBudgetPolicy& )>::callStatic<DebugHUDSectionLines>( kApplyBudgets, registry, policy ); }
+    };
+} // namespace
 
 SW_TEST_CASE( DebugHUDSectionLinesTest, FilterAndFileName )
 {

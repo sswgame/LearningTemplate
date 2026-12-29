@@ -9,15 +9,7 @@
 
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct UIThemeSubsystemTestAccess @brief `UIThemeSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct UIThemeSubsystemTestAccess
-    {
-        static void setCatalog( UIThemeSubsystem& self, const UIThemeCatalog& catalog ) { self.setCatalog( catalog ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestUIThemeSubsystem )
 
@@ -25,6 +17,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct UIThemeSubsystemTestAccess @brief `UIThemeSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UIThemeSubsystemTestAccess
+    {
+        static constexpr const utf8* kSetCatalog = "setCatalog";
+
+        static void setCatalog( UIThemeSubsystem& self, const UIThemeCatalog& catalog ) { test::ReflectedMethod<void( const UIThemeCatalog& )>::call( self, kSetCatalog, catalog ); }
+    };
+
     struct UIThemeSubsystemTestUtil
     {
         /** @brief 이름만 있는 테마 셋(기본 `default`)의 목록입니다. */

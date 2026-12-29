@@ -15,19 +15,22 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct AreaIndicatorComponentTestAccess @brief `AreaIndicatorComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AreaIndicatorComponentTestAccess
-    {
-        static void rebuildVertices( const vector<float3>& listPoint, uint32 rowCount, vector<MeshVertex>& outListVertex ) { AreaIndicatorComponent::rebuildVertices( listPoint, rowCount, outListVertex ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAreaIndicator )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct AreaIndicatorComponentTestAccess @brief `AreaIndicatorComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AreaIndicatorComponentTestAccess
+    {
+        static constexpr const utf8* kRebuildVertices = "rebuildVertices";
+
+        static void rebuildVertices( const vector<float3>& listPoint, uint32 rowCount, vector<MeshVertex>& outListVertex ) { test::ReflectedMethod<void( const vector<float3>&, uint32, vector<MeshVertex>& )>::callStatic<AreaIndicatorComponent>( kRebuildVertices, listPoint, rowCount, outListVertex ); }
+    };
+} // namespace
 
 SW_TEST_CASE( AreaIndicatorTest, ShapeContains )
 {

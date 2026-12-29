@@ -22,26 +22,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/HTTP/HTTPServerRequestTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
-
-namespace sw
-{
-    /** @struct FCMPushProviderTestAccess @brief `FCMPushProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FCMPushProviderTestAccess
-    {
-        static bool               isValidTopic( string_view topic ) { return FCMPushProvider::isValidTopic( topic ); }
-        static PushDeliveryStatus mapStatus( const HTTPClientResponse& response ) { return FCMPushProvider::mapStatus( response ); }
-        static Duration           computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now ) { return FCMPushProvider::computeRetryAfter( response, now ); }
-    };
-
-    /** @struct APNSPushProviderTestAccess @brief `APNSPushProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct APNSPushProviderTestAccess
-    {
-        static string             makePayloadJSON( const PushNotificationMessage& message ) { return APNSPushProvider::makePayloadJSON( message ); }
-        static bool               isValidDeviceToken( string_view token ) { return APNSPushProvider::isValidDeviceToken( token ); }
-        static PushDeliveryStatus mapStatus( const HTTPClientResponse& response ) { return APNSPushProvider::mapStatus( response ); }
-        static Duration           computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now ) { return APNSPushProvider::computeRetryAfter( response, now ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestPushProviders )
 
@@ -49,6 +30,32 @@ using namespace sw;
 
 namespace
 {
+    /** @struct FCMPushProviderTestAccess @brief `FCMPushProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FCMPushProviderTestAccess
+    {
+        static constexpr const utf8* kIsValidTopic = "isValidTopic";
+        static constexpr const utf8* kMapStatus = "mapStatus";
+        static constexpr const utf8* kComputeRetryAfter = "computeRetryAfter";
+
+        static bool               isValidTopic( string_view topic ) { return test::ReflectedMethod<bool( string_view )>::callStatic<FCMPushProvider>( kIsValidTopic, topic ); }
+        static PushDeliveryStatus mapStatus( const HTTPClientResponse& response ) { return test::ReflectedMethod<PushDeliveryStatus( const HTTPClientResponse& )>::callStatic<FCMPushProvider>( kMapStatus, response ); }
+        static Duration           computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now ) { return test::ReflectedMethod<Duration( const HTTPClientResponse&, UnixMilliseconds )>::callStatic<FCMPushProvider>( kComputeRetryAfter, response, now ); }
+    };
+
+    /** @struct APNSPushProviderTestAccess @brief `APNSPushProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct APNSPushProviderTestAccess
+    {
+        static constexpr const utf8* kMakePayloadJSON = "makePayloadJSON";
+        static constexpr const utf8* kIsValidDeviceToken = "isValidDeviceToken";
+        static constexpr const utf8* kMapStatus = "mapStatus";
+        static constexpr const utf8* kComputeRetryAfter = "computeRetryAfter";
+
+        static string             makePayloadJSON( const PushNotificationMessage& message ) { return test::ReflectedMethod<string( const PushNotificationMessage& )>::callStatic<APNSPushProvider>( kMakePayloadJSON, message ); }
+        static bool               isValidDeviceToken( string_view token ) { return test::ReflectedMethod<bool( string_view )>::callStatic<APNSPushProvider>( kIsValidDeviceToken, token ); }
+        static PushDeliveryStatus mapStatus( const HTTPClientResponse& response ) { return test::ReflectedMethod<PushDeliveryStatus( const HTTPClientResponse& )>::callStatic<APNSPushProvider>( kMapStatus, response ); }
+        static Duration           computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now ) { return test::ReflectedMethod<Duration( const HTTPClientResponse&, UnixMilliseconds )>::callStatic<APNSPushProvider>( kComputeRetryAfter, response, now ); }
+    };
+
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr uint64           kDeliveryID = 77;
 

@@ -31,6 +31,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class Component;
@@ -59,9 +61,11 @@ namespace sw
      *       등록과 해제를 부를 수 있으므로, 반대로 이 락을 쥔 채 매니저 락을 잡으면 교착이 됩니다. 그래서 등록과 해제는
      *       여기서만 끝냅니다(더티 표시는 락을 쓰지 않습니다).
      */
+    REFLECT( DevReflect )
     class SW_API PrimitiveRegistry
     {
     public:
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 에셋 로드(또는 그 뒤의 등장 · 조립)를 기다리는 컴포넌트가 프레임마다 받는 함수입니다. 아직 기다리면 true, 다 끝났으면 false 를 반환합니다.
          * @details 씬 컴포넌트에 묶지 않는다 — 메시를 직접 그리지 않고 읽은 에셋으로 다른 컴포넌트를 조립하는 컴포넌트(외형)도 같은 목록에 걸어야
@@ -248,9 +252,8 @@ namespace sw
         const vector<MeshComponent*>& getLODPrimitives() const { return _listLODPrimitive; }
 
     private:
-        friend struct PrimitiveRegistryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 프리미티브 번호 공간의 크기입니다(메시 칸 영역 + 인스턴스 항목 목록, 빈 칸 포함). */
+        FUNCTION( TestCallable )
         uint32 getSlotCount() const { return static_cast<uint32>( _listPrimitive.size() + _listInstanceEntry.size() ); }
 
     private:

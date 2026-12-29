@@ -15,17 +15,22 @@
 #include "Engine/World/Scene/Scene.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-namespace sw::editor
+SW_TEST_FILE_BEGIN( TestEditorSelectionUpdateQueue )
+using namespace sw;
+using namespace sw::editor;
+
+namespace
 {
     /** @struct EditorSelectionUpdateQueueTestAccess @brief `EditorSelectionUpdateQueue` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct EditorSelectionUpdateQueueTestAccess
     {
-        static bool isEmpty( const EditorSelectionUpdateQueue& self ) { return self._listPending.empty(); }
-    };
-} // namespace sw::editor
+        static constexpr const utf8* kListPendingField = "_listPending";
 
-SW_TEST_FILE_BEGIN( TestEditorSelectionUpdateQueue )
+        static bool isEmpty( const EditorSelectionUpdateQueue& self ) { return test::ReflectedFieldRead::readReference<vector<CommandStack::ObjectEditEvent>>( self, kListPendingField ).empty(); }
+    };
+} // namespace
 
 /**
  * @brief [EditorSelectionUpdateQueueTest] 선택을 바꿔도 되돌리기 스택에는 아무것도 오르지 않는다 — Ctrl+Z 가 클릭을 되감지 않는다
@@ -75,14 +80,14 @@ SW_TEST_CASE( EditorSelectionUpdateQueueTest, UndoNotificationsWaitForTheUI )
 
     sw::editor::EditorSelectionUpdateQueue updates;
     updates.push( sw::CommandStack::ObjectEditEvent{ pKept->getObjectID(), sw::ObjectEditType::Modified } );
-    SW_EXPECT_TRUE( sw::editor::EditorSelectionUpdateQueueTestAccess::isEmpty( updates ) );
+    SW_EXPECT_TRUE( EditorSelectionUpdateQueueTestAccess::isEmpty( updates ) );
     updates.push( sw::CommandStack::ObjectEditEvent{ pRemoved->getObjectID(), sw::ObjectEditType::Destroyed } );
-    SW_EXPECT_FALSE( sw::editor::EditorSelectionUpdateQueueTestAccess::isEmpty( updates ) );
+    SW_EXPECT_FALSE( EditorSelectionUpdateQueueTestAccess::isEmpty( updates ) );
     SW_EXPECT_TRUE( selection.hasObject( pRemoved ) ); // 아직 UI 가 입히지 않았다
     SW_EXPECT_EQUAL( size_t{ 2 }, selection.getSelectedObjectCount() );
 
     updates.applyTo( selection );
-    SW_EXPECT_TRUE( sw::editor::EditorSelectionUpdateQueueTestAccess::isEmpty( updates ) );
+    SW_EXPECT_TRUE( EditorSelectionUpdateQueueTestAccess::isEmpty( updates ) );
     SW_EXPECT_FALSE( selection.hasObject( pRemoved ) );
     SW_EXPECT_TRUE( selection.getPrimaryObject() == pKept );
 

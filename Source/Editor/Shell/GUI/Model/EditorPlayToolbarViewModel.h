@@ -12,6 +12,7 @@
 #include "Editor/Base/Workspace/NetPlay/EditorNetPlayParams.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
@@ -64,9 +65,11 @@ namespace sw::editor
      * @class EditorPlayToolbarViewModel
      * @brief 툴바의 상태와 명령입니다. 에디터 범위마다 하나(`EditorMainFrameSubsystem::getPlayToolbar`)이고 그리는 쪽은 참조로 받는다.
      */
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorPlayToolbarViewModel
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 멀티 프로세스 재생의 로그 · 종료 알림을 모읍니다(Multiplayer 창을 닫아도 툴바가 프레임마다 부른다). */
         void updateNetPlay();
         /** @brief 이번 프레임 값을 채워 돌려줍니다. 상태는 이 모델이 들어 프레임 사이에 칸(구성 글)을 다시 쓴다 — 다음 `gather` 까지 유효하다. */
@@ -96,8 +99,7 @@ namespace sw::editor
         EditorPlayToolbarUIState& editUIState() { return _uiState; }
 
     private:
-        friend struct EditorPlayToolbarViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        PROPERTY( NoSave )
         EditorPlayToolbarUIState   _uiState{};
         EditorPlayToolbarViewState _viewState{};
     };

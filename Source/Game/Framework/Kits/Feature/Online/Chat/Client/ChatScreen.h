@@ -47,10 +47,9 @@ namespace sw
         void rebuild() override;
 
     private:
-        friend struct ChatScreenTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 보내기 결과를 상태 글로 바꿉니다. */
-        [[nodiscard]] static string makeStatusText( const ChatServiceResult& result, Duration retryAfter );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static string makeStatusText( const ChatServiceResult& result, Duration retryAfter );
 
     private:
         string           _channelID;

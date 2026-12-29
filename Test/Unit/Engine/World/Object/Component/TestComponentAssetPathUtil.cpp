@@ -9,19 +9,22 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Asset/AssetRefSample.h"
-
-namespace sw
-{
-    /** @struct ComponentAssetPathUtilTestAccess @brief `ComponentAssetPathUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ComponentAssetPathUtilTestAccess
-    {
-        static void forEachAssetPath( const TypeInfo& type, void* pInstance, const AssetPathVisitor& visit ) { ComponentAssetPathUtil::forEachAssetPath( type, pInstance, visit ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestComponentAssetPathUtil )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ComponentAssetPathUtilTestAccess @brief `ComponentAssetPathUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ComponentAssetPathUtilTestAccess
+    {
+        static constexpr const utf8* kForEachTypeAssetPath = "forEachTypeAssetPath";
+
+        static void forEachAssetPath( const TypeInfo& type, void* pInstance, const AssetPathVisitor& visit ) { test::ReflectedMethod<void( const TypeInfo&, void*, const AssetPathVisitor& )>::callStatic<ComponentAssetPathUtil>( kForEachTypeAssetPath, type, pInstance, visit ); }
+    };
+} // namespace
 
 /**
  * @brief [ComponentAssetPathUtilTest] 에셋 경로 순회가 구조체 칸 · 구조체 시퀀스 원소 · 참조 시퀀스 원소 안의 경로까지 내려가고, 맨 위 칸을 알려 주며, 그 자리를 바꿀 수 있다.

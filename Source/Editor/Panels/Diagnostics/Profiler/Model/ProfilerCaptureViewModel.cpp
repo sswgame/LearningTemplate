@@ -44,7 +44,7 @@ namespace sw::editor
     {
     }
 
-    void ProfilerCaptureViewModel::update( FrameProfilerSubsystem& profiler )
+    void ProfilerCaptureViewModel::updateFrom( FrameProfilerSubsystem& profiler )
     {
         // 탭과 무관하게 프레임마다 한 칸씩 담는다. 탭을 바꿔도 그래프가 끊기지 않는다.
         if ( _bCollect == SW_TRUE )
@@ -59,7 +59,7 @@ namespace sw::editor
         _enableRequest.set( profiler, bCollect );
     }
 
-    void ProfilerCaptureViewModel::releaseProfiler( FrameProfilerSubsystem& profiler )
+    void ProfilerCaptureViewModel::releaseProfilerWith( FrameProfilerSubsystem& profiler )
     {
         _enableRequest.set( profiler, false );
     }

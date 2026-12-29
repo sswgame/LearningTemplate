@@ -122,9 +122,11 @@ namespace sw
      *            되돌리기 하나가 끝날 때까지(읽기 · 적용) 다음 되돌리기는 false 다.
      *          첫 프레임(`update`)에 슬롯 기록 읽기를 맡겨 순번과 다음 슬롯을 잇는다. 다 읽을 때까지(`isScanning`) 저장 요청은 기다리고 되돌리기는 false 다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API AutosaveController
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 지금 상태를 바이트로 만들고 그 진행의 플레이 시간(초)을 @p outPlayTime 에 적습니다. 성공하면 true 입니다. */
         using SaveDelegate = Delegate<bool( vector<uint8>& outBytes, float64& outPlayTime )>;
         /** @brief 되살리기의 끝을 알립니다(성공이면 true). 불러오기 델리게이트가 받은 되살리기마다 한 번 부른다. */
@@ -181,8 +183,6 @@ namespace sw
         uint32               getSaveCount() const { return _saveCount; }
 
     private:
-        friend struct AutosaveControllerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         bool isTriggerEnabled( AutosaveTrigger trigger ) const;
         /** @brief 저장 · 슬롯 기록 읽기 · 되돌리기 중 하나가 아직 끝나지 않아 새 저장을 맡길 수 없으면 true 입니다. */
         bool isBusy() const;
@@ -206,12 +206,16 @@ namespace sw
         /** @brief 맡긴 저장(상태 슬롯 쓰기)이 아직 끝나지 않았으면 true 입니다. */
         bool isSaving() const { return _saveRequest.isActive(); }
         /** @brief 막기 문이 막혀 있으면 true 입니다 — 요청은 기다린다. 막기는 문(`SaveBlockList::block`)에 범위형으로 건다. */
+        FUNCTION( TestCallable )
         bool isBlocked() const;
         /** @brief 가장 새 슬롯을 반환합니다. @p trigger 를 주면 그 까닭의 슬롯 중에서 고르며, 없으면 nullptr 입니다. */
+        FUNCTION( TestCallable )
         const AutosaveSlotRecord* findLatestSlot( optional<AutosaveTrigger> trigger = nullopt ) const;
         /** @brief 맡긴 되돌리기(슬롯 읽기 또는 게임의 적용)가 아직 끝나지 않았으면 true 입니다. */
+        FUNCTION( TestCallable )
         bool isRestoring() const { return _restoringSlot.empty() == false; }
         /** @brief 시작 때 맡긴 슬롯 기록 읽기가 아직 남았으면 true 입니다. */
+        FUNCTION( TestCallable )
         bool isScanning() const { return _scanPendingCount > 0; }
 
     private:

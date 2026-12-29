@@ -11,13 +11,9 @@
 
 ## 00. 진행 중인 물결
 
-- 이 세션만 작업자 상한 12(병합 · 검증 담당 포함, 사용자 지시 2026-12-29). 세션이 끝나면 이 줄을 지운다.
+- 이 세션만 작업자 수를 12 에서 멈추지 않고 바로 할 수 있는 묶음을 계속 띄운다(사용자 지시 2026-12-29). 세션이 끝나면 이 줄을 지운다.
 - WGSL 표본을 굽는 단계를 둔다(`reports/w-left10.md` 남긴 것 7).
 - 쿠킹본(씬 · 프리팹) 바이트 골든 해시 테스트를 둔다(커밋 남긴 일 59): 고정 XML 입력을 `writeBinary` · `writeCookedBinary` 로 쓴 해시를 한 번 실행해 얻어 적는다. 같은 줄의 50 은 확인만 남았다: RenderDoc 을 붙인 무인 시나리오에서 `renderdoc.capture` 가 `.rdc` 를 만드는지 본다(`reports/w-left13.md`).
-
-## 00-1. 병합 대기 갈래
-
-- w-devonly(38724f6c69d, 테스트용 friend 905 줄을 DevOnly 길로 옮김) → 그 위의 w-devname(6cf12cc9ee7, 사용자 결정 2026-12-29: `REFLECT` 는 `DevReflect`, `FUNCTION` 은 `TestCallable`, `PROPERTY( NoSave )` 는 그대로. `rename-symbol --verify` 4 곳 실패를 고치는 중). push 뒤에 합친다. 다른 갈래가 비공개 이름을 바꿨으면 Test 접근자의 이름 상수도 고친다(컴파일이 아니라 테스트 실행에서 걸린다).
 
 ## 2. 개명 · 구조 정리
 
@@ -220,6 +216,8 @@
 - 웹에서 물 픽셀 단계의 텍스처 칸 수를 재고 물결을 읽게 한다(지금 웹은 물결을 읽지 않는다).
 - `wss://` 세션을 실제 브라우저 · 서버로 돌린다.
 - Android 에뮬레이터: 패키지 기동 · 회전 · 터치 · 클립보드 · IME · 소리(AAudio), `Android-Release` 링크. 이번 범위다. SDK 라이선스는 사용자가 동의했다(2026-12-29). 설치는 다른 작업자가 하는 중이고, 빌드 · 확인은 메인 폴더가 비면 한다.
+- 메인 폴더가 비면 `py -3 -m Scripts setup --platform android` 로 `platforms/android-37.2` 를 받는다(`reports/w-android.md`, 없으면 APK 묶기가 멈춘다).
+- `Scripts/packaging/build_package.py` 에 `Android-Release` 를 APK 로 묶는 길을 더한다(없어서 에뮬레이터에서 `-scenario` 를 돌릴 수 없다, `reports/w-android.md`). 에뮬레이터 확인은 다른 빌드가 돌지 않을 때 한다.
 - 실장치에서 Vulkan AMD 브레드크럼 · 타임스탬프 슬롯을 본다.
 - PostgreSQL · RESP 로 `OnlineLoadBot ledger_mix` 를 돌린다.
 - Linux ARM64 전용 서버를 실기에서 확인한다.

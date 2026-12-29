@@ -24,6 +24,7 @@
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -35,8 +36,10 @@ namespace sw
     class ServiceKey;
 
     /** @brief 감사 줄을 쓰고 읽습니다. 쓰기는 트랜잭션에 넣기만 하고, 읽기는 저장소 스레드(`ServiceStoreJob::run` 안)에서 합니다. */
+    REFLECT( DevReflect )
     struct SW_GAME_API ServiceAuditLog
     {
+        REFLECT_BODY( DevReflect );
         static const ServiceRecordTable<ServiceAuditEntry>& getTable(); ///< "service_audit"
         /** @brief 행위자가 시스템(예약 작업 · 주기 리로드)일 때의 이름입니다. */
         static constexpr const utf8* kSystemInstigator = "system";
@@ -72,10 +75,10 @@ namespace sw
                                                              vector<ServiceAuditEntry>& outListEntry, string& outNextCursor );
 
     private:
-        friend struct ServiceAuditLogTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 줄의 키 `<대상>/<시각 16 진 16>/<고유 16 진 32>` 에서 기록 시각을 읽습니다(보존 기간 쓸기 `ServiceTTLRule` 용). 형식이 틀리면 false 입니다. */
-        [[nodiscard]] static bool       readTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool readTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
+        FUNCTION( TestCallable )
         static const ServiceIndexTable& getExpiryTable(); ///< "service_audit_expiry" — TTL 색인
     };
 

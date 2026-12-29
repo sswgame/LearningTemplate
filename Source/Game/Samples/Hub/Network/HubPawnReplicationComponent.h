@@ -161,8 +161,6 @@ namespace sw
         const string* findNearestPickupName() const;
 
     private:
-        friend struct HubPawnReplicationComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 서버 — 접속 하나의 폰입니다(몸 · 원격 조종자 · 연결 · 바닥 틱은 `ServerPawnSlot`). */
         struct ServerPawn : ServerPawnSlot
         {
@@ -239,10 +237,13 @@ namespace sw
         void          updateFloorSlip( GameObjectManager& manager, const GameObject& pawnObject, bool bWalking );
         static uint32 makePawnNetObjectID( uint32 avatarID, uint8 mountNumber ) { return mountNumber != 0 ? kMountNetObjectIDBase + mountNumber - 1u : avatarID; }
         /** @brief 절대 자리의 상태를 원점 @p origin 인 씬의 상태로 옮깁니다(몸에 넣기 전). 타지 않았으면 말 상태는 뜻이 없어 그대로입니다. */
-        [[nodiscard]] static HubPawnState toLocalState( const WorldOrigin& origin, const HubPawnState& state );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static HubPawnState toLocalState( const WorldOrigin& origin, const HubPawnState& state );
         /** @brief 씬의 상태를 절대 자리의 상태로 옮깁니다(몸에서 읽은 뒤). */
-        [[nodiscard]] static HubPawnState toAbsoluteState( const WorldOrigin& origin, const HubPawnState& state );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static HubPawnState toAbsoluteState( const WorldOrigin& origin, const HubPawnState& state );
         /** @brief 두 상태가 같다고 볼 만큼 가까운가입니다 — 같은 몸(탈것 번호)이고 자리가 @p tolerance 안이며 이동 방식 · 걸음새가 같다. */
+        FUNCTION( TestCallable )
         static bool isClose( const HubPawnState& left, const HubPawnState& right, float32 tolerance );
 
     private:

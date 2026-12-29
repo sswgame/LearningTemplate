@@ -11,19 +11,22 @@
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Rendering/Graphics/Material/MaterialTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/Texture/FakeBindlessFactory.h"
-
-namespace sw
-{
-    /** @struct MaterialCacheHandleTestAccess @brief `MaterialCache::Handle` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MaterialCacheHandleTestAccess
-    {
-        static const string& getPath( const MaterialCache::Handle& self ) { return self._path; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialCache )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct MaterialCacheHandleTestAccess @brief `MaterialCache::Handle` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaterialCacheHandleTestAccess
+    {
+        static constexpr const utf8* kPathField = "_path";
+
+        static const string& getPath( const MaterialCache::Handle& self ) { return test::ReflectedFieldRead::readReference<string>( self, kPathField ); }
+    };
+} // namespace
 
 /**
  * @brief [MaterialCacheTest] 다른 철자와 GUID 참조 글로 받아도 한 칸의 같은 객체인지 검증(A-20 — 요청 글이 키이면 두 벌 올랐다)

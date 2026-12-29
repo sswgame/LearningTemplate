@@ -137,8 +137,6 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        friend struct TameableComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void onDamageApplied( const DamageAppliedEvent& event );
         /** @brief 다음 틱 뒤에 성장에 더할 경험치를 쌓습니다(성장 컴포넌트를 이벤트 처리 중에 부르지 않는다). */
         void queueExperience( int64 amount );
@@ -162,6 +160,7 @@ namespace sw
         /** @brief 결과를 적고, 성공(길들임 · 먹임)이면 true 입니다. */
         bool finish( TamingResult result );
         /** @brief 기록을 다시 세운 생물에 입힙니다(시작 전에 불러도 된다). 체력 비율 · 경험치는 다음 틱 뒤에 적용합니다. */
+        FUNCTION( TestCallable )
         void restoreTamed( const GameObjectHandle& owner, const TamedCreatureRecord& record );
 
     private:

@@ -21,6 +21,8 @@
 
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class Deadline;
@@ -61,9 +63,11 @@ namespace sw
      * @class SQLConnectionPool
      * @brief 연결 풀입니다. `submit` 은 어느 스레드에서나 부를 수 있고, `pollCompletions` 는 작업을 맡긴 서비스 스레드 하나에서만 부릅니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API SQLConnectionPool
     {
     public:
+        REFLECT_BODY( DevReflect );
         SQLConnectionPool();
         ~SQLConnectionPool();
 
@@ -83,8 +87,6 @@ namespace sw
         int32 getPendingCount() const;
 
     private:
-        friend struct SQLConnectionPoolTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void                                 runWorker( int32 workerIndex );
         expected<unique_ptr<ISQLConnection>> openConnection() const;
         /** @brief 끝난 작업을 완료 큐에 넣고 `waitCompletions` 로 잠든 스레드를 깨웁니다. 워커 · 거절 · 종료의 세 길이 같은 순서를 지킵니다. */
@@ -97,12 +99,14 @@ namespace sw
         deque<unique_ptr<ISQLJob>> _listQueuedJob  SW_GUARDED_BY( _mutex );
         vector<unique_ptr<ISQLJob>> _listCompleted SW_GUARDED_BY( _mutex );
         OnceInit<SQLConnectionPoolDesc>            _settings;
-        mutable mutex                              _mutex;
-        condition_variable                         _jobReady;
-        condition_variable                         _jobDone; ///< 끝난 작업이 생겼다(`waitCompletions`)
-        OnceInit<ISQLDriver*>                      _pDriver;
-        int32 _pendingCount                        SW_GUARDED_BY( _mutex );
-        int32 _waiterCount                         SW_GUARDED_BY( _mutex );
-        uint8                                      _bStopping;
+        PROPERTY( NoSave )
+        mutable mutex         _mutex;
+        condition_variable    _jobReady;
+        condition_variable    _jobDone; ///< 끝난 작업이 생겼다(`waitCompletions`)
+        OnceInit<ISQLDriver*> _pDriver;
+        int32 _pendingCount   SW_GUARDED_BY( _mutex );
+        PROPERTY( NoSave )
+        int32 _waiterCount SW_GUARDED_BY( _mutex );
+        uint8              _bStopping;
     };
 } // namespace sw

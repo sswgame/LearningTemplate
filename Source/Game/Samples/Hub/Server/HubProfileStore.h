@@ -20,6 +20,8 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Samples/Hub/Simulation/HubSimulation.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     template <typename TRecord>
@@ -41,9 +43,11 @@ namespace sw
      * @class HubProfileStore
      * @brief 저장소에 계정 진행 읽기 · 쓰기를 맡기고 끝난 것을 꺼냅니다. 게임 스레드(서버 루프)에서 씁니다. 파일 머리말 참고.
      */
+    REFLECT( DevReflect )
     class HubProfileStore final
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 진행 레코드의 표 이름입니다. 저장된 계정 진행의 열쇠라 바꾸지 않는다 — 흡수한 게임 LanternVale 이 쓴 진행을 허브가 이어 읽는다. */
         static constexpr const utf8* kTableName = "vale_profile";
 
@@ -97,9 +101,7 @@ namespace sw
             }
         };
 
-    private:
-        friend struct HubProfileStoreTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         /** @brief 계정 하나의 기억입니다. */
         struct AccountState
         {
@@ -126,6 +128,7 @@ namespace sw
             }
         };
 
+    private:
         /** @brief 지금 저장소입니다. 묶이지 않았으면 nullptr 입니다. */
         ServiceStore* findBoundStore() const;
         /** @brief 계정 @p accountID 의 일을 맡길 저장소입니다. 없으면 오류를 남기고 실패 완료(@p bWrite 갈래)를 다음 `poll` 에 넣은 뒤 nullptr 입니다. */
@@ -136,12 +139,15 @@ namespace sw
         bool settleAccount( uint64 accountID, AccountState& state );
 
     private:
-        HubServiceStoreSource               _source;
-        shared_ptr<Inbox>                   _pInbox;
+        HubServiceStoreSource _source;
+        shared_ptr<Inbox>     _pInbox;
+        PROPERTY( NoSave )
         unordered_map<uint64, AccountState> _mapAccount;
         vector<Completion>                  _listCompletionScratch;
-        uint64                              _savedCount;
-        uint64                              _skippedSaveCount;
-        int32                               _pendingJobCount;
+        PROPERTY( NoSave )
+        uint64 _savedCount;
+        PROPERTY( NoSave )
+        uint64 _skippedSaveCount;
+        int32  _pendingJobCount;
     };
 } // namespace sw

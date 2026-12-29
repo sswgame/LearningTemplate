@@ -28,6 +28,8 @@
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct EconomyDeliveryRecord;
@@ -144,8 +146,10 @@ namespace sw
     };
 
     /** @brief 경제 저장 함수 모음입니다. 저장소 스레드에서 부릅니다. */
+    REFLECT( DevReflect )
     struct SW_KIT_SERVER_API EconomyStoreLogic
     {
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 영수증을 받는 서버의 원장 분개 보존 하한(일)입니다. 환불 회수는 지급 분개에서 받은 계정을 찾으므로 그보다 먼저 지우면 재화를 거둘 길이 없다.
          * @details 스토어 환불 알림(애플 `REFUND`, 구글 voided purchases)은 구매 뒤 몇 달 늦게도 온다. 넉넉히 1 년으로 두고, 그보다 늦은 환불은 회수 없이 오류 로그로 남는다.
@@ -271,8 +275,7 @@ namespace sw
                                                                             LedgerTransferResult& outLedger );
 
     private:
-        friend struct EconomyStoreLogicTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( TestCallable )
         static const ServiceRecordTable<EconomyRefundCursorRecord>& getRefundCursorTable(); ///< "econ_refund_cursor" — 키는 스토어 이름, 값은 환불 조회의 기준 시각
     };
 } // namespace sw

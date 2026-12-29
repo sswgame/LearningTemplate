@@ -50,9 +50,8 @@ namespace sw
         [[nodiscard]] InstanceHighlight makeHighlight() const;
 
     private:
-        friend struct OcclusionSilhouetteComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 같은 오브젝트의 메시 컴포넌트마다 `makeHighlight` 를 겁니다. */
+        FUNCTION( TestCallable )
         void applyToMeshes();
 
     private:

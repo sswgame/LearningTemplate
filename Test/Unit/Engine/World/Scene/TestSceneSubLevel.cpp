@@ -25,18 +25,12 @@
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
 
 namespace sw
 {
-    /** @struct SceneSubLevelSubsystemTestAccess @brief `SceneSubLevelSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SceneSubLevelSubsystemTestAccess
-    {
-        static uint64 computeAnchorFileID( string_view name ) { return SceneSubLevelSubsystem::computeAnchorFileID( name ); }
-        static void   makeMemberNodes( const SceneDocument& doc, string_view name, uint64 anchorFileID, vector<SceneDocument::GameObjectNode>& outListNode ) { SceneSubLevelSubsystem::makeMemberNodes( doc, name, anchorFileID, outListNode ); }
-    };
-
     /** @brief 따라잡기로 받은 시간을 상태 칸에 모으는 테스트 컴포넌트입니다. */
     REFLECT( HideInMenu )
     class CatchUpTestComponent : public Component
@@ -64,6 +58,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SceneSubLevelSubsystemTestAccess @brief `SceneSubLevelSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SceneSubLevelSubsystemTestAccess
+    {
+        static constexpr const utf8* kComputeAnchorFileID = "computeAnchorFileID";
+        static constexpr const utf8* kMakeMemberNodes = "makeMemberNodes";
+
+        static uint64 computeAnchorFileID( string_view name ) { return test::ReflectedMethod<uint64( string_view )>::callStatic<SceneSubLevelSubsystem>( kComputeAnchorFileID, name ); }
+        static void   makeMemberNodes( const SceneDocument& doc, string_view name, uint64 anchorFileID, vector<SceneDocument::GameObjectNode>& outListNode ) { test::ReflectedMethod<void( const SceneDocument&, string_view, uint64, vector<SceneDocument::GameObjectNode>& )>::callStatic<SceneSubLevelSubsystem>( kMakeMemberNodes, doc, name, anchorFileID, outListNode ); }
+    };
+
     struct SceneSubLevelTestUtil
     {
         static string makeGameObject( const utf8* pID, const utf8* pName, const utf8* pPosition, const utf8* pAttach = "" )

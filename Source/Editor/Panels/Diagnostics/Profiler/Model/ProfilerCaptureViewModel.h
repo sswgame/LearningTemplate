@@ -16,15 +16,19 @@
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerEnableRequest.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     /**
      * @class ProfilerCaptureViewModel
      * @brief 최근 N 프레임의 구간 기록(`ProfilerScopeHistory`)과 그것을 다루는 명령을 가집니다.
      */
+    REFLECT( DevReflect )
     class ProfilerCaptureViewModel
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 기록하는 동안 테이블 통계를 다시 짓는 간격입니다(4 Hz — 언리얼 stat · 유니티 Profiler 처럼 수치 표는 프레임보다 느리게 갱신한다). */
         static constexpr Duration kRowRefreshInterval = Duration::fromMilliseconds( 250 );
 
@@ -34,14 +38,14 @@ namespace sw::editor
         explicit ProfilerCaptureViewModel( ClockReference clock );
 
         /** @brief 에디터의 엔진 프로파일러로 `update` 합니다. View 가 부르는 판이다 — 서비스는 Model 안에서만 찾는다(MVVM 계약). */
-        void update() { update( getFrameProfiler() ); }
+        void update() { updateFrom( getFrameProfiler() ); }
 
         /** @brief 수집을 켜거나 끕니다. 끄면 이 창이 건 켜 둘 요청만 놓아서 다른 도구가 켠 계측은 남는다. */
         void setCollect( FrameProfilerSubsystem& profiler, bool bCollect );
         /** @brief 에디터의 엔진 프로파일러로 `setCollect` 합니다(View 가 부르는 판). */
         void setCollect( bool bCollect ) { setCollect( getFrameProfiler(), bCollect ); }
         /** @brief 에디터의 엔진 프로파일러에 건 요청을 놓습니다(View 가 부르는 판). */
-        void releaseProfiler() { releaseProfiler( getFrameProfiler() ); }
+        void releaseProfiler() { releaseProfilerWith( getFrameProfiler() ); }
         /** @brief 수집이 켜져 있으면 true 입니다. */
         bool isCollecting() const { return _bCollect == SW_TRUE; }
         /** @brief 기록을 비우고 가장 최근 프레임을 고릅니다. */
@@ -80,16 +84,16 @@ namespace sw::editor
         const ProfilerScopeHistory& getHistory() const { return _scopeHistory; }
 
     private:
-        friend struct ProfilerCaptureViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 에디터의 엔진 프레임 프로파일러입니다(필수 서비스 — 없으면 멈춘다). Model 안에서만 쓴다. */
         static FrameProfilerSubsystem& getFrameProfiler();
         /** @brief 새로 수집한 프레임의 GT.Frame 이 임계값을 넘었으면 수집을 멈추고 플레이를 일시정지합니다(Pause on spike). */
         void pauseOnSpike();
         /** @brief 패널이 열려 있는 프레임마다 부릅니다. 수집이 켜져 있으면 엔진 프로파일러에 켜 둘 요청을 걸고, 멈추지 않았으면 한 칸 담은 뒤 스파이크를 봅니다. */
-        void update( FrameProfilerSubsystem& profiler );
+        FUNCTION( TestCallable )
+        void updateFrom( FrameProfilerSubsystem& profiler );
         /** @brief 건 켜 둘 요청을 놓습니다(창을 닫을 때). 수집 설정은 그대로라 다시 열면 `update` 가 다시 건다. */
-        void releaseProfiler( FrameProfilerSubsystem& profiler );
+        FUNCTION( TestCallable )
+        void releaseProfilerWith( FrameProfilerSubsystem& profiler );
 
     private:
         ProfilerScopeHistory       _scopeHistory;              ///< 최근 N 프레임을 담는 링 버퍼

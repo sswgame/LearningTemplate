@@ -7,21 +7,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/UI/Screen/UIScreenTestAccess.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
-
-namespace sw
-{
-    /** @struct ConfirmDialogScreenTestAccess @brief `ConfirmDialogScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ConfirmDialogScreenTestAccess
-    {
-        static void present( ConfirmDialogScreen& self, const ConfirmDialogDesc& desc, const ConfirmDialogScreen::ResultDelegate& onResult ) { self.present( desc, onResult ); }
-    };
-
-    /** @struct ModalDialogScreenTestAccess @brief `ModalDialogScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ModalDialogScreenTestAccess
-    {
-        static bool hasFinished( const ModalDialogScreen& self ) { return self.hasFinished(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestConfirmDialogScreen )
 
@@ -29,6 +15,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ConfirmDialogScreenTestAccess @brief `ConfirmDialogScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ConfirmDialogScreenTestAccess
+    {
+        static constexpr const utf8* kPresent = "present";
+
+        static void present( ConfirmDialogScreen& self, const ConfirmDialogDesc& desc, const ConfirmDialogScreen::ResultDelegate& onResult ) { test::ReflectedMethod<void( const ConfirmDialogDesc&, const ConfirmDialogScreen::ResultDelegate& )>::call( self, kPresent, desc, onResult ); }
+    };
+
+    /** @struct ModalDialogScreenTestAccess @brief `ModalDialogScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModalDialogScreenTestAccess
+    {
+        static constexpr const utf8* kHasFinished = "hasFinished";
+
+        static bool hasFinished( const ModalDialogScreen& self ) { return test::ReflectedMethod<bool()>::call( self, kHasFinished ); }
+    };
+
     /** @brief 받은 답을 셉니다. */
     struct ConfirmDialogTestState
     {

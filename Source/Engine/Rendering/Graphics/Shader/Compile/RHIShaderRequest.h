@@ -13,6 +13,8 @@
 
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct RHIPipelineStateDesc;
@@ -62,8 +64,10 @@ namespace sw
     };
 
     /** @brief 디스크립터를 컴파일 요청으로 해석하고, 캐시에 없으면 컴파일합니다. 백엔드는 이 둘만 부릅니다. */
+    REFLECT( DevReflect )
     struct SW_API RHIShaderRequest
     {
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 그래픽스 스테이지 요청 @p inoutStage 의 define 을 장치 능력 @p capabilities 에 맞춥니다(`resolveGraphics` 가 스테이지마다 부른다).
          * @details 장치마다 달라지는 define 은 이 함수 하나다. 실행은 셰이더를 컴파일하지 않으므로 개발 셰이더 굽기(`ShaderBatchCooker`)가 같은 함수로 그 변형도 굽는다 —
@@ -91,8 +95,6 @@ namespace sw
         [[nodiscard]] static bool populateComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat, RHICompiledShaderStage& outStage );
 
     private:
-        friend struct RHIShaderRequestTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 그래픽스 파이프라인 디스크립터를 해석합니다.
          * @details 규칙: 진입점이 비면 스테이지 기본값(VSMain/PSMain)을 쓰고, `_listShaderDefine` 은 붙는 스테이지 모두에 같이 붙고,
@@ -101,6 +103,7 @@ namespace sw
          *          셰이더 메시지 define(`kGPUMessagesDefine`)만은 @p capabilities 의 `_bVertexPipelineShaderWrites` 가 거짓이면 픽셀 스테이지에만 남는다.
          *          참인 D3D11 장치면 링의 레지스터를 렌더 타깃 뒤로 옮기는 define(`kGPUMessagesBehindTargetsDefine`)이 함께 붙는다.
          */
+        FUNCTION( TestCallable )
         static RHIGraphicsShaderRequest resolveGraphics( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities );
         /**
          * @brief 정점 셰이더가 실제로 읽는 정점 속성을 `constant::render::MeshVertexTable::getAttributes` 의 인덱스 비트로 반환합니다(리플렉션의 시맨틱 이름으로 대조합니다).
@@ -108,12 +111,14 @@ namespace sw
          *          바인딩하면 Vulkan 검증 레이어가 "Vertex attribute at location N not consumed" 를 낸다. 셰이더가 읽는데 PSO 가 빼면 미정의라
          *          빼는 쪽만 이 마스크로 한다. 리플렉션은 SPIR-V, DXIL, DXBC 모두 된다.
          */
+        FUNCTION( TestCallable )
         static uint32 computeConsumedVertexAttributeMask( const ShaderReflectionData& vertexReflection );
         /**
          * @brief 속성 마스크(`computeConsumedVertexAttributeMask`)가 읽는 정점 버퍼 슬롯을 비트(1 << 슬롯)로 반환합니다. 0 이면 정점 입력이 없는 셰이더입니다.
          * @details PSO 가 이 값을 들고 드로우마다 그 슬롯에 버퍼가 걸렸는지 본다(`RHIDrawDiagnostics::validateVertexSlotsBound`). 입력 레이아웃도 읽는 속성만으로 만든다 —
          *          그래서 정점을 SV_VertexID 로 만드는 셰이더는 빈 레이아웃이라 정점 버퍼 없이 몇 정점이든 그린다(언리얼 빈 정점 선언 · Godot 빈 정점 포맷).
          */
+        FUNCTION( TestCallable )
         static uint32 toVertexSlotMask( uint32 attributeMask );
     };
 } // namespace sw

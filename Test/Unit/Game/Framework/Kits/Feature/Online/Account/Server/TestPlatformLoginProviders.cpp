@@ -25,19 +25,28 @@
 #include "Unit/Engine/Network/HTTP/HTTPServerRequestTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestPlatformLoginProviders )
+
+using namespace sw;
+
+namespace
 {
     /** @struct ProfileAPILoginProviderTestAccess @brief `ProfileAPILoginProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ProfileAPILoginProviderTestAccess
     {
-        static string makeRequestURL( const ProfileAPILoginProvider& self, string_view ticket ) { return self.makeRequestURL( ticket ); }
+        static constexpr const utf8* kMakeRequestURL = "makeRequestURL";
+
+        static string makeRequestURL( const ProfileAPILoginProvider& self, string_view ticket ) { return test::ReflectedMethod<string( string_view )>::call( self, kMakeRequestURL, ticket ); }
     };
 
     /** @struct AppleLoginProviderTestAccess @brief `AppleLoginProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AppleLoginProviderTestAccess
     {
-        static SecretText makeClientSecret( AppleLoginProvider& self, UnixMilliseconds now ) { return self.makeClientSecret( now ); }
+        static constexpr const utf8* kMakeClientSecret = "makeClientSecret";
+
+        static SecretText makeClientSecret( AppleLoginProvider& self, UnixMilliseconds now ) { return test::ReflectedMethod<SecretText( UnixMilliseconds )>::call( self, kMakeClientSecret, now ); }
     };
 
     /** @struct JWKSKeyCacheTestAccess @brief `JWKSKeyCache` 의 비공개 함수와 값을 테스트에 엽니다. */
@@ -80,14 +89,7 @@ namespace sw
             return jwk;
         }
     };
-} // namespace sw
 
-SW_TEST_FILE_BEGIN( TestPlatformLoginProviders )
-
-using namespace sw;
-
-namespace
-{
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr const utf8*      kIssuer   = "https://issuer.test";
     constexpr const utf8*      kClientID = "game-client";

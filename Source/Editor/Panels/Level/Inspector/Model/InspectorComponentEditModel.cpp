@@ -11,6 +11,7 @@
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Base/Workspace/View/GizmoOperation.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"
 
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
@@ -63,7 +64,7 @@ namespace sw::editor
         return SpriteComponent::StaticType();
     }
 
-    void InspectorComponentEditModel::gatherCamera( const Component& component, CameraSectionValues& outValues )
+    void InspectorComponentEditModel::gatherComponentCamera( const Component& component, CameraSectionValues& outValues )
     {
         const CameraComponent& camera = static_cast<const CameraComponent&>( component ); // 인스펙터 틀이 등록한 형(과 하위 형)에만 부른다
         outValues._fovYDegrees        = MathUtil::toDegree( camera.getFieldOfViewY() );
@@ -73,11 +74,11 @@ namespace sw::editor
         outValues._bOrthographic      = camera.isOrthographic() ? SW_TRUE : SW_FALSE;
     }
 
-    void InspectorComponentEditModel::applyCamera( Component& component, const CameraSectionValues& values )
+    void InspectorComponentEditModel::applyComponentCamera( Component& component, const CameraSectionValues& values )
     {
         // 바뀐 칸만 넣는다 — 도 ↔ 라디안 왕복이 고치지 않은 시야각을 조금씩 바꾸지 않게 한다.
         CameraSectionValues current;
-        gatherCamera( component, current );
+        gatherComponentCamera( component, current );
         CameraComponent& camera = static_cast<CameraComponent&>( component );
         if ( values._fovYDegrees != current._fovYDegrees )
             camera.setFieldOfViewY( MathUtil::toRadian( values._fovYDegrees ) );
@@ -91,7 +92,7 @@ namespace sw::editor
             camera.setOrthoHeight( values._orthoHeight );
     }
 
-    void InspectorComponentEditModel::gatherTransform( const Component& component, TransformSectionValues& outValues )
+    void InspectorComponentEditModel::gatherComponentTransform( const Component& component, TransformSectionValues& outValues )
     {
         const SceneComponent& scene     = static_cast<const SceneComponent&>( component );
         outValues._localPosition        = scene.getLocalPosition();
@@ -100,12 +101,12 @@ namespace sw::editor
         outValues._worldPosition        = scene.getWorldPosition();
     }
 
-    void InspectorComponentEditModel::setLocalPosition( Component& component, const float3& position )
+    void InspectorComponentEditModel::setComponentLocalPosition( Component& component, const float3& position )
     {
         static_cast<SceneComponent&>( component ).setLocalPosition( position );
     }
 
-    void InspectorComponentEditModel::setLocalRotationDegrees( Component& component, const float3& rotationDegrees )
+    void InspectorComponentEditModel::setComponentLocalRotationDegrees( Component& component, const float3& rotationDegrees )
     {
         static_cast<SceneComponent&>( component ).setLocalRotation( rotationDegrees * MathUtil::kDegreeToRadian );
     }
@@ -150,34 +151,34 @@ namespace sw::editor
     {
         const Component* pComponent = findComponent( target );
         if ( pComponent != nullptr )
-            gatherCamera( *pComponent, outValues );
+            gatherComponentCamera( *pComponent, outValues );
         return pComponent != nullptr;
     }
 
     void InspectorComponentEditModel::applyCamera( const EditorPropertyGridTarget& target, const CameraSectionValues& values )
     {
         InspectorComponentEditModelInternal::requestComponentWrite( target, [values]( Component& component )
-        { applyCamera( component, values ); } );
+        { applyComponentCamera( component, values ); } );
     }
 
     bool InspectorComponentEditModel::gatherTransform( const EditorPropertyGridTarget& target, TransformSectionValues& outValues )
     {
         const Component* pComponent = findComponent( target );
         if ( pComponent != nullptr )
-            gatherTransform( *pComponent, outValues );
+            gatherComponentTransform( *pComponent, outValues );
         return pComponent != nullptr;
     }
 
     void InspectorComponentEditModel::setLocalPosition( const EditorPropertyGridTarget& target, const float3& position )
     {
         InspectorComponentEditModelInternal::requestComponentWrite( target, [position]( Component& component )
-        { setLocalPosition( component, position ); } );
+        { setComponentLocalPosition( component, position ); } );
     }
 
     void InspectorComponentEditModel::setLocalRotationDegrees( const EditorPropertyGridTarget& target, const float3& rotationDegrees )
     {
         InspectorComponentEditModelInternal::requestComponentWrite( target, [rotationDegrees]( Component& component )
-        { setLocalRotationDegrees( component, rotationDegrees ); } );
+        { setComponentLocalRotationDegrees( component, rotationDegrees ); } );
     }
 
     void InspectorComponentEditModel::setLocalScale( const EditorPropertyGridTarget& target, const float3& scale )

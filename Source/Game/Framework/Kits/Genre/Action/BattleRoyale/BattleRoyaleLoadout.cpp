@@ -44,7 +44,7 @@ namespace sw
         const bool bKnownBackpack = bNamed && _pItemCatalog->findFragment<BattleRoyaleBackpackFragment>( itemID ) != nullptr;
         if ( bNamed && bKnownBackpack == false )
             return false;
-        const float32 limit = computeCarryLimit( itemID );
+        const float32 limit = computeCarryLimitWith( itemID );
         if ( inoutInventory.computeWeight() > limit )
             return false;
         if ( inoutInventory.setMaxWeight( limit ) == false )
@@ -93,10 +93,10 @@ namespace sw
 
     float32 BattleRoyaleLoadout::computeCarryLimit() const
     {
-        return computeCarryLimit( _backpackID );
+        return computeCarryLimitWith( _backpackID );
     }
 
-    float32 BattleRoyaleLoadout::computeCarryLimit( const hashed_string& backpackID ) const
+    float32 BattleRoyaleLoadout::computeCarryLimitWith( const hashed_string& backpackID ) const
     {
         const BattleRoyaleBackpackFragment* pBackpack = backpackID.empty() ? nullptr : _pItemCatalog->findFragment<BattleRoyaleBackpackFragment>( backpackID );
         return _pCatalog->getPlayerSettings()._baseCarryWeight + ( pBackpack != nullptr ? pBackpack->_capacity : 0.0f );

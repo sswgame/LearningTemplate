@@ -15,14 +15,18 @@
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class AssetID;
 
     /** @class PhysicsSubsystem @brief 물리 서비스입니다. 파일 머리말 참고. */
+    REFLECT( DevReflect )
     class SW_API PhysicsSubsystem : public Subsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         PhysicsSubsystem();
         ~PhysicsSubsystem() override;
 
@@ -68,8 +72,6 @@ namespace sw
         [[nodiscard]] optional<PhysicsLayerMask> findTraceLayerMask( const hashed_string& traceChannel ) const;
 
     private:
-        friend struct PhysicsSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 트레이스 채널 하나와 그 채널을 막는 층입니다. */
         struct TraceLayerMask
         {
@@ -89,9 +91,11 @@ namespace sw
         /** @brief 백엔드를 내립니다. 이 서비스로 만든 씬은 먼저 모두 사라져 있어야 합니다. */
         void shutdown();
         /** @brief 주어진 설정으로 3D 씬을 만듭니다(테스트와 미리보기 월드에 씁니다). 설정이 검사(`PhysicsSettings::validate`)에 지면 nullptr 입니다. */
-        unique_ptr<IPhysicsScene3D> createScene3D( const PhysicsSettings& settings ) const;
+        FUNCTION( TestCallable )
+        unique_ptr<IPhysicsScene3D> createScene3DWith( const PhysicsSettings& settings ) const;
         /** @brief 주어진 설정으로 2D 씬을 만듭니다. 설정이 검사에 지면 nullptr 입니다. */
-        unique_ptr<IPhysicsScene2D> createScene2D( const PhysicsSettings& settings ) const;
+        FUNCTION( TestCallable )
+        unique_ptr<IPhysicsScene2D> createScene2DWith( const PhysicsSettings& settings ) const;
 
     private:
         PhysicsSettings        _settings;

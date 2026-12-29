@@ -11,17 +11,21 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestServiceSanctionStore )
+using namespace sw;
+
+namespace
 {
     /** @struct ServiceSanctionStoreTestAccess @brief `ServiceSanctionStore` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ServiceSanctionStoreTestAccess
     {
-        static const ServiceRecordTable<ServiceSanctionState>& getTable() { return ServiceSanctionStore::getTable(); }
-    };
-} // namespace sw
+        static constexpr const utf8* kGetTable = "getTable";
 
-SW_TEST_FILE_BEGIN( TestServiceSanctionStore )
+        static const ServiceRecordTable<ServiceSanctionState>& getTable() { return test::ReflectedMethod<const ServiceRecordTable<ServiceSanctionState>&()>::callStatic<ServiceSanctionStore>( kGetTable ); }
+    };
+} // namespace
 
 // ServiceSanctionTest — 제재 레코드의 왕복과 로그인 차단(정지 · 영구 정지는 막고 채팅 금지는 막지 않는다), 상한 그대로인 사유,
 // 깨진 레코드 거절, 모두 풀면 지우기(nogpu).
@@ -95,7 +99,7 @@ SW_TEST_CASE( ServiceSanctionTest, CorruptRecordIsNotReadAsNoSanction )
     auto                      readWith = [&]( sw::vector<uint8> bytes )
     {
         sw::ServiceTransaction transaction;
-        sw::ServiceStoreTestAccess::putBytes( transaction, sw::ServiceSanctionStoreTestAccess::getTable(), key, std::move( bytes ) );
+        sw::ServiceStoreTestAccess::putBytes( transaction, ServiceSanctionStoreTestAccess::getTable(), key, std::move( bytes ) );
         SW_EXPECT_TRUE( database.commit( transaction ) == sw::ServiceStoreResult::Ok );
         sw::ServiceSanctionState read;
         return sw::ServiceSanctionStore::readState( database, kAccount, read );
@@ -131,7 +135,7 @@ SW_TEST_CASE( ServiceSanctionTest, LiftingEverythingErasesTheRecord )
     sw::ServiceTransaction lift;
     sw::ServiceSanctionStore::stageWrite( lift, kAccount, read );
     SW_REQUIRE_TRUE( database.commit( lift ) == sw::ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 0, database.countRecords( sw::ServiceSanctionStoreTestAccess::getTable() ) );
+    SW_EXPECT_EQUAL( 0, database.countRecords( ServiceSanctionStoreTestAccess::getTable() ) );
 
     sw::ServiceTransaction nothing;
     sw::ServiceSanctionStore::stageWrite( nothing, kOther, sw::ServiceSanctionState{} );

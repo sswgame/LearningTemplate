@@ -9,19 +9,23 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestActionPlatformerMotor )
+using namespace sw;
+
+namespace
 {
     /** @struct ActionTerrainGridTestAccess @brief `ActionTerrainGrid` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ActionTerrainGridTestAccess
     {
-        static bool isDirt( const ActionTerrainGrid& self, int32 x, int32 y ) { return self.isDirt( x, y ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kIsDirt = "isDirt";
 
-SW_TEST_FILE_BEGIN( TestActionPlatformerMotor )
+        static bool isDirt( const ActionTerrainGrid& self, int32 x, int32 y ) { return test::ReflectedMethod<bool( int32, int32 )>::call( self, kIsDirt, x, y ); }
+    };
+} // namespace
 
 // ActionPlatformerBodyTest — 이동 모드: 격자 읽기(흙 · 갈고리 지점), 갈고리 거리 경계와 늘어나지 않는 줄, 활공 낙하 상한과 설정 되돌림, 드릴 진입 · 튀어나옴 · 그만둠 · 바위, 상태 왕복.
 // 결함: 흙에 닿기 전에 바위에 막히면 찾기 시간이 멈춰 드릴 모드에 갇혔다 · 수치가 깨진 상태를 받았다. 키트 Game_ActionPlatformer(nogpu).
@@ -150,11 +154,11 @@ SW_TEST_CASE( ActionTerrainGridTest, LoadsDirtAndGrapplePointsFromText )
     SW_EXPECT_EQUAL( 3, ActionPlatformerBodyTestUtil::getTopology( grid )._width );
     SW_EXPECT_EQUAL( 2, ActionPlatformerBodyTestUtil::getTopology( grid )._height );
 
-    SW_EXPECT_TRUE( sw::ActionTerrainGridTestAccess::isDirt( grid, 0, 1 ) );
-    SW_EXPECT_FALSE( sw::ActionTerrainGridTestAccess::isDirt( grid, 0, 0 ) );
-    SW_EXPECT_FALSE( sw::ActionTerrainGridTestAccess::isDirt( grid, -1, 1 ) );
-    SW_EXPECT_FALSE( sw::ActionTerrainGridTestAccess::isDirt( grid, 3, 1 ) );
-    SW_EXPECT_FALSE( sw::ActionTerrainGridTestAccess::isDirt( grid, 0, 2 ) );
+    SW_EXPECT_TRUE( ActionTerrainGridTestAccess::isDirt( grid, 0, 1 ) );
+    SW_EXPECT_FALSE( ActionTerrainGridTestAccess::isDirt( grid, 0, 0 ) );
+    SW_EXPECT_FALSE( ActionTerrainGridTestAccess::isDirt( grid, -1, 1 ) );
+    SW_EXPECT_FALSE( ActionTerrainGridTestAccess::isDirt( grid, 3, 1 ) );
+    SW_EXPECT_FALSE( ActionTerrainGridTestAccess::isDirt( grid, 0, 2 ) );
     SW_EXPECT_TRUE( grid.isDirtAt( sw::float2{ 11.0f, 23.0f } ) );
     SW_EXPECT_FALSE( grid.isDirtAt( sw::float2{ 9.9f, 23.0f } ) ); // 원점 왼쪽
     SW_EXPECT_FALSE( grid.isDirtAt( sw::float2{ 11.0f, 21.0f } ) );
@@ -169,7 +173,7 @@ SW_TEST_CASE( ActionTerrainGridTest, LoadsDirtAndGrapplePointsFromText )
 
     SW_REQUIRE_TRUE( grid.loadFromDetachedText( "   \n", 1.0f, sw::float2{}, map ) ); // 다시 읽으면 앞 내용이 남지 않는다
     SW_EXPECT_TRUE( grid.getGrapplePoints().empty() );
-    SW_EXPECT_FALSE( sw::ActionTerrainGridTestAccess::isDirt( grid, 0, 0 ) );
+    SW_EXPECT_FALSE( ActionTerrainGridTestAccess::isDirt( grid, 0, 0 ) );
 }
 
 /**
@@ -183,7 +187,7 @@ SW_TEST_CASE( ActionTerrainGridTest, RejectsNonPositiveTileSize )
     SW_REQUIRE_TRUE( grid.loadFromDetachedText( "D\n", 1.0f, sw::float2{}, map ) );
     SW_EXPECT_FALSE( grid.loadFromDetachedText( "  \n", 0.0f, sw::float2{}, map ) );
     SW_EXPECT_FALSE( grid.loadFromDetachedText( "  \n", -1.0f, sw::float2{}, map ) );
-    SW_EXPECT_TRUE( sw::ActionTerrainGridTestAccess::isDirt( grid, 0, 0 ) );
+    SW_EXPECT_TRUE( ActionTerrainGridTestAccess::isDirt( grid, 0, 0 ) );
 }
 
 /**

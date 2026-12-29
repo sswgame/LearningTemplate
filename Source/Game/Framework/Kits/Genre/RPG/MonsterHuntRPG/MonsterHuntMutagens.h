@@ -76,9 +76,8 @@ namespace sw
         };
 
     private:
-        friend struct MonsterHuntMutagensTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         bool isValidSlot( int32 group, int32 slot ) const;
+        FUNCTION( TestCallable )
         bool isGroupOpen( int32 group ) const;
 
     private:

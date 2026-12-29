@@ -10,19 +10,22 @@
 #include "Engine/Diagnostics/Profiling/MemoryBudgetMonitor.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct MemoryBudgetMonitorTestAccess @brief `MemoryBudgetMonitor` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MemoryBudgetMonitorTestAccess
-    {
-        static void applyBudget( const MemoryBudgetSettings& budget, MemoryProfiler& profiler ) { MemoryBudgetMonitor::applyBudget( budget, profiler ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMemoryBudgetMonitor )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct MemoryBudgetMonitorTestAccess @brief `MemoryBudgetMonitor` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MemoryBudgetMonitorTestAccess
+    {
+        static constexpr const utf8* kApplyBudget = "applyBudget";
+
+        static void applyBudget( const MemoryBudgetSettings& budget, MemoryProfiler& profiler ) { test::ReflectedMethod<void( const MemoryBudgetSettings&, MemoryProfiler& )>::callStatic<MemoryBudgetMonitor>( kApplyBudget, budget, profiler ); }
+    };
+} // namespace
 
 // 프로파일러는 initialize 하지 않는다 — 엔진의 활성 프로파일러 · 할당 추적기 자리를 건드리지 않고 예산 칸만 쓴다.
 

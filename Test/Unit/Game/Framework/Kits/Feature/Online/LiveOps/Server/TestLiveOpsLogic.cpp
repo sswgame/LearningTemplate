@@ -15,16 +15,7 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
-
-namespace sw
-{
-    /** @struct LiveOpsLogicTestAccess @brief `LiveOpsLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LiveOpsLogicTestAccess
-    {
-        static bool tryGetParameter( const LiveOpsLogic& self, string_view eventID, string_view key, string& outValue ) { return self.tryGetParameter( eventID, key, outValue ); }
-        static void setEvent( LiveOpsLogic& self, const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) { self.setEvent( definition, instigator, memo, now, requestTag ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestLiveOpsLogic )
 
@@ -32,6 +23,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct LiveOpsLogicTestAccess @brief `LiveOpsLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LiveOpsLogicTestAccess
+    {
+        static constexpr const utf8* kTryGetParameter = "tryGetParameter";
+        static constexpr const utf8* kSetEvent = "setEvent";
+
+        static bool tryGetParameter( const LiveOpsLogic& self, string_view eventID, string_view key, string& outValue ) { return test::ReflectedMethod<bool( string_view, string_view, string& )>::call( self, kTryGetParameter, eventID, key, outValue ); }
+        static void setEvent( LiveOpsLogic& self, const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) { test::ReflectedMethod<void( const LiveEventDef&, const ServiceOperator&, string_view, UnixMilliseconds, uint64 )>::call( self, kSetEvent, definition, instigator, memo, now, requestTag ); }
+    };
+
     constexpr UnixMilliseconds kStart{ 1700000000000ll };
     constexpr UnixMilliseconds kEnd    = kStart + Duration::fromMilliseconds( 3600000 );
     constexpr AccountID        kGM     = 7;

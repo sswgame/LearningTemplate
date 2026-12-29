@@ -16,17 +16,7 @@
 #include "Unit/Core/Time/FixedStepTestRun.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct AsymmetricHorrorMatchTestAccess @brief `AsymmetricHorrorMatch` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AsymmetricHorrorMatchTestAccess
-    {
-        static float32 computeSurvivorSpeed( const AsymmetricHorrorMatch& self, int32 survivor ) { return self.computeSurvivorSpeed( survivor ); }
-        static float32 computeKillerSpeed( const AsymmetricHorrorMatch& self ) { return self.computeKillerSpeed(); }
-        static int32   countStandingSurvivors( const AsymmetricHorrorMatch& self ) { return self.countStandingSurvivors(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAsymmetricHorrorRules )
 
@@ -37,6 +27,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct AsymmetricHorrorMatchTestAccess @brief `AsymmetricHorrorMatch` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AsymmetricHorrorMatchTestAccess
+    {
+        static constexpr const utf8* kComputeSurvivorSpeed = "computeSurvivorSpeed";
+        static constexpr const utf8* kComputeKillerSpeed = "computeKillerSpeed";
+        static constexpr const utf8* kCountStandingSurvivors = "countStandingSurvivors";
+
+        static float32 computeSurvivorSpeed( const AsymmetricHorrorMatch& self, int32 survivor ) { return test::ReflectedMethod<float32( int32 )>::call( self, kComputeSurvivorSpeed, survivor ); }
+        static float32 computeKillerSpeed( const AsymmetricHorrorMatch& self ) { return test::ReflectedMethod<float32()>::call( self, kComputeKillerSpeed ); }
+        static int32   countStandingSurvivors( const AsymmetricHorrorMatch& self ) { return test::ReflectedMethod<int32()>::call( self, kCountStandingSurvivors ); }
+    };
+
     constexpr const utf8* kAsymmetricXML = R"(<AsymmetricHorrorRules survivorSpeed="4" crawlSpeed="1" hitHasteScale="1.5" hitHasteTime="1" bleedoutTime="10" interactRange="2" generatorsRequired="2">
   <Generator time="1" scales="1,1.5" skillCheckInterval="0" noiseRadius="60" kickPenalty="0.1" kickRegression="0.1" maxRepairers="2"/>
   <Heal time="1" scales="1,2" skillCheckInterval="0" maxHealers="2"/>

@@ -13,15 +13,19 @@
 
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStoreBackend.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
      * @class MemoryLocalStoreBackend
      * @brief 슬롯별 봉투 바이트입니다. 잠금 하나로 직렬화합니다(프런트 여럿이 같이 쓴다).
      */
+    REFLECT( DevReflect )
     class SW_GAME_API MemoryLocalStoreBackend final : public ILocalStoreBackend
     {
     public:
+        REFLECT_BODY( DevReflect );
         MemoryLocalStoreBackend();
 
         LocalStoreResult readSlot( const string& slot, vector<uint8>& outEnvelopeBytes ) override;
@@ -32,16 +36,16 @@ namespace sw
         LocalStoreResult listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outListSlotInfo ) override;
 
     private:
-        friend struct MemoryLocalStoreBackendTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         struct SlotEntry
         {
             vector<uint8>        _envelope{};
             FileTimeMilliseconds _writtenAt{};
         };
 
+        PROPERTY( NoSave )
         mutable mutex                   _mutex;
         map<string, SlotEntry> _mapSlot SW_GUARDED_BY( _mutex );
-        uint8 _bFailNextWrite           SW_GUARDED_BY( _mutex );
+        PROPERTY( NoSave )
+        uint8 _bFailNextWrite SW_GUARDED_BY( _mutex );
     };
 } // namespace sw

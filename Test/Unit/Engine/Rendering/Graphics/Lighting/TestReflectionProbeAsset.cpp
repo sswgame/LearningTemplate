@@ -12,16 +12,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Lighting/ReflectionProbeAssetTestAccess.h"
-
-namespace sw
-{
-    /** @struct OctahedralRadianceMapTestAccess @brief `OctahedralRadianceMap` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct OctahedralRadianceMapTestAccess
-    {
-        static void           makeBytes( const OctahedralRadianceMap& self, vector<uint8>& outBytes ) { self.makeBytes( outBytes ); }
-        static expected<void> readFromBytes( OctahedralRadianceMap& self, const uint8* pData, size_t size ) { return self.readFromBytes( pData, size ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestReflectionProbeAsset )
 
@@ -29,6 +20,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct OctahedralRadianceMapTestAccess @brief `OctahedralRadianceMap` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct OctahedralRadianceMapTestAccess
+    {
+        static constexpr const utf8* kMakeBytes = "makeBytes";
+        static constexpr const utf8* kReadFromBytes = "readFromBytes";
+
+        static void           makeBytes( const OctahedralRadianceMap& self, vector<uint8>& outBytes ) { test::ReflectedMethod<void( vector<uint8>& )>::call( self, kMakeBytes, outBytes ); }
+        static expected<void> readFromBytes( OctahedralRadianceMap& self, const uint8* pData, size_t size ) { return test::ReflectedMethod<expected<void>( const uint8*, size_t )>::call( self, kReadFromBytes, pData, size ); }
+    };
+
     struct ReflectionProbeAssetTestUtil
     {
         // 바이트 자리: 매직(0) · 버전(4) · 찍은 위치(8) · 한 변(20) · 단계 수(24) · 텍셀(28).

@@ -115,5 +115,10 @@ namespace sw
         const TypeInfo* findSlow( const hashed_string& fullyQualifiedName ) const;
         /** @brief 정규 이름 글로 찾습니다. `REFLECT_BODY` 의 놓친 경로(`swFindStaticType`)가 타입마다 이름 객체를 정적으로 두지 않게 한다 — 세대마다 한 번이라 그때 intern 한다. */
         const TypeInfo* findSlow( const utf8* pFullyQualifiedName ) const;
+        /**
+         * @brief 개발 전용 반사(`REFLECT( DevReflect )`) 형식의 TypeInfo 입니다(`findType` 은 이 형식을 답하지 않는다). `REFLECT_BODY( DevReflect )` 의 `swDevStaticType()` 이 쓴다.
+         * @details 테스트 접근만 부르는 차가운 길이라 캐시 칸 없이 부를 때마다 잠그고 찾는다. 레지스트리가 없거나 미등록이면 nullptr 입니다.
+         */
+        static const TypeInfo* findDevReflect( const utf8* pFullyQualifiedName );
     };
 } // namespace sw

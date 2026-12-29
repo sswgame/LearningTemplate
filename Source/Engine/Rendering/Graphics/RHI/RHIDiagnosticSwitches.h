@@ -11,6 +11,7 @@
 #include "Engine/System/Config/EngineConfig.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -31,8 +32,10 @@ namespace sw
                                                                                       : RHIDiagnosticBuild::Release;
 
     /** @brief 장치를 만들 때 켤 GPU 진단 셋입니다(`RHIDiagnosticSwitches::resolve`). */
+    REFLECT( DevReflect )
     struct SW_API RHIDiagnosticSwitches
     {
+        REFLECT_BODY( DevReflect );
 
         /**
          * @brief EngineConfig `_rhi` 의 진단 칸 셋(`_validationLayer` · `_dred` · `_gpuBreadcrumbs`)을 한 번에 풉니다. 칸마다 `RHIDiagnosticSwitches::resolveSwitch` 의 규칙이다.
@@ -46,8 +49,6 @@ namespace sw
         bool _bGPUBreadcrumbs{ false };  ///< 패스 GPU 표지. 배포 구성에서도 듣는다
 
     private:
-        friend struct RHIDiagnosticSwitchesTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 진단 하나를 켤지 정합니다. 명령줄에 @p argument(`-rhi-validation` · `-rhi-dred` · `-rhi-breadcrumbs`, `=0` 은 끔)가 있으면 그것이 이기고, 없으면 @p configValue 를 따른다.
          * @param configValue EngineConfig `_rhi` 의 그 진단 칸
@@ -56,8 +57,9 @@ namespace sw
          * @param build 지금 구성
          * @return 켤지. @p configValue 가 `None`(파일에 값이 없다)이거나 모르는 값이면 오류다(대상은 인자 철자) — 기본값을 짐작하지 않는다.
          */
-        [[nodiscard]] static expected<bool> resolveSwitch( RHIDiagnosticSwitch configValue, string_view argumentSpelling,
-                                                           const CommandLine* pCommandLine, RHIDiagnosticBuild build );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static expected<bool> resolveSwitch( RHIDiagnosticSwitch configValue, string_view argumentSpelling,
+                                             const CommandLine* pCommandLine, RHIDiagnosticBuild build );
     };
 
 } // namespace sw

@@ -9,17 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
-
-namespace sw
-{
-    /** @struct ServiceAuditLogTestAccess @brief `ServiceAuditLog` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ServiceAuditLogTestAccess
-    {
-        static bool                     readTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime ) { return ServiceAuditLog::readTimeMs( record, outTime ); }
-        static const ServiceIndexTable& getExpiryTable() { return ServiceAuditLog::getExpiryTable(); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestServiceAuditLog )
 
@@ -30,6 +21,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ServiceAuditLogTestAccess @brief `ServiceAuditLog` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServiceAuditLogTestAccess
+    {
+        static constexpr const utf8* kReadTimeMs = "readTimeMs";
+        static constexpr const utf8* kGetExpiryTable = "getExpiryTable";
+
+        static bool                     readTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime ) { return test::ReflectedMethod<bool( const ServiceRecord&, UnixMilliseconds& )>::callStatic<ServiceAuditLog>( kReadTimeMs, record, outTime ); }
+        static const ServiceIndexTable& getExpiryTable() { return test::ReflectedMethod<const ServiceIndexTable&()>::callStatic<ServiceAuditLog>( kGetExpiryTable ); }
+    };
+
     const hashed_string& getEffectTable()
     {
         static const hashed_string s_table{ "audit_effect" };

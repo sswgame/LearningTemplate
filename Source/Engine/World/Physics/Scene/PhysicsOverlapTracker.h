@@ -18,6 +18,8 @@
 
 #include "Engine/World/Physics/PhysicsBodyType.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 겹침 한 건입니다 — 받는 알림(바디 쌍 시작 · 끝)이자 내는 결과(오브젝트 쌍 진입 · 이탈 · 유지)입니다. 결과의 바디는 그 쌍에서 마지막으로 알린 바디입니다. */
@@ -36,9 +38,11 @@ namespace sw
     };
 
     /** @class PhysicsOverlapTracker @brief 파일 머리말 참고. */
+    REFLECT( DevReflect )
     class PhysicsOverlapTracker
     {
     public:
+        REFLECT_BODY( DevReflect );
         PhysicsOverlapTracker()
             : _mapPair{}
             , _listTouched{}
@@ -161,8 +165,6 @@ namespace sw
         }
 
     private:
-        friend struct PhysicsOverlapTrackerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 오브젝트 쌍 열쇠입니다. 바디 핸들이 아니라 오브젝트 id 에 트리거 · 차원 깃발까지 들어 바디 쌍 열쇠(`PhysicsBodyPairKey`)와 신원이 다르다. */
         struct PairKey
         {
@@ -185,8 +187,10 @@ namespace sw
             bool                _bBegunThisFrame{ false }; ///< 이번 프레임에 시작이 왔다(들고 남을 가린다).
         };
 
+    public:
         using PairMap = unordered_map<PairKey, PairState>;
 
+    private:
         /** @brief 작은 오브젝트 id 를 A 로 둡니다(같으면 작은 바디가 A). */
         static PhysicsOverlapEvent makeOrdered( const PhysicsOverlapEvent& event )
         {
@@ -230,6 +234,7 @@ namespace sw
         }
 
     private:
+        PROPERTY( NoSave )
         PairMap                     _mapPair;
         vector<PairKey>             _listTouched; ///< 이번 프레임에 알림이 온 쌍(첫 알림 차례)
         vector<PhysicsOverlapEvent> _listBegin;   ///< `flushEvents` 스크래치(용량 재사용)

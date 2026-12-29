@@ -4,18 +4,7 @@
 #include "Engine/Rendering/Graphics/Lighting/IESProfile.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct IESProfileTestAccess @brief `IESProfile` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct IESProfileTestAccess
-    {
-        static expected<IESProfile> parse( string_view text ) { return IESProfile::parse( text ); }
-        static float32              findMaxCandela( const IESProfile& self ) { return self.findMaxCandela(); }
-        static float32              sampleCandela( const IESProfile& self, float32 verticalDegrees, float32 horizontalDegrees ) { return self.sampleCandela( verticalDegrees, horizontalDegrees ); }
-        static void                 bakeTable( const IESProfile& self, vector<float32>& outListValue ) { self.bakeTable( outListValue ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestIESProfile )
 
@@ -23,6 +12,20 @@ using namespace sw;
 
 namespace
 {
+    /** @struct IESProfileTestAccess @brief `IESProfile` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct IESProfileTestAccess
+    {
+        static constexpr const utf8* kParse = "parse";
+        static constexpr const utf8* kFindMaxCandela = "findMaxCandela";
+        static constexpr const utf8* kSampleCandela = "sampleCandela";
+        static constexpr const utf8* kBakeTable = "bakeTable";
+
+        static expected<IESProfile> parse( string_view text ) { return test::ReflectedMethod<expected<IESProfile>( string_view )>::callStatic<IESProfile>( kParse, text ); }
+        static float32              findMaxCandela( const IESProfile& self ) { return test::ReflectedMethod<float32()>::call( self, kFindMaxCandela ); }
+        static float32              sampleCandela( const IESProfile& self, float32 verticalDegrees, float32 horizontalDegrees ) { return test::ReflectedMethod<float32( float32, float32 )>::call( self, kSampleCandela, verticalDegrees, horizontalDegrees ); }
+        static void                 bakeTable( const IESProfile& self, vector<float32>& outListValue ) { test::ReflectedMethod<void( vector<float32>& )>::call( self, kBakeTable, outListValue ); }
+    };
+
     /// @brief 사분면 대칭(수평 0° · 90°) 기구 — 수직 0° · 45° · 90°, 배율 2. 머리 줄 · 키워드 · 쉼표 구분을 함께 본다(LM-63-2002 꼴).
     constexpr string_view kQuadrantProfile = "IESNA:LM-63-2002\r\n"
                                              "[TEST] unit\r\n"

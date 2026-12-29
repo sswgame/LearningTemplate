@@ -11,20 +11,23 @@
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct ComponentInspectorSubsystemTestAccess @brief `ComponentInspectorSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ComponentInspectorSubsystemTestAccess
-    {
-        static void registerDefaults( ComponentInspectorSubsystem& self ) { self.registerDefaults(); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestComponentInspectorSubsystem )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct ComponentInspectorSubsystemTestAccess @brief `ComponentInspectorSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ComponentInspectorSubsystemTestAccess
+    {
+        static constexpr const utf8* kRegisterDefaults = "registerDefaults";
+
+        static void registerDefaults( ComponentInspectorSubsystem& self ) { test::ReflectedMethod<void()>::call( self, kRegisterDefaults ); }
+    };
+} // namespace
 
 /** @brief [InspectorComponentSubsystemTest] 확장이 그리는 칸은 `PROPERTY( Inspector = Custom )` 선언에서 온다 — 파생(카메라)은 기반(씬 컴포넌트)의 칸까지 갖고, 확장이 없는 형식은 비어 있다 */
 SW_TEST_CASE( InspectorComponentSubsystemTest, DrawnPropertiesComeFromDeclaration )

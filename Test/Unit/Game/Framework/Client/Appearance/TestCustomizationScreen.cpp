@@ -33,21 +33,7 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
-
-namespace sw
-{
-    /** @struct CustomizationScreenTestAccess @brief `CustomizationScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CustomizationScreenTestAccess
-    {
-        static bool bind( CustomizationScreen& self, WardrobeComponent& wardrobe, GameObjectHandle user ) { return self.bind( wardrobe, user ); }
-    };
-
-    /** @struct RotatorWidgetTestAccess @brief `RotatorWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RotatorWidgetTestAccess
-    {
-        static bool stepSelection( RotatorWidget& self, int32 step ) { return self.stepSelection( step ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestCustomizationScreen )
 
@@ -55,6 +41,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CustomizationScreenTestAccess @brief `CustomizationScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CustomizationScreenTestAccess
+    {
+        static constexpr const utf8* kBind = "bind";
+
+        static bool bind( CustomizationScreen& self, WardrobeComponent& wardrobe, GameObjectHandle user ) { return test::ReflectedMethod<bool( WardrobeComponent&, GameObjectHandle )>::call( self, kBind, wardrobe, user ); }
+    };
+
+    /** @struct RotatorWidgetTestAccess @brief `RotatorWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RotatorWidgetTestAccess
+    {
+        static constexpr const utf8* kStepSelection = "stepSelection";
+
+        static bool stepSelection( RotatorWidget& self, int32 step ) { return test::ReflectedMethod<bool( int32 )>::call( self, kStepSelection, step ); }
+    };
+
     struct CustomizationScreenTestUtil
     {
         static void load( AppearanceDatabase& database, const ItemCatalog& catalog )

@@ -9,15 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/Mix/AudioSnapshotMixerTestAccess.h"
-
-namespace sw
-{
-    /** @struct AudioEffectTestAccess @brief `AudioEffect` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AudioEffectTestAccess
-    {
-        static float32 getParameter( const AudioEffect& self, uint32 parameterIndex ) { return self._listParameter[parameterIndex]; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestAudioSnapshotMixer )
 
@@ -25,6 +17,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct AudioEffectTestAccess @brief `AudioEffect` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AudioEffectTestAccess
+    {
+        static constexpr const utf8* kListParameterField = "_listParameter";
+
+        static float32 getParameter( const AudioEffect& self, uint32 parameterIndex ) { return test::ReflectedFieldRead::readReference<vector<float32>>( self, kListParameterField )[parameterIndex]; }
+    };
+
     struct AudioSnapshotTestUtil
     {
         static constexpr Duration kFadeSeconds = Duration::fromSeconds( AudioBlockView::kBlockSeconds * 2.0f ); // 블록 둘에 끝나는 페이드

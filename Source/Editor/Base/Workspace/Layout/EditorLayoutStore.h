@@ -7,6 +7,9 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
+#include "Core/Path/AbsolutePath.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
@@ -18,9 +21,11 @@ namespace sw::editor
      * @details 기본 폴더는 `State/Editor/Layouts/`(앱이 쓰는 상태라 git 이 무시합니다). 이름은 영숫자 · 공백 · `_` · `-` 만 받습니다 —
      *          파일 이름이 되므로 경로 문자(`/` · `..`)가 섞이면 안 됩니다. 도킹 배치를 읽고 쓰는 일(ImGui)은 `EditorDockLayout` 이 합니다.
      */
+    REFLECT( DevReflect )
     class EditorLayoutStore
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 에디터 설정 폴더 아래 레이아웃 폴더 이름입니다. */
         static constexpr const utf8* kFolderName = "Layouts";
         /** @brief 도킹 배치 파일의 접미사입니다. */
@@ -46,9 +51,8 @@ namespace sw::editor
         [[nodiscard]] static bool remove( const AbsolutePath& folder, string_view name );
 
     private:
-        friend struct EditorLayoutStoreTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 레이아웃의 도킹 배치 파일 경로입니다. */
+        FUNCTION( TestCallable )
         static AbsolutePath makeImguiINIPath( const AbsolutePath& folder, string_view name );
     };
 } // namespace sw::editor

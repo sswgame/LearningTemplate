@@ -24,22 +24,28 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct PackCookerTestAccess @brief `PackCooker` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PackCookerTestAccess
-    {
-        static string makePackFileName( string_view domain, string_view chunk = {}, uint32 number = 0 ) { return PackCooker::makePackFileName( domain, chunk, number ); }
-        static bool   removeStalePacks( const AbsolutePath& packOutputDir, const vector<string>& listWrittenPath, PackSweepScope scope ) { return PackCooker::removeStalePacks( packOutputDir, listWrittenPath, scope ); }
-        static uint64 estimateFixedPackBytes() { return PackCooker::estimateFixedPackBytes(); }
-        static string makeRecordID( string_view target, string_view cookedDir, string_view packName ) { return PackCooker::makeRecordID( target, cookedDir, packName ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestPackCooker )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct PackCookerTestAccess @brief `PackCooker` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PackCookerTestAccess
+    {
+        static constexpr const utf8* kMakePackFileName = "makePackFileName";
+        static constexpr const utf8* kRemoveStalePacks = "removeStalePacks";
+        static constexpr const utf8* kEstimateFixedPackBytes = "estimateFixedPackBytes";
+        static constexpr const utf8* kMakeRecordID = "makeRecordID";
+
+        static string makePackFileName( string_view domain, string_view chunk = {}, uint32 number = 0 ) { return test::ReflectedMethod<string( string_view, string_view, uint32 )>::callStatic<PackCooker>( kMakePackFileName, domain, chunk, number ); }
+        static bool   removeStalePacks( const AbsolutePath& packOutputDir, const vector<string>& listWrittenPath, PackSweepScope scope ) { return test::ReflectedMethod<bool( const AbsolutePath&, const vector<string>&, PackSweepScope )>::callStatic<PackCooker>( kRemoveStalePacks, packOutputDir, listWrittenPath, scope ); }
+        static uint64 estimateFixedPackBytes() { return test::ReflectedMethod<uint64()>::callStatic<PackCooker>( kEstimateFixedPackBytes ); }
+        static string makeRecordID( string_view target, string_view cookedDir, string_view packName ) { return test::ReflectedMethod<string( string_view, string_view, string_view )>::callStatic<PackCooker>( kMakeRecordID, target, cookedDir, packName ); }
+    };
+} // namespace
 
 // PackCookerTest — 팩 쿠커가 무엇을 담을지: 도메인의 팩 파일 이름, 원본 파일의 제외(전역 폴더 · 패턴, 규칙의 최상위 · 재귀 폴더 · 마디 패턴,
 // 셰이더 원본, 다른 백엔드의 셰이더 바이너리, 빌드 타깃이 빼는 종류), 스테이징 산출물의 제외. 파일을 읽지 않는다(nogpu).

@@ -20,17 +20,10 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
 {
-    /** @struct BindlessIndexValidationLayerTestAccess @brief `BindlessIndexValidationLayer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct BindlessIndexValidationLayerTestAccess
-    {
-        static uint32 getReportCount( const BindlessIndexValidationLayer& self ) { return self.getReportCount(); }
-        static uint32 getAbsentNoteCount( const BindlessIndexValidationLayer& self ) { return self.getAbsentNoteCount(); }
-        static uint32 getStrideReportCount( const BindlessIndexValidationLayer& self ) { return self.getStrideReportCount(); }
-    };
-
     SW_EXTERN_TEST_GLOBAL_VARIABLE( BindlessIndexCheck, gv_validateBindlessIndex ); // `RenderDiagnosticsVariables.cpp` 가 정의한다
 } // namespace sw
 
@@ -40,6 +33,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct BindlessIndexValidationLayerTestAccess @brief `BindlessIndexValidationLayer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BindlessIndexValidationLayerTestAccess
+    {
+        static constexpr const utf8* kGetReportCount = "getReportCount";
+        static constexpr const utf8* kGetAbsentNoteCount = "getAbsentNoteCount";
+        static constexpr const utf8* kGetStrideReportCount = "getStrideReportCount";
+
+        static uint32 getReportCount( const BindlessIndexValidationLayer& self ) { return test::ReflectedMethod<uint32()>::call( self, kGetReportCount ); }
+        static uint32 getAbsentNoteCount( const BindlessIndexValidationLayer& self ) { return test::ReflectedMethod<uint32()>::call( self, kGetAbsentNoteCount ); }
+        static uint32 getStrideReportCount( const BindlessIndexValidationLayer& self ) { return test::ReflectedMethod<uint32()>::call( self, kGetStrideReportCount ); }
+    };
+
     /** @brief 케이스마다 새 검사 겹과 검사 수준입니다 — 순서가 섞여도 다른 케이스의 기록 · 수준을 보지 않습니다. */
     struct BindlessIndexValidationLayerTest
     {

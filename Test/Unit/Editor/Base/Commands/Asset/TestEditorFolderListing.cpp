@@ -18,15 +18,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Editor/Base/Workspace/ScopedEditorScope.h"
-
-namespace sw::editor
-{
-    /** @struct EditorFolderListingTestAccess @brief `EditorFolderListing` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorFolderListingTestAccess
-    {
-        static void attachImportedOutputs( const AssetIdentityRules& rules, vector<EditorFolderListingEntry>& inoutList ) { EditorFolderListing::attachImportedOutputs( rules, inoutList ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorFolderListing )
 
@@ -35,6 +27,14 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct EditorFolderListingTestAccess @brief `EditorFolderListing` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorFolderListingTestAccess
+    {
+        static constexpr const utf8* kAttachImportedOutputs = "attachImportedOutputs";
+
+        static void attachImportedOutputs( const AssetIdentityRules& rules, vector<EditorFolderListingEntry>& inoutList ) { test::ReflectedMethod<void( const AssetIdentityRules&, vector<EditorFolderListingEntry>& )>::callStatic<EditorFolderListing>( kAttachImportedOutputs, rules, inoutList ); }
+    };
+
     struct EditorFolderListingTestUtil
     {
         static AssetIdentityRules makeRules()

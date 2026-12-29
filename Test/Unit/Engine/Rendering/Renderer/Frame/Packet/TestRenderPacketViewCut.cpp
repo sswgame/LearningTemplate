@@ -9,20 +9,24 @@
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderPacketViewSetup.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct RenderPacketViewSetupTestAccess @brief `RenderPacketViewSetup` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RenderPacketViewSetupTestAccess
-    {
-        static bool   isMainViewCut( uint64 previousCameraID, uint64 cameraID, const double3& previousOrigin, const double3& origin ) { return RenderPacketViewSetup::isMainViewCut( previousCameraID, cameraID, previousOrigin, origin ); }
-        static uint32 computeMaxCameraViewCount( uint32 maxExtraViewCount, bool bCaptureView ) { return RenderPacketViewSetup::computeMaxCameraViewCount( maxExtraViewCount, bCaptureView ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRenderPacketViewCut )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct RenderPacketViewSetupTestAccess @brief `RenderPacketViewSetup` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RenderPacketViewSetupTestAccess
+    {
+        static constexpr const utf8* kIsMainViewCut = "isMainViewCut";
+        static constexpr const utf8* kComputeMaxCameraViewCount = "computeMaxCameraViewCount";
+
+        static bool   isMainViewCut( uint64 previousCameraID, uint64 cameraID, const double3& previousOrigin, const double3& origin ) { return test::ReflectedMethod<bool( uint64, uint64, const double3&, const double3& )>::callStatic<RenderPacketViewSetup>( kIsMainViewCut, previousCameraID, cameraID, previousOrigin, origin ); }
+        static uint32 computeMaxCameraViewCount( uint32 maxExtraViewCount, bool bCaptureView ) { return test::ReflectedMethod<uint32( uint32, bool )>::callStatic<RenderPacketViewSetup>( kComputeMaxCameraViewCount, maxExtraViewCount, bCaptureView ); }
+    };
+} // namespace
 
 /** @brief [RenderPacketViewCutTest] 같은 카메라 · 같은 원점만 이어진다 — 다른 카메라(시퀀서 컷 · 씬 전환)와 원점 이동은 컷이다. 변이: 둘 중 하나의 비교를 빼면 그 단언이 진다. */
 SW_TEST_CASE( RenderPacketViewCutTest, CameraChangeAndOriginShiftAreCuts )

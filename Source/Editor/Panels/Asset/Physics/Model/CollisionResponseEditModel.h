@@ -16,6 +16,8 @@
 #include "Engine/World/Physics/Collision/CollisionLayers.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class DiskPath;
@@ -36,9 +38,11 @@ namespace sw::editor
     };
 
     /** @class CollisionResponseEditModel @brief 파일 머리말 참고. 문서 읽기는 기반의 `loadDocument( 에셋 id )` 다. 파일이 없으면 `Missing`(빈 표), 물리 설정으로 틀리면 `Invalid`(열린 표 그대로)이다. */
+    REFLECT( DevReflect )
     class CollisionResponseEditModel final : public EditorDocumentModel<CollisionResponseDocument>
     {
     public:
+        REFLECT_BODY( DevReflect );
         CollisionResponseEditModel();
 
         /** @brief 원문을 디스크 파일 @p diskPath 에 씁니다. 실패하면 상태 줄에 까닭을 두고 false 입니다. */
@@ -70,8 +74,6 @@ namespace sw::editor
         [[nodiscard]] static const string& getProjectDocumentPath();
 
     private:
-        friend struct CollisionResponseEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         expected<ReadResult, string> readDocument( string_view path, CollisionResponseDocument& outStaged, string& outStatus ) const override;
         void                         applyDocument( string_view path, CollisionResponseDocument&& staged, ReadResult result ) noexcept override;
         /** @brief 원문 @p text 를 물리 설정으로 읽습니다. 읽지 못하면 까닭(상태 줄 글)이 오류입니다. */
@@ -80,6 +82,7 @@ namespace sw::editor
         [[nodiscard]] bool acceptText( string text );
 
     private:
+        PROPERTY( NoSave )
         CollisionResponseDocument _document;
     };
 } // namespace sw::editor

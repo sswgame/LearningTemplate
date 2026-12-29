@@ -12,6 +12,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 거점 하나의 점령 상태입니다. */
@@ -23,8 +25,10 @@ namespace sw
     };
 
     /** @struct ObjectiveUtil */
+    REFLECT( DevReflect )
     struct ObjectiveUtil
     {
+        REFLECT_BODY( DevReflect );
         static constexpr int32    kMaxPusherCount   = 3;     ///< 이 수를 넘는 사람은 더 빠르게 하지 않는다
         static constexpr float32  kExtraPusherSpeed = 0.25f; ///< 두 번째부터 한 사람이 더하는 배율
         static constexpr Duration kRollbackDelay    = Duration::fromSeconds( 10 );
@@ -80,9 +84,8 @@ namespace sw
         }
 
     private:
-        friend struct ObjectiveUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 사람 수 @p count 의 속도 배율입니다(0 명이면 0). */
+        FUNCTION( TestCallable )
         static float32 computeCrowdScale( int32 count )
         {
             if ( count <= 0 )

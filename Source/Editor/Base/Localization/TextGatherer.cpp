@@ -791,21 +791,6 @@ namespace sw
         scanner.scan();
     }
 
-    void TextGatherer::gatherReflectedXML( string_view xmlText, string_view originName )
-    {
-        XMLDocument document;
-        if ( document.parse( xmlText, originName ) == false )
-        {
-            fixed_string<constant::buffer::kMax512> issueText;
-            formatstring( issueText, "XML cannot be parsed: %#", document.getLastError() );
-            addIssue( originName, issueText, LogLevel::Error );
-            return;
-        }
-        const XMLNode root = document.getRoot();
-        if ( root.isValid() )
-            gatherReflectedXML( root, originName );
-    }
-
     void TextGatherer::gatherReflectedXML( const XMLNode& root, string_view originName )
     {
         TextGathererInternal::gatherNode( root, originName, *this, 0 );

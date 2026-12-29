@@ -7,23 +7,9 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw
-{
-    /** @struct MeshVertexAnimationTestAccess @brief `MeshVertexAnimation` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MeshVertexAnimationTestAccess
-    {
-        static float3 unpackNormal( const MeshVertexAnimationElement& element )
-        {
-            return OctahedralNormal::decodeOctant( snorm8::fromRaw( element._normalU ).toFloat(), snorm8::fromRaw( element._normalV ).toFloat() );
-        }
-        static float3 unpackPosition( const MeshVertexAnimation& self, const MeshVertexAnimationElement& element ) { return self.unpackPosition( element ); }
-        static void   makeBytes( const MeshVertexAnimation& self, vector<uint8>& outBytes ) { self.makeBytes( outBytes ); }
-        static bool   readFromBytes( MeshVertexAnimation& self, const uint8* pData, size_t byteCount, string_view sourceLabel ) { return self.readFromBytes( pData, byteCount, sourceLabel ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMeshVertexAnimation )
 
@@ -31,6 +17,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MeshVertexAnimationTestAccess @brief `MeshVertexAnimation` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MeshVertexAnimationTestAccess
+    {
+        static constexpr const utf8* kUnpackPosition = "unpackPosition";
+        static constexpr const utf8* kMakeBytes = "makeBytes";
+        static constexpr const utf8* kReadFromBytes = "readFromBytes";
+
+        static float3 unpackNormal( const MeshVertexAnimationElement& element )
+        {
+            return OctahedralNormal::decodeOctant( snorm8::fromRaw( element._normalU ).toFloat(), snorm8::fromRaw( element._normalV ).toFloat() );
+        }
+        static float3 unpackPosition( const MeshVertexAnimation& self, const MeshVertexAnimationElement& element ) { return test::ReflectedMethod<float3( const MeshVertexAnimationElement& )>::call( self, kUnpackPosition, element ); }
+        static void   makeBytes( const MeshVertexAnimation& self, vector<uint8>& outBytes ) { test::ReflectedMethod<void( vector<uint8>& )>::call( self, kMakeBytes, outBytes ); }
+        static bool   readFromBytes( MeshVertexAnimation& self, const uint8* pData, size_t byteCount, string_view sourceLabel ) { return test::ReflectedMethod<bool( const uint8*, size_t, string_view )>::call( self, kReadFromBytes, pData, byteCount, sourceLabel ); }
+    };
+
     /** @brief x 가 프레임 번호인 정점 하나짜리 표와 쿠킹본 머리 칸을 고치는 도우미입니다. */
     struct MeshVertexAnimationTestUtil
     {

@@ -8,15 +8,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIDiagnosticSwitches.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct RHIDiagnosticSwitchesTestAccess @brief `RHIDiagnosticSwitches` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RHIDiagnosticSwitchesTestAccess
-    {
-        static expected<bool> resolveSwitch( RHIDiagnosticSwitch configValue, string_view argumentSpelling, const CommandLine* pCommandLine, RHIDiagnosticBuild build ) { return RHIDiagnosticSwitches::resolveSwitch( configValue, argumentSpelling, pCommandLine, build ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRHIDiagnosticSwitches )
 
@@ -24,6 +16,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct RHIDiagnosticSwitchesTestAccess @brief `RHIDiagnosticSwitches` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RHIDiagnosticSwitchesTestAccess
+    {
+        static constexpr const utf8* kResolveSwitch = "resolveSwitch";
+
+        static expected<bool> resolveSwitch( RHIDiagnosticSwitch configValue, string_view argumentSpelling, const CommandLine* pCommandLine, RHIDiagnosticBuild build ) { return test::ReflectedMethod<expected<bool>( RHIDiagnosticSwitch, string_view, const CommandLine*, RHIDiagnosticBuild )>::callStatic<RHIDiagnosticSwitches>( kResolveSwitch, configValue, argumentSpelling, pCommandLine, build ); }
+    };
+
     /** @brief @p pArgument 하나(없으면 nullptr)를 받은 명령줄 표를 @p outCommandLine 에 채웁니다. */
     void parseDiagnosticCommandLine( CommandLine& outCommandLine, const utf8* pArgument )
     {

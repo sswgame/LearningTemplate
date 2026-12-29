@@ -19,6 +19,7 @@ namespace sw
 } // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGameSpeedControl )
+using namespace sw;
 
 // GameSpeedControlTest · SimulationViewSyncTest — 디렉터가 같이 쓰는 배속 · 일시정지와 규칙 → 뷰 동기화(감사 K-10, nogpu).
 

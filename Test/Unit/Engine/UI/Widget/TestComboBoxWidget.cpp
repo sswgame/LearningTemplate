@@ -13,20 +13,23 @@
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Unit/Engine/UI/UISubsystemTestAccess.h"
-
-namespace sw
-{
-    /** @struct ComboBoxWidgetTestAccess @brief `ComboBoxWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ComboBoxWidgetTestAccess
-    {
-        static UIScreenHandle getPopupScreen( const ComboBoxWidget& self ) { return self.getPopupScreen(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 
 SW_TEST_FILE_BEGIN( TestComboBoxWidget )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ComboBoxWidgetTestAccess @brief `ComboBoxWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ComboBoxWidgetTestAccess
+    {
+        static constexpr const utf8* kGetPopupScreen = "getPopupScreen";
+
+        static UIScreenHandle getPopupScreen( const ComboBoxWidget& self ) { return test::ReflectedMethod<UIScreenHandle()>::call( self, kGetPopupScreen ); }
+    };
+} // namespace
 
 /** @brief [ComboBoxWidgetTest] 팝업을 항목 고르기 없이 닫으면(`UI.Back` · 밖 클릭) 핸들이 무효가 되고, 다시 누르면 새 팝업이 열린다 */
 SW_TEST_CASE( ComboBoxWidgetTest, PopupClosedWithoutChoiceDropsHandle )

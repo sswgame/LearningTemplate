@@ -12,6 +12,8 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/Image/DDSLoader.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class SplashWindow;
@@ -51,9 +53,11 @@ namespace sw
      * @brief 스플래시 창입니다. 플랫폼 창은 멤버 백엔드(`ISplashBackend`)이고, 백엔드가 없거나 띄우지 못한 세션은 빈 창이다(갱신 · 닫기가 값만 바꾼다).
      * @details 언리얼 `FGenericPlatformSplash` 처럼 아무것도 하지 않는 기본 동작을 든다. 그래서 받는 쪽(App · `SplashSubsystem`)이 띄웠는지 묻지 않고 부른다.
      */
+    REFLECT( DevReflect )
     class SW_API SplashWindow final
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr uint32 kDefaultWidth  = 480; ///< `open` 이 크기를 받지 않을 때의 창 너비
         static constexpr uint32 kDefaultHeight = 280;
 
@@ -105,8 +109,6 @@ namespace sw
         [[nodiscard]] vector<uint8> createScaledImage() const;
 
     private:
-        friend struct SplashWindowTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 로드한 스플래시 픽셀을 BGRA 순서로 맞춥니다. 이미 BGRA 면 아무것도 하지 않습니다.
          * @details Win32 의 `BI_RGB` 32bpp DIB 와 X11 의 리틀 엔디언 TrueColor 비주얼이 같은 순서
@@ -137,11 +139,13 @@ namespace sw
          *          아니라 상자 평균을 씁니다. 글자와 로고 가장자리가 부서지지 않게 하기 위해서입니다.
          *          늘릴 때는 원본 한 픽셀만 들어오므로 자연히 최근접이 됩니다.
          */
+        FUNCTION( TestCallable )
         static void scaleBgraImage( const uint8* pSource, uint32 sourceWidth, uint32 sourceHeight,
                                     uint8* pOutPixel, uint32 destinationWidth, uint32 destinationHeight );
 
         /** @brief 창을 만들어 화면 가운데에 바로 띄웁니다. 이미지는 먼저 읽어 둔다(`open`). 백엔드가 없으면 띄우지 않고 false 입니다. */
-        [[nodiscard]] bool initialize( const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool initialize( const utf8* pTitle, const utf8* pInitialStatus, uint32 width, uint32 height );
 
     private:
         string                     _status;
@@ -150,7 +154,8 @@ namespace sw
         float32                    _progress;
         uint32                     _width;
         uint32                     _height;
-        uint8                      _bOpen    : 1;
-        [[maybe_unused]] uint8     _reserved : 7;
+        PROPERTY( NoSave )
+        uint8                  _bOpen    : 1;
+        [[maybe_unused]] uint8 _reserved : 7;
     };
 } // namespace sw

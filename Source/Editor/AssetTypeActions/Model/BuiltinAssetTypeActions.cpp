@@ -12,6 +12,7 @@
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Base/Config/EditorThemeColorKey.h"
 #include "Editor/Base/Config/EditorThemeConfig.h"
+#include "Editor/Base/Config/EditorThemeTokens.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/Asset/IEditorAssetTypeActions.h"
 

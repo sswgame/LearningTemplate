@@ -118,8 +118,6 @@ namespace sw
         void onOwnerActiveInHierarchyChanged() override;
 
     private:
-        friend struct InstancedMeshComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 배치가 그릴 메시를 @p outMesh 에 얻습니다. 부품이 있으면 부품들을 합친 메시(`loadMergedMesh`), 없으면 `_meshID` 하나입니다. */
         [[nodiscard]] AsyncLoadState loadMesh( shared_ptr<Mesh>& outMesh );
         /** @brief 부품 메시가 다 왔으면 가장 낮은 LOD 들을 합친 메시를 @p outMesh 에 얻습니다(언리얼 MeshMerge 의 `LowestDetailLOD` — 대리는 로딩 반경 밖에서만 보인다). */
@@ -138,9 +136,11 @@ namespace sw
          * @brief @p propertyName 이 이 형식이 밝힌 칸이면 true 입니다. 그 칸들(메시 · 머티리얼 · 구간 · 인스턴스 · 렌더 플래그 · 합칠 부품)이 배치를 정한다.
          * @details 리플렉션 등록으로 가른다. 칸을 더해도 목록을 따로 고치지 않는다.
          */
-        [[nodiscard]] bool isBatchProperty( PropertyName propertyName ) const;
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool isBatchProperty( PropertyName propertyName ) const;
         /** @brief 인스턴스 자리 @p transform 의 컴포넌트 공간 행렬입니다(스케일 → 회전 → 이동, 행 벡터). */
-        [[nodiscard]] static float4x4 makeLocalMatrix( const InstancedMeshTransform& transform );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static float4x4 makeLocalMatrix( const InstancedMeshTransform& transform );
 
     private:
         PROPERTY( Category = "Rendering", DisplayName = "Mesh Asset", Tooltip = "Mesh asset path or built-in shape name" )

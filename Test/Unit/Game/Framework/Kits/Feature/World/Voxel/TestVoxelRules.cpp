@@ -28,32 +28,9 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalogTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/World/Voxel/VoxelWorldTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw
-{
-    /** @struct VoxelGameModeComponentTestAccess @brief `VoxelGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct VoxelGameModeComponentTestAccess
-    {
-        static int32 computeNextIslandSlot( int32 slot ) { return VoxelGameModeComponent::computeNextIslandSlot( slot ); }
-        static void  writeIsland( const VoxelWorld& world, uint32 seed, vector<uint8>& outBytes ) { VoxelGameModeComponent::writeIsland( world, seed, outBytes ); }
-        static bool  readIsland( const vector<uint8>& bytes, uint32 seed, VoxelWorld& inoutWorld ) { return VoxelGameModeComponent::readIsland( bytes, seed, inoutWorld ); }
-    };
-
-    /** @struct VoxelTerrainRulesTestAccess @brief `VoxelTerrainRules` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct VoxelTerrainRulesTestAccess
-    {
-        static bool               isCaveCell( int32 x, int32 y, int32 z, int32 surfaceHeight, const VoxelTerrainRules& settings ) { return VoxelTerrainRules::isCaveCell( x, y, z, surfaceHeight, settings ); }
-        static VoxelTerrainReport fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock ) { return VoxelTerrainRules::fillChunk( world, settings, chunkX, chunkZ, outListBlock ); }
-    };
-
-    /** @struct VoxelFluidTestAccess @brief `VoxelFluid` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct VoxelFluidTestAccess
-    {
-        static uint8 getLevel( const VoxelFluid& self, const VoxelCoord& coord ) { return self.getLevel( coord ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestVoxelRules )
 
@@ -61,6 +38,36 @@ using namespace sw;
 
 namespace
 {
+    /** @struct VoxelGameModeComponentTestAccess @brief `VoxelGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VoxelGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kComputeNextIslandSlot = "computeNextIslandSlot";
+        static constexpr const utf8* kWriteIsland = "writeIsland";
+        static constexpr const utf8* kReadIsland = "readIsland";
+
+        static int32 computeNextIslandSlot( int32 slot ) { return test::ReflectedMethod<int32( int32 )>::callStatic<VoxelGameModeComponent>( kComputeNextIslandSlot, slot ); }
+        static void  writeIsland( const VoxelWorld& world, uint32 seed, vector<uint8>& outBytes ) { test::ReflectedMethod<void( const VoxelWorld&, uint32, vector<uint8>& )>::callStatic<VoxelGameModeComponent>( kWriteIsland, world, seed, outBytes ); }
+        static bool  readIsland( const vector<uint8>& bytes, uint32 seed, VoxelWorld& inoutWorld ) { return test::ReflectedMethod<bool( const vector<uint8>&, uint32, VoxelWorld& )>::callStatic<VoxelGameModeComponent>( kReadIsland, bytes, seed, inoutWorld ); }
+    };
+
+    /** @struct VoxelTerrainRulesTestAccess @brief `VoxelTerrainRules` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VoxelTerrainRulesTestAccess
+    {
+        static constexpr const utf8* kIsCaveCell = "isCaveCell";
+        static constexpr const utf8* kFillChunk = "fillChunk";
+
+        static bool               isCaveCell( int32 x, int32 y, int32 z, int32 surfaceHeight, const VoxelTerrainRules& settings ) { return test::ReflectedMethod<bool( int32, int32, int32, int32, const VoxelTerrainRules& )>::callStatic<VoxelTerrainRules>( kIsCaveCell, x, y, z, surfaceHeight, settings ); }
+        static VoxelTerrainReport fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock ) { return test::ReflectedMethod<VoxelTerrainReport( const VoxelWorld&, const VoxelTerrainRules&, int32, int32, vector<VoxelBlockIndex>& )>::callStatic<VoxelTerrainRules>( kFillChunk, world, settings, chunkX, chunkZ, outListBlock ); }
+    };
+
+    /** @struct VoxelFluidTestAccess @brief `VoxelFluid` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VoxelFluidTestAccess
+    {
+        static constexpr const utf8* kGetLevel = "getLevel";
+
+        static uint8 getLevel( const VoxelFluid& self, const VoxelCoord& coord ) { return test::ReflectedMethod<uint8( const VoxelCoord& )>::call( self, kGetLevel, coord ); }
+    };
+
     constexpr const utf8* kBodyVelocityField = "_velocity"; ///< `VoxelBody` 의 `PROPERTY( NoSave )` 칸
     constexpr const utf8* kBodySettingsField = "_settings"; ///< 같은 형식의 `PROPERTY( NoSave )` 칸
 

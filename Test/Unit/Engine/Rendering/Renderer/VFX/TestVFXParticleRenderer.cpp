@@ -9,22 +9,26 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/EngineShaderText.h"
-
-namespace sw
-{
-    /** @struct VFXParticleRendererTestAccess @brief `VFXParticleRenderer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct VFXParticleRendererTestAccess
-    {
-        static uint32 computeCPUInstanceCount( bool bRibbon, uint32 particleCount ) { return VFXParticleRenderer::computeCPUInstanceCount( bRibbon, particleCount ); }
-        static void   copyCPUParticles( const vector<GPUParticleBatch>& listBatch, const vector<uint32>& listBatchBase, GPUParticle* pDestination ) { VFXParticleRenderer::copyCPUParticles( listBatch, listBatchBase, pDestination ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestVFXParticleRenderer )
 
 // 입자 그리기의 셰이더 계약(PS-2) — 순서 목록 슬롯이 띠(t4..)와 겹치지 않고, 플래그 칸의 순서 구간 비트가 C++ 과 particle.hlsl 에서 같다.
 
 using namespace sw;
+
+namespace
+{
+    /** @struct VFXParticleRendererTestAccess @brief `VFXParticleRenderer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VFXParticleRendererTestAccess
+    {
+        static constexpr const utf8* kComputeCPUInstanceCount = "computeCPUInstanceCount";
+        static constexpr const utf8* kCopyCPUParticles = "copyCPUParticles";
+
+        static uint32 computeCPUInstanceCount( bool bRibbon, uint32 particleCount ) { return test::ReflectedMethod<uint32( bool, uint32 )>::callStatic<VFXParticleRenderer>( kComputeCPUInstanceCount, bRibbon, particleCount ); }
+        static void   copyCPUParticles( const vector<GPUParticleBatch>& listBatch, const vector<uint32>& listBatchBase, GPUParticle* pDestination ) { test::ReflectedMethod<void( const vector<GPUParticleBatch>&, const vector<uint32>&, GPUParticle* )>::callStatic<VFXParticleRenderer>( kCopyCPUParticles, listBatch, listBatchBase, pDestination ); }
+    };
+} // namespace
 
 /** @brief [VFXParticleRendererTest] 순서 목록은 비어 있던 t0..t3 의 칸이고, particle.hlsl 이 그 슬롯 · 이름으로 선언하고 같은 비트에서 구간을 읽는다. */
 SW_TEST_CASE( VFXParticleRendererTest, ShaderReadsOrderRangeFromFlags )

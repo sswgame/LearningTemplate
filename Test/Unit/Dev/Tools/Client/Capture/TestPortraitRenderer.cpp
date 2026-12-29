@@ -3,19 +3,22 @@
 #include "Dev/Tools/Client/Capture/PortraitRenderer.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct PortraitRendererTestAccess @brief `PortraitRenderer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PortraitRendererTestAccess
-    {
-        static expected<vector<string>> parsePrefabList( string_view prefabList ) { return PortraitRenderer::parsePrefabList( prefabList ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestPortraitRenderer )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct PortraitRendererTestAccess @brief `PortraitRenderer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PortraitRendererTestAccess
+    {
+        static constexpr const utf8* kParsePrefabList = "parsePrefabList";
+
+        static expected<vector<string>> parsePrefabList( string_view prefabList ) { return test::ReflectedMethod<expected<vector<string>>( string_view )>::callStatic<PortraitRenderer>( kParsePrefabList, prefabList ); }
+    };
+} // namespace
 
 /** @brief [PortraitStudioTest] 목록은 쉼표로 나뉘고 앞뒤 공백 · 빈 칸을 버린다 */
 SW_TEST_CASE( PortraitStudioTest, PrefabListSplitsOnCommas )

@@ -100,7 +100,7 @@ namespace sw
         void emitEventList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const;
         /** @brief 메서드 목록을 출력합니다. */
         void emitMethodList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const;
-        /** @brief `FUNCTION( DevOnly )` 메서드 표(`kArrDevMethod`)를 `#if !defined( SW_SHIPPING )` 안에 출력합니다. */
+        /** @brief `FUNCTION( TestCallable )` 메서드 표(`kArrDevMethod`)를 `#if !defined( SW_SHIPPING )` 안에 출력합니다. */
         void emitDevMethodList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const;
         /** @brief 메서드 호출용 invoker 람다를 출력합니다. */
         void emitMethodInvoker( CodeEmit& emit, const ParsedTypeInfo& typeInfo, const ParsedFunctionInfo& method, const string& callArgs ) const;

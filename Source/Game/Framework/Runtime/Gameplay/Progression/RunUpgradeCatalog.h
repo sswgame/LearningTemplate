@@ -202,16 +202,16 @@ namespace sw
         static constexpr uint32 makeMask( RunUpgradeType type ) { return 1u << static_cast<uint32>( type ); }
 
     private:
-        friend struct RunBuildTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 최대 랭크 아래이고, 선행을 채웠고, 배타 선택지가 없고, 제외하지 않았으면 true 입니다.
          * @param pPermanent 판을 넘는 영구 강화의 벌입니다. 선행의 랭크는 이 벌과 @p pPermanent 의 합으로 본다(영구 강화를 선행으로 건 축복). 없으면 그런 선택지는 나오지 않는다.
          */
         bool isAvailable( const RunUpgradeDef& def, const RunBuild* pPermanent = nullptr ) const;
         /** @brief 저주가 남은 방 수입니다(저주가 아니면 0). */
+        FUNCTION( TestCallable )
         int32 getCurseRooms( const hashed_string& id ) const;
         /** @brief 태그 @p tag 를 단 고른 선택지 수에 고른 선택지의 덧수(`tagBonus`)를 더한 수입니다. 랭크는 세지 않고, 아직 저주인 선택지도 센다(고르는 순간 단계가 보인다). */
+        FUNCTION( TestCallable )
         int32 countTag( const RunUpgradeCatalog& catalog, const hashed_string& tag ) const;
     };
 } // namespace sw

@@ -10,26 +10,28 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestGlyphAtlas )
+using namespace sw;
+
+namespace
 {
     /** @struct GlyphCacheTestAccess @brief `GlyphCache` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct GlyphCacheTestAccess
     {
+        static constexpr const utf8* kMapGlyphField = "_mapGlyph";
+        static constexpr const utf8* kAtlasField = "_atlas";
+
         static void removeFace( GlyphCache& self, FontFaceID face )
         {
-            ContainerUtil::removeIf( self._mapGlyph, [face]( const auto& entry )
+            ContainerUtil::removeIf( test::ReflectedFieldRead::edit<unordered_map<uint64, CachedGlyph>>( self, kMapGlyphField ), [face]( const auto& entry )
             { return FontFaceID{ entry.first >> 32 } == face; } );
         }
-        static const GlyphAtlas& getAtlas( const GlyphCache& self ) { return self._atlas; }
-        static uint32            getGlyphCount( const GlyphCache& self ) { return static_cast<uint32>( self._mapGlyph.size() ); }
+        static const GlyphAtlas& getAtlas( const GlyphCache& self ) { return test::ReflectedFieldRead::readReference<GlyphAtlas>( self, kAtlasField ); }
+        static uint32            getGlyphCount( const GlyphCache& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<unordered_map<uint64, CachedGlyph>>( self, kMapGlyphField ).size() ); }
     };
-} // namespace sw
 
-SW_TEST_FILE_BEGIN( TestGlyphAtlas )
-
-namespace
-{
     struct GlyphAtlasTestUtil
     {
         /** @brief 아틀라스 한 페이지를 사각형 하나로 거의 채우는 크기입니다(여백을 더해도 페이지에 들어간다). */
@@ -87,7 +89,7 @@ namespace
         bool hasRasterBytes( const sw::GlyphAtlasRect& rect ) const
         {
             sw::vector<uint8> pageBytes( static_cast<size_t>( rect._width ) * rect._height );
-            sw::GlyphCacheTestAccess::getAtlas( _cache ).read( rect, pageBytes.data() );
+            GlyphCacheTestAccess::getAtlas( _cache ).read( rect, pageBytes.data() );
             for ( const uint8 value : pageBytes )
             {
                 if ( value != 128 )
@@ -238,7 +240,7 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheReRasterizesAfterEviction )
     SW_REQUIRE_NOT_NULL( pNinth );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( pNinth->_rect._page ) );
     SW_EXPECT_EQUAL( 1u, pNinth->_atlasGeneration );
-    SW_EXPECT_EQUAL( sw::test::kTestGlyphAtlasLayout._maxPageCount, sw::GlyphCacheTestAccess::getGlyphCount( cache ) ); // 'A' 는 표에서 빠졌다
+    SW_EXPECT_EQUAL( sw::test::kTestGlyphAtlasLayout._maxPageCount, GlyphCacheTestAccess::getGlyphCount( cache ) ); // 'A' 는 표에서 빠졌다
 
     const uint32 rasterizedBefore = rasterizer.getRasterizeCount();
     SW_EXPECT_NOT_NULL( cache.getOrCreateGlyph( face, 'A', 10 )._pGlyph );
@@ -419,12 +421,12 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheEvictsOnlyStaleGlyphsAndRelocatesRecentO
         SW_REQUIRE_TRUE( listBefore.back()._width > 0 );
     }
     SW_EXPECT_TRUE( fixture.find( 'a' )._status == sw::GlyphLookupStatus::Deferred ); // 페이지가 찼다 — 이번 프레임은 아무것도 옮기거나 버리지 않는다
-    SW_EXPECT_EQUAL( GlyphRetainFixture::kGlyphsPerPage, sw::GlyphCacheTestAccess::getGlyphCount( fixture._cache ) );
+    SW_EXPECT_EQUAL( GlyphRetainFixture::kGlyphsPerPage, GlyphCacheTestAccess::getGlyphCount( fixture._cache ) );
     const uint32 generationBefore = fixture._cache.getAtlas().getGeneration();
 
     fixture.advanceTo( 6 ); // 프레임 첫머리 압축
     SW_EXPECT_EQUAL( generationBefore + 1, fixture._cache.getAtlas().getGeneration() );
-    SW_EXPECT_EQUAL( half, sw::GlyphCacheTestAccess::getGlyphCount( fixture._cache ) ); // 오래된 8 개가 빠졌다
+    SW_EXPECT_EQUAL( half, GlyphCacheTestAccess::getGlyphCount( fixture._cache ) ); // 오래된 8 개가 빠졌다
     const uint32             rasterizedBefore = fixture._rasterizer.getRasterizeCount();
     const sw::GlyphAtlasRect fresh            = fixture.findRect( 'a' );
     SW_REQUIRE_TRUE( fresh._width > 0 );
@@ -468,11 +470,11 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheNeverEvictsGlyphsUsedThisFrame )
     SW_EXPECT_TRUE( fixture.find( 'a' )._status == sw::GlyphLookupStatus::Deferred );
     SW_EXPECT_TRUE( fixture.find( 'b' )._status == sw::GlyphLookupStatus::Deferred ); // 압축 전까지 래스터화하지 않는다
     SW_EXPECT_EQUAL( GlyphRetainFixture::kGlyphsPerPage + 1, fixture._rasterizer.getRasterizeCount() );
-    SW_EXPECT_EQUAL( GlyphRetainFixture::kGlyphsPerPage, sw::GlyphCacheTestAccess::getGlyphCount( fixture._cache ) );
+    SW_EXPECT_EQUAL( GlyphRetainFixture::kGlyphsPerPage, GlyphCacheTestAccess::getGlyphCount( fixture._cache ) );
 
     SW_EXPECT_LOG( "GlyphCache.GlyphAtlasFullGlyphs" ); // 프레임 2 압축 — 모두 최근(1 프레임 전)이라 비울 것이 없다
     fixture.advanceTo( 2 );
-    SW_EXPECT_EQUAL( GlyphRetainFixture::kGlyphsPerPage, sw::GlyphCacheTestAccess::getGlyphCount( fixture._cache ) );
+    SW_EXPECT_EQUAL( GlyphRetainFixture::kGlyphsPerPage, GlyphCacheTestAccess::getGlyphCount( fixture._cache ) );
     const uint32 rasterizedBefore = fixture._rasterizer.getRasterizeCount();
     for ( uint32 index = 0; index < GlyphRetainFixture::kGlyphsPerPage; ++index )
     {
@@ -483,7 +485,7 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheNeverEvictsGlyphsUsedThisFrame )
     // 프레임 5 — 16 개 모두 프레임 2 뒤로 안 썼다(최근 2 프레임 밖). 그 페이지만 통째로 비우고 새 글리프가 들어간다.
     fixture.advanceTo( 5 );
     SW_EXPECT_TRUE( fixture.find( 'a' )._status == sw::GlyphLookupStatus::Ready );
-    SW_EXPECT_EQUAL( 1u, sw::GlyphCacheTestAccess::getGlyphCount( fixture._cache ) );
+    SW_EXPECT_EQUAL( 1u, GlyphCacheTestAccess::getGlyphCount( fixture._cache ) );
 }
 
 /**
@@ -587,10 +589,10 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheRemoveFaceDropsOnlyThatFace )
     SW_REQUIRE_NOT_NULL( cache.getOrCreateGlyph( closedFace, 'A', 1 )._pGlyph );
     SW_REQUIRE_NOT_NULL( cache.getOrCreateGlyph( closedFace, 'B', 1 )._pGlyph );
     SW_REQUIRE_NOT_NULL( cache.getOrCreateGlyph( keptFace, 'A', 1 )._pGlyph );
-    SW_REQUIRE_EQUAL( 3u, sw::GlyphCacheTestAccess::getGlyphCount( cache ) );
+    SW_REQUIRE_EQUAL( 3u, GlyphCacheTestAccess::getGlyphCount( cache ) );
 
-    sw::GlyphCacheTestAccess::removeFace( cache, closedFace );
-    SW_EXPECT_EQUAL( 1u, sw::GlyphCacheTestAccess::getGlyphCount( cache ) );
+    GlyphCacheTestAccess::removeFace( cache, closedFace );
+    SW_EXPECT_EQUAL( 1u, GlyphCacheTestAccess::getGlyphCount( cache ) );
 
     const uint32 rasterizedBefore = rasterizer.getRasterizeCount();
     SW_EXPECT_NOT_NULL( cache.getOrCreateGlyph( keptFace, 'A', 2 )._pGlyph ); // 남은 면 — 다시 베이크하지 않는다

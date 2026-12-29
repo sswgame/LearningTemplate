@@ -11,6 +11,7 @@
 #include "Core/CoreFwd.h"
 
 #include "Foundation/Compression/CompressionCodecType.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <type_traits>
 
@@ -35,9 +36,11 @@ namespace sw
      * @details 한 값 읽기(`readString` · `readCount` · `readVarUint` …)는 값을 돌려준다(`[[nodiscard]]`, 실패면 0 · 빈 값) — 출력 인자 꼴은 반환 `bool` 을 버리면 실패를
      *          잃었고 실패 때 출력 칸이 옛 값으로 남았다. 실패는 끈적한 `isError()` 하나로 본다(`ByteReader::hasFailed` · 언리얼 `FArchive::IsError` 와 같은 자리).
      */
+    REFLECT( DevReflect )
     class SW_API Archive
     {
     public:
+        REFLECT_BODY( DevReflect );
         /// @brief 매직 값과 버전을 담은 헤더입니다.
         struct Header
         {
@@ -271,8 +274,10 @@ namespace sw
         /** @brief 길이 접두사(uint32)를 읽습니다. 남은 바이트보다 길면 오류를 남기고 0 입니다(글 · 바이트 목록 · 섹션 읽기가 함께 쓴다). */
         [[nodiscard]] uint32 readSectionSize();
         /** @brief 빌린 바이트를 자기 버퍼로 옮깁니다. 쓰기 전에 부릅니다(새 바이트는 빌린 바이트 뒤에 붙는다). */
+        FUNCTION( TestCallable )
         void copyBorrowedBytes();
         /** @brief 비밀 아카이브면 버퍼가 @p size 바이트를 담게 미리 늘립니다(옛 블록은 지우고 놓는다). 보통 아카이브는 vector 의 늘리기에 맡긴다. */
+        FUNCTION( TestCallable )
         void reserveBytes( size_t size );
         /** @brief 비밀 아카이브면 버퍼의 바이트를 지웁니다. */
         void wipeIfSecret();
@@ -288,23 +293,28 @@ namespace sw
          *          코덱 바이트가 섹션 앞에 있어 읽는 쪽은 옵션 없이 풀지를 안다 — 쓰기와 읽기의 압축 설정이 어긋날 수 없다.
          *          아카이브는 세이브 · 스냅샷 · 네트워크가 함께 쓰므로 저장 목적(`SerializeContext::getPurpose`)은 늘 부르는 쪽이 정합니다.
          */
-        [[nodiscard]] bool serializeObject( const void* pInstance, const TypeInfo& typeInfo, SerializeFormat format, const SerializeWriteParams& params,
-                                            const SerializeContext& context );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool serializeObject( const void* pInstance, const TypeInfo& typeInfo, SerializeFormat format, const SerializeWriteParams& params,
+                              const SerializeContext& context );
 
         /**
          * @brief 형식 @p format 의 섹션 하나에서 객체를 역직렬화합니다. 읽기 모드는 @p params 입니다.
          * @details 버전 읽기(`SerializeReadParams::versioned`)는 판이 정확히 같을 때만 읽고(이관하지 않는다), 다른 판은 읽기 전에 거절해 @p pInstance 를 건드리지 않는다
          *          (`Schema.VersionMismatch` 로그가 판을 적는다).
          */
-        [[nodiscard]] bool deserializeObject( void* pInstance, const TypeInfo& typeInfo, SerializeFormat format, const SerializeReadParams& params, const SerializeContext& context );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool deserializeObject( void* pInstance, const TypeInfo& typeInfo, SerializeFormat format, const SerializeReadParams& params, const SerializeContext& context );
 
     private:
+        PROPERTY( NoSave )
         vector<uint8> _bytes;
         // 빌린 바이트(버퍼 생성자 · `readSubArchive`)만 가리키고 자기 버퍼면 nullptr 이다. 자기 버퍼를 가리키게 두면 복사 · 이동한 쪽이 원본 버퍼를 가리킨다.
-        const uint8*           _pBorrowed;
-        const ObjectIDRemap*   _pObjectIDRemap;
-        vector<uint64>*        _pObjectIDRecord;
-        uint64                 _dataSize;
+        const uint8*         _pBorrowed;
+        const ObjectIDRemap* _pObjectIDRemap;
+        vector<uint64>*      _pObjectIDRecord;
+        PROPERTY( NoSave )
+        uint64 _dataSize;
+        PROPERTY( NoSave )
         uint64                 _offset;
         uint8                  _bReadMode : 1;
         uint8                  _bError    : 1;

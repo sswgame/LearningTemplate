@@ -17,25 +17,32 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-
-namespace sw
-{
-    /** @struct RHIMemoryTrackerTestAccess @brief `RHIMemoryTracker` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RHIMemoryTrackerTestAccess
-    {
-        static RHIMemoryBudget getDriverBudget( const RHIMemoryTracker& self )
-        {
-            ScopedLock<mutex> lock{ self._mutex };
-            return self._driverBudget;
-        }
-        static RHIMemoryType  classifyTexture( const RHITextureDesc& desc ) { return RHIMemoryTracker::classifyTexture( desc ); }
-        static vector<string> collectAllocatorStatsNames( const utf8* pStatsJSON ) { return RHIMemoryTracker::collectAllocatorStatsNames( pStatsJSON ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRHIMemoryTracker )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct RHIMemoryTrackerTestAccess @brief `RHIMemoryTracker` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RHIMemoryTrackerTestAccess
+    {
+        static constexpr const utf8* kMutexField = "_mutex";
+        static constexpr const utf8* kDriverBudgetField = "_driverBudget";
+        static constexpr const utf8* kClassifyTexture = "classifyTexture";
+        static constexpr const utf8* kCollectAllocatorStatsNames = "collectAllocatorStatsNames";
+
+        static RHIMemoryBudget getDriverBudget( const RHIMemoryTracker& self )
+        {
+            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            return test::ReflectedFieldRead::readReference<RHIMemoryBudget>( self, kDriverBudgetField );
+        }
+        static RHIMemoryType  classifyTexture( const RHITextureDesc& desc ) { return test::ReflectedMethod<RHIMemoryType( const RHITextureDesc& )>::callStatic<RHIMemoryTracker>( kClassifyTexture, desc ); }
+        static vector<string> collectAllocatorStatsNames( const utf8* pStatsJSON ) { return test::ReflectedMethod<vector<string>( const utf8* )>::callStatic<RHIMemoryTracker>( kCollectAllocatorStatsNames, pStatsJSON ); }
+    };
+} // namespace
 
 /**
  * @brief [RHIMemoryTrackerTest] 힙 조각화는 빈 바이트 가운데 가장 큰 빈 구간에 들지 못한 몫이다

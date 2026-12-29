@@ -21,14 +21,17 @@
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Network/Transport/INetTransport.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    REFLECT( DevReflect )
     class SW_API StreamNetTransport final : public INetTransport
     {
         friend class StreamHandlerRelay<StreamNetTransport>;
 
     public:
+        REFLECT_BODY( DevReflect );
         /** @param pStream 나를 스트림 전송(소유권을 받는다). `listen` · `connect` 가 초기화한다. */
         explicit StreamNetTransport( unique_ptr<IStreamTransport> pStream );
         ~StreamNetTransport() override;
@@ -55,8 +58,6 @@ namespace sw
         void markHandshakeComplete( const NetAddress& remote ) override;
 
     private:
-        friend struct StreamNetTransportTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 열린 연결 하나입니다. `_decoder` · `_bRejected` 는 받기 길(한 연결에 한 스레드)만 만진다. */
         struct Peer
         {
@@ -73,6 +74,7 @@ namespace sw
         /** @brief 클라이언트 — 걸려 있는 연결이 없으면 하나 겁니다. */
         void startConnect();
         /** @brief 연결을 모두 닫습니다. 기다리는 스레드를 멈춘 뒤에 부릅니다. */
+        FUNCTION( TestCallable )
         void close();
 
     private:
@@ -88,6 +90,7 @@ namespace sw
         uint8                                             _bOpen          : 1;     ///< `listen` · `connect` 뒤 `close` 전
         uint8                                             _bConnecting    : 1;     ///< 클라이언트 — 건 연결이 있다(열리는 중이거나 열렸다)
         uint8                                             _bWakeRequested : 1;
-        unique_ptr<IStreamTransport>                      _pStream; ///< 마지막 멤버라 맨 먼저 사라진다 — 닫힘 콜백이 위 멤버를 만진다
+        PROPERTY( NoSave )
+        unique_ptr<IStreamTransport> _pStream; ///< 마지막 멤버라 맨 먼저 사라진다 — 닫힘 콜백이 위 멤버를 만진다
     };
 } // namespace sw

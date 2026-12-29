@@ -16,21 +16,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Environment/Water/WaterBodyComponentTestAccess.h"
-
-namespace sw
-{
-    /** @struct FogSettingsTestAccess @brief `FogSettings` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FogSettingsTestAccess
-    {
-        static float32 computeOpticalDepth( const FogSettings& self, const float3& eye, const float3& point ) { return self.computeOpticalDepth( eye, point ); }
-    };
-
-    /** @struct FrameFogTestAccess @brief `FrameFog` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FrameFogTestAccess
-    {
-        static bool needsVolume( const FrameFog& self ) { return self.needsVolume(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestFog )
 
@@ -40,6 +26,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct FogSettingsTestAccess @brief `FogSettings` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FogSettingsTestAccess
+    {
+        static constexpr const utf8* kComputeOpticalDepth = "computeOpticalDepth";
+
+        static float32 computeOpticalDepth( const FogSettings& self, const float3& eye, const float3& point ) { return test::ReflectedMethod<float32( const float3&, const float3& )>::call( self, kComputeOpticalDepth, eye, point ); }
+    };
+
+    /** @struct FrameFogTestAccess @brief `FrameFog` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FrameFogTestAccess
+    {
+        static constexpr const utf8* kNeedsVolume = "needsVolume";
+
+        static bool needsVolume( const FrameFog& self ) { return test::ReflectedMethod<bool()>::call( self, kNeedsVolume ); }
+    };
+
     struct FogTestUtil
     {
         /// 시선 위 광학 두께를 잘게 나눈 합으로 구합니다(식의 닫힌 형태를 확인하는 기준값).

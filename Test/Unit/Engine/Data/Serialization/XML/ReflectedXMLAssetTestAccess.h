@@ -14,10 +14,11 @@ namespace sw
     /** @struct ReflectedXMLAssetTestAccess @brief `ReflectedXMLAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ReflectedXMLAssetTestAccess
     {
-        template <typename Object, typename... Args>
-        static decltype( auto ) loadFromFile( Object& self, Args&&... args )
+        /** @brief 데이터 에셋 @p self 를 디스크 파일에서 읽습니다. */
+        template <typename TAsset>
+        static bool loadFromFile( TAsset& self, const DiskPath& diskPath )
         {
-            return self.loadFromFile( std::forward<Args>( args )... );
+            return ReflectedXMLFile::loadAssetFromDiskFile( diskPath, self );
         }
     };
 } // namespace sw

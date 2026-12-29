@@ -60,11 +60,11 @@ namespace sw
      * @details 씬은 생성 때 받은 서비스 묶음의 칸(`SceneEngineSubsystems::_pTickBatchRegistry`)으로 읽는다 — 칸이 비면(엔진 없는 테스트 매니저) 일괄 경로가 없다.
      * @note 조회(`findFunction`)는 게임 스레드에서 틱 밖(`TickRegistry::refresh`)에만 합니다. 등록 · 해제는 모듈을 올리고 내리는 스레드에서 옵니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API TickBatchRegistrySubsystem final : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 서브시스템 이름입니다. */
         SW_SUBSYSTEM_NAME( "TickBatchRegistrySubsystem", MemoryTag::Scene );
 

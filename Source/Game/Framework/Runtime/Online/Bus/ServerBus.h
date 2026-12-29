@@ -15,6 +15,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     template <typename T>
@@ -24,9 +26,11 @@ namespace sw
     class ServerBusReadLog;
 
     /** @brief 버스 메시지 하나입니다. 본문 바이트는 주제 정의만 읽습니다. */
+    REFLECT( DevReflect )
     class ServerBusMessage
     {
     public:
+        REFLECT_BODY( DevReflect );
         ServerBusMessage()
             : _bytes{}
             , _topic{}
@@ -47,17 +51,17 @@ namespace sw
         uint64        getOriginServerID() const { return _originServerID; }
 
     private:
-        friend struct ServerBusMessageTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         template <typename T>
         friend class ServerBusTopic;
         template <typename T>
         friend class ServerBusTopicFamily;
 
+        PROPERTY( NoSave )
         vector<uint8> _bytes;
         string        _topic;
         uint64        _originServerID;
-        uint64        _sequence;
+        PROPERTY( NoSave )
+        uint64 _sequence;
     };
 
     /** @brief 서비스 로직이 바인딩에 넘기는 버스 주제 구독 · 해지 한 건입니다. 바인딩은 `OnlineServiceHost::applyServerBusTopicChanges` 로 입힌다. */

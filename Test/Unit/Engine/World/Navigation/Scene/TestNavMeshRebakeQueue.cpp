@@ -8,17 +8,21 @@
 #include "Engine/World/Navigation/Scene/NavTileRebaker.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestNavMeshRebakeQueue )
+using namespace sw;
+
+namespace
 {
     /** @struct NavGeometryCollectorTestAccess @brief `NavGeometryCollector` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct NavGeometryCollectorTestAccess
     {
-        static AABB clipToSurfaceBox( const AABB& geometryBounds, const AABB& surfaceBox ) { return NavGeometryCollector::clipToSurfaceBox( geometryBounds, surfaceBox ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kClipToSurfaceBox = "clipToSurfaceBox";
 
-SW_TEST_FILE_BEGIN( TestNavMeshRebakeQueue )
+        static AABB clipToSurfaceBox( const AABB& geometryBounds, const AABB& surfaceBox ) { return test::ReflectedMethod<AABB( const AABB&, const AABB& )>::callStatic<NavGeometryCollector>( kClipToSurfaceBox, geometryBounds, surfaceBox ); }
+    };
+} // namespace
 
 SW_TEST_CASE( NavMeshRebakeQueueTest, BakeBoundsAreClippedToTheSurfaceBox )
 {
@@ -30,7 +34,7 @@ SW_TEST_CASE( NavMeshRebakeQueueTest, BakeBoundsAreClippedToTheSurfaceBox )
         sw::float3{0.0f, -5.0f,  2.0f},
         sw::float3{4.0f,  5.0f, 20.0f}
     };
-    const sw::AABB clipped = sw::NavGeometryCollectorTestAccess::clipToSurfaceBox( geometry, surface );
+    const sw::AABB clipped = NavGeometryCollectorTestAccess::clipToSurfaceBox( geometry, surface );
     SW_EXPECT_NEAR( 0.0f, clipped._min._x, 1.0e-6f );
     SW_EXPECT_NEAR( -1.0f, clipped._min._y, 1.0e-6f );
     SW_EXPECT_NEAR( 2.0f, clipped._min._z, 1.0e-6f );
@@ -43,7 +47,7 @@ SW_TEST_CASE( NavMeshRebakeQueueTest, BakeBoundsAreClippedToTheSurfaceBox )
         sw::float3{50.0f, 0.0f, 50.0f},
         sw::float3{60.0f, 1.0f, 60.0f}
     };
-    const sw::AABB fallback = sw::NavGeometryCollectorTestAccess::clipToSurfaceBox( geometry, apart );
+    const sw::AABB fallback = NavGeometryCollectorTestAccess::clipToSurfaceBox( geometry, apart );
     SW_EXPECT_NEAR( 50.0f, fallback._min._x, 1.0e-6f );
     SW_EXPECT_NEAR( 60.0f, fallback._max._z, 1.0e-6f );
 }

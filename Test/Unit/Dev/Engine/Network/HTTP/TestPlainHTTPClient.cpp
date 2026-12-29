@@ -7,16 +7,7 @@
 #include "Engine/Network/HTTP/HTTPMessageParser.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct PlainHTTPClientTestAccess @brief `PlainHTTPClient` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PlainHTTPClientTestAccess
-    {
-        static StreamParseResult parseResponse( string_view bytes, bool bStreamEnded, uint32 maxHeaderBytes, uint32 maxBodyBytes, HTTPClientResponse& outResponse ) { return PlainHTTPClient::parseResponse( bytes, bStreamEnded, maxHeaderBytes, maxBodyBytes, outResponse ); }
-        static bool              splitURL( string_view url, string& outHostAndPort, string& outTarget ) { return PlainHTTPClient::splitURL( url, outHostAndPort, outTarget ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestPlainHTTPClient )
 
@@ -24,6 +15,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct PlainHTTPClientTestAccess @brief `PlainHTTPClient` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PlainHTTPClientTestAccess
+    {
+        static constexpr const utf8* kParseResponse = "parseResponse";
+        static constexpr const utf8* kSplitURL = "splitURL";
+
+        static StreamParseResult parseResponse( string_view bytes, bool bStreamEnded, uint32 maxHeaderBytes, uint32 maxBodyBytes, HTTPClientResponse& outResponse ) { return test::ReflectedMethod<StreamParseResult( string_view, bool, uint32, uint32, HTTPClientResponse& )>::callStatic<PlainHTTPClient>( kParseResponse, bytes, bStreamEnded, maxHeaderBytes, maxBodyBytes, outResponse ); }
+        static bool              splitURL( string_view url, string& outHostAndPort, string& outTarget ) { return test::ReflectedMethod<bool( string_view, string&, string& )>::callStatic<PlainHTTPClient>( kSplitURL, url, outHostAndPort, outTarget ); }
+    };
+
     constexpr uint32 kHeaderLimit = 256;
     constexpr uint32 kBodyLimit   = 64;
 

@@ -65,9 +65,11 @@ namespace sw
          * @details 옮겨 받는 자리는 새 값을 이미 쥔 뒤라, 머티리얼을 바꾸는 쪽이 새 포인터를 넘긴 다음 옛 머티리얼이 캐시에서 지워진다.
          *          머티리얼 포인터를 쥔 것(배치 · 인스턴스)은 이 값보다 먼저 놓는다.
          */
+        REFLECT( DevReflect )
         class SW_API Handle
         {
         public:
+            REFLECT_BODY( DevReflect );
             Handle() = default;
             ~Handle() { reset(); }
             Handle( const Handle& )            = delete;
@@ -100,12 +102,12 @@ namespace sw
             void reset();
 
         private:
-            friend struct MaterialCacheHandleTestAccess; ///< 테스트만 비공개 멤버를 본다
             friend class MaterialCache;
 
             MaterialCache* _pCache{ nullptr };
             Material*      _pMaterial{ nullptr };
-            string         _path{};
+            PROPERTY( NoSave )
+            string _path{};
         };
 
         /** @brief 캐시 진입점(얻기 · 올리기 · 다시 읽기)이 거는 할당 태그입니다. */

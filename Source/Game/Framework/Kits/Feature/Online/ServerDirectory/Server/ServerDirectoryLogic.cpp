@@ -386,7 +386,7 @@ namespace sw
         return VectorUtil::findBy<&ServerDirectoryReader::getType>( _listReader, type );
     }
 
-    void ServerDirectoryLogic::setMaintenance( const MaintenanceSpan& window, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
+    void ServerDirectoryLogic::applyMaintenance( const MaintenanceSpan& window, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )
     {
         using Internal = ServerDirectoryLogicInternal;
         if ( Internal::isValidSpan( window ) == false )
@@ -422,7 +422,7 @@ namespace sw
         submitWrite( std::move( pendingJob ), requestTag );
     }
 
-    void ServerDirectoryLogic::postAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag )
+    void ServerDirectoryLogic::applyAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag )
     {
         using Internal = ServerDirectoryLogicInternal;
         if ( Internal::isValidAnnouncement( announcement ) == false )
@@ -490,7 +490,7 @@ namespace sw
         window._messageKey         = change._messageKey;
         window._start              = change._start;
         window._end                = change._end;
-        setMaintenance( window, instigator, memo, now, requestTag );
+        applyMaintenance( window, instigator, memo, now, requestTag );
     }
 
     void ServerDirectoryLogic::postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag )
@@ -502,7 +502,7 @@ namespace sw
         announcement._end            = change._end;
         announcement._priority       = change._priority;
         announcement._bLiteralText   = change._bLiteralText;
-        postAnnouncement( announcement, instigator, now, requestTag );
+        applyAnnouncement( announcement, instigator, now, requestTag );
     }
 
     void ServerDirectoryLogic::submitWrite( ServiceAuditedWrite&& pendingJob, uint64 requestTag )

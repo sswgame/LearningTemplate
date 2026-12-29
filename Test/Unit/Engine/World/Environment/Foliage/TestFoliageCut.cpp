@@ -14,15 +14,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct FoliageComponentTestAccess @brief `FoliageComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FoliageComponentTestAccess
-    {
-        static bool isTouchedByCut( const float3& root, float32 height, const float3& center, float32 radius ) { return FoliageComponent::isTouchedByCut( root, height, center, radius ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestFoliageCut )
 
@@ -30,6 +22,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct FoliageComponentTestAccess @brief `FoliageComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FoliageComponentTestAccess
+    {
+        static constexpr const utf8* kIsTouchedByCut = "isTouchedByCut";
+
+        static bool isTouchedByCut( const float3& root, float32 height, const float3& center, float32 radius ) { return test::ReflectedMethod<bool( const float3&, float32, const float3&, float32 )>::callStatic<FoliageComponent>( kIsTouchedByCut, root, height, center, radius ); }
+    };
+
     // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
     constexpr const utf8* kCutInstanceCountField = "_cutInstanceCount";
 } // namespace

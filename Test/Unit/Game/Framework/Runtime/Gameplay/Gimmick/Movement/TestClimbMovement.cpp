@@ -22,16 +22,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
-
-namespace sw
-{
-    /** @struct GimmickTriggerComponentTestAccess @brief `GimmickTriggerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GimmickTriggerComponentTestAccess
-    {
-        static void addOccupant( GimmickTriggerComponent& self, const GameObject& object ) { self.addOccupant( object ); }
-        static void removeOccupant( GimmickTriggerComponent& self, GameObjectHandle handle ) { self.removeOccupant( handle ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestClimbMovement )
 
@@ -39,6 +30,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct GimmickTriggerComponentTestAccess @brief `GimmickTriggerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GimmickTriggerComponentTestAccess
+    {
+        static constexpr const utf8* kAddOccupant = "addOccupant";
+        static constexpr const utf8* kRemoveOccupant = "removeOccupant";
+
+        static void addOccupant( GimmickTriggerComponent& self, const GameObject& object ) { test::ReflectedMethod<void( const GameObject& )>::call( self, kAddOccupant, object ); }
+        static void removeOccupant( GimmickTriggerComponent& self, GameObjectHandle handle ) { test::ReflectedMethod<void( GameObjectHandle )>::call( self, kRemoveOccupant, handle ); }
+    };
+
     /** @brief 윗면 y 0 인 바닥, 높이 3 m 발판(앞면 z 0.25), 그 앞의 사다리 구역(z -0.25 ~ 0.25, y 0 ~ 3.2)과 그 앞에 선 폰 하나입니다. */
     struct TestClimbMovementWorld
     {

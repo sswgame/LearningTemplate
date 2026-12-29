@@ -17,19 +17,23 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestConquestRules )
+using namespace sw;
+
+namespace
 {
     /** @struct ConquestSimulationTestAccess @brief `ConquestSimulation` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ConquestSimulationTestAccess
     {
-        static int32 computeWaveSize( const ConquestSimulation& self ) { return self.computeWaveSize(); }
-    };
-} // namespace sw
+        static constexpr const utf8* kComputeWaveSize = "computeWaveSize";
 
-SW_TEST_FILE_BEGIN( TestConquestRules )
+        static int32 computeWaveSize( const ConquestSimulation& self ) { return test::ReflectedMethod<int32()>::call( self, kComputeWaveSize ); }
+    };
+} // namespace
 
 // 횡스크롤 정복 키트의 규칙: 건설 · 일꾼 · 생산 · 수입 · 훈련, 전투(사기 · 성벽 보호), 지휘관, 부대 명령, 점령 · 성문 · 사다리 · 충차, 웨이브, 승패, 카탈로그 오류, 상태 바이트의 범위 검사.
 // 고정 걸음 0.5 초는 float 로 정확해 시간 합이 떨어진다(`run` 은 걸음 수). 난수가 없어 값을 그대로 본다. 키트 Game_SideScrollConquest(nogpu).
@@ -627,7 +631,7 @@ SW_TEST_CASE_F( ConquestRulesTest, SquadOrders )
 SW_TEST_CASE_F( ConquestRulesTest, CounterWaves )
 {
     openOther( kWaveXML );
-    SW_EXPECT_EQUAL( 2, sw::ConquestSimulationTestAccess::computeWaveSize( *_world ) );
+    SW_EXPECT_EQUAL( 2, ConquestSimulationTestAccess::computeWaveSize( *_world ) );
     run( 119 );
     SW_EXPECT_TRUE( _world->getUnits().empty() );
     run( 1 ); // 60 초: 2 + 2
@@ -652,7 +656,7 @@ SW_TEST_CASE_F( ConquestRulesTest, WaveSizeGrowsWithTerritory )
     SW_EXPECT_TRUE( spawn( "spear", sw::kPlayerTeam, 20.0f ) >= 1 );
     run( 2 );
     SW_EXPECT_EQUAL( 2, _world->computeTerritory() );
-    SW_EXPECT_EQUAL( 3, sw::ConquestSimulationTestAccess::computeWaveSize( *_world ) ); // 1 초는 분당 몫이 아직 0
+    SW_EXPECT_EQUAL( 3, ConquestSimulationTestAccess::computeWaveSize( *_world ) ); // 1 초는 분당 몫이 아직 0
 }
 
 /** @brief [ConquestRulesTest] 건설 명령의 자리는 가장 가까운 플레이어 거점이고, 훈련은 그 병종을 훈련하는 건물 중 대기열이 가장 짧은 곳이 맡는다 */

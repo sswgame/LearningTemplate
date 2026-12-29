@@ -19,6 +19,8 @@
 #include "Engine/World/Physics/IPhysicsSceneFwd.h"
 #include "Engine/World/Physics/PhysicsBodyType.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class FrameTimeBudget;
@@ -77,9 +79,11 @@ namespace sw
      * @class FractureLeafShapeCacheSubsystem
      * @brief 씬 하나의 잎 셰이프 묶음 표입니다. 규칙은 파일 머리말을 보세요.
      */
+    REFLECT( DevReflect )
     class SW_API FractureLeafShapeCacheSubsystem final : public ISceneSubsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 파편 셰이프 캐시라 쓸 때 다시 짓는다.
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
@@ -105,9 +109,7 @@ namespace sw
             { return sw::make_shared<FractureLeafShapeManager>( scene, asset, scale, shrink, material ); } );
         }
 
-    private:
-        friend struct FractureLeafShapeCacheSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         /** @brief 묶음의 조건입니다. 에셋은 묶음이 쥐고 있어 주소가 다른 에셋에 다시 쓰이지 않는다(새로 읽은 에셋은 다른 주소 = 다른 묶음). */
         struct Key
         {
@@ -126,6 +128,7 @@ namespace sw
         };
 
     private:
+        PROPERTY( NoSave )
         WeakInternTable<Key, FractureLeafShapeManager> _table;
     };
 } // namespace sw

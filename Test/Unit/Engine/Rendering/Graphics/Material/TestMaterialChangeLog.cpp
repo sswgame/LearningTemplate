@@ -7,23 +7,27 @@
 #include "Engine/Rendering/Graphics/Material/MaterialChangeLog.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct MaterialPendingLoadTrackerTestAccess @brief `MaterialPendingLoadTracker` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MaterialPendingLoadTrackerTestAccess
-    {
-        static uint32 getTrackedCount( const MaterialPendingLoadTracker& self )
-        {
-            ScopedLock<SpinLock> guard( self._lock );
-            return static_cast<uint32>( self._listEntry.size() );
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialChangeLog )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct MaterialPendingLoadTrackerTestAccess @brief `MaterialPendingLoadTracker` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaterialPendingLoadTrackerTestAccess
+    {
+        static constexpr const utf8* kLockField = "_lock";
+        static constexpr const utf8* kListEntryField = "_listEntry";
+
+        static uint32 getTrackedCount( const MaterialPendingLoadTracker& self )
+        {
+            ScopedLock<SpinLock> guard( const_cast<SpinLock&>( test::ReflectedFieldRead::readReference<SpinLock>( self, kLockField ) ) );
+            return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<MaterialPendingLoadTracker::Entry>>( self, kListEntryField ).size() );
+        }
+    };
+} // namespace
 
 /**
  * @brief [MaterialChangeLogTest] 바뀐 주인만 중복 없이 돌려주고, 이미 읽은 세대는 다시 주지 않는다

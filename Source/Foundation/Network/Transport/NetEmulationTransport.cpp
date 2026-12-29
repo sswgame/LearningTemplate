@@ -412,7 +412,7 @@ namespace sw
             for ( const Delayed& pending : listDue )
             {
                 ++_stats._sentCount;
-                LinkState* const pLink = findLink( pending._address );
+                LinkState* const pLink = editLink( pending._address );
                 if ( pLink == nullptr )
                     continue;
                 pLink->_queuedBytes = pLink->_queuedBytes >= pending._buffer.size() ? pLink->_queuedBytes - pending._buffer.size() : 0;
@@ -462,7 +462,7 @@ namespace sw
         return _stats;
     }
 
-    NetEmulationTransport::LinkState* NetEmulationTransport::findLink( const NetAddress& to )
+    NetEmulationTransport::LinkState* NetEmulationTransport::editLink( const NetAddress& to )
     {
         const auto iter = _mapLink.find( to );
         return iter != _mapLink.end() ? &iter->second : nullptr;

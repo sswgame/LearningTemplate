@@ -148,8 +148,6 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
 
     private:
-        friend struct RagdollComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 맞음 사건을 받습니다. 맞은 바디에 충격을 주고(쓰러진 몸에도), 그 아래에 반응과 가산 움찔을 적용합니다. 한 맞음의 충격은 이 자리에서만 준다. */
         void handleHit( const HitInfo& hit );
         /** @brief 치명 사건을 받습니다. `_bRagdollOnFatalHit` 이면 래그돌로 바꿉니다. 충격은 주지 않는다 — 죽인 맞음은 맞음 사건으로도 온다. */
@@ -199,6 +197,7 @@ namespace sw
          *          단계는 게임 입력만으로 정해져(`SignificanceSubsystem`) 서버 · 클라이언트 · 리플레이가 같은 프레임에 놓고 세운다. `SignificanceComponent` 가 없는 오브젝트는 늘 쥔다.
          *          언리얼 Mass 가 먼 개체를 액터 대신 충돌 없는 인스턴스 표현으로 내리는 자리다.
          */
+        FUNCTION( TestCallable )
         bool isHitZoneActive() const;
 
     private:

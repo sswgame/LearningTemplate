@@ -13,19 +13,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/IRHIDeviceTestAccess.h"
-
-namespace sw::editor
-{
-    /** @struct EditorDrawReleaseQueueTestAccess @brief `EditorDrawReleaseQueue` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorDrawReleaseQueueTestAccess
-    {
-        static uint32 getPendingCount( const EditorDrawReleaseQueue& self )
-        {
-            ScopedLock<mutex> lock{ self._mutex };
-            return static_cast<uint32>( self._listEntry.size() );
-        }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestEditorDrawReleaseQueue )
 
@@ -34,6 +22,19 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct EditorDrawReleaseQueueTestAccess @brief `EditorDrawReleaseQueue` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorDrawReleaseQueueTestAccess
+    {
+        static constexpr const utf8* kMutexField = "_mutex";
+        static constexpr const utf8* kListEntryField = "_listEntry";
+
+        static uint32 getPendingCount( const EditorDrawReleaseQueue& self )
+        {
+            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            return static_cast<uint32>( test::ReflectedFieldRead::readReference<RetireList<RHIResourceReleaseDelegate>>( self, kListEntryField ).size() );
+        }
+    };
+
     /** @brief 불린 횟수를 세는 해제 콜백을 만듭니다. */
     RHIResourceReleaseDelegate makeCountingRelease( uint32& outCallCount )
     {

@@ -133,10 +133,9 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        friend struct ActionStageRunTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void commitSecrets();
         /** @brief 처음부터 다시 시작합니다. 목숨, 시간, 수집, 피격을 모두 되돌립니다(게임 오버 뒤 이어하기). */
+        FUNCTION( TestCallable )
         void restartStage();
 
     private:

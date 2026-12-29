@@ -103,10 +103,10 @@ namespace sw
         SW_DECLARE_REFLECTED_STATE_IO()
 
     private:
-        friend struct WesternSurvivalTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         WesternSurvival( const WesternCatalog& catalog, const ItemCatalog& items, NeedCatalog coreNeeds, const RegenGauge& health, const RegenGauge& stamina, const RegenGauge& slowAim );
-        float32     computeFeltTemperature( float32 airTemperature ) const { return airTemperature + computeWarmth(); }
+        FUNCTION( TestCallable )
+        float32 computeFeltTemperature( float32 airTemperature ) const { return airTemperature + computeWarmth(); }
+        FUNCTION( TestCallable )
         RegenGauge& getGauge( WesternCore core ) { return _arrGauge[static_cast<size_t>( core )]; }
 
     private:

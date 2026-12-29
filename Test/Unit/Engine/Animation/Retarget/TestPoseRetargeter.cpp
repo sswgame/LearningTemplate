@@ -14,23 +14,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
-
-namespace sw
-{
-    /** @struct PoseRetargetComponentTestAccess @brief `PoseRetargetComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PoseRetargetComponentTestAccess
-    {
-        static void setSource( PoseRetargetComponent& self, SkeletalMeshComponent* pSource ) { self.setSource( pSource ); }
-        static void runAnimationPhase( PoseRetargetComponent& self, AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) { self.runAnimationPhase( phase, skeletalMesh, context ); }
-        static void finishAnimationFrame( PoseRetargetComponent& self, SkeletalMeshComponent& skeletalMesh ) { self.finishAnimationFrame( skeletalMesh ); }
-    };
-
-    /** @struct PoseRetargeterTestAccess @brief `PoseRetargeter` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PoseRetargeterTestAccess
-    {
-        static const Pose& getTargetReference( const PoseRetargeter& self ) { return self._targetReference; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestPoseRetargeter )
 
@@ -38,6 +23,26 @@ using namespace sw;
 
 namespace
 {
+    /** @struct PoseRetargetComponentTestAccess @brief `PoseRetargetComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PoseRetargetComponentTestAccess
+    {
+        static constexpr const utf8* kSetSource = "setSource";
+        static constexpr const utf8* kRunAnimationPhase = "runAnimationPhase";
+        static constexpr const utf8* kFinishAnimationFrame = "finishAnimationFrame";
+
+        static void setSource( PoseRetargetComponent& self, SkeletalMeshComponent* pSource ) { test::ReflectedMethod<void( SkeletalMeshComponent* )>::call( self, kSetSource, pSource ); }
+        static void runAnimationPhase( PoseRetargetComponent& self, AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) { test::ReflectedMethod<void( AnimationPhase, SkeletalMeshComponent&, const AnimationFrameContext& )>::call( self, kRunAnimationPhase, phase, skeletalMesh, context ); }
+        static void finishAnimationFrame( PoseRetargetComponent& self, SkeletalMeshComponent& skeletalMesh ) { test::ReflectedMethod<void( SkeletalMeshComponent& )>::call( self, kFinishAnimationFrame, skeletalMesh ); }
+    };
+
+    /** @struct PoseRetargeterTestAccess @brief `PoseRetargeter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PoseRetargeterTestAccess
+    {
+        static constexpr const utf8* kTargetReferenceField = "_targetReference";
+
+        static const Pose& getTargetReference( const PoseRetargeter& self ) { return test::ReflectedFieldRead::readReference<Pose>( self, kTargetReferenceField ); }
+    };
+
     struct PoseRetargeterTestUtil
     {
         /** @brief 루트 · 골반 아래 +X 로 뻗은 팔입니다. @p listLength 는 팔 본마다 부모에서의 거리(첫 본은 골반 자리)입니다. */

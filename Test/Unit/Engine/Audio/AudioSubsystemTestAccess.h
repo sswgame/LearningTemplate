@@ -6,6 +6,8 @@
 #include "Engine/Audio/AudioSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "AudioSubsystemTestAccess.h is test-only"
 #endif
@@ -15,8 +17,12 @@ namespace sw
     /** @struct AudioSubsystemTestAccess @brief `AudioSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AudioSubsystemTestAccess
     {
-        static bool initialize( AudioSubsystem& self, const AudioSettings& config ) { return self.initialize( config ); }
-        static bool tryResolveLayout( AudioSpeakerMode mode, const AudioOutputDeviceInfo& device, AudioChannelLayout& outLayout ) { return AudioSubsystem::tryResolveLayout( mode, device, outLayout ); }
-        static void update( AudioSubsystem& self, float32 deltaSeconds ) { self.update( deltaSeconds ); }
+        static constexpr const utf8* kInitialize = "initialize";
+        static constexpr const utf8* kTryResolveLayout = "tryResolveLayout";
+        static constexpr const utf8* kUpdate = "update";
+
+        static bool initialize( AudioSubsystem& self, const AudioSettings& config ) { return test::ReflectedMethod<bool( const AudioSettings& )>::call( self, kInitialize, config ); }
+        static bool tryResolveLayout( AudioSpeakerMode mode, const AudioOutputDeviceInfo& device, AudioChannelLayout& outLayout ) { return test::ReflectedMethod<bool( AudioSpeakerMode, const AudioOutputDeviceInfo&, AudioChannelLayout& )>::callStatic<AudioSubsystem>( kTryResolveLayout, mode, device, outLayout ); }
+        static void update( AudioSubsystem& self, float32 deltaSeconds ) { test::ReflectedMethod<void( float32 )>::call( self, kUpdate, deltaSeconds ); }
     };
 } // namespace sw

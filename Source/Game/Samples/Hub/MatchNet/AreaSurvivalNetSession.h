@@ -35,8 +35,10 @@ namespace sw
     };
 
     /** @brief 구역 생존의 명령 본문 · 자리 · 봇 · 로그입니다. */
+    REFLECT( DevReflect )
     struct AreaSurvivalNetTraits
     {
+        REFLECT_BODY( DevReflect );
         using Command = SurvivalCommand;
         using Body    = SurvivalCommandBody;
         using Catalog = AreaSurvivalCatalog;
@@ -64,9 +66,8 @@ namespace sw
         static void            reportDesync( uint32 step );
 
     private:
-        friend struct AreaSurvivalNetTraitsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p order 번째(0 부터)로 온 원격 연결이 앉는 생존자 번호입니다. 자리가 없으면 `constant::invalid_index::kInt32` 입니다. */
+        FUNCTION( TestCallable )
         static int32 findSeatSurvivor( int32 order, int32 teamCount, int32 teamSize );
     };
 

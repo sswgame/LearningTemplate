@@ -21,6 +21,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -116,9 +117,11 @@ namespace sw
      * @details 요청은 받은 차례로 처리하고(덮어쓰지 않는다), 요청마다 표를 돌려줘 기다리는 쪽이 제 결과만 읽는다 — 개발 명령 · 에디터 버튼 · 시작 인자 사진이 한 실행에서
      *          함께 요청해도 남의 결과를 제 것으로 읽지 않는다. 모든 함수는 어느 스레드에서 불러도 됩니다.
      */
+    REFLECT( DevReflect )
     class SW_API ScreenshotRequestQueueSubsystem final : public Subsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 서브시스템 이름입니다. 초기화하거나 종료할 것이 없고, 수명만 컬렉션이 정합니다. */
         SW_SUBSYSTEM_NAME( "ScreenshotRequestQueueSubsystem", MemoryTag::RenderCPU );
 
@@ -177,7 +180,6 @@ namespace sw
         uint32 getCompletedPacketCount() const { return _completedPacketSerial.load( std::memory_order_acquire ); }
 
     private:
-        friend struct ScreenshotRequestQueueSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class PacketScreenshotClaim;
         /** @brief 패킷 사진 하나를 처리했다고 셉니다(쓰지 못했어도 센다). 의무(`PacketScreenshotClaim::complete`)만 부른다. */
         void reportPacketCaptureCompleted() { (void)_completedPacketSerial.fetch_add( 1, std::memory_order_acq_rel ); }
@@ -187,16 +189,20 @@ namespace sw
          * @brief 요청을 줄 끝에 넣고 그 표(0 이 아닌 수)를 돌려줍니다. 줄이 차 있으면 오류를 남기고 그 표는 곧바로 `Failed` 다.
          * @details 경로는 `AbsolutePath` 라 빈 값일 수 없다 — 빈 칸이 "요청 없음" 이라, 빈 경로를 받으면 받은 수만 올라 `hasUnfinishedRequest` 가 영영 참이었다.
          */
+        FUNCTION( TestCallable )
         uint32 requestFile( const AbsolutePath& filePath, RHITextureHandle sourceTexture, RHIFormat sourceFormat );
         /**
          * @brief PNG 바이트로 받을 요청을 줄 끝에 넣고 그 표를 돌려줍니다(파일 요청과 같은 줄 · 같은 표). 결과는 그 표로 `takePNGBytes` 해 받는다.
          * @details @p requestName 은 로그에 남길 이름이다(결과를 가리는 열쇠는 표다). 비었으면 오류를 남기고 0(표 없음 — `findResult` 가 `Unknown`)을 돌려준다.
          */
-        [[nodiscard]] uint32 requestPNGBytes( string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat );
+        [[nodiscard]] FUNCTION( TestCallable )
+        uint32 requestPNGBytes( string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat );
         /** @brief 표 @p ticket 의 지금 상태입니다. */
-        [[nodiscard]] ScreenshotTicketState findResult( uint32 ticket ) const;
+        [[nodiscard]] FUNCTION( TestCallable )
+        ScreenshotTicketState findResult( uint32 ticket ) const;
         /** @brief 바이트 요청 표 @p ticket 이 성공했으면 그 PNG 바이트를 @p outPNGBytes 로 옮기고 true 입니다(한 번만 받는다). 다른 요청의 결과는 표가 달라 읽히지 않는다. */
-        [[nodiscard]] bool takePNGBytes( uint32 ticket, vector<uint8>& outPNGBytes );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool takePNGBytes( uint32 ticket, vector<uint8>& outPNGBytes );
 
     private:
         /** @brief 처리한 표 하나의 결과입니다. */

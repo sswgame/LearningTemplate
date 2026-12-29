@@ -142,6 +142,7 @@ def _apply_edits(text: str, list_edit: list[tuple[Span, str]]) -> str:
 # `PROPERTY(...)` 다음의 멤버 선언(`Name = "x"` 를 적은 접근자 함수 포함), 목록 매크로가 낸 열거자 · 칸(`<목록>( <줄 매크로> )`)이다.
 # ------------------------------------------------------------------------------
 MARKER = re.compile(r"^[ \t]*(?:REFLECT|ENUM)\s*\(", re.M)
+DEV_REFLECT = re.compile(r"\bDevReflect\b")   # 표지 괄호 안의 지정자
 TYPE_HEAD = re.compile(r"\s*(?:template\s*<[^>]*>\s*)?(struct|class|enum(?:\s+class|\s+struct)?)\s+"
                        r"(?:(?:SW_\w+|alignas\s*\([^()]*\)|\[\[[^\]]*\]\])\s+)*(\w+)\s*(?:final\s*)?(?::(?!:)\s*([^{;]+?))?\s*\{")
 PROPERTY_OPEN = re.compile(r"\bPROPERTY\s*\(")
@@ -253,6 +254,8 @@ class Schema:
 def read_schema(map_source: Mapping[str, str], map_shared_list: Mapping[str, str] | None = None) -> Schema:
     """소스 글(저장소 기준 경로 → 글)에서 스키마를 읽는다. 같은 형식 이름이 둘이면 먼저 읽은 것이다(데이터의 원소 이름이 그 둘을 못 가른다).
 
+    개발 전용 반사(`REFLECT( DevReflect )`)는 데이터 형식이 아니라 넣지 않는다 — 런타임도 이름으로 찾지 않는다(`TypeDescFlag::DevReflect`).
+
     `map_shared_list` 는 C++ 와 셰이더가 함께 읽는 목록 파일(.hlsli)의 글이다. 열거자를 그 목록으로 내는 열거형(엔진 상수 · 텍스처 역할)을 편다.
     """
     schema = Schema()
@@ -270,8 +273,9 @@ def read_schema(map_source: Mapping[str, str], map_shared_list: Mapping[str, str
             continue
         code = strip_comments_and_strings(raw)
         for marker in MARKER.finditer(code):
-            head = TYPE_HEAD.match(code, match_paren(code, marker.end() - 1) + 1)
-            if head is None:
+            close = match_paren(code, marker.end() - 1)
+            head = TYPE_HEAD.match(code, close + 1)
+            if head is None or DEV_REFLECT.search(code, marker.end(), close):
                 continue
             category, name, bases = head.group(1), head.group(2), head.group(3) or ""
             body = (head.end() - 1, match_brace(code, head.end() - 1))

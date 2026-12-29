@@ -16,6 +16,8 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountTypes.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class ILoginCrypto;
@@ -34,9 +36,11 @@ namespace sw
      * @class LoginTicketAuthority
      * @brief 티켓을 발급하고 확인합니다. `initialize` 뒤에는 읽기만 하므로 암호 인터페이스가 스레드 안전이면 여러 스레드가 동시에 `verifyTicket` 을 불러도 됩니다.
      */
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API LoginTicketAuthority
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr int32 kMasterKeySize = 32;
 
         /**
@@ -56,12 +60,11 @@ namespace sw
         [[nodiscard]] bool verifyTicket( const uint8* pToken, int32 tokenSize, const hashed_string& serverID, UnixMilliseconds now, NetGameTicketClaim& outClaim ) const;
 
     private:
-        friend struct LoginTicketAuthorityTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         [[nodiscard]] bool tryComputeTag( const uint8* pBody, uint8 ( &outTag )[NetGameTicket::kTagSize] ) const;
         [[nodiscard]] bool tryComputeSecret( const uint8* pBody, uint8 ( &outSecret )[NetGameTicket::kSecretSize] ) const;
         /** @brief 16 진수 64 자를 32 바이트로 읽습니다(앞이 높은 자리). 형식이 틀리면 false 입니다. */
-        [[nodiscard]] static bool parseMasterKeyHex( string_view text, uint8 ( &outArrKey )[kMasterKeySize] );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool parseMasterKeyHex( string_view text, uint8 ( &outArrKey )[kMasterKeySize] );
 
     private:
         ILoginCrypto* _pCrypto;

@@ -10,16 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-
-namespace sw::editor
-{
-    /** @struct SpriteLibraryEditModelTestAccess @brief `SpriteLibraryEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SpriteLibraryEditModelTestAccess
-    {
-        static optional<uint32> findRow( const SpriteLibraryEditModel& self, string_view category, string_view label ) { return self.findRow( category, label ); }
-        static bool             setLabelRect( SpriteLibraryEditModel& self, uint32 row, const float4& uvRect ) { return self.setLabelRect( row, uvRect ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSpriteLibraryEditModel )
 
@@ -31,6 +22,16 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct SpriteLibraryEditModelTestAccess @brief `SpriteLibraryEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SpriteLibraryEditModelTestAccess
+    {
+        static constexpr const utf8* kFindRow = "findRow";
+        static constexpr const utf8* kSetLabelRect = "setLabelRect";
+
+        static optional<uint32> findRow( const SpriteLibraryEditModel& self, string_view category, string_view label ) { return test::ReflectedMethod<optional<uint32>( string_view, string_view )>::call( self, kFindRow, category, label ); }
+        static bool             setLabelRect( SpriteLibraryEditModel& self, uint32 row, const float4& uvRect ) { return test::ReflectedMethod<bool( uint32, const float4& )>::call( self, kSetLabelRect, row, uvRect ); }
+    };
+
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
 
     constexpr const utf8* kBodyXML = "<SpriteLibrary _atlasPath=\"engine/textures/test/quadrants.dds\">\n"

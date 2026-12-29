@@ -7,15 +7,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
-
-namespace sw::editor
-{
-    /** @struct MaterialGraphViewModelTestAccess @brief `MaterialGraphViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MaterialGraphViewModelTestAccess
-    {
-        static optional<uint32> findNodeIndexByID( const MaterialGraphViewModel& self, uint32 nodeID ) { return self.findNodeIndexByID( nodeID ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialGraphViewModel )
 
@@ -24,6 +16,14 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct MaterialGraphViewModelTestAccess @brief `MaterialGraphViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaterialGraphViewModelTestAccess
+    {
+        static constexpr const utf8* kFindNodeIndexByID = "findNodeIndexByID";
+
+        static optional<uint32> findNodeIndexByID( const MaterialGraphViewModel& self, uint32 nodeID ) { return test::ReflectedMethod<optional<uint32>( uint32 )>::call( self, kFindNodeIndexByID, nodeID ); }
+    };
+
     struct MaterialGraphViewModelTestUtil
     {
         /** @brief 곱하기 둘과 출력이 있는 모델입니다(핀 표가 등록표에서 온다). */

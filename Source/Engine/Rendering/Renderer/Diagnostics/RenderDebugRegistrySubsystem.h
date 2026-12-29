@@ -26,6 +26,8 @@
 #include "Engine/Rendering/Renderer/Diagnostics/RenderBufferEntry.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphSnapshot.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class RenderGraphImportedResourceTable;
@@ -104,9 +106,11 @@ namespace sw
      * @class RenderDebugRegistrySubsystem
      * @brief 파일 머리말 참고. 요청 · 설정은 아무 스레드, `take…` · `publish…` · `beginFrame` · `recordDraw` · `endFrame` 은 렌더 스레드입니다.
      */
+    REFLECT( DevReflect )
     class SW_API RenderDebugRegistrySubsystem : public Subsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "RenderDebugRegistrySubsystem", MemoryTag::RenderCPU );
         /** @brief HUD 가 통계를 한 번 원하면 렌더러가 이만큼의 프레임 동안 센다(HUD 는 4 Hz 로 다시 원한다). */
         static constexpr uint32 kStatsWantedFrames = 60;
@@ -244,12 +248,11 @@ namespace sw
         uint64 getNanTexelCount() const { return _nanTexelCount.load( std::memory_order_acquire ); }
 
     private:
-        friend struct RenderDebugRegistrySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 드로우 @p drawIndex(패스 @p passOrder 번째)가 멈춤 지점(@p stopOrder 번째 패스의 @p stopDraw 번)을 넘었는지 답합니다 — `recordDraw` 의 규칙(단위 테스트).
          * @details 멈춤 패스 앞의 패스는 모두 그리고, 멈춤 패스는 그 번호까지, 뒤의 패스는 그리지 않는다. 그래프에 없는 패스(@p passOrder 없음)는 그린다.
          */
+        FUNCTION( TestCallable )
         static bool isPastStop( optional<uint32> passOrder, uint32 drawIndex, uint32 stopOrder, uint32 stopDraw );
 
     private:

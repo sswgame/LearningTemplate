@@ -22,20 +22,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
-
-namespace sw
-{
-    /** @struct OpsHTTPEndpointTestAccess @brief `OpsHTTPEndpoint` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct OpsHTTPEndpointTestAccess
-    {
-        static uint16 getListenPort( const OpsHTTPEndpoint& self )
-        {
-            return self._server.getListenPort();
-        }
-        static int32 makeResponse( string_view requestHead, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now, const SecretText& bearerToken, string& outResponse ) { return OpsHTTPEndpoint::makeResponse( requestHead, metricRegistry, pHealthRegistry, now, bearerToken, outResponse ); }
-        static void  respond( const HTTPServerRequest& request, const NetAddress& bindAddress, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now, const SecretText& bearerToken, HTTPServerResponse& outResponse ) { OpsHTTPEndpoint::respond( request, bindAddress, metricRegistry, pHealthRegistry, now, bearerToken, outResponse ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestOpsHTTPEndpoint )
 
@@ -46,6 +34,21 @@ using namespace sw;
 
 namespace
 {
+    /** @struct OpsHTTPEndpointTestAccess @brief `OpsHTTPEndpoint` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct OpsHTTPEndpointTestAccess
+    {
+        static constexpr const utf8* kServerField = "_server";
+        static constexpr const utf8* kMakeResponse = "makeResponse";
+        static constexpr const utf8* kRespond = "respond";
+
+        static uint16 getListenPort( const OpsHTTPEndpoint& self )
+        {
+            return test::ReflectedFieldRead::readReference<HTTPServer>( self, kServerField ).getListenPort();
+        }
+        static int32 makeResponse( string_view requestHead, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now, const SecretText& bearerToken, string& outResponse ) { return test::ReflectedMethod<int32( string_view, const MetricRegistry&, const ServiceHealthRegistry*, MonotonicNanoseconds, const SecretText&, string& )>::callStatic<OpsHTTPEndpoint>( kMakeResponse, requestHead, metricRegistry, pHealthRegistry, now, bearerToken, outResponse ); }
+        static void  respond( const HTTPServerRequest& request, const NetAddress& bindAddress, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now, const SecretText& bearerToken, HTTPServerResponse& outResponse ) { test::ReflectedMethod<void( const HTTPServerRequest&, const NetAddress&, const MetricRegistry&, const ServiceHealthRegistry*, MonotonicNanoseconds, const SecretText&, HTTPServerResponse& )>::callStatic<OpsHTTPEndpoint>( kRespond, request, bindAddress, metricRegistry, pHealthRegistry, now, bearerToken, outResponse ); }
+    };
+
     /** @brief 받은 바이트와 닫힘을 모으는 클라이언트입니다. 실제 전송에서는 I/O 스레드가 쓴다. */
     class OpsHTTPTestClient final : public IStreamHandler
     {

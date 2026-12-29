@@ -13,17 +13,9 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include "Core/Container/EnumArray.h"
-
-namespace sw
-{
-    /** @struct PoseAfterimageComponentTestAccess @brief `PoseAfterimageComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PoseAfterimageComponentTestAccess
-    {
-        static float32 computeOpacity( const FloatCurve& opacityOverLife, float32 ageRatio, float32 baseAlpha ) { return PoseAfterimageComponent::computeOpacity( opacityOverLife, ageRatio, baseAlpha ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestPoseAfterimage )
 
@@ -31,6 +23,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct PoseAfterimageComponentTestAccess @brief `PoseAfterimageComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PoseAfterimageComponentTestAccess
+    {
+        static constexpr const utf8* kComputeOpacity = "computeOpacity";
+
+        static float32 computeOpacity( const FloatCurve& opacityOverLife, float32 ageRatio, float32 baseAlpha ) { return test::ReflectedMethod<float32( const FloatCurve&, float32, float32 )>::callStatic<PoseAfterimageComponent>( kComputeOpacity, opacityOverLife, ageRatio, baseAlpha ); }
+    };
+
     // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
     constexpr const utf8* kCapturingField    = "_bCapturing";
     constexpr const utf8* kCaptureCountField = "_captureCount";

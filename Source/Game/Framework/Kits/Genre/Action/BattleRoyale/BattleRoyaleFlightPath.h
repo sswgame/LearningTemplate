@@ -8,6 +8,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct BattleRoyaleFlightDef;
@@ -16,8 +18,10 @@ namespace sw
      * @struct BattleRoyaleFlightPath
      * @brief 비행기 한 번의 경로입니다. 맵은 [0, mapSize]² 이고, 경로는 한 변에서 들어와 다른 변으로 나갑니다.
      */
+    REFLECT( DevReflect )
     struct SW_KIT_API BattleRoyaleFlightPath
     {
+        REFLECT_BODY( DevReflect );
         float2  _start{};
         float2  _end{};
         float32 _speed{ 100.0f };
@@ -40,9 +44,9 @@ namespace sw
         float32 computeJumpCloseTime() const { return computeDuration().toSecondsFloat32() * _jumpEndRatio; }
 
     private:
-        friend struct BattleRoyaleFlightPathTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        float32  computeLength() const;
+        FUNCTION( TestCallable )
+        float32 computeLength() const;
+        FUNCTION( TestCallable )
         Duration computeDuration() const;
     };
 } // namespace sw

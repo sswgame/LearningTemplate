@@ -20,6 +20,8 @@
 
 #include "Engine/Data/Content/AssetGUID.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -81,8 +83,10 @@ namespace sw
     struct AutomationScratchFolder;
 
     /** @brief 시나리오 사본 폴더를 만들고 쓰기 문을 세웁니다. 상태는 엔진 범위 서비스(사본 횟수)뿐입니다. */
+    REFLECT( DevReflect )
     struct SW_DEV_TOOLS_API AutomationScratchWorkspace
     {
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 사본 폴더를 지우고 원본을 복사합니다. 글 파일의 원본 id 는 사본 id 로, 원본의 GUID(`.meta` · 참조 글)는 사본의 GUID 로 바꿉니다.
          * @details 사본은 새 에셋이다 — 원본의 GUID 를 그대로 들면 색인에서 겹치고, 사본끼리 GUID 로 가리킨 참조가 원본을 가리킨다. 사본의 GUID 는 원본 GUID 와 사본 폴더 id 에서 나온다
@@ -111,9 +115,8 @@ namespace sw
         [[nodiscard]] static FileWritePolicy::WriteFilterSubscription registerWriteFilter();
 
     private:
-        friend struct AutomationScratchWorkspaceTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 글 @p text 안의 GUID 글 표기(앞뒤가 글자 · 숫자가 아닌 소문자 16진 32 자) 가운데 @p mapGUID 에 있는 것을 바꿉니다. */
+        FUNCTION( TestCallable )
         static string rebaseIdentities( string_view text, const unordered_map<AssetGUID, AssetGUID>& mapGUID );
     };
 } // namespace sw

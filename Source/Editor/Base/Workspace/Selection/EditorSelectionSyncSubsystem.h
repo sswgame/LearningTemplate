@@ -18,6 +18,7 @@
 #include "Editor/Base/EditorSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -49,9 +50,11 @@ namespace sw::editor
      * @class EditorSelectionSyncSubsystem
      * @brief 문맥마다 한 칸인 선택 동기화 채널입니다(편집기 범위 서브시스템). 게임 스레드에서만 쓴다. 파일 머리말 참고.
      */
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorSelectionSyncSubsystem final : public EditorSubsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "EditorSelectionSyncSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override { _arrEntry = EnumArray<EditorSelectionContext, EditorSelectionSyncEntry>{}; }
 
@@ -61,9 +64,8 @@ namespace sw::editor
         const EditorSelectionSyncEntry& getEntry( EditorSelectionContext context ) const;
 
     private:
-        friend struct EditorSelectionSyncSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 문맥 @p context 의 칸을 @p assetPath · @p objectID 로 고칩니다. 같은 값이면 번호를 올리지 않는다 — 받는 쪽이 "바뀌었나" 를 번호로 본다. */
+        FUNCTION( TestCallable )
         void publish( EditorSelectionContext context, string_view assetPath, uint64 objectID );
 
     private:

@@ -75,8 +75,6 @@ namespace sw
         void reset();
 
     private:
-        friend struct GPUInstanceMotionHistoryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief `update` 가 넘긴 계산입니다(워커). */
         void runUpdate();
         /** @brief 칸이 들고 있던 열쇠 · 행렬을 이번에 떠나는 것으로 적습니다(다른 칸이 같은 열쇠를 받으면 이어받는다). */

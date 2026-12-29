@@ -49,8 +49,10 @@ namespace sw
     };
 
     /** @brief 노드 하나입니다. 회로 안에서 유일한 id, 종류 이름, 매개변수를 담습니다. */
+    REFLECT( DevReflect )
     struct SW_GAME_API GimmickNodeDef
     {
+        REFLECT_BODY( DevReflect );
         hashed_string           _id{};
         hashed_string           _type{};
         vector<GimmickParamDef> _listParam{};
@@ -64,9 +66,8 @@ namespace sw
         void applyParamsText( string_view text, vector<string_view>& outListBadPair );
 
     private:
-        friend struct GimmickNodeDefTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 매개변수를 추가하거나(새 이름) 바꿉니다. */
+        FUNCTION( TestCallable )
         void setParam( const hashed_string& name, string_view text );
     };
 

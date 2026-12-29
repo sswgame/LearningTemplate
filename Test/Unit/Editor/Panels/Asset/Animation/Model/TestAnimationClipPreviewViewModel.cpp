@@ -4,20 +4,23 @@
 #include "Editor/Panels/Asset/Animation/Model/AnimationClipPreviewViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct AnimationClipPreviewViewModelTestAccess @brief `AnimationClipPreviewViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AnimationClipPreviewViewModelTestAccess
-    {
-        static float32 wrapPlayTime( float32 stateTime, float32 length, LoopMode loopMode ) { return AnimationClipPreviewViewModel::wrapPlayTime( stateTime, length, loopMode ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAnimationClipPreviewViewModel )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct AnimationClipPreviewViewModelTestAccess @brief `AnimationClipPreviewViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AnimationClipPreviewViewModelTestAccess
+    {
+        static constexpr const utf8* kWrapPlayTime = "wrapPlayTime";
+
+        static float32 wrapPlayTime( float32 stateTime, float32 length, LoopMode loopMode ) { return test::ReflectedMethod<float32( float32, float32, LoopMode )>::callStatic<AnimationClipPreviewViewModel>( kWrapPlayTime, stateTime, length, loopMode ); }
+    };
+} // namespace
 
 /**
  * @brief [AnimationClipPreviewViewModelTest] 한 번 재생은 끝에 머물고 반복은 길이로 감는다

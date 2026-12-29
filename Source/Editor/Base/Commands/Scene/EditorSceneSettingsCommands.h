@@ -9,6 +9,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class Scene;
@@ -21,9 +23,11 @@ namespace sw::editor
      * @class EditorSceneSettingsCommands
      * @brief 씬 설정 편집의 한 길입니다. 패널(데이터 레이어 · 스트리밍 셀)은 고친 사본을 `apply` 에 넘긴다.
      */
+    REFLECT( DevReflect )
     class EditorSceneSettingsCommands
     {
     public:
+        REFLECT_BODY( DevReflect );
         /**
          * @brief @p scene 의 설정을 @p sceneSettings 로 바꾸고 되돌리기 한 단계와 씬 dirty 를 남깁니다.
          * @return 바꿨으면 true 입니다. 지금 설정과 같으면 아무것도 하지 않고 false, 플레이 중이면 거절(로그)하고 false,
@@ -37,9 +41,8 @@ namespace sw::editor
         [[nodiscard]] static bool restoreSceneSettingsXML( Scene& scene, string_view sceneSettingsXML );
 
     private:
-        friend struct EditorSceneSettingsCommandsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 설정을 단계에 담을 XML 로 씁니다(씬 파일의 `<SceneSettings>` 와 같은 직렬화기). */
-        [[nodiscard]] static string writeSceneSettingsXML( const SceneSettings& sceneSettings );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static string writeSceneSettingsXML( const SceneSettings& sceneSettings );
     };
 } // namespace sw::editor

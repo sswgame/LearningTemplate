@@ -124,8 +124,6 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        friend struct WesternHorseTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         WesternHorse( const WesternCatalog& catalog, const ItemCatalog& items, const WesternHorseDef& def, NeedCatalog coreNeeds, const RegenGauge& health, const RegenGauge& stamina, uint32 seed );
 
         void    applyBondLevel( int32 level );
@@ -137,15 +135,21 @@ namespace sw
         /** @brief 읽은 능력이 겹치지 않고 모두 지금 유대 단계까지 열린 것인지 반환합니다. 능력 목록은 `applyBondLevel` 만 채웁니다. */
         [[nodiscard]] bool hasUnlockedAbilities() const;
         /** @brief 솔질합니다. 손질 대기 시간이 지났으면 경험치가 붙고 true 를 반환합니다. */
+        FUNCTION( TestCallable )
         bool brush();
         /** @brief 먹이를 줍니다. 코어와 게이지를 회복하고 유대 경험치를 줍니다. 모르는 먹이면 false 를 반환합니다. */
+        FUNCTION( TestCallable )
         bool feed( const hashed_string& foodID );
         /** @brief 달랩니다. 겁을 지우고 유대 경험치를 조금 줍니다. 겁이 없으면 달랠 것이 없어 경험치 없이 false 를 반환합니다. */
+        FUNCTION( TestCallable )
         bool calm();
         /** @brief 지금 유대 단계를 반환합니다(카탈로그의 `level`). */
+        FUNCTION( TestCallable )
         int32 getBondLevel() const;
         /** @brief 체력 · 스태미나 코어(0..`kCoreMax`)입니다. 게이지 회복 배율을 정하고 게임 시간으로 줍니다. */
+        FUNCTION( TestCallable )
         float32 getHealthCore() const;
+        FUNCTION( TestCallable )
         float32 getStaminaCore() const;
 
     private:

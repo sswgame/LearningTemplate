@@ -5,17 +5,9 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw::editor
-{
-    /** @struct FakeAdminProviderTestAccess @brief `FakeAdminProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FakeAdminProviderTestAccess
-    {
-        static const FakeAdminAccount* findAccount( const FakeAdminProvider& self, AccountID accountID ) { return self.findAccount( accountID ); }
-    };
-} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestFakeAdminProvider )
 
@@ -26,6 +18,14 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct FakeAdminProviderTestAccess @brief `FakeAdminProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FakeAdminProviderTestAccess
+    {
+        static constexpr const utf8* kFindAccount = "findAccount";
+
+        static const FakeAdminAccount* findAccount( const FakeAdminProvider& self, AccountID accountID ) { return test::ReflectedMethod<const FakeAdminAccount*( AccountID )>::call( self, kFindAccount, accountID ); }
+    };
+
     constexpr UnixMilliseconds kNow{ 1000000 };
 
     /** @brief 답을 담아 둡니다. */

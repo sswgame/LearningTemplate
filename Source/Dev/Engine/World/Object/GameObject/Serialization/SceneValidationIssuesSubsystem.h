@@ -14,6 +14,7 @@
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -27,9 +28,11 @@ namespace sw
      *          씬을 비우면(`GameObjectManager::clear`) 표도 비고, 오브젝트 파괴는 `GameObject` 소멸자가 자기 출처를 지운다(`ObjectValidation::removeGameObjectIssues`).
      *          여러 스레드(로드 워커)에서 쓸 수 있습니다.
      */
+    REFLECT( DevReflect )
     class SW_DEV_ENGINE_API SceneValidationIssuesSubsystem final : public ISceneSubsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 검사 결과는 에디터 · 진단만 읽는다.
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
@@ -60,13 +63,12 @@ namespace sw
         uint32 getRevision() const { return _revision.load( std::memory_order_acquire ); }
 
     private:
-        friend struct SceneValidationIssuesSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         mutable mutex _mutex;
         /** @brief 출처마다의 결과입니다. 씬 언로드는 오브젝트마다 `removeSource` 를 부르므로 표 전체를 훑지 않게 출처로 찾는다. */
         unordered_map<uint64, vector<ValidationIssue>> _mapIssueBySource SW_GUARDED_BY( _mutex );
         uint32 _issueCount                                               SW_GUARDED_BY( _mutex ){ 0 };
         atomic<uint32>                                                   _revision{ 0 };
-        DevCounter                                                       _scannedIssueCount;
+        PROPERTY( NoSave )
+        DevCounter _scannedIssueCount;
     };
 } // namespace sw

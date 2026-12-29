@@ -87,11 +87,11 @@ namespace sw
      *          링이 비지 않아 `Full` 을 받은 단독 요청은 예약을 남겨, 예약 시간(`dedicatedReservation`) 동안 새 링 요청도 `Full` 로 돌려 링이 비게 한다
      *          (작은 업로드가 끊이지 않아 큰 한 장이 굶는 것을 막는다). 단독 요청이 다시 올 때마다 예약이 연장되고, 다시 오지 않으면(호출자가 포기) 예약이 끝나 링 요청을 다시 받는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API RHIStagingAllocator
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         RHIStagingAllocator();
 
@@ -146,8 +146,6 @@ namespace sw
         }
 
     private:
-        friend struct RHIStagingAllocatorTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 바이트 크기를 할당기의 칸 수로 올림합니다. */
         [[nodiscard]] uint32 toSlotCount( uint64 sizeBytes ) const SW_REQUIRES_LOCK( _mutex );
         /** @brief `_mutex` 를 쥔 채 부릅니다. */
@@ -180,7 +178,8 @@ namespace sw
          * @return `Allocated` 면 @p outSpan 이 유효합니다(링보다 크면 단독 구간). `Full` 과 `TooLarge` 면 @p outSpan 은 빈 구간입니다.
          *         단독 구간도 링 구간과 같이 `markSubmitted` 나 `free` 로 한 번 돌려줍니다(돌려주지 않으면 구간의 소멸자가 `free` 한다).
          */
-        [[nodiscard]] RHIStagingAllocateResult allocate( uint64 sizeBytes, uint64 completedSerial, RHIStagingSpan& outSpan );
+        [[nodiscard]] FUNCTION( TestCallable )
+        RHIStagingAllocateResult allocate( uint64 sizeBytes, uint64 completedSerial, RHIStagingSpan& outSpan );
 
     private:
         mutable mutex                      _mutex;

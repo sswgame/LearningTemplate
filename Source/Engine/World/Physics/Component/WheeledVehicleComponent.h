@@ -90,9 +90,8 @@ namespace sw
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     private:
-        friend struct WheeledVehicleComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 이 컴포넌트의 수치로 만든 바퀴 차 서술자입니다(테스트 · 도구가 본다). */
+        FUNCTION( TestCallable )
         PhysicsWheeledVehicleDesc makeVehicleDesc() const;
 
     private:

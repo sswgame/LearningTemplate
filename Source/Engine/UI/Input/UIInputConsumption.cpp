@@ -135,7 +135,7 @@ namespace sw
             {
                 const InputKey& slot = pBinding->_arrSlot[slotIndex];
                 // 소비된 슬롯은 뗀 프레임까지 "소비된 쪽" 으로 센다. 소비되지 않은 슬롯은 눌려 있을 때만 "보이는 쪽" 으로 센다.
-                if ( isSlotConsumed( slot, input ) )
+                if ( isSlotOrCursorConsumed( slot, input ) )
                     bSawConsumed = true;
                 else if ( UIInputConsumptionInternal::isSlotDown( input, slot ) )
                     bSawFree = true;
@@ -149,7 +149,7 @@ namespace sw
         return VectorUtil::containsBy<&ConsumedSlot::_slot>( _listConsumedSlot, slot );
     }
 
-    bool UIInputConsumption::isSlotConsumed( const InputKey& slot, const InputSubsystem& input ) const
+    bool UIInputConsumption::isSlotOrCursorConsumed( const InputKey& slot, const InputSubsystem& input ) const
     {
         if ( isSlotConsumed( slot ) )
             return true;

@@ -431,11 +431,11 @@ namespace sw
     };
 
     /** @brief 클라이언트 쪽 중계기입니다. 받은 행동을 번호 순서로 보관하고, 다시 들어올 때 놓친 행동을 받습니다. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API TurnRelayClient : public NetTableHandler<TurnRelayClient, NetTurnRelayMessage::Table, NetMessageDirection::ToClient>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         TurnRelayClient();
 

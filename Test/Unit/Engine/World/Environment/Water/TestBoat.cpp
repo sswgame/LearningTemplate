@@ -15,18 +15,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Environment/Water/WaterBodyComponentTestAccess.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
-
-namespace sw
-{
-    /** @struct BoatComponentTestAccess @brief `BoatComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct BoatComponentTestAccess
-    {
-        static float32 computeTrimEfficiency( float32 sailAngle, float32 trim ) { return BoatComponent::computeTrimEfficiency( sailAngle, trim ); }
-        static float32 computeRudderForce( float32 forceRate, float32 forwardWaterSpeed, float32 rudderAngle ) { return BoatComponent::computeRudderForce( forceRate, forwardWaterSpeed, rudderAngle ); }
-        static bool    tryComputeSailAngle( const float3& boatForward, const float3& apparentWind, float32& outAngle ) { return BoatComponent::tryComputeSailAngle( boatForward, apparentWind, outAngle ); }
-        static float32 computeSailForce( float32 sailArea, float32 apparentWindSpeed, float32 efficiency ) { return BoatComponent::computeSailForce( sailArea, apparentWindSpeed, efficiency ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestBoat )
 
@@ -36,6 +25,20 @@ using namespace sw;
 
 namespace
 {
+    /** @struct BoatComponentTestAccess @brief `BoatComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BoatComponentTestAccess
+    {
+        static constexpr const utf8* kComputeTrimEfficiency = "computeTrimEfficiency";
+        static constexpr const utf8* kComputeRudderForce = "computeRudderForce";
+        static constexpr const utf8* kTryComputeSailAngle = "tryComputeSailAngle";
+        static constexpr const utf8* kComputeSailForce = "computeSailForce";
+
+        static float32 computeTrimEfficiency( float32 sailAngle, float32 trim ) { return test::ReflectedMethod<float32( float32, float32 )>::callStatic<BoatComponent>( kComputeTrimEfficiency, sailAngle, trim ); }
+        static float32 computeRudderForce( float32 forceRate, float32 forwardWaterSpeed, float32 rudderAngle ) { return test::ReflectedMethod<float32( float32, float32, float32 )>::callStatic<BoatComponent>( kComputeRudderForce, forceRate, forwardWaterSpeed, rudderAngle ); }
+        static bool    tryComputeSailAngle( const float3& boatForward, const float3& apparentWind, float32& outAngle ) { return test::ReflectedMethod<bool( const float3&, const float3&, float32& )>::callStatic<BoatComponent>( kTryComputeSailAngle, boatForward, apparentWind, outAngle ); }
+        static float32 computeSailForce( float32 sailArea, float32 apparentWindSpeed, float32 efficiency ) { return test::ReflectedMethod<float32( float32, float32, float32 )>::callStatic<BoatComponent>( kComputeSailForce, sailArea, apparentWindSpeed, efficiency ); }
+    };
+
     struct BoatTestInternal
     {
         /** @brief 잔잔한 물 하나를 세웁니다(수면 y = 0). 강이면 +x 로 흐르는 넓은 띠입니다. */

@@ -23,16 +23,7 @@
 #include "Unit/Engine/Network/HTTP/HTTPServerRequestTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Economy/Server/AppleJWSTestSigner.h"
-
-namespace sw
-{
-    /** @struct StoreReceiptValidatorTestAccess @brief `StoreReceiptValidator` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct StoreReceiptValidatorTestAccess
-    {
-        static ReceiptResponseType classifyResponse( const HTTPClientResponse& response ) { return StoreReceiptValidator::classifyResponse( response ); }
-        static void                applyOrderInfo( const ReceiptQuery& query, const ReceiptOrderInfo& info, ReceiptValidationResult& inoutResult ) { StoreReceiptValidator::applyOrderInfo( query, info, inoutResult ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestStoreReceiptValidators )
 
@@ -40,6 +31,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct StoreReceiptValidatorTestAccess @brief `StoreReceiptValidator` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StoreReceiptValidatorTestAccess
+    {
+        static constexpr const utf8* kClassifyResponse = "classifyResponse";
+        static constexpr const utf8* kApplyOrderInfo = "applyOrderInfo";
+
+        static ReceiptResponseType classifyResponse( const HTTPClientResponse& response ) { return test::ReflectedMethod<ReceiptResponseType( const HTTPClientResponse& )>::callStatic<StoreReceiptValidator>( kClassifyResponse, response ); }
+        static void                applyOrderInfo( const ReceiptQuery& query, const ReceiptOrderInfo& info, ReceiptValidationResult& inoutResult ) { test::ReflectedMethod<void( const ReceiptQuery&, const ReceiptOrderInfo&, ReceiptValidationResult& )>::callStatic<StoreReceiptValidator>( kApplyOrderInfo, query, info, inoutResult ); }
+    };
+
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr Duration         kPoll     = Duration::fromSeconds( 3600 );
     constexpr Duration         kLookback = Duration::fromSeconds( 7200 );

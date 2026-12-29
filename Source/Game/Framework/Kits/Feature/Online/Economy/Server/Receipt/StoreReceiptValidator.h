@@ -148,9 +148,11 @@ namespace sw
      * @class StoreReceiptValidator
      * @brief 실제 스토어 제공자의 공통 틀입니다. 파일 머리말 참고.
      */
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API StoreReceiptValidator : public IReceiptValidator
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr int32 kMaxRefundPages = 200; ///< 한 조회가 따라가는 쪽 수의 상한. 토큰이 맴돌아도 끝난다 — 넘으면 구간을 옮기지 않고 경고한다
 
         ~StoreReceiptValidator() override;
@@ -213,11 +215,11 @@ namespace sw
         const ReceiptPollSpan& getRefundPollSpan() const { return _refundPollSpan; }
 
     private:
-        friend struct StoreReceiptValidatorTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 응답을 분류합니다. */
+        FUNCTION( TestCallable )
         static ReceiptResponseType classifyResponse( const HTTPClientResponse& response );
         /** @brief 답의 사실을 물은 것과 대조해 결과를 채웁니다. @p inoutResult 의 표 · 계정 · 물은 값은 이미 있습니다. */
+        FUNCTION( TestCallable )
         static void applyOrderInfo( const ReceiptQuery& query, const ReceiptOrderInfo& info, ReceiptValidationResult& inoutResult );
 
     private:

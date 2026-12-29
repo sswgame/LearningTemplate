@@ -14,29 +14,41 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestMetroidvaniaLoadout )
+using namespace sw;
+
+namespace
 {
     /** @struct MetroidvaniaCharmLoadoutTestAccess @brief `MetroidvaniaCharmLoadout` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct MetroidvaniaCharmLoadoutTestAccess
     {
-        static MetroidvaniaCharmResult unequip( MetroidvaniaCharmLoadout& self, const hashed_string& charmID ) { return self.unequip( charmID ); }
-        static int32                   computeUsedNotches( const MetroidvaniaCharmLoadout& self ) { return self.computeUsedNotches(); }
-        static bool                    isOvercharmed( const MetroidvaniaCharmLoadout& self ) { return self.isOvercharmed(); }
-        static bool                    isOwned( const MetroidvaniaCharmLoadout& self, const hashed_string& charmID ) { return self.isOwned( charmID ); }
-        static bool                    isEquipped( const MetroidvaniaCharmLoadout& self, const hashed_string& charmID ) { return self.isEquipped( charmID ); }
+        static constexpr const utf8* kUnequip = "unequip";
+        static constexpr const utf8* kComputeUsedNotches = "computeUsedNotches";
+        static constexpr const utf8* kIsOvercharmed = "isOvercharmed";
+        static constexpr const utf8* kIsOwned = "isOwned";
+        static constexpr const utf8* kIsEquipped = "isEquipped";
+
+        static MetroidvaniaCharmResult unequip( MetroidvaniaCharmLoadout& self, const hashed_string& charmID ) { return test::ReflectedMethod<MetroidvaniaCharmResult( const hashed_string& )>::call( self, kUnequip, charmID ); }
+        static int32                   computeUsedNotches( const MetroidvaniaCharmLoadout& self ) { return test::ReflectedMethod<int32()>::call( self, kComputeUsedNotches ); }
+        static bool                    isOvercharmed( const MetroidvaniaCharmLoadout& self ) { return test::ReflectedMethod<bool()>::call( self, kIsOvercharmed ); }
+        static bool                    isOwned( const MetroidvaniaCharmLoadout& self, const hashed_string& charmID ) { return test::ReflectedMethod<bool( const hashed_string& )>::call( self, kIsOwned, charmID ); }
+        static bool                    isEquipped( const MetroidvaniaCharmLoadout& self, const hashed_string& charmID ) { return test::ReflectedMethod<bool( const hashed_string& )>::call( self, kIsEquipped, charmID ); }
     };
 
     /** @struct MetroidvaniaAbilitySetTestAccess @brief `MetroidvaniaAbilitySet` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct MetroidvaniaAbilitySetTestAccess
     {
-        static bool hasAbility( const MetroidvaniaAbilitySet& self, const hashed_string& abilityID ) { return self.hasAbility( abilityID ); }
-        static void applyToSettings( const MetroidvaniaAbilitySet& self, PlatformerSettings& outSettings ) { self.applyToSettings( outSettings ); }
-        static bool canDash( const MetroidvaniaAbilitySet& self ) { return self.canDash(); }
-    };
-} // namespace sw
+        static constexpr const utf8* kHasAbility = "hasAbility";
+        static constexpr const utf8* kApplyToSettings = "applyToSettings";
+        static constexpr const utf8* kCanDash = "canDash";
 
-SW_TEST_FILE_BEGIN( TestMetroidvaniaLoadout )
+        static bool hasAbility( const MetroidvaniaAbilitySet& self, const hashed_string& abilityID ) { return test::ReflectedMethod<bool( const hashed_string& )>::call( self, kHasAbility, abilityID ); }
+        static void applyToSettings( const MetroidvaniaAbilitySet& self, PlatformerSettings& outSettings ) { test::ReflectedMethod<void( PlatformerSettings& )>::call( self, kApplyToSettings, outSettings ); }
+        static bool canDash( const MetroidvaniaAbilitySet& self ) { return test::ReflectedMethod<bool()>::call( self, kCanDash ); }
+    };
+} // namespace
 
 // MetroidvaniaCatalogTest — 카탈로그: 규칙을 기반 설정으로 옮기기, 패리 창 필수, 원소별 거절.
 // MetroidvaniaAbilitySetTest — 능력 잠금: 잠긴 기본 설정, 값 더하기, 입력 거르기, 플래그 복원. 결함: 음수 값을 더하는 중에 잘라 결과가 얻은 순서에 달렸고, 복원한 몸이 세이브 전과 달라졌다.
@@ -231,12 +243,12 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, AbilitiesUnlockTheLockedBase )
     SW_REQUIRE_TRUE( base._bWallJump && base._airDashCount > 0 );
 
     sw::PlatformerSettings settings;
-    sw::MetroidvaniaAbilitySetTestAccess::applyToSettings( abilities, settings );
+    MetroidvaniaAbilitySetTestAccess::applyToSettings( abilities, settings );
     SW_EXPECT_EQUAL( 0, settings._extraJumpCount );
     SW_EXPECT_EQUAL( 0, settings._airDashCount );
     SW_EXPECT_TRUE( settings._bWallJump == SW_FALSE );
     SW_EXPECT_NEAR( base._runSpeed, settings._runSpeed, kLoadoutTolerance );
-    SW_EXPECT_FALSE( sw::MetroidvaniaAbilitySetTestAccess::canDash( abilities ) );
+    SW_EXPECT_FALSE( MetroidvaniaAbilitySetTestAccess::canDash( abilities ) );
 
     sw::GameFlags flags;
     SW_EXPECT_TRUE( abilities.grantAbility( kDash, flags ) );
@@ -246,11 +258,11 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, AbilitiesUnlockTheLockedBase )
     SW_EXPECT_TRUE( abilities.grantAbility( kWall, flags ) );
     SW_EXPECT_TRUE( abilities.grantAbility( kJump, flags ) );
     SW_EXPECT_EQUAL( size_t( 3 ), abilities.getAbilities().size() );
-    SW_EXPECT_TRUE( sw::MetroidvaniaAbilitySetTestAccess::hasAbility( abilities, kWall ) );
-    SW_EXPECT_FALSE( sw::MetroidvaniaAbilitySetTestAccess::hasAbility( abilities, kCurse ) );
-    SW_EXPECT_TRUE( sw::MetroidvaniaAbilitySetTestAccess::canDash( abilities ) );
+    SW_EXPECT_TRUE( MetroidvaniaAbilitySetTestAccess::hasAbility( abilities, kWall ) );
+    SW_EXPECT_FALSE( MetroidvaniaAbilitySetTestAccess::hasAbility( abilities, kCurse ) );
+    SW_EXPECT_TRUE( MetroidvaniaAbilitySetTestAccess::canDash( abilities ) );
 
-    sw::MetroidvaniaAbilitySetTestAccess::applyToSettings( abilities, settings );
+    MetroidvaniaAbilitySetTestAccess::applyToSettings( abilities, settings );
     SW_EXPECT_EQUAL( 1, settings._extraJumpCount );
     SW_EXPECT_EQUAL( 1, settings._airDashCount );
     SW_EXPECT_TRUE( settings._bWallJump == SW_TRUE );
@@ -307,15 +319,15 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, SettingsDoNotDependOnGrantOrder )
     SW_REQUIRE_TRUE( restored.grantAbility( kDash, flagsB ) ); // 복원은 지금 능력을 비운다
     sw::GameFlags flagsC = flagsA;
     SW_EXPECT_EQUAL( 2, restored.restoreFromFlags( flagsC ) );
-    SW_EXPECT_FALSE( sw::MetroidvaniaAbilitySetTestAccess::hasAbility( restored, kDash ) );
+    SW_EXPECT_FALSE( MetroidvaniaAbilitySetTestAccess::hasAbility( restored, kDash ) );
     SW_EXPECT_EQUAL( kJump, restored.getAbilities()[0] ); // 카탈로그 순서
 
     sw::PlatformerSettings settingsA;
     sw::PlatformerSettings settingsB;
     sw::PlatformerSettings settingsC;
-    sw::MetroidvaniaAbilitySetTestAccess::applyToSettings( curseFirst, settingsA );
-    sw::MetroidvaniaAbilitySetTestAccess::applyToSettings( jumpFirst, settingsB );
-    sw::MetroidvaniaAbilitySetTestAccess::applyToSettings( restored, settingsC );
+    MetroidvaniaAbilitySetTestAccess::applyToSettings( curseFirst, settingsA );
+    MetroidvaniaAbilitySetTestAccess::applyToSettings( jumpFirst, settingsB );
+    MetroidvaniaAbilitySetTestAccess::applyToSettings( restored, settingsC );
     SW_EXPECT_EQUAL( 0, settingsA._extraJumpCount );
     SW_EXPECT_EQUAL( settingsA._extraJumpCount, settingsB._extraJumpCount );
     SW_EXPECT_EQUAL( settingsA._extraJumpCount, settingsC._extraJumpCount );
@@ -324,7 +336,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, SettingsDoNotDependOnGrantOrder )
     sw::GameFlags              flagsD;
     sw::MetroidvaniaAbilitySet onlyCurse{ catalog };
     SW_REQUIRE_TRUE( onlyCurse.grantAbility( kCurse, flagsD ) );
-    sw::MetroidvaniaAbilitySetTestAccess::applyToSettings( onlyCurse, settingsA );
+    MetroidvaniaAbilitySetTestAccess::applyToSettings( onlyCurse, settingsA );
     SW_EXPECT_EQUAL( 0, settingsA._extraJumpCount ); // 음수로 내려가지 않는다
 }
 
@@ -367,13 +379,13 @@ SW_TEST_CASE( MetroidvaniaCharmLoadoutTest, EquipReportsWhyItFails )
     SW_EXPECT_FALSE( loadout.grantCharm( kLight ) );
     SW_EXPECT_TRUE( loadout.equip( kLight ) == sw::MetroidvaniaCharmResult::Equipped );
     SW_EXPECT_TRUE( loadout.equip( kLight ) == sw::MetroidvaniaCharmResult::AlreadyEquipped );
-    SW_EXPECT_EQUAL( 1, sw::MetroidvaniaCharmLoadoutTestAccess::computeUsedNotches( loadout ) );
-    SW_EXPECT_TRUE( sw::MetroidvaniaCharmLoadoutTestAccess::isEquipped( loadout, kLight ) );
+    SW_EXPECT_EQUAL( 1, MetroidvaniaCharmLoadoutTestAccess::computeUsedNotches( loadout ) );
+    SW_EXPECT_TRUE( MetroidvaniaCharmLoadoutTestAccess::isEquipped( loadout, kLight ) );
 
-    SW_EXPECT_TRUE( sw::MetroidvaniaCharmLoadoutTestAccess::unequip( loadout, kMid ) == sw::MetroidvaniaCharmResult::NotEquipped );
-    SW_EXPECT_TRUE( sw::MetroidvaniaCharmLoadoutTestAccess::unequip( loadout, kLight ) == sw::MetroidvaniaCharmResult::Unequipped );
-    SW_EXPECT_EQUAL( 0, sw::MetroidvaniaCharmLoadoutTestAccess::computeUsedNotches( loadout ) );
-    SW_EXPECT_TRUE( sw::MetroidvaniaCharmLoadoutTestAccess::unequip( loadout, kLight ) == sw::MetroidvaniaCharmResult::NotEquipped );
+    SW_EXPECT_TRUE( MetroidvaniaCharmLoadoutTestAccess::unequip( loadout, kMid ) == sw::MetroidvaniaCharmResult::NotEquipped );
+    SW_EXPECT_TRUE( MetroidvaniaCharmLoadoutTestAccess::unequip( loadout, kLight ) == sw::MetroidvaniaCharmResult::Unequipped );
+    SW_EXPECT_EQUAL( 0, MetroidvaniaCharmLoadoutTestAccess::computeUsedNotches( loadout ) );
+    SW_EXPECT_TRUE( MetroidvaniaCharmLoadoutTestAccess::unequip( loadout, kLight ) == sw::MetroidvaniaCharmResult::NotEquipped );
 
     loadout.addNotches( 2 );
     loadout.addNotches( -5 );
@@ -400,18 +412,18 @@ SW_TEST_CASE( MetroidvaniaCharmLoadoutTest, OvercharmNeedsAFreeNotch )
 
     SW_EXPECT_TRUE( loadout.equip( kLight ) == sw::MetroidvaniaCharmResult::Equipped );
     SW_EXPECT_TRUE( loadout.equip( kMid ) == sw::MetroidvaniaCharmResult::Equipped ); // 정확히 3
-    SW_EXPECT_FALSE( sw::MetroidvaniaCharmLoadoutTestAccess::isOvercharmed( loadout ) );
+    SW_EXPECT_FALSE( MetroidvaniaCharmLoadoutTestAccess::isOvercharmed( loadout ) );
     SW_EXPECT_TRUE( loadout.equip( kHeavy ) == sw::MetroidvaniaCharmResult::NotEnoughNotches ); // 빈 슬롯이 없다
     SW_EXPECT_TRUE( loadout.equip( kFree ) == sw::MetroidvaniaCharmResult::Equipped );          // 비용 0 은 슬롯이 꽉 차도 든다
 
-    SW_EXPECT_TRUE( sw::MetroidvaniaCharmLoadoutTestAccess::unequip( loadout, kLight ) == sw::MetroidvaniaCharmResult::Unequipped );
+    SW_EXPECT_TRUE( MetroidvaniaCharmLoadoutTestAccess::unequip( loadout, kLight ) == sw::MetroidvaniaCharmResult::Unequipped );
     SW_EXPECT_TRUE( loadout.equip( kHeavy ) == sw::MetroidvaniaCharmResult::Overcharmed ); // 2 + 3 > 3
-    SW_EXPECT_TRUE( sw::MetroidvaniaCharmLoadoutTestAccess::isOvercharmed( loadout ) );
+    SW_EXPECT_TRUE( MetroidvaniaCharmLoadoutTestAccess::isOvercharmed( loadout ) );
     SW_EXPECT_NEAR( 2.5f, loadout.computeDamageTakenScale(), kLoadoutTolerance );
     SW_EXPECT_TRUE( loadout.equip( kLight ) == sw::MetroidvaniaCharmResult::NotEnoughNotches ); // 이미 넘겼다
 
-    SW_EXPECT_TRUE( sw::MetroidvaniaCharmLoadoutTestAccess::unequip( loadout, kHeavy ) == sw::MetroidvaniaCharmResult::Unequipped );
-    SW_EXPECT_FALSE( sw::MetroidvaniaCharmLoadoutTestAccess::isOvercharmed( loadout ) );
+    SW_EXPECT_TRUE( MetroidvaniaCharmLoadoutTestAccess::unequip( loadout, kHeavy ) == sw::MetroidvaniaCharmResult::Unequipped );
+    SW_EXPECT_FALSE( MetroidvaniaCharmLoadoutTestAccess::isOvercharmed( loadout ) );
     SW_EXPECT_NEAR( 1.0f, loadout.computeDamageTakenScale(), kLoadoutTolerance );
 
     catalog.getRules()._bAllowOvercharm = false;
@@ -480,7 +492,7 @@ SW_TEST_CASE( MetroidvaniaCharmLoadoutTest, StatsMergeFromEquippedCharms )
     SW_EXPECT_NEAR( 2.0f, stats.getValue( damage ), kLoadoutTolerance );
     SW_EXPECT_NEAR( 2.0f, stats.getValue( sw::hashed_string( "speed" ) ), kLoadoutTolerance );
 
-    SW_REQUIRE_TRUE( sw::MetroidvaniaCharmLoadoutTestAccess::unequip( loadout, kMid ) == sw::MetroidvaniaCharmResult::Unequipped );
+    SW_REQUIRE_TRUE( MetroidvaniaCharmLoadoutTestAccess::unequip( loadout, kMid ) == sw::MetroidvaniaCharmResult::Unequipped );
     sw::StatBlock fresh;
     loadout.mergeStats( fresh );
     SW_EXPECT_NEAR( 0.5f, fresh.getValue( damage ), kLoadoutTolerance );
@@ -517,7 +529,7 @@ SW_TEST_CASE( MetroidvaniaCharmLoadoutTest, StateRoundTripAndRejection )
         MetroidvaniaLoadoutTestUtil::writeLoadoutBytes( bytes, restored, listOwned, listEquipped, notchCount );
         sw::Archive reading( bytes.getData(), bytes.getSize() );
         SW_EXPECT_FALSE( restored.readState( reading ) );
-        SW_EXPECT_TRUE( sw::MetroidvaniaCharmLoadoutTestAccess::isOwned( restored, kHeavy ) );
+        SW_EXPECT_TRUE( MetroidvaniaCharmLoadoutTestAccess::isOwned( restored, kHeavy ) );
         SW_EXPECT_EQUAL( 3, restored.getNotchCount() );
     };
     expectRejected( { sw::hashed_string( "ghost" ) }, {}, 3 );
@@ -540,10 +552,10 @@ SW_TEST_CASE( MetroidvaniaCharmLoadoutTest, StateRoundTripAndRejection )
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( 7, restored.getNotchCount() );
-    SW_EXPECT_FALSE( sw::MetroidvaniaCharmLoadoutTestAccess::isOwned( restored, kHeavy ) );
+    SW_EXPECT_FALSE( MetroidvaniaCharmLoadoutTestAccess::isOwned( restored, kHeavy ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), restored.getEquipped().size() );
     SW_EXPECT_EQUAL( kMid, restored.getEquipped()[0] );
-    SW_EXPECT_EQUAL( 3, sw::MetroidvaniaCharmLoadoutTestAccess::computeUsedNotches( restored ) );
+    SW_EXPECT_EQUAL( 3, MetroidvaniaCharmLoadoutTestAccess::computeUsedNotches( restored ) );
 }
 
 /**

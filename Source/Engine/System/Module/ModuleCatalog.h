@@ -128,9 +128,11 @@ namespace sw
      * @class ModuleCatalog
      * @brief 모듈 표 하나입니다. 읽고(`parseTable`) 호스트의 몫을 고릅니다(`select`).
      */
+    REFLECT( DevReflect )
     class SW_API ModuleCatalog
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 빌드가 실행 파일에 넣은 모듈 표 글입니다(`resolve-modules`). 정적 모듈 구성은 비어 있습니다. */
         static string getBuildTableText();
 
@@ -159,12 +161,11 @@ namespace sw
         static uint8 getBuildTargetMask();
 
     private:
-        friend struct ModuleCatalogTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 모듈을 더합니다. 같은 이름이 이미 있으면 오류입니다. */
         [[nodiscard]] expected<void> addManifest( ModuleManifest manifest );
 
     private:
+        PROPERTY( NoSave )
         vector<ModuleManifest> _listManifest;
         vector<string>         _listPreviewCommand;
     };

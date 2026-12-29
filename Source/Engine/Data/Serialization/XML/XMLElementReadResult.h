@@ -11,6 +11,8 @@
 
 #include "Engine/Data/Serialization/XML/XMLElementRow.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class ValidationContext;
@@ -22,9 +24,11 @@ namespace sw
      * @brief 표 읽기의 결과입니다. 엔진 읽기는 `isClean`, 항목이 있어야 하는 카탈로그 루트 읽기는 `isLoaded` 로 판정하고, 문맥의 오류로 판정하는 읽기는 `relayTo` 로 넘깁니다.
      * @details 표로 적을 수 없는 손 읽기(원소 이름이 노드 종류인 재귀 트리)만 `makeCounted` 로 두 수를 함께 싣는다.
      */
+    REFLECT( DevReflect )
     class [[nodiscard]] SW_API XMLElementReadResult
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 표를 읽기 전에 멈춘 읽기(루트 속성 · 필수 데이터가 틀림)의 결과입니다. 까닭은 부른 쪽이 문맥에 적는다. */
         [[nodiscard]] static constexpr XMLElementReadResult makeFailed() { return XMLElementReadResult{ 0, 1, 0 }; }
         /** @brief 표로 적을 수 없는 손 읽기의 결과입니다. 읽은 수만으로는 성공을 만들 수 없게 틀린 원소 수를 함께 받는다. */
@@ -67,8 +71,6 @@ namespace sw
         void relayTo( ValidationContext& context ) const;
 
     private:
-        friend struct XMLElementReadResultTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         constexpr XMLElementReadResult( uint32 loadedCount, uint32 failedCount, int32 errorCountBefore )
             : _loadedCount{ loadedCount }
             , _failedCount{ failedCount }
@@ -98,7 +100,8 @@ namespace sw
         static void reportMissing( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const utf8* pName );
 
     private:
-        uint32 _loadedCount;      ///< 읽기에 성공한 원소 중 세는 줄(`uncounted` 가 아닌 줄)의 수
+        uint32 _loadedCount; ///< 읽기에 성공한 원소 중 세는 줄(`uncounted` 가 아닌 줄)의 수
+        PROPERTY( NoSave )
         uint32 _failedCount;      ///< 읽지 못한 원소, 모르는 이름의 원소, 되풀이한 `once` 원소, 빠진 `required` 원소의 수
         int32  _errorCountBefore; ///< 읽기를 시작할 때 문맥에 있던 오류 수. 문맥 없이 만든 결과(`makeFailed` · `makeCounted`)는 0 이라 문맥에 오류가 하나도 없을 때만 `relayTo` 가 적는다
     };

@@ -3,19 +3,22 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceRecord.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ShaderSourceRecordTestAccess @brief `ShaderSourceRecord` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ShaderSourceRecordTestAccess
-    {
-        static size_t getEntryCount( const ShaderSourceRecord& self ) { return self._mapEntry.size(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestShaderSourceRecord )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ShaderSourceRecordTestAccess @brief `ShaderSourceRecord` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShaderSourceRecordTestAccess
+    {
+        static constexpr const utf8* kMapEntryField = "_mapEntry";
+
+        static size_t getEntryCount( const ShaderSourceRecord& self ) { return test::ReflectedFieldRead::readReference<unordered_map<uint64, ShaderSourceRecord::Entry>>( self, kMapEntryField ).size(); }
+    };
+} // namespace
 
 /**
  * @brief [ShaderSourceRecordTest] 쓰고 읽은 기록이 동작마다 같은 입력 목록 · 해시를 주고, 같은 입력 목록은 한 번만 든다

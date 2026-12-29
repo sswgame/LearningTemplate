@@ -5,7 +5,11 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestDebugOverlaySubsystem )
+
+using namespace sw;
+
+namespace
 {
     /** @struct DebugOverlaySubsystemTestAccess @brief `DebugOverlaySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct DebugOverlaySubsystemTestAccess
@@ -21,11 +25,7 @@ namespace sw
             self._mapString.erase( key );
         }
     };
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestDebugOverlaySubsystem )
-
-using namespace sw;
+} // namespace
 
 /**
  * @brief [DebugOverlayStateTest] 그릴 줄은 키 사전순이고 float 은 소수 둘째 자리, 빈 문자열은 빠진다

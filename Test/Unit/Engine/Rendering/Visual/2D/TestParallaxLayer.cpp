@@ -11,18 +11,23 @@
 #include "Engine/Rendering/Visual/2D/ParallaxLayerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestParallaxLayer )
+using namespace sw;
+
+namespace
 {
     /** @struct ParallaxLayerComponentTestAccess @brief `ParallaxLayerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ParallaxLayerComponentTestAccess
     {
-        static float2 computeLayerPosition( const float2& origin, const float2& camera, const float2& reference, const float2& scroll, const float2& repeatSize ) { return ParallaxLayerComponent::computeLayerPosition( origin, camera, reference, scroll, repeatSize ); }
-        static void   applyCamera( ParallaxLayerComponent& self, const float2& camera ) { self.applyCamera( camera ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kComputeLayerPosition = "computeLayerPosition";
+        static constexpr const utf8* kApplyCamera = "applyCamera";
 
-SW_TEST_FILE_BEGIN( TestParallaxLayer )
+        static float2 computeLayerPosition( const float2& origin, const float2& camera, const float2& reference, const float2& scroll, const float2& repeatSize ) { return test::ReflectedMethod<float2( const float2&, const float2&, const float2&, const float2&, const float2& )>::callStatic<ParallaxLayerComponent>( kComputeLayerPosition, origin, camera, reference, scroll, repeatSize ); }
+        static void   applyCamera( ParallaxLayerComponent& self, const float2& camera ) { test::ReflectedMethod<void( const float2& )>::call( self, kApplyCamera, camera ); }
+    };
+} // namespace
 
 // ParallaxLayerTest — 2D 시차 레이어: 카메라에 대한 배율 · 되풀이 길이로 감기 · 저작 자리 복원. 디바이스 없음(nogpu).
 
@@ -37,19 +42,19 @@ SW_TEST_CASE( ParallaxLayerTest, ScrollFactorScalesTheCameraMotion )
     const sw::float2 camera{ 14.0f, 6.0f };
     const sw::float2 noRepeat{ 0.0f, 0.0f };
 
-    const sw::float2 world = sw::ParallaxLayerComponentTestAccess::computeLayerPosition( origin, camera, reference, sw::float2{ 1.0f, 1.0f }, noRepeat );
+    const sw::float2 world = ParallaxLayerComponentTestAccess::computeLayerPosition( origin, camera, reference, sw::float2{ 1.0f, 1.0f }, noRepeat );
     SW_EXPECT_NEAR( 1.0f, world._x, 1e-5f );
     SW_EXPECT_NEAR( -2.0f, world._y, 1e-5f );
 
-    const sw::float2 sky = sw::ParallaxLayerComponentTestAccess::computeLayerPosition( origin, camera, reference, sw::float2{ 0.0f, 0.0f }, noRepeat );
+    const sw::float2 sky = ParallaxLayerComponentTestAccess::computeLayerPosition( origin, camera, reference, sw::float2{ 0.0f, 0.0f }, noRepeat );
     SW_EXPECT_NEAR( 1.0f + 10.0f, sky._x, 1e-5f ); // 카메라가 간 만큼 그대로 — 화면에서 멈춰 있다
     SW_EXPECT_NEAR( -2.0f + 6.0f, sky._y, 1e-5f );
 
-    const sw::float2 half = sw::ParallaxLayerComponentTestAccess::computeLayerPosition( origin, camera, reference, sw::float2{ 0.5f, 0.25f }, noRepeat );
+    const sw::float2 half = ParallaxLayerComponentTestAccess::computeLayerPosition( origin, camera, reference, sw::float2{ 0.5f, 0.25f }, noRepeat );
     SW_EXPECT_NEAR( 1.0f + 5.0f, half._x, 1e-5f );
     SW_EXPECT_NEAR( -2.0f + 4.5f, half._y, 1e-5f );
     // 카메라가 기준점에 있으면 저작한 자리다.
-    const sw::float2 atReference = sw::ParallaxLayerComponentTestAccess::computeLayerPosition( origin, reference, reference, sw::float2{ 0.3f, 0.7f }, noRepeat );
+    const sw::float2 atReference = ParallaxLayerComponentTestAccess::computeLayerPosition( origin, reference, reference, sw::float2{ 0.3f, 0.7f }, noRepeat );
     SW_EXPECT_NEAR( origin._x, atReference._x, 1e-5f );
     SW_EXPECT_NEAR( origin._y, atReference._y, 1e-5f );
 }
@@ -69,8 +74,8 @@ SW_TEST_CASE( ParallaxLayerTest, RepeatSizeWrapsTheLayerAroundTheCamera )
     {
         const float32    cameraX = ( -1000.0f ) + static_cast<float32>( cameraXIndex ) * 37.25f;
         const sw::float2 camera{ cameraX, 50.0f };
-        const sw::float2 wrapped   = sw::ParallaxLayerComponentTestAccess::computeLayerPosition( origin, camera, reference, scroll, repeat );
-        const sw::float2 unwrapped = sw::ParallaxLayerComponentTestAccess::computeLayerPosition( origin, camera, reference, scroll, sw::float2{ 0.0f, 0.0f } );
+        const sw::float2 wrapped   = ParallaxLayerComponentTestAccess::computeLayerPosition( origin, camera, reference, scroll, repeat );
+        const sw::float2 unwrapped = ParallaxLayerComponentTestAccess::computeLayerPosition( origin, camera, reference, scroll, sw::float2{ 0.0f, 0.0f } );
         const float32    relative  = wrapped._x - cameraX - ( origin._x - reference._x );
         SW_EXPECT_TRUE( -4.0f - 1e-3f <= relative && relative <= 4.0f + 1e-3f );
         const float32 cells = ( unwrapped._x - wrapped._x ) / repeat._x;
@@ -78,7 +83,7 @@ SW_TEST_CASE( ParallaxLayerTest, RepeatSizeWrapsTheLayerAroundTheCamera )
         SW_EXPECT_NEAR( unwrapped._y, wrapped._y, 1e-4f ); // 감지 않는 축은 그대로
     }
     // 한 칸 안에서는 감지 않은 것과 같다.
-    const sw::float2 nearStart = sw::ParallaxLayerComponentTestAccess::computeLayerPosition( origin, sw::float2{ 6.0f, 0.0f }, reference, scroll, repeat );
+    const sw::float2 nearStart = ParallaxLayerComponentTestAccess::computeLayerPosition( origin, sw::float2{ 6.0f, 0.0f }, reference, scroll, repeat );
     SW_EXPECT_NEAR( 3.0f, nearStart._x, 1e-5f );
 }
 
@@ -140,14 +145,14 @@ SW_TEST_CASE( ParallaxLayerTest, TickSkipsAfterTheSceneComponentIsRemoved )
     SW_REQUIRE_NOT_NULL( pLayer );
 
     pLayer->onBeginPlay();
-    sw::ParallaxLayerComponentTestAccess::applyCamera( *pLayer, sw::float2{ 1.0f, 2.0f } ); // 칸 참조가 루트에 이어진 뒤에 지운다
+    ParallaxLayerComponentTestAccess::applyCamera( *pLayer, sw::float2{ 1.0f, 2.0f } ); // 칸 참조가 루트에 이어진 뒤에 지운다
     SW_REQUIRE_TRUE( pLayerObject->removeComponent( pRoot ) );
     SW_REQUIRE_TRUE( pLayerObject->getPrimarySceneComponent() == nullptr );
     {
         sw::TickContext context{ pLayer->getOwner(), sw::GameSeconds{ 0.016f } };
         pLayer->onTick( context );
     }
-    sw::ParallaxLayerComponentTestAccess::applyCamera( *pLayer, sw::float2{ 3.0f, 4.0f } );
+    ParallaxLayerComponentTestAccess::applyCamera( *pLayer, sw::float2{ 3.0f, 4.0f } );
     pLayer->onEndPlay();
 }
 

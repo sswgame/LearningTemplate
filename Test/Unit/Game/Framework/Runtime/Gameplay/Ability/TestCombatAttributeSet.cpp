@@ -28,13 +28,6 @@
 
 namespace sw
 {
-    /** @struct CombatAttributeSetTestAccess @brief `CombatAttributeSet` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CombatAttributeSetTestAccess
-    {
-        static TagID getDeathEventTag() { return CombatAttributeSet::getDeathEventTag(); }
-        static TagID getHitEventTag() { return CombatAttributeSet::getHitEventTag(); }
-    };
-
     /** @brief 걸어 둔 일을 다음 틱 본문에서 한 번 돌립니다. 틱 워커에서 닿는 길을 틱 표지가 선 채로 부르려고 쓴다. */
     REFLECT( HideInMenu )
     struct TickTestComponent : public Component
@@ -63,6 +56,13 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CombatAttributeSetTestAccess @brief `CombatAttributeSet` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CombatAttributeSetTestAccess
+    {
+        static TagID getDeathEventTag() { return TagRegistry::requireNative( "Event.Death" ); }
+        static TagID getHitEventTag() { return TagRegistry::requireNative( "Event.Hit" ); }
+    };
+
     /** @brief 발동한 채 머무는 어빌리티입니다. 끝난 까닭을 셉니다. */
     class CombatTestAbility final : public Ability
     {

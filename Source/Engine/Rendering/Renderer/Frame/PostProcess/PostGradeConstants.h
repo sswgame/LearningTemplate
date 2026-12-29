@@ -7,6 +7,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct PostProcessSettings;
@@ -18,8 +20,10 @@ namespace sw
      *          LUT 굽기 패스 하나가 왕복 하나라, 톤맵하는 셰이더가 같은 식을 픽셀마다 바로 푼다(값이 중립이면 `_params.z` 가 0 이라 셰이더가 건너뛴다).
      *          작업 색 공간은 선형 Rec.709 다(언리얼은 ACES AP1) — 같은 값이 언리얼과 조금 다른 색을 낸다.
      */
+    REFLECT( DevReflect )
     struct SW_API PostGradeConstants
     {
+        REFLECT_BODY( DevReflect );
         /// @brief 범위 하나의 보정 칸 수입니다 — 채도 · 대비 · 감마 · 게인 · 오프셋.
         static constexpr uint32 kRangeFieldCount = 5;
         /// @brief 범위 수입니다 — 그림자 · 중간 · 밝은 부분(전역은 셋에 미리 합친다).
@@ -43,13 +47,12 @@ namespace sw
         static bool isLUTStrip( uint32 width, uint32 height ) { return height >= 2 && width == height * height; }
 
     private:
-        friend struct PostGradeConstantsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 색 온도 @p temperature(K) · 틴트 @p tint 의 장면 빛을 6500 K 흰색으로 돌리는 화이트 밸런스 행렬(선형 Rec.709, 행 셋)입니다.
          * @details 플랑크 궤적 근사(Kim 외 3차식)로 흰 점의 xy 를 구하고, 틴트는 1960 UCS 의 v 를 옮긴다. 두 흰 점 사이를 Bradford 적응으로 옮긴다(언리얼 WhiteBalance 와 같은 길).
          *          6500 K · 틴트 0 은 기준 흰 점과 같은 식이라 단위 행렬이다.
          */
+        FUNCTION( TestCallable )
         static void computeWhiteBalance( float32 temperature, float32 tint, float4 ( &outArrRow )[3] );
     };
 } // namespace sw

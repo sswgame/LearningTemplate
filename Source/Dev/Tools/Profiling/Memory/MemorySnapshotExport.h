@@ -28,8 +28,10 @@ namespace sw
      * @struct CSVTable
      * @brief CSV 표 하나입니다 — 머리말 한 줄과 줄들(칸 수는 머리말과 같다). 글은 RFC 4180 · UTF-8 BOM · CRLF 로 짓는다.
      */
+    REFLECT( DevReflect )
     struct SW_DEV_TOOLS_API CSVTable
     {
+        REFLECT_BODY( DevReflect );
         /** @brief UTF-8 BOM 입니다 — 엑셀이 글자 코드를 UTF-8 로 읽는다(없으면 시스템 코드 페이지로 읽어 한글이 깨진다). */
         static constexpr string_view kByteOrderMark = "\xEF\xBB\xBF";
 
@@ -40,9 +42,8 @@ namespace sw
         [[nodiscard]] bool writeFile( const AbsolutePath& path ) const;
 
     private:
-        friend struct CSVTableTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 이 표의 CSV 글(BOM · 머리말 · 줄)입니다. */
+        FUNCTION( TestCallable )
         string writeText() const;
     };
 

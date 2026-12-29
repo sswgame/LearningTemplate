@@ -11,16 +11,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServerTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestFixture.h"
-
-namespace sw
-{
-    /** @struct ReplicationClientTestAccess @brief `ReplicationClient` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ReplicationClientTestAccess
-    {
-        static bool    sendInput( ReplicationClient& self, uint32 tick, span<const uint8> inputs ) { return self.sendInput( tick, inputs ); }
-        static float64 getRenderTick( const ReplicationClient& self ) { return self.getRenderTick(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestReplicationIntent )
 
@@ -30,6 +21,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ReplicationClientTestAccess @brief `ReplicationClient` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ReplicationClientTestAccess
+    {
+        static constexpr const utf8* kSendInput = "sendInput";
+        static constexpr const utf8* kGetRenderTick = "getRenderTick";
+
+        static bool    sendInput( ReplicationClient& self, uint32 tick, span<const uint8> inputs ) { return test::ReflectedMethod<bool( uint32, span<const uint8> )>::call( self, kSendInput, tick, inputs ); }
+        static float64 getRenderTick( const ReplicationClient& self ) { return test::ReflectedMethod<float64()>::call( self, kGetRenderTick ); }
+    };
+
     /** @brief 서버 하나와 클라이언트 하나를 루프백으로 잇습니다. */
     struct ReplicationIntentTestFixture : test::ReplicationTestFixture
     {

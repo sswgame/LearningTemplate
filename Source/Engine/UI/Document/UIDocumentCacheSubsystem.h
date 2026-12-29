@@ -34,11 +34,11 @@ namespace sw
      *          찾는 순서, 실패, 다시 읽기 규칙은 `UITextAssetCache` 를 따른다. 게임 스레드에서만 쓴다.
      *          캐시는 상속하지 않고 값 멤버로 가진다(`SharedAssetCacheSubsystem` 과 같은 모양 — 레지스트리에는 멤버를 올린다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API UIDocumentCacheSubsystem final : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         UIDocumentCacheSubsystem();
         ~UIDocumentCacheSubsystem() override;
 
@@ -74,8 +74,6 @@ namespace sw
         UIAssetReloadedEvent& onStyleSheetReloaded() { return _styleSheets.onReloaded(); }
 
     private:
-        friend struct UIDocumentCacheSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         PROPERTY( NoSave )
         UITextAssetCache _documents;              ///< 문서 캐시(레지스트리에 오르는 에셋 캐시. 테스트가 개발 구성 칸으로 파싱 횟수를 읽는다)
         UITextAssetCache _styleSheets;            ///< 스타일 시트 캐시(레지스트리에 오르는 에셋 캐시)

@@ -17,23 +17,29 @@
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouterTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestServerDirectory )
+using namespace sw;
+
+namespace
 {
     /** @struct ServerRegistrationTestAccess @brief `ServerRegistration` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ServerRegistrationTestAccess
     {
-        static bool tryMakeValue( const ServerStatus& status, CacheValue& outValue ) { return ServerRegistration::tryMakeValue( status, outValue ); }
+        static constexpr const utf8* kTryMakeValue = "tryMakeValue";
+
+        static bool tryMakeValue( const ServerStatus& status, CacheValue& outValue ) { return test::ReflectedMethod<bool( const ServerStatus&, CacheValue& )>::callStatic<ServerRegistration>( kTryMakeValue, status, outValue ); }
     };
 
     /** @struct ServerSelectionQueryTestAccess @brief `ServerSelectionQuery` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ServerSelectionQueryTestAccess
     {
-        static bool isCandidate( const ServerStatus& status, const ServerSelectionQuery& query, UnixMilliseconds now ) { return ServerSelectionQuery::isCandidate( status, query, now ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kIsCandidate = "isCandidate";
 
-SW_TEST_FILE_BEGIN( TestServerDirectory )
+        static bool isCandidate( const ServerStatus& status, const ServerSelectionQuery& query, UnixMilliseconds now ) { return test::ReflectedMethod<bool( const ServerStatus&, const ServerSelectionQuery&, UnixMilliseconds )>::callStatic<ServerSelectionQuery>( kIsCandidate, status, query, now ); }
+    };
+} // namespace
 
 // ServerDirectoryTest — 서버 디렉터리의 기반: 기록의 키 · 이름 규칙 · 와이어 형식(판 · 포트 수 · 상태 거절), 포트 샤딩, 접속 분배(후보 조건 · 지역 우선 ·
 // 찬 비율 · 서버 id 동률), 등록의 하트비트 · 즉시 쓰기, 읽는 쪽의 스냅숏 · 고른 인원 더하기 · 죽은 멤버 정리. 캐시는 메모리 구현이다(nogpu).
@@ -130,7 +136,7 @@ SW_TEST_CASE( ServerDirectoryTest, RecordRoundTripsAndRejectsBadProperties )
     sw::ServerStatus status = makeStatus( 0xBEEF, "kr", 12, 100 );
     status._state           = sw::ServerState::Maintenance;
     sw::CacheValue value;
-    SW_REQUIRE_TRUE( sw::ServerRegistrationTestAccess::tryMakeValue( status, value ) );
+    SW_REQUIRE_TRUE( ServerRegistrationTestAccess::tryMakeValue( status, value ) );
     const sw::vector<uint8> listBytes = sw::CacheStoreTestAccess::getBytes( value );
     SW_REQUIRE_TRUE( listBytes.empty() == false );
 
@@ -151,27 +157,27 @@ SW_TEST_CASE( ServerDirectoryTest, RecordRoundTripsAndRejectsBadProperties )
     sw::CacheValue   rejected;
     sw::ServerStatus noPort       = status;
     noPort._descriptor._portCount = 0;
-    SW_EXPECT_FALSE( sw::ServerRegistrationTestAccess::tryMakeValue( noPort, rejected ) );
+    SW_EXPECT_FALSE( ServerRegistrationTestAccess::tryMakeValue( noPort, rejected ) );
     sw::ServerStatus tooManyPorts       = status;
     tooManyPorts._descriptor._portCount = static_cast<uint8>( sw::ServerDescriptor::kMaxPortCount + 1 );
-    SW_EXPECT_FALSE( sw::ServerRegistrationTestAccess::tryMakeValue( tooManyPorts, rejected ) );
+    SW_EXPECT_FALSE( ServerRegistrationTestAccess::tryMakeValue( tooManyPorts, rejected ) );
     sw::ServerStatus maxPorts       = status;
     maxPorts._descriptor._portCount = static_cast<uint8>( sw::ServerDescriptor::kMaxPortCount );
-    SW_REQUIRE_TRUE( sw::ServerRegistrationTestAccess::tryMakeValue( maxPorts, value ) );
+    SW_REQUIRE_TRUE( ServerRegistrationTestAccess::tryMakeValue( maxPorts, value ) );
     SW_EXPECT_TRUE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( sw::CacheStoreTestAccess::getBytes( value ) ), read ) );
     // 칸마다는 범위 안이어도 끝 포트가 65535 를 넘으면 읽지 않는다 — 읽으면 `pickShardPort` 가 낮은 포트로 감긴다
     sw::ServerStatus pastPortRange = maxPorts;
     pastPortRange._descriptor._port = static_cast<uint16>( sw::constant::network::kMaxPort - sw::ServerDescriptor::kMaxPortCount + 2 );
-    SW_REQUIRE_TRUE( sw::ServerRegistrationTestAccess::tryMakeValue( pastPortRange, value ) );
+    SW_REQUIRE_TRUE( ServerRegistrationTestAccess::tryMakeValue( pastPortRange, value ) );
     SW_EXPECT_FALSE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( sw::CacheStoreTestAccess::getBytes( value ) ), read ) );
     pastPortRange._descriptor._port = static_cast<uint16>( sw::constant::network::kMaxPort - sw::ServerDescriptor::kMaxPortCount + 1 ); // 끝이 65535 이면 읽는다
-    SW_REQUIRE_TRUE( sw::ServerRegistrationTestAccess::tryMakeValue( pastPortRange, value ) );
+    SW_REQUIRE_TRUE( ServerRegistrationTestAccess::tryMakeValue( pastPortRange, value ) );
     SW_EXPECT_TRUE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( sw::CacheStoreTestAccess::getBytes( value ) ), read ) );
     SW_EXPECT_FALSE( sw::ServerDescriptor::isValidPortRange( 0, 0 ) );
 
     sw::ServerStatus unknownState = status;
     unknownState._state           = sw::ServerState::Count;
-    if ( sw::ServerRegistrationTestAccess::tryMakeValue( unknownState, value ) ) // 열거 끝 값은 짓더라도 읽지 않는다
+    if ( ServerRegistrationTestAccess::tryMakeValue( unknownState, value ) ) // 열거 끝 값은 짓더라도 읽지 않는다
         SW_EXPECT_FALSE( sw::ServerRegistration::decode( sw::CacheStoreTestAccess::makeReply( sw::CacheStoreTestAccess::getBytes( value ) ), read ) );
 
     sw::vector<uint8> listTruncated = listBytes;
@@ -210,40 +216,40 @@ SW_TEST_CASE( ServerDirectoryTest, PortShardIsStablePerAccountAndInRange )
 SW_TEST_CASE( ServerDirectoryTest, CandidateRequiresOpenTypeBuildFreshAndSeats )
 {
     const sw::ServerSelectionQuery query = makeQuery( "kr" );
-    SW_EXPECT_TRUE( sw::ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNow ) );
+    SW_EXPECT_TRUE( ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNow ) );
 
     sw::ServerStatus draining = makeStatus( 1, "kr", 0, 10 );
     draining._state           = sw::ServerState::Draining;
-    SW_EXPECT_FALSE( sw::ServerSelectionQueryTestAccess::isCandidate( draining, query, kNow ) );
+    SW_EXPECT_FALSE( ServerSelectionQueryTestAccess::isCandidate( draining, query, kNow ) );
     sw::ServerStatus starting = makeStatus( 1, "kr", 0, 10 );
     starting._state           = sw::ServerState::Starting;
-    SW_EXPECT_FALSE( sw::ServerSelectionQueryTestAccess::isCandidate( starting, query, kNow ) );
+    SW_EXPECT_FALSE( ServerSelectionQueryTestAccess::isCandidate( starting, query, kNow ) );
 
     sw::ServerStatus maintenance = makeStatus( 1, "kr", 0, 10 );
     maintenance._state           = sw::ServerState::Maintenance;
-    SW_EXPECT_FALSE( sw::ServerSelectionQueryTestAccess::isCandidate( maintenance, query, kNow ) );
+    SW_EXPECT_FALSE( ServerSelectionQueryTestAccess::isCandidate( maintenance, query, kNow ) );
     sw::ServerSelectionQuery allowedQuery = query;
     allowedQuery._bIncludeMaintenance     = SW_TRUE;
-    SW_EXPECT_TRUE( sw::ServerSelectionQueryTestAccess::isCandidate( maintenance, allowedQuery, kNow ) );
+    SW_EXPECT_TRUE( ServerSelectionQueryTestAccess::isCandidate( maintenance, allowedQuery, kNow ) );
 
     sw::ServerStatus chat  = makeStatus( 1, "kr", 0, 10 );
     chat._descriptor._type = "chat";
-    SW_EXPECT_FALSE( sw::ServerSelectionQueryTestAccess::isCandidate( chat, query, kNow ) );
+    SW_EXPECT_FALSE( ServerSelectionQueryTestAccess::isCandidate( chat, query, kNow ) );
 
     sw::ServerSelectionQuery buildQuery = query;
     buildQuery._buildVersion            = 8;
-    SW_EXPECT_FALSE( sw::ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 0, 10 ), buildQuery, kNow ) );
+    SW_EXPECT_FALSE( ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 0, 10 ), buildQuery, kNow ) );
     buildQuery._buildVersion = 7;
-    SW_EXPECT_TRUE( sw::ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 0, 10 ), buildQuery, kNow ) );
+    SW_EXPECT_TRUE( ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 0, 10 ), buildQuery, kNow ) );
 
-    SW_EXPECT_TRUE( sw::ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNow + query._stale ) );
-    SW_EXPECT_FALSE( sw::ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNow + query._stale + sw::Duration::fromMilliseconds( 1 ) ) );
+    SW_EXPECT_TRUE( ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNow + query._stale ) );
+    SW_EXPECT_FALSE( ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 0, 10 ), query, kNow + query._stale + sw::Duration::fromMilliseconds( 1 ) ) );
 
     sw::ServerSelectionQuery partyQuery = query;
     partyQuery._seatCount               = 3;
-    SW_EXPECT_TRUE( sw::ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 7, 10 ), partyQuery, kNow ) );
-    SW_EXPECT_FALSE( sw::ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 8, 10 ), partyQuery, kNow ) );
-    SW_EXPECT_FALSE( sw::ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 0, 0 ), query, kNow ) ); // 정원 0 은 받지 않는다(나눗셈도 하지 않는다)
+    SW_EXPECT_TRUE( ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 7, 10 ), partyQuery, kNow ) );
+    SW_EXPECT_FALSE( ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 8, 10 ), partyQuery, kNow ) );
+    SW_EXPECT_FALSE( ServerSelectionQueryTestAccess::isCandidate( makeStatus( 1, "kr", 0, 0 ), query, kNow ) ); // 정원 0 은 받지 않는다(나눗셈도 하지 않는다)
 }
 
 /**

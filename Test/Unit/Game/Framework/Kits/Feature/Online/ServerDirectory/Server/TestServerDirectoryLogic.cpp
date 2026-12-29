@@ -19,16 +19,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
-
-namespace sw
-{
-    /** @struct ServerDirectoryLogicTestAccess @brief `ServerDirectoryLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ServerDirectoryLogicTestAccess
-    {
-        static void setMaintenance( ServerDirectoryLogic& self, const MaintenanceSpan& window, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) { self.setMaintenance( window, instigator, memo, now, requestTag ); }
-        static void postAnnouncement( ServerDirectoryLogic& self, const ServiceAnnouncement& announcement, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag ) { self.postAnnouncement( announcement, instigator, now, requestTag ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestServerDirectoryLogic )
 
@@ -36,6 +27,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ServerDirectoryLogicTestAccess @brief `ServerDirectoryLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServerDirectoryLogicTestAccess
+    {
+        static constexpr const utf8* kApplyMaintenance = "applyMaintenance";
+        static constexpr const utf8* kApplyAnnouncement = "applyAnnouncement";
+
+        static void setMaintenance( ServerDirectoryLogic& self, const MaintenanceSpan& window, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) { test::ReflectedMethod<void( const MaintenanceSpan&, const ServiceOperator&, string_view, UnixMilliseconds, uint64 )>::call( self, kApplyMaintenance, window, instigator, memo, now, requestTag ); }
+        static void postAnnouncement( ServerDirectoryLogic& self, const ServiceAnnouncement& announcement, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag ) { test::ReflectedMethod<void( const ServiceAnnouncement&, const ServiceOperator&, UnixMilliseconds, uint64 )>::call( self, kApplyAnnouncement, announcement, instigator, now, requestTag ); }
+    };
+
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr AccountID        kPlayer   = 22;
     constexpr AccountID        kTester   = 23;

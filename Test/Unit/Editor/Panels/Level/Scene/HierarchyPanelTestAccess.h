@@ -18,12 +18,16 @@ namespace sw::editor
     /** @brief 화면 밖 행 건너뛰기를 칸으로 껐다 켭니다(`PROPERTY( Transient )` 개발 구성 칸). 위치가 같은지 본다. */
     struct HierarchyPanelTestAccess
     {
+        static constexpr const utf8* kFilterBufferField = "_filterBuffer";
+        static constexpr const utf8* kDrawnRootCountField = "_drawnRootCount";
+        static constexpr const utf8* kLastDrawnRootIDField = "_lastDrawnRootID";
+
         static constexpr const utf8* kSkipOffscreenRowsField = "_bSkipOffscreenRows";
 
         static void        setOffscreenRowSkip( HierarchyPanel& panel, bool bEnabled ) { test::ReflectedFieldRead::write<bool>( panel, kSkipOffscreenRowsField, bEnabled ); }
-        static void        setFilterText( HierarchyPanel& self, string_view filterText ) { self._filterBuffer = filterText; }
-        static string_view getFilterText( const HierarchyPanel& self ) { return self._filterBuffer.view(); }
-        static uint32      getDrawnRootCount( const HierarchyPanel& self ) { return self._drawnRootCount; }
-        static uint64      getLastDrawnRootID( const HierarchyPanel& self ) { return self._lastDrawnRootID; }
+        static void        setFilterText( HierarchyPanel& self, string_view filterText ) { test::ReflectedFieldRead::edit<fixed_string<constant::buffer::kMax128>>( self, kFilterBufferField ) = filterText; }
+        static string_view getFilterText( const HierarchyPanel& self ) { return test::ReflectedFieldRead::readReference<fixed_string<constant::buffer::kMax128>>( self, kFilterBufferField ).view(); }
+        static uint32      getDrawnRootCount( const HierarchyPanel& self ) { return test::ReflectedFieldRead::read<uint32>( self, kDrawnRootCountField ); }
+        static uint64      getLastDrawnRootID( const HierarchyPanel& self ) { return test::ReflectedFieldRead::read<uint64>( self, kLastDrawnRootIDField ); }
     };
 } // namespace sw::editor

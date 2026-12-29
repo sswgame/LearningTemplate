@@ -201,7 +201,7 @@ namespace sw::editor
 
     void EditorDocumentPanel::restoreFocusAfterCancel()
     {
-        EditorDocumentPanel::restoreFocusAfterCancel( editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>(), _loadedAssetPath );
+        EditorDocumentPanel::restoreWorkspaceFocusAfterCancel( editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>(), _loadedAssetPath );
     }
 
     EditorDocumentPanel::EditorDocumentPanel( const EditorAssetType& type, EditorDocumentLoadPolicy loadPolicy, EditorTextExtent initialSize )
@@ -322,7 +322,7 @@ namespace sw::editor
             EditorDocumentPanel::rememberRecent( _listRecentPath, _loadedAssetPath, kMaxRecentDocumentCount );
             // 포커스가 옛 파일에 남으면 다음 그리기가 그것을 새 문서로 보고 다시 연다(작업 공간 없는 패널 테스트는 포커스도 없다)
             if ( EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>() )
-                EditorDocumentPanel::restoreFocusAfterCancel( *pWorkspace, _loadedAssetPath );
+                EditorDocumentPanel::restoreWorkspaceFocusAfterCancel( *pWorkspace, _loadedAssetPath );
         }
         syncDocumentUndoBaseline(); // 저장한 글이 새 기준이다 — 안 그러면 앞 글로 되돌렸을 때 디스크와 달라도 "저장됨" 으로 보인다
         // 저장한 원본이 사본보다 새것이다 — 남기면 다음 기동이 이미 저장한 일을 복구하라고 묻는다(씬 자동 저장의 `onSceneSaved` 와 같다)
@@ -526,7 +526,7 @@ namespace sw::editor
             if ( bKeepPrevious )
             {
                 if ( EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>() )
-                    EditorDocumentPanel::restoreFocusAfterCancel( *pWorkspace, _loadedAssetPath );
+                    EditorDocumentPanel::restoreWorkspaceFocusAfterCancel( *pWorkspace, _loadedAssetPath );
             }
             return;
         }
@@ -622,7 +622,7 @@ namespace sw::editor
         return inoutLoaded.empty() == false && VectorUtil::contains( event._listRewrittenID, inoutLoaded );
     }
 
-    void EditorDocumentPanel::restoreFocusAfterCancel( EditorWorkspaceSubsystem& workspace, const string& loaded )
+    void EditorDocumentPanel::restoreWorkspaceFocusAfterCancel( EditorWorkspaceSubsystem& workspace, const string& loaded )
     {
         workspace.setFocusedAssetPath( loaded.c_str() );
     }

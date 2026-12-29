@@ -2,23 +2,26 @@
 
 #include "Foundation/Network/Replication/NetClock.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <type_traits>
-
-namespace sw
-{
-    /** @struct NetRenderClockTestAccess @brief `NetRenderClock` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct NetRenderClockTestAccess
-    {
-        static Duration computeInterpolationDelay( const NetRenderClock& self ) { return self.computeInterpolationDelay(); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestNetClock )
 
 // 서버 시계: 서버는 흐른 시간이 시각이고 클라이언트는 받은 틱을 하한으로 흐르되 정한 만큼까지만 앞선다. 화면 시계: 지연 규칙(최소값 · 표본 간격 × 2), 받은 표본을 지나치지 않음, 되돌아가지 않음, 비우기.
 
 using namespace sw;
+
+namespace
+{
+    /** @struct NetRenderClockTestAccess @brief `NetRenderClock` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetRenderClockTestAccess
+    {
+        static constexpr const utf8* kComputeInterpolationDelay = "computeInterpolationDelay";
+
+        static Duration computeInterpolationDelay( const NetRenderClock& self ) { return test::ReflectedMethod<Duration()>::call( self, kComputeInterpolationDelay ); }
+    };
+} // namespace
 
 // 결함 2846c7ad · 2a060a6f · 7b501ac7(서버 틱 대신 프레임 시간 float 를 흘렸다): 월드의 서버 시계는 씬의 게임 시간으로만 흐르고, 틱 번호(정수 · float64)와 길이가 형식으로 갈린다.
 static_assert( std::is_invocable_v<decltype( &NetClock::advance ), NetClock&, GameSeconds>, "the world clock advances by game time" );

@@ -11,15 +11,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
-
-namespace sw
-{
-    /** @struct XMLElementReadResultTestAccess @brief `XMLElementReadResult` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct XMLElementReadResultTestAccess
-    {
-        static constexpr uint32 getFailedCount( const XMLElementReadResult& self ) { return self._failedCount; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestXMLCatalogTable )
 
@@ -27,6 +19,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct XMLElementReadResultTestAccess @brief `XMLElementReadResult` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct XMLElementReadResultTestAccess
+    {
+        static constexpr const utf8* kFailedCountField = "_failedCount";
+
+        static constexpr uint32 getFailedCount( const XMLElementReadResult& self ) { return test::ReflectedFieldRead::read<uint32>( self, kFailedCountField ); }
+    };
+
     /** @brief 손 읽기 줄만 가진 작은 카탈로그입니다. 읽은 차례를 남겨 순서를 봅니다. */
     struct XMLCatalogTableTestCatalog
     {

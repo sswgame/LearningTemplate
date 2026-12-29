@@ -17,29 +17,8 @@
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
-
-namespace sw
-{
-    /** @struct UITooltipSubsystemTestAccess @brief `UITooltipSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct UITooltipSubsystemTestAccess
-    {
-        static float2        computePlacement( const float2& pointer, const float2& tooltipSize, const float2& screenSize ) { return UITooltipSubsystem::computePlacement( pointer, tooltipSize, screenSize ); }
-        static CursorShape   resolveCursorShape( const WidgetTree& tree, const UIWidgetPath& path ) { return UITooltipSubsystem::resolveCursorShape( tree, path ); }
-        static const Widget* findTooltipOwner( const WidgetTree& tree, const UIWidgetPath& path ) { return UITooltipSubsystem::findTooltipOwner( tree, path ); }
-    };
-
-    /** @struct UISubtitleSubsystemTestAccess @brief `UISubtitleSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct UISubtitleSubsystemTestAccess
-    {
-        static uint32   getQueuedLineCount( const UISubtitleSubsystem& self ) { return static_cast<uint32>( self._listQueued.size() ); }
-        static bool     configure( UISubtitleSubsystem& self, const SubtitleSettings& config ) { return self.configure( config ); }
-        static uint32   post( UISubtitleSubsystem& self, string_view speaker, string_view text, Duration durationSeconds = Duration::zero() ) { return self.post( speaker, text, durationSeconds ); }
-        static void     clear( UISubtitleSubsystem& self ) { self.clear(); }
-        static void     update( UISubtitleSubsystem& self, RealSeconds unscaledDeltaTime ) { self.update( unscaledDeltaTime ); }
-        static Duration computeReadingSeconds( const UISubtitleSubsystem& self, string_view text ) { return self.computeReadingSeconds( text ); }
-        static float32  computeSizeScale( const UISubtitleSubsystem& self, int32 sizeSetting ) { return self.computeSizeScale( sizeSetting ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestUIOverlaySubsystems )
 
@@ -47,6 +26,38 @@ using namespace sw;
 
 namespace
 {
+    /** @struct UITooltipSubsystemTestAccess @brief `UITooltipSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UITooltipSubsystemTestAccess
+    {
+        static constexpr const utf8* kComputePlacement = "computePlacement";
+        static constexpr const utf8* kResolveCursorShape = "resolveCursorShape";
+        static constexpr const utf8* kFindTooltipOwner = "findTooltipOwner";
+
+        static float2        computePlacement( const float2& pointer, const float2& tooltipSize, const float2& screenSize ) { return test::ReflectedMethod<float2( const float2&, const float2&, const float2& )>::callStatic<UITooltipSubsystem>( kComputePlacement, pointer, tooltipSize, screenSize ); }
+        static CursorShape   resolveCursorShape( const WidgetTree& tree, const UIWidgetPath& path ) { return test::ReflectedMethod<CursorShape( const WidgetTree&, const UIWidgetPath& )>::callStatic<UITooltipSubsystem>( kResolveCursorShape, tree, path ); }
+        static const Widget* findTooltipOwner( const WidgetTree& tree, const UIWidgetPath& path ) { return test::ReflectedMethod<const Widget*( const WidgetTree&, const UIWidgetPath& )>::callStatic<UITooltipSubsystem>( kFindTooltipOwner, tree, path ); }
+    };
+
+    /** @struct UISubtitleSubsystemTestAccess @brief `UISubtitleSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UISubtitleSubsystemTestAccess
+    {
+        static constexpr const utf8* kListQueuedField = "_listQueued";
+        static constexpr const utf8* kConfigure = "configure";
+        static constexpr const utf8* kPost = "post";
+        static constexpr const utf8* kClear = "clear";
+        static constexpr const utf8* kUpdate = "update";
+        static constexpr const utf8* kComputeReadingSeconds = "computeReadingSeconds";
+        static constexpr const utf8* kComputeSizeScale = "computeSizeScale";
+
+        static uint32   getQueuedLineCount( const UISubtitleSubsystem& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<UISubtitleLine>>( self, kListQueuedField ).size() ); }
+        static bool     configure( UISubtitleSubsystem& self, const SubtitleSettings& config ) { return test::ReflectedMethod<bool( const SubtitleSettings& )>::call( self, kConfigure, config ); }
+        static uint32   post( UISubtitleSubsystem& self, string_view speaker, string_view text, Duration durationSeconds = Duration::zero() ) { return test::ReflectedMethod<uint32( string_view, string_view, Duration )>::call( self, kPost, speaker, text, durationSeconds ); }
+        static void     clear( UISubtitleSubsystem& self ) { test::ReflectedMethod<void()>::call( self, kClear ); }
+        static void     update( UISubtitleSubsystem& self, RealSeconds unscaledDeltaTime ) { test::ReflectedMethod<void( RealSeconds )>::call( self, kUpdate, unscaledDeltaTime ); }
+        static Duration computeReadingSeconds( const UISubtitleSubsystem& self, string_view text ) { return test::ReflectedMethod<Duration( string_view )>::call( self, kComputeReadingSeconds, text ); }
+        static float32  computeSizeScale( const UISubtitleSubsystem& self, int32 sizeSetting ) { return test::ReflectedMethod<float32( int32 )>::call( self, kComputeSizeScale, sizeSetting ); }
+    };
+
     /** @brief 자막 테스트의 표시 규칙 — 커밋한 엔진 설정(`Config/Engine/EngineConfig.json` 의 `_subtitles`)과 같은 값이다(서비스는 기동 때 그 파일로 받는다). */
     SubtitleSettings makeSubtitleTestConfig()
     {

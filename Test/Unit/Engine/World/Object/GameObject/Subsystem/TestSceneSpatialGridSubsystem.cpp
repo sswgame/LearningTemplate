@@ -7,15 +7,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct SceneSpatialGridSubsystemTestAccess @brief `SceneSpatialGridSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SceneSpatialGridSubsystemTestAccess
-    {
-        static const DevCounter& getAppliedChangeCount( const SceneSpatialGridSubsystem& self ) { return self._appliedChangeCount; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestSceneSpatialGridSubsystem )
 
@@ -23,6 +15,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SceneSpatialGridSubsystemTestAccess @brief `SceneSpatialGridSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SceneSpatialGridSubsystemTestAccess
+    {
+        static constexpr const utf8* kAppliedChangeCountField = "_appliedChangeCount";
+
+        static const DevCounter& getAppliedChangeCount( const SceneSpatialGridSubsystem& self ) { return test::ReflectedFieldRead::readReference<DevCounter>( self, kAppliedChangeCountField ); }
+    };
+
     const SpatialGridLayerDesc kTestLayer{ "SpatialGridTest", WorldPlane::XZ, 1 };
 
     /** @brief 한 프레임의 색인 몫(넘기기 → 마치기)을 돌리고 그동안 고쳐 넣은 항목 수를 돌려줍니다. */

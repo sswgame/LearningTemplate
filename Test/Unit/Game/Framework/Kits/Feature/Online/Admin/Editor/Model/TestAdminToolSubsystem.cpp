@@ -10,20 +10,9 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw::editor
-{
-    /** @struct AdminToolSubsystemTestAccess @brief `AdminToolSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AdminToolSubsystemTestAccess
-    {
-        static void        useFake( AdminToolSubsystem& self ) { self.useFake(); }
-        static void        useServerClient( AdminToolSubsystem& self, AdminClient* pClient ) { self.useServerClient( pClient ); }
-        static bool        tryMakeEnd( UnixMilliseconds now, int64 durationSeconds, UnixMilliseconds& outEnd ) { return AdminToolSubsystem::tryMakeEnd( now, durationSeconds, outEnd ); }
-        static string_view getMethodName( uint16 method ) { return AdminToolSubsystem::getMethodName( method ); }
-    };
-} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestAdminToolSubsystem )
 
@@ -35,6 +24,20 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct AdminToolSubsystemTestAccess @brief `AdminToolSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AdminToolSubsystemTestAccess
+    {
+        static constexpr const utf8* kUseFake = "useFake";
+        static constexpr const utf8* kUseServerClient = "useServerClient";
+        static constexpr const utf8* kTryMakeEnd = "tryMakeEnd";
+        static constexpr const utf8* kGetMethodName = "getMethodName";
+
+        static void        useFake( AdminToolSubsystem& self ) { test::ReflectedMethod<void()>::call( self, kUseFake ); }
+        static void        useServerClient( AdminToolSubsystem& self, AdminClient* pClient ) { test::ReflectedMethod<void( AdminClient* )>::call( self, kUseServerClient, pClient ); }
+        static bool        tryMakeEnd( UnixMilliseconds now, int64 durationSeconds, UnixMilliseconds& outEnd ) { return test::ReflectedMethod<bool( UnixMilliseconds, int64, UnixMilliseconds& )>::callStatic<AdminToolSubsystem>( kTryMakeEnd, now, durationSeconds, outEnd ); }
+        static string_view getMethodName( uint16 method ) { return test::ReflectedMethod<string_view( uint16 )>::callStatic<AdminToolSubsystem>( kGetMethodName, method ); }
+    };
+
     struct AdminToolSubsystemTestUtil
     {
         static constexpr AccountID kPlayer = FakeAdminProvider::kSeedPlayerID;

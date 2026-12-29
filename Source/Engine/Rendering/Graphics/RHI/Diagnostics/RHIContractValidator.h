@@ -27,11 +27,11 @@ namespace sw
      * @class RHIContractValidator
      * @brief 파일 머리말 참고. 검사는 `kEnabled`(배포가 아닌 구성)일 때만 돈다(텍스처 쓰임 기록은 늘). 아무 스레드에서 불러도 된다(로그마다 잠근다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API RHIContractValidator
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 검사를 도는 구성인가. 배포 구성은 텍스처 쓰임 밖의 사실을 적지 않는다. */
         static constexpr bool kEnabled = build::kShipping == false;

@@ -33,18 +33,39 @@
 #include "Unit/Engine/Data/Reflection/ScopedTestModule.h"
 #include "Unit/Engine/Data/Reflection/TypeInfoTestAccess.h"
 #include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
+{
+    /** @struct FunctionInfoTestAccess @brief `FunctionInfo` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FunctionInfoTestAccess
+    {
+        static const string* findCustomMeta( const FunctionInfo& self, const hashed_string& key )
+        {
+            return self._metadata->getEditor().findCustomMeta( key );
+        }
+    };
+} // namespace sw
+
+SW_TEST_FILE_BEGIN( TestReflectionTypeInfo )
+using namespace sw;
+
+namespace
 {
     /** @struct PropertyInfoTestAccess @brief `PropertyInfo` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct PropertyInfoTestAccess
     {
-        static bool resolveBitField( PropertyInfo& self, size_t ownerSize, PropertySetBitFunction pSetBit ) { return self.resolveBitField( ownerSize, pSetBit ); }
+        static constexpr const utf8* kResolveBitField = "resolveBitField";
+
+        static bool resolveBitField( PropertyInfo& self, size_t ownerSize, PropertySetBitFunction pSetBit ) { return test::ReflectedMethod<bool( size_t, PropertySetBitFunction )>::call( self, kResolveBitField, ownerSize, pSetBit ); }
     };
 
     /** @struct ReflectedAnyTestAccess @brief `ReflectedAny` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ReflectedAnyTestAccess
     {
+        static constexpr const utf8* kMakeFrom = "makeFrom";
+        static constexpr const utf8* kTryGetFrom = "tryGetFrom";
+
         template <typename T>
         static ReflectedAny make( const T& value )
         {
@@ -52,7 +73,7 @@ namespace sw
             const TypeInfo* pInfo = T::StaticType();
             if ( pInfo == nullptr )
                 return ReflectedAny{};
-            return ReflectedAny::makeFrom( *pInfo, &value );
+            return test::ReflectedMethod<ReflectedAny( const TypeInfo&, const void* )>::callStatic<ReflectedAny>( kMakeFrom, *pInfo, &value );
         }
 
         template <typename T>
@@ -62,16 +83,7 @@ namespace sw
             const TypeInfo* pInfo = T::StaticType();
             if ( pInfo == nullptr )
                 return false;
-            return self.tryGetFrom( *pInfo, &outValue );
-        }
-    };
-
-    /** @struct FunctionInfoTestAccess @brief `FunctionInfo` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FunctionInfoTestAccess
-    {
-        static const string* findCustomMeta( const FunctionInfo& self, const hashed_string& key )
-        {
-            return self._metadata->getEditor().findCustomMeta( key );
+            return test::ReflectedMethod<bool( const TypeInfo&, void* )>::call( self, kTryGetFrom, *pInfo, &outValue );
         }
     };
 
@@ -83,9 +95,7 @@ namespace sw
             return self._pEditor != nullptr ? self._pEditor->findCustomMeta( key ) : nullptr;
         }
     };
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestReflectionTypeInfo )
+} // namespace
 
 // 리플렉션 데이터 모델 — TypeInfo · TypeRegistry · PropertyInfo · 메타데이터.
 /**
@@ -113,14 +123,14 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReflectedAnyRoundTripThroughStaticType
     sw::SampleTestSubject source;
     source._hp                 = 42;
     source._name               = "Copied";
-    const sw::ReflectedAny any = sw::ReflectedAnyTestAccess::make( source );
+    const sw::ReflectedAny any = ReflectedAnyTestAccess::make( source );
     SW_EXPECT_FALSE( any.empty() );
     SW_EXPECT_EQUAL( sw::string( "sw::SampleTestSubject" ), sw::string( any._typeFullyQualifiedName.c_str() ) );
 
     sw::SampleTestSubject restored;
     restored._hp   = 0;
     restored._name = "";
-    SW_EXPECT_TRUE( sw::ReflectedAnyTestAccess::tryGet( any, restored ) );
+    SW_EXPECT_TRUE( ReflectedAnyTestAccess::tryGet( any, restored ) );
     SW_EXPECT_EQUAL( 42, restored._hp );
     SW_EXPECT_EQUAL( sw::string( "Copied" ), restored._name );
 }
@@ -984,11 +994,11 @@ SW_TEST_CASE( ReflectionMetadataTest, EnumMetadataQuery )
     const sw::EnumInfo* pEnumInfo = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().findEnum( sw::hashed_string( "TestMetaEnum" ) );
     SW_REQUIRE_NOT_NULL( pEnumInfo );
 
-    const sw::string* pDoc = sw::EnumInfoTestAccess::findCustomMeta( *pEnumInfo, sw::hashed_string( "Doc" ) );
+    const sw::string* pDoc = EnumInfoTestAccess::findCustomMeta( *pEnumInfo, sw::hashed_string( "Doc" ) );
     SW_REQUIRE_NOT_NULL( pDoc );
     SW_EXPECT_TRUE( *pDoc == "EnumForTesting" );
 
-    const sw::string* pVersion = sw::EnumInfoTestAccess::findCustomMeta( *pEnumInfo, sw::hashed_string( "Version" ) );
+    const sw::string* pVersion = EnumInfoTestAccess::findCustomMeta( *pEnumInfo, sw::hashed_string( "Version" ) );
     SW_REQUIRE_NOT_NULL( pVersion );
     SW_EXPECT_TRUE( *pVersion == "2" );
 }
@@ -2628,12 +2638,12 @@ SW_TEST_CASE( ReflectionTypeInfoTest, BitFieldResolveFailsWhenSetterTouchesTwoBi
 {
     SW_EXPECT_LOG( "Reflection.BitFieldNotLocated" );
     sw::PropertyInfo twoBits;
-    SW_EXPECT_FALSE( sw::PropertyInfoTestAccess::resolveBitField( twoBits, sizeof( uint32 ), []( void* pInstance )
+    SW_EXPECT_FALSE( PropertyInfoTestAccess::resolveBitField( twoBits, sizeof( uint32 ), []( void* pInstance )
     { *static_cast<uint8*>( pInstance ) = 0x3; } ) );
     SW_EXPECT_EQUAL( uint8{ 0 }, twoBits.getBitMask() );
 
     sw::PropertyInfo oneBit;
-    SW_EXPECT_TRUE( sw::PropertyInfoTestAccess::resolveBitField( oneBit, sizeof( uint32 ), []( void* pInstance )
+    SW_EXPECT_TRUE( PropertyInfoTestAccess::resolveBitField( oneBit, sizeof( uint32 ), []( void* pInstance )
     { static_cast<uint8*>( pInstance )[1] = 0x4; } ) );
     SW_EXPECT_EQUAL( uint8{ 0x4 }, oneBit.getBitMask() );
     SW_EXPECT_EQUAL( size_t{ 1 }, oneBit.getOffset() );

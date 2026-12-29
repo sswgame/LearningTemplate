@@ -48,14 +48,13 @@ namespace sw
         float32 getLegDamage() const { return _legDamage; }
 
     private:
-        friend struct TrapComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 남은 횟수에 맞춰 메시를 보이거나 숨깁니다. */
         void showState();
         /** @brief 상호작용을 끝낸 쪽이 `setOrRearm` 합니다. */
         void handleUsed( const GameObject& user ) { (void)setOrRearm( user ); }
         bool isSet() const { return _bStartsAsSite == SW_FALSE || _bSet == SW_TRUE; }
         /** @brief @p worker 가 설치하거나(빈 자리) 쓴 횟수를 다시 채웁니다. 가득 차 있거나 가방의 재료가 모자라면 false 를 반환합니다. */
+        FUNCTION( TestCallable )
         bool setOrRearm( const GameObject& worker );
 
     private:

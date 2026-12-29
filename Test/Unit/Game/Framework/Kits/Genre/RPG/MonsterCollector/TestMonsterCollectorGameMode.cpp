@@ -21,17 +21,8 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
-
-namespace sw
-{
-    /** @struct MonsterCollectorGameModeComponentTestAccess @brief `MonsterCollectorGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MonsterCollectorGameModeComponentTestAccess
-    {
-        static int32 getPartySize( const MonsterCollectorGameModeComponent& self ) { return self.getPartySize(); }
-        static int32 getLeaderXP( const MonsterCollectorGameModeComponent& self ) { return self.getLeaderXP(); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMonsterCollectorGameMode )
 
@@ -39,6 +30,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MonsterCollectorGameModeComponentTestAccess @brief `MonsterCollectorGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MonsterCollectorGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kGetPartySize = "getPartySize";
+        static constexpr const utf8* kGetLeaderXP = "getLeaderXP";
+
+        static int32 getPartySize( const MonsterCollectorGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetPartySize ); }
+        static int32 getLeaderXP( const MonsterCollectorGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetLeaderXP ); }
+    };
+
     // 시작 개체는 늘 먼저 움직이고(스피드) 야생(레벨 3)을 한 번에 쓰러뜨린다. 야생의 포획률 255 × 볼 3 은 반드시 잡는다.
     constexpr const utf8* kCollectorGameModeXML = R"(<MonsterCollectorCatalog>
   <Move id="leafslap" name="Leaf Slap" type="Moss" power="40" accuracy="0" pp="30"/>

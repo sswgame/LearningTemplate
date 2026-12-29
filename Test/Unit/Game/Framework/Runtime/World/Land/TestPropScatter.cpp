@@ -8,19 +8,23 @@
 #include "Game/Framework/Runtime/World/Land/PropScatterComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestPropScatter )
+using namespace sw;
+
+namespace
 {
     /** @struct PropScatterComponentTestAccess @brief `PropScatterComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct PropScatterComponentTestAccess
     {
-        static PropScatterParams makeParams( const PropScatterComponent& self ) { return self.makeParams(); }
-    };
-} // namespace sw
+        static constexpr const utf8* kMakeParams = "makeParams";
 
-SW_TEST_FILE_BEGIN( TestPropScatter )
+        static PropScatterParams makeParams( const PropScatterComponent& self ) { return test::ReflectedMethod<PropScatterParams()>::call( self, kMakeParams ); }
+    };
+} // namespace
 
 // PropScatterTest — 흩뿌릴 모델 검사(구간 머티리얼: 이름 · 머티리얼 필수, 겹침 거절, 컴포넌트 머티리얼과 함께 적으면 거절, 구간 없는 모델은 컴포넌트 머티리얼)와
 // 비중 고르기 · 배치의 결정성, Placement 채널 마스크 볼륨 비우기. 마스크 테스트만 씬(오브젝트 관리자)을 쓴다. nogpu.
@@ -145,7 +149,7 @@ SW_TEST_CASE( PropScatterTest, PlacementMaskVolumeEmptiesProps )
     pScatter->setModels( { makeTree( "common/models/tree_a.mesh" ) } );
 
     sw::vector<sw::PropScatterPlacement> listOpen;
-    sw::PropScatterPlacement::computePlacements( sw::PropScatterComponentTestAccess::makeParams( *pScatter ), listOpen );
+    sw::PropScatterPlacement::computePlacements( PropScatterComponentTestAccess::makeParams( *pScatter ), listOpen );
 
     auto addMask = [&manager]( sw::MaskChannel channels )
     {
@@ -162,7 +166,7 @@ SW_TEST_CASE( PropScatterTest, PlacementMaskVolumeEmptiesProps )
     };
     SW_REQUIRE_TRUE( addMask( sw::MaskChannel::Placement ) );
     SW_REQUIRE_TRUE( addMask( sw::MaskChannel::Water ) );
-    const sw::PropScatterParams params = sw::PropScatterComponentTestAccess::makeParams( *pScatter );
+    const sw::PropScatterParams params = PropScatterComponentTestAccess::makeParams( *pScatter );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), params._listMaskShape.size() );
     sw::vector<sw::PropScatterPlacement> listMasked;
     sw::PropScatterPlacement::computePlacements( params, listMasked );

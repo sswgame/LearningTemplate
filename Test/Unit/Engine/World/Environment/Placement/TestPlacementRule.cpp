@@ -8,15 +8,7 @@
 #include "Engine/World/Environment/Placement/PlacementTileSurface.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct PlacementTileSurfaceTestAccess @brief `PlacementTileSurface` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PlacementTileSurfaceTestAccess
-    {
-        static uint8 getTileAt( const PlacementTileSurface& self, const float2& planePosition ) { return self.getTileAt( planePosition ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestPlacementRule )
 
@@ -24,6 +16,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct PlacementTileSurfaceTestAccess @brief `PlacementTileSurface` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PlacementTileSurfaceTestAccess
+    {
+        static constexpr const utf8* kGetTileAt = "getTileAt";
+
+        static uint8 getTileAt( const PlacementTileSurface& self, const float2& planePosition ) { return test::ReflectedMethod<uint8( const float2& )>::call( self, kGetTileAt, planePosition ); }
+    };
+
     /** @brief 테스트용 해석 표면 — x < 50 은 기울기 0.5(경사 약 26.6 도), 그 밖은 평평하다. 높이는 x × 0.5 (x < 50) 또는 25. 레이어 1 은 z > 50 이다. */
     class AnalyticSlopeSurface final : public IPlacementSurface
     {

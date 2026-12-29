@@ -87,8 +87,6 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
-        friend struct InfectedComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 감각 기억에서 쫓을 자리를 고르고, 공격 거리 안에서 보이는 가장 가까운 대상을 돌려줍니다(없으면 nullptr). */
         GameObject* pickGoal( GameObjectManager& manager, const float3& eye );
         /** @brief 감지한 대상 가운데 나를 보고 있는 것이 있으면 true 입니다. */
@@ -119,6 +117,7 @@ namespace sw
         /** @brief 같은 오브젝트의 절단 컴포넌트로 몸 영역 @p region 을 떨어뜨립니다. 빈 이름이면 아무것도 하지 않습니다. */
         void severRegion( const hashed_string& region );
         /** @brief 다리가 부서져 기어 오는 중이면 true 입니다(`_legHealth` 가 0 인 종류는 다리가 부서지지 않는다). */
+        FUNCTION( TestCallable )
         bool isCrawling() const { return _legHealth > 0.0f && _legDamageTaken >= _legHealth; }
 
     private:

@@ -28,6 +28,7 @@
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistryTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
 {
@@ -35,18 +36,6 @@ namespace sw
     struct GimmickTestAccess
     {
         static float32 getFloatState( const Gimmick& self, int32 node, int32 slot ) { return self.getFloatState( node, slot ); }
-    };
-
-    /** @struct GimmickNodeContextTestAccess @brief `GimmickNodeContext` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GimmickNodeContextTestAccess
-    {
-        static bool wasInput( const GimmickNodeContext& self, uint32 port ) { return self.wasInput( port ); }
-    };
-
-    /** @struct GimmickNodeDefTestAccess @brief `GimmickNodeDef` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GimmickNodeDefTestAccess
-    {
-        static void setParam( GimmickNodeDef& self, const hashed_string& name, string_view text ) { self.setParam( name, text ); }
     };
 } // namespace sw
 
@@ -56,6 +45,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct GimmickNodeContextTestAccess @brief `GimmickNodeContext` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GimmickNodeContextTestAccess
+    {
+        static constexpr const utf8* kWasInput = "wasInput";
+
+        static bool wasInput( const GimmickNodeContext& self, uint32 port ) { return test::ReflectedMethod<bool( uint32 )>::call( self, kWasInput, port ); }
+    };
+
+    /** @struct GimmickNodeDefTestAccess @brief `GimmickNodeDef` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GimmickNodeDefTestAccess
+    {
+        static constexpr const utf8* kSetParam = "setParam";
+
+        static void setParam( GimmickNodeDef& self, const hashed_string& name, string_view text ) { test::ReflectedMethod<void( const hashed_string&, string_view )>::call( self, kSetParam, name, text ); }
+    };
+
     /** @brief 회로 규칙만 보는 작은 종류들입니다. 게임 쪽 종류와 섞이지 않게 테스트 등록표에만 둡니다. */
     struct GimmickTestTypes
     {

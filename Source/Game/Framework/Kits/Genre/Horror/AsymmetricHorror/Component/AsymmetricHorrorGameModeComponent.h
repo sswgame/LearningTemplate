@@ -121,8 +121,6 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        friend struct AsymmetricHorrorGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 씬 데이터로 판의 설정을 만듭니다. */
         AsymmetricHorrorMatchRules makeSettings() const;
         /** @brief 같은 카탈로그 · 설정으로 판을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 판이 거절하면 이유를 남기고 false 입니다. */
@@ -146,13 +144,20 @@ namespace sw
         float32                         getCollapseLeft() const { return requireMatch().getCollapseLeft(); }
         bool                            isKillerStunned() const { return requireMatch().getKiller()._stunRemaining.isActive(); }
         /** @brief 사람이 잡은 생존자이면 true 입니다. */
-        bool  isHuman( int32 survivor ) const;
+        FUNCTION( TestCallable )
+        bool isHuman( int32 survivor ) const;
+        FUNCTION( TestCallable )
         int32 getCompletedGenerators() const { return requireMatch().getCompletedGeneratorCount(); }
+        FUNCTION( TestCallable )
         int32 countOpenGates() const;
+        FUNCTION( TestCallable )
         int32 countEscaped() const { return countState( SurvivorState::Escaped ); }
+        FUNCTION( TestCallable )
         int32 countSacrificed() const { return countState( SurvivorState::Sacrificed ); }
-        bool  isEveryGatePowered() const { return requireMatch().isEveryGatePowered(); }
+        FUNCTION( TestCallable )
+        bool isEveryGatePowered() const { return requireMatch().isEveryGatePowered(); }
         /** @brief 생존자 0 이 하고 있는 일(`SurvivorActivity`)입니다. */
+        FUNCTION( TestCallable )
         SurvivorActivity getPlayerActivity() const;
 
     private:

@@ -24,6 +24,8 @@
 
 #include "Engine/Base/Module/ModuleEntryAutoRegister.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class SceneIterationKey;
@@ -393,9 +395,11 @@ namespace sw
      *          등록 · 해제는 이미지 로더 스레드(정적 초기화)에서, 조회는 콘솔(게임 스레드)에서 오므로 등록 목록은 잠금 하나로 지킨다.
      *          명령 본문은 잠금 밖에서 부른다(찾은 등록 줄은 그 모듈이 내려가기 전까지 산다). 프레임마다 도는 경로가 아니다.
      */
+    REFLECT( DevReflect )
     class SW_DEV_ENGINE_API DevCommandRegistrySubsystem final : public Subsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "DevCommandRegistrySubsystem", MemoryTag::EngineMisc );
 
         DevCommandRegistrySubsystem();
@@ -463,14 +467,13 @@ namespace sw
         uint32 getCount() const;
 
     private:
-        friend struct DevCommandRegistrySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief @p command 의 본문을 부릅니다(씬을 도는 명령이면 순회 열쇠를 넘긴다). 본문의 결과 그대로입니다.
          * @details 인자 개수가 사용법 글과 다르면(`DevCommandRegistration::_argumentCounts`) 본문을 부르지 않고 `DevCommandFailure::invalidArguments` 로 거절한다.
          *          본문은 사용법 글이 받는 개수 안에서 `listArgument[n]` 을 바로 읽는다 — 개수를 다시 보지 않는다.
          */
-        [[nodiscard]] static DevCommandResult run( const DevCommandRegistration& command, const vector<string>& listArgument );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static DevCommandResult run( const DevCommandRegistration& command, const vector<string>& listArgument );
 
     private:
         LockedRegistrationList<const DevCommandRegistration> _registration; ///< 이름은 대소문자를 무시하고, 이름 없는 등록은 거절한다(명령 실행은 잠금 밖)

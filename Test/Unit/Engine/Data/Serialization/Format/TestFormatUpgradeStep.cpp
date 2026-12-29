@@ -8,25 +8,26 @@
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct FormatUpgradePayloadTestAccess @brief `FormatUpgradePayload` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FormatUpgradePayloadTestAccess
-    {
-        static XMLNode& getRoot( FormatUpgradePayload& self )
-        {
-            SW_ASSERT( self._domain == FormatUpgradeDomain::AssetXML && "only an AssetXML step reads the root" );
-            return self._root;
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestFormatUpgradeStep )
 using namespace sw;
 
 namespace
 {
+    /** @struct FormatUpgradePayloadTestAccess @brief `FormatUpgradePayload` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FormatUpgradePayloadTestAccess
+    {
+        static constexpr const utf8* kDomainField = "_domain";
+        static constexpr const utf8* kRootField = "_root";
+
+        static XMLNode& getRoot( FormatUpgradePayload& self )
+        {
+            SW_ASSERT( test::ReflectedFieldRead::edit<FormatUpgradeDomain>( self, kDomainField ) == FormatUpgradeDomain::AssetXML && "only an AssetXML step reads the root" );
+            return test::ReflectedFieldRead::edit<XMLNode>( self, kRootField );
+        }
+    };
+
     struct FormatUpgradeTestSteps
     {
         static constexpr const utf8* kType = "FormatUpgradeTestType";

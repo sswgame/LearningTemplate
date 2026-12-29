@@ -61,11 +61,11 @@ namespace sw
         MatchResult getResult() const { return _result; }
 
     private:
-        friend struct ScavengerQuotaTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 주기 @p cycleIndex(0부터)를 채운 뒤의 늘어나는 양을 계산합니다. 무작위 값 r 은 호출하는 쪽이 넘깁니다(테스트와 화면 예고용). */
+        FUNCTION( TestCallable )
         int32 computeIncrease( int32 cycleIndex, float32 randomValue ) const;
-        bool  isMet() const { return _fulfilled >= _quota; }
+        FUNCTION( TestCallable )
+        bool isMet() const { return _fulfilled >= _quota; }
 
     private:
         PROPERTY( NoSave )

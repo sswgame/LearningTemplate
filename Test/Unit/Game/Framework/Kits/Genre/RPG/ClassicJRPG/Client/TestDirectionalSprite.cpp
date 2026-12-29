@@ -5,15 +5,7 @@
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/Client/DirectionalSpriteComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct DirectionalSpriteComponentTestAccess @brief `DirectionalSpriteComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct DirectionalSpriteComponentTestAccess
-    {
-        static FacingDirection pickDirection( float32 facingYaw, float32 cameraYaw ) { return DirectionalSpriteComponent::pickDirection( facingYaw, cameraYaw ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestDirectionalSprite )
 
@@ -23,6 +15,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct DirectionalSpriteComponentTestAccess @brief `DirectionalSpriteComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DirectionalSpriteComponentTestAccess
+    {
+        static constexpr const utf8* kPickDirection = "pickDirection";
+
+        static FacingDirection pickDirection( float32 facingYaw, float32 cameraYaw ) { return test::ReflectedMethod<FacingDirection( float32, float32 )>::callStatic<DirectionalSpriteComponent>( kPickDirection, facingYaw, cameraYaw ); }
+    };
+
     constexpr float32 kNorth = 0.0f;              ///< +Z 를 본다(요 규칙 atan2( x, z ))
     constexpr float32 kEast  = MathUtil::kHalfPi; ///< +X
     constexpr float32 kSouth = MathUtil::kPi;     ///< -Z

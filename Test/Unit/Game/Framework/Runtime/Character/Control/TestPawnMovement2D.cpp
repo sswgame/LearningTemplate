@@ -5,15 +5,7 @@
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovement2DComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct CharacterMovement2DComponentTestAccess @brief `CharacterMovement2DComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CharacterMovement2DComponentTestAccess
-    {
-        static float32 computeVelocity( float32 current, float32 moveRight, float32 walkSpeed, float32 acceleration, float32 deceleration, float32 deltaTime ) { return CharacterMovement2DComponent::computeVelocity( current, moveRight, walkSpeed, acceleration, deceleration, deltaTime ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestPawnMovement2D )
 
@@ -23,6 +15,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CharacterMovement2DComponentTestAccess @brief `CharacterMovement2DComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CharacterMovement2DComponentTestAccess
+    {
+        static constexpr const utf8* kComputeVelocity = "computeVelocity";
+
+        static float32 computeVelocity( float32 current, float32 moveRight, float32 walkSpeed, float32 acceleration, float32 deceleration, float32 deltaTime ) { return test::ReflectedMethod<float32( float32, float32, float32, float32, float32, float32 )>::callStatic<CharacterMovement2DComponent>( kComputeVelocity, current, moveRight, walkSpeed, acceleration, deceleration, deltaTime ); }
+    };
+
     struct PawnMovement2DTestUtil
     {
         static constexpr float32 kWalk         = 5.0f;

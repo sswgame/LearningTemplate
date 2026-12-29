@@ -33,24 +33,10 @@
 #include "Engine/Rendering/Graphics/RHI/RHIDeviceDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/IRHIDeviceTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <iterator>
 #include <type_traits>
-
-namespace sw
-{
-    /** @struct VulkanPhysicalDeviceCapabilitiesTestAccess @brief `VulkanPhysicalDeviceCapabilities` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct VulkanPhysicalDeviceCapabilitiesTestAccess
-    {
-        static bool isConstantBufferAlignmentAccepted( const VulkanPhysicalDeviceCapabilities& self ) { return self.isConstantBufferAlignmentAccepted(); }
-    };
-
-    /** @struct RHIPipelineCacheFileTestAccess @brief `RHIPipelineCacheFile` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RHIPipelineCacheFileTestAccess
-    {
-        static constexpr bool isPeriodicSaveDue( MonotonicNanoseconds now, MonotonicNanoseconds lastSave, Duration interval, uint64 cacheBytes, uint64 lastSavedBytes ) { return RHIPipelineCacheFile::isPeriodicSaveDue( now, lastSave, interval, cacheBytes, lastSavedBytes ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestRHIDevice )
 
@@ -58,6 +44,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct VulkanPhysicalDeviceCapabilitiesTestAccess @brief `VulkanPhysicalDeviceCapabilities` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VulkanPhysicalDeviceCapabilitiesTestAccess
+    {
+        static constexpr const utf8* kIsConstantBufferAlignmentAccepted = "isConstantBufferAlignmentAccepted";
+
+        static bool isConstantBufferAlignmentAccepted( const VulkanPhysicalDeviceCapabilities& self ) { return test::ReflectedMethod<bool()>::call( self, kIsConstantBufferAlignmentAccepted ); }
+    };
+
+    /** @struct RHIPipelineCacheFileTestAccess @brief `RHIPipelineCacheFile` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RHIPipelineCacheFileTestAccess
+    {
+        static constexpr const utf8* kIsPeriodicSaveDue = "isPeriodicSaveDue";
+
+        static constexpr bool isPeriodicSaveDue( MonotonicNanoseconds now, MonotonicNanoseconds lastSave, Duration interval, uint64 cacheBytes, uint64 lastSavedBytes ) { return test::ReflectedMethod<bool( MonotonicNanoseconds, MonotonicNanoseconds, Duration, uint64, uint64 )>::callStatic<RHIPipelineCacheFile>( kIsPeriodicSaveDue, now, lastSave, interval, cacheBytes, lastSavedBytes ); }
+    };
+
     /** @brief `releaseRHI` 를 받으면 디바이스의 종료 단계 목록에 적는 테스트 자원입니다. */
     class ShutdownStepRecordingResource final : public RHIRenderResource
     {

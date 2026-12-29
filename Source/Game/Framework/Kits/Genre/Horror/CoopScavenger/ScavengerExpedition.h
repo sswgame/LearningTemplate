@@ -234,8 +234,6 @@ namespace sw
         static float32 toWeatherScale( float32 value ) { return value > 0.0f ? value : 1.0f; }
 
     private:
-        friend struct ScavengerExpeditionTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         ScavengerExpedition( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage, uint32 seed, int32 crewCount );
         /** @brief 할당량이 판 결과를 냈으면(마감을 못 채웠다) true 입니다. 끝난 원정은 궤도에 머물고 이동 · 착륙 · 구매를 거절한다. */
         bool    isMatchEnded() const { return _quota.getResult() != MatchResult::Ongoing; }
@@ -255,8 +253,10 @@ namespace sw
         /** @brief 위협 예산 배율(위성 위험도 x 날씨)을 반환합니다. */
         float32 computeThreatScale() const;
         /** @brief 든 것을 지금 방 바닥에 내려놓습니다(우주선 안이면 우주선에 싣습니다). */
+        FUNCTION( TestCallable )
         ScavengerActionResult dropItem( int32 player, uint32 uid );
         /** @brief 지금 팔면 받는 값을 계산합니다. */
+        FUNCTION( TestCallable )
         int32 computeSellValue() const;
 
     private:

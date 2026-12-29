@@ -12,16 +12,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/LootCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct BeastHuntEncounterTestAccess @brief `BeastHuntEncounter` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct BeastHuntEncounterTestAccess
-    {
-        static int32 getMembers( const BeastHuntEncounter& self ) { return self.getMembers(); }
-        static int32 findSharpnessLevel( const BeastHuntEncounter& self ) { return self.findSharpnessLevel(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestBeastHuntEncounter )
 
@@ -29,6 +20,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct BeastHuntEncounterTestAccess @brief `BeastHuntEncounter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BeastHuntEncounterTestAccess
+    {
+        static constexpr const utf8* kGetMembers = "getMembers";
+        static constexpr const utf8* kFindSharpnessLevel = "findSharpnessLevel";
+
+        static int32 getMembers( const BeastHuntEncounter& self ) { return test::ReflectedMethod<int32()>::call( self, kGetMembers ); }
+        static int32 findSharpnessLevel( const BeastHuntEncounter& self ) { return test::ReflectedMethod<int32()>::call( self, kFindSharpnessLevel ); }
+    };
+
     constexpr float32 kStep = 1.0f / 60.0f;
 
     constexpr const utf8* kLootXML = R"(<LootCatalog>

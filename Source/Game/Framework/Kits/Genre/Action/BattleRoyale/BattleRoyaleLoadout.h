@@ -10,6 +10,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -56,9 +57,11 @@ namespace sw
      *          공용 `Equipment` 에 싣지 않는다: 방어구는 공통 아이템이라 `ItemDef::_equipSlot` 은 외형 칸이고(둥근 방패는 `Shield`) 막는 부위 · 내구도 최대는 이 키트의 조각이 따로 정한다
      *          (`ItemDef::_maxDurability` 는 0 이라 다른 키트에서는 닳지 않는다). `Equipment` 는 `_equipSlot` 으로만 칸을 고른다(Lyra 도 장착 정의를 아이템 조각이 든다).
      */
+    REFLECT( DevReflect )
     class SW_KIT_API BattleRoyaleLoadout
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 카탈로그 둘을 빌려 빈 장비(방어구 · 가방 없음)를 만듭니다. 기본 생성자가 없다: 카탈로그 없는 장비를 형식으로 만들 수 없으므로 메서드가 널을 검사하지 않는다. 카탈로그는 이 장비보다 오래 산다. */
         BattleRoyaleLoadout( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog );
 
@@ -87,9 +90,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        friend struct BattleRoyaleLoadoutTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        float32 computeCarryLimit( const hashed_string& backpackID ) const;
+        FUNCTION( TestCallable )
+        float32 computeCarryLimitWith( const hashed_string& backpackID ) const;
 
     private:
         const BattleRoyaleCatalog* _pCatalog;

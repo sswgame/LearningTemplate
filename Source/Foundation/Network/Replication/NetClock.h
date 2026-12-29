@@ -20,6 +20,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Foundation/Network/NetConnectionState.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -86,9 +87,11 @@ namespace sw
      *     const float64 tick = render.getRenderTick();    // 음수면 아직 그릴 때가 아니다
      * @endcode
      */
+    REFLECT( DevReflect )
     class SW_API NetRenderClock
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr float32 kSampleIntervalsBehind = 2.0f; ///< 화면 지연은 표본 간격의 이 배수 이상이다
         static constexpr float64 kNoRenderTick          = -1.0; ///< 화면 틱이 아직 없다는 값이다(표본을 받기 전)
 
@@ -112,9 +115,8 @@ namespace sw
         Duration getSampleInterval() const { return _settings._sampleInterval; }
 
     private:
-        friend struct NetRenderClockTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 지금 화면 지연입니다. */
+        FUNCTION( TestCallable )
         Duration computeInterpolationDelay() const;
 
     private:

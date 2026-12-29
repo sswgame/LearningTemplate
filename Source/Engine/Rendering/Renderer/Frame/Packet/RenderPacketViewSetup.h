@@ -13,6 +13,8 @@
 #include "Engine/Rendering/Renderer/Frame/Packet/PostProcessMaterialManager.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct FrameViewports;
@@ -44,9 +46,11 @@ namespace sw
      * @class RenderPacketViewSetup
      * @brief 패킷의 주 시점과 추가 뷰를 정하는 게임 스레드 쪽 상태(추가 뷰 스케줄러 · 그 시계 · 자동 렌더 배율 조정기)입니다.
      */
+    REFLECT( DevReflect )
     class SW_API RenderPacketViewSetup
     {
     public:
+        REFLECT_BODY( DevReflect );
         RenderPacketViewSetup();
         ~RenderPacketViewSetup();
 
@@ -101,8 +105,6 @@ namespace sw
         uint32 getRealtimeReflectionUpdateCount() const;
 
     private:
-        friend struct RenderPacketViewSetupTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 자동 렌더 배율(`gv_autoRenderScale`)에 렌더러의 GPU 프레임 표본(`GPUFrameTimer`)을 넣고 주 시점 배율에 곱할 값을 돌려줍니다. 꺼져 있으면 1 입니다.
          * @details 장치에 타임스탬프가 없으면 오류를 한 번 남기고 끕니다(벽시계로 대신하지 않는다).
@@ -125,11 +127,13 @@ namespace sw
          *          앞 카메라의 TAA · 깊이 기록을 이었고, 원점 이동은 지난 뷰-투영(옛 원점)으로 새 좌표를 되짚어 카메라 재투영과 가림 판정이 어긋났다.
          *          언리얼은 뷰 타깃 전환이 `bCameraCut` 을 세우고 원점 이동이 지난 뷰 행렬을 옮긴다(여기서는 한 프레임 버린다 — 드물고 한 길이다).
          */
+        FUNCTION( TestCallable )
         static bool isMainViewCut( uint64 previousCameraID, uint64 cameraID, const double3& previousOrigin, const double3& origin );
         /**
          * @brief 카메라 뷰(캡처 카메라 · 화면 사각형 · 씬 뷰)가 쓸 수 있는 자리 수입니다. 실시간 반사를 찍는 뷰가 있으면 한 자리를 남깁니다.
          * @details 찍는 뷰는 맨 뒤에 실려, 자리를 남기지 않으면 카메라 뷰가 다 찬 장면에서 반사가 한 번도 갱신되지 않는다. 자리가 하나뿐이면 카메라 뷰가 갖는다.
          */
+        FUNCTION( TestCallable )
         static uint32 computeMaxCameraViewCount( uint32 maxExtraViewCount, bool bCaptureView );
 
     private:

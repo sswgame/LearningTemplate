@@ -83,8 +83,6 @@ namespace sw
         static uint32 recordInterrupt();
 
     private:
-        friend struct ShutdownSignalTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 플랫폼 `install` 이 설치 차례를 얻습니다. 처음 부른 스레드만 true 이고, 그때 인터럽트 수를 0 으로 되돌립니다.
          * @details 교환이라 두 스레드가 동시에 불러도 처리기는 한 번만 걸린다. 수를 되돌리지 않으면 앞 설치에서 받은 인터럽트가 남아 다시 건 뒤의 첫 인터럽트가 둘째로 세어진다.

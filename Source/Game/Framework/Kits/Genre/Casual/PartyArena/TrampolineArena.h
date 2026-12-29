@@ -264,8 +264,6 @@ namespace sw
         void                   pollEvents( vector<TrampolineEvent>& outListEvent );
 
     private:
-        friend struct TrampolineArenaTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         float3 makeSpawnPosition( int32 player ) const;
         void   updatePlayer( int32 player, StepSeconds step );
         /** @brief 트램펄린에 눌린 동안 점프 입력을 모으고, 눌림이 끝나면 닿은 순간을 목표로 판정해 띄웁니다. */
@@ -287,8 +285,10 @@ namespace sw
         void               applyItem( int32 player, const ItemDef& def, const PartyItemFragment& party );
         void               pushEvent( TrampolineEvent::Type type, int32 player, optional<int32> other, int32 value );
         /** @brief 콤보 @p combo 일 때 튀는 높이를 반환합니다. */
+        FUNCTION( TestCallable )
         float32 computeBounceHeight( int32 combo ) const;
-        void    step();
+        FUNCTION( TestCallable )
+        void step();
 
     private:
         PROPERTY( CustomSave )

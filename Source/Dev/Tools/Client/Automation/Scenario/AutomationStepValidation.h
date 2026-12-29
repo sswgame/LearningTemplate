@@ -15,6 +15,8 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct AutomationStep;
@@ -38,8 +40,10 @@ namespace sw
     using AutomationStepDependency = const utf8* AutomationStepDependencies::*;
 
     /** @struct AutomationStepValidation @brief 단계를 실행 없이 검사하기 전의 확인 모음입니다. 검사는 `AutomationStepRegistry::find( type )->_schema.validate( step )` 이다. */
+    REFLECT( DevReflect )
     struct SW_DEV_TOOLS_API AutomationStepValidation
     {
+        REFLECT_BODY( DevReflect );
 
         /**
          * @brief 데스크톱 전역 상태를 쓰는 단계(`AutomationStepRegistration::_bUsesDesktop`)나 루트 `requireForeground="true"` 가 혼합 입력(`input="mixed"`)이 아닌 시나리오에 있으면 그 이유입니다(대상은 그 단계 위치).
@@ -69,14 +73,13 @@ namespace sw
         [[nodiscard]] static expected<void> validateComparedScreenshotStability( const AutomationScenario& scenario );
 
     private:
-        friend struct AutomationStepValidationTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief @p step 의 검사가 기대는 이름 가운데 이 프로세스에 등록되지 않은 첫 번째의 종류를 반환합니다. 모두 있으면 `Resolved` 입니다.
          * @param outName 등록되지 않은 이름(단계 종류 · 감시 값 · 변수 · 개발 명령)입니다. 모두 있으면 단계 종류를 적습니다.
          * @details 이름을 묻는 검사 함수는 `validateWatchReference` · `parseSlotStep`(`AutomationRunnerSteps.cpp`)과 `validateDevCommand`(`AutomationEnvironmentSteps.cpp`)다.
          *          그 검사에 이름을 묻는 곳이 늘면 여기에도 더한다 — 빠뜨리면 실행기 없는 검사가 "틀렸다" 로 드러나 알려 준다(조용히 통과하지 않는다).
          */
-        [[nodiscard]] static AutomationStepDependency findUnresolvedDependency( const AutomationStep& step, string& outName );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static AutomationStepDependency findUnresolvedDependency( const AutomationStep& step, string& outName );
     };
 } // namespace sw

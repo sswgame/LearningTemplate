@@ -21,6 +21,8 @@
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFramePacket.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct RHITextureMipSpan;
@@ -48,9 +50,11 @@ namespace sw
      * @details RHI 그리기와 Present 를 워커(start)에서, 또는 submit() 안에서 바로 실행합니다.
      *          패킷을 실행하는 스레드에서 bindGraphicsContext 를 부릅니다.
      */
+    REFLECT( DevReflect )
     class SW_API RenderThread
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 렌더 스레드의 할당 태그입니다(스레드 첫 줄이 건다 — 어느 태그 아래에서 렌더 스레드를 띄우든 같은 용도다). */
         static constexpr MemoryTag kMemoryTag = MemoryTag::RenderCPU;
 
@@ -147,8 +151,6 @@ namespace sw
         void setPresentInterval( uint32 interval ) { _presentInterval.store( interval, std::memory_order_release ); }
 
     private:
-        friend struct RenderThreadTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 렌더 스레드 루프입니다. 패킷을 꺼내 executePacket 합니다. */
         void threadMain();
         /** @brief 패킷을 실행하고, 중단되더라도 postPresent 훅이 호출되도록 보장합니다. 패킷 실행 역할(`_packetThread`)의 진입점입니다. */
@@ -205,14 +207,17 @@ namespace sw
          */
         [[nodiscard]] bool linkInline( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers );
         /** @brief 호출한 스레드에서 패킷 하나를 처리합니다. */
+        FUNCTION( TestCallable )
         void executeInline( RenderFramePacket& packet );
         /**
          * @brief 전용 워커를 띄웁니다. bindGraphicsContext 는 그 스레드에서 실행됩니다.
          * @details 장치가 만든 스레드 밖에서 쓸 수 없으면(`RHICapabilities::_bDedicatedRenderThread` 거짓, WebGPU) 오류를 남기고 false 입니다. 붙은 상태는 바꾸지 않는다.
          */
+        FUNCTION( TestCallable )
         bool start( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers );
 
     private:
+        PROPERTY( NoSave )
         IRHIDevice*              _pDevice;
         FrameRenderer*           _pFrameRenderer;
         OffscreenSceneRenderers* _pOffscreenRenderers;
@@ -224,9 +229,10 @@ namespace sw
         PresentHookDelegate _postPresentHook   SW_GUARDED_BY( _packetThread );
         BeginFrameHookDelegate _beginFrameHook SW_GUARDED_BY( _packetThread );
         sw::thread                             _thread;
-        atomic<bool>                           _bRunning;
-        StopSource                             _stop;          ///< 렌더 스레드를 멈추라는 신호(다시 시작하면 새 원천으로 바꾼다)
-        atomic<bool>                           _bContextBound; ///< 지금 실행 스레드에서 bindGraphicsContext 가 성공했는지 나타냅니다.
+        PROPERTY( NoSave )
+        atomic<bool> _bRunning;
+        StopSource   _stop;          ///< 렌더 스레드를 멈추라는 신호(다시 시작하면 새 원천으로 바꾼다)
+        atomic<bool> _bContextBound; ///< 지금 실행 스레드에서 bindGraphicsContext 가 성공했는지 나타냅니다.
         /// @brief 직전 프레임에 디바이스로 전달한 제출 정책입니다. 바뀔 때만 로그를 남기려고 둡니다.
         uint8                                           _bLastImmediateSubmit : 1;
         uint8                                           _bConfiguredWorker    : 1;           ///< 엔진 설정 `_render._bRenderThread` 를 `attach` 때 받은 값(`-gv_useRenderThread` 가 음수일 때 따른다)

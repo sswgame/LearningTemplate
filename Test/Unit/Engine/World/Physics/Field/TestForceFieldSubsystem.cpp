@@ -17,16 +17,25 @@
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestForceFieldSubsystem )
+
+using namespace sw;
+
+namespace
 {
     /** @struct ForceFieldSubsystemTestAccess @brief `ForceFieldSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ForceFieldSubsystemTestAccess
     {
+        static constexpr const utf8* kLockField = "_lock";
+        static constexpr const utf8* kMapPublishedField = "_mapPublished";
+        static constexpr const utf8* kListImpulseField = "_listImpulse";
+        static constexpr const utf8* kListPendingImpulseField = "_listPendingImpulse";
+
         static uint32 getFieldCount( const ForceFieldSubsystem& self )
         {
-            ScopedLock<SpinLock> lock{ self._lock };
+            ScopedLock<SpinLock> lock{ const_cast<SpinLock&>( test::ReflectedFieldRead::readReference<SpinLock>( self, kLockField ) ) };
             size_t               count = 0;
-            for ( const auto& [ownerID, ownerForces] : self._mapPublished )
+            for ( const auto& [ownerID, ownerForces] : test::ReflectedFieldRead::readReference<map<uint64, vector<shadermath::VFXForceField>>>( self, kMapPublishedField ) )
             {
                 count += ownerForces.size();
             }
@@ -35,15 +44,11 @@ namespace sw
 
         static uint32 getImpulseCount( const ForceFieldSubsystem& self )
         {
-            ScopedLock<SpinLock> lock{ self._lock };
-            return static_cast<uint32>( self._listImpulse.size() + self._listPendingImpulse.size() );
+            ScopedLock<SpinLock> lock{ const_cast<SpinLock&>( test::ReflectedFieldRead::readReference<SpinLock>( self, kLockField ) ) };
+            return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<ForceFieldSubsystem::Impulse>>( self, kListImpulseField ).size() + test::ReflectedFieldRead::readReference<vector<ForceFieldSubsystem::Impulse>>( self, kListPendingImpulseField ).size() );
         }
     };
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestForceFieldSubsystem )
-
-using namespace sw;
+} // namespace
 
 /** @brief [ForceFieldTest] 방사형 충격은 바깥으로 밀고 시간이 다하면 사라진다. 바디에는 충격과 `_bodyPush` 가 켜진 바람만 간다 */
 SW_TEST_CASE( ForceFieldTest, ImpulseExpiresAndBodyWindIsOptIn )

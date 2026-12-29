@@ -11,15 +11,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
-
-namespace sw::editor
-{
-    /** @struct TileSetEditModelTestAccess @brief `TileSetEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct TileSetEditModelTestAccess
-    {
-        static void validate( const TileSetEditModel& self, ValidationContext& context ) { self.validate( context ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestTileSetEditModel )
 
@@ -28,6 +20,14 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct TileSetEditModelTestAccess @brief `TileSetEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TileSetEditModelTestAccess
+    {
+        static constexpr const utf8* kValidate = "validate";
+
+        static void validate( const TileSetEditModel& self, ValidationContext& context ) { test::ReflectedMethod<void( ValidationContext& )>::call( self, kValidate, context ); }
+    };
+
     /** @brief 4 × 4 아틀라스의 규칙 타일 하나(위가 비면 1, 기본 5)입니다. */
     constexpr const utf8* kTileSetXML = "<TileSet atlas=\"dev/engine/textures/test/quadrants.dds\" columns=\"4\" rows=\"4\" tileSize=\"1\">"
                                         "  <RuleTile name=\"ground\" cell=\"5\" solid=\"true\" outside=\"same\">"

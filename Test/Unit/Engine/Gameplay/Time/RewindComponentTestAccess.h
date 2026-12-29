@@ -5,6 +5,8 @@
 #pragma once
 #include "Engine/Gameplay/Time/RewindComponent.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
 #if defined( SW_SHIPPING )
     #error "RewindComponentTestAccess.h is test-only"
 #endif
@@ -14,6 +16,8 @@ namespace sw
     /** @struct RewindComponentTestAccess @brief `RewindComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct RewindComponentTestAccess
     {
-        static bool isRetired( const RewindComponent& self ) { return self._bRetired == SW_TRUE; }
+        static constexpr const utf8* kRetiredField = "_bRetired";
+
+        static bool isRetired( const RewindComponent& self ) { return test::ReflectedFieldRead::read<bool>( self, kRetiredField ); }
     };
 } // namespace sw

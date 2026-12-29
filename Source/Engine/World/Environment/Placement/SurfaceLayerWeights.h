@@ -9,11 +9,15 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 표면 레이어 가중치 여덟입니다. 합이 1 이어야 하는 것은 아닙니다(`computeNormalized` 가 나눈다). */
+    REFLECT( DevReflect )
     struct SW_API SurfaceLayerWeights
     {
+        REFLECT_BODY( DevReflect );
         static constexpr float32 kMinTotalWeight = 1.0e-5f;
 
         static constexpr uint32 kLayerCount = 8;
@@ -67,9 +71,8 @@ namespace sw
         }
 
     private:
-        friend struct SurfaceLayerWeightsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 여덟 가중치의 합입니다. */
+        FUNCTION( TestCallable )
         float32 getSum() const { return _low._x + _low._y + _low._z + _low._w + _high._x + _high._y + _high._z + _high._w; }
     };
 } // namespace sw

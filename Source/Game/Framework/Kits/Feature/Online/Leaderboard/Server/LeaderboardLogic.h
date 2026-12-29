@@ -46,6 +46,7 @@
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -128,9 +129,11 @@ namespace sw
      * @class LeaderboardLogic
      * @brief 순위표 로직입니다. 서비스 스레드에서 씁니다.
      */
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API LeaderboardLogic final : public IAccountStatSource
     {
     public:
+        REFLECT_BODY( DevReflect );
         static const ServiceRecordTable<LeaderboardValueRecord>&        getAchievementTable();        ///< "lb_achievement" 이다
         static const ServiceRecordTable<LeaderboardSeasonResultRecord>& getSeasonResultTable();       ///< "lb_season_result" 이다
         static const ServiceIndexTable&                                 getSeasonResultExpiryTable(); ///< "lb_season_result_expiry" 이다
@@ -228,8 +231,6 @@ namespace sw
         int32 getPendingCount() const { return _store.getOpenCount() + static_cast<int32>( _mapSettlement.size() ); }
 
     private:
-        friend struct LeaderboardLogicTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 저장소 일의 완료입니다. */
         void applyScoreWrite( const string& boardID, uint64 periodID, AccountID accountID, const string& displayName, int64 finalScore, bool bApplied,
                               LeaderboardServiceResult result, uint64 requestTag, LeaderboardOperation operation, UnixMilliseconds now );
@@ -305,16 +306,20 @@ namespace sw
         void finishSettlement( uint64 settlementID, bool bSucceeded );
         void applySettlement( const string& jobID, const SettlementDelegate& onDone, bool bSucceeded );
         /** @brief 현재 기간 id 를 반환합니다. 기간 시작 시각이며 None 이면 0입니다. */
+        FUNCTION( TestCallable )
         uint64 computePeriodID( const LeaderboardDef& definition, UnixMilliseconds now ) const;
         /** @brief 시즌 정산 작업 id `lb.settle.<보드>.<시즌 16진 8자리>` 를 만듭니다. 키 칸 형식이라 보드 id 에 '.' 가 들 수 없다. */
-        [[nodiscard]] static string makeSettlementJobID( const ServiceKeySegment& boardID, uint32 seasonID );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static string makeSettlementJobID( const ServiceKeySegment& boardID, uint32 seasonID );
         // 예약 작업
+        FUNCTION( TestCallable )
         void onScheduledRun( const ScheduledRun& run );
         /**
          * @brief 기간 보드의 캐시 순위(정렬 집합과 준비 표시)를 남겨 둘 시간(밀리초)입니다. 초기화가 없는 보드는 0(지우지 않음)입니다.
          * @details 기간이 끝난 뒤 하루까지 남기고 캐시가 지운다(만료). 지난 기간의 순위는 읽지 않고, 시즌 결과는 영속 저장소(`lb_season_result`)가 원본이기 때문이다.
          *          기간마다 정렬 집합이 쌓여 캐시를 채우지 않게 하는 것이다(Redis 순위표의 기간 키 + EXPIRE 관례).
          */
+        FUNCTION( TestCallable )
         Duration computeRankRetention( const LeaderboardDef& definition, uint64 periodID, UnixMilliseconds now ) const;
 
     private:

@@ -234,8 +234,10 @@ namespace sw
     };
 
     /** @brief 한 틱의 복제 객체 상태 모음입니다. 복제 객체 id 오름차순으로 보관하며, 델타가 두 스냅샷을 나란히 순회합니다. */
+    REFLECT( DevReflect )
     struct SW_KIT_API NetSnapshot
     {
+        REFLECT_BODY( DevReflect );
         /** @brief 복제 객체 하나의 상태 바이트 상한입니다. 넘는 복제 객체는 싣지 않으며, 복원한 스냅샷에도 넣지 않으므로 서버와 클라이언트의 기준이 같습니다. */
         static constexpr int32 kMaxNetObjectBytes = NetSnapshotLimit::kMaxNetObjectBytes;
         /** @brief 칸 델타의 조각 크기입니다. 조각마다 마스크 1 비트라 작을수록 덜 싣고 마스크가 는다 — 대개의 칸(실수 · 정수 하나)이 4 바이트다. */
@@ -286,8 +288,7 @@ namespace sw
         [[nodiscard]] static ReadResult readDelta( const NetSnapshotBody& body, const NetSnapshot* pBaseline, const NetObjectTypeSet& acceptedTypes, NetSnapshot& outSnapshot );
 
     private:
-        friend struct NetSnapshotTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( TestCallable )
         void sortNetObjects();
     };
 } // namespace sw

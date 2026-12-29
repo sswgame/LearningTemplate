@@ -56,11 +56,11 @@ namespace sw
      * @class GPUMeshVertexPool
      * @brief 씬 메시들의 정점 · 인덱스를 한 버퍼씩에 모읍니다. 렌더 스레드가 소유합니다(GPUScene 의 GPU 상태와 같은 규칙).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API GPUMeshVertexPool
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 풀 안 메시 하나의 자리입니다. 못 들어간 메시는 둘 다 `kInvalidPoolBase` 입니다. */
         struct Placement
@@ -129,11 +129,10 @@ namespace sw
 
     private:
         /** @brief 풀 정점 버퍼의 용량(정점 수)을 반환합니다. */
+        FUNCTION( TestCallable )
         uint32 getCapacity() const { return _spans.getAllocator( kVertexSpan ).getCapacity(); }
 
     private:
-        friend struct GPUMeshVertexPoolTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         static constexpr uint32 kVertexSpan = 0u; ///< 정점 구간(`Mesh::getDrawVertexCount` 칸)
         static constexpr uint32 kIndexSpan  = 1u; ///< 인덱스 구간(`Mesh::getDrawIndexCount` 칸)
         /** @brief 구간 풀 정책입니다. 메시 내용 토큰마다 정점 · 인덱스 구간 하나씩, 할당기도 하나씩입니다. */
@@ -193,7 +192,8 @@ namespace sw
         vector<uint8>               _listScratchByte; ///< 올릴 정점 — GPU 스트림 모양([위치 구간][속성 구간])
         vector<uint32>              _listScratchIndex;
         vector<RHIBufferCopyRegion> _listScratchIndexRegion;
-        uint32                      _liveVertexCount;
+        PROPERTY( NoSave )
+        uint32 _liveVertexCount;
         PROPERTY( NoSave )
         vector<PendingCopy>       _listPendingCopy;   ///< 다음 프레임 업로드 단계가 기록할 GPU 복사(쌓인 순서)
         vector<RHIGeometryBuffer> _listRetiredBuffer; ///< 다시 꾸려 비운 옛 풀 정점 버퍼 — 그것을 읽는 복사를 기록한 뒤 지연 해제한다

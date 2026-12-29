@@ -12,15 +12,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Environment/Water/WaterBodyComponentTestAccess.h"
-
-namespace sw
-{
-    /** @struct MaskVolumeComponentTestAccess @brief `MaskVolumeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MaskVolumeComponentTestAccess
-    {
-        static bool containsPoint( const MaskVolumeComponent& self, const float3& worldPosition ) { return self.containsPoint( worldPosition ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMaskVolume )
 
@@ -30,6 +22,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MaskVolumeComponentTestAccess @brief `MaskVolumeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaskVolumeComponentTestAccess
+    {
+        static constexpr const utf8* kContainsPoint = "containsPoint";
+
+        static bool containsPoint( const MaskVolumeComponent& self, const float3& worldPosition ) { return test::ReflectedMethod<bool( const float3& )>::call( self, kContainsPoint, worldPosition ); }
+    };
+
     struct MaskVolumeTestUtil
     {
         static MaskVolumeComponent* addMask( GameObjectManager& manager, const VolumeShape& shape, MaskChannel channels, const float3& position )

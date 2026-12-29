@@ -12,15 +12,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct MechArenaSimulationTestAccess @brief `MechArenaSimulation` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MechArenaSimulationTestAccess
-    {
-        static float32 computeModifier( const MechArenaSimulation& self, int32 pilot, const hashed_string& name ) { return self.computeModifier( pilot, name ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMechArenaSimulation )
 
@@ -32,6 +24,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MechArenaSimulationTestAccess @brief `MechArenaSimulation` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MechArenaSimulationTestAccess
+    {
+        static constexpr const utf8* kComputeModifier = "computeModifier";
+
+        static float32 computeModifier( const MechArenaSimulation& self, int32 pilot, const hashed_string& name ) { return test::ReflectedMethod<float32( int32, const hashed_string& )>::call( self, kComputeModifier, pilot, name ); }
+    };
+
     /** @brief 지금까지 돈 걸음 수입니다(`_tick` 은 `PROPERTY( RuntimeState )` 칸). */
     uint32 getTick( const MechArenaSimulation& world ) { return test::ReflectedFieldRead::read<uint32>( world, "_tick" ); }
 

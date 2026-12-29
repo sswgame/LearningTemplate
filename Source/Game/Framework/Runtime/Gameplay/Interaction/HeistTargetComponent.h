@@ -110,18 +110,20 @@ namespace sw
         [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;
 
     private:
-        friend struct HeistTargetComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p approach 에 통하는 끝난 사전 작업의 점수 합입니다. */
+        FUNCTION( TestCallable )
         static int32 computeScore( const GameFlags& flags, const vector<HeistPreparation>& listPreparation, const FlagName& approach );
         /** @brief @p approach 에 통하는 고용한 동료의 점수 합입니다. */
+        FUNCTION( TestCallable )
         static int32 computeCrewScore( const GameFlags& flags, const vector<HeistCrewMember>& listCrew, const FlagName& approach );
         /** @brief @p take 에서 고용한 동료마다 내림한 몫을 뺀 플레이어 몫입니다(나머지는 플레이어). 0 아래로 내려가지 않습니다. */
+        FUNCTION( TestCallable )
         static int64 computePlayerTake( const GameFlags& flags, const vector<HeistCrewMember>& listCrew, int64 take );
 
         /** @brief @p member 플래그의 동료를 고용합니다. 검사를 모두 지나고 비용을 낸 뒤에만 플래그를 세웁니다. */
-        [[nodiscard]] static HeistHireResult hireMember( GameFlags& flags, Wallet& wallet, const hashed_string& currency, const vector<HeistCrewMember>& listCrew,
-                                                         const FlagName& member, int32 maxSharePercent );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static HeistHireResult hireMember( GameFlags& flags, Wallet& wallet, const hashed_string& currency, const vector<HeistCrewMember>& listCrew,
+                                           const FlagName& member, int32 maxSharePercent );
 
     private:
         PROPERTY( Category = "Heist", DisplayName = "Approaches" )

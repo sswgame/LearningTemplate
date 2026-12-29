@@ -103,8 +103,6 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        friend struct GridInventoryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         [[nodiscard]] bool            tryGetShape( const hashed_string& itemID, GridItemShape& outShape ) const;
         [[nodiscard]] optional<int32> findItemIndex( uint32 instanceID ) const;
         void                          computeFootprint( const GridItemShape& shape, bool bRotated, int32& outWidth, int32& outHeight ) const;
@@ -117,6 +115,7 @@ namespace sw
         /** @brief 빈 위치를 찾습니다. 회전하지 않은 쪽을 먼저, 위에서 아래로, 왼쪽에서 오른쪽으로 찾습니다. */
         [[nodiscard]] bool tryGetFreeSpot( const hashed_string& itemID, int32& outX, int32& outY, bool& outbRotated ) const;
         /** @brief 이 위치에 새로 놓습니다. 겹치지 않으며, 받은 번호를 반환합니다. 못 놓으면(품질이 음수인 것도) 없음입니다. */
+        FUNCTION( TestCallable )
         optional<uint32> placeItem( const hashed_string& itemID, int32 count, int32 x, int32 y, bool bRotated, int32 quality = 0 );
 
     private:

@@ -16,6 +16,7 @@
 #include "Engine/Base/EngineFwd.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -98,9 +99,11 @@ namespace sw
      * @class AssetCacheBase
      * @brief 에셋 캐시가 공통으로 답해야 하는 것들입니다.
      */
+    REFLECT( DevReflect )
     class SW_API AssetCacheBase
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 다시 읽을 파일이 있는 캐시인지입니다(`AssetCacheRegistrationUtil::getReloadFunction`). 코드로 짓는 값 표(`AssetCache` 의 `AssetCacheSource::Built`)가 거짓으로 가린다. */
         static constexpr bool kReloadable = true;
 
@@ -216,10 +219,9 @@ namespace sw
         const CacheStatsHandle& getCacheStats() const { return _stats; }
 
     private:
-        friend struct AssetCacheBaseTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         CacheStatsHandle _stats;
-        const utf8*      _pUncountedReason;
+        PROPERTY( NoSave )
+        const utf8* _pUncountedReason;
     };
 
     /**

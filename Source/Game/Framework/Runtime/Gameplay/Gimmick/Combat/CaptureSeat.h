@@ -9,6 +9,7 @@
 #include "Core/Math/Math.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -45,8 +46,10 @@ namespace sw
      * @struct CaptureSeat
      * @brief 힘장이 쥔 것 하나의 궤도 상태입니다. 궤도는 가운데 기준 점들을 지나는 닫힌 Catmull-Rom 곡선입니다.
      */
+    REFLECT( DevReflect )
     struct SW_GAME_API CaptureSeat
     {
+        REFLECT_BODY( DevReflect );
         float3  _position{};
         float3  _velocity{};         ///< 궤도를 도는 속도(접선으로 놓을 때 쓴다)
         float3  _incomingVelocity{}; ///< 붙잡힐 때의 속도(되돌려 보낼 때 쓴다)
@@ -66,9 +69,8 @@ namespace sw
         float3 computeReleaseVelocity( CaptureReleaseMode mode, const float3& center, const float3& aim, float32 speed ) const;
 
     private:
-        friend struct CaptureSeatTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 궤도 @p listPoint 의 @p cursor 자리입니다. 점이 없으면 0 입니다. */
+        FUNCTION( TestCallable )
         static float3 samplePath( const vector<float3>& listPoint, float32 cursor );
     };
 } // namespace sw

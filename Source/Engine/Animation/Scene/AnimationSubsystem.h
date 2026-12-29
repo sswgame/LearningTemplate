@@ -649,9 +649,11 @@ namespace sw
      *          (4) 게임 스레드에서 `finishAnimationFrame` 을 부른다. 쉬는 유닛(할 일 없음, 포즈 깨끗함)은 (1) 에서 빠지므로 비용이 없다.
      *          "상태를 가진 시스템 타입, `EngineThreadAccess::parallelFor`, 매니저 tick 의 단계 한 줄"이라는 구조를 따른다(`SceneTransformHierarchy` 와 같다).
      */
+    REFLECT( DevReflect )
     class SW_API AnimationSubsystem final : public ISceneSubsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
@@ -743,8 +745,6 @@ namespace sw
         [[nodiscard]] GameObjectManager& getObjectManager() const { return *_pManager; }
 
     private:
-        friend struct AnimationSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief LOD 판정(가시성, 화면 크기, 주기, 본 LOD, 예산)을 하고 클라이언트에 알립니다. */
         void updateLOD();
         /** @brief 빛이 닿는 구가 어느 뷰에든 걸리는 그림자 점광 · 스포트를 `_listScratchShadowLight` 에 모읍니다(게임 스레드). */
@@ -806,46 +806,47 @@ namespace sw
 
     private:
         AnimationMeshList                           _skeletalMeshList;
-        unordered_set<const SkeletalMeshComponent*> _uniqueSingletonRemoval;     ///< 성분 목록에서 뺄 외톨이 유닛이다(`unregisterMesh` 이 모으고 `flushSingletonRemoval` 이 비운다)
-        AnimationComponentPartition                 _componentAll;               ///< 모든 유닛의 성분이다(평가 순서 — 외톨이 해제는 지름길로 뺀다)
-        AnimationComponentPartition                 _componentActive;            ///< 이번 프레임에 일하는 유닛의 성분별 구간이다(`collectActiveMeshes` 가 채운다). 단계를 처리하는 유닛 전부다
-        vector<uint8>                               _listScratchActive;          ///< `_componentAll` 칸마다 이번 프레임에 일하는지다(`collectActiveMeshes`, 재사용)
-        vector<uint8>                               _listScratchFinish;          ///< `_componentActive` 칸마다 마무리할 일이 있는지다(포즈 잡의 워커가 캡처 뒤에 적는다, 재사용)
-        unique_ptr<SkeletonBoneLODMaskCache>        _pBoneLODMaskCache;          ///< 유닛이 함께 쓰는 본 LOD 마스크
-        AnimationOrderedList<IAnimationLODClient>   _lodClientList;              ///< LOD 클라이언트(등록 순서 — 판정 · 예산 순서)
-        LODViewSet                                  _lodViews;                   ///< 판정에 쓰는 뷰들과 대기 뷰(`setLODViews` · `setPendingLODView`)
-        vector<AnimationLODState>                   _listScratchLODState;        ///< 판정 중 클라이언트별 상태다(재사용)
-        vector<AnimationBudgetItem>                 _listScratchBudgetItem;      ///< 예산 배분 입력(재사용)
-        vector<AnimationShadowLight>                _listScratchShadowLight;     ///< 어느 뷰에든 닿는 그림자 점광 · 스포트(재사용)
-        vector<AnimationDependencyEdge>             _listScratchEdge;            ///< 성분을 지을 때 모은 의존 간선이다(재사용)
-        vector<uint32>                              _listScratchPendingCount;    ///< 유닛마다 아직 놓이지 않은 위 유닛 수다(재사용)
-        vector<uint32>                              _listScratchDependentStart;  ///< 위 유닛마다 `_listScratchDependent` 안의 아래 유닛 구간 시작이다(끝 하나 더, 재사용)
-        vector<uint32>                              _listScratchDependentCursor; ///< 아래 유닛 구간을 채우는 위치다(재사용)
-        vector<uint32>                              _listScratchDependent;       ///< 위 유닛별로 모은 아래 유닛 번호다(재사용)
-        vector<uint32>                              _listScratchOrder;           ///< 위상 순서로 이은 유닛 번호다(Kahn 의 큐를 겸한다). 고리의 남은 유닛은 등록 순서로 뒤에 온다(재사용)
-        UnionFind                                   _scratchComponentSets;       ///< 간선으로 이어진 유닛의 성분이다(대표는 성분에서 가장 작은 번호, 재사용)
-        vector<uint32>                              _listScratchComponentOf;     ///< 유닛마다 성분 번호다(재사용)
-        vector<uint32>                              _listScratchComponentCursor; ///< 성분 구간을 채우는 칸 번호다(재사용)
-        GroupSyncScratch                            _groupSyncScratch;           ///< `synchronizeGroups` 의 배열과 맵(재사용)
-        AnimationLODSettings                        _lodSettings;
-        AnimationCrowd                              _crowd;
-        vector<unique_ptr<IAnimationFrameHook>>     _listFrameHook; ///< 등록된 프레임 관찰자마다 하나(만들 때 `AnimationFrameHookRegistry::createAll`, 이름 순)
-        GameObjectManager*                          _pManager;      ///< 의존 핸들을 해석할 매니저다(이 서비스를 소유한다)
-        uint64                                      _frameIndex;
-        uint64                                      _updateFrame;     ///< 시간이 흐른 프레임 수(`getUpdateFrame`)
-        uint32                                      _nextUpdatePhase; ///< `takeUpdatePhase` 가 다음에 낼 값
-        float32                                     _deltaSeconds;
-        float32                                     _expectedEvaluationMicroseconds;
-        uint32                                      _activeMeshCount;
-        uint32                                      _poseEvaluatedMeshCount;
-        uint32                                      _poseEvaluatedBoneCount; ///< 지난 평가에서 포즈를 만든 유닛이 풀어 낸 본 수의 합(본 LOD 마스크를 뺀 것)
-        uint32                                      _arrCrowdModeCount[4];   ///< 지난 프레임에 일한 유닛의 군중 방식(`AnimationCrowdMode`)별 수
-        uint8                                       _bOrderDirty;
-        uint8                                       _bLODViewsSet;       ///< 뷰를 한 번이라도 받았다(받지 않으면 LOD 꺼짐)
-        AsyncLoadState                              _lodSettingsState;   ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) LOD 를 판정하지 않는다(코드 기본 표로 대신하지 않는다)
-        AsyncLoadState                              _crowdSettingsState; ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) 군중을 묶지 않는다
-        uint8                                       _bLODApplied;        ///< 지난 프레임에 판정을 적용했다. 꺼질 때 한 번 되돌린다
-        uint8                                       _bCrowdInUse;        ///< 이번 프레임의 일하는 유닛 중 군중을 켰거나 쓰는 것이 있다(`collectActiveMeshes`)
+        unordered_set<const SkeletalMeshComponent*> _uniqueSingletonRemoval; ///< 성분 목록에서 뺄 외톨이 유닛이다(`unregisterMesh` 이 모으고 `flushSingletonRemoval` 이 비운다)
+        AnimationComponentPartition                 _componentAll;           ///< 모든 유닛의 성분이다(평가 순서 — 외톨이 해제는 지름길로 뺀다)
+        AnimationComponentPartition                 _componentActive;        ///< 이번 프레임에 일하는 유닛의 성분별 구간이다(`collectActiveMeshes` 가 채운다). 단계를 처리하는 유닛 전부다
+        vector<uint8>                               _listScratchActive;      ///< `_componentAll` 칸마다 이번 프레임에 일하는지다(`collectActiveMeshes`, 재사용)
+        vector<uint8>                               _listScratchFinish;      ///< `_componentActive` 칸마다 마무리할 일이 있는지다(포즈 잡의 워커가 캡처 뒤에 적는다, 재사용)
+        unique_ptr<SkeletonBoneLODMaskCache>        _pBoneLODMaskCache;      ///< 유닛이 함께 쓰는 본 LOD 마스크
+        AnimationOrderedList<IAnimationLODClient>   _lodClientList;          ///< LOD 클라이언트(등록 순서 — 판정 · 예산 순서)
+        PROPERTY( NoSave )
+        LODViewSet                              _lodViews;                   ///< 판정에 쓰는 뷰들과 대기 뷰(`setLODViews` · `setPendingLODView`)
+        vector<AnimationLODState>               _listScratchLODState;        ///< 판정 중 클라이언트별 상태다(재사용)
+        vector<AnimationBudgetItem>             _listScratchBudgetItem;      ///< 예산 배분 입력(재사용)
+        vector<AnimationShadowLight>            _listScratchShadowLight;     ///< 어느 뷰에든 닿는 그림자 점광 · 스포트(재사용)
+        vector<AnimationDependencyEdge>         _listScratchEdge;            ///< 성분을 지을 때 모은 의존 간선이다(재사용)
+        vector<uint32>                          _listScratchPendingCount;    ///< 유닛마다 아직 놓이지 않은 위 유닛 수다(재사용)
+        vector<uint32>                          _listScratchDependentStart;  ///< 위 유닛마다 `_listScratchDependent` 안의 아래 유닛 구간 시작이다(끝 하나 더, 재사용)
+        vector<uint32>                          _listScratchDependentCursor; ///< 아래 유닛 구간을 채우는 위치다(재사용)
+        vector<uint32>                          _listScratchDependent;       ///< 위 유닛별로 모은 아래 유닛 번호다(재사용)
+        vector<uint32>                          _listScratchOrder;           ///< 위상 순서로 이은 유닛 번호다(Kahn 의 큐를 겸한다). 고리의 남은 유닛은 등록 순서로 뒤에 온다(재사용)
+        UnionFind                               _scratchComponentSets;       ///< 간선으로 이어진 유닛의 성분이다(대표는 성분에서 가장 작은 번호, 재사용)
+        vector<uint32>                          _listScratchComponentOf;     ///< 유닛마다 성분 번호다(재사용)
+        vector<uint32>                          _listScratchComponentCursor; ///< 성분 구간을 채우는 칸 번호다(재사용)
+        GroupSyncScratch                        _groupSyncScratch;           ///< `synchronizeGroups` 의 배열과 맵(재사용)
+        AnimationLODSettings                    _lodSettings;
+        AnimationCrowd                          _crowd;
+        vector<unique_ptr<IAnimationFrameHook>> _listFrameHook; ///< 등록된 프레임 관찰자마다 하나(만들 때 `AnimationFrameHookRegistry::createAll`, 이름 순)
+        GameObjectManager*                      _pManager;      ///< 의존 핸들을 해석할 매니저다(이 서비스를 소유한다)
+        uint64                                  _frameIndex;
+        uint64                                  _updateFrame;     ///< 시간이 흐른 프레임 수(`getUpdateFrame`)
+        uint32                                  _nextUpdatePhase; ///< `takeUpdatePhase` 가 다음에 낼 값
+        float32                                 _deltaSeconds;
+        float32                                 _expectedEvaluationMicroseconds;
+        uint32                                  _activeMeshCount;
+        uint32                                  _poseEvaluatedMeshCount;
+        uint32                                  _poseEvaluatedBoneCount; ///< 지난 평가에서 포즈를 만든 유닛이 풀어 낸 본 수의 합(본 LOD 마스크를 뺀 것)
+        uint32                                  _arrCrowdModeCount[4];   ///< 지난 프레임에 일한 유닛의 군중 방식(`AnimationCrowdMode`)별 수
+        uint8                                   _bOrderDirty;
+        uint8                                   _bLODViewsSet;       ///< 뷰를 한 번이라도 받았다(받지 않으면 LOD 꺼짐)
+        AsyncLoadState                          _lodSettingsState;   ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) LOD 를 판정하지 않는다(코드 기본 표로 대신하지 않는다)
+        AsyncLoadState                          _crowdSettingsState; ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) 군중을 묶지 않는다
+        uint8                                   _bLODApplied;        ///< 지난 프레임에 판정을 적용했다. 꺼질 때 한 번 되돌린다
+        uint8                                   _bCrowdInUse;        ///< 이번 프레임의 일하는 유닛 중 군중을 켰거나 쓰는 것이 있다(`collectActiveMeshes`)
 
     private:
         /** @brief LOD 클라이언트 등록의 구독입니다(목록이 O(1) 순서 보존 목록이라 `RegistrationList::subscribe` 가 아니다). 풀리면 `releaseLODClient` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */

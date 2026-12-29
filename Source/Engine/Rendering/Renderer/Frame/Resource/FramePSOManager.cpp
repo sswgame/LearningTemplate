@@ -407,11 +407,6 @@ namespace sw
         return *_impl->_pCache;
     }
 
-    const RenderPSOCache& FramePSOManager::getCache() const
-    {
-        return *_impl->_pCache;
-    }
-
     void FramePSOManager::createPassPSOs()
     {
         if ( _impl->_pDevice == nullptr )

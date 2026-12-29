@@ -175,7 +175,7 @@ namespace sw::editor
     bool AudioGraphViewModel::addNode( AudioGraphNodeType type, const float2& canvasPosition )
     {
         uint32 newIndex{ 0 };
-        if ( AudioGraphViewModel::addNode( _editGraph, type, canvasPosition, newIndex ) == false )
+        if ( AudioGraphViewModel::addNodeTo( _editGraph, type, canvasPosition, newIndex ) == false )
             return false;
         rebuildNodeIDs();
         _pendingPlacedNode = static_cast<int32>( newIndex );
@@ -186,7 +186,7 @@ namespace sw::editor
 
     uint32 AudioGraphViewModel::duplicateNodes( const vector<hashed_string>& listName, const float2& offset )
     {
-        const vector<hashed_string> listNew = AudioGraphViewModel::duplicateNodes( _editGraph, listName, offset );
+        const vector<hashed_string> listNew = AudioGraphViewModel::duplicateNodesIn( _editGraph, listName, offset );
         if ( listNew.empty() )
             return 0;
         rebuildNodeIDs();
@@ -345,7 +345,7 @@ namespace sw::editor
         return true;
     }
 
-    bool AudioGraphViewModel::addNode( AudioGraphDef& inoutDef, AudioGraphNodeType type, const float2& canvasPosition, uint32& outNodeIndex )
+    bool AudioGraphViewModel::addNodeTo( AudioGraphDef& inoutDef, AudioGraphNodeType type, const float2& canvasPosition, uint32& outNodeIndex )
     {
         if ( inoutDef._listNode.size() >= AudioGraphDef::kMaxNodeCount )
             return false;
@@ -359,7 +359,7 @@ namespace sw::editor
         return true;
     }
 
-    vector<hashed_string> AudioGraphViewModel::duplicateNodes( AudioGraphDef& inoutDef, const vector<hashed_string>& listName, const float2& offset )
+    vector<hashed_string> AudioGraphViewModel::duplicateNodesIn( AudioGraphDef& inoutDef, const vector<hashed_string>& listName, const float2& offset )
     {
         vector<hashed_string> listSource;
         vector<hashed_string> listNew;
@@ -370,7 +370,7 @@ namespace sw::editor
             if ( sourceIndex.has_value() == false )
                 continue;                                                      // 고른 뒤 지운 노드
             const AudioGraphNodeDef source = inoutDef._listNode[*sourceIndex]; // addNode 가 목록을 늘리기 전에 값으로 둔다
-            if ( addNode( inoutDef, source._type, source._editorPosition + offset, newIndex ) == false )
+            if ( addNodeTo( inoutDef, source._type, source._editorPosition + offset, newIndex ) == false )
                 break; // 노드 수 상한
             AudioGraphNodeDef& copy = inoutDef._listNode[newIndex];
             copy._listParameter     = source._listParameter;

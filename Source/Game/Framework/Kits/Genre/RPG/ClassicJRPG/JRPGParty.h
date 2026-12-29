@@ -189,16 +189,16 @@ namespace sw
         JRPGMember&       getMember( int32 memberIndex ) { return _listMember[static_cast<size_t>( memberIndex )]; }
 
     private:
-        friend struct JRPGPartyTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void growOneLevel( int32 memberIndex, const JRPGClassDef& classDef );
         void learnSpellsAtLevel( int32 memberIndex, const JRPGClassDef& classDef, int32 level );
         /** @brief 숙련이 ( @p before , @p after ] 로 지나간 단계의 초식이 열렸음을 알립니다. */
         void pushUnlockedTechniques( int32 memberIndex, const JRPGSkillBookDef& manual, int32 before, int32 after );
         void pushEvent( JRPGPartyEvent::Type type, optional<int32> memberIndex, int32 value, const hashed_string& id = hashed_string{} );
         /** @brief 경험치를 더하고 오른 레벨 수를 반환합니다. 레벨마다 직업 성장치를 더하고 그 레벨의 주문을 배웁니다. */
+        FUNCTION( TestCallable )
         int32 addXP( int32 memberIndex, int64 amount );
         /** @brief 비급을 익힙니다(숙련 0). 첫 단계가 0이면 그 초식이 열립니다. */
+        FUNCTION( TestCallable )
         void learnSkillBook( int32 memberIndex, const hashed_string& manualID );
 
     private:

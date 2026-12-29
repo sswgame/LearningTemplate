@@ -23,6 +23,8 @@
 #include "Engine/UI/Screen/UIScreenDef.h"
 #include "Engine/UI/Widget/UIBrush.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct AudioSubtitleCue;
@@ -66,9 +68,11 @@ namespace sw
      *          텍스트는 현지화 키 · 메시지 · 원문이고 글 위젯이 그릴 때 푼다 — 푼 글을 들면 보이는 동안 언어를 바꿔도 그대로다. 길이가 늘어나는 언어(의사 문화권 qps-ploc)는 문서의 최대 폭에서 접힌다.
      *          게임 스레드에서만 쓴다.
      */
+    REFLECT( DevReflect )
     class SW_API UISubtitleSubsystem final : public Subsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 화면
         // Subsystem — 엔진 범위의 서브시스템이다(`engine::EngineScopeUtil::getSubsystem<UISubtitleSubsystem>()`, 게임은 `GameInstanceSubsystem::getSubsystem<UISubtitleSubsystem>()`). 화면 스택(`UISubsystem`)에 의존하고,
         // 기동이 UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`)에 걸고 종료가 줄을 비우고 푼다.
@@ -109,8 +113,6 @@ namespace sw
         UISubtitleLayoutReport makeLayoutReport() const;
 
     private:
-        friend struct UISubtitleSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 떠 있는 자막 화면입니다. 새로 열면 줄 슬롯을 확인하고 문서의 크기 · 바탕을 읽습니다. 열지 못했거나 슬롯이 모자라면 오류를 한 번 남기고 다시 시도하지 않으며 nullptr 입니다. */
         UIScreen* getOrCreateScreen();
         /** @brief 줄 슬롯 @p slot 을 줄 @p pLine 으로 맞춥니다(nullptr 이면 접습니다). 바뀐 필드만 씁니다. */
@@ -121,20 +123,26 @@ namespace sw
          * @brief 표시 규칙을 정합니다. 기동(`initializeSubsystem`)이 엔진 설정으로 부르고, 테스트는 값을 직접 넣습니다.
          * @return 줄 수 · 최소 표시 시간 · 글자당 시간 · 크기 배율 가운데 0 이하가 있으면 오류를 남기고 false 이며, 규칙은 그대로입니다.
          */
-        [[nodiscard]] bool configure( const SubtitleSettings& config );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool configure( const SubtitleSettings& config );
         /**
          * @brief 줄 하나를 올립니다. 자리가 있으면 다음 `update` 부터 보이고, 없으면 대기열 끝에 섭니다. `configure` 뒤에만 부릅니다.
          * @param durationSeconds 보이는 시간입니다. 0 이하면 읽기 시간(`computeReadingSeconds`)을 씁니다.
          * @return 줄 번호(1 부터)입니다.
          */
+        FUNCTION( TestCallable )
         uint32 post( string_view speaker, string_view text, Duration durationSeconds = Duration::zero() );
         /** @brief 줄을 모두 지우고 화면을 닫습니다(종료 `shutdownSubsystem` 과 시나리오 단계 되돌리기가 부릅니다). */
+        FUNCTION( TestCallable )
         void clear();
         /** @brief 시간을 흘리고(꺼져 있어도 — 게임이 멈췄으면 선다) 대기열을 당긴 뒤, 설정을 따라 화면을 열고 닫고 줄 위젯을 맞춥니다. UI 갱신의 화면 틱 앞 칸이 부릅니다. */
+        FUNCTION( TestCallable )
         void update( RealSeconds unscaledDeltaTime );
         /** @brief 텍스트 @p text 의 읽기 시간입니다. max( 최소 표시 시간, 글자(코드 포인트) 수 × 글자당 시간 ) 입니다. */
+        FUNCTION( TestCallable )
         Duration computeReadingSeconds( string_view text ) const;
         /** @brief 크기 설정(`gv_subtitleSize` 0 작게 · 1 보통 · 2 크게)에 해당하는 글 크기 배율입니다. 범위 밖이면 가까운 끝 값을 씁니다. */
+        FUNCTION( TestCallable )
         float32 computeSizeScale( int32 sizeSetting ) const;
 
     private:
@@ -161,19 +169,20 @@ namespace sw
 
     private:
         SubtitleSink              _subtitleSink;
-        ISubtitleSink::TextFilter _textFilter{};            ///< 게임이 건 글 거르개(`ISubtitleSink::setTextFilter`)
-        SubtitleSettings          _config;                  ///< 표시 규칙(`configure` — 기동은 엔진 설정에서)
-        vector<hashed_string>     _listSlotName;            ///< 줄 슬롯마다 `Line<n>` · `Speaker<n>` · `Text<n>` 이름입니다(`configure` 가 만든다 — 프레임마다 이름을 짓고 해시하지 않는다).
-        UISubsystem*              _pUI;                     ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr — `post` 는 쌓기만 한다)
-        Subscription              _updateSubscription;      ///< UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`) 구독
-        vector<UISubtitleLine>    _listActive;              ///< 보이는 줄입니다(오래된 것이 앞).
-        vector<UISubtitleLine>    _listQueued;              ///< 자리를 기다리는 줄입니다(먼저 온 것이 앞).
-        UIBrush                   _authoredBackground;      ///< 문서에 적힌 줄 바탕입니다(알파는 설정이 바꿉니다).
-        float32                   _authoredTextFontSize;    ///< 문서에 적힌 텍스트 크기입니다(크기 설정이 곱합니다).
-        float32                   _authoredSpeakerFontSize; ///< 문서에 적힌 화자 이름 크기입니다.
-        UIOverlayScreen           _screen;                  ///< 자막 화면(열지 못했거나 슬롯이 모자라면 다시 열지 않는다)
-        IDAllocator<uint32>       _lineIDAllocator;
-        uint8                     _bGamePaused : 1; ///< 게임이 멈췄다(`setGamePaused`)
+        ISubtitleSink::TextFilter _textFilter{};       ///< 게임이 건 글 거르개(`ISubtitleSink::setTextFilter`)
+        SubtitleSettings          _config;             ///< 표시 규칙(`configure` — 기동은 엔진 설정에서)
+        vector<hashed_string>     _listSlotName;       ///< 줄 슬롯마다 `Line<n>` · `Speaker<n>` · `Text<n>` 이름입니다(`configure` 가 만든다 — 프레임마다 이름을 짓고 해시하지 않는다).
+        UISubsystem*              _pUI;                ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr — `post` 는 쌓기만 한다)
+        Subscription              _updateSubscription; ///< UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`) 구독
+        vector<UISubtitleLine>    _listActive;         ///< 보이는 줄입니다(오래된 것이 앞).
+        PROPERTY( NoSave )
+        vector<UISubtitleLine> _listQueued;              ///< 자리를 기다리는 줄입니다(먼저 온 것이 앞).
+        UIBrush                _authoredBackground;      ///< 문서에 적힌 줄 바탕입니다(알파는 설정이 바꿉니다).
+        float32                _authoredTextFontSize;    ///< 문서에 적힌 텍스트 크기입니다(크기 설정이 곱합니다).
+        float32                _authoredSpeakerFontSize; ///< 문서에 적힌 화자 이름 크기입니다.
+        UIOverlayScreen        _screen;                  ///< 자막 화면(열지 못했거나 슬롯이 모자라면 다시 열지 않는다)
+        IDAllocator<uint32>    _lineIDAllocator;
+        uint8                  _bGamePaused : 1; ///< 게임이 멈췄다(`setGamePaused`)
 
         SW_SUBSYSTEM_SLOT( UISubtitleSubsystem, Required, GameVisible );
     };

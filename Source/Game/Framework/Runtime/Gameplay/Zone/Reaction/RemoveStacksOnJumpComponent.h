@@ -45,8 +45,6 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        friend struct RemoveStacksOnJumpComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         PROPERTY( Required, Category = "Reaction", DisplayName = "Effect", Tooltip = "Stacking effect id whose stacks a jump removes" )
         CatalogKey<AbilityEffectDef> _effect{};
         PROPERTY( Category = "Reaction", DisplayName = "Stacks Per Jump", Min = 1, Tooltip = "Stacks removed by each jump" )

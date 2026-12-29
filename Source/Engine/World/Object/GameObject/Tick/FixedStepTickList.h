@@ -42,11 +42,11 @@ namespace sw
     enum class TickPhase : uint8;
 
     /** @class FixedStepTickList @brief 고정 스텝 그룹의 구성원 · 일괄 구간입니다. 파일 머리말 참고. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API FixedStepTickList
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 단계 버킷 수입니다(`TickPhase` 의 64 간격 칸). */
         static constexpr uint32 kPhaseBucketCount = 4;
         /** @brief 단계 버킷 하나의 너비입니다(`TickPhase` 는 64 간격 — 그 사이는 서브틱 우선순위 자리). */
@@ -92,9 +92,7 @@ namespace sw
             uint32 _index{ 0 };
         };
 
-    private:
-        friend struct FixedStepTickListTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         /** @brief 구성원 하나입니다. */
         struct Member
         {
@@ -103,6 +101,8 @@ namespace sw
             FixedStepScope                                    _scope{ FixedStepScope::OwnerClock };
             uint8                                             _bEnabled{ SW_TRUE };
         };
+
+    private:
         /** @brief 그룹 구간 하나입니다 — `_arrListComponent[group]` 의 `[_start, _start + _count)` 에 함수 하나를 부른다. */
         struct Run
         {
@@ -116,7 +116,8 @@ namespace sw
         void refresh();
 
     private:
-        vector<Member> _arrListMember[kPhaseBucketCount]; ///< 단계마다 넣은 차례의 구성원
+        PROPERTY( NoSave )
+        array<vector<Member>, kPhaseBucketCount> _arrListMember; ///< 단계마다 넣은 차례의 구성원
         PROPERTY( NoSave )
         unordered_map<const Component*, Location>     _mapLocation;      ///< 구성원 → 자리(빼기 · 켜고 끄기)
         EnumArray<FixedStepGroup, vector<Component*>> _arrListComponent; ///< 그룹마다 부를 구성원(구간 순)

@@ -12,6 +12,8 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct CoasterStepTag;
@@ -91,8 +93,10 @@ namespace sw
      * @brief 한 바퀴를 탄 결과입니다. 평가 셋은 0..10 이며 롤러코스터 타이쿤과 같은 축(흥분, 강도, 멀미)입니다. 식은 단순하게 따로 정했습니다.
      * @details 에어타임은 수직 G 가 0 아래인 시간이고, 뒤집힘은 좌석 위가 땅을 향했다가 돌아온 횟수이며, 낙하는 2 m 넘게 내려간 구간 수이다.
      */
+    REFLECT( DevReflect )
     struct SW_KIT_API CoasterRideStats
     {
+        REFLECT_BODY( DevReflect );
         static constexpr float32 kDefaultAnalyzeLimit = 600.0f; ///< 한 바퀴 분석을 멈추는 모의 시간의 기본값(초)
 
         float32 _lapTime{ 0.0f };
@@ -120,9 +124,8 @@ namespace sw
         static CoasterRideStats analyze( const CoasterTrack& track, const CoasterPhysicsParams& params, float32 maxTime = kDefaultAnalyzeLimit );
 
     private:
-        friend struct CoasterRideStatsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 측정값으로 세 평가를 채웁니다. `analyze` 가 호출하며, 측정을 따로 모은 쪽도 쓸 수 있게 공개합니다. */
+        FUNCTION( TestCallable )
         static void computeRatings( CoasterRideStats& inoutStats, const CoasterRatingWeights& weights );
     };
 } // namespace sw

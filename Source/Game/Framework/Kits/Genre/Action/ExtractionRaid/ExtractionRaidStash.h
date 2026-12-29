@@ -91,9 +91,11 @@ namespace sw
      * @class ExtractionRaidStash
      * @brief 계정 하나(보관함 · 돈 · 의뢰)와 출격 가방 하나, 장비 칸입니다. 아이템 · 의뢰 카탈로그는 빌리므로 이 객체보다 오래 살아야 합니다.
      */
+    REFLECT( DevReflect )
     class SW_KIT_API ExtractionRaidStash
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief @p quests 는 창구의 의뢰입니다. 의뢰가 없는 판은 빈 카탈로그다. */
         ExtractionRaidStash( const ItemCatalog& items, const ExtractionRaidRules& rules, const QuestCatalog& quests = QuestCatalog::getEmpty() );
 
@@ -157,12 +159,11 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        friend struct ExtractionRaidStashTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p inventory 의 칸마다 든 개수의 합입니다. */
         static int32 computeTotalCount( const Inventory& inventory );
         /** @brief 의뢰 일지가 낸 단계 보상(가게 통화의 돈)을 지갑에 넣습니다. */
         void payRewards();
+        FUNCTION( TestCallable )
         bool isLocked() const { return _bLocked == SW_TRUE; }
 
     private:

@@ -100,8 +100,6 @@ namespace sw
         [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;
 
     private:
-        friend struct PickupComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 상호작용을 끝낸 쪽이 줍습니다. */
         void handleUsed( const GameObject& user );
         /** @brief 조각을 비우고 오브젝트를 없앱니다. 가방 주인 @p bagObject 와 넘긴 조각을 적어 두어 파괴를 되감을 때 도로 거둡니다(`undoPickUp`). */
@@ -113,12 +111,14 @@ namespace sw
          */
         DestroyUndoResult undoPickUp( GameObjectManager& manager, const ObjectRemovalKey& key );
         /** @brief 든 조각을 정합니다. 시작 전에 부릅니다(`spawn` · 테스트). */
+        FUNCTION( TestCallable )
         void setItem( const InventorySlot& item );
         /**
          * @brief @p target 이 받을 가방(`IItemCollector::findForTarget`)에 이 조각을 모두 넣고 오브젝트를 없앱니다. 받을 가방이 없거나 차면 경고를 남기고 그대로 둡니다(false).
          * @details 게임 스레드(틱 밖)에서 부른다 — 가방은 다른 오브젝트의 상태다.
          */
-        [[nodiscard]] bool giveTo( const GameObject& target );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool giveTo( const GameObject& target );
 
     private:
         Subscription _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독

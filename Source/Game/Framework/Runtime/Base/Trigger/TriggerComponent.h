@@ -155,11 +155,10 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
         void onOwnerActiveInHierarchyChanged() override;
         /** @brief 처음 한 번만 할지(참) 들어올 때마다 할지(거짓)를 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
+        FUNCTION( TestCallable )
         void setOnce( bool bOnce ) { _bOnce = bOnce; }
 
     private:
-        friend struct TriggerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 볼륨이 나타났다(시작 · 다시 켜짐) — 나타남 창을 다시 연다. */
         void markAppeared();
         /** @brief 겹침 진입(`GameObjectEvents::_overlapBegin`)을 활성자의 진입으로 칩니다(상대 트리거 · 거리로 재는 활성자 · 받지 않는 나타남은 거른다). */

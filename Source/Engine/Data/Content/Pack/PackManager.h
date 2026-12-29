@@ -17,6 +17,8 @@
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 #include "Engine/Data/Content/Pack/PackReader.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class AssetReadOrigin;
@@ -69,9 +71,11 @@ namespace sw
      * @class PackManager
      * @brief 여러 .pack 파일을 우선순위 스택으로 마운트하고 O(1) VFS 읽기를 제공하는 매니저입니다.
      */
+    REFLECT( DevReflect )
     class SW_API PackManager
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief @p fileSource 로 팩 파일을 엽니다. 관리자보다 오래 살아야 하므로 임시 객체는 받지 않는다. */
         explicit PackManager( const IContentFileSource& fileSource );
         explicit PackManager( const IContentFileSource&& fileSource ) = delete;
@@ -228,8 +232,6 @@ namespace sw
         [[nodiscard]] bool setPatchTrust( const PackPatchTrust& trust );
 
     private:
-        friend struct PackManagerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 사슬 순서 @p listOrder 의 패치 목록마다 서명을 확인하고 마운트할 신뢰(@p outListTrust, 순서대로)를 줍니다. 신뢰 설정이 없으면 빈 목록으로 true 입니다.
          * @details 팩 바이트는 읽지 않는다 — 리더가 여는 핸들로 색인 요약을 견주고 읽을 때 블록마다 견준다(확인한 핸들이 곧 읽는 핸들이라 틈이 없다).
@@ -280,11 +282,14 @@ namespace sw
          * @param priority 우선순위 가중치(높을수록 먼저 찾습니다). 0 이하면 팩 헤더의 마운트 우선순위(쿠커가 설정의 검색 차례로 적는다 — `AssetSearchOrder`)입니다. 파일 이름 · 도메인 이름은 보지 않는다
          * @return 마운트에 성공하면 true 입니다(DLC 를 소유하지 않았으면 false).
          */
-        [[nodiscard]] bool mountPack( const DiskPath& packFilePath, int32 priority = 0 );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool mountPack( const DiskPath& packFilePath, int32 priority = 0 );
 
     private:
-        const IContentFileSource&            _fileSource; ///< 팩 파일을 여는 소스(호스트 · 테스트가 소유한다)
-        mutable mutex                        _vfsMutex;
+        const IContentFileSource& _fileSource; ///< 팩 파일을 여는 소스(호스트 · 테스트가 소유한다)
+        PROPERTY( NoSave )
+        mutable mutex _vfsMutex;
+        PROPERTY( NoSave )
         vector<MountedPack> _listMountedPack SW_GUARDED_BY( _vfsMutex );
         /** @brief 패치 서명 신뢰와 그 제공자가 내려갔는지입니다. 기동 스레드가 쓰고 청크 마운트(작업 스레드) · 제공자 알림이 읽고 써서 한 잠금 아래 둔다. */
         struct PatchTrustState

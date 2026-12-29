@@ -170,9 +170,11 @@ namespace sw
      * @class HubClientLink
      * @brief 클라이언트 쪽입니다. 세션 대상(id 0)에 서버가 알린 진행이 쌓이고, 행동은 `Server` 함수 호출로 청합니다.
      */
+    REFLECT( DevReflect )
     class HubClientLink final
     {
     public:
+        REFLECT_BODY( DevReflect );
         HubClientLink();
 
         HubClientLink( const HubClientLink& )            = delete;
@@ -193,8 +195,6 @@ namespace sw
         const MMOClientView&       getView() const { return _view; }
 
     private:
-        friend struct HubClientLinkTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 서버가 보낸 가방 소식을 건 장비에 적는 처리기입니다. */
         class BagUpdates final : public NetTableHandler<BagUpdates, HubBagMessage::Table, NetMessageDirection::ToClient>
         {
@@ -212,6 +212,7 @@ namespace sw
         /** @brief 건 장비의 명령을 서버로 보냅니다(`CharacterEquipmentComponent::setRemoteSender`). */
         bool sendBagCommand( string_view functionName, const vector<ReflectedValue>& listArgument );
         /** @brief 서버에 선 자기 폰의 장비(`CharacterEquipmentComponent`)에서 가방 명령을 부릅니다. 아바타를 아직 받지 못했거나 보내지 못하면 0 입니다. */
+        FUNCTION( TestCallable )
         uint32 callEquipmentFunction( string_view functionName, const vector<ReflectedValue>& listArgument );
 
     private:

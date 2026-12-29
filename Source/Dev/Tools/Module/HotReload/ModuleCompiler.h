@@ -18,6 +18,8 @@
 
 #include "Engine/Base/Module/IModuleCompiler.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class ModuleBuildWatch;
@@ -55,9 +57,11 @@ namespace sw
      * @class ModuleCompiler
      * @brief Process 유틸리티로 CMake 빌드를 백그라운드에서 돌리고, 빌드 시작 · 끝을 핫 리로드의 빌드 감시(`ModuleBuildWatch`)에 알리는 IModuleCompiler 구현입니다.
      */
+    REFLECT( DevReflect )
     class ModuleCompiler : public IModuleCompiler
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 빌드 시작 · 끝을 @p buildWatch 에 알리는 컴파일러를 만듭니다. */
         explicit ModuleCompiler( ModuleBuildWatch& buildWatch );
         /** @brief 컴파일러를 파괴하고 진행 중인 빌드 스레드를 정리합니다. */
@@ -100,8 +104,6 @@ namespace sw
         string getTargetName() const override;
 
     private:
-        friend struct ModuleCompilerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void runBuildThread( const string& moduleName, const string& targetName, const StopToken& stopToken );
         /** @brief 빌드를 시작하지 못한 끝 경로입니다(빌드 폴더 없음 · 프로세스 시작 실패). 실패로 두고 빌드 감시에 알리고 컴파일 중 표시를 내립니다. */
         void failBeforeBuild( const string& moduleName );
@@ -112,13 +114,15 @@ namespace sw
         /** @brief 빌드가 끝났음을 빌드 감시에 넘깁니다(빌드 스레드에서, 모든 끝 경로가 한 번씩). */
         void notifyBuildFinished( bool bSucceeded, const string& moduleName );
         /** @brief 게임 모듈 이름(`SWGame`)을 지금 고른 게임의 빌드 대상(`SWGame_<게임>`)으로 바꿉니다. 그 밖의 이름(`EditorAll` · `EditorModule` · 빈 글 = 전체)은 그대로입니다. */
-        [[nodiscard]] static string resolveBuildTarget( string_view moduleName );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static string resolveBuildTarget( string_view moduleName );
         /**
          * @brief 빌드 트리 @p buildDir 에서 @p targetName 을 짓는 `cmake` 인자입니다. 비면 전체 빌드입니다.
          * @details 대상 하나를 청해도 스탬프 대상(`config::kTargetModuleBuildMarker`)을 함께 지어 동적 모듈을 모두 맞춘다. 대상만 지으면 ninja 는 그것이 링크하는 쪽만 다시 짓고
          *          그것에 의존하는 쪽은 옛 헤더로 지은 채 두는데, 리로드는 의존하는 쪽까지 새 이미지에 묶어 올린다(키트 형식의 배치가 어긋난 것은 ABI 다이제스트도 못 잡는다).
          */
-        [[nodiscard]] static vector<string> makeBuildArguments( const AbsolutePath& buildDir, string_view targetName );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static vector<string> makeBuildArguments( const AbsolutePath& buildDir, string_view targetName );
         /** @brief 진행 중인 빌드를 멈추고 자원을 해제합니다. */
         void shutdown();
 

@@ -15,6 +15,8 @@
 #include "Engine/UI/Animation/UIAnimation.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class WidgetTree;
@@ -30,9 +32,11 @@ namespace sw
      *          `gv_uiReduceMotion`(사용자 설정 `accessibility.reduceMotion`)이 켜져 있으면 애니메이션과 트윈의 길이는 0 이다. 끝 값을 바로 쓰고 이벤트를 모두 보낸다.
      *          시간은 게임 시간 배율과 무관한 실제 프레임 시간이다(정지 메뉴도 움직인다). 게임 스레드에서만 쓴다.
      */
+    REFLECT( DevReflect )
     class SW_API UIAnimationPlayer
     {
     public:
+        REFLECT_BODY( DevReflect );
         explicit UIAnimationPlayer( WidgetTree& tree );
         ~UIAnimationPlayer();
         UIAnimationPlayer( const UIAnimationPlayer& )            = delete;
@@ -83,8 +87,6 @@ namespace sw
         void update( float32 deltaSeconds );
 
     private:
-        friend struct UIAnimationPlayerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 해석한 트랙 하나입니다. 위젯 번호, 경로, 읽은 키 값을 가집니다. */
         struct ResolvedTrack
         {
@@ -112,6 +114,7 @@ namespace sw
             float32 getStartTime() const { return _direction == PlayDirection::Reverse ? _endTime : 0.0f; }
         };
 
+    public:
         /** @brief 코드 트윈 하나입니다. */
         struct ActiveTween
         {
@@ -125,6 +128,7 @@ namespace sw
             bool               _bFinished{ SW_FALSE }; ///< `update` 가 이번 갱신에서 끝났다고 표시합니다. 같은 갱신의 `VectorUtil::removeIf` 가 한 번에 지웁니다.
         };
 
+    private:
         /** @brief `findAnimation` 과 같되 그 이름이 없으면 경고합니다(재생 · 시각 옮기기). */
         const UIAnimation* findAnimationOrWarn( const hashed_string& name ) const;
         /** @brief 애니메이션 @p animation 의 재생 상태를 만듭니다(트랙을 해석한다). 시작 시각은 방향의 처음입니다. */
@@ -147,8 +151,9 @@ namespace sw
         static UIAnimatedValue evaluateTrack( const ResolvedTrack& track, float32 time );
 
     private:
-        vector<UIAnimation>      _listAnimation;
-        vector<ActiveAnimation>  _listActive;
+        vector<UIAnimation>     _listAnimation;
+        vector<ActiveAnimation> _listActive;
+        PROPERTY( NoSave )
         vector<ActiveTween>      _listTween;
         vector<UIAnimationEvent> _listPendingEvent;
         WidgetTree*              _pTree;

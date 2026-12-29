@@ -367,7 +367,7 @@ namespace sw
         // 값 형식의 상태 코덱을 묶는 칸이 있는 산출물만 `StateIO.h` 를 넣는다(공통 머리는 끌지 않는다).
         if ( hasStateValueProperty() )
             buffer.append( "#include \"Engine/Data/Serialization/Serializer/StateIO.h\"\n\n" );
-        // 개발 메서드 표(`FUNCTION( DevOnly )`)가 있는 산출물만 서명 키 틀을 넣는다.
+        // 개발 메서드 표(`FUNCTION( TestCallable )`)가 있는 산출물만 서명 키 틀을 넣는다.
         const bool bDevMethod = ContainerUtil::containsIf( _header._listType, []( const ParsedTypeInfo& typeInfo )
         { return typeInfo._listDevMethod.empty() == false; } );
         if ( bDevMethod )
@@ -625,8 +625,8 @@ namespace sw
         const string typeIdentifier = sanitizeIdentifier( typeInfo._fullyQualifiedName );
         string       keyDeclaration;
         const string descProviderKey = CodeGeneratorInternal::makeDescProviderKey( typeInfo._bHidden == SW_TRUE, false, typeIdentifier, typeInfo._fullyQualifiedName, keyDeclaration );
-        // 개발 전용 형식(`REFLECT( DevOnly )`)은 등록기 전체가 개발 구성에만 든다 — 배포 구성의 등록 · 형식 정보 · 레이아웃 스키마는 그대로다.
-        if ( typeInfo._bDevOnly == SW_TRUE )
+        // 개발 전용 형식(`REFLECT( DevReflect )`)은 등록기 전체가 개발 구성에만 든다 — 배포 구성의 등록 · 형식 정보 · 레이아웃 스키마는 그대로다.
+        if ( typeInfo._bDevReflect == SW_TRUE )
             outBuffer.appendFormat( "%#\n", emitdirective::kIfNotShipping );
         outBuffer.append( keyDeclaration );
         outBuffer.appendFormat( "\t// ── %#\n\ttemplate <>\n\tstruct DescProvider<%#>\n\t{\n\t\tstatic const ::sw::TypeDesc& getDesc()\n\t\t{\n\t\t\tusing Self = %#;\n",
@@ -707,6 +707,8 @@ namespace sw
             listFlag.emplace_back( "Abstract" );
         if ( typeInfo._bStatic )
             listFlag.emplace_back( "Static" );
+        if ( typeInfo._bDevReflect == SW_TRUE )
+            listFlag.emplace_back( "DevReflect" ); // 런타임 이름 조회 · 순회가 이 형식을 건너뛴다(`TypeDescFlag::DevReflect`)
         if ( typeInfo._bInterface == SW_TRUE )
         {
             listFlag.emplace_back( "Interface" );
@@ -816,7 +818,7 @@ namespace sw
         }
         emit.pop();
         outBuffer.appendFormat( "\t\t\treturn kType;\n\t\t}\n\t};\n\tstatic ::sw::TypeAutoRegister s_%#_autoRegister{ &DescProvider<%#>::getDesc };\n", typeIdentifier, descProviderKey );
-        if ( typeInfo._bDevOnly == SW_TRUE )
+        if ( typeInfo._bDevReflect == SW_TRUE )
             outBuffer.appendFormat( "%#\n", emitdirective::kEndif );
         outBuffer.append( "\n" );
     }

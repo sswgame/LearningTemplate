@@ -72,9 +72,11 @@ namespace sw
      * @class HubSessionKickServer
      * @brief 세션 하나의 멤버 · 표 · 차단을 듭니다. 게임 스레드에서 씁니다. 연결을 들이고 내보내는 쪽(서버)이 `accept` · `leave` 를 부릅니다.
      */
+    REFLECT( DevReflect )
     class HubSessionKickServer final : public NetTableHandler<HubSessionKickServer, HubKickMessage::Table, NetMessageDirection::ToServer>
     {
     public:
+        REFLECT_BODY( DevReflect );
         HubSessionKickServer();
 
         // 라우터 구독이 이 객체의 주소를 든다 — 옮기면 옛 주소를 가리킨다.
@@ -100,8 +102,6 @@ namespace sw
         NetHandleResult receive( NetMessageKey<HubKickRequestMessage>, const NetMessageContext& context, const HubKickRequestBody& body );
 
     private:
-        friend struct HubSessionKickServerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         struct Member
         {
             AccountID _accountID{ kInvalidAccountID };
@@ -113,18 +113,21 @@ namespace sw
         void          kick( int32 connectionID, AccountID accountID, KickReason reason );
         void          sendKicked( int32 connectionID, KickReason reason );
         void          sendRoster();
-        int32         getMemberCount() const { return static_cast<int32>( _listMember.size() ); }
+        FUNCTION( TestCallable )
+        int32 getMemberCount() const { return static_cast<int32>( _listMember.size() ); }
 
     private:
+        PROPERTY( NoSave )
         VoteKickState                          _ballot;
         vector<Member>                         _listMember;        ///< 들어온 차례(명단의 차례)
         unordered_map<AccountID, KickReason>   _mapBannedToReason; ///< 다시 들어온 사람에게 알릴 사유
         NetMessageWriter                       _writer;
         Subscription                           _handlerSubscription;
         Delegate<bool( AccountID, AccountID )> _ownerCheck;
-        INetPeers*                             _pPeers;
-        int32                                  _minVoteCount;
-        int32                                  _maxBanCount;
+        PROPERTY( NoSave )
+        INetPeers* _pPeers;
+        int32      _minVoteCount;
+        int32      _maxBanCount;
     };
 
     /**

@@ -5,17 +5,8 @@
 #include "Engine/Rendering/Visual/2D/Sprite/SpriteClipPlayable.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct SpriteClipPlayableTestAccess @brief `SpriteClipPlayable` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SpriteClipPlayableTestAccess
-    {
-        static int32   getFirstFrame( const SpriteClipPlayable& self ) { return self._firstFrame; }
-        static int32   getFrameCount( const SpriteClipPlayable& self ) { return self._frameCount; }
-        static float32 computeFrameStart( const SpriteClipPlayable& self, int32 frameInRange ) { return self.computeFrameStart( frameInRange ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSpriteClipAsset )
 
@@ -23,6 +14,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SpriteClipPlayableTestAccess @brief `SpriteClipPlayable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SpriteClipPlayableTestAccess
+    {
+        static constexpr const utf8* kFirstFrameField = "_firstFrame";
+        static constexpr const utf8* kFrameCountField = "_frameCount";
+        static constexpr const utf8* kComputeFrameStart = "computeFrameStart";
+
+        static int32   getFirstFrame( const SpriteClipPlayable& self ) { return test::ReflectedFieldRead::read<int32>( self, kFirstFrameField ); }
+        static int32   getFrameCount( const SpriteClipPlayable& self ) { return test::ReflectedFieldRead::read<int32>( self, kFrameCountField ); }
+        static float32 computeFrameStart( const SpriteClipPlayable& self, int32 frameInRange ) { return test::ReflectedMethod<float32( int32 )>::call( self, kComputeFrameStart, frameInRange ); }
+    };
+
     struct SpriteClipTestUtil
     {
         /** @brief 프레임 @p frameCount 개짜리 클립입니다. 프레임마다 100 ms 입니다. */

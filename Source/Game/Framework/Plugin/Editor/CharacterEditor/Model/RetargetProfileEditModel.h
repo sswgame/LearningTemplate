@@ -15,6 +15,8 @@
 
 #include "Engine/Animation/Retarget/RetargetProfile.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     class DocumentEditRecorder;
@@ -23,9 +25,11 @@ namespace sw::editor
      * @class RetargetProfileEditModel
      * @brief 편집 중인 리타깃 프로필 한 벌입니다. 파일 머리말 참고.
      */
+    REFLECT( DevReflect )
     class RetargetProfileEditModel final : public EditorDocumentModel<RetargetProfile>
     {
     public:
+        REFLECT_BODY( DevReflect );
         const RetargetProfile& getProfile() const { return _profile; }
         // 파일 읽기는 기반의 `loadDocument( path )` 다. 새 프로필에 읽어 다 읽었을 때만 바꾸므로, 읽지 못하면 열린 프로필이 그대로다.
         /** @brief 문서를 통째로 바꿉니다(되돌리기). 편집이 아니라 알리지 않는다. */
@@ -62,8 +66,6 @@ namespace sw::editor
         static bool canAddBonePair( const vector<RetargetBonePair>& listPair, const hashed_string& source, const hashed_string& target );
 
     private:
-        friend struct RetargetProfileEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief @p path 의 프로필을 새 값에 읽습니다. 없는 에셋은 새 프로필(`Missing`)이고, 읽지 못하면 `Invalid` 입니다.
          * @details 파일은 런타임과 같은 공유 캐시의 한 벌로 읽고 창은 그 사본을 고친다(저장하면 핫 리로드가 한 벌을 제자리에서 다시 읽는다).
@@ -71,6 +73,7 @@ namespace sw::editor
         expected<ReadResult, string> readDocument( string_view path, RetargetProfile& outStaged, string& outStatus ) const override;
         void                         applyDocument( string_view /*path*/, RetargetProfile&& staged, ReadResult /*result*/ ) noexcept override { _profile = std::move( staged ); }
         /** @brief 새 사슬 이름으로 쓸 수 있으면 true 입니다. 비었거나 겹친 이름은 다시 읽을 때 오류입니다. */
+        FUNCTION( TestCallable )
         static bool canAddChain( const vector<RetargetChain>& listChain, const hashed_string& name );
 
     private:

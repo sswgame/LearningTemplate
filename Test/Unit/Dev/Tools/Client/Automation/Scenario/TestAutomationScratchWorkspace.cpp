@@ -9,19 +9,22 @@
 #include "Engine/Data/Content/AssetPaths.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct AutomationScratchWorkspaceTestAccess @brief `AutomationScratchWorkspace` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AutomationScratchWorkspaceTestAccess
-    {
-        static string rebaseIdentities( string_view text, const unordered_map<AssetGUID, AssetGUID>& mapGUID ) { return AutomationScratchWorkspace::rebaseIdentities( text, mapGUID ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationScratchWorkspace )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct AutomationScratchWorkspaceTestAccess @brief `AutomationScratchWorkspace` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AutomationScratchWorkspaceTestAccess
+    {
+        static constexpr const utf8* kRebaseIdentities = "rebaseIdentities";
+
+        static string rebaseIdentities( string_view text, const unordered_map<AssetGUID, AssetGUID>& mapGUID ) { return test::ReflectedMethod<string( string_view, const unordered_map<AssetGUID, AssetGUID>& )>::callStatic<AutomationScratchWorkspace>( kRebaseIdentities, text, mapGUID ); }
+    };
+} // namespace
 
 /** @brief [AutomationScratchWorkspaceTest] `.meta` · 참조 글의 GUID 만 바꾼다 — 사본 밖 에셋의 GUID, 더 긴 낱말 속의 16진, 경로 글은 그대로다 */
 SW_TEST_CASE( AutomationScratchWorkspaceTest, OnlyKnownGUIDTextsAreRebased )

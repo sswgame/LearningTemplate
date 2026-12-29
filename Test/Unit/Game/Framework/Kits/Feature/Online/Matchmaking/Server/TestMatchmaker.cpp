@@ -9,16 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct MatchmakerTestAccess @brief `Matchmaker` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MatchmakerTestAccess
-    {
-        static bool  hasTicket( const Matchmaker& self, uint64 ticketID ) { return self.hasTicket( ticketID ); }
-        static int32 computeRatingWindow( const Matchmaker& self, const MatchTicket& ticket, UnixMilliseconds now ) { return self.computeRatingWindow( ticket, now ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMatchmaker )
 
@@ -26,6 +17,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MatchmakerTestAccess @brief `Matchmaker` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MatchmakerTestAccess
+    {
+        static constexpr const utf8* kHasTicket = "hasTicket";
+        static constexpr const utf8* kComputeRatingWindow = "computeRatingWindow";
+
+        static bool  hasTicket( const Matchmaker& self, uint64 ticketID ) { return test::ReflectedMethod<bool( uint64 )>::call( self, kHasTicket, ticketID ); }
+        static int32 computeRatingWindow( const Matchmaker& self, const MatchTicket& ticket, UnixMilliseconds now ) { return test::ReflectedMethod<int32( const MatchTicket&, UnixMilliseconds )>::call( self, kComputeRatingWindow, ticket, now ); }
+    };
+
     MatchModeDef makeMode( int32 teamCount, int32 teamSize )
     {
         MatchModeDef definition;

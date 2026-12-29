@@ -172,7 +172,7 @@ namespace sw
         return _enginePolicy;
     }
 
-    bool ShaderCacheSubsystem::initializeWithProvider( unique_ptr<IShaderBytecodeProvider> pProvider )
+    bool ShaderCacheSubsystem::initializeWithProvider( unique_ptr<IShaderBytecodeProvider>&& pProvider )
     {
         if ( pProvider == nullptr )
         {

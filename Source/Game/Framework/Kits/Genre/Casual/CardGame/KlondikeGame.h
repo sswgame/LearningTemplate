@@ -60,9 +60,11 @@ namespace sw
      * @details 테이블에는 색이 번갈아 가며 하나씩 내려가야 하고, 빈 열에는 킹만 놓을 수 있다. 파운데이션은 무늬별로 에이스부터 하나씩 올라간다.
      *          열에서 패를 옮겨 뒤집힌 패가 맨 위가 되면 저절로 뒤집는다(되돌리기도 그것까지 되돌린다).
      */
+    REFLECT( DevReflect )
     class SW_KIT_API KlondikeGame
     {
     public:
+        REFLECT_BODY( DevReflect );
         KlondikeGame();
 
         /** @brief 섞은 덱으로 새 판을 엽니다. 설정이 범위 밖이면 오류를 남기고 false 를 반환하며 판은 그대로입니다. 아래 두 함수도 같습니다. */
@@ -99,8 +101,6 @@ namespace sw
         uint32 getRevision() const { return _revision; }
 
     private:
-        friend struct KlondikeGameTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         bool isColumnValid( int32 column ) const;
         void pushHistory();
         void revealColumnTop( int32 column );
@@ -109,7 +109,8 @@ namespace sw
         [[nodiscard]] bool initializeWithDeck( const KlondikeRules& settings, const CardPile& deck );
         bool               canPlaceOnFoundation( const Card& card ) const;
         /** @brief 판 상태를 그대로 설정합니다(테스트와 이어 하기용). */
-        [[nodiscard]] bool initializeFromState( const KlondikeRules& settings, const KlondikeState& state );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool initializeFromState( const KlondikeRules& settings, const KlondikeState& state );
 
     private:
         vector<KlondikeState> _listHistory;

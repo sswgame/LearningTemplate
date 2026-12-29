@@ -10,6 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Process/Process.h"
 
 #include "Engine/Base/EngineConstants.h"
 
@@ -18,7 +19,6 @@
 // 패키징 진입점(`Scripts/packaging/build_package.py`)의 출력 줄을 읽어 진행과 결과로 바꿉니다(ImGui 없음).
 namespace sw
 {
-    struct ProcessCommand;
 } // namespace sw
 
 namespace sw::editor
@@ -44,9 +44,11 @@ namespace sw::editor
      * @class PackagingViewModel
      * @brief 패키징 창의 상태와 명령입니다. 파일 머리말 참고.
      */
+    REFLECT( DevReflect )
     class PackagingViewModel
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 로그가 보이는 최대 줄 수입니다. */
         static constexpr size_t kVisibleLineCount = 400;
 
@@ -103,9 +105,8 @@ namespace sw::editor
         uint32 getLiveLineCount() const { return _liveLineCount; }
 
     private:
-        friend struct PackagingViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 지금 설정으로 진입점 명령을 만듭니다(작업 폴더는 저장소 루트). */
+        FUNCTION( TestCallable )
         ProcessCommand makeCommand() const;
 
     private:

@@ -9,17 +9,9 @@
 #include "Framework/TestWait.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Message/StreamEndpointPair.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <initializer_list>
-
-namespace sw
-{
-    /** @struct StreamMessageEndpointTestAccess @brief `StreamMessageEndpoint` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct StreamMessageEndpointTestAccess
-    {
-        static float64 getRoundTripSeconds( const StreamMessageEndpoint& self, StreamConnectionHandle handle ) { return self.getRoundTripSeconds( handle ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestStreamEndpoint )
 
@@ -30,6 +22,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct StreamMessageEndpointTestAccess @brief `StreamMessageEndpoint` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StreamMessageEndpointTestAccess
+    {
+        static constexpr const utf8* kGetRoundTripSeconds = "getRoundTripSeconds";
+
+        static float64 getRoundTripSeconds( const StreamMessageEndpoint& self, StreamConnectionHandle handle ) { return test::ReflectedMethod<float64( StreamConnectionHandle )>::call( self, kGetRoundTripSeconds, handle ); }
+    };
+
     struct StreamEndpointTestRecord final : public IStreamEndpointListener
     {
         vector<StreamConnectionHandle> _listOpened{};

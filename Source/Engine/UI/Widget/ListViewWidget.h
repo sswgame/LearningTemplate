@@ -68,13 +68,12 @@ namespace sw
         void   arrangeChildren( const UILayoutContext& context, const float2& size ) override;
 
     private:
-        friend struct ListViewWidgetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 줄 위젯을 @p rowCount 개까지 만듭니다(레이아웃 중에 만들며, 새 줄은 곧바로 배치됩니다). */
         void ensureRowCount( uint32 rowCount );
         /** @brief 목록의 스크롤 축(항목 수 × 줄 높이, 보이는 높이)입니다. */
         UIScrollRange getScrollRange() const;
         /** @brief 오프셋을 바꿉니다([0, 항목 × 줄 높이 − 보이는 높이]). 바뀌면 Arrange 입니다. */
+        FUNCTION( TestCallable )
         void setScrollOffset( float32 scrollOffset );
 
     private:

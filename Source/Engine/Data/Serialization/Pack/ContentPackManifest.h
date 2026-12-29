@@ -161,9 +161,11 @@ namespace sw
      *          파이썬 쪽 같은 규칙은 `Scripts/assets/pack_files.py` 의 `_read_pack_list` 이고, 두 쪽 테스트가 사례 파일 `Test/Unit/Engine/Data/Serialization/Pack/ContentPackListCases.json` 을 함께 읽는다.
      *          언리얼 Game Feature 플러그인이 `.uplugin` 의 `Plugins` 의존을 따라 함께 켜지는 것과 같은 자리다(기억에 의존한 비교).
      */
+    REFLECT( DevReflect )
     class SW_API ContentPackList
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief GUID → 에셋 id 풀기입니다. 런타임은 `AssetIndex::resolve`, 쿠커는 쿠킹 입력이다. 못 풀면 없음이다. */
         using ResolveAssetDelegate = Delegate<optional<string>( const AssetGUID& )>;
 
@@ -218,8 +220,6 @@ namespace sw
         const vector<ContentPackListEntry>& getPacks() const { return _listPack; }
 
     private:
-        friend struct ContentPackListTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 읽는 동안만 쓰는 팩마다의 표시입니다(`_listPack` 과 같은 차례). */
         struct PackLoadState
         {
@@ -235,6 +235,7 @@ namespace sw
          */
         [[nodiscard]] expected<void> finishLoad( const vector<PackLoadState>& listState );
         /** @brief 게임 팩(목록의 맨 앞)입니다. */
+        FUNCTION( TestCallable )
         const string& getGamePackRoot() const { return _listPack.front()._packRoot; }
 
     private:

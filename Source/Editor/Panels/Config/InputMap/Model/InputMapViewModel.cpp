@@ -759,10 +759,10 @@ namespace sw::editor
 
     void InputMapViewModel::gatherDeviceState( InputMapDeviceState& outState )
     {
-        gatherDeviceState( getInputSubsystem(), outState );
+        gatherDeviceStateFrom( getInputSubsystem(), outState );
     }
 
-    void InputMapViewModel::gatherDeviceState( const InputSubsystem& input, InputMapDeviceState& outState )
+    void InputMapViewModel::gatherDeviceStateFrom( const InputSubsystem& input, InputMapDeviceState& outState )
     {
         outState._pActiveDeviceName = LocalizedText::findEnum( input.getActiveGlyphStyle() );
         outState._listHeldKey.clear();

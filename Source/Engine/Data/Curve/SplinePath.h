@@ -70,9 +70,11 @@ namespace sw
      * @class SplinePath
      * @brief 조절점 목록으로 만든 곡선과 그 호 길이 표입니다. 좌표계는 넣은 점의 것 그대로이며 로컬이든 월드든 상관없습니다.
      */
+    REFLECT( DevReflect )
     class SW_API SplinePath
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr int32 kDefaultSamplesPerSegment = 16;
 
         /** @brief 호 길이 표의 점 하나입니다. 곡선 매개변수(`_parameter`, 구간 번호에 t 를 더한 값)와 시작부터의 누적 거리를 담습니다. */
@@ -135,8 +137,6 @@ namespace sw
         const vector<TablePoint>& getTablePoints() const { return _listTablePoint; }
 
     private:
-        friend struct SplinePathTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 매개변수를 그 구간의 식에 넣을 조절점 넷과 그 안의 t 로 나눕니다. 구간의 첫 점은 종류가 정합니다. */
         void    splitParameter( float32 parameter, float3 ( &outArrPoint )[4], float32& outT ) const;
         float3  getControlPointWrapped( int32 index ) const;
@@ -147,16 +147,19 @@ namespace sw
          */
         SplineProjection projectOnSpan( const float3& point, uint32 span, bool bFlat, float32* pOutParameter = nullptr ) const;
         /** @brief 곡선 매개변수(구간과 t)의 위치입니다. */
+        FUNCTION( TestCallable )
         float3 evaluate( float32 parameter ) const;
         /** @brief 곡선 매개변수의 접선입니다. 정규화하기 전의 미분입니다. */
+        FUNCTION( TestCallable )
         float3 evaluateDerivative( float32 parameter ) const;
 
     private:
         vector<float3>     _listControlPoint;
         vector<TablePoint> _listTablePoint;
         float32            _length;
-        int32              _segmentCount;
-        SplineType         _type;
-        uint8              _bClosed;
+        PROPERTY( NoSave )
+        int32      _segmentCount;
+        SplineType _type;
+        uint8      _bClosed;
     };
 } // namespace sw

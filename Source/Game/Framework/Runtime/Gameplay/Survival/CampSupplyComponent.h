@@ -46,11 +46,11 @@ namespace sw
         [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;
 
     private:
-        friend struct CampSupplyComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p day 에 남은 물자입니다. */
+        FUNCTION( TestCallable )
         static int32 computeSupply( int32 stored, int32 storedDay, int32 day, int32 dailyUse );
         /** @brief 남은 물자 @p supply 의 사기입니다. @p goodDays 일치 이상이면 좋음입니다. */
+        FUNCTION( TestCallable )
         static CampMorale computeMorale( int32 supply, int32 dailyUse, int32 goodDays );
 
     private:

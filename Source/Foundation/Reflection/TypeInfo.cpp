@@ -773,7 +773,7 @@ namespace sw
                 break;
         }
         if ( pMethod == nullptr )
-            FatalFormat::reportFatalError( "TypeInfo %# has no dev method %# - code names it, so the name or the FUNCTION( DevOnly ) is wrong", _name.c_str(), methodName.c_str() );
+            FatalFormat::reportFatalError( "TypeInfo %# has no dev method %# - code names it, so the name or the FUNCTION( TestCallable ) is wrong", _name.c_str(), methodName.c_str() );
         if ( pMethod->_signatureKey != signatureKey )
             FatalFormat::reportFatalError( "TypeInfo %# dev method %# is called with another signature than its declaration - the arguments would be read as the wrong types", _name.c_str(), methodName.c_str() );
         return *pMethod;

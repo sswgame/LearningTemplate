@@ -9,18 +9,7 @@
 #include "Editor/Panels/Diagnostics/Memory/Model/MemoryViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct MemoryViewModelTestAccess @brief `MemoryViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MemoryViewModelTestAccess
-    {
-        static void addSnapshot( MemoryViewModel& self, MemorySnapshot snapshot ) { self.addSnapshot( snapshot ); }
-        static void populateSheetTable( const MemorySnapshot& snapshot, MemorySheetType sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText, vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow ) { MemoryViewModel::populateSheetTable( snapshot, sheet, sortColumn, order, nameFilter, filterText, outListColumn, outListRow ); }
-        static void populateDiffTable( const MemorySheetDiff& diff, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText, vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow ) { MemoryViewModel::populateDiffTable( diff, sortColumn, order, nameFilter, filterText, outListColumn, outListRow ); }
-        static void populateHeapRows( const vector<RHIMemoryHeapStats>& listHeap, vector<MemoryHeapRow>& outListRow ) { MemoryViewModel::populateHeapRows( listHeap, outListRow ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMemoryViewModel )
 
@@ -29,6 +18,20 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct MemoryViewModelTestAccess @brief `MemoryViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MemoryViewModelTestAccess
+    {
+        static constexpr const utf8* kAddSnapshot = "addSnapshot";
+        static constexpr const utf8* kPopulateSheetTable = "populateSheetTable";
+        static constexpr const utf8* kPopulateDiffTable = "populateDiffTable";
+        static constexpr const utf8* kPopulateHeapRows = "populateHeapRows";
+
+        static void addSnapshot( MemoryViewModel& self, MemorySnapshot snapshot ) { test::ReflectedMethod<void( MemorySnapshot )>::call( self, kAddSnapshot, snapshot ); }
+        static void populateSheetTable( const MemorySnapshot& snapshot, MemorySheetType sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText, vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow ) { test::ReflectedMethod<void( const MemorySnapshot&, MemorySheetType, uint32, SortOrder, string_view, string_view, vector<MemoryTableColumn>&, vector<MemoryTableRow>& )>::callStatic<MemoryViewModel>( kPopulateSheetTable, snapshot, sheet, sortColumn, order, nameFilter, filterText, outListColumn, outListRow ); }
+        static void populateDiffTable( const MemorySheetDiff& diff, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText, vector<MemoryTableColumn>& outListColumn, vector<MemoryTableRow>& outListRow ) { test::ReflectedMethod<void( const MemorySheetDiff&, uint32, SortOrder, string_view, string_view, vector<MemoryTableColumn>&, vector<MemoryTableRow>& )>::callStatic<MemoryViewModel>( kPopulateDiffTable, diff, sortColumn, order, nameFilter, filterText, outListColumn, outListRow ); }
+        static void populateHeapRows( const vector<RHIMemoryHeapStats>& listHeap, vector<MemoryHeapRow>& outListRow ) { test::ReflectedMethod<void( const vector<RHIMemoryHeapStats>&, vector<MemoryHeapRow>& )>::callStatic<MemoryViewModel>( kPopulateHeapRows, listHeap, outListRow ); }
+    };
+
     struct MemoryViewModelTestUtil
     {
         /** @brief 에셋 시트에 줄 하나를 더합니다(Type · Path · Total · CPU · GPU · References). */

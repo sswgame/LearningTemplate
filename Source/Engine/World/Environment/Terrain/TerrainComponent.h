@@ -295,8 +295,6 @@ namespace sw
         };
 
     private:
-        friend struct TerrainComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 청크 배치 모두를 더티로 표시합니다. 활성 상태가 바뀌었을 때 호출합니다. */
         void markChunksDirty();
         /** @brief 청크 배치를 레지스트리에서 빼고 놓습니다. */
@@ -359,6 +357,7 @@ namespace sw
         /** @brief 낡은 청크 메시를 엔진 설정(`EngineConfig::_terrain`)의 프레임 한도만큼 다시 만듭니다. 설정 없는 씬이면 오류를 남기고 그대로 둡니다. */
         void rebuildStaleChunkMeshes();
         /** @brief 청크 (x, z) 의 지금 LOD 입니다. 범위 밖이면 0 입니다. */
+        FUNCTION( TestCallable )
         uint32 getChunkLOD( uint32 chunkX, uint32 chunkZ ) const;
         /**
          * @brief 높이장과 스플랫을 다시 읽고 청크를 다시 만듭니다. 등록 전이면 데이터만 읽습니다.
@@ -366,7 +365,8 @@ namespace sw
          *          `reloadTerrainKeepingEdits` 를 쓴다.
          * @return 높이장과(정했으면) 레이어 가중치를 읽었으면 true 를 반환합니다(경로가 비었거나 읽지 못하면 false 이며, 그리지 않습니다).
          */
-        [[nodiscard]] bool reloadTerrain();
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool reloadTerrain();
 
     private:
         PROPERTY( Category = "Terrain", DisplayName = "Heightfield", Tooltip = "Imported .heightfield asset" )

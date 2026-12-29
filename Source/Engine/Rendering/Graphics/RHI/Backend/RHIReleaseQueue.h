@@ -35,11 +35,11 @@ namespace sw
      * @details 키는 하나다 — GPU 가 끝낸 시리얼. CPU 프레임 수를 세어 짐작하는 길은 두지 않는다(그 길은 해제 지연과 프레임 인 플라이트 수가 우연히 같아야 안전했다).
      *          프레임 해제의 키는 `RHIFrameFenceRing::getRecordingSerial()`(어느 스레드에서나 원자 읽기)이다. 언리얼 `FRHIResource` 지연 삭제도 펜스 기준이다(기억에 의존한 비교).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API RHIReleaseQueue
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         // ------------------------------------------------------------------------------
         // 1) 수명: 소멸 시 abandonAll

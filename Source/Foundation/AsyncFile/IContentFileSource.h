@@ -11,6 +11,7 @@
 #include "Core/Container/vector.h"
 
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {

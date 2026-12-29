@@ -103,9 +103,8 @@ namespace sw
         float32 getCoverAlpha() const { return _fade.getOverlayAlpha(); }
 
     private:
-        friend struct ScreenTransitionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 전환 상태를 초기화합니다. */
+        FUNCTION( TestCallable )
         void reset();
 
     private:

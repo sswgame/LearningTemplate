@@ -16,6 +16,8 @@
 
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -24,9 +26,11 @@ namespace sw
      * @details 물리 워커가 캐릭터마다 동시에 적으므로 잠금 하나가 표를 지킨다. 꺼도 기록은 남는다(HUD 가 마지막 기록을 계속 보인다). 게임 인스턴스 경계마다 비운다.
      *          캐릭터는 컴포넌트 핸들의 두 id 로 가린다. 주소로 가리면 놓인 컴포넌트 자리에 새로 만든 캐릭터가 앞 기록을 물려받는다.
      */
+    REFLECT( DevReflect )
     class SW_DEV_ENGINE_API CharacterMoveHistorySubsystem final : public Subsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 스텝 기록 한 칸입니다(이동 디버거가 미끄러짐 · 벽 걸림 · 착지 판정을 전후로 본다). */
         struct MoveRecord
         {
@@ -52,8 +56,6 @@ namespace sw
         ICharacterMoveListener& getCharacterMoveListener() { return _characterMoveListener; }
 
     private:
-        friend struct CharacterMoveHistorySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 엔진 창구 구현입니다. 다중 상속 대신 멤버로 건다(`VisualLoggerSubsystem` 과 같은 꼴). */
         class CharacterMoveListener final : public ICharacterMoveListener
         {
@@ -75,8 +77,10 @@ namespace sw
         };
 
         /** @brief @p character 의 기록을 놓습니다(캐릭터가 오브젝트에서 떨어질 때 엔진 창구가 부른다). 적은 적이 없으면 아무것도 하지 않는다. */
+        FUNCTION( TestCallable )
         void removeCharacter( const CharacterControllerComponent& character );
         /** @brief @p character 의 스텝 하나를 적습니다(엔진 창구가 켜졌을 때만 부른다). */
+        FUNCTION( TestCallable )
         void record( const CharacterControllerComponent& character, const float3& stepVelocity, const PhysicsCharacterState3D& result );
 
     private:

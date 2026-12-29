@@ -17,6 +17,8 @@
 #include "Engine/Platform/Window/WindowFileDropEvent.h"
 #include "Engine/Platform/Window/WindowTextInputEvent.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct NativeWindowEvent;
@@ -111,9 +113,11 @@ namespace sw
      *          `IRenderSurface` 를 구현하므로 RHI 는 창을 표면으로만 봅니다. `Graphics` 가 `Window` 를
      *          include 하지 않는 이유입니다(Engine/Platform/Window/IRenderSurface.h).
      */
+    REFLECT( DevReflect )
     class SW_API GenericWindow : public IRenderSurface
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 빈 창 인터페이스로 만듭니다. */
         GenericWindow();
         /** @brief 가상 소멸자입니다. 활성 창이면 전역 포인터도 끊습니다. */
@@ -389,8 +393,6 @@ namespace sw
         uint32 getMinimumClientHeight() const { return _minClientHeight; }
 
     private:
-        friend struct GenericWindowTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** 제목을 거는 길을 하나로 만든다 — 호출할 수 있는 곳은 `MainWindowSubsystem`(개발 도구의 제목 추적기가 `applyWindowTitle` 로 부른다) 뿐이다. 다른 곳은 컴파일 오류다. */
         friend class MainWindowSubsystem;
         /**
@@ -405,6 +407,7 @@ namespace sw
          * @details 칸 간격은 클라이언트 크기 + 틀 양쪽 두께라 이웃 창의 틀이 겹치지 않는다. 작업 영역이 모자라면 창 크기를 줄이지 않고(시나리오 그림 해상도다)
          *          가로 간격을 열 수에 맞게 좁혀 겹침을 고르게 나누고, 아래로 넘치는 행은 작업 영역 아래끝에 붙인다 — 모든 창이 작업 영역 안에 보인다.
          */
+        FUNCTION( TestCallable )
         static void computeTilePosition( const WindowTileSlot& slot, uint32 clientWidth, uint32 clientHeight, const WindowFrameExtents& extents, const WindowMonitorRect& workArea, int32& outX,
                                          int32& outY );
 
@@ -619,9 +622,10 @@ namespace sw
         // 크기 콜백 칸은 기반만 만진다 — 플랫폼이 메시지 처리 안에서 바로 부르는 길(감사 P-2)을 형식으로 막는다. 플랫폼은 `notifyResized` 만 부른다.
         DelegateSlot<WindowResizeDelegate>          _onResize;
         DelegateSlot<WindowModalLoopUpdateDelegate> _onModalLoopUpdate;
-        uint8                                       _bResizePending     : 1; /**< 적용을 기다리는 크기 변경(`applyPendingResize`). */
-        uint8                                       _bInModalLoopUpdate : 1; /**< 모달 루프 틱 콜백이 도는 중(`updateModalLoop` 의 재진입 가드). */
-        uint8                                       _bPlatformFocused   : 1; /**< 창 시스템에 마지막으로 물은 포커스(`syncPlatformFocus`). `_bFocused` 와 달리 `sendFocusEvent` 가 바꾸지 않는다. */
-        [[maybe_unused]] uint8                      _reservedResize     : 5;
+        PROPERTY( NoSave )
+        uint8                  _bResizePending     : 1; /**< 적용을 기다리는 크기 변경(`applyPendingResize`). */
+        uint8                  _bInModalLoopUpdate : 1; /**< 모달 루프 틱 콜백이 도는 중(`updateModalLoop` 의 재진입 가드). */
+        uint8                  _bPlatformFocused   : 1; /**< 창 시스템에 마지막으로 물은 포커스(`syncPlatformFocus`). `_bFocused` 와 달리 `sendFocusEvent` 가 바꾸지 않는다. */
+        [[maybe_unused]] uint8 _reservedResize     : 5;
     };
 } // namespace sw

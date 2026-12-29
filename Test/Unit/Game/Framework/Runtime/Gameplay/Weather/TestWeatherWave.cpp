@@ -8,15 +8,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct WeatherWaveComponentTestAccess @brief `WeatherWaveComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct WeatherWaveComponentTestAccess
-    {
-        static float32 computeAmplitudeScale( float32 weatherValue, float32 stormScale ) { return WeatherWaveComponent::computeAmplitudeScale( weatherValue, stormScale ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestWeatherWave )
 
@@ -26,6 +18,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct WeatherWaveComponentTestAccess @brief `WeatherWaveComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WeatherWaveComponentTestAccess
+    {
+        static constexpr const utf8* kComputeAmplitudeScale = "computeAmplitudeScale";
+
+        static float32 computeAmplitudeScale( float32 weatherValue, float32 stormScale ) { return test::ReflectedMethod<float32( float32, float32 )>::callStatic<WeatherWaveComponent>( kComputeAmplitudeScale, weatherValue, stormScale ); }
+    };
+
     // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
     constexpr const utf8* kWaveAmplitudeScaleField = "_waveAmplitudeScale";
 } // namespace

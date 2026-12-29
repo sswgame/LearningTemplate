@@ -19,6 +19,8 @@
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class EconomyClient;
@@ -29,9 +31,11 @@ namespace sw
      * @class EconomyShopPurchaseProvider
      * @brief 경제 키트 서버 구매의 공급자입니다. 클라이언트와 카탈로그는 빌려 쓰며 이 객체보다 오래 살아야 합니다. 이 객체가 먼저 사라지면 늦게 온 답은 버립니다.
      */
+    REFLECT( DevReflect )
     class SW_KIT_API EconomyShopPurchaseProvider final : public IShopPurchaseProvider
     {
     public:
+        REFLECT_BODY( DevReflect );
         EconomyShopPurchaseProvider( EconomyClient& client, const OfferCatalog& offers );
         ~EconomyShopPurchaseProvider() override;
 
@@ -44,15 +48,15 @@ namespace sw
         void startPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished ) override;
 
     private:
-        friend struct EconomyShopPurchaseProviderTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 상품 정의 @p def 가 이 화면에 실을 수 있는 것(값 하나 · 결제 상품 아님 · 범위 안)이면 그 줄을 @p outOffer 에 씁니다. */
-        [[nodiscard]] static bool tryMakeOffer( const OfferDef& def, ShopOffer& outOffer );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool tryMakeOffer( const OfferDef& def, ShopOffer& outOffer );
         /**
          * @brief 서버 답 @p result 를 판정합니다. @p listBefore 는 보내기 전 클라이언트 사본의 잔액(상품의 자산마다)입니다.
          * @details 공통 오류는 `ServerError`, 업무 결과는 상태로 옮기고, 성공 답은 위 머리말의 대조를 거쳐 `Succeeded` 또는 `Unverified` 입니다.
          */
-        [[nodiscard]] static ShopPurchaseStatus evaluateReply( const OfferDef& def, int32 count, const vector<LedgerBalance>& listBefore, const OnlineResult<EconomyPurchaseReply>& result );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static ShopPurchaseStatus evaluateReply( const OfferDef& def, int32 count, const vector<LedgerBalance>& listBefore, const OnlineResult<EconomyPurchaseReply>& result );
 
     private:
         struct PurchaseState;

@@ -55,8 +55,6 @@ namespace sw
         }
 
     private:
-        friend struct RTSUnitIDTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         static constexpr RTSUnitID fromPacked( uint64 packed ) noexcept
         {
             RTSUnitID unitID;

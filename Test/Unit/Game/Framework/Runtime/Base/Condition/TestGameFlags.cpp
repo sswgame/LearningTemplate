@@ -12,17 +12,9 @@
 #include "Framework/TestFlags.h"
 #include "Framework/TestStateSamples.h"
 #include "Unit/Game/Framework/Runtime/Base/Condition/GameFlagsTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw
-{
-    /** @struct GameActionCallTestAccess @brief `GameActionCall` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GameActionCallTestAccess
-    {
-        static expected<void> tryCompileText( string_view text, GameActionCall& outCall ) { return GameActionCall::tryCompileText( text, outCall ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGameFlags )
 
@@ -30,6 +22,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct GameActionCallTestAccess @brief `GameActionCall` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GameActionCallTestAccess
+    {
+        static constexpr const utf8* kTryCompileText = "tryCompileText";
+
+        static expected<void> tryCompileText( string_view text, GameActionCall& outCall ) { return test::ReflectedMethod<expected<void>( string_view, GameActionCall& )>::callStatic<GameActionCall>( kTryCompileText, text, outCall ); }
+    };
+
     struct XTestUtil
     {
         /** @brief 시험 식이 읽는 플래그를 선언합니다. `unknown` 은 선언했지만 켜지 않은 플래그다. */

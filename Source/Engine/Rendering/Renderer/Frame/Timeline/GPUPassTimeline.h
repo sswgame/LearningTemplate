@@ -14,6 +14,8 @@
 
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimelineExporter.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct RHITimestampFrame;
@@ -26,9 +28,11 @@ namespace sw
      * @class GPUPassTimeline
      * @brief 지난 프레임의 GPU 타임스탬프 한 벌과 그것을 보고할 프로파일러 슬롯입니다. 렌더 스레드만 씁니다.
      */
+    REFLECT( DevReflect )
     class SW_API GPUPassTimeline
     {
     public:
+        REFLECT_BODY( DevReflect );
         GPUPassTimeline();
 
         GPUPassTimeline( const GPUPassTimeline& )            = delete;
@@ -52,8 +56,6 @@ namespace sw
         void clearDevice();
 
     private:
-        friend struct GPUPassTimelineTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 방금 읽은 타임스탬프를 외부 프로파일러(Tracy)의 GPU 타임라인으로 내보냅니다. 출력이 꺼져 있으면 아무것도 하지 않습니다.
          * @details 디바이스가 바뀌면 GPU 컨텍스트를 새로 열고(그때 GPU 시계를 한 번 읽습니다), 읽기가 싼 시계(DX12, GL)는 몇 프레임마다 다시 맞춥니다.
@@ -65,6 +67,7 @@ namespace sw
          *          `GPU.Frame` 은 프레임의 첫 명령부터 마지막 패스 끝까지이고, 패스 합과의 차이가 프레임 그래프, 업로드, 배리어입니다.
          *          비동기 컴퓨트 큐가 적은 프레임 패스는 `GPU.<패스> (graphics overlap)` 구간을 더 냅니다 — 그 패스 시간 가운데 그래픽스 큐 패스와 겹친 몫입니다.
          */
+        FUNCTION( TestCallable )
         void reportFrame( const RHITimestampFrame& frame, const vector<RenderGraphPassDesc>& listPass, const vector<RenderGraphPassDesc>& listFramePass );
 
     private:

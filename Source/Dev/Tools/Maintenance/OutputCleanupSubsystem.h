@@ -87,7 +87,7 @@ namespace sw
          * @brief @p sessionsRoot 아래 주인이 끝난 파일 세션의 더미 기록을 그 세션의 잠금을 쥔 채 거둡니다 — 기록에 적힌 버릴 자리 @p trashRoot 아래 더미만 지운다.
          * @details 둘이 한 더미를 함께 지우면 한쪽이 "비어 있지 않음" 으로 진다. 잠금을 잡은 한 프로세스만 지운다. 멈추라 하면 남은 더미를 다음 기동에 둔다. 테스트는 개발 메서드로 부른다.
          */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         static void removeAbandonedTrashFolders( const AbsolutePath& sessionsRoot, const AbsolutePath& trashRoot, const StopToken& stopToken );
 
         thread _worker; ///< 지우는 스레드 — 종료가 멈추라 하고 합류한다

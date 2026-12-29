@@ -96,11 +96,11 @@ namespace sw
      * @class PasswordHashQueue
      * @brief 서비스 틱 스레드가 주인인 상한 있는 해시 줄입니다(파일 머리말).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API PasswordHashQueue
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         PasswordHashQueue();
         ~PasswordHashQueue();

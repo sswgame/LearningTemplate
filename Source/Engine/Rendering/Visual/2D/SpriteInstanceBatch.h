@@ -13,6 +13,8 @@
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveComponent.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class Component;
@@ -33,9 +35,11 @@ namespace sw
      *          스레드: `initialize` · `shutdown` 은 게임 스레드의 병렬 틱 밖(`onBeginPlay` · `onEndPlay`)에서, 항목 세터는 이 배치를 가진 컴포넌트의
      *          틱에서 불러도 됩니다(더티 표시는 원자 비트이고 항목은 이 배치의 것뿐입니다).
      */
+    REFLECT( DevReflect )
     class SW_API SpriteInstanceBatch
     {
     public:
+        REFLECT_BODY( DevReflect );
         SpriteInstanceBatch();
         /** @brief 잡아 둔 것이 있으면 놓습니다(`shutdown`). */
         ~SpriteInstanceBatch();
@@ -88,9 +92,8 @@ namespace sw
         static float4x4 makeQuadWorld( const float3& center, float32 width, float32 height );
 
     private:
-        friend struct SpriteInstanceBatchTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        MaterialCache::Handle         _materialHandle; ///< 배치가 그리는 머티리얼. 배치보다 먼저 선언해 배치가 먼저 사라진다
+        MaterialCache::Handle _materialHandle; ///< 배치가 그리는 머티리얼. 배치보다 먼저 선언해 배치가 먼저 사라진다
+        PROPERTY( NoSave )
         unique_ptr<MeshInstanceBatch> _batch;
         const Component*              _pOwnerComponent; ///< 든 컴포넌트(빌림). 배치를 다시 만들어도 넘깁니다
         PrimitiveRenderFlags          _renderFlags;     ///< 주인이 넘긴 패스 · 레이어 값. 배치를 다시 만들어도 넘깁니다

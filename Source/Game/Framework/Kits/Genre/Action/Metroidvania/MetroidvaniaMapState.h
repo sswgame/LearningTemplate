@@ -92,8 +92,7 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        friend struct MetroidvaniaMapStateTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( TestCallable )
         bool isSiteActive( const hashed_string& siteID ) const;
 
     private:

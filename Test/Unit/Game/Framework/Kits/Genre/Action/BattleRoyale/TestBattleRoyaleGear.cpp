@@ -17,19 +17,23 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/LootCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestBattleRoyaleGear )
+using namespace sw;
+
+namespace
 {
     /** @struct BattleRoyaleLoadoutTestAccess @brief `BattleRoyaleLoadout` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct BattleRoyaleLoadoutTestAccess
     {
-        static float32 computeCarryLimit( const BattleRoyaleLoadout& self, const hashed_string& backpackID ) { return self.computeCarryLimit( backpackID ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kComputeCarryLimitWith = "computeCarryLimitWith";
 
-SW_TEST_FILE_BEGIN( TestBattleRoyaleGear )
+        static float32 computeCarryLimit( const BattleRoyaleLoadout& self, const hashed_string& backpackID ) { return test::ReflectedMethod<float32( const hashed_string& )>::call( self, kComputeCarryLimitWith, backpackID ); }
+    };
+} // namespace
 
 // BattleRoyaleLoadoutTest — 장비: 부위별 방어구 감소와 내구도, 부서지는 한 방, 가방 무게 한도와 교체 거절, 탄약 재장전, 왕복. 결함: 내구도 0 인 방어구를 입혀 공짜로 막고 세이브를 깼다.
 // BattleRoyaleCatalogTest — 카탈로그. 결함: 맵 크기가 깨진 글을 앞의 크기로 읽어 나갔다 · 슬롯 오타가 말없이 조끼가 됐다.
@@ -187,7 +191,7 @@ SW_TEST_CASE( BattleRoyaleLoadoutTest, BackpackControlsCarryLimit )
     SW_REQUIRE_TRUE( catalogs.load() );
     sw::BattleRoyaleLoadout loadout = catalogs.makeLoadout();
     SW_EXPECT_NEAR( 20.0f, loadout.computeCarryLimit(), kGearTolerance );
-    SW_EXPECT_NEAR( 50.0f, sw::BattleRoyaleLoadoutTestAccess::computeCarryLimit( loadout, kBag ), kGearTolerance );
+    SW_EXPECT_NEAR( 50.0f, BattleRoyaleLoadoutTestAccess::computeCarryLimit( loadout, kBag ), kGearTolerance );
 
     sw::Inventory inventory{ catalogs._items, 4, loadout.computeCarryLimit() };
     SW_EXPECT_EQUAL( 1, inventory.addItem( kRock, 2 ) ); // 무게 15 하나만 든다

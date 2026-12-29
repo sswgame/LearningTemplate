@@ -7,22 +7,30 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Core/Hash/SecureUtil.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestSheddingCardGame )
+using namespace sw;
+
+namespace
 {
     /** @struct SheddingCardGameTestAccess @brief `SheddingCardGame` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct SheddingCardGameTestAccess
     {
-        static bool  playCard( SheddingCardGame& self, int32 player, uint16 cardID, SheddingCardColor chosenColor = SheddingCardColor::Wild, bool bDeclareLastCard = false ) { return self.playCard( player, cardID, chosenColor, bDeclareLastCard ); }
-        static bool  drawCard( SheddingCardGame& self, int32 player ) { return self.drawCard( player ); }
-        static bool  callLastCard( SheddingCardGame& self, int32 caller ) { return self.callLastCard( caller ); }
-        static bool  isPlayable( const SheddingCardGame& self, const Card& card ) { return self.isPlayable( card ); }
-        static int32 getPlayerCount( const SheddingCardGame& self ) { return self.getPlayerCount(); }
-    };
-} // namespace sw
+        static constexpr const utf8* kPlayCard = "playCard";
+        static constexpr const utf8* kDrawCard = "drawCard";
+        static constexpr const utf8* kCallLastCard = "callLastCard";
+        static constexpr const utf8* kIsPlayable = "isPlayable";
+        static constexpr const utf8* kGetPlayerCount = "getPlayerCount";
 
-SW_TEST_FILE_BEGIN( TestSheddingCardGame )
+        static bool  playCard( SheddingCardGame& self, int32 player, uint16 cardID, SheddingCardColor chosenColor = SheddingCardColor::Wild, bool bDeclareLastCard = false ) { return test::ReflectedMethod<bool( int32, uint16, SheddingCardColor, bool )>::call( self, kPlayCard, player, cardID, chosenColor, bDeclareLastCard ); }
+        static bool  drawCard( SheddingCardGame& self, int32 player ) { return test::ReflectedMethod<bool( int32 )>::call( self, kDrawCard, player ); }
+        static bool  callLastCard( SheddingCardGame& self, int32 caller ) { return test::ReflectedMethod<bool( int32 )>::call( self, kCallLastCard, caller ); }
+        static bool  isPlayable( const SheddingCardGame& self, const Card& card ) { return test::ReflectedMethod<bool( const Card& )>::call( self, kIsPlayable, card ); }
+        static int32 getPlayerCount( const SheddingCardGame& self ) { return test::ReflectedMethod<int32()>::call( self, kGetPlayerCount ); }
+    };
+} // namespace
 
 // SheddingCardGameTest — 셰딩 카드 게임의 손패 점수: 숫자는 그 수, 스킵 · 리버스 · +2 는 20, 와일드 두 가지는 50 이다(이긴 사람이 남의 손패 점수를 받는다). 키트 Game_CardGame(nogpu).
 
@@ -78,19 +86,19 @@ SW_TEST_CASE( SheddingCardGameTest, GameDeterminism )
             return;
         const int32 player = game.getCurrentPlayer();
         if ( stepIndex % 10 == 9 )
-            (void)sw::SheddingCardGameTestAccess::callLastCard( game, ( player + 1 ) % sw::SheddingCardGameTestAccess::getPlayerCount( game ) );
+            (void)SheddingCardGameTestAccess::callLastCard( game, ( player + 1 ) % SheddingCardGameTestAccess::getPlayerCount( game ) );
         const sw::CardPile& hand  = game.getHand( player );
         const int32         count = hand.getCount();
         for ( int32 offset = 0; offset < count; ++offset )
         {
             const sw::Card& card = hand.getAt( ( stepIndex + offset ) % count );
-            if ( sw::SheddingCardGameTestAccess::isPlayable( game, card ) )
+            if ( SheddingCardGameTestAccess::isPlayable( game, card ) )
             {
-                (void)sw::SheddingCardGameTestAccess::playCard( game, player, card._id, static_cast<sw::SheddingCardColor>( stepIndex % 4 ), stepIndex % 3 != 0 );
+                (void)SheddingCardGameTestAccess::playCard( game, player, card._id, static_cast<sw::SheddingCardColor>( stepIndex % 4 ), stepIndex % 3 != 0 );
                 return;
             }
         }
-        (void)sw::SheddingCardGameTestAccess::drawCard( game, player );
+        (void)SheddingCardGameTestAccess::drawCard( game, player );
     };
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::isDeterministic<sw::SheddingCardGame>( setup, step, 240 ) );
 }

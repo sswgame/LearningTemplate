@@ -112,8 +112,6 @@ namespace sw
         void   paint( CanvasPainter& painter, const UIPaintContext& context ) const override;
 
     private:
-        friend struct TextWidgetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 칸마다 할 무효화 표입니다. 비공개 칸 이름을 `SW_PROPERTY_NAME_TEXT` 로 적어야 해 클래스의 멤버이고 `.cpp` 에서 정의합니다. */
         struct BoundProperty;
 

@@ -19,28 +19,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Panels/Asset/Catalog/Model/CatalogFileSessionTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
-
-namespace sw::editor
-{
-    /** @struct CatalogCurveTestAccess @brief `CatalogCurve` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CatalogCurveTestAccess
-    {
-        static bool    trySample( const CatalogCurve& curve, float32 endTime, uint32 sampleCount, vector<float32>& outListValue ) { return CatalogCurve::trySample( curve, endTime, sampleCount, outListValue ); }
-        static float32 computeEndTime( const CatalogCurve& curve ) { return CatalogCurve::computeEndTime( curve ); }
-    };
-
-    /** @struct CatalogFileListTestAccess @brief `CatalogFileList` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CatalogFileListTestAccess
-    {
-        static uint32 getGroupRebuildCount( const CatalogFileList& self ) { return self._groupRebuildCount; }
-    };
-
-    /** @struct CatalogDocumentTestAccess @brief `CatalogDocument` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CatalogDocumentTestAccess
-    {
-        static string getRootName( const CatalogDocument& self ) { return self.getRootName(); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestCatalogDocument )
 
@@ -49,6 +29,32 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct CatalogCurveTestAccess @brief `CatalogCurve` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CatalogCurveTestAccess
+    {
+        static constexpr const utf8* kTrySample = "trySample";
+        static constexpr const utf8* kComputeEndTime = "computeEndTime";
+
+        static bool    trySample( const CatalogCurve& curve, float32 endTime, uint32 sampleCount, vector<float32>& outListValue ) { return test::ReflectedMethod<bool( const CatalogCurve&, float32, uint32, vector<float32>& )>::callStatic<CatalogCurve>( kTrySample, curve, endTime, sampleCount, outListValue ); }
+        static float32 computeEndTime( const CatalogCurve& curve ) { return test::ReflectedMethod<float32( const CatalogCurve& )>::callStatic<CatalogCurve>( kComputeEndTime, curve ); }
+    };
+
+    /** @struct CatalogFileListTestAccess @brief `CatalogFileList` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CatalogFileListTestAccess
+    {
+        static constexpr const utf8* kGroupRebuildCountField = "_groupRebuildCount";
+
+        static uint32 getGroupRebuildCount( const CatalogFileList& self ) { return test::ReflectedFieldRead::read<uint32>( self, kGroupRebuildCountField ); }
+    };
+
+    /** @struct CatalogDocumentTestAccess @brief `CatalogDocument` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CatalogDocumentTestAccess
+    {
+        static constexpr const utf8* kGetRootName = "getRootName";
+
+        static string getRootName( const CatalogDocument& self ) { return test::ReflectedMethod<string()>::call( self, kGetRootName ); }
+    };
+
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
 
     /** @brief 상속 · 자식 구역 테스트가 함께 쓰는 행 찾기입니다. */

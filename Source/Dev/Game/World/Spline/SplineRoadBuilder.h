@@ -14,6 +14,8 @@
 
 #include "Dev/Engine/World/Scene/SceneCookProcessor.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class GameObject;
@@ -26,8 +28,10 @@ namespace sw
     struct TerrainHeightLayer;
 
     /** @struct SplineRoadBuilder @brief 파일 머리말 참고(전부 static). */
+    REFLECT( DevReflect )
     struct SplineRoadBuilder
     {
+        REFLECT_BODY( DevReflect );
         /** @brief 단면 꺾은선의 점 수입니다(선분 아홉). */
         static constexpr uint32 kProfilePointCount = 10;
         /** @brief 단면 한 장의 정점 수입니다. 선분마다 두 정점이라 면마다 노멀이 따로다. */
@@ -60,11 +64,11 @@ namespace sw
         static constexpr const utf8* kCookedHeightfieldSuffix = ".cooked.heightfield";
 
     private:
-        friend struct SplineRoadBuilderTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 곡선 비율 @p fraction 의 뱅크 각(라디안)입니다. 조절점이 없으면 0, 하나면 그 값이고, 닫힌 곡선이면 끝과 처음 사이도 섞습니다. */
+        FUNCTION( TestCallable )
         static float32 computeBankAngle( const SplineRoadShape& shape, float32 fraction, bool bClosed );
         /** @brief 곡선 비율 @p fraction 의 머티리얼 슬롯입니다. 덮는 구간이 없으면 0, 겹치면 앞의 구간입니다. */
+        FUNCTION( TestCallable )
         static uint32 findMaterialSlot( const SplineRoadShape& shape, float32 fraction );
     };
 } // namespace sw

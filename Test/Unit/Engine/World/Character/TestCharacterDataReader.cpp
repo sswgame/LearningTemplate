@@ -8,19 +8,22 @@
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct CharacterDataReaderTestAccess @brief `CharacterDataReader` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CharacterDataReaderTestAccess
-    {
-        static bool parseRoot( CharacterDataReader& self, XMLDocument& outDocument, string_view xmlText, const utf8* pRootName, XMLNode& outRoot ) { return self.parseRoot( outDocument, xmlText, pRootName, outRoot ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestCharacterDataReader )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct CharacterDataReaderTestAccess @brief `CharacterDataReader` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CharacterDataReaderTestAccess
+    {
+        static constexpr const utf8* kParseRoot = "parseRoot";
+
+        static bool parseRoot( CharacterDataReader& self, XMLDocument& outDocument, string_view xmlText, const utf8* pRootName, XMLNode& outRoot ) { return test::ReflectedMethod<bool( XMLDocument&, string_view, const utf8*, XMLNode& )>::call( self, kParseRoot, outDocument, xmlText, pRootName, outRoot ); }
+    };
+} // namespace
 
 /** @brief [CharacterDataReaderTest] 루트: 찾으면 true 이고, 다른 루트는 오류로 모은 뒤 finish 가 id 로 낸다 */
 SW_TEST_CASE( CharacterDataReaderTest, RootStatus )

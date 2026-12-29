@@ -17,20 +17,23 @@
 #include "Unit/Engine/Rendering/Graphics/Texture/FakeBindlessFactory.h"
 #include "Unit/Engine/Rendering/Graphics/Texture/TextureCacheTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw::editor
-{
-    /** @struct EditorRenderViewSubsystemTestAccess @brief `EditorRenderViewSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorRenderViewSubsystemTestAccess
-    {
-        static const EditorPreviewViewTarget* findPreviewTarget( const EditorRenderViewSubsystem& self, uint32 id ) { return self.findPreviewTarget( id ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorUIFrameOutput )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct EditorRenderViewSubsystemTestAccess @brief `EditorRenderViewSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorRenderViewSubsystemTestAccess
+    {
+        static constexpr const utf8* kFindPreviewTarget = "findPreviewTarget";
+
+        static const EditorPreviewViewTarget* findPreviewTarget( const EditorRenderViewSubsystem& self, uint32 id ) { return test::ReflectedMethod<const EditorPreviewViewTarget*( uint32 )>::call( self, kFindPreviewTarget, id ); }
+    };
+} // namespace
 
 /**
  * @brief [EditorUIFrameOutputTest] UI 프레임이 쓴 그린 뷰 · 자리 · 초점 · 다시 그릴 까닭은 넘긴 뒤에만 게임 쪽에 보이고, 다음 UI 프레임의 쓰기는 다음 넘김까지 숨는다

@@ -5,21 +5,24 @@
 #include "Engine/Rendering/Graphics/Texture/TextureStreamingPool.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct TextureStreamingReservationSlotTestAccess @brief `TextureStreamingReservationSlot` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct TextureStreamingReservationSlotTestAccess
-    {
-        static uint64 getBytes( const TextureStreamingReservationSlot& self ) { return self._current.getBytes(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestTextureStreamingPool )
 
 // 텍스처 밉 스트리밍의 풀 예산(R-6) — 예산을 넘는 승급은 예약을 받지 못하고, 예약은 쥔 쪽(텍스처 항목)이 사라질 때 풀에 돌아간다.
 
 using namespace sw;
+
+namespace
+{
+    /** @struct TextureStreamingReservationSlotTestAccess @brief `TextureStreamingReservationSlot` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TextureStreamingReservationSlotTestAccess
+    {
+        static constexpr const utf8* kCurrentField = "_current";
+
+        static uint64 getBytes( const TextureStreamingReservationSlot& self ) { return test::ReflectedFieldRead::readReference<TextureStreamingReservation>( self, kCurrentField ).getBytes(); }
+    };
+} // namespace
 
 /** @brief [TextureStreamingPoolTest] 예산 안의 승급만 예약을 받고, 넘는 승급은 받지 못한다(그 텍스처는 아래쪽 밉 그대로다) */
 SW_TEST_CASE( TextureStreamingPoolTest, RefusesUpgradesOverBudget )

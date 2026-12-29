@@ -22,6 +22,8 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/StoreReceiptValidator.h"
 #include "Game/Framework/Runtime/Online/Platform/IPlatformServices.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class HTTPClient;
@@ -46,9 +48,11 @@ namespace sw
      * @class SteamReceiptValidator
      * @brief 스팀 영수증 검증 제공자입니다.
      */
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API SteamReceiptValidator final : public StoreReceiptValidator
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr int32 kReportMaxResults = 1000;
 
         /** @brief @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. */
@@ -65,20 +69,25 @@ namespace sw
         void                                      onCredentialRejected( const HTTPClientResponse& response ) override;
 
     private:
-        friend struct SteamReceiptValidatorTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 스팀 상태 글을 영수증 상태로 바꿉니다. 모르는 값은 Invalid 입니다. */
+        FUNCTION( TestCallable )
         static ReceiptStatus mapOrderStatus( string_view status );
         /** @brief 주문 전체의 환불 상태(환불 · 결제 취소 · 의심 · 사기)면 true 입니다. */
+        FUNCTION( TestCallable )
         static bool isRefundStatus( string_view status );
         /** @brief 일부 품목만 돌려준 주문 상태(`PartialRefund` · `PartialRefundSuspected`)면 true 입니다. 돌려준 품목은 품목 상태로 가린다(`isRefundedItemStatus`). */
+        FUNCTION( TestCallable )
         static bool isPartialRefundStatus( string_view status );
         /** @brief `YYYY-MM-DDTHH:MM:SS` (UTC, 끝의 `Z` 는 있어도 된다)를 유닉스 밀리초로 읽습니다. 형식이 틀리면 false 입니다. */
-        [[nodiscard]] static bool parseTime( string_view text, UnixMilliseconds& outTime );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool parseTime( string_view text, UnixMilliseconds& outTime );
         /** @brief 유닉스 시각을 `YYYY-MM-DDTHH:MM:SS` (UTC)로 씁니다. 초 아래는 버린다. */
+        FUNCTION( TestCallable )
         static string formatTime( UnixMilliseconds time );
-        string        makeQueryURL( string_view orderID ) const;
-        string        makeReportURL( UnixMilliseconds since ) const;
+        FUNCTION( TestCallable )
+        string makeQueryURL( string_view orderID ) const;
+        FUNCTION( TestCallable )
+        string makeReportURL( UnixMilliseconds since ) const;
 
     private:
         SteamReceiptSettings _settings;

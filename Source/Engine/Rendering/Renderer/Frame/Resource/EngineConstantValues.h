@@ -13,6 +13,8 @@
 
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -21,9 +23,11 @@ namespace sw
      * @details 조회는 이름 번호의 표라 값의 수와 무관하다 — 상수 버퍼를 올릴 때 셰이더 멤버마다, 패스를 시작할 때 값마다 부르므로 차례로 찾으면 상수 수의 제곱으로 는다
      *          (유니티 프로퍼티 시트의 이름 id → 칸 표 자리).
      */
+    REFLECT( DevReflect )
     class SW_API EngineConstantValues
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr uint32 kMaxValueBytes = 64; ///< float4x4 하나 크기
 
         /**
@@ -55,9 +59,7 @@ namespace sw
         /** @brief 이름의 값을 지웁니다(없으면 아무것도 하지 않습니다). 지우면 셰이더는 그 칸을 0 으로 읽습니다. */
         void remove( const hashed_string& name );
 
-    private:
-        friend struct EngineConstantValuesTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         struct Entry
         {
             hashed_string                _name;
@@ -66,6 +68,7 @@ namespace sw
             array<uint8, kMaxValueBytes> _data{};
         };
 
+    private:
         /** @brief 이름 @p name 의 칸이 드는 엔진 상수 버퍼입니다. 표(`shaderslot::kArrEngineConstant`)에 없는 이름은 PassCB 다. */
         static EngineConstantBuffer findBuffer( const hashed_string& name );
         /** @brief @p name 의 항목 번호입니다(없으면 `constant::invalid_index::kUint32`). */
@@ -78,9 +81,13 @@ namespace sw
         void setBytes( const hashed_string& name, const void* pData, uint32 byteSize );
 
     private:
-        vector<Entry>                           _listEntry;
-        vector<uint32>                          _listIndex; ///< 열린 주소 표: 이름 번호(`hashed_string::getIndex`) → 항목 번호 + 1(0 = 빈 칸). 항목 번호와 같은 폭이라 값이 많아도 감기지 않는다
-        uint32                                  _version{ 0 };
+        PROPERTY( NoSave )
+        vector<Entry> _listEntry;
+        PROPERTY( NoSave )
+        vector<uint32> _listIndex; ///< 열린 주소 표: 이름 번호(`hashed_string::getIndex`) → 항목 번호 + 1(0 = 빈 칸). 항목 번호와 같은 폭이라 값이 많아도 감기지 않는다
+        PROPERTY( NoSave )
+        uint32 _version{ 0 };
+        PROPERTY( NoSave )
         EnumArray<EngineConstantBuffer, uint32> _arrBufferVersion{}; ///< 버퍼마다 그 버퍼 칸이 바뀐 수(`getVersion( buffer )`)
     };
 } // namespace sw

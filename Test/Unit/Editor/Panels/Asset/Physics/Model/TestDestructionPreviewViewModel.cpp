@@ -18,16 +18,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
-
-namespace sw::editor
-{
-    /** @struct DestructionPreviewViewModelTestAccess @brief `DestructionPreviewViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct DestructionPreviewViewModelTestAccess
-    {
-        static void             appendOverlayLines( const FractureAsset& asset, vector_reference<const BoneTransform> listPose, const DestructionState* pState, bool bPieces, bool bLinks, vector<DestructionPreviewLine>& inoutListLine ) { DestructionPreviewViewModel::appendOverlayLines( asset, listPose, pState, bPieces, bLinks, inoutListLine ); }
-        static expected<string> makeFractureOverrideText( const FractureSettings& base, int32 pieceCount, int32 seed ) { return DestructionPreviewViewModel::makeFractureOverrideText( base, pieceCount, seed ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestDestructionPreviewViewModel )
 
@@ -36,6 +27,16 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct DestructionPreviewViewModelTestAccess @brief `DestructionPreviewViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DestructionPreviewViewModelTestAccess
+    {
+        static constexpr const utf8* kAppendOverlayLines = "appendOverlayLines";
+        static constexpr const utf8* kMakeFractureOverrideText = "makeFractureOverrideText";
+
+        static void             appendOverlayLines( const FractureAsset& asset, vector_reference<const BoneTransform> listPose, const DestructionState* pState, bool bPieces, bool bLinks, vector<DestructionPreviewLine>& inoutListLine ) { test::ReflectedMethod<void( const FractureAsset&, vector_reference<const BoneTransform>, const DestructionState*, bool, bool, vector<DestructionPreviewLine>& )>::callStatic<DestructionPreviewViewModel>( kAppendOverlayLines, asset, listPose, pState, bPieces, bLinks, inoutListLine ); }
+        static expected<string> makeFractureOverrideText( const FractureSettings& base, int32 pieceCount, int32 seed ) { return test::ReflectedMethod<expected<string>( const FractureSettings&, int32, int32 )>::callStatic<DestructionPreviewViewModel>( kMakeFractureOverrideText, base, pieceCount, seed ); }
+    };
+
     /// @brief 테스트 프로필입니다 — 주석 하나, 깊이별 임계값 둘, `<Network>` 는 적지 않았다(엔진의 나무 프로필과 같은 꼴).
     constexpr string_view kProfileText = "<!-- 나무 상자 -->\n"
                                          "<DestructionProfile density=\"600\" physicsMaterial=\"Wood\">\n"

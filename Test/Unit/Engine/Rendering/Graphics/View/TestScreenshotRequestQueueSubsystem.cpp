@@ -3,18 +3,7 @@
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ScreenshotRequestQueueSubsystemTestAccess @brief `ScreenshotRequestQueueSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ScreenshotRequestQueueSubsystemTestAccess
-    {
-        static uint32                requestFile( ScreenshotRequestQueueSubsystem& self, const AbsolutePath& filePath, RHITextureHandle sourceTexture, RHIFormat sourceFormat ) { return self.requestFile( filePath, sourceTexture, sourceFormat ); }
-        static uint32                requestPNGBytes( ScreenshotRequestQueueSubsystem& self, string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat ) { return self.requestPNGBytes( requestName, sourceTexture, sourceFormat ); }
-        static ScreenshotTicketState findResult( const ScreenshotRequestQueueSubsystem& self, uint32 ticket ) { return self.findResult( ticket ); }
-        static bool                  takePNGBytes( ScreenshotRequestQueueSubsystem& self, uint32 ticket, vector<uint8>& outPNGBytes ) { return self.takePNGBytes( ticket, outPNGBytes ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestScreenshotRequestQueueSubsystem )
 
@@ -25,6 +14,20 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ScreenshotRequestQueueSubsystemTestAccess @brief `ScreenshotRequestQueueSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScreenshotRequestQueueSubsystemTestAccess
+    {
+        static constexpr const utf8* kRequestFile = "requestFile";
+        static constexpr const utf8* kRequestPNGBytes = "requestPNGBytes";
+        static constexpr const utf8* kFindResult = "findResult";
+        static constexpr const utf8* kTakePNGBytes = "takePNGBytes";
+
+        static uint32                requestFile( ScreenshotRequestQueueSubsystem& self, const AbsolutePath& filePath, RHITextureHandle sourceTexture, RHIFormat sourceFormat ) { return test::ReflectedMethod<uint32( const AbsolutePath&, RHITextureHandle, RHIFormat )>::call( self, kRequestFile, filePath, sourceTexture, sourceFormat ); }
+        static uint32                requestPNGBytes( ScreenshotRequestQueueSubsystem& self, string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat ) { return test::ReflectedMethod<uint32( string_view, RHITextureHandle, RHIFormat )>::call( self, kRequestPNGBytes, requestName, sourceTexture, sourceFormat ); }
+        static ScreenshotTicketState findResult( const ScreenshotRequestQueueSubsystem& self, uint32 ticket ) { return test::ReflectedMethod<ScreenshotTicketState( uint32 )>::call( self, kFindResult, ticket ); }
+        static bool                  takePNGBytes( ScreenshotRequestQueueSubsystem& self, uint32 ticket, vector<uint8>& outPNGBytes ) { return test::ReflectedMethod<bool( uint32, vector<uint8>& )>::call( self, kTakePNGBytes, ticket, outPNGBytes ); }
+    };
+
     /** @brief 케이스 폴더 아래 사진 경로입니다(케이스 폴더는 늘 절대 경로다). */
     AbsolutePath makeShotPath( string_view name )
     {

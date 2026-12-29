@@ -8,15 +8,7 @@
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ContentPackListTestAccess @brief `ContentPackList` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ContentPackListTestAccess
-    {
-        static const string& getGamePackRoot( const ContentPackList& self ) { return self.getGamePackRoot(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestContentPackList )
 
@@ -24,6 +16,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ContentPackListTestAccess @brief `ContentPackList` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ContentPackListTestAccess
+    {
+        static constexpr const utf8* kGetGamePackRoot = "getGamePackRoot";
+
+        static const string& getGamePackRoot( const ContentPackList& self ) { return test::ReflectedMethod<const string&()>::call( self, kGetGamePackRoot ); }
+    };
+
     /** @brief 팩 루트 → 매니페스트 글 표로 목록을 읽습니다. 표에 없는 팩은 매니페스트가 없는 팩이다. */
     expected<ContentPackList> loadFromTexts( string_view gamePackRoot, const vector<pair<string, string>>& listManifest, const vector<string>& listDLCPackRoot = {} )
     {

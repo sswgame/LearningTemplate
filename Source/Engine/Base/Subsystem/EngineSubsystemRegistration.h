@@ -33,6 +33,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <type_traits>
 
@@ -158,9 +159,11 @@ namespace sw
          *          (언리얼 `FSubsystemCollectionBase::InitializeDependency<T>()`). 그래서 만드는 순서와 수명 의존을 따로 적지 않는다 — 두 벌이면 어긋났다.
          *          만든 객체가 기동 뒤에 범위를 쓰려고 들고 가는 경우(모듈 단계 · 렌더러 창구)는 `getScope` 로 그 범위를 넘긴다 — 공장 안의 받기에는 쓰지 않는다.
          */
+        REFLECT( DevReflect )
         class SW_API ScopedEngineSubsystemFactory
         {
         public:
+            REFLECT_BODY( DevReflect );
             ScopedEngineSubsystemFactory( EngineSubsystemPhaseState& state, SubsystemCollection& scope, uint32 recordIndex );
             ScopedEngineSubsystemFactory( const ScopedEngineSubsystemFactory& )            = delete;
             ScopedEngineSubsystemFactory& operator=( const ScopedEngineSubsystemFactory& ) = delete;
@@ -203,10 +206,9 @@ namespace sw
             SubsystemCollection& getScope() { return _scope; }
 
         private:
-            friend struct ScopedEngineSubsystemFactoryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
             /** @brief @p typeHash(등록 키, const 를 뗀 타입)와 @p lookupHash(찾는 타입) 판정입니다. */
-            [[nodiscard]] expected<void> resolveDependencyOf( uint64 typeHash, uint64 lookupHash ) const;
+            [[nodiscard]] FUNCTION( TestCallable )
+            expected<void> resolveDependencyOf( uint64 typeHash, uint64 lookupHash ) const;
             /** @brief `resolveDependencyOf` 가 오류면 `FatalFormat::reportFatalError` 이다(@p pLookup 은 받은 자리의 함수 이름 — 타입이 들어 있다). */
             void requireDependency( uint64 typeHash, uint64 lookupHash, const utf8* pLookup ) const;
 
@@ -221,9 +223,11 @@ namespace sw
          * @brief 등록 목록입니다. 등록자가 정적 초기화 때 단 사슬 둘을 읽고, 칸을 묶은 범위를 든다. `Engine` 이 엔진 이미지의 사슬로 하나를 들고, 테스트는 자기 사슬에 자기 등록을 달아 같은 규칙을 시험한다.
          * @details 엔진 이미지 안에서만 등록한다(개발은 DLL 이라 오브젝트가 모두 들어가고, 배포 정적 링크는 Engine 을 통째로 링크한다 — `sw_link_whole_archive_internal`).
          */
+        REFLECT( DevReflect )
         class SW_API EngineRegistrationList
         {
         public:
+            REFLECT_BODY( DevReflect );
             /** @brief 사슬은 목록보다 오래 살아야 합니다(엔진 이미지의 사슬은 프로세스 수명이다). */
             EngineRegistrationList( const RegistrationChain<const EngineSubsystemSlotRegistration>& slotChain, const RegistrationChain<const EngineSubsystemRegistration>& subsystemChain )
                 : _slotChain{ slotChain }
@@ -264,15 +268,15 @@ namespace sw
             [[nodiscard]] const EngineSubsystemRegistration* findSubsystemRegistration( uint64 typeHash ) const;
 
         private:
-            friend struct EngineRegistrationListTestAccess; ///< 테스트만 비공개 멤버를 본다
-
             /** @brief 지금 칸에서 비어 있는 필수 칸의 타입 이름(이름 순으로 첫 것)입니다. 모두 있으면 nullptr 입니다. */
-            [[nodiscard]] const utf8* findMissingRequiredSubsystem() const;
+            [[nodiscard]] FUNCTION( TestCallable )
+            const utf8* findMissingRequiredSubsystem() const;
             /**
              * @brief @p stage 의 공장 등록을 이름 순으로 모읍니다(받지 않는 공장끼리의 순서 — 링크 순서에 기대지 않는다).
              * @return 같은 타입을 둘이 등록했으면 오류입니다.
              */
-            [[nodiscard]] expected<void> collectStageSubsystems( EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outListRecord ) const;
+            [[nodiscard]] FUNCTION( TestCallable )
+            expected<void> collectStageSubsystems( EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outListRecord ) const;
 
         private:
             const RegistrationChain<const EngineSubsystemSlotRegistration>& _slotChain;      ///< 서브시스템 칸 등록(나중에 단 것이 앞). 칸은 등록이 가리키는 곳에 있어 등록은 읽기만 한다

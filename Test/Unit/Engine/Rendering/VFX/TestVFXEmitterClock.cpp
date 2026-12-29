@@ -10,15 +10,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/VFX/VFXCPUSimulationTestAccess.h"
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
-
-namespace sw
-{
-    /** @struct VFXEmitterClockTestAccess @brief `VFXEmitterClock` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct VFXEmitterClockTestAccess
-    {
-        static uint64 getLifetimeWindowSteps( const VFXEmitterDef& def, float32 stepSeconds ) { return VFXEmitterClock::getLifetimeWindowSteps( def, stepSeconds ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestVFXEmitterClock )
 
@@ -26,6 +18,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct VFXEmitterClockTestAccess @brief `VFXEmitterClock` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VFXEmitterClockTestAccess
+    {
+        static constexpr const utf8* kGetLifetimeWindowSteps = "getLifetimeWindowSteps";
+
+        static uint64 getLifetimeWindowSteps( const VFXEmitterDef& def, float32 stepSeconds ) { return test::ReflectedMethod<uint64( const VFXEmitterDef&, float32 )>::callStatic<VFXEmitterClock>( kGetLifetimeWindowSteps, def, stepSeconds ); }
+    };
+
     struct VFXEmitterClockTestUtil
     {
         /** @brief 2 초 수명 · 초당 30 개 · 1 초 반복 방출기입니다(버스트 하나 — 반복마다 다시 켜진다). */

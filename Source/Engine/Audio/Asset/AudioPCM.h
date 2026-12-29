@@ -11,6 +11,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ReadLimits.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -18,8 +20,10 @@ namespace sw
      * @brief 디코드한 소리 하나입니다. 샘플은 채널이 교차된(interleaved) 리틀 엔디언이고, 채널 순서는 WAV 순서(채널 마스크 비트 오름차순)입니다.
      * @details 마스크가 0 인 3 채널 이상은 마스크 비트 순서로 아래부터 채운 배치로 읽습니다(`AudioDownmix::tryMakeForWaveMask`).
      */
+    REFLECT( DevReflect )
     struct SW_API AudioPCM
     {
+        REFLECT_BODY( DevReflect );
         vector<uint8>          _listData;
         uint32                 _sampleRate{ 0 };
         uint32                 _channelMask{ 0 }; ///< 확장형일 때 스피커 배치(0 = 정하지 않음)
@@ -69,11 +73,10 @@ namespace sw
         static void encodeWAVFloat32( const float32* pInterleaved, uint32 frameCount, uint32 channelCount, uint32 channelMask, uint32 sampleRate, vector<uint8>& outBytes );
 
     private:
-        friend struct AudioPCMTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         // 형식마다 하나씩 두고 확장자로 고르는 디코더입니다. 실패하면 false 를 반환하고 @p outPCM 은 건드리지 않습니다.
         /** @brief RIFF WAV 의 PCM 과 IEEE float(확장형 포함)를 읽습니다. ADPCM 같은 압축 WAV 는 false 를 반환합니다. */
-        [[nodiscard]] static bool decodeWAV( const uint8* pBytes, size_t byteCount, AudioPCM& outPCM );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool decodeWAV( const uint8* pBytes, size_t byteCount, AudioPCM& outPCM );
     };
     // 8 비트 모노(프레임당 1 바이트)라도 바이트 상한 안의 PCM 은 프레임 수 상한 안이다 — `AudioClipData::convertPCM` 이 바이트만 본다.
     static_assert( AudioPCM::kDecodeLimits._maxByteCount <= AudioPCM::kDecodeLimits._maxCount, "decoded PCM within the byte limit must fit a uint32 frame count" );

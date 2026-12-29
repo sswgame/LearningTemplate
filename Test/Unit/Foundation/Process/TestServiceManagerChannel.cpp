@@ -4,15 +4,7 @@
 #include "Foundation/Process/ServiceManagerChannel.h"
 #include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ServiceManagerChannelTestAccess @brief `ServiceManagerChannel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ServiceManagerChannelTestAccess
-    {
-        static Duration getWatchdogInterval( const ServiceManagerChannel& self ) { return self._watchdogInterval; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestServiceManagerChannel )
 
@@ -20,6 +12,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ServiceManagerChannelTestAccess @brief `ServiceManagerChannel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServiceManagerChannelTestAccess
+    {
+        static constexpr const utf8* kWatchdogIntervalField = "_watchdogInterval";
+
+        static Duration getWatchdogInterval( const ServiceManagerChannel& self ) { return test::ReflectedFieldRead::readReference<Duration>( self, kWatchdogIntervalField ); }
+    };
+
     /** @brief 이 케이스 동안 systemd 가 준 환경입니다. 빈 글은 없는 변수와 같이 읽힌다. */
     struct ServiceEnvironment
     {

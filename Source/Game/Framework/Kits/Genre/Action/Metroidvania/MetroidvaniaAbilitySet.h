@@ -52,12 +52,13 @@ namespace sw
         static bool isMotorSettingName( const hashed_string& name );
 
     private:
-        friend struct MetroidvaniaAbilitySetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( TestCallable )
         bool hasAbility( const hashed_string& abilityID ) const;
         /** @brief 잠긴 기본 설정에 얻은 능력의 값을 더한 몸 설정을 반환합니다. */
+        FUNCTION( TestCallable )
         void applyToSettings( PlatformerSettings& outSettings ) const;
         /** @brief 대시가 열렸는지(`dash` 값이 0이 아닌 능력을 얻었는지) 반환합니다. */
+        FUNCTION( TestCallable )
         bool canDash() const;
 
     private:

@@ -18,16 +18,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-
-namespace sw
-{
-    /** @struct ConstantBufferPoolSliceTestAccess @brief `ConstantBufferPoolSlice` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ConstantBufferPoolSliceTestAccess
-    {
-        static const RHIBufferSlice&     getRange( const ConstantBufferPoolSlice& self ) { return self._record._range; }
-        static const ConstantBufferSlot& getSlot( const ConstantBufferPoolSlice& self ) { return self._record._slot; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestConstantBufferPagePool )
 
@@ -35,6 +26,15 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ConstantBufferPoolSliceTestAccess @brief `ConstantBufferPoolSlice` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ConstantBufferPoolSliceTestAccess
+    {
+        static constexpr const utf8* kRecordField = "_record";
+
+        static const RHIBufferSlice&     getRange( const ConstantBufferPoolSlice& self ) { return test::ReflectedFieldRead::readReference<ConstantBufferSliceRecord>( self, kRecordField )._range; }
+        static const ConstantBufferSlot& getSlot( const ConstantBufferPoolSlice& self ) { return test::ReflectedFieldRead::readReference<ConstantBufferSliceRecord>( self, kRecordField )._slot; }
+    };
+
     /** @brief 팩토리 사건 하나입니다 — 'P'(페이지 · 전용 버퍼 만들기, 값 = 크기) · 'R'(구간 등록, 값 = 번호) · 'U'(번호 해제) · 'D'(버퍼 부수기, 값 = 핸들). */
     struct FactoryEvent
     {

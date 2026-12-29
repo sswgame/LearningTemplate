@@ -18,29 +18,9 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Environment/Sky/SkyComponentTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw
-{
-    /** @struct WeatherMaterialWriterTestAccess @brief `WeatherMaterialWriter` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct WeatherMaterialWriterTestAccess
-    {
-        static float4 computeValue( const WeatherMaterialBinding& binding, const float4& fileValue, const WeatherState* pWeather ) { return WeatherMaterialWriter::computeValue( binding, fileValue, pWeather ); }
-    };
-
-    /** @struct WeatherSceneWriterTestAccess @brief `WeatherSceneWriter` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct WeatherSceneWriterTestAccess
-    {
-        static float32 computeScale( const WeatherCatalog& catalog, const WeatherState& weather, WeatherSceneTarget target ) { return WeatherSceneWriter::computeScale( catalog, weather, target ); }
-    };
-
-    /** @struct WindComponentTestAccess @brief `WindComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct WindComponentTestAccess
-    {
-        static WindSettings makeSettings( const WindComponent& self ) { return self.makeSettings(); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestWeatherState )
 
@@ -48,6 +28,30 @@ using namespace sw;
 
 namespace
 {
+    /** @struct WeatherMaterialWriterTestAccess @brief `WeatherMaterialWriter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WeatherMaterialWriterTestAccess
+    {
+        static constexpr const utf8* kComputeValue = "computeValue";
+
+        static float4 computeValue( const WeatherMaterialBinding& binding, const float4& fileValue, const WeatherState* pWeather ) { return test::ReflectedMethod<float4( const WeatherMaterialBinding&, const float4&, const WeatherState* )>::callStatic<WeatherMaterialWriter>( kComputeValue, binding, fileValue, pWeather ); }
+    };
+
+    /** @struct WeatherSceneWriterTestAccess @brief `WeatherSceneWriter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WeatherSceneWriterTestAccess
+    {
+        static constexpr const utf8* kComputeScale = "computeScale";
+
+        static float32 computeScale( const WeatherCatalog& catalog, const WeatherState& weather, WeatherSceneTarget target ) { return test::ReflectedMethod<float32( const WeatherCatalog&, const WeatherState&, WeatherSceneTarget )>::callStatic<WeatherSceneWriter>( kComputeScale, catalog, weather, target ); }
+    };
+
+    /** @struct WindComponentTestAccess @brief `WindComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WindComponentTestAccess
+    {
+        static constexpr const utf8* kMakeSettings = "makeSettings";
+
+        static WindSettings makeSettings( const WindComponent& self ) { return test::ReflectedMethod<WindSettings()>::call( self, kMakeSettings ); }
+    };
+
     struct WeatherStateTestUtil
     {
         static inline const hashed_string kSpring{ "Spring" };

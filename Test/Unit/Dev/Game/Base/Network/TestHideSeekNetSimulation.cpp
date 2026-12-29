@@ -25,21 +25,20 @@
 #include "Unit/Dev/Game/Base/Network/NetSimulationLinkConditionsTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-namespace sw
-{
-    /** @brief 씬 파일 없이 판을 세우려고 참가자 태그를 넣습니다. */
-    struct HideSeekTestAccess
-    {
-        static void addPlayerTag( HideSeekComponent& game ) { game._playerTags.addTag( "HideSeek.Player"_tag ); }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestHideSeekNetSimulation )
 
 using namespace sw;
 
 namespace
 {
+    /** @brief 씬 파일 없이 판을 세우려고 참가자 태그를 넣습니다. */
+    struct HideSeekTestAccess
+    {
+        static constexpr const utf8* kPlayerTagsField = "_playerTags";
+
+        static void addPlayerTag( HideSeekComponent& game ) { test::ReflectedFieldRead::edit<TagContainer>( game, kPlayerTagsField ).addTag( "HideSeek.Player"_tag ); }
+    };
+
     struct HideSeekNetSimulationGame final : public INetSimulationGame
     {
         static constexpr uint32      kPlayerCount = 3;

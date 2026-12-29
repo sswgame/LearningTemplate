@@ -17,6 +17,8 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct DirectionalShadowProjection;
@@ -190,8 +192,10 @@ namespace sw
      * @brief 한 프레임에 모든 뷰가 같이 쓰는 그림자 값입니다. 아틀라스 배치, 주 시점의 방향광 그림자, 점광과 스폿 타일을 담습니다.
      * @details 패킷이 통째로 싣고 렌더러가 맞바꾸기로 받습니다(저장소가 돌아 다음 프레임에 다시 쓰입니다).
      */
+    REFLECT( DevReflect )
     struct SW_API FrameShadowData
     {
+        REFLECT_BODY( DevReflect );
         /// @brief 접촉 그림자 채널 수입니다(마스크 첨부 RGBA 한 장 — 한 프레임에 접촉 그림자를 받는 빛의 상한).
         static constexpr uint32 kContactShadowChannelCount = 4;
 
@@ -274,14 +278,13 @@ namespace sw
         static constexpr float32 kLocalPriorityMinDepthFraction = 0.1f;
 
     private:
-        friend struct FrameShadowDataTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 접촉 그림자를 켠 빛(`GPULight::_extra.y` > 0, 3D 빛만)에 채널을 나눠 줍니다. 방향광이 먼저이고 나머지는 목록 순서이며 넷을 넘는 빛은 접촉 그림자 없이 비춥니다.
          * @details 채널을 받은 빛 원소에 `_extra.z = 채널 + 1` 을 쓰고(조명이 마스크의 그 채널을 곱한다), `_contactShadowLights` 의 그 칸에 빛 원소 번호를 쓴다(패스가 그 빛 쪽으로 걷는다).
          *          언리얼은 빛마다 그 빛의 조명 셰이더 안에서 걷는다 — 여기서는 패스 하나가 빛 넷을 한 번에 걸어 포워드 · 디퍼드가 같은 마스크를 읽는다.
          *          받지 못한 빛의 `_extra.z` 는 0 이다.
          */
+        FUNCTION( TestCallable )
         static void populateContactShadows( vector<GPULight>& inoutListLight, FrameShadowData& outFrame );
     };
 } // namespace sw

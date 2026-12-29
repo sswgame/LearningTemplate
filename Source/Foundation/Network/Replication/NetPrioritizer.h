@@ -19,12 +19,16 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @class NetPrioritizer @brief 복제 객체마다 우선도를 누적합니다. 자세한 규칙은 파일 머리말을 참고하세요. 스레드 안전하지 않으며 관찰자마다 하나를 두고 한 번에 한 스레드만 씁니다. */
+    REFLECT( DevReflect )
     class SW_API NetPrioritizer
     {
     public:
+        REFLECT_BODY( DevReflect );
         NetPrioritizer();
 
         /** @brief 이번 틱의 누적을 시작합니다. 그 뒤 `accumulate` 되지 않은 복제 객체는 `removeUntouched` 가 지웁니다. */
@@ -48,9 +52,7 @@ namespace sw
         void resolveSend( uint32 netObjectID, bool bDelivered );
         void remove( uint32 netObjectID );
 
-    private:
-        friend struct NetPrioritizerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         struct Entry
         {
             float32 _accumulated{ 0.0f };
@@ -61,13 +63,17 @@ namespace sw
             uint8   _bUnconfirmed{ SW_FALSE };
         };
 
+    private:
         /** @brief @p netObjectID 이상인 첫 위치를 반환합니다(ID 오름차순 이분 탐색). */
-        size_t       findLowerIndex( uint32 netObjectID ) const;
-        Entry*       findEntry( uint32 netObjectID );
+        size_t findLowerIndex( uint32 netObjectID ) const;
+        Entry* editEntry( uint32 netObjectID );
+        FUNCTION( TestCallable )
         const Entry* findEntry( uint32 netObjectID ) const;
 
     private:
-        vector<Entry> _listEntry;       ///< ID 오름차순.
+        PROPERTY( NoSave )
+        vector<Entry> _listEntry; ///< ID 오름차순.
+        PROPERTY( NoSave )
         vector<Entry> _listRankScratch; ///< `collectOrder` 의 정렬용 스크래치 버퍼(틱마다 다시 쓴다).
     };
 } // namespace sw

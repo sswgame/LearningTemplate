@@ -50,21 +50,30 @@
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityCatalogTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestZone )
+
+using namespace sw;
+
+namespace
 {
     /** @struct ZoneSystemTestAccess @brief `ZoneSystem` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ZoneSystemTestAccess
     {
-        static void runFramePass( ZoneSystem& self, GameObjectManager& manager, GameSeconds deltaTime ) { self.runFramePass( manager, deltaTime ); }
+        static constexpr const utf8* kRunFramePass = "runFramePass";
+
+        static void runFramePass( ZoneSystem& self, GameObjectManager& manager, GameSeconds deltaTime ) { test::ReflectedMethod<void( GameObjectManager&, GameSeconds )>::call( self, kRunFramePass, manager, deltaTime ); }
     };
 
     /** @struct ZoneTrackerTestAccess @brief `ZoneTracker` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ZoneTrackerTestAccess
     {
+        static constexpr const utf8* kListLogField = "_listLog";
+
         static void collectEventLog( const ZoneTracker& self, vector<ZoneLogEntry>& outListEntry )
         {
-            for ( const ZoneLogEntry& entry : self._listLog )
+            for ( const ZoneLogEntry& entry : test::ReflectedFieldRead::readReference<RingBuffer<ZoneLogEntry, ZoneTracker::kLogCapacity>>( self, kListLogField ) )
             {
                 outListEntry.push_back( entry );
             }
@@ -74,13 +83,11 @@ namespace sw
     /** @struct RemoveStacksOnJumpComponentTestAccess @brief `RemoveStacksOnJumpComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct RemoveStacksOnJumpComponentTestAccess
     {
-        static uint32 getStackRemovalCount( const RemoveStacksOnJumpComponent& self ) { return self._escapeCount; }
+        static constexpr const utf8* kEscapeCountField = "_escapeCount";
+
+        static uint32 getStackRemovalCount( const RemoveStacksOnJumpComponent& self ) { return test::ReflectedFieldRead::read<uint32>( self, kEscapeCountField ); }
     };
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestZone )
-
-using namespace sw;
+} // namespace
 
 // ZoneTest — 지역 효과의 처리 길(진입 · 체류 · 이탈 · 조건 전환 · 경우 목록 · 식 값 · 출처), 읽기 검사(모르는 종류 · 매개변수 · 참조), 배치 덮어쓰기(nogpu, 물리 없음).
 

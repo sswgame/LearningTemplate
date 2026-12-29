@@ -88,8 +88,6 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        friend struct CardBattleGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 열린 판의 전투입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
         const CardBattle& requireBattle() const { return _battle.value( SW_FUNCTION_SIGNATURE ); }
         CardBattle&       requireBattle() { return _battle.value( SW_FUNCTION_SIGNATURE ); }
@@ -106,7 +104,9 @@ namespace sw
         int32 getDrawPileCount() const { return requireBattle().getDrawPile().getCount(); }
         int32 getExhaustPileCount() const { return requireBattle().getExhaustPile().getCount(); }
         /** @brief 판이 열렸고 내 턴이며 사람이 하면 true 입니다(자동 플레이면 false). */
-        bool  isAwaitingCommand() const;
+        FUNCTION( TestCallable )
+        bool isAwaitingCommand() const;
+        FUNCTION( TestCallable )
         int32 getEnemyHP() const { return requireBattle().getEnemy()._hp; }
 
     private:

@@ -14,33 +14,8 @@
 #include "Engine/Diagnostics/Profiling/ProfileStatGroup.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct FrameProfilerToolEnableRequestTestAccess @brief `FrameProfilerToolEnableRequest` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FrameProfilerToolEnableRequestTestAccess
-    {
-        static bool isHeld( const FrameProfilerToolEnableRequest& self ) { return self._request.isHeld(); }
-    };
-} // namespace sw
-
-namespace sw::editor
-{
-    /** @struct ProfilerCaptureViewModelTestAccess @brief `ProfilerCaptureViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ProfilerCaptureViewModelTestAccess
-    {
-        static void update( ProfilerCaptureViewModel& self, FrameProfilerSubsystem& profiler ) { self.update( profiler ); }
-        static void releaseProfiler( ProfilerCaptureViewModel& self, FrameProfilerSubsystem& profiler ) { self.releaseProfiler( profiler ); }
-    };
-
-    /** @struct ProfilerTimelineViewModelTestAccess @brief `ProfilerTimelineViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ProfilerTimelineViewModelTestAccess
-    {
-        static void toggleRecording( ProfilerTimelineViewModel& self, FrameProfilerSubsystem& profiler, ProfilerCaptureViewModel& inoutCapture, ProfilerRecordingView view ) { self.toggleRecording( profiler, inoutCapture, view ); }
-        static void beginCallTreeRecording( ProfilerTimelineViewModel& self, ProfilerTimeline& timeline ) { self.beginCallTreeRecording( timeline ); }
-        static void updateCallTree( ProfilerTimelineViewModel& self, const ProfilerTimeline& timeline, MonotonicNanoseconds now ) { self.updateCallTree( timeline, now ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestProfilerModels )
 
@@ -49,6 +24,37 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct FrameProfilerToolEnableRequestTestAccess @brief `FrameProfilerToolEnableRequest` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FrameProfilerToolEnableRequestTestAccess
+    {
+        static constexpr const utf8* kRequestField = "_request";
+
+        static bool isHeld( const FrameProfilerToolEnableRequest& self ) { return test::ReflectedFieldRead::readReference<FrameProfilerEnableRequest>( self, kRequestField ).isHeld(); }
+    };
+
+    /** @struct ProfilerCaptureViewModelTestAccess @brief `ProfilerCaptureViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ProfilerCaptureViewModelTestAccess
+    {
+        static constexpr const utf8* kUpdateFrom = "updateFrom";
+        static constexpr const utf8* kReleaseProfilerWith = "releaseProfilerWith";
+
+        static void update( ProfilerCaptureViewModel& self, FrameProfilerSubsystem& profiler ) { test::ReflectedMethod<void( FrameProfilerSubsystem& )>::call( self, kUpdateFrom, profiler ); }
+        static void releaseProfiler( ProfilerCaptureViewModel& self, FrameProfilerSubsystem& profiler ) { test::ReflectedMethod<void( FrameProfilerSubsystem& )>::call( self, kReleaseProfilerWith, profiler ); }
+    };
+
+    /** @struct ProfilerTimelineViewModelTestAccess @brief `ProfilerTimelineViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ProfilerTimelineViewModelTestAccess
+    {
+        static constexpr const utf8* kToggleRecordingWith = "toggleRecordingWith";
+        static constexpr const utf8* kUpdateCallTreeFrom = "updateCallTreeFrom";
+
+        static constexpr const utf8* kBeginCallTreeRecording = "beginCallTreeRecording";
+
+        static void toggleRecording( ProfilerTimelineViewModel& self, FrameProfilerSubsystem& profiler, ProfilerCaptureViewModel& inoutCapture, ProfilerRecordingView view ) { test::ReflectedMethod<void( FrameProfilerSubsystem&, ProfilerCaptureViewModel&, ProfilerRecordingView )>::call( self, kToggleRecordingWith, profiler, inoutCapture, view ); }
+        static void beginCallTreeRecording( ProfilerTimelineViewModel& self, ProfilerTimeline& timeline ) { test::ReflectedMethod<void( ProfilerTimeline& )>::call( self, kBeginCallTreeRecording, timeline ); }
+        static void updateCallTree( ProfilerTimelineViewModel& self, const ProfilerTimeline& timeline, MonotonicNanoseconds now ) { test::ReflectedMethod<void( const ProfilerTimeline&, MonotonicNanoseconds )>::call( self, kUpdateCallTreeFrom, timeline, now ); }
+    };
+
     struct ProfilerModelTestUtil
     {
         static ProfilerTimelineEvent makeEvent( uint64 begin, uint64 end, uint32 slot, uint16 depth )

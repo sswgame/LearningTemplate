@@ -5,19 +5,10 @@
 #include "Engine/Data/Curve/SplinePath.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw
-{
-    /** @struct SplinePathTestAccess @brief `SplinePath` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SplinePathTestAccess
-    {
-        static int32  getSegmentCount( const SplinePath& self ) { return self._segmentCount; }
-        static float3 evaluate( const SplinePath& self, float32 parameter ) { return self.evaluate( parameter ); }
-        static float3 evaluateDerivative( const SplinePath& self, float32 parameter ) { return self.evaluateDerivative( parameter ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSplinePath )
 
@@ -25,6 +16,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SplinePathTestAccess @brief `SplinePath` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SplinePathTestAccess
+    {
+        static constexpr const utf8* kSegmentCountField = "_segmentCount";
+        static constexpr const utf8* kEvaluate = "evaluate";
+        static constexpr const utf8* kEvaluateDerivative = "evaluateDerivative";
+
+        static int32  getSegmentCount( const SplinePath& self ) { return test::ReflectedFieldRead::read<int32>( self, kSegmentCountField ); }
+        static float3 evaluate( const SplinePath& self, float32 parameter ) { return test::ReflectedMethod<float3( float32 )>::call( self, kEvaluate, parameter ); }
+        static float3 evaluateDerivative( const SplinePath& self, float32 parameter ) { return test::ReflectedMethod<float3( float32 )>::call( self, kEvaluateDerivative, parameter ); }
+    };
+
     /** @brief 곡선을 만드는 도우미입니다. 정사각형은 한 변이 10 입니다. */
     struct SplineTestUtil
     {

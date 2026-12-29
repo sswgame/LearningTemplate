@@ -21,22 +21,7 @@
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 #include "Unit/Game/Framework/Runtime/Character/AI/AIPerceptionTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
-
-namespace sw
-{
-    /** @struct FlashbangComponentTestAccess @brief `FlashbangComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FlashbangComponentTestAccess
-    {
-        static void    stepOnce( FlashbangComponent& self ) { self.stepOnce(); }
-        static float32 computeDeafness( float32 distance, bool bBlocked, float32 fullRadius, float32 maxRadius ) { return FlashbangComponent::computeDeafness( distance, bBlocked, fullRadius, maxRadius ); }
-    };
-
-    /** @struct FlashReactionComponentTestAccess @brief `FlashReactionComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FlashReactionComponentTestAccess
-    {
-        static void stepOnce( FlashReactionComponent& self ) { self.stepOnce(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestFlashbang )
 
@@ -44,6 +29,24 @@ using namespace sw;
 
 namespace
 {
+    /** @struct FlashbangComponentTestAccess @brief `FlashbangComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FlashbangComponentTestAccess
+    {
+        static constexpr const utf8* kStepOnce = "stepOnce";
+        static constexpr const utf8* kComputeDeafness = "computeDeafness";
+
+        static void    stepOnce( FlashbangComponent& self ) { test::ReflectedMethod<void()>::call( self, kStepOnce ); }
+        static float32 computeDeafness( float32 distance, bool bBlocked, float32 fullRadius, float32 maxRadius ) { return test::ReflectedMethod<float32( float32, bool, float32, float32 )>::callStatic<FlashbangComponent>( kComputeDeafness, distance, bBlocked, fullRadius, maxRadius ); }
+    };
+
+    /** @struct FlashReactionComponentTestAccess @brief `FlashReactionComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FlashReactionComponentTestAccess
+    {
+        static constexpr const utf8* kStepOnce = "stepOnce";
+
+        static void stepOnce( FlashReactionComponent& self ) { test::ReflectedMethod<void()>::call( self, kStepOnce ); }
+    };
+
     struct FlashbangTestUtil
     {
         static FlashReactionComponent* addVictim( GameObjectManager& manager )

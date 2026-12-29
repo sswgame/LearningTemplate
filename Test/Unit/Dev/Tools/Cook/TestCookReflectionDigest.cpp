@@ -17,18 +17,10 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ScopedTestModule.h"
 #include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <memory>
 #include <new>
-
-namespace sw
-{
-    /** @struct CookReflectionDigestTestAccess @brief `CookReflectionDigest` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CookReflectionDigestTestAccess
-    {
-        static uint64 foldFormats( uint64 digest, vector_reference<const FormatDesc> arrFormat ) { return CookReflectionDigest::foldFormats( digest, arrFormat ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCookReflectionDigest )
 
@@ -38,6 +30,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CookReflectionDigestTestAccess @brief `CookReflectionDigest` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CookReflectionDigestTestAccess
+    {
+        static constexpr const utf8* kFoldFormats = "foldFormats";
+
+        static uint64 foldFormats( uint64 digest, vector_reference<const FormatDesc> arrFormat ) { return test::ReflectedMethod<uint64( uint64, vector_reference<const FormatDesc> )>::callStatic<CookReflectionDigest>( kFoldFormats, digest, arrFormat ); }
+    };
+
     struct DigestSample
     {
         int32 _value;

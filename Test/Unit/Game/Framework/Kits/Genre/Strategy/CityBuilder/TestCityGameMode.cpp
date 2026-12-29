@@ -10,19 +10,22 @@
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct CityBuilderGameModeComponentTestAccess @brief `CityBuilderGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CityBuilderGameModeComponentTestAccess
-    {
-        static void settleMonths( CitySimulation& city, const vector<WorldClockEvent>& listClockEvent ) { CityBuilderGameModeComponent::settleMonths( city, listClockEvent ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestCityGameMode )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct CityBuilderGameModeComponentTestAccess @brief `CityBuilderGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CityBuilderGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kSettleMonths = "settleMonths";
+
+        static void settleMonths( CitySimulation& city, const vector<WorldClockEvent>& listClockEvent ) { test::ReflectedMethod<void( CitySimulation&, const vector<WorldClockEvent>& )>::callStatic<CityBuilderGameModeComponent>( kSettleMonths, city, listClockEvent ); }
+    };
+} // namespace
 
 /** @brief [CityGameModeTest] 결함: 공유 시계 위 도시는 날 넘김만 보고 해 넘김을 놓쳐 범람이 나지 않았다. 날 넘김 뒤에 해 넘김이 온 결산만 범람을 낸다 */
 SW_TEST_CASE( CityGameModeTest, YearChangeAfterDayChangeFloods )

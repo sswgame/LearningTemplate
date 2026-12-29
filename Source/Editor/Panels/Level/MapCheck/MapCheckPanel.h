@@ -11,12 +11,16 @@
 #include "Editor/Panels/Level/MapCheck/Model/MapCheckViewModel.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw::editor
 {
     /** @brief 로드 · 저장 · 편집 때 모인 검증 결과를 보이고 그 오브젝트로 가는 도구 창입니다. */
+    REFLECT( DevReflect )
     class MapCheckPanel : public EditorPanel
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 패널 id 입니다(`SW_EDITOR_PANEL`, `-gv_editorOpenPanel`, 상태줄 단추가 연다). */
         static constexpr const utf8* kPanelID = "map_check";
 
@@ -35,13 +39,12 @@ namespace sw::editor
         void drawContent() override;
 
     private:
-        friend struct MapCheckPanelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 오류 · 경고 거르기, Fix All, 검색 줄을 그립니다. */
         void drawToolbar();
 
     private:
-        MapCheckViewModel                       _viewModel;
+        MapCheckViewModel _viewModel;
+        PROPERTY( NoSave )
         MapCheckViewState                       _viewState;
         fixed_string<constant::buffer::kMax128> _searchBuffer; ///< 검색 입력란 버퍼 — 그린 뒤 ViewModel 에 넘긴다
     };

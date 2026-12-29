@@ -12,7 +12,7 @@
  *   - 직접 만든 컨테이너: 타입에 REFLECT_CONTAINER(...) 한 번 → 필드는 PROPERTY() 만
  *   - StaticType 필요: REFLECT_BODY()
  *   - 기반이 virtual getTypeInfo() 를 둔 파생(위젯 · 화면 · 뷰모델 · 어빌리티): REFLECT_BODY( Override )
- *   - `REFLECT( DevOnly )` 형식의 몸통: REFLECT_BODY( DevOnly ). 옵션은 새 매크로가 아니라 괄호 안 지정자다
+ *   - `REFLECT( DevReflect )` 형식의 몸통: REFLECT_BODY( DevReflect ). 옵션은 새 매크로가 아니라 괄호 안 지정자다
  *   - 인터페이스 내보내기: `PROPERTY( Interface = I ) XxxPort<주인> _port{ *this };`
  *   - std:: / int32 등: ReflectBuiltins.xxx (TypeInfo 는 ReflectBuiltins.gen.cpp)
  *   - 엔진 컴포넌트: REFLECT_BODY() (Component 를 상속하면 팩토리가 자동 등록됩니다)
@@ -181,27 +181,42 @@ namespace sw::generated
      * @note 본문에 주석을 넣지 마십시오. 주석 줄에 줄 이음(\)이 빠지면 매크로가 거기서 끊기고
      *       나머지 줄이 네임스페이스 스코프로 새어 나갑니다.
      */
-    #define SW_REFLECT_BODY_MARK( Specifier )                                                                                           \
-        template <typename>                                                                                                             \
-        friend struct ::sw::generated::DescProvider;                                                                                    \
-        template <typename>                                                                                                             \
-        friend struct ::sw::ReflectAccess;                                                                                              \
-        void                         __sw_reflect_body() __attribute__( ( annotate( SW_REFLECT_ANNOTATION_REFLECT_BODY Specifier ) ) ); \
-        static const ::sw::TypeInfo* StaticType();                                                                                      \
-        const void*                  swReflectSelf() const
+    #define SW_REFLECT_BODY_MARK( Specifier )        \
+        template <typename>                          \
+        friend struct ::sw::generated::DescProvider; \
+        template <typename>                          \
+        friend struct ::sw::ReflectAccess;           \
+        void __sw_reflect_body() __attribute__( ( annotate( SW_REFLECT_ANNOTATION_REFLECT_BODY Specifier ) ) )
 
-    #define SW_REFLECT_BODY_()        SW_REFLECT_BODY_MARK( "" )
-    #define SW_REFLECT_BODY_DevOnly() SW_REFLECT_BODY_MARK( "DevOnly" )
-    /** @brief 파서 모드의 `StaticType()` · `getTypeInfo` 는 선언만 둡니다(`.cpp` 입력이 `T::StaticType` 을 부른다). */
+    /** @brief 파서 모드의 `StaticType()` · `swDevStaticType()` · `getTypeInfo` 는 선언만 둡니다(`.cpp` 입력이 `T::StaticType` 을 부른다). */
+    #define SW_REFLECT_BODY_()                     \
+        SW_REFLECT_BODY_MARK( "" );                \
+        static const ::sw::TypeInfo* StaticType(); \
+        const void*                  swReflectSelf() const
+    #define SW_REFLECT_BODY_DevReflect()      \
+        SW_REFLECT_BODY_MARK( "DevReflect" ); \
+        static const ::sw::TypeInfo* swDevStaticType()
     #define SW_REFLECT_BODY_Override()                      \
         const ::sw::TypeInfo* getTypeInfo() const override; \
-        SW_REFLECT_BODY_MARK( "" )
+        SW_REFLECT_BODY_()
 #else
 
     #define REFLECT( ... )
     #define PROPERTY( ... )
     #define FUNCTION( ... )
     #define REFLECT_CONTAINER( ... )
+
+    /** @brief `REFLECT_BODY` 의 두 몸통이 함께 내는 것 — 생성 코드의 friend 와 형식 이름(`swStaticTypeName`)입니다. 끝 `;` 는 쓰는 쪽이 붙인다. */
+    #define SW_REFLECT_BODY_NAMED()                               \
+        static constexpr ::sw::ReflectTypeName swStaticTypeName() \
+        {                                                         \
+            return ::sw::ReflectTypeName{ __PRETTY_FUNCTION__ };  \
+        }                                                         \
+        template <typename>                                       \
+        friend struct ::sw::generated::DescProvider;              \
+        template <typename>                                       \
+        friend struct ::sw::ReflectAccess
+
     /**
      * @brief StaticType() 을 인라인으로 정의합니다. 적중 경로는 클래스의 캐시 칸(`swStaticTypeCache`)을 세대 비교 하나로 읽고, 놓치면 `swFindStaticType` 이
      *        형식 이름(`swStaticTypeName`)으로 레지스트리를 찾습니다.
@@ -212,18 +227,11 @@ namespace sw::generated
      *       나머지 줄이 네임스페이스 스코프로 새어 나갑니다.
      */
     #define SW_REFLECT_BODY_()                                                                       \
-        template <typename>                                                                          \
-        friend struct ::sw::generated::DescProvider;                                                 \
-        template <typename>                                                                          \
-        friend struct ::sw::ReflectAccess;                                                           \
+        SW_REFLECT_BODY_NAMED();                                                                     \
         static const ::sw::TypeInfo* StaticType()                                                    \
         {                                                                                            \
             const ::sw::TypeInfo* pCachedType = nullptr;                                             \
             return swStaticTypeCache.tryGetCached( pCachedType ) ? pCachedType : swFindStaticType(); \
-        }                                                                                            \
-        static constexpr ::sw::ReflectTypeName swStaticTypeName()                                    \
-        {                                                                                            \
-            return ::sw::ReflectTypeName{ __PRETTY_FUNCTION__ };                                     \
         }                                                                                            \
         static const ::sw::TypeInfo* swFindStaticType()                                              \
         {                                                                                            \
@@ -233,10 +241,12 @@ namespace sw::generated
         auto                                      swReflectSelf() const -> decltype( this )
 
     /**
-     * @brief `REFLECT( DevOnly )` 형식의 몸통(`REFLECT_BODY( DevOnly )`)입니다. 개발 구성에서는 `REFLECT_BODY()` 와 같고, 배포 구성에서는 아무것도 내지 않는다(`StaticType()` · 캐시 칸 · friend 가 없다).
-     * @details 배포에서 `StaticType()` 이 없으니 그 형식의 `StaticType()` 을 부르는 코드는 개발 구성 코드(테스트 · 개발 도구)뿐이어야 한다. 언리얼 `WITH_EDITOR` 감싼 `UPROPERTY` 가 있는 자리다.
+     * @brief `REFLECT( DevReflect )` 형식의 몸통(`REFLECT_BODY( DevReflect )`)입니다. 테스트 접근용이라 개발 구성에만 friend 와 `swDevStaticType()` 이 있고, 배포 구성에서는 아무것도 내지 않는다.
+     * @details `StaticType()` · `swReflectSelf()` 를 두지 않는다 — 두면 `HasStaticType_v` · `StateIO` 가 개발 구성에서만 그 형식을 반사 형식으로 봐 저장 형식이 배포와 갈린다.
+     *          런타임의 이름 조회도 이 형식을 모른다(`TypeDescFlag::DevReflect`). 언리얼 `WITH_EDITOR` 감싼 `UPROPERTY` 가 있는 자리다.
      */
-    #define SW_REFLECT_BODY_DevOnly() SW_DEV_ONLY_DECL( SW_REFLECT_BODY_() )
+    #define SW_REFLECT_BODY_DevReflect() \
+        SW_DEV_ONLY_DECL( static const ::sw::TypeInfo* swDevStaticType() { return ::sw::TypeLookupCache::findDevReflect( swStaticTypeName().c_str() ); } SW_REFLECT_BODY_NAMED() )
 
     /**
      * @brief 기반이 `virtual getTypeInfo()` 를 둔 리플렉트 형식(위젯 · 화면 · 뷰모델 · 어빌리티)의 몸통(`REFLECT_BODY( Override )`)입니다. 자기 `StaticType()` 을 답한다.
@@ -251,7 +261,7 @@ namespace sw::generated
         SW_REFLECT_BODY_()
 #endif
 
-/** @brief 리플렉트 형식의 몸통 첫 줄입니다. 지정자는 없음 · `DevOnly` · `Override` 가운데 하나입니다(위의 `SW_REFLECT_BODY_*`). */
+/** @brief 리플렉트 형식의 몸통 첫 줄입니다. 지정자는 없음 · `DevReflect` · `Override` 가운데 하나입니다(위의 `SW_REFLECT_BODY_*`). */
 #define REFLECT_BODY( ... ) SW_REFLECT_BODY_##__VA_ARGS__()
 
 // 편집기에서만 인자 키 완성 · 오타 오류를 준다 — clangd(.clangd 가 SW_REFLECT_INTELLISENSE 를 정의)만 읽는다. 빌드와 생성기는 읽지 않는다.

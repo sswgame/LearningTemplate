@@ -73,8 +73,10 @@ namespace sw
      * @struct GimmickNodeContext
      * @brief 스텝 함수와 초기화 함수가 받는 노드 한 개의 뷰입니다. 상태 슬롯은 회로의 저장 대상이고, 나머지는 이번 스텝의 입력입니다.
      */
+    REFLECT( DevReflect )
     struct SW_GAME_API GimmickNodeContext
     {
+        REFLECT_BODY( DevReflect );
         const GimmickParamValue* _pParam{ nullptr };
         float32*                 _pFloatState{ nullptr };
         int32*                   _pIntState{ nullptr };
@@ -103,9 +105,8 @@ namespace sw
         void setOutput( uint32 port, bool bValue );
 
     private:
-        friend struct GimmickNodeContextTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         bool isConnected( uint32 port ) const { return ( _connectedInputBits & ( 1u << port ) ) != 0; }
+        FUNCTION( TestCallable )
         bool wasInput( uint32 port ) const { return ( _previousInputBits & ( 1u << port ) ) != 0; }
     };
 
@@ -218,10 +219,9 @@ namespace sw
         static void registerBuiltinTypes( GimmickNodeRegistry& inoutRegistry );
 
     private:
-        friend struct GimmickNodeRegistryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 종류를 추가합니다. 이름이 이미 있거나, 이름의 32 비트 해시가 다른 종류와 같거나(오류 로그), 포트가 32 개를 넘거나, 상태 슬롯이 `GimmickNodeState::kMaxSlotCount` 를 넘거나, 에셋 매개변수가 대상 종류를 선언하지 않았으면 false 입니다. */
-        [[nodiscard]] bool registerType( const GimmickNodeType& type );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool registerType( const GimmickNodeType& type );
 
     private:
         RegistrationList<GimmickNodeType> _registry; ///< 종류 이름 → 정의(목록이 소유, 대소문자 무시)

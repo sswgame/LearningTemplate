@@ -3,19 +3,23 @@
 #include "Engine/Network/HTTP/HTTPMessageParser.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <type_traits>
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestHTTPMessageParser )
+using namespace sw;
+
+namespace
 {
     /** @struct HTTPClientResponseTestAccess @brief `HTTPClientResponse` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct HTTPClientResponseTestAccess
     {
-        static optional<int64> parseDate( string_view text ) { return HTTPClientResponse::parseDate( text ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kParseDate = "parseDate";
 
-SW_TEST_FILE_BEGIN( TestHTTPMessageParser )
+        static optional<int64> parseDate( string_view text ) { return test::ReflectedMethod<optional<int64>( string_view )>::callStatic<HTTPClientResponse>( kParseDate, text ); }
+    };
+} // namespace
 
 // HTTPMessageParserTest — 신뢰 경계: 받은 바이트를 요청 · 응답으로 읽는 증분 파서. 쪼개 넣기, chunked, 상한, 길이 머리의 모순을 본다(nogpu).
 
@@ -388,12 +392,12 @@ SW_TEST_CASE( HTTPClientResponseTest, RetryAfterReadsSecondsAndDate )
     SW_EXPECT_EQUAL( sw::HTTPConstant::kMaxRetryAfterSeconds * 1000, read( "Sun, 06 Nov 1994 08:49:37 GMT", 0 ) );
     SW_EXPECT_TRUE( sw::HTTPClientResponse{}.getRetryAfter( sw::UnixMilliseconds{ 0 } ) == sw::Duration::zero() );
 
-    const sw::optional<int64> date = sw::HTTPClientResponseTestAccess::parseDate( "Sun, 06 Nov 1994 08:49:37 GMT" );
+    const sw::optional<int64> date = HTTPClientResponseTestAccess::parseDate( "Sun, 06 Nov 1994 08:49:37 GMT" );
     SW_REQUIRE_TRUE( date.has_value() );
     SW_EXPECT_EQUAL( kDateMs, *date );
     for ( const utf8* pText : { "", "Sun, 06 Xxx 1994 08:49:37 GMT", "Sun, 06 anF 1994 08:49:37 GMT", "Sun, 31 Feb 1994 08:49:37 GMT", "Sun, 06 Nov 1994 24:00:00 GMT", "Sun, 06 Nov 1994 08:49:37 KST", "Sunday, 06-Nov-94 08:49:37 GMT" } )
     {
-        SW_EXPECT_FALSE( sw::HTTPClientResponseTestAccess::parseDate( pText ).has_value() );
+        SW_EXPECT_FALSE( HTTPClientResponseTestAccess::parseDate( pText ).has_value() );
     }
 }
 

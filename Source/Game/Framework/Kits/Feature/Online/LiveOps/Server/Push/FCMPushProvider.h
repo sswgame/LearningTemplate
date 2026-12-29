@@ -22,6 +22,8 @@
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/IPushNotificationProvider.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceAccountTokenSource.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class HTTPClient;
@@ -42,9 +44,11 @@ namespace sw
      * @class FCMPushProvider
      * @brief id 가 `kProviderID` 인 FCM HTTP v1 제공자입니다. 서비스 스레드 하나에서 씁니다.
      */
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API FCMPushProvider final : public IPushNotificationProvider
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr const utf8* kProviderID = "fcm"; ///< 제공자 id 이자 제공자 파일의 `type` 값
 
         /** @brief @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. @p pSecurity 는 JWT 서명에 씁니다. */
@@ -61,8 +65,6 @@ namespace sw
         [[nodiscard]] static expected<SecureURL> makeSendURL( const SecureURL& sendBaseURL, string_view projectID );
 
     private:
-        friend struct FCMPushProviderTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         struct Waiting
         {
             SecretBuffer _bodyBytes{}; ///< 토큰을 받으면 보낼 몸(기기 토큰). 보낸 뒤 사라지며 지워진다
@@ -75,10 +77,13 @@ namespace sw
         void flushWaiting( ServiceAccountTokenSource::ResponseResult result );
         void finishSend( uint64 deliveryID, const HTTPClientResponse& response, UnixMilliseconds now );
         /** @brief 토픽 이름 규칙(`[A-Za-z0-9-_.~%]+`)입니다. */
+        FUNCTION( TestCallable )
         static bool isValidTopic( string_view topic );
         /** @brief 응답을 배달 결과로 바꿉니다(`Retry-After` 는 따로 읽는다). */
+        FUNCTION( TestCallable )
         static PushDeliveryStatus mapStatus( const HTTPClientResponse& response );
         /** @brief 다시 보내기 전에 기다릴 시간입니다. `Retry-After`(초)를 따르고, 없는데 429 면 FCM 문서가 정한 최소 1 분입니다. 그 밖에는 0(발송기의 백오프)입니다. */
+        FUNCTION( TestCallable )
         static Duration computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now );
 
     private:

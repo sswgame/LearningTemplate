@@ -16,6 +16,8 @@
 
 #include "Engine/Data/Curve/FloatCurve.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct FloatCurve;
@@ -39,8 +41,10 @@ namespace sw::editor
     struct CatalogGradient;
 
     /** @brief 곡선 하나입니다. */
+    REFLECT( DevReflect )
     struct CatalogCurve
     {
+        REFLECT_BODY( DevReflect );
         string                  _label{};           ///< 소유 원소 아래 경로(`VFXEmitterDef(Smoke)/_colorOverLife/_red`)
         string                  _channel{};         ///< 곡선 원소의 이름(`_red`). 표시 · 찾기에만 쓰고 뜻은 `_gradientChannel` 이 정한다
         int32                   _elementIndex{};    ///< 곡선 원소 번호(읽을 때 채운다)
@@ -89,11 +93,11 @@ namespace sw::editor
         [[nodiscard]] static bool applyEditedCurve( CatalogDocument& inoutDocument, int32 curveElementIndex, const FloatCurve& edited );
 
     private:
-        friend struct CatalogCurveTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 곡선의 값을 @p sampleCount 개 표본으로 냅니다(시각 0 ~ @p endTime). 키가 없으면 false 입니다. */
-        [[nodiscard]] static bool trySample( const CatalogCurve& curve, float32 endTime, uint32 sampleCount, vector<float32>& outListValue );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool trySample( const CatalogCurve& curve, float32 endTime, uint32 sampleCount, vector<float32>& outListValue );
         /** @brief 곡선의 마지막 키 시각입니다(1 보다 작으면 1). 표본 구간을 정한다. */
+        FUNCTION( TestCallable )
         static float32 computeEndTime( const CatalogCurve& curve );
     };
 

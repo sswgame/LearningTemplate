@@ -181,9 +181,11 @@ namespace sw
      * @class InputMap
      * @brief 액션, 레이어, 바인딩을 보관하고 매 프레임 평가하는 통합 액션 맵입니다.
      */
+    REFLECT( DevReflect )
     class SW_API InputMap
     {
     public:
+        REFLECT_BODY( DevReflect );
         using ActionCallbackDelegate = Delegate<void()>;
 
         /** @brief 입력 맵 파일의 접미사입니다. 쿠킹하지 않고 팩에 그대로 담는다. */
@@ -543,8 +545,6 @@ namespace sw
         ActionPhase getActionPhase( const hashed_string& action ) const;
 
     private:
-        friend struct InputMapTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 입력을 읽는 눈입니다. 게임이 보는 값과 장치 값은 개발 콘솔 · 포커스 · 캡처가 가린 키에서 달라진다. */
         ENUM()
         enum class SlotRead : uint8
@@ -608,6 +608,7 @@ namespace sw
             InputBindingState _state;
         };
 
+    public:
         /** @brief 액션 저장소의 칸 하나입니다 — 정의와 바인딩, 프레임 상태, 구독, 핸들 세대. */
         struct ActionEntry
         {
@@ -637,6 +638,7 @@ namespace sw
             }
         };
 
+    private:
         /** @brief 뒤 파일이 덮거나 지운 정의입니다. 맵에서는 사라지지만 파일에는 남아야 하므로 정의한 파일의 기록이 든다. */
         struct SourceActionSnapshot
         {
@@ -790,10 +792,11 @@ namespace sw
          * @return 액션이나 바인딩이 없으면 false 입니다.
          */
         template <class TEdit>
-        bool               editBinding( const hashed_string& action, uint32 bindIndex, TEdit&& edit );
-        LayerDef*          findLayer( const hashed_string& name );
-        const LayerDef*    findLayer( const hashed_string& name ) const;
-        ActionEntry*       findAction( const hashed_string& action );
+        bool            editBinding( const hashed_string& action, uint32 bindIndex, TEdit&& edit );
+        LayerDef*       findLayer( const hashed_string& name );
+        const LayerDef* findLayer( const hashed_string& name ) const;
+        ActionEntry*    editAction( const hashed_string& action );
+        FUNCTION( TestCallable )
         const ActionEntry* findAction( const hashed_string& action ) const;
         /** @brief 토글 액션(`InputAccessibilitySettings::setToggleAction`)이 지금 켜져 있는지입니다. 누를 때마다 뒤집히고, 토글에서 빠지면 꺼집니다. */
         bool        isActionToggled( const hashed_string& action ) const;
@@ -804,8 +807,10 @@ namespace sw
         float2      getVector2D( ActionHandle handle ) const;
         ActionPhase getActionPhase( ActionHandle handle ) const;
         /** @brief 처음 등록한 기본 바인딩(`resetActionToDefault` 가 되돌리는 대상)입니다. 없으면 nullptr 입니다. */
+        FUNCTION( TestCallable )
         const ActionBinding* getDefaultBinding( const hashed_string& action, uint32 bindIndex ) const;
-        bool                 isActionDown( ActionHandle handle ) const;
+        FUNCTION( TestCallable )
+        bool isActionHandleDown( ActionHandle handle ) const;
 
     private:
         /**
@@ -865,6 +870,7 @@ namespace sw
         /** @brief 칸이나 켜기 요청 @p id 의 구독이 풀렸습니다. */
         void releaseLayer( uint64 id );
 
+    public:
         /**
          * @brief 맵 파일이 정하는 칸 묶음입니다(언리얼 `UInputMappingContext` 자리). 다시 읽기는 이 묶음 하나를 갈아 끼운다.
          * @details 레이어 스택 · 켜기 요청은 레이어를 번호가 아니라 이름으로 들고 있어서, 갈아 끼운 뒤 다시 맞출 것이 없다.
@@ -889,6 +895,7 @@ namespace sw
             [[nodiscard]] MapDef cloneWithoutCallbacks() const;
         };
 
+    private:
         /**
          * @brief `loadSources` 가 읽어 겹침 검사까지 마친 묶음 한 벌입니다(언리얼이 매핑 컨텍스트 에셋을 메모리에 두어 PIE 를 다시 시작해도 다시 읽지 않는 자리).
          * @details 읽은 직후의 정의라 재배치 · 콜백 · 프레임 상태가 없다. 맵을 비워도(`clear`) 남고, 같은 묶음을 다시 읽으라 할 때 `_digest` 가 그대로면 `_def` 를 베낀다.
@@ -901,7 +908,8 @@ namespace sw
         };
 
     private:
-        InputSubsystem*                    _pInput;
+        InputSubsystem* _pInput;
+        PROPERTY( NoSave )
         MapDef                             _def;
         shared_ptr<const LoadedSourceList> _pLoadedSourceList;  ///< 마지막으로 성공한 `loadSources` 의 결과. 바꾸지 않는 값이라 맵을 복사해도 함께 쥔다
         vector<LayerStackEntry>            _listLayerStack;     /**< 막지 않는 칸(push 순서, 아래부터) 다음에 막는 칸입니다. */

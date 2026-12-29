@@ -10,19 +10,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct ModelImportGeometryTestAccess @brief `ModelImportGeometry` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ModelImportGeometryTestAccess
-    {
-        template <typename... Args>
-        static decltype( auto ) appendPrimitiveTriangles( Args&&... args )
-        {
-            return ModelImportGeometry::appendPrimitiveTriangles( std::forward<Args>( args )... );
-        }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestModelImportGeometry )
 
@@ -31,6 +19,18 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct ModelImportGeometryTestAccess @brief `ModelImportGeometry` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModelImportGeometryTestAccess
+    {
+        static constexpr const utf8* kAppendPrimitiveTriangles = "appendPrimitiveTriangles";
+
+        template <typename... Args>
+        static decltype( auto ) appendPrimitiveTriangles( Args&&... args )
+        {
+            return test::ReflectedMethod<bool( const cgltf_primitive&, const cgltf_mesh*, const float32 ( & )[ModelImportUtil::kMatrixFloatCount], uint32, cgltf_size, ModelImportUtil::ImportMesh& )>::callStatic<ModelImportGeometry>( kAppendPrimitiveTriangles, std::forward<Args>( args )... );
+        }
+    };
+
     /** @brief 정점 넷(사각형)을 삼각형 둘이 나눠 쓰는 원본입니다. 정점 3 만 노멀이 없고, 모프 타깃 하나가 정점 2 만 옮깁니다. */
     ModelImportUtil::ImportMesh makeQuad()
     {

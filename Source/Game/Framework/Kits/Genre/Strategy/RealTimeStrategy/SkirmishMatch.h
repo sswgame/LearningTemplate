@@ -295,8 +295,6 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
-        friend struct SkirmishMatchTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 플레이어 하나입니다. 컴퓨터 상대는 사람이 맡은 자리에 없습니다. */
         struct Player
         {
@@ -323,6 +321,7 @@ namespace sw
         void applyReplayEntries();
         /** @brief 월드 걸음 하나(@p worldDelta) 뒤의 AI · 알림 · 승패 로그 · 사냥 · 상태 타이머입니다. */
         void updateAfterWorldStep( GameSeconds worldDelta );
+        FUNCTION( TestCallable )
         bool isMatchEnded() const { return getWorld().isMatchEnded(); }
 
     private:

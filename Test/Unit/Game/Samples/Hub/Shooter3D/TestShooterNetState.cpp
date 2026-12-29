@@ -16,19 +16,22 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
-
-namespace sw
-{
-    /** @struct ShooterNetPawnComponentTestAccess @brief `ShooterNetPawnComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ShooterNetPawnComponentTestAccess
-    {
-        static bool isActive( const ShooterNetPawnComponent& self ) { return self.isActive(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestShooterNetState )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ShooterNetPawnComponentTestAccess @brief `ShooterNetPawnComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShooterNetPawnComponentTestAccess
+    {
+        static constexpr const utf8* kIsActive = "isActive";
+
+        static bool isActive( const ShooterNetPawnComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsActive ); }
+    };
+} // namespace
 
 /** @brief [ShooterNetStateTest] 적 상태는 자리 1 cm · 요 0.001 라디안 간격으로 돌아오고, 단계가 선언 범위 밖이면 쓰지 않는다. */
 SW_TEST_CASE( ShooterNetStateTest, EnemyStateRoundTripsWithinQuantizationStep )

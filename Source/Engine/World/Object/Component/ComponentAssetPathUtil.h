@@ -11,6 +11,8 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct PropertyInfo;
@@ -43,8 +45,10 @@ namespace sw
     /** @brief 에셋 경로 값 하나마다 부르는 함수입니다. */
     using AssetPathVisitor = Delegate<void( const AssetPathValue& )>;
 
+    REFLECT( DevReflect )
     struct SW_API ComponentAssetPathUtil
     {
+        REFLECT_BODY( DevReflect );
         /**
          * @brief @p component 의 에셋 경로 값마다 @p visit 을 부릅니다 — 상속 칸, 경로 시퀀스의 원소, 리플렉션 구조체 칸(과 그 시퀀스 원소) 안으로 내려간다.
          * @details 연관 컨테이너(맵 · 집합)는 원소가 정렬 키라 제자리에서 고칠 수 없어 내려가지 않는다(인스펙터와 같은 규칙, `allowsInPlaceElementWrite`).
@@ -52,9 +56,8 @@ namespace sw
         static void forEachAssetPath( Component& component, const AssetPathVisitor& visit );
 
     private:
-        friend struct ComponentAssetPathUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 리플렉션 타입 @p type 의 인스턴스 @p pInstance 에 같은 순회를 합니다(컴포넌트가 아닌 데이터 — 맨 위 칸은 그 인스턴스의 칸이다). */
-        static void forEachAssetPath( const TypeInfo& type, void* pInstance, const AssetPathVisitor& visit );
+        FUNCTION( TestCallable )
+        static void forEachTypeAssetPath( const TypeInfo& type, void* pInstance, const AssetPathVisitor& visit );
     };
 } // namespace sw

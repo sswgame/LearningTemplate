@@ -30,35 +30,49 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestSRPGRules )
+using namespace sw;
+
+namespace
 {
     /** @struct SRPGGameModeComponentTestAccess @brief `SRPGGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct SRPGGameModeComponentTestAccess
     {
-        static bool isMapFriendlyFire( const GameObjectManager* pManager, const SRPGRules& rules ) { return SRPGGameModeComponent::isMapFriendlyFire( pManager, rules ); }
+        static constexpr const utf8* kIsMapFriendlyFire = "isMapFriendlyFire";
+
+        static bool isMapFriendlyFire( const GameObjectManager* pManager, const SRPGRules& rules ) { return test::ReflectedMethod<bool( const GameObjectManager*, const SRPGRules& )>::callStatic<SRPGGameModeComponent>( kIsMapFriendlyFire, pManager, rules ); }
     };
 
     /** @struct SRPGCommanderAITestAccess @brief `SRPGCommanderAI` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct SRPGCommanderAITestAccess
     {
-        static bool tryMakePlan( const SRPGCommanderAI& self, const SRPGBattlefield& field, int32 unitIndex, SRPGCommanderAIPlan& outPlan ) { return self.tryMakePlan( field, unitIndex, outPlan ); }
-        static bool runUnit( const SRPGCommanderAI& self, SRPGBattlefield& field, int32 unitIndex, SRPGCombatResult* pOutResult = nullptr ) { return self.runUnit( field, unitIndex, pOutResult ); }
+        static constexpr const utf8* kTryMakePlan = "tryMakePlan";
+        static constexpr const utf8* kRunUnit = "runUnit";
+
+        static bool tryMakePlan( const SRPGCommanderAI& self, const SRPGBattlefield& field, int32 unitIndex, SRPGCommanderAIPlan& outPlan ) { return test::ReflectedMethod<bool( const SRPGBattlefield&, int32, SRPGCommanderAIPlan& )>::call( self, kTryMakePlan, field, unitIndex, outPlan ); }
+        static bool runUnit( const SRPGCommanderAI& self, SRPGBattlefield& field, int32 unitIndex, SRPGCombatResult* pOutResult = nullptr ) { return test::ReflectedMethod<bool( SRPGBattlefield&, int32, SRPGCombatResult* )>::call( self, kRunUnit, field, unitIndex, pOutResult ); }
     };
 
     /** @struct SRPGBattlefieldTestAccess @brief `SRPGBattlefield` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct SRPGBattlefieldTestAccess
     {
-        static bool                  setTerrain( SRPGBattlefield& self, const int2& cell, const hashed_string& terrainID ) { return self.setTerrain( cell, terrainID ); }
-        static bool                  collectMapCells( const SRPGBattlefield& self, int32 unitIndex, int32 weaponIndex, const int2& aimCell, vector<int2>& outListCell ) { return self.collectMapCells( unitIndex, weaponIndex, aimCell, outListCell ); }
-        static const SRPGTerrainDef* findTerrainAt( const SRPGBattlefield& self, const int2& cell ) { return self.findTerrainAt( cell ); }
-        static int32                 computeAptitude( const SRPGBattlefield& self, const SRPGUnit& unit, const int2& cell ) { return self.computeAptitude( unit, cell ); }
-        static SRPGWeaponStatus      computeForecast( const SRPGBattlefield& self, int32 attackerIndex, int32 weaponIndex, int32 defenderIndex, SRPGForecast& outForecast ) { return self.computeForecast( attackerIndex, weaponIndex, defenderIndex, outForecast ); }
-        static optional<int32>       findCounterWeapon( const SRPGBattlefield& self, int32 defenderIndex, int32 attackerIndex, const int2& attackerCell ) { return self.findCounterWeapon( defenderIndex, attackerIndex, attackerCell ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kSetTerrain = "setTerrain";
+        static constexpr const utf8* kCollectMapCells = "collectMapCells";
+        static constexpr const utf8* kFindTerrainAt = "findTerrainAt";
+        static constexpr const utf8* kComputeAptitude = "computeAptitude";
+        static constexpr const utf8* kComputeForecast = "computeForecast";
+        static constexpr const utf8* kFindCounterWeapon = "findCounterWeapon";
 
-SW_TEST_FILE_BEGIN( TestSRPGRules )
+        static bool                  setTerrain( SRPGBattlefield& self, const int2& cell, const hashed_string& terrainID ) { return test::ReflectedMethod<bool( const int2&, const hashed_string& )>::call( self, kSetTerrain, cell, terrainID ); }
+        static bool                  collectMapCells( const SRPGBattlefield& self, int32 unitIndex, int32 weaponIndex, const int2& aimCell, vector<int2>& outListCell ) { return test::ReflectedMethod<bool( int32, int32, const int2&, vector<int2>& )>::call( self, kCollectMapCells, unitIndex, weaponIndex, aimCell, outListCell ); }
+        static const SRPGTerrainDef* findTerrainAt( const SRPGBattlefield& self, const int2& cell ) { return test::ReflectedMethod<const SRPGTerrainDef*( const int2& )>::call( self, kFindTerrainAt, cell ); }
+        static int32                 computeAptitude( const SRPGBattlefield& self, const SRPGUnit& unit, const int2& cell ) { return test::ReflectedMethod<int32( const SRPGUnit&, const int2& )>::call( self, kComputeAptitude, unit, cell ); }
+        static SRPGWeaponStatus      computeForecast( const SRPGBattlefield& self, int32 attackerIndex, int32 weaponIndex, int32 defenderIndex, SRPGForecast& outForecast ) { return test::ReflectedMethod<SRPGWeaponStatus( int32, int32, int32, SRPGForecast& )>::call( self, kComputeForecast, attackerIndex, weaponIndex, defenderIndex, outForecast ); }
+        static optional<int32>       findCounterWeapon( const SRPGBattlefield& self, int32 defenderIndex, int32 attackerIndex, const int2& attackerCell ) { return test::ReflectedMethod<optional<int32>( int32, int32, const int2& )>::call( self, kFindCounterWeapon, defenderIndex, attackerIndex, attackerCell ); }
+    };
+} // namespace
 
 // 택틱스 SRPG 키트의 규칙: 전투 공식(명중 · 피해 · 크리티컬), 공격 순서(반격 · 지원 · 동기 · MAP), 전장(지형 · 이동 · ZOC · 차례 · 개발), AI 계획, 승패, 로그라이트 지도와 캠페인, 카탈로그 오류, 상태 바이트의 범위 검사.
 // 숫자가 정확히 떨어지도록 능력치 0 인 파일럿과 명중 100 · 크리티컬 0 인 무기(sure)를 쓴다. 땅 빌리기(`claimLand`)는 기반 쪽이라 보지 않는다. 키트 Game_TacticsSRPG(nogpu).
@@ -262,8 +276,8 @@ namespace
 SW_TEST_CASE_F( SRPGRulesTest, StrikeFormula )
 {
     open();
-    SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::setTerrain( *_field, sw::int2{ 3, 0 }, "forest" ) );
-    SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::setTerrain( *_field, sw::int2{ 0, 3 }, "lake" ) );
+    SW_REQUIRE_TRUE( SRPGBattlefieldTestAccess::setTerrain( *_field, sw::int2{ 3, 0 }, "forest" ) );
+    SW_REQUIRE_TRUE( SRPGBattlefieldTestAccess::setTerrain( *_field, sw::int2{ 0, 3 }, "lake" ) );
     const int32 rookie = place( "gm", sw::kPlayerTeam, sw::int2{ 0, 0 } ).value();
     const int32 ace    = _field->addUnit( "gm", "ace", sw::kPlayerTeam, sw::int2{ 1, 1 } ).value();
     const int32 onLake = place( "gm", sw::kPlayerTeam, sw::int2{ 0, 3 } ).value();
@@ -350,16 +364,16 @@ SW_TEST_CASE_F( SRPGRulesTest, WeaponStatusAndForecastRefusals )
 
     shooter._en = 100;
     sw::SRPGForecast forecast;
-    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidTarget, sw::SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 0, ally, forecast ) ); // 아군
-    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidTarget, sw::SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 0, 99, forecast ) );
-    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidTarget, sw::SRPGBattlefieldTestAccess::computeForecast( *_field, 99, 0, closeFoe, forecast ) );
-    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::OutOfRange, sw::SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 0, distantFoe, forecast ) );
-    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::OutOfRange, sw::SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 2, closeFoe, forecast ) );    // 최소 사거리 2
-    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidWeapon, sw::SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 3, closeFoe, forecast ) ); // MAP 병기
-    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::Ok, sw::SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 0, closeFoe, forecast ) );
+    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidTarget, SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 0, ally, forecast ) ); // 아군
+    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidTarget, SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 0, 99, forecast ) );
+    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidTarget, SRPGBattlefieldTestAccess::computeForecast( *_field, 99, 0, closeFoe, forecast ) );
+    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::OutOfRange, SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 0, distantFoe, forecast ) );
+    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::OutOfRange, SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 2, closeFoe, forecast ) );    // 최소 사거리 2
+    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidWeapon, SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 3, closeFoe, forecast ) ); // MAP 병기
+    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::Ok, SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 0, closeFoe, forecast ) );
 
     unit( closeFoe )._bAlive = SW_FALSE;
-    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidTarget, sw::SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 0, closeFoe, forecast ) );
+    SW_EXPECT_EQUAL( sw::SRPGWeaponStatus::InvalidTarget, SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 0, closeFoe, forecast ) );
 }
 
 /**
@@ -477,10 +491,10 @@ SW_TEST_CASE_F( SRPGRulesTest, CounterAttack )
     const int32 distant  = place( "weak", sw::kEnemyTeam, sw::int2{ 5, 0 } ).value();
     const int32 unarmed  = place( "dummy", sw::kEnemyTeam, sw::int2{ 0, 2 } ).value();
     _field->startBattle();
-    SW_EXPECT_TRUE( sw::SRPGBattlefieldTestAccess::findCounterWeapon( *_field, fighter, attacker, unit( attacker )._cell ) == 1 ); // pea 보다 sure
-    SW_EXPECT_FALSE( sw::SRPGBattlefieldTestAccess::findCounterWeapon( *_field, distant, attacker, unit( attacker )._cell ).has_value() );
-    SW_EXPECT_FALSE( sw::SRPGBattlefieldTestAccess::findCounterWeapon( *_field, unarmed, attacker, unit( attacker )._cell ).has_value() );
-    SW_EXPECT_FALSE( sw::SRPGBattlefieldTestAccess::findCounterWeapon( *_field, 99, attacker, unit( attacker )._cell ).has_value() );
+    SW_EXPECT_TRUE( SRPGBattlefieldTestAccess::findCounterWeapon( *_field, fighter, attacker, unit( attacker )._cell ) == 1 ); // pea 보다 sure
+    SW_EXPECT_FALSE( SRPGBattlefieldTestAccess::findCounterWeapon( *_field, distant, attacker, unit( attacker )._cell ).has_value() );
+    SW_EXPECT_FALSE( SRPGBattlefieldTestAccess::findCounterWeapon( *_field, unarmed, attacker, unit( attacker )._cell ).has_value() );
+    SW_EXPECT_FALSE( SRPGBattlefieldTestAccess::findCounterWeapon( *_field, 99, attacker, unit( attacker )._cell ).has_value() );
 
     sw::SRPGCombatResult result;
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, _field->executeAttack( attacker, 0, fighter, result ) );
@@ -489,7 +503,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CounterAttack )
     SW_EXPECT_EQUAL( 1500, unit( attacker )._hp );
 
     sw::SRPGForecast forecast;
-    (void)sw::SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 2, distant, forecast ); // long: 사거리 안, 상대의 무기는 닿지 않는다
+    (void)SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 2, distant, forecast ); // long: 사거리 안, 상대의 무기는 닿지 않는다
     SW_EXPECT_FALSE( forecast._counter.isValid() );
 }
 
@@ -510,7 +524,7 @@ SW_TEST_CASE_F( SRPGRulesTest, SupportDefense )
     unit( guard )._hp   = 2500;
 
     sw::SRPGForecast forecast;
-    SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, sw::SRPGBattlefieldTestAccess::computeForecast( *_field, first, 0, target, forecast ) );
+    SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, SRPGBattlefieldTestAccess::computeForecast( *_field, first, 0, target, forecast ) );
     SW_EXPECT_TRUE( forecast._supportDefender == guard );
     SW_EXPECT_EQUAL( guard, forecast._attack._defender );
     SW_EXPECT_EQUAL( 750, forecast._attack._damage );
@@ -574,7 +588,7 @@ SW_TEST_CASE_F( SRPGRulesTest, SyncAttack )
     unit( partner )._listAmmo[0] = 1;
 
     sw::SRPGForecast forecast;
-    SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, sw::SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 0, target, forecast ) );
+    SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, SRPGBattlefieldTestAccess::computeForecast( *_field, attacker, 0, target, forecast ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), forecast._listSync.size() );
     SW_EXPECT_EQUAL( partner, forecast._listSync[0]._attacker );
 
@@ -605,27 +619,27 @@ SW_TEST_CASE_F( SRPGRulesTest, MapWeaponCells )
     const int32          gm = place( "gm", sw::kPlayerTeam, sw::int2{ 2, 2 } ).value();
     sw::vector<sw::int2> listCell;
 
-    SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 3, sw::int2{ 7, 3 }, listCell ) ); // 동쪽이 더 멀다
+    SW_REQUIRE_TRUE( SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 3, sw::int2{ 7, 3 }, listCell ) ); // 동쪽이 더 멀다
     SW_REQUIRE_EQUAL( size_t( 2 ), listCell.size() );
     SW_EXPECT_TRUE( listCell[0] == ( sw::int2{ 3, 2 } ) );
     SW_EXPECT_TRUE( listCell[1] == ( sw::int2{ 4, 2 } ) );
-    SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 3, sw::int2{ 0, 2 }, listCell ) );
+    SW_REQUIRE_TRUE( SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 3, sw::int2{ 0, 2 }, listCell ) );
     SW_EXPECT_TRUE( listCell[1] == ( sw::int2{ 0, 2 } ) );
-    SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 3, sw::int2{ 2, 7 }, listCell ) );
+    SW_REQUIRE_TRUE( SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 3, sw::int2{ 2, 7 }, listCell ) );
     SW_EXPECT_TRUE( listCell[0] == ( sw::int2{ 2, 3 } ) );
-    SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 3, sw::int2{ 2, 0 }, listCell ) );
+    SW_REQUIRE_TRUE( SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 3, sw::int2{ 2, 0 }, listCell ) );
     SW_EXPECT_TRUE( listCell[1] == ( sw::int2{ 2, 0 } ) );
-    SW_EXPECT_FALSE( sw::SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 3, sw::int2{ 2, 2 }, listCell ) ); // 자기 자리는 방향이 없다
+    SW_EXPECT_FALSE( SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 3, sw::int2{ 2, 2 }, listCell ) ); // 자기 자리는 방향이 없다
 
-    SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 4, sw::int2{ 4, 2 }, listCell ) );
+    SW_REQUIRE_TRUE( SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 4, sw::int2{ 4, 2 }, listCell ) );
     SW_EXPECT_TRUE( listCell[0] == ( sw::int2{ 4, 2 } ) );
-    SW_EXPECT_FALSE( sw::SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 4, sw::int2{ 3, 2 }, listCell ) ); // 최소 사거리 안
-    SW_EXPECT_FALSE( sw::SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 4, sw::int2{ 7, 2 }, listCell ) ); // 사거리 밖
-    SW_EXPECT_FALSE( sw::SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 0, sw::int2{ 3, 2 }, listCell ) ); // MAP 병기가 아니다
-    SW_EXPECT_FALSE( sw::SRPGBattlefieldTestAccess::collectMapCells( *_field, 99, 3, sw::int2{ 3, 2 }, listCell ) );
+    SW_EXPECT_FALSE( SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 4, sw::int2{ 3, 2 }, listCell ) ); // 최소 사거리 안
+    SW_EXPECT_FALSE( SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 4, sw::int2{ 7, 2 }, listCell ) ); // 사거리 밖
+    SW_EXPECT_FALSE( SRPGBattlefieldTestAccess::collectMapCells( *_field, gm, 0, sw::int2{ 3, 2 }, listCell ) ); // MAP 병기가 아니다
+    SW_EXPECT_FALSE( SRPGBattlefieldTestAccess::collectMapCells( *_field, 99, 3, sw::int2{ 3, 2 }, listCell ) );
 
     const int32 corner = place( "gm", sw::kPlayerTeam, sw::int2{ 0, 0 } ).value();
-    SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::collectMapCells( *_field, corner, 3, sw::int2{ -5, 0 }, listCell ) );
+    SW_REQUIRE_TRUE( SRPGBattlefieldTestAccess::collectMapCells( *_field, corner, 3, sw::int2{ -5, 0 }, listCell ) );
     SW_EXPECT_TRUE( listCell.empty() );
 }
 
@@ -672,14 +686,14 @@ SW_TEST_CASE_F( SRPGRulesTest, FriendlyFireRuleOverridesTheCatalog )
 {
     sw::GameObjectManager manager;
     _settings._bMapFriendlyFire = true;
-    SW_EXPECT_TRUE( sw::SRPGGameModeComponentTestAccess::isMapFriendlyFire( &manager, _settings ) ); // 선언이 없다
+    SW_EXPECT_TRUE( SRPGGameModeComponentTestAccess::isMapFriendlyFire( &manager, _settings ) ); // 선언이 없다
 
     sw::ContentRulesComponent* const pRules = manager.createGameObject( sw::hashed_string( "Rules" ) )->addComponent<sw::ContentRulesComponent>();
     SW_REQUIRE_NOT_NULL( pRules );
     sw::ContentRuleDef rule;
     rule._id = sw::hashed_string( "friendly_fire" );
     sw::test::ReflectedFieldRead::edit<sw::vector<sw::ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
-    SW_EXPECT_FALSE( sw::SRPGGameModeComponentTestAccess::isMapFriendlyFire( &manager, _settings ) );
+    SW_EXPECT_FALSE( SRPGGameModeComponentTestAccess::isMapFriendlyFire( &manager, _settings ) );
 }
 
 /**
@@ -731,10 +745,10 @@ SW_TEST_CASE_F( SRPGRulesTest, PlacingAndTerrain )
     SW_EXPECT_EQUAL( 4, _field->fillTerrain( sw::int2{ 3, 1 }, sw::int2{ 2, 0 }, "wall" ) ); // 뒤집어 적어도 된다
     SW_EXPECT_EQUAL( 1, _field->fillTerrain( sw::int2{ 3, 2 }, sw::int2{ 4, 2 }, "wall" ) ); // 격자 안만 센다
     SW_EXPECT_EQUAL( 0, _field->fillTerrain( sw::int2{ 0, 0 }, sw::int2{ 1, 1 }, "nothing" ) );
-    SW_EXPECT_FALSE( sw::SRPGBattlefieldTestAccess::setTerrain( *_field, sw::int2{ 9, 9 }, "wall" ) );
+    SW_EXPECT_FALSE( SRPGBattlefieldTestAccess::setTerrain( *_field, sw::int2{ 9, 9 }, "wall" ) );
     SW_EXPECT_FALSE( place( "gm", sw::kPlayerTeam, sw::int2{ 2, 0 } ).has_value() ); // 벽
 
-    SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::setTerrain( *_field, sw::int2{ 1, 3 }, "void" ) );
+    SW_REQUIRE_TRUE( SRPGBattlefieldTestAccess::setTerrain( *_field, sw::int2{ 1, 3 }, "void" ) );
     SW_EXPECT_FALSE( place( "gm", sw::kPlayerTeam, sw::int2{ 1, 3 } ).has_value() ); // 우주 적성 없음
     SW_EXPECT_TRUE( place( "dummy", sw::kPlayerTeam, sw::int2{ 1, 3 } ).has_value() );
 
@@ -746,8 +760,8 @@ SW_TEST_CASE_F( SRPGRulesTest, PlacingAndTerrain )
 
     sw::SRPGBattlefield noGround = makeField( 2, 2, "nothing", _settings, 7 );
     SW_EXPECT_FALSE( noGround.addUnit( "gm", "rookie", sw::kPlayerTeam, sw::int2{ 0, 0 } ).has_value() );
-    SW_EXPECT_TRUE( sw::SRPGBattlefieldTestAccess::findTerrainAt( noGround, sw::int2{ 0, 0 } ) == nullptr );
-    SW_EXPECT_EQUAL( 0, sw::SRPGBattlefieldTestAccess::computeAptitude( noGround, *_field->findUnit( first ), sw::int2{ 0, 0 } ) );
+    SW_EXPECT_TRUE( SRPGBattlefieldTestAccess::findTerrainAt( noGround, sw::int2{ 0, 0 } ) == nullptr );
+    SW_EXPECT_EQUAL( 0, SRPGBattlefieldTestAccess::computeAptitude( noGround, *_field->findUnit( first ), sw::int2{ 0, 0 } ) );
 }
 
 /**
@@ -756,8 +770,8 @@ SW_TEST_CASE_F( SRPGRulesTest, PlacingAndTerrain )
 SW_TEST_CASE_F( SRPGRulesTest, MovementRange )
 {
     open();
-    SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::setTerrain( *_field, sw::int2{ 1, 0 }, "forest" ) );
-    SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::setTerrain( *_field, sw::int2{ 0, 1 }, "wall" ) );
+    SW_REQUIRE_TRUE( SRPGBattlefieldTestAccess::setTerrain( *_field, sw::int2{ 1, 0 }, "forest" ) );
+    SW_REQUIRE_TRUE( SRPGBattlefieldTestAccess::setTerrain( *_field, sw::int2{ 0, 1 }, "wall" ) );
     const int32 mover = place( "gm", sw::kPlayerTeam, sw::int2{ 0, 0 } ).value();
     const int32 foe   = place( "dummy", sw::kEnemyTeam, sw::int2{ 7, 7 } ).value();
 
@@ -1006,7 +1020,7 @@ SW_TEST_CASE_F( SRPGRulesTest, Development )
 SW_TEST_CASE_F( SRPGRulesTest, StateRoundTrip )
 {
     open();
-    SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::setTerrain( *_field, sw::int2{ 5, 5 }, "forest" ) );
+    SW_REQUIRE_TRUE( SRPGBattlefieldTestAccess::setTerrain( *_field, sw::int2{ 5, 5 }, "forest" ) );
     const int32 attacker = place( "gm", sw::kPlayerTeam, sw::int2{ 0, 0 } ).value();
     const int32 target   = place( "heavy", sw::kEnemyTeam, sw::int2{ 1, 0 } ).value();
     _field->startBattle();
@@ -1020,7 +1034,7 @@ SW_TEST_CASE_F( SRPGRulesTest, StateRoundTrip )
     SW_REQUIRE_TRUE( restored.readState( reading ) );
 
     SW_EXPECT_EQUAL( 1, restored.getTurn() );
-    SW_EXPECT_EQUAL( sw::hashed_string( "forest" ), sw::SRPGBattlefieldTestAccess::findTerrainAt( restored, sw::int2{ 5, 5 } )->_id );
+    SW_EXPECT_EQUAL( sw::hashed_string( "forest" ), SRPGBattlefieldTestAccess::findTerrainAt( restored, sw::int2{ 5, 5 } )->_id );
     SW_REQUIRE_EQUAL( size_t( 2 ), restored.getUnits().size() );
     SW_EXPECT_EQUAL( unit( attacker )._en, restored.findUnit( attacker )->_en );
     SW_EXPECT_EQUAL( unit( attacker )._listAmmo[0], restored.findUnit( attacker )->_listAmmo[0] );
@@ -1596,23 +1610,23 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderPlansTargets )
     sw::SRPGCommanderAI ai;
     ai.setSettings( SRPGCommanderTestUtil::makeSettings() );
     sw::SRPGCommanderAIPlan plan;
-    SW_EXPECT_FALSE( sw::SRPGCommanderAITestAccess::tryMakePlan( ai, *_field, plainFoe, plan ) ); // 적 차례가 아니다
-    SW_EXPECT_FALSE( sw::SRPGCommanderAITestAccess::tryMakePlan( ai, *_field, 99, plan ) );
+    SW_EXPECT_FALSE( SRPGCommanderAITestAccess::tryMakePlan( ai, *_field, plainFoe, plan ) ); // 적 차례가 아니다
+    SW_EXPECT_FALSE( SRPGCommanderAITestAccess::tryMakePlan( ai, *_field, 99, plan ) );
 
-    SW_REQUIRE_TRUE( sw::SRPGCommanderAITestAccess::tryMakePlan( ai, *_field, unitIndex, plan ) );
+    SW_REQUIRE_TRUE( SRPGCommanderAITestAccess::tryMakePlan( ai, *_field, unitIndex, plan ) );
     SW_REQUIRE_TRUE( plan._attack.has_value() );
     SW_EXPECT_TRUE( plan._moveCell == ( sw::int2{ 3, 3 } ) );
     SW_EXPECT_EQUAL( plainFoe, plan._attack.value()._target ); // 점수가 같으면 앞 번호
     SW_EXPECT_EQUAL( 1500, plan._score );
 
     unit( killable )._hp = 1400; // 1400 + 격파 1000 > 1500
-    SW_REQUIRE_TRUE( sw::SRPGCommanderAITestAccess::tryMakePlan( ai, *_field, unitIndex, plan ) );
+    SW_REQUIRE_TRUE( SRPGCommanderAITestAccess::tryMakePlan( ai, *_field, unitIndex, plan ) );
     SW_EXPECT_EQUAL( killable, plan._attack.value()._target );
     SW_EXPECT_EQUAL( 2400, plan._score );
 
     unit( killable )._hp = 3000;
     _field->setCommander( killable, true ); // 1500 + 500
-    SW_REQUIRE_TRUE( sw::SRPGCommanderAITestAccess::tryMakePlan( ai, *_field, unitIndex, plan ) );
+    SW_REQUIRE_TRUE( SRPGCommanderAITestAccess::tryMakePlan( ai, *_field, unitIndex, plan ) );
     SW_EXPECT_EQUAL( killable, plan._attack.value()._target );
     SW_EXPECT_EQUAL( 2000, plan._score );
     _field->setCommander( killable, false );
@@ -1622,7 +1636,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderPlansTargets )
     (void)risky.addUnit( "weak", "rookie", sw::kEnemyTeam, sw::int2{ 4, 3 } ); // 반격한다
     const int32 harmless = risky.addUnit( "dummy", "rookie", sw::kEnemyTeam, sw::int2{ 2, 3 } ).value();
     risky.startBattle();
-    SW_REQUIRE_TRUE( sw::SRPGCommanderAITestAccess::tryMakePlan( ai, risky, hunter, plan ) );
+    SW_REQUIRE_TRUE( SRPGCommanderAITestAccess::tryMakePlan( ai, risky, hunter, plan ) );
     SW_EXPECT_EQUAL( harmless, plan._attack.value()._target );
 }
 
@@ -1638,12 +1652,12 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderMovesTowardEnemy )
     sw::SRPGCommanderAI ai;
     ai.setSettings( SRPGCommanderTestUtil::makeSettings() );
     sw::SRPGCommanderAIPlan plan;
-    SW_REQUIRE_TRUE( sw::SRPGCommanderAITestAccess::tryMakePlan( ai, *_field, unitIndex, plan ) );
+    SW_REQUIRE_TRUE( SRPGCommanderAITestAccess::tryMakePlan( ai, *_field, unitIndex, plan ) );
     SW_REQUIRE_TRUE( plan._attack.has_value() );
     SW_EXPECT_TRUE( plan._moveCell == ( sw::int2{ 2, 0 } ) ); // 사거리 3 까지만 걷는다
 
     sw::SRPGCombatResult result;
-    SW_REQUIRE_TRUE( sw::SRPGCommanderAITestAccess::runUnit( ai, *_field, unitIndex, &result ) );
+    SW_REQUIRE_TRUE( SRPGCommanderAITestAccess::runUnit( ai, *_field, unitIndex, &result ) );
     SW_EXPECT_EQUAL( size_t( 1 ), result._listStrike.size() );
     SW_EXPECT_TRUE( unit( unitIndex )._cell == ( sw::int2{ 2, 0 } ) );
     SW_EXPECT_EQUAL( 1500, unit( foe )._hp );
@@ -1653,19 +1667,19 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderMovesTowardEnemy )
     const int32 walker = distant.addUnit( "runner", "rookie", sw::kPlayerTeam, sw::int2{ 0, 0 } ).value();
     (void)distant.addUnit( "dummy", "rookie", sw::kEnemyTeam, sw::int2{ 7, 0 } );
     distant.startBattle();
-    SW_REQUIRE_TRUE( sw::SRPGCommanderAITestAccess::tryMakePlan( ai, distant, walker, plan ) );
+    SW_REQUIRE_TRUE( SRPGCommanderAITestAccess::tryMakePlan( ai, distant, walker, plan ) );
     SW_EXPECT_FALSE( plan._attack.has_value() );
     SW_EXPECT_TRUE( plan._moveCell == ( sw::int2{ 3, 0 } ) );
 
     distant.getMutableUnit( walker )->_bAttacked = SW_TRUE;
-    SW_REQUIRE_TRUE( sw::SRPGCommanderAITestAccess::tryMakePlan( ai, distant, walker, plan ) );
+    SW_REQUIRE_TRUE( SRPGCommanderAITestAccess::tryMakePlan( ai, distant, walker, plan ) );
     SW_EXPECT_FALSE( plan._attack.has_value() );
     SW_EXPECT_TRUE( plan._moveCell == ( sw::int2{ 0, 0 } ) );
 
     sw::SRPGBattlefield alone = makeField( 8, 8, "plain", _settings, 7 );
     const int32 lonely = alone.addUnit( "runner", "rookie", sw::kPlayerTeam, sw::int2{ 4, 4 } ).value();
     alone.startBattle();
-    SW_REQUIRE_TRUE( sw::SRPGCommanderAITestAccess::tryMakePlan( ai, alone, lonely, plan ) );
+    SW_REQUIRE_TRUE( SRPGCommanderAITestAccess::tryMakePlan( ai, alone, lonely, plan ) );
     SW_EXPECT_TRUE( plan._moveCell == ( sw::int2{ 4, 4 } ) );
     SW_EXPECT_FALSE( plan._attack.has_value() );
 }
@@ -1684,7 +1698,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderAttacksAfterAlreadyMoving )
     sw::SRPGCommanderAI ai;
     ai.setSettings( SRPGCommanderTestUtil::makeSettings() );
     sw::SRPGCombatResult result;
-    SW_REQUIRE_TRUE( sw::SRPGCommanderAITestAccess::runUnit( ai, *_field, unitIndex, &result ) );
+    SW_REQUIRE_TRUE( SRPGCommanderAITestAccess::runUnit( ai, *_field, unitIndex, &result ) );
     SW_EXPECT_EQUAL( size_t( 1 ), result._listStrike.size() );
     SW_EXPECT_EQUAL( 1500, unit( foe )._hp );
     SW_EXPECT_TRUE( unit( unitIndex )._cell == ( sw::int2{ 2, 0 } ) );
@@ -2120,8 +2134,8 @@ SW_TEST_CASE( SRPGSurfaceTest, ShoveFallAndBurning )
     sw::SRPGCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( xml.c_str(), "SRPGSurface" ) );
     sw::SRPGBattlefield field{ catalog, 4, 1, "plain", 7 };
-    SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::setTerrain( field, sw::int2{ 1, 0 }, "ledge" ) );
-    SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::setTerrain( field, sw::int2{ 2, 0 }, "grass" ) );
+    SW_REQUIRE_TRUE( SRPGBattlefieldTestAccess::setTerrain( field, sw::int2{ 1, 0 }, "ledge" ) );
+    SW_REQUIRE_TRUE( SRPGBattlefieldTestAccess::setTerrain( field, sw::int2{ 2, 0 }, "grass" ) );
     const sw::expected<int32> hero = field.addUnit( "man", "rookie", sw::kPlayerTeam, sw::int2{ 0, 0 } );
     const sw::expected<int32> foe  = field.addUnit( "man", "rookie", sw::kEnemyTeam, sw::int2{ 1, 0 } );
     SW_REQUIRE_TRUE( hero.has_value() && foe.has_value() );
@@ -2153,7 +2167,7 @@ SW_TEST_CASE( SRPGSurfaceTest, ShoveFallAndBurning )
 
     // 막힌 곳(격자 끝 · 더 높은 칸)으로는 밀리지 않고 보조 행동도 남는다
     sw::SRPGBattlefield wall{ catalog, 3, 1, "plain", 7 };
-    SW_REQUIRE_TRUE( sw::SRPGBattlefieldTestAccess::setTerrain( wall, sw::int2{ 2, 0 }, "tower" ) );
+    SW_REQUIRE_TRUE( SRPGBattlefieldTestAccess::setTerrain( wall, sw::int2{ 2, 0 }, "tower" ) );
     const sw::expected<int32> pusher = wall.addUnit( "man", "rookie", sw::kPlayerTeam, sw::int2{ 0, 0 } );
     const sw::expected<int32> target = wall.addUnit( "man", "rookie", sw::kEnemyTeam, sw::int2{ 1, 0 } );
     SW_REQUIRE_TRUE( pusher.has_value() && target.has_value() );

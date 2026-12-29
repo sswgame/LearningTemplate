@@ -6,17 +6,21 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestLaneBattleNetSession )
+using namespace sw;
+
+namespace
 {
     /** @struct LaneBattleNetTraitsTestAccess @brief `LaneBattleNetTraits` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct LaneBattleNetTraitsTestAccess
     {
-        static int32 findSeatChampion( int32 order, int32 teamSize ) { return LaneBattleNetTraits::findSeatChampion( order, teamSize ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kFindSeatChampion = "findSeatChampion";
 
-SW_TEST_FILE_BEGIN( TestLaneBattleNetSession )
+        static int32 findSeatChampion( int32 order, int32 teamSize ) { return test::ReflectedMethod<int32( int32, int32 )>::callStatic<LaneBattleNetTraits>( kFindSeatChampion, order, teamSize ); }
+    };
+} // namespace
 
 /** @brief 챔피언 둘 · 아이템 하나의 카탈로그를 읽습니다(코덱은 id 를 목록 번호로 싣는다). */
 bool loadNetCatalog( sw::LaneBattleCatalog& outCatalog )
@@ -80,12 +84,12 @@ SW_TEST_CASE( LaneBattleNetTest, CommandBodyRoundTripAndRejects )
 /** @brief [LaneBattleNetTest] 원격 자리는 호스트(0)를 뺀 모두이고, 온 차례대로 두 팀을 번갈아 채운다 */
 SW_TEST_CASE( LaneBattleNetTest, SeatsAlternateTeams )
 {
-    SW_EXPECT_EQUAL( 2, sw::LaneBattleNetTraitsTestAccess::findSeatChampion( 0, 2 ) );
-    SW_EXPECT_EQUAL( 1, sw::LaneBattleNetTraitsTestAccess::findSeatChampion( 1, 2 ) );
-    SW_EXPECT_EQUAL( 3, sw::LaneBattleNetTraitsTestAccess::findSeatChampion( 2, 2 ) );
-    SW_EXPECT_EQUAL( sw::kNoLaneIndex, sw::LaneBattleNetTraitsTestAccess::findSeatChampion( 3, 2 ) );
-    SW_EXPECT_EQUAL( 1, sw::LaneBattleNetTraitsTestAccess::findSeatChampion( 0, 1 ) );
-    SW_EXPECT_EQUAL( sw::kNoLaneIndex, sw::LaneBattleNetTraitsTestAccess::findSeatChampion( -1, 2 ) );
+    SW_EXPECT_EQUAL( 2, LaneBattleNetTraitsTestAccess::findSeatChampion( 0, 2 ) );
+    SW_EXPECT_EQUAL( 1, LaneBattleNetTraitsTestAccess::findSeatChampion( 1, 2 ) );
+    SW_EXPECT_EQUAL( 3, LaneBattleNetTraitsTestAccess::findSeatChampion( 2, 2 ) );
+    SW_EXPECT_EQUAL( sw::kNoLaneIndex, LaneBattleNetTraitsTestAccess::findSeatChampion( 3, 2 ) );
+    SW_EXPECT_EQUAL( 1, LaneBattleNetTraitsTestAccess::findSeatChampion( 0, 1 ) );
+    SW_EXPECT_EQUAL( sw::kNoLaneIndex, LaneBattleNetTraitsTestAccess::findSeatChampion( -1, 2 ) );
 }
 
 SW_TEST_FILE_END()

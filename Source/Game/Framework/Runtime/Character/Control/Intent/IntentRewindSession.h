@@ -18,6 +18,8 @@
 
 #include "Game/Framework/Runtime/Character/Control/Intent/IntentRewindBuffer.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class ReplayFile;
@@ -64,9 +66,11 @@ namespace sw
      * @class IntentRewindSession
      * @brief 키 상태 버퍼와 되감기 진행 상태를 가진 세션입니다. 게임 스레드에서만 씁니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API IntentRewindSession
     {
     public:
+        REFLECT_BODY( DevReflect );
         IntentRewindSession();
 
         /** @brief 설정과 세계를 받아 비운 채 시작합니다. 설정이 범위 밖이면 오류를 남기고 false 이며 이전 상태 그대로입니다. 세계는 세션보다 오래 살아야 합니다. */
@@ -91,12 +95,13 @@ namespace sw
         [[nodiscard]] bool tryGetEarliestSeekableTick( uint32& outTick ) const;
 
     private:
-        friend struct IntentRewindSessionTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 지금 틱이 키를 찍을 차례이고 그 틱의 키가 아직 없으면 찍습니다. 틱 하나를 돌리기 전에 부릅니다. 찍지 못하면 false(오류는 남긴다)입니다. */
-        [[nodiscard]] bool captureIfDue();
-        bool               isSeeking() const { return _bSeeking != SW_FALSE; }
-        uint32             getRemainingTickCount() const;
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool captureIfDue();
+        FUNCTION( TestCallable )
+        bool isSeeking() const { return _bSeeking != SW_FALSE; }
+        FUNCTION( TestCallable )
+        uint32 getRemainingTickCount() const;
 
     private:
         IntentRewindBuffer   _buffer;

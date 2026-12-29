@@ -7,6 +7,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -21,8 +23,10 @@ namespace sw
      *     _alpha = LifeSpanUtil::computeFade( _currentLife, _lifeTime );
      * @endcode
      */
+    REFLECT( DevReflect )
     struct LifeSpanUtil
     {
+        REFLECT_BODY( DevReflect );
         /** @brief @p inoutElapsed 에 @p deltaTime 을 더하고, 수명이 있고 다했으면 true 입니다(다한 뒤로도 계속 true). */
         static constexpr bool advance( float32& inoutElapsed, Duration lifeTime, float32 deltaTime )
         {
@@ -40,9 +44,8 @@ namespace sw
         }
 
     private:
-        friend struct LifeSpanUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 수명이 있고 흐른 시간이 수명 이상인가입니다. */
+        FUNCTION( TestCallable )
         static constexpr bool hasExpired( float32 elapsed, Duration lifeTime )
         {
             const float32 lifeSeconds = lifeTime.toSecondsFloat32();

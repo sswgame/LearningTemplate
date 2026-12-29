@@ -14,15 +14,7 @@
 #include "Engine/World/Physics/PhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct FractureLeafShapeCacheSubsystemTestAccess @brief `FractureLeafShapeCacheSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FractureLeafShapeCacheSubsystemTestAccess
-    {
-        static size_t countLive( const FractureLeafShapeCacheSubsystem& self ) { return self._table.countLive(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestFractureLeafShapeCacheSubsystem )
 
@@ -30,6 +22,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct FractureLeafShapeCacheSubsystemTestAccess @brief `FractureLeafShapeCacheSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FractureLeafShapeCacheSubsystemTestAccess
+    {
+        static constexpr const utf8* kTableField = "_table";
+
+        static size_t countLive( const FractureLeafShapeCacheSubsystem& self ) { return test::ReflectedFieldRead::readReference<WeakInternTable<FractureLeafShapeCacheSubsystem::Key, FractureLeafShapeManager>>( self, kTableField ).countLive(); }
+    };
+
     struct FractureLeafShapeCacheSubsystemTestInternal
     {
         /** @brief 네모 하나를 여섯 조각으로 쪼갠 에셋입니다. 쪼개지 못하면 nullptr 입니다. */

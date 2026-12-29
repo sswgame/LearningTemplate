@@ -10,21 +10,21 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/ServiceRecordTestRecord.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestServiceRecordUtil )
+using namespace sw;
+
+namespace
 {
     /** @struct ServiceRecordUtilTestAccess @brief `ServiceRecordUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ServiceRecordUtilTestAccess
     {
-        template <typename T, typename... Args>
-        static decltype( auto ) getVersion( Args&&... args )
+        template <typename T>
+        static uint32 getVersion()
         {
-            return ServiceRecordUtil::getVersion<T>( std::forward<Args>( args )... );
+            return T::StaticType()->_metadata->getVersion();
         }
     };
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestServiceRecordUtil )
-using namespace sw;
+} // namespace
 
 // ServiceRecordUtilTest: 레코드 판은 타입(`REFLECT( Version )`)에 있고, 옛 판 영속 레코드는 그 타입의 패치 사슬로 올라 읽힌다(감사 11 — 이관 계층이 없어
 // 판을 올리면 옛 레코드 전부가 읽기 실패였다). 새 판 · 단계가 빠진 판은 손상이다.

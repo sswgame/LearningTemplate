@@ -78,8 +78,6 @@ namespace sw
         void destroyViews( GameObjectManager& manager ) override;
 
     private:
-        friend struct RTSBattlefieldViewComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
         void despawnViews( GameObjectManager& manager );
         /** @brief 틱 뒤 게임 스레드: 보일 유닛과 세운 모습을 비교해 바뀐 슬롯만 다시 세웁니다. 처음이면 절벽도 놓습니다. */
@@ -98,7 +96,8 @@ namespace sw
         /** @brief 모습 종류(플레이어 · 중립 · 광물 · 가스)의 색입니다. 선택하면 흰색 쪽으로 절반 섞습니다. */
         SRGBColor computeCategoryTint( int32 category, bool bSelected ) const;
         /** @brief 플레이어 @p playerCount 명마다 색이 있는지입니다. 모자라면 오류를 남기고 false 이고 뷰는 아무것도 그리지 않습니다(색 없는 플레이어를 중립 색으로 그리지 않는다). */
-        [[nodiscard]] bool hasColorForEveryPlayer( int32 playerCount ) const;
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool hasColorForEveryPlayer( int32 playerCount ) const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Unit Models", Tooltip = "Unit model table XML (unit id -> kit model and width); every unit of the unit catalog needs a row" )

@@ -14,6 +14,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShopCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShoppingBasket.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class Inventory;
@@ -25,9 +27,11 @@ namespace sw
      * @class WesternStore
      * @brief 가게 하나와 플레이어 한 명의 장바구니 · 짐입니다. 지갑 · 가방은 빌려 씁니다.
      */
+    REFLECT( DevReflect )
     class SW_KIT_API WesternStore
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr int32 kMaxLoadedCount = 6; ///< 말 한 마리에 싣는 짐 수
 
         /** @brief @p rules(`WesternCatalog::findStore`)와 카탈로그 · 지갑 · 가방은 가게보다 오래 살아야 합니다. */
@@ -64,8 +68,6 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        friend struct WesternStoreTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         bool pick( const hashed_string& itemID );
         bool returnAll();
         bool checkout();
@@ -74,6 +76,7 @@ namespace sw
         /** @brief @p inoutItems 에서 @p itemID 와 같은 시술 분류를 뺍니다. 시술이 아니면 그대로 둡니다. */
         void dropSameStyle( const hashed_string& itemID, ItemStackList& inoutItems ) const;
         /** @brief 진열대에 보이는 수입니다(`ShoppingBasket::getDisplayedCount` — 무한 재고는 -1). */
+        FUNCTION( TestCallable )
         int32 getShelfCount( const hashed_string& itemID ) const { return _basket.getDisplayedCount( _shop, itemID ); }
 
     private:

@@ -19,34 +19,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Material/MaterialTestAccess.h"
-
-namespace sw
-{
-    /** @struct MaterialInstanceTestAccess @brief `MaterialInstance` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MaterialInstanceTestAccess
-    {
-        static void clearOverrides( MaterialInstance& self )
-        {
-            // 지운 값은 하나씩 적지 않고 덮어쓰기 수로 적는다.
-            const ScopedMaterialChange change( MaterialChangeType::Parameter, &self, self.getParentName(), hashed_string( "(all overrides)" ), [&self]
-            {
-                StringBuilder<constant::buffer::kMax32> text;
-                text.appendFormat( "%# overrides", static_cast<uint32>( self._listValueOverride.size() + self._listKeywordOverride.size() ) );
-                return text.toString();
-            } );
-            self._listValueOverride.clear();
-            // 텍스처는 돌려준 뒤 뺀다(syncTextureOverrides) — 여기서 지우면 빌린 참조를 잃는다.
-            for ( MaterialInstance::TextureOverride& texture : self._listTextureOverride )
-            {
-                texture._assetPath.clear();
-            }
-            self._listKeywordOverride.clear();
-            self._bRebuildAll = SW_TRUE;
-            self._defineCache.markChanged( &self );
-            self.markRenderDirty();
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialInstance )
 
@@ -56,6 +30,39 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MaterialInstanceTestAccess @brief `MaterialInstance` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaterialInstanceTestAccess
+    {
+        static constexpr const utf8* kGetParentName = "getParentName";
+        static constexpr const utf8* kListValueOverrideField = "_listValueOverride";
+        static constexpr const utf8* kListKeywordOverrideField = "_listKeywordOverride";
+        static constexpr const utf8* kListTextureOverrideField = "_listTextureOverride";
+        static constexpr const utf8* kRebuildAllField = "_bRebuildAll";
+        static constexpr const utf8* kDefineCacheField = "_defineCache";
+        static constexpr const utf8* kMarkRenderDirty = "markRenderDirty";
+
+        static void clearOverrides( MaterialInstance& self )
+        {
+            // 지운 값은 하나씩 적지 않고 덮어쓰기 수로 적는다.
+            const ScopedMaterialChange change( MaterialChangeType::Parameter, &self, test::ReflectedMethod<string_view()>::call( self, kGetParentName ), hashed_string( "(all overrides)" ), [&self]
+            {
+                StringBuilder<constant::buffer::kMax32> text;
+                text.appendFormat( "%# overrides", static_cast<uint32>( test::ReflectedFieldRead::edit<vector<MaterialInstance::ValueOverride>>( self, kListValueOverrideField ).size() + test::ReflectedFieldRead::edit<vector<pair<hashed_string, bool>>>( self, kListKeywordOverrideField ).size() ) );
+                return text.toString();
+            } );
+            test::ReflectedFieldRead::edit<vector<MaterialInstance::ValueOverride>>( self, kListValueOverrideField ).clear();
+            // 텍스처는 돌려준 뒤 뺀다(syncTextureOverrides) — 여기서 지우면 빌린 참조를 잃는다.
+            for ( MaterialInstance::TextureOverride& texture : test::ReflectedFieldRead::edit<vector<MaterialInstance::TextureOverride>>( self, kListTextureOverrideField ) )
+            {
+                texture._assetPath.clear();
+            }
+            test::ReflectedFieldRead::edit<vector<pair<hashed_string, bool>>>( self, kListKeywordOverrideField ).clear();
+            test::ReflectedFieldRead::write<bool>( self, kRebuildAllField, true );
+            test::ReflectedFieldRead::edit<MaterialDefineCache>( self, kDefineCacheField ).markChanged( &self );
+            test::ReflectedMethod<void()>::call( self, kMarkRenderDirty );
+        }
+    };
+
     struct MaterialInstanceTestUtil
     {
         /** @brief define 목록 @p listDefine 에 @p text 가 있는지 봅니다(글 형식이 달라도 내용으로 견준다 — `sw::string` 과 표준 글의 `==` 는 모호하다). */

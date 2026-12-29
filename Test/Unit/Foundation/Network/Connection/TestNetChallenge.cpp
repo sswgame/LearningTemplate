@@ -5,15 +5,7 @@
 #include "Foundation/Network/Connection/NetChallenge.h"
 #include "Foundation/Network/NetAddress.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct NetChallengeTestAccess @brief `NetChallenge` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct NetChallengeTestAccess
-    {
-        static int64 computeTimeStep( MonotonicNanoseconds now ) { return NetChallenge::computeTimeStep( now ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestNetChallenge )
 
@@ -24,6 +16,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct NetChallengeTestAccess @brief `NetChallenge` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetChallengeTestAccess
+    {
+        static constexpr const utf8* kComputeTimeStep = "computeTimeStep";
+
+        static int64 computeTimeStep( MonotonicNanoseconds now ) { return test::ReflectedMethod<int64( MonotonicNanoseconds )>::callStatic<NetChallenge>( kComputeTimeStep, now ); }
+    };
+
     constexpr MonotonicNanoseconds kStart{}; ///< 테스트 시계의 기준점
 } // namespace
 

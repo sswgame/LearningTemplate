@@ -49,8 +49,6 @@ namespace sw
         void setScrollFactor( const float2& scroll ) { _scrollFactor = scroll; }
 
     private:
-        friend struct ParallaxLayerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 저작한 자리를 아직 안 잡았으면 지금 자리로 잡고, 자리를 옮길 장면 컴포넌트를 돌려줍니다. 지금 없으면 nullptr 입니다.
          * @details 원점을 잡았다는 깃발로 장면 컴포넌트가 있다고 보지 않는다. 잡은 뒤에 장면 컴포넌트가 지워질 수 있어 `_transform` 의 칸이 죽으면 다시 부른다.
@@ -64,8 +62,10 @@ namespace sw
          * @param scroll      배율(축마다). 1 = 월드와 같이, 0 = 카메라에 붙음
          * @param repeatSize  되풀이 길이(축마다). 0 이하인 축은 감지 않습니다
          */
+        FUNCTION( TestCallable )
         static float2 computeLayerPosition( const float2& origin, const float2& camera, const float2& reference, const float2& scroll, const float2& repeatSize );
         /** @brief 카메라 X · Y(월드 원점 0 기준)를 주고 자리를 맞춥니다(틱이 게임 카메라로 부릅니다. 테스트는 직접 부릅니다). 시작 전이면 지금 자리를 저작한 자리로 잡습니다. */
+        FUNCTION( TestCallable )
         void applyCamera( const float2& camera );
 
     private:

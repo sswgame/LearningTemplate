@@ -78,11 +78,11 @@ namespace sw
      * @class AdventureElementGrid
      * @brief 가로 × 세로 셀로 이루어진 격자입니다. 칸 좌표는 (x, y) 이고, 바람도 같은 축의 (−1..1, −1..1) 값입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API AdventureElementGrid
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /**
          * @brief 격자 크기와 규칙 테이블로 처음 상태를 만듭니다. 격자(복사본 포함)는 표를 함께 쥡니다.

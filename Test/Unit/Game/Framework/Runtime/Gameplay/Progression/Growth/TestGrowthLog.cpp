@@ -4,19 +4,22 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/GrowthLog.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct GrowthLogTestAccess @brief `GrowthLog` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GrowthLogTestAccess
-    {
-        static uint32 getRecordedCount( const GrowthLog& self ) { return self._recordedCount; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestGrowthLog )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct GrowthLogTestAccess @brief `GrowthLog` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GrowthLogTestAccess
+    {
+        static constexpr const utf8* kRecordedCountField = "_recordedCount";
+
+        static uint32 getRecordedCount( const GrowthLog& self ) { return test::ReflectedFieldRead::read<uint32>( self, kRecordedCountField ); }
+    };
+} // namespace
 
 /** @brief [GrowthLogTest] 기록한 수와 종류별 수를 센다 */
 SW_TEST_CASE( GrowthLogTest, CountsRecordsByType )

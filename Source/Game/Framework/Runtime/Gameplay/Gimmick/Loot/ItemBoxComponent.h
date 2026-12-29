@@ -79,18 +79,19 @@ namespace sw
         [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;
 
     private:
-        friend struct ItemBoxComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 같은 오브젝트의 상호작용을 끝낸 쪽(활성자 태그로 거름)에게 엽니다. */
         void handleUsed( const GameObject& user );
         /** @brief 다 쓴 몸을 숨깁니다. `_fallDuration` 이 있으면 @p opener 의 반대쪽으로 쓰러지기를 시작하고, 다 쓰러지면 `stepOnce` 가 숨깁니다. */
         void hideBody( GameObject& owner, const GameObject& opener );
         /** @brief 쓰러진 정도(0 = 서 있음, 1 = 누움)를 트랜스폼에 씁니다. */
         void applyFall( float32 amount );
+        FUNCTION( TestCallable )
         void stepOnce();
         /** @brief @p velocity 로 움직이는 몸이 아래에서 두들긴 것인지입니다(올라가는 중). 속도를 모르는 것은 아니다. */
-        [[nodiscard]] static bool isBumpFromBelow( const optional<float3>& velocity ) { return velocity.has_value() && velocity->_y > 0.0f; }
-        bool                      isAvailable() const { return _respawnStepsLeft <= 0 && ( _maxOpenCount <= 0 || _openCount < _maxOpenCount ); }
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool isBumpFromBelow( const optional<float3>& velocity ) { return velocity.has_value() && velocity->_y > 0.0f; }
+        FUNCTION( TestCallable )
+        bool isAvailable() const { return _respawnStepsLeft <= 0 && ( _maxOpenCount <= 0 || _openCount < _maxOpenCount ); }
 
     private:
         Subscription _usedSubscription; ///< 상호작용 완료 구독(`handleUsed`)

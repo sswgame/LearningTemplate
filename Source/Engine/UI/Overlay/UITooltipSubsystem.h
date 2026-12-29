@@ -15,6 +15,8 @@
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct UIWidgetPath;
@@ -32,9 +34,11 @@ namespace sw
      *          - 커서: 호버 경로의 잎에서 올라가 처음 만난 정한 모양이다. 루트까지 모두 비어 있거나 호버가 없으면 화살표다.
      *          문서의 위젯 이름: `Body`(옮기는 바탕), `Text`(글). 게임 스레드에서만 쓴다.
      */
+    REFLECT( DevReflect )
     class SW_API UITooltipSubsystem final : public Subsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 화면
         /** @brief 툴팁을 포인터에서 이만큼(UI 단위) 오른쪽 아래에 둡니다. */
         static constexpr float32 kPointerOffsetX = 16.0f;
@@ -54,8 +58,6 @@ namespace sw
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
     private:
-        friend struct UITooltipSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 툴팁 화면을 열고 글을 넣고 포인터 옆으로 옮깁니다. 문서를 열지 못하면 오류를 한 번 남기고 다시 시도하지 않습니다. */
         void show( const Widget& owner );
         /** @brief 툴팁 화면을 닫습니다. */
@@ -70,10 +72,13 @@ namespace sw
          * @param tooltipSize 툴팁 크기(UI 단위, 아직 배치 전이면 0)
          * @param screenSize  UI 뷰포트 크기(UI 단위)
          */
+        FUNCTION( TestCallable )
         static float2 computePlacement( const float2& pointer, const float2& tooltipSize, const float2& screenSize );
         /** @brief 호버 경로 @p path(@p tree 안)의 커서 모양입니다. 잎에서 올라가 처음 만난 정한 값, 없으면 `Arrow` 입니다. */
+        FUNCTION( TestCallable )
         static CursorShape resolveCursorShape( const WidgetTree& tree, const UIWidgetPath& path );
         /** @brief 호버 경로 @p path 에서 설명 글을 가진 가장 가까운 위젯입니다(잎부터). 없으면 nullptr 입니다. */
+        FUNCTION( TestCallable )
         static const Widget* findTooltipOwner( const WidgetTree& tree, const UIWidgetPath& path );
 
     private:

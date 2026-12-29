@@ -112,11 +112,13 @@ namespace sw
      *          `places` 를 적으면 테이블은 그 인원 기준이다. 실제 인원이 다르면 순위를 그 인원에 맞춰 늘려서 고른다(4명 경기의 4등은 8명 테이블의 8등).
      *          어느 구간에도 들지 않는 순위는 가장 가까운 구간의 테이블을 쓴다.
      */
+    REFLECT( DevReflect )
     class SW_KIT_API KartItemCatalog : public XMLCatalog<KartItemCatalog>
     {
         friend class XMLCatalog<KartItemCatalog>;
 
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<KartItemCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".kartitems.xml", AssetSuffixRole::Plain },
@@ -139,11 +141,11 @@ namespace sw
         const vector<hashed_string>& getItemIDs() const { return _listItemID; }
 
     private:
-        friend struct KartItemCatalogTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 순위 구간의 테이블을 더하고 전리품 표 인덱스를 돌려줍니다. @p listEntry 는 기반 전리품 항목(아이템과 가중치)입니다. 같은 구간을 다시 적으면 오류입니다(`AlreadyExists`). */
-        [[nodiscard]] expected<int32> addRankTable( int32 fromPlace, int32 toPlace, const vector<LootEntry>& listEntry );
+        [[nodiscard]] FUNCTION( TestCallable )
+        expected<int32> addRankTable( int32 fromPlace, int32 toPlace, const vector<LootEntry>& listEntry );
         /** @brief 그 순위가 쓰는 테이블을 반환합니다. 없으면 nullptr 입니다. */
+        FUNCTION( TestCallable )
         const KartRankTable* findRankTable( int32 place, int32 racerCount ) const;
 
     private:

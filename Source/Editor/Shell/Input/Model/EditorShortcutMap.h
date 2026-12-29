@@ -23,6 +23,8 @@
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class InputSubsystem;
@@ -68,9 +70,11 @@ namespace sw::editor
      * @details 레이어 규칙: `Editor.Global` 은 늘 켜져 있고, `Editor.Panel.<패널 id>` 는 그 패널 창이 포커스일 때만 켜진다(`setFocusedPanel`).
      *          같은 누름으로 포커스 패널 레이어의 액션과 전역 액션이 함께 발화하면 패널 쪽만 실행한다(`collectTriggeredCommands`).
      */
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorShortcutMap
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 늘 켜진 전역 레이어 이름입니다. */
         static constexpr const utf8* kGlobalLayer = "Editor.Global";
         /** @brief 패널 레이어 이름의 앞부분입니다. 레이어 이름은 이 뒤에 패널 id(`EditorPanelEntry::_id`)를 붙인 것입니다. */
@@ -148,8 +152,6 @@ namespace sw::editor
         }
 
     private:
-        friend struct EditorShortcutMapTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 기본 맵을 다시 읽고, 같은 레이어 겹침을 검사하고, 사용자 재배치를 입힙니다. 실패하면 false 입니다. */
         [[nodiscard]] bool rebuildMap();
         /** @brief 액션의 첫 키보드 바인딩 번호를 찾습니다. 없으면 false 입니다. */
@@ -158,7 +160,8 @@ namespace sw::editor
         void saveUserBindings() const;
 
     private:
-        InputMap      _map;
+        InputMap _map;
+        PROPERTY( NoSave )
         hashed_string _focusedPanelLayer;                        ///< 지금 켠 패널 레이어(없으면 빈 이름)
         string        _focusedPanelID;                           ///< `_focusedPanelLayer` 를 정할 때의 패널 id. 같은 id 가 다시 오면 레이어를 다시 찾지 않는다(레이어 표는 `rebuildMap` 만 바꾼다)
         hashed_string _arrActionName[editorinput::kActionCount]; ///< 코드 액션 이름(열거자 차례). 만들 때 한 번 intern 한다 — 이름 풀이 선 뒤라 정적 상수로 둘 수 없다
@@ -170,9 +173,11 @@ namespace sw::editor
      * @details 주 창(`EditorInputActionSubsystem`)과 떼어 낸 게임 뷰(`GameViewModel`)가 이 형식 하나를 쓴다. ImGui 와 `InputSubsystem` 를 모르는 순수 상태라
      *          실제 OS 창 없이 테스트한다(넣는 쪽은 @c post 콜백).
      */
+    REFLECT( DevReflect )
     class HeldKeyForwarder
     {
     public:
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 이번 프레임의 사건을 넣습니다. @p bForward 가 거짓(포커스를 잃었거나 패널을 주 창에 되돌림)이면 사건을 버리고 누른 채 남은 키를 모두 뗍니다.
          * @param post `bool( const RawInputEvent& )` — 큐가 차서 못 넣으면 false. 못 넣은 누름은 기억하지 않는다. 못 넣은 뗌은 기억해 다음 프레임 첫머리에 다시 넣는다
@@ -208,8 +213,6 @@ namespace sw::editor
         }
 
     private:
-        friend struct HeldKeyForwarderTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p listKey 의 키마다 뗌을 넣습니다. 넣은 키는 두 목록에서 뺀다(큐가 거절한 키는 남는다). */
         template <class Post>
         void releaseKeys( const vector<Key>& listKey, Post& post )
@@ -227,6 +230,7 @@ namespace sw::editor
         }
 
     private:
+        PROPERTY( NoSave )
         vector<Key> _listHeldKey{};
         vector<Key> _listRefusedUpKey{}; ///< 넘기는 중 큐가 뗌을 거절한 키(`_listHeldKey` 의 부분 집합)
     };

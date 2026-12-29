@@ -8,20 +8,23 @@
 #include "Engine/Text/Localization/TextFormatter.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct EditorSourceControlSubsystemTestAccess @brief `EditorSourceControlSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorSourceControlSubsystemTestAccess
-    {
-        static void setLocks( EditorSourceControlSubsystem& self, vector<SourceControlLock>&& listLock ) { self.assignLocks( std::move( listLock ) ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorSourceControlLocks )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct EditorSourceControlSubsystemTestAccess @brief `EditorSourceControlSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorSourceControlSubsystemTestAccess
+    {
+        static constexpr const utf8* kAssignLocks = "assignLocks";
+
+        static void setLocks( EditorSourceControlSubsystem& self, vector<SourceControlLock>&& listLock ) { test::ReflectedMethod<void( vector<SourceControlLock>&& )>::call( self, kAssignLocks, std::move( listLock ) ); }
+    };
+} // namespace
 
 /**
  * @brief [EditorSourceControlLocksTest] 저장소 안 절대 경로는 저장소 기준 경로로 잠금을 찾고 잠근 사람을 상태 문구에 보인다. 잠기지 않았거나 저장소 밖이면 없다

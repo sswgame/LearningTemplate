@@ -2,6 +2,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include "Core/Base/expected.h"
 
@@ -14,20 +15,21 @@
 #include "Game/Framework/Runtime/Base/Network/NetSelfPose.h"
 
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestSeaVoyageCatalog )
+using namespace sw;
+
+namespace
 {
     /** @struct SeaVoyageSimulationTestAccess @brief `SeaVoyageSimulation` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct SeaVoyageSimulationTestAccess
     {
-        static void         computeHelm( const SeaPose& self, const SeaPose& target, float32 range, float32& outRudder, float32& outThrottle ) { SeaVoyageSimulation::computeHelm( self, target, range, outRudder, outThrottle ); }
-        static SeaCrewTasks assignCrew( const SeaShip& ship, int32 crew, bool bBoarding ) { return SeaVoyageSimulation::assignCrew( ship, crew, bBoarding ); }
+        static constexpr const utf8* kComputeHelm = "computeHelm";
+        static constexpr const utf8* kAssignCrew = "assignCrew";
+
+        static void         computeHelm( const SeaPose& self, const SeaPose& target, float32 range, float32& outRudder, float32& outThrottle ) { test::ReflectedMethod<void( const SeaPose&, const SeaPose&, float32, float32&, float32& )>::callStatic<SeaVoyageSimulation>( kComputeHelm, self, target, range, outRudder, outThrottle ); }
+        static SeaCrewTasks assignCrew( const SeaShip& ship, int32 crew, bool bBoarding ) { return test::ReflectedMethod<SeaCrewTasks( const SeaShip&, int32, bool )>::callStatic<SeaVoyageSimulation>( kAssignCrew, ship, crew, bBoarding ); }
     };
-} // namespace sw
 
-SW_TEST_FILE_BEGIN( TestSeaVoyageCatalog )
-
-namespace
-{
     struct SeaVoyageCatalogTestInternal
     {
         static constexpr float32 kStep = 0.1f;
@@ -119,10 +121,10 @@ SW_TEST_CASE( SeaVoyageSimulationTest, BroadsideBreachesAndCrewRepairs )
     SW_EXPECT_TRUE( enemy.computeHull() < 1.0f );
     SW_EXPECT_TRUE( enemy.computeFlood() > 0.0f );
 
-    const sw::SeaCrewTasks tasks = sw::SeaVoyageSimulationTestAccess::assignCrew( enemy, 4, false );
+    const sw::SeaCrewTasks tasks = SeaVoyageSimulationTestAccess::assignCrew( enemy, 4, false );
     SW_EXPECT_TRUE( tasks._repair > 0 );
     SW_EXPECT_TRUE( tasks._repair + tasks._bail + tasks._gun == 4 );
-    SW_EXPECT_TRUE( sw::SeaVoyageSimulationTestAccess::assignCrew( enemy, 4, true )._fight == 4 );
+    SW_EXPECT_TRUE( SeaVoyageSimulationTestAccess::assignCrew( enemy, 4, true )._fight == 4 );
 }
 
 /**
@@ -329,16 +331,16 @@ SW_TEST_CASE( SeaVoyageSimulationTest, HelmApproachesThenTurnsBroadside )
     const sw::SeaPose self = SeaVoyageCatalogTestInternal::makePose( 0.0f, 0.0f );
     float32           rudder{};
     float32           throttle{};
-    sw::SeaVoyageSimulationTestAccess::computeHelm( self, SeaVoyageCatalogTestInternal::makePose( 30.0f, 30.0f ), 40.0f, rudder, throttle );
+    SeaVoyageSimulationTestAccess::computeHelm( self, SeaVoyageCatalogTestInternal::makePose( 30.0f, 30.0f ), 40.0f, rudder, throttle );
     SW_EXPECT_TRUE( rudder > 0.0f );
     SW_EXPECT_TRUE( throttle == 1.0f );
-    sw::SeaVoyageSimulationTestAccess::computeHelm( self, SeaVoyageCatalogTestInternal::makePose( 1.0f, 10.0f ), 40.0f, rudder, throttle );
+    SeaVoyageSimulationTestAccess::computeHelm( self, SeaVoyageCatalogTestInternal::makePose( 1.0f, 10.0f ), 40.0f, rudder, throttle );
     SW_EXPECT_TRUE( rudder < 0.0f );
     SW_EXPECT_TRUE( throttle < 1.0f );
     // 뒤에 있는 표적에는 가까운 쪽으로 돈다 — 왼쪽 뒤면 왼쪽, 오른쪽 뒤면 오른쪽이다.
-    sw::SeaVoyageSimulationTestAccess::computeHelm( self, SeaVoyageCatalogTestInternal::makePose( -24.0f, -8.0f ), 40.0f, rudder, throttle );
+    SeaVoyageSimulationTestAccess::computeHelm( self, SeaVoyageCatalogTestInternal::makePose( -24.0f, -8.0f ), 40.0f, rudder, throttle );
     SW_EXPECT_TRUE( rudder == -1.0f );
-    sw::SeaVoyageSimulationTestAccess::computeHelm( self, SeaVoyageCatalogTestInternal::makePose( 24.0f, -8.0f ), 40.0f, rudder, throttle );
+    SeaVoyageSimulationTestAccess::computeHelm( self, SeaVoyageCatalogTestInternal::makePose( 24.0f, -8.0f ), 40.0f, rudder, throttle );
     SW_EXPECT_TRUE( rudder == 1.0f );
 }
 

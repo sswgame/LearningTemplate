@@ -1296,8 +1296,8 @@ namespace sw::editor
             outListPath.push_back( importedPath );
     }
 
-    AssetImportSummary AssetImportPipeline::importAll( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager,
-                                                       const DerivedDataCache& derivedDataCache )
+    AssetImportSummary AssetImportPipeline::importAllWithCache( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, WriteMode mode, TaskSubsystem* pTaskManager,
+                                                                const DerivedDataCache& derivedDataCache )
     {
         return AssetImportPipelineInternal::importFolders( contentRoot, importer, mode, nullptr, pTaskManager, &derivedDataCache, nullptr );
     }
@@ -1311,7 +1311,7 @@ namespace sw::editor
             problemBuilder.appendFormat( "DDC config: %#", derivedDataCache.error() );
             return AssetImportSummary::makeFailed( problemBuilder.toString() );
         }
-        return importAll( contentRoot, importer, mode, pTaskManager, *derivedDataCache );
+        return importAllWithCache( contentRoot, importer, mode, pTaskManager, *derivedDataCache );
     }
 
     AssetImportSummary AssetImportPipeline::importSources( const AbsolutePath& contentRoot, const IAssetSourceImporter& importer, const vector<string>& listAssetPath,

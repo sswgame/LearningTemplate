@@ -13,7 +13,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Editor/Base/Workspace/View/GizmoOperation.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -26,6 +26,7 @@ namespace sw
 namespace sw::editor
 {
     struct EditorPropertyGridTarget;
+    struct GizmoToolState;
 
     class EditorTransaction;
 
@@ -49,8 +50,10 @@ namespace sw::editor
     };
 
     /** @brief 기본 컴포넌트 인스펙터 확장의 edit model 입니다. */
+    REFLECT( DevReflect )
     struct SW_EDITOR_API InspectorComponentEditModel
     {
+        REFLECT_BODY( DevReflect );
         /** @brief 등록용 형 정보입니다(`SW_EDITOR_INSPECTOR`). */
         static const TypeInfo* getCameraComponentType();
         static const TypeInfo* getSceneComponentType();
@@ -94,15 +97,18 @@ namespace sw::editor
         static void setGizmoTool( const GizmoToolState& tool );
 
     private:
-        friend struct InspectorComponentEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 카메라 컴포넌트 @p component 의 투영 값을 모읍니다. */
-        static void gatherCamera( const Component& component, CameraSectionValues& outValues );
+        FUNCTION( TestCallable )
+        static void gatherComponentCamera( const Component& component, CameraSectionValues& outValues );
         /** @brief 고친 투영 값을 넣습니다(직교 높이는 직교일 때만 넣는다). */
-        static void applyCamera( Component& component, const CameraSectionValues& values );
+        FUNCTION( TestCallable )
+        static void applyComponentCamera( Component& component, const CameraSectionValues& values );
         /** @brief 씬 컴포넌트 @p component 의 트랜스폼 값을 모읍니다. */
-        static void gatherTransform( const Component& component, TransformSectionValues& outValues );
-        static void setLocalPosition( Component& component, const float3& position );
-        static void setLocalRotationDegrees( Component& component, const float3& rotationDegrees );
+        FUNCTION( TestCallable )
+        static void gatherComponentTransform( const Component& component, TransformSectionValues& outValues );
+        FUNCTION( TestCallable )
+        static void setComponentLocalPosition( Component& component, const float3& position );
+        FUNCTION( TestCallable )
+        static void setComponentLocalRotationDegrees( Component& component, const float3& rotationDegrees );
     };
 } // namespace sw::editor

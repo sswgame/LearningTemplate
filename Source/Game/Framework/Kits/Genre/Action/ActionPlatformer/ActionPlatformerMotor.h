@@ -30,11 +30,11 @@ namespace sw
      * @class ActionTerrainGrid
      * @brief 키트의 칸 정보입니다. 흙(드릴로 파는 칸)과 갈고리 지점을 가집니다. 칸 크기와 원점은 기반 칸 지형과 같습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API ActionTerrainGrid
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         ActionTerrainGrid();
 
@@ -51,11 +51,10 @@ namespace sw
         const vector<float2>& getGrapplePoints() const { return _listGrapplePoint; }
 
     private:
-        friend struct ActionTerrainGridTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         int32 computeTileX( float32 worldX ) const;
         int32 computeTileY( float32 worldY ) const;
-        bool  isDirt( int32 x, int32 y ) const;
+        FUNCTION( TestCallable )
+        bool isDirt( int32 x, int32 y ) const;
 
     private:
         vector<uint8> _listDirt; ///< 칸마다 SW_TRUE 또는 SW_FALSE(`_topology` 의 칸 인덱스)

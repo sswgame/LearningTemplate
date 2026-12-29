@@ -17,15 +17,7 @@
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/AsyncFile/AsyncFileIOSubsystemTestAccess.h"
-
-namespace sw
-{
-    /** @struct FileServeContentSourceTestAccess @brief `FileServeContentSource` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FileServeContentSourceTestAccess
-    {
-        static const DevCounter& getReceivedChunkCount( const FileServeContentSource& self ) { return self._receivedChunkCount; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestFileServeContentSource )
 
@@ -33,6 +25,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct FileServeContentSourceTestAccess @brief `FileServeContentSource` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FileServeContentSourceTestAccess
+    {
+        static constexpr const utf8* kReceivedChunkCountField = "_receivedChunkCount";
+
+        static const DevCounter& getReceivedChunkCount( const FileServeContentSource& self ) { return test::ReflectedFieldRead::readReference<DevCounter>( self, kReceivedChunkCountField ); }
+    };
+
     /** @brief 메모리 파일들을 fileserve 끝점(`/stat` · `/list` · `/file`)으로 내주는 가짜입니다. 경로는 인코딩할 글자가 없는 이름만 쓴다. */
     class FakeFileServeClient final : public IHTTPClient
     {

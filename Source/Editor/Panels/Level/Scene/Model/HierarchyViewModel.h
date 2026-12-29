@@ -25,6 +25,7 @@
 #include "Engine/Platform/Input/RawInputEvent.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -148,9 +149,11 @@ namespace sw::editor
      * @class HierarchyViewModel
      * @brief 계층 창의 ViewModel 입니다. 파일 머리말 참고.
      */
+    REFLECT( DevReflect )
     class HierarchyViewModel
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 행 위쪽 몇 분의 일이 Before, 아래쪽 몇 분의 일이 After 인지입니다. 가운데는 Onto 입니다. */
         static constexpr float32 kDropEdgeFraction = 0.3f;
 
@@ -240,8 +243,6 @@ namespace sw::editor
         uint32 getRebuildCount() const { return _rowModel.getRebuildCount(); }
 
     private:
-        friend struct HierarchyViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 주 선택이 밖에서 바뀌었으면 그 조상을 펼치고 따라갈 행으로 둡니다. */
         void revealExternalSelection();
         /** @brief 세부를 채울 행 번호를 모읍니다(보이는 범위 · 이름 바꾸는 행 · 스크롤할 행과 그 조상, 정렬 · 겹침 없이). */
@@ -258,6 +259,7 @@ namespace sw::editor
          * @brief @p root 가 자식 없이 활성 게임 카메라 @p pGameCamera 하나만 든 오브젝트면 true 입니다 — 루트가 이것뿐인 씬은 사람이 놓은 것이 없는 씬이다.
          * @details 씬은 게임 카메라가 없으면 늘 하나를 세운다(`Scene::resolveActiveGameCamera` — 유니티 새 씬의 Main Camera 와 같다). 루트 수 0 만 보면 새 씬도 빈 씬이 아니었다.
          */
+        FUNCTION( TestCallable )
         static bool isBareGameCamera( const GameObject& root, const CameraComponent* pGameCamera );
 
     private:

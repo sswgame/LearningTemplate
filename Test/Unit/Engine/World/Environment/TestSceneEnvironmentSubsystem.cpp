@@ -12,20 +12,23 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Engine/Rendering/Graphics/Material/MaterialGlobals.h"
-
-namespace sw
-{
-    /** @struct MaterialGlobalsTestAccess @brief `MaterialGlobals` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MaterialGlobalsTestAccess
-    {
-        static const float4& getFoliageInfluencer( const MaterialGlobals& self, uint32 slot ) { return self._arrValue[MaterialGlobals::getFoliageInfluencerKey( slot )]; }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSceneEnvironmentSubsystem )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct MaterialGlobalsTestAccess @brief `MaterialGlobals` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaterialGlobalsTestAccess
+    {
+        static constexpr const utf8* kGetFoliageInfluencerKey = "getFoliageInfluencerKey";
+
+        static const float4& getFoliageInfluencer( const MaterialGlobals& self, uint32 slot ) { return self._arrValue[test::ReflectedMethod<MaterialGlobal( uint32 )>::callStatic<MaterialGlobals>( kGetFoliageInfluencerKey, slot )]; }
+    };
+} // namespace
 
 /**
  * @brief [SceneEnvironmentTest] 렌더러가 읽는 하늘 칸이 하늘 찾기와 같은 답을 낸다 — 하늘이 없으면 false, 활성 하늘이 있으면 그 값이다(에디터 정지 중에도 묻는 칸이라 새 값)

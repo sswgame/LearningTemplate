@@ -32,12 +32,12 @@ namespace sw
         , _bHasError{ SW_FALSE }
         , _bBusBody{ SW_FALSE }
         , _bExported{ SW_FALSE }
-        , _bBodyDevOnly{ SW_FALSE }
+        , _bBodyDevReflect{ SW_FALSE }
         , _reserved{ 0 }
     {
         // 개발 전용 형식은 이름으로 만드는 길이 없다(비공개 칸 · 메서드를 읽는 선언일 뿐) — 생성자 인자 형식이 반사 형식이 아니어도 등록이 서게 생성자를 모으지 않는다.
         const bool bNeverCreated = type._bAbstract == SW_TRUE || type._bStatic == SW_TRUE;
-        if ( bNeverCreated || type._bDevOnly == SW_TRUE )
+        if ( bNeverCreated || type._bDevReflect == SW_TRUE )
             _bSkipConstructors = SW_TRUE;
     }
 
@@ -966,8 +966,8 @@ namespace sw
         // FUNCTION() 은 선언에 붙는 속성이다 — 없으면 리플렉션 함수가 아니다.
         if ( functionSpelling.empty() )
             return;
-        // `FUNCTION( DevOnly )` 는 인자 · 반환 형식을 반사하지 않는 개발 구성 메서드다 — 서명은 생성 코드가 선언에서 읽는다.
-        if ( StringUtil::trim( AnnotationLookup::annotationArgumentText( functionSpelling, annotation::kFunction._pPrefix ) ) == "DevOnly" )
+        // `FUNCTION( TestCallable )` 는 인자 · 반환 형식을 반사하지 않는 개발 구성 메서드다 — 서명은 생성 코드가 선언에서 읽는다.
+        if ( StringUtil::trim( AnnotationLookup::annotationArgumentText( functionSpelling, annotation::kFunction._pPrefix ) ) == "TestCallable" )
         {
             collectDevMethod( cursor );
             return;
@@ -999,10 +999,10 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
-        if ( method._bDevOnly == SW_TRUE )
+        if ( method._bTestCallable == SW_TRUE )
         {
-            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONDevOnlyAlone", CursorReader::makeSourceSite( cursor ),
-                                    "FUNCTION( DevOnly ) '%#' is written alone - a dev method has no other key (its parameters are not reflected, so no display, net role or command applies).", owner );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONTestCallableAlone", CursorReader::makeSourceSite( cursor ),
+                                    "FUNCTION( TestCallable ) '%#' is written alone - a dev method has no other key (its parameters are not reflected, so no display, net role or command applies).", owner );
             _bHasError = SW_TRUE;
             return;
         }
@@ -1018,10 +1018,10 @@ namespace sw
     void MemberCollector::collectDevMethod( const CXCursor cursor )
     {
         ParsedFunctionInfo method;
-        method._name     = CursorReader::getCursorSpelling( cursor );
-        method._bStatic  = clang_CXXMethod_isStatic( cursor ) != 0 ? SW_TRUE : SW_FALSE;
-        method._bConst   = clang_CXXMethod_isConst( cursor ) != 0 ? SW_TRUE : SW_FALSE;
-        method._bDevOnly = SW_TRUE;
+        method._name          = CursorReader::getCursorSpelling( cursor );
+        method._bStatic       = clang_CXXMethod_isStatic( cursor ) != 0 ? SW_TRUE : SW_FALSE;
+        method._bConst        = clang_CXXMethod_isConst( cursor ) != 0 ? SW_TRUE : SW_FALSE;
+        method._bTestCallable = SW_TRUE;
         _pType->_listDevMethod.push_back( std::move( method ) );
     }
 
@@ -1033,8 +1033,8 @@ namespace sw
         {
             if ( VectorUtil::countBy<&ParsedMethodSignature::_name>( _listMethodSignature, method._name ) > 1 )
             {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONDevOnlyOverloaded", _pType->_site,
-                                        "FUNCTION( DevOnly ) '%#' shares its name with another method of '%#' - a dev method is found by name, so give it a unique name.", method._name.c_str(),
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONTestCallableOverloaded", _pType->_site,
+                                        "FUNCTION( TestCallable ) '%#' shares its name with another method of '%#' - a dev method is found by name, so give it a unique name.", method._name.c_str(),
                                         _pType->_fullyQualifiedName );
                 bValid = false;
             }
@@ -1062,10 +1062,10 @@ namespace sw
         const string spelling = CursorReader::getCursorSpelling( cursor );
         if ( spelling == annotation::kReflectBodyMarkerFn )
         {
-            _bBodyFound               = SW_TRUE;
-            const string marker       = CursorReader::findAnnotateAttribute( cursor, annotation::kReflectBodyAnnotation );
-            const bool   bBodyDevOnly = string_view( marker ).substr( string_view( annotation::kReflectBodyAnnotation ).size() ) == annotation::kDevOnlySpecifier;
-            _bBodyDevOnly             = bBodyDevOnly ? SW_TRUE : SW_FALSE;
+            _bBodyFound                  = SW_TRUE;
+            const string marker          = CursorReader::findAnnotateAttribute( cursor, annotation::kReflectBodyAnnotation );
+            const bool   bBodyDevReflect = string_view( marker ).substr( string_view( annotation::kReflectBodyAnnotation ).size() ) == annotation::kDevReflectSpecifier;
+            _bBodyDevReflect             = bBodyDevReflect ? SW_TRUE : SW_FALSE;
             return;
         }
 

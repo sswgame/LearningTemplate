@@ -128,8 +128,10 @@ namespace sw
     };
 
     /** @struct AutomationGoldenUtil @brief 골든 판정 · 기록 결정 · 정책 읽기 · 이름 짓기입니다. */
+    REFLECT( DevReflect )
     struct SW_DEV_TOOLS_API AutomationGoldenUtil
     {
+        REFLECT_BODY( DevReflect );
         /** @brief 판정입니다 — 한 축이라도 상한을 넘으면 `Fail`, 한 축이라도 상한 × @p nearLimitRatio 를 넘으면 `PassNearLimit`, 아니면 `Pass`. */
         [[nodiscard]] static GoldenResult evaluate( const AutomationImageDifference& difference, const AutomationGoldenLimits& limits, float64 nearLimitRatio );
         /** @brief 판정 뒤 할 일입니다. `All` 은 읽은 골든 가운데 `Pass` 가 아닌 것과 없는 골든을 쓴다(근접도 쓴다). `Missing` 은 없는 골든만 쓴다. 읽지 못한 골든은 쓰지 않는다. */
@@ -167,12 +169,11 @@ namespace sw
         [[nodiscard]] static expected<string> findRecordingCommit();
 
     private:
-        friend struct AutomationGoldenUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief `git describe` 의 결과(`Process::execute` 의 결과 · 첫 줄)를 커밋으로 읽습니다. git 을 띄우지 못함(오류) · 저장소 아님(0 아닌 종료) · 빈 출력은
          *        저마다 까닭을 말하는 오류입니다(폴백 없음).
          */
-        [[nodiscard]] static expected<string> readRecordingCommit( const expected<int32>& exitCode, string_view firstLine );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static expected<string> readRecordingCommit( const expected<int32>& exitCode, string_view firstLine );
     };
 } // namespace sw

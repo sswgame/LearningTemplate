@@ -17,24 +17,9 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Navigation/NavTestSettings.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw
-{
-    /** @struct NavMeshGeometryTestAccess @brief `NavMeshGeometry` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct NavMeshGeometryTestAccess
-    {
-        static bool addTriangles( NavMeshGeometry& self, const void* pFirstPoint, uint32 pointCount, uint32 stride, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area ) { return self.addTriangles( pFirstPoint, pointCount, stride, pIndex, indexCount, world, area ); }
-    };
-
-    /** @struct NavMeshAssetTestAccess @brief `NavMeshAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct NavMeshAssetTestAccess
-    {
-        static bool writeBytes( const NavMeshAsset& self, vector<uint8>& outBytes ) { return self.writeBytes( outBytes ); }
-        static bool readBytes( NavMeshAsset& self, const uint8* pData, size_t size, string_view sourceLabel ) { return self.readBytes( pData, size, sourceLabel ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestNavMeshAsset )
 
@@ -42,6 +27,24 @@ using namespace sw;
 
 namespace
 {
+    /** @struct NavMeshGeometryTestAccess @brief `NavMeshGeometry` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NavMeshGeometryTestAccess
+    {
+        static constexpr const utf8* kAddTrianglePoints = "addTrianglePoints";
+
+        static bool addTriangles( NavMeshGeometry& self, const void* pFirstPoint, uint32 pointCount, uint32 stride, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area ) { return test::ReflectedMethod<bool( const void*, uint32, uint32, const uint32*, uint32, const float4x4&, uint8 )>::call( self, kAddTrianglePoints, pFirstPoint, pointCount, stride, pIndex, indexCount, world, area ); }
+    };
+
+    /** @struct NavMeshAssetTestAccess @brief `NavMeshAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NavMeshAssetTestAccess
+    {
+        static constexpr const utf8* kWriteBytes = "writeBytes";
+        static constexpr const utf8* kReadBytes = "readBytes";
+
+        static bool writeBytes( const NavMeshAsset& self, vector<uint8>& outBytes ) { return test::ReflectedMethod<bool( vector<uint8>& )>::call( self, kWriteBytes, outBytes ); }
+        static bool readBytes( NavMeshAsset& self, const uint8* pData, size_t size, string_view sourceLabel ) { return test::ReflectedMethod<bool( const uint8*, size_t, string_view )>::call( self, kReadBytes, pData, size, sourceLabel ); }
+    };
+
     struct NavMeshAssetTestUtil
     {
         static NavTileData makeTile( int32 tileX, int32 tileZ, const vector<uint8>& listByte )

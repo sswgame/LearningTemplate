@@ -302,12 +302,12 @@ namespace sw
      *     server.update( listPlot ); // 씬 틱 뒤(게임 스레드)
      * @endcode
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API HousingReplicationServer
         : public NetTableHandler<HousingReplicationServer, NetHousingMessage::Table, NetMessageDirection::ToServer>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         HousingReplicationServer();
 
@@ -417,12 +417,12 @@ namespace sw
      *     client.update( listPlot, listReply ); // 받은 메시지를 나눈 뒤(게임 스레드)
      * @endcode
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API HousingReplicationClient
         : public NetTableHandler<HousingReplicationClient, NetHousingMessage::Table, NetMessageDirection::ToClient>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         HousingReplicationClient();
 

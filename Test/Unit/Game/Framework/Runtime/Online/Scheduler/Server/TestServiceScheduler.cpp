@@ -20,19 +20,22 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
-
-namespace sw
-{
-    /** @struct ServiceTTLRuleTestAccess @brief `ServiceTTLRule` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ServiceTTLRuleTestAccess
-    {
-        static const ServiceRecordTable<ServiceBackfillRecord>& getBackfillTable() { return ServiceTTLRule::getBackfillTable(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestServiceScheduler )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ServiceTTLRuleTestAccess @brief `ServiceTTLRule` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServiceTTLRuleTestAccess
+    {
+        static constexpr const utf8* kGetBackfillTable = "getBackfillTable";
+
+        static const ServiceRecordTable<ServiceBackfillRecord>& getBackfillTable() { return test::ReflectedMethod<const ServiceRecordTable<ServiceBackfillRecord>&()>::callStatic<ServiceTTLRule>( kGetBackfillTable ); }
+    };
+} // namespace
 
 /** @brief 지운 수와 쓸기 작업의 도는 중 표시를 `PROPERTY( NoSave )` 개발 구성 칸으로 읽는 테스트 창구입니다. */
 struct ServiceTTLMonitorTestAccess

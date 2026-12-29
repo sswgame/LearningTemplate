@@ -9,12 +9,16 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @class FakeReceiptValidator @brief 가짜 영수증 검증 제공자입니다. */
+    REFLECT( DevReflect )
     class FakeReceiptValidator final : public IReceiptValidator
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr const utf8* kStoreName = "fake"; ///< 스토어 이름이자 제공자 파일의 `type`(`EconomyDevExtension::_fake`)
 
         FakeReceiptValidator();
@@ -30,10 +34,9 @@ namespace sw
         void pollRefunds( vector<ReceiptRefundNotification>& outListNotification ) override;
 
     private:
-        friend struct FakeReceiptValidatorTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        ReceiptBuyerRule                       _buyerRule;
-        EventBuffer<ReceiptValidationResult>   _completionBuffer; ///< 맡길 때 정해진 결과 — `pollCompletions` 가 가져간다
-        EventBuffer<ReceiptRefundNotification> _refundBuffer;     ///< `pushRefund` 가 쌓은 환불 알림 — `pollRefunds`
+        ReceiptBuyerRule                     _buyerRule;
+        EventBuffer<ReceiptValidationResult> _completionBuffer; ///< 맡길 때 정해진 결과 — `pollCompletions` 가 가져간다
+        PROPERTY( NoSave )
+        EventBuffer<ReceiptRefundNotification> _refundBuffer; ///< `pushRefund` 가 쌓은 환불 알림 — `pollRefunds`
     };
 } // namespace sw

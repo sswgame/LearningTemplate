@@ -14,15 +14,10 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/ScopedEditorScope.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw::editor
 {
-    /** @struct EditorCommandSubsystemTestAccess @brief `EditorCommandSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorCommandSubsystemTestAccess
-    {
-        static void registerCommands( EditorCommandSubsystem& self, vector<EditorCommandDesc> listDesc ) { self.registerCommands( std::move( listDesc ) ); }
-    };
-
     /** @struct EditorCommandTargetTestAccess @brief `EditorCommandTarget` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct EditorCommandTargetTestAccess
     {
@@ -34,6 +29,17 @@ SW_TEST_FILE_BEGIN( TestEditorCommandRequest )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct EditorCommandSubsystemTestAccess @brief `EditorCommandSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorCommandSubsystemTestAccess
+    {
+        static constexpr const utf8* kRegisterCommands = "registerCommands";
+
+        static void registerCommands( EditorCommandSubsystem& self, vector<EditorCommandDesc> listDesc ) { test::ReflectedMethod<void( vector<EditorCommandDesc> )>::call( self, kRegisterCommands, std::move( listDesc ) ); }
+    };
+} // namespace
 
 /**
  * @brief [EditorCommandRequestTest] 씬을 바꾸지 않는 명령은 요청한 자리에서 실행되고, 씬 편집 명령은 요청만 남는다(UI 프레임이 씬을 바꾸지 않는다)

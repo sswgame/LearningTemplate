@@ -11,19 +11,22 @@
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct GPUPassTimelineTestAccess @brief `GPUPassTimeline` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GPUPassTimelineTestAccess
-    {
-        static void reportFrame( GPUPassTimeline& self, const RHITimestampFrame& frame, const vector<RenderGraphPassDesc>& listPass, const vector<RenderGraphPassDesc>& listFramePass ) { self.reportFrame( frame, listPass, listFramePass ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGPUPassTimeline )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct GPUPassTimelineTestAccess @brief `GPUPassTimeline` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GPUPassTimelineTestAccess
+    {
+        static constexpr const utf8* kReportFrame = "reportFrame";
+
+        static void reportFrame( GPUPassTimeline& self, const RHITimestampFrame& frame, const vector<RenderGraphPassDesc>& listPass, const vector<RenderGraphPassDesc>& listFramePass ) { test::ReflectedMethod<void( const RHITimestampFrame&, const vector<RenderGraphPassDesc>&, const vector<RenderGraphPassDesc>& )>::call( self, kReportFrame, frame, listPass, listFramePass ); }
+    };
+} // namespace
 
 /** @brief [GPUPassTimelineTest] 칸 배치: 뷰 패스 쌍 · 프레임 패스 쌍 · 예약 셋이 겹치지 않고, 측정 칸 밖의 프레임 패스는 칸이 없다. */
 SW_TEST_CASE( GPUPassTimelineTest, SlotLayoutDoesNotOverlap )

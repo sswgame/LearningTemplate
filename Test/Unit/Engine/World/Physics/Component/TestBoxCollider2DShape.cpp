@@ -11,15 +11,7 @@
 #include "Engine/World/Physics/Component/BoxCollider2DComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct BoxCollider2DComponentTestAccess @brief `BoxCollider2DComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct BoxCollider2DComponentTestAccess
-    {
-        static void getBounds( const BoxCollider2DComponent& self, float2& outMin, float2& outMax ) { self.getBounds( outMin, outMax ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestBoxCollider2DShape )
 
@@ -27,6 +19,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct BoxCollider2DComponentTestAccess @brief `BoxCollider2DComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BoxCollider2DComponentTestAccess
+    {
+        static constexpr const utf8* kGetBounds = "getBounds";
+
+        static void getBounds( const BoxCollider2DComponent& self, float2& outMin, float2& outMax ) { test::ReflectedMethod<void( float2&, float2& )>::call( self, kGetBounds, outMin, outMax ); }
+    };
+
     struct BoxCollider2DShapeTestInternal
     {
         static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;

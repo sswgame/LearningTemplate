@@ -3,19 +3,8 @@
 #include "Engine/Network/Server/ServerFrameHistory.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ServerFrameHistoryTestAccess @brief `ServerFrameHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ServerFrameHistoryTestAccess
-    {
-        static bool tryGetLatest( const ServerFrameHistory& self, ServerFrameSample& outSample )
-        {
-            return self._ring.empty() == false && self.tryGetSample( self._ring.size() - 1, outSample );
-        }
-        static bool tryGetSample( const ServerFrameHistory& self, uint32 index, ServerFrameSample& outSample ) { return self.tryGetSample( index, outSample ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestServerFrameHistory )
 
@@ -25,6 +14,19 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ServerFrameHistoryTestAccess @brief `ServerFrameHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServerFrameHistoryTestAccess
+    {
+        static constexpr const utf8* kRingField = "_ring";
+        static constexpr const utf8* kTryGetSample = "tryGetSample";
+
+        static bool tryGetLatest( const ServerFrameHistory& self, ServerFrameSample& outSample )
+        {
+            return test::ReflectedFieldRead::readReference<RingBuffer<ServerFrameSample, kRingDynamicCapacity>>( self, kRingField ).empty() == false && test::ReflectedMethod<bool( uint32, ServerFrameSample& )>::call( self, kTryGetSample, test::ReflectedFieldRead::readReference<RingBuffer<ServerFrameSample, kRingDynamicCapacity>>( self, kRingField ).size() - 1, outSample );
+        }
+        static bool tryGetSample( const ServerFrameHistory& self, uint32 index, ServerFrameSample& outSample ) { return test::ReflectedMethod<bool( uint32, ServerFrameSample& )>::call( self, kTryGetSample, index, outSample ); }
+    };
+
     ServerFrameSample makeSample( uint64 tick, int64 bodyMicroseconds )
     {
         ServerFrameSample sample;

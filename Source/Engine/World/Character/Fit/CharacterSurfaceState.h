@@ -67,11 +67,13 @@ namespace sw
     };
 
     /** @brief 표면 채널 표입니다. 파일에서 읽는 길은 공유 캐시 하나다(`SharedAssetCache<SurfaceChannelTable>::load`). */
+    REFLECT( DevReflect )
     class SW_API SurfaceChannelTable
     {
         friend struct AssetTypeLoader;
 
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 이 데이터 종류입니다(등록은 `CharacterSurfaceState.cpp` 의 캐시 등록 줄이 로더를 더한다). 타입 있는 참조 `AssetRef<SurfaceChannelTable>` 는 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "surfacechannels", AssetPathRule{ {}, {}, ".surfacechannels.xml" }, {} );
 
@@ -79,11 +81,10 @@ namespace sw
         const vector<SurfaceChannelDef>& getChannels() const { return _listChannel; }
 
     private:
-        friend struct SurfaceChannelTableTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 에셋 파일에서 읽습니다. 종류의 로더(공유 캐시)만 부른다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        void               readRoot( const XMLNode& root, CharacterDataReader& reader );
+        FUNCTION( TestCallable )
+        void readRoot( const XMLNode& root, CharacterDataReader& reader );
         /** @brief 이름의 채널 번호입니다. 없으면 없음입니다. */
         optional<uint32> findChannelIndex( const hashed_string& name ) const;
 

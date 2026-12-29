@@ -5,6 +5,8 @@
 #pragma once
 #include "Game/Framework/Runtime/Gameplay/Stealth/StealthObserverComponent.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "StealthObserverComponentTestAccess.h is test-only"
 #endif
@@ -14,6 +16,8 @@ namespace sw
     /** @struct StealthObserverComponentTestAccess @brief `StealthObserverComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct StealthObserverComponentTestAccess
     {
-        static void disable( StealthObserverComponent& self ) { self.disable(); }
+        static constexpr const utf8* kDisable = "disable";
+
+        static void disable( StealthObserverComponent& self ) { test::ReflectedMethod<void()>::call( self, kDisable ); }
     };
 } // namespace sw

@@ -20,22 +20,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
-
-namespace sw::editor
-{
-    /** @struct UIPreviewLogicTestAccess @brief `UIPreviewLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct UIPreviewLogicTestAccess
-    {
-        static bool                  isVisibleInTree( const Widget& widget ) { return UIPreviewLogic::isVisibleInTree( widget ); }
-        static PanelWidget*          findPanelByOrdinal( WidgetTree& tree, uint32 ordinal ) { return UIPreviewLogic::findPanelByOrdinal( tree, ordinal ); }
-        static UIPreviewAnchorValues getAnchorPreset( UIPreviewAnchorPreset preset ) { return UIPreviewLogic::getAnchorPreset( preset ); }
-        static uint32                findBoxInsertIndex( const vector<float32>& listChildCenter, float32 point ) { return UIPreviewLogic::findBoxInsertIndex( listChildCenter, point ); }
-        static uint32                findReorderIndex( uint32 fromIndex, uint32 insertIndex ) { return UIPreviewLogic::findReorderIndex( fromIndex, insertIndex ); }
-        static uint32                findGridTrack( const vector<float32>& listTrackStart, float32 trackEnd, float32 point ) { return UIPreviewLogic::findGridTrack( listTrackStart, trackEnd, point ); }
-        static void                  makeGridTrackStarts( const vector<float32>& listTrackSize, float32 spacing, vector<float32>& outListTrackStart, float32& outTrackEnd ) { UIPreviewLogic::makeGridTrackStarts( listTrackSize, spacing, outListTrackStart, outTrackEnd ); }
-        static bool                  tryGetGridCell( const GridPanel& grid, const float2& screenPoint, uint32& outRow, uint32& outColumn ) { return UIPreviewLogic::tryGetGridCell( grid, screenPoint, outRow, outColumn ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestUIPreviewLogic )
 
@@ -44,6 +29,28 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct UIPreviewLogicTestAccess @brief `UIPreviewLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UIPreviewLogicTestAccess
+    {
+        static constexpr const utf8* kIsVisibleInTree = "isVisibleInTree";
+        static constexpr const utf8* kFindPanelByOrdinal = "findPanelByOrdinal";
+        static constexpr const utf8* kGetAnchorPreset = "getAnchorPreset";
+        static constexpr const utf8* kFindBoxInsertIndex = "findBoxInsertIndex";
+        static constexpr const utf8* kFindReorderIndex = "findReorderIndex";
+        static constexpr const utf8* kFindGridTrack = "findGridTrack";
+        static constexpr const utf8* kMakeGridTrackStarts = "makeGridTrackStarts";
+        static constexpr const utf8* kTryGetGridCell = "tryGetGridCell";
+
+        static bool                  isVisibleInTree( const Widget& widget ) { return test::ReflectedMethod<bool( const Widget& )>::callStatic<UIPreviewLogic>( kIsVisibleInTree, widget ); }
+        static PanelWidget*          findPanelByOrdinal( WidgetTree& tree, uint32 ordinal ) { return test::ReflectedMethod<PanelWidget*( WidgetTree&, uint32 )>::callStatic<UIPreviewLogic>( kFindPanelByOrdinal, tree, ordinal ); }
+        static UIPreviewAnchorValues getAnchorPreset( UIPreviewAnchorPreset preset ) { return test::ReflectedMethod<UIPreviewAnchorValues( UIPreviewAnchorPreset )>::callStatic<UIPreviewLogic>( kGetAnchorPreset, preset ); }
+        static uint32                findBoxInsertIndex( const vector<float32>& listChildCenter, float32 point ) { return test::ReflectedMethod<uint32( const vector<float32>&, float32 )>::callStatic<UIPreviewLogic>( kFindBoxInsertIndex, listChildCenter, point ); }
+        static uint32                findReorderIndex( uint32 fromIndex, uint32 insertIndex ) { return test::ReflectedMethod<uint32( uint32, uint32 )>::callStatic<UIPreviewLogic>( kFindReorderIndex, fromIndex, insertIndex ); }
+        static uint32                findGridTrack( const vector<float32>& listTrackStart, float32 trackEnd, float32 point ) { return test::ReflectedMethod<uint32( const vector<float32>&, float32, float32 )>::callStatic<UIPreviewLogic>( kFindGridTrack, listTrackStart, trackEnd, point ); }
+        static void                  makeGridTrackStarts( const vector<float32>& listTrackSize, float32 spacing, vector<float32>& outListTrackStart, float32& outTrackEnd ) { test::ReflectedMethod<void( const vector<float32>&, float32, vector<float32>&, float32& )>::callStatic<UIPreviewLogic>( kMakeGridTrackStarts, listTrackSize, spacing, outListTrackStart, outTrackEnd ); }
+        static bool                  tryGetGridCell( const GridPanel& grid, const float2& screenPoint, uint32& outRow, uint32& outColumn ) { return test::ReflectedMethod<bool( const GridPanel&, const float2&, uint32&, uint32& )>::callStatic<UIPreviewLogic>( kTryGetGridCell, grid, screenPoint, outRow, outColumn ); }
+    };
+
     struct UIPreviewTestUtil
     {
         static UIViewport makeViewport( float32 width, float32 height )

@@ -19,18 +19,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
-
-namespace sw
-{
-    /** @struct GrabberComponentTestAccess @brief `GrabberComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GrabberComponentTestAccess
-    {
-        static bool                    toggleGrab( GrabberComponent& self ) { return self.toggleGrab(); }
-        static GameObject*             findNearestGrabbable( GrabberComponent& self ) { return self.findNearestGrabbable(); }
-        static const GrabberComponent* findHolderOf( const GameObject& object ) { return GrabberComponent::findHolderOf( object ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGrabber )
 
@@ -38,6 +28,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct GrabberComponentTestAccess @brief `GrabberComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GrabberComponentTestAccess
+    {
+        static constexpr const utf8* kToggleGrab = "toggleGrab";
+        static constexpr const utf8* kFindNearestGrabbable = "findNearestGrabbable";
+        static constexpr const utf8* kFindHolderOf = "findHolderOf";
+
+        static bool                    toggleGrab( GrabberComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kToggleGrab ); }
+        static GameObject*             findNearestGrabbable( GrabberComponent& self ) { return test::ReflectedMethod<GameObject*()>::call( self, kFindNearestGrabbable ); }
+        static const GrabberComponent* findHolderOf( const GameObject& object ) { return test::ReflectedMethod<const GrabberComponent*( const GameObject& )>::callStatic<GrabberComponent>( kFindHolderOf, object ); }
+    };
+
     /** @brief 부른 것을 적는 집기 백엔드입니다(게임이 거는 서비스 자리). */
     class RecordingGrabPhysics final : public IGrabPhysics
     {

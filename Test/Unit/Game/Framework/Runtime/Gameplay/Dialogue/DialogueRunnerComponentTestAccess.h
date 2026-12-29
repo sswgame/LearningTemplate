@@ -7,6 +7,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "DialogueRunnerComponentTestAccess.h is test-only"
 #endif
@@ -16,6 +18,8 @@ namespace sw
     /** @struct DialogueRunnerComponentTestAccess @brief `DialogueRunnerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct DialogueRunnerComponentTestAccess
     {
-        static void update( DialogueRunnerComponent& self, GameSeconds deltaTime ) { self.update( deltaTime ); }
+        static constexpr const utf8* kUpdate = "update";
+
+        static void update( DialogueRunnerComponent& self, GameSeconds deltaTime ) { test::ReflectedMethod<void( GameSeconds )>::call( self, kUpdate, deltaTime ); }
     };
 } // namespace sw

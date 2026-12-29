@@ -12,6 +12,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #if defined( SW_SHIPPING )
     #error "PushNotificationDispatcherTestAccess.h is test-only"
@@ -21,6 +22,9 @@ namespace sw
 {
     struct PushNotificationDispatcherTestAccess
     {
+        static constexpr const utf8* kNotifyTopic = "notifyTopic";
+        static constexpr const utf8* kDeleteAccount = "deleteAccount";
+
         static constexpr const utf8* kStatsField         = "_stats";
         static constexpr const utf8* kDeliveryField      = "_mapDelivery";
         static constexpr const utf8* kStoreField         = "_store";
@@ -37,7 +41,7 @@ namespace sw
         {
             return test::ReflectedFieldRead::readReference<ServiceStoreTracker>( dispatcher, kStoreField ).getOpenCount() + test::ReflectedFieldRead::readReference<SharedWindowCounter>( dispatcher, kAccountWindowField ).getPendingCount();
         }
-        static int32              notifyTopic( PushNotificationDispatcher& self, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now ) { return self.notifyTopic( topic, message, now ); }
-        static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) { return PushNotificationDispatcher::deleteAccount( connection, accountID, now ); }
+        static int32              notifyTopic( PushNotificationDispatcher& self, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now ) { return test::ReflectedMethod<int32( string_view, const PushNotificationMessage&, UnixMilliseconds )>::call( self, kNotifyTopic, topic, message, now ); }
+        static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) { return test::ReflectedMethod<ServiceStoreResult( IServiceStoreConnection&, AccountID, UnixMilliseconds )>::callStatic<PushNotificationDispatcher>( kDeleteAccount, connection, accountID, now ); }
     };
 } // namespace sw

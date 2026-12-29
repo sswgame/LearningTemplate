@@ -12,6 +12,8 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 할당한 칸 하나입니다. `_pageIndex` 가 무효면 칸이 없다(등급보다 크다). */
@@ -30,9 +32,11 @@ namespace sw
      * @class ConstantBufferSlotAllocator
      * @brief 크기 등급별 페이지와 빈 칸 목록입니다. 파일 머리말 참고.
      */
+    REFLECT( DevReflect )
     class SW_API ConstantBufferSlotAllocator
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 페이지 하나의 바이트입니다. */
         static constexpr uint32 kPageBytes = 64u * 1024u;
         /** @brief 가장 작은 · 큰 등급입니다(2 의 거듭제곱). */
@@ -53,9 +57,8 @@ namespace sw
         uint32 getOpenPageCount() const;
 
     private:
-        friend struct ConstantBufferSlotAllocatorTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p sizeBytes 를 담는 등급의 칸 크기입니다. 등급보다 크면 0 입니다. */
+        FUNCTION( TestCallable )
         static uint32 findSlotBytes( uint32 sizeBytes );
 
     private:

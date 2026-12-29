@@ -7,6 +7,8 @@
 
 #include "Engine/Platform/Input/InputSubsystem.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "InputMapViewModelTestAccess.h is test-only"
 #endif
@@ -16,8 +18,13 @@ namespace sw::editor
     /** @struct InputMapViewModelTestAccess @brief `InputMapViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct InputMapViewModelTestAccess
     {
-        static bool parseSourceListText( string_view text, vector<InputMapSourceText>& outListSource ) { return InputMapViewModel::parseSourceListText( text, outListSource ); }
-        static void gatherDeviceState( const InputSubsystem& input, InputMapDeviceState& outState ) { InputMapViewModel::gatherDeviceState( input, outState ); }
-        static bool finishSlotCapture( InputMapViewModel& self, const InputKey& slot ) { return self.finishSlotCapture( slot ); }
+        static constexpr const utf8* kGatherDeviceStateFrom = "gatherDeviceStateFrom";
+
+        static constexpr const utf8* kParseSourceListText = "parseSourceListText";
+        static constexpr const utf8* kFinishSlotCapture = "finishSlotCapture";
+
+        static bool parseSourceListText( string_view text, vector<InputMapSourceText>& outListSource ) { return test::ReflectedMethod<bool( string_view, vector<InputMapSourceText>& )>::callStatic<InputMapViewModel>( kParseSourceListText, text, outListSource ); }
+        static void gatherDeviceState( const InputSubsystem& input, InputMapDeviceState& outState ) { test::ReflectedMethod<void( const InputSubsystem&, InputMapDeviceState& )>::callStatic<InputMapViewModel>( kGatherDeviceStateFrom, input, outState ); }
+        static bool finishSlotCapture( InputMapViewModel& self, const InputKey& slot ) { return test::ReflectedMethod<bool( const InputKey& )>::call( self, kFinishSlotCapture, slot ); }
     };
 } // namespace sw::editor

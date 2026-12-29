@@ -22,11 +22,11 @@ namespace sw
      * @class AccountGMLogin
      * @brief 계정 이름 · 비밀번호 로그인 한 번을 맡습니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API AccountGMLogin
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         AccountGMLogin();
         AccountGMLogin( const AccountGMLogin& )            = delete; // 서비스 클라이언트가 계정 클라이언트를 가리킨다

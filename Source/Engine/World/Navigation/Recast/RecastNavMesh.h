@@ -17,6 +17,8 @@
 #include "Engine/World/Navigation/INavMesh.h"
 #include "Engine/World/Navigation/NavMeshSettings.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 class dtNavMesh;
 class dtNavMeshQuery;
 class dtQueryFilter;
@@ -26,9 +28,11 @@ namespace sw
     class RecastTileCache;
 
     /** @class RecastNavMesh @brief 파일 머리말 참고. */
+    REFLECT( DevReflect )
     class RecastNavMesh final : public INavMesh
     {
     public:
+        REFLECT_BODY( DevReflect );
         RecastNavMesh();
         ~RecastNavMesh() override;
 
@@ -72,8 +76,6 @@ namespace sw
         static void applyQueryFilter( const NavQueryFilter& filter, dtQueryFilter& outFilter );
 
     private:
-        friend struct RecastNavMeshTestAccess; ///< 테스트만 `_failingTileAddCount` 를 올린다
-
         class ScopedQuery;
 
         /** @brief 이 스레드의 질의 객체입니다(스크래치 슬롯마다 하나이며 처음 쓸 때 만듭니다). 슬롯 밖의 스레드는 잠금 아래 하나를 나눠 씁니다. */
@@ -98,6 +100,7 @@ namespace sw
         float32                               _minY;
         float32                               _maxY;
         uint32                                _revision;
-        uint32                                _failingTileAddCount{ 0 }; ///< 테스트만 올린다 — 이만큼의 타일 끼우기를 진 것으로 친다. 검사를 지난 바이트가 Detour 에서 지는 까닭은 할당 실패뿐이라 되돌리는 길을 이것으로 지난다
+        PROPERTY( NoSave )
+        uint32 _failingTileAddCount{ 0 }; ///< 테스트만 올린다 — 이만큼의 타일 끼우기를 진 것으로 친다. 검사를 지난 바이트가 Detour 에서 지는 까닭은 할당 실패뿐이라 되돌리는 길을 이것으로 지난다
     };
 } // namespace sw

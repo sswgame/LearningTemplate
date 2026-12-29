@@ -10,17 +10,21 @@
 #include "Editor/Shell/Backend/Model/Windows/WindowsFileDialog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestWindowsFileDialog )
+using namespace sw;
+
+namespace
 {
     /** @struct WindowsFileDialogTestAccess @brief `WindowsFileDialog` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct WindowsFileDialogTestAccess
     {
-        static wstring makeFilterText( const FileDialogParams& params ) { return WindowsFileDialog::makeFilterText( params ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kMakeFilterText = "makeFilterText";
 
-SW_TEST_FILE_BEGIN( TestWindowsFileDialog )
+        static wstring makeFilterText( const FileDialogParams& params ) { return test::ReflectedMethod<wstring( const FileDialogParams& )>::callStatic<WindowsFileDialog>( kMakeFilterText, params ); }
+    };
+} // namespace
 
 /**
  * @brief [WindowsFileDialogTest] 확장자가 여럿이면 모두 한 필터에 `;` 로 들어가고, 글은 널 둘로 끝난다
@@ -32,7 +36,7 @@ SW_TEST_CASE( WindowsFileDialogTest, FilterHoldsEveryExtension )
     params._description         = "Images";
     params._listFilterExtension = { ".png", "jpg", "", ".dds" };
 
-    const sw::wstring filterText = sw::WindowsFileDialogTestAccess::makeFilterText( params );
+    const sw::wstring filterText = WindowsFileDialogTestAccess::makeFilterText( params );
     // 배열 길이로 담아 리터럴의 끝 널까지 넣는다 — 널 둘로 끝난다.
     constexpr utf16   kExpected[] = L"Images\0*.png;*.jpg;*.dds\0";
     const sw::wstring expected( kExpected, SW_COUNT_OF( kExpected ) );
@@ -48,10 +52,10 @@ SW_TEST_CASE( WindowsFileDialogTest, FilterFallsBackToAllFiles )
     sw::FileDialogParams params;
     constexpr utf16      kExpected[] = L"All Files\0*.*\0";
     const sw::wstring    expected( kExpected, SW_COUNT_OF( kExpected ) );
-    SW_EXPECT_TRUE( sw::WindowsFileDialogTestAccess::makeFilterText( params ) == expected );
+    SW_EXPECT_TRUE( WindowsFileDialogTestAccess::makeFilterText( params ) == expected );
 
     params._listFilterExtension = { "" };
-    SW_EXPECT_TRUE( sw::WindowsFileDialogTestAccess::makeFilterText( params ) == expected );
+    SW_EXPECT_TRUE( WindowsFileDialogTestAccess::makeFilterText( params ) == expected );
 }
 
 SW_TEST_FILE_END()

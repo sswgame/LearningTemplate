@@ -9,6 +9,8 @@
 #include "Engine/UI/WidgetTree/UIWidgetPath.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct UIPointerEvent;
@@ -32,9 +34,11 @@ namespace sw
      *          (3) 이벤트를 경로로 보내고 잡기와 놓기를 적용한다.
      *          호버 · 잡기 트리에는 이 상태의 자리를 적어 두고, 트리 소멸자가 `removeTree` 로 끊는다(포커스 관리자와 같은 길). 상태가 먼저 지워지면 제 자리를 뺀다.
      */
+    REFLECT( DevReflect )
     class SW_API UIPointerState
     {
     public:
+        REFLECT_BODY( DevReflect );
         UIPointerState();
         ~UIPointerState();
         /** @brief 복사본은 빈 상태로 시작합니다. 트리에 적힌 자리는 원본의 것이라 함께 옮기지 않는다(월드 위젯 컴포넌트 복제). */
@@ -61,8 +65,6 @@ namespace sw
         const WidgetTree* findHoverTree() const { return _pHoverTree; }
 
     private:
-        friend struct UIPointerStateTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 호버 경로를 @p newPath(@p pTree 안)로 바꾸며 Leave 와 Enter 를 알립니다. */
         void updateHover( WidgetTree* pTree, const UIWidgetPath& newPath );
         /**
@@ -79,6 +81,7 @@ namespace sw
         UIWidgetPath _scratchPath;
         WidgetTree*  _pHoverTree;
         WidgetTree*  _pCaptureTree;
-        WidgetID     _captured;
+        PROPERTY( NoSave )
+        WidgetID _captured;
     };
 } // namespace sw

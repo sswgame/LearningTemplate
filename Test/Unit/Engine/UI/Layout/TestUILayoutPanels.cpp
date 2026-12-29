@@ -20,16 +20,7 @@
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
 #include "Unit/Engine/UI/WidgetTree/WidgetTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct ScrollPanelTestAccess @brief `ScrollPanel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ScrollPanelTestAccess
-    {
-        static float2 getMaxScrollOffset( const ScrollPanel& self ) { return self.getMaxScrollOffset(); }
-        static bool   tryComputeScrollBar( const ScrollPanel& self, UIOrientation axis, ScrollPanel::ScrollBarLayout& outLayout ) { return self.tryComputeScrollBar( axis, outLayout ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestUILayoutPanels )
 
@@ -37,6 +28,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ScrollPanelTestAccess @brief `ScrollPanel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScrollPanelTestAccess
+    {
+        static constexpr const utf8* kGetMaxScrollOffset = "getMaxScrollOffset";
+        static constexpr const utf8* kTryComputeScrollBar = "tryComputeScrollBar";
+
+        static float2 getMaxScrollOffset( const ScrollPanel& self ) { return test::ReflectedMethod<float2()>::call( self, kGetMaxScrollOffset ); }
+        static bool   tryComputeScrollBar( const ScrollPanel& self, UIOrientation axis, ScrollPanel::ScrollBarLayout& outLayout ) { return test::ReflectedMethod<bool( UIOrientation, ScrollPanel::ScrollBarLayout& )>::call( self, kTryComputeScrollBar, axis, outLayout ); }
+    };
+
     // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
     constexpr const utf8* kOutOfRangeCellCountField = "_outOfRangeCellCount";
 

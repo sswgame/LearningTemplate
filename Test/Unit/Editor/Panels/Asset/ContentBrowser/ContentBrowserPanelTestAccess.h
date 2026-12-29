@@ -5,6 +5,9 @@
 #pragma once
 #include "Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "ContentBrowserPanelTestAccess.h is test-only"
 #endif
@@ -14,12 +17,16 @@ namespace sw::editor
     /** @struct ContentBrowserPanelTestAccess @brief `ContentBrowserPanel` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ContentBrowserPanelTestAccess
     {
-        static void   openFolder( ContentBrowserPanel& self, const AbsolutePath& absolutePath ) { self._model.openFolder( absolutePath ); }
-        static uint32 getEntryCount( const ContentBrowserPanel& self ) { return static_cast<uint32>( self._model.getEntries().size() ); }
-        static bool   isFolderRefreshPending( const ContentBrowserPanel& self ) { return self._model.isFolderRefreshPending(); }
-        static void   clearFolderTreeCache( ContentBrowserPanel& self ) { self._model.clearFolderTreeCache(); }
-        static bool   hasRoot( const ContentBrowserPanel& self, string_view displayName ) { return self._model.hasRoot( displayName ); }
-        static void   requestDeleteAsset( ContentBrowserPanel& self, const AbsolutePath& absolutePath ) { self.requestDeleteAsset( absolutePath ); }
-        static bool   confirmDeleteAsset( ContentBrowserPanel& self ) { return self.confirmDeleteAsset(); }
+        static constexpr const utf8* kModelField = "_model";
+        static constexpr const utf8* kRequestDeleteAsset = "requestDeleteAsset";
+        static constexpr const utf8* kConfirmDeleteAsset = "confirmDeleteAsset";
+
+        static void   openFolder( ContentBrowserPanel& self, const AbsolutePath& absolutePath ) { test::ReflectedFieldRead::edit<ContentBrowserViewModel>( self, kModelField ).openFolder( absolutePath ); }
+        static uint32 getEntryCount( const ContentBrowserPanel& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<ContentBrowserViewModel>( self, kModelField ).getEntries().size() ); }
+        static bool   isFolderRefreshPending( const ContentBrowserPanel& self ) { return test::ReflectedFieldRead::readReference<ContentBrowserViewModel>( self, kModelField ).isFolderRefreshPending(); }
+        static void   clearFolderTreeCache( ContentBrowserPanel& self ) { test::ReflectedFieldRead::edit<ContentBrowserViewModel>( self, kModelField ).clearFolderTreeCache(); }
+        static bool   hasRoot( const ContentBrowserPanel& self, string_view displayName ) { return test::ReflectedFieldRead::readReference<ContentBrowserViewModel>( self, kModelField ).hasRoot( displayName ); }
+        static void   requestDeleteAsset( ContentBrowserPanel& self, const AbsolutePath& absolutePath ) { test::ReflectedMethod<void( const AbsolutePath& )>::call( self, kRequestDeleteAsset, absolutePath ); }
+        static bool   confirmDeleteAsset( ContentBrowserPanel& self ) { return test::ReflectedMethod<bool()>::call( self, kConfirmDeleteAsset ); }
     };
 } // namespace sw::editor

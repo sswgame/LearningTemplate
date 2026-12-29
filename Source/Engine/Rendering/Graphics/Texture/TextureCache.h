@@ -150,11 +150,11 @@ namespace sw
      * @note 렌더 타깃 크기를 받는 인터페이스(`IRenderTargetDeclarationSink`)는 상속하지 않는다. 캐시가 가진 어댑터 멤버가 구현해 이 캐시로 넘기고,
      *       `getRenderTargetDeclarationSink` 가 그 멤버를 준다(언리얼 `IModularFeatures` 도 기능 구현을 따로 된 객체로 건다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API TextureCache final : public AssetCacheBase
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 캐시 진입점(요청 · 렌더 타깃 크기 · 다시 읽기)이 거는 할당 태그입니다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Texture;
         /** @brief 레지스트리의 종류 이름입니다. `AssetManager::getAssetCache<T>()` 가 이것으로 찾습니다. 종류 정의(`Texture2D::kAssetType`)와 같은 이름 하나를 읽는다(종류 헤더를 끌면 이 헤더의 포함 수 상한을 넘는다). */
@@ -376,8 +376,6 @@ namespace sw
         void clear() override;
 
     private:
-        friend struct TextureCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 렌더 타깃 크기 수신 능력입니다. 선언 몸통이 여기 있고 캐시의 선언 표(`_mapRenderTargetDeclaration`)를 고칩니다(수명은 캐시와 같다). */
         class RenderTargetDeclarationSink final : public IRenderTargetDeclarationSink
         {
@@ -414,8 +412,10 @@ namespace sw
         /** @brief `completePendingLoads` · `flushPendingLoads` 의 본체입니다 — 제출한 로드의 끝남 확인(@p asyncWait 가 `Block` 이면 끝날 때까지) 뒤 @p maxCount 개까지 새로 제출합니다. */
         uint32 processPendingLoads( IRHIDevice* pDevice, uint32 maxCount, AsyncWait asyncWait );
         /** @brief 붙은 디바이스입니다(`linkDevice`). 없으면 nullptr 입니다. */
+        FUNCTION( TestCallable )
         IRHIDevice* getBoundDevice() const;
         /** @brief 캐시가 쥔 자리 텍스처 참조를 놓고 자리를 비웁니다(붙은 디바이스에서). 다음 `ensurePlaceholderTextures` 가 다시 올린다. 그 디바이스를 떼기 전에 부른다. */
+        FUNCTION( TestCallable )
         void releasePlaceholderTextures();
 
     private:

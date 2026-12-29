@@ -14,15 +14,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Report/Server/ServiceReportStoreTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
-
-namespace sw
-{
-    /** @struct UserContentStoreLogicTestAccess @brief `UserContentStoreLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct UserContentStoreLogicTestAccess
-    {
-        static const ServiceIndexTable& getReportedExpiryTable() { return UserContentStoreLogic::getReportedExpiryTable(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestUserContentStoreLogic )
 
@@ -30,6 +22,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct UserContentStoreLogicTestAccess @brief `UserContentStoreLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UserContentStoreLogicTestAccess
+    {
+        static constexpr const utf8* kGetReportedExpiryTable = "getReportedExpiryTable";
+
+        static const ServiceIndexTable& getReportedExpiryTable() { return test::ReflectedMethod<const ServiceIndexTable&()>::callStatic<UserContentStoreLogic>( kGetReportedExpiryTable ); }
+    };
+
     constexpr AccountID        kAuthor   = 22;
     constexpr AccountID        kStranger = 33;
     constexpr UnixMilliseconds kNow{ 1700000000000ll };

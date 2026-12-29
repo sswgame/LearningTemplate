@@ -49,9 +49,11 @@ namespace sw
      *          수가 정해진 효과(탄착 · 탄도선)는 `acquireRecycling` 을 쓴다 — 꺼낸 수가 상한이면 가장 오래 꺼낸 것을 다시 내주어(유니티 파티클 `Stop Action Recycle` 의 자리, 기억에 의존한 비교) 연사가 풀보다 빨라도 새 효과가 보인다.
      *          상태(`SpawnLifetime::Persistent`)로 만든 인스턴스는 씬의 평범한 오브젝트라 상태 스냅샷 앞에 걷어야 한다 — 쓰는 쪽이 `destroyAll` 을 부른다. 모습(`Derived`)은 스냅샷이 건너뛴다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API PrefabPool
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 새 인스턴스를 만드는 길입니다. 코드로 세우는 쪽과 테스트가 넘기고, 넘기지 않으면 프리팹을 스폰합니다. */
         using SpawnDelegate = Delegate<GameObject*( GameObjectManager& manager, const utf8* pInstanceName )>;
 
@@ -107,8 +109,6 @@ namespace sw
         const DevCounter& getCreatedCount() const { return _createdCount; }
 
     private:
-        friend struct PrefabPoolTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 사용량을 매니저의 디버그 통계에 적습니다. 배포에서는 아무것도 하지 않습니다. */
         void recordUsage( GameObjectManager& manager );
         /** @brief 새로 만듭니다(`_spawner` 또는 프리팹). 처음 만든 것으로 풀 계약을 확인하고, 어기면 지우고 풀을 막아 nullptr 입니다. */
@@ -126,8 +126,10 @@ namespace sw
         /** @brief 쉬는 인스턴스를 모두 지웁니다(꺼낸 것은 그대로). */
         void clear( GameObjectManager& manager );
         /** @brief 지금 쉬는(꺼 둔) 인스턴스 수입니다. 지워진 핸들도 셉니다 — 다음 `acquire` 가 걷는다. */
+        FUNCTION( TestCallable )
         uint32 getInactiveCount() const { return static_cast<uint32>( _listIdle.size() ); }
         /** @brief 지금 꺼낸 인스턴스 수입니다. 지워진 핸들도 셉니다 — 다음 `releaseIf` 가 걷는다. */
+        FUNCTION( TestCallable )
         uint32 getActiveCount() const { return static_cast<uint32>( _busyOrder.size() ); }
 
     private:

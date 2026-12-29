@@ -15,14 +15,18 @@
 #include "Core/File/FileWritePolicy.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class AssetPaths;
     struct MaterialGraphCompileResult;
 
     /** @brief 그래프 하나의 생성물 자리입니다(에셋 id). */
+    REFLECT( DevReflect )
     struct SW_DEV_TOOLS_API MaterialGraphCooker
     {
+        REFLECT_BODY( DevReflect );
         string _shadersFolder; ///< 셰이더가 드는 폴더(`game/x/shaders/matgraph`)
         string _stem;          ///< 파일 이름 줄기 — `materials/` 아래 경로를 `_` 로 이은 것(`a/b` 와 `a_b` 가 겹칠 수 있어 `claimStem` 이 한 갱신 안에서 막는다)
         string _materialPath;  ///< 베이스 머티리얼(`game/x/materials/a/b.gen.material`)
@@ -58,8 +62,6 @@ namespace sw
         static bool refreshForChangedSource( const AssetPaths& assetPaths, string_view relativePath );
 
     private:
-        friend struct MaterialGraphCookerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 생성물 @p assetID 를 쓸 자리입니다(`DevToolsAssetWriteKey`). 풀지 못하면 빈 값입니다. */
         [[nodiscard]] static optional<AbsolutePath> openForWrite( const AssetPaths& assetPaths, string_view assetID );
         /** @brief `writeGenerated` 가 쓸 글과 디스크가 같은지만 봅니다(같은 줄기의 옛 해시 셰이더가 남아도 낡음). 낡았으면 오류를 남기고 false 입니다. */
@@ -70,13 +72,15 @@ namespace sw
          *          부호화를 바꾸면 커밋된 생성물 이름이 모두 바뀌므로(다시 생성해야 한다) 이름은 두고 겹침을 거절한다.
          * @param inoutMapStemOwner 줄기 열쇠 → 잡은 그래프 id(갱신 한 번 동안 부르는 쪽이 든다)
          */
-        [[nodiscard]] static bool claimStem( unordered_map<string, string>& inoutMapStemOwner, const MaterialGraphCooker& paths, string_view graphID );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool claimStem( unordered_map<string, string>& inoutMapStemOwner, const MaterialGraphCooker& paths, string_view graphID );
         /**
          * @brief 그래프 하나를 읽고 컴파일해 씁니다(하위 그래프는 혼자 머티리얼이 되지 않아 건너뛴다). 문제는 노드 이름과 함께 오류로 남기고 false 입니다.
          * @param mode `CheckOnly` 면 쓰지 않고, 디스크의 생성물이 쓸 글과 다르면 오류를 남기고 @p pOutChangedCount 에 센다.
          * @param inoutMapStemOwner 이 갱신에서 앞선 그래프가 잡은 줄기(`claimStem`) — 겹치면 쓰지 않고 실패다.
          */
-        [[nodiscard]] static bool cookGraph( const AssetPaths& assetPaths, string_view graphID, WriteMode mode, unordered_map<string, string>& inoutMapStemOwner, uint32* pOutChangedCount );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool cookGraph( const AssetPaths& assetPaths, string_view graphID, WriteMode mode, unordered_map<string, string>& inoutMapStemOwner, uint32* pOutChangedCount );
     };
 
 } // namespace sw

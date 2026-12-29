@@ -1,16 +1,16 @@
 // MarkerDocumentTest — 화면 마커의 내용: 목표 마커가 엔진 문서에 칸(색 · 크기 · 글자 크기 · 이름)을 옮기고 필요한 위젯이 없는 문서를 거절한다, 데미지 숫자는 컴포넌트 기본값의 수명이 다하면 사라진다(nogpu).
 #include "pch.h"
 
-#include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Widget/BorderPanel.h"
 #include "Engine/UI/Widget/TextWidget.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/Marker/DamageNumberComponent.h"
 #include "Game/Framework/Client/Marker/ObjectiveMarkerComponent.h"
@@ -26,7 +26,7 @@ SW_TEST_FILE_BEGIN( TestMarkerDocuments )
 
 using namespace sw;
 
-/** @brief 안을 보는 테스트 창구입니다(반사 칸을 읽고 `FUNCTION( DevOnly )` 를 부른다). */
+/** @brief 안을 보는 테스트 창구입니다(반사 칸을 읽고 `FUNCTION( TestCallable )` 를 부른다). */
 struct ObjectiveMarkerComponentTestAccess
 {
     static constexpr const utf8* kOnDocumentCreated = "onDocumentCreated";

@@ -15,16 +15,7 @@
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
-
-namespace sw
-{
-    /** @struct OnlineSessionSubsystemTestAccess @brief `OnlineSessionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct OnlineSessionSubsystemTestAccess
-    {
-        static expected<void> connectTo( OnlineSessionSubsystem& self, IStreamTransport* pTransport, const OnlineClientSecurity& security, const NetAddress& address ) { return self.connectTo( pTransport, security, address ); }
-        static void           updateAt( OnlineSessionSubsystem& self, MonotonicMilliseconds now ) { self.updateAt( now ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestOnlineSessionSubsystem )
 
@@ -34,6 +25,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct OnlineSessionSubsystemTestAccess @brief `OnlineSessionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct OnlineSessionSubsystemTestAccess
+    {
+        static constexpr const utf8* kConnectTo = "connectTo";
+        static constexpr const utf8* kUpdateAt = "updateAt";
+
+        static expected<void> connectTo( OnlineSessionSubsystem& self, IStreamTransport* pTransport, const OnlineClientSecurity& security, const NetAddress& address ) { return test::ReflectedMethod<expected<void>( IStreamTransport*, const OnlineClientSecurity&, const NetAddress& )>::call( self, kConnectTo, pTransport, security, address ); }
+        static void           updateAt( OnlineSessionSubsystem& self, MonotonicMilliseconds now ) { test::ReflectedMethod<void( MonotonicMilliseconds )>::call( self, kUpdateAt, now ); }
+    };
+
     constexpr test::OnlineTestClock kClock{ UnixMilliseconds{ 1700000000000ll } };
 
     /** @brief 등록을 보는 가짜 키트 클라이언트입니다. 테스트 로그인과 같은 프로토콜 항목을 쓴다. */

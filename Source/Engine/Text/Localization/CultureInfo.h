@@ -245,9 +245,11 @@ namespace sw
      *          모르는 칸 · 범주 · 숫자 체계, 틀린 규칙 글, 글자가 10 개가 아닌 숫자 체계, 겹친 id · 코드, 없는 부모, 부모 순환은 로드 오류이고 표는 그대로 남는다.
      *          숫자 체계와 통화는 앞서 읽은 파일의 것도 쓰고, 같은 id 는 바꾼다.
      */
+    REFLECT( DevReflect )
     class SW_API CultureTable
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 문화권 테이블 파일의 접미사입니다. */
         static constexpr const utf8* kExtension = ".cultures.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
@@ -275,10 +277,9 @@ namespace sw
         const CurrencyInfo* findCurrency( string_view code ) const;
 
     private:
-        friend struct CultureTableTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 테이블을 읽습니다(이미 있는 문화권은 바꿉니다). 실패하면 모든 오류를 한 줄에 하나씩(`원본:줄: 까닭`) 담은 오류이고, 테이블은 그대로 둡니다. */
-        [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] FUNCTION( TestCallable )
+        expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
 
     private:
         map<string, CultureInfo>               _mapCulture;

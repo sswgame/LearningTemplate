@@ -18,17 +18,9 @@
 #include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestTypeTable.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw
-{
-    /** @struct MMOReplicatorTestAccess @brief `MMOReplicator` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MMOReplicatorTestAccess
-    {
-        static void collectStreamingSources( const MMOReplicator& self, vector<StreamingSource>& outListSource ) { self.collectStreamingSources( outListSource ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMMOReplicatorStreaming )
 
@@ -39,6 +31,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MMOReplicatorTestAccess @brief `MMOReplicator` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MMOReplicatorTestAccess
+    {
+        static constexpr const utf8* kCollectStreamingSources = "collectStreamingSources";
+
+        static void collectStreamingSources( const MMOReplicator& self, vector<StreamingSource>& outListSource ) { test::ReflectedMethod<void( vector<StreamingSource>& )>::call( self, kCollectStreamingSources, outListSource ); }
+    };
+
     constexpr const utf8* kHeldCountField        = "_heldCount";        ///< `MMOClientView` 의 `PROPERTY( NoSave )` 칸
     constexpr const utf8* kStaleUpdateCountField = "_staleUpdateCount"; ///< 같은 클래스의 `DevCounter` 칸
 

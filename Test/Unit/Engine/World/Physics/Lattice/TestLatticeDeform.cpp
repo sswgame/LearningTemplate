@@ -17,27 +17,36 @@
 #include "shared/mesh/mesh_modifier_math.hlsli"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestLatticeDeform )
+using namespace sw;
+
+namespace
 {
     /** @struct LatticeDeformComponentTestAccess @brief `LatticeDeformComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct LatticeDeformComponentTestAccess
     {
-        static float32 getPeakOffset( const LatticeDeformComponent& self ) { return self._peakOffset; }
-        static void    step( LatticeDeformComponent& self, float32 deltaSeconds, const vector<float3>& listAcceleration ) { self.step( deltaSeconds, listAcceleration ); }
-        static void    rebuildControlPoints( const LatticeDeformComponent& self, vector<float3>& outListPoint ) { self.rebuildControlPoints( outListPoint ); }
-        static void    resetLattice( LatticeDeformComponent& self ) { self.resetLattice(); }
-        static float32 computeMaxOffset( const LatticeDeformComponent& self ) { return self.computeMaxOffset(); }
-        static bool    isAtRest( const LatticeDeformComponent& self ) { return self.isAtRest(); }
-        static float3  toBoxRatio( const float3& worldVector, const float4x4& world, const float3& boxSize ) { return LatticeDeformComponent::toBoxRatio( worldVector, world, boxSize ); }
-        static void    rebuildProgram( const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& listPoint, vector<float4>& outListProgram ) { LatticeDeformComponent::rebuildProgram( box, countX, countY, countZ, listPoint, outListProgram ); }
+        static constexpr const utf8* kPeakOffsetField = "_peakOffset";
+        static constexpr const utf8* kStep = "step";
+        static constexpr const utf8* kRebuildControlPoints = "rebuildControlPoints";
+        static constexpr const utf8* kResetLattice = "resetLattice";
+        static constexpr const utf8* kComputeMaxOffset = "computeMaxOffset";
+        static constexpr const utf8* kIsAtRest = "isAtRest";
+        static constexpr const utf8* kToBoxRatio = "toBoxRatio";
+        static constexpr const utf8* kRebuildProgram = "rebuildProgram";
+
+        static float32 getPeakOffset( const LatticeDeformComponent& self ) { return test::ReflectedFieldRead::read<float32>( self, kPeakOffsetField ); }
+        static void    step( LatticeDeformComponent& self, float32 deltaSeconds, const vector<float3>& listAcceleration ) { test::ReflectedMethod<void( float32, const vector<float3>& )>::call( self, kStep, deltaSeconds, listAcceleration ); }
+        static void    rebuildControlPoints( const LatticeDeformComponent& self, vector<float3>& outListPoint ) { test::ReflectedMethod<void( vector<float3>& )>::call( self, kRebuildControlPoints, outListPoint ); }
+        static void    resetLattice( LatticeDeformComponent& self ) { test::ReflectedMethod<void()>::call( self, kResetLattice ); }
+        static float32 computeMaxOffset( const LatticeDeformComponent& self ) { return test::ReflectedMethod<float32()>::call( self, kComputeMaxOffset ); }
+        static bool    isAtRest( const LatticeDeformComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsAtRest ); }
+        static float3  toBoxRatio( const float3& worldVector, const float4x4& world, const float3& boxSize ) { return test::ReflectedMethod<float3( const float3&, const float4x4&, const float3& )>::callStatic<LatticeDeformComponent>( kToBoxRatio, worldVector, world, boxSize ); }
+        static void    rebuildProgram( const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& listPoint, vector<float4>& outListProgram ) { test::ReflectedMethod<void( const AABB&, int32, int32, int32, const vector<float3>&, vector<float4>& )>::callStatic<LatticeDeformComponent>( kRebuildProgram, box, countX, countY, countZ, listPoint, outListProgram ); }
     };
-} // namespace sw
 
-SW_TEST_FILE_BEGIN( TestLatticeDeform )
-
-namespace
-{
     constexpr float32 kTolerance   = sw::MathUtil::kLooseEpsilon;
     constexpr float32 kStepSeconds = 1.0f / 60.0f;
 } // namespace
@@ -76,7 +85,7 @@ SW_TEST_CASE( LatticeDeformTest, ProgramPutsEveryFieldAtTheShaderOffset )
     sw::LatticeDeform::populateIdentity( 2, 3, 2, listPoint );
     const sw::AABB         box{ sw::float3{ -1.0f, -2.0f, -3.0f }, sw::float3{ 1.0f, 2.0f, 3.0f } };
     sw::vector<sw::float4> listProgram;
-    sw::LatticeDeformComponentTestAccess::rebuildProgram( box, 2, 3, 2, listPoint, listProgram );
+    LatticeDeformComponentTestAccess::rebuildProgram( box, 2, 3, 2, listPoint, listProgram );
 
     const size_t paramBase = 1 + SW_MODIFIER_RECORD_FLOAT4;
     const size_t pointBase = paramBase + 6;
@@ -98,29 +107,29 @@ SW_TEST_CASE( LatticeDeformTest, SpringReturnsToRestAndTheBaseStays )
     sw::LatticeDeformComponent* pLattice = pObject->addComponent<sw::LatticeDeformComponent>();
     SW_REQUIRE_TRUE( pLattice != nullptr );
 
-    sw::LatticeDeformComponentTestAccess::resetLattice( *pLattice );
+    LatticeDeformComponentTestAccess::resetLattice( *pLattice );
     const sw::vector<sw::float3> listPush( 27, sw::float3{ 10.0f, 0.0f, 0.0f } );
-    sw::LatticeDeformComponentTestAccess::step( *pLattice, kStepSeconds, listPush );
-    SW_EXPECT_TRUE( sw::LatticeDeformComponentTestAccess::computeMaxOffset( *pLattice ) > 0.0f );
+    LatticeDeformComponentTestAccess::step( *pLattice, kStepSeconds, listPush );
+    SW_EXPECT_TRUE( LatticeDeformComponentTestAccess::computeMaxOffset( *pLattice ) > 0.0f );
 
     sw::vector<sw::float3> listPoint;
-    sw::LatticeDeformComponentTestAccess::rebuildControlPoints( *pLattice, listPoint );
+    LatticeDeformComponentTestAccess::rebuildControlPoints( *pLattice, listPoint );
     SW_EXPECT_NEAR( listPoint[0]._x, 0.0f, kTolerance ); // 맨 아래 층은 고정
 
     for ( uint32 frame = 0; frame < 600; ++frame )
     {
-        sw::LatticeDeformComponentTestAccess::step( *pLattice, kStepSeconds, {} );
+        LatticeDeformComponentTestAccess::step( *pLattice, kStepSeconds, {} );
     }
-    SW_EXPECT_TRUE( sw::LatticeDeformComponentTestAccess::isAtRest( *pLattice ) );
-    SW_EXPECT_NEAR( sw::LatticeDeformComponentTestAccess::computeMaxOffset( *pLattice ), 0.0f, kTolerance );
-    SW_EXPECT_TRUE( sw::LatticeDeformComponentTestAccess::getPeakOffset( *pLattice ) > 0.0f );
+    SW_EXPECT_TRUE( LatticeDeformComponentTestAccess::isAtRest( *pLattice ) );
+    SW_EXPECT_NEAR( LatticeDeformComponentTestAccess::computeMaxOffset( *pLattice ), 0.0f, kTolerance );
+    SW_EXPECT_TRUE( LatticeDeformComponentTestAccess::getPeakOffset( *pLattice ) > 0.0f );
 }
 
 SW_TEST_CASE( LatticeDeformTest, WorldVectorBecomesBoxRatioThroughRotationAndScale )
 {
     // 로컬 X 를 2 배 늘리고 Y 축으로 90 도 돌리면 로컬 +X 는 월드 -Z 다
     const sw::float4x4 world = sw::float4x4::makeScale( sw::float3{ 2.0f, 1.0f, 1.0f } ) * sw::float4x4::makeRotationY( sw::MathUtil::kHalfPi );
-    const sw::float3   ratio = sw::LatticeDeformComponentTestAccess::toBoxRatio( sw::float3{ 0.0f, 0.0f, -4.0f }, world, sw::float3{ 4.0f, 1.0f, 1.0f } );
+    const sw::float3   ratio = LatticeDeformComponentTestAccess::toBoxRatio( sw::float3{ 0.0f, 0.0f, -4.0f }, world, sw::float3{ 4.0f, 1.0f, 1.0f } );
     SW_EXPECT_NEAR( ratio._x, 0.5f, kTolerance );
     SW_EXPECT_NEAR( ratio._y, 0.0f, kTolerance );
     SW_EXPECT_NEAR( ratio._z, 0.0f, kTolerance );

@@ -25,21 +25,27 @@
 #include "Unit/Engine/World/Object/GameObject/Tick/TickRegistryTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/TickModeMoverTestComponent.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct GameObjectManagerTestAccess @brief `GameObjectManager` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GameObjectManagerTestAccess
-    {
-        static ISceneFrameSystem* findFrameSystem( const GameObjectManager& self, const hashed_string& key ) { return self.findFrameSystem( key ); }
-        static ISceneFrameSystem& attachFrameSystem( GameObjectManager& self, const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem ) { return self.attachFrameSystem( key, std::move( pSystem ) ); }
-        static void               removeFrameSystem( GameObjectManager& self, const hashed_string& key ) { self.removeFrameSystem( key ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestTickModes )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct GameObjectManagerTestAccess @brief `GameObjectManager` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GameObjectManagerTestAccess
+    {
+        static constexpr const utf8* kFindFrameSystemByKey = "findFrameSystemByKey";
+        static constexpr const utf8* kRemoveFrameSystemByKey = "removeFrameSystemByKey";
+
+        static constexpr const utf8* kAttachFrameSystem = "attachFrameSystem";
+
+        static ISceneFrameSystem* findFrameSystem( const GameObjectManager& self, const hashed_string& key ) { return test::ReflectedMethod<ISceneFrameSystem*( const hashed_string& )>::call( self, kFindFrameSystemByKey, key ); }
+        static ISceneFrameSystem& attachFrameSystem( GameObjectManager& self, const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem ) { return test::ReflectedMethod<ISceneFrameSystem&( const hashed_string&, unique_ptr<ISceneFrameSystem>&& )>::call( self, kAttachFrameSystem, key, std::move( pSystem ) ); }
+        static void               removeFrameSystem( GameObjectManager& self, const hashed_string& key ) { test::ReflectedMethod<void( const hashed_string& )>::call( self, kRemoveFrameSystemByKey, key ); }
+    };
+} // namespace
 
 /** @brief 일괄 틱 레지스트리의 등록 수를 보는 테스트 창구입니다(`PROPERTY( NoSave )` 칸을 읽는다). */
 struct TickBatchRegistryTestAccess

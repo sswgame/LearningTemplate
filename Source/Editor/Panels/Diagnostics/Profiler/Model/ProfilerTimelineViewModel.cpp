@@ -64,7 +64,7 @@ namespace sw::editor
 
     void ProfilerTimelineViewModel::toggleRecording( ProfilerCaptureViewModel& inoutCapture, ProfilerRecordingView view )
     {
-        toggleRecording( getFrameProfiler(), inoutCapture, view );
+        toggleRecordingWith( getFrameProfiler(), inoutCapture, view );
     }
 
     void ProfilerTimelineViewModel::collect()
@@ -78,7 +78,7 @@ namespace sw::editor
     {
         const FrameProfilerSubsystem& profiler = getFrameProfiler();
         _pNameSource                           = &profiler;
-        updateCallTree( profiler.getTimeline(), MonotonicClock::now() );
+        updateCallTreeFrom( profiler.getTimeline(), MonotonicClock::now() );
     }
 
     const utf8* ProfilerTimelineViewModel::findSlotName( uint32 slot ) const
@@ -106,7 +106,7 @@ namespace sw::editor
         _bTimelineZoomed = SW_FALSE;
     }
 
-    void ProfilerTimelineViewModel::toggleRecording( FrameProfilerSubsystem& profiler, ProfilerCaptureViewModel& inoutCapture, ProfilerRecordingView view )
+    void ProfilerTimelineViewModel::toggleRecordingWith( FrameProfilerSubsystem& profiler, ProfilerCaptureViewModel& inoutCapture, ProfilerRecordingView view )
     {
         ProfilerTimeline& timeline   = profiler.getTimeline();
         const bool        bRecording = timeline.isRecording();
@@ -318,7 +318,7 @@ namespace sw::editor
         _callTreeFrameEnd = 0;
     }
 
-    void ProfilerTimelineViewModel::updateCallTree( const ProfilerTimeline& timeline, MonotonicNanoseconds now )
+    void ProfilerTimelineViewModel::updateCallTreeFrom( const ProfilerTimeline& timeline, MonotonicNanoseconds now )
     {
         // 프레임 수는 Timeline 탭과 같이 쓴다. 창 크기가 바뀌었으면 처음부터 다시 채운다.
         if ( _callTree.getFrameCapacity() != _frameCount )

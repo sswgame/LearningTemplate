@@ -125,8 +125,6 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        friend struct BoxCollider2DComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 지금 상자(@p shape — 반 크기는 Box2D 의 가장 작은 크기로 넓힌 것) · 레이어 · 트리거로 바디를 만듭니다. */
         void createBody( ScenePhysicsSubsystem& physics, const BoxCollider2DShape& shape );
         /** @brief 이번 물리 프레임에 바디가 옮겨졌는지입니다(출발점 `_frameFromCenter` 와 바디 중심이 다르다). 순간이동한 프레임은 옮겨지지 않은 것으로 봅니다. */
@@ -143,6 +141,7 @@ namespace sw
         /** @brief 이 콜라이더와 상대 바디가 지나치며 겹친 기록 하나를 만듭니다(`sweepPassedBodies`). */
         SweptOverlap2D makeSweptOverlap( PhysicsBodyHandle otherBody, uint64 otherUserData, float32 hitFraction, bool bOtherTrigger ) const;
         /** @brief 판정 상자(`getWorldShape`)를 덮는 축 정렬 상자입니다. */
+        FUNCTION( TestCallable )
         void getBounds( float2& outMin, float2& outMax ) const;
 
     private:

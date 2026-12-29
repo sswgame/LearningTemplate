@@ -10,8 +10,11 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Math/PackedValues.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -21,8 +24,10 @@ namespace sw
      * @struct RenderTargetImageFile
      * @brief 읽어 온 픽셀을 RGBA8 로 풀고 파일로 쓰는 정적 함수 모음입니다. 실행 중 스크린샷(`RenderThread::requestScreenshot`)의 기본 경로도 여기서 짓는다.
      */
+    REFLECT( DevReflect )
     struct SW_API RenderTargetImageFile
     {
+        REFLECT_BODY( DevReflect );
 
         /** @brief 지금 지역 시각의 스크린샷 기본 경로를 빈 파일로 잡아 돌려줍니다(같은 초면 `-2` …). 잡지 못하면 빈 글입니다(이유는 로그). */
         static AbsolutePath reserveScreenshotPath();
@@ -46,9 +51,8 @@ namespace sw
         [[nodiscard]] static bool writeRGBA8File( const vector<uint8>& rgbaBytes, uint32 width, uint32 height, const AbsolutePath& outFilePath );
 
     private:
-        friend struct RenderTargetImageFileTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p localTime 의 스크린샷 기본 경로 `Screenshots/<yyyyMMdd-HHmmss>.png` 입니다(언리얼 HighResShot, 유니티 Game view 스크린샷과 같은 PNG). */
+        FUNCTION( TestCallable )
         static AbsolutePath makeScreenshotPath( const LocalCalendarTime& localTime );
     };
 } // namespace sw

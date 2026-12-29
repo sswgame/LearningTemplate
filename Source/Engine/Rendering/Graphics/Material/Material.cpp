@@ -905,10 +905,10 @@ namespace sw
     {
         if ( inoutHandle._layoutGeneration != _layoutGeneration )
             inoutHandle = findParameter( name );
-        return findProperty( inoutHandle );
+        return findPropertyByHandle( inoutHandle );
     }
 
-    const MaterialProperty* Material::findProperty( const MaterialParameterHandle& handle ) const
+    const MaterialProperty* Material::findPropertyByHandle( const MaterialParameterHandle& handle ) const
     {
         const bool bCurrent = handle._layoutGeneration == _layoutGeneration && handle._index < _data._listProperty.size();
         return bCurrent ? &_data._listProperty[handle._index] : nullptr;
@@ -916,7 +916,7 @@ namespace sw
 
     const MaterialProperty* Material::findProperty( const hashed_string& name ) const
     {
-        return findProperty( findParameter( name ) );
+        return findPropertyByHandle( findParameter( name ) );
     }
 
     MaterialProperty* Material::findProperty( const hashed_string& name )

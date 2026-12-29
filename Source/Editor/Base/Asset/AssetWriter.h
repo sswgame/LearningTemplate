@@ -12,6 +12,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
@@ -31,9 +32,11 @@ namespace sw::editor
      * @brief 파일을 쓰는 되돌리기 단계가 쓰기 전에 기대하는 디스크 상태입니다(`AssetWriter::replaceText`). "이 글의 파일이 있다" 와 "없던 자리" 를 형식으로 가른다.
      * @details 기대 글만 받던 때는 파일이 없으면 확인을 통과시켜, 옮기거나 지운 에셋을 Ctrl+Z 가 옛 자리에 되살렸다(같은 GUID 가 두 벌). 없는 파일은 "있음" 기대에 맞지 않는다.
      */
+    REFLECT( DevReflect )
     class AssetFileExpectation final
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 파일이 있고 글이 @p text 그대로여야 합니다. */
         static AssetFileExpectation existingText( string_view text ) { return AssetFileExpectation{ string{ text }, true }; }
 
@@ -42,8 +45,6 @@ namespace sw::editor
         const string& getText() const { return _text; }
 
     private:
-        friend struct AssetFileExpectationTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         AssetFileExpectation( string text, bool bFileRequired )
             : _text{ std::move( text ) }
             , _bFileRequired{ static_cast<uint8>( bFileRequired ? SW_TRUE : SW_FALSE ) }
@@ -52,7 +53,8 @@ namespace sw::editor
 
     private:
         string _text;
-        uint8  _bFileRequired : 1;
+        PROPERTY( NoSave )
+        uint8 _bFileRequired : 1;
     };
 
     /**

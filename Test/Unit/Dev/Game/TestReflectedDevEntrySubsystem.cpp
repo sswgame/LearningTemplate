@@ -13,19 +13,22 @@
 #include "Framework/TestCaseRegistration.h"
 
 #include "Unit/Dev/Game/ReflectedDevEntryTestComponent.h"
-
-namespace sw
-{
-    /** @struct ReflectedDevEntrySubsystemTestAccess @brief `ReflectedDevEntrySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ReflectedDevEntrySubsystemTestAccess
-    {
-        static void collectEntries( const TypeInfo& type, bool bComponent, vector<unique_ptr<ReflectedDevEntrySubsystem::Entry>>& outListEntry ) { ReflectedDevEntrySubsystem::collectEntries( type, bComponent, outListEntry ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestReflectedDevEntrySubsystem )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ReflectedDevEntrySubsystemTestAccess @brief `ReflectedDevEntrySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ReflectedDevEntrySubsystemTestAccess
+    {
+        static constexpr const utf8* kCollectEntries = "collectEntries";
+
+        static void collectEntries( const TypeInfo& type, bool bComponent, vector<unique_ptr<ReflectedDevEntrySubsystem::Entry>>& outListEntry ) { test::ReflectedMethod<void( const TypeInfo&, bool, vector<unique_ptr<ReflectedDevEntrySubsystem::Entry>>& )>::callStatic<ReflectedDevEntrySubsystem>( kCollectEntries, type, bComponent, outListEntry ); }
+    };
+} // namespace
 
 /**
  * @brief [ReflectedDevEntrySubsystemTest] 형식의 메서드 · 필드에서 감시 값 · 명령 줄을 짓는다 — 이름 · 설명 · 컴포넌트 대상 · 사용법(기본값 있는 인자는 대괄호)

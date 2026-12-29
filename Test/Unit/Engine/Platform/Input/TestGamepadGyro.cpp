@@ -15,22 +15,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
-
-namespace sw
-{
-    /** @struct SwitchPadProtocolTestAccess @brief `SwitchPadProtocol` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SwitchPadProtocolTestAccess
-    {
-        static void encodeVibration( float32 low, float32 high, uint8* pOutFour ) { SwitchPadProtocol::encodeVibration( low, high, pOutFour ); }
-    };
-
-    /** @struct SonyPadProtocolTestAccess @brief `SonyPadProtocol` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SonyPadProtocolTestAccess
-    {
-        static uint8  getInputReportID( const SonyPadProtocol& self ) { return self.getInputReportID(); }
-        static uint32 computeInputChecksum( const uint8* pReport ) { return SonyPadProtocol::computeInputChecksum( pReport ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGamepadGyro )
 
@@ -38,6 +23,24 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SwitchPadProtocolTestAccess @brief `SwitchPadProtocol` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SwitchPadProtocolTestAccess
+    {
+        static constexpr const utf8* kEncodeVibration = "encodeVibration";
+
+        static void encodeVibration( float32 low, float32 high, uint8* pOutFour ) { test::ReflectedMethod<void( float32, float32, uint8* )>::callStatic<SwitchPadProtocol>( kEncodeVibration, low, high, pOutFour ); }
+    };
+
+    /** @struct SonyPadProtocolTestAccess @brief `SonyPadProtocol` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SonyPadProtocolTestAccess
+    {
+        static constexpr const utf8* kGetInputReportID = "getInputReportID";
+        static constexpr const utf8* kComputeInputChecksum = "computeInputChecksum";
+
+        static uint8  getInputReportID( const SonyPadProtocol& self ) { return test::ReflectedMethod<uint8()>::call( self, kGetInputReportID ); }
+        static uint32 computeInputChecksum( const uint8* pReport ) { return test::ReflectedMethod<uint32( const uint8* )>::callStatic<SonyPadProtocol>( kComputeInputChecksum, pReport ); }
+    };
+
     struct GamepadGyroTestInternal
     {
         static constexpr uint32 kSwitchReportSize = 49;

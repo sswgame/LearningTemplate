@@ -17,6 +17,7 @@
 #include "Engine/Platform/Input/RawInputEvent.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -41,9 +42,11 @@ namespace sw::editor
      *          선택이며, 메인 선택이 바뀌거나 메인 씬 창이 포커스를 얻으면 메인으로 돌아온다. 타입 조회로는 얻지 못한다(`kAccessorOnly`).
      *          `EditorSubsystems.h` 의 세 접근자 중 하나를 골라 호출부에 어느 선택인지 적는다.
      */
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorSelectionSubsystem : public EditorSubsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         EditorSelectionSubsystem()                                             = default;
         EditorSelectionSubsystem( const EditorSelectionSubsystem& )            = delete;
         EditorSelectionSubsystem& operator=( const EditorSelectionSubsystem& ) = delete;
@@ -191,8 +194,6 @@ namespace sw::editor
         GameObject* findObject( GameObjectHandle handle ) const;
 
     private:
-        friend struct EditorSelectionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 지난 답을 낸 때입니다. 선택 차례와 오브젝트 구조 세대가 그대로면 답을 다시 씁니다. */
         struct AnswerKey
         {
@@ -210,13 +211,16 @@ namespace sw::editor
             vector<GameObjectHandle> _listHandle{};
         };
 
+        FUNCTION( TestCallable )
         void notifyChanged();
         /** @brief @p hasParts 를 지나는 선택 핸들입니다. 선택 차례나 구조 세대가 바뀌었으면 다시 거릅니다. */
         const vector<GameObjectHandle>& updateCandidates( StructureFilter hasParts ) const;
 
     private:
-        UniqueList<GameObjectHandle>     _selectedObject; ///< 선택한 순서(주 선택은 맨 앞). 포함 확인은 상수 시간이다(언리얼은 오브젝트 선택 플래그)
-        UniqueList<string>               _selectedAsset;  ///< 고른 순서(주 선택은 맨 앞). 오브젝트 선택과 같은 모양
+        UniqueList<GameObjectHandle> _selectedObject; ///< 선택한 순서(주 선택은 맨 앞). 포함 확인은 상수 시간이다(언리얼은 오브젝트 선택 플래그)
+        PROPERTY( NoSave )
+        UniqueList<string> _selectedAsset; ///< 고른 순서(주 선택은 맨 앞). 오브젝트 선택과 같은 모양
+        PROPERTY( NoSave )
         Delegate<void()>                 _onSelectionChanged;
         uint64                           _revision{ 0 };                ///< `notifyChanged` 마다 오른다(`getRevision`)
         uint64                           _excludedTransformWrites{ 0 }; ///< `excludeTransformWrites` 로 알린 쓰기의 합(트랜스폼 세대에서 뺀다)

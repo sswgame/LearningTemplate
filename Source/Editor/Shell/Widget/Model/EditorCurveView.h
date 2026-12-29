@@ -10,6 +10,8 @@
 
 #include "Engine/Data/Curve/BlendCurve.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct FloatCurve;
@@ -23,8 +25,10 @@ namespace sw::editor
      * @brief 커브 편집기 화면 하나의 보이는 범위입니다. 시간은 오른쪽으로, 값은 위로 늘어납니다(화면 y 는 아래로 늘어난다).
      * @details 키 · 접선 손잡이 맞힘, 화면 맞추기(F), 확대(휠) · 이동(가운데 끌기), 격자 눈금 간격을 셉니다. 그리기는 `EditorCurveEditorState` 가 합니다.
      */
+    REFLECT( DevReflect )
     struct SW_EDITOR_API EditorCurveView
     {
+        REFLECT_BODY( DevReflect );
         static constexpr float32 kDefaultFitSlackRatio = 0.1f;
 
         float2  _frameMin{};        ///< 화면 영역 왼쪽 위(픽셀)
@@ -68,12 +72,11 @@ namespace sw::editor
         static FloatCurve makeEasingPreview( BlendCurve easing );
 
     private:
-        friend struct EditorCurveViewTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief @p curve 가 지나는 값의 최소 · 최대입니다(키 값에 64 개 표본을 더해 키 사이 곡선의 넘침까지 담는다). 키가 없으면 false 입니다.
          * @details 화면 맞추기(`fitToCurve`)만 쓰는 계산이라 런타임 `FloatCurve` 가 아니라 여기 둔다(언리얼도 커브 화면 범위는 `FCurveEditor` 쪽이 센다).
          */
-        [[nodiscard]] static bool tryComputeValueRange( const FloatCurve& curve, float32& outMin, float32& outMax );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool tryComputeValueRange( const FloatCurve& curve, float32& outMin, float32& outMax );
     };
 } // namespace sw::editor

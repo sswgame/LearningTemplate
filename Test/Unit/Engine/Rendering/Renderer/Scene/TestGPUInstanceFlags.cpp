@@ -18,15 +18,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/EngineShaderText.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUSceneTestAccess.h"
-
-namespace sw
-{
-    /** @struct SpriteInstanceBatchTestAccess @brief `SpriteInstanceBatch` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SpriteInstanceBatchTestAccess
-    {
-        static const MeshInstanceBatch* getBatch( const SpriteInstanceBatch& self ) { return self._batch.get(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestGPUInstanceFlags )
 
@@ -34,6 +26,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SpriteInstanceBatchTestAccess @brief `SpriteInstanceBatch` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SpriteInstanceBatchTestAccess
+    {
+        static constexpr const utf8* kBatchField = "_batch";
+
+        static const MeshInstanceBatch* getBatch( const SpriteInstanceBatch& self ) { return test::ReflectedFieldRead::readReference<unique_ptr<MeshInstanceBatch>>( self, kBatchField ).get(); }
+    };
+
     struct GPUInstanceFlagsTestUtil
     {
         static constexpr uint32 kAllLayerBits = GPUInstance::makeViewLayerBits( 0xFFFFFFFFu );

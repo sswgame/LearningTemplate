@@ -5,6 +5,8 @@
 #pragma once
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "TriggerComponentTestAccess.h is test-only"
 #endif
@@ -14,6 +16,8 @@ namespace sw
     /** @struct TriggerComponentTestAccess @brief `TriggerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct TriggerComponentTestAccess
     {
-        static void setOnce( TriggerComponent& self, bool bOnce ) { self.setOnce( bOnce ); }
+        static constexpr const utf8* kSetOnce = "setOnce";
+
+        static void setOnce( TriggerComponent& self, bool bOnce ) { test::ReflectedMethod<void( bool )>::call( self, kSetOnce, bOnce ); }
     };
 } // namespace sw

@@ -18,15 +18,7 @@
 #include "Unit/Engine/Data/Serialization/XML/ReflectedXMLAssetTestAccess.h"
 #include "Unit/Engine/Rendering/VFX/VFXCPUSimulationTestAccess.h"
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
-
-namespace sw
-{
-    /** @struct VFXEmitterDefTestAccess @brief `VFXEmitterDef` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct VFXEmitterDefTestAccess
-    {
-        static bool hasModuleRow( string_view fieldName ) { return VFXEmitterDef::hasModuleRow( fieldName ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestVFXEffectDef )
 
@@ -34,6 +26,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct VFXEmitterDefTestAccess @brief `VFXEmitterDef` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VFXEmitterDefTestAccess
+    {
+        static constexpr const utf8* kHasModuleRow = "hasModuleRow";
+
+        static bool hasModuleRow( string_view fieldName ) { return test::ReflectedMethod<bool( string_view )>::callStatic<VFXEmitterDef>( kHasModuleRow, fieldName ); }
+    };
+
     struct VFXEffectDefTestUtil
     {
         /** @brief 모든 필수 칸을 채운 빌보드 방출기입니다(수명 곡선은 1 에서 0 으로). 테스트는 여기서 한 칸씩 망가뜨립니다. */

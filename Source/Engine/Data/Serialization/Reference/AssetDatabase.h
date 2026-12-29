@@ -423,12 +423,11 @@ namespace sw
                                                const vector<AssetMaterialRemap>& listMaterialRemap = {} );
 
     private:
-        friend struct AssetMetaTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 곁의 원본 @p sourcePath 에 @p guid 를 주는 서술 글입니다. 임포트 예외 @p listOverride · 산출물 표 @p listOutput · 머티리얼 리맵 @p listMaterialRemap 을 함께 든다.
          * @details 복사는 예외 · 리맵을 지키고 표는 비운다 — 복사본의 산출물은 새 원본 GUID 로 다시 임포트한다(같은 GUID 두 벌이 되지 않게). 옮기기는 `renameSource` 다.
          */
+        FUNCTION( TestCallable )
         static string makeText( string_view sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride = {}, const vector<AssetImportOutput>& listOutput = {},
                                 const vector<AssetMaterialRemap>& listMaterialRemap = {} );
     };
@@ -467,9 +466,11 @@ namespace sw
      * @class AssetDatabase
      * @brief GUID ↔ 에셋 id 색인입니다. 지은 뒤에는 읽기만 하므로 여러 스레드가 함께 읽어도 된다(조회는 복사로 돌려준다).
      */
+    REFLECT( DevReflect )
     class SW_API AssetDatabase
     {
     public:
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 콘텐츠 뿌리 @p contentRoot(`Content`)의 모든 도메인(`AssetPaths::collectContentDomains` — 배포 · 원본 · 개발 전용, 있는 것만)을 훑어 색인을 짓습니다. 정체성을 드는 파일만 읽는다.
          * @details 폴더를 훑지 못하면 `Unreadable` 하나를 낸다. @p pCache(판 `kScanPayloadVersion`)를 주면 크기 · 시각이 그대로인 파일은 열지 않고 그 줄을 쓴다.
@@ -482,12 +483,12 @@ namespace sw
         [[nodiscard]] AssetIndexLayer makeIndexLayer( string_view sourceName ) const;
 
     private:
-        friend struct AssetDatabaseTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p guid 의 에셋 id 입니다(복사). 없으면 없음입니다. */
-        [[nodiscard]] optional<string> findPath( const AssetGUID& guid ) const;
+        [[nodiscard]] FUNCTION( TestCallable )
+        optional<string> findPath( const AssetGUID& guid ) const;
         /** @brief 에셋 id @p assetID 의 GUID 입니다. 없으면 없음입니다. 대소문자는 가리지 않습니다. */
-        [[nodiscard]] optional<AssetGUID> findGUID( string_view assetID ) const;
+        [[nodiscard]] FUNCTION( TestCallable )
+        optional<AssetGUID> findGUID( string_view assetID ) const;
         /**
          * @brief 파일 목록에서 색인을 짓습니다(디스크를 보지 않는다 — 단위 테스트 · 파이썬 도구와 같은 규칙).
          * @details 결함은 @p outListIssue 에 더한다. 겹친 GUID 는 먼저 온 쪽만 색인에 남고, 결함이 있는 파일은 색인에 들지 않는다.
@@ -495,9 +496,11 @@ namespace sw
          *          산출물이다 — 표에 이름이 없으면 `AssetMeta::findOutputGUID` 의 값(원본 GUID + 이름)으로 오르고, 내는 원본이 없으면 `.meta` 가 빠진 결함이다.
          *          판정은 파이썬 `asset_guid.evaluate_identities` 와 같다(공통 사례 `Test/Unit/Engine/Data/Asset/AssetIdentityCases.json`).
          */
+        FUNCTION( TestCallable )
         static AssetDatabase create( const vector<AssetIdentityFile>& listFile, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue );
 
     private:
+        PROPERTY( NoSave )
         unordered_map<AssetGUID, string>     _mapGUIDToPath;
         unordered_map<AssetIDKey, AssetGUID> _mapPathToGUID; ///< 키는 접은 에셋 id
         vector<AssetIdentityRedirect>        _listRedirect;  ///< 도메인 리다이렉트 표의 정체성 대체 줄

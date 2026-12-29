@@ -50,12 +50,11 @@ namespace sw
         int32 getKillCount() const { return _killCount; }
 
     private:
-        friend struct SurvivorMeleeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 손이 닿는 가장 가까운 감염체를 한 번 때립니다(게임 스레드, 틱 밖). @p bKick 이면 다리를 걷어찹니다.
          * @return 때릴 대상이 없거나 다음 공격까지의 시간이 남았으면 false 입니다.
          */
+        FUNCTION( TestCallable )
         bool strike( GameObjectManager& manager, bool bKick );
 
     private:

@@ -79,8 +79,6 @@ namespace sw
         float32 getRailDistance() const { return _motor.getRailDistance(); }
 
     private:
-        friend struct KinematicVehicleComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 씬 물리의 아래 방향 광선으로 높이를, 표면 질의로 표면 종류를 답하는 땅입니다. 광선이 맞지 않으면 시작 높이의 평면(표면 없음)입니다. */
         class PhysicsGround final : public IVehicleGround
         {
@@ -111,6 +109,7 @@ namespace sw
          * @param boostIndex 폰 스키마의 부스트 버튼 인덱스입니다. 없으면 비어 있습니다.
          * @param jumpIndex 폰 스키마의 점프 버튼 인덱스입니다. 없으면 비어 있습니다.
          */
+        FUNCTION( TestCallable )
         static KinematicVehicleInput toVehicleInput( const ControlIntent& intent, float32 vehicleYaw, optional<int32> driftIndex, optional<int32> boostIndex, optional<int32> jumpIndex );
 
     private:

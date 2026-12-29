@@ -25,6 +25,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/SkinLayerCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/SlotCatalog.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -43,9 +44,11 @@ namespace sw
      *          모두 읽은 뒤 `finishLoad` 가 알 수 없는 이름(슬롯, 세트, 아이템, 외형, 스키마, 매개변수, 항목, 변형, 부품, 부모)과 장착 조건 순환, 프리셋 부모 순환을 오류로 모은다.
      *          파일을 고쳐 다시 읽으면 `getRevision` 이 늘어나고, 외형 상태(`CharacterAppearanceState`)가 외형을 다시 해석한다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API AppearanceDatabase
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 프리셋 에셋 폴더(외형 폴더 아래 이름)와 파일 끝입니다. 캐릭터 편집 창이 같은 위치와 이름으로 내보냅니다. */
         static constexpr const utf8* kPresetFolder    = "presets";
         static constexpr const utf8* kPresetExtension = ".appearance.xml";
@@ -123,8 +126,6 @@ namespace sw
         const CustomizationSchemaDef* findItemSchema( const hashed_string& itemID ) const { return findVisualSchema( findItemVisual( itemID ) ); }
 
     private:
-        friend struct AppearanceDatabaseTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 파일 하나(@p document, 출처 이름 @p sourceName)를 루트 이름의 카탈로그로 읽습니다. 여러 파일이 한 문맥에 쌓이므로 표에는 경로와 그 문서의 원문을 함께 넘긴다. */
         [[nodiscard]] bool loadSectionFromDocument( const XMLDocument& document, string_view sourceName );
         /** @brief 프리셋 에셋 파일 하나를 읽어 카탈로그에 더합니다(검사 없음). 읽지 못하면 false 이고 오류는 `_loadIssues` 에 있습니다. */
@@ -165,7 +166,8 @@ namespace sw
          * @brief 읽은 데이터끼리 이름을 대조합니다. 오류가 없으면 true 입니다.
          * @param pListKnownBodyRegion 몸 영역 테이블(피팅 데이터)의 이름 목록입니다. 주면 숨김 영역 이름도 대조합니다.
          */
-        [[nodiscard]] bool finishLoad( const ItemCatalog& itemCatalog, const vector<hashed_string>* pListKnownBodyRegion = nullptr );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool finishLoad( const ItemCatalog& itemCatalog, const vector<hashed_string>* pListKnownBodyRegion = nullptr );
 
     private:
         /** @brief 읽은 데이터 전부입니다. 다시 읽기는 새로 읽은 것을 통째로 옮겨 받는다 — 칸 하나를 빠뜨리거나 반쯤 바뀐 데이터가 보일 수 없다. */

@@ -11,17 +11,21 @@
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestDebugStatHistory )
+using namespace sw;
+
+namespace
 {
     /** @struct DebugStatHistoryTestAccess @brief `DebugStatHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct DebugStatHistoryTestAccess
     {
-        static uint32 getSampleCount( const DebugStatHistory& self ) { return self._sampleCount; }
-    };
-} // namespace sw
+        static constexpr const utf8* kSampleCountField = "_sampleCount";
 
-SW_TEST_FILE_BEGIN( TestDebugStatHistory )
+        static uint32 getSampleCount( const DebugStatHistory& self ) { return test::ReflectedFieldRead::read<uint32>( self, kSampleCountField ); }
+    };
+} // namespace
 
 /** @brief [DebugStatHistoryTest] 수인 줄만 담고, 늦게 나온 줄은 앞 표본이 비며, 상한을 넘으면 오래된 것을 버립니다. */
 SW_TEST_CASE( DebugStatHistoryTest, HistoryKeepsNumericLines )
@@ -55,7 +59,7 @@ SW_TEST_CASE( DebugStatHistoryTest, HistoryKeepsNumericLines )
     {
         history.record( writer );
     }
-    SW_EXPECT_EQUAL( sw::DebugStatHistory::kMaxSamples, sw::DebugStatHistoryTestAccess::getSampleCount( history ) );
+    SW_EXPECT_EQUAL( sw::DebugStatHistory::kMaxSamples, DebugStatHistoryTestAccess::getSampleCount( history ) );
     SW_EXPECT_TRUE( history.collectSeries( "frame", listValue ) );
     SW_EXPECT_EQUAL( static_cast<size_t>( sw::DebugStatHistory::kMaxSamples ), listValue.size() );
     SW_EXPECT_EQUAL( 18.0f, listValue[0] );

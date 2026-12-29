@@ -108,11 +108,11 @@ namespace sw
      *     for ( each item ) if ( budget.tryReserve( item ) ) body._listItem.push_back( item );
      * @endcode
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class NetBodyBudget
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 메시지 전체가 @p maxBytes 를 넘지 않게 합니다. @p limitBytes 는 보낼 채널의 상한입니다(`NetSendBudget`). */
         explicit NetBodyBudget( int32 maxBytes, int32 limitBytes = NetConnection::kMaxSingleMessageSize )

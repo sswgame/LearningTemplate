@@ -7,24 +7,24 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Progression/RunAccountProgressTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 // SurvivorsRun — 적 수천의 걸음은 같은 씨앗이면 같고, 처치한 적의 보석을 빨아들이면 레벨이 올라 선택지가 나오며,
 // 접촉 피해는 최대 체력도 깎고, 죽어서 번 금화로 산 영구 강화는 다음 판에 남는다.
-namespace sw
-{
-    /** @struct SurvivorsRunTestAccess @brief `SurvivorsRun` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SurvivorsRunTestAccess
-    {
-        static int32 getGemCount( const SurvivorsRun& self ) { return self.getGemCount(); }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestSurvivorsRun )
 
 using namespace sw;
 
 namespace
 {
+    /** @struct SurvivorsRunTestAccess @brief `SurvivorsRun` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SurvivorsRunTestAccess
+    {
+        static constexpr const utf8* kGetGemCount = "getGemCount";
+
+        static int32 getGemCount( const SurvivorsRun& self ) { return test::ReflectedMethod<int32()>::call( self, kGetGemCount ); }
+    };
+
     constexpr const utf8* kSurvivorsCatalogXML = R"(<RunUpgradeCatalog>
         <Upgrade id="knife" type="Weapon" behavior="nearest" maxRank="5"><Stats damage="10" cooldown="0.5" range="3" count="1"/><PerRank damage="3"/></Upgrade>
         <Upgrade id="heart" type="Passive" maxRank="3"><Stats maxHP="20"/></Upgrade>

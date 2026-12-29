@@ -18,6 +18,7 @@
 #include "Foundation/Compression/CompressionCodecType.h" // 설정은 코덱 id 만 든다 — 코덱 인터페이스는 .cpp 가 쓴다
 #include "Foundation/Network/Message/StreamFrameDecoder.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 /*
  * NetCompressionDesc: 네트워크 압축 봉투 `[u8 코덱 id][varuint 원래 크기][압축 바이트]` — 스트림 프레임 본문이 씁니다(구현은 `StreamMessageEndpoint.cpp`).
@@ -126,9 +127,11 @@ namespace sw
      *     (void)endpoint.sendMessage( handle, writer.getBytes().data(), writer.getByteCount() );
      * @endcode
      */
+    REFLECT( DevReflect )
     class SW_API StreamMessageEndpoint final : public IStreamHandler
     {
     public:
+        REFLECT_BODY( DevReflect );
         StreamMessageEndpoint();
         ~StreamMessageEndpoint() override;
 
@@ -158,9 +161,8 @@ namespace sw
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
 
     private:
-        friend struct StreamMessageEndpointTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 연결의 RTT(핑으로 측정한 마지막 값, 초)를 반환합니다. 모르면 -1 입니다. */
+        FUNCTION( TestCallable )
         float64 getRoundTripSeconds( StreamConnectionHandle handle ) const;
 
     private:

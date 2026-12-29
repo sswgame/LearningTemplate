@@ -598,7 +598,7 @@ namespace sw
                 kart._bestLapTime.reset();
                 for ( const uint64 lapStepCount : kart._listLapStepCount )
                 {
-                    (void)KartRaceInternal::keepFaster( kart._bestLapTime, toSeconds( lapStepCount ) );
+                    (void)KartRaceInternal::keepFaster( kart._bestLapTime, toSeconds( KartStepCount{ lapStepCount } ) );
                 }
                 // 경기 최고 기록도 다시 센다. 지운 바퀴가 최고 기록으로 남으면 차 기록과 어긋난다.
                 _bestLapTime.reset();
@@ -654,7 +654,7 @@ namespace sw
         if ( kart._lap >= 1 )
         {
             const uint64  lapStepCount = _raceStep.getStepsSince( kart._lapStartStep );
-            const float32 lapTime      = toSeconds( lapStepCount );
+            const float32 lapTime      = toSeconds( KartStepCount{ lapStepCount } );
             kart._listLapStepCount.push_back( lapStepCount );
             (void)KartRaceInternal::keepFaster( kart._bestLapTime, lapTime );
             pushEvent( KartRaceEvent::Type::LapCompleted, racer, nullopt, kart._lap, lapTime );

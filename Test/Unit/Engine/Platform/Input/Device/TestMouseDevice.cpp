@@ -7,21 +7,24 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
-
-namespace sw
-{
-    /** @struct MouseDeviceTestAccess @brief `MouseDevice` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MouseDeviceTestAccess
-    {
-        static bool isRawMotionConfirmed( const MouseDevice& self ) { return self.isRawMotionConfirmed(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMouseDevice )
 
 // MouseDeviceTest - 이동량의 원천 규칙(nogpu): 원시 원천은 값이 아니라 출처(플랫폼 등록 뒤 온 원시 보고 · 그 프레임의 원시 이벤트)로 정한다(감사 P-1).
 
 using namespace sw;
+
+namespace
+{
+    /** @struct MouseDeviceTestAccess @brief `MouseDevice` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MouseDeviceTestAccess
+    {
+        static constexpr const utf8* kIsRawMotionConfirmed = "isRawMotionConfirmed";
+
+        static bool isRawMotionConfirmed( const MouseDevice& self ) { return test::ReflectedMethod<bool()>::call( self, kIsRawMotionConfirmed ); }
+    };
+} // namespace
 
 /** @brief [MouseDeviceTest] 원천 선언이 없고 원시 이벤트도 없는 프레임은 위치 차이가 이동이다 */
 SW_TEST_CASE( MouseDeviceTest, PositionDeltaWithoutRawSource )

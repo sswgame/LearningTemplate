@@ -6,12 +6,17 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
 {
     /** @brief `NetEndpoint` 의 테스트 전용 읽기 창구입니다. 운영 코드는 이 값을 부르지 않아 멤버를 private 로 닫았고, 개발 구성 칸(`PROPERTY( NoSave )`)으로 읽는다. 잠금이 필요한 칸은 여기서 직접 잡는다. */
     struct NetEndpointTestAccess
     {
+        static constexpr const utf8* kPeekPacketType = "peekPacketType";
+        static constexpr const utf8* kComputeNextDueTime = "computeNextDueTime";
+        static constexpr const utf8* kComputeWait = "computeWait";
+
         static constexpr const utf8* kMutexField          = "_mutex";
         static constexpr const utf8* kDebugHoldField      = "_bDebugHold";
         static constexpr const utf8* kSlotVisitCountField = "_slotVisitCount";
@@ -28,8 +33,8 @@ namespace sw
         {
             return test::ReflectedFieldRead::readReference<DevCounter>( endpoint, kSlotVisitCountField ).get();
         }
-        static optional<NetEndpoint::PacketType> peekPacketType( const uint8* pData, int32 size ) { return NetEndpoint::peekPacketType( pData, size ); }
-        static MonotonicNanoseconds              computeNextDueTime( MonotonicNanoseconds now, const NetEndpointSlot& slot, const NetEndpointDesc& settings, Duration timeout ) { return NetEndpoint::computeNextDueTime( now, slot, settings, timeout ); }
-        static Duration                          computeWait( MonotonicNanoseconds now, MonotonicNanoseconds nextUpdateTime, Duration maxWait ) { return NetEndpoint::computeWait( now, nextUpdateTime, maxWait ); }
+        static optional<NetEndpoint::PacketType> peekPacketType( const uint8* pData, int32 size ) { return test::ReflectedMethod<optional<NetEndpoint::PacketType>( const uint8*, int32 )>::callStatic<NetEndpoint>( kPeekPacketType, pData, size ); }
+        static MonotonicNanoseconds              computeNextDueTime( MonotonicNanoseconds now, const NetEndpointSlot& slot, const NetEndpointDesc& settings, Duration timeout ) { return test::ReflectedMethod<MonotonicNanoseconds( MonotonicNanoseconds, const NetEndpointSlot&, const NetEndpointDesc&, Duration )>::callStatic<NetEndpoint>( kComputeNextDueTime, now, slot, settings, timeout ); }
+        static Duration                          computeWait( MonotonicNanoseconds now, MonotonicNanoseconds nextUpdateTime, Duration maxWait ) { return test::ReflectedMethod<Duration( MonotonicNanoseconds, MonotonicNanoseconds, Duration )>::callStatic<NetEndpoint>( kComputeWait, now, nextUpdateTime, maxWait ); }
     };
 } // namespace sw

@@ -13,6 +13,8 @@
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/PathTextureSet.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct CanvasDrawList;
@@ -38,9 +40,11 @@ namespace sw
      * @class CanvasTextureReferences
      * @brief 캔버스가 빌린 경로 이미지와 렌더 텍스처 대상입니다. 텍스처 생성과 bindless 등록은 기록 중에 할 수 없으므로 빌리기는 기록 전(`CanvasRenderer::prepareFrame`)에만 합니다.
      */
+    REFLECT( DevReflect )
     class SW_API CanvasTextureReferences
     {
     public:
+        REFLECT_BODY( DevReflect );
         CanvasTextureReferences();
         ~CanvasTextureReferences();
 
@@ -64,13 +68,12 @@ namespace sw
         void release();
 
     private:
-        friend struct CanvasTextureReferencesTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 위젯이 준 대상 크기(float 픽셀)를 텍스처 크기로 바꿉니다. 둘 다 1 ~ `constant::texture::kMaxDimension2D` 일 때만 true 이고, 소수는 버립니다.
          * @details 음수 · NaN · 큰 float 를 정수로 바로 바꾸면 미정의 동작이고, 0 크기 대상은 캐시가 말없이 버린다.
          */
-        [[nodiscard]] static bool toTargetExtent( float32 width, float32 height, uint32& outWidth, uint32& outHeight );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool toTargetExtent( float32 width, float32 height, uint32& outWidth, uint32& outHeight );
 
     private:
         PathTextureSet                _pathTextures; ///< 경로 이미지(HUD 아이콘, 조준선) — 놓지 않고 `release` 까지 쥔다

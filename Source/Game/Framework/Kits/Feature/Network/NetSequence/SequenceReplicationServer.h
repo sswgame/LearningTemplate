@@ -122,11 +122,11 @@ namespace sw
      *     server.update();                                   // 트리거 · 디렉터 틱 뒤(마지막 틱 그룹) — 같은 프레임에 보낸다
      * @endcode
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API SequenceReplicationServer : public NetTableHandler<SequenceReplicationServer, NetSequenceMessage::Table, NetMessageDirection::ToServer>
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 서버가 보낸 재생 하나입니다(테스트가 `_livePlay` 칸의 형식으로 쓴다). */
         struct Play

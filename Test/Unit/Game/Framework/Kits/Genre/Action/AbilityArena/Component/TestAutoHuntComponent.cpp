@@ -12,19 +12,22 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponentTestAccess.h"
-
-namespace sw
-{
-    /** @struct AutoHuntComponentTestAccess @brief `AutoHuntComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AutoHuntComponentTestAccess
-    {
-        static void setOn( AutoHuntComponent& self, bool bOn ) { self.setOn( bOn ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAutoHuntComponent )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct AutoHuntComponentTestAccess @brief `AutoHuntComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AutoHuntComponentTestAccess
+    {
+        static constexpr const utf8* kSetOn = "setOn";
+
+        static void setOn( AutoHuntComponent& self, bool bOn ) { test::ReflectedMethod<void( bool )>::call( self, kSetOn, bOn ); }
+    };
+} // namespace
 
 struct AutoHuntComponentTestInternal
 {

@@ -33,19 +33,20 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestGPUSceneBuilderPartition )
+
+using namespace sw;
+
+namespace
 {
     /** @struct MeshTestAccess @brief `Mesh` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct MeshTestAccess
     {
-        static shared_ptr<Mesh> createForAsset( const AssetID& sourceAsset, MeshCPUAccess cpuAccess ) { return Mesh::createForAsset( sourceAsset, cpuAccess ); }
+        static constexpr const utf8* kCreateForAsset = "createForAsset";
+
+        static shared_ptr<Mesh> createForAsset( const AssetID& sourceAsset, MeshCPUAccess cpuAccess ) { return test::ReflectedMethod<shared_ptr<Mesh>( const AssetID&, MeshCPUAccess )>::callStatic<Mesh>( kCreateForAsset, sourceAsset, cpuAccess ); }
     };
-
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestGPUSceneBuilderPartition )
-
-using namespace sw;
+} // namespace
 
 /**
  * @brief [GPUSceneBuilderPartitionTest] 구성원 고치기의 결과는 처음부터 지은 것과 같고, 배치 강조 비트는 강조 있는 칸이 드나들 때만 다시 센다

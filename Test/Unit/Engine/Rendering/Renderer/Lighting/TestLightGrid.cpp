@@ -10,57 +10,64 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Binding/GPUTestLight.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestLightGrid )
+using namespace sw;
+
+namespace
 {
     /** @struct GPULightBufferTestAccess @brief `GPULightBuffer` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct GPULightBufferTestAccess
     {
-        static uint32 cullLightsToLimit( vector<GPULight>& inoutListLight, uint32 limit, const vector<float4x4>& listViewProj, vector<uint32>& outSourceToKept, GPULightBuffer::LightCullScratch& inoutScratch ) { return GPULightBuffer::cullLightsToLimit( inoutListLight, limit, listViewProj, outSourceToKept, inoutScratch ); }
+        static constexpr const utf8* kCullLightsToLimit = "cullLightsToLimit";
+
+        static uint32 cullLightsToLimit( vector<GPULight>& inoutListLight, uint32 limit, const vector<float4x4>& listViewProj, vector<uint32>& outSourceToKept, GPULightBuffer::LightCullScratch& inoutScratch ) { return test::ReflectedMethod<uint32( vector<GPULight>&, uint32, const vector<float4x4>&, vector<uint32>&, GPULightBuffer::LightCullScratch& )>::callStatic<GPULightBuffer>( kCullLightsToLimit, inoutListLight, limit, listViewProj, outSourceToKept, inoutScratch ); }
     };
 
     /** @struct LightGridTestAccess @brief `LightGrid` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct LightGridTestAccess
     {
+        static constexpr const utf8* kListWordField = "_listWord";
+        static constexpr const utf8* kComputeClusterIndex = "computeClusterIndex";
+
         static void collectLights( const LightGrid& self, const float3& worldPosition, vector<uint32>& outListLightIndex )
         {
             namespace grid = shaderslot::lightgrid;
             outListLightIndex.clear();
-            if ( self._listWord.empty() )
+            if ( test::ReflectedFieldRead::readReference<vector<uint32>>( self, kListWordField ).empty() )
                 return;
-            const uint32 indexBase   = self._listWord[grid::kWordIndexBase];
-            const uint32 globalCount = self._listWord[grid::kWordGlobalCount];
+            const uint32 indexBase   = test::ReflectedFieldRead::readReference<vector<uint32>>( self, kListWordField )[grid::kWordIndexBase];
+            const uint32 globalCount = test::ReflectedFieldRead::readReference<vector<uint32>>( self, kListWordField )[grid::kWordGlobalCount];
             for ( uint32 entry = 0; entry < globalCount; ++entry )
             {
-                outListLightIndex.push_back( self._listWord[indexBase + entry] );
+                outListLightIndex.push_back( test::ReflectedFieldRead::readReference<vector<uint32>>( self, kListWordField )[indexBase + entry] );
             }
-            const uint32 clusterWord = self._listWord[grid::kWordClusterBase] + self.computeClusterIndex( worldPosition ) * grid::kWordsPerCluster;
-            const uint32 first       = self._listWord[clusterWord];
-            const uint32 count       = self._listWord[clusterWord + 1u];
+            const uint32 clusterWord = test::ReflectedFieldRead::readReference<vector<uint32>>( self, kListWordField )[grid::kWordClusterBase] + test::ReflectedMethod<uint32( const float3& )>::call( self, kComputeClusterIndex, worldPosition ) * grid::kWordsPerCluster;
+            const uint32 first       = test::ReflectedFieldRead::readReference<vector<uint32>>( self, kListWordField )[clusterWord];
+            const uint32 count       = test::ReflectedFieldRead::readReference<vector<uint32>>( self, kListWordField )[clusterWord + 1u];
             for ( uint32 entry = 0; entry < count; ++entry )
             {
-                outListLightIndex.push_back( self._listWord[indexBase + first + entry] );
+                outListLightIndex.push_back( test::ReflectedFieldRead::readReference<vector<uint32>>( self, kListWordField )[indexBase + first + entry] );
             }
         }
 
         static uint32 getGlobalLightCount( const LightGrid& self )
         {
-            return self._listWord.empty() ? 0u : self._listWord[shaderslot::lightgrid::kWordGlobalCount];
+            return test::ReflectedFieldRead::readReference<vector<uint32>>( self, kListWordField ).empty() ? 0u : test::ReflectedFieldRead::readReference<vector<uint32>>( self, kListWordField )[shaderslot::lightgrid::kWordGlobalCount];
         }
 
         static uint32 getClusterLightCount( const LightGrid& self, uint32 clusterIndex )
         {
             namespace grid = shaderslot::lightgrid;
-            if ( self._listWord.empty() || clusterIndex >= shaderslot::lightgrid::kClusterCount )
+            if ( test::ReflectedFieldRead::readReference<vector<uint32>>( self, kListWordField ).empty() || clusterIndex >= shaderslot::lightgrid::kClusterCount )
                 return 0u;
-            return self._listWord[self._listWord[grid::kWordClusterBase] + clusterIndex * grid::kWordsPerCluster + 1u];
+            return test::ReflectedFieldRead::readReference<vector<uint32>>( self, kListWordField )[test::ReflectedFieldRead::readReference<vector<uint32>>( self, kListWordField )[grid::kWordClusterBase] + clusterIndex * grid::kWordsPerCluster + 1u];
         }
-        static uint32 computeClusterIndex( const LightGrid& self, const float3& worldPosition ) { return self.computeClusterIndex( worldPosition ); }
+        static uint32 computeClusterIndex( const LightGrid& self, const float3& worldPosition ) { return test::ReflectedMethod<uint32( const float3& )>::call( self, kComputeClusterIndex, worldPosition ); }
     };
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestLightGrid )
-using namespace sw;
+} // namespace
 
 // 라이트 그리드(클러스터드 라이팅 CPU 생산자)를 GPU 없이 본다. 조회(`LightGrid::collectLights`)는 셰이더 커서(lighting.hlsli LightCursor::begin)와 같은 식이다.
 

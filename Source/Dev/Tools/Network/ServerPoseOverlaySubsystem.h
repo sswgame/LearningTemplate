@@ -27,6 +27,7 @@
 #include "Engine/Base/WorldOrigin.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -75,9 +76,11 @@ namespace sw
      * @brief 서버 포즈를 읽어 고스트를 겹치는 엔진 서비스입니다(`engine::EngineScopeUtil::findSubsystem<ServerPoseOverlaySubsystem>()`). 서비스 범위가 소유하고, 게임 스레드가 `update` 를 부릅니다.
      * @details 읽기 태스크가 엔진 이미지의 코드라서 엔진은 이미지가 내려가기 전에 `shutdownSubsystem`(→ `shutdown`)으로 그 태스크를 기다린다(범위가 사라질 때 소멸자도 한 번 더 부른다).
      */
+    REFLECT( DevReflect )
     class SW_DEV_TOOLS_API ServerPoseOverlaySubsystem final : public Subsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "ServerPoseOverlaySubsystem", MemoryTag::EngineMisc );
 
         void shutdownSubsystem() override { shutdown(); } // 도는 읽기 태스크를 기다린다
@@ -96,8 +99,6 @@ namespace sw
         [[nodiscard]] bool describe( string& outText ) const;
 
     private:
-        friend struct ServerPoseOverlaySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 앞 읽기가 끝났고 다음 읽기 때가 됐으면 읽기 태스크 하나를 냅니다(게임 스레드). */
         void schedulePoll();
         /** @brief 읽기 태스크 본문입니다 — 붙어 있지 않으면 붙고, `scene.poses` 를 한 번 읽고, 다음 읽기 때를 적습니다. 한 번에 하나만 돈다(`schedulePoll`). */
@@ -108,15 +109,19 @@ namespace sw
          * @brief `scene.poses` 의 글을 되읽습니다. 읽지 못한 줄은 건너뜁니다.
          * @details 줄 형식: `<이름> x y z [rot qx qy qz qw] [box cx cy cz hx hy hz]`. 뒤의 두 묶음은 있어도 없어도 된다(옛 형식 `<이름> x y z` 도 읽는다).
          */
+        FUNCTION( TestCallable )
         static void parsePoses( string_view text, vector<AuthorityPose>& outListPose );
         /** @brief 포즈를 이름 순으로 놓습니다(같은 이름은 원래 차례 — `computeDeltas` 가 앞의 것과 맞춘다). */
+        FUNCTION( TestCallable )
         static void sortByName( vector<AuthorityPose>& inoutListPose );
         /**
          * @brief 이름이 같은 쌍의 차이를 거리가 큰 순서로 채웁니다. 한쪽에만 있는 오브젝트는 건너뜁니다.
          * @details 두 목록은 이름 순이어야 한다(`collectPoses` · `sortByName`) — 프레임마다 도는 짝 맞추기가 두 목록을 한 번씩만 걷는다(이름 비교 N × M 이 아니다).
          */
+        FUNCTION( TestCallable )
         static void computeDeltas( const vector<AuthorityPose>& listLocal, const vector<AuthorityPose>& listServer, vector<AuthorityDelta>& outListDelta );
         /** @brief 차이를 한 줄에 하나(`<이름> <거리> local x y z server x y z`)로 씁니다. */
+        FUNCTION( TestCallable )
         static void writeReport( const vector<AuthorityDelta>& listDelta, string& outText );
 
     private:

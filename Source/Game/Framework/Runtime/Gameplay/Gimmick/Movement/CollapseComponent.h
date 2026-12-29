@@ -47,8 +47,6 @@ namespace sw
         bool collapse();
 
     private:
-        friend struct CollapseComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void queueStep() { ++_pendingStepCount; }
         void advance( GameObjectManager& manager );
         void advanceStep( GameObjectManager& manager );
@@ -58,6 +56,7 @@ namespace sw
         /** @brief 앞선에 든 조각을 떨어뜨리고 아직 서 있는 조각 수를 돌려줍니다. */
         uint32 dropPieces( GameObjectManager& manager, const float3& origin, const float3& direction );
         /** @brief 앞선의 이번 속도입니다. 가장 가까운 도주자가 @p maxLead(0 = 끔)보다 앞서면 @p catchUpScale 배입니다. */
+        FUNCTION( TestCallable )
         static float32 computeFrontSpeed( float32 speed, const optional<float32>& nearestLead, float32 maxLead, float32 catchUpScale );
 
     private:

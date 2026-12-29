@@ -14,6 +14,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -35,9 +36,11 @@ namespace sw
      * @details 0 이면 게임 시간이 멈춥니다(에디터 UI 와 에디터 카메라는 자기 시간으로 계속 돕니다). `set` 은 범위 밖을 `kMinScale` · `kMaxScale` 로 자르고, 콘솔 · 명령줄의 전역 변수 쓰기는 범위 밖을 거절합니다(`SW_GLOBAL_VARIABLE_RANGE`).
      *          정지 요청 수와 이번 프레임의 실제 경과는 이 서비스(서비스 범위 — `EngineScopeUtil` · `GameInstanceSubsystem` · `EditorSubsystem` 의 `getSubsystem<GameTimeScaleSubsystem>()`)가 든다(정적 칸이 아니다).
      */
+    REFLECT( DevReflect )
     class SW_API GameTimeScaleSubsystem final : public Subsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "GameTimeScaleSubsystem", MemoryTag::EngineMisc );
         static constexpr float32 kMinScale = 0.0f;
         static constexpr float32 kMaxScale = 16.0f;
@@ -85,13 +88,12 @@ namespace sw
         [[nodiscard]] GameStepFlow notifyStepEnded() const { return _stepHandler.isBound() ? _stepHandler.get()() : GameStepFlow::Continue; }
 
     private:
-        friend struct GameTimeScaleSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 정지 요청 하나의 구독이 풀렸습니다(@p reason 은 `GamePauseReason`). */
         void releasePauseRequest( uint64 reason );
         /** @brief 시간을 함께 쓰는 구독이 풀렸습니다. */
         void releaseWorldTimeShare( uint64 unusedID );
         /** @brief 구독이 풀릴 때 @p count 를 하나 내립니다. 이미 0 이면(건 것보다 많이 풀었다) @p pWhat 과 함께 멈춥니다. */
+        FUNCTION( TestCallable )
         static void releaseCount( atomic<uint32>& count, const utf8* pWhat );
 
     private:

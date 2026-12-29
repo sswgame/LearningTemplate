@@ -64,7 +64,6 @@ namespace sw
 
     private:
         friend class HideSeekNetSessionComponent;
-        friend struct HideSeekTestAccess;
 
         void queueStep() { ++_pendingStepCount; }
         bool isSeeker( uint64 objectID ) const;

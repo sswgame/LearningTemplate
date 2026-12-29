@@ -35,11 +35,11 @@ namespace sw
      * @class PassVisibilityReadback
      * @brief 파일 머리말 참고. 요청 · 가져오기 · 판정은 렌더 스레드, 통계 읽기(`getCullStats`)는 어느 스레드든 된다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API PassVisibilityReadback
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 그 프레임에 컬링이 돈 슬롯 하나와 그 슬롯의 시점입니다(`FramePassRecorder` 가 돌린 목록에서 적는다). */
         struct CullViewSlot
         {
@@ -106,7 +106,7 @@ namespace sw
         void publishStats( const RenderCullStats& stats );
         void publishViewStats( vector<RenderViewCullStats> listView );
         /** @brief 되읽은 바이트 @p bytes 를 그 요청 때 적은 값 @p meta 로 풀어 판정 · 통계를 고칩니다(`poll` 이 고리에서 받은 뒤 부른다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void applyReadback( const vector<uint8>& bytes, const ReadbackMeta& meta );
 
     private:

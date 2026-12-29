@@ -11,21 +11,30 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw::editor
+SW_TEST_FILE_BEGIN( TestInspectorComponentEditModel )
+using namespace sw;
+using namespace sw::editor;
+
+namespace
 {
     /** @struct InspectorComponentEditModelTestAccess @brief `InspectorComponentEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct InspectorComponentEditModelTestAccess
     {
-        static void gatherCamera( const Component& component, CameraSectionValues& outValues ) { InspectorComponentEditModel::gatherCamera( component, outValues ); }
-        static void applyCamera( Component& component, const CameraSectionValues& values ) { InspectorComponentEditModel::applyCamera( component, values ); }
-        static void gatherTransform( const Component& component, TransformSectionValues& outValues ) { InspectorComponentEditModel::gatherTransform( component, outValues ); }
-        static void setLocalPosition( Component& component, const float3& position ) { InspectorComponentEditModel::setLocalPosition( component, position ); }
-        static void setLocalRotationDegrees( Component& component, const float3& rotationDegrees ) { InspectorComponentEditModel::setLocalRotationDegrees( component, rotationDegrees ); }
-    };
-} // namespace sw::editor
+        static constexpr const utf8* kGatherComponentCamera = "gatherComponentCamera";
+        static constexpr const utf8* kApplyComponentCamera = "applyComponentCamera";
+        static constexpr const utf8* kGatherComponentTransform = "gatherComponentTransform";
+        static constexpr const utf8* kSetComponentLocalPosition = "setComponentLocalPosition";
+        static constexpr const utf8* kSetComponentLocalRotationDegrees = "setComponentLocalRotationDegrees";
 
-SW_TEST_FILE_BEGIN( TestInspectorComponentEditModel )
+        static void gatherCamera( const Component& component, CameraSectionValues& outValues ) { test::ReflectedMethod<void( const Component&, CameraSectionValues& )>::callStatic<InspectorComponentEditModel>( kGatherComponentCamera, component, outValues ); }
+        static void applyCamera( Component& component, const CameraSectionValues& values ) { test::ReflectedMethod<void( Component&, const CameraSectionValues& )>::callStatic<InspectorComponentEditModel>( kApplyComponentCamera, component, values ); }
+        static void gatherTransform( const Component& component, TransformSectionValues& outValues ) { test::ReflectedMethod<void( const Component&, TransformSectionValues& )>::callStatic<InspectorComponentEditModel>( kGatherComponentTransform, component, outValues ); }
+        static void setLocalPosition( Component& component, const float3& position ) { test::ReflectedMethod<void( Component&, const float3& )>::callStatic<InspectorComponentEditModel>( kSetComponentLocalPosition, component, position ); }
+        static void setLocalRotationDegrees( Component& component, const float3& rotationDegrees ) { test::ReflectedMethod<void( Component&, const float3& )>::callStatic<InspectorComponentEditModel>( kSetComponentLocalRotationDegrees, component, rotationDegrees ); }
+    };
+} // namespace
 
 // InspectorComponentEditTest — 기본 컴포넌트 인스펙터 확장의 edit model(값 모으기 · 넣기). 씬 밖의 지역 매니저로 본다.
 
@@ -43,13 +52,13 @@ SW_TEST_CASE( InspectorComponentEditTest, CameraAppliesOnlyChangedProperties )
     pCamera->setOrthographic( false );
 
     sw::editor::CameraSectionValues values;
-    sw::editor::InspectorComponentEditModelTestAccess::gatherCamera( *pCamera, values );
+    InspectorComponentEditModelTestAccess::gatherCamera( *pCamera, values );
     SW_EXPECT_NEAR( values._fovYDegrees, sw::MathUtil::toDegree( 1.0f ), 0.001f );
     SW_EXPECT_EQUAL( values._bOrthographic, static_cast<uint8>( SW_FALSE ) );
 
     values._bOrthographic = SW_TRUE;
     values._orthoHeight   = 12.0f;
-    sw::editor::InspectorComponentEditModelTestAccess::applyCamera( *pCamera, values );
+    InspectorComponentEditModelTestAccess::applyCamera( *pCamera, values );
     SW_EXPECT_TRUE( pCamera->isOrthographic() );
     SW_EXPECT_NEAR( pCamera->getOrthoHeight(), 12.0f, 0.0001f );
     SW_EXPECT_EQUAL( pCamera->getFieldOfViewY(), 1.0f ); // 고치지 않은 칸은 그대로다
@@ -66,12 +75,12 @@ SW_TEST_CASE( InspectorComponentEditTest, TransformRotationRoundTripsInDegrees )
     sw::SceneComponent* pScene = pObject->addComponent<sw::SceneComponent>();
     SW_REQUIRE_NOT_NULL( pScene );
 
-    sw::editor::InspectorComponentEditModelTestAccess::setLocalRotationDegrees( *pScene, sw::float3{ 0.0f, 90.0f, 0.0f } );
+    InspectorComponentEditModelTestAccess::setLocalRotationDegrees( *pScene, sw::float3{ 0.0f, 90.0f, 0.0f } );
     SW_EXPECT_NEAR( pScene->getLocalRotation()._y, sw::MathUtil::toRadian( 90.0f ), 0.0001f );
 
-    sw::editor::InspectorComponentEditModelTestAccess::setLocalPosition( *pScene, sw::float3{ 1.0f, 2.0f, 3.0f } );
+    InspectorComponentEditModelTestAccess::setLocalPosition( *pScene, sw::float3{ 1.0f, 2.0f, 3.0f } );
     sw::editor::TransformSectionValues values;
-    sw::editor::InspectorComponentEditModelTestAccess::gatherTransform( *pScene, values );
+    InspectorComponentEditModelTestAccess::gatherTransform( *pScene, values );
     SW_EXPECT_NEAR( values._localRotationDegrees._y, 90.0f, 0.001f );
     SW_EXPECT_NEAR( values._localPosition._z, 3.0f, 0.0001f );
 }

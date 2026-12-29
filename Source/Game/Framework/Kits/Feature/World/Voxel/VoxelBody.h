@@ -54,11 +54,11 @@ namespace sw
      *          한 걸음이 `_maxStep` 보다 길면 잘게 나눕니다. 그러면 몸이 한 걸음에 반 블록 넘게 움직이지 않으므로 얇은 블록을 뚫지 않습니다.
      *          물(단단하지 않은 블록 중 `water`)에서는 중력이 약해지고 점프가 헤엄이 됩니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API VoxelBody
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 몸이 설 수 있는 좌표 성분의 절댓값 상한(m)입니다. 블록 좌표의 int32 변환이 정의되고 float 이 블록 안을 가르는 범위다. */
         static constexpr float32 kMaxCoordinate = 1.0e6f;

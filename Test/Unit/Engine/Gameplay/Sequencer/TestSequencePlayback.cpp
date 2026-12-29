@@ -32,37 +32,17 @@
 #include "Unit/Engine/Animation/TestPlayable.h"
 #include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include "Core/Container/EnumArray.h"
 
 namespace sw
 {
-    /** @struct TweenComponentTestAccess @brief `TweenComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct TweenComponentTestAccess
-    {
-        static void play( TweenComponent& self, const TweenDesc& desc ) { self.play( desc ); }
-    };
-
     /** @struct SequencePlayerTestAccess @brief `SequencePlayer` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct SequencePlayerTestAccess
     {
         static int32 getPlaybackStart( const SequencePlayer& self ) { return self._rangeStart; }
         static int32 getPlaybackEnd( const SequencePlayer& self ) { return self._rangeEnd; }
-    };
-
-    /** @struct SequencePlaybackHistoryTestAccess @brief `SequencePlaybackHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SequencePlaybackHistoryTestAccess
-    {
-        static void clear( SequencePlaybackHistory& self )
-        {
-            self._listEntry.clear();
-        }
-        static uint64 getRecordedCount( const SequencePlaybackHistory& self ) { return self._recordedCount; }
-
-        static const SequenceHistoryEntry* findLatest( const SequencePlaybackHistory& self )
-        {
-            return self._listEntry.empty() ? nullptr : &self._listEntry.back();
-        }
     };
 } // namespace sw
 
@@ -72,6 +52,32 @@ using namespace sw;
 
 namespace
 {
+    /** @struct TweenComponentTestAccess @brief `TweenComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TweenComponentTestAccess
+    {
+        static constexpr const utf8* kPlay = "play";
+
+        static void play( TweenComponent& self, const TweenDesc& desc ) { test::ReflectedMethod<void( const TweenDesc& )>::call( self, kPlay, desc ); }
+    };
+
+    /** @struct SequencePlaybackHistoryTestAccess @brief `SequencePlaybackHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SequencePlaybackHistoryTestAccess
+    {
+        static constexpr const utf8* kListEntryField = "_listEntry";
+        static constexpr const utf8* kRecordedCountField = "_recordedCount";
+
+        static void clear( SequencePlaybackHistory& self )
+        {
+            test::ReflectedFieldRead::edit<RingBuffer<SequenceHistoryEntry, SequencePlaybackHistory::kCapacity>>( self, kListEntryField ).clear();
+        }
+        static uint64 getRecordedCount( const SequencePlaybackHistory& self ) { return test::ReflectedFieldRead::read<uint64>( self, kRecordedCountField ); }
+
+        static const SequenceHistoryEntry* findLatest( const SequencePlaybackHistory& self )
+        {
+            return test::ReflectedFieldRead::readReference<RingBuffer<SequenceHistoryEntry, SequencePlaybackHistory::kCapacity>>( self, kListEntryField ).empty() ? nullptr : &test::ReflectedFieldRead::readReference<RingBuffer<SequenceHistoryEntry, SequencePlaybackHistory::kCapacity>>( self, kListEntryField ).back();
+        }
+    };
+
     // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다).
     constexpr const utf8* kRemoteDrivenField = "_bRemoteDriven";
 

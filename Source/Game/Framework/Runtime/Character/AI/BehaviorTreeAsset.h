@@ -15,6 +15,8 @@
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class DataInheritanceSource;
@@ -77,12 +79,14 @@ namespace sw
      *          어느 노드든 `id` · `name` 을 적을 수 있다. 루트의 `_base="<에셋 id>"` 는 부모 트리에서 `id` 가 같은 노드만 고친다(`_op` · `_before` · `_after` — `docs/agents/DataInheritance.md`).
      *          모르는 원소 · 속성 · 중단 이름, 틀린 식, 등록되지 않은 `task` 는 오류이고 트리를 읽지 않는다(기본 노드로 바꾸지 않는다). 읽은 트리는 `BehaviorTree::isValid` 를 지나야 한다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API BehaviorTreeAsset : public XMLCatalog<BehaviorTreeAsset>
     {
         friend class XMLCatalog<BehaviorTreeAsset>;
         friend struct AssetTypeLoader;
 
     public:
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 데이터 종류 이름입니다.
          * @details 경로 규칙(`AssetPathRule`)을 두지 않는다 - 경로 규칙은 카탈로그 편집기(표)의 파일 목록이기도 한데 이 종류에는 전용 편집기(`BehaviorTreePanel`)가 있어 같은 파일을 두 편집기가 쥐게 된다.
@@ -106,10 +110,9 @@ namespace sw
         const BehaviorTree& getTree() const { return _tree; }
 
     private:
-        friend struct BehaviorTreeAssetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 글을 읽습니다. 부모와 하위 파일을 @p source 에서 찾습니다(테스트 · 도구). */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName, DataInheritanceSource& source );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool loadFromDetachedTextWithSource( string_view xmlText, string_view sourceName, DataInheritanceSource& source );
 
     private:
         static constexpr const utf8* kXMLRootName = "BehaviorTree"; ///< 루트 원소(`XMLCatalog`)

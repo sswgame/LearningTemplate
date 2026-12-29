@@ -16,6 +16,8 @@
 
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 캐릭터 형상의 공통 상수입니다. */
@@ -41,8 +43,10 @@ namespace sw
      * @details 선택 필드는 비어 있으면 없는 것이다. 스킨(`_listSkin`, 비면 강체 부품), 칠한 정점 그룹(`_listVertexGroup` 이 `_listGroupName` 의
      *          번호를 가리킨다), 삼각형마다 부품 번호(`_listTrianglePart`, 병합 결과가 채운다), 모프 대상이 있다.
      */
+    REFLECT( DevReflect )
     struct SW_API AppearanceGeometry
     {
+        REFLECT_BODY( DevReflect );
         vector<float3>              _listPosition{};
         vector<float3>              _listNormal{};
         vector<float2>              _listUV{};
@@ -88,8 +92,6 @@ namespace sw
         static bool isClosed( const AppearanceGeometry& geometry );
 
     private:
-        friend struct AppearanceGeometryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 인덱스가 정점 안을 가리키고 모프 위치 델타가 정점 수와 같으면 true 입니다(정점 번호로 바로 읽어도 된다). 선택 배열의 길이는 보지 않습니다 — 맞지 않으면 없는 것으로 친다. */
         bool hasValidVertexIndices() const;
 
@@ -97,12 +99,14 @@ namespace sw
          * @brief @p listTriangleSelected 가 0 이 아닌 삼각형만 담은 형상을 만듭니다. 그 삼각형들이 쓰는 정점만 남기고 번호를 다시 매깁니다.
          * @param pOutListVertexRemap 있으면 원본 정점 → 새 정점 번호(없으면 0xFFFFFFFF)를 채웁니다.
          */
+        FUNCTION( TestCallable )
         static void extractTriangles( const AppearanceGeometry& source, vector_reference<const uint8> listTriangleSelected, AppearanceGeometry& outGeometry,
                                       vector<uint32>* pOutListVertexRemap = nullptr );
 
         /**
          * @brief 열린 경계(삼각형 하나만 쓰는 모서리)를 고리로 잇습니다. 고리마다 정점 번호가 감긴 방향(삼각형 감음 순서)으로 나옵니다.
          */
+        FUNCTION( TestCallable )
         static void findBoundaryLoops( const AppearanceGeometry& geometry, vector<vector<uint32>>& outListLoop );
     };
 

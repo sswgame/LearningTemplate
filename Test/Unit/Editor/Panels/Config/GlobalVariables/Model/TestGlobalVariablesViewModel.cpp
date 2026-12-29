@@ -12,21 +12,7 @@
 #include "Framework/TestWait.h"
 #include "Unit/Core/GlobalVariable/GlobalVariableManagerTestAccess.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
-
-namespace sw::editor
-{
-    /** @struct GlobalVariablesViewModelTestAccess @brief `GlobalVariablesViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GlobalVariablesViewModelTestAccess
-    {
-        static CommandStack& getCommandStack( GlobalVariablesViewModel& self )
-        {
-            return self._history.getStack();
-        }
-        static const vector<GlobalVariableInfo*>& refreshVariableList( GlobalVariablesViewModel& self, const GlobalVariableManager& gvm, string_view filterText ) { return self.refreshVariableList( gvm, filterText ); }
-        static bool                               pollPresetFilesIn( GlobalVariablesViewModel& self, const DiskPath& presetFolder ) { return self.pollPresetFilesIn( presetFolder ); }
-        static void                               markPresetListStale( GlobalVariablesViewModel& self ) { self.markPresetListStale(); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGlobalVariablesViewModel )
 
@@ -35,6 +21,19 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct GlobalVariablesViewModelTestAccess @brief `GlobalVariablesViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GlobalVariablesViewModelTestAccess
+    {
+        static constexpr const utf8* kRefreshVariableListFrom = "refreshVariableListFrom";
+
+        static constexpr const utf8* kPollPresetFilesIn = "pollPresetFilesIn";
+        static constexpr const utf8* kMarkPresetListStale = "markPresetListStale";
+
+        static const vector<GlobalVariableInfo*>& refreshVariableList( GlobalVariablesViewModel& self, const GlobalVariableManager& gvm, string_view filterText ) { return test::ReflectedMethod<const vector<GlobalVariableInfo*>&( const GlobalVariableManager&, string_view )>::call( self, kRefreshVariableListFrom, gvm, filterText ); }
+        static bool                               pollPresetFilesIn( GlobalVariablesViewModel& self, const DiskPath& presetFolder ) { return test::ReflectedMethod<bool( const DiskPath& )>::call( self, kPollPresetFilesIn, presetFolder ); }
+        static void                               markPresetListStale( GlobalVariablesViewModel& self ) { test::ReflectedMethod<void()>::call( self, kMarkPresetListStale ); }
+    };
+
     /** @brief 기록이 읽을 위젯 상호작용입니다. 패널의 `EditorWidgets::getEditInteraction` 자리를 테스트가 @p interaction 으로 정한다. */
     EditorStateTextHistory::InteractionDelegate readInteraction( const EditInteraction& interaction )
     {
@@ -236,11 +235,11 @@ SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneS
     interaction = EditInteraction::Continuous; // 값 칸을 끄는 중이다
     model.recordEdited();
     model.flushEdit();
-    SW_EXPECT_FALSE( GlobalVariablesViewModelTestAccess::getCommandStack( model ).undo() ); // 끄는 동안은 거절한다
+    SW_EXPECT_FALSE( history.getStack().undo() ); // 끄는 동안은 거절한다
     interaction = EditInteraction::Commit;                                                  // 놓았다
     model.flushEdit();
     pOther->setValue<bool>( bOther == false ); // 창 밖(콘솔)에서 고쳤다
-    SW_EXPECT_TRUE( GlobalVariablesViewModelTestAccess::getCommandStack( model ).undo() );
+    SW_EXPECT_TRUE( history.getStack().undo() );
     SW_EXPECT_TRUE( pCulling->getValue<bool>() == bCulling );
     SW_EXPECT_TRUE( pOther->getValue<bool>() != bOther );
     SW_EXPECT_TRUE( model.takeUndoMoved() );
@@ -256,10 +255,10 @@ SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneS
     model.resetAllToDefault();
     SW_EXPECT_TRUE( pCulling->isAtDefault() );
     SW_EXPECT_TRUE( pOther->isAtDefault() );
-    SW_EXPECT_TRUE( GlobalVariablesViewModelTestAccess::getCommandStack( model ).undo() ); // Reset All
+    SW_EXPECT_TRUE( history.getStack().undo() ); // Reset All
     SW_EXPECT_TRUE( pCulling->getValue<bool>() != bCulling );
     SW_EXPECT_TRUE( pOther->getValue<bool>() != bOther );
-    SW_EXPECT_TRUE( GlobalVariablesViewModelTestAccess::getCommandStack( model ).undo() ); // 프리셋
+    SW_EXPECT_TRUE( history.getStack().undo() ); // 프리셋
     SW_EXPECT_TRUE( pCulling->getValue<bool>() == bCulling );
 
     pOther->setValue<bool>( bOther );

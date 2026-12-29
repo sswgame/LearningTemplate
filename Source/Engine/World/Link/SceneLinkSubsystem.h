@@ -21,6 +21,8 @@
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Scene/Streaming/StreamingCellGrid.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class GameObject;
@@ -29,9 +31,11 @@ namespace sw
     class SceneLinkComponent;
 
     /** @class SceneLinkSubsystem @brief 파일 머리말 참고. */
+    REFLECT( DevReflect )
     class SW_API SceneLinkSubsystem final : public ISceneSubsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 소속은 컴포넌트가 들고 나머지는 다시 정한다
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
@@ -56,8 +60,6 @@ namespace sw
         void setWorldTimeScale( const string& world, float32 scale );
 
     private:
-        friend struct SceneLinkSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 원천 하나 — 자리와 든 세계입니다. 프레임 안에서만 씁니다. */
         struct Source
         {
@@ -122,10 +124,12 @@ namespace sw
         /** @brief `findWorld` 의 복사 없는 판입니다. 하위 레벨이나 소속이 바뀌기 전까지만 씁니다. */
         string_view findWorldName( const GameObject& object ) const;
         /** @brief 씬 @p scene 의 링크를 한 프레임 진행합니다(게임 스레드 · 틱 밖). */
+        FUNCTION( TestCallable )
         void advance( Scene& scene );
 
     private:
-        GameObjectManager&                _manager;
+        GameObjectManager& _manager;
+        PROPERTY( NoSave )
         vector<string>                    _listHeld; ///< 링크가 올린(또는 이어받은) 하위 레벨 이름
         vector<Source>                    _listSource;
         vector<SubLevelRequest>           _listRequest;

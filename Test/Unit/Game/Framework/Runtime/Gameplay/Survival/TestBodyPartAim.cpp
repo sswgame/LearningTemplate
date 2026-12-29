@@ -6,20 +6,24 @@
 #include "Game/Framework/Runtime/Gameplay/Survival/BodyPartAimComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct BodyPartAimComponentTestAccess @brief `BodyPartAimComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct BodyPartAimComponentTestAccess
-    {
-        static bool toggleAim( BodyPartAimComponent& self ) { return self.toggleAim(); }
-        static void cyclePart( BodyPartAimComponent& self ) { self.cyclePart(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestBodyPartAim )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct BodyPartAimComponentTestAccess @brief `BodyPartAimComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BodyPartAimComponentTestAccess
+    {
+        static constexpr const utf8* kToggleAim = "toggleAim";
+        static constexpr const utf8* kCyclePart = "cyclePart";
+
+        static bool toggleAim( BodyPartAimComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kToggleAim ); }
+        static void cyclePart( BodyPartAimComponent& self ) { test::ReflectedMethod<void()>::call( self, kCyclePart ); }
+    };
+} // namespace
 
 /** @brief [BodyPartAimTest] 머리를 고른 공격은 몸통 피해를 곱하고 겨누기를 끝냅니다. */
 SW_TEST_CASE( BodyPartAimTest, HeadStrikeScalesDamageAndEndsTheAim )

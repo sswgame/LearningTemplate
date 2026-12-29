@@ -5,6 +5,8 @@
 #pragma once
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
 #if defined( SW_SHIPPING )
     #error "CacheStoreRouterTestAccess.h is test-only"
 #endif
@@ -14,6 +16,8 @@ namespace sw
     /** @struct CacheStoreRouterTestAccess @brief `CacheStoreRouter` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct CacheStoreRouterTestAccess
     {
-        static int32 getPendingCount( const CacheStoreRouter& self ) { return self._replies.getOpenCount(); }
+        static constexpr const utf8* kRepliesField = "_replies";
+
+        static int32 getPendingCount( const CacheStoreRouter& self ) { return test::ReflectedFieldRead::readReference<PendingRequestTable<uint64, CacheReply>>( self, kRepliesField ).getOpenCount(); }
     };
 } // namespace sw

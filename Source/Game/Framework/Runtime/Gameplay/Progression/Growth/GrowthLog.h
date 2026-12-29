@@ -41,9 +41,11 @@ namespace sw
      * @class GrowthLog
      * @brief 최근 성장 기록(고정 용량 링)입니다. 넘치면 가장 오래된 줄을 덮고, 누적 수는 이어 센다. 게임 스레드에서만 씁니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API GrowthLog
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr uint32 kCapacity = 16;
 
         GrowthLog();
@@ -59,9 +61,8 @@ namespace sw
         uint32 countOfType( GrowthEventType type ) const;
 
     private:
-        friend struct GrowthLogTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         RingBuffer<GrowthEvent, kCapacity> _listEntry;
-        uint32                             _recordedCount;
+        PROPERTY( NoSave )
+        uint32 _recordedCount;
     };
 } // namespace sw

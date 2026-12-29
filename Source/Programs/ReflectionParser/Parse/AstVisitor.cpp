@@ -390,7 +390,7 @@ namespace sw
                 typeInfo._bAbstract = SW_TRUE;
         }
 
-        bool bBodyDevOnly = false;
+        bool bBodyDevReflect = false;
         BLOCK( "Collect Bases / Markers / Fields / Methods" )
         {
             MemberCollector collector( typeInfo, *_pSession );
@@ -408,7 +408,7 @@ namespace sw
             const bool bRequiresFactory = MemberCollector::isDerivedFromComponent( cursor, _pSession->_config );
             const bool bFactory         = bRequiresFactory && typeInfo._bAbstract == SW_FALSE && typeInfo._bNotPlaceable == SW_FALSE;
             typeInfo._bReflectBody      = collector.isBodyFound() ? SW_TRUE : SW_FALSE;
-            bBodyDevOnly                = collector.isBodyDevOnly();
+            bBodyDevReflect             = collector.isBodyDevReflect();
             typeInfo._bComponentFactory = bFactory ? SW_TRUE : SW_FALSE;
             typeInfo._bComponent        = bRequiresFactory ? SW_TRUE : SW_FALSE;
             // 틱 모드는 컴포넌트 틱의 선언이다. 다른 타입에 적으면 아무 데도 닿지 않는 선언이 조용히 남는다.
@@ -431,10 +431,10 @@ namespace sw
         }
 
         // 컴포넌트의 팩토리 · 틱 · 물리 등록은 배포에도 들어 개발 구성 전용으로 뺄 수 없다. 개발 전용은 컴포넌트가 아닌 형식의 비공개 칸을 읽으려는 선언이다.
-        if ( typeInfo._bDevOnly == SW_TRUE && typeInfo._bComponent == SW_TRUE )
+        if ( typeInfo._bDevReflect == SW_TRUE && typeInfo._bComponent == SW_TRUE )
         {
-            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORDevOnlyComponent", typeInfo._site,
-                                    "REFLECT( DevOnly ) on component '%#' - a component's factory and tick registration are in the shipping build, so it cannot be development-only.",
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORDevReflectComponent", typeInfo._site,
+                                    "REFLECT( DevReflect ) on component '%#' - a component's factory and tick registration are in the shipping build, so it cannot be development-only.",
                                     typeInfo._fullyQualifiedName );
             markHeaderError( outHeader );
             return;
@@ -456,9 +456,9 @@ namespace sw
         }
 
         // 배포에서 빠지는 쪽이 등록(`REFLECT`)과 몸통(`REFLECT_BODY`)에서 갈리면, 등록은 있는데 `StaticType()` 이 없거나 그 반대가 된다.
-        if ( ( typeInfo._bDevOnly == SW_TRUE ) != bBodyDevOnly )
+        if ( ( typeInfo._bDevReflect == SW_TRUE ) != bBodyDevReflect )
         {
-            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORDevOnlyBodyMismatch", typeInfo._site, "'%#' writes DevOnly in only one of REFLECT( DevOnly ) and REFLECT_BODY( DevOnly ) - write it in both or in neither.",
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORDevReflectBodyMismatch", typeInfo._site, "'%#' writes DevReflect in only one of REFLECT( DevReflect ) and REFLECT_BODY( DevReflect ) - write it in both or in neither.",
                                     typeInfo._fullyQualifiedName );
             markHeaderError( outHeader );
             return;

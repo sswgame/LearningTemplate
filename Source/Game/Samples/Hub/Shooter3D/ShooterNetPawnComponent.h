@@ -286,8 +286,7 @@ namespace sw
         float64 getLastRewindTicks() const { return _lastRewindTicks; }
 
     private:
-        friend struct ShooterNetPawnComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( TestCallable )
         bool isActive() const { return _session.getRole() != NetSessionRole::None; }
         /** @brief 두 상태가 같다고 볼 만큼 가까운가입니다(재조정 판정 — 자리 `HubPawnNetSettings::_reconcileTolerance` 안, 땅 여부가 같음). */
         bool isClose( const ShooterMoveState& left, const ShooterMoveState& right ) const;

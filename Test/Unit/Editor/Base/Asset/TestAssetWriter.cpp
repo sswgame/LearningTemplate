@@ -14,15 +14,7 @@
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-
-namespace sw::editor
-{
-    /** @struct AssetFileExpectationTestAccess @brief `AssetFileExpectation` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AssetFileExpectationTestAccess
-    {
-        static AssetFileExpectation absent() { return AssetFileExpectation{ string{}, false }; }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestAssetWriter )
 
@@ -31,6 +23,19 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct AssetFileExpectationTestAccess @brief `AssetFileExpectation` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AssetFileExpectationTestAccess
+    {
+        static constexpr const utf8* kFileRequiredField = "_bFileRequired";
+
+        static AssetFileExpectation absent()
+        {
+            AssetFileExpectation expectation = AssetFileExpectation::existingText( string_view{} );
+            test::ReflectedFieldRead::write<bool>( expectation, kFileRequiredField, false );
+            return expectation;
+        }
+    };
+
     string readText( const DiskPath& path )
     {
         string text;

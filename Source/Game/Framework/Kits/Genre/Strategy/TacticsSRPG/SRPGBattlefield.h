@@ -256,8 +256,6 @@ namespace sw
         SRPGWeaponStatus executeMapAttack( int32 attackerIndex, int32 weaponIndex, const int2& aimCell, bool bFriendlyFire, SRPGCombatResult& outResult );
 
     private:
-        friend struct SRPGBattlefieldTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void startPhase( int32 team );
         /** @brief 턴이 오를 때 불타는 칸의 유닛에 피해를 주고 원소 격자를 한 스텝 진행합니다. */
         void stepSurfaces();
@@ -276,19 +274,25 @@ namespace sw
         /** @brief 유닛이 그 셀에 들어가는 비용을 반환합니다(지형, 이동 타입, 적성 반영). 들어갈 수 없으면 -1 이며, 다른 유닛은 고려하지 않습니다. */
         int32 computeTerrainCost( const SRPGUnit& unit, const int2& cell ) const;
         /** @brief 표면 원소 표에서 "불타는 중" 상태의 번호입니다. 표면 격자가 없거나 표에 그 상태가 없으면 없습니다. */
-        optional<int32>    findBurningStatus() const;
-        [[nodiscard]] bool setTerrain( const int2& cell, const hashed_string& terrainID );
+        optional<int32> findBurningStatus() const;
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool setTerrain( const int2& cell, const hashed_string& terrainID );
         /**
          * @brief MAP 병기가 덮는 셀을 모읍니다(격자 밖은 뺍니다). `Self` 는 @p aimCell 쪽으로 패턴을 돌리고, `Target` 은 @p aimCell 이 사거리 안이어야 합니다.
          * @return 겨눌 수 없으면 false 를 반환한다.
          */
-        [[nodiscard]] bool    collectMapCells( int32 unitIndex, int32 weaponIndex, const int2& aimCell, vector<int2>& outListCell ) const;
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool collectMapCells( int32 unitIndex, int32 weaponIndex, const int2& aimCell, vector<int2>& outListCell ) const;
+        FUNCTION( TestCallable )
         const SRPGTerrainDef* findTerrainAt( const int2& cell ) const;
         /** @brief 유닛이 그 셀에서 쓰는 적성(%)을 반환합니다. */
+        FUNCTION( TestCallable )
         int32 computeAptitude( const SRPGUnit& unit, const int2& cell ) const;
         /** @brief 지금 위치에서의 예측을 계산합니다. */
+        FUNCTION( TestCallable )
         SRPGWeaponStatus computeForecast( int32 attackerIndex, int32 weaponIndex, int32 defenderIndex, SRPGForecast& outForecast ) const;
         /** @brief 방어자가 @p attackerCell 의 공격자에게 반격할 무기(기대 피해가 가장 큰 것)를 반환합니다. 없으면 비어 있습니다. */
+        FUNCTION( TestCallable )
         optional<int32> findCounterWeapon( int32 defenderIndex, int32 attackerIndex, const int2& attackerCell ) const;
 
     private:

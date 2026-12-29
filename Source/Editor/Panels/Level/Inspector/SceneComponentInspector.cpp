@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Editor/Base/Workspace/View/GizmoOperation.h"
 #include "Editor/Panels/Level/Inspector/Model/ComponentInspectorSubsystem.h"
 #include "Editor/Panels/Level/Inspector/Model/IComponentInspector.h"
 #include "Editor/Panels/Level/Inspector/Model/InspectorComponentEditModel.h"

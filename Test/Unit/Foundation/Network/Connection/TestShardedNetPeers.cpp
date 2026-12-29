@@ -9,19 +9,23 @@
 #include "Foundation/Network/Transport/INetTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
-
-namespace sw
-{
-    /** @struct ShardedNetPeersTestAccess @brief `ShardedNetPeers` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ShardedNetPeersTestAccess
-    {
-        static int32 getShardCount( const ShardedNetPeers& self ) { return self.getShardCount(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestShardedNetPeers )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ShardedNetPeersTestAccess @brief `ShardedNetPeers` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShardedNetPeersTestAccess
+    {
+        static constexpr const utf8* kGetShardCount = "getShardCount";
+
+        static int32 getShardCount( const ShardedNetPeers& self ) { return test::ReflectedMethod<int32()>::call( self, kGetShardCount ); }
+    };
+} // namespace
+
 using test::NetTestUtil;
 
 namespace

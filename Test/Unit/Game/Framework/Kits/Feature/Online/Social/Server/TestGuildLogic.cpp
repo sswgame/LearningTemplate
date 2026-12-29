@@ -28,15 +28,7 @@
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
-
-namespace sw
-{
-    /** @struct GuildLogicTestAccess @brief `GuildLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GuildLogicTestAccess
-    {
-        static int32 computeLevel( const GuildLogic& self, int64 experience ) { return self.computeLevel( experience ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGuildLogic )
 
@@ -44,6 +36,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct GuildLogicTestAccess @brief `GuildLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GuildLogicTestAccess
+    {
+        static constexpr const utf8* kComputeLevel = "computeLevel";
+
+        static int32 computeLevel( const GuildLogic& self, int64 experience ) { return test::ReflectedMethod<int32( int64 )>::call( self, kComputeLevel, experience ); }
+    };
+
     constexpr AccountID        kMaster  = 1;
     constexpr AccountID        kOfficer = 2;
     constexpr AccountID        kMember  = 3;

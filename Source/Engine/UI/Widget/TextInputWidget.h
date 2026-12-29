@@ -70,8 +70,6 @@ namespace sw
         void paintOverChildren( CanvasPainter& painter, const UIPaintContext& context ) const override;
 
     private:
-        friend struct TextInputWidgetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 선택의 앞 · 뒤 바이트 위치입니다(선택이 없으면 둘 다 커서). */
         uint32 getSelectionBeginByte() const { return _caretByte < _anchorByte ? _caretByte : _anchorByte; }
         uint32 getSelectionEndByte() const { return _caretByte < _anchorByte ? _anchorByte : _caretByte; }
@@ -99,6 +97,7 @@ namespace sw
         /**
          * @brief 커서를 @p byte 로 옮깁니다(코드 포인트 경계로 맞추고 글 길이로 자릅니다). @p bExtendSelection 이 true 이면 기준점은 두고 선택을 넓힙니다.
          */
+        FUNCTION( TestCallable )
         void setCaretByte( uint32 byte, bool bExtendSelection = false );
 
     private:
@@ -106,8 +105,9 @@ namespace sw
         TextDelegate _onCommitted;
         string       _composition;
         TextWidget*  _pDisplay; ///< 텍스트를 그리는 자식입니다(이 패널이 만들고 소유합니다).
-        uint32       _caretByte;
-        uint32       _anchorByte;
+        PROPERTY( NoSave )
+        uint32 _caretByte;
+        uint32 _anchorByte;
         PROPERTY( DisplayName = "Text", Meta = "NotLocalizable" )
         string _text{};
         PROPERTY( DisplayName = "Hint Text", Meta = "Localizable, LocalizableIf=_bLocalized", Tooltip = "Shown dimmed while the field is empty (localization key, or the text itself when the tables have no such key)" )

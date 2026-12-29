@@ -181,7 +181,7 @@ namespace sw
             _listClockEvent.clear();
     }
 
-    GameStateComponent* GameStateComponent::openOnOwner( const Component& component, const GameStateDesc& settings, GameStateInitResult& outResult )
+    GameStateComponent* GameStateComponent::openOnOwnerWithResult( const Component& component, const GameStateDesc& settings, GameStateInitResult& outResult )
     {
         outResult                  = GameStateInitResult::Refused;
         GameStateComponent* pState = findOnOwner( component );
@@ -197,7 +197,7 @@ namespace sw
     GameStateComponent* GameStateComponent::openOnOwner( const Component& component, const GameStateDesc& settings )
     {
         GameStateInitResult result = GameStateInitResult::Refused;
-        return openOnOwner( component, settings, result );
+        return openOnOwnerWithResult( component, settings, result );
     }
 
     GameStateComponent* GameStateComponent::findOnOwner( const Component& component )

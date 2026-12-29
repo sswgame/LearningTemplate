@@ -14,19 +14,22 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
-
-namespace sw
-{
-    /** @struct OcclusionSilhouetteComponentTestAccess @brief `OcclusionSilhouetteComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct OcclusionSilhouetteComponentTestAccess
-    {
-        static void applyToMeshes( OcclusionSilhouetteComponent& self ) { self.applyToMeshes(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestOcclusionSilhouetteComponent )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct OcclusionSilhouetteComponentTestAccess @brief `OcclusionSilhouetteComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct OcclusionSilhouetteComponentTestAccess
+    {
+        static constexpr const utf8* kApplyToMeshes = "applyToMeshes";
+
+        static void applyToMeshes( OcclusionSilhouetteComponent& self ) { test::ReflectedMethod<void()>::call( self, kApplyToMeshes ); }
+    };
+} // namespace
 
 /**
  * @brief [OcclusionSilhouetteComponentTest] 적은 모드 · 색으로 오브젝트의 메시 둘 모두에 실루엣을 걸고(색은 sRGB 를 풀고 a 는 불투명도), 끄면 강조를 지운다

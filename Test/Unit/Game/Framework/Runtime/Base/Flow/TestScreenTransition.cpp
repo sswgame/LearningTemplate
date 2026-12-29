@@ -8,15 +8,7 @@
 #include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ScreenTransitionSubsystemTestAccess @brief `ScreenTransitionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ScreenTransitionSubsystemTestAccess
-    {
-        static void reset( ScreenTransitionSubsystem& self ) { self.reset(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestScreenTransition )
 
@@ -24,6 +16,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ScreenTransitionSubsystemTestAccess @brief `ScreenTransitionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScreenTransitionSubsystemTestAccess
+    {
+        static constexpr const utf8* kReset = "reset";
+
+        static void reset( ScreenTransitionSubsystem& self ) { test::ReflectedMethod<void()>::call( self, kReset ); }
+    };
+
     constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
 
     struct TransitionTestState

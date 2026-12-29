@@ -78,9 +78,8 @@ namespace sw
         [[nodiscard]] static bool tryGetWind( const GameObjectManager& manager, WindSettings& outSettings );
 
     private:
-        friend struct WindComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 지금 값입니다. */
+        FUNCTION( TestCallable )
         WindSettings makeSettings() const;
 
     private:

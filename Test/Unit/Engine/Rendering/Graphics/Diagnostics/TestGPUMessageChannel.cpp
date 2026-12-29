@@ -13,15 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
-
-namespace sw
-{
-    /** @struct GPUMessageRecordTestAccess @brief `GPUMessageRecord` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GPUMessageRecordTestAccess
-    {
-        static bool isPixel( const GPUMessageRecord& self ) { return self.isPixel(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGPUMessageChannel )
 
@@ -29,6 +21,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct GPUMessageRecordTestAccess @brief `GPUMessageRecord` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GPUMessageRecordTestAccess
+    {
+        static constexpr const utf8* kIsPixel = "isPixel";
+
+        static bool isPixel( const GPUMessageRecord& self ) { return test::ReflectedMethod<bool()>::call( self, kIsPixel ); }
+    };
+
     struct GPUMessageTestUtil
     {
         /** @brief 링 사본에서 순번 @p sequence 의 칸에 기록 하나를 셰이더처럼 적습니다(gpu_message.hlsli `GPUMessage::write`). */

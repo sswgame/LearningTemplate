@@ -9,15 +9,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/QuickSlotComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct GameMacroEditorComponentTestAccess @brief `GameMacroEditorComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GameMacroEditorComponentTestAccess
-    {
-        static void populateRows( GameMacroEditorComponent& self, vector<PanelRow>& outListRow ) { self.populateRows( outListRow ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGameMacroEditor )
 
@@ -25,6 +17,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct GameMacroEditorComponentTestAccess @brief `GameMacroEditorComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GameMacroEditorComponentTestAccess
+    {
+        static constexpr const utf8* kPopulateRows = "populateRows";
+
+        static void populateRows( GameMacroEditorComponent& self, vector<PanelRow>& outListRow ) { test::ReflectedMethod<void( vector<PanelRow>& )>::call( self, kPopulateRows, outListRow ); }
+    };
+
     /** @brief 퀵슬롯 · 매크로 · 편집기를 단 캐릭터 하나입니다. 퀵슬롯 0 에 포션, 1 에 회복 스킬이 있습니다. */
     struct GameMacroEditorFixture
     {

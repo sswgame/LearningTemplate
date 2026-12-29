@@ -16,6 +16,8 @@
 #include "Engine/Animation/Rig/RigNode.h"
 #include "Engine/Animation/Rig/RigSpringChain.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class RigInstance;
@@ -23,9 +25,11 @@ namespace sw
     class RigNodeRegistrySubsystem;
 
     /** @class RigJiggleNode @brief 파일 머리말 참고. */
+    REFLECT( DevReflect )
     class SW_API RigJiggleNode final : public RigNode
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr const utf8* kTypeName = "Jiggle";
 
         RigJiggleNode();
@@ -46,13 +50,12 @@ namespace sw
         [[nodiscard]] static bool registerNodes( RigNodeRegistrySubsystem& registry );
 
     private:
-        friend struct RigJiggleNodeTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         const hashed_string& getGroup() const { return _group; }
         /**
          * @brief 묶음 물성 @p group 과 동작 배율 @p motionScale 로 스프링 값을 만듭니다. 느슨함(1 − 강성)에 배율을 곱한다 — 0 이면 애니메이션 그대로, 2 면 두 배로 느슨하다.
          * @details 순수 함수라 테스트가 직접 부른다.
          */
+        FUNCTION( TestCallable )
         static RigSpringSettings makeSettings( const RigJiggleGroupParams& group, float32 motionScale );
 
     private:

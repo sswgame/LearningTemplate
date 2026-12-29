@@ -9,6 +9,8 @@
 #include "Core/Math/Math.h"
 #include "Core/Spatial/GridTopology.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 지날 수 없는 셀의 값입니다. */
@@ -23,9 +25,11 @@ namespace sw
      *          부술 때 그 셀만 바꾸면 끝입니다(내비메시는 그 영역을 다시 베이크한다). 값은 그 셀에 들어가는 비용입니다(10 = 보통, 5 = 길, 30 = 늪).
      *          바뀔 때마다 `getRevision` 이 오르므로 흐름장 · 경로 캐시가 낡았는지 압니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API NavGrid
     {
     public:
+        REFLECT_BODY( DevReflect );
         NavGrid();
 
         /**
@@ -71,8 +75,7 @@ namespace sw
         int32         computeIndex( const int2& cell ) const { return _topology.toIndex( cell ); }
 
     private:
-        friend struct NavGridTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( TestCallable )
         void setCost( int32 x, int32 y, uint8 cost );
 
     private:

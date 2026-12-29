@@ -19,22 +19,7 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ExtractionRaidRunTestAccess @brief `ExtractionRaidRun` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ExtractionRaidRunTestAccess
-    {
-        static bool                                isInBase( const ExtractionRaidRun& self ) { return self.isInBase(); }
-        static const ExtractionRaidWeaponFragment* findWornWeapon( const ExtractionRaidRun& self ) { return self.findWornWeapon(); }
-    };
-
-    /** @struct ExtractionRaidStashTestAccess @brief `ExtractionRaidStash` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ExtractionRaidStashTestAccess
-    {
-        static bool isLocked( const ExtractionRaidStash& self ) { return self.isLocked(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestExtractionRaidRules )
 
@@ -44,6 +29,24 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ExtractionRaidRunTestAccess @brief `ExtractionRaidRun` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ExtractionRaidRunTestAccess
+    {
+        static constexpr const utf8* kIsInBase = "isInBase";
+        static constexpr const utf8* kFindWornWeapon = "findWornWeapon";
+
+        static bool                                isInBase( const ExtractionRaidRun& self ) { return test::ReflectedMethod<bool()>::call( self, kIsInBase ); }
+        static const ExtractionRaidWeaponFragment* findWornWeapon( const ExtractionRaidRun& self ) { return test::ReflectedMethod<const ExtractionRaidWeaponFragment*()>::call( self, kFindWornWeapon ); }
+    };
+
+    /** @struct ExtractionRaidStashTestAccess @brief `ExtractionRaidStash` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ExtractionRaidStashTestAccess
+    {
+        static constexpr const utf8* kIsLocked = "isLocked";
+
+        static bool isLocked( const ExtractionRaidStash& self ) { return test::ReflectedMethod<bool()>::call( self, kIsLocked ); }
+    };
+
     constexpr float32 kStep = 0.25f; // 2 의 거듭제곱이라 걸음을 더해도 시계가 어긋나지 않는다
 
     /** @brief 판이 쓰는 아이템입니다. 탄 · 방어구 · 치료의 수치는 그 아이템 줄의 조각이다. @p pExtraXML 는 덧붙일 `<Item>` 줄이다. */

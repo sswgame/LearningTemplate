@@ -9,21 +9,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Binding/ShaderTestReflection.h"
-
-namespace sw
-{
-    /** @struct ShaderBindingLayoutCacheTestAccess @brief `ShaderBindingLayoutCache` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ShaderBindingLayoutCacheTestAccess
-    {
-        static hashed_string makeCacheKey( const RHIPipelineStateDesc& desc, RHIBackend targetFormat ) { return ShaderBindingLayoutCache::makeCacheKey( desc, targetFormat ); }
-    };
-
-    /** @struct ShaderBindingLayoutTestAccess @brief `ShaderBindingLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ShaderBindingLayoutTestAccess
-    {
-        static const IdentityToken& getIdentity( const ShaderBindingLayout& self ) { return self._identity; }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestShaderBindingLayout )
 
@@ -34,6 +21,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ShaderBindingLayoutCacheTestAccess @brief `ShaderBindingLayoutCache` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShaderBindingLayoutCacheTestAccess
+    {
+        static constexpr const utf8* kMakeCacheKey = "makeCacheKey";
+
+        static hashed_string makeCacheKey( const RHIPipelineStateDesc& desc, RHIBackend targetFormat ) { return test::ReflectedMethod<hashed_string( const RHIPipelineStateDesc&, RHIBackend )>::callStatic<ShaderBindingLayoutCache>( kMakeCacheKey, desc, targetFormat ); }
+    };
+
+    /** @struct ShaderBindingLayoutTestAccess @brief `ShaderBindingLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShaderBindingLayoutTestAccess
+    {
+        static constexpr const utf8* kIdentityField = "_identity";
+
+        static const IdentityToken& getIdentity( const ShaderBindingLayout& self ) { return test::ReflectedFieldRead::readReference<IdentityToken>( self, kIdentityField ); }
+    };
+
     struct ShaderBindingLayoutTestUtil
     {
         using StageList = vector<pair<ShaderStage, const ShaderReflectionData*>>;

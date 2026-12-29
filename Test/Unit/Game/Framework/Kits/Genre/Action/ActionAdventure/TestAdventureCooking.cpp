@@ -9,17 +9,21 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestAdventureCooking )
+using namespace sw;
+
+namespace
 {
     /** @struct AdventureCookingTestAccess @brief `AdventureCooking` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AdventureCookingTestAccess
     {
-        static AdventureCookResult evaluate( const AdventureCooking& self, const ItemCatalog& items, const vector<hashed_string>& listIngredient, AdventureDish& outDish ) { return self.evaluate( items, listIngredient, outDish ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kEvaluate = "evaluate";
 
-SW_TEST_FILE_BEGIN( TestAdventureCooking )
+        static AdventureCookResult evaluate( const AdventureCooking& self, const ItemCatalog& items, const vector<hashed_string>& listIngredient, AdventureDish& outDish ) { return test::ReflectedMethod<AdventureCookResult( const ItemCatalog&, const vector<hashed_string>&, AdventureDish& )>::call( self, kEvaluate, items, listIngredient, outDish ); }
+    };
+} // namespace
 
 // AdventureCookingTest — 냄비 규칙: 빈 냄비 · 재료 수 상한 · 모르는 재료, 회복 배율, 효과 합산과 단계 경계, 지속 상한, 다른 효과가 섞인 수상한 요리, 레시피 고르기와 재료 되돌림.
 // 결함은 찾지 못했다(주석 하나만 고쳤다). 키트 Game_ActionAdventure(nogpu).
@@ -84,7 +88,7 @@ namespace
             return true;
         }
 
-        sw::AdventureCookResult evaluate( const sw::vector<sw::hashed_string>& listIngredient, sw::AdventureDish& outDish ) const { return sw::AdventureCookingTestAccess::evaluate( _cooking, _items, listIngredient, outDish ); }
+        sw::AdventureCookResult evaluate( const sw::vector<sw::hashed_string>& listIngredient, sw::AdventureDish& outDish ) const { return AdventureCookingTestAccess::evaluate( _cooking, _items, listIngredient, outDish ); }
 
         sw::AdventureCookResult cook( const sw::vector<sw::hashed_string>& listIngredient, sw::AdventureDish& outDish, int32 level = 0 )
         {

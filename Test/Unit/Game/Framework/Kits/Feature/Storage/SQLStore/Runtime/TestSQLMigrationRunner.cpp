@@ -14,17 +14,7 @@
 
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/SQL/FakeSQLDriver.h"
-
-namespace sw
-{
-    /** @struct SQLMigrationRunnerTestAccess @brief `SQLMigrationRunner` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SQLMigrationRunnerTestAccess
-    {
-        static expected<void> apply( ISQLConnection& connection, const vector<SQLMigration>& listMigration, UnixMilliseconds now ) { return SQLMigrationRunner::apply( connection, listMigration, now ); }
-        static string         substituteTokens( string_view sql, const SQLDialect& dialect ) { return SQLMigrationRunner::substituteTokens( sql, dialect ); }
-        static string         computeChecksum( string_view sql ) { return SQLMigrationRunner::computeChecksum( sql ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSQLMigrationRunner )
 
@@ -34,6 +24,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SQLMigrationRunnerTestAccess @brief `SQLMigrationRunner` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SQLMigrationRunnerTestAccess
+    {
+        static constexpr const utf8* kApply = "apply";
+        static constexpr const utf8* kSubstituteTokens = "substituteTokens";
+        static constexpr const utf8* kComputeChecksum = "computeChecksum";
+
+        static expected<void> apply( ISQLConnection& connection, const vector<SQLMigration>& listMigration, UnixMilliseconds now ) { return test::ReflectedMethod<expected<void>( ISQLConnection&, const vector<SQLMigration>&, UnixMilliseconds )>::callStatic<SQLMigrationRunner>( kApply, connection, listMigration, now ); }
+        static string         substituteTokens( string_view sql, const SQLDialect& dialect ) { return test::ReflectedMethod<string( string_view, const SQLDialect& )>::callStatic<SQLMigrationRunner>( kSubstituteTokens, sql, dialect ); }
+        static string         computeChecksum( string_view sql ) { return test::ReflectedMethod<string( string_view )>::callStatic<SQLMigrationRunner>( kComputeChecksum, sql ); }
+    };
+
     /** @brief 케이스 폴더를 에셋 폴더 `testproject/sql` 로 붙이고 파일을 씁니다. */
     struct MigrationFolderFixture
     {

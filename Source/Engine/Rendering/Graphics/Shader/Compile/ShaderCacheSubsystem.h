@@ -102,11 +102,11 @@ namespace sw
      * @brief 컴파일 결과 디스크 캐시 매니저입니다.
      * @details 엔진에서는 서브시스템 `ShaderCacheSubsystem`(모든 호스트)입니다. 서버는 빈 캐시만 만듭니다(씬 쿠킹의 Headless 가 의존합니다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API ShaderCacheSubsystem : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킵니다). */
         SW_SUBSYSTEM_NAME( "ShaderCacheSubsystem", MemoryTag::Shader );
@@ -213,8 +213,6 @@ namespace sw
         [[nodiscard]] ShaderCompileRetrySubscription subscribeCompileRetryDialog( ShaderCompileRetryDelegate* pfnDialog ) { return _compileRetryDialog.bind( pfnDialog ); }
 
     private:
-        friend struct ShaderCacheSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 셰이더 캐시를 초기화합니다. 바이트코드 공급자는 콘텐츠 정책(쿠킹본 · 소스)으로 고릅니다.
          * @details 엔진 설정 중 셰이더에 들어가는 값의 사본(`ShaderEnginePolicy`)을 뜨고, 설정 다시 읽기 알림(게임 스레드)마다 다시 뜬다 — 요청이 그 사본을 싣고 워커로 간다.
@@ -226,7 +224,8 @@ namespace sw
          * @brief 공급자 @p pProvider 를 걸고 캐시를 초기화합니다. `initialize` 가 정책으로 고른 공급자를 이것으로 겁니다.
          * @details 테스트가 디스크 · 팩 없이 공급자 규칙(쿠킹본의 상수 지문 등)만 시험할 때 바로 부른다. 비어 있으면 오류로 false 입니다.
          */
-        [[nodiscard]] bool initializeWithProvider( unique_ptr<IShaderBytecodeProvider> pProvider );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool initializeWithProvider( unique_ptr<IShaderBytecodeProvider>&& pProvider );
 
     private:
         friend class ShaderLoadOperation;
@@ -260,7 +259,7 @@ namespace sw
         /** @brief 기동 때 고른 공급자입니다. 초기화 전에 부르면 멈춘다. */
         const IShaderBytecodeProvider& getProvider() const;
         /** @brief 진행 중인 로드를 모두 기다립니다(종료 — 워커의 로드가 사라진 캐시에 쓰지 않게). 테스트가 공급자를 바꾸기 전에 개발 메서드로 부른다. */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         void waitForLoadsInFlight();
         /** @brief 설정 다시 읽기 알림입니다(게임 스레드). 엔진 설정이면 요청에 실을 사본을 다시 뜬다. */
         void onConfigReloaded( const hashed_string& configTypeName );
@@ -280,23 +279,25 @@ namespace sw
         unordered_map<string, weak_ptr<ShaderLoadOperation>> _mapLoading SW_GUARDED_BY( _mutexCache ); ///< 읽거나 컴파일 중인 로드(같은 요청은 같은 로드 작업). `_mutexCache` 로 지킨다
         unordered_map<string, ShaderFailedLoad> _mapFailedLoad           SW_GUARDED_BY( _mutexCache ); ///< 성공 판 없이 진 요청 — 캐시 항목이 없어도 수동 리로드가 다시 컴파일한다(`collectCompiledDescs`)
         mutable mutex                                                    _mutexCache;
-        optional<ShaderEnginePolicy> _enginePolicy                       SW_GUARDED_BY( _mutexCache );       ///< 요청에 싣는 엔진 설정 사본(`findEnginePolicy`) — 워커가 설정을 직접 읽지 않게 요청을 받는 자리에서 싣는다
-        uint64 _replaceCount                                             SW_GUARDED_BY( _mutexCache );       ///< `replaceCompiled` 수. 로드가 시작할 때의 값보다 뒤에 바뀐 항목을 가린다
-        mutex                                                            _mutexRequestLog;                   ///< 기록과 기록 파일을 지킨다. 파일을 쓰므로 `_mutexCache` 와 나눈다
-        ShaderRequestLog _requestLog                                     SW_GUARDED_BY( _mutexRequestLog );  ///< 굽지 않아 졌거나 편집하며 컴파일한 요청(백엔드 교체로 메모리 캐시를 비워도 남는다)
-        AbsolutePath _requestLogPath                                     SW_GUARDED_BY( _mutexRequestLog );  ///< 이 실행의 기록 파일. 첫 요청을 적을 때 정한다
-        unordered_set<string> _setEditedSource                           SW_GUARDED_BY( _mutexCache );       ///< 사용자가 고쳐 다시 읽은 소스(`allowCompile`). 이 소스의 요청만 컴파일한다
-        Subscription                                                     _configReloadedSubscription;        ///< 설정 다시 읽기 알림 구독(`onConfigReloaded`)
-        DevCounter                                                       _memoryHitCount;                    ///< `getMemoryHitCount` — 로드 워커가 함께 센다
-        DevCounter                                                       _providerLoadCount;                 ///< `getProviderLoadCount` — 로드 워커가 함께 센다
-        BusyTimeAccumulator                                              _compileBusy;                       ///< `getCompileBusyTimeAccumulator` — 로드 워커 · PSO 워커가 함께 센다
-        ObserverSlot<ShaderCompileRetryDelegate>                         _compileRetryDialog;                ///< `subscribeCompileRetryDialog` 의 칸. 로드 워커가 잠금 없이 읽는다
-        mutex                                                            _mutexRetryDialog;                  ///< 창을 한 번에 하나만 띄운다(데우기 워커 여럿이 함께 질 수 있다)
-        vector<string> _listSkippedRetryKey                              SW_GUARDED_BY( _mutexRetryDialog ); ///< 건너뛴 요청의 캐시 키 — 데우기 뒤 PSO 생성이 같은 요청을 다시 내도 또 묻지 않는다
-        unique_ptr<LoadThread>                                           _pLoadThread;                       ///< `runOnLoadThread` 의 스레드 — 처음 쓸 때 띄우고 `shutdown` 이 합류한다
-        atomic<uint8>                                                    _bEditCompileAllowed;               ///< `setEditCompileAllowed` — 로드 워커가 읽는다
-        uint8                                                            _bLiveDebugCodegen;                 ///< `isRuntimeDebugCodegen` — 기동에서만 쓴다(그때는 로드가 없다)
-        uint8                                                            _bRecordsRequests;                  ///< 소스 정책이라 요청을 적는다 — 기동에서만 쓴다
+        optional<ShaderEnginePolicy> _enginePolicy                       SW_GUARDED_BY( _mutexCache );      ///< 요청에 싣는 엔진 설정 사본(`findEnginePolicy`) — 워커가 설정을 직접 읽지 않게 요청을 받는 자리에서 싣는다
+        uint64 _replaceCount                                             SW_GUARDED_BY( _mutexCache );      ///< `replaceCompiled` 수. 로드가 시작할 때의 값보다 뒤에 바뀐 항목을 가린다
+        mutex                                                            _mutexRequestLog;                  ///< 기록과 기록 파일을 지킨다. 파일을 쓰므로 `_mutexCache` 와 나눈다
+        ShaderRequestLog _requestLog                                     SW_GUARDED_BY( _mutexRequestLog ); ///< 굽지 않아 졌거나 편집하며 컴파일한 요청(백엔드 교체로 메모리 캐시를 비워도 남는다)
+        AbsolutePath _requestLogPath                                     SW_GUARDED_BY( _mutexRequestLog ); ///< 이 실행의 기록 파일. 첫 요청을 적을 때 정한다
+        unordered_set<string> _setEditedSource                           SW_GUARDED_BY( _mutexCache );      ///< 사용자가 고쳐 다시 읽은 소스(`allowCompile`). 이 소스의 요청만 컴파일한다
+        Subscription                                                     _configReloadedSubscription;       ///< 설정 다시 읽기 알림 구독(`onConfigReloaded`)
+        PROPERTY( NoSave )
+        DevCounter _memoryHitCount; ///< `getMemoryHitCount` — 로드 워커가 함께 센다
+        PROPERTY( NoSave )
+        DevCounter                               _providerLoadCount;                 ///< `getProviderLoadCount` — 로드 워커가 함께 센다
+        BusyTimeAccumulator                      _compileBusy;                       ///< `getCompileBusyTimeAccumulator` — 로드 워커 · PSO 워커가 함께 센다
+        ObserverSlot<ShaderCompileRetryDelegate> _compileRetryDialog;                ///< `subscribeCompileRetryDialog` 의 칸. 로드 워커가 잠금 없이 읽는다
+        mutex                                    _mutexRetryDialog;                  ///< 창을 한 번에 하나만 띄운다(데우기 워커 여럿이 함께 질 수 있다)
+        vector<string> _listSkippedRetryKey      SW_GUARDED_BY( _mutexRetryDialog ); ///< 건너뛴 요청의 캐시 키 — 데우기 뒤 PSO 생성이 같은 요청을 다시 내도 또 묻지 않는다
+        unique_ptr<LoadThread>                   _pLoadThread;                       ///< `runOnLoadThread` 의 스레드 — 처음 쓸 때 띄우고 `shutdown` 이 합류한다
+        atomic<uint8>                            _bEditCompileAllowed;               ///< `setEditCompileAllowed` — 로드 워커가 읽는다
+        uint8                                    _bLiveDebugCodegen;                 ///< `isRuntimeDebugCodegen` — 기동에서만 쓴다(그때는 로드가 없다)
+        uint8                                    _bRecordsRequests;                  ///< 소스 정책이라 요청을 적는다 — 기동에서만 쓴다
 
         SW_SUBSYSTEM_SLOT( ShaderCacheSubsystem, Required, GameVisible );
     };

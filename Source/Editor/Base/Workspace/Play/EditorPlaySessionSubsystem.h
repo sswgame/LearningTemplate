@@ -80,10 +80,10 @@ namespace sw::editor
      * @details 에디터 범위가 보관하므로 컨텍스트와 함께 생기고 사라진다. 파일 정적 변수로 두면 수명을 소유한 객체가 없어,
      *          컨텍스트를 다시 만들어도 이전 세션의 스냅샷과 재생 상태가 그대로 남는다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     struct PlaySessionData
     {
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 롤백 스냅샷에 오브젝트 하나를 저장하는 함수입니다(`ObjectStateSerializer::save` 와 같은 꼴). */
         using SnapshotSaveFunction = bool ( * )( const GameObject* pObject, vector<uint8>& outBytes );
 
@@ -170,9 +170,11 @@ namespace sw::editor
      * @brief 씬 편집 막기 하나를 쥐는 객체입니다(`EditorPlaySessionSubsystem::lockSceneEdits` 가 준다). 놓거나(`release`) 사라지면 막기를 풉니다(RAII).
      * @details 게임 스레드 열쇠로만 막기를 만들고 이 객체가 해제하므로, 호출 스레드와 해제 짝이 형식으로 맞는다(언리얼 `FScopedTransaction` 처럼 쥔 동안만 효력).
      */
+    REFLECT( DevReflect )
     class SW_EDITOR_API ScopedSceneEditLock final
     {
     public:
+        REFLECT_BODY( DevReflect );
         ScopedSceneEditLock() = default;
         ~ScopedSceneEditLock() { release(); }
         ScopedSceneEditLock( const ScopedSceneEditLock& )            = delete;
@@ -197,7 +199,6 @@ namespace sw::editor
         void release();
 
     private:
-        friend struct ScopedSceneEditLockTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class EditorPlaySessionSubsystem;
         explicit ScopedSceneEditLock( bool bHeld )
             : _bHeld{ static_cast<uint8>( bHeld ? SW_TRUE : SW_FALSE ) }
@@ -205,6 +206,7 @@ namespace sw::editor
         }
 
     private:
+        PROPERTY( NoSave )
         uint8 _bHeld{ SW_FALSE };
     };
 
@@ -215,9 +217,11 @@ namespace sw::editor
      *          하나뿐인 인스턴스에 정적으로 닿는다). 에디터 범위가 없으면 "정지" 로 응답한다. `PlaySessionData&` 를 받는 본체는 컨텍스트 없이 테스트한다.
      *          세션을 바꾸는 정적 함수와 상태를 고칠 수 있게 꺼내는 `findData` 는 게임 스레드 열쇠(`EditorPlaySessionWriteKey`)를 받는다 — 읽기는 누구나 한다.
      */
+    REFLECT( DevReflect )
     class EditorPlaySessionSubsystem final : public EditorSubsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "EditorPlaySessionSubsystem", MemoryTag::Editor );
         /** @brief 다음 Play 의 시작 위치와 거절 기록을 비웁니다. 도는 세션은 쓰기 열쇠를 쥔 쪽(단계 되돌리기)이 먼저 멈춘다. */
         void resetToFreshEditor() override
@@ -339,9 +343,8 @@ namespace sw::editor
         static bool keepObjectState( PlaySessionData& data, const GameObject* pObject );
 
     private:
-        friend struct EditorPlaySessionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief `routeSceneEdit` 의 본체입니다. 플레이 중이면 잠금과 상관없이 사본 편집이다(Stop 이 되돌린다). */
+        FUNCTION( TestCallable )
         static EditorSceneEditRoute chooseSceneEditRoute( bool bPlayStopped, bool bEditsHeld )
         {
             if ( bPlayStopped == false )
@@ -355,24 +358,28 @@ namespace sw::editor
          *          시작 때 있던 오브젝트 id 는 직렬화와 따로 든다(`ScenePlaySnapshot::_listStartObjectID`).
          * @return 오브젝트 하나라도 저장하지 못하면 오류 로그를 남기고 스냅샷을 비운 채 false 입니다. `setState` 는 그때 Play 를 거절한다.
          */
-        [[nodiscard]] static bool captureSnapshot( PlaySessionData& data );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool captureSnapshot( PlaySessionData& data );
         /**
          * @brief Stop 할 때 스냅샷을 활성 씬에 되돌립니다.
          * @details 플레이 중에 활성 씬이 바뀌었으면 그 씬에 되돌리지 않는다. 편집하던 씬을 빈 씬으로 다시 만들고(이름과 소스 경로 복원) 그 위에 되돌린다.
          *          현재 씬에 그대로 되돌리면 두 씬이 섞이고, 저장할 때 플레이 중에 연 씬 파일을 덮어쓴다.
          */
+        FUNCTION( TestCallable )
         static void restoreSnapshot( PlaySessionData& data );
         /**
          * @brief 인스턴스가 내려갈 때 세션을 하나의 값으로 맡깁니다. 롤백 스냅샷에 상태 · 플래그 · Step · 시작 위치를 바이트로 함께 담아 돌려준다(부르는 쪽이 씬 관리자에 맡긴다).
          * @details 스냅샷의 조립 기록은 바이트로 옮기기에 커서 엔진 형 그대로 넘긴다(`ScenePlaySnapshot.h`). 상태와 스냅샷이 한 값이라 하나만 넘어가는 경우가 없다.
          *          편집 막기 수 · 거절 기록은 맡기지 않는다(막기를 쥔 작업은 옛 인스턴스와 함께 사라진다). @p data 는 정지 상태의 빈 세션으로 남는다.
          */
-        [[nodiscard]] SW_EDITOR_API static unique_ptr<ScenePlaySnapshot> saveSessionState( PlaySessionData& data );
+        [[nodiscard]] FUNCTION( TestCallable )
+        SW_EDITOR_API static unique_ptr<ScenePlaySnapshot> saveSessionState( PlaySessionData& data );
         /**
          * @brief `saveSessionState` 이 맡긴 세션을 @p data 에 되찾습니다. 맡긴 것이 없거나 형식 판이 다르면 @p data 를 건드리지 않고 false 입니다.
          * @details 상태를 바로 적는다. `setState` 를 거치면 스냅샷을 다시 찍고 월드를 다시 켠다(월드는 리로드 동안 계속 돌았다).
          */
-        [[nodiscard]] static bool restoreSessionState( PlaySessionData& data, unique_ptr<ScenePlaySnapshot> snapshot );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool restoreSessionState( PlaySessionData& data, unique_ptr<ScenePlaySnapshot> snapshot );
         /** @brief `update` 의 본체입니다. 상태를 인자로 받습니다. */
         static void update( PlaySessionData& data );
 

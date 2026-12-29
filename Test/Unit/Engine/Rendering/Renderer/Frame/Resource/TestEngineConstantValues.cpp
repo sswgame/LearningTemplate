@@ -14,24 +14,7 @@
 #include "Engine/Rendering/Renderer/Frame/Resource/EngineConstantValues.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct EngineConstantValuesTestAccess @brief `EngineConstantValues` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EngineConstantValuesTestAccess
-    {
-        static void clear( EngineConstantValues& self )
-        {
-            self._listEntry.clear();
-            self._listIndex.clear();
-            ++self._version;
-            for ( uint32& bufferVersion : self._arrBufferVersion )
-            {
-                ++bufferVersion;
-            }
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestEngineConstantValues )
 
@@ -39,6 +22,26 @@ using namespace sw;
 
 namespace
 {
+    /** @struct EngineConstantValuesTestAccess @brief `EngineConstantValues` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EngineConstantValuesTestAccess
+    {
+        static constexpr const utf8* kListEntryField = "_listEntry";
+        static constexpr const utf8* kListIndexField = "_listIndex";
+        static constexpr const utf8* kVersionField = "_version";
+        static constexpr const utf8* kArrBufferVersionField = "_arrBufferVersion";
+
+        static void clear( EngineConstantValues& self )
+        {
+            test::ReflectedFieldRead::edit<vector<EngineConstantValues::Entry>>( self, kListEntryField ).clear();
+            test::ReflectedFieldRead::edit<vector<uint32>>( self, kListIndexField ).clear();
+            ++test::ReflectedFieldRead::edit<uint32>( self, kVersionField );
+            for ( uint32& bufferVersion : test::ReflectedFieldRead::edit<EnumArray<EngineConstantBuffer, uint32>>( self, kArrBufferVersionField ) )
+            {
+                ++bufferVersion;
+            }
+        }
+    };
+
     struct EngineConstantTestUtil
     {
         static hashed_string makeName( uint32 index )

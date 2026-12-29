@@ -17,15 +17,7 @@
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceTestSlot.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
-
-namespace sw
-{
-    /** @struct ResolvedAppearanceTestAccess @brief `ResolvedAppearance` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ResolvedAppearanceTestAccess
-    {
-        static uint64 computeMeshHash( const ResolvedAppearance& resolved ) { return ResolvedAppearance::computeMeshHash( resolved ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 
 SW_TEST_FILE_BEGIN( TestResolvedAppearance )
@@ -34,6 +26,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ResolvedAppearanceTestAccess @brief `ResolvedAppearance` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ResolvedAppearanceTestAccess
+    {
+        static constexpr const utf8* kComputeMeshHash = "computeMeshHash";
+
+        static uint64 computeMeshHash( const ResolvedAppearance& resolved ) { return test::ReflectedMethod<uint64( const ResolvedAppearance& )>::callStatic<ResolvedAppearance>( kComputeMeshHash, resolved ); }
+    };
+
     constexpr const utf8* kSlotsXML = R"(<SlotCatalog>
         <Slot name="Head"/><Slot name="Torso"/><Slot name="MainHand"/><Slot name="OffHand"/>
         <Occupancy id="TwoHanded" slots="MainHand,OffHand"/>

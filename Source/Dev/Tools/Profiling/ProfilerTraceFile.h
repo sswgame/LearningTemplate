@@ -18,6 +18,7 @@
 
 #include "Foundation/Network/Connection/NetFlowLog.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -81,9 +82,11 @@ namespace sw
      * @class ProfilerTraceFile
      * @brief 타임라인 사건 → Trace Event JSON 변환기와 저장 창구입니다(전부 static).
      */
+    REFLECT( DevReflect )
     class SW_DEV_TOOLS_API ProfilerTraceFile
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 기본 파일 확장자입니다. 값은 배포 빌드에도 보이는 `ProfilerTimeline::kTraceFileExtension` 하나다(이 형식은 배포에서 빠진다). */
         static constexpr const utf8* kFileExtension = ProfilerTimeline::kTraceFileExtension;
 
@@ -193,14 +196,13 @@ namespace sw
         [[nodiscard]] static CommandWord parseCommandWord( string_view word, bool& outbRecordingOn );
 
     private:
-        friend struct ProfilerTraceFileTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief Trace Event JSON(이 파일이 낸 것, 또는 완전 이벤트 `X` 와 스레드 이름 메타를 가진 다른 도구의 것)을 읽습니다.
          * @details 시각은 마이크로초 → 나노초. 같은 (pid, tid) 는 한 스레드이고, 스레드 줄 이름은 `thread_name` 메타입니다(없으면 `tid <번호>`).
          *          깊이는 시작 시각 순으로 겹침을 세어 다시 계산합니다(파일에 깊이가 없다). 구간 이름은 같은 글이면 같은 번호입니다.
          * @return 읽은 트레이스. 사건이 하나도 없거나 형식이 틀리면 그 이유.
          */
-        [[nodiscard]] static expected<ProfilerLoadedTrace> parseTraceJSON( string_view json );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static expected<ProfilerLoadedTrace> parseTraceJSON( string_view json );
     };
 } // namespace sw

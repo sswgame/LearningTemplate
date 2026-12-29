@@ -13,6 +13,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -56,9 +57,11 @@ namespace sw
     };
 
     /** @brief 이름 → 연산 레지스트리입니다. */
+    REFLECT( DevReflect )
     class SW_API FitOperatorRegistry
     {
     public:
+        REFLECT_BODY( DevReflect );
         FitOperatorRegistry();
         ~FitOperatorRegistry();
         FitOperatorRegistry( const FitOperatorRegistry& )            = delete;
@@ -71,11 +74,11 @@ namespace sw
 
     private:
         /** @brief 연산을 올립니다. 같은 이름이 이미 있으면 올리지 않고 false 입니다. */
-        [[nodiscard]] bool registerOperator( unique_ptr<IFitOperator> fitOperator );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool registerOperator( unique_ptr<IFitOperator> fitOperator );
 
     private:
-        friend struct FitOperatorRegistryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        PROPERTY( NoSave )
         RegistrationList<IFitOperator> _registry; ///< 연산 이름 → 연산(목록이 소유, 대소문자 무시)
     };
 } // namespace sw

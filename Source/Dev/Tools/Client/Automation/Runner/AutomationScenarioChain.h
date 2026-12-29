@@ -13,6 +13,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -40,9 +41,11 @@ namespace sw
      *          `keepGoing` 이어도 같은 대기 실패(종류 + 반복 열쇠 `AutomationRunResult::getRepeatKey`)가 `repeatedFailureLimit` 번 나오면 멈춘다(`RepeatedFailure`) — 같은 대기가 단계마다
      *          시한까지 기다리며 지던 체인(Hub 체인 74 분)의 상한이 한도 × 정지 시한이 된다. 남은 단계는 돌지 않은 것으로 남고 `--from-stage` 로 잇는다.
      */
+    REFLECT( DevReflect )
     class SW_DEV_TOOLS_API AutomationScenarioChain
     {
     public:
+        REFLECT_BODY( DevReflect );
         AutomationScenarioChain();
 
         /** @brief `a,b,c` 를 경로 목록으로 가릅니다. 각 경로의 앞뒤 공백을 떼고 빈 항목은 버립니다. */
@@ -102,8 +105,6 @@ namespace sw
         const vector<string>& describeFailedStages() const { return _listFailedStageLine; }
 
     private:
-        friend struct AutomationScenarioChainTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 진 단계의 반복 열쇠 하나와 나온 수입니다. */
         struct RepeatCount
         {
@@ -119,12 +120,14 @@ namespace sw
          *          남은 상태를 실패로 잡으므로(`AutomationSessionSubsystem::startStage`, `StageStateLeak`) 앞 단계에 기대는 단계가 없어 빼도 뒤 단계가 같게 돈다.
          *          남은 목록을 다시 걸러도 같은 목록이 나온다. 백엔드별 부모가 거른 목록을 자식이 환경을 물려받아 또 거르기 때문에 필요한 성질이다.
          */
+        FUNCTION( TestCallable )
         static vector<string> removePassedStages( const vector<string>& listPath, const vector<string>& listPassed, vector<string>& outListRemoved );
 
     private:
-        vector<string>        _listPath;
-        vector<string>        _listFailedStageLine; ///< 진 단계의 끝 표 줄(`describeFailedStages`)
-        vector<RepeatCount>   _listRepeatCount;     ///< 대기 실패의 열쇠별 수(한 체인에 몇 개뿐이라 선형으로 찾는다)
+        vector<string>      _listPath;
+        vector<string>      _listFailedStageLine; ///< 진 단계의 끝 표 줄(`describeFailedStages`)
+        vector<RepeatCount> _listRepeatCount;     ///< 대기 실패의 열쇠별 수(한 체인에 몇 개뿐이라 선형으로 찾는다)
+        PROPERTY( NoSave )
         string                _repeatedFailureLine; ///< 반복 실패로 멈춘 까닭(`getRepeatedFailureLine`)
         uint32                _repeatedFailureLimit;
         size_t                _stageIndex;

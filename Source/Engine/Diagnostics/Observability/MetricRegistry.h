@@ -16,6 +16,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 라벨 하나입니다. */
@@ -53,9 +55,11 @@ namespace sw
     };
 
     /** @class MetricHistogram @brief 분포 — 칸 경계(오름차순, 마지막 `+Inf` 는 저절로)마다 개수, 그리고 합 · 개수입니다. */
+    REFLECT( DevReflect )
     class SW_API MetricHistogram
     {
     public:
+        REFLECT_BODY( DevReflect );
         explicit MetricHistogram( const vector<float64>& listUpperBound );
 
         /** @brief 값 하나를 넣습니다 — 경계와 같으면 그 칸이다(Prometheus `le`). */
@@ -68,21 +72,22 @@ namespace sw
         float64 getSum() const;
 
     private:
-        friend struct MetricHistogramTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         vector<float64>              _listUpperBound;
         unique_ptr<atomic<uint64>[]> _arrBucketValue; ///< 칸 수 + 1(넘침)
-        atomic<uint64>               _count;
-        atomic<uint64>               _sumBits;
+        PROPERTY( NoSave )
+        atomic<uint64> _count;
+        atomic<uint64> _sumBits;
     };
 
     /**
      * @class MetricRegistry
      * @brief 지표 모음입니다. 돌려준 포인터는 레지스트리가 사는 동안 유효합니다.
      */
+    REFLECT( DevReflect )
     class SW_API MetricRegistry
     {
     public:
+        REFLECT_BODY( DevReflect );
         MetricRegistry();
         ~MetricRegistry();
 
@@ -102,8 +107,6 @@ namespace sw
         static vector<float64> makeLatencyBounds();
 
     private:
-        friend struct MetricRegistryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 지표 종류 하나의 줄입니다 — Prometheus 종류 이름, 시리즈의 값 만들기, 샘플 줄 쓰기(`MetricRegistry.cpp`).
          * @details 종류를 가르는 열거가 없다. 줄은 그 종류의 등록 함수(`registerCounter` …)가 들고 가족(`Family::_pType`)이 줄의 주소를 든다 — 종류를 더할 때 고치는 곳은 등록 함수 하나다.
@@ -118,6 +121,7 @@ namespace sw
             unique_ptr<MetricHistogram> _histogram{};
         };
 
+    public:
         struct Family
         {
             vector<unique_ptr<Series>> _listSeries{};
@@ -128,10 +132,13 @@ namespace sw
             const SeriesType*          _pType{ nullptr }; ///< 만들 때 정해진다
         };
 
+    private:
         Series* getOrCreateSeries( const SeriesType& type, string_view name, string_view help, const vector<MetricLabel>& listLabel, const vector<float64>* pListUpperBound );
 
     private:
+        PROPERTY( NoSave )
         vector<unique_ptr<Family>> _listFamily SW_GUARDED_BY( _mutex );
-        mutable mutex                          _mutex;
+        PROPERTY( NoSave )
+        mutable mutex _mutex;
     };
 } // namespace sw

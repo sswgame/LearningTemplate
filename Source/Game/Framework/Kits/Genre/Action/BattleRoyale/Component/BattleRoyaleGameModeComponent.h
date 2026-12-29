@@ -322,7 +322,7 @@ namespace sw
         /** @brief 든 총에 더 넣을 탄(예비탄과 인벤토리의 탄 아이템)입니다. */
         int32 countSpareAmmo( int32 person ) const;
         /** @brief 컴퓨터가 가지러 갈 만한 무더기(더 나은 총, 든 총의 모자란 탄) 가운데 @p range 안의 가장 가까운 자리입니다. 탄은 그 무더기의 품질로 가방에 자리가 있을 때만 고른다(주울 수 없는 무더기 앞에 서 있지 않는다). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         optional<float2> findWantedItem( int32 person, float32 range ) const;
         /** @brief 닿는 바닥 무더기를 줍고 치웁니다. */
         void pickUpItems( int32 person );

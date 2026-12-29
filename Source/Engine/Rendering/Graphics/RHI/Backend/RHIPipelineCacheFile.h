@@ -21,6 +21,8 @@
 
 #include "Engine/Base/FormatDesc.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 #include <initializer_list>
 
 namespace sw
@@ -36,9 +38,11 @@ namespace sw
      * @details 캐시 데이터의 머리는 만든 장치를 적고, 다른 장치 · 드라이버는 그 데이터를 버리고 빈 캐시로 시작한다(Vulkan 명세 `vkCreatePipelineCache`, D3D12 `CreatePipelineLibrary`).
      *          파일이 하나뿐이면 하드웨어 → software(lavapipe · WARP) → 하드웨어 실행이 하드웨어 캐시를 매번 덮어 처음부터 다시 만든다(R-13) — 장치 · 드라이버마다 파일을 가른다.
      */
+    REFLECT( DevReflect )
     class SW_API RHIPipelineCacheFile
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief `ProcessRoots::_cache` 아래의 상대 경로입니다(`ShaderCacheSubsystem/<prefix>_<vendor>_<device>_<driver>.bin`, 16 진). 드라이버 판은 64 비트다(D3D12 UMD 판). */
         static string makeRelativePath( string_view prefix, uint32 vendorID, uint32 deviceID, uint64 driverVersion );
 
@@ -63,8 +67,6 @@ namespace sw
         void saveAndClose();
 
     private:
-        friend struct RHIPipelineCacheFileTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 캐시를 디스크에 씁니다. 디스크의 바이트와 같으면 쓰지 않습니다. */
         void write();
         /** @brief 파일을 열었으면 true 입니다. */
@@ -74,6 +76,7 @@ namespace sw
          * @brief 주기 저장을 할 때인지 봅니다. 지난 저장(@p lastSave) 뒤로 주기(@p interval)가 지났고, 캐시 크기가 지난 저장 때와 다르면 true 입니다.
          * @details 크기만 묻는 것은 싸다. 새 파이프라인이 없으면 크기가 같아 디스크를 건드리지 않는다 — 쓰는 길은 바이트를 비교한다.
          */
+        FUNCTION( TestCallable )
         static constexpr bool isPeriodicSaveDue( MonotonicNanoseconds now, MonotonicNanoseconds lastSave, Duration interval, uint64 cacheBytes, uint64 lastSavedBytes )
         {
             return interval > Duration::zero() && now - lastSave >= interval && cacheBytes != lastSavedBytes;

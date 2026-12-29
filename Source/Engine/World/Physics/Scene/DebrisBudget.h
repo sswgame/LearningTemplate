@@ -12,6 +12,8 @@
 #include "Core/Container/pair.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 장부에 바디를 올리는 주인 하나의 번호입니다. `None` 은 아직 올린 적이 없다. */
@@ -21,9 +23,11 @@ namespace sw
     };
 
     /** @class DebrisBudget @brief 파일 머리말 참고. */
+    REFLECT( DevReflect )
     class SW_API DebrisBudget
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 새 주인 번호를 냅니다. */
         [[nodiscard]] DebrisOwnerID addOwner();
         /** @brief 주인의 바디와 넘긴 몫을 모두 지웁니다(주인이 바디를 모두 놓을 때). */
@@ -41,8 +45,6 @@ namespace sw
         void takeRemovals( DebrisOwnerID owner, vector<uint32>& outListGroupID );
 
     private:
-        friend struct DebrisBudgetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         struct Record
         {
             DebrisOwnerID _owner{ DebrisOwnerID::None };
@@ -61,6 +63,7 @@ namespace sw
         /** @brief 주인 @p owner 의 몫 `[first, end)` 자리입니다. */
         pair<size_t, size_t> findOwnerRange( DebrisOwnerID owner ) const;
         /** @brief 올라 있는 바디 수입니다. */
+        FUNCTION( TestCallable )
         uint32 getBodyCount() const { return static_cast<uint32>( _listRecord.size() ); }
 
     private:

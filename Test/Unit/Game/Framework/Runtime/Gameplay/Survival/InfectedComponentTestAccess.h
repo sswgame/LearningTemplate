@@ -5,6 +5,8 @@
 #pragma once
 #include "Game/Framework/Runtime/Gameplay/Survival/InfectedComponent.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "InfectedComponentTestAccess.h is test-only"
 #endif
@@ -14,6 +16,8 @@ namespace sw
     /** @struct InfectedComponentTestAccess @brief `InfectedComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct InfectedComponentTestAccess
     {
-        static bool isCrawling( const InfectedComponent& self ) { return self.isCrawling(); }
+        static constexpr const utf8* kIsCrawling = "isCrawling";
+
+        static bool isCrawling( const InfectedComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsCrawling ); }
     };
 } // namespace sw

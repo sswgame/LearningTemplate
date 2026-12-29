@@ -7,6 +7,8 @@
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 #include "Engine/Rendering/Graphics/Material/MaterialXML.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "MaterialXMLTestAccess.h is test-only"
 #endif
@@ -16,6 +18,8 @@ namespace sw
     /** @struct MaterialXMLTestAccess @brief `MaterialXML` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct MaterialXMLTestAccess
     {
-        static bool parsePropertyNode( XMLNode item, MaterialProperty& outProp ) { return MaterialXML::parsePropertyNode( item, outProp ); }
+        static constexpr const utf8* kParsePropertyNode = "parsePropertyNode";
+
+        static bool parsePropertyNode( const XMLNode& item, MaterialProperty& outProp ) { return test::ReflectedMethod<bool( const XMLNode&, MaterialProperty& )>::callStatic<MaterialXML>( kParsePropertyNode, item, outProp ); }
     };
 } // namespace sw

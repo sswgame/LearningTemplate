@@ -9,15 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
-
-namespace sw
-{
-    /** @struct BattleRoyaleSceneTerrainTestAccess @brief `BattleRoyaleSceneTerrain` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct BattleRoyaleSceneTerrainTestAccess
-    {
-        static bool isClear( const BattleRoyaleSceneTerrain& self, const float2& position ) { return self.isClear( position ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestBattleRoyaleTerrain )
 
@@ -25,6 +17,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct BattleRoyaleSceneTerrainTestAccess @brief `BattleRoyaleSceneTerrain` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BattleRoyaleSceneTerrainTestAccess
+    {
+        static constexpr const utf8* kIsClear = "isClear";
+
+        static bool isClear( const BattleRoyaleSceneTerrain& self, const float2& position ) { return test::ReflectedMethod<bool( const float2& )>::call( self, kIsClear, position ); }
+    };
+
     constexpr float32 kBattleRoyaleTerrainMapSize = 100.0f;
     constexpr float32 kBattleRoyaleTerrainFrame   = 1.0f / 60.0f;
 

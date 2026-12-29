@@ -42,8 +42,6 @@ namespace sw
         void close();
 
     private:
-        friend struct PortalLauncherComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 폰의 지금 조종 시선으로 @p portal 을 쏩니다(틱 뒤). */
         void shootAimed( int32 portal );
         /** @brief 방향 @p direction(단위)으로 @p portal 을 쏩니다. */
@@ -52,6 +50,7 @@ namespace sw
          * @brief 맞은 점 @p point 의 면(@p normal, 단위)에 놓을 자리와 오일러 회전(+Z 가 면 바깥)입니다.
          * @details 바닥 · 천장은 요가 정해지지 않으므로 쏜 방향 @p aimDirection 의 수평 성분을 포털의 위로 둔다.
          */
+        FUNCTION( TestCallable )
         static void computePlacement( const float3& point, const float3& normal, float32 offset, const float3& aimDirection, float3& outPosition, float3& outRotation );
 
     private:

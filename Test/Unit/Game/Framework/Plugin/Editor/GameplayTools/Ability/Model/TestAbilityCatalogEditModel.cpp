@@ -6,15 +6,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
-
-namespace sw::editor
-{
-    /** @struct AbilityCatalogEditModelTestAccess @brief `AbilityCatalogEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AbilityCatalogEditModelTestAccess
-    {
-        static optional<int32> findEntry( const AbilityCatalogEditModel& self, AbilityEntryType type, string_view id ) { return self.findEntry( type, id ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAbilityCatalogEditModel )
 
@@ -23,6 +15,14 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct AbilityCatalogEditModelTestAccess @brief `AbilityCatalogEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AbilityCatalogEditModelTestAccess
+    {
+        static constexpr const utf8* kFindEntry = "findEntry";
+
+        static optional<int32> findEntry( const AbilityCatalogEditModel& self, AbilityEntryType type, string_view id ) { return test::ReflectedMethod<optional<int32>( AbilityEntryType, string_view )>::call( self, kFindEntry, type, id ); }
+    };
+
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 }; ///< 테스트마다 새로 만드는 되돌리기 스택의 한도
 
     /** @brief 이펙트 셋 · 어빌리티 둘 · 세트 하나 · 큐 연출 하나. 세트는 없는 어빌리티 GA_Missing 을 가리킨다. */

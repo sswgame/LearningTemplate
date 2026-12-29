@@ -11,17 +11,21 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestReflectionDocWriter )
+using namespace sw;
+
+namespace
 {
     /** @struct ReflectionDocWriterTestAccess @brief `ReflectionDocWriter` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ReflectionDocWriterTestAccess
     {
-        static string makeModuleFileName( const hashed_string& moduleName ) { return ReflectionDocWriter::makeModuleFileName( moduleName ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kMakeModuleFileName = "makeModuleFileName";
 
-SW_TEST_FILE_BEGIN( TestReflectionDocWriter )
+        static string makeModuleFileName( const hashed_string& moduleName ) { return test::ReflectedMethod<string( const hashed_string& )>::callStatic<ReflectionDocWriter>( kMakeModuleFileName, moduleName ); }
+    };
+} // namespace
 
 // ReflectionDocWriterTest — 리플렉션 → Markdown API 문서(`App --write-reflection-docs`).
 
@@ -43,7 +47,7 @@ SW_TEST_CASE( ReflectionDocWriterTest, WritesModulePagesAndIndexDeterministicall
 
     const sw::TypeInfo* pType = sw::InvokeDemoSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::string pageName = sw::ReflectionDocWriterTestAccess::makeModuleFileName( pType->_moduleName );
+    const sw::string pageName = ReflectionDocWriterTestAccess::makeModuleFileName( pType->_moduleName );
     sw::string       page;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( firstDir.join( pageName ), page ).has_value() );
     SW_EXPECT_TRUE( page.find( "## sw::InvokeDemoSubject" ) != sw::string::npos );
@@ -71,7 +75,7 @@ SW_TEST_CASE( ReflectionDocWriterTest, OneUnwrittenPageFailsTheWrite )
     const sw::TypeInfo*     pType     = sw::InvokeDemoSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     // 모듈 문서 자리에 폴더를 두어 그 한 장만 쓰지 못하게 한다(목록과 다른 모듈 문서는 써진다).
-    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( outputDir.join( sw::ReflectionDocWriterTestAccess::makeModuleFileName( pType->_moduleName ) ).join( "child" ) ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( outputDir.join( ReflectionDocWriterTestAccess::makeModuleFileName( pType->_moduleName ) ).join( "child" ) ).has_value() );
     SW_EXPECT_EQUAL( uint32( 0 ), sw::ReflectionDocWriter::writeMarkdown( registry, outputDir ) );
 }
 

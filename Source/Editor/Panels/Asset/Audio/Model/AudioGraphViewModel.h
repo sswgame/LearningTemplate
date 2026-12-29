@@ -23,6 +23,8 @@
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class DiskPath;
@@ -37,9 +39,11 @@ namespace sw::editor
      * @class AudioGraphViewModel
      * @brief 소리 그래프 창의 상태와 명령입니다. 파일 머리말 참고.
      */
+    REFLECT( DevReflect )
     class AudioGraphViewModel final : public EditorDocumentModel<AudioGraphDef>
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 옮긴 것으로 보는 위치 차이(캔버스 좌표)입니다. 부동소수 반올림을 고침으로 읽지 않는다. */
         static constexpr float32 kMoveEpsilon = 0.5f;
 
@@ -142,27 +146,30 @@ namespace sw::editor
         [[nodiscard]] static bool readNodeNames( string_view text, vector<hashed_string>& outListName );
 
     private:
-        friend struct AudioGraphViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 캔버스 노드 id 의 노드 번호입니다. 지금 사본에 없는 id 면 비어 있습니다. */
-        [[nodiscard]] optional<uint32> findNodeIndexByID( uint32 nodeID ) const { return _nodeIDs.findIndex( nodeID ); }
+        [[nodiscard]] FUNCTION( TestCallable )
+        optional<uint32> findNodeIndexByID( uint32 nodeID ) const { return _nodeIDs.findIndex( nodeID ); }
         /**
          * @brief 노드 @p fromIndex 의 출력을 노드 @p toIndex 의 입력에 잇습니다(받는 쪽 `_listInput` 끝에 이름을 더한다).
          * @return 받는 쪽이 소스 · 자기 자신 · 이미 이은 노드이거나 고리가 생기면 false 이고 모델은 그대로입니다.
          */
-        [[nodiscard]] static bool connect( AudioGraphDef& inoutDef, uint32 fromIndex, uint32 toIndex );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool connect( AudioGraphDef& inoutDef, uint32 fromIndex, uint32 toIndex );
         /**
          * @brief 종류 @p type 의 노드를 @p canvasPosition 에 넣고 번호를 돌려줍니다. 이름은 종류 이름 + 겹치지 않는 번호입니다(`Sine2`).
          * @return 노드 수 상한이면 false 이고 모델은 그대로입니다.
          */
-        [[nodiscard]] static bool addNode( AudioGraphDef& inoutDef, AudioGraphNodeType type, const float2& canvasPosition, uint32& outNodeIndex );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool addNodeTo( AudioGraphDef& inoutDef, AudioGraphNodeType type, const float2& canvasPosition, uint32& outNodeIndex );
         /**
          * @brief 노드 @p listName 을 @p offset 만큼 비켜 복제합니다(언리얼 MetaSound · 그래프의 Duplicate). 값 · 클립은 같고 이름은 종류 이름 + 새 번호다.
          * @details 입력은 복제한 노드끼리의 것만 새 이름으로 잇는다(바깥 노드에서 오던 입력은 버린다 — 사본이 원본 신호를 몰래 더하지 않게). 노드 수 상한이면 거기서 멈춘다.
          * @return 새 노드의 이름입니다(원본 순서).
          */
-        static vector<hashed_string> duplicateNodes( AudioGraphDef& inoutDef, const vector<hashed_string>& listName, const float2& offset );
+        FUNCTION( TestCallable )
+        static vector<hashed_string> duplicateNodesIn( AudioGraphDef& inoutDef, const vector<hashed_string>& listName, const float2& offset );
         /** @brief 모든 노드의 위치가 원점이면(처음 여는 손으로 쓴 파일) 처리 깊이를 열, 같은 깊이의 순서를 행으로 놓습니다. 놓았으면 true 입니다. 같은 그래프는 늘 같은 자리에 놓는다. */
+        FUNCTION( TestCallable )
         static bool layoutIfUnplaced( AudioGraphDef& inoutDef );
 
     private:

@@ -10,6 +10,8 @@
 
 #include "Engine/Base/EngineMinimal.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
@@ -22,9 +24,11 @@ namespace sw
      *          화면 속도는 이번 지터(`g_TemporalJitter`)를 빼서 물체 · 카메라 움직임만 남긴다(material_shader_main.hlsli · binding.hlsli `computeCameraPreviousUV`).
      *          shortcut: 프레임 번호가 2^32 에서 돌면 2 의 거듭제곱이 아닌 바퀴(업스케일 15 표본 등)는 한 번 끊긴다. 60 fps 로 2 년이라 그대로 둔다.
      */
+    REFLECT( DevReflect )
     class SW_API TemporalJitterSequence
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 업스케일 없는 한 바퀴의 표본 수입니다(언리얼 `r.TemporalAASamples` 기본 8 과 같다). */
         static constexpr uint32 kSampleCount = 8;
         /** @brief 시간 업스케일에서 한 바퀴 표본 수의 상한입니다 — 배율이 작을수록 출력 픽셀마다 덮을 렌더 표본 자리가 많아진다(언리얼 TAAU 의 8 × (출력 / 렌더)², 상한 64). */
@@ -71,10 +75,9 @@ namespace sw
         [[nodiscard]] static float4x4 applyToViewProjection( const float4x4& viewProj, const float2& ndcOffset );
 
     private:
-        friend struct TemporalJitterSequenceTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 표본 @p sampleIndex(0 부터 — 바퀴는 부르는 쪽이 돈다)의 픽셀 오프셋입니다. 각 성분은 -0.5 .. 0.5 입니다(Halton(2, 3) 의 sampleIndex + 1 번째). */
-        [[nodiscard]] static float2 getPixelOffset( uint32 sampleIndex );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static float2 getPixelOffset( uint32 sampleIndex );
 
     private:
         static uint32 resolveCycle( uint32 phaseCount ) { return phaseCount > 0u ? phaseCount : kSampleCount; }

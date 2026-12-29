@@ -51,11 +51,11 @@ namespace sw
      * @class PartyItemSpawnState
      * @brief 빌린 카탈로그로 연 아이템 진행 한 판입니다. 아이템 없는 판은 이 진행을 만들지 않는다(무대가 `optional` 로 든다).
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API PartyItemSpawnState
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /**
          * @brief @p catalog 를 빌려 놓인 아이템이 없는 채로 엽니다. 첫 아이템은 최소 간격 뒤에 나옵니다.

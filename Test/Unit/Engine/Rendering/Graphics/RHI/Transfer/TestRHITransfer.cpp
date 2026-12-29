@@ -19,15 +19,10 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
 {
-    /** @struct PendingReadbackTestAccess @brief `RHITransferUtil::PendingReadback` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PendingReadbackTestAccess
-    {
-        static bool isValid( const RHITransferUtil::PendingReadback& self ) { return self.isValid(); }
-    };
-
     /** @struct RHITransferUtilTestAccess @brief `RHITransferUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct RHITransferUtilTestAccess
     {
@@ -45,6 +40,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct PendingReadbackTestAccess @brief `RHITransferUtil::PendingReadback` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PendingReadbackTestAccess
+    {
+        static constexpr const utf8* kIsValid = "isValid";
+
+        static bool isValid( const RHITransferUtil::PendingReadback& self ) { return test::ReflectedMethod<bool()>::call( self, kIsValid ); }
+    };
+
     constexpr uint32 kFakeDeviceGeneration = 7;
     constexpr uint32 kFakeTextureExtent    = 4;
     constexpr uint32 kFakeTextureBytes     = kFakeTextureExtent * kFakeTextureExtent * 4;

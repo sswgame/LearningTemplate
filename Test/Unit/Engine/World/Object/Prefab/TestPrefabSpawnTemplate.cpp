@@ -23,15 +23,7 @@
 #include "Unit/Engine/Data/Content/ScopedContentSource.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Object/GameObject/Serialization/HandleTargetTestComponent.h"
-
-namespace sw
-{
-    /** @struct NestedSpawnResultTestAccess @brief `NestedSpawnResult` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct NestedSpawnResultTestAccess
-    {
-        static bool isComplete( const NestedSpawnResult& self ) { return self.isComplete(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestPrefabSpawnTemplate )
 
@@ -39,6 +31,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct NestedSpawnResultTestAccess @brief `NestedSpawnResult` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NestedSpawnResultTestAccess
+    {
+        static constexpr const utf8* kIsComplete = "isComplete";
+
+        static bool isComplete( const NestedSpawnResult& self ) { return test::ReflectedMethod<bool()>::call( self, kIsComplete ); }
+    };
+
     struct PrefabSpawnTemplateTestUtil
     {
         static constexpr const utf8* kPrefab = "<Prefab formatVersion=\"0\" name=\"Crate\"><GameObject _schemaVersion=\"0\" _name=\"Crate\" _bActive=\"true\"><_listComponent>"

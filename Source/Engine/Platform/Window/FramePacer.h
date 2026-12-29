@@ -63,9 +63,11 @@ namespace sw
      * @brief 프레임 시작 시각을 적고(`markFrameStart`), 프레임 입력이 모이면 상태를 정하고(`beginFrame`), 프레임 끝에 그 상태대로 기다립니다(`endFrame`).
      *        주 창 서비스(`MainWindowSubsystem`)가 하나 든다.
      */
+    REFLECT( DevReflect )
     class SW_API FramePacer
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 최소화된 동안 한 번에 자는 최대 시간입니다. 표준 입력 `quit` · 개발 콘솔 명령을 이 주기로는 본다. */
         static constexpr uint32 kMinimizedWakeMilliseconds = 100;
         /** @brief 에디터가 조용한 동안 한 번에 자는 최대 시간입니다. 창 메시지가 아닌 변화(출력 로그 줄 · 툴팁 지연 · 표준 입력)도 이 주기로는 그려진다. */
@@ -89,15 +91,15 @@ namespace sw
         int32 getFrameRateLimit() const { return _frameRateLimit; }
 
     private:
-        friend struct FramePacerTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 입력에서 상태를 정합니다. 실행 인자가 고른 상태(FullSpeed · 자동화 · 서버)가 창 · 에디터 상태보다 앞선다. */
-        [[nodiscard]] static FramePacingState resolve( const FramePacingInputs& inputs, FramePacingRequest request, uint32 editorQuietFrames );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static FramePacingState resolve( const FramePacingInputs& inputs, FramePacingRequest request, uint32 editorQuietFrames );
         /**
          * @brief 배경 상한이 허락하는 다음 프레임 시작 시각입니다.
          * @return @p frameRateLimit 이 0 이하면(상한 없음) @p frameStart 그대로입니다.
          */
-        [[nodiscard]] static MonotonicNanoseconds computeBackgroundDeadline( MonotonicNanoseconds frameStart, int32 frameRateLimit );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static MonotonicNanoseconds computeBackgroundDeadline( MonotonicNanoseconds frameStart, int32 frameRateLimit );
 
     private:
         MonotonicNanoseconds _frameStart{};

@@ -66,7 +66,7 @@ namespace sw
         /** @brief 전장과 커서를 보입니다. 칸 (x, y) 는 절대 자리 (x, 0, y) 다. */
         void showField( const SRPGGameModeComponent& director, GameObjectManager& manager );
         /** @brief 팀 @p team 유닛의 색입니다. 제3세력은 양쪽 모두와 싸우므로 적과 다른 색이다(파이어 엠블렘 · 슈퍼로봇대전의 제3군 색). */
-        FUNCTION( DevOnly )
+        FUNCTION( TestCallable )
         SRGBColor findUnitColor( int32 team, bool bSelected ) const;
 
     private:

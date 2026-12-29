@@ -177,9 +177,11 @@ namespace sw
      *        열쇠 개수 같은 `AdventureDungeonProgress` 와 회로 상태(`Gimmick::serializeState`)만 따로 저장합니다.
      * @details 시간은 `update` 로만 흐른다(결정적). 트리거 입력은 다음 `update` 의 첫 스텝에 반영된다(회로 규칙). 카탈로그는 빌려 쓴다.
      */
+    REFLECT( DevReflect )
     class SW_KIT_API AdventureDungeonState
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 카탈로그의 던전마다 새 상태를 만듭니다. 기본 생성자가 없다: 카탈로그 없는 상태를 형식으로 만들 수 없으므로 메서드가 널을 검사하지 않는다. 카탈로그는 이 상태보다 오래 살아야 한다. */
         explicit AdventureDungeonState( const AdventureDungeonCatalog& catalog );
 
@@ -221,8 +223,6 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        friend struct AdventureDungeonStateTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 던전 하나의 지금 상태입니다. */
         struct DungeonState
         {
@@ -240,6 +240,7 @@ namespace sw
                             int32 count = 0 );
 
         /** @brief 장치 회로의 트리거 노드에 충격을 더합니다(스위치를 치거나 횃불에 불을 붙인다 — `Interaction` 은 한 번 쓴 것). 모르는 던전 · 노드이거나 트리거가 아니면 false 입니다. */
+        FUNCTION( TestCallable )
         bool addTriggerImpulse( const hashed_string& dungeonID, const hashed_string& nodeID, float32 amount = 1.0f );
 
     private:

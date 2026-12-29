@@ -4,20 +4,22 @@
 #include "Editor/Shell/GUI/EditorPopup.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw::editor
+SW_TEST_FILE_BEGIN( TestEditorPopup )
+using namespace sw;
+using namespace sw::editor;
+
+namespace
 {
     /** @struct EditorPopupTestAccess @brief `EditorPopup` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct EditorPopupTestAccess
     {
-        static void open( EditorPopup& self ) { self.open(); }
+        static constexpr const utf8* kOpen = "open";
+
+        static void open( EditorPopup& self ) { test::ReflectedMethod<void()>::call( self, kOpen ); }
     };
-} // namespace sw::editor
 
-SW_TEST_FILE_BEGIN( TestEditorPopup )
-
-namespace
-{
     /** @brief 그릴 때 ImGui 처럼 `p_open` 을 false 로 쓰는 팝업입니다. 열림 훅이 몇 번 돌았는지 셉니다. */
     class ClosingPopup final : public sw::editor::EditorPopup
     {
@@ -40,7 +42,7 @@ namespace
 SW_TEST_CASE( EditorPopupTest, WindowCloseRequestClosesPopup )
 {
     ClosingPopup popup;
-    sw::editor::EditorPopupTestAccess::open( popup );
+    EditorPopupTestAccess::open( popup );
     SW_REQUIRE_TRUE( popup.isOpen() );
 
     popup.draw();

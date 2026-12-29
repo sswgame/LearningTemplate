@@ -6,19 +6,22 @@
 #include "Engine/World/Physics/Scene/DebrisBudget.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct DebrisBudgetTestAccess @brief `DebrisBudget` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct DebrisBudgetTestAccess
-    {
-        static uint32 getBodyCount( const DebrisBudget& self ) { return self.getBodyCount(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestDebrisBudget )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct DebrisBudgetTestAccess @brief `DebrisBudget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DebrisBudgetTestAccess
+    {
+        static constexpr const utf8* kGetBodyCount = "getBodyCount";
+
+        static uint32 getBodyCount( const DebrisBudget& self ) { return test::ReflectedMethod<uint32()>::call( self, kGetBodyCount ); }
+    };
+} // namespace
 
 /**
  * @brief [DebrisBudgetTest] 씬 상한을 넘으면 어느 오브젝트가 먼저 틱하든 씬 전체에서 가장 오래된 작은 파편이 사라진다 — 예전에는 먼저 틱한 오브젝트가

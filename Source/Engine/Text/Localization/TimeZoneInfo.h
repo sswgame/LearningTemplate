@@ -56,10 +56,9 @@ namespace sw
         static string formatOffset( int32 offsetMinutes, bool bPadded );
 
     private:
-        friend struct TimeZoneInfoTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         // UTC ↔ 현지 날짜 변환입니다. 상태가 없습니다(시간대는 `TimeZoneTable` 이 찾는다).
         /** @brief UTC 유닉스 시각(초)에서 그 시간대의 UTC 오프셋(분)입니다. 일광 절약 시간 중이면 표준 오프셋에 60 분이 더해집니다. */
+        FUNCTION( TestCallable )
         static int32 computeOffsetMinutes( int64 unixSeconds, const TimeZoneInfo& zone );
     };
 

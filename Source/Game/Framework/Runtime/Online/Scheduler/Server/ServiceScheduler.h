@@ -91,11 +91,11 @@ namespace sw
      * @class ServiceScheduler
      * @brief 서버 하나의 예약 작업 표입니다. 서비스 스레드 하나가 `update` 한다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_GAME_API ServiceScheduler
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         ServiceScheduler();
         ~ServiceScheduler();

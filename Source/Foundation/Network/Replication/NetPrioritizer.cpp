@@ -18,7 +18,7 @@ namespace sw
         return static_cast<size_t>( VectorUtil::lowerBoundBy<&Entry::_netObjectID>( _listEntry, netObjectID ) - _listEntry.begin() );
     }
 
-    NetPrioritizer::Entry* NetPrioritizer::findEntry( uint32 netObjectID )
+    NetPrioritizer::Entry* NetPrioritizer::editEntry( uint32 netObjectID )
     {
         return VectorUtil::findSortedBy<&Entry::_netObjectID>( _listEntry, netObjectID );
     }
@@ -73,7 +73,7 @@ namespace sw
 
     void NetPrioritizer::markSent( uint32 netObjectID )
     {
-        Entry* pEntry = findEntry( netObjectID );
+        Entry* pEntry = editEntry( netObjectID );
         if ( pEntry == nullptr )
             return;
         pEntry->_accumulated            = 0.0f;
@@ -83,7 +83,7 @@ namespace sw
 
     void NetPrioritizer::markSentUnconfirmed( uint32 netObjectID, uint32 sentTick )
     {
-        Entry* pEntry = findEntry( netObjectID );
+        Entry* pEntry = editEntry( netObjectID );
         if ( pEntry == nullptr )
             return;
         pEntry->_unconfirmedAccumulated += pEntry->_accumulated;
@@ -103,7 +103,7 @@ namespace sw
 
     void NetPrioritizer::resolveSend( uint32 netObjectID, bool bDelivered )
     {
-        Entry* pEntry = findEntry( netObjectID );
+        Entry* pEntry = editEntry( netObjectID );
         if ( pEntry == nullptr || pEntry->_bUnconfirmed == SW_FALSE )
             return;
         if ( bDelivered == false )
@@ -114,7 +114,7 @@ namespace sw
 
     void NetPrioritizer::remove( uint32 netObjectID )
     {
-        Entry* pEntry = findEntry( netObjectID );
+        Entry* pEntry = editEntry( netObjectID );
         if ( pEntry != nullptr )
             VectorUtil::removeAt( _listEntry, static_cast<size_t>( pEntry - _listEntry.data() ) );
     }

@@ -17,29 +17,33 @@
 #include "Unit/Engine/Animation/Skeletal/SkeletonTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestSkeletonBoneLOD )
+
+using namespace sw;
+
+namespace
 {
     /** @struct SkeletonBoneLODTestAccess @brief `SkeletonBoneLOD` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct SkeletonBoneLODTestAccess
     {
+        static constexpr const utf8* kLoadFromDetachedText = "loadFromDetachedText";
+        static constexpr const utf8* kListCoreBoneField = "_listCoreBone";
+
         static bool loadFromDetachedText( SkeletonBoneLOD& self, string_view xml, string_view sourceLabel, DataInheritanceSource& source )
         {
-            return self.loadFromDetachedText( xml, sourceLabel, source );
+            return test::ReflectedMethod<bool( string_view, string_view, DataInheritanceSource& )>::call( self, kLoadFromDetachedText, xml, sourceLabel, source );
         }
 
         static bool loadFromDetachedText( SkeletonBoneLOD& self, string_view xml, string_view sourceLabel )
         {
             DataInheritanceAssetSource source;
-            return self.loadFromDetachedText( xml, sourceLabel, source );
+            return test::ReflectedMethod<bool( string_view, string_view, DataInheritanceSource& )>::call( self, kLoadFromDetachedText, xml, sourceLabel, source );
         }
-        static const vector<hashed_string>& getCoreBones( const SkeletonBoneLOD& self ) { return self._listCoreBone; }
+        static const vector<hashed_string>& getCoreBones( const SkeletonBoneLOD& self ) { return test::ReflectedFieldRead::readReference<vector<hashed_string>>( self, kListCoreBoneField ); }
     };
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestSkeletonBoneLOD )
-
-using namespace sw;
+} // namespace
 
 // 본 LOD — 메시 LOD 에서 지은 마스크(가중치 없는 본 빼기), 핵심 본과 부모 사슬 보존, 손 파일의 핵심 본 제거 오류, 부모 파일 상속, 스켈레톤 경로와의 왕복. 디바이스 없음(nogpu).
 

@@ -16,6 +16,8 @@
 
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class ShaderSourceResolver;
@@ -31,9 +33,11 @@ namespace sw
      *          엔진 설정 사본 · 디버그 코드젠은 적지 않는다 — 데우는 쪽이 자기 사본과 최적화 코드젠(쿠킹 · 실시간 기본과 같은 바이트)으로 컴파일한다.
      *          잠금이 없다 — 여러 스레드가 쓰면 주인(`ShaderCacheSubsystem`)이 자기 잠금으로 지킨다.
      */
+    REFLECT( DevReflect )
     class SW_API ShaderRequestLog
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 기록 파일의 확장자입니다. 데우기가 폴더에서 이 확장자의 파일만 읽는다. */
         static constexpr const utf8* kFileExtension = ".shaderrequests";
         /** @brief 기록 파일의 머리 줄(형식 판)입니다. 다른 머리 줄은 읽기 오류다(기록은 지난 실행의 캐시라 옛 판은 지우고 다시 모은다). */
@@ -70,8 +74,6 @@ namespace sw
         [[nodiscard]] static bool warmFromFolder( const AbsolutePath& folder );
 
     private:
-        friend struct ShaderRequestLogTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 요청 하나의 줄입니다. */
         [[nodiscard]] static string makeLine( const ShaderCompileDesc& desc );
         /** @brief 줄 하나를 요청으로 읽습니다. */
@@ -85,29 +87,35 @@ namespace sw
          */
         [[nodiscard]] ShaderWarmSummary compileAll( const ShaderEnginePolicy& enginePolicy, ShaderRequestLog& outKept ) const;
         /** @brief 파일 글입니다(머리 줄 + 정렬한 줄, 요청의 의존 키마다 한 줄). */
-        [[nodiscard]] string makeText() const;
+        [[nodiscard]] FUNCTION( TestCallable )
+        string makeText() const;
         /**
          * @brief 파일 글 @p text 를 읽어 더합니다(같은 요청은 하나로, 의존 키는 모두 모은다). 머리 줄이 다르거나 줄 모양이 틀리면 그 줄이 대상인 오류이고 아무것도 더하지 않습니다.
          * @details 같은 요청을 여러 파일이 다른 의존 키로 적었으면 키를 모두 든다. 그 가운데 하나라도 지금 입력과 같으면 그 요청은 낡지 않았다.
          */
-        [[nodiscard]] expected<void> mergeText( string_view text );
+        [[nodiscard]] FUNCTION( TestCallable )
+        expected<void> mergeText( string_view text );
         /** @brief 모은 요청입니다(줄 순서). `_enginePolicy` 는 비어 있다 — 컴파일하는 쪽이 싣는다. */
-        [[nodiscard]] vector<ShaderCompileDesc> collectDescs() const;
+        [[nodiscard]] FUNCTION( TestCallable )
+        vector<ShaderCompileDesc> collectDescs() const;
         /**
          * @brief 폴더 @p folder 바로 아래의 기록 파일(`kFileExtension`)을 모두 읽어 하나로 합칩니다. 실행마다 파일이 따로라 읽을 때 합친다. @p pOutListFile 이 있으면 읽은 파일을 적는다.
          * @details 폴더가 없거나 기록이 없으면 빈 기록이다(첫 실행 — 데울 것이 없다). 읽지 못한 파일 · 틀린 글은 오류다.
          */
-        [[nodiscard]] static expected<ShaderRequestLog> readFolder( const AbsolutePath& folder, vector<AbsolutePath>* pOutListFile = nullptr );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static expected<ShaderRequestLog> readFolder( const AbsolutePath& folder, vector<AbsolutePath>* pOutListFile = nullptr );
         /**
          * @brief 기록의 요청 @p desc 가 기록 뒤에 의존 입력이 바뀌어 졌으면 true 입니다. @p currentDependencyKey 는 진 컴파일 결과의 `CookRecord::_key` 다.
          * @details 기록한 의존 키 가운데 지금 키와 같은 것이 없으면 낡았다. 기록한 키를 모르면(0, 옛 형식) 같은 것이 없다고 본다.
          *          지금 키가 0(입력을 풀기 전에 진 컴파일)이거나 이 기록에 없는 요청이면 false 다. 그 실패는 소스 변경으로 설명되지 않아 오류로 남는다.
          */
-        [[nodiscard]] bool isStale( const ShaderCompileDesc& desc, uint64 currentDependencyKey ) const;
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool isStale( const ShaderCompileDesc& desc, uint64 currentDependencyKey ) const;
         /**
          * @brief @p inoutList 의 요청마다 이 플랫폼의 검증 백엔드(`RHIAvailability::getScenarioBackends`) 판을 뒤에 더합니다. 이미 기록에 있는 요청은 더하지 않는다.
          * @details 실행은 한 백엔드에서만 진 요청을 적는다. 같은 변형은 다른 백엔드도 쓰므로 함께 구워 백엔드마다 한 번씩 지지 않게 한다.
          */
+        FUNCTION( TestCallable )
         void appendOtherBackends( vector<ShaderCompileDesc>& inoutList ) const;
 
     private:

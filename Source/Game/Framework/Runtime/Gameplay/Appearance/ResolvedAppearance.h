@@ -193,8 +193,10 @@ namespace sw
      * @details `_meshHash` 는 병합 메시에 들어가는 것(스킨드 부품, 몸 수정, 모프, 머티리얼 에셋 · 구간 머티리얼, 숨김 영역)만 본다 — 머티리얼 값(염색)은 인스턴스에 걸려 넣지 않는다. 외형 상태(뽑음, 꽂음)나 부착물만 바뀌면
      *          해시가 그대로이므로 병합 메시를 다시 베이크하지 않아도 된다.
      */
+    REFLECT( DevReflect )
     struct SW_GAME_API ResolvedAppearance
     {
+        REFLECT_BODY( DevReflect );
         vector<ResolvedPart>             _listPart{};
         vector<ResolvedMorph>            _listMorph{};
         vector<ResolvedMaterialValue>    _listMaterialValue{};
@@ -237,11 +239,10 @@ namespace sw
         static float32 snapDamage( float32 damage );
 
     private:
-        friend struct ResolvedAppearanceTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 메시 해시 @p meshHash 를 이미 계산했을 때의 결과 전체 해시입니다(`resolve` 가 메시 해시를 두 번 접지 않는다). */
         static uint64 computeHash( const ResolvedAppearance& resolved, uint64 meshHash );
         /** @brief 병합 메시에 들어가는 것만으로 계산한 해시입니다. */
+        FUNCTION( TestCallable )
         static uint64 computeMeshHash( const ResolvedAppearance& resolved );
     };
 } // namespace sw

@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -49,9 +50,11 @@ namespace sw
      *          ③ 전역 변수 이름으로 시작하면 값 하나는 읽기, 그 뒤가 있으면 쓰기(`gv_timeScale 0.5`). 쓰기는 `setValueFromString` 이라
      *          변경 콜백이 불린다(패널 · 명령줄과 같은 길). 답은 출력 줄에 쌓고 로그(`DevConsole`)에도 남긴다 — 에디터 Output Log 에 보인다.
      */
+    REFLECT( DevReflect )
     class SW_DEV_TOOLS_API DevConsole
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr uint32 kMaxHistoryCount = 64;
         static constexpr uint32 kMaxOutputCount  = 256;
 
@@ -88,8 +91,6 @@ namespace sw
         void appendNote( string_view text ) { appendOutput( text, false ); }
 
     private:
-        friend struct DevConsoleTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 전역 변수 표입니다. 없으면 nullptr 입니다. */
         GlobalVariableManager* findVariables() const;
         /** @brief 출력 줄을 더합니다(넘치면 오래된 것을 버립니다). */
@@ -98,9 +99,11 @@ namespace sw
          * @brief 줄의 마지막 낱말을 마칠 후보를 사전순으로 채웁니다. 첫 낱말은 내장 명령 · 개발 명령 · 전역 변수, `set`/`get` 뒤는 전역 변수,
          *        `help` 뒤는 개발 명령입니다.
          */
+        FUNCTION( TestCallable )
         void collectCompletions( string_view line, vector<string>& outListCandidate ) const;
 
         /** @brief 출력 줄을 비웁니다(내장 명령 `clear` 가 부른다). 기록은 그대로입니다. */
+        FUNCTION( TestCallable )
         void clearOutput()
         {
             _listOutput.clear();
@@ -109,6 +112,7 @@ namespace sw
 
     private:
         GlobalVariableManager* _pVariables;
+        PROPERTY( NoSave )
         vector<string>         _listHistory;
         vector<DevConsoleLine> _listOutput;
         uint32                 _historyCursor;

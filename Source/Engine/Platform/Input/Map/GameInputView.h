@@ -9,6 +9,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 // `CommonInputActions` — 공통 입력 맵(`common/input/common.input.xml`)의 액션 · 레이어 이름. 맵 파일에서 만들어 이름을 코드에 다시 적지 않는다.
 // 코드가 공용 이름을 적어야 할 때(프로퍼티의 초기값, 씬 데이터로 받지 않는 디렉터) 이 상수를 읽고, 씬 · 프리팹 · 시나리오는 데이터에 이름을 그대로 적는다.
 // 이름 규칙(공용은 접두어 없음, 한 미니게임 것은 접두어)은 `docs/agents/DataInheritance.md` "입력 맵 묶음" 절.
@@ -49,9 +51,11 @@ namespace sw
      *          (언리얼의 입력 소비, 유니티의 `EventSystem.IsPointerOverGameObject` 에 해당). 질의가 없으면(하네스) 입력 맵을 그대로 읽는다.
      *          값 복사가 싸고 프레임을 넘겨 들지 않는다 — 입력 맵과 질의 포인터만 든다.
      */
+    REFLECT( DevReflect )
     class SW_API GameInputView
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @param pCapture 먼저 가져간 입력을 알려 줄 질의입니다(nullptr 이면 거르지 않습니다). */
         GameInputView( const InputMap& inputMap, const IInputCaptureQuery* pCapture );
 
@@ -62,9 +66,8 @@ namespace sw
         float2  getVector2D( const hashed_string& action ) const;
 
     private:
-        friend struct GameInputViewTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 이 액션을 먼저 가져갔거나 게임 입력이 막혀 있으면 true 입니다. */
+        FUNCTION( TestCallable )
         bool isActionBlocked( const hashed_string& action ) const;
 
     private:

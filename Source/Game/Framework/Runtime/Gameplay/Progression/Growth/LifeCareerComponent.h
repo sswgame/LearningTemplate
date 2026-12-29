@@ -108,18 +108,19 @@ namespace sw
         string makeSummary() const;
 
     private:
-        friend struct LifeCareerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         const LifeCareerDef* findCareer() const;
         /** @brief 한 세대의 날 수입니다. 끝나지 않는 단계(0 일)가 있으면 0 입니다. */
         int32 computeLifeDays() const;
         /** @brief 지금 단계입니다. 단계 목록이 비었으면 nullptr 입니다. */
         const LifeStageDef* findStage() const;
         /** @brief 게임 시계의 날이 @p day 가 됐습니다. 처음 부른 날은 기준만 잡고, 지난 날만큼 나이가 듭니다. 지난 날 수를 반환합니다. */
+        FUNCTION( TestCallable )
         int32 advanceDay( int32 day );
         /** @brief 직업 @p careerID 의 첫 직급에 들어갑니다. 일할 수 없는 단계이거나 모르는 직업이면 false 입니다. */
+        FUNCTION( TestCallable )
         bool joinCareer( const hashed_string& careerID );
         /** @brief 오늘 근무를 합니다. 급여를 반환하고, 직업이 없거나 오늘 이미 일했으면 값이 없습니다. @p mood 는 0..1, @p skills 는 승진 조건입니다. */
+        FUNCTION( TestCallable )
         optional<int32> takeShift( float32 mood, const LifeSkillComponent* pSkills );
 
     private:

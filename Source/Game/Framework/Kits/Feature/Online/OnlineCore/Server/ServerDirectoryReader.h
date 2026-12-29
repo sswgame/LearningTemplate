@@ -20,14 +20,18 @@
 
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 // 접속 분배입니다. 서버 목록에서 손님 하나(또는 파티나 경기 인원)를 받을 서버를 고르는 순수 함수입니다. 클라이언트 배정(서버 디렉터리)과 매칭의 전용 서버 배정이 같이 쓴다.
 // 후보 조건은 Open(점검 허용이면 Maintenance 도), 같은 종류, 빌드 버전 일치(질의가 0 이면 무관), `_stale` 안의 하트비트, 부하 + 좌석 ≤ 정원이다.
 // 같은 지역 후보가 있으면 그중에서, 없고 `_bAllowOtherRegion` 이면 전체에서. 찬 비율(부하 × 1024 / 정원)이 낮은 것, 같으면 서버 id 가 작은 것(결정적).
 namespace sw
 {
     /** @brief 고르기 질의입니다. */
+    REFLECT( DevReflect )
     struct SW_ONLINE_CORE_SERVER_API ServerSelectionQuery
     {
+        REFLECT_BODY( DevReflect );
         string   _type{};
         string   _region{};
         Duration _stale{ Duration::fromMilliseconds( 15000 ) }; ///< 하트비트가 이보다 오래되면 죽은 것으로 본다
@@ -41,9 +45,8 @@ namespace sw
         [[nodiscard]] static bool pickServer( const vector<ServerStatus>& listStatus, const ServerSelectionQuery& query, UnixMilliseconds now, int32& outIndex );
 
     private:
-        friend struct ServerSelectionQueryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p status 가 질의의 후보인가입니다(지역은 보지 않는다). */
+        FUNCTION( TestCallable )
         static bool isCandidate( const ServerStatus& status, const ServerSelectionQuery& query, UnixMilliseconds now );
     };
 
@@ -55,11 +58,11 @@ namespace sw
      * @class ServerDirectoryReader
      * @brief 종류 하나의 서버 목록 읽기 캐시입니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_ONLINE_CORE_SERVER_API ServerDirectoryReader
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         static constexpr int32 kMaxServerCount = 1024;
 

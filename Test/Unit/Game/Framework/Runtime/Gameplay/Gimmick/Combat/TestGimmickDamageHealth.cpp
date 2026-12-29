@@ -20,15 +20,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
-
-namespace sw
-{
-    /** @struct ExplosiveBarrelComponentTestAccess @brief `ExplosiveBarrelComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ExplosiveBarrelComponentTestAccess
-    {
-        static void stepOnce( ExplosiveBarrelComponent& self ) { self.stepOnce(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGimmickDamageHealth )
 
@@ -36,6 +28,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ExplosiveBarrelComponentTestAccess @brief `ExplosiveBarrelComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ExplosiveBarrelComponentTestAccess
+    {
+        static constexpr const utf8* kStepOnce = "stepOnce";
+
+        static void stepOnce( ExplosiveBarrelComponent& self ) { test::ReflectedMethod<void()>::call( self, kStepOnce ); }
+    };
+
     struct GimmickDamageHealthTestInternal
     {
         /** @brief 체력 100, 방어 0 인 전투 세트를 가진 유닛을 @p position 에 세웁니다. */

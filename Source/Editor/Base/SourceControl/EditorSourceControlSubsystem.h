@@ -16,6 +16,7 @@
 #include "Editor/Base/SourceControl/ISourceControlProvider.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
@@ -45,9 +46,11 @@ namespace sw::editor
      *          작업은 한 번에 하나이고 뒤의 요청은 순서를 기다린다. 잠그기와 풀기는 사용자가 선택한 파일에만 하며, 저장이나 열기가 스스로 잠그지 않는다.
      *          언리얼의 "저장할 때 자동 체크아웃" 은 일부러 두지 않았다. 잠금 서버가 없는 저장소에서는 저장할 때마다 실패 로그가 쌓이기 때문이다.
      */
+    REFLECT( DevReflect )
     class EditorSourceControlSubsystem : public EditorSubsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "EditorSourceControlSubsystem", MemoryTag::Editor );
         /** @brief @p repositoryRoot 를 작업 폴더로 씁니다. 비어 있으면 공급자를 확인하지 않습니다. */
@@ -125,8 +128,6 @@ namespace sw::editor
         const string& getLastError() const { return _lastError; }
 
     private:
-        friend struct EditorSourceControlSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 순서를 기다리는 작업 하나입니다. */
         struct PendingOperation
         {
@@ -142,6 +143,7 @@ namespace sw::editor
         /** @brief 공급자가 @p bSupported 이고 경로가 있으면 @p operation 을 줄에 넣고 true 입니다(diff · 이력 · 잠금 · 풀기 요청의 같은 조건). */
         bool enqueueIfSupported( bool bSupported, SourceControlOperation operation, string_view repositoryPath );
         /** @brief 잠금 목록과 경로 색인(`_mapLockIndex`)을 함께 바꿉니다. 목록은 이 함수로만 바꾼다. */
+        FUNCTION( TestCallable )
         void assignLocks( vector<SourceControlLock>&& listLock );
 
     private:

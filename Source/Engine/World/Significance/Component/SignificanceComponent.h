@@ -96,9 +96,8 @@ namespace sw
         void advance( uint32 tier, uint32 framePeriod, bool bSimplified, Duration delta, uint64 frameIndex );
 
     private:
-        friend struct SignificanceComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 이번 단계의 갱신 주기(프레임)입니다. */
+        FUNCTION( TestCallable )
         uint32 getFramePeriod() const { return _framePeriod; }
 
     private:

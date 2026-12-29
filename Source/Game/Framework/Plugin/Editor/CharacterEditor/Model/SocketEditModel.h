@@ -21,6 +21,8 @@
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/MirrorNameRules.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class DiskPath;
@@ -34,9 +36,11 @@ namespace sw::editor
      * @class SocketEditModel
      * @brief 소켓 표 하나와 그 편집 기록입니다.
      */
+    REFLECT( DevReflect )
     class SocketEditModel
     {
     public:
+        REFLECT_BODY( DevReflect );
         using InteractionDelegate = EditorDocumentState<SocketSet>::InteractionDelegate;
 
         /**
@@ -123,8 +127,6 @@ namespace sw::editor
         // 되돌리기는 창 스택의 undo · redo 하나다(Ctrl+Z · History 창 · 단추). 모델에 두면 창 스택 맨 위(다른 파일의 편집일 수 있다)를 되돌린다.
 
     private:
-        friend struct SocketEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 소켓 @p socket 을 표에 넣는 편집입니다(같은 이름이면 바꾼다). @p label 은 되돌리기 이름입니다. */
         void commitSocket( string_view label, const SocketDef& socket );
         /** @brief 소켓 목록을 통째로 바꾸는 편집입니다(`replaceSockets`). */
@@ -141,7 +143,8 @@ namespace sw::editor
         bool isParentAllowed( const hashed_string& parent ) const;
         bool isTypeAllowed( const hashed_string& type ) const;
         /** @brief XML 텍스트에서 읽어 현재 내용을 바꿉니다. 실패하면 현재 내용을 그대로 두고 false 입니다. 성공하면 기록을 지우고 "저장된 상태" 로 맞춥니다. */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool loadFromDetachedText( string_view xmlText, string_view sourceName );
 
     private:
         using CaptureDelegate = EditorDocumentState<SocketSet>::CaptureDelegate;
@@ -149,6 +152,7 @@ namespace sw::editor
         using MeasureDelegate = EditorDocumentState<SocketSet>::MeasureDelegate;
 
     private:
+        PROPERTY( NoSave )
         SocketSet                      _sockets;
         SocketTypeTable                _types;
         MirrorNameRules                _mirrorRules;

@@ -22,21 +22,20 @@
 
 #include <limits>
 
-namespace sw
-{
-    /** @struct BattleRoyaleVehicleTestAccess @brief `BattleRoyaleVehicle` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct BattleRoyaleVehicleTestAccess
-    {
-        static int32 countOccupants( const BattleRoyaleVehicle& self ) { return self.countOccupants(); }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestBattleRoyaleGameMode )
 
 using namespace sw;
 
 namespace
 {
+    /** @struct BattleRoyaleVehicleTestAccess @brief `BattleRoyaleVehicle` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BattleRoyaleVehicleTestAccess
+    {
+        static constexpr const utf8* kCountOccupants = "countOccupants";
+
+        static int32 countOccupants( const BattleRoyaleVehicle& self ) { return test::ReflectedMethod<int32()>::call( self, kCountOccupants ); }
+    };
+
     // 구역은 곧바로 점이 되어 원 밖 피해(초당 100)로 판이 끝난다 — 사격(명중 0)과 상관없다.
     constexpr const utf8* kBattleRoyaleDirectorXML = R"(<BattleRoyaleCatalog mapSize="50">
   <Player health="50" downedHealth="20" bleedout="10" reviveTime="2" slots="2"/>
@@ -152,7 +151,7 @@ namespace
   <_listWeaponID><item>first</item><item>missing</item></_listWeaponID>
 </BattleRoyaleGameModeComponent>)";
 
-    /** @brief 테스트가 직접 부르는 비공개 함수의 이름입니다(`FUNCTION( DevOnly )`). */
+    /** @brief 테스트가 직접 부르는 비공개 함수의 이름입니다(`FUNCTION( TestCallable )`). */
     constexpr const utf8* kFindWantedItem = "findWantedItem";
 
     constexpr float32 kBattleRoyaleGameModeFrame      = 1.0f / 60.0f;
@@ -174,8 +173,8 @@ namespace
         {
             const bool bLoaded = _catalog.loadFromDetachedText( pCatalogXML, "BattleRoyaleGameModeTest" ) && _weapons.loadFromDetachedText( kBattleRoyaleDirectorWeaponXML, "BattleRoyaleGameModeTest" ) &&
                                  _projectiles.loadFromDetachedText( kBattleRoyaleDirectorProjectileXML, "BattleRoyaleGameModeTest" ) && _items.loadFromDetachedText( kBattleRoyaleDirectorItemXML, "BattleRoyaleGameModeTest" );
-            const bool bBound = bLoaded && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const BattleRoyaleCatalog>( &_catalog ) && _scope.registerBorrowed<const WeaponCatalog>( &_weapons ) &&
-                                _scope.registerBorrowed<const ProjectileCatalog>( &_projectiles ) && _scope.registerBorrowed<const ItemCatalog>( &_items );
+            const bool bBound  = bLoaded && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const BattleRoyaleCatalog>( &_catalog ) && _scope.registerBorrowed<const WeaponCatalog>( &_weapons ) &&
+                                 _scope.registerBorrowed<const ProjectileCatalog>( &_projectiles ) && _scope.registerBorrowed<const ItemCatalog>( &_items );
             if ( bBound == false )
                 return false;
             _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<BattleRoyaleGameModeComponent>();
@@ -825,7 +824,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, BotSkipsAmmoItHasNoRoomFor )
 
     constexpr float32 kLootRange = 40.0f;
     SW_EXPECT_FALSE( test::ReflectedMethod<optional<float2>( int32, float32 )>::call( *test._pGameMode, kFindWantedItem, 1, kLootRange ).has_value() );
-    listItem.front()._quality = 0; // 보통 탄은 든 칸에 쌓인다
+    listItem.front()._quality     = 0; // 보통 탄은 든 칸에 쌓인다
     const optional<float2> wanted = test::ReflectedMethod<optional<float2>( int32, float32 )>::call( *test._pGameMode, kFindWantedItem, 1, kLootRange );
     SW_REQUIRE_TRUE( wanted.has_value() );
     SW_EXPECT_NEAR( 30.0f, wanted->_x, 1.0e-3f );

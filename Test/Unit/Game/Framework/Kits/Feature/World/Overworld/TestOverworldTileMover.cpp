@@ -11,15 +11,7 @@
 #include "Framework/TestTags.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-
-namespace sw
-{
-    /** @struct TileMapTestAccess @brief `TileMap` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct TileMapTestAccess
-    {
-        static void setOrUpdateWarp( TileMap& self, const TileWarp& warp ) { self.setOrUpdateWarp( warp ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestOverworldTileMover )
 
@@ -27,6 +19,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct TileMapTestAccess @brief `TileMap` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TileMapTestAccess
+    {
+        static constexpr const utf8* kSetOrUpdateWarp = "setOrUpdateWarp";
+
+        static void setOrUpdateWarp( TileMap& self, const TileWarp& warp ) { test::ReflectedMethod<void( const TileWarp& )>::call( self, kSetOrUpdateWarp, warp ); }
+    };
+
     constexpr const utf8* kSettingsField = "_settings"; ///< `OverworldTileMover::_settings` 의 `PROPERTY( NoSave )` 칸
 
     /** @brief 이동기가 쓰는 설정의 사본입니다. */

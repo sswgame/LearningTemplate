@@ -7,19 +7,22 @@
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Client/ArenaSquashOnDeathComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ArenaSquashOnDeathComponentTestAccess @brief `ArenaSquashOnDeathComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ArenaSquashOnDeathComponentTestAccess
-    {
-        static void squash( ArenaSquashOnDeathComponent& self, float32 remainRatio ) { self.squash( remainRatio ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestArenaDeathSquash )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ArenaSquashOnDeathComponentTestAccess @brief `ArenaSquashOnDeathComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ArenaSquashOnDeathComponentTestAccess
+    {
+        static constexpr const utf8* kSquash = "squash";
+
+        static void squash( ArenaSquashOnDeathComponent& self, float32 remainRatio ) { test::ReflectedMethod<void( float32 )>::call( self, kSquash, remainRatio ); }
+    };
+} // namespace
 
 /** @brief [ArenaDeathSquashTest] 쓰러진 몸은 스폰 크기에서 높이만 줄고(줄인 크기에서 다시 줄지 않는다), 풀에 돌아가면 스폰 크기다 */
 SW_TEST_CASE( ArenaDeathSquashTest, SquashShrinksFromTheSpawnScaleAndResets )

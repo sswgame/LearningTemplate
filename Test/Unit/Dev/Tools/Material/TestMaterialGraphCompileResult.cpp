@@ -23,17 +23,11 @@
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Rendering/Graphics/Material/MaterialTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
 {
-    /** @struct MaterialGraphNodeLibraryTestAccess @brief `MaterialGraphNodeLibrary` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MaterialGraphNodeLibraryTestAccess
-    {
-        static size_t getTypeCount( const MaterialGraphNodeLibrary& self ) { return self._listEntry.size(); }
-        static bool   loadFile( MaterialGraphNodeLibrary& self, string_view assetID ) { return self.loadFile( assetID ); }
-        static bool   addTypes( MaterialGraphNodeLibrary& self, const MaterialGraphNodeLibraryDef& def, string_view sourceID ) { return self.addTypes( def, sourceID ); }
-    };
-
     /** @struct MaterialGraphNodeRegistryTestAccess @brief `MaterialGraphNodeRegistry` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct MaterialGraphNodeRegistryTestAccess
     {
@@ -58,6 +52,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MaterialGraphNodeLibraryTestAccess @brief `MaterialGraphNodeLibrary` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaterialGraphNodeLibraryTestAccess
+    {
+        static constexpr const utf8* kListEntryField = "_listEntry";
+        static constexpr const utf8* kLoadFile = "loadFile";
+        static constexpr const utf8* kAddTypes = "addTypes";
+
+        static size_t getTypeCount( const MaterialGraphNodeLibrary& self ) { return test::ReflectedFieldRead::readReference<vector<unique_ptr<MaterialGraphNodeLibrary::Entry>>>( self, kListEntryField ).size(); }
+        static bool   loadFile( MaterialGraphNodeLibrary& self, string_view assetID ) { return test::ReflectedMethod<bool( string_view )>::call( self, kLoadFile, assetID ); }
+        static bool   addTypes( MaterialGraphNodeLibrary& self, const MaterialGraphNodeLibraryDef& def, string_view sourceID ) { return test::ReflectedMethod<bool( const MaterialGraphNodeLibraryDef&, string_view )>::call( self, kAddTypes, def, sourceID ); }
+    };
+
     struct MaterialGraphTestUtil
     {
         static constexpr const utf8* kSource          = "game/x/materials/test.matgraph.xml";

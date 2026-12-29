@@ -11,26 +11,34 @@
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestScheduleSimulation )
+using namespace sw;
+
+namespace
 {
     /** @struct ScheduleSimulationTestAccess @brief `ScheduleSimulation` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ScheduleSimulationTestAccess
     {
-        static void shutdown( ScheduleSimulation& self ) { self.shutdown(); }
-        static bool isAppointmentMet( const ScheduleSimulation& self, const hashed_string& appointmentID ) { return self.isAppointmentMet( appointmentID ); }
+        static constexpr const utf8* kShutdown = "shutdown";
+        static constexpr const utf8* kIsAppointmentMet = "isAppointmentMet";
+
+        static void shutdown( ScheduleSimulation& self ) { test::ReflectedMethod<void()>::call( self, kShutdown ); }
+        static bool isAppointmentMet( const ScheduleSimulation& self, const hashed_string& appointmentID ) { return test::ReflectedMethod<bool( const hashed_string& )>::call( self, kIsAppointmentMet, appointmentID ); }
     };
 
     /** @struct ScheduleSpotSlotProviderTestAccess @brief `ScheduleSpotSlotProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ScheduleSpotSlotProviderTestAccess
     {
-        static size_t getReservationCount( const ScheduleSpotSlotProvider& self ) { return self._reservationList.getCount(); }
-    };
-} // namespace sw
+        static constexpr const utf8* kReservationListField = "_reservationList";
 
-SW_TEST_FILE_BEGIN( TestScheduleSimulation )
+        static size_t getReservationCount( const ScheduleSpotSlotProvider& self ) { return test::ReflectedFieldRead::readReference<ScheduleReservationList>( self, kReservationListField ).getCount(); }
+    };
+} // namespace
 
 // ScheduleSimulationTest — 계획은 저장하지 않고 다시 세운다(`ScheduleSaveState` 머리말). 저장 → 새 시스템에 복원한 상태가 저장 전과 같고, 그 뒤로도 같이 가는지 본다(nogpu).
 
@@ -152,7 +160,7 @@ SW_TEST_CASE( ScheduleSimulationTest, SaveRestoreKeepsTheDay )
     original.advanceTo( 30 * kHour );
     restored.advanceTo( 30 * kHour );
     SW_EXPECT_EQUAL( original.computeStateHash(), restored.computeStateHash() );
-    SW_EXPECT_EQUAL( sw::ScheduleSimulationTestAccess::isAppointmentMet( original, sw::hashed_string( "drinks" ) ), sw::ScheduleSimulationTestAccess::isAppointmentMet( restored, sw::hashed_string( "drinks" ) ) );
+    SW_EXPECT_EQUAL( ScheduleSimulationTestAccess::isAppointmentMet( original, sw::hashed_string( "drinks" ) ), ScheduleSimulationTestAccess::isAppointmentMet( restored, sw::hashed_string( "drinks" ) ) );
 }
 
 /**
@@ -182,7 +190,7 @@ SW_TEST_CASE( ScheduleSimulationTest, RestoredAppointmentIsNotMetTwice )
     SW_REQUIRE_TRUE( original.popInterruption( guest, talk ) );
     SW_EXPECT_EQUAL( 0, countEvents( original, sw::ScheduleEvent::Type::AppointmentMet ) );
     SW_REQUIRE_TRUE( restored.popInterruption( guest, talk ) );
-    SW_EXPECT_TRUE( sw::ScheduleSimulationTestAccess::isAppointmentMet( restored, sw::hashed_string( "drinks" ) ) );
+    SW_EXPECT_TRUE( ScheduleSimulationTestAccess::isAppointmentMet( restored, sw::hashed_string( "drinks" ) ) );
     SW_EXPECT_EQUAL( 0, countEvents( restored, sw::ScheduleEvent::Type::AppointmentMet ) );
 }
 
@@ -394,10 +402,10 @@ SW_TEST_CASE( ScheduleSimulationTest, RestoreDropsReservationsWithABrokenID )
     sw::ScheduleReservationSaveState zeroID = saved;
     zeroID._id                              = 0;
     locator.restoreState( { saved, saved, zeroID } );
-    SW_EXPECT_EQUAL( size_t{ 1 }, sw::ScheduleSpotSlotProviderTestAccess::getReservationCount( locator ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, ScheduleSpotSlotProviderTestAccess::getReservationCount( locator ) );
 
     locator.release( 5 );
-    SW_EXPECT_EQUAL( size_t{ 0 }, sw::ScheduleSpotSlotProviderTestAccess::getReservationCount( locator ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, ScheduleSpotSlotProviderTestAccess::getReservationCount( locator ) );
 }
 
 /**
@@ -418,7 +426,7 @@ SW_TEST_CASE( ScheduleSimulationTest, SwappingTheLocatorReturnsReservationsToThe
     SW_EXPECT_TRUE( sw::VectorUtil::contains( first._listReleased, heldID ) );
     schedule.advanceTo( 6 * kHour + 1 );
     SW_EXPECT_FALSE( sw::VectorUtil::contains( second._listReleased, heldID ) );
-    sw::ScheduleSimulationTestAccess::shutdown( schedule );
+    ScheduleSimulationTestAccess::shutdown( schedule );
 }
 
 /**
@@ -441,7 +449,7 @@ SW_TEST_CASE( ScheduleSimulationTest, CustomLocatorReservationsRoundTrip )
     schedule.restoreSaveState( saved );
     SW_REQUIRE_EQUAL( size_t( 1 ), locator._listRestored.size() );
     SW_EXPECT_EQUAL( savedID, locator._listRestored.front()._id );
-    sw::ScheduleSimulationTestAccess::shutdown( schedule );
+    ScheduleSimulationTestAccess::shutdown( schedule );
 }
 
 SW_TEST_FILE_END()

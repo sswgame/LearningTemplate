@@ -53,11 +53,11 @@ namespace sw
     };
 
     /** @class RigInstance @brief 파일 머리말 참고. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API RigInstance
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         RigInstance();
         ~RigInstance();
         RigInstance( const RigInstance& )            = delete;

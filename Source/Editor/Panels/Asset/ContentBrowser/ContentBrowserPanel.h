@@ -40,9 +40,11 @@ namespace sw::editor
      * @details 창은 그리기(뷰)만 한다. 루트 · 목록 · 이력 · 선택 · 파일 관리 · 참조 역색인은 모델(`ContentBrowserViewModel`)이 가지고, 아래 공개 함수는 모델로 넘긴다.
      *          창이 가진 것은 화면 상태뿐이다(입력란 글, 타일 크기, 보기 모드, 팝업을 열 표시, 썸네일 캐시).
      */
+    REFLECT( DevReflect )
     class ContentBrowserPanel : public EditorPanel
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = editorpanel::kContentBrowser.c_str();
         /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
@@ -117,8 +119,6 @@ namespace sw::editor
         void onPanelClosed() override;
 
     private:
-        friend struct ContentBrowserPanelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         // ------------------------------------------------------------------------------
         // 2) 필터, 뷰 모드, 항목
         // ------------------------------------------------------------------------------
@@ -218,14 +218,17 @@ namespace sw::editor
         /** @brief 에셋 이름을 제자리에서 바꾸는 입력을 시작합니다. 입력란에는 확장자를 뺀 이름이 들어갑니다. 폴더는 받지 않습니다. */
         void beginRename( const AbsolutePath& absolutePath );
         /** @brief 에셋 삭제 확인 모달을 엽니다. 실제 삭제는 사용자가 확인한 뒤 `confirmDeleteAsset` 이 합니다. */
+        FUNCTION( TestCallable )
         void requestDeleteAsset( const AbsolutePath& absolutePath );
         /**
          * @brief 확인을 기다리던 에셋을 OS 휴지통으로 보냅니다. 성공하면 선택을 비우고 폴더 목록을 다시 읽게 합니다.
          * @return 휴지통으로 보냈으면 true 입니다. 기다리던 에셋이 없거나 보내지 못했으면 false 이며, 실패는 `EditorAssetFileCommands::deleteAsset` 이 알립니다.
          */
+        FUNCTION( TestCallable )
         bool confirmDeleteAsset() { return _model.confirmDeleteAsset(); }
 
     private:
+        PROPERTY( NoSave )
         ContentBrowserViewModel      _model; /**< 루트 · 목록 · 이력 · 선택 · 파일 관리 · 참조 역색인 · 종류 필터 */
         EditorThumbnailCache         _thumbnailCache;
         EditorRenderedThumbnailCache _renderedThumbnailCache; /**< 머티리얼 · 메시 · 프리팹을 렌더한 그림 */

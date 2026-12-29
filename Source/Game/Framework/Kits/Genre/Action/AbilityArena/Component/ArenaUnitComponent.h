@@ -89,8 +89,6 @@ namespace sw
         SW_DECLARE_STATE_IO_OR_REVERT();
 
     private:
-        friend struct ArenaUnitComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 플레이어의 편성(디렉터의 플레이어 상태 오브젝트)입니다. 없으면 nullptr 입니다. 틱 뒤에 부른다. */
         PartyComponent* findParty( GameObjectManager& manager ) const;
         /** @brief 명령 · 보내기가 따를 일원을 다음 것(모두 → 나와 있는 일원 차례 → 모두)으로 바꿉니다. 틱 뒤에 부른다. */
@@ -106,7 +104,8 @@ namespace sw
          * @brief 조준 미리보기 모양을 어빌리티 데이터에서 냅니다. 탄(`projectile`)이 있으면 탄의 사거리 · 지름 직선, `range` 만 있으면 그 반지름 원입니다.
          * @details 둘 다 없거나 탄 정의를 못 찾으면 false — 그릴 것이 없는 어빌리티다.
          */
-        [[nodiscard]] static bool tryMakeAimShape( const Ability& ability, const ProjectileCatalog* pProjectiles, AreaShape& outShape );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool tryMakeAimShape( const Ability& ability, const ProjectileCatalog* pProjectiles, AreaShape& outShape );
 
     private:
         PROPERTY( Category = "Arena", DisplayName = "Type", Tooltip = "Player units are not pushed apart; enemies are" )

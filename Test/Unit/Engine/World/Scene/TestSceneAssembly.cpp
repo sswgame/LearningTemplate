@@ -34,21 +34,7 @@
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneDocumentTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
-
-namespace sw
-{
-    /** @struct ObjectStateBatchTestAccess @brief `ObjectStateBatch` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ObjectStateBatchTestAccess
-    {
-        static GameObject* findBySavedName( const ObjectStateBatch& self, const hashed_string& savedName ) { return self.findBySavedName( savedName ); }
-    };
-
-    /** @struct GameObjectUnloadInfoTestAccess @brief `GameObjectUnloadInfo` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GameObjectUnloadInfoTestAccess
-    {
-        static bool contains( const GameObjectUnloadInfo& self, uint64 objectID ) { return self.contains( objectID ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSceneAssembly )
 
@@ -56,6 +42,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ObjectStateBatchTestAccess @brief `ObjectStateBatch` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ObjectStateBatchTestAccess
+    {
+        static constexpr const utf8* kFindBySavedName = "findBySavedName";
+
+        static GameObject* findBySavedName( const ObjectStateBatch& self, const hashed_string& savedName ) { return test::ReflectedMethod<GameObject*( const hashed_string& )>::call( self, kFindBySavedName, savedName ); }
+    };
+
+    /** @struct GameObjectUnloadInfoTestAccess @brief `GameObjectUnloadInfo` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GameObjectUnloadInfoTestAccess
+    {
+        static constexpr const utf8* kContains = "contains";
+
+        static bool contains( const GameObjectUnloadInfo& self, uint64 objectID ) { return test::ReflectedMethod<bool( uint64 )>::call( self, kContains, objectID ); }
+    };
+
     struct SceneAssemblyTestUtil
     {
         /** @brief 씬 컴포넌트 하나를 가진 씬 오브젝트입니다. */

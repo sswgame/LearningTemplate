@@ -9,24 +9,25 @@
 #include "Editor/Shell/Backend/ImGuiRenderer.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <imgui.h>
-
-namespace sw::editor
-{
-    /** @struct ImGuiRendererTestAccess @brief `ImGuiRenderer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ImGuiRendererTestAccess
-    {
-        static void writeDrawLists( const vector<ImDrawData*>& listDrawData, uint32* pDestination ) { ImGuiRenderer::writeDrawLists( listDrawData, pDestination ); }
-    };
-} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestImGuiRenderer )
 
 using namespace sw;
+using namespace sw::editor;
 
 namespace
 {
+    /** @struct ImGuiRendererTestAccess @brief `ImGuiRenderer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ImGuiRendererTestAccess
+    {
+        static constexpr const utf8* kWriteDrawLists = "writeDrawLists";
+
+        static void writeDrawLists( const vector<ImDrawData*>& listDrawData, uint32* pDestination ) { test::ReflectedMethod<void( const vector<ImDrawData*>&, uint32* )>::callStatic<ImGuiRenderer>( kWriteDrawLists, listDrawData, pDestination ); }
+    };
+
     struct ImGuiRendererTestUtil
     {
         /** @brief @p outList 에 정점 @p vertexCount 개(색 칸에 @p firstNumber 부터의 번호)와 인덱스 @p indexCount 개(@p firstNumber 부터)를 넣습니다. */
@@ -68,7 +69,7 @@ SW_TEST_CASE( ImGuiRendererTest, DrawListsArePackedAsVerticesThenIndexPairs )
     constexpr uint32 kWordCount   = kFirstWords + kVertexWords + 1u;
     constexpr uint32 kUntouched   = 0xDEADBEEFu;
     vector<uint32>   listWord( kWordCount + 1u, kUntouched ); // 끝 칸은 넘겨 쓰는지 본다
-    sw::editor::ImGuiRendererTestAccess::writeDrawLists( listDrawData, listWord.data() );
+    ImGuiRendererTestAccess::writeDrawLists( listDrawData, listWord.data() );
 
     // 첫 목록: 정점 둘의 색 칸(정점의 마지막 칸), 이어서 인덱스 10 · 11 과 12 · (빈 반 칸)
     SW_EXPECT_EQUAL( 10u, listWord[kVertexWords - 1u] );

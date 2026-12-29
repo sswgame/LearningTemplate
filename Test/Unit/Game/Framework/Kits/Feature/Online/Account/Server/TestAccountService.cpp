@@ -27,15 +27,7 @@
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
-
-namespace sw
-{
-    /** @struct AccountServiceTestAccess @brief `AccountService` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AccountServiceTestAccess
-    {
-        static uint64 findSessionID( const AccountService& self, AccountID accountID ) { return self.findSessionID( accountID ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAccountService )
 
@@ -43,6 +35,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct AccountServiceTestAccess @brief `AccountService` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AccountServiceTestAccess
+    {
+        static constexpr const utf8* kFindSessionID = "findSessionID";
+
+        static uint64 findSessionID( const AccountService& self, AccountID accountID ) { return test::ReflectedMethod<uint64( AccountID )>::call( self, kFindSessionID, accountID ); }
+    };
+
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr const utf8*      kPassword = "password123";
 

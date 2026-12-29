@@ -17,20 +17,23 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Compose/AssetCompositionTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Compose/ScopedAssetTags.h"
-
-namespace sw
-{
-    /** @struct AssetComposerTestAccess @brief `AssetComposer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AssetComposerTestAccess
-    {
-        static bool restoreConditions( const AssetSaveText& savedText, string_view sourceText, string_view id, const AssetTagSet& tags, string& outText ) { return AssetComposer::restoreConditions( savedText, sourceText, id, tags, outText ); }
-    };
-
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAssetSaveConditions )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct AssetComposerTestAccess @brief `AssetComposer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AssetComposerTestAccess
+    {
+        static constexpr const utf8* kRestoreConditions = "restoreConditions";
+
+        static bool restoreConditions( const AssetSaveText& savedText, string_view sourceText, string_view id, const AssetTagSet& tags, string& outText ) { return test::ReflectedMethod<bool( const AssetSaveText&, string_view, string_view, const AssetTagSet&, string& )>::callStatic<AssetComposer>( kRestoreConditions, savedText, sourceText, id, tags, outText ); }
+    };
+} // namespace
+
 using sw::test::ScopedScratchDomain;
 
 namespace

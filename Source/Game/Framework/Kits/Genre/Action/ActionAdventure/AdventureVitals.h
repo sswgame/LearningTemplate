@@ -163,8 +163,7 @@ namespace sw
         void finishStateRead();
 
     private:
-        friend struct AdventureVitalsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        FUNCTION( TestCallable )
         int32 getMaxHealthQuarters() const { return _heartCount * kQuartersPerHeart; }
 
     private:

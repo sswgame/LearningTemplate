@@ -14,15 +14,7 @@
 #include "Editor/Panels/Config/ProjectSettings/Model/ProjectSettingsPage.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct ProjectSettingsJSONDocumentTestAccess @brief `ProjectSettingsJSONDocument` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ProjectSettingsJSONDocumentTestAccess
-    {
-        static expected<void> openText( ProjectSettingsJSONDocument& self, const DiskPath& absolutePath, string_view text ) { return self.openText( absolutePath, text ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestProjectSettingsJSONDocument )
 
@@ -31,6 +23,14 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct ProjectSettingsJSONDocumentTestAccess @brief `ProjectSettingsJSONDocument` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ProjectSettingsJSONDocumentTestAccess
+    {
+        static constexpr const utf8* kOpenText = "openText";
+
+        static expected<void> openText( ProjectSettingsJSONDocument& self, const DiskPath& absolutePath, string_view text ) { return test::ReflectedMethod<expected<void>( const DiskPath&, string_view )>::call( self, kOpenText, absolutePath, text ); }
+    };
+
     /** @brief 테스트마다 새로 만드는 창 스택의 한도입니다. */
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 };
 } // namespace

@@ -7,20 +7,24 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ShooterEnemyComponentTestAccess @brief `ShooterEnemyComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ShooterEnemyComponentTestAccess
-    {
-        static bool  isBurstDistance( float32 distance, float32 reach, float32 burstRange ) { return ShooterEnemyComponent::isBurstDistance( distance, reach, burstRange ); }
-        static int32 countBurstShotsDue( GameSeconds elapsed, Duration windup, Duration shotInterval, int32 shotCount ) { return ShooterEnemyComponent::countBurstShotsDue( elapsed, windup, shotInterval, shotCount ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestShooterEnemyBurst )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ShooterEnemyComponentTestAccess @brief `ShooterEnemyComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShooterEnemyComponentTestAccess
+    {
+        static constexpr const utf8* kIsBurstDistance = "isBurstDistance";
+        static constexpr const utf8* kCountBurstShotsDue = "countBurstShotsDue";
+
+        static bool  isBurstDistance( float32 distance, float32 reach, float32 burstRange ) { return test::ReflectedMethod<bool( float32, float32, float32 )>::callStatic<ShooterEnemyComponent>( kIsBurstDistance, distance, reach, burstRange ); }
+        static int32 countBurstShotsDue( GameSeconds elapsed, Duration windup, Duration shotInterval, int32 shotCount ) { return test::ReflectedMethod<int32( GameSeconds, Duration, Duration, int32 )>::callStatic<ShooterEnemyComponent>( kCountBurstShotsDue, elapsed, windup, shotInterval, shotCount ); }
+    };
+} // namespace
 
 /**
  * @brief [ShooterEnemyBurstTest] 연사는 손 닿는 거리 밖 · 사거리 안의 띠에서만 고른다 — 손 닿는 거리 안은 휘두르기, 사거리 밖은 쫓기다. 사거리 0 인 적(보스가 아닌 적)은 띠가 없다

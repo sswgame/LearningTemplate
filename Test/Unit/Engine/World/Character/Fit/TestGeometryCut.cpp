@@ -5,20 +5,24 @@
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct AppearanceGeometryTestAccess @brief `AppearanceGeometry` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AppearanceGeometryTestAccess
-    {
-        static void extractTriangles( const AppearanceGeometry& source, vector_reference<const uint8> listTriangleSelected, AppearanceGeometry& outGeometry, vector<uint32>* pOutListVertexRemap = nullptr ) { AppearanceGeometry::extractTriangles( source, listTriangleSelected, outGeometry, pOutListVertexRemap ); }
-        static void findBoundaryLoops( const AppearanceGeometry& geometry, vector<vector<uint32>>& outListLoop ) { AppearanceGeometry::findBoundaryLoops( geometry, outListLoop ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGeometryCut )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct AppearanceGeometryTestAccess @brief `AppearanceGeometry` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AppearanceGeometryTestAccess
+    {
+        static constexpr const utf8* kExtractTriangles = "extractTriangles";
+        static constexpr const utf8* kFindBoundaryLoops = "findBoundaryLoops";
+
+        static void extractTriangles( const AppearanceGeometry& source, vector_reference<const uint8> listTriangleSelected, AppearanceGeometry& outGeometry, vector<uint32>* pOutListVertexRemap = nullptr ) { test::ReflectedMethod<void( const AppearanceGeometry&, vector_reference<const uint8>, AppearanceGeometry&, vector<uint32>* )>::callStatic<AppearanceGeometry>( kExtractTriangles, source, listTriangleSelected, outGeometry, pOutListVertexRemap ); }
+        static void findBoundaryLoops( const AppearanceGeometry& geometry, vector<vector<uint32>>& outListLoop ) { test::ReflectedMethod<void( const AppearanceGeometry&, vector<vector<uint32>>& )>::callStatic<AppearanceGeometry>( kFindBoundaryLoops, geometry, outListLoop ); }
+    };
+} // namespace
 
 // 형상 자르기(GeometryCut) — 삼각형 뽑기 · 나누기 · 붙이기 · 경계 고리 · 캡 · 닫힘 판정. 디바이스 없음(nogpu).
 

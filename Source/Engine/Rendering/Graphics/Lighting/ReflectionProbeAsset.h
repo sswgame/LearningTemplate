@@ -23,6 +23,8 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct ReflectionProbeFace;
@@ -37,8 +39,10 @@ namespace sw
      *
      *          파일(리틀 엔디언): 매직 `SWRM`, 버전, 한 변 텍셀 수 uint32, 텍셀마다 float32 RGB(행 → 열). HDRI 하늘의 원본이고 `Scripts/assets/bake_assets.py` 가 쓴다.
      */
+    REFLECT( DevReflect )
     struct SW_API OctahedralRadianceMap
     {
+        REFLECT_BODY( DevReflect );
         static constexpr string_view kExtension = ".radiancemap";
         /** @brief 참조(`AssetRef<OctahedralRadianceMap>`)의 대상 종류입니다. 공유 캐시가 없어 표에 올리지 않고 참조의 검사에만 쓴다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
@@ -80,17 +84,19 @@ namespace sw
         [[nodiscard]] expected<void> loadFromAsset( const AssetID& assetID );
 
     private:
-        friend struct OctahedralRadianceMapTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 밉 0 을 바이트로 만듭니다(리틀 엔디언). */
+        FUNCTION( TestCallable )
         void makeBytes( vector<uint8>& outBytes ) const;
         /** @brief 바이트를 밉 0 으로 읽습니다(밉 사슬은 `buildMips`). 매직, 버전, 길이, 범위가 틀리면 그 까닭이고 앞 값은 그대로다. */
-        [[nodiscard]] expected<void> readFromBytes( const uint8* pData, size_t size );
+        [[nodiscard]] FUNCTION( TestCallable )
+        expected<void> readFromBytes( const uint8* pData, size_t size );
     };
 
     /** @brief `.reflprobe` 하나의 내용입니다. 파일 머리말을 참고하세요. */
+    REFLECT( DevReflect )
     struct SW_API ReflectionProbeAsset
     {
+        REFLECT_BODY( DevReflect );
         static constexpr string_view kExtension = ".reflprobe";
         /** @brief 참조(`AssetRef<ReflectionProbeAsset>`)의 대상 종류입니다. 공유 캐시가 없어 표에 올리지 않고 참조의 검사에만 쓴다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
@@ -158,21 +164,24 @@ namespace sw
                                                            uint32 sampleCount, uint32 mipCount, ReflectionProbeAsset& outData );
 
     private:
-        friend struct ReflectionProbeAssetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 단계 @p level 을 방향 @p direction(길이 1)으로 쌍선형 샘플합니다. 사각형 가장자리는 자른다(접힌 이웃을 읽지 않는다 — 셰이더와 같다). */
+        FUNCTION( TestCallable )
         float3 sampleLevel( uint32 level, const float3& direction ) const;
         /** @brief 단계 @p level 의 텍셀 (@p x, @p y) 번호입니다. */
+        FUNCTION( TestCallable )
         uint32 computeTexelIndex( uint32 level, uint32 x, uint32 y ) const { return ( level * _resolution + y ) * _resolution + x; }
         /**
          * @brief 채워 둔 단계 0 을 원본으로 삼아(밉 @p mipCount 개까지 — `OctahedralRadianceMap::buildMips`) 단계 1 부터를 거릅니다.
          * @return 위의 거르기가 거절하는 입력이거나 @p mipCount 가 0 이면 그 까닭입니다.
          */
-        [[nodiscard]] expected<void> filterRoughnessLevels( uint32 sampleCount, uint32 mipCount );
+        [[nodiscard]] FUNCTION( TestCallable )
+        expected<void> filterOwnRoughnessLevels( uint32 sampleCount, uint32 mipCount );
         /** @brief 바이트로 만듭니다(리틀 엔디언). */
+        FUNCTION( TestCallable )
         void makeBytes( vector<uint8>& outBytes ) const;
         /** @brief 바이트를 읽습니다. 매직, 버전, 길이, 범위가 틀리거나 검증(`ValidationContext`)을 지나지 못하면 그 까닭이고 내용은 부르기 전 그대로입니다. */
-        [[nodiscard]] expected<void> readFromBytes( const uint8* pData, size_t size );
+        [[nodiscard]] FUNCTION( TestCallable )
+        expected<void> readFromBytes( const uint8* pData, size_t size );
     };
 
     /**

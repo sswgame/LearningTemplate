@@ -31,6 +31,7 @@
 #include "Core/Container/vector.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -116,9 +117,11 @@ namespace sw
      *          - 깨진 번들(개수와 길이 상한 초과, 모자란 바이트)은 본문을 다 읽은 뒤에야 넣으므로 하나도 들어오지 않는다.
      *          - 스레드 안전하지 않다(받는 쪽 하나가 쓴다). 읽기만 하는 `get*` 과 `find*` 는 쓰기와 겹치지 않으면 여러 스레드가 함께 불러도 된다.
      */
+    REFLECT( DevReflect )
     class SW_API NetInputReceiveBuffer
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief `setWindow` 의 끝을 정하지 않을 때 쓰는 값입니다. 창 첫 틱에 링 크기를 더한 곳까지 받습니다. */
         static constexpr uint32 kNoWindowEnd = constant::invalid_index::kUint32;
 
@@ -143,14 +146,13 @@ namespace sw
         uint32 getWindowFirst() const { return _windowFirst; }
 
     private:
-        friend struct NetInputReceiveBufferTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         bool canStore( uint32 tick ) const;
         void followTick( uint32 tick );
         void advanceFirstMissingTick();
         /** @brief 받은 입력, 창, 확인을 비웁니다(재연결, 새 버전). */
         void reset();
         /** @brief 그 틱의 입력을 반환합니다. 없으면(받지 못했거나 링에서 덮였다) nullptr 입니다. */
+        FUNCTION( TestCallable )
         const NetInputEntry* find( uint32 tick ) const;
 
     private:
@@ -158,6 +160,7 @@ namespace sw
         NetInputFormat                 _format;
         uint32                         _windowFirst;
 
+        PROPERTY( NoSave )
         uint32             _windowEnd;
         uint32             _firstMissingTick;
         NetInputWindowMode _mode;

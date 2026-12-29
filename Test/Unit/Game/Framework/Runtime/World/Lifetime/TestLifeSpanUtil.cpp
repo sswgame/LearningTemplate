@@ -4,19 +4,22 @@
 #include "Game/Framework/Runtime/World/Lifetime/LifeSpanUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct LifeSpanUtilTestAccess @brief `LifeSpanUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LifeSpanUtilTestAccess
-    {
-        static constexpr bool hasExpired( float32 elapsed, Duration lifeTime ) { return LifeSpanUtil::hasExpired( elapsed, lifeTime ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestLifeSpanUtil )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct LifeSpanUtilTestAccess @brief `LifeSpanUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LifeSpanUtilTestAccess
+    {
+        static constexpr const utf8* kHasExpired = "hasExpired";
+
+        static constexpr bool hasExpired( float32 elapsed, Duration lifeTime ) { return test::ReflectedMethod<bool( float32, Duration )>::callStatic<LifeSpanUtil>( kHasExpired, elapsed, lifeTime ); }
+    };
+} // namespace
 
 /** @brief [LifeSpanUtilTest] 흐른 시간이 수명에 닿는 걸음부터 다한 것이고 그 뒤로도 그렇다 */
 SW_TEST_CASE( LifeSpanUtilTest, ExpiresAtLifeTimeAndStaysExpired )

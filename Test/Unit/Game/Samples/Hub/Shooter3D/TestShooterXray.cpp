@@ -7,19 +7,22 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Samples/Hub/Shooter3D/ShooterPlayerComponentTestAccess.h"
-
-namespace sw
-{
-    /** @struct ShooterXrayComponentTestAccess @brief `ShooterXrayComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ShooterXrayComponentTestAccess
-    {
-        static bool isBroken( const float3& entry, const float3& exit, const float3& from, const float3& to, float32 radius ) { return ShooterXrayComponent::isBroken( entry, exit, from, to, radius ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestShooterXray )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct ShooterXrayComponentTestAccess @brief `ShooterXrayComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShooterXrayComponentTestAccess
+    {
+        static constexpr const utf8* kIsBroken = "isBroken";
+
+        static bool isBroken( const float3& entry, const float3& exit, const float3& from, const float3& to, float32 radius ) { return test::ReflectedMethod<bool( const float3&, const float3&, const float3&, const float3&, float32 )>::callStatic<ShooterXrayComponent>( kIsBroken, entry, exit, from, to, radius ); }
+    };
+} // namespace
 
 /** @brief [ShooterXrayTest] 조준경으로 먼 거리를 맞힌 혼자 하는 처치만 바로 다시 보입니다 */
 SW_TEST_CASE( ShooterXrayTest, OnlyAimedLongSoloKillsReplayAtOnce )

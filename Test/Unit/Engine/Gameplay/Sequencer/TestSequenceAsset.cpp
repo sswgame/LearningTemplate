@@ -7,19 +7,22 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Gameplay/Sequencer/SequenceAssetTestAccess.h"
-
-namespace sw
-{
-    /** @struct SequenceTrackItemTestAccess @brief `SequenceTrackItem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SequenceTrackItemTestAccess
-    {
-        static bool hasField( const SequenceTrackItem& self, SequenceItemField field ) { return self.hasField( field ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSequenceAsset )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct SequenceTrackItemTestAccess @brief `SequenceTrackItem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SequenceTrackItemTestAccess
+    {
+        static constexpr const utf8* kHasField = "hasField";
+
+        static bool hasField( const SequenceTrackItem& self, SequenceItemField field ) { return test::ReflectedMethod<bool( SequenceItemField )>::call( self, kHasField, field ); }
+    };
+} // namespace
 
 /**
  * @brief [SequencerTest] 종류 표가 종류마다 한 줄이고, 표에 없는 정수는 nullptr 이다

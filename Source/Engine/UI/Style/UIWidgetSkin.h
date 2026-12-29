@@ -142,11 +142,11 @@ namespace sw
      * @brief 엔진 기본 스타일 시트를 읽어 `UIWidgetSkin` 으로 드는 엔진 범위 서브시스템입니다. 기동이 읽고, 읽지 못하거나 칸이 빠지면 기동을 멈춥니다.
      * @details 시트는 에셋 캐시로 들어 핫 리로드된다 — 다시 읽기가 실패하면 앞 겉모습을 그대로 쓴다(`UITextAssetCache`). 바뀌면 `onSkinChanged` 를 알리고 문서로 연 화면이 다시 지어진다. 게임 스레드에서만 쓴다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API UIWidgetSkinSubsystem final : public Subsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         UIWidgetSkinSubsystem();
         ~UIWidgetSkinSubsystem() override;
 

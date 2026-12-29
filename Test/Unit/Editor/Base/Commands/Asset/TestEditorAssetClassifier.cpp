@@ -11,20 +11,23 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Asset/EditorAssetIndexTestAccess.h"
-
-namespace sw::editor
-{
-    /** @struct EditorAssetClassifierTestAccess @brief `EditorAssetClassifier` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorAssetClassifierTestAccess
-    {
-        static bool classifyAsset( string_view displayID, EditorAssetIndexEntry& outEntry ) { return EditorAssetClassifier::classifyAsset( displayID, outEntry ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorAssetClassifier )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct EditorAssetClassifierTestAccess @brief `EditorAssetClassifier` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorAssetClassifierTestAccess
+    {
+        static constexpr const utf8* kClassifyAsset = "classifyAsset";
+
+        static bool classifyAsset( string_view displayID, EditorAssetIndexEntry& outEntry ) { return test::ReflectedMethod<bool( string_view, EditorAssetIndexEntry& )>::callStatic<EditorAssetClassifier>( kClassifyAsset, displayID, outEntry ); }
+    };
+} // namespace
 
 /**
  * @brief [EditorAssetClassifierTest] 색인은 콘텐츠 루트와 원본 뿌리를 함께 든다. 콘텐츠의 산출물(메시 · 텍스처)은 목록(`classifyAsset`)에 나오고,

@@ -362,11 +362,11 @@ namespace sw
      *     future.then( []( const NetConnectResult& result ) { ... } ); // 결과는 update 를 돈 스레드에서 — 잠금 밖
      * @endcode
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API NetEndpoint final : public INetPeers
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr int32 kMaxDatagramPerUpdate = 512; ///< `update` 한 번에 받는 데이터그램 한도. 나머지는 소켓 버퍼에 남겨 다음 호출에서 받는다.
         static constexpr int32 kReceiveBatchSize     = 64;  ///< 일괄 받기 한 번에 받는 데이터그램 수. 시스템 호출 한 번이 이만큼을 받는다(`INetTransport::receiveBatch`).
         static constexpr int32 kMaxPacketsPerSend    = 8;   ///< 한 번의 전송에서 연결마다 보내는 패킷 상한. 대역폭 토큰이 남고 보낼 것이 있으면 여러 개를 보낸다.
@@ -492,18 +492,19 @@ namespace sw
         int32 sendTo( NetSendTarget target, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode ) SW_EXCLUDES_LOCK( _mutex ) override;
 
     private:
-        friend struct NetEndpointTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 데이터그램(헤더 포함)의 패킷 종류를 미리 확인합니다. 체크섬은 보지 않으며, 너무 짧거나 모르는 종류 번호면 비어 있습니다(위조 패킷 필터와 진단용). */
-        [[nodiscard]] static optional<PacketType> peekPacketType( const uint8* pData, int32 size );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static optional<PacketType> peekPacketType( const uint8* pData, int32 size );
         /**
          * @brief 막 다녀간 살아 있는 슬롯을 다시 볼 시각입니다 — 타임아웃 · 연결 재요청 · 보낼 간격 중 이른 것. 시계 · 잠금이 없는 순수 함수다.
          * @details 한가하면 유지 간격, 보낼 것 · 확인을 기다리는 신뢰 메시지(재전송)가 있으면 보내기 간격이다. 받은 패킷 · 넣은 메시지는 `NetSlotTable::markDue` 로
          *          앞당기므로, 그 밖의 길로 보낼 것이 생겨도 늦는 것은 유지 간격까지다.
          * @param timeout 이 연결의 타임아웃(상대의 디버거 대기를 반영한 값).
          */
+        FUNCTION( TestCallable )
         static MonotonicNanoseconds computeNextDueTime( MonotonicNanoseconds now, const NetEndpointSlot& slot, const NetEndpointDesc& settings, Duration timeout );
         /** @brief 지금 @p now 에서 @p nextUpdateTime 까지 잘 시간입니다. 0 과 @p maxWait 사이로 자른다(지난 기한은 0, 기한 없음은 상한). 순수 함수다. */
+        FUNCTION( TestCallable )
         static Duration computeWait( MonotonicNanoseconds now, MonotonicNanoseconds nextUpdateTime, Duration maxWait );
 
     private:

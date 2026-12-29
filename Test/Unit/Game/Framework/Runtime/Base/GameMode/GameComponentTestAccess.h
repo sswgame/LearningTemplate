@@ -5,6 +5,8 @@
 #pragma once
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "GameComponentTestAccess.h is test-only"
 #endif
@@ -14,6 +16,8 @@ namespace sw
     /** @struct GameComponentTestAccess @brief `GameComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct GameComponentTestAccess
     {
-        static void linkGameMode( GameComponent& self, GameObjectHandle gameMode ) { self.linkGameMode( gameMode ); }
+        static constexpr const utf8* kLinkGameMode = "linkGameMode";
+
+        static void linkGameMode( GameComponent& self, GameObjectHandle gameMode ) { test::ReflectedMethod<void( GameObjectHandle )>::call( self, kLinkGameMode, gameMode ); }
     };
 } // namespace sw

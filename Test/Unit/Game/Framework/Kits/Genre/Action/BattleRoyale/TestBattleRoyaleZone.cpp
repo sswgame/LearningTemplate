@@ -12,20 +12,25 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Genre/Action/BattleRoyale/AllowAllTerrain.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestBattleRoyaleZone )
+using namespace sw;
+
+namespace
 {
     /** @struct BattleRoyaleFlightPathTestAccess @brief `BattleRoyaleFlightPath` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct BattleRoyaleFlightPathTestAccess
     {
-        static float32  computeLength( const BattleRoyaleFlightPath& self ) { return self.computeLength(); }
-        static Duration computeDuration( const BattleRoyaleFlightPath& self ) { return self.computeDuration(); }
-    };
-} // namespace sw
+        static constexpr const utf8* kComputeLength = "computeLength";
+        static constexpr const utf8* kComputeDuration = "computeDuration";
 
-SW_TEST_FILE_BEGIN( TestBattleRoyaleZone )
+        static float32  computeLength( const BattleRoyaleFlightPath& self ) { return test::ReflectedMethod<float32()>::call( self, kComputeLength ); }
+        static Duration computeDuration( const BattleRoyaleFlightPath& self ) { return test::ReflectedMethod<Duration()>::call( self, kComputeDuration ); }
+    };
+} // namespace
 
 // BattleRoyaleZoneTest — 자기장: 기다림 → 줄어듦 → 다음 단계의 시간 흐름과 보간, 한 번에 긴 시간, 다음 원이 지금 원 · 맵 안에 드는지, 지형 콜백, 경계 피해, 왕복.
 // 결함: 네트워크 · 세이브로 받은 음수 남은 시간 · 음수 반지름 · 없는 단계를 받아들였다.
@@ -361,7 +366,7 @@ SW_TEST_CASE( BattleRoyaleDropTest, RandomPathsCrossTheMap )
             const float32 toEdge = sw::MathUtil::min( sw::MathUtil::min( point._x, kMapSize - point._x ), sw::MathUtil::min( point._y, kMapSize - point._y ) );
             SW_EXPECT_TRUE( sw::MathUtil::abs( toEdge ) <= 0.1f );
         }
-        SW_EXPECT_TRUE( sw::BattleRoyaleFlightPathTestAccess::computeLength( path ) > 1.0f );
+        SW_EXPECT_TRUE( BattleRoyaleFlightPathTestAccess::computeLength( path ) > 1.0f );
         sw::BattleRoyaleFlightPath twin;
         SW_REQUIRE_TRUE( sw::BattleRoyaleFlightPath::tryMakeRandom( settings, kMapSize, seed, twin ) );
         SW_EXPECT_NEAR( path._start._x, twin._start._x, kZoneTolerance );
@@ -380,8 +385,8 @@ SW_TEST_CASE( BattleRoyaleDropTest, PathTimingBoundaries )
     path._speed          = 10.0f;
     path._jumpStartRatio = 0.25f;
     path._jumpEndRatio   = 0.75f;
-    SW_EXPECT_NEAR( 100.0f, sw::BattleRoyaleFlightPathTestAccess::computeLength( path ), kZoneTolerance );
-    SW_EXPECT_NEAR( 10.0f, sw::BattleRoyaleFlightPathTestAccess::computeDuration( path ).toSecondsFloat32(), kZoneTolerance );
+    SW_EXPECT_NEAR( 100.0f, BattleRoyaleFlightPathTestAccess::computeLength( path ), kZoneTolerance );
+    SW_EXPECT_NEAR( 10.0f, BattleRoyaleFlightPathTestAccess::computeDuration( path ).toSecondsFloat32(), kZoneTolerance );
     SW_EXPECT_NEAR( 50.0f, path.computePosition( 5.0f )._x, kZoneTolerance );
     SW_EXPECT_NEAR( 0.0f, path.computePosition( -3.0f )._x, kZoneTolerance );
     SW_EXPECT_NEAR( 100.0f, path.computePosition( 30.0f )._x, kZoneTolerance );
@@ -393,7 +398,7 @@ SW_TEST_CASE( BattleRoyaleDropTest, PathTimingBoundaries )
     sw::BattleRoyaleFlightPath still;
     still._start = sw::float2{ 3.0f, 4.0f };
     still._end   = still._start;
-    SW_EXPECT_NEAR( 0.0f, sw::BattleRoyaleFlightPathTestAccess::computeDuration( still ).toSecondsFloat32(), kZoneTolerance );
+    SW_EXPECT_NEAR( 0.0f, BattleRoyaleFlightPathTestAccess::computeDuration( still ).toSecondsFloat32(), kZoneTolerance );
     SW_EXPECT_NEAR( 3.0f, still.computePosition( 1.0f )._x, kZoneTolerance );
 }
 

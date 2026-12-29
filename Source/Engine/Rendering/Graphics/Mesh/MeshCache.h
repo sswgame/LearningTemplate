@@ -15,6 +15,8 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class ScopedAssetLoad;
@@ -66,9 +68,11 @@ namespace sw
      *
      *          메시를 다시 읽거나 비우면 엔진 범위의 `IMeshDerivedCache` 를 불러, 메시에서 기하를 만든 위 층 캐시(물리 셰이프)도 비우게 합니다.
      */
+    REFLECT( DevReflect )
     class SW_API MeshCache final : public AssetCacheBase
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 표(`AssetLoadTable<MeshLoadPolicy>`) · 경고 기록 · 붙은 디바이스입니다(정의는 MeshCache.cpp). */
         struct State;
 
@@ -132,15 +136,14 @@ namespace sw
         AssetPin pinAsset( string_view relativePath ) override;
 
     private:
-        friend struct MeshCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 사용 중인 메시를 파일에서 제자리에서 다시 읽습니다. 그 메시를 가진 컴포넌트 모두가 새 정점을 봅니다.
          * @details 틱 밖(게임 스레드)에서만 부릅니다. 바꾸기 전에 에셋 워커를 끝내고(`AssetManager::finishPendingAssetJobs`) 렌더 스레드를 비운다 — 다른 스레드가 읽는 중에 덮지 않는다.
          *          `Mesh::setVertices` 가 내용 번호를 바꾸므로 정점 풀과 업로드 큐가 다시 업로드합니다.
          * @return 사용 중이었고 다시 읽었으면 true. 아무도 쓰지 않거나 읽을 수 없으면(옛 정점 그대로) false 입니다.
          */
-        [[nodiscard]] static bool reloadShared( string_view path );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool reloadShared( string_view path );
 
     private:
         /** @brief `request` 와 `load` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(동기 API 는 이 자리에서 읽는다 — `TaskExecutionThread`). */

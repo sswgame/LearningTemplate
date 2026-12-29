@@ -14,6 +14,7 @@
 #include "Engine/Platform/Input/RawInputEvent.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -38,9 +39,11 @@ namespace sw::editor
      * @brief 목록 번호의 선택입니다. 없음은 `kNone`(-1)입니다.
      * @details 고른 번호는 이어진 구간 하나(기준 ~ 지금, Shift · 끌기)와 낱개 번호 목록(Ctrl)의 합이다. 구간을 번호 목록으로 펼치지 않아 큰 목록(Output Log)의 끌기도 칸 둘만 고친다.
      */
+    REFLECT( DevReflect )
     class SW_EDITOR_API ListSelection
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr int32 kNone = -1;
 
         ListSelection();
@@ -88,8 +91,6 @@ namespace sw::editor
         }
 
     private:
-        friend struct ListSelectionTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 살아 있는 구간을 낱개 번호 목록에 넣고 구간을 끕니다(Ctrl 고르기가 구간 위에 쌓일 때). */
         void commitRange();
         /** @brief 지금 항목이 고른 번호가 아니면 남은 선택 가운데 하나로 옮깁니다. 남은 것이 없으면 `kNone` 입니다. */
@@ -99,7 +100,8 @@ namespace sw::editor
 
     private:
         /// 구간 밖에서 고른 번호(오름차순, 겹치지 않음). `sw::set` 이 아닌 까닭: 항목을 지우면 뒤 번호를 제자리에서 하나씩 당기고(`onItemRemoved`) 구간과 겹친 수를 반복자 뺄셈으로 세는데, 집합은 키를 못 고치고 반복자가 양방향이다.
-        vector<int32>          _listIndex;
+        vector<int32> _listIndex;
+        PROPERTY( NoSave )
         int32                  _anchor;       ///< 범위 기준 번호
         int32                  _active;       ///< 지금 항목
         uint8                  _bRange   : 1; ///< 기준 ~ 지금 구간이 선택에 들어 있다

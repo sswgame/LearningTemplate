@@ -20,27 +20,34 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Math/MatrixTestCompare.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestSocketBinding )
+
+using namespace sw;
+
+namespace
 {
     /** @struct SocketAnchorComponentTestAccess @brief `SocketAnchorComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct SocketAnchorComponentTestAccess
     {
-        static bool snapToSocket( SocketAnchorComponent& self ) { return self.snapToSocket(); }
+        static constexpr const utf8* kSnapToSocket = "snapToSocket";
+
+        static bool snapToSocket( SocketAnchorComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kSnapToSocket ); }
     };
 
     /** @struct SocketAttachmentComponentTestAccess @brief `SocketAttachmentComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct SocketAttachmentComponentTestAccess
     {
-        static bool    returnToSocket( SocketAttachmentComponent& self ) { return self.returnToSocket(); }
-        static void    setPhysicsBody( SocketAttachmentComponent& self, Component* pBodyComponent, ISocketPhysicsBody* pBody ) { self.setPhysicsBody( pBodyComponent, pBody ); }
-        static float32 getReturnProgress( const SocketAttachmentComponent& self ) { return self.getReturnProgress(); }
+        static constexpr const utf8* kReturnToSocket = "returnToSocket";
+        static constexpr const utf8* kSetPhysicsBody = "setPhysicsBody";
+        static constexpr const utf8* kGetReturnProgress = "getReturnProgress";
+
+        static bool    returnToSocket( SocketAttachmentComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kReturnToSocket ); }
+        static void    setPhysicsBody( SocketAttachmentComponent& self, Component* pBodyComponent, ISocketPhysicsBody* pBody ) { test::ReflectedMethod<void( Component*, ISocketPhysicsBody* )>::call( self, kSetPhysicsBody, pBodyComponent, pBody ); }
+        static float32 getReturnProgress( const SocketAttachmentComponent& self ) { return test::ReflectedMethod<float32()>::call( self, kGetReturnProgress ); }
     };
-} // namespace sw
-
-SW_TEST_FILE_BEGIN( TestSocketBinding )
-
-using namespace sw;
+} // namespace
 
 // 소켓 부착 컴포넌트 — 붙음 · 떼기(애니메이션 · 물리) · 되돌아가기 블렌드 · 주인 바꾸기, 쉬는 단위의 비용, 2D 소켓.
 

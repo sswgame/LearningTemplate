@@ -241,8 +241,6 @@ namespace sw
         bool               isWalkPhase() const override { return isAlive(); }
 
     private:
-        friend struct MonsterHuntGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 씬 데이터의 id 가 모두 카탈로그에 있는지 봅니다. 모르는 id 가 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateSetup() const;
         /** @brief 받은 피해를 쌓고, 문턱을 넘으면 괴물이 분노합니다. */
@@ -297,7 +295,9 @@ namespace sw
         const MonsterHuntBestiary&      getBestiary() const { return requireRun()._bestiary; }
         const MonsterHuntAlchemy&       getAlchemy() const { return requireRun()._alchemy; }
         /** @brief 사냥하는 괴물의 도감 지식 단계입니다. 열린 판에서만 부른다. */
-        int32                      getKnowledge() const { return getBestiary().getKnowledge( _monster.key() ); }
+        FUNCTION( TestCallable )
+        int32 getKnowledge() const { return getBestiary().getKnowledge( _monster.key() ); }
+        FUNCTION( TestCallable )
         const MonsterHuntMutagens& getMutagens() const { return requireRun()._mutagens; }
 
     private:

@@ -51,9 +51,11 @@ namespace sw
      * @class SequencePlaybackHistory
      * @brief 최근 기록 `kCapacity` 줄의 고리 버퍼입니다. 넘치면 가장 오래된 줄을 덮는다.
      */
+    REFLECT( DevReflect )
     class SW_API SequencePlaybackHistory
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 담는 줄 수입니다. 디버거 화면 한 장과 시나리오 판정에 넉넉한 길이다. */
         static constexpr uint32 kCapacity = 32;
 
@@ -69,10 +71,10 @@ namespace sw
         uint32 countOfType( SequenceHistoryType type ) const;
 
     private:
-        friend struct SequencePlaybackHistoryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        PROPERTY( NoSave )
         RingBuffer<SequenceHistoryEntry, kCapacity> _listEntry;
-        uint64                                      _recordedCount;
+        PROPERTY( NoSave )
+        uint64 _recordedCount;
     };
 
     /** @brief 진단 제공자 함수입니다. 고른 플레이어 @p player 에 대한 이 키트의 해석을 @p outText 에 적고, 붙일 것이 없으면 false 입니다. 게임 스레드에서 부릅니다. */

@@ -9,19 +9,23 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 using namespace sw;
 
-namespace sw
+SW_TEST_FILE_BEGIN( CollapseTest )
+using namespace sw;
+
+namespace
 {
     /** @struct CollapseComponentTestAccess @brief `CollapseComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct CollapseComponentTestAccess
     {
-        static float32 computeFrontSpeed( float32 speed, const optional<float32>& nearestLead, float32 maxLead, float32 catchUpScale ) { return CollapseComponent::computeFrontSpeed( speed, nearestLead, maxLead, catchUpScale ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kComputeFrontSpeed = "computeFrontSpeed";
 
-SW_TEST_FILE_BEGIN( CollapseTest )
+        static float32 computeFrontSpeed( float32 speed, const optional<float32>& nearestLead, float32 maxLead, float32 catchUpScale ) { return test::ReflectedMethod<float32( float32, const optional<float32>&, float32, float32 )>::callStatic<CollapseComponent>( kComputeFrontSpeed, speed, nearestLead, maxLead, catchUpScale ); }
+    };
+} // namespace
 
 SW_TEST_CASE( CollapseTest, FrontCatchesUpOnlyWithAFarRunner )
 {

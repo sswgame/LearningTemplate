@@ -11,19 +11,25 @@
 #include "Engine/System/Config/RHIBackend.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestVirtualShadowClipmap )
+using namespace sw;
+
+namespace
 {
     /** @struct VirtualShadowClipmapTestAccess @brief `VirtualShadowClipmap` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct VirtualShadowClipmapTestAccess
     {
-        static bool   isPageResident( const VirtualShadowClipmap& self, uint32 level, int32 pageX, int32 pageY ) { return ContainerUtil::contains( self._mapSlot, VirtualShadowClipmap::makeKey( level, pageX, pageY ) ); }
-        static uint32 computeResolutionBias( const array<uint32, VirtualShadowClipmap::kLevelCount>& arrRequestCount, uint32 previousBias ) { return VirtualShadowClipmap::computeResolutionBias( arrRequestCount, previousBias ); }
-    };
-} // namespace sw
+        static constexpr const utf8* kMapSlotField = "_mapSlot";
+        static constexpr const utf8* kMakeKey = "makeKey";
+        static constexpr const utf8* kComputeResolutionBias = "computeResolutionBias";
 
-SW_TEST_FILE_BEGIN( TestVirtualShadowClipmap )
-using namespace sw;
+        static bool   isPageResident( const VirtualShadowClipmap& self, uint32 level, int32 pageX, int32 pageY ) { return ContainerUtil::contains( test::ReflectedFieldRead::readReference<unordered_map<uint64, uint32>>( self, kMapSlotField ), test::ReflectedMethod<uint64( uint32, int32, int32 )>::callStatic<VirtualShadowClipmap>( kMakeKey, level, pageX, pageY ) ); }
+        static uint32 computeResolutionBias( const array<uint32, VirtualShadowClipmap::kLevelCount>& arrRequestCount, uint32 previousBias ) { return test::ReflectedMethod<uint32( const array<uint32, VirtualShadowClipmap::kLevelCount>&, uint32 )>::callStatic<VirtualShadowClipmap>( kComputeResolutionBias, arrRequestCount, previousBias ); }
+    };
+} // namespace
 
 // 가상 그림자 클립맵의 CPU 규칙(주소 · 상한 · LRU · 무효화)을 GPU 없이 본다. 그림은 시나리오 game.lighting.virtual_shadow 가 본다.
 

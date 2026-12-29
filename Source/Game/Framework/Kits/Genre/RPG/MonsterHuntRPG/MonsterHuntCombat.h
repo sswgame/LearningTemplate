@@ -95,9 +95,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        friend struct MonsterHuntCombatTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         MonsterHuntCombat( const MonsterHuntCatalog& catalog, const RegenGauge& stamina, uint32 seed );
+        FUNCTION( TestCallable )
         float32 getActionCost( MonsterHuntAction action ) const;
 
     private:

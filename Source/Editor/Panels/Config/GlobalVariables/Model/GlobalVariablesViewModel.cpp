@@ -57,7 +57,7 @@ namespace sw::editor
 
     GlobalVariablesViewModel::~GlobalVariablesViewModel() = default;
 
-    const vector<GlobalVariableInfo*>& GlobalVariablesViewModel::refreshVariableList( const GlobalVariableManager& gvm, string_view filterText )
+    const vector<GlobalVariableInfo*>& GlobalVariablesViewModel::refreshVariableListFrom( const GlobalVariableManager& gvm, string_view filterText )
     {
         if ( _pendingPinToggle.empty() == false )
         {
@@ -255,7 +255,7 @@ namespace sw::editor
 
     const vector<GlobalVariableInfo*>& GlobalVariablesViewModel::refreshVariableList( string_view filterText )
     {
-        return refreshVariableList( getVariableManager(), filterText );
+        return refreshVariableListFrom( getVariableManager(), filterText );
     }
 
     bool GlobalVariablesViewModel::saveSessionPreset( AssetWriter& writer )

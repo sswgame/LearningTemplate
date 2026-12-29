@@ -19,6 +19,8 @@
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetIDKey.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 색인 한 줄입니다 — 에셋 id 는 도메인부터 적은 전체 id(`engine/x.xml`)다. */
@@ -54,9 +56,11 @@ namespace sw
      * @class AssetIndex
      * @brief 합친 GUID ↔ 에셋 id 색인입니다(값 형식). 프로세스 표는 `install` 로 걸고 `resolve` 로 묻는다 — 읽기는 로드 워커 · IO 스레드에서도 온다.
      */
+    REFLECT( DevReflect )
     class SW_API AssetIndex
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 참조 글 표기의 머리입니다 — `guid:` 뒤에 `AssetGUID` 글 표기(소문자 16진 32 자). Godot 4 `uid://` 자리다. */
         static constexpr string_view kReferencePrefix = "guid:";
 
@@ -142,7 +146,6 @@ namespace sw
         [[nodiscard]] static string toCacheKey( string_view path );
 
     private:
-        friend struct AssetIndexTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class AssetIndexSubsystem;
 
         /** @brief 건 뒤의 편집 한 줄을 적고 편집 기록에 남깁니다. 이미 그 줄이면 기록하지 않는다(파일 감시가 같은 줄을 거듭 적는다). */
@@ -150,8 +153,10 @@ namespace sw
         /** @brief @p previous 의 편집 기록을 같은 차례로 이 색인에 다시 적고 그 기록을 넘겨받습니다(`installRebuilt`). */
         void replayRecords( AssetIndex& previous );
         /** @brief @p index 를 프로세스 표로 걸고 있던 표를 돌려줍니다 — 테스트가 잠시 바꾼 표를 되돌린다. 비우려면 빈 색인(`AssetIndex{}`)을 건다. */
+        FUNCTION( TestCallable )
         static AssetIndex install( AssetIndex index );
         /** @brief 한 줄을 적습니다 — 같은 GUID 의 옛 자리와 같은 자리의 다른 GUID 를 비운다(`merge` · `record` · `move` 가 함께 쓴다). */
+        FUNCTION( TestCallable )
         void assign( const AssetGUID& guid, string_view assetID );
 
     private:

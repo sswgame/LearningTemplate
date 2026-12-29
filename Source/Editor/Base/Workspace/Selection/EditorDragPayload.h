@@ -94,8 +94,6 @@ namespace sw::editor
         constexpr bool contains( EditorPayloadType type ) const { return ( _bits & makeBit( type ) ) != 0; }
 
     private:
-        friend struct EditorPayloadTypeSetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         static constexpr uint32 makeBit( EditorPayloadType type ) { return EnumUtil::bit<uint32>( type ); }
     };
 } // namespace sw::editor

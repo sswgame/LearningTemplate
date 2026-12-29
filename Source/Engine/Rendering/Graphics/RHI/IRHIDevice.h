@@ -230,11 +230,11 @@ namespace sw
      *          - 백버퍼 크기 변경: 백버퍼를 가리키는 GPU 참조가 끝난 뒤에 놓는다(DX12 `waitForPreviousFrame`, Vulkan 재생성 때 `waitForQueuesIdle`, DX11 은 런타임이 참조 중인 버퍼를 지키고 GL 은 해당 없음).
      *          - 종료(`shutdown`): 위 `waitIdle` 을 거쳐 해제 큐가 빈 뒤에 네이티브 디바이스를 놓고, 빈 것을 단언한다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API IRHIDevice
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 렌더 스레드가 받은 작업을 모두 끝낼 때까지 기다리는 함수의 타입입니다. 호출하는 쪽은 렌더 스레드가 아닙니다. */
         using RenderThreadFlushFunction = void ( * )( void* pContext );
@@ -902,7 +902,7 @@ namespace sw
          * @details 입구가 검사한 서술만 온다. `Vertex` · `Index` 는 복사 정렬로 늘린 크기와 끝을 0 으로 채운 내용이, `GPUVertex` 는 늘린 크기가 온다.
          *          `ConstantPage` 는 그 종류로 오고, 입구가 만든 뒤 `Constant` 로 적는다.
          */
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         virtual RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) = 0;
         /**
          * @brief 방금 만든 `Structured` 버퍼 @p buffer 에 서술의 처음 내용을 올리고 그 버퍼를 돌려줍니다. 내용이 없거나 버퍼가 0 이면 그대로 돌려준다.
@@ -923,7 +923,7 @@ namespace sw
         /** @brief 방금 @p desc 로 만든 텍스처의 할당 바이트입니다. 기본은 서술로 계산한 크기다(`RHIMemorySizeBasis::Logical`). 할당 크기를 물을 API 가 있는 백엔드가 재정의한다. */
         [[nodiscard]] virtual uint64 findAllocationBytesNative( RHITextureHandle texture, const RHITextureDesc& desc ) const;
         [[nodiscard]] virtual bool   readReadbackBufferNative( RHIBufferHandle readback, uint32 sizeBytes, void* pDestination ) = 0;
-        [[nodiscard]] FUNCTION( DevOnly )
+        [[nodiscard]] FUNCTION( TestCallable )
         virtual RHITextureHandle createTextureNative( const RHITextureDesc& desc ) = 0;
         /** @brief 네이티브 객체에 디버그 이름을 붙입니다. 진단용이라 수단이 없는 백엔드는 할 일이 없다. */
         virtual void                                   setTextureDebugNameNative( RHITextureHandle /*texture*/, const utf8* /*pName*/ ) {}
@@ -1015,6 +1015,7 @@ namespace sw
         bool                isGPUBreadcrumbsEnabled() const { return _bGPUBreadcrumbs; }
         RHISurfaceTransform getForcedSurfaceTransform() const { return _forcedSurfaceTransform; }
         /** @brief 해제 큐에서 아직 불리지 않은 해제 · 통지 수입니다(전송을 기다리는 해제는 그 전송이 끝난 뒤부터 센다). `waitIdle` 과 `shutdown` 뒤에는 0 이어야 합니다(`shutdown` 이 단언한다). */
+        FUNCTION( TestCallable )
         uint32 getPendingReleaseCount() const { return _releaseQueue.getPendingReleaseCount(); }
 
     public:
@@ -1422,10 +1423,9 @@ namespace sw
         [[nodiscard]] bool isOffRenderThread() const { return isRenderThreadRunning() && ThreadUtil::getCurrentThreadID() != _renderThreadID.load( std::memory_order_relaxed ); }
 
     private:
-        friend struct IRHIDeviceTestAccess; ///< 테스트만 비공개 멤버를 본다
-        friend class IRHICommandContext;    ///< 통째 상수 버퍼 쓰기의 기본 구현(`updateConstantBufferNative`)이 검사한 쓰기를 장치 몸통에 넘긴다
-        friend class RHIUploadPhase;        ///< 열린 업로드 구간을 센다(개발 구성)
-        friend class Texture2D;             ///< 셰이더로 가는 머티리얼 텍스처 번호는 표시 신호 표지를 얹는 `Texture2D::getMaterialTextureIndex` 한 곳에서만 낸다
+        friend class IRHICommandContext; ///< 통째 상수 버퍼 쓰기의 기본 구현(`updateConstantBufferNative`)이 검사한 쓰기를 장치 몸통에 넘긴다
+        friend class RHIUploadPhase;     ///< 열린 업로드 구간을 센다(개발 구성)
+        friend class Texture2D;          ///< 셰이더로 가는 머티리얼 텍스처 번호는 표시 신호 표지를 얹는 `Texture2D::getMaterialTextureIndex` 한 곳에서만 낸다
         /**
          * @brief 머티리얼 텍스처 칸 @p ordinal 로 읽는 셰이더에 넘길 표지 없는 번호입니다. 네이티브 bindless 면 @p srv, 에뮬(DX11 · GL)이면 @p ordinal 이다(`bindTextureParameter` 와 같은 규약).
          * @details private 이다. 맨 번호가 머티리얼 데이터로 가면 표시 신호 렌더 타깃의 sRGB 를 셰이더가 풀지 못한다(데칼 · 렌즈 플레어가 그랬다).
@@ -1555,13 +1555,16 @@ namespace sw
          */
         [[nodiscard]] bool acceptTextureReadback( RHITextureHandle texture, const utf8* pWhat );
         /** @brief 미뤄 둔 핸들을 기한과 무관하게 모두 해제합니다. `waitIdle` 에서, 렌더 스레드를 세우거나 해제할 때, `shutdown` 에서 부릅니다. */
+        FUNCTION( TestCallable )
         void flushDeferredHandleReleases();
         /** @brief @p desc 가 범용(`Structured`) 버퍼 서술로 맞으면 true, 아니면 무엇이 틀렸는지 @p pCaller 와 함께 오류로 남기고 false 입니다. 값을 대신 채우지 않는다. */
-        [[nodiscard]] static bool isValidBufferDesc( const RHIBufferDesc& desc, const utf8* pCaller );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool isValidBufferDesc( const RHIBufferDesc& desc, const utf8* pCaller );
         /**
          * @brief 예약한 번호 @p index 에 @p texture 를 등록해 산 칸으로 만듭니다(렌더 스레드, 병렬 기록 밖 — 등록과 같은 조건). 실패하면 false 이고 번호는 예약된 채 남는다.
          */
-        [[nodiscard]] bool activateReservedBindlessTexture( RHITextureSRVIndex index, RHITextureHandle texture );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool activateReservedBindlessTexture( RHITextureSRVIndex index, RHITextureHandle texture );
 
     protected:
         /**
@@ -1678,6 +1681,7 @@ namespace sw
         /// @brief 백엔드가 마지막으로 모은 프레임입니다(`readTimestamps` 가 준다).
         RHITimestampFrame _timestampFrame;
         /// @brief 엔진이 켜기 전에는 쿼리 자원을 만들지 않는다. `setTimestampEnabled` 는 어느 스레드에서나 부르고 기록 워커가 읽어서 atomic 이다.
+        PROPERTY( NoSave )
         atomic<uint8> _bTimestampEnabled{ SW_FALSE };
 
     private:

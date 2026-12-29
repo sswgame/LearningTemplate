@@ -81,13 +81,13 @@ namespace sw
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<AdventureWorld orbsPerExchange="4"><Tower id="plateauTower" region="Plateau"/><Shrine id="oman" region="Plateau"/></AdventureWorld>`
      *        깨운 탑, 찾은 사당, 마친 사당, 증표를 가집니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_API AdventureWorldMap : public XMLCatalog<AdventureWorldMap>
     {
         friend class XMLCatalog<AdventureWorldMap>;
 
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<AdventureWorldMap>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {

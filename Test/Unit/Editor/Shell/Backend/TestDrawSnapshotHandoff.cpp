@@ -7,17 +7,22 @@
 #include "Editor/Shell/Backend/DrawSnapshotHandoff.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw::editor
+SW_TEST_FILE_BEGIN( TestDrawSnapshotHandoff )
+using namespace sw;
+using namespace sw::editor;
+
+namespace
 {
     /** @struct DrawSnapshotHandoffTestAccess @brief `DrawSnapshotHandoff` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct DrawSnapshotHandoffTestAccess
     {
-        static bool isIdle( const DrawSnapshotHandoff& self ) { return self.isIdle(); }
-    };
-} // namespace sw::editor
+        static constexpr const utf8* kIsIdle = "isIdle";
 
-SW_TEST_FILE_BEGIN( TestDrawSnapshotHandoff )
+        static bool isIdle( const DrawSnapshotHandoff& self ) { return test::ReflectedMethod<bool()>::call( self, kIsIdle ); }
+    };
+} // namespace
 
 using sw::editor::DrawSnapshotHandoff;
 
@@ -27,22 +32,22 @@ using sw::editor::DrawSnapshotHandoff;
 SW_TEST_CASE( DrawSnapshotHandoffTest, UIWritesTheNextSlotWhileTheRenderThreadDrawsThePublishedOne )
 {
     DrawSnapshotHandoff handoff;
-    SW_EXPECT_TRUE( sw::editor::DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
+    SW_EXPECT_TRUE( DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
 
     const uint32 first = handoff.waitForWriteSlot();
     handoff.publish( first );
-    SW_EXPECT_FALSE( sw::editor::DrawSnapshotHandoffTestAccess::isIdle( handoff ) ); // 낸 것을 렌더 스레드가 아직 집지 않았다
+    SW_EXPECT_FALSE( DrawSnapshotHandoffTestAccess::isIdle( handoff ) ); // 낸 것을 렌더 스레드가 아직 집지 않았다
 
     SW_EXPECT_EQUAL( first, handoff.beginRender() );
     const uint32 second = handoff.waitForWriteSlot(); // 그리는 동안 받는다 — 기다리지 않는다
     SW_EXPECT_NOT_EQUAL( first, second );
     handoff.publish( second ); // 앞 것은 이미 집혔다 — 기다리지 않는다
     handoff.endRender();
-    SW_EXPECT_FALSE( sw::editor::DrawSnapshotHandoffTestAccess::isIdle( handoff ) ); // 두 번째를 아직 그리지 않았다 — 그린 프레임의 끝은 낸 것을 건너뛰지 않고 다음 프레임 몫으로 집는다
+    SW_EXPECT_FALSE( DrawSnapshotHandoffTestAccess::isIdle( handoff ) ); // 두 번째를 아직 그리지 않았다 — 그린 프레임의 끝은 낸 것을 건너뛰지 않고 다음 프레임 몫으로 집는다
 
     SW_EXPECT_EQUAL( second, handoff.beginRender() );
     handoff.endRender();
-    SW_EXPECT_TRUE( sw::editor::DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
+    SW_EXPECT_TRUE( DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
 
     SW_EXPECT_EQUAL( second, handoff.beginRender() ); // 새로 낸 것이 없으면 같은 칸을 다시 그린다
     SW_EXPECT_NOT_EQUAL( second, handoff.waitForWriteSlot() );
@@ -63,7 +68,7 @@ SW_TEST_CASE( DrawSnapshotHandoffTest, TheEndOfADrawnFrameClaimsThePendingSnapsh
     const uint32 second = handoff.waitForWriteSlot();
     handoff.publish( second );
     handoff.endRender();                 // 그린 프레임의 끝 — 두 번째를 집는다
-    SW_EXPECT_FALSE( sw::editor::DrawSnapshotHandoffTestAccess::isIdle( handoff ) ); // 집었지만 아직 그리지 않았다
+    SW_EXPECT_FALSE( DrawSnapshotHandoffTestAccess::isIdle( handoff ) ); // 집었지만 아직 그리지 않았다
 
     const uint32 third = handoff.waitForWriteSlot(); // 집힌 칸은 내주지 않는다
     SW_EXPECT_NOT_EQUAL( second, third );
@@ -73,7 +78,7 @@ SW_TEST_CASE( DrawSnapshotHandoffTest, TheEndOfADrawnFrameClaimsThePendingSnapsh
     handoff.endRender();                              // 세 번째를 집는다
     SW_EXPECT_EQUAL( third, handoff.beginRender() );
     handoff.endRender();
-    SW_EXPECT_TRUE( sw::editor::DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
+    SW_EXPECT_TRUE( DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
 }
 
 /**
@@ -87,13 +92,13 @@ SW_TEST_CASE( DrawSnapshotHandoffTest, AFrameThatSkippedTheUIDropsTheClaimedSnap
     const uint32 second = handoff.waitForWriteSlot();
     handoff.publish( second );
     handoff.endRender(); // 두 번째를 집는다
-    SW_EXPECT_FALSE( sw::editor::DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
+    SW_EXPECT_FALSE( DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
 
     handoff.endRender(); // beginRender 없이 — 이 프레임은 UI 를 그리지 못했다
-    SW_EXPECT_TRUE( sw::editor::DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
+    SW_EXPECT_TRUE( DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
     SW_EXPECT_EQUAL( second, handoff.beginRender() ); // 게시 슬롯은 그대로라 다음에 그리는 프레임이 그린다
     handoff.endRender();
-    SW_EXPECT_TRUE( sw::editor::DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
+    SW_EXPECT_TRUE( DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
 }
 
 /**
@@ -111,7 +116,7 @@ SW_TEST_CASE( DrawSnapshotHandoffTest, AFrameThatSkippedTheUIKeepsTheNextPending
     handoff.publish( third );
 
     handoff.endRender(); // beginRender 없이 — 두 번째만 건너뛰고 세 번째를 집는다
-    SW_EXPECT_FALSE( sw::editor::DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
+    SW_EXPECT_FALSE( DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
     const uint32 fourth = handoff.waitForWriteSlot();
     SW_EXPECT_NOT_EQUAL( third, fourth );
     handoff.publish( fourth );
@@ -119,7 +124,7 @@ SW_TEST_CASE( DrawSnapshotHandoffTest, AFrameThatSkippedTheUIKeepsTheNextPending
     SW_EXPECT_EQUAL( third, handoff.beginRender() );
     handoff.endRender();
     handoff.endRender(); // 그리지 못하는 프레임이 이어져도 패킷마다 하나씩 끝난다
-    SW_EXPECT_TRUE( sw::editor::DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
+    SW_EXPECT_TRUE( DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
 }
 
 /**
@@ -132,9 +137,9 @@ SW_TEST_CASE( DrawSnapshotHandoffTest, AFrameThatSkippedTheUIReleasesThePublishe
     DrawSnapshotHandoff handoff;
     handoff.publish( handoff.waitForWriteSlot() );
     handoff.endRender(); // beginRender 없이
-    SW_EXPECT_TRUE( sw::editor::DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
+    SW_EXPECT_TRUE( DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
     handoff.publish( handoff.waitForWriteSlot() ); // 기다리지 않는다
-    SW_EXPECT_FALSE( sw::editor::DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
+    SW_EXPECT_FALSE( DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
 }
 
 /**
@@ -147,7 +152,7 @@ SW_TEST_CASE( DrawSnapshotHandoffTest, AbandonReleasesTheRenderingSlotAndThePend
     (void)handoff.beginRender();
     handoff.publish( handoff.waitForWriteSlot() );
     handoff.abandon();
-    SW_EXPECT_TRUE( sw::editor::DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
+    SW_EXPECT_TRUE( DrawSnapshotHandoffTestAccess::isIdle( handoff ) );
 }
 
 SW_TEST_FILE_END()

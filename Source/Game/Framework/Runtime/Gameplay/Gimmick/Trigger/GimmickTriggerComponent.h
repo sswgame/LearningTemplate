@@ -93,8 +93,6 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
-        friend struct GimmickTriggerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 겹치기 시작한 것(`GameObjectEvents::_overlapBegin`)을 거름에 맞으면 겹친 것 목록에 넣습니다. */
         void handleOverlapBegin( const OverlapInfo& overlap );
         /** @brief 겹침이 끝난 것(`GameObjectEvents::_overlapEnd`)을 목록에서 뺍니다. 몸과 트리거를 함께 세면 둘 다 나가야 뺍니다. 상대가 사라졌으면 살아 있지 않은 핸들을 모두 뺍니다. */
@@ -105,7 +103,9 @@ namespace sw
         /** @brief 겹친 것으로 인정할 오브젝트인지 판정합니다. 필요한 태그를 모두 가지고 있으면 true 이고, 필요한 태그가 없으면 모든 오브젝트를 인정합니다. */
         bool canAcceptOccupant( const GameObject& object ) const;
         /** @brief 바깥(테스트나 게임 규칙)이 겹친 것을 직접 추가하거나 뺍니다. 겹침 사건과 같은 목록 · 겹침 색인을 씁니다(`_listOccupant` 를 바꾸는 유일한 길). */
+        FUNCTION( TestCallable )
         void addOccupant( const GameObject& object );
+        FUNCTION( TestCallable )
         void removeOccupant( GameObjectHandle handle );
 
     private:

@@ -10,21 +10,26 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/JumpMoveComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct JumpMoveComponentTestAccess @brief `JumpMoveComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct JumpMoveComponentTestAccess
-    {
-        static void handleLeaveGround( JumpMoveComponent& self, float32 verticalSpeed ) { self.handleLeaveGround( verticalSpeed ); }
-        static void handleLanding( JumpMoveComponent& self ) { self.handleLanding(); }
-        static void startPound( JumpMoveComponent& self ) { self.startPound(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestJumpMove )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct JumpMoveComponentTestAccess @brief `JumpMoveComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct JumpMoveComponentTestAccess
+    {
+        static constexpr const utf8* kHandleLeaveGround = "handleLeaveGround";
+        static constexpr const utf8* kHandleLanding = "handleLanding";
+        static constexpr const utf8* kStartPound = "startPound";
+
+        static void handleLeaveGround( JumpMoveComponent& self, float32 verticalSpeed ) { test::ReflectedMethod<void( float32 )>::call( self, kHandleLeaveGround, verticalSpeed ); }
+        static void handleLanding( JumpMoveComponent& self ) { test::ReflectedMethod<void()>::call( self, kHandleLanding ); }
+        static void startPound( JumpMoveComponent& self ) { test::ReflectedMethod<void()>::call( self, kStartPound ); }
+    };
+} // namespace
 
 /** @brief [JumpMoveTest] 셋째 점프까지 높아지고 그 착지에서 처음으로 돌아간다 */
 SW_TEST_CASE( JumpMoveTest, LandingsRaiseTheNextJumpThenReset )

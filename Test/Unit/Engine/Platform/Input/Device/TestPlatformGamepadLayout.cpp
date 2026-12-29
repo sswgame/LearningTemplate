@@ -5,19 +5,22 @@
 #include "Engine/Platform/Input/Device/GamepadDevice.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct PlatformGamepadLayoutTestAccess @brief `PlatformGamepadLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PlatformGamepadLayoutTestAccess
-    {
-        static optional<GamepadButton> mapStandardButton( uint32 index ) { return PlatformGamepadLayout::mapStandardButton( index ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestPlatformGamepadLayout )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct PlatformGamepadLayoutTestAccess @brief `PlatformGamepadLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PlatformGamepadLayoutTestAccess
+    {
+        static constexpr const utf8* kMapStandardButton = "mapStandardButton";
+
+        static optional<GamepadButton> mapStandardButton( uint32 index ) { return test::ReflectedMethod<optional<GamepadButton>( uint32 )>::callStatic<PlatformGamepadLayout>( kMapStandardButton, index ); }
+    };
+} // namespace
 
 /** @brief [PlatformGamepadLayoutTest] W3C standard 배치의 얼굴 · 어깨 · D패드 · 가운데 버튼이 엔진 버튼으로 가고, 방아쇠 · 홈 · 범위 밖은 버튼이 없다 */
 SW_TEST_CASE( PlatformGamepadLayoutTest, StandardButtonsMapToEngineButtons )

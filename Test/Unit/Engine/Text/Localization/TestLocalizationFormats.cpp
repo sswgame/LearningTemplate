@@ -25,18 +25,6 @@
 
 namespace sw
 {
-    /** @struct TimeZoneInfoTestAccess @brief `TimeZoneInfo` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct TimeZoneInfoTestAccess
-    {
-        static int32 computeOffsetMinutes( int64 unixSeconds, const TimeZoneInfo& zone ) { return TimeZoneInfo::computeOffsetMinutes( unixSeconds, zone ); }
-    };
-
-    /** @struct CultureTableTestAccess @brief `CultureTable` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CultureTableTestAccess
-    {
-        static expected<void> loadFromDetachedText( CultureTable& self, string_view xmlText, string_view sourceName ) { return self.loadFromDetachedText( xmlText, sourceName ); }
-    };
-
     /** @brief 매니저의 충돌 검사 해시를 바꾸는 테스트 창구입니다(반사 개발 칸 · 개발 메서드, friend 없음). 실제 64 비트 충돌은 찾을 수 없어 검사가 지는 길을 이것으로 지나간다. */
     struct LocalizationManagerTestAccess
     {
@@ -62,9 +50,26 @@ namespace sw
 } // namespace sw
 
 SW_TEST_FILE_BEGIN( TestLocalizationFormats )
+using namespace sw;
 
 namespace
 {
+    /** @struct TimeZoneInfoTestAccess @brief `TimeZoneInfo` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TimeZoneInfoTestAccess
+    {
+        static constexpr const utf8* kComputeOffsetMinutes = "computeOffsetMinutes";
+
+        static int32 computeOffsetMinutes( int64 unixSeconds, const TimeZoneInfo& zone ) { return test::ReflectedMethod<int32( int64, const TimeZoneInfo& )>::callStatic<TimeZoneInfo>( kComputeOffsetMinutes, unixSeconds, zone ); }
+    };
+
+    /** @struct CultureTableTestAccess @brief `CultureTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CultureTableTestAccess
+    {
+        static constexpr const utf8* kLoadFromDetachedText = "loadFromDetachedText";
+
+        static expected<void> loadFromDetachedText( CultureTable& self, string_view xmlText, string_view sourceName ) { return test::ReflectedMethod<expected<void>( string_view, string_view )>::call( self, kLoadFromDetachedText, xmlText, sourceName ); }
+    };
+
     struct LocalizationFormatsTestInternal
     {
         // 표는 부를 때마다 읽는다 — 함수 안 static 으로 두면 기준선 뒤에 처음 만들어져 프로세스 끝까지 살아 종료 누수 보고에 늘어난 블록으로 찍혔다.
@@ -129,7 +134,7 @@ namespace
         {
             const sw::TimeZoneTable zones = loadTimeZones();
             const sw::TimeZoneInfo* pInfo = zones.findZone( pZone );
-            return pInfo != nullptr ? sw::TimeZoneInfoTestAccess::computeOffsetMinutes( unixSeconds, *pInfo ) : -9999;
+            return pInfo != nullptr ? TimeZoneInfoTestAccess::computeOffsetMinutes( unixSeconds, *pInfo ) : -9999;
         }
     };
 
@@ -363,7 +368,7 @@ SW_TEST_CASE( CultureDataTest, PluralIntegerArgumentKeepsEveryDigit )
 SW_TEST_CASE( CultureDataTest, NewLanguageIsOneDataSheet )
 {
     sw::CultureTable                                table;
-    const sw::expected<void>                        loaded = sw::CultureTableTestAccess::loadFromDetachedText( table, R"XML(<CultureTable formatVersion="0">
+    const sw::expected<void>                        loaded = CultureTableTestAccess::loadFromDetachedText( table, R"XML(<CultureTable formatVersion="0">
   <numberingSystems><numberingSystem id="deva" digits="०१२३४५६७८९" /></numberingSystems>
   <currencies><currency code="INR" symbol="₹" digits="2" /></currencies>
   <CultureInfo _code="hi" _numberingSystem="deva" _nativeName="हिन्दी" _decimalSeparator="." _groupSeparator="," _percentPattern="#%" _currencyCode="INR" _currencyPattern="¤#">
@@ -392,7 +397,7 @@ SW_TEST_CASE( CultureDataTest, MalformedDataIsALoadError )
     const auto rejects = []( sw::string_view xml, sw::string_view expectedWord )
     {
         sw::CultureTable         table;
-        const sw::expected<void> loaded = sw::CultureTableTestAccess::loadFromDetachedText( table, xml, "bad.cultures.xml" );
+        const sw::expected<void> loaded = CultureTableTestAccess::loadFromDetachedText( table, xml, "bad.cultures.xml" );
         SW_EXPECT_FALSE( loaded );
         sw::fixed_string<sw::constant::buffer::kMax512> error;
         if ( loaded.has_value() == false )
@@ -827,7 +832,7 @@ SW_TEST_CASE( LocalizationKeyIndexTest, ManagerRefusesCollidingKeys )
 SW_TEST_CASE( CultureInfoTest, ChildOverridesOnlyWhatItWrites )
 {
     sw::CultureTable                                table;
-    const sw::expected<void>                        loaded = sw::CultureTableTestAccess::loadFromDetachedText( table, kInheritanceTableXML, "inherit.cultures.xml" );
+    const sw::expected<void>                        loaded = CultureTableTestAccess::loadFromDetachedText( table, kInheritanceTableXML, "inherit.cultures.xml" );
     sw::fixed_string<sw::constant::buffer::kMax512> loadError;
     if ( loaded.has_value() == false )
         formatstring( loadError, "%#", loaded.error() );
@@ -860,7 +865,7 @@ SW_TEST_CASE( CultureInfoTest, RootWithoutPluralRulesIsAnError )
     rootXML.appendFormat( R"(<CultureTable formatVersion="0">%#<CultureInfo _code="xx" _numberingSystem="latn" _decimalSeparator="." _groupSeparator="," _percentPattern="#%" _currencyCode="USD" _currencyPattern="¤#"><_datePatterns _short="yy" _medium="y" _long="yyyy" /><_timePatterns _short="HH:mm" _medium="HH:mm:ss" /></CultureInfo></CultureTable>)",
                           kLatin );
     sw::CultureTable         rootTable;
-    const sw::expected<void> rootLoaded = sw::CultureTableTestAccess::loadFromDetachedText( rootTable, rootXML.view(), "root.cultures.xml" );
+    const sw::expected<void> rootLoaded = CultureTableTestAccess::loadFromDetachedText( rootTable, rootXML.view(), "root.cultures.xml" );
     SW_REQUIRE_FALSE( rootLoaded.has_value() );
     sw::fixed_string<sw::constant::buffer::kMax512> error;
     formatstring( error, "%#", rootLoaded.error() );
@@ -868,7 +873,7 @@ SW_TEST_CASE( CultureInfoTest, RootWithoutPluralRulesIsAnError )
     SW_EXPECT_EQUAL( size_t( 0 ), LocalizationFormatsTestInternal::countCultures( rootTable ) );
 
     sw::CultureTable childTable;
-    SW_EXPECT_TRUE( sw::CultureTableTestAccess::loadFromDetachedText( childTable, kInheritanceTableXML, "inherit.cultures.xml" ) ); // xx_yy 는 규칙을 적지 않았다
+    SW_EXPECT_TRUE( CultureTableTestAccess::loadFromDetachedText( childTable, kInheritanceTableXML, "inherit.cultures.xml" ) ); // xx_yy 는 규칙을 적지 않았다
 }
 
 /**
@@ -883,7 +888,7 @@ SW_TEST_CASE( CultureInfoTest, ParentCycleIsAnError )
         sw::StringBuilder<sw::constant::buffer::kMax512> xml;
         xml.appendFormat( "<CultureTable formatVersion=\"0\">%#%#</CultureTable>", kLatin, cultures );
         sw::CultureTable         table;
-        const sw::expected<void> loaded = sw::CultureTableTestAccess::loadFromDetachedText( table, xml.view(), "cycle.cultures.xml" );
+        const sw::expected<void> loaded = CultureTableTestAccess::loadFromDetachedText( table, xml.view(), "cycle.cultures.xml" );
         SW_EXPECT_FALSE( loaded );
         SW_EXPECT_EQUAL( size_t( 0 ), LocalizationFormatsTestInternal::countCultures( table ) );
     };
@@ -914,7 +919,7 @@ SW_TEST_CASE( CultureInfoTest, BaseChainReadsTheReflectedElements )
   </CultureInfo>
 </CultureTable>)XML";
     sw::CultureTable                                table;
-    const sw::expected<void>                        loaded = sw::CultureTableTestAccess::loadFromDetachedText( table, kTableXML, "base.cultures.xml" );
+    const sw::expected<void>                        loaded = CultureTableTestAccess::loadFromDetachedText( table, kTableXML, "base.cultures.xml" );
     sw::fixed_string<sw::constant::buffer::kMax512> loadError;
     if ( loaded.has_value() == false )
         formatstring( loadError, "%#", loaded.error() );

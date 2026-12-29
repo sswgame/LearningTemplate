@@ -21,6 +21,7 @@
 #include "Foundation/Network/Message/StreamFrameDecoder.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -126,9 +127,11 @@ namespace sw
      *     // 틱: _requestClient.update();                    // 시한
      * @endcode
      */
+    REFLECT( DevReflect )
     class SW_API NetRequestClient
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr int32 kDefaultMaxPendingRequests = 1024;
 
         /** @brief 요청 시한을 실제 단조 시계로 잽니다. */
@@ -152,9 +155,7 @@ namespace sw
         /** @brief 시한이 지난 요청을 DeadlineExceeded 로 끝냅니다. */
         void update();
 
-    private:
-        friend struct NetRequestClientTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+    public:
         struct Pending
         {
             Delegate<void( const NetResponse& )> _onResponse{};
@@ -163,14 +164,17 @@ namespace sw
             uint16                               _method{ 0 };
         };
 
+    private:
         static void complete( uint64 requestID, const Pending& pending, NetRequestStatus status, const uint8* pBody, int32 bodySize );
         /** @brief @p shouldComplete 가 참인 대기 요청을 잠금 아래 표에서 꺼내고, 잠금 밖에서 @p status 로 끝냅니다(연결 닫힘 · 시한). */
         template <typename TPredicate>
         void completeWhere( TPredicate shouldComplete, NetRequestStatus status );
 
     private:
-        ClockReference                             _clock; ///< 요청 시한을 재는 시계
-        mutable mutex                              _mutex;
+        ClockReference _clock; ///< 요청 시한을 재는 시계
+        PROPERTY( NoSave )
+        mutable mutex _mutex;
+        PROPERTY( NoSave )
         unordered_map<uint64, Pending> _mapPending SW_GUARDED_BY( _mutex );
         BitWriter _writer                          SW_GUARDED_BY( _mutex ); ///< 비밀 쓰개(`BitWriter::makeSecret`)다. 로그인 비밀번호 · 토큰 요청 본문이 지나가므로 다시 쓸 때 · 사라질 때 지운다.
         StreamMessageEndpoint* _pEndpoint          SW_GUARDED_BY( _mutex );

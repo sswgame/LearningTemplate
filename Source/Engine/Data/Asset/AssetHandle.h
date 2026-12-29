@@ -47,9 +47,11 @@ namespace sw
      *          `getState()` 가 `Ready` · `Failed` 를 본 스레드는 결과와 오류를 읽을 수 있습니다(release · acquire).
      *          TaskSubsystem 스테이지로 바꾸지 않는다 — 단계 워드는 "아직 아무도 집지 않은 단계를 기다리는 쪽이 집는다"와 정해진 스레드의 완료 단계를 함께 담는다(스테이지는 남은 수만 센다, 언리얼 FAsyncPackage 의 단계 상태와 같은 자리).
      */
+    REFLECT( DevReflect )
     class SW_API AssetLoadOperation
     {
     public:
+        REFLECT_BODY( DevReflect );
         /**
          * @brief @p pTypeName 은 로그에 쓰는 종류 이름(정적 문자열), @p path 는 요청 경로, @p memoryTag 는 이 종류의 할당 태그입니다.
          * @details 태그는 단계를 실행하는 곳(`executeLoad` · `executeCompletion` · `executeUploadPoll`) 한 곳이 건다 — 종류마다 단계 본문 머리에 메모리 태그를
@@ -135,8 +137,6 @@ namespace sw
         void markFailedWithoutLoad( string error );
 
     private:
-        friend struct AssetLoadOperationTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 단계 워드의 값입니다. */
         ENUM()
         enum Phase : uint32
@@ -162,6 +162,7 @@ namespace sw
         /** @brief 실패 이유 @p error 를 글(`문장 (대상)`)로 적어 실패로 끝냅니다. */
         void finishFailed( const Error& error );
         /** @brief 로드 단계를 아직 아무도 집지 않았으면 이 스레드가 실행합니다(워커 태스크 본문). */
+        FUNCTION( TestCallable )
         void runLoadIfUnclaimed();
 
     private:
@@ -245,9 +246,11 @@ namespace sw
      *          완료 단계가 있는 종류(텍스처)는 디바이스 스레드에서만 끝나므로, 게임 스레드가 막고 기다리면 그 단계가 영영 오지 않을 수 있습니다.
      *          로딩 화면은 프레임마다 `isReady()` 를 묻습니다.
      */
+    REFLECT( DevReflect )
     class SW_API AssetReadySet
     {
     public:
+        REFLECT_BODY( DevReflect );
         AssetReadySet() = default;
 
         /** @brief 핸들을 집합에 넣습니다. 요청 없는 핸들은 넣을 수 없습니다(assert). */
@@ -263,11 +266,11 @@ namespace sw
 
     private:
         /** @brief 상태가 @p state 인 수입니다(로딩 화면의 진행은 `Pending` · `Ready`). */
-        [[nodiscard]] size_t countState( AsyncLoadState state ) const;
+        [[nodiscard]] FUNCTION( TestCallable )
+        size_t countState( AsyncLoadState state ) const;
 
     private:
-        friend struct AssetReadySetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
+        PROPERTY( NoSave )
         vector<shared_ptr<AssetLoadOperation>> _listOperation;
     };
 } // namespace sw

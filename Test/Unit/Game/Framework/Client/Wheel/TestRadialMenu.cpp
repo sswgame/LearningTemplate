@@ -4,20 +4,24 @@
 #include "Game/Framework/Client/Wheel/RadialMenuScreen.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct RadialMenuScreenTestAccess @brief `RadialMenuScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RadialMenuScreenTestAccess
-    {
-        static float2          computeSlotOffset( int32 index, int32 count, float32 radius ) { return RadialMenuScreen::computeSlotOffset( index, count, radius ); }
-        static optional<int32> findStickSlot( const float2& stick, int32 count, float32 deadZone ) { return RadialMenuScreen::findStickSlot( stick, count, deadZone ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRadialMenu )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct RadialMenuScreenTestAccess @brief `RadialMenuScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RadialMenuScreenTestAccess
+    {
+        static constexpr const utf8* kComputeSlotOffset = "computeSlotOffset";
+        static constexpr const utf8* kFindStickSlot = "findStickSlot";
+
+        static float2          computeSlotOffset( int32 index, int32 count, float32 radius ) { return test::ReflectedMethod<float2( int32, int32, float32 )>::callStatic<RadialMenuScreen>( kComputeSlotOffset, index, count, radius ); }
+        static optional<int32> findStickSlot( const float2& stick, int32 count, float32 deadZone ) { return test::ReflectedMethod<optional<int32>( const float2&, int32, float32 )>::callStatic<RadialMenuScreen>( kFindStickSlot, stick, count, deadZone ); }
+    };
+} // namespace
 
 /** @brief [RadialMenuTest] 위가 0 번이고 시계 방향이며, 단추 자리(`computeSlotOffset`)와 같은 칸을 가리킨다(화면 y 는 아래가 +) */
 SW_TEST_CASE( RadialMenuTest, StickPointsAtTheSlotDrawnInThatDirection )

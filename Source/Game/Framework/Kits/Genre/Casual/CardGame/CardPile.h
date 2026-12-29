@@ -152,10 +152,9 @@ namespace sw
         void validateRead( ValidationContext& context ) const;
 
     private:
-        friend struct CardPileTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 더미 여럿을 통틀어 같은 번호의 카드가 두 번 나오면 true 입니다. 판 하나의 더미들은 한 덱을 나눠 가지므로 겹치면 카드가 복제된 것입니다. */
-        [[nodiscard]] static bool hasDuplicateID( const vector<const CardPile*>& listPile );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool hasDuplicateID( const vector<const CardPile*>& listPile );
 
     private:
         PROPERTY( RuntimeState )

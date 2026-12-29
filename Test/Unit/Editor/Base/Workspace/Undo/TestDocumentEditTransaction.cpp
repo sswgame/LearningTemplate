@@ -4,17 +4,22 @@
 #include "Editor/Base/Workspace/Undo/DocumentEditTransaction.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-namespace sw::editor
+SW_TEST_FILE_BEGIN( TestDocumentEditTransaction )
+using namespace sw;
+using namespace sw::editor;
+
+namespace
 {
     /** @struct DocumentEditTransactionTestAccess @brief `DocumentEditTransaction` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct DocumentEditTransactionTestAccess
     {
-        static const string& getBaseline( const DocumentEditTransaction& self ) { return *self._pBaseline; }
-    };
-} // namespace sw::editor
+        static constexpr const utf8* kBaselineField = "_pBaseline";
 
-SW_TEST_FILE_BEGIN( TestDocumentEditTransaction )
+        static const string& getBaseline( const DocumentEditTransaction& self ) { return *test::ReflectedFieldRead::readReference<shared_ptr<const string>>( self, kBaselineField ); }
+    };
+} // namespace
 
 using sw::string;
 using sw::editor::DocumentEdit;
@@ -27,27 +32,27 @@ SW_TEST_CASE( DocumentEditSpanTest, BaselineFollowsRecordedEdits )
 {
     DocumentEditTransaction span;
     span.resetBaseline( "a" );
-    SW_EXPECT_EQUAL( string( "a" ), sw::editor::DocumentEditTransactionTestAccess::getBaseline( span ) );
+    SW_EXPECT_EQUAL( string( "a" ), DocumentEditTransactionTestAccess::getBaseline( span ) );
 
     const sw::optional<DocumentEdit> direct = span.updateEdit( "Type", sw::editor::EditInteraction::Commit, []()
     { return string( "b" ); } );
     SW_REQUIRE_TRUE( direct.has_value() );
     SW_EXPECT_EQUAL( string( "a" ), *direct->_pBefore );
-    SW_EXPECT_EQUAL( string( "b" ), sw::editor::DocumentEditTransactionTestAccess::getBaseline( span ) );
+    SW_EXPECT_EQUAL( string( "b" ), DocumentEditTransactionTestAccess::getBaseline( span ) );
 
     const sw::optional<DocumentEdit> held = span.updateEdit( "Drag", sw::editor::EditInteraction::Continuous, []()
     { return string( "c" ); } );
     SW_EXPECT_FALSE( held.has_value() );
     SW_EXPECT_TRUE( span.isHolding() );
-    SW_EXPECT_EQUAL( string( "b" ), sw::editor::DocumentEditTransactionTestAccess::getBaseline( span ) ); // 쥔 동안은 구간 전 글이다
+    SW_EXPECT_EQUAL( string( "b" ), DocumentEditTransactionTestAccess::getBaseline( span ) ); // 쥔 동안은 구간 전 글이다
 
     const sw::optional<DocumentEdit> finished = span.finish( "d" );
     SW_REQUIRE_TRUE( finished.has_value() );
     SW_EXPECT_EQUAL( string( "b" ), *finished->_pBefore );
-    SW_EXPECT_EQUAL( string( "d" ), sw::editor::DocumentEditTransactionTestAccess::getBaseline( span ) );
+    SW_EXPECT_EQUAL( string( "d" ), DocumentEditTransactionTestAccess::getBaseline( span ) );
     // 연속한 단계는 글을 한 벌만 든다 — 앞 단계의 끝 글 · 다음 단계의 전 글 · 기준선이 같은 버퍼다.
     SW_EXPECT_TRUE( direct->_pAfter == finished->_pBefore );
-    SW_EXPECT_TRUE( &sw::editor::DocumentEditTransactionTestAccess::getBaseline( span ) == finished->_pAfter.get() );
+    SW_EXPECT_TRUE( &DocumentEditTransactionTestAccess::getBaseline( span ) == finished->_pAfter.get() );
 }
 
 /**
@@ -64,9 +69,9 @@ SW_TEST_CASE( DocumentEditSpanTest, ResetBaselineDropsTheHeldSpan )
 
     span.resetBaseline( "loaded" );
     SW_EXPECT_FALSE( span.isHolding() );
-    SW_EXPECT_EQUAL( string( "loaded" ), sw::editor::DocumentEditTransactionTestAccess::getBaseline( span ) );
+    SW_EXPECT_EQUAL( string( "loaded" ), DocumentEditTransactionTestAccess::getBaseline( span ) );
     SW_EXPECT_FALSE( span.finish( "c" ).has_value() );
-    SW_EXPECT_EQUAL( string( "loaded" ), sw::editor::DocumentEditTransactionTestAccess::getBaseline( span ) );
+    SW_EXPECT_EQUAL( string( "loaded" ), DocumentEditTransactionTestAccess::getBaseline( span ) );
 }
 
 SW_TEST_FILE_END()

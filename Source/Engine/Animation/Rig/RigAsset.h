@@ -20,6 +20,8 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct AssetComposeContext;
@@ -101,11 +103,13 @@ namespace sw
      *          루트에 `_base="<리그>"` 를 적으면 차이만 적는다(`DataInheritance`, 대상 · 노드의 `name` 이 열쇠). 같은 노드 줄에 다른 뼈 이름을 얹는 체형 변형이 파일 하나로 끝난다.
      *          대상은 `bone`, `socket`, `object` 중 하나를 쓰고, `rotation` 은 도 단위 [피치, 요, 롤] 이다. 노드 종류별 키는 `README.md` 의 테이블에 있다.
      */
+    REFLECT( DevReflect )
     class SW_API RigAsset
     {
         friend struct AssetTypeLoader;
 
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 리그 에셋 확장자입니다. */
         static constexpr string_view kExtension = ".rig.xml";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
@@ -134,8 +138,6 @@ namespace sw
         bool isPlanar() const { return _bPlanar == SW_TRUE; }
 
     private:
-        friend struct RigAssetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다(덮어쓰기 층 · 다시 읽기 기록 · 접속 대조는 id 로 읽을 때만 받는다). */
         [[nodiscard]] bool loadComposed( string_view xml, string_view sourceLabel, const AssetComposeContext& context );
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<RigAsset>::load` 로 한 벌을 쥔다. */
@@ -148,6 +150,7 @@ namespace sw
         /** @brief 노드 줄 하나를 읽습니다. `type` 이 노드를 만들고, 나머지 칸은 그 노드의 구조체가 읽는다. */
         [[nodiscard]] bool loadNode( const XMLNode& value, ValidationContext& issues );
         /** @brief 이름의 대상 번호입니다. 없으면 없음입니다. */
+        FUNCTION( TestCallable )
         optional<uint32> findTargetIndex( const hashed_string& name ) const;
 
     private:

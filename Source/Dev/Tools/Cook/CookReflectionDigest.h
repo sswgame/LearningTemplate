@@ -11,14 +11,18 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class TypeRegistry;
     struct FormatDesc;
 
     /** @struct CookReflectionDigest @brief 파일 머리말 참고. */
+    REFLECT( DevReflect )
     struct CookReflectionDigest
     {
+        REFLECT_BODY( DevReflect );
         /**
          * @brief @p registry 의 타입 · 프로퍼티 · 열거자와 타입마다의 기본 인스턴스 값의 지문에 쿠킹본 형식의 판(`foldFormats`)을 접은 값입니다. 이름순으로 늘어놓아 등록 순서(링크 순서)와 관계없다.
          * @details 쿠킹 결과를 정하는 표의 칸을 모두 든다 — 배치 해시(`TypeInfo::getSchemaLayoutHash`: 저작 칸의 이름 · 형식 · 상속), 옛 이름(읽기), 선언 기본값, 필수 · 열쇠(프리팹 합치기),
@@ -30,9 +34,8 @@ namespace sw
         static uint64 compute( const TypeRegistry& registry );
 
     private:
-        friend struct CookReflectionDigestTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p digest 에 형식 @p listFormat 마다의 표와 판을 차례로 접습니다. 판 하나만 달라도 값이 다르다. */
-        [[nodiscard]] static uint64 foldFormats( uint64 digest, vector_reference<const FormatDesc> listFormat );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static uint64 foldFormats( uint64 digest, vector_reference<const FormatDesc> listFormat );
     };
 } // namespace sw

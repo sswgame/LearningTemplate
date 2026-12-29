@@ -7,17 +7,9 @@
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrain.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <cmath>
-
-namespace sw
-{
-    /** @struct CoasterRideStatsTestAccess @brief `CoasterRideStats` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CoasterRideStatsTestAccess
-    {
-        static void computeRatings( CoasterRideStats& inoutStats, const CoasterRatingWeights& weights ) { CoasterRideStats::computeRatings( inoutStats, weights ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCoasterTrain )
 
@@ -25,6 +17,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CoasterRideStatsTestAccess @brief `CoasterRideStats` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CoasterRideStatsTestAccess
+    {
+        static constexpr const utf8* kComputeRatings = "computeRatings";
+
+        static void computeRatings( CoasterRideStats& inoutStats, const CoasterRatingWeights& weights ) { test::ReflectedMethod<void( CoasterRideStats&, const CoasterRatingWeights& )>::callStatic<CoasterRideStats>( kComputeRatings, inoutStats, weights ); }
+    };
+
     struct CoasterTrainTestUtil
     {
         /** @brief `theme_park.coasters.xml` 의 `<Rating>` 과 같은 평가 계수입니다(규칙 자산에는 C++ 기본값이 없다). */

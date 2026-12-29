@@ -7,20 +7,21 @@
 #include "Game/Framework/Runtime/Gameplay/Vehicle/AircraftFlightDef.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
+SW_TEST_FILE_BEGIN( TestAircraftFlight )
+using namespace sw;
+
+namespace
 {
     /** @struct AircraftComponentTestAccess @brief `AircraftComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AircraftComponentTestAccess
     {
-        static AircraftInput toAircraftInput( const ControlIntent& intent, const optional<int32>& rudderIndex ) { return AircraftComponent::toAircraftInput( intent, rudderIndex ); }
+        static constexpr const utf8* kToAircraftInput = "toAircraftInput";
+
+        static AircraftInput toAircraftInput( const ControlIntent& intent, const optional<int32>& rudderIndex ) { return test::ReflectedMethod<AircraftInput( const ControlIntent&, const optional<int32>& )>::callStatic<AircraftComponent>( kToAircraftInput, intent, rudderIndex ); }
     };
-} // namespace sw
 
-SW_TEST_FILE_BEGIN( TestAircraftFlight )
-
-namespace
-{
     constexpr float32 kGravity = 9.81f;
     constexpr float32 kStep    = 1.0f / 60.0f;
 } // namespace
@@ -83,12 +84,12 @@ SW_TEST_CASE( AircraftFlightTest, IntentMapsStickAndRudder )
     intent._move                  = sw::float2{ 0.5f, 1.0f };
     intent._moveUp                = -1.0f;
     intent._arrAnalog[1]          = 0.75f;
-    const sw::AircraftInput input = sw::AircraftComponentTestAccess::toAircraftInput( intent, sw::optional<int32>{ 1 } );
+    const sw::AircraftInput input = AircraftComponentTestAccess::toAircraftInput( intent, sw::optional<int32>{ 1 } );
     SW_EXPECT_NEAR( -1.0f, input._pitch, 0.0001f ); // 앞으로 밀면 기수를 내린다
     SW_EXPECT_NEAR( 0.5f, input._roll, 0.0001f );
     SW_EXPECT_NEAR( -1.0f, input._lift, 0.0001f );
     SW_EXPECT_NEAR( 0.75f, input._yaw, 0.0001f );
-    SW_EXPECT_NEAR( 0.0f, sw::AircraftComponentTestAccess::toAircraftInput( intent, sw::nullopt )._yaw, 0.0001f );
+    SW_EXPECT_NEAR( 0.0f, AircraftComponentTestAccess::toAircraftInput( intent, sw::nullopt )._yaw, 0.0001f );
 }
 
 SW_TEST_CASE( AircraftFlightTest, SpacecraftTranslatesOnThreeAxesAndHoldsHeight )

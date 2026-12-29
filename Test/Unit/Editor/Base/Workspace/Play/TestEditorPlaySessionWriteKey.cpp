@@ -9,22 +9,25 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/Play/EditorPlaySessionSubsystemTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <type_traits>
-
-namespace sw::editor
-{
-    /** @struct ScopedSceneEditLockTestAccess @brief `ScopedSceneEditLock` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ScopedSceneEditLockTestAccess
-    {
-        static bool isHeld( const ScopedSceneEditLock& self ) { return self._bHeld == SW_TRUE; }
-    };
-} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestEditorPlaySessionWriteKey )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct ScopedSceneEditLockTestAccess @brief `ScopedSceneEditLock` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScopedSceneEditLockTestAccess
+    {
+        static constexpr const utf8* kHeldField = "_bHeld";
+
+        static bool isHeld( const ScopedSceneEditLock& self ) { return test::ReflectedFieldRead::read<uint8>( self, kHeldField ) == SW_TRUE; }
+    };
+} // namespace
 
 // 친구가 아닌 곳에서는 열쇠를 만들 수 없다 — 기본 생성자가 비공개이고, 집합체가 아니라 `{}` 로도 건너뛰지 못한다(C++17 집합체 규칙).
 static_assert( std::is_default_constructible_v<EditorPlaySessionWriteKey> == false, "only game-thread entry points may create the play session write key" );

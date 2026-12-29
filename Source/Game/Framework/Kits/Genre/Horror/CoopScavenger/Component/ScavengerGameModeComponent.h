@@ -227,8 +227,6 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
-        friend struct ScavengerGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 씬 데이터가 가리키는 위성 · 가게 · 아이템이 카탈로그에 있는지 봅니다. 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateKeys() const;
         /** @brief 지갑 · 깃발 · 창고를 비우고 월드 상태의 시계 · 날씨로 원정을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 원정이 거절하면 이유를 남기고 false 입니다. */
@@ -270,14 +268,18 @@ namespace sw
         /** @brief 승무원 0 의 손전등이 켜졌으면 true 입니다. */
         bool isPlayerLightOn() const;
         /** @brief 동료의 경고를 기억하는 산 승무원 수입니다. */
-        int32          countWarned() const;
-        float32        getPlayerHealth() const;
-        int32          getAliveCrew() const { return requireExpedition().countAlive(); }
-        float32        getPlayerSpeedScale() const;
-        bool           isHuman( int32 player ) const;
+        int32   countWarned() const;
+        float32 getPlayerHealth() const;
+        int32   getAliveCrew() const { return requireExpedition().countAlive(); }
+        float32 getPlayerSpeedScale() const;
+        FUNCTION( TestCallable )
+        bool isHuman( int32 player ) const;
+        FUNCTION( TestCallable )
         ScavengerPhase getPhase() const { return requireExpedition().getPhase(); }
-        int32          getGroundScrapCount() const { return static_cast<int32>( requireExpedition().getFacility().getGroundScrap().size() ); }
+        FUNCTION( TestCallable )
+        int32 getGroundScrapCount() const { return static_cast<int32>( requireExpedition().getFacility().getGroundScrap().size() ); }
         /** @brief 승무원 0 이 우주선 안이면 true 입니다. */
+        FUNCTION( TestCallable )
         bool isPlayerInShip() const;
 
     private:

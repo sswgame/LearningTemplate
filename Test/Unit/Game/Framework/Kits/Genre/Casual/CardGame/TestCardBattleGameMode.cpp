@@ -15,17 +15,8 @@
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
-
-namespace sw
-{
-    /** @struct CardBattleGameModeComponentTestAccess @brief `CardBattleGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct CardBattleGameModeComponentTestAccess
-    {
-        static bool  isAwaitingCommand( const CardBattleGameModeComponent& self ) { return self.isAwaitingCommand(); }
-        static int32 getEnemyHP( const CardBattleGameModeComponent& self ) { return self.getEnemyHP(); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCardBattleGameMode )
 
@@ -33,6 +24,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct CardBattleGameModeComponentTestAccess @brief `CardBattleGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CardBattleGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kIsAwaitingCommand = "isAwaitingCommand";
+        static constexpr const utf8* kGetEnemyHP = "getEnemyHP";
+
+        static bool  isAwaitingCommand( const CardBattleGameModeComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsAwaitingCommand ); }
+        static int32 getEnemyHP( const CardBattleGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetEnemyHP ); }
+    };
+
     constexpr float32 kCardFrame = 1.0f / 60.0f;
 
     constexpr const utf8* kCardCatalogXML = R"(<CardBattleCatalog><Card id="strike" name="Strike" cost="1"><Effect type="Damage" amount="6"/></Card>

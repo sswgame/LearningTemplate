@@ -10,21 +10,25 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct EditorPreferencesStoreTestAccess @brief `EditorPreferencesStore` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorPreferencesStoreTestAccess
-    {
-        static expected<string> makeDifferenceJSON( const TypeInfo& type, const void* pCurrent, const void* pDefault ) { return EditorPreferencesStore::makeDifferenceJSON( type, pCurrent, pDefault ); }
-        static bool             applyJSON( const TypeInfo& type, void* pInstance, string_view jsonText, vector<string>& outListUnknownKey ) { return EditorPreferencesStore::applyJSON( type, pInstance, jsonText, outListUnknownKey ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestEditorPreferencesJSON )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct EditorPreferencesStoreTestAccess @brief `EditorPreferencesStore` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorPreferencesStoreTestAccess
+    {
+        static constexpr const utf8* kMakeDifferenceJSON = "makeDifferenceJSON";
+        static constexpr const utf8* kApplyJSON = "applyJSON";
+
+        static expected<string> makeDifferenceJSON( const TypeInfo& type, const void* pCurrent, const void* pDefault ) { return test::ReflectedMethod<expected<string>( const TypeInfo&, const void*, const void* )>::callStatic<EditorPreferencesStore>( kMakeDifferenceJSON, type, pCurrent, pDefault ); }
+        static bool             applyJSON( const TypeInfo& type, void* pInstance, string_view jsonText, vector<string>& outListUnknownKey ) { return test::ReflectedMethod<bool( const TypeInfo&, void*, string_view, vector<string>& )>::callStatic<EditorPreferencesStore>( kApplyJSON, type, pInstance, jsonText, outListUnknownKey ); }
+    };
+} // namespace
 
 /**
  * @brief [EditorPreferencesJSONTest] 차이 글을 새 인스턴스에 입히면 바꾼 값만 따라오고, 글에 없는 키는 그대로 둔다

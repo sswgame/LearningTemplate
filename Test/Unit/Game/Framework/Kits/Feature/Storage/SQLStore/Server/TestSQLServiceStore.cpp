@@ -21,15 +21,7 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/SQL/FakeSQLDriver.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
-
-namespace sw
-{
-    /** @struct ServiceStoreJobTestAccess @brief `ServiceStoreJob` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ServiceStoreJobTestAccess
-    {
-        static bool isCancelled( const ServiceStoreJob& self ) { return self.isCancelled(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestSQLServiceStore )
 
@@ -40,6 +32,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ServiceStoreJobTestAccess @brief `ServiceStoreJob` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServiceStoreJobTestAccess
+    {
+        static constexpr const utf8* kIsCancelled = "isCancelled";
+
+        static bool isCancelled( const ServiceStoreJob& self ) { return test::ReflectedMethod<bool()>::call( self, kIsCancelled ); }
+    };
+
     const hashed_string kTable{ "parity" };
 
     /** @brief 저장소 일 하나를 함수 하나로 감쌉니다. */

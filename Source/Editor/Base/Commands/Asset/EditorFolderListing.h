@@ -12,6 +12,8 @@
 
 #include "Editor/Base/Commands/Asset/EditorAssetIndexEntry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class AssetPaths;
@@ -25,8 +27,10 @@ namespace sw::editor
      * @struct EditorFolderListing
      * @brief 폴더 하나의 항목과 직속 하위 폴더를 읽습니다. 백그라운드 워커와 폴더 트리 캐시가 부릅니다.
      */
+    REFLECT( DevReflect )
     struct EditorFolderListing
     {
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 폴더의 직속 하위 폴더와 파일을 채웁니다. @p fileDepth 가 `ScanDepth::Recursive` 면 파일은 하위 폴더 전부에서 모으고 폴더는 직속만 모읍니다.
          * @details 임포트 원본 폴더(`raw/x`)면 짝 폴더(`x`)에서 그 원본들의 임포트 산출물을 하위 에셋으로 함께 싣는다(`attachImportedOutputs`).
@@ -37,13 +41,12 @@ namespace sw::editor
         static void collectChildFolders( const AbsolutePath& folderAbs, vector<AbsolutePath>& outList );
 
     private:
-        friend struct EditorFolderListingTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 원본 폴더 목록 @p inoutList 에 더한 `Content/` 항목을 같은 목록의 원본 항목 아래 하위 에셋으로 묶습니다. 목록의 원본에서 나오지 않은 `Content/` 항목은 뺍니다. 디스크를 보지 않는다.
          * @details 산출물에서 원본을 찾는 길은 `AssetIdentityRules::collectImportedSources` 하나이고 폴더 이름은 보지 않는다. 원본에는 `_subAssetCount`, 산출물에는 `_ownerSourceID` 를 적는다.
          *          임포트 원본 폴더의 목록에만 부른다. 유니티가 모델 아래에 메시 · 머티리얼을 하위 에셋으로 보이는 것과 같다.
          */
+        FUNCTION( TestCallable )
         static void attachImportedOutputs( const AssetIdentityRules& rules, vector<EditorFolderListingEntry>& inoutList );
     };
 } // namespace sw::editor

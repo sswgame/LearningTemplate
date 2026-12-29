@@ -66,8 +66,6 @@ namespace sw
         void releaseHeld();
 
     private:
-        friend struct CaptureFieldComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void stepOnce();
         /** @brief 붙잡을 종류를 번호로 고릅니다(`CaptureSeat::_sourceIndex`). */
         ICaptureSource& getSource( uint32 sourceIndex );
@@ -83,6 +81,7 @@ namespace sw
         /** @brief 소유자 자리에서 가운데 · 앞 방향을 구합니다. 씬 컴포넌트가 없으면 false 입니다. */
         bool tryComputeFrame( float3& outCenter, float3& outAim ) const;
         /** @brief 고정 스텝 하나입니다(붙잡기 · 궤도 · 놓기 · 놓은 탄). 게임 스레드, 틱 밖. */
+        FUNCTION( TestCallable )
         void step( GameObjectManager& manager );
 
     private:

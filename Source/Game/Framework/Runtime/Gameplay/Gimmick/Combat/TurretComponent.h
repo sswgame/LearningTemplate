@@ -126,8 +126,6 @@ namespace sw
         GameObjectHandle    getTarget() const { return _target; }
 
     private:
-        friend struct TurretComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 날아가는 탄을 한 걸음 옮기고 닿은 대상에 피해를 줍니다. `_listTagged` 를 이번 스텝의 대상 목록으로 씁니다. */
         void stepProjectiles( GameObject& owner );
         /** @brief 탄 사건 하나를 피해 · 셈 · 표면 반응으로 옮깁니다. */
@@ -138,14 +136,16 @@ namespace sw
         void fireAt( GameObject& owner, const GameObject& victim, const float3& origin, const float3& direction );
         /** @brief 날아가는 탄 한 발을 @p direction 으로 띄웁니다. */
         void launchShot( const float3& origin, const float3& direction );
+        FUNCTION( TestCallable )
         void stepOnce();
 
         /**
          * @brief 대상을 맞힐 겨눌 곳과 발사 방향을 구합니다. @p projectileSpeed 가 0 이면(히트스캔) 대상 그 자리, 아니면 앞을 겨눈 자리이고, @p gravityScale 이 0 보다 크면 낮은 포물선입니다.
          * @return 맞힐 수 있으면 true 입니다. 따라잡지 못하거나 포물선이 닿지 않으면 false 입니다.
          */
-        [[nodiscard]] static bool tryComputeAim( const float3& origin, const float3& targetPosition, const float3& targetVelocity, float32 projectileSpeed, float32 gravityScale,
-                                                 float3& outAimPoint, float3& outDirection );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool tryComputeAim( const float3& origin, const float3& targetPosition, const float3& targetVelocity, float32 projectileSpeed, float32 gravityScale,
+                                   float3& outAimPoint, float3& outDirection );
 
     private:
         PROPERTY( Category = "Turret", DisplayName = "Target Tags" )

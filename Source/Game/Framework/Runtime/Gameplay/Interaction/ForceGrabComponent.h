@@ -37,8 +37,6 @@ namespace sw
         bool use( float32 yawDegree, float32 pitchDegree );
 
     private:
-        friend struct ForceGrabComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 폰의 지금 조종 시선으로 한 번 씁니다(틱 뒤). */
         void useAimed();
         /** @brief 끄는 대상을 한 걸음 당기고, `_catchDistance` 안이면 쥡니다(게임 스레드, 틱 밖). */
@@ -47,6 +45,7 @@ namespace sw
         bool useDirection( const float3& direction );
         bool hasPullTarget() const { return _pullTarget.isValid(); }
         /** @brief @p from 의 것을 @p to 로 @p speed 로 끄는 속도입니다. 다음 걸음에 지나치지 않게 거리에 맞춰 줄입니다. */
+        FUNCTION( TestCallable )
         static float3 computePullVelocity( const float3& from, const float3& to, float32 speed, float32 stepSeconds );
 
     private:

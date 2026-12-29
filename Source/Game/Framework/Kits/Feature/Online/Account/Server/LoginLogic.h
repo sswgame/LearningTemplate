@@ -115,11 +115,11 @@ namespace sw
      * @class LoginLogic
      * @brief 로그인 서비스입니다. 서버 프로세스마다 하나이며 서비스 스레드 하나에서만 호출합니다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_KIT_SERVER_API LoginLogic final : public IAccountDirectory
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
 
         LoginLogic();
         ~LoginLogic() override;

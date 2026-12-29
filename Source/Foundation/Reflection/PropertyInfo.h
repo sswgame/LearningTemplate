@@ -8,6 +8,7 @@
 
 #include "Foundation/Reflection/ReflectMetadataBox.h"
 #include "Foundation/Reflection/ReflectionFwd.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -95,8 +96,10 @@ namespace sw
     class TypeRegistry;
 
     /// @brief 프로퍼티 하나의 리플렉션 정보입니다. 오프셋, 타입, 별칭, 컨테이너 래퍼를 담습니다.
+    REFLECT( DevReflect )
     struct SW_API PropertyInfo
     {
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 컨테이너 모양의 맨 바깥 단계입니다(종류 · 원소 · 키 형식 이름 · 래퍼 · 원소 · 키 묶음). 안쪽 단계는 `_pElementNested` 가 `_pListNestedLevel` 를 가리킨다.
          * @details 래퍼(`_pWrapper`)는 생성 코드의 정적 `const` 객체(`ContainerWrapperOf`)라 프로퍼티마다 힙에 짓지 않는다. 함수 포인터(`_pRepNotify` 등)와 같이
@@ -427,8 +430,6 @@ namespace sw
         }
 
     private:
-        friend struct PropertyInfoTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 비트필드의 바이트와 마스크를 이 빌드 구성의 실제 레이아웃에서 찾아 이 프로퍼티를 비트필드로 만듭니다.
          * @details 0 으로 채운 메모리에서 그 비트만 세우는 함수를 부르고, 바뀐 바이트와 비트를 읽는다. 언리얼의 `FBoolProperty` 가 UHT 가 만든 SetBit 함수로 하는 것과 같은 방식이다.
@@ -439,7 +440,8 @@ namespace sw
          * @param pSetBit   그 비트만 세우는 함수
          * @return 바이트 하나의 비트 하나를 찾았으면 true 입니다. 못 찾으면 오류를 남기고 마스크를 0 으로 둡니다. 서술자로 만드는 생성자는 그때 멈춥니다(조용히 빠지는 칸을 남기지 않는다).
          */
-        [[nodiscard]] bool resolveBitField( size_t ownerSize, PropertySetBitFunction pSetBit );
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool resolveBitField( size_t ownerSize, PropertySetBitFunction pSetBit );
 
     private:
         /**

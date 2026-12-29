@@ -55,11 +55,10 @@ namespace sw
 
         PhysicsJointType getJointType() const { return _jointType; }
         /** @brief 관절 핸들입니다(아직 없으면 무효). */
+        FUNCTION( TestCallable )
         PhysicsJointHandle getJointHandle() const { return _joint; }
 
     private:
-        friend struct JointBaseComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 바디 B — 부모 사슬에서 가장 가까운 강체 @p TBody 입니다. 없거나 월드에 이으면 nullptr 입니다. */
         template <typename TBody>
         const TBody* findConnectedBody() const;

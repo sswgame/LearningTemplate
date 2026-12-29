@@ -19,6 +19,8 @@
 
 #include "Engine/Data/Asset/ScopedAssetLoad.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 에셋 종류 하나의 누적입니다. */
@@ -53,9 +55,11 @@ namespace sw
      *          - 엔진 프레임 프로파일러가 있으면 `Asset.<종류>.<단계>` 구간 · `Asset.Bytes` 카운터에도 더한다(`frame breakdown` 표에 로딩이 보인다).
      *          `-gv_assetLoadProfile=0` 이면 아무것도 모으지 않는다. 보고는 `report`(`-gv_assetLoadReport=1` 이면 엔진 종료 때 `ProfilerLaunchSubsystem` 이 부른다).
      */
+    REFLECT( DevReflect )
     class SW_DEV_TOOLS_API AssetLoadProfilerSubsystem final : public Subsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr uint32 kSlowestCount           = 16;
         static constexpr uint64 kSyncLoadLogNanoseconds = static_cast<uint64>( constant::time::kNanosecondsPerMillisecond ); ///< 씬 갱신 안의 동기 로드를 알리는 문턱
         SW_SUBSYSTEM_NAME( "AssetLoadProfilerSubsystem", MemoryTag::EngineMisc );
@@ -78,8 +82,6 @@ namespace sw
         IAssetLoadListener& getAssetLoadListener() { return _assetLoadListener; }
 
     private:
-        friend struct AssetLoadProfilerSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 로드 한 번을 더합니다. 꺼져 있으면 버립니다. */
         void submit( const AssetLoadRecord& record );
         /** @brief 종류별 누적을 총 시간이 긴 것부터 담습니다. */
@@ -87,21 +89,25 @@ namespace sw
         /** @brief 가장 느린 로드를 느린 것부터 담습니다. */
         void collectSlowest( vector<AssetLoadRecord>& outListRecord ) const;
         /** @brief 기록이 켜졌는지입니다(게임 스레드가 뜬 사본 — 어느 스레드에서든 부른다). */
+        FUNCTION( TestCallable )
         bool isEnabled() const;
         /**
          * @brief 씬 갱신(컴포넌트 틱 · 프레임 시스템)이 도는 동안인지를 정합니다(게임 스레드 — `Engine::Frame::tickActiveScene`).
          * @details 그동안의 동기 로드는 그 프레임을 로드 시간만큼 멈춘다. 씬을 짓는 로드(로딩 화면 · 에디터 명령)는 이 밖이라 세지 않는다.
          */
+        FUNCTION( TestCallable )
         void setSceneUpdateActive( bool bActive );
         /**
          * @brief 부른 스레드에서 끝난 동기 로드(`TaskExecutionThread::CallingThread`) 하나를 받습니다. 게임 스레드의 씬 갱신 안이면 세고, 경로마다 처음 한 번
          *        `kSyncLoadLogNanoseconds` 이상 걸린 것을 로그(`AssetLoad.SyncInSceneUpdate`)로 알립니다.
          * @details 언리얼이 게임 스레드의 동기 로드(`FlushAsyncLoading`)를 로그로 알리는 자리다(기억). 정보 로그인 까닭은 씬의 첫 프레임(BeginPlay)이 늘 얼마쯤 동기로 읽기 때문이다.
          */
-        void          recordSyncLoad( const utf8* pType, string_view path, uint64 elapsedNanoseconds );
+        FUNCTION( TestCallable )
+        void recordSyncLoad( const utf8* pType, string_view path, uint64 elapsedNanoseconds );
+        FUNCTION( TestCallable )
         SyncLoadTotal getSceneUpdateSyncLoads() const;
 
-    private:
+    public:
         /** @brief 종류 하나의 누적과 프레임 프로파일러 구간 번호(단계마다)입니다. */
         struct TypeEntry
         {
@@ -109,6 +115,7 @@ namespace sw
             EnumArray<AssetLoadPhase, uint32> _arrProfilerSlot{};
         };
 
+    private:
         /** @brief 엔진 창구 구현입니다. 다중 상속 대신 멤버로 건다(`VisualLoggerSubsystem` 과 같은 꼴). */
         class AssetLoadListener final : public IAssetLoadListener
         {
@@ -128,10 +135,15 @@ namespace sw
         };
 
     private:
-        mutable mutex                             _mutex;
-        vector<TypeEntry> _listType               SW_GUARDED_BY( _mutex );
-        vector<AssetLoadRecord> _listSlowest      SW_GUARDED_BY( _mutex ); ///< 느린 것부터(최대 kSlowestCount)
-        SyncLoadTotal _syncLoadTotal              SW_GUARDED_BY( _mutex );
+        PROPERTY( NoSave )
+        mutable mutex _mutex;
+        PROPERTY( NoSave )
+        vector<TypeEntry> _listType SW_GUARDED_BY( _mutex );
+        PROPERTY( NoSave )
+        vector<AssetLoadRecord> _listSlowest SW_GUARDED_BY( _mutex ); ///< 느린 것부터(최대 kSlowestCount)
+        PROPERTY( NoSave )
+        SyncLoadTotal _syncLoadTotal SW_GUARDED_BY( _mutex );
+        PROPERTY( NoSave )
         unordered_set<string> _uniqueSyncLoadPath SW_GUARDED_BY( _mutex ); ///< 이미 알린 경로
         atomic<uint8>                             _bEnabled;               ///< `-gv_assetLoadProfile` 의 사본(게임 스레드가 뜬다) — 로드 워커 · 렌더 스레드의 `submit` 이 잠금 없이 읽는다
         atomic<uint8>                             _bSceneUpdateActive;     ///< 게임 스레드가 쓰고, 로드를 끝낸 스레드가 읽는다

@@ -5,6 +5,8 @@
 #pragma once
 #include "Engine/Diagnostics/Automation/AutomationReadiness.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
 #if defined( SW_SHIPPING )
     #error "AutomationReadinessTestAccess.h is test-only"
 #endif
@@ -14,6 +16,8 @@ namespace sw
     /** @struct AutomationReadinessTestAccess @brief `AutomationReadiness` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AutomationReadinessTestAccess
     {
-        static constexpr bool isNotApplicable( const AutomationReadiness& self ) { return self._state == AutomationReadiness::State::NotApplicable; }
+        static constexpr const utf8* kStateField = "_state";
+
+        static bool isNotApplicable( const AutomationReadiness& self ) { return test::ReflectedFieldRead::readReference<AutomationReadiness::State>( self, kStateField ) == AutomationReadiness::State::NotApplicable; }
     };
 } // namespace sw

@@ -9,17 +9,8 @@
 #include "Dev/Tools/Client/Shader/ShaderRecompiler.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
-
-namespace sw
-{
-    /** @struct ShaderRecompilerTestAccess @brief `ShaderRecompiler` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ShaderRecompilerTestAccess
-    {
-        static void                        removeRetriedPipelines( vector<ShaderReloadFailure>& inoutListFailure, const vector<string>& listChangedPath ) { ShaderRecompiler::removeRetriedPipelines( inoutListFailure, listChangedPath ); }
-        static vector<ShaderReloadFailure> mergeBatchFailures( vector<ShaderReloadFailure> listCompileFailure, vector<ShaderReloadFailure> listPrevious ) { return ShaderRecompiler::mergeBatchFailures( std::move( listCompileFailure ), std::move( listPrevious ) ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestShaderRecompiler )
 
@@ -27,6 +18,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ShaderRecompilerTestAccess @brief `ShaderRecompiler` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShaderRecompilerTestAccess
+    {
+        static constexpr const utf8* kRemoveRetriedPipelines = "removeRetriedPipelines";
+        static constexpr const utf8* kMergeBatchFailures = "mergeBatchFailures";
+
+        static void                        removeRetriedPipelines( vector<ShaderReloadFailure>& inoutListFailure, const vector<string>& listChangedPath ) { test::ReflectedMethod<void( vector<ShaderReloadFailure>&, const vector<string>& )>::callStatic<ShaderRecompiler>( kRemoveRetriedPipelines, inoutListFailure, listChangedPath ); }
+        static vector<ShaderReloadFailure> mergeBatchFailures( vector<ShaderReloadFailure> listCompileFailure, vector<ShaderReloadFailure> listPrevious ) { return test::ReflectedMethod<vector<ShaderReloadFailure>( vector<ShaderReloadFailure>, vector<ShaderReloadFailure> )>::callStatic<ShaderRecompiler>( kMergeBatchFailures, std::move( listCompileFailure ), std::move( listPrevious ) ); }
+    };
+
     RHIPipelineStateDesc makeGraphicsDesc( const utf8* pVertexPath, const utf8* pPixelPath )
     {
         RHIPipelineStateDesc desc{};

@@ -27,24 +27,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/ScopedEditorScope.h"
-
-namespace sw::editor
-{
-    /** @struct MeshModifierGPUProgramTestAccess @brief `MeshModifierGPUProgram` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MeshModifierGPUProgramTestAccess
-    {
-        static uint32 getTypeCount() { return MeshModifierGPUProgram::getTypeCount(); }
-    };
-
-    /** @struct MeshModifierEditorSubsystemTestAccess @brief `MeshModifierEditorSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MeshModifierEditorSubsystemTestAccess
-    {
-        static CommandStack&  getUndoStack( MeshModifierEditorSubsystem& self ) { return self.getUndoStack(); }
-        static expected<void> setTarget( MeshModifierEditorSubsystem& self, GameObject* pObject ) { return self.setTarget( pObject ); }
-        static expected<void> setTargetData( MeshModifierEditorSubsystem& self, GameObjectHandle target, string_view meshPath, MeshAssetData sourceData ) { return self.setTargetData( target, meshPath, sourceData ); }
-        static void           clearTarget( MeshModifierEditorSubsystem& self ) { self.clearTarget(); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMeshModifierSweep )
 
@@ -53,6 +36,28 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct MeshModifierGPUProgramTestAccess @brief `MeshModifierGPUProgram` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MeshModifierGPUProgramTestAccess
+    {
+        static constexpr const utf8* kGetTypeCount = "getTypeCount";
+
+        static uint32 getTypeCount() { return test::ReflectedMethod<uint32()>::callStatic<MeshModifierGPUProgram>( kGetTypeCount ); }
+    };
+
+    /** @struct MeshModifierEditorSubsystemTestAccess @brief `MeshModifierEditorSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MeshModifierEditorSubsystemTestAccess
+    {
+        static constexpr const utf8* kGetUndoStack = "getUndoStack";
+        static constexpr const utf8* kSetTarget = "setTarget";
+        static constexpr const utf8* kSetTargetData = "setTargetData";
+        static constexpr const utf8* kClearTarget = "clearTarget";
+
+        static CommandStack&  getUndoStack( MeshModifierEditorSubsystem& self ) { return test::ReflectedMethod<CommandStack&()>::call( self, kGetUndoStack ); }
+        static expected<void> setTarget( MeshModifierEditorSubsystem& self, GameObject* pObject ) { return test::ReflectedMethod<expected<void>( GameObject* )>::call( self, kSetTarget, pObject ); }
+        static expected<void> setTargetData( MeshModifierEditorSubsystem& self, GameObjectHandle target, string_view meshPath, MeshAssetData sourceData ) { return test::ReflectedMethod<expected<void>( GameObjectHandle, string_view, MeshAssetData )>::call( self, kSetTargetData, target, meshPath, sourceData ); }
+        static void           clearTarget( MeshModifierEditorSubsystem& self ) { test::ReflectedMethod<void()>::call( self, kClearTarget ); }
+    };
+
     struct MeshModifierSweepTestUtil
     {
         static constexpr int32 kGridCount = 5;

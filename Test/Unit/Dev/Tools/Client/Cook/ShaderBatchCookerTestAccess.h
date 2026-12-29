@@ -9,6 +9,8 @@
 
 #include "Engine/System/Config/RHIBackend.h"
 
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+
 #if defined( SW_SHIPPING )
     #error "ShaderBatchCookerTestAccess.h is test-only"
 #endif
@@ -18,7 +20,10 @@ namespace sw
     /** @struct ShaderBatchCookerTestAccess @brief `ShaderBatchCooker` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ShaderBatchCookerTestAccess
     {
-        static vector<ShaderCookRequest> selectSample( const vector<ShaderCookRequest>& listRequest, const vector<ShaderCookSampleAxis>& listAxis ) { return ShaderBatchCooker::selectSample( listRequest, listAxis ); }
-        static ShaderCookSummary         cookRequests( const AbsolutePath& cookedDir, const vector<ShaderCookRequest>& listRequest, const vector<RHIBackend>& listTargetFormat ) { return ShaderBatchCooker::cookRequests( cookedDir, listRequest, listTargetFormat ); }
+        static constexpr const utf8* kSelectSample = "selectSample";
+        static constexpr const utf8* kCookRequests = "cookRequests";
+
+        static vector<ShaderCookRequest> selectSample( const vector<ShaderCookRequest>& listRequest, const vector<ShaderCookSampleAxis>& listAxis ) { return test::ReflectedMethod<vector<ShaderCookRequest>( const vector<ShaderCookRequest>&, const vector<ShaderCookSampleAxis>& )>::callStatic<ShaderBatchCooker>( kSelectSample, listRequest, listAxis ); }
+        static ShaderCookSummary         cookRequests( const AbsolutePath& cookedDir, const vector<ShaderCookRequest>& listRequest, const vector<RHIBackend>& listTargetFormat ) { return test::ReflectedMethod<ShaderCookSummary( const AbsolutePath&, const vector<ShaderCookRequest>&, const vector<RHIBackend>& )>::callStatic<ShaderBatchCooker>( kCookRequests, cookedDir, listRequest, listTargetFormat ); }
     };
 } // namespace sw

@@ -18,19 +18,9 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw
-{
-    /** @struct PartyComponentTestAccess @brief `PartyComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PartyComponentTestAccess
-    {
-        static bool  dismiss( PartyComponent& self, const hashed_string& id ) { return self.dismiss( id ); }
-        static bool  setMemberActive( PartyComponent& self, const hashed_string& id, bool bActive ) { return self.setMemberActive( id, bActive ); }
-        static int32 evaluateLeave( PartyComponent& self ) { return self.evaluateLeave(); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestPartyComponent )
 
@@ -38,6 +28,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct PartyComponentTestAccess @brief `PartyComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PartyComponentTestAccess
+    {
+        static constexpr const utf8* kDismiss = "dismiss";
+        static constexpr const utf8* kSetMemberActive = "setMemberActive";
+        static constexpr const utf8* kEvaluateLeave = "evaluateLeave";
+
+        static bool  dismiss( PartyComponent& self, const hashed_string& id ) { return test::ReflectedMethod<bool( const hashed_string& )>::call( self, kDismiss, id ); }
+        static bool  setMemberActive( PartyComponent& self, const hashed_string& id, bool bActive ) { return test::ReflectedMethod<bool( const hashed_string&, bool )>::call( self, kSetMemberActive, id, bActive ); }
+        static int32 evaluateLeave( PartyComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kEvaluateLeave ); }
+    };
+
     struct PartyTestUtil
     {
         static constexpr const utf8* kDefinitionField = "_listDefinition";

@@ -21,6 +21,8 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class ValidationContext;
@@ -48,8 +50,10 @@ namespace sw
     };
 
     /** @brief `.probes` 하나의 내용입니다. 파일 머리말을 참고하세요. */
+    REFLECT( DevReflect )
     struct SW_API LightProbeGrid
     {
+        REFLECT_BODY( DevReflect );
         static constexpr string_view kExtension = ".probes";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
@@ -72,11 +76,11 @@ namespace sw
         [[nodiscard]] expected<void> loadFromAsset( const AssetID& assetID );
 
     private:
-        friend struct LightProbeGridTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 바이트로 만듭니다(리틀 엔디언). */
+        FUNCTION( TestCallable )
         void makeBytes( vector<uint8>& outBytes ) const;
         /** @brief 바이트를 읽습니다. 매직, 버전, 길이, 구조가 틀리면 그 까닭이고 내용은 부르기 전 그대로입니다(새 값에 읽어 다 읽었을 때만 옮긴다). */
-        [[nodiscard]] expected<void> readFromBytes( const uint8* pData, size_t size );
+        [[nodiscard]] FUNCTION( TestCallable )
+        expected<void> readFromBytes( const uint8* pData, size_t size );
     };
 } // namespace sw

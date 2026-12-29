@@ -67,14 +67,13 @@ namespace sw
         bool needsUIActions() const override { return _bListening == false; }
 
     private:
-        friend struct KeyRebindScreenTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 받은 슬롯을 소비하고, 겹치면 묻는 상태로 바꾸며, 아니면 보류 값으로 넣고 닫습니다. */
         void capture( const InputKey& slot );
         /** @brief 겹침을 묻는 상태로 바꿉니다. 상대 이름, 바꾸기 버튼(상대가 설정일 때만), 포커스를 맞춥니다. */
         void showConflict( const hashed_string& otherSettingID, const hashed_string& otherAction );
         /** @brief 이 창이 찾는 위젯이 문서에 모두 있으면 true 입니다. 빠진 위젯마다 오류를 남깁니다. */
-        [[nodiscard]] bool validateWidgets() const;
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool validateWidgets() const;
 
     private:
         string                 _capturedSlotText; ///< 받은 슬롯의 텍스트입니다(겹침을 물을 때 바꾸기에 씁니다).

@@ -19,17 +19,12 @@
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
 #include "Unit/Foundation/AsyncFile/AsyncFileIOSubsystemTestAccess.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <type_traits>
 
 namespace sw
 {
-    /** @struct PackPatchManifestTestAccess @brief `PackPatchManifest` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PackPatchManifestTestAccess
-    {
-        static bool validateSignatureText( const PackPatchManifest& self, string_view sourceName ) { return self.validateSignatureText( sourceName ); }
-    };
-
     /** @struct AtomicFileWriterTestAccess @brief `AtomicFileWriter` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AtomicFileWriterTestAccess
     {
@@ -49,6 +44,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct PackPatchManifestTestAccess @brief `PackPatchManifest` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PackPatchManifestTestAccess
+    {
+        static constexpr const utf8* kValidateSignatureText = "validateSignatureText";
+
+        static bool validateSignatureText( const PackPatchManifest& self, string_view sourceName ) { return test::ReflectedMethod<bool( string_view )>::call( self, kValidateSignatureText, sourceName ); }
+    };
+
     struct PackPatchTestUtil
     {
         /** @brief 서명 채널의 패치 팩(블록 해시 표 + 색인 요약)을 씁니다. */

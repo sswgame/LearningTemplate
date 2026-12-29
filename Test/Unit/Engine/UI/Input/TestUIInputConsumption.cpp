@@ -17,22 +17,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
-
-namespace sw
-{
-    /** @struct UIInputRouterTestAccess @brief `UIInputRouter` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct UIInputRouterTestAccess
-    {
-        static bool tryGetInputMode( const RawInputEvent& rawEvent, const InputSettings& settings, UIInputMode& outMode ) { return UIInputRouter::tryGetInputMode( rawEvent, settings, outMode ); }
-    };
-
-    /** @struct UIInputConsumptionTestAccess @brief `UIInputConsumption` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct UIInputConsumptionTestAccess
-    {
-        static bool isSlotConsumed( const UIInputConsumption& self, const InputKey& slot ) { return self.isSlotConsumed( slot ); }
-        static bool hasConsumedInput( const UIInputConsumption& self ) { return self.hasConsumedInput(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestUIInputConsumption )
 
@@ -40,6 +25,25 @@ using namespace sw;
 
 namespace
 {
+    /** @struct UIInputRouterTestAccess @brief `UIInputRouter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UIInputRouterTestAccess
+    {
+        static constexpr const utf8* kTryGetInputMode = "tryGetInputMode";
+
+        static bool tryGetInputMode( const RawInputEvent& rawEvent, const InputSettings& settings, UIInputMode& outMode ) { return test::ReflectedMethod<bool( const RawInputEvent&, const InputSettings&, UIInputMode& )>::callStatic<UIInputRouter>( kTryGetInputMode, rawEvent, settings, outMode ); }
+    };
+
+    /** @struct UIInputConsumptionTestAccess @brief `UIInputConsumption` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UIInputConsumptionTestAccess
+    {
+        static constexpr const utf8* kIsSlotConsumed = "isSlotConsumed";
+
+        static constexpr const utf8* kHasConsumedInput = "hasConsumedInput";
+
+        static bool isSlotConsumed( const UIInputConsumption& self, const InputKey& slot ) { return test::ReflectedMethod<bool( const InputKey& )>::call( self, kIsSlotConsumed, slot ); }
+        static bool hasConsumedInput( const UIInputConsumption& self ) { return test::ReflectedMethod<bool()>::call( self, kHasConsumedInput ); }
+    };
+
     /** @brief 창 없이 장치 상태만 쓰는 입력 관리자와, 소비할 액션 하나가 든 맵입니다. */
     struct UIConsumptionScene
     {

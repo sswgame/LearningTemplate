@@ -42,17 +42,7 @@
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Flow/ContentPreparationTestAccess.h"
-
-namespace sw
-{
-    /** @struct ModSessionTestAccess @brief `ModSession` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ModSessionTestAccess
-    {
-        static bool         apply( ModSession& self, const ContentPreparationKey& token, const ModSessionRequest& request, const ModSupportSettings& settings ) { return self.apply( token, request, settings ); }
-        static AbsolutePath getInstallFolder() { return ModSession::getInstallFolder(); }
-        static AbsolutePath getInstallFolder( const ProcessRoots& roots ) { return ModSession::getInstallFolder( roots ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestModSession )
 
@@ -63,6 +53,19 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ModSessionTestAccess @brief `ModSession` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModSessionTestAccess
+    {
+        static constexpr const utf8* kGetInstallFolder = "getInstallFolder";
+        static constexpr const utf8* kMakeInstallFolder = "makeInstallFolder";
+
+        static constexpr const utf8* kApply = "apply";
+
+        static bool         apply( ModSession& self, const ContentPreparationKey& token, const ModSessionRequest& request, const ModSupportSettings& settings ) { return test::ReflectedMethod<bool( const ContentPreparationKey&, const ModSessionRequest&, const ModSupportSettings& )>::call( self, kApply, token, request, settings ); }
+        static AbsolutePath getInstallFolder() { return test::ReflectedMethod<AbsolutePath()>::callStatic<ModSession>( kGetInstallFolder ); }
+        static AbsolutePath getInstallFolder( const ProcessRoots& roots ) { return test::ReflectedMethod<AbsolutePath( const ProcessRoots& )>::callStatic<ModSession>( kMakeInstallFolder, roots ); }
+    };
+
     struct ModSessionTestInternal
     {
         static constexpr const utf8* kBasePath = "testproject/data/welcome.xml";

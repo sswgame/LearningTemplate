@@ -9,19 +9,22 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/Client/Capture/BugReportTestAccess.h"
-
-namespace sw
-{
-    /** @struct DevConsoleHostTestAccess @brief `DevConsoleHost` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct DevConsoleHostTestAccess
-    {
-        static vector<string_view> splitStartupCommands( string_view commandText ) { return DevConsoleHost::splitStartupCommands( commandText ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestBugReport )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct DevConsoleHostTestAccess @brief `DevConsoleHost` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DevConsoleHostTestAccess
+    {
+        static constexpr const utf8* kSplitStartupCommands = "splitStartupCommands";
+
+        static vector<string_view> splitStartupCommands( string_view commandText ) { return test::ReflectedMethod<vector<string_view>( string_view )>::callStatic<DevConsoleHost>( kSplitStartupCommands, commandText ); }
+    };
+} // namespace
 
 // 다른 프로세스의 보관 개수 정리가 목록을 읽는 사이에 폴더를 지울 수 있다. 사라진 리포트는 오류 로그 없이 "없음" 이다(로그가 나면 이 테스트가 진다).
 SW_TEST_CASE( BugReportTest, ReportThatVanishedIsNotAnError )

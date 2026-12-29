@@ -4,24 +4,7 @@
 #include "Editor/Panels/Session/Multiplayer/Model/MultiplayerSyncClientQuery.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw::editor
-{
-    /** @struct MultiplayerSyncClientQueryTestAccess @brief `MultiplayerSyncClientQuery` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MultiplayerSyncClientQueryTestAccess
-    {
-        static bool isWaitingForObjects( const MultiplayerSyncClientQuery& self ) { return self._bObjectRequest != SW_FALSE; }
-    };
-
-    /** @struct EditorStateHashComparerTestAccess @brief `EditorStateHashComparer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorStateHashComparerTestAccess
-    {
-        static bool hasChannelOrigin( const EditorStateHashComparer& self, int32 sourceIndex )
-        {
-            return 0 <= sourceIndex && sourceIndex < EditorStateHashComparer::kSourceCount && self._arrChannel[sourceIndex]._bValid;
-        }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestMultiplayerSyncClientQuery )
 
@@ -30,6 +13,25 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct MultiplayerSyncClientQueryTestAccess @brief `MultiplayerSyncClientQuery` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MultiplayerSyncClientQueryTestAccess
+    {
+        static constexpr const utf8* kObjectRequestField = "_bObjectRequest";
+
+        static bool isWaitingForObjects( const MultiplayerSyncClientQuery& self ) { return test::ReflectedFieldRead::read<bool>( self, kObjectRequestField ); }
+    };
+
+    /** @struct EditorStateHashComparerTestAccess @brief `EditorStateHashComparer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorStateHashComparerTestAccess
+    {
+        static constexpr const utf8* kArrChannelField = "_arrChannel";
+
+        static bool hasChannelOrigin( const EditorStateHashComparer& self, int32 sourceIndex )
+        {
+            return 0 <= sourceIndex && sourceIndex < EditorStateHashComparer::kSourceCount && test::ReflectedFieldRead::readReference<array<EditorStateHashComparer::ChannelOrigin, EditorStateHashComparer::kSourceCount>>( self, kArrChannelField )[sourceIndex]._bValid;
+        }
+    };
+
     /** @brief 프로세스 표만 가진 세션입니다. 묻는 줄을 기억하고, 답은 케이스가 표를 고쳐 흉내 냅니다. */
     class FakeNetPlayProcesses final : public IEditorNetPlayProcesses
     {

@@ -5,19 +5,22 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/LifeSkillComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct LifeSkillComponentTestAccess @brief `LifeSkillComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LifeSkillComponentTestAccess
-    {
-        static int64 getTotalXP( const LifeSkillComponent& self, LifeSkillType type ) { return self.getTotalXP( type ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestLifeSkill )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct LifeSkillComponentTestAccess @brief `LifeSkillComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LifeSkillComponentTestAccess
+    {
+        static constexpr const utf8* kGetTotalXP = "getTotalXP";
+
+        static int64 getTotalXP( const LifeSkillComponent& self, LifeSkillType type ) { return test::ReflectedMethod<int64( LifeSkillType )>::call( self, kGetTotalXP, type ); }
+    };
+} // namespace
 
 /** @brief [LifeSkillTest] 행동 세 번(30 경험치)에 2 레벨이 되고, 기운은 모자라면 쓰지 않으며 게임 시간만큼 찬다 */
 SW_TEST_CASE( LifeSkillTest, ExperienceLevelsAndEnergy )

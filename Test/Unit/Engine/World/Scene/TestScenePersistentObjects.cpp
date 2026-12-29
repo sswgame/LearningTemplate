@@ -14,15 +14,7 @@
 #include "Unit/Engine/World/Object/Component/ScopedSceneStateRegistration.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
-
-namespace sw
-{
-    /** @struct SceneSubsystemTestAccess @brief `SceneSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SceneSubsystemTestAccess
-    {
-        static bool isPersistent( const SceneSubsystem& self, const GameObject* pObject ) { return self.isPersistent( pObject ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestScenePersistentObjects )
 
@@ -30,6 +22,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SceneSubsystemTestAccess @brief `SceneSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SceneSubsystemTestAccess
+    {
+        static constexpr const utf8* kIsPersistent = "isPersistent";
+
+        static bool isPersistent( const SceneSubsystem& self, const GameObject* pObject ) { return test::ReflectedMethod<bool( const GameObject* )>::call( self, kIsPersistent, pObject ); }
+    };
+
     struct ScenePersistentObjectsTestUtil
     {
         /** @brief 셀 (0,0) 에 씬 오브젝트 하나(파일 id 1, 자리 2,0,5)인 스트리밍 문서입니다. 셀 한 변 10 m, 로딩 반경 6 m. */

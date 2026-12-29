@@ -126,8 +126,7 @@ namespace sw
         [[nodiscard]] static optional<SceneLinkPath> findShortestPath( const GameObjectManager& manager, const float3& from, const float3& target );
 
     private:
-        friend struct SceneLinkComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-        friend class SceneLinkSubsystem;            ///< 상태 · 풀린 출구 · 기다리는 몸을 쓴다
+        friend class SceneLinkSubsystem; ///< 상태 · 풀린 출구 · 기다리는 몸을 쓴다
 
         /** @brief 지금 출구 오브젝트의 핸들입니다. */
         GameObjectHandle getExit() const { return _exitName.empty() ? _destination : _resolvedExit; }
@@ -137,9 +136,11 @@ namespace sw
          */
         [[nodiscard]] optional<SceneLinkPath> findPath( const float3& from, const float3& target ) const;
         /** @brief `isCrossing` 의 링크 로컬 판정입니다. */
-        [[nodiscard]] static bool isCrossingLocal( SceneLinkBoundary boundary, const float3& halfExtents, const float3& previous, const float3& current );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool isCrossingLocal( SceneLinkBoundary boundary, const float3& halfExtents, const float3& previous, const float3& current );
         /** @brief 경계를 넘는 선분이면 넘는 자리의 비율(0 = @p previous, 1 = @p current)입니다. */
-        [[nodiscard]] static optional<float32> findCrossingLocal( SceneLinkBoundary boundary, const float3& halfExtents, const float3& previous, const float3& current );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static optional<float32> findCrossingLocal( SceneLinkBoundary boundary, const float3& halfExtents, const float3& previous, const float3& current );
 
     private:
         static constexpr float32 kBoundaryTolerance = 0.01f; ///< 문틀 · 바닥에 발이 닿은 자리도 안으로 친다(m)

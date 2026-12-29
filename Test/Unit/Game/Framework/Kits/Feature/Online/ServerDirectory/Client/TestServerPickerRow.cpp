@@ -11,16 +11,7 @@
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryTypes.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ServerBrowserScreenTestAccess @brief `ServerBrowserScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ServerBrowserScreenTestAccess
-    {
-        static unique_ptr<Widget> makeRow() { return ServerBrowserScreen::makeRow(); }
-        static void               bindRow( Widget& row, const ServerListEntry& server ) { ServerBrowserScreen::bindRow( row, server ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestServerPickerRow )
 
@@ -28,6 +19,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ServerBrowserScreenTestAccess @brief `ServerBrowserScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServerBrowserScreenTestAccess
+    {
+        static constexpr const utf8* kMakeRow = "makeRow";
+        static constexpr const utf8* kBindRow = "bindRow";
+
+        static unique_ptr<Widget> makeRow() { return test::ReflectedMethod<unique_ptr<Widget>()>::callStatic<ServerBrowserScreen>( kMakeRow ); }
+        static void               bindRow( Widget& row, const ServerListEntry& server ) { test::ReflectedMethod<void( Widget&, const ServerListEntry& )>::callStatic<ServerBrowserScreen>( kBindRow, row, server ); }
+    };
+
     struct ServerPickerRowTestUtil
     {
         static ServerListEntry makeServer( const utf8* pRegion, uint8 fillPercent, ServerState state )

@@ -126,9 +126,11 @@ namespace sw
      *          씬을 고치는 길(스텝)이 돈다 — 경로 줄의 `Fence` 와 같은 형식이다. 닫지 않고 버리면 검사 구성에서 멈춘다.
      *          유니티 `RaycastCommand`(잡 질의) · 언리얼 물리 씬 읽기 잠금 자리이고, 일괄 질의 API 는 쓰는 곳이 늘면 그 위에 얹는다.
      */
+    REFLECT( DevReflect )
     class SW_API ScopedPhysicsRead
     {
     public:
+        REFLECT_BODY( DevReflect );
         ScopedPhysicsRead( ScopedPhysicsRead&& other ) noexcept;
         ScopedPhysicsRead& operator=( ScopedPhysicsRead&& )      = delete;
         ScopedPhysicsRead( const ScopedPhysicsRead& )            = delete;
@@ -136,22 +138,22 @@ namespace sw
         ~ScopedPhysicsRead();
 
     private:
-        friend struct ScopedPhysicsReadTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class ScenePhysicsSubsystem;
         ScopedPhysicsRead( ScenePhysicsSubsystem& owner, const IPhysicsScene3D* pQuery3D, const IPhysicsScene2D* pQuery2D );
 
     private:
         ScenePhysicsSubsystem* _pOwner; ///< 닫으면 nullptr
+        PROPERTY( NoSave )
         const IPhysicsScene3D* _pQuery3D;
         const IPhysicsScene2D* _pQuery2D;
     };
 
     /** @class ScenePhysicsSubsystem @brief 씬 하나의 강체 물리입니다. 파일 머리말 참고. */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API ScenePhysicsSubsystem final : public ISceneSubsystem
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 );
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "ScenePhysicsSubsystem", MemoryTag::Physics );
@@ -482,14 +484,17 @@ namespace sw
          * @brief (게임 스레드, 스텝 밖) 워커가 함께 읽는 구간을 엽니다(`ScopedPhysicsRead`). 열린 동안 스텝은 돌지 않는다(검사 구성 단언).
          * @details 씬을 만들지 않는다 — 아직 없는 차원은 질의 창이 nullptr 이다.
          */
-        [[nodiscard]] ScopedPhysicsRead openReadScope();
+        [[nodiscard]] FUNCTION( TestCallable )
+        ScopedPhysicsRead openReadScope();
         /** @brief (게임 스레드) 워커를 기다린 뒤 구간을 닫고 "읽는 워커 없음" 증표를 돌려줍니다 — 씬을 고치는 길이 이 증표를 받는다. */
         [[nodiscard]] WorkerIdleKey<ScenePhysicsSubsystem> closeReadScope( ScopedPhysicsRead scope );
         /** @brief 지금까지 바닥을 물은 수입니다(움직인 것만 묻는지 보는 테스트 · 진단). */
+        FUNCTION( TestCallable )
         const DevCounter& getFloorCheckCount() const;
         /**
          * @brief 프레임 시간만큼 물리를 진행하고 이벤트를 모읍니다(나눠 주기는 `deliverFrameEvents`). 파일 머리말의 순서입니다.
          */
+        FUNCTION( TestCallable )
         void step( GameSeconds frameTime );
 
     private:

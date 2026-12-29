@@ -39,7 +39,7 @@ namespace sw
 
     uint64 ShaderCooker::computePermutationHash( const vector<string>& listPermutation )
     {
-        return computePermutationHash( makeCompileDefines( listPermutation ) );
+        return computeDefineHash( makeCompileDefines( listPermutation ) );
     }
 
     vector<ShaderMacroDefine> ShaderCooker::makeCompileDefines( const vector<string>& listPermutation )
@@ -50,13 +50,13 @@ namespace sw
         return listDefine;
     }
 
-    vector<string> ShaderCooker::makeCanonicalDefines( const vector<string>& listPermutation )
+    vector<string> ShaderCooker::makeCanonicalPermutation( const vector<string>& listPermutation )
     {
         // 쿠킹(문자열)과 런타임(ShaderMacroDefine)이 같은 해시를 내도록 문자열도 컴파일러에 갈 이름 · 값으로 먼저 푼다.
         return makeCanonicalDefines( makeCompileDefines( listPermutation ) );
     }
 
-    uint64 ShaderCooker::computePermutationHash( const vector<ShaderMacroDefine>& listDefine )
+    uint64 ShaderCooker::computeDefineHash( const vector<ShaderMacroDefine>& listDefine )
     {
         const vector<string> listSorted = makeCanonicalDefines( listDefine );
         if ( listSorted.empty() )
@@ -105,7 +105,7 @@ namespace sw
 
     string ShaderCooker::computeBinaryFileName( const ShaderCompileDesc& desc )
     {
-        return computeBinaryFileName( desc._source.getStemLower(), desc._stage, desc._entryPoint, computePermutationHash( desc._listDefine ), getExtensionForFormat( desc._targetFormat ) );
+        return computeBinaryFileName( desc._source.getStemLower(), desc._stage, desc._entryPoint, computeDefineHash( desc._listDefine ), getExtensionForFormat( desc._targetFormat ) );
     }
 
     vector<ShaderBinaryNameCollision> ShaderCooker::findBinaryNameCollisions( const vector<ShaderCookRequest>& listRequest )
@@ -125,7 +125,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax256> keyBuilder;
             keyBuilder.append( PathUtil::normalizePath( request._shaderPath ).view() ).append( '\n' ).append( fileName );
             string         key           = keyBuilder.toString();
-            vector<string> listCanonical = makeCanonicalDefines( request._listPermutation );
+            vector<string> listCanonical = makeCanonicalPermutation( request._listPermutation );
             const auto     foundIt       = mapClaim.find( key );
             if ( foundIt == mapClaim.end() )
             {

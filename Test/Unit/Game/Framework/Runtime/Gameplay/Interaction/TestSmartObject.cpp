@@ -15,16 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ISchedulePathing.h"
-
-namespace sw
-{
-    /** @struct SmartObjectScheduleSlotProviderTestAccess @brief `SmartObjectScheduleSlotProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SmartObjectScheduleSlotProviderTestAccess
-    {
-        static size_t getReservationCount( const SmartObjectScheduleSlotProvider& self ) { return self._reservationList.getCount(); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSmartObject )
 
@@ -32,6 +24,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SmartObjectScheduleSlotProviderTestAccess @brief `SmartObjectScheduleSlotProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SmartObjectScheduleSlotProviderTestAccess
+    {
+        static constexpr const utf8* kReservationListField = "_reservationList";
+
+        static size_t getReservationCount( const SmartObjectScheduleSlotProvider& self ) { return test::ReflectedFieldRead::readReference<ScheduleReservationList>( self, kReservationListField ).getCount(); }
+    };
+
     struct SmartObjectTestUtil
     {
         /** @brief 앉는 자리 둘(x −0.5 · +0.5)과 만드는 자리 하나(z +1)를 가진 정의입니다. */

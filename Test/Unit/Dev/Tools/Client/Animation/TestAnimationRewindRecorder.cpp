@@ -9,21 +9,26 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct AnimationRewindRecorderTestAccess @brief `AnimationRewindRecorder` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AnimationRewindRecorderTestAccess
-    {
-        static void setEnabled( AnimationRewindRecorder& self, bool bEnabled ) { self.setEnabled( bEnabled ); }
-        static void setWindowSeconds( AnimationRewindRecorder& self, Duration seconds ) { self.setWindowSeconds( seconds ); }
-        static void encodePose( const Pose& pose, AnimationRewindFrame& outFrame ) { AnimationRewindRecorder::encodePose( pose, outFrame ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAnimationRewindRecorder )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct AnimationRewindRecorderTestAccess @brief `AnimationRewindRecorder` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AnimationRewindRecorderTestAccess
+    {
+        static constexpr const utf8* kSetEnabled = "setEnabled";
+        static constexpr const utf8* kSetWindowSeconds = "setWindowSeconds";
+        static constexpr const utf8* kEncodePose = "encodePose";
+
+        static void setEnabled( AnimationRewindRecorder& self, bool bEnabled ) { test::ReflectedMethod<void( bool )>::call( self, kSetEnabled, bEnabled ); }
+        static void setWindowSeconds( AnimationRewindRecorder& self, Duration seconds ) { test::ReflectedMethod<void( Duration )>::call( self, kSetWindowSeconds, seconds ); }
+        static void encodePose( const Pose& pose, AnimationRewindFrame& outFrame ) { test::ReflectedMethod<void( const Pose&, AnimationRewindFrame& )>::callStatic<AnimationRewindRecorder>( kEncodePose, pose, outFrame ); }
+    };
+} // namespace
 
 /**
  * @brief [AnimationRewindRecorderTest] 모든 본의 스케일이 0 인 포즈도 스케일을 실은 보폭으로 읽어, 둘째 본의 이동 · 스케일이 그대로 돌아온다

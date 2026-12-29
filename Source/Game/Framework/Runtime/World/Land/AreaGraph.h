@@ -155,12 +155,14 @@ namespace sw
      * @details 방에 들어가면 방문과 발견이 되고, 그 방에서 나가는 연결의 반대편 방도 발견된다. 문이 잠겨 있어도 문 너머가 지도에 보인다.
      *          길 찾기는 너비 우선이라 지나는 문 수가 가장 적은 길을 찾는다. 같은 길이 여럿이면 연결을 읽은 순서로 정해지므로 늘 같은 답이 나온다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API AreaGraph : public XMLCatalog<AreaGraph>
     {
         friend class XMLCatalog<AreaGraph>;
         friend class AreaRoutes;
 
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<AreaGraph>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".areas.xml", AssetSuffixRole::Plain },
@@ -221,11 +223,10 @@ namespace sw
         int32                   getVisitedCount() const { return _visitedCount; }
 
     private:
-        friend struct AreaGraphTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 두 방을 바로 잇는 첫 연결입니다(방향 · 잠금은 보지 않는다). 없으면 nullptr 입니다. */
         const AreaLink* findLinkBetween( const hashed_string& firstID, const hashed_string& secondID ) const;
         /** @brief 방을 지도에 드러냅니다. 지도 아이템과 힌트가 씁니다. 새로 드러났으면 true 입니다. */
+        FUNCTION( TestCallable )
         bool discoverArea( const hashed_string& areaID );
 
     private:

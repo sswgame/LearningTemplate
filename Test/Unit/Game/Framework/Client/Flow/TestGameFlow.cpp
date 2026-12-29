@@ -35,19 +35,10 @@
 #include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
 {
-    /** @struct LoadingScreenSubsystemTestAccess @brief `LoadingScreenSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LoadingScreenSubsystemTestAccess
-    {
-        static bool      loadTipsFromAsset( const AssetID& assetID, vector<string>& outListTip ) { return LoadingScreenSubsystem::loadTipsFromAsset( assetID, outListTip ); }
-        static bool      beginLoading( LoadingScreenSubsystem& self ) { return self.beginLoading(); }
-        static void      update( LoadingScreenSubsystem& self, float32 deltaSeconds, bool bLoading, optional<float32> loadProgress, ScreenTransitionSubsystem& transition ) { self.update( deltaSeconds, bLoading, std::move( loadProgress ), transition ); }
-        static UIScreen* findLoadingScreen( const LoadingScreenSubsystem& self ) { return self.findLoadingScreen(); }
-        static bool      isShowingLoadFailure( const LoadingScreenSubsystem& self ) { return self.isShowingLoadFailure(); }
-    };
-
     /** @brief 시작(onBeginPlay)한 수를 칸에 세는 컴포넌트입니다(게임 모드 시작의 대역) — 칸이 씬 문서와 스냅숏에 실려, 본 인스턴스가 몇 번째 시작인지 보인다. */
     REFLECT( HideInMenu )
     struct PlayStartCountTestComponent : public Component
@@ -75,6 +66,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct LoadingScreenSubsystemTestAccess @brief `LoadingScreenSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LoadingScreenSubsystemTestAccess
+    {
+        static constexpr const utf8* kLoadTipsFromAsset = "loadTipsFromAsset";
+        static constexpr const utf8* kBeginLoading = "beginLoading";
+        static constexpr const utf8* kUpdate = "update";
+        static constexpr const utf8* kFindLoadingScreen = "findLoadingScreen";
+        static constexpr const utf8* kIsShowingLoadFailure = "isShowingLoadFailure";
+
+        static bool      loadTipsFromAsset( const AssetID& assetID, vector<string>& outListTip ) { return test::ReflectedMethod<bool( const AssetID&, vector<string>& )>::callStatic<LoadingScreenSubsystem>( kLoadTipsFromAsset, assetID, outListTip ); }
+        static bool      beginLoading( LoadingScreenSubsystem& self ) { return test::ReflectedMethod<bool()>::call( self, kBeginLoading ); }
+        static void      update( LoadingScreenSubsystem& self, float32 deltaSeconds, bool bLoading, optional<float32> loadProgress, ScreenTransitionSubsystem& transition ) { test::ReflectedMethod<void( float32, bool, optional<float32>, ScreenTransitionSubsystem& )>::call( self, kUpdate, deltaSeconds, bLoading, std::move( loadProgress ), transition ); }
+        static UIScreen* findLoadingScreen( const LoadingScreenSubsystem& self ) { return test::ReflectedMethod<UIScreen*()>::call( self, kFindLoadingScreen ); }
+        static bool      isShowingLoadFailure( const LoadingScreenSubsystem& self ) { return test::ReflectedMethod<bool()>::call( self, kIsShowingLoadFailure ); }
+    };
+
     /** @brief @p scene 의 "Mode" 오브젝트가 든 시작 수 컴포넌트입니다. 없으면 nullptr 입니다. */
     const PlayStartCountTestComponent* findStartCounter( Scene& scene )
     {

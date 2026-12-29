@@ -16,21 +16,20 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-namespace sw
-{
-    /** @struct BorderPanelTestAccess @brief `BorderPanel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct BorderPanelTestAccess
-    {
-        static const float4& getContentPadding( const BorderPanel& self ) { return self._contentPadding; }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestUIWidgetSkin )
 
 using namespace sw;
 
 namespace
 {
+    /** @struct BorderPanelTestAccess @brief `BorderPanel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BorderPanelTestAccess
+    {
+        static constexpr const utf8* kContentPaddingField = "_contentPadding";
+
+        static const float4& getContentPadding( const BorderPanel& self ) { return test::ReflectedFieldRead::readReference<float4>( self, kContentPaddingField ); }
+    };
+
     /** @brief 다른 겉모습을 걸고 사라질 때 되돌립니다(`_skin` 의 `PROPERTY( NoSave )` 개발 구성 칸). */
     struct UIWidgetSkinTestAccess
     {

@@ -10,6 +10,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class DebugHUDSectionWriter;
@@ -17,9 +19,11 @@ namespace sw
     struct CSVTable;
 
     /** @class DebugStatHistory @brief 파일 머리말 참고. 게임 스레드에서 씁니다. */
+    REFLECT( DevReflect )
     class SW_DEV_TOOLS_API DebugStatHistory
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 담는 표본 수입니다(4 Hz 로 60 초). 넘으면 가장 오래된 것을 버립니다. */
         static constexpr uint32 kMaxSamples = 240;
 
@@ -36,8 +40,6 @@ namespace sw
         CSVTable makeTable() const;
 
     private:
-        friend struct DebugStatHistoryTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         struct Series
         {
             string                    _label{};
@@ -45,6 +47,7 @@ namespace sw
         };
 
         vector<Series> _listSeries{};
-        uint32         _sampleCount{ 0 };
+        PROPERTY( NoSave )
+        uint32 _sampleCount{ 0 };
     };
 } // namespace sw

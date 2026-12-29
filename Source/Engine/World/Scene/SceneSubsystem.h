@@ -26,6 +26,7 @@
 #include "Engine/World/Scene/SceneLoadLeakCheck.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -123,9 +124,11 @@ namespace sw
      * @class SceneSubsystem
      * @brief 로드된 씬들을 관리하고 활성 씬을 추적합니다.
      */
+    REFLECT( DevReflect )
     class SW_API SceneSubsystem : public Subsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 활성 씬은 스냅숏 복원이 다시 세운다
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Scene", MemoryTag::Scene );
@@ -356,8 +359,6 @@ namespace sw
         SceneLoadRequestedDelegate& onSceneLoadRequested() { return _onSceneLoadRequested; }
 
     private:
-        friend struct SceneSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         // 프레임 틱은 엔진 루프만 부른다(`Engine::Frame::updateScenes`) — 게임 모듈이 한 프레임에 두 번 틱하는 길이 없다.
         friend class Engine;
         /** @brief 열기 전에 미리 읽는 씬 하나입니다. */
@@ -438,6 +439,7 @@ namespace sw
         /** @brief 미리보기 씬의 정책을 바꿉니다. 미리보기 씬이 아니면 false 입니다. 오디오 · 물리 · 플레이 설정은 바로 적용됩니다. */
         bool setPreviewPolicy( Scene* pScene, const ScenePreviewPolicy& policy );
         /** @brief 씬 전환 너머로 가져갈 오브젝트로 표시되어 있으면 true 입니다. */
+        FUNCTION( TestCallable )
         bool isPersistent( const GameObject* pObject ) const;
 
     private:

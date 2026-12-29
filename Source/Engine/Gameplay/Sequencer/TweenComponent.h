@@ -75,8 +75,6 @@ namespace sw
         uint32 getActiveCount() const { return static_cast<uint32>( _listActive.size() ); }
 
     private:
-        friend struct TweenComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 도는 트윈 하나입니다. */
         struct ActiveTween
         {
@@ -92,6 +90,7 @@ namespace sw
         /** @brief `_listTween` 에서 묶음 @p group 을 모두 돌립니다. 튼 수를 반환합니다. 게임 스레드, 틱 밖. */
         uint32 playGroup( const hashed_string& group );
         /** @brief @p desc 를 지금부터 돌립니다. 게임 스레드, 틱 밖. */
+        FUNCTION( TestCallable )
         void play( const TweenDesc& desc );
 
     private:

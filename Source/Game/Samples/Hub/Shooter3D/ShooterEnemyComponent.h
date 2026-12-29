@@ -179,8 +179,6 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
 
     private:
-        friend struct ShooterEnemyComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 휘두름 클립의 맞는 알림(`_attackHitEvent`, `GameObjectEvents::_animationNotify`)을 받습니다(게임 스레드, 애니메이션 평가 뒤). 휘두르는 중이면 다음 틱이 맞힘을 처리합니다. */
         void handleAnimationNotify( const AnimationNotifyInfo& notify );
         /** @brief 체력을 깎고 움찔하거나 쓰러진다(틱 밖 · 게임 스레드). 이번 피해로 쓰러졌으면 true 입니다(이미 쓰러졌으면 false). */
@@ -213,9 +211,11 @@ namespace sw
          * @brief 거리 @p distance 의 플레이어를 연사로 쏘는 띠 안이면 true 입니다 — 손 닿는 거리 @p reach 이상, 사거리 @p burstRange 이하. 사거리 0 은 연사가 없는 적입니다.
          * @details 서버의 시작 판단과 복제 모습의 클립 고르기가 같이 쓴다(공격 종류를 따로 복제하지 않는다).
          */
-        [[nodiscard]] static bool isBurstDistance( float32 distance, float32 reach, float32 burstRange ) { return burstRange > 0.0f && reach <= distance && distance <= burstRange; }
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool isBurstDistance( float32 distance, float32 reach, float32 burstRange ) { return burstRange > 0.0f && reach <= distance && distance <= burstRange; }
         /** @brief 연사를 시작한 지 @p elapsed 에 나갔어야 할 발 수입니다(0 .. @p shotCount). 예고 @p windup 이 지나면 첫 발, 그 뒤 @p shotInterval 마다 한 발입니다. */
-        [[nodiscard]] static int32 countBurstShotsDue( GameSeconds elapsed, Duration windup, Duration shotInterval, int32 shotCount );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static int32 countBurstShotsDue( GameSeconds elapsed, Duration windup, Duration shotInterval, int32 shotCount );
 
     private:
         Subscription _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)

@@ -180,7 +180,7 @@ namespace sw
         return commitVerticesFrom( base, pWhat );
     }
 
-    bool NavMeshGeometry::addTriangles( const void* pFirstPoint, uint32 pointCount, uint32 stride, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area )
+    bool NavMeshGeometry::addTrianglePoints( const void* pFirstPoint, uint32 pointCount, uint32 stride, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area )
     {
         const bool bInvalidTriangleInput = pFirstPoint == nullptr || pIndex == nullptr || pointCount == 0 || indexCount < 3 || stride < sizeof( float3 );
         if ( bInvalidTriangleInput )
@@ -210,7 +210,7 @@ namespace sw
     bool NavMeshGeometry::addTriangles( vector_reference<const MeshVertex> listVertex, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area )
     {
         const void* pFirstPoint = listVertex.empty() ? nullptr : static_cast<const void*>( &listVertex[0]._arrPosition[0] );
-        return addTriangles( pFirstPoint, static_cast<uint32>( listVertex.size() ), sizeof( MeshVertex ), pIndex, indexCount, world, area );
+        return addTrianglePoints( pFirstPoint, static_cast<uint32>( listVertex.size() ), sizeof( MeshVertex ), pIndex, indexCount, world, area );
     }
 
     bool NavMeshGeometry::addTriangleList( vector_reference<const MeshVertex> listVertex, const float4x4& world, uint8 area )
@@ -256,7 +256,7 @@ namespace sw
             1, 5, 6, 1, 6, 2, // +X
         };
         // clang-format on
-        return addTriangles( arrCorner, 8, sizeof( float3 ), arrIndex, NavMeshGeometryInternal::kBoxIndexCount, world, area );
+        return addTrianglePoints( arrCorner, 8, sizeof( float3 ), arrIndex, NavMeshGeometryInternal::kBoxIndexCount, world, area );
     }
 
     bool NavMeshGeometry::addPhysicsShape( const PhysicsShapeDesc3D& shape, const float4x4& bodyWorld, uint8 area )
@@ -270,8 +270,8 @@ namespace sw
             return addBox( *primitiveHalfExtents, world, area );
         if ( shape.isTriangleSurface() )
         {
-            return addTriangles( shape._listPoint.data(), static_cast<uint32>( shape._listPoint.size() ), sizeof( float3 ), shape._listIndex.data(), static_cast<uint32>( shape._listIndex.size() ),
-                                 world, area );
+            return addTrianglePoints( shape._listPoint.data(), static_cast<uint32>( shape._listPoint.size() ), sizeof( float3 ), shape._listIndex.data(), static_cast<uint32>( shape._listIndex.size() ),
+                                      world, area );
         }
         // 볼록 껍질은 점들의 경계 상자로 넣는다.
         float3 center{};

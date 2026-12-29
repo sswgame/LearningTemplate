@@ -21,17 +21,8 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
-
-namespace sw
-{
-    /** @struct SurvivalHorrorGameModeComponentTestAccess @brief `SurvivalHorrorGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SurvivalHorrorGameModeComponentTestAccess
-    {
-        static float32 getHealth( const SurvivalHorrorGameModeComponent& self ) { return self.getHealth(); }
-        static float32 getSanity( const SurvivalHorrorGameModeComponent& self ) { return self.getSanity(); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSurvivalHorrorGameMode )
 
@@ -39,6 +30,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct SurvivalHorrorGameModeComponentTestAccess @brief `SurvivalHorrorGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SurvivalHorrorGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kGetHealth = "getHealth";
+        static constexpr const utf8* kGetSanity = "getSanity";
+
+        static float32 getHealth( const SurvivalHorrorGameModeComponent& self ) { return test::ReflectedMethod<float32()>::call( self, kGetHealth ); }
+        static float32 getSanity( const SurvivalHorrorGameModeComponent& self ) { return test::ReflectedMethod<float32()>::call( self, kGetSanity ); }
+    };
+
     constexpr const utf8* kSurvivalGameModeXML = R"(<SurvivalHorrorCatalog>
   <Rules maxHealth="100" maxSanity="100" darknessDrain="5" sanityRegen="0" repeatSightingScale="0.5" maxBattery="10" batteryDrain="1" gridWidth="4" gridHeight="2"/>
   <Monster id="zombie" sanityLoss="20" speed="1" toughness="1" damage="0" horror="0"/>

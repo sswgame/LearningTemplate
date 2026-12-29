@@ -15,17 +15,9 @@
 #include "Unit/Core/Time/FixedStepTestRun.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw
-{
-    /** @struct AIDirectorTestAccess @brief `AIDirector` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AIDirectorTestAccess
-    {
-        static AIDirectorBlockReason computeBlockMask( const AIDirector& self, int32 poolIndex, int32 encounterIndex ) { return self.computeBlockMask( poolIndex, encounterIndex ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAIDirector )
 
@@ -33,6 +25,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct AIDirectorTestAccess @brief `AIDirector` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AIDirectorTestAccess
+    {
+        static constexpr const utf8* kComputeBlockMask = "computeBlockMask";
+
+        static AIDirectorBlockReason computeBlockMask( const AIDirector& self, int32 poolIndex, int32 encounterIndex ) { return test::ReflectedMethod<AIDirectorBlockReason( int32, int32 )>::call( self, kComputeBlockMask, poolIndex, encounterIndex ); }
+    };
+
     /** @brief 쌓기 → 절정 → 쉼을 도는 프로필과 감독, 받은 이벤트입니다. */
     struct DirectorFixture
     {

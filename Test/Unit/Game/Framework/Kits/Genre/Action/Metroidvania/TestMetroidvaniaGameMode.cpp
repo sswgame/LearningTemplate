@@ -16,16 +16,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
-
-namespace sw
-{
-    /** @struct MetroidvaniaGameModeComponentTestAccess @brief `MetroidvaniaGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MetroidvaniaGameModeComponentTestAccess
-    {
-        static int32 getAbilityCount( const MetroidvaniaGameModeComponent& self ) { return self.getAbilityCount(); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMetroidvaniaGameMode )
 
@@ -33,6 +25,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MetroidvaniaGameModeComponentTestAccess @brief `MetroidvaniaGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MetroidvaniaGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kGetAbilityCount = "getAbilityCount";
+
+        static int32 getAbilityCount( const MetroidvaniaGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetAbilityCount ); }
+    };
+
     constexpr const utf8* kMetroidvaniaDirectorCatalogXML = R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Health maxHealth="10"/>
   <Defense><Parry><Window grade="Perfect" early="0.1" late="0.1"/></Parry><Cue type="Hit" sound="MetroidvaniaPlayerHit"/><Cue type="Parried" sound="MetroidvaniaParried"/></Defense>

@@ -20,6 +20,8 @@
 
 #include "sw/config/ProcessExitCodes.gen.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct FrameViewports;
@@ -42,9 +44,11 @@ namespace sw
      * @class EngineRenderer
      * @brief `IEngineRenderer` 의 구현입니다. 수명은 `EngineRendererSubsystem` 이 맡는다(서브시스템과 창구를 함께 상속하지 않는다 — 린트 `cpp-style`).
      */
+    REFLECT( DevReflect )
     class SW_API EngineRenderer final : public IEngineRenderer
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @param startupScope 기동 범위입니다. 백엔드 교체가 그 컬렉션의 단계를 내리고 다시 세웁니다. 이 렌더러를 든 서브시스템의 주인이라 먼저 사라지지 않습니다. */
         EngineRenderer( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem );
 
@@ -81,8 +85,6 @@ namespace sw
         [[nodiscard]] const utf8* findGameInstanceStateName() const;
 
     private:
-        friend struct EngineRendererTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 디바이스 재생성 뒤 내렸던 단계(렌더러 · 렌더 스레드 · 라이브 셰이더 · 씬의 디바이스)를 다시 세웁니다. 모두 섰으면 true 입니다.
          * @param pOutTiming 주면 자원 다시 올리기 · 단계 다시 세우기에 든 시간을 한 줄로 받습니다(교체 로그).
@@ -112,7 +114,8 @@ namespace sw
          * @details 브레드크럼 보고는 손실을 처음 본 백엔드가 이미 했다(`GPUBreadcrumbs::reportDeviceLost`) — 여기서는 끝낼지 다시 만들지만 정한다.
          *          `Recreate` 정책도 다시 만들 수 없는 @p backend(`RHI::canRecreateAfterDeviceLost`)면 `Quit` 다. 다시 만드는 길은 개발 · 배포 공통이다(`GameHostLoop::applyPendingDeviceChange`).
          */
-        [[nodiscard]] static optional<RHIDeviceLostPolicy> decideDeviceLostResponse( const IRHIDevice& device, RHIBackend backend, RHIDeviceLostPolicy policy );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static optional<RHIDeviceLostPolicy> decideDeviceLostResponse( const IRHIDevice& device, RHIBackend backend, RHIDeviceLostPolicy policy );
 
     private:
         SubsystemCollection&    _startupScope;

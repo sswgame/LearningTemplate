@@ -61,8 +61,6 @@ namespace sw
         void         secureZero();
 
     private:
-        friend struct Secret32TestAccess; ///< 테스트만 비공개 멤버를 본다
-
         PROPERTY( Min = 0, Max = 255 )
         uint8 _arrByte[kSize]{};
     };

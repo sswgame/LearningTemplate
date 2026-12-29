@@ -13,6 +13,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class FrameProfilerSubsystem;
@@ -47,9 +49,11 @@ namespace sw
     };
 
     /** @class AutomationFrameStats @brief 프레임 시간 기록기입니다. 게임 스레드에서만 쓴다. */
+    REFLECT( DevReflect )
     class SW_DEV_ENGINE_API AutomationFrameStats
     {
     public:
+        REFLECT_BODY( DevReflect );
         AutomationFrameStats();
 
         /** @brief 이 프레임부터 기록합니다(앞 기록은 버린다). */
@@ -66,14 +70,14 @@ namespace sw
         static string toJSON( const FrameStatsSummary& summary, string_view scenarioName );
 
     private:
-        friend struct AutomationFrameStatsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 길이 @p milliseconds 인 프레임 하나를 쌓습니다. 지금까지 가장 긴 프레임이면 @p profiler 가 마지막으로 접은 프레임의 스코프 값을 그 프레임의 표로 잡아 둔다.
          * @details 꺼진 프로파일러는 프레임을 접지 않아 앞서 켜져 있던 때의 값이 남아 있다 — 그때는 표를 비운다.
          */
+        FUNCTION( TestCallable )
         void recordFrame( float64 milliseconds, const FrameProfilerSubsystem& profiler );
         /** @brief 프레임 시간(밀리초) 목록을 요약합니다(백분위는 가장 가까운 순위 — 정렬한 목록의 ceil(p × n) 번째). 빈 목록이면 모두 0 입니다. 스코프 표는 `end` 가 채운다. */
+        FUNCTION( TestCallable )
         static FrameStatsSummary summarize( vector<float64> listMillisecond );
 
     private:

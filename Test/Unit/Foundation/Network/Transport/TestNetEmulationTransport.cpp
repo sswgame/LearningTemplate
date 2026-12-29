@@ -11,43 +11,8 @@
 #include "Foundation/Network/Transport/INetTransport.h"
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @brief 안을 보는 테스트 창구입니다(`friend`). */
-    struct NetEmulationTransportTestAccess
-    {
-        /** @brief 회선 상태를 들고 있는 목적지 수입니다. 덮어쓴 조건이 있거나 줄 선 패킷이 있는 곳만 든다. */
-        static size_t getLinkCount( const NetEmulationTransport& transport )
-        {
-            ScopedLock<mutex> lock{ transport._mutex };
-            return transport._mapLink.size();
-        }
-        static void clearConditions( NetEmulationTransport& self, const NetAddress& to )
-        {
-            ScopedLock<mutex>                       lock{ self._mutex };
-            NetEmulationTransport::LinkState* const pLink = self.findLink( to );
-            if ( pLink == nullptr )
-                return; // 덮어쓴 적이 없다 — 이미 기본 조건이다
-            pLink->_conditions = self._defaultConditions;
-            pLink->_bOverride     = SW_FALSE;
-            self.removeIdleLinkLocked( to );
-        }
-
-        static NetEmulationConditions findConditions( const NetEmulationTransport& self, const NetAddress& to )
-        {
-            ScopedLock<mutex>                             lock{ self._mutex };
-            const NetEmulationTransport::LinkState* const pLink = self.findLink( to );
-            return pLink != nullptr ? pLink->_conditions : self._defaultConditions;
-        }
-
-        static size_t getQueuedCount( const NetEmulationTransport& self )
-        {
-            ScopedLock<mutex> lock{ self._mutex };
-            return self._listPending.size();
-        }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestNetEmulationTransport )
 
@@ -58,6 +23,49 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 안을 보는 테스트 창구입니다(반사 개발 칸 · 개발 메서드). */
+    struct NetEmulationTransportTestAccess
+    {
+        static constexpr const utf8* kEditLink = "editLink";
+        static constexpr const utf8* kFindLink = "findLink";
+
+        static constexpr const utf8* kMutexField = "_mutex";
+        static constexpr const utf8* kMapLinkField = "_mapLink";
+        static constexpr const utf8* kDefaultConditionsField = "_defaultConditions";
+        static constexpr const utf8* kRemoveIdleLinkLocked = "removeIdleLinkLocked";
+        static constexpr const utf8* kListPendingField = "_listPending";
+
+        /** @brief 회선 상태를 들고 있는 목적지 수입니다. 덮어쓴 조건이 있거나 줄 선 패킷이 있는 곳만 든다. */
+        static size_t getLinkCount( const NetEmulationTransport& transport )
+        {
+            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( transport, kMutexField ) ) };
+            return test::ReflectedFieldRead::readReference<unordered_map<NetAddress, NetEmulationTransport::LinkState>>( transport, kMapLinkField ).size();
+        }
+        static void clearConditions( NetEmulationTransport& self, const NetAddress& to )
+        {
+            ScopedLock<mutex>                       lock{ test::ReflectedFieldRead::edit<mutex>( self, kMutexField ) };
+            NetEmulationTransport::LinkState* const pLink = test::ReflectedMethod<NetEmulationTransport::LinkState*( const NetAddress& )>::call( self, kEditLink, to );
+            if ( pLink == nullptr )
+                return; // 덮어쓴 적이 없다 — 이미 기본 조건이다
+            pLink->_conditions = test::ReflectedFieldRead::edit<NetEmulationConditions>( self, kDefaultConditionsField );
+            pLink->_bOverride     = SW_FALSE;
+            test::ReflectedMethod<void( const NetAddress& )>::call( self, kRemoveIdleLinkLocked, to );
+        }
+
+        static NetEmulationConditions findConditions( const NetEmulationTransport& self, const NetAddress& to )
+        {
+            ScopedLock<mutex>                             lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            const NetEmulationTransport::LinkState* const pLink = test::ReflectedMethod<const NetEmulationTransport::LinkState*( const NetAddress& )>::call( self, kFindLink, to );
+            return pLink != nullptr ? pLink->_conditions : test::ReflectedFieldRead::readReference<NetEmulationConditions>( self, kDefaultConditionsField );
+        }
+
+        static size_t getQueuedCount( const NetEmulationTransport& self )
+        {
+            ScopedLock<mutex> lock{ const_cast<mutex&>( test::ReflectedFieldRead::readReference<mutex>( self, kMutexField ) ) };
+            return test::ReflectedFieldRead::readReference<vector<NetEmulationTransport::Delayed>>( self, kListPendingField ).size();
+        }
+    };
+
     constexpr MonotonicNanoseconds kStart{}; ///< 테스트 시계의 기준점
 
     /** @brief 완벽한 루프백 위에 흉내를 씌운 보내는 쪽 · 받는 쪽입니다. */

@@ -308,7 +308,7 @@ namespace sw
         inoutLobby._minStartMemberCount = pMode != nullptr ? pMode->_minStartMemberCount : PartyLobbyLimit::kMinLobbySize; // 모르는 모드는 `validateLobby` 가 거절했다
     }
 
-    MatchQueueLogic::ModeState* MatchQueueLogic::findModeState( string_view modeID )
+    MatchQueueLogic::ModeState* MatchQueueLogic::editModeState( string_view modeID )
     {
         const auto stateIt = ContainerUtil::find( _mapModeState, modeID );
         return stateIt == _mapModeState.end() ? nullptr : &stateIt->second;
@@ -415,7 +415,7 @@ namespace sw
 
     void MatchQueueLogic::onLeaseReply( const string& modeID, const CacheReply& reply )
     {
-        ModeState* pState = findModeState( modeID );
+        ModeState* pState = editModeState( modeID );
         if ( pState == nullptr )
             return;
         pState->_bLeasePending = SW_FALSE;
@@ -690,7 +690,7 @@ namespace sw
         }
         _completionBuffer.push( MatchQueueCompletion{ join._requestTag, ticket._ticketID, MatchmakingResult::Ok } );
 
-        ModeState* pState = findModeState( join._modeID );
+        ModeState* pState = editModeState( join._modeID );
         if ( pState->_bAuthority != SW_FALSE )
         {
             (void)pState->_maker.addTicket( ticket );
@@ -790,7 +790,7 @@ namespace sw
 
     MatchmakingServiceResult MatchQueueLogic::submitBackfill( const MatchBackfillRequest& request )
     {
-        ModeState* pState = findModeState( request._modeID );
+        ModeState* pState = editModeState( request._modeID );
         if ( pState == nullptr )
         {
             SW_LOG_WARNING_ID( "MatchQueueLogic.MatchQueueBackfillUnknownMode", "MatchQueue: backfill for unknown mode '%#' (match %#) refused", request._modeID, request._matchID );
@@ -889,7 +889,7 @@ namespace sw
 
     void MatchQueueLogic::placeLobby( const LobbySnapshot& lobby, UnixMilliseconds now )
     {
-        ModeState*    pState = findModeState( lobby._modeID );
+        ModeState*    pState = editModeState( lobby._modeID );
         UnplacedLobby unplaced;
         unplaced._lobby        = lobby;
         unplaced._matchID      = allocateID();
@@ -1045,7 +1045,7 @@ namespace sw
 
     void MatchQueueLogic::removeFromQueue( const string& modeID, uint64 ticketID )
     {
-        ModeState* pState = findModeState( modeID );
+        ModeState* pState = editModeState( modeID );
         if ( pState != nullptr && pState->_bAuthority != SW_FALSE )
         {
             confirmCancel( *pState, ticketID );
@@ -1061,7 +1061,7 @@ namespace sw
         if ( MatchQueueBus::kQueueTopic.matches( message ) )
         {
             MatchTicket ticket;
-            ModeState*  pState        = findModeState( MatchQueueBus::kQueueTopic.findSuffix( message ) );
+            ModeState*  pState        = editModeState( MatchQueueBus::kQueueTopic.findSuffix( message ) );
             const bool  bAcceptTicket = pState != nullptr && pState->_bAuthority != SW_FALSE && MatchQueueBus::kQueueTopic.read( bus, message, ticket ) == ServerBusReadResult::Read;
             if ( bAcceptTicket )
                 (void)pState->_maker.addTicket( ticket );
@@ -1070,7 +1070,7 @@ namespace sw
         if ( MatchQueueBus::kCancelTopic.matches( message ) )
         {
             MatchTicketCancel cancel;
-            ModeState*        pState        = findModeState( MatchQueueBus::kCancelTopic.findSuffix( message ) );
+            ModeState*        pState        = editModeState( MatchQueueBus::kCancelTopic.findSuffix( message ) );
             const bool        bAcceptCancel = pState != nullptr && pState->_bAuthority != SW_FALSE && MatchQueueBus::kCancelTopic.read( bus, message, cancel ) == ServerBusReadResult::Read;
             if ( bAcceptCancel )
                 confirmCancel( *pState, cancel._ticketID );

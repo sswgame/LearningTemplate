@@ -121,11 +121,11 @@ namespace sw
      * @details 줄 바꿈은 그리디 방식(상용 엔진의 기본)이다. 넘치면 마지막 기회에서 끊고, 기회가 없으면(한 단어가 줄보다 길다) 그 위치에서 강제로 끊는다
      *          (CSS `overflow-wrap: anywhere` 와 같으며, 닫는 부호를 줄 머리로 보내지 않게 한 글자 앞으로 물린다). 줄 높이는 그 줄의 가장 큰 면 메트릭이다.
      */
-    REFLECT( DevOnly )
+    REFLECT( DevReflect )
     class SW_API TextLayoutEngine
     {
     public:
-        REFLECT_BODY( DevOnly );
+        REFLECT_BODY( DevReflect );
         /** @brief 다시 쓰는 스크래치 배열과 측정 결과를 세는 용도입니다(측정 캐시와 같은 줄). 배열은 여러 호출자가 돌려 쓴다 — 처음 긴 글을 배치한 쪽의 용도로 세지 않는다. */
         static constexpr MemoryTag kMemoryTag = TextMeasureCache::kMemoryTag;
 

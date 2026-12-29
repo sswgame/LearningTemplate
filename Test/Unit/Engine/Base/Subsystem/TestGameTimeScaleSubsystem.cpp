@@ -5,19 +5,22 @@
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct GameTimeScaleSubsystemTestAccess @brief `GameTimeScaleSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GameTimeScaleSubsystemTestAccess
-    {
-        static void releaseCount( atomic<uint32>& count, const utf8* pWhat ) { GameTimeScaleSubsystem::releaseCount( count, pWhat ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGameTimeScaleSubsystem )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct GameTimeScaleSubsystemTestAccess @brief `GameTimeScaleSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GameTimeScaleSubsystemTestAccess
+    {
+        static constexpr const utf8* kReleaseCount = "releaseCount";
+
+        static void releaseCount( atomic<uint32>& count, const utf8* pWhat ) { test::ReflectedMethod<void( atomic<uint32>&, const utf8* )>::callStatic<GameTimeScaleSubsystem>( kReleaseCount, count, pWhat ); }
+    };
+} // namespace
 
 /** @brief [GameTimeScaleTest] 요청은 쌓이고, 구독이 사라지면 풀린다 — 겹친 요청은 하나가 풀려도 멈춰 있다 */
 SW_TEST_CASE( GameTimeScaleTest, PauseRequestsStackAndEndWithTheirOwner )

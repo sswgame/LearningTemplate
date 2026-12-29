@@ -12,16 +12,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Reference/AssetMetaTestAccess.h"
-
-namespace sw::editor
-{
-    /** @struct AssetSourceLocatorTestAccess @brief `AssetSourceLocator` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AssetSourceLocatorTestAccess
-    {
-        static expected<DiskPath>     resolveInStore( const DiskPath& sourcePath, const AbsolutePath& storeRoot ) { return AssetSourceLocator::resolveInStore( sourcePath, storeRoot ); }
-        static expected<AbsolutePath> loadStoreRoot() { return AssetSourceLocator::loadStoreRoot(); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAssetSourceLocator )
 
@@ -30,6 +21,16 @@ using namespace sw::editor;
 
 namespace
 {
+    /** @struct AssetSourceLocatorTestAccess @brief `AssetSourceLocator` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AssetSourceLocatorTestAccess
+    {
+        static constexpr const utf8* kResolveInStore = "resolveInStore";
+        static constexpr const utf8* kLoadStoreRoot = "loadStoreRoot";
+
+        static expected<DiskPath>     resolveInStore( const DiskPath& sourcePath, const AbsolutePath& storeRoot ) { return test::ReflectedMethod<expected<DiskPath>( const DiskPath&, const AbsolutePath& )>::callStatic<AssetSourceLocator>( kResolveInStore, sourcePath, storeRoot ); }
+        static expected<AbsolutePath> loadStoreRoot() { return test::ReflectedMethod<expected<AbsolutePath>()>::callStatic<AssetSourceLocator>( kLoadStoreRoot ); }
+    };
+
     struct AssetSourceLocatorTestUtil
     {
         static constexpr const utf8* kHash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";

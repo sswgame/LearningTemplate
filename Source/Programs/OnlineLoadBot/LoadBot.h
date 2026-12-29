@@ -142,9 +142,11 @@ namespace sw
      * @class LoadBot
      * @brief 봇 하나입니다.
      */
+    REFLECT( DevReflect )
     class LoadBot
     {
     public:
+        REFLECT_BODY( DevReflect );
         LoadBot( LoadBotRunner* pRunner, int32 botIndex );
         ~LoadBot();
 
@@ -173,8 +175,6 @@ namespace sw
         StreamConnectionHandle getConnection() const { return _connection; }
 
     private:
-        friend struct LoadBotTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         struct Frame
         {
             const vector<LoadBotStep>* _pListStep{ nullptr };
@@ -302,7 +302,8 @@ namespace sw
         uint8                      _bPasswordLogin;
         uint8                      _bConnecting; ///< 연결을 걸었고 열림 · 닫힘을 기다린다
         uint8                      _bConnectionOpen;
-        uint8                      _bFinished;
-        uint8                      _bTradeInvited; ///< 신청하는 봇이 신청을 냈다
+        PROPERTY( NoSave )
+        uint8 _bFinished;
+        uint8 _bTradeInvited; ///< 신청하는 봇이 신청을 냈다
     };
 } // namespace sw

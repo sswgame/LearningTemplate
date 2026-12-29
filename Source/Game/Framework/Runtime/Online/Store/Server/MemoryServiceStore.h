@@ -35,9 +35,11 @@ namespace sw
      * @class MemoryServiceDatabase
      * @brief 테이블마다 정렬 맵(키별 바이트와 버전)입니다. 잠금 하나로 모든 호출을 직렬화합니다(프런트 여럿이 같이 쓴다). 그 자체가 동기 연결입니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API MemoryServiceDatabase final : public IServiceStoreConnection
     {
     public:
+        REFLECT_BODY( DevReflect );
         MemoryServiceDatabase();
 
         [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override;
@@ -52,16 +54,18 @@ namespace sw
         [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override;
 
     private:
-        friend struct MemoryServiceDatabaseTestAccess; ///< 테스트만 비공개 멤버를 본다
-        friend class MemoryServiceSnapshot;            // 한 잠금 구간에서 표를 복사한다
+        friend class MemoryServiceSnapshot; // 한 잠금 구간에서 표를 복사한다
 
         struct Entry
         {
             SecretBytes _bytes{}; ///< 레코드 바이트(`ServiceRecord::_bytes`)와 같은 형식 — 덮이거나 지워질 때 지운다
             uint64      _version{ 0 };
         };
+
+    public:
         using Table = map<string, Entry>;
 
+    private:
         /** @brief 잠금 안에서 부릅니다. 설정해 둔 실패가 @p fault 이고 차례가 됐으면 해제하고 true 입니다. */
         bool         consumeFault( ServiceStoreFault fault ) SW_REQUIRES_LOCK( _mutex );
         const Entry* findEntry( const hashed_string& table, string_view key ) const;
@@ -78,12 +82,17 @@ namespace sw
         ServiceStoreResult validate( const ServiceTransaction& transaction, ServiceCommitResult& outInfo ) const SW_REQUIRES_LOCK( _mutex );
 
     private:
-        mutable mutex                       _mutex;
+        PROPERTY( NoSave )
+        mutable mutex _mutex;
+        PROPERTY( NoSave )
         unordered_map<hashed_string, Table> _mapTable;
         uint64 _commitVersion               SW_GUARDED_BY( _mutex );
-        uint64 _commitCount                 SW_GUARDED_BY( _mutex );
-        int32 _faultSkipCount               SW_GUARDED_BY( _mutex );
-        ServiceStoreFault _armedFault       SW_GUARDED_BY( _mutex );
+        PROPERTY( NoSave )
+        uint64 _commitCount SW_GUARDED_BY( _mutex );
+        PROPERTY( NoSave )
+        int32 _faultSkipCount SW_GUARDED_BY( _mutex );
+        PROPERTY( NoSave )
+        ServiceStoreFault _armedFault SW_GUARDED_BY( _mutex );
     };
 
     /**

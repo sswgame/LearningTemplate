@@ -6,17 +6,9 @@
 #include "Game/Framework/Runtime/World/Encounter/StepEncounterCounter.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
-
-namespace sw
-{
-    /** @struct StepEncounterCounterTestAccess @brief `StepEncounterCounter` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct StepEncounterCounterTestAccess
-    {
-        static bool isPeriodicEncounter( float32 rate, uint32 stepCount ) { return StepEncounterCounter::isPeriodicEncounter( rate, stepCount ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestStepEncounter )
 
@@ -24,6 +16,17 @@ SW_TEST_FILE_BEGIN( TestStepEncounter )
 // 확률 방식의 결정성(같은 시드 · 걸음이면 같은 걸음), 세이브 값 되돌리기의 범위 검사. 오버월드와 클래식 JRPG 가 이 셈을 함께 쓴다. nogpu.
 
 using namespace sw;
+
+namespace
+{
+    /** @struct StepEncounterCounterTestAccess @brief `StepEncounterCounter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StepEncounterCounterTestAccess
+    {
+        static constexpr const utf8* kIsPeriodicEncounter = "isPeriodicEncounter";
+
+        static bool isPeriodicEncounter( float32 rate, uint32 stepCount ) { return test::ReflectedMethod<bool( float32, uint32 )>::callStatic<StepEncounterCounter>( kIsPeriodicEncounter, rate, stepCount ); }
+    };
+} // namespace
 
 /** @brief [StepEncounterTest] 주기 판정: 0 이하는 끄고, 1 이상은 매 걸음이며, 그 사이는 1/rate(내림) 걸음마다다 */
 SW_TEST_CASE( StepEncounterTest, PeriodicRuleFollowsRate )

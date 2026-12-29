@@ -7,16 +7,10 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
 {
-    /** @struct LightProbeGridTestAccess @brief `LightProbeGrid` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LightProbeGridTestAccess
-    {
-        static void           makeBytes( const LightProbeGrid& self, vector<uint8>& outBytes ) { self.makeBytes( outBytes ); }
-        static expected<void> readFromBytes( LightProbeGrid& self, const uint8* pData, size_t size ) { return self.readFromBytes( pData, size ); }
-    };
-
     /** @struct LightProbeGridLayoutTestAccess @brief `LightProbeGridLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct LightProbeGridLayoutTestAccess
     {
@@ -29,6 +23,16 @@ using namespace sw;
 
 namespace
 {
+    /** @struct LightProbeGridTestAccess @brief `LightProbeGrid` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LightProbeGridTestAccess
+    {
+        static constexpr const utf8* kMakeBytes = "makeBytes";
+        static constexpr const utf8* kReadFromBytes = "readFromBytes";
+
+        static void           makeBytes( const LightProbeGrid& self, vector<uint8>& outBytes ) { test::ReflectedMethod<void( vector<uint8>& )>::call( self, kMakeBytes, outBytes ); }
+        static expected<void> readFromBytes( LightProbeGrid& self, const uint8* pData, size_t size ) { return test::ReflectedMethod<expected<void>( const uint8*, size_t )>::call( self, kReadFromBytes, pData, size ); }
+    };
+
     /** @brief 2 × 3 × 2 격자에 프로브마다 다른 계수를 채운 데이터입니다. */
     LightProbeGrid makeLightProbeGridForTest()
     {

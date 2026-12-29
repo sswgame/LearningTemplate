@@ -241,8 +241,6 @@ namespace sw
         static float2 toDeck( const SeaPose& pose, const float2& world );
 
     private:
-        friend struct SeaVoyageSimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /**
          * @brief 얹힌 AI 배의 키 · 추력을 여울에서 나오는 쪽으로 바꿉니다. 뱃머리가 섬을 보면 후진하고, 깊은 쪽을 보면 전진합니다.
          * @param previousThrottle 지난 걸음의 추력. 음수면 후진하던 중이라, 흘수를 막 넘은 자리에서 다시 섬으로 전진하지 않게 여유 수심까지 이어 뺀다.
@@ -261,8 +259,10 @@ namespace sw
         /** @brief 플레이어 배에서 반경의 @p radiusScale 곱 안인 가장 가까운 지점입니다. 없으면 -1 입니다. */
         int32 findSiteAround( float32 radiusScale ) const;
         /** @brief 조타 AI — 멀면 다가가고 사거리 안이면 현측을 돌립니다. @p outRudder 는 -1..1(+ 오른쪽)입니다. */
+        FUNCTION( TestCallable )
         static void computeHelm( const SeaPose& self, const SeaPose& target, float32 range, float32& outRudder, float32& outThrottle );
         /** @brief 선원 @p crew 명에게 일을 나눕니다 — 구멍 막기, 물 푸기, 나머지는 포(승선 중이면 모두 싸운다). */
+        FUNCTION( TestCallable )
         static SeaCrewTasks assignCrew( const SeaShip& ship, int32 crew, bool bBoarding );
 
     private:

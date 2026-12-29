@@ -35,21 +35,10 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 #include "Unit/Game/Framework/Runtime/Character/Control/ControlSystemTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
 {
-    /** @struct PawnComponentTestAccess @brief `PawnComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PawnComponentTestAccess
-    {
-        static PawnControlState captureControlState( const PawnComponent& self ) { return self.captureControlState(); }
-    };
-
-    /** @struct ControlIntentHistoryTestAccess @brief `ControlIntentHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ControlIntentHistoryTestAccess
-    {
-        static int32 getCapacityTicks( const ControlIntentHistory& self ) { return self._capacityTicks; }
-    };
-
     /** @struct BlackboardTestAccess @brief `Blackboard` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct BlackboardTestAccess
     {
@@ -63,6 +52,22 @@ using namespace sw;
 
 namespace
 {
+    /** @struct PawnComponentTestAccess @brief `PawnComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PawnComponentTestAccess
+    {
+        static constexpr const utf8* kCaptureControlState = "captureControlState";
+
+        static PawnControlState captureControlState( const PawnComponent& self ) { return test::ReflectedMethod<PawnControlState()>::call( self, kCaptureControlState ); }
+    };
+
+    /** @struct ControlIntentHistoryTestAccess @brief `ControlIntentHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ControlIntentHistoryTestAccess
+    {
+        static constexpr const utf8* kCapacityTicksField = "_capacityTicks";
+
+        static int32 getCapacityTicks( const ControlIntentHistory& self ) { return test::ReflectedFieldRead::read<int32>( self, kCapacityTicksField ); }
+    };
+
     /** @brief 폰 하나와 기록 조종자 둘을 둔 씬입니다. 입력이 없어도 도는 조종자라 헤드리스로 돕니다. */
     struct ControlSystemFixture
     {

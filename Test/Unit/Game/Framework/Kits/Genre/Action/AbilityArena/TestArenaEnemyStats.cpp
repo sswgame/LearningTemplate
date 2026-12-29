@@ -12,15 +12,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct ArenaGameModeComponentTestAccess @brief `ArenaGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ArenaGameModeComponentTestAccess
-    {
-        static bool giveEnemySet( AbilitySystemComponent& abilities, const hashed_string& setID, const MonsterCatalog* pMonsters, const CatalogKey<MonsterDef>& monster ) { return ArenaGameModeComponent::giveEnemySet( abilities, setID, pMonsters, monster ); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestArenaEnemyStats )
 
@@ -28,6 +20,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ArenaGameModeComponentTestAccess @brief `ArenaGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ArenaGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kGiveEnemySet = "giveEnemySet";
+
+        static bool giveEnemySet( AbilitySystemComponent& abilities, const hashed_string& setID, const MonsterCatalog* pMonsters, const CatalogKey<MonsterDef>& monster ) { return test::ReflectedMethod<bool( AbilitySystemComponent&, const hashed_string&, const MonsterCatalog*, const CatalogKey<MonsterDef>& )>::callStatic<ArenaGameModeComponent>( kGiveEnemySet, abilities, setID, pMonsters, monster ); }
+    };
+
     constexpr const utf8* kArenaSets = R"(<AbilityCatalog>
   <AbilitySet id="ArenaGrunt"><AttributeSet class="Combat"><Attribute name="Armor" base="20"/><Attribute name="Mana" base="100"/><Attribute name="MaxMana" base="100"/></AttributeSet></AbilitySet>
 </AbilityCatalog>)";

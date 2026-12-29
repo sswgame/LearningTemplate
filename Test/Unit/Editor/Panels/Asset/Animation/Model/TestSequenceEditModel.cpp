@@ -15,14 +15,23 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 #include "Unit/Engine/Gameplay/Sequencer/SequenceAssetTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <initializer_list>
 
-namespace sw::editor
+SW_TEST_FILE_BEGIN( TestSequenceEditModel )
+
+using namespace sw;
+using namespace sw::editor;
+
+namespace
 {
     /** @struct SequenceEditModelTestAccess @brief `SequenceEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct SequenceEditModelTestAccess
     {
+        static constexpr const utf8* kResetSelection = "resetSelection";
+        static constexpr const utf8* kSetChannelDisplayValue = "setChannelDisplayValue";
+
         static int32 findFrameAtRatio( const SequenceEditModel& self, float32 ratio )
         {
             const float32 clamped = MathUtil::clamp( ratio, 0.0f, 1.0f );
@@ -35,19 +44,10 @@ namespace sw::editor
                 return 0;
             return MathUtil::roundToInt<int32>( pixelDelta / stripWidth * static_cast<float32>( self.getViewFrameSpan() ) );
         }
-        static void              resetSelection( SequenceEditModel& self ) { self.resetSelection(); }
-        static SequenceKeyTrack* findSelectedTrack( SequenceEditModel& self ) { return self.findSelectedTrack(); }
-        static bool              setChannelDisplayValue( SequenceKeyTrack& track, uint32 channelIndex, float32 frame, float32 displayValue ) { return SequenceEditModel::setChannelDisplayValue( track, channelIndex, frame, displayValue ); }
+        static void              resetSelection( SequenceEditModel& self ) { test::ReflectedMethod<void()>::call( self, kResetSelection ); }
+        static bool              setChannelDisplayValue( SequenceKeyTrack& track, uint32 channelIndex, float32 frame, float32 displayValue ) { return test::ReflectedMethod<bool( SequenceKeyTrack&, uint32, float32, float32 )>::callStatic<SequenceEditModel>( kSetChannelDisplayValue, track, channelIndex, frame, displayValue ); }
     };
-} // namespace sw::editor
 
-SW_TEST_FILE_BEGIN( TestSequenceEditModel )
-
-using namespace sw;
-using namespace sw::editor;
-
-namespace
-{
     struct SequenceEditModelTestUtil
     {
         /** @brief 지정한 프레임에 키가 있는 프레임 목록입니다(시각 순). */
@@ -140,7 +140,7 @@ SW_TEST_CASE( SequenceEditModelTest, RestoreClampsTheSelection )
     document.restoreAsset( SequenceAsset{} );
     SW_EXPECT_EQUAL( -1, document.getSelectedItem() );
     SW_EXPECT_EQUAL( -1, document.getSelectedTrack() );
-    SW_EXPECT_TRUE( SequenceEditModelTestAccess::findSelectedTrack( document ) == nullptr );
+    SW_EXPECT_TRUE( document.findSelectedTrack() == nullptr );
 }
 
 // 칸이 고친 섞임 길이는 항목에 들어가고, 구간보다 길면 거절하며, 구간을 줄이면 함께 잘린다(안 자르면 저장한 파일이 읽히지 않는다).

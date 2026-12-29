@@ -9,22 +9,27 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
-
-namespace sw::editor
-{
-    /** @struct ContentBrowserCollectionStoreTestAccess @brief `ContentBrowserCollectionStore` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ContentBrowserCollectionStoreTestAccess
-    {
-        static bool   removeSearch( ContentBrowserCollectionStore& self, string_view name, bool bShared ) { return self.removeSearch( name, bShared ); }
-        static string toText( const ContentBrowserCollectionStore& self, bool bShared ) { return self.toText( bShared ); }
-        static bool   fromText( ContentBrowserCollectionStore& self, string_view text, bool bShared ) { return self.fromText( text, bShared ); }
-    };
-} // namespace sw::editor
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestContentBrowserCollectionStore )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @struct ContentBrowserCollectionStoreTestAccess @brief `ContentBrowserCollectionStore` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ContentBrowserCollectionStoreTestAccess
+    {
+        static constexpr const utf8* kRemoveSearch = "removeSearch";
+        static constexpr const utf8* kToText = "toText";
+        static constexpr const utf8* kFromText = "fromText";
+
+        static bool   removeSearch( ContentBrowserCollectionStore& self, string_view name, bool bShared ) { return test::ReflectedMethod<bool( string_view, bool )>::call( self, kRemoveSearch, name, bShared ); }
+        static string toText( const ContentBrowserCollectionStore& self, bool bShared ) { return test::ReflectedMethod<string( bool )>::call( self, kToText, bShared ); }
+        static bool   fromText( ContentBrowserCollectionStore& self, string_view text, bool bShared ) { return test::ReflectedMethod<bool( string_view, bool )>::call( self, kFromText, text, bShared ); }
+    };
+} // namespace
 
 /**
  * @brief [ContentBrowserCollectionStoreTest] 저장 검색과 컬렉션(빈 것 포함)이 줄 텍스트로 돌아오고, 범위마다 따로 읽힌다

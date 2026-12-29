@@ -24,8 +24,10 @@ namespace sw
      * @struct ModAllowList
      * @brief 허락한 모드 목록입니다. 빈 목록은 모드를 하나도 허락하지 않는다.
      */
+    REFLECT( DevReflect )
     struct SW_KIT_API ModAllowList
     {
+        REFLECT_BODY( DevReflect );
         static constexpr const utf8* kRootElement = "ModAllowList";
         /** @brief 전용 서버가 모드 설치 폴더에서 읽는 목록 파일 이름입니다(`ModSession::applyForGame`). 설치 폴더 쓰기 권한이 곧 운영자다. */
         static constexpr const utf8* kFileName = "allowlist.xml";
@@ -39,11 +41,10 @@ namespace sw
         [[nodiscard]] bool validateDigest( const ModSetDigest& digest ) const;
 
     private:
-        friend struct ModAllowListTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief `<Mod>` 한 줄을 읽습니다(카탈로그 표의 손 읽기, `parseXMLText`). */
         [[nodiscard]] bool readMod( const XMLNode& node, ValidationContext& context );
         /** @brief 목록 글을 읽습니다. 모르는 원소 · 빠진 칸 · 틀린 id · 판 · 해시(16 진수 64 자리) · 같은 id 두 번이면 이유를 오류로 남기고 false 입니다. */
-        [[nodiscard]] static bool parseXMLText( string_view text, string_view sourceName, ModAllowList& outList );
+        [[nodiscard]] FUNCTION( TestCallable )
+        static bool parseXMLText( string_view text, string_view sourceName, ModAllowList& outList );
     };
 } // namespace sw

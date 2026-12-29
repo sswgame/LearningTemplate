@@ -25,6 +25,8 @@
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class IRHIDevice;
@@ -186,9 +188,11 @@ namespace sw::editor
      * @class EditorRenderViewSubsystem
      * @brief 뷰 렌더 타깃 · RHI 디바이스 · ImGui 렌더러 백엔드 · 게임 뷰 입력 상태입니다(`editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>()`).
      */
+    REFLECT( DevReflect )
     class SW_EDITOR_API EditorRenderViewSubsystem final : public EditorSubsystem
     {
     public:
+        REFLECT_BODY( DevReflect );
         SW_SUBSYSTEM_NAME( "EditorRenderViewSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
         /** @brief 남은 뷰 렌더 타깃을 놓고 디바이스 · 백엔드를 잊습니다. */
@@ -312,8 +316,6 @@ namespace sw::editor
         bool isAnimationRequested() const { return _uiFrame._bAnimationRequested == SW_TRUE; }
 
     private:
-        friend struct EditorRenderViewSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 뷰 렌더 타깃 하나를 놓습니다(지금 것과 바꾸는 중인 것 모두). */
         void destroyTarget( EditorViewTarget& view );
         /** @brief 지금 그리는 타깃만 놓습니다(그리기 해제 큐가 이미 낸 프레임들 뒤로 미룬다). */
@@ -329,6 +331,7 @@ namespace sw::editor
         /** @brief 미리보기 타깃을 찾습니다(고칠 수 있게). 없으면 nullptr 입니다. */
         EditorPreviewViewTarget* findPreviewTargetMutable( uint32 id );
         /** @brief 게임 스레드 쪽 — 미리보기 타깃을 찾습니다. 없으면 nullptr 입니다. */
+        FUNCTION( TestCallable )
         const EditorPreviewViewTarget* findPreviewTarget( uint32 id ) const;
 
     private:

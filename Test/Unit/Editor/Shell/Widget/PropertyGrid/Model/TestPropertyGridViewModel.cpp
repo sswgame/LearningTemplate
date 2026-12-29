@@ -13,19 +13,27 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw::editor
+SW_TEST_FILE_BEGIN( TestPropertyGridViewModel )
+using namespace sw;
+using namespace sw::editor;
+
+namespace
 {
     /** @struct PropertyGridViewModelTestAccess @brief `PropertyGridViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct PropertyGridViewModelTestAccess
     {
-        static void*                    getInstance( const PropertyGridViewModel& self ) { return self._pInstance; }
-        static bool                     isTargetInstance( const PropertyGridViewModel& self, const void* pInstance ) { return self.isTargetInstance( pInstance ); }
-        static const GameObjectManager* findEditOwnerManager( const PropertyGridViewModel& self ) { return self.findEditOwnerManager(); }
-    };
-} // namespace sw::editor
+        static constexpr const utf8* kInstanceField = "_pInstance";
+        static constexpr const utf8* kIsTargetInstance = "isTargetInstance";
+        static constexpr const utf8* kFindEditOwnerManager = "findEditOwnerManager";
 
-SW_TEST_FILE_BEGIN( TestPropertyGridViewModel )
+        static void*                    getInstance( const PropertyGridViewModel& self ) { return test::ReflectedFieldRead::readReference<void*>( self, kInstanceField ); }
+        static bool                     isTargetInstance( const PropertyGridViewModel& self, const void* pInstance ) { return test::ReflectedMethod<bool( const void* )>::call( self, kIsTargetInstance, pInstance ); }
+        static const GameObjectManager* findEditOwnerManager( const PropertyGridViewModel& self ) { return test::ReflectedMethod<const GameObjectManager*()>::call( self, kFindEditOwnerManager ); }
+    };
+} // namespace
 
 // PropertyGridViewModelTest — 프로퍼티 그리드 대상이 값(범위 · 오브젝트 id · 컴포넌트 id)이라 그리는 사이 사라진 대상은 묶이지 않고, 씬 밖 대상은 주소 그대로 묶인다.
 // 값 행은 사본을 들고 명령은 행 번호로 쓰며, 화면 밖 행은 높이만 낸다.
@@ -46,13 +54,13 @@ SW_TEST_CASE( PropertyGridViewModelTest, FreeTargetBindsItsInstanceAndIsNotAFavo
     target._pInstance = pTag;
     target._pType     = pTag->getTypeInfo();
     SW_REQUIRE_TRUE( model.beginTarget( target ) );
-    SW_EXPECT_TRUE( sw::editor::PropertyGridViewModelTestAccess::getInstance( model ) == static_cast<void*>( pTag ) );
+    SW_EXPECT_TRUE( PropertyGridViewModelTestAccess::getInstance( model ) == static_cast<void*>( pTag ) );
     SW_EXPECT_TRUE( model.getType() == pTag->getTypeInfo() );
-    SW_EXPECT_FALSE( sw::editor::PropertyGridViewModelTestAccess::isTargetInstance( model, pTag ) );
+    SW_EXPECT_FALSE( PropertyGridViewModelTestAccess::isTargetInstance( model, pTag ) );
     SW_EXPECT_FALSE( model.isMultiEdit() );
-    SW_EXPECT_TRUE( sw::editor::PropertyGridViewModelTestAccess::findEditOwnerManager( model ) == nullptr );
+    SW_EXPECT_TRUE( PropertyGridViewModelTestAccess::findEditOwnerManager( model ) == nullptr );
     model.endTarget();
-    SW_EXPECT_TRUE( sw::editor::PropertyGridViewModelTestAccess::getInstance( model ) == nullptr );
+    SW_EXPECT_TRUE( PropertyGridViewModelTestAccess::getInstance( model ) == nullptr );
 }
 
 /**
@@ -63,12 +71,12 @@ SW_TEST_CASE( PropertyGridViewModelTest, MissingTargetDoesNotBind )
     sw::editor::PropertyGridViewModel    model;
     sw::editor::EditorPropertyGridTarget empty{};
     SW_EXPECT_FALSE( model.beginTarget( empty ) );
-    SW_EXPECT_TRUE( sw::editor::PropertyGridViewModelTestAccess::getInstance( model ) == nullptr );
+    SW_EXPECT_TRUE( PropertyGridViewModelTestAccess::getInstance( model ) == nullptr );
 
     // 어떤 씬에도 없는 id — 미리보기 범위는 겨눈 미리보기가 없으면 씬이 없다.
     const sw::editor::EditorPropertyGridTarget gone = sw::editor::EditorPropertyGridTarget::makeSceneTarget( sw::editor::EditorPropertyGridScope::FocusedPreview, 0xFFFFFFFF0ull, 0 );
     SW_EXPECT_FALSE( model.beginTarget( gone ) );
-    SW_EXPECT_TRUE( sw::editor::PropertyGridViewModelTestAccess::getInstance( model ) == nullptr );
+    SW_EXPECT_TRUE( PropertyGridViewModelTestAccess::getInstance( model ) == nullptr );
     SW_EXPECT_TRUE( sw::editor::PropertyGridViewModel::findGameObject( sw::editor::EditorPropertyGridScope::None, 1 ) == nullptr );
 }
 

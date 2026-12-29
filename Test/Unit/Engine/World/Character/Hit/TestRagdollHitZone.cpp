@@ -12,15 +12,7 @@
 #include "Engine/World/Significance/SignificanceSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-
-namespace sw
-{
-    /** @struct RagdollComponentTestAccess @brief `RagdollComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct RagdollComponentTestAccess
-    {
-        static bool isHitZoneActive( const RagdollComponent& self ) { return self.isHitZoneActive(); }
-    };
-} // namespace sw
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRagdollHitZone )
 
@@ -28,6 +20,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct RagdollComponentTestAccess @brief `RagdollComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RagdollComponentTestAccess
+    {
+        static constexpr const utf8* kIsHitZoneActive = "isHitZoneActive";
+
+        static bool isHitZoneActive( const RagdollComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsHitZoneActive ); }
+    };
+
     struct RagdollHitZoneTestUtil
     {
         static constexpr float32 kFrameSeconds = 0.1f;

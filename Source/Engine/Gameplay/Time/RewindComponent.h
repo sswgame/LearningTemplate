@@ -97,8 +97,6 @@ namespace sw
         [[nodiscard]] static bool hasRevertedTransfer( const GameObject& object, const RewindMark& mark );
 
     private:
-        friend struct RewindComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 맡은 파괴의 되돌림을 묻고 답대로 합니다 — `Undone` 은 되살리고, `Refused` 는 지우고, `NotYet` 은 꺼 둔 채 다음에 다시 묻게 적습니다. */
         DestroyUndoResult undoDestroy();
         /** @brief 이번 프레임 몫을 기록하거나 되감습니다(틱 뒤, 게임 스레드). */

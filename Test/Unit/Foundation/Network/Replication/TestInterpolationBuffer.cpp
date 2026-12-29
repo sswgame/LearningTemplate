@@ -4,15 +4,10 @@
 
 #include "Foundation/Network/Replication/InterpolationBuffer.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 namespace sw
 {
-    /** @struct NetSampleRatioTestAccess @brief `NetSampleRatio` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct NetSampleRatioTestAccess
-    {
-        static float32 interpolate( const NetSampleRatio& self, float32 from, float32 to ) { return MathUtil::lerpDelta( from, to, self.getBlend() ); }
-    };
-
     /** @struct InterpolationBufferTestAccess @brief `InterpolationBuffer` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct InterpolationBufferTestAccess
     {
@@ -32,6 +27,14 @@ using namespace sw;
 
 namespace
 {
+    /** @struct NetSampleRatioTestAccess @brief `NetSampleRatio` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetSampleRatioTestAccess
+    {
+        static constexpr const utf8* kGetBlend = "getBlend";
+
+        static float32 interpolate( const NetSampleRatio& self, float32 from, float32 to ) { return MathUtil::lerpDelta( from, to, test::ReflectedMethod<float32()>::call( self, kGetBlend ) ); }
+    };
+
     using IntSample = InterpolationBuffer<int32>::Sample;
 } // namespace
 

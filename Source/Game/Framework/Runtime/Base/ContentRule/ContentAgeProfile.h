@@ -10,6 +10,8 @@
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRuleDef.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class INetSecurityProvider;
@@ -19,8 +21,10 @@ namespace sw
      * @struct ContentAgeProfile
      * @brief 기기 연령 기록과 그 규칙입니다. 나이를 한 번 답하면 다시 답할 수 없고, 푸는 쪽의 변경은 답하기 전(또는 성인 구간)에 만든 보호자 PIN 만 할 수 있습니다.
      */
+    REFLECT( DevReflect )
     struct SW_GAME_API ContentAgeProfile
     {
+        REFLECT_BODY( DevReflect );
         static constexpr int32 kUnknown  = ContentRegionRating::kUnknownAge;
         static constexpr int32 kAdultAge = 19;
 
@@ -52,11 +56,11 @@ namespace sw
         [[nodiscard]] bool deserialize( string_view text );
 
     private:
-        friend struct ContentAgeProfileTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 생년 · 생월의 만 나이입니다. 날짜가 아니거나 미래 · 150 세 넘음이면 `kUnknown` 입니다. */
+        FUNCTION( TestCallable )
         static int32 computeAge( int32 birthYear, int32 birthMonth, const CalendarDate& today );
         /** @brief @p age 이하에서 가장 큰 구간 시작 나이입니다. 구간 표가 비면 `kUnknown` 입니다. */
+        FUNCTION( TestCallable )
         static int32 findBand( const vector<ContentAgeBand>& listBand, int32 age );
     };
 } // namespace sw
