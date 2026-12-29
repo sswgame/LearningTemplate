@@ -51,8 +51,12 @@ namespace sw
         void ensureMaterialPSOs( uint32 viewModeMask );
         /** @brief 머티리얼이 읽힐 때 그 변형 PSO 를 미리 짓습니다(언리얼 5 PSO 프리캐싱 자리). */
         void warmPinnedMaterialPSOs( MaterialCache& pinnedMaterials, uint32 viewModeMask );
-        /** @brief 빌더가 끝낸 변형을 저장소에 합칩니다. */
+        /** @brief 빌더가 끝낸 변형 · 코드 PSO 를 저장소에 합칩니다. */
         void pollMaterialPSOBuilds();
+        /** @brief 결정적 실행이면 지금까지 청한 것을 기다려 모두 끝냅니다. 평소 실행은 아무것도 하지 않는다. */
+        void finishFrameBuilds();
+        /** @brief 처음 보는 코드 PSO 의 생성을 변형과 같은 빌더 줄에 넣습니다(셰이더는 로드 워커가 나눠 얻는다). */
+        void requestGlobalPSO( const RHIPipelineStateDesc& desc, uint64 descHash, const utf8* pPurpose );
         /** @brief 이번 프레임의 (배치 변형 조건, 패스 PSO, 보기 모드) → PSO 표를 짓습니다. */
         void populateBatchPSOTable( uint32 viewModeMask );
         /** @brief 패스 PSO · 반투명 여부 · 보기 모드의 배치 PSO 줄을 찾습니다. */
@@ -87,6 +91,7 @@ namespace sw
         /** @brief 보기 모드를 적용하지 않는 패스(그림자 · 깊이)는 Lit 한 벌만 둔다. */
         static uint32 getPassViewModeMask( const RenderPassTypeInfo& passInfo, uint32 viewModeMask );
 
+        /** @brief 서술의 스테이지를 셰이더 로드 워커에 미리 청합니다. 결정적 실행은 청하지 않는다 — 작업 풀이 앞단을 나눠 짓는 동안 같은 셰이더를 두 줄이 다툰다. */
         void requestShaders( const RHIPipelineStateDesc& desc ) const;
         /** @brief 씬 메시를 그리는 패스 PSO 마다 @p fn( passPSO, passType, filter ) 를 부른다(앞 패스와 PSO 를 함께 쓰는 패스는 한 번). */
         template <typename TFunction>

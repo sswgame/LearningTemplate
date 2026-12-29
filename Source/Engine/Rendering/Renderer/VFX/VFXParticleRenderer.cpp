@@ -277,7 +277,7 @@ namespace sw
             return;
         }
         // 키는 서술체 지문이다(투명 패스의 렌더 상태 + 입자 셰이더). 투명 서술이 없던 투명 PSO 는 지문 0 으로 기억해 오류를 되풀이하지 않는다.
-        const bool bPSOCurrent = transparentPSO == _psoSource && ( _psoDescHash == 0 || psoManager.findGlobalPSO( _psoDescHash ) != nullptr );
+        const bool bPSOCurrent = transparentPSO == _psoSource && ( _psoDescHash == 0 || psoManager.findGlobalPSO( _psoDescHash ).isFinished() );
         if ( bPSOCurrent )
             return;
         _psoSource   = transparentPSO;
@@ -288,15 +288,15 @@ namespace sw
             SW_LOG_ERROR_ID( "FramePSOManager.TransparentPassPSONo", "Transparent pass PSO has no recorded desc - particles are not drawn" );
             return;
         }
-        // 셰이더는 셋업이 데웠다(`FrameRenderer::createFeaturePSOs`) — 여기는 드라이버 생성만 남는다.
+        // 셋업이 같은 서술을 미리 맡겼다(`FrameRenderer::createFeaturePSOs`) — 보통은 이미 만들어져 있다.
         const RHIPipelineStateDesc desc = makePSODesc( transparentDesc, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderParticle.get() );
         _psoDescHash                    = desc.computeHash();
-        (void)psoManager.getOrCreateGlobalPSO( desc, "particle" ); // 못 만들면 이유를 남기고 0 을 적는다 — 입자를 그리지 않는다
+        (void)psoManager.requestGlobalPSO( desc, "particle" ); // 끝날 때까지 프레임마다 다시 청한다. 그동안, 또는 못 만들면(이유는 로그) 입자를 그리지 않는다
     }
 
     RHIPipelineStateHandle VFXParticleRenderer::findPSO( const FramePSOManager& psoManager ) const
     {
-        return _psoDescHash != 0 ? psoManager.findGlobalPSO( _psoDescHash ) : RHIPipelineStateHandle{ 0 };
+        return psoManager.findGlobalPSO( _psoDescHash )._pso; // 지문 0 은 저장소에 없다
     }
 
     void VFXParticleRenderer::release( IRHIDevice* pDevice )

@@ -4,6 +4,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Graphics/View/FrameSkipSubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
@@ -72,6 +73,11 @@ namespace sw
     {
         const optional<RenderThread::SceneReadiness> readiness = CaptureReadinessInternal::findSceneReadiness( sceneKey );
         return readiness.has_value() && readiness->_buildingCount > 0;
+    }
+
+    uint32 CaptureReadiness::getAnswerDelayFrames()
+    {
+        return constant::render::kRenderFrameQueueDepth;
     }
 
     bool CaptureReadiness::isFrameComplete( const FrameRenderer& renderer )

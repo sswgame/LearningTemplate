@@ -100,7 +100,7 @@ namespace sw
             pEntry = &_listDepthPSO.back();
         }
         const RHIPipelineStateHandle source   = psoManager.getPassPSO( pass );
-        const bool                   bCurrent = source == pEntry->_source && ( pEntry->_descHash == 0 || psoManager.findGlobalPSO( pEntry->_descHash ) != nullptr );
+        const bool                   bCurrent = source == pEntry->_source && ( pEntry->_descHash == 0 || psoManager.findGlobalPSO( pEntry->_descHash ).isFinished() );
         if ( bCurrent )
             return;
         pEntry->_source   = source;
@@ -110,7 +110,7 @@ namespace sw
             return;
         const RHIPipelineStateDesc desc = makeDepthPSODesc( passDesc, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderStrandHairDepth.get() );
         pEntry->_descHash               = desc.computeHash();
-        (void)psoManager.getOrCreateGlobalPSO( desc, "strand_hair_depth" ); // 못 만들면 이유를 남기고 0 을 적는다. 그 패스에 머리카락이 빠진다
+        (void)psoManager.requestGlobalPSO( desc, "strand_hair_depth" ); // 끝날 때까지 프레임마다 다시 청한다. 그동안, 또는 못 만들면(이유는 로그) 그 패스에 머리카락이 빠진다
     }
 
     void StrandHairRenderer::ensurePSO( FramePSOManager& psoManager, const vector<RenderGraphPassDesc>& listPass, bool bHasHair )
@@ -136,7 +136,7 @@ namespace sw
             _psoDescHash = 0;
             return;
         }
-        const bool bPSOCurrent = opaquePSO == _psoSource && ( _psoDescHash == 0 || psoManager.findGlobalPSO( _psoDescHash ) != nullptr );
+        const bool bPSOCurrent = opaquePSO == _psoSource && ( _psoDescHash == 0 || psoManager.findGlobalPSO( _psoDescHash ).isFinished() );
         if ( bPSOCurrent )
             return;
         _psoSource   = opaquePSO;
@@ -149,7 +149,7 @@ namespace sw
         }
         const RHIPipelineStateDesc desc = makePSODesc( opaqueDesc, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderStrandHair.get() );
         _psoDescHash                    = desc.computeHash();
-        (void)psoManager.getOrCreateGlobalPSO( desc, "strand_hair" ); // 못 만들면 이유를 남기고 0 을 적는다. 머리카락을 그리지 않는다
+        (void)psoManager.requestGlobalPSO( desc, "strand_hair" ); // 끝날 때까지 프레임마다 다시 청한다. 그동안, 또는 못 만들면(이유는 로그) 머리카락을 그리지 않는다
     }
 
     void StrandHairRenderer::prepareFrame( const RHIUploadPhase& phase, const vector<StrandHairDrawData>& listDraw, float32 time, const float4& wind )
@@ -227,7 +227,7 @@ namespace sw
 
     RHIPipelineStateHandle StrandHairRenderer::findPSO( const FramePSOManager& psoManager ) const
     {
-        return _psoDescHash != 0 ? psoManager.findGlobalPSO( _psoDescHash ) : RHIPipelineStateHandle{ 0 };
+        return psoManager.findGlobalPSO( _psoDescHash )._pso; // 지문 0 은 저장소에 없다
     }
 
     RHIPipelineStateHandle StrandHairRenderer::findDepthPSO( const FramePSOManager& psoManager, const RenderGraphPassDesc& pass ) const
@@ -235,7 +235,7 @@ namespace sw
         for ( const DepthPSO& entry : _listDepthPSO )
         {
             if ( entry._pPass == &pass && entry._descHash != 0 )
-                return psoManager.findGlobalPSO( entry._descHash );
+                return psoManager.findGlobalPSO( entry._descHash )._pso;
         }
         return RHIPipelineStateHandle{ 0 };
     }

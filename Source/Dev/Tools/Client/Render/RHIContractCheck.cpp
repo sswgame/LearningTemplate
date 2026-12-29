@@ -9,6 +9,7 @@
 #include "Engine/Rendering/Graphics/RHI/Command/RHITextureParameter.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHICompiledGraphicsStages.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferSlice.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIConstantBuffer.h"
@@ -61,11 +62,9 @@ namespace sw
             }
 
             /** @brief 검사 셰이더의 PSO 하나를 만듭니다(둘을 만들어 서로 다른 파이프라인으로 쓴다). */
-            static bool createPipeline( IRHIDevice& device, RHIPipelineState& outPipeline )
+            static bool createPipeline( IRHIDevice& device, const RHICompiledGraphicsStages& stages, RHIPipelineState& outPipeline )
             {
-                if ( outPipeline.isValid() )
-                    return true;
-                return outPipeline.createGraphics( device, RHIPipelineStateDesc::makeFullScreen( kShaderPath, RHIFormat::R8G8B8A8_UNORM, 1 ) );
+                return outPipeline.isValid() || outPipeline.createGraphics( device, stages );
             }
 
             /** @brief 그리기 하나의 루트 상수입니다. @p textureIndex 는 엔진 텍스처 칸의 번호다(걸지 않으면 무효). */
@@ -110,13 +109,22 @@ namespace sw
         SW_LOG_ERROR_ID( "RHIContractCheck.Failed", "RHI contract: %#", pWhat );
     }
 
-    bool RHIContractCheck::ensureResources( IRHIDevice& device )
+    bool RHIContractCheck::request( const IRHIDevice& device, RenderDebugRegistrySubsystem& registry )
+    {
+        unique_ptr<RHICompiledGraphicsStages> stages = make_unique<RHICompiledGraphicsStages>();
+        if ( device.compilePipelineStages( RHIPipelineStateDesc::makeFullScreen( RHIContractCheckInternal::kShaderPath, RHIFormat::R8G8B8A8_UNORM, 1 ), *stages ) == false )
+            return false;
+        registry.getRHIContractCheckRequest().request( std::move( stages ) );
+        return true;
+    }
+
+    bool RHIContractCheck::ensureResources( IRHIDevice& device, const RHICompiledGraphicsStages& stages )
     {
         using Internal = RHIContractCheckInternal;
         return _target.ensure( device, Internal::makeTargetDesc(), "RHIContractCheck" ) != RHITextureEnsureResult::Failed &&
                _roleTexture.ensure( device, Internal::makeTargetDesc( 1 ), "RHIContractCheckRole" ) != RHITextureEnsureResult::Failed && Internal::createValues( device, float4{ 0.0f, 0.0f, Internal::kPart, Internal::kFull }, _firstValues ) &&
-               Internal::createValues( device, float4{ 0.0f, 0.0f, Internal::kFull, Internal::kFull }, _secondValues ) && Internal::createPipeline( device, _firstPipeline ) &&
-               Internal::createPipeline( device, _secondPipeline );
+               Internal::createValues( device, float4{ 0.0f, 0.0f, Internal::kFull, Internal::kFull }, _secondValues ) && Internal::createPipeline( device, stages, _firstPipeline ) &&
+               Internal::createPipeline( device, stages, _secondPipeline );
     }
 
     void RHIContractCheck::expectRejections( IRHIDevice& device )
@@ -264,11 +272,14 @@ namespace sw
             SW_LOG_INFO_ID( "RHIContractCheck.Done", "RHI contract on %#: %# of %# expectations failed", device.getBackendName(), _failureCount, _expectCount );
             release( &device );
         }
-        if ( _step != Step::Idle || registry.getRHIContractCheckRequest().take() == false )
+        if ( _step != Step::Idle )
+            return;
+        const unique_ptr<RHICompiledGraphicsStages> stages = registry.getRHIContractCheckRequest().take();
+        if ( stages == nullptr )
             return;
         _expectCount  = 0;
         _failureCount = 0;
-        if ( ensureResources( device ) == false )
+        if ( ensureResources( device, *stages ) == false )
         {
             expect( false, "the check could not create its target, buffers or pipelines" );
             release( &device );

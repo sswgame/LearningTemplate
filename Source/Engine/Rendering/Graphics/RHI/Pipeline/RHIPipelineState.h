@@ -14,7 +14,6 @@ namespace sw
     class IRHIDevice;
     struct RHICompiledGraphicsStages;
     struct RHICompiledShaderStage;
-    struct RHIPipelineStateDesc;
 
     /**
      * @struct RHIPipelineState
@@ -39,9 +38,10 @@ namespace sw
         void swap( RHIPipelineState& other ) noexcept { std::swap( _handle, other._handle ); }
         /** @brief PSO 가 만들어져 있는지 확인합니다. */
         bool isValid() const { return _handle != nullptr; }
-        /** @brief 앞단(`IRHIDevice::compilePipelineStages`)과 생성을 이 스레드에서 차례로 해 그래픽스 PSO 를 만듭니다. 못 만들면 비우고 false 입니다(이유는 팩토리가 남긴다). 하나만 만드는 기동 때 쓰고, 여럿은 아래 판으로 앞단을 나눈다. */
-        [[nodiscard]] bool createGraphics( IRHIDevice& device, const RHIPipelineStateDesc& desc );
-        /** @brief 앞단을 마친 스테이지(`IRHIDevice::compilePipelineStages`)로 그래픽스 PSO 를 만듭니다. 여러 PSO 의 앞단을 작업 풀에서 먼저 돌린 쪽이 차례로 부른다. */
+        /**
+         * @brief 앞단을 마친 스테이지(`IRHIDevice::compilePipelineStages`)로 그래픽스 PSO 를 만듭니다. 못 만들면 비우고 false 입니다(이유는 팩토리가 남긴다).
+         * @details 서술에서 바로 만드는 판은 두지 않는다 — 렌더 스레드가 프레임 안에서 셰이더를 컴파일하며 멈추는 모양이 된다. 앞단은 작업 풀이나 게임 스레드에서 먼저 돌린다.
+         */
         [[nodiscard]] bool createGraphics( IRHIDevice& device, const RHICompiledGraphicsStages& stages );
         /** @brief 앞단을 마친 스테이지(`IRHIDevice::compileComputeStage`)로 컴퓨트 PSO 를 만듭니다(@p label 은 셰이더 경로). 못 만들면 비우고 false 입니다(이유는 팩토리가 남긴다). */
         [[nodiscard]] bool createCompute( IRHIDevice& device, const RHICompiledShaderStage& stage, string_view label );

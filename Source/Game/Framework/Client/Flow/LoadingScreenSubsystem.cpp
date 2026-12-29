@@ -13,6 +13,7 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Rendering/Renderer/Capture/CaptureReadiness.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -153,6 +154,7 @@ namespace sw
         , _loadFailureDialog{}
         , _saveFailureDialog{}
         , _shownSeconds{ 0.0f }
+        , _loadedFrameCount{ 0 }
         , _spinnerAngle{ 0.0f }
         , _sceneLoadSubscription{}
         , _saveSavedSubscription{}
@@ -279,7 +281,8 @@ namespace sw
 
     bool LoadingScreenSubsystem::beginLoading()
     {
-        _shownSeconds = 0.0f;
+        _shownSeconds     = 0.0f;
+        _loadedFrameCount = 0;
         if ( isUIReady() == false || _settings._documentPath.isSet() == false )
             return false; // 문서를 적지 않은 게임은 로딩 화면이 없다(gamesettings 의 `loadingScreen`)
         if ( findLoadingScreen() != nullptr )
@@ -307,9 +310,15 @@ namespace sw
         {
             _shownSeconds += deltaSeconds;
             _viewModel.setProgress( loadProgress );
-            const bool bSkipMinimum    = DeterministicRunUtil::getRunPolicy().shouldSkipLoadingScreenMinimum();
-            const bool bHoldForMinimum = bSkipMinimum == false && _shownSeconds < _settings._minimum.toSecondsFloat32();
-            if ( bLoading || bHoldForMinimum )
+            // 새 씬의 첫 프레임들은 PSO 를 만드는 동안 물체 · 조명이 빠진다. 그 답은 렌더 스레드가 그 씬을 그린 뒤에 오므로 밀린 패킷 수만큼 먼저 기다린다.
+            // 언리얼에서 로딩 화면이 `FShaderPipelineCache::NumPrecompilesRemaining` 을 보는 자리다. 만들기는 끝나거나 실패로 끝나 시한을 두지 않는다.
+            _loadedFrameCount         = bLoading ? 0u : _loadedFrameCount + 1u;
+            const bool bSceneNotDrawn = _loadedFrameCount <= CaptureReadiness::getAnswerDelayFrames();
+            const bool bSceneNotReady = bSceneNotDrawn || CaptureReadiness::isCompilingShaders( SceneKey::makeActive() );
+            const bool bMinimumLeft   = _shownSeconds < _settings._minimum.toSecondsFloat32();
+            const bool bSkipHold      = DeterministicRunUtil::getRunPolicy().shouldSkipLoadingScreenMinimum(); // 자동화는 PSO 를 같은 프레임에 끝내므로 기다릴 것도 없다
+            const bool bHold          = bSkipHold == false && ( bSceneNotReady || bMinimumLeft );
+            if ( bLoading || bHold )
             {
                 _spinnerAngle = MathUtil::fmod( _spinnerAngle + kSpinnerRadiansPerSecond * deltaSeconds, MathUtil::kPi * 2.0f );
                 static const hashed_string s_spinnerName( kSpinnerWidgetName );

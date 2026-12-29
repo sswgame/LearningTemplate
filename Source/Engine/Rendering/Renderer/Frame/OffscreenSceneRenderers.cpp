@@ -105,10 +105,18 @@ namespace sw
 
     void OffscreenSceneRenderers::onShaderRecompiled( const vector<string>& listShaderPath )
     {
-        for ( Entry& entry : _listEntry )
+        // 제 저장소를 든 렌더러(캡처 파이프라인)는 내린다 — 여기는 렌더 패킷 안이라 그 패스 PSO 를 컴파일할 수 없고, 다음 캡처 프레임이 패킷 밖에서 새 셰이더로 다시 짓는다.
+        VectorUtil::removeIf( _listEntry, [&listShaderPath]( Entry& entry )
         {
+            if ( entry._renderer->hasOwnPSOCache() )
+            {
+                entry._renderer->shutdown();
+                return true;
+            }
             entry._renderer->onShaderRecompiled( listShaderPath );
-        }
+            return false;
+        } );
+        publishCounts();
     }
 
     void OffscreenSceneRenderers::resetViewTargets()

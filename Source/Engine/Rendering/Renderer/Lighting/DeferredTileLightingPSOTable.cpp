@@ -32,18 +32,15 @@ namespace sw
         {
             listDesc[tileClass]._listShaderDefine = pLighting->selectDeferredTileShader( tileClass, engineDefaultAssets )._listDefine;
             listDesc[tileClass]._vertexEntryPoint = kDeferredTileVertexEntryPoint;
+            _arrDescHash[tileClass]               = listDesc[tileClass].computeHash();
         }
-        psoManager.warmGraphicsShaders( listDesc );
-        for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
-        {
-            _arrDescHash[tileClass] = listDesc[tileClass].computeHash();
-            (void)psoManager.getOrCreateGlobalPSO( listDesc[tileClass], "deferred lighting tile" ); // 못 만들면 이유를 남기고 0 을 적는다 — 조명은 풀스크린 한 장이다
-        }
+        // 셋업에서 한 번만 맡긴다 — 끝날 때까지, 또는 하나라도 못 만들면(이유는 로그) 조명은 풀스크린 한 장이다(같은 그림). 핫 리로드가 빌더를 비워도 저장소가 다시 넣는다.
+        psoManager.warmGlobalPSOs( listDesc, "deferred lighting tile" );
     }
 
     RHIPipelineStateHandle DeferredTileLightingPSOTable::find( const FramePSOManager& psoManager, uint32 tileClass ) const
     {
         const uint64 descHash = tileClass < kDeferredTileClassCount ? _arrDescHash[tileClass] : 0;
-        return descHash != 0 ? psoManager.findGlobalPSO( descHash ) : RHIPipelineStateHandle{ 0 };
+        return psoManager.findGlobalPSO( descHash )._pso; // 지문 0 은 저장소에 없다
     }
 } // namespace sw

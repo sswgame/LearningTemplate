@@ -10,40 +10,13 @@
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Frame/FrameTimeBudget.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayoutCache.h"
 
 namespace sw
 {
-    namespace
-    {
-        struct MaterialPSOBuilderInternal
-        {
-            /**
-             * @brief 예산 길이 한 번에 앞단을 지어 두는 작업 수입니다. 예산에 닿으면 남은 작업의 앞단은 다음 호출이 이어 쓴다.
-             * @details 크면 예산을 넘겨 앞단을 짓고, 작으면 작업 풀 병렬이 이득을 못 본다. 작업 풀 워커 수 안팎으로 둔다.
-             *          shortcut: 8 개 고정이다. 예산 길(GL)에서 프레임 시간이 앞단에 밀리면 `FrameTimeBudget` 남은 시간으로 창을 줄인다.
-             */
-            static constexpr size_t kBudgetPrepareWindow = 8;
-
-            /** @brief 앞단을 마친 @p job 의 PSO 를 만들어 결과로 돌려줍니다. 앞단이 실패했으면 빈 PSO(실패 결과)다 — 이유는 앞단이 남겼다. 레이아웃은 앞단이 구한 것이다(생성이 져도 싣는다). @p job 의 서술은 결과로 옮겨 간다. */
-            static MaterialPSOBuilder::Result createPreparedPSO( MaterialPSOBuilder::Job& job, const PreparedGraphicsPSO& prepared, IRHIDevice& device )
-            {
-                RHIPipelineState pso = prepared.create( device );
-                return MaterialPSOBuilder::Result{ job._key, std::move( job._desc ), std::move( pso ), prepared._pLayout, job._generation };
-            }
-
-            /** @brief @p job 의 앞단과 PSO 를 이 스레드에서 차례로 만들어 결과로 돌려줍니다(디스크가 허락된 빌더 스레드). 실패도 결과다 — 가져간 쪽이 실패 항목으로 적는다. @p job 의 서술은 결과로 옮겨 간다. */
-            static MaterialPSOBuilder::Result createPSO( MaterialPSOBuilder::Job& job, IRHIDevice& device, ShaderBindingLayoutCache& layouts )
-            {
-                PreparedGraphicsPSO prepared;
-                prepared.prepare( device, job._desc, layouts );
-                return createPreparedPSO( job, prepared, device );
-            }
-        };
-    } // namespace
-
     uint64 MaterialPSOKey::computeHash() const noexcept
     {
         const uint64 axes = ( static_cast<uint64>( _viewMode ) << 16 ) | ( static_cast<uint64>( _vertexFormat ) << 8 ) | _bReverseCulling;
@@ -52,14 +25,9 @@ namespace sw
 
     MaterialPSOBuilder::MaterialPSOBuilder( ShaderBindingLayoutCache& layoutCache )
         : _layoutCache{ layoutCache }
-        , _listCallerJob{}
-        , _listCallerPrepared{}
-        , _callerCursor{ 0 }
-        , _pCallerDevice{ nullptr }
-        , _listCallerResult{}
         , _mutex{}
-        , _listUrgent{}
-        , _listLow{}
+        , _jobs{}
+        , _preparedJobs{}
         , _listResult{}
         , _worker{}
     {
@@ -72,84 +40,115 @@ namespace sw
 
     void MaterialPSOBuilder::submit( IRHIDevice* pDevice, Job&& job, const Priority priority, const TaskExecutionThread placement )
     {
+        const bool bCreateOnCaller = placement == TaskExecutionThread::CallingThread;
         {
             scoped_lock<mutex> lock{ _mutex };
-            _pDevice        = pDevice;
-            job._generation = _generation;
-            job._bUrgent    = priority != Priority::Low;
-            ( job._bUrgent ? _listUrgent : _listLow ).push_back( std::move( job ) );
+            _pDevice             = pDevice;
+            job._generation      = _generation;
+            job._bUrgent         = priority != Priority::Low;
+            job._bCreateOnCaller = bCreateOnCaller;
+            const bool bUrgent   = job._bUrgent;
+            _jobs.push( std::move( job ), bUrgent );
         }
-        if ( placement == TaskExecutionThread::CallingThread )
+        // 결정적 실행은 `createOnCaller` 가 앞단까지 끝낸다 — 빌더 스레드가 먼저 꺼내면 만드는 차례(핸들 칸 번호)가 스레드 순서에 달린다.
+        if ( bCreateOnCaller && DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() )
             return;
         if ( _worker.isRunning() == false )
             _worker.start( EngineThreadAccess::getKey(), "MaterialPSOBuilder", SW_DELEGATE_METHOD( DedicatedWorker<uint8>::ProcessDelegate, &MaterialPSOBuilder::createOneOnWorker, this ) );
-        // 작업 하나에 신호 하나다. 그 사이 `createOnCaller` 가 먼저 꺼내 갔으면 신호는 할 일 없이 끝난다.
+        // 작업 하나에 신호 하나다. 그 사이 줄이 비었으면(`discardPending`) 신호는 할 일 없이 끝난다.
         uint8                       signal{ 0 };
         [[maybe_unused]] const bool bAccepted = _worker.submit( signal );
         SW_ASSERT( bAccepted ); // 방금 띄웠거나 돌고 있다 — `shutdown` 과 같은 스레드(렌더 스레드)가 부른다
-    }
-
-    bool MaterialPSOBuilder::popJobs( vector<Job>& outListJob, IRHIDevice*& pOutDevice, const size_t maxCount )
-    {
-        scoped_lock<mutex> lock{ _mutex };
-        const size_t       available = _listUrgent.size() + _listLow.size();
-        const bool         bNothing  = available == 0 || maxCount == 0;
-        if ( bNothing || _pDevice == nullptr )
-            return false;
-        pOutDevice        = _pDevice;
-        const size_t cap  = maxCount < available ? maxCount : available;
-        size_t       left = cap;
-        for ( deque<Job>* pList : { &_listUrgent, &_listLow } )
-        {
-            const size_t take = left < pList->size() ? left : pList->size();
-            for ( size_t index = 0; index < take; ++index )
-            {
-                outListJob.push_back( std::move( pList->front() ) );
-                pList->pop_front();
-            }
-            left -= take;
-        }
-        _inFlight += static_cast<uint32>( cap );
-        return true;
-    }
-
-    void MaterialPSOBuilder::pushResults( vector<Result>& listResult )
-    {
-        scoped_lock<mutex> lock{ _mutex };
-        for ( Result& result : listResult )
-        {
-            _listResult.push_back( std::move( result ) );
-        }
-        SW_ASSERT( listResult.size() <= _inFlight );
-        _inFlight -= static_cast<uint32>( listResult.size() );
-        listResult.clear();
     }
 
     void MaterialPSOBuilder::createOneOnWorker( [[maybe_unused]] uint8& signal, const bool bStopping )
     {
         if ( bStopping )
             return;
-        vector<Job> listJob;
+        PreparedJob prepared;
         IRHIDevice* pDevice{ nullptr };
-        if ( popJobs( listJob, pDevice, 1 ) == false )
-            return;
-        vector<Result> listResult;
-        listResult.push_back( MaterialPSOBuilderInternal::createPSO( listJob.front(), *pDevice, _layoutCache ) );
-        pushResults( listResult );
+        {
+            scoped_lock<mutex> lock{ _mutex };
+            if ( _jobs.tryPop( prepared._job ) == false )
+                return;
+            pDevice = _pDevice;
+            ++_inFlight;
+        }
+        prepared._prepared.prepare( *pDevice, prepared._job._desc, _layoutCache );
+        if ( prepared._job._bCreateOnCaller )
+            pushPrepared( std::move( prepared ) );
+        else
+            createPrepared( prepared, *pDevice );
+    }
+
+    void MaterialPSOBuilder::prepareAllOnCaller()
+    {
+        vector<PreparedJob> listPrepared;
+        IRHIDevice*         pDevice{ nullptr };
+        {
+            scoped_lock<mutex> lock{ _mutex };
+            if ( _jobs.size() == 0 )
+                return;
+            pDevice = _pDevice;
+            listPrepared.resize( _jobs.size() );
+            for ( PreparedJob& prepared : listPrepared )
+            {
+                (void)_jobs.tryPop( prepared._job ); // 줄의 수만큼 잡았다
+            }
+            _inFlight += static_cast<uint32>( listPrepared.size() );
+        }
+        {
+            // 본문은 제 작업의 서술을 읽고 제 칸만 쓴다(공유 쓰기는 셰이더 · 레이아웃 캐시 안의 잠금).
+            SW_PROFILE_SCOPE( "RT.PSO.compileStages" );
+            const IRHIDevice&         device  = *pDevice;
+            ShaderBindingLayoutCache& layouts = _layoutCache;
+            EngineThreadAccess::parallelFor( span<PreparedJob>( listPrepared ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, PreparedJob& prepared )
+            { prepared._prepared.prepare( device, prepared._job._desc, layouts ); } );
+        }
+        for ( PreparedJob& prepared : listPrepared )
+        {
+            pushPrepared( std::move( prepared ) );
+        }
+    }
+
+    void MaterialPSOBuilder::pushPrepared( PreparedJob&& prepared )
+    {
+        scoped_lock<mutex> lock{ _mutex };
+        SW_ASSERT( _inFlight > 0 );
+        --_inFlight;
+        if ( prepared._job._generation != _generation )
+            return; // 앞단을 짓는 사이 핫 리로드가 무효로 했다 — 옛 바이트코드로 PSO 를 만들지 않는다
+        const bool bUrgent = prepared._job._bUrgent;
+        _preparedJobs.push( std::move( prepared ), bUrgent );
+    }
+
+    bool MaterialPSOBuilder::tryPopPrepared( PreparedJob& outPrepared, IRHIDevice*& pOutDevice )
+    {
+        scoped_lock<mutex> lock{ _mutex };
+        if ( _preparedJobs.tryPop( outPrepared ) == false )
+            return false;
+        pOutDevice = _pDevice;
+        ++_inFlight;
+        return true;
+    }
+
+    void MaterialPSOBuilder::createPrepared( PreparedJob& prepared, IRHIDevice& device )
+    {
+        // 앞단이 실패했으면 빈 PSO(실패 결과)다 — 이유는 앞단이 남겼다. 레이아웃은 앞단이 구한 것이다(생성이 져도 싣는다).
+        Job&   job = prepared._job;
+        Result result{ job._key, RHIPipelineStateDesc{}, prepared._prepared.create( device ), prepared._prepared._pLayout, job._globalDescHash, job._generation };
+        result._desc = std::move( job._desc );
+        scoped_lock<mutex> lock{ _mutex };
+        SW_ASSERT( _inFlight > 0 );
+        --_inFlight;
+        _listResult.push_back( std::move( result ) );
     }
 
     void MaterialPSOBuilder::discardPending()
     {
-        // 앞단만 지어 두고 예산에 밀린 작업도 옛 세대다(부른 스레드 = 렌더 스레드만 만지는 목록이라 잠금 밖에서 비운다).
-        const size_t carried = _listCallerJob.size() - _callerCursor;
-        _listCallerJob.clear();
-        _listCallerPrepared.clear();
-        _callerCursor = 0;
         scoped_lock<mutex> lock{ _mutex };
-        _listUrgent.clear();
-        _listLow.clear();
-        SW_ASSERT( carried <= _inFlight );
-        _inFlight -= static_cast<uint32>( carried );
+        _jobs.clear();
+        _preparedJobs.clear();
         ++_generation;
     }
 
@@ -164,100 +163,24 @@ namespace sw
         }
     }
 
-    void MaterialPSOBuilder::returnCarriedBehindUrgent()
-    {
-        bool bCarriedLow = false;
-        for ( size_t index = _callerCursor; index < _listCallerJob.size(); ++index )
-        {
-            bCarriedLow = bCarriedLow || _listCallerJob[index]._bUrgent == false;
-        }
-        if ( bCarriedLow == false )
-            return;
-        scoped_lock<mutex> lock{ _mutex };
-        if ( _listUrgent.empty() )
-            return;
-        // 새 급한 작업이 먼저 나가야 한다 — 앞단만 지은 미리 만들기 작업을 각자의 줄 앞으로 돌려보낸다(앞단은 다음 꺼낼 때 다시 짓는다).
-        const size_t carried = _listCallerJob.size() - _callerCursor;
-        deque<Job>   listUrgent;
-        deque<Job>   listLow;
-        for ( size_t index = _callerCursor; index < _listCallerJob.size(); ++index )
-        {
-            Job& job = _listCallerJob[index];
-            ( job._bUrgent ? listUrgent : listLow ).push_back( std::move( job ) );
-        }
-        for ( Job& job : _listUrgent )
-        {
-            listUrgent.push_back( std::move( job ) );
-        }
-        for ( Job& job : _listLow )
-        {
-            listLow.push_back( std::move( job ) );
-        }
-        _listUrgent.swap( listUrgent );
-        _listLow.swap( listLow );
-        SW_ASSERT( carried <= _inFlight );
-        _inFlight -= static_cast<uint32>( carried );
-        _listCallerJob.clear();
-        _listCallerPrepared.clear();
-        _callerCursor = 0;
-    }
-
     uint32 MaterialPSOBuilder::createOnCaller( FrameTimeBudget& budget )
     {
         budget.start();
-        vector<Result>& listBuilt = _listCallerResult;
-        // 줄을 한 번에 여럿 꺼낸다 — 하나씩 꺼내면 앞에서 지울 때마다 뒤 작업을 당겨 드레인이 작업 수의 제곱이 된다. 무제한이면 전부, 예산 길(GL)은 한 창만큼이다.
-        // 예산은 앞단 시간도 센다(`start` 가 위에서 시작했다). 들어올 때 이미 찼으면 앞단도 하나만 짓는다.
-        const bool bUnlimited = budget.isUnlimited();
-        if ( bUnlimited == false )
-            returnCarriedBehindUrgent();
-        const size_t window  = bUnlimited ? ~size_t{ 0 } : ( budget.isExhausted() ? size_t{ 1 } : MaterialPSOBuilderInternal::kBudgetPrepareWindow );
-        const size_t carried = _listCallerJob.size() - _callerCursor; // 앞 호출이 예산에 닿아 앞단만 지어 두고 남긴 작업
-        if ( carried < window )
+        if ( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() )
+            prepareAllOnCaller();
+        uint32 builtCount{ 0 };
         {
-            const size_t firstNew = _listCallerJob.size();
-            IRHIDevice*  pDevice{ nullptr };
-            if ( popJobs( _listCallerJob, pDevice, window - carried ) )
-            {
-                _pCallerDevice = pDevice;
-                // 앞단(컴파일 · 정점 리플렉션 · 레이아웃)은 작업마다 독립이라 작업 풀이 나눈다 — 렌더 스레드에서 하면 그 하나하나가 디스크 금지 범위라 셰이더 로드 스레드를
-                // 기다린다. 본문은 제 작업의 서술을 읽고 제 칸만 쓴다(공유 쓰기는 셰이더 · 레이아웃 캐시 안의 잠금). GL 은 컨텍스트가 이
-                // 스레드에 묶여 생성만 여기서 하고, 앞단은 컨텍스트와 무관하다. 앞단 시간도 예산에 든다.
-                vector<PreparedGraphicsPSO> listFresh( _listCallerJob.size() - firstNew );
-                {
-                    SW_PROFILE_SCOPE( "RT.PSO.compileStages" );
-                    const Job* const          pJob    = _listCallerJob.data() + firstNew;
-                    const IRHIDevice&         device  = *pDevice;
-                    ShaderBindingLayoutCache& layouts = _layoutCache;
-                    EngineThreadAccess::parallelFor( span<PreparedGraphicsPSO>( listFresh ), ParallelSchedule::byCost(), [pJob, &device, &layouts]( uint32 index, PreparedGraphicsPSO& prepared )
-                    { prepared.prepare( device, pJob[index]._desc, layouts ); } );
-                }
-                for ( PreparedGraphicsPSO& fresh : listFresh )
-                {
-                    _listCallerPrepared.push_back( std::move( fresh ) );
-                }
-            }
-        }
-        {
-            // PSO 생성은 꺼낸 차례로 한다 — 핸들 칸 번호가 만드는 차례를 따른다(결정적 실행의 결과가 같아야 한다). 줄이 있으면 예산이 차도 최소 하나는 만든다.
             SW_PROFILE_SCOPE( "RT.PSO.createVariant" );
-            while ( _callerCursor < _listCallerJob.size() )
+            PreparedJob prepared;
+            IRHIDevice* pDevice{ nullptr };
+            while ( tryPopPrepared( prepared, pDevice ) )
             {
-                listBuilt.push_back( MaterialPSOBuilderInternal::createPreparedPSO( _listCallerJob[_callerCursor], _listCallerPrepared[_callerCursor], *_pCallerDevice ) );
-                ++_callerCursor;
-                if ( bUnlimited == false && budget.isExhausted() )
-                    break;
+                createPrepared( prepared, *pDevice );
+                ++builtCount;
+                if ( budget.isExhausted() )
+                    break; // 앞단이 선 작업이 있으면 예산이 찬 채로 불려도 하나는 만든다
             }
         }
-        if ( _callerCursor == _listCallerJob.size() )
-        {
-            _listCallerJob.clear();
-            _listCallerPrepared.clear();
-            _callerCursor = 0;
-        }
-        const uint32 builtCount = static_cast<uint32>( listBuilt.size() );
-        if ( builtCount > 0 )
-            pushResults( listBuilt );
         budget.stop();
         return builtCount;
     }
@@ -265,28 +188,20 @@ namespace sw
     uint32 MaterialPSOBuilder::getPendingCount() const
     {
         scoped_lock<mutex> lock{ _mutex };
-        return static_cast<uint32>( _listUrgent.size() + _listLow.size() ) + _inFlight;
+        return static_cast<uint32>( _jobs.size() + _preparedJobs.size() ) + _inFlight;
     }
 
     void MaterialPSOBuilder::shutdown( IRHIDevice* pDevice )
     {
         // 남은 신호는 멈춤으로 처리되어 만들지 않고, 만드는 중인 작업은 끝까지 간다(디바이스가 아직 살아 있다).
         _worker.stop();
-        // 앞단만 지어 두고 예산에 밀린 작업도 버린다(만들기 전이라 놓을 PSO 가 없다). 만드는 중 수에서 뺀다.
-        const size_t leftoverCount = _listCallerJob.size() - _callerCursor;
-        _listCallerJob.clear();
-        _listCallerPrepared.clear();
-        _callerCursor  = 0;
-        _pCallerDevice = nullptr;
         vector<Result> listResult;
         {
             scoped_lock<mutex> lock{ _mutex };
-            _listUrgent.clear();
-            _listLow.clear();
+            _jobs.clear();
+            _preparedJobs.clear(); // 만들기 전이라 놓을 PSO 가 없다
             listResult.swap( _listResult );
             _pDevice = nullptr;
-            SW_ASSERT( leftoverCount <= _inFlight );
-            _inFlight -= static_cast<uint32>( leftoverCount );
         }
         for ( Result& result : listResult )
         {

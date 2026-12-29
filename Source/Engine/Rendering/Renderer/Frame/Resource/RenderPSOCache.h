@@ -142,8 +142,28 @@ namespace sw
          * @details 부르는 쪽이 키를 고르지 않는다 — 서술 전체가 키라 포맷 · 상태를 키에서 빠뜨릴 수 없다. 머티리얼 변형 키 공간을 빌리지 않는다.
          */
         void setGlobalPSO( IRHIDevice* pDevice, uint64 descHash, RHIPipelineState&& pso );
-        /** @brief 그 지문의 PSO 가 등록돼 있으면 true 와 함께 반환합니다(값이 0 이어도 등록된 것입니다). */
-        [[nodiscard]] bool tryGetGlobalPSO( uint64 descHash, RHIPipelineStateHandle& outPipelineState ) const;
+        /**
+         * @struct PSOLookup
+         * @brief PSO 하나의 준비 상태와 그릴 핸들입니다. 상태와 핸들을 한 조회로 같이 준다 — 따로 물으면 조회가 둘이고 그 사이에 상태가 바뀔 수 있다.
+         */
+        struct PSOLookup
+        {
+            AsyncLoadState         _state{ AsyncLoadState::Idle }; ///< `Idle` 이면 처음 보는 키다(항목이 없다)
+            RHIPipelineStateHandle _pso{ 0 };                      ///< `Ready` 면 그 PSO, `Failed` 면 0. 코드 PSO 는 `Idle` · `Pending` 이어도 핫 리로드가 맡아 둔 옛 PSO 가 있으면 그것이다
+
+            /** @brief 만들기가 끝났으면(성공이든 실패든) true 입니다 — 다시 청해도 답이 그대로다. */
+            [[nodiscard]] bool isFinished() const { return _state == AsyncLoadState::Ready || _state == AsyncLoadState::Failed; }
+        };
+        /**
+         * @brief 그 지문의 코드 PSO 의 상태와 그릴 핸들입니다. 핫 리로드 뒤 새 PSO 가 설 때까지(`Idle` · `Pending`)는 맡아 둔 옛 PSO 를 준다 — 다시 만드는 동안 그 그림이 사라지지 않는다.
+         */
+        [[nodiscard]] PSOLookup findGlobalPSO( uint64 descHash ) const;
+        /**
+         * @brief 처음 보는 코드 PSO(`findGlobalPSO` 가 `Idle`) 하나의 생성을 빌더의 급한 줄에 넣고 `Pending` 으로 올립니다. 렌더 스레드만 부릅니다. 결과는 `pollMaterialPSOBuilds` 가 합친다.
+         * @details 만드는 중에 핫 리로드가 빌더를 비워도 저장소가 다시 넣는다 — 셋업에서 한 번만 청한 PSO 도 `Pending` 에 남지 않는다.
+         * @param pPurpose 실패 로그에 적을 쓰임입니다(문자열 리터럴 — 결과가 올 때까지 가리킨다).
+         */
+        void requestGlobalPSO( IRHIDevice* pDevice, const RHIPipelineStateDesc& desc, uint64 descHash, const utf8* pPurpose, TaskExecutionThread placement );
         /** @brief 렌더 파이프라인의 컴퓨트 패스 PSO 와 그 PSO 에서 푼 매개변수 표를 패스 이름으로 둡니다(XML 패스 하나에 PSO 하나). 실패(0)도 기록합니다. */
         void setPipelineComputePSO( IRHIDevice* pDevice, const hashed_string& passName, RHIPipelineState&& pso, const ComputeShaderBindings& computeBindings );
         /** @brief 그 컴퓨트 패스의 PSO 가 등록돼 있으면 true 와 함께 반환합니다(값이 0 이어도 등록된 것입니다). */
@@ -191,17 +211,11 @@ namespace sw
          */
         AsyncLoadState setMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, MaterialPSOEntry&& entry );
         /**
-         * @brief 그 키의 준비 상태와 변형 PSO 입니다. 항목이 없으면 `_state` 가 `Absent` 입니다.
+         * @brief 그 키의 준비 상태와 변형 PSO 입니다. 항목이 없으면 `_state` 가 `Idle` 입니다.
          * @details `_pso` 는 `Ready` 일 때만 값이 있고 그 밖(없음 · 만드는 중 · 실패)은 0 이며, 부르는 쪽은 그 배치를 그리지 않습니다(패스 PSO 로 바꿔 그리면 머티리얼 · 보기 모드가 다른 그림이 된다).
-         *          0 이 "없음", "만드는 중", "실패" 중 무엇인지는 `_state` 가 답합니다(`Pending` 이면 `RT.PSO.pendingBatches` 로 센다). 상태와 핸들을 한 잠금 · 한 조회로 같이 준다 —
-         *          배치 표가 칸마다 부르므로 둘을 따로 물으면 공유 잠금과 해시 조회가 둘이고, 그 사이에 상태가 바뀔 수도 있다.
+         *          0 이 "없음", "만드는 중", "실패" 중 무엇인지는 `_state` 가 답합니다(`Pending` 이면 `RT.PSO.pendingBatches` 로 센다). 배치 표가 칸마다 부르므로 한 잠금 · 한 조회다.
          */
-        struct MaterialPSOLookup
-        {
-            AsyncLoadState         _state{ AsyncLoadState::Idle }; ///< `Idle` 이면 처음 보는 키다(항목이 없다)
-            RHIPipelineStateHandle _pso{ 0 };                      ///< `Ready` 일 때만 유효하다
-        };
-        [[nodiscard]] MaterialPSOLookup findMaterialPSO( const MaterialPSOKey& key ) const;
+        [[nodiscard]] PSOLookup findMaterialPSO( const MaterialPSOKey& key ) const;
         /**
          * @brief 변형 표나 레이아웃 표가 바뀔 때마다 오르는 변경 번호입니다(`beginMaterialPSO` · `setMaterialPSO` · `linkLayout` · 해제 · 비우기).
          * @details 같으면 `findMaterialPSO` · `findLayout` 의 답이 그대로라, 배치 PSO 표가 조회를 되풀이하지 않는다(언리얼 PSO 캐시가 변경 때만 갱신하는 자리).
@@ -214,9 +228,10 @@ namespace sw
          */
         void requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, Priority priority, TaskExecutionThread placement );
         /**
-         * @brief 빌더가 끝낸 결과를 캐시에 합칩니다(`Pending` → `Ready` · `Failed`, 레이아웃 등록 포함). 렌더 스레드가 셋업 구간(기록 전)에만 부릅니다.
-         * @details 저장소는 렌더러(주 화면 · 미리보기)가 함께 쓰고 렌더러마다 두 번 부른다 — 예산은 장치 프레임에 하나라 부른 횟수만큼 늘지 않는다(`IRHIDevice::getFrameNumber`).
-         * @param placement `CallingThread` 면 먼저 줄의 작업을 이 프레임에 남은 예산(@p budgetMicroseconds — 0 이거나 결정적 실행이면 전부, `FrameTimeBudget`) 안에서 이 스레드가 만듭니다.
+         * @brief 빌더가 끝낸 결과(머티리얼 변형 · 코드 PSO)를 캐시에 합칩니다(`Pending` → `Ready` · `Failed`, 레이아웃 등록 포함). 렌더 스레드가 셋업 구간(기록 전)에만 부릅니다.
+         * @details 저장소는 렌더러(주 화면 · 미리보기)가 함께 쓰고 렌더러마다 부른다 — 예산은 장치 프레임에 하나라 부른 횟수만큼 늘지 않는다(`IRHIDevice::getFrameNumber`).
+         *          합치면 핫 리로드가 맡아 둔 옛 PSO 를 놓는다 — 이번 프레임이 받은 핸들이 죽지 않게, 핸들을 처음 청하기 전(프레임 첫머리)에 부른다.
+         * @param placement `CallingThread` 면 먼저 앞단이 선 작업을 이 프레임에 남은 예산(@p budgetMicroseconds — 0 이거나 결정적 실행이면 전부, `FrameTimeBudget`) 안에서 이 스레드가 만듭니다.
          * @return 이번에 `Ready` 로 합친 항목 수입니다. 저장소를 함께 쓰는 다른 렌더러의 호출이 먼저 합쳤으면 0 일 수 있다.
          */
         uint32 pollMaterialPSOBuilds( IRHIDevice* pDevice, TaskExecutionThread placement, uint32 budgetMicroseconds );
@@ -224,19 +239,21 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 4) 수명
         // ------------------------------------------------------------------------------
-        /**
-         * @brief 모두 파괴하고 비웁니다. 디바이스가 살아 있을 때 부릅니다.
-         * @details 순서가 규칙입니다: 머티리얼 변형(소유한 것만) → 엔진 · 파이프라인 패스 PSO → 출력 포맷별 PSO → 레이아웃 테이블.
-         *          `_owned` 가 빈 변형은 패스 PSO 를 그대로 가리킬 뿐이라 놓을 것이 없습니다.
-         */
+        /** @brief 빌더 스레드를 합류하고 모두 파괴합니다(`releasePSOs`). 디바이스를 놓기 전에 부릅니다 — 만드는 중인 PSO 하나를 기다리므로 프레임 안에서 부르지 않는다. */
         void releaseAll( IRHIDevice* pDevice );
+        /**
+         * @brief 저장소의 PSO 를 모두 파괴하고 비웁니다. 디바이스가 살아 있을 때 부릅니다. 빌더 스레드는 기다리지 않습니다 — 만드는 중이던 것은 끝나면 버린다(파이프라인 바꾸기).
+         * @details 순서가 규칙입니다: 머티리얼 변형(소유한 것만) → 엔진 · 파이프라인 패스 PSO → 출력 포맷별 PSO → 레이아웃 테이블.
+         *          `_owned` 가 빈 변형은 패스 PSO 를 그대로 가리킬 뿐이라 놓을 것이 없습니다. 레이아웃 캐시가 내준 레이아웃은 그대로다(미리 지은 앞단이 가리킨다).
+         */
+        void releasePSOs( IRHIDevice* pDevice );
         /**
          * @brief 셰이더 핫 리로드: 그 셰이더로 만든 PSO 만 칸에서 빼 맡아 둡니다(레이아웃 캐시는 그 셰이더 것만 버린다). 빈 자리는 `FramePSOManager::createPassPSOs` · 지연 생성이 다시 채웁니다.
          * @details 언리얼 셰이더 핫 리로드처럼 바뀐 셰이더를 쓰는 PSO 만 다시 만든다 — 패스 자원(상수 버퍼 · 풀 · 그리기 캐시)은 그대로다.
          *          맡아 둔 PSO 는 같은 칸에 새 PSO 가 들어올 때 놓고, 새 PSO 를 만들지 못하면 되돌린다(`restore*PSO` · `setMaterialPSO`). 다시 만들지 않는 칸의 것은 `releaseAll` 이 놓는다.
          *          머티리얼 변형은 제 셰이더가 바뀌었거나 제 패스 PSO 를 뺀 것만 맡는다(변형 키에 패스 PSO 핸들이 들어 있다). 패스 PSO 가 새것으로 바뀌면 그 위에 맡아 둔 변형은 새 핸들의 키로 옮긴다 — 뒤에 변형 생성이 져도 되돌릴 것이 남는다.
          *          `Failed` 변형과 실패(0)로 적힌 모듈 프로그램은 지운다 — 고친 셰이더로 다시 만들어 본다.
-         *          만드는 중(`Pending`)인 변형도 지우고 빌더의 작업을 무효로 한다(`MaterialPSOBuilder::discardPending`) — 옛 바이트코드로 만든 PSO 를 받지 않는다.
+         *          만드는 중(`Pending`)인 변형도 지우고 빌더의 작업을 무효로 한다(`MaterialPSOBuilder::discardPending`) — 옛 바이트코드로 만든 PSO 를 받지 않는다. 만드는 중인 코드 PSO 는 새로 넣는다.
          * @return 칸에서 뺀 PSO 수입니다(패스 PSO 를 그대로 가리키는 변형은 세지 않는다).
          */
         uint32 invalidatePSOsUsingShader( string_view shaderPath );

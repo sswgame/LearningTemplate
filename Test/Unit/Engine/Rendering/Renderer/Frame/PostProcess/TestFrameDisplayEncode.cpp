@@ -70,7 +70,7 @@ namespace
 
 /**
  * @brief [FrameDisplayEncodeTest] 기동부터 HDR10 백버퍼면 셋업이 만든 인코딩 PSO 의 대상 포맷이 그 백버퍼 포맷이다(UI 합성은 장면 출력 RT 포맷)
- * @details 4426a5749f 의 결함은 그리지 않은 첫 프레임이 이 PSO 없이 인코딩한 것이다. 변이: 표의 HDR10 포맷을 바꾸거나 능력 검사(`shouldCreatePassPSO`)가 HDR 패스를 빼면 진다.
+ * @details 4426a5749f 의 결함은 그리지 않은 첫 프레임이 이 PSO 없이 인코딩한 것이다. 변이: 표의 HDR10 포맷을 바꾸거나 능력 검사(`collectMissingOutputFormats`)가 HDR 패스를 빼면 진다.
  */
 SW_TEST_CASE( FrameDisplayEncodeTest, EncodePSOTargetsTheHDR10BackBufferFromStartup )
 {
@@ -130,7 +130,7 @@ SW_TEST_CASE( FrameDisplayEncodeTest, UndrawnSDRFramePicksPSOOfTheCurrentBackBuf
 /**
  * @brief [FrameDisplayEncodeTest] HDR 로 선 렌더러가 그리지 않은 프레임에 SDR 로 돌아오면, 화면 쓰기 준비(`prepareScreenOutput`)가 인코딩을 끄고 지금 백버퍼 포맷의 출력 PSO 를 갖춘다
  * @details HDR 인 동안 표면을 다시 만들어 SDR 포맷이 BGRA8 로 바뀐 경우다(Vulkan 표면이 BGRA8 만 줄 때). 셋업의 출력 포맷(UI · 오프스크린 · 캡처)은 모두 RGBA8 이라
- *          화면 쓰기 앞의 `ensurePassResources` 가 BGRA8 변형을 더해야 한다. 변이: `prepareScreenOutput` 에서 `ensurePassResources` 를 빼거나 백버퍼 포맷 비교를 지우면 BGRA8 PSO 가 없어 진다.
+ *          화면 쓰기 앞의 `updateOutputPSOs` 가 BGRA8 변형을 더해야 한다. 변이: `prepareScreenOutput` 에서 `updateOutputPSOs` 를 빼거나 백버퍼 포맷 비교를 지우면 BGRA8 PSO 가 없어 진다.
  */
 SW_TEST_CASE( FrameDisplayEncodeTest, ScreenOutputOfUndrawnSDRFrameHasPSOOfTheCurrentBackBufferFormat )
 {

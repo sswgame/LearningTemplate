@@ -575,12 +575,16 @@ namespace sw
     void RenderThread::runQueuedCommands()
     {
         vector<RenderCommandDelegate> listCommand;
-        if ( _queuedCommand.takeAll( listCommand ) == false )
-            return;
-        for ( const RenderCommandDelegate& command : listCommand )
+        if ( _queuedCommand.takeAll( listCommand ) )
         {
-            command( *_pDevice );
+            for ( const RenderCommandDelegate& command : listCommand )
+            {
+                command( *_pDevice );
+            }
         }
+        // 명령이 맡긴 패스 PSO(파이프라인 바꾸기 · 셰이더 리로드)의 앞단이 섰으면 이 프레임부터 갈아 끼운다.
+        if ( _pFrameRenderer != nullptr )
+            _pFrameRenderer->updatePassPSOChanges();
     }
 
     bool RenderThread::executeFrameBody( RenderFramePacket& packet, PacketScreenshotClaim& screenshot )

@@ -40,13 +40,7 @@
    - `sw::mutex` · `sw::condition_variable` 을 구성 스위치로 std 구현과 바꿀 수 있게 한다(사용자 결정 2026-12-30). 속은 이미 Futex 이고 멤버가 std 와 같다. std 로 바꾼 구성에서는 `sw::mutex` · `sw::unique_lock` · `sw::condition_variable` 셋이 함께 std 별칭이 된다(`std::condition_variable` 은 `std::unique_lock<std::mutex>` 만 받는다).
    - 공유 잠금을 `spin_lock` 으로 옮기면서 옛 `shared_mutex` 독점 구간에서 "잠금을 쥔 채 로그" 단언이 사라졌다. `spin_lock` 독점 구간에서도 같은 단언이 서게 한다.
    - 배포본에 아직 남은 개발 전용 자리 셋을 뺀다: `DevOnlineExtension` 칸(배포가 "비었으면 거절" 을 읽는다) · 서브시스템 창구 8 개의 `SubsystemSlot` 저장 · 셰이더 재컴파일 창의 `_mutexRetryDialog` · `_listSkippedRetryKey`. 파일 드롭 · 창 닫기 질의 · 로그 청취 · 렌더 확장 구독은 게임도 쓸 창구라 남긴다.
-- `ScopedDisallowDiskIO` 를 없앤다(사용자 승인 2026-12-30). 렌더 패킷이 디스크를 읽을 일 자체를 없앤다. 통합 빌드가 통과한 뒤 아래 차례로 한다.
-  - (0) 기준선을 잰다: `ShaderCacheSubsystem::runOnLoadThread` 첫머리에 임시로 `SW_PROFILE_SCOPE( "RT.Shader.loadWait" )` 한 줄을 두고, 상황 여섯(첫 기동 · 후처리 볼륨 첫 진입 · 확장 등록 · 파이프라인 바꾸기 · 핫 리로드 · 에디터 HDR 전환)을 DX12 · Vulkan 에서 5 번씩 재 중앙값을 적는다.
-  - (1) 코드가 만드는 PSO(입자 · 머리카락 · 쿠키 · 층 굽기 · 타일 조명 · 확장 · 후처리)를 `MaterialPSOBuilder` 로 비동기로 만든다. `FramePSOManager::getOrCreateGlobalPSO` 를 `requestGlobalPSO`(Ready · Pending · Failed)로 바꾼다. Pending 이면 건너뛰되 쿠키 · 층 굽기 요청은 남긴다. 핫 리로드 때는 만드는 중인 표를 비우고 옛 PSO 를 돌려준다. 캡처가 기다리는 수에 Pending 요청을 더한다.
-  - (2) 패스 PSO 는 건너뛸 수 없다. 바꾸기 전에 워커가 캐시를 채우고(`FrameRendererSubsystem::warmPassShaders`) 그동안 옛 것으로 그린다.
-  - (3) `RHIContractCheck` 의 컴파일을 게임 스레드로 옮긴다. `MaterialPSOVariantManager` 는 결정적 실행이면 요청하지 않는다.
-  - (4) 임시 단언으로 상황 여섯을 확인한 뒤 갈라진 길 · `runOnLoadThread` · `LoadThread` · `ScopedDisallowDiskIO` · 디스크 단언 전부를 한 커밋으로 지운다(사용자 결정 2026-12-30).
-  - (5) 고를 수 있는 일: 로딩 화면이 PSO 를 기다리게 한다(`GameSceneSubsystem.cpp:81`).
+- `ScopedDisallowDiskIO` 를 없앤다(사용자 승인 2026-12-30). 렌더 패킷이 셰이더를 기다리던 7 곳은 비동기로 바꿔 합쳤다(`reports/w-pso.md`). 남은 것: 평소 실행(자동화는 단언에서 빠진다)으로 DX12 · Vulkan 에서 상황 여섯(첫 기동 · 후처리 볼륨 첫 진입 · 확장 등록 · 파이프라인 바꾸기 · 셰이더 핫 리로드 · 에디터 HDR 전환)을 지나 임시 단언이 걸리지 않고 구간 `RT.Shader.loadWait` 가 0 회인지 본다. 자동화에서도 0 회면 임시 단언 · `runOnLoadThread` · `LoadThread` · `ScopedDisallowDiskIO` · 디스크 단언 전부를 한 커밋으로 지운다(사용자 결정 2026-12-30). 지울 곳과 `AssetManager.cpp:115` 함정은 보고에 있다.
 - `ComponentHandle` · `GameObjectHandle` 을 `REFLECT( Value )` 값 형식 등록으로 바꾸고 `Engine/World/Object/GameObject` 로 옮긴다(사용자 지시 2026-12-30). 보통의 `REFLECT` 구조체로 올리면 상태 해시에서 빠진다(`Component.cpp:227`).
   - (4) ~ (6) 헤더 이동 253 파일 · 전환 · 에디터를 한 묶음으로 한다. 병합 대기 갈래가 적을 때 시작한다. (7) 정리하고 벤치를 잰다. `TagID` 와 정체 표 두 줄은 2 차로 한다.
 - `Engine/World/Object` 폴더의 구조를 전면 개편한다(사용자 결정 2026-12-30, 설계 끝: `reports/plan-object.md`). 저장 · 네트워크 바이트는 바꾸지 않고, 틱 · 조회 벤치는 시작 전 값보다 느려지지 않는다.

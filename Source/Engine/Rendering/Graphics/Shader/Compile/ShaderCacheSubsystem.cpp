@@ -18,6 +18,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -253,6 +254,9 @@ namespace sw
 
     void ShaderCacheSubsystem::runOnLoadThread( const Delegate<void()>& body )
     {
+        // 임시 — 이 함수와 `ScopedDisallowDiskIO` 를 지우기 전에, 렌더 패킷에서 셰이더를 기다리는 자리가 남았는지 실행으로 확인한다. 결정적 실행은 같은 프레임에서 앞단을 기다리는 것이 설계라 뺀다.
+        SW_PROFILE_SCOPE( "RT.Shader.loadWait" );
+        SW_LOG_ASSERT( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame(), "렌더 패킷이 셰이더를 읽거나 컴파일하며 기다린다 - 부른 자리의 PSO 앞단을 워커로 옮긴다" );
         atomic<uint32> done{ 0 };
         {
             scoped_lock<mutex> lock{ _pLoadThread->_mutex };

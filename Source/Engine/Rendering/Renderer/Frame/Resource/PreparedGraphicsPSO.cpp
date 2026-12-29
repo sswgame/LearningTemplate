@@ -28,4 +28,11 @@ namespace sw
         (void)pso.createGraphics( device, _stages ); // 실패는 부르는 쪽이 쓰임과 함께 알린다
         return pso;
     }
+
+    PreparedGraphicsPSO PreparedGraphicsPSO::makeForColorFormat( const RHIFormat format ) const
+    {
+        PreparedGraphicsPSO variant            = *this;
+        variant._stages._desc._arrRTVFormat[0] = format;
+        return variant;
+    }
 } // namespace sw

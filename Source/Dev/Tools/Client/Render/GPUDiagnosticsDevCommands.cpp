@@ -14,12 +14,15 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Client/Render/RHIContractCheck.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Diagnostics/GPUPixelInspectorSubsystem.h"
+#include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimingRow.h"
+#include "Engine/Rendering/Renderer/RHISubsystem.h"
 
 namespace sw
 {
@@ -103,7 +106,12 @@ namespace sw
                 RenderDebugRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return DevCommandFailure::make( "no render debug registry in this process" );
-                pRegistry->getRHIContractCheckRequest().request();
+                const RHISubsystem* const pRHISubsystem = engine::EngineScopeUtil::findSubsystem<RHISubsystem>();
+                const RHI* const          pRHI          = pRHISubsystem != nullptr ? pRHISubsystem->findRHI() : nullptr;
+                if ( pRHI == nullptr || pRHI->hasDevice() == false )
+                    return DevCommandFailure::make( "no RHI device in this process" );
+                if ( RHIContractCheck::request( pRHI->getDevice(), *pRegistry ) == false )
+                    return DevCommandFailure::make( "the RHI contract shader could not be compiled - see the shader error above" );
                 return DevCommandReply::ok( "checking the RHI contract on this device - RHIContractCheck.Done follows in a few frames" );
             }
 

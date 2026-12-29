@@ -63,7 +63,7 @@ namespace sw
         {
             SceneKey _sceneKey{};
             uint32   _pendingCount{ 0 };  ///< 머티리얼 PSO 를 아직 만드는 중이라 빠뜨렸다 — 기다리면 그려진다
-            uint32   _buildingCount{ 0 }; ///< 머티리얼 PSO 를 아직 만드는 중이다 — `_pendingCount` 에 직전 변형으로 대신 그린 것을 더했다
+            uint32   _buildingCount{ 0 }; ///< PSO 를 아직 만드는 중이다(`FrameRenderer::getLastBuildingPSOBatchCount`) — 직전 변형으로 대신 그린 것도 센다
             uint32   _failedCount{ 0 };   ///< 만들지 못해 버렸다 — 기다려도 그려지지 않는다. 렌더러가 프레임을 그리지 못했으면 1 이다
         };
 
@@ -173,7 +173,7 @@ namespace sw
         [[nodiscard]] bool executeFrameBody( RenderFramePacket& packet, PacketScreenshotClaim& screenshot ) SW_REQUIRES_LOCK( _packetThread );
         /** @brief 그리지 않는 패킷(`FrameDrawMode::SimulationOnly`)의 본문입니다 — 컨텍스트 → beginFrame → 상태 받기(`FrameRenderer::executePacketWithoutDrawing`) → Present 없는 endFrame. 늘 false(그리지 않았다)입니다. */
         [[nodiscard]] bool executeSimulationOnlyBody( RenderFramePacket& packet ) SW_REQUIRES_LOCK( _packetThread );
-        /** @brief (패킷을 실행하는 스레드, 기록 전) `enqueueCommand` 로 맡긴 명령을 맡긴 순서대로 실행합니다. */
+        /** @brief (패킷을 실행하는 스레드, 기록 전) `enqueueCommand` 로 맡긴 명령을 맡긴 순서대로 실행하고, 앞단이 선 패스 PSO 를 갈아 끼웁니다(`FrameRenderer::updatePassPSOChanges`). */
         void runQueuedCommands() SW_REQUIRES_LOCK( _packetThread );
         /**
          * @brief 에디터 미리보기 씬마다 자기 타깃을 열고 그린 뒤 읽기 상태로 둡니다. 렌더러가 준비 전이거나 프레임 스트림이 없으면 건너뜁니다.

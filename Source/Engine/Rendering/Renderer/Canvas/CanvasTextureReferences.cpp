@@ -77,7 +77,7 @@ namespace sw
             const bool             bHasPSO = psoCache.tryGetOutputPSO( "Canvas", pState->_pTexture->getFormat(), pso ) && pso != nullptr;
             if ( bHasPSO == false )
             {
-                SW_LOG_ERROR_ID( "Canvas.CanvasTargetFormatNo", "Canvas target '%#' has format %# with no canvas PSO from setup - it is rejected and never drawn (add the format to FramePSOManager::collectOutputPSOJobs)",
+                SW_LOG_ERROR_ID( "Canvas.CanvasTargetFormatNo", "Canvas target '%#' has format %# with no canvas PSO from setup - it is rejected and never drawn (add the format to FramePSOManager::createOutputPSOs)",
                                  target._targetPath.c_str(), static_cast<uint32>( pState->_pTexture->getFormat() ) );
             }
         }

@@ -8,6 +8,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHICompiledGraphicsStages.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -74,6 +75,21 @@ namespace sw
             }
         };
     } // namespace
+
+    RenderDebugRegistrySubsystem::RHIContractCheckRequest::~RHIContractCheckRequest()
+    {
+        (void)take(); // 꺼내지 않은 요청을 놓는다
+    }
+
+    void RenderDebugRegistrySubsystem::RHIContractCheckRequest::request( unique_ptr<RHICompiledGraphicsStages> stages )
+    {
+        const unique_ptr<RHICompiledGraphicsStages> previous{ _pStages.exchange( stages.release(), std::memory_order_acq_rel ) }; // 꺼내지 않은 앞 요청을 놓는다
+    }
+
+    unique_ptr<RHICompiledGraphicsStages> RenderDebugRegistrySubsystem::RHIContractCheckRequest::take()
+    {
+        return unique_ptr<RHICompiledGraphicsStages>{ _pStages.exchange( nullptr, std::memory_order_acq_rel ) };
+    }
 
     void RenderDebugRegistrySubsystem::publishGraphs( vector<RenderGraphSnapshot> listGraph )
     {

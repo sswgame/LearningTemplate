@@ -7,15 +7,6 @@
 
 namespace sw
 {
-    bool RHIPipelineState::createGraphics( IRHIDevice& device, const RHIPipelineStateDesc& desc )
-    {
-        return RHIOwnerUtil::recreate( *this, _handle, device, [&]
-        {
-            RHICompiledGraphicsStages stages;
-            return device.compilePipelineStages( desc, stages ) ? device.createPipelineState( RHIResourceCreateKey{}, stages ) : RHIPipelineStateHandle{};
-        } );
-    }
-
     bool RHIPipelineState::createGraphics( IRHIDevice& device, const RHICompiledGraphicsStages& stages )
     {
         return RHIOwnerUtil::recreate( *this, _handle, device, [&]
