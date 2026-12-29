@@ -96,7 +96,7 @@ namespace sw
         int32       getEntryOrder() const { return _order; }
         bool        isEntryValid() const { return _pFunction != nullptr; }
         /** @brief 등록 목록입니다((순서, 이름) 순). Engine 이미지의 함수 정적이라 등록한 이미지(개발 도구)보다 오래 산다. */
-        SW_API static RegistrationList<const CanvasOverlayRegistration>& getEntries();
+        SW_API static RegistrationList<build::PresentInDev<const CanvasOverlayRegistration>>& getEntries();
     };
 
     /**
