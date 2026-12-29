@@ -541,6 +541,12 @@ namespace sw::editor
          *          펼침 상태는 ImGui 가 창 · @p pID 별로 기억한다. @p pID 는 한 창 안에서 절을 가리는 이름이다(`"##advanced.network"`).
          */
         [[nodiscard]] static bool beginAdvancedSection( const utf8* pID );
+        /**
+         * @brief 목록 위의 거르개 줄(검색 칸 + 오른쪽 끝 건수)을 그립니다. 검색어가 바뀌었으면 true 입니다.
+         * @details 검색 칸이 건수를 뺀 남은 폭을 채운다. 패널마다 검색 칸 · 건수 · 폭 계산을 손으로 이으면 건수가 창 밖으로 밀리거나 칸 폭이 패널마다 달랐다
+         *          (언리얼 · 유니티 · Godot 모두 목록 패널 맨 위에 같은 모양의 검색 줄을 둔다). 건수 형식은 `drawCountLabel` 과 같다.
+         *          @p pMark 는 검색 칸 자리의 자체 시험 표시다 — 부른 뒤에 `record` 하면 마지막 항목인 건수 글에 찍혀 글자를 허공에 친다.
+         */
         template <uint32 N>
         static bool drawFilterBar( const utf8* pID, fixed_string<N>& str, const utf8* pHint, uint32 visible, uint32 total, const utf8* pUnit, const utf8* pMark )
         {
@@ -566,15 +572,9 @@ namespace sw::editor
         static void drawPanelStatus( const utf8* pText );
 
         /**
-         * @brief C 버퍼를 쓰는 검색 필드를 그립니다.
+         * @brief 검색 필드를 그립니다. 검색어가 바뀌었으면 true 입니다.
          * @details @p pHint 가 nullptr 이면 현재 로케일의 "Search..." 를 쓴다. 채우기 폭이면 지우기 단추 자리를 빼고 채운다.
          * @param pMark 시나리오가 누를 레이블입니다. 입력 칸에 찍는다 - 부르는 쪽이 뒤에 찍으면 마지막 항목인 지우기 단추에 찍힌다.
-         */
-        static bool drawSearchField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint = nullptr,
-                                     EditorWidth width = EditorWidth::fill(), bool bShowClear = true, const utf8* pMark = nullptr );
-
-        /**
-         * @brief fixed_string 검색 필드 오버로드입니다.
          */
         template <uint32 N>
         static bool drawSearchField( const utf8* pID, fixed_string<N>& str, const utf8* pHint = nullptr,
@@ -662,7 +662,6 @@ namespace sw::editor
         static constexpr int32 kImGuiDefaultIntStepFast = 100; ///< `inputInt` 의 Ctrl 단계 — ImGui 기본
 
         using InputTextCallback = int ( * )( ImGuiInputTextCallbackData* pData );
-        using ComboItemGetter   = const utf8* ( * )( void* pUserData, int32 index );
 
         /** @brief 단계 단추(-, +)가 붙는 숫자 칸입니다. @p pMark 는 시나리오가 누를 레이블로, 글 칸 부분에 찍는다 — 부르는 쪽이 뒤에 찍으면 마지막 항목(단추 묶음)에 찍혀 클릭이 `+` 를 누른다. */
         static bool inputInt( EditorWidgetID id, int32* pValue, int32 step = 1, int32 stepFast = kImGuiDefaultIntStepFast, int32 flags = 0, const utf8* pMark = nullptr );
@@ -714,7 +713,6 @@ namespace sw::editor
         static bool vSliderFloat( EditorWidgetID id, const EditorSize& size, float32* pValue, float32 minValue, float32 maxValue, const utf8* pFormat = "%.3f", int32 flags = 0 );
         static bool combo( EditorWidgetID id, int32* pCurrent, const utf8* const* arrItem, int32 itemCount, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
         static bool combo( EditorWidgetID id, int32* pCurrent, const utf8* pItemsSeparatedByZeros, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
-        static bool combo( EditorWidgetID id, int32* pCurrent, ComboItemGetter pfnGetter, void* pUserData, int32 itemCount, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
         /**
          * @brief 리플렉션 열거형(`ENUM()`) 값 하나를 콤보로 고릅니다. 고르면 @p inoutValue 를 바꾸고 true 입니다.
          * @details 선택지는 선언 순서의 열거자이고 `Count` 표식과 `ENUMERATOR( Hidden )` 은 뺀다. 이름은 `findEnumLabel` 이 정해 인스펙터 행과 같다.
@@ -797,7 +795,6 @@ namespace sw::editor
          * @details @p pMark 가 있으면 입력 칸 자리에 자체 시험 표시(`EditorAutomationTags::record`)를 남긴다 — 위젯이 단추를 덧붙여도 표시가 칸에 붙는다.
          *          패널마다 `InputTextWithHint` 와 표시를 손으로 이으면 표시가 다른 항목에 붙거나 Enter 판정이 갈렸다.
          */
-        static HintFieldResult drawHintField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, const utf8* pMark, bool bSubmitOnEnter = false );
         template <uint32 N>
         static HintFieldResult drawHintField( const utf8* pID, fixed_string<N>& str, const utf8* pHint, const utf8* pMark, bool bSubmitOnEnter = false )
         {
@@ -952,11 +949,9 @@ namespace sw::editor
         [[nodiscard]] static ScopedEditorMenu beginMainMenuBar();
         /**
          * @brief 자식 창(스크롤 영역 · 칸막이 띠) 하나를 엽니다. 돌려준 범위가 보이는지 알리고, 범위 끝에서 늘 닫힙니다.
-         * @param childFlags `ImGuiChildFlags_` 값입니다. @param windowFlags `ImGuiWindowFlags_` 값입니다.
+         * @param size 크기입니다. 남은 영역을 채우려면 `EditorSize::inherit()` 입니다. @param childFlags `ImGuiChildFlags_` 값입니다. @param windowFlags `ImGuiWindowFlags_` 값입니다.
          */
         [[nodiscard]] static ScopedEditorChild beginChild( const utf8* pID, const EditorSize& size, int32 childFlags = 0, int32 windowFlags = 0 );
-        /** @brief 남은 영역을 채우는 자식 창입니다(크기 0, 깃발 없음). */
-        [[nodiscard]] static ScopedEditorChild beginChild( const utf8* pID );
         /**
          * @brief 탭 막대를 엽니다. 열렸으면 안에서 `beginTabItem` 을 부르고, 범위 끝에서 `EndTabBar` 합니다.
          * @param flags `ImGuiTabBarFlags_` 값
@@ -986,13 +981,10 @@ namespace sw::editor
         static uint32 getAssetTypeIconFrame();
         /** @brief 검색어 @p filter 의 0건 안내 글입니다. 검색어와 글 판이 그대로인 동안 다시 포맷하지 않는다. 다음 호출까지 유효합니다. */
         static const string& findNoSearchResultText( string_view filter );
-        /**
-         * @brief 목록 위의 거르개 줄(검색 칸 + 오른쪽 끝 건수)을 그립니다. 검색어가 바뀌었으면 true 입니다.
-         * @details 검색 칸이 건수를 뺀 남은 폭을 채운다. 패널마다 검색 칸 · 건수 · 폭 계산을 손으로 이으면 건수가 창 밖으로 밀리거나 칸 폭이 패널마다 달랐다
-         *          (언리얼 · 유니티 · Godot 모두 목록 패널 맨 위에 같은 모양의 검색 줄을 둔다). 건수 형식은 `drawCountLabel` 과 같다.
-         *          @p pMark 는 검색 칸 자리의 자체 시험 표시다 — 부른 뒤에 `record` 하면 마지막 항목인 건수 글에 찍혀 글자를 허공에 친다.
-         */
-        static bool drawFilterBar( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, uint32 visible, uint32 total, const utf8* pUnit, const utf8* pMark );
+        /** @brief `fixed_string` 판 `drawFilterBar` · `drawSearchField` · `drawHintField` 의 몸통입니다. 밖에서는 버퍼와 크기를 따로 넘기지 않는다. */
+        static bool            drawFilterBar( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, uint32 visible, uint32 total, const utf8* pUnit, const utf8* pMark );
+        static bool            drawSearchField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, EditorWidth width, bool bShowClear, const utf8* pMark );
+        static HintFieldResult drawHintField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, const utf8* pMark, bool bSubmitOnEnter );
     };
 
     /**
@@ -1066,12 +1058,11 @@ namespace sw::editor
      * @brief `ScopedEditorStyle` 가 바꿀 스타일 값 하나입니다. 값이 하나면 float 칸, 둘이면 ImVec2 칸이다(ImGui 가 칸 종류가 다르면 단언한다).
      * @details 크기 · 여백 · 간격 · 둥글기 · 테두리 같은 px 값은 `EditorPx` 로 받고 만들 때 DPI 배율을 곱한다. 맨 float 는 받지 않는다.
      *          ImGui 기본 스타일에는 배율이 곱해져 있어서, 넣는 값만 96 DPI 숫자이면 높은 DPI 에서 그 자리만 작아진다.
-     *          알파 · 글자 정렬처럼 단위가 없는 값은 `ratio` 로 만든다.
      */
     struct EditorStyleVar
     {
         int32   _index; ///< `ImGuiStyleVar_` 값
-        float32 _x;     ///< 화면 px(배율을 곱한 값) 또는 비율
+        float32 _x;     ///< 화면 px(배율을 곱한 값)
         float32 _y;
         uint8   _bVec2 : 1;
 
@@ -1085,8 +1076,6 @@ namespace sw::editor
         }
 
     private:
-        friend struct EditorStyleVarTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         EditorStyleVar( int32 index, float32 x, float32 y, uint8 bVec2 )
             : _index{ index }
             , _x{ x }

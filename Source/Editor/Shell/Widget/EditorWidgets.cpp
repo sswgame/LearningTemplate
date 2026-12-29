@@ -1461,10 +1461,6 @@ namespace sw::editor
     {
         return ImGui::Combo( id.c_str(), pCurrent, pItemsSeparatedByZeros, popupMaxHeightInItems );
     }
-    bool EditorWidgets::combo( EditorWidgetID id, int32* pCurrent, ComboItemGetter pfnGetter, void* pUserData, int32 itemCount, int32 popupMaxHeightInItems )
-    {
-        return ImGui::Combo( id.c_str(), pCurrent, pfnGetter, pUserData, itemCount, popupMaxHeightInItems );
-    }
     bool EditorWidgets::comboEnum( EditorWidgetID id, const EnumInfo* pInfo, int64& inoutValue )
     {
         if ( pInfo == nullptr || pInfo->_listEnumerator.empty() )
@@ -1724,11 +1720,6 @@ namespace sw::editor
     ScopedEditorChild EditorWidgets::beginChild( const utf8* pID, const EditorSize& size, int32 childFlags, int32 windowFlags )
     {
         return ScopedEditorChild{ ImGui::BeginChild( pID, size.toImGui(), childFlags, windowFlags ) };
-    }
-
-    ScopedEditorChild EditorWidgets::beginChild( const utf8* pID )
-    {
-        return ScopedEditorChild{ ImGui::BeginChild( pID ) };
     }
 
     ScopedEditorTab::~ScopedEditorTab()

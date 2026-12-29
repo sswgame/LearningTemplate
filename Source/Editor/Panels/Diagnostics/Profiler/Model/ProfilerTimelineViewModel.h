@@ -14,6 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Diagnostics/ProfilerTimeline.h"
+#include "Core/String/fixed_string.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
@@ -161,8 +162,8 @@ namespace sw::editor
         /** @brief 불러온 트레이스의 스레드 수입니다. 없으면 0 입니다. */
         uint32        getLoadedTraceThreadCount() const { return _bLoadedTrace == SW_TRUE ? static_cast<uint32>( _loadedTrace._listThread.size() ) : 0; }
         const string& getTraceStatus() const { return _traceStatus; }
-        /** @brief 구간 이름 검색란의 버퍼입니다(검색란이 직접 고친다). */
-        utf8* editTraceSearch() { return _arrTraceSearch; }
+        /** @brief 구간 이름 검색란의 글입니다(검색란이 직접 고친다). */
+        fixed_string<constant::buffer::kMax128>& editTraceSearch() { return _traceSearch; }
         /** @brief 마지막 `layout` 의 사각형 가운데 검색어와 맞은 수입니다(화면 밖 스레드 행도 센다). */
         uint32 getTraceSearchMatchCount() const { return _traceSearchMatched; }
         /** @brief 다음 그리기에서 Timeline 탭을 고르게 합니다. */
@@ -208,33 +209,33 @@ namespace sw::editor
         void updateCallTree( const ProfilerTimeline& timeline, MonotonicNanoseconds now );
 
     private:
-        const FrameProfilerSubsystem*  _pNameSource;    ///< 구간 이름을 찾을 프로파일러(`collect()` · `updateCallTree()` 가 프레임마다 건다, 그 전에는 nullptr)
-        vector<ProfilerTimelineThread> _listThread;     ///< 최근 프레임 사건(Freeze 면 그대로 둔다)
-        vector<ProfilerTimelineRect>   _listRect;       ///< 배치 결과(프레임마다 다시 채운다)
-        vector<uint16>                 _listLaneCount;  ///< 스레드마다 겹친 레인 수
-        vector<uint64>                 _listFrameBegin; ///< 보이는 범위의 프레임 경계
-        uint64                         _windowBegin;    ///< 수집한 구간(최근 N 프레임)
-        uint64                         _windowEnd;
-        uint64                         _viewBegin; ///< 보이는 범위(확대와 이동의 결과)
-        uint64                         _viewEnd;
-        uint32                         _frameCount;             ///< 최근 프레임 수(1 · 4 · 16)
-        ProfilerCallTreeVisibleRange   _callTree;               ///< 최근 N 프레임의 호출 트리(새 프레임만 더하고 빠진 프레임은 뺀다, Freeze 면 그대로)
-        vector<ProfilerTimelineThread> _listCallFrame;          ///< 호출 트리에 더할 한 프레임의 사건(다시 쓰는 버퍼)
-        vector<uint64>                 _listCallFrameBegin;     ///< 호출 트리에 아직 더하지 않은 프레임 시작 시각(다시 쓰는 버퍼)
-        uint64                         _callTreeFrameEnd;       ///< 호출 트리에 마지막으로 더한 프레임의 끝(같으면 새 프레임이 없다)
-        MonotonicNanoseconds           _callTreeOrderTime;      ///< 호출 트리의 정렬을 마지막으로 다시 지은 시각(`min()` 이면 아직 없다)
-        uint8                          _bTimelineFrozen    : 1; ///< Freeze 상태다. 녹화는 계속하고 화면만 멈춘다
-        uint8                          _bTimelineZoomed    : 1; ///< 사용자가 확대하거나 이동했다. 아니면 보이는 범위가 수집한 구간을 따라간다
-        uint8                          _bCallTreeFrozen    : 1; ///< 호출 트리를 다시 합치지 않는다
-        uint8                          _bLoadedTrace       : 1;
-        uint8                          _bSelectTimelineTab : 1; ///< 다음 그리기에서 Timeline 탭을 고른다(`ProfilerPanel::openTraceInTimeline`)
-        uint8                          _bDrawStale         : 1; ///< 불러온 트레이스가 바뀌어 `_listDraw` 를 다시 지어야 한다
-        ProfilerLoadedTrace            _loadedTrace;            ///< 불러온 트레이스. `_bLoadedTrace` 일 때만 의미가 있다
-        vector<ProfilerTimelineThread> _listDraw;               ///< 그릴 스레드(살아 있는 것과 불러온 것). 살아 있는 기록 · 맞춘 시각이 바뀔 때만 다시 짓는다
-        vector<uint64>                 _listLoadedFrameDraw;    ///< 불러온 트레이스의 프레임 경계(살아 있는 기록의 시각으로 변환한 것)
-        string                         _traceStatus;            ///< 마지막 불러오기 결과 한 줄
-        utf8                           _arrTraceSearch[constant::buffer::kMax128];
-        int64                          _drawShift; ///< `_listDraw` 를 지을 때 불러온 트레이스를 옮긴 나노초
-        uint32                         _traceSearchMatched;
+        const FrameProfilerSubsystem*           _pNameSource;    ///< 구간 이름을 찾을 프로파일러(`collect()` · `updateCallTree()` 가 프레임마다 건다, 그 전에는 nullptr)
+        vector<ProfilerTimelineThread>          _listThread;     ///< 최근 프레임 사건(Freeze 면 그대로 둔다)
+        vector<ProfilerTimelineRect>            _listRect;       ///< 배치 결과(프레임마다 다시 채운다)
+        vector<uint16>                          _listLaneCount;  ///< 스레드마다 겹친 레인 수
+        vector<uint64>                          _listFrameBegin; ///< 보이는 범위의 프레임 경계
+        uint64                                  _windowBegin;    ///< 수집한 구간(최근 N 프레임)
+        uint64                                  _windowEnd;
+        uint64                                  _viewBegin; ///< 보이는 범위(확대와 이동의 결과)
+        uint64                                  _viewEnd;
+        uint32                                  _frameCount;             ///< 최근 프레임 수(1 · 4 · 16)
+        ProfilerCallTreeVisibleRange            _callTree;               ///< 최근 N 프레임의 호출 트리(새 프레임만 더하고 빠진 프레임은 뺀다, Freeze 면 그대로)
+        vector<ProfilerTimelineThread>          _listCallFrame;          ///< 호출 트리에 더할 한 프레임의 사건(다시 쓰는 버퍼)
+        vector<uint64>                          _listCallFrameBegin;     ///< 호출 트리에 아직 더하지 않은 프레임 시작 시각(다시 쓰는 버퍼)
+        uint64                                  _callTreeFrameEnd;       ///< 호출 트리에 마지막으로 더한 프레임의 끝(같으면 새 프레임이 없다)
+        MonotonicNanoseconds                    _callTreeOrderTime;      ///< 호출 트리의 정렬을 마지막으로 다시 지은 시각(`min()` 이면 아직 없다)
+        uint8                                   _bTimelineFrozen    : 1; ///< Freeze 상태다. 녹화는 계속하고 화면만 멈춘다
+        uint8                                   _bTimelineZoomed    : 1; ///< 사용자가 확대하거나 이동했다. 아니면 보이는 범위가 수집한 구간을 따라간다
+        uint8                                   _bCallTreeFrozen    : 1; ///< 호출 트리를 다시 합치지 않는다
+        uint8                                   _bLoadedTrace       : 1;
+        uint8                                   _bSelectTimelineTab : 1; ///< 다음 그리기에서 Timeline 탭을 고른다(`ProfilerPanel::openTraceInTimeline`)
+        uint8                                   _bDrawStale         : 1; ///< 불러온 트레이스가 바뀌어 `_listDraw` 를 다시 지어야 한다
+        ProfilerLoadedTrace                     _loadedTrace;            ///< 불러온 트레이스. `_bLoadedTrace` 일 때만 의미가 있다
+        vector<ProfilerTimelineThread>          _listDraw;               ///< 그릴 스레드(살아 있는 것과 불러온 것). 살아 있는 기록 · 맞춘 시각이 바뀔 때만 다시 짓는다
+        vector<uint64>                          _listLoadedFrameDraw;    ///< 불러온 트레이스의 프레임 경계(살아 있는 기록의 시각으로 변환한 것)
+        string                                  _traceStatus;            ///< 마지막 불러오기 결과 한 줄
+        fixed_string<constant::buffer::kMax128> _traceSearch;
+        int64                                   _drawShift; ///< `_listDraw` 를 지을 때 불러온 트레이스를 옮긴 나노초
+        uint32                                  _traceSearchMatched;
     };
 } // namespace sw::editor

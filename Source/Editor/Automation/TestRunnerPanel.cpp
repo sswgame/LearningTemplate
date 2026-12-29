@@ -140,25 +140,25 @@ namespace sw::editor
             UnitTestRun,
         };
 
-        unique_ptr<EditorExternalToolJob>  _pJob;
-        EditorTestSelection                _selfTests;          ///< 자체 테스트 목록 · 체크 · 검색
-        EditorTestSelection                _unitTests;          ///< 단위 테스트 목록 · 체크
-        EditorScenarioList                 _scenarios;          ///< 시나리오 목록 · 고른 것(에셋 id `dev/engine/automation/engine/…`)
-        vector<TestRunCaseResult>          _listUnitTestResult; ///< 마지막 단위 테스트 실행의 결과
-        unordered_map<string_view, uint32> _mapUnitTestResult;  ///< 케이스 이름 → `_listUnitTestResult` 번호(글은 그 목록을 가리킨다, 결과를 받을 때 채운다)
-        unordered_map<string_view, uint32> _mapSelfTestResult;  ///< 자체 테스트 결과의 이름 → 번호(결과 세대가 바뀔 때만 다시 채운다, 용량은 남아 할당하지 않는다)
-        vector<string>                     _listExternalLine;   ///< 마지막 외부 실행의 출력
-        string                             _externalTitle;      ///< 마지막 외부 실행이 무엇이었는지
-        utf8                               _arrFilter[constant::buffer::kMax128];
-        optional<int32>                    _externalExitCode;       ///< 외부 실행의 종료 코드 — 기다리지 못했으면 없다
-        uint32                             _externalErrorCount;     ///< 출력의 `[Error]` 줄 수
-        uint32                             _selfTestResultRevision; ///< `_mapSelfTestResult` 를 만든 결과 세대(`EditorSelfTestRunner::getResultRevision`)
-        ExternalRunType                    _externalRunType;
-        uint8                              _bScenarioListDirty : 1;
-        uint8                              _bUnitTestListDirty : 1;
-        uint8                              _bSelfTestListDirty : 1; ///< 자체 테스트 목록을 실행기 등록표에서 다시 읽는다(창을 처음 그릴 때)
-        uint8                              _bExternalLaunched  : 1;
-        [[maybe_unused]] uint8             _reserved           : 4;
+        unique_ptr<EditorExternalToolJob>       _pJob;
+        EditorTestSelection                     _selfTests;              ///< 자체 테스트 목록 · 체크 · 검색
+        EditorTestSelection                     _unitTests;              ///< 단위 테스트 목록 · 체크
+        EditorScenarioList                      _scenarios;              ///< 시나리오 목록 · 고른 것(에셋 id `dev/engine/automation/engine/…`)
+        vector<TestRunCaseResult>               _listUnitTestResult;     ///< 마지막 단위 테스트 실행의 결과
+        unordered_map<string_view, uint32>      _mapUnitTestResult;      ///< 케이스 이름 → `_listUnitTestResult` 번호(글은 그 목록을 가리킨다, 결과를 받을 때 채운다)
+        unordered_map<string_view, uint32>      _mapSelfTestResult;      ///< 자체 테스트 결과의 이름 → 번호(결과 세대가 바뀔 때만 다시 채운다, 용량은 남아 할당하지 않는다)
+        vector<string>                          _listExternalLine;       ///< 마지막 외부 실행의 출력
+        string                                  _externalTitle;          ///< 마지막 외부 실행이 무엇이었는지
+        fixed_string<constant::buffer::kMax128> _filter;                 ///< 자체 테스트 목록의 검색어
+        optional<int32>                         _externalExitCode;       ///< 외부 실행의 종료 코드 — 기다리지 못했으면 없다
+        uint32                                  _externalErrorCount;     ///< 출력의 `[Error]` 줄 수
+        uint32                                  _selfTestResultRevision; ///< `_mapSelfTestResult` 를 만든 결과 세대(`EditorSelfTestRunner::getResultRevision`)
+        ExternalRunType                         _externalRunType;
+        uint8                                   _bScenarioListDirty : 1;
+        uint8                                   _bUnitTestListDirty : 1;
+        uint8                                   _bSelfTestListDirty : 1; ///< 자체 테스트 목록을 실행기 등록표에서 다시 읽는다(창을 처음 그릴 때)
+        uint8                                   _bExternalLaunched  : 1;
+        [[maybe_unused]] uint8                  _reserved           : 4;
     };
 
     SW_EDITOR_PANEL( TestRunnerPanel, TestRunnerPanel::kPanelID, EditorPanelCategory::Tool, TestRunner );
@@ -174,7 +174,7 @@ namespace sw::editor
         , _mapSelfTestResult{}
         , _listExternalLine{}
         , _externalTitle{}
-        , _arrFilter{}
+        , _filter{}
         , _externalExitCode{}
         , _externalErrorCount{ 0 }
         , _selfTestResultRevision{ 0 }
@@ -216,8 +216,8 @@ namespace sw::editor
 
         constexpr float32 kFilterColumns = 31.0f; ///< 글자 칸 수
         EditorChrome::setNextItemWidthColumns( kFilterColumns );
-        (void)EditorWidgets::drawHintField( "##SelfTestFilter", _arrFilter, sizeof( _arrFilter ), "Filter tests...", "testRunner.filter" );
-        _selfTests.setFilter( _arrFilter );
+        (void)EditorWidgets::drawHintField( "##SelfTestFilter", _filter, "Filter tests...", "testRunner.filter" );
+        _selfTests.setFilter( _filter );
 
         ImGui::SameLine();
         {

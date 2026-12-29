@@ -137,7 +137,7 @@ namespace sw::editor
             drawNPCList();
         ImGui::SameLine();
 
-        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##ScheduleDetail" ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##ScheduleDetail", EditorSize::inherit() ) )
         {
             if ( _state._selectedNPC.has_value() == false )
             {

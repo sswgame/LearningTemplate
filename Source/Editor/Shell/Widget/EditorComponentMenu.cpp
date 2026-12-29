@@ -41,7 +41,7 @@ namespace sw::editor
         const string_view                        markPrefix{ pMarkPrefix };
         StringBuilder<constant::buffer::kMax256> searchMark;
         searchMark.appendFormat( "%#.search", markPrefix );
-        const bool             bEnter = EditorWidgets::drawHintField( "##compSearch", search.data(), search.capacity(), SW_LOCKEY( "EdCommon", "SearchHint" ), searchMark.c_str(), true )._bSubmitted;
+        const bool             bEnter = EditorWidgets::drawHintField( "##compSearch", search, SW_LOCKEY( "EdCommon", "SearchHint" ), searchMark.c_str(), true )._bSubmitted;
         const EditorListFilter compFilter{ search.c_str() };
         const bool             bHasFilter = compFilter.isActive();
 

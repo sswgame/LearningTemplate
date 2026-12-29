@@ -302,7 +302,7 @@ namespace sw::editor
         , _viewModel{}
         , _sceneState{}
         , _arrScratchSeries{}
-        , _arrFilter{}
+        , _filter{}
         , _memoryState{}
         , _leakReport{}
     {
@@ -523,7 +523,7 @@ namespace sw::editor
         }
         ImGui::SameLine();
         constexpr float32 kTraceSearchColumns = 20.0f; ///< 글자 칸 수
-        EditorWidgets::drawSearchField( "##traceSearch", _timeline.editTraceSearch(), constant::buffer::kMax128, SW_LOCKEY( "EditorProfiler", "FindScopeHint" ), EditorWidth::columns( kTraceSearchColumns ), false, "profiler.timeline.traceSearch" );
+        EditorWidgets::drawSearchField( "##traceSearch", _timeline.editTraceSearch(), SW_LOCKEY( "EditorProfiler", "FindScopeHint" ), EditorWidth::columns( kTraceSearchColumns ), false, "profiler.timeline.traceSearch" );
         if ( _timeline.getTraceStatus().empty() == false )
             ImGui::TextDisabled( "%s", _timeline.getTraceStatus().c_str() );
     }
@@ -644,7 +644,7 @@ namespace sw::editor
 
     void ProfilerPanel::drawScopeTable( ProfilerScopeType type )
     {
-        EditorWidgets::drawSearchField( "##profilerScopeFilter", _arrFilter, constant::buffer::kMax128, SW_LOCKEY( "EditorProfiler", "FilterScopesHint" ) );
+        EditorWidgets::drawSearchField( "##profilerScopeFilter", _filter, SW_LOCKEY( "EditorProfiler", "FilterScopesHint" ) );
         const bool            bCounter = type == ProfilerScopeType::Counter;
         const utf8* const     pUnit    = bCounter ? "" : " (us)";
         const ImGuiTableFlags flags    = ImGuiTableFlags_Sortable | ImGuiTableFlags_Resizable | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY |
@@ -675,7 +675,7 @@ namespace sw::editor
                               pSortSpecs->Specs[0].SortDirection == ImGuiSortDirection_Descending ? SortOrder::Descending : SortOrder::Ascending );
         }
 
-        const vector<ProfilerScopeRow>& listRow = _capture.syncRows( type, _arrFilter );
+        const vector<ProfilerScopeRow>& listRow = _capture.syncRows( type, _filter.view() );
         EditorVirtualList               list( static_cast<int32>( listRow.size() ) ); // 스코프 수만큼 줄이 늘어도 보이는 줄만 그린다
         while ( list.step() )
         {

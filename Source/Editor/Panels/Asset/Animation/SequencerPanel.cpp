@@ -343,7 +343,7 @@ namespace sw::editor
 
         // 전송 줄 · 눈금자 · 보기 조절은 위에 고정하고 그 아래만 스크롤한다(언리얼 Sequencer · 유니티 Timeline 의 머리 영역).
         // 아래 항목을 눌러 스크롤이 움직여도 눈금자는 화면에 남는다.
-        const ScopedEditorChild body = EditorWidgets::beginChild( "##sequencerBody" );
+        const ScopedEditorChild body = EditorWidgets::beginChild( "##sequencerBody", EditorSize::inherit() );
         if ( body.isVisible() == false )
             return;
 

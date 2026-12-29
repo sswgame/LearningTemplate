@@ -93,7 +93,7 @@ namespace sw::editor
         , _document{ getDocumentEditRecorder() }
         , _newActionName{ "" }
         , _newLayerName{ "" }
-        , _arrActionFilter{}
+        , _actionFilter{}
         , _listVisibleAction{}
         , _listActionConflictView{}
         , _replayTimeline{}
@@ -202,8 +202,8 @@ namespace sw::editor
     void InputMapPanel::drawActionList()
     {
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Actions" ) );
-        EditorWidgets::drawSearchField( "##inputMapActionFilter", _arrActionFilter, constant::buffer::kMax64, SW_LOCKEY( "EditorInputMap", "FilterActionsHint" ), EditorWidth::fill(), true, "inputMap.filter" );
-        const EditorListFilter filter{ string_view( _arrActionFilter ) };
+        EditorWidgets::drawSearchField( "##inputMapActionFilter", _actionFilter, SW_LOCKEY( "EditorInputMap", "FilterActionsHint" ), EditorWidth::fill(), true, "inputMap.filter" );
+        const EditorListFilter filter{ _actionFilter.view() };
         const InputMap&        inputMap = _document.getInputMap();
         _document.collectVisibleActions( filter, _listVisibleAction );
         if ( _listVisibleAction.empty() )
