@@ -3,9 +3,12 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Core/Hash/Hash.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -19,6 +22,21 @@
 namespace sw
 {
     SW_SCENE_SUBSYSTEM( SceneNetContextSubsystem, FlushEnd, SceneFrameAccess{} )
+
+    struct SceneNetContextSubsystem::SimulationState
+    {
+        float64 _serverTick{ 0.0 };
+        bool    _bServer{ false }; ///< 서버 월드에서 찍은 키다(`_serverTick` 이 뜻을 가진다)
+
+        SW_DECLARE_STATE_IO();
+    };
+
+    void SceneNetContextSubsystem::SimulationState::serializeState( StateIO& io )
+    {
+        io.value( _bServer );
+        io.value( _serverTick );
+        io.end();
+    }
 
     bool SceneNetContext::isComplete() const
     {
@@ -58,6 +76,31 @@ namespace sw
         const bool bOwnsClock = isBound() && _value._pRouter->getWorldLinkSerial() == _worldLinkSerial; // 나가는 씬과 들어온 씬이 겹치는 동안 두 번 흘리지 않는다
         if ( bOwnsClock )
             _value._pRouter->advanceWorldClock( *_value._pPeers, deltaTime );
+    }
+
+    bool SceneNetContextSubsystem::writeSimulationState( vector<uint8>& outBytes ) const
+    {
+        SimulationState state;
+        state._bServer = isBound() && _value._role == NetPeerRole::Server;
+        if ( state._bServer )
+            state._serverTick = getServerClock().getServerTick();
+        return StateIO::writeBytes( state, outBytes );
+    }
+
+    bool SceneNetContextSubsystem::restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
+    {
+        (void)context; // 오브젝트 id 를 싣지 않는다
+        SimulationState state;
+        Archive         arch( bytes.data(), bytes.size() );
+        const bool      bRead = state.readState( arch ) && MathUtil::isFinite( state._serverTick );
+        if ( bRead == false || state._serverTick < 0.0 )
+        {
+            SW_LOG_ERROR_ID( "SceneNetContextSubsystem.SimulationStateUnread", "The server clock of the replay key could not be read - floors that follow the server tick are not restored" );
+            return false;
+        }
+        if ( state._bServer && isBound() )
+            getServerClock().restore( state._serverTick );
+        return true;
     }
 
     NetClock& SceneNetContextSubsystem::getServerClock() // NOLINT(readability-make-member-function-const): const 판이 바로 아래에 따로 있다 — 이쪽은 쓸 수 있는 시계를 준다

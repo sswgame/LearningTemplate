@@ -10,6 +10,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
+#include "Core/Container/vector.h"
 
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
@@ -44,7 +46,7 @@ namespace sw
     class SW_API SceneNetContextSubsystem final : public ISceneSubsystem
     {
     public:
-        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 연결 묶음은 들고 있는 시뮬레이션 상태가 없다.
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::snapshotted( 0 ); ///< 서버 월드의 시계를 싣는다: 틱의 함수인 바닥(`InterpToMovementComponent`)이 읽는다. 연결 묶음은 싣지 않는다
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         SW_SUBSYSTEM_NAME( "SceneNetContextSubsystem", MemoryTag::Scene );
@@ -59,6 +61,10 @@ namespace sw
         void update( GameSeconds deltaTime ) override;
         /** @brief 씬을 비워도 링크는 월드의 성질이라 남깁니다. */
         void onSceneCleared() override {}
+        /** @brief 이 월드가 서버면 서버 시계를 @p outBytes 에 씁니다. 다른 월드는 시계가 없다고 적습니다. 뜰 수 없으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool writeSimulationState( vector<uint8>& outBytes ) const;
+        /** @brief `writeSimulationState` 가 쓴 서버 시계로 되돌립니다. 이 월드가 서버가 아니면 시계를 두고, 바이트가 깨졌으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context );
 
         /**
          * @brief 링크를 올립니다. 세 칸 중 하나라도 비면 오류를 남기고 올리지 않습니다(false).
@@ -110,6 +116,7 @@ namespace sw
         [[nodiscard]] const SceneNetContext& get() const { return _value; }
 
     private:
+        struct SimulationState;
         SceneNetContext _value;
         uint32          _worldLinkSerial; ///< 올린 때의 라우터 번호(`NetMessageRouter::getWorldLinkSerial`). 달라졌으면 같은 라우터에 다른 씬이 나중에 올랐다
         uint8           _bServerWorld;    ///< 클라이언트 링크가 오른 적이 있다(`isServerWorld`)

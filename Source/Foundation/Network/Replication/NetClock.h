@@ -46,6 +46,8 @@ namespace sw
         void advance( GameSeconds frameTime );
         /** @brief 클라이언트 — 서버 틱이 든 메시지를 받았습니다. 추정보다 앞이면 추정을 끌어올립니다. 서버의 시계에는 아무 일도 하지 않습니다. */
         void observe( uint32 serverTick );
+        /** @brief 서버 — 시각을 @p serverTick 으로 맞춥니다(리플레이 · 되감기가 키를 되돌릴 때). 클라이언트의 시계는 서버를 따르므로 아무 일도 하지 않습니다. */
+        void restore( float64 serverTick );
 
         /** @brief 지금 서버 틱(소수)입니다. 클라이언트가 틱을 받기 전에는 0 입니다. */
         float64 getServerTick() const { return _serverTick; }

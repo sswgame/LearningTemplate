@@ -68,6 +68,12 @@ namespace sw
         _bObserved  = SW_TRUE;
     }
 
+    void NetClock::restore( float64 serverTick )
+    {
+        if ( _role == NetPeerRole::Server )
+            _serverTick = serverTick;
+    }
+
     float64 NetClock::getReceivedTick() const
     {
         return _role == NetPeerRole::Server ? _serverTick : static_cast<float64>( _newestTick ) + _newestAge;

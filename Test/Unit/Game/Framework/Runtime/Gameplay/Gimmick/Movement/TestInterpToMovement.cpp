@@ -16,6 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/Component/ComponentTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 #include <limits>
 
@@ -157,6 +158,33 @@ SW_TEST_CASE( InterpToMovementTest, WithoutSourceFollowsControlTick )
     manager.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( control.getServerTick() == control.getTick() );
     SW_EXPECT_NEAR( TickedMoverOrderFixture::computeExpectedX( control.getTick() ), pRoot->getWorldPosition()._x, 1.0e-4f );
+}
+
+/** @brief [InterpToMovementTest] 리플레이 키는 서버 월드의 시계를 싣는다 — 씬이 열린 뒤 흐른 틱이 다른 실행에서 되돌려도 바닥이 읽는 틱이 기록과 같다 */
+SW_TEST_CASE( InterpToMovementTest, ReplayKeyRestoresTheServerClock )
+{
+    constexpr GameSeconds     kFrame{ 1.0f / 60.0f };
+    GameObjectManager         recordedManager;
+    SceneNetLinkTestBinding   recordedLink{ recordedManager, NetPeerRole::Server };
+    SceneNetContextSubsystem& recorded = recordedManager.getSubsystem<SceneNetContextSubsystem>();
+    for ( uint32 frame = 0; frame < 15; ++frame )
+    {
+        recorded.update( kFrame );
+    }
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( recorded.writeSimulationState( bytes ) );
+
+    GameObjectManager         replayedManager;
+    SceneNetLinkTestBinding   replayedLink{ replayedManager, NetPeerRole::Server };
+    SceneNetContextSubsystem& replayed = replayedManager.getSubsystem<SceneNetContextSubsystem>();
+    replayed.update( kFrame );
+    SW_EXPECT_TRUE( replayed.getServerTick() != recorded.getServerTick() );
+    const unordered_map<uint64, uint64> mapObjectID;
+    SW_REQUIRE_TRUE( replayed.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
+    SW_EXPECT_EQUAL( recorded.getServerTick(), replayed.getServerTick() );
+    recorded.update( kFrame );
+    replayed.update( kFrame );
+    SW_EXPECT_EQUAL( recorded.getServerTick(), replayed.getServerTick() );
 }
 
 /** @brief [InterpToMovementTest] 왕복은 끝에서 되돌아오고 같은 시각이면 같은 자리다(틱의 순수 함수) */
