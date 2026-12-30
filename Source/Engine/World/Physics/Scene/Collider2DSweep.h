@@ -21,9 +21,12 @@ namespace sw
     public:
         Collider2DSweep();
 
-        /** @brief 등록된 콜라이더입니다(순서 없음, 편집 중에도 있다). 콜라이더가 등록 · 해제 때 스스로 들고 난다. */
-        BoxCollider2DComponent::ColliderList&       getColliders() { return _listCollider; }
-        const BoxCollider2DComponent::ColliderList& getColliders() const { return _listCollider; }
+        /** @brief 콜라이더 @p collider 를 목록 끝에 넣습니다(`BoxCollider2DComponent::onRegister`). */
+        void registerCollider( BoxCollider2DComponent& collider );
+        /** @brief 콜라이더 @p collider 를 빼고 끝 콜라이더를 그 자리로 옮깁니다(`BoxCollider2DComponent::onUnregister`). */
+        void unregisterCollider( const BoxCollider2DComponent& collider );
+        /** @brief 등록된 콜라이더입니다(편집 중에도 있다). 차례는 넣고 뺀 이력만 따른다 — 쓸린 겹침을 이 차례로 알리므로 실행마다 같아야 한다. */
+        const vector<BoxCollider2DComponent*>& getColliders() const { return _listCollider; }
 
         /** @brief 이번 프레임에 움직인 콜라이더를 모으고, 그 가운데 연속 콜라이더가 @p pScene 에서 지나친 것을 @p inoutContacts 에 더합니다(콜라이더마다 닿은 시점 순서). */
         void sweep( const IPhysicsScene2D* pScene, PhysicsContactEvents& inoutContacts );
@@ -38,7 +41,7 @@ namespace sw
         void sweepMove( const BoxCollider2DComponent::FrameMove& move, const IPhysicsScene2D& scene, PhysicsContactEvents& inoutContacts );
 
     private:
-        BoxCollider2DComponent::ColliderList      _listCollider;
+        vector<BoxCollider2DComponent*>           _listCollider;
         vector<BoxCollider2DComponent::FrameMove> _listMove;      ///< 이번 프레임에 움직인 콜라이더의 이동. 아래 버퍼와 함께 용량을 프레임마다 다시 쓴다
         vector<uint64>                            _listMovedBody; ///< `_listMove` 의 바디(`packed`, 오름차순) — 쓸기마다 움직인 목록을 선형으로 찾지 않는다
         vector<PhysicsCastHit2D>                  _listHit;       ///< `shapeCastAll` 결과

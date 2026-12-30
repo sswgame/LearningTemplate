@@ -191,12 +191,12 @@ namespace sw
             vector<Entry> _listEntry;
 
             /** @brief @p arrList 의 컴포넌트마다 쓴 상태를 (주인 id, 컴포넌트 지역 id) 차례로 모아 @p outBytes 에 씁니다. 쓰지 못하면 false 입니다. */
-            [[nodiscard]] static bool write( span<const PhysicsComponent::SceneList> arrList, bool bInputState, vector<uint8>& outBytes );
+            [[nodiscard]] static bool write( span<const vector<PhysicsComponent*>> arrList, bool bInputState, vector<uint8>& outBytes );
             /**
              * @brief 읽어 둔 상태를 컴포넌트에 입힙니다. 주인 id 는 @p mapObjectID(찍을 때 → 지금)로 옮깁니다.
              * @param bReport 짝 없는 컴포넌트 · 남은 바이트를 오류로 알릴지입니다. 되돌린 직후의 스텝 상태는 알리지 않는다(바디가 없어 강체가 읽지 않는다).
              */
-            void apply( span<const PhysicsComponent::SceneList> arrList, bool bInputState, const unordered_map<uint64, uint64>& mapObjectID, bool bReport ) const;
+            void apply( span<const vector<PhysicsComponent*>> arrList, bool bInputState, const unordered_map<uint64, uint64>& mapObjectID, bool bReport ) const;
 
             SW_DECLARE_STATE_IO();
 
@@ -223,11 +223,11 @@ namespace sw
                 component.serializeStepState( io );
         }
 
-        bool PhysicsComponentStates::write( span<const PhysicsComponent::SceneList> arrList, bool bInputState, vector<uint8>& outBytes )
+        bool PhysicsComponentStates::write( span<const vector<PhysicsComponent*>> arrList, bool bInputState, vector<uint8>& outBytes )
         {
             PhysicsComponentStates states;
             Archive                archive; // 컴포넌트마다 새로 만들지 않고 하나에 이어 쓴 뒤 그 컴포넌트가 쓴 구간만 떼어 낸다(정적 바디가 대부분인 씬)
-            for ( const PhysicsComponent::SceneList& listComponent : arrList )
+            for ( const vector<PhysicsComponent*>& listComponent : arrList )
             {
                 for ( PhysicsComponent* pComponent : listComponent )
                 {
@@ -249,11 +249,11 @@ namespace sw
             return StateIO::writeBytes( states, outBytes );
         }
 
-        void PhysicsComponentStates::apply( span<const PhysicsComponent::SceneList> arrList, bool bInputState, const unordered_map<uint64, uint64>& mapObjectID, bool bReport ) const
+        void PhysicsComponentStates::apply( span<const vector<PhysicsComponent*>> arrList, bool bInputState, const unordered_map<uint64, uint64>& mapObjectID, bool bReport ) const
         {
             // 지금 컴포넌트를 주인 id 로 묶는다. 키의 주인 id 는 복원 표로 옮긴 뒤 짝짓는다(`AnimationSubsystem::restoreSimulationState` 와 같은 길).
             unordered_map<uint64, vector<PhysicsComponent*>> mapOwnerComponent;
-            for ( const PhysicsComponent::SceneList& listComponent : arrList )
+            for ( const vector<PhysicsComponent*>& listComponent : arrList )
             {
                 for ( PhysicsComponent* pComponent : listComponent )
                 {
@@ -301,10 +301,10 @@ namespace sw
 
     struct ScenePhysicsSubsystem::ComponentLists
     {
-        PhysicsComponent::SceneList _arrList[static_cast<size_t>( PhysicsComponentPhase::Count )];
+        vector<PhysicsComponent*> _arrList[static_cast<size_t>( PhysicsComponentPhase::Count )];
 
-        PhysicsComponent::SceneList&       get( PhysicsComponentPhase phase ) { return _arrList[static_cast<size_t>( phase )]; }
-        const PhysicsComponent::SceneList& get( PhysicsComponentPhase phase ) const { return _arrList[static_cast<size_t>( phase )]; }
+        vector<PhysicsComponent*>&       get( PhysicsComponentPhase phase ) { return _arrList[static_cast<size_t>( phase )]; }
+        const vector<PhysicsComponent*>& get( PhysicsComponentPhase phase ) const { return _arrList[static_cast<size_t>( phase )]; }
     };
 
     /**
@@ -354,14 +354,14 @@ namespace sw
         [[nodiscard]] bool probeFloorBelow( const PhysicsComponent& component, const ScenePhysicsSubsystem& physics );
 
     private:
-        SceneMoveListener                  _moves;       ///< 바닥을 물을 바디 · 캐릭터의 움직임(스트리밍하는 동안만 듣는다)
-        vector<SceneComponent*>            _listMoved;   ///< 이번 프레임에 움직인 것(재사용)
-        PhysicsComponent::FloorMissingList _listMissing; ///< 바닥 없는 자리에 있는 것
-        vector<PhysicsShapeDesc3D>         _listShape;   ///< 쓸 몸 모양(재사용)
-        vector<PhysicsCastHit3D>           _listHit;     ///< 쓸기 결과(재사용)
-        uint64                             _floorSerial; ///< 마지막으로 본 바닥 번호(`SceneStreamingSubsystem::getFloorSerial`)
-        DevCounter                         _checkCount;  ///< 지금까지 바닥을 물은 수
-        uint8                              _bActive : 1; ///< 스트리밍하는 씬이라 바닥을 묻는 중이다
+        SceneMoveListener          _moves;       ///< 바닥을 물을 바디 · 캐릭터의 움직임(스트리밍하는 동안만 듣는다)
+        vector<SceneComponent*>    _listMoved;   ///< 이번 프레임에 움직인 것(재사용)
+        vector<PhysicsComponent*>  _listMissing; ///< 바닥 없는 자리에 있는 것(`PhysicsComponent::isFloorMissing` 과 같다). 빼면 끝 원소가 그 자리로 온다
+        vector<PhysicsShapeDesc3D> _listShape;   ///< 쓸 몸 모양(재사용)
+        vector<PhysicsCastHit3D>   _listHit;     ///< 쓸기 결과(재사용)
+        uint64                     _floorSerial; ///< 마지막으로 본 바닥 번호(`SceneStreamingSubsystem::getFloorSerial`)
+        DevCounter                 _checkCount;  ///< 지금까지 바닥을 물은 수
+        uint8                      _bActive : 1; ///< 스트리밍하는 씬이라 바닥을 묻는 중이다
     };
 
     struct ScenePhysicsSubsystem::PendingRestore
@@ -395,10 +395,12 @@ namespace sw
             // 스트리밍이 끝났다 — 쥔 것을 모두 푼다.
             _bActive = SW_FALSE;
             trackAll( physics, false );
-            while ( _listMissing.empty() == false )
+            for ( PhysicsComponent* pComponent : _listMissing )
             {
-                release( *_listMissing.getItems().back() );
+                pComponent->setStreamingHeld( OwnerKey<ScenePhysicsSubsystem>{}, false );
+                pComponent->setFloorMissing( OwnerKey<ScenePhysicsSubsystem>{}, false );
             }
+            _listMissing.clear();
             return;
         }
         // 1. 자리마다의 답을 맞춘다 — 움직인 것만, 셀이 오르내렸으면 모두(처음 듣기 시작한 것은 움직인 것에 든다).
@@ -462,16 +464,24 @@ namespace sw
     void ScenePhysicsSubsystem::StreamingFloorHold::refresh( PhysicsComponent& component, const SceneStreamingSubsystem& streaming )
     {
         _checkCount.add();
-        if ( streaming.isFloorMissing( component.getWorldPosition() ) )
-            _listMissing.add( component );
-        else
+        if ( streaming.isFloorMissing( component.getWorldPosition() ) == false )
+        {
             release( component );
+            return;
+        }
+        if ( component.isFloorMissing() )
+            return; // 움직이는 동안 프레임마다 온다 — 이미 든 것인지는 목록을 훑지 않고 컴포넌트의 깃발로 본다
+        component.setFloorMissing( OwnerKey<ScenePhysicsSubsystem>{}, true );
+        _listMissing.push_back( &component );
     }
 
     void ScenePhysicsSubsystem::StreamingFloorHold::release( PhysicsComponent& component )
     {
         component.setStreamingHeld( OwnerKey<ScenePhysicsSubsystem>{}, false );
-        _listMissing.remove( component );
+        if ( component.isFloorMissing() == false )
+            return;
+        component.setFloorMissing( OwnerKey<ScenePhysicsSubsystem>{}, false );
+        (void)VectorUtil::removeSingleSwap( _listMissing, &component ); // 깃발이 섰으면 목록에 있다
     }
 
     void ScenePhysicsSubsystem::StreamingFloorHold::shrinkForSweep( PhysicsShapeDesc3D& inoutShape )
@@ -544,7 +554,7 @@ namespace sw
             // 바디의 사용자 값은 주인 오브젝트 id 라 씬 스냅숏의 id 표가 곧 사용자 값 표다.
             if ( pScene->restoreSimulationState( span<const uint8>{ _bytes3D.data(), _bytes3D.size() }, _mapObjectID ) == false )
                 return; // 씬이 까닭을 남겼다. 재생 해시 대조가 갈린 틱에서 멈춘다
-            for ( const PhysicsComponent::SceneList& listComponent : physics._pComponents->_arrList )
+            for ( const vector<PhysicsComponent*>& listComponent : physics._pComponents->_arrList )
             {
                 for ( PhysicsComponent* pComponent : listComponent )
                 {
@@ -1074,7 +1084,7 @@ namespace sw
     void ScenePhysicsSubsystem::onSceneCleared()
     {
         // 남은 컴포넌트가 들고 있는 핸들은 씬과 함께 무효가 된다 — 먼저 놓게 한다.
-        for ( const PhysicsComponent::SceneList& listComponent : _pComponents->_arrList )
+        for ( const vector<PhysicsComponent*>& listComponent : _pComponents->_arrList )
         {
             for ( PhysicsComponent* pComponent : listComponent )
             {
@@ -1230,7 +1240,7 @@ namespace sw
         if ( pSystem == nullptr )
             return nullptr;
         vector<PhysicsBodyDesc3D> listDesc;
-        for ( const PhysicsComponent::SceneList& listComponent : _pComponents->_arrList )
+        for ( const vector<PhysicsComponent*>& listComponent : _pComponents->_arrList )
         {
             for ( const PhysicsComponent* pComponent : listComponent )
             {
@@ -1290,19 +1300,20 @@ namespace sw
 
     void ScenePhysicsSubsystem::registerComponent( PhysicsComponent& component )
     {
-        if ( _pComponents->get( component.getPhase() ).add( component ) )
-            _pFloorHold->track( component );
+        _pComponents->get( component.getPhase() ).push_back( &component ); // `onRegister` 와 `onUnregister` 는 짝으로 한 번씩 불린다 — 겹치지 않는다
+        _pFloorHold->track( component );
     }
 
     void ScenePhysicsSubsystem::unregisterComponent( PhysicsComponent& component )
     {
-        if ( _pComponents->get( component.getPhase() ).remove( component ) )
+        // 끝 원소가 빈자리로 온다 — 남는 차례가 넣고 뺀 이력만 따르므로 실행마다 같다. 주소로 정렬하면 실행마다 갈린다.
+        if ( VectorUtil::removeSingleSwap( _pComponents->get( component.getPhase() ), &component ) )
             _pFloorHold->untrack( component );
     }
 
     const vector<PhysicsComponent*>& ScenePhysicsSubsystem::getComponents( PhysicsComponentPhase phase ) const
     {
-        return _pComponents->get( phase ).getItems();
+        return _pComponents->get( phase );
     }
 
     template <typename TDimension>
@@ -1455,7 +1466,7 @@ namespace sw
     uint32 ScenePhysicsSubsystem::getComponentCount() const
     {
         uint32 count = 0;
-        for ( const PhysicsComponent::SceneList& listComponent : _pComponents->_arrList )
+        for ( const vector<PhysicsComponent*>& listComponent : _pComponents->_arrList )
         {
             count += static_cast<uint32>( listComponent.size() );
         }
