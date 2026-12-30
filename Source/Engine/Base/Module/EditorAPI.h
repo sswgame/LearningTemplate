@@ -97,8 +97,8 @@ namespace sw
         void ( *requestBackgroundStop )( EditorHandle editor ){ nullptr };
         /** @brief 지금 이 모듈을 내리면 안 되면 true 입니다(다른 스레드가 이 모듈 코드에 있다 — 열린 파일 대화상자). 인스턴스가 없어도 부를 수 있다. 호스트가 리로드 잡음으로 건다. */
         bool ( *isReloadHeld )(){ nullptr };
-        /** @brief 헤드리스 에셋 임포트입니다(인스턴스 없이 부른다). type 는 EditorImportType, writeMode 는 WriteMode 다. 남은 문제 수, 설정을 못 읽거나 모르는 종류 · 모드면 음수입니다. */
-        int32 ( *importAssets )( uint32 type, uint32 writeMode, const ISubsystemLocator* pService ){ nullptr };
+        /** @brief 헤드리스 에셋 임포트입니다(인스턴스 없이 부른다). pImporterID 는 에디터 모듈이 등록한 임포터의 id("Texture" · "Model"), writeMode 는 WriteMode 다. 남은 문제 수, 설정을 못 읽거나 모르는 id · 모드면 음수입니다. */
+        int32 ( *importAssets )( const utf8* pImporterID, uint32 writeMode, const ISubsystemLocator* pService ){ nullptr };
         /** @brief 헤드리스 로컬라이제이션 작업입니다(인스턴스 없이 부른다). task 는 EditorLocalizationTask, pPoPath 는 ImportPo 만 읽는다. 0 이면 성공입니다. */
         int32 ( *runLocalizationTask )( uint32 task, const utf8* pPoPath, const utf8* pProjectArgument, const ISubsystemLocator* pService ){ nullptr };
         /** @brief 헤드리스 에셋 참조 검사입니다(인스턴스 없이 부른다). 문제 수, 칸 목록이나 트리를 못 읽으면 음수입니다. */
@@ -107,16 +107,6 @@ namespace sw
 
     /** @brief EditorModule 이 export 하는 API 테이블 함수의 형입니다(심볼 이름: exportEditorAPI). */
     using PFN_ExportEditorAPI = bool ( * )( EditorAPI* pOutAPI );
-
-    /** @brief 헤드리스 임포트가 다루는 원본 종류입니다. C ABI 로는 uint32 로 건넵니다. */
-    ENUM()
-    enum class EditorImportType : uint32
-    {
-        Texture        = 0, ///< `Content/<도메인>/raw/textures/` 의 이미지 → DDS(`App --import-textures` · `--check-textures`)
-        Model          = 1, ///< `Content/<도메인>/raw/models/` 의 glTF → `.mesh`(`App --import-models` · `--check-models`)
-        Heightfield    = 2, ///< `Content/<도메인>/raw/heightfields/` 의 16 비트 PNG · `.r16` → `.heightfield`(`App --import-heightfields` · `--check-heightfields`)
-        TextureVariant = 3, ///< `Content/<도메인>/raw/textures/` 의 이미지 → 모든 배포 대상의 형식 변형(`a.astc.dds`, `App --cook-texture-variants` · `--check-texture-variants`)
-    };
 
     /** @brief 에디터 모듈 경계의 할당 태그입니다 — 표 항목(`EditorModuleForwardUtil`)과 모듈 매니저의 로드 · 리로드가 이 값 하나를 쓴다. */
     inline constexpr MemoryTag kEditorModuleMemoryTag = MemoryTag::Editor;

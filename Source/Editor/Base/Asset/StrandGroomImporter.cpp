@@ -12,6 +12,7 @@
 
 #include "Editor/Base/Asset/AssetImportPipeline.h"
 #include "Editor/Base/Asset/AssetSourceLocator.h"
+#include "Editor/Base/Asset/EditorImporterRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Asset/Cook/CookRecord.h"
@@ -180,6 +181,13 @@ namespace sw::editor
                 return FileUtil::writeFile( importedPath, bytes ).has_value();
             }
         };
+
+        /** @brief 임포터 등록 줄의 전체 임포트입니다(`EditorImporterRegistration::_pfnImportAll`). */
+        bool appendGroomImport( const AssetPaths& assetPaths, WriteMode mode, AssetImportSummary& inoutSummary )
+        {
+            inoutSummary.append( StrandGroomImporter::importAllGrooms( assetPaths, mode ) );
+            return true;
+        }
     } // namespace
 
     bool StrandGroomImporter::readGroom( const vector<uint8>& bytes, string_view sourceLabel, StrandGroomAsset& outGroom )
@@ -256,4 +264,7 @@ namespace sw::editor
         const StrandGroomSourceImporter     importer;
         AssetImportPipeline::importChangedSources( batch, listEntry, importer );
     }
+
+    // DCC 머리카락은 캐릭터 모델과 함께 내보내므로 모델에 잇는다.
+    SW_EDITOR_REGISTER( EditorImporterRegistration, StrandGroom, { "StrandGroom", 30 }, &appendGroomImport, "Model", StrandGroomImporter::kImportFolder, &StrandGroomImporter::importChangedSources );
 } // namespace sw::editor

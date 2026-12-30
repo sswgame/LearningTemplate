@@ -13,6 +13,7 @@
 
 #include "Editor/Base/Asset/AssetImportPipeline.h"
 #include "Editor/Base/Asset/AssetSourceLocator.h"
+#include "Editor/Base/Asset/EditorImporterRegistration.h"
 #include "Editor/Base/Asset/Texture/RawImageData.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
@@ -314,6 +315,13 @@ namespace sw::editor
                 return HeightfieldImporterInternal::importHeightfield( sourcePath, importedPath );
             }
         };
+
+        /** @brief 임포터 등록 줄의 전체 임포트입니다(`EditorImporterRegistration::_pfnImportAll`). */
+        bool appendHeightfieldImport( const AssetPaths& assetPaths, WriteMode mode, AssetImportSummary& inoutSummary )
+        {
+            inoutSummary.append( HeightfieldImporter::importAllHeightfields( assetPaths.getRootFolderPath(), mode ) );
+            return true;
+        }
     } // namespace
 
     bool HeightfieldImporter::isRawHeightfieldPath( string_view path )
@@ -363,4 +371,6 @@ namespace sw::editor
         const HeightfieldSourceImporter importer;
         return AssetImportPipeline::importAll( contentRoot, importer, mode, editor::EditorSubsystem::findSubsystem<TaskSubsystem>() ); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
     }
+
+    SW_EDITOR_REGISTER( EditorImporterRegistration, Heightfield, { "Heightfield", 0 }, &appendHeightfieldImport, nullptr, HeightfieldImporter::kImportFolder, &HeightfieldImporter::importChangedSources );
 } // namespace sw::editor

@@ -10,24 +10,19 @@
 #include "Editor/Base/Asset/AssetImportPathFilter.h"
 #include "Editor/Base/Asset/AssetImportPipeline.h"
 #include "Editor/Base/Asset/AssetWriter.h"
-#include "Editor/Base/Asset/ModelImport/ModelImportConfig.h"
-#include "Editor/Base/Asset/ModelImport/ModelImporter.h"
-#include "Editor/Base/Asset/Texture/TextureImportConfig.h"
-#include "Editor/Base/Asset/Texture/TextureImporter.h"
+#include "Editor/Base/Asset/EditorImporterRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Base/Workspace/Undo/UndoStep.h"
 
-#include "Engine/Base/Module/EditorAPI.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Reference/AssetMeta.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw::editor
@@ -91,16 +86,20 @@ namespace sw::editor
         };
     } // namespace
 
-    optional<EditorImportType> InspectorImportEditModel::findSourceType( string_view assetID )
+    const EditorImporterRegistration* InspectorImportEditModel::findImporter( string_view assetID )
     {
-        if ( AssetMeta::isSidecarPath( assetID ) )
-            return nullopt;
+        if ( assetID.empty() || AssetMeta::isSidecarPath( assetID ) )
+            return nullptr;
         // 원본 id(`raw/<x>/models/…`, 작업 도메인 사본은 `scratch/raw/…`)만 서술에 임포트 설정이 있다. 같은 이름의 결과 폴더(`<x>/models/`)는 원본이 아니다.
-        if ( AssetImportPipeline::isUnderSourceFolder( assetID, ModelImporter::kImportFolder ) )
-            return EditorImportType::Model;
-        if ( AssetImportPipeline::isUnderSourceFolder( assetID, TextureImporter::kImportFolder ) )
-            return EditorImportType::Texture;
-        return nullopt;
+        using ImporterList         = NamedEntryRegistry<EditorImporterRegistration>;
+        const uint32 importerCount = ImporterList::getCount();
+        for ( uint32 index = 0; index < importerCount; ++index )
+        {
+            const EditorImporterRegistration& importer = ImporterList::getAt( index );
+            if ( importer._pfnResolveRule != nullptr && AssetImportPipeline::isUnderSourceFolder( assetID, importer._sourceFolder ) )
+                return &importer;
+        }
+        return nullptr;
     }
 
     bool InspectorImportEditModel::refresh( string_view assetID )
@@ -112,15 +111,13 @@ namespace sw::editor
         const bool                     bSameRead  = pHotReload != nullptr && _seenContentSerial == serial;
         if ( bSameFile && bSameRead )
             return true;
-        const optional<EditorImportType> type = findSourceType( assetID );
-        string                           metaText;
-        if ( type == nullopt || InspectorImportEditModelInternal::readMetaText( assetID, metaText ) == false )
+        string metaText;
+        if ( findImporter( assetID ) == nullptr || InspectorImportEditModelInternal::readMetaText( assetID, metaText ) == false )
         {
             _assetID.clear();
             _metaText.clear();
             _listRow.clear();
             _listMaterialSlot.clear();
-            _type = nullopt;
             return false;
         }
         _seenContentSerial = serial;
@@ -128,7 +125,6 @@ namespace sw::editor
             return true;
         _assetID  = string{ assetID };
         _metaText = std::move( metaText );
-        _type     = type;
         AssetMeta meta;
         if ( readMeta( meta ) == false )
         {
@@ -147,34 +143,21 @@ namespace sw::editor
 
     string InspectorImportEditModel::resolve( const vector<AssetImportOverride>& listOverride, bool bFillRows )
     {
-        if ( _type == EditorImportType::Model )
+        const EditorImporterRegistration* const pImporter = findImporter( _assetID );
+        if ( pImporter == nullptr )
+            return "The importer of this asset is not loaded.";
+        const EditorImporterRegistration::ResolvedRule resolved = pImporter->_pfnResolveRule( _assetID, listOverride );
+        if ( bFillRows && resolved._rule.isValid() )
         {
-            ModelImportConfig config;
-            if ( config.loadFromFile( ModelImportConfig::makeDefaultConfigPath() ) == false )
-                return "The model import rules cannot be read (see the log).";
-            const ModelImportRuleMatch match = config.resolveRule( _assetID, listOverride );
-            if ( bFillRows )
-            {
-                _ruleName = match._bMatched ? match._rule._name : string{};
-                appendRows( *ModelImportRule::StaticType(), &match._rule, listOverride );
-            }
-            return match._error;
+            _ruleName = resolved._ruleName;
+            appendRows( *resolved._rule.getType(), resolved._rule.getInstance(), listOverride );
         }
-        TextureImportConfig config;
-        if ( config.loadFromFile( TextureImporter::makeDefaultImportConfigPath() ) == false )
-            return "The texture import rules cannot be read (see the log).";
-        const TextureImportRuleMatch match = config.resolveRule( _assetID, listOverride );
-        if ( bFillRows )
-        {
-            _ruleName = match._bMatched ? string( EnumNameCache::getEnumName( match._rule._type ) ) : string{}; // 텍스처는 서술이 선언한 쓰임이 규칙이다
-            appendRows( *TextureImportRule::StaticType(), &match._rule, listOverride );
-        }
-        return match._error;
+        return resolved._error;
     }
 
     bool InspectorImportEditModel::readMeta( AssetMeta& outMeta ) const
     {
-        return _type != nullopt && outMeta.parseXML( _metaText, _assetID ).has_value();
+        return _assetID.empty() == false && outMeta.parseXML( _metaText, _assetID ).has_value();
     }
 
     void InspectorImportEditModel::appendRows( const TypeInfo& ruleType, const void* pRule, const vector<AssetImportOverride>& listOverride )
@@ -283,9 +266,10 @@ namespace sw::editor
     void InspectorImportEditModel::rebuildMaterialSlots()
     {
         _listMaterialSlot.clear();
-        if ( _type != EditorImportType::Model )
+        const EditorImporterRegistration* const pImporter = findImporter( _assetID );
+        if ( pImporter == nullptr || pImporter->_pfnCollectMaterialSlots == nullptr )
             return;
-        const expected<vector<ModelMaterialSlot>> listSlot = ModelMaterialExtract::collectSlots( InspectorImportEditModelInternal::findSourcePath( _assetID ) );
+        const expected<vector<ModelMaterialSlot>> listSlot = pImporter->_pfnCollectMaterialSlots( InspectorImportEditModelInternal::findSourcePath( _assetID ) );
         if ( listSlot.has_value() == false )
         {
             _error = StringUtil::toString( listSlot.error() );
@@ -296,9 +280,10 @@ namespace sw::editor
 
     bool InspectorImportEditModel::extractMaterials()
     {
-        if ( _type != EditorImportType::Model )
+        const EditorImporterRegistration* const pImporter = findImporter( _assetID );
+        if ( pImporter == nullptr || pImporter->_pfnExtractMaterials == nullptr )
             return false;
-        const expected<uint32> extracted = ModelMaterialExtract::extract( InspectorImportEditModelInternal::findSourcePath( _assetID ) );
+        const expected<uint32> extracted = pImporter->_pfnExtractMaterials( InspectorImportEditModelInternal::findSourcePath( _assetID ) );
         if ( extracted.has_value() == false )
         {
             _error = StringUtil::toString( extracted.error() );
@@ -316,8 +301,10 @@ namespace sw::editor
 
     bool InspectorImportEditModel::clearMaterialRemap( string_view slot )
     {
-        AssetMeta meta;
-        if ( _type != EditorImportType::Model || readMeta( meta ) == false )
+        const EditorImporterRegistration* const pImporter = findImporter( _assetID );
+        const bool                              bHasSlots = pImporter != nullptr && pImporter->_pfnCollectMaterialSlots != nullptr;
+        AssetMeta                               meta;
+        if ( bHasSlots == false || readMeta( meta ) == false )
             return false;
         const size_t countBefore = meta._listMaterialRemap.size();
         (void)VectorUtil::removeIf( meta._listMaterialRemap, [slot]( const AssetMaterialRemap& remap )

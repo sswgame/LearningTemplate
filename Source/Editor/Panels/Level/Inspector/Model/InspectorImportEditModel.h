@@ -1,11 +1,11 @@
 /**
  * @file InspectorImportEditModel.h
- * @brief 인스펙터의 Import Settings 절 모델입니다 — 고른 원본(모델 · 텍스처)의 해석한 임포트 설정을 값마다 "폴더 규칙 · 서술 예외" 표시와 함께 내고,
+ * @brief 인스펙터의 Import Settings 절 모델입니다 — 고른 원본의 해석한 임포트 설정을 값마다 "폴더 규칙 · 서술 예외" 표시와 함께 내고,
  *        고친 값은 그 에셋 서술(`.meta` 의 `_listImportOverride`)에 차이로 써 그 원본만 다시 임포트합니다. ImGui 를 모릅니다(MVVM 계약).
  * @details 유니티 `.meta` 임포터 블록을 인스펙터가 고치는 것, 언리얼 `UAssetImportData` 를 Details 가 보이는 것과 같은 자리다. 기본값은 폴더 규칙이 주고
  *          서술은 차이만 든다(우선순위 프리셋 < 규칙 < 서술). 검증은 임포터의 해석(`resolveRule`)이 한다 — 해석이 지는 예외는 쓰지 않는다(폴백 없음).
  *          서술 쓰기는 되돌리기 한 단계다(서술 글 전 · 후, 데이터 단계 `restoreMetaText` — 되돌려도 다시 임포트한다). 씬은 dirty 가 아니다.
- *          모델 원본이면 머티리얼 슬롯 표(리맵)와 꺼내기(Extract Materials) · 리맵 지우기도 맡는다(유니티 Model Importer 의 Materials 탭).
+ *          임포터가 머티리얼 슬롯을 내면(모델) 슬롯 표(리맵)와 꺼내기(Extract Materials) · 리맵 지우기도 맡는다(유니티 Model Importer 의 Materials 탭).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -23,12 +23,12 @@ namespace sw
     struct AssetImportOverride;
     struct AssetMeta;
     struct TypeInfo;
-
-    enum class EditorImportType : uint32;
 } // namespace sw
 
 namespace sw::editor
 {
+    struct EditorImporterRegistration;
+
     class UndoAssetRef;
 
     /**
@@ -47,7 +47,7 @@ namespace sw::editor
         };
 
         /**
-         * @brief 에셋 id @p assetID 가 서술을 가진 모델(`raw/<x>/models/`) · 텍스처(`raw/<x>/textures/`) 원본이면 설정을 모읍니다. 아니면 false 이고 비웁니다.
+         * @brief 에셋 id @p assetID 가 서술을 가진 원본이고 그 폴더의 임포터가 규칙을 해석하면(`EditorImporterRegistration::_pfnResolveRule`) 설정을 모읍니다. 아니면 false 이고 비웁니다.
          * @details 같은 에셋이고 서술 글이 같으면 다시 해석하지 않는다(설정 파일은 에셋을 바꿀 때 다시 읽는다).
          */
         bool               refresh( string_view assetID );
@@ -75,15 +75,15 @@ namespace sw::editor
         [[nodiscard]] bool clearMaterialRemap( string_view slot );
 
     private:
-        /** @brief @p assetID 의 원본 종류입니다(원본 폴더 마디로 가른다). 임포트 설정이 있는 원본이 아니면 빈 값입니다. */
-        static optional<EditorImportType> findSourceType( string_view assetID );
+        /** @brief @p assetID 의 임포트 설정을 해석하는 임포터입니다(원본 폴더 마디로 가른다). 없으면 nullptr 입니다. 모듈을 내리면 줄이 빠지므로 들어 두지 않고 쓸 때마다 찾는다. */
+        static const EditorImporterRegistration* findImporter( string_view assetID );
         /** @brief 규칙 값 @p pRule(타입 @p ruleType)의 칸마다 행을 더합니다. 예외 칸은 서술의 글을 보인다. */
         void appendRows( const TypeInfo& ruleType, const void* pRule, const vector<AssetImportOverride>& listOverride );
         /** @brief 예외 목록 @p listOverride 를 해석해 보고, 맞으면 서술을 그것으로 써 되돌리기에 남깁니다. */
         [[nodiscard]] bool writeOverrides( const vector<AssetImportOverride>& listOverride, string_view undoLabel );
         /** @brief 고친 서술 @p meta 를 쓰고 되돌리기 한 단계(@p undoLabel)를 남깁니다. 글이 같으면 쓰지 않고 true 입니다. */
         [[nodiscard]] bool writeMeta( const AssetMeta& meta, string_view undoLabel );
-        /** @brief 모델 원본이면 머티리얼 슬롯 표를 다시 모읍니다. 읽지 못하면 표를 비우고 `getError` 에 이유를 둔다. */
+        /** @brief 임포터가 머티리얼 슬롯을 내면 표를 다시 모읍니다. 읽지 못하면 표를 비우고 `getError` 에 이유를 둔다. */
         void rebuildMaterialSlots();
         /**
          * @brief 규칙 파일을 읽고 예외 목록 @p listOverride 로 규칙을 해석합니다. 해석 오류를 돌려주고, 없으면 빈 글입니다.
@@ -96,13 +96,12 @@ namespace sw::editor
         static void restoreMetaText( const UndoAssetRef& source, const string& expectedText, const string& metaText );
 
     private:
-        string                     _assetID{};
-        string                     _metaText{}; ///< 마지막으로 해석한 서술 글(같으면 다시 해석하지 않는다)
-        string                     _ruleName{};
-        string                     _error{};
-        vector<Row>                _listRow{};
-        vector<ModelMaterialSlot>  _listMaterialSlot{};
-        optional<EditorImportType> _type{ nullopt };
-        uint64                     _seenContentSerial{ 0 }; ///< `_metaText` 를 읽을 때의 `AssetHotReloadSubsystem::getContentChangeSerial`. 같으면 디스크를 다시 읽지 않는다
+        string                    _assetID{};
+        string                    _metaText{}; ///< 마지막으로 해석한 서술 글(같으면 다시 해석하지 않는다)
+        string                    _ruleName{};
+        string                    _error{};
+        vector<Row>               _listRow{};
+        vector<ModelMaterialSlot> _listMaterialSlot{};
+        uint64                    _seenContentSerial{ 0 }; ///< `_metaText` 를 읽을 때의 `AssetHotReloadSubsystem::getContentChangeSerial`. 같으면 디스크를 다시 읽지 않는다
     };
 } // namespace sw::editor

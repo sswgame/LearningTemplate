@@ -1,8 +1,7 @@
 /**
  * @file EditorHeadlessEntry.cpp
  * @brief 에디터 모듈의 헤드리스 진입점 셋(`EditorHeadlessEntry`)입니다.
- * @details - 에셋 임포트(`EditorAPI::importAssets`): `App --import-textures` · `--check-textures` · `--import-models` · `--check-models`(모델 · 옷차림 아틀라스 · 립싱크 트랙 · 머리카락 그룸) ·
- *            `--import-heightfields` · `--check-heightfields`.
+ * @details - 에셋 임포트(`EditorAPI::importAssets`): `App --import-<종류>` · `--check-<종류>`. 임포터는 등록 줄(`EditorImporterRegistration`)이고 여기에는 종류별 분기가 없다.
  *          - 로컬라이제이션(`EditorAPI::runLocalizationTask`): `App --gather-text` · `--check-text` · `--import-po=<파일>` · `--export-po`.
  *          - 에셋 참조 검사(`EditorAPI::validateAssetReferences`): `App --check-asset-refs`(ctest `ToolCheckAssetRefs`). 두 가지를 본다.
  *            1) 리플렉션 `AssetPath` 프로퍼티가 모두 칸 목록(`AssetReferenceFields::kGeneratedFile`)에 있는지 — 새 경로 칸이 목록을 비켜 가면 그 칸의 끊긴 경로를 아무도 못 잡는다.
@@ -14,12 +13,12 @@
 
 #include "Editor/Base/EditorHeadlessEntry.h"
 
-#include "Core/Base/BuildConfig.h"
 #include "Core/Container/pair.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Data/Asset/AssetReferenceFields.h"
@@ -27,14 +26,7 @@
 #include "Editor/Base/Asset/AssetImportPipeline.h"
 #include "Editor/Base/Asset/AssetSourceLocator.h"
 #include "Editor/Base/Asset/EditorContentScan.h"
-#include "Editor/Base/Asset/LipSyncImporter.h"
-#include "Editor/Base/Asset/ModelImport/ModelImportConfig.h"
-#include "Editor/Base/Asset/ModelImport/ModelImporter.h"
-#include "Editor/Base/Asset/OutfitAtlasDef.h"
-#include "Editor/Base/Asset/StrandGroomImporter.h"
-#include "Editor/Base/Asset/Texture/HeightfieldImporter.h"
-#include "Editor/Base/Asset/Texture/TextureImportConfig.h"
-#include "Editor/Base/Asset/Texture/TextureImporter.h"
+#include "Editor/Base/Asset/EditorImporterRegistration.h"
 #include "Editor/Base/Localization/LocalizationTools.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
@@ -42,7 +34,6 @@
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
-#include "Engine/Rendering/Graphics/Texture/TextureFormatFamily.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -78,85 +69,33 @@ namespace sw::editor
                 ScopedHeadlessService& operator=( const ScopedHeadlessService& ) = delete;
             };
 
-            /** @brief 종류 하나를 대조하거나 임포트해 @p outSummary 에 담습니다. 반환은 로그에 쓸 종류 이름이고, 설정을 읽지 못하거나 모르는 종류면 nullptr 입니다(까닭은 로그로 남겼다). */
-            static const utf8* runImport( EditorImportType type, WriteMode mode, AssetImportSummary& outSummary )
+            /**
+             * @brief 임포터 @p pImporterID 와 그 뒤에 잇는 임포터(`_pRunAfterID`)로 원본을 대조하거나 임포트합니다.
+             * @return 남은 문제 수입니다. 설정을 읽지 못하거나 모르는 id 면 음수입니다(까닭은 로그로 남겼다).
+             */
+            static int32 importAssets( const utf8* pImporterID, WriteMode mode )
             {
-                // 경로 상태는 이 호출이 묶은 호스트 서브시스템에서 한 번 찾아 넘긴다 — 임포트는 워커에서 돌아 서비스를 찾지 않는다.
-                const AssetPaths& assetPaths = editor::EditorSubsystem::getSubsystem<AssetPaths>();
-                switch ( type )
+                using ImporterList                          = NamedEntryRegistry<EditorImporterRegistration>;
+                const EditorImporterRegistration* pImporter = pImporterID != nullptr ? ImporterList::find( pImporterID ) : nullptr;
+                if ( pImporter == nullptr )
                 {
-                    case EditorImportType::Texture:
-                    {
-                        if constexpr ( build::kDebug )
-                        {
-                            if ( mode == WriteMode::Apply )
-                                SW_LOG_WARNING_ID( "AssetImportEntry.TextureImportDebugBuild", "Texture import in a Debug build is slow (unoptimized BC7/BC6H compressor, minutes per large texture) - run --import-textures with the Release App" );
-                        }
-                        const AbsolutePath  configPath = TextureImporter::makeDefaultImportConfigPath();
-                        TextureImportConfig config;
-                        if ( config.loadFromFile( configPath ) == false )
-                        {
-                            SW_LOG_ERROR_ID( "AssetImportEntry.CannotImportTexturesWithout", "Cannot import textures without the import config: %#", configPath.c_str() );
-                            return nullptr;
-                        }
-                        outSummary = TextureImporter::importAllTextures( assetPaths.getRootFolderPath(), config, mode );
-                        return "Texture";
-                    }
-                    case EditorImportType::Model:
-                    {
-                        const AbsolutePath configPath = ModelImportConfig::makeDefaultConfigPath();
-                        ModelImportConfig  config;
-                        if ( config.loadFromFile( configPath ) == false )
-                        {
-                            SW_LOG_ERROR_ID( "AssetImportEntry.CannotImportModelsWithout", "Cannot import models without the import config: %#", configPath.c_str() );
-                            return nullptr;
-                        }
-                        outSummary = ModelImporter::importAllModels( assetPaths, assetPaths.getRootFolderPath(), config, mode );
-                        // 아틀라스는 부품 메시(모델 결과)를 읽으므로 모델 다음이다. 아틀라스 DDS 와 쿠킹 변형은 자기 결과 옆 폴더에 굽는다(텍스처 임포트 · 변형 쿠킹을 거치지 않는다).
-                        outSummary.append( OutfitAtlasDef::importAllAtlases( assetPaths, mode ) );
-                        // 립싱크 트랙은 얼굴(모델 결과)과 함께 쓰는 산출물이라 모델 종류에 붙인다 — 종류를 새로 두면 모듈 C-ABI(`Engine/Base/Module/EditorAPI.h`)를 바꿔야 한다.
-                        outSummary.append( LipSyncImporter::importAllLipSync( assetPaths, mode ) );
-                        // DCC 머리카락도 모델 종류에 붙인다(같은 까닭).
-                        outSummary.append( StrandGroomImporter::importAllGrooms( assetPaths, mode ) );
-                        return "Model";
-                    }
-                    case EditorImportType::Heightfield:
-                    {
-                        outSummary = HeightfieldImporter::importAllHeightfields( assetPaths.getRootFolderPath(), mode );
-                        return "Heightfield";
-                    }
-                    case EditorImportType::TextureVariant:
-                    {
-                        const AbsolutePath  configPath = TextureImporter::makeDefaultImportConfigPath();
-                        TextureImportConfig config;
-                        if ( config.loadFromFile( configPath ) == false )
-                        {
-                            SW_LOG_ERROR_ID( "AssetImportEntry.CannotCookVariantsWithout", "Cannot cook texture variants without the import config: %#", configPath.c_str() );
-                            return nullptr;
-                        }
-                        // 모든 배포 대상의 변형을 한 번에 굽는다 — 팩은 대상마다 같고 실행이 장치에 맞는 변형을 고른다(`TextureFormatFamily::tryResolveCookFamilies`).
-                        vector<TextureFormatFamily> listFamily;
-                        if ( TextureFormatFamily::tryResolveEngineCookFamilies( listFamily ) == false )
-                            return nullptr; // 까닭은 표를 푸는 쪽이 남겼다
-                        for ( const TextureFormatFamily& family : listFamily )
-                        {
-                            outSummary.append( TextureImporter::cookTextureVariants( assetPaths.getRootFolderPath(), config, family, mode ) );
-                        }
-                        return "Texture variant";
-                    }
-                }
-                SW_LOG_ERROR_ID( "AssetImportEntry.UnknownAssetImportType", "Unknown asset import type %#", static_cast<uint32>( type ) );
-                return nullptr;
-            }
-
-            /** @brief 종류 하나를 대조하거나 임포트합니다. 반환은 남은 문제 수이고, 설정을 읽지 못하거나 모르는 종류면 음수입니다. */
-            static int32 importAssets( EditorImportType type, WriteMode mode )
-            {
-                AssetImportSummary summary;
-                const Stopwatch    stopwatch; // 종류 하나의 전체 임포트 · 대조 시간
-                const utf8* const  pTypeLabel = runImport( type, mode, summary );
-                if ( pTypeLabel == nullptr )
+                    SW_LOG_ERROR_ID( "AssetImportEntry.UnknownAssetImportType", "Unknown asset importer '%#' (registered: %#)", pImporterID != nullptr ? pImporterID : "", ImporterList::joinNames() );
                     return kFailed;
+                }
+                // 경로 상태는 이 호출이 묶은 호스트 서브시스템에서 한 번 찾아 넘긴다 — 임포트는 워커에서 돌아 서비스를 찾지 않는다.
+                const AssetPaths&  assetPaths = editor::EditorSubsystem::getSubsystem<AssetPaths>();
+                AssetImportSummary summary;
+                const Stopwatch    stopwatch; // 잇는 임포터까지 전체 임포트 · 대조 시간
+                if ( pImporter->_pfnImportAll( assetPaths, mode, summary ) == false )
+                    return kFailed;
+                const uint32 importerCount = ImporterList::getCount();
+                for ( uint32 index = 0; index < importerCount; ++index )
+                {
+                    const EditorImporterRegistration& follower = ImporterList::getAt( index );
+                    const bool                        bFollows = follower._pRunAfterID != nullptr && StringUtil::equals( follower._pRunAfterID, pImporterID );
+                    if ( bFollows && follower._pfnImportAll( assetPaths, mode, summary ) == false )
+                        return kFailed;
+                }
 
                 summary.writePendingMeta();
                 // App 은 덮을지 묻지 않는다(언리얼 ImportAssets 커맨드릿 · Godot `--import` 도 명령줄에서는 대화가 없다. Windows App 은 GUI 서브시스템이라 콘솔 입력도 없다).
@@ -172,7 +111,7 @@ namespace sw::editor
                 {
                     SW_LOG_ERROR_ID( "AssetImportEntry.ImportProblem", "%#", problem.c_str() );
                 }
-                SW_LOG_INFO_ID( "AssetImportEntry.SourcesImportedProblems", "%# %#: %# sources, %# imported, %# problems, %# ms.", pTypeLabel, mode == WriteMode::CheckOnly ? "check" : "import", summary._sourceCount,
+                SW_LOG_INFO_ID( "AssetImportEntry.SourcesImportedProblems", "%# %#: %# sources, %# imported, %# problems, %# ms.", pImporterID, mode == WriteMode::CheckOnly ? "check" : "import", summary._sourceCount,
                                 summary._importedCount, summary._listProblem.size(), stopwatch.getElapsed().toMilliseconds() );
                 return static_cast<int32>( summary._listProblem.size() );
             }
@@ -329,7 +268,7 @@ namespace sw::editor
         };
     } // namespace
 
-    int32 EditorHeadlessEntry::importAssets( uint32 type, uint32 writeMode, const ISubsystemLocator* pService )
+    int32 EditorHeadlessEntry::importAssets( const utf8* pImporterID, uint32 writeMode, const ISubsystemLocator* pService )
     {
         if ( writeMode >= static_cast<uint32>( WriteMode::Count ) )
         {
@@ -337,7 +276,7 @@ namespace sw::editor
             return EditorHeadlessEntryInternal::kFailed;
         }
         const EditorHeadlessEntryInternal::ScopedHeadlessService serviceScope{ pService };
-        return EditorHeadlessEntryInternal::importAssets( static_cast<EditorImportType>( type ), static_cast<WriteMode>( writeMode ) );
+        return EditorHeadlessEntryInternal::importAssets( pImporterID, static_cast<WriteMode>( writeMode ) );
     }
 
     int32 EditorHeadlessEntry::runLocalizationTask( uint32 task, const utf8* pPoPath, const utf8* pProjectArgument, const ISubsystemLocator* pService )

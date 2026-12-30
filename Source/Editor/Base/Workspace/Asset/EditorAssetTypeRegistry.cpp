@@ -7,6 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Base/Asset/EditorImporterRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 
@@ -149,8 +150,22 @@ namespace sw::editor
                 } );
             }
 
+            /** @brief 규칙의 다시 읽는 길입니다. 임포트하는 원본이면 그 원본 폴더의 임포터(`EditorImporterRegistration`)를 워커 임포터로 채운다 — 임포트하는 것이 리로드다. */
+            static AssetReloadRoute makeReloadRoute( const EditorAssetTypeRegistration::MatchRule& rule )
+            {
+                AssetReloadRoute                        route     = rule._reload;
+                const EditorImporterRegistration* const pImporter = EditorImporterRegistration::findBySourceFolder( rule._importSourceFolder );
+                if ( pImporter != nullptr )
+                    route._pfnImportBatch = pImporter->_pfnImportChanged;
+                return route;
+            }
+
             /** @brief 핫 리로드 대상 규칙(캐시나 임포터가 있다)이면 true 입니다. */
-            static bool isReloadable( const EditorAssetTypeRegistration::MatchRule& rule ) { return rule._reload._pCacheTypeName != nullptr || rule._reload._pfnImportSource != nullptr || rule._reload._pfnImportBatch != nullptr; }
+            static bool isReloadable( const EditorAssetTypeRegistration::MatchRule& rule )
+            {
+                const AssetReloadRoute route = makeReloadRoute( rule );
+                return route._pCacheTypeName != nullptr || route._pfnImportSource != nullptr || route._pfnImportBatch != nullptr;
+            }
         };
     } // namespace
 
@@ -335,7 +350,7 @@ namespace sw::editor
     {
         // 판정과 같은 규칙이 이긴다. 이미지는 SpriteClip 이미지 규칙보다 앞선 Texture 규칙으로 간다.
         const RuleMatch best = EditorAssetTypeRegistryInternal::findBestMatch( path );
-        return best._pRule != nullptr ? best._pRule->_reload : AssetReloadRoute{};
+        return best._pRule != nullptr ? EditorAssetTypeRegistryInternal::makeReloadRoute( *best._pRule ) : AssetReloadRoute{};
     }
 
     void EditorAssetTypeRegistry::appendReloadableSuffixes( vector<string>& outListSuffix )

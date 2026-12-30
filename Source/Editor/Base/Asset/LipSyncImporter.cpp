@@ -10,6 +10,7 @@
 
 #include "Editor/Base/Asset/AssetImportPipeline.h"
 #include "Editor/Base/Asset/AssetSourceLocator.h"
+#include "Editor/Base/Asset/EditorImporterRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Animation/Facial/VisemeTrack.h"
@@ -133,6 +134,13 @@ namespace sw::editor
             const uint64           _tableHash;
             IMonoAudioDecoder&     _decoder; // 상태가 없어 어느 스레드에서 불러도 된다(`IMonoAudioDecoder`)
         };
+
+        /** @brief 임포터 등록 줄의 전체 임포트입니다(`EditorImporterRegistration::_pfnImportAll`). */
+        bool appendLipSyncImport( const AssetPaths& assetPaths, WriteMode mode, AssetImportSummary& inoutSummary )
+        {
+            inoutSummary.append( LipSyncImporter::importAllLipSync( assetPaths, mode ) );
+            return true;
+        }
     } // namespace
 
     AssetImportSummary LipSyncImporter::importAllLipSync( const AssetPaths& assetPaths, WriteMode mode )
@@ -189,4 +197,7 @@ namespace sw::editor
         const LipSyncSourceImporter importer{ *pTable, inputs._tablePath, inputs._tableHash, *inputs._pDecoder };
         AssetImportPipeline::importChangedSources( batch, listEntry, importer );
     }
+
+    // 립싱크 트랙은 얼굴(모델 결과)과 함께 쓰는 산출물이라 모델에 잇는다.
+    SW_EDITOR_REGISTER( EditorImporterRegistration, LipSync, { "LipSync", 20 }, &appendLipSyncImport, "Model", VisemeTrack::kVoiceFolder, &LipSyncImporter::importChangedSources );
 } // namespace sw::editor
