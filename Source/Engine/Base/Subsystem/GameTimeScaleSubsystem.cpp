@@ -87,16 +87,6 @@ namespace sw
         releaseCount( _worldTimeShareCount, "world time share" );
     }
 
-    uint32 GameTimeScaleSubsystem::getPauseRequestCount() const
-    {
-        uint32 count = 0;
-        for ( const atomic<uint32>& reasonCount : _arrPauseRequestCount )
-        {
-            count += reasonCount.load( std::memory_order_relaxed );
-        }
-        return count;
-    }
-
     void GameTimeScaleSubsystem::setUnscaledDeltaTime( RealSeconds deltaTime )
     {
         _unscaledDeltaSeconds = MathUtil::max( deltaTime.count(), 0.0f );

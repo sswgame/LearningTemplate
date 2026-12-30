@@ -3,9 +3,9 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Data/Content/CookSourceRules.h"
 #include "Dev/Tools/Cook/VertexAnimationCookList.h"
 
-#include "Engine/Data/Content/AssetCookPath.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Text/Localization/LocalizationProject.h"
 
@@ -34,7 +34,7 @@ SW_TEST_CASE( CollectFilesToCookTest, EveryCookerSeesEveryDomain )
     for ( const string_view suffix : arrSuffix )
     {
         vector<CookSourceFile> listSource;
-        SW_REQUIRE_TRUE( AssetCookPath::collectFilesToCook( root, { suffix }, listSource ) );
+        SW_REQUIRE_TRUE( CookSourceRules::collectFilesToCook( root, { suffix }, listSource ) );
         SW_EXPECT_EQUAL( size_t{ 4 }, listSource.size() );
     }
 }
@@ -46,7 +46,7 @@ SW_TEST_CASE( CollectFilesToCookTest, AssetIDMatchesPackCookerID )
     SW_REQUIRE_TRUE( FileUtil::writeFile( AssetPaths::joinContentPath( root, "game/maps/hub/a.scene.xml" ), "<x/>" ).has_value() );
 
     vector<CookSourceFile> listSource;
-    SW_REQUIRE_TRUE( AssetCookPath::collectFilesToCook( root, { ".scene.xml" }, listSource ) );
+    SW_REQUIRE_TRUE( CookSourceRules::collectFilesToCook( root, { ".scene.xml" }, listSource ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listSource.size() );
     SW_EXPECT_EQUAL( AssetPaths::makeAssetID( "game/", "maps\\hub\\a.scene.xml" ), listSource[0].getAssetID() );
     SW_EXPECT_EQUAL( string( "game/maps/hub/a.scene.xml" ), listSource[0].getAssetID() );

@@ -1,17 +1,22 @@
 #include "pch.h"
 
-#include "Engine/System/Config/Network/NetEmulationPresetTable.h"
+#include "Dev/Engine/System/Config/Network/NetEmulationPresetTable.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 
 #include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"
 
 namespace sw
 {
+    /** @brief 회선 흉내 프리셋 표의 데이터 파일 종류입니다(스키마 테스트가 이 줄로 표를 읽어 본다). */
+    SW_ASSET_TYPE( NetEmulationPresets, AssetTypeDesc::makeDataFile( "netemulationpresets", AssetTypeDesc::PathRule{ "engine/", {}, ".presets.xml" }, AssetTypeLoader::of<NetEmulationPresetTable>() ) );
+
     NetEmulationConditions NetEmulationPresetDef::makeConditions() const
     {
         NetEmulationConditions conditions;

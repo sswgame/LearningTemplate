@@ -76,9 +76,6 @@ namespace sw
             _unixStart.reset();
         }
 
-        /** @brief 칸 모두의 해시입니다. 테스트 사이에 정책이 새지 않았는지 보는 진단(`TestCaseStateSnapshot`)이 씁니다. */
-        [[nodiscard]] uint64 makeHash() const;
-
     private:
         friend class DeterministicRunSubsystem; ///< 엔진 시계(`startFixedStepClock` · `advanceFrameClock`)
 

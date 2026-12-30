@@ -225,11 +225,6 @@ namespace sw
         return FileUtil::reserveUniquePath( root.join( MemorySnapshot::makeTimeLabel() ), {}, FileEntryType::Folder, MemorySnapshotExportInternal::kMaxSameSecondSuffix );
     }
 
-    AbsolutePath MemorySnapshotExport::findLatestFolder( const AbsolutePath& root )
-    {
-        return FileUtil::findLatestReservedFolder( root ); // 이름이 yyyyMMdd-HHmmss(-n) 이라 자연 순서가 시간 순이다(`-10` 이 `-9` 뒤)
-    }
-
     expected<MemorySnapshotExport::File> MemorySnapshotExport::writeTable( const CSVTable& table, const AbsolutePath& path )
     {
         if ( table.writeFile( path ) == false )

@@ -76,6 +76,9 @@ namespace sw
         /** @brief `-loc-project=all` 은 모든 팩을 고르는 프로젝트 인자입니다. */
         static constexpr const utf8* kAllProjects = "all";
 
+        /** @brief 번역은 있지만 번역가가 확인해야 하는 상태(낡음 · 검토 표시)인지입니다. 확인 단추와 PO 의 fuzzy 표시가 쓴다. */
+        static constexpr bool needsConfirmation( TranslationState state ) { return state == TranslationState::Stale || state == TranslationState::Review; }
+
         /**
          * @brief 기본 대상 프로젝트를 절대 경로로 반환합니다. 엔진 · 공용(키트) · 에디터(플러그인) 프로젝트와 활성 게임이 싣는 팩의 `localization` 프로젝트 파일이며, @p bAllGames 이면 활성 게임 대신 게임 도메인(개발 전용 · DLC 포함) 전부입니다.
          */

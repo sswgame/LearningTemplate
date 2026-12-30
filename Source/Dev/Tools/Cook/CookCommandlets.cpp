@@ -9,7 +9,9 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Data/Content/ScopedLocalContentHashCache.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
+#include "Dev/Engine/System/Config/Pack/PackConfig.h"
 #include "Dev/Tools/Cook/CookCache.h"
 #include "Dev/Tools/Cook/CookReflectionDigest.h"
 #include "Dev/Tools/Cook/CookStage.h"
@@ -36,7 +38,6 @@
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/System/Config/Pack/PackStorageSettings.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 

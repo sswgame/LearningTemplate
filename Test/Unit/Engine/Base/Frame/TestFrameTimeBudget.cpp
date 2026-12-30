@@ -4,8 +4,8 @@
 
 #include "Core/Time/IClock.h"
 
-#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Frame/FrameTimeBudget.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
@@ -42,7 +42,7 @@ SW_TEST_CASE( FrameTimeBudgetTest, CountsOnlySpentSpans )
 SW_TEST_CASE( FrameTimeBudgetTest, DeterministicRunIsUnlimited )
 {
     const test::ScopedDeterministicRunPolicy deterministic{ true };
-    FrameTimeBudget                          budget =FrameTimeBudget::fromDuration( Duration::fromNanoseconds( 1 ) );
+    FrameTimeBudget                          budget = FrameTimeBudget::fromDuration( Duration::fromNanoseconds( 1 ) );
     budget.start();
     budget.stop();
     SW_EXPECT_TRUE( budget.isUnlimited() );
@@ -120,13 +120,10 @@ SW_TEST_CASE( DeterministicRunPolicyTest, FrameTimeFollowsPolicyAndDefaultIsWall
 {
     SW_EXPECT_TRUE( DeterministicRunPolicy{}.getFixedFrameDelta() == Duration::zero() );
     DeterministicRunPolicy policy;
-    const uint64           defaultHash = policy.makeHash();
     policy.setFixedFrameDelta( Duration::fromSeconds( -1 ) ); // 0 이하는 벽시계
     SW_EXPECT_TRUE( policy.getFixedFrameDelta() == Duration::zero() );
-    SW_EXPECT_EQUAL( policy.makeHash(), defaultHash );
     policy.setFixedFrameDelta( Duration::fromMilliseconds( 500 ) );
     SW_EXPECT_TRUE( policy.getFixedFrameDelta() == Duration::fromMilliseconds( 500 ) );
-    SW_EXPECT_TRUE( policy.makeHash() != defaultHash );
 
     SW_EXPECT_FALSE( DeterministicRunPolicy{}.shouldSkipLoadingScreenMinimum() );
     SW_EXPECT_FALSE( policy.shouldSkipLoadingScreenMinimum() );

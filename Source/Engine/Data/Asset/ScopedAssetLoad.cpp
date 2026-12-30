@@ -10,16 +10,6 @@
 
 namespace sw
 {
-    uint64 AssetLoadRecord::computeTotalNanoseconds() const
-    {
-        uint64 total = 0;
-        for ( const uint64 nanos : _arrPhaseNanos )
-        {
-            total += nanos;
-        }
-        return total;
-    }
-
     ScopedAssetLoad::ScopedAssetLoad( const utf8* pType, string_view path )
         : _pListener{ engine::EngineScopeUtil::findSubsystem<IAssetLoadListener>() }
         , _record{}

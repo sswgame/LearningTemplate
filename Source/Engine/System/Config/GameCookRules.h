@@ -20,7 +20,7 @@ namespace sw
      * @struct PackRuleScope
      * @brief 합친 쿠킹 규칙 하나가 닿는 팩입니다(`PackCookRules::mergeGameRules` 만 채운다 — 설정 파일의 칸이 아니다).
      * @details 모든 게임을 한 번에 굽는 쿠킹도 팩마다 "엔진 규칙 + 그 게임 규칙만" 으로 판정하게 하는 형식이다. 게임 규칙은 그 게임 몫의 팩에만(`_listPackRoot` —
-     *          게임 팩과 의존을 따라 닿는 팩 `ContentPackList::collectGameOwnedPackRoots`), 게임이 같은 이름으로 덮은 엔진 규칙은 그 팩들을 뺀 곳에만(`_listExcludedPackRoot`)
+     *          게임 팩과 의존을 따라 닿는 팩 `PackCookRules::collectGameOwnedPackRoots`), 게임이 같은 이름으로 덮은 엔진 규칙은 그 팩들을 뺀 곳에만(`_listExcludedPackRoot`)
      *          닿는다 — 덮기가 다른 게임 팩에 새지 않는다.
      */
     struct PackRuleScope

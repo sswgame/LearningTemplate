@@ -20,8 +20,6 @@ namespace sw
      */
     struct SW_API ImageFileWriter
     {
-        /** @brief RGBA8 을 DDS 로 씁니다. 실패하면 false 입니다. */
-        [[nodiscard]] static bool writeDDSRGBA8( const AbsolutePath& path, const vector<uint8>& rgbaBytes, uint32 width, uint32 height );
         /**
          * @brief 이미 형식대로 놓인 밉 사슬(@p payload, 밉 0 부터 빈틈없이)을 DX10 머리말의 DDS 로 씁니다(쿠킹한 형식 변형). 실패하면 false 입니다.
          * @details 행 · 밉 0 바이트는 형식 표(`DDSFormat`)로 셈해 적는다. 표에 없는 형식이거나 @p payload 길이가 밉 사슬과 다르면 쓰지 않는다(로더가 거절할 파일이다).

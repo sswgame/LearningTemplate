@@ -1,0 +1,70 @@
+#include "pch.h"
+
+#include "Dev/Tools/Profiling/Memory/MemoryTagReport.h"
+
+#include "Core/Diagnostics/MemoryProfiler.h"
+#include "Core/Log/Logger.h"
+#include "Core/Memory/Memory.h"
+
+namespace sw
+{
+    namespace
+    {
+        /** @brief 바이트를 보고 단위(KB)로 바꿉니다. */
+        [[maybe_unused]] constexpr float64 toKilobytes( uint64 bytes )
+        {
+            return static_cast<float64>( bytes ) / static_cast<float64>( constant::memory::kBytesPerKilobyte );
+        }
+
+        /** @brief @p part 가 @p whole 에서 차지하는 백분율입니다(@p whole 이 0 이면 0). */
+        [[maybe_unused]] constexpr float64 toPercent( uint64 part, uint64 whole )
+        {
+            return whole == 0 ? 0.0 : static_cast<float64>( part ) * constant::ratio::kPercent<float64> / static_cast<float64>( whole );
+        }
+    } // namespace
+
+    void MemoryTagReport::log( [[maybe_unused]] const MemoryProfiler& profiler, [[maybe_unused]] const utf8* pTitle )
+    {
+        // 보고는 Info 로그로만 나간다. 그것이 사라지는 구성에는 본문도 두지 않는다.
+#if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
+        const uint64 liveBytes = profiler.getLiveAllocatedBytes();
+        const uint64 liveCount = profiler.getLiveAllocationCount();
+        SW_LOG_INFO_ID( "MemoryBudget.TagLiveSwAllocator", "[Memory] %# — by tag (live, sw allocator)  %.1f KB in %# blocks   [live KB  share  blocks | peak KB  peak blocks | budget KB  use%%]", pTitle,
+                        toKilobytes( liveBytes ), liveCount );
+        for ( const MemoryTag tag : profiler.makeTagOrderByLiveBytes() )
+        {
+            const MemoryProfileStats& stats  = profiler.getStats( tag );
+            const uint64              bytes  = stats._currentAllocatedBytes;
+            const uint64              budget = stats._budgetBytes;
+            if ( bytes == 0 && budget == 0 )
+                continue;
+            if ( budget == 0 )
+            {
+                SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB", "[Memory]   %#  %.1f KB  %.1f%%  %# blocks | peak %.1f KB  %# blocks", Memory::getMemoryTagName( tag ), toKilobytes( bytes ), toPercent( bytes, liveBytes ),
+                                stats._currentAllocationCount, toKilobytes( stats._peakAllocatedBytes ), stats._peakAllocationCount );
+                continue;
+            }
+            SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB2", "[Memory]   %#  %.1f KB  %.1f%%  %# blocks | peak %.1f KB  %# blocks | budget %# KB  %.1f%%%#", Memory::getMemoryTagName( tag ), toKilobytes( bytes ),
+                            toPercent( bytes, liveBytes ), stats._currentAllocationCount, toKilobytes( stats._peakAllocatedBytes ), stats._peakAllocationCount, budget / constant::memory::kBytesPerKilobyte,
+                            toPercent( bytes, budget ), bytes > budget ? "  OVER" : "" );
+        }
+
+        const uint64 platformBytes = MemoryProfiler::getPlatformHeapBytes();
+        const uint64 swBlockBytes  = Memory::isInCRTHeap() ? liveBytes + liveCount * Memory::getAllocationHeaderSize() : 0;
+        if ( platformBytes > swBlockBytes )
+            SW_LOG_INFO_ID( "MemoryBudget.OutsideSwAllocatorStd", "[Memory]   (outside the sw allocator — std::allocator · third-party · static init)  %.1f KB", toKilobytes( platformBytes - swBlockBytes ) );
+
+        uint64 platformTotalBytes{ 0 };
+        uint64 platformRequestCount{ 0 };
+        if ( MemoryProfiler::tryGetPlatformHeapTotals( platformTotalBytes, platformRequestCount ) )
+        {
+            // 힙 백엔드가 crt 면 sw 블록도 CRT 에서 온다(헤더 포함). 그때 추적을 켜기 전(기동 맨 앞)의 sw 할당은 밖 몫으로 세인다 — 근사다.
+            const uint64 swCount      = Memory::isInCRTHeap() ? profiler.getTotalAllocationCount() : 0;
+            const uint64 swBytes      = Memory::isInCRTHeap() ? profiler.getTotalAllocatedBytes() + swCount * Memory::getAllocationHeaderSize() : 0;
+            const uint64 outsideCount = platformRequestCount > swCount ? platformRequestCount - swCount : 0;
+            SW_LOG_INFO_ID( "MemoryBudget.OutsideSwAllocatorCumulative", "[Memory]   (outside the sw allocator, cumulative since start)  %.1f KB in %# allocations",
+                            toKilobytes( platformTotalBytes > swBytes ? platformTotalBytes - swBytes : 0 ), outsideCount );
+        }
+#endif
+    }
+} // namespace sw

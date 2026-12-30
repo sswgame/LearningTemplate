@@ -298,7 +298,7 @@ namespace sw
                     return true;
                 const auto sourceIt   = mapSource.find( entry._context );
                 const bool bConfirmed = entry._bFuzzy == false && sourceIt != mapSource.end() && sourceIt->second->_source == entry._source;
-                return bConfirmed && TranslationTable::needsConfirmation( translation.computeState( entry._context, sourceIt->second ) );
+                return bConfirmed && LocalizationTools::needsConfirmation( translation.computeState( entry._context, sourceIt->second ) );
             }
 
             /** @brief 명령 인자 @p projectArgument 가 고르는 프로젝트 파일들입니다. 비었으면 기본 대상, `kAllProjects` 면 모든 게임의 프로젝트, 아니면 그 경로 하나입니다. */
@@ -492,7 +492,7 @@ namespace sw
                     entry._translatorComment = pTranslation->_translatorComment;
                     ++outResult._translatedCount;
                     const TranslationState state = translation.computeState( key, pSource );
-                    entry._bFuzzy                = TranslationTable::needsConfirmation( state );
+                    entry._bFuzzy                = LocalizationTools::needsConfirmation( state );
                     outResult._fuzzyCount += entry._bFuzzy ? 1u : 0u;
                     if ( state == TranslationState::Stale )
                     {
@@ -965,7 +965,7 @@ namespace sw
         for ( const string& culture : project._listCulture )
         {
             Internal::updateTranslation( absolute, culture, mapSource, mode, outResult );
-            outResult._listCulture.back()._bStaged = project.isStagedCulture( culture );
+            outResult._listCulture.back()._bStaged = VectorUtil::contains( project._listStagedCulture, CultureTable::normalizeCode( culture ) );
         }
 
         // 5) PO. 표만 새것이면 PO 의 출처 · 원문이 뒤처진다

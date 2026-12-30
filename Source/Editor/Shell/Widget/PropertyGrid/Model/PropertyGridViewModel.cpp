@@ -14,11 +14,13 @@
 #include "Core/Time/Duration.h"
 
 #include "Dev/Engine/Data/Reflection/PropertyNameSource.h"
+#include "Dev/Engine/Data/Serialization/Inherit/DataCatalogKeyTable.h"
 
 #include "Editor/Base/Asset/EditorContentScan.h"
 #include "Editor/Base/Commands/Asset/EditorAssetClassifier.h"
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Config/EditorPaths.h"
+#include "Editor/Base/Localization/EditorDataLocalization.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
@@ -37,7 +39,6 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
-#include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
@@ -377,10 +378,7 @@ namespace sw::editor
             {
                 outListID.clear();
                 // 어느 카탈로그인지는 쿠커와 같은 표가 정한다(언리얼 `FDataTableRowHandle` 의 행 고르기가 표를 묻는 자리) — 코드가 따로 경로를 적지 않는다.
-                const shared_ptr<const DataCatalogReferenceRules> pRules = DataCatalogReferenceRules::load();
-                if ( pRules == nullptr )
-                    return false;
-                const DataCatalogKeyTarget* pTarget = pRules->findKeyTarget( tag );
+                const DataCatalogKeyTarget* pTarget = DataCatalogKeyTable::makeBuilt().findKeyTarget( tag );
                 if ( pTarget == nullptr )
                     return false;
                 vector<EditorAssetIndexEntry> listEntry;
@@ -417,7 +415,7 @@ namespace sw::editor
                     if ( DataDocumentUtil::parseData( doc, text, assetID ) == false )
                         continue;
                     vector<string_view> listID; // 항목 경로(`Honor/Action`)는 쿠커와 같은 함수가 따라간다
-                    DataCatalogReferenceRules::collectEntryIDs( doc.getRoot(), *pTarget, listID );
+                    DataCatalogKeyTable::collectEntryIDs( doc.getRoot(), *pTarget, listID );
                     for ( const string_view id : listID )
                     {
                         outListID.emplace_back( id );
@@ -1556,7 +1554,7 @@ namespace sw::editor
             if ( display._bHidden != SW_FALSE )
                 continue;
             const string label = display._displayName.empty() ? string( enumerator._name.toString() ) : string( LocalizedText::findEnum( pEnumInfo, enumerator._value ) );
-            outListChoice.push_back( PropertyEnumChoice{ enumerator._name, label, LocalizedText::findEnumTooltip( pEnumInfo, enumerator._value ), enumerator._value } );
+            outListChoice.push_back( PropertyEnumChoice{ enumerator._name, label, EditorDataLocalization::findEnumTooltip( pEnumInfo, enumerator._value ), enumerator._value } );
         }
     }
 

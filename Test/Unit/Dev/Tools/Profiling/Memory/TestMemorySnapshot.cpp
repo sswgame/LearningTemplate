@@ -13,22 +13,13 @@
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
-#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/Profiling/Memory/MemorySnapshotSourcesTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
-
-namespace sw
-{
-    /** @struct FileUtilTestAccess @brief `FileUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FileUtilTestAccess
-    {
-        static bool isReservedNameBefore( string_view left, string_view right ) { return FileUtil::isReservedNameBefore( left, right ); }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMemorySnapshot )
 
@@ -295,24 +286,6 @@ SW_TEST_CASE( MemorySnapshotTest, PolicyNeedsBothKeysInRange )
     SW_EXPECT_FALSE( ConfigReader::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "MemorySnapshots" })", "test" ).has_value() );
     SW_EXPECT_FALSE( ConfigReader::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "a/b", "_allocationSiteLimit": 8 })", "test" ).has_value() );
     SW_EXPECT_FALSE( ConfigReader::parseConfig<MemorySnapshotPolicy>( R"({ "_exportFolder": "MemorySnapshots", "_allocationSiteLimit": 0 })", "test" ).has_value() );
-}
-
-/**
- * @brief [MemorySnapshotTest] 가장 최근 폴더는 같은 초의 꼬리 번호를 수로 견준다 — `-10` 이 `-9` 뒤, 꼬리 없는 이름이 `-2` 앞, 다음 초가 모두의 뒤다
- * @details 변이: 이름을 글자 순으로 견주면 `-9` 가 `-10` 보다 늦게 보여 `memory.diff` · `bugreport.goto` 가 옛 폴더를 골랐다.
- */
-SW_TEST_CASE( MemorySnapshotTest, LatestFolderComparesSuffixNumbers )
-{
-    const AbsolutePath root = test::TestRunner::makeScratchPath( "LatestFolder" );
-    for ( const utf8* pName : { "20261216-101010", "20261216-101010-2", "20261216-101010-9", "20261216-101010-10" } )
-    {
-        SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( pName ) ).has_value() );
-    }
-    SW_EXPECT_EQUAL( string( "20261216-101010-10" ), string( PathUtil::getFileNamePart( MemorySnapshotExport::findLatestFolder( root ).str() ) ) );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "20261216-101011" ) ).has_value() );
-    SW_EXPECT_EQUAL( string( "20261216-101011" ), string( PathUtil::getFileNamePart( MemorySnapshotExport::findLatestFolder( root ).str() ) ) );
-    SW_EXPECT_TRUE( FileUtilTestAccess::isReservedNameBefore( "20261216-101010", "20261216-101010-2" ) );
-    SW_EXPECT_FALSE( FileUtilTestAccess::isReservedNameBefore( "20261216-101010-10", "20261216-101010-9" ) );
 }
 
 SW_TEST_FILE_END()

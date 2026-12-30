@@ -11,6 +11,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Base/Asset/EditorContentScan.h"
+#include "Editor/Base/Localization/LocalizationTools.h"
 #include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
@@ -323,7 +324,7 @@ namespace sw::editor
         string&                text         = record._listTranslation[cultureIndex];
         const TranslationState state        = record._listState[cultureIndex];
         const bool             bTooLong     = record.isTranslationTooLong( cultureIndex );
-        const bool             bConfirmable = TranslationTable::needsConfirmation( state );
+        const bool             bConfirmable = LocalizationTools::needsConfirmation( state );
         const auto             style        = makeCellStyle( state );
 
         bool bChanged = false;

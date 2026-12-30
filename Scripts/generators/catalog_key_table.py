@@ -772,7 +772,7 @@ def make_header_text(rows: CatalogKeyRows) -> str:
         text = "".join("        { " + ", ".join(f'"{cell}"' for cell in row) + " },\n" for row in list_row)
         list_block.append(f"    inline constexpr {type_name} {array_name}[] = {{\n{text}    }};\n")
     return make_generated_header(__file__, "Source/ 의 `CatalogKey<Tag>` 칸 · 상속 · 카탈로그 읽기 코드", """
-#include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
+#include "Dev/Engine/Data/Serialization/Inherit/DataCatalogKeyTable.h"
 
 namespace sw::config
 {
@@ -786,7 +786,7 @@ class CatalogKeyTableCommand(Command):
     """
     카탈로그 키 표 — `CatalogKey<Tag>` 칸이 어느 카탈로그 원소를 가리키는지 — 를 C++ 선언과 카탈로그 읽기 코드에서 만들어 C++ 헤더로 쓴다.
 
-    - 누가 쓰는가: Engine 빌드(`Source/Engine/CMakeLists.txt`)가 부르고 `DataCatalogReferenceRules::load` 가 Engine 이미지에 구운 표를 읽는다. 쿠킹은 게임 모듈을 올리기 전에 돌아
+    - 누가 쓰는가: 엔진 빌드(`Source/Engine/CMakeLists.txt`)가 단계를 만들고 EngineDev 의 `DataCatalogKeyTable::makeBuilt` 가 제 이미지에 구운 표를 읽는다. 쿠킹은 게임 모듈을 올리기 전에 돌아
       리플렉션을 볼 수 없다. 키 칸을 더할 때 고치는 곳은 그 선언 하나다. 손으로 적던 표 354 줄이 선언과 어긋난 채 빠진 줄은 쿠킹이 조용히 보지 않았다.
     - 읽기 코드를 따라가지 못하면 자리를 적고 멈춘다(빠진 표로 대신하지 않는다).
 

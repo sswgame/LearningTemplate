@@ -13,7 +13,6 @@
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Data/Content/ContentHash.h"
 #include "Engine/System/Module/ModuleInstanceUtil.h"
 
 #include "sw/config/ConfigConstants.h"
@@ -23,6 +22,7 @@
 #if SW_WITH_DYNAMIC_MODULES
     #include "Core/Module/DynamicLibrary.h"
 
+    #include "Dev/Engine/Data/Content/ScopedLocalContentHashCache.h"
     #include "Dev/Tools/Diagnostics/UnitTestRun.h"
     #include "Dev/Tools/Module/ModuleCatalogLoader.h"
 

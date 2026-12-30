@@ -1,7 +1,7 @@
 /**
  * @file PackConfig.h
  * @brief 팩 쿠킹 설정(`Config/Engine/PackConfig.json`)의 형식입니다. 값은 모두 그 파일에 있고 이 헤더는 형식만 가집니다.
- * @details 팩 쿠커(`PackCooker`, `App --cook-packs`)만 읽습니다. 배포물에는 들어가지 않습니다(`Config/` 는 팩 대상이 아니다).
+ * @details 팩 쿠커(`PackCooker`, `App --cook-packs`)만 읽어 EngineDev 에 있습니다. 배포물에는 들어가지 않습니다(`Config/` 는 팩 대상이 아니다).
  *          모든 칸이 `Required` 입니다 — 빠진 칸은 기본값으로 대신하지 않고 로드 오류입니다(예전 파이썬 쿠커의 `KeyError` 를 형식이 한다).
  *          - `_compression._codec` 은 `CompressionCodecType` 의 이름입니다(`Zlib` · `LZ4` · `Zstd` · `RLE` · `None`). 모든 코덱이 엔진 안에 있어 도구 설치와 관계없습니다.
  *            실측(1MB 모사 데이터): Zlib 기준 대비 LZ4 는 크지만 해제가 3배 빠르고, Zstd 는 가장 작다. `_level` 0 = 코덱 기본값.
@@ -10,10 +10,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/Pack/PackHeader.h"
 #include "Engine/System/Config/ConfigFileID.h"
@@ -24,22 +22,8 @@
 namespace sw
 {
     enum class ScanDepth : uint8; // Core/File/FileUtil.h, 값으로만 넘겨 헤더를 끌어오지 않는다
+    class ContentPackList;
     class ValidationContext;
-
-    /**
-     * @struct PackEntryStorageRule
-     * @brief 팩 항목의 저장 방식(`PackEntryStorage`)을 고르는 한 곳입니다 — 쿠커(`PackCooker`) · 모드 팩 빌더(`ModPackBuilder`)가 함께 부른다(패치 빌더는 새 빌드 팩이 고른 방식을 옮긴다).
-     * @details 확장자가 @p listStoredExtension 에 있으면 `Stored`, 아니면 `Blocks`. 범위로 읽는 텍스처(`.dds` — 밉 스트리밍이 밉 구간만 읽는다)가 `Blocks` 로 고르면 오류다:
-     *          BC · ASTC 는 이미 압축이라 블록 압축의 이득이 작고 범위를 읽을 때마다 푸는 비용만 남는다(언리얼 IoStore 도 텍스처 벌크 데이터를 압축하지 않는 설정이 기본이다).
-     *          빌더마다 규칙을 따로 쓰면 한 쪽만 어기는 모양이 생긴다 — 그래서 이 함수 하나다.
-     */
-    struct SW_API PackEntryStorageRule
-    {
-        static constexpr string_view kRangeReadExtension = ".dds"; ///< 밉 구간을 범위로 읽는 형식(`TextureMipLayout`)
-
-        /** @brief 팩 안 경로 @p relativePath 의 저장 방식입니다. `.dds` 가 `Stored` 목록에 없으면 오류(`PackEntryStorageRule.CompressedTextureEntry`)를 남기고 실패입니다. */
-        [[nodiscard]] static expected<PackEntryStorage> select( string_view relativePath, const vector<string>& listStoredExtension );
-    };
 
     struct PackWriterDesc;
 
@@ -48,7 +32,7 @@ namespace sw
      * @brief 팩 압축 코덱 · 레벨 · 블록 크기 · 쓰기 창입니다. 코덱은 팩 단위입니다(리더가 헤더의 코덱 하나로 모든 블록을 푼다).
      */
     REFLECT()
-    struct SW_API PackCompressionSettings
+    struct SW_DEV_ENGINE_API PackCompressionSettings
     {
         REFLECT_BODY();
 
@@ -76,7 +60,7 @@ namespace sw
      * @details `Slot` 은 같은 폴더에 앞 빌드의 팩이 있으면 그 팩을 앞 빌드로 읽어 안 바뀐 항목의 자리를 지킨다(쿠커가 덮어쓸 팩 경로를 앞 빌드로 준다).
      */
     REFLECT()
-    struct SW_API PackLayoutSettings
+    struct SW_DEV_ENGINE_API PackLayoutSettings
     {
         REFLECT_BODY();
 
@@ -93,7 +77,7 @@ namespace sw
      * @details 패턴은 도메인 기준 경로에 `StringUtil::matchesPathPattern` 으로 맞추고 규칙 순서대로 처음 맞는 것이 이긴다. 이름은 파일 이름에 들어가 글자 · 숫자 · `_` · `-` 만 쓴다.
      */
     REFLECT()
-    struct SW_API PackChunkRule
+    struct SW_DEV_ENGINE_API PackChunkRule
     {
         REFLECT_BODY();
 
@@ -114,7 +98,7 @@ namespace sw
      *          항목 하나가 한도보다 크면 그 항목만 든 팩이 된다. 같은 도메인의 형제 팩은 항목이 겹치지 않는다(겹치면 마운트가 거절한다 — `PackManager`).
      */
     REFLECT()
-    struct SW_API PackSplitSettings
+    struct SW_DEV_ENGINE_API PackSplitSettings
     {
         REFLECT_BODY();
 
@@ -147,7 +131,7 @@ namespace sw
      * @brief 이름 붙은 제외 규칙 하나입니다(폴더 · 패턴).
      */
     REFLECT()
-    struct SW_API PackExcludeRule
+    struct SW_DEV_ENGINE_API PackExcludeRule
     {
         REFLECT_BODY();
 
@@ -174,7 +158,7 @@ namespace sw
      *          `파일#id` 로만 닿으면 이름이 불린 항목만 쓰인다.
      */
     REFLECT()
-    struct SW_API PackEntryCatalog
+    struct SW_DEV_ENGINE_API PackEntryCatalog
     {
         REFLECT_BODY();
 
@@ -192,7 +176,7 @@ namespace sw
 
         /**
          * @brief 이 카탈로그의 항목을 가리키는 `CatalogKey<Tag>` 의 항목 종류 이름(`ItemDef`)입니다. 비면 형식 있는 칸이 없어 손 형식 칸(`_listEntryIDProperty`)만 이 카탈로그를 부른다.
-         * @details 쿠커는 구운 칸 줄(`DataCatalogReferenceRules::getKeyRows`)에서 이 종류의 칸을 찾아 그 값을 이 카탈로그의 항목으로 부른다. 줄은 C++ 선언에서 나오므로
+         * @details 쿠커는 구운 칸 줄(`DataCatalogKeyTable::getRows`)에서 이 종류의 칸을 찾아 그 값을 이 카탈로그의 항목으로 부른다. 줄은 C++ 선언에서 나오므로
          *          새 `CatalogKey` 칸을 `_listEntryIDProperty` 에 또 적지 않는다(언리얼 `FPrimaryAssetId` 처럼 형식이 참조를 안다). 종류가 표에 있고 원소가 같은지는 `PackEntryIDPropertiesTest` 가 본다.
          */
         PROPERTY()
@@ -206,7 +190,7 @@ namespace sw
      *          언리얼 쿠커가 맵 · Primary Asset 에서 참조된 패키지만 쿠킹하는 것과 같다. 닿는 참조가 가리키는 파일이 없으면 쿠킹 오류다(조용히 빼지 않는다).
      */
     REFLECT()
-    struct SW_API PackCookRules
+    struct SW_DEV_ENGINE_API PackCookRules
     {
         REFLECT_BODY();
 
@@ -225,13 +209,18 @@ namespace sw
         /**
          * @brief 게임 하나의 쿠킹 규칙(`GameConfig::_cookRules`)을 이 규칙 뒤에 합칩니다 — 언리얼 `DefaultGame.ini` 의 쿠킹 설정이 엔진 기본을 덮는 모양이다.
          * @details 합치기 규칙은 여기 하나다. 합친 규칙은 팩 단위다(`PackRuleScope`) — 모든 게임을 한 번에 구워도 팩마다 "엔진 규칙 + 그 게임 규칙만" 으로 판정한다.
-         *          - 게임 몫의 팩 @p listGamePackRoot 는 그 게임이 싣는 팩 목록에서 공용 팩을 뺀 것이다(`ContentPackList::collectGameOwnedPackRoots`).
+         *          - 게임 몫의 팩 @p listGamePackRoot 는 그 게임이 싣는 팩 목록에서 공용 팩을 뺀 것이다(`collectGameOwnedPackRoots`).
          *          - 항상 담기: 게임 규칙의 패턴은 에셋 id 이고 그 팩들 가운데 한 팩 안이어야 한다. 규칙은 그 팩들에만 닿는다.
          *          - 엔진 규칙과 이름(항상 담기) · 칸 이름(id 칸)이 같으면 게임 쪽이 이긴다 — 엔진 규칙은 그 팩들에서만 물러나고 다른 팩에는 그대로 닿는다.
          *          - 같은 게임을 다시 합쳐도 결과가 같다(엔진 규칙의 물러날 팩 목록에 같은 루트가 두 번 들지 않는다).
          * @return 팩 목록이 비었거나 빈 루트가 있거나, 패턴이 그 팩들 밖이면 오류를 남기고 false 이고 규칙은 그대로다.
          */
         [[nodiscard]] bool mergeGameRules( const vector<string>& listGamePackRoot, const GameCookRules& gameRules );
+        /**
+         * @brief 게임이 싣는 팩 목록 @p packs 가운데 그 게임 몫의 팩(공용 팩 `ContentPackList::isSharedPack` 밖)을 목록 차례로 돌려줍니다.
+         * @details 공용 팩은 모든 게임이 싣는다 — 게임 하나의 쿠킹 규칙 · 루트를 거기에 걸면 다른 게임에 샌다.
+         */
+        [[nodiscard]] static vector<string> collectGameOwnedPackRoots( const ContentPackList& packs );
     };
 
     /**
@@ -240,7 +229,7 @@ namespace sw
      * @details `ConfigBaseLayer` 라 파일이 모든 키를 적는다(`ConfigFileSchemaTest`).
      */
     REFLECT( Meta = "ConfigBaseLayer" )
-    struct SW_API PackConfig
+    struct SW_DEV_ENGINE_API PackConfig
     {
         REFLECT_BODY();
 

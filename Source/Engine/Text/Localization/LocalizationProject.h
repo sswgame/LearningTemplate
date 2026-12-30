@@ -127,8 +127,6 @@ namespace sw
     {
     public:
         static constexpr const utf8* kExtension = ".translation.xml";
-        /** @brief 번역은 있지만 번역가가 확인해야 하는 상태(낡음 · 검토 표시)인지입니다. 확인 단추와 PO 의 fuzzy 표시가 쓴다. */
-        static constexpr bool needsConfirmation( TranslationState state ) { return state == TranslationState::Stale || state == TranslationState::Review; }
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
@@ -245,8 +243,6 @@ namespace sw
         static string makeTranslationPath( string_view projectPath, string_view culture );
         /** @brief `makeTranslationPath` 의 디스크 경로 판입니다. */
         static DiskPath makeTranslationPath( const DiskPath& projectPath, string_view culture );
-        /** @brief @p culture 가 출시 문화권(`stagedCultures`)이면 true 입니다. */
-        bool isStagedCulture( string_view culture ) const;
         /** @brief 쿠킹이 이진 번역 표(`.locres`)로 굽는 문화권입니다 — 원문 문화권 다음에 출시 문화권(정규화, 겹침 없음). */
         vector<string> collectCookedCultures() const;
         /**

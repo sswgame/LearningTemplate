@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
@@ -57,23 +56,6 @@ namespace sw
             }
 
             /**
-             * @brief 경로 키(`PackContentEntry::makePathKey`) → 내용 해시 표를 만듭니다. 대소문자만 다른 경로도 같은 경로로 보아 두 번이면 오류를 남기고 false 입니다.
-             * @param sourceLabel 오류에 적을 목록 이름(빌드 기록 파일 · 차분의 기본 / 목표 빌드)입니다.
-             */
-            [[nodiscard]] static bool tryMakePathTable( const vector<PackContentEntry>& listEntry, string_view sourceLabel, unordered_map<PathKey, uint64>& outMapPathToHash )
-            {
-                for ( const PackContentEntry& entry : listEntry )
-                {
-                    if ( outMapPathToHash.emplace( PackContentEntry::makePathKey( entry._path ), entry._contentHash ).second == false )
-                    {
-                        SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordLists", "Pack build list %# lists '%#' twice - cannot tell which content is right", sourceLabel, entry._path );
-                        return false;
-                    }
-                }
-                return true;
-            }
-
-            /**
              * @brief 서명이 거는 글입니다 — 빌드 · 팩 이름 · 팩 해시 · 지운 경로의 수와 목록(줄 단위, 목록 순서 그대로). 서명하는 쪽과 확인하는 쪽이 같은 함수를 쓴다.
              * @details 줄바꿈이 든 값은 필드 경계를 흐리므로 서명과 검증이 먼저 거절한다.
              */
@@ -112,26 +94,16 @@ namespace sw
         return PathUtil::normalizePath( path );
     }
 
-    bool PackDelta::tryCompute( const vector<PackContentEntry>& listBase, const vector<PackContentEntry>& listTarget, PackDelta& outDelta )
+    bool PackContentEntry::tryMakePathTable( const vector<PackContentEntry>& listEntry, string_view sourceLabel, unordered_map<PathKey, uint64>& outMapPathToHash )
     {
-        outDelta = PackDelta{};
-        unordered_map<PathKey, uint64> mapBase;
-        unordered_map<PathKey, uint64> mapTarget;
-        if ( PackPatchManifestInternal::tryMakePathTable( listBase, "base", mapBase ) == false || PackPatchManifestInternal::tryMakePathTable( listTarget, "target", mapTarget ) == false )
-            return false;
-        for ( const PackContentEntry& entry : listTarget )
+        for ( const PackContentEntry& entry : listEntry )
         {
-            const auto baseIt = mapBase.find( PackContentEntry::makePathKey( entry._path ) );
-            if ( baseIt == mapBase.end() || baseIt->second != entry._contentHash )
-                outDelta._listChangedPath.push_back( entry._path );
+            if ( outMapPathToHash.emplace( PackContentEntry::makePathKey( entry._path ), entry._contentHash ).second == false )
+            {
+                SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordLists", "Pack build list %# lists '%#' twice - cannot tell which content is right", sourceLabel, entry._path );
+                return false;
+            }
         }
-        for ( const PackContentEntry& entry : listBase )
-        {
-            if ( ContainerUtil::contains( mapTarget, PackContentEntry::makePathKey( entry._path ) ) == false )
-                outDelta._listRemovedPath.push_back( entry._path );
-        }
-        VectorUtil::sort( outDelta._listChangedPath );
-        VectorUtil::sort( outDelta._listRemovedPath );
         return true;
     }
 
@@ -266,7 +238,7 @@ namespace sw
             return false;
         }
         unordered_map<PathKey, uint64> mapPathToHash;
-        if ( PackPatchManifestInternal::tryMakePathTable( record._listEntry, sourceLabel, mapPathToHash ) == false )
+        if ( PackContentEntry::tryMakePathTable( record._listEntry, sourceLabel, mapPathToHash ) == false )
             return false;
         *this = std::move( record );
         return true;

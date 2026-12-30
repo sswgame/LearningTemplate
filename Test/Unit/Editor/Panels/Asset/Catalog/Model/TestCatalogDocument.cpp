@@ -3,6 +3,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Data/Serialization/XML/XMLWriter.h"
+
 #include "Editor/Base/Workspace/Asset/CatalogXMLText.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
@@ -14,7 +16,6 @@
 #include "Editor/Panels/Asset/Catalog/Model/CatalogTableEditModel.h"
 
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Data/Serialization/XML/XMLWriter.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Panels/Asset/Catalog/Model/CatalogFileSessionTestAccess.h"

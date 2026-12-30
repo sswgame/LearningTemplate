@@ -300,6 +300,29 @@ namespace sw
         return builder.toString();
     }
 
+    bool PackDelta::tryCompute( const vector<PackContentEntry>& listBase, const vector<PackContentEntry>& listTarget, PackDelta& outDelta )
+    {
+        outDelta = PackDelta{};
+        unordered_map<PathKey, uint64> mapBase;
+        unordered_map<PathKey, uint64> mapTarget;
+        if ( PackContentEntry::tryMakePathTable( listBase, "base", mapBase ) == false || PackContentEntry::tryMakePathTable( listTarget, "target", mapTarget ) == false )
+            return false;
+        for ( const PackContentEntry& entry : listTarget )
+        {
+            const auto baseIt = mapBase.find( PackContentEntry::makePathKey( entry._path ) );
+            if ( baseIt == mapBase.end() || baseIt->second != entry._contentHash )
+                outDelta._listChangedPath.push_back( entry._path );
+        }
+        for ( const PackContentEntry& entry : listBase )
+        {
+            if ( ContainerUtil::contains( mapTarget, PackContentEntry::makePathKey( entry._path ) ) == false )
+                outDelta._listRemovedPath.push_back( entry._path );
+        }
+        VectorUtil::sort( outDelta._listChangedPath );
+        VectorUtil::sort( outDelta._listRemovedPath );
+        return true;
+    }
+
     bool PackPatchBuilder::isValidBuildName( string_view build )
     {
         if ( build.empty() )

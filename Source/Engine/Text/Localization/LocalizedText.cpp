@@ -216,17 +216,6 @@ namespace sw
         return find( makeEnumKey( pInfo->_name.toString(), pName ), displayName.empty() ? pName : displayName.c_str() );
     }
 
-    const utf8* LocalizedText::findEnumTooltip( const EnumInfo* pInfo, int64 value )
-    {
-        const utf8*   pName   = pInfo != nullptr ? pInfo->getCStringByValue( value ) : nullptr;
-        const string& tooltip = EnumNameCache::findEnumValueEditorMetadata( pInfo, value )._tooltip;
-        if ( pName == nullptr || tooltip.empty() )
-            return "";
-        StringBuilder<constant::buffer::kMax256> key;
-        key.appendFormat( "%#.%#", makeEnumKey( pInfo->_name.toString(), pName ), kEnumTooltipSuffix );
-        return find( key.view(), tooltip.c_str() );
-    }
-
     LocalizedMessage::LocalizedMessage( string_view fullKey )
         : _body{}
     {

@@ -9,18 +9,18 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Text/Localization/LocalizationProject.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/StringTable.h"
 #include "Engine/Text/Localization/TextFormatter.h"
-#include "Engine/Data/Serialization/Compose/AssetTags.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Text/Localization/LocalizationSubsystemTestAccess.h"
 #include "Unit/Engine/Text/Localization/LocalizationTestUtil.h"
-#include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 
 SW_TEST_FILE_BEGIN( TestLocalizationSubsystem )
 
@@ -97,7 +97,7 @@ SW_TEST_CASE( LocalizationManagerTest, ModuleProjectsFollowTheirRegistration )
     SW_REQUIRE_TRUE( loc.syncModuleProjects() );
     const size_t linkedCount = loc.getMountedProjectNames().size();
     {
-        const sw::LocalizationModuleProject          project{ projectID.c_str() };
+        const sw::LocalizationModuleProject               project{ projectID.c_str() };
         const sw::LocalizationModuleProject::AutoRegister autoRegister{ &project };
         SW_REQUIRE_TRUE( loc.syncModuleProjects() );
         SW_EXPECT_EQUAL( linkedCount + 1, loc.getMountedProjectNames().size() );
@@ -139,8 +139,8 @@ SW_TEST_CASE( LocalizationManagerTest, ModuleProjectsAreMountedInOneBatch )
     const sw::Subscription subscription = loc.registerLanguageChangedCallback( [&notifiedCount]( sw::string_view, sw::string_view )
     { ++notifiedCount; } );
 
-    const sw::LocalizationModuleProject             first{ listID[0].c_str() };
-    const sw::LocalizationModuleProject             second{ listID[1].c_str() };
+    const sw::LocalizationModuleProject               first{ listID[0].c_str() };
+    const sw::LocalizationModuleProject               second{ listID[1].c_str() };
     const sw::LocalizationModuleProject::AutoRegister registerFirst{ &first };
     const sw::LocalizationModuleProject::AutoRegister registerSecond{ &second };
     SW_REQUIRE_TRUE( loc.syncModuleProjects() );
@@ -629,14 +629,11 @@ SW_TEST_CASE( LocalizedMessageTest, ResolvesInTheLanguageOfTheMoment )
 SW_TEST_CASE_F( LocalizationManagerEngineTest, EnumeratorDisplayTextUsesEnumKey )
 {
     _loc.setString( "qa", hashed_string( "Enum.TestMetaEnum.First" ), "QA First" );
-    _loc.setString( "qa", hashed_string( "Enum.TestMetaEnum.First.Tooltip" ), "QA first tip" );
     _loc.setString( "qa", hashed_string( "Enum.Unknown" ), "QA unknown" );
     SW_REQUIRE_TRUE( _loc.setCurrentLanguage( "qa" ) );
 
     SW_EXPECT_EQUAL( string( "Enum.TestMetaEnum.First" ), LocalizedText::makeEnumKey( TestMetaEnum::First ) );
     SW_EXPECT_EQUAL( string( "QA First" ), string( LocalizedText::findEnum( TestMetaEnum::First ) ) );
-    SW_EXPECT_EQUAL( string( "QA first tip" ), string( LocalizedText::findEnumTooltip( TestMetaEnum::First ) ) );
-    SW_EXPECT_EQUAL( string(), string( LocalizedText::findEnumTooltip( TestMetaEnum::Second ) ) ); // 툴팁을 적지 않은 열거자는 표를 보지 않는다
     // 표에 없는 키는 빠진 키로 알리고 원문을 보인다 — `Second` 는 DisplayName 도 없어 열거자 이름이다.
     SW_EXPECT_LOG( "Localization.MissingKey" );
     SW_EXPECT_EQUAL( string( "Second" ), string( LocalizedText::findEnum( TestMetaEnum::Second ) ) );
@@ -683,7 +680,9 @@ SW_TEST_CASE( LocalizedMessageTest, NestingIsBounded )
     };
     SW_EXPECT_EQUAL( string( "(((leaf)))" ), LocalizedText::resolve( nullptr, wrap( 3 ) ) );
     SW_EXPECT_LOG( "LocalizedText.MessageTooDeep" );
-    SW_EXPECT_EQUAL( string( "(((((((((((((((((" ")))))))))))))))))" ), LocalizedText::resolve( nullptr, wrap( 40 ) ) );
+    SW_EXPECT_EQUAL( string( "((((((((((((((((("
+                             ")))))))))))))))))" ),
+                     LocalizedText::resolve( nullptr, wrap( 40 ) ) );
 }
 
 /** @brief [LocalizationManagerTest] 엔진의 관리자가 아닌 것(UI 미리보기 · 도구 · 테스트)이 언어를 바꿔도 엔진의 에셋 조건(`locale` 축)은 그대로다 */

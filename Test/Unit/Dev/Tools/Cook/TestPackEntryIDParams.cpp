@@ -9,6 +9,9 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/Data/Serialization/Inherit/DataCatalogKeyTable.h"
+#include "Dev/Engine/System/Config/Pack/PackConfig.h"
+
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
@@ -19,14 +22,12 @@
 #include "Engine/System/Config/ConfigFileID.h"
 #include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/Pack/PackConfig.h"
 
 #include "sw/config/ConfigConstants.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Data/Serialization/Inherit/DataCatalogReferenceRulesTestAccess.h"
 
 namespace sw
 {
@@ -113,13 +114,13 @@ namespace
         /** @brief 표에도 예외 표에도 없는 칸이 항목 id 값을 들면 실패로 알립니다. */
         struct Scan
         {
-            const PackCookRules&             _rules;
-            const unordered_set<string>&     _uniqueID;
-            const DataCatalogReferenceRules& _catalogKeys;
-            unordered_set<string>            _uniqueAllowed;
-            unordered_set<string>            _uniqueKeyField; ///< 이 문서의 `CatalogKey<Tag>` 칸(`makeOwnerKey`) — 형식이 어느 카탈로그를 가리키는지 안다
-            string                           _relativePath;
-            const PackEntryCatalog*          _pRule;
+            const PackCookRules&         _rules;
+            const unordered_set<string>& _uniqueID;
+            const DataCatalogKeyTable&   _catalogKeys;
+            unordered_set<string>        _uniqueAllowed;
+            unordered_set<string>        _uniqueKeyField; ///< 이 문서의 `CatalogKey<Tag>` 칸(`makeOwnerKey`) — 형식이 어느 카탈로그를 가리키는지 안다
+            string                       _relativePath;
+            const PackEntryCatalog*      _pRule;
 
             /** @brief 문서 @p root 의 `CatalogKey` 칸을 모읍니다. 쿠커(`PackDependencySet::Graph`)와 같은 함수로 찾는다. */
             void collectCatalogKeys( const XMLNode& root )
@@ -129,7 +130,7 @@ namespace
                 _catalogKeys.collectKeyUses( root, listUse );
                 for ( const DataCatalogKeyUse& use : listUse )
                 {
-                    const string name = use._bCatalogElement ? DataCatalogReferenceRulesTestAccess::findElementAttribute( *use._pField ) : string( use._pField->_field );
+                    const string name = use._bCatalogElement ? DataCatalogKeyTable::findElementAttribute( *use._pField ) : string( use._pField->_field );
                     _uniqueKeyField.insert( makeOwnerKey( use._ownerOffset, name ) );
                 }
             }
@@ -201,7 +202,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
         SW_REQUIRE_TRUE( ConfigReader::readConfigFile( gameConfig, gameConfigPath ) == ReadResult::Read );
         const expected<ContentPackList> packs = ContentPackList::load( gameConfig._packRoot.get() );
         SW_REQUIRE_TRUE( packs.has_value() );
-        SW_REQUIRE_TRUE( config._cookRules.mergeGameRules( packs->collectGameOwnedPackRoots(), gameConfig._cookRules ) );
+        SW_REQUIRE_TRUE( config._cookRules.mergeGameRules( PackCookRules::collectGameOwnedPackRoots( *packs ), gameConfig._cookRules ) );
     }
     const PackCookRules& rules = config._cookRules;
 
@@ -243,10 +244,8 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     }
     SW_REQUIRE_FALSE( uniqueID.empty() );
 
-    // `CatalogKey<Tag>` 칸은 구운 줄(리플렉션과 대조된다 — `DataCatalogReferencesTest.FieldTableMatchesReflection`)가 알고, 카탈로그 줄의 종류 이름이 그 표의 항목 종류를 가리킨다.
-    const shared_ptr<const DataCatalogReferenceRules> pCatalogKeys = DataCatalogReferenceRules::load();
-    SW_REQUIRE_TRUE( pCatalogKeys != nullptr );
-    const DataCatalogReferenceRules& catalogKeys = *pCatalogKeys;
+    // `CatalogKey<Tag>` 칸은 구운 줄(리플렉션과 대조된다 — `DataCatalogKeyTableTest.FieldTableMatchesReflection`)가 알고, 카탈로그 줄의 종류 이름이 그 표의 항목 종류를 가리킨다.
+    const DataCatalogKeyTable catalogKeys = DataCatalogKeyTable::makeBuilt();
     for ( const PackEntryCatalog& rule : rules._listEntryCatalog )
     {
         if ( rule._catalogKeyTag.empty() )
@@ -299,6 +298,26 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     fixed_string<constant::buffer::kMax128> scannedText;
     formatstring( scannedText, "only %# data files were read - the content root is wrong and this test saw nothing", scannedCount );
     SW_EXPECT_TRUE_MSG( scannedCount > 100u, scannedText );
+}
+
+/**
+ * @brief [PackEntryIDPropertiesTest] 출격 · 탈출 키트의 보급 · 상자 · 봇의 탄과 전리품은 참조 표가 아이템 키로 알아 쿠커가 그 아이템을 본다
+ * @details 이 칸들이 손 형식(`hashed_string`)이면 쓰는 것만 담는 팩에서 그 아이템이 빠지고 판이 열리지 않는다.
+ */
+SW_TEST_CASE( PackEntryIDPropertiesTest, ExtractionRaidItemIDsAreCatalogKeys )
+{
+    XMLDocument document;
+    SW_REQUIRE_TRUE( document.parse( R"(<ExtractionRaidCatalog><Rules/><Base/><Supply item="round_soft"/><Exit id="out"/><Crate id="locker" item="vest_plate"/>
+        <Bot id="guard" ammo="round_hard" loot="copper_coil"/></ExtractionRaidCatalog>)",
+                                     "PackEntryIDPropertiesTest" ) );
+    vector<DataCatalogKeyUse> listUse;
+    DataCatalogKeyTable::makeBuilt().collectKeyUses( document.getRoot(), listUse );
+    for ( const utf8* const pItemID : { "round_soft", "vest_plate", "round_hard", "copper_coil" } )
+    {
+        const bool bSeen = ContainerUtil::containsIf( listUse, [pItemID]( const DataCatalogKeyUse& use )
+        { return use._id == pItemID && use._pField->_tag == "ItemDef"; } );
+        SW_EXPECT_TRUE_MSG( bSeen, pItemID );
+    }
 }
 
 SW_TEST_FILE_END()

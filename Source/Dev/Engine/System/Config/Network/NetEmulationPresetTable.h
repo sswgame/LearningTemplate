@@ -21,7 +21,7 @@ namespace sw
 
     /** @brief 회선 프리셋 하나입니다(한 방향). 단위는 전역 변수 `gv_netEmulation*` 와 같습니다. */
     REFLECT()
-    struct SW_API NetEmulationPresetDef
+    struct SW_DEV_ENGINE_API NetEmulationPresetDef
     {
         REFLECT_BODY();
 
@@ -59,7 +59,7 @@ namespace sw
      * @details 읽을 때 모르는 이름 · 범위 밖 값 · 빈 표 · 이름 중복을 오류로 알립니다(`ReflectedXMLFile`). 코드에 내장 프리셋이 없습니다.
      */
     REFLECT()
-    struct SW_API NetEmulationPresetTable : public ReflectedXMLAsset<NetEmulationPresetTable>
+    struct SW_DEV_ENGINE_API NetEmulationPresetTable : public ReflectedXMLAsset<NetEmulationPresetTable>
     {
         REFLECT_BODY();
 

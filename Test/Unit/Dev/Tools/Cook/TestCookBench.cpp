@@ -13,6 +13,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Engine/System/Config/Pack/PackConfig.h"
 #include "Dev/Tools/Cook/CookCache.h"
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackPatchBuilder.h"
@@ -21,7 +22,6 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/CookJob.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
-#include "Engine/System/Config/Pack/PackConfig.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/Cook/CookCacheTestAccess.h"
@@ -85,7 +85,7 @@ namespace
             }
             PackSplitSettings split;
             split._maxPackBytes = uint64{ 1024 } * 1024; // 1 MiB — 항목 1 만 개가 열 몫쯤으로 갈린다
-            const Stopwatch                  splitWatch;
+            const Stopwatch                          splitWatch;
             const expected<vector<PackCooker::Part>> listPart = PackCooker::splitIntoParts( listSplitEntry, split, {} );
             SW_LOG_INFO_ID( "CookBenchTest.PackWriteCost", "%# files: write %# us / split %# us (%# listPart)", entryCount, writeMicros, splitWatch.getElapsed().toMicroseconds(),
                             listPart.has_value() ? listPart->size() : size_t{ 0 } );

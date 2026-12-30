@@ -98,9 +98,6 @@ namespace sw
         [[nodiscard]] static AbsolutePath getDefaultRoot( const MemorySnapshotPolicy& policy );
         /** @brief @p root 아래 지금 시각의 새 폴더를 잡습니다(같은 초는 `-2` …). 잡지 못하면 빈 글입니다(이유는 로그). */
         [[nodiscard]] static AbsolutePath reserveFolder( const AbsolutePath& root );
-        /** @brief @p root 아래 가장 최근(이름 순 마지막) 폴더입니다. 없으면 빈 글입니다. */
-        [[nodiscard]] static AbsolutePath findLatestFolder( const AbsolutePath& root );
-
         /** @brief 스냅숏을 폴더 @p folder(이미 있다)에 Summary + 시트마다 `<시트>.csv` 로 씁니다. 쓴 파일마다 로그 한 줄(`MemoryExport.SheetWritten`). */
         [[nodiscard]] static expected<Result> writeSnapshot( const MemorySnapshot& snapshot, const AbsolutePath& folder );
         /** @brief 표 하나를 @p path 에 쓰고 로그 한 줄(`MemoryExport.SheetWritten`)을 남깁니다. */

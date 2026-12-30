@@ -1,8 +1,9 @@
 // XMLWriter — 속성 · 글 이스케이프, 금지 바이트 바꾸기, 빈 원소, 중첩 · 배치, 이름 검사, 주석, 조각 옮기기(nogpu).
 #include "pch.h"
 
+#include "Dev/Engine/Data/Serialization/XML/XMLWriter.h"
+
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLWriter.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"

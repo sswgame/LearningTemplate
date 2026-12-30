@@ -21,6 +21,9 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Data/Asset/AssetReferenceFields.h"
+#include "Dev/Engine/Data/Content/CookSourceRules.h"
+#include "Dev/Engine/Data/Serialization/Inherit/DataCatalogKeyTable.h"
+#include "Dev/Engine/System/Config/Pack/PackConfig.h"
 #include "Dev/Tools/Cook/CookCache.h"
 #include "Dev/Tools/Cook/PackDependencySet.h"
 #include "Dev/Tools/Cook/PackPatchBuilder.h"
@@ -32,7 +35,6 @@
 #include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/AssetPackIndex.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
-#include "Engine/Data/Content/AssetCookPath.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -40,6 +42,7 @@
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Content/Pack/AssetCookRoot.h"
 #include "Engine/Data/Content/Pack/PackChunkManifest.h"
+#include "Engine/Data/Content/Pack/PackEntryStorageRule.h"
 #include "Engine/Data/Content/Pack/PackHeader.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 #include "Engine/Data/Content/Pack/PackReader.h"
@@ -63,7 +66,6 @@
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
 #include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/System/Config/RHIBackend.h"
 
@@ -231,7 +233,7 @@ namespace sw
             /** @brief 원본 파일 하나가 팩에 담길 수 있는지(제외 규칙 · 낡은 쿠킹본이 아닌지)입니다. 고르기의 후보 판정이다. */
             static bool isPackableSource( string_view relativePath, const PackConfig& config, const PackCooker::CookParams& params )
             {
-                return PackCooker::shouldIncludeFile( relativePath, PackItemSource::Source, config, params._shaderFolder, params._buildTarget ) && AssetCookPath::isCookedOutput( relativePath ) == false;
+                return PackCooker::shouldIncludeFile( relativePath, PackItemSource::Source, config, params._shaderFolder, params._buildTarget ) && CookSourceRules::isCookedOutput( relativePath ) == false;
             }
 
             /** @brief 원소 @p node 나 그 아래에 조건(`_when`)이 있으면 true 입니다. 주석 · 글에 적힌 이름은 조건이 아니다. */
@@ -311,6 +313,15 @@ namespace sw
                 return true;
             }
 
+            /** @brief 문서 루트 @p root 를 참조 규칙 @p references 로 보고 문제를 출처 이름 @p sourceName 으로 바로 로그로 냅니다. */
+            [[nodiscard]] static bool validateReferences( const DataCatalogReferenceRules& references, const XMLNode& root, string_view sourceName )
+            {
+                ValidationContext issues( sourceName );
+                const bool        bValid = references.validateDocument( root, issues );
+                (void)issues.report();
+                return bValid;
+            }
+
             /**
              * @brief 층이 얹히는 카탈로그를 게임마다 층까지 합쳐 참조 규칙을 봅니다 — 층의 행은 원본의 행을 가리킬 수 있어 층 파일 하나만 보면 답할 수 없다. 깨진 참조가 있으면 false 입니다.
              * @details 합치기는 런타임의 층 단계와 같은 함수(`AssetComposer::mergeLayer`)다. 원본이 굽는 도메인에 없는 층은 경고만 한다(일부 도메인만 굽는 실행).
@@ -350,7 +361,7 @@ namespace sw
                             SW_LOG_WARNING_ID( "PackCooker.LayerWithoutBase", "Pack cook: layers lie over '%#' but it is not in the cooked domains - their references are not checked", target );
                             continue;
                         }
-                        if ( references.isRootMentioned( mergedText ) == false )
+                        if ( DataCatalogTextFilter::isRootMentioned( references, mergedText ) == false )
                             continue;
                         string flatText;
                         bool   bComposed = false;
@@ -364,7 +375,7 @@ namespace sw
                                       AssetComposer::forDocument().mergeLayer( layerText, layerID, target, mergedText );
                         }
                         XMLDocument doc;
-                        const bool  bComposedValid = bMerged && doc.parse( mergedText, target ) && references.validateDocumentAndReport( doc.getRoot(), target );
+                        const bool  bComposedValid = bMerged && doc.parse( mergedText, target ) && validateReferences( references, doc.getRoot(), target );
                         if ( bComposedValid )
                             continue;
                         SW_LOG_ERROR_ID( "PackCooker.BrokenLayeredCatalog", "Pack cook: '%#' with its asset layers (last '%#') does not compose or names ids that are not in it (rules in %#)", target,
@@ -415,13 +426,9 @@ namespace sw
              */
             [[nodiscard]] static bool validateCatalogKeys( const PackCooker::CookParams& params, const PackSelection& selection, const vector<PackDomainCandidates>& listCandidate )
             {
-                const shared_ptr<const DataCatalogReferenceRules> pReferences = DataCatalogReferenceRules::load();
-                if ( pReferences == nullptr )
-                    return false;
-                const DataCatalogReferenceRules& references = *pReferences;
-                DataCatalogKeyCheck              check( references );
-                DataInheritanceDiskSource        source{ params._contentRoot, engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth() };
-                bool                             bRead = true;
+                DataCatalogKeyCheck       check( DataCatalogKeyTable::makeBuilt() );
+                DataInheritanceDiskSource source{ params._contentRoot, engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth() };
+                bool                      bRead = true;
                 for ( const PackDomainCandidates& candidates : listCandidate )
                 {
                     for ( const PackCandidateFile& file : candidates._listFile )
@@ -434,7 +441,7 @@ namespace sw
                         // 쿠킹본을 따로 만드는 종류(씬 · 프리팹)는 펼치지 않는다. 그 쿠커가 펼치고, 칸 값은 원문에 적힌 그대로다. 층은 부모(원본)가 읽을 때 정해지므로 적힌 행과 값만 본다.
                         string     flatText;
                         bool       bComposed      = false;
-                        const bool bComposeFailed = AssetCookPath::isCookableSource( file._assetID ) == false && isLayerFile( selection, file._assetID ) == false &&
+                        const bool bComposeFailed = CookSourceRules::isCookableSource( file._assetID ) == false && isLayerFile( selection, file._assetID ) == false &&
                                                     AssetComposer::forPackCook( source ).compose( text, file._absolutePath.str(), flatText, bComposed ) == false;
                         if ( bComposeFailed )
                         {
@@ -465,7 +472,7 @@ namespace sw
                 {
                     for ( const PackCandidateFile& file : candidates._listFile )
                     {
-                        if ( AssetCookPath::isCookableSource( file._assetID ) == false )
+                        if ( CookSourceRules::isCookableSource( file._assetID ) == false )
                             continue;
                         if ( isLayerFile( selection, file._assetID ) )
                         {
@@ -497,11 +504,10 @@ namespace sw
             /** @brief 리치 그래프(`PackDependencySet::Graph`)의 입력입니다. 그래프가 참조로 들므로 그래프보다 오래 산다. */
             struct PackDependencyInputs
             {
-                AssetReferenceFields                        _properties;
-                shared_ptr<const DataCatalogReferenceRules> _pCatalogKeys; ///< `CatalogKey<Tag>` 칸 표(항목 단위 카탈로그의 항목을 부르는 형식 있는 칸). 채운 뒤에는 늘 있다
-                PackDependencySet::Graph::Files             _files;
-                PackDiskDependencySource                    _source;
-                vector<PackDomainCandidates>                _listCandidates;
+                AssetReferenceFields            _properties;
+                PackDependencySet::Graph::Files _files;
+                PackDiskDependencySource        _source;
+                vector<PackDomainCandidates>    _listCandidates;
             };
 
             /**
@@ -517,9 +523,6 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackCooker.ReferenceFieldsUnreadable", "Pack cook: the asset reference fields under %# could not be read - references cannot be followed", params._projectRoot.str() );
                     return false;
                 }
-                outInputs._pCatalogKeys = DataCatalogReferenceRules::load();
-                if ( outInputs._pCatalogKeys == nullptr )
-                    return false; // 읽기가 표 이름과 까닭을 남겼다
 
                 // 게임은 게임 프리셋의 팩 루트다(`mergeGameCookRules` 가 굽는 게임마다 팩 목록을 읽어 @p gamePackLists 에 둔다 — 프리셋을 다시 읽지 않는다).
                 // 다른 팩(DLC · 개발 전용 `dev/<도메인>`)은 그 게임이 싣는 팩 목록으로 닿는다(`ContentPackList`).
@@ -574,7 +577,7 @@ namespace sw
                 if ( loadReachInputs( config, params, listDomain, gamePackLists, inputs ) == false )
                     return false;
                 // 그래프 하나를 전체 고르기 · 기동 필수 · 씬마다의 고르기가 함께 걷는다 — 글마다 한 번 읽고 푼다.
-                PackDependencySet::Graph graph( inputs._properties, *inputs._pCatalogKeys, config._cookRules, inputs._files, inputs._source );
+                PackDependencySet::Graph graph( inputs._properties, DataCatalogKeyTable::makeBuilt(), config._cookRules, inputs._files, inputs._source );
                 PackDependencySet        reach;
                 const bool               bReached = collectReach( graph, reach );
                 logSelection( inputs._listCandidates, reach );
@@ -958,7 +961,7 @@ namespace sw
 
             /**
              * @brief 굽는 게임 팩마다 그 게임 프리셋(`Config/Game/<게임>.json`)의 쿠킹 규칙(`GameConfig::_cookRules`)을 @p inoutRules 뒤에 합칩니다(`PackCookRules::mergeGameRules`).
-             * @details 굽지 않는 게임의 규칙은 합치지 않는다. 게임 규칙은 그 게임 몫의 팩(게임 팩 + 의존 팩, 공용 팩 밖 — `ContentPackList::collectGameOwnedPackRoots`)에 묶여
+             * @details 굽지 않는 게임의 규칙은 합치지 않는다. 게임 규칙은 그 게임 몫의 팩(게임 팩 + 의존 팩, 공용 팩 밖 — `PackCookRules::collectGameOwnedPackRoots`)에 묶여
              *          다른 게임 팩에 새지 않는다. 프리셋 · 팩 목록을 읽지 못하면 오류입니다.
              *          파일 이름 순으로 합친다(결과가 디렉터리 순서에 기대지 않게). 합친 규칙은 설정 해시에 들어가 게임 규칙이 바뀌면 다시 굽는다.
              *          읽은 팩 목록은 @p outGamePackLists 에 남겨 고르기가 다시 읽지 않는다.
@@ -982,7 +985,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "PackCooker.GamePackListUnreadable", "Pack cook: the packs of game '%#' could not be listed - %#", packRoot.str(), packs.error() );
                         return false;
                     }
-                    if ( inoutRules.mergeGameRules( packs->collectGameOwnedPackRoots(), gameConfig._cookRules ) == false )
+                    if ( inoutRules.mergeGameRules( PackCookRules::collectGameOwnedPackRoots( *packs ), gameConfig._cookRules ) == false )
                         return false;
                     outGamePackLists.insert_or_assign( packRoot.str(), std::move( *packs ) );
                 }
@@ -1113,7 +1116,7 @@ namespace sw
                 if ( readStagedFile( absPath, inoutTiming, bytes ) == false )
                     return false;
                 const string_view text = StringUtil::viewBytes( bytes );
-                if ( AssetCookPath::isCookableSource( relativePath ) )
+                if ( CookSourceRules::isCookableSource( relativePath ) )
                     return true;
                 if ( bLayer )
                 {
@@ -1132,10 +1135,10 @@ namespace sw
                     return false;
                 }
                 const string_view packedText = bComposed ? string_view{ flatText } : text;
-                if ( references.isRootMentioned( packedText ) )
+                if ( DataCatalogTextFilter::isRootMentioned( references, packedText ) )
                 {
                     XMLDocument doc;
-                    const bool  bBrokenReference = doc.parse( packedText, absPath.str() ) && references.validateDocumentAndReport( doc.getRoot(), absPath.str() ) == false;
+                    const bool  bBrokenReference = doc.parse( packedText, absPath.str() ) && validateReferences( references, doc.getRoot(), absPath.str() ) == false;
                     if ( bBrokenReference )
                     {
                         SW_LOG_ERROR_ID( "PackCooker.PackCookBrokenReference", "Pack cook: '%#' names ids that are not in the file (rules in %#)", absPath.str(), DataCatalogReferenceRules::kTableAssetID );
@@ -1143,7 +1146,7 @@ namespace sw
                     }
                 }
                 // 카탈로그는 이진 쿠킹본으로 담는다(`XMLBinary`). 로드 축 조건이 남은 글은 읽을 때 풀어야 하므로 글로 둔다.
-                if ( references.isCookedRootMentioned( packedText ) )
+                if ( DataCatalogTextFilter::isCookedRootMentioned( references, packedText ) )
                 {
                     XMLDocument doc;
                     const bool  bParsed  = doc.parse( packedText, absPath.str() );
@@ -1341,7 +1344,7 @@ namespace sw
                     if ( PackCooker::shouldIncludeFile( source._domainPath, PackItemSource::Source, config, params._shaderFolder, params._buildTarget ) == false )
                         continue;
                     // 산출물은 스테이징에만 있다. 소스 트리에 남은 것은 낡은 쿠킹 잔재이고, Dev 런타임이 소스가 없을 때 그것으로 물러나 실패를 가리므로 넣지 않는다.
-                    if ( AssetCookPath::isCookedOutput( source._domainPath ) )
+                    if ( CookSourceRules::isCookedOutput( source._domainPath ) )
                     {
                         outListing._listStale.push_back( source._pathInPack );
                         continue;
@@ -2163,7 +2166,7 @@ namespace sw
         PackCookerInternal::PackDependencyInputs inputs;
         if ( PackCookerInternal::loadReachInputs( plan._config, params, plan._listDomain, plan._gamePackLists, inputs ) == false )
             return false;
-        PackDependencySet::Graph graph( inputs._properties, *inputs._pCatalogKeys, plan._config._cookRules, inputs._files, inputs._source );
+        PackDependencySet::Graph graph( inputs._properties, DataCatalogKeyTable::makeBuilt(), plan._config._cookRules, inputs._files, inputs._source );
         PackDependencySet        reach;
         if ( PackCookerInternal::collectReach( graph, reach ) == false )
             return false;

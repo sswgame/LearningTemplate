@@ -15,6 +15,7 @@
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/Image/DDSFormat.h"
 #include "Engine/Data/Asset/Image/ImageFileWriter.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -92,7 +93,7 @@ namespace sw
                     outWritten = 0;
                     return;
                 }
-                const bool bDDS = ImageFileWriter::writeDDSRGBA8( _pBase[index].appendSuffix( ".dds" ), rgbaBytes, capture._width, capture._height );
+                const bool bDDS = ImageFileWriter::writeDDS( _pBase[index].appendSuffix( ".dds" ), rgbaBytes, capture._width, capture._height, 1, DDSFormat::kDXGIFormatR8G8B8A8Unorm );
                 const bool bPNG = ImageFileWriter::writePNGRGBA8( _pBase[index].appendSuffix( ".png" ), rgbaBytes, capture._width, capture._height );
                 outWritten      = bDDS && bPNG ? 1 : 0;
             }

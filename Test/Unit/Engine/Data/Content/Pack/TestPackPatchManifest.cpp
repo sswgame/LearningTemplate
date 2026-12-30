@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Hash/Hash.h"
@@ -137,8 +137,8 @@ SW_TEST_CASE( PackPatchTest, TamperedIndexFailsAtMount )
     SW_EXPECT_LOG( "PackReader.FailedLoadFATIndex" );
     SW_EXPECT_LOG( "PackManager.FailedOpenMountPack" );
     test::FakeNetSecurityProvider provider;
-    provider._bHashOk           = SW_TRUE;
-    const AbsolutePath packPath = test::TestRunner::makeScratchPath( "patch_2.pack" );
+    provider._bHashOk                                      = SW_TRUE;
+    const AbsolutePath                            packPath = test::TestRunner::makeScratchPath( "patch_2.pack" );
     const optional<PackStreamWriter::WriteResult> written  = Util::writeSignedPack( packPath, provider );
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
     const PackIndexTrust trust{ provider, *written->_indexDigest };
@@ -172,8 +172,8 @@ SW_TEST_CASE( PackPatchTest, TamperedPayloadBlockFailsAtRead )
 {
     SW_EXPECT_LOG( "PackReader.BlockDigestMismatch" );
     test::FakeNetSecurityProvider provider;
-    provider._bHashOk           = SW_TRUE;
-    const AbsolutePath packPath = test::TestRunner::makeScratchPath( "patch_3.pack" );
+    provider._bHashOk                                      = SW_TRUE;
+    const AbsolutePath                            packPath = test::TestRunner::makeScratchPath( "patch_3.pack" );
     const optional<PackStreamWriter::WriteResult> written  = Util::writeSignedPack( packPath, provider );
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
     const PackIndexTrust trust{ provider, *written->_indexDigest };
@@ -182,8 +182,8 @@ SW_TEST_CASE( PackPatchTest, TamperedPayloadBlockFailsAtRead )
     SW_REQUIRE_TRUE( Util::writeFlippedByte( packPath, 0 ) );
     PackReader reader;
     SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath, &trust ) );
-    string        tamperedPath;
-    string        intactPath;
+    string                tamperedPath;
+    string                intactPath;
     PackReader::FileEntry entry;
     for ( const string& path : { string( "game/data/test/a.xml" ), string( "game/data/test/b.xml" ) } )
     {
@@ -209,8 +209,8 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
     const AbsolutePath enginePack = folder.join( "engine" ).join( "engine.pack" );
     const string       chunkName  = "game_test.scene_one.0.pack";
     const AbsolutePath chunkPath  = folder.join( PackFolderLayout::kChunkFolder ).join( chunkName );
-    PackWriterDesc     desc   = PackTestUtil::makeDesc( "game" );
-    desc._pDigestProvider = &provider;
+    PackWriterDesc     desc       = PackTestUtil::makeDesc( "game" );
+    desc._pDigestProvider         = &provider;
     PackStreamWriter writer;
     SW_REQUIRE_TRUE( writer.open( chunkPath, desc ).has_value() );
     SW_REQUIRE_TRUE( writer.append( "data/test/b.xml", PackEntryStorage::Blocks, vector<uint8>( 3000, uint8{ 'b' } ) ).has_value() );
@@ -279,13 +279,13 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
 SW_TEST_CASE( PackPatchTest, RetiredProviderRefusesSignedReads )
 {
     SW_EXPECT_LOG( "PackReader.DigestProviderRetired" );
-    const AbsolutePath packPath = test::TestRunner::makeScratchPath( "patch_4.pack" );
+    const AbsolutePath          packPath = test::TestRunner::makeScratchPath( "patch_4.pack" );
     const DiskContentFileSource diskSource;
     PackManager                 packs{ diskSource };
-    vector<uint8>      bytes;
+    vector<uint8>               bytes;
     {
         test::FakeNetSecurityProvider provider;
-        provider._bHashOk  = SW_TRUE;
+        provider._bHashOk                                     = SW_TRUE;
         const optional<PackStreamWriter::WriteResult> written = Util::writeSignedPack( packPath, provider );
         SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
         const PackIndexTrust trust{ provider, *written->_indexDigest };
@@ -351,8 +351,8 @@ SW_TEST_CASE( PackPatchTest, AsyncReadPlannedBeforeReleaseSeesTheRelease )
 {
     SW_EXPECT_LOG( "PackReader.DigestProviderRetired" );
     test::FakeNetSecurityProvider provider;
-    provider._bHashOk           = SW_TRUE;
-    const AbsolutePath packPath = test::TestRunner::makeScratchPath( "patch_6.pack" );
+    provider._bHashOk                                      = SW_TRUE;
+    const AbsolutePath                            packPath = test::TestRunner::makeScratchPath( "patch_6.pack" );
     const optional<PackStreamWriter::WriteResult> written  = Util::writeSignedPack( packPath, provider );
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
     const PackIndexTrust trust{ provider, *written->_indexDigest };
@@ -368,19 +368,19 @@ SW_TEST_CASE( PackPatchTest, AsyncReadPlannedBeforeReleaseSeesTheRelease )
     AsyncFileIOSubsystem io;
     SW_REQUIRE_TRUE( AsyncFileIOSubsystemTestAccess::initialize( io, desc ) );
 
-    mutex             latch;
+    mutex              latch;
     unique_lock<mutex> latchLock{ latch };
-    bool              bFirstSucceeded  = false;
-    bool              bSecondSucceeded = true;
-    const uint64      pathHash         = PackStreamWriter::makePathHash( "game/data/test/a.xml" );
-    AsyncReadHandle   first            = blocker.readAsync( io, pathHash, ByteRange::whole(), Priority::Normal,
-                                                           SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&latch, &bFirstSucceeded]( bool bSuccess, vector<uint8>& )
+    bool               bFirstSucceeded  = false;
+    bool               bSecondSucceeded = true;
+    const uint64       pathHash         = PackStreamWriter::makePathHash( "game/data/test/a.xml" );
+    AsyncReadHandle    first            = blocker.readAsync( io, pathHash, ByteRange::whole(), Priority::Normal,
+                                                             SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&latch, &bFirstSucceeded]( bool bSuccess, vector<uint8>& )
     {
         bFirstSucceeded = bSuccess;
         const scoped_lock<mutex> waitLatch{ latch }; // 하나뿐인 IO 스레드를 래치가 풀릴 때까지 붙잡는다
     } ) );
-    AsyncReadHandle   second           = reader.readAsync( io, pathHash, ByteRange::whole(), Priority::Normal,
-                                                           SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&bSecondSucceeded]( bool bSuccess, vector<uint8>& )
+    AsyncReadHandle    second           = reader.readAsync( io, pathHash, ByteRange::whole(), Priority::Normal,
+                                                            SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&bSecondSucceeded]( bool bSuccess, vector<uint8>& )
     { bSecondSucceeded = bSuccess; } ) );
     SW_REQUIRE_TRUE( first.isValid() && second.isValid() );
     reader.close(); // 닫은 리더의 걸린 읽기도 내려감을 본다
@@ -505,25 +505,13 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
     PackDigest indexDigest;
     test::FakeNetSecurityProvider::computeFakeDigest( listIndexByte.data(), static_cast<int32>( listIndexByte.size() ), indexDigest._arrByte );
     const PackIndexTrust trust{ provider, indexDigest };
-    PackReader reader;
+    PackReader           reader;
     SW_REQUIRE_TRUE( reader.open( DiskContentFileSource{}, packPath, &trust ) );
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( reader.readFile( entryPath, ByteRange::whole(), bytes ) );
     SW_EXPECT_TRUE( StringUtil::viewBytes( bytes ) == payload );
     reader.close();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
-}
-
-// 차이는 런타임 팩 조회처럼 대소문자만 다른 경로를 한 경로로 본다. 한 목록에 대소문자만 다른 경로가 둘이면 같은 해시 항목 둘이 되므로 오류다.
-SW_TEST_CASE( PackPatchTest, DeltaFoldsPathCase )
-{
-    PackDelta delta;
-    SW_REQUIRE_TRUE( PackDelta::tryCompute( { { "game/Data/A.xml", 1 } }, { { "game/data/a.xml", 1 }, { "game/data/b.xml", 2 } }, delta ) );
-    SW_EXPECT_TRUE( delta._listChangedPath == ( vector<string>{ "game/data/b.xml" } ) );
-    SW_EXPECT_TRUE( delta._listRemovedPath.empty() );
-
-    SW_EXPECT_LOG( "PackPatch.PackBuildRecordLists" );
-    SW_EXPECT_FALSE( PackDelta::tryCompute( {}, { { "game/data/A.xml", 1 }, { "game/data/a.xml", 2 } }, delta ) );
 }
 
 // 서명이 지면 목록은 그대로다. 요약만 있고 서명 없는 꼴(읽기가 거절하는 모양)로 바뀌지 않는다.

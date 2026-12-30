@@ -1,6 +1,6 @@
 /**
  * @file PackPatchManifest.h
- * @brief 팩 단위 차분 배포(패치)의 형식입니다 — 두 빌드의 내용 목록에서 바뀐 · 지운 경로를 셈하고, 패치 목록에 서명하고 확인하고,
+ * @brief 팩 단위 차분 배포(패치)의 형식입니다 — 패치 목록에 서명하고 확인하고,
  *        설치된 빌드에서 목표 빌드까지 이어지는 패치 순서를 정합니다.
  * @details 패치 목록(`*.packpatch`) · 빌드 기록(`*.packbuild`)은 바이너리 파일이다(`kFormat`, 배포 팩 폴더에 평문 목록을 두지 않는다).
  *          패치 하나는 팩 하나(바뀐 · 새 파일)와 목록 하나(어느 빌드에서 어느 빌드로, 지운 경로)다. 런타임은 패치 팩을 기본 팩보다 높은 우선순위로
@@ -11,6 +11,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Path/PathKey.h"
 
@@ -53,19 +54,11 @@ namespace sw
 
         /** @brief 같은 항목인지 견줄 경로 키입니다. 런타임 팩 조회(`PackStreamWriter::makePathHash`)처럼 대소문자 · 구분자를 접어 `A.xml` 과 `a.xml` 을 한 항목으로 본다. */
         static PathKey makePathKey( string_view path );
-    };
-
-    /** @brief 두 빌드 사이의 차이입니다. 두 목록 모두 경로 사전순으로 정렬돼 있습니다. */
-    struct SW_API PackDelta
-    {
-        vector<string> _listChangedPath{}; ///< 새로 생겼거나 내용이 바뀐 경로(패치 팩에 담는다)
-        vector<string> _listRemovedPath{}; ///< 목표 빌드에 없는 경로(패치 목록의 지움으로 적는다)
-
         /**
-         * @brief 기본 빌드 @p listBase 에서 목표 빌드 @p listTarget 로 가는 차이를 셉니다.
-         * @details 한 목록 안에 같은 경로가 두 번 있으면 오류를 남기고 false 다(어느 쪽이 맞는지 정할 수 없다). 결과는 경로 사전순이다(같은 입력이면 같은 패치).
+         * @brief 경로 키(`PackContentEntry::makePathKey`) → 내용 해시 표를 만듭니다. 대소문자만 다른 경로도 같은 경로로 보아 두 번이면 오류를 남기고 false 입니다.
+         * @param sourceLabel 오류에 적을 목록 이름(빌드 기록 파일 · 차분의 기본 / 목표 빌드)입니다.
          */
-        [[nodiscard]] static bool tryCompute( const vector<PackContentEntry>& listBase, const vector<PackContentEntry>& listTarget, PackDelta& outDelta );
+        [[nodiscard]] static bool tryMakePathTable( const vector<PackContentEntry>& listEntry, string_view sourceLabel, unordered_map<PathKey, uint64>& outMapPathToHash );
     };
 
     /**

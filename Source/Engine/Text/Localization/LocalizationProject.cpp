@@ -401,12 +401,6 @@ namespace sw
         return projectPath.getParent().join( fileName );
     }
 
-    bool LocalizationProject::isStagedCulture( string_view culture ) const
-    {
-        const string normalized = CultureTable::normalizeCode( culture );
-        return VectorUtil::contains( _listStagedCulture, normalized );
-    }
-
     vector<string> LocalizationProject::collectCookedCultures() const
     {
         vector<string> listCulture;

@@ -6,40 +6,11 @@
  *          Shipping 런타임은 쿠킹된 바이너리(PFB2 등)를 로드합니다.
  */
 #pragma once
-#include "Core/Hash/Hash.h"
-#include "Core/Path/AbsolutePath.h"
-
 #include "Engine/Base/EngineMinimal.h"
 
 namespace sw
 {
     struct AssetTypeDesc;
-
-    /**
-     * @class CookSourceFile
-     * @brief 쿠커가 구울 저작 소스 하나(에셋 id와 디스크 경로)입니다. `AssetCookPath::collectFilesToCook` 만 만든다.
-     * @details 생성자를 막아 두어 쿠커가 콘텐츠 훑기 루프를 따로 쓰고 상대 경로를 직접 자를 수 없다. 그러면 빼는 규칙(비활성 게임 팩 등)이 한 곳에만 남는다.
-     */
-    class SW_API CookSourceFile
-    {
-    public:
-        /** @brief 콘텐츠 루트 기준 에셋 id(구분자 `/`)입니다. */
-        [[nodiscard]] const string& getAssetID() const { return _assetID; }
-        /** @brief 디스크 경로입니다. */
-        [[nodiscard]] const AbsolutePath& getPath() const { return _path; }
-
-    private:
-        friend struct AssetCookPath;
-        CookSourceFile( string assetID, AbsolutePath path )
-            : _assetID{ std::move( assetID ) }
-            , _path{ std::move( path ) }
-        {
-        }
-
-    private:
-        string       _assetID;
-        AbsolutePath _path;
-    };
 
     /**
      * @brief 저작 소스 경로와 쿠킹본 경로 사이의 이름 규칙입니다. 로더(씬 · 프리팹)와 쿠커가 모두 여기를 지납니다.
@@ -54,10 +25,6 @@ namespace sw
          *          `.scene` · `.prefab` 은 `.bin` 을 붙입니다. 대소문자는 가리지 않습니다.
          */
         static string toCookedPath( string_view path );
-        /** @brief 쿠커가 쿠킹하는 저작 소스(`.scene.xml` · `.prefab.xml`)이면 true 입니다. */
-        static bool isCookableSource( string_view path );
-        /** @brief 쿠커가 만드는 쿠킹본 이름(`.scene.bin` · `.prefab.bin`)이면 true 입니다. 소스 트리에서 보이면 낡은 잔재입니다(팩 쿠커가 넣지 않는다). */
-        static bool isCookedOutput( string_view path );
         /**
          * @brief @p path 가 @p type(씬 · 프리팹 등)의 저작 소스이면 true 입니다. 쿠킹하지 않는 종류는 늘 false 입니다.
          * @details 에디터가 "이것은 씬 · 프리팹인가" 를 이것으로 묻는다(`EditorAssetTypeRegistry`). 에디터가 접미사 표를 따로 들면
@@ -65,8 +32,6 @@ namespace sw
          *          에디터에서는 되는데 배포본에는 없게 된다.
          */
         static bool isCookableSource( string_view path, const AssetTypeDesc& type );
-        /** @brief @p type 의 저작 소스 접미사를 정의 순서대로 @p outListSuffix 에 더합니다(정적 문자열이라 들고 있어도 됩니다). */
-        static void appendSourceSuffixes( const AssetTypeDesc& type, vector<string_view>& outListSuffix );
         /**
          * @brief @p path 를 @p type 의 저작 소스 이름으로 만듭니다 — 이미 그렇다면 그대로, 쿠킹본 · 확장자 없는 이름(`.scene.bin` · `.scene`)은 원본 접미사로
          *        바꾸고, 그 밖에는 원본 접미사(`.scene.xml`, 정의의 첫 저작 소스 접미사)를 붙입니다(끝의 `.xml` 은 겹치지 않게 그 자리에서).
@@ -75,11 +40,5 @@ namespace sw
          *          저장해도 쿠커가 쿠킹하는 이름이 된다.
          */
         static string toSourcePath( string_view path, const AssetTypeDesc& type );
-        /**
-         * @brief @p contentRoot 아래에서 쿠커가 구울 저작 소스를 경로순으로 @p outListSource 에 담습니다. 이름이 @p listSuffix 가운데 하나로 끝나는 파일만 담는다(대소문자 무시).
-         * @details 쿠커(씬 · 내비 · VAT · 프리팹 · 로컬라이제이션)는 소스를 이것으로만 훑고, 빼는 규칙(작업 도메인, `collectContentFiles`)은 모두 여기 있다.
-         * @return 폴더를 훑지 못했거나, 훑은 파일이 콘텐츠 루트 아래 에셋 id 가 아니면(링크로 루트 밖에 닿았다) 오류를 남기고 false 입니다.
-         */
-        [[nodiscard]] static bool collectFilesToCook( const AbsolutePath& contentRoot, const vector<string_view>& listSuffix, vector<CookSourceFile>& outListSource );
     };
 } // namespace sw

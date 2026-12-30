@@ -1,14 +1,11 @@
 #include "pch.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/ExtractionRaid/ExtractionRaidRun.h"
@@ -32,7 +29,7 @@ namespace
     /** @struct ExtractionRaidRunTestAccess @brief `ExtractionRaidRun` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ExtractionRaidRunTestAccess
     {
-        static constexpr const utf8* kIsInBase = "isInBase";
+        static constexpr const utf8* kIsInBase       = "isInBase";
         static constexpr const utf8* kFindWornWeapon = "findWornWeapon";
 
         static bool                                isInBase( const ExtractionRaidRun& self ) { return test::ReflectedMethod<bool()>::call( self, kIsInBase ); }
@@ -344,28 +341,6 @@ SW_TEST_CASE( ExtractionRaidTest, OneItemLineAddsAGun )
     SW_EXPECT_EQUAL( 4, run->computeWeaponTier() );
     SW_REQUIRE_TRUE( ExtractionRaidRunTestAccess::findWornWeapon( *run ) != nullptr );
     SW_EXPECT_NEAR( 21.0f, ExtractionRaidRunTestAccess::findWornWeapon( *run )->_fireRange, 0.001f );
-}
-
-/**
- * @brief [ExtractionRaidTest] 보급 · 상자 · 봇의 탄과 전리품은 참조 표가 아이템 키로 알아 쿠커가 그 아이템을 본다
- * @details 이 칸들이 손 형식(`hashed_string`)이면 쓰는 것만 담는 팩에서 그 아이템이 빠지고 판이 열리지 않는다.
- */
-SW_TEST_CASE( ExtractionRaidTest, ItemIDsAreCatalogKeysTheCookSees )
-{
-    const shared_ptr<const DataCatalogReferenceRules> pRules = DataCatalogReferenceRules::load();
-    SW_REQUIRE_TRUE( pRules != nullptr );
-    XMLDocument document;
-    SW_REQUIRE_TRUE( document.parse( R"(<ExtractionRaidCatalog><Rules/><Base/><Supply item="round_soft"/><Exit id="out"/><Crate id="locker" item="vest_plate"/>
-        <Bot id="guard" ammo="round_hard" loot="copper_coil"/></ExtractionRaidCatalog>)",
-                                     "ExtractionRaidTest" ) );
-    vector<DataCatalogKeyUse> listUse;
-    pRules->collectKeyUses( document.getRoot(), listUse );
-    for ( const utf8* const pItemID : { "round_soft", "vest_plate", "round_hard", "copper_coil" } )
-    {
-        const bool bSeen = ContainerUtil::containsIf( listUse, [pItemID]( const DataCatalogKeyUse& use )
-        { return use._id == pItemID && use._pField->_tag == "ItemDef"; } );
-        SW_EXPECT_TRUE_MSG( bSeen, pItemID );
-    }
 }
 
 /**

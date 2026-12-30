@@ -60,7 +60,12 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorPaths.PackListUnreadable", "The packs of game '%#' could not be listed - %#", gamePackRoot.c_str(), packs.error() );
             return {};
         }
-        return ( *packs )->collectPackRoots();
+        vector<string> listPackRoot;
+        for ( const ContentPackList::Entry& pack : ( *packs )->getPacks() )
+        {
+            listPackRoot.push_back( pack._packRoot );
+        }
+        return listPackRoot;
     }
 
     vector<DiskPath> EditorPaths::collectGamePackFolders( string_view folder )

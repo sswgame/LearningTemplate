@@ -66,8 +66,6 @@ namespace sw
          * @details 한 기계만 멈추면 서버와 다른 플레이어는 계속 흘러 그 기계의 시간만 뒤처진다(언리얼은 클라이언트의 `SetPause` 를 거절한다). 요청은 남아 세션이 끝나면 다시 듣는다.
          */
         [[nodiscard]] Subscription shareWorldTime();
-        /** @brief 지금 걸린 정지 요청 수입니다(듣지 않는 요청도 센다). */
-        uint32 getPauseRequestCount() const;
         /**
          * @brief 이번 프레임의 실제 경과(배율 · 정지와 무관, 최대 델타로 자름)를 적습니다. `Engine::beginFrame` 이 호스트에게 받은 값으로 부릅니다
          *        (App 은 `FrameClock::Time::_unscaledDeltaTime`, 서버는 틱 길이). 엔진 없이 게임 인스턴스를 돌리는 쪽은 이 서비스를 세워 직접 적습니다.

@@ -39,15 +39,6 @@ namespace sw
         };
     } // namespace
 
-    bool ImageFileWriter::writeDDSRGBA8( const AbsolutePath& path, const vector<uint8>& rgbaBytes, uint32 width, uint32 height )
-    {
-        using Internal = ImageFileWriterInternal;
-        if ( Internal::isSizeValid( rgbaBytes, width, height ) == false )
-            return false;
-        const vector<uint8> payload( rgbaBytes.begin(), rgbaBytes.begin() + static_cast<ptrdiff_t>( static_cast<size_t>( width ) * height * 4u ) );
-        return writeDDS( path, payload, width, height, 1, DDSFormat::kDXGIFormatR8G8B8A8Unorm );
-    }
-
     bool ImageFileWriter::writeDDS( const AbsolutePath& path, const vector<uint8>& payload, uint32 width, uint32 height, uint32 mipCount, uint32 dxgiFormat )
     {
         // 행 · 밉 0 바이트와 픽셀 바이트 전체는 로더와 같은 블록 표로 셈한다. 표에 없는 형식이나 길이가 다른 사슬은 로더가 거절할 파일이라 쓰지 않는다.

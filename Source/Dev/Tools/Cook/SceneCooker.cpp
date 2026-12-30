@@ -564,7 +564,7 @@ namespace sw
         int64               slowestNanoseconds = 0;
         string              slowestScene;
         vector<string_view> listSourceSuffix;
-        AssetCookPath::appendSourceSuffixes( SceneDocument::kAssetType, listSourceSuffix );
+        CookSourceRules::appendSourceSuffixes( SceneDocument::kAssetType, listSourceSuffix );
         const CookCache::PassResult pass = cookCache.cookEachSource( CookPassDesc{ context._contentRoot, cookedDir, listSourceSuffix }, [&]( const CookSourceFile& source, CookCache::PassResult& inoutPass )
         {
             const AbsolutePath& scenePath     = source.getPath();
@@ -729,7 +729,7 @@ namespace sw
         for ( const RenderFeatureSource* pSource : RenderFeatureSource::getEntries().getItems() )
         {
             vector<CookSourceFile> listSource;
-            if ( AssetCookPath::collectFilesToCook( contentRoot, { pSource->_extension }, listSource ) == false )
+            if ( CookSourceRules::collectFilesToCook( contentRoot, { pSource->_extension }, listSource ) == false )
             {
                 SW_LOG_ERROR_ID( "SceneCooker.RenderFeatureSourceNotListed", "Cook: render feature source '%#' could not list '%#'", pSource->_pName, contentRoot.str() );
                 return false;

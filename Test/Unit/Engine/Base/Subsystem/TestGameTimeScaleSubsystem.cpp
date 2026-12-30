@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/String/StringUtil.h"
+
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -29,12 +30,11 @@ SW_TEST_CASE( GameTimeScaleTest, PauseRequestsStackAndEndWithTheirOwner )
     Subscription           menu = timeScale.addPauseRequest( GamePauseReason::Player );
     {
         const Subscription photoMode = timeScale.addPauseRequest( GamePauseReason::Player );
-        SW_EXPECT_EQUAL( 2u, timeScale.getPauseRequestCount() );
+        SW_EXPECT_TRUE( timeScale.isPaused() );
     }
     SW_EXPECT_TRUE( timeScale.isPaused() );
     menu.reset();
     SW_EXPECT_FALSE( timeScale.isPaused() );
-    SW_EXPECT_EQUAL( 0u, timeScale.getPauseRequestCount() );
 }
 
 /** @brief [GameTimeScaleTest] 네트워크 세션이 시간을 함께 쓰는 동안 플레이어 정지는 듣지 않고 호스트 붙잡기는 듣는다. 세션이 끝나면 남은 요청이 다시 듣는다 */

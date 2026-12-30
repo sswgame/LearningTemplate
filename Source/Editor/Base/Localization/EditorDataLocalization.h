@@ -10,14 +10,27 @@
 
 #include <type_traits>
 
+namespace sw
+{
+    struct EnumInfo;
+} // namespace sw
+
 namespace sw::editor
 {
     struct SW_EDITOR_API EditorDataLocalization
     {
+        /** @brief 열거자 툴팁 키의 꼬리입니다(`Enum.<열거형>.<열거자>.Tooltip`). 수집기(`TextGatherer`)와 `findEnumTooltip` 이 이 하나로 만든다. */
+        static constexpr const utf8* kEnumTooltipSuffix = "Tooltip";
+
         /** @brief @p source 의 지금 언어 글입니다. 빈 글은 빈 글이다. */
         static string localize( string_view source );
         /** @brief 현지화 글 판입니다. 언어 · 표가 바뀌면 오른다(현지화 서비스가 없으면 0). */
         static uint32 getRevision();
+        /**
+         * @brief 열거형 @p pInfo 의 값 @p value 의 툴팁(`ENUMERATOR( Tooltip = "…" )`)을 지금 언어로 풉니다. 툴팁을 적지 않은 열거자는 표를 보지 않고 빈 글입니다.
+         * @details 보일 글은 런타임도 그리므로 `LocalizedText::findEnum` 이다. 툴팁은 에디터만 그린다.
+         */
+        static const utf8* findEnumTooltip( const EnumInfo* pInfo, int64 value );
     };
 
     /**

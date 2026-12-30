@@ -13,8 +13,8 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
+#include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -34,8 +34,8 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 namespace sw
 {
@@ -69,10 +69,10 @@ namespace
     /** @struct LoadingScreenSubsystemTestAccess @brief `LoadingScreenSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct LoadingScreenSubsystemTestAccess
     {
-        static constexpr const utf8* kLoadTipsFromAsset = "loadTipsFromAsset";
-        static constexpr const utf8* kBeginLoading = "beginLoading";
-        static constexpr const utf8* kUpdate = "update";
-        static constexpr const utf8* kFindLoadingScreen = "findLoadingScreen";
+        static constexpr const utf8* kLoadTipsFromAsset    = "loadTipsFromAsset";
+        static constexpr const utf8* kBeginLoading         = "beginLoading";
+        static constexpr const utf8* kUpdate               = "update";
+        static constexpr const utf8* kFindLoadingScreen    = "findLoadingScreen";
         static constexpr const utf8* kIsShowingLoadFailure = "isShowingLoadFailure";
 
         static bool      loadTipsFromAsset( const AssetID& assetID, vector<string>& outListTip ) { return test::ReflectedMethod<bool( const AssetID&, vector<string>& )>::callStatic<LoadingScreenSubsystem>( kLoadTipsFromAsset, assetID, outListTip ); }
@@ -189,27 +189,6 @@ SW_TEST_CASE( GameFlowTest, FailedSceneLoadWithoutUISystem )
     SW_EXPECT_FALSE( LoadingScreenSubsystemTestAccess::isShowingLoadFailure( controller ) );
 }
 
-/** @brief [GameFlowTest] 저장 · 불러오기 실패 이벤트는 UI 가 없는 호스트(전용 서버 · 헤드리스)에서 아무 화면도 열지 않고, 컨트롤러가 내려간 뒤에는 받지 않는다 */
-SW_TEST_CASE( GameFlowTest, FailedSaveWithoutUISystem )
-{
-    EventDispatcherSubsystem dispatcher;
-    SubsystemCollection      scope;
-    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
-    game::ScopedGameScope  scopedScope( scope );
-    LoadingScreenSubsystem controller;
-    SW_REQUIRE_TRUE( controller.initializeSubsystem() == SubsystemInitResult::Succeeded );
-    const size_t       subscriberCount = dispatcher.getSubscriberCount();
-    SaveGameSavedEvent saved;
-    saved._bSuccess = false;
-    GameEventUtil::send( saved );
-    SaveGameLoadedEvent loaded;
-    loaded._bSuccess = false;
-    GameEventUtil::send( loaded );
-    SW_EXPECT_FALSE( controller.isShowingSaveFailure() );
-    controller.shutdownSubsystem();
-    SW_EXPECT_EQUAL( subscriberCount - 3u, dispatcher.getSubscriberCount() ); // 씬 로드 · 저장 · 불러오기
-}
-
 /** @brief [GameFlowTest] 타이틀 씬이 활성인 동안 세이브가 막힌다 — 타이틀을 저장하면 이어 하기가 타이틀을 연다. 다른 씬이 서면 풀린다 */
 SW_TEST_CASE( GameFlowTest, SavingIsBlockedOnTheTitleScene )
 {
@@ -234,7 +213,7 @@ SW_TEST_CASE( GameFlowTest, SavingIsBlockedOnTheTitleScene )
     settingsText.appendFormat( "<GameSettings startMap=\"%#\" titleScene=\"%#\" defaultLanguage=\"ko_kr\" />", mapPath, titlePath );
     SW_REQUIRE_TRUE( settings.loadFromDetachedText( settingsText.view(), "GameFlowTest" ) );
     ScreenTransitionSubsystem transition;
-    SaveBlockList                  saveBlockList;
+    SaveBlockList             saveBlockList;
     GameSceneSubsystem        flow( settings, transition, nullptr, saveBlockList );
     SW_REQUIRE_TRUE( flow.initializeSubsystem() == SubsystemInitResult::Succeeded );
 
@@ -276,7 +255,7 @@ SW_TEST_CASE( GameFlowTest, GameWithoutTitleScene )
     GameSettings              settings;
     ScreenTransitionSubsystem transition;
     LoadingScreenSubsystem    loading;
-    SaveBlockList                  saveBlockList;
+    SaveBlockList             saveBlockList;
     GameSceneSubsystem        flow( settings, transition, &loading.getLoadingScreen(), saveBlockList );
     SW_EXPECT_FALSE( flow.requestTitleScene() );
 
@@ -310,14 +289,14 @@ SW_TEST_CASE( GameFlowTest, TitleEndsTheGameBeforeItRequestsTheScene )
     SW_REQUIRE_TRUE( settings.loadFromDetachedText( settingsText.view(), "GameFlowTest" ) );
     ScreenTransitionSubsystem transition;
     LoadingScreenSubsystem    loading;
-    SaveBlockList                  saveBlockList;
+    SaveBlockList             saveBlockList;
     GameSceneSubsystem        flow( settings, transition, &loading.getLoadingScreen(), saveBlockList );
 
     EventDispatcherSubsystem& dispatcher = engine::EngineScopeUtil::getSubsystem<EventDispatcherSubsystem>();
     dispatcher.push( hashed_string{ "GameFlowTest" }, SceneLoadCompletedEvent{} ); // 하던 게임이 남긴 것
     bool               bEndedBeforeRequest = false;
     const Subscription subscription        = sceneManager.onSceneLoadRequested().add( SW_DELEGATE_LAMBDA( SceneLoadRequestedHandler, [&]( const string& scenePath, SceneLoadType type, const TaskFuture<SceneHandle>& future )
-           {
+    {
         (void)scenePath;
         (void)type;
         (void)future;
@@ -387,8 +366,8 @@ SW_TEST_CASE( GameFlowTest, ReplacedSceneContentStartsOnce )
     SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Minigame" ) );
 
     // 돌아온다 — 찍은 허브를 그 씬이 활성이 된 자리에서 되살린다.
-    ReturnTestState                                      returnState{ snapshot, bytes };
-    const GameSceneSubsystem::SceneActivatedFunction restore =SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneActivatedFunction, [&returnState]( Scene& scene )
+    ReturnTestState                                  returnState{ snapshot, bytes };
+    const GameSceneSubsystem::SceneActivatedFunction restore = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneActivatedFunction, [&returnState]( Scene& scene )
     {
         const PlayStartCountTestComponent* const pDocument = findStartCounter( scene );
         if ( pDocument != nullptr )

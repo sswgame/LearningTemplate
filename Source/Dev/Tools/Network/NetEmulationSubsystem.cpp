@@ -10,13 +10,13 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/System/Config/Network/NetEmulationDirection.h"
+#include "Dev/Engine/System/Config/Network/NetEmulationPresetTable.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/System/Config/Network/NetEmulationDirection.h"
-#include "Engine/System/Config/Network/NetEmulationPresetTable.h"
 
 #include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"
 #include "Foundation/Reflection/EnumNameCache.h"
