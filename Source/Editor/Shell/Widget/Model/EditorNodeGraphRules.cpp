@@ -2,6 +2,7 @@
 
 #include "Editor/Shell/Widget/Model/EditorNodeGraphRules.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -10,6 +11,7 @@
 
 #include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
+#include "Engine/Data/Asset/GraphCommentBox.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include <algorithm>
@@ -38,6 +40,24 @@ namespace sw::editor
             corner = float2{ MathUtil::min( corner._x, position._x ), MathUtil::min( corner._y, position._y ) };
         }
         return corner;
+    }
+
+    unordered_set<uint32> EditorNodeGraphRules::makeIDSet( const vector<uint32>& listID )
+    {
+        unordered_set<uint32> uniqueID;
+        uniqueID.reserve( listID.size() );
+        for ( const uint32 id : listID )
+        {
+            uniqueID.insert( id );
+        }
+        return uniqueID;
+    }
+
+    bool EditorNodeGraphRules::removeComments( vector<GraphCommentBox>& inoutListComment, const vector<uint32>& listCommentID )
+    {
+        const unordered_set<uint32> uniqueRemoved = makeIDSet( listCommentID );
+        return VectorUtil::removeIf( inoutListComment, [&uniqueRemoved]( const GraphCommentBox& comment )
+        { return ContainerUtil::contains( uniqueRemoved, comment._id ); } ) > 0;
     }
 
     void EditorNodeGraphRules::filterNodeTypes( const vector<EditorGraphNodeType>& listType, string_view filter, vector<uint32>& outListIndex )

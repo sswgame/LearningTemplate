@@ -7,7 +7,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -225,16 +224,6 @@ namespace sw::editor
             return diskPath.has_value() && model.saveDocument( writer, *diskPath );
         }
 
-        template <typename TItem>
-        static uint32 nextItemID( const vector<TItem>& list )
-        {
-            uint32 maxID{ 0 };
-            for ( const TItem& item : list )
-            {
-                maxID = MathUtil::max( maxID, item._id );
-            }
-            return maxID + 1;
-        }
         void drawContent() final { drawDocumentContent(); }
         /** @brief 연 문서의 글 하나입니다. 읽지 못한 문서는 낼 파일이 없고, 글이 없는 패널은 낼 글이 없다. */
         void collectFileTexts( vector<EditorDocumentFileText>& outListFile ) const final;
@@ -275,9 +264,9 @@ namespace sw::editor
      * @class EditorModelDocumentPanel
      * @brief 문서를 모델 하나가 드는 패널의 기반입니다. 모델을 쥐고 편집 알림 창구 · 읽기 · 되돌리기 글을 모델에 잇습니다 — 패널은 그리기와 저장만 적는다.
      * @details 패널마다 같은 넷(창구 걸기 · 읽기 · 글 만들기 · 글 적용)을 따로 적었고, 하나를 빠뜨려도 컴파일되어 되돌리기만 조용히 없었다. 모델에 없으면 이제 컴파일되지 않는다.
-     *          앞뒤로 더 할 일이 있는 패널(캔버스 맞춤 · 이름 칸)만 재정의한다. 글이 모델 밖의 값에 달린 패널(머티리얼의 경로 · 리타깃 · 비헤이비어 트리)은 `EditorDocumentPanel` 을 바로 쓴다.
+     *          앞뒤로 더 할 일이 있는 패널(캔버스 맞춤 · 이름 칸)만 재정의한다. 글이 모델 밖의 값에 달린 패널(머티리얼의 경로 · 리타깃)은 `EditorDocumentPanel` 을 바로 쓴다.
      * @tparam TModel `setDocumentEditRecorder` · `loadDocument( path )` · `captureText()` · `applyText( text )` 를 가진 뷰모델입니다(`EditorDocumentModel` 파생).
-     * @tparam TPanel 패널 기반입니다 — 미리보기 씬이 있으면 `EditorPreviewPanel`, 노드 캔버스면 `EditorGraphDocumentPanelBase`.
+     * @tparam TPanel 패널 기반입니다 — 미리보기 씬이 있으면 `EditorPreviewPanel`, 노드 캔버스면 `EditorGraphDocumentPanel`.
      */
     template <typename TModel, typename TPanel = EditorDocumentPanel>
     class EditorModelDocumentPanel : public TPanel

@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
@@ -47,9 +46,9 @@ namespace sw::editor
      *          노드 위치는 데이터(`_editorPosition`)에 실린다. "저장" 은 검사를 통과할 때만 쓴다(`AudioGraphDef::saveToAsset`). 엔진이 이미 읽은 그래프는 저장한 파일을
      *          에셋 핫 리로드(`AudioReloadAdapter` → `AudioClipCache::reloadClip`)가 다시 굳히고, 재생 중인 소리는 옛 그래프로 끝난다.
      *          "미리 듣기" 는 저장된 파일을 2D 로 한 번 낸다(`AudioEngine::playClip`, 버스 `ui`).
-     *          캔버스는 그래프 문서 기반(`EditorGraphDocumentPanelBase`)이 든다. 그래프는 ViewModel 이 쥐어 애셋 틀(`EditorGraphDocumentPanel<T>`)은 쓰지 않는다.
+     *          캔버스는 그래프 문서 기반(`EditorGraphDocumentPanel`)이 들고, 그래프와 편집은 모델(`AudioGraphViewModel`)이 든다.
      */
-    class AudioGraphPanel final : public EditorModelDocumentPanel<AudioGraphViewModel, EditorGraphDocumentPanelBase>
+    class AudioGraphPanel final : public EditorModelDocumentPanel<AudioGraphViewModel, EditorGraphDocumentPanel>
     {
     private:
         static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 147.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
@@ -82,10 +81,6 @@ namespace sw::editor
         void drawCanvas( float32 canvasWidth );
         /** @brief 노드 하나의 몸(이름 · 종류 · 출력 표시)과 핀입니다. */
         void drawCanvasNode( uint32 nodeIndex );
-        /** @brief 캔버스에서 지운 링크 · 노드 id 를 모두 모은 뒤 모델이 지우게 합니다. */
-        void applyCanvasDeletions();
-        /** @brief 캔버스 단축키 복사 · 잘라내기 · 붙여 넣기 · 복제를 모델에 반영합니다(지우기 처리보다 먼저 — 잘라내기는 지우기 요청을 낸다). */
-        void handleEditCommands();
         /** @brief 그래프 설정(출력 · 길이)과 고른 노드의 그리드, 처리 순서입니다. */
         void drawInspector();
         /** @brief 노드 검색 팝업의 종류 표(소스 · 처리기)를 채웁니다. 팝업이 열린 프레임에만 불린다. */
@@ -101,16 +96,14 @@ namespace sw::editor
     private:
         EditorPropertyGrid _graphGrid; ///< 그래프 설정(출력 · 길이)의 그리드
         EditorPropertyGrid _nodeGrid;  ///< 고른 노드의 그리드
-        EditorGraphRemoval _removal;   ///< 이번 프레임에 캔버스가 지운 것(멤버로 두어 프레임마다 할당하지 않는다)
     };
 
     namespace ed = ax::NodeEditor;
 
     AudioGraphPanel::AudioGraphPanel()
-        : EditorModelDocumentPanel{ EditorAssetType{ AudioClipData::kAssetType }, "Move Audio Graph Nodes", &ed::SetCurrentEditor, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
+        : EditorModelDocumentPanel{ EditorAssetType{ AudioClipData::kAssetType }, &ed::SetCurrentEditor, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
         , _graphGrid{}
         , _nodeGrid{}
-        , _removal{}
     {
         _nodeGraph.setCommentsEnabled( true ); // 주석 상자는 그래프 파일에 실린다(`AudioGraphDef::_listComment`)
     }
@@ -198,8 +191,8 @@ namespace sw::editor
         const AudioGraphDef&                    graph    = _model.getGraph();
         const AudioGraphNodeDef&                node     = graph._listNode[nodeIndex];
         const AudioGraphRegistry::NodeTypeInfo& typeInfo = AudioGraphRegistry::getNodeType( node._type );
-        const uint32                            nodeID   = _model.makeNodeID( nodeIndex );
-        _nodeGraph.beginNode( nodeID );
+        _nodeGraph.placeModelNode( _model, nodeIndex );
+        _nodeGraph.beginNode( _model.makeNodeID( nodeIndex ) );
         ImGui::TextUnformatted( node._name.c_str() );
         ImGui::TextDisabled( "%s%s", typeInfo._pName, node._name == graph._output ? "  [OUT]" : "" );
         if ( typeInfo._bSource == false )
@@ -213,58 +206,6 @@ namespace sw::editor
         _nodeGraph.drawPinIcon( kSignalPinType, true );
         _nodeGraph.endPin();
         _nodeGraph.endNode();
-
-        const bool bPlaceNow = _nodeGraph.needsContentFit() || _model.isPlacingNode( nodeIndex );
-        if ( bPlaceNow )
-            ed::SetNodePosition( EditorNodeGraphID::toNodeID( nodeID ), ImVec2( node._editorPosition._x, node._editorPosition._y ) );
-    }
-
-    void AudioGraphPanel::handleEditCommands()
-    {
-        // 복사 버퍼에는 노드 이름을 둔다(지우면 번호가 당겨진다). 붙여 넣기는 같은 그래프에 남은 그 노드를 복제한다. 잘라내기의 지우기는 applyCanvasDeletions 가 같은 프레임에 받는다.
-        struct ClipboardPolicy
-        {
-            using Fragment = vector<hashed_string>;
-
-            AudioGraphViewModel& _model;
-
-            bool copyFragment( vector<uint32>& inoutListNodeID, Fragment& outFragment ) const
-            {
-                _model.collectNodeNames( inoutListNodeID, outFragment );
-                return outFragment.empty() == false;
-            }
-            string writeFragment( const Fragment& fragment ) const { return AudioGraphViewModel::writeNodeNames( fragment ); }
-            bool   readFragment( string_view text, Fragment& outFragment ) const
-            {
-                if ( AudioGraphViewModel::readNodeNames( text, outFragment ) == false )
-                    return false;
-                VectorUtil::removeIf( outFragment, [this]( const hashed_string& name )
-                { return _model.getGraph().findNodeIndex( name ).has_value() == false; } ); // 복사한 뒤 지운 노드는 뺀다
-                return true;
-            }
-            void collectFragmentPositions( const Fragment& fragment, vector<float2>& outListPosition ) const
-            {
-                for ( const hashed_string& name : fragment )
-                {
-                    outListPosition.push_back( _model.getGraph()._listNode[_model.getGraph().findNodeIndex( name ).value()]._editorPosition ); // readFragment · copyFragment 가 남은 노드만 담았다
-                }
-            }
-            void insertFragment( const Fragment& fragment, EditorGraphEditCommand /*command*/, const float2& offset ) // 이름만 읽어 사본을 만든다 — 조각을 가져가지 않는다
-            {
-                (void)_model.duplicateNodes( fragment, offset ); // 노드 수 한도면 모자란 만큼 넣지 않는다
-            }
-        };
-        ClipboardPolicy policy{ _model };
-        _nodeGraph.processEditCommands( kClipboardType, policy );
-    }
-
-    void AudioGraphPanel::applyCanvasDeletions()
-    {
-        // 캔버스가 지운 id 를 모두 모은 뒤에 모델이 지운다. 버퍼는 멤버로 두어 프레임마다 할당하지 않는다.
-        _nodeGraph.collectRemovals( _removal );
-        if ( EditorNodeGraph::removeComments( _model.editGraph()._listComment, _removal._listCommentID ) )
-            _model.markCommentsEdited( EditorGraphCommentEdit::Delete );
-        _model.applyDeletions( _removal._listLinkID, _removal._listNodeID );
     }
 
     void AudioGraphPanel::drawCanvas( float32 canvasWidth )
@@ -276,11 +217,10 @@ namespace sw::editor
                 ImGui::TextUnformatted( SW_LOCKEY( "EditorAudioGraph", "CanvasFailed" ) );
             return;
         }
-        _model.beginCanvasFrame();
-        _nodeGraph.drawModelComments( _model ); // 주석 상자는 노드보다 먼저 그린다(상자가 노드 뒤에 깔린다)
+        _nodeGraph.beginModelGraph( _model ); // 주석 상자는 노드보다 먼저 그린다(상자가 노드 뒤에 깔린다)
 
         const AudioGraphDef& graph     = _model.getGraph();
-        const uint32         nodeCount = static_cast<uint32>( graph._listNode.size() );
+        const uint32         nodeCount = _model.getNodeCount();
         for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
         {
             drawCanvasNode( nodeIndex );
@@ -311,10 +251,11 @@ namespace sw::editor
         if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_FUNCTION( EditorNodeGraph::CollectNodeTypesDelegate, &AudioGraphPanel::collectAddTypes ), typeID, canvasPosition ) )
             (void)_model.addNode( static_cast<AudioGraphNodeType>( typeID ), canvasPosition ); // 노드 수 한도면 넣지 않는다
 
-        handleEditCommands();
-        applyCanvasDeletions();
+        _nodeGraph.processEditCommands( kClipboardType, _model );
+        _nodeGraph.applyModelRemovals( _model );
         _nodeGraph.syncModelLayout( _model );
-        _nodeGraph.finishCanvas( static_cast<uint32>( graph._listNode.size() ) );
+        _nodeGraph.followModelSelection( _model );
+        _nodeGraph.finishCanvas( _model.getNodeCount() );
     }
 
     void AudioGraphPanel::drawInspector()

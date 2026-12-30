@@ -7,7 +7,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialGraphViewModel )
 
@@ -16,14 +15,6 @@ using namespace sw::editor;
 
 namespace
 {
-    /** @struct MaterialGraphViewModelTestAccess @brief `MaterialGraphViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct MaterialGraphViewModelTestAccess
-    {
-        static constexpr const utf8* kFindNodeIndexByID = "findNodeIndexByID";
-
-        static optional<uint32> findNodeIndexByID( const MaterialGraphViewModel& self, uint32 nodeID ) { return test::ReflectedMethod<optional<uint32>( uint32 )>::call( self, kFindNodeIndexByID, nodeID ); }
-    };
-
     struct MaterialGraphViewModelTestUtil
     {
         /** @brief 곱하기 둘과 출력이 있는 모델입니다(핀 표가 등록표에서 온다). */
@@ -74,7 +65,7 @@ SW_TEST_CASE( MaterialGraphViewModelTest, RemoveNodeDropsLinksReadingIt )
     MaterialGraphViewModel model;
     MaterialGraphViewModelTestUtil::addThreeNodes( model );
     SW_EXPECT_TRUE( model.connectPins( model.makeOutputPinID( 0, 0 ), model.makeInputPinID( 2, 0 ) ) );
-    model.removeNodes( { model.makeNodeID( 0 ) } );
+    model.applyRemovals( {}, { model.makeNodeID( 0 ) } );
     SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 2 );
     SW_EXPECT_TRUE( model.getGraph()._listNode[1]._listLink.empty() );
 }
@@ -100,7 +91,7 @@ SW_TEST_CASE( MaterialGraphViewModelTest, CanvasLinksFollowEdits )
     SW_EXPECT_TRUE( model.getCanvasLinks().empty() );
 
     SW_REQUIRE_TRUE( model.connectPins( outFirst, inOutput ) );
-    model.removeNodes( { model.makeNodeID( 0 ) } );
+    model.applyRemovals( {}, { model.makeNodeID( 0 ) } );
     model.beginCanvasFrame();
     SW_EXPECT_TRUE( model.getCanvasLinks().empty() );
 }
@@ -113,14 +104,14 @@ SW_TEST_CASE( MaterialGraphViewModelTest, NodeIDSurvivesRemovalOfEarlierNode )
     const uint32 firstID  = model.makeNodeID( 0 );
     const uint32 secondID = model.makeNodeID( 1 );
     const uint32 outputID = model.makeNodeID( 2 );
-    model.removeNodes( { firstID } );
+    model.applyRemovals( {}, { firstID } );
     SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 2 );
     SW_EXPECT_EQUAL( secondID, model.makeNodeID( 0 ) );
     SW_EXPECT_EQUAL( outputID, model.makeNodeID( 1 ) );
-    SW_EXPECT_FALSE( MaterialGraphViewModelTestAccess::findNodeIndexByID( model, firstID ).has_value() );
+    SW_EXPECT_FALSE( model.findNodeIndexByID( firstID ).has_value() );
 
     model.selectNodeByID( outputID );
-    SW_EXPECT_EQUAL( 1, model.getSelectedNode() );
+    SW_EXPECT_TRUE( model.findSelectedNodeIndex() == optional<uint32>{ 1 } );
     SW_REQUIRE_TRUE( model.addNode( "Multiply", float2{ 0.0f, 0.0f } ) );
     SW_EXPECT_TRUE( model.makeNodeID( 2 ) != firstID ); // 지운 id 를 새 노드에 다시 주면 캔버스가 지운 노드의 상태를 붙인다
 }
@@ -150,7 +141,7 @@ SW_TEST_CASE( MaterialGraphViewModelTest, RestoreBringsBackGraphAndPins )
     const size_t outputPinCount = model.getInputPins( 2 ).size(); // 출력 노드의 핀 수는 등록표가 정한다 — 숫자를 적지 않는다
     SW_REQUIRE_TRUE( outputPinCount > 0 );
     const string snapshot = model.captureText();
-    model.removeNodes( { model.makeNodeID( 2 ) } );
+    model.applyRemovals( {}, { model.makeNodeID( 2 ) } );
     SW_REQUIRE_TRUE( model.applyText(snapshot ) );
     SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 3 );
     SW_EXPECT_EQUAL( outputPinCount, model.getInputPins( 2 ).size() );
@@ -167,7 +158,7 @@ SW_TEST_CASE( MaterialGraphViewModelTest, FailedLoadKeepsOpenGraph )
     SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 3 );
     SW_EXPECT_EQUAL( string( "Multiply2" ), model.getGraph()._listNode[1]._name );
     SW_EXPECT_EQUAL( outputPinCount, model.getInputPins( 2 ).size() );
-    SW_EXPECT_EQUAL( 1, model.getSelectedNode() );
+    SW_EXPECT_TRUE( model.findSelectedNodeIndex() == optional<uint32>{ 1 } );
 }
 
 /** @brief [MaterialGraphViewModelTest] 컴파일 문제는 노드 이름과 함께 모델에 남고 값을 채우면 사라진다 */

@@ -8,6 +8,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Base/Workspace/Selection/ListSelection.h"
+#include "Editor/Panels/Asset/Animation/Model/AnimationGraphEditModel.h"
 #include "Editor/Panels/Asset/Animation/Model/AnimationGraphPreviewViewModel.h"
 #include "Editor/Panels/Asset/Animation/Model/BoneMaskHierarchy.h"
 #include "Editor/Shell/GUI/Panel/EditorGraphDocumentPanel.h"
@@ -18,11 +19,7 @@
 
 namespace sw
 {
-    enum class AnimationParameterType : uint8;
     class Skeleton;
-    struct AnimationBoneMaskDef;
-    struct AnimationGraphLayerDef;
-    class AnimationGraphAsset;
 } // namespace sw
 
 namespace sw::editor
@@ -31,9 +28,9 @@ namespace sw::editor
 
     /**
      * @brief imgui-node-editor 로 만든 애니메이션 그래프 편집 패널입니다.
-     * @details 미리보기(그래프 사본 · 플레이어 · 저절로 넘기기 · 전이 흐름)는 `AnimationGraphPreviewViewModel`(Model/, ImGui 없음)이 든다.
+     * @details 그래프 사본과 편집은 `AnimationGraphEditModel` 이, 미리보기(그래프 사본 · 플레이어 · 저절로 넘기기 · 전이 흐름)는 `AnimationGraphPreviewViewModel`이 든다(Model/, ImGui 없음).
      */
-    class AnimationGraphPanel : public EditorGraphDocumentPanel<AnimationGraphAsset>
+    class AnimationGraphPanel : public EditorModelDocumentPanel<AnimationGraphEditModel, EditorGraphDocumentPanel>
     {
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
@@ -47,11 +44,11 @@ namespace sw::editor
         /** @brief 조건이 있는 전이 수를 반환합니다. 감시 값 `Editor.AnimationGraphConditionCount` 가 읽습니다. */
         uint32 countConditionLinks() const;
         /** @brief 전이 수를 반환합니다. 감시 값 `Editor.AnimationGraphLinkCount` 가 읽습니다. */
-        uint32 getLinkCount() const { return static_cast<uint32>( _graph._listLink.size() ); }
+        uint32 getLinkCount() const { return static_cast<uint32>( _model.getGraph()._listLink.size() ); }
         /** @brief 레이어 수를 반환합니다. 감시 값 `Editor.AnimationGraphLayerCount` 가 읽습니다. */
-        uint32 getLayerCount() const { return static_cast<uint32>( _graph._listLayer.size() ); }
+        uint32 getLayerCount() const { return static_cast<uint32>( _model.getGraph()._listLayer.size() ); }
         /** @brief 본 마스크 수를 반환합니다. 감시 값 `Editor.AnimationGraphBoneMaskCount` 가 읽습니다. */
-        uint32 getBoneMaskCount() const { return static_cast<uint32>( _graph._listBoneMask.size() ); }
+        uint32 getBoneMaskCount() const { return static_cast<uint32>( _model.getGraph()._listBoneMask.size() ); }
         /** @brief 모든 본 마스크의 항목 수입니다. 감시 값 `Editor.AnimationGraphMaskEntryCount` 가 읽습니다(칠하기 · 초기화가 바꾼다). */
         uint32 countBoneMaskEntries() const;
         /** @brief 분기가 있는 몽타주 섹션 수입니다. 감시 값 `Editor.AnimationGraphBranchSectionCount` 가 읽습니다. */
@@ -61,7 +58,7 @@ namespace sw::editor
         /** @brief 레이어 탭 계층 보기의 본 줄 수입니다. 감시 값 `Editor.AnimationGraphMaskBoneRowCount` 가 읽습니다. */
         uint32 getMaskBoneRowCount() const { return _layerEditor.getBoneRowCount(); }
         /** @brief 파라미터 선언 수입니다. 감시 값 `Editor.AnimationGraphParameterCount` 가 읽습니다. */
-        uint32 getParameterCount() const { return static_cast<uint32>( _graph._listParameter.size() ); }
+        uint32 getParameterCount() const { return static_cast<uint32>( _model.getGraph()._listParameter.size() ); }
         /** @brief 선언에 없거나 종류가 맞지 않는 이름을 쓰는 칸 수입니다(0 이 아니면 저장한 글이 로드 오류). 감시 값 `Editor.AnimationGraphUndeclaredParameterUses` 가 읽습니다. */
         uint32 countUndeclaredParameterUses() const;
 
@@ -73,16 +70,7 @@ namespace sw::editor
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
-        // ------------------------------------------------------------------------------
-        // 2) 그래프 조작과 JSON 로드, 저장. 공통 뼈대는 EditorGraphDocumentPanel 에 있다
-        // ------------------------------------------------------------------------------
-        /** @brief 기본 노드가 없으면 넣습니다. */
-        void ensureDefaults() override;
-
-        /** @brief 노드를 더하거나 뺀 그래프의 진입 노드를 맞춥니다(`AnimationGraphEditModel::fitEntryNode`). */
-        void applyNodeRules( AnimationGraphAsset& inoutGraph ) const override;
-
-        /** @brief 되돌리기 글은 펼친 그래프라 부모를 적지 않는다. 문서의 부모(`_baseID`)를 지켜 저장이 계속 차이만 쓰게 합니다. */
+        /** @brief 되돌린 뒤 되돌리기 앞 문서의 포즈 초안을 버리고 캔버스를 다시 맞춥니다. */
         [[nodiscard]] bool applyDocumentText( string_view text ) override;
 
     private:
@@ -175,24 +163,11 @@ namespace sw::editor
             float32                  _paintWeight;     ///< 칠할 가중치(0 ~ 1)
         };
 
-        using GraphNode = NodeType;
-        using GraphLink = LinkType;
+        using GraphNode = AnimationGraphEditModel::NodeType;
+        using GraphLink = AnimationGraphEditModel::LinkType;
 
-        /** @brief 그래프 문서를 새 값에 읽습니다(`EditorGraphDocumentPanel::readGraph`). */
-        ReadResult readGraph( string_view path, AnimationGraphAsset& outStaged ) const override;
-        /** @brief 새 문서의 미리보기 · 레이어 고름 · 포즈 초안을 비웁니다. */
-        void onGraphApplied( string_view path ) noexcept override;
-        /** @brief 주어진 이름의 노드를 추가하고 그 id 를 반환합니다. */
-        uint32 addNamedNode( const utf8* pName );
-        /**
-         * @brief 포즈 노드 종류 @p typeName 의 상태를 더하고 그 id 를 반환합니다. 정의는 종류의 첫 값(`AnimationPoseNodeType::makeDefaultNodeDef`)이라 저장 · 되돌리기 글이 계약을 지킨다.
-         * @return 모르는 종류면 더하지 않고 0 입니다.
-         */
-        uint32 addPoseNode( const hashed_string& typeName );
-        /** @brief 노드 더하기 메뉴(도구줄 · 캔버스)의 항목입니다 — 클립 상태와 등록된 포즈 노드 종류(`AnimationPoseNodeRegistry`). */
-        void collectAddTypes( vector<EditorGraphNodeType>& outListType );
-        /** @brief 메뉴 항목 @p typeID 의 노드를 더하고 그 id 를 반환합니다(`collectAddTypes` 의 번호). */
-        uint32 addNodeOfType( uint32 typeID );
+        /** @brief 문서를 읽고 새 문서면 미리보기 · 레이어 고름 · 포즈 초안을 비웁니다. 빈 경로는 기본 문서다(`EditorToolAssetCommands::loadToolDocument`). */
+        ReadResult loadDocument( string_view path ) override;
         /** @brief 핀 번호의 연결 정보를 구합니다. 포즈 타입 하나입니다. 이 그래프의 핀이 아니면 false 입니다. */
         [[nodiscard]] bool tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
         /** @brief 오른쪽 편집 영역을 그립니다. 그래프 탭(상태와 전이)과 레이어 탭(레이어와 본 마스크, `LayerEditor`)입니다. */
@@ -238,15 +213,13 @@ namespace sw::editor
         LayerEditor                    _layerEditor;         ///< 레이어 탭의 레이어 · 본 마스크 편집
         ParameterEditor                _parameterEditor;     ///< 파라미터 탭의 선언 목록 편집
         EditorTextFieldDraft           _nameDraft;           ///< 상태 이름 · 포즈 노드 이름 칸의 초안(`EditorWidgets::drawCommittedText`)
-        vector<hashed_string>          _listPoseTypeName;    ///< 노드 더하기 메뉴의 포즈 노드 종류(`collectAddTypes` 가 채운다)
         AnimationGraphPoseNodeDef      _poseDraft;           ///< 아직 들이지 않은 포즈 노드 정의(`_poseDraftNodeID` 가 0 이면 없다)
         vector<uint32>                 _listSelectionOrder;  ///< 캔버스에서 선택한 노드를 선택한 순서대로 담는다
         unordered_set<uint32>          _uniqueLinkedIn;      ///< 그린 프레임의 전이가 들어오는 노드(`drawStateNodes` 가 다시 채운다 — 저장 공간을 프레임 사이에 쓴다)
         unordered_set<uint32>          _uniqueLinkedOut;     ///< 그린 프레임의 전이가 나가는 노드
         uint64                         _unreachableGraphKey; ///< 캔버스에 넘긴 도달 판정을 셈한 노드 · 전환 · 진입의 해시
         uint32                         _poseDraftNodeID;     ///< 초안의 노드 id(0 = 초안 없음)
-        uint32                         _selectedNodeID;
-        uint32                         _selectedLinkID;
-        uint32                         _canvasLinkID; ///< 지난 프레임에 캔버스에서 선택한 링크다. 바뀐 때만 따라간다
+        uint32                         _contextNodeID;       ///< 노드 메뉴를 연 노드다. 주석 상자일 수 있다
+        uint32                         _canvasLinkID;        ///< 지난 프레임에 캔버스에서 선택한 링크다. 바뀐 때만 따라간다
     };
 } // namespace sw::editor

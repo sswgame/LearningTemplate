@@ -36,15 +36,18 @@ namespace
         EditorGraphEditCommand _lastCommand{ EditorGraphEditCommand::None };
         float2                 _lastOffset{};
 
-        bool copyFragment( vector<uint32>& inoutListNodeID, Fragment& outFragment ) const
+        optional<Fragment> copyFragment( vector<uint32>& inoutListNodeID ) const
         {
+            Fragment fragment;
             for ( const uint32 nodeID : inoutListNodeID )
             {
                 if ( nodeID < _listPosition.size() )
-                    outFragment.push_back( nodeID );
+                    fragment.push_back( nodeID );
             }
-            inoutListNodeID = outFragment; // 없는 노드는 복사하지 않는다(잘라내기도 지우지 않는다)
-            return outFragment.empty() == false;
+            inoutListNodeID = fragment; // 없는 노드는 복사하지 않는다(잘라내기도 지우지 않는다)
+            if ( fragment.empty() )
+                return nullopt;
+            return fragment;
         }
         string writeFragment( const Fragment& fragment ) const
         {
@@ -55,22 +58,25 @@ namespace
             }
             return text;
         }
-        bool readFragment( string_view text, Fragment& outFragment ) const
+        optional<Fragment> readFragment( string_view text ) const
         {
+            Fragment fragment;
             for ( const char letter : text )
             {
                 if ( letter < '0' || letter > '9' )
-                    return false;
-                outFragment.push_back( static_cast<uint32>( letter - '0' ) );
+                    return nullopt;
+                fragment.push_back( static_cast<uint32>( letter - '0' ) );
             }
-            return true;
+            return fragment;
         }
-        void collectFragmentPositions( const Fragment& fragment, vector<float2>& outListPosition ) const
+        vector<float2> collectFragmentPositions( const Fragment& fragment ) const
         {
+            vector<float2> listPosition;
             for ( const uint32 nodeID : fragment )
             {
-                outListPosition.push_back( _listPosition[nodeID] );
+                listPosition.push_back( _listPosition[nodeID] );
             }
+            return listPosition;
         }
         void insertFragment( Fragment&& fragment, EditorGraphEditCommand command, const float2& offset )
         {
@@ -185,17 +191,17 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, ClipboardCommandsShareOnePlacement )
 }
 
 /**
- * @brief [EditorNodeGraphTest] 주석 지우기는 고른 id 만 지우고 지운 것이 있을 때만 참인지 검증
+ * @brief [EditorNodeGraphRulesTest] 주석 지우기는 고른 id 만 지우고 지운 것이 있을 때만 참인지 검증
  */
-SW_TEST_CASE( EditorNodeGraphTest, RemoveCommentsRemovesListedIDsOnly )
+SW_TEST_CASE( EditorNodeGraphRulesTest, RemoveCommentsRemovesListedIDsOnly )
 {
     vector<GraphCommentBox> listComment( 3 );
     listComment[0]._id = 1;
     listComment[1]._id = 2;
     listComment[2]._id = 3;
-    SW_EXPECT_FALSE( EditorNodeGraph::removeComments( listComment, {} ) );
-    SW_EXPECT_FALSE( EditorNodeGraph::removeComments( listComment, { 9 } ) );
-    SW_EXPECT_TRUE( EditorNodeGraph::removeComments( listComment, { 2 } ) );
+    SW_EXPECT_FALSE( EditorNodeGraphRules::removeComments( listComment, {} ) );
+    SW_EXPECT_FALSE( EditorNodeGraphRules::removeComments( listComment, { 9 } ) );
+    SW_EXPECT_TRUE( EditorNodeGraphRules::removeComments( listComment, { 2 } ) );
     SW_REQUIRE_TRUE( listComment.size() == 2 );
     SW_EXPECT_EQUAL( 1, listComment[0]._id );
     SW_EXPECT_EQUAL( 3, listComment[1]._id );
@@ -218,7 +224,7 @@ SW_TEST_CASE( EditorNodeGraphTest, RemovedCommentIDsLeaveTheSeededSet )
     EditorNodeGraphTestAccess::pruneSeededComments( uniqueSeeded, listComment );
     SW_EXPECT_EQUAL( size_t{ 3 }, uniqueSeeded.size() ); // 지운 것이 없으면 그대로다
 
-    SW_REQUIRE_TRUE( EditorNodeGraph::removeComments( listComment, { 3 } ) );
+    SW_REQUIRE_TRUE( EditorNodeGraphRules::removeComments( listComment, { 3 } ) );
     EditorNodeGraphTestAccess::pruneSeededComments( uniqueSeeded, listComment );
     SW_EXPECT_EQUAL( size_t{ 2 }, uniqueSeeded.size() );
     SW_EXPECT_FALSE( ContainerUtil::contains( uniqueSeeded, 3u ) ); // 다음에 더할 상자의 id(가장 큰 id + 1)다

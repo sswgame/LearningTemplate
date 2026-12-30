@@ -99,4 +99,46 @@ SW_TEST_CASE( BehaviorTreeEditModelTest, EditNotifiesOnceAndParseKeepsTheRecorde
     SW_EXPECT_EQUAL( count, 6u );
 }
 
+/** @brief [BehaviorTreeEditModelTest] 더한 노드는 고른 노드이고 같은 프레임의 캔버스 고름(옛 노드)이 그것을 덮지 않는다. 배치는 부모가 첫 자식과 끝 자식의 가운데이고, 잎에는 나가는 핀이 없다 */
+SW_TEST_CASE( BehaviorTreeEditModelTest, CanvasStateFollowsTheTree )
+{
+    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view /*label*/ ) {} ) };
+    BehaviorTreeEditModel      model;
+    model.setDocumentEditRecorder( recorder );
+    model.addNodeToSelection( BehaviorNodeType::Selector ); // 빈 트리면 루트다
+    const uint32 root = model.getRootID();
+    SW_REQUIRE_TRUE( root != BehaviorTreeEditModel::kNoNode );
+    const expected<uint32> first = model.addNode( root, BehaviorNodeType::Wait );
+    const expected<uint32> last  = model.addNode( root, BehaviorNodeType::Wait );
+    SW_REQUIRE_TRUE( first.has_value() && last.has_value() );
+    SW_EXPECT_EQUAL( *last, model.getSelectedID() );
+    model.followCanvasSelection( root ); // 캔버스는 아직 새 노드를 모른다
+    SW_EXPECT_EQUAL( *last, model.getSelectedID() );
+    model.beginCanvasFrame();
+    model.followCanvasSelection( root );
+    SW_EXPECT_EQUAL( root, model.getSelectedID() );
+    model.followCanvasSelection( BehaviorTreeEditModel::kNoNode ); // 배경을 눌렀다
+    SW_EXPECT_EQUAL( BehaviorTreeEditModel::kNoNode, model.getSelectedID() );
+
+    float2 rootPosition{};
+    float2 firstPosition{};
+    float2 lastPosition{};
+    for ( const EditorGraphNodePlacement& placement : model.computeLayout() )
+    {
+        if ( placement._nodeID == root )
+            rootPosition = placement._position;
+        else if ( placement._nodeID == *first )
+            firstPosition = placement._position;
+        else if ( placement._nodeID == *last )
+            lastPosition = placement._position;
+    }
+    SW_EXPECT_TRUE( rootPosition._x < firstPosition._x );
+    SW_EXPECT_TRUE( firstPosition._y < lastPosition._y );
+    SW_EXPECT_EQUAL( ( firstPosition._y + lastPosition._y ) * 0.5f, rootPosition._y );
+
+    SW_EXPECT_TRUE( model.findPin( BehaviorTreeEditModel::makeOutputPinID( root ) ).has_value() );
+    SW_EXPECT_TRUE( model.findPin( BehaviorTreeEditModel::makeInputPinID( *first ) ).has_value() );
+    SW_EXPECT_FALSE( model.findPin( BehaviorTreeEditModel::makeOutputPinID( *first ) ).has_value() );
+}
+
 SW_TEST_FILE_END()

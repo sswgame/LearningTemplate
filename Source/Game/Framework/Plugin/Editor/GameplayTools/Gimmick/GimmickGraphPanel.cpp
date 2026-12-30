@@ -600,14 +600,17 @@ namespace sw::editor
 
             GimmickGraphPanel& _panel;
 
-            bool copyFragment( vector<uint32>& inoutListNodeID, Fragment& outFragment ) const
+            optional<Fragment> copyFragment( vector<uint32>& inoutListNodeID ) const
             {
+                optional<Fragment> fragment{ Fragment{} };
                 for ( const uint32 graphID : inoutListNodeID )
                 {
                     if ( _panel._model.findNodeIndex( graphID ).has_value() )
-                        outFragment.push_back( graphID ); // 주석 상자는 노드가 아니다
+                        fragment->push_back( graphID ); // 주석 상자는 노드가 아니다
                 }
-                return outFragment.empty() == false;
+                if ( fragment->empty() )
+                    fragment.reset();
+                return fragment;
             }
             string writeFragment( const Fragment& fragment ) const
             {
@@ -618,25 +621,31 @@ namespace sw::editor
                 }
                 return text.toString();
             }
-            bool readFragment( string_view text, Fragment& outFragment ) const
+            optional<Fragment> readFragment( string_view text ) const
             {
-                vector<int32> listID; // 글 목록은 부호 있는 정수로 읽는다(`parseIntList`). 음수는 없는 번호라 건너뛴다
+                optional<Fragment> fragment{ Fragment{} };
+                vector<int32>      listID; // 글 목록은 부호 있는 정수로 읽는다(`parseIntList`). 음수는 없는 번호라 건너뛴다
                 if ( StringUtil::parseIntList( text, ",", listID ) == false )
-                    return false;
+                {
+                    fragment.reset();
+                    return fragment;
+                }
                 for ( const int32 parsedID : listID )
                 {
                     const uint32 graphID = parsedID > 0 ? static_cast<uint32>( parsedID ) : GimmickGraphEditModel::kNoGraphID;
                     if ( _panel._model.findNodeIndex( graphID ).has_value() )
-                        outFragment.push_back( graphID ); // 복사한 뒤 지운 노드는 뺀다
+                        fragment->push_back( graphID ); // 복사한 뒤 지운 노드는 뺀다
                 }
-                return true;
+                return fragment;
             }
-            void collectFragmentPositions( const Fragment& fragment, vector<float2>& outListPosition ) const
+            vector<float2> collectFragmentPositions( const Fragment& fragment ) const
             {
+                vector<float2> listPosition;
                 for ( const uint32 graphID : fragment )
                 {
-                    outListPosition.push_back( _panel._model.getNodes()[_panel._model.findNodeIndex( graphID ).value()]._position ); // 담을 때 남은 노드만 골랐다
+                    listPosition.push_back( _panel._model.getNodes()[_panel._model.findNodeIndex( graphID ).value()]._position ); // 담을 때 남은 노드만 골랐다
                 }
+                return listPosition;
             }
             void insertFragment( const Fragment& fragment, EditorGraphEditCommand /*command*/, const float2& offset ) { _panel.editDuplicate( fragment, offset ); }
         };
@@ -678,7 +687,7 @@ namespace sw::editor
         {
             bChanged = _model.removeWire( wireID ) || bChanged;
         }
-        bChanged = EditorNodeGraph::removeComments( _model.getMutableComments(), removal._listCommentID ) || bChanged;
+        bChanged = EditorNodeGraphRules::removeComments( _model.getMutableComments(), removal._listCommentID ) || bChanged;
         for ( const uint32 nodeID : removal._listNodeID )
         {
             bChanged = _model.removeNode( nodeID ) || bChanged;

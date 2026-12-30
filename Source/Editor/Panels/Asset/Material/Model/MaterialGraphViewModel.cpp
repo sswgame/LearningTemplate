@@ -4,10 +4,8 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Constants.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/FormatString.h"
 
@@ -20,7 +18,6 @@
 #include "Editor/Base/EditorNaming.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -55,24 +52,18 @@ namespace sw::editor
     } // namespace
 
     MaterialGraphViewModel::MaterialGraphViewModel()
-        : _graph{}
-        , _packTypes{}
+        : _packTypes{}
         , _result{}
         , _listCanvasIssue{}
         , _canvasIssueGeneration{ 1 }
         , _preview{}
         , _listNodePin{}
-        , _nodeIDs{}
         , _listCanvasLink{}
         , _basePath{}
         , _previewPath{}
         , _previewShaderPath{}
-        , _pendingEdit{}
         , _previewFramesLeft{ 0 }
         , _seenAssetReloadCount{ getAssetReloadCount() } // 창을 만들기 전의 리로드는 이미 디스크에 있다
-        , _selectedNode{}
-        , _pendingPlacedNode{ constant::InvalidIndex::kInt32 }
-        , _placingNode{ constant::InvalidIndex::kInt32 }
         , _bCompileDirty{ SW_TRUE }
         , _bPreviewDirty{ SW_TRUE }
         , _bSubgraph{ SW_FALSE }
@@ -117,20 +108,11 @@ namespace sw::editor
     {
         _graph    = std::move( staged._graph );
         _basePath = std::move( staged._basePath );
-        resetCanvasState();
-        _pendingEdit = Edit{};
+        _editState.reset();
         _previewPath.clear();
         _bCompileDirty = SW_TRUE;
         _bPreviewDirty = SW_TRUE;
-        _nodeIDs.reset();
         rebuildPins();
-    }
-
-    void MaterialGraphViewModel::resetCanvasState()
-    {
-        _selectedNode.clear();
-        _pendingPlacedNode = constant::InvalidIndex::kInt32;
-        _placingNode       = constant::InvalidIndex::kInt32;
     }
 
     bool MaterialGraphViewModel::applyText( string_view text )
@@ -140,10 +122,11 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "MaterialGraphPanel.UndoUnreadable", "Material graph undo snapshot could not be read - the graph is kept as it was" );
             return false;
         }
-        resetCanvasState();
         _bCompileDirty = SW_TRUE;
         _bPreviewDirty = SW_TRUE;
+        _editState.clearPlacement();
         rebuildPins();
+        dropRemovedSelection();
         return true;
     }
 
@@ -165,20 +148,24 @@ namespace sw::editor
         { return _graph.saveToFile( writable, AssetID{ _basePath } ); } ) == AssetWriteResult::Written;
     }
 
-    void MaterialGraphViewModel::publishEdit()
+    const EditorGraphEditLabels& MaterialGraphViewModel::getEditLabels() const
     {
-        if ( _pendingEdit._pLabel == nullptr )
-            return;
-        const utf8* const pLabel = _pendingEdit._pLabel;
-        _pendingEdit             = Edit{};
-        getEditRecorder().notifyEdited( pLabel );
+        static constexpr EditorGraphEditLabels kLabels{
+            "Move Material Graph Node", nullptr, nullptr, "Delete Material Graph Node", "Disconnect Material Graph Pin", // 이 그래프는 복사 · 붙여 넣기 · 복제를 하지 않는다
+            EnumArray<EditorGraphCommentEdit, const utf8*>::makeKeyed( {
+                                                                        { EditorGraphCommentEdit::Add, "Add Material Graph Comment" },
+                                                                        { EditorGraphCommentEdit::Rename, "Rename Material Graph Comment" },
+                                                                        { EditorGraphCommentEdit::Move, "Move Material Graph Comment" },
+                                                                        { EditorGraphCommentEdit::Delete, "Delete Material Graph Comment" },
+                                                                        }
+               )
+        };
+        return kLabels;
     }
 
-    void MaterialGraphViewModel::recordEdit( const utf8* pLabel, bool bChangesShader )
+    void MaterialGraphViewModel::recordEdit( const utf8* pLabel )
     {
-        _pendingEdit = Edit{ pLabel };
-        if ( bChangesShader == false )
-            return;
+        queueEdit( pLabel );
         _bCompileDirty = SW_TRUE;
         _bPreviewDirty = SW_TRUE;
         _bLinksDirty   = SW_TRUE; // 링크를 고치는 편집은 모두 셰이더를 바꾼다(잇기 · 끊기 · 지우기 · 값)
@@ -214,12 +201,7 @@ namespace sw::editor
         _bLinksDirty = SW_TRUE; // 노드 id · 핀이 바뀌었다
         _listNodePin.clear();
         _listNodePin.resize( _graph._listNode.size() );
-        vector<string_view> listName;
-        for ( const MaterialGraphNodeDef& node : _graph._listNode )
-        {
-            listName.push_back( node._name );
-        }
-        _nodeIDs.rebuild( listName ); // 지우기 · 되돌리기로 번호가 밀려도 남은 노드는 이름으로 옛 id 를 이어 받는다
+        rebuildNodeIDs(); // 지우기 · 되돌리기로 번호가 밀려도 남은 노드는 이름으로 옛 id 를 이어 받는다
         for ( size_t nodeIndex = 0; nodeIndex < _graph._listNode.size(); ++nodeIndex )
         {
             rebuildNodePins( nodeIndex );
@@ -243,15 +225,10 @@ namespace sw::editor
         }
     }
 
-    optional<uint32> MaterialGraphViewModel::findNodeIndexByID( uint32 nodeID ) const
-    {
-        return _nodeIDs.findIndex( nodeID );
-    }
-
     bool MaterialGraphViewModel::tryDecodePin( uint32 pinID, uint32& outNodeIndex, uint32& outSlot, bool& outbInput ) const
     {
-        const uint32           slot      = pinID % kPinScale;
-        const optional<uint32> nodeIndex = findNodeIndexByID( pinID / kPinScale );
+        const uint32           slot      = kPinCode.decodeSlot( pinID );
+        const optional<uint32> nodeIndex = findNodeIndexByID( kPinCode.decodeNodeID( pinID ) );
         if ( nodeIndex.has_value() == false )
             return false;
         outNodeIndex          = *nodeIndex;
@@ -309,7 +286,7 @@ namespace sw::editor
         }
         if ( bReplaced == false )
             listLink.push_back( std::move( newLink ) );
-        recordEdit( "Connect Material Graph Pins", true );
+        recordEdit( "Connect Material Graph Pins" );
         return true;
     }
 
@@ -323,7 +300,7 @@ namespace sw::editor
         const string& pinName = _listNodePin[nodeIndex]._listInput[slot]._name;
         VectorUtil::removeIf( _graph._listNode[nodeIndex]._listLink, [&pinName]( const MaterialGraphLink& link )
         { return link._pin == pinName; } );
-        recordEdit( "Disconnect Material Graph Pin", true );
+        recordEdit( getEditLabels()._pDeleteLink );
         return true;
     }
 
@@ -344,18 +321,18 @@ namespace sw::editor
         node._name = EditorNaming::makeNumbered( typeName, "", 1, [this]( string_view candidate )
         { return _graph.findNodeIndex( candidate ).has_value(); } );
         _graph._listNode.push_back( std::move( node ) );
-        const int32 nodeIndex = static_cast<int32>( _graph._listNode.size() ) - 1;
-        _selectedNode.select( nodeIndex );
-        _pendingPlacedNode = nodeIndex;
         rebuildPins();
-        recordEdit( "Add Material Graph Node", true );
+        _editState.placeOnNextFrame( makeNodeID( getNodeCount() - 1 ) );
+        recordEdit( "Add Material Graph Node" );
         return true;
     }
 
-    void MaterialGraphViewModel::removeNodes( const vector<uint32>& listNodeID )
+    void MaterialGraphViewModel::applyRemovals( const vector<uint32>& listLinkID, const vector<uint32>& listNodeID )
     {
-        if ( listNodeID.empty() )
-            return;
+        for ( const uint32 linkID : listLinkID )
+        {
+            (void)disconnectInputPin( linkID );
+        }
         // 전체 선택 삭제는 노드 · 링크마다 지울 목록을 훑으면 N^2 이므로 집합으로 찾는다.
         unordered_set<string> uniqueRemoved;
         for ( const uint32 nodeID : listNodeID )
@@ -364,6 +341,8 @@ namespace sw::editor
             if ( nodeIndex.has_value() )
                 uniqueRemoved.insert( _graph._listNode[*nodeIndex]._name );
         }
+        if ( uniqueRemoved.empty() )
+            return;
         VectorUtil::removeIf( _graph._listNode, [&uniqueRemoved]( const MaterialGraphNodeDef& node )
         { return ContainerUtil::contains( uniqueRemoved, node._name ); } );
         for ( MaterialGraphNodeDef& node : _graph._listNode )
@@ -371,35 +350,16 @@ namespace sw::editor
             VectorUtil::removeIf( node._listLink, [&uniqueRemoved]( const MaterialGraphLink& link )
             { return ContainerUtil::contains( uniqueRemoved, link._fromNode ); } );
         }
-        resetCanvasState();
         rebuildPins();
-        recordEdit( "Delete Material Graph Node", true );
+        dropRemovedSelection();
+        recordEdit( getEditLabels()._pDeleteNode );
     }
 
     void MaterialGraphViewModel::beginCanvasFrame()
     {
-        _placingNode       = _pendingPlacedNode;
-        _pendingPlacedNode = constant::InvalidIndex::kInt32;
+        EditorNamedGraphEditModel::beginCanvasFrame();
         if ( _bLinksDirty == SW_TRUE )
             rebuildCanvasLinks();
-    }
-
-    void MaterialGraphViewModel::recordNodePosition( uint32 nodeIndex, const float2& position )
-    {
-        if ( isPlacingNode( nodeIndex ) )
-            return;
-        float2&    stored = _graph._listNode[nodeIndex]._position;
-        const bool bMoved = MathUtil::abs( stored._x - position._x ) > kMoveEpsilon || MathUtil::abs( stored._y - position._y ) > kMoveEpsilon;
-        if ( bMoved == false )
-            return;
-        stored = position;
-        recordEdit( "Move Material Graph Node", false );
-    }
-
-    void MaterialGraphViewModel::selectNodeByID( uint32 nodeID )
-    {
-        const optional<uint32> nodeIndex = findNodeIndexByID( nodeID );
-        _selectedNode.select( nodeIndex.has_value() ? static_cast<int32>( *nodeIndex ) : ListSelection::kNone );
     }
 
     string MaterialGraphViewModel::readValue( uint32 nodeIndex, string_view name, string_view defaultText ) const
@@ -432,7 +392,7 @@ namespace sw::editor
             node._listValue.push_back( std::move( value ) );
         }
         rebuildNodePins( nodeIndex ); // 하위 그래프 입력 노드의 `Type` · `Name` 이 그 노드의 핀을 바꾼다(핀은 노드 정의 하나로 정해진다)
-        recordEdit( "Edit Material Graph Value", true );
+        recordEdit( "Edit Material Graph Value" );
     }
 
     void MaterialGraphViewModel::setAssetPath( uint32 nodeIndex, string_view path )
@@ -440,7 +400,7 @@ namespace sw::editor
         if ( MaterialGraphViewModelInternal::assignAsset( _graph._listNode[nodeIndex], path ) == false )
             return; // 종류가 다른 에셋이다 — 칸이 이유를 남겼다
         rebuildNodePins( nodeIndex );
-        recordEdit( "Edit Material Graph Asset", true );
+        recordEdit( "Edit Material Graph Asset" );
     }
 
     void MaterialGraphViewModel::refreshCompile( string_view documentPath )
@@ -455,7 +415,7 @@ namespace sw::editor
         _result        = MaterialGraphCompileResult{};
         if ( _bSubgraph == SW_FALSE )
             (void)MaterialGraphCompileResult::compile( _graph, documentPath, _result ); // 문제는 결과에 남아 노드에 붙는다
-        // 노드 id 표(`_nodeIDs`)를 바꾸는 길(`rebuildPins`)은 모두 컴파일을 더럽히므로 문제 목록의 id 도 여기서 맞는다.
+        // 노드 id 표를 바꾸는 길(`rebuildPins`)은 모두 컴파일을 더럽히므로 문제 목록의 id 도 여기서 맞는다.
         _listCanvasIssue.clear();
         for ( const MaterialGraphIssue& issue : _result._listIssue )
         {
@@ -513,11 +473,5 @@ namespace sw::editor
         if ( _previewShaderPath.empty() )
             return nullopt;
         return editor::EditorSubsystem::getSubsystem<ShaderCacheSubsystem>().findCompileFailure( _previewShaderPath );
-    }
-
-    void MaterialGraphViewModel::markCommentsEdited( EditorGraphCommentEdit edit )
-    {
-        static constexpr const utf8* kArrLabel[] = { "Add Material Graph Comment", "Rename Material Graph Comment", "Move Material Graph Comment", "Delete Material Graph Comment" };
-        recordEdit( kArrLabel[static_cast<uint32>( edit )], false );
     }
 } // namespace sw::editor

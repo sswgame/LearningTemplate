@@ -4,16 +4,16 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/FormatString.h"
-#include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Base/Config/EditorPaths.h"
-#include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
-#include "Editor/Panels/Asset/Animation/Model/AnimationGraphEditModel.h"
+#include "Editor/Panels/Asset/Animation/Model/AnimationGraphLayerEditModel.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
@@ -24,8 +24,9 @@
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include "Engine/Animation/AnimationClip.h"
-#include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
+#include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 
@@ -40,89 +41,64 @@ namespace sw::editor
 {
     namespace
     {
-        /**
-         * @brief 핀 번호 계약입니다. 만드는 것과 푸는 것이 한곳에 있습니다.
-         * @details 핀 번호는 `노드 id * kPinScale + 오프셋` 입니다. 푸는 쪽을 따로 적으면 자릿수 기준을 바꿀 때 한쪽만 따라가서
-         *          링크가 엉뚱한 노드에 붙습니다. `DialogueGraphAsset` 도 같은 이유로 한곳에 둡니다(그 파일의 "핀 번호 계약" 절).
-         */
+        /** @brief 칸 끌기 속도 · 선 굵기 · 열 너비처럼 이 창만 쓰는 값입니다. */
         struct AnimationGraphPanelInternal
         {
             static constexpr float32  kConditionDragSpeed       = 0.05f;
             static constexpr float32  kConditionedLinkThickness = 2.5f;
             static constexpr float32  kLinkThickness            = 1.5f;
-            static constexpr float32  kNewNodeOrigin            = 40.0f; ///< 새 노드를 계단처럼 벌려 놓는다
-            static constexpr float32  kNewNodeStepX             = 40.0f;
-            static constexpr float32  kNewNodeStepY             = 30.0f;
             static constexpr Duration kMaxTransitionBlend       = Duration::fromSeconds( 10.0 );
 
-            /** @brief 노드 더하기 메뉴에서 클립 상태의 번호입니다. 포즈 노드 종류는 이 뒤에 등록 순서로 붙는다. */
-            static constexpr uint32 kClipStateTypeID = 0;
             /** @brief 몽타주 섹션 시작 칸의 끌기 속도(초 / 픽셀)와 상한(초)입니다. */
             static constexpr float32 kSectionStartDragSpeed = 0.01f;
             static constexpr float32 kSectionStartMax       = 600.0f;
             /** @brief 새 섹션이 마지막 섹션 뒤에서 시작하는 간격(초)입니다(시작 차례 계약). */
             static constexpr float32 kNewSectionGap = 0.1f;
 
-            /** @brief 핀 번호의 자릿수 기준입니다. 한 노드가 가질 수 있는 핀 오프셋 개수이기도 합니다. */
-            static constexpr uint32 kPinScale = 10;
-            /** @brief 입력 핀의 오프셋입니다. */
-            static constexpr uint32 kPinOffsetIn = 1;
-            /** @brief 출력 핀의 오프셋입니다. */
-            static constexpr uint32 kPinOffsetOut = 2;
+            // 레이어 · 본 마스크 탭
+            static constexpr int32   kLayerMoveUp          = -1; ///< 레이어 목록에서 한 칸 위로
+            static constexpr float32 kBoneColumnWeight     = 3.0f;
+            static constexpr float32 kWeightBarTopRatio    = 0.2f;
+            static constexpr float32 kWeightBarBottomRatio = 0.8f;
+            /** @brief 계층 보기가 보이는 본 줄 수입니다(그 아래는 스크롤). */
+            static constexpr float32 kBoneTreeLines = 12.0f;
+            /** @brief 가중치 막대의 폭(글자 칸)입니다. */
+            static constexpr float32 kWeightBarColumns = 4.0f;
 
-            static uint32 pinIn( uint32 nodeID )
-            {
-                return nodeID * kPinScale + kPinOffsetIn;
-            }
-            static uint32 pinOut( uint32 nodeID )
-            {
-                return nodeID * kPinScale + kPinOffsetOut;
-            }
-            /** @brief 핀 번호에서 노드 id 를 꺼냅니다. */
-            static uint32 getPinNodeID( uint32 pin )
-            {
-                return pin / kPinScale;
-            }
-            /** @brief 그 핀이 출력 핀인지 여부입니다. */
-            static bool isOutputPin( uint32 pin )
-            {
-                return ( pin % kPinScale ) == kPinOffsetOut;
-            }
-            /** @brief 링크 양 끝의 노드 id 입니다. 복사 · 붙여 넣기 · 복제가 쓴다. */
-            static void getLinkEndpoints( const AnimationStateTransition& link, uint32& outFromNode, uint32& outToNode )
-            {
-                outFromNode = link._fromNode;
-                outToNode   = link._toNode;
-            }
-            /** @brief 링크 양 끝을 새 노드 id 로 바꿉니다(전이 조건은 그대로). */
-            static void remapLink( AnimationStateTransition& link, uint32 fromNode, uint32 toNode )
-            {
-                link._fromNode = fromNode;
-                link._toNode   = toNode;
-            }
+            // 파라미터 탭
+            static constexpr AnimationParameterType kArrAcceptedParameterType[] = { AnimationParameterType::Float, AnimationParameterType::Bool, AnimationParameterType::Trigger };
+            /** @brief 기본값 칸의 끌기 속도(값 / 픽셀)입니다. 전이 비교값 칸과 같다. */
+            static constexpr float32 kParameterDragSpeed = 0.05f;
+            /** @brief 켜진 불 · 꺼진 불의 값입니다(불 파라미터는 0 · 1 이다). */
+            static constexpr float32 kBoolOn  = 1.0f;
+            static constexpr float32 kBoolOff = 0.0f;
+            /** @brief 이름 · 기본값 열의 늘어남 가중치입니다(이름이 더 넓다). */
+            static constexpr float32 kParameterNameColumnWeight = 3.0f;
+            static constexpr float32 kDefaultColumnWeight       = 2.0f;
+
+            static bool isAcceptedType( AnimationParameterType declared, AnimationParameterType type, AnimationParameterType otherType ) { return declared == type || declared == otherType; }
         };
     } // namespace
 
     SW_EDITOR_PANEL( AnimationGraphPanel, AnimationGraphPanel::kPanelID, EditorPanelCategory::Tool, AnimationGraph );
 
     AnimationGraphPanel::AnimationGraphPanel()
-        : EditorGraphDocumentPanel{ EditorAssetType{ AnimationGraphAsset::kAssetType }, "Move Animation Graph Nodes", &ed::SetCurrentEditor }
+        : EditorModelDocumentPanel{ EditorAssetType{ AnimationGraphAsset::kAssetType }, &ed::SetCurrentEditor }
         , _preview{}
         , _layerEditor{}
         , _parameterEditor{}
         , _nameDraft{}
-        , _listPoseTypeName{}
         , _poseDraft{}
         , _listSelectionOrder{}
         , _uniqueLinkedIn{}
         , _uniqueLinkedOut{}
         , _unreachableGraphKey{ 0 }
         , _poseDraftNodeID{ 0 }
-        , _selectedNodeID{ 0 }
-        , _selectedLinkID{ 0 }
+        , _contextNodeID{ 0 }
         , _canvasLinkID{ 0 }
     {
         _nodeGraph.setPinTypeColors( { SW_THEME_COLOR( "Graph", "TransitionPin" ) } ); // 상태 전환 핀 하나
+        _nodeGraph.setCommentsEnabled( true );
     }
 
     void AnimationGraphPanel::drawDocumentContent()
@@ -154,6 +130,7 @@ namespace sw::editor
         sideDesc._flags              = editor::EditorSectionFlags::Border;
         const ScopedEditorChild side = EditorChrome::beginSection( sideDesc );
         drawInspector();
+        _model.publishEdit(); // 이번 그리기에서 캔버스가 고친 일을 문서 기반에 넘긴다
     }
 
     void AnimationGraphPanel::drawInspector()
@@ -173,7 +150,7 @@ namespace sw::editor
             EditorAutomationTags::record( "animationGraph.tab.layers" );
             if ( layersTab )
             {
-                const utf8* pEdit = _layerEditor.draw( _graph );
+                const utf8* pEdit = _layerEditor.draw( _model.editGraph() );
                 if ( pEdit != nullptr )
                     AnimationGraphEditModel::commitLayerEdit( getDocumentEditRecorder(), pEdit );
             }
@@ -181,7 +158,7 @@ namespace sw::editor
         // 유니티 Animator 의 Parameters 탭 자리. 조건 · 가중치 · 분기 칸은 이 목록에서 고른다. 기존 탭 차례(그래프가 먼저 열림)를 지키려고 끝에 둔다.
         const EditorWidgets::ScopedTab parametersTab = EditorWidgets::beginTabItem( "Parameters" );
         EditorAutomationTags::record( "animationGraph.tab.parameters" );
-        if ( parametersTab && _parameterEditor.draw( _graph, getDocumentEditRecorder() ) )
+        if ( parametersTab && _parameterEditor.draw( _model.editGraph(), getDocumentEditRecorder() ) )
             _poseDraftNodeID = 0; // 초안이 바뀌기 전 이름을 들고 있을 수 있다
     }
 
@@ -198,14 +175,14 @@ namespace sw::editor
             {
                 // 클립 상태 뒤에 등록된 포즈 노드 종류 — 캔버스의 더하기 메뉴와 같은 목록(`collectAddTypes`)이다.
                 vector<EditorGraphNodeType> listType;
-                collectAddTypes( listType );
+                _model.collectNodeTypes( listType );
                 for ( const EditorGraphNodeType& type : listType )
                 {
-                    const bool bClipState = type._typeID == AnimationGraphPanelInternal::kClipStateTypeID;
-                    if ( type._typeID == AnimationGraphPanelInternal::kClipStateTypeID + 1 )
+                    const bool bClipState = type._typeID == AnimationGraphEditModel::kClipStateTypeID;
+                    if ( type._typeID == AnimationGraphEditModel::kClipStateTypeID + 1 )
                         ImGui::SeparatorText( SW_LOCKEY( "EditorAnimationGraph", "AddPoseNodeSection" ) );
-                    if ( EditorWidgets::drawMenuItem( { type._pName } ) && addNodeOfType( type._typeID ) != 0 )
-                        AnimationGraphEditModel::commitNodeAdded( getDocumentEditRecorder() );
+                    if ( EditorWidgets::drawMenuItem( { type._pName } ) )
+                        (void)_model.addNode( type._typeID, optional<float2>{} ); // 모르는 종류면 모델이 오류를 남긴다
                     EditorAutomationTags::recordFormat( "animationGraph.add.%#", type._pName );
                     EditorWidgets::drawTooltip( bClipState ? SW_LOCKEY( "EditorAnimationGraph", "AddStateTip" ) : SW_LOCKEY( "EditorAnimationGraph", "AddPoseNodeTip" ) );
                 }
@@ -219,17 +196,17 @@ namespace sw::editor
             EditorAutomationTags::record( "animationGraph.load" );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "animationGraph", SW_LOCKEY( "EditorAnimationGraph", "SaveTip" ) );
             if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Play" ), SW_LOCKEY( "EditorAnimationGraph", "PlayTip" ) ) ) )
-                _preview.play( _graph, getLoadedAssetPath() );
+                _preview.play( _model.getGraph(), getLoadedAssetPath() );
             if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdText", "Advance" ), SW_LOCKEY( "EditorAnimationGraph", "AdvanceTip" ) ) ) )
-                _preview.advance( _graph, getLoadedAssetPath() );
+                _preview.advance( _model.getGraph(), getLoadedAssetPath() );
             if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdVerb", "Stop" ), SW_LOCKEY( "EditorAnimationGraph", "StopTip" ) ) ) )
                 _preview.stop();
 
             ImGui::SameLine();
             if ( _preview.getCurrentStateName().empty() == false )
-                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "PreviewNodesLinks", TextArgumentList().addText( "currentStateName", _preview.getCurrentStateName().c_str() ).addInteger( "nodeCount", static_cast<int64>( _graph._listNode.size() ) ).addInteger( "linkCount", static_cast<int64>( _graph._listLink.size() ) ) ).c_str() );
+                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "PreviewNodesLinks", TextArgumentList().addText( "currentStateName", _preview.getCurrentStateName().c_str() ).addInteger( "nodeCount", static_cast<int64>( _model.getNodeCount() ) ).addInteger( "linkCount", static_cast<int64>( getLinkCount() ) ) ).c_str() );
             else
-                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NodesLinks", TextArgumentList().addInteger( "nodeCount", static_cast<int64>( _graph._listNode.size() ) ).addInteger( "linkCount", static_cast<int64>( _graph._listLink.size() ) ).addText( "animationGraphDocumentFileName", EditorPaths::kAnimationGraphDocumentFileName ) ).c_str() );
+                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NodesLinks", TextArgumentList().addInteger( "nodeCount", static_cast<int64>( _model.getNodeCount() ) ).addInteger( "linkCount", static_cast<int64>( getLinkCount() ) ).addText( "animationGraphDocumentFileName", EditorPaths::kAnimationGraphDocumentFileName ) ).c_str() );
         }
     }
 
@@ -242,7 +219,7 @@ namespace sw::editor
             return;
         }
 
-        drawGraphComments();
+        _nodeGraph.beginModelGraph( _model );
         drawStateNodes();
         drawTransitionLinks();
         drawNodeContextMenu();
@@ -252,9 +229,8 @@ namespace sw::editor
         updateUnreachableIssues();
         handleCanvasEdits();
 
-        _nodeGraph.applyContentFitIfNeeded();
-        cacheNodeLayout();
-        endGraphCanvas();
+        _nodeGraph.syncModelLayout( _model );
+        _nodeGraph.finishCanvas( _model.getNodeCount() );
     }
 
     void AnimationGraphPanel::drawStateNodes()
@@ -262,14 +238,16 @@ namespace sw::editor
         // 핀 그림이 연결을 보이는 노드 — 노드마다 링크를 모두 훑지 않는다.
         _uniqueLinkedIn.clear();
         _uniqueLinkedOut.clear();
-        for ( const GraphLink& link : _graph._listLink )
+        const AnimationGraphAsset& graph = _model.getGraph();
+        for ( const GraphLink& link : graph._listLink )
         {
             _uniqueLinkedIn.insert( link._toNode );
             _uniqueLinkedOut.insert( link._fromNode );
         }
-        for ( GraphNode& node : _graph._listNode )
+        for ( uint32 nodeIndex = 0; nodeIndex < _model.getNodeCount(); ++nodeIndex )
         {
-            const ed::NodeId nodeID = EditorNodeGraphID::toNodeID( node._id );
+            const GraphNode& node = graph._listNode[nodeIndex];
+            _nodeGraph.placeModelNode( _model, nodeIndex );
             _nodeGraph.beginNode( node._id );
             if ( _preview.isCurrentState( node._name ) )
                 ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "%s", node._name.c_str() );
@@ -282,33 +260,29 @@ namespace sw::editor
                 const ImVec2 nameMax = ed::CanvasToScreen( ImGui::GetItemRectMax() );
                 EditorAutomationTags::recordRectFormat( float2{ nameMin.x, nameMin.y }, float2{ nameMax.x, nameMax.y }, "animationGraph.node.%#", node._name );
             }
-            _nodeGraph.beginPin( AnimationGraphPanelInternal::pinIn( node._id ), EditorPinType::Input );
+            _nodeGraph.beginPin( AnimationGraphEditModel::makeInputPinID( node._id ), EditorPinType::Input );
             _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _uniqueLinkedIn, node._id ) );
             ImGui::SameLine();
             ImGui::TextUnformatted( "In" );
             _nodeGraph.endPin();
             ImGui::SameLine();
-            _nodeGraph.beginPin( AnimationGraphPanelInternal::pinOut( node._id ), EditorPinType::Output );
+            _nodeGraph.beginPin( AnimationGraphEditModel::makeOutputPinID( node._id ), EditorPinType::Output );
             ImGui::TextUnformatted( "Out" );
             ImGui::SameLine();
             _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _uniqueLinkedOut, node._id ) );
             _nodeGraph.endPin();
             _nodeGraph.endNode();
-
-            if ( _nodeGraph.needsContentFit() )
-                ed::SetNodePosition( nodeID, ImVec2( node._position._x, node._position._y ) );
-            applyNodePlacement( node._id );
         }
     }
 
     void AnimationGraphPanel::drawTransitionLinks()
     {
-        for ( const GraphLink& link : _graph._listLink )
+        for ( const GraphLink& link : _model.getGraph()._listLink )
         {
             // 조건이 있는 전이는 굵게 · 다른 색으로(조건 없는 "끝나면 다음" 과 구별).
             const bool   bConditioned = link._condition != AnimationConditionType::None;
             const ImVec4 color        = EditorColorUtil::toImVec4( bConditioned ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Base", "Text" ) );
-            ed::Link( EditorNodeGraphID::toLinkID( link._id ), EditorNodeGraphID::toPinID( AnimationGraphPanelInternal::pinOut( link._fromNode ) ), EditorNodeGraphID::toPinID( AnimationGraphPanelInternal::pinIn( link._toNode ) ), color,
+            ed::Link( EditorNodeGraphID::toLinkID( link._id ), EditorNodeGraphID::toPinID( AnimationGraphEditModel::makeOutputPinID( link._fromNode ) ), EditorNodeGraphID::toPinID( AnimationGraphEditModel::makeInputPinID( link._toNode ) ), color,
                       bConditioned ? AnimationGraphPanelInternal::kConditionedLinkThickness : AnimationGraphPanelInternal::kLinkThickness );
         }
         // 미리보기가 전이를 탔으면 그 링크에 흐름을 보인다(플레이 중 현재 전이 강조).
@@ -324,15 +298,16 @@ namespace sw::editor
         ed::Suspend();
         if ( ed::ShowNodeContextMenu( &contextNode ) )
         {
-            _selectedNodeID = static_cast<uint32>( contextNode.Get() );
+            _contextNodeID = static_cast<uint32>( contextNode.Get() );
+            _model.selectNodeByID( _contextNodeID );
             EditorInputGUI::openPopup( "AnimationNodeContext" );
         }
         if ( const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "AnimationNodeContext" ) )
         {
             if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "Duplicate" ) } ) )
-                duplicateGraphNodes( vector<uint32>{ _selectedNodeID }, &AnimationGraphPanelInternal::getLinkEndpoints, &AnimationGraphPanelInternal::remapLink, "Duplicate Animation Graph Node" );
+                EditorNodeGraphRules::duplicateNodes( _model, vector<uint32>{ _contextNodeID } );
             if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdVerb", "Delete" ) } ) )
-                requestNodeDeletion( _selectedNodeID );
+                _nodeGraph.requestNodeDeletion( _contextNodeID );
         }
         ed::Resume();
     }
@@ -340,15 +315,16 @@ namespace sw::editor
     void AnimationGraphPanel::updateUnreachableIssues()
     {
         // 진입 노드(`entry`)에서 전환을 따라 닿지 못하는 상태는 재생되지 않는다.
-        const GraphNode* pEntry = _graph.findEntryNode();
+        const AnimationGraphAsset& graph  = _model.getGraph();
+        const GraphNode*           pEntry = graph.findEntryNode();
         // 노드 · 전환 · 진입이 그대로면 판정도 그대로다 — 프레임마다 목록 넷을 짓고 도달을 다시 셈하지 않는다.
         Hasher graphKey;
-        graphKey.add( pEntry != nullptr ? pEntry->_id : 0u ).add( static_cast<uint32>( _graph._listNode.size() ) ).add( static_cast<uint32>( _graph._listLink.size() ) );
-        for ( const GraphNode& node : _graph._listNode )
+        graphKey.add( pEntry != nullptr ? pEntry->_id : 0u ).add( _model.getNodeCount() ).add( getLinkCount() );
+        for ( const GraphNode& node : graph._listNode )
         {
             graphKey.add( node._id );
         }
-        for ( const GraphLink& link : _graph._listLink )
+        for ( const GraphLink& link : graph._listLink )
         {
             graphKey.add( link._fromNode ).add( link._toNode );
         }
@@ -361,14 +337,14 @@ namespace sw::editor
         _unreachableGraphKey = graphKey.finish();
         vector<uint32> listNode;
         vector<uint32> listStartNode;
-        for ( const GraphNode& node : _graph._listNode )
+        for ( const GraphNode& node : graph._listNode )
         {
             listNode.push_back( node._id );
         }
         if ( pEntry != nullptr )
             listStartNode.push_back( pEntry->_id );
         vector<EditorNodeGraphRules::GraphEdge> listEdge;
-        for ( const GraphLink& link : _graph._listLink )
+        for ( const GraphLink& link : graph._listLink )
         {
             listEdge.push_back( EditorNodeGraphRules::GraphEdge{ link._fromNode, link._toNode } );
         }
@@ -383,137 +359,52 @@ namespace sw::editor
         uint32 fromPin{ 0 };
         uint32 toPin{ 0 };
         if ( _nodeGraph.queryNewLink( SW_DELEGATE_METHOD( Delegate<bool( uint32, EditorGraphPinInfo& )>, &AnimationGraphPanel::tryGetGraphPin, this ), fromPin, toPin ) )
-        {
-            GraphLink link{};
-            link._id       = computeNextLinkID();
-            link._fromNode = AnimationGraphPanelInternal::getPinNodeID( fromPin );
-            link._toNode   = AnimationGraphPanelInternal::getPinNodeID( toPin );
-            AnimationGraphEditModel::addLink( _graph, getDocumentEditRecorder(), link );
-        }
+            _model.connectPins( fromPin, toPin );
 
         // 종류 표(포즈 노드 등록부)는 검색 팝업이 열린 프레임에만 읽는다.
         uint32 typeID{ 0 };
         float2 canvasPosition{};
-        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_METHOD( EditorNodeGraph::CollectNodeTypesDelegate, &AnimationGraphPanel::collectAddTypes, this ), typeID, canvasPosition ) )
-        {
-            const uint32 nodeID = addNodeOfType( typeID );
-            if ( nodeID != 0 )
-            {
-                placeNewNode( nodeID, canvasPosition );
-                AnimationGraphEditModel::commitNodeAdded( getDocumentEditRecorder() );
-            }
-        }
+        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_METHOD( EditorNodeGraph::CollectNodeTypesDelegate, &AnimationGraphEditModel::collectNodeTypes, &_model ), typeID, canvasPosition ) )
+            (void)_model.addNode( typeID, canvasPosition ); // 모르는 종류면 모델이 오류를 남긴다
 
         // 복사 · 잘라내기 · 붙여 넣기 · 복제(Ctrl+C · X · V · D). 잘라내기는 지우기 요청을 내므로 지우기 처리보다 먼저다.
-        processCanvasEditCommands( &AnimationGraphPanelInternal::getLinkEndpoints, &AnimationGraphPanelInternal::remapLink, "Paste Animation Graph Nodes" );
-
-        processCanvasDeletions( []( const AnimationStateTransition& link, uint32 nodeID )
-        { return link._fromNode == nodeID || link._toNode == nodeID; },
-                                []( uint32 ) {}, "Delete Animation Graph Link", "Delete Animation Graph Node" );
-    }
-    void AnimationGraphPanel::ensureDefaults()
-    {
-        AnimationGraphEditModel::ensureDefaultState( _graph );
+        _nodeGraph.processEditCommands( getDocumentType().getID(), _model );
+        _nodeGraph.applyModelRemovals( _model );
     }
 
-    void AnimationGraphPanel::applyNodeRules( AnimationGraphAsset& inoutGraph ) const
+    ReadResult AnimationGraphPanel::loadDocument( string_view path )
     {
-        AnimationGraphEditModel::fitStateNames( inoutGraph ); // 더하기 · 붙여 넣기 · 복제가 같은 이름을 들인다
-        AnimationGraphEditModel::fitEntryNode( inoutGraph );
-    }
-
-    ReadResult AnimationGraphPanel::readGraph( string_view path, AnimationGraphAsset& outStaged ) const
-    {
-        return AnimationGraphEditModel::loadGraph( outStaged, path );
-    }
-
-    void AnimationGraphPanel::onGraphApplied( string_view /*path*/ ) noexcept
-    {
+        const ReadResult result = _model.loadDocument( path );
+        if ( result == ReadResult::Invalid )
+            return result;
         _preview.resetForDocument();
         _layerEditor.clearSelection();
         _poseDraftNodeID = 0;
+        _nodeGraph.requestContentFit();
+        return result;
     }
 
     bool AnimationGraphPanel::applyDocumentText( string_view text )
     {
-        string baseID = _graph._baseID;
-        if ( EditorGraphDocumentPanel<AnimationGraphAsset>::applyDocumentText( text ) == false )
+        if ( EditorModelDocumentPanel::applyDocumentText( text ) == false )
             return false;
-        _graph._baseID   = std::move( baseID );
         _poseDraftNodeID = 0; // 초안은 되돌리기 앞 문서의 것이다
+        _nodeGraph.requestContentFit();
         return true;
     }
 
     bool AnimationGraphPanel::saveDocument( AssetWriter& writer )
     {
-        // 노드 자리는 그린 프레임마다 `cacheNodeLayout` 이 문서에 싣는다 — 저장이 캔버스에 다시 물으면 아직 그리지 않은 노드(되돌리기 직후)는 FLT_MAX 가 파일에 남는다.
-        return AnimationGraphEditModel::saveGraph( writer, captureGraphData(), getLoadedAssetPath() );
-    }
-
-    uint32 AnimationGraphPanel::addNamedNode( const utf8* pName )
-    {
-        GraphNode n{};
-        n._id                 = computeNextNodeID();
-        n._name               = pName; // 겹치면 아래 `applyNodeRules` 가 번호를 붙인다
-        n._position._x        = AnimationGraphPanelInternal::kNewNodeOrigin + static_cast<float32>( _graph._listNode.size() ) * AnimationGraphPanelInternal::kNewNodeStepX;
-        n._position._y        = AnimationGraphPanelInternal::kNewNodeOrigin + static_cast<float32>( _graph._listNode.size() ) * AnimationGraphPanelInternal::kNewNodeStepY;
-        const uint32 nodeID   = n._id;
-        const float2 position = n._position;
-        _graph._listNode.push_back( std::move( n ) );
-        applyNodeRules( _graph ); // 빈 그래프에 더한 첫 노드가 진입이 된다
-        placeNewNode( nodeID, position );
-        return nodeID;
-    }
-
-    uint32 AnimationGraphPanel::addPoseNode( const hashed_string& typeName )
-    {
-        AnimationGraphPoseNodeDef def;
-        if ( AnimationGraphEditModel::tryMakeDefaultPoseNode( typeName, def ) == false )
-            return 0; // 오류는 표가 남겼다
-        // 종류의 첫 값이 쓰는 파라미터를 선언에 더한다 — 저장 · 되돌리기 글이 로드의 선언 대조를 지난다.
-        _graph.declareParameter( def._weightParameter, AnimationParameterType::Float );
-        for ( const AnimationMontageSection& section : def._listSection )
-        {
-            _graph.declareParameter( section._branchParameter, AnimationParameterType::Bool );
-        }
-        const uint32 nodeID               = addNamedNode( typeName.c_str() );
-        _graph._listNode.back()._poseNode = std::move( def );
-        return nodeID;
-    }
-
-    void AnimationGraphPanel::collectAddTypes( vector<EditorGraphNodeType>& outListType )
-    {
-        // 표는 게임 · 플러그인이 종류를 더할 수 있어 메뉴를 열 때마다 다시 읽는다. 이름 포인터는 이 목록(`_listPoseTypeName`)이 다음 호출까지 든다.
-        _listPoseTypeName = AnimationGraphEditModel::getPoseNodeTypeNames();
-        outListType.clear();
-        uint32 typeID = AnimationGraphPanelInternal::kClipStateTypeID;
-        outListType.push_back( EditorGraphNodeType{ AnimationGraphEditModel::kNewStateName, "State", typeID++ } );
-        for ( const hashed_string& typeName : _listPoseTypeName )
-        {
-            outListType.push_back( EditorGraphNodeType{ typeName.c_str(), "Pose", typeID++ } );
-        }
-    }
-
-    uint32 AnimationGraphPanel::addNodeOfType( uint32 typeID )
-    {
-        if ( typeID == AnimationGraphPanelInternal::kClipStateTypeID )
-            return addNamedNode( AnimationGraphEditModel::kNewStateName );
-        const uint32 poseIndex = typeID - AnimationGraphPanelInternal::kClipStateTypeID - 1;
-        return poseIndex < _listPoseTypeName.size() ? addPoseNode( _listPoseTypeName[poseIndex] ) : 0;
+        return _model.saveDocument( writer, getLoadedAssetPath() );
     }
 
     bool AnimationGraphPanel::tryGetGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const
     {
-        const uint32 nodeID = AnimationGraphPanelInternal::getPinNodeID( pinID );
-        bool         bKnown = false;
-        for ( const GraphNode& node : _graph._listNode )
-        {
-            bKnown = bKnown || node._id == nodeID;
-        }
-        if ( bKnown == false )
+        bool bInput = false;
+        if ( _model.tryDecodePin( pinID, bInput ) == false )
             return false;
         outInfo._type   = 0;
-        outInfo._bInput = AnimationGraphPanelInternal::isOutputPin( pinID ) == false;
+        outInfo._bInput = bInput;
         return true;
     }
 
@@ -547,20 +438,13 @@ namespace sw::editor
         const bool bNodesChanged = listOrdered != _listSelectionOrder;
         _listSelectionOrder.swap( listOrdered );
         if ( bNodesChanged && _listSelectionOrder.empty() == false )
-        {
-            _selectedNodeID = _listSelectionOrder.back();
-            _selectedLinkID = 0;
-        }
+            _model.selectNodeByID( _listSelectionOrder.back() );
         ed::LinkId   arrLink[1];
         const uint32 canvasLinkID = ed::GetSelectedLinks( arrLink, 1 ) > 0 ? static_cast<uint32>( arrLink[0].Get() ) : 0;
         if ( canvasLinkID != _canvasLinkID )
         {
             _canvasLinkID = canvasLinkID;
-            if ( canvasLinkID != 0 )
-            {
-                _selectedLinkID = canvasLinkID;
-                _selectedNodeID = 0;
-            }
+            _model.selectLinkByID( canvasLinkID );
         }
     }
 
@@ -571,18 +455,13 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "AnimationGraph.LinkSelectedNeedsTwo", "Link Selected needs two selected nodes (click one, Ctrl+click the other)" );
             return;
         }
-        GraphLink link{};
-        link._id        = computeNextLinkID();
-        link._fromNode  = _listSelectionOrder[_listSelectionOrder.size() - 2];
-        link._toNode    = _listSelectionOrder.back();
-        _selectedLinkID = link._id;
-        AnimationGraphEditModel::addLink( _graph, getDocumentEditRecorder(), link );
+        _model.connectNodes( _listSelectionOrder[_listSelectionOrder.size() - 2], _listSelectionOrder.back() );
     }
 
     uint32 AnimationGraphPanel::countConditionLinks() const
     {
         uint32 count{ 0 };
-        for ( const GraphLink& link : _graph._listLink )
+        for ( const GraphLink& link : _model.getGraph()._listLink )
         {
             count += link._condition != AnimationConditionType::None ? 1u : 0u;
         }
@@ -591,13 +470,13 @@ namespace sw::editor
 
     uint32 AnimationGraphPanel::countUndeclaredParameterUses() const
     {
-        return AnimationGraphEditModel::countUndeclaredParameterUses( _graph );
+        return AnimationGraphEditModel::countUndeclaredParameterUses( _model.getGraph() );
     }
 
     uint32 AnimationGraphPanel::countBranchSections() const
     {
         uint32 count{ 0 };
-        for ( const GraphNode& node : _graph._listNode )
+        for ( const GraphNode& node : _model.getGraph()._listNode )
         {
             for ( const AnimationMontageSection& section : node._poseNode._listSection )
             {
@@ -610,7 +489,7 @@ namespace sw::editor
     uint32 AnimationGraphPanel::computeLastSectionStartMs() const
     {
         float32 lastStart{ 0.0f };
-        for ( const GraphNode& node : _graph._listNode )
+        for ( const GraphNode& node : _model.getGraph()._listNode )
         {
             for ( const AnimationMontageSection& section : node._poseNode._listSection )
             {
@@ -623,7 +502,7 @@ namespace sw::editor
     uint32 AnimationGraphPanel::countBoneMaskEntries() const
     {
         uint32 count{ 0 };
-        for ( const AnimationBoneMaskDef& mask : _graph._listBoneMask )
+        for ( const AnimationBoneMaskDef& mask : _model.getGraph()._listBoneMask )
         {
             count += static_cast<uint32>( mask._listEntry.size() );
         }
@@ -640,12 +519,7 @@ namespace sw::editor
     void AnimationGraphPanel::drawStateInspector()
     {
         // 상태(노드): 이름은 클립을 묶는 열쇠다 — 이름이 곧 클립 지정이다(AnimationGraphNode::_name).
-        GraphNode* pNode = nullptr;
-        for ( GraphNode& node : _graph._listNode )
-        {
-            if ( node._id == _selectedNodeID )
-                pNode = &node;
-        }
+        GraphNode* pNode = _model.editSelectedNode();
         if ( pNode == nullptr )
             return;
 
@@ -658,7 +532,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "StateClipTip" ) );
         // 빈 이름 · 다른 상태가 쓰는 이름은 넣지 않는다 — 칸은 다음 그리기에 지금 이름을 보인다.
         if ( bStateNameCommitted && stateName.empty() == false )
-            (void)AnimationGraphEditModel::renameState( _graph, pNode->_name, getDocumentEditRecorder(), stateName );
+            (void)AnimationGraphEditModel::renameState( _model.editGraph(), pNode->_name, getDocumentEditRecorder(), stateName );
         ImGui::TextUnformatted( "Loop" );
         ImGui::SameLine();
         EditorWidth::fill().applyToNextItem();
@@ -682,10 +556,10 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "StateLoopTip" ) );
         {
             // 진입 노드는 플레이가 시작하는 상태다. 지금 진입이면 단추를 끈다(누를 일이 없다).
-            const bool               bEntry        = pNode->_name == _graph._entryNode;
+            const bool               bEntry        = pNode->_name == _model.getGraph()._entryNode;
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bEntry );
             if ( EditorWidgets::drawButton( { EditorButtonType::Text, bEntry ? SW_LOCKEY( "EditorAnimationGraph", "StateIsEntry" ) : SW_LOCKEY( "EditorAnimationGraph", "StateSetEntry" ) } ) )
-                (void)AnimationGraphEditModel::setEntryNode( _graph, getDocumentEditRecorder(), pNode->_name );
+                (void)AnimationGraphEditModel::setEntryNode( _model.editGraph(), getDocumentEditRecorder(), pNode->_name );
             EditorAutomationTags::record( "animationGraph.state.setEntry" );
         }
         if ( pNode->hasPoseNode() )
@@ -739,7 +613,7 @@ namespace sw::editor
         {
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeWeight" ), SW_LOCKEY( "EditorAnimationGraph", "PoseNodeWeightTip" ) );
             hashed_string weight = shown._weightParameter;
-            if ( ParameterEditor::drawPicker( "##poseWeight", "animationGraph.pose.weight", _graph, weight, AnimationParameterType::Float, AnimationParameterType::Float, false ) )
+            if ( ParameterEditor::drawPicker( "##poseWeight", "animationGraph.pose.weight", _model.getGraph(), weight, AnimationParameterType::Float, AnimationParameterType::Float, false ) )
             {
                 edit()._weightParameter = weight;
                 bEdited                 = true;
@@ -802,7 +676,7 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax64> branchParamMark;
                 formatstring( branchParamMark, "animationGraph.pose.sectionBranchParam.%#", static_cast<uint64>( sectionIndex ) );
                 hashed_string branchParameter = section._branchParameter;
-                if ( ParameterEditor::drawPicker( "##sectionBranchParam", branchParamMark.c_str(), _graph, branchParameter, AnimationParameterType::Bool, AnimationParameterType::Bool, true ) )
+                if ( ParameterEditor::drawPicker( "##sectionBranchParam", branchParamMark.c_str(), _model.getGraph(), branchParameter, AnimationParameterType::Bool, AnimationParameterType::Bool, true ) )
                 {
                     edit()._listSection[sectionIndex]._branchParameter = branchParameter;
                     bEdited                                            = true;
@@ -858,24 +732,22 @@ namespace sw::editor
         // 전이 목록 — 누르면 그 전이를 고른다(캔버스에서 링크를 눌러도 된다).
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Transitions" ) );
         // 보이는 줄만 그린다 — 줄마다 끝 노드 둘을 찾으므로(노드 수에 비례) 모든 줄을 그리면 프레임마다 전이 수 × 노드 수다.
-        EditorVirtualList virtualList( static_cast<int32>( _graph._listLink.size() ) );
+        const AnimationGraphAsset& graph = _model.getGraph();
+        EditorVirtualList          virtualList( static_cast<int32>( graph._listLink.size() ) );
         while ( virtualList.step() )
         {
             for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
             {
                 const size_t                            index = static_cast<size_t>( row );
-                const GraphLink&                        link  = _graph._listLink[index];
-                const GraphNode* const                  pFrom = VectorUtil::findBy<&GraphNode::_id>( _graph._listNode, link._fromNode );
-                const GraphNode* const                  pTo   = VectorUtil::findBy<&GraphNode::_id>( _graph._listNode, link._toNode );
+                const GraphLink&                        link  = graph._listLink[index];
+                const GraphNode* const                  pFrom = VectorUtil::findBy<&GraphNode::_id>( graph._listNode, link._fromNode );
+                const GraphNode* const                  pTo   = VectorUtil::findBy<&GraphNode::_id>( graph._listNode, link._toNode );
                 fixed_string<constant::buffer::kMax128> label;
                 formatstring( label, "%# -> %#%#", pFrom != nullptr ? pFrom->_name.c_str() : "?", pTo != nullptr ? pTo->_name.c_str() : "?",
                               link._condition != AnimationConditionType::None ? "  [if]" : "" );
                 const ScopedEditorID idScope( static_cast<int32>( link._id ) );
-                if ( EditorWidgets::drawSelectable( { label.c_str(), link._id == _selectedLinkID } ) )
-                {
-                    _selectedLinkID = link._id;
-                    _selectedNodeID = 0;
-                }
+                if ( EditorWidgets::drawSelectable( { label.c_str(), link._id == _model.getSelectedLinkID() } ) )
+                    _model.selectLinkByID( link._id );
                 EditorAutomationTags::recordFormat( "animationGraph.link.%#", static_cast<uint64>( index ) );
             }
         }
@@ -883,12 +755,7 @@ namespace sw::editor
 
     void AnimationGraphPanel::drawTransitionCondition()
     {
-        GraphLink* pLink = nullptr;
-        for ( GraphLink& link : _graph._listLink )
-        {
-            if ( link._id == _selectedLinkID )
-                pLink = &link;
-        }
+        GraphLink* pLink = _model.editSelectedLink();
         if ( pLink == nullptr )
             return;
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Condition" ) );
@@ -899,7 +766,7 @@ namespace sw::editor
         const AnimationParameterType otherType = bTrigger ? AnimationParameterType::Trigger : AnimationParameterType::Bool;
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Param" ) );
         ImGui::SameLine();
-        if ( ParameterEditor::drawPicker( "##conditionParam", "animationGraph.condition.param", _graph, pLink->_parameter, type, otherType, false ) )
+        if ( ParameterEditor::drawPicker( "##conditionParam", "animationGraph.condition.param", _model.getGraph(), pLink->_parameter, type, otherType, false ) )
         {
             if ( pLink->_condition == AnimationConditionType::None )
                 pLink->_condition = AnimationConditionType::Compare;
@@ -937,11 +804,11 @@ namespace sw::editor
                         if ( pLink->_condition == AnimationConditionType::Compare )
                         {
                             pLink->_compare = static_cast<CompareOp>( choice - 1 );
-                            AnimationGraphEditModel::fitParameter( _graph, pLink->_parameter, AnimationParameterType::Float, AnimationParameterType::Bool );
+                            AnimationGraphEditModel::fitParameter( _model.editGraph(), pLink->_parameter, AnimationParameterType::Float, AnimationParameterType::Bool );
                         }
                         else if ( pLink->_condition == AnimationConditionType::Trigger )
                         {
-                            AnimationGraphEditModel::fitParameter( _graph, pLink->_parameter, AnimationParameterType::Trigger, AnimationParameterType::Trigger );
+                            AnimationGraphEditModel::fitParameter( _model.editGraph(), pLink->_parameter, AnimationParameterType::Trigger, AnimationParameterType::Trigger );
                         }
                         bEdited = true;
                     }
@@ -966,5 +833,669 @@ namespace sw::editor
         bEdited = pLink->_blend.has_value() != bBlendSetBefore || ImGui::IsItemDeactivatedAfterEdit() || bEdited;
         if ( bEdited )
             AnimationGraphEditModel::commitTransitionEdit( getDocumentEditRecorder() );
+    }
+
+    AnimationGraphPanel::LayerEditor::LayerEditor()
+        : _textDraft{}
+        , _selectedLayer{}
+        , _selectedMask{}
+        , _skeletonPath{}
+        , _pSkeleton{}
+        , _listBoneRow{}
+        , _builtMaskKey{ 0 }
+        , _listMissingBone{}
+        , _selectedBone{}
+        , _paintWeight{ 1.0f }
+    {
+    }
+
+    void AnimationGraphPanel::LayerEditor::clearSelection()
+    {
+        _selectedLayer.clear();
+        _selectedMask.clear();
+        _selectedBone = hashed_string{};
+        _textDraft.reset();
+    }
+
+    const utf8* AnimationGraphPanel::LayerEditor::draw( AnimationGraphAsset& inoutGraph )
+    {
+        // 다른 문서 · Undo 로 목록이 줄었으면 고른 순번을 놓는다.
+        if ( _selectedLayer.isActiveInRange( inoutGraph._listLayer.size() ) == false )
+            _selectedLayer.clear();
+        if ( _selectedMask.isActiveInRange( inoutGraph._listBoneMask.size() ) == false )
+            _selectedMask.clear();
+        const utf8* pLayerEdit = drawLayers( inoutGraph );
+        const utf8* pMaskEdit  = drawBoneMasks( inoutGraph );
+        return pLayerEdit != nullptr ? pLayerEdit : pMaskEdit;
+    }
+
+    const utf8* AnimationGraphPanel::LayerEditor::drawLayers( AnimationGraphAsset& inoutGraph )
+    {
+        const utf8* pEdit = drawLayerList( inoutGraph );
+
+        vector<AnimationGraphLayerDef>& listLayer = inoutGraph._listLayer;
+        if ( _selectedLayer.isActiveInRange( listLayer.size() ) == false )
+            return pEdit;
+        AnimationGraphLayerDef& layer = listLayer[static_cast<size_t>( _selectedLayer.get() )];
+        {
+            const ScopedEditorID idScope( "layerDetail" );
+            drawLayerIdentityRows( inoutGraph, layer, pEdit );
+            drawLayerBlendRows( inoutGraph, layer, pEdit );
+        }
+        return pEdit;
+    }
+
+    const utf8* AnimationGraphPanel::LayerEditor::drawLayerList( AnimationGraphAsset& inoutGraph )
+    {
+        const utf8*                     pEdit     = nullptr;
+        vector<AnimationGraphLayerDef>& listLayer = inoutGraph._listLayer;
+        ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Layers" ) );
+        if ( listLayer.empty() )
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAnimationGraph", "NoLayersHint" ) );
+        for ( size_t index = 0; index < listLayer.size(); ++index )
+        {
+            const AnimationGraphLayerDef&           layer = listLayer[index];
+            fixed_string<constant::buffer::kMax128> label;
+            formatstring( label, "%#  (%#, %#)", layer._name.c_str(), layer._slotName.empty() ? layer._clipName.c_str() : layer._slotName.c_str(),
+                          layer._maskName.empty() ? "all bones" : layer._maskName.c_str() );
+            const ScopedEditorID idScope( static_cast<int32>( index ) );
+            if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedLayer.isSelected( static_cast<int32>( index ) ) } ) )
+                _selectedLayer.select( static_cast<int32>( index ) );
+            EditorAutomationTags::recordFormat( "animationGraph.layer.%#", static_cast<uint64>( index ) );
+        }
+
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "AddLayer" ) } ) )
+        {
+            _selectedLayer.select( AnimationGraphLayerEditModel::addLayer( inoutGraph ) );
+            pEdit = "Add Animation Layer";
+        }
+        EditorAutomationTags::record( "animationGraph.layer.add" );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "AddLayerTip" ) );
+        const int32 layerCount = static_cast<int32>( listLayer.size() );
+        const bool  bSelected  = _selectedLayer.isActiveInRange( listLayer.size() );
+        {
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bSelected == false );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##layer" ) } ) &&
+                 AnimationGraphLayerEditModel::removeLayer( inoutGraph, _selectedLayer.get() ) )
+            {
+                _selectedLayer.clear();
+                pEdit = "Remove Animation Layer";
+            }
+            EditorAutomationTags::record( "animationGraph.layer.remove" );
+            // 레이어는 적은 순서대로 얹으므로 순서가 결과를 바꾼다(뒤의 레이어가 위다).
+            {
+                const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( bSelected == false || _selectedLayer.isSelected( 0 ) );
+                if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::arrow( "##layerUp", ImGuiDir_Up ) ) )
+                {
+                    _selectedLayer.select( AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer.get(), AnimationGraphPanelInternal::kLayerMoveUp ) );
+                    pEdit = "Reorder Animation Layers";
+                }
+            }
+            {
+                const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( bSelected == false || _selectedLayer.get() + 1 >= layerCount );
+                if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::arrow( "##layerDown", ImGuiDir_Down ) ) )
+                {
+                    _selectedLayer.select( AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer.get(), 1 ) );
+                    pEdit = "Reorder Animation Layers";
+                }
+            }
+        }
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerOrderTip" ) );
+        return pEdit;
+    }
+
+    void AnimationGraphPanel::LayerEditor::drawLayerIdentityRows( AnimationGraphAsset& inoutGraph, AnimationGraphLayerDef& inoutLayer, const utf8*& pInoutEdit )
+    {
+        string committed;
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Name" ) );
+        if ( EditorWidgets::drawCommittedText( "##layerName", _textDraft, inoutLayer._name.view(), committed ) )
+        {
+            const hashed_string name( committed.c_str() );
+            const bool          bTaken = name != inoutLayer._name && inoutGraph.findLayer( name ) != nullptr;
+            if ( committed.empty() || bTaken )
+            {
+                SW_LOG_WARNING_ID( "AnimationGraphLayers.LayerNameEmptyAlready", "Layer name '%#' is empty or already used - the name stays '%#'", committed.c_str(), inoutLayer._name.c_str() );
+            }
+            else if ( name != inoutLayer._name )
+            {
+                inoutLayer._name = name;
+                pInoutEdit       = "Rename Animation Layer";
+            }
+        }
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Clip" ) );
+        if ( EditorWidgets::drawCommittedText( "##layerClip", _textDraft, inoutLayer._clipName.view(), committed ) )
+        {
+            if ( committed.empty() )
+            {
+                SW_LOG_WARNING_ID( "AnimationGraphLayers.LayerNeedsClipClip", "A layer needs a clip or a slot - the clip stays '%#'", inoutLayer._clipName.c_str() );
+            }
+            else
+            {
+                inoutLayer._clipName = hashed_string( committed.c_str() );
+                inoutLayer._slotName = hashed_string{}; // 레이어는 클립과 슬롯 중 하나만 든다
+                pInoutEdit           = "Edit Animation Layer";
+            }
+        }
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerClipTip" ) );
+        EditorWidgets::drawPropertyRowLabel( "Slot" );
+        if ( EditorWidgets::drawCommittedText( "##layerSlot", _textDraft, inoutLayer._slotName.view(), committed ) && committed.empty() == false )
+        {
+            inoutLayer._slotName = hashed_string( committed.c_str() );
+            inoutLayer._clipName = hashed_string{};
+            pInoutEdit           = "Edit Animation Layer";
+        }
+
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Mask" ) );
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##layerMask", inoutLayer._maskName.empty() ? "(all bones)" : inoutLayer._maskName.c_str() ) )
+        {
+            if ( EditorWidgets::drawSelectable( { "(all bones)", inoutLayer._maskName.empty() } ) )
+            {
+                inoutLayer._maskName = hashed_string{};
+                pInoutEdit           = "Edit Animation Layer";
+            }
+            for ( const AnimationBoneMaskDef& mask : inoutGraph._listBoneMask )
+            {
+                if ( EditorWidgets::drawSelectable( { mask._name.c_str(), inoutLayer._maskName == mask._name } ) )
+                {
+                    inoutLayer._maskName = mask._name;
+                    pInoutEdit           = "Edit Animation Layer";
+                }
+            }
+        }
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerMaskTip" ) );
+    }
+
+    void AnimationGraphPanel::LayerEditor::drawLayerBlendRows( const AnimationGraphAsset& graph, AnimationGraphLayerDef& inoutLayer, const utf8*& pInoutEdit )
+    {
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Weight" ) );
+        EditorWidgets::sliderFloat( SW_WIDGET_ID( "##layerWeight" ), &inoutLayer._weight, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp );
+        if ( ImGui::IsItemDeactivatedAfterEdit() )
+            pInoutEdit = "Edit Animation Layer";
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerWeightTip" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "WeightParam" ) );
+        if ( ParameterEditor::drawPicker( "##layerWeightParam", "animationGraph.layer.weightParam", graph, inoutLayer._weightParameter, AnimationParameterType::Float,
+                                          AnimationParameterType::Float, true ) )
+            pInoutEdit = "Edit Animation Layer";
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerWeightParamTip" ) );
+
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Blend" ) );
+        if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##layerBlend" ), inoutLayer._blend ) )
+            pInoutEdit = "Edit Animation Layer";
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerBlendTip" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Loop" ) );
+        bool bLoop = inoutLayer._loopMode == LoopMode::Loop; // 체크 상자는 Once · Loop 둘만 고른다(레이어는 왕복을 못 한다)
+        if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##layerLoop", &bLoop } ) )
+        {
+            inoutLayer._loopMode = bLoop ? LoopMode::Loop : LoopMode::Once;
+            pInoutEdit           = "Edit Animation Layer";
+        }
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "HalfLife" ) );
+        (void)EditorWidgets::dragDuration( SW_WIDGET_ID( "##layerHalfLife" ), inoutLayer._halfLife, Duration::zero(), Duration::fromSeconds( 2 ), inoutLayer._halfLife > Duration::zero() ? "%.2f s" : "(immediate)" );
+        if ( ImGui::IsItemDeactivatedAfterEdit() )
+            pInoutEdit = "Edit Animation Layer";
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerHalfLifeTip" ) );
+    }
+
+    const utf8* AnimationGraphPanel::LayerEditor::drawBoneMasks( AnimationGraphAsset& inoutGraph )
+    {
+        const utf8* pEdit = drawMaskList( inoutGraph );
+
+        vector<AnimationBoneMaskDef>& listMask = inoutGraph._listBoneMask;
+        if ( _selectedMask.isActiveInRange( listMask.size() ) == false )
+            return pEdit;
+        AnimationBoneMaskDef& mask = listMask[static_cast<size_t>( _selectedMask.get() )];
+        {
+            const ScopedEditorID idScope( "maskDetail" );
+            drawMaskSourceRows( inoutGraph, mask, pEdit );
+            drawMaskEntries( mask, pEdit );
+            drawMaskHierarchy( mask, pEdit );
+        }
+        return pEdit;
+    }
+
+    const utf8* AnimationGraphPanel::LayerEditor::drawMaskList( AnimationGraphAsset& inoutGraph )
+    {
+        const utf8*                   pEdit    = nullptr;
+        vector<AnimationBoneMaskDef>& listMask = inoutGraph._listBoneMask;
+        ImGui::SeparatorText( SW_LOCKEY( "EdSection", "BoneMasks" ) );
+        if ( listMask.empty() )
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAnimationGraph", "NoBoneMasksHint" ) );
+        for ( size_t index = 0; index < listMask.size(); ++index )
+        {
+            const AnimationBoneMaskDef&             mask = listMask[index];
+            fixed_string<constant::buffer::kMax128> label;
+            formatstring( label, "%#  (bones %#%#)", mask._name.c_str(), static_cast<uint64>( mask._listEntry.size() ),
+                          mask._filePath.empty() ? "" : ", preset" );
+            const ScopedEditorID idScope( static_cast<int32>( index ) );
+            if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedMask.isSelected( static_cast<int32>( index ) ) } ) )
+                _selectedMask.select( static_cast<int32>( index ) );
+            EditorAutomationTags::recordFormat( "animationGraph.mask.%#", static_cast<uint64>( index ) );
+        }
+
+        if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "AddMask" ) } ) )
+        {
+            _selectedMask.select( AnimationGraphLayerEditModel::addMask( inoutGraph, getRootBoneName() ) );
+            pEdit = "Add Bone Mask";
+        }
+        EditorAutomationTags::record( "animationGraph.mask.add" );
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "AddBoneMaskTip" ) );
+        const bool                    bSelected = _selectedMask.isActiveInRange( listMask.size() );
+        const AnimationGraphLayerDef* pUser =
+            bSelected ? AnimationGraphLayerEditModel::findLayerUsingMask( inoutGraph, listMask[static_cast<size_t>( _selectedMask.get() )]._name ) : nullptr;
+        // 레이어가 쓰는 마스크를 지우면 저장한 그래프가 로드 오류가 된다 — 그 레이어의 마스크를 먼저 바꾼다.
+        {
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bSelected == false || pUser != nullptr );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "Remove##mask" ) } ) && AnimationGraphLayerEditModel::removeMask( inoutGraph, _selectedMask.get() ) )
+            {
+                _selectedMask.clear();
+                pEdit = "Remove Bone Mask";
+            }
+        }
+        EditorAutomationTags::record( "animationGraph.mask.remove" );
+        if ( pUser != nullptr && EditorWidgets::isTooltipHovered() )
+            EditorWidgets::showTooltip( SW_LOCKEYFORMAT( "EdFormat", "UsedByLayer", TextArgumentList().addText( "layer", pUser->_name.c_str() ) ).c_str() );
+        return pEdit;
+    }
+
+    void AnimationGraphPanel::LayerEditor::drawMaskSourceRows( AnimationGraphAsset& inoutGraph, AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit )
+    {
+        string committed;
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Name" ) );
+        if ( EditorWidgets::drawCommittedText( "##maskName", _textDraft, inoutMask._name.view(), committed ) && AnimationGraphLayerEditModel::renameMask( inoutGraph, inoutMask, hashed_string( committed.c_str() ) ) )
+            pInoutEdit = "Rename Bone Mask";
+
+        // 프리셋 파일을 고르면 그 파일을 읽어 항목을 채우고, 비우면 지금 항목을 그래프에 바로 적는다.
+        string presetPath = inoutMask._filePath;
+        if ( EditorWidgets::drawAssetSlot( SW_LOCKEY( "EdWidget", "Preset" ), presetPath, ".bonemask.xml" ) )
+        {
+            const BoneMaskPresetResult result = AnimationGraphLayerEditModel::applyMaskPreset( inoutMask, presetPath );
+            if ( result == BoneMaskPresetResult::Embedded )
+                pInoutEdit = "Embed Bone Mask";
+            else if ( result == BoneMaskPresetResult::Loaded )
+                pInoutEdit = "Use Bone Mask Preset";
+        }
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "BoneMaskPresetTip" ) );
+    }
+
+    void AnimationGraphPanel::LayerEditor::drawMaskEntries( AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit )
+    {
+        // 프리셋의 항목은 그 파일이 원본이다 — 여기서 고치면 저장할 때 버려지므로 보이기만 한다.
+        const bool bPreset = inoutMask._filePath.empty() == false;
+        {
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bPreset );
+            string                   committed;
+            size_t                   removeIndex = inoutMask._listEntry.size();
+            if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##maskEntries",
+                                                                                  {
+                                                                                      EditorWidgets::TableColumn::stretch( "Bone", AnimationGraphPanelInternal::kBoneColumnWeight ),
+                                                                                      EditorWidgets::TableColumn::stretch( "Weight", 2.0f ),
+                                                                                      {"Children", ImGuiTableColumnFlags_WidthFixed},
+                                                                                      {"##remove", ImGuiTableColumnFlags_WidthFixed}
+            },
+                                                                                  ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_RowBg ) )
+            {
+                for ( size_t entryIndex = 0; entryIndex < inoutMask._listEntry.size(); ++entryIndex )
+                {
+                    AnimationBoneMaskDef::Entry& entry = inoutMask._listEntry[entryIndex];
+                    const ScopedEditorID         idScope( static_cast<int32>( entryIndex ) );
+                    ImGui::TableNextRow();
+                    ImGui::TableNextColumn();
+                    if ( EditorWidgets::drawCommittedText( "##bone", _textDraft, entry._bone.view(), committed ) )
+                    {
+                        if ( committed.empty() )
+                        {
+                            SW_LOG_WARNING_ID( "AnimationGraphLayers.BoneMaskEntryNeeds", "A bone mask entry needs a bone name - it stays '%#'", entry._bone.c_str() );
+                        }
+                        else
+                        {
+                            entry._bone = hashed_string( committed.c_str() );
+                            pInoutEdit  = "Edit Bone Mask";
+                        }
+                    }
+                    ImGui::TableNextColumn();
+                    EditorWidth::fill().applyToNextItem();
+                    EditorWidgets::sliderFloat( SW_WIDGET_ID( "##weight" ), &entry._weight, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp );
+                    if ( ImGui::IsItemDeactivatedAfterEdit() )
+                        pInoutEdit = "Edit Bone Mask";
+                    ImGui::TableNextColumn();
+                    bool bPropagate = entry._bPropagate == SW_TRUE;
+                    if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##children", &bPropagate } ) )
+                    {
+                        entry._bPropagate = bPropagate ? SW_TRUE : SW_FALSE;
+                        pInoutEdit        = "Edit Bone Mask";
+                    }
+                    EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "BoneMaskChildrenTip" ) );
+                    ImGui::TableNextColumn();
+                    // 항목이 없는 마스크는 로드 오류다 — 마지막 하나는 지우지 못한다.
+                    {
+                        const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( inoutMask._listEntry.size() <= 1 );
+                        if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, "x" } ) )
+                            removeIndex = entryIndex;
+                    }
+                }
+            }
+            if ( removeIndex < inoutMask._listEntry.size() )
+            {
+                VectorUtil::removeAt( inoutMask._listEntry, removeIndex );
+                pInoutEdit = "Edit Bone Mask";
+            }
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "AddBone" ) } ) )
+            {
+                AnimationGraphLayerEditModel::addMaskEntry( inoutMask, getRootBoneName() );
+                pInoutEdit = "Edit Bone Mask";
+            }
+            EditorAutomationTags::record( "animationGraph.mask.addBone" );
+        }
+    }
+
+    hashed_string AnimationGraphPanel::LayerEditor::getRootBoneName() const
+    {
+        const bool bHasBone = _pSkeleton != nullptr && _pSkeleton->getBoneCount() > 0;
+        return bHasBone ? _pSkeleton->getBone( 0 )._name : hashed_string{};
+    }
+
+    void AnimationGraphPanel::LayerEditor::applySkeletonPath()
+    {
+        const string_view path( _skeletonPath.c_str() );
+        _selectedBone = hashed_string{};
+        // 읽지 못하면 공유 캐시가 이유를 남긴다 — 계층 보기는 비우고 안내 글을 보인다(빈 스켈레톤으로 보이지 않는다).
+        _pSkeleton = path.empty() ? nullptr : SharedAssetCache<Skeleton>::load( path );
+    }
+
+    void AnimationGraphPanel::LayerEditor::drawBoneRow( const BoneMaskBoneRow& row, uint32 rowIndex )
+    {
+        const ScopedEditorID idScope( static_cast<int32>( rowIndex ) );
+        const float32        indent    = ImGui::GetStyle().IndentSpacing * static_cast<float32>( row._depth );
+        const float32        barWidth  = EditorChrome::measureColumns( AnimationGraphPanelInternal::kWeightBarColumns );
+        const ImVec2         start     = ImGui::GetCursorScreenPos();
+        const float32        height    = ImGui::GetTextLineHeight();
+        const float32        barTop    = start.y + height * AnimationGraphPanelInternal::kWeightBarTopRatio;
+        const float32        barBottom = start.y + height * AnimationGraphPanelInternal::kWeightBarBottomRatio;
+        // 가중치 막대는 데이터라 강조색이다(바탕 칸 위에 값만큼). 이름은 이 본의 항목이면 본문 색, 물려받았거나 닿지 않으면 흐린 색이다.
+        ImDrawList* pDrawList = ImGui::GetWindowDrawList();
+        pDrawList->AddRectFilled( ImVec2( start.x, barTop ), ImVec2( start.x + barWidth, barBottom ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) ) );
+        if ( row._weight > 0.0f )
+            pDrawList->AddRectFilled( ImVec2( start.x, barTop ), ImVec2( start.x + barWidth * row._weight, barBottom ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Accent" ) ) );
+        const bool                              bExplicit = row._source == BoneMaskWeightSource::Subtree || row._source == BoneMaskWeightSource::Bone;
+        const int32                             percent   = MathUtil::roundToInt<int32>( row._weight * constant::ratio::kPercent<float32> );
+        fixed_string<constant::buffer::kMax128> label;
+        formatstring( label, "%#  %#%%", row._bone.c_str(), percent );
+        ImGui::SetCursorScreenPos( ImVec2( start.x + barWidth + ImGui::GetStyle().ItemSpacing.x + indent, start.y ) );
+        {
+            ScopedEditorStyle textColor;
+            if ( bExplicit == false )
+                textColor.push( ScopedEditorStyle::ColorValue{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "TextMuted" ) } );
+            if ( EditorWidgets::drawSelectable( { label.c_str(), _selectedBone == row._bone } ) )
+                _selectedBone = row._bone;
+        }
+        EditorWidgets::drawTooltip( LocalizedText::findEnum( row._source ) );
+        EditorAutomationTags::recordFormat( "animationGraph.mask.bone.%#", static_cast<uint64>( rowIndex ) );
+    }
+
+    void AnimationGraphPanel::LayerEditor::drawMaskHierarchy( AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit )
+    {
+        ImGui::SeparatorText( SW_LOCKEY( "EdSection", "SkeletonView" ) );
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Skeleton" ), SW_LOCKEY( "EditorAnimationGraph", "MaskSkeletonTip" ) );
+        if ( EditorWidgets::drawAssetPathField( "##maskSkeleton", _skeletonPath, "*.skeleton.xml", ".skeleton.xml", "animationGraph.mask.skeleton" )._bDeactivatedAfterEdit )
+            applySkeletonPath();
+        if ( _pSkeleton == nullptr )
+        {
+            _listBoneRow.clear();
+            _listMissingBone.clear();
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAnimationGraph", "MaskNoSkeletonHint" ) );
+            return;
+        }
+        // 스켈레톤 · 마스크 항목이 그대로면 펼친 줄도 그대로다 — 마스크를 고른 동안 프레임마다 본 수 × 항목 수를 다시 셈하지 않는다.
+        Hasher          maskKey;
+        const Skeleton& skeleton = *_pSkeleton;
+        maskKey.add( static_cast<uint64>( reinterpret_cast<uintptr_t>( &skeleton ) ) ).add( skeleton.getBoneCount() ).add( inoutMask._name ).add( static_cast<uint32>( inoutMask._listEntry.size() ) );
+        for ( const AnimationBoneMaskDef::Entry& entry : inoutMask._listEntry )
+        {
+            maskKey.add( entry._bone ).add( entry._weight ).add( entry._bPropagate );
+        }
+        if ( maskKey.finish() != _builtMaskKey || _listBoneRow.empty() )
+        {
+            BoneMaskHierarchy::rebuild( *_pSkeleton, inoutMask, _listBoneRow, _listMissingBone );
+            _builtMaskKey = maskKey.finish();
+        }
+        // 스켈레톤에 없는 본은 런타임이 마스크를 버리는 오류다 — 색만이 아니라 이름과 함께 알린다.
+        if ( _listMissingBone.empty() == false )
+        {
+            string names;
+            StringUtil::appendJoined( names, _listMissingBone, ", ", []( const hashed_string& bone )
+            { return bone.c_str(); } );
+            const ScopedEditorStyle textColor{
+                { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) }
+            };
+            ImGui::TextWrapped( "%s", SW_LOCKEYFORMAT( "EdFormat", "MaskMissingBones", TextArgumentList().addText( "bones", names.c_str() ) ).c_str() );
+        }
+        const float32 treeHeight = ImGui::GetTextLineHeightWithSpacing() * AnimationGraphPanelInternal::kBoneTreeLines;
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##maskBones", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( treeHeight ) }, ImGuiChildFlags_Borders ) )
+        {
+            EditorVirtualList virtualList( static_cast<int32>( _listBoneRow.size() ) ); // 보이는 줄만 그린다(본 수백 개 스켈레톤)
+            while ( virtualList.step() )
+            {
+                for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
+                {
+                    drawBoneRow( _listBoneRow[static_cast<size_t>( rowIndex )], static_cast<uint32>( rowIndex ) );
+                }
+            }
+        }
+
+        const BoneMaskBoneRow* pSelected = nullptr;
+        for ( const BoneMaskBoneRow& row : _listBoneRow )
+        {
+            if ( row._bone == _selectedBone )
+                pSelected = &row;
+        }
+        if ( pSelected == nullptr )
+        {
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAnimationGraph", "MaskPickBoneHint" ) );
+            return;
+        }
+        ImGui::TextUnformatted( pSelected->_bone.c_str() );
+        ImGui::SameLine();
+        ImGui::TextDisabled( "%s", LocalizedText::findEnum( pSelected->_source ) );
+        // 프리셋의 항목은 그 파일이 원본이다 — 칠하면 저장할 때 버려지므로 보이기만 한다.
+        {
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( inoutMask._filePath.empty() == false );
+            EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Weight" ) );
+            EditorWidgets::sliderFloat( SW_WIDGET_ID( "##paintWeight" ), &_paintWeight, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp );
+            EditorAutomationTags::record( "animationGraph.mask.paintWeight" );
+            if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorAnimationGraph", "PaintSubtree" ) } ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, BoneMaskPaintScope::Subtree ) )
+                pInoutEdit = "Paint Bone Mask";
+            EditorAutomationTags::record( "animationGraph.mask.paintSubtree" );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "PaintSubtreeTip" ) );
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EditorAnimationGraph", "PaintBone" ) } ) && BoneMaskHierarchy::paintWeight( inoutMask, _selectedBone, _paintWeight, BoneMaskPaintScope::Bone ) )
+                pInoutEdit = "Paint Bone Mask";
+            EditorAutomationTags::record( "animationGraph.mask.paintBone" );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "PaintBoneTip" ) );
+            const bool bHasEntry = pSelected->_source == BoneMaskWeightSource::Subtree || pSelected->_source == BoneMaskWeightSource::Bone;
+            {
+                const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( bHasEntry == false );
+                if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Reset" ), "Reset##maskBone" ) } ) && BoneMaskHierarchy::resetBone( inoutMask, _selectedBone ) )
+                    pInoutEdit = "Reset Bone Mask Bone";
+            }
+            EditorAutomationTags::record( "animationGraph.mask.resetBone" );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ResetBoneTip" ) );
+        }
+    }
+
+    // shortcut: 파라미터 탭의 글은 아직 현지화 키(SW_LOCKEY)가 아니다. 키를 더하면 원문 · ko 표를 --gather-text 로 다시 지어야 해서, 빌드한 App 으로 수집을 돌릴 때 함께 옮긴다.
+    bool AnimationGraphPanel::ParameterEditor::draw( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder )
+    {
+        bool bEdited = false;
+        // 종류마다 더하기 단추 하나(유니티 Parameters 탭의 + 메뉴). 새 이름은 겹치지 않게 모델이 짓는다.
+        for ( const AnimationParameterType type : AnimationGraphPanelInternal::kArrAcceptedParameterType )
+        {
+            fixed_string<constant::buffer::kMax32> label;
+            formatstring( label, "Add %#", EnumNameCache::getEnumName( type ) );
+            const EditorWidgets::ButtonDesc addDesc{ EditorButtonType::SmallText, label.c_str() };
+            const bool                      bAdd = type != AnimationParameterType::Float ? EditorWidgets::drawInlineButton( addDesc ) : EditorWidgets::drawButton( addDesc ); // 첫 단추는 새 줄에서 시작한다
+            if ( bAdd )
+            {
+                AnimationGraphEditModel::addParameter( inoutGraph, recorder, type );
+                bEdited = true;
+            }
+            EditorAutomationTags::recordFormat( "animationGraph.parameter.add.%#", EnumNameCache::getEnumName( type ) );
+        }
+        if ( inoutGraph._listParameter.empty() )
+        {
+            EditorWidgets::drawEmptyHint( "No parameters yet. Transition conditions, layer weights and montage branches pick their parameter from this list." );
+            return bEdited;
+        }
+
+        hashed_string removeName{};
+        AnimationGraphEditModel::collectParameterUseCounts( inoutGraph, _useCount );
+        if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##parameters",
+                                                                              {
+                                                                                  EditorWidgets::TableColumn::stretch( "Name", AnimationGraphPanelInternal::kParameterNameColumnWeight ),
+                                                                                  {    "Type", ImGuiTableColumnFlags_WidthFixed},
+                                                                                  EditorWidgets::TableColumn::stretch( "Default", AnimationGraphPanelInternal::kDefaultColumnWeight ),
+                                                                                  {    "Uses", ImGuiTableColumnFlags_WidthFixed},
+                                                                                  {"##remove", ImGuiTableColumnFlags_WidthFixed},
+        },
+                                                                              ImGuiTableFlags_SizingStretchProp ) )
+        {
+            for ( size_t index = 0; index < inoutGraph._listParameter.size(); ++index )
+            {
+                // 사본으로 읽는다 — 이름 바꾸기 · 종류 바꾸기가 이 칸을 고친다.
+                const AnimationParameterEntry entry = inoutGraph._listParameter[index];
+                const ScopedEditorID          idScope( static_cast<int32>( index ) );
+                ImGui::TableNextRow();
+
+                // 이름: 치는 동안은 버퍼에 두고 칸을 떠날 때 한 번 바꾼다(쓰는 칸도 함께 따라간다).
+                ImGui::TableNextColumn();
+                string newName;
+                if ( EditorWidgets::drawCommittedText( "##name", _nameDraft, entry._name.view(), newName ) )
+                {
+                    AnimationGraphEditModel::renameParameter( inoutGraph, recorder, entry._name, hashed_string( newName.c_str() ) );
+                    bEdited = true;
+                }
+                EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.name", static_cast<uint64>( index ) );
+
+                ImGui::TableNextColumn();
+                if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##type", EnumNameCache::getEnumName( entry._type ) ) )
+                {
+                    for ( const AnimationParameterType type : AnimationGraphPanelInternal::kArrAcceptedParameterType )
+                    {
+                        if ( EditorWidgets::drawSelectable( { EnumNameCache::getEnumName( type ), type == entry._type } ) && type != entry._type )
+                        {
+                            AnimationGraphEditModel::setParameterType( inoutGraph, recorder, entry._name, type );
+                            bEdited = true;
+                        }
+                        EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.type.%#", static_cast<uint64>( index ), EnumNameCache::getEnumName( type ) );
+                    }
+                }
+                EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.type", static_cast<uint64>( index ) );
+
+                // 기본값: 실수는 끄는 동안 칸에 바로 쓰고 놓을 때 한 번 알린다(전이 비교값 칸과 같은 꼴). 트리거는 늘 꺼진 채 시작한다.
+                ImGui::TableNextColumn();
+                if ( entry._type == AnimationParameterType::Float )
+                {
+                    EditorWidth::fill().applyToNextItem();
+                    float32& value = inoutGraph._listParameter[index]._value;
+                    (void)EditorWidgets::dragFloat( SW_WIDGET_ID( "##default" ), &value, AnimationGraphPanelInternal::kParameterDragSpeed );
+                    if ( ImGui::IsItemDeactivatedAfterEdit() )
+                    {
+                        AnimationGraphEditModel::setParameterDefault( inoutGraph, recorder, entry._name, value );
+                        bEdited = true;
+                    }
+                }
+                else if ( entry._type == AnimationParameterType::Bool )
+                {
+                    bool bOn = entry._value != AnimationGraphPanelInternal::kBoolOff;
+                    if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##default", &bOn } ) )
+                    {
+                        AnimationGraphEditModel::setParameterDefault( inoutGraph, recorder, entry._name, bOn ? AnimationGraphPanelInternal::kBoolOn : AnimationGraphPanelInternal::kBoolOff );
+                        bEdited = true;
+                    }
+                }
+                else
+                {
+                    ImGui::AlignTextToFramePadding();
+                    ImGui::TextDisabled( "off" );
+                }
+                EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.default", static_cast<uint64>( index ) );
+
+                // 쓰임 수는 오른쪽 정렬한 숫자다. 쓰는 칸이 있는 파라미터는 지우지 못한다.
+                ImGui::TableNextColumn();
+                const auto                             foundCount = _useCount.find( entry._name );
+                const uint32                           useCount   = foundCount != _useCount.end() ? foundCount->second : 0u;
+                fixed_string<constant::buffer::kMax32> useText;
+                formatstring( useText, "%#", useCount );
+                ImGui::AlignTextToFramePadding();
+                EditorChrome::alignNextRight( ImGui::CalcTextSize( useText.c_str() ).x );
+                if ( useCount == 0 )
+                    ImGui::TextDisabled( "%s", useText.c_str() );
+                else
+                    ImGui::TextUnformatted( useText.c_str() );
+
+                ImGui::TableNextColumn();
+                fixed_string<constant::buffer::kMax128> disabledReason;
+                if ( useCount > 0 ) // 쓰는 칸이 있을 때만 이유 글을 짓는다
+                    formatstring( disabledReason, "Used by %# field(s). Pick another parameter there before removing this one.", useCount );
+                EditorWidgets::ButtonDesc removeDesc{ EditorButtonType::SmallText, "x" };
+                removeDesc._pTooltip        = "Remove this parameter";
+                removeDesc._pDisabledReason = useCount > 0 ? disabledReason.c_str() : nullptr;
+                if ( EditorWidgets::drawButton( removeDesc ) )
+                    removeName = entry._name;
+                EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.remove", static_cast<uint64>( index ) );
+            }
+        }
+        if ( removeName.empty() == false )
+        {
+            AnimationGraphEditModel::removeParameter( inoutGraph, recorder, removeName );
+            bEdited = true;
+        }
+        return bEdited;
+    }
+
+    bool AnimationGraphPanel::ParameterEditor::drawPicker( const utf8* pID, const utf8* pMark, const AnimationGraphAsset& graph, hashed_string& inoutName, const AnimationParameterType type,
+                                                           const AnimationParameterType otherType, const bool bAllowNone )
+    {
+        const AnimationParameterEntry*          pCurrent  = graph.findParameter( inoutName );
+        const bool                              bDeclared = pCurrent != nullptr && AnimationGraphPanelInternal::isAcceptedType( pCurrent->_type, type, otherType );
+        fixed_string<constant::buffer::kMax128> preview;
+        if ( inoutName.empty() )
+            formatstring( preview, "(none)" );
+        else
+            formatstring( preview, bDeclared ? "%#" : "%# (undeclared)", inoutName.c_str() );
+
+        bool bChanged = false;
+        EditorWidth::fill().applyToNextItem();
+        const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( pID, preview.c_str() );
+        EditorAutomationTags::record( pMark );
+        if ( combo.isOpen() == false )
+            return false;
+        if ( bAllowNone )
+        {
+            if ( EditorWidgets::drawSelectable( { "(none)", inoutName.empty() } ) && inoutName.empty() == false )
+            {
+                inoutName = hashed_string{};
+                bChanged  = true;
+            }
+            EditorAutomationTags::recordFormat( "%#.none", pMark );
+        }
+        bool bAnyListed = false;
+        for ( const AnimationParameterEntry& entry : graph._listParameter )
+        {
+            if ( AnimationGraphPanelInternal::isAcceptedType( entry._type, type, otherType ) == false )
+                continue;
+            bAnyListed = true;
+            if ( EditorWidgets::drawSelectable( { entry._name.c_str(), entry._name == inoutName } ) && entry._name != inoutName )
+            {
+                inoutName = entry._name;
+                bChanged  = true;
+            }
+            EditorAutomationTags::recordFormat( "%#.%#", pMark, entry._name.c_str() );
+        }
+        if ( bAnyListed == false )
+        {
+            fixed_string<constant::buffer::kMax128> hint;
+            formatstring( hint, "No %# parameter. Add one in the Parameters tab.", EnumNameCache::getEnumName( type ) );
+            EditorWidgets::drawEmptyHint( hint.c_str() );
+        }
+        return bChanged;
     }
 } // namespace sw::editor

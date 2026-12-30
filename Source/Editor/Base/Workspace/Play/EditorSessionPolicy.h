@@ -92,21 +92,17 @@ namespace sw::editor
             return bReadOnly == false && bAllowsInPlaceElementWrite == true;
         }
         /**
-         * @brief 노드가 움직였는지 판단합니다. 어느 한 축이라도 달라지면 움직인 것입니다.
-         * @details 그래프 패널들이 이 판단을 한 곳에서만 정하고, 테스트가 그 규칙을 지킨다. `&&` 로 판단하면 노드를
-         *          정확히 수평으로만(또는 수직으로만) 옮겼을 때 "안 움직였다" 가 되어, 그 레이아웃 변경이 dirty 로 잡히지 않고
-         *          조용히 사라지므로 주의한다. 축 하나만 움직이는 것은 드문 일이 아니다. 캔버스 정렬이 그렇게 만든다.
+         * @brief 캔버스의 노드 자리(@p currentX, @p currentY)가 데이터 자리에서 옮겨졌는지 판단합니다. 어느 한 축이라도 한 칸(1) 넘게 달라지면 옮긴 것입니다.
+         * @details 노드 편집기는 자리를 정수로 내려 든다. 데이터의 소수 자리와 그대로 견주면 끌지 않은 노드가 옮긴 것으로 보여 편집이 한 단계 더 쌓였다.
+         *          `&&` 로 판단하면 정확히 수평으로만(또는 수직으로만) 옮긴 노드가 "안 움직였다" 가 되어 그 배치가 저장되지 않는다. 캔버스 정렬이 그런 이동을 만든다.
          */
         static bool hasNodeMoved( float32 previousX, float32 previousY, float32 currentX, float32 currentY )
         {
-            return ( MathUtil::isNearlyEqual( previousX, currentX ) == false ) ||
-                   ( MathUtil::isNearlyEqual( previousY, currentY ) == false );
+            return MathUtil::abs( previousX - currentX ) >= kCanvasPositionStep || MathUtil::abs( previousY - currentY ) >= kCanvasPositionStep;
         }
 
-        /** @brief 레이아웃이 한 번 동기화된 뒤에만 노드 이동을 dirty 로 봅니다. */
-        static bool shouldMarkDocumentDirtyOnNodeMove( bool bLayoutReady, bool bPositionChanged )
-        {
-            return bLayoutReady == true && bPositionChanged == true;
-        }
+    private:
+        /** @brief 노드 편집기가 자리를 드는 간격입니다(정수로 내린다). */
+        static constexpr float32 kCanvasPositionStep = 1.0f;
     };
 } // namespace sw::editor

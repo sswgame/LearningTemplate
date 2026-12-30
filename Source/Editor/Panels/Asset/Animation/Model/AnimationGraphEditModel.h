@@ -1,7 +1,7 @@
 /**
  * @file AnimationGraphEditModel.h
- * @brief 애니메이션 그래프 문서를 읽고 쓰는 명령입니다. ImGui 없이 그래프 값만 다룹니다.
- * @details 창(`AnimationGraphPanel`)이 커맨드 헤더(`EditorToolAssetCommands`)를 보지 않게 여기를 지난다 — 대화 그래프의 `DialogueGraphEditModel` 와 같은 자리다(MVVM 계약).
+ * @brief 애니메이션 그래프 창의 편집 모델 — 그래프 사본, 읽기 · 쓰기, 상태 · 전이 · 파라미터 편집 명령입니다. ImGui 를 모릅니다.
+ * @details 고름 · 놓기 · 주석 · 복사와 되돌리기 글은 기반(`EditorGraphAssetEditModel`)이 든다. 창(`AnimationGraphPanel`)은 커맨드 헤더(`EditorToolAssetCommands`)를 보지 않고 여기를 지난다(MVVM 계약).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -11,19 +11,14 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Shell/Widget/Model/EditorGraphEditModel.h"
+
+#include "Engine/Animation/Graph/AnimationGraphAsset.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    enum class LoopMode : uint8;
-    enum class AnimationParameterType : uint8;
-
-    class AnimationGraphAsset;
-    struct AnimationStateTransition;
-    struct AnimationGraphPoseNodeDef;
-    struct AnimationMontageSection;
     struct AnimationPoseNodeType;
 } // namespace sw
 
@@ -34,25 +29,49 @@ namespace sw::editor
     class DocumentEditRecorder;
 
     /**
-     * @struct AnimationGraphEditModel
-     * @brief 애니메이션 그래프 문서 명령 묶음입니다.
+     * @class AnimationGraphEditModel
+     * @brief 애니메이션 그래프 창의 편집 모델입니다. 파일 머리말 참고.
      */
     REFLECT( DevReflect )
-    struct AnimationGraphEditModel
+    class AnimationGraphEditModel final : public EditorGraphAssetEditModel<AnimationGraphAsset>
     {
+    public:
         REFLECT_BODY( DevReflect );
         /** @brief 새 상태의 이름입니다(유니티 Animator 의 New State 자리). 상태 이름이 곧 클립이라 실제 클립 이름을 지어내지 않고, 인스펙터에서 고쳐 쓴다. */
         static constexpr const utf8* kNewStateName = "State";
+        /** @brief 노드 더하기 메뉴에서 클립 상태의 번호입니다. 포즈 노드 종류는 이 뒤에 등록 순서로 붙는다. */
+        static constexpr uint32 kClipStateTypeID = 0;
+
+        // ------------------------------------------------------------------------------
+        // 캔버스 편집: 창이 든 사본을 고치고 그리기 끝의 `publishEdit` 가 알린다
+        // ------------------------------------------------------------------------------
+        [[nodiscard]] const EditorGraphEditLabels& getEditLabels() const override;
+        /** @brief 노드의 들어오는 핀 · 나가는 핀 id 입니다. */
+        [[nodiscard]] static constexpr uint32 makeInputPinID( uint32 nodeID ) { return kPinCode.encode( nodeID, kInputPinSlot ); }
+        [[nodiscard]] static constexpr uint32 makeOutputPinID( uint32 nodeID ) { return kPinCode.encode( nodeID, kOutputPinSlot ); }
+        /** @brief 핀 id 를 풉니다. 이 그래프의 핀이 아니면 false 입니다. */
+        [[nodiscard]] bool tryDecodePin( uint32 pinID, bool& outbInput ) const;
+        /** @brief 나가는 핀 @p fromPin 의 상태에서 들어오는 핀 @p toPin 의 상태로 전이를 더합니다. */
+        void connectPins( uint32 fromPin, uint32 toPin );
+        /** @brief 상태 @p fromNodeID 에서 @p toNodeID 로 전이를 더하고 그 전이를 고릅니다. */
+        void connectNodes( uint32 fromNodeID, uint32 toNodeID );
+        /** @brief 노드 더하기 메뉴(도구줄 · 캔버스)의 항목입니다 — 클립 상태와 등록된 포즈 노드 종류(`AnimationPoseNodeRegistry`). 이름 포인터는 다음 호출까지 모델이 든다. */
+        void collectNodeTypes( vector<EditorGraphNodeType>& outListType );
+        /**
+         * @brief 메뉴 항목 @p typeID(`collectNodeTypes` 의 번호)의 상태를 더하고 고릅니다. @p canvasPosition 이 비면 노드 수만큼 비켜 계단처럼 놓는다.
+         * @details 포즈 노드의 정의는 종류의 첫 값(`AnimationPoseNodeType::makeDefaultNodeDef`)이고, 그 값이 쓰는 파라미터를 선언에 더해 저장 · 되돌리기 글이 계약을 지킨다.
+         * @return 모르는 종류면 더하지 않고 false 입니다.
+         */
+        bool addNode( uint32 typeID, const optional<float2>& canvasPosition );
+
+        /** @brief 그래프를 @p path 에 씁니다. 실패하면 커맨드가 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool saveDocument( AssetWriter& writer, string_view path ) const;
 
         // ------------------------------------------------------------------------------
         // 편집 명령: 고친 뒤 이 명령이 정한 되돌리기 이름으로 @p recorder 에 알린다(감사 E-16, 창은 알림 · 이름을 모른다)
         // ------------------------------------------------------------------------------
         /** @brief 레이어 편집(`AnimationGraphLayerEditModel` — 이름은 그 모델이 정했다)을 알립니다. */
         static void commitLayerEdit( const DocumentEditRecorder& recorder, const utf8* pLayerEditLabel );
-        /** @brief 창이 노드를 하나 더했습니다 — "Add Animation Graph Node". */
-        static void commitNodeAdded( const DocumentEditRecorder& recorder );
-        /** @brief 링크 @p link 를 더하고 "Link Animation Graph Nodes" 로 알립니다. */
-        static void addLink( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationStateTransition& link );
         /**
          * @brief @p inoutGraph 의 상태 이름 @p inoutStateName 을 @p name 으로 바꾸고 "Rename Animation State" 로 알립니다. 진입 노드였으면 `entry` 도 따라간다.
          * @details 이름은 상태를 찾는 열쇠다(`AnimationGraphAsset::findNodeByName` 은 첫 일치를 준다). 비었거나 그대로거나 다른 상태가 쓰는 이름이면 바꾸지 않고 false 입니다.
@@ -104,22 +123,33 @@ namespace sw::editor
          * @details 전이의 비교를 트리거로(또는 반대로) 바꿀 때 부른다. 알림은 부른 쪽의 편집 명령이 한다.
          */
         static void fitParameter( AnimationGraphAsset& inoutGraph, hashed_string& inoutName, AnimationParameterType type, AnimationParameterType otherType );
-        /** @brief Resource 상대 경로 @p path 의 애니메이션 그래프 문서를 읽습니다(`EditorToolAssetCommands::loadToolDocument`). */
-        static ReadResult loadGraph( AnimationGraphAsset& outGraph, string_view path );
-        /** @brief 애니메이션 그래프 문서를 @p path 에 씁니다. 실패하면 커맨드가 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool saveGraph( AssetWriter& writer, const AnimationGraphAsset& graph, string_view path );
 
-        // 포즈 노드 종류 표(`AnimationPoseNodeRegistry`)를 읽는 창구다.
-        /** @brief 등록된 포즈 노드 종류 이름들입니다. 게임 · 플러그인이 더할 수 있어 메뉴를 열 때마다 다시 읽는다. */
-        [[nodiscard]] static vector<hashed_string> getPoseNodeTypeNames();
-        /** @brief 종류 @p typeName 의 기본 정의를 @p outDef 에 채웁니다. 모르는 종류면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool tryMakeDefaultPoseNode( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef );
-        /** @brief 종류 @p typeName 의 계약입니다. 모르는 종류면 nullptr 입니다. */
+        /** @brief 포즈 노드 종류 @p typeName 의 계약입니다(`AnimationPoseNodeRegistry`). 모르는 종류면 nullptr 입니다. */
         [[nodiscard]] static const AnimationPoseNodeType* findPoseNodeType( const hashed_string& typeName );
 
     private:
         /** @brief 이름 @p name 을 쓰는 칸 수입니다. */
         [[nodiscard]] FUNCTION( TestCallable )
         static uint32 countParameterUses( const AnimationGraphAsset& graph, const hashed_string& name );
+
+    private:
+        expected<ReadResult, string> readDocument( string_view path, AnimationGraphAsset& outStaged, string& outStatus ) const override;
+        /** @brief 이 애셋의 읽기는 이름 대조를 빼고 읽는 길이 없다. 편집 명령과 `applyNodeRules` 가 모든 중간 상태를 읽히는 글로 지킨다. */
+        [[nodiscard]] bool     readSnapshot( string_view text, AnimationGraphAsset& outGraph ) const override { return outGraph.loadFromDetachedText( text ); }
+        void                   fillDefaultNodes( AnimationGraphAsset& inoutGraph ) const override { ensureDefaultState( inoutGraph ); }
+        void                   applyNodeRules( AnimationGraphAsset& inoutGraph ) const override;
+        [[nodiscard]] LinkEnds getLinkEnds( const AnimationStateTransition& link ) const override { return LinkEnds{ link._fromNode, link._toNode }; }
+        void                   setLinkEnds( AnimationStateTransition& inoutLink, const LinkEnds& ends ) const override;
+        /** @brief 되돌리기 글은 펼친 그래프라 부모를 적지 않는다. 문서의 부모를 지켜 저장이 계속 차이만 쓰게 한다. */
+        void keepBaseID( AnimationGraphAsset& inoutRestored ) const override { inoutRestored._baseID = _graph._baseID; }
+        /** @brief 전이를 더하고 그 id 를 돌려줍니다. */
+        uint32 appendLink( uint32 fromNodeID, uint32 toNodeID );
+
+        static constexpr EditorGraphPinCode kPinCode{ 10 };
+        static constexpr uint32             kInputPinSlot  = 1;
+        static constexpr uint32             kOutputPinSlot = 2;
+
+    private:
+        vector<hashed_string> _listPoseTypeName{}; ///< 노드 더하기 메뉴의 포즈 노드 종류(`collectNodeTypes` 가 채운다)
     };
 } // namespace sw::editor

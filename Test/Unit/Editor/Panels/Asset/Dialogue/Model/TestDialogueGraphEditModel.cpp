@@ -63,7 +63,7 @@ SW_TEST_CASE( DialogueGraphEditModelTest, SpeakersAreAddedAndRemovedByID )
     SW_EXPECT_EQUAL( 1u, graph._listNode[1]._speaker );
     const uint32 guardID = DialogueGraphEditModel::addSpeaker( graph, test::EditorTestWorkspace::getIgnoredRecorder(), "Guard" );
     SW_EXPECT_EQUAL( 2u, guardID );
-    DialogueGraphEditModel::addNode( graph, DialogueAssetNodeType::Dialogue, 6 );
+    graph._listNode.push_back( DialogueGraphEditModel::makeNewNode( graph, DialogueAssetNodeType::Dialogue, 6 ) );
     SW_EXPECT_EQUAL( 1u, graph._listNode.back()._speaker ); // 새 줄은 목록의 첫 화자
 
     DialogueGraphEditModel::removeSpeaker( graph, test::EditorTestWorkspace::getIgnoredRecorder(), 1 );
