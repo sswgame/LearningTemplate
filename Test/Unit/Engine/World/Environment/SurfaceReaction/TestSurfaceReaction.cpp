@@ -292,8 +292,8 @@ SW_TEST_CASE( SurfaceReactionTest, SurfaceBelowSkipsCharacters )
 }
 
 /**
- * @brief [SurfaceReactionTest] 반응 한 줄 내기(`play`)는 효과를 `_point` 에, 데칼을 `_decalPoint` 에 세운다 — 몸에 맞은 탄의 피는 몸 뒤의 면에 튄다
- * @details 변이: 데칼이 `_decalPoint` 를 보지 않으면 몸의 맞은 점(z 0)에 서서 진다.
+ * @brief [SurfaceReactionTest] 반응 한 줄 내기(`play`)는 효과를 `_point` 에, 데칼을 `_decalPoint` 에 `_decalScale` 배로 세워 돌려준다 — 몸에 맞은 탄의 피는 몸 뒤의 면에 튄다
+ * @details 변이: 데칼이 `_decalPoint` 를 보지 않으면 몸의 맞은 점(z 0)에 서서 지고, 배율을 버리면 크기 단언이 진다.
  */
 SW_TEST_CASE( SurfaceReactionTest, PlayPutsTheDecalOnItsOwnPoint )
 {
@@ -318,14 +318,18 @@ SW_TEST_CASE( SurfaceReactionTest, PlayPutsTheDecalOnItsOwnPoint )
     desc._point          = float3{ 0.0f, 1.0f, 0.0f };
     desc._decalPoint     = float3{ 0.0f, 1.0f, 3.0f };
     desc._normal         = float3{ 0.0f, 0.0f, -1.0f };
+    desc._decalScale     = 2.0f;
     desc._effectPoolSize = 4;
-    reactions.play( reaction, desc );
+    const GameObject* const pPlayed = reactions.play( reaction, desc );
 
     SW_REQUIRE_EQUAL( 1u, reactions.getDecalSpawnedCount() );
     const GameObject* const pDecal  = manager.resolveGameObject( reactions.getLastDecal() );
     const GameObject* const pEffect = manager.findGameObjectByName( hashed_string( "VFXPooledEffect" ) );
     SW_REQUIRE_NOT_NULL( pDecal );
     SW_REQUIRE_NOT_NULL( pEffect );
+    SW_EXPECT_TRUE( pPlayed == pDecal );
+    const float4x4 decalWorld = pDecal->getPrimarySceneComponent()->getWorldMatrix();
+    SW_EXPECT_NEAR( 1.0f, float3( decalWorld._11, decalWorld._12, decalWorld._13 ).getLength(), 1.0e-5f ); // 줄의 한 변 0.5 × 배율 2
     SW_EXPECT_NEAR( 3.0f, pDecal->getPrimarySceneComponent()->getWorldPosition()._z, 1.0e-5f );
     SW_EXPECT_NEAR( 0.0f, pEffect->getPrimarySceneComponent()->getWorldPosition()._z, 1.0e-5f );
 }

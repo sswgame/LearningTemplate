@@ -10,7 +10,7 @@
  *          언리얼 Physical Material + OnComponentHit/Rigid Body 충돌 이벤트, 유니티 OnCollisionEnter/Stay 의 relativeVelocity 로 게임마다 손으로 짜던 일을 데이터 한 벌로 둔다.
  *          - 입수: 물은 물리 바디가 아니라 높이 질의라 접촉 사건이 없다. 물 위에 있던 동적 강체가 수면 아래로 든 순간을 `WaterEntryTracker` 가 물 종류의 시작 사건으로 만들어 같은 해석기에 넣는다.
  *          반응 줄은 두 표면 가운데 A 쪽을 먼저 보고(표 조회 해시 한 번), 그 사건의 줄이 없을 때만 B 쪽을 본다. 문턱 · 억제 · 상한은 `EngineConfig::_rigidBodyReaction` 이다.
- *          발걸음(`SurfaceFootprintSubsystem`)과 탄 맞음은 자기 줄을 고른 뒤 같은 `play` 로 낸다 — 사건마다 다른 것(발 방향 · 데칼을 세우는지 · 시계의 주인)은 인자(`PlayDesc`)다.
+ *          발걸음(`SurfaceFootprintSubsystem`) · 탄 맞음 · 몸 맞음(`HitDecalComponent`)은 자기 줄을 고른 뒤 같은 `play` 로 낸다 — 사건마다 다른 것(발 방향 · 데칼을 세우는지 · 시계의 주인)은 인자(`PlayDesc`)다.
  *          보이고 들리는 것뿐이라 전용 서버(`build::kWithClientCode` 가 거짓)는 돌지 않는다.
  */
 #pragma once
@@ -151,6 +151,8 @@ namespace sw
             uint32            _effectPoolSize{ 0 };     ///< 표의 `_stepEffectPoolSize`
             optional<float32> _footprintYaw{};          ///< 적으면 줄의 발자국 도장을 이 방향(라디안)으로 찍는다
             optional<float3>  _decalPoint{};            ///< 데칼만 `_point` 가 아닌 면에 세울 때의 점(몸에 맞은 탄의 피는 몸 뒤의 면에 튄다)
+            float32           _decalAngle{ 0.0f };      ///< 데칼을 법선 둘레로 돌리는 각(라디안) — 같은 자국이 겹쳐 보이지 않게 부르는 쪽이 고른다
+            float32           _decalScale{ 1.0f };      ///< 줄의 `_decalSize` 에 곱한다
             bool              _bDecal{ true };          ///< 줄의 데칼을 세우는지
         };
 
@@ -170,18 +172,14 @@ namespace sw
         /** @brief 잡은 반복 소리를 놓고 기억 · 데칼 목록을 비웁니다. */
         void onSceneCleared() override;
 
-        /** @brief 반응 줄 @p reaction 의 효과 · 소리 · 데칼 · 물결 · 발자국 도장을 @p desc 의 자리에 한 번 냅니다. 발걸음 · 접촉 · 탄 맞음이 함께 쓰고, 줄의 데칼은 여기서만 선다. */
-        void play( const SurfaceReactionDef& reaction, const PlayDesc& desc );
         /**
-         * @brief 데칼 프리팹 @p prefabPath 를 @p world 에 세워 이 씬의 반응 데칼로 쥡니다. 줄의 데칼(`play`)과 반응 줄이 없는 맞음 피(`HitDecalComponent`)가 여기로 온다.
-         * @details 동시에 남는 수는 씬 하나에 하나 — `EngineConfig::_rigidBodyReaction._maxDecals` 이고, 넘으면 가장 오래된 것부터 지운다(`addDecalWithLimit`).
-         *          엔진 설정이 없는 씬이면 오류를 한 번 남기고 세우지 않는다(폴백 상한 없음). 전용 서버는 그리지 않으므로 세우지 않는다.
-         * @return 세운 데칼입니다. 세우지 않았으면 nullptr 입니다.
+         * @brief 반응 줄 @p reaction 의 효과 · 소리 · 데칼 · 물결 · 발자국 도장을 @p desc 의 자리에 한 번 냅니다. 발걸음 · 접촉 · 탄 맞음 · 몸 맞음이 함께 쓰고, 반응 데칼은 여기서만 선다.
+         * @return 세운 데칼입니다. 줄에 데칼이 없거나 세우지 않았으면 nullptr 입니다.
          */
-        GameObject* spawnDecal( const string& prefabPath, const float4x4& world );
+        GameObject* play( const SurfaceReactionDef& reaction, const PlayDesc& desc );
         /** @brief 지금 잡은 반복 소리 수입니다(감시 값 · 테스트). */
         uint32 getLoopCount() const { return _pResolver != nullptr ? _pResolver->getLoopCount() : 0; }
-        /** @brief 이 씬에서 세운 반응 데칼(탄흔 · 충돌 자국) 수입니다(누적 — 감시 값 `Decal.HitSpawned`). */
+        /** @brief 이 씬에서 세운 반응 데칼(탄흔 · 충돌 자국 · 피) 수입니다(누적 — 감시 값 `Decal.HitSpawned`). */
         uint32 getDecalSpawnedCount() const { return _decalSpawnedCount; }
         /** @brief 지금 살아 있는 반응 데칼 수입니다 — 수명 · 비로 스스로 사라진 것과 상한으로 지운 것은 빠진다(감시 값 `Decal.HitActive`). */
         uint32 countActiveDecals() const;
@@ -200,6 +198,13 @@ namespace sw
 
         /** @brief 해석기가 낸 일 하나를 소리 · 효과 · 데칼로 옮깁니다. */
         void apply( const SurfaceReactionRequest& request );
+        /**
+         * @brief 데칼 프리팹 @p prefabPath 를 @p world 에 세워 이 씬의 반응 데칼로 쥡니다(`play` 만 부른다).
+         * @details 동시에 남는 수는 씬 하나에 하나 — `EngineConfig::_rigidBodyReaction._maxDecals` 이고, 넘으면 가장 오래된 것부터 지운다(`addDecalWithLimit`).
+         *          엔진 설정이 없는 씬이면 오류를 한 번 남기고 세우지 않는다(폴백 상한 없음).
+         * @return 세운 데칼입니다. 세우지 않았으면 nullptr 입니다.
+         */
+        GameObject* spawnDecal( const string& prefabPath, const float4x4& world );
         /**
          * @brief 데칼 @p decal 을 @p inoutListDecal(오래된 것부터) 끝에 넣습니다. 스스로 사라진(수명 · 비) 핸들을 먼저 빼고, @p maxCount 에 닿아 있으면 가장 오래된 것부터 지운다.
          * @details 상한 규칙의 한 곳이다. 씬 상태 없이 목록과 상한만 받아 테스트가 바로 본다.

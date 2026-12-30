@@ -3,18 +3,15 @@
 #include "Game/Samples/Hub/Shooter3D/HitDecalComponent.h"
 
 #include "Core/Base/BuildConfig.h"
-#include "Core/Log/LogOnce.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Data/Asset/AssetManager.h"
-#include "Engine/Rendering/Visual/Component/DecalComponent.h"
 #include "Engine/World/Character/Hit/CharacterHitResult.h"
 #include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
@@ -61,6 +58,7 @@ namespace sw
         : Component{ owner }
         , _random{}
         , _spawnedCount{ 0 }
+        , _surfaceTableRef{}
         , _listCastScratch{}
         , _hitSubscription{}
     {
@@ -72,6 +70,22 @@ namespace sw
         Component::onRegister( manager );
         _random.setSeed( _seed );
         _hitSubscription = GameObjectEvents::listen<&HitDecalComponent::handleHit>( *this, &GameObjectEvents::_hitReceived );
+    }
+
+    void HitDecalComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        if ( build::kWithClientCode == false )
+            return;
+        _surfaceTableRef = SurfaceTypeCatalog::findDefault(); // 못 읽으면 `findDefault` 가 오류를 남긴다
+        if ( _surfaceTableRef != nullptr && findReaction() == nullptr )
+            SW_LOG_ERROR_ID( "HitDecal.ReactionMissing", "HitDecal '%#': 표면 종류 '%#' 에 몸 맞음(BodyHit) 반응 줄이 없어 맞아도 튀지 않습니다", getOwner().getName().c_str(), _surfaceType.c_str() );
+    }
+
+    const SurfaceReactionDef* HitDecalComponent::findReaction() const
+    {
+        const SurfaceTypeDef* pType = _surfaceTableRef != nullptr ? _surfaceTableRef->findType( _surfaceType ) : nullptr;
+        return pType != nullptr ? pType->findReaction( SurfaceEvent::BodyHit, false, TagContainer{}, SurfaceContact{} ) : nullptr;
     }
 
     bool HitDecalComponent::tryGetSurface( const GameObjectManager& manager, const HitInfo& hit, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutListScratch,
@@ -87,9 +101,8 @@ namespace sw
 
     void HitDecalComponent::handleHit( const HitInfo& hit )
     {
-        // 전용 서버는 그리지 않는다.
-        const bool bIgnored = build::kWithClientCode == false || hit._damage * hit._damageMultiplier < _minDamage;
-        if ( bIgnored )
+        const SurfaceReactionDef* const pReaction = findReaction(); // 없으면 까닭은 onBeginPlay 가 남겼다(전용 서버는 표를 받지 않는다)
+        if ( pReaction == nullptr || hit._damage * hit._damageMultiplier < _minDamage )
             return;
         GameObject&              owner    = getOwner();
         GameObjectManager* const pManager = findMutableManager();
@@ -97,12 +110,14 @@ namespace sw
         const bool               bCanShow = pManager != nullptr && ContentRulesComponent::isBloodShown( pManager );
         if ( bCanShow == false || tryGetSurface( *pManager, hit, _reach, owner.getObjectID(), _listCastScratch, surface ) == false )
             return; // 튈 면이 닿지 않는다(허공 · 움직이는 것)
-        const float32 angle = _random.nextRange( 0.0f, MathUtil::kTwoPi );
-        const float32 size  = _random.nextRange( _sizeMin, MathUtil::max( _sizeMin, _sizeMax ) );
-        // 상한 · 오래된 것 지우기는 씬의 반응 데칼과 한 목록이다(탄흔 · 충돌 자국과 같은 상한 — `SurfaceReactionSubsystem::spawnDecal`).
-        const float4x4 world = DecalComponent::computeSurfaceWorld( surface._point, surface._normal, angle, size, _depth );
-        if ( pManager->getSubsystem<SurfaceReactionSubsystem>().spawnDecal( _decalPrefab.path(), world ) == nullptr )
-            return; // 까닭은 spawnDecal 이 남겼다
-        ++_spawnedCount;
+        SurfaceReactionSubsystem::PlayDesc desc;
+        desc._point          = hit._point;
+        desc._decalPoint     = surface._point;
+        desc._normal         = surface._normal;
+        desc._decalAngle     = _random.nextRange( 0.0f, MathUtil::kTwoPi );
+        desc._decalScale     = _random.nextRange( _scaleMin, MathUtil::max( _scaleMin, _scaleMax ) );
+        desc._effectPoolSize = _surfaceTableRef->_stepEffectPoolSize;
+        if ( pManager->getSubsystem<SurfaceReactionSubsystem>().play( *pReaction, desc ) != nullptr )
+            ++_spawnedCount;
     }
 } // namespace sw

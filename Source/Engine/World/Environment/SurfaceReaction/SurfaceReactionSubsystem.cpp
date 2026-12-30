@@ -397,10 +397,10 @@ namespace sw
         }
     }
 
-    void SurfaceReactionSubsystem::play( const SurfaceReactionDef& reaction, const PlayDesc& desc )
+    GameObject* SurfaceReactionSubsystem::play( const SurfaceReactionDef& reaction, const PlayDesc& desc )
     {
         if ( build::kWithClientCode == false )
-            return; // 보이고 들리는 것뿐이다
+            return nullptr; // 보이고 들리는 것뿐이다
         if ( reaction._event != SurfaceEvent::Footstep )
             _lastReactionSound = reaction._sound; // 걷는 동안 발소리가 충돌 기록을 덮지 않는다
         if ( reaction._effect.isSet() )
@@ -411,21 +411,21 @@ namespace sw
         ISoundPlayer* const pSound = ISubsystemLocator::findSubsystemFrom<ISoundPlayer>( _manager.getSceneEngineSubsystems()._pEngineSubsystems );
         if ( pSound != nullptr && reaction._sound.empty() == false )
             (void)pSound->postEvent( PostEventDesc{ reaction._sound, desc._point, nullptr, desc._pClockSource } );
+        GameObject* pDecal = nullptr;
         if ( desc._bDecal && reaction._decal.empty() == false )
         {
             const float32 depth = _pResolver != nullptr ? _pResolver->getConfig()._decalDepth : 0.0f; // 설정이 없으면 spawnDecal 이 오류로 멈춘다
-            (void)spawnDecal( reaction._decal.path(), DecalComponent::computeSurfaceWorld( desc._decalPoint.value_or( desc._point ), desc._normal, 0.0f, reaction._decalSize, depth ) );
+            pDecal              = spawnDecal( reaction._decal.path(), DecalComponent::computeSurfaceWorld( desc._decalPoint.value_or( desc._point ), desc._normal, desc._decalAngle, reaction._decalSize * desc._decalScale, depth ) );
         }
         SurfaceDeformSubsystem& deform = _manager.getSubsystem<SurfaceDeformSubsystem>();
         deform.applyRipple( reaction._ripple, desc._point ); // 수면에 닿은 발 · 탄 · 강체는 고리를 낸다(줄에 물결이 없으면 아무것도 하지 않는다)
         if ( desc._footprintYaw.has_value() )
             deform.stamp( reaction._footprint, desc._point, *desc._footprintYaw );
+        return pDecal;
     }
 
     GameObject* SurfaceReactionSubsystem::spawnDecal( const string& prefabPath, const float4x4& world )
     {
-        if ( build::kWithClientCode == false )
-            return nullptr;
         if ( _pResolver == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "SurfaceReaction.DecalNoEngineConfig", "Decal '%#' is not spawned - the scene has no EngineConfig for the decal cap (_rigidBodyReaction._maxDecals)", prefabPath.c_str() );

@@ -10,7 +10,7 @@
  *          종류 이름이 목록의 열쇠라 게임이 덮어쓰기 층(`_listAssetLayer`)으로 종류 하나의 칸만 얹을 수 있다(Hub 가 `_zoneProfile` 을 단다).
  *          모든 물리 재질은 표에 종류가 있어야 한다(테스트 `SurfaceTypeTest.ShippedTableCoversPhysicsMaterials`) — 모르는 재질을 다른 종류로 대신하지 않는다.
  *
- *          반응 표(`_listReaction`)는 종류마다 하나다. 줄마다 사건(발걸음 · 탄 맞음 · 강체 충돌 · 끌림 · 구름)과 조건(젖은 땅 · 부른 쪽 태그)을 적고, 소리(오디오 이벤트) ·
+ *          반응 표(`_listReaction`)는 종류마다 하나다. 줄마다 사건(발걸음 · 탄 맞음 · 강체 충돌 · 끌림 · 구름 · 몸 맞음)과 조건(젖은 땅 · 부른 쪽 태그)을 적고, 소리(오디오 이벤트) ·
  *          효과(`*.vfx.xml`: 흙먼지 · 모래 · 눈 가루 · 물 튀김 · 진흙, 색 · 크기) · 발자국 도장(표면 변형 층) · 발 적시기를 낸다. 언리얼 Physical Material 의 Surface Type 에
  *          거는 반응 표 자리이고, 표면 데이터가 표면 종류 · 탄 맞음 표 · 발걸음 반응 세 곳에 흩어지지 않게 한 곳에 둔다(같은 사건은 처음 맞는 줄 하나).
  *          젖음은 줄의 조건이다 — 같은 흙이라도 땅이 젖었으면(`SurfaceSample::_wetness` ≥ `_wetThreshold`) 젖은 줄(`_bWet`)이 맞는다.
@@ -73,6 +73,7 @@ namespace sw
         Impact,        ///< 강체가 부딪힘
         Slide,         ///< 강체가 끌림
         Roll,          ///< 강체가 구름
+        BodyHit,       ///< 몸이 맞음(근접 · 탄 모두, 피해 사건 `GameObjectEvents::_hitReceived`) — 맞은 몸의 표면 종류로 고른다
     };
 
     /** @brief 탄이 표면에 맞았을 때의 결과입니다(`SurfaceReactionDef::_result`, `ProjectileHit` 줄만). */
@@ -129,7 +130,7 @@ namespace sw
         DataPath _effect;
         PROPERTY( ColorHDR, Tooltip = "Effect tint, HDR linear (rgb above 1 glows)" )
         float4 _effectColor{ 1.0f, 1.0f, 1.0f, 1.0f };
-        PROPERTY( Tooltip = "Decal prefab (its primary component a Decal) stamped on the surface at the point - ProjectileHit and Impact rows only (empty: none)" )
+        PROPERTY( Tooltip = "Decal prefab (its primary component a Decal) stamped on the surface at the point - ProjectileHit, Impact and BodyHit rows only (empty: none)" )
         AssetRef<PrefabAsset> _decal;
         PROPERTY( Min = 0.01, Units = m, Tooltip = "Decal side" )
         float32 _decalSize{ 0.3f };
