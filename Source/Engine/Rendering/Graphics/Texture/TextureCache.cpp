@@ -2162,9 +2162,11 @@ namespace sw
         (void)scope.exposeMember( assetManager, assetManager.getAssetCache<TextureCache>().getRenderTargetDeclarationSink() ); // 주인은 캐시를 가진 에셋 매니저다
     } );
 
-    Texture2D* AssetRefCache<Texture2D>::load( string_view path )
+    TextureHandle AssetRefCache<Texture2D>::load( string_view path )
     {
-        return engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>().acquire( path );
+        TextureHandle handle = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( path, TaskExecutionThread::CallingThread, TextureStreamingGroup::NeverStream );
+        (void)handle.wait(); // 결과는 핸들이 든다
+        return handle;
     }
 
     TextureHandle AssetRefCache<Texture2D>::request( string_view path )

@@ -1,6 +1,6 @@
 /**
  * @file AssetRefCountTable.h
- * @brief 경로마다 참조 수를 세는 캐시 표입니다. 쥔 쪽이 경로로 놓는 캐시(`TextureCache` · `MaterialCache` — `acquire` 가 날 포인터를 주고 `release( path )` 로 짝을 맞춘다)가 정책만 바꿔 씁니다.
+ * @brief 경로마다 참조 수를 세는 캐시 표입니다. 빌린 값이 사라질 때 경로로 놓는 캐시(`TextureCache` 의 `TextureHandle` · `MaterialCache::Handle`)가 정책만 바꿔 씁니다.
  * @details 참조 수는 표만 바꾼다(칸의 `_refCount` 는 private). 그래서 0 아래로 되감기는 길과, 캐시마다 "0 이면 지운다" 조건을 따로 적는 길이 없다.
  *          요청마다 +1, 놓을 때마다 -1, 0 이면 내리는 꼴은 언리얼 `FStreamableHandle` · 유니티 Addressables `Release` 와 같다. 덧붙인 것은 늦은 해제와 고정이다:
  *          0 이 되었어도 다른 스레드가 올리는 중(로드 · 다시 읽기 · 밉 올리기)이면 지우지 않고 그 스레드가 끝날 때 `eraseIfUnused` 로 지우고,

@@ -10515,7 +10515,7 @@
     "PropertyShapeDragEnd": "PropertyShapeDragResult — compute · Result",
     "CommandletResult": "CommandletSelection — `selectAndRun`",
     "DebugStatsMapDot": "DebugStatsViewState::MapPoint — 함수 이름",
-    "MaterialCachePinRelease": "MaterialUnpin — 저장소의 `MeshHandle`, 언리얼 `FStreamableHandle`",
+    "MaterialCachePinRelease": "MaterialCache::Handle — 저장소의 `MeshHandle`, 언리얼 `FStreamableHandle`",
     "_materialLease": "_materialHandle — 저장소의 `MeshHandle`, 언리얼 `FStreamableHandle`",
     "LightAbility": "LightFeatureFlags — D3D `…_FEATURE_FLAGS`, GAS 와 낱말 충돌",
     "kArrAbilityBits": "kArrFeatureBits — D3D `…_FEATURE_FLAGS`, GAS 와 낱말 충돌",
@@ -11859,7 +11859,7 @@
     "StrictRead": "StrictReadResult — 읽는 동작이 아니라 엄격한 읽기의 결과다",
     "SeatPawnFeed": "SeatPawnReplicationServer — 자리 폰을 복제하는 서버 · 클라이언트 쪽이다 — 이 저장소의 `…ReplicationServer` · `…ReplicationClient`",
     "SeatPawnReplica": "SeatPawnReplicationClient — 자리 폰을 복제하는 서버 · 클라이언트 쪽이다 — 이 저장소의 `…ReplicationServer` · `…ReplicationClient`",
-    "EditorPreviewMaterialHold": "EditorAssetSubsystem::PreviewMaterialHandle — 만료 없이 쥐고 있다가 놓는 것은 `…Handle` 이다(NamingCpp)",
+    "EditorPreviewMaterialHold": "MaterialCache::Handle — 만료 없이 쥐고 있다가 놓는 것은 `…Handle` 이다(NamingCpp)",
     "BeastHuntWire": "BeastHuntTripwireState — 인계선을 놓는 단계다 — 선(wire)만으로는 배선으로 읽힌다",
     "GPUMessageFormat": "ShaderMessageText — 셰이더에 적은 글을 컴파일이 번호로 바꾼다. 따로 등록하는 서식 표가 없다",
     "GPUMessageArgument": "ShaderMessageText — 셰이더에 적은 글을 컴파일이 번호로 바꾼다. 따로 등록하는 서식 표가 없다(인자의 종류는 글의 %f · %u 다)",
@@ -13248,7 +13248,7 @@
     "EditorPopupEntry": "EditorPopupSubsystem::Entry — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "EditorPrefabSpawnDesc": "EditorAssetCommands::PrefabSpawnDesc — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "EditorPreviewBarRecord": "EditorPanelCollectionSubsystem::PreviewBarRecord — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
-    "EditorPreviewMaterialHandle": "EditorAssetSubsystem::PreviewMaterialHandle — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
+    "EditorPreviewMaterialHandle": "MaterialCache::Handle — 머티리얼을 빌리는 값은 캐시의 핸들 하나다(2026-12-30)",
     "EditorPreviewTargetState": "EditorRenderViewSubsystem::PreviewTargetState — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "EditorProbeBakeStatus": "EditorStatusViewModel::ProbeBakeStatus — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "EditorSceneFileRequest": "EditorWorkspaceSubsystem::SceneFileRequest — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
@@ -14158,6 +14158,9 @@
     "removeBaseNameLocked": "GameObjectNameTable::remove — 이름 표는 잠금을 모르는 제 형식으로(2026-12-30)",
     "findRegisteredLocked": "ObjectIDTable::find — 한 줄 전달이라 지웠다(2026-12-30)",
     "FitOperatorRegistry": "IFitOperator::find · IFitOperator::subscribe — 내용이 늘 같은 레지스트리를 풀이기마다 짓지 않는다(2026-12-30)",
+    "MaterialUnpin": "MaterialCache::Handle — 고정도 캐시의 핸들 하나로 쥔다(2026-12-30)",
+    "PreviewMaterialHandle": "MaterialCache::Handle — 머티리얼을 빌리는 값은 캐시의 핸들 하나다(2026-12-30)",
+    "acquireForDraw": "MaterialCache::acquire — 빌리는 길은 하나이고 할 일은 `AcquireMode` 로 가른다(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

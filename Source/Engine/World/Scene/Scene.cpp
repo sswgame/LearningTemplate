@@ -511,6 +511,11 @@ namespace sw
         };
     } // namespace
 
+    struct Scene::DefaultMaterial
+    {
+        MaterialCache::Handle _handle{};
+    };
+
     Scene::Scene( string_view name )
         : Scene( name, SceneEngineSubsystems::makeFromBoundEngine() )
     {
@@ -520,11 +525,10 @@ namespace sw
         : _handleSerial{ 0 }
         , _name{ name }
         , _sourcePath{}
-        , _defaultMaterialPath{}
         , _sceneSettings{}
         , _services{ services }
         , _objectManager{ make_unique<GameObjectManager>( services ) }
-        , _pMaterial{ nullptr }
+        , _defaultMaterial{ make_unique<DefaultMaterial>() }
         , _baseScenePath{}
         , _mapSceneInstance{}
         , _mapInstanceMember{}
@@ -548,14 +552,10 @@ namespace sw
     {
         // 에셋 매니저가 없으면 기본 머티리얼을 잡을 곳도 없다 — 카메라와 메시 기본값만 채운다.
         const string materialPath = _services._pAssetManager != nullptr ? SceneInternal::resolveDefaultMaterialPath( _services._pDefaultAssets ) : string{};
-        const bool   bNewMaterial = materialPath.empty() == false && ( _pMaterial == nullptr || _defaultMaterialPath != materialPath );
-        if ( bNewMaterial )
+        if ( materialPath.empty() == false )
         {
-            releaseDefaultMaterial();
-            _defaultMaterialPath         = materialPath;
-            MaterialCache& materialCache = _services._pAssetManager->getAssetCache<MaterialCache>();
-            _pMaterial                   = materialCache.acquire( materialPath ); // 빈 경로가 아니면 실패하지 않는다 — 초기화 실패는 `initializePending` 이 알린다
-            materialCache.requestInitialize( materialPath );                      // 렌더 쪽의 `applySceneDefaults` 가 초기화한다
+            // 초기화는 렌더 쪽의 `applySceneDefaults` 가 하고, 실패는 `initializePending` 이 알린다. 다시 불려도 같은 머티리얼을 옮겨 받을 뿐이다.
+            _defaultMaterial->_handle = _services._pAssetManager->getAssetCache<MaterialCache>().acquire( materialPath, MaterialCache::AcquireMode::Initialize );
         }
         // 카메라는 프레임마다 다시 고른다 — 여기서 못 고르면(오브젝트 관리자 없음) 렌더 경로가 "카메라 없음" 으로 알린다.
         resolveActiveGameCamera();
@@ -1771,7 +1771,7 @@ namespace sw
      */
     void Scene::shutdown()
     {
-        releaseDefaultMaterial();
+        _defaultMaterial->_handle.reset();
         // 셀을 버린다 — 내린 씬에 다음 갱신이 셀을 다시 짓지 않게.
         _objectManager->getSubsystem<SceneStreamingSubsystem>().endSubLevel();
         _objectManager->getSubsystem<SceneDataLayerSubsystem>().endScene(); // 매니저 비우기(`onSceneCleared`)는 복원이라 묶음을 지킨다 — 내리는 길은 여기서 버린다
@@ -1940,13 +1940,9 @@ namespace sw
         return resolveCamera( _activeGameCamera );
     }
 
-    void Scene::releaseDefaultMaterial()
+    Material* Scene::getMaterial() const
     {
-        // 경로가 있으면 `initialize` 가 이 에셋 매니저로 잡은 것이다.
-        if ( _defaultMaterialPath.empty() == false && _services._pAssetManager != nullptr )
-            _services._pAssetManager->getAssetCache<MaterialCache>().release( _defaultMaterialPath );
-        _pMaterial = nullptr;
-        _defaultMaterialPath.clear();
+        return _defaultMaterial->_handle.get();
     }
 
     CameraComponent* Scene::resolveCamera( TComponentHandle<CameraComponent> handle ) const

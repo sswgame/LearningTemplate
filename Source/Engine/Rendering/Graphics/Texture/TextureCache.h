@@ -518,11 +518,11 @@ namespace sw
     template <typename T>
     struct AssetRefCache;
 
-    /** @brief `AssetRef<Texture2D>` 는 텍스처 캐시로 간다. 소유권은 캐시가 갖고 받은 쪽이 `release` 한다(`TextureCache::acquire`). */
+    /** @brief `AssetRef<Texture2D>` 는 텍스처 캐시로 간다. `load` 는 읽기가 끝난(`Ready` 나 `Failed`) 핸들이라 디바이스를 쓰는 스레드에서만 부른다. */
     template <>
     struct SW_API AssetRefCache<Texture2D>
     {
-        static Texture2D*    load( string_view path );
+        static TextureHandle load( string_view path );
         static TextureHandle request( string_view path );
     };
 } // namespace sw

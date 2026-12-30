@@ -22,6 +22,7 @@
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/Material/MaterialRenderBinding.h"
 #include "Engine/Rendering/Graphics/Material/MaterialRenderVersion.h"
+#include "Engine/Rendering/Graphics/Material/MaterialTextureLoad.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -108,11 +109,11 @@ namespace sw
         [[nodiscard]] bool initRHI( IRHIDevice* pDevice );
         /**
          * @brief 초기화(파일 읽기, 텍스처 요청, 셰이더 레이아웃 맞추기) 상태입니다(캐시의 줄이 잠금 아래에서 읽으므로 원자다). 그릴 수 있는 것은 `Ready` 뿐입니다.
-         * @details `Idle` → (`requestInitialize`) `Pending` → (게임 스레드의 `initializePending`) `Ready` | `Failed`. 디바이스가 사라지면 `Ready` · `Pending` 은 `Idle` 로 돌아가고 `Failed` 는 남습니다.
+         * @details `Idle` → (`MaterialCache::acquire`) `Pending` → (게임 스레드의 `initializePending`) `Ready` | `Failed`. 디바이스가 사라지면 `Ready` · `Pending` 은 `Idle` 로 돌아가고 `Failed` 는 남습니다.
          *          패킷 빌더는 `Ready` 가 아닌 머티리얼의 배치를 만들지 않습니다.
          */
         AsyncLoadState getInitState() const { return _initState.load( std::memory_order_acquire ); }
-        /** @brief 초기화 상태를 정합니다. 초기화 결과는 `initialize` 가, 요청은 `MaterialCache::requestInitialize` 가 씁니다. */
+        /** @brief 초기화 상태를 정합니다. 초기화 결과는 `initialize` 가, 요청은 `MaterialCache::acquire` 가 씁니다. */
         void setInitState( AsyncLoadState state ) { _initState.store( state, std::memory_order_release ); }
         /**
          * @brief 렌더 스레드에 건널 (프록시, 지금 값의 불변 사본)입니다(게임 스레드). 값(바이트, stride, 텍스처 슬롯)이 바뀐 뒤 처음 부를 때만 사본을 새로 만든다.
@@ -435,15 +436,11 @@ namespace sw
         /** @brief 텍스처 프로퍼티 칸 하나입니다. 이름 · SRV · 요청 · 빌린 대신 텍스처가 한 칸에 같이 다닌다(차례를 맞춰야 하는 나란한 목록을 두지 않는다). */
         struct TextureSlot
         {
-            hashed_string      _name{};                         ///< 프로퍼티 이름(인스턴스가 같은 칸을 덮어쓴다)
-            RHITextureSRVIndex _srv{ kInvalidDescriptorIndex }; ///< 백엔드 SRV 인덱스(에뮬 백엔드의 칸 바인딩용). 빈 칸은 kInvalidDescriptorIndex
-            string             _acquiredPath{};                 ///< 요청한 경로(프로퍼티의 assetPath). 빈 칸이면 비어 있다
-            TextureHandle      _load{};                         ///< 텍스처 로드(`TextureCache::request`). 준비되면 참조를, 실패하면 누락 체커를 가리키는 번호를 쥔다
-            string             _borrowedPath{};                 ///< 대신 빌린 경로(`acquire` · `release` 짝) — 로드가 번호를 내지 못했으면 누락 텍스처, 아니면 빈 문자열
-            string             _cacheKey{};                     ///< `_acquiredPath` 의 `AssetIndex::toCacheKey`(요청 때 한 번 구한다) — 스트리밍 요구가 프레임마다 다시 정규화하지 않게 쥔다
-
-            /** @brief 제 텍스처 로드를 쥔 칸이면(빈 칸도, 대신 빌린 칸도 아니면) true 입니다. */
-            bool hasOwnLoad() const { return _load.isValid() && _borrowedPath.empty(); }
+            hashed_string       _name{};                         ///< 프로퍼티 이름(인스턴스가 같은 칸을 덮어쓴다)
+            RHITextureSRVIndex  _srv{ kInvalidDescriptorIndex }; ///< 백엔드 SRV 인덱스(에뮬 백엔드의 칸 바인딩용). 빈 칸은 kInvalidDescriptorIndex
+            MaterialTextureLoad _load{};                         ///< 프로퍼티의 텍스처. 준비되면 참조를, 늦게 실패하면 누락 체커를 가리키는 번호를 쥔다. 번호를 받지 못했으면 비운다
+            TextureHandle       _standIn{};                      ///< 로드가 번호를 내지 못한 칸이 대신 그리는 누락 체커
+            string              _cacheKey{};                     ///< 프로퍼티 경로의 `AssetIndex::toCacheKey`(요청 때 한 번 구한다, 빈 칸이면 비어 있다) — 스트리밍 요구가 프레임마다 다시 정규화하지 않게 쥔다
         };
 
         /** @brief initialize 가 받은 에셋 경로입니다. 디바이스가 바뀌면 이 경로만으로 스스로 복원합니다. */

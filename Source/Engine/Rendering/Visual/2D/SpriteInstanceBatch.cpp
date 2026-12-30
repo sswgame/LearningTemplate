@@ -49,7 +49,7 @@ namespace sw
         // 빌린 값이 그 캐시에 반납하므로 씬의 에셋 매니저에서 빌린다.
         AssetManager* const pAssetManager = manager.getSceneEngineSubsystems()._pAssetManager;
         if ( pAssetManager != nullptr )
-            _materialHandle = pAssetManager->getAssetCache<MaterialCache>().acquireForDraw( materialPath );
+            _materialHandle = pAssetManager->getAssetCache<MaterialCache>().acquire( materialPath, MaterialCache::AcquireMode::Draw );
         Material* const pMaterial = _materialHandle.get();
 
         shared_ptr<MaterialInstance> instance;
