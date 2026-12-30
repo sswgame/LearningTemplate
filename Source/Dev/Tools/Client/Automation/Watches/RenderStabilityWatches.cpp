@@ -12,13 +12,13 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Dev/Tools/Automation/Interface/AutomationReadiness.h"
 #include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 #include "Dev/Tools/Client/Automation/Watches/RenderStabilityConditions.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderConvergenceSample.h"
 
 namespace sw

@@ -13,6 +13,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Tools/Asset/AssetReferenceFields.h"
 #include "Dev/Tools/Automation/Interface/AutomationResult.h"
 #include "Dev/Tools/Automation/Interface/AutomationScenario.h"
 #include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
@@ -33,7 +34,6 @@
 #include "Editor/Shell/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 
-#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -511,7 +511,7 @@ namespace sw::editor
             /** @brief 글을 칩니다. 글 안의 에셋 참조(`guid:<32자>`)는 사람이 치는 지금 경로로 풀어 넣고, 풀 수 없으면 치지 않고 실패로 적습니다. */
             static bool runText( IAutomationStepContext& runner, const AutomationStep& step )
             {
-                const expected<string> text = AssetIndex::expandReferenceTexts( step.readValidatedProperties<EditorTextParams>()._value );
+                const expected<string> text = AssetReferenceFields::expandReferenceTexts( step.readValidatedProperties<EditorTextParams>()._value );
                 if ( text.has_value() == false )
                 {
                     runner.recordFailure( step, StringUtil::toString( text.error() ) );

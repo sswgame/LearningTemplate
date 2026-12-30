@@ -59,6 +59,7 @@ namespace sw
         Confirmed,       ///< 확인했습니다.
         ConfirmTimedOut, ///< 확인하지 않아 되돌렸습니다.
         Loaded,          ///< 사용자 파일을 읽었거나 기본값으로 되돌리는 등 전체가 바뀌었습니다.
+        StartupApplied,  ///< 엔진 기동이 확정 값을 모두 대상에 넣었습니다(프로세스에 한 번. 게임 재시작의 `reapplyAll` 은 알리지 않는다).
     };
 
     /** @brief 변경 통보 하나입니다. 전체 이벤트(확인, 로드)는 `_settingID` 가 비어 있습니다. */
@@ -296,14 +297,6 @@ namespace sw
         /** @brief 다음 실행에 닿을 값(`NeedsRestart`)이 확정돼 있으면 true 입니다. */
         bool isRestartRequired() const;
 
-        /**
-         * @brief 기준과 다른 확정 값(보류 · 확인 대기 포함)을 기준으로 되돌려 대상에 다시 넣습니다. 파일에는 쓰지 않습니다. 기준이 없으면 아무 일도 하지 않습니다.
-         * @details 자동화 세션이 다음 단계 앞에서 전역 변수와 함께 부른다(`AutomationSessionSubsystem::startStage`). 게임을 다시 시작해도 남는 사용자 설정이라 게임 인스턴스 수명이 아니다. 전역 변수 대상은 기동 적용처럼 넣는다 — 명령줄로 준 변수(`<Launch>`)를 덮지 않는다.
-         *          다음 실행에 닿는 설정(`NeedsRestart`)은 확정 값만 되돌린다.
-         * @return 되돌린 설정 수입니다.
-         */
-        uint32 restoreScenarioBaseline();
-
         // ------------------------------------------------------------------------------
         // 6) 키 바인딩과 글리프
         // ------------------------------------------------------------------------------
@@ -407,10 +400,11 @@ namespace sw
         /** @brief `resolveKey` 의 본문입니다. 없거나 타입이 다르면 오류를 남기고 비어 있습니다. */
         [[nodiscard]] optional<uint32> resolveKeyIndex( const hashed_string& settingID, UserSettingType expectedType ) const;
         /** @brief 핸들이 가리키는 지금 값입니다. 다른 스키마에서 푼 핸들이면 단언으로 멈춥니다. */
-        const string&        getKeyValue( const hashed_string& settingID, uint32 settingIndex ) const;
-        bool                 isEnabledAt( uint32 settingIndex ) const;
-        bool                 isAvailableAt( uint32 settingIndex ) const;
-        [[nodiscard]] bool   applyToTarget( uint32 settingIndex, const string& value, bool bStartup );
+        const string& getKeyValue( const hashed_string& settingID, uint32 settingIndex ) const;
+        bool          isEnabledAt( uint32 settingIndex ) const;
+        bool          isAvailableAt( uint32 settingIndex ) const;
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool                 applyToTarget( uint32 settingIndex, const string& value, bool bStartup );
         UserSettingSetResult setPendingAt( uint32 settingIndex, const string& normalized, UserSettingSetResult normalizeResult );
         /** @brief @p value 를 설정 @p settingIndex 의 값으로 정규화하고 선택지 · 키 겹침을 봅니다. 결과는 `Accepted` · `Clamped` · `Rejected` · `Conflict` 중 하나입니다. */
         UserSettingSetResult normalizeForSetting( uint32 settingIndex, string_view value, string& outNormalized ) const;
@@ -463,13 +457,6 @@ namespace sw
          */
         [[nodiscard]] FUNCTION( TestCallable )
         UserSettingsFileReadResult loadUserFromDetachedText( string_view jsonText, string_view sourceName );
-        /**
-         * @brief 자동화 단계 경계의 기준으로 지금 확정 값을 기억합니다. 무인 실행의 기동이 적용(`reapplyAll`)을 마친 뒤 한 번 부릅니다.
-         * @details 시나리오 체인은 단계마다 새 프로세스처럼 시작해야 한다. 세션은 전역 변수만 되돌리므로(`AutomationSessionSubsystem::startStage`) 핸들러 대상(언어 · 키 바인딩 · 화질 묶음)과
-         *          확정 값 자체는 이 기준이 되돌린다 — 예전에는 시나리오마다 끝에서 손으로 되돌렸고, 지면 다음 단계로 샜다.
-         */
-        FUNCTION( TestCallable )
-        void captureScenarioBaseline();
 
     private:
         PROPERTY( NoSave )
@@ -484,7 +471,6 @@ namespace sw
         UserSettingEventDelegate                _onEvent;
         uint8                                   _bStartupApplied : 1;   ///< 첫 `reapplyAll`(기동 적용)이 지났는지 나타냅니다. 그 뒤로 `NeedsRestart` 값은 바뀌지 않습니다.
         vector<DataPath EngineDefaultAssets::*> _listStartupSchemaPath; ///< `addStartupSchema` 가 더한 스키마 칸(기동이 사용자 파일보다 먼저 읽는다)
-        vector<ScalabilityPresetValue>          _listScenarioBaseline;  ///< 자동화 단계 경계의 기준 확정 값(`captureScenarioBaseline`). 설정 id 로 찾아 기준 뒤에 스키마가 늘어도 어긋나지 않는다. 비면 기준이 없다
 
     private:
         /** @brief 키 바인딩 대상 맵 등록의 구독입니다. 풀리면 `releaseKeyBindingInputMap` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */

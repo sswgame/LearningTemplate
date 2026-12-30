@@ -242,7 +242,6 @@ Base = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토대
 "Engine/Animation/Notify/" = "알림 표(처리기 · 인자) 정의 값"
 "Engine/Data/Asset/" = "에셋 핸들 · 경로 값과 쿠킹 기록 값"
 "Engine/Audio/" = "이벤트 · 버스 · 감쇠 정의와 엔진 상태 사본(값) — 서비스 · 엔진 헤더는 위 patterns 가 막는다"
-"Engine/Diagnostics/Automation/" = "감시 값 등록(View 가 그린 결과를 감시 값으로 낸다 — 검토 B 2)"
 "Engine/Gameplay/Behavior/" = "행동 트리 정의 값"
 "Engine/World/Character/" = "캐릭터 외형 정의 값"
 "Engine/World/Physics/Cloth/" = "천 설정 값"

@@ -316,8 +316,7 @@ class EditorLayersExtensionViewExemptTest(unittest.TestCase):
 
 
 # ------------------------------------------------------------------------------
-# 모듈 층 표 회귀 검사 — 실제 `Config/Build/Layers/EngineLayers.toml` 로 층을 매긴다. 포괄 키가 없는 `Engine/Diagnostics/Automation` 뿌리에 더한 파일은
-# 표에 없는 파일이라 configure 오류이고(기능의 감시 값 · 조건은 주인 폴더에서 등록한다), 가장 긴 키가 이긴다.
+# 모듈 층 표 회귀 검사 — 실제 `Config/Build/Layers/EngineLayers.toml` 로 층을 매긴다. 폴더 키는 아래 파일을 덮고, 가장 긴 키가 이긴다.
 # 없는 파일을 가리키는 [layer] 줄도 configure 오류다(옮긴 파일의 줄이 남아 통합 구성이 선 자리). 실제 표(Core · Foundation · Engine · GameFramework · Editor)를
 # configure 와 같은 생성기로 돌려 지금 저장소에서 서는지도 본다.
 # ------------------------------------------------------------------------------
@@ -334,16 +333,9 @@ class EngineLayerTableTest(unittest.TestCase):
         self.assertEqual([relative for relative in list_relative if not (root_dir / relative).is_file()], [], "테스트가 가리키는 파일이 없다 — 옮긴 이름으로 고친다")
         return self._assign(*list_relative)
 
-    def test_file_added_to_automation_root_stays_below_features(self) -> None:
-        """감시 값 등록이 뿌리에 쌓여 렌더 감시 값을 끌어 전용 서버 빌드가 깨졌다 — 뿌리 파일도 기능 단(6~) · 렌더러보다 아래 층이라 include 가 린트에 걸린다."""
-        for name in ("AutomationNewWatches.cpp", "AutomationNewUtil.h", "Client/AutomationNewWatches.cpp"):
-            relative = f"Diagnostics/Automation/{name}"
-            with self.subTest(relative=relative):
-                self.assertLess(self._assign(relative)[relative], self._map_layer["Rendering/Visual"])
-
     def test_folder_key_covers_files_below(self) -> None:
-        layers = self._assign_existing("Diagnostics/Automation/AutomationReadiness.h", "Base/Module/EngineABIUtil.h", "Base/Module/EngineABIUtil.cpp")
-        self.assertEqual(layers, {"Diagnostics/Automation/AutomationReadiness.h": 5, "Base/Module/EngineABIUtil.h": 0, "Base/Module/EngineABIUtil.cpp": 0})
+        layers = self._assign_existing("Diagnostics/Profiling/ProfileKey.h", "Base/Module/EngineABIUtil.h", "Base/Module/EngineABIUtil.cpp")
+        self.assertEqual(layers, {"Diagnostics/Profiling/ProfileKey.h": 1, "Base/Module/EngineABIUtil.h": 0, "Base/Module/EngineABIUtil.cpp": 0})
 
     def test_row_naming_a_missing_file_is_configure_error(self) -> None:
         root_dir = get_project_root() / "Source" / MODULE_ROOT_FOLDER["Engine"]

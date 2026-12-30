@@ -507,7 +507,7 @@ namespace sw::editor
                 for ( const utf8 ch : name )
                 {
                     // 이름 한 마디라 폴더 구분자는 받지 않고, 새 이름은 소문자다(`AssetPaths::validateLowercaseAssetName`).
-                    const bool bLowerIDChar = CharUtil::isUpper( ch ) == false && AssetPaths::isAssetIDChar( ch );
+                    const bool bLowerIDChar = CharUtil::isUpper( ch ) == false && AssetReferenceFields::isAssetIDChar( ch );
                     if ( ch == '/' || bLowerIDChar == false )
                         return false;
                 }
@@ -535,9 +535,9 @@ namespace sw::editor
                 {
                     const string_view window{ inoutText.data() + offset, oldID.size() };
                     const bool        bMatched          = StringUtil::startsWith( window, oldID, TextCase::IgnoreCase );
-                    const bool        bBefore           = offset == 0 || AssetPaths::isAssetIDChar( inoutText[offset - 1] ) == false;
+                    const bool        bBefore           = offset == 0 || AssetReferenceFields::isAssetIDChar( inoutText[offset - 1] ) == false;
                     const size_t      endIndex          = offset + oldID.size();
-                    const bool        bAfter            = endIndex == inoutText.size() || AssetPaths::isAssetIDChar( inoutText[endIndex] ) == false;
+                    const bool        bAfter            = endIndex == inoutText.size() || AssetReferenceFields::isAssetIDChar( inoutText[endIndex] ) == false;
                     const bool        bReplaceReference = bMatched && bBefore && bAfter;
                     if ( bReplaceReference )
                     {

@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"

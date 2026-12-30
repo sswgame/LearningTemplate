@@ -225,7 +225,6 @@ namespace sw
         , _onEvent{}
         , _bStartupApplied{ SW_FALSE }
         , _listStartupSchemaPath{}
-        , _listScenarioBaseline{}
     {
     }
 
@@ -814,45 +813,6 @@ namespace sw
         broadcast( {}, UserSettingEventType::ConfirmTimedOut );
     }
 
-    void UserSettingsSubsystem::captureScenarioBaseline()
-    {
-        const vector<UserSettingDef>& listSetting = _schema.getSettings();
-        _listScenarioBaseline.clear();
-        _listScenarioBaseline.reserve( _valueTable.getCount() );
-        for ( uint32 settingIndex = 0; settingIndex < _valueTable.getCount(); ++settingIndex )
-        {
-            _listScenarioBaseline.push_back( ScalabilityPresetValue{ listSetting[settingIndex]._id, _valueTable.getCommitted( settingIndex ) } );
-        }
-    }
-
-    uint32 UserSettingsSubsystem::restoreScenarioBaseline()
-    {
-        if ( _listScenarioBaseline.empty() )
-            return 0;
-        const vector<UserSettingDef>&             listSetting   = _schema.getSettings();
-        const vector<ConfirmCountdown::HeldValue> listHeld      = _confirm.release();
-        uint32                                    restoredCount = 0;
-        // 기준은 설정 id 로 찾는다. 기준 뒤에 더해진 설정(게임 모듈이 더 읽었다)은 기준이 없어 그대로 둔다.
-        for ( const ScalabilityPresetValue& baseline : _listScenarioBaseline )
-        {
-            const optional<uint32> settingFound = findIndex( baseline._settingID );
-            if ( settingFound.has_value() == false )
-                continue;
-            const uint32 settingIndex = *settingFound;
-            const bool   bUnconfirmed = VectorUtil::findBy<&ConfirmCountdown::HeldValue::_settingIndex>( listHeld, settingIndex ) != nullptr;
-            const bool   bInTarget    = _valueTable.discardPending( settingIndex ) || bUnconfirmed; // 보류한 `Immediate` 값은 이미 대상에 들어가 있다
-            if ( _valueTable.getCommitted( settingIndex ) == baseline._value && bInTarget == false )
-                continue;
-            _valueTable.setCommitted( settingIndex, baseline._value );
-            const UserSettingDef& def = listSetting[settingIndex];
-            if ( def._applyTiming != UserSettingApplyTiming::NeedsRestart )
-                (void)applyToTarget( settingIndex, baseline._value, def._targetType == UserSettingTargetType::GlobalVariable ); // 대상이 없는 설정은 건너뛴다
-            broadcast( def._id, UserSettingEventType::Applied );
-            ++restoredCount;
-        }
-        return restoredCount;
-    }
-
     bool UserSettingsSubsystem::isRestartRequired() const
     {
         const vector<UserSettingDef>& listSetting = _schema.getSettings();
@@ -1223,9 +1183,7 @@ namespace sw
         if ( loadUserFile() == false && bAutomatedRun == false )
             (void)applyAutoDetectedPreset( HardwareDetectionResult::detect() ); // 맞는 프리셋이 없으면 기본값 그대로다
         reapplyAll();
-        // 무인 실행(시나리오 체인)은 이 값이 단계마다의 시작 값이다 — 앞 단계가 바꾼 설정은 단계 되돌리기가 여기로 되돌린다.
-        if ( bAutomatedRun )
-            captureScenarioBaseline();
+        broadcast( {}, UserSettingEventType::StartupApplied );
         return SubsystemInitResult::Succeeded;
     }
 

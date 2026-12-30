@@ -47,8 +47,7 @@ else()
 endif()
 
 # 자동화 실행기(실행기 · 세션 · 판정 · 보고 · 시나리오 녹화)는 엔진에 없다 — 개발 도구 `Dev/Tools/Client/Automation` 이 짓는다(배포 · 전용 서버는 짓지 않는다).
-# 엔진에 남는 것은 배포 런타임이 쓰는 것이다: `AutomationReadiness`(렌더러가 낸다).
-# 감시 값 형식(`AutomationWatchValue.h`)과 감시 값 등록 · 읽기(질의 · 대상 고르기), 단계 · 차단 조건 등록 표, 시나리오 형식 · 단계 문맥 · 단계 인자 · 임시 폴더 · 시한 · 자동 플레이 등록과 실행기만 쓰는 것은 `Dev/Tools/Automation/` 에 있다.
+# 준비 상태 값(`AutomationReadiness`) · 감시 값 형식(`AutomationWatchValue.h`)과 감시 값 등록 · 읽기(질의 · 대상 고르기), 단계 · 차단 조건 등록 표, 시나리오 형식 · 단계 문맥 · 단계 인자 · 임시 폴더 · 시한 · 자동 플레이 등록과 실행기만 쓰는 것은 `Dev/Tools/Automation/` 에 있다.
 # 게임은 `Dev/` · 테스트 소스만 DevTools 를 본다(TargetLayers `[devAllow]`). 다른 런타임 파일이 그 헤더에 닿으면 린트 `layers` 가 막는다.
 
 # 전용 서버가 짓지 않는 엔진 폴더(`Renderer/` 등 — `SW_EXCLUDED_ENGINE_FOLDERS`)도 위 구성의 표가 소스와 리플렉션 입력에서 뺀다(ExcludedSources.cmake 의 `SW_SERVER_EXCLUDED_SOURCE_PATTERNS`).

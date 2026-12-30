@@ -4,7 +4,7 @@
  *
  * 머티리얼 셰이더 뼈대(material_shader.hlsli)의 사용자다. 위치 오프셋 훅이 쿼드 꼭짓점을 카메라를 보는 판 위로 옮긴다(카드 메시의 꼭짓점은 구 상자의 모서리라 부호만 읽는다 —
  * 컬링 상자가 구를 덮게). 보간 칸 훅이 프레임 셋과 프레임마다의 UV(카메라 → 꼭짓점 광선이 프레임 그림 면과 만나는 자리)를 낸다.
- * 방향 사상 · 프레임 축 · 고르기는 C++ MeshImpostor 와 같은 파일(impostor_math.hlsli)을 컴파일한다.
+ * 방향 사상 · 프레임 축 · 고르기는 에디터 굽기(MeshImpostorBaker)와 같은 파일(impostor_math.hlsli)을 컴파일한다.
  * 머티리얼은 정점에서만 읽는다(GL 은 두 단계가 구조버퍼를 읽으면 링크를 거절한다) — 텍스처 번호 · 컷오프는 보간 칸으로 넘긴다.
  * 그림자도 드리운다. 판이 바라보는 눈은 지금 패스의 뷰-투영에서 구해(`Impostor::computeViewEye`) 그림자 패스에서는 판이 빛을 보고 프레임도 빛 방향으로 고른다
  * (언리얼 Impostor Baker 의 그림자와 같은 방식). 먼 셀도 그림자 거리 안에 들 수 있어 끄면 땅 그림자와 수관의 자기 그늘이 빠지고 메시 LOD 보다 밝아진다.
@@ -260,7 +260,7 @@ MaterialSurface computeMaterialSurface( PixelContext context )
 
     const float4 albedo = MaterialTexture::sampleIndex( user._frames.x, atlas0 ) * weight.x + MaterialTexture::sampleIndex( user._frames.x, atlas1 ) * weight.y +
                           MaterialTexture::sampleIndex( user._frames.x, atlas2 ) * weight.z;
-    // 아틀라스 노멀은 메시 공간이고 밉이 정규화하지 않은 평균이다(C++ MeshImpostorInternal::downsample). a 는 구운 깊이다(`ImpostorMath::encodeDepth`).
+    // 아틀라스 노멀은 메시 공간이고 밉이 정규화하지 않은 평균이다(C++ MeshImpostorBakerInternal::downsample). a 는 구운 깊이다(`ImpostorMath::encodeDepth`).
     const float4 normalDepth0 = MaterialTexture::sampleIndex( user._frames.y, atlas0 );
     const float4 normalDepth1 = MaterialTexture::sampleIndex( user._frames.y, atlas1 );
     const float4 normalDepth2 = MaterialTexture::sampleIndex( user._frames.y, atlas2 );

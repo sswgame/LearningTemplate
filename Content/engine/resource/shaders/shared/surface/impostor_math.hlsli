@@ -1,5 +1,5 @@
 /**
- * impostor_math.hlsli: 팔면체 임포스터의 방향 사상 · 프레임 축 · 프레임 고르기 · 깊이 칸의 스칼라 식. 임포스터 셰이더(impostor.hlsl)와 C++ MeshImpostor(굽기 · 테스트)가 **같은 파일**을 컴파일한다.
+ * impostor_math.hlsli: 팔면체 임포스터의 방향 사상 · 프레임 축 · 프레임 고르기 · 깊이 칸의 스칼라 식. 임포스터 셰이더(impostor.hlsl)와 에디터 굽기(MeshImpostorBaker)가 **같은 파일**을 컴파일한다.
  *
  * 두 언어가 함께 받는 모양만 쓴다(terrain_layer_math.hlsli 와 같은 길): 스칼라 인자, 값은 작은 구조체로 돌려주고, 내장 함수는 C++ 다리 `sw::shadermath`(ShaderInterop.h)에 있는 것만.
  * 방향은 y 가 위인 메시 공간이다. 프레임 격자 칸은 uv = 번호 / (프레임 수 - 1) 이다.

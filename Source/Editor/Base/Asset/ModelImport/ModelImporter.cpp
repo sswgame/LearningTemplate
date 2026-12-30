@@ -32,6 +32,7 @@
 #include "Editor/Base/Asset/EditorFileTransaction.h"
 #include "Editor/Base/Asset/EditorImporterRegistration.h"
 #include "Editor/Base/Asset/ModelImport/MeshFractureUtil.h"
+#include "Editor/Base/Asset/ModelImport/MeshImpostorBaker.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportAnimation.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportGeometry.h"
@@ -42,6 +43,7 @@
 #include "Editor/Base/Asset/ModelImport/ToonMaterialDef.h"
 #include "Editor/Base/Asset/Texture/RawImageData.h"
 #include "Editor/Base/Asset/Texture/TextureImporter.h"
+#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Animation/AnimationClip.h"
@@ -82,7 +84,7 @@ namespace sw::editor
             static constexpr float32 kMillimetersPerMeter = 1000.0f;
 
             /** @brief 모델 임포트의 굽기 단계입니다. 섞는 순서도 이 순서다. */
-            using BakeSteps = BakeStepList<MeshFractureUtil, MeshLODLevel, MeshImpostor, BodySurfaceTransfer>;
+            using BakeSteps = BakeStepList<MeshFractureUtil, MeshLODLevel, MeshImpostorBaker, BodySurfaceTransfer>;
 
             /**
              * @brief 규칙의 굽기 단계 글과 판을 원본 해시 @p hash 에 섞습니다. 규칙이 없는 단계는 섞지 않아, 그 단계를 쓰지 않는 모델의 해시는 그대로다.
@@ -771,9 +773,9 @@ namespace sw::editor
              * @brief PBR 머티리얼 하나를 임포스터 굽기의 표면으로 옮깁니다(알베도 이미지를 풀고 기본 색 · 마스크 컷오프를 싣는다). 텍스처가 없으면 기본 색 × 정점 색이다.
              * @return 알베도 이미지를 풀지 못하면 오류를 남기고 false 입니다.
              */
-            [[nodiscard]] static bool tryMakeImpostorSurface( const ModelImportPBRMaterial& pbr, string_view sourcePath, MeshImpostor::Surface& outSurface )
+            [[nodiscard]] static bool tryMakeImpostorSurface( const ModelImportPBRMaterial& pbr, string_view sourcePath, MeshImpostorBaker::Surface& outSurface )
             {
-                outSurface                       = MeshImpostor::Surface{};
+                outSurface                       = MeshImpostorBaker::Surface{};
                 outSurface._baseColor            = pbr._baseColor;
                 outSurface._alphaCutoff          = pbr._bAlphaCutoff == SW_TRUE ? pbr._alphaCutoff : 0.0f;
                 const ModelImportTexture& albedo = pbr._arrTexture[PBRTextureSlot::Albedo];
@@ -797,9 +799,9 @@ namespace sw::editor
              * @details 표면은 구간마다 그 구간의 glTF PBR 머티리얼이고(`ModelImportResult::_listPBRMaterial`), 구간이 없으면 모델 머티리얼(`_pbrMaterial`)이다. 머티리얼 색을 정점에 구운
              *          모델은 기본 색 흰색 × 정점 색이다. 툰(VRM) 구간 · 스킨드 모델은 임포스터를 받지 않는다(식생의 정적 메시만).
              */
-            [[nodiscard]] static bool bakeImpostor( const ModelImportRule& rule, string_view sourcePath, ModelImportResult& inoutResult, MeshImpostor::Atlas& outAtlas )
+            [[nodiscard]] static bool bakeImpostor( const ModelImportRule& rule, string_view sourcePath, ModelImportResult& inoutResult, MeshImpostorBaker& outBaker )
             {
-                outAtlas = MeshImpostor::Atlas{};
+                outBaker = MeshImpostorBaker{};
                 if ( rule._impostor.has_value() == false )
                     return true;
                 if ( inoutResult._bSkinned == SW_TRUE || inoutResult._listToonMaterial.empty() == false )
@@ -807,7 +809,7 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.ImpostorRuleMatchedSkinned", "Impostor rule '%#' matched %# - only static non-VRM meshes bake an impostor", rule._name.c_str(), sourcePath );
                     return false;
                 }
-                vector<MeshImpostor::Surface> listSurface;
+                vector<MeshImpostorBaker::Surface> listSurface;
                 if ( inoutResult._listSection.empty() )
                 {
                     listSurface.emplace_back();
@@ -822,7 +824,7 @@ namespace sw::editor
                         return false;
                 }
                 const ModelImportImpostorRule& impostorRule = *rule._impostor;
-                if ( MeshImpostor::bake( hashCombineBakeSteps( rule, 0 ).makeKey<MeshImpostor>(), inoutResult._mesh, listSurface, impostorRule._framesPerAxis, impostorRule._frameResolution, inoutResult._mesh._impostor, outAtlas ) == false )
+                if ( outBaker.bake( hashCombineBakeSteps( rule, 0 ).makeKey<MeshImpostorBaker>(), inoutResult._mesh, listSurface, impostorRule._framesPerAxis, impostorRule._frameResolution, inoutResult._mesh._impostor ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.ImpostorBakeFailed", "Impostor bake of %# failed (rule '%#') - see the bake error above", sourcePath, rule._name.c_str() );
                     return false;
@@ -832,10 +834,10 @@ namespace sw::editor
 
             /**
              * @brief 구운 임포스터 아틀라스를 메시 옆 폴더에 DDS 두 장으로 씁니다(`MeshImpostor::makeAlbedoPath`). 임포스터가 없으면 아무것도 하지 않는다(옆 폴더는 임포트마다 비운다).
-             * @details 쿠킹 묶음마다 같은 밉(`MeshImpostor::makeAtlasMipChain`)으로 변형(`a.astc.dds` …)도 굽는다. 옷차림 아틀라스처럼 원본 파일이 없어 `--cook-texture-variants` 가 다시 만들 수 없다.
+             * @details 쿠킹 묶음마다 같은 밉(`MeshImpostorBaker::makeAtlasMipChain`)으로 변형(`a.astc.dds` …)도 굽는다. 옷차림 아틀라스처럼 원본 파일이 없어 `--cook-texture-variants` 가 다시 만들 수 없다.
              *          두 장 모두 색 용도다. 노멀 · 깊이는 rgb 노멀 + a 깊이라 2 채널 노멀 형식(ETC2 묶음의 EAC_RG11)에 담기지 않는다.
              */
-            [[nodiscard]] static bool writeImpostorAtlas( const MeshImpostor& impostor, const MeshImpostor::Atlas& atlas, const AbsolutePath& sourcePath, const AbsolutePath& outputPath )
+            [[nodiscard]] static bool writeImpostorAtlas( const MeshImpostor& impostor, const MeshImpostorBaker& baker, const AbsolutePath& sourcePath, const AbsolutePath& outputPath )
             {
                 if ( impostor._framesPerAxis == 0u )
                     return true;
@@ -852,7 +854,7 @@ namespace sw::editor
                     return false;
                 for ( const bool bAlbedo : { true, false } )
                 {
-                    const vector<vector<uint8>> listMipBytes = impostor.makeAtlasMipChain( atlas, bAlbedo );
+                    const vector<vector<uint8>> listMipBytes = baker.makeAtlasMipChain( impostor, bAlbedo );
                     vector<const uint8*>        listMip;
                     vector<uint8>               payload;
                     for ( const vector<uint8>& level : listMipBytes )
@@ -862,7 +864,7 @@ namespace sw::editor
                     }
                     const AbsolutePath& basePath   = bAlbedo ? albedoPath : normalPath;
                     const uint32        dxgiFormat = bAlbedo ? DDSFormat::kDXGIFormatR8G8B8A8UnormSRGB : DDSFormat::kDXGIFormatR8G8B8A8Unorm;
-                    if ( listMip.empty() || ImageFileWriter::writeDDS( basePath, payload, atlas._size, atlas._size, static_cast<uint32>( listMip.size() ), dxgiFormat ) == false )
+                    if ( listMip.empty() || ImageFileWriter::writeDDS( basePath, payload, baker._size, baker._size, static_cast<uint32>( listMip.size() ), dxgiFormat ) == false )
                     {
                         SW_LOG_ERROR_ID( "ModelImporter.FailedWriteImpostor", "Failed to write impostor atlas %#", basePath.c_str() );
                         return false;
@@ -870,7 +872,7 @@ namespace sw::editor
                     for ( const TextureFormatFamily& family : listCookFamily )
                     {
                         const AbsolutePath variantPath = FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( basePath.str(), family._suffix ) );
-                        if ( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::Color, bAlbedo, sourcePath, variantPath ) == false )
+                        if ( TextureImporter::writeVariantMipChain( listMip, baker._size, baker._size, family, TextureFormatUsage::Color, bAlbedo, sourcePath, variantPath ) == false )
                         {
                             SW_LOG_ERROR_ID( "ModelImporter.FailedWriteImpostorVariant", "Failed to write impostor atlas variant %#", variantPath.c_str() );
                             return false;
@@ -884,10 +886,10 @@ namespace sw::editor
 
             /**
              * @brief 읽은 모델 @p result 의 산출물(`.mesh` · 임포스터 아틀라스 · 머티리얼 · 파쇄 · 스켈레톤 · 부착 메시 · 클립 · 프리팹)을 씁니다. 하나라도 지면 오류를 남기고 false 입니다(앞 판 되돌리기는 `importModel`).
-             * @details 임포스터는 부르는 쪽이 미리 굽는다(@p impostorAtlas). 서술이 `.mesh` 에 든다.
+             * @details 임포스터는 부르는 쪽이 미리 굽는다(@p impostorBaker). 서술이 `.mesh` 에 든다.
              */
             [[nodiscard]] static bool writeImportedFiles( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const ModelImportRule& rule, const AbsolutePath& outputPath, ModelImportResult& result,
-                                                          const MeshImpostor::Atlas& impostorAtlas )
+                                                          const MeshImpostorBaker& impostorBaker )
             {
                 const AbsolutePath sideFolder = ModelImporter::makeImportedSideFolder( outputPath );
                 if ( MeshAssetFormat::saveToFile( outputPath, result._mesh ) == false )
@@ -895,7 +897,7 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.FailedWriteMeshAsset", "Failed to write mesh asset %#", outputPath.str() );
                     return false;
                 }
-                if ( writeImpostorAtlas( result._mesh._impostor, impostorAtlas, sourcePath, outputPath ) == false )
+                if ( writeImpostorAtlas( result._mesh._impostor, impostorBaker, sourcePath, outputPath ) == false )
                     return false;
                 if ( ModelImportMaterial::writeMaterialSections( result, sourcePath, sideFolder ) == false )
                     return false;
@@ -957,7 +959,7 @@ namespace sw::editor
             [[nodiscard]] static bool collectNestedStems( const AbsolutePath& importedMeshPath, unordered_set<string>& outUniqueStemKey )
             {
                 outUniqueStemKey.clear();
-                const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( importedMeshPath );
+                const optional<AbsolutePath> contentRoot = EditorPaths::findContentRootOf( importedMeshPath );
                 if ( contentRoot.has_value() == false )
                     return true; // 뿌리 밖 결과(테스트 임시 폴더)는 다른 원본의 자취가 없다
                 const string       contentID = AssetPaths::toContentAssetID( *contentRoot, importedMeshPath.removeExtension().str() );
@@ -1055,7 +1057,7 @@ namespace sw::editor
             /** @brief 임포트 결과 @p importedMeshPath 의 모델이 꺼낸 이미지를 두는 원본 텍스처 폴더(`Content/<x>/raw/textures/<y>`)입니다. 콘텐츠 뿌리 밖이면 빈 경로입니다. */
             static AbsolutePath findImageFolder( const AbsolutePath& importedMeshPath )
             {
-                const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( importedMeshPath );
+                const optional<AbsolutePath> contentRoot = EditorPaths::findContentRootOf( importedMeshPath );
                 const string                 meshID      = contentRoot.has_value() ? AssetPaths::toContentAssetID( *contentRoot, importedMeshPath.str() ) : string{};
                 const string                 sourceID    = meshID.empty() ? string{} : AssetIdentityRules::makeImportSourceID( meshID );
                 return sourceID.empty() ? AbsolutePath{} : ModelImportMaterial::makeRawTextureFolder( AssetIdentityRules::makeSourceDiskPath( *contentRoot, sourceID ) );
@@ -1374,8 +1376,8 @@ namespace sw::editor
             return false;
 
         // 임포스터는 메시를 쓰기 전에 굽는다 — 서술이 `.mesh` 에 든다(LOD 사슬의 마지막 단계).
-        MeshImpostor::Atlas impostorAtlas{};
-        if ( ModelImporterInternal::bakeImpostor( rule, sourcePath.str(), result, impostorAtlas ) == false )
+        MeshImpostorBaker impostorBaker{};
+        if ( ModelImporterInternal::bakeImpostor( rule, sourcePath.str(), result, impostorBaker ) == false )
             return false;
 
         // 옆 폴더는 임포트할 때마다 새로 쓴다. 규칙에서 빠진 클립과 사라진 부착 메시가 이전 파일로 남지 않게 하기 위해서다. 앞 판은 저널의 백업으로 옮겨 두고, 도중에 지면
@@ -1425,7 +1427,7 @@ namespace sw::editor
             }
             bSetAside = bSetAside && transaction.recordFill( folder, std::move( listKeptStem ) );
         }
-        bool bWritten = bSetAside && ModelImporterInternal::writeImportedFiles( assetPaths, sourcePath, rule, outputPath, result, impostorAtlas );
+        bool bWritten = bSetAside && ModelImporterInternal::writeImportedFiles( assetPaths, sourcePath, rule, outputPath, result, impostorBaker );
         for ( const AbsolutePath& oldImage : listOldImage )
         {
             if ( bWritten && FileUtil::isRegularFile( oldImage ) == false )
@@ -1502,7 +1504,7 @@ namespace sw::editor
             const string_view formatFolder = imported._folder == kImportFolder ? imported.findFormatFolder( outputSuffix ) : string_view{};
             if ( formatFolder.empty() )
                 continue;
-            const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( sideFolder );
+            const optional<AbsolutePath> contentRoot = EditorPaths::findContentRootOf( sideFolder );
             const string                 sideID      = contentRoot.has_value() ? AssetPaths::toContentAssetID( *contentRoot, sideFolder.str() ) : string{};
             const string                 folderID    = sideID.empty() ? string{} : imported.makeFormatFolderID( sideID, formatFolder );
             return folderID.empty() ? sideFolder.join( formatFolder ) : AssetPaths::joinContentPath( *contentRoot, folderID );
@@ -1701,8 +1703,8 @@ namespace sw::editor
             return false; // 모자란 목록으로 "다 있다" 고 답하지 않는다
         const AbsolutePath imageFolder = ModelImporterInternal::findImageFolder( importedMeshPath );
         if ( imageFolder.empty() )
-            return true;                                                                                               // 뿌리 밖 결과는 이미지를 꺼내지 않는다
-        const AbsolutePath contentRoot = AssetPaths::findContentRootOf( importedMeshPath ).value_or( AbsolutePath{} ); // 이미지 폴더를 찾았으면 뿌리도 있다
+            return true;                                                                                                // 뿌리 밖 결과는 이미지를 꺼내지 않는다
+        const AbsolutePath contentRoot = EditorPaths::findContentRootOf( importedMeshPath ).value_or( AbsolutePath{} ); // 이미지 폴더를 찾았으면 뿌리도 있다
         for ( const AbsolutePath& file : listFile )
         {
             string     text;

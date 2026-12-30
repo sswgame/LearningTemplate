@@ -212,7 +212,7 @@ namespace sw
         /**
          * @class EngineRegistrationList
          * @brief 엔진 서브시스템의 등록 목록이고, 칸을 묶은 엔진 범위를 듭니다. 엔진 이미지의 것은 `EngineScopeUtil::getRegistrationList` 하나이고, 테스트는 자기 목록에 자기 등록을 단다.
-         * @details 엔진 이미지 안에서만 등록한다(개발은 DLL 이라 오브젝트가 모두 들어가고, 배포 정적 링크는 Engine 을 통째로 링크한다 — `sw_link_whole_archive_internal`).
+         * @details 등록은 내려가지 않는 이미지(Engine · DevTools)만 한다(개발은 DLL 이라 오브젝트가 모두 들어가고, 배포 정적 링크는 Engine 을 통째로 링크한다 — `sw_link_whole_archive_internal`).
          *          정적 등록자가 엔진보다 먼저 달므로 상수 초기화(`constexpr` 생성자)이고 소멸자가 하는 일이 없다.
          */
         REFLECT( DevReflect )

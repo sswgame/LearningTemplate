@@ -25,6 +25,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunPolicy.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
+#include "Dev/Tools/Client/Automation/Runner/UserSettingsBaselineSubsystem.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
 #include "Dev/Tools/Client/Shader/ShaderHotReloadSubsystem.h"
@@ -36,7 +37,6 @@
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIndex.h"
-#include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
@@ -347,7 +347,7 @@ namespace sw
             // 사람(무인 실행에서는 앞 단계)이 정한 프로세스 수명 값도 시작 값으로 — 사용자 설정, 마지막 입력 장치(글리프 · UI 입력 방식). 게임을 다시 시작하는 것만으로는 바뀌지 않아야 한다
             // (패드를 쥔 사람의 타이틀 복귀가 키보드 글리프로 바뀌지 않게).
             // 셋 다 필수 서브시스템이다(`SW_SUBSYSTEM_SLOT( …, Required, … )`) — 없으면 바인딩이 이미 멈췄으므로 널 검사로 넘기지 않는다.
-            (void)engine::EngineScopeUtil::getSubsystem<UserSettingsSubsystem>().restoreScenarioBaseline();
+            (void)engine::EngineScopeUtil::getSubsystem<UserSettingsBaselineSubsystem>().restore();
             engine::EngineScopeUtil::getSubsystem<InputSubsystem>().setActiveGlyphStyle( InputGlyphStyle::KeyboardMouse );
             engine::EngineScopeUtil::getSubsystem<UISubsystem>().setInputMode( UIInputMode::Pointer );
             // 창 크기도 시작 때로 — 앞 단계가 바꾼 크기에서 편집기의 기본 배치를 세우면 도크 칸이 새 프로세스와 화소 몇 개 달라 골든이 어긋났다(씬 뷰 160x64 대 62).

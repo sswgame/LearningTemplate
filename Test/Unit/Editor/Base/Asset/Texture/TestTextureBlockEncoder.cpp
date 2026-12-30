@@ -7,6 +7,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Editor/Base/Asset/ModelImport/MeshImpostorBaker.h"
 #include "Editor/Base/Asset/Texture/RawImageData.h"
 #include "Editor/Base/Asset/Texture/TextureBlockEncoder.h"
 #include "Editor/Base/Asset/Texture/TextureImportConfig.h"
@@ -22,7 +23,6 @@
 #include "Engine/Rendering/Graphics/Texture/TextureFormatFamily.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Rendering/Graphics/Mesh/MeshImpostorTestAccess.h"
 
 #include <astcenc/astcenc.h>
 #include <etcpak/Decode.hpp>
@@ -348,13 +348,13 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain
     impostor._framesPerAxis   = 4;
     impostor._frameResolution = 16;
     impostor._radius          = 1.0f;
-    MeshImpostor::Atlas atlas{};
-    atlas._size = MeshImpostorTestAccess::getAtlasSize( impostor );
-    atlas._listAlbedo.assign( static_cast<size_t>( atlas._size ) * atlas._size * 4, 0x80 );
-    atlas._listNormalDepth = atlas._listAlbedo;
+    MeshImpostorBaker baker{};
+    baker._size = impostor.getAtlasSize();
+    baker._listAlbedo.assign( static_cast<size_t>( baker._size ) * baker._size * 4, 0x80 );
+    baker._listNormalDepth = baker._listAlbedo;
 
-    const vector<vector<uint8>> listMipBytes = impostor.makeAtlasMipChain( atlas, true );
-    SW_REQUIRE_EQUAL( MeshImpostorTestAccess::getMipCount( impostor ), static_cast<uint32>( listMipBytes.size() ) );
+    const vector<vector<uint8>> listMipBytes = baker.makeAtlasMipChain( impostor, true );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listMipBytes.size() ); // 프레임 한 변 16 → 8 → 4
     SW_EXPECT_EQUAL( static_cast<size_t>( 16 * 16 * 4 ), listMipBytes.back().size() ); // 64 → 32 → 16, 프레임 한 변 4
     vector<const uint8*> listMip;
     for ( const vector<uint8>& level : listMipBytes )
@@ -374,7 +374,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain
     family._hdr    = RHIFormat::R16G16B16A16_FLOAT;
 
     const AbsolutePath sourcePath = root.join( "Content/engine/raw/models/tree.glb" );
-    SW_REQUIRE_TRUE( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::Color, true, sourcePath, outputPath ) );
+    SW_REQUIRE_TRUE( TextureImporter::writeVariantMipChain( listMip, baker._size, baker._size, family, TextureFormatUsage::Color, true, sourcePath, outputPath ) );
     vector<uint8> output;
     SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ).has_value() );
     DDSImageData loaded;
@@ -382,9 +382,9 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain
     SW_EXPECT_EQUAL( DDSFormat::kEngineDXGIETC2RGBA8SRGB, loaded._dxgiFormat ); // 알베도는 BC 본(R8G8B8A8_UNORM_SRGB)처럼 sRGB 다
     SW_EXPECT_TRUE( Texture2D::toRHIFormatFromDXGI( loaded._dxgiFormat ) == RHIFormat::ETC2_RGBA8_UNORM_SRGB );
     SW_EXPECT_EQUAL( 64u, loaded._width );
-    SW_EXPECT_EQUAL( MeshImpostorTestAccess::getMipCount( impostor ), loaded._mipCount );
+    SW_EXPECT_EQUAL( static_cast<uint32>( listMipBytes.size() ), loaded._mipCount );
     SW_EXPECT_LOG( "TextureImporter.VariantNoEncoder" );
-    SW_EXPECT_FALSE( TextureImporter::writeVariantMipChain( listMip, atlas._size, atlas._size, family, TextureFormatUsage::HDR, false, sourcePath, outputPath ) ); // HDR 은 선형이다
+    SW_EXPECT_FALSE( TextureImporter::writeVariantMipChain( listMip, baker._size, baker._size, family, TextureFormatUsage::HDR, false, sourcePath, outputPath ) ); // HDR 은 선형이다
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
 

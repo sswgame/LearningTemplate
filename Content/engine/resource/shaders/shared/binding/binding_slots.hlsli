@@ -617,7 +617,7 @@
 // 머리카락 셰이딩(hair_shading.hlsli · 테스트 TestHairShading)의 F0 와 거칠기 하한.
 #define SW_HAIR_F0            0.04652f
 #define SW_HAIR_MIN_ROUGHNESS 0.05f
-// 임포스터 프레임 바탕축(impostor.hlsl · C++ MeshImpostor 굽기) — 오른쪽 축이 이보다 짧으면 방향이 거의 수직이라 +X 로 둔다.
+// 임포스터 프레임 바탕축(impostor.hlsl · C++ MeshImpostorBaker) — 오른쪽 축이 이보다 짧으면 방향이 거의 수직이라 +X 로 둔다.
 #define SW_IMPOSTOR_VERTICAL_AXIS_EPSILON 1.0e-4f
 // 층 굽기 루트 상수(layer_bake.hlsl · C++ TextureLayerBakeConstants) — 격자 범위(크기 [최소, 최대], 회전 [−최대, 최대] 도), 번짐 이동 범위(UV),
 // RotationFlags 칸의 배치(비트 18) · 대칭(비트 19) 표지.

@@ -23,6 +23,7 @@
 #include "Editor/Base/Asset/AssetSourceLocator.h"
 #include "Editor/Base/Asset/EditorContentScan.h"
 #include "Editor/Base/Asset/EditorFileTransaction.h"
+#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Base/PathRemovalType.h"
@@ -1534,7 +1535,7 @@ namespace sw::editor
 
     bool AssetImportPipeline::isExtractedSource( const AbsolutePath& sourcePath )
     {
-        const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( sourcePath );
+        const optional<AbsolutePath> contentRoot = EditorPaths::findContentRootOf( sourcePath );
         string                       metaText;
         if ( contentRoot.has_value() == false || FileUtil::readOptionalTextFile( AssetMeta::makePath( sourcePath ), metaText ) != ReadResult::Read )
             return false;

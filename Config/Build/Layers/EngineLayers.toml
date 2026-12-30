@@ -42,7 +42,6 @@ Text = 2
 # 5 — 월드: 컴포넌트 모델 코어 · 씬
 "World/Object" = 5
 "World/Scene" = 5
-"Diagnostics/Automation" = 5                       # 감시 값 형식(대상 객체를 찾아 읽는다)과 준비 상태 값. 기능(6~9)은 자기 폴더에서 등록한다 — 이 층이라 뿌리에 더한 파일도 기능 · 렌더러를 include 하지 못한다
 # 6~9 — 기능: 각자 자기 컴포넌트 · 씬 서비스를 든다. 한 층에 두면 기능끼리 순환이 자랐다(Animation↔Character · Physics · Visual) — 단으로 가르고,
 #        같은 단 안의 폴더끼리 서로 include 하는 것은 린트 `layers` 가 막는다(층 판정은 위 층만 본다).
 #        언리얼 PhysicsCore · Engine(메시 · 스켈레탈) → AnimGraphRuntime · ClothingSystem → 게임플레이 플러그인과 같은 방향이다.

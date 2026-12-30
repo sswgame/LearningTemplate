@@ -14,6 +14,7 @@
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
 
+#include "Dev/Tools/Asset/AssetReferenceFields.h"
 #include "Dev/Tools/Automation/AutomationRunnerParams.h"
 #include "Dev/Tools/Automation/Interface/AutomationScenario.h"
 #include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
@@ -31,7 +32,6 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
@@ -527,7 +527,7 @@ namespace sw
     {
         const AutomationExpectLogParams params = step.readValidatedProperties<AutomationExpectLogParams>();
         // `contains` 안의 `guid:` 참조는 지금 경로로 바꿔 견준다 — 로그는 경로를 적고, 시나리오는 옮겨도 낡지 않게 정체성을 적는다.
-        const expected<string> contains = AssetIndex::expandReferenceTexts( params._contains );
+        const expected<string> contains = AssetReferenceFields::expandReferenceTexts( params._contains );
         if ( contains.has_value() == false )
         {
             context.recordFailureFormat( step, "ExpectLog id '%#' contains: %#", params._id, StringUtil::toString( contains.error() ) );

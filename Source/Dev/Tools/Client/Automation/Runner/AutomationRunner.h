@@ -17,6 +17,7 @@
 
 #include "Dev/Tools/Automation/AutomationFrameStats.h"
 #include "Dev/Tools/Automation/AutomationStallDetector.h"
+#include "Dev/Tools/Automation/Interface/AutomationReadiness.h"
 #include "Dev/Tools/Automation/Interface/AutomationResult.h"
 #include "Dev/Tools/Automation/Interface/AutomationScenario.h"
 #include "Dev/Tools/Automation/Interface/IAutomationStepContext.h"
@@ -28,7 +29,6 @@
 #include "Dev/Tools/Client/Automation/Scenario/AutomationTimeline.h"
 
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
 #include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 

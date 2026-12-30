@@ -17,7 +17,7 @@
  *     서비스 표가 서기 전의 기동 코드는 그 객체를 참조로 받는다. 도메인을 떼면 `onDiskDomainUnmounted` 를 알리고, 합성 기록(`AssetComposition`, 직렬화 층)은
  *     같은 주인(`ContentRootSubsystem`)이 이 알림에 묶어 그 도메인의 기록을 지운다.
  *     언리얼은 경로 규칙(`FPaths`)만 정적 함수이고 마운트 · 검색 상태는 플랫폼 파일 사슬(`IPlatformFile`) · 마운트 지점과 `UAssetManager` 의 검색 경로가
- *     객체로 가진다 — 여기서도 상태 없는 규칙(`isAssetIDChar` · `isExcludedForTarget` · `collectContentFiles`)만 정적으로 남긴다.
+ *     객체로 가진다 — 여기서도 상태 없는 규칙(`isUnderDomain` · `isExcludedForTarget` · `collectContentFiles`)만 정적으로 남긴다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -131,24 +131,11 @@ namespace sw
          */
         [[nodiscard]] static bool collectContentFiles( const AbsolutePath& contentRoot, string_view extension, vector<AbsolutePath>& outListFile );
         /**
-         * @brief `collectContentFiles` 가 모은 파일의 에셋 id(`toContentAssetID`)를 @p outListAssetID 에 더합니다. 루트가 폴더가 아니면 더할 것이 없고 true 입니다.
-         * @details 목록을 못 읽었거나 뿌리 밖 파일이 있으면 오류를 남기고 false 입니다. 루트 밖 파일만 빼고 나머지 id 는 더한다(부르는 쪽이 나머지를 계속 본다).
-         */
-        [[nodiscard]] static bool collectContentAssetIDs( const AbsolutePath& contentRoot, string_view extension, vector<string>& outListAssetID );
-        /**
          * @brief 콘텐츠 뿌리 @p contentRoot 에 있는 공용 팩(`constant::path::kArrSharedPack`) 밖 도메인(DLC · 게임 · 개발 전용)입니다. 폴더가 없는 몫은 들지 않는다.
          * @details id 의 디스크 자리는 `joinContentPath` 다. 쿠커 · 셰이더 스탬프 · 에디터가 함께 쓰는 나열 하나다.
          */
         [[nodiscard]] static vector<string> collectProjectDomains( const AbsolutePath& contentRoot );
 
-        /**
-         * @brief @p ch 가 에셋 id 에 오는 글자(`[a-z0-9_.-/]`, 대소문자 무시)면 true 입니다. 에셋 id 의 문자 집합은 여기 하나다.
-         * @details 글 안에서 참조의 앞뒤 경계를 찾는 훑기(에디터 에셋 색인, 옮기기의 참조 고쳐 쓰기)가 같은 집합을 써야 한쪽이 찾은 참조를 다른 쪽이 고친다.
-         *          글에 적힌 참조는 대문자가 섞일 수 있어 대소문자를 접는다(id 는 `normalizeAssetID` 가 소문자로 맞춘다).
-         */
-        static bool isAssetIDChar( utf8 ch );
-        /** @brief @p path 가 @p listDomain(소문자 도메인 이름) 가운데 하나의 아래(`isUnderDomain`)면 true 입니다. */
-        static bool startsWithDomain( string_view path, const vector<string>& listDomain );
         /**
          * @brief 에셋 id @p assetID 가 도메인 @p domain 아래(`<도메인>/…`, 도메인 이름은 대소문자 무시)면 그 아래 부분(원래 표기)이고, 아니면 빈 글입니다.
          * @details 도메인 아래 판정은 이것 하나다(캐시 내리기 · 참조 검사 · 뿌리 종류 · 원본과 산출물 id). 도메인 이름뿐인 글은 아래가 아니다.
@@ -169,14 +156,6 @@ namespace sw
          *          붙인 디스크 도메인은 이 모양이 아니라 `toAssetID` 로 푼다.
          */
         [[nodiscard]] static string toContentAssetID( const AbsolutePath& contentRoot, string_view diskPath );
-        /**
-         * @brief 디스크 경로 @p diskPath 가 든 체크아웃의 콘텐츠 루트입니다 — 가장 가까운 조상 `Content`(`constant::path::kContentFolder`).
-         *        작업 도메인 폴더 아래는 그 부모(실행 뿌리)입니다. 콘텐츠 루트 아래가 아니면 없음입니다.
-         * @details 콘텐츠 루트를 받지 않는 임포터 내부(결과의 형식 폴더 · 중첩 원본 자취)가 쓴다.
-         *          루트를 아는 쪽은 그 루트로 `toContentAssetID` 를 부른다. 돌려주는 루트는 쓰기 경로(`AbsolutePath`)라 받는 경로도 그 형식이다.
-         *          읽기 전용 `DiskPath` 를 글로 되돌려 쓰기 경로를 다시 짓지 않는다.
-         */
-        [[nodiscard]] static optional<AbsolutePath> findContentRootOf( const AbsolutePath& diskPath );
         /**
          * @brief 콘텐츠 루트 @p contentRoot 기준 에셋 id @p assetID 의 디스크 자리를 글로만 잇습니다(디스크를 보지 않는다). 작업 도메인(`AssetDomainRole::Scratch`)은 `getScratchFolderPath` 아래,
          *        콘텐츠 도메인은 그 도메인 폴더의 종류 폴더 아래입니다(도메인 이름만이면 그 종류 폴더 자신).

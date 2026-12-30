@@ -12,6 +12,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/Asset/AssetReferenceFields.h"
 #include "Dev/Tools/Automation/AutomationRunnerParams.h"
 #include "Dev/Tools/Automation/AutomationScaleText.h"
 #include "Dev/Tools/Automation/Interface/AutomationResult.h"
@@ -389,8 +390,8 @@ namespace sw
             if ( hit == string_view::npos || fromID.empty() )
                 break;
             const size_t end            = hit + fromID.size();
-            const bool   bStartBoundary = hit == 0 || AssetPaths::isAssetIDChar( text[hit - 1] ) == false;
-            const bool   bEndBoundary   = end == text.size() || text[end] == '/' || AssetPaths::isAssetIDChar( text[end] ) == false;
+            const bool   bStartBoundary = hit == 0 || AssetReferenceFields::isAssetIDChar( text[hit - 1] ) == false;
+            const bool   bEndBoundary   = end == text.size() || text[end] == '/' || AssetReferenceFields::isAssetIDChar( text[end] ) == false;
             const bool   bAtBoundary    = bStartBoundary && bEndBoundary;
             result.append( text.substr( cursor, hit - cursor ) );
             result.append( bAtBoundary ? toID : fromID );

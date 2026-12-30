@@ -8,8 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Dev/Tools/Automation/AutomationStallDetector.h"
-
-#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
+#include "Dev/Tools/Automation/Interface/AutomationReadiness.h"
 
 namespace sw
 {

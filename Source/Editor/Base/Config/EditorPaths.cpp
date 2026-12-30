@@ -44,6 +44,25 @@ namespace sw::editor
         return folder.has_value() && FileUtil::isFolder( *folder ) ? *folder : DiskPath{};
     }
 
+    optional<AbsolutePath> EditorPaths::findContentRootOf( const AbsolutePath& diskPath )
+    {
+        const AbsolutePath& scratchFolder = AssetPaths::getScratchFolderPath();
+        if ( diskPath.empty() )
+            return nullopt;
+        if ( scratchFolder.empty() == false && PathUtil::isPathUnderRoot( scratchFolder.str(), diskPath.str(), RootInclusion::ExcludeRoot ) )
+            return scratchFolder.getParent();
+        for ( AbsolutePath folder = diskPath.getParent(); folder.empty() == false; )
+        {
+            if ( PathUtil::isSameDiskPath( PathUtil::getFileNamePart( folder.str() ), constant::path::kContentFolder ) )
+                return folder;
+            AbsolutePath parent = folder.getParent();
+            if ( parent.str().size() >= folder.str().size() )
+                break;
+            folder = std::move( parent );
+        }
+        return nullopt;
+    }
+
     string EditorPaths::getSceneDialogFolderPath()
     {
         return findContentFolder( PathUtil::joinPath( editor::EditorSubsystem::getSubsystem<const GameConfig>()._packRoot.get(), constant::path::kMapsFolder ) ).str();

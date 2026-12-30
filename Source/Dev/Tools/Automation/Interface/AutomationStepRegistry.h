@@ -12,10 +12,9 @@
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Time/Duration.h"
 
+#include "Dev/Tools/Automation/Interface/AutomationReadiness.h"
 #include "Dev/Tools/Automation/Interface/AutomationScenario.h"
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
-
-#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

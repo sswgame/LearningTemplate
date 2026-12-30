@@ -6,10 +6,10 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/Cook/CookSourceRules.h"
 #include "Dev/Tools/Material/MaterialGraphNodeRegistry.h"
 
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 
 namespace sw
@@ -86,11 +86,11 @@ namespace sw
     bool MaterialGraphNodeLibrary::loadAll( const AbsolutePath& contentRoot )
     {
         _listEntry.clear(); // 다시 읽기 — 고친 선언 파일을 본다
-        vector<string> listLibraryID;
-        bool           bAllLoaded = AssetPaths::collectContentAssetIDs( contentRoot, MaterialGraphNodeLibraryDef::kExtension, listLibraryID );
-        for ( const string& libraryID : listLibraryID )
+        vector<CookSourceFile> listLibrary;
+        bool                   bAllLoaded = CookSourceRules::collectFilesToCook( contentRoot, { MaterialGraphNodeLibraryDef::kExtension }, listLibrary );
+        for ( const CookSourceFile& library : listLibrary )
         {
-            bAllLoaded = loadFile( libraryID ) && bAllLoaded;
+            bAllLoaded = loadFile( library.getAssetID() ) && bAllLoaded;
         }
         return bAllLoaded;
     }

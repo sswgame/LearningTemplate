@@ -4,10 +4,10 @@
 #include "Dev/Tools/Automation/AutomationStallDetector.h"
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
-#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
+#include "Dev/Tools/Automation/Interface/AutomationReadiness.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Diagnostics/Automation/AutomationReadinessTestAccess.h"
+#include "Unit/Dev/Tools/Automation/AutomationReadinessTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationReadiness )
 

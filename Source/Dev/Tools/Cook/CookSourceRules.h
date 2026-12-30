@@ -50,7 +50,7 @@ namespace sw
         static void appendSourceSuffixes( const AssetTypeDesc& type, vector<string_view>& outListSuffix );
         /**
          * @brief @p contentRoot 아래에서 쿠커가 구울 저작 소스를 경로순으로 @p outListSource 에 담습니다. 이름이 @p listSuffix 가운데 하나로 끝나는 파일만 담는다.
-         * @details 쿠커(씬 · 내비 · VAT · 프리팹 · 로컬라이제이션)는 소스를 이것으로만 훑고, 빼는 규칙(작업 도메인, `collectContentFiles`)은 모두 여기 있다.
+         * @details 쿠커(씬 · 내비 · VAT · 프리팹 · 로컬라이제이션 · 머티리얼 그래프)는 소스를 이것으로만 훑고, 빼는 규칙(작업 도메인, `collectContentFiles`)은 모두 여기 있다.
          * @return 폴더를 훑지 못했거나, 훑은 파일이 콘텐츠 루트 아래 에셋 id 가 아니면(링크로 루트 밖에 닿았다) 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool collectFilesToCook( const AbsolutePath& contentRoot, const vector<string_view>& listSuffix, vector<CookSourceFile>& outListSource );

@@ -7,6 +7,7 @@
 
 #include "Core/File/FileUtil.h"
 
+#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportConfig.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Base/Asset/ModelImport/ModelImporter.h"
@@ -78,7 +79,7 @@ namespace sw::editor
             {
                 const AbsolutePath& scratch = AssetPaths::getScratchFolderPath();
                 _sourcePath                 = scratch.join( AssetPaths::getDomainName( AssetDomainRole::ImportSource ) ).join( kDomain ).join( "models/pair.gltf" );
-                const AbsolutePath meshPath = ModelImporter::makeImportedModelPath( AssetPaths::findContentRootOf( _sourcePath ).value_or( AbsolutePath{} ), _sourcePath );
+                const AbsolutePath meshPath = ModelImporter::makeImportedModelPath( EditorPaths::findContentRootOf( _sourcePath ).value_or( AbsolutePath{} ), _sourcePath );
                 _sideFolder                 = ModelImporter::makeImportedSideFolder( meshPath );
                 if ( context.expect( writeSource(), "could not write the probe glTF" ) == false )
                     return finish();
