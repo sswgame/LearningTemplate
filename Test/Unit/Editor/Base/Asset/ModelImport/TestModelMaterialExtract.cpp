@@ -4,6 +4,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Asset/AssetImportPathFilter.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Base/Asset/ModelImport/ModelImporter.h"
@@ -49,7 +50,7 @@ namespace
             {
                 const AbsolutePath& scratch = AssetPaths::getScratchFolderPath();
                 _sourcePath                 = scratch.join( "raw" ).join( _domain ).join( "models/crate.glb" );
-                _sideFolder                 = ModelImporter::makeImportedSideFolder( ModelImporter::makeImportedModelPath( AssetPaths::findContentRootOf( _sourcePath ).value_or( AbsolutePath{} ), _sourcePath ) );
+                _sideFolder                 = ModelImporter::makeImportedSideFolder( ModelImporter::makeImportedModelPath( EditorPaths::findContentRootOf( _sourcePath ).value_or( AbsolutePath{} ), _sourcePath ) );
             }
             ~ScratchModel()
             {

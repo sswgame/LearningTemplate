@@ -23,8 +23,13 @@ SW_TEST_CASE( CollectContentFilesTest, ListsOnlyAuthoredAndDevelopmentFolders )
     }
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( scratchDomain ).join( "left.scene.xml" ), "<broken" ).has_value() );
 
+    vector<AbsolutePath> listFile;
+    SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( root, ".xml", listFile ) );
     vector<string> listID;
-    SW_REQUIRE_TRUE( AssetPaths::collectContentAssetIDs( root, ".xml", listID ) );
+    for ( const AbsolutePath& file : listFile )
+    {
+        listID.push_back( AssetPaths::toContentAssetID( root, file.str() ) );
+    }
     SW_EXPECT_TRUE( ( listID == vector<string>{ "game/maps/hub/a.scene.xml", "dev/engine/maps/c.scene.xml", "dlc/winter/maps/b.scene.xml" } ) );
 }
 
@@ -117,21 +122,6 @@ SW_TEST_CASE( CollectContentFilesTest, AssetIDAndDiskPlaceRoundTrip )
     {
         SW_EXPECT_TRUE( AssetPaths::toContentAssetID( root, root.join( relative ).str() ).empty() );
     }
-}
-
-SW_TEST_CASE( CollectContentFilesTest, AssetIDsAreRootRelativeWithSlashes )
-{
-    // 에셋 id 목록은 루트 상대 · `/` 구분이고, 루트가 없으면 빈 목록이다(실패가 아니다).
-    const AbsolutePath root = test::TestRunner::makeScratchPath( "Content" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( AssetPaths::joinContentPath( root, "game/materials/hub/a.materialgraph" ), "{}" ).has_value() );
-    vector<string> listID;
-    SW_REQUIRE_TRUE( AssetPaths::collectContentAssetIDs( root, ".materialgraph", listID ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), listID.size() );
-    SW_EXPECT_EQUAL( string( "game/materials/hub/a.materialgraph" ), listID[0] );
-
-    vector<string> listNone;
-    SW_EXPECT_TRUE( AssetPaths::collectContentAssetIDs( root.join( "missing" ), ".materialgraph", listNone ) );
-    SW_EXPECT_TRUE( listNone.empty() );
 }
 
 SW_TEST_FILE_END()

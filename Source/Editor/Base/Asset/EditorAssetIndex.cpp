@@ -163,7 +163,7 @@ namespace sw::editor
                 }
                 if ( end < name.size() || text.substr( end - name.size(), name.size() ) != name )
                     return false;
-                return end == name.size() || AssetPaths::isAssetIDChar( text[end - name.size() - 1] ) == false;
+                return end == name.size() || AssetReferenceFields::isAssetIDChar( text[end - name.size() - 1] ) == false;
             }
 
             /** @brief @p offset 에 적힌 참조의 줄을 짓습니다. 주석에 적은 `_base` · 칸 이름은 세지 않는다. 참조 차례대로 부른다(두 추적기는 앞으로만 간다). */
@@ -399,11 +399,11 @@ namespace sw::editor
             if ( text[offset] == '<' )
                 element.open( offset );
             // 참조는 글자 경계에서만 시작한다 — `mygame/x` 의 `game/x` 를 세지 않게.
-            const bool        bAtBoundary = offset == 0 || AssetPaths::isAssetIDChar( text[offset - 1] ) == false;
+            const bool        bAtBoundary = offset == 0 || AssetReferenceFields::isAssetIDChar( text[offset - 1] ) == false;
             const string_view rest        = text.substr( offset );
             if ( bAtBoundary && AssetIndex::isReferenceText( rest ) )
             {
-                const string_view         token = AssetIndex::takeReferenceToken( rest );
+                const string_view         token = AssetReferenceFields::takeReferenceToken( rest );
                 const optional<AssetGUID> guid  = AssetIndex::parseReferenceText( token );
                 if ( guid.has_value() )
                 {
@@ -412,14 +412,14 @@ namespace sw::editor
                     continue;
                 }
             }
-            const bool bDomainPath = bAtBoundary && ( AssetPaths::startsWithDomain( rest, listDomain ) || AssetPaths::startsWithDomain( rest, listMountedDomain ) );
+            const bool bDomainPath = bAtBoundary && ( AssetReferenceFields::startsWithDomain( rest, listDomain ) || AssetReferenceFields::startsWithDomain( rest, listMountedDomain ) );
             if ( bDomainPath == false )
             {
                 ++offset;
                 continue;
             }
             size_t endOffset = offset;
-            while ( endOffset < text.size() && AssetPaths::isAssetIDChar( text[endOffset] ) )
+            while ( endOffset < text.size() && AssetReferenceFields::isAssetIDChar( text[endOffset] ) )
             {
                 ++endOffset;
             }

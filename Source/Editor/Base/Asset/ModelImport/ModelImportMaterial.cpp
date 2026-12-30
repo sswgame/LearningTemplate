@@ -29,6 +29,7 @@
 #include "Editor/Base/Asset/Texture/RawImageData.h"
 #include "Editor/Base/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Base/Asset/Texture/TextureImporter.h"
+#include "Editor/Base/Config/EditorPaths.h"
 
 #include "Engine/Data/Asset/Image/ImageFileWriter.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -430,7 +431,7 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.GlTFNotUnderNo", "glTF '%#' is not under %#/ - there is no texture source folder for its material", sourcePath.str(), ModelImporter::kImportFolder.data() );
                     return false;
                 }
-                const AbsolutePath contentRoot = AssetPaths::findContentRootOf( sourcePath ).value_or( AbsolutePath{} ); // 위 원본 폴더를 찾았으면 뿌리도 있다
+                const AbsolutePath contentRoot = EditorPaths::findContentRootOf( sourcePath ).value_or( AbsolutePath{} ); // 위 원본 폴더를 찾았으면 뿌리도 있다
                 // 텍스처 원본을 꺼내 두고(바이트가 같으면 건드리지 않는다) 텍스처 임포트가 만들 DDS 경로를 머티리얼에 적는다.
                 auto writeSource = [&]( const ModelImportTexture& texture, TextureType type, string& outAssetPath )
                 {
@@ -899,7 +900,7 @@ namespace sw::editor
     bool ModelImportMaterial::writeEmbeddedImage( const ModelImportTexture& texture, TextureType type, const AbsolutePath& rawTextureFolder, string& outAssetPath )
     {
         using Internal                           = ModelImportMaterialInternal;
-        const optional<AbsolutePath> contentRoot = rawTextureFolder.empty() ? nullopt : AssetPaths::findContentRootOf( rawTextureFolder );
+        const optional<AbsolutePath> contentRoot = rawTextureFolder.empty() ? nullopt : EditorPaths::findContentRootOf( rawTextureFolder );
         if ( contentRoot.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.EmbeddedImageNotUnderTextures", "The embedded image '%#' has no texture source folder - its model is not under %#/ of a content root", texture._fileStem.c_str(), ModelImporter::kImportFolder.data() );
@@ -971,7 +972,7 @@ namespace sw::editor
     AbsolutePath ModelImportMaterial::makeRawTextureFolder( const AbsolutePath& sourcePath )
     {
         // 모델 원본과 같은 도메인의 텍스처 원본 자리다(`Content/<x>/raw/models/<y>.glb` → `Content/<x>/raw/textures/<y>`).
-        const optional<AbsolutePath>                         contentRoot = AssetPaths::findContentRootOf( sourcePath );
+        const optional<AbsolutePath>                         contentRoot = EditorPaths::findContentRootOf( sourcePath );
         const optional<AssetImportPipeline::AssetSourcePath> site        = contentRoot.has_value() ? AssetImportPipeline::findSourcePath( *contentRoot, sourcePath, ModelImporter::kImportFolder ) : nullopt;
         if ( site.has_value() == false )
             return {};

@@ -48,6 +48,14 @@ namespace sw::editor
          */
         static DiskPath findContentFolder( string_view folderID );
         /**
+         * @brief 디스크 경로 @p diskPath 가 든 체크아웃의 콘텐츠 루트입니다 — 가장 가까운 조상 `Content`(`constant::path::kContentFolder`).
+         *        작업 도메인 폴더 아래는 그 부모(실행 뿌리)입니다. 콘텐츠 루트 아래가 아니면 없음입니다.
+         * @details 콘텐츠 루트를 받지 않는 임포터 내부(결과의 형식 폴더 · 중첩 원본 자취)가 쓴다.
+         *          루트를 아는 쪽은 그 루트로 `AssetPaths::toContentAssetID` 를 부른다. 돌려주는 루트는 쓰기 경로(`AbsolutePath`)라 받는 경로도 그 형식이다.
+         *          읽기 전용 `DiskPath` 를 글로 되돌려 쓰기 경로를 다시 짓지 않는다.
+         */
+        [[nodiscard]] static optional<AbsolutePath> findContentRootOf( const AbsolutePath& diskPath );
+        /**
          * @brief 에디터 범위의 에셋 경로 해석(`AssetPaths` — id ↔ 디스크, 붙인 도메인)입니다. 없으면 멈춘다.
          * @details 패널 View 가 서비스 창구(`EditorSubsystems.h`)를 보지 않고 경로를 풀게 여기를 지난다(`docs/agents/EditorUI.md` MVVM 계약). 경로 해석은 읽기만 한다.
          */

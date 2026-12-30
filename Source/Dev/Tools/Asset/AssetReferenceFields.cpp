@@ -54,7 +54,7 @@ namespace sw
         struct AssetReferenceFieldsInternal
         {
             /**
-             * @brief 경로 낱말을 가르는 글자입니다(값 하나에 경로 여럿 — 쉼표 · 세미콜론 · 공백). 에셋 id 글자(`AssetPaths::isAssetIDChar`) 안에는 오지 않는다.
+             * @brief 경로 낱말을 가르는 글자입니다(값 하나에 경로 여럿 — 쉼표 · 세미콜론 · 공백). 에셋 id 글자(`AssetReferenceFields::isAssetIDChar`) 안에는 오지 않는다.
              * @details `( ) =` 는 명령 글 안의 경로(`object.spawn(prefab=<경로>)`)를 가른다. `#` 뒤는 파일 안의 항목 id 다(`DataCatalogInheritance`) - 참조는 앞의 파일이다.
              *          `'` 는 로그 글이 경로를 감싼 따옴표다(`ExpectLog` 의 `contains="'<경로>' (2 emitters)"`) — 가르지 않으면 그 참조를 검사 · 린트가 못 본다.
              */
@@ -304,7 +304,7 @@ namespace sw
 
     bool AssetReferenceFields::isChecked( string_view path ) const
     {
-        return AssetPaths::startsWithDomain( path, _config._listUncheckedDomain ) == false;
+        return startsWithDomain( path, _config._listUncheckedDomain ) == false;
     }
 
     bool AssetReferenceFields::isConfigReferrer( string_view projectRelativePath ) const
@@ -418,7 +418,7 @@ namespace sw
             // 도메인 이름만 든 값(`"raw"`)은 형식 이름일 수 있어 `/` 가 있을 때만 본다(파이썬 `find_undeclared_path_values` 와 같다).
             const string      normalized  = PathUtil::normalizePath( value ).str();
             const bool        bRootPath   = normalized.find( '/' ) != string::npos && AssetPaths::findRootType( normalized ) == ContentRootType::Source;
-            const bool        bDomainPath = AssetPaths::startsWithDomain( normalized, _listDomain ) && AssetPaths::isSearchDomain( normalized ) == false;
+            const bool        bDomainPath = startsWithDomain( normalized, _listDomain ) && AssetPaths::isSearchDomain( normalized ) == false;
             const bool        bPathShape  = value.find( '*' ) != string_view::npos || bDomainPath || bRootPath;
             const size_t      lastDot     = keyPath.rfind( '.' );
             const string_view field       = lastDot == string_view::npos ? keyPath : keyPath.substr( lastDot + 1 );
@@ -481,6 +481,47 @@ namespace sw
         return bCMake ? AssetReferenceSyntax::CMake : AssetReferenceSyntax::XML;
     }
 
+    bool AssetReferenceFields::isAssetIDChar( utf8 ch )
+    {
+        return CharUtil::isIdentifierChar( ch ) || CharUtil::isAnyOf( ch, "./-" );
+    }
+
+    bool AssetReferenceFields::startsWithDomain( string_view path, const vector<string>& listDomain )
+    {
+        return ContainerUtil::containsIf( listDomain, [path]( const string& domain )
+        { return AssetPaths::isUnderDomain( path, domain ); } );
+    }
+
+    string_view AssetReferenceFields::takeReferenceToken( string_view text )
+    {
+        size_t end = AssetIndex::kReferencePrefix.size();
+        while ( end < text.size() && isAssetIDChar( text[end] ) )
+        {
+            ++end;
+        }
+        return text.substr( 0, end );
+    }
+
+    expected<string> AssetReferenceFields::expandReferenceTexts( string_view text )
+    {
+        string expanded;
+        size_t copiedEnd = 0;
+        for ( size_t found = text.find( AssetIndex::kReferencePrefix ); found != string_view::npos; found = text.find( AssetIndex::kReferencePrefix, found + AssetIndex::kReferencePrefix.size() ) )
+        {
+            // 참조는 글자 경계에서만 시작한다 — 다른 낱말의 꼬리(`myguid:…`)를 참조로 읽지 않는다.
+            if ( found > 0 && isAssetIDChar( text[found - 1] ) )
+                continue;
+            const string_view                    reference = takeReferenceToken( text.substr( found ) );
+            const expected<AssetReferenceTarget> target    = AssetIndex::readReferenceText( reference );
+            if ( target.has_value() == false )
+                return unexpected( target.error() );
+            expanded.append( text.substr( copiedEnd, found - copiedEnd ) ).append( target->_path );
+            copiedEnd = found + reference.size();
+        }
+        expanded.append( text.substr( copiedEnd ) );
+        return expanded;
+    }
+
     void AssetReferenceFields::appendTokens( string_view text, size_t valueStart, size_t valueEnd, string_view field, const vector<size_t>& listLineStart,
                                              vector<Reference>& outListReference ) const
     {
@@ -514,7 +555,7 @@ namespace sw
             else
             {
                 reference._path = PathUtil::normalizePath( token ).str();
-                if ( AssetPaths::startsWithDomain( reference._path, _listDomain ) == false )
+                if ( startsWithDomain( reference._path, _listDomain ) == false )
                     continue;
             }
             reference._line   = AssetReferenceFieldsInternal::getLineOf( listLineStart, tokenStart );

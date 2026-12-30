@@ -10,6 +10,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Asset/AssetImportPipeline.h"
 #include "Editor/Base/Asset/LipSyncImporter.h"
 
@@ -215,7 +216,7 @@ namespace
         {
             if ( AssetImportPipeline::isExtractedSourceTaken( _root, _imagePath, "image" ) || FakeThingImporter::importSource( sourcePath, importedPath, assetPath ) == false )
                 return false;
-            const string imageID = AssetPaths::toContentAssetID( AssetPaths::findContentRootOf( _imagePath ).value_or( _root ), _imagePath.str() ); // `isExtractedSource` 가 견주는 id
+            const string imageID = AssetPaths::toContentAssetID( EditorPaths::findContentRootOf( _imagePath ).value_or( _root ), _imagePath.str() ); // `isExtractedSource` 가 견주는 id
             return writeText( _imagePath, "image" ) && AssetMeta::saveSidecar( _imagePath, AssetGUID::fromName( imageID ) );
         }
 

@@ -14,6 +14,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/Cook/CookSourceRules.h"
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/DevToolsAssetWriteKey.h"
 #include "Dev/Tools/Material/MaterialGraphCompileResult.h"
@@ -335,12 +336,12 @@ namespace sw
         // 팩의 노드 종류는 그래프보다 먼저 읽어 이 갱신 동안 올려 둔다. 틀린 선언은 오류로 남고, 그 종류를 쓰는 그래프는 모르는 종류로 진다.
         MaterialGraphNodeLibrary      packTypes;
         bool                          bAllRefreshed = packTypes.loadAll( contentRoot );
-        vector<string>                listGraphID;
+        vector<CookSourceFile>        listGraph;
         unordered_map<string, string> mapStemOwner;
-        bAllRefreshed = AssetPaths::collectContentAssetIDs( contentRoot, MaterialGraphDef::kExtension, listGraphID ) && bAllRefreshed;
-        for ( const string& graphID : listGraphID )
+        bAllRefreshed = CookSourceRules::collectFilesToCook( contentRoot, { MaterialGraphDef::kExtension }, listGraph ) && bAllRefreshed;
+        for ( const CookSourceFile& graph : listGraph )
         {
-            bAllRefreshed = cookGraph( assetPaths, graphID, mode, mapStemOwner, pOutChangedCount ) && bAllRefreshed;
+            bAllRefreshed = cookGraph( assetPaths, graph.getAssetID(), mode, mapStemOwner, pOutChangedCount ) && bAllRefreshed;
         }
         return bAllRefreshed;
     }

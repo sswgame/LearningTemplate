@@ -4471,7 +4471,7 @@
     "buildResourceFolders": "makeAssetFolders — 검색 우선순위로 에셋 검색 루트 목록을 만든다 — 콘텐츠는 Asset",
     "_listResourcePriority": "_listAssetSearchPriority — EngineConfig 의 에셋 검색 루트 우선순위(JSON 키) — 콘텐츠는 Asset",
     "kArrDomainPrefix": "AssetPaths::collectReferenceDomains — 에셋 도메인의 정본은 Config/Build/ContentFolders.json 하나다",
-    "startsWithMountedDomain": "startsWithDomain — 프로젝트 도메인과 붙인 디스크 도메인을 같은 함수가 본다(EditorAssetIndex)",
+    "startsWithMountedDomain": "AssetReferenceFields::startsWithDomain — 프로젝트 도메인과 붙인 디스크 도메인을 같은 함수가 본다(EditorAssetIndex)",
     "validateLowercaseResourceName": "validateLowercaseAssetName — Content/ 아래 새 파일 이름이 소문자인지 본다 — 콘텐츠는 Asset",
     "readResourceCommon": "readAssetCommon — AssetIO 읽기 입구들이 함께 쓰는 에셋 읽기 — 콘텐츠는 Asset",
     "EditorResourceCatalogCount": "EditorAssetTypeCounts::Count — 에셋 종류 하나와 그 파일 수 — Catalog 는 Def 여러 개를 담은 파일이다(N5 EditorAssetClassifier)",

@@ -42,6 +42,7 @@
 #include "Editor/Base/Asset/ModelImport/ToonMaterialDef.h"
 #include "Editor/Base/Asset/Texture/RawImageData.h"
 #include "Editor/Base/Asset/Texture/TextureImporter.h"
+#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Animation/AnimationClip.h"
@@ -957,7 +958,7 @@ namespace sw::editor
             [[nodiscard]] static bool collectNestedStems( const AbsolutePath& importedMeshPath, unordered_set<string>& outUniqueStemKey )
             {
                 outUniqueStemKey.clear();
-                const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( importedMeshPath );
+                const optional<AbsolutePath> contentRoot = EditorPaths::findContentRootOf( importedMeshPath );
                 if ( contentRoot.has_value() == false )
                     return true; // 뿌리 밖 결과(테스트 임시 폴더)는 다른 원본의 자취가 없다
                 const string       contentID = AssetPaths::toContentAssetID( *contentRoot, importedMeshPath.removeExtension().str() );
@@ -1055,7 +1056,7 @@ namespace sw::editor
             /** @brief 임포트 결과 @p importedMeshPath 의 모델이 꺼낸 이미지를 두는 원본 텍스처 폴더(`Content/<x>/raw/textures/<y>`)입니다. 콘텐츠 뿌리 밖이면 빈 경로입니다. */
             static AbsolutePath findImageFolder( const AbsolutePath& importedMeshPath )
             {
-                const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( importedMeshPath );
+                const optional<AbsolutePath> contentRoot = EditorPaths::findContentRootOf( importedMeshPath );
                 const string                 meshID      = contentRoot.has_value() ? AssetPaths::toContentAssetID( *contentRoot, importedMeshPath.str() ) : string{};
                 const string                 sourceID    = meshID.empty() ? string{} : AssetIdentityRules::makeImportSourceID( meshID );
                 return sourceID.empty() ? AbsolutePath{} : ModelImportMaterial::makeRawTextureFolder( AssetIdentityRules::makeSourceDiskPath( *contentRoot, sourceID ) );
@@ -1502,7 +1503,7 @@ namespace sw::editor
             const string_view formatFolder = imported._folder == kImportFolder ? imported.findFormatFolder( outputSuffix ) : string_view{};
             if ( formatFolder.empty() )
                 continue;
-            const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( sideFolder );
+            const optional<AbsolutePath> contentRoot = EditorPaths::findContentRootOf( sideFolder );
             const string                 sideID      = contentRoot.has_value() ? AssetPaths::toContentAssetID( *contentRoot, sideFolder.str() ) : string{};
             const string                 folderID    = sideID.empty() ? string{} : imported.makeFormatFolderID( sideID, formatFolder );
             return folderID.empty() ? sideFolder.join( formatFolder ) : AssetPaths::joinContentPath( *contentRoot, folderID );
@@ -1701,8 +1702,8 @@ namespace sw::editor
             return false; // 모자란 목록으로 "다 있다" 고 답하지 않는다
         const AbsolutePath imageFolder = ModelImporterInternal::findImageFolder( importedMeshPath );
         if ( imageFolder.empty() )
-            return true;                                                                                               // 뿌리 밖 결과는 이미지를 꺼내지 않는다
-        const AbsolutePath contentRoot = AssetPaths::findContentRootOf( importedMeshPath ).value_or( AbsolutePath{} ); // 이미지 폴더를 찾았으면 뿌리도 있다
+            return true;                                                                                                // 뿌리 밖 결과는 이미지를 꺼내지 않는다
+        const AbsolutePath contentRoot = EditorPaths::findContentRootOf( importedMeshPath ).value_or( AbsolutePath{} ); // 이미지 폴더를 찾았으면 뿌리도 있다
         for ( const AbsolutePath& file : listFile )
         {
             string     text;

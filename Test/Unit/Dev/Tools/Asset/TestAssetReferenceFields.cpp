@@ -460,4 +460,54 @@ SW_TEST_CASE( AssetReferenceFieldsTest, GeneratedTableSurvivesRewrite )
     FormatRoundTripTestUtil::expectJSONSurvivesRewrite( "sw::AssetReferenceFieldTable", R"({ "_generated": "tool", "listOwner": [ { "owner": "sw::Mesh", "listProperty": [ "_path" ], "listWriteTargetProperty": [ "_out" ] } ] })" );
 }
 
+/**
+ * @brief [AssetReferenceFieldsTest] 글 안의 GUID 참조만 지금 경로로 바꾼다 — 따옴표 · 괄호 곁의 참조도 바꾸고, 다른 낱말의 꼬리(`myguid:`)와 나머지 글은 그대로다. 색인에 없거나 틀린 참조는 오류다
+ * @details 변이: 풀지 못한 참조를 글 그대로 남기면 로그 단언(`ExpectLog` 의 `contains`)이 `guid:` 글을 찾다가 0 줄로 지고 까닭이 드러나지 않는다.
+ */
+SW_TEST_CASE( AssetReferenceFieldsTest, ExpandReferenceTextsReplacesOnlyGUIDReferences )
+{
+    const AssetGUID            guid     = *AssetGUID::tryParse( "0000000000000000000000000000f00e" );
+    const expected<AssetIndex> registry = AssetIndex::merge( vector<AssetIndexLayer>{
+        AssetIndexLayer{ "one", { { guid, "dev/game/maps/a.scene.xml" } } }
+    } );
+    SW_REQUIRE_TRUE( registry.has_value() );
+    const test::ScopedAssetIndex scope{ *registry };
+
+    const expected<string> quoted  = AssetReferenceFields::expandReferenceTexts( "'guid:0000000000000000000000000000f00e' (2 emitters), again guid:0000000000000000000000000000f00e" );
+    const expected<string> plain   = AssetReferenceFields::expandReferenceTexts( "charactereditor/presets" );
+    const expected<string> tail    = AssetReferenceFields::expandReferenceTexts( "myguid:0000000000000000000000000000f00e" );
+    const expected<string> empty   = AssetReferenceFields::expandReferenceTexts( "" );
+    const expected<string> unknown = AssetReferenceFields::expandReferenceTexts( "saved guid:0000000000000000000000000000dead" );
+    const expected<string> broken  = AssetReferenceFields::expandReferenceTexts( "saved guid:NOPE" );
+    const expected<string> longer  = AssetReferenceFields::expandReferenceTexts( "saved guid:0000000000000000000000000000f00e0" ); // 33 자
+    const expected<string> dotted  = AssetReferenceFields::expandReferenceTexts( "guid:0000000000000000000000000000f00e.xml" );
+
+    SW_REQUIRE_TRUE( quoted.has_value() && plain.has_value() && tail.has_value() && empty.has_value() );
+    SW_EXPECT_EQUAL( string( "'dev/game/maps/a.scene.xml' (2 emitters), again dev/game/maps/a.scene.xml" ), *quoted );
+    SW_EXPECT_EQUAL( string( "charactereditor/presets" ), *plain );
+    SW_EXPECT_EQUAL( string( "myguid:0000000000000000000000000000f00e" ), *tail );
+    SW_EXPECT_TRUE( empty->empty() );
+    SW_REQUIRE_TRUE( unknown.has_value() == false && broken.has_value() == false );
+    SW_EXPECT_TRUE( unknown.error().type() == Error::Type::NotFound );
+    SW_EXPECT_TRUE( broken.error().type() == Error::Type::InvalidArgument );
+    SW_REQUIRE_TRUE( longer.has_value() == false && dotted.has_value() == false );
+    SW_EXPECT_TRUE( longer.error().type() == Error::Type::InvalidArgument );
+    SW_EXPECT_TRUE( dotted.error().type() == Error::Type::InvalidArgument );
+}
+
+/**
+ * @brief [AssetReferenceFieldsTest] 에셋 id 글자 · 도메인 목록 판정은 대소문자를 접는다. 도메인 이름뿐인 글과 이름이 이어지는 글(`engines/`)은 도메인 아래가 아니다
+ * @details 글 안 참조를 찾는 에디터 색인과 참조 칸 뽑기가 이 판정 하나를 쓴다. 한쪽만 대소문자를 가리면 한쪽이 찾은 참조를 다른 쪽이 고치지 못한다.
+ */
+SW_TEST_CASE( AssetReferenceFieldsTest, AssetIDCharAndDomainFoldCase )
+{
+    SW_EXPECT_TRUE( AssetReferenceFields::isAssetIDChar( 'A' ) && AssetReferenceFields::isAssetIDChar( '/' ) && AssetReferenceFields::isAssetIDChar( '-' ) );
+    SW_EXPECT_FALSE( AssetReferenceFields::isAssetIDChar( ':' ) || AssetReferenceFields::isAssetIDChar( '#' ) || AssetReferenceFields::isAssetIDChar( ' ' ) );
+    const vector<string> listDomain{ "engine", "game" };
+    SW_EXPECT_TRUE( AssetReferenceFields::startsWithDomain( "Engine/shaders/lit.hlsl", listDomain ) );
+    SW_EXPECT_TRUE( AssetReferenceFields::startsWithDomain( "game/maps/hub/a.scene.xml", listDomain ) );
+    SW_EXPECT_FALSE( AssetReferenceFields::startsWithDomain( "engine", listDomain ) );
+    SW_EXPECT_FALSE( AssetReferenceFields::startsWithDomain( "engines/x", listDomain ) );
+}
+
 SW_TEST_FILE_END()

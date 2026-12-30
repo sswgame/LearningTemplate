@@ -14,7 +14,6 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Data/Content/AssetPaths.h"
 
 namespace sw
 {
@@ -299,36 +298,6 @@ namespace sw
     {
         expected<AssetReferenceTarget> target = readReferenceText( text );
         return target.has_value() ? std::move( target->_path ) : string{ text };
-    }
-
-    string_view AssetIndex::takeReferenceToken( string_view text )
-    {
-        size_t end = kReferencePrefix.size();
-        while ( end < text.size() && AssetPaths::isAssetIDChar( text[end] ) )
-        {
-            ++end;
-        }
-        return text.substr( 0, end );
-    }
-
-    expected<string> AssetIndex::expandReferenceTexts( string_view text )
-    {
-        string expanded;
-        size_t copiedEnd = 0;
-        for ( size_t found = text.find( kReferencePrefix ); found != string_view::npos; found = text.find( kReferencePrefix, found + kReferencePrefix.size() ) )
-        {
-            // 참조는 글자 경계에서만 시작한다 — 다른 낱말의 꼬리(`myguid:…`)를 참조로 읽지 않는다.
-            if ( found > 0 && AssetPaths::isAssetIDChar( text[found - 1] ) )
-                continue;
-            const string_view                    reference = takeReferenceToken( text.substr( found ) );
-            const expected<AssetReferenceTarget> target    = readReferenceText( reference );
-            if ( target.has_value() == false )
-                return unexpected( target.error() );
-            expanded.append( text.substr( copiedEnd, found - copiedEnd ) ).append( target->_path );
-            copiedEnd = found + reference.size();
-        }
-        expanded.append( text.substr( copiedEnd ) );
-        return expanded;
     }
 
     string AssetIndex::makeReferenceText( string_view path, const optional<AssetGUID>& guid )

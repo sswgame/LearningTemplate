@@ -6,6 +6,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Asset/AssetImportPathFilter.h"
 #include "Editor/Base/Asset/AssetImportPipeline.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportConfig.h"
@@ -83,7 +84,7 @@ namespace
                 : _domain{ pDomain }
             {
                 _sourcePath = AssetPaths::getScratchFolderPath().join( "raw" ).join( _domain ).join( "models/crate.gltf" );
-                _meshPath   = ModelImporter::makeImportedModelPath( AssetPaths::findContentRootOf( _sourcePath ).value_or( AbsolutePath{} ), _sourcePath );
+                _meshPath   = ModelImporter::makeImportedModelPath( EditorPaths::findContentRootOf( _sourcePath ).value_or( AbsolutePath{} ), _sourcePath );
                 _sideFolder = ModelImporter::makeImportedSideFolder( _meshPath );
             }
             ~ScratchModel()

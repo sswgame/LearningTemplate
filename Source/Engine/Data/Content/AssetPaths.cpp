@@ -864,17 +864,6 @@ namespace sw
         _pState->_readContextHistory.record( listKey );
     }
 
-    bool AssetPaths::isAssetIDChar( utf8 ch )
-    {
-        return CharUtil::isIdentifierChar( ch ) || CharUtil::isAnyOf( ch, "./-" );
-    }
-
-    bool AssetPaths::startsWithDomain( string_view path, const vector<string>& listDomain )
-    {
-        return ContainerUtil::containsIf( listDomain, [path]( const string& domain )
-        { return isUnderDomain( path, domain ); } );
-    }
-
     AssetPaths::DomainParts AssetPaths::parseDomain( string_view assetID )
     {
         const optional<AssetPathsInternal::IDParts> parts = AssetPathsInternal::splitAssetID( assetID );
@@ -907,25 +896,6 @@ namespace sw
         if ( contentRoot.empty() || PathUtil::tryMakePathUnderRoot( contentRoot.str(), diskPath, relative ) == false )
             return {};
         return AssetPathsInternal::makeAssetID( relative );
-    }
-
-    optional<AbsolutePath> AssetPaths::findContentRootOf( const AbsolutePath& diskPath )
-    {
-        const AbsolutePath& scratchFolder = getScratchFolderPath();
-        if ( diskPath.empty() )
-            return nullopt;
-        if ( scratchFolder.empty() == false && PathUtil::isPathUnderRoot( scratchFolder.str(), diskPath.str(), RootInclusion::ExcludeRoot ) )
-            return scratchFolder.getParent();
-        for ( AbsolutePath folder = diskPath.getParent(); folder.empty() == false; )
-        {
-            if ( PathUtil::isSameDiskPath( PathUtil::getFileNamePart( folder.str() ), constant::path::kContentFolder ) )
-                return folder;
-            AbsolutePath parent = folder.getParent();
-            if ( parent.str().size() >= folder.str().size() )
-                break;
-            folder = std::move( parent );
-        }
-        return nullopt;
     }
 
     string_view AssetPaths::findUnderDomain( string_view assetID, string_view domain )
@@ -1442,25 +1412,5 @@ namespace sw
             outListFile.insert( outListFile.end(), listDomainFile.begin(), listDomainFile.end() );
         }
         return true;
-    }
-
-    bool AssetPaths::collectContentAssetIDs( const AbsolutePath& contentRoot, string_view extension, vector<string>& outListAssetID )
-    {
-        vector<AbsolutePath> listFile;
-        if ( FileUtil::isFolder( contentRoot ) && collectContentFiles( contentRoot, extension, listFile ) == false )
-            return false;
-        bool bAllUnderRoot = true;
-        for ( const AbsolutePath& filePath : listFile )
-        {
-            string assetID = toContentAssetID( contentRoot, filePath.str() );
-            if ( assetID.empty() )
-            {
-                SW_LOG_ERROR_ID( "AssetPaths.FileOutsideContentRoot", "'%#' 이(가) 콘텐츠 루트 '%#' 아래가 아니다", filePath.str(), contentRoot.str() );
-                bAllUnderRoot = false;
-                continue;
-            }
-            outListAssetID.push_back( std::move( assetID ) );
-        }
-        return bAllUnderRoot;
     }
 } // namespace sw

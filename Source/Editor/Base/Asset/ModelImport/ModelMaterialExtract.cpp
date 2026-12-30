@@ -15,6 +15,7 @@
 #include "Editor/Base/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Base/Asset/ModelImport/ModelImporter.h"
+#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
@@ -87,7 +88,7 @@ namespace sw::editor
     expected<vector<ModelMaterialSlot>> ModelMaterialExtract::collectSlots( const AbsolutePath& sourcePath )
     {
         using Internal                           = ModelMaterialExtractInternal;
-        const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( sourcePath );
+        const optional<AbsolutePath> contentRoot = EditorPaths::findContentRootOf( sourcePath );
         const AbsolutePath           sideFolder  = contentRoot.has_value() ? Internal::findSideFolder( *contentRoot, sourcePath ) : AbsolutePath{};
         if ( sideFolder.empty() )
             return unexpected( Error{ Error::Type::InvalidArgument, "not a model source (no models/ folder under a source root)", sourcePath.str() } );
@@ -120,7 +121,7 @@ namespace sw::editor
 
     AbsolutePath ModelMaterialExtract::makeExtractPath( const AbsolutePath& sourcePath, string_view slot )
     {
-        const optional<AbsolutePath>                         contentRoot = AssetPaths::findContentRootOf( sourcePath );
+        const optional<AbsolutePath>                         contentRoot = EditorPaths::findContentRootOf( sourcePath );
         const optional<AssetImportPipeline::AssetSourcePath> site        = contentRoot.has_value() ? AssetImportPipeline::findSourcePath( *contentRoot, sourcePath, ModelImporter::kImportFolder ) : nullopt;
         if ( site.has_value() == false || slot.empty() )
             return {};
@@ -143,7 +144,7 @@ namespace sw::editor
         const expected<void> read = Internal::readMeta( sourcePath, metaText, meta );
         if ( read.has_value() == false )
             return unexpected( read.error() );
-        const AbsolutePath contentRoot = AssetPaths::findContentRootOf( sourcePath ).value_or( AbsolutePath{} ); // 슬롯을 모았으니 있다
+        const AbsolutePath contentRoot = EditorPaths::findContentRootOf( sourcePath ).value_or( AbsolutePath{} ); // 슬롯을 모았으니 있다
         const AbsolutePath sideFolder  = Internal::findSideFolder( contentRoot, sourcePath );
 
         // 쓰기 전에 모두 본다. 대상이 하나라도 있으면 아무것도 쓰지 않는다(손 파일을 덮지 않고, 반쯤 꺼낸 상태를 남기지 않는다).

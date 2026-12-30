@@ -18,6 +18,7 @@
 #include "Editor/Base/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Base/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Base/Asset/Texture/TextureImporter.h"
+#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/EditorNaming.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
@@ -138,7 +139,7 @@ namespace sw::editor
             cgltf_free( pData );
             return hash; // 깨진 원본은 임포트가 오류로 알린다
         }
-        const AbsolutePath contentRoot = AssetPaths::findContentRootOf( sourcePath ).value_or( AbsolutePath{} ); // 뿌리 밖 원본의 이미지는 텍스처 원본이 아니다(곁 파일로 섞는다)
+        const AbsolutePath contentRoot = EditorPaths::findContentRootOf( sourcePath ).value_or( AbsolutePath{} ); // 뿌리 밖 원본의 이미지는 텍스처 원본이 아니다(곁 파일로 섞는다)
         Hasher             hasher{ hash };
         const auto         mixFile = [&hasher, &outListInput]( const AbsolutePath& path )
         {
