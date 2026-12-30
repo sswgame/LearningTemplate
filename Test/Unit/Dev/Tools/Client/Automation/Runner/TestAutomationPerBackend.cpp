@@ -93,6 +93,30 @@ SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchReportsMissingAndRenamedLi
 }
 
 /**
+ * @brief [AutomationPerBackendTest] 같이 맡은 백엔드가 열리지 않아 기록이 한 백엔드에만 있으면 한 줄이 남는다. 상대가 둘 남았거나 기록이 없으면 빈 목록이다
+ * @details 변이: 백엔드가 하나면 바로 돌아가게 되돌리면 첫 단언이 진다(둘에게 맡긴 `<Record>` 시나리오가 대조 없이 통과했다).
+ */
+SW_TEST_CASE( AutomationPerBackendTest, RecordWithoutPartnerIsReportedWhenABackendCannotOpen )
+{
+    const sw::vector<sw::AutomationRecord> listRecord{
+        {"Nile.Month", "3", 300}
+    };
+    const sw::vector<sw::string> listUnusable{ "dx12" };
+    const sw::vector<sw::string> listMismatch = sw::AutomationPerBackend::findRecordMismatches( { { "dx11", listRecord } }, listUnusable );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listMismatch.size() );
+    if ( listMismatch.size() == 1 )
+        SW_EXPECT_EQUAL( sw::string( "견줄 백엔드가 없다 - dx11 의 기록 1 줄, 이 기계에서 못 연 백엔드: dx12" ), listMismatch[0] );
+
+    SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
+                                                                        {"dx11", listRecord},
+                                                                        {  "vk", listRecord}
+    },
+                                                                    listUnusable )
+                        .empty() );
+    SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( { { "dx11", {} } }, listUnusable ).empty() );
+}
+
+/**
  * @brief [AutomationPerBackendTest] 측정 기록(`measured` 칸)은 값이 달라도 어긋남이 아니고, 결정 기록과 측정 기록이 빠진 백엔드는 그대로 어긋남이다
  */
 SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchSkipsMeasuredValues )

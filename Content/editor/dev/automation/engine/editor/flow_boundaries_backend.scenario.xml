@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 흐름 시나리오 — GPU 를 다시 만드는 경계를 넘어 편집 상태(Editor.StateHash)가 그대로인지: ④ 백엔드 교체(다른 백엔드로 갔다 시작 백엔드로 돌아온다)
-  ⑤ 에디터 모듈 리로드. RHI 감시 값을 읽어 모든 백엔드에서 돈다. 편집 만들기와 나머지 경계(플레이 · 레이아웃 · 게임 모듈)는 flow_boundaries.
+  에디터 흐름 시나리오 — GPU 를 다시 만드는 경계를 넘어 편집 상태(Editor.StateHash)가 그대로인지: ③ 게임 모듈 리로드 뒤에 ④ 백엔드 교체(다른 백엔드로 갔다 시작 백엔드로 돌아온다)
+  ⑤ 에디터 모듈 리로드. RHI 감시 값을 읽어 모든 백엔드에서 돈다. 편집 만들기와 나머지 경계(플레이 · 레이아웃)는 flow_boundaries 이고, ③ 은 리로드한 게임을 든 채 백엔드를 바꾸는 이어짐이라 두 파일에 다 있다.
   실행: App -EnableEditor -scenario=dev/editor/automation/engine/editor/flow_boundaries_backend.scenario.xml -unattended
 -->
 <Scenario name="editor.flow_boundaries_backend" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="Immediately" input="exclusive">
@@ -34,6 +34,13 @@
 	<Store watch="Editor.StateHash" as="edited"/>
 	<Store watch="Editor.SceneHash" as="editedScene"/>
 	<Store watch="Editor.UndoState" as="editedUndo"/>
+	<!-- ③ 게임 모듈 리로드 -->
+	<DevCommand line="module.reload SWGame"/>
+	<EditorWaitStable/>
+	<WaitUntil watch="Module.ReloadPending" equals="0" timeoutWall="300"/>
+	<EditorWaitStable/>
+	<Expect watch="Module.BindingsOk" equals="1"/>
+	<Expect watch="Editor.StateHash" sameAs="edited"/>
 	<!-- ④ 백엔드 교체 — 갔다가 돌아온다 -->
 	<SwapBackend backend="other"/>
 	<EditorWaitStable/>

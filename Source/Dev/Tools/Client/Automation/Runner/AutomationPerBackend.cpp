@@ -329,14 +329,22 @@ namespace sw
                 return summary;
             }
 
+            /** @brief 기록 대조에서 본 시나리오 하나입니다. */
+            struct ScenarioRecords
+            {
+                string                                _path{};
+                vector<AutomationPerBackend::Records> _listRecord{};          ///< 통과한 백엔드의 기록(자식 순서)
+                vector<string>                        _listUnusableBackend{}; ///< 맡았지만 이 기계에서 백엔드를 못 연 자식
+            };
+
             /**
-             * @brief 자식마다 맡은 체인(@p listScenarioList, 자식 순서)의 단계 보고를 읽어, 둘 이상의 백엔드에서 통과한 시나리오의 기록을 견줍니다. 문제마다 한 줄입니다.
+             * @brief 자식마다 맡은 체인(@p listScenarioList, 자식 순서)의 단계 보고를 읽어, 시나리오마다 백엔드 사이의 기록을 견줍니다(`findRecordMismatches`). 문제마다 한 줄입니다.
              * @details 통과하지 않은 단계는 견주지 않는다(그 실패가 이미 실행을 진다). 통과한 자식(종료 0)의 보고를 읽지 못하면 그것도 문제다 — 견주지 못한 채 통과하지 않는다.
              */
             static vector<string> compareChildRecords( const vector<ChildStageReports>& listChildReport, const vector<unique_ptr<Child>>& listChild )
             {
-                vector<pair<string, vector<AutomationPerBackend::Records>>> listScenarioRecord; // 시나리오 경로 · 그 시나리오가 통과한 백엔드의 기록(체인 순서)
-                vector<string>                                              listProblem;
+                vector<ScenarioRecords> listScenarioRecord; // 체인 순서
+                vector<string>          listProblem;
                 for ( size_t childIndex = 0; childIndex < listChild.size(); ++childIndex )
                 {
                     const Child& child = *listChild[childIndex];
@@ -346,6 +354,18 @@ namespace sw
                     const vector<string>& listPath = listChildReport[childIndex]._listPath;
                     for ( size_t stage = 0; stage < listPath.size(); ++stage )
                     {
+                        ScenarioRecords* pScenarioRecords = VectorUtil::findIf( listScenarioRecord, [&]( const ScenarioRecords& entry )
+                        { return entry._path == listPath[stage]; } );
+                        if ( pScenarioRecords == nullptr )
+                        {
+                            listScenarioRecord.push_back( ScenarioRecords{ listPath[stage] } );
+                            pScenarioRecords = &listScenarioRecord.back();
+                        }
+                        if ( child._exitCode == kRHIUnusableHereExitCode )
+                        {
+                            pScenarioRecords->_listUnusableBackend.push_back( child._backend );
+                            continue;
+                        }
                         const expected<AutomationStageReport>& stageReport = listChildReport[childIndex]._listReport[stage];
                         if ( stageReport.has_value() == false )
                         {
@@ -355,19 +375,14 @@ namespace sw
                         }
                         if ( stageReport->_exitCode != 0 )
                             continue;
-                        AutomationPerBackend::Records records{ child._backend, stageReport->_listRecord };
-                        auto                          it = std::find_if( listScenarioRecord.begin(), listScenarioRecord.end(), [&]( const auto& entry )
-                        { return entry.first == listPath[stage]; } );
-                        if ( it == listScenarioRecord.end() )
-                            it = listScenarioRecord.emplace( listScenarioRecord.end(), listPath[stage], vector<AutomationPerBackend::Records>{} );
-                        it->second.push_back( std::move( records ) );
+                        pScenarioRecords->_listRecord.push_back( AutomationPerBackend::Records{ child._backend, stageReport->_listRecord } );
                     }
                 }
-                for ( const auto& [path, listBackendRecord] : listScenarioRecord )
+                for ( const ScenarioRecords& scenarioRecords : listScenarioRecord )
                 {
-                    for ( const string& mismatch : AutomationPerBackend::findRecordMismatches( listBackendRecord ) )
+                    for ( const string& mismatch : AutomationPerBackend::findRecordMismatches( scenarioRecords._listRecord, scenarioRecords._listUnusableBackend ) )
                     {
-                        StringBuilder<>::emplaceFormatTo( listProblem, "%#: %#", path, mismatch );
+                        StringBuilder<>::emplaceFormatTo( listProblem, "%#: %#", scenarioRecords._path, mismatch );
                     }
                 }
                 return listProblem;
@@ -648,10 +663,21 @@ namespace sw
         return string( arrBuffer );
     }
 
-    vector<string> AutomationPerBackend::findRecordMismatches( const vector<Records>& listRecord )
+    vector<string> AutomationPerBackend::findRecordMismatches( const vector<Records>& listRecord, const vector<string>& listUnusableBackend )
     {
         using Internal = AutomationPerBackendInternal;
         vector<string> listMismatch;
+        const bool     bPartnerLost = listRecord.size() == 1 && listRecord.front()._listRecord.empty() == false && listUnusableBackend.empty() == false;
+        if ( bPartnerLost )
+        {
+            StringBuilder<constant::buffer::kMax256> message;
+            message.appendFormat( "견줄 백엔드가 없다 - %# 의 기록 %# 줄, 이 기계에서 못 연 백엔드:", listRecord.front()._backend, static_cast<uint64>( listRecord.front()._listRecord.size() ) );
+            for ( const string& backend : listUnusableBackend )
+            {
+                message.appendFormat( " %#", backend );
+            }
+            listMismatch.emplace_back( message.view() );
+        }
         if ( listRecord.size() < 2 )
             return listMismatch;
         size_t recordCount = 0;
