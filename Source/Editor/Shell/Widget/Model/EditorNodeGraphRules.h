@@ -7,10 +7,16 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
+
+namespace sw
+{
+    struct GraphCommentBox;
+} // namespace sw
 
 namespace sw::editor
 {
@@ -59,7 +65,7 @@ namespace sw::editor
         Count,
     };
 
-    /** @brief 캔버스가 주석 상자에 한 일의 종류입니다 — 그래프 모델이 종류에 맞는 되돌리기 이름을 고른다(감사 E-16). 오디오 · 머티리얼 그래프 모델이 함께 쓴다. */
+    /** @brief 캔버스가 주석 상자에 한 일의 종류입니다 — 그래프 모델이 종류에 맞는 되돌리기 이름을 고른다(감사 E-16, `EditorGraphEditLabels::_arrComment`). */
     ENUM()
     enum class EditorGraphCommentEdit : uint8
     {
@@ -87,6 +93,13 @@ namespace sw::editor
         uint32 _nodeID{ 0 };
         float2 _position{}; ///< 왼쪽 위
         float2 _size{};
+    };
+
+    /** @brief 노드 자리를 그래프가 정하는 모델(행동 트리 · 카탈로그 그래프)이 계산한 노드 하나의 캔버스 자리입니다(`EditorNodeGraph::placeLaidOutNodes`). */
+    struct EditorGraphNodePlacement
+    {
+        uint32 _nodeID{ 0 };
+        float2 _position{};
     };
 
     /**
@@ -119,11 +132,11 @@ namespace sw::editor
      * @struct EditorNodeGraphRules
      * @brief 언리얼 SGraphEditor 와 유니티 GraphView 의 공통 판단입니다. 노드 검색, 핀 연결 허용 여부(방향과 타입), 도달하지 못하는 노드, 복사 · 붙여 넣기 · 복제의 차례를 다룹니다.
      * @details 복사 · 붙여 넣기 · 복제는 모든 그래프 패널이 `copyNodes` · `pasteNodes` · `duplicateNodes` 한 벌을 쓴다(언리얼 `FEdGraphUtilities::ExportNodesToText` ·
-     *          `ImportNodesFromText`, SGraphEditor 의 Duplicate 는 복사한 뒤 붙여 넣기). 패널은 조각을 만들고 넣는 법만 정책 `Policy` 로 준다.
+     *          `ImportNodesFromText`, SGraphEditor 의 Duplicate 는 복사한 뒤 붙여 넣기). 그래프 모델은 조각을 만들고 넣는 법만 정책 `Policy` 로 준다(모델이 곧 정책이다).
      *          - `using Fragment` — 조각 형식(애셋 XML 조각, 노드 이름 목록, 하위 트리 글).
-     *          - `bool copyFragment( vector<uint32>& inoutListNodeID, Fragment& out ) const` — 고른 노드의 조각. 복사하지 않을 노드는 목록에서 뺀다(잘라내기는 남은 목록을 지운다). 담을 노드가 없으면 false.
-     *          - `string writeFragment( const Fragment& ) const`, `bool readFragment( string_view, Fragment& out ) const` — 복사 버퍼 글. 읽기는 지금 그래프에 남은 노드만 담는다.
-     *          - `void collectFragmentPositions( const Fragment&, vector<float2>& out ) const` — 조각 노드의 캔버스 자리. 자리를 그래프가 정하면(행동 트리) 비워 둔다.
+     *          - `optional<Fragment> copyFragment( vector<uint32>& inoutListNodeID ) const` — 고른 노드의 조각. 복사하지 않을 노드는 목록에서 뺀다(잘라내기는 남은 목록을 지운다). 담을 노드가 없으면 비어 있다.
+     *          - `string writeFragment( const Fragment& ) const`, `optional<Fragment> readFragment( string_view ) const` — 복사 버퍼 글. 읽기는 지금 그래프에 남은 노드만 담고, 읽지 못한 글이면 비어 있다.
+     *          - `vector<float2> collectFragmentPositions( const Fragment& ) const` — 조각 노드의 캔버스 자리. 자리를 그래프가 정하면(행동 트리) 빈 목록이다.
      *          - `void insertFragment( Fragment&&, EditorGraphEditCommand command, const float2& offset )` — 조각에 새 id 를 매겨 넣고 되돌리기 한 단계로 남긴다. 노드 자리에 offset 을 더한다.
      */
     struct SW_EDITOR_API EditorNodeGraphRules
@@ -152,10 +165,8 @@ namespace sw::editor
         template <typename Policy>
         [[nodiscard]] static string copyNodes( const Policy& policy, vector<uint32>& inoutListNodeID )
         {
-            typename Policy::Fragment fragment{};
-            if ( policy.copyFragment( inoutListNodeID, fragment ) == false )
-                return string{};
-            return policy.writeFragment( fragment );
+            const optional<typename Policy::Fragment> fragment = policy.copyFragment( inoutListNodeID );
+            return fragment.has_value() ? policy.writeFragment( *fragment ) : string{};
         }
         /**
          * @brief 복사 버퍼 글 @p text 를 붙입니다. 조각의 왼쪽 위가 @p anchor(마우스의 캔버스 좌표)에 온다.
@@ -164,24 +175,24 @@ namespace sw::editor
         template <typename Policy>
         [[nodiscard]] static bool pasteNodes( Policy& policy, string_view text, const float2& anchor )
         {
-            typename Policy::Fragment fragment{};
-            if ( policy.readFragment( text, fragment ) == false )
+            optional<typename Policy::Fragment> fragment = policy.readFragment( text );
+            if ( fragment.has_value() == false )
                 return false;
-            vector<float2> listPosition;
-            policy.collectFragmentPositions( fragment, listPosition );
-            const float2 offset = listPosition.empty() ? float2{} : anchor - findTopLeft( listPosition );
-            policy.insertFragment( std::move( fragment ), EditorGraphEditCommand::Paste, offset );
+            const vector<float2> listPosition = policy.collectFragmentPositions( *fragment );
+            const float2         offset       = listPosition.empty() ? float2{} : anchor - findTopLeft( listPosition );
+            policy.insertFragment( std::move( *fragment ), EditorGraphEditCommand::Paste, offset );
             return true;
         }
         /** @brief 노드 @p listNodeID 를 원본에서 `kDuplicateOffset` 만큼 비켜 복제합니다(Ctrl+D, 노드 메뉴의 Duplicate). 복사 버퍼는 건드리지 않습니다. */
         template <typename Policy>
         static void duplicateNodes( Policy& policy, const vector<uint32>& listNodeID )
         {
-            vector<uint32>            listCopy = listNodeID;
-            typename Policy::Fragment fragment{};
-            if ( listCopy.empty() || policy.copyFragment( listCopy, fragment ) == false )
+            if ( listNodeID.empty() )
                 return;
-            policy.insertFragment( std::move( fragment ), EditorGraphEditCommand::Duplicate, float2{ kDuplicateOffset, kDuplicateOffset } );
+            vector<uint32>                      listCopy = listNodeID;
+            optional<typename Policy::Fragment> fragment = policy.copyFragment( listCopy );
+            if ( fragment.has_value() )
+                policy.insertFragment( std::move( *fragment ), EditorGraphEditCommand::Duplicate, float2{ kDuplicateOffset, kDuplicateOffset } );
         }
 
         /**
@@ -221,6 +232,10 @@ namespace sw::editor
         static optional<uint32> findNearestNode( const vector<EditorGraphNodeRect>& listRect, const float2& canvasPoint );
         /** @brief 에셋 @p assetPath 를 놓으면 만들 노드 종류이며 확장자가 맞는 첫 줄. 맞는 줄이 없으면 비어 있습니다(그 캔버스는 놓을 자리를 열지 않는다, EditorUI R11). */
         static optional<uint32> findAssetNodeType( const vector<EditorGraphAssetNodeRule>& listRule, string_view assetPath );
+        /** @brief 캔버스가 낸 id 목록 @p listID 의 집합입니다. 전체 선택(노드 수천)에서 노드마다 목록을 훑지 않게 한다. */
+        [[nodiscard]] static unordered_set<uint32> makeIDSet( const vector<uint32>& listID );
+        /** @brief 상자 id 가 @p listCommentID 에 든 주석을 지웁니다(안의 노드는 남는다 — 언리얼 Comment 지우기와 같다). 지웠으면 true 입니다. */
+        static bool removeComments( vector<GraphCommentBox>& inoutListComment, const vector<uint32>& listCommentID );
 
     private:
         /** @brief 점들의 왼쪽 위(가장 작은 x, y)입니다. @p listPosition 은 비어 있지 않아야 합니다. */

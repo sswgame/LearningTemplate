@@ -20,6 +20,7 @@
 #include "Editor/Shell/Input/EditorInputGUI.h"
 #include "Editor/Shell/Widget/EditorNodeGraphID.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
+#include "Editor/Shell/Widget/Model/EditorGraphEditModel.h"
 #include "Editor/Shell/Widget/Model/EditorWidgetStateSubsystem.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -44,7 +45,8 @@ namespace sw::editor
             static constexpr float32  kSelectionBorderThickness = 3.0f;
 
             /** @brief 노드를 놓을 캔버스 위치입니다 — 노드 편집기는 노드 위치를 정수로 내려 든다. 내리지 않은 위치를 데이터에 실으면 다음 프레임에 편집기 위치와 달라 "옮기기" 편집이 하나 더 쌓였다(되돌리기가 추가 대신 그것을 되돌렸다). */
-            static float2 toNodePosition( const ImVec2& canvasPoint ) { return float2{ MathUtil::floor( canvasPoint.x ), MathUtil::floor( canvasPoint.y ) }; }
+            static float2 toNodePosition( const float2& canvasPoint ) { return float2{ MathUtil::floor( canvasPoint._x ), MathUtil::floor( canvasPoint._y ) }; }
+            static float2 toNodePosition( const ImVec2& canvasPoint ) { return toNodePosition( float2{ canvasPoint.x, canvasPoint.y } ); }
 
             /// @brief 맞춤 · 미니맵 이동의 보기 움직임 시간(초) — 라이브러리 기본 스크롤 시간과 같은 결로 짧게 둔다.
             static constexpr Duration kNavigateSeconds = Duration::fromMilliseconds( 200 );
@@ -114,7 +116,6 @@ namespace sw::editor
         , _bOpenAddFromPin{ SW_FALSE }
         , _bMinimapVisible{ SW_TRUE }
         , _bAutoLayout{ SW_FALSE }
-        , _bClearSelection{ SW_FALSE }
         , _bCommentsEnabled{ SW_FALSE }
         , _bCommentRequested{ SW_FALSE }
         , _bCommentReady{ SW_FALSE }
@@ -192,11 +193,6 @@ namespace sw::editor
                                                    ImGui::ColorConvertFloat4ToU32( ed::GetStyle().Colors[ed::StyleColor_Bg] ) );
 
         ed::Begin( pCanvasID );
-        if ( _bClearSelection )
-        {
-            ed::ClearSelection();
-            _bClearSelection = SW_FALSE;
-        }
         return true;
     }
 
@@ -434,9 +430,11 @@ namespace sw::editor
                 continue; // 그룹 영역이 아직 없다(처음 그린 프레임)
             const bool bMoved   = EditorSessionPolicy::hasNodeMoved( comment._position._x, comment._position._y, position.x, position.y );
             const bool bResized = EditorSessionPolicy::hasNodeMoved( comment._size._x, comment._size._y, size.x, size.y );
-            bChanged            = bChanged || bMoved || bResized;
-            comment._position   = float2{ position.x, position.y };
-            comment._size       = float2{ size.x, size.y };
+            if ( bMoved == false && bResized == false )
+                continue; // 캔버스는 정수로 내려 든다 — 옮기지 않은 상자의 데이터에 내린 값을 덮지 않는다
+            bChanged          = true;
+            comment._position = float2{ position.x, position.y };
+            comment._size     = float2{ size.x, size.y };
         }
         return bChanged;
     }
@@ -485,19 +483,6 @@ namespace sw::editor
         inoutUniqueSeeded = std::move( uniqueKept );
     }
 
-    bool EditorNodeGraph::removeComments( vector<GraphCommentBox>& listComment, const vector<uint32>& listCommentID )
-    {
-        const size_t          countBefore = listComment.size();
-        unordered_set<uint32> uniqueRemoved;
-        for ( const uint32 commentID : listCommentID )
-        {
-            uniqueRemoved.insert( commentID );
-        }
-        VectorUtil::removeIf( listComment, [&uniqueRemoved]( const GraphCommentBox& comment )
-        { return ContainerUtil::contains( uniqueRemoved, comment._id ); } );
-        return listComment.size() != countBefore;
-    }
-
     void EditorNodeGraph::collectRemovals( EditorGraphRemoval& outDeletion, const EditorGraphLinkRemoval linkRemoval )
     {
         outDeletion._listLinkID.clear();
@@ -537,6 +522,28 @@ namespace sw::editor
     void EditorNodeGraph::requestNodeDeletion( const uint32 nodeID )
     {
         ed::DeleteNode( EditorNodeGraphID::toNodeID( nodeID ) );
+    }
+
+    void EditorNodeGraph::placeNode( const uint32 nodeID, const float2& position, const bool bSelect )
+    {
+        ed::SetNodePosition( EditorNodeGraphID::toNodeID( nodeID ), ImVec2{ position._x, position._y } );
+        if ( bSelect )
+            ed::SelectNode( EditorNodeGraphID::toNodeID( nodeID ), true );
+    }
+
+    void EditorNodeGraph::placeLaidOutNodes( const EditorGraphEditState& state, const vector<EditorGraphNodePlacement>& listPlacement )
+    {
+        if ( state.isPlacingAny() )
+            clearSelection();
+        for ( const EditorGraphNodePlacement& placement : listPlacement )
+        {
+            placeNode( placement._nodeID, placement._position, state.isPlacing( placement._nodeID ) );
+        }
+    }
+
+    void EditorNodeGraph::clearSelection()
+    {
+        ed::ClearSelection();
     }
 
     bool EditorNodeGraph::tryGetDrawnNodePosition( const uint32 nodeID, float2& outPosition ) const
@@ -595,7 +602,9 @@ namespace sw::editor
             _commentSize        = float2{ EditorNodeGraphInternal::kCommentDefaultWidth, EditorNodeGraphInternal::kCommentDefaultHeight };
             _commentPosition    = center - _commentSize * 0.5f;
         }
-        _bCommentReady = SW_TRUE;
+        _commentPosition = EditorNodeGraphInternal::toNodePosition( _commentPosition );
+        _commentSize     = EditorNodeGraphInternal::toNodePosition( _commentSize ); // 크기도 캔버스가 정수로 내려 든다
+        _bCommentReady   = SW_TRUE;
     }
 
     void EditorNodeGraph::collectMinimap()

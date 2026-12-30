@@ -14541,7 +14541,6 @@
     "issueLevelBarriers": "FrameGraphBarriers::issue — 배리어 발행과 전환 수는 그 형식이 가진다",
     "_graphTransitionCount": "FrameGraphBarriers::getTransitionCount — 배리어 발행과 전환 수는 그 형식이 가진다",
     "EnvironmentMaterial": "CachedMaterialInstance — 캐시에서 잡은 머티리얼과 인스턴스의 한 쌍이다. 환경 컴포넌트만의 것이 아니라 메시 입자 · 임포스터도 쓴다",
-    "SW_DEV_GAME_API": "SW_DEV_TOOLS_API — GameFrameworkDev 는 핫 리로드하는 개발 기능 DLL 이라 내보내는 형식이 없다. 남이 링크해 부르는 개발 형식은 DevTools 가 내보낸다",
     "FrameRecorder": "FrameGraphExecutor — 한 프레임의 그래프 짓기 · 기록 · 제출이다. 기록이라는 말은 제출을 담지 않는다(사용자 결정 2026-12-30)",
     "FramePassRecorder": "FramePassExecutor — 프레임 패스 종류마다의 실행이다. 등록 형식 FramePassExecutorRegistration 과 같은 낱말을 쓴다(사용자 결정 2026-12-30)",
     "FrameRecorderInternal": "FrameGraphExecutorInternal — FrameGraphExecutor 개명을 따른다",
@@ -14583,6 +14582,14 @@
     "EngineDevArgumentList": "DevOnlyArgumentList — DevOnlyArguments 의 목록 파일(2026-12-30)",
     "SW_DEV_ENGINE_API": "SW_DEV_TOOLS_API — 개발 모듈이 DevTools 하나라 내보내기 매크로도 하나다(2026-12-30)",
     "EngineDev": "DevTools — Engine 위 개발 모듈은 DevTools 하나다(2026-12-30)",
+    "SW_DEV_GAME_API": "SW_DEV_TOOLS_API — GameFrameworkDev 는 핫 리로드하는 개발 기능 DLL 이라 내보내는 형식이 없다. 남이 링크해 부르는 개발 형식은 DevTools 가 내보낸다",
+    "EditorGraphDocumentPanelBase": "EditorGraphDocumentPanel — 그래프 사본이 모델(EditorGraphAssetEditModel)로 가 패널 템플릿이 없어졌다(2026-12-30)",
+    "GraphDocumentLoader": "EditorGraphAssetEditModel — 그래프 문서의 읽기 · 되돌리기 글은 편집 모델이 든다(2026-12-30)",
+    "recordGraphEdit": "EditorGraphEditModel::queueEdit · publishEdit — 편집 이름과 알림은 모델이 정한다(2026-12-30)",
+    "drawModelComments": "EditorNodeGraph::beginModelGraph — 이름만 맞추던 계약을 EditorGraphEditModel 형식으로 바꿨다(2026-12-30)",
+    "_pendingPlacedNode": "EditorGraphEditState::_uniquePendingNode — 그래프마다 들던 놓기 상태를 한 형식으로 모았다(2026-12-30)",
+    "_placingNode": "EditorGraphEditState::_uniquePlacingNode — 그래프마다 들던 놓기 상태를 한 형식으로 모았다(2026-12-30)",
+    "_mapPendingPlacement": "EditorGraphEditState::_uniquePendingNode — 놓을 자리는 데이터가 원본이라 id 만 든다(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

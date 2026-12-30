@@ -100,7 +100,6 @@ Automation = "시나리오 단계 · 감시 값 · 자체 테스트 실행기라
 "Shell/GUI/EditorAutomationScenarioReset.cpp" = "자동화 단계 사이에 작업 공간을 되돌리는 등록 줄"
 "Shell/GUI/EditorThumbnailCache.cpp" = "썸네일 캐시라 에셋 · 텍스처 서비스를 쥔다"
 "Shell/GUI/EditorUIContextBinder.cpp" = "ImGui 컨텍스트 결속과 감시 값 등록 줄"
-"Shell/GUI/Panel/EditorGraphDocumentPanel.cpp" = "그래프 문서 패널 기반 클래스라 문서 · 되돌리기 상태를 쥔다"
 "Shell/GUI/Panel/EditorPanel.cpp" = "패널 기반 클래스라 작업 공간 · 세션 판정을 쥔다"
 "Shell/GUI/Panel/EditorPanelDump.cpp" = "패널 상태 덤프(개발 명령 등록 줄)"
 "Shell/GUI/Panel/EditorPanelCollectionSubsystem.cpp" = "패널 등록 표 · 수명 서브시스템(언리얼 FGlobalTabmanager)이라 작업 공간을 쥐고 명령 등록 줄이 있다"

@@ -3,6 +3,7 @@
 #include "Editor/Panels/Asset/Animation/Model/AnimationGraphEditModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/FormatString.h"
@@ -12,45 +13,133 @@
 #include "Editor/Base/EditorNaming.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 
-#include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {
-    ReadResult AnimationGraphEditModel::loadGraph( AnimationGraphAsset& outGraph, const string_view path )
+    namespace
     {
-        return EditorToolAssetCommands::loadToolDocument( outGraph, path );
+        constexpr float2 kNewNodeOrigin{ 40.0f, 40.0f }; ///< 자리를 정하지 않은 새 노드는 여기서부터 계단처럼 벌려 놓는다
+        constexpr float2 kNewNodeStep{ 40.0f, 30.0f };
+    } // namespace
+
+    expected<ReadResult, string> AnimationGraphEditModel::readDocument( const string_view path, AnimationGraphAsset& outStaged, string& /*outStatus*/ ) const
+    {
+        return EditorToolAssetCommands::loadToolDocument( outStaged, path );
     }
 
-    bool AnimationGraphEditModel::saveGraph( AssetWriter& writer, const AnimationGraphAsset& graph, const string_view path )
+    bool AnimationGraphEditModel::saveDocument( AssetWriter& writer, const string_view path ) const
     {
-        return EditorToolAssetCommands::saveToolDocument( writer, graph, path );
+        // 노드 자리는 그린 프레임마다 캔버스가 사본에 싣는다 — 저장이 캔버스에 다시 물으면 아직 그리지 않은 노드(되돌리기 직후)는 FLT_MAX 가 파일에 남는다.
+        return EditorToolAssetCommands::saveToolDocument( writer, _graph, path );
     }
 
-    vector<hashed_string> AnimationGraphEditModel::getPoseNodeTypeNames()
+    const EditorGraphEditLabels& AnimationGraphEditModel::getEditLabels() const
     {
+        static constexpr EditorGraphEditLabels kLabels{
+            "Move Animation Graph Nodes", "Paste Animation Graph Nodes", "Duplicate Animation Graph Node", "Delete Animation Graph Node", "Delete Animation Graph Link",
+            EnumArray<EditorGraphCommentEdit, const utf8*>::makeKeyed( {
+                                                                        { EditorGraphCommentEdit::Add, "Add Graph Comment" },
+                                                                        { EditorGraphCommentEdit::Rename, "Rename Graph Comment" },
+                                                                        { EditorGraphCommentEdit::Move, "Move Graph Comment" },
+                                                                        { EditorGraphCommentEdit::Delete, "Delete Graph Comment" },
+                                                                        }
+               )
+        };
+        return kLabels;
+    }
+
+    void AnimationGraphEditModel::applyNodeRules( AnimationGraphAsset& inoutGraph ) const
+    {
+        fitStateNames( inoutGraph ); // 더하기 · 붙여 넣기 · 복제가 같은 이름을 들인다
+        fitEntryNode( inoutGraph );
+        // 복사 조각과 다른 그래프에서 붙인 노드는 쓰는 파라미터가 선언에 없다 — 두면 그 글을 다시 읽지 못한다. 이미 있는 선언은 그대로다.
+        inoutGraph.forEachParameterUse( [&inoutGraph]( const hashed_string& name, AnimationParameterType type, AnimationParameterType /*otherType*/, const utf8* /*pUse*/, string_view /*ownerName*/, uint32 /*ownerID*/ )
+        { inoutGraph.declareParameter( name, type ); } );
+    }
+
+    void AnimationGraphEditModel::setLinkEnds( AnimationStateTransition& inoutLink, const LinkEnds& ends ) const
+    {
+        inoutLink._fromNode = ends._fromNode;
+        inoutLink._toNode   = ends._toNode;
+    }
+
+    bool AnimationGraphEditModel::tryDecodePin( const uint32 pinID, bool& outbInput ) const
+    {
+        if ( findNodeIndexByID( kPinCode.decodeNodeID( pinID ) ).has_value() == false )
+            return false;
+        outbInput = kPinCode.decodeSlot( pinID ) == kInputPinSlot;
+        return true;
+    }
+
+    uint32 AnimationGraphEditModel::appendLink( const uint32 fromNodeID, const uint32 toNodeID )
+    {
+        AnimationStateTransition link{};
+        link._id            = computeNextLinkID();
+        link._fromNode      = fromNodeID;
+        link._toNode        = toNodeID;
+        const uint32 linkID = link._id;
+        _graph._listLink.push_back( std::move( link ) );
+        queueEdit( "Link Animation Graph Nodes" );
+        return linkID;
+    }
+
+    void AnimationGraphEditModel::connectPins( const uint32 fromPin, const uint32 toPin )
+    {
+        (void)appendLink( kPinCode.decodeNodeID( fromPin ), kPinCode.decodeNodeID( toPin ) );
+    }
+
+    void AnimationGraphEditModel::connectNodes( const uint32 fromNodeID, const uint32 toNodeID )
+    {
+        selectLinkByID( appendLink( fromNodeID, toNodeID ) );
+    }
+
+    void AnimationGraphEditModel::collectNodeTypes( vector<EditorGraphNodeType>& outListType )
+    {
+        // 표는 게임 · 플러그인이 종류를 더할 수 있어 메뉴를 열 때마다 다시 읽는다.
         vector<string> listName;
         AnimationPoseNodeRegistry::collectNames( listName );
-        vector<hashed_string> listTypeName;
-        listTypeName.reserve( listName.size() );
+        _listPoseTypeName.clear();
+        outListType.clear();
+        uint32 typeID = kClipStateTypeID;
+        outListType.push_back( EditorGraphNodeType{ kNewStateName, "State", typeID++ } );
         for ( const string& name : listName )
         {
-            listTypeName.push_back( hashed_string( name ) );
+            _listPoseTypeName.push_back( hashed_string( name ) );
+            outListType.push_back( EditorGraphNodeType{ _listPoseTypeName.back().c_str(), "Pose", typeID++ } );
         }
-        return listTypeName;
     }
 
-    bool AnimationGraphEditModel::tryMakeDefaultPoseNode( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef )
+    bool AnimationGraphEditModel::addNode( const uint32 typeID, const optional<float2>& canvasPosition )
     {
-        const AnimationPoseNodeType* const pType = findPoseNodeType( typeName );
-        if ( pType == nullptr )
+        AnimationGraphNode node{};
+        node._name = kNewStateName; // 겹치면 `applyNodeRules` 가 번호를 붙인다
+        if ( typeID != kClipStateTypeID )
         {
-            SW_LOG_ERROR_ID( "AnimationPoseNode.PoseNodeTypeUnknown", "Pose node type '%#' is not registered", typeName.c_str() );
-            return false;
+            const uint32 poseIndex = typeID - kClipStateTypeID - 1;
+            if ( poseIndex >= _listPoseTypeName.size() )
+                return false;
+            const hashed_string&               typeName = _listPoseTypeName[poseIndex];
+            const AnimationPoseNodeType* const pType    = findPoseNodeType( typeName );
+            if ( pType == nullptr )
+            {
+                SW_LOG_ERROR_ID( "AnimationPoseNode.PoseNodeTypeUnknown", "Pose node type '%#' is not registered", typeName.c_str() );
+                return false;
+            }
+            node._name     = typeName.c_str();
+            node._poseNode = pType->makeDefaultNodeDef();
+            // 종류의 첫 값이 쓰는 파라미터를 선언에 더한다 — 저장 · 되돌리기 글이 로드의 선언 대조를 지난다.
+            _graph.declareParameter( node._poseNode._weightParameter, AnimationParameterType::Float );
+            for ( const AnimationMontageSection& section : node._poseNode._listSection )
+            {
+                _graph.declareParameter( section._branchParameter, AnimationParameterType::Bool );
+            }
         }
-        outDef = pType->makeDefaultNodeDef();
+        node._position = canvasPosition.has_value() ? *canvasPosition : kNewNodeOrigin + kNewNodeStep * static_cast<float32>( getNodeCount() );
+        (void)appendNode( std::move( node ) );
+        queueEdit( "Add Animation Graph Node" );
         return true;
     }
 
@@ -62,17 +151,6 @@ namespace sw::editor
     void AnimationGraphEditModel::commitLayerEdit( const DocumentEditRecorder& recorder, const utf8* pLayerEditLabel )
     {
         recorder.notifyEdited( pLayerEditLabel );
-    }
-
-    void AnimationGraphEditModel::commitNodeAdded( const DocumentEditRecorder& recorder )
-    {
-        recorder.notifyEdited( "Add Animation Graph Node" );
-    }
-
-    void AnimationGraphEditModel::addLink( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationStateTransition& link )
-    {
-        inoutGraph._listLink.push_back( link );
-        recorder.notifyEdited( "Link Animation Graph Nodes" );
     }
 
     bool AnimationGraphEditModel::renameState( AnimationGraphAsset& inoutGraph, string& inoutStateName, const DocumentEditRecorder& recorder, string_view name )

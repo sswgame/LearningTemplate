@@ -30,6 +30,11 @@ namespace ax::NodeEditor
 
 namespace sw::editor
 {
+    template <typename TGraph, typename TDocument>
+    class EditorGraphEditModel;
+
+    class EditorGraphEditState;
+
     /** @brief 캔버스가 링크 지우기 요청을 어떻게 받을지입니다. */
     ENUM()
     enum class EditorGraphLinkRemoval : uint8
@@ -65,7 +70,7 @@ namespace sw::editor
      *          판단은 ImGui 에 의존하지 않는 `EditorNodeGraphRules` 가 한다.
      *          확장 모듈은 imgui-node-editor 사본을 따로 가지므로(정적 링크) 캔버스 안에서 `ax::NodeEditor` 를 직접 부르려면 그 사본에도
      *          현재 편집기를 걸어야 한다. 생성자가 받은 그 모듈의 `&ax::NodeEditor::SetCurrentEditor` 로 `beginCanvas` 가 걸고 `endCanvas` 가 푼다.
-     *          지우기 요청 모으기 · 주석 더하기와 지우기 · 프레임 끝처럼 모든 그래프 패널에 같은 일은 이 클래스가 맡고(`collectRemovals` · `addRequestedComment` · `removeComments` · `finishCanvas`), 패널은 노드 그리기 · 링크 열거 · 모델 반영만 답한다.
+     *          지우기 요청 모으기 · 주석 더하기와 지우기 · 프레임 끝처럼 모든 그래프 패널에 같은 일은 이 클래스가 맡고(`collectRemovals` · `addRequestedComment` · `finishCanvas`), 패널은 노드 그리기 · 링크 열거 · 모델 반영만 답한다.
      *          문서 틀이 다른 패널(미리보기 · 씬 컴포넌트 편집)도 멤버로 쓰므로 상속이 아니라 포함으로 나눈다. 언리얼 `FMaterialEditor` 가 미리보기 뷰포트와 `SGraphEditor` 를 함께 드는 것과 같다.
      */
     REFLECT( DevReflect )
@@ -118,8 +123,6 @@ namespace sw::editor
          *          편집기의 격자 그리기가 끝나지 않았다. 패널이 끌어 옮긴 위치를 데이터에 실을 때는 이 조회만 쓴다.
          */
         [[nodiscard]] bool tryGetDrawnNodePosition( uint32 nodeID, float2& outPosition ) const;
-        /** @brief 상자 id 가 @p listCommentID 에 든 주석을 지웁니다(안의 노드는 남는다 — 언리얼 Comment 지우기와 같다). 지웠으면 true 입니다. */
-        static bool removeComments( vector<GraphCommentBox>& listComment, const vector<uint32>& listCommentID );
         /** @brief 보기 막대의 주석 단추가 낸 요청이면 새 상자를 @p listComment 에 더하고 true 입니다(id 는 가장 큰 id + 1). 새 상자는 요청한 자리로 캔버스에 넣는다. */
         bool addRequestedComment( vector<GraphCommentBox>& listComment );
 
@@ -168,11 +171,9 @@ namespace sw::editor
                 requestNodeDeletion( nodeID ); // 같은 프레임의 collectRemovals 가 받는다
             }
         }
-        /** @brief 다음 캔버스를 열 때 고른 노드를 비웁니다 — 붙여 넣은 노드만 고른 채로 두려고 붙이기 전에 부릅니다. */
-        void clearSelectionOnNextDraw() { _bClearSelection = SW_TRUE; }
         /** @brief 캔버스 노드 id @p nodeID 가 주석 상자이면 true 입니다. 고른 노드 · 지우기 요청을 패널 노드와 가를 때 씁니다. */
         static bool isCommentNode( uint32 nodeID ) { return nodeID > kCommentNodeIDBase; }
-        /** @brief 보기 막대에 주석 단추를 둡니다. 주석 상자를 저장하는 그래프(`EditorGraphDocumentPanel`)만 켭니다. */
+        /** @brief 보기 막대에 주석 단추를 둡니다. 주석 상자를 저장하는 그래프(`GraphCommentBox` 목록을 가진 애셋)만 켭니다. */
         void setCommentsEnabled( bool bEnabled ) { _bCommentsEnabled = bEnabled; }
         /**
          * @brief 주석 상자를 그립니다(언리얼 그래프 Comment · Godot GraphFrame). 캔버스 안에서 노드보다 먼저 부릅니다. 상자를 옮기면 안의 노드도 함께 옮겨진다.
@@ -184,45 +185,73 @@ namespace sw::editor
         /** @brief 캔버스의 주석 상자 자리와 크기를 @p listComment 에 싣습니다. 하나라도 바뀌었으면 true 입니다(끌어 옮기거나 늘였다). */
         bool syncCommentLayout( vector<GraphCommentBox>& listComment ) const;
 
-        /**
-         * @brief 그래프를 ViewModel 이 쥐는 패널(오디오 · 머티리얼)의 주석 상자를 그리고, 이름 바꾸기 · 새 상자를 모델에 알립니다. 캔버스 안에서 노드보다 먼저 부릅니다.
-         * @details 모델 계약: `editGraph()._listComment` 와 `markCommentsEdited( EditorGraphCommentEdit )`. 되돌리기 이름은 모델이 정한다.
-         */
-        template <typename GraphViewModel>
-        void drawModelComments( GraphViewModel& model )
+        // ------------------------------------------------------------------------------
+        // 그래프 편집 모델(`EditorGraphEditModel`)과 잇기 — beginModelGraph → 노드마다 placeModelNode → applyModelRemovals → syncModelLayout → followModelSelection → finishCanvas
+        // ------------------------------------------------------------------------------
+        /** @brief 모델의 캔버스 프레임을 열고 주석 상자를 그립니다. 캔버스 안에서 노드보다 먼저 부릅니다. 새로 넣은 노드가 있으면 고름을 비워 그 노드만 고르게 한다. */
+        template <typename TGraph, typename TDocument>
+        void beginModelGraph( EditorGraphEditModel<TGraph, TDocument>& model )
         {
+            model.beginCanvasFrame();
+            if ( model.isPlacingAnyNode() )
+                clearSelection();
             vector<GraphCommentBox>& listComment = model.editGraph()._listComment;
             if ( drawComments( listComment, needsContentFit() ) )
                 model.markCommentsEdited( EditorGraphCommentEdit::Rename );
             if ( addRequestedComment( listComment ) )
                 model.markCommentsEdited( EditorGraphCommentEdit::Add );
         }
-        /**
-         * @brief 끌어 옮긴 노드 · 주석 상자 자리를 모델에 싣고 고른 노드를 알립니다. 캔버스 안에서 지우기 처리 뒤, `finishCanvas` 앞에 부릅니다.
-         * @details 맞추기 프레임은 데이터를 캔버스에 넣는 쪽이라 싣지 않는다. 모델 계약: `drawModelComments` 의 것과 `getGraph()._listNode` · `makeNodeID` · `recordNodePosition` · `selectNodeByID`.
-         */
-        template <typename GraphViewModel>
-        void syncModelLayout( GraphViewModel& model )
+        /** @brief 새로 넣은 노드 · 맞추기 프레임의 노드를 데이터 자리에 놓습니다. 노드마다 `beginNode` 앞에 부릅니다. */
+        template <typename TGraph, typename TDocument>
+        void placeModelNode( const EditorGraphEditModel<TGraph, TDocument>& model, uint32 nodeIndex )
         {
-            if ( needsContentFit() == false )
+            const bool bPlacing = model.isPlacingNode( nodeIndex );
+            if ( bPlacing || needsContentFit() )
+                placeNode( model.makeNodeID( nodeIndex ), model.getNodePosition( nodeIndex ), bPlacing );
+        }
+        /** @brief 이번 프레임의 지우기 요청(링크 · 노드 · 주석 상자)을 모두 모은 뒤 모델에서 지웁니다. `processEditCommands` 뒤에 부릅니다(잘라내기는 지우기 요청을 낸다). */
+        template <typename TGraph, typename TDocument>
+        void applyModelRemovals( EditorGraphEditModel<TGraph, TDocument>& model )
+        {
+            EditorGraphRemoval removal{};
+            collectRemovals( removal );
+            if ( removal.isEmpty() )
+                return;
+            model.removeComments( removal._listCommentID );
+            model.applyRemovals( removal._listLinkID, removal._listNodeID );
+        }
+        /** @brief 끌어 옮긴 노드 · 주석 상자 자리를 모델에 싣습니다. 지우기 처리 뒤, `finishCanvas` 앞에 부릅니다. 맞추기 프레임은 데이터를 캔버스에 넣는 쪽이라 싣지 않는다. */
+        template <typename TGraph, typename TDocument>
+        void syncModelLayout( EditorGraphEditModel<TGraph, TDocument>& model )
+        {
+            if ( needsContentFit() )
+                return;
+            const uint32 nodeCount = model.getNodeCount(); // 지우기 뒤라 다시 센다
+            for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
             {
-                const uint32 nodeCount = static_cast<uint32>( model.getGraph()._listNode.size() ); // 지우기 뒤라 다시 센다
-                for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
-                {
-                    float2 position{};
-                    if ( tryGetDrawnNodePosition( model.makeNodeID( nodeIndex ), position ) )
-                        model.recordNodePosition( nodeIndex, position );
-                }
-                if ( syncCommentLayout( model.editGraph()._listComment ) )
-                    model.markCommentsEdited( EditorGraphCommentEdit::Move );
+                float2 position{};
+                if ( tryGetDrawnNodePosition( model.makeNodeID( nodeIndex ), position ) )
+                    model.recordNodePosition( nodeIndex, position );
             }
+            if ( syncCommentLayout( model.editGraph()._listComment ) )
+                model.markCommentsEdited( EditorGraphCommentEdit::Move );
+        }
+        /** @brief 캔버스에서 고른 노드를 모델의 고른 노드로 둡니다. 이번 프레임에 더한 노드가 있으면 캔버스의 고름은 옛 노드라 따라가지 않는다. */
+        template <typename TGraph, typename TDocument>
+        void followModelSelection( EditorGraphEditModel<TGraph, TDocument>& model )
+        {
             uint32 selectedNodeID{ 0 };
-            if ( tryGetSelectedNode( selectedNodeID ) )
+            if ( model.hasPendingPlacement() == false && tryGetSelectedNode( selectedNodeID ) )
                 model.selectNodeByID( selectedNodeID );
         }
 
         /** @brief 노드 위치를 그래프가 스스로 정하면(행동 트리의 자동 배치) true 로 둡니다. 보기 막대가 정렬 메뉴를 감춥니다 — 맞춘 위치가 다음 배치에 사라진다. */
         void setAutoLayout( bool bAutoLayout ) { _bAutoLayout = bAutoLayout; }
+        /**
+         * @brief 그래프가 정한 자리 @p listPlacement 에 노드를 놓습니다. 캔버스 안에서 노드보다 먼저 부릅니다.
+         * @details 상태 @p state 에 놓는 중인 노드(새로 넣었거나 목록에서 고른 노드)가 있으면 캔버스의 고름을 그 노드로 바꾼다. 없으면 고름은 그대로다.
+         */
+        void placeLaidOutNodes( const EditorGraphEditState& state, const vector<EditorGraphNodePlacement>& listPlacement );
 
         /**
          * @brief 빈 곳을 오른쪽 클릭하면 노드 검색 팝업을 엽니다. 캔버스 안(`beginCanvas` 에서 `endCanvas` 사이)에서 프레임마다 호출합니다.
@@ -315,6 +344,10 @@ namespace sw::editor
          * @details 막대와 미니맵은 캔버스를 연 창의 자식 창이다 — 캔버스는 자기 자식 영역(`EditorChrome::beginSection`)에 두어야 한다(뒤에 오는 항목이 없어야 커서를 되돌리지 않아도 된다).
          */
         void endCanvas();
+        /** @brief 노드 @p nodeID 를 캔버스 자리 @p position 에 놓습니다. @p bSelect 면 고른 노드에 더한다. */
+        void placeNode( uint32 nodeID, const float2& position, bool bSelect );
+        /** @brief 캔버스의 고름을 비웁니다. */
+        void clearSelection();
         /** @brief 보기 막대의 주석 단추가 낸 요청입니다. 고른 노드를 감싸는 자리(없으면 보이는 가운데)를 돌려주고 요청을 지웁니다. */
         bool takeCommentRequest( float2& outPosition, float2& outSize );
         /** @brief 핀 타입의 색입니다. */
@@ -361,7 +394,6 @@ namespace sw::editor
         uint8                                  _bOpenAddFromPin   : 1; ///< 다음 `drawAddNodePopup` 이 노드 검색 팝업을 연다(핀 끌기)
         uint8                                  _bMinimapVisible   : 1;
         uint8                                  _bAutoLayout       : 1; ///< 노드 위치를 그래프가 정한다 — 정렬 메뉴를 감춘다
-        uint8                                  _bClearSelection   : 1; ///< 다음 캔버스를 열 때 고른 노드를 비운다(붙여 넣기)
         uint8                                  _bCommentsEnabled  : 1; ///< 보기 막대에 주석 단추를 둔다
         uint8                                  _bCommentRequested : 1; ///< 주석 단추를 눌렀다 — 다음 캔버스를 닫기 전에 자리를 잰다
         uint8                                  _bCommentReady     : 1; ///< 잰 자리가 있다(takeCommentRequest 가 가져간다)

@@ -24,11 +24,9 @@ namespace
         static constexpr const utf8* kAddNodeTo = "addNodeTo";
         static constexpr const utf8* kDuplicateNodesIn = "duplicateNodesIn";
 
-        static constexpr const utf8* kFindNodeIndexByID = "findNodeIndexByID";
         static constexpr const utf8* kConnect = "connect";
         static constexpr const utf8* kLayoutIfUnplaced = "layoutIfUnplaced";
 
-        static optional<uint32>      findNodeIndexByID( const AudioGraphViewModel& self, uint32 nodeID ) { return test::ReflectedMethod<optional<uint32>( uint32 )>::call( self, kFindNodeIndexByID, nodeID ); }
         static bool                  connect( AudioGraphDef& inoutDef, uint32 fromIndex, uint32 toIndex ) { return test::ReflectedMethod<bool( AudioGraphDef&, uint32, uint32 )>::callStatic<AudioGraphViewModel>( kConnect, inoutDef, fromIndex, toIndex ); }
         static bool                  addNode( AudioGraphDef& inoutDef, AudioGraphNodeType type, const float2& canvasPosition, uint32& outNodeIndex ) { return test::ReflectedMethod<bool( AudioGraphDef&, AudioGraphNodeType, const float2&, uint32& )>::callStatic<AudioGraphViewModel>( kAddNodeTo, inoutDef, type, canvasPosition, outNodeIndex ); }
         static vector<hashed_string> duplicateNodes( AudioGraphDef& inoutDef, const vector<hashed_string>& listName, const float2& offset ) { return test::ReflectedMethod<vector<hashed_string>( AudioGraphDef&, const vector<hashed_string>&, const float2& )>::callStatic<AudioGraphViewModel>( kDuplicateNodesIn, inoutDef, listName, offset ); }
@@ -66,18 +64,17 @@ SW_TEST_CASE( AudioGraphViewModelTest, AddNodeNotifiesOnceWithItsName )
 SW_TEST_CASE( AudioGraphViewModelTest, NodeNameClipboardRoundTripsAnyName )
 {
     const vector<hashed_string> listName = { hashed_string( "Mix,Left" ), hashed_string( "Sine2" ), hashed_string( "Two\nLines" ) };
-    vector<hashed_string>       listRead;
-    SW_REQUIRE_TRUE( AudioGraphViewModel::readNodeNames( AudioGraphViewModel::writeNodeNames( listName ), listRead ) );
-    SW_REQUIRE_EQUAL( listRead.size(), listName.size() );
+    const optional<vector<hashed_string>> listRead = AudioGraphViewModel::readNodeNames( AudioGraphViewModel::writeNodeNames( listName ) );
+    SW_REQUIRE_TRUE( listRead.has_value() );
+    SW_REQUIRE_EQUAL( listRead->size(), listName.size() );
     for ( size_t index = 0; index < listName.size(); ++index )
     {
-        SW_EXPECT_TRUE( listRead[index] == listName[index] );
+        SW_EXPECT_TRUE( ( *listRead )[index] == listName[index] );
     }
-    SW_EXPECT_FALSE( AudioGraphViewModel::readNodeNames( "Mix,Left", listRead ) );
-    SW_EXPECT_TRUE( listRead.empty() );
-    SW_EXPECT_FALSE( AudioGraphViewModel::readNodeNames( "9:short", listRead ) );
-    SW_EXPECT_TRUE( AudioGraphViewModel::readNodeNames( "", listRead ) );
-    SW_EXPECT_TRUE( listRead.empty() );
+    SW_EXPECT_FALSE( AudioGraphViewModel::readNodeNames( "Mix,Left" ).has_value() );
+    SW_EXPECT_FALSE( AudioGraphViewModel::readNodeNames( "9:short" ).has_value() );
+    const optional<vector<hashed_string>> listEmpty = AudioGraphViewModel::readNodeNames( "" );
+    SW_EXPECT_TRUE( listEmpty.has_value() && listEmpty->empty() );
 }
 
 /** @brief [AudioGraphViewModelTest] 검사를 아직 통과하지 못하는 편집 중 상태(입력 없는 처리 노드 · 출력 없음)도 되돌리면 그 노드들이 돌아온다 — 검사에 져서 그래프가 비면 안 된다 */
@@ -109,13 +106,11 @@ SW_TEST_CASE( AudioGraphViewModelTest, NodeIDSurvivesRemovalRenameAndRestore )
     const uint32 secondID       = model.makeNodeID( 1 );
     const uint32 gainID         = model.makeNodeID( 2 );
 
-    vector<uint32> listLinkID;
-    vector<uint32> listNodeID{ firstID };
-    model.applyDeletions( listLinkID, listNodeID );
+    model.applyRemovals( {}, { firstID } );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), model.getGraph()._listNode.size() );
     SW_EXPECT_EQUAL( secondID, model.makeNodeID( 0 ) );
     SW_EXPECT_EQUAL( gainID, model.makeNodeID( 1 ) );
-    SW_EXPECT_FALSE( AudioGraphViewModelTestAccess::findNodeIndexByID( model, firstID ).has_value() );
+    SW_EXPECT_FALSE( model.findNodeIndexByID( firstID ).has_value() );
 
     model.selectNodeByID( gainID );
     AudioGraphNodeDef* pGain = model.editSelectedNode();
@@ -130,7 +125,7 @@ SW_TEST_CASE( AudioGraphViewModelTest, NodeIDSurvivesRemovalRenameAndRestore )
     SW_REQUIRE_TRUE( model.applyText(firstText ) ); // 되돌리기: 지운 노드가 앞 번호로 돌아와 남은 노드의 번호가 밀린다
     SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), model.getGraph()._listNode.size() );
     SW_EXPECT_EQUAL( secondID, model.makeNodeID( 1 ) );
-    SW_EXPECT_EQUAL( static_cast<uint32>( 1 ), AudioGraphViewModelTestAccess::findNodeIndexByID( model, secondID ).value_or( 0 ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( 1 ), model.findNodeIndexByID( secondID ).value_or( 0 ) );
 }
 
 /**

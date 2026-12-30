@@ -66,7 +66,7 @@ namespace sw::editor
         const string& getEntryID( uint32 entry ) const override { return _model.getTreeRows()[entry]._id; }
         uint32        getNodeCount( uint32 entry ) const override { return static_cast<uint32>( _model.getTreeRows()[entry]._listSkill.size() ); }
         const string& getNodeID( uint32 entry, uint32 node ) const override { return _model.getTreeRows()[entry]._listSkill[node]._id; }
-        void          collectGraph( uint32 entry, vector<CatalogGraphNode>& outListNode, vector<CatalogGraphLink>& outListLink ) const override;
+        CatalogGraph  makeGraph( uint32 entry ) const override;
         const utf8*   getAddNodeLabel() const override { return SW_LOCKEY( "EdSkillTree", "AddSkill" ); }
         const utf8*   getSelectHint() const override { return SW_LOCKEY( "EdSkillTree", "PickSkillHint" ); }
         const utf8*   getPickHint() const override { return SW_LOCKEY( "EdSkillTree", "AddRequirementHint" ); }
@@ -130,8 +130,9 @@ namespace sw::editor
         return true;
     }
 
-    void SkillTreePanel::collectGraph( uint32 entry, vector<CatalogGraphNode>& outListNode, vector<CatalogGraphLink>& outListLink ) const
+    CatalogGraph SkillTreePanel::makeGraph( uint32 entry ) const
     {
+        CatalogGraph                                graph;
         const vector<SkillTreeEditModel::SkillRow>& listSkill = _model.getTreeRows()[entry]._listSkill;
         for ( uint32 skill = 0; skill < static_cast<uint32>( listSkill.size() ); ++skill )
         {
@@ -150,12 +151,13 @@ namespace sw::editor
                 node._listNote.push_back( group.toString() );
             }
             node._listOutput.push_back( string{} );
-            outListNode.push_back( std::move( node ) );
+            graph._listNode.push_back( std::move( node ) );
             for ( const SkillTreeEditModel::SkillRow::RequirementRow& requirement : row._listRequirement )
             {
-                outListLink.push_back( CatalogGraphLink{ requirement._skill, 0, skill } );
+                graph._listLink.push_back( CatalogGraphLink{ requirement._skill, 0, skill } );
             }
         }
+        return graph;
     }
 
     bool SkillTreePanel::removeLinks( uint32 entry, const vector<CatalogGraphLink>& listLink )

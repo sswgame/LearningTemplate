@@ -68,7 +68,7 @@ namespace sw::editor
         const string& getEntryID( uint32 entry ) const override { return _model.getQuestRows()[entry]._id; }
         uint32        getNodeCount( uint32 entry ) const override { return static_cast<uint32>( _model.getQuestRows()[entry]._listStage.size() ); }
         const string& getNodeID( uint32 entry, uint32 node ) const override { return _model.getQuestRows()[entry]._listStage[node]._id; }
-        void          collectGraph( uint32 entry, vector<CatalogGraphNode>& outListNode, vector<CatalogGraphLink>& outListLink ) const override;
+        CatalogGraph  makeGraph( uint32 entry ) const override;
         const utf8*   getAddNodeLabel() const override { return SW_LOCKEY( "EdQuestFlow", "AddStage" ); }
         const utf8*   getSelectHint() const override { return SW_LOCKEY( "EdQuestFlow", "PickStageHint" ); }
         const utf8*   getPickHint() const override { return SW_LOCKEY( "EdQuestFlow", "PickNextHint" ); }
@@ -131,8 +131,9 @@ namespace sw::editor
         return true;
     }
 
-    void QuestFlowPanel::collectGraph( uint32 entry, vector<CatalogGraphNode>& outListNode, vector<CatalogGraphLink>& outListLink ) const
+    CatalogGraph QuestFlowPanel::makeGraph( uint32 entry ) const
     {
+        CatalogGraph                                graph;
         const vector<QuestFlowEditModel::StageRow>& listStage = _model.getQuestRows()[entry]._listStage;
         for ( uint32 stage = 0; stage < static_cast<uint32>( listStage.size() ); ++stage )
         {
@@ -166,16 +167,17 @@ namespace sw::editor
                 node._listOutput.push_back( SW_LOCKEY( "EdQuestFlow", "NewChoice" ) );
             else if ( row._next.has_value() == false && row._listBranch.empty() )
                 node._listOutput.clear();
-            outListNode.push_back( std::move( node ) );
+            graph._listNode.push_back( std::move( node ) );
 
             if ( row._next.has_value() )
-                outListLink.push_back( CatalogGraphLink{ stage, kNextOutput, *row._next } );
+                graph._listLink.push_back( CatalogGraphLink{ stage, kNextOutput, *row._next } );
             for ( uint32 branch = 0; branch < static_cast<uint32>( row._listBranch.size() ); ++branch )
             {
                 if ( row._listBranch[branch]._next.has_value() )
-                    outListLink.push_back( CatalogGraphLink{ stage, kNextOutput + 1 + branch, *row._listBranch[branch]._next } );
+                    graph._listLink.push_back( CatalogGraphLink{ stage, kNextOutput + 1 + branch, *row._listBranch[branch]._next } );
             }
         }
+        return graph;
     }
 
     bool QuestFlowPanel::addLink( uint32 entry, const CatalogGraphLink& link )

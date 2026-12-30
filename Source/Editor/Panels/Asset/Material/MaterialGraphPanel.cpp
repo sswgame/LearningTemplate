@@ -35,7 +35,7 @@ namespace sw::editor
      * @brief 왼쪽 캔버스(오른쪽 클릭으로 노드 넣기, Delete 로 지우기)와 오른쪽 미리보기 · 값 · 문제 목록입니다.
      * @details 기반은 미리보기 패널이고 캔버스는 멤버다(언리얼 `FMaterialEditor` 가 미리보기 뷰포트와 `SGraphEditor` 를 함께 드는 것과 같다). 미리보기 기반은 씬 · 초점 · 닫기 · 저장 앞 되돌림까지
      *          수명을 쥐어 멤버로 내리면 그 수명을 손으로 옮겨야 하고, 그래프 문서 기반이 더하는 것은 캔버스 하나라 같은 캔버스(`EditorNodeGraph`)를 든다.
-     *          그래프는 ViewModel 이 쥐어 오디오 그래프와 같은 길(`drawModelComments` · `syncModelLayout`)로 캔버스와 맞춘다.
+     *          그래프와 편집은 모델(`MaterialGraphViewModel`)이 들고, 오디오 그래프와 같은 길(`beginModelGraph` ~ `syncModelLayout`)로 캔버스와 맞춘다.
      */
     class MaterialGraphPanel final : public EditorModelDocumentPanel<MaterialGraphViewModel, EditorPreviewPanel>
     {
@@ -78,8 +78,6 @@ namespace sw::editor
         void drawToolbar();
         void drawCanvas( float32 canvasWidth );
         void drawCanvasNode( uint32 nodeIndex );
-        /** @brief 지운 링크 · 노드를 모두 모은 뒤 모델이 지우게 합니다. */
-        void applyCanvasDeletions();
         void drawSidePanel();
         /** @brief 고른 노드의 설정과 잇지 않은 핀의 값입니다. */
         void drawInspector();
@@ -100,7 +98,6 @@ namespace sw::editor
         EditorNodeGraph                      _nodeGraph;
         vector<const MaterialGraphNodeType*> _listType;          ///< 등록표의 종류(노드 메뉴). 번호가 메뉴의 `_typeID` 다
         vector<EditorGraphAssetNodeRule>     _listAssetNodeRule; ///< 캔버스에 놓은 에셋 → 노드 종류(텍스처 → 텍스처 노드)
-        EditorGraphRemoval                   _removal;           ///< 이번 프레임에 캔버스가 지운 것
         uint32                               _typeGeneration;    ///< 메뉴를 지을 때의 등록표 빼기 세대
         uint64                               _issueGeneration;   ///< 캔버스에 넘긴 문제 목록의 모델 세대(모델은 1 부터라 0 이면 아직 안 넘겼다)
     };
@@ -112,7 +109,6 @@ namespace sw::editor
         , _nodeGraph{ &ed::SetCurrentEditor }
         , _listType{}
         , _listAssetNodeRule{}
-        , _removal{}
         , _typeGeneration{ 0 }
         , _issueGeneration{ 0 }
     {
@@ -217,9 +213,9 @@ namespace sw::editor
 
     void MaterialGraphPanel::drawCanvasNode( uint32 nodeIndex )
     {
-        const MaterialGraphNodeDef& node   = _model.getGraph()._listNode[nodeIndex];
-        const uint32                nodeID = _model.makeNodeID( nodeIndex );
-        _nodeGraph.beginNode( nodeID );
+        const MaterialGraphNodeDef& node = _model.getGraph()._listNode[nodeIndex];
+        _nodeGraph.placeModelNode( _model, nodeIndex );
+        _nodeGraph.beginNode( _model.makeNodeID( nodeIndex ) );
         ImGui::TextUnformatted( node._name.c_str() );
         EditorThemeUtil::textMuted( node._type.c_str() );
         {
@@ -248,21 +244,6 @@ namespace sw::editor
             }
         }
         _nodeGraph.endNode();
-
-        if ( _nodeGraph.needsContentFit() || _model.isPlacingNode( nodeIndex ) )
-            ed::SetNodePosition( EditorNodeGraphID::toNodeID( nodeID ), ImVec2( node._position._x, node._position._y ) );
-    }
-
-    void MaterialGraphPanel::applyCanvasDeletions()
-    {
-        _nodeGraph.collectRemovals( _removal );
-        if ( EditorNodeGraph::removeComments( _model.editGraph()._listComment, _removal._listCommentID ) )
-            _model.markCommentsEdited( EditorGraphCommentEdit::Delete );
-        for ( const uint32 linkID : _removal._listLinkID )
-        {
-            (void)_model.disconnectInputPin( linkID ); // 같은 프레임에 지운 노드의 링크면 이미 없다
-        }
-        _model.removeNodes( _removal._listNodeID );
     }
 
     void MaterialGraphPanel::drawCanvas( float32 canvasWidth )
@@ -276,11 +257,9 @@ namespace sw::editor
                 ImGui::TextUnformatted( SW_LOCKEY( "EditorMaterialGraph", "CanvasFailed" ) );
             return;
         }
-        _model.beginCanvasFrame();
-        _nodeGraph.drawModelComments( _model );
+        _nodeGraph.beginModelGraph( _model );
 
-        const MaterialGraphDef& graph     = _model.getGraph();
-        const uint32            nodeCount = static_cast<uint32>( graph._listNode.size() );
+        const uint32 nodeCount = _model.getNodeCount();
         for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
         {
             drawCanvasNode( nodeIndex );
@@ -312,9 +291,10 @@ namespace sw::editor
         if ( _nodeGraph.acceptAssetNodeDrop( _listAssetNodeRule, typeID, droppedAssetPath, canvasPosition ) )
             (void)_model.addAssetNode( _listType[typeID]->getName(), canvasPosition, droppedAssetPath );
 
-        applyCanvasDeletions();
+        _nodeGraph.applyModelRemovals( _model );
         _nodeGraph.syncModelLayout( _model );
-        _nodeGraph.finishCanvas( static_cast<uint32>( graph._listNode.size() ) );
+        _nodeGraph.followModelSelection( _model );
+        _nodeGraph.finishCanvas( _model.getNodeCount() );
     }
 
     void MaterialGraphPanel::drawValueRow( uint32 nodeIndex, const utf8* pName, MaterialGraphValueType type, string_view defaultText, bool bColor )
@@ -340,13 +320,13 @@ namespace sw::editor
 
     void MaterialGraphPanel::drawInspector()
     {
-        const int32 selected = _model.getSelectedNode();
-        if ( selected < 0 )
+        const optional<uint32> selected = _model.findSelectedNodeIndex();
+        if ( selected.has_value() == false )
         {
             EditorThemeUtil::textMuted( SW_LOCKEY( "EditorMaterialGraph", "SelectNodeHint" ) );
             return;
         }
-        const uint32                 nodeIndex = static_cast<uint32>( selected );
+        const uint32                 nodeIndex = *selected;
         const MaterialGraphNodeDef&  node      = _model.getGraph()._listNode[nodeIndex];
         const MaterialGraphNodeType* pType     = MaterialGraphNodeRegistry::find( node._type );
         ImGui::SeparatorText( node._name.c_str() );

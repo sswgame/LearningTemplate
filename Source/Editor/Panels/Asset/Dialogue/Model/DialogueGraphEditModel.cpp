@@ -3,12 +3,15 @@
 #include "Editor/Panels/Asset/Dialogue/Model/DialogueGraphEditModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
+
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 
 namespace sw::editor
 {
@@ -24,14 +27,64 @@ namespace sw::editor
         constexpr int32  kNewNodeStepY = 60;
     } // namespace
 
-    ReadResult DialogueGraphEditModel::loadGraph( DialogueGraphAsset& outGraph, const string_view path )
+    expected<ReadResult, string> DialogueGraphEditModel::readDocument( const string_view path, DialogueGraphAsset& outStaged, string& /*outStatus*/ ) const
     {
-        return EditorToolAssetCommands::loadToolDocument( outGraph, path );
+        return EditorToolAssetCommands::loadToolDocument( outStaged, path );
     }
 
-    bool DialogueGraphEditModel::saveGraph( AssetWriter& writer, const DialogueGraphAsset& graph, const string_view path )
+    bool DialogueGraphEditModel::readSnapshot( const string_view text, DialogueGraphAsset& outGraph ) const
     {
-        return EditorToolAssetCommands::saveToolDocument( writer, graph, path );
+        return ReflectedXMLFile::restoreAssetFromSnapshotText( text, "<dialogue graph snapshot>", outGraph );
+    }
+
+    bool DialogueGraphEditModel::saveDocument( AssetWriter& writer, const string_view path ) const
+    {
+        return EditorToolAssetCommands::saveToolDocument( writer, _graph, path );
+    }
+
+    const EditorGraphEditLabels& DialogueGraphEditModel::getEditLabels() const
+    {
+        static constexpr EditorGraphEditLabels kLabels{
+            "Move Dialogue Nodes", "Paste Dialogue Nodes", "Duplicate Dialogue Nodes", "Delete Dialogue Node", "Delete Dialogue Link",
+            EnumArray<EditorGraphCommentEdit, const utf8*>::makeKeyed( {
+                                                                        { EditorGraphCommentEdit::Add, "Add Graph Comment" },
+                                                                        { EditorGraphCommentEdit::Rename, "Rename Graph Comment" },
+                                                                        { EditorGraphCommentEdit::Move, "Move Graph Comment" },
+                                                                        { EditorGraphCommentEdit::Delete, "Delete Graph Comment" },
+                                                                        }
+               )
+        };
+        return kLabels;
+    }
+
+    void DialogueGraphEditModel::setLinkEnds( DialogueAssetLink& inoutLink, const LinkEnds& ends ) const
+    {
+        inoutLink._fromPin = DialogueGraphAsset::encodePin( ends._fromNode, DialogueGraphAsset::decodePinOffset( inoutLink._fromPin ) );
+        inoutLink._toPin   = DialogueGraphAsset::encodePin( ends._toNode, DialogueGraphAsset::decodePinOffset( inoutLink._toPin ) );
+    }
+
+    bool DialogueGraphEditModel::tryDecodePin( const uint32 pinID, bool& outbInput ) const
+    {
+        if ( findNodeIndexByID( DialogueGraphAsset::decodePinNodeID( pinID ) ).has_value() == false )
+            return false;
+        outbInput = DialogueGraphAsset::decodePinOffset( pinID ) == DialogueGraphAsset::kPinOffsetIn;
+        return true;
+    }
+
+    void DialogueGraphEditModel::addNode( const DialogueAssetNodeType type, const optional<float2>& canvasPosition )
+    {
+        DialogueAssetNode node = makeNewNode( _graph, type, computeNextNodeID() );
+        if ( canvasPosition.has_value() )
+            node._position = *canvasPosition;
+        (void)appendNode( std::move( node ) );
+        queueEdit( "Add Dialogue Node" );
+    }
+
+    void DialogueGraphEditModel::resetToDefault()
+    {
+        _editState.reset(); // 고른 노드 · 놓을 노드는 옛 그래프의 것이다
+        makeDefaultGraph( _graph );
+        queueEdit( "Reset Dialogue Graph" );
     }
 
     size_t DialogueGraphEditModel::computeBodyPreviewLength( string_view text )
@@ -96,26 +149,16 @@ namespace sw::editor
         return node;
     }
 
-    void DialogueGraphEditModel::addNode( DialogueGraphAsset& inoutGraph, DialogueAssetNodeType type, uint32 nodeID )
+    DialogueAssetNode DialogueGraphEditModel::makeNewNode( const DialogueGraphAsset& graph, DialogueAssetNodeType type, uint32 nodeID )
     {
         DialogueAssetNode       node        = makeNode( type, nodeID );
         const DialogueNodeInfo* pInfo       = DialogueGraphAsset::findNodeInfo( type );
         const bool              bHasSpeaker = pInfo != nullptr && pInfo->_bHasSpeaker;
-        if ( bHasSpeaker && inoutGraph._listSpeaker.empty() == false )
-            node._speaker = inoutGraph._listSpeaker.front()._id;
+        if ( bHasSpeaker && graph._listSpeaker.empty() == false )
+            node._speaker = graph._listSpeaker.front()._id;
         node._position._x = kNewNodeOrigin._x + static_cast<float32>( ( node._id % 5 ) * kNewNodeStepX );
         node._position._y = kNewNodeOrigin._y + static_cast<float32>( ( node._id % 5 ) * kNewNodeStepY );
-        inoutGraph._listNode.push_back( std::move( node ) );
-    }
-
-    void DialogueGraphEditModel::commitNodeAdded( const DocumentEditRecorder& recorder )
-    {
-        recorder.notifyEdited( "Add Dialogue Node" );
-    }
-
-    void DialogueGraphEditModel::commitGraphReset( const DocumentEditRecorder& recorder )
-    {
-        recorder.notifyEdited( "Reset Dialogue Graph" );
+        return node;
     }
 
     void DialogueGraphEditModel::linkPins( DialogueGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, uint32 linkID, uint32 fromPin, uint32 toPin )
