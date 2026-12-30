@@ -5,6 +5,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include <acl/compression/compress.h>
 #include <acl/compression/track_array.h>
@@ -89,6 +90,9 @@ namespace sw
                 return nullptr;
             return pTracks;
         }
+
+        const ACLAnimationCodec             s_aclCodec; // 상태가 없다
+        const IAnimationCodec::AutoRegister s_aclCodecAutoRegister{ &s_aclCodec };
     } // namespace
 
     bool ACLAnimationCodec::compress( const AnimationRawClip& rawClip, const AnimationCodecSettings& settings, vector<uint8>& outBytes ) const

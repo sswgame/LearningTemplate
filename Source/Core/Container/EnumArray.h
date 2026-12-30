@@ -1,6 +1,6 @@
 /**
  * @file EnumArray.h
- * @brief 열거자로 색인하는 고정 배열(`EnumArray<E, T>`)과, 줄마다 열거자를 적어 줄 수 · 순서가 틀리면 컴파일이 멈추는 표 만들기(`EnumArray::makeKeyed`)입니다.
+ * @brief 열거자로 색인하는 고정 배열(`EnumArray<E, T>`)과, 줄마다 열거자를 적어 줄 수 · 순서가 틀리면 컴파일이 멈추는 표 만들기(`EnumArray::makeKeyed`)입니다. 열거자마다의 특수화에서 표를 모으는 길은 `EnumArray::makeEach` 다.
  * @details 손 배열 `T arr[static_cast<size_t>( E::Count )]` 은 정수로 색인해 다른 열거형의 값으로도 읽히고, 초기화 목록이 모자라면 남은 칸이 조용히 0 이 된다
  *          (`static_assert( SW_COUNT_OF( arr ) == … )` 는 크기를 적지 않은 배열에만 듣는다). 여기서는 색인 형식이 열거형 하나로 고정되고,
  *          `EnumArray::makeKeyed` 는 줄이 열거자마다 하나씩 열거자 순서로 있을 때만 컴파일된다. magic_enum `containers::array` · 언리얼 `TEnumArray` 와 같은 모양이다.
@@ -90,7 +90,7 @@ namespace sw
     /**
      * @class EnumArray
      * @brief 열거자 @p E 로 색인하는 `T` 의 고정 배열입니다. 크기는 `kEnumCount<E>` 이고 원소는 값 초기화된다.
-     * @details 집합체가 아니다 — 원소를 나열해 채우는 길은 `EnumArray::makeKeyed` 하나라, 모자란 목록이 남은 칸을 0 으로 채우는 일이 없다.
+     * @details 집합체가 아니다 — 원소를 채우는 길은 `EnumArray::makeKeyed` 와 `EnumArray::makeEach` 뿐이라, 모자란 목록이 남은 칸을 0 으로 채우는 일이 없다.
      */
     template <typename E, typename T>
     class EnumArray
@@ -132,6 +132,17 @@ namespace sw
                     reportKeyOutOfOrder();
             }
             return EnumArray( CopyTag{}, arrRow, std::make_index_sequence<N>{} );
+        }
+
+        /**
+         * @brief 열거자마다 @p makeRow( `std::integral_constant<E, 열거자>` ) 가 낸 값으로 표를 만듭니다. 줄 목록을 적지 않는다.
+         * @details 열거자마다의 구현이 이미 템플릿 특수화로 있을 때 쓴다. 표는 그 특수화에서 모인다(빠진 특수화는 컴파일 오류다).
+         *          `static constexpr auto kArrOps = EnumArray<Shape, ShapeOps>::makeEach( []( auto key ) { return ShapeOps{ &ShapeOf<decltype( key )::value>::draw }; } );`
+         */
+        template <typename TMakeRow>
+        [[nodiscard]] static constexpr EnumArray makeEach( TMakeRow makeRow )
+        {
+            return EnumArray( EachTag{}, makeRow, std::make_index_sequence<kSize>{} );
         }
 
         [[nodiscard]] constexpr T& operator[]( E key ) noexcept
@@ -184,6 +195,17 @@ namespace sw
         template <size_t... Index>
         constexpr EnumArray( CopyTag, const Row* pRow, std::index_sequence<Index...> )
             : _arrValue{ pRow[Index]._value... }
+        {
+        }
+
+        /** @brief 열거자마다 값을 만들어 채우는 생성자 표식입니다. */
+        struct EachTag
+        {
+        };
+
+        template <typename TMakeRow, size_t... Index>
+        constexpr EnumArray( EachTag, const TMakeRow& makeRow, std::index_sequence<Index...> )
+            : _arrValue{ makeRow( std::integral_constant<E, static_cast<E>( Index )>{} )... }
         {
         }
 

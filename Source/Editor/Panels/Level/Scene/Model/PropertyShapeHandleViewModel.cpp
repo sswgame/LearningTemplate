@@ -295,49 +295,13 @@ namespace sw::editor
             {
                 bool ( *_isAccepted )( const PropertyInfo& prop );
                 void ( *_load )( const PropertyInfo& prop, const void* pInstance, PropertyShapeValue& outValue );
+
+                /** @brief 값 꼴 하나의 구현입니다. 꼴을 더하면 아래에 특수화 하나를 더한다(빠지면 표가 컴파일되지 않는다). */
+                template <PropertyShapeValueType kType>
+                struct Of;
             };
-
-            /** @brief 숫자 모양은 float32 또는 벡터 칸의 x 다. */
-            static bool isNumberAccepted( const PropertyInfo& prop ) { return isNumberType( prop ) || isVectorType( prop ); }
-            static bool isAngleAccepted( const PropertyInfo& prop ) { return isPlainType( prop, getAngleTypeName() ); }
-            static bool isPointListAccepted( const PropertyInfo& prop )
-            {
-                static const hashed_string s_float3List( "vector<float3>" );
-                return prop._typeName == s_float3List;
-            }
-
-            static void loadNumber( const PropertyInfo& prop, const void* pInstance, PropertyShapeValue& outValue )
-            {
-                outValue._number = getNumberValue( prop, pInstance ); // 벡터 칸이면 그 x(지역 볼륨의 구 반지름)
-            }
-            static void loadVector( const PropertyInfo& prop, const void* pInstance, PropertyShapeValue& outValue )
-            {
-                outValue._vector  = getVectorValue( prop, pInstance );
-                outValue._bPlanar = isPlanarType( prop ) ? 1 : 0;
-            }
-            static void loadAngle( const PropertyInfo& prop, const void* pInstance, PropertyShapeValue& outValue )
-            {
-                const Radians* pAngle = prop.getValuePointer<Radians>( pInstance );
-                outValue._number      = pAngle != nullptr ? pAngle->radians() : 0.0f;
-            }
-            static void loadPointList( const PropertyInfo& prop, const void* pInstance, PropertyShapeValue& outValue )
-            {
-                const vector<float3>* pListPoint = prop.getValuePointer<vector<float3>>( pInstance );
-                if ( pListPoint != nullptr )
-                    outValue._listPoint = *pListPoint;
-            }
-
             /** @brief 모양 @p type 의 값 꼴이 받는 형식 · 읽는 법입니다. */
-            static const ValueOps& getValueOps( PropertyShapeType type )
-            {
-                static constexpr EnumArray<PropertyShapeValueType, ValueOps> kArrOp = EnumArray<PropertyShapeValueType, ValueOps>::makeKeyed( {
-                    {   PropertyShapeValueType::Number,       { &isNumberAccepted, &loadNumber }},
-                    {   PropertyShapeValueType::Vector,           { &isVectorType, &loadVector }},
-                    {    PropertyShapeValueType::Angle,         { &isAngleAccepted, &loadAngle }},
-                    {PropertyShapeValueType::PointList, { &isPointListAccepted, &loadPointList }},
-                } );
-                return kArrOp[getValueType( type )];
-            }
+            static const ValueOps& getValueOps( PropertyShapeType type );
 
             /** @brief 메인 선택(하나)의 모양 값 가운데 @p pAccept 가 받는 종류의 첫 값입니다. 셸 · 선택 · 맞는 값이 없으면 비어 있습니다(감시 값 `Editor.PropertyShape*`). */
             static optional<PropertyShapeValue> findFirstShapeValue( bool ( *pAccept )( PropertyShapeType ) )
@@ -404,6 +368,66 @@ namespace sw::editor
                 return true;
             }
         };
+
+        template <>
+        struct PropertyShapeHandleViewModelInternal::ValueOps::Of<PropertyShapeValueType::Number> : PropertyShapeHandleViewModelInternal
+        {
+            /** @brief 숫자 모양은 float32 또는 벡터 칸의 x 다. */
+            static bool isAccepted( const PropertyInfo& prop ) { return isNumberType( prop ) || isVectorType( prop ); }
+
+            static void load( const PropertyInfo& prop, const void* pInstance, PropertyShapeValue& outValue )
+            {
+                outValue._number = getNumberValue( prop, pInstance ); // 벡터 칸이면 그 x(지역 볼륨의 구 반지름)
+            }
+        };
+
+        template <>
+        struct PropertyShapeHandleViewModelInternal::ValueOps::Of<PropertyShapeValueType::Vector> : PropertyShapeHandleViewModelInternal
+        {
+            static bool isAccepted( const PropertyInfo& prop ) { return isVectorType( prop ); }
+
+            static void load( const PropertyInfo& prop, const void* pInstance, PropertyShapeValue& outValue )
+            {
+                outValue._vector  = getVectorValue( prop, pInstance );
+                outValue._bPlanar = isPlanarType( prop ) ? 1 : 0;
+            }
+        };
+
+        template <>
+        struct PropertyShapeHandleViewModelInternal::ValueOps::Of<PropertyShapeValueType::Angle> : PropertyShapeHandleViewModelInternal
+        {
+            static bool isAccepted( const PropertyInfo& prop ) { return isPlainType( prop, getAngleTypeName() ); }
+
+            static void load( const PropertyInfo& prop, const void* pInstance, PropertyShapeValue& outValue )
+            {
+                const Radians* pAngle = prop.getValuePointer<Radians>( pInstance );
+                outValue._number      = pAngle != nullptr ? pAngle->radians() : 0.0f;
+            }
+        };
+
+        template <>
+        struct PropertyShapeHandleViewModelInternal::ValueOps::Of<PropertyShapeValueType::PointList> : PropertyShapeHandleViewModelInternal
+        {
+            static bool isAccepted( const PropertyInfo& prop )
+            {
+                static const hashed_string s_float3List( "vector<float3>" );
+                return prop._typeName == s_float3List;
+            }
+
+            static void load( const PropertyInfo& prop, const void* pInstance, PropertyShapeValue& outValue )
+            {
+                const vector<float3>* pListPoint = prop.getValuePointer<vector<float3>>( pInstance );
+                if ( pListPoint != nullptr )
+                    outValue._listPoint = *pListPoint;
+            }
+        };
+
+        const PropertyShapeHandleViewModelInternal::ValueOps& PropertyShapeHandleViewModelInternal::getValueOps( PropertyShapeType type )
+        {
+            static constexpr auto kArrOps = EnumArray<PropertyShapeValueType, ValueOps>::makeEach( []( auto key )
+            { return ValueOps{ &ValueOps::Of<decltype( key )::value>::isAccepted, &ValueOps::Of<decltype( key )::value>::load }; } );
+            return kArrOps[getValueType( type )];
+        }
     } // namespace
 
     expected<void> PropertyShapeHandleSession::Info::collect( const TypeInfo& type, vector<Info>& outListDecl )

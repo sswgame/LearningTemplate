@@ -344,10 +344,6 @@ namespace sw
         void uploadChangedLights( const RHIUploadPhase& phase, uint32 cpuCount );
         /** @brief 라이트 프로브 SH9 원소를 올립니다(없으면 아무것도 하지 않습니다). 쓰는 컴퓨트가 없고 지난번에 올린 묶음과 같으면 올리지 않고, 길이가 같은 새 묶음은 바뀐 구간만 올립니다. */
         void uploadProbeElements( const RHIUploadPhase& phase );
-        /** @brief CPU 생산자 — 뷰마다 `LightGrid` 를 채워 단어를 이어 붙여 올립니다. */
-        void updateCPUGrid( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj );
-        /** @brief GPU 생산자 — 뷰마다 뷰 정보를 올리고 그리드 버퍼를 잡습니다. */
-        void updateGPUGrid( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj );
         /**
          * @brief 원소가 @p limit 를 넘으면 뷰 절두체 밖의 빛을 빼고 중요도 순서로 골라 @p inoutListLight 를 그 자리에서 줄입니다(감사 RN-3). 넘지 않으면 그대로입니다.
          * @details 자르는 단위는 "원소 + 뒤에 붙은 꼬리 원소"(자유 모양 2D 빛의 변)라 꼬리가 중간에서 잘리지 않는다. 남은 원소는 원래 순서를 지킨다.

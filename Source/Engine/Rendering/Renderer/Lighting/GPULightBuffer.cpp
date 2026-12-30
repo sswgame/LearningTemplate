@@ -35,12 +35,16 @@
 
 namespace sw
 {
-    /** @brief 그리드 생산자 하나가 하는 일입니다. 생산자를 더하면 `getProducerInfo` 의 표 한 줄입니다. */
+    /** @brief 그리드 생산자 하나가 하는 일입니다. */
     struct GPULightBuffer::ProducerInfo
     {
-        void ( GPULightBuffer::*_pUpdateGrid )( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj ); ///< 그리드를 만듭니다(nullptr: 만들지 않는다)
-        RHIStructuredBuffer GPULightBuffer::* _pGridBuffer;                                                              ///< 그리드가 담긴 버퍼(nullptr: 없다)
-        bool                                  _bCompute;                                                                 ///< 컴퓨트가 만듭니다
+        void ( *_pUpdateGrid )( GPULightBuffer& self, const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj ); ///< 그리드를 만듭니다
+        const RHIStructuredBuffer* ( *_pFindGridBuffer )( const GPULightBuffer& self );                                        ///< 그리드가 담긴 버퍼(없으면 nullptr)
+        bool _bCompute;                                                                                                        ///< 컴퓨트가 만듭니다
+
+        /** @brief 생산자 하나의 구현입니다. 생산자를 더하면 아래에 특수화 하나를 더한다(빠지면 표가 컴파일되지 않는다). */
+        template <LightGridProducer kProducer>
+        struct Of;
     };
 
     /**
@@ -550,19 +554,127 @@ namespace sw
         pScene->getObjectManager()->collectSubsystemLights( SceneLightPhase::ShadowOccluders, outList );
     }
 
-    bool GPULightBuffer::isComputeProducer( LightGridProducer producer )
-    { return getProducerInfo( producer )._bCompute; }
+    template <>
+    struct GPULightBuffer::ProducerInfo::Of<LightGridProducer::None>
+    {
+        static constexpr bool kCompute = false;
+
+        static void                       updateGrid( GPULightBuffer&, const RHIUploadPhase&, const vector<float4x4>& ) {}
+        static const RHIStructuredBuffer* findGridBuffer( const GPULightBuffer& ) { return nullptr; }
+    };
+
+    /** @brief CPU 생산자 — 뷰마다 `LightGrid` 를 채워 단어를 이어 붙여 올립니다. */
+    template <>
+    struct GPULightBuffer::ProducerInfo::Of<LightGridProducer::CPU>
+    {
+        static constexpr bool kCompute = false;
+
+        static const RHIStructuredBuffer* findGridBuffer( const GPULightBuffer& self ) { return &self._cpuGridBuffer; }
+
+        static void updateGrid( GPULightBuffer& self, const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj )
+        {
+            IRHIDevice* const pDevice = &phase.getDevice();
+            // 뷰마다 그리드 하나 — 셰이더는 PassCB g_SwLightGridBase(지금 뷰의 첫 단어)로 찾는다.
+            self._listGridWordScratch.clear();
+            if ( self._listGrid.size() < listGridViewProj.size() )
+                self._listGrid.resize( listGridViewProj.size() );
+            for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( listGridViewProj.size() ); ++viewIndex )
+            {
+                LightGrid& grid = self._listGrid[viewIndex];
+                // 이번 프레임 라이트는 올린 뒤 _listUploadedLight 에 있다(uploadChangedLights 가 _listUploadScratch 와 바꾼다) — 사본을 읽으면 지난 프레임(첫 프레임은 빈 배열)이었다.
+                SW_ASSERT( self._listUploadedLight.size() >= self._cpuCount );
+                if ( grid.populate( listGridViewProj[viewIndex], self._listUploadedLight.data(), self._cpuCount ) == false )
+                {
+                    GPULightBufferInternal::reportGridFailure( "has no usable projection (near/far plane)", viewIndex );
+                    continue;
+                }
+                self._listGridBase[viewIndex] = static_cast<uint32>( self._listGridWordScratch.size() );
+                self._listGridWordScratch.insert( self._listGridWordScratch.end(), grid.getWords().begin(), grid.getWords().end() );
+            }
+            if ( self._listGridWordScratch.empty() )
+                return;
+
+            const uint32 wordCount = static_cast<uint32>( self._listGridWordScratch.size() );
+            if ( self._cpuGridBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), wordCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
+            {
+                GPULightBufferInternal::reportGridFailure( "could not allocate the CPU grid buffer", 0 );
+                self._listGridBase.assign( listGridViewProj.size(), constant::InvalidIndex::kUint32 );
+                return;
+            }
+            (void)self._cpuGridBuffer.upload( phase, self._listGridWordScratch.data(), wordCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
+            self._gridProducer = LightGridProducer::CPU;
+        }
+    };
+
+    /** @brief GPU 생산자 — 뷰마다 뷰 정보를 올리고 그리드 버퍼를 잡습니다. */
+    template <>
+    struct GPULightBuffer::ProducerInfo::Of<LightGridProducer::GPU>
+    {
+        static constexpr bool kCompute = true;
+
+        static const RHIStructuredBuffer* findGridBuffer( const GPULightBuffer& self ) { return &self._gpuGridBuffer; }
+
+        static void updateGrid( GPULightBuffer& self, const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj )
+        {
+            IRHIDevice* const pDevice = &phase.getDevice();
+            namespace grid            = shaderslot::lightgrid;
+            // 뷰 정보(binding_slots.hlsli 10 절): 행 넷 · (가까운 면 w, 조각 배율, 원근, 0) · asuint(라이트 수, 그리드 첫 단어, 0, 0). 그룹 번호가 곧 이 목록의 번호다.
+            // 뷰-투영이 깨진 뷰는 목록에서 뺀다 — 그 뷰는 그리드 없이 그린다.
+            self._listGridViewScratch.clear();
+            uint32 gridViewCount = 0;
+            for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( listGridViewProj.size() ); ++viewIndex )
+            {
+                LightGrid::Slicing slicing{};
+                const float4x4&    viewProj = listGridViewProj[viewIndex];
+                if ( LightGrid::tryComputeSlicing( viewProj, slicing ) == false )
+                {
+                    GPULightBufferInternal::reportGridFailure( "has no usable projection (near/far plane)", viewIndex );
+                    continue;
+                }
+                const uint32 gridBase = gridViewCount * grid::kGPUWordsPerView;
+                const uint32 arrCount[4]{ self._count, gridBase, 0u, 0u };
+                float4       counts{};
+                Memory::copy( &counts, arrCount, sizeof( counts ) );
+                for ( uint32 rowIndex = 0; rowIndex < 4; ++rowIndex )
+                {
+                    self._listGridViewScratch.push_back( viewProj.getRow( rowIndex ) );
+                }
+                self._listGridViewScratch.push_back( float4{ slicing._nearDepth, slicing._sliceScale, slicing._bPerspective == SW_TRUE ? 1.0f : 0.0f, 0.0f } );
+                self._listGridViewScratch.push_back( counts );
+                self._listGridBase[viewIndex] = gridBase;
+                ++gridViewCount;
+            }
+            static_assert( grid::kGPUViewFloat4Count == 6, "뷰 정보의 float4 수가 위의 push_back 수와 같아야 한다" );
+            if ( gridViewCount == 0 )
+                return;
+
+            const uint32 viewCount  = static_cast<uint32>( self._listGridViewScratch.size() );
+            const bool   bViewReady = self._gpuGridViewBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( float4 ) ), viewCount, kRHIStructuredReadUsage, true, false, nullptr );
+            const bool   bGridReady = self._gpuGridBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), gridViewCount * grid::kGPUWordsPerView, kRHIStructuredReadWriteUsage, true, true, nullptr );
+            if ( bViewReady == false || bGridReady == false )
+            {
+                GPULightBufferInternal::reportGridFailure( "could not allocate the GPU grid buffers (UAV)", 0 );
+                self._listGridBase.assign( listGridViewProj.size(), constant::InvalidIndex::kUint32 );
+                return;
+            }
+            (void)self._gpuGridViewBuffer.upload( phase, self._listGridViewScratch.data(), viewCount * static_cast<uint32>( sizeof( float4 ) ) ); // 프레임마다 통째로 올린다
+            self._gpuGridViewCount = gridViewCount;
+            self._gridProducer     = LightGridProducer::GPU;
+        }
+    };
 
     const GPULightBuffer::ProducerInfo& GPULightBuffer::getProducerInfo( LightGridProducer producer )
     {
-        // 줄 순서가 열거자 순서다(순서 · 줄 수가 틀리면 컴파일되지 않는다). 비공개 멤버를 가리켜 표가 이 클래스의 멤버 안에 있다.
-        static constexpr EnumArray<LightGridProducer, ProducerInfo> kArrProducer = EnumArray<LightGridProducer, ProducerInfo>::makeKeyed( {
-            {LightGridProducer::None,                                                { nullptr, nullptr, false }},
-            { LightGridProducer::CPU, { &GPULightBuffer::updateCPUGrid, &GPULightBuffer::_cpuGridBuffer, false }},
-            { LightGridProducer::GPU,  { &GPULightBuffer::updateGPUGrid, &GPULightBuffer::_gpuGridBuffer, true }},
+        static constexpr auto kArrProducer = EnumArray<LightGridProducer, ProducerInfo>::makeEach( []( auto key )
+        {
+            using Producer = ProducerInfo::Of<decltype( key )::value>;
+            return ProducerInfo{ &Producer::updateGrid, &Producer::findGridBuffer, Producer::kCompute };
         } );
         return kArrProducer[producer];
     }
+
+    bool GPULightBuffer::isComputeProducer( LightGridProducer producer )
+    { return getProducerInfo( producer )._bCompute; }
 
     void GPULightBuffer::populate( const vector<GPULight>& listLight, const vector<GPULight>& listShadowTileElement, const vector<GPULight>& listMaskVolumeElement,
                                    const shared_ptr<const vector<float4>>& pListProbeElement, bool bProbeWritable )
@@ -611,9 +723,7 @@ namespace sw
         // 빛 없이 마스크 볼륨만 있는 프레임은 그리드가 할 일이 없다.
         if ( _count == 0 || listGridViewProj.empty() )
             return;
-        const ProducerInfo& info = getProducerInfo( producer );
-        if ( info._pUpdateGrid != nullptr )
-            ( this->*info._pUpdateGrid )( phase, listGridViewProj );
+        getProducerInfo( producer )._pUpdateGrid( *this, phase, listGridViewProj );
     }
 
     uint32 GPULightBuffer::limitCPULightCount( const vector<float4x4>& listViewProj )
@@ -863,88 +973,6 @@ namespace sw
         }
     }
 
-    void GPULightBuffer::updateCPUGrid( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj )
-    {
-        IRHIDevice* const pDevice = &phase.getDevice();
-        // 뷰마다 그리드 하나 — 셰이더는 PassCB g_SwLightGridBase(지금 뷰의 첫 단어)로 찾는다.
-        _listGridWordScratch.clear();
-        if ( _listGrid.size() < listGridViewProj.size() )
-            _listGrid.resize( listGridViewProj.size() );
-        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( listGridViewProj.size() ); ++viewIndex )
-        {
-            LightGrid& grid = _listGrid[viewIndex];
-            // 이번 프레임 라이트는 올린 뒤 _listUploadedLight 에 있다(uploadChangedLights 가 _listUploadScratch 와 바꾼다) — 사본을 읽으면 지난 프레임(첫 프레임은 빈 배열)이었다.
-            SW_ASSERT( _listUploadedLight.size() >= _cpuCount );
-            if ( grid.populate( listGridViewProj[viewIndex], _listUploadedLight.data(), _cpuCount ) == false )
-            {
-                GPULightBufferInternal::reportGridFailure( "has no usable projection (near/far plane)", viewIndex );
-                continue;
-            }
-            _listGridBase[viewIndex] = static_cast<uint32>( _listGridWordScratch.size() );
-            _listGridWordScratch.insert( _listGridWordScratch.end(), grid.getWords().begin(), grid.getWords().end() );
-        }
-        if ( _listGridWordScratch.empty() )
-            return;
-
-        const uint32 wordCount = static_cast<uint32>( _listGridWordScratch.size() );
-        if ( _cpuGridBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), wordCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
-        {
-            GPULightBufferInternal::reportGridFailure( "could not allocate the CPU grid buffer", 0 );
-            _listGridBase.assign( listGridViewProj.size(), constant::InvalidIndex::kUint32 );
-            return;
-        }
-        (void)_cpuGridBuffer.upload( phase, _listGridWordScratch.data(), wordCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
-        _gridProducer = LightGridProducer::CPU;
-    }
-
-    void GPULightBuffer::updateGPUGrid( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj )
-    {
-        IRHIDevice* const pDevice = &phase.getDevice();
-        namespace grid            = shaderslot::lightgrid;
-        // 뷰 정보(binding_slots.hlsli 10 절): 행 넷 · (가까운 면 w, 조각 배율, 원근, 0) · asuint(라이트 수, 그리드 첫 단어, 0, 0). 그룹 번호가 곧 이 목록의 번호다.
-        // 뷰-투영이 깨진 뷰는 목록에서 뺀다 — 그 뷰는 그리드 없이 그린다.
-        _listGridViewScratch.clear();
-        uint32 gridViewCount = 0;
-        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( listGridViewProj.size() ); ++viewIndex )
-        {
-            LightGrid::Slicing slicing{};
-            const float4x4&    viewProj = listGridViewProj[viewIndex];
-            if ( LightGrid::tryComputeSlicing( viewProj, slicing ) == false )
-            {
-                GPULightBufferInternal::reportGridFailure( "has no usable projection (near/far plane)", viewIndex );
-                continue;
-            }
-            const uint32 gridBase = gridViewCount * grid::kGPUWordsPerView;
-            const uint32 arrCount[4]{ _count, gridBase, 0u, 0u };
-            float4       counts{};
-            Memory::copy( &counts, arrCount, sizeof( counts ) );
-            for ( uint32 rowIndex = 0; rowIndex < 4; ++rowIndex )
-            {
-                _listGridViewScratch.push_back( viewProj.getRow( rowIndex ) );
-            }
-            _listGridViewScratch.push_back( float4{ slicing._nearDepth, slicing._sliceScale, slicing._bPerspective == SW_TRUE ? 1.0f : 0.0f, 0.0f } );
-            _listGridViewScratch.push_back( counts );
-            _listGridBase[viewIndex] = gridBase;
-            ++gridViewCount;
-        }
-        static_assert( grid::kGPUViewFloat4Count == 6, "뷰 정보의 float4 수가 위의 push_back 수와 같아야 한다" );
-        if ( gridViewCount == 0 )
-            return;
-
-        const uint32 viewCount  = static_cast<uint32>( _listGridViewScratch.size() );
-        const bool   bViewReady = _gpuGridViewBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( float4 ) ), viewCount, kRHIStructuredReadUsage, true, false, nullptr );
-        const bool   bGridReady = _gpuGridBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), gridViewCount * grid::kGPUWordsPerView, kRHIStructuredReadWriteUsage, true, true, nullptr );
-        if ( bViewReady == false || bGridReady == false )
-        {
-            GPULightBufferInternal::reportGridFailure( "could not allocate the GPU grid buffers (UAV)", 0 );
-            _listGridBase.assign( listGridViewProj.size(), constant::InvalidIndex::kUint32 );
-            return;
-        }
-        (void)_gpuGridViewBuffer.upload( phase, _listGridViewScratch.data(), viewCount * static_cast<uint32>( sizeof( float4 ) ) ); // 프레임마다 통째로 올린다
-        _gpuGridViewCount = gridViewCount;
-        _gridProducer     = LightGridProducer::GPU;
-    }
-
     const RHIStructuredBuffer* GPULightBuffer::findProbeBuffer() const
     {
         const bool bReady = _probeElementCount > 0 && _probeBuffer._buffer != nullptr && _probeBuffer._srv != kInvalidDescriptorIndex;
@@ -953,8 +981,7 @@ namespace sw
 
     const RHIStructuredBuffer* GPULightBuffer::findGridBuffer() const
     {
-        const ProducerInfo& info = getProducerInfo( _gridProducer );
-        return info._pGridBuffer != nullptr ? &( this->*info._pGridBuffer ) : nullptr;
+        return getProducerInfo( _gridProducer )._pFindGridBuffer( *this );
     }
 
     void GPULightBuffer::release( IRHIDevice* pDevice )

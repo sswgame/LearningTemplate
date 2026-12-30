@@ -1,15 +1,27 @@
 /**
  * @file MeshModifierParamTypeInfo.h
  * @brief 모디파이어 매개변수 종류마다의 저장 꼴과, 저장 꼴마다의 다듬기 · 문서 읽기와 쓰기 · GPU 싣기입니다.
- * @details 종류를 더할 때는 `MeshModifierParamType` 의 열거 줄과 이 표의 줄 하나를 더합니다(패널 입력칸은 `MeshModifiersPanel` 이 그립니다).
+ * @details 종류를 더할 때 고치는 곳은 `MeshModifierParamType` 의 그 열거자 한 줄이다(패널 입력칸은 `MeshModifiersPanel` 이 그립니다).
  */
 #pragma once
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
+namespace sw
+{
+    class JSONValue;
+} // namespace sw
+
 namespace sw::editor
 {
+    enum class MeshModifierParamType : uint8;
+    struct MeshModifierParamDef;
+    struct MeshModifierParamRange;
+    struct MeshModifierParamValue;
+
     /** @brief `MeshModifierParamValue` 의 어느 칸을 쓰는지입니다. */
     ENUM()
     enum class MeshModifierStorageType : uint8
@@ -24,7 +36,7 @@ namespace sw::editor
         Count
     };
 
-    /** @brief 매개변수 종류 하나의 줄입니다. */
+    /** @brief 매개변수 종류 하나의 성질입니다. 값은 열거자 옆에 적는다(`MeshModifierParamType` 의 `ENUMERATOR( Data )`). */
     struct MeshModifierParamTypeInfo
     {
         MeshModifierStorageType _storageType;
@@ -32,6 +44,11 @@ namespace sw::editor
         float32 ( *_conformScalar )( const MeshModifierParamRange& range, float32 value );
 
         static const MeshModifierParamTypeInfo& find( MeshModifierParamType type );
+
+        static float32 conformFloat( const MeshModifierParamRange& range, float32 value );
+        static float32 conformInt( const MeshModifierParamRange& range, float32 value );
+        static float32 conformBool( const MeshModifierParamRange& range, float32 value );
+        static float32 conformAxis( const MeshModifierParamRange& range, float32 value );
     };
 
     /** @brief 저장 꼴 하나의 줄입니다. */

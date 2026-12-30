@@ -30,6 +30,8 @@
 
 #include "Engine/Data/Curve/FloatCurve.h"
 
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamTypeInfo.h"
+
 #include "shared/binding/binding_slots.hlsli" // GPU 프로그램 배치 수(SW_MODIFIER_*)는 셰이더 mesh_modifier.hlsli 와 같은 정의를 쓴다
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -76,20 +78,20 @@ namespace sw::editor
     };
 
     /** @brief 매개변수 값의 종류입니다. 패널 입력칸과 저장 문서의 모양을 정합니다. */
-    ENUM()
+    ENUM( Data = "MeshModifierParamTypeInfo" )
     enum class MeshModifierParamType : uint8
     {
-        Float,
-        Int,
-        Bool,
-        Axis,          ///< 0 = X, 1 = Y, 2 = Z
-        Vector3,       ///< 세 성분 모두 [`_min`, `_max`]
-        Curve,         ///< [0,1] → 값 곡선(`FloatCurve`). 키는 시간 오름차순이고 키마다 보간(`CurveInterpolation`)과 접선을 든다
-        Reference,     ///< 씬 오브젝트 참조(오브젝트 이름 — 스플라인 · 대상 메시 · 콜라이더 · 워프 기준). 글로 둡니다
-        AssetPath,     ///< 에셋 경로(텍스처 · 포인트 캐시 · 정점 애니메이션 · 메시). 에셋 id 글로 둡니다
-        NumberList,    ///< 수 목록. `_stride` 개씩 한 항목(예: 충돌점 = x y z 반경 세기 → stride 5)
-        CurveList,     ///< 곡선 목록(예: 층마다 곡선). 항목은 `Curve` 와 같은 모양이고 `_max` 가 항목 수 상한이다. 기본은 빈 목록
-        ReferenceList, ///< 참조 목록(예: 대상 N 개). 항목은 `Reference` 와 같은 모양이고 `_max` 가 항목 수 상한이다. 기본은 빈 목록
+        Float         ENUMERATOR( Data = { MeshModifierStorageType::Scalar, &MeshModifierParamTypeInfo::conformFloat } ),
+        Int           ENUMERATOR( Data = { MeshModifierStorageType::Scalar, &MeshModifierParamTypeInfo::conformInt } ),
+        Bool          ENUMERATOR( Data = { MeshModifierStorageType::Scalar, &MeshModifierParamTypeInfo::conformBool } ),
+        Axis          ENUMERATOR( Data = { MeshModifierStorageType::Scalar, &MeshModifierParamTypeInfo::conformAxis } ), ///< 0 = X, 1 = Y, 2 = Z
+        Vector3       ENUMERATOR( Data = { MeshModifierStorageType::Vector3, nullptr } ),                                ///< 세 성분 모두 [`_min`, `_max`]
+        Curve         ENUMERATOR( Data = { MeshModifierStorageType::Curve, nullptr } ),                                  ///< [0,1] → 값 곡선(`FloatCurve`). 키는 시간 오름차순이고 키마다 보간(`CurveInterpolation`)과 접선을 든다
+        Reference     ENUMERATOR( Data = { MeshModifierStorageType::Text, nullptr } ),                                   ///< 씬 오브젝트 참조(오브젝트 이름 — 스플라인 · 대상 메시 · 콜라이더 · 워프 기준). 글로 둡니다
+        AssetPath     ENUMERATOR( Data = { MeshModifierStorageType::Text, nullptr } ),                                   ///< 에셋 경로(텍스처 · 포인트 캐시 · 정점 애니메이션 · 메시). 에셋 id 글로 둡니다
+        NumberList    ENUMERATOR( Data = { MeshModifierStorageType::NumberList, nullptr } ),                             ///< 수 목록. `_stride` 개씩 한 항목(예: 충돌점 = x y z 반경 세기 → stride 5)
+        CurveList     ENUMERATOR( Data = { MeshModifierStorageType::CurveList, nullptr } ),                              ///< 곡선 목록(예: 층마다 곡선). 항목은 `Curve` 와 같은 모양이고 `_max` 가 항목 수 상한이다. 기본은 빈 목록
+        ReferenceList ENUMERATOR( Data = { MeshModifierStorageType::TextList, nullptr } ),                               ///< 참조 목록(예: 대상 N 개). 항목은 `Reference` 와 같은 모양이고 `_max` 가 항목 수 상한이다. 기본은 빈 목록
         Count
     };
 
