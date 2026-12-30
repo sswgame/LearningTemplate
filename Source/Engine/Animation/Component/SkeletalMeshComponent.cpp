@@ -4,17 +4,17 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Diagnostics/NanDiagnostic.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Scene/AnimationDebugState.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
+#include "Engine/Animation/Scene/IAnimationPoseValidator.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Animation/Skeletal/SkeletonBoneLOD.h"
 #include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
+#include "Engine/Base/EngineDevTable.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -51,62 +51,6 @@ namespace sw
                 static const shared_ptr<const Skeleton> s_skeleton = createImplicitSkeleton();
                 return s_skeleton;
             }
-
-#if defined( SW_DO_CHECKS )
-            /** @brief 로컬 포즈와 모프 가중치의 바이트 지문입니다 — `ReadsOnly` 를 선언한 작업이 단계 뒤에도 이 값을 그대로 두었는지 `runTasks` 가 본다. */
-            static uint64 computePoseDigest( const Pose& pose, const vector<float32>& listMorphWeight )
-            {
-                // 쓰기를 잡는 지문이라 -0 · NaN 비트가 바뀐 것도 쓰기다. 정규화하지 않고 바이트째 접는다. 배열마다 개수를 앞에 두어 이웃 배열과 경계가 섞이지 않게 한다
-                Hasher     hasher;
-                const auto addArray = [&hasher]( const auto& listValue )
-                {
-                    hasher.add( static_cast<uint64>( listValue.size() ) );
-                    hasher.add( reinterpret_cast<const uint8*>( listValue.data() ), listValue.size() * sizeof( *listValue.data() ) );
-                };
-                addArray( pose.getTranslations() );
-                addArray( pose.getRotations() );
-                addArray( pose.getScales() );
-                addArray( pose.getSegmentScales() );
-                addArray( listMorphWeight );
-                return hasher.finish();
-            }
-
-            /** @brief 본 @p boneIndex 의 이름입니다(로그용). 스켈레톤 밖이면 빈 글입니다. */
-            static const utf8* getBoneName( const SkeletalMeshComponent& component, uint32 boneIndex )
-            {
-                const Skeleton& skeleton = component.getSkeleton();
-                return boneIndex < skeleton.getBoneCount() ? skeleton.getBone( boneIndex )._name.c_str() : "";
-            }
-
-            /**
-             * @brief 로컬 포즈에 NaN · 무한대가 든 첫 본을 이름과 함께 한 번 알립니다(언리얼 `DiagnosticCheckNaN`). 단계의 작업이 모두 돈 뒤 배열 셋을 한 번씩 훑는다 — 본마다 검사하지 않는다.
-             */
-            static void reportNonFinitePose( const SkeletalMeshComponent& component, const Pose& pose, const utf8* pStage )
-            {
-                const uint32 boneCount = pose.getBoneCount();
-                const size_t firstBone = MathUtil::min( NanDiagnostic::findFirstNonFinite( pose.getTranslations().data(), boneCount ),
-                                                        MathUtil::min( NanDiagnostic::findFirstNonFinite( pose.getRotations().data(), boneCount ),
-                                                                       NanDiagnostic::findFirstNonFinite( pose.getScales().data(), boneCount ) ) );
-                if ( firstBone >= boneCount )
-                    return;
-                const uint32 boneIndex = static_cast<uint32>( firstBone );
-                SW_LOG_ERROR_ONCE_FOR_ID( "SkeletalMeshComponent.NonFinitePose", component.getOwnerName().view(),
-                                          "'%#' has a non-finite %# at bone '%#' (index %#) - check this phase's animation tasks (clip data, blend weights, IK targets)",
-                                          component.getOwnerName().c_str(), pStage, getBoneName( component, boneIndex ), boneIndex );
-            }
-
-            /** @brief 스킨 팔레트(본 행렬)에 NaN · 무한대가 든 첫 본을 한 번 알립니다. 포즈가 유한한데 걸리면 메시의 역 바인드 행렬이 깨진 것이다. */
-            static void reportNonFinitePalette( const SkeletalMeshComponent& component, const vector<float4x4>& listPalette )
-            {
-                const size_t firstBone = NanDiagnostic::findFirstNonFinite( listPalette.data(), listPalette.size() );
-                if ( firstBone >= listPalette.size() )
-                    return;
-                const uint32 boneIndex = static_cast<uint32>( firstBone );
-                SW_LOG_ERROR_ONCE_FOR_ID( "SkeletalMeshComponent.NonFiniteSkinPalette", component.getOwnerName().view(),
-                                          "'%#' has a non-finite skinning matrix at bone '%#' (index %#) - the pose or the mesh's inverse bind matrix is broken",
-                                          component.getOwnerName().c_str(), getBoneName( component, boneIndex ), boneIndex );
-            }
-#endif
         };
     } // namespace
 
@@ -626,9 +570,7 @@ namespace sw
         if ( mesh == nullptr || mesh->hasSkin() == false )
             return;
         Pose::computeSkinPalette( mesh->getSkinBinding()._listInverseBind, _listModelSpace, _listSkinPalette );
-#if defined( SW_DO_CHECKS )
-        SkeletalMeshComponentInternal::reportNonFinitePalette( *this, _listSkinPalette );
-#endif
+        SW_DEV_CALL( _animationPose, onSkinPaletteReady( *this, _listSkinPalette ) );
     }
 
     void SkeletalMeshComponent::refreshSkinBinding()
@@ -1085,20 +1027,9 @@ namespace sw
         {
             if ( task.isBound<&AnimationPhaseTaskTable::_runPhase>() == false )
                 continue;
-#if defined( SW_DO_CHECKS )
-            // 포즈 접근 선언은 군중 공유가 믿는 계약이다 — 읽기만 한다고 선언한 작업이 포즈나 모프 가중치를 쓰면 묶음의 포즈를 덮거나(공유 유닛은 이 단계를 돌지 않아
-            // 쓰기가 사라지거나) 한다. 반대 방향(쓴다고 선언하고 안 쓴다)은 값이 같은 쓰기가 있을 수 있어 단언할 수 없으므로 작업마다 선언과 쓰기가 같은 판정을 쓰게 하고 테스트로 막는다.
-            const bool   bDeclaredReadsOnly = task.call<&AnimationPhaseTaskTable::_poseAccess>() == AnimationPoseAccess::ReadsOnly;
-            const uint64 before             = bDeclaredReadsOnly ? SkeletalMeshComponentInternal::computePoseDigest( _localPose, _listMorphWeight ) : 0ull;
-#endif
+            SW_DEV_CALL( _animationPose, onTaskStarted( task, _localPose, _listMorphWeight ) );
             task.call<&AnimationPhaseTaskTable::_runPhase>( phase, *this, _frameContext );
-#if defined( SW_DO_CHECKS )
-            if ( bDeclaredReadsOnly )
-            {
-                SW_LOG_ASSERT( before == SkeletalMeshComponentInternal::computePoseDigest( _localPose, _listMorphWeight ),
-                               "An animation phase task declared AnimationPoseAccess::ReadsOnly changed the pose or morph weights (phase %#)", static_cast<uint32>( phase ) );
-            }
-#endif
+            SW_DEV_CALL( _animationPose, onTaskFinished( phase, _localPose, _listMorphWeight ) );
         }
     }
 
@@ -1193,9 +1124,7 @@ namespace sw
                     copyLeaderPose( *pLeader );
                 _bModelSpaceStale = SW_FALSE; // 아래 작업이 포즈를 쓰기로 꺼냈는지 본다
                 runTasks( phase );
-#if defined( SW_DO_CHECKS )
-                SkeletalMeshComponentInternal::reportNonFinitePose( *this, _localPose, "base pose" );
-#endif
+                SW_DEV_CALL( _animationPose, onPoseReady( *this, _localPose, "base pose" ) );
                 // 받은 포즈를 아무 작업도 꺼내지 않았으면 모델 공간은 리더가 같은 포즈 · 같은 부모 표로 구한 것과 같다 — 본마다 행렬을 다시 짓지 않고 받는다.
                 // 리더가 모델 공간을 구한 뒤 포즈를 다시 꺼냈으면(`_bModelSpaceStale`) 리더의 것은 그 포즈의 것이 아닐 수 있어 직접 구한다.
                 const bool bLeaderModelSpace = bWholeLeaderPose && _bModelSpaceStale == SW_FALSE && pLeader->_bModelSpaceStale == SW_FALSE &&
@@ -1222,9 +1151,7 @@ namespace sw
                 // 부착 · 후처리에서 아무도 포즈를 쓰지 않았으면 `BasePose` 의 모델 공간이 그대로 답이다.
                 if ( _bModelSpaceStale == SW_FALSE )
                     break;
-#if defined( SW_DO_CHECKS )
-                SkeletalMeshComponentInternal::reportNonFinitePose( *this, _localPose, "post-process pose" );
-#endif
+                SW_DEV_CALL( _animationPose, onPoseReady( *this, _localPose, "post-process pose" ) );
                 _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
                 ++_modelSpaceRevision;
                 _bModelSpaceStale = SW_FALSE; // 다시 구했다 — 이 유닛을 따르는 같은 스켈레톤의 유닛이 이 모델 공간을 받는다
