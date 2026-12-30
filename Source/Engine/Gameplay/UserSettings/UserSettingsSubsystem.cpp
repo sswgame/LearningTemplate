@@ -257,7 +257,7 @@ namespace sw
         for ( uint32 settingIndex = 0; settingIndex < _valueTable.getCount(); ++settingIndex )
         {
             const UserSettingDef& def = listSetting[settingIndex];
-            if ( def._type == UserSettingType::KeyBinding && inputMap.hasAction( def._action ) )
+            if ( def._type == UserSettingType::KeyBinding && inputMap.getDef().hasAction( def._action ) )
                 (void)applyToTarget( settingIndex, _valueTable.getCommitted( settingIndex ), true ); // 못 넣은 키는 핸들러가 경고한다 — 값은 저장된 그대로다
         }
         return _subscriptionTarget.makeSubscription( &inputMap );
@@ -881,7 +881,7 @@ namespace sw
 
         InputKey   slot;
         InputMap*  pInputMap = _engineHandlers.findBindingInputMap( def._action );
-        const bool bHasSlot  = slotText.empty() ? ( pInputMap != nullptr && pInputMap->tryGetDefaultRebindSlot( def._action, def._bindIndex, slot ) )
+        const bool bHasSlot  = slotText.empty() ? ( pInputMap != nullptr && pInputMap->getDef().tryGetDefaultRebindSlot( def._action, def._bindIndex, slot ) )
                                                 : InputKey::tryParse( slotText, slot );
         if ( bHasSlot == false )
             return false;
@@ -1133,7 +1133,7 @@ namespace sw
         if ( value.empty() == false )
             return InputKey::tryParse( value, outSlot );
         const InputMap* pInputMap = _engineHandlers.findBindingInputMap( def._action );
-        return pInputMap != nullptr && pInputMap->tryGetDefaultRebindSlot( def._action, def._bindIndex, outSlot );
+        return pInputMap != nullptr && pInputMap->getDef().tryGetDefaultRebindSlot( def._action, def._bindIndex, outSlot );
     }
 
     hashed_string UserSettingsSubsystem::findBindingContext( uint32 settingIndex ) const
@@ -1144,7 +1144,7 @@ namespace sw
         const InputMap* pInputMap = _engineHandlers.findBindingInputMap( def._action );
         if ( pInputMap == nullptr )
             return {};
-        return pInputMap->findBindingLayer( def._action, def._bindIndex );
+        return pInputMap->getDef().findBindingLayer( def._action, def._bindIndex );
     }
 
     bool UserSettingsSubsystem::isSameBindingContext( uint32 settingIndexA, uint32 settingIndexB ) const
@@ -1159,7 +1159,7 @@ namespace sw
             return false; // 스키마가 문맥을 적었으면 그 이름이 전부다
         // 묶음의 레이어는 파일의 겹침을 나눌 뿐 게임에서 함께 켜져 있다 — 다른 레이어여도 한 번 눌러 둘 다 돈다.
         const InputMap* pInputMap = _engineHandlers.findBindingInputMap( defA._action );
-        return pInputMap != nullptr && pInputMap == _engineHandlers.findBindingInputMap( defB._action ) && pInputMap->canLayersFireTogether( contextA, contextB );
+        return pInputMap != nullptr && pInputMap == _engineHandlers.findBindingInputMap( defB._action ) && pInputMap->getLayerStack().canLayersFireTogether( contextA, contextB, pInputMap->getDef() );
     }
 
     void UserSettingsSubsystem::broadcast( const hashed_string& settingID, UserSettingEventType type )

@@ -10535,7 +10535,7 @@
     "setInputManager": "setInputSubsystem — 저장소의 `InputSubsystem`",
     "getInputManager": "getInputSubsystem — 저장소의 `InputSubsystem`",
     "InputManagerInternal": "InputSubsystemInternal — 저장소의 `InputSubsystem`",
-    "PlatformInputManagerInternal": "PlatformInputSubsystemInternal — 저장소의 `InputSubsystem`",
+    "PlatformInputManagerInternal": "InputSubsystemAndroidInternal — 저장소의 `InputSubsystem`, 도우미는 Android 의 것뿐이다",
     "_pInputManager": "_pInputSubsystem — 저장소의 `InputSubsystem`",
     "DialogueEvidence": "DialogueRecordItem — NamingCpp 장르 낱말 금지",
     "findEvidence": "findRecordItem — NamingCpp 장르 낱말 금지",

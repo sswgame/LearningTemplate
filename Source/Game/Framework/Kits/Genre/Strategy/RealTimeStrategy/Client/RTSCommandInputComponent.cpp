@@ -266,15 +266,15 @@ namespace sw
         if ( pInput == nullptr )
             return bValid;
         const InputMap& inputMap = pInput->getInputMap();
-        bValid                   = inputMap.hasAllActions( { &_selectAction, &_orderAction, &_addToSelectionAction, &_groupModifierAction, &_attackMoveAction, &_holdAction,
-                                                             &_stopAction, &_cancelTrainAction, &_jumpToSelectionAction, &_speedActions._faster, &_speedActions._slower, &_speedActions._pause, &_statusAction,
-                                                             &_playerPanAction, &_spectatorPanAction, &_patrolAction, &_stanceAction, &_formationAction,
-                                                             &_unloadAction, &_gateAction, &_tradeAction, &_replayAction },
-                                                           kOwner ) &&
+        bValid                   = inputMap.getDef().hasAllActions( { &_selectAction, &_orderAction, &_addToSelectionAction, &_groupModifierAction, &_attackMoveAction, &_holdAction,
+                                                                      &_stopAction, &_cancelTrainAction, &_jumpToSelectionAction, &_speedActions._faster, &_speedActions._slower, &_speedActions._pause, &_statusAction,
+                                                                      &_playerPanAction, &_spectatorPanAction, &_patrolAction, &_stanceAction, &_formationAction,
+                                                                      &_unloadAction, &_gateAction, &_tradeAction, &_replayAction },
+                                                                    kOwner ) &&
                                    bValid;
-        bValid                   = inputMap.hasAllActions( _listGroupAction, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;
-        bValid                   = inputMap.hasAllActions( _listTrainAction, _listTrainAction.size(), kOwner ) && bValid;
-        bValid                   = inputMap.hasAllActions( _listBuildAction, _listBuildAction.size(), kOwner ) && bValid;
+        bValid                   = inputMap.getDef().hasAllActions( _listGroupAction, static_cast<size_t>( RTSSelection::kGroupCount ), kOwner ) && bValid;
+        bValid                   = inputMap.getDef().hasAllActions( _listTrainAction, _listTrainAction.size(), kOwner ) && bValid;
+        bValid                   = inputMap.getDef().hasAllActions( _listBuildAction, _listBuildAction.size(), kOwner ) && bValid;
         return bValid;
     }
 

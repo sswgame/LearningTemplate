@@ -829,8 +829,8 @@ SW_TEST_CASE( GamepadGyroTest, ActionFollowsAimButtonAndSetting )
     const hashed_string look( "Look" );
     map.setInputSubsystem( &input );
     const hashed_string aim( "Hold" );
-    map.bind( aim, InputKey::fromGamepadButton( GamepadButton::LeftShoulder ), ActionTrigger::Down, hashed_string( "Gameplay" ) );
-    map.bindGamepadGyro( look, 2.0f, 1.0f, aim, hashed_string( "Gameplay" ) );
+    map.editDef()->bind( aim, InputKey::fromGamepadButton( GamepadButton::LeftShoulder ), ActionTrigger::Down, hashed_string( "Gameplay" ) );
+    map.editDef()->bindGamepadGyro( look, 2.0f, 1.0f, aim, hashed_string( "Gameplay" ) );
     constexpr float32 kFrameSeconds = 1.0f / 60.0f;
 
     pPad->setSensorGyro( float3{ 0.0f, -90.0f, 0.0f } ); // 오른쪽으로 90 도/초
@@ -877,8 +877,8 @@ SW_TEST_CASE( GamepadGyroTest, DeviceGyroDrivesActionWithoutPad )
     const hashed_string look( "Look" );
     map.setInputSubsystem( &input );
     const hashed_string aim( "Hold" );
-    map.bind( aim, InputKey::fromTouch( 0 ), ActionTrigger::Down, hashed_string( "Gameplay" ) );
-    map.bindGamepadGyro( look, 2.0f, 1.0f, aim, hashed_string( "Gameplay" ) );
+    map.editDef()->bind( aim, InputKey::fromTouch( 0 ), ActionTrigger::Down, hashed_string( "Gameplay" ) );
+    map.editDef()->bindGamepadGyro( look, 2.0f, 1.0f, aim, hashed_string( "Gameplay" ) );
     constexpr float32 kFrameSeconds = 1.0f / 60.0f;
 
     // 폰이 넣는 길 그대로다 — 연결되지 않은 칸에 원시 축 이벤트를 넣고 입력 프레임이 적용한다

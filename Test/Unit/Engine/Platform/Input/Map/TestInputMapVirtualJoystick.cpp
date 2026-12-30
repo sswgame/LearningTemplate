@@ -27,7 +27,7 @@ SW_TEST_CASE( InputMapVirtualJoystickTest, AnchorIsWhereTheButtonWentDown )
     InputMap map;
     map.setInputSubsystem( &input );
     const hashed_string stick{ "Move" };
-    map.bindVirtualJoystick2D( stick, MouseButton::Left, 100.0f, 0.2f, hashed_string( "Gameplay" ) );
+    map.editDef()->bindVirtualJoystick2D( stick, MouseButton::Left, 100.0f, 0.2f, hashed_string( "Gameplay" ) );
 
     // 마우스를 (x, y) 에 두고 버튼 상태를 정한 한 프레임을 돌아 축 값을 받는다.
     const auto runFrame = [&]( int32 x, int32 y, bool bDown ) -> float2

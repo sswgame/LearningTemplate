@@ -130,6 +130,6 @@ namespace sw
 
     private:
         unique_ptr<InputMap> _pInputMap;
-        Subscription         _inputBlock; ///< 켠 동안 게임 입력 레이어를 막는 칸(`InputSubsystem::pushSharedLayer`)
+        Subscription         _inputBlock; ///< 켠 동안 게임 입력 레이어를 막는 칸(`InputUsers::pushSharedLayer`)
     };
 } // namespace sw

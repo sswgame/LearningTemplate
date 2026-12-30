@@ -216,7 +216,7 @@ namespace
             sw::NetSessionSubsystem* const pNetSession = sw::GameInstanceSubsystem::findSubsystem<sw::NetSessionSubsystem>();
             sw::InputSubsystem* const      pInput      = sw::GameInstanceSubsystem::findSubsystem<sw::InputSubsystem>();
             return ProcessGameState{ sw::GameInstanceSubsystem::findGameScope(), pNetSession != nullptr ? pNetSession->getConnectSecurity().findProvider() : nullptr,
-                                     pInput != nullptr ? pInput->getInputMap().getActionNames().size() : 0u };
+                                     pInput != nullptr ? pInput->getInputMap().getDef().getActionNames().size() : 0u };
         }
         bool equals( const ProcessGameState& other ) const { return _pGameScope == other._pGameScope && _pSecurity == other._pSecurity && _inputActionCount == other._inputActionCount; }
     };

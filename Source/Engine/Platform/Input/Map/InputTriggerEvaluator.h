@@ -30,26 +30,29 @@ namespace sw
         float32                _heldSeconds;
         optional<float32>      _timeSinceLastPress; ///< 연타를 이을 수 있는 직전 누름 뒤 지난 시간입니다. 누른 적이 없거나 연타가 발화해 끊겼으면 비어 있습니다.
         float32                _pulseTimer;
-        int2                   _lastPress; ///< 더블클릭 판정에 쓰는 직전 누름 위치입니다.
-        uint8                  _tapStreak; ///< 간격 안에 이어진 누름 수입니다(DoubleTap · MultiTap 판정).
-        uint8                  _bDown          : 1;
-        uint8                  _bPressed       : 1;
-        uint8                  _bReleased      : 1;
-        uint8                  _bDoubleClicked : 1;
-        uint8                  _bHoldThreshold : 1;
-        uint8                  _bWasDown       : 1;
-        uint8                  _bTriggered     : 1;
-        uint8                  _bPhysicalDown  : 1; ///< 직전 프레임에 레이어 · 콘솔 가림과 상관없이 장치가 눌려 있었는지입니다.
-        uint8                  _bLive          : 1; ///< 직전 프레임에 바인딩이 보였는지입니다(레이어가 켜져 있고, 콘솔이 눌린 키를 가리지 않음).
-        uint8                  _bDragged       : 1; ///< 이번 누름 동안 포인터가 끌기 문턱을 넘었는지입니다(`Click` · `Drag`). 뗀 다음 프레임에 지운다.
-        uint8                  _bDragStarted   : 1; ///< 이번 프레임에 끌기 문턱을 처음 넘었는지입니다(`Drag` 의 발화).
-        [[maybe_unused]] uint8 _reserved       : 5;
+        int2                   _lastPress;      ///< 더블클릭 판정에 쓰는 직전 누름 위치입니다.
+        float2                 _joystickAnchor; ///< VirtualJoystick2D 전용입니다. 드래그를 시작한 순간의 마우스 위치(플로팅 앵커)입니다.
+        uint8                  _tapStreak;      ///< 간격 안에 이어진 누름 수입니다(DoubleTap · MultiTap 판정).
+        uint8                  _bDown             : 1;
+        uint8                  _bPressed          : 1;
+        uint8                  _bReleased         : 1;
+        uint8                  _bDoubleClicked    : 1;
+        uint8                  _bHoldThreshold    : 1;
+        uint8                  _bWasDown          : 1;
+        uint8                  _bTriggered        : 1;
+        uint8                  _bPhysicalDown     : 1; ///< 직전 프레임에 레이어 · 콘솔 가림과 상관없이 장치가 눌려 있었는지입니다.
+        uint8                  _bLive             : 1; ///< 직전 프레임에 바인딩이 보였는지입니다(레이어가 켜져 있고, 콘솔이 눌린 키를 가리지 않음).
+        uint8                  _bDragged          : 1; ///< 이번 누름 동안 포인터가 끌기 문턱을 넘었는지입니다(`Click` · `Drag`). 뗀 다음 프레임에 지운다.
+        uint8                  _bDragStarted      : 1; ///< 이번 프레임에 끌기 문턱을 처음 넘었는지입니다(`Drag` 의 발화).
+        uint8                  _bJoystickAnchored : 1; ///< VirtualJoystick2D 전용입니다. 드래그 중이라 앵커가 잡혀 있는지입니다.
+        [[maybe_unused]] uint8 _reserved          : 4;
 
         InputBindingState()
             : _heldSeconds{ 0.0f }
             , _timeSinceLastPress{}
             , _pulseTimer{ 0.0f }
             , _lastPress{}
+            , _joystickAnchor{ 0.0f, 0.0f }
             , _tapStreak{ 0 }
             , _bDown{ SW_FALSE }
             , _bPressed{ SW_FALSE }
@@ -62,6 +65,7 @@ namespace sw
             , _bLive{ SW_FALSE }
             , _bDragged{ SW_FALSE }
             , _bDragStarted{ SW_FALSE }
+            , _bJoystickAnchored{ SW_FALSE }
             , _reserved{ 0 } {}
     };
 

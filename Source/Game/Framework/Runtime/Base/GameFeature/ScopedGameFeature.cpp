@@ -171,9 +171,9 @@ namespace sw
         _gameScope.collectBoundTypes( snapshot._listServiceType );
         if ( _pInputMap != nullptr )
         {
-            _pInputMap->collectLayerStack( snapshot._listInputLayer );
-            _pInputMap->collectLayerRequestIDs( snapshot._listInputLayerRequest );
-            _pInputMap->collectEnabledLayers( snapshot._listEnabledInputLayer );
+            _pInputMap->getLayerStack().collectLayers( snapshot._listInputLayer );
+            _pInputMap->getLayerStack().collectRequestIDs( snapshot._listInputLayerRequest );
+            _pInputMap->getDef().collectEnabledLayers( snapshot._listEnabledInputLayer );
         }
         vector<GlobalVariableInfo*> listVariable;
         _variables.collectVariables( listVariable );

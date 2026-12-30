@@ -139,14 +139,14 @@ namespace sw
     /** @brief `<action>` 하나를 읽는 동안의 문맥입니다. */
     struct InputMapBindingReadContext
     {
-        InputMap&               _map;
+        InputMapDef&            _def;
         hashed_string           _action;
         hashed_string           _layer;   ///< 액션의 레이어 — 바인딩이 `layer` 를 적지 않으면 이것
         optional<ActionTrigger> _trigger; ///< 액션의 trigger — 적지 않았으면 비어 있다
         ValidationContext&      _issues;  ///< 이 액션을 읽는 문서의 검사 문맥
         bool&                   _bValid;
 
-        /** @brief 바인딩의 레이어입니다(바인딩 → 액션). 없는 레이어는 바인딩 등록(`InputMap::beginBinding`)이 만든다. */
+        /** @brief 바인딩의 레이어입니다(바인딩 → 액션). 없는 레이어는 바인딩 등록(`InputMapDef::addBinding`)이 만든다. */
         hashed_string resolveLayer( const hashed_string& written ) const { return written.empty() ? _layer : written; }
         /** @brief 바인딩의 trigger 입니다. 바인딩 → 액션 → @p fallback 순서다(단일 키 · 조합은 Pressed, 축 합성은 Down). */
         ActionTrigger resolveTrigger( const optional<ActionTrigger>& written, ActionTrigger fallback ) const
@@ -158,14 +158,14 @@ namespace sw
         /** @brief 바인딩 하나를 더한 뒤 공통 칸(발화 시간 · 반전 · 탭 수)을 겁니다. 더하지 못했으면 아무것도 하지 않습니다. */
         void applyCommon( uint32 countBefore, const InputMapBindingParams& params ) const
         {
-            if ( _map.getBindingCount( _action ) <= countBefore )
+            if ( _def.getBindingCount( _action ) <= countBefore )
                 return;
             if ( params._time > Duration{} )
-                (void)_map.setBindingTriggerTime( _action, countBefore, params._time ); // 바로 위에서 바인딩이 있음을 확인했다
+                (void)_def.setBindingTriggerTime( _action, countBefore, params._time ); // 바로 위에서 바인딩이 있음을 확인했다
             if ( params._bNegate )
-                (void)_map.setBindingNegate( _action, countBefore, true );
+                (void)_def.setBindingNegate( _action, countBefore, true );
             if ( params._taps != InputMapBindingParams{}._taps )
-                (void)_map.setBindingTapCount( _action, countBefore, static_cast<uint8>( params._taps ) );
+                (void)_def.setBindingTapCount( _action, countBefore, static_cast<uint8>( params._taps ) );
         }
         /** @brief 바인딩을 넣지 못한 까닭을 오류로 남깁니다. */
         void reject( const XMLNode& element, string_view reason ) const
@@ -304,13 +304,13 @@ namespace sw
         auto [params, bParamsRead] = InputRemapSerializerInternal::readLeaf<InputMapBindParams>( element, context );
         if ( bParamsRead == false )
             return;
-        const uint32        countBefore = context._map.getBindingCount( context._action );
+        const uint32        countBefore = context._def.getBindingCount( context._action );
         const hashed_string layer       = context.resolveLayer( params._layer );
         const ActionTrigger trigger     = context.resolveTrigger( params._trigger, ActionTrigger::Pressed );
         const bool          bStickCode  = params._code == "LeftStick" || params._code == "RightStick";
         if ( params._modifier.empty() == false )
         {
-            // `modifier` 가 있으면 단축키다(수정 키 마스크 + 키, 정확 일치 — `InputMap::bindShortcut`). 두 키 조합은 `<chord>` 다.
+            // `modifier` 가 있으면 단축키다(수정 키 마스크 + 키, 정확 일치 — `InputMapDef::bindShortcut`). 두 키 조합은 `<chord>` 다.
             ModifierKey modifierMask = ModifierKey::None;
             const Key   key          = InputKeyTable::findKeyByName( params._code );
             const bool  bKnownKey    = params._source == InputDeviceType::Keyboard && key != Key::Unknown;
@@ -319,11 +319,11 @@ namespace sw
                 context.reject( element, "is not a key shortcut (modifier is Ctrl, Shift, Alt, Super joined by '+')" );
                 return;
             }
-            context._map.bindShortcut( context._action, key, modifierMask, trigger, layer );
+            context._def.bindShortcut( context._action, key, modifierMask, trigger, layer );
         }
         else if ( params._source == InputDeviceType::Gamepad && bStickCode )
         {
-            context._map.bindGamepadStick2D( context._action, params._code == "RightStick" ? GamepadStick::Right : GamepadStick::Left, params._deadzone, layer, static_cast<uint8>( params._pad ) );
+            context._def.bindGamepadStick2D( context._action, params._code == "RightStick" ? GamepadStick::Right : GamepadStick::Left, params._deadzone, layer, static_cast<uint8>( params._pad ) );
         }
         else
         {
@@ -333,7 +333,7 @@ namespace sw
                 context.reject( element, "names an unknown code for its source" );
                 return;
             }
-            context._map.bind( context._action, slot, trigger, layer );
+            context._def.bind( context._action, slot, trigger, layer );
         }
         context.applyCommon( countBefore, params );
     }
@@ -353,8 +353,8 @@ namespace sw
             return;
         }
         // 축 값은 trigger 와 관계없이 누르는 동안 읽힌다. trigger 는 액션 발화(누를 때마다 한 칸 등)만 정한다.
-        const uint32 countBefore = context._map.getBindingCount( context._action );
-        context._map.bindAxis1DComposite( context._action, negative, positive, context.resolveLayer( params._layer ), context.resolveTrigger( params._trigger, ActionTrigger::Down ) );
+        const uint32 countBefore = context._def.getBindingCount( context._action );
+        context._def.bindAxis1DComposite( context._action, negative, positive, context.resolveLayer( params._layer ), context.resolveTrigger( params._trigger, ActionTrigger::Down ) );
         context.applyCommon( countBefore, params );
     }
 
@@ -363,8 +363,8 @@ namespace sw
         auto [params, bParamsRead] = InputRemapSerializerInternal::readLeaf<InputMapChordParams>( element, context );
         if ( bParamsRead == false )
             return;
-        const uint32 countBefore = context._map.getBindingCount( context._action );
-        context._map.bindChord( context._action, params._modifier, params._trigger, context.resolveTrigger( params._triggerMode, ActionTrigger::Pressed ), context.resolveLayer( params._layer ) );
+        const uint32 countBefore = context._def.getBindingCount( context._action );
+        context._def.bindChord( context._action, params._modifier, params._trigger, context.resolveTrigger( params._triggerMode, ActionTrigger::Pressed ), context.resolveLayer( params._layer ) );
         context.applyCommon( countBefore, params );
     }
 
@@ -372,7 +372,7 @@ namespace sw
     {
         auto [params, bParamsRead] = InputRemapSerializerInternal::readLeaf<InputMapVector2DParams>( element, context );
         if ( bParamsRead )
-            context._map.bindVector2D( context._action, params._up, params._down, params._left, params._right, params._deadzone, context.resolveLayer( params._layer ) );
+            context._def.bindVector2D( context._action, params._up, params._down, params._left, params._right, params._deadzone, context.resolveLayer( params._layer ) );
     }
 
     void InputMapBindingXML::readStick( const XMLNode& element, const InputMapBindingReadContext& context )
@@ -380,7 +380,7 @@ namespace sw
         auto [params, bParamsRead] = InputRemapSerializerInternal::readLeaf<InputMapStickParams>( element, context );
         if ( bParamsRead )
         {
-            context._map.bindGamepadStick2D( context._action, params._stick, params._deadzone, context.resolveLayer( params._layer ), static_cast<uint8>( params._pad ), params._outerDeadzone,
+            context._def.bindGamepadStick2D( context._action, params._stick, params._deadzone, context.resolveLayer( params._layer ), static_cast<uint8>( params._pad ), params._outerDeadzone,
                                              params._responseExponent, float2{ params._scaleX, params._scaleY }, params._bScaleByDelta, params._axis );
         }
     }
@@ -389,21 +389,21 @@ namespace sw
     {
         auto [params, bParamsRead] = InputRemapSerializerInternal::readLeaf<InputMapMouseAxisParams>( element, context );
         if ( bParamsRead )
-            context._map.bindMouseDelta( context._action, params._scale, context.resolveLayer( params._layer ) );
+            context._def.bindMouseDelta( context._action, params._scale, context.resolveLayer( params._layer ) );
     }
 
     void InputMapBindingXML::readMouseWheel( const XMLNode& element, const InputMapBindingReadContext& context )
     {
         auto [params, bParamsRead] = InputRemapSerializerInternal::readLeaf<InputMapMouseAxisParams>( element, context );
         if ( bParamsRead )
-            context._map.bindMouseWheel( context._action, params._scale, context.resolveLayer( params._layer ) );
+            context._def.bindMouseWheel( context._action, params._scale, context.resolveLayer( params._layer ) );
     }
 
     void InputMapBindingXML::readVirtualJoystick( const XMLNode& element, const InputMapBindingReadContext& context )
     {
         auto [params, bParamsRead] = InputRemapSerializerInternal::readLeaf<InputMapVirtualJoystickParams>( element, context );
         if ( bParamsRead )
-            context._map.bindVirtualJoystick2D( context._action, params._button, params._radius, params._deadzone, context.resolveLayer( params._layer ), params._outerDeadzone );
+            context._def.bindVirtualJoystick2D( context._action, params._button, params._radius, params._deadzone, context.resolveLayer( params._layer ), params._outerDeadzone );
     }
 
     void InputMapBindingXML::readAnyKey( const XMLNode& element, const InputMapBindingReadContext& context )
@@ -417,14 +417,14 @@ namespace sw
                                EnumNameCache::getEnumName( *context._trigger ) );
         }
         if ( bParamsRead )
-            context._map.bindAnyKey( context._action, context.resolveLayer( params._layer ) );
+            context._def.bindAnyKey( context._action, context.resolveLayer( params._layer ) );
     }
 
     void InputMapBindingXML::readGyro( const XMLNode& element, const InputMapBindingReadContext& context )
     {
         auto [params, bParamsRead] = InputRemapSerializerInternal::readLeaf<InputMapGyroParams>( element, context );
         if ( bParamsRead )
-            context._map.bindGamepadGyro( context._action, params._scale, params._deadzone, params._hold, context.resolveLayer( params._layer ), static_cast<uint8>( params._pad ) );
+            context._def.bindGamepadGyro( context._action, params._scale, params._deadzone, params._hold, context.resolveLayer( params._layer ), static_cast<uint8>( params._pad ) );
     }
 
     bool InputMapBindingXML::writeBind( const XMLNode& actionNode, const ActionBinding& binding )
@@ -539,7 +539,7 @@ namespace sw
         return true;
     }
 
-    bool InputRemapSerializer::save( const InputMap& map, const AbsolutePath& filePath )
+    bool InputRemapSerializer::save( const InputMapDef& def, const AbsolutePath& filePath )
     {
         if ( filePath.empty() )
             return false;
@@ -548,12 +548,12 @@ namespace sw
         const XMLNode root          = doc.appendRoot( InputRemapSerializerInternal::kRootElement );
         bool          bAllWritten   = true;
         uint32        remappedCount = 0;
-        for ( const hashed_string& actionName : map.getActionNames() )
+        for ( const hashed_string& actionName : def.getActionNames() )
         {
-            if ( map.isActionRemapped( actionName ) == false )
+            if ( def.isActionRemapped( actionName ) == false )
                 continue;
             ++remappedCount;
-            bAllWritten = InputMapXML::writeAction( root, map, actionName ) && bAllWritten;
+            bAllWritten = InputMapXML::writeAction( root, def, actionName ) && bAllWritten;
         }
         // 바꾼 것이 없으면 파일을 남기지 않는다. 빈 파일이 남으면 다음 기동이 읽을 것도 없는 파일을 연다.
         if ( remappedCount == 0 )
@@ -581,10 +581,10 @@ namespace sw
             return false;
         }
 
-        // 따로 둔 맵에 읽고, 파일 전체가 맞을 때만 대상 맵에 옮긴다. 깨진 파일이 키 몇 개만 바꾼 맵을 남기지 않는다.
+        // 따로 둔 정의에 읽고, 파일 전체가 맞을 때만 대상 맵에 옮긴다. 깨진 파일이 키 몇 개만 바꾼 맵을 남기지 않는다.
         ValidationContext context( filePath.str() );
         bool              bValid = root.reportUnknownChildren( InputRemapSerializerInternal::kArrRootChild, context );
-        InputMap          read;
+        InputMapDef       read;
         for ( const XMLNode actionNode : root.children( "action" ) )
         {
             InputMapXML::readAction( read, actionNode, hashed_string{}, context, bValid ); // `save` 가 바인딩마다 레이어를 적는다
@@ -627,26 +627,26 @@ namespace sw
         return true;
     }
 
-    void InputMapXML::readAction( InputMap& map, const XMLNode& actionNode, const hashed_string& inheritedLayer, ValidationContext& context, bool& inoutbValid )
+    void InputMapXML::readAction( InputMapDef& def, const XMLNode& actionNode, const hashed_string& inheritedLayer, ValidationContext& context, bool& inoutbValid )
     {
         InputMapActionParams params;
         if ( tryReadActionParams( actionNode, context, params, inoutbValid ) )
-            readActionBindings( map, actionNode, params, inheritedLayer, context, inoutbValid );
+            readActionBindings( def, actionNode, params, inheritedLayer, context, inoutbValid );
     }
 
-    void InputMapXML::readActionBindings( InputMap& map, const XMLNode& actionNode, const InputMapActionParams& params, const hashed_string& inheritedLayer, ValidationContext& context,
+    void InputMapXML::readActionBindings( InputMapDef& def, const XMLNode& actionNode, const InputMapActionParams& params, const hashed_string& inheritedLayer, ValidationContext& context,
                                           bool& inoutbValid )
     {
         using Internal = InputRemapSerializerInternal;
         // 값 종류를 적은 액션은 바인딩보다 먼저 만든다. 바인딩 없이 이름만 있는 액션(에디터의 "Add Action")도 다시 읽혀야 하기 때문이다.
         if ( params._valueType.has_value() )
-            map.createAction( params._name, *params._valueType );
+            def.createAction( params._name, *params._valueType );
         // 레이어는 바인딩 → 액션 → 감싼 `<layer>` 차례로 찾는다. 셋 다 빈 바인딩은 그 바인딩을 읽는 자리(`readLeaf`)가 오류로 알린다.
         const hashed_string actionLayer = params._layer.empty() ? inheritedLayer : params._layer;
         if ( actionLayer.empty() == false )
-            map.ensureLayer( actionLayer );
+            def.registerLayer( actionLayer );
 
-        // 연속 값 바인딩(`InputMap::bind…` 이 Down 으로 고정하는 종류)은 매 프레임 읽는 값이다. 다른 trigger 는 조용히 버리지 않고 경고한다.
+        // 연속 값 바인딩(`InputMapDef::bind…` 이 Down 으로 고정하는 종류)은 매 프레임 읽는 값이다. 다른 trigger 는 조용히 버리지 않고 경고한다.
         bool bContinuous = false;
         for ( const BindingType type : EnumRange<BindingType>{} )
         {
@@ -661,24 +661,22 @@ namespace sw
                                params._name.c_str(), EnumNameCache::getEnumName( *params._trigger ) );
         }
 
-        const InputMapBindingReadContext action{ map, params._name, actionLayer, params._trigger, context, inoutbValid };
+        const InputMapBindingReadContext action{ def, params._name, actionLayer, params._trigger, context, inoutbValid };
         for ( const XMLNode element : actionNode.children() )
         {
             Internal::readElement( element, action );
         }
     }
 
-    bool InputMapXML::writeAction( const XMLNode& parent, const InputMap& map, const hashed_string& action )
+    bool InputMapXML::writeAction( const XMLNode& parent, const InputMapDef& def, const hashed_string& action )
     {
-        const InputMap::ActionEntry* pEntry = map.findAction( action );
-        if ( pEntry == nullptr )
+        const InputMapDef::ActionDef* pAction = def.findAction( action );
+        if ( pAction == nullptr )
         {
             SW_LOG_ERROR_ID( "InputMapXML.ActionMissing", "Action '%#' is not in the map - not saved", action.c_str() );
             return false;
         }
-        vector<ActionBinding> listBinding;
-        InputMap::collectBindings( *pEntry, listBinding );
-        return writeActionElement( parent, "action", action, pEntry->_definition._valueType, listBinding );
+        return writeActionElement( parent, "action", action, pAction->_valueType, pAction->makeCurrentBindings() );
     }
 
     bool InputMapXML::writeActionElement( const XMLNode& parent, const utf8* pElementName, const hashed_string& action, InputActionValueType valueType, const vector<ActionBinding>& listBinding )

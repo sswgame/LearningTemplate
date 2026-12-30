@@ -12,9 +12,9 @@ namespace sw
 {
     const InputMap* UIActionGlyphSource::findActionMap( const hashed_string& action ) const
     {
-        if ( _pInput != nullptr && _pInput->getInputMap().hasAction( action ) )
+        if ( _pInput != nullptr && _pInput->getInputMap().getDef().hasAction( action ) )
             return &_pInput->getInputMap();
-        if ( _pUIInputMap != nullptr && _pUIInputMap->hasAction( action ) )
+        if ( _pUIInputMap != nullptr && _pUIInputMap->getDef().hasAction( action ) )
             return _pUIInputMap;
         return nullptr;
     }

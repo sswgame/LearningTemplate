@@ -250,7 +250,7 @@ namespace sw
             case WM_XBUTTONDBLCLK:
             {
                 const optional<MouseButton> btn = InputKeyTable::mapWin32MouseButton( event._message, event._wParam );
-                if ( btn.has_value() && isMouseButtonConsumed( *btn ) == false )
+                if ( btn.has_value() && _pointerLock.isButtonConsumed( *btn ) == false )
                 {
                     const int2 position = readMouseEventPosition( event._lParam );
                     postRawEvent( RawInputEvent::makeMouseDoubleClick( *btn, position._x, position._y ) );
@@ -271,7 +271,7 @@ namespace sw
                     if ( bNoMouseButtonHeld )
                         ReleaseCapture();
 
-                    if ( onPlatformPointerReleased( *btn ) )
+                    if ( _pointerLock.tryReleaseButton( *btn ) )
                         break; // 잠금을 건 누름의 짝이다. 누름을 삼켰으니 뗌도 게임에 전달하지 않는다
 
                     postRawEvent( RawInputEvent::makeMouseButtonUp( *btn, position._x, position._y ) );
@@ -296,7 +296,7 @@ namespace sw
                     trackEvent.hwndTrack = hTrackWnd;
                     if ( TrackMouseEvent( &trackEvent ) == FALSE )
                         _bTrackingPointerLeave = false;
-                    postWindowStateEvent( RawInputEvent::makePointerCrossing( true ) );
+                    postRawEvent( RawInputEvent::makePointerCrossing( true ) );
                 }
                 postRawEvent( RawInputEvent::makeMouseMove( position._x, position._y ) );
                 break;
@@ -304,7 +304,7 @@ namespace sw
             case WM_MOUSELEAVE:
             {
                 _bTrackingPointerLeave = false;
-                postWindowStateEvent( RawInputEvent::makePointerCrossing( false ) );
+                postRawEvent( RawInputEvent::makePointerCrossing( false ) );
                 break;
             }
             case WM_MOUSEWHEEL:
@@ -347,13 +347,13 @@ namespace sw
             case WM_SETFOCUS:
             {
                 onPlatformFocusChanged( true );
-                postWindowStateEvent( RawInputEvent::makeFocusChange( true ) );
+                postRawEvent( RawInputEvent::makeFocusChange( true ) );
                 break;
             }
             case WM_KILLFOCUS:
             {
                 onPlatformFocusChanged( false );
-                postWindowStateEvent( RawInputEvent::makeFocusChange( false ) );
+                postRawEvent( RawInputEvent::makeFocusChange( false ) );
                 break;
             }
             case WM_SIZE:
@@ -367,7 +367,7 @@ namespace sw
             {
                 const bool bGained = ( LOWORD( event._wParam ) != WA_INACTIVE );
                 onPlatformFocusChanged( bGained );
-                postWindowStateEvent( RawInputEvent::makeFocusChange( bGained ) );
+                postRawEvent( RawInputEvent::makeFocusChange( bGained ) );
                 break;
             }
             default:
@@ -394,7 +394,7 @@ namespace sw
         HWND pHwnd = findMainWindowHandle();
         if ( pHwnd == nullptr )
             return;
-        const LPCWSTR pCursorName = MAKEINTRESOURCEW( kArrWin32CursorID[_cursorShape] );
+        const LPCWSTR pCursorName = MAKEINTRESOURCEW( kArrWin32CursorID[getCursorShape()] );
         // 창 클래스 커서를 바꾼다 — 마우스가 움직일 때마다 `DefWindowProc` 의 WM_SETCURSOR 가 그 커서로 되돌리므로 `SetCursor` 만으로는 다음 이동에 사라진다.
         HCURSOR pCursor = LoadCursorW( nullptr, pCursorName );
         SetClassLongPtrW( pHwnd, GCLP_HCURSOR, reinterpret_cast<LONG_PTR>( pCursor ) );

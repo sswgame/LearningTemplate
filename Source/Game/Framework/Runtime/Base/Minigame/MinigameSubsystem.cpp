@@ -1345,10 +1345,10 @@ namespace sw
         InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         if ( definition._localPlayerCount <= 1 || pInput == nullptr )
             return true;
-        if ( pInput->openLocalUsers( static_cast<uint32>( definition._localPlayerCount ) ) == false )
+        if ( pInput->getUsers().open( static_cast<uint32>( definition._localPlayerCount ) ) == false )
             return false;
         scope.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [pInput]()
-        { pInput->closeLocalUsers(); } ) );
+        { pInput->getUsers().close(); } ) );
         return true;
     }
 
@@ -1365,12 +1365,12 @@ namespace sw
         const InputMap& inputMap = pInput->getInputMap();
         for ( const hashed_string& layer : definition._listInputContext )
         {
-            if ( inputMap.hasLayer( layer ) == false )
+            if ( inputMap.getDef().hasLayer( layer ) == false )
             {
                 SW_LOG_ERROR_ID( "MinigameSubsystem.InputContextMissing", "Minigame '%#': input context '%#' is not a layer of the game input map bundle", definition._name.c_str(), layer.c_str() );
                 return false;
             }
-            scope.holdSubscription( pInput->pushSharedLayer( layer ) ); // 한 화면의 모든 사용자가 같은 문맥이다
+            scope.holdSubscription( pInput->getUsers().pushSharedLayer( layer ) ); // 한 화면의 모든 사용자가 같은 문맥이다
         }
         return true;
     }

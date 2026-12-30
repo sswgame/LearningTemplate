@@ -25,8 +25,8 @@ SW_TEST_CASE( InputMapLayerStackTest, ReleaseRestoresTheEnabledState )
     InputMap            map;
     const hashed_string overlay( "Overlay" );
     const hashed_string gameplay( "Gameplay" );
-    map.registerLayer( gameplay );
-    map.registerLayer( overlay, 0, false );
+    map.editDef()->registerLayer( gameplay );
+    map.editDef()->registerLayer( overlay, 0, false );
     SW_REQUIRE_FALSE( map.isLayerEnabled( overlay ) );
 
     Subscription pushed = map.pushLayer( overlay );
@@ -40,7 +40,7 @@ SW_TEST_CASE( InputMapLayerStackTest, ReleaseRestoresTheEnabledState )
     pushed = map.pushLayer( created );
     SW_EXPECT_TRUE( map.isLayerEnabled( created ) );
     pushed.reset();
-    SW_EXPECT_TRUE( map.hasLayer( created ) );
+    SW_EXPECT_TRUE( map.getDef().hasLayer( created ) );
     SW_EXPECT_FALSE( map.isLayerEnabled( created ) );
 }
 
@@ -52,12 +52,12 @@ SW_TEST_CASE( InputMapLayerStackTest, TwoOwnersOfOneLayer )
     InputMap            map;
     const hashed_string cutscene( "Cutscene" );
     const hashed_string gameplay( "Gameplay" );
-    map.registerLayer( gameplay );
-    map.registerLayer( cutscene, 0, false );
+    map.editDef()->registerLayer( gameplay );
+    map.editDef()->registerLayer( cutscene, 0, false );
     Subscription       firstBlock   = map.pushLayer( cutscene, true );
-    Subscription       firstEnable  = map.enableLayer( cutscene );
+    Subscription       firstEnable  = map.getMutableLayerStack().enable( cutscene );
     const Subscription secondBlock  = map.pushLayer( cutscene, true );
-    const Subscription secondEnable = map.enableLayer( cutscene );
+    const Subscription secondEnable = map.getMutableLayerStack().enable( cutscene );
     firstBlock.reset();
     firstEnable.reset();
     SW_EXPECT_TRUE( map.isLayerEnabled( cutscene ) );
@@ -73,8 +73,8 @@ SW_TEST_CASE( InputMapLayerStackTest, BlockingEntryStaysOnTop )
     const hashed_string cutscene( "Cutscene" );
     const hashed_string onFoot( "OnFoot" );
     const hashed_string always( "Always" );
-    map.registerLayer( onFoot, 0, false );
-    map.registerLayer( always, 0, true, false, true );
+    map.editDef()->registerLayer( onFoot, 0, false );
+    map.editDef()->registerLayer( always, 0, true, false, true );
     Subscription       block = map.pushLayer( cutscene, true );
     const Subscription pawn  = map.pushLayer( onFoot );
     SW_EXPECT_FALSE( map.isLayerEnabled( onFoot ) );
@@ -113,16 +113,16 @@ SW_TEST_CASE( InputMapLayerStackTest, SharedLayerCoversEveryUser )
     SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "shared.input.xml" ) } ) );
     const Subscription pawn  = input.getInputMap().pushLayer( onFoot );
-    Subscription       block = input.pushSharedLayer( cutscene, true );
-    SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );
-    InputMap* const pSecond = input.findUserMap( 1 );
+    Subscription       block = input.getUsers().pushSharedLayer( cutscene, true );
+    SW_REQUIRE_TRUE( input.getUsers().open( 2 ) );
+    InputMap* const pSecond = input.getUsers().findMap( 1 );
     SW_REQUIRE_NOT_NULL( pSecond );
     SW_EXPECT_FALSE( input.getInputMap().isLayerEnabled( onFoot ) );
     SW_EXPECT_FALSE( pSecond->isLayerEnabled( gameplay ) ); // 컷씬이 모두를 막는다
     block.reset();
     SW_EXPECT_TRUE( input.getInputMap().isLayerEnabled( onFoot ) );
     SW_EXPECT_TRUE( pSecond->isLayerEnabled( gameplay ) ); // 주 사용자 폰의 칸 · 컷씬의 사본이 남아 있으면 꺼져 있다
-    input.closeLocalUsers();
+    input.getUsers().close();
     InputSubsystemTestAccess::shutdown( input );
 }
 
@@ -133,12 +133,12 @@ SW_TEST_CASE( InputMapBindingRevisionTest, RebindAdvancesTheRevision )
 {
     InputMap            map;
     const hashed_string jump( "Jump" );
-    map.bind( jump, InputKey::fromKey( Key::Space ), ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.editDef()->bind( jump, InputKey::fromKey( Key::Space ), ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     uint32 revision = map.getBindingRevision();
     SW_REQUIRE_TRUE( map.rebindSlot( jump, InputKey::fromKey( Key::J ) ) );
     SW_EXPECT_TRUE( map.getBindingRevision() != revision );
     revision = map.getBindingRevision();
-    SW_REQUIRE_TRUE( map.resetActionToDefault( jump ) );
+    SW_REQUIRE_TRUE( map.editDef()->resetActionToDefault( jump ) );
     SW_EXPECT_TRUE( map.getBindingRevision() != revision );
 }
 

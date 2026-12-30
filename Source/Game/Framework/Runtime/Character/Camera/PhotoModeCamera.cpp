@@ -82,7 +82,7 @@ namespace sw
         if ( pInput != nullptr )
         {
             inputMap->shareAccessibilitySettings( pInput->getInputMap() ); // 축 반전 · 감도 · 데드존은 플레이어의 것이다
-            _inputBlock = pInput->pushSharedLayer( hashed_string( PhotoModeCameraInternal::kBlockLayer ), true );
+            _inputBlock = pInput->getUsers().pushSharedLayer( hashed_string( PhotoModeCameraInternal::kBlockLayer ), true );
         }
         _pInputMap = std::move( inputMap );
         return true;

@@ -240,7 +240,7 @@ namespace sw
 
         private:
             Subscription _hudHide;       ///< HUD 숨김 요청(`IUILayerVisibility`)
-            Subscription _cutsceneLayer; ///< 켠 컷씬 레이어(`InputSubsystem::enableSharedLayer`)
+            Subscription _cutsceneLayer; ///< 켠 컷씬 레이어(`InputUsers::enableSharedLayer`)
             Subscription _cutsceneBlock; ///< 막기라 스택에 올린 컷씬 레이어
             float32      _rateScale;
         };

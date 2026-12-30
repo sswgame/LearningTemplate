@@ -163,7 +163,7 @@ namespace sw
                 script.addGamepadAxisHold( frameIndex, holdFrameCount, static_cast<uint16>( GamepadDevice::Axis::GyroPitch ), -value._y, pad );
                 if ( binding._holdAction.empty() )
                     return true;
-                const ActionBinding* const pHold = inputMap.findFirstBinding( binding._holdAction, &ActionBinding::isButton, InputDeviceType::Gamepad );
+                const ActionBinding* const pHold = inputMap.getDef().findFirstBinding( binding._holdAction, &ActionBinding::isButton, InputDeviceType::Gamepad );
                 return pHold != nullptr && script.addTap( frameIndex, pHold->_arrSlot[0], holdFrameCount );
             }
         };

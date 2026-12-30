@@ -609,10 +609,10 @@ namespace sw
             return; // 쓸 입력이 없거나 입력이 없는 구성이다(전용 서버 · 하네스)
         // 컷씬 레이어는 엔진 맵이다(포토 모드 맵과 같은 꼴 — 게임마다 액션을 더하지 않는다). 처음 쓸 때 사용자마다의 맵에 더한다.
         const hashed_string layerName( CutsceneInputActions::Layer::kCutscene );
-        for ( uint32 userIndex = 0; userIndex < pInput->getLocalUserCount(); ++userIndex )
+        for ( uint32 userIndex = 0; userIndex < pInput->getUsers().getCount(); ++userIndex )
         {
-            InputMap* const pInputMap = pInput->findUserMap( userIndex );
-            if ( pInputMap == nullptr || pInputMap->hasLayer( layerName ) )
+            InputMap* const pInputMap = pInput->getUsers().findMap( userIndex );
+            if ( pInputMap == nullptr || pInputMap->getDef().hasLayer( layerName ) )
                 continue;
             const EngineDefaultAssets* pDefaults = engine::EngineScopeUtil::findSubsystem<EngineDefaultAssets>();
             const bool                 bAppended = pDefaults != nullptr && pInputMap->appendFromAsset( AssetID{ pDefaults->_cutsceneInputMap.get() } );
@@ -626,9 +626,9 @@ namespace sw
         // 컷씬 레이어는 늘 켜지는 덧층(alwaysOn — cutscene.input.xml)이라 켜기만 하면 건너뛰기 · 빨리감기가 듣는다. 레이어 스택은 문맥 바꾸기라(스택에 무엇이 있으면 스택 밖 레이어가 꺼진다)
         // 막지 않는 재생(Free · Confined)이 스택에 올리면 게임 이동 레이어까지 꺼져 플레이어가 서 버렸다. 막기(Blocked)만 스택에 올려 아래 레이어(이동 · 시선 · 게임 동작)를 막는다.
         // 일시정지 · 메뉴는 UI 맵이라 막히지 않는다. 언리얼 Enhanced Input 의 매핑 문맥 더하기(우선순위 덧층)와 같은 자리다.
-        _cutsceneLayer = pInput->enableSharedLayer( layerName );
+        _cutsceneLayer = pInput->getUsers().enableSharedLayer( layerName );
         if ( params._bBlockInput )
-            _cutsceneBlock = pInput->pushSharedLayer( layerName, true );
+            _cutsceneBlock = pInput->getUsers().pushSharedLayer( layerName, true );
     }
 
     void SequencePlayerComponent::CutsceneControl::release()
@@ -653,9 +653,9 @@ namespace sw
             return nullopt;
         // 한 화면의 누구나 넘기고 빨리 감는다(막기도 모두에게 걸린다).
         Input input;
-        for ( uint32 userIndex = 0; userIndex < pInput->getLocalUserCount(); ++userIndex )
+        for ( uint32 userIndex = 0; userIndex < pInput->getUsers().getCount(); ++userIndex )
         {
-            const InputMap* const pInputMap = pInput->findUserMap( userIndex );
+            const InputMap* const pInputMap = pInput->getUsers().findMap( userIndex );
             if ( pInputMap == nullptr )
                 continue;
             input._bSkip        = input._bSkip || pInputMap->wasActionTriggered( hashed_string( CutsceneInputActions::kSkip ) );

@@ -74,10 +74,10 @@ namespace sw
 
     void UIInputRouter::Consumption::consumeAction( const InputMap& inputMap, const InputSubsystem& input, const hashed_string& action )
     {
-        const uint32 bindingCount = inputMap.getBindingCount( action );
+        const uint32 bindingCount = inputMap.getDef().getBindingCount( action );
         for ( uint32 bindIndex = 0; bindIndex < bindingCount; ++bindIndex )
         {
-            const ActionBinding* pBinding = inputMap.getBinding( action, bindIndex );
+            const ActionBinding* pBinding = inputMap.getDef().getBinding( action, bindIndex );
             if ( pBinding == nullptr )
                 continue;
             if ( pBinding->_type == BindingType::GamepadStick2D )
@@ -115,10 +115,10 @@ namespace sw
             return false;
         bool         bSawConsumed = false;
         bool         bSawFree     = false;
-        const uint32 bindingCount = inputMap.getBindingCount( action );
+        const uint32 bindingCount = inputMap.getDef().getBindingCount( action );
         for ( uint32 bindIndex = 0; bindIndex < bindingCount; ++bindIndex )
         {
-            const ActionBinding* pBinding = inputMap.getBinding( action, bindIndex );
+            const ActionBinding* pBinding = inputMap.getDef().getBinding( action, bindIndex );
             if ( pBinding == nullptr )
                 continue;
             if ( pBinding->_type == BindingType::GamepadStick2D )

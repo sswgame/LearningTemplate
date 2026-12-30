@@ -41,7 +41,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const hashed_string action( listArgument[0].c_str() );
                 InputMap&           map             = *pDebugKeys->getInputMap();
-                const bool          bRebindRejected = map.hasAction( action ) == false || map.rebindSlot( action, slot, static_cast<uint32>( bindIndex ) ) == false;
+                const bool          bRebindRejected = map.getDef().hasAction( action ) == false || map.rebindSlot( action, slot, static_cast<uint32>( bindIndex ) ) == false;
                 if ( bRebindRejected )
                     return DevCommandFailure::makeFormat( "'%#' has no rebindable binding %#", listArgument[0], bindIndex );
                 const bool bSaved = pDebugKeys->getUserBindingsPath().empty() || pDebugKeys->saveUserBindings();
@@ -56,8 +56,8 @@ namespace sw
                 DebugKeyActionsSubsystem* const pDebugKeys = *debugKeys;
                 InputMap&                       map        = *pDebugKeys->getInputMap();
                 if ( listArgument.empty() )
-                    map.resetAllBindingsToDefault();
-                else if ( map.resetActionToDefault( hashed_string( listArgument[0].c_str() ) ) == false )
+                    map.editDef()->resetAllBindingsToDefault();
+                else if ( map.editDef()->resetActionToDefault( hashed_string( listArgument[0].c_str() ) ) == false )
                     return DevCommandFailure::makeFormat( "unknown action '%#'", listArgument[0] );
                 const bool  bSaved     = pDebugKeys->getUserBindingsPath().empty() || pDebugKeys->saveUserBindings();
                 const utf8* pSavedNote = bSaved ? "" : " (the user file could not be updated - see the log)";

@@ -1,6 +1,6 @@
 /**
  * @file WebMicrophone.js
- * @brief 마이크 입력의 브라우저 쪽(Emscripten JS 라이브러리) — C++ 쪽은 Engine/Platform/Input/Device/MicrophoneDevice.cpp.
+ * @brief 마이크 입력의 브라우저 쪽(Emscripten JS 라이브러리) — C++ 쪽은 Engine/Platform/Input/Device/Web/WebMicrophoneBackend.cpp.
  * @details getUserMedia 는 보안 문맥(HTTPS · localhost)에서만 있고 권한 대화가 비동기다. 거절 · 실패하면 표본이 없는 입력으로 남는다.
  *          컨텍스트는 장치 기본 샘플레이트로 열고 워클릿이 요청한 레이트로 내린다(다른 레이트의 스트림 연결을 거절하는 브라우저가 있다).
  *          모든 함수는 메인(브라우저) 스레드에서 돈다(`__proxy: 'sync'`). 표본은 메모리에만 두고 닫을 때 버린다.

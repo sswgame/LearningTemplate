@@ -188,7 +188,7 @@
 통과 기준은 빌드와 크래시 없음이다. 판정 실패와 골든은 맞추지 않는다(사용자 결정 2026-12-30).
 
 - `linux-verify` 의 체인 셋(editor · hub · hub.shooter3d)을 끝까지 돌려 크래시가 없는지 보고, `editor.flowterrain` 의 GL 크래시를 재현해 본다. 고친 판의 단위 테스트(Release · 서버 Debug)도 전체를 한 번 더 돌린다.
-- 기본 구성이 짓지 않는 Linux 코드를 컴파일해 본다: Wayland 넷 · `ATSPIAccessibilityBridge`(`-DSW_ENABLE_ATSPI=ON`) · XTest, 퍼저 둘(`FuzzJSONDocument.cpp` · `FuzzEngineScope.cpp`).
+- 기본 구성이 짓지 않는 Linux 코드를 컴파일해 본다: Wayland 넷 · `ATSPIAccessibilityBridge`(`-DSW_ENABLE_ATSPI=ON`) · XTest, 퍼저 둘(`FuzzJSONDocument.cpp` · `FuzzEngineScope.cpp`). 입력 갈래가 고친 `Linux/InputSubsystemX11.cpp` · `Device/Linux/LinuxMicrophoneBackend.cpp` 도 아직 컴파일해 보지 못했다.
 
 ## 8. 플랫폼 · 실기기
 

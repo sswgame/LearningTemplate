@@ -48,7 +48,7 @@ namespace sw
         if ( context._pInput == nullptr )
             return;
         InputSubsystem&       input    = *context._pInput;
-        const InputMap* const pUserMap = input.findUserMap( _playerIndex );
+        const InputMap* const pUserMap = input.getUsers().findMap( _playerIndex );
         if ( pUserMap == nullptr )
             return; // 로컬 멀티가 열리지 않았다(빙의할 때 알렸다) — 다른 사용자의 입력으로 대신하지 않는다
         const InputMap&           inputMap = *pUserMap;
@@ -130,11 +130,11 @@ namespace sw
             return;
         const ControlSystem* pSystem  = ControlSystem::find( *pManager );
         InputSubsystem*      pInput   = pSystem != nullptr ? pSystem->findInputManager() : nullptr;
-        InputMap* const      pUserMap = pInput != nullptr ? pInput->findUserMap( _playerIndex ) : nullptr;
+        InputMap* const      pUserMap = pInput != nullptr ? pInput->getUsers().findMap( _playerIndex ) : nullptr;
         if ( pInput != nullptr && pUserMap == nullptr )
         {
-            SW_LOG_WARNING_ID( "Control.NoLocalUser", "Player %# possessed '%#' but only %# local users are open (InputSubsystem::openLocalUsers) - it has no input", _playerIndex, owner.getName().c_str(),
-                               pInput->getLocalUserCount() );
+            SW_LOG_WARNING_ID( "Control.NoLocalUser", "Player %# possessed '%#' but only %# local users are open (InputUsers::open) - it has no input", _playerIndex, owner.getName().c_str(),
+                               pInput->getUsers().getCount() );
         }
         _listPawnLayer.clear();
         if ( pUserMap != nullptr )
@@ -142,7 +142,7 @@ namespace sw
             for ( const hashed_string& layer : pawn.getInputLayers() )
             {
                 // pushLayer 는 없는 레이어를 빈 레이어로 만들어 넣는다 — 이름이 틀리면 그 레이어의 액션이 켜지지 않는 것을 알 길이 없어 미는 쪽에서 알린다.
-                if ( _warnedPawn != pawn.getHandle() && pUserMap->hasLayer( layer ) == false )
+                if ( _warnedPawn != pawn.getHandle() && pUserMap->getDef().hasLayer( layer ) == false )
                     SW_LOG_WARNING_ID( "Control.InputLayerNotInInputMap", "Pawn '%#' input layer '%#' is not in the InputMap - pushing it enables no action", owner.getName().c_str(), layer.c_str() );
                 _listPawnLayer.push_back( pUserMap->pushLayer( layer ) );
             }
@@ -180,7 +180,7 @@ namespace sw
         const bool bOwnLayers   = pawn.getInputLayers().empty() == false;
         const auto warnLayerOff = [&inputMap, pPawnName, bOwnLayers]( const hashed_string& name )
         {
-            const hashed_string layer        = inputMap.findBindingLayer( name, 0 );
+            const hashed_string layer        = inputMap.getDef().findBindingLayer( name, 0 );
             const bool          bHasOwnLayer = bOwnLayers && layer.empty() == false;
             if ( bHasOwnLayer && inputMap.isLayerEnabled( layer ) == false )
             {

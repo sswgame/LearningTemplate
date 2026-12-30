@@ -7,6 +7,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/Map/InputMapSourceList.h"
@@ -19,6 +20,8 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
+#include "Unit/Engine/Platform/Input/InputTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestInputMapSourceList )
 
@@ -44,7 +47,7 @@ namespace
         /** @brief 액션 첫 바인딩의 슬롯입니다. */
         static InputKey firstSlot( const InputMap& map, const utf8* pAction )
         {
-            const ActionBinding* pBinding = map.getBinding( hashed_string( pAction ), 0 );
+            const ActionBinding* pBinding = map.getDef().getBinding( hashed_string( pAction ), 0 );
             SW_EXPECT_TRUE( pBinding != nullptr );
             return pBinding != nullptr ? pBinding->_arrSlot[0] : InputKey{};
         }
@@ -60,14 +63,14 @@ SW_TEST_CASE( InputMapSourceListTest, SettingsFileStacksMapsInOrder )
     InputMap map;
     SW_REQUIRE_TRUE( InputMapSourceList::loadFromSettings( map, AssetID{ "dev/engine/definitions/catalogs/bundle_test.gamesettings.xml" } ) );
 
-    SW_EXPECT_EQUAL( uint32{ 2 }, map.getSourceCount() );
-    SW_EXPECT_TRUE( map.hasAction( hashed_string( "Move" ) ) );
-    SW_EXPECT_FALSE( map.hasAction( hashed_string( "Menu" ) ) );
+    SW_EXPECT_EQUAL( uint32{ 2 }, map.getDef().getSourceCount() );
+    SW_EXPECT_TRUE( map.getDef().hasAction( hashed_string( "Move" ) ) );
+    SW_EXPECT_FALSE( map.getDef().hasAction( hashed_string( "Menu" ) ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputKey::fromKey( Key::F ) );
-    SW_EXPECT_TRUE( map.findBindingLayer( hashed_string( "Use" ), 0 ) == hashed_string( "Common" ) );
-    SW_EXPECT_TRUE( map.isActionOverride( hashed_string( "Use" ) ) );
-    SW_EXPECT_TRUE( map.findActionSourceIndex( hashed_string( "Use" ) ) == uint32{ 1 } );
-    SW_EXPECT_TRUE( map.findActionSourceIndex( hashed_string( "Move" ) ) == uint32{ 0 } );
+    SW_EXPECT_TRUE( map.getDef().findBindingLayer( hashed_string( "Use" ), 0 ) == hashed_string( "Common" ) );
+    SW_EXPECT_TRUE( map.getDef().isActionOverride( hashed_string( "Use" ) ) );
+    SW_EXPECT_TRUE( map.getDef().findActionSourceIndex( hashed_string( "Use" ) ) == uint32{ 1 } );
+    SW_EXPECT_TRUE( map.getDef().findActionSourceIndex( hashed_string( "Move" ) ) == uint32{ 0 } );
 }
 
 /**
@@ -91,11 +94,11 @@ SW_TEST_CASE( InputMapSourceListTest, DifferentLayersMayShareAKey )
 
     const hashed_string gameplay( "Gameplay" );
     const hashed_string common( "Common" );
-    SW_EXPECT_TRUE( map.canLayersFireTogether( gameplay, common ) );
+    SW_EXPECT_TRUE( map.getLayerStack().canLayersFireTogether( gameplay, common, map.getDef() ) );
     string conflict;
     SW_EXPECT_TRUE( map.hasBindingConflict( InputKey::fromKey( Key::W ), gameplay, conflict ) ); // Move 의 W 가 다른 레이어에 있다
-    map.setLayerEnabled( common, false );
-    SW_EXPECT_FALSE( map.canLayersFireTogether( gameplay, common ) );
+    map.editDef()->setLayerEnabled( common, false );
+    SW_EXPECT_FALSE( map.getLayerStack().canLayersFireTogether( gameplay, common, map.getDef() ) );
     SW_EXPECT_FALSE( map.hasBindingConflict( InputKey::fromKey( Key::W ), gameplay, conflict ) );
 }
 
@@ -108,8 +111,8 @@ SW_TEST_CASE( InputMapSourceListTest, SameLayerSameInputIsRejected )
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
     InputMap map;
     SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "common", "same_layer" } ) ) );
-    SW_EXPECT_TRUE( map.getActionNames().empty() );
-    SW_EXPECT_EQUAL( uint32{ 0 }, map.getSourceCount() );
+    SW_EXPECT_TRUE( map.getDef().getActionNames().empty() );
+    SW_EXPECT_EQUAL( uint32{ 0 }, map.getDef().getSourceCount() );
 }
 
 /**
@@ -152,17 +155,17 @@ SW_TEST_CASE( InputMapSourceListTest, UnchangedSourceListIsCopiedAndChangedSourc
 
     // 앞 게임이 남기는 것 — 재배치한 키와, 내려가며 비운 맵(`GameInstance::shutdown`).
     SW_REQUIRE_TRUE( map.rebindSlot( use, InputKey::fromKey( Key::G ) ) );
-    SW_EXPECT_TRUE( map.isActionRemapped( use ) );
+    SW_EXPECT_TRUE( map.getDef().isActionRemapped( use ) );
     map.clear();
-    SW_EXPECT_FALSE( map.hasAction( use ) );
+    SW_EXPECT_FALSE( map.getDef().hasAction( use ) );
 
     SW_REQUIRE_TRUE( map.loadSources( listAsset ) );
     SW_EXPECT_EQUAL( hitCount + 1, pStats->getHitCount() ); // 읽어 둔 것을 썼다
     SW_EXPECT_EQUAL( missCount + 1, pStats->getMissCount() );
-    SW_EXPECT_EQUAL( uint32{ 1 }, map.getSourceCount() );
+    SW_EXPECT_EQUAL( uint32{ 1 }, map.getDef().getSourceCount() );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputKey::fromKey( Key::E ) );
-    SW_EXPECT_FALSE( map.isActionRemapped( use ) );
-    SW_EXPECT_TRUE( map.findBindingLayer( use, 0 ) == hashed_string( "Common" ) );
+    SW_EXPECT_FALSE( map.getDef().isActionRemapped( use ) );
+    SW_EXPECT_TRUE( map.getDef().findBindingLayer( use, 0 ) == hashed_string( "Common" ) );
 
     // 파일이 바뀌면 다시 읽는다.
     SW_REQUIRE_TRUE( FileUtil::writeFile( filePath, kMapWithF ).has_value() );
@@ -221,7 +224,7 @@ SW_TEST_CASE( InputMapSourceListTest, EveryBindingNamesItsLayer )
   <action name="Game.Jump" trigger="Pressed"><bind source="Keyboard" code="Space"/></action>
 </InputMap>)",
                                                "InputMapNoLayer" ) );
-    SW_EXPECT_FALSE( map.hasAction( hashed_string( "Game.Jump" ) ) );
+    SW_EXPECT_FALSE( map.getDef().hasAction( hashed_string( "Game.Jump" ) ) );
 }
 
 /**
@@ -231,7 +234,7 @@ SW_TEST_CASE( InputMapSourceListTest, VirtualCursorIsCheckedAgainstAllSources )
 {
     InputMap map;
     SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "cursor" } ) ) );
-    SW_EXPECT_TRUE( map.getVirtualCursorStick() == GamepadStick::Left );
+    SW_EXPECT_TRUE( map.getDef().findActiveVirtualCursor( map.getLayerStack() ) == GamepadStick::Left );
 
     SW_EXPECT_LOG( "InputMap.InputMapActionBindsVirtual" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
@@ -251,17 +254,17 @@ SW_TEST_CASE( InputMapSourceListTest, LayerVirtualCursorFollowsItsLayer )
 </InputMap>)",
                                                "InputMapSourceListTest" ) );
     const hashed_string command( "Command" );
-    SW_EXPECT_TRUE( map.getVirtualCursorStick() == nullopt );
+    SW_EXPECT_TRUE( map.getDef().findActiveVirtualCursor( map.getLayerStack() ) == nullopt );
     Subscription pushed = map.pushLayer( command );
-    SW_EXPECT_TRUE( map.getVirtualCursorStick() == GamepadStick::Left );
+    SW_EXPECT_TRUE( map.getDef().findActiveVirtualCursor( map.getLayerStack() ) == GamepadStick::Left );
     pushed.reset();
-    SW_EXPECT_TRUE( map.getVirtualCursorStick() == nullopt );
+    SW_EXPECT_TRUE( map.getDef().findActiveVirtualCursor( map.getLayerStack() ) == nullopt );
 
     // 함께 켤 묶음은 쌓기 전에 본다 — 커서 레이어와 패드 A 를 묶은 레이어는 함께 켜지 못한다.
     SW_EXPECT_LOG( "InputMap.InputMapActionBindsVirtual" );
-    SW_EXPECT_TRUE( map.canStackLayers( { command }, "InputMapSourceListTest" ) );
-    SW_EXPECT_TRUE( map.canStackLayers( { hashed_string( "Gameplay" ) }, "InputMapSourceListTest" ) );
-    SW_EXPECT_FALSE( map.canStackLayers( { hashed_string( "Gameplay" ), command }, "InputMapSourceListTest" ) );
+    SW_EXPECT_TRUE( map.getDef().canStackLayers( { command }, "InputMapSourceListTest" ) );
+    SW_EXPECT_TRUE( map.getDef().canStackLayers( { hashed_string( "Gameplay" ) }, "InputMapSourceListTest" ) );
+    SW_EXPECT_FALSE( map.getDef().canStackLayers( { hashed_string( "Gameplay" ), command }, "InputMapSourceListTest" ) );
 
     SW_EXPECT_FALSE( map.loadFromDetachedText( R"(<InputMap>
   <layers><layer name="Command" enabled="0" virtualCursor="Left"/></layers>
@@ -287,12 +290,48 @@ SW_TEST_CASE( InputMapSourceListTest, FailedReloadKeepsThePreviousMap )
 </InputMap>)",
                                                "InputMapNew" ) );
 
-    SW_EXPECT_TRUE( map.hasAction( hashed_string( "Game.Jump" ) ) );
-    SW_EXPECT_EQUAL( uint32{ 1 }, map.getBindingCount( hashed_string( "Game.Jump" ) ) );
-    SW_EXPECT_FALSE( map.hasAction( hashed_string( "Menu.Accept" ) ) );
-    SW_EXPECT_TRUE( map.getVirtualCursorStick() == nullopt );
-    SW_REQUIRE_EQUAL( uint32{ 1 }, map.getSourceCount() );
-    SW_EXPECT_EQUAL( string( "InputMapOld" ), map.getSourceAssetPath( 0 ) );
+    SW_EXPECT_TRUE( map.getDef().hasAction( hashed_string( "Game.Jump" ) ) );
+    SW_EXPECT_EQUAL( uint32{ 1 }, map.getDef().getBindingCount( hashed_string( "Game.Jump" ) ) );
+    SW_EXPECT_FALSE( map.getDef().hasAction( hashed_string( "Menu.Accept" ) ) );
+    SW_EXPECT_TRUE( map.getDef().findActiveVirtualCursor( map.getLayerStack() ) == nullopt );
+    SW_REQUIRE_EQUAL( uint32{ 1 }, map.getDef().getSourceCount() );
+    SW_EXPECT_EQUAL( string( "InputMapOld" ), map.getDef().getSourceAssetPath( 0 ) );
+}
+
+/**
+ * @brief [InputMapSourceListTest] 다시 읽기 · 더하기가 실패하면 앞서 건 콜백이 그대로 불리고, 실패한 파일의 레이어 · 액션은 하나도 남지 않는다. 더하기가 되면 콜백은 이어진다
+ * @details 회귀: 더하기는 맵에 바로 쓰고 나서 겹침을 봐, 거절된 파일의 액션이 맵에 남았다.
+ */
+SW_TEST_CASE( InputMapSourceListTest, FailedReadsKeepTheCallbacks )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "clash.input.xml" ), R"(<InputMap><layers><layer name="Extra"/></layers>
+<action name="Extra.Wave" layer="Extra"><bind source="Keyboard" code="V"/></action>
+<action name="Extra.Clash" layer="Gameplay"><bind source="Keyboard" code="Space"/></action></InputMap>)" )
+                         .has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "more.input.xml" ), R"(<InputMap><action name="Extra.Wave" layer="Gameplay"><bind source="Keyboard" code="V"/></action></InputMap>)" ).has_value() );
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, test::InputTestUtil::makeSettings() ) );
+    InputMap& map = input.getInputMap();
+    SW_REQUIRE_TRUE( map.loadFromDetachedText( R"(<InputMap><action name="Game.Jump" layer="Gameplay" trigger="Pressed"><bind source="Keyboard" code="Space"/></action></InputMap>)", "InputMapOld" ) );
+    uint32             jumpCount = 0;
+    const Subscription jump      = map.bindActionCallback( hashed_string( "Game.Jump" ), [&jumpCount]() { ++jumpCount; } );
+
+    SW_EXPECT_LOG( "InputMap.InputMapActionBindsVirtual" );
+    SW_EXPECT_LOG( "InputMap.InputMapActionUsesSame" );
+    SW_EXPECT_FALSE( map.loadFromDetachedText( R"(<InputMap virtualCursor="Left"><action name="Menu.Accept" layer="Menu"><bind source="Gamepad" code="A"/></action></InputMap>)", "InputMapNew" ) );
+    SW_EXPECT_FALSE( map.appendFromAsset( test::ScopedScratchDomain::makeID( "clash.input.xml" ) ) );
+    SW_EXPECT_FALSE( map.getDef().hasAction( hashed_string( "Extra.Wave" ) ) || map.getDef().hasAction( hashed_string( "Extra.Clash" ) ) );
+    SW_EXPECT_FALSE( map.getDef().hasLayer( hashed_string( "Extra" ) ) );
+    SW_EXPECT_EQUAL( uint32{ 1 }, map.getDef().getSourceCount() );
+    SW_EXPECT_TRUE( map.appendFromAsset( test::ScopedScratchDomain::makeID( "more.input.xml" ) ) );
+    SW_EXPECT_TRUE( map.getDef().hasAction( hashed_string( "Extra.Wave" ) ) );
+
+    SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::Space ) ) );
+    input.beginFrame( RealSeconds{ 0.016f } );
+    input.endFrame();
+    SW_EXPECT_EQUAL( uint32{ 1 }, jumpCount );
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /**
@@ -307,9 +346,9 @@ SW_TEST_CASE( InputMapSourceListTest, PlayerRebindWinsOverDiffAndResetsToIt )
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputKey::fromKey( Key::H ) );
 
     InputKey defaultSlot;
-    SW_REQUIRE_TRUE( map.tryGetDefaultRebindSlot( action, 0, defaultSlot ) );
+    SW_REQUIRE_TRUE( map.getDef().tryGetDefaultRebindSlot( action, 0, defaultSlot ) );
     SW_EXPECT_TRUE( defaultSlot == InputKey::fromKey( Key::F ) );
-    map.resetAllBindingsToDefault();
+    map.editDef()->resetAllBindingsToDefault();
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputKey::fromKey( Key::F ) );
 }
 
@@ -323,7 +362,7 @@ SW_TEST_CASE( InputMapSourceListTest, SourceTextRoundTripsPerFile )
 
     string commonText;
     string diffText;
-    SW_REQUIRE_TRUE( map.writeSourceText( 0, commonText ) && map.writeSourceText( 1, diffText ) );
+    SW_REQUIRE_TRUE( map.getDef().writeSourceText( 0, commonText ) && map.getDef().writeSourceText( 1, diffText ) );
     SW_EXPECT_TRUE( commonText.find( "name=\"Menu\"" ) != string::npos ); // 뒤 파일이 지웠어도 정의는 이 파일의 것이다
     SW_EXPECT_TRUE( commonText.find( "code=\"E\"" ) != string::npos );    // 뒤 파일이 덮기 전의 키
     SW_EXPECT_TRUE( diffText.find( "<override" ) != string::npos );
@@ -333,7 +372,7 @@ SW_TEST_CASE( InputMapSourceListTest, SourceTextRoundTripsPerFile )
     InputMap reread;
     SW_REQUIRE_TRUE( reread.loadSources( Util::makeList( { "common", "diff" } ) ) );
     string rereadDiff;
-    SW_REQUIRE_TRUE( reread.writeSourceText( 1, rereadDiff ) );
+    SW_REQUIRE_TRUE( reread.getDef().writeSourceText( 1, rereadDiff ) );
     SW_EXPECT_EQUAL( diffText, rereadDiff );
 }
 
@@ -344,9 +383,9 @@ SW_TEST_CASE( InputMapSourceListTest, RemovingAnOverrideBecomesARemove )
 {
     InputMap map;
     SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common", "diff" } ) ) );
-    SW_REQUIRE_TRUE( map.removeAction( hashed_string( "Use" ) ) );
+    SW_REQUIRE_TRUE( map.editDef()->removeAction( hashed_string( "Use" ) ) );
     string diffText;
-    SW_REQUIRE_TRUE( map.writeSourceText( 1, diffText ) );
+    SW_REQUIRE_TRUE( map.getDef().writeSourceText( 1, diffText ) );
     SW_EXPECT_TRUE( diffText.find( "<override" ) == string::npos );
     SW_EXPECT_TRUE( diffText.find( "<remove name=\"Use\"" ) != string::npos );
 }
@@ -358,11 +397,11 @@ SW_TEST_CASE( InputMapSourceListTest, CommonMapLoadsAloneAndHasItsGeneratedNames
 {
     InputMap map;
     SW_REQUIRE_TRUE( map.loadSources( { AssetID{ "common/input/common.input.xml" } } ) );
-    SW_EXPECT_TRUE( map.getVirtualCursorStick() == nullopt );
+    SW_EXPECT_TRUE( map.getDef().findActiveVirtualCursor( map.getLayerStack() ) == nullopt );
     // 상수는 configure 때의 맵 글이다 — 생성 단계가 낡으면(맵을 고치고 다시 구성하지 않은 빌드) 여기서 어긋난다.
-    SW_EXPECT_TRUE( map.hasAction( CommonInputActions::kMove ) );
-    SW_EXPECT_TRUE( map.hasAction( CommonInputActions::kCameraLookHold ) );
-    SW_EXPECT_TRUE( map.hasLayer( CommonInputActions::Layer::kMovement ) );
+    SW_EXPECT_TRUE( map.getDef().hasAction( CommonInputActions::kMove ) );
+    SW_EXPECT_TRUE( map.getDef().hasAction( CommonInputActions::kCameraLookHold ) );
+    SW_EXPECT_TRUE( map.getDef().hasLayer( CommonInputActions::Layer::kMovement ) );
 }
 
 /**
