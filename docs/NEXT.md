@@ -12,8 +12,8 @@
 ## 00. 진행 중인 물결
 
 - 이번 세션은 작업자 상한 없음(사용자 결정 2026-12-30, 세션이 끝나면 지운다). 바로 할 수 있는 묶음을 계속 띄운다.
-- 배포 배치로 칸 순서를 다시 잰다(2026-12-31): 이번 묶음의 배포 빌드 뒤 `py -3 -m Scripts struct-padding --preset Ninja-Shipping`. 지금까지는 개발 칸이 든 Release 배치로만 맞췄다. 개발 구성 크기가 늘지 않는 순서를 고른다. 빈 형식이 자리를 차지하는 멤버 15 곳(w-devcounter 커밋 2fa093dd8fe 본문)도 `SW_NO_UNIQUE_ADDRESS` 로 줄일 수 있는지 함께 본다.
-- 테스트 틀 · 시나리오 개편 1 ~ 7 단계는 main 에 들어왔다. 병합 검증에서 새 · 바뀐 케이스를 처음 돌리고 시간과 `_jobMegabytes` 를 잰 뒤 push 한다(`reports/test-restructure-plan.md`).
+- 배포 배치(Ninja-Shipping)로 잰 칸 순서를 적용한다: 형식 7,781 가운데 65 형식에서 528 B 가 준다(목록 `reports/w-padship.md`). 개발 구성 크기가 늘지 않는 순서만 고른다. 빈 형식이 자리를 차지하는 멤버 15 곳(커밋 2fa093dd8fe 본문)도 `SW_NO_UNIQUE_ADDRESS` 로 줄일 수 있는지 함께 본다.
+- 테스트 틀 개편 뒤 `Scripts/verify/Verify.json` 의 `_jobMegabytes`(컴파일 작업 하나의 메모리)를 다시 잰다. 개편 1 ~ 7 단계의 첫 실행 · 시간 측정 · push 는 끝났다(dcd9dc9226c).
 - 에디터 다중 선택에서 태그를 한꺼번에 고치는 칸을 되살린다(w-compmerge 가 `TagComponent` 를 `GameObject::_tags` 로 옮기며 없어졌다, 2026-12-31).
 - 커밋 남긴 일 50 은 확인만 남았다: RenderDoc 을 붙인 무인 시나리오에서 `renderdoc.capture` 가 `.rdc` 를 만드는지 본다(`reports/w-left13.md`).
 - 훅 오탐을 고친 뒤(w-toolfail) 하루 기록으로 도구 거절 수(특히 `no-shell-code-exploration` · `no-polling-wait`)를 2026-12-30 값(137 · 40)과 견준다.
@@ -73,7 +73,7 @@
 - 비동기 컴퓨트 포크 · 조인 비용(147 ~ 335 us/프레임)을 줄인다 — `-gv_asyncCompute=0/1` 을 맞대어 재고, 일이 작은 프레임은 그래픽스 큐에서 돌리는지 본다.
 - 켜짐 조합이 늘어 `RenderGraph` 의 계획 수(`RT.Graph.planBuilds`)가 얼마나 느는지 본다.
 - 전체 검증을 빌드 시간을 빼고 20 분 안으로 줄인다(사용자 결정 2026-12-29, 어림은 `reports/testspeed2.md` 1 절):
-  - 가장 긴 줄 `Scenario.hub.onebackend` 를 나눈다(큰 묶음의 지난 값 gpu-release 18 ~ 32 분 · changed 1 ~ 7 분 · cpu 1 분, `reports/w-fastverify.md`).
+  - 가장 긴 줄 `Scenario.hub.onebackend` 를 나눈다. 이번 큰 묶음(847 커밋, 2026-12-31)은 빌드를 빼고 약 24 분이었다: changed 1 분 15 초 · cpu 38 초 · gpu-release 22 분 24 초(실패 4 건이 있던 실행), 그 가운데 이 줄이 13 분 25 초, `Scenario.hub` 11 분 6 초, `Scenario.hub.shooter3d` 8 분 32 초.
   - 게임 인스턴스가 설 때마다 다시 하는 남은 일을 줄인다: `localizationAndInputMap` 150 ms · `audioAndCharacterData` 123 ms(지난 측정 — gamesettings · 로딩 팁을 뺀 뒤 다시 잰다), 오디오의 엔진 쪽 검사 · 사본 · 클립 요청(`AudioEngine::loadEventLibrary`).
   - 프로세스마다 한 번씩 도는 내비메시 굽기(146 ~ 235 ms)를 줄인다. 구운 타일 캐시(`NavMeshBakeCacheSubsystem`)는 항목을 비우지 않는다: 런타임에 씬을 지어 내는 게임이 생기면 바이트 상한을 두고, 캐시 통계에 항목 수를 올린다.
   - 혼자 도는 항목(`RUN_SERIAL`)의 남은 4 곳을 줄인다: `close_window`(전경 · 커서) · `play_reload`(빌드 트리의 모듈을 다시 짓는다) · `device_lost` · `device_recreate`(`RemoveDevice` 가 다른 프로세스에 닿지 않는다는 근거를 공식 문서에서 찾지 못했다).
@@ -151,7 +151,6 @@
 - `-scenario-backends=all -rhi-validation` 으로 시나리오 전체를 돌려 장치 소실 · `RHI.AllocationLeak` 0 을 본다(묶음 검증의 로그에서 `Serialization.*` · `XMLFields.DefaultUnrestored` · `Xml.ElementReadFailed` 는 일부러 틀린 입력을 넣는 테스트의 것뿐이다).
 - 결정성 비교에서 다시 진 세 건의 원인을 고친다(dx12 · `d10942ed239`, 견준 19 건 가운데 15 통과. 명령: `py -3 -m Scripts scenario-bisect <체인> <단계> --determinism --backend dx12 --preset Ninja-Release`, 값은 `reports/verify11.md`): (1) `auto_exposure` — 혼자와 두 번 이어가 `exposure_first` 6,221 · `exposure_adapted` 21,317 화소에서 1 다르고 `exposure_settled` 는 같다. 재지 않은 적응값을 보고 바로 지나가던 기다림은 이 시나리오에서 막았으니 `--determinism` 으로 다시 견준다. 실행기의 모든 렌더 감시 값은 같은 프레임의 바뀌기 전 표본을 읽을 수 있다 — 명령 뒤에 잰 표본만 읽게 실행기에서 막는다(그 전에는 `Render.ExposureErrorEv` 도 올린 표본이 없으면 0 이다). (2) `shooter_3d_enemy_death` — 먼 적 둘레(x 331 ~ 367 · y 77 ~ 96)의 3 ~ 38 화소가 1 ~ 2 다르다. 뷰 기록 시작 프레임을 고친 뒤에도 남았으니 원인이 그것만은 아니다. (3) `character_surface` — `clean` 의 머리카락 가장자리 한 화소(1049, 235)가 1 다르다. 함께 고칠 것: 견줄 사진 단계가 없는 `ui_capture` 를 손으로 `--determinism` 으로 부르면 "앞 단계에 따라 다르다" 로 진다 — 주기 검증처럼 `takes_compared_photo` 로 먼저 가린다.
 - `shooter_3d_enemy_death` 의 `death_e` 가 가끔 지는 원인을 고친다. 실행기가 게임 걸음 여덟을 호스트 프레임 하나에 묶는데 LOD 의 뷰는 호스트 프레임마다 바뀌어, 포즈 갱신 주기와 래그돌 시작 자세가 실행마다 갈린다. 갈래 `w-mainwork` 의 커밋 `20a003b6b4b`(23 파일, 미완 — 빌드가 한 번 졌고 다시 짓지 않았다)를 빌드 → 단위 테스트 → `scenario-bisect hub.shooter3d shooter_3d_enemy_death --determinism --backend dx12` → 네 백엔드로 끝낸다. 그 전까지 지더라도 골든을 다시 뜨지 않는다(`reports/w-mainwork.md`).
-- 골든이 바뀌었는지 남은 3 개 시나리오를 네 백엔드에서 본다: `bow_shoot` · `customize_head_hidden` · `shooter_3d_autoplay`(주기 검증이 돈다).
 - 진행 구간 도중에 열리는 씬 전환의 멈춘 프레임을 세지 않게 한다: 실행기는 구간이 시작하는 프레임의 로딩 화면만 본다(`AutomationRunner::holdClockForBlockers`). 구간을 쪼개야 한다(`reports/w-cardpress.md`).
 - 저장소 밖에 둔 서버 설정에 새 필수 칸 넷을 적는다(`reports/w-onlineleft.md`, 없으면 서버가 뜨지 않는다): 경제 `_policy` 의 `_maxPendingReceiptPerAccount` · `_maxPendingReceiptCount`, 라이브 운영의 `_eventReloadPeriod` · `_eventStartGrace`.
 - 렌더 스레드를 Debug 앱에서 세우고 풀 때 `ThreadRole` 단언이 나지 않는지 본다(`reports/w-simplserver.md`). 운영 서버의 금칙어 파일이 UTF-8 인지 확인한다 — CP949 면 이제 채팅 서버가 서지 않는다.
