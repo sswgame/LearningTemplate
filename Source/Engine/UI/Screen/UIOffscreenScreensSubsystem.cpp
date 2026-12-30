@@ -74,7 +74,7 @@ namespace sw
 
     UIScreenHandle UIOffscreenScreensSubsystem::open( string_view documentPath, string_view targetPath )
     {
-        unique_ptr<UIScreen> screen = _pUI->getScreenDocuments().createScreen( documentPath );
+        unique_ptr<UIScreen> screen = _pUI->getScreenDocuments().createScreen<UIScreen>( documentPath );
         if ( screen == nullptr )
             return kInvalidUIScreenHandle; // 오류는 문서 생성 단계가 남겼다
         // 애니메이션은 등록만 됐다 — 스택 밖 화면은 `Open` 을 틀지 않아 문서 값 그대로다(미리보기가 고른 것만 튼다).

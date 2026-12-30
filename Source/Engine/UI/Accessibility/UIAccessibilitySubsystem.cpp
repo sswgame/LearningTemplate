@@ -91,7 +91,7 @@ namespace sw
     void UIAccessibilitySubsystem::populateSnapshot( const UISubsystem& ui, UIAccessibilitySnapshot& outSnapshot )
     {
         outSnapshot.clear();
-        const vector<unique_ptr<UIScreen>>& listScreen = ui.getScreens();
+        const vector<unique_ptr<UIScreen>>& listScreen = ui.getScreenStack().getScreens();
         vector<UIScreen*>                   listInteractive;
         collectInteractiveScreens( listScreen, listInteractive );
         for ( const UIScreen* pScreen : listInteractive )

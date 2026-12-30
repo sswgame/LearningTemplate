@@ -43,7 +43,7 @@ namespace sw
         UIScreen* find() const;
 
     private:
-        Subscription   _closeSubscription; ///< 풀리면 UI 시스템이 화면을 닫는다(`UISubsystem::ownScreen`)
+        Subscription   _closeSubscription; ///< 풀리면 화면 스택이 화면을 닫는다(`UIScreenStack::ownScreen`)
         UISubsystem*   _pUISubsystem;      ///< 화면을 연 UI 시스템. `_closeSubscription` 이 살아 있는 동안만 본다
         UIScreenHandle _handle;
     };

@@ -10,6 +10,7 @@
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Menu/QuantityDialogScreen.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
@@ -37,7 +38,7 @@ namespace sw
             static const InventoryScreen* findTopInventory( AutomationWatchValue& outValue )
             {
                 const UISubsystem* const     pUI     = GameInstanceSubsystem::findSubsystem<UISubsystem>();
-                const InventoryScreen* const pScreen = pUI != nullptr ? pUI->findTopOpenScreen<InventoryScreen>() : nullptr;
+                const InventoryScreen* const pScreen = pUI != nullptr ? pUI->getScreenStack().findTopOpenScreen<InventoryScreen>() : nullptr;
                 if ( pScreen == nullptr )
                     outValue.setText( "no inventory screen is open" );
                 return pScreen;

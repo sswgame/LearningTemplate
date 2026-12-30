@@ -10,6 +10,8 @@
 #include "Engine/UI/Binding/UIBindingManager.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
+#include "Engine/UI/Screen/UIScreenDocuments.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widget/ListViewWidget.h"
@@ -33,13 +35,11 @@ namespace sw
         , _styleResolver{}
         , _bindingManager{}
         , _animationPlayer{ _tree }
-        , _pUISubsystem{ nullptr }
+        , _pScreenStack{ nullptr }
         , _pCommandSource{ nullptr }
         , _handle{ kInvalidUIScreenHandle }
         , _lastFocused{ kInvalidWidgetID }
-        , _pushOrder{ 0 }
         , _bClosing{ SW_FALSE }
-        , _bHiddenByLayer{ SW_FALSE }
         , _bCommandRefused{ SW_FALSE }
     {
         _tree._pScreen = this;
@@ -54,6 +54,16 @@ namespace sw
         return StaticType();
     }
 
+    UISubsystem* UIScreen::getUISubsystem() const
+    {
+        return _pScreenStack != nullptr ? &_pScreenStack->getUISubsystem() : nullptr;
+    }
+
+    bool UIScreen::isHiddenByLayer() const
+    {
+        return _pScreenStack != nullptr && IUILayerVisibility::hasUILayer( _pScreenStack->getHiddenLayers(), _desc._layer );
+    }
+
     bool UIScreen::canTakeFocus() const
     {
         return _desc._bTakesFocus && _desc._layer != UILayer::HUD && _desc._layer != UILayer::Overlay;
@@ -61,16 +71,16 @@ namespace sw
 
     const Widget* UIScreen::findFocusedWidget() const
     {
-        if ( _pUISubsystem == nullptr )
+        if ( _pScreenStack == nullptr )
             return nullptr;
-        const UIFocusManager& focus = _pUISubsystem->getInputRouter().getFocusManager();
+        const UIFocusManager& focus = _pScreenStack->getUISubsystem().getInputRouter().getFocusManager();
         return focus.findFocusedTree() == &_tree ? _tree.findWidgetByID( focus.getFocusedWidget() ) : nullptr;
     }
 
     void UIScreen::close()
     {
-        if ( _pUISubsystem != nullptr )
-            _pUISubsystem->closeScreen( _handle );
+        if ( _pScreenStack != nullptr )
+            _pScreenStack->closeScreen( _handle );
         else
             markClosing();
     }
@@ -85,6 +95,38 @@ namespace sw
 
     void UIScreen::onClosing()
     {
+    }
+
+    void UIScreen::assignContent( UIScreenContent&& content )
+    {
+        _documentPath   = std::move( content._documentPath );
+        _listBinding    = std::move( content._listBinding );
+        _listStyleSheet = std::move( content._listStyleSheet );
+        _bindingManager->markRebind();
+        _animationPlayer.stopAll(); // 트윈과 재생 중인 것은 옛 트리의 위젯 번호를 가리킨다
+        _animationPlayer.setAnimations( std::move( content._listAnimation ) );
+    }
+
+    void UIScreen::rebuildTree( UIScreenContent&& content )
+    {
+        _tree.setRoot( std::move( content._root ) );
+        _lastFocused = kInvalidWidgetID; // 옛 트리의 번호다
+        assignContent( std::move( content ) );
+        onTreeRebuilt();
+    }
+
+    void UIScreen::setStyleSheets( vector<shared_ptr<const UIStyleSheetAsset>> listSheet )
+    {
+        if ( _styleResolver == nullptr )
+            _styleResolver = make_unique<UIStyleResolver>();
+        _styleResolver->setSheets( std::move( listSheet ) );
+        // 트리 전체를 다시 맞춘다. 루트의 Style 은 계산이 바뀐 만큼 자손으로 내려가며, 규칙이 바뀌었으므로 자손도 모두 표시한다.
+        vector<Widget*> listWidget;
+        _tree.collectWidgetsInDocumentOrder( listWidget );
+        for ( Widget* const pWidget : listWidget )
+        {
+            pWidget->invalidate( WidgetDirty::Style );
+        }
     }
 
     void UIScreen::addBinding( const UIBindingDef& binding )
@@ -181,11 +223,11 @@ namespace sw
     {
         if ( command.empty() )
             return;
-        const bool bHandled = onCommand( command, source ) || ( _pUISubsystem != nullptr && engine::EngineScopeUtil::getSubsystem<UIGlobalCommandRegistrySubsystem>().tryExecute( command, source ) );
+        const bool bHandled = onCommand( command, source ) || ( _pScreenStack != nullptr && engine::EngineScopeUtil::getSubsystem<UIGlobalCommandRegistrySubsystem>().tryExecute( command, source ) );
         if ( bHandled )
             return;
         const utf8* pOrigin = _documentPath.empty() ? "built in code" : _documentPath.c_str();
-        if ( _pUISubsystem != nullptr ) // 스택 밖 화면(미리보기 · 개발 화면)은 명령을 받을 게임 코드가 없다
+        if ( _pScreenStack != nullptr ) // 스택 밖 화면(미리보기 · 개발 화면)은 명령을 받을 게임 코드가 없다
             SW_LOG_WARNING_ID( "UIScreen.CommandWidgetNotHandled", "[UI] Command '%#' from widget '%#' is not handled by screen %# (%#)", command.c_str(), source.getName().c_str(), _handle.getValue(), pOrigin );
         else
             SW_LOG_INFO_ID( "UI.CommandNotWired", "[UI] Command '%#' from widget '%#' is not wired in this preview (%#)", command.c_str(), source.getName().c_str(), pOrigin );

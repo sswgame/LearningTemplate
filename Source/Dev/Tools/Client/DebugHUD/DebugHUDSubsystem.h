@@ -39,7 +39,7 @@ namespace sw
      *          전역 변수(`gv_debugHUD*`)가 그 대상이다. 쓰기는 설정 매니저를 거쳐 사용자 파일에 남는다(스키마가 없으면 전역 변수에 바로 쓴다).
      *
      *          - HUD 화면은 게임 UI 스택 밖의 개발 화면(`DevOverlayScreensSubsystem`)이라서 포커스, 포인터, 게임 입력을 받지 않는다. 켜진 섹션만 4 Hz 로 본문을 부르고 줄을 다시 쓴다.
-     *          - 설정 창(`engine/ui/screens/debug_hud.ui.xml`)은 모달이라 열린 동안만 UI 가 입력을 가진다(`UISubsystem::isGameInputBlocked`).
+     *          - 설정 창(`engine/ui/screens/debug_hud.ui.xml`)은 모달이라 열린 동안만 UI 가 입력을 가진다(`UIScreenStack::isGameInputBlocked`).
      *          - 꺼져 있으면 프레임 비용은 디버그 키 맵 액션 하나를 읽는 것뿐이다(할당 없음).
      *          - `UsesFrameProfiler` 섹션이 보이는 동안 `FrameProfilerSubsystem` 를 켜고, HUD 가 켠 것이면 감출 때 끈다.
      *

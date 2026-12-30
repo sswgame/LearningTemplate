@@ -13,7 +13,6 @@
 #include "Engine/UI/Screen/UIScreenDocuments.h"
 #include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
-#include "Engine/UI/Style/UIThemeSubsystem.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
@@ -88,9 +87,7 @@ namespace sw
     {
         if ( screen == nullptr || _pUI == nullptr )
             return DevOverlayOwnedScreen{};
-        UIScreenDocuments& documents = _pUI->getScreenDocuments();
-        documents.getThemes().rebuildStyleResolver( *screen ); // `UISubsystem::pushScreen` 과 같은 길이다
-        documents.registerExternalScreen( *screen );           // 테마 · 시트 바뀜을 스택 화면과 같은 길로 받는다. 핸들이 없는 화면에는 핸들도 낸다
+        _pUI->getScreenDocuments().registerExternalScreen( *screen ); // 핸들과 스타일을 주고, 테마 · 시트 바뀜을 스택 화면과 같은 길로 받는다
         const uint64 key = screen->getHandle().getValue();
         _listScreen.push_back( std::move( screen ) );
         return DevOverlayOwnedScreen{ *this, _screenSubscriptionTarget.makeSubscription( key ), key };
@@ -118,7 +115,7 @@ namespace sw
             return;
         const float32         deltaSeconds = unscaledDeltaTime.count();
         const UILayoutContext layout       = _pUI->makeLayoutContext();
-        // 틱이 개발 화면을 열고 지울 수 있다(자기 자신 · 앞선 화면 포함) — 열쇠를 먼저 모으고 화면마다 틱 뒤에 다시 찾는다(스택의 `UISubsystem::updateScreens` 와 같다).
+        // 틱이 개발 화면을 열고 지울 수 있다(자기 자신 · 앞선 화면 포함) — 열쇠를 먼저 모으고 화면마다 틱 뒤에 다시 찾는다(스택의 `UIScreenStack::updateScreens` 와 같다).
         _listTickScratch.clear();
         for ( const unique_ptr<UIScreen>& screen : _listScreen )
         {

@@ -15,6 +15,7 @@
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Layout/ScrollPanel.h"
 #include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widget/TextWidget.h"
@@ -61,7 +62,7 @@ namespace sw
             void choose( uint32 index )
             {
                 UISubsystem* const pUI    = getUISubsystem();
-                UIScreen* const    pOwner = pUI != nullptr ? pUI->findScreen( _ownerScreen ) : nullptr;
+                UIScreen* const    pOwner = pUI != nullptr ? pUI->getScreenStack().findScreen( _ownerScreen ) : nullptr;
                 Widget* const      pFound = pOwner != nullptr ? pOwner->getTree().findWidgetByID( _combo ) : nullptr;
                 ComboBoxWidget*    pCombo = pFound != nullptr ? TypeCastUtil::castTo<ComboBoxWidget>( pFound ) : nullptr;
                 if ( pCombo != nullptr )
@@ -107,7 +108,7 @@ namespace sw
     UIScreenHandle ComboBoxWidget::getPopupScreen() const
     {
         const UISubsystem* const pUI   = findUISubsystem();
-        const bool               bOpen = pUI != nullptr && pUI->findOpenScreen( _popupScreen ) != nullptr;
+        const bool               bOpen = pUI != nullptr && pUI->getScreenStack().findOpenScreen( _popupScreen ) != nullptr;
         return bOpen ? _popupScreen : kInvalidUIScreenHandle;
     }
 

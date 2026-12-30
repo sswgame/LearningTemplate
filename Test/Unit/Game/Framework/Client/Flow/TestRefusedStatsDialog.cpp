@@ -6,6 +6,7 @@
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/UI/Menu/ConfirmDialogScreen.h"
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 
 #include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientHook.h"
 
@@ -26,9 +27,9 @@ namespace
         /** @brief 맨 위 화면의 단추 @p pCommand 를 누릅니다. 화면이나 단추가 없으면 false 입니다. */
         [[nodiscard]] static bool press( UISubsystem& ui, const utf8* pCommand )
         {
-            if ( ui.getScreens().empty() )
+            if ( ui.getScreenStack().getScreens().empty() )
                 return false;
-            UIScreen&     screen  = *ui.getScreens().back();
+            UIScreen&     screen  = *ui.getScreenStack().getScreens().back();
             Widget* const pButton = screen.getTree().findWidgetByName( hashed_string( pCommand ) );
             return pButton != nullptr && screen.onCommand( hashed_string( pCommand ), *pButton );
         }
@@ -66,8 +67,8 @@ SW_TEST_CASE( RefusedStatsDialogTest, OnlyTheDiscardButtonOverwritesTheUnreadabl
             SW_REQUIRE_TRUE( run._stats->hasRefusedStats() );
 
             pHook->offerRefusedStatsDiscard();
-            SW_REQUIRE_EQUAL( size_t{ 1 }, uiSystem.getScreens().size() );
-            SW_EXPECT_TRUE( uiSystem.getScreens().back()->getDesc()._defaultFocus == hashed_string( ConfirmDialogScreen::kCancelCommand ) );
+            SW_REQUIRE_EQUAL( size_t{ 1 }, uiSystem.getScreenStack().getScreens().size() );
+            SW_EXPECT_TRUE( uiSystem.getScreenStack().getScreens().back()->getDesc()._defaultFocus == hashed_string( ConfirmDialogScreen::kCancelCommand ) );
             SW_REQUIRE_TRUE( Internal::press( uiSystem, ConfirmDialogScreen::kCancelCommand ) );
             SW_EXPECT_TRUE( run._stats->hasRefusedStats() );
 

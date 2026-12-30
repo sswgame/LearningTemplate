@@ -4,6 +4,7 @@
 
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
@@ -87,7 +88,7 @@ namespace sw
     void HUDControllerComponent::closeScreen()
     {
         // 닫기는 지연이라(닫기 애니메이션 · 다음 update) 그동안 뷰모델이 먼저 지워질 수 있다 — 지금 뗀다.
-        UIScreen* pScreen = _pUISubsystem != nullptr ? _pUISubsystem->findScreen( _screen.getHandle() ) : nullptr; // 사람이 먼저 닫아 닫히는 중이어도 뗀다
+        UIScreen* pScreen = _pUISubsystem != nullptr ? _pUISubsystem->getScreenStack().findScreen( _screen.getHandle() ) : nullptr; // 사람이 먼저 닫아 닫히는 중이어도 뗀다
         if ( pScreen != nullptr )
             pScreen->setViewModel( nullptr );
         _screen.reset();

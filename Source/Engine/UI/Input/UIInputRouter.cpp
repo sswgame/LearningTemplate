@@ -637,10 +637,10 @@ namespace sw
         WidgetTree& tree = screen.getTree();
         // 기억한 위젯이 없으면 포인터 방식은 포커스를 세우지 않는다(마우스 사용자에게 테두리를 보이지 않는다). 있었으면 방식과 무관하게 돌려준다 — 꺼졌으면 대체로.
         const bool bNoFirstFocus = _inputMode != UIInputMode::Navigation || tree.getRoot() == nullptr;
-        if ( screen._lastFocused == kInvalidWidgetID && bNoFirstFocus )
+        if ( screen.getLastFocusedWidget() == kInvalidWidgetID && bNoFirstFocus )
             return;
         const Widget*  pDefault = screen.getDesc()._defaultFocus.empty() ? nullptr : tree.findWidgetByName( screen.getDesc()._defaultFocus );
-        const WidgetID target   = UINavigationSolver::findRestoreFocus( tree, screen._lastFocused, pDefault != nullptr ? pDefault->getID() : kInvalidWidgetID );
+        const WidgetID target   = UINavigationSolver::findRestoreFocus( tree, screen.getLastFocusedWidget(), pDefault != nullptr ? pDefault->getID() : kInvalidWidgetID );
         if ( target != kInvalidWidgetID )
             (void)_focus.setFocus( tree, target );
     }

@@ -37,6 +37,7 @@
 #include "Engine/UI/Overlay/UINotificationSubsystem.h"
 #include "Engine/UI/Overlay/UISubtitleSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widget/TextInputWidget.h"
 #include "Engine/UI/Widget/TextWidget.h"
@@ -75,7 +76,7 @@ namespace sw
 
             static string_view describeActiveScreen( const UISubsystem& ui )
             {
-                const UIScreen* pScreen = ui.getActiveScreen();
+                const UIScreen* pScreen = ui.getScreenStack().getActiveScreen();
                 if ( pScreen == nullptr || pScreen->getDocumentPath().empty() )
                     return kNone;
                 return pScreen->getDocumentPath();
@@ -117,13 +118,13 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `UI.MenuStackDepth` 입니다. 포커스를 받는 열린 화면 수(`UISubsystem::getMenuStackDepth` — HUD · Overlay · 닫는 중 제외)입니다. */
+            /** @brief 감시 값 `UI.MenuStackDepth` 입니다. 포커스를 받는 열린 화면 수(`UIScreenStack::getMenuStackDepth` — HUD · Overlay · 닫는 중 제외)입니다. */
             [[nodiscard]] static bool tryGetMenuStackDepth( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
                 const UISubsystem* pUISystem = findReadyUI( outValue );
                 if ( pUISystem == nullptr )
                     return false;
-                outValue.setNumber( pUISystem->getMenuStackDepth() );
+                outValue.setNumber( pUISystem->getScreenStack().getMenuStackDepth() );
                 return true;
             }
 
@@ -195,7 +196,7 @@ namespace sw
                     outValue.setText( "no notification service" );
                     return false;
                 }
-                UIScreen*     pScreen = pUISystem->findOpenScreen( pNotifications->getScreen() );
+                UIScreen*     pScreen = pUISystem->getScreenStack().findOpenScreen( pNotifications->getScreen() );
                 const Widget* pRoot   = pScreen != nullptr ? pScreen->getTree().getRoot() : nullptr;
                 outValue.setNumber( pRoot != nullptr && hasTextContaining( *pRoot, query._key ) );
                 return true;
@@ -257,7 +258,7 @@ namespace sw
                 if ( pUISystem == nullptr )
                     return false;
                 uint32 count = 0;
-                for ( const unique_ptr<UIScreen>& screen : pUISystem->getScreens() )
+                for ( const unique_ptr<UIScreen>& screen : pUISystem->getScreenStack().getScreens() )
                 {
                     const bool bSkipped = screen->isClosing() || screen->isHiddenByLayer() || screen->getTree().getRoot() == nullptr;
                     if ( bSkipped == false )
@@ -293,7 +294,7 @@ namespace sw
                 const UISubsystem* pUISystem = findReadyUI();
                 if ( pUISystem == nullptr )
                     return AutomationReadiness::notApplicable();
-                const bool bCovering = pUISystem->isOnScreenSuppressed() == false && pUISystem->isLoadingScreenShown();
+                const bool bCovering = pUISystem->isOnScreenSuppressed() == false && pUISystem->getScreenStack().isLoadingScreenShown();
                 return bCovering ? AutomationReadiness::waiting( 0, "the loading screen is shown" ) : AutomationReadiness::ready();
             }
 
@@ -443,7 +444,7 @@ namespace sw
                 const UISubsystem* pUI = findReadyUI();
                 if ( pUI == nullptr )
                     return false;
-                outValue = IUILayerVisibility::hasUILayer( pUI->getPaintState().getHiddenLayers(), UILayer::HUD ) ? 1.0 : 0.0;
+                outValue = IUILayerVisibility::hasUILayer( pUI->getScreenStack().getHiddenLayers(), UILayer::HUD ) ? 1.0 : 0.0;
                 return true;
             }
 
@@ -460,7 +461,7 @@ namespace sw
             {
                 for ( const UIAccessibilitySnapshot::AccessibleNode& node : snapshot._listNode )
                 {
-                    const UIScreen* pScreen = ui.findScreen( UIScreenHandle{ node._screen } );
+                    const UIScreen* pScreen = ui.getScreenStack().findScreen( UIScreenHandle{ node._screen } );
                     const Widget*   pWidget = pScreen != nullptr ? pScreen->getTree().findWidgetByID( node._widget ) : nullptr;
                     if ( pWidget != nullptr && string_view( pWidget->getName().c_str() ) == widgetName )
                         return &node;

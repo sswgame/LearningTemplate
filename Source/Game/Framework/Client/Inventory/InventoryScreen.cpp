@@ -14,6 +14,7 @@
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Menu/ConfirmDialogScreen.h"
 #include "Engine/UI/Menu/QuantityDialogScreen.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widget/ButtonWidget.h"
 #include "Engine/UI/Widget/TextWidget.h"
@@ -433,7 +434,7 @@ namespace sw
 
     void InventoryScreen::onConfirmed( UISubsystem& ui, UIScreenHandle screen, int32 slot, ConfirmDialogResult result )
     {
-        InventoryScreen* const             pScreen    = ui.findOpenScreen<InventoryScreen>( screen );
+        InventoryScreen* const             pScreen    = ui.getScreenStack().findOpenScreen<InventoryScreen>( screen );
         CharacterEquipmentComponent* const pCharacter = pScreen != nullptr ? pScreen->_character.get() : nullptr;
         if ( result == ConfirmDialogResult::Accepted && pCharacter != nullptr )
             (void)pScreen->showResult( "Disassemble", pCharacter->disassembleItem( slot ) );
@@ -671,7 +672,7 @@ namespace sw
 
     void InventoryScreen::onQuantityChosen( UISubsystem& ui, UIScreenHandle screen, int32 slot, bool bSplit, ConfirmDialogResult result, int32 count )
     {
-        InventoryScreen* const pScreen = ui.findOpenScreen<InventoryScreen>( screen );
+        InventoryScreen* const pScreen = ui.getScreenStack().findOpenScreen<InventoryScreen>( screen );
         if ( result != ConfirmDialogResult::Accepted || pScreen == nullptr )
             return;
         pScreen->applyCounted( slot, bSplit, count );

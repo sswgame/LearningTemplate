@@ -28,6 +28,7 @@
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/OffscreenSceneRenderers.h"
+#include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -273,7 +274,7 @@ namespace sw::editor
 
         [[nodiscard]] bool tryGetLoadingScreenShown( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            outValue = editor::EditorSubsystem::getSubsystem<UISubsystem>().isLoadingScreenShown() ? 1.0 : 0.0;
+            outValue = editor::EditorSubsystem::getSubsystem<UISubsystem>().getScreenStack().isLoadingScreenShown() ? 1.0 : 0.0;
             return true;
         }
 
