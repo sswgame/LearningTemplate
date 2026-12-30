@@ -484,6 +484,8 @@ namespace sw
         PROPERTY( Category = "Sequencer", DisplayName = "Exposure Offset", Tooltip = "Exposure compensation a sequencer value track adds to the preset's", Meta = "Units=EV" )
         float32 _exposureOffset{ 0.0f };
 
+        PROPERTY( NoSave, ReadOnly, Watch = "CameraDirector.NearOpacity", Tooltip = "Pixels kept of the followed target by the near-camera dither (1 when off)" )
+        float32 _nearOpacity{ 1.0f };
         PROPERTY( NoSave )
         ViewOverride _viewOverride;
         PROPERTY( NoSave )
@@ -502,8 +504,6 @@ namespace sw
         unique_ptr<SceneCameraProbe> _pSceneProbe; ///< 씬 물리 질의(따로 준 질의가 없을 때). 쥐고 프레임마다 다시 걸어 닿음 버퍼를 다시 쓴다
         PROPERTY( NoSave )
         OcclusionFade _occlusion;
-        PROPERTY( NoSave, ReadOnly, Watch = "CameraDirector.NearOpacity", Tooltip = "Pixels kept of the followed target by the near-camera dither (1 when off)" )
-        float32 _nearOpacity{ 1.0f };
         PROPERTY( NoSave )
         hashed_string _inputCheckedPresetID; ///< 액션을 입력 맵에 대어 본 마지막 프리셋(`warnMissingPresetActions`)
         PROPERTY( RuntimeState )

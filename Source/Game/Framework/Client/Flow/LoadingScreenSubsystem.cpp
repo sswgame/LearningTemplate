@@ -155,11 +155,11 @@ namespace sw
         , _saveFailureDialog{}
         , _shownSeconds{ 0.0f }
         , _loadedFrameCount{ 0 }
-        , _spinnerAngle{ 0.0f }
         , _sceneLoadSubscription{}
         , _saveSavedSubscription{}
         , _saveLoadedSubscription{}
         , _tipRandom{ DeterministicRandom32::kDefaultSeed }
+        , _spinnerAngle{ 0.0f }
     {
     }
 

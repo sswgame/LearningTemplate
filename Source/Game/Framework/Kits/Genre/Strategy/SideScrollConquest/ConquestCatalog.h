@@ -87,10 +87,10 @@ namespace sw
         float32 _damage{ 5.0f };
         PROPERTY( Min = 0.5 )
         float32 _range{ 1.0f }; ///< 1.5 이하이면 근접, 더 길면 원거리이다. 성문 앞 0.5 에서 멈추므로 그보다 짧으면 성문을 영원히 때리지 못한다
-        PROPERTY( Min = 0.05, Units = s )
-        Duration _attackInterval{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0 )
         float32 _speed{ 2.0f }; ///< 초당 이동하는 x 거리
+        PROPERTY( Min = 0.05, Units = s )
+        Duration _attackInterval{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0, Units = s )
         Duration _train{ Duration::fromSeconds( 5 ) };
         PROPERTY( Min = 0.0 )
@@ -156,6 +156,8 @@ namespace sw
         hashed_string _waveUnit{}; ///< 반격 웨이브를 이루는 병종
         PROPERTY( Min = 0.01, Max = 1.0 )
         float32 _fixedStep{ 0.1f };
+        PROPERTY( Min = 0.1 )
+        float32 _formationSpacing{ 1.0f }; ///< 부대원 사이의 간격
         PROPERTY( Min = 0.1, Units = s )
         Duration _incomeInterval{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 0.0, Units = s )
@@ -180,8 +182,6 @@ namespace sw
         Duration _commanderAttackInterval{ Duration::fromMilliseconds( 800 ) };
         PROPERTY( Min = 0.0, Units = s )
         Duration _commanderRespawn{ Duration::fromSeconds( 10 ) };
-        PROPERTY( Min = 0.1 )
-        float32 _formationSpacing{ 1.0f }; ///< 부대원 사이의 간격
         PROPERTY( Min = 0.0 )
         float32 _followLeash{ 8.0f }; ///< 따라오기 상태에서 지휘관에게서 이 거리까지만 적을 쫓는다
         PROPERTY( Min = 0.0 )

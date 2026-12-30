@@ -92,9 +92,9 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Deep Ground", DisplayName = "Refill Carry", Tooltip = "Runtime: refill not yet applied", Units = m )
         float32 _refillCarry{ 0.0f };
         PROPERTY( NoSave )
-        vector<GameObject*> _listTagged; ///< 틱마다 태그 색인의 답을 받는 버퍼(용량 재사용)
-        PROPERTY( NoSave )
         float32 _pendingStep{ 0.0f };
+        PROPERTY( NoSave )
+        vector<GameObject*> _listTagged; ///< 틱마다 태그 색인의 답을 받는 버퍼(용량 재사용)
         PROPERTY( NoSave )
         float32 _currentRefillSpeed{ 0.0f };
         PROPERTY( NoSave, ReadOnly, Watch = "DeepGround.FootSink", Tooltip = "Pressed depth under the feet of the deepest target of the first deep ground component, in metres" )

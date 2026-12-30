@@ -422,9 +422,9 @@ namespace sw::editor
 
             MeshModifiersVisualizerSubsystem()
                 : _drag{}
+                , _bFrameValid{ SW_FALSE }
                 , _frame{}
                 , _pointSet{}
-                , _bFrameValid{ SW_FALSE }
             {
             }
 
@@ -552,9 +552,9 @@ namespace sw::editor
 
         private:
             ModifierHandleDrag _drag;
+            uint8              _bFrameValid : 1; ///< 지난 모으기가 공간 정보를 풀었다
             ModifierViewFrame  _frame;           ///< 지난 모으기의 공간 정보(`_bFrameValid` 일 때만)
             ModifierPointSet   _pointSet;        ///< 지난 모으기의 제어점 월드 목록
-            uint8              _bFrameValid : 1; ///< 지난 모으기가 공간 정보를 풀었다
         };
     } // namespace
 

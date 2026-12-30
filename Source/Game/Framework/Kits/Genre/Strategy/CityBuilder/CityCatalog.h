@@ -228,10 +228,10 @@ namespace sw
         Duration _production{ Duration::fromSeconds( 20 ) }; ///< 생산자가 쓴다. 일꾼이 다 찼을 때 물자 하나를 만드는 데 걸리는 시간(초)
         PROPERTY( Min = 0.01, Units = m )
         float32 _blockHeight{ 1.0f }; ///< 모델이 없는 건물을 그리는 색 상자의 높이(집은 빈 땅의 높이 — 사는 집은 단계가 정한다)
-        PROPERTY( Min = 0.5, Units = s )
-        Duration _walkerInterval{ Duration::fromSeconds( 6 ) }; ///< 일꾼을 내보내는 간격
         PROPERTY( Min = 1, Max = 6 )
         int32 _size{ 1 };
+        PROPERTY( Min = 0.5, Units = s )
+        Duration _walkerInterval{ Duration::fromSeconds( 6 ) }; ///< 일꾼을 내보내는 간격
         PROPERTY( Min = 0 )
         int32 _cost{ 10 };
         PROPERTY( Min = 0 )
@@ -249,11 +249,11 @@ namespace sw
         PROPERTY( Required )
         CityBuildingType _type{ CityBuildingType::Decoration };
         PROPERTY()
+        CityDelivery _delivery{ CityDelivery::Walker };
+        PROPERTY()
         hashed_string _service{}; ///< 내는 서비스의 id(`type="Service"` 는 필수)
         PROPERTY( Name = "terrain" )
         hashed_string _requiredTerrain{}; ///< 적었으면 건물 발밑이 모두 이 땅이어야 한다
-        PROPERTY()
-        CityDelivery _delivery{ CityDelivery::Walker };
         PROPERTY()
         hashed_string _utility{}; ///< 적었으면 그 공급망에 `supply` 만큼 낸다(일꾼이 있어야 낸다)
         PROPERTY( Min = 0 )
@@ -319,10 +319,10 @@ namespace sw
         float32 _floodFertilityMin{}; ///< 범람 한 번이 정하는 땅 힘의 하한
         PROPERTY( Required, Min = 0.0 )
         float32 _floodFertilityMax{}; ///< 범람 한 번이 정하는 땅 힘의 상한
-        PROPERTY( Required, Min = 0.0, Units = s )
-        Duration _evolveDelay{}; ///< 조건이 이만큼 이어져야 집 단계가 오르내린다
         PROPERTY( Required, Min = 0.0 )
         float32 _wagePerWorkerPerMonth{};
+        PROPERTY( Required, Min = 0.0, Units = s )
+        Duration _evolveDelay{}; ///< 조건이 이만큼 이어져야 집 단계가 오르내린다
         PROPERTY( Required, Min = 0.001 )
         float32 _fixedStep{};
         PROPERTY( Required, Min = 0 )

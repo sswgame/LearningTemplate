@@ -135,8 +135,8 @@ namespace sw
             float32                         _efficiency{ 0.0f };                                                           ///< 배정된 일꾼 수 / 필요한 일꾼 수이다(일꾼이 필요 없는 건물은 길만 있으면 1)
             Countdown                       _walkerTimer{};                                                                ///< 다음 일꾼까지 남은 시간(일꾼 비율만큼 흐른다)
             float32                         _productionProgress{ 0.0f };
-            vector<optional<CityStepCount>> _listLastServed{}; ///< 서비스 행마다 마지막으로 받은 걸음(받은 적 없으면 비어 있다)
             float32                         _evolveTimer{ 0.0f };
+            vector<optional<CityStepCount>> _listLastServed{}; ///< 서비스 행마다 마지막으로 받은 걸음(받은 적 없으면 비어 있다)
             float32                         _devolveTimer{ 0.0f };
             Countdown                       _immigrationTimer{}; ///< 다음 이민까지 남은 시간(이민을 받을 수 있을 때만 흐른다)
             int32                           _assignedWorkers{ 0 };
@@ -319,6 +319,8 @@ namespace sw
         LandBinding _land; ///< 빌린 공유 땅(없으면 단독 동작)
         PROPERTY( RuntimeState )
         int32 _monthIncome{ 0 };
+        PROPERTY( NoSave )
+        int32 _roadComponentCount{ 0 };
         PROPERTY( RuntimeState )
         vector<hashed_string> _listOpenTrade{};
         PROPERTY( RuntimeState, Min = 0 )
@@ -337,8 +339,6 @@ namespace sw
         vector<float32> _listUtilityDemand{}; ///< `computeUtilities` 의 스크래치(도로 조각 × 공급망)
         PROPERTY( NoSave )
         vector<int32> _listOpenStorage{}; ///< 이번 걸음에 일하는 창고의 건물 번호(오름차순, `assignLabor` 가 채운다). 걸음 안에서만 쓴다
-        PROPERTY( NoSave )
-        int32 _roadComponentCount{ 0 };
         PROPERTY( NoSave )
         int32 _utilityShortageCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

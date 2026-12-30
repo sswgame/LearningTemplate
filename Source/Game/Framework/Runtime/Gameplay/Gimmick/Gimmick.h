@@ -72,8 +72,8 @@ namespace sw
         struct [[nodiscard]] StateLoad
         {
             GimmickStateMatch _match{ GimmickStateMatch::Mismatch };
-            optional<int32>   _changedNode{};     ///< `Mismatch` 일 때 종류 · 상태 뜻이 바뀌었거나 슬롯 값이 범위 밖인 이 회로의 노드 번호. 저장 상태 자체가 깨졌으면(같은 id 둘) 비어 있다
             bool              _bApplied{ false }; ///< 상태를 옮겼는지. 받아들이는 한계보다 약하게 맞으면 false 이고 회로는 그대로다
+            optional<int32>   _changedNode{};     ///< `Mismatch` 일 때 종류 · 상태 뜻이 바뀌었거나 슬롯 값이 범위 밖인 이 회로의 노드 번호. 저장 상태 자체가 깨졌으면(같은 id 둘) 비어 있다
         };
 
         /** @brief 노드 출력이 바뀐 일 하나입니다(런타임 기믹 디버거가 읽는다 — `Gimmick::collectRecentTransitions`). */

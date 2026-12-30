@@ -112,6 +112,13 @@ namespace sw
         AssetRef<PrefabAsset> _unitPrefab;
         PROPERTY( Category = "Prefabs", DisplayName = "Unit Pool", Tooltip = "Pool of the unit views that come and go with deaths and the fog (0 spawns every time)" )
         PrefabPoolPolicy _unitPool{};
+        PROPERTY( NoSave )
+        uint8 _bModelsChecked : 1;
+        PROPERTY( NoSave )
+        uint8 _bModelsValid : 1;
+        PROPERTY( NoSave )
+        uint8                  _bCliffsSpawned : 1;
+        [[maybe_unused]] uint8 _reserved       : 5;
         PROPERTY( Required, Category = "Look", DisplayName = "Player Colors", Tooltip = "Tint of each player's units by player number (multiplies the kit's white body); a match needs one for every player" )
         vector<SRGBColor> _listPlayerColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Neutral Color", Tooltip = "Tint of units no player owns" )
@@ -133,12 +140,5 @@ namespace sw
         MaterialTintCache _tintCache; ///< 유닛 색(같은 색은 나눠 쓴다).
         PROPERTY( NoSave )
         MaterialTintTable _listUnitLook; ///< (팀 또는 자원 종류) x 2 + 선택 여부로 만든 유닛 모습 인스턴스.
-        PROPERTY( NoSave )
-        uint8 _bModelsChecked : 1;
-        PROPERTY( NoSave )
-        uint8 _bModelsValid : 1;
-        PROPERTY( NoSave )
-        uint8                  _bCliffsSpawned : 1;
-        [[maybe_unused]] uint8 _reserved       : 5;
     };
 } // namespace sw

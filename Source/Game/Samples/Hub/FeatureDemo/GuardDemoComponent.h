@@ -62,14 +62,14 @@ namespace sw
     private:
         PROPERTY( Category = "Perception", DisplayName = "Team", Min = 0, Max = 3, Tooltip = "Stimulus sources of this team are ignored" )
         int32 _team{ 1 };
+        PROPERTY( Category = "Perception", DisplayName = "Grid Size", Min = 1, Tooltip = "Cells along each side of the sight grid" )
+        int32 _gridSize{ 32 };
         PROPERTY( Category = "Perception", DisplayName = "Senses" )
         AIPerceptionSettings _perceptionSettings;
         PROPERTY( Category = "Perception", DisplayName = "Wall Name", Tooltip = "Objects with this base name block sight on their grid cell" )
         hashed_string _wallName{};
         PROPERTY( Category = "Perception", DisplayName = "Grid Origin", Units = m )
         float3 _gridOrigin{ -16.0f, 0.0f, -16.0f };
-        PROPERTY( Category = "Perception", DisplayName = "Grid Size", Min = 1, Tooltip = "Cells along each side of the sight grid" )
-        int32 _gridSize{ 32 };
         PROPERTY( Category = "Perception", DisplayName = "Grid Cell Size", Min = 0.01, Units = m )
         float32 _gridCellSize{ 1.0f };
         PROPERTY( Category = "Lock On", DisplayName = "Max Distance", Min = 0.01, Units = m )

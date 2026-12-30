@@ -85,8 +85,6 @@ namespace sw
         /** @brief 회전 0 으로 저작한 프리팹(점유 칸의 가운데 바닥이 원점)입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`). 글 칸이었을 때는 GUID 이전 도구가 같은 이름(`prefab`)의 참조 칸으로 보고 GUID 로 바꿔 쓰면 이 칸이 GUID 글을 경로로 받았다. */
         PROPERTY( Name = "prefab", Required )
         AssetRef<PrefabAsset> _prefabPath;
-        PROPERTY()
-        HousingPartLayer _layer{ HousingPartLayer::Furniture };
         PROPERTY( Min = 1, Max = 16 )
         int32 _sizeX{ 1 }; ///< 회전 0 일 때 X 로 차지하는 칸 수
         PROPERTY( Min = 1, Max = 16 )
@@ -107,8 +105,6 @@ namespace sw
         hashed_string _replacedID{}; ///< 이 부품이 이어받은 지운 부품의 id(아직 있는 부품이면 참조 표가 읽기를 막는다)
         PROPERTY( Name = "snapTo" )
         hashed_string _snapType{}; ///< 가까이 있으면 붙을 소켓 종류(비면 격자만)
-        PROPERTY()
-        HousingFurnitureFunction _function{ HousingFurnitureFunction::None };
         /** @brief 켠 조명이 세우는 프리팹입니다(`_function` 이 `Light` 면 필수). */
         PROPERTY( Name = "prefabOn" )
         AssetRef<PrefabAsset> _switchedOnPrefabPath;
@@ -117,9 +113,13 @@ namespace sw
         PROPERTY( Min = 0, Max = 256 )
         int32 _storageSlots{ 0 }; ///< 보관함 칸 수(`Storage` 면 1 이상)
         PROPERTY()
-        bool                     _bFreePlacement{ false }; ///< 자유 배치(격자 · 90 도 밖)를 허락한다. 부지도 허락해야 한다
-        vector<HousingSocketDef> _listSocket{};            ///< `<Socket>` 자식(손으로 읽는다)
-        ItemStackList            _materials{};             ///< `<Material item count/>` 자식 — 놓을 때 가방에서 쓰고 치우면 `_refundRatio` 만큼(내림) 돌려준다
+        bool _bFreePlacement{ false }; ///< 자유 배치(격자 · 90 도 밖)를 허락한다. 부지도 허락해야 한다
+        PROPERTY()
+        HousingFurnitureFunction _function{ HousingFurnitureFunction::None };
+        PROPERTY()
+        HousingPartLayer         _layer{ HousingPartLayer::Furniture };
+        vector<HousingSocketDef> _listSocket{}; ///< `<Socket>` 자식(손으로 읽는다)
+        ItemStackList            _materials{};  ///< `<Material item count/>` 자식 — 놓을 때 가방에서 쓰고 치우면 `_refundRatio` 만큼(내림) 돌려준다
     };
 
     /** @brief 입주 NPC 한 명입니다(`<Resident>`). 조건에 맞는 침실이 있으면 들어와 살고, id 가 평판 세력 · 파티 일원 id 를 겸합니다. */

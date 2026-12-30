@@ -43,22 +43,22 @@ namespace sw
         string _name{};
         PROPERTY( Required )
         DomainMode _mode{ DomainMode::NewWorld };
+        PROPERTY()
+        bool _bExitAllowed{ false }; ///< 경계를 넘어 스스로 나갈 수 있다
+        PROPERTY()
+        bool _bPreload{ false }; ///< 디렉터가 선 동안 새 세계 씬의 파일을 미리 읽어 붙든다(`NewWorld` 만). 선포한 뒤 읽는 시간을 줄일 영역에만 켠다 — 씬마다 붙드는 메모리가 든다
         PROPERTY( Required, Min = 0.1, Units = m )
         float32 _radius{ 0.0f }; ///< 참가자를 고르는 반경이자 안에 선 사람이 지키는 경계(수평)
         PROPERTY( Units = s )
         Duration _duration{}; ///< 0 이면 시전자가 거둘 때까지
         PROPERTY()
         int32 _priority{ 0 }; ///< 다른 영역에 이미 든 대상은 더 높은 우선순위만 끌어간다
+        PROPERTY( Min = 0.0 )
+        float32 _timeScale{ 1.0f }; ///< 새 세계의 배속(세계 시계 기준, `NewWorld` 만)
         PROPERTY()
         TagID _participantTag{}; ///< 반경 안에서 이 태그를 가진 것이 참가자다(시전자는 늘 참가자)
         PROPERTY()
         DataPath _scene; ///< 새 세계의 씬 에셋 id(`NewWorld` 만)
-        PROPERTY()
-        bool _bExitAllowed{ false }; ///< 경계를 넘어 스스로 나갈 수 있다
-        PROPERTY( Min = 0.0 )
-        float32 _timeScale{ 1.0f }; ///< 새 세계의 배속(세계 시계 기준, `NewWorld` 만)
-        PROPERTY()
-        bool _bPreload{ false }; ///< 디렉터가 선 동안 새 세계 씬의 파일을 미리 읽어 붙든다(`NewWorld` 만). 선포한 뒤 읽는 시간을 줄일 영역에만 켠다 — 씬마다 붙드는 메모리가 든다
     };
 
     /**

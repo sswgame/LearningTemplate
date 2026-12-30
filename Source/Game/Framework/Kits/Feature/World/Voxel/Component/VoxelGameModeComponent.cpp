@@ -46,8 +46,8 @@ namespace sw
         : GameModeComponent{ owner }
         , _fluid{}
         , _fluidTimer{}
-        , _signal{}
         , _signalTimer{}
+        , _signal{}
         , _pSpawnTable{}
         , _mobs{}
         , _cart{}

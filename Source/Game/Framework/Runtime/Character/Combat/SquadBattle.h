@@ -90,10 +90,10 @@ namespace sw
         vector<SquadPartDef> _listPart{};
         PROPERTY( Min = 0 )
         int32 _bossAttack{ 10 }; ///< 한 번의 공격 = 이 값 × (1 + 산 부위의 `_attackShare` 합)
-        PROPERTY( Min = 0.01, Units = s )
-        Duration _bossAttackInterval{ Duration::fromSeconds( 2 ) };
         PROPERTY( Min = 0.0, Units = m )
         float32 _distance{ 20.0f };
+        PROPERTY( Min = 0.01, Units = s )
+        Duration _bossAttackInterval{ Duration::fromSeconds( 2 ) };
         PROPERTY( Min = 0.01, Units = s )
         Duration _fullBurstDuration{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 1.0 )

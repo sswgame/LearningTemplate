@@ -146,9 +146,9 @@ namespace sw
         , _launchRecordPath{}
         , _launchRecordTickLimit{ 0 }
         , _lastPlaybackEnd{ ReplayPlaybackEnd::None }
-        , _lastDivergedObjects{}
         , _bLaunchPending{ SW_TRUE }
         , _bExitAfterPlay{ SW_FALSE }
+        , _lastDivergedObjects{}
     {
     }
 

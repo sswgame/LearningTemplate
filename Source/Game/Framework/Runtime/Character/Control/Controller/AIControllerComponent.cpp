@@ -57,12 +57,12 @@ namespace sw
         , _pBehaviorTree{}
         , _runner{}
         , _thinkSchedule{}
+        , _pressedButtonMask{ 0 }
         , _blackboard{}
         , _stateName{}
         , _pending{}
         , _destination{}
         , _focusPoint{}
-        , _pressedButtonMask{ 0 }
         , _heldButtonMask{ 0 }
         , _moveStatus{ NavMoveStatus::Idle }
         , _bHasDestination{ SW_FALSE }

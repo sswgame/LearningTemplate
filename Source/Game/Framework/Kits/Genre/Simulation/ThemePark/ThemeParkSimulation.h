@@ -65,14 +65,14 @@ namespace sw
         float32 _intensity{ 2.0f }; ///< 0..10 범위이며 손님마다 견디는 범위가 있다
         PROPERTY( Min = 0 )
         float32 _nausea{ 1.0f }; ///< 0..10 범위이며 탄 뒤 멀미가 오른다
+        PROPERTY( Min = 1 )
+        int32 _capacity{ 8 }; ///< 한 번에 태우는 수(0 은 줄이 영영 줄지 않고 예상 대기가 0 나누기가 된다)
         PROPERTY( Min = 1, Units = s )
         Duration _cycleTime{ Duration::fromSeconds( 30 ) }; ///< 한 번 도는 데 걸리는 시간이다(태우고 내리기 포함). `buildRide` 가 1 초 이상으로 맞춘다
         PROPERTY()
         float3 _entrance{};        ///< 줄 입구 위치이다(손님이 걸어온다)
         float3 _footprintCenter{}; ///< 공유 땅에서 얻는 영역의 가운데(XZ)
         float3 _footprintSize{};   ///< 공유 땅에서 얻는 크기이다(XZ, m). 0 이면 땅을 얻지 않는다. 얻은 셀은 땅이 가지고 있으므로 상태 바이트에 싣지 않는다
-        PROPERTY( Min = 1 )
-        int32 _capacity{ 8 }; ///< 한 번에 태우는 수(0 은 줄이 영영 줄지 않고 예상 대기가 0 나누기가 된다)
         PROPERTY( Min = 0 )
         int32 _price{ 3 }; ///< 탑승료
         PROPERTY( Min = 0 )
@@ -86,11 +86,11 @@ namespace sw
         vector<float3> _listQueuePoint{};    ///< 줄이 늘어서는 길의 점(입구에서 정문까지)이다. 처음 줄을 설 때 걷는 격자에서 구하는 사본이라 상태 바이트에 싣지 않는다
         float32        _queueLength{ 0.0f }; ///< `_listQueuePoint` 를 이은 길이이다(길을 구할 때 한 번 센다 — 줄 선 손님마다 걸음마다 다시 세지 않는다). 사본이라 싣지 않는다
         PROPERTY()
+        uint32 _totalRiders{ 0 };
+        PROPERTY()
         vector<uint32> _listRider{}; ///< 지금 탄 손님 id
         PROPERTY()
         Countdown _cycleTimer{}; ///< 이번 운행의 남은 시간
-        PROPERTY()
-        uint32 _totalRiders{ 0 };
         PROPERTY( Min = 0 )
         int32 _totalIncome{ 0 };
         PROPERTY()
@@ -355,11 +355,11 @@ namespace sw
         float32 _entertainRadius{ 8.0f };
         PROPERTY( Min = 0.0 )
         float32 _entertainPerSecond{ 0.004f };
+        PROPERTY( Min = 0.0, Max = 1.0 )
+        float32 _accidentChance{ 0.0f };
         // ---- 사고. 점검 주기를 넘긴 놀이기구만 태울 때 사고가 난다(주기 0 은 사고가 없다) ----
         PROPERTY( Min = 0.0, Units = s )
         Duration _inspectionInterval{ Duration::zero() };
-        PROPERTY( Min = 0.0, Max = 1.0 )
-        float32 _accidentChance{ 0.0f };
         PROPERTY( Min = 0 )
         int32 _accidentRatingPenalty{ 200 };
         PROPERTY( Min = 0.0 )
@@ -373,12 +373,12 @@ namespace sw
         Duration _breedTime{ Duration::fromSeconds( 300 ) };
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _escapeHappiness{ 0.4f };
+        PROPERTY( Min = 0.0 )
+        float32 _escapeScareRadius{ 30.0f };
         PROPERTY( Min = 0.0, Units = s )
         Duration _escapeTime{ Duration::fromSeconds( 120 ) };
         PROPERTY( Min = 0.0, Units = s )
         Duration _escapeReturnTime{ Duration::fromSeconds( 180 ) }; ///< 사육사가 못 잡아도 돌아오는 시간
-        PROPERTY( Min = 0.0 )
-        float32 _escapeScareRadius{ 30.0f };
         PROPERTY( Min = 0.0 )
         float32 _keeperCarePerSecond{ 0.02f };
         PROPERTY( Min = 0 )
@@ -557,6 +557,8 @@ namespace sw
         uint32 _mechanicRepairCount{ 0 };
         PROPERTY( CustomSave )
         RateAccumulator _arrival; ///< 손님 도착(명). 공원이 차면 1 위로 쌓여 상태 코덱(1 미만만 받는다) 대신 손 본문이 싣는다
+        PROPERTY( RuntimeState, Min = 0, Max = ThemeParkSimulation::kMaxParkRating )
+        int32 _parkRating{ 0 };
         PROPERTY( RuntimeState )
         ParkStepCount  _stepCount{}; ///< 공원을 연 뒤 돈 고정 걸음 수
         Wallet*        _pWallet;     ///< 빌린 지갑(공원 돈 — `initialize` 뒤 늘 있다)
@@ -564,8 +566,6 @@ namespace sw
         const NavGrid* _pWalkGrid;   ///< 빌린 걷기 격자(`initialize` 뒤 늘 있다)
         PROPERTY( NoSave )
         GridPathfinder _pathfinder; ///< 길 찾기의 작업 배열 — 싣지 않는다
-        PROPERTY( RuntimeState, Min = 0, Max = ThemeParkSimulation::kMaxParkRating )
-        int32 _parkRating{ 0 };
         PROPERTY( NoSave )
         uint16 _landOwner;
         PROPERTY( RuntimeState )

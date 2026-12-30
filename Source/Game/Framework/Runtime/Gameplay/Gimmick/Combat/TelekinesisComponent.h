@@ -51,10 +51,10 @@ namespace sw
         float32 _range{ 6.0f };
         PROPERTY( Category = "Force", DisplayName = "Half Angle", Min = 0.0, Max = 180.0, Tooltip = "Half angle of the cone in degrees" )
         Radians _halfAngle{ Radians::fromDegrees( 45.0f ) };
-        PROPERTY( Category = "Force", DisplayName = "Speed", Min = 0.0, Units = "m/s" )
-        float32 _speed{ 8.0f };
         PROPERTY( Category = "Force", DisplayName = "Target Tags" )
         TagContainer _targetTags{};
+        PROPERTY( Category = "Force", DisplayName = "Speed", Min = 0.0, Units = "m/s" )
+        float32 _speed{ 8.0f };
 
         PROPERTY( RuntimeState, Watch = "Force.Moved", Tooltip = "Bodies moved so far" )
         int32 _movedCount{ 0 };

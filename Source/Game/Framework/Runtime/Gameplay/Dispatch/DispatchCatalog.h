@@ -88,10 +88,10 @@ namespace sw
         float32 _blockAhead{ 30.0f }; ///< 사건에 가장 가까운 곳에서 차로를 따라 이만큼 앞을 막는다(m)
         PROPERTY( Min = 1.0 )
         float32 _blockSpacing{ 8.0f }; ///< 다른 차와 이만큼 떨어져야 봉쇄 차를 세운다(m)
-        PROPERTY( Min = 0.05, Units = s )
-        Duration _interval{ Duration::fromSeconds( 0.5 ) }; ///< 봉쇄 자리를 찾고(한 번에 사건마다 한 대) 떠난 것을 치우는 주기
         PROPERTY( Min = 0.1 )
         float32 _removeDistance{ 160.0f }; ///< 일을 마친 사람 · 차는 보이지 않을 때 치운다. 이보다 멀면 보여도 치운다(m)
+        PROPERTY( Min = 0.05, Units = s )
+        Duration _interval{ Duration::fromSeconds( 0.5 ) }; ///< 봉쇄 자리를 찾고(한 번에 사건마다 한 대) 떠난 것을 치우는 주기
         PROPERTY()
         Radians _viewHalfAngle{ Radians::fromDegrees( 60.0f ) }; ///< 플레이어 시선에서 이 안이면 보인다고 친다(화면보다 넓게)
         PROPERTY( Min = 0.0 )

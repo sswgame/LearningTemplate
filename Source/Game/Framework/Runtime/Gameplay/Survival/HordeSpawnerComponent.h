@@ -83,8 +83,6 @@ namespace sw
         AIDirector _director{};
         PROPERTY( Category = "Horde", DisplayName = "Prefab", Tooltip = "Threat prefab to spawn" )
         AssetRef<PrefabAsset> _prefab;
-        PROPERTY( Category = "Horde", DisplayName = "Count", Min = 0, Tooltip = "Spawned in the first wave" )
-        int32 _count{ 20 };
         PROPERTY( Category = "Wave", DisplayName = "Wave Count", Min = 1, Tooltip = "Waves to survive per night" )
         int32 _waveCount{ 1 };
         PROPERTY( Category = "Wave", DisplayName = "Wave Growth", Min = 0, Tooltip = "Extra threats each later wave" )
@@ -97,6 +95,8 @@ namespace sw
         hashed_string _recoverAction{};
         PROPERTY( Category = "Horde", DisplayName = "Batch", Min = 1 )
         int32 _batch{ 5 };
+        PROPERTY( Category = "Horde", DisplayName = "Count", Min = 0, Tooltip = "Spawned in the first wave" )
+        int32 _count{ 20 };
         PROPERTY( Category = "Horde", DisplayName = "Interval", Min = 0.0, Units = s )
         Duration _interval{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Horde", DisplayName = "Spawn Radius", Min = 0.0, Units = m )
@@ -106,6 +106,8 @@ namespace sw
         PROPERTY( Category = "Horde", DisplayName = "Night Only", Min = 0, Max = 1 )
         uint8 _bNightOnly{ SW_TRUE };
 
+        PROPERTY( RuntimeState, Min = 0, Max = 1, Watch = "Horde.Cleared", Tooltip = "1 after the last wave is put down" )
+        uint8 _bCleared{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _spawnedCount{ 0 };
         PROPERTY( RuntimeState, Min = 0.0 )
@@ -114,8 +116,6 @@ namespace sw
         int32 _wave{ 1 };
         PROPERTY( RuntimeState, Min = 0, Watch = "Horde.Losses", Tooltip = "Runs lost because a survivor went down" )
         int32 _lossCount{ 0 };
-        PROPERTY( RuntimeState, Min = 0, Max = 1, Watch = "Horde.Cleared", Tooltip = "1 after the last wave is put down" )
-        uint8 _bCleared{ SW_FALSE };
         PROPERTY( NoSave )
         float32 _frameTime{ 0.0f };
         PROPERTY( NoSave )

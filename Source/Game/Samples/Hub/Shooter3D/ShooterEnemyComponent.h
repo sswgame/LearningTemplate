@@ -291,8 +291,6 @@ namespace sw
         Countdown _burstCooldown{}; ///< 연사 간격(늦음을 잇는다)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _burstShotsFired{ 0 }; ///< 이번 연사에서 나간 발 수
-        PROPERTY( NoSave )
-        uint32 _netObjectID; ///< 복제 객체 번호(0 은 아직 없음)
         PROPERTY( RuntimeState )
         ShooterEnemyPhase _phase{ ShooterEnemyPhase::Rising };
         PROPERTY( NoSave )
@@ -319,6 +317,8 @@ namespace sw
         ShooterCorpseGrip _corpseGrip{ ShooterCorpseGrip::Free };
         PROPERTY( RuntimeState )
         uint8 _bCorpseFound{ SW_FALSE };
+        PROPERTY( NoSave )
+        uint32 _netObjectID; ///< 복제 객체 번호(0 은 아직 없음)
 
     private:
         PROPERTY( Interface = IHealthSource )

@@ -76,6 +76,7 @@ namespace sw
 
     CharacterBodyDynamicsComponent::CharacterBodyDynamicsComponent( GameObject& owner )
         : Component{ owner }
+        , _runFlush{ 0.0f }
         , _listFluid{}
         , _listManualTrigger{}
         , _listSmear{}
@@ -83,7 +84,6 @@ namespace sw
         , _listSmearResistance{}
         , _listPendingHit{}
         , _lastPosition{}
-        , _runFlush{ 0.0f }
         , _luminanceHold{}
         , _pendingImpulse{}
         , _appliedHash{ 0 }

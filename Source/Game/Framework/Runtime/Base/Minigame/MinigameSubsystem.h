@@ -344,6 +344,7 @@ namespace sw
         unique_ptr<MinigameStack>     _pPreviousStack;       ///< 세이브의 미니게임 맵을 기다리는 중이면 바꾸기 전 칸 스택(없으면 nullptr) — 맵이 서지 않으면 되돌린다
         string                        _pendingEnter;         ///< 틱 뒤 작업에서 맡긴 진입(`requestEnter`) — 비었으면 없음
         optional<SubLevelPlacement>   _pendingPlacement;     ///< 맡긴 진입의 얹을 자리
+        uint32                        _lastLoad;             ///< 마지막으로 맡긴 로드의 번호(`requestAwaitedScene`)
         optional<MinigameResult>      _pendingLeave;         ///< 틱 뒤 작업에서 맡긴 나가기(`requestLeave` — 이름 칸은 비워 두고 `leave` 가 채운다). 없으면 nullopt
         FinishedDelegate              _onFinished;           ///< 결과를 받는 함수 목록
         MinigameResult                _lastResult;           ///< 마지막으로 넘긴 결과
@@ -354,9 +355,8 @@ namespace sw
         Subscription                  _replicationHandler;   ///< 라우터에 단 처리기의 등록(처리기보다 뒤에 선언 — 먼저 풀린다). 세션이 닫히면 꺼진다
         vector<ObservedMinigame>      _listObserved;         ///< 클라이언트 — 보고 있는 하위 레벨(아래부터 위로)
         NetPeerRole                   _replicationRole;      ///< `_replicationHandler` 의 역할
-        uint32                        _lastLoad;             ///< 마지막으로 맡긴 로드의 번호(`requestAwaitedScene`)
-        uint32                        _awaitedLoad;          ///< 끝을 기다리는 로드의 번호(0 이면 없음 — 하나만 기다린다, 겹친 진입은 거절한다)
         uint8                         _bRequestingScene : 1; ///< 이 흐름이 씬 로드를 요청하는 동안 1(받아들임 알림이 동기로 온다)
+        uint32                        _awaitedLoad;          ///< 끝을 기다리는 로드의 번호(0 이면 없음 — 하나만 기다린다, 겹친 진입은 거절한다)
         // 끈 범위들이 남긴 것(해제 검사)의 합과 씬 전환 미니게임에서 나와 돌아올 자리를 복원한 수다. 감시 값만 읽으므로 getter 없이 필드를 올린다.
         PROPERTY( NoSave, ReadOnly, Watch = "Minigame.LeakCount", Tooltip = "Bindings left behind by deactivated minigame scopes in this game instance (leak check; 0 when clean)" )
         uint32 _leakCount{ 0 };

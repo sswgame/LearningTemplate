@@ -98,8 +98,8 @@ namespace sw
         , _clock{ 0.0 }
         , _lastSaveTime{ -1.0 }
         , _intervalTimer{}
-        , _nextSequence{ 1 }
         , _saveCount{ 0 }
+        , _nextSequence{ 1 }
         , _scanPendingCount{ 0 }
         , _pendingTrigger{ AutosaveTrigger::Manual }
         , _bPending{ SW_FALSE }

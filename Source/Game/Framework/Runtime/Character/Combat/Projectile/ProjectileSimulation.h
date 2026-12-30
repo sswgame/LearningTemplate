@@ -64,8 +64,8 @@ namespace sw
     struct SW_GAME_API ProjectileState
     {
         hashed_string _defID;         ///< 탄 정의 id(`ProjectileDef`, 카트 아이템). 정의를 쓰지 않는 쓰는 쪽은 비운다
-        float3        _stuckLocal;    ///< 박힌 탄의 자리(맞은 물체 기준). 물체가 없으면 쓰지 않는다
         uint64        _stuckObject;   ///< 박힌 물체의 오브젝트 id(0 = 없음 — 맞은 자리에 남는다)
+        float3        _stuckLocal;    ///< 박힌 탄의 자리(맞은 물체 기준). 물체가 없으면 쓰지 않는다
         float32       _fluidDrag;     ///< 잠긴 동안 받는 저항(1/s). 수면 반응(`Sink`)이 정한다
         float32       _density;       ///< 탄의 밀도(물 = 1). 부력이 뜨고 가라앉음을 정한다
         float32       _stuckAge;      ///< 박힌 뒤 지난 초

@@ -58,11 +58,11 @@ namespace sw
         , _listVillager{}
         , _mapOrigin{ 0.0f, 0.0f, 0.0f }
         , _heroPosition{ 0.0f, 0.0f, 0.0f }
-        , _tileSize{ 1.0f }
         , _talkTarget{}
         , _pendingTarget{}
         , _pendingTalk{ TalkRequest::None }
         , _pendingTravel{ TravelRequest::None }
+        , _tileSize{ 1.0f }
         , _pendingWarpTile{ 0, 0 }
         , _pendingWarpMap{}
     {

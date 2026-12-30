@@ -88,9 +88,9 @@ namespace sw
         PROPERTY( Category = "Paint", DisplayName = "Color Parameter", Tooltip = "Vector parameter of the mesh material that takes the color" )
         hashed_string _colorParameter{ kMaterialStandardProperties._baseColor.makeName() };
         PROPERTY( RuntimeState )
-        vector<PaintStroke> _listStroke{};
-        PROPERTY( RuntimeState )
         float3 _meanColor{ 1.0f, 1.0f, 1.0f };
+        PROPERTY( RuntimeState )
+        vector<PaintStroke> _listStroke{};
         // 텍스처에 구운 것의 사본이다. 상태 복원으로 자국이 바뀌면 달라져 다시 굽는다.
         PROPERTY( NoSave )
         vector<PaintStroke> _listBaked{};

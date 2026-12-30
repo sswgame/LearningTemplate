@@ -78,8 +78,8 @@ namespace sw
         PROPERTY( NoSave )
         uint32 _nextInputTick; ///< 다음에 읽을 상대 틱. 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
         PROPERTY( NoSave )
-        DevCounter _missingTickCount;
-        PROPERTY( NoSave )
         uint8 _bHasLastIntent : 1;
+        PROPERTY( NoSave )
+        DevCounter _missingTickCount;
     };
 } // namespace sw

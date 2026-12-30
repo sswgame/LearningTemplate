@@ -83,13 +83,13 @@ namespace sw
         AssetRef<DialogueGraphAsset> _graphPath;
         PROPERTY( Category = "Dialogue", DisplayName = "Post Subtitles", Tooltip = "Also show each line as a subtitle (leave off when a dialogue UI already shows the text)" )
         uint8 _bPostSubtitles : 1;
+        /** @brief 혼자 하는 판의 주사위 판정 씨앗입니다. 서버 월드는 운영체제 난수를 씁니다(`WorldSeed`). */
+        PROPERTY( Category = "Dialogue", DisplayName = "Check Seed", Tooltip = "Seed of the dice checks in a standalone game" )
+        uint32 _checkSeed{ 1 };
         /** @brief 그래프의 화자 id 마다 이 씬의 오브젝트입니다. 같은 그래프를 다른 씬 · 다른 캐릭터에 다시 쓴다. */
         PROPERTY( Category = "Dialogue", DisplayName = "Speakers", Tooltip = "Scene object for each speaker id of the graph" )
         vector<DialogueSpeakerContextKey> _listSpeakerSlot{};
 
-        /** @brief 혼자 하는 판의 주사위 판정 씨앗입니다. 서버 월드는 운영체제 난수를 씁니다(`WorldSeed`). */
-        PROPERTY( Category = "Dialogue", DisplayName = "Check Seed", Tooltip = "Seed of the dice checks in a standalone game" )
-        uint32 _checkSeed{ 1 };
         PROPERTY( Category = "Dialogue", DisplayName = "Auto Delay", Units = s, Min = 0.1, Tooltip = "Auto mode: pause after a line has been typed" )
         Duration _autoDelay{ Duration::fromSeconds( 1.5 ) };
 
@@ -403,15 +403,17 @@ namespace sw
         PROPERTY( NoSave )
         uint32 _postedSubtitleID; ///< 이 러너가 올려 아직 내리지 않은 자막 줄 번호(`ISubtitleSink::postSubtitle`). 0 이면 없다
         PROPERTY( RuntimeState )
+        Countdown _choiceTimer{}; ///< 선택 제한 시간(글이 다 나온 뒤 흐른다)
+        PROPERTY( RuntimeState )
         DialogueRecord _record{};
         PROPERTY( RuntimeState )
         DialoguePlaybackMode _mode{ DialoguePlaybackMode::Manual };
         PROPERTY( RuntimeState )
-        Countdown _choiceTimer{}; ///< 선택 제한 시간(글이 다 나온 뒤 흐른다)
+        bool _bSeenBefore{ false }; // NOLINT(sw-bool-flag): 상태 칸이다. 지금 줄을 전에 본 적 있는지(빨리 넘기기)
+        PROPERTY( NoSave )
+        bool _bPerceiving{ false }; // NOLINT(sw-bool-flag): 상태 칸이다. 거짓말 버릇 집중
         PROPERTY( RuntimeState )
         DeterministicRandom32 _checkRandom{};
-        PROPERTY( RuntimeState )
-        bool _bSeenBefore{ false }; // NOLINT(sw-bool-flag): 상태 칸이다. 지금 줄을 전에 본 적 있는지(빨리 넘기기)
         PROPERTY( NoSave )
         hashed_string _currentPose{};
         PROPERTY( NoSave )
@@ -425,14 +427,12 @@ namespace sw
         PROPERTY( NoSave )
         Countdown _autoTimer{};
         PROPERTY( NoSave )
-        float32      _tickDeltaSeconds{ 0.0f }; ///< 이번 틱의 시간(틱 뒤 `update` 가 읽는다)
-        Subscription _usedSubscription{};       ///< 같은 오브젝트의 상호작용 완료 구독(말 걸기)
+        float32 _tickDeltaSeconds{ 0.0f }; ///< 이번 틱의 시간(틱 뒤 `update` 가 읽는다)
         PROPERTY( NoSave )
-        Countdown _shoutTimer{}; ///< 외침 · 집중선이 화면에 남는 시간
+        Countdown    _shoutTimer{};       ///< 외침 · 집중선이 화면에 남는 시간
+        Subscription _usedSubscription{}; ///< 같은 오브젝트의 상호작용 완료 구독(말 걸기)
         PROPERTY( NoSave )
         string _shoutText{};
-        PROPERTY( NoSave )
-        bool _bPerceiving{ false }; // NOLINT(sw-bool-flag): 상태 칸이다. 거짓말 버릇 집중
         PROPERTY( NoSave )
         hashed_string _inspected{};
         PROPERTY( NoSave )

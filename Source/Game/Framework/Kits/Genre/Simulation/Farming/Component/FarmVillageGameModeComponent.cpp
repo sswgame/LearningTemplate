@@ -49,13 +49,13 @@ namespace sw
 
     FarmVillageGameModeComponent::FarmVillageGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
+        , _bHasPendingSave{ SW_FALSE }
         , _pCatalog{}
         , _navGrid{}
         , _pathfinder{}
         , _finePathing{ &_navGrid, &_pathfinder, WorldPlane::XZ }
         , _schedule{}
         , _pendingSave{}
-        , _bHasPendingSave{ SW_FALSE }
         , _listPosition{}
         , _listBodySpeed{}
         , _significancePolicy{}

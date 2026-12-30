@@ -29,9 +29,9 @@ namespace sw
         PROPERTY( Name = "createdMs" )
         UnixMilliseconds _created{};
         PROPERTY( Min = 0 )
-        int32 _memberCount{ 0 };
-        PROPERTY( Min = 0 )
         int64 _experience{ 0 };
+        PROPERTY( Min = 0 )
+        int32 _memberCount{ 0 };
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bOpenToApply{ SW_FALSE };
 

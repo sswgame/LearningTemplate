@@ -161,6 +161,7 @@ namespace sw
 
     ShooterNetPawnComponent::ShooterNetPawnComponent( GameObject& owner )
         : Component{ owner }
+        , _sentClaimCount{ 0 }
         , _session{ HubNetTypeTable::makeReceivedSet<HubNetReceiver::ShooterSnapshot>() }
         , _predictedPawn{}
         , _bytesScratch{}
@@ -181,7 +182,6 @@ namespace sw
         , _rewoundHitCount{ 0 }
         , _rewoundBulletHitCount{ 0 }
         , _lastRewindTicks{ 0.0 }
-        , _sentClaimCount{ 0 }
         , _confirmedClaimCount{ 0 }
         , _rejectedClaimCount{ 0 }
         , _floor{}

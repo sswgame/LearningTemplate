@@ -47,16 +47,16 @@ namespace sw
         , _pRecipes{}
         , _furnitureState{}
         , _lastUse{ HousingUseResult::Ok }
+        , _viewRevision{ 0 }
         , _layout{}
         , _partViews{}
         , _ghostCandidate{}
         , _ghostCheck{}
         , _ghost{}
         , _outgoingEditBuffer{}
-        , _viewRevision{ 0 }
+        , _ownerID{ HousingOwnerID::kNone }
         , _pendingRequestCount{ 0 }
         , _lastResult{ HousingPlaceResult::Ok }
-        , _ownerID{ HousingOwnerID::kNone }
         , _replicatedOwner{ HousingPlotOwner::None }
         , _netRole{ NetSessionRole::None }
         , _bGhostShown{ SW_FALSE }

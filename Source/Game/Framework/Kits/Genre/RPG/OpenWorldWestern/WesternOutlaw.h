@@ -269,6 +269,8 @@ namespace sw
         LawPerceptionSight _sight;
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{}; ///< 전리품 난수
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _fedHours{ 0.0f }; ///< 다음 `update` 의 흐른 시간 가운데 코어를 깎지 않는 몫(형기 — 감옥은 먹여 준다)
         PROPERTY( RuntimeState )
         vector<WesternCarcass> _listCarcass{};
         PROPERTY( RuntimeState )
@@ -292,8 +294,6 @@ namespace sw
         const LootCatalog*    _pLoot;        ///< 빌린 전리품 카탈로그(전리품을 적은 동물이 없으면 nullptr 일 수 있다)
         PROPERTY( RuntimeState, Min = 0 )
         float64 _lastClockHours{ 0.0 }; ///< 지난 `update` 의 시계(날 × 24 + 시)
-        PROPERTY( RuntimeState, Min = 0 )
-        float32 _fedHours{ 0.0f }; ///< 다음 `update` 의 흐른 시간 가운데 코어를 깎지 않는 몫(형기 — 감옥은 먹여 준다)
         PROPERTY( NoSave )
         float32 _regionBaseTemperature;
         PROPERTY( NoSave )

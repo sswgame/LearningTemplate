@@ -89,14 +89,16 @@ namespace sw
         AssetRef<NeedCatalog> _catalog{};
         PROPERTY( Category = "Needs", Min = 0.001, Tooltip = "Game seconds in one time unit of the catalog rates" )
         float32 _secondsPerUnit{ 60.0f };
-        PROPERTY( Category = "Needs", Min = 0, Max = 1, Tooltip = "Picks and applies the most useful action by itself when a need runs low" )
-        uint8 _bAutonomy{ SW_FALSE };
         PROPERTY( Category = "Needs", Min = 0.0, Max = 1.0, Tooltip = "Autonomy acts while the lowest need ratio is below this", Units = ratio )
         float32 _autonomyThreshold{ 0.35f };
         PROPERTY( Category = "Needs", Min = 0.1, Units = m, Tooltip = "With a navmesh agent on the same object autonomy walks to the nearest Need Station of the action and does it this close" )
         float32 _stationReach{ 1.5f };
         PROPERTY( Category = "Needs", Tooltip = "Needs keep flowing while the object is streamed out (applied when it comes back)" )
         uint8 _bCatchUp{ SW_FALSE };
+        PROPERTY( Category = "Needs", Min = 0, Max = 1, Tooltip = "Picks and applies the most useful action by itself when a need runs low" )
+        uint8 _bAutonomy{ SW_FALSE };
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bWalking{ SW_FALSE }; ///< 그 행동을 할 자리로 걸어가는 중(남은 시간은 닿은 뒤에 흐른다)
         PROPERTY( Interface = ITimeCatchUp )
         TimeCatchUpPort<NeedsComponent> _catchUpPort{ *this };
         PROPERTY( Interface = IMovementConstraintSource )
@@ -111,8 +113,6 @@ namespace sw
         hashed_string _busyAction{}; ///< 자율 행동이 하는 중인 행동(비었으면 한가하다)
         PROPERTY( RuntimeState )
         float32 _busyUnits{ 0.0f }; ///< 그 행동이 끝날 때까지 남은 시간 단위
-        PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bWalking{ SW_FALSE }; ///< 그 행동을 할 자리로 걸어가는 중(남은 시간은 닿은 뒤에 흐른다)
 
         SharedAssetRef<NeedCatalog> _pCatalog;                   ///< `_catalog` 을 읽은 판
         const AbilityCatalog*       _pCheckedEffects{ nullptr }; ///< 단계 이펙트를 검사한 어빌리티 표

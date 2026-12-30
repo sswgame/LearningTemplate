@@ -113,8 +113,6 @@ namespace sw
     private:
         PROPERTY( Category = "Area", DisplayName = "Material", Required, Tooltip = "Translucent material that reads instance custom data 0 as its colour" )
         AssetRef<Material> _materialPath;
-        PROPERTY( Category = "Area", DisplayName = "Shape" )
-        AreaShapeType _shapeType{ AreaShapeType::Circle };
         PROPERTY( Category = "Area", DisplayName = "Radius", Min = 0.1, Tooltip = "Circle and sector radius, or line length", Units = m )
         float32 _radius{ 3.0f };
         PROPERTY( Category = "Area", DisplayName = "Inner Radius", Min = 0.0, Tooltip = "Hole of a ring", Units = m )
@@ -125,10 +123,10 @@ namespace sw
         float32 _width{ 1.0f };
         PROPERTY( Category = "Area", DisplayName = "Height", Min = 0.1, Tooltip = "Targets this far above or below the origin are hit, and the ground is searched this far", Units = m )
         float32 _height{ 2.0f };
-        PROPERTY( Category = "Area", DisplayName = "Fill Time", Min = 0.0, Tooltip = "Time from activation to the hit", Units = s )
-        Duration _fillTime{ Duration::fromMilliseconds( 1000 ) };
         PROPERTY( Category = "Area", DisplayName = "Damage", Min = 0.0 )
         float32 _damage{ 20.0f };
+        PROPERTY( Category = "Area", DisplayName = "Fill Time", Min = 0.0, Tooltip = "Time from activation to the hit", Units = s )
+        Duration _fillTime{ Duration::fromMilliseconds( 1000 ) };
         PROPERTY( Category = "Area", DisplayName = "Damage Type", DefaultName )
         hashed_string _damageType{ "Area" };
         PROPERTY( Category = "Area", DisplayName = "Target Tags", Required, Tooltip = "Objects with all of these tags are hit" )
@@ -144,12 +142,16 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Area", DisplayName = "Playing", Tooltip = "Runtime: the area is filling and hits when full" )
         uint8                  _bPlaying : 1;
         [[maybe_unused]] uint8 _reserved : 5;
+        PROPERTY( Category = "Area", DisplayName = "Shape" )
+        AreaShapeType _shapeType{ AreaShapeType::Circle };
 
         PROPERTY( RuntimeState, Category = "Area", DisplayName = "Elapsed", Tooltip = "Runtime", Units = s )
         float32 _elapsed{ 0.0f };
         PROPERTY( RuntimeState, Category = "Area", DisplayName = "Hit Count", Watch = "AreaIndicator.HitCount", Tooltip = "Runtime: objects hit so far" )
         uint32 _hitCount{ 0 };
 
+        PROPERTY( NoSave )
+        uint32 _shownFillRow{ kNotShown }; ///< 띠 메시에 마지막으로 쓴 차오름 행 수. 켜져 있지 않으면 `kNotShown`
         PROPERTY( NoSave )
         vector<float3> _listPoint;
         PROPERTY( NoSave )
@@ -160,7 +162,5 @@ namespace sw
         float3 _previewOrigin{}; ///< 미리보기 바닥 점을 찾은 때의 자리와 앞 점
         PROPERTY( NoSave )
         float3 _previewAhead{};
-        PROPERTY( NoSave )
-        uint32 _shownFillRow{ kNotShown }; ///< 띠 메시에 마지막으로 쓴 차오름 행 수. 켜져 있지 않으면 `kNotShown`
     };
 } // namespace sw

@@ -121,10 +121,12 @@ namespace sw
         AssetRef<Material> _dotFilter{};
         PROPERTY( Category = "Camera", DisplayName = "Eye Height", Min = 0.1, Units = m )
         float32 _eyeHeight{ 1.6f };
-        PROPERTY( Required, Category = "Look", DisplayName = "Wall Color" )
-        SRGBColor _wallColor{};
+        PROPERTY( NoSave )
+        uint32 _terminalIndex; ///< 터미널에서 고른 칸(진열한 물건, 이어서 행선지 — 화면의 상태라 싣지 않는다)
         PROPERTY( Required, Category = "Look", DisplayName = "Marker Prefab", Tooltip = "Prefab with one mesh, spawned for everything the view shows" )
         AssetRef<PrefabAsset> _markerPrefab{};
+        PROPERTY( Required, Category = "Look", DisplayName = "Wall Color" )
+        SRGBColor _wallColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Ship Color" )
         SRGBColor _shipColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Outside Color" )
@@ -149,8 +151,6 @@ namespace sw
         PROPERTY( NoSave )
         PrefabViewPool _markers;
         PROPERTY( NoSave )
-        uint32 _terminalIndex; ///< 터미널에서 고른 칸(진열한 물건, 이어서 행선지 — 화면의 상태라 싣지 않는다)
-        PROPERTY( NoSave )
         AxisStepEdge _terminalEdge; ///< 눌린 동안 한 칸만 옮긴다
         PROPERTY( NoSave )
         AxisStepEdge _turnEdge; ///< 1인칭에서 좌우로 눌린 동안 한 번만 돈다
@@ -164,8 +164,8 @@ namespace sw
 
     ScavengerViewComponent::ScavengerViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&ScavengerViewComponent::updateAvatar, &ScavengerViewComponent::submitInput>( GameModeInputUser::EachLocal ) )
-        , _markers{ *this }
         , _terminalIndex{ 0 }
+        , _markers{ *this }
         , _terminalEdge{}
         , _turnEdge{}
         , _selectedCrew{ 0 }

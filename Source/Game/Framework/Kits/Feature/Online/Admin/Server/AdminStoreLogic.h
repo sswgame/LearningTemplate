@@ -76,10 +76,10 @@ namespace sw
         EnumArray<ServiceScopedSanctionType, AdminRole> _scopedRole{};
         PROPERTY( Required )
         AdminRole _rollbackRole{ AdminRole::None }; ///< 운영 롤백(미리 보기 · 적용)의 가장 낮은 등급(Operator 이상)
-        PROPERTY( Required, Min = 1, Max = 87600, Units = h )
-        Duration _rollbackMaxSpan{}; ///< 롤백 한 번이 고를 수 있는 가장 긴 기간
         PROPERTY( Required )
         AdminRole _contentTakeDownRole{ AdminRole::None }; ///< 사용자 제작 콘텐츠 내리기의 가장 낮은 등급(Support 이상)
+        PROPERTY( Required, Min = 1, Max = 87600, Units = h )
+        Duration _rollbackMaxSpan{}; ///< 롤백 한 번이 고를 수 있는 가장 긴 기간
 
         /** @brief 롤백에 필요한 등급입니다. 설정이 Operator 아래면 누구도 가질 수 없는 등급(`Count`)입니다. */
         [[nodiscard]] AdminRole getRollbackRole() const { return _rollbackRole >= AdminRole::Operator ? _rollbackRole : AdminRole::Count; }

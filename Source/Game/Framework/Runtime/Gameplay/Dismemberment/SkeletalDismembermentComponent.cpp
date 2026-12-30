@@ -242,13 +242,13 @@ namespace sw
 
     SkeletalDismembermentComponent::SkeletalDismembermentComponent( GameObject& owner )
         : Component{ owner }
+        , _bTableLoaded{ SW_FALSE }
+        , _bRestorePending{ SW_FALSE }
         , _pRegionTable{}
         , _listPiece{}
         , _meshSubscription{}
         , _pIntactMesh{}
         , _pSeveredMesh{}
-        , _bTableLoaded{ SW_FALSE }
-        , _bRestorePending{ SW_FALSE }
     {
         setCanEverTick( false );
     }

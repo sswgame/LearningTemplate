@@ -449,10 +449,10 @@ namespace sw
         int32 _innPrice{ 4 };
         PROPERTY( Category = "Economy", DisplayName = "Revive Price", Tooltip = "Gold per level to revive a fallen member", Min = 0 )
         int32 _revivePrice{ 10 };
-        PROPERTY( Category = "Equipment", DisplayName = "Start Items", Tooltip = "Item ids (item catalog) in the bag at the start; gear is equipped from here and a class change may need one" )
-        vector<CatalogKey<ItemDef>> _listStartItem{};
         PROPERTY( Category = "Equipment", DisplayName = "Bag Slots", Min = 1 )
         int32 _bagSlotCount{ 8 };
+        PROPERTY( Category = "Equipment", DisplayName = "Start Items", Tooltip = "Item ids (item catalog) in the bag at the start; gear is equipped from here and a class change may need one" )
+        vector<CatalogKey<ItemDef>> _listStartItem{};
         PROPERTY( Category = "Class", DisplayName = "Rest Class", Tooltip = "Class (catalog) taught at the inn; empty = no class change" )
         CatalogKey<JRPGClassDef> _restClass{};
         PROPERTY( Category = "Class", DisplayName = "Combo", Tooltip = "Combo (catalog) the combo action uses; empty = no combo" )

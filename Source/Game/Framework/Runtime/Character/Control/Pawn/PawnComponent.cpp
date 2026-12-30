@@ -71,6 +71,10 @@ namespace sw
 
     PawnComponent::PawnComponent( GameObject& owner )
         : Component{ owner }
+        , _bAutoPossessDone{ SW_FALSE }
+        , _bLockMouse{ SW_FALSE }
+        , _bPendingControllerRotation{ SW_FALSE }
+        , _reserved{ 0 }
         , _intent{}
         , _controller{}
         , _ridingController{}
@@ -82,10 +86,6 @@ namespace sw
         , _inputPeer{ 0 }
         , _pendingControllerYaw{ 0.0f }
         , _pendingControllerPitch{ 0.0f }
-        , _bAutoPossessDone{ SW_FALSE }
-        , _bLockMouse{ SW_FALSE }
-        , _bPendingControllerRotation{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 

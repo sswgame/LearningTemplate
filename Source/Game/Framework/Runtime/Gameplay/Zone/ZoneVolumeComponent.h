@@ -116,6 +116,13 @@ namespace sw
         AssetRef<ZoneProfile> _zoneProfile;
         PROPERTY( Category = "Zone", DisplayName = "Module Overrides", Tooltip = "This placement's changes: modules by name (_op Merge/Replace/Remove), only the fields that differ" )
         vector<ZoneBehaviorDef> _listModuleOverride{};
+        PROPERTY( NoSave )
+        uint8 _bReady : 1; ///< 프로필 · 덮어쓰기를 합치고 컴파일했다(실패는 시작할 때 오류로 남는다). 런타임만 읽어 getter 가 없고 감시 값 · 테스트는 반사 칸으로 읽는다
+        PROPERTY( NoSave )
+        uint8 _bOpened : 1; ///< 시작을 시도했다(실패도 — 다시 오류를 내지 않는다)
+        PROPERTY( Category = "Zone", DisplayName = "Ignore Spawn Inside", Tooltip = "A body that appears already inside (spawn, login, respawn, load, the volume turning on) does not count as entering until it leaves and comes back (off: it enters)" )
+        uint8                  _bIgnoreSpawnInside : 1;
+        [[maybe_unused]] uint8 _reserved           : 5;
         PROPERTY( Category = "Shape", DisplayName = "Shape" )
         ZoneVolumeShape _shape{ ZoneVolumeShape::Box };
         // 판정은 오너 로컬 공간이다(`trySampleInWorld`). 모양도 월드 행렬 그대로(Transform) 그려 늘인 구 · 원기둥이 타원체 · 타원 기둥으로 보인다.
@@ -148,12 +155,5 @@ namespace sw
         vector<Component*> _listKeyScratch; ///< 색인 질의의 열쇠 버퍼(재사용)
         PROPERTY( NoSave )
         hashed_string _sourceName; ///< 동작의 출처 이름 `volume:<오브젝트 이름>` — 열 때 한 번 짓는다
-        PROPERTY( NoSave )
-        uint8 _bReady : 1; ///< 프로필 · 덮어쓰기를 합치고 컴파일했다(실패는 시작할 때 오류로 남는다). 런타임만 읽어 getter 가 없고 감시 값 · 테스트는 반사 칸으로 읽는다
-        PROPERTY( NoSave )
-        uint8 _bOpened : 1; ///< 시작을 시도했다(실패도 — 다시 오류를 내지 않는다)
-        PROPERTY( Category = "Zone", DisplayName = "Ignore Spawn Inside", Tooltip = "A body that appears already inside (spawn, login, respawn, load, the volume turning on) does not count as entering until it leaves and comes back (off: it enters)" )
-        uint8                  _bIgnoreSpawnInside : 1;
-        [[maybe_unused]] uint8 _reserved           : 5;
     };
 } // namespace sw

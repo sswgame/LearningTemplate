@@ -42,10 +42,10 @@ namespace sw
         float32 _radius{ 0.3f };
         PROPERTY( Min = 0.0, Units = m )
         float32 _catchRadius{ 0.5f };
-        PROPERTY( Min = 0.0, Units = s, Tooltip = "Pressing again this long before the weapon arrives is a perfect catch" )
-        Duration _catchWindow{ Duration::fromSeconds( 0.25f ) };
         PROPERTY( Min = 0.0 )
         float32 _throwDamage{ 30.0f };
+        PROPERTY( Min = 0.0, Units = s, Tooltip = "Pressing again this long before the weapon arrives is a perfect catch" )
+        Duration _catchWindow{ Duration::fromSeconds( 0.25f ) };
         PROPERTY( Min = 0.0 )
         float32 _returnDamage{ 45.0f };
         PROPERTY( Min = 1.0, Tooltip = "Damage multiplier of the throw that follows a perfect catch" )

@@ -21,9 +21,9 @@ namespace sw
 {
     SequenceTriggerComponent::SequenceTriggerComponent( GameObject& owner )
         : TriggerComponent( owner, GameplayAuthority::Server ) // 서버가 틀고 넷 키트(`Game_NetSequence`)가 `_audience` 대로 보낸다
+        , _activationCount{ 0 }
         , _listPlay{}
         , _listPrivateDirector{}
-        , _activationCount{ 0 }
     {
     }
 

@@ -91,15 +91,15 @@ namespace sw
 
     ZoneVolumeComponent::ZoneVolumeComponent( GameObject& owner )
         : SceneComponent{ owner }
+        , _bReady{ SW_FALSE }
+        , _bOpened{ SW_FALSE }
+        , _bIgnoreSpawnInside{ SW_FALSE }
+        , _reserved{ 0 }
         , _compiled{}
         , _tracker{}
         , _listCandidateScratch{}
         , _listKeyScratch{}
         , _sourceName{}
-        , _bReady{ SW_FALSE }
-        , _bOpened{ SW_FALSE }
-        , _bIgnoreSpawnInside{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 

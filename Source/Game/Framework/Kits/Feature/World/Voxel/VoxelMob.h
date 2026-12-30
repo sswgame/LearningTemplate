@@ -105,8 +105,8 @@ namespace sw
         vector<VoxelMob>      _listMob;
         SpawnDirector         _director;
         DeterministicRandom32 _random;
+        int32                 _dealtDamage;
         VoxelMobRules         _rules;
         const SpawnTable*     _pTable;
-        int32                 _dealtDamage;
     };
 } // namespace sw

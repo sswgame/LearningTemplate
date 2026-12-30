@@ -183,12 +183,12 @@ namespace sw
         hashed_string _weaponSlot{ "MainHand" };
 
         PROPERTY( NoSave )
+        float32 _aimWeight;
+        PROPERTY( NoSave )
         LocomotionDirectionFilter _locomotion;
         PROPERTY( NoSave )
         unordered_map<const AnimationClip*, float32> _mapClipFootSpeed; ///< 클립마다 한 번 측정한 본 비율 없는 몸의 발 속도(m/s) — 쓸 때 다리 길이 비를 곱한다
 
-        PROPERTY( NoSave )
-        float32 _aimWeight;
         PROPERTY( NoSave )
         float32 _shootWeight;
         PROPERTY( NoSave )

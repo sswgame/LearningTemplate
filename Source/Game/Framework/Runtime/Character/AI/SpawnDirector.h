@@ -93,12 +93,12 @@ namespace sw
         float32 _startBudget{ 0.0f };
         PROPERTY()
         bool _bRefund{ SW_FALSE };
+        PROPERTY( Min = -1 )
+        int32 _maxAlive{ SpawnEntryDef::kUnlimitedAlive }; ///< 모든 항목을 합친 동시 상한(`kUnlimitedAlive` 이면 없음)
         PROPERTY( Min = 0.0, Units = s )
         Duration _minInterval{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = "_minInterval", Units = s )
         Duration _maxInterval{ Duration::fromSeconds( 1 ) };
-        PROPERTY( Min = -1 )
-        int32 _maxAlive{ SpawnEntryDef::kUnlimitedAlive }; ///< 모든 항목을 합친 동시 상한(`kUnlimitedAlive` 이면 없음)
     };
 
     /**

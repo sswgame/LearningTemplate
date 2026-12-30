@@ -80,9 +80,9 @@ namespace sw
 
     CharacterMovementComponent::CharacterMovementComponent( GameObject& owner )
         : Component{ owner }
-        , _teleport{}
         , _bNetDriven{ SW_FALSE }
         , _reserved{ 0 }
+        , _teleport{}
     {
     }
 

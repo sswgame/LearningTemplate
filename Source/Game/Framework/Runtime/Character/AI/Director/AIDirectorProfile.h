@@ -191,10 +191,10 @@ namespace sw
         Duration _interval{ Duration::fromSeconds( 10 ) };
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _chance{ 1.0f };
-        PROPERTY( Min = 0.0, Tooltip = "Least time between two picks from this pool", Units = s )
-        Duration _cooldown{};
         PROPERTY( Min = 0.0 )
         float32 _perMinute{ 1.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Least time between two picks from this pool", Units = s )
+        Duration _cooldown{};
         PROPERTY( Min = 0.0 )
         float32 _maxBudget{ 5.0f };
         PROPERTY()

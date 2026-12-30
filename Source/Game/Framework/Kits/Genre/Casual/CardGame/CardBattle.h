@@ -312,8 +312,6 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _turn{ 0 };
         PROPERTY( RuntimeState )
-        MatchResult _phase{ MatchResult::Lose };
-        PROPERTY( RuntimeState )
         CardPile _drawPile{};
         PROPERTY( RuntimeState )
         CardPile _hand{};
@@ -323,5 +321,7 @@ namespace sw
         CardPile _exhaustPile{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
+        PROPERTY( RuntimeState )
+        MatchResult _phase{ MatchResult::Lose };
     };
 } // namespace sw

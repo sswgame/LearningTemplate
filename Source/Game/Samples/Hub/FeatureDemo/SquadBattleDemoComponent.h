@@ -144,10 +144,10 @@ namespace sw
         Duration _guildTimeLimit{ Duration::fromSeconds( 30 ) };
         PROPERTY( Category = "Squad", DisplayName = "Guild Boss HP Scale", Min = 0.01 )
         float32 _guildBossScale{ 10.0f };
-        PROPERTY( Category = "Squad", DisplayName = "Guild Damage", Tooltip = "Best damage of the other guild members in single player; a network session ranks the people the server judged" )
-        vector<int32> _listGuildDamage{};
         PROPERTY( Category = "Squad", DisplayName = "Seed", Min = 1 )
         uint32 _seed{ 7 };
+        PROPERTY( Category = "Squad", DisplayName = "Guild Damage", Tooltip = "Best damage of the other guild members in single player; a network session ranks the people the server judged" )
+        vector<int32> _listGuildDamage{};
         PROPERTY( Category = "Squad", DisplayName = "Member Models", Tooltip = "One model per member, in setup order" )
         vector<GameObjectHandle> _listMemberObject{};
         PROPERTY( Category = "Squad", DisplayName = "Illustration", Tooltip = "Object with the 2D skin and the dialogue runner" )
@@ -180,6 +180,8 @@ namespace sw
 
         PROPERTY( RuntimeState )
         SquadMode _mode{ SquadMode::Boss };
+        PROPERTY( RuntimeState )
+        bool _bCleared{ false }; // NOLINT(sw-bool-flag): 상태 칸이다
         PROPERTY( RuntimeState, Min = 1, Watch = "Squad.Floor", Tooltip = "Tower floor being fought" )
         int32 _floor{ 1 };
         PROPERTY( RuntimeState, Min = 0, Watch = "Squad.HighestFloor", Tooltip = "Highest tower floor cleared" )
@@ -190,10 +192,6 @@ namespace sw
         int32 _boonCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _guildBest{ 0 };
-        PROPERTY( RuntimeState, Min = 0, Watch = "Squad.Touches", Tooltip = "Conversations opened by touching the illustration" )
-        int32 _touches{ 0 };
-        PROPERTY( RuntimeState )
-        bool _bCleared{ false }; // NOLINT(sw-bool-flag): 상태 칸이다
         PROPERTY( RuntimeState )
         RunBuild _build{};
         PROPERTY( RuntimeState )
@@ -202,5 +200,7 @@ namespace sw
         PeriodicProgress _guild{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _boonRandom{};
+        PROPERTY( RuntimeState, Min = 0, Watch = "Squad.Touches", Tooltip = "Conversations opened by touching the illustration" )
+        int32 _touches{ 0 };
     };
 } // namespace sw

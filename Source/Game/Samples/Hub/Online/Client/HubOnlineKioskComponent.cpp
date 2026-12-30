@@ -180,10 +180,10 @@ namespace sw
         string _guildName{};
         PROPERTY( Category = "Counter", DisplayName = "Amount", Min = 1, Tooltip = "Soft currency moved by one row" )
         int32 _amount{ 10 };
-        PROPERTY( Category = "Counter", DisplayName = "Share Asset", Tooltip = "Second asset the Guild counter deposits; a paid currency stays in the depositor's own share" )
-        string _shareAsset{};
         PROPERTY( Category = "Counter", DisplayName = "Grant Limit", Min = 1, Tooltip = "Amount one withdrawal grant of the Guild counter allows another member" )
         int32 _grantLimit{ 10 };
+        PROPERTY( Category = "Counter", DisplayName = "Share Asset", Tooltip = "Second asset the Guild counter deposits; a paid currency stays in the depositor's own share" )
+        string _shareAsset{};
         PROPERTY( Category = "Counter", DisplayName = "Address Book", Tooltip = "Account display names parcels can be sent to" )
         vector<string> _listRecipient{};
         PROPERTY( Category = "Counter", DisplayName = "Lobby Mode", Tooltip = "Matchmaking mode id of the rooms the Lobby counter lists" )

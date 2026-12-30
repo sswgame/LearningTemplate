@@ -46,12 +46,12 @@ namespace sw
         Duration _accountLockout{}; ///< 계정(이름) 시도 창의 길이다. 주소와 무관하게 이름 하나로 센다(여러 주소로 나눈 추측, OWASP 인증 치트시트의 계정 단위 제한)
         PROPERTY( Required, Min = 1 )
         int32 _maxAccountFailedCount{ 0 }; ///< 계정 창 하나에 받는 비밀번호 로그인 수다. 로그인이 되면 셈을 지운다. 낯선 곳 · 낯익은 곳 창이 따로 이 상한을 쓴다
+        PROPERTY( Required, Min = 1 )
+        int32 _maxAddressAttemptCount{ 0 }; ///< 주소 창 하나에 받는 비밀번호 로그인 수다(성공도 센다 — 지우면 제 계정 로그인을 섞어 셈을 비운다). 이동통신 NAT 를 생각해 넉넉히 둔다
         PROPERTY( Required, Min = 1, Units = ms )
         Duration _familiarLocationLifetime{}; ///< 로그인에 성공한 (이름, 주소) 를 낯익은 곳으로 기억하는 시간이다. 낯익은 곳의 시도는 계정 창을 따로 세어 낯선 곳에서 남이 틀린 비밀번호로 본인을 잠그지 못한다(Microsoft Entra 스마트 잠금)
         PROPERTY( Required, Min = 1, Units = ms )
         Duration _addressLockout{}; ///< 주소의 비밀번호 로그인 창 길이다. 이름을 바꿔 가며 훑는 크리덴셜 스터핑을 긴 창으로 묶는다
-        PROPERTY( Required, Min = 1 )
-        int32 _maxAddressAttemptCount{ 0 }; ///< 주소 창 하나에 받는 비밀번호 로그인 수다(성공도 센다 — 지우면 제 계정 로그인을 섞어 셈을 비운다). 이동통신 NAT 를 생각해 넉넉히 둔다
         /**
          * @brief 주소마다 한꺼번에 받는 로그인 시도 수입니다(부하 봇은 크게). 비밀번호를 해시하는 가입 · 이름 연동도 같은 한도를 쓴다.
          * @details 서버 전체 고정 창(`SharedWindowLimit::fromBucket` — 창 하나에 ⌊값/2⌋ 번, 창은 그만큼의 `_attemptRefill`)으로 센다. 1 이면 창 상한이 0 이라 2 부터 받는다.
@@ -134,12 +134,12 @@ namespace sw
         /** @brief 만료된 세션(밀려난 세션의 묘비 포함)의 TTL 입니다. 만료 뒤 이 기간이 지나면 TTL 쓸기가 세션 레코드를 지웁니다. */
         PROPERTY( Required )
         ServiceTTLConfig _expiredSessionTTL{};
-        /** @brief 게임 접속 티켓 주 키(32 B, 16 진수 64 자)를 담은 환경 변수 이름입니다. 비우면 개발 키(DevOnline 단위), 그 단위가 없는 구성(배포)은 기동 실패입니다. */
-        PROPERTY()
-        string _ticketKeySecretEnvironment{};
         /** @brief 가벼운 Argon2id 를 씁니다(테스트 · 부하 봇 — DevOnline 단위만, 실제 비용을 재려면 끕니다). */
         PROPERTY()
         bool _bLightPasswordHash{ false };
+        /** @brief 게임 접속 티켓 주 키(32 B, 16 진수 64 자)를 담은 환경 변수 이름입니다. 비우면 개발 키(DevOnline 단위), 그 단위가 없는 구성(배포)은 기동 실패입니다. */
+        PROPERTY()
+        string _ticketKeySecretEnvironment{};
         /**
          * @brief 개발 · 두 프로세스 시나리오(`Scripts/network_sessions/login_connect_session.py`)용 시드 계정입니다. DevOnline 단위만 — 그 단위가 없는 구성(배포)은 기동 실패입니다.
          * @details 비밀번호를 설정 파일에 적어 두는 길을 운영에 남기지 않습니다. 상용 엔진의 테스트 계정 시드(언리얼 서버의 `-ini` 계정 · 유니티 UGS 의 테스트 플레이어)와 같은 자리입니다(기억에 의존).

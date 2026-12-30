@@ -30,9 +30,9 @@ namespace sw
     };
 
     ScavengerCatalog::ScavengerCatalog()
-        : _terminalShopID{ ScavengerRootDef{}._terminalShopID }
+        : _crewHealth{ ScavengerRootDef{}._crewHealth }
+        , _terminalShopID{ ScavengerRootDef{}._terminalShopID }
         , _currency{ ScavengerRootDef{}._currency }
-        , _crewHealth{ ScavengerRootDef{}._crewHealth }
     {
     }
 

@@ -84,6 +84,8 @@ namespace sw
         Duration _segment{ Duration::fromSeconds( 2 ) };
         PROPERTY( Category = "Path", DisplayName = "Loop Mode", Tooltip = "Once stops at the last waypoint, Loop returns to the start, PingPong goes back along the path" )
         LoopMode _loopMode{ LoopMode::PingPong };
+        PROPERTY( RuntimeState, Category = "Path", DisplayName = "Started", Tooltip = "Runtime" )
+        uint8 _bStarted : 1;
         PROPERTY( Category = "Path", DisplayName = "Turn Rate", Tooltip = "Yaw speed of a turntable (per second), a function of the tick like the path" )
         Radians _turnRate{ Radians::fromRadians( 0.0f ) };
 
@@ -101,7 +103,5 @@ namespace sw
 
         PROPERTY( NoSave )
         SubTickHandle _boundTickSource; ///< 지금 선행 조건으로 건 서버 틱 알림 틱(없으면 빈 핸들)
-        PROPERTY( RuntimeState, Category = "Path", DisplayName = "Started", Tooltip = "Runtime" )
-        uint8 _bStarted : 1;
     };
 } // namespace sw

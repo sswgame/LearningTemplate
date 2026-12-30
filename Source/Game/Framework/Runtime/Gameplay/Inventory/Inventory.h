@@ -414,11 +414,11 @@ namespace sw
         const ItemCatalog*    _pCatalog;       ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다
         float32               _maxWeight;
         float32               _overloadRatio; ///< 무게 한도의 몇 배까지 담을 수 있는지(1 이면 한도까지)
-        uint32                _revision;
         Identity              _identity;
         uint8                 _bSlotLimit   : 1;
         uint8                 _bWeightLimit : 1;
         uint8                 _bDurability  : 1;
+        uint32                _revision;
     };
 
     inline void InventorySlot::serializeState( StateIO& io )

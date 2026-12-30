@@ -137,16 +137,14 @@ namespace sw
         PROPERTY( Category = "Result", DisplayName = "Victory Heal", Tooltip = "Result value 'heal' reported on victory (the hub turns it into an effect)", Min = 0 )
         int32 _victoryHeal{ 25 };
 
+        PROPERTY( RuntimeState, Watch = "ActionCombat.PlayerHP", Tooltip = "Player HP in the action combat run" )
+        int32 _playerHP{ 100 };
         PROPERTY( CustomSave )
         ActionCombatRoom _room; ///< 손 본문이 싣는다. 설정 · 배치를 먼저 넣고 읽어야 하고, 종 정의를 지금 카탈로그에서 다시 찾는다
         PROPERTY( RuntimeState )
         Countdown _bossDelay{};
         PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };
-        PROPERTY( RuntimeState )
-        FacingDirection _facing{ FacingDirection::Right };
-        PROPERTY( RuntimeState, Watch = "ActionCombat.PlayerHP", Tooltip = "Player HP in the action combat run" )
-        int32 _playerHP{ 100 };
         PROPERTY( RuntimeState, Min = 0, Watch = "ActionCombat.PlayerHits", Tooltip = "Hits that damaged the player in this run" )
         int32 _playerHitCount{ 0 };
         PROPERTY( RuntimeState )
@@ -162,12 +160,14 @@ namespace sw
         FixedStepTimer _moveTimer{}; ///< 커맨드 걸음(60 Hz)
         PROPERTY( NoSave )
         uint16 _pendingButtons{ 0 }; ///< 아직 커맨드 걸음에 싣지 않은 누름(비트 0 공격, 1 대시, 2 무기 교체)
-        PROPERTY( NoSave )
-        float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
+        PROPERTY( RuntimeState )
+        FacingDirection _facing{ FacingDirection::Right };
         PROPERTY( NoSave )
         uint8 _bAttackQueued : 1; ///< 다음 걸음이 쓸 공격 누름
         PROPERTY( NoSave )
         uint8                  _bDashQueued : 1; ///< 다음 걸음이 쓸 대시 누름
         [[maybe_unused]] uint8 _reserved    : 6;
+        PROPERTY( NoSave )
+        float2 _commandMove; ///< 마지막 입력 명령의 이동 축 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
     };
 } // namespace sw

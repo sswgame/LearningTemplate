@@ -83,13 +83,13 @@ namespace sw
         , _motor{}
         , _restore{}
         , _ground{}
-        , _teleport{}
         , _listFrameEvent{}
         , _lastInput{}
         , _autoInput{}
         , _driveModifier{}
         , _bUsePhysicsGround{ SW_TRUE }
         , _bReady{ SW_FALSE }
+        , _teleport{}
     {
     }
 

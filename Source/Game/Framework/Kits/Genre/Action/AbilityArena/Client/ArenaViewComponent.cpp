@@ -79,18 +79,18 @@ namespace sw
         SRGBColor _projectileTint{};
 
         PROPERTY( NoSave )
+        uint32 _nextProjectileID; ///< 이 id 부터는 처음 보는 탄이다
+        PROPERTY( NoSave )
         MaterialTintCache _tintCache;
         PROPERTY( NoSave )
         PrefabPool _projectilePool; ///< 투사체의 모습. 탄 자체는 디렉터의 시뮬레이션이다
-        PROPERTY( NoSave )
-        uint32 _nextProjectileID; ///< 이 id 부터는 처음 보는 탄이다
     };
 
     ArenaViewComponent::ArenaViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&ArenaViewComponent::updateViews, &ArenaViewComponent::submitInput>() )
+        , _nextProjectileID{ 0 }
         , _tintCache{}
         , _projectilePool{ string{}, 0, SpawnLifetime::Derived }
-        , _nextProjectileID{ 0 }
     {
     }
 

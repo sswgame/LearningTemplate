@@ -62,10 +62,10 @@ namespace sw
         float32 _reach{ 1.8f };
         PROPERTY( Category = "Melee", DisplayName = "Damage", Min = 0.0 )
         float32 _damage{ 50.0f };
-        PROPERTY( Category = "Melee", DisplayName = "Leg Damage", Min = 0.0 )
-        float32 _legDamage{ 40.0f };
         PROPERTY( Category = "Melee", DisplayName = "Cooldown", Min = 0.0, Units = s )
         Duration _cooldown{ Duration::fromMilliseconds( 400 ) };
+        PROPERTY( Category = "Melee", DisplayName = "Leg Damage", Min = 0.0 )
+        float32 _legDamage{ 40.0f };
 
         PROPERTY( Category = "Melee", DisplayName = "Kill Experience", Min = 0, Tooltip = "Character experience for each threat put down" )
         int32 _killExperience{ 100 };

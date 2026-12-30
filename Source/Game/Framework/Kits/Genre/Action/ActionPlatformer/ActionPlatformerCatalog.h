@@ -137,10 +137,10 @@ namespace sw
         int32 _dashDamage{ 3 }; ///< 건 채 공격으로 돌진해 베는 피해
         PROPERTY( Min = 0.05, Max = 1.0 )
         float32 _aimScale{ 0.35f }; ///< 조준 중 세상 시간 배율
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _aimTime{ Duration::fromSeconds( 1.5 ) }; ///< 감속을 이어 쓸 수 있는 시간
         PROPERTY( Min = 0.0 )
         float32 _aimRecover{ 0.5f }; ///< 쓰지 않는 1 초에 다시 차는 초
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _aimTime{ Duration::fromSeconds( 1.5 ) }; ///< 감속을 이어 쓸 수 있는 시간
     };
 
     /** @brief 글자 격자 한 줄(`<Row tiles="##..O.."/>`)입니다. 방에서는 씬의 지형 글자, 컷신에서는 잉크 글자('.' 은 빈 점)입니다. */

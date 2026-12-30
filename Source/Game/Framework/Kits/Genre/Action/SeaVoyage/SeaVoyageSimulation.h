@@ -126,12 +126,12 @@ namespace sw
         float32 _arrWater[kSectionCount]{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         float32 _arrReload[kBroadsideCount]{}; ///< 남은 재장전(0..1)
+        PROPERTY( RuntimeState, Min = -1, Max = 1 )
+        float32 _rudder{ 0.0f }; ///< 조타 AI 가 낸 키(-1..1)
         PROPERTY( RuntimeState )
         vector<SeaFighter> _listCrew{}; ///< 선원(쓰러지면 뺀다)
         PROPERTY( NoSave )
         SeaCrewTasks _tasks{}; ///< 걸음의 첫머리(`stepShip`)가 다시 나눈다
-        PROPERTY( RuntimeState, Min = -1, Max = 1 )
-        float32 _rudder{ 0.0f }; ///< 조타 AI 가 낸 키(-1..1)
         PROPERTY( RuntimeState, Min = -1, Max = 1 )
         float32 _throttle{ 0.0f }; ///< 조타 AI 가 낸 추력(-1..1). 다음 걸음이 여울에서 빼던 중인지 읽는다
         PROPERTY( NoSave )

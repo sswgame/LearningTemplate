@@ -131,14 +131,18 @@ namespace sw
         bool isCrawling() const { return _legHealth > 0.0f && _legDamageTaken >= _legHealth; }
 
     private:
-        PROPERTY( Category = "Senses", DisplayName = "Team", Min = 0, Max = 3 )
-        uint8 _team{ 1 };
         PROPERTY( Category = "Senses", DisplayName = "Senses" )
         AIPerceptionSettings _senses{};
-        PROPERTY( Category = "Move", DisplayName = "Move Speed", Min = 0.0 )
-        float32 _moveSpeed{ 1.5f };
+        PROPERTY( Category = "Senses", DisplayName = "Team", Min = 0, Max = 3 )
+        uint8 _team{ 1 };
         PROPERTY( Category = "Rule", DisplayName = "Freeze When Watched", Min = 0, Max = 1 )
         uint8 _bFreezeWhenWatched{ SW_FALSE };
+        PROPERTY( Category = "Attack", DisplayName = "Sends Back", Min = 0, Max = 1, Tooltip = "A caught victim restarts at its retry point" )
+        uint8 _bSendsBack{ SW_FALSE };
+        PROPERTY( Category = "Attack", DisplayName = "Resets On Catch", Min = 0, Max = 1, Tooltip = "After sending a victim back it returns to Reset Position, so a chase starts over" )
+        uint8 _bResetsOnCatch{ SW_FALSE };
+        PROPERTY( Category = "Move", DisplayName = "Move Speed", Min = 0.0 )
+        float32 _moveSpeed{ 1.5f };
         PROPERTY( Category = "Rule", DisplayName = "Watch Half Angle", Min = 0.0, Max = 180.0 )
         Radians _watchHalfAngle{ Radians::fromDegrees( 45.0f ) };
         PROPERTY( Category = "Rule", DisplayName = "Freeze Above Light", Min = 0.0, Tooltip = "Light exposure at or above which it cannot move or bite; 0 ignores light" )
@@ -153,10 +157,6 @@ namespace sw
         hashed_string _biteAction{};
         PROPERTY( Category = "Attack", DisplayName = "Barrier Damage", Min = 0.0 )
         float32 _barrierDamage{ 10.0f };
-        PROPERTY( Category = "Attack", DisplayName = "Sends Back", Min = 0, Max = 1, Tooltip = "A caught victim restarts at its retry point" )
-        uint8 _bSendsBack{ SW_FALSE };
-        PROPERTY( Category = "Attack", DisplayName = "Resets On Catch", Min = 0, Max = 1, Tooltip = "After sending a victim back it returns to Reset Position, so a chase starts over" )
-        uint8 _bResetsOnCatch{ SW_FALSE };
         PROPERTY( Category = "Attack", DisplayName = "Reset Position", Units = m, Tooltip = "Scene position it returns to after a catch when Resets On Catch is on" )
         float3 _resetPosition{};
         PROPERTY( Category = "Body", DisplayName = "Max Health", Min = 1.0 )
@@ -208,20 +208,20 @@ namespace sw
         float32 _legDamageTaken{ 0.0f };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bFrozen{ SW_FALSE };
-        PROPERTY( RuntimeState, Min = 0 )
-        int32 _attackCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bHasGoal{ SW_FALSE };
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bOnPile{ SW_FALSE };
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bTurned{ SW_FALSE };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _attackCount{ 0 };
         PROPERTY( CustomSave )
         float3 _goal{};
         PROPERTY( RuntimeState, Min = 0.0 )
         float32 _cooldownLeft{ 0.0f };
         PROPERTY( RuntimeState, Min = 0.0 )
         float32 _climbLeft{ 0.0f };
-        PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bOnPile{ SW_FALSE };
-        PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bTurned{ SW_FALSE };
         PROPERTY( CustomSave )
         float3 _climbTo{}; ///< 벽을 넘어 내릴 자리(기어오르는 중에만 뜻이 있다)
         PROPERTY( RuntimeState, Min = 0.0 )

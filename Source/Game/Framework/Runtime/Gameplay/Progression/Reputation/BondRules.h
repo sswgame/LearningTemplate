@@ -102,10 +102,10 @@ namespace sw
 
         PROPERTY()
         int32 _value{ 0 };
-        PROPERTY()
-        vector<BondActivityRecord> _listUse{};
         PROPERTY( Min = 0 )
         int32 _capDay{ 0 }; ///< `_gainedToday` 를 센 날
+        PROPERTY()
+        vector<BondActivityRecord> _listUse{};
         PROPERTY( Min = 0 )
         int32 _gainedToday{ 0 };
         PROPERTY()

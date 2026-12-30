@@ -97,20 +97,20 @@ namespace sw
         Subscription _usedSubscription; ///< 상호작용 완료 구독(`handleUsed`)
         PROPERTY( Category = "Item Box", DisplayName = "Open By", Tooltip = "Touch: overlapping opens it; Use: completing this object's interaction opens it" )
         ItemBoxOpenMode _openBy{ ItemBoxOpenMode::Touch };
-        PROPERTY( Category = "Item Box", DisplayName = "Max Open Count", Min = 0, Tooltip = "How many times it opens in all (0: no limit)" )
-        int32 _maxOpenCount{ 0 };
         PROPERTY( Category = "Item Box", DisplayName = "Hide When Opened", Tooltip = "Hide the body until it respawns (off: the body stays, as an opened chest)" )
         uint8 _bHideWhenOpened : 1;
+        PROPERTY( Category = "Item Box", DisplayName = "Max Open Count", Min = 0, Tooltip = "How many times it opens in all (0: no limit)" )
+        int32 _maxOpenCount{ 0 };
         PROPERTY( Category = "Item Box", DisplayName = "Choices" )
         vector<ItemBoxChoice> _listChoice{};
         PROPERTY( Category = "Item Box", DisplayName = "Respawn Delay", Min = 0.0, Units = s )
         Duration _respawnDelay;
         PROPERTY( Category = "Item Box", DisplayName = "Open Count Per Respawn", Min = 1, Tooltip = "How many times it opens before it hides and respawns (a gathering node's uses)" )
         int32 _openCountPerRespawn{ 1 };
-        PROPERTY( Category = "Item Box", DisplayName = "Fall Duration", Min = 0.0, Tooltip = "Topple away from the last opener over this time before it hides (a felled tree); 0 = hide at once", Units = s )
-        Duration _fallDuration{};
         PROPERTY( Category = "Item Box", DisplayName = "Seed" )
         uint32 _seed{ 1u };
+        PROPERTY( Category = "Item Box", DisplayName = "Fall Duration", Min = 0.0, Tooltip = "Topple away from the last opener over this time before it hides (a felled tree); 0 = hide at once", Units = s )
+        Duration _fallDuration{};
         PROPERTY( RuntimeState, Category = "Item Box", DisplayName = "Open Count", Tooltip = "Runtime" )
         int32 _openCount{ 0 };
         PROPERTY( RuntimeState, Category = "Item Box", DisplayName = "Cycle Open Count", Tooltip = "Opens since it last respawned (runtime)" )

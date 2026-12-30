@@ -230,11 +230,11 @@ namespace sw
         : Component{ owner }
         , _bFireForward{ SW_FALSE }
         , _bNeedsRider{ SW_FALSE }
+        , _targetTeleport{}
         , _listCandidate{}
         , _listTagged{}
         , _listShotTarget{}
         , _projectiles{}
-        , _targetTeleport{}
         , _previousTargetPosition{}
     {
     }

@@ -139,9 +139,9 @@ namespace sw
         LRUCache<GameObjectHandle, uint8> _busyOrder; ///< 꺼낸 인스턴스(오래 꺼낸 것이 앞 — 값은 쓰지 않는다). 돌려주기 · 다시 내주기가 목록을 훑지 않는다
         uint32                            _maxIdleCount;
         SpawnLifetime                     _lifetime;
-        DevCounter                        _createdCount;
-        [[maybe_unused]] uint64           _usageKey;             ///< `GameObjectManager::recordExternalPool` 의 값(0 = 아직 적지 않음, 검사 구성만 쓴다)
         uint8                             _bContractChecked : 1; ///< 처음 만든 인스턴스로 풀 계약을 확인했다
         uint8                             _bRefused         : 1; ///< 풀 계약을 어긴 프리팹이다 — 더 만들지 않는다
+        DevCounter                        _createdCount;
+        [[maybe_unused]] uint64           _usageKey; ///< `GameObjectManager::recordExternalPool` 의 값(0 = 아직 적지 않음, 검사 구성만 쓴다)
     };
 } // namespace sw

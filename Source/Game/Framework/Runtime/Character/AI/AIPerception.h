@@ -40,10 +40,10 @@ namespace sw
         float32 _peripheralRange{ 2.0f };
         PROPERTY( DisplayName = "Hearing Scale", Min = 0.0, Tooltip = "Multiplier on noise radii" )
         float32 _hearingScale{ 1.0f };
-        PROPERTY( DisplayName = "Memory Duration", Min = 0.0, Tooltip = "How long a target no longer sensed is remembered", Units = s )
-        Duration _memoryDuration{ Duration::fromSeconds( 5 ) };
         PROPERTY( DisplayName = "Min Sight Transmittance", Min = 0.0, Max = 1.0, Tooltip = "Targets behind smoke that lets less light through than this are not seen" )
         float32 _minSightTransmittance{ SmokeCloudComponent::kBlockingTransmittance };
+        PROPERTY( DisplayName = "Memory Duration", Min = 0.0, Tooltip = "How long a target no longer sensed is remembered", Units = s )
+        Duration _memoryDuration{ Duration::fromSeconds( 5 ) };
     };
 
     /** @brief 자극 종류입니다. 감각은 자기 종류만 본다 — 소리는 시야각 안이어도 보이지 않는다. 씬 색인도 종류마다 층이 따로 있다. */

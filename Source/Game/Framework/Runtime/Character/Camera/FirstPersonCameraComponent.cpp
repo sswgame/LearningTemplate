@@ -30,8 +30,8 @@ namespace sw
     FirstPersonCameraComponent::FirstPersonCameraComponent( GameObject& owner )
         : Component{ owner }
         , _look{}
-        , _restore{}
         , _pendingDeltaTime{ 0.0f }
+        , _restore{}
     {
     }
 

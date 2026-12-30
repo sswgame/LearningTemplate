@@ -18,6 +18,8 @@ namespace sw
 {
     HousingNetSessionComponent::HousingNetSessionComponent( GameObject& owner )
         : NetSessionComponent{ owner }
+        , _bStarted{ SW_FALSE }
+        , _reserved{ 0 }
         , _server{}
         , _client{}
         , _callerLocator{}
@@ -25,8 +27,6 @@ namespace sw
         , _listPlotComponent{}
         , _listRequest{}
         , _listReply{}
-        , _bStarted{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 

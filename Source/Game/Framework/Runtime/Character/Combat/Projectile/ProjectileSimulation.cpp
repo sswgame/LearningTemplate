@@ -328,8 +328,8 @@ namespace sw
 
     ProjectileState::ProjectileState()
         : _defID{}
-        , _stuckLocal{}
         , _stuckObject{ 0 }
+        , _stuckLocal{}
         , _fluidDrag{ 0.0f }
         , _density{ 0.0f }
         , _stuckAge{ 0.0f }

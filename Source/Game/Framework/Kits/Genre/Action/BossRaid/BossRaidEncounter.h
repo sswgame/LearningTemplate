@@ -284,6 +284,8 @@ namespace sw
         PROPERTY( RuntimeState )
         float2 _safeSpot{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )
+        float32 _elapsed{ 0.0f };
+        PROPERTY( RuntimeState )
         vector<int32> _listOrder{};
         PROPERTY( RuntimeState )
         Countdown _windup{};
@@ -291,8 +293,6 @@ namespace sw
         Countdown _interval{};
         PROPERTY( RuntimeState )
         Countdown _gimmickTimer{};
-        PROPERTY( RuntimeState )
-        float32 _elapsed{ 0.0f };
         PROPERTY( RuntimeState )
         float32 _summonGauge{ 0.0f };
         PROPERTY( RuntimeState )

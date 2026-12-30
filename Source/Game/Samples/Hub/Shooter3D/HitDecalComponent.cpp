@@ -63,8 +63,8 @@ namespace sw
     HitDecalComponent::HitDecalComponent( GameObject& owner )
         : Component{ owner }
         , _random{}
-        , _listCastScratch{}
         , _spawnedCount{ 0 }
+        , _listCastScratch{}
         , _hitSubscription{}
     {
         setCanEverTick( false );

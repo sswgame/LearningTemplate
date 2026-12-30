@@ -183,12 +183,17 @@ namespace sw
         float32 _swimSpeed{ 2.5f };
         PROPERTY( Category = "Movement", DisplayName = "Climb Push Off Speed", Min = 0.0, Tooltip = "Horizontal speed of a jump off a ladder, rope or climbable wall", Units = "m/s" )
         float32 _climbPushOffSpeed{ 3.0f };
+        PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Climb Release Left", Tooltip = "Runtime" )
+        Countdown _climbReleaseLeft{};
         PROPERTY( Category = "Movement", DisplayName = "Climb Release Time", Min = 0.0, Tooltip = "Time after a jump off before it can grab a climb zone again", Units = s )
         Duration _climbRelease{ Duration::fromSeconds( 0.3 ) };
         PROPERTY( Category = "Movement", DisplayName = "Turn Rate", Min = 0.0, Tooltip = "How fast the body turns to its facing", Units = "rad/s" )
         float32 _turnRate{ 12.0f };
         PROPERTY( Category = "Movement", DisplayName = "Facing", Tooltip = "Body faces the control yaw (shooter) or the move direction (third person, NPC)" )
         PawnFacingMode _facingMode{ PawnFacingMode::MoveDirection };
+        PROPERTY( NoSave )
+        uint8                  _bNetDriven : 1; ///< 고정 넷 틱이 움직인다(`setNetDriven`)
+        [[maybe_unused]] uint8 _reserved   : 7;
         PROPERTY( Category = "Traversal", DisplayName = "Rope Button", Tooltip = "Intent button that fires and holds the rope (empty: no rope)" )
         hashed_string _ropeButton{};
         PROPERTY( Category = "Traversal", DisplayName = "Zip Button", Tooltip = "Intent button that pulls the body to the aimed point (empty: no zip)" )
@@ -204,8 +209,6 @@ namespace sw
 
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Velocity", Tooltip = "Runtime: horizontal velocity" )
         float3 _velocity{}; ///< 지금 수평 속도 — 상태 칸이라 스냅샷에서 돌아와도 같은 가감속을 잇는다
-        PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Climb Release Left", Tooltip = "Runtime" )
-        Countdown _climbReleaseLeft{};
 
         PROPERTY( NoSave )
         SceneTeleportCursor _teleport; ///< 운동을 지우는 순간이동이면 걷는 속도 · 매달림도 지운다
@@ -213,8 +216,5 @@ namespace sw
         float32 _facingYaw{ 0.0f }; ///< 몸의 요
         PROPERTY( RuntimeState, Category = "Traversal", DisplayName = "Traversal State", Tooltip = "Runtime" )
         CharacterTraversalState _traversal{};
-        PROPERTY( NoSave )
-        uint8                  _bNetDriven : 1; ///< 고정 넷 틱이 움직인다(`setNetDriven`)
-        [[maybe_unused]] uint8 _reserved   : 7;
     };
 } // namespace sw

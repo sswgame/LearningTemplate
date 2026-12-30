@@ -162,6 +162,7 @@ namespace sw
         , _pPreviousStack{ nullptr }
         , _pendingEnter{}
         , _pendingPlacement{}
+        , _lastLoad{ 0 }
         , _pendingLeave{}
         , _onFinished{}
         , _lastResult{}
@@ -172,9 +173,8 @@ namespace sw
         , _replicationHandler{}
         , _listObserved{}
         , _replicationRole{ NetPeerRole::Server }
-        , _lastLoad{ 0 }
-        , _awaitedLoad{ 0 }
         , _bRequestingScene{ SW_FALSE }
+        , _awaitedLoad{ 0 }
     {
     }
 

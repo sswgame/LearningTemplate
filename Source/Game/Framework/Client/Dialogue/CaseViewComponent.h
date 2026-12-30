@@ -68,10 +68,10 @@ namespace sw
         GameObjectHandle _camera{};
         PROPERTY( Category = "Case View", DisplayName = "Witness", Tooltip = "Scene object that twitches while the tic is on screen" )
         GameObjectHandle _witness{};
-        PROPERTY( Category = "Case View", DisplayName = "Zoom", Tooltip = "Orthographic height factor while watching for a tic", Min = 0.1, Max = 1 )
-        float32 _perceiveZoom{ 0.5f };
         PROPERTY( Category = "Case View", DisplayName = "Models", Tooltip = "3D model of each examinable evidence" )
         vector<CaseInspectModel> _listModel{};
+        PROPERTY( Category = "Case View", DisplayName = "Zoom", Tooltip = "Orthographic height factor while watching for a tic", Min = 0.1, Max = 1 )
+        float32 _perceiveZoom{ 0.5f };
 
         explicit CaseViewComponent( GameObject& owner );
         ~CaseViewComponent() override = default;
@@ -169,15 +169,15 @@ namespace sw
 
     private:
         PROPERTY( NoSave )
+        float32 _baseOrthoHeight{ 0.0f }; ///< 확대 전 카메라 높이(0: 확대 아님)
+        PROPERTY( NoSave )
         UIOwnedScreen _menu;
+        PROPERTY( NoSave )
+        float3 _witnessBaseRotation{}; ///< 움찔거리기 전 증인의 회전
         PROPERTY( NoSave )
         CaseViewPage _page{ CaseViewPage::Actions };
         PROPERTY( NoSave )
-        float32 _baseOrthoHeight{ 0.0f }; ///< 확대 전 카메라 높이(0: 확대 아님)
-        PROPERTY( NoSave )
         bool _bMenuFailed{ false }; // NOLINT(sw-bool-flag): 상태 칸이다. 메뉴 문서를 못 열었다
-        PROPERTY( NoSave )
-        float3 _witnessBaseRotation{}; ///< 움찔거리기 전 증인의 회전
         PROPERTY( NoSave )
         bool _bTwitching{ false }; // NOLINT(sw-bool-flag): 상태 칸이다. 증인이 지금 기울어 있다
         PROPERTY( Interface = ICommandable )

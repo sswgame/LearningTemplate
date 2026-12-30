@@ -30,8 +30,8 @@ namespace sw
         string     _userName{};  ///< `user=` 값이다. 비면 `AUTH <비밀번호>` 로 보낸다
         string     _trustFile{}; ///< `ca=` 값이다. TLS 신뢰 PEM 이며 비면 Dev 개발용 인증서를 쓴다
         NetAddress _address{};
-        Duration   _timeout{ Duration::fromMilliseconds( 2000 ) }; ///< `timeout=` 값이다
         uint8      _bTLS{ SW_FALSE };
+        Duration   _timeout{ Duration::fromMilliseconds( 2000 ) }; ///< `timeout=` 값이다
 
         // 캐시 팩토리의 드라이버 이름 · 엔드포인트 해석입니다(만들기는 키트의 모듈 서브시스템 — 파일 머리말).
         static constexpr const utf8* kRESPDriverName  = "resp";

@@ -792,8 +792,6 @@ namespace sw
         TagCountContainer           _blockedAbilityTagCounts; ///< `_blockAbilitiesWithTags` 가 막은 어빌리티 태그(알림 없이 센다)
         const AbilityCatalog*       _pCatalog;
         const AbilityClassRegistry* _pClassRegistry;
-        PROPERTY( CustomSave )
-        float32 _time;
         PROPERTY( NoSave )
         IDAllocator<uint64> _handleIDAllocator;
         PROPERTY( NoSave )
@@ -831,6 +829,8 @@ namespace sw
         uint8 _bShowDamageNumbers : 1;
         PROPERTY( Category = "Ability System", DisplayName = "Time Catch Up", Tooltip = "Effects and cooldowns keep running while the object is streamed out (applied when it comes back)" )
         uint8 _bTimeCatchUp : 1;
+        PROPERTY( CustomSave )
+        float32 _time;
         PROPERTY( NoSave )
         GameSeconds _pendingCatchUp{}; ///< 플레이 시작 전에 받은 따라잡을 시간 — 들고 있는 상태를 연 뒤에 흘린다
 

@@ -406,12 +406,12 @@ namespace sw
         Duration _shakeInterval{ Duration::fromSeconds( 2 ) };
         PROPERTY( Min = 0.0 )
         float32 _shakeDamage{ 20.0f };
+        PROPERTY( Min = 0 )
+        int32 _carveCount{ 3 };
         PROPERTY( Min = 0.1, Units = s )
         Duration _trapDuration{ Duration::fromSeconds( 6 ) };
         PROPERTY()
         hashed_string _carveTable{}; ///< 토벌한 몸통의 갈무리 표
-        PROPERTY( Min = 0 )
-        int32 _carveCount{ 3 };
         PROPERTY()
         hashed_string _captureTable{}; ///< 포획 보상 표
         PROPERTY( Min = 0 )
@@ -453,10 +453,10 @@ namespace sw
 
         PROPERTY( Min = 0 )
         int32 _faints{ 2 }; ///< 이만큼까지 캠프에서 되살아난다
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _carveTime{ Duration::fromSeconds( 30 ) }; ///< 토벌 뒤 갈무리할 시간
         PROPERTY( Min = 1.0 )
         float32 _hunterHealth{ 100.0f };
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _carveTime{ Duration::fromSeconds( 30 ) }; ///< 토벌 뒤 갈무리할 시간
         PROPERTY( Min = 0.1 )
         float32 _hunterSpeed{ 5.0f };
         PROPERTY( Min = 0.0, Max = 1.0 )
@@ -507,10 +507,10 @@ namespace sw
         Duration _glideDuration{ Duration::fromMilliseconds( 1500 ) };
         PROPERTY( Min = 1.0 )
         float32 _glideSpeed{ 2.0f }; ///< 걷는 빠르기 배율
-        PROPERTY( Min = 0.1, Units = s )
-        Duration _diveDuration{ Duration::fromSeconds( 8 ) }; ///< 숨이 버티는 시간
         PROPERTY( Min = 0.1 )
         float32 _diveSpeed{ 0.6f };
+        PROPERTY( Min = 0.1, Units = s )
+        Duration _diveDuration{ Duration::fromSeconds( 8 ) }; ///< 숨이 버티는 시간
     };
 
     /**

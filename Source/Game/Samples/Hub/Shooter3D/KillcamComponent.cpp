@@ -22,13 +22,13 @@ namespace sw
 {
     KillcamComponent::KillcamComponent( GameObject& owner )
         : Component{ owner }
+        , _bPlaying{ SW_FALSE }
+        , _reserved{ 0 }
         , _listShot{}
         , _playing{}
         , _pose{}
         , _elapsed{ 0.0f }
         , _cameraCut{}
-        , _bPlaying{ SW_FALSE }
-        , _reserved{ 0 }
     {
         _pose._phase = KillcamPhase::Done;
     }

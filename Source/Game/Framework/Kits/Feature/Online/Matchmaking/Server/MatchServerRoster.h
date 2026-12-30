@@ -121,16 +121,16 @@ namespace sw
         mutable mutex _mutex; ///< 접속 예정자 목록을 지킨다(인증기는 네트워크 스레드)
         PROPERTY( NoSave )
         unordered_map<AccountID, UnixMilliseconds> _mapAccountToExpires SW_GUARDED_BY( _mutex ); ///< 접속 예정자와 받는 시한이다
-        mutable uint8 _bReadRequested                                   SW_GUARDED_BY( _mutex ); ///< 명단에 없는 계정이 접속을 시도했다. 다음 `update` 가 목록을 바로 읽는다
         unordered_map<string, UnixMilliseconds>                         _mapRecordToExpires;     ///< 읽었거나 읽는 중인 기록 이름과 끝나는 시각이다. 같은 기록을 다시 읽지 않는다
         unordered_map<AccountID, PlayerSlot>                            _mapAccountToSeat;       ///< 명단의 계정마다 경기 · 팀이다(서버 루프만 쓴다)
         CacheStoreRouter*                                               _pRouter;
         Subscription                                                    _replyOwner; ///< 라우터 답의 주인 몫(`startReading` 이 열고 `shutdown` 이 놓는다)
         uint64                                                          _serverID;
-        MatchServerRosterSettings                                       _policy;       ///< 운영 값(`initialize`)
-        uint8                                                           _bListPending; ///< 목록 읽기를 기다린다
+        MatchServerRosterSettings                                       _policy;                 ///< 운영 값(`initialize`)
+        uint8                                                           _bListPending;           ///< 목록 읽기를 기다린다
+        mutable uint8 _bReadRequested                                   SW_GUARDED_BY( _mutex ); ///< 명단에 없는 계정이 접속을 시도했다. 다음 `update` 가 목록을 바로 읽는다
+        int32                                                           _seatCapacity;           ///< 이 서버의 정원이다
         UnixMilliseconds                                                _nextListRead;
         UnixMilliseconds                                                _now;
-        int32                                                           _seatCapacity; ///< 이 서버의 정원이다
     };
 } // namespace sw

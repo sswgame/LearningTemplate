@@ -130,20 +130,20 @@ namespace sw
         float32 _wallJumpSpeedX{ 7.5f };
         PROPERTY( Required, Min = 0.0 )
         float32 _wallJumpSpeedY{ 12.0f };
-        PROPERTY( Required, Min = 0.0, Units = s )
-        Duration _wallJumpLockTime{ Duration::fromMilliseconds( 150 ) }; ///< 벽 점프 직후 이 시간은 좌우 입력을 줄인다(같은 벽으로 바로 붙지 않게)
         PROPERTY( Required, Min = 0.0 )
         float32 _dashSpeed{ 18.0f };
+        PROPERTY( Required, Min = 0.0, Units = s )
+        Duration _wallJumpLockTime{ Duration::fromMilliseconds( 150 ) }; ///< 벽 점프 직후 이 시간은 좌우 입력을 줄인다(같은 벽으로 바로 붙지 않게)
         PROPERTY( Required, Min = 0.0, Units = s )
         Duration _dashDuration{ Duration::fromMilliseconds( 150 ) };
         PROPERTY( Required, Min = 0.0, Units = s )
         Duration _dashCooldown{ Duration::fromMilliseconds( 300 ) };
         PROPERTY( Required, Min = 0.0 )
         float32 _climbSpeed{ 4.0f };
-        PROPERTY( Required, Min = 0.0, Units = s )
-        Duration _dropThroughTime{ Duration::fromMilliseconds( 250 ) };
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _dashEndSpeedScale{ 0.4f }; ///< 대시 끝에 남기는 속도 비율
+        PROPERTY( Required, Min = 0.0, Units = s )
+        Duration _dropThroughTime{ Duration::fromMilliseconds( 250 ) };
         PROPERTY( Required, Min = 0.0 )
         float32 _climbJumpScale{ 0.8f }; ///< 사다리에서 뛸 때의 점프 속도 비율
         PROPERTY( Required, Min = 0.0 )

@@ -116,13 +116,13 @@ namespace sw::editor
             static void gather( ViewState& outState );
         };
 
-        EditorDragCommandType _type{ EditorDragCommandType::End }; ///< `Capture` 는 시작 값을 찍고 뷰포트 마우스를 가져가며(`_bSelectPoint` 면 제어점 `_pointIndex` 를 먼저 고른다), `Drag` 는 끌기 한 번이 세션의 끄는 구간 하나다(레이가 있으면 옮긴다)
         MeshModifierHandle    _handle{};
         Ray                   _ray{};
         int32                 _modifierIndex{ constant::InvalidIndex::kInt32 };
         int32                 _pointIndex{ constant::InvalidIndex::kInt32 };
         bool                  _bHasRay{ false };
         bool                  _bSelectPoint{ false };
+        EditorDragCommandType _type{ EditorDragCommandType::End }; ///< `Capture` 는 시작 값을 찍고 뷰포트 마우스를 가져가며(`_bSelectPoint` 면 제어점 `_pointIndex` 를 먼저 고른다), `Drag` 는 끌기 한 번이 세션의 끄는 구간 하나다(레이가 있으면 옮긴다)
 
         /**
          * @brief 끄는 중의 한 프레임입니다. 대상이 없어졌거나 다른 모디파이어로 바뀌었거나 단추를 놓았으면 놓기를, 아니면 끌기를 냅니다.

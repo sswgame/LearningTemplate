@@ -372,7 +372,9 @@ namespace sw
         PROPERTY( NoSave )
         uint8 _bSyncingEffects; ///< 효과를 맞추는 동안 우리가 거두는 것은 `handleEffectRemoved` 가 무시한다
         PROPERTY( NoSave )
-        uint8                                                        _bApplyingCommand; ///< 입구를 지난 명령의 함수를 부르는 중이다(`runRecordedCommand`) — 명령 함수가 넣기와 적용을 가른다
+        uint8 _bApplyingCommand; ///< 입구를 지난 명령의 함수를 부르는 중이다(`runRecordedCommand`) — 명령 함수가 넣기와 적용을 가른다
+        PROPERTY( NoSave )
+        EnhanceResult                                                _lastEnhance{ EnhanceResult::None };
         Subscription                                                 _effectRemovedSubscription;
         Subscription                                                 _ratingSubscription;
         Subscription                                                 _remoteTarget; ///< 서버의 원격 대상 등록(`holdRemoteTarget`)
@@ -381,8 +383,6 @@ namespace sw
         DeterministicRandom32 _enhanceRandom{}; ///< 강화 · 부옵션 재설정 굴림. 상태째 저장해 불러오기로 다시 굴리지 못한다
         PROPERTY( Category = "Equipment", DisplayName = "Enhance Seed", Min = 1, Tooltip = "Seed of the enhancement rolls (a server world draws its own)" )
         uint32 _enhanceSeed{ 1 };
-        PROPERTY( NoSave )
-        EnhanceResult _lastEnhance{ EnhanceResult::None };
         PROPERTY( NoSave )
         InventoryCommandReport _lastReport{};
         PROPERTY( Interface = IItemCollector )

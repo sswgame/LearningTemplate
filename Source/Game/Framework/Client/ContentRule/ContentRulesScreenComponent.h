@@ -113,8 +113,8 @@ namespace sw
         PROPERTY( NoSave )
         Entry _entry{ Entry::None };
         PROPERTY( NoSave )
-        hashed_string _pendingCommand{}; ///< PIN 을 받은 뒤 다시 부를 줄 명령(함수 이름)
-        PROPERTY( NoSave )
         uint8 _bPlayTimeShown : 1; ///< 이용 시간 초과 안내를 이미 열었다
+        PROPERTY( NoSave )
+        hashed_string _pendingCommand{}; ///< PIN 을 받은 뒤 다시 부를 줄 명령(함수 이름)
     };
 } // namespace sw

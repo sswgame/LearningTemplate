@@ -233,8 +233,8 @@ namespace sw
         float64                    _clock;                 ///< 최소 간격을 재는 시계(게임 시간을 쌓는다 — 진행을 바꿔도 뒤로 가지 않는다)
         float64                    _lastSaveTime;          ///< 마지막 자동 저장의 시계(음수면 아직 없음)
         Countdown                  _intervalTimer;         ///< 다음 간격 저장까지 남은 시간(마지막 저장부터 잰다)
-        uint64                     _nextSequence;
         uint32                     _saveCount;
+        uint64                     _nextSequence;
         int32                      _scanPendingCount; ///< 아직 끝나지 않은 슬롯 기록 읽기 수
         AutosaveTrigger            _pendingTrigger;
         uint8                      _bPending;

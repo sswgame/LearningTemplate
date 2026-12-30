@@ -154,10 +154,10 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "Top speed added by each coin, as a fraction" )
         float32 _coinSpeedBonus{ 0.02f };
         PROPERTY( Min = 0, Tooltip = "Most coins that still add speed" )
-        int32                      _coinLimit{ 10 };
-        vector<KartSurfaceZoneDef> _listSurfaceZone{};
+        int32 _coinLimit{ 10 };
         PROPERTY( Min = 0.1 )
-        float32 _width{ 12.0f }; ///< 길 폭(m)이다. 밖은 오프로드이다
+        float32                    _width{ 12.0f }; ///< 길 폭(m)이다. 밖은 오프로드이다
+        vector<KartSurfaceZoneDef> _listSurfaceZone{};
         PROPERTY( Min = 0.0 )
         float32 _offroadScale{ 0.5f }; ///< 길 밖의 속도 배율
         PROPERTY( Min = 0.0 )

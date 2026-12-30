@@ -202,8 +202,6 @@ namespace sw
         hashed_string _uniqueEquipGroup{}; ///< 같은 값의 장비는 하나만 낀다(데스티니 2 의 경이 무기 · 방어구). 비면 제한이 없다
         PROPERTY( Name = "contentRule" )
         hashed_string _contentRule{}; ///< 연령 등급 규칙 id(`content.alcoholTobacco`). 규칙이 꺼진 기기는 사기 · 쓰기 · 끼기를 거절한다
-        PROPERTY()
-        EquipBreakPolicy _breakPolicy{ EquipBreakPolicy::UnequipTogether }; ///< 조건이 깨질 때
         PROPERTY( Name = "wornEffects" )
         vector<CatalogKey<AbilityEffectDef>> _listWornEffect{}; ///< 낀 동안 거는 지속 이펙트(버프 · `<GrantAbility>`). 끼운 아이템(보석 · 룬)의 것은 그것을 담은 장비를 낀 동안 걸린다
         PROPERTY( Name = "sockets" )
@@ -218,6 +216,8 @@ namespace sw
         int32 _rerollGold{ 0 }; ///< 재설정 한 번의 게임 안 통화 비용
         PROPERTY( Name = "bound" )
         bool _bBound{ false }; ///< 귀속. 버리거나 거래할 수 없다
+        PROPERTY()
+        EquipBreakPolicy _breakPolicy{ EquipBreakPolicy::UnequipTogether }; ///< 조건이 깨질 때
         PROPERTY( Name = "transferLimit", Min = -1 )
         int32                  _transferLimit{ kNoTransferLimit }; ///< 온라인 장비 개체가 다른 계정으로 넘어갈 수 있는 횟수(메이플스토리의 교환 가능 횟수)
         vector<EvolutionDef>   _listEvolution{};                   ///< 진화 분기(`<Evolve>`). 레벨 조건은 강화 단계다

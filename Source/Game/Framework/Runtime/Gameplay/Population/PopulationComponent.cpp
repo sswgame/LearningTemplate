@@ -88,13 +88,13 @@ namespace sw
         uint32 _seed{ DeterministicRandom32::kDefaultSeed };
 
         PROPERTY( NoSave )
+        float32 _elapsed{ 0.0f }; ///< 지난 주기 뒤로 흐른 시간(초)
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _listCrowd{};
         PROPERTY( NoSave )
         vector<GameObjectHandle> _listTraffic{};
         PROPERTY( NoSave )
         DeterministicRandom32 _random{ DeterministicRandom32::kDefaultSeed };
-        PROPERTY( NoSave )
-        float32 _elapsed{ 0.0f }; ///< 지난 주기 뒤로 흐른 시간(초)
         PROPERTY( NoSave, ReadOnly, Watch = "Population.Removed", Tooltip = "Pedestrians and cars the Population component on target has removed so far" )
         int32 _removedCount{ 0 };
 

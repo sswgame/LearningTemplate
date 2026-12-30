@@ -49,9 +49,9 @@ namespace sw
 
     ArenaUnitComponent::ArenaUnitComponent( GameObject& owner )
         : GameComponent{ owner }
-        , _listButtonIndex{}
         , _bButtonsResolved{ SW_FALSE }
         , _reserved{ 0 }
+        , _listButtonIndex{}
     {
     }
 

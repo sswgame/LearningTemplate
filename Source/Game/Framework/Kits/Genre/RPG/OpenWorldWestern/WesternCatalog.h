@@ -86,10 +86,10 @@ namespace sw
         Duration _healthRegenDelay{}; ///< 다친 뒤 회복이 다시 시작하기까지
         PROPERTY( Name = "staminaRegenRatio", Required, Min = 0.0 )
         float32 _staminaRegenRatio{ 0.0f }; ///< 초당 회복하는 스태미나(최대의 비율)
-        PROPERTY( Required, Min = 0.0, Units = s )
-        Duration _staminaRegenDelay{}; ///< 쓴 뒤 회복이 다시 시작하기까지
         PROPERTY( Name = "exhaustRatio", Required, Min = 0.0, Max = 1.0 )
         float32 _exhaustRatio{ 0.0f }; ///< 바닥난 스태미나가 이 비율까지 차야 다시 달린다
+        PROPERTY( Required, Min = 0.0, Units = s )
+        Duration _staminaRegenDelay{}; ///< 쓴 뒤 회복이 다시 시작하기까지
     };
 
     /** @brief 말 유대 단계 하나입니다. */
@@ -493,8 +493,8 @@ namespace sw
         WesternWeaponCareDef                _weaponCare{ _elementRows.add<&WesternCatalog::_weaponCare>( "WeaponCare" ) };
         WesternStoreDef                     _store{ _elementRows.add<&WesternCatalog::_store>( "Store" ) };
         WesternHaulDef                      _haul{ _elementRows.add<&WesternCatalog::_haul>( "Haul" ) };
-        LawCatalog                          _law;
         int32                               _extraHitPenalty; ///< 첫 발 뒤 한 발마다 떨어지는 등급
+        LawCatalog                          _law;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<WesternCatalog>::load` 로 한 벌을 받습니다. */

@@ -63,6 +63,12 @@ namespace sw
     private:
         PROPERTY( Category = "Network", DisplayName = "Seat Count", Min = 2, Max = 16 )
         int32 _seatCount{ 8 };
+        PROPERTY( NoSave )
+        uint8 _bHasState{ SW_FALSE };
+        PROPERTY( NoSave )
+        uint8 _bStartQueued{ SW_FALSE }; ///< 클라이언트: 아직 보내지 않은 입장 요청
+        PROPERTY( NoSave )
+        uint8 _bStartRequested{ SW_FALSE }; ///< 클라이언트: 답을 기다리는 입장 요청. 다시 접속해 받은 옛 판을 열지 않게 한다
         PROPERTY( Category = "Squad", DisplayName = "Input Grace", Units = s, Min = 0.0, Tooltip = "Extra time after the guild time limit before the server closes a run whose input stopped" )
         Duration _inputGrace{ Duration::fromSeconds( 5 ) };
         PROPERTY( Category = "Squad", DisplayName = "Leaderboard", Tooltip = "Board that receives the judged damage of each run; empty keeps the ranking in this server only" )
@@ -78,11 +84,5 @@ namespace sw
         SquadInputRecorder _recorder{};
         PROPERTY( NoSave )
         SquadGuildNetState _state{}; ///< 클라이언트: 마지막으로 받은 값
-        PROPERTY( NoSave )
-        uint8 _bHasState{ SW_FALSE };
-        PROPERTY( NoSave )
-        uint8 _bStartQueued{ SW_FALSE }; ///< 클라이언트: 아직 보내지 않은 입장 요청
-        PROPERTY( NoSave )
-        uint8 _bStartRequested{ SW_FALSE }; ///< 클라이언트: 답을 기다리는 입장 요청. 다시 접속해 받은 옛 판을 열지 않게 한다
     };
 } // namespace sw

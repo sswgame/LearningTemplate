@@ -189,6 +189,8 @@ namespace sw
         uint8 _bEnabled : 1;
         PROPERTY( Category = "Interaction", DisplayName = "Cooldown Catch Up", Tooltip = "The cooldown keeps running while the object is streamed out (applied when it comes back)" )
         uint8 _bCooldownCatchUp : 1;
+        PROPERTY( NoSave )
+        atomic<uint32> _completedCount; ///< 끝난 횟수. 같은 오브젝트의 기믹 트리거가 읽어 간다
         PROPERTY( Interface = ITimeCatchUp )
         TimeCatchUpPort<InteractableComponent> _catchUpPort{ *this };
 
@@ -198,14 +200,12 @@ namespace sw
         PROPERTY( NoSave )
         InstanceHighlight _appliedHighlight; ///< 메시에 마지막으로 옮긴 강조(강조가 있는 동안은 나중에 붙은 메시에도 다시 옮긴다)
         PROPERTY( NoSave )
-        optional<uint64>                             _completedUpdateCount{}; ///< 마지막으로 끝낸 프레임(`GameObjectManager::getUpdateCount`). 같은 프레임의 두 번째 완료를 거절한다
-        MulticastDelegate<void( const GameObject& )> _completed;              ///< 끝남 알림(`registerCompleted`)
-        PROPERTY( NoSave )
-        atomic<uint32> _completedCount; ///< 끝난 횟수. 같은 오브젝트의 기믹 트리거가 읽어 간다
-        PROPERTY( NoSave )
         atomic<uint8> _highlightSources; ///< `InteractionHighlightSource` 비트
         PROPERTY( NoSave )
         uint8 _bHasOverride;
+        PROPERTY( NoSave )
+        optional<uint64>                             _completedUpdateCount{}; ///< 마지막으로 끝낸 프레임(`GameObjectManager::getUpdateCount`). 같은 프레임의 두 번째 완료를 거절한다
+        MulticastDelegate<void( const GameObject& )> _completed;              ///< 끝남 알림(`registerCompleted`)
         PROPERTY( NoSave )
         SlotHandle _arrSpatialEntry[2]; ///< 공간(3D · 2D)마다의 색인 항목(등록 ~ 해제)
     };

@@ -143,12 +143,12 @@ namespace sw
         vector<ItemOptionDef> _listOptionDef{};
         PROPERTY( Category = "RPG", DisplayName = "Option Count", Min = 1 )
         int32 _optionCount{ 2 };
+        PROPERTY( Category = "RPG", DisplayName = "Seed", Min = 1 )
+        uint32 _seed{ 7 };
         PROPERTY( Category = "RPG", DisplayName = "Element Chart", Tooltip = "Shared affinity table (required)" )
         AssetRef<ElementChart> _elementChart{};
         PROPERTY( Category = "RPG", DisplayName = "Full Burst", Units = s )
         Duration _fullBurstDuration{ Duration::fromSeconds( 10 ) };
-        PROPERTY( Category = "RPG", DisplayName = "Seed", Min = 1 )
-        uint32 _seed{ 7 };
 
         BoundAssetRef<ElementChart> _pChart{};
 

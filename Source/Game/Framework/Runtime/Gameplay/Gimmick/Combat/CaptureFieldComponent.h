@@ -97,19 +97,21 @@ namespace sw
         Duration _holdDuration{ Duration::fromSeconds( 3 ) };
         PROPERTY( Category = "Capture", DisplayName = "Orbit Speed", Min = 0.0, Units = "m/s" )
         float32 _orbitSpeed{ 8.0f };
-        PROPERTY( Category = "Capture", DisplayName = "Path Points", Tooltip = "Closed orbit curve around the anchor in the owner's local space", Units = m )
-        vector<float3> _listPathPoint{};
         PROPERTY( Category = "Capture", DisplayName = "Anchor Offset", Units = m )
         float3 _anchorOffset{};
+        PROPERTY( Category = "Capture", DisplayName = "Path Points", Tooltip = "Closed orbit curve around the anchor in the owner's local space", Units = m )
+        vector<float3> _listPathPoint{};
         PROPERTY( Category = "Capture", DisplayName = "Release Mode" )
         CaptureReleaseMode _releaseMode{ CaptureReleaseMode::Return };
+        PROPERTY( Category = "Capture", DisplayName = "Burst On Overflow", Tooltip = "One more than the capacity throws everything outward" )
+        uint8 _bBurstOnOverflow : 1;
         PROPERTY( Category = "Capture", DisplayName = "Release Speed", Min = 0.0, Units = "m/s" )
         float32 _releaseSpeed{ 20.0f };
         PROPERTY( Category = "Capture", DisplayName = "Release Homing Rate", Min = 0.0,
                   Tooltip = "Degrees per second a thrown back or aimed shot turns toward the target ahead of it, 0 = straight" )
         float32 _releaseHomingRate{ 0.0f };
-        PROPERTY( Category = "Capture", DisplayName = "Burst On Overflow", Tooltip = "One more than the capacity throws everything outward" )
-        uint8 _bBurstOnOverflow : 1;
+        PROPERTY( Category = "Capture", DisplayName = "Hit Radius", Min = 0.01, Units = m )
+        float32 _hitRadius{ 0.6f };
         PROPERTY( Category = "Capture", DisplayName = "Excluded Shot Tags", Tooltip = "Shots of turrets with any of these tags cannot be grabbed" )
         TagContainer _excludedShotTags{};
         PROPERTY( Category = "Capture", DisplayName = "Released Shot Tags", Tooltip = "Surface reaction rows select the released shots by these tags" )
@@ -118,14 +120,12 @@ namespace sw
         TagContainer _bodyTags{};
         PROPERTY( Category = "Capture", DisplayName = "Target Tags", Tooltip = "Objects the released shots can hit" )
         TagContainer _targetTags{};
-        PROPERTY( Category = "Capture", DisplayName = "Hit Radius", Min = 0.01, Units = m )
-        float32 _hitRadius{ 0.6f };
-        PROPERTY( Category = "Capture", DisplayName = "Team", Tooltip = "Team of the released shots" )
-        int32 _team{ 0 };
         PROPERTY( Category = "Distortion", DisplayName = "Distortion Material", Tooltip = "Distortion material on a sphere of the field radius while something is held, empty draws nothing" )
         AssetRef<Material> _distortionMaterialPath;
         PROPERTY( Category = "Distortion", DisplayName = "Distortion Strength", Min = 0.0, Max = 0.2, Tooltip = "Screen UV offset when the field holds its full capacity" )
         float32 _distortionStrength{ 0.06f };
+        PROPERTY( Category = "Capture", DisplayName = "Team", Tooltip = "Team of the released shots" )
+        int32 _team{ 0 };
 
         PROPERTY( RuntimeState, Category = "Capture", DisplayName = "Held Count", Tooltip = "Runtime" )
         int32 _heldCount{ 0 };
@@ -141,11 +141,11 @@ namespace sw
         int32 _publishedFieldCount{ 0 };
         PROPERTY( RuntimeState, Category = "Distortion", DisplayName = "Distortion Intensity", Tooltip = "Runtime" )
         float32 _distortionIntensity{ 0.0f }; ///< 지금 왜곡 세기(0 = 꺼짐)
+        PROPERTY( RuntimeState )
+        int32 _pendingStepCount{ 0 }; ///< 틱이 세고 `runPendingSteps` 가 걷는 걸음 수
         PROPERTY( NoSave )
         GameObjectHandle _distortionObject{}; ///< 왜곡 구(시작할 때 꺼 둔 채 만든다)
 
-        PROPERTY( RuntimeState )
-        int32 _pendingStepCount{ 0 }; ///< 틱이 세고 `runPendingSteps` 가 걷는 걸음 수
         PROPERTY( CustomSave )
         vector<CaptureSeat> _listSeat{}; ///< 쥔 것
         PROPERTY( CustomSave )

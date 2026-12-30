@@ -37,11 +37,11 @@ namespace sw
         , _walkGrid{}
         , _simulation{}
         , _startingCash{ 0 }
+        , _parkYaw{ 0.0f }
         , _pLayoutCatalog{}
         , _settings{}
         , _listPlacement{}
         , _listCoaster{}
-        , _parkYaw{ 0.0f }
     {
     }
 

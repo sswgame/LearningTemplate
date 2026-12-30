@@ -63,9 +63,7 @@ namespace sw
      */
     struct AbilityEffectModifier
     {
-        hashed_string         _attribute{};               ///< 바꿀 어트리뷰트
-        AttributeModOp        _op{ AttributeModOp::Add }; ///< 바꾸는 방식
-        EffectMagnitudeSource _magnitudeSource{ EffectMagnitudeSource::ScalableFloat };
+        hashed_string         _attribute{};                  ///< 바꿀 어트리뷰트
         ScalableFloat         _scalableMagnitude{};          ///< `ScalableFloat` 일 때의 크기
         hashed_string         _backingAttribute{};           ///< `AttributeBased` 일 때 읽을 어트리뷰트
         float32               _coefficient{ 1.0f };          ///< `AttributeBased` 에서 곱하는 계수
@@ -73,6 +71,8 @@ namespace sw
         float32               _postMultiplyAdditive{ 0.0f }; ///< `AttributeBased` 에서 곱한 뒤에 더하는 값
         hashed_string         _setByCallerName{};            ///< `SetByCaller` 일 때의 이름
         uint8                 _bFromSource{ SW_TRUE };       ///< `AttributeBased` 가 쏜 쪽을 읽는지 여부(아니면 맞는 쪽)
+        AttributeModOp        _op{ AttributeModOp::Add };    ///< 바꾸는 방식
+        EffectMagnitudeSource _magnitudeSource{ EffectMagnitudeSource::ScalableFloat };
     };
 
     /**

@@ -23,10 +23,10 @@ namespace sw
         : _listLine{}
         , _listPolled{}
         , _pClient{ nullptr }
-        , _accountRevision{ 0 }
         , _revision{ 0 }
         , _retryAfter{}
         , _lastResult{ ChatResult::Ok }
+        , _accountRevision{ 0 }
     {
     }
 

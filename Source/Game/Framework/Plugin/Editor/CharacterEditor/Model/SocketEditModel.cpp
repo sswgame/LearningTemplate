@@ -42,8 +42,8 @@ namespace sw::editor
         , _mirrorAxis{ CoordinateAxis::X }
         , _revision{ 0 }
         , _issueRevision{ 0 }
-        , _listIssue{}
         , _bIssueFresh{ SW_FALSE }
+        , _listIssue{}
     {
         _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _sockets; } ),

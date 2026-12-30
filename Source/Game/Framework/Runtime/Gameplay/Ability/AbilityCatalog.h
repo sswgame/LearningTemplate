@@ -81,11 +81,11 @@ namespace sw
         hashed_string _prefab{};               ///< 대상 자리에 스폰할 프리팹 에셋 경로(빈 이름이면 없음)
         hashed_string _soundEvent{};           ///< 대상 자리에서 낼 오디오 이벤트(빈 이름이면 없음)
         float3        _offset{};               ///< 대상 자리에서 더할 월드 오프셋
-        uint8         _bOnRemoved{ SW_FALSE }; ///< 해제(`Removed`) 순간에도 낼지 여부. 기본은 걸림 · 실행 순간만
         float32       _shake{ 0.0f };          ///< 카메라 흔들림의 크기(m, 0 이면 없음)
         Duration      _shakeDuration{};        ///< 흔들림의 길이
         float32       _shakeRadius{ 0.0f };    ///< 흔들림이 사라지는 반경(m, 0 이면 거리와 무관)
         uint8         _bPositional{ SW_TRUE }; ///< 소리를 대상 자리에서 낼지, 아니면 2D 로 낼지(`GameSound::postEvent` 의 위치 인자)
+        uint8         _bOnRemoved{ SW_FALSE }; ///< 해제(`Removed`) 순간에도 낼지 여부. 기본은 걸림 · 실행 순간만
     };
 
     /**
@@ -101,22 +101,22 @@ namespace sw
         hashed_string _id{};
         PROPERTY()
         EffectDurationPolicy _durationPolicy{ AbilityEffectDef{}._durationPolicy };
-        PROPERTY( Units = s )
-        Duration _duration{ Duration::fromSeconds( AbilityEffectDef{}._duration._baseValue ) };
         PROPERTY()
         float32 _secondsPerLevel{ AbilityEffectDef{}._duration._perLevel };
+        PROPERTY( Units = s )
+        Duration _duration{ Duration::fromSeconds( AbilityEffectDef{}._duration._baseValue ) };
         PROPERTY( Min = 0.0, Units = s )
         optional<Duration> _period{}; ///< 비면 주기 없음이다
         PROPERTY()
         bool _bExecuteOnApplication{ AbilityEffectDef{}._bExecutePeriodicOnApplication != SW_FALSE };
         PROPERTY()
         bool _bRefreshOnStack{ AbilityEffectDef{}._bRefreshDurationOnStack != SW_FALSE };
-        PROPERTY( Min = 1 )
-        int32 _stackLimit{ AbilityEffectDef{}._stackLimit };
         PROPERTY()
         EffectStackingPolicy _stacking{ AbilityEffectDef{}._stackingPolicy };
         PROPERTY()
         EffectStackExpirationPolicy _stackExpiration{ AbilityEffectDef{}._stackExpirationPolicy };
+        PROPERTY( Min = 1 )
+        int32 _stackLimit{ AbilityEffectDef{}._stackLimit };
     };
 
     /** @brief id 하나를 받는 원소(`<GrantAbility id>` · `<AbilitySet id>`)의 칸입니다. */
@@ -151,11 +151,11 @@ namespace sw
         /** @brief 카메라 흔들림의 크기(m)입니다. 0 이면 흔들지 않는다. 적으면 `_shakeDuration` 도 적는다. */
         PROPERTY( Min = 0, Units = m )
         float32 _shake{ AbilityCueDef{}._shake };
-        PROPERTY( Min = 0, Units = s )
-        Duration _shakeDuration{ AbilityCueDef{}._shakeDuration };
         /** @brief 흔들림이 거리로 약해져 사라지는 반경(m)입니다. 0 이면 거리와 무관하다. */
         PROPERTY( Min = 0, Units = m )
         float32 _shakeRadius{ AbilityCueDef{}._shakeRadius };
+        PROPERTY( Min = 0, Units = s )
+        Duration _shakeDuration{ AbilityCueDef{}._shakeDuration };
     };
 
     /** @brief 어빌리티(`<Ability id class cost cooldown retrigger activateOnGranted>`)의 칸입니다. */

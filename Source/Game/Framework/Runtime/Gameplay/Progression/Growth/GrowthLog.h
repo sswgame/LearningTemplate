@@ -41,8 +41,8 @@ namespace sw
             fixed_string<constant::buffer::kMax64> _subject{}; ///< 자란 대상(유닛 · 멤버 · 캐릭터 이름)
             fixed_string<constant::buffer::kMax64> _what{};    ///< 무엇이(파일럿 레벨 · 스킬 id · 아이템 id)
             fixed_string<constant::buffer::kMax64> _source{};  ///< 일으킨 것(명중 · 격파 · 퀘스트 보상 · 아이템 사용)
-            int64                                  _value{ 0 };
             GrowthEventType                        _type{ GrowthEventType::Experience };
+            int64                                  _value{ 0 };
         };
 
         REFLECT_BODY( DevReflect );

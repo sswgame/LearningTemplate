@@ -146,6 +146,8 @@ namespace sw
         vector<hashed_string> _listEggGroup{}; ///< 알 그룹(포켓몬). 하나라도 겹치는 둘이 알을 낳고, 없으면 낳지 못한다
         PROPERTY( Min = 0 )
         int32 _hatchSteps{ 20 }; ///< 이 종의 알이 부화하기까지 파티에 든 채 걷는 걸음 수. 0 이면 받자마자 태어난다
+        PROPERTY( Min = 1, Max = 255 )
+        int32 _catchRate{ 45 }; ///< 1..255
         PROPERTY( XMLForm = Repeated, Name = "Learn" )
         vector<MonsterLearnEntry> _listLearn{}; ///< 레벨 오름차순
         PROPERTY( XMLForm = Repeated, Name = "Evolve" )
@@ -155,8 +157,6 @@ namespace sw
         int32 _arrBaseStat[kMonsterStatCount]{ 50, 50, 50, 50, 50, 50 };
         PROPERTY( Name = "evYield", Min = 0 )
         int32 _arrEvYield[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 }; ///< 쓰러뜨린 쪽이 받는 노력치
-        PROPERTY( Min = 1, Max = 255 )
-        int32 _catchRate{ 45 }; ///< 1..255
         PROPERTY( Min = 1 )
         int32 _baseExp{ 64 }; ///< 경험치 공식의 b
         PROPERTY()

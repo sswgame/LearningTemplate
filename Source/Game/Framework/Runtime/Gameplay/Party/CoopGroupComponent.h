@@ -247,12 +247,14 @@ namespace sw
         vector<hashed_string> _listSharedQuest{};
         PROPERTY( Category = "Co-op", DisplayName = "Quest Share Range", Tooltip = "A seat shares the progress of another seat's pawn within this distance; 0 is any distance", Min = 0.0, Units = m )
         float32 _questShareRange{ 0.0f };
-        PROPERTY( Category = "Co-op", DisplayName = "Mark Rules", Tooltip = "Rules of the team marks (lifetime, spam limit, marks per seat, reach)" )
-        MarkRules _markRules{};
         PROPERTY( Category = "Co-op", DisplayName = "Loot Rule" )
         CoopLootRule _lootRule{ CoopLootRule::Collector };
+        PROPERTY( Category = "Co-op", DisplayName = "Mark Rules", Tooltip = "Rules of the team marks (lifetime, spam limit, marks per seat, reach)" )
+        MarkRules _markRules{};
         PROPERTY( Category = "Co-op", DisplayName = "Loot Seed", Tooltip = "Seed of the server's loot rolls", Min = 1 )
         uint32 _lootSeed{ 1 };
+        PROPERTY( RuntimeState )
+        uint32 _lootCursor{ 0 };
         // 접속에 딸린 것이라 싣지 않는다. 상태를 되살려도 접속은 되돌아오지 않는다.
         PROPERTY( NoSave )
         vector<Seat> _listSeat{}; ///< `_listSeatDef` 와 같은 차례, 접속마다 다시 채운다
@@ -267,8 +269,6 @@ namespace sw
         vector<CoopPing> _listReplicatedMark{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
-        PROPERTY( RuntimeState )
-        uint32 _lootCursor{ 0 };
         PROPERTY( RuntimeState )
         uint8 _bSeeded : 1; ///< 난수에 씨앗을 넣었다
     };

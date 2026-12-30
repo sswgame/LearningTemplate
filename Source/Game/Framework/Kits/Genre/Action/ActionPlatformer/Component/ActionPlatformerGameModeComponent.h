@@ -435,6 +435,8 @@ namespace sw
         hashed_string _comboID{};
         PROPERTY( Category = "Combat", DisplayName = "Switch Combo", Tooltip = "Combo of the second weapon the switch input swaps to; empty = no switching" )
         hashed_string _switchComboID{};
+        PROPERTY( Category = "Combat", DisplayName = "Muzzle Offset", Tooltip = "Distance in front of the player where its shots start", Min = 0.0, Units = m )
+        float32 _muzzleOffset{ 0.6f };
         PROPERTY( Category = "Combat", DisplayName = "Move Data", Tooltip = "Move table of the combo (required when a combo is written)" )
         AssetRef<MoveCatalog> _moveDataPath;
         PROPERTY( Category = "Combat", DisplayName = "Weapon", Tooltip = "Weapon id of the gun the player carries; empty = no gun" )
@@ -459,8 +461,6 @@ namespace sw
         float32 _enemyShotDamage{ 1.0f };
         PROPERTY( Category = "Combat", DisplayName = "Enemy Shot Lifetime", Min = 0.1, Units = s )
         Duration _enemyShotLifetime{ Duration::fromSeconds( 3 ) };
-        PROPERTY( Category = "Combat", DisplayName = "Muzzle Offset", Tooltip = "Distance in front of the player where its shots start", Min = 0.0, Units = m )
-        float32 _muzzleOffset{ 0.6f };
 
         PROPERTY( Category = "Rogue", DisplayName = "Rogue", Tooltip = "<Rogue> id in the catalog; empty = a single fixed stage" )
         hashed_string _rogueID{};
@@ -469,6 +469,8 @@ namespace sw
         PROPERTY( Category = "Rogue", DisplayName = "Rogue Seed", Tooltip = "Seed of the branching map, the boons and the loadout (not 0)", Min = 1 )
         uint32 _rogueSeed{ 1 };
 
+        PROPERTY( RuntimeState, Watch = "ActionPlatformer.Respawns", Tooltip = "Times the player stood up again" )
+        int32                                  _respawnCount{ 0 };
         BoundAssetRef<ActionPlatformerCatalog> _pCatalog;
         BoundAssetRef<MoveCatalog>             _pMoves;
         BoundAssetRef<WeaponCatalog>           _pWeapons;
@@ -485,10 +487,15 @@ namespace sw
         RespawnFlow _respawn; ///< 규칙은 스테이지의 `<Respawn>`
         PROPERTY( NoSave )
         vector<RespawnSpawnPoint> _listSpawnPoint; ///< 시작 지점 하나(`start`)
-        PROPERTY( RuntimeState, Watch = "ActionPlatformer.Respawns", Tooltip = "Times the player stood up again" )
-        int32 _respawnCount{ 0 };
         PROPERTY( RuntimeState )
         optional<RespawnPolicyType> _lastRespawnPolicy{}; ///< 마지막 부활의 정책. 아직 부활하지 않았으면 비어 있다
+        PROPERTY( RuntimeState )
+        uint8 _bJumpHeldLastFrame : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bGrappleHeldLastFrame : 1;
+        PROPERTY( RuntimeState )
+        uint8                  _bFireHeldLastStep : 1;
+        [[maybe_unused]] uint8 _reserved          : 5;
         PROPERTY( RuntimeState, Watch = "ActionPlatformer.LastRespawnShift", Tooltip = "Distance between where the player died and where it stood up last time (m)" )
         float32 _lastRespawnShift{ 0.0f }; ///< 마지막 부활에서 죽은 자리와 선 자리의 거리(m)
         PROPERTY( CustomSave )
@@ -497,6 +504,8 @@ namespace sw
         vector<Enemy> _listEnemy; ///< 읽는 중 씬 배치에서 다시 채우고 수를 `expect` 로 맞추므로 손 본문이 싣는다
         PROPERTY( RuntimeState )
         FixedStepTimer _combatTimer{}; ///< 싸움은 60 Hz 걸음이다(`ActionPlatformerCombatSimulation::kFrameTime`)
+        PROPERTY( NoSave, ReadOnly, Watch = "ActionPlatformer.TimeScale", Tooltip = "World time scale of the last tick (aim slow motion)" )
+        float32 _timeScale{ 1.0f };
         PROPERTY( NoSave )
         vector<ActionPlatformerCombatEvent> _listCombatEvent;
         PROPERTY( RuntimeState )
@@ -509,16 +518,7 @@ namespace sw
         float32 _cutsceneTime{ 0.0f };
         PROPERTY( CustomSave )
         RogueSession _rogue; ///< 갈림길 판(`_rogueID`)에서만 쓴다. 읽는 쪽이 방을 다시 열기 전에 필요해 손 본문이 싣는다
-        PROPERTY( NoSave, ReadOnly, Watch = "ActionPlatformer.TimeScale", Tooltip = "World time scale of the last tick (aim slow motion)" )
-        float32 _timeScale{ 1.0f };
         PROPERTY( NoSave )
         ActionPlatformerPlayerCommand _command{}; ///< 마지막 입력 명령 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
-        PROPERTY( RuntimeState )
-        uint8 _bJumpHeldLastFrame : 1;
-        PROPERTY( RuntimeState )
-        uint8 _bGrappleHeldLastFrame : 1;
-        PROPERTY( RuntimeState )
-        uint8                  _bFireHeldLastStep : 1;
-        [[maybe_unused]] uint8 _reserved          : 5;
     };
 } // namespace sw

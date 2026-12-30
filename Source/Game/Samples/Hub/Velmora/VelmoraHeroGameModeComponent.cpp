@@ -67,6 +67,7 @@ namespace sw
 
     VelmoraHeroGameModeComponent::VelmoraHeroGameModeComponent( GameObject& owner )
         : GameModeComponent{ owner }
+        , _awakeCount{ 0 }
         , _pRecipes{}
         , _pHitHaptic{}
         , _pMetalHaptic{}
@@ -77,12 +78,11 @@ namespace sw
         , _listenMode{}
         , _gadget{}
         , _command{}
+        , _bFightSeen{ SW_FALSE }
+        , _bLeverOrdered{ SW_FALSE }
         , _listEnemy{}
         , _listHeardPosition{}
         , _lineID{}
-        , _awakeCount{ 0 }
-        , _bFightSeen{ SW_FALSE }
-        , _bLeverOrdered{ SW_FALSE }
     {
     }
 

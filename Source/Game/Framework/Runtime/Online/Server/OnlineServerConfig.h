@@ -109,6 +109,9 @@ namespace sw
         /** @brief 서버 한 대인지 여러 대인지입니다. 필수다 — 배치를 숨은 기본값으로 정하지 않는다. */
         PROPERTY( Required )
         OnlineServerTopology _topology{ OnlineServerTopology::SingleServer };
+        /** @brief 받은 압축 프레임이 제 크기의 몇 배까지 풀려도 되는지입니다. 넘으면 풀기 전에 연결을 끊습니다(압축 폭탄, `StreamEndpointDesc::_maxDecompressRatio`). */
+        PROPERTY( Required, Min = 1, Max = 32768 )
+        int32 _maxDecompressRatio{ 0 };
         /**
          * @brief 띄울 키트입니다. 키는 키트 이름(`account`, `chat` …), 값은 키트 설정 객체(`OnlineServerKitEntry::_settings` 로 넘어간다)입니다. 키트의 시작 순서로 붙습니다.
          * @details 객체인 까닭은 `_base` 위에 덮을 때 키트 설정이 키 단위로 합쳐지게 하려는 것이다(배열은 덮어쓰기가 통째로 바꾼다). 옛 배열 꼴(`_listKit`)은 모르는 키로 거절된다.
@@ -175,9 +178,6 @@ namespace sw
         /** @brief 보낼 바이트가 남은 서비스 연결이 한 바이트도 받아 가지 않은 채 버티는 시간(초)입니다. 넘으면 끊습니다(`StreamTransportDesc::_sendStallTimeout`, Nginx `send_timeout` 60 초 자리). */
         PROPERTY( Required, Min = 1, Max = 3600, Units = s )
         Duration _sendStallTimeout{};
-        /** @brief 받은 압축 프레임이 제 크기의 몇 배까지 풀려도 되는지입니다. 넘으면 풀기 전에 연결을 끊습니다(압축 폭탄, `StreamEndpointDesc::_maxDecompressRatio`). */
-        PROPERTY( Required, Min = 1, Max = 32768 )
-        int32 _maxDecompressRatio{ 0 };
         /** @brief 연결마다 1 초에 답하는 핑 상한입니다. 넘으면 끊습니다. */
         PROPERTY( Required, Min = 1, Max = 1000 )
         int32 _maxPingsPerSecond{ 0 };
@@ -196,6 +196,12 @@ namespace sw
         /** @brief 외부 제공자(APNs)에 붙는 HTTP/2 연결이 1 초에 답하는 PING · SETTINGS 상한입니다. 넘으면 그 연결을 끊습니다(제어 프레임 홍수, `HTTP2ConnectionDesc::_maxControlRepliesPerSecond`). */
         PROPERTY( Required, Min = 1, Max = 10000 )
         int32 _maxHTTP2ControlRepliesPerSecond{ 0 };
+        /**
+         * @brief 서버 백필(`ServiceBackfillRecord` — TTL 색인 · 탈퇴 훅 다시 돌기 · 귓속말 참여자 색인)의 순차 배포 창(시간)입니다. 새 판을 처음 본 뒤 이 시간 안에 끝난 바퀴는 처음부터 다시 돈다.
+         * @details 옛 판 서버가 모두 내려갈 때까지(배포가 끝날 때까지) 걸리는 시간보다 길게 둔다. 창이 지난 뒤 시작한 마지막 바퀴가 옛 판이 새 꼴 없이 쓴 줄을 줍는다.
+         */
+        PROPERTY( Required, Min = 0, Max = 8760 )
+        int32 _backfillRolloutHours{ 0 };
         /**
          * @brief 서비스 리슨 앞의 L4 프록시(AWS NLB · HAProxy) IPv4 주소 목록입니다. 비우면 프록시 없이 클라이언트가 바로 붙는다(빈 목록도 적어야 한다 — 배치를 숨은 기본값으로 정하지 않는다).
          * @details 적으면 이 주소에서 온 연결만 받고 PROXY protocol v2 머리로 실제 클라이언트 주소를 얻는다 — 주소 단위 제한(연결 · 시도)이 프록시 하나로 뭉치지 않는다. 다른 출처는 닫는다(감사 O-17).
@@ -222,12 +228,6 @@ namespace sw
         /** @brief 예약 작업 차지 레코드(`service_schedule`)의 TTL 입니다. 기간 0 이면 지우지 않습니다. 가장 긴 구간 작업(시즌 정산 7 일)보다 길어야 합니다(짧으면 그 작업 등록이 진다). */
         PROPERTY( Required )
         ServiceTTLConfig _scheduleRunTTL{};
-        /**
-         * @brief 서버 백필(`ServiceBackfillRecord` — TTL 색인 · 탈퇴 훅 다시 돌기 · 귓속말 참여자 색인)의 순차 배포 창(시간)입니다. 새 판을 처음 본 뒤 이 시간 안에 끝난 바퀴는 처음부터 다시 돈다.
-         * @details 옛 판 서버가 모두 내려갈 때까지(배포가 끝날 때까지) 걸리는 시간보다 길게 둔다. 창이 지난 뒤 시작한 마지막 바퀴가 옛 판이 새 꼴 없이 쓴 줄을 줍는다.
-         */
-        PROPERTY( Required, Min = 0, Max = 8760 )
-        int32 _backfillRolloutHours{ 0 };
         /** @brief TTL 쓸기(`ServiceTTLMonitor`)를 도는 시각(UTC 분, 0..1439)입니다. 저장소가 한가한 시간에 둡니다. */
         PROPERTY( Required, Min = 0, Max = 1439 )
         int32 _ttlSweepMinuteOfDay{ 0 };

@@ -237,12 +237,12 @@ namespace sw
         SurvivalHorrorEncounter _encounter; ///< `_encounterSpot` 이 있을 때만 뜻이 있다
         PROPERTY( RuntimeState )
         SurvivalHorrorCommand _command{}; ///< 마지막 입력. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
+        PROPERTY( RuntimeState, Min = -1 )
+        int32 _encounterSpot{ constant::InvalidIndex::kInt32 }; ///< 싸우는 괴물 자리(-1 이면 싸우지 않는다)
         PROPERTY( NoSave )
         vector<SurvivalHorrorEvent> _listEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
         PROPERTY( RuntimeState )
         float2 _playerPosition{ 0.0f, 0.0f };
-        PROPERTY( RuntimeState, Min = -1 )
-        int32 _encounterSpot{ constant::InvalidIndex::kInt32 }; ///< 싸우는 괴물 자리(-1 이면 싸우지 않는다)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bArmed{ SW_FALSE }; ///< 이 전투에 탄약을 썼다
         PROPERTY( RuntimeState, Min = 0 )

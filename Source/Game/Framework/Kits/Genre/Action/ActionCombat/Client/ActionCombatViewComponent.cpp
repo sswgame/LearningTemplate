@@ -72,20 +72,20 @@ namespace sw
         SRGBColor _invulnerableColor{};
 
         PROPERTY( NoSave )
-        PrefabViewPoolSet _sphereViews; ///< 공통 공 프리팹과 종마다의 프리팹(`MonsterDef::_prefab`)을 프리팹마다 따로 보인다
-        PROPERTY( NoSave )
         uint8 _bViewReset : 1; ///< 이 판에서 HP 바 스냅숏을 연출 없이 다시 두었다
         PROPERTY( NoSave )
         uint8                  _bPlayerViewMissing : 1; ///< 가리킨 뷰 오브젝트에 체력 뷰가 없다고 이미 알렸다(매 프레임 되풀이하지 않는다)
         [[maybe_unused]] uint8 _reserved           : 6;
+        PROPERTY( NoSave )
+        PrefabViewPoolSet _sphereViews; ///< 공통 공 프리팹과 종마다의 프리팹(`MonsterDef::_prefab`)을 프리팹마다 따로 보인다
     };
 
     ActionCombatViewComponent::ActionCombatViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&ActionCombatViewComponent::updateAvatar, &ActionCombatViewComponent::submitInput>() )
-        , _sphereViews{ *this }
         , _bViewReset{ SW_FALSE }
         , _bPlayerViewMissing{ SW_FALSE }
         , _reserved{ 0 }
+        , _sphereViews{ *this }
     {
     }
 

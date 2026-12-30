@@ -33,8 +33,8 @@ namespace sw
     StressTestPrefabField::StressTestPrefabField()
         : _prefabPath{}
         , _layout{}
-        , _listObject{}
         , _churnCursor{ 0 }
+        , _listObject{}
     {
     }
 

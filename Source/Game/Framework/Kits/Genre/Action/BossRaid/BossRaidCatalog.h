@@ -121,10 +121,6 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY()
-        BossRaidAim _aim{ BossRaidAim::Front };
-        PROPERTY()
-        AreaShapeType _shape{ AreaShapeType::Circle };
         PROPERTY( Min = 0.1 )
         float32 _radius{ 3.0f };
         PROPERTY( Min = 0.0 )
@@ -139,6 +135,10 @@ namespace sw
         float32 _damage{ 30.0f };
         PROPERTY()
         bool _bCounterable{ false };
+        PROPERTY()
+        BossRaidAim _aim{ BossRaidAim::Front };
+        PROPERTY()
+        AreaShapeType _shape{ AreaShapeType::Circle };
         PROPERTY()
         hashed_string _part{}; ///< 이 부위가 부서지면 이 패턴은 나오지 않는다(비면 늘 나온다)
     };
@@ -173,10 +173,10 @@ namespace sw
         int32 _itemLevelReward{ 0 };
         PROPERTY( Min = 0 )
         int32 _weeklyGold{ 0 };
-        PROPERTY( Min = 1.0, Units = s )
-        Duration _enrageTime{ Duration::fromSeconds( 120 ) };
         PROPERTY( Min = 1.0 )
         float32 _enrageDamageScale{ 4.0f };
+        PROPERTY( Min = 1.0, Units = s )
+        Duration _enrageTime{ Duration::fromSeconds( 120 ) };
         PROPERTY( Min = 0.1, Units = s )
         Duration _patternInterval{ Duration::fromSeconds( 2 ) };
         PROPERTY( Min = 0 )

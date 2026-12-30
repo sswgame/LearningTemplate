@@ -83,10 +83,10 @@ namespace sw
         SavedAbilityEffectSpec _spec{};
         PROPERTY( Min = 1 )
         int32 _stackCount{ 1 };
-        PROPERTY( Units = s )
-        Duration _duration{};
         PROPERTY( Min = 0 )
         float32 _remainingTime{ 0.0f }; ///< 위 한도(`_duration`)는 `applySaveState` 가 본다
+        PROPERTY( Units = s )
+        Duration _duration{};
         PROPERTY( Min = 0 )
         float32 _periodTimer{ 0.0f }; ///< 위 한도(정의의 주기)는 `applySaveState` 가 본다
         PROPERTY( Min = 0 )

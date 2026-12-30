@@ -74,8 +74,6 @@ namespace sw
         PROPERTY()
         Countdown _refill{}; ///< 잃은 자리를 다시 채우기까지 남은 시간
         PROPERTY()
-        float32 _elapsed{ 0.0f }; ///< 지금 단계에 든 뒤의 시간(초)
-        PROPERTY()
         vector<DispatchResponder> _listResponder{};
         PROPERTY()
         vector<DispatchBlock> _listBlock{};
@@ -85,6 +83,8 @@ namespace sw
         bool _bHeld{ false }; ///< 부른 쪽이 풀 때까지 머문다(수배). 쓰러진 사람의 자리도 다시 채운다
         PROPERTY()
         bool _bRosterDirty{ true }; ///< 명단을 다시 모아 빈자리를 채워야 한다(`takeRosterChange`)
+        PROPERTY()
+        float32 _elapsed{ 0.0f }; ///< 지금 단계에 든 뒤의 시간(초)
 
         /** @brief 심각도와 사람 수를 바꿉니다. 달라졌으면 명단을 다시 모으게 하고, 늘었으면 채우기를 기다리지 않습니다. */
         void setDemand( int32 severity, int32 crew );

@@ -46,13 +46,13 @@ namespace sw
         , _flashPool{ string{}, 0, SpawnLifetime::Derived }
         , _tracerPool{ string{}, 0, SpawnLifetime::Derived }
         , _tintCache{}
-        , _soundQueue{}
-        , _listTagged{}
-        , _listCandidate{}
         , _bArmed{ SW_FALSE }
         , _bHeld{ SW_FALSE }
         , _bPressed{ SW_FALSE }
         , _reserved{ 0 }
+        , _soundQueue{}
+        , _listTagged{}
+        , _listCandidate{}
     {
     }
 

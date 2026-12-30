@@ -37,14 +37,14 @@ namespace sw
         WidgetVisibility _gateVisibility{ WidgetVisibility::Collapsed };
         PROPERTY( DisplayName = "World Map Visibility" )
         WidgetVisibility _worldMapVisibility{ WidgetVisibility::Collapsed };
+        PROPERTY( DisplayName = "Member HP" )
+        int32 _memberHP{ 0 };
         PROPERTY( DisplayName = "Message", Tooltip = "Localization key (the source text when the table has no entry)" )
         string _message{}; ///< 필드 커맨드 · 파티 대화의 글(현지화 키 · 원문)입니다. 빈 글이면 줄이 비어 보입니다
         PROPERTY( DisplayName = "Member Name", Tooltip = "Localization key (the source text when the table has no entry)" )
         string _memberName{}; ///< 명령을 받는 멤버(걷는 동안은 맨 앞 멤버)의 이름(현지화 키) · HP · MP 입니다
         PROPERTY( DisplayName = "Target Name", Tooltip = "Localization key (the source text when the table has no entry)" )
         string _targetName{}; ///< 고른 적의 이름(현지화 키)과 HP 입니다
-        PROPERTY( DisplayName = "Member HP" )
-        int32 _memberHP{ 0 };
         PROPERTY( DisplayName = "Member Max HP" )
         int32 _memberMaxHP{ 0 };
         PROPERTY( DisplayName = "Member MP" )

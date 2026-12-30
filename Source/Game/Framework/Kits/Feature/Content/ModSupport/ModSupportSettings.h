@@ -43,6 +43,8 @@ namespace sw
         uint32 _maxModCount{ 0 }; ///< 한 세션에 켜는 모드 수 상한. `Max` 는 세이브 머리가 받는 항목 수(`ModSetDigest::kMaxEntryCount`)다
         PROPERTY( Required, Min = 1 )
         uint32 _maxManifestBytes{ 0 }; ///< 매니페스트 파일 크기 상한
+        PROPERTY( Required, Min = 65536, Max = 262144 )
+        uint32 _packBlockSize{ 0 }; ///< 모드 팩을 묶을 때(`ModPackBuilder`)의 블록 크기 — 2 의 거듭제곱(`kPackMinBlockSize` ~ `kPackMaxBlockSize`). 런타임에는 `Config/` 의 팩 설정이 없어 게임 데이터가 든다
         PROPERTY( Required, Min = 1 )
         uint64 _maxPackBytes{ 0 }; ///< 모드 팩 파일 크기 상한
         PROPERTY( Required, Min = 1 )
@@ -50,9 +52,7 @@ namespace sw
         PROPERTY( Required, Min = 1 )
         uint32 _maxEntryBytes{ 0 }; ///< 항목 하나의 풀린 크기 상한
         PROPERTY( Required, Min = 1 )
-        uint64 _maxUnpackedBytes{ 0 }; ///< 팩 하나의 풀린 크기 합 상한. 항목 수 × 항목 상한만으로는 수십 GB 를 허락한다
-        PROPERTY( Required, Min = 65536, Max = 262144 )
-        uint32         _packBlockSize{ 0 };    ///< 모드 팩을 묶을 때(`ModPackBuilder`)의 블록 크기 — 2 의 거듭제곱(`kPackMinBlockSize` ~ `kPackMaxBlockSize`). 런타임에는 `Config/` 의 팩 설정이 없어 게임 데이터가 든다
+        uint64         _maxUnpackedBytes{ 0 }; ///< 팩 하나의 풀린 크기 합 상한. 항목 수 × 항목 상한만으로는 수십 GB 를 허락한다
         vector<string> _listOverridablePrefix; ///< 모드가 덮어쓸 수 있는 기본 에셋 id 접두(끝 `/`). 이것과 `_listOverridablePath` 가 모두 비면 덮어쓰기를 받지 않는다
         vector<string> _listOverridablePath;   ///< 모드가 덮어쓸 수 있는 기본 에셋 id 하나씩 — 여러 미니게임의 표가 함께 든 폴더를 통째로 열지 않으려고 파일로 연다
 

@@ -73,8 +73,8 @@ namespace sw
         float3           _target{};
         int2             _buildCell{ constant::InvalidIndex::kInt32, constant::InvalidIndex::kInt32 };
         RTSUnitID        _targetUnit{};
-        const FlowField* _pFlowField{ nullptr }; ///< 무리 이동에 쓴다. 월드가 빌려 준 흐름장이며 명령이 끝나면 돌려준다
         float32          _arriveRadius{ 0.0f };  ///< 무리 이동에 쓴다. 목표에서 이 거리 안이면 도착한 것으로 본다(모두가 한 점에 설 수는 없다)
+        const FlowField* _pFlowField{ nullptr }; ///< 무리 이동에 쓴다. 월드가 빌려 준 흐름장이며 명령이 끝나면 돌려준다
         RTSOrderType     _type{ RTSOrderType::Move };
         float3           _origin{}; ///< 순찰의 반대쪽 끝(도착할 때마다 `_target` 과 바꾼다)
     };
@@ -131,6 +131,7 @@ namespace sw
         RTSUnitID                                _harvester{};      ///< 자원과 정제소가 쓴다. 지금 캐고 있는 일꾼
         RTSUnitID                                _builder{};        ///< 건설 중인 건물이 쓴다. 짓고 있는 일꾼
         RTSUnitID                                _linkedResource{}; ///< 정제소가 쓴다. 아래에 있는 간헐천
+        float32                                  _charge{ 0.0f };   ///< 초무기 건물의 충전 시간(초)
         PathRequestQueue<GridPathSolver>::Handle _pathRequest{};    ///< 이번 걸음에 세운 땅 경로 요청(걸음 끝 `applyPathResults` 가 받는다 — 걸음을 넘겨 남지 않아 저장하지 않는다)
         float32                                  _hp{ 0.0f };
         Countdown                                _cooldown{};            ///< 다음 공격까지 남은 시간
@@ -149,10 +150,9 @@ namespace sw
         uint8                                    _bHasRally{ SW_FALSE };
         uint8                                    _bOrderStarted{ SW_FALSE }; ///< 맨 앞 명령의 경로를 이미 구했다
         uint8                                    _bSupplyBlocked{ SW_FALSE };
-        float32                                  _charge{ 0.0f }; ///< 초무기 건물의 충전 시간(초)
         RTSStance                                _stance{ RTSStance::Aggressive };
-        RTSUnitID                                _container{};       ///< 타고 있는 건물 · 수송. 있으면 판 위에 없다(고를 수 · 맞을 수 · 볼 수 없다)
         uint8                                    _bOpen{ SW_FALSE }; ///< 성문이 열려 있다
+        RTSUnitID                                _container{};       ///< 타고 있는 건물 · 수송. 있으면 판 위에 없다(고를 수 · 맞을 수 · 볼 수 없다)
         // 아래 둘은 저장하지 않는 캐시다(`restoreUnits` 가 다시 만든다).
         ResearchBonus     _bonus{};         ///< 주인의 연구가 바뀌거나 주인이 바뀔 때만 다시 더한다(`applyResearch`)
         vector<RTSUnitID> _listPassenger{}; ///< 태우고 있는 유닛(슬롯 순서). `_container` 의 반대쪽이고 `setContainer` 만 바꾼다
@@ -225,8 +225,8 @@ namespace sw
         /** @brief 플레이어 하나입니다. */
         struct Player
         {
-            float3                 _startPosition{};
             Wallet*                _pWallet{ nullptr }; ///< 빌린 지갑이다(`addPlayer` 뒤 늘 있다). `RTSRules` 의 통화(광물, 가스)를 담는다. 지역 플레이어는 공유 지갑을 쓰고, AI 의 지갑은 게임이 가지고 있다
+            float3                 _startPosition{};
             int32                  _supplyUsed{ 0 };
             int32                  _supplyCap{ 0 };
             int32                  _powerProduced{ 0 }; ///< 걸음 시작에 `computeSupply` 가 다시 센다(저장하지 않는다)

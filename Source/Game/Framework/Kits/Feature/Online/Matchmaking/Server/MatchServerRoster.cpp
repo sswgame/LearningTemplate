@@ -21,16 +21,16 @@ namespace sw
     MatchServerRoster::MatchServerRoster()
         : _mutex{}
         , _mapAccountToExpires{}
-        , _bReadRequested{ SW_FALSE }
         , _mapRecordToExpires{}
         , _mapAccountToSeat{}
         , _pRouter{ nullptr }
         , _replyOwner{}
         , _serverID{ 0 }
         , _bListPending{ SW_FALSE }
+        , _bReadRequested{ SW_FALSE }
+        , _seatCapacity{ 0 }
         , _nextListRead{}
         , _now{}
-        , _seatCapacity{ 0 }
     {
     }
 

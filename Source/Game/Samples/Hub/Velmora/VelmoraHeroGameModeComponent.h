@@ -166,10 +166,10 @@ namespace sw
         float2 _workbenchPosition{};
         PROPERTY( Category = "World", DisplayName = "Lever", Units = m )
         float2 _leverPosition{};
-        PROPERTY( Category = "World", DisplayName = "Lever Flag" )
-        FlagName _leverFlag{};
         PROPERTY( Category = "World", DisplayName = "Lever Gold", Min = 0 )
         int32 _leverGold{ 15 };
+        PROPERTY( Category = "World", DisplayName = "Lever Flag" )
+        FlagName _leverFlag{};
         PROPERTY( Category = "World", DisplayName = "Barrel Object" )
         hashed_string _barrelName{};
         PROPERTY( Category = "Alarm", DisplayName = "Dormant Region", Tooltip = "Enemies of this region start unaware" )
@@ -184,6 +184,8 @@ namespace sw
         float32 _awakeNoiseRadius{ 20.0f };
         PROPERTY( Category = "Alarm", DisplayName = "Unaware Noise Radius", Min = 0.0, Units = m )
         float32 _dormantNoiseRadius{ 14.0f };
+        PROPERTY( NoSave )
+        int32 _awakeCount;
         PROPERTY( Category = "Rules", DisplayName = "Weapon" )
         ReturningWeaponRules _weaponRules{};
         PROPERTY( Category = "Rules", DisplayName = "Rage" )
@@ -218,8 +220,6 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _height{ 0.0f };
         PROPERTY( RuntimeState )
-        GadgetType _gadgetType{ GadgetType::None };
-        PROPERTY( RuntimeState )
         int32 _weaponHitCount{ 0 };
         PROPERTY( RuntimeState )
         int32 _finisherCount{ 0 };
@@ -252,6 +252,12 @@ namespace sw
         GadgetSlot _gadget;
         PROPERTY( NoSave )
         Command _command;
+        PROPERTY( RuntimeState )
+        GadgetType _gadgetType{ GadgetType::None };
+        PROPERTY( RuntimeState )
+        uint8 _bFightSeen : 1; ///< 이 싸움의 적을 이미 처음 상태로 두었다
+        PROPERTY( RuntimeState )
+        uint8 _bLeverOrdered : 1;
         PROPERTY( NoSave )
         vector<ActionCombatRoomEnemy> _listEnemy; ///< 걸음마다 다시 채우는 룸의 적
         PROPERTY( NoSave )
@@ -264,11 +270,5 @@ namespace sw
         Countdown _upgrading{};
         PROPERTY( NoSave )
         hashed_string _lineID;
-        PROPERTY( NoSave )
-        int32 _awakeCount;
-        PROPERTY( RuntimeState )
-        uint8 _bFightSeen : 1; ///< 이 싸움의 적을 이미 처음 상태로 두었다
-        PROPERTY( RuntimeState )
-        uint8 _bLeverOrdered : 1;
     };
 } // namespace sw

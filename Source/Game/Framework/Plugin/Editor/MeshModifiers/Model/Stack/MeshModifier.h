@@ -186,9 +186,9 @@ namespace sw::editor
         const utf8*                   _pTooltip{ nullptr };                  ///< 입력칸 툴팁(영문 한 줄)
         const utf8*                   _pUnit{ nullptr };                     ///< 값 뒤에 붙여 보일 단위(예: "deg", "m")
         const MeshModifierListColumn* _pColumn{ nullptr };                   ///< NumberList 의 열 선언(정적 배열). 없으면 일반 숫자 표입니다
-        uint32                        _columnCount{ 0 };                     ///< `_pColumn` 원소 수
         const utf8*                   _pRequiredComponentHint{ nullptr };    ///< Reference 고르기에서 걸러 볼 컴포넌트 타입 이름(예: "SplineComponent")
         string                        _assetFilter{};                        ///< AssetPath 슬롯이 받을 확장자(예: ".pc2"). 비면 모두 받습니다
+        uint32                        _columnCount{ 0 };                     ///< `_pColumn` 원소 수
         ModifierRangeType             _rangeType{ ModifierRangeType::None }; ///< 뷰포트 범위 시각화(`withRange`)
 
         /** @brief NumberList 항목 하나의 원소 수입니다. 0 으로 선언했어도 1 로 봅니다(나눗셈 · 자르기가 0 으로 나누지 않는다). 읽는 곳은 `_stride` 대신 이 함수를 쓴다. */
@@ -270,6 +270,8 @@ namespace sw::editor
          */
         TaskSubsystem* _pTaskManager{ nullptr };
         float32        _time{ 0.0f }; ///< 초. 애니메이션 모디파이어(Waving · Dynamic Ripple · Vertex Anim)가 씁니다
+        /** @brief 묶음(Deformable · World Warp) 하위 스택의 깊이입니다(최상위 0). `MeshModifier::kGroupDepthLimits` 를 넘으면 하위를 걸지 않는다 - 제 파일을 가리키는 워프가 끝없이 돌지 않게 한다. */
+        uint32 _groupDepth{ 0 };
         /** @brief 스택에 들어온 변형 전 정점 위치(메시 로컬)입니다. 스택이 채우고, 없거나 정점 수가 다르면 각 모디파이어의 입력 위치를 대신 씁니다. */
         const vector<float3>* _pListStackInputPosition{ nullptr };
         /**
@@ -282,8 +284,6 @@ namespace sw::editor
          * @details 가중치는 Paint(가중치 대상) 같은 모디파이어만 바꾸고 뒤따르는 모디파이어의 정점별 세기가 된다 - GPU 프로그램이 기록마다 그 시점의 가중치 표를 싣는 데 쓴다.
          */
         vector<vector<float32>>* _pListInputWeight{ nullptr };
-        /** @brief 묶음(Deformable · World Warp) 하위 스택의 깊이입니다(최상위 0). `MeshModifier::kGroupDepthLimits` 를 넘으면 하위를 걸지 않는다 - 제 파일을 가리키는 워프가 끝없이 돌지 않게 한다. */
-        uint32 _groupDepth{ 0 };
     };
 
     /** @brief `deformPoint` 한 번의 입력 정점입니다(모디파이어 공간). */
@@ -588,8 +588,8 @@ namespace sw::editor
         optional<uint32>               _gpuType;        ///< `getGPUType`
         string                         _spaceReference; ///< 월드 공간일 때 기준 오브젝트 이름(비면 월드 원점)
         Gizmo                          _gizmo;
-        IdentityToken                  _instanceID; ///< `getInstanceID`. 만들 때 정한다
         uint8                          _bEnabled    : 1;
         uint8                          _bWorldSpace : 1;
+        IdentityToken                  _instanceID; ///< `getInstanceID`. 만들 때 정한다
     };
 } // namespace sw::editor

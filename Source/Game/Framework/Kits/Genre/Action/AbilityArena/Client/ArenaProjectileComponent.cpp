@@ -17,9 +17,9 @@ namespace sw
         : GameComponent{ owner }
         , _projectileID{ 0 }
         , _indexHint{ 0 }
-        , _transform{}
         , _bFinished{ SW_FALSE }
         , _reserved{ 0 }
+        , _transform{}
     {
     }
 

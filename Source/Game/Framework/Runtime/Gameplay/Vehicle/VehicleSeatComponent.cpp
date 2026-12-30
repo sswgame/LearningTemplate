@@ -131,6 +131,7 @@ namespace sw
 
     VehicleSeatComponent::VehicleSeatComponent( GameObject& owner )
         : Component{ owner }
+        , _pendingFieldOfViewKick{ 0.0f }
         , _occupantController{}
         , _previousVehicleController{}
         , _unloadSubscription{}
@@ -142,7 +143,6 @@ namespace sw
         , _lastWakePosition{}
         , _rideAcceleration{}
         , _riderLean{}
-        , _pendingFieldOfViewKick{ 0.0f }
         , _pendingBumpShake{ 0.0f }
         , _pendingFeedbackSpeed{ 0.0f }
         , _pendingFeedbackSlip{ 0.0f }

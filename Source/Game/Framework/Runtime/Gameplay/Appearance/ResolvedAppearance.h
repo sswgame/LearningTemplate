@@ -147,12 +147,12 @@ namespace sw
         {
             float4                 _value{};
             ResolvedMaterialShape  _shape{ ResolvedMaterialShape::Vector };
+            ResolvedMaterialTarget _target{ ResolvedMaterialTarget::Parameter };
             hashed_string          _owner{};
             hashed_string          _part{};
             hashed_string          _section{};
             hashed_string          _name{};
             int32                  _channel{ 0 };
-            ResolvedMaterialTarget _target{ ResolvedMaterialTarget::Parameter };
         };
 
         /** @brief 본 비율 보정 값 하나(`BoneProportion` 대상 이름)입니다. */

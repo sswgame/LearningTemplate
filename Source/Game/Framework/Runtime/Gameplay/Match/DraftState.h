@@ -102,8 +102,8 @@ namespace sw
         vector<hashed_string>         _listBan{};
         vector<vector<hashed_string>> _listTeamPick{}; ///< 팀 → 자리(빈 이름은 아직)
         DeterministicRandom32         _random{};
+        int32                         _turnIndex{ 0 };
         Duration                      _remaining{};
         Duration                      _swapRemaining{};
-        int32                         _turnIndex{ 0 };
     };
 } // namespace sw

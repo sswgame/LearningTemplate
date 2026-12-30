@@ -164,15 +164,15 @@ namespace sw
         CardRunPhase _step{ CardRunPhase::Finished };
         PROPERTY( RuntimeState )
         MatchResult _result{ MatchResult::Ongoing };
+        PROPERTY( RuntimeState )
+        bool _bSafeKey{ false };
+        PROPERTY( RuntimeState )
+        bool _bSafeOpened{ false };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _clockHour{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _paintingHour{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _cartridgeCount{ 0 };
-        PROPERTY( RuntimeState )
-        bool _bSafeKey{ false };
-        PROPERTY( RuntimeState )
-        bool _bSafeOpened{ false };
     };
 } // namespace sw

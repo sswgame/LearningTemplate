@@ -116,7 +116,6 @@ namespace sw::editor
         , _selectedClip{}
         , _preview{}
         , _previewReport{}
-        , _previewRevision{ 0 }
         , _packRoot{}
         , _packDataPath{}
         , _packDataMessage{}
@@ -132,6 +131,7 @@ namespace sw::editor
         , _bStagedSelection{ SW_FALSE }
         , _bPresetsRead{ SW_FALSE }
         , _bSaveAfterRead{ SW_FALSE }
+        , _previewRevision{ 0 }
     {
         _paths._presetName = CharacterEditorViewModelInternal::kDefaultPresetName;
         _paths._exportID   = CharacterEditorViewModelInternal::kDefaultExportID;

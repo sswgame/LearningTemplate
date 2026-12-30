@@ -42,9 +42,9 @@ namespace sw
         : _listMob{}
         , _director{}
         , _random{}
+        , _dealtDamage{ 0 }
         , _rules{}
         , _pTable{ nullptr }
-        , _dealtDamage{ 0 }
     {
     }
 

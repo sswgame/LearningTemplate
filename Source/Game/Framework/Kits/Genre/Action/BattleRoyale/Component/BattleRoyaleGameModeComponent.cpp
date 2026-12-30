@@ -69,12 +69,12 @@ namespace sw
         , _listPerson{}
         , _listEvent{}
         , _listZoneEvent{}
-        , _groundItemRevision{ 0 }
-        , _command{}
         , _bFireQueued{ SW_FALSE }
         , _bFirstPerson{ SW_FALSE }
         , _bHeardShot{ SW_FALSE }
         , _reserved{ 0 }
+        , _groundItemRevision{ 0 }
+        , _command{}
     {
         constexpr uint32 kKitDefaultSeed = 7; // 씬이 `_seed` 를 적으면 그 값이다
         setSeed( kKitDefaultSeed );

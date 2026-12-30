@@ -304,20 +304,20 @@ namespace sw
         uint32 _wavesPerLevel{ 2u };
         PROPERTY( Category = "Arena", DisplayName = "Stat Scale Per Level", Tooltip = "Enemy max health and attack power grow by this much of their base per level above 1", Min = 0.0 )
         float32 _statScalePerLevel{ 0.15f };
-        PROPERTY( Category = "Arena", DisplayName = "Hostile Search Radius", Tooltip = "Units look for a hostile within this distance; required (the round does not open at 0)", Min = 0.0, Units = m )
-        float32 _hostileSearchRadius{ 0.0f };
         PROPERTY( Category = "Arena", DisplayName = "Death Linger", Tooltip = "Seconds a fallen unit stays (squashing) before it is removed", Min = 0.01, Units = s )
         Duration _deathLifeSpan{ Duration::fromSeconds( 0.8 ) };
         PROPERTY( Category = "Arena", DisplayName = "Player Respawn Delay", Tooltip = "Seconds before a fallen player stands up again", Min = 0.0, Units = s )
         Duration _playerRespawnDelay{ Duration::fromSeconds( 2.5 ) };
+        PROPERTY( Category = "Arena", DisplayName = "Hostile Search Radius", Tooltip = "Units look for a hostile within this distance; required (the round does not open at 0)", Min = 0.0, Units = m )
+        float32 _hostileSearchRadius{ 0.0f };
         PROPERTY( Category = "Combat", DisplayName = "Unit Radius", Tooltip = "Body radius of a unit: projectiles start outside it and hit within it plus their own radius", Min = 0.0, Units = m )
         float32 _unitRadius{ 0.5f };
-        PROPERTY( Category = "Party", DisplayName = "Companion Kill Experience", Tooltip = "Experience each companion that is out gets when an enemy falls", Min = 0 )
-        int32 _companionKillExperience{ 0 };
         PROPERTY( Category = "Party", DisplayName = "Link Window", Tooltip = "Another party member hitting the same enemy within this time completes a link attack", Min = 0.0, Units = s )
         Duration _linkWindow{ Duration::fromSeconds( 1.5 ) };
         PROPERTY( Category = "Party", DisplayName = "Link Effect", Tooltip = "Effect put on the enemy when a link attack completes; empty turns link attacks off" )
         CatalogKey<AbilityEffectDef> _linkEffect{};
+        PROPERTY( Category = "Party", DisplayName = "Companion Kill Experience", Tooltip = "Experience each companion that is out gets when an enemy falls", Min = 0 )
+        int32 _companionKillExperience{ 0 };
         PROPERTY( RuntimeState, Watch = "Arena.LinkCount", Tooltip = "Link attacks completed this game" )
         uint32 _linkCount{ 0 };
         PROPERTY( Required, Category = "Sound", DisplayName = "Wave Sound" )
@@ -361,11 +361,6 @@ namespace sw
             uint32 _targetUnitID{ IDAllocator<uint32>::kInvalid };
             uint32 _attackerUnitID{ IDAllocator<uint32>::kInvalid };
         };
-        PROPERTY( CustomSave )
-        LinkAttackTracker _linkTracker;
-        PROPERTY( CustomSave )
-        vector<PendingLinkAttack> _listPendingLinkAttack; ///< 피해 알림에서 쌓고 다음 디렉터 틱이 건다
-        Subscription              _damageSubscription;
         PROPERTY( RuntimeState )
         uint8 _bUnitsRequested : 1; ///< 플레이어와 웨이브를 스폰하라고 요청했다(새 판 · 복원 실패 뒤 정리하면 다음 틱이 다시 요청한다).
         PROPERTY( NoSave )
@@ -373,6 +368,11 @@ namespace sw
         PROPERTY( NoSave )
         uint8                  _bApplyingLink : 1; ///< 연계 효과를 거는 중이다
         [[maybe_unused]] uint8 _reserved      : 5;
+        PROPERTY( CustomSave )
+        LinkAttackTracker _linkTracker;
+        PROPERTY( CustomSave )
+        vector<PendingLinkAttack> _listPendingLinkAttack; ///< 피해 알림에서 쌓고 다음 디렉터 틱이 건다
+        Subscription              _damageSubscription;
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

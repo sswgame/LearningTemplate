@@ -84,9 +84,7 @@ namespace sw
         PROPERTY( Name = "limit", Min = 0 )
         int32 _limitPerAccount{ 0 };
         PROPERTY( Name = "maxCount", Min = 1 )
-        int32 _maxCountPerPurchase{ 1 };
-        PROPERTY( Name = "period" )
-        OfferLimitPeriod  _limitPeriod{ OfferLimitPeriod::None };
+        int32             _maxCountPerPurchase{ 1 };
         vector<OfferDrop> _listDrop{}; ///< `<Drop>` 자식에서 읽는다. 있으면 확률 상품(한 번에 하나)입니다
         PROPERTY( Name = "category" )
         string _category{}; ///< 캐시 상점의 진열 분류 이름. 비면 진열하지 않는다
@@ -98,6 +96,8 @@ namespace sw
         int32 _refundDays{ 0 }; ///< 산 뒤 환불할 수 있는 날 수. 0 이면 환불하지 않는다
         PROPERTY( Name = "giftable" )
         bool _bGiftable{ false }; ///< 선물할 수 있다. 아이템만 주는 상품이어야 한다(화폐 선물은 현금 거래가 된다)
+        PROPERTY( Name = "period" )
+        OfferLimitPeriod _limitPeriod{ OfferLimitPeriod::None };
         PROPERTY( Name = "payAmount", Min = 0 )
         int64 _payAmount{ 0 }; ///< 스토어 결제 상품의 결제 금액(원). 월 결제 한도가 이 합으로 센다. 결제 상품에는 필수다
 

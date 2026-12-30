@@ -186,10 +186,10 @@ namespace sw
         int32 _pantrySlotCount{ 40 };
         PROPERTY( Category = "Market", DisplayName = "Start Gold", Min = 0 )
         int32 _startGold{ 200 };
-        PROPERTY( Category = "Kitchen", DisplayName = "Stations", Tooltip = "Cooking stations of the kitchen, one entry per station (list a type twice for two)" )
-        vector<hashed_string> _listStation{};
         PROPERTY( Category = "Kitchen", DisplayName = "Station Price", Tooltip = "Gold for one more station of a type", Min = 0 )
         int32 _stationPrice{ 0 };
+        PROPERTY( Category = "Kitchen", DisplayName = "Stations", Tooltip = "Cooking stations of the kitchen, one entry per station (list a type twice for two)" )
+        vector<hashed_string> _listStation{};
         PROPERTY( Category = "Business", DisplayName = "Reputation", Tooltip = "Faction catalog of the guests' reputation; empty = reputation without tiers" )
         AssetRef<ReputationCatalog> _reputationCatalog;
         PROPERTY( Category = "Staff", DisplayName = "Cooks", Min = 1 )

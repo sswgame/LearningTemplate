@@ -74,9 +74,9 @@ namespace sw::editor
         , _announcementPriority{ 0 }
         , _rollbackHours{ 1 }
         , _sanctionType{ ServiceSanctionType::ChatMute }
-        , _channelNumber{ 1 }
         , _scopedType{ ServiceScopedSanctionType::ChatMute }
         , _bRefund{ SW_FALSE }
+        , _channelNumber{ 1 }
     {
     }
 

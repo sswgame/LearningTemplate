@@ -194,6 +194,8 @@ namespace sw
 
         PROPERTY( Min = 0.0 )
         float32 _focusCost{ 40.0f };
+        PROPERTY( Min = 0.0 )
+        float32 _breakDamage{ 60.0f }; ///< 정지: 이만큼 맞으면 풀린다
         PROPERTY( Min = 0.1, Units = s )
         Duration _duration{ Duration::fromSeconds( 5 ) };
         PROPERTY( Min = 0.0 )
@@ -206,8 +208,6 @@ namespace sw
         int32 _count{ 2 }; ///< 분신 수
         PROPERTY( Min = 0.1, Units = s )
         Duration _interval{ Duration::fromSeconds( 1 ) };
-        PROPERTY( Min = 0.0 )
-        float32 _breakDamage{ 60.0f }; ///< 정지: 이만큼 맞으면 풀린다
     };
 
     /** @brief 소환 표식 하나입니다. 손대면 조력자가 잠시 함께 싸웁니다. */
@@ -306,12 +306,12 @@ namespace sw
         Duration _terrifyDuration{ Duration::fromSeconds( 3 ) };
         PROPERTY( Min = 0.1 )
         float32 _standoffRange{ 6.0f };
+        PROPERTY( Min = 0, Max = 3 )
+        int32 _standoffMaxFeints{ 2 };
         PROPERTY( Min = 0.05, Units = s )
         Duration _standoffWindow{ Duration::fromMilliseconds( 350 ) };
         PROPERTY( Min = 0.1, Units = s )
         Duration _standoffDelay{ Duration::fromSeconds( 1 ) };
-        PROPERTY( Min = 0, Max = 3 )
-        int32 _standoffMaxFeints{ 2 };
         PROPERTY( Min = 1 )
         int32 _maxMessages{ 3 };
         PROPERTY( Min = 0.5 )

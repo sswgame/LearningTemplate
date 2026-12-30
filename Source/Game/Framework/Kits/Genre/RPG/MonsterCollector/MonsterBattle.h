@@ -299,12 +299,12 @@ namespace sw
         TeamState _arrTeam[kTeamCount]{};
         PROPERTY( RuntimeState )
         PositionState _arrPosition[kPositionCount]{};
-        PROPERTY( RuntimeState, Min = 1, Max = MonsterBattle::kMaxSlotCount )
-        int32 _slotCount{ 1 };
         PROPERTY( NoSave )
         NotificationBuffer<MonsterBattleEvent> _eventBuffer;
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
+        PROPERTY( RuntimeState, Min = 1, Max = MonsterBattle::kMaxSlotCount )
+        int32 _slotCount{ 1 };
         PROPERTY( RuntimeState )
         MonsterInstance _captured{};
         PROPERTY( RuntimeState )

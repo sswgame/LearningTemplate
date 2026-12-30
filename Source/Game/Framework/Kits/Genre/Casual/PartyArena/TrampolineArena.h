@@ -100,10 +100,10 @@ namespace sw
         float32 _poundKnockback{ 7.0f };
         PROPERTY( Min = 0.0 )
         float32 _poundHitHeight{ 1.0f }; ///< 이보다 낮은 상대만 내려찍기에 밀린다
-        PROPERTY( Min = 0.0, Units = s )
-        Duration _creditSpan{ Duration::fromSeconds( 3 ) };
         PROPERTY( Max = 0.0 )
         float32 _fallDepth{ -4.0f }; ///< 밖으로 떨어져 이 높이 아래가 되면 탈락한다
+        PROPERTY( Min = 0.0, Units = s )
+        Duration _creditSpan{ Duration::fromSeconds( 3 ) };
         PROPERTY( Min = 0.0, Units = s )
         Duration _respawnDelay{ Duration::fromSeconds( 2 ) };
         PROPERTY( Min = 0.0, Units = s )
@@ -196,9 +196,9 @@ namespace sw
             Countdown                     _attackCooldown{};
             Countdown                     _stunTimer{};
             Countdown                     _invulnerableTimer{};
-            optional<TrampolineStepCount> _lastHitStep{}; ///< 마지막으로 밀린 걸음. 링 아웃 점수를 민 사람에게 줄지 본다
-            Countdown                     _heavyTimer{};
             float32                       _knockbackTaken{ 1.0f }; ///< Heavy 동안 받는 밀림 배율
+            optional<TrampolineStepCount> _lastHitStep{};          ///< 마지막으로 밀린 걸음. 링 아웃 점수를 민 사람에게 줄지 본다
+            Countdown                     _heavyTimer{};
             float32                       _knockbackDealt{ 1.0f };
             int32                         _combo{ 0 };
             int32                         _lastHitter{ constant::InvalidIndex::kInt32 }; ///< 상태 바이트 칸이라 없으면 -1 이다

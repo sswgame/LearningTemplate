@@ -189,8 +189,6 @@ namespace sw
         int32 _developPointsWin{ 100 };
         PROPERTY( Category = "Hangar", DisplayName = "Points For Loss", Tooltip = "Development points for a lost or drawn match", Min = 0 )
         int32 _developPointsLoss{ 50 };
-        PROPERTY( Category = "Player", DisplayName = "Player Spawn", Units = m )
-        float3 _playerSpawn{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Teams", DisplayName = "Allies", Tooltip = "Mech and spawn of each computer pilot on the player's team" )
         vector<MechArenaPilotPlacement> _listAllyPlacement{};
         PROPERTY( Category = "Teams", DisplayName = "Enemies", Tooltip = "Mech and spawn of each enemy pilot" )
@@ -209,6 +207,8 @@ namespace sw
         float32 _botSpecialChance{ 0.3f };
         PROPERTY( Required, Category = "Sound", DisplayName = "MechArenaEventType Sounds", Tooltip = "Sound event per MechArenaEventType; an empty value is silent (every key must be written)" )
         EnumArray<MechArenaEventType, hashed_string> _arrEventSound;
+        PROPERTY( Category = "Player", DisplayName = "Player Spawn", Units = m )
+        float3 _playerSpawn{ 0.0f, 0.0f, 0.0f };
 
         BoundAssetRef<MechCatalog>         _pMechs;
         BoundAssetRef<WeaponCatalog>       _pWeapons;

@@ -57,16 +57,16 @@ namespace sw
         // 칸 수의 상한은 세 덱(셰딩 108 · 맞고 48 · 포커 52) 가운데 가장 큰 셰딩 카드 게임 덱이다.
         PROPERTY()
         HubCardGameType _gameType{ HubCardGameType::Shedding };
+        PROPERTY()
+        uint16 _topCardID{ 0 }; ///< 셰딩 카드 게임 버린 더미의 맨 위
+        PROPERTY( Min = 0, Max = SheddingCardGame::kDeckCardCount )
+        int32 _opponentCardCount{ 0 };
         PROPERTY( MaxCount = SheddingCardGame::kDeckCardCount )
         vector<uint16> _listHandCardID{};
         PROPERTY( MaxCount = SheddingCardGame::kDeckCardCount )
         vector<uint16> _listPlayableCardID{}; ///< 지금 낼 수 있는 패(내 차례가 아니면 비었다)
         PROPERTY( MaxCount = SheddingCardGame::kDeckCardCount )
         vector<uint16> _listTableCardID{}; ///< 맞고의 바닥 · 포커의 보드
-        PROPERTY()
-        uint16 _topCardID{ 0 }; ///< 셰딩 카드 게임 버린 더미의 맨 위
-        PROPERTY( Min = 0, Max = SheddingCardGame::kDeckCardCount )
-        int32 _opponentCardCount{ 0 };
         PROPERTY( Min = 0, Max = 1 )
         int32 _currentSeat{ 0 };
         PROPERTY( Min = -1, Max = 2 )
@@ -229,10 +229,10 @@ namespace sw
         uint32 _roomID;
         PROPERTY( NoSave )
         HubCardGameType _gameType; ///< 앉으려는 종류 — 방이 찼을 때 다음 방을 이 종류의 구간에서 찾는다
-        PROPERTY( NoSave, ReadOnly, Watch = "Hub.CardsRejected", Tooltip = "Actions of this client the card table refused" )
-        int32 _rejectedCount{ 0 };
         PROPERTY( NoSave )
         NetSessionRole _role;
+        PROPERTY( NoSave, ReadOnly, Watch = "Hub.CardsRejected", Tooltip = "Actions of this client the card table refused" )
+        int32 _rejectedCount{ 0 };
         PROPERTY( NoSave )
         uint8 _bStartTried; ///< 걸린 링크로 세워 봤다(실패해도 다시 하지 않는다)
         PROPERTY( NoSave )

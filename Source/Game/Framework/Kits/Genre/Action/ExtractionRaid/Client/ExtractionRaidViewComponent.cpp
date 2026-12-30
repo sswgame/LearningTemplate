@@ -69,12 +69,12 @@ namespace sw
         {
             ExtractionRaidPhase      _phase{ ExtractionRaidPhase::Base };
             ExtractionRaidResult     _result{ ExtractionRaidResult::Ongoing };
+            QuestStatus              _questStatus{ QuestStatus::NotStarted };
             hashed_string            _selectedItem{}; ///< 기지에서 고른 칸의 아이템(빈 칸이거나 아이템 표에 없으면 빈 이름)
             ExtractionRaidRun::Offer _offer{};        ///< 기지에서 고른 거래. `_id` 가 비면 거래를 고르지 않았다
             int64                    _money{ 0 };
             int32                    _offerValue{ 0 }; ///< 산 것의 값, 의뢰의 지금 단계에서 센 수
             int32                    _offerNeed{ 0 };  ///< 의뢰의 지금 단계가 세야 하는 수
-            QuestStatus              _questStatus{ QuestStatus::NotStarted };
             int32                    _health{ 0 };
             int32                    _bleedCount{ 0 };
             int32                    _armorTier{ 0 };

@@ -66,11 +66,11 @@ namespace sw
         , _listCommandRegistration{}
         , _shownMin{ 0.0f }
         , _shownMax{ 0.0f }
-        , _ticksPerFrame{ 1 }
         , _screen{}
         , _bOpen{ SW_FALSE }
         , _bPaused{ SW_FALSE }
         , _bSyncing{ SW_FALSE }
+        , _ticksPerFrame{ 1 }
     {
     }
 

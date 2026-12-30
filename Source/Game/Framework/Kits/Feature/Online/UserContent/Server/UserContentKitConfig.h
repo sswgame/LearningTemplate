@@ -34,11 +34,11 @@ namespace sw
         /** @brief 계정 하나가 창(`_uploadSpan`) 하나에 올릴 수 있는 수입니다. 넘으면 `kRateLimited` 입니다. */
         PROPERTY( Required, Min = 1, Max = 1000 )
         int32 _uploadLimit{ 0 };
-        PROPERTY( Required, Min = 1, Units = ms )
-        Duration _uploadSpan{};
         /** @brief 계정 하나가 창(`_reportSpan`) 하나에 낼 수 있는 신고 수입니다. GM 신고 큐를 도배로 채우지 못하게 한다. */
         PROPERTY( Required, Min = 1, Max = 1000 )
         int32 _reportLimit{ 0 };
+        PROPERTY( Required, Min = 1, Units = ms )
+        Duration _uploadSpan{};
         PROPERTY( Required, Min = 1, Units = ms )
         Duration _reportSpan{};
         /** @brief 신고한 표식의 TTL 입니다. 이 기간 안의 재신고(같은 계정 · 같은 콘텐츠)는 새 신고가 되지 않습니다. 닫힌 신고의 보존(`_closedReportTTL`)과 맞춥니다. */

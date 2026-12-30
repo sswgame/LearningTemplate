@@ -83,12 +83,12 @@ namespace sw
         void disable();
 
     private:
-        PROPERTY( Category = "Stealth", DisplayName = "Team", Min = 0, Max = 3, Tooltip = "Stimulus sources of this team are ignored" )
-        int32 _team{ 1 };
         PROPERTY( Category = "Stealth", DisplayName = "Senses" )
         AIPerceptionSettings _senses{};
         PROPERTY( Category = "Stealth", DisplayName = "Awareness" )
         AwarenessSettings _awarenessSettings{};
+        PROPERTY( Category = "Stealth", DisplayName = "Team", Min = 0, Max = 3, Tooltip = "Stimulus sources of this team are ignored" )
+        int32 _team{ 1 };
         // shortcut: 순찰은 처음 자리와 그 옆 한 점을 오가는 직선이다(수색 이동도 직선), 경비 AI 를 `NavMeshAgentComponent` 로 몰 때 올린다
         PROPERTY( Category = "Patrol", DisplayName = "Patrol Offset", Units = m, Tooltip = "Walks between the start position and start plus this while unaware; zero stands still" )
         float3 _patrolOffset{};

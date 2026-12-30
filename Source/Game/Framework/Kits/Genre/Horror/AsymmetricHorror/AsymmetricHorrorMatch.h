@@ -144,7 +144,9 @@ namespace sw
         PROPERTY( RuntimeState )
         float3 _forward{ 0.0f, 0.0f, 1.0f };
         PROPERTY( RuntimeState )
-        float3                           _busyExit{};      ///< 넘기가 끝나면 설 위치
+        float3 _busyExit{}; ///< 넘기가 끝나면 설 위치
+        PROPERTY( RuntimeState )
+        int32                            _carrying{ constant::InvalidIndex::kInt32 };
         const AsymmetricHorrorKillerDef* _pDef{ nullptr }; ///< 카탈로그에서 빌린 정의(`make` 가 세운다)
         PROPERTY( RuntimeState )
         Countdown _attackCooldown{};
@@ -156,8 +158,6 @@ namespace sw
         Countdown _abilityCooldown{};
         PROPERTY( RuntimeState )
         Countdown _abilityRemaining{}; ///< 능력의 효과가 남은 시간이다
-        PROPERTY( RuntimeState )
-        int32 _carrying{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState )
         int32 _breakingPallet{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState )

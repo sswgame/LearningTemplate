@@ -362,10 +362,10 @@ namespace sw
         vector<ScavengerNoise> _listNoise{}; ///< 아직 들리는 소리
         PROPERTY( RuntimeState )
         uint32 _humanMask{ 0 }; ///< 사람이 잡은 승무원의 비트(승무원 0 은 늘 사람이라 넣지 않는다)
-        PROPERTY( RuntimeState )
-        vector<Countdown> _listStep{}; ///< 승무원마다 다음 걸음까지. 수는 승무원 수와 같다(손 본문이 본다)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _fine{ 0 }; ///< 벌금을 낸 마지막 이륙의 벌금
+        PROPERTY( RuntimeState )
+        vector<Countdown> _listStep{}; ///< 승무원마다 다음 걸음까지. 수는 승무원 수와 같다(손 본문이 본다)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _threatKillCount{ 0 };
         PROPERTY( NoSave )

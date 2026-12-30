@@ -88,7 +88,7 @@ namespace sw
     private:
         string                   _prefabPath;
         StressTestGridLayout     _layout;
-        vector<GameObjectHandle> _listObject;  ///< 자리 번호마다 지금 서 있는 오브젝트
         uint32                   _churnCursor; ///< 다음에 갈아 끼울 자리(차례로 돌므로 늘 가장 오래된 것이다)
+        vector<GameObjectHandle> _listObject;  ///< 자리 번호마다 지금 서 있는 오브젝트
     };
 } // namespace sw

@@ -125,6 +125,8 @@ namespace sw
         PeriodicProgressRules _liveRules{};
         PROPERTY( Category = "Hero Shooter", Tooltip = "Time scale range of the tactical pause" )
         GameSpeedRange _speedRange{};
+        PROPERTY( Category = "Hero Shooter", Min = 0, Tooltip = "Hits credited to the ultimate of the hero who lands a deathblow" )
+        int32 _executionUltimateHits{ 2 };
         PROPERTY( Category = "Hero Shooter", Min = 0, Tooltip = "Day number the demo plays on (no wall clock, so the run is repeatable)" )
         int64 _seasonDay{ 0 };
         PROPERTY( Category = "Hero Shooter", Min = 1 )
@@ -139,8 +141,6 @@ namespace sw
         StrikeRules _bossStrikeRules{};
         PROPERTY( Category = "Hero Shooter", Tooltip = "Health of every hero; a downed hero waits for a revive" )
         HealthRules _heroHealthRules{};
-        PROPERTY( Category = "Hero Shooter", Min = 0, Tooltip = "Hits credited to the ultimate of the hero who lands a deathblow" )
-        int32 _executionUltimateHits{ 2 };
         PROPERTY( Category = "Hero Shooter", Min = 0, Tooltip = "Hits credited to the ultimate of the hero who finishes reviving a teammate" )
         int32 _reviveUltimateHits{ 1 };
         PROPERTY( Category = "Hero Shooter", Min = 0, Tooltip = "Resurrection marks a hero can hold; a deathblow earns one" )
@@ -164,19 +164,21 @@ namespace sw
         PeriodicProgress _progress{};
         PROPERTY( RuntimeState, Min = 0 )
         float32 _strangerDistance{ 20.0f };
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _executionCount{ 0 };
         PROPERTY( RuntimeState )
         HealthStateMachine _bossHealth{};
         PROPERTY( RuntimeState )
         StrikeState _bossStrike{};
         PROPERTY( RuntimeState )
         vector<HeroSeatLife> _listSeatLife{}; ///< 자리마다
-        PROPERTY( RuntimeState, Min = 0 )
-        int32 _executionCount{ 0 };
         PROPERTY( RuntimeState )
         AIDirectorIntensityModel _combat{}; ///< 음악의 전투 강도. 정의는 `startGame` 이 상태를 읽기 앞에 묶는다
         PROPERTY( RuntimeState )
         uint8 _bRewardGranted : 1;
 
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _musicIntensity{ 0 }; ///< 전투 강도의 단계(0 탐색 · 1 산발 · 2 중간 · 3 격전)
         PROPERTY( RuntimeState )
         string _heroText{}; ///< 자리마다 "영웅:궁극기%"
         PROPERTY( RuntimeState )
@@ -197,7 +199,5 @@ namespace sw
         string _lifeText{}; ///< 자리마다 "상태:회생 표식"
         PROPERTY( RuntimeState )
         string _opponentText{}; ///< 상대 팀 자리마다 "영웅:상태:체력"
-        PROPERTY( RuntimeState, Min = 0 )
-        int32 _musicIntensity{ 0 }; ///< 전투 강도의 단계(0 탐색 · 1 산발 · 2 중간 · 3 격전)
     };
 } // namespace sw

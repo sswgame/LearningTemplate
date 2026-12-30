@@ -42,9 +42,9 @@ namespace sw
 
     SplineRoadComponent::SplineRoadComponent( GameObject& owner )
         : Component{ owner }
-        , _previewState{}
         , _bFlattenTerrain{ SW_FALSE }
         , _bReportedBakeMissing{ SW_FALSE }
+        , _previewState{}
     {
         setCanEverTick( ISplineRoadPreview::find() != nullptr );
     }

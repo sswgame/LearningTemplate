@@ -552,17 +552,17 @@ namespace sw
         , _listBenchMesh{}
         , _listInstanceBatch{}
         , _instanceCubeCount{ 0 }
-        , _listMeshVariant{}
         , _churnCursor{ 0 }
+        , _listMeshVariant{}
         , _listTransformWrite{}
         , _keyLight{}
         , _listBenchExtra{}
         , _listCharacter{}
-        , _characterChurnCursor{ 0 }
         , _prefabField{}
         , _glassMaterial{ nullptr }
         , _listChurnInstance{}
         , _churnRandom{}
+        , _characterChurnCursor{ 0 }
         , _churnFrame{ 0 }
         , _appearanceChurnFrame{ 0 }
         , _benchElapsed{ 0.0f }

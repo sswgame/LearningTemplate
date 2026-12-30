@@ -140,6 +140,8 @@ namespace sw
         PROPERTY( NoSave, ReadOnly, Watch = "Village.TalkCount", Tooltip = "Times the farmer talked to a villager since the scene started" )
         int32 _talkCount{ 0 };
 
+        PROPERTY( CustomSave )
+        uint8                          _bHasPendingSave : 1; ///< `_pendingSave` 를 아직 걸지 않았다
         BoundAssetRef<ScheduleCatalog> _pCatalog;
         PROPERTY( NoSave )
         NavGrid _navGrid;
@@ -151,8 +153,6 @@ namespace sw
         ScheduleSimulation _schedule;
         PROPERTY( CustomSave )
         ScheduleSaveState _pendingSave; ///< 일정이 서기 전에 읽은 저장 상태(`startGame` 이 건다)
-        PROPERTY( CustomSave )
-        uint8 _bHasPendingSave : 1; ///< `_pendingSave` 를 아직 걸지 않았다
         PROPERTY( NoSave )
         vector<float3> _listPosition; ///< 마을 사람마다 이번 틱의 일정상 위치(뷰가 읽는다)
         PROPERTY( NoSave )

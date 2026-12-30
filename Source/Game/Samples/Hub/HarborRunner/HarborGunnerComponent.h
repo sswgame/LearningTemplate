@@ -102,12 +102,6 @@ namespace sw
         MaterialTintCache _tintCache;
         PROPERTY( NoSave )
         GameSeconds _frameTime{ 0.0f }; ///< 이번 틱의 시간(틱 뒤 `step` 이 읽는다)
-        PROPERTY( NoSave )
-        GameSoundQueue _soundQueue; ///< 이번 걸음에 총이 낸 소리
-        PROPERTY( NoSave )
-        vector<GameObject*> _listTagged; ///< 걸음마다 쓰는 버퍼(아래도)
-        PROPERTY( NoSave )
-        vector<InteractionCandidate> _listCandidate;
         PROPERTY( RuntimeState )
         uint8 _bArmed : 1; ///< 총을 들었다(내려가 있으면 다음 걸음이 새로 든다)
         PROPERTY( NoSave )
@@ -115,5 +109,11 @@ namespace sw
         PROPERTY( NoSave )
         uint8                  _bPressed : 1; ///< 이번 틱에 발사 버튼이 눌렸다
         [[maybe_unused]] uint8 _reserved : 5;
+        PROPERTY( NoSave )
+        GameSoundQueue _soundQueue; ///< 이번 걸음에 총이 낸 소리
+        PROPERTY( NoSave )
+        vector<GameObject*> _listTagged; ///< 걸음마다 쓰는 버퍼(아래도)
+        PROPERTY( NoSave )
+        vector<InteractionCandidate> _listCandidate;
     };
 } // namespace sw

@@ -79,9 +79,9 @@ namespace sw
         PROPERTY( NoSave )
         Record _record{};
         PROPERTY( NoSave )
-        Subscription _healthSubscription{};
-        PROPERTY( NoSave )
         float32 _sinceHit{ 0.0f };
+        PROPERTY( NoSave )
+        Subscription _healthSubscription{};
     };
 
     /** @brief 수련 과정 하나의 씬 데이터입니다. */
@@ -222,6 +222,10 @@ namespace sw
         vector<TrainingDrillDef> _listDrill{};
         PROPERTY( Category = "Training", DisplayName = "Fatigue Recovery Per Second", Tooltip = "Fatigue removed per second while not training", Min = 0.0 )
         float32 _recoveryPerSecond{ 1.0f };
+        PROPERTY( Category = "Training", DisplayName = "Repeat", Tooltip = "Restart the finished drill while it can be paid and fatigue allows (idle training)" )
+        uint8 _bRepeat : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bLastPassed : 1;
         PROPERTY( Category = "Training", DisplayName = "Offline Cap", Tooltip = "Longest closed-game time that counts for idle training", Min = 0.0, Units = s )
         Duration _offlineCap{ Duration::fromSeconds( 8 * 60 * 60 ) };
 
@@ -241,9 +245,5 @@ namespace sw
         int32 _offlineCompletedCount{ 0 };
         PROPERTY( NoSave )
         Subscription _saveLoadedSubscription{};
-        PROPERTY( Category = "Training", DisplayName = "Repeat", Tooltip = "Restart the finished drill while it can be paid and fatigue allows (idle training)" )
-        uint8 _bRepeat : 1;
-        PROPERTY( RuntimeState )
-        uint8 _bLastPassed : 1;
     };
 } // namespace sw

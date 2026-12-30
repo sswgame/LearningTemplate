@@ -1002,8 +1002,8 @@ namespace sw
     }
 
     JRPGRandomEncounter::JRPGRandomEncounter( const JRPGCatalog& catalog, uint32 seed )
-        : _random{}
-        , _pCatalog{ &catalog }
+        : _pCatalog{ &catalog }
+        , _random{}
         , _seed{ seed }
         , _counter{}
     {

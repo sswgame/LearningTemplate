@@ -117,10 +117,10 @@ namespace sw
         PROPERTY( Category = "Match", DisplayName = "Player Bot", Tooltip = "The computer also plays champion 0" )
         uint8 _bPlayerBot{ 0 };
 
+        PROPERTY( RuntimeState )
+        FixedStepTimer                   _timer{ LaneBattleMatch::kStep, 0.5f };
         BoundAssetRef<LaneBattleCatalog> _pCatalog{};
         PROPERTY( NoSave )
         LaneBattleMatch _match{};
-        PROPERTY( RuntimeState )
-        FixedStepTimer _timer{ LaneBattleMatch::kStep, 0.5f };
     };
 } // namespace sw

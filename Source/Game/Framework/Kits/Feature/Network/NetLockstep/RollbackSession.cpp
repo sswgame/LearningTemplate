@@ -19,6 +19,8 @@ namespace sw
         , _listPeer{}
         , _sendWindow{}
         , _settings{}
+        , _bStateTooLargeReported{ SW_FALSE }
+        , _reserved{ 0 }
         , _pHost{ nullptr }
         , _pGame{ nullptr }
         , _playerCount{ 0 }
@@ -33,8 +35,6 @@ namespace sw
         , _hostStateFrame{ constant::InvalidIndex::kInt32 }
         , _sentStateFrame{ 0 }
         , _correctionCount{}
-        , _bStateTooLargeReported{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 

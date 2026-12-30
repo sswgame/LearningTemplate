@@ -124,10 +124,10 @@ namespace sw
     private:
         PROPERTY( NoSave )
         GameObjectHandle _indexSource{}; ///< 색인에 적는 이 집는 쪽의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
-        PROPERTY( Category = "Grab", DisplayName = "Hold Offset", Tooltip = "Where the held object sits, in this object's space", Units = m )
-        float3 _holdOffset{ 0.0f, 1.0f, 0.6f };
         PROPERTY( Category = "Grab", DisplayName = "Held", Tooltip = "Object held now (runtime)" )
         GameObjectHandle _held{};
+        PROPERTY( Category = "Grab", DisplayName = "Hold Offset", Tooltip = "Where the held object sits, in this object's space", Units = m )
+        float3 _holdOffset{ 0.0f, 1.0f, 0.6f };
         PROPERTY( RuntimeState )
         PhysicsBodyType _heldBodyType{ PhysicsBodyType::Dynamic }; ///< 집기 전의 강체 종류. 쥔 채 저장 · 되살아난 뒤 놓아도 그 종류로 돌아간다
         PROPERTY( Category = "Input", DisplayName = "Grab Button", Tooltip = "Pawn intent button that picks up or puts down (empty: no input, code and dev commands only)" )

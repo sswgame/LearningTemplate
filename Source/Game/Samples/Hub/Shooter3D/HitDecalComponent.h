@@ -76,9 +76,9 @@ namespace sw
         PROPERTY( NoSave )
         DeterministicRandom32 _random;
         PROPERTY( NoSave )
-        vector<PhysicsCastHit3D> _listCastScratch; ///< `tryGetSurface` 의 광선 질의 그릇 — 맞음마다 할당하지 않는다
+        uint32 _spawnedCount; ///< 지금까지 세운 데칼 수(지워진 것 포함). 런타임은 읽지 않아 getter 가 없고 감시 값 `Hit.DecalCount` 는 반사 칸으로 읽는다
         PROPERTY( NoSave )
-        uint32       _spawnedCount;    ///< 지금까지 세운 데칼 수(지워진 것 포함). 런타임은 읽지 않아 getter 가 없고 감시 값 `Hit.DecalCount` 는 반사 칸으로 읽는다
-        Subscription _hitSubscription; ///< 맞음 사건 구독(`handleHit`)
+        vector<PhysicsCastHit3D> _listCastScratch; ///< `tryGetSurface` 의 광선 질의 그릇 — 맞음마다 할당하지 않는다
+        Subscription             _hitSubscription; ///< 맞음 사건 구독(`handleHit`)
     };
 } // namespace sw

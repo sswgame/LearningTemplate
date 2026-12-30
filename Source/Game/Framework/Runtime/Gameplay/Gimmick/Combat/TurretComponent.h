@@ -209,6 +209,8 @@ namespace sw
         int32 _hitCount{ 0 };
 
         PROPERTY( NoSave )
+        SceneTeleportCursor _targetTeleport; ///< 대상이 순간이동하면 그 스텝의 속도를 세지 않는다
+        PROPERTY( NoSave )
         vector<InteractionCandidate> _listCandidate; ///< 스텝마다 대상 후보를 모으는 버퍼(용량 재사용)
         PROPERTY( NoSave )
         vector<GameObject*> _listTagged; ///< 스텝마다 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
@@ -218,8 +220,6 @@ namespace sw
         ProjectileSimulation _projectiles; ///< 날아가는 탄
         PROPERTY( RuntimeState )
         GameObjectHandle _previousTarget{}; ///< 지난 스텝의 대상(속도를 잴 때 같은 대상인지 본다)
-        PROPERTY( NoSave )
-        SceneTeleportCursor _targetTeleport; ///< 대상이 순간이동하면 그 스텝의 속도를 세지 않는다
         PROPERTY( NoSave )
         optional<bool> _restoredTeleport{}; ///< 상태가 실어 온 "안 읽은 순간이동" — 되돌린 뒤 첫 스텝이 커서 대신 읽는다
         PROPERTY( CustomSave )

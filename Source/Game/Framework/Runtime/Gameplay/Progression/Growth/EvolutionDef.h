@@ -71,13 +71,13 @@ namespace sw
         hashed_string _place{}; ///< 비면 아무 데서나
         PROPERTY( Name = "trade" )
         bool _bTrade{ false };
+        PROPERTY( Name = "revertible" )
+        bool _bRevertible{ false };
         // shortcut: 재료는 분기마다 한 종류다, 두 종류 넘게 드는 데이터가 생기면 `ItemStackList` 로 올린다
         PROPERTY( Name = "material" )
         CatalogKey<ItemDef> _materialID{};
         PROPERTY( Name = "materialCount", Min = 1 )
         int32 _materialCount{ 1 };
-        PROPERTY( Name = "revertible" )
-        bool _bRevertible{ false };
 
         /** @brief 계기와 조건이 맞는지입니다. 재료는 보지 않는다(`hasMaterials`). */
         bool isMet( const EvolutionContext& context ) const

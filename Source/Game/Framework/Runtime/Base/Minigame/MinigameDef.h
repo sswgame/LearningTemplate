@@ -46,8 +46,6 @@ namespace sw
         hashed_string _name{}; ///< 게임이 싣는 팩 전체에서 하나뿐인 이름 — `minigame.enter <이름>` 과 매니페스트의 `owner` 가 이 이름을 쓴다
         PROPERTY( Required )
         DataPath _map; ///< 들어갈 맵 씬(에셋 id)
-        PROPERTY( Required )
-        MinigameEntry _entry{ MinigameEntry::SceneSwitch }; ///< 들어가는 방식
         PROPERTY()
         string _matchMode{}; ///< 매치형이면 매칭 모드(서버 매칭 키트 `MatchModeCatalog` 의 id) — 적으면 배정받은 매치로만 들어간다(`MinigameSubsystem::enterMatch`). 아래 둘과 함께 적는다
         PROPERTY()
@@ -67,6 +65,8 @@ namespace sw
         // 언리얼 · 유니티에는 이 자리의 엔진 기능이 없고 게임마다 "세이브 가능?" 깃발을 둔다(RDR2 · 용과 같이는 미니게임 동안 막고, 농장 · 도시 건설처럼 긴 판은 안에서 저장한다).
         PROPERTY( Name = "saveAllowed" )
         bool _bSaveAllowed{ true }; ///< 참이면 안에서 저장한다(세이브가 이 미니게임과 덮인 바탕 씬을 함께 담고, 불러오면 이 미니게임 안으로 들어간다 — `MinigameSubsystem::travelToSavedMinigame`). 거짓이면 판이 끝날 때까지 저장을 막는다(`SaveBlockList`, 대전 · 오락기처럼 되돌려 다시 하면 안 되는 짧은 판)
+        PROPERTY( Required )
+        MinigameEntry _entry{ MinigameEntry::SceneSwitch }; ///< 들어가는 방식
         PROPERTY( Name = "localPlayers", Min = 1, Max = 4 )
         int32 _localPlayerCount{ 1 }; ///< 한 화면에서 함께 하는 사람 수. 2 이상이면 켜는 동안 입력 사용자를 연다(`InputUsers::open`)
         PROPERTY( Min = -1 )

@@ -90,14 +90,14 @@ namespace sw
 
         PROPERTY( Required )
         DefenseType _type{ DefenseType::Hit };
+        PROPERTY( Min = 0.0 )
+        float32 _shake{ 0.0f }; ///< 카메라 흔들림 크기(m)
         PROPERTY( Min = 0.0, Units = s )
         Duration _hitstop{}; ///< 세상을 멈추는 시간
         PROPERTY()
         hashed_string _sound{}; ///< 오디오 이벤트(키트의 소리 줄이 낸다)
         PROPERTY()
         hashed_string _prefab{}; ///< 맞은 자리에 띄울 VFX 프리팹
-        PROPERTY( Min = 0.0 )
-        float32 _shake{ 0.0f }; ///< 카메라 흔들림 크기(m)
         PROPERTY( Min = 0.0, Units = s )
         Duration _shakeDuration{};
     };

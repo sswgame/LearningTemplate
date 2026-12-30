@@ -112,6 +112,8 @@ namespace sw
 
         PROPERTY()
         bool _bEnabled{ true };
+        PROPERTY( Tooltip = "No off-road slowdown while boosting" )
+        bool _bIgnoresOffroad{ true };
         PROPERTY( Min = 0.0, Units = "m/s", Tooltip = "Added to the top speed while boosting" )
         float32 _speedBonus{ 8.0f };
         PROPERTY( Min = 0.0, Units = "m/s2", Tooltip = "Push while boosting, regardless of the pedal" )
@@ -120,8 +122,6 @@ namespace sw
         float32 _impulse{ 3.0f };
         PROPERTY( Min = 0.0, Tooltip = "Boost time of one nitro", Units = s )
         Duration _nitroBoostTime{ Duration::fromSeconds( 2 ) };
-        PROPERTY( Tooltip = "No off-road slowdown while boosting" )
-        bool _bIgnoresOffroad{ true };
     };
 
     /** @brief 공중 제어 모듈: 점프와 공중 조향, 공중에서의 낙하 중력(게임 손맛용, 경사 중력과 따로)입니다. 끄면 점프가 없고 공중 조향이 0 이며 낙하는 몸의 중력입니다. */
@@ -204,8 +204,6 @@ namespace sw
         float32 _steerMinSpeed{ 2.0f };
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "How much the ground speed scale applies (1 fully, 0 ignores it)" )
         float32 _offroadSensitivity{ 1.0f };
-        PROPERTY( Min = 0.0, Units = m, Tooltip = "Ground dropping more than this lifts the vehicle off (ledges)" )
-        float32 _groundSnapDistance{ 0.3f };
         PROPERTY( Tooltip = "Body: mass, gravity, slope pull, rolling resistance, air drag" )
         InertiaSettings _inertia;
         PROPERTY()
@@ -220,6 +218,8 @@ namespace sw
         VehicleHoverModule _hover;
         PROPERTY()
         VehicleRailModule _rail;
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "Ground dropping more than this lifts the vehicle off (ledges)" )
+        float32 _groundSnapDistance{ 0.3f };
 
         /** @brief 구동 가속도(m/s²)입니다. 최대 구동력 ÷ 질량입니다. */
         float32 computeDriveAcceleration() const { return _maxDriveForce / _inertia._mass; }
@@ -368,7 +368,9 @@ namespace sw
         PROPERTY( NoSave )
         NotificationBuffer<KinematicVehicleEvent> _eventBuffer;
         PROPERTY( RuntimeState )
-        FixedStepTimer        _timer{ constant::time::kDefaultFixedStepSeconds, 0.25f };
+        FixedStepTimer _timer{ constant::time::kDefaultFixedStepSeconds, 0.25f };
+        PROPERTY( RuntimeState, Min = 0 )
+        float32               _glideGravity{ 0.0f }; ///< 활공 중의 낙하 중력(0 이면 활공이 아니다)
         const IVehicleGround* _pGround;
         const SplinePath*     _pRail;
         PROPERTY( RuntimeState )
@@ -391,8 +393,6 @@ namespace sw
         int32 _driftDirection{ 0 }; ///< -1 은 왼쪽, 1 은 오른쪽, 0 은 드리프트 아님
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bAirborne{ SW_FALSE };
-        PROPERTY( RuntimeState, Min = 0 )
-        float32 _glideGravity{ 0.0f }; ///< 활공 중의 낙하 중력(0 이면 활공이 아니다)
         PROPERTY( NoSave )
         uint8 _bBoostQueued : 1; ///< `advance` 가 걸음 없는 프레임에 받은 부스트 눌림
         PROPERTY( NoSave )

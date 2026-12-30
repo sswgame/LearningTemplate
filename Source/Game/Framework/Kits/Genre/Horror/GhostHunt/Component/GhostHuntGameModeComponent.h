@@ -210,6 +210,8 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Coins Sound" )
         hashed_string _coinsSound;
 
+        PROPERTY( RuntimeState, Min = 0.0, Watch = "GhostHunt.Health", Tooltip = "Player health" )
+        float32                     _health{ 0.0f };
         BoundAssetRef<GhostCatalog> _pCatalog;
         BoundAssetRef<AreaGraph>    _pGraphAsset;
         BoundAssetRef<LootCatalog>  _pLoot;
@@ -226,6 +228,8 @@ namespace sw
         optional<GhostMansion> _mansion; ///< 판이 열렸을 때만 있다(위 넷을 빌린다)
         PROPERTY( RuntimeState )
         GhostHuntCommand _command{}; ///< 마지막 입력. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
+        PROPERTY( RuntimeState, Min = 0, Max = 1 )
+        uint8 _bStrobeHeld{ SW_FALSE }; ///< 앞 걸음에 스트로브를 모으고 있었다(뗀 걸음에 터진다)
         PROPERTY( NoSave )
         vector<GhostEvent> _listGhostEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
         PROPERTY( NoSave )
@@ -234,10 +238,6 @@ namespace sw
         float2 _playerPosition{ 0.0f, 0.0f };
         PROPERTY( RuntimeState )
         float2 _facing{ 0.0f, 1.0f };
-        PROPERTY( RuntimeState, Min = 0.0, Watch = "GhostHunt.Health", Tooltip = "Player health" )
-        float32 _health{ 0.0f };
-        PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bStrobeHeld{ SW_FALSE }; ///< 앞 걸음에 스트로브를 모으고 있었다(뗀 걸음에 터진다)
 
     private:
         PROPERTY( Interface = ICameraFocusSource )

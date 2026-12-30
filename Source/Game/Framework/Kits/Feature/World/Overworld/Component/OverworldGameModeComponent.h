@@ -179,8 +179,6 @@ namespace sw
         PROPERTY( NoSave )
         float3 _heroPosition; ///< 뷰가 읽는 주인공 발 자리(걸음 상태로 매 걸음 다시 계산한다)
         PROPERTY( NoSave )
-        float32 _tileSize; ///< 땅 타일셋의 한 칸 크기
-        PROPERTY( NoSave )
         GameObjectHandle _talkTarget; ///< 열린 대화의 주민(없으면 무효)
         PROPERTY( NoSave )
         GameObjectHandle _pendingTarget; ///< `TalkRequest::Start` 의 주민
@@ -188,6 +186,8 @@ namespace sw
         TalkRequest _pendingTalk;
         PROPERTY( NoSave )
         TravelRequest _pendingTravel;
+        PROPERTY( NoSave )
+        float32 _tileSize; ///< 땅 타일셋의 한 칸 크기
         PROPERTY( NoSave )
         int2 _pendingWarpTile; ///< `TravelRequest::Warp` 의 도착 칸
         PROPERTY( NoSave )

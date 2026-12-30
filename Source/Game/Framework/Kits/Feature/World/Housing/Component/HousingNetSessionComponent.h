@@ -53,6 +53,9 @@ namespace sw
         int32 _maxRequestsPerTick{ 8 };
 
         PROPERTY( NoSave )
+        uint8                  _bStarted : 1; ///< 처리기를 걸고 시작했다 — 그 뒤 구독이 풀리면(`isStarted` false) 세션이 닫힌 것이다
+        [[maybe_unused]] uint8 _reserved : 7;
+        PROPERTY( NoSave )
         HousingReplicationServer _server;
         PROPERTY( NoSave )
         HousingReplicationClient _client;
@@ -65,8 +68,5 @@ namespace sw
         vector<HousingEditRequest> _listRequest;
         PROPERTY( NoSave )
         vector<HousingEditReply> _listReply;
-        PROPERTY( NoSave )
-        uint8                  _bStarted : 1; ///< 처리기를 걸고 시작했다 — 그 뒤 구독이 풀리면(`isStarted` false) 세션이 닫힌 것이다
-        [[maybe_unused]] uint8 _reserved : 7;
     };
 } // namespace sw

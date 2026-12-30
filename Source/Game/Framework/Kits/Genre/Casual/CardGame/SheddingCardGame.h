@@ -192,8 +192,6 @@ namespace sw
         PROPERTY( RuntimeState, Min = -1 )
         int32 _winner{ constant::InvalidIndex::kInt32 };
         PROPERTY( RuntimeState )
-        SheddingCardColor _color{ SheddingCardColor::Red };
-        PROPERTY( RuntimeState )
         vector<CardPile> _listHand{}; ///< 사람 수는 설정이 정한다 — 읽은 목록도 같은 수여야 한다
         PROPERTY( RuntimeState )
         CardPile _drawPile{};
@@ -201,5 +199,7 @@ namespace sw
         CardPile _discardPile{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
+        PROPERTY( RuntimeState )
+        SheddingCardColor _color{ SheddingCardColor::Red };
     };
 } // namespace sw

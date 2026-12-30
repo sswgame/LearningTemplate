@@ -146,8 +146,8 @@ namespace sw
             string          _slot;               ///< 읽은 슬롯 이름
             vector<uint8>   _bytes;              ///< 읽은 봉투 바이트(`restoreLoadedScene` 이 풀며 꺼낸다)
             uint32          _sessionTravel;      ///< 이 불러오기의 이동 번호(`GameSceneSubsystem::beginSessionTravel`)
-            AppliedFunction _onApplied;          ///< 적용의 끝을 받을 함수(자동 저장 되돌리기 — 슬롯 불러오기는 묶지 않는다)
             bool            _bRestored{ false }; ///< 찍은 씬이 활성이 된 자리에서 봉투를 풀었다(`restoreLoadedScene`)
+            AppliedFunction _onApplied;          ///< 적용의 끝을 받을 함수(자동 저장 되돌리기 — 슬롯 불러오기는 묶지 않는다)
         };
         optional<PendingSlotRestore> _pendingSlotRestore; ///< 씬을 옮기는 중인 세이브(없으면 없음) — 하나만 둔다, 겹친 불러오기는 거절한다
         /**

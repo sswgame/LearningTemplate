@@ -280,8 +280,6 @@ namespace sw
         const ScavengerMoonDef* _pMoon;
         PROPERTY( RuntimeState )
         uint32 _seed{ 1u };
-        PROPERTY( RuntimeState, Min = 0 )
-        float32 _hoursOnMoon{ 0.0f };
         PROPERTY( RuntimeState )
         ScavengerPhase _phase{ ScavengerPhase::InOrbit };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
@@ -292,6 +290,8 @@ namespace sw
         ScavengerFacility _facility; ///< 읽기 검사 · 지도 다시 만들기는 시설 형식의 `ReadValidate` · 읽은 뒤 처리기가 맡는다
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _hoursOnMoon{ 0.0f };
         PROPERTY( RuntimeState )
         ShopManager _shop; ///< 값 코덱(`ShopManager::serializeState`)으로 실려 제 읽기 검사를 그대로 지닌다. 맨 끝이라 앞 칸의 바이트 자리는 그대로다
     };

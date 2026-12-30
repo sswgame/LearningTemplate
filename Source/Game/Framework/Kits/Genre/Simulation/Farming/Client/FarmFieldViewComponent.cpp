@@ -174,6 +174,11 @@ namespace sw
         float32 _soilTop{ 0.08f };
 
         PROPERTY( NoSave )
+        uint8 _bSpawned : 1; ///< 칸 오브젝트가 서 있다
+        PROPERTY( NoSave )
+        uint8                  _bRejected : 1; ///< 작물 모델 표가 틀려 세우지 않는다(`validateModels`)
+        [[maybe_unused]] uint8 _reserved  : 6;
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _listTileObject; ///< 세운 칸 오브젝트(흙 · 작물) — 걷을 목록
         PROPERTY( NoSave )
         vector<TileView> _listTileView; ///< 칸 번호(`GridTopology::toIndex`) 차례
@@ -189,15 +194,13 @@ namespace sw
         shared_ptr<MaterialInstance> _plainCropLook;
         PROPERTY( NoSave )
         shared_ptr<MaterialInstance> _witheredCropLook;
-        PROPERTY( NoSave )
-        uint8 _bSpawned : 1; ///< 칸 오브젝트가 서 있다
-        PROPERTY( NoSave )
-        uint8                  _bRejected : 1; ///< 작물 모델 표가 틀려 세우지 않는다(`validateModels`)
-        [[maybe_unused]] uint8 _reserved  : 6;
     };
 
     FarmFieldViewComponent::FarmFieldViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&FarmFieldViewComponent::updateView>() )
+        , _bSpawned{ SW_FALSE }
+        , _bRejected{ SW_FALSE }
+        , _reserved{ 0 }
         , _listTileObject{}
         , _listTileView{}
         , _tintCache{}
@@ -206,9 +209,6 @@ namespace sw
         , _arrSoilLook{}
         , _plainCropLook{}
         , _witheredCropLook{}
-        , _bSpawned{ SW_FALSE }
-        , _bRejected{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 

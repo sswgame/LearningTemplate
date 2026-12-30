@@ -106,12 +106,12 @@ namespace sw
         string _condition{};
         PROPERTY( Tooltip = "Who the module acts on" )
         ZoneTargetRole _target{ ZoneTargetRole::Inherit };
+        PROPERTY( Tooltip = "Placement overrides only: merge, replace or remove the inherited module" )
+        ZoneOverrideOp _op{ ZoneOverrideOp::Merge };
         PROPERTY( Tooltip = "Parameters by name" )
         vector<ZoneParamDef> _listParam;
         PROPERTY( Tooltip = "First-match cases (Action modules)" )
         vector<ZoneCaseDef> _listCase;
-        PROPERTY( Tooltip = "Placement overrides only: merge, replace or remove the inherited module" )
-        ZoneOverrideOp _op{ ZoneOverrideOp::Merge };
 
         /**
          * @brief 모듈 에셋 파일로 읽을 때의 검사입니다(`ReflectedXMLFile::finishAsset`). `_type` 가 있어야 하고 다른 `_modulePath` 를 가리키지 못한다.

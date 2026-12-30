@@ -75,14 +75,14 @@ namespace sw
     private:
         PROPERTY( Category = "Flash", DisplayName = "Eye Height", Min = 0.0, Units = m )
         float32 _eyeHeight{ 1.6f };
+        PROPERTY( Category = "Flash", DisplayName = "Shake Amplitude", Min = 0.0, Units = m, Tooltip = "Camera shake of the view following this object at full strength; fades with the flash" )
+        float32 _shakeAmplitude{ 0.15f };
         PROPERTY( Category = "Flash", DisplayName = "Blind Duration", Min = 0.0, Units = s, Tooltip = "How long a full-strength flash blinds; the second half fades out" )
         Duration _blindDuration{ Duration::fromSeconds( 5 ) };
         PROPERTY( Category = "Flash", DisplayName = "Deaf Duration", Min = 0.0, Units = s, Tooltip = "How long a full-strength bang deafens; the second half fades out" )
         Duration _deafDuration{ Duration::fromSeconds( 6 ) };
         PROPERTY( Category = "Flash", DisplayName = "Whiteout", Tooltip = "Look of the screen at full blindness (white-out and washed afterimage)" )
         PostProcessSettings _whiteout{};
-        PROPERTY( Category = "Flash", DisplayName = "Shake Amplitude", Min = 0.0, Units = m, Tooltip = "Camera shake of the view following this object at full strength; fades with the flash" )
-        float32 _shakeAmplitude{ 0.15f };
 
         PROPERTY( RuntimeState )
         float32 _blindPeak{ 0.0f };

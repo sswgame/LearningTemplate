@@ -46,16 +46,16 @@ namespace sw
 
     RTSBattlefieldViewComponent::RTSBattlefieldViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&RTSBattlefieldViewComponent::updateViews>() )
+        , _bModelsChecked{ SW_FALSE }
+        , _bModelsValid{ SW_FALSE }
+        , _bCliffsSpawned{ SW_FALSE }
+        , _reserved{ 0 }
         , _unitModels{}
         , _unitViewPool{}
         , _unitViews{}
         , _listCliff{}
         , _tintCache{}
         , _listUnitLook{}
-        , _bModelsChecked{ SW_FALSE }
-        , _bModelsValid{ SW_FALSE }
-        , _bCliffsSpawned{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 

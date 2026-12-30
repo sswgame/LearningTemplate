@@ -162,6 +162,10 @@ namespace sw
         void queuePlayerSound( const KartRaceEvent& event );
 
     private:
+        PROPERTY( Category = "Data", DisplayName = "Items", Tooltip = "Rank table file (required while items are on); the items are KartItem fragments in the item catalog" )
+        AssetRef<KartItemCatalog> _itemCatalog;
+        PROPERTY( Category = "Data", DisplayName = "Vehicle", Required, Tooltip = "Vehicle tuning every kart drives (*.vehicle.xml)" )
+        AssetRef<KinematicVehicleSettings> _vehicleSettings;
         PROPERTY( Category = "Data", DisplayName = "Track", Required, Tooltip = "Track id in the catalog" )
         CatalogKey<KartTrackDef> _trackID{};
         /**
@@ -173,10 +177,6 @@ namespace sw
         uint8 _bSceneSpline : 1;
         PROPERTY( NoSave )
         uint8 _bGhostRacing : 1; ///< `_ghostPlayer` 가 이 판에 달린다
-        PROPERTY( Category = "Data", DisplayName = "Items", Tooltip = "Rank table file (required while items are on); the items are KartItem fragments in the item catalog" )
-        AssetRef<KartItemCatalog> _itemCatalog;
-        PROPERTY( Category = "Data", DisplayName = "Vehicle", Required, Tooltip = "Vehicle tuning every kart drives (*.vehicle.xml)" )
-        AssetRef<KinematicVehicleSettings> _vehicleSettings;
         PROPERTY( Category = "Race", DisplayName = "Bots", Tooltip = "Karts driven by the AI", Min = 1, Max = 7 )
         int32 _botCount{ 3 };
         PROPERTY( Category = "Race", DisplayName = "Local Players", Tooltip = "Karts 0 to this minus one are driven by local players; the rest by the AI", Min = 1, Max = 2 )
