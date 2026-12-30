@@ -253,6 +253,45 @@ SW_TEST_CASE( SurvivorsRunTest, PathsLeadToVictory )
     SW_EXPECT_TRUE( run.getPhase() == SurvivorsPhase::Victory );
 }
 
+/** @brief [SurvivorsRunTest] 켠 열기는 적의 체력을 올리고 정예 배율과 곱해지며, 처음 넘긴 열기는 승리에 금화를 더 준다 */
+SW_TEST_CASE( SurvivorsRunTest, HeatHardensEnemiesAndPaysAFirstClearBounty )
+{
+    constexpr const utf8* kHeatXML = R"(<RunUpgradeCatalog>
+        <Upgrade id="knife" type="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.5" range="3" count="1"/></Upgrade>
+        <Upgrade id="hide" type="Condition" maxRank="3" heat="1"><Stats enemyHealth="0.3"/></Upgrade>
+    </RunUpgradeCatalog>)";
+    RunUpgradeCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kHeatXML, "SurvivorsRunTest" ) );
+    SurvivorsRules rules   = makeRules();
+    rules._segmentTime     = 1.0f;
+    rules._eliteScale      = 5.0f;
+    rules._heatBountyGold  = 50;
+
+    for ( const int32 heat : { 0, 1 } )
+    {
+        SurvivorsRun run;
+        SW_REQUIRE_TRUE( run.initialize( catalog, rules, 9 ) );
+        if ( heat == 1 )
+            SW_REQUIRE_TRUE( run.choose( catalog, rules, 1 ) ); // [시작, hide]
+        SW_EXPECT_EQUAL( heat, run.getHeat( catalog ) );
+        SW_REQUIRE_TRUE( run.choose( catalog, rules, SurvivorsRun::kStartSlot ) );
+        const float32 healthScale = heat == 1 ? 1.3f : 1.0f;
+        SW_REQUIRE_TRUE( run.spawnEnemy( rules, float2{ 45.0f, 45.0f }, false ) );
+        SW_EXPECT_NEAR( 10.0f * healthScale, run.getEnemies().back()._hp, 1.0e-3f );
+        SW_REQUIRE_TRUE( run.spawnEnemy( rules, float2{ 45.0f, 45.0f }, true ) );
+        SW_EXPECT_NEAR( 50.0f * healthScale, run.getEnemies().back()._hp, 1.0e-3f );
+
+        for ( int32 segment = 0; segment < rules._floorCount; ++segment )
+        {
+            run.update( catalog, rules, 1.5f, float2{} );
+            if ( run.getPhase() == SurvivorsPhase::Path )
+                SW_REQUIRE_TRUE( run.choose( catalog, rules, 0 ) );
+        }
+        SW_REQUIRE_TRUE( run.getPhase() == SurvivorsPhase::Victory );
+        SW_EXPECT_EQUAL( rules._heatBountyGold * heat + run.getKillCount() / rules._killsPerGold, run.getGold() );
+    }
+}
+
 SW_TEST_CASE( SurvivorsRunTest, EvolutionReplacesWeaponAndBanishCannotStall )
 {
     constexpr const utf8* kEvolutionXML = R"(<RunUpgradeCatalog>

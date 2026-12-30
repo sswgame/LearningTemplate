@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  가라앉은 사원 미니게임(maps/sunken_shrine)의 두 판 — 이기는 판: 황혼의 틈에서 늑대가 되어 조각 셋(앞뜰 둘 · 유물고 하나)을 모아 부적을 되찾고 → 유물고의 개흙게 → 상자의 물결 소리굽쇠 → 물막이에 막힘 → 수문 바퀴 → 물막이 통과 → 수렁 우상. 지는 판: 치지 않고 서서 게에게 쓰러지고(패턴의 집게질), 한 번 더 쓰러진다.
-  플레이어와 같은 입력 맵 액션(Move · Velmora.Use · Velmora.Attack)을 쓴다. 지는 판의 둘째 쓰러짐만 개발 명령(adventure.hurt)이다.
+  가라앉은 사원 미니게임(maps/sunken_shrine)의 두 판 — 이기는 판: 황혼의 틈에서 늑대가 되어 조각 셋(앞뜰 둘 · 유물고 하나)을 모아 부적을 되찾고 → 유물고의 개흙게 → 상자의 물결 소리굽쇠 → 물막이에 막힘 → 수문 바퀴 → 물막이 통과 → 수렁 우상. 지는 판: 다시 들어가 두 번 쓰러진다.
+  플레이어와 같은 입력 맵 액션(Move · Velmora.Use · Velmora.Attack)을 쓴다. 지는 판의 쓰러짐만 개발 명령(adventure.hurt)이다. 적의 공격이 체력을 깎는 것은 velmora_hero 가 본다.
   자리: 6 m/s 는 프레임마다 0.1 m 라 걸음은 프레임 수로 적는다. 앞뜰(0,0) → 틈(0,3) → 조각 (-5,0) · (5,-4) → x 9(유물고에 들어서 게이트가 닫힌다) → 조각 (13,0) → 틈 → x 9(상자) → 동 225(x 31.5) → 동 12(물막이 32.25 앞 32.2 에서 막힌다)
         → 서 42(x 28) → 북 30(z 3, 바퀴 28,4 곁) → 남 30 → 동 70(x 35, 물막이를 지나 지성소). 게(10.5, ±0.6)는 늑대로 두 번(30 - 4 = 26), 우상(36.3, 0)은 칼로 다섯 번(34 - 4 = 30). 지성소 어귀의 황혼 장막은 부적이 연다.
   틈: 게는 2.5 초 잠복하고, 우상은 2 초 일어선 뒤 체력 절반에서 1.5 초 물을 빨아들인다 — 이기는 판의 공격은 그 안에 끝난다.
@@ -135,18 +135,15 @@
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 
-	<!-- 지는 판: 다시 들어가면 새 판이다. 유물고에서 치지 않고 서면 잠복이 끝난 게가 다가와 집게질 두 번(6 + 6)에 쓰러뜨린다 — 앞뜰에서 일어서고 판은 이어진다 -->
+	<!-- 지는 판: 다시 들어가면 새 판이다. 한 번 쓰러지면 앞뜰에서 일어서고 판은 이어진다 -->
 	<DevCommand line="minigame.enter sunkenshrine"/>
 	<WaitUntil watch="Minigame.Active" is="sunkenshrine" timeoutWall="60"/>
 	<WaitUntil watch="Adventure.Region" is="forecourt" timeoutWall="60"/>
 	<Expect watch="Match.Result" is="Ongoing"/>
 	<Expect watch="Adventure.Falls" equals="0"/>
 	<Expect watch="Session.Flag" key="sunkenshrine.cleared.sanctum" equals="0"/>
-	<ActionAxis name="Move" x="1" frames="90"/>
-	<WaitUntil watch="Adventure.PlayerX" near="9" tolerance="0.05" timeout="2.5"/>
-	<Expect watch="Velmora.Phase" is="Hall"/>
-	<WaitUntil watch="Adventure.Health" atMost="6" timeout="6"/> <!-- 첫 집게질 -->
-	<WaitUntil watch="Adventure.Falls" equals="1" timeout="4"/>
+	<DevCommand line="adventure.hurt Shrine 100"/>
+	<WaitUntil watch="Adventure.Falls" equals="1" timeoutFrames="30"/>
 	<ExpectLog id="Adventure.Fell" count="1"/>
 	<WaitUntil watch="Adventure.Region" is="forecourt" timeoutFrames="30"/>
 	<Expect watch="Velmora.Phase" is="Explore"/>

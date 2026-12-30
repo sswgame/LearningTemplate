@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  골짜기 복구 미니게임(maps/valley_restore/valley · 데이터 definitions/valley_restore) — 이기는 판과 지는 판.
-  이기는 판은 새 규칙을 차례로 지난다: 날마다 물을 받은 작물을 품질 2 로 거둔다 → 봄 6 일 품평회에 내 리본을 받는다 → 다음 날 편지함에 온 널빤지 · 묘목 편지를 읽는다 →
+  골짜기 복구 미니게임(maps/valley_restore/valley · 데이터 definitions/valley_restore)의 이기는 판.
+  새 규칙을 차례로 지난다: 날마다 물을 받은 작물을 품질 2 로 거둔다 → 봄 6 일 품평회에 내 리본을 받는다 → 다음 날 편지함에 온 널빤지 · 묘목 편지를 읽는다 →
   다리를 놓는다 → 묘목을 심고 이레 뒤 품질 1 열매를 딴다 → 품질 조건 레시피로 과수원 절임을 담근다 → 물뿌리개 · 곡괭이를 고쳐 복구 셋을 채운다.
-  지는 판은 아무것도 하지 않고 봄 28 일을 넘긴다. 걷기 · 도구는 허브 농장과 같은 입력(input/harvest_valley/farm.input.xml)이고, 밭 밖 지점은 farm.goto 로 선다.
+  봄 28 일을 넘겨 지는 것과 다시 들어간 판이 지난 깃발을 물려받지 않는 것은 MatchGoalGameModeTest 가 본다. 걷기 · 도구는 허브 농장과 같은 입력(input/harvest_valley/farm.input.xml)이고, 밭 밖 지점은 farm.goto 로 선다.
   구리 막대와 약초는 farm.give 로 받는다 — 광산 · 용광로 · 채집은 automation/harvest_valley/harvest_valley_gather 가 본다.
   감시 값: Match.Result · FarmLife.ItemQuality(가방 칸의 가장 높은 품질) · FarmLife.TreeProduce(과수 자리의 열매 수) · FarmLife.UnreadLetters · FarmLife.ProjectsDone.
   실행: App -scenario=dev/game/automation/valley_restore/valley_restore_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.valley_restore)
@@ -160,23 +160,5 @@
 	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="10"/>
 	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
-
-	<!-- 지는 판: 다시 들어간 판은 지난 판의 깃발 · 편지 · 복구로 시작하지 않는다. 봄 마지막 날(28 일)까지는 돌고, 여름 첫날에 진다 -->
-	<DevCommand line="minigame.enter valleyrestore"/>
-	<WaitUntil watch="Minigame.Active" is="valleyrestore" timeoutWall="60"/>
-	<WaitUntil watch="Match.Result" is="Ongoing" timeoutWall="60"/>
-	<AdvanceSimulation frames="5"/>
-	<Expect watch="FarmLife.ProjectsDone" equals="0"/>
-	<Expect watch="FarmLife.UnreadLetters" equals="0"/>
-	<Expect watch="FarmLife.TreeProduce" key="orchard_north" equals="0"/>
-	<Expect watch="Match.Result" is="Ongoing"/>
-	<AdvanceGameTime hours="648"/>
-	<AdvanceSimulation frames="5"/>
-	<Expect watch="Clock.Day" equals="27"/>
-	<Expect watch="Match.Result" is="Ongoing"/>
-	<AdvanceGameTime hours="24"/>
-	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="10"/>
-	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
-	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
 	<Pass/>
 </Scenario>

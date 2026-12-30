@@ -11,6 +11,7 @@
 
 SW_TEST_FILE_BEGIN( TestRhythmPlayState )
 
+// RhythmPlaySessionTest — 손을 놓은 판의 패배.
 // RhythmPlayStateTest — 리듬 한 판의 상태 바이트 신뢰 경계: 레인 대기열 · 판정 수 · 입력 기록 · 라이프 · 상태가 서로와 채보에 맞지 않으면 거절하고 판을 둔다.
 // 꾸민 바이트는 `writeState` 의 형식을 그대로 손으로 적는다. 키트 Game_Rhythm(nogpu).
 
@@ -122,6 +123,30 @@ namespace
         }
     };
 } // namespace
+
+/** @brief [RhythmPlaySessionTest] 한 번도 누르지 않으면 놓침마다 라이프가 깎여 곡이 끝나기 전에 지고, 점수 · 콤보는 0 이며 등급은 실패 등급이다 */
+SW_TEST_CASE( RhythmPlaySessionTest, UntouchedChartDrainsLifeAndFails )
+{
+    sw::RhythmChart chart;
+    SW_REQUIRE_TRUE( chart.loadFromDetachedText( R"(<Chart title="Song" artist="Band" level="1" lanes="2">
+        <Bpm beat="0" bpm="120"/>
+        <Note lane="0" beat="2"/><Note lane="1" beat="3"/><Note lane="0" beat="4"/><Note lane="1" beat="5"/>
+        <Note lane="0" beat="6"/><Note lane="1" beat="7"/><Note lane="0" beat="8"/><Note lane="1" beat="9"/>
+        <Note lane="0" beat="10"/><Note lane="1" beat="11"/><Note lane="0" beat="12"/><Note lane="1" beat="13"/>
+    </Chart>)",
+                                                 "RhythmPlaySessionTest" ) );
+    sw::RhythmPlaySession session;
+    SW_REQUIRE_TRUE( session.initialize( chart, makeSettings() ) );
+    session.update( 1.5f ); // 첫 노트(1 초)만 창을 지났다
+    SW_EXPECT_EQUAL( 1, session.getMissCount() );
+    SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, session.getState() );
+    session.update( 10.0f );
+    SW_EXPECT_EQUAL( sw::MatchResult::Lose, session.getState() );
+    SW_EXPECT_EQUAL( 10, session.getMissCount() ); // 라이프 100 을 10 씩 — 남은 두 노트는 판정하지 않는다
+    SW_EXPECT_EQUAL( 0, session.getMaxCombo() );
+    SW_EXPECT_EQUAL( int64{ 0 }, session.getScore() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "F" ), session.computeRank() );
+}
 
 /**
  * @brief [RhythmPlayStateTest] 실제 판은 왕복한다(롱노트를 누른 채로 이어진다). 형식에 맞게 꾸민 판도 읽힌다

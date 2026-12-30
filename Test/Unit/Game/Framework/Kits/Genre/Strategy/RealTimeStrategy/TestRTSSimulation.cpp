@@ -1321,6 +1321,65 @@ SW_TEST_CASE( RTSSimulationTest, PowerGatesSuperweaponCharge )
     SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::launchSuperweapon( *world, silo, sw::float3{ 25.0f, 0.0f, 25.0f } ) == sw::RTSCommandResult::CannotDo );
 }
 
+/** @brief [RTSSimulationTest] 전력을 쓰는 포탑은 전력이 모자라면 사거리 안의 적을 치지 않고, 발전소를 더하면 친다. */
+SW_TEST_CASE( RTSSimulationTest, LowPowerTurretHoldsItsFire )
+{
+    constexpr const utf8* kTurretXML = R"(
+  <Unit id="laser_turret" name="laser_turret" type="Building" hp="300" footprint="2" damage="16" range="6" cooldown="0.8" power="-50" producedBy="worker" sight="9"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="plant" name="plant" type="Building" hp="500" footprint="2" power="100" producedBy="worker"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="depot" name="depot" type="Building" hp="200" footprint="2" producedBy="worker"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="worker" name="worker" worker="true" hp="60" speed="2"><Cost resource="Minerals" amount="50"/></Unit>)";
+    sw::RTSCatalog        catalog;
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kTurretXML ) );
+    sw::optional<sw::RTSSimulation> world;
+    SW_REQUIRE_TRUE( sw::RTSSimulation::tryEmplace( world, catalog, 32, 32 ) );
+    sw::Wallet  arrWallet[2];
+    const int32 owner = world->addPlayer( 0, arrWallet[0], sw::float3{} );
+    const int32 enemy = world->addPlayer( 1, arrWallet[1], sw::float3{} );
+    SW_REQUIRE_TRUE( world->spawnUnit( sw::hashed_string( "laser_turret" ), owner, sw::float3{ 8.5f, 0.0f, 8.5f } ).isValid() );
+    const sw::RTSUnitID target = world->spawnUnit( sw::hashed_string( "depot" ), enemy, sw::float3{ 8.5f, 0.0f, 12.5f } );
+    SW_REQUIRE_TRUE( target.isValid() );
+    sw::test::RTSTestWorld::runTicks( *world, 120 ); // 쿨다운 0.8 초의 두 배 넘게
+    SW_EXPECT_TRUE( world->findPlayer( owner )->isLowPower() );
+    SW_REQUIRE_NOT_NULL( world->findUnit( target ) );
+    SW_EXPECT_NEAR( 200.0f, world->findUnit( target )->_hp, 0.001f );
+
+    SW_REQUIRE_TRUE( world->spawnUnit( sw::hashed_string( "plant" ), owner, sw::float3{ 20.5f, 0.0f, 8.5f } ).isValid() );
+    sw::test::RTSTestWorld::runTicks( *world, 120 );
+    SW_EXPECT_FALSE( world->findPlayer( owner )->isLowPower() );
+    const sw::RTSUnit* pTarget = world->findUnit( target );
+    SW_EXPECT_TRUE( pTarget == nullptr || pTarget->_hp < 200.0f );
+}
+
+/** @brief [RTSSimulationTest] 채취하던 일꾼을 빈 땅으로 보내면 잔액이 늘지 않고, 광물을 가리키면 짐(8)만큼씩 는다. */
+SW_TEST_CASE( RTSSimulationTest, SmartCommandStopsAndStartsGathering )
+{
+    sw::RTSCatalog catalog;
+    SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kUnitXML ) );
+    sw::RTSSimulation world( catalog, kMapSize, kMapSize );
+    sw::Wallet        wallet;
+    SW_REQUIRE_EQUAL( 0, world.addPlayer( 0, wallet, sw::float3{} ) );
+    SW_REQUIRE_TRUE( world.spawnUnit( kDepot, 0, sw::float3{ 4.5f, 0.0f, 4.5f } ).isValid() );
+    const sw::RTSUnitID mineral = world.spawnUnit( kMinerals, sw::RTSSimulation::kNoOwner, sw::float3{ 12.5f, 0.0f, 4.5f } );
+    const sw::RTSUnitID worker  = world.spawnUnit( kWorker, 0, sw::float3{ 9.5f, 0.0f, 4.5f } );
+    SW_REQUIRE_TRUE( mineral.isValid() && worker.isValid() );
+    SW_REQUIRE_TRUE( world.issueGather( worker, mineral ) == sw::RTSCommandResult::Ok );
+
+    sw::RTSCommand smart;
+    smart._type     = sw::RTSCommandType::Smart;
+    smart._listUnit = { worker };
+    smart._target   = sw::float3{ 12.5f, 0.0f, 14.5f }; // 빈 땅
+    SW_REQUIRE_EQUAL( 1, world.applyCommand( 0, smart ) );
+    sw::test::RTSTestWorld::runTicks( world, 300 );
+    SW_EXPECT_EQUAL( int64( 0 ), wallet.getBalance( kResourceMinerals ) );
+
+    smart._target   = sw::float3{ 12.5f, 0.0f, 4.5f };
+    smart._targetID = mineral;
+    SW_REQUIRE_EQUAL( 1, world.applyCommand( 0, smart ) );
+    sw::test::RTSTestWorld::runTicks( world, 1200 );
+    SW_EXPECT_TRUE( wallet.getBalance( kResourceMinerals ) >= 8 );
+}
+
 /**
  * @brief [RTSSimulationTest] 순찰은 두 끝을 되풀이해 오가고, 대형 이동은 유닛마다 다른 자리를 주며, 영웅은 하나만 만든다.
  */

@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  별길 순례 미니게임(starroad)의 두 판 — 이기는 판: 새벽 쉼터 마을 → 문에서 세계 지도 → 빈 천문대 → 걸은 거리로 만나는 전투 → 저장 · 불러오기 → 식의 문지기 → 승리 → 결과를 들고 허브로.
-  지는 판: 다시 들어가 마을의 기사에게 겨루기를 청해 파티가 쓰러진다 → 허브로.
+  별길 순례 미니게임(starroad)의 한 판: 새벽 쉼터 마을 → 문에서 세계 지도 → 빈 천문대 → 걸은 거리로 만나는 전투 → 저장 · 불러오기 → 식의 문지기 → 승리 → 결과를 들고 허브로.
+  마을의 기사에게 겨루기를 청해 파티가 쓰러지는 판은 JRPGGameModeTest 가, 필드 커맨드 입력은 classic_jrpg_field 가 본다.
   플레이어와 같은 입력 맵 액션(Move · JRPG.*)과 세이브 메뉴 자리의 개발 명령(game.save · game.load)만 쓴다. 디렉터는 키트 JRPGGameModeComponent(장소 둘), 입력 · 그리기 · HUD 는 JRPGViewComponent.
   자리: 마을 (0,0)에서 시작해 4 m/s 로 동쪽 문(6,0)의 1 m 안에 선다. 천문대는 (101,0)에 도착하고, 조우는 도착 자리에서 5..7 걸음(X 106..108) 사이에 한 번, 문지기는 (111,0)의 1 m 안(X 110)이다 — 다음 조우(다섯 걸음 이상)보다 가깝다.
-  적은 한 번에, 문지기(HP 90)는 두 라운드째에 쓰러진다. 기사는 먼저 움직여 라운드마다 한 사람을 쓰러뜨린다(*.jrpg.xml 의 수치). 타이밍 창이 없어 마지막 멤버의 명령이 바로 라운드를 돌린다.
-  감시 값: JRPG.Phase(JRPGGamePhase) · JRPG.Place · JRPG.Travels · GroundWalk.PlayerX · StepEncounter.BattleCount · JRPG.BattleRound · JRPG.CommandMember · JRPG.EnemiesAlive · JRPG.Gold · JRPG.LeaderXP · JRPG.LeaderHP · JRPG.FieldDone · Match.Result · Minigame.LastResult.
+  적은 한 번에, 문지기(HP 90)는 두 라운드째에 쓰러진다. 타이밍 창이 없어 마지막 멤버의 명령이 바로 라운드를 돌린다.
+  감시 값: JRPG.Phase(JRPGGamePhase) · JRPG.Place · JRPG.Travels · GroundWalk.PlayerX · StepEncounter.BattleCount · JRPG.BattleRound · JRPG.CommandMember · JRPG.EnemiesAlive · JRPG.Gold · JRPG.LeaderXP · JRPG.LeaderHP · Match.Result · Minigame.LastResult.
   실행: App -scenario=dev/game/automation/star_road/star_road_slice.scenario.xml -unattended (체인: ctest -R Scenario.game.star_road)
 -->
-<Scenario name="game.star_road.star_road_slice" fixedDelta="0.0166667" timeoutFrames="5400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.star_road.star_road_slice" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="starroad"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="JRPG.Gold" equals="12" timeoutFrames="120"/>
@@ -91,32 +91,6 @@
 	<Expect watch="JRPG.Gold" equals="49"/>
 	<!-- 결과를 보여 준 뒤 스스로 끝난다 — 돌아올 씬이 없으니(첫 진입) 입구 씬(허브)으로 간다 -->
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
-	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
-	<Expect watch="Minigame.Active" is="none"/>
-	<Expect watch="Minigame.LeakCount" equals="0"/>
-
-	<!-- 지는 판: 다시 들어가 마을의 기사(도착 자리 곁)에게 겨루기를 청한다. 기사가 첫 라운드에 한 사람, 둘째 라운드에 남은 사람을 쓰러뜨린다 -->
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
-	<DevCommand line="minigame.enter starroad"/>
-	<WaitUntil watch="Minigame.Active" is="starroad" timeoutWall="60"/>
-	<WaitUntil watch="JRPG.Gold" equals="12" timeoutFrames="120"/>
-	<Expect watch="JRPG.Place" equals="0"/>
-	<Expect watch="Match.Result" is="Ongoing"/>
-	<Action name="JRPG.FieldCommand"/>
-	<WaitUntil watch="JRPG.Phase" is="Battle" timeoutFrames="30"/>
-	<ExpectLog id="JRPG.Duel" count="1"/>
-	<Expect watch="JRPG.EnemiesAlive" equals="1"/>
-	<Action name="JRPG.Attack"/>
-	<WaitUntil watch="JRPG.CommandMember" equals="1" timeoutFrames="30"/>
-	<Action name="JRPG.Attack"/>
-	<WaitUntil watch="JRPG.BattleRound" equals="1" timeoutFrames="30"/>
-	<Expect watch="Match.Result" is="Ongoing"/>
-	<Action name="JRPG.Attack"/> <!-- 남은 한 사람의 명령이 둘째 라운드를 돌린다 -->
-	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="60"/>
-	<ExpectLog id="JRPG.Defeat" count="1"/>
-	<Expect watch="JRPG.FieldDone" equals="0"/>
-	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
 	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Expect watch="Minigame.Active" is="none"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>

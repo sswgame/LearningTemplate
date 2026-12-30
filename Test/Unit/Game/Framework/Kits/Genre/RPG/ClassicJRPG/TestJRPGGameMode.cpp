@@ -73,6 +73,7 @@ namespace
   <Combo id="duo" name="Duo" members="guard,lamp" points="2" power="30"/>
   <Enemy id="bramble" name="Bramble" hp="10" str="4" agi="1" vit="0" exp="12" gold="3"/>
   <Enemy id="hollow" name="Hollow" hp="100" str="10" agi="1" vit="0" exp="50" gold="20" boss="true"/>
+  <Enemy id="knight" name="Knight" hp="1000" str="400" agi="90" vit="0" exp="1" gold="1"/>
   <Area id="trail" rate="1" grace="3"><Group enemies="bramble,bramble" weight="1"/></Area>
   <Area id="depths" stepsMin="4" stepsMax="4"><Group enemies="bramble" weight="1"/></Area>
 </JRPGCatalog>)";
@@ -373,6 +374,31 @@ SW_TEST_CASE( JRPGGameModeTest, ReachingTheGoalOpensTheBossBattleToVictory )
     SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
     SW_EXPECT_FALSE( fixture.attackWithAll() ); // 끝난 판은 명령을 받지 않는다
     SW_EXPECT_EQUAL( 31, fixture._pGameMode->getGold() );
+    fixture._manager.endPlay();
+}
+
+/** @brief [JRPGGameModeTest] 이길 수 없는 상대에게 겨루기를 청하면 파티가 쓰러져 지고, 그 겨루기는 끝난 것으로 세지 않는다 */
+SW_TEST_CASE( JRPGGameModeTest, LostDuelLosesTheMatch )
+{
+    const test::ScopedScratchDomain domain;
+    JRPGGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.initialize( domain ) );
+    JRPGFieldNPCDef knight;
+    knight._id        = hashed_string( "knight" );
+    knight._duelEnemy = CatalogKey<JRPGEnemyDef>( hashed_string( "knight" ) );
+    test::ReflectedFieldRead::edit<vector<JRPGFieldNPCDef>>( *fixture._pGameMode, "_listNPC" ).push_back( knight );
+    game::ScopedGameScope scopedScope( fixture._scope );
+    fixture.beginPlay();
+    SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
+    SW_REQUIRE_TRUE( fixture._pGameMode->submitFieldCommand() );
+    SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
+    // 기사의 피해(400 / 2)는 누구의 체력보다 커 한 번에 한 사람이 쓰러진다. 남은 사람 수만큼만 명령을 받으므로 명령 하나씩 낸다.
+    for ( int32 command = 0; command < 10 && fixture._pGameMode->getMatchResult() == MatchResult::Ongoing; ++command )
+    {
+        SW_REQUIRE_TRUE( fixture._pGameMode->submitCommand( JRPGCommand::makeAttack( 0 ) ) );
+    }
+    SW_EXPECT_EQUAL( MatchResult::Lose, fixture._pGameMode->getMatchResult() );
+    SW_EXPECT_EQUAL( 0, JRPGGameModeComponentTestAccess::getFieldDoneCount( *fixture._pGameMode ) );
     fixture._manager.endPlay();
 }
 

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   정복 미니게임(Game_SideScrollConquest 디렉터 ConquestGameModeComponent · Game_Client_SideScrollConquest 의 ConquestViewComponent) — 병사 둘을 훈련한다 → 돌격을 명령하고 지휘관을 오른쪽(D, 공통 Move 축)으로 보낸다
-  → 전초기지를 얻는다 → 그 곁에 병영을 하나 더 짓는다 → 요새의 성문을 부수고 수비병을 쓰러뜨려 얻는다 → 적 거점이 없어 승리 → 결과 win 으로 미니게임이 끝난다. 판은 고정 걸음이고 난수가 없어 부하와 무관하다.
-  감시 값: Conquest.Territory · .Squad · .CommanderX · .StartWorkers · .FreeWorkers · .Buildings · Match.Result(MatchResult).
+  → 전초기지를 얻는다 → 그 곁에 병영을 하나 더 짓는다. 성문을 부수고 요새를 얻어 이기는 것은 ConquestRulesTest · ConquestGameModeTest 와 side_scroll_conquest_siege · _ram 이 본다. 판은 고정 걸음이고 난수가 없어 부하와 무관하다.
+  감시 값: Conquest.Territory · .Squad · .CommanderX · .StartWorkers · .FreeWorkers · .Buildings.
   실행: App -scenario=dev/game/automation/side_scroll_conquest/side_scroll_conquest.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.side_scroll_conquest.side_scroll_conquest" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -34,16 +34,6 @@
 	<WaitUntil watch="Conquest.Buildings" equals="2" timeoutFrames="10"/>
 	<ExpectLog id="Conquest.Built" count="1"/>
 	<ExpectLog id="Conquest.BuildRefused" count="0"/>
-	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="7200"/>
 	<Release slot="Key.D"/>
-	<Expect watch="Conquest.Territory" equals="3"/>
-	<ExpectLog id="Conquest.GateBroken" count="1"/>
-	<ExpectLog id="Conquest.Won" count="1"/>
-	<!-- 결과를 보인 뒤 스스로 끝난다 — 돌아올 자리가 없으면 입구 씬(마을)으로 간다 -->
-	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
-	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWall="60"/>
-	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
-	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
-	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Pass/>
 </Scenario>

@@ -12,6 +12,6 @@
   <Minigame name="srpg_initiative" map="guid:2a37308ea458482783edf2431e6710be" entry="SceneSwitch" features="TacticsSRPG"/>
   <!-- 택틱스 SRPG 지원 · 동기 · 반격 · 오사 규칙 테스트(automation/kit_demos/srpg_support). 허브 입구가 없다 — 시나리오가 gv_firstMinigame 로 들어간다. -->
   <Minigame name="srpg_support" map="guid:6443dd86195b4b29b3beedb0afb354ee" entry="SceneSwitch" features="TacticsSRPG"/>
-  <!-- 테마파크 시험판 — 배치 데이터(definitions/theme_park/lab)만 바꾼 공원이다. 시나리오 automation/theme_park/theme_park_accident · theme_park_zoo 가 개발 명령 minigame.enter 로 들어간다. 허브 입구는 없다. -->
+  <!-- 테마파크 시험판 — 배치 데이터(definitions/theme_park/lab)만 바꾼 공원이다. 시나리오 automation/theme_park/theme_park_zoo 가 개발 명령 minigame.enter 로 들어간다. 허브 입구는 없다. -->
   <Minigame name="themeparklab" map="guid:5470535d219f5b6d6290699275ccb8aa" entry="SubLevel" inputContexts="Camera,CameraPan,ThemePark"/>
 </Minigames>

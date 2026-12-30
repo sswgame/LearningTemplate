@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  항해의 나머지 규칙: 내가 건너가는 승선, 돛 조절, 여울에 얹힘, 숨이 다한 잠수, 침몰.
+  항해의 나머지 규칙: 내가 건너가는 승선, 돛 조절, 여울에 얹힘, 침몰. 숨이 다한 잠수와 붙으러 온 적을 막는 싸움은 단위 테스트(SeaVoyageSimulationTest)가 본다.
   적선은 60 초가 지나면 스스로 붙으러 오므로(closeInDelay) 건너가는 승선을 판 처음에 본다.
   바람은 +x 로 불고 배는 +z 를 본다 — 활대를 다 풀면(1) 돛이 힘을 내지 못하고 당기면(0) 낸다.
   실행: App -scenario=dev/game/automation/sea_voyage/sail.scenario.xml -unattended
@@ -46,20 +46,6 @@
 	<Expect watch="Boat.ForwardSpeed" target="PlayerShip" near="0" tolerance="0.7"/>
 	<Expect watch="SeaVoyage.Grounded" equals="1"/>
 	<Release slot="Key.I"/>
-
-	<!-- 잠수: 숨 20 초가 다하면 25 를 다치고 갑판으로 떠오른다 -->
-	<DevCommand line="object.place EnemyShip 0 0.3 -300"/>
-	<DevCommand line="object.place PlayerShip 0 0.3 0"/>
-	<AdvanceSimulation frames="1"/>
-	<Action name="SeaVoyage.Anchor"/>
-	<WaitUntil watch="Boat.ForwardSpeed" target="PlayerShip" near="0" tolerance="0.7" timeoutFrames="600"/>
-	<Expect watch="SeaVoyage.PlayerHealth" near="100" tolerance="0.01"/>
-	<AdvanceSimulation frames="1"/>
-	<Action name="SeaVoyage.Dive"/>
-	<WaitUntil watch="SeaVoyage.Diving" equals="1" timeoutFrames="30"/>
-	<WaitUntil watch="SeaVoyage.Diving" equals="0" timeoutFrames="1260"/>
-	<Expect watch="SeaVoyage.PlayerHealth" near="75" tolerance="0.01"/>
-	<Expect watch="Match.Result" is="Ongoing"/>
 
 	<!-- 침몰 -->
 	<DevCommand line="seavoyage.flood SeaVoyageGameMode 0.99"/>
