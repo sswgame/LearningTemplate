@@ -1,12 +1,13 @@
 #include "pch.h"
 
+#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanMemoryAllocator.h"
+
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
-#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIRequiredVersion.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
 
@@ -358,13 +359,13 @@ namespace sw
     // 할당 구간 기록은 배포 구성에서 짓지 않는다(헤더의 입구가 `if constexpr` 라 배포는 이 정의를 참조하지 않는다).
     // VMA 할당 정보를 읽는 백엔드 내부라 같은 파일에 둔다. 언리얼 VulkanRHI 도 개발 기능을 같은 모듈 안 `#if !UE_BUILD_SHIPPING` 으로 둔다.
 #if !defined( SW_SHIPPING )
-    void VulkanMemoryAllocator::PlacementLog::onFrameBeginInternal( uint64 frameSerial )
+    void VulkanMemoryAllocator::PlacementLog::onFrameBegin( uint64 frameSerial )
     {
         scoped_lock<mutex> lock{ _mutex };
         _currentFrame = frameSerial;
     }
 
-    void VulkanMemoryAllocator::PlacementLog::recordPlacementInternal( VmaAllocator allocator, const VulkanAllocation& allocation, const utf8* pName )
+    void VulkanMemoryAllocator::PlacementLog::recordPlacement( VmaAllocator allocator, const VulkanAllocation& allocation, const utf8* pName )
     {
         VmaAllocationInfo info{};
         vmaGetAllocationInfo( allocator, allocation._allocation, &info );
@@ -394,7 +395,7 @@ namespace sw
                          live._offset, live._size, live._createdFrame );
     }
 
-    void VulkanMemoryAllocator::PlacementLog::recordReleaseInternal( VmaAllocator allocator, const VulkanAllocation& allocation )
+    void VulkanMemoryAllocator::PlacementLog::recordRelease( VmaAllocator allocator, const VulkanAllocation& allocation )
     {
         if ( allocation.isValid() == false )
             return;
@@ -420,7 +421,7 @@ namespace sw
         _freedCursor = ( _freedCursor + 1u ) % kFreedPlacementCount;
     }
 
-    void VulkanMemoryAllocator::PlacementLog::reportInternal( VmaAllocator allocator, const VulkanAllocation& allocation ) const
+    void VulkanMemoryAllocator::PlacementLog::report( VmaAllocator allocator, const VulkanAllocation& allocation ) const
     {
         if ( allocation.isValid() == false )
             return;
@@ -452,6 +453,22 @@ namespace sw
             return;
         SW_LOG_INFO_ID( "Vulkan.MemoryPlacement", "The memory [%#, +%#) is or was used by '%#' at byte %# (+%# bytes), created in frame %#, freed in frame %# (0 = live), now frame %#", own._offset, own._size,
                         other._pName, static_cast<int64>( other._offset ) - static_cast<int64>( own._offset ), other._size, other._createdFrame, other._freedFrame, currentFrame );
+    }
+#else
+    void VulkanMemoryAllocator::PlacementLog::onFrameBegin( uint64 /*frameSerial*/ )
+    {
+    }
+
+    void VulkanMemoryAllocator::PlacementLog::recordPlacement( VmaAllocator /*allocator*/, const VulkanAllocation& /*allocation*/, const utf8* /*pName*/ )
+    {
+    }
+
+    void VulkanMemoryAllocator::PlacementLog::recordRelease( VmaAllocator /*allocator*/, const VulkanAllocation& /*allocation*/ )
+    {
+    }
+
+    void VulkanMemoryAllocator::PlacementLog::report( VmaAllocator /*allocator*/, const VulkanAllocation& /*allocation*/ ) const
+    {
     }
 #endif
 } // namespace sw
