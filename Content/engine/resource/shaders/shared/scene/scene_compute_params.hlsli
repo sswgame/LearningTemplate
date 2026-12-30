@@ -2,7 +2,8 @@
  * scene_compute_params.hlsli: GPU 장면 컴퓨트(컬링 · 인스턴스 정렬 · 인스턴스 애니메이션 · 메시 모프 · 메시 스킨)의 상수 버퍼 구조체. 셰이더와 C++ 가 이 선언 하나를 컴파일한다.
  *
  * 셰이더는 `cbuffer 이름 { 구조체 g_X; }` 로 받고, C++ 는 `sw::shadermath::GPU*Params` 를 채워 올린다. 굽기 크기 표(shaderslot::kArrGPUStructSize)는 C++ sizeof 로 채운다.
- * 상수 버퍼 배치 규칙(16 바이트 경계) 때문에 스칼라 배열을 두지 않는다. 배열 원소는 하나가 16 바이트 칸 하나라 C++ 배치와 어긋난다. 남는 칸은 uint4 로 채운다.
+ * 상수 버퍼 배치 규칙(16 바이트 경계) 때문에 스칼라 배열을 두지 않는다. 배열 원소는 하나가 16 바이트 칸 하나라 C++ 배치와 어긋난다.
+ * 벡터 · 행렬을 먼저 놓고 스칼라는 뒤에 넷씩 모은다. 두 언어의 오프셋이 같고 채움 칸이 남지 않는다.
  * 두 언어 갈래는 shader_shared.hlsli 가 고른다(C++ 의 uint4 는 uint32[4]).
  */
 
@@ -36,16 +37,21 @@ struct GPUCullView
     float4   _frustumPlanes[6];
     float4x4 _hzbViewProj; // HZB 의 깊이를 그린 뷰-투영(행 벡터 규약, Transform::computeClipPosition 과 같다)
     uint4    _hzbControl;  // xy HZB 를 지은 깊이 사각형(px), z 밉 수, w 판정 발자국(한 축 텍셀 수, 0 이면 가림 판정 끔)
-    float4   _hzbParams;   // x 깊이 치우침(NDC). 가장 가까운 깊이가 최대 깊이 + 이 값보다 멀어야 가렸다
     float4   _lodDepthRow; // 인스턴스 LOD 선택의 깊이 식 항(LODView::computeProjectionTerms). xyz 클립 w 를 만드는 열(m14 m24 m34), w = m44
     float4   _lodView;     // xyz 눈 위치, w 투영 y 배율 ÷ 허용 오차 NDC(MeshLODSettings::computeErrorNDC). 허용 월드 오차 = 깊이 / w
-    uint4    _lodControl;  // x 인스턴스 LOD 선택 켬 1 · 끔 0, y 전환 상태 비우기 1, z 이번 프레임의 전환 진행량(0 ~ 255, 0 이면 바로 바꾸고 상태 버퍼를 읽지 않는다),
-                           // w 고운 쪽 여유(asfloat, MeshLODSettings::_refineHysteresis)
-    uint4    _cullPhase;   // x 0 한 단계 · 1 앞 단계(가려진 차례를 적는다) · 2 뒤 단계(적힌 차례만 다시 판정한다). gpu_cull.hlsl 머리말
-    uint4    _cullStats;   // x 1 이면 빠진 수를 센다(렌더 디버거가 켰을 때만), y 센 값을 적는 간접 인자 원소(GPUScene::getCullStatsArgumentIndex)
-    uint4    _segment;     // 슬롯 구간의 시작(GPUCullLayout): x 간접 인자 원소, y 가시 목록 칸, z LOD 전환 상태 칸
-    uint4    _visibility;  // x 이 행의 패스 비트(GPUInstance::Flag), y 이 행이 거르는 비트(GPUCullSlotVisibility::getViewBits — 카메라 행은 렌더 레이어, 그림자 행은 조명 채널). 둘 중 하나라도 인스턴스에 없으면 세지 않는다
-    float4   _sizeCull;    // x 화면 크기 문턱 ÷ 투영 y 배율: 경계 구 반지름 < x × 거리(원근은 눈까지, 직교는 _lodDepthRow.w)면 그리지 않는다(0 이면 끔). yzw 남음
+    // 아래 스칼라 열둘이 16 바이트 칸 셋을 채운다. 하나를 더하면 남는 세 칸을 채운다.
+    float              _hzbDepthBias;                                               // HZB 깊이 치우침(NDC). 가장 가까운 깊이가 최대 깊이 + 이 값보다 멀어야 가렸다
+    float              _sizeCullFactor;                                             // 화면 크기 문턱 ÷ 투영 y 배율: 경계 구 반지름 < 값 × 거리(원근은 눈까지, 직교는 _lodDepthRow.w)면 그리지 않는다(0 이면 끔)
+    float              _lodRefineHysteresis;                                        // 고운 쪽 여유(MeshLODSettings::_refineHysteresis)
+    uint               _lodFadeStep;                                                // 이번 프레임의 LOD 전환 진행량(0 ~ 255, 0 이면 바로 바꾸고 상태 버퍼를 읽지 않는다)
+    uint               _bLODStateReset;                                             // 1 이면 LOD 전환 상태를 비운다
+    uint               _cullPhase;                                                  // 0 한 단계 · 1 앞 단계(가려진 차례를 적는다) · 2 뒤 단계(적힌 차례만 다시 판정한다). gpu_cull.hlsl 머리말
+    uint _statsElement SW_SHADER_SHARED_DEFAULT( constant::InvalidIndex::kUint32 ); // 빠진 수를 적는 간접 인자 원소(슬롯 구간 안, GPUScene::getCullStatsArgumentIndex). kInvalidIndex 면 세지 않는다
+    uint               _passMask;                                                   // 이 행의 패스 비트(GPUInstance::Flag). 이 비트와 _viewMask 중 하나라도 인스턴스에 없으면 세지 않는다
+    uint               _viewMask;                                                   // 이 행이 거르는 비트(GPUCullSlotVisibility::getViewBits — 카메라 행은 렌더 레이어, 그림자 행은 조명 채널)
+    uint               _argsBase;                                                   // 슬롯 구간의 시작(GPUCullLayout): 간접 인자 원소
+    uint               _visibleBase;                                                // 슬롯 구간의 시작: 가시 목록 칸
+    uint               _lodStateBase;                                               // 슬롯 구간의 시작: LOD 전환 상태 칸
 };
 
 /** 컬링 디스패치 상수(gpu_cull.hlsl `CullParams`, b0). 앞 칸은 슬롯이 모두 같은 값(장면 크기)이고 뒤는 슬롯마다의 뷰 표다. */
@@ -108,20 +114,21 @@ struct GPUMeshletCullParams
 {
     float4   _frustumPlanes[6];
     float4   _coneView;    // 원뿔 판정의 눈: w 1 이면 xyz 월드 눈 위치(원근), 2 면 xyz 시선 방향(직교 — 태양 그림자), 0 이면 판정하지 않는다
-    uint4    _control;     // x 1 이면 빠진 메시렛을 센다, y 통계 원소, z 이 컬링 슬롯의 인자 시작 원소
     float4x4 _hzbViewProj; // HZB 셋은 GPUCullView 와 같은 값이다(가림은 주 시점만 — 다른 슬롯은 _hzbControl.w 0)
     uint4    _hzbControl;
-    float4   _hzbParams;
+    float    _hzbDepthBias;
+    uint     _bCountCulled; // 1 이면 빠진 메시렛을 센다
+    uint     _statsElement; // 통계 원소(버퍼 처음부터)
+    uint     _argsBase;     // 이 컬링 슬롯의 인자 시작 원소
 };
 
 /** 메시 스킨 디스패치 상수(mesh_skin.hlsl `SkinParams`, b0). */
 struct GPUSkinParams
 {
-    uint  _skinVertexBase;    // 풀 안에서 스킨 구간이 시작하는 정점
-    uint  _skinVertexCount;   // 스킨 구간의 정점 수(모든 인스턴스의 합)
-    uint  _skinBoneCount;     // 팔레트의 본 수. 범위 밖 번호를 막는다
-    uint  _skinInstanceCount; // 인스턴스 표의 줄 수
-    uint4 _pad;
+    uint _skinVertexBase;    // 풀 안에서 스킨 구간이 시작하는 정점
+    uint _skinVertexCount;   // 스킨 구간의 정점 수(모든 인스턴스의 합)
+    uint _skinBoneCount;     // 팔레트의 본 수. 범위 밖 번호를 막는다
+    uint _skinInstanceCount; // 인스턴스 표의 줄 수
 };
 
 /**

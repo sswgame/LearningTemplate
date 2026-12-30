@@ -93,10 +93,10 @@ namespace sw
         int32 _player{ 0 };
         PROPERTY( Min = 0 )
         int32 _frame{ 0 }; ///< 보낸 쪽의 지금 프레임
-        PROPERTY( MaxCount = RollbackInputBody::kMaxPlayers )
-        vector<RollbackPeerBody> _listPeer{}; ///< 플레이어 순서. 수는 판의 플레이어 수와 같다
         PROPERTY()
         uint32 _firstInputFrame{ 0 };
+        PROPERTY( MaxCount = RollbackInputBody::kMaxPlayers )
+        vector<RollbackPeerBody> _listPeer{}; ///< 플레이어 순서. 수는 판의 플레이어 수와 같다
         PROPERTY( MaxCount = RollbackInputBody::kFrameWindow, Min = 0, Max = 255 )
         vector<uint8> _listInput{}; ///< 첫 프레임부터 하나씩
     };

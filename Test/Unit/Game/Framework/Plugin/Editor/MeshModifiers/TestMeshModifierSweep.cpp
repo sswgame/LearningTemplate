@@ -544,7 +544,7 @@ SW_TEST_CASE( MeshModifierParamEditTest, ListActionWorksOnWholeRows )
 // 선언의 항목 원소 수가 0 이어도 1 로 본다 — 읽는 곳(패널 · 저장 · GPU 싣기)이 `getSafeStride` 한 곳을 쓴다.
 SW_TEST_CASE( MeshModifierParamEditTest, SafeStrideTreatsZeroAsOne )
 {
-    MeshModifierParamDef def{};
+    MeshModifierParamDef def{ "List", MeshModifierParamType::NumberList, MeshModifierParamRange{}, float3{} };
     def._stride = 0;
     SW_EXPECT_EQUAL( 1u, def.getSafeStride() );
     def._stride = 5;
@@ -556,7 +556,7 @@ SW_TEST_CASE( MeshModifierParamEditTest, SafeStrideTreatsZeroAsOne )
 SW_TEST_CASE( MeshModifierParamEditTest, GroupOrderKeepsFirstSeenOrderAndMergesSameText )
 {
     const utf8                   arrShapeCopy[] = "Shape"; // 리터럴 "Shape" 와 글은 같고 주소는 다르다
-    vector<MeshModifierParamDef> listDef( 5 );
+    vector<MeshModifierParamDef> listDef( 5, MeshModifierParamDef{ "Value", MeshModifierParamType::Float, MeshModifierParamRange{}, float3{} } );
     listDef[0]._pGroup = "Falloff";
     listDef[1]._pGroup = "Shape";
     listDef[2]._pGroup = nullptr;

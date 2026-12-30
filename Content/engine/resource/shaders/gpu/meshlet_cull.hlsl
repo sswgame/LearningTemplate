@@ -98,7 +98,7 @@ bool isMeshletVisible( InstanceData instance, GPUMeshlet meshlet )
         return false;
     if ( isBackfacing( instance, meshlet, worldCenter, worldRadius ) )
         return false;
-    return isBoxHiddenByHZB( g_MeshletCull._hzbViewProj, g_MeshletCull._hzbControl, g_MeshletCull._hzbParams.x, worldCenter, worldRadius.xxx ) == false;
+    return isBoxHiddenByHZB( g_MeshletCull._hzbViewProj, g_MeshletCull._hzbControl, g_MeshletCull._hzbDepthBias, worldCenter, worldRadius.xxx ) == false;
 }
 
 /** @brief 이 배치의 보임 마스크 낱말 수입니다(그리는 칸 상한 기준 — C++ GPUMeshletDrawJob::getMaskWordCount). */
@@ -125,7 +125,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
 {
     const uint  threadIndex   = dispatchThreadID.x;
     const uint  step          = SW_ROOT( g_Root )._step;
-    const uint  batchAddress  = SceneDrawArgs::address( g_MeshletCull._control.z + SW_ROOT( g_Root )._batch, 0u );
+    const uint  batchAddress  = SceneDrawArgs::address( g_MeshletCull._argsBase + SW_ROOT( g_Root )._batch, 0u );
     const uint4 batchHead     = g_IndirectArgs.Load4( batchAddress ); // indexCount, instanceCount, startIndex, baseVertex
     const uint  startInstance = g_IndirectArgs.Load( batchAddress + 16u );
     const uint  meshletCount  = SW_ROOT( g_Root )._meshletCount;
@@ -159,8 +159,8 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
         const GPUMeshlet   meshlet    = g_Meshlets[SW_ROOT( g_Root )._meshletBase + threadIndex % meshletCount];
         if ( isMeshletVisible( instance, meshlet ) )
             g_IndirectArgs.InterlockedOr( maskAddress( threadIndex / SW_MESHLET_MASK_BITS ), 1u << ( threadIndex % SW_MESHLET_MASK_BITS ) );
-        else if ( g_MeshletCull._control.x != 0u )
-            g_IndirectArgs.InterlockedAdd( SceneDrawArgs::address( g_MeshletCull._control.y, kSceneDrawArgsStartIndexOffset ), 1u );
+        else if ( g_MeshletCull._bCountCulled != 0u )
+            g_IndirectArgs.InterlockedAdd( SceneDrawArgs::address( g_MeshletCull._statsElement, kSceneDrawArgsStartIndexOffset ), 1u );
         return;
     }
     // COMPACT: 낱말마다 스레드 하나가 선 비트 차례로 인자를 쓴다.

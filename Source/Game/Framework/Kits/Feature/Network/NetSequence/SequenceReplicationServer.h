@@ -56,11 +56,11 @@ namespace sw
         PROPERTY()
         uint32 _playID{ 0 }; ///< 서버가 매긴 재생 번호. 서버가 씬마다 1 부터 하나씩 올린다(앞 씬의 것은 라우터가 월드 세대로 가른다)
         PROPERTY()
+        uint32 _frame{ 0 }; ///< 서버의 지금 프레임 — 늦은 참가는 여기부터 튼다
+        PROPERTY()
         NetObjectID _director{ 0 }; ///< 시퀀스 플레이어를 가진 오브젝트
         PROPERTY()
         NetObjectID _activator{ 0 }; ///< 틀게 한 활성자(폰)
-        PROPERTY()
-        uint32 _frame{ 0 }; ///< 서버의 지금 프레임 — 늦은 참가는 여기부터 튼다
         PROPERTY()
         uint32 _serverTick{ 0 }; ///< `_frame` 이던 서버 틱(`SceneNetContextSubsystem::getServerTick`) — 받는 쪽이 그 뒤 흐른 만큼 따라잡는다
         PROPERTY( Min = 0, Max = 1 )

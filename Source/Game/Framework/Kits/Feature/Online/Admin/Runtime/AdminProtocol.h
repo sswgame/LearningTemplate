@@ -137,9 +137,9 @@ namespace sw
         PROPERTY()
         ServiceScopedSanctionType _scopedType{ ServiceScopedSanctionType::EntryBan }; ///< `_sanctionScope` 가 있을 때의 종류
         PROPERTY()
-        uint32 _channelNumber{ 0 }; ///< SetChannelOperator 의 채널 번호이다
-        PROPERTY()
         uint64 _announcementID{ 0 }; ///< PostAnnouncement, RemoveAnnouncement 의 공지 id 이다
+        PROPERTY()
+        uint32 _channelNumber{ 0 }; ///< SetChannelOperator 의 채널 번호이다
         PROPERTY()
         int32 _priority{ 0 }; ///< PostAnnouncement 의 우선순위이며 큰 것이 위에 온다
         PROPERTY()

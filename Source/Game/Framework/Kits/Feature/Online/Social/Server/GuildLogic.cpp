@@ -420,8 +420,8 @@ namespace sw
                 {
                     const GuildBaseDef&         def  = policy._listBase[index];
                     const GuildBaseStoreRecord& base = state._listBase[index];
-                    view._listBase.push_back( GuildBaseView{ def._id, def._effect, def._percent, def._cost, def._minLevel, base._ownerID, base._attackerID, base._ownerScore,
-                                                             base._attackerScore, base._warEnds, def._tier } );
+                    view._listBase.push_back( GuildBaseView{ def._id, def._effect, def._percent, def._cost, def._minLevel, def._tier, base._ownerID, base._attackerID, base._ownerScore,
+                                                             base._attackerScore, base._warEnds } );
                 }
                 return view;
             }

@@ -59,4 +59,9 @@
 #define SW_GPU_MESSAGE_SEVERITY_WARNING 2
 #define SW_GPU_MESSAGE_SEVERITY_ERROR   3
 
+// 구문 검사 도구(`shader-syntax-check`)는 전처리한 글을 거치지 않고 컴파일러를 바로 부르므로 여기서 글을 버린다. 엔진 · 쿠킹은 이 정의를 켜지 않는다.
+#if defined( SW_SHADER_SYNTAX_CHECK )
+    #define SW_GPU_TEXT_ID( severity, text ) ( uint( severity ) << SW_GPU_MESSAGE_SEVERITY_SHIFT )
+#endif
+
 #endif // SW_ENGINE_GPUMESSAGEIDS_HLSLI

@@ -8,7 +8,6 @@ SW_ROOT_CONSTANTS_BEGIN
     uint g_TargetIndex;
     uint g_Width;
     uint g_Height;
-    uint g_Pad0;
 };
 SW_ROOT_CONSTANTS_END
 

@@ -31,7 +31,7 @@ from common.run_process import ExitCode  # noqa: E402
 from common.script_command import ScriptContext  # noqa: E402
 from assets.asset_guid import make_source_disk_path  # noqa: E402
 from lint.lint import run_vcpkg_manifest_format  # noqa: E402
-from lint.tool_checks import (CheckReport, DXC_TOOL_PATH, SYSTEM_INCLUDE_PATTERN, ShaderSyntaxCommand, ShaderVariant, cover_variants, find_compiler,
+from lint.tool_checks import (CheckReport, DXC_TOOL_PATH, SYNTAX_CHECK_DEFINE, SYSTEM_INCLUDE_PATTERN, ShaderSyntaxCommand, ShaderVariant, cover_variants, find_compiler,
                               find_disallowed_warnings, find_include_roots, is_standalone_header, load_database, make_cache_key, make_compile_command,
                               read_dependency_dump, read_diagnostics, read_problems, read_variants, select_check_args, select_entries, select_variants,
                               write_header_probes)  # noqa: E402
@@ -294,6 +294,16 @@ class MakeCompileCommandTest(unittest.TestCase):
         self.assertEqual(dxc[dxc.index(str(root)) - 1], "-I")
         self.assertNotIn("/nologo", dxc)
         self.assertNotIn("SW_STAGE_TEXTURE_UNIT_LIMIT=16", dxc)
+
+    def test_syntax_check_define_drops_message_text_in_the_shader_header(self) -> None:
+        # 메시지를 켠 변형은 글 → 번호 단계가 없는 이 명령에서 늘 졌다. 셰이더가 읽는 이름과 명령이 거는 이름이 갈리면 다시 진다.
+        project = Path("C:/t")
+        variant = ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", (), ALL)
+        header = (get_project_root() / "Content/engine/resource/shaders/shared/gpu/gpu_message_ids.hlsli").read_text(encoding="utf-8")
+        self.assertIn(f"defined( {SYNTAX_CHECK_DEFINE.partition('=')[0]} )", header)
+        for format_name, flag in (("dx11", "/D"), ("vk", "-D")):
+            command = make_compile_command(PLAN, format_name, variant, project, [], Path("tool.exe"), Path("out.bin"))
+            self.assertEqual(command[command.index(SYNTAX_CHECK_DEFINE) - 1], flag)
 
     def test_format_defines_reach_only_their_format(self) -> None:
         # 웹 형식의 단계 한도 define 이 빠지면 단계 텍스처 예산의 갈래(common.hlsli SW_SURFACE_READS_*)를 구문 검사하지 못한다(쿠커 makeFullDesc 와 같은 define).

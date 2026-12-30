@@ -46,7 +46,7 @@
 - 빌드 폴더의 옛 산출물(`ImportLibraryStage`, 옛 `generated` · `Lib` · `Bin/Packs` · `LocalState` · `DerivedData`, `CookedPacks.txt`)을 지우고 다시 쿠킹한다.
 - 저장 키 · 상태 바이트가 바뀌어 내부 형식으로 옮기지 않은 칸: `ShooterPlayerComponent` 의 투척(저작 6 · RuntimeState 5) · 근접(저작 6 · RuntimeState 4) · 맞음 표시 3, `ActionPlatformerGameModeComponent` 의 저작 `_rogueID` · `_upgradeDataPath` · `_rogueSeed`. 파서가 중첩 구조체의 칸을 바깥 자리에 펼쳐 쓰는 기능이 생기면 옮긴다(`reports/w-splitrest.md`).
 - `Source` 의 매크로 446 개를 319 개로 합친다(사용자 지시 2026-12-30, 계획: `reports/plan-macro.md`). 많이 쓰는 등록 이름과 전역 변수 범위 판은 둔다.
-- 바이트 패딩을 없앤다(사용자 지시 2026-12-30, 실측: `reports/padding.md` — 772 형식). 저장해 둔 데이터가 없어 `PROPERTY` 순서도 바꾼다. GPU 공유(셰이더와 함께) · 네트워크 · 모듈 ABI 배치도 바꾼다(사용자 결정 2026-12-30). 캐시 라인 분리는 경계를 지키고 줄 안에서만 다시 놓는다. 첫 작업자 셋이 둔 것은 끝난 뒤 새 작업자가 바꾼다. 쿠킹본은 다시 굽고 바이트 골든 해시를 다시 적는다.
+- 스칼라뿐인 머티리얼 원소 5 개(`post_process_painterly` · `post_process_screen_filter` · `hand_written_stripes` · `nan_source` · 그래프 `custom_nodes`)의 끝 채움 8 B 를 뺀다. 16 의 배수로 적은 규칙(`binding.hlsli` 9 절)과 머티리얼 그래프 생성기(`MaterialGraphCompileResult.cpp`)를 함께 바꾸고 그래프를 다시 굽는다.
 
 ## 3. 게임
 

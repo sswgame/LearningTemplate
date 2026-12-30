@@ -169,27 +169,37 @@ namespace sw::editor
 
     /**
      * @brief 매개변수 하나의 선언입니다. 모디파이어 생성자가 `addParam` 으로 냅니다.
-     * @details `_pHint` 뒤의 칸은 모두 패널 표시용 선택 칸이다(기본값이 있어 기존 선언은 고치지 않는다). 저장 문서 · 값 구조에는 영향이 없다.
-     *          긴 위치 초기화 대신 `with*` 함수로 이어 붙인다 — `MeshModifierParamDef{ … }.withLayout( "Shape", "Bend angle", "deg" )`.
+     * @details 생성자 인자에 없는 칸은 모두 패널 표시용 선택 칸이다(기본값이 있어 기존 선언은 고치지 않는다). 저장 문서 · 값 구조에는 영향이 없다.
+     *          선택 칸은 `with*` 함수로 이어 붙인다 — `MeshModifierParamDef{ … }.withLayout( "Shape", "Bend angle", "deg" )`.
      */
     struct MeshModifierParamDef
     {
         static constexpr size_t kDefaultListLimit = 64; ///< 목록 종류의 `_max` 를 안 정했을 때의 항목 수 상한
 
-        const utf8*                   _pName{ nullptr }; ///< 저장 문서의 키이자 패널 표시 이름(영문, 모디파이어 안에서 유일)
-        MeshModifierParamType         _type{ MeshModifierParamType::Float };
-        MeshModifierParamRange        _range{};                              ///< 수 종류의 범위(`MeshModifier::k*Range` 나 그 자리의 `{ 하한, 상한 }`)
-        float3                        _default{ 0.0f, 0.0f, 0.0f };          ///< 스칼라 종류는 `_x` 만 씁니다. 곡선은 (0, `_x`) → (1, `_y`) 직선입니다
-        uint32                        _stride{ 1 };                          ///< NumberList 의 항목 하나 원소 수
-        const utf8*                   _pHint{ nullptr };                     ///< 참조 · 경로 · 목록의 뜻(영문, 패널 도움말 — 예: "Spline object", "x y z radius strength")
-        const utf8*                   _pGroup{ nullptr };                    ///< 패널의 접히는 구역 이름(영문). 없으면 구역 없이 맨 위에 둡니다
-        const utf8*                   _pTooltip{ nullptr };                  ///< 입력칸 툴팁(영문 한 줄)
-        const utf8*                   _pUnit{ nullptr };                     ///< 값 뒤에 붙여 보일 단위(예: "deg", "m")
-        const MeshModifierListColumn* _pColumn{ nullptr };                   ///< NumberList 의 열 선언(정적 배열). 없으면 일반 숫자 표입니다
-        const utf8*                   _pRequiredComponentHint{ nullptr };    ///< Reference 고르기에서 걸러 볼 컴포넌트 타입 이름(예: "SplineComponent")
-        string                        _assetFilter{};                        ///< AssetPath 슬롯이 받을 확장자(예: ".pc2"). 비면 모두 받습니다
-        uint32                        _columnCount{ 0 };                     ///< `_pColumn` 원소 수
+        const utf8*                   _pName;                             ///< 저장 문서의 키이자 패널 표시 이름(영문, 모디파이어 안에서 유일)
+        const utf8*                   _pHint;                             ///< 참조 · 경로 · 목록의 뜻(영문, 패널 도움말 — 예: "Spline object", "x y z radius strength")
+        const utf8*                   _pGroup{ nullptr };                 ///< 패널의 접히는 구역 이름(영문). 없으면 구역 없이 맨 위에 둡니다
+        const utf8*                   _pTooltip{ nullptr };               ///< 입력칸 툴팁(영문 한 줄)
+        const utf8*                   _pUnit{ nullptr };                  ///< 값 뒤에 붙여 보일 단위(예: "deg", "m")
+        const MeshModifierListColumn* _pColumn{ nullptr };                ///< NumberList 의 열 선언(정적 배열). 없으면 일반 숫자 표입니다
+        const utf8*                   _pRequiredComponentHint{ nullptr }; ///< Reference 고르기에서 걸러 볼 컴포넌트 타입 이름(예: "SplineComponent")
+        string                        _assetFilter{};                     ///< AssetPath 슬롯이 받을 확장자(예: ".pc2"). 비면 모두 받습니다
+        MeshModifierParamRange        _range;                             ///< 수 종류의 범위(`MeshModifier::k*Range` 나 그 자리의 `{ 하한, 상한 }`)
+        float3                        _default;                           ///< 스칼라 종류는 `_x` 만 씁니다. 곡선은 (0, `_x`) → (1, `_y`) 직선입니다
+        uint32                        _stride;                            ///< NumberList 의 항목 하나 원소 수
+        uint32                        _columnCount{ 0 };                  ///< `_pColumn` 원소 수
+        MeshModifierParamType         _type;
         ModifierRangeType             _rangeType{ ModifierRangeType::None }; ///< 뷰포트 범위 시각화(`withRange`)
+
+        MeshModifierParamDef( const utf8* pName, MeshModifierParamType type, const MeshModifierParamRange& range, const float3& defaultValue, uint32 stride = 1, const utf8* pHint = nullptr )
+            : _pName{ pName }
+            , _pHint{ pHint }
+            , _range{ range }
+            , _default{ defaultValue }
+            , _stride{ stride }
+            , _type{ type }
+        {
+        }
 
         /** @brief NumberList 항목 하나의 원소 수입니다. 0 으로 선언했어도 1 로 봅니다(나눗셈 · 자르기가 0 으로 나누지 않는다). 읽는 곳은 `_stride` 대신 이 함수를 쓴다. */
         uint32 getSafeStride() const { return _stride > 0 ? _stride : 1u; }

@@ -28,7 +28,7 @@ namespace sw
          *        그림자 캐스케이드 · 점광 타일 · 비 가림이 보통 이 안에 든다. 넘으면 디스패치를 하나 더 낸다(`FramePassRecorder::dispatchCullAndSort`).
          */
         static constexpr uint32 kMaxCullViewsPerDispatch = SW_MAX_CULL_VIEWS;
-        /// @brief 컬링 단계(gpu_cull.hlsl `GPUCullView::_cullPhase.x`) — 한 단계, 2 단계 가림의 앞(가려진 차례를 적는다) · 뒤(적힌 차례만 다시 판정한다).
+        /// @brief 컬링 단계(gpu_cull.hlsl `GPUCullView::_cullPhase`) — 한 단계, 2 단계 가림의 앞(가려진 차례를 적는다) · 뒤(적힌 차례만 다시 판정한다).
         static constexpr uint32 kCullPhaseSingle = SW_CULL_PHASE_SINGLE;
         static constexpr uint32 kCullPhaseEarly  = SW_CULL_PHASE_EARLY;
         static constexpr uint32 kCullPhaseLate   = SW_CULL_PHASE_LATE;

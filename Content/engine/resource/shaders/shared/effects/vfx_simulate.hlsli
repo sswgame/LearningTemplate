@@ -144,7 +144,7 @@ struct VFXParticleState
     float4 _rotation;         // x 태어날 때의 각, y 각속도(그릴 때의 각은 x + y × 나이, CPU VFXCPUSimulation 과 같다), zw 비어 있음
 };
 
-/** @brief 방출기 하나의 그리기 기록입니다(particle.hlsl 의 g_SwParticleDraws, float4 둘). C++ VFXParticleRenderer 가 방출기마다 한 칸 채운다. */
+/** @brief 방출기 하나의 그리기 기록입니다(particle.hlsl 의 g_SwParticleDraws). C++ VFXParticleRenderer 가 방출기마다 한 칸 채운다. */
 struct ParticleDrawData
 {
     uint  _particleBase;     // 이 방출기의 첫 입자. D3D 는 SV_InstanceID 에 시작 인스턴스를 더하지 않아 시작을 여기로 받는다. GPU 방출기는 0
@@ -154,7 +154,6 @@ struct ParticleDrawData
     float _velocityStretch;  // 속도 늘임(초): 늘어나는 길이 = 속력 × 이 값
     float _softFadeDistance; // 소프트 파티클 거리(m). 0 이면 끈다
     uint  _subImageBlend;    // 1 이면 다음 프레임과 섞는다
-    uint  _pad0;
 };
 
 SW_SHADER_SHARED_END

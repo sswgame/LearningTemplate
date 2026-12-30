@@ -433,6 +433,10 @@ def write_header_probes(plan: dict, list_header: list[Path], project_root: Path,
     return list_variant
 
 
+# 엔진은 전처리와 컴파일 사이에 `SW_GPU_TEXT_ID( 심각도, "글" )` 을 번호로 바꾼다(ShaderMessageText::resolveAll). 이 명령에는 그 단계가 없어 gpu_message_ids.hlsli 가 이 정의를 보고 글을 버린다.
+SYNTAX_CHECK_DEFINE = "SW_SHADER_SYNTAX_CHECK=1"
+
+
 def make_compile_command(plan: dict, format_name: str, variant: ShaderVariant, project_root: Path, list_root: list[Path], compiler: Path, output: Path) -> list[str]:
     """변형 하나를 형식 @p format_name 으로 컴파일하는 명령. 계획의 인자 첫 칸이 도구(dxc · fxc)다 — 플래그 꼴(`-` · `/`)이 도구마다 다르다."""
     tool, *list_argument = plan[ShaderPlanKey.formats][format_name][variant.stage]
@@ -442,7 +446,7 @@ def make_compile_command(plan: dict, format_name: str, variant: ShaderVariant, p
     for folder in [source.parent, *list_root]:
         command += [f"{flag}I", str(folder)]
     stage_macro = plan[ShaderPlanKey.stages][variant.stage][ShaderPlanKey.macro]
-    for define in [*variant.defines, *plan[ShaderPlanKey.engineDefines], f"{stage_macro}=1", *plan[ShaderPlanKey.formatDefines][format_name]]:
+    for define in [*variant.defines, *plan[ShaderPlanKey.engineDefines], f"{stage_macro}=1", *plan[ShaderPlanKey.formatDefines][format_name], SYNTAX_CHECK_DEFINE]:
         command += [f"{flag}D", define]
     return [*command, f"{flag}Fo", str(output), str(source)]
 
