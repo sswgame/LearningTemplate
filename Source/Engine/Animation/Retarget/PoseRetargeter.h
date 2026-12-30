@@ -121,14 +121,13 @@ namespace sw
         vector<int32>    _listSourceParent;
         vector<int32>    _listTargetParent;
         PROPERTY( NoSave )
-        Pose          _targetReference;
-        RigPoseBuffer _sourceBuffer;
-        RigPoseBuffer _targetBuffer;
-        float3        _sourceRootReference;
-        float3        _targetRootReference;
-        float3        _sourcePelvisReference;
-        float3        _targetPelvisReference;
-        PROPERTY( NoSave )
+        Pose                    _targetReference;
+        RigPoseBuffer           _sourceBuffer;
+        RigPoseBuffer           _targetBuffer;
+        float3                  _sourceRootReference;
+        float3                  _targetRootReference;
+        float3                  _sourcePelvisReference;
+        float3                  _targetPelvisReference;
         float32                 _heightRatio; ///< 골반 높이 비(대상 / 원본)
         uint32                  _sourceRoot;
         uint32                  _targetRoot;

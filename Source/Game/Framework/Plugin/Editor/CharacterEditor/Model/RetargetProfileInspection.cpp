@@ -6,7 +6,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Data/Reflection/ReflectedField.h"
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 #include "Engine/Animation/Retarget/RetargetProfile.h"
@@ -18,7 +18,10 @@ namespace sw::editor
 {
     namespace
     {
-        const ReflectedField<PoseRetargeter, float32> kHeightRatio{ "_heightRatio" };
+        template <typename TName>
+        constexpr UnboundPrivateField kRetargetInspectionField{};
+        template <>
+        constexpr PrivateField<&PoseRetargeter::_heightRatio> kRetargetInspectionField<struct HeightRatio>{};
 
         struct RetargetProfileInspectionInternal
         {
@@ -180,7 +183,7 @@ namespace sw::editor
         PoseRetargeter retargeter;
         if ( retargeter.initialize( profile, *pSourceSkeleton, *pTargetSkeleton, nullptr ) == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "The profile does not bind to the two skeletons - see the log" } );
-        outInspection._heightRatio           = kHeightRatio.read( retargeter );
+        outInspection._heightRatio           = kRetargetInspectionField<HeightRatio>.read( retargeter );
         outInspection._mappedTargetBoneCount = retargeter.getMappedBoneCount();
         outInspection._targetBoneCount       = pTargetSkeleton->getBoneCount();
         for ( const RetargetChain& chain : profile.getChains() )

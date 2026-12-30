@@ -145,7 +145,7 @@ namespace sw
 
         /**
          * @brief 씬 서브시스템의 칸 하나를 읽는 감시 값 함수입니다. 감시 값만 읽는 칸에 getter 를 두지 않는다. 씬이 없으면 값이 없다.
-         * @details @p kField 는 등록하는 .cpp 의 `ReflectedField` 상수 주소다(`&tryGetSceneSubsystemField<&kActiveMeshCount>`).
+         * @details @p kField 는 등록하는 .cpp 가 묶은 `PrivateField` 상수 주소다(`&tryGetSceneSubsystemField<&kAnimationWatchField<ActiveMeshCount>>`).
          */
         template <auto kField, typename TManager = GameObjectManager>
         [[nodiscard]] static bool tryGetSceneSubsystemField( const TManager* pManager, float64& outValue )
@@ -155,10 +155,7 @@ namespace sw
             const TSubsystem* const pSubsystem = TSubsystem::template findSceneSubsystem<TSubsystem>( pManager );
             if ( pSubsystem == nullptr )
                 return false;
-            if constexpr ( std::is_same_v<typename TField::Value, bool> )
-                outValue = toWatchNumber( kField->read( *pSubsystem ) ); // 비트 필드는 참조로 못 읽는다
-            else
-                outValue = toWatchNumber( kField->readReference( *pSubsystem ) );
+            outValue = toWatchNumber( kField->read( *pSubsystem ) );
             return true;
         }
     };

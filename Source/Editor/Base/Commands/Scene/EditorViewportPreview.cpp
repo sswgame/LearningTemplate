@@ -7,7 +7,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskArgs.h"
 
-#include "Dev/Engine/Data/Reflection/ReflectedField.h"
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Commands/Asset/EditorAssetSubsystem.h"
@@ -36,7 +36,10 @@ namespace sw::editor
 {
     namespace
     {
-        const ReflectedField<SpriteAnimatorComponent, AssetRef<AnimationGraphAsset>> kAnimationGraphPath{ "_animationGraphPath" };
+        template <typename TName>
+        constexpr UnboundPrivateField kViewportPreviewField{};
+        template <>
+        constexpr PrivateField<&SpriteAnimatorComponent::_animationGraphPath> kViewportPreviewField<struct AnimationGraphPath>{};
 
         struct EditorViewportPreviewInternal
         {
@@ -46,7 +49,7 @@ namespace sw::editor
                     return false;
                 if ( graphPath.empty() )
                     return true;
-                const string& animatorPath = kAnimationGraphPath.readReference( *pAnimator ).path();
+                const string& animatorPath = kViewportPreviewField<AnimationGraphPath>.read( *pAnimator ).path();
                 if ( animatorPath.empty() )
                     return true;
                 return PathUtil::isSameAssetID( animatorPath, graphPath ); // 둘 다 에셋 id 다

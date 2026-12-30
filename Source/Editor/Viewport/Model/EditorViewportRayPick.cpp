@@ -11,7 +11,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
 
-#include "Dev/Engine/Data/Reflection/ReflectedField.h"
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -39,7 +39,10 @@ namespace sw::editor
 {
     namespace
     {
-        const ReflectedField<AnimationCrowd, float64> kCrowdClock{ "_clock" };
+        template <typename TName>
+        constexpr UnboundPrivateField kViewportRayPickField{};
+        template <>
+        constexpr PrivateField<&AnimationCrowd::_clock> kViewportRayPickField<struct CrowdClock>{};
 
         struct EditorViewportRayPickInternal
         {
@@ -388,7 +391,7 @@ namespace sw::editor
 
         PickResult best{};
         best._distance                     = MathUtil::kMaxFloat;
-        const float64 vertexAnimationClock = kCrowdClock.read( pManager->getSubsystem<AnimationSubsystem>().getCrowd() ); // VAT 가 그리는 프레임의 시계(`GPUSkinPaletteCollector::collect`)
+        const float64 vertexAnimationClock = kViewportRayPickField<CrowdClock>.read( pManager->getSubsystem<AnimationSubsystem>().getCrowd() ); // VAT 가 그리는 프레임의 시계(`GPUSkinPaletteCollector::collect`)
 
         pManager->forEachGameObject( DevSceneIterationAccess::getKey(), [&]( GameObject* pObject )
         {
