@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Base/Save/ISnapshotFaultHook.h"
 
+#include "Core/Base/BuildConfig.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Registry/RegistrationUtil.h"
 
@@ -10,7 +11,7 @@ namespace sw
     namespace
     {
         /** @brief 걸린 창구입니다(이미지에 하나 — 둘째는 거절). 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
-        SW_DEFINE_SUBSCRIPTION_TARGET( getSnapshotFaultHookTarget, ISnapshotFaultHook, "SnapshotFaultHook" )
+        SW_DEFINE_SUBSCRIPTION_TARGET( getSnapshotFaultHookTarget, build::PresentInDev<ISnapshotFaultHook>, "SnapshotFaultHook" )
     } // namespace
 
     ISnapshotFaultHook* ISnapshotFaultHook::find()
