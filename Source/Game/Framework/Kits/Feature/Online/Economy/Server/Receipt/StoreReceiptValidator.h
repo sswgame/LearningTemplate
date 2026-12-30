@@ -35,7 +35,7 @@ namespace sw
     class HTTPClient;
     class JSONValue;
 
-    /** @brief 스토어 응답의 분류입니다. */
+    /** @brief 스토어 응답의 분류입니다. 분류마다의 결과는 `StoreReceiptValidator::ResponseResult` 표에 있습니다. */
     ENUM()
     enum class ReceiptResponseType : uint8
     {
@@ -43,6 +43,7 @@ namespace sw
         CredentialRejected, ///< 401 · 403 — 우리 자격이 거절됐다. 영수증 탓이 아니다
         Refused,            ///< 그 밖의 4xx — 스토어가 모른다고 했다. 영수증을 Invalid 로 끝내는 유일한 HTTP 갈래다
         Answered,           ///< 2xx — 본문을 읽어 판단한다
+        Count,
     };
 
     /** @brief 영수증을 읽어 알게 된, 스토어에 무엇을 물었는가입니다. 스토어마다 아는 칸이 다르고 모르는 칸은 비워 둡니다. */
@@ -232,7 +233,8 @@ namespace sw
         void                    finishDelivery( const ReceiptCall& call, const HTTPClientResponse& response );
         void                    completeDelivery( const ReceiptCall& call, ReceiptDeliveryStatus status );
         void                    finishRefundPage( const ReceiptCall& call, const HTTPClientResponse& response, UnixMilliseconds now );
-        struct CallOps; ///< 요청 종류(`ReceiptCall::Type`)마다의 실패 · 응답 처리 줄(.cpp)
+        struct CallOps;        ///< 요청 종류(`ReceiptCall::Type`)마다의 실패 · 응답 처리 줄(.cpp)
+        struct ResponseResult; ///< 응답 분류(`ReceiptResponseType`)마다의 결과 줄(.cpp)
 
     private:
         ReceiptBuyerRule                       _buyerRule;

@@ -116,8 +116,14 @@ namespace sw
         uint8               _bWiggling{ SW_FALSE };
         uint8               _bBledOut{ SW_FALSE }; ///< 희생이 아니라 출혈로 죽었다
 
-        bool isStanding() const { return _state != SurvivorState::Sacrificed && _state != SurvivorState::Escaped; }
-        bool canAct() const { return ( _state == SurvivorState::Healthy || _state == SurvivorState::Injured ) && _activity != SurvivorActivity::Vaulting; }
+        /** @brief 서서 움직이고 일할 수 있는 상태(건강 · 부상)이면 true 입니다. 상태마다의 값은 `AsymmetricHorrorMatch::SurvivorStateOps` 한 표에 있다. */
+        SW_KIT_API bool isOnFeet() const;
+        /** @brief 판에 남아 있지만 스스로 빠져나오지 못하는 상태(빈사 · 들림 · 갈고리)이면 true 입니다. */
+        SW_KIT_API bool isHelpless() const;
+        /** @brief 판에 남아 있으면(희생 · 탈출이 아니면) true 입니다. */
+        bool isStanding() const { return isOnFeet() || isHelpless(); }
+        bool isHidden() const { return _activity == SurvivorActivity::InLocker; }
+        bool canAct() const { return isOnFeet() && _activity != SurvivorActivity::Vaulting; }
         /** @brief 하던 일 표시만 지웁니다. 대상(발전기 · 환자 · 사물함) 쪽 정리는 `AsymmetricHorrorMatch::leaveActivity` 가 한다. */
         void clearActivity()
         {
@@ -363,6 +369,11 @@ namespace sw
         uint32            getTick() const { return _tick; }
 
     private:
+        friend struct AsymmetricHorrorSurvivor; ///< 상태의 성질을 `SurvivorStateOps` 에서 읽는다
+
+        struct SurvivorStateOps;    ///< 생존자 상태마다의 줄 표(.cpp)
+        struct SurvivorActivityOps; ///< 생존자가 하는 일마다의 줄 표(.cpp)
+
         /** @brief 판자 하나입니다. */
         struct Pallet
         {
@@ -410,7 +421,6 @@ namespace sw
         void stunKiller( Duration stun );
         void startCollapse();
         void resolveEnd();
-        void syncHealthState( AsymmetricHorrorSurvivor& survivor );
         void awardScore( StatBlock& outScore, AsymmetricHorrorScoreAction action, float32 amount );
         /** @brief 발전기의 수리 규칙을 카탈로그에서 다시 잡습니다(진행량은 남긴다). 규칙이 범위 밖이라 거절되면 false 이고 발전기는 그대로입니다. */
         [[nodiscard]] bool configureGenerator( int32 generator, bool bRegressing );
