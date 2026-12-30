@@ -27,21 +27,18 @@ namespace sw
         template <>
         constexpr PrivateField<&StateHashHistorySubsystem::_listChannel> kHashHistoryField<struct ChannelList>{};
 
-        struct StateHashHistoryReportInternal
+        /** @brief 줄 @p name 의 링입니다. 없으면 nullptr 입니다. */
+        auto findRing( const StateHashHistorySubsystem& history, string_view name ) -> decltype( &kHashHistoryField<SceneRing>.read( history ) )
         {
-            /** @brief 줄 @p name 의 링입니다. 없으면 nullptr 입니다. */
-            static auto findRing( const StateHashHistorySubsystem& history, string_view name ) -> decltype( &kHashHistoryField<SceneRing>.read( history ) )
+            if ( name == StateHashHistorySubsystem::kSceneChannelName )
+                return &kHashHistoryField<SceneRing>.read( history );
+            for ( const auto& channel : kHashHistoryField<ChannelList>.read( history ) )
             {
-                if ( name == StateHashHistorySubsystem::kSceneChannelName )
-                    return &kHashHistoryField<SceneRing>.read( history );
-                for ( const auto& channel : kHashHistoryField<ChannelList>.read( history ) )
-                {
-                    if ( channel._name == name )
-                        return &channel._ring;
-                }
-                return nullptr;
+                if ( channel._name == name )
+                    return &channel._ring;
             }
-        };
+            return nullptr;
+        }
     } // namespace
 
     void StateHashHistoryReport::collectChannelNames( const StateHashHistorySubsystem& history, vector<string>& outListName )
@@ -55,12 +52,12 @@ namespace sw
 
     bool StateHashHistoryReport::hasChannel( const StateHashHistorySubsystem& history, string_view name )
     {
-        return StateHashHistoryReportInternal::findRing( history, name ) != nullptr;
+        return findRing( history, name ) != nullptr;
     }
 
     bool StateHashHistoryReport::tryGetLatest( const StateHashHistorySubsystem& history, string_view name, StateHashSample& outSample )
     {
-        const auto* const pRing = StateHashHistoryReportInternal::findRing( history, name );
+        const auto* const pRing = findRing( history, name );
         if ( pRing == nullptr || pRing->empty() )
             return false;
         outSample = pRing->back();
@@ -70,7 +67,7 @@ namespace sw
     void StateHashHistoryReport::collect( const StateHashHistorySubsystem& history, string_view name, uint64 fromTick, uint64 count, vector<StateHashSample>& outListSample )
     {
         outListSample.clear();
-        const auto* const pRing = StateHashHistoryReportInternal::findRing( history, name );
+        const auto* const pRing = findRing( history, name );
         if ( pRing == nullptr )
             return;
         for ( const StateHashSample& sample : *pRing )

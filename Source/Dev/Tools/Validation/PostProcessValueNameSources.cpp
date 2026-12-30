@@ -18,19 +18,16 @@ namespace sw
 {
     namespace
     {
-        struct PostProcessValueNameSourcesInternal
+        void collectPostProcessValueNames( vector<hashed_string>& outListName )
         {
-            static void collectNames( vector<hashed_string>& outListName )
+            outListName.clear();
+            for ( const PropertyInfo& prop : PostProcessSettings::StaticType()->getProperties() )
             {
-                outListName.clear();
-                for ( const PropertyInfo& prop : PostProcessSettings::StaticType()->getProperties() )
-                {
-                    outListName.push_back( prop._name );
-                }
+                outListName.push_back( prop._name );
             }
-        };
+        }
     } // namespace
 
     SW_STATIC_REGISTRATION( PropertyNameSource, PostProcessValue, "PostProcessValue", "post process values (PostProcessSettings)",
-                            "the entry overrides nothing", PropertyNameEmpty::Allowed, &PostProcessValueNameSourcesInternal::collectNames );
+                            "the entry overrides nothing", PropertyNameEmpty::Allowed, &collectPostProcessValueNames );
 } // namespace sw

@@ -16,18 +16,15 @@ namespace sw
 {
     namespace
     {
-        struct GameObjectHashReportInternal
-        {
-            static constexpr int32 kLastControlByte = 0x20; ///< 공백과 그 아래 바이트는 퍼센트로 적는다
-            static constexpr int32 kDeleteByte      = 0x7F;
-            static constexpr int32 kHashTextSize    = 16; ///< 64 비트 해시의 16진 글자 수
+        constexpr int32 kLastControlByte = 0x20; ///< 공백과 그 아래 바이트는 퍼센트로 적는다
+        constexpr int32 kDeleteByte      = 0x7F;
+        constexpr int32 kHashTextSize    = 16; ///< 64 비트 해시의 16진 글자 수
 
-            /** @brief 이름에서 그대로 둘 글자입니다. 줄 구분 · 로그 꼬리 구분에 쓰는 글자와 제어 문자, '%' 자신은 `%XX` 로 쓴다(사람이 읽는 줄이라 그 밖은 남긴다). */
-            static bool isKeptNameChar( utf8 ch )
-            {
-                return ( ch == '%' || ch == ',' || ch == ':' || static_cast<uint8>( ch ) <= kLastControlByte || static_cast<uint8>( ch ) == kDeleteByte ) == false;
-            }
-        };
+        /** @brief 이름에서 그대로 둘 글자입니다. 줄 구분 · 로그 꼬리 구분에 쓰는 글자와 제어 문자, '%' 자신은 `%XX` 로 쓴다(사람이 읽는 줄이라 그 밖은 남긴다). */
+        bool isKeptNameChar( utf8 ch )
+        {
+            return ( ch == '%' || ch == ',' || ch == ':' || static_cast<uint8>( ch ) <= kLastControlByte || static_cast<uint8>( ch ) == kDeleteByte ) == false;
+        }
     } // namespace
 
     void GameObjectHashReport::writeObjectReport( const vector<GameObjectHash>& listObject, string& outText )
@@ -50,10 +47,10 @@ namespace sw
             if ( line.empty() )
                 return true;
             GameObjectHash object;
-            bValid = line.size() > GameObjectHashReportInternal::kHashTextSize + 1 && line[GameObjectHashReportInternal::kHashTextSize] == ' ' && Hash::tryParseText( line.substr( 0, GameObjectHashReportInternal::kHashTextSize ), object._hash );
+            bValid = line.size() > kHashTextSize + 1 && line[kHashTextSize] == ' ' && Hash::tryParseText( line.substr( 0, kHashTextSize ), object._hash );
             if ( bValid )
             {
-                object._name = string( line.substr( GameObjectHashReportInternal::kHashTextSize + 1 ) );
+                object._name = string( line.substr( kHashTextSize + 1 ) );
                 outListObject.push_back( std::move( object ) );
             }
             return bValid;
@@ -105,7 +102,7 @@ namespace sw
                 outLine += ',';
             HexUtil::appendUint64( outLine, listObject[index]._hash );
             outLine += ':';
-            PercentUtil::appendEncoded( outLine, listObject[index]._name, &GameObjectHashReportInternal::isKeptNameChar );
+            PercentUtil::appendEncoded( outLine, listObject[index]._name, &isKeptNameChar );
         }
         if ( DebugReplyLine::canFit( outLine.size() ) == false )
         {
@@ -137,7 +134,7 @@ namespace sw
             {
                 const size_t   colon = item.find( ':' );
                 GameObjectHash object;
-                const bool     bHasHash = colon == GameObjectHashReportInternal::kHashTextSize && Hash::tryParseText( item.substr( 0, colon ), object._hash );
+                const bool     bHasHash = colon == kHashTextSize && Hash::tryParseText( item.substr( 0, colon ), object._hash );
                 const bool     bHasName = bHasHash && colon + 1 < item.size() && PercentUtil::decode( item.substr( colon + 1 ), object._name );
                 if ( bHasName == false )
                 {
