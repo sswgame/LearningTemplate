@@ -41,10 +41,10 @@
 #include "Engine/Audio/AudioEventState.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/AudioPublishedState.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Audio/Mix/AudioSnapshotMixer.h"
 #include "Engine/Audio/Spatial/AudioSpatializer.h"
 #include "Engine/Audio/Voice/AudioMusicPlayer.h"
-#include "Engine/Audio/Voice/AudioVoice.h"
 #include "Engine/Audio/Voice/AudioVoicePool.h"
 #include "Engine/Base/EngineConstants.h"
 

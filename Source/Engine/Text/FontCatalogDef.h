@@ -13,7 +13,6 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Text/FontFaceMetrics.h"
 #include "Engine/Text/GlyphAtlas.h"

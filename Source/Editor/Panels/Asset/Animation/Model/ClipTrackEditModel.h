@@ -21,8 +21,6 @@
 #include "Editor/Base/Asset/ModelImport/ClipTrackContent.h"
 #include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 
-#include "Engine/Animation/AnimationClip.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor

@@ -16,7 +16,6 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 

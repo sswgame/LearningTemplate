@@ -3,7 +3,6 @@
  * @brief Vulkan 핸들 하나를 소유하는 형식입니다. 소멸 · 이동 대입 · `reset` 이 그 종류의 `vkDestroy*` 를 한 번 부릅니다.
  */
 #pragma once
-#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
 
 #include <cstddef>
 #include <utility>

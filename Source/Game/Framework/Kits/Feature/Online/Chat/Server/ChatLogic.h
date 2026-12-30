@@ -60,6 +60,7 @@ namespace sw
     struct ChatReportRequest;
 
     class IAccountBlockList;
+    class IAccountDirectory;
     class ServiceStore;
     class ServerBus;
     class ServerBusMessage;

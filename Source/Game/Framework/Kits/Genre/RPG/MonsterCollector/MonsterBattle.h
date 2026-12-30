@@ -18,7 +18,6 @@
 
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterInstance.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
-#include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TurnOrder.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -8,6 +8,7 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

@@ -4,10 +4,11 @@
 
 #include "Dev/Tools/Client/UI/UIResolutionPresetTable.h"
 
-#include "Editor/Shell/Widget/Model/EditorListFilter.h"
-#include "Editor/Panels/Level/MapCheck/Model/MapCheckViewModel.h"
 #include "Editor/Panels/Asset/UIPreview/Model/UIPreviewLogic.h"
+#include "Editor/Panels/Level/MapCheck/Model/MapCheckViewModel.h"
+#include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Layout/GridPanel.h"
@@ -32,14 +33,14 @@ namespace
     /** @struct UIPreviewLogicTestAccess @brief `UIPreviewLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct UIPreviewLogicTestAccess
     {
-        static constexpr const utf8* kIsVisibleInTree = "isVisibleInTree";
-        static constexpr const utf8* kFindPanelByOrdinal = "findPanelByOrdinal";
-        static constexpr const utf8* kGetAnchorPreset = "getAnchorPreset";
-        static constexpr const utf8* kFindBoxInsertIndex = "findBoxInsertIndex";
-        static constexpr const utf8* kFindReorderIndex = "findReorderIndex";
-        static constexpr const utf8* kFindGridTrack = "findGridTrack";
+        static constexpr const utf8* kIsVisibleInTree     = "isVisibleInTree";
+        static constexpr const utf8* kFindPanelByOrdinal  = "findPanelByOrdinal";
+        static constexpr const utf8* kGetAnchorPreset     = "getAnchorPreset";
+        static constexpr const utf8* kFindBoxInsertIndex  = "findBoxInsertIndex";
+        static constexpr const utf8* kFindReorderIndex    = "findReorderIndex";
+        static constexpr const utf8* kFindGridTrack       = "findGridTrack";
         static constexpr const utf8* kMakeGridTrackStarts = "makeGridTrackStarts";
-        static constexpr const utf8* kTryGetGridCell = "tryGetGridCell";
+        static constexpr const utf8* kTryGetGridCell      = "tryGetGridCell";
 
         static bool                  isVisibleInTree( const Widget& widget ) { return test::ReflectedMethod<bool( const Widget& )>::callStatic<UIPreviewLogic>( kIsVisibleInTree, widget ); }
         static PanelWidget*          findPanelByOrdinal( WidgetTree& tree, uint32 ordinal ) { return test::ReflectedMethod<PanelWidget*( WidgetTree&, uint32 )>::callStatic<UIPreviewLogic>( kFindPanelByOrdinal, tree, ordinal ); }
@@ -564,7 +565,7 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, EnteringSendsAMoveEvenWithoutMotionAn
 
     SW_EXPECT_TRUE( tracker.step( input )._listEvent.empty() );
 
-    input._position                  = float2{ 3.0f, 4.0f };
+    input._position                           = float2{ 3.0f, 4.0f };
     const UIPreviewPointerTracker::Plan moved = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, moved._listEvent.size() );
     SW_EXPECT_EQUAL( 3.0f, moved._listEvent[0]._delta._x );
@@ -578,7 +579,7 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, LeavingClearsTheHover )
     input._bHovered = true;
     (void)tracker.step( input );
 
-    input._bHovered                 = false;
+    input._bHovered                          = false;
     const UIPreviewPointerTracker::Plan left = tracker.step( input );
     SW_EXPECT_TRUE( left._bClearHover );
     SW_EXPECT_FALSE( tracker.step( input )._bClearHover ); // 한 번이다
@@ -592,7 +593,7 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, ReleaseWithoutPressInThePreviewIsIgno
     input._bHovered = true;
     (void)tracker.step( input );
 
-    input._arrReleased[0]           = true;
+    input._arrReleased[0]                    = true;
     const UIPreviewPointerTracker::Plan plan = tracker.step( input );
     SW_EXPECT_TRUE( plan._listEvent.empty() );
     SW_EXPECT_FALSE( plan._bMutates );
@@ -602,7 +603,7 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, PressOutsideTheImageIsIgnored )
 {
     UIPreviewPointerTracker tracker;
     UIPreviewPointerInput   input{};
-    input._arrPressed[0]            = true;
+    input._arrPressed[0]                     = true;
     const UIPreviewPointerTracker::Plan plan = tracker.step( input );
     SW_EXPECT_TRUE( plan._listEvent.empty() );
     SW_EXPECT_FALSE( plan._bMutates );
@@ -615,21 +616,21 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, PressKeepsTrackingOutsideAndReleasing
     UIPreviewPointerInput   input{};
     input._bHovered = true;
     (void)tracker.step( input );
-    input._arrPressed[0]            = true;
+    input._arrPressed[0]                     = true;
     const UIPreviewPointerTracker::Plan down = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, down._listEvent.size() );
     SW_EXPECT_TRUE( down._listEvent[0]._type == UIPointerEventType::Down );
     SW_EXPECT_TRUE( down._bMutates );
 
-    input._arrPressed[0]            = false;
-    input._bHovered                 = false;
-    input._position                 = float2{ 500.0f, 0.0f };
+    input._arrPressed[0]                     = false;
+    input._bHovered                          = false;
+    input._position                          = float2{ 500.0f, 0.0f };
     const UIPreviewPointerTracker::Plan drag = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, drag._listEvent.size() );
     SW_EXPECT_TRUE( drag._listEvent[0]._type == UIPointerEventType::Move );
     SW_EXPECT_FALSE( drag._bClearHover ); // 잡은 동안은 호버를 둔다
 
-    input._arrReleased[0]              = true;
+    input._arrReleased[0]                       = true;
     const UIPreviewPointerTracker::Plan release = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, release._listEvent.size() );
     SW_EXPECT_TRUE( release._listEvent[0]._type == UIPointerEventType::Up );
@@ -652,8 +653,8 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, EachButtonIsTrackedOnItsOwn )
     input._arrReleased[0] = true;
     SW_REQUIRE_EQUAL( size_t{ 1 }, tracker.step( input )._listEvent.size() );
 
-    input                              = UIPreviewPointerInput{};
-    input._arrReleased[1]              = true;
+    input                                       = UIPreviewPointerInput{};
+    input._arrReleased[1]                       = true;
     const UIPreviewPointerTracker::Plan outside = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, outside._listEvent.size() );
     SW_EXPECT_TRUE( outside._listEvent[0]._button == MouseButton::Right );
@@ -666,7 +667,7 @@ SW_TEST_CASE( UIPreviewPointerTrackerTest, WheelMutatesAndResetForgetsThePress )
     UIPreviewPointerInput   input{};
     input._bHovered = true;
     (void)tracker.step( input );
-    input._wheel                     = 1.0f;
+    input._wheel                              = 1.0f;
     const UIPreviewPointerTracker::Plan wheel = tracker.step( input );
     SW_REQUIRE_EQUAL( size_t{ 1 }, wheel._listEvent.size() );
     SW_EXPECT_TRUE( wheel._listEvent[0]._type == UIPointerEventType::Wheel );

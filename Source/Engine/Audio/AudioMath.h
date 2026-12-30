@@ -13,8 +13,6 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Audio/Interface/ISoundPlayer.h"
-
 namespace sw
 {
     /** @brief 소리를 내는 에미터(게임 오브젝트)의 id 입니다. 0 은 "에미터 없음"이며 2D(공간화 없음)로 재생합니다. */

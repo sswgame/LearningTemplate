@@ -19,7 +19,6 @@
 #include "Core/File/PathUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/Path/PathKey.h"
 #include "Core/Time/TimePointFwd.h"
 
 namespace sw

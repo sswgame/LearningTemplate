@@ -9,7 +9,6 @@
 
 #include "Editor/Base/Asset/AssetImportPathFilter.h"
 
-#include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
 #include "Engine/Rendering/Graphics/Texture/TextureFormatFamily.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

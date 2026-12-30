@@ -3,6 +3,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveEventRules.h"
+#include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 
 #include "Framework/TestCaseRegistration.h"
 

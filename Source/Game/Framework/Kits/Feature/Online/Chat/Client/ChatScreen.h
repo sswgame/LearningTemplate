@@ -12,6 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Memory/WeakRef.h"
 
 #include "Engine/UI/Screen/UIModelScreen.h"
 

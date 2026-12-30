@@ -1,9 +1,10 @@
 // AudioPauseTest — 일시정지는 소리와 시계(적응형 음악의 구간 위치 · 예약한 전환, 이벤트 인스턴스의 경과)를 함께 세우고 그 자리에서 잇는다. 멈춘 음악을 멈추면 보이스가 남지 않는다(nogpu).
 #include "pch.h"
 
-#include "Engine/Audio/AudioBlockBuffer.h"
-#include "Engine/Audio/Mix/AudioMixerDef.h"
 #include "Engine/Audio/Asset/AudioMusicDef.h"
+#include "Engine/Audio/AudioBlockBuffer.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
+#include "Engine/Audio/Mix/AudioMixerDef.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"

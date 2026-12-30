@@ -11,8 +11,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 
-#include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
-
 #include <utility>
 
 namespace sw::editor

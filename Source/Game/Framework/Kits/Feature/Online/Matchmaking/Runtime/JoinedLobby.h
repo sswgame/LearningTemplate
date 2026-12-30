@@ -14,7 +14,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingProtocol.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
 
 namespace sw
 {

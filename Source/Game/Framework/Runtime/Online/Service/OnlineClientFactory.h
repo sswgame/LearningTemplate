@@ -11,7 +11,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/NamedEntryRegistry.h"
-#include "Core/Subsystem/SubsystemCollection.h"
 
 namespace sw
 {

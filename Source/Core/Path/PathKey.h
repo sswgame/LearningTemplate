@@ -13,7 +13,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
-#include "Core/Path/PathRules.h"
 
 #include <type_traits>
 

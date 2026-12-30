@@ -13,6 +13,7 @@
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widget/TextWidget.h"

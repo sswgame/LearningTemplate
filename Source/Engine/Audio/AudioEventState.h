@@ -14,6 +14,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Audio/AudioMath.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Audio/Spatial/AudioSpatializer.h"
 
 namespace sw

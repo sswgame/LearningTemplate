@@ -16,6 +16,7 @@
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Text/TextLayoutEngine.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/Render/UIPaintContext.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/Style/WidgetStyle.h"

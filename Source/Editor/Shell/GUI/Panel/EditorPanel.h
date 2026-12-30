@@ -8,8 +8,6 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Time/IClock.h"
 
-#include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
-
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 #include <type_traits>

@@ -7,6 +7,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"

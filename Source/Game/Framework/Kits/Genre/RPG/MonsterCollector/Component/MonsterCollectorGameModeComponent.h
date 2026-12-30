@@ -29,6 +29,7 @@
 #include "Game/Framework/Kits/Genre/RPG/RPGBase/Component/StepEncounterGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 #include "Game/Framework/Runtime/World/Encounter/StepEncounterCounter.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

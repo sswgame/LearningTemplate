@@ -9,7 +9,6 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Math/Radians.h"
-#include "Core/Math/Ray.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

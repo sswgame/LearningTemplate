@@ -6,6 +6,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 
+#include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 
 namespace sw

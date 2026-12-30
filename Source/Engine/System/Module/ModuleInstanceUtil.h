@@ -8,7 +8,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Base/Module/WindowHandle.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 
 namespace sw

@@ -2,6 +2,8 @@
 // 화면이 드는 채팅 기록(`ChatLog`)의 약한 참조도 본다. 귓속말 키는 두 계정의 순서와 무관하다. 서버는 받은 채널 id 를 이 함수로 거른다(ChatLogic).
 #include "pch.h"
 
+#include "Core/Memory/WeakRef.h"
+
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatLog.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h"
 

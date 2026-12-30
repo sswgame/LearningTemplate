@@ -11,7 +11,6 @@
 #include "Core/Event/EventBuffer.h"
 
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxProtocol.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
 
 namespace sw
 {

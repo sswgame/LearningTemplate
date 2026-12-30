@@ -12,7 +12,6 @@
 
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIConstantBuffer.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
-#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/HZBOcclusion.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 

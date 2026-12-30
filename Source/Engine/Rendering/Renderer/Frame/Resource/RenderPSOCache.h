@@ -15,10 +15,8 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineMinimal.h"
-#include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineState.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
-#include "Engine/Rendering/Graphics/View/RenderViewMode.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderGraphPassDesc.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

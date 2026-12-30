@@ -18,8 +18,8 @@
 
 #include "Editor/Shell/Widget/Model/EditorGraphEditModel.h"
 
-#include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/Graph/AudioGraphDef.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

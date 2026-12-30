@@ -5,7 +5,6 @@
 
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandContext.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
 
 namespace sw
 {

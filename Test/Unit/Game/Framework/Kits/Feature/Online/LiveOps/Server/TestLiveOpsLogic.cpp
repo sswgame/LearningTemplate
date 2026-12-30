@@ -8,14 +8,15 @@
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveOpsLogic.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
+#include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestLiveOpsLogic )
 
@@ -27,22 +28,23 @@ namespace
     struct LiveOpsLogicTestAccess
     {
         static constexpr const utf8* kTryGetParameter = "tryGetParameter";
-        static constexpr const utf8* kSetEvent = "setEvent";
+        static constexpr const utf8* kSetEvent        = "setEvent";
 
         static bool tryGetParameter( const LiveOpsLogic& self, string_view eventID, string_view key, string& outValue ) { return test::ReflectedMethod<bool( string_view, string_view, string& )>::call( self, kTryGetParameter, eventID, key, outValue ); }
         static void setEvent( LiveOpsLogic& self, const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) { test::ReflectedMethod<void( const LiveEventDef&, const ServiceOperator&, string_view, UnixMilliseconds, uint64 )>::call( self, kSetEvent, definition, instigator, memo, now, requestTag ); }
     };
 
     constexpr UnixMilliseconds kStart{ 1700000000000ll };
-    constexpr UnixMilliseconds kEnd    = kStart + Duration::fromMilliseconds( 3600000 );
-    constexpr AccountID        kGM     = 7;
-    constexpr AccountID        kPlayer = 11;
+    constexpr UnixMilliseconds kEnd          = kStart + Duration::fromMilliseconds( 3600000 );
+    constexpr AccountID        kGM           = 7;
+    constexpr AccountID        kPlayer       = 11;
     constexpr Duration         kReloadPeriod = Duration::fromSeconds( 20 ); ///< 서버 설정 `_eventReloadPeriod`. 로직이 받은 값을 쓰는지 보려고 운영 값(30 초)과 다르게 둔다
     constexpr Duration         kStartGrace   = Duration::fromSeconds( 90 ); ///< 서버 설정 `_eventStartGrace`. 운영 값(600 초)과 다르게 둔다
 
     constexpr const utf8* kRevisionField = "_revision"; ///< `LiveOpsClient::_revision` 의 `PROPERTY( NoSave )` 칸
 
-    uint64 getRevision( const LiveOpsClient& client ) { return test::ReflectedFieldRead::read<uint64>( client, kRevisionField ); }
+    uint64 getRevision( const LiveOpsClient& client )
+    { return test::ReflectedFieldRead::read<uint64>( client, kRevisionField ); }
 
     /** @brief 늘 허락하는 가드입니다(등급 확인은 Admin 키트의 테스트가 본다). */
     class AllowGuard final : public IServiceWriteGuard

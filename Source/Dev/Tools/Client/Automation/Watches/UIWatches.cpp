@@ -36,6 +36,7 @@
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
 #include "Engine/UI/Input/UIClipboardSubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/Overlay/UINotificationSubsystem.h"
 #include "Engine/UI/Overlay/UISubtitleSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"

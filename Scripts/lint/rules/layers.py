@@ -28,7 +28,7 @@ from common.project_constants import CPP_HEADER_SUFFIXES, CPP_LAYERED_SUFFIXES, 
 from common.project_paths import SKIP_THIRD_PARTY, SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER, TEST_ROOT, to_source_form
 from common.repo_index import LintScope, expand_facts, fold_facts, get_repo_digest, list_repo_files, make_whole_scope, open_facts, read_staged_renames
 from common.script_command import CommandError
-from lint.source_facts import compute_closure, open_include_facts, read_edges, resolve_edges
+from lint.source_facts import collect_pch_closure, compute_closure, open_include_facts, read_edges, resolve_edges
 from lint.lint_rule import Baseline, LintRule, RulePart, SourceFile
 
 
@@ -473,24 +473,14 @@ class ModuleDependencyRule(LintRule):
 #
 #     py -3 -m Scripts lint header-include-limits [--self-check | --ratchet]
 # ------------------------------------------------------------------------------
-_PCH_HEADERS = ("Engine/pch.h", "Core/pch.h")
 TYPE = "non-pch"
 _BRACKET_NAME = re.compile(r"\(([A-Za-z_]\w*(?:\.h)?)\)")
 GROWN_ADVICE = "전방 선언(`ObjectFwd.h` · `ReflectionFwd.h`) · `.inl` · .cpp 로 옮긴다"
 
 
-def _collect_pch_closure(edges: dict[str, list[str]]) -> set[str]:
-    """pch 가 끄는 헤더(pch 자신 포함) — TU 마다 이미 읽혀 세지 않는다."""
-    pch_closure: set[str] = set()
-    for pch in _PCH_HEADERS:
-        if pch in edges:
-            pch_closure |= compute_closure(edges, pch) | {pch}
-    return pch_closure
-
-
 def _measure_non_pch(edges: dict[str, list[str]], list_path: Iterable[str]) -> dict[str, dict[str, int]]:
     """저장소 기준 헤더 경로마다 pch 밖에서 끌어오는 헤더 수(`Baseline` 꼴, 0 이면 빈 사전) — Source 에 없는 헤더는 뺀다(`list_missing` 이 낸다)."""
-    pch_closure = _collect_pch_closure(edges)
+    pch_closure = collect_pch_closure(edges)
     result: dict[str, dict[str, int]] = {}
     for path in list_path:
         header = path[len(SOURCE_ROOT):]

@@ -13,7 +13,6 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
 #include "Editor/Shell/Widget/EditorNodeGraph.h"
 #include "Editor/Shell/Widget/Model/EditorTextFieldDraft.h"

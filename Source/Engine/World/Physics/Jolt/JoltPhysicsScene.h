@@ -26,7 +26,6 @@
 #include "Engine/World/Physics/Collision/PhysicsPairFilter.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Jolt/JoltSoftBodyManager.h"
-#include "Engine/World/Physics/Jolt/JoltUtil.h"
 #include "Engine/World/Physics/Jolt/JoltVehicleManager.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
 

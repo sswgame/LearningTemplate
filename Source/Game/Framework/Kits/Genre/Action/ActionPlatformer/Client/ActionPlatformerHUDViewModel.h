@@ -9,9 +9,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/UI/Interface/UIViewModel.h"
-#include "Engine/UI/Interface/WidgetVisibility.h"
-
 #include "Game/Framework/Runtime/Base/GameMode/MatchHUDViewModel.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

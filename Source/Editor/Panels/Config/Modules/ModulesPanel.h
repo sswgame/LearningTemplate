@@ -8,7 +8,6 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Panels/Config/Modules/Model/ModulesViewModel.h"
-#include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
 

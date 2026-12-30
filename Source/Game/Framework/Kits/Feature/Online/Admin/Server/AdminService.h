@@ -18,7 +18,6 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
-#include "Foundation/Network/Request/NetRequestClient.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

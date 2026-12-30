@@ -18,6 +18,7 @@
 #include "Dev/Tools/Automation/Interface/AutomationResult.h"
 #include "Dev/Tools/Automation/Interface/AutomationStepParams.h"
 #include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
+#include "Dev/Tools/Automation/Interface/AutomationTimeLimits.h"
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 

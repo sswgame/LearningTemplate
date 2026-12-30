@@ -24,8 +24,6 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Base/FormatDesc.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

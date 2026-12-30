@@ -12,6 +12,8 @@
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Config/EditorToolDefaults.h"
 #include "Editor/Base/EditorNaming.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/TileMap/Model/TileMapViewModel.h"

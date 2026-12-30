@@ -7,8 +7,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
-
 namespace sw
 {
     class VoxelWorld;

@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Memory/WeakRef.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
@@ -10,8 +11,8 @@
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Character/Control/GameCommandCall.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/EquipmentSetCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
@@ -72,7 +73,7 @@ SW_TEST_CASE( InventoryCommandTest, MoveStacksOrSwapsAndSplitTakesPart )
     SW_REQUIRE_EQUAL( 1, fixture._bag.addItem( kSword, 1 ) );
     SW_EXPECT_TRUE( fixture.split( 0, 2 ) == sw::InventoryCommandResult::Ok );
     SW_EXPECT_EQUAL( 4, fixture._bag.getSlot( 0 )._count );
-    SW_EXPECT_EQUAL( 2, fixture._bag.getSlot( 2 )._count );                    // 첫 빈 칸
+    SW_EXPECT_EQUAL( 2, fixture._bag.getSlot( 2 )._count );                   // 첫 빈 칸
     SW_EXPECT_TRUE( fixture.move( 2, 0 ) == sw::InventoryCommandResult::Ok ); // 같은 아이템 — 겹친다
     SW_EXPECT_EQUAL( 6, fixture._bag.getSlot( 0 )._count );
     SW_EXPECT_TRUE( fixture._bag.getSlot( 2 ).isEmpty() );
@@ -97,9 +98,9 @@ SW_TEST_CASE( InventoryCommandTest, CommandCallBytesRoundTripThroughIntent )
     SW_EXPECT_TRUE( read == intent );
 
     // 되읽은 바이트는 그 이름의 명령 함수를 부른다 — 시작 전 컴포넌트라 함수 몸까지 가서 `InvalidSlot` 으로 답한다.
-    sw::GameObject                  characterOwner;
-    sw::CharacterEquipmentComponent character{ characterOwner };
-    sw::BitReader                   commandReader( read._listCommandByte.data(), static_cast<int32>( read._listCommandByte.size() ) );
+    sw::GameObject                                 characterOwner;
+    sw::CharacterEquipmentComponent                character{ characterOwner };
+    sw::BitReader                                  commandReader( read._listCommandByte.data(), static_cast<int32>( read._listCommandByte.size() ) );
     const sw::optional<sw::InventoryCommandResult> called =
         sw::GameCommandCall::invoke<sw::InventoryCommandResult>( commandReader, *sw::CharacterEquipmentComponent::StaticType(), &character );
     SW_REQUIRE_TRUE( called.has_value() );
@@ -349,8 +350,8 @@ SW_TEST_CASE( InventoryCommandTest, CharacterConditionFollowsTheBorrowedContext 
     sw::EquipmentCharacterContext character;
     character._tags.addTag( sw::test::TestRunner::declareTestTag( "InventoryCommandTest.Royal" ) );
     character._bodyShape = sw::hashed_string( "Slim" );
-    sw::Equipment equipment{ items, "Head,Waist", nullptr, &character };
-    sw::Inventory bag{ items, 0 };
+    sw::Equipment     equipment{ items, "Head,Waist", nullptr, &character };
+    sw::Inventory     bag{ items, 0 };
     sw::InventorySlot item;
     item._count  = 1;
     item._itemID = sw::hashed_string( "crown" );
@@ -377,7 +378,7 @@ SW_TEST_CASE( InventoryCommandTest, CharacterConditionFollowsTheBorrowedContext 
  */
 SW_TEST_CASE( InventoryCommandTest, StateHeldBeforePlaySurvivesAnotherCapture )
 {
-    sw::GameObject characterOwner;
+    sw::GameObject                  characterOwner;
     sw::CharacterEquipmentComponent character{ characterOwner };
     const sw::vector<uint8>         saved{ 1, 2, 3, 4, 5 }; // 걸지 않은 바이트라 뜻은 상관없다
     sw::ComponentStateCodec::restoreComponent( character, sw::vector<uint8>( saved ) );
@@ -394,7 +395,7 @@ SW_TEST_CASE( InventoryCommandTest, ScreenReferenceEmptiesWhenTheEquipmentCompon
 {
     sw::WeakRef<sw::CharacterEquipmentComponent> reference;
     {
-        sw::GameObject characterOwner;
+        sw::GameObject                  characterOwner;
         sw::CharacterEquipmentComponent character{ characterOwner };
         reference = sw::WeakRef<sw::CharacterEquipmentComponent>{ character };
         SW_EXPECT_TRUE( reference.get() == &character );

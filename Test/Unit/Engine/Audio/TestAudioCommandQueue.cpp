@@ -3,8 +3,9 @@
 
 #include "Core/Concurrency/thread.h"
 
-#include "Engine/Audio/Mix/AudioMixerDef.h"
 #include "Engine/Audio/Asset/AudioMusicDef.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
+#include "Engine/Audio/Mix/AudioMixerDef.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"

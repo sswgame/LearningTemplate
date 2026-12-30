@@ -25,6 +25,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceAuditedWriteQueue.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
+#include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 

@@ -28,7 +28,6 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Data/Asset/Cache/SharedAssetLoadOperation.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"

@@ -19,11 +19,9 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Diagnostics/Profiling/ProfileScopeID.h"
 #include "Engine/World/Object/GameObject/ComponentHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
-#include "Engine/World/Object/GameObject/Tick/SceneFrameAccess.h"
 #include "Engine/World/Object/GameObject/Tick/SceneFrameStep.h"
 #include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 

@@ -10,7 +10,6 @@
 #include "Core/Math/Radians.h"
 
 #include "Engine/World/Physics/Component/PhysicsComponent.h"
-#include "Engine/World/Physics/PhysicsBodyType.h"
 #include "Engine/World/Physics/Scene/PhysicsBodyStorageSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

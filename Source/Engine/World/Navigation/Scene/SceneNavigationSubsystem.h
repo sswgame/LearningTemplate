@@ -45,7 +45,6 @@
 #include "Engine/World/Navigation/Scene/NavMeshStateTable.h"
 #include "Engine/World/Navigation/Scene/NavPathSolver.h"
 #include "Engine/World/Object/Component/SceneTransformHierarchy.h"
-#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 

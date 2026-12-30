@@ -6,6 +6,7 @@
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Widget/BorderPanel.h"
 #include "Engine/UI/Widget/TextWidget.h"

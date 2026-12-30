@@ -11,6 +11,7 @@
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/UI/Input/UIInputRouter.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widget/TextWidget.h"

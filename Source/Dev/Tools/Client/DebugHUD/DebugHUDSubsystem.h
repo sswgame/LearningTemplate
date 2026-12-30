@@ -10,7 +10,6 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/Client/DevOverlay/DevOverlayScreensSubsystem.h"
 

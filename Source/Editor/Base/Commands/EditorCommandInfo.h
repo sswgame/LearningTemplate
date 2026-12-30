@@ -11,7 +11,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Registry/RegistrationList.h"
 
 #include "Editor/Base/Commands/EditorCommandTarget.h"
 #include "Editor/Base/EditorExtensionRegistration.h"

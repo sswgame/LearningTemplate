@@ -10,9 +10,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 
 #include "Editor/Base/Config/EditorIconName.h"
 #include "Editor/Base/Config/EditorThemeColorKey.h"

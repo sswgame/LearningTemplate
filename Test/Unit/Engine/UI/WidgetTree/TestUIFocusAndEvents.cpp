@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Layout/OverlayPanel.h"
 #include "Engine/UI/Layout/ScrollPanel.h"

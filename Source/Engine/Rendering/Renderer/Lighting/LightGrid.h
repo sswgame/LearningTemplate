@@ -15,8 +15,6 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

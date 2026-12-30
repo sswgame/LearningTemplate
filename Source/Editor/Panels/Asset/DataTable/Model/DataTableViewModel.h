@@ -12,7 +12,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Base/Commands/Asset/EditorAssetIndexJob.h"
 #include "Editor/Base/Commands/Asset/LocalizationSheet.h"
 #include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Base/Workspace/Undo/EditInteraction.h"

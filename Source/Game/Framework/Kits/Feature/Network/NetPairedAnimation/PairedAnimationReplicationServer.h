@@ -28,7 +28,6 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
-#include "Engine/World/Object/GameObject/ComponentHandle.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 

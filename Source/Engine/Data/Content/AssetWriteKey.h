@@ -8,7 +8,6 @@
  */
 #pragma once
 #include "Core/Base/PassKey.h"
-#include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw

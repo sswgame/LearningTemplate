@@ -20,7 +20,6 @@
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/UI/Interface/ISubtitleSink.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
-#include "Engine/UI/Screen/UIScreenDef.h"
 #include "Engine/UI/Widget/UIBrush.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

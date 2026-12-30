@@ -11,7 +11,6 @@
 #include "Core/Time/Duration.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 #include "Engine/Platform/Input/IInputDevice.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

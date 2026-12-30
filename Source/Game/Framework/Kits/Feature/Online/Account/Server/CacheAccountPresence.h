@@ -24,7 +24,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/AccountKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
-#include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Service/PendingRequestTable.h"
 
 namespace sw

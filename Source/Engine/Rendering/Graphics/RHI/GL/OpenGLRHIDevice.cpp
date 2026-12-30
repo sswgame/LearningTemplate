@@ -16,6 +16,7 @@
 #include "Engine/Rendering/Graphics/RHI/GL/IOpenGLPlatformContext.h"
 #include "Engine/Rendering/Graphics/RHI/GL/OpenGLRHICommandContext.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIStaticSamplerDesc.h"
+#include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHIDeviceDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"

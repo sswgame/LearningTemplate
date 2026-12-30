@@ -11,8 +11,6 @@
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/UI/Interface/WidgetVisibility.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

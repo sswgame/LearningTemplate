@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/Layout/ScrollPanel.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 

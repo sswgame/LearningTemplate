@@ -20,6 +20,7 @@
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/UI/Animation/UIAnimatedProperty.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/Render/UICanvasPaintState.h"
 #include "Engine/UI/Render/UIPaintContext.h"
 #include "Engine/UI/Render/UITreeUpdate.h"

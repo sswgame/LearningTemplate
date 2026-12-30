@@ -15,8 +15,6 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 
-#include "Foundation/Reflection/TypeInfo.h"
-
 #include <type_traits>
 
 namespace sw

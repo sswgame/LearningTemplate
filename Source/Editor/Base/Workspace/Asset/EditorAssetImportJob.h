@@ -9,7 +9,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Base/Asset/AssetImportPipeline.h"
 #include "Editor/Base/Job/EditorBackgroundJob.h"

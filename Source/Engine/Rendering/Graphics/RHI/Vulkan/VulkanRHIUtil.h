@@ -10,19 +10,13 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/FatalFormat.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Rendering/Graphics/RHI/Backend/RHIFrameFenceRing.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
-#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIBarrier.h"
-#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHICommandContext.h"
-#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
-#include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include <vulkan/vulkan.h>
 

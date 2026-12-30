@@ -30,7 +30,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

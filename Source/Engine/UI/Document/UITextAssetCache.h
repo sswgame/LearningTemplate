@@ -11,7 +11,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Diagnostics/CacheStats.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineFwd.h"

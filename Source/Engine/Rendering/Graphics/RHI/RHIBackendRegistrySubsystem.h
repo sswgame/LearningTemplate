@@ -16,7 +16,6 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/System/Config/RHIBackend.h"
 
 namespace sw

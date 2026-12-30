@@ -13,7 +13,6 @@
 
 #include "sw/config/ProcessExitCodes.gen.h"
 
-#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

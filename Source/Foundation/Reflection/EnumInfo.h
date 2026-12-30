@@ -6,8 +6,6 @@
 
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 
-#include "Foundation/Reflection/ReflectMetadataBox.h"
-
 namespace sw
 {
     struct EnumEditorMetadata;

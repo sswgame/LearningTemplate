@@ -15,14 +15,15 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/Component/MonsterCollectorGameModeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestMonsterCollectorGameMode )
@@ -35,7 +36,7 @@ namespace
     struct MonsterCollectorGameModeComponentTestAccess
     {
         static constexpr const utf8* kGetPartySize = "getPartySize";
-        static constexpr const utf8* kGetLeaderXP = "getLeaderXP";
+        static constexpr const utf8* kGetLeaderXP  = "getLeaderXP";
 
         static int32 getPartySize( const MonsterCollectorGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetPartySize ); }
         static int32 getLeaderXP( const MonsterCollectorGameModeComponent& self ) { return test::ReflectedMethod<int32()>::call( self, kGetLeaderXP ); }
@@ -79,7 +80,7 @@ namespace
   <Encounter id="glade" area="glade"><Slot species="glintbug" min="3" max="3" weight="1"/></Encounter>
 </MonsterCollectorCatalog>)";
 
-    constexpr const utf8* kCollectorChartXML =R"(<ElementChart><Element id="Moss"/><Element id="Spark"/></ElementChart>)";
+    constexpr const utf8* kCollectorChartXML = R"(<ElementChart><Element id="Moss"/><Element id="Spark"/></ElementChart>)";
 
     constexpr const utf8* kTrainerWinCountField = "_trainerWinCount"; ///< `PROPERTY( RuntimeState )` 칸(테스트만 부르는 getter 를 두지 않는다)
 
@@ -170,8 +171,8 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, OutingWithoutElementChartDoesNotOpen
     sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_encounterSound" ) = hashed_string( "MonsterCollectorEncounter" );
     sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_evolvedSound" )   = hashed_string( "MonsterCollectorEvolved" );
     sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_restSound" )      = hashed_string( "MonsterCollectorRest" );
-    sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_wonSound" )  = hashed_string( "MonsterCollectorWon" );
-    sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_lostSound" ) = hashed_string( "MonsterCollectorLost" );
+    sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_wonSound" )       = hashed_string( "MonsterCollectorWon" );
+    sw::test::ReflectedFieldRead::edit<hashed_string>( *pGameMode, "_lostSound" )      = hashed_string( "MonsterCollectorLost" );
     manager.beginPlay();
     SW_EXPECT_FALSE( pGameMode->isStarted() );
     manager.endPlay();
@@ -223,8 +224,8 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, CampStoneAndTrainerCommandsFollowThe
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
     SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
-    SW_EXPECT_FALSE( fixture._pGameMode->submitDeposit() );    // 싸울 수 있는 개체가 하나뿐이다
-    SW_EXPECT_FALSE( fixture._pGameMode->submitWithdraw() );    // 보관함이 비었다
+    SW_EXPECT_FALSE( fixture._pGameMode->submitDeposit() );  // 싸울 수 있는 개체가 하나뿐이다
+    SW_EXPECT_FALSE( fixture._pGameMode->submitWithdraw() ); // 보관함이 비었다
     SW_EXPECT_FALSE( fixture._pGameMode->submitSwapLead() ); // 파티가 하나뿐이다
     SW_EXPECT_EQUAL( 0, static_cast<int32>( fixture._pGameMode->getStorage().getBox().size() ) );
 
@@ -335,7 +336,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, TradeHandsOverALeadAndTriggersTradeE
     SW_EXPECT_TRUE( fixture._pGameMode->findLead()->_speciesID == hashed_string( "amberwing" ) );
     SW_EXPECT_EQUAL( 10, fixture._pGameMode->findLead()->_level );
     SW_EXPECT_EQUAL( 3, fixture._pGameMode->getStorage().getCaughtCount() ); // fernling · ambermite · amberwing
-    SW_EXPECT_FALSE( fixture._pGameMode->submitTrade() );              // 한 번뿐이고 원하는 종도 아니다
+    SW_EXPECT_FALSE( fixture._pGameMode->submitTrade() );                    // 한 번뿐이고 원하는 종도 아니다
     fixture._manager.endPlay();
 }
 

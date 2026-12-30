@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 
 namespace sw

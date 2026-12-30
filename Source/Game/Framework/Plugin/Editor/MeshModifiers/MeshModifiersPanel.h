@@ -13,7 +13,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorStateDocumentPanel.h"
 #include "Editor/Shell/Widget/EditorCurveEditorState.h"
 

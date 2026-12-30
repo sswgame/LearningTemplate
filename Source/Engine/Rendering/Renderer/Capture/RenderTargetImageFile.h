@@ -9,7 +9,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
-#include "Core/Math/PackedValues.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"

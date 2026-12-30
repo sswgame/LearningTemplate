@@ -6,6 +6,7 @@
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Audio/AudioBlockBuffer.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Audio/Voice/AudioVoice.h"
 #include "Engine/Audio/Voice/AudioVoicePool.h"
 
@@ -25,8 +26,8 @@ namespace
     struct AudioVoiceTestAccess
     {
         static constexpr const utf8* kLowPassHzField = "_lowPassHz";
-        static constexpr const utf8* kFadeGainField = "_fadeGain";
-        static constexpr const utf8* kIsActive = "isActive";
+        static constexpr const utf8* kFadeGainField  = "_fadeGain";
+        static constexpr const utf8* kIsActive       = "isActive";
 
         static constexpr const utf8* kStreamField = "_stream";
 

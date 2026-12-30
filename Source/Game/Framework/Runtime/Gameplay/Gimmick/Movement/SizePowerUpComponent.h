@@ -11,8 +11,6 @@
 
 #include "Engine/World/Object/Component/Component.h"
 
-#include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

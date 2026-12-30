@@ -901,6 +901,36 @@ def _find_forward_declared_names(uses: Mapping, provided: Mapping, closure_names
     return used
 
 
+UMBRELLA_HEADER_SUFFIXES = ("Minimal.h", "Fwd.h", "pch.h", "Includes.h")   # 이름을 모아 주는 것이 일인 헤더
+
+
+def find_unused_includes(edges: Mapping[str, list[str]], list_pair: Iterable[tuple[str, str]], map_uses: Mapping[str, Mapping],
+                         provided_of: Callable[[str], Mapping | None], pch_closure: set[str]) -> list[tuple[str, str]]:
+    """
+    (헤더 H, H 가 include 한 헤더 P) 가운데 H 가 P 의 이름도, P 만 끌어오는 헤더의 이름도 쓰지 않는 쌍. 인자는 `find_candidates` 와 같다.
+    판정은 저장소 파일이 주는 이름만 본다 — 시스템 헤더의 이름을 주는 P 와 부수 효과만 있는 P 는 예외 표에 적는다. PCH 가 이미 읽는 P, 우산 헤더 H,
+    `.inl` 을 include 하는 H(그 몸통이 쓰는 이름을 H 의 쓰임에서 알 수 없다)는 보지 않는다.
+    """
+    def names_of(path: str) -> set[str]:
+        provided = provided_of(path)
+        return set(provided["classes"]) | set(provided["others"]) if provided else set()
+
+    result: list[tuple[str, str]] = []
+    for header, include in list_pair:
+        if include in pch_closure or header.endswith(UMBRELLA_HEADER_SUFFIXES) or any(path.endswith(".inl") for path in edges.get(header, ())):
+            continue
+        used = set(map_uses[header]["light"]) | set(map_uses[header]["heavy"])
+        if used & names_of(include):
+            continue
+        other: set[str] = set()
+        for path in edges.get(header, ()):
+            if path != include:
+                other |= compute_closure(edges, path) | {path}
+        if not any(used & names_of(path) for path in compute_closure(edges, include) - other - pch_closure):
+            result.append((header, include))
+    return result
+
+
 def find_candidates(edges: Mapping[str, list[str]], list_pair: Iterable[tuple[str, str]], map_uses: Mapping[str, Mapping],
                     provided_of: Callable[[str], Mapping | None]) -> dict[tuple[str, str], list[str]]:
     """

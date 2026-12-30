@@ -36,7 +36,6 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
-#include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/Datagram/INetTransport.h"

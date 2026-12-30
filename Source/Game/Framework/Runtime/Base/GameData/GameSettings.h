@@ -13,7 +13,6 @@
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
-#include "Engine/System/Config/Pack/PackEngineSettings.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -34,6 +34,8 @@ namespace sw
     class AnimationPlayer;
     class Component;
     class GameObjectManager;
+    struct LODView;
+    struct LODViewSet;
     class SkeletalMeshComponent;
     class SkeletonBoneLOD;
     class SkeletonBoneLODMaskCache;

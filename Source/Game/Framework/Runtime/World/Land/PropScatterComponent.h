@@ -15,7 +15,6 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/World/Environment/Foliage/FoliageComponent.h"
-#include "Engine/World/Environment/Placement/PlacementRule.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
 

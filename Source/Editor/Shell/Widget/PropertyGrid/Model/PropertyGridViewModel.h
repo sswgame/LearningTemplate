@@ -19,7 +19,6 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/fixed_string.h"
 
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyEditRequest.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyEditTarget.h"

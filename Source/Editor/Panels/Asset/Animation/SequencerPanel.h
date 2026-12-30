@@ -2,9 +2,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/String/fixed_string.h"
 
-#include "Editor/Panels/Asset/Animation/Model/SequenceEditModel.h"
 #include "Editor/Panels/Asset/Animation/Model/SequencerViewModel.h"
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Shell/Widget/EditorCurveEditorState.h"

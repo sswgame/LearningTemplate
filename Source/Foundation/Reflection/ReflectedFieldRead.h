@@ -8,7 +8,6 @@
 #pragma once
 #include "Core/String/Name/hashed_string.h"
 
-#include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw

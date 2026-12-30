@@ -11,7 +11,6 @@
 #include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/World/Physics/Component/BoxCollider2DComponent.h"
 #include "Engine/World/Physics/IPhysicsSceneFwd.h"
-#include "Engine/World/Physics/PhysicsBodyType.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw

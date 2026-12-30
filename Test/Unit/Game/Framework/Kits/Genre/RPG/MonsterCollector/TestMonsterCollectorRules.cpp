@@ -10,6 +10,7 @@
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterCollectorCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterInstance.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/EvolutionDef.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
@@ -18,8 +19,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Game/Framework/Runtime/Character/Combat/Damage/ElementChartTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Character/Combat/Damage/ElementChartTestAccess.h"
 
 #include <algorithm>
 
@@ -31,12 +32,12 @@ namespace
     /** @struct MonsterBattleTestAccess @brief `MonsterBattle` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct MonsterBattleTestAccess
     {
-        static constexpr const utf8* kSetWeather = "setWeather";
-        static constexpr const utf8* kComputeDamage = "computeDamage";
+        static constexpr const utf8* kSetWeather             = "setWeather";
+        static constexpr const utf8* kComputeDamage          = "computeDamage";
         static constexpr const utf8* kComputeStageMultiplier = "computeStageMultiplier";
         static constexpr const utf8* kComputeCriticalDivisor = "computeCriticalDivisor";
-        static constexpr const utf8* kComputeTypeMultiplier = "computeTypeMultiplier";
-        static constexpr const utf8* kComputeEffectiveSpeed = "computeEffectiveSpeed";
+        static constexpr const utf8* kComputeTypeMultiplier  = "computeTypeMultiplier";
+        static constexpr const utf8* kComputeEffectiveSpeed  = "computeEffectiveSpeed";
 
         static void    setWeather( MonsterBattle& self, const hashed_string& weatherID, int32 turns ) { test::ReflectedMethod<void( const hashed_string&, int32 )>::call( self, kSetWeather, weatherID, turns ); }
         static int32   computeDamage( const MonsterBattleRules& rules, const MonsterDamageInput& input ) { return test::ReflectedMethod<int32( const MonsterBattleRules&, const MonsterDamageInput& )>::callStatic<MonsterBattle>( kComputeDamage, rules, input ); }
@@ -50,9 +51,9 @@ namespace
     struct MonsterInstanceTestAccess
     {
         static constexpr const utf8* kIsStateConsistent = "isStateConsistent";
-        static constexpr const utf8* kComputeStat = "computeStat";
-        static constexpr const utf8* kComputeStats = "computeStats";
-        static constexpr const utf8* kFindEvolution = "findEvolution";
+        static constexpr const utf8* kComputeStat       = "computeStat";
+        static constexpr const utf8* kComputeStats      = "computeStats";
+        static constexpr const utf8* kFindEvolution     = "findEvolution";
 
         static bool          isStateConsistent( const MonsterInstance& self ) { return test::ReflectedMethod<bool()>::call( self, kIsStateConsistent ); }
         static int32         computeStat( MonsterStat stat, int32 baseStat, int32 iv, int32 ev, int32 level, int32 naturePercent ) { return test::ReflectedMethod<int32( MonsterStat, int32, int32, int32, int32, int32 )>::callStatic<MonsterInstance>( kComputeStat, stat, baseStat, iv, ev, level, naturePercent ); }
@@ -157,8 +158,8 @@ namespace
             sw::MonsterBattle                       reflected{ catalog, chart, 7 };
             sw::MonsterBattle::TeamState* const     pTeam     = &sw::test::ReflectedFieldRead::edit<sw::MonsterBattle::TeamState>( reflected, "_arrTeam" );
             sw::MonsterBattle::PositionState* const pPosition = &sw::test::ReflectedFieldRead::edit<sw::MonsterBattle::PositionState>( reflected, "_arrPosition" );
-            pTeam[0]._listMonster                                = _listPlayer;
-            pPosition[0]._arrStage[0]                           = _stage;
+            pTeam[0]._listMonster                             = _listPlayer;
+            pPosition[0]._arrStage[0]                         = _stage;
             pPosition[0]._action                              = sw::MonsterAction{ _ballMultiplier, _actionIndex, static_cast<sw::MonsterActionType>( _actionType ), 0 };
             pPosition[0]._activeIndex                         = _activeIndex;
             pTeam[1]._listMonster.push_back( _foe );
@@ -192,10 +193,10 @@ namespace
     /** @brief 카탈로그, 상성표, 전투 하나입니다. */
     struct MonsterCollectorRulesTest
     {
-        sw::MonsterCollectorCatalog        _catalog{};
-        sw::ElementChart                   _chart{};
-        sw::MonsterBattle                  _battle{ _catalog, _chart, 7 };
-        sw::vector<sw::MonsterBattleEvent> _listEvent{};
+        sw::MonsterCollectorCatalog                  _catalog{};
+        sw::ElementChart                             _chart{};
+        sw::MonsterBattle                            _battle{ _catalog, _chart, 7 };
+        sw::vector<sw::MonsterBattleEvent>           _listEvent{};
         sw::vector<sw::MonsterInstance::GrowthEvent> _listGrowth{};
 
         MonsterCollectorRulesTest()
@@ -649,7 +650,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Evolution )
     sw::MonsterInstance tired = make( "normie", 50, "strike" );
     tired._hp                 = 1;
     tired._status             = sw::MonsterStatus::Burn;
-    tired._arrMove[0]._pp       = 0;
+    tired._arrMove[0]._pp     = 0;
     sw::MonsterInstance::restore( tired );
     SW_EXPECT_EQUAL( 110, tired._hp );
     SW_EXPECT_EQUAL( sw::MonsterStatus::None, tired._status );
@@ -666,7 +667,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, InstanceStateRange )
     source._nickname           = "Pat";
     source._status             = sw::MonsterStatus::Toxic;
     source._statusTurns        = 4;
-    source._arrEv[0]             = 8;
+    source._arrEv[0]           = 8;
     sw::Archive written;
     source.writeState( written );
     SW_EXPECT_TRUE( written.getSize() >= sw::MonsterInstance::kStateMinBytes );
@@ -729,11 +730,11 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, InstanceStateRange )
     keeps._friendship._value = 70;
     keeps._natureID          = "nope";
     SW_EXPECT_FALSE( keeps.isKnownTo( _catalog ) );
-    keeps._natureID         = sw::hashed_string{};
+    keeps._natureID           = sw::hashed_string{};
     keeps._arrMove[2]._moveID = "nope";
     SW_EXPECT_FALSE( keeps.isKnownTo( _catalog ) );
     keeps._arrMove[2]._moveID = sw::hashed_string{};
-    keeps._speciesID        = "nope";
+    keeps._speciesID          = "nope";
     SW_EXPECT_FALSE( keeps.isKnownTo( _catalog ) );
 }
 
@@ -822,7 +823,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StorageState )
         sw::optional<sw::MonsterStorage> madeFixture = sw::MonsterStorage::make( _catalog, 8 );
         if ( madeFixture.has_value() == false )
             return false;
-        sw::MonsterStorage&              source  = *madeFixture;
+        sw::MonsterStorage&              source    = *madeFixture;
         sw::vector<sw::MonsterInstance>& listParty = sw::test::ReflectedFieldRead::edit<sw::vector<sw::MonsterInstance>>( source, "_listParty" );
         for ( uint32 index = 0; index < partyCount; ++index )
         {
@@ -844,7 +845,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StorageState )
     unknownSpecies._speciesID          = "nope";
     SW_EXPECT_TRUE( refuses( unknownSpecies, 1 ) );
     sw::MonsterInstance unknownMove = good;
-    unknownMove._arrMove[1]._moveID   = "nope";
+    unknownMove._arrMove[1]._moveID = "nope";
     SW_EXPECT_TRUE( refuses( unknownMove, 1 ) );
     sw::MonsterInstance unknownNature = good;
     unknownNature._natureID           = "nope";
@@ -946,7 +947,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, ExpectedDamage )
     SW_EXPECT_NEAR( 0.0, _battle.computeExpectedDamage( -1, fire, "growl", -1, plain ), 1.0e-5 );
     SW_EXPECT_NEAR( 0.0, _battle.computeExpectedDamage( -1, fire, "nope", -1, plain ), 1.0e-5 );
 
-    MonsterBattleTestAccess::setWeather( _battle, "Rain", 0 );                                   // Fire 약화
+    MonsterBattleTestAccess::setWeather( _battle, "Rain", 0 );                                       // Fire 약화
     SW_EXPECT_NEAR( 12.025, _battle.computeExpectedDamage( -1, fire, "ember", -1, plain ), 1.0e-2 ); // 9 × 3 / 2 = 13, × 0.925
 
     sw::MonsterInstance burned = make( "flamo", 50 );
@@ -1263,7 +1264,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, NoPpLeftStrugglesUntilTheBattleEnds )
     const int32         player    = sw::kPlayerTeam;
     const int32         foe       = sw::kEnemyTeam;
     sw::MonsterInstance exhausted = make( "swift", 50, "strike" );
-    exhausted._arrMove[0]._pp       = 0;
+    exhausted._arrMove[0]._pp     = 0;
     open( exhausted, exhausted );
 
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 1 ) ) ); // 빈 칸이어도 발버둥이다
@@ -1558,7 +1559,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRefusals )
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )
     {
         fixture._listPlayer[0]._hp = 0;
-        fixture._needsSwitch    = 1; // 대신 나설 개체가 없다
+        fixture._needsSwitch       = 1; // 대신 나설 개체가 없다
     } ) );
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )
     { fixture._listPlayer[0]._speciesID = "nope"; } ) );

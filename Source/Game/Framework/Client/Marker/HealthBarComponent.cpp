@@ -4,6 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/Layout/OverlayPanel.h"
 #include "Engine/UI/Widget/SliderWidget.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
