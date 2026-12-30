@@ -28,7 +28,7 @@ namespace sw
     /** @brief 매니저의 충돌 검사 해시를 바꾸는 테스트 창구입니다(반사 개발 칸 · 개발 메서드, friend 없음). 실제 64 비트 충돌은 찾을 수 없어 검사가 지는 길을 이것으로 지나간다. */
     struct LocalizationManagerTestAccess
     {
-        static void setCheckKeyHash( LocalizationSubsystem& manager, LocalizationKeyIndex::KeyHashFunction pKeyHash ) { test::ReflectedFieldRead::edit<LocalizationKeyIndex::KeyHashFunction>( manager, "_pCheckKeyHash" ) = pKeyHash; }
+        static void setCheckKeyHash( LocalizationSubsystem& manager, LocalizationKeyIndex::KeyHashFunction pKeyHash ) { test::ReflectedFieldRead::edit<LocalizationProjectSet>( manager, "_projects" ) = LocalizationProjectSet{ pKeyHash }; }
         /** @brief 쿠킹본 구성의 올리기 길입니다(실행 구성은 `AssetIO::usesSource` 가 고른다). */
         [[nodiscard]] static bool mountCooked( LocalizationSubsystem& manager, const AssetID& projectID )
         {
@@ -40,7 +40,7 @@ namespace sw
             LocalizationSubsystem& mutableManager = const_cast<LocalizationSubsystem&>( manager );
             shared_lock<spin_lock> lock{ test::ReflectedFieldRead::edit<spin_lock>( mutableManager, "_mutex" ) };
             size_t                 count = 0;
-            for ( const LocalizationSubsystem::MountedProject& project : test::ReflectedFieldRead::edit<vector<LocalizationSubsystem::MountedProject>>( mutableManager, "_listProject" ) )
+            for ( const MountedLocalizationProject& project : test::ReflectedFieldRead::edit<LocalizationProjectSet>( mutableManager, "_projects" ).getProjects() )
             {
                 count += project._mapCookedTable.size();
             }
@@ -708,10 +708,10 @@ SW_TEST_CASE( LocalizationBinaryTableTest, KeysSharingThe32BitHashStayDistinct )
     loose.setString( "en", sw::hashed_string( kKeyA ), "A" );
     loose.setString( "en", sw::hashed_string( kKeyB ), "B" );
     SW_REQUIRE_TRUE( loose.setCurrentLanguage( "en" ) );
-    SW_REQUIRE_NOT_NULL( sw::LocalizationSubsystemTestAccess::findString( loose, sw::hashed_string( kKeyA ) ) );
-    SW_REQUIRE_NOT_NULL( sw::LocalizationSubsystemTestAccess::findString( loose, sw::hashed_string( kKeyB ) ) );
-    SW_EXPECT_EQUAL( sw::string( "A" ), sw::string( sw::LocalizationSubsystemTestAccess::findString( loose, sw::hashed_string( kKeyA ) ) ) );
-    SW_EXPECT_EQUAL( sw::string( "B" ), sw::string( sw::LocalizationSubsystemTestAccess::findString( loose, sw::hashed_string( kKeyB ) ) ) );
+    SW_REQUIRE_NOT_NULL( loose.findStringByText( kKeyA ) );
+    SW_REQUIRE_NOT_NULL( loose.findStringByText( kKeyB ) );
+    SW_EXPECT_EQUAL( sw::string( "A" ), sw::string( loose.findStringByText( kKeyA ) ) );
+    SW_EXPECT_EQUAL( sw::string( "B" ), sw::string( loose.findStringByText( kKeyB ) ) );
 }
 
 /**
@@ -817,13 +817,13 @@ SW_TEST_CASE( LocalizationKeyIndexTest, ManagerRefusesCollidingKeys )
     manager.setString( "en", sw::hashed_string( "ui.start" ), "Start" );
     manager.setString( "en", sw::hashed_string( "ui.quit" ), "Quit" ); // 위조 해시로 앞 키와 겹친다 — 넣지 않는다
     SW_REQUIRE_TRUE( manager.setCurrentLanguage( "en" ) );
-    SW_REQUIRE_NOT_NULL( sw::LocalizationSubsystemTestAccess::findString( manager, sw::hashed_string( "ui.start" ) ) );
-    SW_EXPECT_EQUAL( sw::string( "Start" ), sw::string( sw::LocalizationSubsystemTestAccess::findString( manager, sw::hashed_string( "ui.start" ) ) ) );
-    SW_EXPECT_NULL( sw::LocalizationSubsystemTestAccess::findString( manager, sw::hashed_string( "ui.quit" ) ) );
+    SW_REQUIRE_NOT_NULL( manager.findStringByText( "ui.start" ) );
+    SW_EXPECT_EQUAL( sw::string( "Start" ), sw::string( manager.findStringByText( "ui.start" ) ) );
+    SW_EXPECT_NULL( manager.findStringByText( "ui.quit" ) );
 
     const sw::string xml = R"(<TranslationTable culture="en"><entries><entry key="ui.other" text="Other" /></entries></TranslationTable>)";
     SW_EXPECT_FALSE( manager.loadLanguageFromDetachedText( "en", xml ) );
-    SW_EXPECT_NULL( sw::LocalizationSubsystemTestAccess::findString( manager, sw::hashed_string( "ui.other" ) ) );
+    SW_EXPECT_NULL( manager.findStringByText( "ui.other" ) );
 }
 
 /**

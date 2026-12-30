@@ -341,7 +341,7 @@ SW_TEST_CASE( PackCookerTest, SplitIsDeterministicAndBounded )
 
 /**
  * @brief [PackCookerTest] 저장소의 실제 팩 규칙(`Config/Engine/PackConfig.json`)은 저작 번역 XML(원문 `*.strings.xml` · 번역 `*.translation.xml`)을 팩 색인에 넣지 않는다 — 어느 빌드 타깃이든
- * @details 쿠킹본 구성은 프로젝트 파일과 `.locres` 만 읽는다(`LocalizationSubsystem::readCookedProject`). 고르기와 팩 쓰기가 모두 이 판정(`shouldIncludeFile`)을 지난다(감사 A-16).
+ * @details 쿠킹본 구성은 프로젝트 파일과 `.locres` 만 읽는다(`MountedLocalizationProject::loadFromAsset`). 고르기와 팩 쓰기가 모두 이 판정(`shouldIncludeFile`)을 지난다(감사 A-16).
  */
 SW_TEST_CASE( PackCookerTest, RealPackRulesExcludeLocalizationAuthoringTables )
 {

@@ -2,15 +2,12 @@
 // 시각화 등록은 키(`SW_LOCKEYREF`)만 들고 툴바가 그릴 때 푼다. 키가 어느 프로젝트에도 없거나 프로젝트가 붙지 않으면 그릴 때마다 MissingKey 경고가 난다.
 #include "pch.h"
 
-#include "Core/String/Name/hashed_string.h"
-
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Text/Localization/LocalizationSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestVisualizerLabels )
 
@@ -30,8 +27,8 @@ SW_TEST_CASE( VisualizerLabelTest, EveryRegisteredLabelResolvesAfterModuleProjec
     for ( uint32_t index = 0; index < count; ++index )
     {
         const sw::editor::EditorVisualizerRegistration& visualizer = sw::editor::EditorViewportVisualizer::getAt( index );
-        SW_EXPECT_NOT_NULL( sw::LocalizationSubsystemTestAccess::findString( loc, sw::hashed_string( visualizer._pToggleLabel ) ) );
-        SW_EXPECT_NOT_NULL( sw::LocalizationSubsystemTestAccess::findString( loc, sw::hashed_string( visualizer._pTooltip ) ) );
+        SW_EXPECT_NOT_NULL( loc.findStringByText( visualizer._pToggleLabel ) );
+        SW_EXPECT_NOT_NULL( loc.findStringByText( visualizer._pTooltip ) );
     }
 }
 

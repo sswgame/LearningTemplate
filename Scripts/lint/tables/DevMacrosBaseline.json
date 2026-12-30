@@ -42,7 +42,7 @@
     "Source/Engine/Rendering/Renderer/Frame/FrameRenderer.cpp": {"if-shipping": 3},
     "Source/Engine/System/Config/ConfigSubsystem.h": {"dev-only-function": 1},
     "Source/Engine/System/Subsystem/DiagnosticsSubsystem.cpp": {"k-shipping": 1},
-    "Source/Engine/Text/Localization/LocalizationSubsystem.cpp": {"k-shipping": 1},
+    "Source/Engine/Text/Localization/LocalizationLookup.cpp": {"k-shipping": 1},
     "Source/Engine/UI/Binding/UIBindingManager.cpp": {"k-shipping": 1},
     "Source/Engine/World/Object/GameObject/GameObjectManagerResolve.inl": {"if-shipping": 1},
     "Source/Engine/World/Object/GameObject/Serialization/ObjectValidation.h": {"k-shipping": 1},
