@@ -21,8 +21,8 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeTypes.h"
 #include "Game/Framework/Runtime/Base/Minigame/IMinigameMatchmaking.h"
+#include "Game/Framework/Runtime/Online/Moderation/SessionKickServer.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
-#include "Game/Samples/Hub/Moderation/HubSessionKickServer.h"
 
 #include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -135,7 +135,7 @@ namespace sw
         /** @brief 세션 명단(자기를 뺀 멤버, 계정 번호 차례)의 @p memberIndex 번째를 내보내 달라고 청합니다. 그런 멤버가 없으면 false 입니다. */
         [[nodiscard]] bool requestSessionKick( int32 memberIndex, KickReason reason );
         /** @brief 세션 명단과 마지막으로 내보내진 사유입니다. */
-        const HubSessionKickClient& getSessionKick() const { return _sessionKick; }
+        const SessionKickClient& getSessionKick() const { return _sessionKick; }
 
         void requestMailList( OnlineSessionSubsystem& session );
         void requestClaimAll( OnlineSessionSubsystem& session );
@@ -220,7 +220,7 @@ namespace sw
         vector<AccountRevokedPush>              _listRevokedScratch;
         vector<LeaderboardEntry>                _listTopKill;
         vector<AccountSanctionView>             _listSanction;
-        HubSessionKickClient                    _sessionKick; ///< 게임 서버 세션의 명단 · 내보낸 사유
+        SessionKickClient                       _sessionKick; ///< 게임 서버 세션의 명단 · 내보낸 사유
         LoginServiceResult                      _lastAccountResult;
         uint32                                  _accountRevision; ///< 마지막으로 본 `AccountClient::getAccountRevision`
         shared_ptr<const OfferCatalog>          _offers;          ///< 상점 상품(처음 상점을 열 때 읽는다)

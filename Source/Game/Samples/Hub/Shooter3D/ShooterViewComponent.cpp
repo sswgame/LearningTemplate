@@ -19,8 +19,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Runtime/Character/Combat/CombatAnimationParameter.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterAnimationParameter.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 
@@ -51,19 +51,19 @@ namespace sw
             switch ( direction )
             {
                 case LocomotionDirection::Idle:
-                    return ShooterAnimationParameter::kMoveIdle;
+                    return CombatAnimationParameter::kMoveIdle;
                 case LocomotionDirection::Forward:
-                    return forwardSpeed >= runThreshold ? ShooterAnimationParameter::kMoveRun : ShooterAnimationParameter::kMoveWalk;
+                    return forwardSpeed >= runThreshold ? CombatAnimationParameter::kMoveRun : CombatAnimationParameter::kMoveWalk;
                 case LocomotionDirection::Backward:
-                    return ShooterAnimationParameter::kMoveBackward;
+                    return CombatAnimationParameter::kMoveBackward;
                 case LocomotionDirection::Left:
-                    return ShooterAnimationParameter::kMoveLeft;
+                    return CombatAnimationParameter::kMoveLeft;
                 case LocomotionDirection::Right:
-                    return ShooterAnimationParameter::kMoveRight;
+                    return CombatAnimationParameter::kMoveRight;
                 case LocomotionDirection::Airborne:
-                    return ShooterAnimationParameter::kMoveAir;
+                    return CombatAnimationParameter::kMoveAir;
             }
-            return ShooterAnimationParameter::kMoveIdle;
+            return CombatAnimationParameter::kMoveIdle;
         }
     } // namespace
 
@@ -352,7 +352,7 @@ namespace sw
             if ( bAlive )
             {
                 _hitTimer.start( _hitPause );
-                pAnimator->getParameters().fire( ShooterAnimationParameter::kHit );
+                pAnimator->getParameters().fire( CombatAnimationParameter::kHit );
             }
         }
         (void)_hitTimer.update( stepTime );
@@ -362,8 +362,8 @@ namespace sw
                                                                                 pose._bOnGround == SW_TRUE, _walkThreshold );
         const LocomotionDirection direction     = _locomotion.update( candidate, step );
         const float2              localVelocity = LocomotionMath::computeLocalVelocity( pose._velocity, _bodyYaw );
-        parameters.set( ShooterAnimationParameter::kMove, computeMoveCode( direction, localVelocity._x, _runThreshold ) );
-        parameters.set( ShooterAnimationParameter::kDead, bAlive == false );
+        parameters.set( CombatAnimationParameter::kMove, computeMoveCode( direction, localVelocity._x, _runThreshold ) );
+        parameters.set( CombatAnimationParameter::kDead, bAlive == false );
         // 발 미끄러짐 — 이동 클립의 발 속도에 실제 수평 속도를 맞추고(언리얼 재생 속도 매칭), 범위에 막힌 몫은 보폭 워핑이 맡는다. 쓰러지면 클립 그대로.
         const float3& velocity    = pose._velocity;
         const float32 moveSpeed   = velocity.getHorizontal().getLength();
@@ -380,8 +380,8 @@ namespace sw
         _aimWeight                   = MathUtil::moveToward( _aimWeight, aimTarget, _layerBlendRate * step );
         _shootWeight                 = MathUtil::moveToward( _shootWeight, shootTarget, _layerBlendRate * 2.0f * step );
         // 레이어(클립 · 상체 마스크)는 그래프 데이터("layers" · "bone_masks")가 갖는다 — 코드는 가중치 파라미터만 쓴다.
-        parameters.set( ShooterAnimationParameter::kAimWeight, _aimWeight );
-        parameters.set( ShooterAnimationParameter::kShootWeight, _shootWeight );
+        parameters.set( CombatAnimationParameter::kAimWeight, _aimWeight );
+        parameters.set( CombatAnimationParameter::kShootWeight, _shootWeight );
         // 두 손 무기는 리그가 몸을 돌리고 오른손을 견착 자리에 IK 로 둔다(왼손은 총의 SupportHand). 상체 층(rifle_aim · rifle_shoot)은 손가락 쥠 · 왼손 받침 · 반동을 맡고
         // 권총도 같은 층을 쓴다. 언리얼 ALS · 유니티 Animation Rigging 의 두 손 무기 IK 와 같은 자리다.
         const bool             bTwoHanded = pose._bTwoHanded == SW_TRUE;

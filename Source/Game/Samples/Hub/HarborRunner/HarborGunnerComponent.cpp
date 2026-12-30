@@ -18,12 +18,12 @@
 
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Combat/CombatAnimationParameter.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
+#include "Game/Framework/Runtime/Character/Combat/TimedEffectComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterAnimationParameter.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterEffectComponent.h"
 
 namespace sw
 {
@@ -34,7 +34,7 @@ namespace sw
         {
             if ( inoutPool.getPrefabPath() != prefabPath )
                 inoutPool = PrefabPool( prefabPath, 1, SpawnLifetime::Derived ); // 처음 쓰거나 되살린 뒤
-            return ShooterEffectComponent::spawnFromPool( manager, inoutPool, 1, pName, lifetimeSeconds );
+            return TimedEffectComponent::spawnFromPool( manager, inoutPool, 1, pName, lifetimeSeconds );
         }
     } // namespace
 
@@ -161,7 +161,7 @@ namespace sw
         if ( pAnimator == nullptr )
             return;
         // 숨은 것(고를 수 없음)과 쓰러진 것을 가른다 — 숨었다 나온 사람이 쓰러지는 동작을 하지 않게.
-        pAnimator->getParameters().set( ShooterAnimationParameter::kDead, owner.getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact ) );
+        pAnimator->getParameters().set( CombatAnimationParameter::kDead, owner.getTags().hasTag( TargetFilter::getDeadTag(), TagMatch::Exact ) );
     }
 
     void HarborGunnerComponent::showShot( GameObjectManager& manager, const float3& muzzle, const float3& end )
@@ -177,7 +177,7 @@ namespace sw
         if ( shot._tracerWidth <= 0.0f )
             return; // 탄도선이 없는 탄
         pMesh = spawnShotEffect( manager, _tracerPool, _tracerPrefab.path(), "HarborTracer", _effectTime );
-        if ( pMesh == nullptr || ShooterEffectComponent::placeSegment( *pMesh, muzzle, end, shot._tracerWidth ) == false )
+        if ( pMesh == nullptr || TimedEffectComponent::placeSegment( *pMesh, muzzle, end, shot._tracerWidth ) == false )
             return;
         (void)_tintCache.applyLinear( *pMesh, shot._tracerColor );
         pMesh->setVisible( true );

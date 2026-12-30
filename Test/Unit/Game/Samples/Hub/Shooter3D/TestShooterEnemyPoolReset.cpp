@@ -17,7 +17,7 @@
 
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterAnimationParameter.h"
+#include "Game/Framework/Runtime/Character/Combat/CombatAnimationParameter.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 
@@ -85,7 +85,7 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, DeadEnemyComesBackAsFreshSpawn )
     listDeclared[3]._name = hashed_string( "Attack" );
     listDeclared[3]._type = AnimationParameterType::Trigger;
     SW_REQUIRE_TRUE( pAnimator->getParameters().declare( listDeclared ) );
-    pAnimator->getParameters().set( ShooterAnimationParameter::kDead, true ); // 적의 틱이 쓰는 값이다
+    pAnimator->getParameters().set( CombatAnimationParameter::kDead, true ); // 적의 틱이 쓰는 값이다
     SW_REQUIRE_TRUE( pEnemy->isDead() );
     SW_REQUIRE_TRUE( pRagdoll->getState() == RagdollState::Ragdoll );
 
@@ -97,7 +97,7 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, DeadEnemyComesBackAsFreshSpawn )
     SW_EXPECT_TRUE( pEnemy->getPhase() == ShooterEnemyPhase::Rising );
     SW_EXPECT_EQUAL( 0u, pEnemy->getNetObjectID() );
     SW_EXPECT_TRUE( pRagdoll->getState() == RagdollState::Animated );
-    SW_EXPECT_FALSE( pAnimator->getParameters().get( ShooterAnimationParameter::kDead ) );
+    SW_EXPECT_FALSE( pAnimator->getParameters().get( CombatAnimationParameter::kDead ) );
 
     SW_EXPECT_TRUE( pEnemy->launch( GameObjectHandle{
     },

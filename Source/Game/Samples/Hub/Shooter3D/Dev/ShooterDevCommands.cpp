@@ -42,6 +42,7 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
+#include "Game/Framework/Runtime/Character/Combat/TimedEffectComponent.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
@@ -49,7 +50,6 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Samples/Hub/Shooter3D/KillcamComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterAutoPlayParams.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterEffectComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterHUDViewModel.h"
@@ -294,7 +294,7 @@ namespace sw
                 if ( pManager == nullptr )
                     return false;
                 uint32 showing = 0;
-                pManager->forEachComponentOfType<ShooterEffectComponent>( key, [&showing]( const ShooterEffectComponent* pEffect )
+                pManager->forEachComponentOfType<TimedEffectComponent>( key, [&showing]( const TimedEffectComponent* pEffect )
                 { showing += pEffect->isIdle() ? 0u : 1u; } );
                 outValue = static_cast<float64>( showing );
                 return true;

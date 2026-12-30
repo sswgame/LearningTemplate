@@ -13,27 +13,6 @@
 
 namespace sw
 {
-    /** @brief 명령(`LaneCommand`)의 넷 본문입니다. 챔피언(`Draft`) · 아이템(`Buy` · `Sell`) id 는 카탈로그 목록 번호 + 1 로 싣고, 없으면 0 입니다. */
-    REFLECT()
-    struct LaneCommandBody
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        LaneCommandType _type{ LaneCommandType::Move };
-        PROPERTY()
-        int32 _champion{ 0 };
-        PROPERTY()
-        int32 _slot{ 0 };
-        PROPERTY()
-        int32 _value{ 0 };
-        PROPERTY()
-        float2 _point{};
-        PROPERTY()
-        uint32 _idCode{ 0 };
-        PROPERTY()
-        uint32 _step{ 0 };
-    };
-
     /** @brief 공격로 대전의 명령 본문 · 자리 · 봇 · 로그입니다. */
     REFLECT( DevReflect )
     struct LaneBattleNetTraits

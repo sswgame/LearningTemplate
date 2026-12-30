@@ -50,12 +50,12 @@ SW_TEST_CASE( AreaSurvivalNetTest, CommandBodyRoundTripAndRejects )
     craft._id       = "ration";
     craft._step     = 77;
     using Traits                        = sw::AreaSurvivalNetTraits;
-    using Message                       = sw::AreaSurvivalNetSession::Message;
+    using CommandMessage                = sw::HubMatchNetMessage::Table::MessageOf<sw::SurvivalCommandBody>;
     const sw::SurvivalCommandBody body = Traits::makeBody( catalog, craft );
-    sw::test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<sw::CommandLogNetCommandMessage>>( body );
-    sw::test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<sw::CommandLogNetJoinMessage>>( sw::CommandLogJoinBody{} );
-    sw::test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<sw::CommandLogNetStepMessage>>( sw::CommandLogStepBody{ 72000u } );
-    sw::test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<sw::CommandLogNetSeatMessage>>( sw::CommandLogSeatBody{ 3u } );
+    sw::test::NetBodyTestUtil::expectStrict<CommandMessage>( body );
+    sw::test::NetBodyTestUtil::expectStrict<sw::HubMatchNetMessage::Table::MessageOf<sw::CommandLogJoinBody>>( sw::CommandLogJoinBody{} );
+    sw::test::NetBodyTestUtil::expectStrict<sw::HubMatchNetMessage::Table::MessageOf<sw::CommandLogStepBody>>( sw::CommandLogStepBody{ 72000u } );
+    sw::test::NetBodyTestUtil::expectStrict<sw::HubMatchNetMessage::Table::MessageOf<sw::CommandLogSeatBody>>( sw::CommandLogSeatBody{ 3u } );
 
     sw::SurvivalCommand read;
     SW_EXPECT_TRUE( Traits::tryFromBody( catalog, body, read ) );
@@ -72,7 +72,7 @@ SW_TEST_CASE( AreaSurvivalNetTest, CommandBodyRoundTripAndRejects )
     {
         unknown.writeUint32( 0 );
     }
-    sw::test::NetBodyTestUtil::expectReadRefused<Message::Table::MessageOf<sw::CommandLogNetCommandMessage>>( unknown );
+    sw::test::NetBodyTestUtil::expectReadRefused<CommandMessage>( unknown );
 
     // 목록 밖 장비 번호 · 번호가 빠진 장비 명령 · id 가 없어야 하는 명령(Move)에 실린 장비 번호
     sw::SurvivalCommandBody beyond = body;

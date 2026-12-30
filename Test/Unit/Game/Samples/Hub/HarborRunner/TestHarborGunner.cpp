@@ -20,7 +20,7 @@
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "Game/Samples/Hub/HarborRunner/HarborGunnerComponent.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterAnimationParameter.h"
+#include "Game/Framework/Runtime/Character/Combat/CombatAnimationParameter.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
@@ -55,7 +55,7 @@ struct HarborGunnerTestWorld
             "HarborGunnerTest" ) );
         SW_REQUIRE_TRUE( _scope.registerBorrowed<const WeaponCatalog>( &_weapons ) && _scope.registerBorrowed<const ProjectileCatalog>( &_projectiles ) );
         const string effect( "<Prefab formatVersion=\"0\" name=\"Effect\"><GameObject _schemaVersion=\"0\" _name=\"Effect\" _bActive=\"true\"><_listComponent>"
-                             "<MeshComponent _localID=\"1\" _bVisible=\"false\" /><ShooterEffectComponent _localID=\"2\" /><PoolableComponent _localID=\"3\" />"
+                             "<MeshComponent _localID=\"1\" _bVisible=\"false\" /><TimedEffectComponent _localID=\"2\" /><PoolableComponent _localID=\"3\" />"
                              "</_listComponent></GameObject></Prefab>" );
         SW_REQUIRE_TRUE( FileUtil::writeFile( _domain.makeDiskPath( "effect.prefab.xml" ), effect ).has_value() );
 
@@ -139,13 +139,13 @@ SW_TEST_CASE( HarborGunnerTest, DownedGunnerPlaysDeadAndHoldsFire )
     gunner.addTag( TargetFilter::getDeadTag() );
     world.update();
 
-    SW_EXPECT_TRUE( world._pAnimator->getParameters().get( ShooterAnimationParameter::kDead ) );
+    SW_EXPECT_TRUE( world._pAnimator->getParameters().get( CombatAnimationParameter::kDead ) );
     SW_EXPECT_EQUAL( HarborGunnerTestWorld::kLoadedAmmo, world._pGunner->getAmmo() );
     SW_EXPECT_TRUE( world.findEffectMesh( "HarborTracer" ) == nullptr );
 
     gunner.removeTag( TargetFilter::getDeadTag() );
     world.update();
-    SW_EXPECT_FALSE( world._pAnimator->getParameters().get( ShooterAnimationParameter::kDead ) );
+    SW_EXPECT_FALSE( world._pAnimator->getParameters().get( CombatAnimationParameter::kDead ) );
     SW_EXPECT_EQUAL( HarborGunnerTestWorld::kLoadedAmmo - 1, world._pGunner->getAmmo() );
 }
 

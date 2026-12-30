@@ -21,10 +21,10 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
+#include "Game/Framework/Runtime/Character/Combat/CombatAnimationParameter.h"
 #include "Game/Framework/Runtime/Character/Combat/FlashReactionComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterAnimationParameter.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
@@ -587,16 +587,16 @@ namespace sw
         SkeletalAnimatorComponent* pAnimator = getOwner().getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator == nullptr )
             return;
-        float32 moveCode = ShooterAnimationParameter::kMoveIdle;
+        float32 moveCode = CombatAnimationParameter::kMoveIdle;
         if ( horizontalSpeed > _walkClipSpeed )
-            moveCode = horizontalSpeed >= _runSpeed ? ShooterAnimationParameter::kMoveRun : ShooterAnimationParameter::kMoveWalk;
+            moveCode = horizontalSpeed >= _runSpeed ? CombatAnimationParameter::kMoveRun : CombatAnimationParameter::kMoveWalk;
         AnimationParameterSet& parameters = pAnimator->getParameters();
-        parameters.set( ShooterAnimationParameter::kMove, moveCode );
-        parameters.set( ShooterAnimationParameter::kDead, isDead() );
+        parameters.set( CombatAnimationParameter::kMove, moveCode );
+        parameters.set( CombatAnimationParameter::kDead, isDead() );
         if ( _bAttackStarting == SW_TRUE )
-            parameters.fire( _bBurst == SW_TRUE ? ShooterAnimationParameter::kBurst : ShooterAnimationParameter::kAttack );
+            parameters.fire( _bBurst == SW_TRUE ? CombatAnimationParameter::kBurst : CombatAnimationParameter::kAttack );
         if ( _bHitPending == SW_TRUE )
-            parameters.fire( ShooterAnimationParameter::kHit );
+            parameters.fire( CombatAnimationParameter::kHit );
         _bAttackStarting = SW_FALSE;
         _bHitPending     = SW_FALSE;
     }

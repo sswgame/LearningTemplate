@@ -6,11 +6,6 @@
 
 namespace sw
 {
-    void HubMatchNetMessage::reportPeerLeft( int32 connectionID )
-    {
-        SW_LOG_INFO_ID( "HubMatchNet.PeerLeft", "[HubMatchNet] connection %# left the match world", connectionID );
-    }
-
     int32 HubRemoteSeatTable::assign( int32 connectionID, int32 seatCount )
     {
         const int32 assigned = getSeat( connectionID );

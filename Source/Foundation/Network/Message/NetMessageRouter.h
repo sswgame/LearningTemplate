@@ -41,6 +41,8 @@ namespace sw
      *          그래서 라우터가 맡는다 — 처리기의 판(`INetMessageHandler::getWireVersion`, 순수 가상)을 연결이 열릴 때와 등록이 바뀐 다음 `poll` 에서 상대 모두에게
      *          알리고(`NetRouterMessage::WireVersion`), 상대가 알린 판은 연결마다 들고 있다가 양쪽이 같은 영역을 쓰면 견준다. 다르면 오류를 남기고 그 연결을 끊고,
      *          같은 `poll` 안의 그 연결 메시지는 처리기에 넘기지 않는다. 상대가 아직 등록하지 않은 영역은 견주지 않는다(뒤에 등록하면 그때 알려 온다).
+     *          한 영역의 표는 세션이 닫힐 때까지 처음 단 것 하나다. 처리기를 뗀 뒤에 다른 표를 달아도 거절한다 — 씬을 넘으며 표를 바꿔 달면 두 쪽이 다른 표를 든 순간에
+     *          판 맞춤이 연결을 끊었다. 상대가 붙어 있을 때만 드러나던 것을 혼자 돌려도 등록에서 지게 한다. 본문을 바꿔 다시 읽은 모듈도 세션을 다시 열어야 단다.
      *          게임이 표 판을 손으로 섞던 방식(`NetWireVersion::combine`)은 빠뜨릴 수 있었다 — 섞는 게임이 하나도 없었다.
      * @details - 보류: 처리기가 아직 처리할 수 없는 메시지(대상이 서지 않았다 — `NotReady`)와, 처리기가 아직 없는 신뢰 메시지(씬을 읽는 중)는 버리지 않고 상한(연결마다
      *            개수 · 바이트, 종류마다 시간) 안에서 들고 있다가 `poll` 마다 온 순서대로 다시 준다. 시한 · 상한을 넘거나 월드가 바뀌면 버리고, 보류를 선언한 종류면 보낸 쪽에 알린다
@@ -255,7 +257,7 @@ namespace sw
                 uint8               _bToClient{ SW_FALSE };
             };
 
-            /** @brief 처리기를 답니다. 받을 수 없으면(방향 · 상한이 없는 종류, 판이 다른 영역, 이미 맡은 종류) 오류를 남기고 false 이며 아무것도 바꾸지 않습니다. */
+            /** @brief 처리기를 답니다. 받을 수 없으면(방향 · 상한이 없는 종류, 이 세션에서 다른 표를 단 영역, 이미 맡은 종류) 오류를 남기고 false 이며 아무것도 바꾸지 않습니다. */
             [[nodiscard]] bool tryAdd( INetMessageHandler& handler );
             /** @brief 처리기를 뺍니다(같은 처리기가 여럿 올랐으면 먼저 것 하나). 주소로만 찾고 역참조하지 않습니다. */
             void             remove( INetMessageHandler* pHandler );
@@ -292,9 +294,10 @@ namespace sw
             vector<INetMessageHandler*> _listHandler{};    ///< 등록 순서대로 보관한다. 사건만 받는 처리기는 등록마다 하나씩 오르므로(중복 허용) `RegistrationList` 가 아니다. 순회 중에 풀린 칸은 nullptr 다
             vector<INetMessageHandler*> _listNewHandler{}; ///< 지난 `poll` 뒤에 단 처리기 — 이미 들어와 있는 연결을 알려 줄 것
             TypeEntry                   _arrType[kTypeCount]{};
-            vector<uint16>              _listPollCount{};       ///< 이번 `poll` 의 셈([연결 × (`_limitedTypeCount` + 2) + 칸 번호], 끝 두 칸은 처리기 없는 종류 · 라우터 종류)
-            int32                       _limitedTypeCount{ 0 }; ///< 상한이 있는 종류 수
-            uint32                      _visitDepth{ 0 };       ///< 겹친 `forEach` 깊이. 0 이 아니면 풀린 처리기 칸을 지우지 않고 nullptr 로 둔다
+            vector<uint16>              _listPollCount{};                                              ///< 이번 `poll` 의 셈([연결 × (`_limitedTypeCount` + 2) + 칸 번호], 끝 두 칸은 처리기 없는 종류 · 라우터 종류)
+            int32                       _limitedTypeCount{ 0 };                                        ///< 상한이 있는 종류 수
+            uint32                      _arrSessionWireVersion[kTypeCount / NetMessageRange::kSize]{}; ///< 영역마다 이 세션에서 처음 단 표의 판(`kNoMessageTable` 이면 아직 없다). 처리기를 떼도 남는다
+            uint32                      _visitDepth{ 0 };                                              ///< 겹친 `forEach` 깊이. 0 이 아니면 풀린 처리기 칸을 지우지 않고 nullptr 로 둔다
         };
 
         /** @brief 연결마다 상대가 알린 것입니다 — 메시지 표의 판과, 월드에 들고 남을 알린 수(서버). 같은 번호의 다음 연결이 물려받지 않게 연결 사건마다 지웁니다. */

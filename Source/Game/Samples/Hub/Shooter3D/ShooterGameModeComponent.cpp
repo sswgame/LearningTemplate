@@ -28,6 +28,7 @@
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/LockOnSelector.h"
+#include "Game/Framework/Runtime/Character/Combat/TimedEffectComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
@@ -36,7 +37,6 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/InterpToMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterAutoPlayParams.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterEffectComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
@@ -420,7 +420,7 @@ namespace sw
     void ShooterGameModeComponent::spawnEffect( const float3& position, float32 size, const float4& linearColor, Duration lifetimeSeconds )
     {
         GameObjectManager* pManager = findMutableManager();
-        MeshComponent*     pMesh    = pManager != nullptr ? ShooterEffectComponent::spawnFromPool( *pManager, _effectPool, static_cast<uint32>( _effectPoolSize ), "ShotEffect", lifetimeSeconds ) : nullptr;
+        MeshComponent*     pMesh    = pManager != nullptr ? TimedEffectComponent::spawnFromPool( *pManager, _effectPool, static_cast<uint32>( _effectPoolSize ), "ShotEffect", lifetimeSeconds ) : nullptr;
         if ( pMesh == nullptr )
             return;
         pMesh->setLocalPosition( position );
@@ -433,9 +433,9 @@ namespace sw
     void ShooterGameModeComponent::spawnTracer( const float3& from, const float3& to, float32 width, const float4& linearColor, Duration lifetimeSeconds )
     {
         GameObjectManager* pManager = findMutableManager();
-        MeshComponent*     pMesh    = pManager != nullptr ? ShooterEffectComponent::spawnFromPool( *pManager, _tracerPool, static_cast<uint32>( _tracerPoolSize ), "Tracer", lifetimeSeconds ) : nullptr;
+        MeshComponent*     pMesh    = pManager != nullptr ? TimedEffectComponent::spawnFromPool( *pManager, _tracerPool, static_cast<uint32>( _tracerPoolSize ), "Tracer", lifetimeSeconds ) : nullptr;
         // 길이가 없는 선분이면 꺼낸 것은 보이지 않은 채 수명이 다해 돌아온다.
-        if ( pMesh == nullptr || ShooterEffectComponent::placeSegment( *pMesh, from, to, width ) == false )
+        if ( pMesh == nullptr || TimedEffectComponent::placeSegment( *pMesh, from, to, width ) == false )
             return;
         (void)_tintCache.applyLinear( *pMesh, linearColor ); // 풀에서 꺼낼 때마다 다시 칠한다
         pMesh->setVisible( true );

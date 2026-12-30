@@ -86,14 +86,46 @@ namespace sw
     }
 
     // ------------------------------------------------------------------------------
+    // HubBagUpdates
+    // ------------------------------------------------------------------------------
+    void HubBagUpdates::bind( CharacterEquipmentComponent& bag )
+    {
+        _bag = WeakRef<CharacterEquipmentComponent>{ bag };
+    }
+
+    void HubBagUpdates::unbind()
+    {
+        _bag.reset();
+    }
+
+    CharacterEquipmentComponent* HubBagUpdates::findBag() const
+    {
+        return _bag.get();
+    }
+
+    NetHandleResult HubBagUpdates::receive( NetMessageKey<HubBagUpdateMessage>, const NetMessageContext& /*context*/, const HubBagBody& body )
+    {
+        CharacterEquipmentComponent* const pBag = findBag();
+        if ( pBag == nullptr )
+            return NetHandleResult::Handled; // 이 씬에는 가방을 비출 장비가 없다
+        if ( body._state.empty() == false )
+        {
+            vector<uint8> stateBytes = body._state;
+            pBag->getDeferredStateRestore().receive( *pBag, std::move( stateBytes ) );
+        }
+        if ( body._report._count != 0 )
+            pBag->recordCommandResult( body._report._result, body._report._enhance );
+        return NetHandleResult::Handled;
+    }
+
+    // ------------------------------------------------------------------------------
     // HubClientLink
     // ------------------------------------------------------------------------------
     HubClientLink::HubClientLink()
         : _agent{}
         , _remoteCalls{}
         , _view{ HubNetTypeTable::makeReceivedSet<HubNetReceiver::MMOView>() }
-        , _bagUpdates{ *this }
-        , _bag{}
+        , _bagUpdates{}
         , _listRejectScratch{}
         , _listEventScratch{}
         , _listSubscription{}
@@ -129,9 +161,9 @@ namespace sw
     {
         _listSubscription.clear();
         _targetSubscription.reset();
-        if ( CharacterEquipmentComponent* const pBag = _bag.get() )
+        if ( CharacterEquipmentComponent* const pBag = _bagUpdates.findBag() )
             pBag->setRemoteSender( nullptr );
-        _bag.reset();
+        _bagUpdates.unbind();
         _lastBagCallSequence = 0;
         // 같은 링크를 새 세션에 다시 세우므로(매치 서버로 옮길 때) 앞 세션의 아바타 값 · 보이던 객체를 남기지 않는다
         _agent = HubPlayerController{};
@@ -149,7 +181,7 @@ namespace sw
         for ( const RemoteCallRejectedBody& notification : _listRejectScratch )
         {
             SW_LOG_WARNING_ID( "Hub.CallRejected", "[Hub] the server did not take call %# (%#)", notification._sequence, static_cast<int32>( notification._error ) );
-            CharacterEquipmentComponent* const pBag = notification._sequence == _lastBagCallSequence ? _bag.get() : nullptr;
+            CharacterEquipmentComponent* const pBag = notification._sequence == _lastBagCallSequence ? _bagUpdates.findBag() : nullptr;
             if ( pBag != nullptr )
                 pBag->recordCommandResult( InventoryCommandResult::Refused, EnhanceResult::None ); // 몸이 불리지 않아 서버의 결과가 따로 오지 않는다
         }
@@ -173,7 +205,7 @@ namespace sw
 
     void HubClientLink::bindBag( CharacterEquipmentComponent& bag )
     {
-        _bag = WeakRef<CharacterEquipmentComponent>{ bag };
+        _bagUpdates.bind( bag );
         bag.setRemoteSender( SW_DELEGATE_METHOD( Delegate<bool( string_view, const vector<ReflectedValue>& )>, &HubClientLink::sendBagCommand, this ) );
     }
 
@@ -186,18 +218,4 @@ namespace sw
         return true;
     }
 
-    NetHandleResult HubClientLink::BagUpdates::receive( NetMessageKey<HubBagUpdateMessage>, const NetMessageContext& /*context*/, const HubBagBody& body )
-    {
-        CharacterEquipmentComponent* const pBag = _owner._bag.get();
-        if ( pBag == nullptr )
-            return NetHandleResult::Handled; // 이 씬에는 가방을 비출 장비가 없다
-        if ( body._state.empty() == false )
-        {
-            vector<uint8> stateBytes = body._state;
-            pBag->getDeferredStateRestore().receive( *pBag, std::move( stateBytes ) );
-        }
-        if ( body._report._count != 0 )
-            pBag->recordCommandResult( body._report._result, body._report._enhance );
-        return NetHandleResult::Handled;
-    }
 } // namespace sw

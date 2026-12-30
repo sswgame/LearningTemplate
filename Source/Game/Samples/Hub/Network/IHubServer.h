@@ -25,7 +25,7 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
-#include "Game/Samples/Hub/Network/HubBagMessage.h"
+#include "Game/Samples/Hub/Network/HubNetMessage.h"
 #include "Game/Samples/Hub/Network/HubNetTypeTable.h"
 #include "Game/Samples/Hub/Simulation/HubSimulation.h"
 
@@ -171,6 +171,24 @@ namespace sw
     };
 
     /**
+     * @class HubBagUpdates
+     * @brief 서버가 보낸 가방 소식을, 서버의 자기 가방을 비추는 장비에 적는 처리기입니다(`HubClientLink` 가 든다).
+     */
+    class HubBagUpdates final : public NetTableHandler<HubBagUpdates, HubNetMessage::Table, NetMessageDirection::ToClient>
+    {
+    public:
+        void bind( CharacterEquipmentComponent& bag );
+        void unbind();
+        /** @brief 건 장비입니다. 걸지 않았거나 사라졌으면 nullptr 입니다. */
+        CharacterEquipmentComponent* findBag() const;
+
+        NetHandleResult receive( NetMessageKey<HubBagUpdateMessage>, const NetMessageContext& context, const HubBagBody& body );
+
+    private:
+        WeakRef<CharacterEquipmentComponent> _bag{};
+    };
+
+    /**
      * @class HubClientLink
      * @brief 클라이언트 쪽입니다. 세션 대상(id 0)에 서버가 알린 진행이 쌓이고, 행동은 `Server` 함수 호출로 청합니다.
      */
@@ -199,20 +217,6 @@ namespace sw
         const MMOClientView&       getView() const { return _view; }
 
     private:
-        /** @brief 서버가 보낸 가방 소식을 건 장비에 적는 처리기입니다. */
-        class BagUpdates final : public NetTableHandler<BagUpdates, HubBagMessage::Table, NetMessageDirection::ToClient>
-        {
-        public:
-            explicit BagUpdates( HubClientLink& owner )
-                : _owner{ owner }
-            {
-            }
-            NetHandleResult receive( NetMessageKey<HubBagUpdateMessage>, const NetMessageContext& context, const HubBagBody& body );
-
-        private:
-            HubClientLink& _owner;
-        };
-
         /** @brief 건 장비의 명령을 서버로 보냅니다(`CharacterEquipmentComponent::setRemoteSender`). */
         bool sendBagCommand( string_view functionName, const vector<ReflectedValue>& listArgument );
         /** @brief 서버에 선 자기 폰의 장비(`CharacterEquipmentComponent`)에서 가방 명령을 부릅니다. 아바타를 아직 받지 못했거나 보내지 못하면 0 입니다. */
@@ -220,16 +224,15 @@ namespace sw
         uint32 callEquipmentFunction( string_view functionName, const vector<ReflectedValue>& listArgument );
 
     private:
-        HubPlayerController                  _agent;
-        RemoteCallClient                     _remoteCalls;
-        MMOClientView                        _view;
-        BagUpdates                           _bagUpdates;
-        WeakRef<CharacterEquipmentComponent> _bag; ///< 서버의 가방을 비추는 장비(`bindBag`)
-        vector<RemoteCallRejectedBody>       _listRejectScratch;
-        vector<MMOClientEvent>               _listEventScratch;
-        vector<Subscription>                 _listSubscription;
-        Subscription                         _targetSubscription;  ///< 원격 호출 대상 `_agent` 의 등록
-        uint32                               _lastBagCallSequence; ///< 마지막 가방 명령의 호출 순번. 호출 층의 거절이 이 명령의 것인지 가른다
-        uint8                                _bActive;
+        HubPlayerController            _agent;
+        RemoteCallClient               _remoteCalls;
+        MMOClientView                  _view;
+        HubBagUpdates                  _bagUpdates;
+        vector<RemoteCallRejectedBody> _listRejectScratch;
+        vector<MMOClientEvent>         _listEventScratch;
+        vector<Subscription>           _listSubscription;
+        Subscription                   _targetSubscription;  ///< 원격 호출 대상 `_agent` 의 등록
+        uint32                         _lastBagCallSequence; ///< 마지막 가방 명령의 호출 순번. 호출 층의 거절이 이 명령의 것인지 가른다
+        uint8                          _bActive;
     };
 } // namespace sw

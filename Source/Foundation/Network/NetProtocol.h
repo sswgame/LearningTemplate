@@ -25,7 +25,7 @@ namespace sw
      */
     struct NetWireVersion
     {
-        static constexpr uint32 kCore = 3;
+        static constexpr uint32 kCore = 4;
 
         /** @brief 계층별 버전을 `Hasher` 로 접은 값의 아래 32 비트입니다. 순서도 결과에 반영됩니다. */
         static constexpr uint32 combine( std::initializer_list<uint32> listVersion )
@@ -137,24 +137,20 @@ namespace sw
     /**
      * @brief 메시지 첫 바이트(종류)의 영역입니다. 네트워크 키트끼리, 그리고 게임 메시지와 섞이지 않게 나눕니다. 한 게임이 키트 둘을 함께 써도 됩니다.
      *        영역마다 맡은 처리기(`INetMessageHandler::getMessageRangeBase`)에게만 라우터(`NetMessageRouter`)가 넘깁니다.
+     * @details 한 영역은 메시지 표 하나다. 첫 값은 앞 영역의 끝에서 나온다 — 값을 따로 적지 않으므로 두 영역이 겹칠 수 없고, 바이트를 넘으면 끝의 단언이 멈춘다.
      */
     struct SW_API NetMessageRange
     {
-        static constexpr uint8  kSize           = 0x10;                      ///< 영역 하나의 메시지 수.
-        static constexpr uint8  kEngine         = 0x00;                      ///< 엔진의 게임 세션(`NetSessionSubsystem`)이 쓰는 0x00..0x0F. 종류는 Engine 의 `NetSessionMessage` 에 있다.
-        static constexpr uint8  kFramework      = 0x10;                      ///< 프레임워크(네트워크 키트)가 쓰는 0x10..0x9F(9 영역). 키트별 영역은 GameFramework 의 `NetKitMessageRange` 에 있다.
-        static constexpr uint8  kParty          = 0xA0;                      ///< 게임 프레임워크 바탕의 협동 파티(`PartyNetMessage`)
-        static constexpr uint8  kRuntime        = 0xB0;                      ///< 키트가 아닌 게임 프레임워크 바탕(`Game/Framework/Runtime`)이 쓰는 0xB0..0xBF — 하위 레벨 미니게임의 복제
-        static constexpr uint8  kSeatSession    = 0xC0;                      ///< 게임 프레임워크 바탕의 자리 기반 여러 사람 플레이(`SeatSessionMessage.h`)
-        static constexpr uint8  kGame           = 0xD0;                      ///< 게임이 쓰는 메시지 0xD0..0xFF(3 영역)
-        static constexpr uint32 kGameRangeCount = ( 0x100 - kGame ) / kSize; ///< 게임 영역의 칸 수
-        /** @brief 게임 영역의 @p Slot 번째 영역입니다. 없는 칸은 컴파일이 멈춥니다(`uint8` 로 자르면 엔진 영역 0x00 이 된다). */
-        template <uint32 Slot>
-        static constexpr uint8 getGameRange()
-        {
-            static_assert( Slot < kGameRangeCount, "game message ranges end at 0xFF" );
-            return static_cast<uint8>( kGame + Slot * kSize );
-        }
+        static constexpr uint8 kSize        = 0x10;                   ///< 영역 하나의 메시지 수.
+        static constexpr uint8 kEngine      = 0x00;                   ///< 엔진의 게임 세션(`NetSessionSubsystem`)이 쓰는 0x00..0x0F. 종류는 Engine 의 `NetSessionMessage` 에 있다.
+        static constexpr uint8 kFramework   = kEngine + kSize;        ///< 프레임워크(네트워크 키트)가 쓰는 0x10..0x9F(9 영역). 키트별 영역은 GameFramework 의 `NetKitMessageRange` 에 있다.
+        static constexpr uint8 kParty       = kFramework + 9 * kSize; ///< 0xA0 — 게임 프레임워크 바탕의 협동 파티(`PartyNetMessage`)
+        static constexpr uint8 kRuntime     = kParty + kSize;         ///< 0xB0 — 하위 레벨 미니게임의 복제(`Game/Framework/Runtime`)
+        static constexpr uint8 kSeatSession = kRuntime + kSize;       ///< 0xC0 — 게임 프레임워크 바탕의 자리 기반 여러 사람 플레이(`SeatSessionMessage.h`)
+        static constexpr uint8 kMatch       = kSeatSession + kSize;   ///< 0xD0 — 판 복제(상태 · 명령 기록)
+        static constexpr uint8 kSessionKick = kMatch + kSize;         ///< 0xE0 — 게임 프레임워크 바탕의 세션 추방(`SessionKickMessage`)
+        static constexpr uint8 kGame        = kSessionKick + kSize;   ///< 0xF0 — 게임이 쓰는 0xF0..0xFF. 게임의 메시지는 모두 표 하나에 적는다
+        static_assert( kGame + kSize == 0x100, "the message ranges must fill the type byte exactly" );
         /** @brief 라우터가 스스로 읽는 종류(`NetRouterMessage` 와 그 사이 빈 칸)면 true 입니다. 처리기 · 메시지 표가 쓰지 못한다. */
         static constexpr bool isRouterType( int32 type ) { return static_cast<int32>( NetRouterMessage::Presence ) <= type && type < kEngine + kSize; }
 

@@ -38,13 +38,13 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ClientPawnPrediction.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/LagCompensationHistory.h"
+#include "Game/Framework/Kits/Feature/Network/NetClientServer/PawnNetSession.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ServerPawnSlot.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
-#include "Game/Samples/Hub/Moderation/HubSessionKickServer.h"
+#include "Game/Framework/Runtime/Online/Moderation/SessionKickServer.h"
 #include "Game/Samples/Hub/Network/HubNetTypeTable.h"
-#include "Game/Samples/Hub/Network/HubPawnNetSession.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterMatchState.h"
@@ -280,7 +280,7 @@ namespace sw
 
         FUNCTION( TestCallable )
         bool isActive() const { return _session.getRole() != NetSessionRole::None; }
-        /** @brief 두 상태가 같다고 볼 만큼 가까운가입니다(재조정 판정 — 자리 `HubPawnNetSettings::_reconcileTolerance` 안, 땅 여부가 같음). */
+        /** @brief 두 상태가 같다고 볼 만큼 가까운가입니다(재조정 판정 — 자리 `PawnNetSettings::_reconcileTolerance` 안, 땅 여부가 같음). */
         bool isClose( const ShooterMoveState& left, const ShooterMoveState& right ) const;
 
     private:
@@ -406,7 +406,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Network", DisplayName = "Replication", Tooltip = "Fixed step, correction smoothing and interest area of the pawn replication" )
-        HubPawnNetSettings _net;
+        PawnNetSettings _net;
         PROPERTY( Category = "Network", DisplayName = "Guest Spawns", Units = m, Tooltip = "Feet position of each further player of a server; the scene body is the first seat, so the server seats one more than this list" )
         vector<float3> _listGuestSpawn{};
         PROPERTY( Category = "Network", DisplayName = "Pawn Hit Height", Min = 0.001, Units = m, Tooltip = "Top of a player's hit capsule above the feet (server rewind)" )
@@ -415,7 +415,7 @@ namespace sw
         PROPERTY( NoSave )
         uint32 _sentClaimCount; ///< 클라이언트 — 보낸 주장 수
         PROPERTY( NoSave )
-        HubPawnNetSession _session;
+        PawnNetSession _session;
         PROPERTY( NoSave )
         ClientPawnPrediction<ShooterMoveState, ControlIntent> _predictedPawn; ///< 클라이언트 — 자기 몸의 고정 틱 · 발동 · 예측 · 보정
         PROPERTY( NoSave )
@@ -470,7 +470,7 @@ namespace sw
         uint8                  _bCustomRoom : 1; ///< 서버 — 방 설정을 바꾼 판이다. 점수를 순위표에 내지 않는다
         [[maybe_unused]] uint8 _reserved    : 6;
         PROPERTY( NoSave )
-        HubSessionKickServer _sessionKick; ///< 서버 — 이 판의 내보내기. 역할을 놓을 때 닫는다
+        SessionKickServer _sessionKick; ///< 서버 — 이 판의 내보내기. 역할을 놓을 때 닫는다
         PROPERTY( NoSave )
         SaveState _matchSave; ///< 서버 — 경기 상태의 저장 · 복구
     };

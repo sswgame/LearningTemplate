@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Samples/Hub/Moderation/HubSessionKickServer.h"
+#include "Game/Framework/Runtime/Online/Moderation/SessionKickServer.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
@@ -17,7 +17,7 @@ namespace sw
         constexpr Duration kKickFlush = Duration::fromSeconds( 2 ); ///< 사유가 닿기를 기다리는 시간
     } // namespace
 
-    HubSessionKickServer::HubSessionKickServer()
+    SessionKickServer::SessionKickServer()
         : _ballot{}
         , _listMember{}
         , _mapBannedToReason{}
@@ -30,7 +30,7 @@ namespace sw
     {
     }
 
-    bool HubSessionKickServer::open( INetPeers& peers, NetMessageRouter& router, int32 minVoteCount, int32 maxBanCount )
+    bool SessionKickServer::open( INetPeers& peers, NetMessageRouter& router, int32 minVoteCount, int32 maxBanCount )
     {
         close();
         if ( minVoteCount <= 0 )
@@ -38,7 +38,7 @@ namespace sw
         _handlerSubscription = router.registerHandler( this );
         if ( _handlerSubscription.isActive() == false )
         {
-            SW_LOG_ERROR_ID( "HubKick.HandlerTaken", "[HubKick] the session kick message range is taken by another handler - players cannot be removed from this session" );
+            SW_LOG_ERROR_ID( "SessionKick.HandlerTaken", "[SessionKick] the session kick message range is taken by another handler - players cannot be removed from this session" );
             return false;
         }
         _pPeers       = &peers;
@@ -47,7 +47,7 @@ namespace sw
         return true;
     }
 
-    void HubSessionKickServer::close()
+    void SessionKickServer::close()
     {
         _handlerSubscription.reset();
         _listMember.clear();
@@ -56,14 +56,14 @@ namespace sw
         _pPeers = nullptr;
     }
 
-    bool HubSessionKickServer::accept( int32 connectionID, AccountID accountID )
+    bool SessionKickServer::accept( int32 connectionID, AccountID accountID )
     {
         if ( _pPeers == nullptr || accountID == kInvalidAccountID )
             return true;
         const auto bannedIt = _mapBannedToReason.find( accountID );
         if ( bannedIt != _mapBannedToReason.end() && _ballot.isBanned( accountID ) )
         {
-            SW_LOG_INFO_ID( "HubKick.RejoinRefused", "[HubKick] account %# was removed from this session - connection %# is refused", accountID, connectionID );
+            SW_LOG_INFO_ID( "SessionKick.RejoinRefused", "[SessionKick] account %# was removed from this session - connection %# is refused", accountID, connectionID );
             sendKicked( connectionID, bannedIt->second );
             _pPeers->disconnect( connectionID, NetLinger::waitUpTo( kKickFlush ) );
             return false;
@@ -74,12 +74,12 @@ namespace sw
         return true;
     }
 
-    const HubSessionKickServer::Member* HubSessionKickServer::findMember( int32 connectionID ) const
+    const SessionKickServer::Member* SessionKickServer::findMember( int32 connectionID ) const
     {
         return VectorUtil::findBy<&Member::_connectionID>( _listMember, connectionID );
     }
 
-    void HubSessionKickServer::leave( int32 connectionID )
+    void SessionKickServer::leave( int32 connectionID )
     {
         const Member* const pMember = findMember( connectionID );
         if ( pMember == nullptr )
@@ -96,7 +96,7 @@ namespace sw
         sendRoster();
     }
 
-    NetHandleResult HubSessionKickServer::receive( NetMessageKey<HubKickRequestMessage>, const NetMessageContext& context, const HubKickRequestBody& body )
+    NetHandleResult SessionKickServer::receive( NetMessageKey<SessionKickRequestMessage>, const NetMessageContext& context, const SessionKickRequestBody& body )
     {
         const Member* const pVoter       = findMember( context._connectionID );
         const bool          bKnownReason = body._reason != KickReason::None && body._reason < KickReason::Count;
@@ -112,7 +112,7 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    void HubSessionKickServer::kick( int32 connectionID, AccountID accountID, KickReason reason )
+    void SessionKickServer::kick( int32 connectionID, AccountID accountID, KickReason reason )
     {
         _ballot.ban( accountID, _maxBanCount );
         _mapBannedToReason[accountID] = reason;
@@ -124,35 +124,35 @@ namespace sw
             else
                 reasonIt = _mapBannedToReason.erase( reasonIt );
         }
-        SW_LOG_INFO_ID( "HubKick.Removed", "[HubKick] account %# is removed from the session (reason %#)", accountID, static_cast<int32>( reason ) );
+        SW_LOG_INFO_ID( "SessionKick.Removed", "[SessionKick] account %# is removed from the session (reason %#)", accountID, static_cast<int32>( reason ) );
         sendKicked( connectionID, reason );
         _pPeers->disconnect( connectionID, NetLinger::waitUpTo( kKickFlush ) );
         leave( connectionID ); // 사유를 비우는 동안 투표 · 명단에 남지 않는다. 뒤의 끊김 사건은 아무것도 하지 않는다
     }
 
-    void HubSessionKickServer::sendKicked( int32 connectionID, KickReason reason )
+    void SessionKickServer::sendKicked( int32 connectionID, KickReason reason )
     {
-        if ( _writer.writeMessage<HubKickMessage::Table, HubKickKickedMessage>( HubKickedBody{ reason } ) )
+        if ( _writer.writeMessage<SessionKickMessage::Table, SessionKickKickedMessage>( SessionKickedBody{ reason } ) )
             (void)_writer.send( *_pPeers, NetSendTarget::connection( connectionID ) );
     }
 
-    void HubSessionKickServer::sendRoster()
+    void SessionKickServer::sendRoster()
     {
         for ( const Member& receiver : _listMember )
         {
-            HubSessionRosterBody body;
+            SessionRosterBody body;
             for ( const Member& member : _listMember )
             {
                 const bool bListed = member._accountID != receiver._accountID && static_cast<int32>( body._listAccountID.size() ) < VoteKickState::kMaxVoteCount;
                 if ( bListed )
                     body._listAccountID.push_back( member._accountID );
             }
-            if ( _writer.writeMessage<HubKickMessage::Table, HubKickRosterMessage>( body ) )
+            if ( _writer.writeMessage<SessionKickMessage::Table, SessionKickRosterMessage>( body ) )
                 (void)_writer.send( *_pPeers, NetSendTarget::connection( receiver._connectionID ) );
         }
     }
 
-    HubSessionKickClient::HubSessionKickClient()
+    SessionKickClient::SessionKickClient()
         : _listMemberID{}
         , _writer{}
         , _handlerSubscription{}
@@ -162,38 +162,38 @@ namespace sw
     {
     }
 
-    bool HubSessionKickClient::consumeRemoval()
+    bool SessionKickClient::consumeRemoval()
     {
         const bool bPending = _bRemovalPending == SW_TRUE;
         _bRemovalPending    = SW_FALSE;
         return bPending;
     }
 
-    void HubSessionKickClient::open( NetMessageRouter& router )
+    void SessionKickClient::open( NetMessageRouter& router )
     {
         if ( _handlerSubscription.isActive() == false )
             _handlerSubscription = router.registerHandler( this );
     }
 
-    bool HubSessionKickClient::request( INetPeers& peers, int32 memberIndex, KickReason reason )
+    bool SessionKickClient::request( INetPeers& peers, int32 memberIndex, KickReason reason )
     {
         if ( memberIndex < 0 || memberIndex >= getMemberCount() )
             return false;
-        const HubKickRequestBody body{ _listMemberID[static_cast<size_t>( memberIndex )], reason };
-        return _writer.writeMessage<HubKickMessage::Table, HubKickRequestMessage>( body ) && _writer.send( peers, NetSendTarget::connection( 0 ) ) > 0;
+        const SessionKickRequestBody body{ _listMemberID[static_cast<size_t>( memberIndex )], reason };
+        return _writer.writeMessage<SessionKickMessage::Table, SessionKickRequestMessage>( body ) && _writer.send( peers, NetSendTarget::connection( 0 ) ) > 0;
     }
 
-    NetHandleResult HubSessionKickClient::receive( NetMessageKey<HubKickKickedMessage>, const NetMessageContext& /*context*/, const HubKickedBody& body )
+    NetHandleResult SessionKickClient::receive( NetMessageKey<SessionKickKickedMessage>, const NetMessageContext& /*context*/, const SessionKickedBody& body )
     {
         _removedReason = body._reason;
         ++_removedCount;
         _bRemovalPending = SW_TRUE;
         _listMemberID.clear();
-        SW_LOG_INFO_ID( "HubKick.RemovedByServer", "[HubKick] the server removed this player from the session (reason %#)", static_cast<int32>( body._reason ) );
+        SW_LOG_INFO_ID( "SessionKick.RemovedByServer", "[SessionKick] the server removed this player from the session (reason %#)", static_cast<int32>( body._reason ) );
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HubSessionKickClient::receive( NetMessageKey<HubKickRosterMessage>, const NetMessageContext& /*context*/, const HubSessionRosterBody& body )
+    NetHandleResult SessionKickClient::receive( NetMessageKey<SessionKickRosterMessage>, const NetMessageContext& /*context*/, const SessionRosterBody& body )
     {
         _listMemberID    = body._listAccountID;
         _bRemovalPending = SW_FALSE; // 명단을 받았다 = 세션에 들어 있다. 앞 내보내기가 다음 끊김에 남지 않는다

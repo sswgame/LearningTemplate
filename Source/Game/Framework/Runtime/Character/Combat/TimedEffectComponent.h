@@ -1,6 +1,6 @@
 /**
- * @file ShooterEffectComponent.h
- * @brief 잠깐 보이는 탄착 · 터짐 구 하나 — 디렉터의 풀에 숨어 있다가 꺼내지고, 수명이 다하면 스스로 숨습니다.
+ * @file TimedEffectComponent.h
+ * @brief 잠깐 보이는 탄착 · 터짐 메시 하나 — 쏘는 쪽의 풀에 숨어 있다가 꺼내지고, 수명이 다하면 스스로 숨습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -19,18 +19,18 @@ namespace sw
     class PrefabPool;
 
     /**
-     * @class ShooterEffectComponent
+     * @class TimedEffectComponent
      * @brief 효과 프리팹의 컴포넌트입니다. 오브젝트를 효과마다 만들고 지우지 않는다 — 쏘는 쪽이 풀로 세워 두고 `spawnFromPool` 로 꺼낸다(게임 스레드).
      * @details 기본 틱 그룹에서 수명을 줄이고, 다하면 자기 메시를 숨긴다(자기 오브젝트에만 쓴다).
      */
-    REFLECT( Category = "Shooter", DisplayName = "Shooter Effect", Tooltip = "Pooled hit / burst sphere that hides itself after its lifetime" )
-    class ShooterEffectComponent : public Component
+    REFLECT( Category = "Combat", DisplayName = "Timed Effect", Tooltip = "Pooled hit / burst sphere that hides itself after its lifetime" )
+    class SW_GAME_API TimedEffectComponent : public Component
     {
     public:
         REFLECT_BODY();
 
-        explicit ShooterEffectComponent( GameObject& owner );
-        ~ShooterEffectComponent() override = default;
+        explicit TimedEffectComponent( GameObject& owner );
+        ~TimedEffectComponent() override = default;
 
         void onTick( TickContext& context ) override;
 

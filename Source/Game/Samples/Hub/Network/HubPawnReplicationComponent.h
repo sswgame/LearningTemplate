@@ -32,6 +32,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ClientPawnPrediction.h"
+#include "Game/Framework/Kits/Feature/Network/NetClientServer/PawnNetSession.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ServerPawnSlot.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
@@ -39,7 +40,6 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/ScopedMovingPlatformPose.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
 #include "Game/Samples/Hub/Network/HubNetTypeTable.h"
-#include "Game/Samples/Hub/Network/HubPawnNetSession.h"
 #include "Game/Samples/Hub/Network/HubPickupReplication.h"
 #include "Game/Samples/Hub/Network/HubTameableReplication.h"
 #include "Game/Samples/Hub/Network/IHubServer.h"
@@ -238,11 +238,11 @@ namespace sw
         PROPERTY( Category = "Network", DisplayName = "Spawn Search Radius", Min = 0.0, Units = m, Tooltip = "A new pawn whose spot is blocked stands on a free spot within this distance" )
         float32 _spawnSearchRadius{ 3.0f };
         PROPERTY( Category = "Network", DisplayName = "Replication", Tooltip = "Fixed step, correction smoothing and interest area of the pawn replication" )
-        HubPawnNetSettings _net;
+        PawnNetSettings _net;
 
         PROPERTY( NoSave )
-        HubPawnNetSession _session;
-        Subscription      _localBodySuspension; ///< 서버 — 아무도 조종하지 않는 씬의 플레이어 몸의 멈춤
+        PawnNetSession _session;
+        Subscription   _localBodySuspension; ///< 서버 — 아무도 조종하지 않는 씬의 플레이어 몸의 멈춤
         PROPERTY( NoSave )
         ClientPawnPrediction<HubPawnState, Input> _predictedPawn; ///< 클라이언트 — 자기 폰의 고정 틱 · 발동 · 예측 · 보정
         PROPERTY( NoSave )

@@ -1,6 +1,6 @@
 /**
- * @file ShooterAnimationParameter.h
- * @brief 사격장 애니 그래프(knight · skeleton animgraph)의 매개변수 이름과 이동 코드입니다. 플레이어 몸과 적이 같은 그래프 계약을 씁니다.
+ * @file CombatAnimationParameter.h
+ * @brief 싸우는 몸의 애니 그래프가 쓰는 매개변수 이름과 이동 코드입니다. 플레이어 몸과 적이 같은 그래프 계약을 씁니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -10,15 +10,15 @@
 namespace sw
 {
     /**
-     * @struct ShooterAnimationParameter
+     * @struct CombatAnimationParameter
      * @brief 애니 그래프 데이터의 매개변수 · `Move` 값입니다. 키는 그래프 XML 의 `<parameters>` 가 같은 이름 · 종류로 선언한다(애니메이터가 선언과 대조한다).
      */
-    struct ShooterAnimationParameter
+    struct CombatAnimationParameter
     {
         static constexpr AnimationFloatParameter   kMove{ "Move" };     ///< 이동 코드 — 아래 kMove* 값
         static constexpr AnimationTriggerParameter kHit{ "Hit" };       ///< 맞음
         static constexpr AnimationTriggerParameter kAttack{ "Attack" }; ///< 적의 공격 시작
-        static constexpr AnimationTriggerParameter kBurst{ "Burst" };   ///< 적의 연사 시작(연사가 있는 적의 그래프만 선언한다 — `ShooterEnemyComponent::_burstRange`)
+        static constexpr AnimationTriggerParameter kBurst{ "Burst" };   ///< 적의 연사 시작(연사가 있는 적의 그래프만 선언한다)
         static constexpr AnimationBoolParameter    kDead{ "Dead" };     ///< 쓰러짐
 
         static constexpr AnimationFloatParameter kAimWeight{ "AimWeight" };     ///< 상체 겨누기 레이어 가중치(0..1) — 그래프 "layers" 의 Aim `weight_param`

@@ -385,7 +385,7 @@ namespace sw
         }
         if ( report._count != bag._sentReportCount )
             body._report = report;
-        const bool bSent = _bagWriter.writeMessage<HubBagMessage::Table, HubBagUpdateMessage>( body ) && _bagWriter.send( *_pPeers, NetSendTarget::connection( connectionID ) ) > 0;
+        const bool bSent = _bagWriter.writeMessage<HubNetMessage::Table, HubBagUpdateMessage>( body ) && _bagWriter.send( *_pPeers, NetSendTarget::connection( connectionID ) ) > 0;
         if ( bSent )
         {
             bag._bStatePending   = SW_FALSE;

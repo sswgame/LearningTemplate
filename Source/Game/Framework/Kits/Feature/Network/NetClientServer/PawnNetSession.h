@@ -1,9 +1,10 @@
 /**
- * @file HubPawnNetSession.h
- * @brief 서버 권위 폰 복제(허브 폰 · 슈터 몸)가 함께 쓰는 넷 설정과 복제 세션입니다.
- * @details 두 컴포넌트가 같은 설정 일곱 칸 · 같은 복제기 셋 · 같은 시작 차례를 따로 적던 것을 하나로 모았다. 늦은 시작 조건 · 자리 상한 · 로그 id 는 컴포넌트에 남는다.
+ * @file PawnNetSession.h
+ * @brief 서버 권위 폰 복제 컴포넌트가 함께 쓰는 넷 설정과 복제 세션입니다.
+ * @details 폰 복제 컴포넌트마다 같은 설정 일곱 칸 · 같은 복제기 셋 · 같은 시작 차례를 따로 적지 않게 모았다. 늦은 시작 조건 · 자리 상한 · 로그 id 는 컴포넌트에 남는다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Time/Duration.h"
@@ -25,7 +26,7 @@ namespace sw
 
     /** @brief 폰 복제의 저작 설정입니다(고정 틱 · 보정 녹이기 · 재조정 허용 · 관심 영역). */
     REFLECT()
-    struct HubPawnNetSettings
+    struct SW_KIT_API PawnNetSettings
     {
         REFLECT_BODY();
         PROPERTY( DisplayName = "Tick Interval", Min = 0.001, Tooltip = "Fixed step of the networked movement; the server simulation and the client prediction use the same step", Units = s )
@@ -48,18 +49,18 @@ namespace sw
     };
 
     /**
-     * @class HubPawnNetSession
+     * @class PawnNetSession
      * @brief 넷 링크의 역할로 세운 복제 서버(관심 영역 정책과 함께) 또는 복제 클라이언트와 그 라우터 등록입니다.
      * @details 라우터 등록은 처리기보다 뒤에 선언해 먼저 풀린다. 역할은 등록이 선 뒤에만 정해진다.
      */
-    class HubPawnNetSession
+    class SW_KIT_API PawnNetSession
     {
     public:
         /** @brief 클라이언트가 스냅샷에서 받을 형식 번호 @p snapshotTypes 를 받습니다. */
-        explicit HubPawnNetSession( const NetObjectTypeSet& snapshotTypes );
+        explicit PawnNetSession( const NetObjectTypeSet& snapshotTypes );
 
         /** @brief @p link 의 역할로 복제기를 세워 라우터에 겁니다. 실패하면 역할 없음으로 남고 false 입니다(이유는 복제기가 알린다). */
-        [[nodiscard]] bool start( const SceneNetContext& link, const HubPawnNetSettings& settings );
+        [[nodiscard]] bool start( const SceneNetContext& link, const PawnNetSettings& settings );
         /** @brief 라우터 등록을 풀고 역할을 내립니다. */
         void stop();
 

@@ -107,14 +107,15 @@ namespace sw
                              static_cast<int32>( rangeBase ) + offset );
             return false;
         }
-        // 한 영역은 표 하나다 — 영역을 나눠 맡는 처리기(락스텝 · 롤백)는 같은 표의 판을 낸다. 다르면 상대와 견줄 판이 둘이 된다.
-        const uint32 wireVersion     = handler.getWireVersion();
-        const uint32 existingVersion = findWireVersion( rangeBase );
-        const bool   bBothHaveTable  = wireVersion != INetMessageHandler::kNoMessageTable && existingVersion != INetMessageHandler::kNoMessageTable;
-        if ( bBothHaveTable && wireVersion != existingVersion )
+        // 한 영역은 세션 내내 표 하나다 — 영역을 나눠 맡는 처리기(락스텝 · 롤백)도, 앞 씬의 처리기가 빠진 뒤에 단 것도 같은 표의 판을 낸다.
+        const uint32 wireVersion    = handler.getWireVersion();
+        uint32&      sessionVersion = _arrSessionWireVersion[rangeBase / NetMessageRange::kSize];
+        const bool   bBothHaveTable = wireVersion != INetMessageHandler::kNoMessageTable && sessionVersion != INetMessageHandler::kNoMessageTable;
+        if ( bBothHaveTable && wireVersion != sessionVersion )
         {
-            SW_LOG_ERROR_ID( "Net.RouterTableVersionConflict", "NetMessageRouter: range 0x%02x already uses message table version %# - a handler with version %# is refused (one range is one table)",
-                             static_cast<int32>( rangeBase ), existingVersion, wireVersion );
+            SW_LOG_ERROR_ID( "Net.RouterTableVersionConflict",
+                             "NetMessageRouter: range 0x%02x uses message table version %# in this session - a handler with version %# is refused (one range is one table; restart the session if the table was edited)",
+                             static_cast<int32>( rangeBase ), sessionVersion, wireVersion );
             return false;
         }
         for ( int32 offset = 0; offset < NetMessageRange::kSize; ++offset )
@@ -139,6 +140,8 @@ namespace sw
                 return false;
             }
         }
+        if ( wireVersion != INetMessageHandler::kNoMessageTable )
+            sessionVersion = wireVersion;
         _listHandler.push_back( &handler );
         _listNewHandler.push_back( &handler );
         rebuildTypes();
@@ -162,6 +165,7 @@ namespace sw
         else
             _listHandler.clear();
         _listNewHandler.clear();
+        std::fill( std::begin( _arrSessionWireVersion ), std::end( _arrSessionWireVersion ), INetMessageHandler::kNoMessageTable );
         rebuildTypes();
     }
 

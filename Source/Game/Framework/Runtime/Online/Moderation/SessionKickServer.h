@@ -1,6 +1,6 @@
 /**
- * @file HubSessionKickServer.h
- * @brief 게임 서버 세션에서 내보내기(투표 추방 · 방장 추방) · 세션 재입장 차단 · 사유 알림입니다. 허브 서버와 매치 서버가 같이 씁니다.
+ * @file SessionKickServer.h
+ * @brief 게임 서버 세션에서 내보내기(투표 추방 · 방장 추방) · 세션 재입장 차단 · 사유 알림입니다. 월드 서버와 매치 서버가 같이 씁니다.
  * @details - 신원은 접속 인증기의 주체(계정)만 쓴다. 클라이언트가 보내는 것은 대상 계정과 사유뿐이고, 투표자는 그 연결의 계정이다.
  *          - 서버는 멤버가 바뀔 때마다 각자에게 자기를 뺀 명단(계정 번호)을 보낸다(언리얼 `AGameStateBase::PlayerArray` 의 자리).
  *          - 내보낼 때는 차단에 적고 사유를 신뢰 채널로 보낸 뒤 그 메시지를 비우며 끊는다. 끊김 사유(`NetDisconnectReason`)에는 게임 사유를 싣지 않는다.
@@ -18,9 +18,9 @@
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Runtime/Online/Moderation/VoteKickState.h"
-#include "Game/Samples/Hub/Network/HubNetMessageRange.h"
 
 #include "Foundation/Network/Message/NetMessageWriter.h"
+#include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -30,7 +30,7 @@ namespace sw
 
     /** @brief 내보내 달라는 요청입니다. 방장이 보내면 바로 내보내고, 다른 멤버가 보내면 표 하나입니다. */
     REFLECT()
-    struct HubKickRequestBody
+    struct SessionKickRequestBody
     {
         REFLECT_BODY();
         PROPERTY()
@@ -41,7 +41,7 @@ namespace sw
 
     /** @brief 이 연결이 내보내졌다는 알림입니다. 바로 뒤에 끊깁니다. */
     REFLECT()
-    struct HubKickedBody
+    struct SessionKickedBody
     {
         REFLECT_BODY();
         PROPERTY()
@@ -50,38 +50,38 @@ namespace sw
 
     /** @brief 받는 사람을 뺀 세션 멤버입니다(들어온 차례). */
     REFLECT()
-    struct HubSessionRosterBody
+    struct SessionRosterBody
     {
         REFLECT_BODY();
         PROPERTY( MaxCount = VoteKickState::kMaxVoteCount )
         vector<AccountID> _listAccountID{};
     };
 
-    /** @brief 세션 내보내기 메시지 표입니다(게임 영역의 셋째 구간 — 둘째는 `HubMatchNetMessage`). */
-    struct HubKickMessage
+    /** @brief 세션 내보내기 메시지 표입니다. */
+    struct SessionKickMessage
     {
         static constexpr uint32 kMaxRequestPerPoll = 4; ///< 한 연결의 poll 한 번 상한 — 손으로 누르는 속도보다 넉넉하다
 
-        using Table = NetMessageTable<HubNetMessageRange::kSessionKick,
-                                      NetLimitedMessageDesc<NetMessageBodyDesc<struct HubKickRequestMessage, 0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, HubKickRequestBody>, kMaxRequestPerPoll>,
-                                      NetMessageBodyDesc<struct HubKickKickedMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HubKickedBody>,
-                                      NetMessageBodyDesc<struct HubKickRosterMessage, 2, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, HubSessionRosterBody>>;
+        using Table = NetMessageTable<NetMessageRange::kSessionKick,
+                                      NetLimitedMessageDesc<NetMessageBodyDesc<struct SessionKickRequestMessage, 0, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, SessionKickRequestBody>, kMaxRequestPerPoll>,
+                                      NetMessageBodyDesc<struct SessionKickKickedMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, SessionKickedBody>,
+                                      NetMessageBodyDesc<struct SessionKickRosterMessage, 2, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, SessionRosterBody>>;
     };
 
     /**
-     * @class HubSessionKickServer
+     * @class SessionKickServer
      * @brief 세션 하나의 멤버 · 표 · 차단을 듭니다. 게임 스레드에서 씁니다. 연결을 들이고 내보내는 쪽(서버)이 `accept` · `leave` 를 부릅니다.
      */
     REFLECT( DevReflect )
-    class HubSessionKickServer final : public NetTableHandler<HubSessionKickServer, HubKickMessage::Table, NetMessageDirection::ToServer>
+    class SW_GAME_API SessionKickServer final : public NetTableHandler<SessionKickServer, SessionKickMessage::Table, NetMessageDirection::ToServer>
     {
     public:
         REFLECT_BODY( DevReflect );
-        HubSessionKickServer();
+        SessionKickServer();
 
         // 라우터 구독이 이 객체의 주소를 든다 — 옮기면 옛 주소를 가리킨다.
-        HubSessionKickServer( const HubSessionKickServer& )            = delete;
-        HubSessionKickServer& operator=( const HubSessionKickServer& ) = delete;
+        SessionKickServer( const SessionKickServer& )            = delete;
+        SessionKickServer& operator=( const SessionKickServer& ) = delete;
 
         /**
          * @brief @p router 에 답니다. @p minVoteCount 가 0 이면 추방을 쓰지 않는 게임이라 아무것도 하지 않습니다(설정 `GameSettings::_minSessionKickVote`).
@@ -99,7 +99,7 @@ namespace sw
         /** @brief 떠난 연결을 뺍니다. 그 사람의 표도 지우고, 방이 비면 차단까지 지웁니다. */
         void leave( int32 connectionID );
 
-        NetHandleResult receive( NetMessageKey<HubKickRequestMessage>, const NetMessageContext& context, const HubKickRequestBody& body );
+        NetHandleResult receive( NetMessageKey<SessionKickRequestMessage>, const NetMessageContext& context, const SessionKickRequestBody& body );
 
     private:
         struct Member
@@ -131,16 +131,16 @@ namespace sw
     };
 
     /**
-     * @class HubSessionKickClient
+     * @class SessionKickClient
      * @brief 클라이언트 쪽입니다. 명단과 내보낸 사유를 들고 요청을 보냅니다. 씬을 떠난 뒤에도 사유가 남도록 게임 범위의 온라인 흐름이 듭니다.
      */
-    class HubSessionKickClient final : public NetTableHandler<HubSessionKickClient, HubKickMessage::Table, NetMessageDirection::ToClient>
+    class SW_GAME_API SessionKickClient final : public NetTableHandler<SessionKickClient, SessionKickMessage::Table, NetMessageDirection::ToClient>
     {
     public:
-        HubSessionKickClient();
+        SessionKickClient();
 
-        HubSessionKickClient( const HubSessionKickClient& )            = delete;
-        HubSessionKickClient& operator=( const HubSessionKickClient& ) = delete;
+        SessionKickClient( const SessionKickClient& )            = delete;
+        SessionKickClient& operator=( const SessionKickClient& ) = delete;
 
         /** @brief 아직 달지 않았으면 @p router 에 답니다. 프레임마다 불러도 됩니다. */
         void open( NetMessageRouter& router );
@@ -156,8 +156,8 @@ namespace sw
         /** @brief 아직 처리하지 않은 내보내기가 있으면 한 번 true 입니다. 내보내진 끊김은 다시 붙지 않는다. */
         [[nodiscard]] bool consumeRemoval();
 
-        NetHandleResult receive( NetMessageKey<HubKickKickedMessage>, const NetMessageContext& context, const HubKickedBody& body );
-        NetHandleResult receive( NetMessageKey<HubKickRosterMessage>, const NetMessageContext& context, const HubSessionRosterBody& body );
+        NetHandleResult receive( NetMessageKey<SessionKickKickedMessage>, const NetMessageContext& context, const SessionKickedBody& body );
+        NetHandleResult receive( NetMessageKey<SessionKickRosterMessage>, const NetMessageContext& context, const SessionRosterBody& body );
 
     private:
         vector<AccountID> _listMemberID;
