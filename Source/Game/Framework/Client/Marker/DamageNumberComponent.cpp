@@ -7,8 +7,6 @@
 
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/UI/Widget/TextWidget.h"
-#include "Engine/UI/World/WidgetComponent.h"
-#include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
@@ -20,41 +18,34 @@
 namespace sw
 {
     DamageNumberComponent::DamageNumberComponent( GameObject& owner )
-        : Component{ owner }
-        , _bWarnedNoWidgetComponent{ SW_FALSE }
+        : WidgetComponent{ owner }
     {
+        setPivot( float2{ 0.5f, 0.5f } ); // 숫자 가운데가 그 점에 온다
     }
 
     void DamageNumberComponent::onBeginPlay()
     {
-        Component::onBeginPlay();
+        WidgetComponent::onBeginPlay();
 
         // 흐른 수명은 처음으로 되돌리지 않는다 — 떠 있는 동안 상태를 다시 읽은 숫자(플레이 중 되돌리기 · 핫 리로드)가 수명을 다시 시작하지 않게.
         // 새로 만든 숫자는 0 이다. 알파는 흐른 수명에서 다시 구한다.
         _currentLife = MathUtil::max( _currentLife, 0.0f );
         _alpha       = computeAlpha();
 
-        // 글 위젯을 화면 마커에 넣는다. 끝날 때는 마커가 위젯을 지운다 — 다시 시작하면 다시 짓는다.
-        WidgetComponent* pWidget            = getOwner().getComponent<WidgetComponent>();
-        const bool       bWarnMissingWidget = pWidget == nullptr && _bWarnedNoWidgetComponent == false;
-        if ( pWidget != nullptr && pWidget->getContent() == nullptr )
+        // 끝날 때 마커가 위젯을 지운다 — 다시 시작하면 다시 짓는다.
+        if ( getContent() == nullptr )
         {
             unique_ptr<TextWidget> text = sw::make_unique<TextWidget>();
             text->setStyleClass( kStyleClass );
             text->setVisibility( WidgetVisibility::HitTestInvisible );
-            pWidget->setContent( std::move( text ) );
-        }
-        else if ( bWarnMissingWidget )
-        {
-            _bWarnedNoWidgetComponent = true;
-            SW_LOG_WARNING_ID( "DamageNumberComponent.DamageNumberNoWidgetComponent", "Damage number on '%#' has no WidgetComponent on its object - the number is not drawn", getOwner().getName().c_str() );
+            setContent( std::move( text ) );
         }
         refreshWidget();
     }
 
     void DamageNumberComponent::onTick( TickContext& context )
     {
-        Component::onTick( context );
+        WidgetComponent::onTick( context );
 
         const bool bExpired = LifeSpanUtil::advance( _currentLife, _lifeTime, context.getDeltaTime().count() );
         if ( _lifeTime > Duration::zero() )
@@ -84,13 +75,7 @@ namespace sw
 
     void DamageNumberComponent::onPropertyChanged( PropertyName propertyName )
     {
-        Component::onPropertyChanged( propertyName );
-        if ( hasBegunPlay() )
-            refreshWidget();
-    }
-
-    void DamageNumberComponent::onOwnerActiveInHierarchyChanged()
-    {
+        WidgetComponent::onPropertyChanged( propertyName );
         if ( hasBegunPlay() )
             refreshWidget();
     }
@@ -110,16 +95,10 @@ namespace sw
             if ( pNumber == nullptr )
                 return;
             pNumber->setTransient( true ); // 잠깐 떠오르는 표시다 — 세이브 · 상태 해시에 넣지 않는다(`GameObject::setTransient`)
-            SceneComponent* pNumberRoot = pNumber->addComponent<SceneComponent>();
-            if ( pNumberRoot != nullptr )
-                pNumberRoot->setWorldPosition( position );
-            // 숫자 가운데가 그 점에 온다.
-            WidgetComponent* pMarker = pNumber->addComponent<WidgetComponent>();
-            if ( pMarker != nullptr )
-                pMarker->setPivot( float2{ 0.5f, 0.5f } );
             DamageNumberComponent* pNumberUI = pNumber->addComponent<DamageNumberComponent>();
             if ( pNumberUI == nullptr )
                 return;
+            pNumberUI->setWorldPosition( position );
             pNumberUI->setDamageValue( value );
         } );
     }
@@ -140,11 +119,7 @@ namespace sw
 
     void DamageNumberComponent::refreshWidget()
     {
-        WidgetComponent* pWidget = getOwner().getComponent<WidgetComponent>();
-        if ( pWidget == nullptr )
-            return;
-        pWidget->setHidden( isActiveInHierarchy() == false );
-        TextWidget* pText = TypeCastUtil::castTo<TextWidget>( pWidget->getContent() );
+        TextWidget* pText = TypeCastUtil::castTo<TextWidget>( getContent() );
         if ( pText == nullptr )
             return;
         pText->setText( to_string( _damageValue ) );

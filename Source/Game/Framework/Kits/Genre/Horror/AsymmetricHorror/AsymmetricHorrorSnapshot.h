@@ -6,7 +6,7 @@
  *          범위 밖 정수와 255 개를 넘는 목록은 잘라 쓰지 않고 쓰기가 실패합니다.
  *          `Step` 이 붙은 실수(위치 0.01 m 로 +-1000 m 안, 진행량 0.001, 시간 0.01 초)는 손실 인코딩이므로 범위 밖 값을 경계로 잘라 씁니다.
  *          필드 순서가 와이어 형식입니다.
- *          넷 판의 디렉터(`NetAsymmetricHorrorGameModeComponent`)가 `AsymmetricHorrorMatch::makeSnapshot` 의 값을 `MatchNetSession` 으로 싣습니다.
+ *          판의 디렉터(`AsymmetricHorrorGameModeComponent`)가 `AsymmetricHorrorMatch::makeSnapshot` 의 값을 `MatchNetSession` 으로 싣습니다.
  *          메시지 판이 이 형식의 스키마 해시라 배치가 다른 빌드와는 라우터가 끊습니다.
  */
 #pragma once

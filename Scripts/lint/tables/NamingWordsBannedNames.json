@@ -14631,6 +14631,17 @@
     "EditorAutosaveCommandsInternal": "EditorAutosaveSubsystemInternal — TU 전용 도우미 구조체는 TU 이름을 딴다",
     "EditorAutosaveCommandsTestAccess": "EditorAutosaveSubsystemTestAccess — 정적 함수 묶음을 상태의 주인인 서브시스템의 멤버로 합쳤다",
     "ItemStackParams": "ItemStack — 과분할 형식: (아이템, 개수) 데이터 줄과 값 목록의 원소를 따로 두었다",
+    "VehicleExitComponent": "지움 — 내리기 버튼은 좌석의 칸 VehicleSeatComponent::_exitButton 이다. 좌석 없이 홀로 쓸 일이 없었다",
+    "ShooterXrayComponent": "지움 — 킬캠의 X선 몸은 KillcamComponent 가 그린다. 킬캠 없이 홀로 쓸 일이 없었다",
+    "ShooterXrayOrgan": "KillcamOrgan — X선 몸을 킬캠이 그린다",
+    "ShooterXrayDevEntries": "KillcamDevEntries — X선 몸을 킬캠이 그린다",
+    "NetAreaSurvivalGameModeComponent": "AreaSurvivalGameModeComponent — 넷 세션은 키트의 디렉터가 쥔다. 세션이 없으면 아무것도 하지 않아 혼자 하는 판의 디렉터를 따로 둘 까닭이 없다",
+    "NetBattleRoyaleGameModeComponent": "BattleRoyaleGameModeComponent — 넷 세션은 키트의 디렉터가 쥔다. 세션이 없으면 아무것도 하지 않아 혼자 하는 판의 디렉터를 따로 둘 까닭이 없다",
+    "NetBossRaidGameModeComponent": "BossRaidGameModeComponent — 넷 세션은 키트의 디렉터가 쥔다. 세션이 없으면 아무것도 하지 않아 혼자 하는 판의 디렉터를 따로 둘 까닭이 없다",
+    "NetMechArenaGameModeComponent": "MechArenaGameModeComponent — 넷 세션은 키트의 디렉터가 쥔다. 세션이 없으면 아무것도 하지 않아 혼자 하는 판의 디렉터를 따로 둘 까닭이 없다",
+    "NetSeaVoyageGameModeComponent": "SeaVoyageGameModeComponent — 넷 세션은 키트의 디렉터가 쥔다. 세션이 없으면 아무것도 하지 않아 혼자 하는 판의 디렉터를 따로 둘 까닭이 없다",
+    "NetAsymmetricHorrorGameModeComponent": "AsymmetricHorrorGameModeComponent — 넷 세션은 키트의 디렉터가 쥔다. 세션이 없으면 아무것도 하지 않아 혼자 하는 판의 디렉터를 따로 둘 까닭이 없다",
+    "NetLaneBattleGameModeComponent": "LaneBattleGameModeComponent — 넷 세션은 키트의 디렉터가 쥔다. 세션이 없으면 아무것도 하지 않아 혼자 하는 판의 디렉터를 따로 둘 까닭이 없다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

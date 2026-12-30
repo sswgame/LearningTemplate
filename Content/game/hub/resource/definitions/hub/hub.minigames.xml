@@ -11,7 +11,7 @@
        시나리오 automation/area_survival/area_survival_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="areasurvival" map="guid:814c3f849378418180c37663e167765c" entry="SceneSwitch" portalSlot="45" saveAllowed="false" features="AreaSurvival" inputMap="guid:d18917eeabae49beabdff16d4c16b36c" inputContexts="Movement,AreaSurvival"/>
   <!-- 비대칭 공포 미니게임(생존자 둘 대 살인마 봇 하나 — 발전기를 고쳐 탈출한다) — AsymmetricHorror 키트. 규칙 · 살인마(*.asymhorror.xml)는 게임 기능 AsymmetricHorror 가 미니게임 범위에 건다.
-       맵의 Match 오브젝트에 NetAsymmetricHorrorGameModeComponent(허브 · 넷 세션이 열리면 서버의 판 스냅샷을 클라이언트에 보낸다) → AsymmetricHorrorViewComponent(Game_Client_AsymmetricHorror) → HUDControllerComponent 가 그 순서로 붙는다.
+       맵의 Match 오브젝트에 AsymmetricHorrorGameModeComponent(넷 세션이 열리면 서버의 판 스냅샷을 클라이언트에 보낸다) → AsymmetricHorrorViewComponent(Game_Client_AsymmetricHorror) → HUDControllerComponent 가 그 순서로 붙는다.
        한 화면 협동 둘이다(localPlayers) — 사용자 0 은 키보드, 사용자 1 은 짝지은 패드. 사용자 1 이 입력을 내기 전에는 봇이 그 생존자를 맡는다. 짧은 대전이라 안에서 저장하지 않는다.
        입력은 걷기 공통 레이어와 AsymmetricHorror 레이어(input/asymmetric_horror/asymmetric_horror.input.xml)만 켠다. 시나리오 automation/asymmetric_horror/asymmetric_horror_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="asymmetrichorror" map="guid:655c9ec32f75401d8fc36ebf413cb32a" entry="SceneSwitch" portalSlot="20" localPlayers="2" saveAllowed="false" features="AsymmetricHorror" inputMap="guid:8b1179647f9f4f86b7276529aee4c9a5" inputContexts="Movement,AsymmetricHorror"/>
@@ -19,7 +19,7 @@
        허브 입구는 자리 56 이다. 시나리오 automation/hub/battlefield.scenario.xml 이 판정한다. -->
   <Minigame name="battlefield" map="guid:e93a6c1d8f274b05a2d47c9e10b36f58" entry="SceneSwitch" portalSlot="56" inputMap="guid:b8d24e07a9c346f1bd52e6a0c19f7d43" inputContexts="Movement,Battlefield"/>
   <!-- 배틀로얄 미니게임(분대 셋 · 둘씩, 플레이어 말고는 컴퓨터) — BattleRoyale 키트. 낙하 → 좁아지는 구역의 전투 → 마지막 분대. 규칙(*.battleroyale.xml)은 게임 기능 BattleRoyale 이 미니게임 범위에 건다.
-       맵의 BattleRoyaleGameMode 오브젝트에 NetBattleRoyaleGameModeComponent(허브 · 넷 세션이 열리면 서버의 자기장 상태를 클라이언트에 보낸다) → BattleRoyaleViewComponent(Game_Client_BattleRoyale) → HUDControllerComponent 가 그 순서로 붙는다.
+       맵의 BattleRoyaleGameMode 오브젝트에 BattleRoyaleGameModeComponent(넷 세션이 열리면 서버의 자기장 상태를 클라이언트에 보낸다) → BattleRoyaleViewComponent(Game_Client_BattleRoyale) → HUDControllerComponent 가 그 순서로 붙는다.
        입력은 걷기 공통 레이어와 BattleRoyale 레이어(input/battle_royale/battle_royale.input.xml)만 켠다. 짧은 대전이라 안에서 저장하지 않는다.
        시나리오 automation/battleroyale_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="battleroyale" map="guid:dd141af2a6a34c3eaa6f49ad9b679a5c" entry="SceneSwitch" portalSlot="12" saveAllowed="false" features="BattleRoyale" inputMap="guid:40265e9564804dfaae65f2cec96b5da7" inputContexts="Movement,BattleRoyale"/>
@@ -57,12 +57,12 @@
        입력은 걷기 공통 레이어와 CoopScavenger 레이어(input/coop_scavenger/coop_scavenger.input.xml)만 켠다. 시나리오 automation/coop_scavenger/coop_scavenger_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="coopscavenger" map="guid:0ce278724b504308ab8cf9bba2c14903" entry="SceneSwitch" portalSlot="21" localPlayers="2" saveAllowed="true" features="CoopScavenger" inputMap="guid:9654fa8fe5534610b5c9c237e9b164a9" inputContexts="Movement,CoopScavenger"/>
   <Minigame name="courtcase" map="guid:da41b35e8507624ae6139d904cf527e4" entry="SceneSwitch" portalSlot="47" inputContexts="Menu"/>
-  <!-- 잿불 성채 레이드 미니게임 — BossRaid 키트. 판은 맵의 NetBossRaidGameModeComponent(키트 디렉터 + 허브 넷)가 돌리고 입력 · 모습은 같은 오브젝트의 BossRaidViewComponent(Game_Client_BossRaid)다.
+  <!-- 잿불 성채 레이드 미니게임 — BossRaid 키트. 판은 맵의 BossRaidGameModeComponent 가 돌리고 입력 · 모습은 같은 오브젝트의 BossRaidViewComponent(Game_Client_BossRaid)다.
        넷 세션이 열려 있으면 호스트의 판을 원격 사람이 함께 보고 공격대원 하나씩을 맡는다. 시나리오 automation/boss_raid 가 실행 전역 변수 gv_firstMinigame 로 들어가고,
        두 프로세스는 automation/testbed/net_pair/hub_match_ember_keep_* 가 본다. -->
   <Minigame name="emberkeep" map="guid:2d6b41f9a0c84e57b3d8f1a6c79e5024" entry="SceneSwitch" portalSlot="46" saveAllowed="false" features="BossRaid" inputMap="guid:b83e5f17c2a94d0e9f6a4c1d7e25b098" inputContexts="Movement,BossRaid"/>
   <!-- 격투 미니게임(1 대 1 — 상대는 컴퓨터, 두 라운드 먼저 이기기) — Fighting 키트. 캐릭터(*.fighters.xml)는 게임 기능 Fighting 이 미니게임 범위에 건다.
-       맵의 FightingGameMode 오브젝트에 RollbackFightingGameModeComponent(허브 · 넷 세션이 열리면 두 사람이 롤백으로 맞춘다) → FightingViewComponent(Game_Client_Fighting) → HUDControllerComponent 가 그 순서로 붙는다.
+       맵의 FightingGameMode 오브젝트에 RollbackFightingGameModeComponent(넷 세션이 열리면 두 사람이 롤백으로 맞춘다) → FightingViewComponent(Game_Client_Fighting) → HUDControllerComponent 가 그 순서로 붙는다.
        입력은 걷기 공통 레이어와 Fighting 레이어(input/fighting/fighting.input.xml)만 켠다. 짧은 대전이라 안에서 저장하지 않는다.
        시나리오 automation/fighting_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="fighting" map="guid:24f6c7c80c9e4535a5c65c5a86276e71" entry="SceneSwitch" portalSlot="11" saveAllowed="false" features="Fighting" inputMap="guid:a532fcce7ad94928aa79c69800493497" inputContexts="Movement,Fighting"/>
@@ -164,7 +164,7 @@
        걷는 것은 협동 자리의 폰(prefabs/meadow_village/world/coop_pawn)뿐이고 그 폰이 Movement · Interaction 레이어를 스스로 쌓는다. 시나리오 automation/meadowvillage_* 가 실행 전역 변수 gv_firstMinigame 로, 하우징 서버 권위는 automation/editor/meadowvillage_nethousing 이 본다. -->
   <Minigame name="meadowvillage" map="guid:8685ba5dc56189cf33cde66eb51d7133" entry="SceneSwitch" portalSlot="4" inputMap="guid:07503c87cd4e494eaac958a0995da095" inputContexts="Menu,FastForward,CreatureTown,Housing"/>
   <!-- 기체 대전 미니게임(둘 대 둘, 플레이어 말고는 컴퓨터 — 팀 전력 게이지가 먼저 바닥나는 쪽이 진다) — MechArena 키트. 기체(*.mechs.xml)는 게임 기능 MechArena 가 미니게임 범위에 건다.
-       맵의 MechArenaGameMode 오브젝트에 NetMechArenaGameModeComponent(허브 · 넷 세션이 열리면 서버의 판 스냅샷을 클라이언트에 보낸다) → MechArenaViewComponent(Game_Client_MechArena) → HUDControllerComponent 가 그 순서로 붙는다.
+       맵의 MechArenaGameMode 오브젝트에 MechArenaGameModeComponent(넷 세션이 열리면 서버의 판 스냅샷을 클라이언트에 보낸다) → MechArenaViewComponent(Game_Client_MechArena) → HUDControllerComponent 가 그 순서로 붙는다.
        입력은 걷기 공통 레이어와 MechArena 레이어(input/mech_arena/mech_arena.input.xml)만 켠다. 짧은 대전이라 안에서 저장하지 않는다.
        시나리오 automation/mecharena_slice 가 실행 전역 변수 gv_firstMinigame 로 들어간다. -->
   <Minigame name="mecharena" map="guid:af80aec1d890484aadbdd6a1855e3957" entry="SceneSwitch" portalSlot="13" saveAllowed="false" features="MechArena" inputMap="guid:55135b13066d49b9a4d05a40fd908339" inputContexts="Movement,MechArena"/>

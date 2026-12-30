@@ -57,9 +57,7 @@
 			<GameObject _schemaVersion="0" _name="PlayerView" _bActive="true">
 				<_listComponent>
 					<RuleHealthViewComponent _localID="853766830016148895" />
-					<WidgetComponent _localID="3318235699721515571" _documentPath="" _space="Screen" _drawSize="64,8" _pivot="0.5,1" _worldSize="1,0.5" _screenOffset="0,0"
-					                 _worldOffset="0,1.2,0" _maxDistance="0" _referenceDistance="10" _bClampToScreenEdge="false" _bScaleWithDistance="false" />
-					<HealthBarComponent _localID="3932376876078690837" _hpRatio="1" _remainRatio="1" _targetRatio="1" _lerpSpeed="5" _fillColor="0.25,0.85,0.3,1"
+					<HealthBarComponent _localID="3932376876078690837" _drawSize="64,8" _worldOffset="0,1.2,0" _hpRatio="1" _remainRatio="1" _targetRatio="1" _lerpSpeed="5" _fillColor="0.25,0.85,0.3,1"
 					                    _trailColor="0.95,0.8,0.25,1" _backgroundColor="0.08,0.08,0.1,0.8" _bVisible="true" />
 				</_listComponent>
 			</GameObject>

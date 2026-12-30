@@ -28,7 +28,7 @@
 		<node id="10" name="AreaSurvivalGameMode">
 			<GameObject _schemaVersion="0" _name="AreaSurvivalGameMode" _bActive="true">
 				<_listComponent>
-					<NetAreaSurvivalGameModeComponent _localID="5113020150877000101" _resultHold="3" _winReward="60" _dataPath="guid:3cf2907ec2c441d6925851fbbf6d0f4d" _recipePath="guid:5759a2fb65784de79451de85c7946adc" _lootPath="guid:e5eb6f7eba3d4b06971405ac1546e91a" _seed="11" />
+					<AreaSurvivalGameModeComponent _localID="5113020150877000101" _resultHold="3" _winReward="60" _dataPath="guid:3cf2907ec2c441d6925851fbbf6d0f4d" _recipePath="guid:5759a2fb65784de79451de85c7946adc" _lootPath="guid:e5eb6f7eba3d4b06971405ac1546e91a" _seed="11" />
 					<AreaSurvivalViewComponent _localID="5113020150877000102" _moveAction="Move" _attackAction="AreaSurvival.Attack" _interactAction="AreaSurvival.Interact" _craftAction="AreaSurvival.Craft" _useAction="AreaSurvival.Use"><_listSurvivorMarker><item>20</item><item>21</item><item>22</item><item>23</item><item>24</item><item>25</item><item>26</item><item>27</item></_listSurvivorMarker><_listWildMarker><item>40</item><item>41</item><item>42</item></_listWildMarker></AreaSurvivalViewComponent>
 					<HUDControllerComponent _localID="5113020150877000103" _componentName="HUDControllerComponent" _bActive="true" _documentPath="guid:8d4e1b7a25c94f03a6b9e2c5071fd384" />
 				</_listComponent>

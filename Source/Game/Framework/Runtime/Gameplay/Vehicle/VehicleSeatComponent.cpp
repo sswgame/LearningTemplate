@@ -22,6 +22,7 @@
 #include "Engine/World/Physics/Smoke/SmokeHoleQueueSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
@@ -173,6 +174,8 @@ namespace sw
         _bRestorePending = _occupant.isValid() ? SW_TRUE : SW_FALSE;
         // 복원 · 핫 리로드가 든 탑승자는 앉는 사건 없이 오므로 색인에 심는다(다시 앉히기 전에도 `findSeatOf` 가 찾는다).
         syncOccupantIndex( findMutableManager() );
+        if ( _exitButton.empty() == false )
+            (void)registerSubTick( TickGroup::PrePhysics, kExitSubTickID ); // 핸들은 쓰지 않는다 — id 로 다룬다
     }
 
     void VehicleSeatComponent::onStateApplied( bool bRestored )
@@ -277,6 +280,19 @@ namespace sw
         _pendingFeedbackSlip  = MathUtil::abs( _rideAcceleration._x );
         // 탑승자 기울임 · 카메라 · 소리는 남의 오브젝트 · 게임 스레드 일이다 — 틱은 깃발만 세우고 `VehicleSeatSystem` 이 다음 `ApplyPrePhysics` 맨 앞에서 건다.
         _bRidePending = 1;
+    }
+
+    void VehicleSeatComponent::onSubTick( uint32 subTickID, TickContext& context )
+    {
+        Component::onSubTick( subTickID, context );
+        const bool bDriven = subTickID == kExitSubTickID && _bDriverSeat && isFree() == false;
+        if ( bDriven == false )
+            return;
+        const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
+        if ( pPawn == nullptr || pPawn->wasNamedButtonTriggered( _exitButton ) == false )
+            return;
+        context.deferPostTickOnComponent( *this, []( VehicleSeatComponent& seat )
+        { seat.exitDriver(); } );
     }
 
     void VehicleSeatComponent::onWorldOriginShifted( const float3& delta )
@@ -510,11 +526,26 @@ namespace sw
 
     void VehicleSeatComponent::ejectRider()
     {
-        GameObjectManager* const pManager = findMutableManager();
-        GameObject* const        pRider   = pManager != nullptr && _occupant.isValid() ? pManager->resolveGameObject( _occupant ) : nullptr;
-        PawnComponent* const     pPawn    = pRider != nullptr ? pRider->getComponent<PawnComponent>() : nullptr;
+        PawnComponent* const pPawn = findOccupantPawn();
         if ( pPawn != nullptr )
             (void)releaseRider( *pPawn, true );
+    }
+
+    void VehicleSeatComponent::exitDriver()
+    {
+        const GameObjectManager* const pManager = findManager();
+        if ( pManager == nullptr || GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
+            return; // 접속한 클라이언트에서는 서버의 탈것이 내린다
+        PawnComponent* const pPawn = findOccupantPawn();
+        if ( pPawn != nullptr )
+            (void)releaseRider( *pPawn, false );
+    }
+
+    PawnComponent* VehicleSeatComponent::findOccupantPawn() const
+    {
+        GameObjectManager* const pManager = findMutableManager();
+        GameObject* const        pRider   = pManager != nullptr && _occupant.isValid() ? pManager->resolveGameObject( _occupant ) : nullptr;
+        return pRider != nullptr ? pRider->getComponent<PawnComponent>() : nullptr;
     }
 
     bool VehicleSeatComponent::releaseRider( PawnComponent& riderPawn, bool bForced )

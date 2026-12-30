@@ -1,4 +1,4 @@
-// HealthBarSpawnStateResetTest — 풀 반환(`HealthBarComponent::resetToSpawnState`): 쓰러져 비고 보이던 HP 바가 시작할 때의 보임으로 돌아오고, 비율은 다시 켜진 첫 틱에 몸의 지금 체력에서 흔적 없이 다시 읽는다(nogpu, 마커 없음).
+// HealthBarSpawnStateResetTest — 풀 반환(`HealthBarComponent::resetToSpawnState`): 쓰러져 비고 보이던 HP 바가 시작할 때의 보임으로 돌아오고, 비율은 다시 켜진 첫 틱에 몸의 지금 체력에서 흔적 없이 다시 읽는다(nogpu, UI 서비스 없음).
 #include "pch.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -22,8 +22,7 @@ using namespace sw;
 /** @brief [HealthBarSpawnStateResetTest] 시작 전(갓 스폰)이면 되돌려도 그대로이고, 시작 뒤 쓰러진 바는 시작할 때의 비율 · 보임으로 돌아온다 */
 SW_TEST_CASE( HealthBarSpawnStateResetTest, DeadBarReturnsToItsBeginPlayState )
 {
-    SW_EXPECT_LOG( "HealthBarComponent.HPBarNoWidgetComponent" ); // 마커 없이 계산만 본다
-    GameObjectManager   manager;
+    GameObjectManager   manager; // UI 서비스가 없어 마커는 붙지 않고 계산만 한다
     HealthBarComponent* pBar = manager.createGameObject( hashed_string( "Enemy" ) )->addComponent<HealthBarComponent>();
     SW_REQUIRE_NOT_NULL( pBar );
     HealthBarComponentTestAccess::resetRatio( *pBar, 1.0f );
@@ -49,7 +48,6 @@ SW_TEST_CASE( HealthBarSpawnStateResetTest, DeadBarReturnsToItsBeginPlayState )
 /** @brief [HealthBarSpawnStateResetTest] 풀에서 다시 꺼낸 몸의 체력을 깎은 값(30/100)으로 정하면 첫 틱의 HP 바가 그 비율이다 — 처음 잡아 둔 비율 · 지난 삶의 흔적이 아니다 */
 SW_TEST_CASE( HealthBarSpawnStateResetTest, ReacquiredBodyShowsItsCurrentHealth )
 {
-    SW_EXPECT_LOG( "HealthBarComponent.HPBarNoWidgetComponent" ); // 마커 없이 계산만 본다
     GameObjectManager manager;
     PrefabPool        pool = PrefabPoolComponentSpawner<AbilitySystemComponent, HealthBarComponent>::makePool( 2 );
     manager.beginPlay();

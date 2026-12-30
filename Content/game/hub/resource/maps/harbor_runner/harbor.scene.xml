@@ -81,8 +81,7 @@
 						<_listAnalog />
 					</PawnComponent>
 					<KinematicVehicleComponent _localID="3610959554269325066" _tuning="guid:3e839625e28f41a098149e7c0810b25d" _driftButton="HarborRunner.Handbrake" _boostButton="HarborRunner.Boost" _jumpButton="None" _bUsePhysicsGround="true" />
-					<VehicleSeatComponent _localID="9451712765012233414" _seatOffset="0,0.75,0.75" _exitOffset="-1.6,0,0" _enterDistance="3" _bDriverSeat="true" />
-					<VehicleExitComponent _localID="14315915080128068609" _exitButton="Interact" />
+					<VehicleSeatComponent _localID="9451712765012233414" _seatOffset="0,0.75,0.75" _exitOffset="-1.6,0,0" _enterDistance="3" _exitButton="Interact" _bDriverSeat="true" />
 				</_listComponent>
 			</GameObject>
 		</node>

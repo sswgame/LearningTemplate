@@ -3,6 +3,10 @@
  * @brief 레이드 키트(`Game_BossRaid`)의 디렉터 — 출정 준비(직업 · 트라이포드 · 각인 · 보석)와 관문 한 판(`BossRaidEncounter`)을 진행합니다.
  * @details 준비 화면에서 위아래로 칸을 고르고 좌우로 바꾸며, 출정 칸에서 확인하면 판이 열립니다. 토벌하면 `Win`, 전멸하면 `Lose` 로 끝냅니다.
  *          시나리오: `dev/game/automation/boss_raid/`.
+ *          넷 세션이 열려 있으면 서버(리슨 호스트)의 판이 정본이라 사람 여럿이 같은 보스 · 단계 · 보상을 본다(`MatchNetSession`). 서버는 판(`BossRaidSnapshot`)을 간격(`_netSendInterval`)마다, 끝난 걸음에는
+ *          간격과 무관하게 보낸다. 호스트는 공격대 0 번이고 원격 사람은 온 차례대로 1 번부터 맡아 그 조작(`BossRaidMemberInput`)이 호스트 판의 그 공격대원을 몬다. 자동 플레이를 켠 사람과 떠난 사람의
+ *          자리는 동료 판단이 다시 맡는다. 준비 화면(관문 · 편성)은 호스트가 고른다(공격대장이 관문을 정하는 로스트아크와 같다).
+ *          shortcut: 원격 사람의 직업 · 갈래는 호스트가 정한 편성의 동료 자리 그대로다, 준비 화면을 사람마다 따로 복제할 때 자리별 빌드를 싣는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -14,6 +18,7 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Countdown.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionBase/Component/PreparedMatchGameModeComponent.h"
@@ -21,24 +26,25 @@
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidEncounter.h"
 #include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidProgress.h"
+#include "Game/Framework/Kits/Genre/Action/BossRaid/BossRaidSnapshot.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
+#include "Game/Framework/Runtime/Base/Network/MatchNetSession.h"
 #include "Game/Framework/Runtime/Base/Network/NetPoseTrack.h"
 #include "Game/Framework/Runtime/Base/Network/NetSelfPose.h"
+#include "Game/Framework/Runtime/Base/Network/RemoteSeatTable.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/SkillTreeCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    struct BossRaidMemberInput;
     struct BossRaidRowOps;
-    struct BossRaidSnapshot;
 
     /**
      * @class BossRaidGameModeComponent
      * @brief 준비 → 관문 → 결과(순위 · 최우수 선수)를 진행합니다.
      */
-    REFLECT( Category = "BossRaid", DisplayName = "Boss Raid Game Mode", Tooltip = "Runs a four person raid: pick class, skill branches, engravings and gems, then stagger, counter and survive the boss gimmicks" )
+    REFLECT( Category = "BossRaid", DisplayName = "Boss Raid Game Mode", Tooltip = "Runs a four person raid: pick class, skill branches, engravings and gems, then stagger, counter and survive the boss gimmicks. With an open net session the host is the authority and each joined client drives one party member" )
     class SW_KIT_API BossRaidGameModeComponent : public PreparedMatchGameModeComponent
     {
     public:
@@ -55,6 +61,9 @@ namespace sw
         explicit BossRaidGameModeComponent( GameObject& owner );
         ~BossRaidGameModeComponent() override;
 
+        /** @brief 넷 처리기를 닫고 판을 끝냅니다. */
+        void onEndPlay() override;
+
         // ---- 명령(게임 스레드) ----
         /** @brief 준비 화면의 칸을 @p step 만큼 옮깁니다. */
         void moveRow( int32 step );
@@ -70,6 +79,12 @@ namespace sw
         void pressSummon() { _command._bSummon = true; }
 
         // ---- 여러 사람(호스트의 판이 정본, `BossRaidSnapshot.h`) ----
+        /** @brief 서버가 보낸 판 가운데 마지막으로 받아 본 것의 차례입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
+        FUNCTION( Watch = "BossRaidNet.SnapshotTick", Tooltip = "Tick of the last raid state received from the host (no value on the host or in a solo raid)" )
+        optional<int32> findNetSnapshotTick() const;
+        /** @brief 호스트가 준 내 공격대원 번호입니다. 호스트의 판을 받은 적이 없으면 값이 없습니다. */
+        FUNCTION( Watch = "BossRaidNet.LocalMember", Tooltip = "Party member the host gave this client (no value on the host or in a solo raid)" )
+        optional<int32> findNetLocalMember() const;
 
         // ---- 읽기 ----
         const BossRaidEncounter& getEncounter() const { return _encounter; }
@@ -99,6 +114,18 @@ namespace sw
         [[nodiscard]] bool startEncounter() override;
         void               updateEncounter( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
+
+    private:
+        struct RowOps; ///< 칸 종류마다의 글 · 넘기기 줄(.cpp)
+
+        /** @brief 클라이언트: 새로 온 판을 덮고, 조작을 올리고, 내 공격대원을 그 조작으로 바로 움직여 보입니다. */
+        void followHost( const BossRaidSnapshot& snapshot, GameSeconds frameTime );
+        /** @brief 클라이언트: 모인 조작을 때(`MatchInputPacer`)에 맞춰 올립니다. */
+        void sendChangedInput();
+        /** @brief 호스트: 떠난 사람의 공격대원을 동료 판단에 돌려주고 받은 조작을 겁니다. */
+        void applyRemoteInputs();
+        /** @brief 호스트: 판을 연결마다 보냅니다. 새 연결에 빈 공격대원을 맡기고 그 번호와 확인 틱(`makeInputAcks`)을 @p snapshot 에 채웁니다. */
+        void sendToMembers( BossRaidSnapshot& snapshot );
         /** @brief 호스트: 지금 판을 @p outSnapshot 의 상태 바이트로 씁니다. 판이 열리지 않았거나 바이트가 상한을 넘으면 false 입니다. */
         [[nodiscard]] bool tryMakeHostSnapshot( BossRaidSnapshot& outSnapshot );
         /** @brief 호스트: 공격대원마다 그 자리가 치른 예측 틱(`NetInputAck::computeTick`)입니다. 0 은 원격 입력을 받지 않은 자리입니다. */
@@ -122,10 +149,6 @@ namespace sw
         BossRaidMemberInput makeMemberInput() const;
         /** @brief 클라이언트: 호스트에 보낸 누름을 비웁니다(이동은 다음 입력까지 남는다). */
         void clearMemberPresses() { _command.clearPresses(); }
-
-    private:
-        struct RowOps; ///< 칸 종류마다의 글 · 넘기기 줄(.cpp)
-
         /** @brief 받은 표본 사이를 이은 공격대원 @p index 의 자리입니다. 표본이 없으면 규칙의 자리입니다. */
         float2 computeTrackedMemberPosition( int32 index ) const;
         /** @brief 저장한 진행을 읽고 이번 주로 넘깁니다. 진행 파일 이름이 틀렸으면 false 입니다. */
@@ -148,6 +171,8 @@ namespace sw
         hashed_string _staggerSound{};
         PROPERTY( Required, Category = "Sound", DisplayName = "Gimmick Sound" )
         hashed_string _gimmickSound{};
+        PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two raid states the host sends", Min = 0.02, Units = s )
+        Duration _netSendInterval{ Duration::fromMilliseconds( 100 ) };
 
         BoundAssetRef<BossRaidCatalog>     _pCatalog;
         shared_ptr<const SkillTreeCatalog> _pTrees;
@@ -173,6 +198,24 @@ namespace sw
         array<NetInputAck, BossRaidEncounter::kPartySize> _arrInputAck{}; ///< 호스트: 원격 공격대원의 입력을 어디까지 치렀는가
         PROPERTY( NoSave )
         int32 _localMember; ///< `getLocalMember`
+        PROPERTY( NoSave )
+        MatchNetSession<BossRaidSnapshot, BossRaidMemberInput> _session{}; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
+        PROPERTY( NoSave )
+        RemoteSeatTable<> _seatTable{}; ///< 서버: 원격 연결이 맡은 공격대원
+        PROPERTY( NoSave )
+        vector<MatchReceivedInput<BossRaidMemberInput>> _listRemoteInput{}; ///< 서버: 이번 걸음에 꺼낸 공격대원 조작
+        PROPERTY( NoSave )
+        vector<int32> _listConnection{}; ///< 서버: 이번 판을 받을 연결
+        PROPERTY( NoSave )
+        BossRaidMemberInput _sentInput{}; ///< 클라이언트: 마지막으로 올린 조작
+        PROPERTY( NoSave )
+        MatchInputPacer _inputPacer{}; ///< 클라이언트: 조작을 올릴 때
+        PROPERTY( NoSave )
+        uint32 _sendTick{ 0 }; ///< 서버: 보낸 판의 차례. 세션과 함께 `startGame` 이 다시 센다
+        PROPERTY( NoSave )
+        uint32 _seenTick{ 0 }; ///< 클라이언트: 마지막으로 받아 본 판의 차례(0 은 아직 없음)
+        PROPERTY( NoSave, ReadOnly, Watch = "BossRaidNet.RemoteInputs", Tooltip = "Inputs of remote people the host applied to their party members (auto play notices are not counted)" )
+        int32 _remoteInputCount{ 0 };
         PROPERTY( NoSave )
         uint8 _bFollowingHost : 1; ///< 호스트의 판을 받았다(`applyHostSnapshot`) — 준비 화면 조작을 받지 않는다
         PROPERTY( NoSave )

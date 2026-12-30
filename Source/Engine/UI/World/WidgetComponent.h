@@ -82,8 +82,8 @@ namespace sw
      *
      *          위젯은 시작할 때 문서(`_documentPath`, 없으면 파생 클래스의 `getDefaultDocument`)로 만들거나 `setContent` 로 코드가 넘긴다(넘긴 것이 있으면 문서를 읽지 않는다). 화면 마커는 `_drawSize` 가 있으면 그 크기로 고정해 레이아웃 경계가 되고,
      *          없으면 위젯의 원하는 크기를 쓴다. 기준점은 주 씬 컴포넌트의 위치 + `_worldOffset`(월드 축, 머리 위 HP 바)이다(씬 컴포넌트가 없으면 시작할 때 오류를 남긴다).
-     *          카메라 뒤나 화면 밖은 숨기고(`_bClampToScreenEdge` 면 가장자리에 붙인다), `_maxDistance` 밖도 숨긴다. 코드가 `setHidden` 으로 숨길 수도 있다
-     *          (HP 바의 "맞으면 보임" 정책이며 저장하지 않는다). 2D(직교 카메라)도 같은 코드로 처리한다. 서버처럼 UI 가 없으면 아무것도 하지 않는다.
+     *          카메라 뒤나 화면 밖은 숨기고(`_bClampToScreenEdge` 면 가장자리에 붙인다), `_maxDistance` 밖도 숨긴다. 파생 클래스가 `shouldShowMarker` 로 숨길 수도 있다
+     *          (HP 바의 "맞으면 보임" 정책). 2D(직교 카메라)도 같은 코드로 처리한다. 서버처럼 UI 가 없으면 아무것도 하지 않는다.
      */
     REFLECT( Category = "UI", DisplayName = "Widget Component", Tooltip = "Shows a widget attached to this object, as a screen marker or a world quad", Meta = "Icon=Widget" )
     class SW_API WidgetComponent : public SceneComponent
@@ -111,7 +111,7 @@ namespace sw
 
         REFLECT_BODY();
 
-        /** @brief 풀 반환: 마커는 스스로 바꾸는 실행 상태가 없습니다 — 내용을 채우는 쪽(HP 바)이 자기 되돌리기에서 되돌립니다. */
+        /** @brief 풀 반환: 마커는 스스로 바꾸는 실행 상태가 없습니다 — 내용을 채우는 파생 클래스(HP 바)가 자기 되돌리기에서 되돌립니다. */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override { return SpawnStateReset::Reset; }
 
         explicit WidgetComponent( GameObject& owner );
@@ -136,8 +136,6 @@ namespace sw
         void        setSpace( WidgetSpace space ) { _space = space; }
         void        setPivot( const float2& pivot ) { _pivot = pivot; }
         void        setWorldOffset( const float3& offset ) { _worldOffset = offset; }
-        /** @brief 화면 마커를 숨깁니다(코드의 보이기 정책이며 저장하지 않습니다). 다음 `updateScreenMarker` 가 접습니다. */
-        void setHidden( bool bHidden ) { _bHidden = bHidden ? SW_TRUE : SW_FALSE; }
 
         /**
          * @brief 이번 프레임의 마커 위치를 적용합니다(위젯 컴포넌트 서비스가 UI 갱신의 레이아웃 앞에서 부르며, 오브젝트 위치는 스스로 찾습니다).
@@ -196,8 +194,8 @@ namespace sw
          */
         virtual bool needsMarkerPlacement() const;
         /**
-         * @brief 이번 프레임에 화면 마커를 보일지 파생 클래스가 정합니다(목표 마커는 퀘스트 목표가 열렸을 때만). 기본은 true 입니다.
-         * @details `updateScreenMarker`(UI 갱신, 병렬 틱 밖)가 부르므로 다른 오브젝트의 게임 상태를 읽어도 된다. `setHidden` 은 코드가 거는 숨김이고 이것은 데이터가 정하는 보임이다.
+         * @brief 이번 프레임에 화면 마커를 보일지 파생 클래스가 정합니다(목표 마커는 퀘스트 목표가 열렸을 때만, HP 바는 보임 칸이 켜졌을 때만). 기본은 true 입니다.
+         * @details `updateScreenMarker`(UI 갱신, 병렬 틱 밖)가 부르므로 다른 오브젝트의 게임 상태를 읽어도 된다. 꺼진 오브젝트의 마커는 묻기 전에 접는다.
          */
         virtual bool shouldShowMarker();
         void         setClampToScreenEdge( bool bClamp ) { _bClampToScreenEdge = bClamp; }
@@ -326,8 +324,6 @@ namespace sw
         float32 _maxDistance{ 0.0f };
         PROPERTY( DisplayName = "Reference Distance", Tooltip = "Distance at which a distance-scaled marker has scale 1", Min = 0.01, Units = m )
         float32 _referenceDistance{ 10.0f };
-        PROPERTY( NoSave )
-        uint8 _bHidden; ///< 코드가 숨겼는지 나타냅니다(`setHidden`, 저장하지 않습니다).
         PROPERTY( DisplayName = "Space" )
         WidgetSpace _space{ WidgetSpace::Screen };
         PROPERTY( DisplayName = "Clamp To Screen Edge", Tooltip = "Keep off-screen markers on the screen edge instead of hiding them" )

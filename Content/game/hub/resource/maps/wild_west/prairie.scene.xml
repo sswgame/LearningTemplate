@@ -412,8 +412,8 @@
 					                      _seatOffset="0,1.62,0"
 					                      _exitOffset="-1.6,0,0"
 					                      _enterDistance="2.5"
+					                      _exitButton="Interact"
 					                      _bDriverSeat="true" />
-					<VehicleExitComponent _localID="14315915080128068609" _componentName="VehicleExitComponent" _bActive="true" _exitButton="Interact" />
 					<WesternHorseComponent _localID="11367541497917455430" _componentName="WesternHorseComponent"
 					                        _bActive="true"
 					                        _gameMode="9"
@@ -570,8 +570,8 @@
 					                      _seatOffset="0,1.62,0"
 					                      _exitOffset="-1.6,0,0"
 					                      _enterDistance="2.5"
+					                      _exitButton="Interact"
 					                      _bDriverSeat="true" />
-					<VehicleExitComponent _localID="14315915080128068609" _componentName="VehicleExitComponent" _bActive="true" _exitButton="Interact" />
 					<WesternHorseComponent _localID="11367541497917455430" _componentName="WesternHorseComponent"
 					                        _bActive="true"
 					                        _gameMode="9"

@@ -6,7 +6,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/OrientationUtil.h"
-#include "Core/Time/Duration.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
@@ -19,8 +18,6 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
-
-#include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSnapshot.h"
 
 namespace sw
 {
@@ -69,6 +66,12 @@ namespace sw
 
     SeaVoyageGameModeComponent::~SeaVoyageGameModeComponent() = default;
 
+    void SeaVoyageGameModeComponent::onEndPlay()
+    {
+        _session.close();
+        MatchGameModeComponent::onEndPlay();
+    }
+
     bool SeaVoyageGameModeComponent::startGame()
     {
         _walk          = float2{};
@@ -81,6 +84,9 @@ namespace sw
         _hostTrack.clear();
         _selfPose.reset();
         clearCrewRequests();
+        _sendTick  = 0;
+        _sentInput = SeaCrewInput{};
+        _inputPacer.reset();
         if ( followBoundCatalog( _pCatalog ) == false )
             return false;
         const SeaShipDef* pPlayer = _pCatalog->findShip( _playerShipType );
@@ -105,7 +111,7 @@ namespace sw
             }
             pSea->setShoreCircle( listCircle );
         }
-        return true;
+        return _session.open();
     }
 
     void SeaVoyageGameModeComponent::adjustSailTrim( float32 delta )
@@ -403,6 +409,60 @@ namespace sw
     }
 
     void SeaVoyageGameModeComponent::updateMatch( GameSeconds frameTime )
+    {
+        // 호스트의 상태가 있으면 이쪽 규칙을 돌리지 않는다. 형식이 다른 빌드의 상태는 세션이 읽지 않고, 카탈로그가 달라 맞지 않는 상태는 `applyHostSnapshot` 이 거절한다.
+        const SeaVoyageSnapshot* const pRemote = _session.findRemote();
+        if ( pRemote != nullptr && applyHostSnapshot( *pRemote, _netSendInterval ) )
+        {
+            sendInput( frameTime );
+            predictPlayer( frameTime, _sentInput ); // 보낸 값으로 걷는다 — 아직 보내지 않은 조작으로 앞서 가면 호스트와 어긋난다
+            return;
+        }
+        _session.takeInputs( _listCrewInput );
+        for ( const MatchReceivedInput<SeaCrewInput>& remote : _listCrewInput )
+        {
+            if ( remote._bLeft == SW_TRUE )
+                releaseCrew( remote._connection );
+            else
+                applyCrewInput( remote._connection, remote._input );
+        }
+        stepVoyage( frameTime );
+        if ( _session.consumeSendTurn( frameTime.count(), _netSendInterval, isMatchEnded() ) == false )
+            return;
+        SeaVoyageSnapshot snapshot;
+        snapshot._tick = ++_sendTick;
+        _simulation.makeSnapshot( snapshot );
+        snapshot._serverTick = getOwner().getManager()->getSubsystem<SceneNetContextSubsystem>().getServerTick();
+        _session.collectInWorld( _listConnection );
+        for ( const int32 connectionID : _listConnection )
+        {
+            writeCrewReply( connectionID, snapshot );
+            _session.sendTo( connectionID, snapshot, isMatchEnded() );
+        }
+    }
+
+    void SeaVoyageGameModeComponent::sendInput( GameSeconds frameTime )
+    {
+        _inputPacer.advance( frameTime );
+        // 쉬다가 처음 누른 조작은 그 걸음에 바로 나간다
+        const SeaCrewInput input = makeCrewInput();
+        const bool         bNew  = input.hasCommand() || input.hasDifferentStick( _sentInput );
+        if ( _session.isClient() == false || _inputPacer.isDue( bNew ) == false )
+            return;
+        if ( _session.sendInput( input ) == false )
+            return; // 신뢰 창이 찼다 — 요청을 든 채 다음 걸음에 다시 올린다
+        clearCrewRequests();
+        _sentInput = input;
+        _inputPacer.markSent();
+    }
+
+    optional<int32> SeaVoyageGameModeComponent::findNetSnapshotTick() const
+    {
+        const SeaVoyageSnapshot* const pSnapshot = _session.findRemote();
+        return pSnapshot != nullptr ? optional<int32>( static_cast<int32>( pSnapshot->_tick ) ) : nullopt;
+    }
+
+    void SeaVoyageGameModeComponent::stepVoyage( GameSeconds frameTime )
     {
         _crewRoster.advance( frameTime );                             // 잠수 중에도 센다 — 클라이언트의 예측 틱도 쉬지 않는다
         _hostTrack.clear();                                           // 규칙을 이쪽이 돌린다 — 앞서 받은 자세로 그리지 않는다

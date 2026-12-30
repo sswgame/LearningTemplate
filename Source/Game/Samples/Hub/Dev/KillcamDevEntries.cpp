@@ -15,6 +15,10 @@ namespace sw
         constexpr UnboundPrivateField kKillcamField{};
         template <>
         constexpr PrivateField<&KillcamComponent::_listShot> kKillcamField<struct Shot>{};
+        template <>
+        constexpr PrivateField<&KillcamComponent::_boneCount> kKillcamField<struct BoneCount>{};
+        template <>
+        constexpr PrivateField<&KillcamComponent::_brokenCount> kKillcamField<struct BrokenCount>{};
     } // namespace
 
     /**
@@ -34,6 +38,10 @@ namespace sw
         /** @brief 지금 재생 순간의 단계입니다(재생 중이 아니면 Done). */
         FUNCTION( Watch = "Killcam.Phase", Tooltip = "KillcamPhase name of the first killcam replay" )
         KillcamPhase getPhase() const { return getTarget().getPose()._phase; }
+        FUNCTION( Watch = "Shooter.XrayBoneCount", Tooltip = "Bones the X-ray view shows now (0 when it is not shown)" )
+        int32 getBoneCount() const { return kKillcamField<BoneCount>.read( getTarget() ); }
+        FUNCTION( Watch = "Shooter.XrayBrokenCount", Tooltip = "Bones the bullet broke in the X-ray view shown now" )
+        int32 getBrokenCount() const { return kKillcamField<BrokenCount>.read( getTarget() ); }
 
     private:
         const vector<KillcamShot>& getShot() const { return kKillcamField<Shot>.read( getTarget() ); }

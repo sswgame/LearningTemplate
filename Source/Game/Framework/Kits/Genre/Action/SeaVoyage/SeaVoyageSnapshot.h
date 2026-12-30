@@ -2,7 +2,7 @@
  * @file SeaVoyageSnapshot.h
  * @brief 항해 한 판의 호스트 권위 상태입니다 — 두 배의 자세 · 칸 피해 · 침수 · 선원, 갑판 위의 사람, 포탄, 잠수, 골드 · 강화.
  * @details 바이트는 스키마 결합형(B, `LayoutSerializer`)이고 범위 밖 정수 · 상한을 넘는 목록은 쓰기 · 읽기가 실패합니다. 갑판 위의 사람은 배 로컬 좌표라
- *          배가 달려도 값이 거의 바뀌지 않습니다(언리얼 `MovementBase` 상대 좌표 복제). 넷 판의 디렉터(`NetSeaVoyageGameModeComponent`)가 `MatchNetSession` 으로 싣습니다.
+ *          배가 달려도 값이 거의 바뀌지 않습니다(언리얼 `MovementBase` 상대 좌표 복제). 판의 디렉터(`SeaVoyageGameModeComponent`)가 `MatchNetSession` 으로 싣습니다.
  *          필드 순서가 와이어 형식입니다. 거꾸로 클라이언트 선원의 조작은 `SeaCrewInput` 이 싣습니다.
  */
 #pragma once
