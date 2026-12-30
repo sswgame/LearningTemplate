@@ -32,13 +32,13 @@ namespace sw
          */
         vector<AbsolutePath> _listLoadedFile;
         /**
-         * @brief 묶음 파싱이 실패해 헤더마다 다시 파싱할 때 동시에 여는 TU 의 상한입니다(`tuning.max_parallel_parses`, 필수).
+         * @brief 한 실행이 동시에 파싱하는 번역 단위의 상한입니다(`tuning.max_parallel_parses`, 필수). 헤더 묶음도 그 하나다.
          * @details TU 하나가 엔진 공통 헤더를 파싱하므로 병렬 수가 늘면 메모리 대역폭 경쟁으로 각 파싱이 느려질 수 있다.
          *          상한을 바꾸려면 최대 RSS 와 전체 시간을 함께 측정한다.
          */
         uint32 _maxParallelParses;
         /**
-         * @brief 모듈 PCH(`pch.h`)를 굽는 번역 단위 수의 하한입니다(`tuning.min_translation_units_for_pch`, 필수 · 2 이상).
+         * @brief 모듈 PCH(`pch.h`)를 굽는 .cpp 입력 수의 하한입니다(`tuning.min_translation_units_for_pch`, 필수 · 2 이상). 헤더 묶음은 스스로 구운 PCH 를 읽지 않아 세지 않는다.
          * @details 번역 단위가 적으면 굽기 · 저장 · 읽기 비용이 아낀 파싱보다 크다 — 헤더 묶음 하나와 .cpp 하나인 키트는 PCH 로 3.5~4.2 초가 들었다(통합 측정, 대부분 pch).
          */
         uint32 _minTranslationUnitsForPCH;
@@ -90,6 +90,8 @@ namespace sw
         inline constexpr const utf8* kBelowEngine     = "--below-engine";
         inline constexpr const utf8* kTargetArgument  = "--target-arg";
         inline constexpr const utf8* kTargetOption    = "--target-option";
+        inline constexpr const utf8* kBakePCH         = "--bake-pch";
+        inline constexpr const utf8* kSharedPCH       = "--shared-pch";
         inline constexpr const utf8* kDump            = "--dump";
         inline constexpr const utf8* kHelp            = "--help";
     } // namespace cli
@@ -111,6 +113,8 @@ namespace sw
         string               _moduleName;          ///< --module: 이 대상의 타입이 오르는 런타임 모듈 이름(CMake 가 정한다 - 경로로 추측하지 않는다)
         AbsolutePath         _emitBuiltinsGenPath; ///< --emit-builtins-gen: ReflectBuiltins.gen.cpp 만 쓰는 모드
         AbsolutePath         _depfilePath;         ///< --depfile: 입력들이 include 한 헤더를 Makefile 꼴 의존 파일로 쓴다(빌드 체계의 DEPFILE)
+        AbsolutePath         _sharedPCHPath;       ///< --shared-pch: 다른 단계가 `--bake-pch` 로 구운 PCH. 이 실행은 스스로 굽지 않고 모든 번역 단위가 이것을 읽는다
+        bool                 _bBakePCH{ false };   ///< --bake-pch: 입력 없이 `pch.h` 만 `--output` 폴더의 `ReflectionParser.pch` 로 굽는 모드(타깃 여럿이 `--shared-pch` 로 읽는다)
         bool                 _bDump{ false };      ///< --dump: 최신이어도 다시 파싱하고, 헤더마다 뽑은 것을 사람이 읽는 꼴로 찍는다.
         bool                 _bHelp{ false };      ///< --help: 사용법만 찍고 끝낸다.
         bool                 _bModuleLocal{ false };
@@ -134,7 +138,7 @@ namespace sw
         bool isBuiltinsGenMode() const noexcept { return _emitBuiltinsGenPath.empty() == false; }
 
     private:
-        /** @brief 타깃 인자가 하나라도 있는지 봅니다. 없으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool hasTargetArgs() const;
+        /** @brief 타깃 인자가 하나라도 있는지 봅니다. 없으면 @p pMode 가 그것을 요구한다는 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool hasTargetArgs( const utf8* pMode ) const;
     };
 } // namespace sw

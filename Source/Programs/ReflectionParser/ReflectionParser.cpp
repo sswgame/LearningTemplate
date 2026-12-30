@@ -38,7 +38,7 @@ namespace sw
  *  2) 설정(`ParserConfig`)
  *  3) builtins-gen 전용 모드면 ReflectBuiltins.gen.cpp 를 쓰고 끝
  *  4) 컴파일된 내장 표(`ReflectBuiltins.xxx`)로 이름 · 컨테이너 표를 짓는다. 애노테이션 키 표도 파서에 컴파일되어 있다(`PredefinedAnnotationField.xxx`)
- *  5) `ReflectionPipeline` — 증분 판정 → 키워드 거르기 → 파싱 · 수집 → 코드젠 → FlagOps 우산
+ *  5) `ReflectionPipeline` — 증분 판정 → 키워드 거르기 → 파싱 · 수집 → 코드젠 → FlagOps 우산. `--bake-pch` 모드면 공유 PCH 만 굽는다
  */
 int32 main( int32 argc, utf8* argv[] )
 {
@@ -79,7 +79,7 @@ int32 main( int32 argc, utf8* argv[] )
     session.loadReflectBuiltins();
 
     sw::ReflectionPipeline pipeline( params, session );
-    const int32            errorCount = pipeline.run( timer.getElapsed() );
+    const int32            errorCount = params._bBakePCH ? pipeline.bakeSharedPCH( timer.getElapsed() ) : pipeline.run( timer.getElapsed() );
 
     const float32 elapsedMs = static_cast<float32>( timer.getElapsed().toSeconds() * static_cast<float64>( sw::constant::time::kMillisecondsPerSecond ) );
     if ( errorCount == 0 )

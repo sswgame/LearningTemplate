@@ -32,9 +32,23 @@ sw_add_reflection_step(fixture_module
 	HEADERS "${CMAKE_CURRENT_SOURCE_DIR}/Fixture.h" "${CMAKE_CURRENT_SOURCE_DIR}/Source.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/Plain.cpp"
 )
 
-# ENUM(Flags) 헤더가 있는 타깃만 FlagOps 우산을 받는다.
+# 작은 타깃의 작업 풀(실제 구성의 BuildOptions.cmake 자리). 다른 생성기는 무시한다.
+set_property(GLOBAL PROPERTY JOB_POOLS fixture_job_pool=2)
+set(SW_REFLECTION_JOB_POOL fixture_job_pool)
+
+# ENUM(Flags) 헤더가 있는 타깃만 FlagOps 우산을 받는다. 컴파일 PCH 를 나눠 쓰는 타깃은 파서 PCH 도 소유자의 것을 읽는다(실제 구성의 키트와 `sw_kit_pch`).
+add_library(fixture_pch OBJECT "${CMAKE_CURRENT_SOURCE_DIR}/Plain.cpp")
+target_compile_definitions(fixture_pch PRIVATE SW_FIXTURE_PCH_DEFINE=1)
 add_library(fixture_flags STATIC "${CMAKE_CURRENT_SOURCE_DIR}/Plain.cpp")
 sw_add_reflection_step(fixture_flags
 	MODULE FixtureFlags
+	PCH_OWNER fixture_pch
 	HEADERS "${CMAKE_CURRENT_SOURCE_DIR}/FlagFixture.h"
+)
+# 소유자가 없으면(PCH 를 끈 구성) 공유 PCH 없이 선다.
+add_library(fixture_without_pch STATIC "${CMAKE_CURRENT_SOURCE_DIR}/Plain.cpp")
+sw_add_reflection_step(fixture_without_pch
+	MODULE FixtureWithoutPCH
+	PCH_OWNER fixture_missing_pch
+	HEADERS "${CMAKE_CURRENT_SOURCE_DIR}/Fixture.h"
 )

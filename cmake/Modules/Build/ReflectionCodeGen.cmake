@@ -401,6 +401,45 @@ function(sw_write_reflection_target_args TARGET_NAME OUTPUT_FILE)
 		TARGET ${TARGET_NAME})
 endfunction()
 
+# 컴파일 PCH 소유자 OWNER_NAME(`sw_add_shared_pch_owner`)의 정의 · include 자리 · 옵션으로 파서가 읽을 PCH 를 한 번 굽는 단계를 세우고 그 경로를 OUT_PCH_FILE 에 담는다.
+# 소유자를 나눠 쓰는 타깃은 명령줄 정의가 같으므로 파서 PCH 도 나눠 쓸 수 있다. 소유자가 없으면(`SW_ENABLE_PCH` 꺼짐) 빈 값이고 타깃마다 따로 읽는다.
+# 최신인지는 ninja 가 본다: PCH 를 구울 때 include 한 헤더가 depfile 에 있고, 읽는 단계는 PCH 에 기댄다.
+function(sw_add_reflection_pch_internal OUT_PCH_FILE OWNER_NAME)
+	if(NOT TARGET ${OWNER_NAME})
+		set(${OUT_PCH_FILE} "" PARENT_SCOPE)
+		return()
+	endif()
+	sw_get_reflection_dirs_internal(out_dir intermediate_dir ${OWNER_NAME} "")
+	set(pch_file "${intermediate_dir}/ReflectionParser.pch") # 이름은 파서가 정한다(`ReflectionPipeline.cpp` 의 kModulePCHName)
+	set(${OUT_PCH_FILE} "${pch_file}" PARENT_SCOPE)
+	if(TARGET ${OWNER_NAME}_ReflectionPCH)
+		return()
+	endif()
+
+	file(MAKE_DIRECTORY "${intermediate_dir}")
+	# PCH 는 컴파일하지 않으므로 산출 폴더도 중간 폴더다(생성 폴더에는 컴파일되는 것만 둔다).
+	sw_make_reflection_parser_args_internal(parser_args ${OWNER_NAME} ${OWNER_NAME} FALSE FALSE "${intermediate_dir}" "${intermediate_dir}")
+	set(pch_depfile "${intermediate_dir}/ReflectionParser.d")
+	set(pch_response_file "${intermediate_dir}/ReflectionParser.rsp")
+	sw_write_lines_if_changed("${pch_response_file}" --bake-pch ${parser_args} --depfile "${pch_depfile}")
+	set(pch_target_file "${intermediate_dir}/ReflectionParser.target.rsp")
+	sw_write_reflection_target_args(${OWNER_NAME} "${pch_target_file}")
+	add_custom_command(
+		OUTPUT "${pch_file}"
+		COMMAND "$<TARGET_FILE:ReflectionParser>" "@${pch_response_file}" "@${pch_target_file}"
+		DEPFILE "${pch_depfile}"
+		DEPENDS "${pch_response_file}" "${pch_target_file}" ReflectionParser "$<TARGET_FILE:ReflectionParser>"
+		"${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_CONFIG}"
+		COMMENT "[Reflection] Baking the parser PCH for ${OWNER_NAME}"
+		VERBATIM
+	)
+	add_custom_target(${OWNER_NAME}_ReflectionPCH DEPENDS "${pch_file}")
+	set_target_properties(${OWNER_NAME}_ReflectionPCH PROPERTIES FOLDER "Reflection")
+	if(TARGET SwHostReflectionParser)
+		add_dependencies(${OWNER_NAME}_ReflectionPCH SwHostReflectionParser) # 교차 빌드 — 호스트 파서를 먼저 다시 짓는다(HostTools.cmake)
+	endif()
+endfunction()
+
 # ------------------------------------------------------------------------------
 # 1) sw_add_reflection_step — REFLECT · ENUM 헤더 → .gen.cpp / .gen.meta.cpp, REFLECT · ENUM .cpp → .cpp.gen.inl(그 .cpp 끝에서 include)
 # TYPE: 모듈 종류(매니페스트 `_type` 의 소문자) — 산출 폴더 묶음을 정한다(`sw_get_reflection_dirs_internal`). 모듈 팩토리만 주고, 비우면 Engine 묶음이다.
@@ -412,9 +451,10 @@ endfunction()
 # SOURCE_DIR: 자동 훑기의 폴더(기본 CMAKE_CURRENT_SOURCE_DIR — 모듈 라이브러리는 모듈 폴더를 준다).
 # SCAN_DIRS: 자동 훑기에 더할 다른 소스 폴더다. 그 폴더의 헤더 산출물은 이 타깃이 컴파일한다(Engine 이 Foundation 의 반사 헤더를 맡는다).
 # CONTENT_OWNER: 콘텐츠 모듈 검사(`sw_add_content_module_check`)에서 이 타입들의 주인 — 비우면 모든 호스트가 가진 것(엔진 · 실행 파일), 게임은 `game:<폴더>`.
+# PCH_OWNER: 이 타깃이 컴파일 PCH 를 나눠 쓰는 소유자(`sw_use_shared_pch` 와 같은 이름). 주면 파서도 그 소유자의 PCH 하나를 읽는다.
 # ------------------------------------------------------------------------------
 function(sw_add_reflection_step TARGET_NAME)
-	cmake_parse_arguments(ARG "MODULE_LOCAL;BELOW_ENGINE" "TYPE;SOURCE_DIR;EXCLUDE_REGEX;MODULE;CONTENT_OWNER" "HEADERS;SCAN_DIRS" ${ARGN})
+	cmake_parse_arguments(ARG "MODULE_LOCAL;BELOW_ENGINE" "TYPE;SOURCE_DIR;EXCLUDE_REGEX;MODULE;CONTENT_OWNER;PCH_OWNER" "HEADERS;SCAN_DIRS" ${ARGN})
 
 	sw_require_reflection_parser_internal(${TARGET_NAME})
 	if(NOT ARG_MODULE)
@@ -451,6 +491,14 @@ function(sw_add_reflection_step TARGET_NAME)
 	endif()
 
 	sw_make_reflection_parser_args_internal(parser_args ${TARGET_NAME} "${ARG_MODULE}" "${ARG_MODULE_LOCAL}" "${ARG_BELOW_ENGINE}" "${out_dir}" "${intermediate_dir}" ${ARG_HEADERS})
+
+	set(shared_pch_file "")
+	if(ARG_PCH_OWNER)
+		sw_add_reflection_pch_internal(shared_pch_file ${ARG_PCH_OWNER})
+	endif()
+	if(shared_pch_file)
+		list(APPEND parser_args "--shared-pch" "${shared_pch_file}")
+	endif()
 
 	# ENUM(Flags) 트레이트 우산(`FlagOps.gen.h`)은 그런 열거가 있을 수 있는 타깃에만 둔다. 훑기는 일부러 느슨하다(과하게 잡히면 빈 우산 하나가 남을 뿐이다).
 	# 판정은 파서가 한다 — `--flag-ops` 없이 플래그 열거를 만나면 파서가 오류로 멈추므로 두 판정이 조용히 어긋나지 않는다. 그때는 다시 구성한다.
@@ -499,15 +547,23 @@ function(sw_add_reflection_step TARGET_NAME)
 	set(reflect_target_file "${intermediate_dir}/ReflectionParser.target.rsp")
 	sw_write_reflection_target_args(${TARGET_NAME} "${reflect_target_file}")
 
+	# PCH 를 나눠 쓰는 작은 타깃(키트)은 수가 많아 한꺼번에 준비되면 코어를 모두 차지하고, 전체의 끝을 정하는 큰 타깃(Engine)이 늦게 출발한다.
+	# 그래서 작은 타깃만 작업 풀에 넣는다. 풀 크기는 구성이 정한다(cmake/Modules/Config/BuildOptions.cmake). Ninja 가 아니면 풀이 없다.
+	set(job_pool_option "")
+	if(ARG_PCH_OWNER AND SW_REFLECTION_JOB_POOL)
+		set(job_pool_option JOB_POOL ${SW_REFLECTION_JOB_POOL})
+	endif()
+
+	# 폴더는 위에서 구성 때 만들었다. 단계마다 `cmake -E` 프로세스를 더 띄우지 않는다.
 	add_custom_command(
 		OUTPUT ${generated_files}
-		COMMAND ${CMAKE_COMMAND} -E make_directory "${out_dir}" "${intermediate_dir}"
 		COMMAND "$<TARGET_FILE:ReflectionParser>" "@${reflect_response_file}" "@${reflect_target_file}"
 		DEPFILE "${reflect_depfile}"
-		DEPENDS ${ARG_HEADERS} "${reflect_input_list}" "${reflect_response_file}" "${reflect_target_file}" ReflectionParser "$<TARGET_FILE:ReflectionParser>"
+		DEPENDS ${ARG_HEADERS} ${shared_pch_file} "${reflect_input_list}" "${reflect_response_file}" "${reflect_target_file}" ReflectionParser "$<TARGET_FILE:ReflectionParser>"
 		# 파서가 런타임에 읽는 설정. 바뀌면 clang 인자가 달라지므로 다시 만든다.
 		"${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_CONFIG}"
 		COMMENT "[Reflection] Running ReflectionParser for target: ${TARGET_NAME}"
+		${job_pool_option}
 		VERBATIM
 	)
 
@@ -534,6 +590,9 @@ function(sw_add_reflection_step TARGET_NAME)
 
 	sw_add_reflection_candidate_check_internal(${TARGET_NAME} "${intermediate_dir}" ${list_non_reflect_header})
 	add_custom_target(${TARGET_NAME}_ReflectionGen DEPENDS ${generated_files})
+	if(shared_pch_file)
+		add_dependencies(${TARGET_NAME}_ReflectionGen ${ARG_PCH_OWNER}_ReflectionPCH) # 소유자의 PCH 단계는 다른 디렉터리에 있을 수 있어 파일 의존만으로는 만드는 규칙이 안 이어진다
+	endif()
 	if(TARGET SwHostReflectionParser)
 		add_dependencies(${TARGET_NAME}_ReflectionGen SwHostReflectionParser) # 교차 빌드 — 호스트 파서를 먼저 다시 짓는다(HostTools.cmake)
 	endif()
@@ -569,7 +628,6 @@ function(sw_add_reflect_builtins_step TARGET_NAME)
 
 	add_custom_command(
 		OUTPUT "${gen_file}" "${builtin_stamp}"
-		COMMAND ${CMAKE_COMMAND} -E make_directory "${out_dir}" "${intermediate_dir}"
 		COMMAND "$<TARGET_FILE:ReflectionParser>"
 		"--module" "${TARGET_NAME}"
 		"--emit-builtins-gen" "${gen_file}"

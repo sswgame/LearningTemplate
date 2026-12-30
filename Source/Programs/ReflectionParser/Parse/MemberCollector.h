@@ -14,11 +14,13 @@
 
 namespace sw
 {
+    class SourceTokenReader;
+
     /** @brief REFLECT 타입 하나의 멤버를 모으는 상태입니다. 만들고 `collect` → `validate` → `synthesizeDefaultConstructor` 순으로 부릅니다. */
     class MemberCollector
     {
     public:
-        MemberCollector( ParsedTypeInfo& type, const ParserSession& session );
+        MemberCollector( ParsedTypeInfo& type, const ParserSession& session, const SourceTokenReader& tokenReader );
 
         /** @brief @p recordCursor 의 자식을 돌며 멤버를 모읍니다. */
         void collect( CXCursor recordCursor );
@@ -141,6 +143,7 @@ namespace sw
     private:
         ParsedTypeInfo*               _pType;
         const ParserSession*          _pSession;
+        const SourceTokenReader*      _pTokenReader;
         vector<ParsedMethodSignature> _listMethodSignature;   ///< FUNCTION 여부와 무관하게 이 타입이 선언한 메서드(애노테이션이 이름으로 가리킬 때 대조)
         vector<CollectedField>        _listMember;            ///< PROPERTY 여부와 무관하게 이 타입이 선언한 데이터 멤버 — 인터페이스 상태 검사 · 포트 형식 찾기 · 상태 선언 검사
         uint8                         _bSkipConstructors : 1; ///< Abstract / Static 타입은 생성할 수 없다(Unreal UCLASS(Abstract))

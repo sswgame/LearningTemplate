@@ -253,6 +253,8 @@ function(sw_add_module_library TARGET_NAME)
 		set(list_reflection_option "")
 		if(ARG_TYPE STREQUAL "game")
 			set(list_reflection_option MODULE_LOCAL)
+		elseif(ARG_TYPE STREQUAL "kit")
+			set(list_reflection_option PCH_OWNER sw_kit_pch)
 		endif()
 		sw_add_reflection_step(${TARGET_NAME} ${list_reflection_option}
 			TYPE ${ARG_TYPE}

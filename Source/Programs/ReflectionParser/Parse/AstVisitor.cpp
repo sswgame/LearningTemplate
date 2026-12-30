@@ -18,10 +18,11 @@
 
 namespace sw
 {
-    AstVisitor::AstVisitor( CXTranslationUnit translationUnit, const ParserSession& session, const vector<string>& listTargetFile )
+    AstVisitor::AstVisitor( CXTranslationUnit translationUnit, const ParserSession& session, const vector<Target>& listTarget )
         : _translationUnit{ translationUnit }
         , _pSession{ &session }
-        , _listTargetPath{ listTargetFile }
+        , _tokenReader{ translationUnit }
+        , _listTarget{ listTarget }
         , _listTargetFile{}
         , _listHeader{}
         , _pLastFile{ nullptr }
@@ -30,15 +31,12 @@ namespace sw
         , _bHasError{ SW_FALSE }
         , _reserved{ 0 }
     {
-        if ( _listTargetPath.empty() )
-            _listTargetPath.push_back( CursorReader::takeString( clang_getTranslationUnitSpelling( translationUnit ) ) );
-
-        _listTargetFile.reserve( _listTargetPath.size() );
-        for ( const string& path : _listTargetPath )
+        _listTargetFile.reserve( _listTarget.size() );
+        for ( const Target& target : _listTarget )
         {
-            _listTargetFile.push_back( clang_getFile( translationUnit, path.c_str() ) );
+            _listTargetFile.push_back( clang_getFile( translationUnit, target._pPath->c_str() ) );
         }
-        _listHeader.resize( _listTargetPath.size() );
+        _listHeader.resize( _listTarget.size() );
     }
 
     // ------------------------------------------------------------------------------
@@ -51,7 +49,7 @@ namespace sw
         {
             if ( _listTargetFile[index] == nullptr )
             {
-                SW_LOG_ERROR_ID( "AstVisitor.ERRORNotPartParsed", "ERROR: '%#' is not part of the parsed translation unit.", _listTargetPath[index] );
+                SW_LOG_ERROR_ID( "AstVisitor.ERRORNotPartParsed", "ERROR: '%#' is not part of the parsed translation unit.", *_listTarget[index]._pPath );
                 _bHasError = SW_TRUE;
             }
         }
@@ -60,9 +58,9 @@ namespace sw
 
         clang_visitChildren( clang_getTranslationUnitCursor( _translationUnit ), visitCursor, this );
         static_cast<void>( takePendingMarker( clang_getNullCursor() ) ); // 번역 단위 끝에 남은 표식은 짝이 없다
-        for ( uint32 index = 0; index < _listTargetFile.size(); ++index )
+        for ( uint32 index = 0; index < _listTarget.size(); ++index )
         {
-            if ( validateConditionalReflectMacros( _listTargetFile[index], _listTargetPath[index] ) == false )
+            if ( validateConditionalReflectMacros( _listTarget[index] ) == false )
                 markHeaderError( _listHeader[index] );
         }
         return _bHasError == SW_FALSE;
@@ -82,21 +80,16 @@ namespace sw
         return false;
     }
 
-    bool AstVisitor::validateConditionalReflectMacros( CXFile file, const string& path ) const
+    bool AstVisitor::validateConditionalReflectMacros( const Target& target )
     {
         // 파서는 한 구성(정의 한 벌)만 본다 — `#if` 아래의 REFLECT · ENUM · PROPERTY · FUNCTION · REFLECT_BODY 는 그 구성에서 꺼져 있으면 오류 없이 빠지고, 켜져 있으면
         // 구성마다 레이아웃이 달라진다. 조건부 멤버는 리플렉션 밖에 두고, 리플렉션 멤버는 조건 없이 선언한다. 지금 트리에는 0 건이다.
-        size_t            size  = 0;
-        const char* const pText = clang_getFileContents( _translationUnit, file, &size );
-        if ( pText == nullptr )
-            return true;
-        const string_view text{ pText, size };
-        uint32            depth   = 0;
-        uint32            lineNo  = 0;
-        bool              bPassed = true;
-        size_t            cursor  = 0;
-        string_view       rawLine;
-        while ( StringUtil::takeLine( text, cursor, rawLine ) )
+        uint32      depth   = 0;
+        uint32      lineNo  = 0;
+        bool        bPassed = true;
+        size_t      cursor  = 0;
+        string_view rawLine;
+        while ( StringUtil::takeLine( *target._pContent, cursor, rawLine ) )
         {
             const string_view line = StringUtil::trim( rawLine );
             ++lineNo;
@@ -111,7 +104,7 @@ namespace sw
             }
             if ( depth > 0 && startsWithReflectMacro( line ) )
             {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORReflectMacroUnderIf", ParsedHeader::makeSourceSite( path, lineNo ),
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORReflectMacroUnderIf", ParsedHeader::makeSourceSite( *target._pPath, lineNo ),
                                         "a reflection macro is under #if ('%#') - the parser sees one configuration, so it would be "
                                         "silently dropped or change the layout per configuration. Declare reflected members unconditionally.",
                                         line );
@@ -256,6 +249,15 @@ namespace sw
             string spelling = CursorReader::readMarker( cursor, *pDesc );
             if ( spelling.empty() )
                 continue;
+            // 전역 범위의 형식은 다른 번역 단위가 칸 형식으로 만날 때 표식을 못 읽을 수 있다 — PCH 안의 전역 선언은 번역 단위의 자식으로 나오지 않는다(`clang_createIndex` 의 PCH 선언 제외).
+            // 이름공간 안의 선언은 그 이름공간을 돌아 찾으므로 괜찮다.
+            if ( clang_getCursorKind( parent ) == CXCursor_TranslationUnit )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORMarkerAtGlobalScope", CursorReader::makeSourceSite( cursor ),
+                                        "%#() 가 전역 범위에 있다 - 이름공간 안에 둔다(다른 파일이 PCH 로 읽으면 표식이 보이지 않는다).", pDesc->_pMacroName );
+                markHeaderError( _listHeader[static_cast<size_t>( targetIndex )] );
+                return;
+            }
             _pendingMarker = PendingMarker{ cursor, parent, std::move( spelling ), pDesc, targetIndex };
             return;
         }
@@ -372,7 +374,7 @@ namespace sw
         bool bBodyDevReflect = false;
         BLOCK( "Collect Bases / Markers / Fields / Methods" )
         {
-            MemberCollector collector( typeInfo, *_pSession );
+            MemberCollector collector( typeInfo, *_pSession, _tokenReader );
             collector.collect( cursor );
             // 메서드는 프로퍼티 뒤에 선언될 수 있다 — 이름으로 가리키는 애노테이션은 멤버를 다 모은 뒤에 대조한다.
             collector.validate( cursor );

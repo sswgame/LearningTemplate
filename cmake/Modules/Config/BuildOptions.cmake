@@ -189,8 +189,12 @@ if(CMAKE_GENERATOR MATCHES "Ninja")
 	set(SW_COMPILE_JOB_COUNT ${cpu_count})
 	sw_get_link_pool_size(${SW_COMPILE_JOB_COUNT} ${SW_SHIPPING_LTO} SW_LINK_JOB_COUNT)
 	unset(cpu_count)
+	# 작은 리플렉션 단계(키트)의 동시 실행 개수 — 코어의 3/4(16 스레드에서 12). 나머지는 Engine · GameFramework 처럼 안에서 여러 스레드로 파싱하는 큰 단계의 자리다.
+	math(EXPR reflection_job_count "(${SW_COMPILE_JOB_COUNT} * 3 + 3) / 4")
 
-	set_property(GLOBAL PROPERTY JOB_POOLS compile_job_pool=${SW_COMPILE_JOB_COUNT} link_job_pool=${SW_LINK_JOB_COUNT})
+	set_property(GLOBAL PROPERTY JOB_POOLS compile_job_pool=${SW_COMPILE_JOB_COUNT} link_job_pool=${SW_LINK_JOB_COUNT} reflection_job_pool=${reflection_job_count})
+	unset(reflection_job_count)
 	set(CMAKE_JOB_POOL_COMPILE compile_job_pool)
 	set(CMAKE_JOB_POOL_LINK link_job_pool)
+	set(SW_REFLECTION_JOB_POOL reflection_job_pool) # `sw_add_reflection_step` 이 읽는다
 endif()

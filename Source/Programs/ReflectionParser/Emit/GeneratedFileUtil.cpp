@@ -3,6 +3,7 @@
 #include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 
 #include "Core/Concurrency/scoped_lock.h"
+#include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -25,8 +26,10 @@ namespace sw
             static constexpr const utf8* kManifestInputTimeKey = "input";
             /** @brief 스탬프의 명령줄 해시 줄 머리입니다 — `args <해시>`. 없는 스탬프는 옛 판이라 최신이 아니다. */
             static constexpr const utf8* kManifestArgsKey = "args";
-            /** @brief 스탬프의 의존 줄 머리입니다 — `dep <시각> <경로>`. */
+            /** @brief 의존 줄 머리입니다 — `dep <시각> <경로>`. 스탬프와 공유 의존 목록이 같은 줄을 쓴다. */
             static constexpr const utf8* kManifestDependencyKey = "dep";
+            /** @brief 스탬프의 공유 의존 목록 줄 머리입니다 — `deps <해시>`. */
+            static constexpr const utf8* kManifestSharedDependencyKey = "deps";
             /** @brief 스탬프의 타입 줄 머리입니다 — `type <정규 이름>`. */
             static constexpr const utf8* kManifestTypeKey = "type";
             /** @brief 스탬프의 스키마 결합형 판정 줄 머리입니다 — `schema <정규 이름> | <정규 문자열 또는 이유>`. */
@@ -62,10 +65,41 @@ namespace sw
                 return true;
             }
 
-            /**
-             * @brief 스탬프 글을 읽습니다(`GeneratedManifest` 의 줄 꼴). 시각이 없거나 모르는 줄이 있으면 false.
-             * @details 경로에는 공백이 있을 수 있어 `dep` 줄은 시각 다음의 나머지 전부가 경로다.
-             */
+            /** @brief `dep` 줄의 나머지(`<시각> <경로>`)를 읽어 더합니다. 경로에는 공백이 있을 수 있어 시각 다음의 나머지 전부가 경로다. */
+            [[nodiscard]] static bool parseDependency( string_view rest, vector<ManifestDependency>& outListDependency )
+            {
+                uint64       time{ 0 };
+                const size_t space = rest.find( ' ' );
+                if ( space == string_view::npos || parseWriteTime( rest.substr( 0, space ), time ) == false )
+                    return false;
+                outListDependency.push_back( ManifestDependency{ FileUtil::toDiskPath( rest.substr( space + 1 ) ), time } );
+                return true;
+            }
+
+            /** @brief 의존마다 `dep` 줄을 씁니다. */
+            static void appendDependencyLines( StringBuilder<constant::buffer::kMax4096>& outText, const vector<ManifestDependency>& listDependency )
+            {
+                for ( const ManifestDependency& dependency : listDependency )
+                {
+                    outText.appendFormat( "%# %# %#\n", kManifestDependencyKey, dependency._writeTime, dependency._path.str() );
+                }
+            }
+
+            /** @brief 공유 의존 목록의 글을 읽습니다(`dep` 줄뿐). 다른 줄이 있으면 false. */
+            [[nodiscard]] static bool parseDependencyList( string_view text, vector<ManifestDependency>& outListDependency )
+            {
+                size_t      cursor = 0;
+                string_view line;
+                string_view rest;
+                while ( StringUtil::takeLine( text, cursor, line ) )
+                {
+                    if ( takeKeyedRest( StringUtil::trim( line ), kManifestDependencyKey, rest ) == false || parseDependency( rest, outListDependency ) == false )
+                        return false;
+                }
+                return true;
+            }
+
+            /** @brief 스탬프 글을 읽습니다(`GeneratedManifest` 의 줄 꼴). 시각이 없거나 모르는 줄이 있으면 false. */
             [[nodiscard]] static bool parseManifest( string_view text, GeneratedManifest& outRecord )
             {
                 size_t      cursor = 0;
@@ -95,10 +129,15 @@ namespace sw
                     }
                     else if ( takeKeyedRest( line, kManifestDependencyKey, rest ) )
                     {
-                        const size_t space = rest.find( ' ' );
-                        if ( space == string_view::npos || parseWriteTime( rest.substr( 0, space ), time ) == false )
+                        if ( parseDependency( rest, outRecord._listDependency ) == false )
                             return false;
-                        outRecord._listDependency.push_back( ManifestDependency{ FileUtil::toDiskPath( rest.substr( space + 1 ) ), time } );
+                    }
+                    else if ( takeKeyedRest( line, kManifestSharedDependencyKey, rest ) )
+                    {
+                        uint64 listHash{ 0 };
+                        if ( Hash::tryParseText( rest, listHash ) == false )
+                            return false;
+                        outRecord._listSharedDependency.push_back( listHash );
                     }
                     else if ( takeKeyedRest( line, kManifestTypeKey, rest ) )
                     {
@@ -184,7 +223,7 @@ namespace sw
             {
                 Hasher hasher;
                 hasher.add( params._moduleName, TextCase::Exact ).add( params._bModuleLocal ).add( params._bBelowEngine );
-                hasher.add( params._configPath.str(), TextCase::Exact );
+                hasher.add( params._configPath.str(), TextCase::Exact ).add( params._sharedPCHPath.str(), TextCase::Exact );
                 // libclang 판이 바뀌면(LLVM 올림) 같은 헤더도 AST · 형식 철자가 달라질 수 있다 — 파서 실행 파일 시각만으로는 공유 라이브러리 교체를 모른다.
                 hasher.add( libclangVersion, TextCase::Exact );
                 // 목록은 개수부터 섞는다 — 인자가 다른 목록으로 옮겨 가도(`--include X` → `--target-arg X`) 같은 해시가 되지 않게.
@@ -264,10 +303,11 @@ namespace sw
         {
             manifestText.appendFormat( "%# %#\n", GeneratedFileUtilInternal::kManifestAssetFieldKey, assetField );
         }
-        for ( const ManifestDependency& dependency : _listDependency )
+        for ( const uint64 listHash : _listSharedDependency )
         {
-            manifestText.appendFormat( "%# %# %#\n", GeneratedFileUtilInternal::kManifestDependencyKey, dependency._writeTime, dependency._path.str() );
+            manifestText.appendFormat( "%# %#\n", GeneratedFileUtilInternal::kManifestSharedDependencyKey, HexUtil::encodeUint64( listHash ) );
         }
+        GeneratedFileUtilInternal::appendDependencyLines( manifestText, _listDependency );
         if ( FileUtil::writeFile( manifestPath, manifestText.view() ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "GeneratedFiles.FailedWrite", "Failed to write %#", manifestPath.str() );
@@ -302,9 +342,68 @@ namespace sw
         return GeneratedFileUtil::getWriteTime( markerPath );
     }
 
-    IncrementalCheck::IncrementalCheck( const ParserParams& params, const ParserConfig& config, const string_view libclangVersion )
-        : _newestToolWriteTime{ 0 }
+    SharedDependencyStore::SharedDependencyStore( const AbsolutePath& intermediateDir )
+        : _intermediateDir{ intermediateDir }
+        , _listMutex{}
+        , _mapHashToList{}
+    {
+    }
+
+    AbsolutePath SharedDependencyStore::makeListPath( const uint64 listHash ) const
+    {
+        return _intermediateDir.join( HexUtil::encodeUint64( listHash ) ).appendSuffix( kExtension );
+    }
+
+    optional<uint64> SharedDependencyStore::write( const vector<ManifestDependency>& listDependency ) const
+    {
+        StringBuilder<constant::buffer::kMax4096> text;
+        GeneratedFileUtilInternal::appendDependencyLines( text, listDependency );
+        const uint64 listHash = Hash::compute( text.view(), TextCase::Exact );
+        if ( GeneratedFileUtil::writeIfChanged( makeListPath( listHash ), text.view() ) == false )
+            return nullopt;
+        unique_ptr<vector<ManifestDependency>> pList = make_unique<vector<ManifestDependency>>( listDependency );
+        scoped_lock<mutex>                     guard( _listMutex );
+        _mapHashToList.insert_or_assign( listHash, std::move( pList ) );
+        return listHash;
+    }
+
+    const vector<ManifestDependency>* SharedDependencyStore::find( const uint64 listHash ) const
+    {
+        {
+            scoped_lock<mutex> guard( _listMutex );
+            const auto         cacheIt = _mapHashToList.find( listHash );
+            if ( cacheIt != _mapHashToList.end() )
+                return cacheIt->second.get();
+        }
+        // 파일은 잠금 밖에서 읽는다(읽기 실패가 로그를 남긴다).
+        string                                 text;
+        vector<ManifestDependency>             listDependency;
+        const bool                             bValid = FileUtil::readOptionalTextFile( makeListPath( listHash ), text ) == ReadResult::Read && Hash::compute( text, TextCase::Exact ) == listHash &&
+                                                        GeneratedFileUtilInternal::parseDependencyList( text, listDependency );
+        unique_ptr<vector<ManifestDependency>> pList  = bValid ? make_unique<vector<ManifestDependency>>( std::move( listDependency ) ) : nullptr;
+        scoped_lock<mutex>                     guard( _listMutex );
+        return _mapHashToList.try_emplace( listHash, std::move( pList ) ).first->second.get();
+    }
+
+    void SharedDependencyStore::removeUnreferenced( const unordered_set<uint64>& uniqueReferencedHash ) const
+    {
+        vector<AbsolutePath> listFile;
+        if ( FileUtil::collectFiles( _intermediateDir, kExtension, listFile, ScanDepth::TopOnly ) == false )
+            return; // 못 훑었으면 남겨 둔다. 가리키는 스탬프가 없는 목록은 아무도 읽지 않는다
+        for ( const AbsolutePath& file : listFile )
+        {
+            uint64     listHash{ 0 };
+            const bool bReferenced = Hash::tryParseText( PathUtil::removeExtension( PathUtil::getFileNamePart( file.str() ) ), listHash ) && uniqueReferencedHash.count( listHash ) != 0;
+            if ( bReferenced == false )
+                (void)FileUtil::removeFile( file ); // 까닭은 removeFile 이 남긴다. 남아도 읽는 곳이 없다
+        }
+    }
+
+    IncrementalCheck::IncrementalCheck( const ParserParams& params, const ParserConfig& config, const string_view libclangVersion, const SharedDependencyStore& sharedDependency )
+        : _pSharedDependency{ &sharedDependency }
+        , _newestToolWriteTime{ 0 }
         , _argsHash{ GeneratedFileUtilInternal::makeArgsHash( params, libclangVersion ) }
+        , _mapSharedListToUpToDate{}
     {
         vector<AbsolutePath> listToolFile;
         // 생성 글의 골격과 내장 표(`ReflectBuiltins.xxx`)도 파서 실행 파일 안에 있다 — 실행 파일 시각이 그 변경을 덮는다.
@@ -346,13 +445,34 @@ namespace sw
         // 같아야 최신이다. 파싱하는 동안 저장한 편집은 스탬프보다 오래된 시각을 가질 수 있다 — 크고 작음이 아니라 같음으로 본다.
         if ( record._inputWriteTime != inputTime )
             return false;
-        // include 한 헤더도 같아야 한다. 없어졌으면(시각 0) 다시 만든다.
-        for ( const ManifestDependency& dependency : record._listDependency )
+        // include 한 헤더도 같아야 한다. 묶음의 입력 수백 개가 같은 목록을 가리키므로 공유 목록은 한 번만 견준다.
+        for ( const uint64 listHash : record._listSharedDependency )
+        {
+            if ( isSharedListUpToDate( listHash ) == false )
+                return false;
+        }
+        return hasSameWriteTimes( record._listDependency );
+    }
+
+    bool IncrementalCheck::hasSameWriteTimes( const vector<ManifestDependency>& listDependency ) const
+    {
+        for ( const ManifestDependency& dependency : listDependency )
         {
             if ( dependency._writeTime == 0 || getDependencyWriteTime( dependency._path ) != dependency._writeTime )
                 return false;
         }
         return true;
+    }
+
+    bool IncrementalCheck::isSharedListUpToDate( const uint64 listHash ) const
+    {
+        const auto [iter, bInserted] = _mapSharedListToUpToDate.try_emplace( listHash, false );
+        if ( bInserted )
+        {
+            const vector<ManifestDependency>* pListDependency = _pSharedDependency->find( listHash );
+            iter->second                                      = pListDependency != nullptr && hasSameWriteTimes( *pListDependency );
+        }
+        return iter->second;
     }
 
     uint64 IncrementalCheck::getDependencyWriteTime( const AbsolutePath& path ) const

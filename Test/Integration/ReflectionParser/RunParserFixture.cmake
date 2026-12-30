@@ -107,7 +107,7 @@ if(list_below_line)
 	list(APPEND list_parser_option --below-engine)
 endif()
 
-# 묶음 헤더를 함께 넘겨 .cpp 사례는 번역 단위가 둘이다(파서의 PCH 길을 지난다).
+# 묶음 헤더를 함께 넘겨 헤더 사례가 묶음 TU 의 길을 지나게 한다. PCH 는 번역 단위가 문턱 이상일 때만 구우므로 그 길은 `ToolInputs.shared-dependencies` 가 지난다.
 sw_run_reflection_parser(exit_code output_text
 	INPUTS "${FIXTURE}" "${batch_header}"
 	OUTPUT "${WORK_DIR}"
