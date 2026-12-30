@@ -56,6 +56,10 @@ namespace sw
         RHIPipelineStateDesc desc = opaqueDesc;
         desc.setVertexPixelShader( shaderPath );
         desc._listShaderDefine.clear();
+        // 속도 첨부가 없는 파이프라인(포워드 모바일)에서 속도를 쓰면 묶이지 않은 타깃에 쓰는 PSO 가 된다 — 패스가 속도를 쓸 때만 쓴다.
+        const string velocityDefine{ kPassVelocityDefine };
+        if ( VectorUtil::contains( opaqueDesc._listShaderDefine, velocityDefine ) )
+            desc._listShaderDefine.push_back( velocityDefine );
         desc._renderState._cullMode          = CullMode::None;
         desc._renderState._fillMode          = FillMode::Solid;
         desc._renderState._bEnableDepthWrite = SW_TRUE;

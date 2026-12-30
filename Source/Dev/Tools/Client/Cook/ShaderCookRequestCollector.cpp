@@ -484,6 +484,9 @@ namespace sw
                 // 빛 쿠키 아틀라스 칸 복사(`LightCookieAtlas::makeCellPSODesc`)는 define 없는 fullscreen_blit 이다. Present 는 같은 파일을 제 define(종류 표의 `_passDefine` — `SW_PASS_PRESENT=1`)으로 굽고,
                 // 6) 은 이미 요청된 원본을 건너뛰므로 여기 적지 않으면 배포에 그 변형이 없다.
                 outListRequest.appendDefaultGraphics( engineDefaultAssets._shaderFullscreenBlit.get(), {}, {} );
+                // 가닥 머리카락(`StrandHairRenderer::makePSODesc`)은 불투명 패스가 속도를 쓰는지에 따라 두 변형이다.
+                outListRequest.appendDefaultGraphics( engineDefaultAssets._shaderStrandHair.get(), {}, {} );
+                outListRequest.appendDefaultGraphics( engineDefaultAssets._shaderStrandHair.get(), { string( kPassVelocityDefine ) }, {} );
 
                 const vector<string> listEngineComputeShader = {
                     engineDefaultAssets._shaderProbeSampleCompute.get(),

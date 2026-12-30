@@ -2,6 +2,7 @@
 
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Renderer/Hair/StrandHairRenderer.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -27,6 +28,19 @@ SW_TEST_CASE( StrandHairRendererTest, DepthPSOKeepsPassDepthState )
     SW_EXPECT_TRUE( desc._depthStencilFormat == passDesc._depthStencilFormat );
     SW_EXPECT_TRUE( desc._renderState._bEnableDepthWrite == SW_TRUE );
     SW_EXPECT_TRUE( desc._renderState._cullMode == CullMode::None );
+}
+
+// 속도 첨부가 없는 불투명 패스 위에서 속도를 쓰면 DX12 디버그 레이어가 묶이지 않은 타깃(id 679)을 경고한다.
+SW_TEST_CASE( StrandHairRendererTest, ColorPSOWritesVelocityOnlyWithPass )
+{
+    RHIPipelineStateDesc opaqueDesc{};
+    opaqueDesc._listShaderDefine = { "MATERIAL_TEXTURE_COUNT=0" };
+    SW_EXPECT_TRUE( StrandHairRenderer::makePSODesc( opaqueDesc, "engine/shaders/surface/strand_hair.hlsl" )._listShaderDefine.empty() );
+
+    opaqueDesc._listShaderDefine.push_back( kPassVelocityDefine );
+    const vector<string> listDefine = StrandHairRenderer::makePSODesc( opaqueDesc, "engine/shaders/surface/strand_hair.hlsl" )._listShaderDefine;
+    SW_EXPECT_EQUAL( listDefine.size(), 1u );
+    SW_EXPECT_TRUE( listDefine.front() == kPassVelocityDefine );
 }
 
 SW_TEST_FILE_END()
