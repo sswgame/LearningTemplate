@@ -145,17 +145,9 @@ namespace sw::editor
         desc._target._pType     = VFXPreviewViewModel::getEmitterType();
         desc._target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &VFXPreviewViewModel::commitEmitterProperty, &_model );
         desc._hiddenProperty    = _model.findHiddenProperty();
-        switch ( _grid.drawItemEditor( desc ) )
-        {
-            case EditorItemEdit::Duplicate:
-                _model.duplicateSelectedEmitter();
-                break;
-            case EditorItemEdit::Remove:
-                _model.removeSelectedEmitter();
-                break;
-            case EditorItemEdit::None:
-                break;
-        }
+        desc._onDuplicate       = SW_DELEGATE_METHOD( Delegate<void()>, &VFXPreviewViewModel::duplicateSelectedEmitter, &_model );
+        desc._onRemove          = SW_DELEGATE_METHOD( Delegate<void()>, &VFXPreviewViewModel::removeSelectedEmitter, &_model );
+        _grid.drawItemEditor( desc );
     }
 
     void VFXPreviewPanel::drawDocumentContent()

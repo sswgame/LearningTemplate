@@ -906,6 +906,21 @@ msgctxt "Enum.RenderViewMode.Wireframe"
 msgid "Wireframe"
 msgstr "와이어프레임"
 
+#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/RuinTrialEncounter.h
+msgctxt "Enum.RuinTrialCue.Feint"
+msgid "Feint"
+msgstr "헛동작"
+
+#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/RuinTrialEncounter.h
+msgctxt "Enum.RuinTrialCue.Ready"
+msgid "Sheathe your blade and wait"
+msgstr "칼을 거두고 기다려라"
+
+#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/RuinTrialEncounter.h
+msgctxt "Enum.RuinTrialCue.Strike"
+msgid "Now!"
+msgstr "지금!"
+
 #: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
 msgctxt "Enum.SequenceCameraSignalType.CinematicBegin"
 msgid "blend in"
@@ -1468,21 +1483,6 @@ msgstr "되돌리기까지"
 msgctxt "RuinTrial.BossWindUp"
 msgid "The giant strikes down"
 msgstr "거인이 내려친다"
-
-#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
-msgctxt "RuinTrial.CueFeint"
-msgid "Feint"
-msgstr "헛동작"
-
-#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
-msgctxt "RuinTrial.CueReady"
-msgid "Sheathe your blade and wait"
-msgstr "칼을 거두고 기다려라"
-
-#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
-msgctxt "RuinTrial.CueStrike"
-msgid "Now!"
-msgstr "지금!"
 
 #: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
 msgctxt "RuinTrial.PerilSweep"

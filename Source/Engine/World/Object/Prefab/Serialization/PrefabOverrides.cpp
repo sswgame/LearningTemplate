@@ -12,7 +12,6 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -66,7 +65,7 @@ namespace sw
                     inoutListPath.push_back( pText );
             }
 
-            /** @brief 원소 @p node 와 그 아래의 모든 속성 값 · 원소 글에서 프리팹 경로를 모읍니다(`PrefabOverrides::collectPrefabPaths` 의 XML 쪽). */
+            /** @brief 원소 @p node 와 그 아래의 모든 속성 값 · 원소 글에서 프리팹 경로를 모읍니다. */
             static void collectPrefabPathsFromXML( const XMLNode& node, vector<string>& inoutListPath )
             {
                 if ( node.isValid() == false )
@@ -79,36 +78,6 @@ namespace sw
                 for ( const XMLNode child : node.children() )
                 {
                     collectPrefabPathsFromXML( child, inoutListPath );
-                }
-            }
-
-            /** @brief JSON 값 @p value 와 그 아래의 모든 글에서 프리팹 경로를 모읍니다(`PrefabOverrides::collectPrefabPaths` 의 JSON 쪽). */
-            static void collectPrefabPathsFromJSON( JSONValue value, vector<string>& inoutListPath )
-            {
-                if ( value.isValid() == false )
-                    return;
-                if ( value.isString() )
-                {
-                    const string text = value.asString();
-                    appendIfPrefabPath( text.c_str(), inoutListPath );
-                    return;
-                }
-                if ( value.isObject() )
-                {
-                    const vector<string> listKey = value.getMemberNames();
-                    for ( const string& key : listKey )
-                    {
-                        collectPrefabPathsFromJSON( value.get( key ), inoutListPath );
-                    }
-                    return;
-                }
-                if ( value.isArray() )
-                {
-                    const size_t count = value.size();
-                    for ( size_t index = 0; index < count; ++index )
-                    {
-                        collectPrefabPathsFromJSON( value.at( index ), inoutListPath );
-                    }
                 }
             }
 
@@ -830,18 +799,11 @@ namespace sw
         return true;
     }
 
-    void PrefabOverrides::collectPrefabPaths( string_view stateText, SerializeFormat format, vector<string>& inoutListPath )
+    void PrefabOverrides::collectPrefabPaths( string_view stateXML, vector<string>& inoutListPath )
     {
-        const string_view trimmed = StringUtil::trim( stateText );
+        const string_view trimmed = StringUtil::trim( stateXML );
         if ( trimmed.empty() )
             return;
-        if ( format == SerializeFormat::JSON )
-        {
-            JSONDocument doc;
-            if ( doc.parse( trimmed ) )
-                PrefabOverridesInternal::collectPrefabPathsFromJSON( doc.getRoot(), inoutListPath );
-            return;
-        }
         XMLDocument doc;
         if ( doc.parse( trimmed ) )
             PrefabOverridesInternal::collectPrefabPathsFromXML( doc.getRoot(), inoutListPath );

@@ -66,19 +66,11 @@ namespace sw
             return false;
         if ( context._itemHeldTime >= _settings._itemMaxHold.toSecondsFloat32() )
             return true;
-        switch ( context._itemType )
-        {
-            case KartItemType::Banana:
-                return 0.0f <= context._gapBehind && context._gapBehind <= _settings._bananaRange;
-            case KartItemType::GreenShell:
-            case KartItemType::RedShell:
-                return 0.0f <= context._gapAhead && context._gapAhead <= _settings._shellRange;
-            case KartItemType::Shield:
-                return context._bShielded == SW_FALSE;
-            case KartItemType::Booster:
-            case KartItemType::LeaderShell:
-                return true;
-        }
-        return false;
+        const KartItemTraits& traits = KartItemTraits::get( context._itemType );
+        if ( traits._bDropsBehind )
+            return 0.0f <= context._gapBehind && context._gapBehind <= _settings._bananaRange;
+        if ( traits._bProjectile && traits._bChasesLeader == false )
+            return 0.0f <= context._gapAhead && context._gapAhead <= _settings._shellRange;
+        return traits._bShields == false || context._bShielded == SW_FALSE;
     }
 } // namespace sw

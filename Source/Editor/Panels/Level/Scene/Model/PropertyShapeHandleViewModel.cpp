@@ -718,18 +718,13 @@ namespace sw::editor
     {
         for ( const PropertyShapeHandleCommand& command : listCommand )
         {
-            switch ( command._type )
-            {
-                case EditorDragCommandType::Capture:
-                    capture( command );
-                    break;
-                case EditorDragCommandType::Drag:
-                    drag( command );
-                    break;
-                case EditorDragCommandType::End:
-                    end( command._bCommit );
-                    break;
-            }
+            EditorDragCommandUtil::dispatch(
+                command._type, [&]
+            { capture( command ); },
+                [&]
+            { drag( command ); },
+                [&]
+            { end( command._bCommit ); } );
         }
     }
 

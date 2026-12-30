@@ -103,36 +103,31 @@ namespace sw::editor
         }
         for ( const EditorGizmoCommand& command : listCommand )
         {
-            switch ( command._type )
+            EditorDragCommandUtil::dispatch(
+                command._type, [&]
+            { captureTargets( command ); },
+                [&]
             {
-                case EditorDragCommandType::Capture:
-                {
-                    endDrag(); // 앞 드래그의 스냅샷을 새 대상에 커밋하지 않는다
-                    _pTarget                    = &selection;
-                    GameObjectManager* pManager = selection.findObjectManager();
-                    for ( const EditorGizmoTarget& target : command._listTarget )
-                    {
-                        GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, target._object );
-                        if ( pObject == nullptr )
-                            continue;
-                        _listObject.push_back( target._object );
-                        _pUndo->_listBefore.push_back( EditorTransaction::captureSnapshot( pObject ) );
-                    }
-                    break;
-                }
-                case EditorDragCommandType::Drag:
-                {
-                    _bDragged = SW_TRUE;
-                    openStackInteraction();
-                    applyWorlds( command );
-                    break;
-                }
-                case EditorDragCommandType::End:
-                {
-                    endDrag();
-                    break;
-                }
-            }
+                _bDragged = SW_TRUE;
+                openStackInteraction();
+                applyWorlds( command );
+            },
+                [this]
+            { endDrag(); } );
+        }
+    }
+
+    void EditorGizmoViewModel::captureTargets( const EditorGizmoCommand& command )
+    {
+        endDrag(); // 앞 드래그의 스냅샷을 새 대상에 커밋하지 않는다
+        GameObjectManager* pManager = _pTarget->findObjectManager();
+        for ( const EditorGizmoTarget& target : command._listTarget )
+        {
+            GameObject* pObject = EditorSelectionSubsystem::resolveIn( pManager, target._object );
+            if ( pObject == nullptr )
+                continue;
+            _listObject.push_back( target._object );
+            _pUndo->_listBefore.push_back( EditorTransaction::captureSnapshot( pObject ) );
         }
     }
 

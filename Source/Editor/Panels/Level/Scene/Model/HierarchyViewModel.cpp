@@ -129,9 +129,6 @@ namespace sw::editor
                 GameObject* pParent   = pSelected != nullptr && EditorSiblingOrder::isFolder( *pSelected ) ? pSelected : nullptr;
                 (void)EditorSiblingOrder::createFolder( *pManager, pParent ); // 편집이 막혔으면 nullptr 이고 아무것도 바뀌지 않는다
             }
-
-            /** @brief 범위 모드(`Extend` · `ExtendAdd`)이면 true 입니다. */
-            static constexpr bool isRange( SelectionMode mode ) { return mode == SelectionMode::Extend || mode == SelectionMode::ExtendAdd; }
         };
     } // namespace
 
@@ -475,15 +472,13 @@ namespace sw::editor
             return;
         EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
         _bClickedThisFrame                  = SW_TRUE;
-        if ( HierarchyViewModelInternal::isRange( mode ) == false || _anchorObjectID == 0 )
+        const SelectionModeInfo& info       = kArrSelectionModeInfo[mode];
+        const SelectionMode      setMode    = info._bReplace ? SelectionMode::Replace : SelectionMode::Add; // 범위를 푼 오브젝트 묶음을 놓는 모드
+        const bool               bNoRange   = info._bRange == false || _anchorObjectID == 0;
+        if ( bNoRange )
         {
-            // 기준 행이 없으면 범위도 없다 — Extend 는 그 행만, ExtendAdd 는 더하기다.
-            SelectionMode singleMode = mode;
-            if ( mode == SelectionMode::Extend )
-                singleMode = SelectionMode::Replace;
-            else if ( mode == SelectionMode::ExtendAdd )
-                singleMode = SelectionMode::Add;
-            workspace.selectGameObject( pFound, singleMode );
+            // 기준 행이 없으면 범위도 없다 — 범위 모드는 그 행 하나를 놓는다.
+            workspace.selectGameObject( pFound, info._bRange ? setMode : mode );
             _anchorObjectID = objectID;
             return;
         }
@@ -503,8 +498,7 @@ namespace sw::editor
         const size_t        last  = MathUtil::max( *anchorIndex, *clickIndex );
         vector<GameObject*> listRange;
         editor::EditorSceneUtil::collectObjectsByID( *pManager, span<const uint64>( listRow.data() + first, last - first + 1 ), listRange );
-        // 범위를 한 번에 고른다(알림 한 번). ExtendAdd(Ctrl+Shift)가 아니면 앞 선택을 바꾼다.
-        workspace.selectGameObjects( listRange, mode == SelectionMode::ExtendAdd ? SelectionMode::Add : SelectionMode::Replace );
+        workspace.selectGameObjects( listRange, setMode ); // 범위를 한 번에 고른다(알림 한 번)
     }
 
     void HierarchyViewModel::selectComponent( uint64 objectID, uint64 componentID )

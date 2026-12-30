@@ -29,7 +29,7 @@ namespace sw
     class ValidationContext;
     class XMLNode;
 
-    /** @brief 아이템이 하는 일입니다. XML 에는 열거자 이름 그대로 적습니다(철자 그대로 — `ENUM()` 이름). */
+    /** @brief 아이템이 하는 일입니다. XML 에는 열거자 이름 그대로 적습니다(철자 그대로 — `ENUM()` 이름). 종류를 더하면 `KartItemTraits::get` 의 표에 한 줄을 더합니다. */
     ENUM()
     enum class KartItemType : uint8
     {
@@ -39,6 +39,20 @@ namespace sw
         Booster,     ///< 부스트를 건다
         Shield,      ///< 다음 한 번의 피격을 막는다
         LeaderShell, ///< 1등을 쫓아가 터진다(파란 껍질). 터질 때 둘레의 차도 맞는다
+        Count,
+    };
+
+    /** @brief 아이템 종류 하나의 성질입니다. 쓰기 · 막기 · 맞음 · AI 의 판단이 모두 이 줄을 읽고, 종류를 직접 견주지 않습니다. */
+    struct SW_KIT_API KartItemTraits
+    {
+        bool _bProjectile;   ///< 탄으로 날거나 놓인다. `projectile` 을 적어야 한다
+        bool _bDropsBehind;  ///< 탄을 뒤에 놓는다(아니면 앞으로 날린다)
+        bool _bChasesAhead;  ///< 쏠 때 앞쪽 원뿔의 차를 골라 따라간다
+        bool _bChasesLeader; ///< 늘 지금의 1등을 쫓고, 그 차만 맞으며 맞으면 터진다. 뒤에 들고 막지 못한다
+        bool _bBoosts;       ///< 쓰면 부스트를 건다
+        bool _bShields;      ///< 쓰면 방어막을 두른다
+
+        static const KartItemTraits& get( KartItemType type );
     };
 
     /**
@@ -72,7 +86,7 @@ namespace sw
         [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
 
         /** @brief 탄으로 날거나 놓이는 종류(바나나 · 껍질 · 1등 공격)인지 나타냅니다. 이 종류는 `projectile` 을 적어야 합니다. */
-        bool isProjectile() const { return _type != KartItemType::Booster && _type != KartItemType::Shield; }
+        bool isProjectile() const { return KartItemTraits::get( _type )._bProjectile; }
     };
 
     /** @brief `<KartItemCatalog places="8">` 루트 속성의 스키마입니다. */

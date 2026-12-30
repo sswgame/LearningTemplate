@@ -2,19 +2,19 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Time/Duration.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/GameObjectHash.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/IContainerWrapper.h"
@@ -48,8 +48,8 @@ namespace
         return pRoot;
     }
 
-// 바이트 길(바이트열 `add`)은 바이트 배열만 받는다. `builder.add( &floatValue, sizeof( floatValue ) )` 는 const float* 가 const uint8* 로 바뀌지 않아
-// 컴파일 오류다. 실수는 정규화하는 값 `add` 로만 들어간다. `add` 는 오버로드라 멤버 주소 대신 호출식으로 본다.
+    // 바이트 길(바이트열 `add`)은 바이트 배열만 받는다. `builder.add( &floatValue, sizeof( floatValue ) )` 는 const float* 가 const uint8* 로 바뀌지 않아
+    // 컴파일 오류다. 실수는 정규화하는 값 `add` 로만 들어간다. `add` 는 오버로드라 멤버 주소 대신 호출식으로 본다.
     template <typename TPointer, typename = void>
     struct HasherTakesBytes : std::false_type
     {
@@ -98,32 +98,15 @@ namespace
             const ReflectBuiltinTraits traits = ReflectBuiltinTraitTable::get( builtinIndex );
             if ( traits.hasRole( ReflectBuiltinRole::State ) == false )
                 return false;
-            switch ( traits.getStateForm() )
+            bool       bChanged             = false;
+            const auto changeFirstComponent = [&bChanged]( auto& component )
             {
-                case ReflectBuiltinStateForm::Number:
-                {
-                    float64 number = 0.0;
-                    return ReflectBuiltinInfo::readNumber( builtinIndex, pValue, number ) && ReflectBuiltinInfo::writeNumber( builtinIndex, pValue, number + 1.0 );
-                }
-                case ReflectBuiltinStateForm::Float32s:
-                {
-                    *static_cast<float32*>( pValue ) += 1.0f; // 첫 성분
-                    return true;
-                }
-                case ReflectBuiltinStateForm::Int32s:
-                {
-                    *static_cast<int32*>( pValue ) += 1; // 첫 성분
-                    return true;
-                }
-                case ReflectBuiltinStateForm::NotCarried: // State 가 될 수 없는 모양이다
-                {
-                    return false;
-                }
-                case ReflectBuiltinStateForm::Hand:
-                {
-                    break;
-                }
-            }
+                if ( bChanged == false )
+                    component = static_cast<std::decay_t<decltype( component )>>( component + 1 );
+                bChanged = true;
+            };
+            if ( ReflectBuiltinInfo::visitStateComponents( builtinIndex, pValue, changeFirstComponent ) )
+                return true;
             switch ( builtinIndex ) // 손 처리기 — 목록은 `ReflectBuiltinTraitTable::hasStateHandHandler` 하나다
             {
                 case ReflectBuiltinIndex::kbool:
@@ -499,7 +482,7 @@ SW_TEST_CASE( StateHashTest, EveryStateFieldChangesTheHash )
     // 상태가 아닌 칸은 해시를 바꾸지 않는다.
     GameObjectManager       manager;
     GameObject*             pObject = manager.createGameObject( hashed_string( "StateHashProbe" ) );
-    StateHashTestComponent* pHashed  = static_cast<StateHashTestComponent*>( manager.addComponentByName( pObject, hashed_string( "sw::StateHashTestComponent" ) ) );
+    StateHashTestComponent* pHashed = static_cast<StateHashTestComponent*>( manager.addComponentByName( pObject, hashed_string( "sw::StateHashTestComponent" ) ) );
     SW_REQUIRE_NOT_NULL( pHashed );
     const uint64 before = foldComponentState( *pHashed );
     pHashed->_tuning += 1.0f;
@@ -514,12 +497,12 @@ SW_TEST_CASE( StateHashTest, LayoutAndHandHandlerPropertiesFold )
 {
     GameObjectManager       manager;
     GameObject*             pObject = manager.createGameObject( hashed_string( "StateHashProbe" ) );
-    StateHashTestComponent* pHashed  = static_cast<StateHashTestComponent*>( manager.addComponentByName( pObject, hashed_string( "sw::StateHashTestComponent" ) ) );
+    StateHashTestComponent* pHashed = static_cast<StateHashTestComponent*>( manager.addComponentByName( pObject, hashed_string( "sw::StateHashTestComponent" ) ) );
     SW_REQUIRE_NOT_NULL( pHashed );
     pHashed->_cell         = int2{ 3, -4 };
     pHashed->_label        = hashed_string( "Gate" );
     pHashed->_targetObject = GameObjectHandle::make( 9, 0 );
-    const uint64 first    = foldComponentState( *pHashed );
+    const uint64 first     = foldComponentState( *pHashed );
     SW_EXPECT_EQUAL( foldComponentState( *pHashed ), first );
 
     pHashed->_cell = int2{ -4, 3 }; // 성분 순서가 해시에 든다

@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
@@ -101,6 +102,8 @@ namespace sw
         };
         /** @brief 지금 판에서 HUD 글을 만드는 값을 모읍니다. */
         HUDKey makeHUDKey( const ExtractionRaidRun& run ) const;
+        /** @brief 단계마다 HUD 값을 모으고 글을 짜는 표입니다(정의는 아래). 단계를 더하면 그 표에 한 줄을 더합니다. */
+        struct PhaseOps;
         /** @brief 고른 거래 @p offer 를 HUD 값으로 적습니다. */
         static void fillOffer( const ExtractionRaidRun& run, const ExtractionRaidRun::Offer& offer, HUDKey& inoutKey );
         /** @brief 고른 거래의 글입니다. */
@@ -168,6 +171,86 @@ namespace sw
         string _promptLine;
         PROPERTY( NoSave )
         uint8 _bHUDCached : 1;
+    };
+
+    struct ExtractionRaidViewComponent::PhaseOps
+    {
+        struct Row
+        {
+            void ( *_fill )( const ExtractionRaidRun& run, HUDKey& inoutKey ); ///< 그 단계의 글을 만드는 값을 모은다
+            void ( *_format )( const HUDKey& key, const ExtractionRaidCounter& counter, const ItemCatalog& items, string& outChoice, string& outPrompt );
+        };
+
+        static void fillBase( const ExtractionRaidRun& run, HUDKey& inoutKey )
+        {
+            const ExtractionRaidStash& stash  = run.getStash();
+            const InventorySlot* const pPiece = stash.getVaultTab().findFilledSlot( run.getCursor() );
+            const bool                 bKnown = pPiece != nullptr && stash.getBag().getCatalog().find( pPiece->_itemID ) != nullptr;
+            inoutKey._vaultCount              = stash.countVaultItems();
+            inoutKey._money                   = run.computeMoney();
+            if ( bKnown )
+            {
+                inoutKey._selectedItem  = pPiece->_itemID;
+                inoutKey._selectedCount = pPiece->_count;
+            }
+            const ExtractionRaidRun::Offer* const pOffer = run.findSelectedOffer();
+            if ( pOffer != nullptr )
+                fillOffer( run, *pOffer, inoutKey );
+        }
+
+        static void formatBase( const HUDKey& key, const ExtractionRaidCounter& counter, const ItemCatalog& items, string& outChoice, string& outPrompt )
+        {
+            const ItemDef* const pDef = key._selectedItem.empty() ? nullptr : items.find( key._selectedItem );
+            if ( key._offer._id.empty() == false )
+                outChoice = formatOffer( key, counter, items );
+            else if ( pDef != nullptr ) // 아이템 이름은 현지화 표의 원문이다(`*.items.xml` 의 name)
+                outChoice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "StashSelected" ).addInteger( "count", key._vaultCount ).addKey( "item", pDef->_name ).addInteger( "amount", key._selectedCount ).str();
+            else
+                outChoice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Stash" ).addInteger( "count", key._vaultCount ).str();
+            outPrompt = SW_LOCKEYREF( "ExtractionRaid", "BasePrompt" );
+        }
+
+        static void fillRaid( const ExtractionRaidRun& run, HUDKey& inoutKey )
+        {
+            const ItemDef* const pAmmo = run.findLoadedAmmo();
+            inoutKey._raidSeconds      = static_cast<int32>( run.getRaidTimeLeft() );
+            inoutKey._roundCount       = pAmmo != nullptr ? run.getStash().getBag().getItemCount( pAmmo->_id ) : 0;
+            inoutKey._visibleCount     = run.countVisibleBots();
+            inoutKey._bExtractHold     = run.getExtractTimeLeft() > 0.0f;
+            inoutKey._bBetterGear      = run.findBetterGearSlot().has_value();
+        }
+
+        static void formatRaid( const HUDKey& key, const ExtractionRaidCounter&, const ItemCatalog&, string& outChoice, string& outPrompt )
+        {
+            outChoice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Raid" ).addInteger( "time", key._raidSeconds ).addInteger( "rounds", key._roundCount ).addInteger( "visible", key._visibleCount ).str();
+            if ( key._bExtractHold )
+                outPrompt = SW_LOCKEYREF( "ExtractionRaid", "Extracting" );
+            else if ( key._bBetterGear ) // 주운 장비는 껴야 쓴다
+                outPrompt = SW_LOCKEYREF( "ExtractionRaid", "EquipPrompt" );
+        }
+
+        static void fillSettled( const ExtractionRaidRun& run, HUDKey& inoutKey )
+        {
+            inoutKey._result    = run.getResult();
+            inoutKey._keptCount = run.getSettlement()._keptCount;
+            inoutKey._lostCount = run.getSettlement()._lostCount;
+        }
+
+        static void formatSettled( const HUDKey& key, const ExtractionRaidCounter&, const ItemCatalog&, string& outChoice, string& outPrompt )
+        {
+            outChoice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Settled" ).addInteger( "kept", key._keptCount ).addInteger( "lost", key._lostCount ).str();
+            outPrompt = key._result == ExtractionRaidResult::Extracted ? SW_LOCKEYREF( "ExtractionRaid", "Extracted" ) : SW_LOCKEYREF( "ExtractionRaid", "Lost" );
+        }
+
+        static const Row& getRow( ExtractionRaidPhase phase )
+        {
+            static constexpr EnumArray<ExtractionRaidPhase, Row> kArrRow = EnumArray<ExtractionRaidPhase, Row>::makeKeyed( {
+                {   ExtractionRaidPhase::Base,       { &PhaseOps::fillBase, &PhaseOps::formatBase }},
+                {   ExtractionRaidPhase::Raid,       { &PhaseOps::fillRaid, &PhaseOps::formatRaid }},
+                {ExtractionRaidPhase::Settled, { &PhaseOps::fillSettled, &PhaseOps::formatSettled }},
+            } );
+            return kArrRow[phase];
+        }
     };
 
     ExtractionRaidViewComponent::ExtractionRaidViewComponent( GameObject& owner )
@@ -282,42 +365,7 @@ namespace sw
         key._bleedCount = run.getPlayer()._bleedCount;
         key._armorTier  = run.computeArmorTier();
         key._bagCount   = stash.countBagItems();
-        switch ( key._phase )
-        {
-            case ExtractionRaidPhase::Base:
-            {
-                const InventorySlot* const pPiece = stash.getVaultTab().findFilledSlot( run.getCursor() );
-                const bool                 bKnown = pPiece != nullptr && stash.getBag().getCatalog().find( pPiece->_itemID ) != nullptr;
-                key._vaultCount                   = stash.countVaultItems();
-                key._money                        = run.computeMoney();
-                if ( bKnown )
-                {
-                    key._selectedItem  = pPiece->_itemID;
-                    key._selectedCount = pPiece->_count;
-                }
-                const ExtractionRaidRun::Offer* const pOffer = run.findSelectedOffer();
-                if ( pOffer != nullptr )
-                    fillOffer( run, *pOffer, key );
-                break;
-            }
-            case ExtractionRaidPhase::Raid:
-            {
-                const ItemDef* const pAmmo = run.findLoadedAmmo();
-                key._raidSeconds           = static_cast<int32>( run.getRaidTimeLeft() );
-                key._roundCount            = pAmmo != nullptr ? stash.getBag().getItemCount( pAmmo->_id ) : 0;
-                key._visibleCount          = run.countVisibleBots();
-                key._bExtractHold          = run.getExtractTimeLeft() > 0.0f;
-                key._bBetterGear           = run.findBetterGearSlot().has_value();
-                break;
-            }
-            case ExtractionRaidPhase::Settled:
-            {
-                key._result    = run.getResult();
-                key._keptCount = run.getSettlement()._keptCount;
-                key._lostCount = run.getSettlement()._lostCount;
-                break;
-            }
-        }
+        PhaseOps::getRow( key._phase )._fill( run, key );
         return key;
     }
 
@@ -392,36 +440,7 @@ namespace sw
         status.addInteger( "health", key._health ).addInteger( "bleed", key._bleedCount ).addInteger( "armor", key._armorTier ).addInteger( "bag", key._bagCount );
         string choice;
         string prompt;
-        switch ( key._phase )
-        {
-            case ExtractionRaidPhase::Base:
-            {
-                const ItemDef* const pDef = key._selectedItem.empty() ? nullptr : items.find( key._selectedItem );
-                if ( key._offer._id.empty() == false )
-                    choice = formatOffer( key, counter, items );
-                else if ( pDef != nullptr ) // 아이템 이름은 현지화 표의 원문이다(`*.items.xml` 의 name)
-                    choice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "StashSelected" ).addInteger( "count", key._vaultCount ).addKey( "item", pDef->_name ).addInteger( "amount", key._selectedCount ).str();
-                else
-                    choice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Stash" ).addInteger( "count", key._vaultCount ).str();
-                prompt = SW_LOCKEYREF( "ExtractionRaid", "BasePrompt" );
-                break;
-            }
-            case ExtractionRaidPhase::Raid:
-            {
-                choice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Raid" ).addInteger( "time", key._raidSeconds ).addInteger( "rounds", key._roundCount ).addInteger( "visible", key._visibleCount ).str();
-                if ( key._bExtractHold )
-                    prompt = SW_LOCKEYREF( "ExtractionRaid", "Extracting" );
-                else if ( key._bBetterGear ) // 주운 장비는 껴야 쓴다
-                    prompt = SW_LOCKEYREF( "ExtractionRaid", "EquipPrompt" );
-                break;
-            }
-            case ExtractionRaidPhase::Settled:
-            {
-                choice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "Settled" ).addInteger( "kept", key._keptCount ).addInteger( "lost", key._lostCount ).str();
-                prompt = key._result == ExtractionRaidResult::Extracted ? SW_LOCKEYREF( "ExtractionRaid", "Extracted" ) : SW_LOCKEYREF( "ExtractionRaid", "Lost" );
-                break;
-            }
-        }
+        PhaseOps::getRow( key._phase )._format( key, counter, items, choice, prompt );
         // 풀지 않은 메시지를 그대로 넣는다 — 공용 HUD 문서 `run_hud` 의 글 위젯이 그릴 때 풀어, 언어를 바꾸면 다음 갱신을 기다리지 않고 따라 바뀐다.
         _statusLine = status.str();
         _choiceLine = std::move( choice );

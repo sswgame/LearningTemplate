@@ -54,6 +54,12 @@ namespace sw::editor
                 if ( pPanel != nullptr )
                     pPanel->drawComponentPresetItems( target );
             }
+
+            /** @brief 고른 것이 없다는 안내입니다. 패널 아이콘 대신 고르기(포인터) 그림을 둔다. */
+            static void drawNothingSelected()
+            {
+                (void)EditorWidgets::drawEmptyState( SW_EDITOR_ICON( "Cursor" ), SW_LOCKEY( "EdCommon", "NothingSelected" ), nullptr );
+            }
         };
     } // namespace
 
@@ -107,9 +113,14 @@ namespace sw::editor
         switch ( _state._content )
         {
             case InspectorContent::Preview:
-            case InspectorContent::PreviewEmpty:
             {
                 drawPreviewSelection();
+                return;
+            }
+            case InspectorContent::PreviewEmpty:
+            {
+                drawPreviewTitle();
+                InspectorPanelInternal::drawNothingSelected();
                 return;
             }
             case InspectorContent::Multi:
@@ -119,8 +130,7 @@ namespace sw::editor
             }
             case InspectorContent::NothingSelected:
             {
-                // 고른 것이 없다는 뜻이라 패널 아이콘 대신 고르기(포인터) 그림을 둔다
-                (void)EditorWidgets::drawEmptyState( SW_EDITOR_ICON( "Cursor" ), SW_LOCKEY( "EdCommon", "NothingSelected" ), nullptr );
+                InspectorPanelInternal::drawNothingSelected();
                 return;
             }
             case InspectorContent::ImportParams:
@@ -166,7 +176,7 @@ namespace sw::editor
             _propertyGrid.drawMethodsAndEvents( objectTarget, PropertyGridMemberList::Methods );
         }
 
-        drawComponentCards( InspectorCardPolicy::forContent( _state._content ) );
+        drawComponentCards( InspectorCardPolicy::makeSingle( EditorPropertyGridScope::MainScene ) );
     }
 
     void InspectorPanel::drawPlayModeBanner() const
@@ -200,7 +210,7 @@ namespace sw::editor
 
         _propertyGrid.drawSearchBarWithOptions( SW_LOCKEY( "EditorInspector", "SearchTooltip" ) );
         drawFavoritesSection(); // 다중 선택의 즐겨찾기는 주 선택 오브젝트 기준이다
-        drawComponentCards( InspectorCardPolicy::forContent( _state._content ) );
+        drawComponentCards( InspectorCardPolicy::makeMulti() );
     }
 
     void InspectorPanel::drawFavoritesSection()
@@ -370,21 +380,21 @@ namespace sw::editor
             (void)importParams.clearMaterialRemap( pendingSlot );
     }
 
-    void InspectorPanel::drawPreviewSelection()
+    void InspectorPanel::drawPreviewTitle() const
     {
         EditorWidgets::drawChip( SW_LOCKEY( "EdWidget", "Preview" ), SW_THEME_COLOR( "Base", "Accent" ) );
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", _state._previewSceneName.c_str() );
-        if ( _state._content == InspectorContent::PreviewEmpty )
-        {
-            (void)EditorWidgets::drawEmptyState( SW_EDITOR_ICON( "Cursor" ), SW_LOCKEY( "EdCommon", "NothingSelected" ), nullptr );
-            return;
-        }
+    }
+
+    void InspectorPanel::drawPreviewSelection()
+    {
+        drawPreviewTitle();
         ImGui::TextUnformatted( _state._objectName.c_str() );
         ImGui::Separator();
         _propertyGrid.drawSearchBarWithOptions( SW_LOCKEY( "EditorInspector", "SearchTooltip" ) );
         // 구조 편집(추가 · 제거)도 메인과 같은 명령(`EditorSceneCommands`)이다 — 기록은 오브젝트가 사는 씬이 고른 창의 스택에 간다(`EditorTransaction`).
-        drawComponentCards( InspectorCardPolicy::forContent( _state._content ) );
+        drawComponentCards( InspectorCardPolicy::makeSingle( EditorPropertyGridScope::FocusedPreview ) );
     }
 
     void InspectorPanel::drawSceneAssemblySection()

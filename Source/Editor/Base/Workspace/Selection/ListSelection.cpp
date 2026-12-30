@@ -19,60 +19,39 @@ namespace sw::editor
 
     void ListSelection::select( int32 index, SelectionMode mode )
     {
+        const SelectionModeInfo& info = kArrSelectionModeInfo[mode];
         if ( index < 0 )
         {
-            if ( mode == SelectionMode::Replace || mode == SelectionMode::Extend )
+            if ( info._bReplace )
                 clear();
             return;
         }
-        switch ( mode )
+        const bool bSelected = isSelected( index );
+        if ( info._bReplace )
+            _listIndex.clear();
+        else
+            commitRange();
+        if ( info._bRange )
         {
-            case SelectionMode::Replace:
-            {
-                _listIndex.clear();
-                _anchor = index;
-                _active = index;
-                _bRange = SW_TRUE;
-                return;
-            }
-            case SelectionMode::Add:
-            {
-                commitRange();
-                const auto it = std::lower_bound( _listIndex.begin(), _listIndex.end(), index );
-                if ( it == _listIndex.end() || *it != index )
-                    _listIndex.insert( it, index );
-                _anchor = index;
-                _active = index;
-                return;
-            }
-            case SelectionMode::Remove:
-            {
-                commitRange();
-                const auto it = std::lower_bound( _listIndex.begin(), _listIndex.end(), index );
-                if ( it != _listIndex.end() && *it == index )
-                    _listIndex.erase( it );
-                _anchor = index;
-                refreshActive();
-                return;
-            }
-            case SelectionMode::Toggle:
-            {
-                select( index, isSelected( index ) ? SelectionMode::Remove : SelectionMode::Add );
-                return;
-            }
-            case SelectionMode::Extend:
-            {
-                _listIndex.clear();
-                extendTo( index );
-                return;
-            }
-            case SelectionMode::ExtendAdd:
-            {
-                commitRange();
-                extendTo( index );
-                return;
-            }
+            extendTo( index );
+            return;
         }
+        _anchor = index;
+        if ( info._bReplace )
+        {
+            _active = index;
+            _bRange = SW_TRUE;
+            return;
+        }
+        const auto it = std::lower_bound( _listIndex.begin(), _listIndex.end(), index );
+        if ( bSelected && info._bRemove )
+            _listIndex.erase( it );
+        else if ( bSelected == false && info._bAdd )
+            _listIndex.insert( it, index );
+        if ( isSelected( index ) )
+            _active = index;
+        else
+            refreshActive();
     }
 
     void ListSelection::extendTo( int32 index )

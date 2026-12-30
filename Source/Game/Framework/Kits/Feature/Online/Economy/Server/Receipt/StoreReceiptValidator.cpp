@@ -148,6 +148,27 @@ namespace sw
         }
     };
 
+    /** @brief 응답 분류 하나가 검증 · 지급 알림을 어떻게 끝내는지입니다. 분류를 더하면 여기 한 줄을 더합니다. */
+    struct StoreReceiptValidator::ResponseResult
+    {
+        const utf8*           _pFailureFormat;      ///< 검증 실패 글의 형식(스토어 이름, 상태 코드). nullptr 이면 본문을 읽어 판단한다
+        ReceiptStatus         _failureStatus;       ///< 본문을 읽지 않을 때의 검증 결과
+        ReceiptDeliveryStatus _deliveryStatus;      ///< 지급 알림의 결과
+        bool                  _bCredentialRejected; ///< 우리 자격이 거절됐다(`onCredentialRejected`)
+
+        static const ResponseResult& get( ReceiptResponseType type )
+        {
+            static constexpr EnumArray<ReceiptResponseType, ResponseResult> kArrResponseResult = EnumArray<ReceiptResponseType, ResponseResult>::makeKeyed( {
+                {       ReceiptResponseType::Unreachable,                          { "%# answered status %#", ReceiptStatus::Retry, ReceiptDeliveryStatus::Retry, false }},
+                {ReceiptResponseType::CredentialRejected,         { "%# rejected our credentials (status %#)", ReceiptStatus::Retry, ReceiptDeliveryStatus::Retry, true }},
+                // 모르는 영수증이면 스토어가 4xx 로 답한다
+                {           ReceiptResponseType::Refused, { "%# does not know this purchase (status %#)", ReceiptStatus::Invalid, ReceiptDeliveryStatus::Refused, false }},
+                {          ReceiptResponseType::Answered,                                      { nullptr, ReceiptStatus::Valid, ReceiptDeliveryStatus::Confirmed, false }},
+            } );
+            return kArrResponseResult[type];
+        }
+    };
+
     StoreReceiptValidator::StoreReceiptValidator( ReceiptBuyerRule buyerRule, ReceiptPollSpan refundPollSpan, HTTPClient* pHTTPClient )
         : _buyerRule{ std::move( buyerRule ) }
         , _refundPollSpan{ refundPollSpan }
@@ -370,42 +391,21 @@ namespace sw
 
     void StoreReceiptValidator::finishValidation( const ReceiptCall& call, const HTTPClientResponse& response, UnixMilliseconds now )
     {
-        switch ( classifyResponse( response ) )
+        if ( response.getType() == HTTPResponseType::TransportFailed )
         {
-            case ReceiptResponseType::Unreachable:
-            {
-                if ( response.getType() == HTTPResponseType::TransportFailed )
-                {
-                    completeRetry( call, response.getFailureText() );
-                    return;
-                }
-                StringBuilder<constant::buffer::kMax256> reason;
-                reason.appendFormat( "%# answered status %#", getStoreName(), response.getStatusCode() );
-                completeRetry( call, reason.view() );
-                return;
-            }
-            case ReceiptResponseType::CredentialRejected:
-            {
-                onCredentialRejected( response );
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%# rejected our credentials (status %#)", getStoreName(), response.getStatusCode() );
-                completeRetry( call, textBuilder.view() );
-                return;
-            }
-            case ReceiptResponseType::Refused:
-            {
-                ReceiptValidationResult result = makeResult( call );
-                result._status                 = ReceiptStatus::Invalid; // 모르는 영수증이면 스토어가 4xx 로 답한다
-                StringBuilder<constant::buffer::kMax256> failureTextBuilder;
-                failureTextBuilder.appendFormat( "%# does not know this purchase (status %#)", getStoreName(), response.getStatusCode() );
-                result._failureText = failureTextBuilder.toString();
-                _completionBuffer.push( std::move( result ) );
-                return;
-            }
-            case ReceiptResponseType::Answered:
-            {
-                break;
-            }
+            completeRetry( call, response.getFailureText() );
+            return;
+        }
+        const ResponseResult& responseResult = ResponseResult::get( classifyResponse( response ) );
+        if ( responseResult._pFailureFormat != nullptr )
+        {
+            StringBuilder<constant::buffer::kMax256> failureText;
+            failureText.appendFormat( responseResult._pFailureFormat, getStoreName(), response.getStatusCode() );
+            ReceiptValidationResult failed = makeResult( call );
+            failed._status                 = responseResult._failureStatus;
+            failed._failureText            = failureText.toString();
+            _completionBuffer.push( std::move( failed ) );
+            return;
         }
         JSONDocument document{ TextCase::Exact };
         if ( document.tryParse( response.getBodyText() ) == false )
@@ -454,32 +454,11 @@ namespace sw
 
     void StoreReceiptValidator::finishDelivery( const ReceiptCall& call, const HTTPClientResponse& response )
     {
-        switch ( classifyResponse( response ) )
-        {
-            case ReceiptResponseType::Answered:
-            {
-                completeDelivery( call, ReceiptDeliveryStatus::Confirmed );
-                break;
-            }
-            case ReceiptResponseType::Refused:
-            {
-                // 이미 확인했거나 소비했거나 없어진 구매다. 다시 보내도 같고, 정말 확인되지 않았으면 스토어가 환불하고 환불 조회가 회수한다.
-                SW_LOG_WARNING_ID( "StoreReceiptValidator.DeliveryRefused", "%# refused a delivery confirmation (status %#) - it is not sent again", getStoreName(), response.getStatusCode() );
-                completeDelivery( call, ReceiptDeliveryStatus::Refused );
-                break;
-            }
-            case ReceiptResponseType::CredentialRejected:
-            {
-                onCredentialRejected( response );
-                completeDelivery( call, ReceiptDeliveryStatus::Retry );
-                break;
-            }
-            case ReceiptResponseType::Unreachable:
-            {
-                completeDelivery( call, ReceiptDeliveryStatus::Retry );
-                break;
-            }
-        }
+        const ReceiptDeliveryStatus status = ResponseResult::get( classifyResponse( response ) )._deliveryStatus;
+        // 이미 확인했거나 소비했거나 없어진 구매다. 다시 보내도 같고, 정말 확인되지 않았으면 스토어가 환불하고 환불 조회가 회수한다.
+        if ( status == ReceiptDeliveryStatus::Refused )
+            SW_LOG_WARNING_ID( "StoreReceiptValidator.DeliveryRefused", "%# refused a delivery confirmation (status %#) - it is not sent again", getStoreName(), response.getStatusCode() );
+        completeDelivery( call, status );
     }
 
     void StoreReceiptValidator::completeDelivery( const ReceiptCall& call, ReceiptDeliveryStatus status )
@@ -494,8 +473,6 @@ namespace sw
 
     void StoreReceiptValidator::finishRefundPage( const ReceiptCall& call, const HTTPClientResponse& response, UnixMilliseconds now )
     {
-        if ( classifyResponse( response ) == ReceiptResponseType::CredentialRejected )
-            onCredentialRejected( response );
         JSONDocument document{ TextCase::Exact };
         if ( response.isSuccess() == false || document.tryParse( response.getBodyText() ) == false )
         {
@@ -568,6 +545,8 @@ namespace sw
                 continue;
             const ReceiptCall call = std::move( callIt->second );
             _mapRequestToCall.erase( callIt );
+            if ( ResponseResult::get( classifyResponse( response ) )._bCredentialRejected )
+                onCredentialRejected( response ); // 요청 종류와 상관없이 자격을 버린다
             CallOps::getRow( call._type )._finish( *this, call, response, now );
         }
     }

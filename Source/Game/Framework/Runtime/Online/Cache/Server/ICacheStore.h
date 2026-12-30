@@ -97,7 +97,7 @@ namespace sw
     // 연산의 목록이다. 칸은 이름, 맡기기 전에 검사하는 칸(`CacheRequest::isWellFormed` — `ICacheStore.cpp` 의 `isWellFormed<칸>` 에서만 펼친다),
     // 키의 종류(값 · 정렬 집합 · 채널. 메모리 저장소가 `MemoryCacheStore.cpp` 의 `execute<종류>` 로 가른다)다.
     // 열거자(`CacheOperation`) · 요청 검사 · 키 종류 갈래가 여기서 나온다 — 연산을 더하면 여기 한 줄이고, 그 연산이 하는 일은 저장소마다의 갈래에 적는다
-    // (메모리 `MemoryCacheDatabase::execute<종류>`, RESP `RESPCacheStore::sendOperation` · `handleReply`). 요청을 짓는 `CacheRequest::make<연산>` 도 함께 더한다.
+    // (메모리 `MemoryCacheDatabase::execute<종류>` 의 갈래 하나, RESP `RESPCacheStore::OperationOps` 의 줄 하나). 요청을 짓는 `CacheRequest::make<연산>` 도 함께 더한다.
     // clang-format off
 #define SW_CACHE_OPERATION_LIST( X )                                                                                                                    \
     X( Get,             KeyOnly,     Value   )                                                                                                          \
@@ -122,6 +122,7 @@ namespace sw
     enum class CacheOperation : uint8
     {
         SW_CACHE_OPERATION_LIST( SW_CACHE_OPERATION_ENUMERATOR )
+        Count,
     };
 #undef SW_CACHE_OPERATION_ENUMERATOR
 

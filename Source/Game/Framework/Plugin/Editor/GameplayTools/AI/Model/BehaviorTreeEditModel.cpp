@@ -333,9 +333,8 @@ namespace sw::editor
         }
         if ( BehaviorTreeNames::kDepthLimits.allowsDepth( depth ) == false )
             return unexpected( Internal::makeNodeError( node, "The node is nested too deep" ) );
-        const bool bLeaf = BehaviorTree::getCategory( type ) == BehaviorNodeCategory::Leaf;
-        if ( bLeaf && node.findChild().isValid() )
-            return unexpected( Internal::makeNodeError( node, EnumNameCache::getEnumText( BehaviorNodeCategory::Leaf ) ) );
+        if ( BehaviorTree::canHaveChild( type ) == false && node.findChild().isValid() )
+            return unexpected( Internal::makeNodeError( node, EnumNameCache::getEnumText( BehaviorTree::getCategory( type ) ) ) );
 
         Node              value{};
         ValidationContext context( "BehaviorTreeEditModel" );

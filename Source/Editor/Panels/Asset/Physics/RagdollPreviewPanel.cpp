@@ -170,17 +170,9 @@ namespace sw::editor
         desc._target._pType     = RagdollPreviewViewModel::getBodyType();
         desc._target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &RagdollPreviewViewModel::commitBodyProperty, &_model );
         desc._hiddenProperty    = _model.findHiddenProperty();
-        switch ( _grid.drawItemEditor( desc ) )
-        {
-            case EditorItemEdit::Duplicate:
-                _model.duplicateSelectedBody();
-                break;
-            case EditorItemEdit::Remove:
-                _model.removeSelectedBody();
-                break;
-            case EditorItemEdit::None:
-                break;
-        }
+        desc._onDuplicate       = SW_DELEGATE_METHOD( Delegate<void()>, &RagdollPreviewViewModel::duplicateSelectedBody, &_model );
+        desc._onRemove          = SW_DELEGATE_METHOD( Delegate<void()>, &RagdollPreviewViewModel::removeSelectedBody, &_model );
+        _grid.drawItemEditor( desc );
     }
 
     void RagdollPreviewPanel::drawShapeHandles( const float4x4& viewProjection, const float2& imagePosition, const float2& imageSize )

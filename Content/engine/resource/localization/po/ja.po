@@ -906,6 +906,21 @@ msgctxt "Enum.RenderViewMode.Wireframe"
 msgid "Wireframe"
 msgstr "ワイヤーフレーム"
 
+#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/RuinTrialEncounter.h
+msgctxt "Enum.RuinTrialCue.Feint"
+msgid "Feint"
+msgstr "フェイント"
+
+#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/RuinTrialEncounter.h
+msgctxt "Enum.RuinTrialCue.Ready"
+msgid "Sheathe your blade and wait"
+msgstr "刀を納めて待て"
+
+#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/RuinTrialEncounter.h
+msgctxt "Enum.RuinTrialCue.Strike"
+msgid "Now!"
+msgstr "今だ!"
+
 #: Source/Engine/Gameplay/Sequencer/SequenceTimelineUtil.h
 msgctxt "Enum.SequenceCameraSignalType.CinematicBegin"
 msgid "blend in"
@@ -1468,21 +1483,6 @@ msgstr "元に戻すまで"
 msgctxt "RuinTrial.BossWindUp"
 msgid "The giant strikes down"
 msgstr "巨人が振り下ろす"
-
-#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
-msgctxt "RuinTrial.CueFeint"
-msgid "Feint"
-msgstr "フェイント"
-
-#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
-msgctxt "RuinTrial.CueReady"
-msgid "Sheathe your blade and wait"
-msgstr "刀を納めて待て"
-
-#: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
-msgctxt "RuinTrial.CueStrike"
-msgid "Now!"
-msgstr "今だ!"
 
 #: Source/Game/Framework/Kits/Genre/Action/RuinTrial/Client/RuinTrialViewComponent.cpp
 msgctxt "RuinTrial.PerilSweep"

@@ -521,26 +521,32 @@ namespace sw::editor
             {
                 MeshModifierEditorSubsystem* pSession     = EditorSubsystem::findSubsystem<MeshModifierEditorSubsystem>();
                 EditorViewportMouseCapture&  mouseCapture = EditorSubsystem::getSubsystem<EditorViewportToolSubsystem>().getMouseCapture();
+                const bool                   bCannotApply = _bFrameValid == SW_FALSE || pSession == nullptr;
+                const auto                   end          = [&]
+                {
+                    _drag.end( mouseCapture );
+                    if ( pSession != nullptr )
+                        pSession->flushEdit(); // 끌기 동안 쥔 구간을 한 단계로 올린다(패널이 닫혀 있어도)
+                };
                 for ( const MeshModifierHandleCommand& command : listCommand )
                 {
-                    const bool bCannotApply = _bFrameValid == SW_FALSE || pSession == nullptr;
-                    if ( command._type == EditorDragCommandType::End || bCannotApply )
+                    if ( bCannotApply )
                     {
-                        _drag.end( mouseCapture );
-                        if ( pSession != nullptr )
-                            pSession->flushEdit(); // 끌기 동안 쥔 구간을 한 단계로 올린다(패널이 닫혀 있어도)
+                        end();
                         continue;
                     }
-                    if ( command._type == EditorDragCommandType::Drag )
+                    EditorDragCommandUtil::dispatch(
+                        command._type, [&]
+                    {
+                        if ( command._bSelectPoint )
+                            pSession->setSelectedControlPoint( command._pointIndex );
+                        _drag.begin( mouseCapture, command._handle, _frame, command._modifierIndex, command._pointIndex, command._ray );
+                    }, [&]
                     {
                         _drag.renewClaim( mouseCapture );
                         if ( command._bHasRay )
                             _drag.update( *pSession, _frame, _pointSet, command._ray );
-                        continue;
-                    }
-                    if ( command._bSelectPoint )
-                        pSession->setSelectedControlPoint( command._pointIndex );
-                    _drag.begin( mouseCapture, command._handle, _frame, command._modifierIndex, command._pointIndex, command._ray );
+                    }, end );
                 }
             }
 

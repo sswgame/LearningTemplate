@@ -119,7 +119,7 @@ namespace sw
         const InteractionProgress*      pProgress = match.findActivityProgress( survivor );
         if ( pProgress != nullptr && match.respondSkillCheck( survivor, pProgress->getTime() ) )
             return;
-        if ( self._activity == SurvivorActivity::InLocker )
+        if ( self.isHidden() )
         {
             match.exitLocker( survivor );
             return;

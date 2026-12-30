@@ -159,7 +159,7 @@ namespace sw
                 const ProjectileTargetID racerID       = ProjectileTargetID::fromIndex( racer );
                 const KartRace::Racer&   kart          = _race._listRacer[racerIndex];
                 const bool               bOwnerGrace   = racerID == projectile._owner && projectile._age < _race._settings._ownerGrace.toSecondsFloat32();
-                const bool               bNotTarget    = pItem->_type == KartItemType::LeaderShell && racerID != projectile._target;
+                const bool               bNotTarget    = KartItemTraits::get( pItem->_type )._bChasesLeader && racerID != projectile._target;
                 const bool               bSkipHitCheck = kart._bFinished == SW_TRUE || bOwnerGrace || bNotTarget || projectile.hasHit( racerID );
                 if ( bSkipHitCheck )
                     continue;
@@ -859,53 +859,32 @@ namespace sw
 
         // 아이템은 공통 발사체다. 운동(속력 · 유도 · 반지름 · 수명 · 폭발 반지름)은 아이템의 탄 정의이고, 정의 id 는 반응을 찾는 아이템 id 다.
         // 수정자가 없어 탄 값 그대로라 쓸 때 푼다. 평면(법선 Y)에 묶여 −Y 중력은 의미가 없으므로 넘기지 않는다.
-        const float3    forward    = kart._motor.computeForward();
-        const float3&   position   = kart._motor.getPosition();
-        const float3    flat       = float3{ forward._x, 0.0f, forward._z };
-        ProjectileState projectile = pProjectile != nullptr ? ProjectileState::launch( ResolvedShot::resolve( *pProjectile, {}, {} ), position, flat, 0.0f ) : ProjectileState{};
-        projectile._defID          = itemID;
-        projectile._owner          = ProjectileTargetID::fromIndex( racer );
-        const float32 launch       = _settings._kartRadius + projectile._radius + 0.5f;
-        projectile._position       = float3{ position._x + forward._x * launch, position._y, position._z + forward._z * launch };
-        switch ( pItem->_type )
+        const float3    forward      = kart._motor.computeForward();
+        const float3&   position     = kart._motor.getPosition();
+        const float3    flat         = float3{ forward._x, 0.0f, forward._z };
+        ProjectileState projectile   = pProjectile != nullptr ? ProjectileState::launch( ResolvedShot::resolve( *pProjectile, {}, {} ), position, flat, 0.0f ) : ProjectileState{};
+        projectile._defID            = itemID;
+        projectile._owner            = ProjectileTargetID::fromIndex( racer );
+        const float32 launch         = _settings._kartRadius + projectile._radius + 0.5f;
+        projectile._position         = float3{ position._x + forward._x * launch, position._y, position._z + forward._z * launch };
+        const KartItemTraits& traits = KartItemTraits::get( pItem->_type );
+        if ( traits._bDropsBehind )
         {
-            case KartItemType::Banana:
-            {
-                projectile._velocity = float3{};
-                projectile._turnRate = 0.0f;
-                projectile._position = float3{ position._x - forward._x * _settings._dropBehindDistance, position._y,
-                                               position._z - forward._z * _settings._dropBehindDistance };
-                (void)_projectiles.spawn( projectile ); // 탄 id 는 쓰지 않는다
-                break;
-            }
-            case KartItemType::GreenShell:
-            {
-                (void)_projectiles.spawn( projectile );
-                break;
-            }
-            case KartItemType::RedShell:
-            {
-                projectile._target = ProjectileTargetID::fromIndex( pickHomingShellTarget( racer ) ); // 못 고르면 곧게 나간다
-                (void)_projectiles.spawn( projectile );
-                break;
-            }
-            case KartItemType::LeaderShell:
-            {
-                projectile._target = ProjectileTargetID::fromIndex( findLeaderInRace() );
-                (void)_projectiles.spawn( projectile );
-                break;
-            }
-            case KartItemType::Booster:
-            {
-                boostKart( kart, pItem->_boostTime );
-                break;
-            }
-            case KartItemType::Shield:
-            {
-                kart._shieldTime.start( pItem->_shieldTime );
-                break;
-            }
+            projectile._velocity = float3{};
+            projectile._turnRate = 0.0f;
+            projectile._position = float3{ position._x - forward._x * _settings._dropBehindDistance, position._y,
+                                           position._z - forward._z * _settings._dropBehindDistance };
         }
+        if ( traits._bChasesAhead )
+            projectile._target = ProjectileTargetID::fromIndex( pickHomingShellTarget( racer ) ); // 못 고르면 곧게 나간다
+        if ( traits._bChasesLeader )
+            projectile._target = ProjectileTargetID::fromIndex( findLeaderInRace() );
+        if ( traits._bProjectile )
+            (void)_projectiles.spawn( projectile ); // 탄 id 는 쓰지 않는다
+        if ( traits._bBoosts )
+            boostKart( kart, pItem->_boostTime );
+        if ( traits._bShields )
+            kart._shieldTime.start( pItem->_shieldTime );
         return true;
     }
 
@@ -956,7 +935,7 @@ namespace sw
             const KartItemFragment* pItem = findKartItem( projectile._defID );
             if ( pItem == nullptr )
                 projectile._bAlive = SW_FALSE;
-            else if ( pItem->_type == KartItemType::LeaderShell )
+            else if ( KartItemTraits::get( pItem->_type )._bChasesLeader )
                 projectile._target = ProjectileTargetID::fromIndex( findLeaderInRace() );
         }
         _projectiles.removeDead();
@@ -976,7 +955,7 @@ namespace sw
             const KartItemFragment* pItem = findKartItem( event._projectile._defID );
             if ( event._type != ProjectileEvent::Type::Hit || pItem == nullptr )
                 continue;
-            if ( pItem->_type == KartItemType::LeaderShell )
+            if ( KartItemTraits::get( pItem->_type )._bChasesLeader )
                 explode( event._projectile, *pItem );
             else
                 (void)applyHit( event._hit._other.toIndex(), event._projectile._owner.toIndex(), event._projectile._defID, *pItem ); // 방어막이 막으면 false 이며, 맞지 않았을 뿐이다
@@ -1002,8 +981,8 @@ namespace sw
         const bool              bHolding = kart._bAI == SW_FALSE && kart._input._bGuardItem != SW_FALSE;
         if ( pItem == nullptr || bHolding == false )
             return false;
-        const bool bShell = pItem->_type == KartItemType::GreenShell || pItem->_type == KartItemType::RedShell;
-        return bShell || pItem->_type == KartItemType::Banana;
+        const KartItemTraits& traits = KartItemTraits::get( pItem->_type );
+        return traits._bProjectile && traits._bChasesLeader == false;
     }
 
     bool KartRace::applyHit( int32 victim, int32 attacker, const hashed_string& itemID, const KartItemFragment& def )

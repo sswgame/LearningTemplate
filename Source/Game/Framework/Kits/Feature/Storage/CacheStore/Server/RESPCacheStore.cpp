@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/RESPCacheStore.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
@@ -41,6 +42,346 @@ namespace sw
             static int64 toExpireMilliseconds( Duration ttl ) { return ( ttl.toNanoseconds() - 1 ) / constant::time::kNanosecondsPerMillisecond + 1; }
         };
     } // namespace
+
+    /** @brief 연산마다 보내는 명령과 그 답을 읽는 법입니다. 연산을 더하면 여기 한 줄을 더하고, 빠지면 컴파일되지 않습니다. */
+    struct RESPCacheStore::OperationOps
+    {
+        using Internal = RESPCacheStoreInternal;
+
+        struct Row
+        {
+            void ( *_send )( RESPCacheStore& self, Operation& operation, const string& key ); ///< @p key 는 접두어를 붙인 키다
+            void ( *_readReply )( RESPCacheStore& self, Operation& operation, uint32 step, const RESPValue& value );
+        };
+
+        // ---- 보내기 ----
+        static void sendGet( RESPCacheStore& self, Operation& operation, const string& key )
+        {
+            self.sendCommand( operation, RESPCommand{ "GET" }.addText( key ), Internal::kStepFirst );
+        }
+
+        static void sendSet( RESPCacheStore& self, Operation& operation, const string& key )
+        {
+            RESPCommand command = makeSetCommand( operation._request, key );
+            if ( operation._request._condition == CacheCondition::IfAbsent )
+                command.addText( "NX" );
+            else if ( operation._request._condition == CacheCondition::IfPresent )
+                command.addText( "XX" );
+            self.sendCommand( operation, command, Internal::kStepFirst );
+        }
+
+        static void sendErase( RESPCacheStore& self, Operation& operation, const string& key )
+        {
+            self.sendCommand( operation, makeEraseCommand( operation._request, key ), Internal::kStepFirst );
+        }
+
+        static void sendWatchedGet( RESPCacheStore& self, Operation& operation, const string& key )
+        {
+            // WATCH 는 이 연결의 상태이므로 GET 답을 볼 때까지 뒤 요청을 내보내지 않는다.
+            self._blockingRequestID = operation._reply._requestID;
+            self.sendCommand( operation, RESPCommand{ "WATCH" }.addText( key ), Internal::kStepFirst );
+            self.sendCommand( operation, RESPCommand{ "GET" }.addText( key ), Internal::kStepSecond );
+        }
+
+        static void sendIncrement( RESPCacheStore& self, Operation& operation, const string& key )
+        {
+            const CacheRequest& request = operation._request;
+            if ( request._ttl <= Duration::zero() )
+            {
+                self.sendCommand( operation, RESPCommand{ "INCRBY" }.addText( key ).addInteger( request._delta ), Internal::kStepFirst );
+                return;
+            }
+            // 새로 생긴 키에만 만료를 건다. 키가 없을 때만 0을 만료와 함께 두고 더하며, 한 트랜잭션으로 처리하므로 Lua 가 필요 없다.
+            self.sendCommand( operation, RESPCommand{ "MULTI" }, Internal::kStepFirst );
+            self.sendCommand( operation, RESPCommand{ "SET" }.addText( key ).addText( "0" ).addText( "PX" ).addInteger( Internal::toExpireMilliseconds( request._ttl ) ).addText( "NX" ),
+                              Internal::kStepSecond );
+            self.sendCommand( operation, RESPCommand{ "INCRBY" }.addText( key ).addInteger( request._delta ), Internal::kStepThird );
+            self.sendCommand( operation, RESPCommand{ "EXEC" }, Internal::kStepFourth );
+        }
+
+        static void sendExpire( RESPCacheStore& self, Operation& operation, const string& key )
+        {
+            const Duration ttl = operation._request._ttl;
+            if ( ttl <= Duration::zero() )
+                self.sendCommand( operation, makeEraseCommand( operation._request, key ), Internal::kStepFirst );
+            else
+                self.sendCommand( operation, RESPCommand{ "PEXPIRE" }.addText( key ).addInteger( Internal::toExpireMilliseconds( ttl ) ), Internal::kStepFirst );
+        }
+
+        static void sendScoreSet( RESPCacheStore& self, Operation& operation, const string& key )
+        {
+            self.sendCommand( operation, RESPCommand{ "ZADD" }.addText( key ).addInteger( operation._request._score ).addText( operation._request._member ), Internal::kStepFirst );
+        }
+
+        static void sendScoreAdd( RESPCacheStore& self, Operation& operation, const string& key )
+        {
+            self.sendCommand( operation, RESPCommand{ "ZINCRBY" }.addText( key ).addInteger( operation._request._score ).addText( operation._request._member ), Internal::kStepFirst );
+        }
+
+        static void sendScoreRemove( RESPCacheStore& self, Operation& operation, const string& key )
+        {
+            self.sendCommand( operation, RESPCommand{ "ZREM" }.addText( key ).addText( operation._request._member ), Internal::kStepFirst );
+        }
+
+        static void sendScoreRank( RESPCacheStore& self, Operation& operation, const string& key )
+        {
+            self.sendCommand( operation, RESPCommand{ "ZREVRANK" }.addText( key ).addText( operation._request._member ), Internal::kStepFirst );
+            self.sendCommand( operation, RESPCommand{ "ZSCORE" }.addText( key ).addText( operation._request._member ), Internal::kStepSecond );
+        }
+
+        static void sendScoreRange( RESPCacheStore& self, Operation& operation, const string& key )
+        {
+            const int64 stopIndex = static_cast<int64>( operation._request._offset ) + operation._request._count - 1;
+            self.sendCommand( operation, RESPCommand{ "ZREVRANGE" }.addText( key ).addInteger( operation._request._offset ).addInteger( stopIndex ).addText( "WITHSCORES" ),
+                              Internal::kStepFirst );
+        }
+
+        static void sendPublish( RESPCacheStore& self, Operation& operation, const string& key )
+        {
+            self.sendCommand( operation, RESPCommand{ "PUBLISH" }.addText( key ).addBytes( accessValue( operation._request ).reveal() ), Internal::kStepFirst );
+        }
+
+        static RESPCommand makeEraseCommand( const CacheRequest&, string_view key )
+        {
+            RESPCommand command{ "DEL" };
+            command.addText( key );
+            return command;
+        }
+
+        // ---- 답 읽기 ----
+        static void readGet( RESPCacheStore&, Operation& operation, uint32, const RESPValue& value )
+        {
+            CacheReply& reply = operation._reply;
+            if ( value.isNull() || Internal::isWrongType( value ) )
+                reply._result = ServiceStoreResult::NotFound; // 정렬 집합 키는 값으로는 없는 것이다. 메모리 구현과 같다
+            else if ( value._type != RESPValueType::BulkString )
+                reply._result = ServiceStoreResult::Invalid;
+            else
+                accessValue( reply ).assign( value._bytes.data(), value._bytes.size() ); // 캐시 답 형식(`CacheReply`)은 저장소 공용이다. 둘 다 지우는 버퍼다
+        }
+
+        static void readSet( RESPCacheStore&, Operation& operation, uint32, const RESPValue& value )
+        {
+            if ( value.isNull() )
+                operation._reply._result = ServiceStoreResult::Conflict;
+            else if ( value.isText( "OK" ) == false )
+                operation._reply._result = ServiceStoreResult::Invalid;
+        }
+
+        /** @brief 바꾼 키 · 멤버 수입니다. 0 이면 없던 것이다. */
+        static void readChangedCount( RESPCacheStore&, Operation& operation, uint32, const RESPValue& value )
+        {
+            if ( value._type != RESPValueType::Integer )
+                operation._reply._result = ServiceStoreResult::Invalid;
+            else if ( value._integer == 0 )
+                operation._reply._result = ServiceStoreResult::NotFound;
+        }
+
+        static void readCompareAndSet( RESPCacheStore& self, Operation& operation, uint32 step, const RESPValue& value ) { readCompare( self, operation, step, value, &RESPCacheStore::makeSetCommand ); }
+
+        static void readCompareAndErase( RESPCacheStore& self, Operation& operation, uint32 step, const RESPValue& value ) { readCompare( self, operation, step, value, &OperationOps::makeEraseCommand ); }
+
+        /** @brief WATCH · GET 의 답을 보고, 값이 기대와 같으면 @p makeWriteCommand 의 쓰기를 한 트랜잭션으로 보냅니다. */
+        static void readCompare( RESPCacheStore& self, Operation& operation, uint32 step, const RESPValue& value, RESPCommand ( *makeWriteCommand )( const CacheRequest& request, string_view key ) )
+        {
+            CacheReply& reply = operation._reply;
+            if ( step == Internal::kStepFirst ) // WATCH 의 답이다. 지켜보지 못하면 비교와 쓰기가 한 덩어리가 아니다
+            {
+                if ( value.isText( "OK" ) == false )
+                    reply._result = ServiceStoreResult::Invalid;
+                return;
+            }
+            if ( step == Internal::kStepSecond ) // GET 의 답이다. 다음 명령을 정한다
+            {
+                const SecretBytes& expectedBytes = accessExpected( operation._request );
+                const bool         bMatches      = value._type == RESPValueType::BulkString && SecureUtil::equalsConstantTime( value._bytes.view(), expectedBytes.revealText() ); // 메모리 저장소와 같이 시간이 값에 매이지 않게 견준다
+                if ( reply._result == ServiceStoreResult::Ok && bMatches == false )
+                    reply._result = ServiceStoreResult::Conflict;
+                if ( reply._result != ServiceStoreResult::Ok )
+                {
+                    self.sendCommand( operation, RESPCommand{ "UNWATCH" }, Internal::kStepCompareUnwatch );
+                }
+                else
+                {
+                    const string key = self.makeKey( operation._request._key );
+                    self.sendCommand( operation, RESPCommand{ "MULTI" }, Internal::kStepCompareMulti );
+                    self.sendCommand( operation, makeWriteCommand( operation._request, key ), Internal::kStepCompareWrite );
+                    self.sendCommand( operation, RESPCommand{ "EXEC" }, Internal::kStepCompareExec );
+                }
+                self.resumeAfterWatch( operation );
+                return;
+            }
+            if ( step != Internal::kStepCompareExec )
+                return;
+            const bool bWritten = value._type == RESPValueType::Array && value._listElement.size() == 1 && value._listElement[0].isError() == false;
+            if ( value.isNull() )
+                reply._result = ServiceStoreResult::Conflict; // WATCH 뒤에 다른 곳에서 값을 바꿨다
+            else if ( bWritten == false )
+                reply._result = ServiceStoreResult::Invalid; // 트랜잭션이 서지 않았거나 안의 쓰기가 졌다
+        }
+
+        /** @brief INCRBY 의 답입니다. 만료가 있으면 MULTI · SET NX · INCRBY · EXEC 중 EXEC 의 둘째 원소가 결과입니다. */
+        static void readIncrement( RESPCacheStore&, Operation& operation, uint32 step, const RESPValue& value )
+        {
+            CacheReply& reply          = operation._reply;
+            const bool  bSingleCommand = operation._request._ttl <= Duration::zero();
+            if ( bSingleCommand )
+            {
+                if ( value._type == RESPValueType::Integer )
+                    reply._integer = value._integer;
+                else
+                    reply._result = ServiceStoreResult::Invalid; // 정수가 아닌 값이거나 범위를 넘었다
+                return;
+            }
+            if ( step != Internal::kStepFourth )
+                return; // MULTI 와 QUEUED 의 답이다
+            const bool bExecuted = value._type == RESPValueType::Array && value._listElement.size() == 2;
+            if ( bExecuted == false || value._listElement[1]._type != RESPValueType::Integer )
+            {
+                reply._result = ServiceStoreResult::Invalid;
+                return;
+            }
+            reply._integer = value._listElement[1]._integer;
+        }
+
+        /** @brief WATCH · GET 뒤 셈에 남은 만큼만 빼는 MULTI · INCRBY · EXEC 의 답입니다. 뺄 것이 없으면(없는 키 · 0 이하) UNWATCH 로 끝냅니다. */
+        static void readDecrementClamped( RESPCacheStore& self, Operation& operation, uint32 step, const RESPValue& value )
+        {
+            CacheReply& reply = operation._reply;
+            if ( step == Internal::kStepFirst ) // WATCH 의 답이다. 지켜보지 못하면 읽기와 빼기가 한 덩어리가 아니다
+            {
+                if ( value.isText( "OK" ) == false )
+                    reply._result = ServiceStoreResult::Invalid;
+                return;
+            }
+            if ( step == Internal::kStepSecond ) // GET 의 답이다. 셈에 남은 만큼만 뺀다
+            {
+                int64 current = 0;
+                if ( reply._result == ServiceStoreResult::Ok && value.isNull() )
+                    reply._result = ServiceStoreResult::NotFound; // 없는 키는 만들지 않는다
+                else if ( reply._result == ServiceStoreResult::Ok && value.tryReadIntegerText( current ) == false )
+                    reply._result = ServiceStoreResult::Invalid; // 정수가 아닌 값이거나 다른 종류의 키(WRONGTYPE)
+                const int64 taken = current < operation._request._delta ? current : operation._request._delta;
+                if ( reply._result != ServiceStoreResult::Ok || taken <= 0 )
+                {
+                    reply._integer = current; // 뺄 것이 없다 — 0 이하인 셈은 그대로 둔다
+                    self.sendCommand( operation, RESPCommand{ "UNWATCH" }, Internal::kStepCompareUnwatch );
+                }
+                else
+                {
+                    // `INCRBY` 는 만료를 건드리지 않는다. 그 사이 다른 곳이 셈을 바꿨으면 EXEC 가 널이라 넘치게 빼지 않는다.
+                    self.sendCommand( operation, RESPCommand{ "MULTI" }, Internal::kStepCompareMulti );
+                    self.sendCommand( operation, RESPCommand{ "INCRBY" }.addText( self.makeKey( operation._request._key ) ).addInteger( -taken ), Internal::kStepCompareWrite );
+                    self.sendCommand( operation, RESPCommand{ "EXEC" }, Internal::kStepCompareExec );
+                }
+                self.resumeAfterWatch( operation );
+                return;
+            }
+            if ( step != Internal::kStepCompareExec )
+                return;
+            const bool bWritten = value._type == RESPValueType::Array && value._listElement.size() == 1 && value._listElement[0]._type == RESPValueType::Integer;
+            if ( value.isNull() )
+                reply._result = ServiceStoreResult::Conflict; // WATCH 뒤에 다른 곳에서 셈을 바꿨다 — 부른 쪽이 다시 맡긴다
+            else if ( bWritten == false )
+                reply._result = ServiceStoreResult::Invalid;
+            else
+                reply._integer = value._listElement[0]._integer;
+        }
+
+        static void readScoreSet( RESPCacheStore&, Operation& operation, uint32, const RESPValue& value )
+        {
+            if ( value._type != RESPValueType::Integer )
+                operation._reply._result = ServiceStoreResult::Invalid; // WRONGTYPE
+        }
+
+        static void readScoreAdd( RESPCacheStore&, Operation& operation, uint32, const RESPValue& value )
+        {
+            int64 score = 0;
+            if ( value.tryReadIntegerText( score ) == false )
+            {
+                operation._reply._result = ServiceStoreResult::Invalid;
+                return;
+            }
+            operation._reply._integer = score;
+            operation._reply._score   = score;
+        }
+
+        /** @brief ZREVRANK(첫 단계)와 ZSCORE(둘째 단계)의 답입니다. 앞 단계가 실패했으면 뒤 답은 보지 않습니다. */
+        static void readScoreRank( RESPCacheStore&, Operation& operation, uint32 step, const RESPValue& value )
+        {
+            CacheReply& reply = operation._reply;
+            if ( reply._result != ServiceStoreResult::Ok )
+                return;
+            if ( value.isNull() )
+            {
+                reply._result = ServiceStoreResult::NotFound;
+                return;
+            }
+            if ( step == Internal::kStepFirst )
+            {
+                if ( value._type == RESPValueType::Integer )
+                    reply._integer = value._integer;
+                else
+                    reply._result = ServiceStoreResult::Invalid; // WRONGTYPE
+                return;
+            }
+            int64 score = 0;
+            if ( value.tryReadIntegerText( score ) )
+                reply._score = score;
+            else
+                reply._result = ServiceStoreResult::Invalid;
+        }
+
+        static void readScoreRange( RESPCacheStore&, Operation& operation, uint32, const RESPValue& value )
+        {
+            CacheReply& reply = operation._reply;
+            if ( value._type != RESPValueType::Array || value._listElement.size() % 2 != 0 )
+            {
+                reply._result = ServiceStoreResult::Invalid;
+                return;
+            }
+            for ( size_t index = 0; index < value._listElement.size(); index += 2 )
+            {
+                CacheReply::ScoredMember& member = reply._listMember.emplace_back();
+                member._member                   = string( value._listElement[index].getText() );
+                if ( value._listElement[index + 1].tryReadIntegerText( member._score ) == false )
+                {
+                    reply._result = ServiceStoreResult::Invalid;
+                    reply._listMember.clear();
+                    return;
+                }
+            }
+        }
+
+        static void readPublish( RESPCacheStore&, Operation& operation, uint32, const RESPValue& value )
+        {
+            if ( value._type == RESPValueType::Integer )
+                operation._reply._integer = value._integer;
+            else
+                operation._reply._result = ServiceStoreResult::Invalid;
+        }
+
+        static const Row& getRow( CacheOperation operation )
+        {
+            static constexpr EnumArray<CacheOperation, Row> kArrRow = EnumArray<CacheOperation, Row>::makeKeyed( {
+                {             CacheOperation::Get,                     { &OperationOps::sendGet, &OperationOps::readGet }},
+                {             CacheOperation::Set,                     { &OperationOps::sendSet, &OperationOps::readSet }},
+                {           CacheOperation::Erase,          { &OperationOps::sendErase, &OperationOps::readChangedCount }},
+                {   CacheOperation::CompareAndSet,    { &OperationOps::sendWatchedGet, &OperationOps::readCompareAndSet }},
+                { CacheOperation::CompareAndErase,  { &OperationOps::sendWatchedGet, &OperationOps::readCompareAndErase }},
+                {       CacheOperation::Increment,         { &OperationOps::sendIncrement, &OperationOps::readIncrement }},
+                {CacheOperation::DecrementClamped, { &OperationOps::sendWatchedGet, &OperationOps::readDecrementClamped }},
+                {          CacheOperation::Expire,         { &OperationOps::sendExpire, &OperationOps::readChangedCount }},
+                {        CacheOperation::ScoreSet,           { &OperationOps::sendScoreSet, &OperationOps::readScoreSet }},
+                {        CacheOperation::ScoreAdd,           { &OperationOps::sendScoreAdd, &OperationOps::readScoreAdd }},
+                {     CacheOperation::ScoreRemove,    { &OperationOps::sendScoreRemove, &OperationOps::readChangedCount }},
+                {       CacheOperation::ScoreRank,         { &OperationOps::sendScoreRank, &OperationOps::readScoreRank }},
+                {      CacheOperation::ScoreRange,       { &OperationOps::sendScoreRange, &OperationOps::readScoreRange }},
+                {         CacheOperation::Publish,             { &OperationOps::sendPublish, &OperationOps::readPublish }},
+            } );
+            return kArrRow[operation];
+        }
+    };
 
     RESPCacheStore::RESPCacheStore( ClockReference clock )
         : _clock{ clock }
@@ -306,105 +647,7 @@ namespace sw
             finishOperation( operation, ServiceStoreResult::Unavailable ); // 백오프 중이므로 기다리게 하지 않는다
             return;
         }
-        const CacheRequest& request = operation._request;
-        const string        key     = makeKey( request._key );
-        switch ( request._operation )
-        {
-            case CacheOperation::Get:
-            {
-                sendCommand( operation, RESPCommand{ "GET" }.addText( key ), RESPCacheStoreInternal::kStepFirst );
-                break;
-            }
-            case CacheOperation::Set:
-            {
-                RESPCommand command = makeSetCommand( request, key );
-                if ( request._condition == CacheCondition::IfAbsent )
-                    command.addText( "NX" );
-                else if ( request._condition == CacheCondition::IfPresent )
-                    command.addText( "XX" );
-                sendCommand( operation, command, RESPCacheStoreInternal::kStepFirst );
-                break;
-            }
-            case CacheOperation::Erase:
-            {
-                sendCommand( operation, RESPCommand{ "DEL" }.addText( key ), RESPCacheStoreInternal::kStepFirst );
-                break;
-            }
-            case CacheOperation::CompareAndSet:
-            case CacheOperation::CompareAndErase:
-            case CacheOperation::DecrementClamped:
-            {
-                // WATCH 는 이 연결의 상태이므로 GET 답을 볼 때까지 뒤 요청을 내보내지 않는다.
-                _blockingRequestID = operation._reply._requestID;
-                sendCommand( operation, RESPCommand{ "WATCH" }.addText( key ), RESPCacheStoreInternal::kStepFirst );
-                sendCommand( operation, RESPCommand{ "GET" }.addText( key ), RESPCacheStoreInternal::kStepSecond );
-                break;
-            }
-            case CacheOperation::Increment:
-            {
-                if ( request._ttl <= Duration::zero() )
-                {
-                    sendCommand( operation, RESPCommand{ "INCRBY" }.addText( key ).addInteger( request._delta ), RESPCacheStoreInternal::kStepFirst );
-                    break;
-                }
-                // 새로 생긴 키에만 만료를 건다. 키가 없을 때만 0을 만료와 함께 두고 더하며, 한 트랜잭션으로 처리하므로 Lua 가 필요 없다.
-                sendCommand( operation, RESPCommand{ "MULTI" }, RESPCacheStoreInternal::kStepFirst );
-                sendCommand( operation, RESPCommand{ "SET" }.addText( key ).addText( "0" ).addText( "PX" ).addInteger( RESPCacheStoreInternal::toExpireMilliseconds( request._ttl ) ).addText( "NX" ),
-                             RESPCacheStoreInternal::kStepSecond );
-                sendCommand( operation, RESPCommand{ "INCRBY" }.addText( key ).addInteger( request._delta ), RESPCacheStoreInternal::kStepThird );
-                sendCommand( operation, RESPCommand{ "EXEC" }, RESPCacheStoreInternal::kStepFourth );
-                break;
-            }
-            case CacheOperation::Expire:
-            {
-                if ( request._ttl <= Duration::zero() )
-                {
-                    sendCommand( operation, RESPCommand{ "DEL" }.addText( key ), RESPCacheStoreInternal::kStepFirst );
-                }
-                else
-                {
-                    sendCommand( operation, RESPCommand{ "PEXPIRE" }.addText( key ).addInteger( RESPCacheStoreInternal::toExpireMilliseconds( request._ttl ) ),
-                                 RESPCacheStoreInternal::kStepFirst );
-                }
-                break;
-            }
-            case CacheOperation::ScoreSet:
-            {
-                sendCommand( operation, RESPCommand{ "ZADD" }.addText( key ).addInteger( request._score ).addText( request._member ),
-                             RESPCacheStoreInternal::kStepFirst );
-                break;
-            }
-            case CacheOperation::ScoreAdd:
-            {
-                sendCommand( operation, RESPCommand{ "ZINCRBY" }.addText( key ).addInteger( request._score ).addText( request._member ),
-                             RESPCacheStoreInternal::kStepFirst );
-                break;
-            }
-            case CacheOperation::ScoreRemove:
-            {
-                sendCommand( operation, RESPCommand{ "ZREM" }.addText( key ).addText( request._member ), RESPCacheStoreInternal::kStepFirst );
-                break;
-            }
-            case CacheOperation::ScoreRank:
-            {
-                sendCommand( operation, RESPCommand{ "ZREVRANK" }.addText( key ).addText( request._member ), RESPCacheStoreInternal::kStepFirst );
-                sendCommand( operation, RESPCommand{ "ZSCORE" }.addText( key ).addText( request._member ), RESPCacheStoreInternal::kStepSecond );
-                break;
-            }
-            case CacheOperation::ScoreRange:
-            {
-                const int64 stopIndex = static_cast<int64>( request._offset ) + request._count - 1;
-                sendCommand( operation,
-                             RESPCommand{ "ZREVRANGE" }.addText( key ).addInteger( request._offset ).addInteger( stopIndex ).addText( "WITHSCORES" ),
-                             RESPCacheStoreInternal::kStepFirst );
-                break;
-            }
-            case CacheOperation::Publish:
-            {
-                sendCommand( operation, RESPCommand{ "PUBLISH" }.addText( key ).addBytes( accessValue( request ).reveal() ), RESPCacheStoreInternal::kStepFirst );
-                break;
-            }
-        }
+        OperationOps::getRow( operation._request._operation )._send( *this, operation, makeKey( operation._request._key ) );
     }
 
     void RESPCacheStore::sendCommand( Operation& operation, const RESPCommand& command, uint32 step )
@@ -426,239 +669,9 @@ namespace sw
     void RESPCacheStore::handleReply( Operation& operation, uint32 step, const RESPValue& value )
     {
         --operation._awaitingReplyCount;
-        CacheReply& reply = operation._reply;
-        switch ( operation._request._operation )
-        {
-            case CacheOperation::Get:
-            {
-                if ( value.isNull() || RESPCacheStoreInternal::isWrongType( value ) )
-                    reply._result = ServiceStoreResult::NotFound; // 정렬 집합 키는 값으로는 없는 것이다. 메모리 구현과 같다
-                else if ( value._type != RESPValueType::BulkString )
-                    reply._result = ServiceStoreResult::Invalid;
-                else
-                    accessValue( reply ).assign( value._bytes.data(), value._bytes.size() ); // 캐시 답 형식(`CacheReply`)은 저장소 공용이다. 둘 다 지우는 버퍼다
-                break;
-            }
-            case CacheOperation::Set:
-            {
-                if ( value.isNull() )
-                    reply._result = ServiceStoreResult::Conflict;
-                else if ( value.isText( "OK" ) == false )
-                    reply._result = ServiceStoreResult::Invalid;
-                break;
-            }
-            case CacheOperation::Erase:
-            case CacheOperation::Expire:
-            case CacheOperation::ScoreRemove:
-            {
-                if ( value._type != RESPValueType::Integer )
-                    reply._result = ServiceStoreResult::Invalid;
-                else if ( value._integer == 0 )
-                    reply._result = ServiceStoreResult::NotFound;
-                break;
-            }
-            case CacheOperation::CompareAndSet:
-            case CacheOperation::CompareAndErase:
-            {
-                handleCompareReply( operation, step, value );
-                break;
-            }
-            case CacheOperation::Increment:
-            {
-                handleIncrementReply( operation, step, value );
-                break;
-            }
-            case CacheOperation::DecrementClamped:
-            {
-                handleDecrementClampedReply( operation, step, value );
-                break;
-            }
-            case CacheOperation::ScoreSet:
-            {
-                if ( value._type != RESPValueType::Integer )
-                    reply._result = ServiceStoreResult::Invalid; // WRONGTYPE
-                break;
-            }
-            case CacheOperation::ScoreAdd:
-            {
-                int64 score = 0;
-                if ( value.tryReadIntegerText( score ) == false )
-                {
-                    reply._result = ServiceStoreResult::Invalid;
-                    break;
-                }
-                reply._integer = score;
-                reply._score   = score;
-                break;
-            }
-            case CacheOperation::ScoreRank:
-            {
-                handleScoreRankReply( operation, step, value );
-                break;
-            }
-            case CacheOperation::ScoreRange:
-            {
-                if ( value._type != RESPValueType::Array || value._listElement.size() % 2 != 0 )
-                {
-                    reply._result = ServiceStoreResult::Invalid;
-                    break;
-                }
-                for ( size_t index = 0; index < value._listElement.size(); index += 2 )
-                {
-                    CacheReply::ScoredMember& member = reply._listMember.emplace_back();
-                    member._member                   = string( value._listElement[index].getText() );
-                    if ( value._listElement[index + 1].tryReadIntegerText( member._score ) == false )
-                    {
-                        reply._result = ServiceStoreResult::Invalid;
-                        reply._listMember.clear();
-                        break;
-                    }
-                }
-                break;
-            }
-            case CacheOperation::Publish:
-            {
-                if ( value._type == RESPValueType::Integer )
-                    reply._integer = value._integer;
-                else
-                    reply._result = ServiceStoreResult::Invalid;
-                break;
-            }
-        }
+        OperationOps::getRow( operation._request._operation )._readReply( *this, operation, step, value );
         if ( operation._awaitingReplyCount == 0 && operation._bDone == SW_FALSE )
             operation._bDone = SW_TRUE;
-    }
-
-    void RESPCacheStore::handleIncrementReply( Operation& operation, uint32 step, const RESPValue& value )
-    {
-        CacheReply& reply          = operation._reply;
-        const bool  bSingleCommand = operation._request._ttl <= Duration::zero();
-        if ( bSingleCommand )
-        {
-            if ( value._type == RESPValueType::Integer )
-                reply._integer = value._integer;
-            else
-                reply._result = ServiceStoreResult::Invalid; // 정수가 아닌 값이거나 범위를 넘었다
-            return;
-        }
-        if ( step != RESPCacheStoreInternal::kStepFourth )
-            return; // MULTI 와 QUEUED 의 답이다
-        const bool bExecuted = value._type == RESPValueType::Array && value._listElement.size() == 2;
-        if ( bExecuted == false || value._listElement[1]._type != RESPValueType::Integer )
-        {
-            reply._result = ServiceStoreResult::Invalid;
-            return;
-        }
-        reply._integer = value._listElement[1]._integer;
-    }
-
-    void RESPCacheStore::handleScoreRankReply( Operation& operation, uint32 step, const RESPValue& value )
-    {
-        CacheReply& reply = operation._reply;
-        if ( reply._result != ServiceStoreResult::Ok )
-            return;
-        if ( value.isNull() )
-        {
-            reply._result = ServiceStoreResult::NotFound;
-            return;
-        }
-        if ( step == RESPCacheStoreInternal::kStepFirst )
-        {
-            if ( value._type == RESPValueType::Integer )
-                reply._integer = value._integer;
-            else
-                reply._result = ServiceStoreResult::Invalid; // WRONGTYPE
-            return;
-        }
-        int64 score = 0;
-        if ( value.tryReadIntegerText( score ) )
-            reply._score = score;
-        else
-            reply._result = ServiceStoreResult::Invalid;
-    }
-
-    void RESPCacheStore::handleCompareReply( Operation& operation, uint32 step, const RESPValue& value )
-    {
-        CacheReply& reply = operation._reply;
-        if ( step == RESPCacheStoreInternal::kStepFirst ) // WATCH 의 답이다. 지켜보지 못하면 비교와 쓰기가 한 덩어리가 아니다
-        {
-            if ( value.isText( "OK" ) == false )
-                reply._result = ServiceStoreResult::Invalid;
-            return;
-        }
-        if ( step == RESPCacheStoreInternal::kStepSecond ) // GET 의 답이다. 다음 명령을 정한다
-        {
-            const SecretBytes& expectedBytes = accessExpected( operation._request );
-            const bool         bMatches      = value._type == RESPValueType::BulkString && SecureUtil::equalsConstantTime( value._bytes.view(), expectedBytes.revealText() ); // 메모리 저장소와 같이 시간이 값에 매이지 않게 견준다
-            if ( reply._result == ServiceStoreResult::Ok && bMatches == false )
-                reply._result = ServiceStoreResult::Conflict;
-            if ( reply._result != ServiceStoreResult::Ok )
-            {
-                sendCommand( operation, RESPCommand{ "UNWATCH" }, RESPCacheStoreInternal::kStepCompareUnwatch );
-            }
-            else
-            {
-                const string key = makeKey( operation._request._key );
-                sendCommand( operation, RESPCommand{ "MULTI" }, RESPCacheStoreInternal::kStepCompareMulti );
-                if ( operation._request._operation == CacheOperation::CompareAndSet )
-                    sendCommand( operation, makeSetCommand( operation._request, key ), RESPCacheStoreInternal::kStepCompareWrite );
-                else
-                    sendCommand( operation, RESPCommand{ "DEL" }.addText( key ), RESPCacheStoreInternal::kStepCompareWrite );
-                sendCommand( operation, RESPCommand{ "EXEC" }, RESPCacheStoreInternal::kStepCompareExec );
-            }
-            resumeAfterWatch( operation );
-            return;
-        }
-        if ( step != RESPCacheStoreInternal::kStepCompareExec )
-            return;
-        const bool bWritten = value._type == RESPValueType::Array && value._listElement.size() == 1 && value._listElement[0].isError() == false;
-        if ( value.isNull() )
-            reply._result = ServiceStoreResult::Conflict; // WATCH 뒤에 다른 곳에서 값을 바꿨다
-        else if ( bWritten == false )
-            reply._result = ServiceStoreResult::Invalid; // 트랜잭션이 서지 않았거나 안의 쓰기가 졌다
-    }
-
-    void RESPCacheStore::handleDecrementClampedReply( Operation& operation, uint32 step, const RESPValue& value )
-    {
-        CacheReply& reply = operation._reply;
-        if ( step == RESPCacheStoreInternal::kStepFirst ) // WATCH 의 답이다. 지켜보지 못하면 읽기와 빼기가 한 덩어리가 아니다
-        {
-            if ( value.isText( "OK" ) == false )
-                reply._result = ServiceStoreResult::Invalid;
-            return;
-        }
-        if ( step == RESPCacheStoreInternal::kStepSecond ) // GET 의 답이다. 셈에 남은 만큼만 뺀다
-        {
-            int64 current = 0;
-            if ( reply._result == ServiceStoreResult::Ok && value.isNull() )
-                reply._result = ServiceStoreResult::NotFound; // 없는 키는 만들지 않는다
-            else if ( reply._result == ServiceStoreResult::Ok && value.tryReadIntegerText( current ) == false )
-                reply._result = ServiceStoreResult::Invalid; // 정수가 아닌 값이거나 다른 종류의 키(WRONGTYPE)
-            const int64 taken = current < operation._request._delta ? current : operation._request._delta;
-            if ( reply._result != ServiceStoreResult::Ok || taken <= 0 )
-            {
-                reply._integer = current; // 뺄 것이 없다 — 0 이하인 셈은 그대로 둔다
-                sendCommand( operation, RESPCommand{ "UNWATCH" }, RESPCacheStoreInternal::kStepCompareUnwatch );
-            }
-            else
-            {
-                // `INCRBY` 는 만료를 건드리지 않는다. 그 사이 다른 곳이 셈을 바꿨으면 EXEC 가 널이라 넘치게 빼지 않는다.
-                sendCommand( operation, RESPCommand{ "MULTI" }, RESPCacheStoreInternal::kStepCompareMulti );
-                sendCommand( operation, RESPCommand{ "INCRBY" }.addText( makeKey( operation._request._key ) ).addInteger( -taken ), RESPCacheStoreInternal::kStepCompareWrite );
-                sendCommand( operation, RESPCommand{ "EXEC" }, RESPCacheStoreInternal::kStepCompareExec );
-            }
-            resumeAfterWatch( operation );
-            return;
-        }
-        if ( step != RESPCacheStoreInternal::kStepCompareExec )
-            return;
-        const bool bWritten = value._type == RESPValueType::Array && value._listElement.size() == 1 && value._listElement[0]._type == RESPValueType::Integer;
-        if ( value.isNull() )
-            reply._result = ServiceStoreResult::Conflict; // WATCH 뒤에 다른 곳에서 셈을 바꿨다 — 부른 쪽이 다시 맡긴다
-        else if ( bWritten == false )
-            reply._result = ServiceStoreResult::Invalid;
-        else
-            reply._integer = value._listElement[0]._integer;
     }
 
     void RESPCacheStore::resumeAfterWatch( const Operation& operation )

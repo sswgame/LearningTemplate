@@ -106,7 +106,7 @@ namespace sw
         [[nodiscard]] bool applySkip();
         [[nodiscard]] bool applyConfirmBattle( int32 slot );
         /** @brief 방의 자리를 뒤집니다. 카트리지면 다음 장르의 미니게임을 위에 쌓아 엽니다(끝나면 카드판으로 돌아온다). */
-        [[nodiscard]] bool applyConfirmRoom( CardRoomSpot spot );
+        [[nodiscard]] bool applyConfirmRoom( const CardRun::RoomSpot& spot );
         /** @brief 첫 노드를 고르기 전이면 목록의 다음 여정으로 판을 다시 엽니다. 다른 여정이 없거나 이미 길에 올랐으면 false 입니다. */
         [[nodiscard]] bool switchToNextRun();
         /** @brief 노드를 고른 뒤 전투 단계면 전투를 엽니다. */

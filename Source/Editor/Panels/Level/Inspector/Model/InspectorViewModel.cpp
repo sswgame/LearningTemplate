@@ -178,41 +178,6 @@ namespace sw::editor
     {
     }
 
-    InspectorCardPolicy::InspectorCardPolicy()
-        : _scope{ EditorPropertyGridScope::None }
-        , _bMultiEdit{ SW_FALSE }
-    {
-    }
-
-    InspectorCardPolicy InspectorCardPolicy::forContent( InspectorContent content )
-    {
-        InspectorCardPolicy rules;
-        switch ( content )
-        {
-            case InspectorContent::Single:
-            {
-                rules._scope = EditorPropertyGridScope::MainScene;
-                break;
-            }
-            case InspectorContent::Multi:
-            {
-                rules._scope      = EditorPropertyGridScope::MainScene;
-                rules._bMultiEdit = SW_TRUE;
-                break;
-            }
-            case InspectorContent::Preview:
-            {
-                rules._scope = EditorPropertyGridScope::FocusedPreview;
-                break;
-            }
-            default: // 나머지는 컴포넌트 카드가 없다
-            {
-                break;
-            }
-        }
-        return rules;
-    }
-
     InspectorViewState::DataLayerRow::DataLayerRow()
         : _name{}
         , _bOn{ SW_FALSE }

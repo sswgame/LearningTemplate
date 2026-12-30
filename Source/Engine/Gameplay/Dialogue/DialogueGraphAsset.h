@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
@@ -68,7 +69,7 @@ namespace sw
         Finish,      /**< 대화가 끝납니다. */
     };
 
-    /** @brief 노드의 출력 핀 형태입니다. `DialogueCursor::step` 이 다음 노드를 찾는 규칙도 이 값으로 정해집니다. */
+    /** @brief 노드의 출력 핀 형태입니다. `DialogueCursor::step` 이 다음 노드를 찾는 규칙도 이 값의 줄(`DialogueGraphAsset::getOutputInfo`)이 정합니다. */
     ENUM()
     enum class DialogueNodeOutput : uint8
     {
@@ -77,47 +78,8 @@ namespace sw
         Branch,    /**< 참 핀과 거짓 핀이 있습니다. 연결되지 않은 쪽은 기본 출력 핀으로 갑니다. */
         Choice,    /**< 선택지마다 핀이 하나씩 있습니다. 연결되지 않은 선택지는 기본 출력 핀으로 갑니다. */
         Testimony, /**< 기본 출력(다음 문장) · 추궁 · 제시 성공 핀입니다. 추궁 · 제시 핀은 연결되지 않으면 그 행동이 없습니다. */
+        Count,     /**< 표식입니다. 핀 형태가 아닙니다. */
     };
-
-    /** @brief 노드가 편집하는 본문 필드입니다. */
-    ENUM()
-    enum class DialogueNodeBody : uint8
-    {
-        None,      /**< 본문이 없습니다. */
-        Text,      /**< `_text` 입니다. 대사나 선택지 질문이 들어갑니다. */
-        Condition, /**< `_condition` 입니다. Branch 노드의 조건식(`ConditionExpr`)이 들어갑니다. */
-        Action,    /**< `_actionCommand` 입니다. 부를 동작(`GameActionCall` 글)이 들어갑니다. */
-    };
-
-    /** @brief 노드 종류 하나의 특성입니다. 이름, 핀, 진행 방식, 편집 필드, 기본값이 모두 이 항목에 있습니다. */
-    struct DialogueNodeInfo
-    {
-        const utf8*        _pName;              /**< 화면 이름입니다(파일의 종류 이름은 열거자 이름이다). */
-        const utf8*        _pDefaultBody;       /**< 새 노드의 본문입니다. `_body` 필드에 들어갑니다. */
-        float4             _color;              /**< 그래프 노드 머리 색입니다. */
-        DialogueNodeFlow   _flow;               /**< 다음으로 넘어가는 방식입니다. */
-        DialogueNodeOutput _output;             /**< 출력 핀 형태입니다. */
-        DialogueNodeBody   _body;               /**< 편집하는 본문 필드입니다. */
-        bool               _bHasInputPin;       /**< 입력 핀이 있는지입니다. */
-        bool               _bHasSpeaker;        /**< 화자 필드를 편집하는지입니다. */
-        bool               _bAddable;           /**< 에디터 추가 메뉴에 보이는지입니다. Start 는 그래프마다 하나뿐이라 보이지 않습니다. */
-        uint8              _defaultChoiceCount; /**< 새 노드에 넣을 선택지 수입니다. */
-    };
-
-    /**
-     * @brief 노드 종류 테이블입니다. 종류마다 항목이 하나이고, 순서는 `DialogueAssetNodeType` 값 순서입니다.
-     * @details 에셋 이름 해석, 런타임 진행(`DialogueCursor`), 에디터 그리기, 추가 메뉴, 인스펙터가 모두 이 테이블을 읽는다.
-     */
-    inline constexpr auto kArrDialogueNodeInfo = EnumArray<DialogueAssetNodeType, DialogueNodeInfo>::makeKeyed( {
-        {    DialogueAssetNodeType::Start,                         { "Start", "", float4( 0.2f, 0.9f, 0.3f, 1.0f ), DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::None, false, false, false, 0 }},
-        { DialogueAssetNodeType::Dialogue,   { "Dialogue", "Enter dialogue text...", float4( 0.4f, 0.7f, 1.0f, 1.0f ), DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Next, DialogueNodeBody::Text, true, true, true, 0 }},
-        {   DialogueAssetNodeType::Choice,            { "Choice", "Player options", float4( 0.8f, 0.5f, 1.0f, 1.0f ), DialogueNodeFlow::WaitChoice, DialogueNodeOutput::Choice, DialogueNodeBody::Text, true, true, true, 2 }},
-        {   DialogueAssetNodeType::Branch,   { "Branch", "flag(visited) == 1", float4( 1.0f, 0.8f, 0.2f, 1.0f ), DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::Condition, true, false, true, 0 }},
-        {   DialogueAssetNodeType::Action,            { "Action", "event(ready)", float4( 0.2f, 0.9f, 0.9f, 1.0f ), DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, DialogueNodeBody::Action, true, false, true, 0 }},
-        {      DialogueAssetNodeType::End,                                  { "End", "", float4( 0.9f, 0.3f, 0.3f, 1.0f ), DialogueNodeFlow::Finish, DialogueNodeOutput::None, DialogueNodeBody::None, true, false, true, 0 }},
-        {DialogueAssetNodeType::Statement, { "Statement", "Enter testimony...", float4( 1.0f, 0.6f, 0.4f, 1.0f ), DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Testimony, DialogueNodeBody::Text, true, true, true, 0 }},
-        {    DialogueAssetNodeType::Check,                           { "Check", "", float4( 0.9f, 0.9f, 0.9f, 1.0f ), DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, DialogueNodeBody::None, true, false, true, 0 }},
-    } ); // DialogueAssetNodeType 을 늘리고 줄을 잊거나 순서를 틀리면 EnumArray::makeKeyed 이 컴파일을 멈춘다
 
     /** @brief 노드의 화자 칸이 이 값이면 화자가 없습니다. */
     inline constexpr uint32 kDialogueNoSpeaker = 0;
@@ -235,6 +197,56 @@ namespace sw
         float2 _position{ 40.0f, 40.0f };
     };
 
+    /** @brief 늘 있는 출력 핀 하나입니다. */
+    struct DialogueOutputPin
+    {
+        uint32      _offset{ 0 };               /**< 핀 오프셋입니다(`DialogueGraphAsset::kPinOffsetOut` …). */
+        const utf8* _pLabel{ nullptr };         /**< 에디터가 핀 옆에 그리는 글입니다. */
+        bool        _bConditionAnswer{ false }; /**< 조건식의 답(참 · 거짓)마다의 핀입니다. */
+        bool        _bWhenMet{ false };         /**< 조건식의 답마다의 핀이면, 조건이 참일 때 고르는 쪽입니다. */
+    };
+
+    struct DialogueStepInput;
+
+    /** @brief 출력 핀 형태 하나의 핀과 고르는 규칙입니다. 파일 검사, 진행(`DialogueCursor::step`), 에디터 그리기가 모두 이 줄을 읽습니다. */
+    struct DialogueOutputInfo
+    {
+        uint32 ( *_selectPin )( const DialogueStepInput& input ); /**< 입력이 고른 핀의 오프셋입니다. 출력이 없는 형태면 nullptr 입니다. */
+        span<const DialogueOutputPin> _listPin;                   /**< 노드마다 늘 있는 핀입니다. */
+        bool                          _bPinPerChoice;             /**< 선택지마다 핀이 하나씩 더 있습니다. */
+        bool                          _bFallbackToOut;            /**< 고른 핀이 연결되지 않았으면 기본 출력 핀으로 갑니다. */
+    };
+
+    /** @brief 노드 종류 하나의 특성입니다. 이름, 핀, 진행 방식, 편집 필드, 기본값이 모두 이 항목에 있습니다. */
+    struct DialogueNodeInfo
+    {
+        const utf8*        _pName;                       /**< 화면 이름입니다(파일의 종류 이름은 열거자 이름이다). */
+        const utf8*        _pDefaultBody;                /**< 새 노드의 본문입니다. `_pBodyField` 칸에 들어갑니다. */
+        float4             _color;                       /**< 그래프 노드 머리 색입니다. */
+        DialogueNodeFlow   _flow;                        /**< 다음으로 넘어가는 방식입니다. */
+        DialogueNodeOutput _output;                      /**< 출력 핀 형태입니다. */
+        string DialogueAssetNode::* _pBodyField;         /**< 편집하는 본문 칸(대사 · 조건식 · 동작)입니다. 본문이 없으면 nullptr 입니다. */
+        bool                        _bHasInputPin;       /**< 입력 핀이 있는지입니다. */
+        bool                        _bHasSpeaker;        /**< 화자 필드를 편집하는지입니다. */
+        bool                        _bAddable;           /**< 에디터 추가 메뉴에 보이는지입니다. Start 는 그래프마다 하나뿐이라 보이지 않습니다. */
+        uint8                       _defaultChoiceCount; /**< 새 노드에 넣을 선택지 수입니다. */
+    };
+
+    /**
+     * @brief 노드 종류 테이블입니다. 종류마다 항목이 하나이고, 순서는 `DialogueAssetNodeType` 값 순서입니다.
+     * @details 에셋 이름 해석, 런타임 진행(`DialogueCursor`), 에디터 그리기, 추가 메뉴, 인스펙터가 모두 이 테이블을 읽는다.
+     */
+    inline constexpr auto kArrDialogueNodeInfo = EnumArray<DialogueAssetNodeType, DialogueNodeInfo>::makeKeyed( {
+        {    DialogueAssetNodeType::Start,                                           { "Start", "", float4( 0.2f, 0.9f, 0.3f, 1.0f ), DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, nullptr, false, false, false, 0 }},
+        { DialogueAssetNodeType::Dialogue,   { "Dialogue", "Enter dialogue text...", float4( 0.4f, 0.7f, 1.0f, 1.0f ), DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Next, &DialogueAssetNode::_text, true, true, true, 0 }},
+        {   DialogueAssetNodeType::Choice,            { "Choice", "Player options", float4( 0.8f, 0.5f, 1.0f, 1.0f ), DialogueNodeFlow::WaitChoice, DialogueNodeOutput::Choice, &DialogueAssetNode::_text, true, true, true, 2 }},
+        {   DialogueAssetNodeType::Branch,   { "Branch", "flag(visited) == 1", float4( 1.0f, 0.8f, 0.2f, 1.0f ), DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, &DialogueAssetNode::_condition, true, false, true, 0 }},
+        {   DialogueAssetNodeType::Action,     { "Action", "event(ready)", float4( 0.2f, 0.9f, 0.9f, 1.0f ), DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, &DialogueAssetNode::_actionCommand, true, false, true, 0 }},
+        {      DialogueAssetNodeType::End,                                                    { "End", "", float4( 0.9f, 0.3f, 0.3f, 1.0f ), DialogueNodeFlow::Finish, DialogueNodeOutput::None, nullptr, true, false, true, 0 }},
+        {DialogueAssetNodeType::Statement, { "Statement", "Enter testimony...", float4( 1.0f, 0.6f, 0.4f, 1.0f ), DialogueNodeFlow::WaitAdvance, DialogueNodeOutput::Testimony, &DialogueAssetNode::_text, true, true, true, 0 }},
+        {    DialogueAssetNodeType::Check,                                             { "Check", "", float4( 0.9f, 0.9f, 0.9f, 1.0f ), DialogueNodeFlow::Condition, DialogueNodeOutput::Branch, nullptr, true, false, true, 0 }},
+    } ); // DialogueAssetNodeType 을 늘리고 줄을 잊거나 순서를 틀리면 EnumArray::makeKeyed 이 컴파일을 멈춘다
+
     /** @brief 대화 그래프 링크입니다. 모든 칸을 파일에 반드시 적습니다(`PROPERTY( Required )`). */
     REFLECT()
     struct SW_API DialogueAssetLink
@@ -278,6 +290,8 @@ namespace sw
         static const utf8* nodeTypeName( DialogueAssetNodeType type );
         /** @brief 노드 타입의 특성 줄입니다. 범위 밖 값이면 nullptr 입니다. */
         static const DialogueNodeInfo* findNodeInfo( DialogueAssetNodeType type );
+        /** @brief 출력 핀 형태의 줄입니다. */
+        static const DialogueOutputInfo& getOutputInfo( DialogueNodeOutput output );
 
         // ------------------------------------------------------------------------------
         // 핀 번호 계약: 이 파일이 기준이다.
@@ -374,10 +388,6 @@ namespace sw
         optional<uint32> findLinkedNodeID( uint32 fromNodeID, uint32 pinOffset ) const;
         /** @brief 기본 Out 핀의 다음 노드 id 입니다. */
         optional<uint32> findDefaultNextNodeID( uint32 fromNodeID ) const;
-        /** @brief 선택지 핀의 다음 노드 id 입니다. 연결되지 않은 선택지는 기본 Out 핀으로 갑니다. */
-        optional<uint32> findChoiceNextNodeID( uint32 fromNodeID, int32 choiceIndex ) const;
-        /** @brief Branch True/False 핀의 다음 노드 id 입니다. */
-        optional<uint32> findBranchNextNodeID( uint32 fromNodeID, bool bTrue ) const;
 
         /** @brief 노드 · 링크 · 화자 id 가 1 이상이고 겹치지 않는지, 링크 끝이 있는 노드의 있는 핀인지(출력 핀마다 링크 하나), 기다림 없는 고리가 없는지, 노드의 화자가 목록에 있는지 봅니다. 어긋난 줄마다 오류를 남깁니다. */
         void validate( ValidationContext& context ) const;

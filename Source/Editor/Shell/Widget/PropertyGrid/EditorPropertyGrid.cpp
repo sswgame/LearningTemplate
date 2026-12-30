@@ -207,12 +207,12 @@ namespace sw::editor
         _bFavoritesOnly = SW_FALSE;
     }
 
-    EditorItemEdit EditorPropertyGrid::drawItemEditor( const ItemEditorDesc& desc )
+    void EditorPropertyGrid::drawItemEditor( const ItemEditorDesc& desc )
     {
         if ( desc._bEditable == false )
         {
             EditorWidgets::drawEmptyHint( desc._pNotEditableText );
-            return EditorItemEdit::None;
+            return;
         }
         if ( desc._pBaseID[0] != '\0' )
         {
@@ -226,7 +226,7 @@ namespace sw::editor
         if ( desc._target._pInstance == nullptr )
         {
             EditorWidgets::drawEmptyHint( desc._pSelectText );
-            return EditorItemEdit::None;
+            return;
         }
         const bool bDuplicate = EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Duplicate" ), desc._pDuplicateID ) } );
         EditorAutomationTags::record( desc._pDuplicateMark );
@@ -245,8 +245,9 @@ namespace sw::editor
             _listItemHidden.push_back( desc._hiddenProperty );
         drawProperties( desc._target, nullptr, _listItemHidden );
         if ( bDuplicate )
-            return EditorItemEdit::Duplicate;
-        return bRemove ? EditorItemEdit::Remove : EditorItemEdit::None;
+            desc._onDuplicate();
+        else if ( bRemove )
+            desc._onRemove();
     }
 
     void EditorPropertyGrid::drawFavoriteProperties( const EditorPropertyGridTarget& target )
