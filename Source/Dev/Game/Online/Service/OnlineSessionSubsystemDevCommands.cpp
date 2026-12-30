@@ -19,17 +19,14 @@ namespace sw
 {
     namespace
     {
-        struct OnlineSessionSubsystemDevCommandsInternal
+        DevCommandResult runOnlineSessionStatus( const vector<string>& /*listArgument*/ )
         {
-            static DevCommandResult runStatus( const vector<string>& /*listArgument*/ )
-            {
-                const OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
-                if ( pSession == nullptr )
-                    return DevCommandFailure::make( "online: no game instance" );
-                return DevCommandReply::okFormat( "online: %#, %# kit clients, local server %#", EnumNameCache::getEnumName( pSession->getState() ), pSession->getClientCount(), pSession->hasLocalServer() ? "on" : "off" );
-            }
-        };
+            const OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
+            if ( pSession == nullptr )
+                return DevCommandFailure::make( "online: no game instance" );
+            return DevCommandReply::okFormat( "online: %#, %# kit clients, local server %#", EnumNameCache::getEnumName( pSession->getState() ), pSession->getClientCount(), pSession->hasLocalServer() ? "on" : "off" );
+        }
     } // namespace
 
-    SW_DEV_COMMAND( OnlineStatus, "online.status", "online.status", "Show the online session state, its kit client count and whether an in-process server runs", &OnlineSessionSubsystemDevCommandsInternal::runStatus );
+    SW_DEV_COMMAND( OnlineStatus, "online.status", "online.status", "Show the online session state, its kit client count and whether an in-process server runs", &runOnlineSessionStatus );
 } // namespace sw

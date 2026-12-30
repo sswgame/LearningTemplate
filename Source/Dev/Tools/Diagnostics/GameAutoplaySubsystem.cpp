@@ -23,27 +23,24 @@ namespace sw
 {
     namespace
     {
-        struct GameAutoplaySubsystemInternal
+        DevCommandResult runAutoplay( const vector<string>& listArgument )
         {
-            static DevCommandResult runAutoplay( const vector<string>& listArgument )
+            const GameAutoplayRegistration* pActive = GameAutoplayRegistration::getEntries().findLast();
+            if ( pActive == nullptr )
+                return DevCommandFailure::make( "this game has no autoplay (GameAutoplayRegistration)" );
+            if ( listArgument.size() == 1 )
             {
-                const GameAutoplayRegistration* pActive = GameAutoplayRegistration::getEntries().findLast();
-                if ( pActive == nullptr )
-                    return DevCommandFailure::make( "this game has no autoplay (GameAutoplayRegistration)" );
-                if ( listArgument.size() == 1 )
-                {
-                    bool bOn{ false };
-                    if ( StringUtil::tryParseBool( listArgument[0], bOn ) == false )
-                        return DevCommandFailure::invalidArguments();
-                    pActive->setEnabled( bOn );
-                }
-                return DevCommandReply::okFormat( "%# autoplay %# (%#)", pActive->_pGameName, pActive->isEnabled() ? "on" : "off", pActive->_pVariableName );
+                bool bOn{ false };
+                if ( StringUtil::tryParseBool( listArgument[0], bOn ) == false )
+                    return DevCommandFailure::invalidArguments();
+                pActive->setEnabled( bOn );
             }
-        };
+            return DevCommandReply::okFormat( "%# autoplay %# (%#)", pActive->_pGameName, pActive->isEnabled() ? "on" : "off", pActive->_pVariableName );
+        }
     } // namespace
 
     SW_DEV_COMMAND( Autoplay, "autoplay", "autoplay [on|off]", "Show or switch the game's autoplay (AI drives the player - GameAutoplayRegistration)",
-                    &GameAutoplaySubsystemInternal::runAutoplay );
+                    &runAutoplay );
 
     /** @brief 런타임 칸 `IGameAutoplayQuery` 의 구현입니다 — 등록된 개발 스위치를 읽습니다. */
     class GameAutoplayQuery final : public IGameAutoplayQuery

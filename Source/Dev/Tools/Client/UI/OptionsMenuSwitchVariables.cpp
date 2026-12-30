@@ -17,18 +17,15 @@ namespace sw
 
     namespace
     {
-        struct OptionsMenuSwitchVariablesInternal
+        /** @brief 화면 스위치: `gv_uiOptionsMenu` 를 따라 옵션 메뉴를 열고 닫습니다. 열 수 없으면(설정 서비스 없음) 스위치를 내려 프레임마다 다시 시도하지 않는다. */
+        UIScreenHandle syncOptionsMenuSwitch( UISubsystem& uiSystem, UIScreenHandle current )
         {
-            /** @brief 화면 스위치: `gv_uiOptionsMenu` 를 따라 옵션 메뉴를 열고 닫습니다. 열 수 없으면(설정 서비스 없음) 스위치를 내려 프레임마다 다시 시도하지 않는다. */
-            static UIScreenHandle syncSwitch( UISubsystem& uiSystem, UIScreenHandle current )
-            {
-                const UIScreenHandle screen = UIScreenSwitches::syncBoolSwitch( uiSystem, current, gv_uiOptionsMenu, &OptionsMenuScreen::open );
-                if ( gv_uiOptionsMenu && screen == kInvalidUIScreenHandle )
-                    gv_uiOptionsMenu = false;
-                return screen;
-            }
-        };
+            const UIScreenHandle screen = UIScreenSwitches::syncBoolSwitch( uiSystem, current, gv_uiOptionsMenu, &OptionsMenuScreen::open );
+            if ( gv_uiOptionsMenu && screen == kInvalidUIScreenHandle )
+                gv_uiOptionsMenu = false;
+            return screen;
+        }
     } // namespace
 
-    SW_STATIC_REGISTRATION( UIScreenSwitchRegistration, OptionsMenu, "OptionsMenu", 2, &OptionsMenuSwitchVariablesInternal::syncSwitch );
+    SW_STATIC_REGISTRATION( UIScreenSwitchRegistration, OptionsMenu, "OptionsMenu", 2, &syncOptionsMenuSwitch );
 } // namespace sw

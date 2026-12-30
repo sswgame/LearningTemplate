@@ -16,22 +16,19 @@ namespace sw
 {
     namespace
     {
-        struct ActionPlatformerGameModeComponentDevCommandsInternal
+        DevCommandResult runActionPlatformerKill( const vector<string>& /*listArgument*/ )
         {
-            static DevCommandResult runKill( const vector<string>& /*listArgument*/ )
-            {
-                GameObjectManager* const                 pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
-                ActionPlatformerGameModeComponent* const pGameMode = pManager != nullptr ? pManager->getComponentRegistry().findUnique<ActionPlatformerGameModeComponent>() : nullptr;
-                if ( pGameMode == nullptr )
-                    return DevCommandFailure::make( "actionplatformer.kill: no single action platformer game mode in the active scene" );
-                if ( pGameMode->killPlayer() == false )
-                    return DevCommandFailure::make( "actionplatformer.kill: the run is not playing or the player is already dead" );
-                return DevCommandReply::ok( "actionplatformer.kill: the player died where it stood" );
-            }
-        };
+            GameObjectManager* const                 pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
+            ActionPlatformerGameModeComponent* const pGameMode = pManager != nullptr ? pManager->getComponentRegistry().findUnique<ActionPlatformerGameModeComponent>() : nullptr;
+            if ( pGameMode == nullptr )
+                return DevCommandFailure::make( "actionplatformer.kill: no single action platformer game mode in the active scene" );
+            if ( pGameMode->killPlayer() == false )
+                return DevCommandFailure::make( "actionplatformer.kill: the run is not playing or the player is already dead" );
+            return DevCommandReply::ok( "actionplatformer.kill: the player died where it stood" );
+        }
     } // namespace
 
     // 첫 낱말이 오브젝트 이름이 아닌 씬 명령이다. 반사 개발 명령은 첫 낱말로 오브젝트를 받아 시나리오의 명령 줄이 바뀌므로 여기 남는다.
     SW_DEV_COMMAND( ActionPlatformerKill, "actionplatformer.kill", "actionplatformer.kill", "Kill the action platformer player where it stands (one life, then the stage's respawn rules)",
-                    &ActionPlatformerGameModeComponentDevCommandsInternal::runKill );
+                    &runActionPlatformerKill );
 } // namespace sw

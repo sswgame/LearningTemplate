@@ -18,17 +18,14 @@ namespace sw
     namespace
     {
         // 걸은 거리는 테스트 · 감시 값만 쓰는 계산이라 배포 구성에 두지 않는다. 다른 감시 값은 컴포넌트의 FUNCTION( Watch ) 다.
-        struct VoxelPlayerComponentWatchesInternal
+        [[nodiscard]] bool tryGetWalkedDistance( const VoxelPlayerComponent& player, float64& outValue )
         {
-            [[nodiscard]] static bool tryGetWalkedDistance( const VoxelPlayerComponent& player, float64& outValue )
-            {
-                const float3 delta = player.getBody().getPosition() - player.getStartPosition()._value;
-                outValue           = static_cast<float64>( MathUtil::sqrt( delta._x * delta._x + delta._z * delta._z ) );
-                return true;
-            }
-        };
+            const float3 delta = player.getBody().getPosition() - player.getStartPosition()._value;
+            outValue           = static_cast<float64>( MathUtil::sqrt( delta._x * delta._x + delta._z * delta._z ) );
+            return true;
+        }
     } // namespace
 
     SW_AUTOMATION_WATCH( voxelWalkedDistance, "Voxel.WalkedDistance", "Horizontal distance of the player body from where it was first placed",
-                         &AutomationComponentWatch::read<&VoxelPlayerComponentWatchesInternal::tryGetWalkedDistance>, Simulation );
+                         &AutomationComponentWatch::read<&tryGetWalkedDistance>, Simulation );
 } // namespace sw

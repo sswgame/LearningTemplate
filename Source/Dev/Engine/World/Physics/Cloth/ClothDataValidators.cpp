@@ -17,22 +17,19 @@ namespace sw
 {
     namespace
     {
-        struct ClothDataValidatorsInternal
+        void validateLODIterationCounts( const void* pInstance, ValidationContext& context )
         {
-            static void validateLODIterationCounts( const void* pInstance, ValidationContext& context )
+            for ( const uint32 count : static_cast<const ClothComponent*>( pInstance )->getLODIterationCounts() )
             {
-                for ( const uint32 count : static_cast<const ClothComponent*>( pInstance )->getLODIterationCounts() )
-                {
-                    if ( ClothComponent::kMinIterationCount <= count && count <= ClothComponent::kMaxIterationCount )
-                        continue;
-                    context.addError( "Cloth.LODIterationCountOutOfRange", "_listLODIterationCount has %# - solver iterations must be %# to %#", count, ClothComponent::kMinIterationCount,
-                                      ClothComponent::kMaxIterationCount );
-                    return;
-                }
+                if ( ClothComponent::kMinIterationCount <= count && count <= ClothComponent::kMaxIterationCount )
+                    continue;
+                context.addError( "Cloth.LODIterationCountOutOfRange", "_listLODIterationCount has %# - solver iterations must be %# to %#", count, ClothComponent::kMinIterationCount,
+                                  ClothComponent::kMaxIterationCount );
+                return;
             }
-        };
+        }
     } // namespace
 
     SW_STATIC_REGISTRATION( DataValidator, ClothLODIterationCount, "ClothComponent._listLODIterationCount",
-                            &TypeCastUtil::findStaticType<ClothComponent>, "_listLODIterationCount", &ClothDataValidatorsInternal::validateLODIterationCounts );
+                            &TypeCastUtil::findStaticType<ClothComponent>, "_listLODIterationCount", &validateLODIterationCounts );
 } // namespace sw

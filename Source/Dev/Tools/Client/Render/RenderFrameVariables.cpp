@@ -71,24 +71,21 @@ namespace sw
 
     namespace
     {
-        struct RenderFrameVariablesInternal
+        void applyRenderFrameVariables( RenderFrameSettings& inoutSettings )
         {
-            static void apply( RenderFrameSettings& inoutSettings )
-            {
-                inoutSettings._bGPUCulling               = gv_gpuCulling ? SW_TRUE : SW_FALSE;
-                inoutSettings._meshMorphDebugMode        = gv_meshMorphDebugMode;
-                inoutSettings._bDrawMerge                = gv_drawMerge ? SW_TRUE : SW_FALSE;
-                inoutSettings._bAsyncCompute             = gv_asyncCompute ? SW_TRUE : SW_FALSE;
-                inoutSettings._bAliasTransients          = gv_transientAliasing ? SW_TRUE : SW_FALSE;
-                inoutSettings._bVertexPool               = gv_vertexPool ? SW_TRUE : SW_FALSE;
-                inoutSettings._bPSOAsync                 = gv_psoAsync ? SW_TRUE : SW_FALSE;
-                inoutSettings._bRHIImmediateSubmit       = gv_rhiImmediateSubmit ? SW_TRUE : SW_FALSE;
-                inoutSettings._bSerializePasses          = gv_serializePasses ? SW_TRUE : SW_FALSE;
-                inoutSettings._bScreenshotFromBackBuffer = gv_screenshotBackBuffer ? SW_TRUE : SW_FALSE;
-                inoutSettings._bFreezeCulling            = gv_freezeCulling ? SW_TRUE : SW_FALSE;
-            }
-        };
+            inoutSettings._bGPUCulling               = gv_gpuCulling ? SW_TRUE : SW_FALSE;
+            inoutSettings._meshMorphDebugMode        = gv_meshMorphDebugMode;
+            inoutSettings._bDrawMerge                = gv_drawMerge ? SW_TRUE : SW_FALSE;
+            inoutSettings._bAsyncCompute             = gv_asyncCompute ? SW_TRUE : SW_FALSE;
+            inoutSettings._bAliasTransients          = gv_transientAliasing ? SW_TRUE : SW_FALSE;
+            inoutSettings._bVertexPool               = gv_vertexPool ? SW_TRUE : SW_FALSE;
+            inoutSettings._bPSOAsync                 = gv_psoAsync ? SW_TRUE : SW_FALSE;
+            inoutSettings._bRHIImmediateSubmit       = gv_rhiImmediateSubmit ? SW_TRUE : SW_FALSE;
+            inoutSettings._bSerializePasses          = gv_serializePasses ? SW_TRUE : SW_FALSE;
+            inoutSettings._bScreenshotFromBackBuffer = gv_screenshotBackBuffer ? SW_TRUE : SW_FALSE;
+            inoutSettings._bFreezeCulling            = gv_freezeCulling ? SW_TRUE : SW_FALSE;
+        }
     } // namespace
 
-    const RenderFrameSettings::AutoRegister s_renderFrameSettingsAutoRegister{ &RenderFrameVariablesInternal::apply };
+    const RenderFrameSettings::AutoRegister s_renderFrameSettingsAutoRegister{ &applyRenderFrameVariables };
 } // namespace sw

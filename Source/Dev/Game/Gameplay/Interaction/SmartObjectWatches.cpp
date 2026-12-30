@@ -17,27 +17,24 @@ namespace sw
 {
     namespace
     {
-        struct SmartObjectWatchesInternal
+        /** @brief 감시 값 `SmartObject.SlotOf` — 대상에서 `key` 이름의 오브젝트가 차지한 슬롯 번호입니다. 차지하지 않았으면 `none` 입니다. */
+        [[nodiscard]] bool tryGetSlotOf( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            /** @brief 감시 값 `SmartObject.SlotOf` — 대상에서 `key` 이름의 오브젝트가 차지한 슬롯 번호입니다. 차지하지 않았으면 `none` 입니다. */
-            [[nodiscard]] static bool tryGetSlotOf( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const SmartObjectComponent* pSmart = query.findTargetComponent<SmartObjectComponent>( outValue );
-                if ( pSmart == nullptr )
-                    return false;
-                const AutomationWatchQuery claimantQuery = AutomationWatchQuery::make( query._pManager, query._key, string_view{} );
-                const GameObject*          pClaimant     = claimantQuery.findTargetObject( outValue );
-                if ( pClaimant == nullptr )
-                    return false;
-                const optional<int32> slot = pSmart->findSlotOf( *pClaimant );
-                if ( slot.has_value() )
-                    outValue.setNumber( *slot );
-                else
-                    outValue.setText( "none" );
-                return true;
-            }
-        };
+            const SmartObjectComponent* pSmart = query.findTargetComponent<SmartObjectComponent>( outValue );
+            if ( pSmart == nullptr )
+                return false;
+            const AutomationWatchQuery claimantQuery = AutomationWatchQuery::make( query._pManager, query._key, string_view{} );
+            const GameObject*          pClaimant     = claimantQuery.findTargetObject( outValue );
+            if ( pClaimant == nullptr )
+                return false;
+            const optional<int32> slot = pSmart->findSlotOf( *pClaimant );
+            if ( slot.has_value() )
+                outValue.setNumber( *slot );
+            else
+                outValue.setText( "none" );
+            return true;
+        }
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( smartObjectSlotOf, "SmartObject.SlotOf", "Slot of the target's smart object held by the object named key; none without one", &SmartObjectWatchesInternal::tryGetSlotOf, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( smartObjectSlotOf, "SmartObject.SlotOf", "Slot of the target's smart object held by the object named key; none without one", &tryGetSlotOf, true, true, Simulation );
 } // namespace sw

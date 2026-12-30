@@ -27,31 +27,28 @@ namespace sw
 {
     namespace
     {
-        struct GameModeComponentWatchesInternal
+        /**
+         * @brief 감시 값 `GameMode.StepMs` · `GameMode.StepPeakMs` 입니다 — 프로파일러 구간 `kStepScopeName` 의 마지막 프레임 시간(씬의 디렉터 걸음 합) · 측정 창의 최고(밀리초).
+         * @details 열린 디렉터가 없으면 값이 없다. 읽기 규칙은 `AutomationWatchUtil::tryGetScopeMilliseconds` 다.
+         */
+        template <bool bPeak>
+        [[nodiscard]] bool tryGetStepMilliseconds( const GameObjectManager* pManager, float64& outValue )
         {
-            /**
-             * @brief 감시 값 `GameMode.StepMs` · `GameMode.StepPeakMs` 입니다 — 프로파일러 구간 `kStepScopeName` 의 마지막 프레임 시간(씬의 디렉터 걸음 합) · 측정 창의 최고(밀리초).
-             * @details 열린 디렉터가 없으면 값이 없다. 읽기 규칙은 `AutomationWatchUtil::tryGetScopeMilliseconds` 다.
-             */
-            template <bool bPeak>
-            [[nodiscard]] static bool tryGetStepMilliseconds( const GameObjectManager* pManager, float64& outValue )
-            {
-                if ( pManager == nullptr )
-                    return false;
-                for ( const GameModeComponent* pGameMode : pManager->getComponentRegistry().getAll<GameModeComponent>() )
-                {
-                    if ( pGameMode->isStarted() )
-                        return AutomationWatchUtil::tryGetScopeMilliseconds( GameModeComponent::kStepScopeName, bPeak, outValue );
-                }
+            if ( pManager == nullptr )
                 return false;
+            for ( const GameModeComponent* pGameMode : pManager->getComponentRegistry().getAll<GameModeComponent>() )
+            {
+                if ( pGameMode->isStarted() )
+                    return AutomationWatchUtil::tryGetScopeMilliseconds( GameModeComponent::kStepScopeName, bPeak, outValue );
             }
-        };
+            return false;
+        }
     } // namespace
 
     SW_AUTOMATION_WATCH( gameModeStepMs, "GameMode.StepMs",
                          "Rule step (updateGame) time of the last profiled frame in milliseconds, summed over the active scene's game modes (no value while the profiler is off)",
-                         &GameModeComponentWatchesInternal::tryGetStepMilliseconds<false>, Simulation, AutomationWatchTrait::Measured );
+                         &tryGetStepMilliseconds<false>, Simulation, AutomationWatchTrait::Measured );
     SW_AUTOMATION_WATCH( gameModeStepPeakMs, "GameMode.StepPeakMs",
                          "Longest profiled frame of rule steps (updateGame) in milliseconds since the profiler window opened (bucket lower bound; profiler on)",
-                         &GameModeComponentWatchesInternal::tryGetStepMilliseconds<true>, Simulation, AutomationWatchTrait::Measured );
+                         &tryGetStepMilliseconds<true>, Simulation, AutomationWatchTrait::Measured );
 } // namespace sw

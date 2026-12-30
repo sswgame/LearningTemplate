@@ -263,29 +263,26 @@ namespace sw
 
     namespace
     {
-        struct FileChangeWatcherInternal
-        {
-            /**
-             * @brief 한 루트에 조용해지기를 기다리며 쌓아 둘 사건의 상한입니다. 넘으면 사건을 버리고 다음 묶음이 디스크 전체와 견준다(스냅숏 차이가 정본이라 잃는 것이 없다).
-             * @details 워커가 큰 트리를 훑는 몇 초 동안 쓰기가 이어지면 목록이 끝없이 자란다.
-             */
-            static constexpr size_t kMaxPendingEventCount = 16384;
+        /**
+         * @brief 한 루트에 조용해지기를 기다리며 쌓아 둘 사건의 상한입니다. 넘으면 사건을 버리고 다음 묶음이 디스크 전체와 견준다(스냅숏 차이가 정본이라 잃는 것이 없다).
+         * @details 워커가 큰 트리를 훑는 몇 초 동안 쓰기가 이어지면 목록이 끝없이 자란다.
+         */
+        constexpr size_t kMaxPendingEventCount = 16384;
 
-            /** @brief 끝 차단 `FileWatchPending` — 바깥 쓰기의 사건이 아직 받는 쪽에 가지 않았으면 진행 중입니다. 정지 대기 · `<Pass/>` 가 고정 프레임 대신 이것을 기다린다. */
-            static AutomationReadiness getPendingChangeReadiness()
-            {
-                const FileChangeWatcher* pFileWatch = engine::EngineScopeUtil::findSubsystem<FileChangeWatcher>();
-                if ( pFileWatch == nullptr )
-                    return AutomationReadiness::notApplicable(); // 개발 계층이 없는 호스트(테스트 · 도구)
-                const uint32 pendingRootCount = pFileWatch->getPendingRootCount();
-                if ( pendingRootCount == 0 )
-                    return AutomationReadiness::ready();
-                return AutomationReadiness::waiting( pendingRootCount, "file watch changes have not reached their watchers yet (quiet period or scan)" );
-            }
-        };
+        /** @brief 끝 차단 `FileWatchPending` — 바깥 쓰기의 사건이 아직 받는 쪽에 가지 않았으면 진행 중입니다. 정지 대기 · `<Pass/>` 가 고정 프레임 대신 이것을 기다린다. */
+        AutomationReadiness getPendingChangeReadiness()
+        {
+            const FileChangeWatcher* pFileWatch = engine::EngineScopeUtil::findSubsystem<FileChangeWatcher>();
+            if ( pFileWatch == nullptr )
+                return AutomationReadiness::notApplicable(); // 개발 계층이 없는 호스트(테스트 · 도구)
+            const uint32 pendingRootCount = pFileWatch->getPendingRootCount();
+            if ( pendingRootCount == 0 )
+                return AutomationReadiness::ready();
+            return AutomationReadiness::waiting( pendingRootCount, "file watch changes have not reached their watchers yet (quiet period or scan)" );
+        }
     } // namespace
 
-    SW_STATIC_REGISTRATION( AutomationBlocker, fileWatchPending, "FileWatchPending", &FileChangeWatcherInternal::getPendingChangeReadiness, AutomationBlockScope::Finish );
+    SW_STATIC_REGISTRATION( AutomationBlocker, fileWatchPending, "FileWatchPending", &getPendingChangeReadiness, AutomationBlockScope::Finish );
 
     uint32 FileChangeWatcher::getPendingRootCount() const
     {
@@ -485,7 +482,7 @@ namespace sw
             else
                 root._listPending.push_back( std::move( changeEvent ) );
         }
-        if ( root._listPending.size() > FileChangeWatcherInternal::kMaxPendingEventCount )
+        if ( root._listPending.size() > kMaxPendingEventCount )
         {
             root._listPending.clear();
             root._bRescanPending = true;

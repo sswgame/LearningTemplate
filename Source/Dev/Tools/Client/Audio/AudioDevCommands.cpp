@@ -16,21 +16,18 @@ namespace sw
          * @brief 개발 명령 `audio.post <event>` — 읽은 이벤트 라이브러리의 소리 이벤트를 화면 소리(2D)로 냅니다.
          * @details 대사 음성의 자막(이벤트의 자막 키 → 자막 서비스)과 믹스를 시나리오 · 콘솔에서 게임 코드 없이 확인한다(언리얼 콘솔 `PlaySoundCue` 자리). 배포본에는 등록되지 않는다.
          */
-        struct AudioDevCommandsInternal
+        DevCommandResult runPost( const vector<string>& listArgument )
         {
-            static DevCommandResult runPost( const vector<string>& listArgument )
-            {
-                AudioSubsystem* const pAudio = engine::EngineScopeUtil::findSubsystem<AudioSubsystem>();
-                if ( pAudio == nullptr || pAudio->isInitialized() == false )
-                    return DevCommandFailure::make( "audio.post: no audio service" );
-                const SoundPlayingID playingID = pAudio->getEngine().postEvent( hashed_string( listArgument[0] ) ); // 모르는 이벤트는 엔진이 알린다
-                if ( playingID.getValue() == 0 )
-                    return DevCommandFailure::make( "audio.post: the event did not play (unknown event - see the log)" );
-                return DevCommandReply::okFormat( "audio.post '%#': playing id %#", listArgument[0].c_str(), playingID.getValue() );
-            }
-        };
+            AudioSubsystem* const pAudio = engine::EngineScopeUtil::findSubsystem<AudioSubsystem>();
+            if ( pAudio == nullptr || pAudio->isInitialized() == false )
+                return DevCommandFailure::make( "audio.post: no audio service" );
+            const SoundPlayingID playingID = pAudio->getEngine().postEvent( hashed_string( listArgument[0] ) ); // 모르는 이벤트는 엔진이 알린다
+            if ( playingID.getValue() == 0 )
+                return DevCommandFailure::make( "audio.post: the event did not play (unknown event - see the log)" );
+            return DevCommandReply::okFormat( "audio.post '%#': playing id %#", listArgument[0].c_str(), playingID.getValue() );
+        }
     } // namespace
 
     SW_DEV_COMMAND( AudioPost, "audio.post", "audio.post <event>", "Post a sound event of the loaded event library as a 2D sound (dialogue lines with subtitles, mix checks)",
-                    &AudioDevCommandsInternal::runPost );
+                    &runPost );
 } // namespace sw

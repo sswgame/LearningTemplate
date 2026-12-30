@@ -76,22 +76,20 @@ namespace sw
         constexpr int32 kDefaultScenarioTimeScale = 8;
         static_assert( static_cast<float32>( kMaxScenarioTimeScale ) <= GameTimeScaleSubsystem::kMaxScale, "the scenario time scale is set through gv_timeScale" );
 
-        struct AutomationRunnerInternal
-        {
-            static constexpr uint32 kWaitingForRefreshFrames = 64; ///< 붙잡는 단계가 대기 까닭 글(감시 값 · 진척이 든다)을 다시 짓는 간격(`isWaitingForDue`) - 대기 보고는 이만큼 묵은 값을 본다
-            /// 마지막 입력 이벤트 뒤 이만큼 지나야 게임 걸음을 묶는다(`canPackGameSteps`) — 입력 맵의 선입력 · 두 번 누르기 창 · 뗀 뒤 단계가 실제 시간으로 꺼지는 여유다
-            static constexpr Duration kInputIdleTime = Duration::fromSeconds( 1 );
+        constexpr uint32 kWaitingForRefreshFrames = 64; ///< 붙잡는 단계가 대기 까닭 글(감시 값 · 진척이 든다)을 다시 짓는 간격(`isWaitingForDue`) - 대기 보고는 이만큼 묵은 값을 본다
 
-            /**
-             * @brief 이 실행의 산출물 폴더(`Automation/<시나리오>/<프로세스>`)입니다 — 사진 · 녹화가 여기 쌓인다.
-             * @details 실행마다 새 폴더다 - 만들기가 곧 자리 잡기(`reserveUniquePath`)다. 예전에는 시나리오 이름만이라 나란히 도는 실행(백엔드 넷)이 같은 사진을 덮어썼고,
-             *          그다음엔 프로세스 id 폴더를 그대로 써 Windows 가 다시 쓴 id 의 옛 산출물 위에 이어 썼다.
-             */
-            static AbsolutePath makeOutputFolder( string_view scenarioName )
-            {
-                return FileUtil::reserveUniquePath( AutomationScenario::makeOutputFolderPath().join( scenarioName ).join( to_string( Process::getCurrentProcessID() ) ), {}, FileEntryType::Folder );
-            }
-        };
+        /// 마지막 입력 이벤트 뒤 이만큼 지나야 게임 걸음을 묶는다(`canPackGameSteps`) — 입력 맵의 선입력 · 두 번 누르기 창 · 뗀 뒤 단계가 실제 시간으로 꺼지는 여유다
+        constexpr Duration kInputIdleTime = Duration::fromSeconds( 1 );
+
+        /**
+         * @brief 이 실행의 산출물 폴더(`Automation/<시나리오>/<프로세스>`)입니다 — 사진 · 녹화가 여기 쌓인다.
+         * @details 실행마다 새 폴더다 - 만들기가 곧 자리 잡기(`reserveUniquePath`)다. 예전에는 시나리오 이름만이라 나란히 도는 실행(백엔드 넷)이 같은 사진을 덮어썼고,
+         *          그다음엔 프로세스 id 폴더를 그대로 써 Windows 가 다시 쓴 id 의 옛 산출물 위에 이어 썼다.
+         */
+        AbsolutePath makeOutputFolder( string_view scenarioName )
+        {
+            return FileUtil::reserveUniquePath( AutomationScenario::makeOutputFolderPath().join( scenarioName ).join( to_string( Process::getCurrentProcessID() ) ), {}, FileEntryType::Folder );
+        }
     } // namespace
     SW_TEST_GLOBAL_VARIABLE_RANGE( float32, gv_scenarioWallScale, 1.0f, "시나리오 벽시계 시한의 배율 (소프트웨어 렌더러처럼 느린 기계는 키운다)", kMinScenarioWallScale,
                                    kMaxScenarioWallScale );
@@ -274,7 +272,7 @@ namespace sw
             finish( AutomationRunResult::failed( AutomationFailureType::LoadError, error, {} ) );
             return;
         }
-        _outputFolder = AutomationRunnerInternal::makeOutputFolder( _scenario.getName() );
+        _outputFolder = makeOutputFolder( _scenario.getName() );
         _wallLimit    = computeWallLimit( _scenario );
         if ( skipIfThisBuildCannotRun() || prepareScratchFolders() == false )
             return; // 건너뜀 · 사본 실패로 이미 끝났다
@@ -804,7 +802,7 @@ namespace sw
         const GameTimeScaleSubsystem& timeScale = engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>();
         const bool                    bTimeRuns = timeScale.isPaused() == false && timeScale.getSetting() == 1.0f;
         // 입력이 다 끝난 뒤에만 묶는다. 낼 이벤트가 남았으면 걸음 사이에 낼 수 없고, 쥔 컨트롤 · 선입력은 호스트 프레임마다 실제 시간으로 세어 다른 걸음에 발동한다.
-        const uint32 idleFrames   = convertToFrames( AutomationRunnerInternal::kInputIdleTime );
+        const uint32 idleFrames   = convertToFrames( kInputIdleTime );
         const uint32 virtualFrame = input.getVirtualFrameIndex( _inputScript );
         const bool   bInputOver   = _bInputHoldsControl == SW_FALSE && _inputScript.isFinished( virtualFrame > idleFrames ? virtualFrame - idleFrames : 0u );
         const bool   bInputQuiet  = _scenario.getInputMode() == VirtualInputMode::Exclusive && bInputOver;
@@ -1184,7 +1182,7 @@ namespace sw
 
     bool AutomationRunner::isWaitingForDue() const
     {
-        return _run._holdFrameCount % AutomationRunnerInternal::kWaitingForRefreshFrames == 0;
+        return _run._holdFrameCount % kWaitingForRefreshFrames == 0;
     }
 
     AutomationStepReadiness AutomationRunner::waitUntilReadyWithin( const AutomationStep& step, InputSubsystem& input, bool bReady, Duration wallTimeout, string_view waitingFor )

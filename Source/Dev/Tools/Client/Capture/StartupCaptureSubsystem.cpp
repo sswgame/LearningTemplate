@@ -25,32 +25,30 @@ namespace sw
 {
     namespace
     {
-        struct StartupCaptureSubsystemInternal
-        {
-            /** @brief 첫 장까지 최소로 기다리는 프레임 수입니다. 첫 프레임에는 GPUScene 업로드가 아직이라 그릴 것이 없다. */
-            static constexpr uint32 kMinWarmupFrames = 10;
-            /** @brief 자리 잡음을 기다리는 벽시계 시한(`Config/Dev/TimeLimits.json`)입니다. Debug 빌드가 큰 씬을 읽고 셰이더를 처음 만드는 시간보다 넉넉하다. */
-            static constexpr Duration kStabilityTimeout = Duration::fromSeconds( TimeLimitConfig::kStartupCaptureStabilitySeconds );
+        /** @brief 첫 장까지 최소로 기다리는 프레임 수입니다. 첫 프레임에는 GPUScene 업로드가 아직이라 그릴 것이 없다. */
+        constexpr uint32 kMinWarmupFrames = 10;
 
-            /** @brief 렌더 타깃 목록에서 @p name 인 첨부를 찾습니다. 없으면 false 입니다. */
-            static bool tryGetAttachment( string_view name, RenderTargetInfo& outInfo )
-            {
-                const RenderTargetRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>();
-                if ( pRegistry == nullptr )
-                    return false;
-                vector<RenderTargetInfo> listTarget;
-                pRegistry->snapshot( listTarget );
-                for ( RenderTargetInfo& info : listTarget )
-                {
-                    if ( string_view{ info._name } == name )
-                    {
-                        outInfo = std::move( info );
-                        return true;
-                    }
-                }
+        /** @brief 자리 잡음을 기다리는 벽시계 시한(`Config/Dev/TimeLimits.json`)입니다. Debug 빌드가 큰 씬을 읽고 셰이더를 처음 만드는 시간보다 넉넉하다. */
+        constexpr Duration kStabilityTimeout = Duration::fromSeconds( TimeLimitConfig::kStartupCaptureStabilitySeconds );
+
+        /** @brief 렌더 타깃 목록에서 @p name 인 첨부를 찾습니다. 없으면 false 입니다. */
+        bool tryGetAttachment( string_view name, RenderTargetInfo& outInfo )
+        {
+            const RenderTargetRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>();
+            if ( pRegistry == nullptr )
                 return false;
+            vector<RenderTargetInfo> listTarget;
+            pRegistry->snapshot( listTarget );
+            for ( RenderTargetInfo& info : listTarget )
+            {
+                if ( string_view{ info._name } == name )
+                {
+                    outInfo = std::move( info );
+                    return true;
+                }
             }
-        };
+            return false;
+        }
     } // namespace
 
     /**
@@ -66,8 +64,8 @@ namespace sw
      * @brief `-gv_screenshotFrame=<N>` 입니다. 몇 번째 프레임에서 찍을지 정합니다(기본이자 최소 10, 그보다 작은 값은 받지 않는다).
      * @details 시간에 따라 움직이는 것(GPU 인스턴스 회전 등)을 검증하려면 서로 다른 시각의 장면이 필요하다. `-gv_profileFrames` 는 찍는 시각을 바꾸지 않는다.
      */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_screenshotFrame, static_cast<int32>( StartupCaptureSubsystemInternal::kMinWarmupFrames ), "스크린샷을 찍을 프레임 번호 (기본 10)",
-                                   static_cast<int32>( StartupCaptureSubsystemInternal::kMinWarmupFrames ), MathUtil::kMaxInt32 );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_screenshotFrame, static_cast<int32>( kMinWarmupFrames ), "스크린샷을 찍을 프레임 번호 (기본 10)",
+                                   static_cast<int32>( kMinWarmupFrames ), MathUtil::kMaxInt32 );
 
     /**
      * @brief `-gv_screenshotStableFrames=<N>` 입니다. 1 이상이면 `-gv_screenshotFrame` 대신, 화면이 자리 잡은 프레임부터 N 프레임을 이어 센 뒤 찍습니다.
@@ -163,7 +161,7 @@ namespace sw
         if ( bBeforeFirstShot && isScreenStable() == false )
         {
             _frameCounter = 0;
-            if ( MonotonicClock::now() - _waitStart > StartupCaptureSubsystemInternal::kStabilityTimeout )
+            if ( MonotonicClock::now() - _waitStart > kStabilityTimeout )
             {
                 SW_LOG_ERROR_ID( "StartupCapture.ScreenNotStable", "Screenshot was not taken: the screen did not settle within %# s (loading screen, screen fade or asset loads never finished) - %#",
                                  TimeLimitConfig::kStartupCaptureStabilitySeconds, gv_screenshot.get().c_str() );
@@ -214,7 +212,7 @@ namespace sw
         // 중간 단계를 보고 싶다고 첨부 이름을 지정했으면 그 렌더 타깃을, 아니면 화면에 나간 이미지를 읽는다.
         const string     attachment = gv_screenshotAttachment.get();
         RenderTargetInfo target{};
-        if ( attachment.empty() == false && StartupCaptureSubsystemInternal::tryGetAttachment( attachment, target ) == false )
+        if ( attachment.empty() == false && tryGetAttachment( attachment, target ) == false )
         {
             SW_LOG_ERROR_ID( "StartupCapture.AttachmentNotFound", "Screenshot '%#' was not taken: render target '%#' is not in the published render target list", path.c_str(), attachment.c_str() );
             _bGameViewFailed = SW_TRUE;

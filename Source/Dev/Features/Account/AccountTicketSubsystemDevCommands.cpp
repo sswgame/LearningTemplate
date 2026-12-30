@@ -27,53 +27,50 @@ namespace sw
 {
     namespace
     {
-        struct AccountTicketSubsystemDevCommandsInternal
-        {
-            static constexpr Duration kTimeout = Duration::fromSeconds( 10 );
+        constexpr Duration kTimeout = Duration::fromSeconds( 10 );
 
-            static DevCommandResult run( const vector<string>& listArgument )
+        DevCommandResult runAccountTicketCommand( const vector<string>& listArgument )
+        {
+            NetSessionSubsystem* pSession = GameInstanceSubsystem::findSubsystem<NetSessionSubsystem>();
+            if ( pSession == nullptr )
+                return DevCommandFailure::make( "ticketconnect: no game net session service" );
+            if ( pSession->isActive() )
+                return DevCommandFailure::make( "ticketconnect: the net session is already open - start without -gv_netConnectAddress / -gv_netListenPort" );
+            NetAddress gameAddress;
+            // 이름도 받는다(개발 명령이라 막는 해석이어도 된다) — 웹의 wss 는 이름으로 인증서를 확인한다.
+            if ( PlatformSocketUtil::tryResolveAddress( listArgument[4], 0, gameAddress ) == false || gameAddress.isValid() == false )
+                return DevCommandFailure::make( "ticketconnect: the game address needs host:port" );
+            AccountTicketSubsystem::Params request;
+            request._loginAddress = listArgument[0];
+            request._loginName    = listArgument[1];
+            request._password     = listArgument[2];
+            request._serverID     = listArgument[3];
+            request._gameBuild    = listArgument.size() >= 6 ? listArgument[5] : "1.0.0";
+            request._tlsTrustFile = listArgument.size() == 7 ? listArgument[6] : "";
+            request._platform     = build::kPlatformID;
+            request._timeout      = kTimeout;
+            NetConnectCredentials credentials;
+            // 티켓이 계정 세션에 묶여 있어 로그인 연결을 쥔 도우미는 키트의 모듈 서브시스템이다(엔진 범위 — 명령은 한 번에 하나만 성공한다).
+            AccountTicketSubsystem& connector = GameInstanceSubsystem::getSubsystem<AccountTicketSubsystem>();
+            const expected<void>    acquired  = connector.requestTicket( std::move( request ), credentials );
+            if ( acquired.has_value() == false )
+                return DevCommandFailure::makeFormat( "ticketconnect: %#", acquired.error() );
+            const optional<NetSessionParams> params = NetSessionParams::tryMakeTicketClient( gameAddress, credentials, pSession->getConnectSecurity() );
+            if ( params.has_value() == false || pSession->initialize( *params ) == false )
             {
-                NetSessionSubsystem* pSession = GameInstanceSubsystem::findSubsystem<NetSessionSubsystem>();
-                if ( pSession == nullptr )
-                    return DevCommandFailure::make( "ticketconnect: no game net session service" );
-                if ( pSession->isActive() )
-                    return DevCommandFailure::make( "ticketconnect: the net session is already open - start without -gv_netConnectAddress / -gv_netListenPort" );
-                NetAddress gameAddress;
-                // 이름도 받는다(개발 명령이라 막는 해석이어도 된다) — 웹의 wss 는 이름으로 인증서를 확인한다.
-                if ( PlatformSocketUtil::tryResolveAddress( listArgument[4], 0, gameAddress ) == false || gameAddress.isValid() == false )
-                    return DevCommandFailure::make( "ticketconnect: the game address needs host:port" );
-                AccountTicketSubsystem::Params request;
-                request._loginAddress = listArgument[0];
-                request._loginName    = listArgument[1];
-                request._password     = listArgument[2];
-                request._serverID     = listArgument[3];
-                request._gameBuild    = listArgument.size() >= 6 ? listArgument[5] : "1.0.0";
-                request._tlsTrustFile = listArgument.size() == 7 ? listArgument[6] : "";
-                request._platform     = build::kPlatformID;
-                request._timeout      = kTimeout;
-                NetConnectCredentials credentials;
-                // 티켓이 계정 세션에 묶여 있어 로그인 연결을 쥔 도우미는 키트의 모듈 서브시스템이다(엔진 범위 — 명령은 한 번에 하나만 성공한다).
-                AccountTicketSubsystem& connector = GameInstanceSubsystem::getSubsystem<AccountTicketSubsystem>();
-                const expected<void>    acquired  = connector.requestTicket( std::move( request ), credentials );
-                if ( acquired.has_value() == false )
-                    return DevCommandFailure::makeFormat( "ticketconnect: %#", acquired.error() );
-                const optional<NetSessionParams> params = NetSessionParams::tryMakeTicketClient( gameAddress, credentials, pSession->getConnectSecurity() );
-                if ( params.has_value() == false || pSession->initialize( *params ) == false )
-                {
-                    connector.shutdown();
-                    return DevCommandFailure::make( "ticketconnect: the ticket client session did not open (reason in the log)" );
-                }
-                // 기동 때 연 세션처럼(`GameInstance::initialize`) 씬 매니저에 넷 링크를 건다 — 걸지 않으면 씬의 네트워크 컴포넌트가 늦게 연 세션을 찾지 못한다.
-                SceneSubsystem* pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
-                if ( pSceneManager != nullptr )
-                    pSceneManager->setNetContext( pSession->makeNetLink() );
-                return DevCommandReply::okFormat( "ticketconnect: connecting to %# with the account ticket", listArgument[4] );
+                connector.shutdown();
+                return DevCommandFailure::make( "ticketconnect: the ticket client session did not open (reason in the log)" );
             }
-        };
+            // 기동 때 연 세션처럼(`GameInstance::initialize`) 씬 매니저에 넷 링크를 건다 — 걸지 않으면 씬의 네트워크 컴포넌트가 늦게 연 세션을 찾지 못한다.
+            SceneSubsystem* pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
+            if ( pSceneManager != nullptr )
+                pSceneManager->setNetContext( pSession->makeNetLink() );
+            return DevCommandReply::okFormat( "ticketconnect: connecting to %# with the account ticket", listArgument[4] );
+        }
     } // namespace
 
     SW_DEV_COMMAND( NetTicketConnect, "net.ticketconnect", "net.ticketconnect <loginHost:port> <account> <password> <serverID> <gameHost:port> [build [trustFile]]",
-                    "Log in to the login service, get a game connect ticket and open the encrypted client session with it", &AccountTicketSubsystemDevCommandsInternal::run,
+                    "Log in to the login service, get a game connect ticket and open the encrypted client session with it", &runAccountTicketCommand,
                     DevCommandTrait::secretArguments<1u << 3>() ); // 셋째 인자 <password>
 
 } // namespace sw

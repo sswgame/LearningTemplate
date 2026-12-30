@@ -60,66 +60,63 @@ namespace sw
 
     namespace
     {
-        struct PortraitRendererInternal
+        constexpr float32 kMinSubjectRadius       = 0.05f;
+        constexpr float32 kPortraitMinFieldOfView = 0.1f;
+        constexpr float32 kMaxFieldOfView         = 2.5f;
+        constexpr float32 kPortraitMinNearPlane   = 0.01f;
+        constexpr float32 kKeyLightIntensity      = 2.2f; ///< 초상 조명
+        constexpr float32 kKeyLightAmbient        = 0.35f;
+
+        /** @brief 읽은 장을 쓰지 않고 들고 있는 바이트의 상한입니다 — 넘으면 그때까지 읽은 장을 쓰고 비운다(큰 장 수백 장이 메모리를 그만큼 올리지 않게). 4096² 장 넷 남짓이다. */
+        constexpr size_t kMaxHeldCaptureBytes = 256 * constant::memory::kBytesPerMegabyte;
+
+        /** @brief 읽은 장을 RGBA8 로 옮겨 DDS · PNG 로 쓰는 병렬 본문입니다. 입력은 const 포인터로만 읽고, 결과는 장마다 `parallelFor` 가 건넨 제 칸에 쓴다. */
+        struct PortraitWriteJob
         {
-            static constexpr float32 kMinSubjectRadius  = 0.05f;
-            static constexpr float32 kMinFieldOfView    = 0.1f;
-            static constexpr float32 kMaxFieldOfView    = 2.5f;
-            static constexpr float32 kMinNearPlane      = 0.01f;
-            static constexpr float32 kKeyLightIntensity = 2.2f; ///< 초상 조명
-            static constexpr float32 kKeyLightAmbient   = 0.35f;
+            const PortraitCapture* _pCapture{ nullptr };
+            const AbsolutePath*    _pBase{ nullptr }; ///< 확장자 앞까지의 쓸 경로
 
-            /** @brief 첫 픽셀(구석 — 배경)과 RGB 가 다른 픽셀이 하나라도 있으면 true 입니다. 캡처는 계약 포맷 RGBA8 이고 행 사이에 빈틈이 있을 수 있다. */
-            static bool hasVisibleSubject( const PortraitCapture& capture )
+            /** @brief 장 @p index 를 DDS · PNG 로 쓰고, 둘 다 썼으면 제 칸 @p outWritten 에 1 을 씁니다(`parallelFor` 본문). */
+            void operator()( uint32 index, uint8& outWritten ) const
             {
-                const bool bHasPixels = capture._width != 0 && capture._height != 0 && capture._bytes.size() >= static_cast<size_t>( capture._height ) * capture._rowBytes;
-                if ( bHasPixels == false )
-                    return false;
-                const uint8* pCorner = capture._bytes.data();
-                for ( uint32 row = 0; row < capture._height; ++row )
+                const PortraitCapture& capture = _pCapture[index];
+                // 행 간격을 풀어 빈틈없는 RGBA8(알파 255)로 — 스크린샷 · 에디터 UI 캡처와 같은 풀기다
+                RHITextureMipSpan layout{};
+                layout._width    = capture._width;
+                layout._height   = capture._height;
+                layout._rowBytes = capture._rowBytes;
+                vector<uint8> rgbaBytes;
+                if ( RenderTargetImageFile::unpackRGBA8( capture._bytes, layout, constant::render::kOffscreenColorFormat, rgbaBytes ) == false )
                 {
-                    const uint8* pRow = capture._bytes.data() + static_cast<size_t>( row ) * capture._rowBytes;
-                    for ( uint32 column = 0; column < capture._width; ++column )
-                    {
-                        const uint8* pPixel             = pRow + static_cast<size_t>( column ) * 4u;
-                        const bool   bDiffersFromCorner = pPixel[0] != pCorner[0] || pPixel[1] != pCorner[1] || pPixel[2] != pCorner[2];
-                        if ( bDiffersFromCorner )
-                            return true;
-                    }
+                    outWritten = 0;
+                    return;
                 }
-                return false;
+                const bool bDDS = ImageFileWriter::writeDDSRGBA8( _pBase[index].appendSuffix( ".dds" ), rgbaBytes, capture._width, capture._height );
+                const bool bPNG = ImageFileWriter::writePNGRGBA8( _pBase[index].appendSuffix( ".png" ), rgbaBytes, capture._width, capture._height );
+                outWritten      = bDDS && bPNG ? 1 : 0;
             }
-
-            /** @brief 읽은 장을 쓰지 않고 들고 있는 바이트의 상한입니다 — 넘으면 그때까지 읽은 장을 쓰고 비운다(큰 장 수백 장이 메모리를 그만큼 올리지 않게). 4096² 장 넷 남짓이다. */
-            static constexpr size_t kMaxHeldCaptureBytes = 256 * constant::memory::kBytesPerMegabyte;
-
-            /** @brief 읽은 장을 RGBA8 로 옮겨 DDS · PNG 로 쓰는 병렬 본문입니다. 입력은 const 포인터로만 읽고, 결과는 장마다 `parallelFor` 가 건넨 제 칸에 쓴다. */
-            struct WriteJob
-            {
-                const PortraitCapture* _pCapture{ nullptr };
-                const AbsolutePath*    _pBase{ nullptr }; ///< 확장자 앞까지의 쓸 경로
-
-                /** @brief 장 @p index 를 DDS · PNG 로 쓰고, 둘 다 썼으면 제 칸 @p outWritten 에 1 을 씁니다(`parallelFor` 본문). */
-                void operator()( uint32 index, uint8& outWritten ) const
-                {
-                    const PortraitCapture& capture = _pCapture[index];
-                    // 행 간격을 풀어 빈틈없는 RGBA8(알파 255)로 — 스크린샷 · 에디터 UI 캡처와 같은 풀기다
-                    RHITextureMipSpan layout{};
-                    layout._width    = capture._width;
-                    layout._height   = capture._height;
-                    layout._rowBytes = capture._rowBytes;
-                    vector<uint8> rgbaBytes;
-                    if ( RenderTargetImageFile::unpackRGBA8( capture._bytes, layout, constant::render::kOffscreenColorFormat, rgbaBytes ) == false )
-                    {
-                        outWritten = 0;
-                        return;
-                    }
-                    const bool bDDS = ImageFileWriter::writeDDSRGBA8( _pBase[index].appendSuffix( ".dds" ), rgbaBytes, capture._width, capture._height );
-                    const bool bPNG = ImageFileWriter::writePNGRGBA8( _pBase[index].appendSuffix( ".png" ), rgbaBytes, capture._width, capture._height );
-                    outWritten      = bDDS && bPNG ? 1 : 0;
-                }
-            };
         };
+
+        /** @brief 첫 픽셀(구석 — 배경)과 RGB 가 다른 픽셀이 하나라도 있으면 true 입니다. 캡처는 계약 포맷 RGBA8 이고 행 사이에 빈틈이 있을 수 있다. */
+        bool hasVisibleSubject( const PortraitCapture& capture )
+        {
+            const bool bHasPixels = capture._width != 0 && capture._height != 0 && capture._bytes.size() >= static_cast<size_t>( capture._height ) * capture._rowBytes;
+            if ( bHasPixels == false )
+                return false;
+            const uint8* pCorner = capture._bytes.data();
+            for ( uint32 row = 0; row < capture._height; ++row )
+            {
+                const uint8* pRow = capture._bytes.data() + static_cast<size_t>( row ) * capture._rowBytes;
+                for ( uint32 column = 0; column < capture._width; ++column )
+                {
+                    const uint8* pPixel             = pRow + static_cast<size_t>( column ) * 4u;
+                    const bool   bDiffersFromCorner = pPixel[0] != pCorner[0] || pPixel[1] != pCorner[1] || pPixel[2] != pCorner[2];
+                    if ( bDiffersFromCorner )
+                        return true;
+                }
+            }
+            return false;
+        }
     } // namespace
 
     PortraitRenderer::PortraitRenderer()
@@ -183,10 +180,10 @@ namespace sw
         }
 
         const float3  center = bounds.getCenter();
-        const float32 radius = MathUtil::max( PortraitRendererInternal::kMinSubjectRadius, bounds.getExtents().getLength() );
+        const float32 radius = MathUtil::max( kMinSubjectRadius, bounds.getExtents().getLength() );
 
         // 카메라: 대상 정면(+Z) 쪽에서 요와 피치만큼 돌아 경계 구가 시야각 안에 들도록 물러난다.
-        const float32    fieldOfViewY  = MathUtil::clamp( request._fieldOfViewY, PortraitRendererInternal::kMinFieldOfView, PortraitRendererInternal::kMaxFieldOfView );
+        const float32    fieldOfViewY  = MathUtil::clamp( request._fieldOfViewY, kPortraitMinFieldOfView, kMaxFieldOfView );
         const float32    distance      = radius * MathUtil::max( 1.0f, request._padding ) / MathUtil::sin( fieldOfViewY * 0.5f );
         const float3     toCamera      = OrientationUtil::computeLookDirection( request._yaw, request._pitch );
         GameObject*      pCameraObject = pManager->createGameObject( hashed_string( "PortraitCamera" ) );
@@ -194,7 +191,7 @@ namespace sw
         if ( pCamera == nullptr )
             return false;
         pCamera->setFieldOfViewY( fieldOfViewY );
-        pCamera->setNearPlane( MathUtil::max( PortraitRendererInternal::kMinNearPlane, distance - radius * 2.0f ) );
+        pCamera->setNearPlane( MathUtil::max( kPortraitMinNearPlane, distance - radius * 2.0f ) );
         pCamera->setFarPlane( distance + radius * 2.0f );
         pCamera->setLocalPosition( center + toCamera * distance );
         pCamera->lookAt( center );
@@ -208,8 +205,8 @@ namespace sw
         {
             pKeyLight->setLocalLightDirection( DirectionalLightComponent::kSlantedKeyDirection );
             pKeyLight->setLocalRotation( pKeyLight->getLocalRotation() + float3{ 0.0f, request._yaw, 0.0f } ); // 요는 마지막에 도는 축이라 더하면 된다
-            pKeyLight->setIntensity( PortraitRendererInternal::kKeyLightIntensity );
-            pKeyLight->setAmbient( PortraitRendererInternal::kKeyLightAmbient );
+            pKeyLight->setIntensity( kKeyLightIntensity );
+            pKeyLight->setAmbient( kKeyLightAmbient );
         }
 
         // 스튜디오 씬 → 패킷은 게임 스레드가, 그리기 · 읽기는 렌더 스레드가 한다(`SceneCapture`).
@@ -234,7 +231,7 @@ namespace sw
         outCapture._height   = layout._height;
         outCapture._rowBytes = layout._rowBytes;
         // 대상이 한 픽셀도 보이지 않는 사진(전부 배경색)은 실패다 — 성공으로 쓰면 빈 썸네일이 조용히 남는다(등장 디더 · 시점 결함이 그렇게 숨었다).
-        if ( PortraitRendererInternal::hasVisibleSubject( outCapture ) == false )
+        if ( hasVisibleSubject( outCapture ) == false )
         {
             SW_LOG_ERROR_ID( "PortraitRenderer.PortraitRenderedOnlyBackground", "Portrait: '%#' rendered only the background - the subject is not visible", request._prefabPath.c_str() );
             return false;
@@ -259,7 +256,7 @@ namespace sw
         }
         const AbsolutePath folder = outputFolder.empty() ? ProcessRoots::get()._output.join( "Portraits" ) : outputFolder;
 
-        // 그리기 · 읽기(GPU)는 이 스레드가 차례로 하고, 옮기기(RGBA8) · 인코딩 · 쓰기(DDS · PNG)는 읽은 장이 상한(`kMaxHeldCaptureBytes`)에 닿거나 끝나면 장마다 워커가 제 칸에 한다(`WriteJob`).
+        // 그리기 · 읽기(GPU)는 이 스레드가 차례로 하고, 옮기기(RGBA8) · 인코딩 · 쓰기(DDS · PNG)는 읽은 장이 상한(`kMaxHeldCaptureBytes`)에 닿거나 끝나면 장마다 워커가 제 칸에 한다(`PortraitWriteJob`).
         PortraitRenderer        portrait;
         bool                    bAllSucceeded = portrait.initialize( renderThread, services );
         vector<PortraitCapture> listCapture;
@@ -273,8 +270,8 @@ namespace sw
             {
                 listBase.push_back( folder.join( makeFileStem( path ) ).appendSuffix( ".portrait" ) );
             }
-            vector<uint8>                            listWritten( listCapture.size(), 0 ); // 장마다 제 칸(워커가 쓴다) - 아래 직렬 단계가 정해진 차례로 모은다
-            const PortraitRendererInternal::WriteJob job{ listCapture.data(), listBase.data() };
+            vector<uint8>          listWritten( listCapture.size(), 0 ); // 장마다 제 칸(워커가 쓴다) - 아래 직렬 단계가 정해진 차례로 모은다
+            const PortraitWriteJob job{ listCapture.data(), listBase.data() };
             EngineThreadAccess::parallelFor( span<uint8>( listWritten ), ParallelSchedule::byCost(), job );
             for ( size_t index = 0; index < listCapture.size(); ++index )
             {
@@ -302,7 +299,7 @@ namespace sw
             heldBytes += capture._bytes.size();
             listCapture.push_back( std::move( capture ) );
             listPath.push_back( path );
-            if ( heldBytes >= PortraitRendererInternal::kMaxHeldCaptureBytes )
+            if ( heldBytes >= kMaxHeldCaptureBytes )
                 flushWrites();
         }
         portrait.shutdown();

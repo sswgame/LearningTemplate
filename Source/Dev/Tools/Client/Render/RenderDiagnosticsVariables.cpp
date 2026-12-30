@@ -2,7 +2,7 @@
  * @file RenderDiagnosticsVariables.cpp
  * @brief 렌더러 진단 정책(`RenderDiagnosticsPolicy`)을 채우는 개발 변수들입니다 — 실행 인자 · 콘솔 · 에디터 창(볼륨 안개)이 바꾸고, 렌더러는 `RenderDiagnostics::get` 으로만 묻는다.
  * @details 예전에는 이 변수들이 런타임 파일(GPUAssert · GPUNanCheck · FrameRenderer · FrameFog · ShaderCacheSubsystem)에 흩어져 배포 바이너리에 이름이 남았다.
- *          이름은 그대로라 시나리오 · 스크립트의 `-gv_…` 는 바뀌지 않는다. `fill` 은 게임 스레드의 `RenderDiagnostics::publish`(프레임마다)만 부르고, 렌더 쪽은 그 사본을 읽는다(실행 중에 바꾼 값이 다음 프레임부터 든다).
+ *          이름은 그대로라 시나리오 · 스크립트의 `-gv_…` 는 바뀌지 않는다. `fillRenderDiagnosticsPolicy` 는 게임 스레드의 `RenderDiagnostics::publish`(프레임마다)만 부르고, 렌더 쪽은 그 사본을 읽는다(실행 중에 바꾼 값이 다음 프레임부터 든다).
  *          셰이더 메시지 · NaN 감시도 그렇다. 바뀐 프레임에 렌더러가 버퍼와 PSO 를 다시 맞춘다.
  */
 #include "pch.h"
@@ -15,31 +15,16 @@
 
 #include "Engine/Rendering/Graphics/RHI/RHISurfaceTransform.h"
 
-#include <limits>
-
 namespace sw
 {
-    namespace
-    {
-        /// 정책의 uint8 칸(안개 단면 · 메시지 예산)에 담을 수 있는 범위입니다. froxel 조각 수로 자르는 일은 렌더러가 한다.
-        constexpr int32 kUint8FieldMin = 0;
-        constexpr int32 kUint8FieldMax = static_cast<int32>( std::numeric_limits<uint8>::max() );
-
-        struct RenderDiagnosticsVariablesInternal
-        {
-            /** @brief 아래 변수들을 정책에 옮깁니다. 정의는 변수 뒤에 있습니다. */
-            static void fill( RenderDiagnosticsPolicy& inoutPolicy );
-        };
-    } // namespace
-
     /**
      * @brief `-gv_gpuMessages=1`: 모든 패스의 셰이더를 `SW_GPU_MESSAGES_ENABLED` 변형으로 컴파일하고 링 버퍼를 건다 — assert · 출력 · 로그를 CPU 가 몇 프레임 뒤 로그로 낸다.
      * @details 출력(`SW_GPU_PRINT_TEXT`)은 `gpu.inspect x y` · `gpu.thread n` · `gpu.vertex n` · `gpu.primitive n` 이 고른 픽셀 · 스레드 · 정점 · 프리미티브만 적는다.
      */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_gpuMessages, false, "셰이더 메시지(SW_GPU_PRINT_TEXT · SW_GPU_LOG · SW_GPU_ASSERT) 를 켠다 - 셰이더가 UAV 링에 기록하고 CPU 가 몇 프레임 뒤 로그로 낸다" );
     /** @brief `-gv_gpuMessageLogBudget=N`: `SW_GPU_LOG` 가 메시지 id 하나당 한 프레임에 적는 기록 수(언리얼 ShaderPrint 의 최대 글자 수와 같은 상한). */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_gpuMessageLogBudget, RenderDiagnosticsPolicy{}._gpuMessageLogBudget, "SW_GPU_LOG 가 메시지 id 하나당 한 프레임에 적는 기록 수 (0 .. 255)", kUint8FieldMin,
-                                   kUint8FieldMax );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_gpuMessageLogBudget, RenderDiagnosticsPolicy{}._gpuMessageLogBudget, "SW_GPU_LOG 가 메시지 id 하나당 한 프레임에 적는 기록 수 (0 .. 255)", 0,
+                                   MathUtil::kMaxUInt8 );
     /** @brief `-gv_nanCheck=1`: 그래프가 끝난 뒤 주 시점의 부동소수 패스 출력을 컴퓨트로 훑어 NaN · Inf 를 패스 이름과 함께 로그로 낸다(언리얼 r.CheckNaN, DX12 · Vulkan 만). */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_nanCheck, false, "패스 출력 텍스처의 NaN/Inf 를 컴퓨트로 세고 패스 이름과 함께 로그로 낸다 (DX12 · Vulkan 만)" );
     /** @brief `-gv_shaderDebugCodegen=1`: 실행 중 셰이더 컴파일을 디버그 코드젠으로(RenderDoc 에서 한 줄씩, 언리얼 `r.Shaders.Optimize=0`). 기동 때 컴파일한 셰이더도 따르므로 명령줄로 준다. */
@@ -49,7 +34,7 @@ namespace sw
     /** @brief `-gv_fogDebugView=<보기>`: 안개 패스의 진단 보기. 에디터의 볼륨 안개 창도 이 변수로 고른다. */
     SW_TEST_GLOBAL_VARIABLE( FogDebugView, gv_fogDebugView, FogDebugView::None, "안개 진단 보기 (None / Compare=왼쪽 볼륨 · 오른쪽 평범 / Scattering / Transmittance=froxel 단면)" );
     /** @brief `-gv_fogDebugSlice=N`: 진단 단면의 거리 조각(큰 번호가 먼 조각, 그 조각까지 누적한 값). 범위 밖은 렌더러가 froxel 조각 수로 자른다. */
-    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_fogDebugSlice, RenderDiagnosticsPolicy{}._fogDebugSlice, "안개 진단 단면의 거리 조각 (0 .. 31, 큰 번호가 먼 조각)", kUint8FieldMin, kUint8FieldMax );
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_fogDebugSlice, RenderDiagnosticsPolicy{}._fogDebugSlice, "안개 진단 단면의 거리 조각 (0 .. 31, 큰 번호가 먼 조각)", 0, MathUtil::kMaxUInt8 );
     /**
      * @brief `-gv_forceScreenRotation=Rotate90`: 데스크톱에서 주 스왑체인 이미지를 미리 돌린 크기로 만들어 Android 회전 화면과 같은 길(화면 쓰기의 정점 회전)로 그린다.
      * @details 받는 백엔드는 DX11 · DX12 · OpenGL 이다(`IRHIDevice::supportsForcedSurfaceTransform`). 사진(캡처)은 논리 방향이라 돌리지 않은 그림과 같아야 한다.
@@ -70,20 +55,23 @@ namespace sw
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_psoVariantDelayFrames, static_cast<int32>( RenderDiagnosticsPolicy{}._psoVariantDelayFrames ), "기본 변형이 아닌 머티리얼 변형 PSO 생성을 늦추는 프레임 수 (0=늦추지 않음, 대신 그리기 시나리오용)",
                                    0, MathUtil::kMaxInt32 );
 
-    // uint8 칸에 담기는 범위는 두 변수의 정의가 지킨다(`SW_TEST_GLOBAL_VARIABLE_RANGE`).
-    void RenderDiagnosticsVariablesInternal::fill( RenderDiagnosticsPolicy& inoutPolicy )
+    namespace
     {
-        inoutPolicy._bGPUMessages           = gv_gpuMessages ? SW_TRUE : SW_FALSE;
-        inoutPolicy._gpuMessageLogBudget    = static_cast<uint8>( static_cast<int32>( gv_gpuMessageLogBudget ) );
-        inoutPolicy._bNanCheck              = gv_nanCheck ? SW_TRUE : SW_FALSE;
-        inoutPolicy._bShaderDebugCodegen    = gv_shaderDebugCodegen ? SW_TRUE : SW_FALSE;
-        inoutPolicy._lightGridProducer      = gv_lightCulling;
-        inoutPolicy._fogDebugView           = gv_fogDebugView;
-        inoutPolicy._fogDebugSlice          = static_cast<uint8>( static_cast<int32>( gv_fogDebugSlice ) );
-        inoutPolicy._forcedSurfaceTransform = gv_forceScreenRotation;
-        inoutPolicy._bForcedHDROutput       = gv_forceHDROutput ? SW_TRUE : SW_FALSE;
-        inoutPolicy._psoVariantDelayFrames  = static_cast<uint32>( static_cast<int32>( gv_psoVariantDelayFrames ) );
-    }
+        // uint8 칸에 담기는 범위는 두 변수의 정의가 지킨다(`SW_TEST_GLOBAL_VARIABLE_RANGE`).
+        void fillRenderDiagnosticsPolicy( RenderDiagnosticsPolicy& inoutPolicy )
+        {
+            inoutPolicy._bGPUMessages           = gv_gpuMessages ? SW_TRUE : SW_FALSE;
+            inoutPolicy._gpuMessageLogBudget    = static_cast<uint8>( static_cast<int32>( gv_gpuMessageLogBudget ) );
+            inoutPolicy._bNanCheck              = gv_nanCheck ? SW_TRUE : SW_FALSE;
+            inoutPolicy._bShaderDebugCodegen    = gv_shaderDebugCodegen ? SW_TRUE : SW_FALSE;
+            inoutPolicy._lightGridProducer      = gv_lightCulling;
+            inoutPolicy._fogDebugView           = gv_fogDebugView;
+            inoutPolicy._fogDebugSlice          = static_cast<uint8>( static_cast<int32>( gv_fogDebugSlice ) );
+            inoutPolicy._forcedSurfaceTransform = gv_forceScreenRotation;
+            inoutPolicy._bForcedHDROutput       = gv_forceHDROutput ? SW_TRUE : SW_FALSE;
+            inoutPolicy._psoVariantDelayFrames  = static_cast<uint32>( static_cast<int32>( gv_psoVariantDelayFrames ) );
+        }
+    } // namespace
 
-    const RenderDiagnostics::AutoRegister s_renderDiagnosticsAutoRegister{ &RenderDiagnosticsVariablesInternal::fill };
+    const RenderDiagnostics::AutoRegister s_renderDiagnosticsAutoRegister{ &fillRenderDiagnosticsPolicy };
 } // namespace sw

@@ -43,19 +43,16 @@ namespace sw
 
     namespace
     {
-        struct DevCommandRegistrySubsystemInternal
+        /** @brief 읽기가 됐고(@p bParsed) @p value 가 범위 안이면 @p outValue 에 담고 true 입니다. 비교를 뒤집어 NaN 도 범위 밖으로 친다. */
+        template <typename T>
+        [[nodiscard]] bool storeInRange( bool bParsed, const T& value, T minValue, T maxValue, T& outValue )
         {
-            /** @brief 읽기가 됐고(@p bParsed) @p value 가 범위 안이면 @p outValue 에 담고 true 입니다. 비교를 뒤집어 NaN 도 범위 밖으로 친다. */
-            template <typename T>
-            [[nodiscard]] static bool storeInRange( bool bParsed, const T& value, T minValue, T maxValue, T& outValue )
-            {
-                const bool bInRange = bParsed && minValue <= value && value <= maxValue;
-                if ( bInRange == false )
-                    return false;
-                outValue = value;
-                return true;
-            }
-        };
+            const bool bInRange = bParsed && minValue <= value && value <= maxValue;
+            if ( bInRange == false )
+                return false;
+            outValue = value;
+            return true;
+        }
     } // namespace
 
     expected<AbsolutePath, DevCommandFailure> DevCommandRegistrySubsystem::readDiskPathArgument( string_view argument )
@@ -87,19 +84,19 @@ namespace sw
     bool DevCommandRegistrySubsystem::readIntArgument( string_view argument, int32 minValue, int32 maxValue, int32& outValue )
     {
         int32 value{ 0 };
-        return DevCommandRegistrySubsystemInternal::storeInRange( StringUtil::parseInt( argument, value ), value, minValue, maxValue, outValue );
+        return storeInRange( StringUtil::parseInt( argument, value ), value, minValue, maxValue, outValue );
     }
 
     bool DevCommandRegistrySubsystem::readInt64Argument( string_view argument, int64 minValue, int64 maxValue, int64& outValue )
     {
         int64 value{ 0 };
-        return DevCommandRegistrySubsystemInternal::storeInRange( StringUtil::parseInt64( argument, value ), value, minValue, maxValue, outValue );
+        return storeInRange( StringUtil::parseInt64( argument, value ), value, minValue, maxValue, outValue );
     }
 
     bool DevCommandRegistrySubsystem::readFloatArgument( string_view argument, float32 minValue, float32 maxValue, float32& outValue )
     {
         float32 value{ 0.0f };
-        return DevCommandRegistrySubsystemInternal::storeInRange( StringUtil::parseFloat( argument, value ), value, minValue, maxValue, outValue );
+        return storeInRange( StringUtil::parseFloat( argument, value ), value, minValue, maxValue, outValue );
     }
 
     bool DevCommandRegistrySubsystem::readPositiveFloatArgument( string_view argument, float32& outValue )

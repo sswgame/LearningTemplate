@@ -28,30 +28,27 @@ namespace sw
 {
     namespace
     {
-        /** @brief 런타임 기믹 디버거(HUD 섹션 `circuit`)입니다. 대상은 `debug.target`, 없으면 활성 씬의 첫 회로입니다. */
-        struct GimmickDebugSectionsInternal
-        {
-            static constexpr int32 kSectionOrder = 220; ///< 디버그 HUD 의 섹션 차례
+        constexpr int32 kGimmickSectionOrder = 220; ///< 디버그 HUD 의 섹션 차례
 
-            static void writeGimmick( DebugHUDSectionWriter& writer )
+        /** @brief 런타임 기믹 디버거(HUD 섹션 `circuit`)입니다. 대상은 `debug.target`, 없으면 활성 씬의 첫 회로입니다. */
+        void writeGimmick( DebugHUDSectionWriter& writer )
+        {
+            const GimmickComponent* const pCircuit = GameplayDebugTarget::findInActiveScene<GimmickComponent>( writer.getSceneIterationKey() );
+            GameplayDebugTarget::addTargetLine( writer, pCircuit, "none (no gimmick in the active scene)" );
+            if ( pCircuit == nullptr )
+                return;
+            for ( const ValidationIssue& issue : pCircuit->getIssues() )
             {
-                const GimmickComponent* const pCircuit = GameplayDebugTarget::findInActiveScene<GimmickComponent>( writer.getSceneIterationKey() );
-                GameplayDebugTarget::addTargetLine( writer, pCircuit, "none (no gimmick in the active scene)" );
-                if ( pCircuit == nullptr )
-                    return;
-                for ( const ValidationIssue& issue : pCircuit->getIssues() )
-                {
-                    writer.addLine( "error", issue._message );
-                }
-                if ( pCircuit->getCircuit().isBuilt() == false )
-                {
-                    writer.addLine( "circuit", "not built (see the errors)" );
-                    return;
-                }
-                GimmickDebugLines::write( writer, pCircuit->getCircuit(), GameplayDebugTarget::kMaxLines );
+                writer.addLine( "error", issue._message );
             }
-        };
+            if ( pCircuit->getCircuit().isBuilt() == false )
+            {
+                writer.addLine( "circuit", "not built (see the errors)" );
+                return;
+            }
+            GimmickDebugLines::write( writer, pCircuit->getCircuit(), GameplayDebugTarget::kMaxLines );
+        }
     } // namespace
 
-    SW_DEBUG_HUD_SECTION( circuit, "circuit", "Logic circuit", GimmickDebugSectionsInternal::kSectionOrder, DebugHUDSectionFlag::None, &GimmickDebugSectionsInternal::writeGimmick );
+    SW_DEBUG_HUD_SECTION( circuit, "circuit", "Logic circuit", kGimmickSectionOrder, DebugHUDSectionFlag::None, &writeGimmick );
 } // namespace sw
