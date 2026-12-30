@@ -1,7 +1,7 @@
 /**
  * @file FrameMeshDeformState.h
  * @brief 프레임 데이터(`FrameRenderState::_deform`)가 값 멤버로 가지는 정점 변형 상태입니다. 인스턴스 애니메이션, 모프, 스킨, 정점 애니메이션(VAT) 컴퓨트가 함께 쓰는 상수 버퍼, 풀, 스크래치를 묶습니다(시간은 `FrameRenderState::_frameClock`).
- * @details 데이터만 담는 비가상 부품입니다. 디스패치 순서(컬링보다 앞)와 기록은 패스 실행(`FrameRecorder`)이 정합니다.
+ * @details 이번 프레임 배치 메시에 맞춰 풀을 준비하는 일(업로드 앞)까지 여기 있고, 디스패치 순서(컬링보다 앞)와 기록은 프레임 패스(MeshDeformPassExecutor.cpp)가 합니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -17,7 +17,11 @@
 
 namespace sw
 {
+    class FramePSOManager;
+    class GPUScene;
+    class IRHIDevice;
     class Mesh;
+    class RHIUploadPhase;
 
     /**
      * @enum MeshMorphDiagMode
@@ -64,5 +68,24 @@ namespace sw
         void createConstantBuffers( IRHIDevice* pDevice );
         /** @brief 세 디스패치 상수 버퍼를 놓습니다. 디바이스가 없으면 핸들만 잊는다. */
         void releaseConstantBuffers( IRHIDevice* pDevice );
+        /** @brief @p mode(`-gv_meshMorphDebugMode` 의 사본)가 모드 열거자인지 봅니다. 에디터 · 콘솔이 숫자로 넣은 범위 밖 값이면 오류를 남기고 false 입니다(`FrameRenderer::initialize` 가 멈춘다). */
+        [[nodiscard]] static bool isMeshMorphDiagValid( MeshMorphDiagMode mode );
+        /** @brief 메시 변형(모프 · 스킨) 컴퓨트를 쓸 수 있는지입니다 — 백엔드 능력이 있거나 진단 모드가 켜졌다. */
+        [[nodiscard]] static bool canRunGPUDeform( const IRHIDevice& device, MeshMorphDiagMode morphDiag );
+        /**
+         * @brief 변형 풀을 이번 프레임의 배치 메시에 맞추고 배치에 풀 오프셋을 기록합니다. GPUScene 을 올리기 전에 부릅니다.
+         * @details 오프셋은 배치 테이블(g_SwBatches)에 실려 upload() 가 올리므로 테이블은 업로드 시점에 완성되어 있어야 한다. 디스패치는 프레임 그래프의 MeshMorph · MeshSkin 패스다.
+         *          파이프라인이 두 패스 중 하나도 선언하지 않으면 백엔드가 못 하는 때와 같이 풀을 만들지 않는다(결과 버퍼를 채울 쪽이 없다).
+         */
+        void prepareMorphPool( const RHIUploadPhase& phase, GPUScene& gpuScene, const FramePSOManager& psoManager, MeshMorphDiagMode morphDiag );
+
+    private:
+        /**
+         * @brief 이번 프레임 스킨 인스턴스(칸 · 메시)를 팔레트에서 모읍니다 — 인스턴스가 그리는 칸만(숨은 유닛은 스키닝하지 않는다). 순서는 팔레트 순서 그대로다.
+         * @details 스킨 결과는 메시가 아니라 칸마다라 배치의 메시로는 모을 수 없다(같은 메시를 캐릭터 여럿이 그린다). 팔레트가 메시 소유권을 싣는다.
+         */
+        void collectSkinInstances( const GPUScene& gpuScene );
+        /** @brief 진단 SkipDispatch 의 결과 버퍼 채우기입니다 — 모프 메시의 레스트를 결과 배치로 올립니다. */
+        void uploadRestAsMorphResult( const RHIUploadPhase& phase );
     };
 } // namespace sw

@@ -246,7 +246,7 @@ namespace sw
         if ( _renderViewScheduler != nullptr && activeScene.getObjectManager() != nullptr )
         {
             // 주 시점 가림 타일 사본 — 렌더러가 몇 프레임 늦게 되읽은 것이다(가림 컬링이 꺼졌으면 nullptr).
-            const shared_ptr<const OcclusionTileSnapshot> pOcclusion = pFrameRenderer != nullptr ? pFrameRenderer->getOcclusionSnapshot() : nullptr;
+            const shared_ptr<const OcclusionTileSnapshot> pOcclusion = pFrameRenderer != nullptr ? pFrameRenderer->getGPUCulling().getOcclusion().getSnapshot() : nullptr;
             const RenderViewCollector::CollectResult      result     = RenderViewCollector::collectExtraViews( *activeScene.getObjectManager(), mainView._pCamera, packet._viewProj, packet._cameraPosition, mainView._outputWidth, mainView._outputHeight,
                                                                                                                mainView._autoRenderScale, _renderViewClock, maxCameraViewCount, RenderViewCollector::getDefaultBudget(), *_renderViewScheduler, pOcclusion.get(),
                                                                                                                packet._listView );

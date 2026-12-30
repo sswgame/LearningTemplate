@@ -182,7 +182,7 @@ namespace sw::editor
         {
             RenderDebugRegistrySubsystem*           _pRegistry{ nullptr };
             FrameProfilerSubsystem*                 _pProfiler{ nullptr }; ///< 패스 GPU 시간(`GPU.<패스>`) · 스트리밍 카운터
-            shared_ptr<const OcclusionTileSnapshot> _pOcclusion{};         ///< 가림 타일 CPU 사본(`FrameRenderer::getOcclusionSnapshot`)
+            shared_ptr<const OcclusionTileSnapshot> _pOcclusion{};         ///< 가림 타일 CPU 사본(`HZBOcclusion::getSnapshot`)
             RenderCullStats                         _cull{};               ///< 주 시점 컬링 통계
             vector<RenderViewCullStats>             _listCullView{};       ///< 컬링 시점마다의 수(장면 · 그림자)
             MaterialChangeHistorySubsystem*         _pMaterialChange{ nullptr };

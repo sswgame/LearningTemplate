@@ -20,6 +20,7 @@
 #include "Engine/Rendering/Renderer/Canvas/CanvasRenderer.h"
 #include "Engine/Rendering/Renderer/Capture/IFrameCapture.h"
 #include "Engine/Rendering/Renderer/Extension/FrameExtensionPasses.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameGPUCulling.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameAutoExposure.h"
@@ -32,7 +33,6 @@
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FrameResourceRegistry.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewResources.h"
-#include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 #include "Engine/Rendering/Renderer/Lighting/RealtimeProbeUpdater.h"
@@ -308,11 +308,11 @@ namespace sw
         /** @brief 이 렌더러가 그리는 디바이스입니다. 초기화 전이면 nullptr 이며, 백엔드 이름 같은 정보를 읽을 때 씁니다. */
         IRHIDevice* getDevice() const { return _pDevice; }
         /**
-         * @brief 주 시점의 가림 타일을 몇 프레임 늦게 되읽은 가장 최근 사본입니다. 어느 스레드에서 불러도 됩니다.
-         * @details 가림 판정(`RenderFrameSettings::_bOcclusionCulling`)이 꺼졌거나 사본이 아직 없거나 기록을 버린 프레임(처음 · 컷) 뒤면 nullptr — 부르는 쪽은 가림을 보지 않는다.
+         * @brief GPU 컬링입니다. 렌더 스레드 밖은 주 시점 가림 타일의 가장 최근 사본(`getOcclusion().getSnapshot()`)만 읽습니다.
+         * @details 사본은 몇 프레임 늦고, 가림 판정(`RenderFrameSettings::_bOcclusionCulling`)이 꺼졌거나 사본이 아직 없거나 기록을 버린 프레임(처음 · 컷) 뒤면 nullptr — 부르는 쪽은 가림을 보지 않는다.
          *          `RenderViewCollector` 가 모니터의 "지난 프레임에 그려졌나" 판정에 쓴다(`OcclusionTileSnapshot::isSphereOccluded`).
          */
-        shared_ptr<const OcclusionTileSnapshot> getOcclusionSnapshot() const { return _recorder.getOcclusionSnapshot(); }
+        const FrameGPUCulling& getGPUCulling() const { return _gpuCulling; }
         /** @brief 찍는 뷰(`RenderViewRequest::_captureSerial`)의 그림을 받는 우편함입니다. 게임 스레드가 읽습니다. */
         const shared_ptr<FrameViewCaptureMailbox>& getViewCaptureMailbox() const { return _viewResources.getViewCapture().getMailbox(); }
         /** @brief 프레임마다 올리는 진단 값입니다. 어느 스레드에서 읽어도 됩니다. */
@@ -565,9 +565,12 @@ namespace sw
         /// @brief HDR 화면 출력입니다. HDR 이면 장면 출력 RT · SDR UI RT 를 갖고 끝에 합성 · 인코딩한다 — `_pDevice` · `_psoManager` 를 참조하므로 그 뒤에 선언한다.
         PROPERTY( NoSave )
         FrameDisplayEncode _displayEncode;
+        /// @brief GPU 컬링(슬롯 일감 · 디스패치 · 2 단계 가림 · 되읽기)입니다. 셋업은 업로드 전에 묻고 패스 실행이 기록한다 — `_state` · `_psoManager` 를 참조하므로 그 뒤, 패스 실행 앞에 선언한다.
+        PROPERTY( NoSave )
+        FrameGPUCulling _gpuCulling;
         /**
          * @brief 패스 실행 — 프레임 그래프, 그래프 콜백과 패스별 기록, 드로우, 뷰별 커맨드 리스트 제출입니다. 셋업이 끝난 뒤 `submitGraph` 로 넘긴다.
-         * @details 프레임 데이터(`_state`)와 협력 객체(`_psoManager` · `_autoExposure` · `_upscale` · `_fog` · `_extensionHost` · `_pCapture` · `_displayEncode`)를 참조로 쓰므로 그들보다 뒤에 선언한다.
+         * @details 프레임 데이터(`_state`)와 협력 객체(`_psoManager` · `_autoExposure` · `_upscale` · `_fog` · `_extensionHost` · `_pCapture` · `_displayEncode` · `_gpuCulling`)를 참조로 쓰므로 그들보다 뒤에 선언한다.
          *          언리얼 `FSceneRenderer::Render` 가 뷰마다 RDG 패스를 더하고 실행하는 자리다.
          */
         FrameRecorder    _recorder;

@@ -99,7 +99,7 @@ namespace sw
         uint8 _bFastIndirectDraw{ SW_FALSE };
         /**
          * @brief 타일 기반 렌더러인지입니다. Vulkan 은 Android 이거나 지연 할당 메모리 형식이 있으면 참이고, 데스크톱 백엔드는 거짓이다.
-         * @details 참이면 렌더 패스를 쪼개는 일(2 단계 가림의 늦은 단계 · `FramePassRecorder::isTwoPhaseOcclusionEnabled`)이 타일 메모리를 다시 읽고 쓰게 한다(언리얼 `IsMobilePlatform` · 유니티 `SystemInfo.hasTiledGPU` 자리).
+         * @details 참이면 렌더 패스를 쪼개는 일(2 단계 가림의 늦은 단계 · `FrameGPUCulling::isTwoPhaseOcclusionEnabled`)이 타일 메모리를 다시 읽고 쓰게 한다(언리얼 `IsMobilePlatform` · 유니티 `SystemInfo.hasTiledGPU` 자리).
          */
         uint8 _bTileBasedRenderer{ SW_FALSE };
         /** @brief 지연 할당 메모리(VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT)가 있어 일시 첨부를 타일 메모리에만 둘 수 있는지입니다. Vulkan 만 참일 수 있다. */

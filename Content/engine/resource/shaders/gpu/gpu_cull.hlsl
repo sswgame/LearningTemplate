@@ -37,7 +37,7 @@
  * 그리지 않는다 — 큰 물체는 굵은 밉에서 판정한다(언리얼 HZB 가림과 같다). 모서리 하나라도 카메라 뒤 · 가까운 평면 앞이면, 사각형이 화면 밖이면 판정하지 않는다(보인다).
  * 상자 → 사각형 · 밉 고르기는 C++ HZBScreenRect::projectBox · HZBLayout::selectMip 과 같은 식이다(단위 테스트 HZBPyramidTest).
  *
- * 2 단계 가림(행의 _cullPhase, C++ FramePassRecorder::recordLateOcclusion — Adria · VQEngine · Niagara 의 two-phase occlusion):
+ * 2 단계 가림(행의 _cullPhase, C++ FrameGPUCulling::recordLateOcclusion — Adria · VQEngine · Niagara 의 two-phase occlusion):
  *   1 앞 단계 — 프레임 그래프에서 지난 프레임 HZB 로 판정하고, 가려져 빠진 불투명(sortMode 0) 차례를 u3 의 목록에 모은다. 머리(binding_slots.hlsli SW_OCCLUDED_ORDERS_*)는
  *     목록 길이와 뒤 단계 그룹 수다(되돌리기 커널이 앞 단계 행이면 비운다).
  *   2 뒤 단계 — 깊이 프리패스 뒤 그 깊이로 다시 지은 HZB 로 목록의 차례만 다시 판정해 이제 보이는 것을 앞 단계가 남긴 성긴 칸 · 블록 개수에 더한다(되돌리지 않는다).
@@ -249,7 +249,7 @@ float computeLODAllowedError( uint viewIndex, float3 center, float radius, float
 }
 
 /**
- * @brief 경계 구(@p center · @p radius, 월드)가 화면 크기 문턱보다 작으면 true 입니다(C++ FramePassRecorder::computeSizeCullFactor). 눈이 구 안이면 false 다.
+ * @brief 경계 구(@p center · @p radius, 월드)가 화면 크기 문턱보다 작으면 true 입니다(C++ FrameGPUCulling::computeSizeCullFactor). 눈이 구 안이면 false 다.
  * @details 화면 반지름은 NDC 세로 반지름(반지름 × 투영 y 배율 ÷ 거리)이다 — 언리얼 r.Shadow.RadiusThreshold 의 경계 구 화면 반지름 자리.
  *          원근은 눈까지의 거리로 잰다. 클립 w 는 카메라를 돌리기만 해도 바뀌어 화면 밖 캐스터의 그림자가 켜졌다 꺼진다. 직교 투영은 클립 w(1)라 거리에 기대지 않는다.
  */

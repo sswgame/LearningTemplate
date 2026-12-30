@@ -32,7 +32,7 @@
 		<RenderGraphResourceDesc _name="InstanceBuffer" _type="External" />
 		<RenderGraphResourceDesc _name="LightBuffer" _type="External" />
 		<RenderGraphResourceDesc _name="DeformVertices" _type="External" />
-		<!-- 컬링 슬롯마다의 산출물 — 이름은 코드가 안다(FramePassRecorder::registerCullResources). 등록 접근(프레임 시작이자 끝)이 달라 나눈다:
+		<!-- 컬링 슬롯마다의 산출물 — 이름은 코드가 안다(FrameGPUCulling::registerCullResources). 등록 접근(프레임 시작이자 끝)이 달라 나눈다:
 		     인자는 간접 그리기, 가시 목록은 정점 셰이더 읽기, 전환 상태 · 2 단계 가림 차례 표시는 컬링만 읽고 쓴다. -->
 		<RenderGraphResourceDesc _name="CullArgs" _type="Persistent" />
 		<RenderGraphResourceDesc _name="CullVisibleInstances" _type="Persistent" />

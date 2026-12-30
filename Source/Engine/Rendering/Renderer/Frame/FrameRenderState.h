@@ -156,8 +156,7 @@ namespace sw
          */
         vector<unique_ptr<FrameViewTarget>> _listView = makeMainViewList();
         /// @brief 이번 프레임의 컬링 슬롯(번호 · 패스 · 레이어 · 그림자 타일의 컬링 입력)입니다. `FrameRenderer::assignCullSlots` 가 정하고 기록은 읽는다.
-        CullSlots           _cullSlots{};
-        vector<GPUSortStep> _listScratchSortStage{}; ///< 뷰마다의 다단 정렬 단계(`FramePassRecorder::dispatchMultiPassSort`, 프레임 그래프 패스 하나가 부른다). 용량이 남는다
+        CullSlots _cullSlots{};
         /**
          * @brief 프레임 단위 패스 상태입니다. 직렬 경로에서 쓰며 병렬 패스의 시드가 됩니다.
          * @details 병렬 기록에서는 패스마다 이것을 복사해 각자의 커맨드 리스트와 상수 버퍼를 붙인다.

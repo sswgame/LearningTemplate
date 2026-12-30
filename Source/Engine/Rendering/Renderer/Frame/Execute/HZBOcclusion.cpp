@@ -19,7 +19,6 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/ViewGraphResource.h"
-#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Frame/View/HZBLayout.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphImportedResourceTable.h"
@@ -207,7 +206,7 @@ namespace sw
         return view._bHZBValid == SW_TRUE && view._hzbLayout._mipCount > 0;
     }
 
-    void HZBOcclusion::fillCullParams( const FrameViewTarget& view, const OcclusionCullingSettings& config, GPUCullView& inoutParams )
+    void HZBOcclusion::fillCullParams( const FrameViewTarget& view, const OcclusionCullingSettings& config, shadermath::GPUCullView& inoutParams )
     {
         const bool bOccludes       = usesOcclusion( view );
         inoutParams._hzbControl[3] = bOccludes ? config._footprintTexels : 0u;

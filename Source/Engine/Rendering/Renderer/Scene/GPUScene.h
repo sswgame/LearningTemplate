@@ -626,7 +626,7 @@ namespace sw
         /**
          * @brief 컬링이 이 업로드의 버퍼로 모든 슬롯을 돌 수 있는지 확인합니다. 없으면 GPU 개수를 쓰면 안 됩니다.
          * @details 슬롯 구간(인자 · 가시 목록의 크기와 UAV)과 컬링이 읽는 SRV(인스턴스 · 배치 표 · 차례 목록)를 모두 본다. 하나라도 빠진 채 GPU 개수 길에 들면
-         *          그 프레임 컬링이 돌지 않아 인자에 지난 프레임 개수가 남는다(`FramePassRecorder::collectCullJobs`).
+         *          그 프레임 컬링이 돌지 않아 인자에 지난 프레임 개수가 남는다(`FrameGPUCulling::collectCullJobs`).
          */
         bool hasAllCullViewBuffers() const
         {

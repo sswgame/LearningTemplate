@@ -4,7 +4,6 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Lighting/FrameShadowData.h"
 
 namespace sw
@@ -28,7 +27,7 @@ namespace sw
         for ( uint32 cascadeIndex = 0; cascadeIndex < shadow._cascadeCount; ++cascadeIndex )
         {
             RenderView& input = _arrCascadeInput[cascadeIndex];
-            if ( input._cullCb.isValid() == false && input._cullCb.create( &device, sizeof( GPUCullParams ) ) == false )
+            if ( input._cullCb.isValid() == false && input._cullCb.create( &device, sizeof( shadermath::GPUCullParams ) ) == false )
             {
                 SW_LOG_ERROR_ID( "FrameRenderer.FailedCreateCullConstant", "Failed to create the cull constant buffer of shadow cascade %# - the combined shadow cull slot is used this frame", cascadeIndex );
                 return;
@@ -57,7 +56,7 @@ namespace sw
         for ( uint32 tileIndex = 0; tileIndex < tileCount; ++tileIndex )
         {
             RenderView& input = _listLocalShadowInput[tileIndex];
-            if ( input._cullCb.isValid() == false && input._cullCb.create( &device, sizeof( GPUCullParams ) ) == false )
+            if ( input._cullCb.isValid() == false && input._cullCb.create( &device, sizeof( shadermath::GPUCullParams ) ) == false )
             {
                 SW_LOG_ERROR_ID( "FrameRenderer.FailedCreateLocalShadowCullConstant", "Failed to create the cull constant buffer of point/spot shadow tile %# - the combined shadow cull slot is used this frame", tileIndex );
                 tileCount = 0;

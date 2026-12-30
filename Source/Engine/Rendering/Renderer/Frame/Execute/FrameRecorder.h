@@ -22,7 +22,6 @@
 #include "Engine/Rendering/Renderer/Frame/FramePassContext.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
-#include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphImportedResourceTable.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
@@ -42,6 +41,7 @@ namespace sw
     class FrameAutoExposure;
     class FrameFog;
     class FrameUpscale;
+    class FrameGPUCulling;
     class FramePSOManager;
     struct GPUMeshBatchPSO;
     class IRHICommandList;
@@ -92,7 +92,7 @@ namespace sw
     /**
      * @class FrameRecorder
      * @brief 렌더러가 소유하는 패스 실행기입니다. 프레임 데이터와 협력 객체(PSO · 후처리 · 확장 · 캡처)를 참조로 받고, 기록에만 쓰는 상태(커맨드 리스트 · 패스 컨텍스트 슬롯 ·
-     *        래치 · 컬링 자리표 · 가림 되읽기 · GPU assert · NaN 감시)를 가집니다.
+     *        래치 · GPU assert · NaN 감시)를 가집니다.
      * @details 디바이스는 렌더러의 `_pDevice` 변수를 참조한다(다른 협력 객체와 같다). 그래프 콜백은 `RenderGraphPassContext` 만 받으므로 지금 그리는 뷰는
      *          이 객체가 기억한다(`_pActiveView` — 프레임 밖에서는 늘 주 시점). 뷰를 바꾸는 곳은 `renderExtraView` 하나다.
      *          셋업이 쓰는 뷰 상수(`applyViewEngineConstants` · `applyViewProjection`)는 뷰를 인자로 받는다.
@@ -107,7 +107,7 @@ namespace sw
 
         FrameRecorder( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FrameRenderState& state, FramePSOManager& psoManager,
                        FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionPasses& extensionHost, IFrameCapture* pCapture,
-                       FrameDisplayEncode& displayEncode );
+                       FrameDisplayEncode& displayEncode, FrameGPUCulling& gpuCulling );
         ~FrameRecorder(); ///< 밖에 둔다 — 내보내는 클래스의 소멸자는 쓰는 곳마다 만들어져 앞선 선언만 본 `unique_ptr<IRHICommandList>` 을 지우지 못한다
         FrameRecorder( const FrameRecorder& )            = delete;
         FrameRecorder& operator=( const FrameRecorder& ) = delete;
@@ -115,7 +115,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 1) 수명: 상주 자원과 디바이스
         // ------------------------------------------------------------------------------
-        /** @brief 기록이 쓰는 상주 자원(GPU assert 링 · NaN 감시 · 정렬 · 컬링 자리표)을 만듭니다. assert 링을 만들지 못하면 멈춥니다(폴백 없음). 엔진 PSO 보다 먼저 부릅니다. */
+        /** @brief 기록이 쓰는 상주 자원(GPU 컬링 · GPU assert 링 · NaN 감시)을 만듭니다. assert 링을 만들지 못하면 멈춥니다(폴백 없음). 엔진 PSO 보다 먼저 부릅니다. */
         void ensureResources();
         /** @brief NaN 감시의 카운터를 진단 정책에 맞춥니다(켜졌으면 만들고 꺼졌으면 놓는다). 켜졌는데 만들지 못하면 멈춥니다. 개발 도구가 없으면 아무것도 하지 않습니다. */
         void ensureNanCheck();
@@ -132,7 +132,7 @@ namespace sw
          * @details 뷰 그래프 콜백은 이 객체의 `onGraphPassExecute` · `onGraphLevelPrologue`, 프레임 그래프 콜백은 `onFrameGraphPassExecute` 다.
          */
         [[nodiscard]] bool registerPassCallbacks();
-        /** @brief 프레임 패스의 실행(`_listFramePass` 의 종류마다)입니다. 렌더러가 업로드 전에 묻는 값(`usesGPUGeneratedCommands` · 모프 풀 · VFX 입력)도 여기에 있다. */
+        /** @brief 프레임 패스의 실행(`_listFramePass` 의 종류마다)입니다. 렌더러가 묻는 값(셰이더 메시지 선택 · VFX 입력)도 여기에 있다. */
         FramePassRecorder& getFramePassRecorder() { return _framePassRecorder; }
         /** @brief 이번 프레임 한 뷰의 그림자 패스가 그리는 타일 수입니다(상수 버퍼 링 용량 산정). */
         uint32 computeShadowTileCountPerView() const;
@@ -176,8 +176,6 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 5) 조회
         // ------------------------------------------------------------------------------
-        /** @brief 주 시점 가림 타일을 몇 프레임 늦게 되읽은 가장 최근 사본입니다(`FrameRenderer::getOcclusionSnapshot`). 어느 스레드에서 불러도 됩니다. */
-        shared_ptr<const OcclusionTileSnapshot> getOcclusionSnapshot() const { return _framePassRecorder.getOcclusionSnapshot(); }
         /**
          * @brief 지난 `submitGraph` 가 PSO 가 아직 만드는 중이라 건너뛰었거나 기본 변형으로 대신 그린 배치 묶음 수입니다. 0 이 아니면 그 프레임은 다 그린 그림이 아니다.
          * @details 직전 변형으로 그린 묶음(런타임 스위치)은 세지 않는다 — 그 그림은 바꾸기 전 그림이라 사진이 기다릴 까닭이 없다(material_switch 시나리오).
@@ -717,6 +715,7 @@ namespace sw
         FrameExtensionPasses&      _extensionHost;
         IFrameCapture* const       _pCapture;      ///< 렌더러가 든 캡처(개발 도구가 없는 구성은 nullptr)
         FrameDisplayEncode&        _displayEncode; ///< HDR 출력이면 Present 는 장면 출력 RT, 화면에 쓰는 나머지는 UI RT 에 쓴다
+        FrameGPUCulling&           _gpuCulling;    ///< 이번 프레임의 GPU 컬링 — 드로우가 인자 · 가시 목록 · meshlet 인자를 쓸지 묻는다
         /// @brief 프레임 패스 종류마다의 실행(깊이 히스토리 · 가림 타일 · 입자 · 변형 · 컬링 · 라이트 그리드 · 볼륨 안개 · 프로브 · 마커)입니다. 순서는 프레임 그래프가 정한다.
         FramePassRecorder _framePassRecorder;
         /// @brief 프레임 그래프 실행 상태입니다(뷰 그래프와 따로 — 자원 이름이 다르고 프레임에 한 번 돈다).

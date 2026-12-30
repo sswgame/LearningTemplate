@@ -61,7 +61,7 @@ namespace sw
             if ( bRegistered == false )
                 return;
             SW_PROFILE_SCOPE( "RT.Probe.Update" );
-            recorder._state._probeUpdater.dispatch( cmd, recorder._psoManager.getComputePSO( "ProbeUpdate" ), recorder._state._lightBuffer, recorder._transparentRankPlaceholder._srv );
+            recorder._state._probeUpdater.dispatch( cmd, recorder._psoManager.getComputePSO( "ProbeUpdate" ), recorder._state._lightBuffer, recorder._instancePlaceholder._srv );
         }
 
         static inline const FramePassExecutorRegistration s_sceneVoxelizeExecutor{ "SceneVoxelize", &PassExecutorBody<RealtimeProbePassExecutor>::dispatchSceneVoxelize };

@@ -3,7 +3,7 @@
  * @brief 렌더 그래프 패스 실행기입니다 — 그래프 짓기와 제출(수명, 커맨드 리스트, 뷰별 그래프, 뷰 엔진 상수, 트랜지언트 앨리어싱, 그래프 콜백, NaN 감시),
  *        패스 안의 드로우 기록(렌더 패스 열기, 그림자 타일 · 캐시 층, 바인딩 커밋, GPU 배치 · 입자, 쿠키 아틀라스 · 층 굽기, 풀스크린), 실행 원형이 함께 쓰는 기록 면과 모듈 확장 패스.
  * @details 패스 종류마다의 기록(실행 원형)은 여기 없다 — 원형마다 `<원형>PassExecutor.cpp` 가 몸통과 등록 줄을 든다(PassExecutorRegistration.h).
- *          프레임 패스의 실행은 `FramePassRecorder`, HZB 짓기 · 가림 판정은 `HZBOcclusion` 이 맡는다.
+ *          프레임 패스의 실행은 `FramePassRecorder`, GPU 컬링은 `FrameGPUCulling`, HZB 짓기 · 가림 판정은 `HZBOcclusion` 이 맡는다.
  */
 #include "pch.h"
 
@@ -62,6 +62,7 @@
 #include "Engine/Rendering/Renderer/Extension/IRenderExtension.h"
 #include "Engine/Rendering/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameGPUCulling.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/ViewGraphResource.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
@@ -275,7 +276,7 @@ namespace sw
 
     FrameRecorder::FrameRecorder( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FrameRenderState& state, FramePSOManager& psoManager,
                                   FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionPasses& extensionHost, IFrameCapture* pCapture,
-                                  FrameDisplayEncode& displayEncode )
+                                  FrameDisplayEncode& displayEncode, FrameGPUCulling& gpuCulling )
         : _pDevice{ pDevice }
         , _pipelineResource{ pipeline }
         , _state{ state }
@@ -286,7 +287,8 @@ namespace sw
         , _extensionHost{ extensionHost }
         , _pCapture{ pCapture }
         , _displayEncode{ displayEncode }
-        , _framePassRecorder{ pDevice, pipeline, state, psoManager }
+        , _gpuCulling{ gpuCulling }
+        , _framePassRecorder{ pDevice, state, psoManager, gpuCulling }
         , _frameGraphContext{}
         , _pActiveView{ &state.getMainView() }
         , _pMainView{ &state.getMainView() }
@@ -312,6 +314,7 @@ namespace sw
 
     void FrameRecorder::ensureResources()
     {
+        _gpuCulling.ensureResources();
         _framePassRecorder.ensureResources();
         ensureNanCheck();
     }
@@ -325,6 +328,7 @@ namespace sw
     void FrameRecorder::releaseResources()
     {
         _framePassRecorder.releaseResources();
+        _gpuCulling.releaseResources();
         if ( _pDebugChecks != nullptr )
             _pDebugChecks->release( _pDevice );
         _frameEndCommandList.reset();
@@ -498,7 +502,7 @@ namespace sw
         _state._frameGraph.joinPendingAsync( nullptr );
         // 마지막 패스가 어느 리스트(병렬 레벨 · 추가 뷰)에서 끝나든 그 뒤에 제출되는 작은 리스트 하나다(같은 큐는 제출 순서로 실행된다).
         const bool bShowsBufferView   = _pDebugChecks != nullptr && _state._host._pRenderDebug != nullptr;
-        const bool bNeedsCullReadback = _framePassRecorder.needsCullReadbackAfterViews();
+        const bool bNeedsCullReadback = _gpuCulling.needsCullReadbackAfterViews();
         const bool bCopiesNothing     = bShowsBufferView == false && bNeedsCullReadback == false;
         if ( bCopiesNothing && _state._gpuFrameClock.isWritingFrame() == false )
             return;
@@ -1831,7 +1835,7 @@ namespace sw
     {
         // 정점 셰이더는 인스턴스 슬롯 ÷ 슬롯당 칸 수로 타일을 고른다 — 슬롯마다 가시 구간이 따로인 GPU 개수 길에서만 맞다(`GPUScene::fillSlotArgs`).
         const GPUScene& scene      = _state._gpuScene;
-        const bool      bScenePath = isDrawMergeEnabled() && _framePassRecorder.isGPUCullingActive() && scene.isIndirectCountGPUFilled() &&
+        const bool      bScenePath = isDrawMergeEnabled() && _gpuCulling.isGPUCullingActive() && scene.isIndirectCountGPUFilled() &&
                                      _state._listShadowTileView.empty() == false && _state._shadowTileViewBuffer._srv != kInvalidDescriptorIndex;
         if ( bScenePath == false )
             return false;
@@ -2216,7 +2220,7 @@ namespace sw
         // 목록**을 읽어 모두 0 번 인스턴스를 그린다. 그래서 둘은 반드시 같이 켜지고 같이 꺼진다.
         // 목록은 모든 슬롯이 나눠 쓰는 하나다. 슬롯의 구간은 간접 인자의 시작 인스턴스가 건너뛴다(`GPUScene::fillSlotArgs`), 칸 수는 모든 슬롯의 합이다.
         const RHIStructuredBuffer& cullVisible               = _state._gpuScene.getCullVisibleInstances();
-        const bool                 bVisibleInstanceListReady = _framePassRecorder.isGPUCullingActive() != SW_FALSE && _state._gpuScene.isCullSlotReady( context._cullViewIndex ) &&
+        const bool                 bVisibleInstanceListReady = _gpuCulling.isGPUCullingActive() != SW_FALSE && _state._gpuScene.isCullSlotReady( context._cullViewIndex ) &&
                                                                cullVisible._srv != kInvalidDescriptorIndex;
         if ( bVisibleInstanceListReady )
         {
@@ -2548,8 +2552,8 @@ namespace sw
         if ( bCannotDraw )
             return;
         // GPU 가 개수를 맡은 업로드인데 이번 프레임 컬링이 돌지 않았으면 인자는 지난 프레임의 가시 구간 것이고 거는 목록은 차례 목록이라 서로 맞지 않는다. 그리지 않는다.
-        // 컬링하지 못할 조건은 업로드 앞에서 CPU 개수 길로 보내므로(`FramePassRecorder::canGenerateCommandsOnGPU` · `GPUScene::hasAllCullViewBuffers`) 여기 닿는 것은 파이프라인 선언 오류뿐이다.
-        if ( _state._gpuScene.isIndirectCountGPUFilled() && _framePassRecorder.isGPUCullingActive() == false )
+        // 컬링하지 못할 조건은 업로드 앞에서 CPU 개수 길로 보내므로(`FrameGPUCulling::canGenerateCommandsOnGPU` · `GPUScene::hasAllCullViewBuffers`) 여기 닿는 것은 파이프라인 선언 오류뿐이다.
+        if ( _state._gpuScene.isIndirectCountGPUFilled() && _gpuCulling.isGPUCullingActive() == false )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.SceneDrawWithoutCulling",
                                   "Pass '%#' draws scene batches with GPU-filled indirect counts, but GPU culling did not run this frame - the batches are not drawn", context._passName );
@@ -2613,7 +2617,7 @@ namespace sw
         // meshlet 인자는 뒷면 컬링으로 그릴 때만 쓴다 — 원뿔 판정이 뒷면 삼각형을 뺀다(앞면 컬링 외곽선 · 컬 없는 보기 모드는 배치 인자).
         // 인자가 있는 컬링 슬롯(주 시점 · 태양 캐스케이드)인지는 그리는 자리마다 본다(`findMeshletArgsBase` — 그림자 타일은 타일마다 슬롯이 다르다).
         const bool bBackCulledPass = context._pPassDesc != nullptr && context._pPassDesc->_cullMode == CullMode::Back;
-        const bool bMeshletPass    = bTransparentPass == false && bBackCulledPass && _framePassRecorder.hasMeshletDrawArgs();
+        const bool bMeshletPass    = bTransparentPass == false && bBackCulledPass && _gpuCulling.hasMeshletDrawArgs();
         for ( uint32 drawRound = 0; drawRound < drawRoundCount; ++drawRound )
         {
             state._bMeshletDraws = bMeshletPass && arrDrawMode[drawRound] == RenderViewMode::Lit;
@@ -2754,7 +2758,7 @@ namespace sw
 
     bool FrameRecorder::drawMeshletArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 cullSlot, uint32 jobIndex )
     {
-        const optional<uint32> argsBase = _framePassRecorder.findMeshletArgsBase( cullSlot );
+        const optional<uint32> argsBase = _gpuCulling.findMeshletArgsBase( cullSlot );
         if ( argsBase.has_value() == false )
             return false;
         // 개수 원소 하나 + 모은 (인스턴스 × meshlet) 인자가 meshlet 구간에 있다(`GPUMeshletCulling`).

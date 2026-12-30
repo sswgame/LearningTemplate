@@ -64,7 +64,7 @@ namespace sw
          * @param autoScale    자동 렌더 배율. 화면 사각형 뷰의 내부 해상도에 곱한다(주 시점과 같은 규칙). 렌더 텍스처 뷰는 자기 크기가 데이터라 곱하지 않는다.
          * @param now          스케줄러 시각(초).
          * @param maxExtraViewCount 자리 수(`getMaxExtraViewCount`). 넘는 후보는 스케줄러가 뺀다.
-         * @param pMainOcclusion 주 시점의 가림 타일 사본(`FrameRenderer::getOcclusionSnapshot`). nullptr 이면 가려짐을 보지 않는다. 호출하는 동안 살려 둔다.
+         * @param pMainOcclusion 주 시점의 가림 타일 사본(`HZBOcclusion::getSnapshot`). nullptr 이면 가려짐을 보지 않는다. 호출하는 동안 살려 둔다.
          * @return 쉰 뷰 수와 자리를 얻지 못한 뷰 수입니다 — 부른 쪽(`RenderPacketViewSetup`)이 진단 값으로 든다(감시 값 `RenderView.HiddenCount` · `RenderView.OverflowCount`).
          */
         static CollectResult collectExtraViews( const GameObjectManager& manager, const CameraComponent* pMainCamera, const float4x4& mainViewProj, const float3& mainPosition,

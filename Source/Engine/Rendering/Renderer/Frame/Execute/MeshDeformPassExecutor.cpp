@@ -60,8 +60,8 @@ namespace sw
             // 등록은 인스턴스 칸을 쓰는 패스(애니메이션 · 메시 입자) 어느 하나가 도는 프레임이다 — 이 패스의 판정은 그중 애니메이션 몫이다.
             if ( recorder.shouldAnimateInstances() == false || graphContext.isRegistered( VFXGPUSimulation::getInstanceBufferUAV() ) == false )
                 return;
-            const uint32       instanceCount = recorder._state._gpuScene.getInstanceSlotCount();
-            GPUAnimationParams animationParams{};
+            const uint32                   instanceCount = recorder._state._gpuScene.getInstanceSlotCount();
+            shadermath::GPUAnimationParams animationParams{};
             animationParams._time = recorder._state.getAnimationTime();
             // 기준 각속도와 편차 폭(라디안/초). 편차가 기준보다 커야 "다 같은 속도" 로 보이지 않는다.
             animationParams._baseSpeed     = kGPUSpinBaseSpeed;
@@ -82,7 +82,7 @@ namespace sw
             const RenderGraphPassContext& graphContext = pass._graph;
             IRHIPassCommandList&          cmd          = *graphContext.getCommandList();
             const MeshMorphDiagMode       morphDiag    = recorder._state._settings._meshMorphDebugMode;
-            if ( recorder._pDevice == nullptr || recorder.canRunGPUDeform( morphDiag ) == false )
+            if ( recorder._pDevice == nullptr || FrameMeshDeformState::canRunGPUDeform( *recorder._pDevice, morphDiag ) == false )
                 return;
             FrameMeshDeformState& deform = recorder._state._deform;
             GPUDeformPool&        pool   = deform._meshMorphPool;
@@ -99,7 +99,7 @@ namespace sw
             if ( bMissingResource )
                 return;
 
-            GPUMorphParams morphParams{};
+            shadermath::GPUMorphParams morphParams{};
             morphParams._time        = recorder._state.getAnimationTime();
             morphParams._amplitude   = kMeshMorphAmplitude;
             morphParams._frequency   = kMeshMorphFrequency;
@@ -128,7 +128,7 @@ namespace sw
                 return;
             const MeshMorphDiagMode morphDiag = recorder._state._settings._meshMorphDebugMode;
             // 진단 SkipDispatch 는 "컴퓨트 없이" 를 본다. 스키닝도 돌리지 않는다(칸 표를 걸지 않아 스킨 메시는 그리지 않는다).
-            const bool bSkipMorphSkinning = recorder.canRunGPUDeform( morphDiag ) == false || morphDiag == MeshMorphDiagMode::SkipDispatch;
+            const bool bSkipMorphSkinning = FrameMeshDeformState::canRunGPUDeform( *recorder._pDevice, morphDiag ) == false || morphDiag == MeshMorphDiagMode::SkipDispatch;
             if ( bSkipMorphSkinning )
                 return;
             FrameMeshDeformState& deform = recorder._state._deform;
@@ -141,7 +141,7 @@ namespace sw
             if ( bNoSkinPipeline || graphContext.getBuffer( RenderGraphBufferUAV{ FrameGraphResource::deformVertices() } ) == nullptr )
                 return;
 
-            GPUSkinParams skinParams{};
+            shadermath::GPUSkinParams skinParams{};
             skinParams._skinVertexBase    = pool.getSkinVertexBase() + pool.getSkinCurrentShift(); // 이번 벌
             skinParams._skinVertexCount   = pool.getSkinVertexCount();
             skinParams._skinBoneCount     = pool.getSkinBoneCount();

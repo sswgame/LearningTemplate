@@ -40,7 +40,6 @@
 #include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
-#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFramePacket.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
@@ -81,7 +80,8 @@ namespace sw
         , _bOffscreenRenderer{ SW_FALSE }
         , _pCapture{ IFrameCapture::create( _pDevice, _state.getMainView()._transientPool, _pipelineResource ) }
         , _displayEncode{ _pDevice, _psoManager }
-        , _recorder{ _pDevice, _pipelineResource, _state, _psoManager, _autoExposure, _upscale, _fog, _extensionHost, _pCapture.get(), _displayEncode }
+        , _gpuCulling{ _pDevice, _pipelineResource, _state, _psoManager }
+        , _recorder{ _pDevice, _pipelineResource, _state, _psoManager, _autoExposure, _upscale, _fog, _extensionHost, _pCapture.get(), _displayEncode, _gpuCulling }
         , _statusMessage{}
         , _publishedDisplaySceneTarget{ 0 }
         , _status{ FrameRendererStatus::Uninitialized }
@@ -123,7 +123,7 @@ namespace sw
         // 패스별 GPU 시간을 보고할 프로파일러다 — 호스트가 건 렌더러 하나만 계측한다(타임스탬프 슬롯 · `GPU.<패스>` 구간이 하나다).
         _state._gpuPassTimeline.linkProfiler( _state._host._pProfiler );
 
-        if ( FramePassRecorder::isMeshMorphDiagValid( _state._settings._meshMorphDebugMode ) == false )
+        if ( FrameMeshDeformState::isMeshMorphDiagValid( _state._settings._meshMorphDebugMode ) == false )
         {
             _status        = FrameRendererStatus::Failed;
             _statusMessage = "the frame settings have no valid mesh morph diagnostic mode";
@@ -494,9 +494,9 @@ namespace sw
     {
         // 컬링 컴퓨트가 개수를 만들지 업로드 전에 알려야 한다. 간접 인자의 초기값이 달라지기 때문이다.
         // 실제로 그렇게 되었는지는 upload 뒤에 isIndirectCountGPUFilled() 가 알려 준다.
-        _state._gpuScene.setIndirectCountsFilledByGPU( _recorder.getFramePassRecorder().usesGPUGeneratedCommands() );
+        _state._gpuScene.setIndirectCountsFilledByGPU( _gpuCulling.usesGPUGeneratedCommands() );
         // 모프 풀 오프셋은 배치 테이블에 실려 업로드 시점에 완성되어 있어야 한다.
-        _recorder.getFramePassRecorder().prepareMeshMorphPool( phase );
+        _state._deform.prepareMorphPool( phase, _state._gpuScene, _psoManager, _state._settings._meshMorphDebugMode );
         _state._gpuScene.setVertexPoolEnabled( _state._settings._bVertexPool != SW_FALSE );
         _state._gpuScene.setMeshletCulling( _state._settings._bMeshletCulling != SW_FALSE );
         _state._gpuScene.upload( phase, engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._meshPoolMaxVertices );
@@ -628,8 +628,8 @@ namespace sw
             bOk = _recorder.submitGraph( pDevice );
         }
         _watchValues._occlusionTilesBuilt.store( _state.getMainView()._bOcclusionTilesThisFrame == SW_TRUE ? 1u : 0u );
-        _watchValues._occlusionTwoPhase.store( _recorder.getFramePassRecorder().isTwoPhaseOcclusionEnabled() ? 1u : 0u );
-        _watchValues._occlusionLatePhase.store( _recorder.getFramePassRecorder().hasLatePhaseRun() ? 1u : 0u );
+        _watchValues._occlusionTwoPhase.store( _gpuCulling.isTwoPhaseOcclusionEnabled() ? 1u : 0u );
+        _watchValues._occlusionLatePhase.store( _gpuCulling.hasLatePhaseRun() ? 1u : 0u );
         _watchValues._meshletDraws.store( _recorder.getMeshletDrawCount() );
         _watchValues._meshletShadowDraws.store( _recorder.getMeshletShadowDrawCount() );
         _watchValues._virtualShadowPages.store( _state._virtualShadow.getResidentPageCount() );
@@ -1263,7 +1263,7 @@ namespace sw
     {
         if ( _pDevice == nullptr )
             return;
-        // 주 시점은 늘 있다 — 컬링 상수 버퍼를 못 만들면 오류가 남고 GPU 컬링이 그 슬롯을 돌리지 않는다(`FramePassRecorder::isCullViewReady`).
+        // 주 시점은 늘 있다 — 컬링 상수 버퍼를 못 만들면 오류가 남고 GPU 컬링이 그 슬롯을 돌리지 않는다(`FrameGPUCulling::isCullViewReady`).
         (void)ensureViewCullBuffers( _state.getMainView() );
         for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
@@ -1362,7 +1362,7 @@ namespace sw
     {
         // 페이지는 컬링 뷰의 간접 인자로 그리고 조명 셰이더가 풀을 읽는다 — 하나라도 안 되면 끈다(캐스케이드만 쓴다).
         const bool bPoolUnreadable = _pDevice != nullptr && FrameVirtualShadow::isSupported( _pDevice->getBackendType() ) == false;
-        const bool bSupported      = _pDevice != nullptr && bPoolUnreadable == false && _recorder.getFramePassRecorder().usesGPUGeneratedCommands();
+        const bool bSupported      = _pDevice != nullptr && bPoolUnreadable == false && _gpuCulling.usesGPUGeneratedCommands();
         const bool bRequested      = _state._settings._bVirtualShadowMap != SW_FALSE;
         const bool bEnabled        = bSupported && bRequested;
         // GPU 컬링은 PSO 가 준비될 때까지 잠깐 꺼져 있을 수 있어 백엔드가 못 하는 것만 알린다.
@@ -1370,7 +1370,7 @@ namespace sw
             SW_LOG_WARNING_ONCE_ID( "FrameRenderer.VirtualShadowUnsupported", "gv_virtualShadowMap 을 켰지만 이 백엔드는 단계 텍스처 한도가 모자라 페이지 풀을 읽지 못합니다. 방향광 그림자는 캐스케이드만 그립니다" );
 
         // 지난 프레임 깊이의 타일 — 고운 레벨의 페이지를 보이는 곳으로 거른다. 입력이 사는 동안 잡는다.
-        const shared_ptr<const OcclusionTileSnapshot> pDepthTiles = _recorder.getOcclusionSnapshot();
+        const shared_ptr<const OcclusionTileSnapshot> pDepthTiles = _gpuCulling.getOcclusion().getSnapshot();
 
         VirtualShadowInput        input{};
         const VirtualShadowInput* pInput      = nullptr;
@@ -1416,9 +1416,9 @@ namespace sw
     {
         // 컬링 · 정렬 상수버퍼는 뷰마다 자기 것이다(나눠 쓰면 뒤 업로드가 앞 디스패치를 덮어쓴다). 그림자 패스의 컬링도 뷰마다 자기 슬롯 · 상수버퍼다
         // (정렬은 그림자에 필요 없다 — 깊이만 쓴다).
-        const bool bCullCb       = view._cullInput._cullCb.isValid() || view._cullInput._cullCb.create( _pDevice, sizeof( GPUCullParams ) );
-        const bool bSortCb       = view._cullInput._sortCb.isValid() || view._cullInput._sortCb.create( _pDevice, sizeof( GPUSortParams ) );
-        const bool bShadowCullCb = view._shadowCullInput._cullCb.isValid() || view._shadowCullInput._cullCb.create( _pDevice, sizeof( GPUCullParams ) );
+        const bool bCullCb       = view._cullInput._cullCb.isValid() || view._cullInput._cullCb.create( _pDevice, sizeof( shadermath::GPUCullParams ) );
+        const bool bSortCb       = view._cullInput._sortCb.isValid() || view._cullInput._sortCb.create( _pDevice, sizeof( shadermath::GPUSortParams ) );
+        const bool bShadowCullCb = view._shadowCullInput._cullCb.isValid() || view._shadowCullInput._cullCb.create( _pDevice, sizeof( shadermath::GPUCullParams ) );
         const bool bAllBuffers   = bCullCb && bSortCb && bShadowCullCb;
         if ( bAllBuffers )
             return true;
