@@ -94,6 +94,8 @@
 
 보류: 사용자가 성능 최적화를 지시할 때(사용자 결정 2026-12-28 — 줄은 지우지 않는다).
 
+- 기준점을 먼저 만든다(2026-12-31): 최적화를 시작하기 직전의 push 커밋을 같은 기계 · Release · Windows · DX12 로 세 번 잰 값이 비교 기준이다. 지금 `LoadBudgets.json` 은 초과 119 건이 있어 기준으로 쓰지 않는다. 목표선은 권장 사양(high) 60 프레임 · 최소 사양(low) 30 프레임 · 33.3 ms 넘는 끊김 0 이고, 1 ms 넘는 구간은 고칠 차례를 정하는 데 쓴다. 배포 빌드에서도 프레임 시간을 잴 수 있는지 확인한다.
+
 - 네트워크 패킷 크기를 재고 줄인다(사용자 질문 2026-12-30): 스냅샷 하나의 바이트를 형식 · 칸별로 잰 뒤, `Step` 이 없는 실수 칸(20 / 79)의 정밀도를 정하고 UDP 스냅샷 압축(지금은 `StreamMessageEndpoint` 만 압축한다)을 견준다. 패딩 재배치는 전송 크기를 바꾸지 않는다.
 - load 초과를 가려 고치거나 예산을 다시 채운다(`bash Scripts/verify/preflight.sh --from load --until load` — 고르면 부하 항목 전부를 재고 초과는 실패로 끝난다. 검증 `0c5f0240298` 에서 초과 119 건 · 재지 않은 항목 37 — 거의 모든 시나리오에 `Audio 최고치 43.1 MB > 예산 0.8 MB` 가 있다. 원인은 보지 않았다. 계측 정의가 바뀐 것인지부터 가린다: 바뀐 것이면 `FrameProfileReport::kInstrumentationVersion` 을 올리고 예산을 다시 채운다. 지금은 보고와 예산이 모두 판 0 이라 119 건이 그대로 나온다).
 - 끊김 · 증가율이 있어 `load-budget fill` 이 채우지 않는 시나리오 4 개를 고친다: kit_round_action(구간 안 kit_nightswarm 60.0 ms — p95 32.5 ms 로 고르게 느리다 · kit_ruintrial 62.0 ms. 빌드 뒤 구간 기록의 `worstFrameScopes` 로 스코프를 얻은 뒤 고친다) · fracture_warm(파괴 적용 29 ms — 안쪽 구간 넷 `fractureApply.solve` · `.renderUnits` · `.groupBodies` · `.staticBodies` 로 가른다. `fractureApply.staticBodies` 는 내비메시 알림을 더는 재지 않아 앞 측정과 그대로 견주지 않는다) · cloth x16(`FrameEnd` 천 하나 0.3 ~ 0.4 ms 를 기대한다) · instance_churn(증가율). kit_round 의 kit_voxelcraft 는 구간 최대 32.7 ms 로 문턱까지 0.6 ms 다.
