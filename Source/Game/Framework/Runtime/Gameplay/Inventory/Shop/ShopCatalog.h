@@ -61,6 +61,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int32 _restock{ 0 }; ///< 재입고할 때 더하는 수(최대 재고까지)
         /** @brief 값과 함께 치르는 재료(`<Cost item count/>`, 한 개를 살 때의 수)입니다. 비면 돈만 받는다. 물물 교환은 `price="0"` 과 함께 적는다(검은사막 · 몬스터 헌터의 재료 지불). */
+        PROPERTY( Name = "Cost" )
         ItemStackList _cost{};
 
         /** @brief 단가를 적었는지입니다(아니면 아이템 값). */
@@ -93,8 +94,10 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        hashed_string           _currency{};     ///< 이 가게가 받고 주는 통화
-        vector<ShopStockDef>    _listStock{};    ///< 진열 순서(`<Stock>`)
+        hashed_string _currency{}; ///< 이 가게가 받고 주는 통화
+        PROPERTY( XMLForm = Repeated, Name = "Stock" )
+        vector<ShopStockDef> _listStock{}; ///< 진열 순서
+        PROPERTY( XMLForm = Repeated, Name = "Discount" )
         vector<ShopDiscountDef> _listDiscount{}; ///< 조건이 맞는 것 가운데 가장 싼 하나만 걸린다(겹쳐 곱하지 않는다)
         PROPERTY( Name = "refuses" )
         vector<hashed_string> _listRefusedCategory{}; ///< 사들이지 않는 분류("Quest", "Key" — `refuses` 목록은 손으로 푼다)

@@ -88,14 +88,32 @@ namespace sw
         hashed_string _nextStage{};
     };
 
-    /** @brief 보상입니다. 아이템은 값 목록(`ItemStackList`)이고, 그 밖의 보상(경험치, 돈, 평판)은 이름과 수치의 쌍입니다. */
-    struct QuestReward
+    /** @brief 보상의 `<Action call="flag.set(wolvesDead)"/>` 한 줄입니다. */
+    REFLECT()
+    struct QuestRewardActionRowDef
     {
-        ItemStackList          _items{};
-        StatBlock              _values{};     ///< `xp="100" gold="50" rep.town="10"` 형식이다. 이름의 뜻은 게임이 해석한다
-        vector<GameActionCall> _listAction{}; ///< `<Action call="flag.set(wolvesDead)"/>` — 단계에 들어설 때 일지가 부른다(공통 조건 · 동작)
+        REFLECT_BODY();
 
-        bool isEmpty() const { return _items.isEmpty() && _values.isEmpty() && _listAction.empty(); }
+        PROPERTY( Required )
+        string _call{};
+    };
+
+    /**
+     * @brief 보상입니다. 아이템은 값 목록(`ItemStackList`)이고, 그 밖의 보상(경험치, 돈, 평판)은 이름과 수치의 쌍입니다.
+     * @details 이름과 수치는 원소의 속성에 바로 적는다(`<Reward xp="100" gold="50" rep.town="10">`). 이름의 뜻은 게임이 해석한다.
+     */
+    REFLECT()
+    struct SW_GAME_API QuestReward : public StatBlock
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "Item" )
+        ItemStackList _items{};
+        PROPERTY( XMLForm = Repeated, Name = "Action" )
+        vector<QuestRewardActionRowDef> _listActionRow{};
+        vector<GameActionCall>          _listAction{}; ///< 읽을 때 `_listActionRow` 를 컴파일한 것. 단계에 들어설 때 일지가 부른다(공통 조건 · 동작)
+
+        bool hasReward() const { return isEmpty() == false || _items.isEmpty() == false || _listAction.empty() == false; }
     };
 
     /** @brief 단계 하나입니다. */
@@ -109,10 +127,13 @@ namespace sw
         PROPERTY( Name = "next" )
         hashed_string _nextStage{}; ///< 목표를 다 하면 넘어갈 단계. 비어 있으면 완료나 실패 단계이거나 선택지 단계이다
         PROPERTY()
-        string                 _text{}; ///< 일지에 표시할 텍스트
+        string _text{}; ///< 일지에 표시할 텍스트
+        PROPERTY( XMLForm = Repeated, Name = "Objective" )
         vector<QuestObjective> _listObjective{};
-        vector<QuestBranch>    _listBranch{}; ///< 있으면 목표를 다 한 뒤 선택을 기다린다
-        QuestReward            _reward{};     ///< 이 단계에 들어설 때 준다. 완료 단계이면 퀘스트 보상이다
+        PROPERTY( XMLForm = Repeated, Name = "Branch" )
+        vector<QuestBranch> _listBranch{}; ///< 있으면 목표를 다 한 뒤 선택을 기다린다
+        PROPERTY( Name = "Reward" )
+        QuestReward _reward{}; ///< 이 단계에 들어설 때 준다. 완료 단계이면 퀘스트 보상이다
         PROPERTY( Name = "time", Min = 0, Units = s )
         Duration _timeLimit{}; ///< 넘으면 실패한다. 0 이면 제한이 없다
         PROPERTY()
@@ -145,10 +166,12 @@ namespace sw
         string _name{}; ///< 적지 않으면 id
         PROPERTY( Name = "requires" )
         vector<hashed_string> _listRequiredQuest{}; ///< 끝낸(완료한) 퀘스트
-        vector<QuestStep>     _listStage{};
+        PROPERTY( XMLForm = Repeated, Name = "Stage" )
+        vector<QuestStep> _listStage{};
         PROPERTY( Name = "requiresFailed" )
         vector<hashed_string> _listRequiredFailedQuest{}; ///< 실패한 적 있는 퀘스트 — 실패 분기 퀘스트가 적는다
-        QuestReward           _failure{};                 ///< `<Failure>` — 실패하면 부르는 동작(세계 상태 · 평판 · NPC). 재도전해도 되돌리지 않는다
+        PROPERTY( Name = "Failure" )
+        QuestReward _failure{}; ///< 실패하면 부르는 동작(세계 상태 · 평판 · NPC). 재도전해도 되돌리지 않는다
         PROPERTY( Name = "level" )
         int32 _requiredLevel{ 0 }; ///< 받을 수 있는 최소 레벨
         PROPERTY()
@@ -184,10 +207,7 @@ namespace sw
         friend class XMLCatalog<QuestCatalog>;
 
     public:
-        // 원소 이름이다(`loadRoot` 가 읽고 편집 모델이 찾아 더한다).
-        static constexpr const utf8* kQuestElement  = "Quest";
-        static constexpr const utf8* kStageElement  = "Stage";
-        static constexpr const utf8* kBranchElement = "Branch";
+        static constexpr const utf8* kQuestElement = "Quest"; ///< 원소 이름이다(`loadRoot` 가 읽고 편집 모델이 찾는다)
 
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeTypePath` 가 이것을 쓴다). */
         SW_PACK_CATALOG_TYPE( quests );

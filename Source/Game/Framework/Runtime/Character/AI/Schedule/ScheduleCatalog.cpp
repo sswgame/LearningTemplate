@@ -21,22 +21,10 @@
 
 namespace sw
 {
-    /** @brief `<Block>` 의 활동 이름만 읽는 칸입니다(로드 실패 판정이 모든 깊이를 다시 본다). */
-    REFLECT()
-    struct ScheduleBlockActivityParams
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        string _activity{};
-    };
-
     namespace
     {
         struct ScheduleCatalogInternal
         {
-            /** @brief 다른 칸 구조체가 검사한 원소를 다시 읽을 때 넘기는 이름입니다. */
-            static bool acceptAnyName( const utf8* ) { return true; }
-
             /**
              * @brief 시각 칸 @p text(@p def 의 PROPERTY)를 분으로 바꾼다. 적지 않았거나 깨졌으면(깨진 경우 @p inoutbValid 를 내린다) 값이 없다.
              *        없을 때의 값은 호출부가 정한다.
@@ -65,19 +53,6 @@ namespace sw
                     return ( *_pListBlock )[static_cast<size_t>( lhs )]._startMinute < ( *_pListBlock )[static_cast<size_t>( rhs )]._startMinute;
                 }
             };
-
-            /** @brief @p node 아래 모든 깊이의 `Block` 원소마다 @p visit 를 부릅니다(NPC · 아키타입의 루틴, 행사). */
-            template <typename TVisit>
-            static void visitBlocks( const XMLNode& node, const TVisit& visit )
-            {
-                for ( const XMLNode child : node.children() )
-                {
-                    if ( child.isNamed( ScheduleCatalog::kBlockElement ) )
-                        visit( child );
-                    else
-                        visitBlocks( child, visit );
-                }
-            }
         };
     } // namespace
 
@@ -91,18 +66,7 @@ namespace sw
         return ScheduleLocation{ _position, _area };
     }
 
-    ScheduleCatalog::ScheduleCatalog()
-        : _placeCatalog{}
-        , _spotCatalog{}
-        , _interruptCatalog{}
-        , _appointmentCatalog{}
-        , _archetypeCatalog{}
-        , _npcCatalog{}
-        , _eventCatalog{}
-        , _conditionSchema{}
-        , _bUnknownIdleActivity{ SW_FALSE }
-    {
-    }
+    ScheduleCatalog::ScheduleCatalog() = default;
 
     bool ScheduleCatalog::parseClockMinutes( string_view text, int32& outMinutes )
     {
@@ -161,97 +125,27 @@ namespace sw
 
     XMLElementReadResult ScheduleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        /** 원소를 읽는 쪽은 id 글을 받고 알림은 스스로 남기므로 줄 모양으로 잇는다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. id 는 원소마다의 칸 구조체가 필수로 읽는다 — 여기서는 오류 문장에 쓸 글만 꺼낸다. */
-        struct ScheduleElementReader
-        {
-            ScheduleCatalog&     _catalog;
-            const XMLSourceText& _source; ///< 루틴 · 블록 아래 표가 루트의 원문으로 줄을 센다
-
-            static string findID( const XMLNode& node )
-            {
-                ValidationContext discarded;
-                return XMLFields::readProperties<ScheduleElementIDParams>( node, discarded, &ScheduleCatalogInternal::acceptAnyName )._value._id;
-            }
-
-            bool loadCalendar( const XMLNode& node, ValidationContext& context ) { return _catalog.loadCalendar( node, context ); }
-            bool loadPlace( const XMLNode& node, ValidationContext& context ) { return _catalog.loadPlace( node, context, findID( node ).c_str() ); }
-            bool loadSpot( const XMLNode& node, ValidationContext& context ) { return _catalog.loadSpot( node, context, findID( node ).c_str() ); }
-            bool loadInterrupt( const XMLNode& node, ValidationContext& context ) { return _catalog.loadInterrupt( node, context, findID( node ).c_str() ); }
-            bool loadAppointment( const XMLNode& node, ValidationContext& context ) { return _catalog.loadAppointment( node, context, findID( node ).c_str() ); }
-            bool loadArchetype( const XMLNode& node, ValidationContext& context ) { return _catalog.loadArchetype( node, _source, context, findID( node ).c_str() ); }
-            bool loadNPC( const XMLNode& node, ValidationContext& context ) { return _catalog.loadNPC( node, _source, context, findID( node ).c_str() ); }
-            bool loadEvent( const XMLNode& node, ValidationContext& context ) { return _catalog.loadEvent( node, _source, context, findID( node ).c_str() ); }
-        };
-        // 가리켜지는 것을 먼저 읽어 파일 안 순서와 상관없이 이름을 검사한다 — 달력 · 장소 · 자리 · 끼어들기 → 약속 → 묶음 → NPC · 행사.
-        using Element                          = XMLCatalogElement<ScheduleElementReader>;
+        // 가리켜지는 것을 먼저 읽어 파일 안 순서와 상관없이 이름을 검사한다 — 칸으로 읽는 달력 · 장소 · 자리 · 끼어들기 → 약속 → 묶음 → NPC · 행사.
+        using Element                          = XMLCatalogElement<ScheduleCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&ScheduleElementReader::loadCalendar>( "Calendar" ).uncounted(),
-            Element::of<&ScheduleElementReader::loadPlace>( ScheduleCatalog::kPlaceElement ).uncounted(),
-            Element::of<&ScheduleElementReader::loadSpot>( "Spot" ).uncounted(),
-            Element::of<&ScheduleElementReader::loadInterrupt>( "Interrupt" ).uncounted(),
-            Element::of<&ScheduleElementReader::loadAppointment>( "Appointment" ).uncounted(),
-            Element::of<&ScheduleElementReader::loadArchetype>( "Archetype" ).uncounted(),
-            Element::of<&ScheduleElementReader::loadNPC>( "NPC" ),
-            Element::of<&ScheduleElementReader::loadEvent>( "Event" ).uncounted(),
+            Element::of<&ScheduleCatalog::loadAppointment>( "Appointment" ).uncounted(),
+            Element::of<&ScheduleCatalog::loadArchetype>( "Archetype" ).uncounted(),
+            Element::of<&ScheduleCatalog::loadNPC>( "NPC" ),
+            Element::of<&ScheduleCatalog::loadEvent>( "Event" ).uncounted(),
         };
-        _bUnknownIdleActivity = SW_FALSE;
-        ScheduleElementReader      reader{ *this, root.getSource() };
-        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( reader, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, _elementRows.with( kArrElement ) );
         resolveReferences( context );
-        // 같은 파일의 id 연결은 참조 표가 본다(로드 실패). 코드 등록 이름(활동)은 여기서 보고 같은 정책(로드 실패)으로 맞춘다.
-        const bool bActivitiesKnown = validateActivityNames( root.getRawNode(), context ) && _bUnknownIdleActivity == SW_FALSE; // 손 읽기: 표가 읽은 뒤 깊은 <Block> 의 활동 이름만 다시 본다
-        return bActivitiesKnown ? result : XMLElementReadResult::makeFailed();
+        return result;
     }
 
-    bool ScheduleCatalog::loadCalendar( const XMLNode& node, ValidationContext& context )
-    {
-        auto [schema, bSchemaRead] = XMLFields::readProperties<ScheduleConditionSchema>( node, context );
-        _conditionSchema           = std::move( schema );
-        return bSchemaRead;
-    }
-
-    bool ScheduleCatalog::loadPlace( const XMLNode& node, ValidationContext& context, const utf8* pID )
-    {
-        // 위치 없는 장소를 원점에 두지 않는다.
-        auto [place, bPlaceRead] = XMLFields::readProperties<SchedulePlaceDef>( node, context );
-        if ( bPlaceRead )
-            return GameDataXML::addUnique( place, context, _placeCatalog );
-        context.addError( "ScheduleCatalog.PlaceInvalidFieldsSkipped", "place '%#' has invalid fields", pID );
-        return false;
-    }
-
-    bool ScheduleCatalog::loadSpot( const XMLNode& node, ValidationContext& context, const utf8* pID )
-    {
-        auto [spot, bSpotRead] = XMLFields::readProperties<ScheduleSpotDef>( node, context );
-        if ( bSpotRead == false ) // 종류 · 위치 필수, 수용 >= 1
-        {
-            context.addError( "ScheduleCatalog.SpotInvalidFieldsSkipped", "spot '%#' has invalid fields", pID );
-            return false;
-        }
-        if ( spot._type.empty() )
-        {
-            context.addError( "ScheduleCatalog.SpotNoTypeSkipped", "spot '%#' has no type", pID );
-            return false;
-        }
-        return GameDataXML::addUnique( spot, context, _spotCatalog );
-    }
-
-    bool ScheduleCatalog::loadInterrupt( const XMLNode& node, ValidationContext& context, const utf8* pID )
-    {
-        auto [interrupt, bInterruptRead] = XMLFields::readProperties<ScheduleInterruptDef>( node, context );
-        if ( bInterruptRead )
-            return GameDataXML::addUnique( interrupt, context, _interruptCatalog );
-        context.addError( "ScheduleCatalog.InterruptInvalidFieldsSkipped", "interrupt '%#' has invalid fields", pID );
-        return false;
-    }
-
-    bool ScheduleCatalog::loadAppointment( const XMLNode& node, ValidationContext& context, const utf8* pID )
+    bool ScheduleCatalog::loadAppointment( const XMLNode& node, ValidationContext& context )
     {
         using Internal             = ScheduleCatalogInternal;
-        auto [appointment, bValid] = XMLFields::readProperties<ScheduleAppointmentDef>( node, context, &XMLFields::isFieldName<ScheduleConditionParams> );
+        auto [appointment, bValid] = XMLFields::readProperties<ScheduleAppointmentDef>( node, context );
+        const utf8* const pID      = appointment._id.c_str();
         appointment._startMinute   = Internal::readClock( appointment, appointment._startText, context, pID, bValid ).value_or( int32{ constant::InvalidIndex::kInt32 } );
         appointment._endMinute     = Internal::readClock( appointment, appointment._endText, context, pID, bValid ).value_or( int32{ constant::InvalidIndex::kInt32 } );
-        bValid                     = appointment._condition.load( node, _conditionSchema, context, pID ) && bValid;
+        bValid                     = appointment._condition.compile( appointment, _conditionSchema, context, pID ) && bValid;
         const bool bBadSpan        = appointment._startMinute < 0 || appointment._endMinute <= appointment._startMinute;
         if ( bValid && bBadSpan )
         {
@@ -261,205 +155,148 @@ namespace sw
         return bValid && GameDataXML::addUnique( appointment, context, _appointmentCatalog );
     }
 
-    bool ScheduleCatalog::readRoutineChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerID, vector<ScheduleRoutineDef>& outListRoutine ) const
+    bool ScheduleCatalog::loadArchetype( const XMLNode& node, ValidationContext& context )
     {
-        /** 비공개 읽기를 부르므로 함수 안의 형식으로 둔다. */
-        struct RoutineReader
-        {
-            const ScheduleCatalog&      _catalog;
-            const XMLSourceText&        _source;
-            string_view                 _ownerID;
-            vector<ScheduleRoutineDef>& _listRoutine;
-
-            bool readRoutine( const XMLNode& child, ValidationContext& readContext )
-            {
-                auto [routine, bRoutineRead] = _catalog.readRoutine( child, _source, readContext, _ownerID );
-                if ( bRoutineRead )
-                    _listRoutine.push_back( std::move( routine ) );
-                return bRoutineRead;
-            }
-        };
-        using Element                          = XMLCatalogElement<RoutineReader>;
-        static constexpr Element kArrElement[] = {
-            Element::of<&RoutineReader::readRoutine>( ScheduleCatalog::kRoutineElement ),
-        };
-        RoutineReader reader{ *this, source, ownerID, outListRoutine };
-        return XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).isClean();
+        auto [archetype, bValid] = XMLFields::readProperties<ScheduleArchetypeDef>( node, context );
+        bValid                   = bValid && compileRoutines( archetype._listRoutine, context, archetype._id.c_str() );
+        return bValid && GameDataXML::addUnique( archetype, context, _archetypeCatalog );
     }
 
-    bool ScheduleCatalog::readBlockChildren( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const
+    bool ScheduleCatalog::loadNPC( const XMLNode& node, ValidationContext& context )
     {
-        /** 비공개 읽기를 부르므로 함수 안의 형식으로 둔다. */
-        struct BlockReader
-        {
-            const ScheduleCatalog&    _catalog;
-            string_view               _ownerName;
-            bool                      _bInRoutine;
-            vector<ScheduleBlockDef>& _listBlock;
-
-            bool readBlock( const XMLNode& child, ValidationContext& readContext )
-            {
-                _catalog.readBlock( child, readContext, _ownerName, _bInRoutine, _listBlock );
-                return true;
-            }
-        };
-        using Element                          = XMLCatalogElement<BlockReader>;
-        static constexpr Element kArrElement[] = {
-            Element::of<&BlockReader::readBlock>( ScheduleCatalog::kBlockElement ),
-        };
-        BlockReader reader{ *this, ownerName, bInRoutine, inoutListBlock };
-        return XMLElementReadResult::readChildren( reader, node, context, kArrElement, source ).isClean();
-    }
-
-    bool ScheduleCatalog::loadArchetype( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID )
-    {
-        auto [archetype, bArchetypeRead] = XMLFields::readProperties<ScheduleArchetypeDef>( node, context );
-        if ( bArchetypeRead == false )
+        auto [npc, bValid] = XMLFields::readProperties<NPCScheduleDef>( node, context );
+        if ( bValid == false )
             return false;
-        const bool bRoutineListRead = readRoutineChildren( node, source, context, pID, archetype._listRoutine );
-        return bRoutineListRead && GameDataXML::addUnique( archetype, context, _archetypeCatalog );
-    }
-
-    bool ScheduleCatalog::loadNPC( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID )
-    {
-        auto [npc, bNPCRead] = XMLFields::readProperties<NPCScheduleDef>( node, context );
-        if ( bNPCRead == false ) // 속도 >= 0.01 은 PROPERTY 가 본다
-        {
-            context.addError( "ScheduleCatalog.NpcInvalidFieldsSkipped", "npc '%#' has invalid fields", pID );
-            return false;
-        }
         if ( npc._idleActivity.empty() )
             npc._idleActivity = hashed_string( "StayHome" ); // 적지 않으면 집에 머문다
         const ScheduleActivityEntry* pIdle = ScheduleActivityRegistry::find( npc._idleActivity.view() );
         if ( pIdle == nullptr || pIdle->_target._bGoesToPlace )
         {
-            context.addError( "ScheduleCatalog.NpcIdleActivityNot", "npc '%#' has idle activity '%#' that is not a home activity - the catalog does not load", pID, npc._idleActivity.c_str() );
-            _bUnknownIdleActivity = SW_TRUE; // 코드 등록 이름이라 표가 보지 못한다 — 블록의 활동과 같은 정책(로드 실패)
+            context.addError( "ScheduleCatalog.NpcIdleActivityNot", "npc '%#' has idle activity '%#' that is not a home activity - the catalog does not load", npc._id.c_str(), npc._idleActivity.c_str() );
             return false;
         }
-        const bool bRoutineListRead = readRoutineChildren( node, source, context, pID, npc._listRoutine );
-        return bRoutineListRead && GameDataXML::addUnique( npc, context, _npcCatalog );
+        return compileRoutines( npc._listRoutine, context, npc._id.c_str() ) && GameDataXML::addUnique( npc, context, _npcCatalog );
     }
 
-    bool ScheduleCatalog::loadEvent( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, const utf8* pID )
+    bool ScheduleCatalog::loadEvent( const XMLNode& node, ValidationContext& context )
     {
-        auto [event, bValid] = XMLFields::readProperties<ScheduleEventDef>( node, context, &XMLFields::isFieldName<ScheduleConditionParams> );
-        bValid               = event._condition.load( node, _conditionSchema, context, pID ) && bValid;
+        auto [event, bValid]  = XMLFields::readProperties<ScheduleEventDef>( node, context );
+        const utf8* const pID = event._id.c_str();
+        bValid                = event._condition.compile( event, _conditionSchema, context, pID ) && bValid;
         if ( bValid == false )
         {
             context.addError( "ScheduleCatalog.EventInvalidFieldsSkipped", "event '%#' has invalid fields", pID );
             return false;
         }
-        const bool bBlocksRead = readBlockChildren( node, source, context, pID, false, event._listBlock );
-        warnOverlappingBlocks( event._listBlock, context, pID );
-        return bBlocksRead && GameDataXML::addUnique( event, context, _eventCatalog );
+        compileBlocks( event._listBlock, context, pID, false );
+        return GameDataXML::addUnique( event, context, _eventCatalog );
     }
 
-    PropertyReadResult<ScheduleRoutineDef> ScheduleCatalog::readRoutine( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, string_view ownerName ) const
+    bool ScheduleCatalog::compileRoutines( vector<ScheduleRoutineDef>& inoutListRoutine, ValidationContext& context, string_view ownerName ) const
     {
-        PropertyReadResult<ScheduleRoutineDef> read    = XMLFields::readProperties<ScheduleRoutineDef>( node, context, &XMLFields::isFieldName<ScheduleConditionParams> );
-        ScheduleRoutineDef&                    routine = read._value;
-        if ( routine._id.empty() )
+        bool bValid = true;
+        for ( ScheduleRoutineDef& routine : inoutListRoutine )
         {
-            context.addError( "ScheduleCatalog.RoutineWithoutIdSkipped", "'%#' has a <Routine> without an id", ownerName );
-            read._bValid = false;
+            bValid = routine._condition.compile( routine, _conditionSchema, context, ownerName ) && bValid;
+            compileBlocks( routine._listBlock, context, ownerName, true );
         }
-        read._bValid = routine._condition.load( node, _conditionSchema, context, ownerName ) && read._bValid;
-        read._bValid = readBlockChildren( node, source, context, ownerName, true, routine._listBlock ) && read._bValid;
-        warnOverlappingBlocks( routine._listBlock, context, ownerName );
-        return read;
+        return bValid;
     }
 
-    void ScheduleCatalog::readBlock( const XMLNode& node, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const
+    void ScheduleCatalog::compileBlocks( vector<ScheduleBlockDef>& inoutListBlock, ValidationContext& context, string_view ownerName, bool bInRoutine ) const
     {
-        ScheduleBlockDef block;
-        int32            tailEndMinute{ constant::InvalidIndex::kInt32 };
-        if ( readSingleBlock( node, context, ownerName, bInRoutine, block, tailEndMinute ) == false )
-            return;
-        inoutListBlock.push_back( block );
-        if ( tailEndMinute > 0 )
+        vector<ScheduleBlockDef> listCompiled;
+        for ( ScheduleBlockDef& block : inoutListBlock )
         {
-            // 자정을 넘는 칸의 다음 날 새벽 쪽이다 — 같은 활동 · 장소 · 조건이고 0:00 에서 시작한다.
-            ScheduleBlockDef tail        = block;
-            tail._startMinute            = 0;
-            tail._endMinute              = tailEndMinute;
-            tail._onStart                = GameActionCall{}; // 나뉘어도 활동은 하나다 — 시작은 앞 칸, 끝은 뒤 칸에서 한 번씩 부른다
-            inoutListBlock.back()._onEnd = GameActionCall{};
-            inoutListBlock.push_back( tail );
+            int32 tailEndMinute{ constant::InvalidIndex::kInt32 };
+            if ( compileBlock( block, context, ownerName, bInRoutine, tailEndMinute ) == false )
+                continue;
+            listCompiled.push_back( block );
+            if ( tailEndMinute > 0 )
+            {
+                // 자정을 넘는 칸의 다음 날 새벽 쪽이다 — 같은 활동 · 장소 · 조건이고 0:00 에서 시작한다.
+                ScheduleBlockDef tail      = block;
+                tail._startMinute          = 0;
+                tail._endMinute            = tailEndMinute;
+                tail._onStart              = GameActionCall{}; // 나뉘어도 활동은 하나다 — 시작은 앞 칸, 끝은 뒤 칸에서 한 번씩 부른다
+                listCompiled.back()._onEnd = GameActionCall{};
+                listCompiled.push_back( tail );
+            }
         }
+        inoutListBlock = std::move( listCompiled );
+        warnOverlappingBlocks( inoutListBlock, context, ownerName );
     }
 
-    bool ScheduleCatalog::readSingleBlock( const XMLNode& node, ValidationContext& context, string_view ownerName, bool bInRoutine, ScheduleBlockDef& outBlock,
-                                           int32& outTailEndMinute ) const
+    bool ScheduleCatalog::compileBlock( ScheduleBlockDef& inoutBlock, ValidationContext& context, string_view ownerName, bool bInRoutine, int32& outTailEndMinute ) const
     {
-        using Internal   = ScheduleCatalogInternal;
-        outTailEndMinute = constant::InvalidIndex::kInt32;
-        // 시각은 시계 표기이고 자정 넘김은 칸이 아니라 시각을 고치는 표시다. 이 칸의 판정은 문맥에 적고 칸을 다 본 자리에서 낸다.
-        auto [blockDef, bPropertiesValid] = XMLFields::readProperties<ScheduleBlockDef>( node, context, &XMLFields::isFieldName<ScheduleConditionParams> );
-        outBlock                          = std::move( blockDef );
-        bPropertiesValid                  = outBlock._condition.load( node, _conditionSchema, context, ownerName ) && bPropertiesValid;
-        if ( outBlock._onStartText.has_value() )
-            bPropertiesValid = GameActionCall::compileText( *outBlock._onStartText, context.getSourceLabel(), outBlock._onStart ) && bPropertiesValid;
-        if ( outBlock._onEndText.has_value() )
-            bPropertiesValid = GameActionCall::compileText( *outBlock._onEndText, context.getSourceLabel(), outBlock._onEnd ) && bPropertiesValid;
+        using Internal        = ScheduleCatalogInternal;
+        outTailEndMinute      = constant::InvalidIndex::kInt32;
+        bool bPropertiesValid = inoutBlock._condition.compile( inoutBlock, _conditionSchema, context, ownerName );
+        if ( inoutBlock._onStartText.has_value() )
+            bPropertiesValid = GameActionCall::compileText( *inoutBlock._onStartText, context.getSourceLabel(), inoutBlock._onStart ) && bPropertiesValid;
+        if ( inoutBlock._onEndText.has_value() )
+            bPropertiesValid = GameActionCall::compileText( *inoutBlock._onEndText, context.getSourceLabel(), inoutBlock._onEnd ) && bPropertiesValid;
         if ( bPropertiesValid == false )
         {
             context.addError( "ScheduleCatalog.BlockInvalidFieldsSkipped", "'%#' has a block with invalid fields - skipped", ownerName );
             return false;
         }
 
-        // 모르는 활동 · 장소는 로드 실패다(활동은 `validateActivityNames`, 장소는 참조 표가 남긴다) — 여기서는 그 칸만 빼고 다시 알리지 않는다.
-        const ScheduleActivityEntry* pActivity     = ScheduleActivityRegistry::find( outBlock._activity.view() );
-        const bool                   bUnknownPlace = outBlock._place.empty() == false && findPlace( outBlock._place ) == nullptr;
-        if ( pActivity == nullptr || bUnknownPlace )
+        const ScheduleActivityEntry* pActivity = ScheduleActivityRegistry::find( inoutBlock._activity.view() );
+        if ( pActivity == nullptr )
+        {
+            context.addError( "Schedule.BlockActivityUnknown", "'%#' has a <Block> with an unknown activity '%#' - the catalog does not load", ownerName, inoutBlock._activity.c_str() );
             return false;
+        }
+        if ( inoutBlock._place.empty() == false && findPlace( inoutBlock._place ) == nullptr )
+            return false; // 모르는 장소는 참조 표가 남기고 로드를 실패시킨다
 
         bool                          bValid = true;
         const ScheduleActivityTarget& target = pActivity->_target;
-        if ( target._bNeedsPlace && outBlock._place.empty() )
+        if ( target._bNeedsPlace && inoutBlock._place.empty() )
         {
-            context.addError( "Schedule.BlockWithoutPlace", "'%#' has a %# block without a place", ownerName, outBlock._activity.c_str() );
+            context.addError( "Schedule.BlockWithoutPlace", "'%#' has a %# block without a place", ownerName, inoutBlock._activity.c_str() );
             return false;
         }
-        if ( target._bNeedsObjectType && outBlock._objectType.empty() )
+        if ( target._bNeedsObjectType && inoutBlock._objectType.empty() )
         {
-            context.addWarning( "Schedule.BlockWithoutObjectType", "'%#' has a %# block without an objectType - skipped", ownerName, outBlock._activity.c_str() );
+            context.addWarning( "Schedule.BlockWithoutObjectType", "'%#' has a %# block without an objectType - skipped", ownerName, inoutBlock._activity.c_str() );
             return false;
         }
         if ( target._bNeedsAppointment )
         {
             if ( bInRoutine == false )
             {
-                context.addWarning( "ScheduleCatalog.BlockAppointmentOutsideRoutine", "'%#' has a %# block outside a routine - skipped", ownerName, outBlock._activity.c_str() );
+                context.addWarning( "ScheduleCatalog.BlockAppointmentOutsideRoutine", "'%#' has a %# block outside a routine - skipped", ownerName, inoutBlock._activity.c_str() );
                 return false;
             }
-            const ScheduleAppointmentDef* pAppointment = findAppointment( outBlock._appointment );
+            const ScheduleAppointmentDef* pAppointment = findAppointment( inoutBlock._appointment );
             if ( pAppointment == nullptr )
                 return false; // 모르는 약속은 참조 표가 남기고 로드를 실패시킨다(빈 약속은 Required 가 아니라 여기서 빠진다)
-            if ( outBlock._startText.has_value() || outBlock._endText.has_value() )
-                context.addWarning( "ScheduleCatalog.BlockOwnStartEnd", "'%#' has a %# block with its own start/end - the appointment's time is used", ownerName, outBlock._activity.c_str() );
-            outBlock._startMinute = pAppointment->_startMinute;
-            outBlock._endMinute   = pAppointment->_endMinute;
-            outBlock._place       = pAppointment->_place;
+            if ( inoutBlock._startText.has_value() || inoutBlock._endText.has_value() )
+                context.addWarning( "ScheduleCatalog.BlockOwnStartEnd", "'%#' has a %# block with its own start/end - the appointment's time is used", ownerName, inoutBlock._activity.c_str() );
+            inoutBlock._startMinute = pAppointment->_startMinute;
+            inoutBlock._endMinute   = pAppointment->_endMinute;
+            inoutBlock._place       = pAppointment->_place;
             return true;
         }
-        outBlock._startMinute = Internal::readClock( outBlock, outBlock._startText, context, ownerName, bValid ).value_or( int32{ constant::InvalidIndex::kInt32 } );
-        outBlock._endMinute   = Internal::readClock( outBlock, outBlock._endText, context, ownerName, bValid ).value_or( int32{ constant::InvalidIndex::kInt32 } );
+        inoutBlock._startMinute = Internal::readClock( inoutBlock, inoutBlock._startText, context, ownerName, bValid ).value_or( int32{ constant::InvalidIndex::kInt32 } );
+        inoutBlock._endMinute   = Internal::readClock( inoutBlock, inoutBlock._endText, context, ownerName, bValid ).value_or( int32{ constant::InvalidIndex::kInt32 } );
         // `overnight="true"` 인 칸은 끝이 시작보다 이른 것이 정상이다(22:00–6:00, 자정을 넘는다). 끝이 0:00 이면 24:00 으로 읽는다.
         // 표시가 없는 칸의 start ≥ end 는 실수라서 아래에서 경고하고 뺀다.
-        const bool bWrapsMidnight = bValid && outBlock._bOvernight && outBlock._startMinute > 0 && 0 <= outBlock._endMinute &&
-                                    outBlock._endMinute < outBlock._startMinute;
+        const bool bWrapsMidnight = bValid && inoutBlock._bOvernight && inoutBlock._startMinute > 0 && 0 <= inoutBlock._endMinute &&
+                                    inoutBlock._endMinute < inoutBlock._startMinute;
         if ( bWrapsMidnight )
         {
-            outTailEndMinute    = outBlock._endMinute;
-            outBlock._endMinute = constant::time::kMinutesPerDay;
+            outTailEndMinute      = inoutBlock._endMinute;
+            inoutBlock._endMinute = constant::time::kMinutesPerDay;
             if ( outTailEndMinute == 0 )
                 outTailEndMinute = constant::InvalidIndex::kInt32; // 24:00 에서 끝나는 칸일 뿐, 새벽 쪽은 없다
         }
-        const bool bBadSpan = outBlock._startMinute < 0 || outBlock._endMinute <= outBlock._startMinute;
+        const bool bBadSpan = inoutBlock._startMinute < 0 || inoutBlock._endMinute <= inoutBlock._startMinute;
         if ( bValid && bBadSpan )
         {
-            context.addWarning( "Schedule.BlockTimeOrder", "'%#' has a %# block that needs start < end - skipped", ownerName, outBlock._activity.c_str() );
+            context.addWarning( "Schedule.BlockTimeOrder", "'%#' has a %# block that needs start < end - skipped", ownerName, inoutBlock._activity.c_str() );
             bValid = false;
         }
         return bValid;
@@ -561,23 +398,6 @@ namespace sw
         }
     }
 
-    bool ScheduleCatalog::validateActivityNames( const XMLNode& root, ValidationContext& context ) const
-    {
-        bool bKnown = true;
-        ScheduleCatalogInternal::visitBlocks( root, [&]( const XMLNode& block )
-        {
-            ValidationContext discarded;
-            const string      activity = XMLFields::readProperties<ScheduleBlockActivityParams>( block, discarded, &ScheduleCatalogInternal::acceptAnyName )._value._activity;
-            if ( activity.empty() == false && ScheduleActivityRegistry::find( activity ) != nullptr )
-                return;
-            context.addError( "Schedule.BlockActivityUnknown", "a <Block> names an unknown activity '%#' - the catalog does not load", activity.c_str() );
-            bKnown = false;
-        } );
-        return bKnown;
-    }
-
     /** @brief `ScheduleCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Schedules, ScheduleCatalog, SW_GAME_API, ScheduleCatalog::kAssetType.withLoader( AssetTypeLoader::of<ScheduleCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
-
-#include "ScheduleCatalog.cpp.gen.inl"

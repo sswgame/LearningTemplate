@@ -118,7 +118,8 @@ namespace sw
         PROPERTY( Required )
         hashed_string _id{};
         PROPERTY( Required )
-        FlagName      _flag{};
+        FlagName _flag{};
+        PROPERTY( Name = "Need" )
         ItemStackList _needs{}; ///< `<Need item="wood" count="3"/>`
     };
 
@@ -263,7 +264,6 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadMine( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadFamily( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadProject( const XMLNode& node, ValidationContext& context );
 
     private:
         XMLCatalogFieldList<FarmLifeCatalog> _elementRows{};
@@ -273,7 +273,7 @@ namespace sw
         vector<FarmStockDef>                 _listStock{ _elementRows.add<&FarmLifeCatalog::_listStock>( "Stock" ) };
         vector<ItemStaminaDef>               _listFood{ _elementRows.add<&FarmLifeCatalog::_listFood>( "Food" ) };
         GameCatalog<FarmAnimalDef>           _animalCatalog{ _elementRows.add<&FarmLifeCatalog::_animalCatalog>( "Animal" ) };
-        GameCatalog<FarmProjectDef>          _projectCatalog;
+        GameCatalog<FarmProjectDef>          _projectCatalog{ _elementRows.add<&FarmLifeCatalog::_projectCatalog>( "Project" ) };
         FarmMineDef                          _mine;
         FarmFamilyDef                        _family;
         GameCatalog<FarmOrchardTreeDef>      _orchardTreeCatalog{ _elementRows.add<&FarmLifeCatalog::_orchardTreeCatalog>( "OrchardTree" ) };

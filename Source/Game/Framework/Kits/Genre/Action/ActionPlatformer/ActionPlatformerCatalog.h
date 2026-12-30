@@ -471,7 +471,6 @@ namespace sw
         [[nodiscard]] bool           loadGrading( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadStage( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadPattern( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadDefense( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadHook( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadRoom( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadRoomPiece( const XMLNode& node, ValidationContext& context );
@@ -503,7 +502,7 @@ namespace sw
         ActionGradingRules                           _grading;
         ActionMotorDef                               _actionMotorSettings{ _elementRows.add<&ActionPlatformerCatalog::_actionMotorSettings>( "Body" ) };
         ActionGrapplingHookDef                       _hook;
-        DefenseRules                                 _defense;
+        DefenseRules                                 _defense{ _elementRows.add<&ActionPlatformerCatalog::_defense>( "Defense" ) }; ///< 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
         PlatformerSettings                           _motorSettings;
         int32                                        _motorCount; ///< 읽은 `<Motor>` 줄 수(1 이상이어야 로드가 성공한다)
     };

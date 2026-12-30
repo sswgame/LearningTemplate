@@ -410,7 +410,7 @@ namespace sw
             const bool bRewarded = event._type == QuestEvent::Type::StageEntered && event._pReward != nullptr;
             if ( bRewarded == false || pWallet == nullptr )
                 continue;
-            for ( const StatValue& reward : event._pReward->_values.getValues() )
+            for ( const StatValue& reward : event._pReward->getValues() )
             {
                 if ( reward._name == getMoneyReward() )
                     pWallet->getWallet().add( pWallet->getCurrency(), static_cast<int64>( reward._value ) );

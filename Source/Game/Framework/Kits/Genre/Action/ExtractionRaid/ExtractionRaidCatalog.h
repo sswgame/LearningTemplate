@@ -300,7 +300,7 @@ namespace sw
 
         const ExtractionRaidRules&            getRules() const { return _rules; }
         const ExtractionRaidBaseDef&          getBase() const { return _base; }
-        const vector<ItemStackParams>&        getSupplies() const { return _listSupply; }
+        const vector<ItemStack>&              getSupplies() const { return _listSupply; }
         const vector<ExtractionRaidExitDef>&  getExits() const { return _exitCatalog.getAll(); }
         const vector<ExtractionRaidWallDef>&  getWallDefs() const { return _listWall; }
         const vector<ExtractionRaidCrateDef>& getCrateDefs() const { return _crateCatalog.getAll(); }
@@ -322,7 +322,7 @@ namespace sw
         XMLCatalogFieldList<ExtractionRaidCatalog> _elementRows{};
         ExtractionRaidRules                        _rules{ _elementRows.addRequired<&ExtractionRaidCatalog::_rules>( "Rules" ) };
         ExtractionRaidBaseDef                      _base{ _elementRows.addRequired<&ExtractionRaidCatalog::_base>( "Base" ) };
-        vector<ItemStackParams>                    _listSupply{ _elementRows.add<&ExtractionRaidCatalog::_listSupply>( "Supply" ) };
+        vector<ItemStack>                          _listSupply{ _elementRows.add<&ExtractionRaidCatalog::_listSupply>( "Supply" ) };
         GameCatalog<ExtractionRaidExitDef>         _exitCatalog{ _elementRows.add<&ExtractionRaidCatalog::_exitCatalog>( "Exit" ) };
         vector<ExtractionRaidWallDef>              _listWall{ _elementRows.add<&ExtractionRaidCatalog::_listWall>( "Wall" ) };
         GameCatalog<ExtractionRaidCrateDef>        _crateCatalog{ _elementRows.add<&ExtractionRaidCatalog::_crateCatalog>( "Crate" ) };

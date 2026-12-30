@@ -52,7 +52,8 @@ namespace sw
         auto [rules, bRulesRead]     = readChildProperties<MetroidvaniaRules>( root, "Rules", context );
         auto [health, bHealthRead]   = readChildProperties<HealthRules>( root, "Health", context );
         auto [stamina, bStaminaRead] = readChildProperties<RegenGaugeRules>( root, "Stamina", context );
-        bValid                       = bRulesRead && bHealthRead && bStaminaRead && bValid;
+        auto [defense, bDefenseRead] = readChildProperties<DefenseRules>( root, "Defense", context );
+        bValid                       = bRulesRead && bHealthRead && bStaminaRead && bDefenseRead && bValid;
         // 기본 몸 규칙도 데이터에만 있다 — 능력 집합이 C++ 기본값으로 몸을 열지 않는다(감사 K-4).
         PlatformerSettings baseMotor;
         const XMLNode      motorNode = root.findChild( "BaseMotor" );
@@ -75,9 +76,7 @@ namespace sw
         rules._stamina._bOverheatMode = SW_FALSE;
 
         // 패리 창은 판정의 유일한 근거다 — 코드가 대신 정한 창을 쓰지 않는다.
-        const XMLNode defense = root.findChild( "Defense" );
-        if ( defense && rules._defense.load( defense, context ) == false )
-            bValid = false;
+        rules._defense = defense;
         if ( rules._defense._parry.getWindows().empty() )
         {
             context.addError( "MetroidvaniaCatalog.NeedsParryLeastOne", "needs <Defense><Parry> with at least one <Window grade=\"..\" early=\"..\" late=\"..\"/>" );

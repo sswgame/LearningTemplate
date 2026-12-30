@@ -98,24 +98,18 @@ namespace sw
         static hashed_string findAbility( const vector<SkillForm>& listForm, const SkillDef& skill );
     };
 
-    /** @brief 스킬 트리 머리(`<Tree id>`)의 칸입니다. */
+    /** @brief 트리 하나입니다. */
     REFLECT()
-    struct SW_GAME_API SkillTreeHeaderParams
+    struct SW_GAME_API SkillTreeDef
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY( Name = "resetCost", Min = 0 )
-        int64 _resetCost{ 0 }; ///< 랭크를 되돌릴 때 내는 돈. 지갑의 통화로 낸다(디아블로 · WoW 의 특성 초기화 비용)
-    };
-
-    /** @brief 트리 하나입니다. */
-    struct SW_GAME_API SkillTreeDef
-    {
-        hashed_string    _id{};
+        PROPERTY( XMLForm = Repeated, Name = "Skill" )
         vector<SkillDef> _listSkill{};
-        int64            _resetCost{ 0 };
+        PROPERTY( Min = 0 )
+        int64 _resetCost{ 0 }; ///< 랭크를 되돌릴 때 내는 돈. 지갑의 통화로 낸다(디아블로 · WoW 의 특성 초기화 비용)
 
         const SkillDef* findSkill( const hashed_string& skillID ) const;
         /** @brief 선행 사슬의 가장 긴 깊이입니다(선행이 없으면 0). 화면이 연결선 들여쓰기에 씁니다. 선행이 순환하는 트리는 카탈로그가 거절합니다. */
@@ -136,9 +130,7 @@ namespace sw
         friend class XMLCatalog<SkillTreeCatalog>;
 
     public:
-        // 원소 이름이다(`loadRoot` 가 읽고 편집 모델이 찾아 더한다).
-        static constexpr const utf8* kTreeElement  = "Tree";
-        static constexpr const utf8* kSkillElement = "Skill";
+        static constexpr const utf8* kTreeElement = "Tree"; ///< 원소 이름이다(`loadRoot` 가 읽고 편집 모델이 찾는다)
 
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<SkillTreeCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {

@@ -270,7 +270,7 @@ namespace sw
             return false;
         for ( const ItemStack& output : pRecipe->_outputs.getItems() )
         {
-            if ( bag.addItem( output._itemID, output._count ) == false )
+            if ( bag.addItem( output._item.key(), output._count ) == false )
                 return false;
         }
         inoutBag = std::move( bag );

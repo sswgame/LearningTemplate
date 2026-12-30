@@ -109,29 +109,16 @@ namespace sw
 
     bool SkillTreeCatalog::loadTree( const XMLNode& treeNode, ValidationContext& context )
     {
-
-        auto [head, bHeadRead] = XMLFields::readProperties<SkillTreeHeaderParams>( treeNode, context );
-        if ( bHeadRead == false )
-            return false;
-        SkillTreeDef tree;
-        tree._id        = head._id;
-        tree._resetCost = head._resetCost;
-        bool bTreeValid = true; // 틀린 스킬이 하나라도 있으면 트리를 넣지 않는다(빠진 스킬은 영원히 배울 수 없는 칸이 된다)
-        for ( const XMLNode node : treeNode.children( SkillTreeCatalog::kSkillElement ) )
+        // 틀린 스킬이 하나라도 있으면 트리를 넣지 않는다(빠진 스킬은 영원히 배울 수 없는 칸이 된다).
+        auto [tree, bValid]   = XMLFields::readProperties<SkillTreeDef>( treeNode, context );
+        const utf8* const pID = tree._id.c_str();
+        if ( bValid == false )
+            context.addError( "SkillTree.TreeInvalidFieldsSkipped", "tree '%#' has invalid fields - skipped", pID );
+        for ( SkillDef& skill : tree._listSkill )
         {
-            // 적지 않은 칸은 SkillDef 의 초기값이다. 깨진 값 · 범위 밖 값은 그 스킬을 넣지 않는 오류다(자르지 않는다).
-            auto [skill, bSkillRead] = XMLFields::readProperties<SkillDef>( node, context );
-            if ( skill._id.empty() )
-                continue;
-            const utf8* const pID = skill._id.c_str();
+            const utf8* const pSkillID = skill._id.c_str();
             if ( skill._name.empty() )
-                skill._name = pID;
-            if ( bSkillRead == false )
-            {
-                context.addError( "SkillTree.SkillInvalidFieldsSkipped", "skill '%#' has invalid fields - skipped", pID );
-                bTreeValid = false;
-                continue;
-            }
+                skill._name = pSkillID;
             for ( const EvolutionDef& evolution : skill._listEvolution )
             {
                 // 스킬에는 호감 · 시간대 · 장소 · 교환을 주는 곳이 없고, 어빌리티가 없는 스킬은 바꿀 것이 없다.
@@ -139,30 +126,29 @@ namespace sw
                 const utf8* const            pUnsupported = evolution.findUnsupportedCondition( kSupported );
                 if ( skill._ability.empty() )
                 {
-                    context.addError( "SkillTree.EvolutionNeedsAbility", "skill '%#' has <Evolve> but gives no ability", pID );
-                    bTreeValid = false;
+                    context.addError( "SkillTree.EvolutionNeedsAbility", "skill '%#' has <Evolve> but gives no ability", pSkillID );
+                    bValid = false;
                 }
                 if ( pUnsupported != nullptr )
                 {
-                    context.addError( "SkillTree.EvolutionConditionUnsupported", "skill '%#' cannot evolve by '%#' - skills have no such condition", pID, pUnsupported );
-                    bTreeValid = false;
+                    context.addError( "SkillTree.EvolutionConditionUnsupported", "skill '%#' cannot evolve by '%#' - skills have no such condition", pSkillID, pUnsupported );
+                    bValid = false;
                 }
             }
-            if ( tree.findSkill( skill._id ) != nullptr )
-            {
-                // 찾기는 앞의 것만 돌려주어 뒤의 것은 배울 수 없는 칸으로 남는다
-                context.addError( "SkillTree.SkillDuplicateSkipped", "tree '%#' has a duplicate skill '%#' - skipped", tree._id.c_str(), pID );
-                bTreeValid = false;
-                continue;
-            }
-            tree._listSkill.push_back( skill );
+        }
+        const SkillDef* const pDuplicate = VectorUtil::findDuplicateBy<&SkillDef::_id>( tree._listSkill );
+        if ( pDuplicate != nullptr )
+        {
+            // 찾기는 앞의 것만 돌려주어 뒤의 것은 배울 수 없는 칸으로 남는다
+            context.addError( "SkillTree.SkillDuplicateSkipped", "tree '%#' has a duplicate skill '%#' - skipped", pID, pDuplicate->_id.c_str() );
+            bValid = false;
         }
         // 없는 선행 스킬은 참조 표(`engine/settings/data_catalog_references.xml` — 같은 트리 안)가 오류로 알리고 로드를 멈춘다(예전에는 경고만 하고 영원히 못 배우는 스킬이 섰다).
         for ( const hashed_string& skillID : tree.collectUnlearnableSkills() )
         {
-            context.addError( "SkillTree.SkillNeverLearnable", "skill '%#' of tree '%#' can never be learned (missing, unreachable or circular requirements)", skillID.c_str(), tree._id.c_str() );
+            context.addError( "SkillTree.SkillNeverLearnable", "skill '%#' of tree '%#' can never be learned (missing, unreachable or circular requirements)", skillID.c_str(), pID );
         }
-        return bTreeValid && GameDataXML::addUnique( tree, context, *this );
+        return bValid && GameDataXML::addUnique( tree, context, *this );
     }
 
     // ------------------------------------------------------------------------------

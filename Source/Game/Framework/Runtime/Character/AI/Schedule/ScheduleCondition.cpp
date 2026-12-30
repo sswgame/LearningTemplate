@@ -8,8 +8,6 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Gameplay/Behavior/ConditionRegistry.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 
@@ -70,9 +68,6 @@ namespace sw
         {
             static constexpr int32 kMaxDayOfSeason = 366;
             static constexpr int32 kMaxWeek        = 53;
-
-            /** @brief 조건 칸 읽기가 넘기는 이름입니다. 모르는 속성은 원소의 칸 구조체를 읽는 쪽이 알린다. */
-            static bool acceptAnyName( const utf8* ) { return true; }
 
             /** @brief 날짜 범위 비교용 열쇠에서 계절 한 칸의 폭입니다(계절당 날 수는 이보다 작다). */
             static constexpr int32 kSeasonKeyStride = 1000;
@@ -217,13 +212,11 @@ namespace sw
         };
     } // namespace
 
-    bool ScheduleCondition::load( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context, string_view ownerName )
+    bool ScheduleCondition::compile( const ScheduleConditionParams& params, const ScheduleConditionSchema& conditionSchema, ValidationContext& context, string_view ownerName )
     {
         using Internal = ScheduleConditionInternal;
         _listClause.clear();
-        // 이 함수의 판정은 문맥에 적고 끝에서 낸다.
-        const auto [params, bParamsRead] = XMLFields::readProperties<ScheduleConditionParams>( node, context, &Internal::acceptAnyName );
-        bool bValid                      = bParamsRead;
+        bool bValid = true; // 틀린 절을 모두 적고 끝에서 낸다
         Internal::warnUnknownNames( params._listDay, conditionSchema._listWeekday, "day", "Schedule.DayUnknown", context, ownerName );
         Internal::warnUnknownNames( params._listSeason, conditionSchema._listSeason, "season", "Schedule.SeasonUnknown", context, ownerName );
         Internal::warnUnknownNames( params._listWeather, conditionSchema._listWeather, "weather", "Schedule.WeatherUnknown", context, ownerName );

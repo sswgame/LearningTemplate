@@ -875,7 +875,7 @@ namespace sw
         Inventory filled = bag;
         for ( const ItemStack& stack : drops.getItems() )
         {
-            if ( filled.addItem( stack._itemID, stack._count ) != stack._count )
+            if ( filled.addItem( stack._item.key(), stack._count ) != stack._count )
             {
                 _lastResult = hashed_string( "NoRoom" );
                 return;
@@ -884,7 +884,7 @@ namespace sw
         (void)_wallet.trySpend( _currency, _boxPrice ); // 위에서 잔액을 확인했다
         for ( const ItemStack& stack : drops.getItems() )
         {
-            (void)bag.addItem( stack._itemID, stack._count ); // 사본에 넣어 자리를 확인했다
+            (void)bag.addItem( stack._item.key(), stack._count ); // 사본에 넣어 자리를 확인했다
         }
         ++_boxesToday;
         ++_boxesOpened;

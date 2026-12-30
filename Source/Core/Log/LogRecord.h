@@ -108,7 +108,7 @@ namespace sw
         static constexpr string_view kIDTagOpen  = "[id:";
         static constexpr string_view kIDTagClose = "] ";
 
-        /** @brief 줄 머리의 수준 이름표(`Error` · `Warning` · `Info` · `Trace`)입니다. */
+        /** @brief 줄 머리의 수준 이름표(열거자 이름)입니다. */
         static const utf8* getLevelLabel( LogLevel level );
         /** @brief @p line 이 로그 줄 모양이면 수준 · id · 본문을 @p outLine 에 담고 true 입니다. 로그 줄이 아니면(소스 위치 줄 ` -> `, 맨 출력) false 입니다. */
         [[nodiscard]] static bool tryParse( string_view line, ParsedLogLine& outLine );

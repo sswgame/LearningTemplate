@@ -36,7 +36,7 @@ namespace sw
                 for ( const ItemStack& item : items.getItems() )
                 {
                     InventorySlot stack;
-                    stack._itemID = item._itemID;
+                    stack._itemID = item._item.key();
                     stack._count  = item._count * count;
                     listStack.push_back( stack );
                 }
@@ -169,10 +169,7 @@ namespace sw
     } // namespace
 
     RecipeDef::RecipeDef()
-        : _inputs{}
-        , _tools{}
-        , _outputs{}
-        , _bStartsKnown{ SW_TRUE }
+        : _bStartsKnown{ SW_TRUE }
         , _bInheritEnhance{ SW_FALSE }
         , _bInheritSockets{ SW_FALSE }
     {
@@ -182,7 +179,7 @@ namespace sw
     {
         for ( const ItemStack& item : _inputs.getItems() )
         {
-            if ( static_cast<int64>( inventory.getItemCount( item._itemID ) ) < static_cast<int64>( item._count ) * count )
+            if ( static_cast<int64>( inventory.getItemCount( item._item.key() ) ) < static_cast<int64>( item._count ) * count )
                 return false;
         }
         if ( _listTagInput.empty() )
@@ -204,7 +201,7 @@ namespace sw
         {
             const bool bTaken = RecipeCatalogInternal::takePieces(
                 inoutInventory, *this, item._count, [&item]( const InventorySlot& slot, const ItemDef* )
-            { return slot._itemID == item._itemID; }, outListTaken );
+            { return slot._itemID == item._item.key(); }, outListTaken );
             if ( bTaken == false )
                 return false;
         }
@@ -236,14 +233,9 @@ namespace sw
     {
         // 적지 않은 칸은 RecipeDef 의 초기값이다. 깨진 값 · 범위 밖 값은 그 레시피를 넣지 않는 오류다(자르지 않는다).
         auto [recipe, bValid] = XMLFields::readProperties<RecipeDef>( node, context );
-        const utf8* const pID = recipe._id.c_str();
-        bValid                = recipe._inputs.readLines( node, "In", context ) && bValid;
-        bValid                = GameDataXML::readChildrenInto( node, "InTag", context, recipe._listTagInput ) && bValid;
-        bValid                = recipe._tools.readLines( node, "Tool", context ) && bValid;
-        bValid                = recipe._outputs.readLines( node, "Out", context ) && bValid;
         if ( bValid == false )
         {
-            context.addError( "Crafting.RecipeInvalidFieldsSkipped", "recipe '%#' has invalid fields - skipped", pID );
+            context.addError( "Crafting.RecipeInvalidFieldsSkipped", "recipe '%#' has invalid fields - skipped", recipe._id.c_str() );
             return false;
         }
         return GameDataXML::addUnique( recipe, context, *this );

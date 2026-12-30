@@ -478,7 +478,7 @@ SW_TEST_CASE( CrashReportSubsystemTest, ConsentTextParses )
     CrashReportConsent consent = CrashReportConsent::Local;
     SW_EXPECT_TRUE( CrashReportSubsystem::parseCrashReportConsent( "send", consent ) );
     SW_EXPECT_TRUE( consent == CrashReportConsent::Send );
-    SW_EXPECT_TRUE( CrashReportSubsystem::parseCrashReportConsent( CrashReportSubsystem::toString( CrashReportConsent::Ask ), consent ) );
+    SW_EXPECT_TRUE( CrashReportSubsystem::parseCrashReportConsent( "ask", consent ) );
     SW_EXPECT_TRUE( consent == CrashReportConsent::Ask );
     SW_EXPECT_FALSE( CrashReportSubsystem::parseCrashReportConsent( "yes", consent ) );
 }

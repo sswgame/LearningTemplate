@@ -230,54 +230,6 @@ namespace sw
             outList.push_back( std::move( def ) );
             return true;
         }
-        /**
-         * @brief @p parent 의 @p pElement 자식을 모두 스키마 @p TDef 로 읽어 목록 뒤에 붙입니다. 하나라도 틀리면 false 입니다.
-         * @details 틀린 원소만 빼고 끝까지 읽는다(오류를 한 번에 다 보인다). 카탈로그마다 같은 `findChild` · `findNextSibling` 루프를 적던 자리다.
-         */
-        template <typename TDef>
-        [[nodiscard]] static bool readChildrenInto( const XMLNode& parent, const utf8* pElement, ValidationContext& context, vector<TDef>& outList )
-        {
-            bool bValid = true;
-            for ( const XMLNode node : parent.children( pElement ) )
-            {
-                bValid = readInto( node, context, outList ) && bValid;
-            }
-            return bValid;
-        }
-        /**
-         * @brief `readChildrenInto` 에 원소 읽기를 맡기는 버전입니다 — 스키마 읽기 뒤에 검사가 붙거나 손으로 읽는 원소가 씁니다.
-         * @details @p readElement 는 둘 중 하나다. 스키마 읽기 뒤에 검사가 붙는 원소는 `PropertyReadResult<TDef>( const XMLNode& )` 로 새 값을 돌려준다
-         *          (`XMLFields::readProperties` 와 같은 꼴이라 미리 채운 값 위에 읽을 수 없다). 지금 값 위에 덮어 읽거나 스키마가 아닌 값(`GameActionCall`)을 채우는 원소는
-         *          `bool( const XMLNode&, TDef& )` 이고, 이 함수가 만든 새 `TDef` 를 받는다. 오류는 읽기가 남긴다. 실패한 원소는 붙이지 않고 끝까지 읽는다(스키마 버전과 같은 약속).
-         * @code
-         *     bValid = GameDataXML::readChildrenInto( node, "Weapon", mode._listWeapon, [&]( const XMLNode& child ) { return readWeapon( child, context ); } ) && bValid;
-         * @endcode
-         */
-        template <typename TDef, typename TReadElement>
-        [[nodiscard]] static bool readChildrenInto( const XMLNode& parent, const utf8* pElement, vector<TDef>& outList, TReadElement&& readElement )
-        {
-            bool bValid = true;
-            for ( const XMLNode node : parent.children( pElement ) )
-            {
-                if constexpr ( std::is_invocable_v<TReadElement&, const XMLNode&> )
-                {
-                    PropertyReadResult<TDef> read = readElement( node );
-                    if ( read._bValid )
-                        outList.push_back( std::move( read._value ) );
-                    else
-                        bValid = false;
-                }
-                else
-                {
-                    TDef def;
-                    if ( readElement( node, def ) )
-                        outList.push_back( std::move( def ) );
-                    else
-                        bValid = false;
-                }
-            }
-            return bValid;
-        }
 
         /**
          * @brief 카탈로그에 더하지 못한 까닭(`GameCatalog::tryAdd` 의 오류 꼴)을 @p context 에 오류로 적습니다(`GameDataXML.DuplicateID` · `GameDataXML.EmptyID`).

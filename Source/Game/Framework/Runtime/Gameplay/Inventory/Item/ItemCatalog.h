@@ -106,9 +106,12 @@ namespace sw
     {
         REFLECT_BODY();
 
-        StatBlock     _stats{};     ///< 이 단계 장비가 더 갖는 능력치(누적이 아니라 이 단계의 전체 값)
+        PROPERTY( Name = "Stats" )
+        StatBlock _stats{}; ///< 이 단계 장비가 더 갖는 능력치(누적이 아니라 이 단계의 전체 값)
+        PROPERTY( Name = "Material" )
         ItemStackList _materials{}; ///< 이 단계로 올리는 데 드는 재료
-        ItemStackList _salvage{};   ///< 이 단계 장비를 분해하면 아이템의 분해 결과에 더 나오는 것
+        PROPERTY( Name = "Salvage" )
+        ItemStackList _salvage{}; ///< 이 단계 장비를 분해하면 아이템의 분해 결과에 더 나오는 것
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _success{ 0.0f };
         /** @brief 이 단계에서 한 번 실패할 때마다 다음 시도의 성공 확률에 더하는 값입니다(검은사막 강화 스택을 장비가 든다). */
@@ -134,7 +137,8 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        hashed_string           _id{};
+        hashed_string _id{};
+        PROPERTY( XMLForm = Repeated, Name = "Level", Required )
         vector<EnhanceLevelDef> _listLevel{};
     };
 
@@ -148,6 +152,24 @@ namespace sw
         hashed_string _id{}; ///< `<Stats>` 의 능력치 이름
         PROPERTY( Required )
         hashed_string _attribute{};
+    };
+
+    /** @brief 장착 조건(`<Requires …/>`) 한 줄입니다. `set` · `equippedTag` · `characterTag` · `bodyShape` 중 정확히 하나를 적는다(읽기가 보고 `EquipmentCondition` 으로 바꾼다). */
+    REFLECT()
+    struct SW_GAME_API EquipmentRequiresParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        optional<hashed_string> _set{};
+        PROPERTY( Min = 0 )
+        int32 _pieces{ 0 }; ///< 적지 않으면 세트를 다 갖춘 조건이다
+        PROPERTY()
+        optional<string> _equippedTag{};
+        PROPERTY()
+        optional<string> _characterTag{};
+        PROPERTY( Name = "bodyShape" )
+        vector<hashed_string> _listBodyShape{};
     };
 
     /** @brief 아이템 한 종류입니다. 분류, 장비 슬롯, 태그는 문자열 id 이므로 장르마다 자유롭게 정합니다. */
@@ -189,9 +211,12 @@ namespace sw
         PROPERTY()
         string _description{}; ///< 툴팁 설명(현지화 키이거나 원문). 비면 툴팁은 이름과 수치만 보인다
         PROPERTY( Name = "tags" )
-        vector<TagID>              _listTag{}; ///< 태그 등록 표에 선언된 태그만 읽힌다(`Armor.Heavy`)
-        StatBlock                  _stats{};
-        vector<EquipmentCondition> _listEquipCondition{}; ///< 끼려면 모두 맞아야 하는 조건(`<Requires>`)
+        vector<TagID> _listTag{}; ///< 태그 등록 표에 선언된 태그만 읽힌다(`Armor.Heavy`)
+        PROPERTY( Name = "Stats" )
+        StatBlock _stats{};
+        PROPERTY( XMLForm = Repeated, Name = "Requires" )
+        vector<EquipmentRequiresParams> _listRequires{};
+        vector<EquipmentCondition>      _listEquipCondition{}; ///< 끼려면 모두 맞아야 하는 조건(읽을 때 `_listRequires` 를 바꾼 것)
         PROPERTY( Min = 0.0 )
         float32 _weight{ 0.0f };
         PROPERTY( Name = "durability", Min = 0.0 )
@@ -225,12 +250,15 @@ namespace sw
         PROPERTY()
         EquipBreakPolicy _breakPolicy{ EquipBreakPolicy::UnequipTogether }; ///< 조건이 깨질 때
         PROPERTY( Name = "transferLimit", Min = -1 )
-        int32                  _transferLimit{ kNoTransferLimit }; ///< 온라인 장비 개체가 다른 계정으로 넘어갈 수 있는 횟수(메이플스토리의 교환 가능 횟수)
-        vector<EvolutionDef>   _listEvolution{};                   ///< 진화 분기(`<Evolve>`). 레벨 조건은 강화 단계다
-        vector<ItemOptionDef>  _listChoice{};                      ///< 부옵션 후보(`<Option id weight min max/>`)
-        ItemStackList          _salvage{};                         ///< 분해하면 나오는 재료(`<Salvage item count/>`). 없으면 분해할 수 없다
-        vector<FragmentSlot>   _listFragment{};                    ///< 키트가 붙인 조각(`<Item>` 의 자식 원소, 형식마다 하나까지)
-        vector<OpaqueFragment> _listOpaqueFragment{};              ///< 키트가 올라오지 않아 읽지 못한 조각의 원문
+        int32 _transferLimit{ kNoTransferLimit }; ///< 온라인 장비 개체가 다른 계정으로 넘어갈 수 있는 횟수(메이플스토리의 교환 가능 횟수)
+        PROPERTY( XMLForm = Repeated, Name = "Evolve" )
+        vector<EvolutionDef> _listEvolution{}; ///< 진화 분기. 레벨 조건은 강화 단계다
+        PROPERTY( XMLForm = Repeated, Name = "Option" )
+        vector<ItemOptionDef> _listChoice{}; ///< 부옵션 후보(`<Option id weight min max/>`)
+        PROPERTY( Name = "Salvage" )
+        ItemStackList          _salvage{};            ///< 분해하면 나오는 재료(`<Salvage item count/>`). 없으면 분해할 수 없다
+        vector<FragmentSlot>   _listFragment{};       ///< 키트가 붙인 조각(`<Item>` 의 자식 원소, 형식마다 하나까지)
+        vector<OpaqueFragment> _listOpaqueFragment{}; ///< 키트가 올라오지 않아 읽지 못한 조각의 원문
 
         /** @brief @p TFragment 조각입니다. 붙어 있지 않으면 nullptr 입니다. */
         template <typename TFragment>
@@ -272,7 +300,7 @@ namespace sw
      *        를 읽습니다.
      * @details `<Requires>` 하나는 속성 하나이고 조건 하나이다. 속성은 `set="S"`(세트 완성), `set="S" pieces="n"`, `equippedTag="T"`, `characterTag="T"`, `bodyShape="A,B"` 중 하나이다.
      *          세트 이름이 실제로 있는지와 조건 순환은 세트를 아는 쪽(`AppearanceDatabase`)이 검사한다.
-     *          `Stats` · `Requires` 밖의 자식 원소는 조각이다. 등록된 조각(`SW_STATIC_REGISTRATION`)은 읽고, 선언 표에 있지만 키트가 올라오지 않은 조각은 원문으로 맡는다(`ItemDef::OpaqueFragment`).
+     *          `ItemDef` 의 칸이 아닌 자식 원소는 조각이다. 등록된 조각(`SW_STATIC_REGISTRATION`)은 읽고, 선언 표에 있지만 키트가 올라오지 않은 조각은 원문으로 맡는다(`ItemDef::OpaqueFragment`).
      *          선언 표에 없는 원소(오타), 같은 조각 둘, 틀린 조각, 선언 표에 없는 등록 조각은 그 아이템을 넣지 않는 오류다.
      */
     class SW_GAME_API ItemCatalog : public GameCatalog<ItemDef, XMLCatalog<ItemCatalog>>
@@ -321,11 +349,10 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "ItemCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadItem( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadEnhanceTable( const XMLNode& node, ValidationContext& context );
 
     private:
         XMLCatalogFieldList<ItemCatalog>  _elementRows{};
-        GameCatalog<EnhanceTableDef>      _enhanceCatalog{};
+        GameCatalog<EnhanceTableDef>      _enhanceCatalog{ _elementRows.addUncounted<&ItemCatalog::_enhanceCatalog>( "EnhanceTable" ) };
         GameCatalog<ItemStatAttributeDef> _statAttributeCatalog{ _elementRows.addUncounted<&ItemCatalog::_statAttributeCatalog>( "StatAttribute" ) };
     };
 

@@ -856,7 +856,7 @@ namespace sw
         const vector<ItemStack>& listItem = building._stock.getItems();
         if ( listItem.empty() )
             return;
-        const hashed_string   goodID       = listItem.front()._itemID;
+        const hashed_string   goodID       = listItem.front()._item.key();
         const int32           amount       = listItem.front()._count;
         const int32           component    = getRoadComponent( building._accessTile );
         const optional<int32> foundStorage = findStorageFor( goodID, component, building._accessTile, 1 );

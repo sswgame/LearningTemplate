@@ -139,7 +139,7 @@ namespace sw
                 ++completedCount;
             if ( event._type != QuestEvent::Type::StageEntered || event._pReward == nullptr )
                 continue;
-            for ( const StatValue& reward : event._pReward->_values.getValues() )
+            for ( const StatValue& reward : event._pReward->getValues() )
             {
                 applyReward( reward._name, static_cast<int32>( reward._value ), wallet, currency, event._questID.c_str() );
             }

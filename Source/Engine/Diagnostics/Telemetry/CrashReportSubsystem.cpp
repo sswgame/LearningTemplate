@@ -3,7 +3,6 @@
 #include "Engine/Diagnostics/Telemetry/CrashReportSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Diagnostics/CrashContextTable.h"
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/File/FileUtil.h"
@@ -19,20 +18,14 @@
 
 #include "sw/config/ScriptReadKeys.gen.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
     {
         struct CrashReportSubsystemInternal
         {
-            // 열거자 순서의 이름 표 — 항목 수가 열거자 수와 다르면 컴파일이 멈춘다. 리플렉션 `ENUM()` 이름(PascalCase)이 아니라 사용자 설정 선택지 ·
-            // 번역 키(`settings.privacy.crashReports.local`)의 소문자 값이다.
-            static constexpr auto kArrConsentName = EnumArray<CrashReportConsent, const utf8*>::makeKeyed( {
-                {CrashReportConsent::Local, "local"},
-                {  CrashReportConsent::Ask,   "ask"},
-                { CrashReportConsent::Send,  "send"},
-            } );
-
             static AbsolutePath makeCrashFilePath( const AbsolutePath& folder, string_view sessionID, const utf8* pExtension )
             {
                 StringBuilder<constant::buffer::kMax256> name;
@@ -150,15 +143,13 @@ namespace sw
         };
     } // namespace
 
-    const utf8* CrashReportSubsystem::toString( CrashReportConsent consent )
-    {
-        return CrashReportSubsystemInternal::kArrConsentName[consent];
-    }
-
     bool CrashReportSubsystem::parseCrashReportConsent( string_view text, CrashReportConsent& outConsent )
     {
-        return EnumRange<CrashReportConsent>::tryGetEnumIf( [text]( CrashReportConsent value )
-        { return StringUtil::equals( text, CrashReportSubsystemInternal::kArrConsentName[value] ); }, outConsent );
+        const optional<CrashReportConsent> consent = EnumNameCache::tryParseEnumText<CrashReportConsent>( text );
+        if ( consent.has_value() == false )
+            return false;
+        outConsent = *consent;
+        return true;
     }
 
     CrashReportSubsystem::CrashReportSubsystem()

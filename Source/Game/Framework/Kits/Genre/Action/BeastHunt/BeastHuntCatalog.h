@@ -304,9 +304,20 @@ namespace sw
         string _name{};
         PROPERTY( Min = 0.0, Units = s )
         Duration _duration{};
-
-        StatBlock     _points{};
+        PROPERTY( Name = "Stats" )
+        StatBlock _points{};
+        PROPERTY( Name = "Cost" )
         ItemStackList _cost{};
+    };
+
+    /** @brief 저장이 없는 첫 야영지의 재료입니다(`<Pantry><Item item count/></Pantry>`). */
+    REFLECT()
+    struct BeastHuntPantryDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "Item" )
+        ItemStackList _items{};
     };
 
     /** @brief 바이옴 계절 하나입니다. 사냥 한 번마다 다음 계절로 넘어가며 적은 차례로 돕니다(`<Season>` 이 없으면 계절이 없다). */
@@ -558,7 +569,7 @@ namespace sw
         int32                             countSetPieces( const BeastHuntLoadoutDef& loadout, const hashed_string& setID ) const;
         const vector<BeastHuntSeasonDef>& getSeasons() const { return _catalogSeason.getAll(); }
         /** @brief 저장이 없는 첫 야영지의 재료입니다(`<Pantry>`). */
-        const ItemStackList&       getStarterPantry() const { return _starterPantry; }
+        const ItemStackList&       getStarterPantry() const { return _starterPantry._items; }
         const BeastHuntArmorDef*   findArmor( const hashed_string& id ) const { return _catalogArmor.find( id ); }
         const BeastHuntMonsterDef* findMonster( const hashed_string& id ) const { return _catalogMonster.find( id ); }
         /** @brief @p members 명의 체력 배율입니다. 표에 없으면 빈 값입니다. */
@@ -578,7 +589,6 @@ namespace sw
         [[nodiscard]] bool           loadBoard( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadWater( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadSeason( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool           loadPantry( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadMonster( const XMLNode& node, ValidationContext& context );
 
     private:
@@ -595,7 +605,7 @@ namespace sw
         GameCatalog<BeastHuntSetDef>     _catalogSet;
         vector<BeastHuntPartyDef>        _listParty;
         GameCatalog<BeastHuntSeasonDef>  _catalogSeason;
-        ItemStackList                    _starterPantry;
+        BeastHuntPantryDef               _starterPantry;
     };
 
     SW_DECLARE_SHARED_ASSET_CACHE( SW_KIT_API_EXTERN_TEMPLATE, BeastHuntCatalog );

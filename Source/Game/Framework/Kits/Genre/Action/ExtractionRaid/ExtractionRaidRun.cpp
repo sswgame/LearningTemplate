@@ -100,7 +100,7 @@ namespace sw
         {
             run._listCrateLeft.push_back( crate._count );
         }
-        for ( const ItemStackParams& supply : catalog.getSupplies() )
+        for ( const ItemStack& supply : catalog.getSupplies() )
         {
             (void)run._stash.supply( supply._item.key(), supply._count ); // 보관함이 차 있으면 덜 채운다
         }

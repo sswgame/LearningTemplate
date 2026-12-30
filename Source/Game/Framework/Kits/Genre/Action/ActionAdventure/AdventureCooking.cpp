@@ -119,7 +119,7 @@ namespace sw
                     return AdventureCookResult::NoRoom;
                 if ( craftResult != CraftResult::Ok )
                     break; // 아직 모르는 레시피이거나 레벨이 부족하면 일반 요리로 넘어간다
-                outDish._itemID       = recipe._outputs.getItems().front()._itemID;
+                outDish._itemID       = recipe._outputs.getItems().front()._item.key();
                 outDish._bNamedRecipe = SW_TRUE;
                 return AdventureCookResult::Ok;
             }
@@ -127,9 +127,9 @@ namespace sw
 
         // 요리가 들어가지 않으면 소비 전 인벤토리로 되돌린다 — 재료를 id 로 다시 넣으면 개체 상태(내구도 · 꾸미기)가 새것이 된다
         ScopedRollback<Inventory> rollback{ inventory };
-        for ( const auto& [itemID, count] : pot.getItems() )
+        for ( const auto& [item, count] : pot.getItems() )
         {
-            (void)inventory.consumeItem( itemID, count ); // 재료는 위의 hasItems 가 확인했다
+            (void)inventory.consumeItem( item.key(), count ); // 재료는 위의 hasItems 가 확인했다
         }
         if ( inventory.addItem( outDish._itemID, 1 ) != 1 )
             return AdventureCookResult::NoRoom;

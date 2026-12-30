@@ -90,12 +90,6 @@ namespace sw
             AIDirectorProfile&      _profile;
             ScheduleConditionSchema _conditionSchema;
 
-            bool loadCalendar( const XMLNode& node, ValidationContext& context )
-            {
-                auto [schema, bRead] = XMLFields::readProperties<ScheduleConditionSchema>( node, context );
-                _conditionSchema     = std::move( schema );
-                return bRead;
-            }
             bool loadIntensity( const XMLNode& node, ValidationContext& context ) { return _profile.readIntensity( node, context ); }
             bool loadPhase( const XMLNode& node, ValidationContext& context ) { return _profile.readPhase( node, context ); }
             bool loadPool( const XMLNode& node, ValidationContext& context ) { return _profile.readPool( node, _conditionSchema, context ); }
@@ -103,7 +97,7 @@ namespace sw
         // 조건 이름 표는 풀보다 먼저 읽는다(파일 안 순서와 상관없이).
         using Element                          = XMLCatalogElement<DirectorElementReader>;
         static constexpr Element kArrElement[] = {
-            Element::of<&DirectorElementReader::loadCalendar>( "Calendar" ).uncounted(),
+            Element::of<&DirectorElementReader::_conditionSchema>( "Calendar" ).uncounted(),
             Element::of<&DirectorElementReader::loadIntensity>( "Intensity" ).uncounted(),
             Element::of<&DirectorElementReader::loadPhase>( "Phase" ).uncounted(),
             Element::of<&DirectorElementReader::loadPool>( "Pool" ).uncounted(),
@@ -144,11 +138,8 @@ namespace sw
 
     bool AIDirectorProfile::readPool( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context )
     {
-        static constexpr const utf8* kArrPoolChild[] = { "Encounter" };
-        bool                         bValid          = node.reportUnknownChildren( kArrPoolChild, context );
-        // 종류는 적지 않으면 조우 풀이다(Def 초기값). 계기는 반드시 적는다 — 둘 다 ENUM() 이름이다.
-        auto [pool, bPoolRead] = XMLFields::readProperties<AIDirectorPoolDef>( node, context );
-        if ( bPoolRead == false )
+        auto [pool, bValid] = XMLFields::readProperties<AIDirectorPoolDef>( node, context );
+        if ( bValid == false )
             return false;
         if ( pool._trigger == AIDirectorPoolTrigger::PhaseEnter && pool._phase.empty() )
         {
@@ -156,21 +147,15 @@ namespace sw
             bValid = false;
         }
 
-        for ( const XMLNode child : node.children( "Encounter" ) )
+        for ( AIDirectorEncounterDef& encounter : pool._listEncounter )
         {
-            auto [encounter, bEncounterRead] = XMLFields::readProperties<AIDirectorEncounterDef>( child, context, &XMLFields::isFieldName<ScheduleConditionParams> );
-            if ( bEncounterRead == false )
-            {
-                bValid = false;
-                continue;
-            }
-            bValid = encounter._condition.load( child, conditionSchema, context, encounter._id.c_str() ) && bValid;
-            if ( VectorUtil::containsBy<&AIDirectorEncounterDef::_id>( pool._listEncounter, encounter._id ) )
-            {
-                context.addError( "AIDirectorProfile.PoolListsTwice", "pool '%#' lists '%#' twice", pool._id.c_str(), encounter._id.c_str() );
-                bValid = false;
-            }
-            pool._listEncounter.push_back( encounter );
+            bValid = encounter._condition.compile( encounter, conditionSchema, context, encounter._id.c_str() ) && bValid;
+        }
+        const AIDirectorEncounterDef* const pRepeated = VectorUtil::findDuplicateBy<&AIDirectorEncounterDef::_id>( pool._listEncounter );
+        if ( pRepeated != nullptr )
+        {
+            context.addError( "AIDirectorProfile.PoolListsTwice", "pool '%#' lists '%#' twice", pool._id.c_str(), pRepeated->_id.c_str() );
+            bValid = false;
         }
         if ( pool._listEncounter.empty() )
         {

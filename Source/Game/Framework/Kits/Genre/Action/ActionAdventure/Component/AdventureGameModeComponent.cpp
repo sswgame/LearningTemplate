@@ -492,7 +492,7 @@ namespace sw
                             treasure._count, treasure._item.c_str(), revealedCount );
             for ( const ItemStack& stack : reward.getItems() )
             {
-                grantReward( stack._itemID, stack._count, treasure._id ); // 상자 알림은 위 로그가 알렸고 다음 걸음의 `updateDungeonState` 가 비운다
+                grantReward( stack._item.key(), stack._count, treasure._id ); // 상자 알림은 위 로그가 알렸고 다음 걸음의 `updateDungeonState` 가 비운다
             }
             return;
         }

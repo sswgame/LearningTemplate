@@ -76,7 +76,7 @@ namespace sw
     void HubGroundItems::drop( string_view prefabPath, const ItemStack& item, const AbsolutePosition& position )
     {
         InventorySlot slot;
-        slot._itemID = item._itemID;
+        slot._itemID = item._item.key();
         slot._count  = item._count;
         (void)PickupComponent::spawn( *_pManager, prefabPath, slot, _pManager->getWorldOrigin().toLocal( position ) );
     }

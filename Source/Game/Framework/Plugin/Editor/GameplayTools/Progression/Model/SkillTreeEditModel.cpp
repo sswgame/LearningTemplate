@@ -43,10 +43,11 @@ namespace sw::editor
         vector<int32>         listSkillElement;
         vector<int32>         listRequirementElement;
         collectChildren( parsed.getRootIndex(), SkillTreeCatalog::kTreeElement, listTreeElement );
-        const string treeIDName  = XMLFields::getFieldAttributeName( &SkillTreeHeaderParams::_id );
+        const string treeIDName  = XMLFields::getFieldAttributeName( &SkillTreeDef::_id );
         const string skillIDName = XMLFields::getFieldAttributeName( &SkillDef::_id );
         const string nameName    = XMLFields::getFieldAttributeName( &SkillDef::_name );
         const string requireName = XMLFields::getFieldAttributeName( &SkillDef::_listRequirement );
+        const string skillName   = XMLFields::getFieldAttributeName( &SkillTreeDef::_listSkill );
         for ( const int32 treeElement : listTreeElement )
         {
             // 값은 런타임이 읽은 것이다(적지 않은 칸의 기본값을 여기서 다시 정하지 않는다). 로더가 읽은 문서라 id 는 표에 하나씩 있다.
@@ -57,7 +58,7 @@ namespace sw::editor
             Row tree;
             tree._id      = string( treeID );
             tree._element = treeElement;
-            collectChildren( treeElement, SkillTreeCatalog::kSkillElement, listSkillElement );
+            collectChildren( treeElement, skillName, listSkillElement );
             for ( const int32 skillElement : listSkillElement )
             {
                 const CatalogXMLElement& element = parsed.getElement( skillElement );
@@ -118,8 +119,8 @@ namespace sw::editor
             if ( findSkillIndex( row, id.c_str() ).has_value() == false )
                 break;
         }
-        if ( addElement( row._element, SkillTreeCatalog::kSkillElement, {
-                                                                            CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &SkillDef::_id ), id.c_str() }
+        if ( addElement( row._element, XMLFields::getFieldAttributeName( &SkillTreeDef::_listSkill ), {
+                                                                                                          CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &SkillDef::_id ), id.c_str() }
         } ) == false )
             return nullopt;
         return findSkillIndex( _listTree[tree], id.c_str() );

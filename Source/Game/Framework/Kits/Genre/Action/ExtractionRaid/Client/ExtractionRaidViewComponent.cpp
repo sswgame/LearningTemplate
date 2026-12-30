@@ -196,7 +196,7 @@ namespace sw
         static string formatCraft( const HUDKey& key, const ExtractionRaidCounter& counter, const ItemCatalog& items )
         {
             const RecipeDef* const pRecipe = counter._pRecipes->find( key._offer._id );
-            const ItemDef* const   pDef    = pRecipe != nullptr && pRecipe->_outputs.isEmpty() == false ? items.find( pRecipe->_outputs.getItems().front()._itemID ) : nullptr;
+            const ItemDef* const   pDef    = pRecipe != nullptr && pRecipe->_outputs.isEmpty() == false ? items.find( pRecipe->_outputs.getItems().front()._item.key() ) : nullptr;
             return pDef == nullptr ? string{} : SW_LOCALIZED_MESSAGE( "ExtractionRaid", "OfferCraft" ).addKey( "item", pDef->_name ).addInteger( "money", key._money ).str();
         }
 

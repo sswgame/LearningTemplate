@@ -310,7 +310,6 @@ namespace sw
     private:
         static constexpr const utf8* kXMLRootName = "LaneBattleCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        [[nodiscard]] bool           loadDefense( const XMLNode& node, ValidationContext& context );
 
     private:
         XMLCatalogFieldList<LaneBattleCatalog> _elementRows{};
@@ -320,7 +319,7 @@ namespace sw
         GameCatalog<LaneItemDef>               _itemCatalog{ _elementRows.add<&LaneBattleCatalog::_itemCatalog>( "Item" ) };
         GameCatalog<LaneUnitDef>               _unitCatalog{ _elementRows.add<&LaneBattleCatalog::_unitCatalog>( "Unit" ) };
         GameCatalog<LanePlacementDef>          _placeCatalog{ _elementRows.add<&LaneBattleCatalog::_placeCatalog>( "Place" ) };
-        DefenseRules                           _defense;
+        DefenseRules                           _defense{ _elementRows.add<&LaneBattleCatalog::_defense>( "Defense" ) };
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. */

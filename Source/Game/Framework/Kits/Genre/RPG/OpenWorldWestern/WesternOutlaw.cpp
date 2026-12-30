@@ -420,9 +420,9 @@ namespace sw
         VectorUtil::removeMarked( _listCarcass, listSkinned );
         for ( const ItemStack& stack : listItem.getItems() )
         {
-            const int32 added = _pInventory->addItem( stack._itemID, stack._count );
+            const int32 added = _pInventory->addItem( stack._item.key(), stack._count );
             if ( added < stack._count )
-                SW_LOG_WARNING_ID( "WesternOutlaw.BagFull", "[Western] the bag is full - %# of '%#' from skinning left behind", stack._count - added, stack._itemID.c_str() );
+                SW_LOG_WARNING_ID( "WesternOutlaw.BagFull", "[Western] the bag is full - %# of '%#' from skinning left behind", stack._count - added, stack._item.c_str() );
         }
         return bSkinned;
     }

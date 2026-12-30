@@ -515,7 +515,7 @@ namespace sw
             ++_questKills;
         for ( const ItemStack& stack : drops.getItems() )
         {
-            (void)grantCharm( stack._itemID ); // 부적이 아닌 전리품은 이 키트가 쓰지 않는다
+            (void)grantCharm( stack._item.key() ); // 부적이 아닌 전리품은 이 키트가 쓰지 않는다
         }
     }
 
@@ -537,7 +537,7 @@ namespace sw
             enemy._strike.consumeCarve( *part );
             for ( const ItemStack& stack : drops.getItems() )
             {
-                (void)grantCharm( stack._itemID );
+                (void)grantCharm( stack._item.key() );
             }
             ++_carveCount;
             getSoundQueue().queueEvent( _pickupSound );

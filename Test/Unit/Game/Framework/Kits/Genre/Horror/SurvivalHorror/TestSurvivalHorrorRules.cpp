@@ -485,7 +485,7 @@ SW_TEST_CASE( SurvivalHorrorTest, ItemRefusesDuplicateFragment )
  */
 SW_TEST_CASE( SurvivalHorrorTest, ItemRefusesUnknownFragment )
 {
-    SW_EXPECT_LOG( "ItemCatalog.UnknownFragment" );
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
     SW_EXPECT_LOG( "ItemCatalog.ItemInvalidFieldsSkipped" );
     ItemCatalog items;
     SW_EXPECT_FALSE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="a"><SurvivalHorrorItme type="Heal"/></Item></ItemCatalog>)", "SurvivalHorrorTest" ) );
@@ -509,7 +509,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesBadDialDigit )
  */
 SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDialWithoutCode )
 {
-    SW_EXPECT_LOG( "Lock.EmptyCode" );
+    SW_EXPECT_LOG( "XMLFields.EmptyList" );
     sw::test::TestRunner::declareTestFlags( { "f" } );
     SurvivalHorrorCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" code="" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );

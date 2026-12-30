@@ -81,7 +81,7 @@ namespace sw
             Element::of<&BeastHuntCatalog::loadWater>( "Water" ),
             Element::of<&BeastHuntCatalog::loadMonster>( "Monster" ),
             Element::of<&BeastHuntCatalog::loadSeason>( "Season" ),
-            Element::of<&BeastHuntCatalog::loadPantry>( "Pantry" ),
+            Element::of<&BeastHuntCatalog::_starterPantry>( "Pantry" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         for ( int32 members = 1; members <= _rules._maxAllies + 1; ++members )
@@ -172,13 +172,9 @@ namespace sw
 
     bool BeastHuntCatalog::loadMeal( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bValid]  = XMLFields::readProperties<BeastHuntMealDef>( node, context );
-        const XMLNode stats = node.findChild( "Stats" );
-        if ( stats )
-            bValid = def._points.readAttributes( stats, context ) && bValid;
-        bValid            = validatePoints( def._points, node.getName(), _catalogSkill, context ) && bValid;
-        bValid            = def._cost.readLines( node, "Cost", context ) && bValid;
-        bool bGivesHealth = false;
+        auto [def, bValid] = XMLFields::readProperties<BeastHuntMealDef>( node, context );
+        bValid             = validatePoints( def._points, node.getName(), _catalogSkill, context ) && bValid;
+        bool bGivesHealth  = false;
         for ( const BeastHuntSkillDef& skill : _catalogSkill.getAll() )
         {
             bGivesHealth = bGivesHealth || ( skill._effect == BeastHuntSkillEffect::Health && def._points.getValue( skill._id ) != 0.0f );
@@ -196,11 +192,6 @@ namespace sw
     {
         auto [def, bValid] = XMLFields::readProperties<BeastHuntSeasonDef>( node, context );
         return bValid && GameDataXML::addUnique( def, context, _catalogSeason );
-    }
-
-    bool BeastHuntCatalog::loadPantry( const XMLNode& node, ValidationContext& context )
-    {
-        return _starterPantry.readLines( node, "Item", context );
     }
 
     bool BeastHuntCatalog::loadParty( const XMLNode& node, ValidationContext& context )

@@ -45,7 +45,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _moveSpeed{ 3.0f };
         PROPERTY()
-        vector<ItemStackParams> _listItem{};
+        vector<ItemStack> _listItem{};
     };
 
     /** @brief 연속 처치 보상 하나입니다. `_kills` 를 이어 간 순간 프리팹을 놓습니다(폭격 · 드론). */

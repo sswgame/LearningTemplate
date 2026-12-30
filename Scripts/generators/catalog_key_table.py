@@ -328,15 +328,6 @@ class ReadTracer:
             paths = _append(scope.resolve_paths(*list_span[1]), scope.resolve_string(*list_span[2]))
             self._visit_member(scope, match.group("targs").strip("<>& \t"), paths, match.start())
             return
-        if name == "readChildrenInto" and len(list_span) >= 4:
-            paths = _append(scope.resolve_paths(*list_span[0]), scope.resolve_string(*list_span[1]))
-            if not paths:
-                return
-            reader = None if _get_item_type(scope.resolve_type(*list_span[2]) or "") in CONTEXT_TYPES else list_span[3]
-            self._record(scope.find_target_type(list_span[2:]), paths, file, match.start(), own_read=reader is None)
-            if reader is not None:
-                self._visit_reader(scope, reader, paths, list_lambda)
-            return
         self._visit_function(scope, match, list_span, list_lambda)
 
     def _visit_table(self, scope: Scope, table_span: tuple[int, int], paths: Paths, is_element: bool) -> None:
@@ -378,18 +369,6 @@ class ReadTracer:
             self._trace_node(function, paths)
         if not list_function:
             self._record(_get_item_type(self.find_member_type(owner, name) or ""), paths, scope.file, site, own_read=True)
-
-    def _visit_reader(self, scope: Scope, reader: tuple[int, int], paths: Paths, list_lambda: list[Function]) -> None:
-        """`readChildrenInto` 의 원소 읽기 — 그 자리의 람다, 이름 붙인 람다, 함수 포인터."""
-        text = scope.file.code[slice(*reader)].strip().lstrip("&").strip()
-        for item in list_lambda:
-            if reader[0] <= item.start < reader[1] or item.name == text:
-                self._trace_node(item, paths, scope.bindings)
-                return
-        owner, _, name = text.rpartition("::")
-        for function in self._map_function.get(name, ()):
-            if function.owner == (scope.resolve_alias(owner.split("::")[-1]) if owner else scope.function.owner):
-                self._trace_node(function, paths)
 
     def _visit_function(self, scope: Scope, match: re.Match[str], list_span: list[tuple[int, int]], list_lambda: list[Function]) -> None:
         list_value: list[Paths | str | None] = [scope.resolve_paths(*span) or scope.resolve_string(*span) for span in list_span]
@@ -455,7 +434,17 @@ class ReadTracer:
                 if item.item_type not in self._schema.types or item.item_type in (type_name, *outer):
                     continue
                 name = item.name if item.explicit else make_serialized_name(item.member)
+                if not item.is_container and (row := self._find_row_type(item.item_type)) is not None:
+                    self._record_type(row, root, (*parts, name), (*outer, type_name, item.item_type))
+                    continue
                 self._record_type(item.item_type, root, (*parts, name, item.item_element) if item.is_container and item.item_element else (*parts, name), (*outer, type_name))
+
+    def _find_row_type(self, type_name: str) -> str | None:
+        """@p type_name 이 이름 없는 되풀이 목록 하나뿐이면 그 줄 형식 — 감싼 원소 없이 바깥 칸 이름의 원소로 되풀이해 읽는다(`XMLFields.cpp` 의 `findRowListStruct`)."""
+        list_field = [item for reflected in self._schema.chain(type_name) for item in reflected.fields]
+        if len(list_field) == 1 and list_field[0].is_container and not list_field[0].item_element and not list_field[0].explicit:
+            return list_field[0].item_type
+        return None
 
     # ── 형식 · 글 ──
 

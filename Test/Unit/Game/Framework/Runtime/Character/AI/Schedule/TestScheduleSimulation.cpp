@@ -297,7 +297,6 @@ SW_TEST_CASE( ScheduleSimulationTest, OneBrokenElementFailsTheLoad )
 {
     {
         SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
-        SW_EXPECT_LOG( "ScheduleCatalog.PlaceInvalidFieldsSkipped" );
         sw::ScheduleCatalog catalog;
         SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<Schedules><Place id="home" position="0 0 0"/><Place id="lost"/><NPC id="a" home="home" speed="10"/></Schedules>)", "BrokenPlace" ) );
         SW_EXPECT_TRUE( catalog.getNPCs().empty() );

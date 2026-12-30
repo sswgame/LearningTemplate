@@ -98,7 +98,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax512> items;
         for ( const ItemStack& item : self._bag.getItems() )
         {
-            items.appendFormat( " %#x%#", item._itemID.c_str(), item._count );
+            items.appendFormat( " %#x%#", item._item.c_str(), item._count );
         }
         StringBuilder<constant::buffer::kMax512> craft;
         for ( const SurvivalGearDef& gear : catalog.getGear().getAll() )

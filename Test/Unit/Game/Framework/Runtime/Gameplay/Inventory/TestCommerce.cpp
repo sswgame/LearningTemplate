@@ -98,14 +98,14 @@ SW_TEST_CASE( CommerceTest, CartIsAllOrNothingAndBarterConsumesMaterial )
 
     // 재료가 없으면 장바구니의 다른 줄도 사지 않는다
     const sw::vector<sw::ItemStack> listNoMaterial{
-        { CommerceFixture::name( "sword" ), 1 }
+        { sw::CatalogKey<sw::ItemDef>{ CommerceFixture::name( "sword" ) }, 1 }
     };
     SW_EXPECT_TRUE( shop.buyCart( barter, listNoMaterial, fixture._wallet, bag ) == sw::ShopResult::MissingMaterial );
     SW_EXPECT_EQUAL( 2, shop.getStockCount( barter, CommerceFixture::name( "sword" ) ) );
 
     const sw::vector<sw::ItemStack> listTooMany{
-        {CommerceFixture::name( "potion" ), 2},
-        {CommerceFixture::name( "potion" ), 2}
+        {sw::CatalogKey<sw::ItemDef>{ CommerceFixture::name( "potion" ) }, 2},
+        {sw::CatalogKey<sw::ItemDef>{ CommerceFixture::name( "potion" ) }, 2}
     };
     SW_EXPECT_TRUE( shop.buyCart( barter, listTooMany, fixture._wallet, bag ) == sw::ShopResult::OutOfStock );
     SW_EXPECT_EQUAL( 100, fixture._wallet.getBalance( CommerceFixture::gold() ) );
@@ -113,7 +113,7 @@ SW_TEST_CASE( CommerceTest, CartIsAllOrNothingAndBarterConsumesMaterial )
 
     int64                           paid = 0;
     const sw::vector<sw::ItemStack> listPotion{
-        { CommerceFixture::name( "potion" ), 2 }
+        { sw::CatalogKey<sw::ItemDef>{ CommerceFixture::name( "potion" ) }, 2 }
     };
     SW_EXPECT_TRUE( shop.buyCart( barter, listPotion, fixture._wallet, bag, &paid ) == sw::ShopResult::Ok );
     SW_EXPECT_EQUAL( 40, paid );
@@ -332,7 +332,7 @@ SW_TEST_CASE( CommerceTest, DebtDoesNotBlockFreeClaimOrBarter )
     SW_EXPECT_TRUE( sw::Wallet::isCovered( -50, 0 ) ); // 상점 화면도 이 판정이다
     SW_EXPECT_TRUE( board.claim( parcelID, CommerceFixture::name( "Harbor" ), vault, fixture._wallet ) == sw::DeliveryResult::Ok );
     const sw::vector<sw::ItemStack> listBarter{
-        { CommerceFixture::name( "sword" ), 1 }
+        { sw::CatalogKey<sw::ItemDef>{ CommerceFixture::name( "sword" ) }, 1 }
     };
     SW_EXPECT_TRUE( shop.buyCart( CommerceFixture::name( "barter" ), listBarter, fixture._wallet, bag ) == sw::ShopResult::Ok );
     SW_EXPECT_TRUE( shop.buy( CommerceFixture::name( "barter" ), CommerceFixture::name( "potion" ), 1, fixture._wallet, bag ) == sw::ShopResult::NotEnoughMoney );

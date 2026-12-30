@@ -19,7 +19,7 @@ namespace sw
         {
             for ( const ItemStack& stack : from.getItems() )
             {
-                (void)to.addItem( stack._itemID, stack._count );
+                (void)to.addItem( stack._item.key(), stack._count );
             }
         }
     } // namespace
@@ -79,9 +79,9 @@ namespace sw
         const ItemStackList before   = inoutItems;
         for ( const ItemStack& stack : before.getItems() )
         {
-            const ItemDef* pOther = _pItemCatalog->find( stack._itemID );
+            const ItemDef* pOther = _pItemCatalog->find( stack._item.key() );
             if ( pOther != nullptr && pOther->_category == category )
-                (void)inoutItems.removeItem( stack._itemID, stack._count );
+                (void)inoutItems.removeItem( stack._item.key(), stack._count );
         }
     }
 
@@ -95,8 +95,8 @@ namespace sw
         dropSameStyle( itemID, kept );
         for ( const ItemStack& stack : before.getItems() )
         {
-            if ( kept.getItemCount( stack._itemID ) == 0 )
-                (void)_basket.returnItem( stack._itemID, stack._count );
+            if ( kept.getItemCount( stack._item.key() ) == 0 )
+                (void)_basket.returnItem( stack._item.key(), stack._count );
         }
         return true;
     }
@@ -119,13 +119,13 @@ namespace sw
             return false;
         for ( const ItemStack& stack : picked.getItems() )
         {
-            if ( isStyle( stack._itemID ) )
+            if ( isStyle( stack._item.key() ) )
             {
-                dropSameStyle( stack._itemID, _styles );
-                (void)_styles.addItem( stack._itemID, stack._count );
+                dropSameStyle( stack._item.key(), _styles );
+                (void)_styles.addItem( stack._item.key(), stack._count );
                 continue;
             }
-            (void)_carried.addItem( stack._itemID, stack._count );
+            (void)_carried.addItem( stack._item.key(), stack._count );
         }
         return true;
     }
@@ -150,15 +150,15 @@ namespace sw
         ItemStackList stolen;
         for ( const ItemStack& stack : _basket.getItems().getItems() )
         {
-            if ( isStyle( stack._itemID ) == false )
-                (void)stolen.addItem( stack._itemID, stack._count );
+            if ( isStyle( stack._item.key() ) == false )
+                (void)stolen.addItem( stack._item.key(), stack._count );
         }
         _basket = ShoppingBasket{ _basket.getShopID() };
         if ( stolen.isEmpty() || _shop.takeStock( _basket.getShopID(), stolen ) == false )
             return false;
         for ( const ItemStack& stack : stolen.getItems() )
         {
-            (void)_pInventory->addItem( stack._itemID, stack._count ); // 가방이 차면 손에만 든다
+            (void)_pInventory->addItem( stack._item.key(), stack._count ); // 가방이 차면 손에만 든다
         }
         addAll( stolen, _carried );
         return true;
@@ -193,8 +193,8 @@ namespace sw
         ItemStackList styles = _styles;
         for ( const ItemStack& stack : _basket.getItems().getItems() )
         {
-            dropSameStyle( stack._itemID, styles ); // 걸쳐 보는 시술이 받은 시술을 가린다
-            (void)outItems.addItem( stack._itemID, stack._count );
+            dropSameStyle( stack._item.key(), styles ); // 걸쳐 보는 시술이 받은 시술을 가린다
+            (void)outItems.addItem( stack._item.key(), stack._count );
         }
         addAll( styles, outItems );
     }

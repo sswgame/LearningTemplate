@@ -5,7 +5,7 @@
  *          언리얼 `UEnum::GetValueAsString`, Godot 의 `VARIANT_ENUM_CAST` + ClassDB 열거 상수와 같은 자리입니다.
  *          철자가 열거자 이름과 다른 와이어 · 데이터 문자열(`AdminRole` 의 `"viewer"`)은 열거자 옆 `ENUMERATOR( Text = "viewer" )` 에 적고 `EnumNameCache::getEnumText` · `EnumNameCache::tryParseEnumText` 로 읽습니다(열거 + 손 이름 표를 두지 않는다).
  *          열거자마다 드는 값(깃발 · 수 · 구조체)도 표를 따로 두지 않고 `ENUM( Data = "형식" )` 과 `ENUMERATOR( Data = { … } )` 에 적어 `EnumNameCache::getEnumData<형식>` 으로 읽습니다.
- *          엔진 서비스(TypeRegistry) 없이 도는 곳(크래시 보고 프로세스 · Core)과 컴파일 때 읽는 표(`constexpr`)는 그 글과 값을 못 읽어 제 표를 둡니다.
+ *          엔진 서비스(TypeRegistry) 없이 도는 곳(크래시 보고 프로세스 · Core)과 컴파일 때 읽는 표(`constexpr`)는 그 글과 값을 못 읽습니다. 이름은 `kArrEnumeratorName<E>`(Core/Container/EnumArray.h)로 얻고 값은 제 표를 둡니다.
  *          레지스트리는 엔진 범위의 `TypeRegistry` 이므로 Engine 밖(GameFramework · Editor · 게임)에서도 범위를 몰라도 씁니다.
  *
  *          템플릿 `EnumNameCache::getEnumName<E>` 는 찾은 `EnumInfo` 를 열거형마다 함수 지역 캐시(`EnumNameCache`)에 둡니다. 호출마다 잠금과 해시 맵 조회를 하지 않습니다.
