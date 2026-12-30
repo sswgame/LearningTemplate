@@ -16,6 +16,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 
 #include "Foundation/Reflection/TypeRegistry.h"
+#include "Framework/TestRunner.h"
 
 namespace sw
 {
@@ -37,6 +38,13 @@ namespace sw
                 // 이 실행의 "전부 통과" 를 에디터까지 통과한 것으로 읽지 않게 한다 - 에디터 모듈은 이 단계에 아직 올라오지 않았다.
                 SW_LOG_INFO_ID( "Headless.EditorCasesRunElsewhere", "Editor cases are not in this run - they run with --test-editor (ctest UnitTests.Editor)" );
                 return bPassed;
+            }
+
+            /** @brief Core 자식 역할 실행인지입니다 — 코어 범위만 선 자리에서 `runUnitTestTask` 가 돈다(엔진 기동은 자식마다 몇 초다). */
+            static bool isCoreChildRoleRequested( const CommandLine& commandLine )
+            {
+                string roleName;
+                return isUnitTestRequested( commandLine ) && commandLine.readText( DevToolsArguments::kTestChildRole, roleName ) && test::TestRunner::isCoreChildRole( roleName );
             }
 
             static bool isScenarioPerBackendRequested( const CommandLine& commandLine ) { return commandLine.isTextGiven( DevToolsArguments::kScenarioBackends ); }
@@ -97,6 +105,7 @@ namespace sw
         };
     } // namespace
 
+    SW_STATIC_REGISTRATION( CommandletRegistration, unitTestCoreChild, "UnitTestCoreChild", CommandletPriority::kUnitTestCoreChild, SubsystemHostMask::All, ModuleOpenMode::Direct, CommandletContent::Any, &DevCommandletsInternal::isCoreChildRoleRequested, &DevCommandletsInternal::runUnitTestTask, CommandletStage::CoreScope );
     SW_STATIC_REGISTRATION( CommandletRegistration, unitTest, "UnitTest", CommandletPriority::kUnitTest, SubsystemHostMask::All, ModuleOpenMode::Direct, CommandletContent::Any, &DevCommandletsInternal::isUnitTestRequested, &DevCommandletsInternal::runUnitTestTask );
     SW_STATIC_REGISTRATION( CommandletRegistration, scenarioPerBackend, "ScenarioPerBackend", CommandletPriority::kScenarioPerBackend, SubsystemHostMask::All, ModuleOpenMode::ShadowCopy, CommandletContent::Any, &DevCommandletsInternal::isScenarioPerBackendRequested, &DevCommandletsInternal::runScenarioPerBackendTask );
     SW_STATIC_REGISTRATION( CommandletRegistration, reflectionDocs, "ReflectionDocs", CommandletPriority::kReflectionDocs, SubsystemHostMask::All, ModuleOpenMode::Direct, CommandletContent::Any, &DevCommandletsInternal::isReflectionDocsRequested, &DevCommandletsInternal::runReflectionDocsTask );
