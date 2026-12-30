@@ -9,6 +9,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Tools/Client/Render/GPUTimingRow.h"
 #include "Dev/Tools/Client/Render/MaterialChangeHistorySubsystem.h"
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
 
@@ -18,7 +19,6 @@
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererSubsystem.h"
-#include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimingRow.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

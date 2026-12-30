@@ -5,6 +5,7 @@
  */
 #include "pch.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Rendering/Graphics/RHI/BindlessIndexValidationLayer.h"
 
@@ -22,6 +23,14 @@ namespace sw
 {
     namespace
     {
+        /** @brief 이 파일이 읽는 비공개 멤버입니다(`PrivateField`). */
+        template <typename TName>
+        constexpr UnboundPrivateField kRHIWatchField{};
+        template <>
+        constexpr PrivateField<&IRHIDevice::_copyQueueSubmitCount> kRHIWatchField<struct CopyQueueSubmitCount>{};
+        template <>
+        constexpr PrivateField<&IRHIDevice::_gpuIdleWaitCount> kRHIWatchField<struct GPUIdleWaitCount>{};
+
         struct RHIWatchesInternal
         {
             /** @brief 감시 값 `Display.SDRFallback` 입니다 — 마지막 화면 출력 요청이 HDR 인데 백엔드 · 모니터가 받지 않아 SDR 로 떨어졌으면 1 입니다. */
@@ -75,14 +84,14 @@ namespace sw
             [[nodiscard]] static bool tryGetGPUIdleWaits( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 return readFromDevice( outValue, []( const IRHIDevice& device )
-                { return static_cast<float64>( device.getGPUIdleWaitCount().get() ); } );
+                { return static_cast<float64>( kRHIWatchField<GPUIdleWaitCount>.read( device ).get() ); } );
             }
 
             /** @brief 감시 값 `RHI.CopyQueueSubmits` 입니다. 업로드를 복사 큐에 낸 누적 횟수다(`_bCopyQueue` 가 거짓인 장치는 늘 0). */
             [[nodiscard]] static bool tryGetCopyQueueSubmitCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 return readFromDevice( outValue, []( const IRHIDevice& device )
-                { return static_cast<float64>( device.getCopyQueueSubmitCount().get() ); } );
+                { return static_cast<float64>( kRHIWatchField<CopyQueueSubmitCount>.read( device ).get() ); } );
             }
 
             /** @brief 감시 값 `RHI.ForcedSurfaceTransform` · `RHI.ForcedHDROutput` 입니다. 개발 강제 회전(`-gv_forceScreenRotation`) · 강제 HDR 출력(`-gv_forceHDROutput`)을 받는 장치면 1 입니다. */

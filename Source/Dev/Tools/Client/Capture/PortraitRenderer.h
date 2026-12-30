@@ -13,8 +13,9 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
+#include "Dev/Tools/Client/Capture/SceneCapture.h"
+
 #include "Engine/Base/EngineMinimal.h"
-#include "Engine/Rendering/Renderer/Capture/SceneCapture.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

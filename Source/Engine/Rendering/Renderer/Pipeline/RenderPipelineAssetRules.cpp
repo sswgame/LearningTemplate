@@ -1631,7 +1631,7 @@ namespace sw
 
             /**
              * @brief 3-11) `_listUnsupportedFeature` 에 적은 기능은 그 패스가 없어야 한다. 패스를 더하고 선언을 지우지 않으면 지원 표가 거짓이 된다.
-             * @details 빠진 선언(패스도 선언도 없음)은 쿠커가 본다(`RenderPipelineAsset::findUndeclaredFeature`).
+             * @details 빠진 선언(패스도 선언도 없음)은 쿠커가 본다(`RenderPipelineCoverage::findUndeclaredFeature`).
              */
             static uint32 validateUnsupportedFeatures( const RenderPipelineAsset& asset, string_view sourcePath )
             {

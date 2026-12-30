@@ -32,7 +32,7 @@ namespace sw
      * @class SceneCapture
      * @brief 캡처 요청 실행기입니다. 게임 스레드에서 부릅니다.
      */
-    class SW_API SceneCapture
+    class SW_DEV_TOOLS_API SceneCapture
     {
     public:
         /** @brief 읽어 온 이미지 한 장입니다. 행 사이에 빈틈이 있을 수 있다(`_layout._rowBytes`). */

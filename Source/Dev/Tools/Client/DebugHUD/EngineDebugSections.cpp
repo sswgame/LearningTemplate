@@ -169,7 +169,7 @@ namespace sw
                 const RHISubsystem* const pRHISubsystem = engine::EngineScopeUtil::findSubsystem<RHISubsystem>();
                 const RHI* const          pRHI          = pRHISubsystem != nullptr ? pRHISubsystem->findRHI() : nullptr;
                 if ( pRHI != nullptr && pRHI->hasDevice() )
-                    writer.addLineFormat( "GPU memory", "%.1f MB", DebugHUDSectionWriter::toMegabytes( pRHI->getDevice().getMemoryTracker().getTrackedBytes() ) );
+                    writer.addLineFormat( "GPU memory", "%.1f MB", DebugHUDSectionWriter::toMegabytes( pRHI->getDevice().getMemoryTracker().makeSummary()._trackedBytes ) );
             }
 
             static void writeMemory( DebugHUDSectionWriter& writer )

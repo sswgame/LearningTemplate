@@ -1,8 +1,8 @@
 /**
  * @file RenderConvergenceSample.h
- * @brief 사진 앞 "렌더가 자리를 잡았다" 판정입니다 — 시간 누적 렌더(TAA 기록이 쌓인 카메라 정지 프레임 수) · 노출 적응 수렴(남은 노출 오차의 상한) · 실시간 GI 수렴(옛 기록의 남은 몫).
+ * @brief 사진 앞 "렌더가 자리를 잡았다" 를 재는 값입니다 — 시간 누적 렌더(TAA 기록이 쌓인 카메라 정지 프레임 수) · 노출 적응 수렴(남은 노출 오차의 상한) · 실시간 GI 수렴(옛 기록의 남은 몫).
  * @details 주 렌더러가 프레임마다 주 시점의 값을 올리고(`RenderConvergenceSample::publish`, 렌더 스레드가 쓰고 게임 스레드가 읽는다), 렌더 정착 조건(`RenderTemporalAccumulation` ·
- *          `RenderAutoExposure` · `RenderRealtimeGI` · `RenderHistoryConvergence` · `RenderExtraViewDraw`, `RenderStabilityWatches.cpp` 의 `AutomationBlocker`)과 진단 감시 값(`Render.StillFrames` · `Render.ExposureErrorEv` …)이 읽는다.
+ *          `RenderAutoExposure` · `RenderRealtimeGI` · `RenderHistoryConvergence` · `RenderExtraViewDraw`, 판정과 문턱은 개발 도구의 `RenderStabilityConditions` · `RenderStabilityWatches.cpp`)과 진단 감시 값(`Render.StillFrames` · `Render.ExposureErrorEv` …)이 읽는다.
  *          사진 단계(`<Screenshot stability="Render">`)가 에셋 일과 이 조건을 기다린다. 문턱은 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold` 이다(배포 엔진 설정에 두지 않는다).
  *          - 정지 프레임: TAA 기록을 버리지 않았고(컷 · 첫 프레임 · TAA 가 빠진 뒤가 아님) 카메라 뷰-투영이 그대로인 프레임이 이어진 수다. 조건은 카메라 기준이다 — 캐릭터가 늘 숨 쉬는
  *            장면은 물체 움직임이 끝나지 않아 물체까지 보면 영영 "진행 중" 이었다. 고정 프레임 시간의 결정적 실행에서는 움직이는 장면도 같은 프레임이면 같은 그림이다.
@@ -21,8 +21,6 @@
 
 namespace sw
 {
-    class AutomationReadiness;
-
     /** @brief 렌더러의 정착 값 한 벌입니다. 시간 누적 칸은 그린 뷰 모두에서, 나머지는 주 시점에서 모은다(`FrameRenderer::getConvergenceSample`). */
     struct SW_API RenderConvergenceSample
     {
@@ -50,40 +48,11 @@ namespace sw
         [[nodiscard]] static RenderConvergenceSample readPublished();
         /** @brief (렌더 스레드) 실시간 GI 조건의 문턱입니다 — 갱신기가 "이미 정착했다" 를 조건과 같은 값으로 본다. 시나리오가 문턱을 싣지 않았으면 0 이다(정착을 보는 쪽이 없다). */
         [[nodiscard]] static float32 readMaxGIError();
-        /** @brief (게임 스레드) 정착 조건의 문턱을 싣습니다 — 시나리오 시작 때 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold` 에서(개발 도구의 조건 설정). */
-        static void setMinStillFramesThreshold( uint32 minStillFrames );
-        static void setMaxExposureErrorThreshold( float32 maxErrorEv );
+        /**
+         * @brief (게임 스레드) 실시간 GI 조건의 문턱을 싣습니다 — 시나리오 시작 때 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold` 에서(개발 도구의 조건 설정).
+         * @details 갱신기가 읽는 이 문턱만 런타임에 둔다. 다른 조건의 문턱은 개발 도구가 든다(`RenderStabilityWatches.cpp`).
+         */
         static void setMaxGIErrorThreshold( float32 maxError );
-        static void setMaxHistoryShareThreshold( float32 maxShare );
-        /** @brief (게임 스레드) 실은 문턱입니다. 싣지 않았으면 비어 있다(기본값이 없다). */
-        [[nodiscard]] static optional<uint32>  getMinStillFramesThreshold();
-        [[nodiscard]] static optional<float32> getMaxExposureErrorThreshold();
-        [[nodiscard]] static optional<float32> getMaxHistoryShareThreshold();
-        [[nodiscard]] static optional<float32> getMaxGIErrorThreshold();
-        /**
-         * @brief TAA 정착 조건(`RenderTemporalAccumulation`)입니다 — TAA 를 돌리지 않으면 해당 없음, 카메라 정지 프레임이 @p minStillFrames 이상이고 지터가 바퀴의 처음(위상 0)이면 준비됨,
-         *        아니면 진행 중(진척은 정지 프레임 수).
-         * @details 카메라가 계속 움직이면 진척이 0 에 머물러 정지 시한(`_stallFrames`)에 진다 — 움직이는 카메라는 `stability="Assets"` 로 찍는다.
-         *          위상을 맞추는 까닭: 수렴한 TAA 출력도 마지막 몇 표본의 자리에 따라 가장자리가 조금씩 다르다. 다른 조건(에셋 · 노출)이 늦게 서서 놓는 프레임이 밀려도
-         *          사진은 늘 같은 위상에서 찍힌다(언리얼 자동화 스크린샷은 `r.Test.FreezeTemporalSequences` 로 지터를 멈춘다 — 여기서는 TAA 를 그대로 두고 위상을 맞춘다).
-         */
-        [[nodiscard]] AutomationReadiness evaluateTemporalAccumulation( uint32 minStillFrames ) const;
-        /** @brief 노출 정착 조건(`RenderAutoExposure`)입니다 — 노출을 재지 않으면 해당 없음, 오차 상한이 @p maxErrorEv 이하면 준비됨, 아니면 진행 중(진척은 오차 상한의 비트). */
-        [[nodiscard]] AutomationReadiness evaluateAutoExposure( float32 maxErrorEv ) const;
-        /** @brief 실시간 GI 정착 조건(`RenderRealtimeGI`)입니다 — 실시간 볼륨을 갱신하지 않으면 해당 없음, 오차가 @p maxError 이하면 준비됨, 아니면 진행 중(진척은 쌓인 프레임 수). */
-        [[nodiscard]] AutomationReadiness evaluateRealtimeGI( float32 maxError ) const;
-        /**
-         * @brief 추가 뷰 정착 조건(`RenderExtraViewDraw`)입니다 — 그리라는 요청을 받은 추가 뷰가 모두 그려졌으면 준비됨, 아니면 진행 중(진척은 밀린 뷰 수). 문턱이 없다.
-         * @details 갱신 주기를 낮춘 뷰는 시간 누적이 없어 TAA 조건이 보지 않는다. 기록을 버린 뒤(`restartViewHistory`) 첫 요청 프레임에 렌더 텍스처가 아직 없으면 다음 주기까지 그리지 않으므로
-         *          이 조건이 없으면 사진에 버리기 전 그림이 남는다.
-         */
-        [[nodiscard]] AutomationReadiness evaluateExtraViewDraw() const;
-        /**
-         * @brief 기록 수렴 조건(`RenderHistoryConvergence`)입니다 — 고정 비율 기록을 쌓지 않으면 해당 없음, 첫 표본의 남은 몫(최대)이 @p maxShare 이하면 준비됨, 아니면 진행 중(진척은 쌓은 프레임 수).
-         * @details 렌더 정착이 기록을 버리므로(`restartViewHistory`) 사진 앞에 볼륨 구름(비율 0.93) · froxel(0.9) 기록이 다시 모일 때까지 기다린다. TAA 조건의 정지 프레임 16 으로는 첫 표본이 31 % · 18 % 남는다.
-         *          기법마다 조건을 두지 않는다 — 기록 비율만 기록에 적으면 이 조건이 본다(`FrameRecorder::declarePassHistoryWeight`).
-         */
-        [[nodiscard]] AutomationReadiness evaluateHistoryConvergence( float32 maxShare ) const;
         /** @brief 고정 비율 기록 하나를 기록 수렴 칸에 더합니다 — 첫 표본의 남은 몫 @p firstSampleShare 가 가장 큰 기록의 몫과 쌓은 프레임 수 @p frames 를 둔다. */
         void addFixedWeightHistory( uint32 frames, float32 firstSampleShare );
         /**
@@ -92,7 +61,7 @@ namespace sw
          */
         void addTemporalView( uint32 cameraStillFrameCount, uint32 nextJitterSampleIndex );
 
-        // 아래는 정착 값의 갱신과 판정인 순수 함수다(단위 테스트가 바로 부른다).
+        // 아래는 정착 값을 갱신하는 순수 함수다(단위 테스트가 바로 부른다).
         /** @brief 이번 프레임의 정지 프레임 수입니다. 기록을 버렸거나 카메라 · 물체가 움직였으면 0, 아니면 하나 늘린다(카메라 정지 프레임은 @p bObjectMotion 을 false 로 넘긴다). */
         [[nodiscard]] static uint32 advanceStillFrames( uint32 previous, bool bTAAHistoryReset, bool bCameraStill, bool bObjectMotion );
         /**

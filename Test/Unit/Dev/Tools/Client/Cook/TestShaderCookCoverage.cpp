@@ -14,7 +14,6 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderMessageText.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
@@ -241,7 +240,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
 /**
  * @brief [ShaderCookCoverageTest] 변위 머티리얼(`MATERIAL_DISPLACEMENT`)의 테셀레이션 그리기 요청은 VS 까지 머티리얼 테셀레이션이 없는 형식(GL · WebGPU)에 굽지 않는다.
  * @details 런타임은 그 백엔드에서 변위 배치의 PSO 를 만들지 않는다(`FramePSOManager.DisplacementUnsupported`). 변위 VS 는 SV_Position 을 내지 않아 tint 가 거절한다.
- *          쿠커(`findBinarySlot`)는 요청의 칸을 `RHIBackendInfoTable::canCreatePipeline` 으로 백엔드 능력 표와 대조한다 — 여기서 같은 판정을 본다.
+ *          쿠커(`findBinarySlot`)는 요청의 칸을 `ShaderCookRequest::canCreatePipeline` 으로 백엔드 능력 표와 대조한다 — 여기서 같은 판정을 본다.
  */
 SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMaterialTessellation )
 {
@@ -259,10 +258,9 @@ SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMate
         if ( request._bMaterialTessellation == SW_FALSE )
             continue;
         SW_EXPECT_TRUE( MaterialPermutation::hasDefineName( request._listPermutation, kMaterialDisplacementDefine ) );
-        const ShaderStageFlag stages = ShaderStageInfo::toFlag( request._stage ) | request._pipelineStages;
-        SW_EXPECT_TRUE( RHIBackendInfoTable::canCreatePipeline( RHIBackend::DirectX12, stages, true ) );
-        SW_EXPECT_FALSE( RHIBackendInfoTable::canCreatePipeline( RHIBackend::OpenGL, stages, true ) );
-        SW_EXPECT_FALSE( RHIBackendInfoTable::canCreatePipeline( RHIBackend::WebGPU, stages, true ) );
+        SW_EXPECT_TRUE( request.canCreatePipeline( RHIBackend::DirectX12 ) );
+        SW_EXPECT_FALSE( request.canCreatePipeline( RHIBackend::OpenGL ) );
+        SW_EXPECT_FALSE( request.canCreatePipeline( RHIBackend::WebGPU ) );
         if ( request._stage == ShaderStage::Vertex )
             ++tessellatedVertexCount;
         VectorUtil::addUnique( listTessellatedShader, request._shaderPath );

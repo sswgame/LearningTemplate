@@ -59,6 +59,7 @@ namespace
 
 /**
  * @brief [MemoryViewModelTest] 힙 줄은 힙 번호 · 자리를 이름에 적고, 모르는 예산은 0 이 아니라 "-" 이며, 조각화는 백분율 소수 한 자리다
+ * @details 조각화는 빈 바이트 가운데 가장 큰 빈 구간에 들지 못한 몫이다. 빈 곳이 한 덩어리이거나 빈 바이트가 없으면 0 이다.
  */
 SW_TEST_CASE( MemoryViewModelTest, HeapRowsMarkUnknownBudgetAndFragmentation )
 {
@@ -72,16 +73,22 @@ SW_TEST_CASE( MemoryViewModelTest, HeapRowsMarkUnknownBudgetAndFragmentation )
     local._largestFreeRangeBytes = 100;
     RHIMemoryHeapStats system{};
     system._heapIndex = 1;
+    RHIMemoryHeapStats oneFreeRange    = local;
+    oneFreeRange._largestFreeRangeBytes = 400;
+    RHIMemoryHeapStats full = local;
+    full._allocationBytes   = full._blockBytes;
 
     vector<MemoryHeapRow> listRow;
-    MemoryViewModelTestAccess::populateHeapRows( { local, system }, listRow );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listRow.size() ) );
+    MemoryViewModelTestAccess::populateHeapRows( { local, system, oneFreeRange, full }, listRow );
+    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listRow.size() ) );
     SW_EXPECT_EQUAL( string{ "Heap 0 (device local)" }, listRow[0]._name );
     SW_EXPECT_EQUAL( string{ "2.00 KB" }, listRow[0]._budgetText );
     SW_EXPECT_EQUAL( string{ "75.0 %" }, listRow[0]._fragmentationText );
     SW_EXPECT_EQUAL( string{ "Heap 1 (system)" }, listRow[1]._name );
     SW_EXPECT_EQUAL( string{ "-" }, listRow[1]._budgetText );
     SW_EXPECT_EQUAL( string{ "0.0 %" }, listRow[1]._fragmentationText );
+    SW_EXPECT_EQUAL( string{ "0.0 %" }, listRow[2]._fragmentationText );
+    SW_EXPECT_EQUAL( string{ "0.0 %" }, listRow[3]._fragmentationText );
 }
 
 /**

@@ -8,6 +8,7 @@
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Tools/DevToolsArguments.h"

@@ -20,6 +20,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Data/Asset/AssetReferenceFields.h"
+#include "Dev/Tools/Client/Cook/RenderPipelineCoverage.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -31,6 +32,7 @@
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderMessageText.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderStage.h"
@@ -262,7 +264,7 @@ namespace sw
                 passInfo._listOrigin          = listOrigin;
                 passInfo._bUsesMaterialShader = info.usesMaterialShader();
                 passInfo._bAppliesViewMode    = info.shouldApplyViewMode();
-                passInfo._bHasPixelStage      = stages.hasStage( ShaderStage::Pixel );
+                passInfo._bHasPixelStage      = VectorUtil::containsBy<&RenderPassTypeInfo::ShaderStages::Stage::_stage>( stages._listStage, ShaderStage::Pixel );
                 return passInfo;
             }
 
@@ -389,7 +391,7 @@ namespace sw
                         continue;
                     }
                     // 기능마다 패스가 있거나 일부러 뺐다고 적어야 한다. 새 효과를 한 파이프라인에만 넣으면 다른 파일에서 그 효과가 말없이 빠진다.
-                    const optional<RenderPipelineFeature> undeclared = pipelineAsset.findUndeclaredFeature();
+                    const optional<RenderPipelineFeature> undeclared = RenderPipelineCoverage::findUndeclaredFeature( pipelineAsset );
                     if ( undeclared.has_value() )
                     {
                         SW_LOG_ERROR_ID( "ShaderCooker.PipelineFeatureUndeclared", "Shader cook: pipeline '%#' has no pass for %# - add the pass or list it in _listUnsupportedFeature", xmlPath.str(),
@@ -750,7 +752,7 @@ namespace sw
             }
 
             /**
-             * @brief 4-1) 배포 계열 파이프라인마다 머티리얼 변형을 모두 그리는지 봅니다(`RenderPipelineAsset::findMissingMaterialPass`). 그리지 못하면 쿠킹 오류입니다.
+             * @brief 4-1) 배포 계열 파이프라인마다 머티리얼 변형을 모두 그리는지 봅니다(`RenderPipelineCoverage::findMissingMaterialPass`). 그리지 못하면 쿠킹 오류입니다.
              * @details 런타임은 패스가 없는 기능을 조용히 빼고 그려 그 플랫폼 기기에서만 효과가 사라진다. 후처리 머티리얼은 메시에 붙지 않아 묻지 않는다.
              *          파이프라인 목록은 설정 층(바탕 · 플랫폼 × 품질 단계, `ShippedRenderLayer::collect`)의 계열 합집합이다. 구운 머티리얼은 모든 플랫폼의 계열이 그린다.
              */
@@ -773,7 +775,7 @@ namespace sw
                     {
                         if ( MaterialPermutation::hasDefineName( variant._listDefine, kMaterialDomainPostProcessDefine ) )
                             continue;
-                        const utf8* pMissing = pipeline.findMissingMaterialPass( variant._listDefine );
+                        const utf8* pMissing = RenderPipelineCoverage::findMissingMaterialPass( pipeline, variant._listDefine );
                         if ( pMissing == nullptr )
                             continue;
                         bAllDrawn                                           = false;

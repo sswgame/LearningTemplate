@@ -15,12 +15,12 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Base/Job/EditorBackgroundJob.h"
+#include "Editor/Panels/Diagnostics/RenderTarget/Model/GBufferTexelDecoder.h"
 #include "Editor/Panels/Diagnostics/RenderTarget/Model/RenderTargetViewParams.h"
 #include "Editor/Shell/GUI/Panel/EditorViewSurface.h"
 
 #include "Engine/Rendering/Graphics/Diagnostics/RenderTargetInfo.h"
 #include "Engine/Rendering/Renderer/Diagnostics/FrameDebugDrawEvent.h"
-#include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 
 namespace sw::editor
 {
@@ -58,7 +58,7 @@ namespace sw::editor
         const utf8*                 _arrMeaning[4]{};     ///< G버퍼 첨부 채널의 뜻(명세의 정적 글 — 모르면 nullptr)
         vector<GBufferDecodedValue> _listDecodedValue{};  ///< G버퍼 첨부면 명세로 푼 값
         uint8                       _bDepth{ SW_FALSE };
-        uint8                       _bGBuffer{ SW_FALSE }; ///< 고른 타깃이 G버퍼 첨부다(`GBufferLayout::findAttachment`)
+        uint8                       _bGBuffer{ SW_FALSE }; ///< 고른 타깃이 G버퍼 첨부다(`GBufferTexelDecoder::findAttachment`)
     };
 
     /** @brief 분포 잡의 결과와 무엇을 센 것인지(스냅샷의 텍스처 · 밉 · 보기 설정)입니다. */

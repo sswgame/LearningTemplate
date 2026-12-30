@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
 
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -21,6 +22,12 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kMeshVertexCheckField{};
+        /** @brief 모든 배치의 렌더 쪽 값입니다. `getAllBatches` 와 같은 번호 · 같은 길이입니다. */
+        template <>
+        constexpr PrivateField<&GPUScene::_listBatchBinding> kMeshVertexCheckField<struct BatchBinding>{};
+
         struct MeshVertexCheckInternal
         {
             /// 한 번에 견주는 CPU 정점의 상한입니다. 넘는 메시는 견주지 않고 수를 로그에 적는다 — 시나리오 무대의 메시는 모두 든다.
@@ -111,7 +118,7 @@ namespace sw
         _listMesh.clear();
         _listExpected.clear();
         const vector<GPUMeshBatch>&        listBatch   = scene.getAllBatches();
-        const vector<GPUMeshBatchBinding>& listBinding = scene.getBatchBindings();
+        const vector<GPUMeshBatchBinding>& listBinding = kMeshVertexCheckField<BatchBinding>.read( scene );
         unordered_set<const Mesh*>         uniqueSeen; // 배치마다 찾으므로 선형 목록이면 배치 수 × 메시 수다
         uint32                             skippedCount = 0;
         for ( size_t batchIndex = 0; batchIndex < listBatch.size(); ++batchIndex )
@@ -164,7 +171,7 @@ namespace sw
             return;
         for ( const CheckedMesh& checked : _listMesh )
         {
-            const GPUMeshBatchBinding& binding         = scene.getBatchBindings()[checked._batchIndex];
+            const GPUMeshBatchBinding& binding         = kMeshVertexCheckField<BatchBinding>.read( scene )[checked._batchIndex];
             const RHIBufferHandle      proxy           = checked._proxyBuffer;
             const uint32               attributeStride = constant::render::MeshVertexTable::getMeshAttributeStride( checked._format );
             const uint64               positionBytes   = static_cast<uint64>( checked._vertexCount ) * constant::render::kMeshPositionStride;

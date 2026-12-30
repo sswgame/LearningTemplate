@@ -43,6 +43,8 @@ namespace sw
          * @details 슬롯 번호는 프로파일러마다 다르므로 다른 프로파일러로 바뀌면 등록해 둔 슬롯을 버리고 다시 등록합니다.
          */
         void linkProfiler( FrameProfilerSubsystem* pProfiler );
+        /** @brief 패스 @p passName 의 구간 이름(표시 라벨)입니다. 쓰는 쪽(이 클래스)과 이름으로 찾는 쪽(개발 도구의 `GPUTimingRow`)이 이 함수 하나로 만든다. */
+        [[nodiscard]] static string makePassScopeName( string_view passName );
         /** @brief 이번 프레임에 패스 타임스탬프를 써야 하면 true 입니다. 프로파일러가 있고 켜져 있을 때만 씁니다(`GPUFrameTimer::readBack` 이 스위치를 켜는 한 이유). */
         bool isRecording() const;
 

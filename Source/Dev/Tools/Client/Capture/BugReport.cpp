@@ -18,6 +18,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/Rendering/Graphics/RHI/RHIBackendCommandLine.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/World/Replay/ReplayRawInputTrack.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
@@ -29,7 +30,6 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
@@ -385,7 +385,7 @@ namespace sw
         {
             inputs._report._rhiBackend = pRenderer->getDevice()->getBackendName();
             // 플래그는 장치 이름을 글로 맞춰 고르지 않고 백엔드 형식에서 읽는다 — 이름 표가 WebGPU 를 빠뜨렸다.
-            const utf8* pFlag   = RHIBackendInfoTable::findCommandLineName( pRenderer->getDevice()->getBackendType() );
+            const utf8* pFlag   = RHIBackendCommandLine::findName( pRenderer->getDevice()->getBackendType() );
             inputs._backendFlag = pFlag != nullptr ? pFlag : "";
         }
         SceneSubsystem& sceneManager = engine::EngineScopeUtil::getSubsystem<SceneSubsystem>();

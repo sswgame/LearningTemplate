@@ -8,6 +8,8 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
+
 #include "Engine/Rendering/Visual/Component/LightProbeVolumeComponent.h"
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/Rendering/Visual/Component/ReflectionProbeComponent.h"
@@ -20,16 +22,26 @@ namespace sw
 {
     namespace
     {
+        /** @brief 이 파일이 읽는 비공개 멤버입니다(`PrivateField`). */
+        template <typename TName>
+        constexpr UnboundPrivateField kLightDataField{};
+        template <>
+        constexpr PrivateField<&LightProbeVolumeComponent::_volume> kLightDataField<struct LightProbeVolumeBox>{};
+        template <>
+        constexpr PrivateField<&LightProbeVolumeComponent::_probeDataPath> kLightDataField<struct LightProbeVolumeDataPath>{};
+        template <>
+        constexpr PrivateField<&ReflectionProbeComponent::_probeDataPath> kLightDataField<struct ReflectionProbeDataPath>{};
+
         struct LightDataValidatorsInternal
         {
             static void validateLightProbeVolume( const void* pInstance, ValidationContext& context )
             {
                 const LightProbeVolumeComponent& volume    = *static_cast<const LightProbeVolumeComponent*>( pInstance );
-                const float3&                    half      = volume.getVolume()._halfExtents;
+                const float3&                    half      = kLightDataField<LightProbeVolumeBox>.read( volume )._halfExtents;
                 const bool                       bNoExtent = half._x <= 0.0f && half._y <= 0.0f && half._z <= 0.0f;
                 if ( bNoExtent )
                     context.addError( "Extent is 0 on every axis - the volume holds a single probe" );
-                if ( volume.getProbeDataPath().empty() && volume.isRealtime() == false )
+                if ( kLightDataField<LightProbeVolumeDataPath>.read( volume ).empty() && volume.isRealtime() == false )
                     context.addWarning( "Light probe volume is not baked - it gives no indirect light" );
             }
 
@@ -52,7 +64,7 @@ namespace sw
                 const bool                      bNoExtent = half._x <= 0.0f || half._y <= 0.0f || half._z <= 0.0f;
                 if ( bNoExtent )
                     context.addError( "Extent is 0 on some axis - no surface is inside the probe box" );
-                if ( probe.getProbeDataPath().empty() && probe.isRealtime() == false )
+                if ( kLightDataField<ReflectionProbeDataPath>.read( probe ).empty() && probe.isRealtime() == false )
                     context.addWarning( "Reflection probe is not baked - it gives no reflection" );
             }
         };

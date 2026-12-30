@@ -22,6 +22,7 @@ namespace sw
     {
         static constexpr const utf8* kRenderFlagsField = "_renderFlags";
         static constexpr const utf8* kListInstanceField = "_listInstance";
+        static constexpr const utf8* kListPartField = "_listPart";
         static constexpr const utf8* kMeshIDField = "_meshID";
         static constexpr const utf8* kSectionNameField = "_sectionName";
         static constexpr const utf8* kIsBatchProperty = "isBatchProperty";
@@ -29,6 +30,7 @@ namespace sw
 
         static const PrimitiveRenderFlags&           getRenderFlags( const InstancedMeshComponent& self ) { return test::ReflectedFieldRead::readReference<PrimitiveRenderFlags>( self, kRenderFlagsField ); }
         static const vector<InstancedMeshTransform>& getInstances( const InstancedMeshComponent& self ) { return test::ReflectedFieldRead::readReference<vector<InstancedMeshTransform>>( self, kListInstanceField ); }
+        static const vector<HLODMeshPart>&           getParts( const InstancedMeshComponent& self ) { return test::ReflectedFieldRead::readReference<vector<HLODMeshPart>>( self, kListPartField ); }
         static const string&                         getMeshID( const InstancedMeshComponent& self ) { return test::ReflectedFieldRead::readReference<AssetRef<MeshAssetFormat>>( self, kMeshIDField ).path(); }
         static hashed_string                         getSectionName( const InstancedMeshComponent& self ) { return test::ReflectedFieldRead::readReference<hashed_string>( self, kSectionNameField ); }
         static bool                                  isBatchProperty( const InstancedMeshComponent& self, PropertyName propertyName ) { return test::ReflectedMethod<bool( PropertyName )>::call( self, kIsBatchProperty, propertyName ); }

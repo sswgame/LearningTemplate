@@ -1,35 +1,19 @@
 #include "pch.h"
 
-#include "Core/Container/EnumArray.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetIO.h"
-#include "shared/surface/shading_math.hlsli"
+#include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGBufferLayout )
 
-// G버퍼 명세 한 벌 — 셰이더 판 번호 · PSO 포맷 · 값 풀이가 같은 표를 본다.
+// G버퍼 명세 한 벌 — 셰이더 판 번호 · PSO 포맷이 같은 표를 본다.
 
 using namespace sw;
-
-namespace
-{
-    /** @struct GBufferLayoutTestAccess @brief `GBufferLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GBufferLayoutTestAccess
-    {
-        static constexpr const utf8* kGetShadingModelName = "getShadingModelName";
-        static constexpr const utf8* kDecodeShadingModel = "decodeShadingModel";
-
-        static const utf8*              getShadingModelName( optional<ShadingModelID> id ) { return test::ReflectedMethod<const utf8*( optional<ShadingModelID> )>::callStatic<GBufferLayout>( kGetShadingModelName, std::move( id ) ); }
-        static optional<ShadingModelID> decodeShadingModel( float32 encoded ) { return test::ReflectedMethod<optional<ShadingModelID>( float32 )>::callStatic<GBufferLayout>( kDecodeShadingModel, encoded ); }
-    };
-} // namespace
 
 /**
  * @brief [GBufferLayoutTest] 셰이더의 판 번호(binding_output.hlsli `SW_GBUFFER_LAYOUT_VERSION`)가 C++ 명세의 판과 같다 — 한쪽만 바꾸면 진다
@@ -50,7 +34,7 @@ SW_TEST_CASE( GBufferLayoutTest, ShaderVersionMatchesTheLayout )
 }
 
 /**
- * @brief [GBufferLayoutTest] G버퍼 패스의 PSO 포맷은 명세의 첨부 포맷이고, 이름으로 첨부를 찾는다
+ * @brief [GBufferLayoutTest] G버퍼 패스의 PSO 포맷은 명세의 첨부 포맷이다
  */
 SW_TEST_CASE( GBufferLayoutTest, PassFormatsComeFromTheLayout )
 {
@@ -59,55 +43,7 @@ SW_TEST_CASE( GBufferLayoutTest, PassFormatsComeFromTheLayout )
     for ( uint32 slot = 0; slot < GBufferLayout::kAttachmentCount; ++slot )
     {
         SW_EXPECT_TRUE( info.getColorFormats()[slot] == GBufferLayout::kArrAttachment[slot]._format );
-        SW_EXPECT_TRUE( GBufferLayout::findAttachment( GBufferLayout::kArrAttachment[slot]._pName ) == &GBufferLayout::kArrAttachment[slot] );
     }
-    SW_EXPECT_TRUE( GBufferLayout::findAttachment( "SceneColor" ) == nullptr );
-}
-
-/**
- * @brief [GBufferLayoutTest] 값 풀이는 셰이더 읽기와 같다 — 노멀 칸 (0, 0) 은 +Z, 머티리얼 칸은 금속도 · 거칠기 · 반사율 · 가림, 알베도 알파는 셰이딩 모델 번호
- */
-SW_TEST_CASE( GBufferLayoutTest, DecodeFollowsTheShaderEncoding )
-{
-    vector<GBufferDecodedValue> listValue;
-    GBufferLayout::decodeTexel( GBufferLayout::kArrAttachment[1], float4{ 0.0f, 0.0f, 0.0f, 0.0f }, listValue );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listValue.size() ) );
-    SW_EXPECT_EQUAL( 3u, listValue[0]._componentCount );
-    SW_EXPECT_NEAR( 1.0f, listValue[0]._value._z, 1.0e-5f );
-
-    GBufferLayout::decodeTexel( GBufferLayout::kArrAttachment[2], float4{ 0.25f, 0.75f, 0.5f, 1.0f }, listValue );
-    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listValue.size() ) ); // 금속도 · 거칠기 · 반사율 · 가림
-    SW_EXPECT_NEAR( 0.25f, listValue[0]._value._x, 1.0e-6f );
-    SW_EXPECT_NEAR( 0.75f, listValue[1]._value._x, 1.0e-6f );
-    SW_EXPECT_NEAR( 0.5f, listValue[2]._value._x, 1.0e-6f );
-    SW_EXPECT_NEAR( 1.0f, listValue[3]._value._x, 1.0e-6f );
-
-    GBufferLayout::decodeTexel( GBufferLayout::kArrAttachment[0], float4{ 0.5f, 0.5f, 0.5f, shadermath::ShadingMath::encodeShadingModel( static_cast<uint32>( ShadingModelID::Cloth ), 0b101u ) }, listValue );
-    SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listValue.size() ) );
-    SW_EXPECT_NEAR( static_cast<float32>( ShadingModelID::Cloth ), listValue[3]._value._x, 1.0e-6f );
-    SW_EXPECT_TRUE( string_view( listValue[3]._pName ) == "Shading model: Cloth" );
-}
-
-/**
- * @brief [GBufferLayoutTest] 셰이딩 모델 번호와 조명 채널 넷은 8 비트 UNORM 칸을 지나도 그대로 돌아온다 — 클리어 0 은 None(그리지 않음), 표 밖 값은 Count
- * @details 채널 비트가 번호를 바꾸면(번호 칸을 덮으면) 디퍼드가 다른 셰이딩 모델로 푼다. 채널 넷 밖의 비트는 칸이 없어 버린다.
- */
-SW_TEST_CASE( GBufferLayoutTest, ShadingModelRoundTripsThroughUnorm8 )
-{
-    const uint32 arrChannelMask[] = { 0u, 1u, 0b1010u, 0xFu, 0xFFFFFFu };
-    for ( const ShadingModelID shadingModelID : EnumRange<ShadingModelID>{} )
-    {
-        for ( const uint32 channels : arrChannelMask )
-        {
-            const float32 encoded   = shadermath::ShadingMath::encodeShadingModel( static_cast<uint32>( shadingModelID ), channels );
-            const float32 quantized = static_cast<float32>( MathUtil::roundToInt<uint32>( encoded * 255.0f ) ) / 255.0f; // RGBA8 에 적고 읽은 값
-            SW_EXPECT_TRUE( GBufferLayoutTestAccess::decodeShadingModel( quantized ) == shadingModelID );
-            SW_EXPECT_EQUAL( channels & 0xFu, shadermath::ShadingMath::decodeLightingChannels( quantized ) );
-        }
-    }
-    SW_EXPECT_TRUE( GBufferLayoutTestAccess::decodeShadingModel( 0.0f ) == ShadingModelID::None );
-    SW_EXPECT_FALSE( GBufferLayoutTestAccess::decodeShadingModel( 1.0f ).has_value() );
-    SW_EXPECT_TRUE( string_view( GBufferLayoutTestAccess::getShadingModelName( nullopt ) ) == "Shading model: (out of table)" );
 }
 
 /**
@@ -129,7 +65,7 @@ SW_TEST_CASE( GBufferLayoutTest, ShaderShadingModelTableMatchesTheEnum )
 }
 
 /**
- * @brief [GBufferLayoutTest] 판 3 의 넷째 슬롯(SV_TARGET3)은 화면 속도다 — 역할 Velocity, R16G16 실수, 클리어 0, 값은 u · v 그대로(부호 있는 UV 차이)
+ * @brief [GBufferLayoutTest] 판 3 의 넷째 슬롯(SV_TARGET3)은 화면 속도다 — 역할 Velocity, R16G16 실수
  */
 SW_TEST_CASE( GBufferLayoutTest, VelocityIsTheFourthSlot )
 {
@@ -139,11 +75,6 @@ SW_TEST_CASE( GBufferLayoutTest, VelocityIsTheFourthSlot )
     SW_EXPECT_EQUAL( 6u, GBufferLayout::kAttachmentCount ); // 사용자 칸 · 장면 색이 뒤를 잇는다
     SW_EXPECT_TRUE( velocity._role == EngineTextureRole::Velocity );
     SW_EXPECT_TRUE( velocity._format == RHIFormat::R16G16_FLOAT );
-    vector<GBufferDecodedValue> listValue;
-    GBufferLayout::decodeTexel( velocity, float4{ 0.125f, -0.25f, 0.0f, 0.0f }, listValue );
-    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listValue.size() ) );
-    SW_EXPECT_NEAR( 0.125f, listValue[0]._value._x, 1.0e-6f );
-    SW_EXPECT_NEAR( -0.25f, listValue[1]._value._x, 1.0e-6f );
 }
 
 SW_TEST_FILE_END()

@@ -646,7 +646,7 @@ namespace sw
          * @brief 이 패스가 그리는 배치 목록(반투명 · 불투명)이 이 머티리얼의 배치가 가는 목록인지 반환합니다. 머티리얼이 없는 배치(nullptr)는 불투명 목록이다.
          * @details 반투명 목록에는 `alphaMode="Blend"` 머티리얼만 가고, 그 머티리얼만 `MATERIAL_BLEND_TRANSLUCENT` 를 낸다(읽기 검사 `Material.DrawListMismatch`).
          *          다른 목록의 패스는 그 배치를 만나지 않으므로 변형 PSO 도 셰이더 바이너리도 필요 없다 — 유리 머티리얼의 G버퍼 · 그림자 변형, 불투명 머티리얼의 반투명 패스 변형.
-         *          PSO 미리 만들기(`MaterialPSOVariantManager::warmPinnedMaterialPSOs`), 파이프라인의 머티리얼 패스 판정(`RenderPipelineAsset::findMissingMaterialPass`), 셰이더 쿠커가 같은 함수를 부른다.
+         *          PSO 미리 만들기(`MaterialPSOVariantManager::warmPinnedMaterialPSOs`), 파이프라인의 머티리얼 패스 판정(개발 도구의 `RenderPipelineCoverage::findMissingMaterialPass`), 셰이더 쿠커가 같은 함수를 부른다.
          *          언리얼 `FMeshPassProcessor` 가 블렌드 모드로 메시 배치를 패스마다 거르는 자리다(베이스 패스는 반투명을, 반투명 패스는 불투명을 받지 않아 그 셰이더도 만들지 않는다).
          */
         bool shouldDrawBatchListOf( const vector<string>* pListMaterialDefine ) const
@@ -838,12 +838,6 @@ namespace sw
         vector<Stage> _listStage;
         /** @brief 컴퓨트 구현(`_implementation="Compute"`)의 CS 입니다. 네이티브 bindless 에서만 돌지만(`RenderGraphPassDesc::usesComputeImplementation`) 쿠커는 늘 굽는다(에뮬 백엔드는 픽셀 구현이 돈다). */
         optional<Stage> _computeImplementation;
-
-        /** @brief 스테이지 @p stage 가 있으면 true 입니다. */
-        [[nodiscard]] bool hasStage( ShaderStage stage ) const
-        {
-            return VectorUtil::containsBy<&Stage::_stage>( _listStage, stage );
-        }
     };
 
     /**

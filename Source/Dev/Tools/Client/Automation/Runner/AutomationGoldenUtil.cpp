@@ -13,11 +13,11 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Engine/Rendering/Graphics/RHI/RHIBackendCommandLine.h"
 #include "Dev/Tools/DevToolsArguments.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 
 #include "sw/config/AutomationReportKeys.gen.h"
 #include "sw/config/ScriptReadKeys.gen.h"
@@ -94,7 +94,7 @@ namespace sw
 
     optional<string_view> AutomationGoldenUtil::findBackendTag( uint32 backendIndex )
     {
-        const utf8* pName = RHIBackendInfoTable::findCommandLineName( static_cast<RHIBackend>( backendIndex ) );
+        const utf8* pName = RHIBackendCommandLine::findName( static_cast<RHIBackend>( backendIndex ) );
         if ( pName == nullptr )
             return nullopt;
         return string_view{ pName };

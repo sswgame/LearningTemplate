@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimingRow.h"
+#include "Dev/Tools/Client/Render/GPUTimingRow.h"
 
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
@@ -8,6 +8,7 @@
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Diagnostics/Profiling/ProfileStatGroup.h"
+#include "Engine/Rendering/Renderer/Frame/Timeline/GPUPassTimeline.h"
 
 namespace sw
 {
@@ -31,14 +32,6 @@ namespace sw
         }
     } // namespace
 
-    string GPUTimingRow::makePassScopeName( string_view passName )
-    {
-        // 앞머리는 보고 표에서 같은 이름의 CPU 구간과 눈으로 가르는 라벨이다. 무엇의 구간인지는 그룹(`ProfileStatGroup::kGPUPass`)이 든다.
-        string scopeName{ "GPU." };
-        scopeName += string{ passName };
-        return scopeName;
-    }
-
     vector<GPUTimingRow> GPUTimingRow::collect( const FrameProfilerSubsystem& profiler )
     {
         vector<GPUTimingRow> listRow;
@@ -57,7 +50,7 @@ namespace sw
 
     bool GPUTimingRow::tryGetMilliseconds( const FrameProfilerSubsystem& profiler, string_view passName, float64& outMilliseconds )
     {
-        const string scopeName = makePassScopeName( passName );
+        const string scopeName = GPUPassTimeline::makePassScopeName( passName );
         return tryGetLastMilliseconds( profiler, ProfileStatGroup::kGPUPass, scopeName.c_str(), outMilliseconds );
     }
 

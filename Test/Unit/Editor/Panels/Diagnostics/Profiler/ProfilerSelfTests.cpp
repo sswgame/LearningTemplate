@@ -45,7 +45,7 @@ namespace sw::editor
             }
             (void)context.expect( pTable != nullptr, "the profiler GPU Memory tab never drew its tracker table" );
             const RHIMemoryTracker& tracker = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice()->getMemoryTracker();
-            (void)context.expect( tracker.getTrackedBytes() > 0, "the GPU memory tracker is empty in a running editor" );
+            (void)context.expect( tracker.makeSummary()._trackedBytes > 0, "the GPU memory tracker is empty in a running editor" );
             (void)editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().setPanelOpen( kProfilerPanelID, false );
             return test::TestStep::Done;
         }

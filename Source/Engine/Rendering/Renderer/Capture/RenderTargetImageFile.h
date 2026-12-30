@@ -10,28 +10,17 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Math/PackedValues.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
-
 namespace sw
 {
-    struct LocalCalendarTime;
-
     /**
      * @struct RenderTargetImageFile
-     * @brief 읽어 온 픽셀을 RGBA8 로 풀고 파일로 쓰는 정적 함수 모음입니다. 실행 중 스크린샷(`RenderThread::requestScreenshot`)의 기본 경로도 여기서 짓는다.
+     * @brief 읽어 온 픽셀을 RGBA8 로 풀고 파일로 쓰는 정적 함수 모음입니다.
      */
-    REFLECT( DevReflect )
     struct SW_API RenderTargetImageFile
     {
-        REFLECT_BODY( DevReflect );
-
-        /** @brief 지금 지역 시각의 스크린샷 기본 경로를 빈 파일로 잡아 돌려줍니다(같은 초면 `-2` …). 잡지 못하면 빈 글입니다(이유는 로그). */
-        static AbsolutePath reserveScreenshotPath();
-
         /**
          * @brief 읽어 온 픽셀을 빈틈없는 RGBA8(위 행부터, 알파 255)로 풉니다. PPM 과 PNG 가 같이 씁니다.
          *        텍셀 풀기는 `RenderTargetReadback::findTexelDecoder` 이고, 풀 수 없는 포맷(D24 · 블록 압축 · Unknown)이면 false 입니다.
@@ -49,10 +38,5 @@ namespace sw
          * @details 픽셀을 먼저 들여다보는 쪽(편집기 UI 캡처의 마젠타 비율)이 푼 결과를 그대로 넘긴다 - 예전에는 `writeImageFile` 이 같은 그림을 한 번 더 풀었다.
          */
         [[nodiscard]] static bool writeRGBA8File( const vector<uint8>& rgbaBytes, uint32 width, uint32 height, const AbsolutePath& outFilePath );
-
-    private:
-        /** @brief @p localTime 의 스크린샷 기본 경로 `Screenshots/<yyyyMMdd-HHmmss>.png` 입니다(언리얼 HighResShot, 유니티 Game view 스크린샷과 같은 PNG). */
-        FUNCTION( TestCallable )
-        static AbsolutePath makeScreenshotPath( const LocalCalendarTime& localTime );
     };
 } // namespace sw

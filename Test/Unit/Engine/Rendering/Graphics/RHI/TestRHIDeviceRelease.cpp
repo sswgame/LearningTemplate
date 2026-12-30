@@ -41,14 +41,14 @@ SW_TEST_CASE( RHIDeviceReleaseTest, TrackerFollowsCreationAndTheGPURelease )
     RHIGeometryBuffer buffer;
     SW_REQUIRE_TRUE( buffer.createVertex( device, &value, sizeof( value ) ) );
     SW_EXPECT_EQUAL( 1u, getLiveCount( device, RHIMemoryType::Buffer ) );
-    SW_EXPECT_EQUAL( kBufferBytes, device.getMemoryTracker().getTrackedBytes() );
+    SW_EXPECT_EQUAL( kBufferBytes, device.getMemoryTracker().makeSummary()._trackedBytes );
 
     buffer.release( &device );
     SW_EXPECT_EQUAL( 1u, getLiveCount( device, RHIMemoryType::Buffer ) );
     SW_EXPECT_EQUAL( 1u, IRHIDeviceTestAccess::getPendingReleaseCount( device ) );
     device.completeGPUFrames();
     SW_EXPECT_EQUAL( 0u, getLiveCount( device, RHIMemoryType::Buffer ) );
-    SW_EXPECT_EQUAL( uint64( 0 ), device.getMemoryTracker().getTrackedBytes() );
+    SW_EXPECT_EQUAL( uint64( 0 ), device.getMemoryTracker().makeSummary()._trackedBytes );
 }
 
 /**

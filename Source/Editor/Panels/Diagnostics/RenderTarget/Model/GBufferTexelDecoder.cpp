@@ -1,17 +1,16 @@
 #include "pch.h"
 
-#include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
+#include "Editor/Panels/Diagnostics/RenderTarget/Model/GBufferTexelDecoder.h"
 
-#include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 
 #include "shared/surface/shading_math.hlsli"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
-namespace sw
+namespace sw::editor
 {
-    optional<ShadingModelID> GBufferLayout::decodeShadingModel( float32 encoded )
+    optional<ShadingModelID> GBufferTexelDecoder::decodeShadingModel( float32 encoded )
     {
         const uint32 id = shadermath::ShadingMath::decodeShadingModel( encoded );
         if ( id < static_cast<uint32>( ShadingModelID::Count ) )
@@ -19,14 +18,14 @@ namespace sw
         return nullopt;
     }
 
-    const utf8* GBufferLayout::getShadingModelName( optional<ShadingModelID> id )
+    const utf8* GBufferTexelDecoder::getShadingModelName( optional<ShadingModelID> id )
     {
         return id.has_value() && *id < ShadingModelID::Count ? EnumNameCache::getEnumText( *id ) : "Shading model: (out of table)";
     }
 
-    const GBufferLayout::AttachmentDesc* GBufferLayout::findAttachment( string_view name )
+    const GBufferLayout::AttachmentDesc* GBufferTexelDecoder::findAttachment( string_view name )
     {
-        for ( const AttachmentDesc& desc : kArrAttachment )
+        for ( const GBufferLayout::AttachmentDesc& desc : GBufferLayout::kArrAttachment )
         {
             if ( name == string_view( desc._pName ) )
                 return &desc;
@@ -34,13 +33,13 @@ namespace sw
         return nullptr;
     }
 
-    void GBufferLayout::decodeTexel( const AttachmentDesc& desc, const float4& raw, vector<GBufferDecodedValue>& outListValue )
+    void GBufferTexelDecoder::decodeTexel( const GBufferLayout::AttachmentDesc& desc, const float4& raw, vector<GBufferDecodedValue>& outListValue )
     {
         outListValue.clear();
         const float32 arrRaw[4] = { raw._x, raw._y, raw._z, raw._w };
         for ( uint32 channel = 0; channel < desc._channelCount; ++channel )
         {
-            const AttachmentDesc::ChannelDesc& channelDesc = desc._arrChannel[channel];
+            const GBufferLayout::AttachmentDesc::ChannelDesc& channelDesc = desc._arrChannel[channel];
             switch ( channelDesc._type )
             {
                 case GBufferChannelType::Unused:
@@ -79,4 +78,4 @@ namespace sw
             }
         }
     }
-} // namespace sw
+} // namespace sw::editor

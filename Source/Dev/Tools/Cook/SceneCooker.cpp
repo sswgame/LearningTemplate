@@ -13,6 +13,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 #include "Dev/Engine/World/Scene/SceneCookProcessor.h"
 #include "Dev/Tools/Cook/CookCache.h"
@@ -58,6 +59,12 @@ namespace sw
 {
     namespace
     {
+        /** @brief 이 파일이 읽는 비공개 멤버입니다(`PrivateField`). */
+        template <typename TName>
+        constexpr UnboundPrivateField kSceneCookerField{};
+        template <>
+        constexpr PrivateField<&PostProcessVolumeComponent::_values> kSceneCookerField<struct PostProcessVolumeValues>{};
+
         /**
          * @brief 씬 하나의 원본 읽기와 곁 출력용 짓기를 그 씬을 굽는 작업들(씬 · 프리로드 목록 · HLOD 메시 · 쿠킹 변환 곁 출력)이 나눠 쓰는 묶음입니다.
          *        작업마다 같은 파일을 다시 읽고 변환마다 같은 씬을 다시 짓던 것을 씬마다 한 번으로 줄인다.
@@ -647,7 +654,7 @@ namespace sw
         // 화면 공간 반사는 카메라 값이나 그 칸을 덮어쓴 후처리 볼륨의 세기가 켠다(세기 0 이면 패스를 그리지 않는다).
         manager.forEachComponentOfType<PostProcessVolumeComponent>( DevSceneIterationAccess::getKey(), [&addFeature]( const PostProcessVolumeComponent* pVolume )
         {
-            if ( pVolume->isOverridden( SW_PROPERTY_NAME( PostProcessSettings, _screenSpaceReflectionIntensity ) ) && pVolume->getValues()._screenSpaceReflectionIntensity > 0.0f )
+            if ( pVolume->isOverridden( SW_PROPERTY_NAME( PostProcessSettings, _screenSpaceReflectionIntensity ) ) && kSceneCookerField<PostProcessVolumeValues>.read( *pVolume )._screenSpaceReflectionIntensity > 0.0f )
                 addFeature( RenderPipelineFeature::ScreenSpaceReflection );
         } );
         // 모션 블러는 카메라마다 사용자 설정(graphics.motionBlur, 기본 켬)이 켠다. 피사계 심도는 렌즈 조리개가 켜고 직교 카메라는 꺼진다(`FrameViewResources` 의 패스 판정과 같다).

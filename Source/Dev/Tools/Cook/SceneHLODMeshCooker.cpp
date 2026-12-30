@@ -8,6 +8,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
+
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
@@ -27,6 +29,12 @@ namespace sw
 {
     namespace
     {
+        /** @brief 이 파일이 읽는 비공개 멤버입니다(`PrivateField`). */
+        template <typename TName>
+        constexpr UnboundPrivateField kSceneHLODMeshField{};
+        template <>
+        constexpr PrivateField<&InstancedMeshComponent::_listPart> kSceneHLODMeshField<struct InstancedMeshParts>{};
+
         struct SceneHLODMeshCookerInternal
         {
             static constexpr string_view kMeshSuffix = ".hlod.mesh";
@@ -47,7 +55,7 @@ namespace sw
             [[nodiscard]] static bool appendSection( const InstancedMeshComponent& component, const hashed_string& sectionName, string_view scenePath, MeshAssetData& inoutData )
             {
                 const uint32 firstIndex = static_cast<uint32>( inoutData._listIndex.size() );
-                for ( const HLODMeshPart& part : component.getParts() )
+                for ( const HLODMeshPart& part : kSceneHLODMeshField<InstancedMeshParts>.read( component ) )
                 {
                     const string&          meshID = part._meshID.path();
                     const shared_ptr<Mesh> mesh   = MeshCache::loadAssetOrPrimitive( meshID, MeshCPUAccess::Keep );

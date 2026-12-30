@@ -51,7 +51,7 @@ namespace sw::editor
         string  _budgetText{}; ///< 예산을 모르면 "-"
         string  _largestFreeText{};
         string  _fragmentationText{};
-        float32 _fragmentation{ 0.0f }; ///< 0 ~ 1 (`RHIMemoryHeapStats::computeFragmentation`)
+        float32 _fragmentation{ 0.0f }; ///< 빈 바이트 가운데 가장 큰 빈 구간에 들지 못한 몫(0 ~ 1)
     };
 
     /** @brief Memory 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */

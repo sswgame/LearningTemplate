@@ -5,7 +5,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/expected.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
 
@@ -41,10 +40,6 @@ namespace sw
         bool    isShowingImpostor() const { return _bShowingImpostor == SW_TRUE; }
         /** @brief `MeshLODSubsystem` 이 지금 상태를 적습니다. */
         void setShowingImpostor( bool bShowing ) { _bShowingImpostor = bShowing ? SW_TRUE : SW_FALSE; }
-
-        /** @brief 지금 임포스터로 그리는 수입니다. 컴포넌트가 하나도 없으면 값이 없어 감시 값이 실패합니다(빈 측정으로 통과하지 않는다). */
-        FUNCTION( Watch = "Impostor.ShownCount", Tooltip = "Meshes of the scene currently drawn as impostor cards" )
-        static optional<float32> findShownCount();
 
     private:
         PROPERTY( Category = "Impostor", DisplayName = "Screen Size", Tooltip = "Switch to the impostor below this screen size (bounding radius in NDC); 0 disables it", Min = 0.0, Max = 1.0 )

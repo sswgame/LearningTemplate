@@ -111,13 +111,8 @@ namespace sw
         [[nodiscard]] static bool bake( const BakeStepKey<MeshImpostor>& key, const MeshAssetData& data, const vector<Surface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
                                         Atlas& outAtlas );
         /**
-         * @brief 아틀라스를 밉 사슬이 든 DDS 두 장으로 씁니다(알베도 `R8G8B8A8_UNORM_SRGB`, 노멀 · 깊이 `R8G8B8A8_UNORM`). 밉은 프레임 안에서만 줄인다(이웃 프레임이 섞이지 않게).
-         * @return 쓰기에 실패하면 false 입니다.
-         */
-        [[nodiscard]] bool writeAtlasTextures( const Atlas& atlas, const AbsolutePath& albedoPath, const AbsolutePath& normalDepthPath ) const;
-        /**
          * @brief 아틀라스 한 장의 RGBA8 밉 사슬입니다(밉 0 부터 `getMipCount` 장, 밉마다 한 변이 절반). @p bAlbedo 가 true 면 알베도, false 면 노멀 · 깊이다.
-         * @details `writeAtlasTextures` 와 쿠킹 변형(ASTC · ETC2, `ModelImporter`)이 같은 밉을 인코딩한다. 일반 밉 필터로 다시 만들면 작은 밉에서 이웃 프레임이 섞인다.
+         * @details 아틀라스 DDS 와 쿠킹 변형(ASTC · ETC2)이 같은 밉을 쓴다(`ModelImporter`). 이웃 프레임이 섞이지 않게 밉은 프레임 안에서만 줄인다. 일반 밉 필터로 다시 만들면 작은 밉에서 이웃 프레임이 섞인다.
          * @return 칸이 범위 밖이거나 아틀라스 크기가 맞지 않으면 빈 목록입니다.
          */
         [[nodiscard]] vector<vector<uint8>> makeAtlasMipChain( const Atlas& atlas, bool bAlbedo ) const;

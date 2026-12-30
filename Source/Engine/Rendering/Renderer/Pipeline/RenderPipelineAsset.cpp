@@ -15,7 +15,6 @@
 #include "Engine/Data/Content/AssetCookPath.h"
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
-#include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/Material/RenderBlendPreset.h"
 #include "Engine/Rendering/Graphics/RHI/Command/RHIRenderPassInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
@@ -464,49 +463,6 @@ namespace sw
                 return false;
         }
         return true;
-    }
-
-    optional<RenderPipelineFeature> RenderPipelineAsset::findUndeclaredFeature() const
-    {
-        if ( _desc._shadingModel == RenderPipelineShadingModel::Custom )
-            return nullopt;
-        for ( const RenderPipelineFeature feature : EnumRange<RenderPipelineFeature>{} )
-        {
-            if ( supportsFeature( feature ) == false && isDeclaredUnsupported( feature ) == false )
-                return feature;
-        }
-        return nullopt;
-    }
-
-    bool RenderPipelineAsset::isDeclaredUnsupported( RenderPipelineFeature feature ) const
-    {
-        return VectorUtil::contains( _desc._listUnsupportedFeature, feature );
-    }
-
-    const utf8* RenderPipelineAsset::findMissingMaterialPass( const vector<string>& listMaterialDefine ) const
-    {
-        const bool bSceneColor = ContainerUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
-        {
-            const RenderPassTypeInfo& info = RenderPassTypeInfo::find( pass._type );
-            return info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() && info.shouldDrawBatchListOf( &listMaterialDefine ) &&
-                   pass._resolvedMaterialFilter.shouldDraw( &listMaterialDefine );
-        } );
-        if ( bSceneColor == false )
-            return kMissingSceneColorPass;
-        for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._listType )
-        {
-            // 줄의 글은 표가 사는 동안(엔진이 내릴 때까지) 산다 — 돌려주는 포인터가 그 글을 가리킨다.
-            const string& featureDefine = info.getDefaultMaterialFilter()._requiredDefine;
-            // 장면 색 패스가 요구하는 define(포워드 전용)은 그릴 패스를 고르는 표지라 위 판정이 본다.
-            const bool bSceneColorPass = featureDefine.empty() == false && info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() == false;
-            if ( bSceneColorPass == false || MaterialPermutation::hasDefineName( listMaterialDefine, featureDefine ) == false )
-                continue;
-            const bool bFeaturePass = ContainerUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
-            { return pass._resolvedMaterialFilter._requiredDefine == featureDefine && pass._resolvedMaterialFilter.shouldDraw( &listMaterialDefine ); } );
-            if ( bFeaturePass == false )
-                return featureDefine.c_str();
-        }
-        return nullptr;
     }
 
     bool RenderPipelineAsset::supportsViewMode( RenderViewMode viewMode ) const

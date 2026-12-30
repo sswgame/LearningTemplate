@@ -3,28 +3,14 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/mutex.h"
-#include "Core/Container/unordered_map.h"
-#include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Log/Logger.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
-#include "Engine/Data/Content/ContentHash.h"
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidator.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
-#include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
-#include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
-#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/RHIBackend.h"
 
 namespace sw
@@ -40,12 +26,6 @@ namespace sw
         listDefine.reserve( listPermutation.size() );
         ShaderMacroDefine::appendParsed( listPermutation, listDefine );
         return listDefine;
-    }
-
-    vector<string> ShaderCooker::makeCanonicalPermutation( const vector<string>& listPermutation )
-    {
-        // 쿠킹(문자열)과 런타임(ShaderMacroDefine)이 같은 해시를 내도록 문자열도 컴파일러에 갈 이름 · 값으로 먼저 푼다.
-        return makeCanonicalDefines( makeCompileDefines( listPermutation ) );
     }
 
     uint64 ShaderCooker::computeDefineHash( const vector<ShaderMacroDefine>& listDefine )
@@ -100,36 +80,6 @@ namespace sw
         return computeBinaryFileName( desc._source.getStemLower(), desc._stage, desc._entryPoint, computeDefineHash( desc._listDefine ), getExtensionForFormat( desc._targetFormat ) );
     }
 
-    vector<ShaderCooker::BinaryNameCollision> ShaderCooker::findBinaryNameCollisions( const vector<ShaderCookRequest>& listRequest )
-    {
-        // 키 = (소문자 셰이더 경로, 확장자 없는 바이너리 이름). 같은 키에 정본 define 이 다르면 한 파일을 두 변형이 덮는다.
-        struct Claim
-        {
-            size_t         _requestIndex;
-            vector<string> _listCanonical;
-        };
-        unordered_map<string, Claim> mapClaim;
-        vector<BinaryNameCollision>  listCollision;
-        for ( size_t index = 0; index < listRequest.size(); ++index )
-        {
-            const ShaderCookRequest&                 request  = listRequest[index];
-            const string                             fileName = computeBinaryFileName( ShaderSourceID{ request._shaderPath }.getStemLower(), request._stage, request._entryPoint, request._permutationHash, string_view{} );
-            StringBuilder<constant::buffer::kMax256> keyBuilder;
-            keyBuilder.append( PathUtil::normalizePath( request._shaderPath ).view() ).append( '\n' ).append( fileName );
-            string         key           = keyBuilder.toString();
-            vector<string> listCanonical = makeCanonicalPermutation( request._listPermutation );
-            const auto     foundIt       = mapClaim.find( key );
-            if ( foundIt == mapClaim.end() )
-            {
-                mapClaim.emplace( std::move( key ), Claim{ index, std::move( listCanonical ) } );
-                continue;
-            }
-            if ( ( foundIt->second._listCanonical == listCanonical ) == false )
-                listCollision.push_back( BinaryNameCollision{ foundIt->second._requestIndex, index, fileName } );
-        }
-        return listCollision;
-    }
-
     string_view ShaderCooker::getSubfolderForFormat( RHIBackend format )
     {
         // 표는 열거자마다 한 줄을 열거값 순서로 담는다(`RHIBackendInfoTable::isOrderedByBackend`). 못 찾는 값은 `Count` 이거나 범위 밖이라 기본 백엔드 폴더로 물러나지 않고 멈춘다.
@@ -157,44 +107,6 @@ namespace sw
                 return info._backend;
         }
         return nullopt;
-    }
-
-    ShaderCompileDesc ShaderCooker::makeCompileDesc( const ShaderSourceID& source, string_view entryPoint, ShaderStage stage, RHIBackend targetFormat,
-                                                     const ShaderEnginePolicy& enginePolicy, const vector<string>& listPermutation )
-    {
-        ShaderCompileDesc desc{};
-        desc._source       = source;
-        desc._entryPoint   = entryPoint;
-        desc._stage        = stage;
-        desc._targetFormat = targetFormat;
-        desc._enginePolicy = enginePolicy;
-        desc._listDefine   = makeCompileDefines( listPermutation );
-        return desc;
-    }
-
-    bool ShaderCooker::writeBinary( const ShaderCompileDesc& desc, const ShaderCompileResult& compileResult, const AbsolutePath& outputPath, bool& outbWritten )
-    {
-        outbWritten = false;
-        if ( compileResult._bSuccess == false || compileResult._bytecode.empty() )
-        {
-            SW_LOG_WARNING_ID( "ShaderCooker.FailedCompileShader", "Failed to compile shader '%#' [%#] for %#: %#", desc._source.c_str(), desc._entryPoint, getSubfolderForFormat( desc._targetFormat ),
-                               compileResult._errorMessage.c_str() );
-            return false;
-        }
-
-        // 무변경 재쿠킹이 파일을 건드리지 않는다 — 내용 해시는 도장(크기 · 시각)이 그대로면 파일을 다시 읽지 않는다.
-        const expected<uint64> existingHash = FileUtil::isRegularFile( outputPath ) ? ContentHash::computeFile( outputPath ) : expected<uint64>{ uint64{ 0 } };
-        if ( existingHash.has_value() && *existingHash == compileResult._record._outputHash ) // 읽지 못한 옛 파일은 다시 쓴다
-            return true;
-        if ( FileUtil::writeFile( outputPath, compileResult._bytecode ).has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "ShaderCooker.FailedWriteCookedBytecode", "Failed to write cooked bytecode to %#", outputPath.str() );
-            return false;
-        }
-        SW_LOG_INFO_ID( "ShaderCooker.CookedShaderUBytes", "Cooked shader '%#' [%#] -> '%#' (%# bytes)", desc._source.c_str(), desc._entryPoint, outputPath.str(),
-                        static_cast<uint64>( compileResult._bytecode.size() ) );
-        outbWritten = true;
-        return true;
     }
 
     SW_ASSET_TYPE( ShaderBinary, ShaderCooker::kAssetType );

@@ -14,6 +14,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Engine/Rendering/Graphics/RHI/RHIBackendCommandLine.h"
 #include "Dev/Tools/Client/Automation/Runner/TestRunOutputParser.h"
 
 #include "Editor/Automation/EditorSelfTestRunner.h"
@@ -30,7 +31,6 @@
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
@@ -94,7 +94,7 @@ namespace sw::editor
             const FrameRenderer& renderer = editor::EditorSubsystem::getSubsystem<FrameRenderer>();
             if ( renderer.getDevice() == nullptr )
                 return string{}; // 장치가 아직 없으면 플래그를 모른다
-            const utf8* pFlag = RHIBackendInfoTable::findCommandLineName( renderer.getDevice()->getBackendType() );
+            const utf8* pFlag = RHIBackendCommandLine::findName( renderer.getDevice()->getBackendType() );
             if ( pFlag == nullptr )
                 return string{};
             StringBuilder<constant::buffer::kMax32> flagBuilder;

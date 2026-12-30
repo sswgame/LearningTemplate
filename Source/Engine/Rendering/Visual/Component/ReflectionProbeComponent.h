@@ -50,8 +50,6 @@ namespace sw
         bool tryComputeStreamingBounds( AABB& outBox ) const override;
         /** @brief 상자 경계 안쪽에서 반사가 앰비언트로 섞여 사라지는 폭(m)입니다. */
         float32 getBlendDistance() const { return _blendDistance; }
-        /** @brief 베이크 결과(`.reflprobe`) 경로입니다. 비었으면 베이크하지 않은 프로브입니다. */
-        const string& getProbeDataPath() const { return _probeDataPath.path(); }
 
         /** @brief 쓸 수 있는 반사 데이터입니다. 베이크하지 않았거나, 읽지 못했거나, 구운 위치가 지금 위치와 다르면 nullptr 입니다. 실시간으로 찍은 데이터는 위치를 견주지 않는다. */
         const ReflectionProbeAsset* findProbeData() const;

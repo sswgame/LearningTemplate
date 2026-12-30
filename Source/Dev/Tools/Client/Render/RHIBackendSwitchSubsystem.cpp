@@ -23,6 +23,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
+#include "Dev/Engine/Rendering/Graphics/RHI/RHIBackendCommandLine.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
@@ -42,7 +43,7 @@
 
 namespace sw
 {
-    /** @brief `SwapBackend` 의 인자입니다(`RHIBackendInfoTable::findByCommandLineName` 의 이름 · `other` · `start`). */
+    /** @brief `SwapBackend` 의 인자입니다(`RHIBackendCommandLine::findInfo` 의 이름 · `other` · `start`). */
     REFLECT()
     struct AutomationSwapBackendParams
     {
@@ -147,7 +148,7 @@ namespace sw
             }
 
 #if SW_WITH_DYNAMIC_MODULES
-            /** @brief `backend="other"`: 지금과 다른 백엔드(`RHIAvailability::tryGetOtherBackend`. Windows 는 DirectX 12 가 아니면 DirectX 12, DirectX 12 면 DirectX 11, Linux 는 Vulkan ↔ OpenGL)입니다. 플랫폼마다 늘 있는 둘이라 어느 백엔드로 시작해도 건넌다. */
+            /** @brief `backend="other"`: 지금과 다른 백엔드(`tryGetOtherBackend`. Windows 는 DirectX 12 가 아니면 DirectX 12, DirectX 12 면 DirectX 11, Linux 는 Vulkan ↔ OpenGL)입니다. 플랫폼마다 늘 있는 둘이라 어느 백엔드로 시작해도 건넌다. */
             static constexpr const utf8* kOtherBackend = "other";
             /** @brief `backend="start"`: 시나리오가 시작할 때의 백엔드입니다. `other` 로 건넌 뒤 돌아와 체인의 다음 시나리오가 같은 백엔드에서 돌게 한다. */
             static constexpr const utf8* kStartBackend = "start";
@@ -157,6 +158,19 @@ namespace sw
              */
             static constexpr Duration kSwapBackendWallSeconds = Duration::fromSeconds( TimeLimitConfig::kSwapBackendWallSeconds );
 
+            /** @brief 이 OS/빌드에서 @p current 말고 건너갈 백엔드입니다(플랫폼 순서에서 처음 되는 것). 없으면 false 입니다. */
+            [[nodiscard]] static bool tryGetOtherBackend( RHIBackend current, RHIBackend& outBackend )
+            {
+                for ( const RHIBackend candidate : RHIAvailability::getPlatformBackendOrder() )
+                {
+                    if ( candidate == current )
+                        continue;
+                    outBackend = candidate;
+                    return true;
+                }
+                return false;
+            }
+
             /** @brief `backend` 하나만 받고, 백엔드 이름(명령줄 철자 · 열거자 이름, 대소문자 무시) 또는 `other` · `start` 여야 합니다. */
             [[nodiscard]] static expected<void> validateSwapBackend( const AutomationStep& step )
             {
@@ -165,7 +179,7 @@ namespace sw
                     return unexpected( read.error() );
                 const AutomationSwapBackendParams& params    = *read;
                 const bool                         bRelative = params._backend == kOtherBackend || params._backend == kStartBackend;
-                if ( bRelative == false && RHIBackendInfoTable::findByCommandLineName( params._backend ) == nullptr )
+                if ( bRelative == false && RHIBackendCommandLine::findInfo( params._backend ) == nullptr )
                 {
                     // 받는 이름 목록은 쿠킹 표에서 만든다(글자 리터럴을 이어 붙인다) — 손으로 적은 목록이 `wgpu` 를 빠뜨렸다.
     #define SW_SWAP_BACKEND_HINT_ROW( Backend, ShaderFolder, Argument, CommandLineName, ... ) CommandLineName "|"
@@ -199,7 +213,7 @@ namespace sw
                 RHIBackend                        backend{};
                 if ( requested == kOtherBackend )
                 {
-                    if ( RHIAvailability::tryGetOtherBackend( committed, backend ) == false )
+                    if ( tryGetOtherBackend( committed, backend ) == false )
                     {
                         runner.recordFailure( step, "backend=\"other\" needs a second backend, and this build has only one" );
                         return true;
@@ -215,7 +229,7 @@ namespace sw
                 }
                 else
                 {
-                    backend = RHIBackendInfoTable::findByCommandLineName( requested )->_backend; // 검사에서 확인했다
+                    backend = RHIBackendCommandLine::findInfo( requested )->_backend; // 검사에서 확인했다
                 }
                 if ( committed == backend && pSwitcher->isSwapPending() == false )
                 {

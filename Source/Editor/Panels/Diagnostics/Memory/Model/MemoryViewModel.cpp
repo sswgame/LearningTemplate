@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -109,6 +110,19 @@ namespace sw::editor
                 return deltaBuilder.toString();
             }
         };
+
+        /**
+         * @brief 힙 @p heap 의 빈 바이트 가운데 가장 큰 빈 구간에 들지 못한 몫(0 ~ 1)입니다. 빈 바이트가 없으면 0 이다.
+         * @details 1 - 가장 큰 빈 구간 / 빈 바이트 합. 0 이면 빈 곳이 한 덩어리라 그만한 자원이 바로 들어가고, 1 에 가까우면 빈 곳이 잘게 흩어져 있다.
+         */
+        [[nodiscard]] float32 computeHeapFragmentation( const RHIMemoryHeapStats& heap )
+        {
+            const uint64 freeBytes = heap._blockBytes > heap._allocationBytes ? heap._blockBytes - heap._allocationBytes : 0;
+            if ( freeBytes == 0 )
+                return 0.0f;
+            const uint64 largest = MathUtil::min( heap._largestFreeRangeBytes, freeBytes );
+            return 1.0f - static_cast<float32>( static_cast<float64>( largest ) / static_cast<float64>( freeBytes ) );
+        }
     } // namespace
 
     optional<MemoryViewModel::PanelExportResult> MemoryViewModelInternal::writeExport( const MemoryViewModel::ExportRequest& input, const StopToken& /*stopToken*/ )
@@ -415,7 +429,7 @@ namespace sw::editor
             row._reservedText    = StringUtil::formatByteSize( heap._blockBytes );
             row._budgetText      = heap._bBudgetKnown != SW_FALSE ? StringUtil::formatByteSize( heap._budgetBytes ) : string{ "-" };
             row._largestFreeText = StringUtil::formatByteSize( heap._largestFreeRangeBytes );
-            row._fragmentation   = heap.computeFragmentation();
+            row._fragmentation   = computeHeapFragmentation( heap );
             StringUtil::appendNumber( row._fragmentationText, static_cast<float64>( row._fragmentation ) * constant::ratio::kPercent<float64>, 1 );
             row._fragmentationText += " %";
         }

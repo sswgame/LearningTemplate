@@ -219,11 +219,6 @@ namespace sw
             _renderViewScheduler->clear();
     }
 
-    uint32 RenderPacketViewSetup::getRealtimeReflectionUpdateCount() const
-    {
-        return _reflectionCapture != nullptr ? _reflectionCapture->getUpdateCount() : 0u;
-    }
-
     bool RenderPacketViewSetup::updateReflectionCapture( Scene& activeScene, const FrameRenderer* pFrameRenderer, RenderViewRequest& outRequest )
     {
         const bool bCanCapture = _reflectionCapture != nullptr && pFrameRenderer != nullptr;

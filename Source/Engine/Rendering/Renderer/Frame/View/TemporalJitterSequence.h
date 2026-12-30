@@ -43,7 +43,7 @@ namespace sw
          * @details 모든 뷰가 같은 프레임 번호를 나누므로 바퀴 길이가 같은 뷰끼리는 언제 생겼든 번호가 같다.
          */
         uint32 getSampleIndex( uint32 phaseCount ) const { return ( _frame - _originFrame ) % resolveCycle( phaseCount ); }
-        /** @brief 다음 프레임에서 뷰가 쓸 표본 번호입니다. 0 이면 바퀴의 처음이다. 사진 앞 정착이 모든 뷰에서 이 값이 0 일 때만 놓는다(`RenderConvergenceSample::evaluateTemporalAccumulation`). */
+        /** @brief 다음 프레임에서 뷰가 쓸 표본 번호입니다. 0 이면 바퀴의 처음이다. 사진 앞 정착이 모든 뷰에서 이 값이 0 일 때만 놓는다(개발 도구의 정착 조건 `RenderTemporalAccumulation`). */
         uint32 getNextSampleIndex( uint32 phaseCount ) const { return ( _frame + 1u - _originFrame ) % resolveCycle( phaseCount ); }
         /** @brief 표본 @p sampleIndex 의 오프셋을 렌더 크기 @p width × @p height 의 NDC 오프셋으로 돌려줍니다. 크기가 0 이면 지터가 없습니다. */
         [[nodiscard]] static float2 computeNdcOffset( uint32 sampleIndex, uint32 width, uint32 height );

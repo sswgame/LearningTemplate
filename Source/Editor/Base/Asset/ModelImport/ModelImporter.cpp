@@ -51,6 +51,8 @@
 #include "Engine/Data/Asset/BakeStepList.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
+#include "Engine/Data/Asset/Image/DDSFormat.h"
+#include "Engine/Data/Asset/Image/ImageFileWriter.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -839,7 +841,7 @@ namespace sw::editor
                     return true;
                 const AbsolutePath albedoPath = FileUtil::toDiskPath( MeshImpostor::makeAlbedoPath( outputPath.str() ) );
                 const AbsolutePath normalPath = FileUtil::toDiskPath( MeshImpostor::makeNormalDepthPath( outputPath.str() ) );
-                if ( FileUtil::ensureParentFolderExists( albedoPath ).has_value() == false || impostor.writeAtlasTextures( atlas, albedoPath, normalPath ) == false )
+                if ( FileUtil::ensureParentFolderExists( albedoPath ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.FailedWriteImpostor", "Failed to write impostor atlas %#", albedoPath.c_str() );
                     return false;
@@ -852,11 +854,19 @@ namespace sw::editor
                 {
                     const vector<vector<uint8>> listMipBytes = impostor.makeAtlasMipChain( atlas, bAlbedo );
                     vector<const uint8*>        listMip;
+                    vector<uint8>               payload;
                     for ( const vector<uint8>& level : listMipBytes )
                     {
                         listMip.push_back( level.data() );
+                        payload.insert( payload.end(), level.begin(), level.end() );
                     }
-                    const AbsolutePath& basePath = bAlbedo ? albedoPath : normalPath;
+                    const AbsolutePath& basePath   = bAlbedo ? albedoPath : normalPath;
+                    const uint32        dxgiFormat = bAlbedo ? DDSFormat::kDXGIFormatR8G8B8A8UnormSRGB : DDSFormat::kDXGIFormatR8G8B8A8Unorm;
+                    if ( listMip.empty() || ImageFileWriter::writeDDS( basePath, payload, atlas._size, atlas._size, static_cast<uint32>( listMip.size() ), dxgiFormat ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "ModelImporter.FailedWriteImpostor", "Failed to write impostor atlas %#", basePath.c_str() );
+                        return false;
+                    }
                     for ( const TextureFormatFamily& family : listCookFamily )
                     {
                         const AbsolutePath variantPath = FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( basePath.str(), family._suffix ) );

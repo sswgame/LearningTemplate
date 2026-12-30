@@ -10,13 +10,13 @@
 
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackPatchBuilder.h"
+#include "Dev/Tools/Cook/ShaderCookRequest.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 #include "Engine/Data/Content/Pack/PackStreamWriter.h"
 #include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/Text/Localization/LocalizationBinaryTable.h"

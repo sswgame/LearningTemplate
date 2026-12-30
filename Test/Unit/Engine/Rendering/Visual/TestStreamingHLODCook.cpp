@@ -207,11 +207,11 @@ SW_TEST_CASE( StreamingHLODCookTest, RareMeshesMergeByMaterial )
 
     const InstancedMeshComponent* pMerged = Util::findMerged( *pFirst );
     SW_REQUIRE_NOT_NULL( pMerged );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, pMerged->getParts().size() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, InstancedMeshComponentTestAccess::getParts( *pMerged ).size() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, InstancedMeshComponentTestAccess::getInstances( *pMerged ).size() );
     SW_EXPECT_NEAR( 3.5f, InstancedMeshComponentTestAccess::getInstances( *pMerged )[0]._position._x, 1e-4f ); // (2 + 5) / 2
-    SW_EXPECT_NEAR( -1.5f, pMerged->getParts()[0]._position._x, 1e-4f );
-    SW_EXPECT_NEAR( 1.5f, pMerged->getParts()[1]._position._z, 1e-4f );
+    SW_EXPECT_NEAR( -1.5f, InstancedMeshComponentTestAccess::getParts( *pMerged )[0]._position._x, 1e-4f );
+    SW_EXPECT_NEAR( 1.5f, InstancedMeshComponentTestAccess::getParts( *pMerged )[1]._position._z, 1e-4f );
     SW_EXPECT_TRUE( Util::findMerged( *pScaled ) == nullptr );
     SW_EXPECT_NOT_NULL( pScaled->getComponent<InstancedMeshComponent>() );
 }
@@ -346,7 +346,7 @@ SW_TEST_CASE( StreamingHLODCookTest, ProxyKeepsSourceRenderFlags )
             const InstancedMeshComponent& instances = *static_cast<const InstancedMeshComponent*>( pComponent );
             const bool                    bMerged   = instances.isMerged();
             const PrimitiveRenderFlags&   flags     = InstancedMeshComponentTestAccess::getRenderFlags( instances );
-            const size_t                  count     = bMerged ? instances.getParts().size() : InstancedMeshComponentTestAccess::getInstances( instances ).size();
+            const size_t                  count     = bMerged ? InstancedMeshComponentTestAccess::getParts( instances ).size() : InstancedMeshComponentTestAccess::getInstances( instances ).size();
             mergedCount += bMerged ? 1u : 0u;
             SW_EXPECT_EQUAL( flags._bCastShadow ? 1u : 2u, flags._renderLayerMask );
             SW_EXPECT_TRUE( bMerged == false || flags._bCastShadow == false ); // 그림자를 드리우는 바위는 하나뿐이라 합치지 않는다

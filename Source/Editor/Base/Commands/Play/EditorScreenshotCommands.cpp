@@ -3,13 +3,15 @@
 #include "Editor/Base/Commands/Play/EditorScreenshotCommands.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Path/AbsolutePath.h"
+
+#include "Dev/Tools/Client/Capture/ScreenshotPath.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
-#include "Engine/Rendering/Renderer/Capture/RenderTargetImageFile.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
 namespace sw::editor
@@ -50,7 +52,7 @@ namespace sw::editor
 
     void EditorScreenshotCommands::captureGameView()
     {
-        EditorScreenshotCommandsInternal::request( RenderTargetImageFile::reserveScreenshotPath().str(), nullptr );
+        EditorScreenshotCommandsInternal::request( ScreenshotPath::reserve().str(), nullptr );
     }
 
     void EditorScreenshotCommands::captureSceneView()
@@ -62,7 +64,7 @@ namespace sw::editor
             editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyScreenshotTitle" ), SW_LOCKEY( "EdCommon", "NotifyScreenshotNoSceneView" ), NotificationType::Warning } );
             return;
         }
-        EditorScreenshotCommandsInternal::request( RenderTargetImageFile::reserveScreenshotPath().str(), renderTarget );
+        EditorScreenshotCommandsInternal::request( ScreenshotPath::reserve().str(), renderTarget );
     }
 
     void EditorScreenshotCommands::captureFocusedView()

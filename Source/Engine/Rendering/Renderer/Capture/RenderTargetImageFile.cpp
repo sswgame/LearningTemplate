@@ -3,13 +3,12 @@
 #include "Engine/Rendering/Renderer/Capture/RenderTargetImageFile.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/WallClock.h"
 
 #include "Engine/Data/Asset/Image/ImageFileWriter.h"
 #include "Engine/Rendering/Graphics/Diagnostics/RenderTargetInfo.h"
@@ -126,21 +125,5 @@ namespace sw
         }
         SW_LOG_INFO_ID( "FrameRenderer.Screenshot", "Screenshot: %#×%# -> %#", width, height, string( outFilePath.str() ).c_str() );
         return true;
-    }
-
-    AbsolutePath RenderTargetImageFile::makeScreenshotPath( const LocalCalendarTime& localTime )
-    {
-        utf8 arrFileName[LocalCalendarTime::kFileNameTextLength + 1];
-        localTime.writeFileNameText( arrFileName );
-        StringBuilder<constant::buffer::kMax32> fileName;
-        fileName.appendFormat( "%#.png", arrFileName );
-        return ProcessRoots::get()._output.join( constant::path::kOutputFolders._pScreenshots ).join( fileName.view() );
-    }
-
-    AbsolutePath RenderTargetImageFile::reserveScreenshotPath()
-    {
-        // 같은 초의 두 번째 사진(같은 프로세스든 다른 프로세스든)이 앞 사진을 덮지 않게 이름을 먼저 잡는다(`-2` …).
-        const AbsolutePath path = makeScreenshotPath( WallClock::getLocalCalendarNow() );
-        return FileUtil::reserveUniquePath( path.removeExtension(), PathUtil::getExtension( path.str() ), FileEntryType::File );
     }
 } // namespace sw

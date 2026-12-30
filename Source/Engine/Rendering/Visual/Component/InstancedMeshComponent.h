@@ -94,8 +94,6 @@ namespace sw
          * @details 프레임마다 수가 달라지는 것(적 · 보석 · 예고 장판)을 `moveInstances` 에 그대로 넘기면 수가 바뀔 때마다 배치를 다시 짓는다. 같은 수를 내면 항목 행렬만 다시 쓴다.
          */
         void moveInstancesPadded( vector<InstancedMeshTransform> listInstance, size_t capacity );
-        /** @brief 합칠 부품입니다(셀 나누기가 쓴 HLOD 대리). 비었으면 `_meshID` 하나를 그린다. */
-        const vector<HLODMeshPart>& getParts() const { return _listPart; }
         /** @brief 부품을 합친 메시를 그리는 HLOD 대리이면 true 입니다. */
         bool isMerged() const { return _listPart.empty() == false; }
         /**
