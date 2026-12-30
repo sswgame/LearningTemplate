@@ -231,12 +231,9 @@ namespace sw
             listPart.push_back( TypeDescGeneratorInternal::makeCall( "withInterfaces", "kArrInterface" ) );
         }
         // 컴포넌트 생성 함수는 타입 줄의 칸이다(언리얼 `UClass` 의 생성자 칸과 같은 자리). 이름으로 만드는 길은 이 칸만 본다.
-        // 람다로 감싼다 — 내보낸 클래스(`GameObject`)의 함수 주소를 상수 식에 바로 쓰면 가져오는 DLL 에서 상수가 아닐 수 있다.
+        // 멤버 템플릿은 쓰는 모듈에서 인스턴스화돼 `GameObject` 가 dllimport 여도 주소가 상수식이다(템플릿이 아닌 멤버의 주소는 상수식이 아니라 람다로 감싸야 한다).
         if ( typeInfo.needsComponentFactory() )
-        {
-            listPart.push_back( TypeDescGeneratorInternal::makeCall( "withAddComponent",
-                                                                     "[]( void* pOwner ) -> void* { return ::sw::GameObject::addComponentForReflection<Self>( pOwner ); }" ) );
-        }
+            listPart.push_back( TypeDescGeneratorInternal::makeCall( "withAddComponent", "&::sw::GameObject::addComponentForReflection<Self>" ) );
         // 읽기 검사(`ReadValidate`)는 배포에서도 돌고 고정 배치 코덱이 같은 함수를 부른다. 에디터 데이터 검증은 개발 모듈의 `DataValidator` 등록이라 생성 코드에 없다.
         if ( typeInfo._readValidate.empty() == false )
         {
@@ -311,34 +308,21 @@ namespace sw
 
     void TypeDescGenerator::emitTickBatchRegistration( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo ) const
     {
-        // 등록 줄 모양은 틱 런타임(5-3)이 정한 `SW_REGISTER_TICK_TYPE( 타입, 모드 )` 하나다 — 손 등록과 같은 줄. 모드를 적지 않은 형식은 `TickBatchOf::makeDeclaredTickEntry` 줄이고,
-        // 틱 함수를 직접 선언했는지는 그 줄이 컴파일에서 정한다(생성기는 메서드 이름 · 인자 수를 보지 않는다).
+        // 줄의 값은 엔진 `TickBatchOf<타입>` 이 만든다. 모드를 적지 않은 형식이 틱 함수를 직접 선언했는지도 그쪽이 컴파일에서 정한다(생성기는 메서드 이름 · 인자 수를 보지 않는다).
         if ( typeInfo.needsTickRegistration() == false )
             return;
+        StringBuilder<constant::buffer::kMax64> entry;
+        if ( typeInfo._tickMode.empty() )
+            entry.append( "makeDeclaredTickEntry()" );
+        else
+            entry.appendFormat( "makeTickEntry( ::sw::TickMode::%# )", typeInfo._tickMode );
         CodeEmit emit( outBuffer );
         emit.push( 1 );
-        const string id = CodeEmit::sanitizeIdentifier( typeInfo._fullyQualifiedName );
-        if ( typeInfo._tickMode.empty() )
-        {
-            emit.linef( "static ::sw::TickBatchAutoRegister s_%#_tickBatch{ ::sw::TickBatchOf<%#>::makeDeclaredTickEntry() };", id, typeInfo._fullyQualifiedName );
-            emit.line( "" );
-            return;
-        }
-        // 생성 이름공간(`sw::generated`)은 `sw` 안이라 `sw` 바로 아래 타입은 짧은 이름으로 닿는다. 다른 이름공간의 타입은 매크로가 이름을 붙여 쓰지 못해(토큰 붙이기) 같은 줄을 펼쳐 쓴다.
-        const string_view qualifiedName     = typeInfo._fullyQualifiedName;
-        const bool        bEngineScopeChild = StringUtil::startsWith( qualifiedName, TypeSpelling::kEngineScopePrefix ) &&
-                                              qualifiedName.substr( TypeSpelling::kEngineScopePrefix.size() ) == string_view( typeInfo._name );
-        if ( bEngineScopeChild )
-        {
-            emit.linef( "SW_REGISTER_TICK_TYPE( %#, %# );", typeInfo._name, typeInfo._tickMode );
-        }
-        else
-        {
-            emit.linef( "static ::sw::TickBatchAutoRegister s_%#_tickBatch{ ::sw::TickBatchRegistrySubsystem::Entry{ &%#::StaticType, &::sw::TickBatchOf<%#>::tickRange, ::sw::TickMode::%# } };",
-                        id, typeInfo._fullyQualifiedName, typeInfo._fullyQualifiedName, typeInfo._tickMode );
-        }
+        emit.linef( "static ::sw::TickBatchAutoRegister s_%#_tickBatch{ ::sw::TickBatchOf<%#>::%# };", CodeEmit::sanitizeIdentifier( typeInfo._fullyQualifiedName ), typeInfo._fullyQualifiedName,
+                    entry.view() );
         emit.line( "" );
     }
+
     string TypeDescGenerator::makeValidateLambda( const string& name )
     {
         StringBuilder<constant::buffer::kMax256> b;

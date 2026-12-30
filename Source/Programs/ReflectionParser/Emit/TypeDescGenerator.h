@@ -26,7 +26,7 @@ namespace sw
 
         /** @brief 타입 서술자(`TypeDesc`)와 등록자를 출력합니다. @p typeIndex 는 레이아웃 스키마 계획의 번호입니다. */
         void emitTypeAutoRegister( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo, size_t typeIndex ) const;
-        /** @brief 틱 모드 등록 줄(`SW_REGISTER_TICK_TYPE( 타입, 모드 )`)을 냅니다. 대상은 `ParsedTypeInfo::needsTickRegistration`. */
+        /** @brief 틱 모드 등록 줄(`TickBatchAutoRegister`, 값은 엔진의 `TickBatchOf<타입>` 이 만든다)을 냅니다. 대상은 `ParsedTypeInfo::needsTickRegistration`. */
         void emitTickBatchRegistration( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo ) const;
 
     private:

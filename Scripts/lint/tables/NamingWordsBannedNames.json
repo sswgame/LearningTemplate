@@ -14171,6 +14171,7 @@
     "findIssued": "Subscription::Target::findKey(2026-12-30)",
     "issueSubscription": "Subscription::Target::makeSubscription(2026-12-30)",
     "hasLiveSubscription": "Subscription::Target::hasSubscription(2026-12-30)",
+    "SW_REGISTER_TICK_TYPE": "TickBatchOf::makeTickEntry — 생성기가 TickBatchAutoRegister 한 줄로 등록한다(2026-12-30)",
     "SW_DEFINE_REGISTRATION_SLOT": "SW_DEFINE_SUBSCRIPTION_TARGET(2026-12-30)",
     "SW_DECLARE_REGISTRATION_SLOT": "SW_DECLARE_SUBSCRIPTION_TARGET(2026-12-30)",
     "SW_DEFINE_LOCKED_REGISTRATION_LIST_WITH_REJECTED": "AssetTypeRegistry.cpp 의 TypeTable — 쓰는 표가 하나라 그 안에 둔다(2026-12-30)",
