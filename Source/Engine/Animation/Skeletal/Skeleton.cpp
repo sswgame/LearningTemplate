@@ -19,7 +19,6 @@
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
@@ -433,11 +432,6 @@ namespace sw
     string Skeleton::toXML() const
     {
         return XMLSerializer::serialize( this, *StaticType(), SerializeWriteParams().withoutDefaults() );
-    }
-
-    bool Skeleton::saveToFile( const AbsolutePath& absPath ) const
-    {
-        return ReflectedXMLFile::saveDesc( absPath, *this );
     }
 
     SW_DATA_INHERITANCE_SCHEMA( SkeletonVariant, &Skeleton::mergeVariantText );

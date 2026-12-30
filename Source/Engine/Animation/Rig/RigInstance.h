@@ -78,9 +78,8 @@ namespace sw
          */
         [[nodiscard]] bool initialize( const shared_ptr<const RigAsset>& asset, const Skeleton& skeleton, const IRigSocketResolver* pOwnSockets, string_view label );
         /** @brief 비웁니다. */
-        void                            shutdown();
-        bool                            isInitialized() const { return _asset != nullptr; }
-        const SharedAssetRef<RigAsset>& getAsset() const { return _asset; }
+        void shutdown();
+        bool isInitialized() const { return _asset != nullptr; }
 
         // --- 대상 ---
         uint32              getTargetCount() const { return static_cast<uint32>( _listTargetDef.size() ); }
@@ -200,6 +199,7 @@ namespace sw
         float32 computeNodeWeightWithCurve( uint32 nodeIndex, float32 curveFactor ) const;
 
     private:
+        PROPERTY( NoSave )
         SharedAssetRef<RigAsset>    _asset;
         vector<RigTargetDef>        _listTargetDef;
         vector<TargetValue>         _listTargetValue;

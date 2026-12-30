@@ -498,7 +498,7 @@ class TargetRules:
     map_folder: dict[str, list[str]]                   # 가드 이름 → 막는 폴더 이름
     map_not_built: dict[str, list[str]]                # 구성 가드 → 그 구성이 타깃째 짓지 않는 폴더
     map_guard: dict[str, set[str]]                     # 가드 이름 → 막는 헤더(`Source/` 기준)
-    map_dev_allow: dict[str, set[str]]                 # 가드 이름 → `Dev/` · 테스트 파일에 여는 헤더
+    map_dev_allow: dict[str, set[str]]                 # 가드 이름 → `Dev/` · 테스트 · 에디터 확장 파일에 여는 헤더
     list_target_folder: list[tuple[str, str]]          # (`Source/` 폴더, 가드 이름), 긴 폴더부터
     list_module: list[ModuleManifest]                  # 폴더 긴 것부터
     map_union: dict[tuple[tuple[str, ...], bool], frozenset[str]] = field(default_factory=dict)   # (가드 이름, 개발 파일) → 막는 헤더
@@ -526,7 +526,8 @@ class TargetRules:
                           or _is_under_folder_name(relative, set(self.map_folder.get(config_guard, []))))
             if not b_excluded and (module is None or target in module.list_target):
                 list_guard.append(config_guard)
-        key = (tuple(list_guard), b_dev_file)
+        # 에디터 확장은 개발 구성에서만 지어 개발 헤더(`[devAllow]`)를 읽는다. 구성 가드는 그대로 받아 `Server/` 헤더는 막힌다.
+        key = (tuple(list_guard), b_dev_file or (module is not None and module.category == "EditorExtension"))
         if key not in self.map_union:   # 같은 타깃의 파일 수천 개가 같은 합집합을 쓴다
             set_denied: set[str] = set().union(*(self.map_guard[guard] for guard in list_guard))
             if key[1]:

@@ -119,7 +119,7 @@ namespace sw
                 return static_cast<float64>( value.get() );
         }
 
-        /** @brief 씬 서브시스템 getter 하나를 읽는 감시 값 함수입니다. 등록 줄이 `&tryGetSceneSubsystemValue<&AnimationSubsystem::getActiveMeshCount>` 를 넘긴다. 씬이 없으면 값이 없다. */
+        /** @brief 씬 서브시스템 getter 하나를 읽는 감시 값 함수입니다. 등록 줄이 `&tryGetSceneSubsystemValue<&AnimationSubsystem::getSkeletalMeshCount>` 를 넘긴다. 씬이 없으면 값이 없다. */
         template <auto kGetter, typename TManager = GameObjectManager>
         [[nodiscard]] static bool tryGetSceneSubsystemValue( const TManager* pManager, float64& outValue )
         {
@@ -129,6 +129,25 @@ namespace sw
             if ( pSubsystem == nullptr )
                 return false;
             outValue = toWatchNumber( ( pSubsystem->*kGetter )() );
+            return true;
+        }
+
+        /**
+         * @brief 씬 서브시스템의 칸 하나를 읽는 감시 값 함수입니다. 감시 값만 읽는 칸에 getter 를 두지 않는다. 씬이 없으면 값이 없다.
+         * @details @p kField 는 등록하는 .cpp 의 `ReflectedField` 상수 주소다(`&tryGetSceneSubsystemField<&kActiveMeshCount>`).
+         */
+        template <auto kField, typename TManager = GameObjectManager>
+        [[nodiscard]] static bool tryGetSceneSubsystemField( const TManager* pManager, float64& outValue )
+        {
+            using TField                       = std::remove_cv_t<std::remove_pointer_t<decltype( kField )>>;
+            using TSubsystem                   = typename TField::Object;
+            const TSubsystem* const pSubsystem = TSubsystem::template findSceneSubsystem<TSubsystem>( pManager );
+            if ( pSubsystem == nullptr )
+                return false;
+            if constexpr ( std::is_same_v<typename TField::Value, bool> )
+                outValue = toWatchNumber( kField->read( *pSubsystem ) ); // 비트 필드는 참조로 못 읽는다
+            else
+                outValue = toWatchNumber( kField->readReference( *pSubsystem ) );
             return true;
         }
     };

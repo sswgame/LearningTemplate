@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
@@ -38,7 +39,7 @@ namespace sw
                 LiveLinkFaceLayout layout;
                 if ( layout.loadFromAsset( AssetID{ "engine/animation/live_link_face.xml" } ) == false )
                     return DevCommandFailure::make( "livelink.send: the packet layout could not be read (see the log)" );
-                const optional<uint32> channel = layout.findChannelIndex( hashed_string( listArgument[1] ) );
+                const optional<uint32> channel = VectorUtil::findIndex<uint32>( layout._listChannel, hashed_string( listArgument[1] ) );
                 if ( channel.has_value() == false )
                     return DevCommandFailure::makeFormat( "livelink.send: the packet layout has no channel '%#'", listArgument[1] );
                 LiveLinkFaceFrame frame;

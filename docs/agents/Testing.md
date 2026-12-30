@@ -16,10 +16,10 @@
   - 칸: 리플렉션 칸이 있는 `PROPERTY` 는 `TypeInfo::requireCodeProperty` 로 접근한다. 키가 `NoSave` · `CustomSave` 하나뿐인 멤버도 된다(개발 구성에만 칸이 생기고 테스트는 배포 구성에서 돌지 않는다).
   - 읽기: 평범한 값은 `test::ReflectedFieldRead::read`, 포인터 · `unique_ptr` · `DevCounter` · 원자 · 반사 안 된 구조체는 `readReference<선언 형식>`.
   - 쓰기: `ReflectedFieldRead::write`(평범한 값 · 깃발) · `edit`(자리만 든 칸의 참조). `mutex` 도 칸이라 `edit` · `readReference` 로 참조를 받고 도우미가 잠근다.
-  - 칸이 없는 멤버: 이미 반사된 형식은 멤버에 `PROPERTY( NoSave )` 만 단다(배포 비용이 없다). 반사 안 된 클래스는 `REFLECT( DevReflect )` · `REFLECT_BODY( DevReflect );` 를 달고 멤버에 `PROPERTY( NoSave )` 를 적는다(컴포넌트는 파서 오류라 멤버에 `PROPERTY( NoSave )` 만). `DevReflect` 형식은 `StaticType()` 이 없어 형식 정보가 직접 필요하면 `test::ReflectedFieldRead::findTestedType<형식>()` 로 받는다. 테스트 하나가 읽자고 배포 칸이 생기는 `PROPERTY`(`Inspector` 같은 키를 더한 것) · `REFLECT`(DevReflect 가 아닌 것)를 더하지 않는다(Shipping 메타데이터 비용).
+  - 칸이 없는 멤버: 이미 반사된 형식은 멤버에 `PROPERTY( NoSave )` 만 단다(배포 비용이 없다). 반사 안 된 클래스는 `REFLECT( DevReflect )` · `REFLECT_BODY( DevReflect );` 를 달고 멤버에 `PROPERTY( NoSave )` 를 적는다(컴포넌트는 파서 오류라 멤버에 `PROPERTY( NoSave )` 만). `DevReflect` 형식은 `StaticType()` 이 없어 형식 정보가 직접 필요하면 `test::ReflectedFieldRead::findTypeInfo<형식>()` 로 받는다. 테스트 하나가 읽자고 배포 칸이 생기는 `PROPERTY`(`Inspector` 같은 키를 더한 것) · `REFLECT`(DevReflect 가 아닌 것)를 더하지 않는다(Shipping 메타데이터 비용).
   - 칸이 못 되는 꼴: `readReference<T>` 의 `T` 로 써야 하는 중첩 형식은 접근자 없이 public 으로 올리고, C 배열 멤버는 `array`(`Core/Container/array.h`)로 바꿔 칸을 만든다.
   - 칸 이름: 테스트 도우미 한 곳에 상수로 둔다(이름이 바뀌면 컴파일 오류가 아니라 치명 오류가 된다). `XxxTestAccess` 는 칸 이름 상수와 읽기 한 줄만 든 도우미 구조체이고 friend 가 아니니 파일 감싸개 안 무명 이름공간에 둔다.
-  - 함수: `FUNCTION( TestCallable )` 를 단 비공개 · 보호 함수는 `test::ReflectedMethod<R( P... )>::call( 객체, "이름", 인자… )`(정적은 `callStatic<형식>`)로 부른다(`Unit/Foundation/Reflection/ReflectedMethod.h`). 호출 람다는 잠금 분석을 끄므로 `SW_REQUIRES_LOCK` 함수도 부를 수 있고, 잠금은 테스트 도우미가 쥔다. 반환 · 인자 형식이 비공개 별칭이면 별칭 이름만 공개로 올린다.
+  - 함수: `FUNCTION( TestCallable )` 를 단 비공개 · 보호 함수는 `test::ReflectedMethod<R( P... )>::call( 객체, "이름", 인자… )`(정적은 `callStatic<형식>`)로 부른다(`Unit/Foundation/Reflection/ReflectedMethod.h`, 몸통은 개발 도구도 쓰는 `Foundation/Reflection/ReflectedMethod.h`). 호출 람다는 잠금 분석을 끄므로 `SW_REQUIRES_LOCK` 함수도 부를 수 있고, 잠금은 테스트 도우미가 쥔다. 반환 · 인자 형식이 비공개 별칭이면 별칭 이름만 공개로 올린다.
   - 생성자: friend 대신 열쇠(`PassKey`)를 받고 테스트는 `PassKeyAccess<열쇠>` 를 물려받아 연다(`RHIUploadPhaseKey`).
   - Core: 반사를 못 쓰므로 늘 friend 다.
 - 신뢰 경계 파서의 퍼저 크래시 입력은 테스트 옆 `Snapshots/` + 단위 케이스로 남긴다(경로는 [FolderLayout](FolderLayout.md) 3 절).

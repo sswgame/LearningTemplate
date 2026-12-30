@@ -65,7 +65,7 @@ SW_TEST_CASE( ACLAnimationCodecTest, KeyFrameStripThresholdTradesErrorForBytes )
     vector<uint8>                exactBytes;
     AnimationCodecStats          exactStats{};
     SW_REQUIRE_TRUE( AnimationCodecRegistry::compressAndMeasure( *pCodec, rawClip, exact, exactBytes, exactStats ) );
-    SW_EXPECT_TRUE( exactStats.computeRatio() > 1.0f );
+    SW_EXPECT_TRUE( 0 < exactStats._compressedByteCount && exactStats._compressedByteCount < exactStats._rawByteCount );
     // 표본 사이 가운데에서도 잰다 — 두 표본의 오차가 섞이므로 정밀도의 세 배까지 받는다.
     SW_EXPECT_TRUE( exactStats._maxError <= exact._precision * 3.0f );
 

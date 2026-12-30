@@ -2,7 +2,6 @@
 
 #include "Engine/Animation/Facial/LiveLinkFaceLayout.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
@@ -112,11 +111,6 @@ namespace sw
             context.addError( "LiveLinkFace.LiveLinkFaceLayout2", "Live Link Face layout has no channels" );
             return;
         }
-    }
-
-    optional<uint32> LiveLinkFaceLayout::findChannelIndex( const hashed_string& channel ) const
-    {
-        return VectorUtil::findIndex<uint32>( _listChannel, channel );
     }
 
     bool LiveLinkFaceMapping::postLoad( string_view sourceLabel )

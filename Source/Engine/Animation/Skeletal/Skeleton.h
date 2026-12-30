@@ -307,8 +307,6 @@ namespace sw
          *          손 파일은 곁 `.meta` 를 가진 보통 에셋이라 임포터가 제 산출물로 보지 않는다(`AssetIdentityRules::hasOwnIdentity`).
          */
         static string makeSidePath( string_view skeletonPath, string_view extension );
-        /** @brief 파일로 씁니다(부모 폴더를 만듭니다). */
-        [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
 
     private:
         /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다(덮어쓰기 층 · 다시 읽기 기록 · 접속 대조는 id 로 읽을 때만 받는다). */

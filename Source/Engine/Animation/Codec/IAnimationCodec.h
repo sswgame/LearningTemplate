@@ -127,9 +127,6 @@ namespace sw
         uint32  _rawByteCount{ 0 };        ///< 압축 전 크기(트랙 × 표본 × 10 float)입니다.
         uint32  _compressedByteCount{ 0 }; ///< 블롭 크기입니다.
         float32 _maxError{ 0.0f };         ///< 가상 정점의 최대 거리 오차(미터)입니다.
-
-        /** @brief 압축률(원본 / 압축)입니다. */
-        float32 computeRatio() const { return _compressedByteCount > 0 ? static_cast<float32>( _rawByteCount ) / static_cast<float32>( _compressedByteCount ) : 0.0f; }
     };
 
     /**
