@@ -56,7 +56,7 @@ namespace sw::editor
 
     /**
      * @struct ModelImportImpostorRule
-     * @brief 규칙의 `impostor` — 메시의 팔면체 임포스터를 굽는 설정입니다(`MeshImpostor::bake`). 결과는 `.mesh` 의 `IMPO` 덩어리와 옆 폴더의 아틀라스 DDS 두 장이다.
+     * @brief 규칙의 `impostor` — 메시의 팔면체 임포스터를 굽는 설정입니다(`MeshImpostorBaker::bake`). 결과는 `.mesh` 의 `IMPO` 덩어리와 옆 폴더의 아틀라스 DDS 두 장이다.
      * @details 값은 늘 규칙 데이터가 정한다. 적지 않은 칸은 0 이라 굽기가 범위 밖으로 거절한다(`MeshImpostor::isValid` — 짝수 · 2 의 거듭제곱 · 아틀라스 상한도 거기서 본다).
      */
     REFLECT()
