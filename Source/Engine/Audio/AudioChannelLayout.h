@@ -9,6 +9,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/EnumArray.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -27,22 +28,23 @@ namespace sw
     };
 
     /**
-     * @brief 사용자 설정이 고르는 스피커 모드입니다(`audio.speakerMode`).
+     * @brief 사용자 설정이 고르는 스피커 모드입니다(`audio.speakerMode`). 글은 설정 값이고 `Data` 는 그 모드가 여는 레이아웃이다.
      * @details `Auto` 는 장치의 채널 마스크를 따르는 선언된 모드다(장치가 없으면 스테레오). 명시값은 장치가 그만큼의 채널을 갖지 않으면 오류로 멈추며, 몰래 낮추지 않는다.
      *          헤드폰은 장치가 알려 주지 않으므로 `Auto` 가 고르지 않는다. 사용자가 `Headphones` 를 골라야 바이노럴(`AudioChannelLayout::Binaural`)이 된다.
      */
-    ENUM()
+    ENUM( Data = "optional<AudioChannelLayout>" )
     enum class AudioSpeakerMode : uint8
     {
-        Auto,
-        Stereo,
-        Surround51,
-        Surround71,
-        Headphones,
+        Auto       ENUMERATOR( Text = "auto", Data = nullopt ),
+        Stereo     ENUMERATOR( Text = "stereo", Data = AudioChannelLayout::Stereo ),
+        Surround51 ENUMERATOR( Text = "surround51", Data = AudioChannelLayout::Surround51 ),
+        Surround71 ENUMERATOR( Text = "surround71", Data = AudioChannelLayout::Surround71 ),
+        Headphones ENUMERATOR( Text = "headphones", Data = AudioChannelLayout::Binaural ),
+        Count,
     };
 
     /**
-     * @brief 레이아웃 하나의 채널 수(LFE 포함)와 WAV 채널 마스크(장치 형식과 덤프 파일)입니다.
+     * @brief 레이아웃 하나의 채널 수(LFE 포함) · WAV 채널 마스크(장치 형식과 덤프 파일) · 패닝 링입니다. 레이아웃마다의 값은 `Of` 특수화 하나다.
      * @details 레이아웃 값으로 묻는 채널 수 · 마스크 · LFE 도 이 형식의 정적 함수다. 표가 이 형식 뒤에 있어 몸통은 표 뒤에 둔다.
      */
     struct AudioChannelLayoutInfo
@@ -70,9 +72,24 @@ namespace sw
         static constexpr uint32 kStereoMask     = kSpeakerFrontLeft | kSpeakerFrontRight;
         static constexpr uint32 kSurround51Mask = kStereoMask | kSpeakerFrontCenter | kSpeakerLowFrequency | kSpeakerBackLeft | kSpeakerBackRight;
 
-        uint32 _channelCount;
-        uint32 _channelMask;
+        /** @brief 패닝 링 위의 스피커 하나입니다. 방위는 앞 0, 오른쪽 +(도)입니다. */
+        struct Speaker
+        {
+            uint32  _channelIndex;
+            float32 _azimuthDegrees;
+        };
 
+        /** @brief 레이아웃 하나의 값입니다. 레이아웃을 더하면 열거자와 이 특수화 하나이고, 빠지면 컴파일되지 않는다. */
+        template <AudioChannelLayout kLayout>
+        struct Of;
+
+        const Speaker* _pRing; ///< 방위 오름차순. LFE 는 들지 않는다. 두 채널 레이아웃은 없다(스테레오 법칙으로 패닝한다)
+        uint32         _ringCount;
+        uint32         _channelCount;
+        uint32         _channelMask;
+
+        /** @brief 레이아웃의 값 줄입니다. */
+        [[nodiscard]] static constexpr const AudioChannelLayoutInfo& find( AudioChannelLayout layout );
         /** @brief 레이아웃의 채널 수입니다(LFE 포함). */
         [[nodiscard]] static constexpr uint32 getChannelCount( AudioChannelLayout layout );
         /** @brief 레이아웃의 WAV 채널 마스크입니다(장치 형식과 덤프 파일). */
@@ -89,13 +106,59 @@ namespace sw
         static const EnumArray<AudioChannelLayout, AudioChannelLayoutInfo> kArrChannelRow;
     };
 
+    template <>
+    struct AudioChannelLayoutInfo::Of<AudioChannelLayout::Stereo>
+    {
+        static constexpr AudioChannelLayoutInfo make() { return { nullptr, 0, kStereoChannelCount, kStereoMask }; }
+    };
+
+    template <>
+    struct AudioChannelLayoutInfo::Of<AudioChannelLayout::Surround51>
+    {
+        static constexpr uint32 kChannelCount = 6;
+        /** @brief ITU-R BS.775 의 5.1 자리입니다. */
+        static constexpr Speaker kArrRing[] = {
+            {4, -110.0f},
+            {0,  -30.0f},
+            {2,    0.0f},
+            {1,   30.0f},
+            {5,  110.0f},
+        };
+
+        static constexpr AudioChannelLayoutInfo make() { return { kArrRing, SW_COUNT_OF( kArrRing ), kChannelCount, kSurround51Mask }; }
+    };
+
+    template <>
+    struct AudioChannelLayoutInfo::Of<AudioChannelLayout::Surround71>
+    {
+        /** @brief ITU-R BS.775 의 7.1 자리입니다(옆 ±90 · 뒤 ±150). */
+        static constexpr Speaker kArrRing[] = {
+            {4, -150.0f},
+            {6,  -90.0f},
+            {0,  -30.0f},
+            {2,    0.0f},
+            {1,   30.0f},
+            {7,   90.0f},
+            {5,  150.0f},
+        };
+
+        static constexpr AudioChannelLayoutInfo make() { return { kArrRing, SW_COUNT_OF( kArrRing ), kMaxChannelCount, kSurround51Mask | kSpeakerSideLeft | kSpeakerSideRight }; }
+    };
+
+    template <>
+    struct AudioChannelLayoutInfo::Of<AudioChannelLayout::Binaural>
+    {
+        static constexpr AudioChannelLayoutInfo make() { return { nullptr, 0, kStereoChannelCount, kStereoMask }; }
+    };
+
     inline constexpr EnumArray<AudioChannelLayout, AudioChannelLayoutInfo> AudioChannelLayoutInfo::kArrChannelRow =
-        EnumArray<AudioChannelLayout, AudioChannelLayoutInfo>::makeKeyed( {
-            {    AudioChannelLayout::Stereo,                                         { kStereoChannelCount, kStereoMask }},
-            {AudioChannelLayout::Surround51,                                                       { 6, kSurround51Mask }},
-            {AudioChannelLayout::Surround71, { kMaxChannelCount, kSurround51Mask | kSpeakerSideLeft | kSpeakerSideRight }},
-            {  AudioChannelLayout::Binaural,                                         { kStereoChannelCount, kStereoMask }},
-    } );
+        EnumArray<AudioChannelLayout, AudioChannelLayoutInfo>::makeEach( []( auto key )
+    { return AudioChannelLayoutInfo::Of<decltype( key )::value>::make(); } );
+
+    constexpr const AudioChannelLayoutInfo& AudioChannelLayoutInfo::find( AudioChannelLayout layout )
+    {
+        return kArrChannelRow[layout];
+    }
 
     constexpr uint32 AudioChannelLayoutInfo::getChannelCount( AudioChannelLayout layout )
     {
@@ -109,7 +172,7 @@ namespace sw
 
     constexpr bool AudioChannelLayoutInfo::hasLfe( AudioChannelLayout layout )
     {
-        return layout == AudioChannelLayout::Surround51 || layout == AudioChannelLayout::Surround71;
+        return ( getChannelMask( layout ) & kSpeakerLowFrequency ) != 0;
     }
 
     constexpr bool AudioChannelLayoutInfo::isLfeChannel( AudioChannelLayout layout, uint32 channelIndex )

@@ -1341,11 +1341,13 @@
 					                        _bActive="true"
 					                        _soilPrefab="guid:b8ad9e5a7b9f3e0046a12bf228c4fda4"
 					                        _cropPrefab="guid:cf42249762124e01c35eb8fd4a5d0254"
-					                        _grassSoilColor="0.4,0.62,0.28,1"
-					                        _tilledSoilColor="0.58,0.4,0.24,1"
-					                        _wateredSoilColor="0.33,0.22,0.13,1"
 					                        _witheredCropColor="0.55,0.4,0.22,1"
 					                        _cameraRig="1">
+						<_arrSoilColor>
+							<entry key="Grass">0.4,0.62,0.28,1</entry>
+							<entry key="Tilled">0.58,0.4,0.24,1</entry>
+							<entry key="Watered">0.33,0.22,0.13,1</entry>
+						</_arrSoilColor>
 						<_listCropModel>
 							<FarmCropModel _cropID="turnip" _readyModel="guid:de14c8a83ab18919fd2a4f3ba3f758cb" />
 							<FarmCropModel _cropID="onion" _readyModel="guid:de14c8a83ab18919fd2a4f3ba3f758cb" />

@@ -145,12 +145,8 @@ namespace sw
         AssetRef<PrefabAsset> _soilPrefab;
         PROPERTY( Category = "Prefabs" )
         AssetRef<PrefabAsset> _cropPrefab;
-        PROPERTY( Required, Category = "Look", DisplayName = "Grass Soil", Tooltip = "Tile colour before tilling" )
-        SRGBColor _grassSoilColor{};
-        PROPERTY( Required, Category = "Look", DisplayName = "Tilled Soil", Tooltip = "Tile colour once tilled" )
-        SRGBColor _tilledSoilColor{};
-        PROPERTY( Required, Category = "Look", DisplayName = "Watered Soil", Tooltip = "Tile colour once watered today" )
-        SRGBColor _wateredSoilColor{};
+        PROPERTY( Required, Category = "Look", DisplayName = "Soil Colors", Tooltip = "Tile colour of each soil state (every key must be written)" )
+        EnumArray<FarmSoilState, SRGBColor> _arrSoilColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Withered Crop", Tooltip = "Crop colour once withered" )
         SRGBColor _witheredCropColor{};
         PROPERTY( Category = "Camera", DisplayName = "Camera Rig", Tooltip = "Object with the CameraDirectorComponent that follows the farmer" )
@@ -189,7 +185,7 @@ namespace sw
         PROPERTY( NoSave )
         vector<MeshHandle> _listCropMesh; ///< 작물 모델 로드를 계속 쥔다(준비되면 메시를 참조한다 — 단계가 바뀔 때 뷰가 다시 읽지 않게 한다).
         PROPERTY( NoSave )
-        shared_ptr<MaterialInstance> _arrSoilLook[static_cast<size_t>( FarmSoilState::Count )];
+        EnumArray<FarmSoilState, shared_ptr<MaterialInstance>> _arrSoilLook;
         PROPERTY( NoSave )
         shared_ptr<MaterialInstance> _plainCropLook;
         PROPERTY( NoSave )
@@ -320,7 +316,7 @@ namespace sw
                     continue; // 칸을 세운 뒤 밭이 커졌다 — 세운 칸만 맞춘다
                 TileView&                           view      = _listTileView[tileIndex];
                 MeshComponent* const                pSoilMesh = findMesh( manager, view._soil );
-                const shared_ptr<MaterialInstance>& soilLook  = _arrSoilLook[static_cast<size_t>( pTile->getSoilState() )];
+                const shared_ptr<MaterialInstance>& soilLook  = _arrSoilLook[pTile->getSoilState()];
                 if ( pSoilMesh != nullptr && soilLook != nullptr )
                     pSoilMesh->setMaterialInstance( soilLook ); // 같은 모습이면 메시가 거른다
                 else
@@ -402,7 +398,7 @@ namespace sw
                     continue;
                 MeshComponent* pSoilMesh           = pSoil->getComponent<MeshComponent>();
                 MeshComponent* pCropMesh           = pCrop->getComponent<MeshComponent>();
-                const bool     bShouldPrepareLooks = _arrSoilLook[0] == nullptr && pSoilMesh != nullptr && pCropMesh != nullptr;
+                const bool     bShouldPrepareLooks = _arrSoilLook[FarmSoilState::Grass] == nullptr && pSoilMesh != nullptr && pCropMesh != nullptr;
                 if ( bShouldPrepareLooks )
                     prepareLooks( director, pSoilMesh->getMaterial(), pCropMesh->getMaterial() );
                 if ( pSoilMesh != nullptr )
@@ -428,14 +424,9 @@ namespace sw
 
     void FarmFieldViewComponent::prepareLooks( const FarmGameModeComponent& director, Material* pSoilMaterial, Material* pCropMaterial )
     {
-        static constexpr auto kSoilColorMember = EnumArray<FarmSoilState, SRGBColor FarmFieldViewComponent::*>::makeKeyed( {
-            {  FarmSoilState::Grass,   &FarmFieldViewComponent::_grassSoilColor},
-            { FarmSoilState::Tilled,  &FarmFieldViewComponent::_tilledSoilColor},
-            {FarmSoilState::Watered, &FarmFieldViewComponent::_wateredSoilColor},
-        } );
-        for ( size_t soilState = 0; soilState < kSoilColorMember.size(); ++soilState )
+        for ( const FarmSoilState soilState : EnumRange<FarmSoilState>{} )
         {
-            _arrSoilLook[soilState] = _tintCache.getOrCreateInstance( pSoilMaterial, this->*kSoilColorMember.data()[soilState] );
+            _arrSoilLook[soilState] = _tintCache.getOrCreateInstance( pSoilMaterial, _arrSoilColor[soilState] );
         }
         _plainCropLook    = _tintCache.getOrCreateInstance( pCropMaterial, SRGBColor{} );
         _witheredCropLook = _tintCache.getOrCreateInstance( pCropMaterial, _witheredCropColor );
