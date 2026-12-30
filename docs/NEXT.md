@@ -13,6 +13,7 @@
 
 - 이번 세션은 작업자 상한 없음(사용자 결정 2026-12-30, 세션이 끝나면 지운다). 바로 할 수 있는 묶음을 계속 띄운다.
 - DevCounter 멤버가 배포 객체에 1 바이트를 남기지 않게 바꾼다(사용자 지적 2026-12-31, 갈래 w-devcounter, 이번 묶음).
+- 배포 배치로 칸 순서를 다시 잰다(2026-12-31): 이번 묶음의 배포 빌드 뒤 `py -3 -m Scripts struct-padding --preset Ninja-Shipping`. 지금까지는 개발 칸이 든 Release 배치로만 맞췄다. 개발 구성 크기가 늘지 않는 순서를 고른다.
 - 커밋 남긴 일 50 은 확인만 남았다: RenderDoc 을 붙인 무인 시나리오에서 `renderdoc.capture` 가 `.rdc` 를 만드는지 본다(`reports/w-left13.md`).
 - 훅 오탐을 고친 뒤(w-toolfail) 하루 기록으로 도구 거절 수(특히 `no-shell-code-exploration` · `no-polling-wait`)를 2026-12-30 값(137 · 40)과 견준다.
 
