@@ -3540,6 +3540,7 @@
     "ServiceContextHostService": "ServiceContextHostSubsystem — 호스트 서비스는 HostLaunch 의 SubsystemCollection 이 의존 순서로 세우는 Subsystem 이다 — 서브시스템이라 부른다(Service 는 온라인 · 서버 서비스만)",
     "RuntimeUIHooksHostService": "RuntimeUIHooksHostSubsystem — 호스트 서비스는 HostLaunch 의 SubsystemCollection 이 의존 순서로 세우는 Subsystem 이다 — 서브시스템이라 부른다(Service 는 온라인 · 서버 서비스만)",
     "runUnitTestsWithEditorModule": "EditorModuleHeadlessSession::runUnitTests — 세션의 멤버",
+    "UserSettingsHost": "UserSettingsSubsystem::applyDisplayRequest — 렌더 창구 · 창 포인터만 들고 서브시스템을 부르던 호스트 클래스를 없애고, 화면 요청 적용을 그 둘을 인자로 받는 함수 하나로 두었다(2026-12-30)",
     "UserSettingsHostService": "UserSettingsHostSubsystem — 호스트 서비스는 HostLaunch 의 SubsystemCollection 이 의존 순서로 세우는 Subsystem 이다 — 서브시스템이라 부른다(Service 는 온라인 · 서버 서비스만)",
     "StandardInputHostService": "StandardInputHostSubsystem — 호스트 서비스는 HostLaunch 의 SubsystemCollection 이 의존 순서로 세우는 Subsystem 이다 — 서브시스템이라 부른다(Service 는 온라인 · 서버 서비스만)",
     "DebugChannelHostService": "DebugChannelHostSubsystem — 호스트 서비스는 HostLaunch 의 SubsystemCollection 이 의존 순서로 세우는 Subsystem 이다 — 서브시스템이라 부른다(Service 는 온라인 · 서버 서비스만)",

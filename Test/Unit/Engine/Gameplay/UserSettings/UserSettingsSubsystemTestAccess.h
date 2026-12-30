@@ -17,16 +17,16 @@ namespace sw
     /** @struct UserSettingsSubsystemTestAccess @brief `UserSettingsSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct UserSettingsSubsystemTestAccess
     {
-        static constexpr const utf8* kSchemaField = "_schema";
-        static constexpr const utf8* kAppendSchema = "appendSchema";
-        static constexpr const utf8* kFindIndex = "findIndex";
-        static constexpr const utf8* kListStateField = "_listState";
-        static constexpr const utf8* kRegistryField = "_registry";
-        static constexpr const utf8* kInitialize = "initialize";
-        static constexpr const utf8* kShutdown = "shutdown";
-        static constexpr const utf8* kSetGameDefault = "setGameDefault";
+        static constexpr const utf8* kSchemaField              = "_schema";
+        static constexpr const utf8* kAppendSchema             = "appendSchema";
+        static constexpr const utf8* kFindIndex                = "findIndex";
+        static constexpr const utf8* kValueTableField          = "_valueTable";
+        static constexpr const utf8* kRegistryField            = "_registry";
+        static constexpr const utf8* kInitialize               = "initialize";
+        static constexpr const utf8* kShutdown                 = "shutdown";
+        static constexpr const utf8* kSetGameDefault           = "setGameDefault";
         static constexpr const utf8* kLoadUserFromDetachedText = "loadUserFromDetachedText";
-        static constexpr const utf8* kCaptureScenarioBaseline = "captureScenarioBaseline";
+        static constexpr const utf8* kCaptureScenarioBaseline  = "captureScenarioBaseline";
 
         static bool loadSchemaFromDetachedText( UserSettingsSubsystem& self, string_view xmlText, string_view sourceName )
         {
@@ -40,7 +40,7 @@ namespace sw
         static string_view getDefaultValue( const UserSettingsSubsystem& self, const hashed_string& settingID )
         {
             const optional<uint32> settingIndex = test::ReflectedMethod<optional<uint32>( const hashed_string& )>::call( self, kFindIndex, settingID );
-            return settingIndex.has_value() ? string_view( test::ReflectedFieldRead::readReference<vector<UserSettingsSubsystem::SettingState>>( self, kListStateField )[*settingIndex]._defaultValue ) : string_view{};
+            return settingIndex.has_value() ? string_view( test::ReflectedFieldRead::readReference<UserSettingsSubsystem::ValueTable>( self, kValueTableField ).getDefault( *settingIndex ) ) : string_view{};
         }
         static UserSettingsHandlerRegistry& getRegistry( UserSettingsSubsystem& self ) { return test::ReflectedFieldRead::edit<UserSettingsHandlerRegistry>( self, kRegistryField ); }
         static void                         initialize( UserSettingsSubsystem& self, const UserSettingsTargets& targets ) { test::ReflectedMethod<void( const UserSettingsTargets& )>::call( self, kInitialize, targets ); }

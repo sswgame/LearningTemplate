@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Gameplay/UserSettings/UserSettingsFileEntry.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsFileContent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
@@ -64,7 +64,7 @@ namespace sw
 
     namespace
     {
-        struct UserSettingsFileEntryInternal
+        struct UserSettingsFileContentInternal
         {
             /** @brief 한 줄 JSON 원문을 설정 값의 글로 바꿉니다. 숫자 · 불리언은 쓰인 그대로이고, null · 배열 · 오브젝트는 빈 글입니다. */
             static string toText( string_view rawJSON )
@@ -154,11 +154,9 @@ namespace sw
         };
     } // namespace
 
-    UserSettingsFileReadResult UserSettingsFileEntry::parseJSON( string_view jsonText, string_view sourceName, const UserSettingsSchema& schema,
-                                                                 UserSettingsFileContent& outContent )
+    UserSettingsFileReadResult UserSettingsFileContent::parseJSON( string_view jsonText, string_view sourceName, const UserSettingsSchema& schema )
     {
-        using Internal           = UserSettingsFileEntryInternal;
-        outContent               = {};
+        using Internal           = UserSettingsFileContentInternal;
         const auto [file, bRead] = JSONFields::readText<UserSettingsFile>( jsonText, sourceName );
         if ( bRead == false )
         {
@@ -180,27 +178,28 @@ namespace sw
             }
             listFileVersion.push_back( fileVersion );
         }
+        UserSettingsFileContent content;
         for ( const UserSettingsFileOwnerVersion& written : file._versions._listOwner )
         {
             if ( schema.findOwner( written._owner ) == nullptr )
-                outContent._listForeignOwner.push_back( written );
+                content._listForeignOwner.push_back( written );
         }
         for ( const UserSettingsFileValue& value : file._values._listValue )
         {
-            outContent._listEntry.push_back( UserSettingsFileEntry{ value._key, Internal::toText( value._rawJSON._text ), value._rawJSON._text } );
+            content._listEntry.push_back( UserSettingsFileEntry{ value._key, Internal::toText( value._rawJSON._text ), value._rawJSON._text } );
         }
         for ( size_t ownerIndex = 0; ownerIndex < listOwner.size(); ++ownerIndex )
         {
             for ( uint32 version = listFileVersion[ownerIndex]; version < listOwner[ownerIndex]._version; ++version )
             {
-                Internal::applyUpgradeSteps( listOwner[ownerIndex], version, outContent._listEntry, sourceName );
+                Internal::applyUpgradeSteps( listOwner[ownerIndex], version, content._listEntry, sourceName );
             }
         }
+        *this = std::move( content );
         return UserSettingsFileReadResult::Read;
     }
 
-    expected<string> UserSettingsFileEntry::makeJSON( const UserSettingsSchema& schema, const vector<WriteEntry>& listEntry,
-                                                      const UserSettingsFileContent& carried )
+    expected<string> UserSettingsFileContent::makeJSON( const UserSettingsSchema& schema, const vector<UserSettingsFileEntry::WriteEntry>& listEntry ) const
     {
         JSONDocument    doc;
         const JSONValue root = doc.makeObject();
@@ -212,7 +211,7 @@ namespace sw
         {
             versions.set( owner._owner.c_str() ).setUint( owner._version );
         }
-        for ( const UserSettingsFileOwnerVersion& foreign : carried._listForeignOwner )
+        for ( const UserSettingsFileOwnerVersion& foreign : _listForeignOwner )
         {
             versions.set( foreign._owner.c_str() ).setUint( foreign._version );
         }
@@ -220,14 +219,14 @@ namespace sw
         values.setObject();
 
         // 이 빌드가 모르는 키는 원문 그대로 다시 쓴다(다른 구성 · 다른 판 빌드의 값). 원문이 없으면(올림 단계가 바꿨다) 글로 쓴다.
-        for ( const UserSettingsFileEntry& entry : carried._listEntry )
+        for ( const UserSettingsFileEntry& entry : _listEntry )
         {
             const JSONValue field = values.set( entry._key );
             if ( field.assignRawText( entry._rawJSON ) == false )
                 field.setString( entry._value );
         }
 
-        for ( const WriteEntry& entry : listEntry )
+        for ( const UserSettingsFileEntry::WriteEntry& entry : listEntry )
         {
             const JSONValue          field     = values.set( entry._def._id.c_str() );
             const ReflectBuiltinType valueType = UserSettingsSchema::getTypeTraits( entry._def._type )._valueType;
@@ -244,4 +243,4 @@ namespace sw
     }
 } // namespace sw
 
-#include "UserSettingsFileEntry.cpp.gen.inl"
+#include "UserSettingsFileContent.cpp.gen.inl"
