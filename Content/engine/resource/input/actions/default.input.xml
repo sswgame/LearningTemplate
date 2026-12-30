@@ -67,5 +67,13 @@
 		<action name="DevConsoleDeleteBackward" trigger="Repeat">
 			<bind source="Keyboard" code="Backspace"/>
 		</action>
+		<action name="DevConsoleScrollUp" trigger="Repeat">
+			<bind source="Keyboard" code="PageUp"/>
+			<bind source="Gamepad" code="LeftShoulder"/>
+		</action>
+		<action name="DevConsoleScrollDown" trigger="Repeat">
+			<bind source="Keyboard" code="PageDown"/>
+			<bind source="Gamepad" code="RightShoulder"/>
+		</action>
 	</layer>
 </InputMap>

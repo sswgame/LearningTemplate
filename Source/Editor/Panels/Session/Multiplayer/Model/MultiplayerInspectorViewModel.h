@@ -57,7 +57,7 @@ namespace sw::editor
         void selectObject( const string& name );
         /** @brief 입력줄 한 줄을 채널로 보냅니다. 결과(오류 포함)는 입력줄 결과에 남습니다. */
         void execute( string_view line );
-        /** @brief 명령 이름 가운데 @p prefix 로 시작하는 것을 @p outListName 에 담습니다(입력줄 Tab 자동완성). */
-        void collectCompletions( string_view prefix, vector<string>& outListName ) const;
+        /** @brief 입력줄 Tab 자동완성입니다(`EditorRemoteInspector::complete`). 줄이 바뀌었으면 true 입니다. */
+        bool complete( string& inoutLine, vector<string>& outListCandidate ) const;
     };
 } // namespace sw::editor

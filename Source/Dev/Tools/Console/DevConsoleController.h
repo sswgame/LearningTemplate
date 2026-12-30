@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -18,6 +19,7 @@ namespace sw
 {
     class InputSubsystem;
     class InputMap;
+    struct LogEntry;
 
     /** @class IDevConsoleView @brief 콘솔의 그리는 쪽입니다(클라이언트의 런타임 UI 오버레이 `DevConsoleOverlay`). 서버는 그리는 쪽 없이 입력 · 시작 명령만 돈다. */
     class IDevConsoleView
@@ -46,6 +48,8 @@ namespace sw
         static constexpr uint32 kVisibleOutputCount = 12;
         /** @brief 입력 줄의 최대 길이(바이트)입니다. */
         static constexpr uint32 kMaxInputLength = 512;
+        /** @brief 한 번에 거슬러 오르내리는 줄 수입니다(앞 화면과 한 줄 겹친다). */
+        static constexpr uint32 kScrollLineCount = kVisibleOutputCount - 1;
 
         DevConsoleController();
         ~DevConsoleController();
@@ -82,7 +86,15 @@ namespace sw
         /** @brief 글자 콜백을 해제하고 키보드 포커스를 게임에 돌려준 뒤 오버레이를 닫습니다. `InputSubsystem` 보다 먼저 부릅니다. */
         void shutdown();
         bool isOpen() const { return _bOpen == SW_TRUE; }
-        /** @brief 그릴 줄입니다. 마지막 출력 `kVisibleOutputCount` 줄과 입력 줄(`] 입력_`)로 이루어집니다. */
+        /** @brief 출력 줄을 거슬러(양수) · 최신 쪽으로(음수) 옮깁니다. */
+        void scrollOutput( int32 lineDelta );
+        /** @brief 거슬러 보는 중이면 새로 온 줄만큼 자리를 옮기고, 남은 줄 수 안으로 묶습니다. */
+        void anchorScroll();
+        /** @brief `gv_devConsoleLog` 에 맞춰 로그 구독을 붙이거나 떼고, 모인 로그 줄을 출력 줄에 옮깁니다. */
+        void pollLog();
+        /** @brief 로그 한 줄을 모읍니다(로그를 남긴 스레드에서 불린다). */
+        void onLogWritten( const LogEntry& entry );
+        /** @brief 그릴 줄입니다. 보는 자리의 출력 `kVisibleOutputCount` 줄과 입력 줄(`] 입력_`)로 이루어집니다. */
         void collectVisibleLines( vector<DevConsoleLine>& outListLine ) const;
 
     private:
@@ -91,10 +103,15 @@ namespace sw
         string                      _pendingText; /**< 이번 프레임에 온 글자입니다(`update` 가 비웁니다). */
         unique_ptr<IDevConsoleView> _pWindow;     ///< 그리는 쪽(없으면 nullptr — 전용 서버 · UI 없는 실행)
         InputSubsystem*             _pInput;
-        Subscription                _keyboardFocus;       ///< 열려 있는 동안 쥔 키보드(`InputSubsystem::claimKeyboardFocus`)
-        uint64                      _shownOutputRevision; ///< 마지막으로 그리는 쪽에 넘긴 출력 줄의 판(`DevConsole::getOutputRevision`)
-        vector<hashed_string>       _listActionName;      ///< 콘솔 액션 이름. 자리는 cpp 의 `DevConsoleActions` 줄 번호다(`validateConsoleActions` 의 첫 검사가 채운다 — 프레임마다 intern 하지 않는다)
-        hashed_string               _layerName;           ///< 콘솔 레이어 이름(같은 때 채운다)
+        Subscription                _keyboardFocus;          ///< 열려 있는 동안 쥔 키보드(`InputSubsystem::claimKeyboardFocus`)
+        uint64                      _shownOutputRevision;    ///< 마지막으로 그리는 쪽에 넘긴 출력 줄의 판(`DevConsole::getOutputRevision`)
+        uint64                      _shownAppendedLineCount; ///< 스크롤 자리를 맞춘 때의 `DevConsole::getAppendedLineCount`
+        uint32                      _scrollOffset;           ///< 최신 줄에서 거슬러 올라간 줄 수(0 이면 최신을 본다)
+        vector<hashed_string>       _listActionName;         ///< 콘솔 액션 이름. 자리는 cpp 의 `DevConsoleActions` 줄 번호다(`validateConsoleActions` 의 첫 검사가 채운다 — 프레임마다 intern 하지 않는다)
+        hashed_string               _layerName;              ///< 콘솔 레이어 이름(같은 때 채운다)
+        mutex                       _logMutex;               ///< `_listPendingLog` 를 지킨다(로그는 여러 스레드에서 온다)
+        vector<DevConsoleLine>      _listPendingLog;         ///< 다음 `update` 가 출력 줄에 옮길 로그
+        Subscription                _logSubscription;        ///< `gv_devConsoleLog` 가 켜진 동안의 로그 구독(위 두 칸보다 먼저 풀린다)
         uint8                       _bOpen             : 1;
         uint8                       _bShellMapChecked  : 1; /**< 디버그 키 맵을 한 번 검사했는지 나타냅니다. */
         uint8                       _bShellMapComplete : 1; /**< 검사한 디버그 키 맵에 콘솔 레이어와 액션이 모두 있었는지 나타냅니다. */

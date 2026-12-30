@@ -5,10 +5,7 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
-#include "Core/String/StringUtil.h"
 
-#include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsVariables.h"
 
 #include "Engine/Diagnostics/Observability/DebugChannel.h"
@@ -35,24 +32,46 @@ namespace sw
 
     ServerDebugControl::ServerDebugControl( ServerTickCountDelegate tickCount )
         : _tickCount{ std::move( tickCount ) }
+        , _loopRegistry{}
+        , _listLoopRegistration{}
+        , _listLoopSubscription{}
+        , _helpSuffix{}
         , _console{}
         , _transport{}
         , _channel{}
         , _bPaused{ SW_FALSE }
         , _bChannelPending{ SW_FALSE }
     {
+        registerLoopCommands();
     }
 
     ServerDebugControl::~ServerDebugControl() = default;
 
     const utf8* ServerDebugControl::getHelpSuffix() const
     {
-        return " (Dev: pause | resume | step [N], dev commands and gv_* variables too)";
+        return _helpSuffix.c_str();
+    }
+
+    void ServerDebugControl::registerLoopCommands()
+    {
+        _listLoopRegistration = {
+            DevCommandRegistration{ "pause",          "pause",                        "Pause the server loop",  &ServerDebugControl::runPause, this},
+            DevCommandRegistration{"resume",         "resume",                       "Resume the server loop", &ServerDebugControl::runResume, this},
+            DevCommandRegistration{  "step", "step [<ticks>]", "Pause, then run <ticks> ticks (1 if omitted)",   &ServerDebugControl::runStep, this},
+        };
+        _helpSuffix = " (Dev: ";
+        for ( const DevCommandRegistration& registration : _listLoopRegistration )
+        {
+            _listLoopSubscription.push_back( _loopRegistry.subscribeEntry( &registration ) );
+            _helpSuffix += registration._pUsage;
+            _helpSuffix += " | ";
+        }
+        _helpSuffix += "dev commands and gv_* variables too)";
     }
 
     void ServerDebugControl::startConsole()
     {
-        _console.emplace();
+        _console.emplace( nullptr, &_loopRegistry );
         if ( gv_serverStartPaused )
         {
             _bPaused = SW_TRUE;
@@ -99,27 +118,10 @@ namespace sw
         const bool bStarted            = _channel->initialize( _transport.get(), transportSettings, settings,
                                                                SW_DELEGATE_LAMBDA( DebugChannelExecuteDelegate, [this]( string_view line ) -> DebugChannelReply
         {
-            // 일시정지 · 한 틱 진행은 개발 명령이 아니라 서버 루프의 명령이다 - 같은 길로 받는다. 답은 서버가 지금 어디인지다.
-            const LoopCommandResult loopResult = executePauseCommand( line );
-            if ( loopResult == LoopCommandResult::Rejected )
-                return unexpected<string>( string( "step takes a positive tick count" ) );
-            if ( loopResult == LoopCommandResult::Applied )
-            {
-                StringBuilder<constant::buffer::kMax64> reply;
-                reply.appendFormat( "%#tick %#", _bPaused ? "paused " : "running ", _tickCount() );
-                return reply.toString();
-            }
             DevConsole::Reply executed = _console->execute( line );
             if ( executed.has_value() == false )
                 return unexpected<string>( std::move( executed.error()._reason ) );
-            string& consoleReply = *executed;
-            // 채널 `help` 는 채널이 받는 줄 전부를 알린다 — 개발 콘솔의 목록(변수 · 개발 명령, 에디터 자동완성의 원천) 앞에 서버 루프 명령 한 줄.
-            const string_view trimmed = StringUtil::trim( line );
-            if ( StringUtil::equals( trimmed.substr( 0, trimmed.find( ' ' ) ), "help", TextCase::IgnoreCase ) == false )
-                return consoleReply;
-            string reply{ "server loop: " };
-            reply.append( kLoopCommandHelp ).append( "\n" ).append( consoleReply );
-            return reply;
+            return std::move( *executed );
         } ) );
         if ( bStarted == false )
         {
@@ -154,15 +156,11 @@ namespace sw
 
     bool ServerDebugControl::executeCommand( string_view command )
     {
-        if ( executePauseCommand( command ) != LoopCommandResult::NotLoopCommand )
-            return true; // 받은 명령이다 — 틀린 인자는 경고로 알렸다
-        // Dev 는 개발 콘솔과 같은 명령(개발 명령과 gv_* 전역 변수)을 받는다. Shipping 서버는 ServerApp 의 네 가지만 받는다.
-        if ( _console.has_value() )
-        {
-            (void)_console->submit( command ); // 응답과 실패는 DevConsole 이 로그에 남긴다
-            return true;
-        }
-        return false;
+        // Dev 는 개발 콘솔과 같은 명령(개발 명령 · gv_* 전역 변수 · 서버 루프 명령)을 받는다. Shipping 서버는 ServerApp 의 네 가지만 받는다.
+        if ( _console.has_value() == false )
+            return false;
+        (void)_console->submit( command ); // 응답과 실패는 DevConsole 이 로그에 남긴다
+        return true;
     }
 
     void ServerDebugControl::onTickFinished()
@@ -178,37 +176,45 @@ namespace sw
             ShutdownSignal::request( ShutdownCause::TickLimit );
     }
 
-    ServerDebugControl::LoopCommandResult ServerDebugControl::executePauseCommand( string_view command )
+    DevCommandResult ServerDebugControl::runPause( const DevCommandRegistration& command, const vector<string>& /*listArgument*/ )
     {
-        if ( command == "pause" )
-        {
-            _bPaused          = SW_TRUE;
-            _pendingStepCount = 0;
-            SW_LOG_INFO_ID( "Server.ServerPausedTick", "Server paused at tick %#", _tickCount() );
-            return LoopCommandResult::Applied;
-        }
-        if ( command == "resume" )
-        {
-            _bPaused          = SW_FALSE;
-            _pendingStepCount = 0;
-            SW_LOG_INFO_ID( "Server.ServerResumedTick", "Server resumed at tick %#", _tickCount() );
-            return LoopCommandResult::Applied;
-        }
-        const string_view kStep = "step";
-        const bool        bStep = command.substr( 0, kStep.size() ) == kStep && ( command.size() == kStep.size() || command[kStep.size()] == ' ' );
-        if ( bStep == false )
-            return LoopCommandResult::NotLoopCommand;
-        int32             stepCount = 1;
-        const string_view argument  = StringUtil::trim( command.substr( kStep.size() ) );
-        if ( argument.empty() == false && DevCommandRegistrySubsystem::readIntArgument( argument, 1, MathUtil::kMaxInt32, stepCount ) == false )
-        {
-            SW_LOG_WARNING_ID( "Server.StepTakesPositiveTick", "step takes a positive tick count - got '%#'", string( argument ).c_str() );
-            return LoopCommandResult::Rejected;
-        }
-        if ( _bPaused == false )
-            SW_LOG_INFO_ID( "Server.ServerPausedTick", "Server paused at tick %#", _tickCount() );
-        _bPaused          = SW_TRUE; // 도는 중에 step 이면 멈추고 그만큼만 돈다.
-        _pendingStepCount = static_cast<uint32>( stepCount );
-        return LoopCommandResult::Applied;
+        ServerDebugControl& control = getControl( command );
+        control._bPaused            = SW_TRUE;
+        control._pendingStepCount   = 0;
+        SW_LOG_INFO_ID( "Server.ServerPausedTick", "Server paused at tick %#", control._tickCount() );
+        return control.makeStateReply();
+    }
+
+    DevCommandResult ServerDebugControl::runResume( const DevCommandRegistration& command, const vector<string>& /*listArgument*/ )
+    {
+        ServerDebugControl& control = getControl( command );
+        control._bPaused            = SW_FALSE;
+        control._pendingStepCount   = 0;
+        SW_LOG_INFO_ID( "Server.ServerResumedTick", "Server resumed at tick %#", control._tickCount() );
+        return control.makeStateReply();
+    }
+
+    DevCommandResult ServerDebugControl::runStep( const DevCommandRegistration& command, const vector<string>& listArgument )
+    {
+        ServerDebugControl& control   = getControl( command );
+        int32               stepCount = 1;
+        if ( listArgument.empty() == false && DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, MathUtil::kMaxInt32, stepCount ) == false )
+            return DevCommandFailure::makeFormat( "step takes a positive tick count - got '%#'", listArgument[0] );
+        if ( control._bPaused == false )
+            SW_LOG_INFO_ID( "Server.ServerPausedTick", "Server paused at tick %#", control._tickCount() );
+        control._bPaused          = SW_TRUE; // 도는 중에 step 이면 멈추고 그만큼만 돈다.
+        control._pendingStepCount = static_cast<uint32>( stepCount );
+        return control.makeStateReply();
+    }
+
+    ServerDebugControl& ServerDebugControl::getControl( const DevCommandRegistration& command )
+    {
+        // 루프 명령 줄의 문맥은 올린 조종 자신이다(`registerLoopCommands`). 문맥 칸이 const 라 여기서 푼다.
+        return *static_cast<ServerDebugControl*>( const_cast<void*>( command._pContext ) );
+    }
+
+    DevCommandReply ServerDebugControl::makeStateReply() const
+    {
+        return DevCommandReply::okFormat( "%#tick %#", _bPaused ? "paused " : "running ", _tickCount() );
     }
 } // namespace sw

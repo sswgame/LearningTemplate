@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Panels/Session/Multiplayer/IMultiplayerTab.h"
@@ -37,35 +36,17 @@ namespace sw::editor
         /** @brief 하이어라키 칸의 너비(창 너비에 대한 비율)입니다. */
         static constexpr float32 kTreeWidthRatio = 0.4f;
 
-        /** @brief 입력줄의 Tab 자동완성입니다 — 첫 낱말을 검사기가 `help` 로 받은 명령 이름으로 채웁니다. 여럿이면 겹치는 머리까지 채웁니다. 사용자 자료는 탭의 ViewModel 입니다. */
+        /** @brief 입력줄의 Tab 자동완성입니다 — 게임 콘솔과 같은 규칙(이름 · 인자)으로 줄을 늘립니다. 사용자 자료는 탭의 ViewModel 입니다. */
         static int32 onCommandLineEdit( ImGuiInputTextCallbackData* pData )
         {
             if ( pData->EventFlag != ImGuiInputTextFlags_CallbackCompletion )
                 return 0;
-            const string_view line( pData->Buf, static_cast<size_t>( pData->BufTextLen ) );
-            if ( line.find( ' ' ) != string_view::npos )
-                return 0; // 이름 뒤(인자)는 채우지 않는다
-            vector<string> listName;
-            static_cast<const MultiplayerInspectorViewModel*>( pData->UserData )->collectCompletions( line, listName );
-            if ( listName.empty() )
-                return 0;
-            string common = listName.front();
-            for ( const string& name : listName )
-            {
-                const size_t shorter = MathUtil::min( common.size(), name.size() );
-                size_t       length  = 0;
-                while ( length < shorter && common[length] == name[length] )
-                {
-                    ++length;
-                }
-                common.resize( length );
-            }
-            if ( listName.size() == 1 )
-                common += ' ';
-            if ( common.size() > line.size() )
+            string         line( pData->Buf, static_cast<size_t>( pData->BufTextLen ) );
+            vector<string> listCandidate;
+            if ( static_cast<const MultiplayerInspectorViewModel*>( pData->UserData )->complete( line, listCandidate ) )
             {
                 pData->DeleteChars( 0, pData->BufTextLen );
-                pData->InsertChars( 0, common.c_str() );
+                pData->InsertChars( 0, line.c_str() );
             }
             return 0;
         }

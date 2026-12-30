@@ -1,15 +1,18 @@
-// DevConsoleTest — 개발 콘솔의 줄 상태: 명령 실패는 실패 줄이다, 내장 명령 clear 가 출력 줄만 비우고 기록은 남긴다, 자동완성 후보에 내장 명령이 든다, 비밀 인자는 기록 · 출력에 남지 않는다(nogpu).
+// DevConsoleTest — 개발 콘솔의 줄 상태: 명령 실패는 실패 줄이다, 내장 명령 clear 가 출력 줄만 비우고 기록은 남긴다, 내장 낱말도 명령 등록 줄이다, 인자 자동완성은 사용법 글에서 나온다, 입력 기록은 파일로 남는다, 비밀 인자는 기록 · 출력에 남지 않는다(nogpu).
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Console/DevConsole.h"
+#include "Dev/Tools/Console/DevConsoleCompletion.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestRunner.h"
 #include "Unit/Core/GlobalVariable/GlobalVariableManagerTestAccess.h"
 #include "Unit/Dev/Tools/Console/DevConsoleTestAccess.h"
 
@@ -186,6 +189,123 @@ SW_TEST_CASE( DevConsoleTest, ReplyAppendsTextAndOkOrFailureSplitsOnTheFlag )
     const DevCommandResult failedFormat = DevCommandReply::okOrFailureFormat( false, "%# failed", 7 );
     SW_REQUIRE_TRUE( failedFormat.has_value() == false );
     SW_EXPECT_EQUAL( string( "7 failed" ), failedFormat.error()._reason );
+}
+
+/**
+ * @brief [DevConsoleTest] 내장 낱말(help · get · set · clear)도 명령 등록 줄이라 `help` 목록에 다른 명령과 같은 형식으로 나오고, 그 목록에서 사용법 글을 다시 읽는다
+ */
+SW_TEST_CASE( DevConsoleTest, BuiltinsAreRegisteredAndListedByHelp )
+{
+    // 틀리면: 내장 낱말을 등록하지 않으면 등록부 단언이, `help` 줄 형식과 읽는 쪽이 어긋나면 사용법 단언이 진다.
+    const DevCommandRegistrySubsystem& registry = engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>();
+    const DevConsole                   console( nullptr );
+    const DevConsole::Reply            reply = console.execute( "help" );
+    SW_REQUIRE_TRUE( reply.has_value() );
+    vector<string> listUsage;
+    DevConsoleCompletion::parseHelpUsages( *reply, listUsage );
+
+    const string arrUsage[] = { string( "help [<command>]" ), string( "get <variable>" ), string( "set <variable> <value...>" ), string( "clear" ) };
+    for ( const string& usage : arrUsage )
+    {
+        SW_EXPECT_TRUE_MSG( VectorUtil::contains( listUsage, usage ), usage );
+        SW_EXPECT_TRUE_MSG( registry.findCommand( usage.substr( 0, usage.find( ' ' ) ) ) != nullptr, usage );
+    }
+}
+
+/**
+ * @brief [DevConsoleTest] 콘솔에만 준 지역 명령은 그 콘솔에서만 부르고 완성한다
+ */
+SW_TEST_CASE( DevConsoleTest, LocalCommandsBelongToOneConsole )
+{
+    DevCommandRegistrySubsystem   localRegistry;
+    const DevCommandRegistration  local{ "test.local", "test.local <ok|fail>", "help", &runResultCommand };
+    const Subscription            registration = localRegistry.subscribeEntry( &local );
+    SW_REQUIRE_TRUE( registration.isActive() );
+
+    const DevConsole console( nullptr, &localRegistry );
+    const DevConsole::Reply reply = console.execute( "test.local ok" );
+    SW_REQUIRE_TRUE( reply.has_value() );
+    SW_EXPECT_EQUAL( string( "done" ), *reply );
+    vector<string> listCandidate;
+    DevConsoleTestAccess::collectCompletions( console, "test.loc", listCandidate );
+    SW_EXPECT_TRUE( VectorUtil::contains( listCandidate, string( "test.local" ) ) );
+    SW_EXPECT_TRUE( DevConsole( nullptr ).findCommand( "test.local" ) == nullptr );
+}
+
+/**
+ * @brief [DevConsoleTest] 인자 후보는 사용법 글의 같은 자리에서 나온다 — 고르는 값 · 갈래 낱말 · `<command>` · `<variable>`, 자리 이름만 있는 곳은 후보가 없다
+ */
+SW_TEST_CASE( DevConsoleTest, ArgumentCompletionReadsTheUsageText )
+{
+    // 틀리면: 갈래 낱말을 빠뜨리면 첫 단언이, 앞 인자로 갈래를 거르지 않으면 `off` 쪽 단언이, `[count]` 를 값으로 보면 빈 목록 단언이 진다.
+    const ScopedCommand   choose( "test.choose", "test.choose on [<command>] | off <variable>", &runResultCommand );
+    const ScopedCommand   count( "test.count", "test.count [count]", &runResultCommand );
+    const ScopedCommand   side( "test.side", "test.side <left|right> [<lockedCount>]", &runResultCommand );
+    GlobalVariableManager variables;
+    GlobalString          label;
+    SW_REQUIRE_TRUE( GlobalVariableManagerTestAccess::registerVariable( variables, "gv_testLabel", label, string{}, "test" ) );
+    const DevConsole console( &variables );
+
+    vector<string> listCandidate;
+    DevConsoleTestAccess::collectCompletions( console, "test.choose ", listCandidate );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listCandidate.size() );
+    SW_EXPECT_EQUAL( string( "off" ), listCandidate[0] );
+    SW_EXPECT_EQUAL( string( "on" ), listCandidate[1] );
+
+    DevConsoleTestAccess::collectCompletions( console, "test.choose on test.ch", listCandidate );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listCandidate.size() );
+    SW_EXPECT_EQUAL( string( "test.choose" ), listCandidate[0] );
+
+    DevConsoleTestAccess::collectCompletions( console, "test.choose off gv_test", listCandidate );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listCandidate.size() );
+    SW_EXPECT_EQUAL( string( "gv_testLabel" ), listCandidate[0] );
+
+    DevConsoleTestAccess::collectCompletions( console, "test.count ", listCandidate );
+    SW_EXPECT_TRUE( listCandidate.empty() );
+
+    string line = "test.side l";
+    SW_EXPECT_TRUE( console.complete( line, listCandidate ) );
+    SW_EXPECT_EQUAL( string( "test.side left " ), line );
+}
+
+/**
+ * @brief [DevConsoleTest] `<path>` 자리는 치던 절대 경로 폴더의 항목이고, 폴더는 `/` 로 끝나 공백 없이 이어 친다
+ */
+SW_TEST_CASE( DevConsoleTest, PathCompletionListsTheTypedFolder )
+{
+    const AbsolutePath folder = test::TestRunner::makeScratchPath( "complete" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "inner/alpha.txt" ), string_view{ "a" } ).has_value() );
+    const ScopedCommand open( "test.open", "test.open <path>", &runResultCommand );
+    const DevConsole    console( nullptr );
+
+    string         line = "test.open " + folder.str() + "/in";
+    vector<string> listCandidate;
+    SW_EXPECT_TRUE( console.complete( line, listCandidate ) );
+    SW_EXPECT_EQUAL( "test.open " + folder.str() + "/inner/", line );
+}
+
+/**
+ * @brief [DevConsoleTest] 입력 기록은 파일에 남아 다음 콘솔이 이어 받고, 비밀 인자는 파일에 쓰이지 않는다
+ */
+SW_TEST_CASE( DevConsoleTest, HistoryIsSavedToTheBoundFile )
+{
+    const AbsolutePath  path = test::TestRunner::makeScratchPath( "history.txt" );
+    const ScopedCommand command( "test.secretlogin", "test.secretlogin <account> <password>", &runSecretLogin, DevCommandTrait::secretArguments<1u << 2>() );
+    {
+        DevConsole console( nullptr );
+        console.bindHistoryFile( path );
+        SW_EXPECT_TRUE( console.submit( "help test." ) == DevConsoleResult::Ok );
+        SW_EXPECT_TRUE( console.submit( "test.secretlogin alice hunter2" ) == DevConsoleResult::Ok );
+    }
+    string text;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
+    SW_EXPECT_TRUE_MSG( text.find( "hunter2" ) == string::npos, text );
+
+    DevConsole next( nullptr );
+    next.bindHistoryFile( path );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, DevConsoleTestAccess::getHistory( next ).size() );
+    SW_EXPECT_EQUAL( string( "help test." ), DevConsoleTestAccess::getHistory( next )[0] );
+    SW_EXPECT_EQUAL( string( "test.secretlogin alice ***" ), DevConsoleTestAccess::getHistory( next )[1] );
 }
 
 SW_TEST_FILE_END()

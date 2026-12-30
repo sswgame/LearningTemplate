@@ -68,13 +68,13 @@ namespace sw
                 return DevCommandFailure::makeFormat( "the ragdoll has no body on bone '%#'", boneName );
             }
 
-            /** @brief `combat.fatalhit <name> <bone>` — 그 뼈의 바디에 치명 사건(래그돌 · 절단)을 냅니다. */
+            /** @brief `combat.fatalhit <object> <bone>` — 그 뼈의 바디에 치명 사건(래그돌 · 절단)을 냅니다. */
             static DevCommandResult runFatalHit( const vector<string>& listArgument )
             {
                 return deliverBoneHit( listArgument[0], listArgument[1], kFatalHitDamage, true );
             }
 
-            /** @brief `combat.hit <name> <bone> <damage>` — 맞음입니다. 쓰러짐은 받는 쪽의 체력 원천이 정하고 치명 사건을 낸다(게임의 총알 길과 같다). */
+            /** @brief `combat.hit <object> <bone> <damage>` — 맞음입니다. 쓰러짐은 받는 쪽의 체력 원천이 정하고 치명 사건을 낸다(게임의 총알 길과 같다). */
             static DevCommandResult runHit( const vector<string>& listArgument )
             {
                 float32 damage = 0.0f;
@@ -109,8 +109,8 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( CombatFatalHit, "combat.fatalhit", "combat.fatalhit <name> <bone>", "Deliver a fatal hit to the ragdoll body on a bone of a named object of the active scene", &CharacterDevCommandsInternal::runFatalHit );
-    SW_DEV_COMMAND( CombatHit, "combat.hit", "combat.hit <name> <bone> <damage>", "Deliver an unmarked hit to the ragdoll body on a bone of a named object - the target's health decides whether it is fatal",
+    SW_DEV_COMMAND( CombatFatalHit, "combat.fatalhit", "combat.fatalhit <object> <bone>", "Deliver a fatal hit to the ragdoll body on a bone of a named object of the active scene", &CharacterDevCommandsInternal::runFatalHit );
+    SW_DEV_COMMAND( CombatHit, "combat.hit", "combat.hit <object> <bone> <damage>", "Deliver an unmarked hit to the ragdoll body on a bone of a named object - the target's health decides whether it is fatal",
                     &CharacterDevCommandsInternal::runHit );
     SW_DEV_COMMAND( NavMoveTo, "nav.moveto", "nav.moveto <agent> <target object> | nav.moveto <agent> <x> <y> <z>",
                     "Send a named navmesh agent of the active scene to an object or a world position (long routes over streamed-out cells)", &CharacterDevCommandsInternal::runMoveTo );

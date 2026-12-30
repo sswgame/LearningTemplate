@@ -29,6 +29,7 @@
 namespace sw
 {
     class DevCommandRegistrySubsystem;
+    class DevConsole;
     class SceneIterationKey;
     struct float3;
     struct ReflectedValue;
@@ -149,6 +150,8 @@ namespace sw
     struct DevCommandRegistration;
     /** @brief 등록 줄 자신을 받는 명령 본문입니다. 실행 중에 지은 줄(반사 명령 `FUNCTION( DevCommand )`)이 쓴다 — 어느 함수를 부르는지는 줄의 `_pContext` 가 든다. */
     using DevBoundCommandFunction = DevCommandResult ( * )( const DevCommandRegistration& command, const vector<string>& listArgument );
+    /** @brief 부른 콘솔을 읽는 명령 본문입니다(`help` · `set`). 그 콘솔의 전역 변수 표 · 명령 목록을 본다. */
+    using DevConsoleCommandFunction = DevCommandResult ( * )( const DevConsole& console, const vector<string>& listArgument );
 
     /** @brief 드문 명령만 갖는 성질입니다. 등록 줄의 맨 뒤에 `DevCommandTrait::secretArguments<1u << 3>()` 처럼 적습니다. */
     struct DevCommandTrait
@@ -167,7 +170,7 @@ namespace sw
         [[nodiscard]] static constexpr DevCommandTrait renderStable() { return DevCommandTrait{ 0, true }; }
     };
 
-    /** @brief 개발 명령 하나의 등록 줄입니다. 문자열은 등록한 이미지(모듈)의 정적 저장소에 있습니다. 세 본문 중 하나만 있고, 부르는 길은 `DevCommandRegistrySubsystem::run` 하나다. */
+    /** @brief 개발 명령 하나의 등록 줄입니다. 문자열은 등록한 이미지(모듈)의 정적 저장소에 있습니다. 네 본문 중 하나만 있고, 부르는 길은 `DevCommandRegistrySubsystem::runTokens` 하나다. */
     struct DevCommandRegistration
     {
         /** @brief `SW_DEV_COMMAND` 가 두는 정적 등록자입니다. */
@@ -180,6 +183,7 @@ namespace sw
          *          - 낱말 하나가 인자 하나다. `<…>` 안의 공백은 낱말을 나누지 않는다(`<demo object>`).
          *          - `[ … ]` 묶음은 통째로 뺄 수 있고 겹칠 수 있다(`[build [trustFile]]`).
          *          - 홀로 선 `|` 는 갈래를 나눈다(`on | off | <pass> <draw>`). 맨 바깥 갈래는 명령 이름으로 다시 시작해도 된다. 낱말에 붙은 `|` 는 그 인자가 고르는 값이다(`<on|off>`).
+         *          - 자동완성(`DevConsoleCompletion`)이 같은 글을 읽는다. `<a|b>` 는 그대로 치는 값이고, 값의 설명은 띄어 적는다(`<slot or bag slot>`).
          *          - `...` 로 끝나는 낱말(`<text...>` · `[note...]`)은 하나 이상을, 홀로 선 `...` 은 0 개 이상을 더 받는다.
          *          문법에 맞지 않는 글은 받는 개수가 없다(`isValid`). 등록 매크로는 컴파일을 멈추고 `subscribeEntry` 는 그 줄을 거절한다.
          *          최소 · 최대 둘이 아니라 집합인 까닭: `nav.moveto` 는 2 개나 4 개를 받고 3 개는 틀리다.
@@ -375,13 +379,14 @@ namespace sw
             uint32 _mask; ///< 비트 n 이 서면 인자 n 개를 받는다(비트 `kManyCount` 는 그 이상 모두). 0 이면 사용법 글이 문법에 맞지 않는다.
         };
 
-        const utf8*             _pName;      ///< 콘솔에 치는 이름입니다(점으로 묶습니다. 예: `debugdraw.category`). 대소문자를 가리지 않습니다.
-        const utf8*             _pUsage;     ///< 사용법 한 줄(`teleport <object> <x> <y> <z>`). 문법은 `ArgumentCounts` 다.
-        const utf8*             _pHelp;      ///< 설명 한 줄입니다.
-        DevCommandFunction      _pFunc;      ///< 보통 명령
-        DevSceneCommandFunction _pSceneFunc; ///< 씬 전체를 도는 명령
-        DevBoundCommandFunction _pBoundFunc; ///< 줄 자신을 받는 명령(실행 중에 지은 줄)
-        const void*             _pContext;   ///< `_pBoundFunc` 가 읽는 문맥(지은 쪽이 소유한다)
+        const utf8*               _pName;        ///< 콘솔에 치는 이름입니다(점으로 묶습니다. 예: `debugdraw.category`). 대소문자를 가리지 않습니다.
+        const utf8*               _pUsage;       ///< 사용법 한 줄(`teleport <object> <x> <y> <z>`). 문법은 `ArgumentCounts` 다.
+        const utf8*               _pHelp;        ///< 설명 한 줄입니다.
+        DevCommandFunction        _pFunc;        ///< 보통 명령
+        DevSceneCommandFunction   _pSceneFunc;   ///< 씬 전체를 도는 명령
+        DevBoundCommandFunction   _pBoundFunc;   ///< 줄 자신을 받는 명령(실행 중에 지은 줄)
+        DevConsoleCommandFunction _pConsoleFunc; ///< 부른 콘솔을 읽는 명령
+        const void*               _pContext;     ///< `_pBoundFunc` 가 읽는 문맥(지은 쪽이 소유한다)
         /**
          * @brief 로그 · 입력 기록에서 가릴 인자 자리입니다. 비트 i 가 i 번째 인자(명령 이름 뒤 1 부터)다(`DevCommandTrait::secretArguments`).
          * @details 사용법의 자리 이름으로 짐작하면 `<token>` · `<ticket>` 처럼 적은 비밀이 그대로 남는다. 등록한 쪽이 자리를 밝힌다.
@@ -393,29 +398,35 @@ namespace sw
         uint8 _bRenderStableOrder : 1;
 
         constexpr DevCommandRegistration( const utf8* pName, const utf8* pUsage, const utf8* pHelp, DevCommandFunction pFunc, DevCommandTrait trait = {} )
-            : DevCommandRegistration{ pName, pUsage, pHelp, pFunc, nullptr, nullptr, nullptr, trait }
+            : DevCommandRegistration{ pName, pUsage, pHelp, pFunc, nullptr, nullptr, nullptr, nullptr, trait }
         {
         }
         /** @brief 씬 전체를 도는 명령입니다. */
         constexpr DevCommandRegistration( const utf8* pName, const utf8* pUsage, const utf8* pHelp, DevSceneCommandFunction pSceneFunc, DevCommandTrait trait = {} )
-            : DevCommandRegistration{ pName, pUsage, pHelp, nullptr, pSceneFunc, nullptr, nullptr, trait }
+            : DevCommandRegistration{ pName, pUsage, pHelp, nullptr, pSceneFunc, nullptr, nullptr, nullptr, trait }
         {
         }
         /** @brief 실행 중에 지은 줄입니다. 본문이 줄 자신을 받아 @p pContext 를 읽는다. */
         constexpr DevCommandRegistration( const utf8* pName, const utf8* pUsage, const utf8* pHelp, DevBoundCommandFunction pBoundFunc, const void* pContext )
-            : DevCommandRegistration{ pName, pUsage, pHelp, nullptr, nullptr, pBoundFunc, pContext, DevCommandTrait{} }
+            : DevCommandRegistration{ pName, pUsage, pHelp, nullptr, nullptr, pBoundFunc, nullptr, pContext, DevCommandTrait{} }
+        {
+        }
+        /** @brief 부른 콘솔을 읽는 명령입니다. */
+        constexpr DevCommandRegistration( const utf8* pName, const utf8* pUsage, const utf8* pHelp, DevConsoleCommandFunction pConsoleFunc, DevCommandTrait trait = {} )
+            : DevCommandRegistration{ pName, pUsage, pHelp, nullptr, nullptr, nullptr, pConsoleFunc, nullptr, trait }
         {
         }
 
     private:
         constexpr DevCommandRegistration( const utf8* pName, const utf8* pUsage, const utf8* pHelp, DevCommandFunction pFunc, DevSceneCommandFunction pSceneFunc, DevBoundCommandFunction pBoundFunc,
-                                          const void* pContext, DevCommandTrait trait )
+                                          DevConsoleCommandFunction pConsoleFunc, const void* pContext, DevCommandTrait trait )
             : _pName{ pName }
             , _pUsage{ pUsage }
             , _pHelp{ pHelp }
             , _pFunc{ pFunc }
             , _pSceneFunc{ pSceneFunc }
             , _pBoundFunc{ pBoundFunc }
+            , _pConsoleFunc{ pConsoleFunc }
             , _pContext{ pContext }
             , _secretArgumentMask{ trait._secretArgumentMask }
             , _argumentCounts{ ArgumentCounts::parse( pName, pUsage ) }
@@ -490,8 +501,9 @@ namespace sw
         /**
          * @brief 나눈 줄 @p listToken(0 번은 명령 이름, `StringUtil::splitQuotedTokens`)의 인자로 @p command 를 부르고, 인자 사본을 지웁니다.
          * @details 인자에는 비밀(`net.ticketconnect` 의 비밀번호)이 들 수 있다. 콘솔과 시나리오 `<DevCommand>` 가 이 길로 불러 사본을 빠뜨리지 않는다. @p listToken 은 부른 쪽이 지운다.
+         *          @p pConsole 은 콘솔을 읽는 명령에 넘긴다. 콘솔 밖에서 부르면(nullptr) 엔진 전역 변수 표를 보는 콘솔이다.
          */
-        [[nodiscard]] static DevCommandResult runTokens( const DevCommandRegistration& command, const vector<string>& listToken );
+        [[nodiscard]] static DevCommandResult runTokens( const DevCommandRegistration& command, const vector<string>& listToken, const DevConsole* pConsole = nullptr );
         /**
          * @brief 로그 · 출력 줄 · 입력 기록에 남길 명령 줄입니다. @p command 가 비밀로 밝힌 인자 자리(`_secretArgumentMask`)를 `***` 로 바꿉니다.
          * @details 비밀을 받는 명령(`net.ticketconnect`)의 줄을 그대로 남기면 로그 파일 · 크래시 묶음 · 버그 보고에 비밀번호가 실린다.
@@ -531,7 +543,7 @@ namespace sw
  * @param pName   콘솔에 치는 이름(리터럴)
  * @param pUsage  사용법 한 줄
  * @param pHelp   설명 한 줄
- * @param ...     본문 `DevCommandResult( const vector<string>& )` 입니다. 씬 전체를 도는 명령(`scene.tree`)은 `const SceneIterationKey&` 를 앞에 더 받는다. 비밀 인자 · 렌더 정착처럼 드문 성질은 그 뒤에 `DevCommandTrait` 로 적는다.
+ * @param ...     본문 `DevCommandResult( const vector<string>& )` 입니다. 씬 전체를 도는 명령(`scene.tree`)은 `const SceneIterationKey&` 를, 콘솔을 읽는 명령(`set`)은 `const DevConsole&` 를 앞에 더 받는다. 비밀 인자 · 렌더 정착처럼 드문 성질은 그 뒤에 `DevCommandTrait` 로 적는다.
  */
 #define SW_DEV_COMMAND( varName, pName, pUsage, pHelp, ... )                                                                                          \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_DEV_COMMAND" );                                                                                               \

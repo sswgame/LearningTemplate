@@ -13,6 +13,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Dev/Tools/Console/DevConsole.h"
 #include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
@@ -132,6 +133,8 @@ namespace sw
             return DevCommandFailure::invalidArguments();
         if ( command._pBoundFunc != nullptr )
             return command._pBoundFunc( command, listArgument );
+        if ( command._pConsoleFunc != nullptr )
+            return command._pConsoleFunc( DevConsole{}, listArgument );
         return command._pSceneFunc != nullptr ? command._pSceneFunc( DevSceneIterationAccess::getKey(), listArgument ) : command._pFunc( listArgument );
     }
 
@@ -165,10 +168,12 @@ namespace sw
         return masked;
     }
 
-    DevCommandResult DevCommandRegistrySubsystem::runTokens( const DevCommandRegistration& command, const vector<string>& listToken )
+    DevCommandResult DevCommandRegistrySubsystem::runTokens( const DevCommandRegistration& command, const vector<string>& listToken, const DevConsole* pConsole )
     {
-        vector<string>         listArgument( listToken.empty() ? listToken.end() : listToken.begin() + 1, listToken.end() );
-        const DevCommandResult result = run( command, listArgument );
+        vector<string> listArgument( listToken.empty() ? listToken.end() : listToken.begin() + 1, listToken.end() );
+        // 개수가 틀린 콘솔 명령은 `run` 이 본문 앞에서 거절한다.
+        const bool             bOwnConsole = pConsole != nullptr && command._pConsoleFunc != nullptr && command._argumentCounts.hasCount( listArgument.size() );
+        const DevCommandResult result      = bOwnConsole ? command._pConsoleFunc( *pConsole, listArgument ) : run( command, listArgument );
         StringUtil::wipeSecret( listArgument );
         return result;
     }
@@ -178,7 +183,9 @@ namespace sw
         const auto getName = []( const DevCommandRegistration& registration )
         { return registration._pName; };
         const auto hasSingleBody = []( const DevCommandRegistration& registration )
-        { return ( registration._pFunc != nullptr ) + ( registration._pSceneFunc != nullptr ) + ( registration._pBoundFunc != nullptr ) == 1; };
+        {
+            return ( registration._pFunc != nullptr ) + ( registration._pSceneFunc != nullptr ) + ( registration._pBoundFunc != nullptr ) + ( registration._pConsoleFunc != nullptr ) == 1;
+        };
         if ( RegistrationUtil::validate( pRegistration, "Dev command", getName, hasSingleBody ) == false )
             return {};
         if ( pRegistration->_argumentCounts.isValid() == false )

@@ -2,8 +2,11 @@
 
 #include "Dev/Tools/Console/DevConsoleController.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/StructRows.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -14,6 +17,9 @@
 
 namespace sw
 {
+    /** @brief `gv_devConsoleLog 1`: 게임 창 콘솔에 엔진 로그를 흘립니다. 0=끄기, 1=경고 · 오류, 2=전부. */
+    SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_devConsoleLog, 0, "개발 콘솔에 흘릴 로그 (0=끄기, 1=경고 · 오류, 2=전부)", 0, 2 );
+
     namespace
     {
         /**
@@ -29,6 +35,8 @@ namespace sw
             const utf8* _pHistoryBack{ DefaultInputActions::kDevConsoleHistoryBack };
             const utf8* _pHistoryForward{ DefaultInputActions::kDevConsoleHistoryForward };
             const utf8* _pDeleteBackward{ DefaultInputActions::kDevConsoleDeleteBackward };
+            const utf8* _pScrollUp{ DefaultInputActions::kDevConsoleScrollUp };
+            const utf8* _pScrollDown{ DefaultInputActions::kDevConsoleScrollDown };
         };
         constexpr DevConsoleActions kDevConsoleActions{};
         using DevConsoleActionRows = StructRows<DevConsoleActions, const utf8*>;
@@ -58,8 +66,13 @@ namespace sw
         , _pInput{ nullptr }
         , _keyboardFocus{}
         , _shownOutputRevision{ 0 }
+        , _shownAppendedLineCount{ 0 }
+        , _scrollOffset{ 0 }
         , _listActionName{}
         , _layerName{}
+        , _logMutex{}
+        , _listPendingLog{}
+        , _logSubscription{}
         , _bOpen{ SW_FALSE }
         , _bShellMapChecked{ SW_FALSE }
         , _bShellMapComplete{ SW_FALSE }
@@ -81,7 +94,10 @@ namespace sw
         shutdown();
         _pInput = pInput;
         if ( _pInput != nullptr )
+        {
             _pInput->registerTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &DevConsoleController::onTextInput, this ), InputKeyboardFocus::DevConsole );
+            _console.bindHistoryFile( DevConsole::findHistoryFile() ); // 키를 받는 실행만 — 전용 서버의 시작 명령 콘솔은 기록을 남기지 않는다
+        }
         _pWindow     = std::move( view );
         _bLinesDirty = SW_TRUE;
         return _pWindow != nullptr;
@@ -95,6 +111,7 @@ namespace sw
             _keyboardFocus.reset();
             _pInput = nullptr;
         }
+        _logSubscription.reset(); // 다른 스레드의 방송이 끝나기를 기다린다
         _pWindow.reset();
         _bOpen = SW_FALSE;
         StringUtil::wipeSecret( _pendingText );
@@ -105,6 +122,9 @@ namespace sw
     {
         // 이번 프레임 글자는 여기서 붙이거나 버린다. 남겨 두면 다음 프레임에 늦게 붙는다. 글자는 비밀 인자의 조각일 수 있어 옮기지 않고 그 자리에서 쓰고 지운다.
         const string_view text = _pendingText;
+
+        pollLog();
+        anchorScroll();
 
         if ( validateConsoleActions( shellMap ) )
         {
@@ -139,16 +159,22 @@ namespace sw
                     (void)_console.moveHistoryForward( _inputLine ); // 기록 밖이면 줄을 그대로 둔다
                     _bLinesDirty = SW_TRUE;
                 }
+                if ( wasTriggered( &DevConsoleActions::_pScrollUp ) )
+                    scrollOutput( static_cast<int32>( kScrollLineCount ) );
+                if ( wasTriggered( &DevConsoleActions::_pScrollDown ) )
+                    scrollOutput( -static_cast<int32>( kScrollLineCount ) );
                 if ( wasTriggered( &DevConsoleActions::_pComplete ) )
                 {
                     completeInputLine();
-                    _bLinesDirty = SW_TRUE;
+                    _scrollOffset = 0; // 후보는 맨 아래에 붙는다
+                    _bLinesDirty  = SW_TRUE;
                 }
                 if ( wasTriggered( &DevConsoleActions::_pSubmit ) )
                 {
                     (void)_console.submit( _inputLine ); // 답과 실패는 출력 줄에 남는다
                     StringUtil::wipeSecret( _inputLine );
-                    _bLinesDirty = SW_TRUE;
+                    _scrollOffset = 0;
+                    _bLinesDirty  = SW_TRUE;
                 }
             }
             // 편집 액션은 열려 있는 동안만 켠다. 닫혀 있을 때 Enter, Esc, 화살표는 게임이 쓴다.
@@ -171,8 +197,9 @@ namespace sw
 
     void DevConsoleController::setOpen( bool bOpen )
     {
-        _bOpen       = bOpen ? SW_TRUE : SW_FALSE;
-        _bLinesDirty = SW_TRUE;
+        _bOpen        = bOpen ? SW_TRUE : SW_FALSE;
+        _scrollOffset = 0;
+        _bLinesDirty  = SW_TRUE;
         StringUtil::wipeSecret( _pendingText );
         _console.resetHistoryCursor();
         if ( _pInput != nullptr )
@@ -235,18 +262,83 @@ namespace sw
         return _bShellMapComplete == SW_TRUE;
     }
 
+    void DevConsoleController::scrollOutput( int32 lineDelta )
+    {
+        const int64 target = static_cast<int64>( _scrollOffset ) + lineDelta;
+        _scrollOffset      = target > 0 ? static_cast<uint32>( target ) : 0;
+        anchorScroll();
+        _bLinesDirty = SW_TRUE;
+    }
+
+    void DevConsoleController::anchorScroll()
+    {
+        const uint64 appendedLineCount = _console.getAppendedLineCount();
+        if ( _scrollOffset > 0 )
+            _scrollOffset += static_cast<uint32>( appendedLineCount - _shownAppendedLineCount ); // 새 줄이 와도 보던 줄에 머문다
+        _shownAppendedLineCount = appendedLineCount;
+        const size_t lineCount  = _console.getOutput().size();
+        const uint32 maxOffset  = lineCount > kVisibleOutputCount ? static_cast<uint32>( lineCount - kVisibleOutputCount ) : 0;
+        _scrollOffset           = MathUtil::min( _scrollOffset, maxOffset );
+    }
+
+    void DevConsoleController::pollLog()
+    {
+        const bool bWanted = gv_devConsoleLog > 0;
+        if ( bWanted != _logSubscription.isActive() )
+        {
+            if ( bWanted )
+                _logSubscription = Logger::registerGlobalListener( SW_DELEGATE_METHOD( LogWrittenDelegate, &DevConsoleController::onLogWritten, this ) );
+            else
+                _logSubscription.reset();
+        }
+        vector<DevConsoleLine> listLog;
+        {
+            scoped_lock<mutex> lock{ _logMutex };
+            listLog.swap( _listPendingLog );
+        }
+        for ( const DevConsoleLine& line : listLog )
+        {
+            _console.appendNote( line._text, line._bError == SW_TRUE );
+        }
+    }
+
+    void DevConsoleController::onLogWritten( const LogEntry& entry )
+    {
+        const bool bProblem = entry._level == LogLevel::Error || entry._level == LogLevel::Warning;
+        if ( gv_devConsoleLog < 2 && bProblem == false )
+            return;
+        // 콘솔이 남긴 명령 답(`> 명령 : 답`)은 이미 출력 줄에 있다.
+        const string_view category = entry.getCategory();
+        if ( category == "DevCommand" && StringUtil::startsWith( entry._message, "> " ) )
+            return;
+        DevConsoleLine line{};
+        line._bError = bProblem ? SW_TRUE : SW_FALSE;
+        if ( category.empty() == false )
+        {
+            line._text += '[';
+            line._text += category;
+            line._text += "] ";
+        }
+        line._text += entry._message;
+        scoped_lock<mutex> lock{ _logMutex };
+        VectorUtil::pushKeepingLast( _listPendingLog, std::move( line ), DevConsole::kMaxOutputCount );
+    }
+
     void DevConsoleController::collectVisibleLines( vector<DevConsoleLine>& outListLine ) const
     {
         const vector<DevConsoleLine>& listOutput = _console.getOutput();
-        const size_t                  first      = listOutput.size() > kVisibleOutputCount ? listOutput.size() - kVisibleOutputCount : 0;
+        const size_t                  hidden     = kVisibleOutputCount + _scrollOffset;
+        const size_t                  first      = listOutput.size() > hidden ? listOutput.size() - hidden : 0;
         outListLine.clear();
-        for ( size_t index = first; index < listOutput.size(); ++index )
+        for ( size_t index = first; index < listOutput.size() && index < first + kVisibleOutputCount; ++index )
         {
             outListLine.push_back( listOutput[index] );
         }
         // 그리는 쪽(UI 글 위젯)은 글을 제 저장소에 담고 배치 캐시까지 만든다 — 비밀 인자는 가린 줄로 넘겨 거기에 닿지 않게 한다(암호 칸이 `*` 를 그리는 것과 같다).
         StringBuilder<constant::buffer::kMax256> inputLine;
         inputLine.appendFormat( "] %#_", _console.makeMaskedLine( _inputLine ) );
+        if ( _scrollOffset > 0 )
+            inputLine.appendFormat( "  (+%#)", _scrollOffset ); // 아래에 가려진 줄 수
         outListLine.push_back( DevConsoleLine{ inputLine.toString() } );
     }
 } // namespace sw

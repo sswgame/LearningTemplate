@@ -213,7 +213,7 @@ namespace sw
                 return reply( "Unequip", ( *equipment )->unequipItem( listArgument[1] ) );
             }
 
-            /** @brief `equipment.socket <object> <slot|bagSlot> <gemBagSlot> <socket>` */
+            /** @brief `equipment.socket <object> <slot or bag slot> <gemBagSlot> <socket>` */
             static DevCommandResult runSocket( const vector<string>& listArgument )
             {
                 int32 gemSlot = 0;
@@ -227,7 +227,7 @@ namespace sw
                 return reply( "Socket", ( *equipment )->socketItem( target._equipSlot, target._bagSlot, gemSlot, socket ) );
             }
 
-            /** @brief `equipment.unsocket <object> <slot|bagSlot> <socket>` */
+            /** @brief `equipment.unsocket <object> <slot or bag slot> <socket>` */
             static DevCommandResult runUnsocket( const vector<string>& listArgument )
             {
                 int32 socket = 0;
@@ -240,7 +240,7 @@ namespace sw
                 return reply( "Unsocket", ( *equipment )->unsocketItem( target._equipSlot, target._bagSlot, socket ) );
             }
 
-            /** @brief `equipment.enhance <object> <slot|bagSlot>` — 강화 굴림의 결과는 감시 값 `Equipment.LastEnhance` 로 본다. */
+            /** @brief `equipment.enhance <object> <slot or bag slot>` — 강화 굴림의 결과는 감시 값 `Equipment.LastEnhance` 로 본다. */
             static DevCommandResult runEnhance( const vector<string>& listArgument )
             {
                 const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
@@ -250,7 +250,7 @@ namespace sw
                 return reply( "Enhance", ( *equipment )->enhanceItem( target._equipSlot, target._bagSlot ) );
             }
 
-            /** @brief `equipment.reroll <object> <slot|bagSlot> <lockedCount>` */
+            /** @brief `equipment.reroll <object> <slot or bag slot> <lockedCount>` */
             static DevCommandResult runReroll( const vector<string>& listArgument )
             {
                 int32 lockedCount = 0;
@@ -263,7 +263,7 @@ namespace sw
                 return reply( "Reroll", ( *equipment )->rerollItem( target._equipSlot, target._bagSlot, lockedCount ) );
             }
 
-            /** @brief `equipment.evolve <object> <slot|bagSlot> <item>` */
+            /** @brief `equipment.evolve <object> <slot or bag slot> <item>` */
             static DevCommandResult runEvolve( const vector<string>& listArgument )
             {
                 const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
@@ -273,7 +273,7 @@ namespace sw
                 return reply( "Evolve", ( *equipment )->evolveItem( target._equipSlot, target._bagSlot, listArgument[2] ) );
             }
 
-            /** @brief `equipment.devolve <object> <slot|bagSlot>` */
+            /** @brief `equipment.devolve <object> <slot or bag slot>` */
             static DevCommandResult runDevolve( const vector<string>& listArgument )
             {
                 const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
@@ -328,23 +328,23 @@ namespace sw
                     &CharacterEquipmentComponentDevCommandsInternal::runPickUp );
     SW_DEV_COMMAND( ItemSpawn, "item.spawn", "item.spawn <prefab> <item> <count> <x> <y> <z>", "Drop a world item stack from a pickup prefab at a world position",
                     &CharacterEquipmentComponentDevCommandsInternal::runSpawn );
-    SW_DEV_COMMAND( EquipmentDye, "equipment.dye", "equipment.dye <object> <slot> <parameter> <number|option> | equipment.dye <object> <slot> <parameter> <r> <g> <b> [a]",
+    SW_DEV_COMMAND( EquipmentDye, "equipment.dye", "equipment.dye <object> <slot> <parameter> <number or option> | equipment.dye <object> <slot> <parameter> <r> <g> <b> [a]",
                     "Change one customization value (dye) of the item instance worn in a slot", &CharacterEquipmentComponentDevCommandsInternal::runDye );
     SW_DEV_COMMAND( EquipmentSort, "equipment.sort", "equipment.sort <object>", "Sort a character's equipment bag (stacks merge)", &CharacterEquipmentComponentDevCommandsInternal::runSort );
     SW_DEV_COMMAND( EquipmentUnequip, "equipment.unequip", "equipment.unequip <object> <slot>", "Take off what a slot wears into the bag", &CharacterEquipmentComponentDevCommandsInternal::runUnequip );
-    SW_DEV_COMMAND( EquipmentSocket, "equipment.socket", "equipment.socket <object> <slot|bagSlot> <gemBagSlot> <socket>", "Put an ability item from the bag into a socket of the target equipment",
+    SW_DEV_COMMAND( EquipmentSocket, "equipment.socket", "equipment.socket <object> <slot or bag slot> <gemBagSlot> <socket>", "Put an ability item from the bag into a socket of the target equipment",
                     &CharacterEquipmentComponentDevCommandsInternal::runSocket );
-    SW_DEV_COMMAND( EquipmentUnsocket, "equipment.unsocket", "equipment.unsocket <object> <slot|bagSlot> <socket>", "Take the ability item out of a socket into the bag",
+    SW_DEV_COMMAND( EquipmentUnsocket, "equipment.unsocket", "equipment.unsocket <object> <slot or bag slot> <socket>", "Take the ability item out of a socket into the bag",
                     &CharacterEquipmentComponentDevCommandsInternal::runUnsocket );
-    SW_DEV_COMMAND( EquipmentEnhance, "equipment.enhance", "equipment.enhance <object> <slot|bagSlot>", "Try one enhancement step on the target equipment (materials, gold, roll)",
+    SW_DEV_COMMAND( EquipmentEnhance, "equipment.enhance", "equipment.enhance <object> <slot or bag slot>", "Try one enhancement step on the target equipment (materials, gold, roll)",
                     &CharacterEquipmentComponentDevCommandsInternal::runEnhance );
-    SW_DEV_COMMAND( EquipmentReroll, "equipment.reroll", "equipment.reroll <object> <slot|bagSlot> <lockedCount>", "Reroll the gear options of the target equipment, keeping the first locked lines (gold)",
+    SW_DEV_COMMAND( EquipmentReroll, "equipment.reroll", "equipment.reroll <object> <slot or bag slot> <lockedCount>", "Reroll the gear options of the target equipment, keeping the first locked lines (gold)",
                     &CharacterEquipmentComponentDevCommandsInternal::runReroll );
     SW_DEV_COMMAND( EquipmentDisassemble, "equipment.disassemble", "equipment.disassemble <object> <bagSlot>", "Turn the equipment of a bag slot into its salvage materials",
                     &CharacterEquipmentComponentDevCommandsInternal::runDisassemble );
-    SW_DEV_COMMAND( EquipmentEvolve, "equipment.evolve", "equipment.evolve <object> <slot|bagSlot> <item>", "Evolve the target equipment into an item (condition item and materials from the bag)",
+    SW_DEV_COMMAND( EquipmentEvolve, "equipment.evolve", "equipment.evolve <object> <slot or bag slot> <item>", "Evolve the target equipment into an item (condition item and materials from the bag)",
                     &CharacterEquipmentComponentDevCommandsInternal::runEvolve );
-    SW_DEV_COMMAND( EquipmentDevolve, "equipment.devolve", "equipment.devolve <object> <slot|bagSlot>", "Revert the target equipment to the item it evolved from",
+    SW_DEV_COMMAND( EquipmentDevolve, "equipment.devolve", "equipment.devolve <object> <slot or bag slot>", "Revert the target equipment to the item it evolved from",
                     &CharacterEquipmentComponentDevCommandsInternal::runDevolve );
     SW_DEV_COMMAND( EquipmentDrop, "equipment.drop", "equipment.drop <object> <bagSlot>", "Drop one item of a bag slot into the world (refused for bound items)", &CharacterEquipmentComponentDevCommandsInternal::runDrop );
 } // namespace sw

@@ -178,6 +178,7 @@ LOCALIZATION_KEY_PATTERN = re.compile(r'\bSW_LOC\w*\(\s*"([^"\\]+)"\s*,\s*"([^"\
 NAMES_FROM_OTHER_TABLES = {
     "movement": "`FUNCTION` 매개변수 이름(`CommerceDemoComponent::moveCargo( int32 movement )`)을 리플렉션이 글로 싣는다",
     "audio": "정적으로 링크한 OpenSSL 의 OID 이름 표(X.500 속성 `audio`, `dITRedirect` 다음 줄)에 있다",
+    "get": "개발 콘솔 `get` 을 등록 줄로 옮기기 전에 지은 배포 App · Server 의 문자열 표에도 `get` 이 홀로 있다(개발 등록이 남은 것이 아니다. 넣는 쪽은 확인하지 않았다)",
 }
 #: 이름을 훑는 소스(X 매크로 표 `.xxx` 도 런타임 글을 담는다).
 #: 배포 `Bin` 에 남아도 되는 DLL 파일 이름(소문자). 비어 있다 — 더하려면 정적으로 링크할 수 없는 사유를 그 줄에 적는다.

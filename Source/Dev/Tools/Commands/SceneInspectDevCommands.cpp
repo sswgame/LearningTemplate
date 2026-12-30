@@ -229,20 +229,20 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( SceneTree, "scene.tree", "scene.tree [limit]", "List the objects of the active scene (id, name, parent, active, components)", &SceneInspectDevCommandsInternal::runTree );
-    SW_DEV_COMMAND( ObjectDump, "object.dump", "object.dump <name>", "Print the components and property values of a named object of the active scene",
+    SW_DEV_COMMAND( ObjectDump, "object.dump", "object.dump <object>", "Print the components and property values of a named object of the active scene",
                     &SceneInspectDevCommandsInternal::runObjectDump );
     SW_DEV_COMMAND( Teleport, "teleport", "teleport <object> <x> <y> <z>", "Teleport a named object of the active scene", &SceneInspectDevCommandsInternal::runTeleport );
     SW_DEV_COMMAND( Move, "move", "move <object> <x> <y> <z>", "Move a named object of the active scene without teleporting (keeps motion history)", &SceneInspectDevCommandsInternal::runMove );
-    SW_DEV_COMMAND( ObjectPlace, "object.place", "object.place <name> <x> <y> <z>", "Teleport a named object of the active scene to a local position and stop its motion (scenarios move the camera to change LOD)",
+    SW_DEV_COMMAND( ObjectPlace, "object.place", "object.place <object> <x> <y> <z>", "Teleport a named object of the active scene to a local position and stop its motion (scenarios move the camera to change LOD)",
                     &SceneInspectDevCommandsInternal::runObjectPlace );
-    SW_DEV_COMMAND( ObjectMove, "object.move", "object.move <name> <x> <y> <z>", "Move a named object of the active scene to a local position as ordinary motion, not a teleport (trail and drag checks)",
+    SW_DEV_COMMAND( ObjectMove, "object.move", "object.move <object> <x> <y> <z>", "Move a named object of the active scene to a local position as ordinary motion, not a teleport (trail and drag checks)",
                     &SceneInspectDevCommandsInternal::runObjectMove );
-    SW_DEV_COMMAND( ObjectTurn, "object.turn", "object.turn <name> <yaw degrees>", "Turn a named object of the active scene by an angle relative to its current yaw in one frame (spring hair and cloth checks)",
+    SW_DEV_COMMAND( ObjectTurn, "object.turn", "object.turn <object> <yaw degrees>", "Turn a named object of the active scene by an angle relative to its current yaw in one frame (spring hair and cloth checks)",
                     &SceneInspectDevCommandsInternal::runObjectTurn );
-    SW_DEV_COMMAND( ObjectActive, "object.active", "object.active <name> <0|1>", "Deactivate or activate a named object of the active scene (trigger and zone exit and enter checks)",
+    SW_DEV_COMMAND( ObjectActive, "object.active", "object.active <object> <0|1>", "Deactivate or activate a named object of the active scene (trigger and zone exit and enter checks)",
                     &SceneInspectDevCommandsInternal::runObjectActive );
-    SW_DEV_COMMAND( ObjectDamage, "object.damage", "object.damage <name> <x> <y> <z> <strain> <radius>", "Damage a named destructible of the active scene at a point in its mesh space (also on a client, which then drifts from the server)",
+    SW_DEV_COMMAND( ObjectDamage, "object.damage", "object.damage <object> <x> <y> <z> <strain> <radius>", "Damage a named destructible of the active scene at a point in its mesh space (also on a client, which then drifts from the server)",
                     &SceneInspectDevCommandsInternal::runObjectDamage );
-    SW_DEV_COMMAND( ObjectDestroy, "object.destroy", "object.destroy <name>", "Destroy a named object of the active scene (trigger and zone exit checks - logout, death)",
+    SW_DEV_COMMAND( ObjectDestroy, "object.destroy", "object.destroy <object>", "Destroy a named object of the active scene (trigger and zone exit checks - logout, death)",
                     &SceneInspectDevCommandsInternal::runObjectDestroy );
 } // namespace sw
