@@ -23,14 +23,16 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/StorePurchaseFlow.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsClient.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/JoinedLobby.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingTypes.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/FriendList.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
+#include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeRequestTracker.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Samples/Hub/Online/Dev/HubOnlineDevContext.h"
-#include "Game/Samples/Hub/Online/HubGuildModel.h"
+#include "Game/Samples/Hub/Online/HubMatchSession.h"
 #include "Game/Samples/Hub/Online/HubServerBagComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -179,28 +181,25 @@ namespace sw
 
             static DevCommandResult runFriend( const vector<string>& listArgument )
             {
-                OnlineSessionSubsystem* pSession = nullptr;
-                HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
+                HubOnlineFlow* const pFlow = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();
+                if ( pFlow == nullptr )
                     return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
-                if ( listArgument[0] == "request" && listArgument.size() == 2 )
+                FriendList& friends = pFlow->getFriends();
+                if ( listArgument[0] == "list" && listArgument.size() == 1 )
                 {
-                    pFlow->requestFriend( *pSession, listArgument[1] );
-                }
-                else if ( listArgument[0] == "accept" && listArgument.size() == 1 )
-                {
-                    pFlow->requestAcceptFriends( *pSession );
-                }
-                else if ( listArgument[0] == "list" && listArgument.size() == 1 )
-                {
-                    if ( pFlow->getFriends().refresh() == false )
+                    if ( friends.refresh() == false )
                         return DevCommandFailure::make( "hub.online.friend: the list is busy" );
                     return DevCommandReply::ok( "hub.online.friend: list sent" );
                 }
+                bool bSent = false;
+                if ( listArgument[0] == "request" && listArgument.size() == 2 )
+                    bSent = friends.requestFriend( listArgument[1] );
+                else if ( listArgument[0] == "accept" && listArgument.size() == 1 )
+                    bSent = friends.acceptAllRequests();
                 else
-                {
                     return DevCommandFailure::invalidArguments();
-                }
+                if ( bSent == false )
+                    return DevCommandFailure::make( "hub.online.friend: the social client is not up yet" );
                 return DevCommandReply::ok( "hub.online.friend: sent" );
             }
 
@@ -315,12 +314,14 @@ namespace sw
                 }
                 else if ( bGoldShape && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, MathUtil::kMaxInt32, amount ) )
                 {
-                    const string&             currency = pSession->getGameSettings()._onlineSoftCurrency;
                     vector<LedgerAssetAmount> listLeg;
-                    if ( amount > 0 && HubOnlineFlow::validateSetting( currency, "onlineSoftCurrency" ) == false )
-                        return DevCommandFailure::make( "hub.online.trade: the game setting onlineSoftCurrency is empty" );
                     if ( amount > 0 )
-                        listLeg.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( currency ), amount } ); // 규칙 밖 설정은 서버가 거절한다
+                    {
+                        const optional<LedgerAssetAmount> gold = HubOnlineFlow::makeSoftCurrency( *pSession, amount );
+                        if ( gold.has_value() == false )
+                            return DevCommandFailure::make( "hub.online.trade: the game setting onlineSoftCurrency is empty" );
+                        listLeg.push_back( *gold );
+                    }
                     (void)trade.setOffer( tradeID, listLeg );
                 }
                 else if ( verb == "lock" && bAlone )
@@ -348,6 +349,7 @@ namespace sw
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevContext::tryGetContext( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevContext::kNoGameReply );
+                JoinedLobby&  lobby         = pFlow->getLobby();
                 const string& verb          = listArgument[0];
                 const bool    bRemoveMember = verb == "kick" || verb == "vote";
                 const bool    bCreateShape  = listArgument.size() == 3 || listArgument.size() == 4; // 만들기는 정원, 넷째는 로비 경기의 미니게임
@@ -357,23 +359,23 @@ namespace sw
                     int32 maxMemberCount = 0;
                     if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[2], PartyLobbyLimit::kMinLobbySize, PartyLobbyLimit::kMaxLobbySize, maxMemberCount ) == false )
                         return DevCommandFailure::invalidArguments();
-                    pFlow->requestCreateLobby( *pSession, listArgument[1], maxMemberCount, listArgument.size() == 4 ? listArgument[3] : string{} );
+                    lobby.requestCreate( *pSession, HubOnlineFlow::kLobbyName, listArgument[1], maxMemberCount, listArgument.size() == 4 ? listArgument[3] : string{} );
                 }
                 else if ( verb == "join" && bJoinShape )
                 {
-                    pFlow->requestJoinFirstLobby( *pSession, listArgument[1], listArgument.size() == 3 ? listArgument[2] : string{} );
+                    lobby.requestJoinFirst( *pSession, listArgument[1], listArgument.size() == 3 ? listArgument[2] : string{} );
                 }
                 else if ( verb == "ready" && listArgument.size() == 1 )
                 {
-                    pFlow->requestReadyLobby( *pSession );
+                    lobby.requestReady( *pSession );
                 }
                 else if ( verb == "start" && listArgument.size() == 1 )
                 {
-                    pFlow->requestStartLobby( *pSession );
+                    lobby.requestStart( *pSession );
                 }
                 else if ( verb == "leave" && listArgument.size() == 1 )
                 {
-                    pFlow->requestLeaveLobby( *pSession );
+                    lobby.requestLeave( *pSession );
                 }
                 else if ( bRemoveMember && listArgument.size() == 3 )
                 {
@@ -381,7 +383,7 @@ namespace sw
                     const optional<KickReason> reason      = EnumNameCache::tryParseEnum<KickReason>( listArgument[2] );
                     if ( reason.has_value() == false || DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 0, PartyLobbyLimit::kMaxLobbySize - 1, memberIndex ) == false )
                         return DevCommandFailure::invalidArguments();
-                    if ( pFlow->requestKickMember( *pSession, memberIndex, *reason, verb == "vote" ) == false )
+                    if ( lobby.requestKickMember( *pSession, memberIndex, *reason, verb == "vote" ) == false )
                         return DevCommandFailure::make( "hub.online.lobby: there is no member with that number" );
                 }
                 else
@@ -391,11 +393,17 @@ namespace sw
                 return DevCommandReply::ok( "hub.online.lobby: sent" );
             }
 
-            static size_t countLobbyMembers( const HubOnlineFlow& flow ) { return flow.getLobby()._listMember.size(); }
+            static size_t                          countLobbyMembers( const HubOnlineFlow& flow ) { return flow.getLobby().getLobby()._listMember.size(); }
+            static KickReason                      getLobbyRemovedReason( const HubOnlineFlow& flow ) { return flow.getLobby().getRemovedReason(); }
+            static const MatchmakingServiceResult& getLastLobbyResult( const HubOnlineFlow& flow ) { return flow.getLobby().getLastResult(); }
+            static const MatchmakingServiceResult& getLastQueueResult( const HubOnlineFlow& flow ) { return flow.getMatchSession().getLastQueueResult(); }
+            static const TradeServiceResult&       getLastTradeRefusal( const HubOnlineFlow& flow ) { return flow.getTrade().getLastRefusal(); }
+            static int32                           getTradeSettledCount( const HubOnlineFlow& flow ) { return flow.getTrade().getSettledCount(); }
+            static int32                           countPeopleRefusals( const HubOnlineFlow& flow ) { return flow.getFriends().getRefusedCount() + flow.getTrade().getRefusedCount(); }
 
             static int32 countReadyLobbyMembers( const HubOnlineFlow& flow )
             {
-                return ContainerUtil::countIf( flow.getLobby()._listMember, []( const LobbyMember& member )
+                return ContainerUtil::countIf( flow.getLobby().getLobby()._listMember, []( const LobbyMember& member )
                 { return member._bReady == SW_TRUE; } );
             }
 
@@ -523,10 +531,10 @@ namespace sw
 
     SW_AUTOMATION_WATCH( hubLobbyMemberCount, "Hub.LobbyMemberCount", "Members of the lobby this player is in (0 when in none)", &HubOnlineDevContext::readFlowGetter<&OnlineSocialWatchesInternal::countLobbyMembers>, Simulation );
     SW_AUTOMATION_WATCH( hubLobbyReadyCount, "Hub.LobbyReadyCount", "Members of the lobby who said they are ready", &HubOnlineDevContext::readFlowGetter<&OnlineSocialWatchesInternal::countReadyLobbyMembers>, Simulation );
-    SW_AUTOMATION_WATCH( hubLobbyRemovedReason, "Hub.LobbyRemovedReason", "Why this player was last removed from a lobby (None unless kicked)", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getLobbyRemovedReason>, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( hubOnlineQueueResult, "Hub.OnlineQueueResult", "Result of the last queue join: a MatchmakingResult name or an OnlineError name", &HubOnlineDevContext::readFlowResult<&HubOnlineFlow::getLastQueueResult>, false, false, Simulation );
+    SW_AUTOMATION_WATCH( hubLobbyRemovedReason, "Hub.LobbyRemovedReason", "Why this player was last removed from a lobby (None unless kicked)", &HubOnlineDevContext::readFlowGetter<&OnlineSocialWatchesInternal::getLobbyRemovedReason>, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubOnlineQueueResult, "Hub.OnlineQueueResult", "Result of the last queue join: a MatchmakingResult name or an OnlineError name", &HubOnlineDevContext::readFlowResult<&OnlineSocialWatchesInternal::getLastQueueResult>, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubLiveEventOpen, "Hub.LiveEventOpen", "1 while the live events received by this client include one of type key", &OnlineSocialWatchesInternal::tryGetLiveEventOpen, false, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( hubLobbyResult, "Hub.LobbyResult", "Result of the last lobby request: a MatchmakingResult name or an OnlineError name", &HubOnlineDevContext::readFlowResult<&HubOnlineFlow::getLastLobbyResult>, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubLobbyResult, "Hub.LobbyResult", "Result of the last lobby request: a MatchmakingResult name or an OnlineError name", &HubOnlineDevContext::readFlowResult<&OnlineSocialWatchesInternal::getLastLobbyResult>, false, false, Simulation );
 
     SW_DEV_COMMAND( HubOnlineStorePurchase, "hub.online.storepurchase", "hub.online.storepurchase <product>", "Start a store purchase through StorePurchaseFlow with a fake store (no real payment)",
                     &OnlineSocialWatchesInternal::runStorePurchase );
@@ -551,7 +559,7 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( hubOnlineDurability, "Hub.OnlineDurability", "Durability the server last recorded for the owned equipment of definition key (no value when not owned)", &OnlineSocialWatchesInternal::tryGetOwnedDurability, false, true, Simulation );
     SW_AUTOMATION_WATCH( hubTradeLockedCount, "Hub.TradeLockedCount", "Sides of the trade that locked their offer (0 to 2)", &HubOnlineDevContext::readSessionGetter<&OnlineSocialWatchesInternal::countLockedTradeSides>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( hubTradeState, "Hub.TradeState", "State of the last trade the server sent (none, Invited, Open, Settled, Failed, Cancelled)", &OnlineSocialWatchesInternal::tryGetTradeState, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( hubTradeRefusal, "Hub.TradeRefusal", "Result of the last refused trade call: a TradeResult name or an OnlineError name (Ok before one)", &HubOnlineDevContext::readFlowResult<&HubOnlineFlow::getLastTradeRefusal>, false, false, Simulation );
-    SW_AUTOMATION_WATCH( hubPeopleRefusedCount, "Hub.PeopleRefusedCount", "Friend requests and trade calls the server refused", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getSocialRefusedCount>, Simulation );
-    SW_AUTOMATION_WATCH( hubTradeSettledCount, "Hub.TradeSettledCount", "Trades the server has settled for this player", &HubOnlineDevContext::readFlowGetter<&HubOnlineFlow::getTradeSettledCount>, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( hubTradeRefusal, "Hub.TradeRefusal", "Result of the last refused trade call: a TradeResult name or an OnlineError name (Ok before one)", &HubOnlineDevContext::readFlowResult<&OnlineSocialWatchesInternal::getLastTradeRefusal>, false, false, Simulation );
+    SW_AUTOMATION_WATCH( hubPeopleRefusedCount, "Hub.PeopleRefusedCount", "Friend requests and trade calls the server refused", &HubOnlineDevContext::readFlowGetter<&OnlineSocialWatchesInternal::countPeopleRefusals>, Simulation );
+    SW_AUTOMATION_WATCH( hubTradeSettledCount, "Hub.TradeSettledCount", "Trades the server has settled for this player", &HubOnlineDevContext::readFlowGetter<&OnlineSocialWatchesInternal::getTradeSettledCount>, Simulation );
 } // namespace sw

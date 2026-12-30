@@ -101,7 +101,7 @@
 				</_listComponent>
 			</GameObject>
 		</node>
-		<!-- 방 설정 초안 — 일시 정지 메뉴의 게임 규칙에서 바꾸고, 사격장 온라인 매치에 들어갈 때 바뀐 값이 있으면 방을 만들어 보낸다(HubOnlineFlow) -->
+		<!-- 방 설정 초안 — 일시 정지 메뉴의 게임 규칙에서 바꾸고, 사격장 온라인 매치에 들어갈 때 바뀐 값이 있으면 방을 만들어 보낸다(HubMatchSession) -->
 		<node id="320" name="ShooterRoomDesk">
 			<GameObject _schemaVersion="0" _name="ShooterRoomDesk" _bActive="true" _bAlwaysLoaded="true">
 				<_listComponent>

@@ -1,6 +1,6 @@
 /**
  * @file HubOnlineKioskComponent.cpp
- * @brief 온라인 우편 · 창고 · 길드 · 채널 · 방 목록 창구(NPC · 단말)입니다. 줄은 클라이언트 캐시로 만들고, 누른 줄은 `HubOnlineFlow` 의 요청이 됩니다.
+ * @brief 온라인 우편 · 창고 · 길드 · 채널 · 방 목록 창구(NPC · 단말)입니다. 줄은 클라이언트 캐시로 만들고, 누른 줄은 `HubOnlineFlow` 가 든 키트 모델의 요청이 됩니다.
  * @details 소유 · 잔액 · 요금 · 도착은 서버가 판정합니다. 이 화면은 요청만 내며 로컬 지갑을 고치지 않습니다.
  */
 #include "pch.h"
@@ -25,16 +25,19 @@
 #include "Game/Framework/Client/Panel/RowPanelScreen.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/StashRequestTracker.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxClient.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxProtocol.h"
+#include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxRequestTracker.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/JoinedLobby.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
+#include "Game/Framework/Kits/Feature/Online/Social/Runtime/JoinedGuild.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 #include "Game/Samples/Hub/Online/Client/HubReplyState.h"
-#include "Game/Samples/Hub/Online/HubGuildModel.h"
 #include "Game/Samples/Hub/Online/HubOnlineFlow.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -156,8 +159,12 @@ namespace sw
         void populatePostRows( OnlineSessionSubsystem& session );
         void populateStashRows( OnlineSessionSubsystem& session );
         void populateChannelRows( OnlineSessionSubsystem& session );
-        void populateLobbyRows( OnlineSessionSubsystem& session, const HubOnlineFlow& flow );
-        void populateGuildRows( OnlineSessionSubsystem& session, const HubGuildModel& model );
+        void populateLobbyRows( OnlineSessionSubsystem& session, const JoinedLobby& model );
+        void populateGuildRows( OnlineSessionSubsystem& session, const JoinedGuild& model );
+        /** @brief 보이는 받는 이 @p argument 에게 소프트 재화 `_amount` 를 소포로 보냅니다. */
+        bool sendParcel( int32 argument, bool bCashOnDelivery );
+        /** @brief 소프트 재화 `_amount` 를 창고에 넣거나(@p bDeposit) 뺍니다. */
+        bool moveStash( bool bDeposit ) const;
         /** @brief 줄 하나를 붙입니다. @p pCommand 는 누르면 부를 줄 명령 함수 이름이고, 없으면 글자 줄입니다. */
         void addRow( string label, const utf8* pCommand, int32 argument );
         /** @brief 길드 · 방 줄의 @p argument 자리가 가리키는 길드 · 계정 · 로비입니다. 없는 자리면 0 입니다. */
@@ -244,7 +251,7 @@ namespace sw
                 const HubSignedFlow online{};
                 if ( online._pFlow == nullptr )
                     return false;
-                online._pFlow->getGuildModel().send<TKey>( *online._pSession, request );
+                online._pFlow->getGuild().send<TKey>( *online._pSession, request );
                 return true;
             }
 
@@ -329,7 +336,7 @@ namespace sw
             return;
         if ( isPost() )
         {
-            flow.requestMailList( session );
+            flow.getMailbox().requestMailList( session );
         }
         else if ( isChannelKiosk() )
         {
@@ -338,15 +345,15 @@ namespace sw
         }
         else if ( isGuildKiosk() )
         {
-            flow.getGuildModel().refresh( session );
+            flow.getGuild().refresh( session );
         }
         else if ( isLobbyKiosk() )
         {
-            flow.requestLobbyList( session, _lobbyMode );
+            flow.getLobby().requestOpenLobbies( session, _lobbyMode );
         }
         else
         {
-            flow.requestStash( session );
+            flow.getStash().requestStash( session );
         }
     }
 
@@ -375,12 +382,13 @@ namespace sw
         const OnlineSessionSubsystem* const pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
         const HubOnlineFlow* const          pFlow    = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();
         const EconomyClient* const          pEconomy = pSession != nullptr ? pSession->find<EconomyClient>() : nullptr;
-        uint64                              revision = pFlow != nullptr ? pFlow->computeReplyRevision() : 0;
+        uint64                              revision = _replyState->_replyCount;
+        if ( pFlow != nullptr )
+            revision += pFlow->getMailbox().getRevision() + pFlow->getStash().getRevision() + pFlow->getGuild().getRevision() + pFlow->getLobby().getRevision();
         if ( pEconomy != nullptr )
             revision += pEconomy->getRevision();
         if ( const ServerDirectoryClient* const pDirectory = pSession != nullptr ? pSession->find<ServerDirectoryClient>() : nullptr )
             revision += pDirectory->getChannelRevision();
-        revision += _replyState->_replyCount;
         return revision + ( AccountClient::findSignedSession() != nullptr ? 1 : 0 );
     }
 
@@ -421,9 +429,9 @@ namespace sw
         else if ( isChannelKiosk() )
             populateChannelRows( *pSession );
         else if ( isGuildKiosk() )
-            populateGuildRows( *pSession, pFlow->getGuildModel() );
+            populateGuildRows( *pSession, pFlow->getGuild() );
         else if ( isLobbyKiosk() )
-            populateLobbyRows( *pSession, *pFlow );
+            populateLobbyRows( *pSession, pFlow->getLobby() );
         else
             populateStashRows( *pSession );
         outListRow = _listRow;
@@ -436,7 +444,7 @@ namespace sw
         _listShownName.push_back( std::move( name ) );
     }
 
-    void HubOnlineKioskComponent::populateGuildRows( OnlineSessionSubsystem& session, const HubGuildModel& model )
+    void HubOnlineKioskComponent::populateGuildRows( OnlineSessionSubsystem& session, const JoinedGuild& model )
     {
         // 글은 현지화 키 · 메시지로 넣고 글 위젯이 그릴 때 푼다. 길드 · 계정 · 자산 이름은 서버가 준 글 그대로다.
         addRow( SW_LOCKEYREF( "HubKiosk", "RefreshGuild" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, refresh ), 0 );
@@ -506,7 +514,7 @@ namespace sw
                                         .addInteger( "attackerScore", base._attackerScore )
                                         .str() );
             }
-            if ( base._attackerGuildID != 0 && HubGuildModel::isWarOver( base ) )
+            if ( base._attackerGuildID != 0 && JoinedGuild::isWarOver( base ) )
                 listPart.push_back( SW_LOCKEYREF( "HubKiosk", "BaseWarEnded" ) );
             addTargetRow( LocalizedMessage::join( HubOnlineKioskComponentInternal::kPartSeparator, listPart ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, guildBase ), 0, base._id );
         }
@@ -739,16 +747,16 @@ namespace sw
         }
     }
 
-    void HubOnlineKioskComponent::populateLobbyRows( OnlineSessionSubsystem& session, const HubOnlineFlow& flow )
+    void HubOnlineKioskComponent::populateLobbyRows( OnlineSessionSubsystem& session, const JoinedLobby& model )
     {
-        const LobbySnapshot& lobby = flow.getLobby();
-        if ( flow.getLastLobbyResult().isFailed() )
+        const LobbySnapshot& lobby = model.getLobby();
+        if ( model.getLastResult().isFailed() )
             addRow( SW_LOCKEYREF( "HubKiosk", "RoomRefused" ), nullptr, 0 );
         if ( lobby._listMember.empty() )
         {
             addRow( SW_LOCKEYREF( "HubKiosk", "RefreshRooms" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, refresh ), 0 );
             addRow( SW_LOCKEYREF( "HubKiosk", "CreateRoom" ), SW_FUNCTION_NAME_TEXT( HubOnlineKioskComponent, lobbyCreate ), 0 );
-            for ( const LobbySnapshot& room : flow.getOpenLobbies() )
+            for ( const LobbySnapshot& room : model.getOpenLobbies() )
             {
                 const string label = SW_LOCALIZED_MESSAGE( "HubKiosk", "Room" )
                                          .addInteger( "account", static_cast<int64>( room.getOwnerID() ) )
@@ -834,7 +842,7 @@ namespace sw
         const HubSignedFlow online{};
         if ( online._pFlow == nullptr )
             return false;
-        online._pFlow->requestCreateLobby( *online._pSession, _lobbyMode, _lobbyCapacity, _lobbyMinigame );
+        online._pFlow->getLobby().requestCreate( *online._pSession, HubOnlineFlow::kLobbyName, _lobbyMode, _lobbyCapacity, _lobbyMinigame );
         return true;
     }
 
@@ -844,7 +852,7 @@ namespace sw
         const uint64        lobbyID = findShownID( argument );
         if ( online._pFlow == nullptr || lobbyID == 0 )
             return false;
-        online._pFlow->requestJoinLobby( *online._pSession, lobbyID, _lobbyMinigame );
+        online._pFlow->getLobby().requestJoin( *online._pSession, lobbyID, _lobbyMinigame );
         return true;
     }
 
@@ -853,7 +861,7 @@ namespace sw
         const HubSignedFlow online{};
         if ( online._pFlow == nullptr )
             return false;
-        online._pFlow->requestReadyLobby( *online._pSession );
+        online._pFlow->getLobby().requestReady( *online._pSession );
         return true;
     }
 
@@ -862,7 +870,7 @@ namespace sw
         const HubSignedFlow online{};
         if ( online._pFlow == nullptr )
             return false;
-        online._pFlow->requestStartLobby( *online._pSession );
+        online._pFlow->getLobby().requestStart( *online._pSession );
         return true;
     }
 
@@ -871,9 +879,10 @@ namespace sw
         const HubSignedFlow online{};
         if ( online._pFlow == nullptr )
             return false;
+        JoinedLobby&               lobby    = online._pFlow->getLobby();
         const AccountClient* const pAccount = online._pSession->find<AccountClient>();
-        const bool                 bVote    = pAccount == nullptr || pAccount->getIdentity()._accountID != online._pFlow->getLobby().getOwnerID();
-        return online._pFlow->requestKickMember( *online._pSession, argument, KickReason::Other, bVote ); // 창구에는 사유를 고르는 자리가 없다
+        const bool                 bVote    = pAccount == nullptr || pAccount->getIdentity()._accountID != lobby.getLobby().getOwnerID();
+        return lobby.requestKickMember( *online._pSession, argument, KickReason::Other, bVote ); // 창구에는 사유를 고르는 자리가 없다
     }
 
     bool HubOnlineKioskComponent::lobbyLeave( const hashed_string& /*id*/, int32 /*argument*/ )
@@ -881,7 +890,7 @@ namespace sw
         const HubSignedFlow online{};
         if ( online._pFlow == nullptr )
             return false;
-        online._pFlow->requestLeaveLobby( *online._pSession );
+        online._pFlow->getLobby().requestLeave( *online._pSession );
         return true;
     }
 
@@ -891,7 +900,7 @@ namespace sw
         if ( online._pFlow == nullptr || VectorUtil::isValidIndex( _listShownParcel, argument ) == false )
             return false;
         const MailView& parcel = _listShownParcel[static_cast<size_t>( argument )];
-        online._pFlow->requestClaimParcel( *online._pSession, parcel._mailKey, parcel._type );
+        online._pFlow->getMailbox().requestClaimParcel( *online._pSession, parcel._mailKey, parcel._type );
         return true;
     }
 
@@ -901,44 +910,52 @@ namespace sw
         if ( online._pFlow == nullptr || VectorUtil::isValidIndex( _listShownParcel, argument ) == false )
             return false;
         const MailView& parcel = _listShownParcel[static_cast<size_t>( argument )];
-        online._pFlow->requestReturnParcel( *online._pSession, parcel._mailKey, parcel._type );
+        online._pFlow->getMailbox().requestReturnParcel( *online._pSession, parcel._mailKey, parcel._type );
+        return true;
+    }
+
+    bool HubOnlineKioskComponent::sendParcel( int32 argument, bool bCashOnDelivery )
+    {
+        const HubSignedFlow online{};
+        if ( online._pFlow == nullptr || VectorUtil::isValidIndex( _listShownRecipient, argument ) == false )
+            return false;
+        const optional<LedgerAssetAmount> attachment = HubOnlineFlow::makeSoftCurrency( *online._pSession, _amount );
+        if ( attachment.has_value() == false )
+            return false;
+        online._pFlow->getMailbox().requestSendParcel( *online._pSession, _listShownRecipient[static_cast<size_t>( argument )], *attachment, bCashOnDelivery );
         return true;
     }
 
     bool HubOnlineKioskComponent::send( const hashed_string& /*id*/, int32 argument )
     {
-        const HubSignedFlow online{};
-        if ( online._pFlow == nullptr || VectorUtil::isValidIndex( _listShownRecipient, argument ) == false )
-            return false;
-        online._pFlow->requestSendParcel( *online._pSession, _listShownRecipient[static_cast<size_t>( argument )], _amount, false );
-        return true;
+        return sendParcel( argument, false );
     }
 
     bool HubOnlineKioskComponent::sendCashOnDelivery( const hashed_string& /*id*/, int32 argument )
     {
+        return sendParcel( argument, true );
+    }
+
+    bool HubOnlineKioskComponent::moveStash( bool bDeposit ) const
+    {
         const HubSignedFlow online{};
-        if ( online._pFlow == nullptr || VectorUtil::isValidIndex( _listShownRecipient, argument ) == false )
+        if ( online._pFlow == nullptr )
             return false;
-        online._pFlow->requestSendParcel( *online._pSession, _listShownRecipient[static_cast<size_t>( argument )], _amount, true );
+        const optional<LedgerAssetAmount> asset = HubOnlineFlow::makeSoftCurrency( *online._pSession, _amount );
+        if ( asset.has_value() == false )
+            return false;
+        online._pFlow->getStash().requestMove( *online._pSession, *asset, bDeposit );
         return true;
     }
 
     bool HubOnlineKioskComponent::stashAdd( const hashed_string& /*id*/, int32 /*argument*/ ) const
     {
-        const HubSignedFlow online{};
-        if ( online._pFlow == nullptr )
-            return false;
-        online._pFlow->requestStashMove( *online._pSession, _amount, true );
-        return true;
+        return moveStash( true );
     }
 
     bool HubOnlineKioskComponent::stashTake( const hashed_string& /*id*/, int32 /*argument*/ ) const
     {
-        const HubSignedFlow online{};
-        if ( online._pFlow == nullptr )
-            return false;
-        online._pFlow->requestStashMove( *online._pSession, _amount, false );
-        return true;
+        return moveStash( false );
     }
 
     bool HubOnlineKioskComponent::stashExpand( const hashed_string& /*id*/, int32 /*argument*/ )
@@ -946,7 +963,7 @@ namespace sw
         const HubSignedFlow online{};
         if ( online._pFlow == nullptr )
             return false;
-        online._pFlow->requestStashExpand( *online._pSession );
+        online._pFlow->getStash().requestExpand( *online._pSession );
         return true;
     }
 } // namespace sw

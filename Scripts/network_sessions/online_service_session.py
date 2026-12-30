@@ -55,7 +55,7 @@ _PEOPLE_SCENARIOS = (f"{PAIR_SCENARIO_FOLDER}/people_first.scenario.xml", f"{PAI
 # 로비의 세 계정(방장 · 투표자 · 대상, 비밀번호는 `<계정>_pw_1`) — 실행기가 서버 설정 사본의 개발 계정 시드에만 더한다. 저장소 설정에는 넣지 않는다.
 _LOBBY_ACCOUNTS = ("hub_lobby1", "hub_lobby2", "hub_lobby3")
 _LOBBY_SCENARIOS = tuple(f"{PAIR_SCENARIO_FOLDER}/lobby_{role}.scenario.xml" for role in ("owner", "voter", "target"))
-_LOBBY_ENTERED_ID = "Hub.LobbyEntered"
+_LOBBY_ENTERED_ID = "JoinedLobby.Entered"
 _APPEAL_ACCOUNT = "hub_appeal1"
 _APPEAL_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/appeal.scenario.xml"
 _ROOM_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/online_room.scenario.xml"
@@ -474,7 +474,7 @@ def _drive_friends(server: ChildProcess, first: ChildProcess, second: ChildProce
     if not first.wait_for_log("Hub.PeerLinks", SESSION_SCENARIO_SECONDS):
         return "the first player did not block the second"
     second.send_if_running("hub.online.friend request hub_dev")
-    if not second.wait_for_log("Hub.FriendRequested", SESSION_EVENT_SECONDS):
+    if not second.wait_for_log("FriendList.Requested", SESSION_EVENT_SECONDS):
         return "the friend request to the player who blocked was not answered"
     first.send_if_running(_NEXT_STEP_LINE)
     return ""

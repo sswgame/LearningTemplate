@@ -22,11 +22,13 @@ namespace
         static constexpr const utf8* kApplyLinks = "applyLinks";
         static constexpr const utf8* kOnPresenceReply = "onPresenceReply";
         static constexpr const utf8* kApplyNotification = "applyNotification";
+        static constexpr const utf8* kOnFriendRequested = "onFriendRequested";
 
         static void onLinksReply( FriendList& self, const OnlineResult<SocialLinksReply>& reply ) { test::ReflectedMethod<void( const OnlineResult<SocialLinksReply>& )>::call( self, kOnLinksReply, reply ); }
         static void applyLinks( FriendList& self, const SocialLinksReply& reply ) { test::ReflectedMethod<void( const SocialLinksReply& )>::call( self, kApplyLinks, reply ); }
         static void onPresenceReply( FriendList& self, const OnlineResult<SocialPresenceReply>& reply ) { test::ReflectedMethod<void( const OnlineResult<SocialPresenceReply>& )>::call( self, kOnPresenceReply, reply ); }
         static void applyNotification( FriendList& self, const SocialNotification& notification ) { test::ReflectedMethod<void( const SocialNotification& )>::call( self, kApplyNotification, notification ); }
+        static void onFriendRequested( FriendList& self, const OnlineResult<SocialLinkReply>& reply ) { test::ReflectedMethod<void( const OnlineResult<SocialLinkReply>& )>::call( self, kOnFriendRequested, reply ); }
     };
 
     struct FriendListTestUtil
@@ -135,6 +137,23 @@ SW_TEST_CASE( FriendListTest, ReplyWithoutAClientFails )
     FriendList idle;
     SW_EXPECT_FALSE( idle.refresh() );
     SW_EXPECT_TRUE( idle.getState() == AsyncLoadState::Failed );
+}
+
+/** @brief [FriendListTest] 친구 신청의 거절(업무 결과 · 통신 오류)만 거절로 세고, 클라이언트가 없으면 신청 · 수락을 보내지 않는다 */
+SW_TEST_CASE( FriendListTest, CountsOnlyRefusedRequests )
+{
+    FriendList model;
+    SW_EXPECT_FALSE( model.requestFriend( "someone" ) );
+    SW_EXPECT_FALSE( model.acceptAllRequests() );
+
+    OnlineResult<SocialLinkReply> reply;
+    FriendListTestAccess::onFriendRequested( model, reply );
+    SW_EXPECT_EQUAL( 0, model.getRefusedCount() );
+    reply._reply._result = SocialResult::YouBlocked;
+    FriendListTestAccess::onFriendRequested( model, reply );
+    reply._errorCode = OnlineError::kUnavailable;
+    FriendListTestAccess::onFriendRequested( model, reply );
+    SW_EXPECT_EQUAL( 2, model.getRefusedCount() );
 }
 
 /** @brief [FriendListTest] 화면이 든 약한 참조는 모델이 사라지면 빈다 — 화면(엔진 UI 소유)이 게임 쪽 모델보다 오래 살아도 사라진 모델을 부르지 않는다 */

@@ -52,14 +52,14 @@ namespace sw
             return true;
         }
 
-        /** @brief 흐름이 마지막으로 받은 서비스 답을 읽는 감시 값입니다. 실패면 `OnlineError` 이름, 아니면 결과 열거 이름이다(`SW_AUTOMATION_QUERY_WATCH`). */
+        /** @brief 흐름이 마지막으로 받은 서비스 답을 읽는 감시 값입니다. 실패면 `OnlineError` 이름, 아니면 결과 열거 이름이다(`SW_AUTOMATION_QUERY_WATCH`). @p TGetter 는 `readFlowGetter` 와 같습니다. */
         template <auto TGetter>
         [[nodiscard]] static bool readFlowResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
         {
             const HubOnlineFlow* const pFlow = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();
             if ( pFlow == nullptr )
                 return false;
-            const auto& result = ( pFlow->*TGetter )();
+            const auto& result = std::invoke( TGetter, *pFlow );
             if ( result.isFailed() )
                 outValue.setText( OnlineError::getName( result._errorCode ) );
             else
