@@ -74,8 +74,9 @@ namespace sw::editor
             (void)initialize(); // 콘텐츠 루트가 없으면(팩만 실린 실행) 꺼진 채로 둔다
             return SubsystemInitResult::Succeeded;
         }
-        void shutdownSubsystem() override { shutdown(); }
-        void resetToFreshEditor() override {} // 디스크의 변경과 맞춘 상태라 단계와 무관하다
+        void               shutdownSubsystem() override { shutdown(); }
+        void               resetToFreshEditor() override {}                               // 디스크의 변경과 맞춘 상태라 단계와 무관하다
+        [[nodiscard]] bool hasPendingFrameJob() const override { return isImportBusy(); } // 끝난 임포트의 반영은 `update` 가 프레임에서 한다
 
         AssetHotReloadSubsystem( const AssetHotReloadSubsystem& )            = delete;
         AssetHotReloadSubsystem& operator=( const AssetHotReloadSubsystem& ) = delete;

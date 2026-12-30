@@ -16,6 +16,7 @@
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Asset/EditorContentScan.h"
 #include "Editor/Base/Asset/EditorFileTransaction.h"
+#include "Editor/Base/Asset/EditorImporterRegistration.h"
 #include "Editor/Base/Asset/OutfitAtlasComposer.h"
 #include "Editor/Base/Asset/Texture/RawImageData.h"
 #include "Editor/Base/Asset/Texture/TextureImportConfig.h"
@@ -552,6 +553,13 @@ namespace sw::editor
                                 static_cast<uint32>( outResult._listTexturePath.size() ), atlasSize, atlasSize, meshFile.c_str() );
                 return true;
             }
+
+            /** @brief 임포터 등록 줄의 전체 임포트입니다(`EditorImporterRegistration::_pfnImportAll`). */
+            static bool importAll( const AssetPaths& assetPaths, WriteMode mode, AssetImportSummary& inoutSummary )
+            {
+                inoutSummary.append( OutfitAtlasDef::importAllAtlases( assetPaths, mode ) );
+                return true;
+            }
         };
     } // namespace
 
@@ -605,4 +613,7 @@ namespace sw::editor
         const OutfitAtlasDefInternal::OutfitAtlasSourceImporter importer{ batch._assetPaths, textureConfig, listCookFamily };
         AssetImportPipeline::importChangedSources( batch, listEntry, importer );
     }
+
+    // 부품 메시(모델 결과)를 읽으므로 모델 다음이다. 아틀라스 DDS 와 쿠킹 변형은 자기 결과 옆 폴더에 굽는다(텍스처 임포트 · 변형 쿠킹을 거치지 않는다).
+    SW_EDITOR_REGISTER( EditorImporterRegistration, OutfitAtlas, { "OutfitAtlas", 10 }, &OutfitAtlasDefInternal::importAll, "Model", OutfitAtlasDef::kImportFolder, &OutfitAtlasDef::importChangedSources );
 } // namespace sw::editor

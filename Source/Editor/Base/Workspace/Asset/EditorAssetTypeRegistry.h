@@ -75,7 +75,7 @@ namespace sw::editor
 
         const utf8*                      _pCacheTypeName{ nullptr };                        ///< 다시 읽을 엔진 캐시(`AssetCacheBase::getAssetTypeName`). nullptr 이면 핫 리로드 대상이 아니고, 빈 문자열이면 `kAnyCacheHoldingPath` 이다
         AssetSourceImporterFunction      _pfnImportSource{ nullptr };                       ///< 캐시가 다시 읽기 전에 에디터 스레드에서 실행하는 임포터. 두 임포터가 모두 nullptr 이면 바로 캐시가 다시 읽는다
-        AssetSourceBatchImporterFunction _pfnImportBatch{ nullptr };                        ///< 워커에서 실행하는 임포터(둘 가운데 하나만 채운다)
+        AssetSourceBatchImporterFunction _pfnImportBatch{ nullptr };                        ///< 워커에서 실행하는 임포터(둘 가운데 하나만 찬다). 규칙은 적지 않고 `findReloadRoute` 가 원본 폴더의 임포터 등록 줄에서 채운다
         AssetReferenceUse                _referenceUse{ AssetReferenceUse::ResolvedAtUse }; ///< 참조 대상이 바뀌었을 때 이 종류도 다시 읽는지(`AssetReloadCascade`). 캐시가 있는 종류에서만 뜻이 있다
 
         /**
@@ -153,7 +153,7 @@ namespace sw::editor
             const string_view*       _pSuffix{ nullptr };            ///< `EndsWith` · `Extension` 의 접미사. 그 밖의 방식은 nullptr
             bool ( *_pfnAcceptPath )( string_view path ){ nullptr }; ///< 접미사가 맞은 뒤 더 보는 조건(높이장 원본 위치). nullptr 이면 접미사만 본다
             string_view      _importSourceFolder{};                  ///< `ImportSource` 의 원본 폴더 이름("textures", 원본 id `raw/…/textures/…` 의 구간. 임포터가 선언한다). 그 밖의 방식은 빈 글
-            AssetReloadRoute _reload{};                              ///< 이 규칙의 파일을 핫 리로드가 다시 읽는 길. 비면 핫 리로드 대상이 아니다
+            AssetReloadRoute _reload{};                              ///< 이 규칙의 파일을 핫 리로드가 다시 읽는 길. 비면 핫 리로드 대상이 아니다(`ImportSource` 규칙은 원본 폴더의 임포터가 있으면 비어도 대상이다)
 
             /** @brief 엔진 종류 @p def 의 여는 접미사로 판정합니다. */
             static MatchRule engineType( const AssetTypeDesc& def, const AssetReloadRoute& reload = {} );

@@ -44,7 +44,7 @@ namespace sw::editor
          */
         EditorAssetTypeRegistration::MatchRule makeOutfitAtlasRule()
         {
-            EditorAssetTypeRegistration::MatchRule rule = EditorAssetTypeRegistration::MatchRule::importSource( OutfitAtlasDef::kImportFolder, EditorAssetMatchPriority::Path, { "Mesh", nullptr, &OutfitAtlasDef::importChangedSources } );
+            EditorAssetTypeRegistration::MatchRule rule = EditorAssetTypeRegistration::MatchRule::importSource( OutfitAtlasDef::kImportFolder, EditorAssetMatchPriority::Path, { "Mesh" } );
             rule._pfnAcceptPath                         = &OutfitAtlasDef::isRawDefPath;
             return rule;
         }
@@ -64,7 +64,7 @@ namespace sw::editor
         // 모델 원본은 임포트하는 것이 리로드다.
         const EditorAssetTypeRegistration::MatchRule kArrMeshRule[] = {
             EditorAssetTypeRegistration::MatchRule::engineType( MeshAssetFormat::kAssetType, { "Mesh" } ),
-            EditorAssetTypeRegistration::MatchRule::importSource( ModelImporter::kImportFolder, EditorAssetMatchPriority::Suffix, { "Mesh", nullptr, &ModelImporter::importChangedSources } ),
+            EditorAssetTypeRegistration::MatchRule::importSource( ModelImporter::kImportFolder, EditorAssetMatchPriority::Suffix, { "Mesh" } ),
             makeOutfitAtlasRule(),
             makeGroomPreviewRule(),
         };

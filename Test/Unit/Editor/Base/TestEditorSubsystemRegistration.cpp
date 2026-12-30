@@ -1,4 +1,4 @@
-// EditorSubsystemRegistrationTest — 등록 줄(`SW_EDITOR_SUBSYSTEM`)이 고른 모듈의 서브시스템만 범위에 넣고, 공장이 받은 서브시스템을 두 번 만들지 않으며, 매단 확장 범위의 것도 에디터 범위에서 찾고 되돌린다.
+// EditorSubsystemRegistrationTest — 등록 줄(`SW_EDITOR_SUBSYSTEM`)이 고른 모듈의 서브시스템만 범위에 넣고, 공장이 받은 서브시스템을 두 번 만들지 않으며, 매단 확장 범위의 것도 에디터 범위에서 찾고 되돌리고 화면 깨우기를 묻는다.
 #include "pch.h"
 
 #include "Editor/Base/EditorSubsystemRegistration.h"
@@ -18,9 +18,11 @@ namespace
     {
     public:
         uint32 _resetCount{ 0 };
+        bool   _bFrameJob{ false };
 
         SW_SUBSYSTEM_NAME( "RegistrationFirstTestSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override { ++_resetCount; }
+        bool hasPendingFrameJob() const override { return _bFrameJob; }
     };
 
     /** @brief 공장이 `RegistrationFirstTestSubsystem` 을 받아 만드는 서브시스템입니다. 이름이 앞이라 줄은 먼저 읽힌다. */
@@ -53,7 +55,7 @@ namespace
     }
 } // namespace
 
-/** @brief [EditorSubsystemRegistrationTest] 모듈 이름이 같은 줄만 넣고, 공장이 먼저 받은 것은 다시 만들지 않는다. 매단 범위의 것도 부모에서 찾고 되돌린다. */
+/** @brief [EditorSubsystemRegistrationTest] 모듈 이름이 같은 줄만 넣고, 공장이 먼저 받은 것은 다시 만들지 않는다. 매단 범위의 것도 부모에서 찾고 되돌리고, 남은 프레임 일을 셸에 알린다. */
 SW_TEST_CASE( EditorSubsystemRegistrationTest, ModuleRowsBuildAMountedScope )
 {
     const test::ScopedChainHead<ModuleObjectAutoRegister> guard{ ModuleObjectAutoRegister::getChain() }; // 만들 때 사슬에 달린 지역 등록자를 끝에 뺀다
@@ -75,6 +77,10 @@ SW_TEST_CASE( EditorSubsystemRegistrationTest, ModuleRowsBuildAMountedScope )
 
     EditorSubsystem::resetAllToFreshEditor( editorScope );
     SW_EXPECT_EQUAL( 1u, pFirst->_resetCount );
+
+    SW_EXPECT_FALSE( EditorSubsystem::isAnyFrameJobPending( editorScope ) ); // 재정의하지 않은 것은 화면을 깨우지 않는다
+    pFirst->_bFrameJob = true;
+    SW_EXPECT_TRUE( EditorSubsystem::isAnyFrameJobPending( editorScope ) ); // 확장이 매단 범위의 것도 셸의 물음에 답한다
 
     editorScope.unmountChildScope( kRegistrationModuleName );
     SW_EXPECT_NULL( editorScope.find<RegistrationFirstTestSubsystem>() );

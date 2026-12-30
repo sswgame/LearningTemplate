@@ -112,12 +112,12 @@ namespace sw
         }
     } // namespace
 
-    bool EditorModuleHeadlessSession::importAssets( EditorImportType type, WriteMode mode )
+    bool EditorModuleHeadlessSession::importAssets( const utf8* pImporterID, WriteMode mode )
     {
         // 인스턴스 없이 부르므로 엔진 서비스 범위를 직접 넘긴다. 임포터가 작업 시스템으로 압축을 나눈다.
-        return callEditorModuleEntry( *this, "Asset importing", [type, mode]( const EditorAPI& api, const ISubsystemLocator& service )
+        return callEditorModuleEntry( *this, "Asset importing", [pImporterID, mode]( const EditorAPI& api, const ISubsystemLocator& service )
         {
-            return api.importAssets( static_cast<uint32>( type ), static_cast<uint32>( mode ), &service ) == 0;
+            return api.importAssets( pImporterID, static_cast<uint32>( mode ), &service ) == 0;
         } );
     }
 
@@ -201,6 +201,12 @@ namespace sw
         /** @brief 작업 표의 본문입니다. */
         struct EditorModuleCommandletRun
         {
+            // 임포트 줄이 부르는 임포터의 id(에디터 모듈의 등록 줄 `EditorImporterRegistration`)다. 글 리터럴은 템플릿 인자가 되지 못해 배열로 둔다. 모르는 id 면 에디터 모듈이 등록된 이름을 대며 실패한다.
+            static constexpr utf8 kArrTextureImporterID[]        = "Texture";
+            static constexpr utf8 kArrTextureVariantImporterID[] = "TextureVariant";
+            static constexpr utf8 kArrModelImporterID[]          = "Model";
+            static constexpr utf8 kArrHeightfieldImporterID[]    = "Heightfield";
+
             /** @brief 인자 @p kArgument 가운데 하나라도 주어졌으면 true 입니다(줄의 "청해졌는가"). */
             template <const CommandLineOption&... kArgument>
             static bool isAnyProvided( const CommandLine& commandLine )
@@ -294,9 +300,9 @@ namespace sw
 
             /**
              * @brief 원본 임포트(`--import-<종류>`) 또는 대조만 하는 실행(`--check-<종류>`)입니다.
-             * @tparam kType 임포트 종류. @tparam kImportArgument 임포트 인자. @tparam kCheckArgument 대조만 하는 인자.
+             * @tparam kImporterID 임포터의 id. @tparam kImportArgument 임포트 인자. @tparam kCheckArgument 대조만 하는 인자.
              */
-            template <EditorImportType kType, const CommandLineOption& kImportArgument, const CommandLineOption& kCheckArgument>
+            template <const utf8* kImporterID, const CommandLineOption& kImportArgument, const CommandLineOption& kCheckArgument>
             static bool runEditorImport( const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule )
             {
                 bool bImport = false;
@@ -322,16 +328,16 @@ namespace sw
                     const WriteMode mode = bCheck ? WriteMode::CheckOnly : WriteMode::Apply; // 명령줄 경계에서 한 번 바꾼다(둘 다 준 것은 위에서 거절했다)
                     // 변경 없는 임포트 · 대조가 원본과 산출물을 다시 읽지 않는다(git 색인처럼 크기 · 시각이 그대로인 파일만 건너뛴다 — 판정은 여전히 내용 해시다).
                     const ScopedLocalContentHashCache hashCacheScope{ mode == WriteMode::CheckOnly ? LocalContentHashCacheUse::LoadOnly : LocalContentHashCacheUse::LoadAndSave };
-                    return editorModule.importAssets( kType, mode );
+                    return editorModule.importAssets( kImporterID, mode );
                 }
             }
 
             /** @brief 원본 임포트 · 대조 줄입니다 — 두 인자를 한 번만 적는다. 원본 임포트는 App 의 일이라 서버에 주면 기동이 실패한다. */
-            template <EditorImportType kType, const CommandLineOption& kImportArgument, const CommandLineOption& kCheckArgument>
+            template <const utf8* kImporterID, const CommandLineOption& kImportArgument, const CommandLineOption& kCheckArgument>
             static constexpr EditorModuleCommandlet makeImportTask()
             {
                 // NOLINTNEXTLINE(readability-redundant-parentheses): 오탐 — 참조 템플릿 인자가 인스턴스에서 괄호 식으로 바뀐 것을 본다
-                return { &isAnyProvided<kImportArgument, kCheckArgument>, EngineSubsystemHost::kClient, &runEditorImport<kType, kImportArgument, kCheckArgument> };
+                return { &isAnyProvided<kImportArgument, kCheckArgument>, EngineSubsystemHost::kClient, &runEditorImport<kImporterID, kImportArgument, kCheckArgument> };
             }
         };
 
@@ -345,10 +351,10 @@ namespace sw
              &CommandletRun::runLocalizationTools },
             { &CommandletRun::isAnyProvided<DevToolsArguments::kCheckAssetRefs>, SubsystemHostMask::All, &CommandletRun::runAssetReferenceCheck },
             { &CommandletRun::isAnyProvided<DevToolsArguments::kTestEditor>, EngineSubsystemHost::kClient, &CommandletRun::runEditorUnitTests },
-            CommandletRun::makeImportTask<EditorImportType::Texture, DevToolsArguments::kImportTextures, DevToolsArguments::kCheckTextures>(),
-            CommandletRun::makeImportTask<EditorImportType::TextureVariant, DevToolsArguments::kCookTextureVariants, DevToolsArguments::kCheckTextureVariants>(),
-            CommandletRun::makeImportTask<EditorImportType::Model, DevToolsArguments::kImportModels, DevToolsArguments::kCheckModels>(),
-            CommandletRun::makeImportTask<EditorImportType::Heightfield, DevToolsArguments::kImportHeightfields, DevToolsArguments::kCheckHeightfields>(),
+            CommandletRun::makeImportTask<CommandletRun::kArrTextureImporterID, DevToolsArguments::kImportTextures, DevToolsArguments::kCheckTextures>(),
+            CommandletRun::makeImportTask<CommandletRun::kArrTextureVariantImporterID, DevToolsArguments::kCookTextureVariants, DevToolsArguments::kCheckTextureVariants>(),
+            CommandletRun::makeImportTask<CommandletRun::kArrModelImporterID, DevToolsArguments::kImportModels, DevToolsArguments::kCheckModels>(),
+            CommandletRun::makeImportTask<CommandletRun::kArrHeightfieldImporterID, DevToolsArguments::kImportHeightfields, DevToolsArguments::kCheckHeightfields>(),
         };
 
         /** @brief 엔진 `Headless` 단계에 올리는 줄의 판정 · 본문입니다. */

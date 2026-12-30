@@ -30,6 +30,7 @@
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Asset/EditorContentScan.h"
 #include "Editor/Base/Asset/EditorFileTransaction.h"
+#include "Editor/Base/Asset/EditorImporterRegistration.h"
 #include "Editor/Base/Asset/ModelImport/MeshFractureUtil.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportAnimation.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportConfig.h"
@@ -37,6 +38,7 @@
 #include "Editor/Base/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportVrm.h"
+#include "Editor/Base/Asset/ModelImport/ModelMaterialExtract.h"
 #include "Editor/Base/Asset/ModelImport/ToonMaterialDef.h"
 #include "Editor/Base/Asset/Texture/RawImageData.h"
 #include "Editor/Base/Asset/Texture/TextureImporter.h"
@@ -1222,6 +1224,39 @@ namespace sw::editor
                     }
                 }
             }
+
+            /** @brief 임포터 등록 줄의 전체 임포트입니다(`EditorImporterRegistration::_pfnImportAll`). */
+            static bool importAll( const AssetPaths& assetPaths, WriteMode mode, AssetImportSummary& inoutSummary )
+            {
+                const AbsolutePath configPath = ModelImportConfig::makeDefaultConfigPath();
+                ModelImportConfig  config;
+                if ( config.loadFromFile( configPath ) == false )
+                {
+                    SW_LOG_ERROR_ID( "AssetImportEntry.CannotImportModelsWithout", "Cannot import models without the import config: %#", configPath.c_str() );
+                    return false;
+                }
+                inoutSummary.append( ModelImporter::importAllModels( assetPaths, assetPaths.getRootFolderPath(), config, mode ) );
+                return true;
+            }
+
+            /** @brief 임포터 등록 줄의 규칙 해석입니다. */
+            static EditorImporterRegistration::ResolvedRule resolveRule( string_view assetID, const vector<AssetImportOverride>& listOverride )
+            {
+                EditorImporterRegistration::ResolvedRule resolved;
+                ModelImportConfig                        config;
+                if ( config.loadFromFile( ModelImportConfig::makeDefaultConfigPath() ) == false )
+                {
+                    resolved._error = "The model import rules cannot be read (see the log).";
+                    return resolved;
+                }
+                const ModelImportRuleMatch match = config.resolveRule( assetID, listOverride );
+                if ( match._bMatched )
+                    resolved._ruleName = match._rule._name;
+                resolved._error                         = match._error;
+                resolved._rule                          = InstancedStruct{ InstancedStructOps::of<ModelImportRule>() };
+                *resolved._rule.find<ModelImportRule>() = match._rule;
+                return resolved;
+            }
         };
 
         /**
@@ -1667,4 +1702,7 @@ namespace sw::editor
         }
         return true;
     }
+
+    SW_EDITOR_REGISTER( EditorImporterRegistration, Model, { "Model", 0 }, &ModelImporterInternal::importAll, nullptr, ModelImporter::kImportFolder, &ModelImporter::importChangedSources, &ModelImporterInternal::resolveRule,
+                        &ModelMaterialExtract::collectSlots, &ModelMaterialExtract::extract );
 } // namespace sw::editor

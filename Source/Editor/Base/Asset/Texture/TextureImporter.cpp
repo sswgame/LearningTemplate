@@ -3,6 +3,7 @@
 #include "Editor/Base/Asset/Texture/TextureImporter.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -16,6 +17,7 @@
 
 #include "Editor/Base/Asset/AssetImportPipeline.h"
 #include "Editor/Base/Asset/AssetSourceLocator.h"
+#include "Editor/Base/Asset/EditorImporterRegistration.h"
 #include "Editor/Base/Asset/Texture/RawImageData.h"
 #include "Editor/Base/Asset/Texture/TextureBlockEncoder.h"
 #include "Editor/Base/Asset/Texture/TextureImportConfig.h"
@@ -657,6 +659,64 @@ namespace sw::editor
             {
                 return AssetImportPipeline::makeImportedPath( contentRoot, rawTexturePath, TextureImporter::kImportFolder, TextureImporter::kImportedExtension );
             }
+
+            /** @brief 임포터 등록 줄의 전체 임포트입니다(`EditorImporterRegistration::_pfnImportAll`). */
+            static bool importAll( const AssetPaths& assetPaths, WriteMode mode, AssetImportSummary& inoutSummary )
+            {
+                if constexpr ( build::kDebug )
+                {
+                    if ( mode == WriteMode::Apply )
+                        SW_LOG_WARNING_ID( "AssetImportEntry.TextureImportDebugBuild", "Texture import in a Debug build is slow (unoptimized BC7/BC6H compressor, minutes per large texture) - run --import-textures with the Release App" );
+                }
+                const AbsolutePath  configPath = TextureImporter::makeDefaultImportConfigPath();
+                TextureImportConfig config;
+                if ( config.loadFromFile( configPath ) == false )
+                {
+                    SW_LOG_ERROR_ID( "AssetImportEntry.CannotImportTexturesWithout", "Cannot import textures without the import config: %#", configPath.c_str() );
+                    return false;
+                }
+                inoutSummary.append( TextureImporter::importAllTextures( assetPaths.getRootFolderPath(), config, mode ) );
+                return true;
+            }
+
+            /** @brief 형식 변형 등록 줄의 전체 임포트입니다. 모든 배포 대상의 변형을 한 번에 굽는다 — 팩은 대상마다 같고 실행이 장치에 맞는 변형을 고른다(`TextureFormatFamily::tryResolveCookFamilies`). */
+            static bool cookAllVariants( const AssetPaths& assetPaths, WriteMode mode, AssetImportSummary& inoutSummary )
+            {
+                const AbsolutePath  configPath = TextureImporter::makeDefaultImportConfigPath();
+                TextureImportConfig config;
+                if ( config.loadFromFile( configPath ) == false )
+                {
+                    SW_LOG_ERROR_ID( "AssetImportEntry.CannotCookVariantsWithout", "Cannot cook texture variants without the import config: %#", configPath.c_str() );
+                    return false;
+                }
+                vector<TextureFormatFamily> listFamily;
+                if ( TextureFormatFamily::tryResolveEngineCookFamilies( listFamily ) == false )
+                    return false; // 까닭은 표를 푸는 쪽이 남겼다
+                for ( const TextureFormatFamily& family : listFamily )
+                {
+                    inoutSummary.append( TextureImporter::cookTextureVariants( assetPaths.getRootFolderPath(), config, family, mode ) );
+                }
+                return true;
+            }
+
+            /** @brief 임포터 등록 줄의 규칙 해석입니다. 텍스처는 서술이 선언한 쓰임이 규칙 이름이다. */
+            static EditorImporterRegistration::ResolvedRule resolveRule( string_view assetID, const vector<AssetImportOverride>& listOverride )
+            {
+                EditorImporterRegistration::ResolvedRule resolved;
+                TextureImportConfig                      config;
+                if ( config.loadFromFile( TextureImporter::makeDefaultImportConfigPath() ) == false )
+                {
+                    resolved._error = "The texture import rules cannot be read (see the log).";
+                    return resolved;
+                }
+                const TextureImportRuleMatch match = config.resolveRule( assetID, listOverride );
+                if ( match._bMatched )
+                    resolved._ruleName = EnumNameCache::getEnumName( match._rule._type );
+                resolved._error                           = match._error;
+                resolved._rule                            = InstancedStruct{ InstancedStructOps::of<TextureImportRule>() };
+                *resolved._rule.find<TextureImportRule>() = match._rule;
+                return resolved;
+            }
         };
 
         /**
@@ -1074,4 +1134,8 @@ namespace sw::editor
     {
         return ProcessRoots::get()._project.join( config::kDirConfigEditor ).join( EditorPaths::kTextureImportConfigFileName );
     }
+
+    SW_EDITOR_REGISTER( EditorImporterRegistration, Texture, { "Texture", 0 }, &TextureImporterInternal::importAll, nullptr, TextureImporter::kImportFolder, &TextureImporter::importChangedSources, &TextureImporterInternal::resolveRule );
+    // 원본은 텍스처 임포터의 것이다 — 원본이 바뀌면 그 임포터가 돌고, 변형은 배포 앞에 따로 굽는다.
+    SW_EDITOR_REGISTER( EditorImporterRegistration, TextureVariant, { "TextureVariant", 0 }, &TextureImporterInternal::cookAllVariants );
 } // namespace sw::editor
