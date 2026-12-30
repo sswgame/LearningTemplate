@@ -188,7 +188,7 @@ namespace sw
         }
         WidgetTree* pTree = widget.getTree();
         if ( pTree != nullptr )
-            pTree->_uniqueStyleTransition.insert( widget.getID() ); // 이미 있으면 넣지 않는다 — 같은 위젯이 두 번 들어오지 않는다
+            pTree->_style._uniqueTransition.insert( widget.getID() ); // 이미 있으면 넣지 않는다 — 같은 위젯이 두 번 들어오지 않는다
     }
 
     bool UIStyleTransitionState::tryMakeChannel( Widget& widget, const UIComputedStyle& oldStyle, const UIComputedStyle& newStyle, UIStyleField field, const UIStyleTransition& styleTransition,
@@ -275,19 +275,20 @@ namespace sw
 
     uint32 UIStyleTransitionState::update( WidgetTree& tree, float32 deltaSeconds )
     {
-        using Internal = UIStyleTransitionStateInternal;
-        if ( tree._uniqueStyleTransition.empty() )
+        using Internal                            = UIStyleTransitionStateInternal;
+        unordered_set<WidgetID>& uniqueTransition = tree._style._uniqueTransition;
+        if ( uniqueTransition.empty() )
             return 0;
         const bool    bReduceMotion = gv_uiReduceMotion;
         const float32 step          = MathUtil::max( 0.0f, deltaSeconds );
         uint32        updatedCount  = 0;
         // 집합은 지우면 맨 뒤 원소가 그 자리로 와서(순서는 상관없다) 지운 뒤에는 이터레이터를 나아가지 않고 같은 자리를 다시 본다.
-        for ( auto iter = tree._uniqueStyleTransition.begin(); iter != tree._uniqueStyleTransition.end(); )
+        for ( auto iter = uniqueTransition.begin(); iter != uniqueTransition.end(); )
         {
             Widget* pWidget = tree.findWidgetByID( *iter );
             if ( pWidget == nullptr || pWidget->_styleTransition == nullptr )
             {
-                iter = tree._uniqueStyleTransition.erase( iter );
+                iter = uniqueTransition.erase( iter );
                 continue;
             }
             UIStyleTransitionState& state             = *pWidget->_styleTransition;
@@ -310,7 +311,7 @@ namespace sw
             {
                 // 끝: 보이는 값이 목표와 같으므로 위젯은 다시 (공유하는) 계산된 스타일을 읽는다.
                 pWidget->_styleTransition.reset();
-                iter = tree._uniqueStyleTransition.erase( iter );
+                iter = uniqueTransition.erase( iter );
                 continue;
             }
             ++iter;

@@ -27,27 +27,14 @@ namespace sw
         : _root{}
         , _mapIDToWidget{}
         , _mapNameToWidget{}
-        , _listLayoutDirtyRoot{}
-        , _listPaintDirty{}
-        , _listStyleDirty{}
-        , _listLayoutPassScratch{}
-        , _listStylePassScratch{}
+        , _layout{}
+        , _style{}
+        , _paint{}
         , _pFocusManager{ nullptr }
         , _listPointerState{}
         , _pScreen{ nullptr }
         , _focusedWidget{ kInvalidWidgetID }
-        , _layoutUIScale{ 0.0f }
-        , _layoutTextScale{ 0.0f }
-        , _layoutTextRevision{ 0 }
-        , _layoutGlyphRevision{ 0 }
-        , _layoutSafeInsets{}
-        , _paintUIScale{ 0.0f }
-        , _paintAtlasGeneration{ 0 }
-        , _paintOutput{}
-        , _bPaintOutputStale{ SW_TRUE }
         , _structureGeneration{ 1 }
-        , _layoutSerial{ 0 }
-        , _measureCount{ 0 }
         , _listRetiredWidget{}
         , _dispatchDepth{ 0 }
     {
@@ -72,9 +59,9 @@ namespace sw
             _root->detachFromTree();
             retireWidget( std::move( _root ) );
         }
-        _listLayoutDirtyRoot.clear();
-        _listPaintDirty.clear();
-        _listStyleDirty.clear();
+        _layout._listDirtyRoot.clear();
+        _style._listDirty.clear();
+        _paint._listDirty.clear();
         _root = std::move( root );
         if ( _root != nullptr )
         {
@@ -126,14 +113,14 @@ namespace sw
     {
         const WidgetDirty previous = widget._dirtyFlags;
         widget._dirtyFlags |= dirtyReason;
-        _bPaintOutputStale = SW_TRUE; // 무엇이든 바뀌면 다음 그리기는 트리를 순회한다(자식을 떼기만 한 경우도 포함하며, 레이아웃만 무효화한다)
+        _paint._bOutputStale = SW_TRUE; // 무엇이든 바뀌면 다음 그리기는 트리를 순회한다(자식을 떼기만 한 경우도 포함하며, 레이아웃만 무효화한다)
         if ( EnumUtil::hasAnyFlag( dirtyReason, WidgetDirty::Visibility ) )
             widget._dirtyFlags |= WidgetDirty::Layout | WidgetDirty::Paint; // Collapsed 를 오가면 위치가 바뀌므로 보수적으로 레이아웃도 무효화한다
         const WidgetDirty kPaintLike = WidgetDirty::Paint | WidgetDirty::Transform | WidgetDirty::Opacity;
         if ( EnumUtil::hasAnyFlag( widget._dirtyFlags, kPaintLike ) && EnumUtil::hasAnyFlag( previous, kPaintLike ) == false )
-            _listPaintDirty.push_back( widget._id );
+            _paint._listDirty.push_back( widget._id );
         if ( EnumUtil::hasAnyFlag( dirtyReason, WidgetDirty::Style ) && EnumUtil::hasAnyFlag( previous, WidgetDirty::Style ) == false )
-            _listStyleDirty.push_back( widget._id );
+            _style._listDirty.push_back( widget._id );
         // 배치만: 크기는 그대로라 위로 번지지 않는다. 이 위젯을 지난 위치에 다시 배치할 루트로 적는다(스크롤 오프셋).
         if ( EnumUtil::hasAnyFlag( dirtyReason, WidgetDirty::Arrange ) && EnumUtil::hasAnyFlag( previous, WidgetDirty::Arrange ) == false )
             addLayoutRoot( widget );
@@ -163,7 +150,7 @@ namespace sw
         if ( EnumUtil::hasAnyFlag( widget._dirtyFlags, WidgetDirty::LayoutRoot ) )
             return;
         widget._dirtyFlags |= WidgetDirty::LayoutRoot;
-        _listLayoutDirtyRoot.push_back( widget._id );
+        _layout._listDirtyRoot.push_back( widget._id );
     }
 
     void WidgetTree::clearAllDirty()
@@ -172,10 +159,10 @@ namespace sw
         {
             pWidget->_dirtyFlags = WidgetDirty::None;
         }
-        _listLayoutDirtyRoot.clear();
-        _listPaintDirty.clear();
-        _listStyleDirty.clear();
-        _bPaintOutputStale = SW_TRUE;
+        _layout._listDirtyRoot.clear();
+        _style._listDirty.clear();
+        _paint._listDirty.clear();
+        _paint._bOutputStale = SW_TRUE;
     }
 
     void WidgetTree::collectWidgetsInDocumentOrder( vector<Widget*>& outListWidget ) const

@@ -20,9 +20,9 @@
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/UI/Animation/UIAnimatedProperty.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
-#include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Render/UICanvasPaintState.h"
 #include "Engine/UI/Render/UIPaintContext.h"
+#include "Engine/UI/Render/UITreeUpdate.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"
 #include "Engine/UI/WidgetTree/Widget.h"
@@ -255,7 +255,7 @@ namespace sw
         Widget* getContent() const { return _tree.getRoot(); }
 
         /** @brief 트리를 @p textureSize 에 배치하고 칠합니다(배율 1). 내용이 바뀐 프레임만 새 공유 목록과 번호를 낸다. */
-        void update( const UILayoutContext& baseLayout, const UIPaintContext& basePaint, const float2& textureSize );
+        void update( const UIPaintContext& basePaint, const float2& textureSize );
         /** @brief 칠한 목록을 렌더 텍스처 대상으로 덧붙입니다. */
         void append( vector<CanvasTargetDrawList>& inoutListTarget ) const;
 
@@ -293,18 +293,14 @@ namespace sw
         _tree.setRoot( std::move( content ) );
     }
 
-    void WidgetComponent::WorldCanvas::update( const UILayoutContext& baseLayout, const UIPaintContext& basePaint, const float2& textureSize )
+    void WidgetComponent::WorldCanvas::update( const UIPaintContext& basePaint, const float2& textureSize )
     {
         // 텍스처 픽셀은 UI 단위다(배율 1). 안전 영역은 없다. 글자 배율과 방향은 화면 UI 와 같다.
-        UILayoutContext layout     = baseLayout;
-        layout._viewportSize       = textureSize;
-        layout._safeInsets         = float4{};
-        layout._uiScale            = 1.0f;
-        const uint32 measuredCount = UILayoutPass::update( _tree, layout );
-
-        UIPaintContext paint = basePaint;
-        paint._uiScale       = 1.0f;
-        _output.paintTree( _tree, measuredCount, paint, textureSize );
+        UIPaintContext context = basePaint;
+        context._viewportSize  = textureSize;
+        context._safeInsets    = float4{};
+        context._uiScale       = 1.0f;
+        UITreeUpdate{}.updateAndPaint( _tree, context, textureSize, _output ); // 스타일 시트가 없는 트리다
     }
 
     void WidgetComponent::WorldCanvas::append( vector<CanvasTargetDrawList>& inoutListTarget ) const
@@ -686,10 +682,10 @@ namespace sw
         return float2{ WidgetComponentInternal::kDefaultWorldWidth, WidgetComponentInternal::kDefaultWorldHeight };
     }
 
-    void WidgetComponent::updateWorldCanvas( const UILayoutContext& baseLayout, const UIPaintContext& basePaint )
+    void WidgetComponent::updateWorldCanvas( const UIPaintContext& basePaint )
     {
         if ( hasWorldContent() )
-            _pWorldCanvas->update( baseLayout, basePaint, getWorldTextureSize() );
+            _pWorldCanvas->update( basePaint, getWorldTextureSize() );
     }
 
     void WidgetComponent::appendWorldCanvas( vector<CanvasTargetDrawList>& inoutListTarget ) const

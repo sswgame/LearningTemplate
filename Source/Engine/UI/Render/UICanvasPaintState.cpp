@@ -6,6 +6,8 @@
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Interface/IUILayerVisibility.h"
+#include "Engine/UI/Render/UIPaintContext.h"
+#include "Engine/UI/Render/UIPaintPass.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
@@ -43,17 +45,17 @@ namespace sw
 
     void UICanvasOutput::paintTree( WidgetTree& tree, uint32 measuredCount, const UIPaintContext& context, const float2& targetSize )
     {
-        if ( measuredCount == 0 && UIPaintContext::canReuseOutput( tree, context, targetSize ) )
+        if ( measuredCount == 0 && UIPaintPass::canReuseOutput( tree, context, targetSize ) )
             return;
         CanvasDrawList& canvas = beginPaint( targetSize );
         CanvasPainter   painter( canvas, context._uiScale );
-        (void)UIPaintContext::paint( tree, context, painter, canvas );
+        (void)UIPaintPass::paint( tree, context, painter, canvas );
         endPaint();
     }
 
     UICanvasPaintState::UICanvasPaintState()
         : _canvas{}
-        , _paintScratch{}
+        , _paintScratch{ make_unique<UIPaintScratch>() }
         , _listPaintedTree{}
         , _deferredGlyphCount{ 0 }
         , _paintedHiddenLayers{ UILayerMask::None }
@@ -62,7 +64,7 @@ namespace sw
         , _jobHiddenLayers{ UILayerMask::None }
         , _pListJobScreen{ nullptr }
         , _pJobInput{ nullptr }
-        , _jobContext{}
+        , _jobContext{ make_unique<UIPaintContext>() }
         , _jobPhysicalSize{}
         , _paintJob{ make_unique<FrameJob>( "UIPaint" ) }
     {
@@ -75,13 +77,19 @@ namespace sw
         _paintJob->wait();
     }
 
+    void UICanvasPaintState::releasePaintScratch()
+    {
+        waitPaint();
+        *_paintScratch = UIPaintScratch{};
+    }
+
     void UICanvasPaintState::launchPaint( const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize,
                                           UILayerMask hiddenLayers, bool bSuppressed )
     {
         waitPaint(); // 앞 그리기가 아래 값을 읽는다
         _pListJobScreen  = &listScreen;
         _pJobInput       = &input;
-        _jobContext      = context;
+        *_jobContext     = context;
         _jobPhysicalSize = physicalSize;
         _jobHiddenLayers = hiddenLayers;
         _bJobSuppressed  = bSuppressed ? SW_TRUE : SW_FALSE;
@@ -91,7 +99,7 @@ namespace sw
     void UICanvasPaintState::runPaintScreensJob()
     {
         // 스레드 안전: 화면 트리 · 입력 라우터의 포커스 · 문맥을 읽고 트리의 그리기 캐시 · 그리기 목록 · 글리프 캐시를 쓴다. 기다리기 전까지 다른 코드는 이것들에 닿지 않는다.
-        paintScreens( *_pListJobScreen, *_pJobInput, _jobContext, _jobPhysicalSize, _jobHiddenLayers, _bJobSuppressed == SW_TRUE );
+        paintScreens( *_pListJobScreen, *_pJobInput, *_jobContext, _jobPhysicalSize, _jobHiddenLayers, _bJobSuppressed == SW_TRUE );
     }
 
     bool UICanvasPaintState::canReuseLastCanvas( bool bReusableFrame, UILayerMask hiddenLayers, size_t screenCount, const float2& targetSize ) const
@@ -128,7 +136,7 @@ namespace sw
         for ( size_t index = 0; bUnchanged && index < listScreen.size(); ++index )
         {
             const WidgetTree& tree = listScreen[index]->getTree();
-            bUnchanged             = isPaintedTree( index, tree ) && UIPaintContext::canReuseOutput( tree, context, physicalSize );
+            bUnchanged             = isPaintedTree( index, tree ) && UIPaintPass::canReuseOutput( tree, context, physicalSize );
         }
         if ( bUnchanged )
         {
@@ -151,13 +159,13 @@ namespace sw
             if ( IUILayerVisibility::hasUILayer( hiddenLayers, screen->getDesc()._layer ) )
                 continue; // 레이어 숨김 요청(`UIScreenStack::addLayerHideRequest`)이 가린 화면 — 포커스 테두리도 그리지 않는다
             WidgetTree& tree = screen->getTree();
-            paintedCount += UIPaintContext::paint( tree, context, painter, target );
+            paintedCount += UIPaintPass::paint( tree, context, painter, target );
             // 포커스 테두리는 패드나 키보드로 다룰 때만 그린다(언리얼 CommonUI, 콘솔 게임과 같다). 그 화면 위, 위 화면 아래에 놓는다.
             if ( input.getInputMode() != UIInputMode::Navigation || input.getFocusManager().findFocusedTree() != &tree )
                 continue;
             const Widget* pFocused = tree.findWidgetByID( input.getFocusManager().getFocusedWidget() );
             if ( pFocused != nullptr && pFocused->isVisible() )
-                UIPaintContext::paintFocusRing( *pFocused, painter );
+                UIPaintPass::paintFocusRing( *pFocused, painter );
         }
         SW_PROFILE_COUNT( "UI.PaintWidgets", paintedCount );
         SW_PROFILE_COUNT( ProfileKey::kCanvasQuads.c_str(), target._listQuad.size() );

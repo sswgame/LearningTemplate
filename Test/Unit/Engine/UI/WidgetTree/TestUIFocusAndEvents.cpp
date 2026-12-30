@@ -44,19 +44,21 @@ namespace
     /** @struct WidgetTreeTestAccess @brief `WidgetTree` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct WidgetTreeTestAccess
     {
-        static constexpr const utf8* kMapIDToWidgetField       = "_mapIDToWidget";
-        static constexpr const utf8* kListLayoutDirtyRootField = "_listLayoutDirtyRoot";
-        static constexpr const utf8* kListPaintDirtyField      = "_listPaintDirty";
-        static constexpr const utf8* kListStyleDirtyField      = "_listStyleDirty";
-        static constexpr const utf8* kClearAllDirty            = "clearAllDirty";
+        static constexpr const utf8* kMapIDToWidgetField = "_mapIDToWidget";
+        static constexpr const utf8* kLayoutField        = "_layout";
+        static constexpr const utf8* kStyleField         = "_style";
+        static constexpr const utf8* kPaintField         = "_paint";
+        static constexpr const utf8* kClearAllDirty      = "clearAllDirty";
 
         static uint32 getWidgetCount( const WidgetTree& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<unordered_map<WidgetID, Widget*>>( self, kMapIDToWidgetField ).size() ); }
 
         static bool hasPendingJobs( const WidgetTree& self )
         {
-            return test::ReflectedFieldRead::readReference<vector<WidgetID>>( self, kListLayoutDirtyRootField ).empty() == false || test::ReflectedFieldRead::readReference<vector<WidgetID>>( self, kListPaintDirtyField ).empty() == false || test::ReflectedFieldRead::readReference<vector<WidgetID>>( self, kListStyleDirtyField ).empty() == false;
+            const bool bLayout = test::ReflectedFieldRead::readReference<WidgetTree::LayoutState>( self, kLayoutField )._listDirtyRoot.empty() == false;
+            const bool bStyle  = test::ReflectedFieldRead::readReference<WidgetTree::StyleState>( self, kStyleField )._listDirty.empty() == false;
+            return bLayout || bStyle || getPaintDirtyWidgets( self ).empty() == false;
         }
-        static const vector<WidgetID>& getPaintDirtyWidgets( const WidgetTree& self ) { return test::ReflectedFieldRead::readReference<vector<WidgetID>>( self, kListPaintDirtyField ); }
+        static const vector<WidgetID>& getPaintDirtyWidgets( const WidgetTree& self ) { return test::ReflectedFieldRead::readReference<WidgetTree::PaintState>( self, kPaintField )._listDirty; }
         static void                    clearAllDirty( WidgetTree& self ) { test::ReflectedMethod<void()>::call( self, kClearAllDirty ); }
     };
 

@@ -15,7 +15,7 @@
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
-#include "Engine/UI/Layout/UILayoutPass.h"
+#include "Engine/UI/Render/UIPaintContext.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/Widget.h"
@@ -202,11 +202,10 @@ namespace sw
         if ( _listComponent.empty() )
             return;
         SW_PROFILE_SCOPE( "GT.UI.WorldCanvas" );
-        const UILayoutContext layout = _pUI->makeLayoutContext();
-        const UIPaintContext  paint  = _pUI->makePaintContext();
+        const UIPaintContext context = _pUI->makePaintContext();
         for ( WidgetComponent* pComponent : _listComponent )
         {
-            pComponent->updateWorldCanvas( layout, paint );
+            pComponent->updateWorldCanvas( context );
         }
     }
 

@@ -31,7 +31,6 @@
 #include "Engine/Text/GlyphCache.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/TextLayoutEngine.h"
-#include "Engine/UI/Animation/UIStyleTransitionState.h"
 #include "Engine/UI/Binding/UIBindingConverterRegistrySubsystem.h"
 #include "Engine/UI/Binding/UIBindingManager.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
@@ -39,11 +38,11 @@
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Menu/PauseMenuScreen.h"
 #include "Engine/UI/Overlay/UISubtitleSubsystem.h"
+#include "Engine/UI/Render/UIPaintContext.h"
+#include "Engine/UI/Render/UITreeUpdate.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/Screen/UIScreenSwitches.h"
-#include "Engine/UI/Style/UIStylePass.h"
-#include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/Style/UIThemeSubsystem.h"
 #include "Engine/UI/Style/UIWidgetSkin.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
@@ -89,7 +88,7 @@ namespace sw
                 }
             }
 
-            /** @brief 글자 배율입니다(`gv_uiTextScale`, 0 이하면 1). 칠하기 · 레이아웃 문맥이 같은 값을 받는다. */
+            /** @brief 글자 배율입니다(`gv_uiTextScale`, 0 이하면 1). */
             static float32 getTextScale() { return gv_uiTextScale > 0.0f ? static_cast<float32>( gv_uiTextScale ) : 1.0f; }
 
             /** @brief 지금 텍스트 버전입니다(언어 · 표를 바꾸면 오른다). 지역화가 없으면 0 입니다. */
@@ -287,40 +286,30 @@ namespace sw
             for ( size_t index = 0; index < _screens->getScreens().size(); ++index )
             {
                 _screens->getScreens()[index]->getAnimationPlayer().update( deltaSeconds );
-                (void)UIStyleTransitionState::update( _screens->getScreens()[index]->getTree(), deltaSeconds ); // 스타일 전환: 새로 바뀐 것은 아래 스타일 단계가 시작한다
             }
             _screens->applyPendingCloses(); // 닫기 애니메이션이 끝난 화면을 지운다
         }
         refreshInputGlyphs();
-        // 스타일: 스타일이 더티한 위젯만 계산된 스타일을 다시 정한다(레이아웃 앞이다. 여백과 글꼴이 크기를 바꾸기 때문이다).
-        {
-            SW_PROFILE_SCOPE( "GT.UI.Style" );
-            const bool bNavigation   = _input->getInputMode() == UIInputMode::Navigation;
-            uint32     restyledCount = 0;
-            for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
-            {
-                restyledCount += UIStylePass::update( screen->getTree(), *screen->findStyleResolver(), bNavigation ); // 올릴 때 세웠다(`pushScreen`)
-            }
-            SW_PROFILE_COUNT( "UI.StyleWidgets", restyledCount );
-        }
-        // 레이아웃 앞 칸: 화면 마커가 게임 틱과 트랜스폼 적용 뒤의 월드 점을 이번 뷰포트로 투영한다(같은 프레임에 배치된다).
+        // 레이아웃 앞 칸: 화면 마커가 게임 틱과 트랜스폼 적용 뒤의 월드 점을 이번 뷰포트로 투영한다(같은 프레임에 스타일과 배치를 받는다).
         _onUpdateBeforeLayout.broadcast( unscaledDeltaTime );
-        // 레이아웃: 화면 트리마다 더티한 루트만 다시 측정한다. 화면마다 뷰포트 전체가 루트 사각형이다.
+        // 전환 · 스타일 · 레이아웃: 화면 트리마다 더티한 것만 다시 한다. 화면마다 뷰포트 전체가 루트 사각형이다.
+        UITreeUpdate treeUpdate{};
+        treeUpdate._transitionDeltaTime     = unscaledDeltaTime;
+        treeUpdate._bNavigationMode         = _input->getInputMode() == UIInputMode::Navigation ? SW_TRUE : SW_FALSE;
+        const UILayoutContext layoutContext = makeLayoutContext();
+        uint32                measuredCount = 0;
+        // NOLINTNEXTLINE(modernize-loop-convert): 가상 목록의 배치가 게임의 줄 만들기 델리게이트를 부른다 — 그 코드가 화면을 열어도 색인은 유효하다(위 애니메이션과 같다)
+        for ( size_t index = 0; index < _screens->getScreens().size(); ++index )
         {
-            SW_PROFILE_SCOPE( "GT.UI.Layout" );
-            const UILayoutContext context       = makeLayoutContext();
-            uint32                measuredCount = 0;
-            for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
-            {
-                measuredCount += UILayoutPass::update( screen->getTree(), context );
-            }
-            SW_PROFILE_COUNT( "UI.LayoutWidgets", measuredCount );
-            // 가상 목록의 줄은 이 배치에서 생긴다 — 화면을 올릴 때(`pushScreen`) 받을 위젯이 없었으면 여기서 첫 포커스를 세운다.
-            UIScreen* const pActive       = measuredCount > 0 && _input->getInputMode() == UIInputMode::Navigation ? _screens->getActiveScreen() : nullptr;
-            const bool      bMissingFocus = pActive != nullptr && _input->hasFocusIn( *pActive ) == false;
-            if ( bMissingFocus )
-                _input->restoreFocus( *pActive );
+            UIScreen& screen           = *_screens->getScreens()[index];
+            treeUpdate._pStyleResolver = screen.findStyleResolver(); // 올릴 때 세웠다(`pushScreen`)
+            measuredCount += treeUpdate.update( screen.getTree(), layoutContext );
         }
+        // 가상 목록의 줄은 이 배치에서 생긴다 — 화면을 올릴 때(`pushScreen`) 받을 위젯이 없었으면 여기서 첫 포커스를 세운다.
+        UIScreen* const pActive       = measuredCount > 0 && treeUpdate._bNavigationMode == SW_TRUE ? _screens->getActiveScreen() : nullptr;
+        const bool      bMissingFocus = pActive != nullptr && _input->hasFocusIn( *pActive ) == false;
+        if ( bMissingFocus )
+            _input->restoreFocus( *pActive );
         // 레이아웃 뒤 칸: 화면 마커 앵커 · World 위젯 렌더 텍스처 · 스택 밖 화면(오프스크린 — 에디터 미리보기). 게임 델리게이트를 부를 수 있고 글리프 캐시 · 스크래치를 함께 써서
         // 그리기를 띄우기 전에 게임 스레드에서 돈다. 글리프 래스터화 예산은 이 칸이 화면 UI 보다 먼저 쓴다.
         _onUpdateAfterLayout.broadcast( unscaledDeltaTime );
@@ -470,14 +459,8 @@ namespace sw
 
     UIPaintContext UISubsystem::makePaintContext() const
     {
-        UIPaintContext context{};
-        context._pScratch      = _paintState.getPaintScratch();
-        context._pTextLayout   = _textLayout.get();
-        context._uiScale       = _viewport._uiScale > 0.0f ? _viewport._uiScale : 1.0f;
-        context._textScale     = UISubsystemInternal::getTextScale();
-        context._pLocalization = findLocalization();
-        context._textRevision  = UISubsystemInternal::getTextRevision( context._pLocalization );
-        context._pActionGlyphs = &_actionGlyphs;
+        UIPaintContext context{ makeLayoutContext() };
+        context._pScratch = _paintState.getPaintScratch();
         if ( _pFontSubsystem != nullptr && _pFontSubsystem->isInitialized() )
         {
             context._pGlyphCache = &_pFontSubsystem->getGlyphCache();
@@ -558,7 +541,7 @@ namespace sw
         context._pTextLayout      = _textLayout.get();
         context._safeInsets       = _viewport._safeInsets;
         context._viewportSize     = _viewport._size;
-        context._uiScale          = _viewport._uiScale;
+        context._uiScale          = _viewport._uiScale > 0.0f ? _viewport._uiScale : 1.0f;
         context._textScale        = UISubsystemInternal::getTextScale();
         context._pLocalization    = findLocalization();
         context._cultureDirection = UILayoutPass::getCultureDirection( context._pLocalization ); // 운영 경로는 기동 때 받은 엔진 서비스의 문화권이다
