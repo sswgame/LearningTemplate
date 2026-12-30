@@ -14,10 +14,9 @@
 
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
-
-#include "Foundation/Base/GameObjectHandle.h"
 
 namespace sw
 {

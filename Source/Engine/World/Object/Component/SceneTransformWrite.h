@@ -8,8 +8,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/World/Object/Component/SceneTransformPage.h"
-
-#include "Foundation/Base/ComponentHandle.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 
 namespace sw
 {

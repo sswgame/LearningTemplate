@@ -11,6 +11,7 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
@@ -22,7 +23,6 @@
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentAutoRegister.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

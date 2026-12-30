@@ -15,6 +15,7 @@
 #include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
@@ -26,7 +27,6 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

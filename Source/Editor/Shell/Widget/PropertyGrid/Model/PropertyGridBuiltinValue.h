@@ -1,8 +1,9 @@
 /**
  * @file PropertyGridBuiltinValue.h
- * @brief 내장 값 타입(`ReflectBuiltins.xxx`)마다 인스펙터 위젯 종류와 CallInEditor 인자를 정하는 테이블입니다.
+ * @brief 내장 값 타입(`ReflectBuiltins.xxx`)과 엔진 값 형식(`PropertyGridValueTypes`)마다 인스펙터 위젯 종류와 CallInEditor 인자를 정하는 테이블입니다.
  * @details ImGui 에 의존하지 않으므로 테스트를 붙일 수 있다. 테이블의 항목은 `ReflectBuiltins.xxx` 를 include 해서 만들므로, 내장 타입이
- *          하나 늘어나면 그 줄의 Widget 칸으로 `PropertyGridWidgetFor` 특수화가 만들어진다. 그리는 쪽은 `PropertyDrawerSubsystem.cpp` 이다.
+ *          하나 늘어나면 그 줄의 Widget 칸으로 `PropertyGridWidgetFor` 특수화가 만들어진다. 엔진 값 형식은 `PropertyGridValueTypes` 에 이름 하나를
+ *          더하면 내장 줄 뒤에 줄이 이어진다. 그리는 쪽은 `PropertyDrawerSubsystem.cpp` 이다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -55,18 +56,31 @@ namespace sw::editor
         TimePoint, ///< 시각(`UnixMilliseconds` 등). 틱 수 정수로 드래그한다(단위는 형식이 든다)
     };
 
-    /**
-     * @brief 내장 값 타입 하나의 위젯 종류입니다.
-     * @details 기본 템플릿은 정의하지 않는다. 특수화는 `ReflectBuiltins.xxx` 의 Widget 칸에서 만든다(아래) — 표 밖 타입은 테이블(.cpp)과
-     *          위젯 등록(`PropertyDrawerSubsystem::registerDefaults`)이 컴파일되지 않는다.
-     */
-    template <typename T>
-    struct PropertyGridWidgetFor;
-
     template <PropertyGridValueWidget Widget>
     struct PropertyGridWidgetType
     {
         static constexpr PropertyGridValueWidget kWidget = Widget;
+    };
+
+    /** @brief 형식 목록입니다. 표를 짓는 쪽이 `TValue...` 를 풀어 줄을 만든다. */
+    template <typename... TValue>
+    struct PropertyGridTypeList
+    {
+        template <typename T>
+        static constexpr bool kContains = std::disjunction_v<std::is_same<T, TValue>...>;
+    };
+
+    /** @brief 핸들 위젯으로 그리는 엔진 값 형식(`REFLECT( Value )`)입니다. 테이블 · 인자 위젯 · 위젯 등록이 내장 줄 뒤에 이 차례로 잇는다. */
+    using PropertyGridValueTypes = PropertyGridTypeList<ComponentHandle, GameObjectHandle>;
+
+    /**
+     * @brief 값 타입 하나의 위젯 종류입니다.
+     * @details 내장 타입의 특수화는 `ReflectBuiltins.xxx` 의 Widget 칸에서 만든다(아래). 표에도 `PropertyGridValueTypes` 에도 없는 타입은 컴파일되지 않는다.
+     */
+    template <typename T>
+    struct PropertyGridWidgetFor : PropertyGridWidgetType<PropertyGridValueWidget::Handle>
+    {
+        static_assert( PropertyGridValueTypes::kContains<T>, "PropertyGridWidgetFor: not a builtin row and not listed in PropertyGridValueTypes" );
     };
 
     // 위젯 종류는 `ReflectBuiltins.xxx` 의 Widget 칸이 정본이다 — 줄을 더하면 특수화가 따라오고, 칸 철자가 열거자에 없으면 컴파일이 멈춘다.
@@ -80,10 +94,11 @@ namespace sw::editor
 
     struct PropertyGridMethodArgumentSlot;
 
-    /** @brief 내장 값 타입 하나의 테이블 항목입니다. 항목 순서는 `ReflectBuiltins.xxx` 의 순서입니다. */
+    /** @brief 값 타입 하나의 테이블 항목입니다. 항목 순서는 `ReflectBuiltins.xxx`, `PropertyGridValueTypes` 의 순서입니다. */
     struct PropertyGridBuiltinValue
     {
-        const utf8* _pTypeName; ///< 정규 이름(`ReflectBuiltins.xxx` 의 첫 항목). 리플렉션이 기록하는 인자와 반환 타입 이름과 같다
+        const utf8* _pTypeName;                    ///< 파서가 칸과 인자에 적는 이름(`int32` · `GameObjectHandle`). 이름공간이 없다
+        hashed_string ( *_pGetReflectTypeName )(); ///< 값(`ReflectedValue`)의 정규 이름(`ReflectBuiltinInfo::getReflectTypeName`). 엔진 값 형식은 이름공간이 붙는다
         /** @brief 그 C++ 타입의 기본값입니다. CallInEditor 인자 입력란의 첫 값이며, 생성된 호출기가 `args.get<T>` 로 그대로 꺼냅니다. */
         TaskValue ( *_pMakeDefault )();
         /** @brief 그 C++ 타입 값(@p pValue)을 문자열로 만듭니다. 반환값 표시와 읽기 전용 프로퍼티가 함께 씁니다. */
@@ -100,7 +115,7 @@ namespace sw::editor
         // 내장 값 타입 테이블을 읽어 CallInEditor 의 인자 판정과 인자 묶기를 한 테이블로 처리합니다.
         /** @brief 인스펙터가 CallInEditor 인자 입력란을 그리는 최대 개수입니다. 넘는 메서드는 호출할 수 없습니다. */
         static constexpr uint32 kMaxMethodArgumentCount = 8;
-        /** @brief 테이블의 항목 수입니다. `ReflectBuiltins.xxx` 의 내장 타입 수와 같습니다. 테이블을 따라 만드는 다른 배열이 static_assert 로 맞춥니다. */
+        /** @brief `ReflectBuiltins.xxx` 의 내장 타입 수입니다. 테이블은 이 줄들 뒤에 `PropertyGridValueTypes` 의 줄을 잇는다. */
         static constexpr uint32 kBuiltinCount = 0
 // 줄마다 `+1` 을 이어 붙여 센다(`0 +1 +1 …`).
 #define SW_REFLECT_BUILTIN_TYPE( ... ) +1
@@ -110,12 +125,12 @@ namespace sw::editor
 
         /** @brief @p index 번째 항목을 반환합니다. */
         static const PropertyGridBuiltinValue& getBuiltin( uint32 index );
-        /** @brief 정규 이름으로 항목을 찾습니다. 내장 타입이 아니면 nullptr 입니다. */
+        /** @brief 파서가 적은 이름(`PropertyInfo::_typeName`)으로 항목을 찾습니다. 테이블에 없는 타입이면 nullptr 입니다. */
         static const PropertyGridBuiltinValue* findBuiltin( string_view typeName );
 
         /**
          * @brief @p method 의 인자 입력란을 맞춥니다. 입력란 수를 인자 수에 맞추고, 타입이 바뀐 입력란은 기본값으로 되돌립니다.
-         * @return 모든 인자를 인스펙터가 채울 수 있으면 true 입니다. 인자가 `kMaxMethodArgumentCount` 를 넘거나 내장 타입이 아닌 인자가 있으면 false 입니다.
+         * @return 모든 인자를 인스펙터가 채울 수 있으면 true 입니다. 인자가 `kMaxMethodArgumentCount` 를 넘거나 테이블에 없는 타입의 인자가 있으면 false 입니다.
          */
         [[nodiscard]] static bool prepareMethodArgs( const FunctionInfo& method, vector<PropertyGridMethodArgumentSlot>& inoutListSlot );
         /**

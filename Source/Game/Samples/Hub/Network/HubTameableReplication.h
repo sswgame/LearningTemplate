@@ -11,12 +11,12 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemotePawnTable.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TameableComponent.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

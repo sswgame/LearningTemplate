@@ -38,7 +38,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 
-#include "Foundation/Base/ComponentHandle.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestReflectTypeIdentity )

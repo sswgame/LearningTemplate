@@ -8,9 +8,10 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
+
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

@@ -16,7 +16,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/GameObjectHash.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectValueOps.h"
@@ -125,12 +125,6 @@ namespace
                     fixed_string<constant::buffer::kMax256> text;
                     formatstring( text, "%#x", label.c_str() );
                     label = hashed_string( text.c_str() );
-                    return true;
-                }
-                case ReflectBuiltinIndex::kGameObjectHandle:
-                {
-                    GameObjectHandle& handle = *static_cast<GameObjectHandle*>( pValue );
-                    handle                   = GameObjectHandle::make( handle.objectID() + 1, 0 );
                     return true;
                 }
                 case ReflectBuiltinIndex::kDuration:
@@ -491,7 +485,7 @@ SW_TEST_CASE( StateHashTest, EveryStateFieldChangesTheHash )
 }
 
 /**
- * @brief [StateHashTest] 내장 표의 Layout 으로 접는 칸(int2 성분)과 손 처리기 칸(hashed_string · GameObjectHandle)이 FATAL 없이 접히고, 값이 같으면 같은 해시다
+ * @brief [StateHashTest] 내장 표의 Layout 으로 접는 칸(int2 성분)과 손 처리기 칸(hashed_string), 값 형식 칸(GameObjectHandle)이 FATAL 없이 접히고, 값이 같으면 같은 해시다
  * @details hashed_string 상태 칸은 전에는 해시가 접지 못해 FATAL 이었다(상태 직렬화는 실었다) — 두 쪽이 같은 State 역할을 읽는다.
  */
 SW_TEST_CASE( StateHashTest, LayoutAndHandHandlerPropertiesFold )
@@ -539,6 +533,26 @@ SW_TEST_CASE( StateHashTest, ObjectHandleFoldsTheTargetNameNotItsID )
     const uint64 missing     = foldComponentState( *pRecorded );
     SW_EXPECT_TRUE( missing != recordedEmpty );
     SW_EXPECT_TRUE( missing != foldComponentState( *pReplayed ) );
+}
+
+/**
+ * @brief [StateHashTest] 오브젝트 핸들 목록은 원소마다 가리키는 오브젝트의 이름으로 접는다 — 개수가 같아도 대상이나 차례가 다르면 해시가 다르다
+ */
+SW_TEST_CASE( StateHashTest, ObjectHandleListFoldsEveryTarget )
+{
+    GameObjectManager       manager;
+    const GameObjectHandle  first   = manager.createGameObject( hashed_string( "Pickup" ) )->getHandle();
+    const GameObjectHandle  second  = manager.createGameObject( hashed_string( "Door" ) )->getHandle();
+    StateHashTestComponent* pHashed = static_cast<StateHashTestComponent*>( manager.addComponentByName( manager.createGameObject( hashed_string( "Player" ) ), hashed_string( "sw::StateHashTestComponent" ) ) );
+    SW_REQUIRE_NOT_NULL( pHashed );
+    pHashed->_listTargetObject = { first, second };
+    const uint64 ordered       = foldComponentState( *pHashed );
+    pHashed->_listTargetObject = { second, first };
+    SW_EXPECT_TRUE( foldComponentState( *pHashed ) != ordered );
+    pHashed->_listTargetObject = { first, GameObjectHandle{} };
+    SW_EXPECT_TRUE( foldComponentState( *pHashed ) != ordered );
+    pHashed->_listTargetObject = { first, second };
+    SW_EXPECT_EQUAL( ordered, foldComponentState( *pHashed ) );
 }
 
 /**

@@ -13,11 +13,11 @@
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Runtime/Gameplay/Mark/PingBoard.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

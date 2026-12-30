@@ -18,8 +18,8 @@
 
 #include "Engine/Animation/Scene/AnimationDebugState.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 
-#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 

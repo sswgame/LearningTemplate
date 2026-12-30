@@ -9,7 +9,8 @@
 #include "Core/Container/string.h"
 #include "Core/Identity/IdentityToken.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
+
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw::editor

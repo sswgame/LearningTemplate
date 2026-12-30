@@ -8,12 +8,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/World/Physics/Component/PhysicsComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
 
-#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

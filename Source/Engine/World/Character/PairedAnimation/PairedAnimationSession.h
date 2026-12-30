@@ -22,8 +22,8 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 
-#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

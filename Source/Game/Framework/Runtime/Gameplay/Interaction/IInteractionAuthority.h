@@ -11,7 +11,7 @@
 #include "Core/Event/EventBase.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 namespace sw
 {

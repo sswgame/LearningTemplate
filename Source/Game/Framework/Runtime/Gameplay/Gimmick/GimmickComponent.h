@@ -34,13 +34,13 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/DeferredStateRestore.h"
 #include "Engine/World/Object/Component/TagContainer.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeDesc.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 
-#include "Foundation/Base/ComponentHandle.h"
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 

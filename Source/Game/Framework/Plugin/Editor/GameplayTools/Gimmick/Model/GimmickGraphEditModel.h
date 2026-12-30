@@ -16,10 +16,9 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/GraphCommentBox.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeDesc.h"
-
-#include "Foundation/Base/GameObjectHandle.h"
 
 namespace sw
 {

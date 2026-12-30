@@ -14,8 +14,8 @@
 #include "Editor/Base/EditorSubsystem.h"
 
 #include "Engine/Platform/Input/RawInputEvent.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

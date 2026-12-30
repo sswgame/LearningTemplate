@@ -15,6 +15,7 @@
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/PropertyRoleUtil.h"
+#include "Foundation/Reflection/ReflectValueOps.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -511,13 +512,28 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, HandlesAreSavedByStableKey )
     const sw::PropertyInfo handleProp( sw::hashed_string( "_target" ), sw::hashed_string( "GameObjectHandle" ), 0 );
     const sw::PropertyInfo handleListProp( sw::hashed_string( "_listTarget" ), sw::hashed_string( "vector" ), 0, true, sw::ContainerCategory::Sequence,
                                            sw::hashed_string( "ComponentHandle" ) );
-    SW_EXPECT_TRUE( sw::ReflectBuiltinTraitTable::get( sw::ReflectBuiltinIndex::kGameObjectHandle ).hasRole( sw::ReflectBuiltinRole::State ) );
 
     const sw::TypeInfo* pOwner = sw::AnyValueSubject::StaticType(); // SaveGame 칸이 없는 타입 — 세이브가 모든 칸을 쓴다
     SW_REQUIRE_NOT_NULL( pOwner );
     const sw::SerializeContext saveContext = makeSaveContext();
     SW_EXPECT_TRUE( sw::PropertySerializer::shouldSerializeProperty( *pOwner, handleProp, saveContext ) );
     SW_EXPECT_TRUE( sw::PropertySerializer::shouldSerializeProperty( *pOwner, handleListProp, saveContext ) );
+}
+
+/**
+ * @brief [ReflectionPropertyRoleTest] 핸들은 내장 표가 아니라 값 형식(`REFLECT( Value )`)으로 실린다. 오브젝트 핸들만 상태 해시를 내고, 컴포넌트 핸들을 상태 칸에 두면 해시가 멈춘다
+ * @details 보통의 반사 구조체로 올리면 칸이 0 개라 상태 해시에서 조용히 빠진다.
+ */
+SW_TEST_CASE( ReflectionPropertyRoleTest, HandlesAreValueTypes )
+{
+    const sw::TypeRegistry&        registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
+    const sw::PropertyInfo         objectProp( sw::hashed_string( "_target" ), sw::hashed_string( "GameObjectHandle" ), 0 );
+    const sw::PropertyInfo         componentProp( sw::hashed_string( "_component" ), sw::hashed_string( "ComponentHandle" ), 0 );
+    const sw::ReflectValueTypeInfo objectFacts    = objectProp.resolveValueTypes( registry );
+    const sw::ReflectValueTypeInfo componentFacts = componentProp.resolveValueTypes( registry );
+    SW_REQUIRE_TRUE( objectFacts.classify() == sw::ReflectValueType::ValueOps && componentFacts.classify() == sw::ReflectValueType::ValueOps );
+    SW_EXPECT_TRUE( objectFacts._pType->_pValueOps->_pHashState != nullptr );
+    SW_EXPECT_TRUE( componentFacts._pType->_pValueOps->_pHashState == nullptr );
 }
 
 SW_TEST_FILE_END()

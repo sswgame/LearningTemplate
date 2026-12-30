@@ -23,6 +23,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Character/Fit/CharacterSurfaceState.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
@@ -44,7 +45,6 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ReadableFragment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

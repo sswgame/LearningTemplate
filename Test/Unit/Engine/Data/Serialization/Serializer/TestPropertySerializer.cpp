@@ -24,8 +24,6 @@
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
-#include "Foundation/Base/ComponentHandle.h"
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
 #include "Foundation/Reflection/ReflectedValue.h"
@@ -35,6 +33,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
+#include "Unit/Engine/Data/Serialization/Serializer/PinnedValueTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/SerializerSample.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -103,43 +102,6 @@ namespace
         ByteOrderCodec::appendUint32( bytes, static_cast<uint32>( text.size() ) );
         bytes.insert( bytes.end(), text.begin(), text.end() );
         return bytes;
-    }
-
-    /** @brief 값 하나의 이진 바이트 · 저장 글 · 사람용 글이 기대값과 같고, 그 바이트와 글이 같은 값으로 읽히는지 봅니다. 한 바이트가 모자라면 읽지 않는다. */
-    template <typename T>
-    void expectPinnedValue( const T& value, const vector<uint8>& expectedBytes, const utf8* pExpectedText, const utf8* pExpectedLabel )
-    {
-        const hashed_string typeName = ReflectBuiltinInfo::getReflectTypeName<T>();
-        vector<uint8>       bytes;
-        SW_EXPECT_TRUE_MSG( ValueSerializer::serializeValueBinary( ValueAddress{ &value }, typeName, bytes, getContext() ), typeName.c_str() );
-        SW_EXPECT_TRUE_MSG( bytes == expectedBytes, typeName.c_str() );
-        SW_EXPECT_EQUAL( string( pExpectedText ), ValueSerializer::formatValueText( ValueAddress{ &value }, typeName, getContext() ) );
-        SW_EXPECT_EQUAL( string( pExpectedLabel ), ReflectedValue::make( value ).toText() );
-
-        T      fromBytes{};
-        size_t offset{ 0 };
-        SW_EXPECT_TRUE( ValueSerializer::deserializeValueBinary( MutableValueAddress{ &fromBytes }, typeName, expectedBytes.data(), expectedBytes.size(), offset, getContext() ) == FieldReadResult::Read );
-        SW_EXPECT_EQUAL( expectedBytes.size(), offset );
-        SW_EXPECT_TRUE( fromBytes == value );
-        T fromText{};
-        SW_EXPECT_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &fromText }, typeName, pExpectedText, getContext() ) );
-        SW_EXPECT_TRUE( fromText == value );
-
-        offset = 0;
-        SW_EXPECT_TRUE( ValueSerializer::deserializeValueBinary( MutableValueAddress{ &fromBytes }, typeName, expectedBytes.data(), expectedBytes.size() - 1, offset, getContext() ) == FieldReadResult::FieldFailed );
-        SW_EXPECT_TRUE( fromBytes == value );
-    }
-
-    /** @brief @p listText 의 글마다 읽기가 거절되고 값이 그대로인지 봅니다. */
-    template <typename T>
-    void expectPinnedReject( const T& original, const vector<string>& listText )
-    {
-        for ( const string& text : listText )
-        {
-            T value = original;
-            SW_EXPECT_FALSE_MSG( ValueSerializer::parseTextValue( MutableValueAddress{ &value }, ReflectBuiltinInfo::getReflectTypeName<T>(), text, getContext() ), text.c_str() );
-            SW_EXPECT_TRUE_MSG( value == original, text.c_str() );
-        }
     }
 
     SchemaOrphanValue makeTextOrphan( const utf8* pWrittenName )
@@ -1214,7 +1176,7 @@ SW_TEST_CASE( ValueSerializerTest, ValueTypeIsDecidedInOnePlace )
 
 /**
  * @brief [ValueSerializerTest] 갈래마다 저장 바이트가 적어 둔 기대값 그대로다 — 열거는 이름 해시, 구조체는 크기 블록, 글 처리기와 상태 코덱을 함께 가진 형식(`DataPath`)은 글 블록이다
- * @details 왕복만 보면 쓰기와 읽기의 갈래가 함께 바뀐 것을 못 잡는다. 내장 · 값 함수 표는 `HandleWireIsPinned` · `ReflectedValueTypeIsOneValue`, 상태 코덱만 가진 형식은
+ * @details 왕복만 보면 쓰기와 읽기의 갈래가 함께 바뀐 것을 못 잡는다. 값 함수 표는 `ReflectedValueTypeIsOneValue` · `ObjectHandleTest.WireIsPinned`, 상태 코덱만 가진 형식은
  *          `StateIOReflectedTest.SnapshotValueCodecBytesArePinned` 가 본다.
  */
 SW_TEST_CASE( ValueSerializerTest, EveryValueTypeWireIsPinned )
@@ -1343,33 +1305,14 @@ SW_TEST_CASE( ValueSerializerTest, BuiltinHandlerIndexMatchesName )
 }
 
 /**
- * @brief [ValueSerializerTest] 핸들 둘의 이진 바이트 · 저장 글 · 사람용 글은 적어 둔 기대값 그대로다 — 핸들을 싣는 길을 바꿔도 이미 쓴 파일이 읽힌다
- * @details 왕복만 보면 쓰기와 읽기가 함께 바뀐 것을 못 잡는다. 처리기를 직접 부르지 않고 값 경로(`ValueSerializer`)로 본다 — 내장 줄이든 `REFLECT( Value )` 든 같은 값이어야 한다.
- *          상태 해시의 기대값은 `StateHashTest.ObjectHandleFoldIsPinned` 에 있다.
- */
-SW_TEST_CASE( ValueSerializerTest, HandleWireIsPinned )
-{
-    // 세대(위 16 비트)는 이진 · 저장 글에 실리고 사람용 글에는 없다.
-    const GameObjectHandle objectHandle = GameObjectHandle::make( 0x0102030405u, 3 );
-    expectPinnedValue( objectHandle, { 0x05, 0x04, 0x03, 0x02, 0x01, 0x00, 0x03, 0x00 }, "844429258851333", "4328719365" );
-    expectPinnedValue( GameObjectHandle{}, vector<uint8>( 8, 0 ), "0", "0" );
-    expectPinnedReject( objectHandle, { "", "abc", "-1", "1:2" } );
-
-    const ComponentHandle componentHandle = ComponentHandle::makeOwned( 0x0102, 0x0304 );
-    expectPinnedValue( componentHandle, { 0x02, 0x01, 0, 0, 0, 0, 0, 0, 0x04, 0x03, 0, 0, 0, 0, 0, 0 }, "258:772", "258/772" );
-    expectPinnedValue( ComponentHandle{}, vector<uint8>( 16, 0 ), "0:0", "0/0" );
-    expectPinnedReject( componentHandle, { "", "258", "258/772", "258:x", ":772", "1:2:3" } );
-}
-
-/**
  * @brief [ValueSerializerTest] `REFLECT( Value )` 로 등록한 형식은 이진 · 저장 글 · 사람용 글에서 값 하나로 실린다 — 생성기가 함수 표를 잇지 않으면 칸 0 개인 구조체로 실려 진다
  */
 SW_TEST_CASE( ValueSerializerTest, ReflectedValueTypeIsOneValue )
 {
     ValueTypeSubject value;
     value._number = 0x0102;
-    expectPinnedValue( value, { 0x02, 0x01, 0x00, 0x00 }, "258", "#258" );
-    expectPinnedReject( value, { "", "#258", "abc" } );
+    test::PinnedValueTestUtil::expectValue( value, { 0x02, 0x01, 0x00, 0x00 }, "258", "#258" );
+    test::PinnedValueTestUtil::expectReject( value, { "", "#258", "abc" } );
     SW_EXPECT_TRUE( ValueSerializer::hasBinaryValueCodec( ReflectBuiltinInfo::getReflectTypeName<ValueTypeSubject>(), getContext() ) );
 }
 

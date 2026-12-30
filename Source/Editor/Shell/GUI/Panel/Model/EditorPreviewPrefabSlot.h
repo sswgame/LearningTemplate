@@ -9,7 +9,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 namespace sw
 {

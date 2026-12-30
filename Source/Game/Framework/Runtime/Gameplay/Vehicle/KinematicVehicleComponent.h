@@ -17,12 +17,12 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/DeferredStateRestore.h"
 #include "Engine/World/Object/Component/SceneTeleportCursor.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Physics/PhysicsBodyDesc.h"
 
 #include "Game/Framework/Runtime/Character/Movement/IBoostable.h"
 #include "Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

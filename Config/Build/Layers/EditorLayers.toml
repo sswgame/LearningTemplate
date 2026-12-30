@@ -224,6 +224,8 @@ Base = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토대
 "Editor/Base/Workspace/View/EditorFrameStepRegistration.h" = "UI 프레임 단계 등록 줄(EditorFrameStepRegistration)과 순서 값 — EditorExtensionRegistration 만 include 한다. 창이 닫혀도 도는 단계를 그 창 View 가 등록한다(Profiler 의 합친 트레이스 열기)"
 "Editor/Base/Workspace/Asset/IEditorAssetTypeActions.h" = "종류별 썸네일 · 열기 · 뷰포트 배치 확장 인터페이스 — Core 와 내보내기만 include 하고 씬 형식은 앞 선언이다. 콘텐츠 브라우저 View 가 카드 썸네일을 그 종류의 동작으로 그린다"
 "Editor/Base/Commands/Asset/EditorAssetMove.h" = "에셋 옮기기 · 옮기기 계획 값(EditorAssetFileCommands 에서 떼어 낸 값) — Core 만 include 한다. 콘텐츠 브라우저 확인 대화상자가 계획을 그린다"
+"Engine/World/Object/GameObject/GameObjectHandle.h" = "오브젝트 핸들 값(REFLECT( Value )) — Core 와 리플렉션 매크로만 include 한다. ViewModel 값과 미리보기 패널이 대상을 핸들로 든다"
+"Engine/World/Object/GameObject/ComponentHandle.h" = "컴포넌트 핸들 값(REFLECT( Value )) — Core 와 리플렉션 매크로만 include 한다. 속성 격자가 선택기 줄에 핸들로 든다"
 "Engine/World/Object/Component/TagContainer.h" = "태그 집합 값(TagContainer)과 질의 — Core 와 리플렉션 매크로만 include 한다. 외형 데이터 값(CharacterAppearance · ItemVisual · 장비 조건)이 들어 캐릭터 편집 창 모델 헤더를 거쳐 온다"
 "Engine/Data/Serialization/XML/XMLFields.h" = "리플렉션 칸 → XML 속성 이름 정적 함수 — Core 와 형식 이름 헤더만 include 하고 상태 · 서비스가 없다. 창의 칸 이름표가 데이터 철자를 글자로 다시 적지 않는다"
 
@@ -252,7 +254,7 @@ Base = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토대
 "Engine/Data/Curve/" = "곡선 값"
 "Engine/Gameplay/Dialogue/" = "대화 그래프 정의 값"
 "Engine/World/Environment/" = "환경 설정 값"
-"Engine/Base/" = "핸들 · 기본 형식(GameObjectHandle · ComponentHandle · 매크로)"
+"Engine/Base/" = "기본 형식(앞 선언 · 상수 · 매크로)"
 "Engine/Rendering/Graphics/" = "색 · 텍스처 형식 · RHI 형식 값 — 장치(IRHIDevice) · 렌더 타깃 목록 서비스(RenderTargetRegistrySubsystem)는 위 patterns 가 막는다"
 "Engine/Rendering/Graphics/Core/" = "픽셀 형식 · 렌더 상태 · 화면 크기 · 셰이더 원본 종류 값"
 "Engine/Platform/Input/Core/" = "키 · 게임패드 버튼 · 마우스 버튼 값과 키 이름 표(언리얼 InputCore)"

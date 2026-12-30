@@ -34,6 +34,7 @@
 #include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/World/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ClientPawnPrediction.h"
@@ -49,7 +50,6 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterMatchState.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

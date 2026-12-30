@@ -9,6 +9,7 @@
 #include "Engine/Gameplay/Behavior/FlagName.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
@@ -17,7 +18,6 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/HeistTargetComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

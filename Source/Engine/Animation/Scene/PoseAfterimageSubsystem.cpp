@@ -14,11 +14,10 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Animation/Component/PoseAfterimageComponent.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
-
-#include "Foundation/Base/ComponentHandle.h"
 
 namespace sw
 {

@@ -18,8 +18,6 @@
 #include "Core/Time/Duration.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Foundation/Base/ComponentHandle.h"
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectValueOps.h"
@@ -497,14 +495,6 @@ namespace sw
                 else if constexpr ( std::is_same_v<T, SlotHandle> )
                 {
                     formatstring( textBuffer, "%#/%#", value.index(), value.generation() );
-                }
-                else if constexpr ( std::is_same_v<T, ComponentHandle> )
-                {
-                    formatstring( textBuffer, "%#/%#", value.objectID(), value.getComponentID() );
-                }
-                else if constexpr ( std::is_same_v<T, GameObjectHandle> )
-                {
-                    formatstring( textBuffer, "%#", value.objectID() );
                 }
                 else if constexpr ( std::is_same_v<T, Duration> )
                 {

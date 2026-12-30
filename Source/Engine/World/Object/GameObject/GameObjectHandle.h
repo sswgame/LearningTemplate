@@ -2,15 +2,19 @@
  * @file GameObjectHandle.h
  * @brief 게임 오브젝트 핸들입니다. 프레임을 넘겨 들고 있을 때는 핸들을, 지금 바로 쓸 때만 `GameObject*` 를 씁니다.
  *
- * @note `ComponentHandle` 과 같은 곳(`Foundation/Base`)에 둡니다. 게임 오브젝트 개념이라 Core 의 것이 아니고(언리얼 `FObjectHandle` 도 CoreUObject 다),
- *       반사 몸통(Foundation)이 이 핸들을 값 형식으로 안다. 정수 하나(objectID 와 핸들 세대)뿐인 값 타입이라 Core 만 include 합니다.
+ * @note 정수 하나(objectID 와 핸들 세대)뿐인 값 형식(`REFLECT( Value )`)이라 오브젝트 헤더를 include 하지 않습니다(`ComponentHandle` 과 같다).
  */
 #pragma once
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    class Hasher;
+    struct StateHashContextBase;
+
     /**
      * @brief GameObject 를 objectID 와 핸들 세대로 가리키는 값 타입 핸들입니다.
      * @details 오브젝트·컴포넌트를 가리키는 방법은 둘뿐입니다.
@@ -31,9 +35,12 @@ namespace sw
      * @note 이름으로 찾는 참조를 두지 말 것 — 이름을 바꾸면 끊기고, 옛 이름으로 새 오브젝트가 생기면 조용히 그쪽을 가리키며,
      *       타입으로 찾으면 같은 타입 컴포넌트가 둘일 때 첫 번째를 잡습니다.
      */
+    REFLECT( Value )
     class GameObjectHandle
     {
     public:
+        REFLECT_BODY();
+
         /** @brief 무효 핸들을 만듭니다. */
         constexpr GameObjectHandle() noexcept = default;
 
@@ -76,6 +83,19 @@ namespace sw
         {
             return lhs.objectID() != rhs.objectID() ? lhs.objectID() < rhs.objectID() : lhs._value < rhs._value;
         }
+
+        /** @brief 저장 글(`value()` 의 10 진 글)입니다. 오브젝트 상태 문맥은 이 글 대신 저장 id 로 적는다(`ObjectStateSerializer`). */
+        [[nodiscard]] SW_API string toText() const;
+        /** @brief 저장 글을 읽습니다. 읽지 못하면 false 이고 값은 그대로입니다. */
+        [[nodiscard]] SW_API bool assign( string_view text );
+        /** @brief 사람이 읽는 글(objectID)입니다. */
+        [[nodiscard]] SW_API string toString() const;
+        /**
+         * @brief 가리키는 오브젝트의 이름으로 접습니다. 비었으면 0, 매니저에서 찾지 못하면(지워진 대상) 2 를 접습니다. @p context 는 `StateHashContext` 입니다.
+         * @details objectID 는 엔진 범위 발급기가 단조로 낸다. 키 복원은 같은 프로세스에서 오브젝트 id 를 지키지만 그 뒤에 세운 오브젝트(버린 픽업)는 기록 때와 다른 id 를 받아,
+         *          그것을 가리키는 칸(상호작용 대상)이 재생에서만 갈렸다. 씬 상태 해시가 오브젝트를 이름으로 짝짓는 것(`GameObjectHash::collectObjects`)과 같은 정체를 쓴다.
+         */
+        SW_API void hashState( Hasher& inoutHasher, const StateHashContextBase& context ) const;
 
     private:
         uint64 _value{ 0 };

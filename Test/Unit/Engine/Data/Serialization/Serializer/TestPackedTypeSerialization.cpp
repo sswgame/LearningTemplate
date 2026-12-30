@@ -384,7 +384,7 @@ SW_TEST_CASE( PackedValueSerializationTest, BuiltinClassFollowsTheTable )
         SW_EXPECT_TRUE_MSG( getClassOf( pName ) == ReflectBuiltinType::Number, pName );
     }
     for ( const utf8* pName : { "half2", "half3", "half4", "unorm8x4", "snorm8x4", "unorm16x2", "snorm16x2", "snorm16x4", "OctahedralNormal", "RGB10A2", "float2", "float3",
-                                "float4", "float4x4", "quaternion", "int2", "TagID", "ComponentHandle", "atomic_bool" } )
+                                "float4", "float4x4", "quaternion", "int2", "TagID", "SlotHandle", "atomic_bool" } )
     {
         SW_EXPECT_TRUE_MSG( getClassOf( pName ) == ReflectBuiltinType::Other, pName );
     }

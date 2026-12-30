@@ -20,9 +20,9 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/World/Character/Hit/MeleeHit.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 #include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw

@@ -20,7 +20,8 @@
 
 #include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

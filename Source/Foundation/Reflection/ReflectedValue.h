@@ -29,8 +29,6 @@ namespace sw
     struct SRGBColor; // Color.h — 내장 표(ReflectBuiltins.xxx)가 이름만 본다
     struct TagID;
 
-    class ComponentHandle;
-    class GameObjectHandle;
     class SlotHandle;
     class TypeRegistry;
 
@@ -92,7 +90,7 @@ namespace sw
         static constexpr bool hasStateHandHandler( const ReflectBuiltinIndex builtinIndex )
         {
             return builtinIndex == ReflectBuiltinIndex::kbool || builtinIndex == ReflectBuiltinIndex::kstring || builtinIndex == ReflectBuiltinIndex::khashed_string ||
-                   builtinIndex == ReflectBuiltinIndex::kGameObjectHandle || builtinIndex == ReflectBuiltinIndex::kDuration || builtinIndex == ReflectBuiltinIndex::kTagID;
+                   builtinIndex == ReflectBuiltinIndex::kDuration || builtinIndex == ReflectBuiltinIndex::kTagID;
         }
     };
 

@@ -15,11 +15,10 @@
 
 #include "Engine/World/Environment/Surface/GroundSurfaceComponent.h"
 #include "Engine/World/Environment/Surface/SurfaceStampComponent.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
-
-#include "Foundation/Base/ComponentHandle.h"
 
 namespace sw
 {

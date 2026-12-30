@@ -324,7 +324,7 @@ namespace sw
                 // 버전 붙은 읽기가 이 값을 같은 버전의 orphan 정책으로 읽는다(`SchemaOrphanPolicy::Ignore`). 버전이 다른 상태는 그래도 거절한다.
                 // 버린 필드는 세 형식이 같이 지나는 `SchemaReadUtil::finishVersionedRead` 이 이름과 함께 로드마다 한 번 알린다. 텍스트 저작 로드(`load`)는 엄격 읽기라 모르는 칸이면 거절한다.
                 serializeContext.setAllowUnknownProperties( true );
-                // 컴포넌트 핸들은 두 형태를 읽는다(런타임 id, 파일 형태의 키). 바이너리 쓰기를 비우면 기본 처리기가 쓰인다.
+                // 컴포넌트 핸들은 두 형태를 읽는다(런타임 id, 파일 형태의 키). 쓰기를 비우면 값 형식의 함수 표(`ReflectValueOps`)가 쓴다.
                 serializeContext.registerTextHandler( getComponentHandleTypeName(), componentTextWriter,
                                                       SW_DELEGATE_LAMBDA( SerializeContext::TextReadFunction, [pOutMapKeyText]( void* pPointer, string_view text )
                 { return readComponentHandleText( pPointer, text, pOutMapKeyText ); } ) );
@@ -478,8 +478,8 @@ namespace sw
             /**
              * @brief 저장할 때 `GameObjectHandle` 값을 저장할 id 로 바꿔 쓰는 텍스트와 바이너리 처리기입니다. 부착과 같은 규칙입니다(`ObjectSaveParams::getSavedObjectID`).
              * @details 세 형식이 모두 이 처리기를 거친다. 런타임 id 를 그대로 적으면 씬 파일을 다시 열 때 같은 값을 받은 다른 오브젝트를 가리킬 수 있다.
-             *          핸들은 내장 타입이라 기본 컨텍스트에 8 바이트 바이너리 처리기가 있다. 텍스트 처리기만 바꾸면 바이너리(쿠킹한 씬, 세이브)는 런타임
-             *          id 를 그대로 싣고, 읽는 배치가 그 id 를 파일 id 로 찾지 못해 핸들이 비게 된다. 바이너리도 같은 8 바이트 형태로 바꿔 적는다.
+             *          핸들은 값 형식이라 처리기가 없으면 함수 표가 8 바이트를 그대로 쓴다. 텍스트 처리기만 두면 바이너리(쿠킹한 씬, 세이브)는 런타임
+             *          id 를 그대로 싣고, 읽는 배치가 그 id 를 파일 id 로 찾지 못해 핸들이 비게 된다. 바이너리 처리기도 같은 8 바이트 형태로 바꿔 적는다.
              */
             struct ReferenceWriter
             {
@@ -489,10 +489,7 @@ namespace sw
                 /** @brief 컴포넌트 핸들의 런타임 id 글(`오브젝트:컴포넌트`)입니다. 같은 실행의 스냅샷이 쓰고, 읽기 처리기의 숫자 분기가 읽는다. */
                 static string writeRuntimeComponentText( const void* pValue )
                 {
-                    const ComponentHandle&                  handle = *static_cast<const ComponentHandle*>( pValue );
-                    StringBuilder<constant::buffer::kMax64> builder;
-                    builder.appendFormat( "%#:%#", handle.objectID(), handle.getComponentID() );
-                    return builder.toString();
+                    return static_cast<const ComponentHandle*>( pValue )->toText();
                 }
 
                 /**
@@ -609,7 +606,7 @@ namespace sw
 
                 string write( const void* pValue ) const { return sw::to_string( computeSavedID( pValue ) ); }
 
-                /** @brief 기본 바이너리 처리기와 같은 형태(핸들 하나의 바이트)로 저장할 id 를 씁니다. 읽기는 기본 처리기를 그대로 씁니다. */
+                /** @brief 값 형식의 바이너리와 같은 형태(핸들 하나의 바이트)로 저장할 id 를 씁니다. 읽기는 값 형식의 함수 표가 합니다. */
                 void writeBinary( const void* pValue, vector<uint8>& outListBuffer ) const
                 {
                     ByteWriter{ outListBuffer }.writePod( GameObjectHandle::fromValue( computeSavedID( pValue ) ) );
@@ -619,7 +616,7 @@ namespace sw
             /**
              * @brief 오브젝트 상태를 쓰는 문맥입니다. 핸들 텍스트와 바이너리 처리기를 `_writer` 로 등록합니다.
              * @details 처리기가 `_writer` 를 가리키므로 둘을 한 값으로 묶고 복사 · 이동을 막는다. 그래서 문맥을 만들고 처리기 등록을 잊거나,
-             *          쓰기 객체보다 문맥이 오래 사는 모양을 쓸 수 없다. 읽기는 기본 처리기를 그대로 쓰며, 옮기는 일은 배치가 모두 읽은 뒤 한다(`ObjectStateBatch::finish`).
+             *          쓰기 객체보다 문맥이 오래 사는 모양을 쓸 수 없다. 읽기는 값 형식의 함수 표가 하며, 옮기는 일은 배치가 모두 읽은 뒤 한다(`ObjectStateBatch::finish`).
              */
             class GameObjectWriteContext
             {
@@ -631,13 +628,9 @@ namespace sw
                                                        SW_DELEGATE_METHOD( SerializeContext::BinaryWriteFunction, &ReferenceWriter::writeComponentBinary, &_writer ), nullptr, {} ) }
                 {
                     _context.setSchemaLayout( params._bSchemaLayout == SW_TRUE );
-                    const SerializeContext::TextReadFunction* pReader = _context.findTextReader( getObjectHandleTypeName() );
-                    if ( pReader == nullptr )
-                        return;
-                    _context.registerTextHandler( getObjectHandleTypeName(), SW_DELEGATE_METHOD( SerializeContext::TextWriteFunction, &ReferenceWriter::write, &_writer ), *pReader );
-                    const SerializeContext::BinaryReadFunction* pBinaryReader = _context.findBinaryReader( getObjectHandleTypeName() );
-                    if ( pBinaryReader != nullptr )
-                        _context.registerBinaryHandler( getObjectHandleTypeName(), SW_DELEGATE_METHOD( SerializeContext::BinaryWriteFunction, &ReferenceWriter::writeBinary, &_writer ), *pBinaryReader );
+                    // 읽기는 비운다 — 처리기가 없는 쪽은 값 형식의 함수 표(`ReflectValueOps`)가 읽는다.
+                    _context.registerTextHandler( getObjectHandleTypeName(), SW_DELEGATE_METHOD( SerializeContext::TextWriteFunction, &ReferenceWriter::write, &_writer ), {} );
+                    _context.registerBinaryHandler( getObjectHandleTypeName(), SW_DELEGATE_METHOD( SerializeContext::BinaryWriteFunction, &ReferenceWriter::writeBinary, &_writer ), {} );
                 }
 
                 GameObjectWriteContext( const GameObjectWriteContext& )            = delete;

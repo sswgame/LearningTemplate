@@ -31,7 +31,7 @@
 | 타깃 | 두는 것 | 두지 않는 것 |
 | --- | --- | --- |
 | `Core` | 엔진 · 게임을 모르는 기반(형식 · 컨테이너 · 글자 · 수학 · 스레드 · 파일 · 로그), 반사 코드 생성기와 런타임이 함께 읽는 반사 스키마 값(`Core/ReflectionSchema` 에는 이것만 둔다) | 씬 · 에셋 · 리플렉션 레지스트리 · `REFLECT` · 게임 낱말, Foundation include |
-| `Foundation` | Core 위 공용 기반(압축 · 네트워크 · 비동기 파일 읽기 · 반사 몸통 · 오브젝트 핸들). Engine.dll 에 드는 OBJECT 묶음이고 ReflectionParser 는 링크하지 않는다 | Engine 과 그 위 include |
+| `Foundation` | Core 위 공용 기반(압축 · 네트워크 · 비동기 파일 읽기 · 반사 몸통). Engine.dll 에 드는 OBJECT 묶음이고 ReflectionParser 는 링크하지 않는다 | Engine 과 그 위 include |
 | `Engine` | 런타임 제품 기능과 그 확장점 | 에디터만 부르는 함수(`WITH_EDITOR` 없음), 개발 도구 구현 |
 | `DevTools` | 엔진 확장점에 스스로 붙는 개발 도구와 개발 명령 · 감시 값 · 시나리오 단계의 등록부(배포 제외, 다시 로드하지 않는다). GameFrameworkDev · 개발 기능 DLL · 게임 `Dev/` 가 include 하는 헤더는 기능 폴더의 `Interface/`(`Dev/Tools/Console/Interface`)에 두고, 나머지는 도구 내부라 린트 `layers` 가 막는다. 엔진 확장점의 개발 구현도 엔진 경로를 비추지 않고 하는 일의 폴더에 둔다(검증 `Validation`, 월드 진단 `World`). 클라이언트 전용은 `Dev/Tools/Client`, 머티리얼 그래프 컴파일러는 `Dev/Tools/Material`, 쿠킹 명령 · 쿠커는 `Dev/Tools/Cook`(셰이더는 `Dev/Tools/Client/Cook`), 동적 모듈 라이브러리 · 매니페스트 읽기는 `Dev/Tools/Module` | 게임 · GF · GameHost 내부를 아는 것 |
 | `GameHost` | 게임 호스트 루프(`GameHostLoop`) · 정적 적재기 · 호스트 공용 기동. 동적 적재기는 `Dev/Tools/Module/HotReload`, 에디터 호스트 모듈은 `Dev/Tools/Host/Client` | 엔진 기능, 개발 구성만 쓰는 것, 아래 층이 include 하는 창구 |

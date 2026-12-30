@@ -18,8 +18,8 @@
 #include "Editor/Shell/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

@@ -9,10 +9,9 @@
 #include "Core/Container/string.h"
 
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/ComponentHandle.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-
-#include "Foundation/Base/ComponentHandle.h"
 
 namespace sw
 {
