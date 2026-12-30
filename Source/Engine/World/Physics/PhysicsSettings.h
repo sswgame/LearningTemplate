@@ -196,7 +196,7 @@ namespace sw
         uint32 _maxDebrisBodyCount{ 0 };
         /**
          * @brief 월드 스트리밍 셀이 내려간 자리의 동적 바디 · 캐릭터가 받쳐 줄 충돌을 찾으려고 몸 모양을 아래로 쓰는 거리(m, 몸 표면에서)입니다. 0 이면 `validate` 가 오류다(데이터가 적는다).
-         * @details 닿으면(늘 올라 있는 지형 · 정적 바디, 땅 광선 층 `_listGroundQueryLayer`) 쥐지 않는다. 몸 아래 틈보다 길고, 내려간 선반에서 그 아래 땅까지보다 짧게 잡는다(`ScenePhysicsSubsystem::updateStreamingHolds`).
+         * @details 닿으면(늘 올라 있는 지형 · 정적 바디, 땅 광선 층 `_listGroundQueryLayer`) 쥐지 않는다. 몸 아래 틈보다 길고, 내려간 선반에서 그 아래 땅까지보다 짧게 잡는다(`ScenePhysicsSubsystem::StreamingFloorHold`).
          */
         PROPERTY( Min = 0.01, Tooltip = "Downward sweep distance (m) of the body shape that looks for supporting collision while its streaming cell is not loaded; a hit keeps it simulated", Units = m )
         float32 _streamingFloorProbeDistance{ 0.0f };

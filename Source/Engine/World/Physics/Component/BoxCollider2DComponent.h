@@ -3,11 +3,10 @@
  * @brief 2D 박스 콜라이더 컴포넌트입니다 — 씬의 2D 물리(Box2D) 안의 센서 바디 하나로 겹침을 냅니다.
  */
 #pragma once
-#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/TrackedList.h"
 #include "Core/Container/string.h"
-#include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -18,8 +17,6 @@
 
 namespace sw
 {
-    struct SweptOverlap2D;
-
     class GameObjectManager;
     class ScenePhysicsSubsystem;
 
@@ -34,7 +31,7 @@ namespace sw
      *          다시 만듭니다. 크기는 반 크기다(언리얼 `UBoxComponent::BoxExtent` · Box2D `b2MakeBox` 와 같은 규약, 다른 2D 셰이프 `PhysicsShapeDesc2D::_halfExtents` 와 같다).
      *
      *          연속 판정(`_bContinuous`, 투사체): Box2D 센서는 연속 충돌이 없으므로, 지난 자리에서 지금 자리까지 상자를 쓸어 지나친 것을
-     *          닿은 시점 순서로 알립니다(`ScenePhysicsSubsystem::queueSweptOverlap2D`, 시작과 끝을 함께). 지금 자리에서도 겹친 것은 센서가 시작을 냅니다.
+     *          닿은 시점 순서로 알립니다(`Collider2DSweep`, 시작과 끝을 함께). 지금 자리에서도 겹친 것은 센서가 시작을 냅니다.
      *          가만히 있던 상대는 Box2D 쓸기(`shapeCastAll`)로, 같은 프레임에 움직인 상대는 두 이동의 차이(상대 운동, Box2D 총알 TOI)로 측정합니다.
      *          첫 프레임의 출발점은 시작할 때(`onBeginPlay`)의 자리입니다 — 바디가 첫 물리 프레임에 생겨도 시작 뒤 첫 틱의 이동이 쓸립니다.
      *          순간이동(`SceneComponent::teleportTo`)한 프레임은 쓸지 않습니다.
@@ -42,8 +39,6 @@ namespace sw
     REFLECT( Category = "Physics 2D", DisplayName = "Box Collider 2D", Tooltip = "2D Box collision volume", Meta = "Icon=Collider, IconColor=Physics" )
     class SW_API BoxCollider2DComponent : public PhysicsComponent
     {
-        friend class ScenePhysicsSubsystem; ///< 콜라이더 목록 자리(`_colliderIndex`)를 적고, 모든 콜라이더를 옮긴 뒤 연속 판정의 쓸기를 부른다
-
     public:
         /**
          * @struct Shape
@@ -59,6 +54,8 @@ namespace sw
 
             /** @brief 월드 X 에서 로컬 X 까지의 각(라디안, Box2D 바디 회전)입니다. */
             float32 getAngle() const;
+            /** @brief 같은 반 크기의 백엔드 상자입니다. 자리 · 각은 담지 않는다. */
+            PhysicsShapeDesc2D makeShapeDesc() const;
             /** @brief 상자를 덮는 축 정렬 상자입니다(경계 · 스트리밍 · 피킹). */
             void computeBounds( float2& outMin, float2& outMax ) const;
             /** @brief @p point 가 상자 안(경계 포함)이면 true 입니다. */
@@ -72,9 +69,19 @@ namespace sw
             bool sweep( const float2& delta, const Shape& other, float32& outFraction ) const;
         };
 
+        /** @struct FrameMove @brief 콜라이더 하나가 이번 물리 프레임에 옮긴 길입니다(`Collider2DSweep` 이 연속 판정에 쓴다). 상자의 축 · 크기는 바디의 것이라 출발 · 도착이 같다. */
+        struct FrameMove
+        {
+            PhysicsBodyHandle _body{};
+            uint64            _userData{ 0 };
+            Shape             _from{};
+            Shape             _to{};
+            uint8             _layer{ 0 };
+            bool              _bTrigger{ false };
+            bool              _bContinuous{ false };
+        };
+
         REFLECT_BODY();
-        /** @brief 씬 물리의 콜라이더 목록에 없다는 표시입니다. */
-        static constexpr uint32 kNotRegistered = constant::InvalidIndex::kUint32;
 
         explicit BoxCollider2DComponent( GameObject& owner );
         ~BoxCollider2DComponent() override = default;
@@ -102,6 +109,10 @@ namespace sw
 
         /** @brief 물리가 판정하는 월드 상자(중심 · 축 · 반 크기)입니다. */
         Shape getWorldShape() const;
+        /** @brief 이번 물리 프레임에 바디가 옮겨졌는지입니다(출발점 `_frameFromCenter` 와 바디 중심이 다르다). 순간이동한 프레임은 옮겨지지 않은 것으로 봅니다. */
+        bool hasMovedThisFrame() const { return _body.isValid() && _frameFromCenter != _bodyCenter; }
+        /** @brief 이번 물리 프레임의 이동입니다. */
+        FrameMove makeFrameMove() const;
         /** @brief 판정 상자를 덮는 구입니다. 중심의 Z 는 컴포넌트의 월드 Z 입니다. */
         bool tryGetWorldBounds( float3& outCenter, float32& outRadius ) const override;
         /** @brief 판정 상자를 덮는 축 정렬 상자(`getBounds`)입니다. 깊이는 없습니다(월드 Z 한 점). */
@@ -127,19 +138,8 @@ namespace sw
     private:
         /** @brief 지금 상자(@p shape — 반 크기는 Box2D 의 가장 작은 크기로 넓힌 것) · 레이어 · 트리거로 바디를 만듭니다. */
         void createBody( ScenePhysicsSubsystem& physics, const Shape& shape );
-        /** @brief 이번 물리 프레임에 바디가 옮겨졌는지입니다(출발점 `_frameFromCenter` 와 바디 중심이 다르다). 순간이동한 프레임은 옮겨지지 않은 것으로 봅니다. */
-        bool hasMovedThisFrame() const { return _body.isValid() && _frameFromCenter != _bodyCenter; }
-        /**
-         * @brief 연속 판정 — 이번 프레임의 출발점에서 바디 중심까지 상자를 쓸어 지나친 것을 씬 물리에 알립니다(`ScenePhysicsSubsystem::queueSweptOverlap2D`).
-         * @details 가만히 있던 바디는 Box2D 쓸기로, @p listMoved (이번 프레임에 움직인 콜라이더, 자기 포함)는 두 이동의 차이로 측정한다. 움직인 바디를 Box2D
-         *          쓸기로 측정하면 상대가 이번 자리에 선 채로 측정돼 길을 가로질러 건너간 상대를 놓친다. 출발점에서 이미 겹친 것(닿은 시점 0)과 도착점에서도
-         *          겹친 것은 뺀다 — 앞은 지난 프레임의 센서가, 뒤는 이번 프레임의 센서가 시작을 낸다. 모든 콜라이더의 `onPhysicsFrameBegin` 뒤에 부른다.
-         */
-        void sweepPassedBodies( ScenePhysicsSubsystem& physics, const vector<BoxCollider2DComponent*>& listMoved );
         /** @brief 바디의 상자(반 크기 `_bodyHalfExtent`, 축 `_bodyAxisX`)를 중심 @p center 에 둔 것입니다(쓸기의 출발 · 도착 상자). */
         Shape makeBodyShape( const float2& center ) const;
-        /** @brief 이 콜라이더와 상대 바디가 지나치며 겹친 기록 하나를 만듭니다(`sweepPassedBodies`). */
-        SweptOverlap2D makeSweptOverlap( PhysicsBodyHandle otherBody, uint64 otherUserData, float32 hitFraction, bool bOtherTrigger ) const;
         /** @brief 판정 상자(`getWorldShape`)를 덮는 축 정렬 상자입니다. */
         FUNCTION( TestCallable )
         void getBounds( float2& outMin, float2& outMax ) const;
@@ -187,6 +187,9 @@ namespace sw
         PROPERTY( NoSave )
         uint8 _bSweepOriginValid : 1; ///< `_sweepOrigin` 이 있는지(시작 전 · 바디를 놓은 뒤에는 없다 — 다시 켠 콜라이더는 꺼진 자리에서 쓸리지 않는다)
         PROPERTY( NoSave )
-        uint32 _colliderIndex; ///< 씬 물리의 콜라이더 목록 자리(`ScenePhysicsSubsystem::registerCollider2D`). 없으면 `kNotRegistered`
+        uint32 _colliderIndex; ///< 씬 물리의 콜라이더 목록 자리(`ColliderList` 만 적는다)
+
+    public:
+        using ColliderList = TrackedList<BoxCollider2DComponent, &BoxCollider2DComponent::_colliderIndex>; ///< 씬 물리의 콜라이더 목록
     };
 } // namespace sw

@@ -3,7 +3,6 @@
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
-#include "Core/Base/PassKey.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/RingBuffer.h"
 #include "Core/Delegate/Delegate.h"
@@ -32,13 +31,12 @@
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Physics/Collision/PhysicsCastHit.h"
-#include "Engine/World/Physics/Component/BoxCollider2DComponent.h"
 #include "Engine/World/Physics/Component/PhysicsComponent.h"
-#include "Engine/World/Physics/Component/RigidBodyBaseComponent.h"
 #include "Engine/World/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
 #include "Engine/World/Physics/PhysicsSubsystem.h"
+#include "Engine/World/Physics/Scene/Collider2DSweep.h"
 #include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
@@ -72,92 +70,12 @@ namespace sw
 
         struct ScenePhysicsSubsystemInternal
         {
-            /**
-             * @brief 바닥 스윕의 몸을 줄이는 두께(m)입니다(언리얼 바닥 스윕의 캡슐 반지름 줄임).
-             * @details 옆 벽에 닿거나 바닥에 살짝 파고든(접촉 여유) 몸이 시작부터 겹쳐, 받쳐 주지 않는 벽을 바닥으로 보거나 바닥을 놓치지 않게 한다.
-             */
-            static constexpr float32 kFloorSweepSkin = 0.03f;
-            /** @brief 줄인 몸이 원래의 이 비율 아래로는 작아지지 않습니다(작은 파편). */
-            static constexpr float32 kFloorSweepMinRatio = 0.5f;
-            /** @brief 닿은 면의 법선이 위로 이만큼(cos)은 향해야 받쳐 주는 것으로 봅니다 — 벽(수평 법선)은 받쳐 주지 않는다. */
-            static constexpr float32 kFloorSupportMinNormalY = 0.15f;
-
-            /** @brief 몸 모양 @p inoutShape 를 축마다 `kFloorSweepSkin` 만큼 줄입니다(자리는 그대로). */
-            static void shrinkForFloorSweep( PhysicsShapeDesc3D& inoutShape )
-            {
-                const auto shrink = []( float32 extent )
-                { return MathUtil::max( extent - kFloorSweepSkin, extent * kFloorSweepMinRatio ); };
-                inoutShape._halfExtents = float3{ shrink( inoutShape._halfExtents._x ), shrink( inoutShape._halfExtents._y ), shrink( inoutShape._halfExtents._z ) };
-                inoutShape._radius      = shrink( inoutShape._radius );
-                if ( inoutShape._listPoint.empty() )
-                    return;
-                float3 center{};
-                for ( const float3& point : inoutShape._listPoint )
-                {
-                    center = center + point;
-                }
-                center        = center * ( 1.0f / static_cast<float32>( inoutShape._listPoint.size() ) );
-                float32 reach = 0.0f;
-                for ( const float3& point : inoutShape._listPoint )
-                {
-                    reach = MathUtil::max( reach, float3::getDistance( point, center ) );
-                }
-                const float32 ratio = reach > 0.0f ? shrink( reach ) / reach : 1.0f;
-                for ( float3& point : inoutShape._listPoint )
-                {
-                    point = center + ( point - center ) * ratio;
-                }
-            }
-
-            /** @brief @p component 의 몸(@p inoutListShape, 제자리에서 줄인다)을 아래로 @p distance 쓸어 받쳐 줄 충돌(위를 보는 면)이 닿으면 true 입니다. */
-            [[nodiscard]] static bool hasFloorBelow( const PhysicsComponent& component, vector<PhysicsShapeDesc3D>& inoutListShape, const float3& position, const quaternion& rotation,
-                                                     const IPhysicsScene3D& scene, PhysicsLayerMask layerMask, float32 distance, vector<PhysicsCastHit3D>& inoutListHit )
-            {
-                PhysicsQueryFilter filter{ layerMask };
-                filter._ignoreUserData = component.getOwnerObjectID(); // 제 몸(바디 · 히트 박스)은 바닥이 아니다
-                for ( PhysicsShapeDesc3D& shape : inoutListShape )
-                {
-                    shrinkForFloorSweep( shape );
-                    inoutListHit.clear();
-                    // 처음 닿는 것 하나가 아니라 바디마다 본다 — 옆 벽에 먼저 닿아도 그 아래 바닥을 찾는다.
-                    (void)scene.shapeCastAll( shape, position, rotation, float3{ 0.0f, -1.0f, 0.0f }, distance + kFloorSweepSkin, filter, inoutListHit );
-                    for ( const PhysicsCastHit3D& hit : inoutListHit )
-                    {
-                        if ( hit._normal._y >= kFloorSupportMinNormalY )
-                            return true;
-                    }
-                }
-                return false;
-            }
-
-            /** @brief @p owner 의 바디 칸에 그 강체 칸 번호를 적습니다(바디가 없으면 아무것도 하지 않는다). */
-            template <typename TOwner>
-            static void registerOwner( vector<uint32>& listPoseSlot, const TOwner& owner )
-            {
-                const PhysicsBodyHandle body = owner.getBodyHandle();
-                if ( body.isValid() == false )
-                    return;
-                const uint32 index = body.getSlot().index();
-                if ( index >= listPoseSlot.size() )
-                    listPoseSlot.resize( static_cast<size_t>( index ) + 1, PhysicsPoseStorageSubsystem::kInvalidSlot );
-                listPoseSlot[index] = owner.getPoseSlot();
-            }
-
-            /** @brief @p owner 가 자기 바디 칸의 주인이면 지웁니다. */
-            template <typename TOwner>
-            static void unregisterOwner( vector<uint32>& listPoseSlot, const TOwner& owner )
-            {
-                const uint32 index = owner.getBodyHandle().getSlot().index();
-                if ( index < listPoseSlot.size() && listPoseSlot[index] == owner.getPoseSlot() )
-                    listPoseSlot[index] = PhysicsPoseStorageSubsystem::kInvalidSlot;
-            }
-
             /** @brief 시계 @p clock 의 오브젝트에 물리 컴포넌트가 있는가입니다. */
-            static bool hasComponentOnClock( span<const vector<PhysicsComponent*>> arrListComponent, uint16 clock )
+            static bool hasComponentOnClock( const ScenePhysicsSubsystem& physics, uint16 clock )
             {
-                for ( const vector<PhysicsComponent*>& listComponent : arrListComponent )
+                for ( uint32 phase = 0; phase < static_cast<uint32>( PhysicsComponentPhase::Count ); ++phase )
                 {
-                    for ( const PhysicsComponent* pComponent : listComponent )
+                    for ( const PhysicsComponent* pComponent : physics.getComponents( static_cast<PhysicsComponentPhase>( phase ) ) )
                     {
                         if ( pComponent->getOwner().getTimeClock() == clock )
                             return true;
@@ -258,7 +176,7 @@ namespace sw
         }
 
         /**
-         * @brief 리플레이 키에 싣는 물리 컴포넌트들의 상태 한 갈래입니다(스텝 상태나 입력 상태, `ScenePhysicsSubsystem::writeComponentStates`).
+         * @brief 리플레이 키에 싣는 물리 컴포넌트들의 상태 한 갈래입니다(입력 상태 `PhysicsComponent::serializeInputState` 나 스텝 상태 `serializeStepState`).
          * @details 컴포넌트는 (주인 오브젝트 id, 주인 안의 지역 id `ComponentStableKey::getLocalID`)로 짝짓는다 — 스냅숏 복원 뒤에도 같은 열쇠다.
          *          같은 상태면 같은 바이트여야 키끼리 견줄 수 있어 등록 차례 대신 그 열쇠 차례로 적는다.
          */
@@ -272,7 +190,18 @@ namespace sw
             };
             vector<Entry> _listEntry;
 
+            /** @brief @p arrList 의 컴포넌트마다 쓴 상태를 (주인 id, 컴포넌트 지역 id) 차례로 모아 @p outBytes 에 씁니다. 쓰지 못하면 false 입니다. */
+            [[nodiscard]] static bool write( span<const PhysicsComponent::SceneList> arrList, bool bInputState, vector<uint8>& outBytes );
+            /**
+             * @brief 읽어 둔 상태를 컴포넌트에 입힙니다. 주인 id 는 @p mapObjectID(찍을 때 → 지금)로 옮깁니다.
+             * @param bReport 짝 없는 컴포넌트 · 남은 바이트를 오류로 알릴지입니다. 되돌린 직후의 스텝 상태는 알리지 않는다(바디가 없어 강체가 읽지 않는다).
+             */
+            void apply( span<const PhysicsComponent::SceneList> arrList, bool bInputState, const unordered_map<uint64, uint64>& mapObjectID, bool bReport ) const;
+
             SW_DECLARE_STATE_IO();
+
+        private:
+            static void serializeComponent( PhysicsComponent& component, bool bInputState, StateIO& io );
         };
 
         void PhysicsComponentStates::serializeState( StateIO& io )
@@ -285,25 +214,347 @@ namespace sw
             } );
             io.end();
         }
+
+        void PhysicsComponentStates::serializeComponent( PhysicsComponent& component, bool bInputState, StateIO& io )
+        {
+            if ( bInputState )
+                component.serializeInputState( io );
+            else
+                component.serializeStepState( io );
+        }
+
+        bool PhysicsComponentStates::write( span<const PhysicsComponent::SceneList> arrList, bool bInputState, vector<uint8>& outBytes )
+        {
+            PhysicsComponentStates states;
+            Archive                archive; // 컴포넌트마다 새로 만들지 않고 하나에 이어 쓴 뒤 그 컴포넌트가 쓴 구간만 떼어 낸다(정적 바디가 대부분인 씬)
+            for ( const PhysicsComponent::SceneList& listComponent : arrList )
+            {
+                for ( PhysicsComponent* pComponent : listComponent )
+                {
+                    const uint64 begin = archive.getSize();
+                    {
+                        StateIO io( archive );
+                        serializeComponent( *pComponent, bInputState, io );
+                    }
+                    if ( archive.isOk() == false )
+                        return false;
+                    if ( archive.getSize() == begin )
+                        continue; // 실을 것이 없다(정적 · 잠든 바디, 관절)
+                    states._listEntry.push_back( Entry{ pComponent->getOwner().getObjectID(), ComponentStableKey::getLocalID( pComponent ),
+                                                        vector<uint8>( archive.getData() + begin, archive.getData() + archive.getSize() ) } );
+                }
+            }
+            VectorUtil::sort( states._listEntry, []( const Entry& lhs, const Entry& rhs )
+            { return lhs._objectID != rhs._objectID ? lhs._objectID < rhs._objectID : lhs._componentID < rhs._componentID; } );
+            return StateIO::writeBytes( states, outBytes );
+        }
+
+        void PhysicsComponentStates::apply( span<const PhysicsComponent::SceneList> arrList, bool bInputState, const unordered_map<uint64, uint64>& mapObjectID, bool bReport ) const
+        {
+            // 지금 컴포넌트를 주인 id 로 묶는다. 키의 주인 id 는 복원 표로 옮긴 뒤 짝짓는다(`AnimationSubsystem::restoreSimulationState` 와 같은 길).
+            unordered_map<uint64, vector<PhysicsComponent*>> mapOwnerComponent;
+            for ( const PhysicsComponent::SceneList& listComponent : arrList )
+            {
+                for ( PhysicsComponent* pComponent : listComponent )
+                {
+                    mapOwnerComponent[pComponent->getOwner().getObjectID()].push_back( pComponent );
+                }
+            }
+            for ( const Entry& entry : _listEntry )
+            {
+                const auto mappedIt = mapObjectID.find( entry._objectID );
+                if ( mappedIt == mapObjectID.end() )
+                    continue; // 스냅숏이 싣지 않는 오브젝트(일시 오브젝트)라 다시 서지 않았다
+                PhysicsComponent* pFound  = nullptr;
+                const auto        ownerIt = mapOwnerComponent.find( mappedIt->second );
+                if ( ownerIt != mapOwnerComponent.end() )
+                {
+                    for ( PhysicsComponent* pComponent : ownerIt->second )
+                    {
+                        if ( ComponentStableKey::getLocalID( pComponent ) == entry._componentID )
+                            pFound = pComponent;
+                    }
+                }
+                bool bRestored = false;
+                if ( pFound != nullptr )
+                {
+                    Archive archive( entry._bytes.data(), entry._bytes.size() );
+                    {
+                        StateIO io( archive );
+                        serializeComponent( *pFound, bInputState, io );
+                    }
+                    bRestored = archive.isOk() && archive.getRemainingBytes() == 0;
+                }
+                if ( bReport && bRestored == false )
+                {
+                    SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.ComponentStateNotRestored",
+                                     "리플레이 키의 물리 컴포넌트 %# 상태(오브젝트 %#, 컴포넌트 %#)를 입히지 못했다 - 그 컴포넌트가 없거나 백엔드 객체가 서지 않았거나 바이트가 맞지 않는다. 재생이 기록과 갈린다",
+                                     bInputState ? "입력" : "스텝", mappedIt->second, entry._componentID );
+                }
+            }
+        }
     } // namespace
 
     SW_SCENE_SUBSYSTEM( ScenePhysicsSubsystem, Physics, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Transform }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure } ) )
     // 나눠 줄 이벤트는 `ScenePhysicsSubsystem` 가 든다 — 이 서브시스템은 들고 있는 것이 없다.
     SW_SCENE_SUBSYSTEM( ScenePhysicsEventsSubsystem, FlushPostPhysics, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Structure, SceneDataType::Transform, SceneDataType::AnimatorState, SceneDataType::Navigation }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{} ) )
 
-    struct ScenePhysicsSubsystem::FloorTracking
+    struct ScenePhysicsSubsystem::ComponentLists
     {
-        SceneMoveListener         _moves;         ///< 바닥을 물을 바디 · 캐릭터의 움직임(스트리밍하는 동안만 듣는다)
-        vector<SceneComponent*>   _listMoved{};   ///< 이번 프레임에 움직인 것(재사용)
-        vector<PhysicsComponent*> _listMissing{}; ///< 바닥 없는 자리에 있는 것 — 컴포넌트가 자기 자리(`_floorMissingIndex`)를 든다
-        uint64                    _serial{ 0 };   ///< 마지막으로 본 바닥 번호(`SceneStreamingSubsystem::getFloorSerial`)
-        DevCounter                _checkCount;    ///< `getFloorCheckCount`
+        PhysicsComponent::SceneList _arrList[static_cast<size_t>( PhysicsComponentPhase::Count )];
 
-        explicit FloorTracking( GameObjectManager& manager )
-            : _moves{ manager }
-        {
-        }
+        PhysicsComponent::SceneList&       get( PhysicsComponentPhase phase ) { return _arrList[static_cast<size_t>( phase )]; }
+        const PhysicsComponent::SceneList& get( PhysicsComponentPhase phase ) const { return _arrList[static_cast<size_t>( phase )]; }
     };
+
+    /**
+     * @class StreamingFloorHold
+     * @brief 바닥(스트리밍 셀)이 없는 자리의 동적 바디 · 캐릭터를 쥐고, 셀이 오르면 풉니다.
+     * @details 스트리밍은 물리보다 아래 층이라 물리가 묻는다. 셀을 스트리밍하지 않는 씬은 쥔 것이 없으면 아무것도 하지 않는다.
+     *          자리마다의 답은 움직인 것(`SceneMoveListener`)만, 셀이 오르내린 프레임(`SceneStreamingSubsystem::getFloorSerial`)에는 모두 다시 묻는다 — 선 바디는 프레임마다 묻지 않는다.
+     *          바닥 없는 자리의 것만 프레임마다 받침을 쓸어 본다(둘레의 충돌이 바뀔 수 있다).
+     */
+    class ScenePhysicsSubsystem::StreamingFloorHold
+    {
+    public:
+        explicit StreamingFloorHold( GameObjectManager& manager );
+
+        /**
+         * @brief 바닥이 없는 자리의 것을 쥐고, 셀이 오른 자리의 것을 풉니다(`PhysicsComponent::setStreamingHeld`).
+         * @details 셀이 내려간 후보만 몸 모양을 아래로 쓸어(`PhysicsSettings::_streamingFloorProbeDistance`, 땅 질의 층) 받쳐 줄 충돌(위를 보는 면)이 있으면 쥐지 않는다.
+         */
+        void update( const ScenePhysicsSubsystem& physics, const SceneStreamingSubsystem& streaming );
+        /** @brief 막 등록된 @p component 의 움직임을 듣습니다. 스트리밍하지 않는 씬과 관절은 듣지 않는다. */
+        void track( const PhysicsComponent& component );
+        /** @brief 등록이 풀리는 @p component 를 풀고 잊습니다. */
+        void untrack( PhysicsComponent& component );
+
+        const DevCounter& getCheckCount() const { return _checkCount; }
+
+    private:
+        /**
+         * @brief 바닥 스윕의 몸을 줄이는 두께(m)입니다(언리얼 바닥 스윕의 캡슐 반지름 줄임).
+         * @details 옆 벽에 닿거나 바닥에 살짝 파고든(접촉 여유) 몸이 시작부터 겹쳐, 받쳐 주지 않는 벽을 바닥으로 보거나 바닥을 놓치지 않게 한다.
+         */
+        static constexpr float32 kFloorSweepSkin = 0.03f;
+        /** @brief 줄인 몸이 원래의 이 비율 아래로는 작아지지 않습니다(작은 파편). */
+        static constexpr float32 kFloorSweepMinRatio = 0.5f;
+        /** @brief 닿은 면의 법선이 위로 이만큼(cos)은 향해야 받쳐 주는 것으로 봅니다 — 벽(수평 법선)은 받쳐 주지 않는다. */
+        static constexpr float32 kFloorSupportMinNormalY = 0.15f;
+
+        /** @brief 몸 모양 @p inoutShape 를 축마다 `kFloorSweepSkin` 만큼 줄입니다(자리는 그대로). */
+        static void shrinkForSweep( PhysicsShapeDesc3D& inoutShape );
+        /** @brief 올라 있는 바디 · 캐릭터의 움직임을 듣거나(@p bTrack) 그만 듣습니다. */
+        void trackAll( const ScenePhysicsSubsystem& physics, bool bTrack );
+        /** @brief @p component 의 자리에 바닥이 있는지 다시 묻고 바닥 없는 자리 목록을 맞춥니다. 바닥이 있으면 쥔 것을 풉니다. */
+        void refresh( PhysicsComponent& component, const SceneStreamingSubsystem& streaming );
+        /** @brief @p component 를 바닥 없는 자리 목록에서 빼고 풉니다. */
+        void release( PhysicsComponent& component );
+        /** @brief @p component 의 몸을 아래로 쓸어 받쳐 줄 충돌이 닿으면 true 입니다. 설정이나 3D 씬이 없거나 자세를 알 수 없으면 false 다 — 떨어지는 것보다 쥐는 쪽이 안전하다. */
+        [[nodiscard]] bool probeFloorBelow( const PhysicsComponent& component, const ScenePhysicsSubsystem& physics );
+
+    private:
+        SceneMoveListener                  _moves;       ///< 바닥을 물을 바디 · 캐릭터의 움직임(스트리밍하는 동안만 듣는다)
+        vector<SceneComponent*>            _listMoved;   ///< 이번 프레임에 움직인 것(재사용)
+        PhysicsComponent::FloorMissingList _listMissing; ///< 바닥 없는 자리에 있는 것
+        vector<PhysicsShapeDesc3D>         _listShape;   ///< 쓸 몸 모양(재사용)
+        vector<PhysicsCastHit3D>           _listHit;     ///< 쓸기 결과(재사용)
+        uint64                             _floorSerial; ///< 마지막으로 본 바닥 번호(`SceneStreamingSubsystem::getFloorSerial`)
+        DevCounter                         _checkCount;  ///< 지금까지 바닥을 물은 수
+        uint8                              _bActive : 1; ///< 스트리밍하는 씬이라 바닥을 묻는 중이다
+    };
+
+    struct ScenePhysicsSubsystem::PendingRestore
+    {
+        vector<uint8>                 _bytes3D;     ///< 3D 씬 상태(없으면 빈 것)
+        PhysicsComponentStates        _steps;       ///< 한 번 더 입힐 컴포넌트 스텝 상태
+        unordered_map<uint64, uint64> _mapObjectID; ///< 찍을 때 오브젝트 id → 지금 id
+
+        /** @brief 바디가 다시 선 뒤(`FrameBegin` 그룹 뒤, 첫 스텝 앞) 3D 상태를 얹고 컴포넌트 스텝 상태를 입힙니다. */
+        void apply( ScenePhysicsSubsystem& physics ) const;
+    };
+
+    ScenePhysicsSubsystem::StreamingFloorHold::StreamingFloorHold( GameObjectManager& manager )
+        : _moves{ manager }
+        , _listMoved{}
+        , _listMissing{}
+        , _listShape{}
+        , _listHit{}
+        , _floorSerial{ 0 }
+        , _checkCount{}
+        , _bActive{ SW_FALSE }
+    {
+    }
+
+    void ScenePhysicsSubsystem::StreamingFloorHold::update( const ScenePhysicsSubsystem& physics, const SceneStreamingSubsystem& streaming )
+    {
+        if ( streaming.hasStreamingCells() == false )
+        {
+            if ( _bActive == SW_FALSE )
+                return;
+            // 스트리밍이 끝났다 — 쥔 것을 모두 푼다.
+            _bActive = SW_FALSE;
+            trackAll( physics, false );
+            while ( _listMissing.empty() == false )
+            {
+                release( *_listMissing.getItems().back() );
+            }
+            return;
+        }
+        // 1. 자리마다의 답을 맞춘다 — 움직인 것만, 셀이 오르내렸으면 모두(처음 듣기 시작한 것은 움직인 것에 든다).
+        const uint64 floorSerial = streaming.getFloorSerial();
+        const bool   bAll        = _bActive == SW_TRUE && floorSerial != _floorSerial;
+        if ( _bActive == SW_FALSE )
+            trackAll( physics, true );
+        _bActive     = SW_TRUE;
+        _floorSerial = floorSerial;
+        _moves.takeMoved( _listMoved );
+        if ( bAll )
+        {
+            for ( const PhysicsComponentPhase phase : { PhysicsComponentPhase::Body, PhysicsComponentPhase::Character } )
+            {
+                for ( PhysicsComponent* pComponent : physics.getComponents( phase ) )
+                {
+                    refresh( *pComponent, streaming );
+                }
+            }
+        }
+        else
+        {
+            for ( SceneComponent* pComponent : _listMoved )
+            {
+                refresh( static_cast<PhysicsComponent&>( *pComponent ), streaming ); // 듣는 것은 물리 컴포넌트뿐이다
+            }
+        }
+        // 2. 바닥 없는 자리의 것만 받침을 본다. 강체의 종류는 실행 중에 바뀐다 — 목록은 자리만 본다.
+        for ( PhysicsComponent* pComponent : _listMissing )
+        {
+            pComponent->setStreamingHeld( OwnerKey<ScenePhysicsSubsystem>{}, pComponent->needsStreamingFloor() && probeFloorBelow( *pComponent, physics ) == false );
+        }
+    }
+
+    void ScenePhysicsSubsystem::StreamingFloorHold::track( const PhysicsComponent& component )
+    {
+        if ( _bActive == SW_TRUE && component.getPhase() != PhysicsComponentPhase::Joint )
+            _moves.track( component );
+    }
+
+    void ScenePhysicsSubsystem::StreamingFloorHold::untrack( PhysicsComponent& component )
+    {
+        release( component );
+        _moves.untrack( component.getTransformSlot(), &component );
+    }
+
+    void ScenePhysicsSubsystem::StreamingFloorHold::trackAll( const ScenePhysicsSubsystem& physics, bool bTrack )
+    {
+        for ( const PhysicsComponentPhase phase : { PhysicsComponentPhase::Body, PhysicsComponentPhase::Character } )
+        {
+            for ( const PhysicsComponent* pComponent : physics.getComponents( phase ) )
+            {
+                if ( bTrack )
+                    _moves.track( *pComponent );
+                else
+                    _moves.untrack( pComponent->getTransformSlot(), pComponent );
+            }
+        }
+    }
+
+    void ScenePhysicsSubsystem::StreamingFloorHold::refresh( PhysicsComponent& component, const SceneStreamingSubsystem& streaming )
+    {
+        _checkCount.add();
+        if ( streaming.isFloorMissing( component.getWorldPosition() ) )
+            _listMissing.add( component );
+        else
+            release( component );
+    }
+
+    void ScenePhysicsSubsystem::StreamingFloorHold::release( PhysicsComponent& component )
+    {
+        component.setStreamingHeld( OwnerKey<ScenePhysicsSubsystem>{}, false );
+        _listMissing.remove( component );
+    }
+
+    void ScenePhysicsSubsystem::StreamingFloorHold::shrinkForSweep( PhysicsShapeDesc3D& inoutShape )
+    {
+        const auto shrink = []( float32 extent )
+        { return MathUtil::max( extent - kFloorSweepSkin, extent * kFloorSweepMinRatio ); };
+        inoutShape._halfExtents = float3{ shrink( inoutShape._halfExtents._x ), shrink( inoutShape._halfExtents._y ), shrink( inoutShape._halfExtents._z ) };
+        inoutShape._radius      = shrink( inoutShape._radius );
+        if ( inoutShape._listPoint.empty() )
+            return;
+        float3 center{};
+        for ( const float3& point : inoutShape._listPoint )
+        {
+            center = center + point;
+        }
+        center        = center * ( 1.0f / static_cast<float32>( inoutShape._listPoint.size() ) );
+        float32 reach = 0.0f;
+        for ( const float3& point : inoutShape._listPoint )
+        {
+            reach = MathUtil::max( reach, float3::getDistance( point, center ) );
+        }
+        const float32 ratio = reach > 0.0f ? shrink( reach ) / reach : 1.0f;
+        for ( float3& point : inoutShape._listPoint )
+        {
+            point = center + ( point - center ) * ratio;
+        }
+    }
+
+    bool ScenePhysicsSubsystem::StreamingFloorHold::probeFloorBelow( const PhysicsComponent& component, const ScenePhysicsSubsystem& physics )
+    {
+        // 바닥 셀이 내려가도 받쳐 줄 충돌(늘 올라 있는 지형 · 정적 바디)이 몸 아래 가까이 있으면 쥐지 않는다(순간이동으로 남겨진 캐릭터가 땅 위에서 서지 않게).
+        // 자리 하나가 아니라 몸 모양을 쓴다 — 비탈 · 가장자리에 걸친 큰 바디도 자기 몸으로 본다.
+        const PhysicsSettings* const pSettings = physics.findSettings();
+        const IPhysicsScene3D* const pScene    = physics.findScene3D();
+        float3                       position{};
+        quaternion                   rotation{};
+        float3                       scale{};
+        const bool                   bCanProbe = pSettings != nullptr && pScene != nullptr;
+        if ( bCanProbe == false || PhysicsComponent::readWorldPose( component, position, rotation, scale ) == false )
+            return false;
+        _listShape.clear();
+        component.collectStreamingFloorShapes( scale, _listShape );
+        PhysicsQueryFilter filter{ physics.getGroundQueryLayerMask() };
+        filter._ignoreUserData = component.getOwnerObjectID(); // 제 몸(바디 · 히트 박스)은 바닥이 아니다
+        for ( PhysicsShapeDesc3D& shape : _listShape )
+        {
+            shrinkForSweep( shape );
+            _listHit.clear();
+            // 처음 닿는 것 하나가 아니라 바디마다 본다 — 옆 벽에 먼저 닿아도 그 아래 바닥을 찾는다.
+            (void)pScene->shapeCastAll( shape, position, rotation, float3{ 0.0f, -1.0f, 0.0f }, pSettings->_streamingFloorProbeDistance + kFloorSweepSkin, filter, _listHit );
+            for ( const PhysicsCastHit3D& hit : _listHit )
+            {
+                if ( hit._normal._y >= kFloorSupportMinNormalY )
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    void ScenePhysicsSubsystem::PendingRestore::apply( ScenePhysicsSubsystem& physics ) const
+    {
+        if ( _bytes3D.empty() == false )
+        {
+            IPhysicsScene3D* const pScene = physics.getScene3D();
+            if ( pScene == nullptr )
+            {
+                SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.SimulationStateNoScene", "The replay key carries a 3D physics state but there is no 3D physics scene to restore it into" );
+                return;
+            }
+            // 바디의 사용자 값은 주인 오브젝트 id 라 씬 스냅숏의 id 표가 곧 사용자 값 표다.
+            if ( pScene->restoreSimulationState( span<const uint8>{ _bytes3D.data(), _bytes3D.size() }, _mapObjectID ) == false )
+                return; // 씬이 까닭을 남겼다. 재생 해시 대조가 갈린 틱에서 멈춘다
+            for ( const PhysicsComponent::SceneList& listComponent : physics._pComponents->_arrList )
+            {
+                for ( PhysicsComponent* pComponent : listComponent )
+                {
+                    pComponent->onSimulationStateRestored( physics );
+                }
+            }
+        }
+        // 컴포넌트는 백엔드 객체를 다시 지을 때 스텝 자세를 트랜스폼(두 스텝 사이를 그린 값)에서 잡았다 — 키의 것으로 되돌린다.
+        _steps.apply( physics._pComponents->_arrList, false, _mapObjectID, true );
+    }
 
     PhysicsStepClock::PhysicsStepClock()
         : _timer{}
@@ -370,11 +621,11 @@ namespace sw
         return _worldStepSerial; // 세계보다 빠르지 않은 시계는 모두 세계 묶음이다
     }
 
-    void PhysicsStepClock::prepareGroups( const SceneTimeClocks& clocks, GameSeconds frameTime, span<const vector<PhysicsComponent*>> arrListComponent )
+    void PhysicsStepClock::prepareGroups( const SceneTimeClocks& clocks, GameSeconds frameTime, const ScenePhysicsSubsystem& physics )
     {
         clocks.collectFasterClocks( _listFastClock );
-        VectorUtil::removeIf( _listFastClock, [arrListComponent]( uint16 clock )
-        { return ScenePhysicsSubsystemInternal::hasComponentOnClock( arrListComponent, clock ) == false; } );
+        VectorUtil::removeIf( _listFastClock, [&physics]( uint16 clock )
+        { return ScenePhysicsSubsystemInternal::hasComponentOnClock( physics, clock ) == false; } );
         VectorUtil::removeIf( _listClockTimer, [this]( const ClockStepTimer& clockTimer )
         { return VectorUtil::contains( _listFastClock, clockTimer._clock ) == false; } );
         // 새로 빨라진 시계는 세계 누적기를 이어받는다 — 1 배속으로 돌던 바디의 스텝 차례가 그대로다.
@@ -773,31 +1024,21 @@ namespace sw
     ScenePhysicsSubsystem::ScenePhysicsSubsystem( GameObjectManager& manager )
         : _manager{ manager }
         , _pPhysicsSystem{ ISubsystemLocator::findSubsystemFrom<PhysicsSubsystem>( manager.getSceneEngineSubsystems()._pEngineSubsystems ) }
-        , _listCollider2D{}
-        , _listMovedCollider2D{}
-        , _listCastScratch3D{}
-        , _listFloorShape{}
-        , _sweepScratch2D{}
+        , _pCollider2DSweep{ make_unique<Collider2DSweep>() }
         , _pScene3D{}
         , _pScene2D{}
-        , _arrListComponent{}
-        , _listBodyPoseSlot3D{}
-        , _listBodyPoseSlot2D{}
-        , _poseRead3D{}
-        , _poseRead2D{}
-        , _listPoseWrite{}
+        , _pComponents{ make_unique<ComponentLists>() }
+        , _poseReader3D{}
+        , _poseReader2D{}
+        , _poseWrites{ manager }
         , _listCharacterMove3D{}
-        , _listTransformWrite{}
         , _contacts{}
         , _stepClock{}
-        , _pendingSimulationState3D{}
-        , _pendingComponentSteps{}
-        , _mapPendingObjectID{}
-        , _pFloor{ make_unique<FloorTracking>( manager ) }
+        , _pPendingRestore{}
+        , _pFloorHold{ make_unique<StreamingFloorHold>( manager ) }
         , _debrisBudget{}
         , _fixedStepOverride{}
         , _bConfigured{ SW_FALSE }
-        , _bStreamingHolds{ SW_FALSE }
         , _stayListenerSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &ScenePhysicsSubsystem::releaseContactStayListener, this ) }
     {
     }
@@ -813,121 +1054,13 @@ namespace sw
         if ( _manager.isPhysicsStepEnabled() == false )
             return;
         SW_PROFILE_SCOPE( "GT.Scene.tick.physics" );
-        updateStreamingHolds();
+        _pFloorHold->update( *this, _manager.getSubsystem<SceneStreamingSubsystem>() );
         step( deltaTime );
-    }
-
-    void ScenePhysicsSubsystem::updateStreamingHolds()
-    {
-        const SceneStreamingSubsystem& streaming  = _manager.getSubsystem<SceneStreamingSubsystem>();
-        const bool                     bStreaming = streaming.hasStreamingCells();
-        FloorTracking&                 floor      = *_pFloor;
-        if ( bStreaming == false )
-        {
-            if ( _bStreamingHolds == SW_FALSE )
-                return;
-            // 스트리밍이 끝났다 — 쥔 것을 모두 푼다.
-            _bStreamingHolds = SW_FALSE;
-            trackFloorMoves( false );
-            while ( floor._listMissing.empty() == false )
-            {
-                removeFloorMissing( *floor._listMissing.back() );
-            }
-            return;
-        }
-        // 1. 자리마다의 답을 맞춘다 — 움직인 것만, 셀이 오르내렸으면 모두(처음 듣기 시작한 것은 움직인 것에 든다).
-        const uint64 floorSerial = streaming.getFloorSerial();
-        const bool   bAll        = _bStreamingHolds == SW_TRUE && floorSerial != floor._serial;
-        if ( _bStreamingHolds == SW_FALSE )
-            trackFloorMoves( true );
-        _bStreamingHolds = SW_TRUE;
-        floor._serial    = floorSerial;
-        floor._moves.takeMoved( floor._listMoved );
-        if ( bAll )
-        {
-            for ( const PhysicsComponentPhase phase : { PhysicsComponentPhase::Body, PhysicsComponentPhase::Character } )
-            {
-                for ( PhysicsComponent* pComponent : _arrListComponent[static_cast<uint32>( phase )] )
-                {
-                    refreshFloorMissing( *pComponent, streaming );
-                }
-            }
-        }
-        else
-        {
-            for ( SceneComponent* pComponent : floor._listMoved )
-            {
-                refreshFloorMissing( static_cast<PhysicsComponent&>( *pComponent ), streaming ); // 듣는 것은 물리 컴포넌트뿐이다
-            }
-        }
-        if ( floor._listMissing.empty() )
-            return;
-        // 2. 바닥 없는 자리의 것만 받침을 본다.
-        // 바닥 셀이 내려간 후보만 몸 모양을 아래로 쓴다(비탈 · 가장자리에 걸친 큰 바디도 자기 몸으로 본다) — 받쳐 줄 충돌(늘 올라 있는 지형 · 정적 바디)이 몸 아래 가까이 있으면 쥐지 않는다(순간이동으로 남겨진 캐릭터가 땅 위에서 서지 않게).
-        // 설정이나 3D 씬이 없으면 받쳐 줄 것을 알 수 없다 — 쥔다(떨어지는 것보다 안전하다).
-        const PhysicsSettings* const pSettings = findSettings();
-        const IPhysicsScene3D* const pQuery    = findScene3D();
-        for ( PhysicsComponent* pComponent : floor._listMissing )
-        {
-            const bool bCandidate = pComponent->needsStreamingFloor(); // 강체의 종류는 실행 중에 바뀐다 — 목록은 자리만 본다
-            bool       bSupported = false;
-            const bool bCanProbe  = pSettings != nullptr && pQuery != nullptr;
-            if ( bCandidate && bCanProbe )
-            {
-                float3     bodyPosition{};
-                quaternion bodyRotation{};
-                float3     bodyScale{};
-                if ( PhysicsComponent::readWorldPose( *pComponent, bodyPosition, bodyRotation, bodyScale ) )
-                {
-                    _listFloorShape.clear();
-                    pComponent->collectStreamingFloorShapes( bodyScale, _listFloorShape );
-                    bSupported = ScenePhysicsSubsystemInternal::hasFloorBelow( *pComponent, _listFloorShape, bodyPosition, bodyRotation, *pQuery, getGroundQueryLayerMask(),
-                                                                               pSettings->_streamingFloorProbeDistance, _listCastScratch3D );
-                }
-            }
-            pComponent->_bStreamingHeld = bCandidate && bSupported == false;
-        }
-    }
-
-    void ScenePhysicsSubsystem::refreshFloorMissing( PhysicsComponent& component, const SceneStreamingSubsystem& streaming )
-    {
-        _pFloor->_checkCount.add();
-        if ( streaming.isFloorMissing( component.getWorldPosition() ) == false )
-        {
-            removeFloorMissing( component );
-            return;
-        }
-        if ( component._floorMissingIndex != PhysicsComponent::kNotRegistered )
-            return;
-        component._floorMissingIndex = static_cast<uint32>( _pFloor->_listMissing.size() );
-        _pFloor->_listMissing.push_back( &component );
-    }
-
-    void ScenePhysicsSubsystem::removeFloorMissing( PhysicsComponent& component )
-    {
-        component._bStreamingHeld = false;
-        if ( component._floorMissingIndex == PhysicsComponent::kNotRegistered )
-            return;
-        VectorUtil::removeAtSwapTracked( _pFloor->_listMissing, component, &PhysicsComponent::_floorMissingIndex, PhysicsComponent::kNotRegistered );
-    }
-
-    void ScenePhysicsSubsystem::trackFloorMoves( bool bTrack )
-    {
-        for ( const PhysicsComponentPhase phase : { PhysicsComponentPhase::Body, PhysicsComponentPhase::Character } )
-        {
-            for ( const PhysicsComponent* pComponent : _arrListComponent[static_cast<uint32>( phase )] )
-            {
-                if ( bTrack )
-                    _pFloor->_moves.track( *pComponent );
-                else
-                    _pFloor->_moves.untrack( pComponent->getTransformSlot(), pComponent );
-            }
-        }
     }
 
     const DevCounter& ScenePhysicsSubsystem::getFloorCheckCount() const
     {
-        return _pFloor->_checkCount;
+        return _pFloorHold->getCheckCount();
     }
 
     void ScenePhysicsSubsystem::onWorldOriginShifted( const float3& delta )
@@ -941,7 +1074,7 @@ namespace sw
     void ScenePhysicsSubsystem::onSceneCleared()
     {
         // 남은 컴포넌트가 들고 있는 핸들은 씬과 함께 무효가 된다 — 먼저 놓게 한다.
-        for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
+        for ( const PhysicsComponent::SceneList& listComponent : _pComponents->_arrList )
         {
             for ( PhysicsComponent* pComponent : listComponent )
             {
@@ -950,99 +1083,13 @@ namespace sw
         }
         _pScene3D.reset();
         _pScene2D.reset();
-        _listBodyPoseSlot3D.clear();
-        _listBodyPoseSlot2D.clear();
+        _poseReader3D.clear();
+        _poseReader2D.clear();
         _contacts.clear();
-        _listMovedCollider2D.clear();
-        _listPoseWrite.clear();
+        _poseWrites.clear();
         _listCharacterMove3D.clear();
         _stepClock.reset();
-        _pendingSimulationState3D.clear(); // 맡긴 상태는 비우기 전의 바디 것이다
-        _pendingComponentSteps.clear();
-        _mapPendingObjectID.clear();
-    }
-
-    void ScenePhysicsSubsystem::serializeComponentState( PhysicsComponent& component, bool bInputState, StateIO& io )
-    {
-        if ( bInputState )
-            component.serializeInputState( io );
-        else
-            component.serializeStepState( io );
-    }
-
-    bool ScenePhysicsSubsystem::writeComponentStates( bool bInputState, vector<uint8>& outBytes ) const
-    {
-        PhysicsComponentStates states;
-        Archive                archive; // 컴포넌트마다 새로 만들지 않고 하나에 이어 쓴 뒤 그 컴포넌트가 쓴 구간만 떼어 낸다(정적 바디가 대부분인 씬)
-        for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
-        {
-            for ( PhysicsComponent* pComponent : listComponent )
-            {
-                const uint64 begin = archive.getSize();
-                {
-                    StateIO io( archive );
-                    serializeComponentState( *pComponent, bInputState, io );
-                }
-                if ( archive.isOk() == false )
-                    return false;
-                if ( archive.getSize() == begin )
-                    continue; // 실을 것이 없다(정적 · 잠든 바디, 관절)
-                states._listEntry.push_back( PhysicsComponentStates::Entry{ pComponent->getOwner().getObjectID(), ComponentStableKey::getLocalID( pComponent ),
-                                                                            vector<uint8>( archive.getData() + begin, archive.getData() + archive.getSize() ) } );
-            }
-        }
-        VectorUtil::sort( states._listEntry, []( const PhysicsComponentStates::Entry& lhs, const PhysicsComponentStates::Entry& rhs )
-        { return lhs._objectID != rhs._objectID ? lhs._objectID < rhs._objectID : lhs._componentID < rhs._componentID; } );
-        return StateIO::writeBytes( states, outBytes );
-    }
-
-    bool ScenePhysicsSubsystem::restoreComponentStates( bool bInputState, span<const uint8> bytes, const unordered_map<uint64, uint64>& mapObjectID, bool bReport )
-    {
-        PhysicsComponentStates states;
-        if ( StateIO::readBytes( bytes.data(), bytes.size(), states ) == false )
-            return false;
-        // 지금 컴포넌트를 주인 id 로 묶는다. 키의 주인 id 는 복원 표로 옮긴 뒤 짝짓는다(`AnimationSubsystem::restoreSimulationState` 와 같은 길).
-        unordered_map<uint64, vector<PhysicsComponent*>> mapOwnerComponent;
-        for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
-        {
-            for ( PhysicsComponent* pComponent : listComponent )
-            {
-                mapOwnerComponent[pComponent->getOwner().getObjectID()].push_back( pComponent );
-            }
-        }
-        for ( const PhysicsComponentStates::Entry& entry : states._listEntry )
-        {
-            const auto mappedIt = mapObjectID.find( entry._objectID );
-            if ( mappedIt == mapObjectID.end() )
-                continue; // 스냅숏이 싣지 않는 오브젝트(일시 오브젝트)라 다시 서지 않았다
-            PhysicsComponent* pFound  = nullptr;
-            const auto        ownerIt = mapOwnerComponent.find( mappedIt->second );
-            if ( ownerIt != mapOwnerComponent.end() )
-            {
-                for ( PhysicsComponent* pComponent : ownerIt->second )
-                {
-                    if ( ComponentStableKey::getLocalID( pComponent ) == entry._componentID )
-                        pFound = pComponent;
-                }
-            }
-            bool bRestored = false;
-            if ( pFound != nullptr )
-            {
-                Archive archive( entry._bytes.data(), entry._bytes.size() );
-                {
-                    StateIO io( archive );
-                    serializeComponentState( *pFound, bInputState, io );
-                }
-                bRestored = archive.isOk() && archive.getRemainingBytes() == 0;
-            }
-            if ( bReport && bRestored == false )
-            {
-                SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.ComponentStateNotRestored",
-                                 "리플레이 키의 물리 컴포넌트 %# 상태(오브젝트 %#, 컴포넌트 %#)를 입히지 못했다 - 그 컴포넌트가 없거나 백엔드 객체가 서지 않았거나 바이트가 맞지 않는다. 재생이 기록과 갈린다",
-                                 bInputState ? "입력" : "스텝", mappedIt->second, entry._componentID );
-            }
-        }
-        return true;
+        _pPendingRestore.reset(); // 맡긴 상태는 비우기 전의 바디 것이다
     }
 
     bool ScenePhysicsSubsystem::writeSimulationState( vector<uint8>& outBytes ) const
@@ -1051,7 +1098,8 @@ namespace sw
         PhysicsSimulationState state;
         if ( _pScene3D != nullptr && _pScene3D->saveSimulationState( state._bytes3D ) == false )
             return false;
-        const bool bComponentsWritten = writeComponentStates( false, state._componentSteps ) && writeComponentStates( true, state._componentInputs );
+        const bool bComponentsWritten = PhysicsComponentStates::write( _pComponents->_arrList, false, state._componentSteps ) &&
+                                        PhysicsComponentStates::write( _pComponents->_arrList, true, state._componentInputs );
         if ( bComponentsWritten == false )
             return false;
         state._clock = _stepClock.save();
@@ -1068,68 +1116,17 @@ namespace sw
         bool                   bRead = state.readState( arch ) && StateIO::readBytes( state._componentSteps.data(), state._componentSteps.size(), steps );
         bRead                        = bRead && StateIO::readBytes( state._componentInputs.data(), state._componentInputs.size(), inputs );
         bRead                        = bRead && _stepClock.restore( state._clock );
-        // 컴포넌트의 스텝 상태는 여기서 한 번 입힌다 — 첫 물리 프레임 앞의 틱과 상태 해시가 마지막 걸음의 결과(캐릭터 속도)를 읽는다. 바디가 다시 선 뒤 한 번 더 입힌다(`applyPendingSimulationState`).
-        // 입력 상태는 여기서만 입힌다 — 이 뒤의 틱이 쌓는 입력을 덮지 않는다.
-        bRead = bRead && restoreComponentStates( false, span<const uint8>{ state._componentSteps.data(), state._componentSteps.size() }, context._mapObjectID, false );
-        bRead = bRead && restoreComponentStates( true, span<const uint8>{ state._componentInputs.data(), state._componentInputs.size() }, context._mapObjectID, true );
         if ( bRead == false )
         {
             SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.SimulationStateUnread", "The physics state of the replay key could not be read - the physics is not restored" );
             return false;
         }
-        _pendingSimulationState3D = std::move( state._bytes3D );
-        _pendingComponentSteps    = std::move( state._componentSteps );
-        _mapPendingObjectID       = context._mapObjectID;
+        // 컴포넌트의 스텝 상태는 여기서 한 번 입힌다 — 첫 물리 프레임 앞의 틱과 상태 해시가 마지막 걸음의 결과(캐릭터 속도)를 읽는다. 바디가 다시 선 뒤 한 번 더 입힌다(`PendingRestore`).
+        // 입력 상태는 여기서만 입힌다 — 이 뒤의 틱이 쌓는 입력을 덮지 않는다.
+        steps.apply( _pComponents->_arrList, false, context._mapObjectID, false );
+        inputs.apply( _pComponents->_arrList, true, context._mapObjectID, true );
+        _pPendingRestore = make_unique<PendingRestore>( PendingRestore{ std::move( state._bytes3D ), std::move( steps ), context._mapObjectID } );
         return true;
-    }
-
-    void ScenePhysicsSubsystem::applyPendingSimulationState()
-    {
-        if ( _pendingSimulationState3D.empty() && _pendingComponentSteps.empty() )
-            return;
-        vector<uint8> bytes;
-        bytes.swap( _pendingSimulationState3D );
-        vector<uint8> componentSteps;
-        componentSteps.swap( _pendingComponentSteps );
-        unordered_map<uint64, uint64> mapObjectID = std::move( _mapPendingObjectID );
-        _mapPendingObjectID.clear();
-        if ( bytes.empty() == false )
-        {
-            IPhysicsScene3D* const pScene = getScene3D();
-            if ( pScene == nullptr )
-            {
-                SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.SimulationStateNoScene", "The replay key carries a 3D physics state but there is no 3D physics scene to restore it into" );
-                return;
-            }
-            // 바디의 사용자 값은 주인 오브젝트 id 라 씬 스냅숏의 id 표가 곧 사용자 값 표다.
-            if ( pScene->restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, mapObjectID ) == false )
-                return; // 씬이 까닭을 남겼다. 재생 해시 대조가 갈린 틱에서 멈춘다
-            for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
-            {
-                for ( PhysicsComponent* pComponent : listComponent )
-                {
-                    pComponent->onSimulationStateRestored( *this );
-                }
-            }
-        }
-        // 컴포넌트는 백엔드 객체를 다시 지을 때 스텝 자세를 트랜스폼(두 스텝 사이를 그린 값)에서 잡았다 — 키의 것으로 되돌린다. 바이트는 `restoreSimulationState` 가 이미 읽어 봤다.
-        (void)restoreComponentStates( false, span<const uint8>{ componentSteps.data(), componentSteps.size() }, mapObjectID, true );
-    }
-
-    void ScenePhysicsSubsystem::registerCollider2D( BoxCollider2DComponent* pCollider )
-    {
-        if ( pCollider == nullptr || pCollider->_colliderIndex != BoxCollider2DComponent::kNotRegistered )
-            return;
-        pCollider->_colliderIndex = static_cast<uint32>( _listCollider2D.size() );
-        _listCollider2D.push_back( pCollider );
-    }
-
-    void ScenePhysicsSubsystem::unregisterCollider2D( BoxCollider2DComponent* pCollider )
-    {
-        const bool bNotRegistered = pCollider == nullptr || pCollider->_colliderIndex >= _listCollider2D.size() || _listCollider2D[pCollider->_colliderIndex] != pCollider;
-        if ( bNotRegistered )
-            return;
-        VectorUtil::removeAtSwapTracked( _listCollider2D, *pCollider, &BoxCollider2DComponent::_colliderIndex, BoxCollider2DComponent::kNotRegistered );
     }
 
     PhysicsSubsystem* ScenePhysicsSubsystem::findInitializedPhysicsSystem() const
@@ -1233,7 +1230,7 @@ namespace sw
         if ( pSystem == nullptr )
             return nullptr;
         vector<PhysicsBodyDesc3D> listDesc;
-        for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
+        for ( const PhysicsComponent::SceneList& listComponent : _pComponents->_arrList )
         {
             for ( const PhysicsComponent* pComponent : listComponent )
             {
@@ -1291,76 +1288,77 @@ namespace sw
             _pScene2D->setContactStayListener( objectID, bListen );
     }
 
-    void ScenePhysicsSubsystem::registerComponent( PhysicsComponent* pComponent )
+    void ScenePhysicsSubsystem::registerComponent( PhysicsComponent& component )
     {
-        if ( pComponent == nullptr || pComponent->_physicsIndex != PhysicsComponent::kNotRegistered )
-            return;
-        vector<PhysicsComponent*>& listComponent = _arrListComponent[static_cast<uint32>( pComponent->_phase )];
-        pComponent->_physicsIndex                = static_cast<uint32>( listComponent.size() );
-        listComponent.push_back( pComponent );
-        if ( _bStreamingHolds == SW_TRUE && pComponent->_phase != PhysicsComponentPhase::Joint )
-            _pFloor->_moves.track( *pComponent );
+        if ( _pComponents->get( component.getPhase() ).add( component ) )
+            _pFloorHold->track( component );
     }
 
-    void ScenePhysicsSubsystem::unregisterComponent( PhysicsComponent* pComponent )
+    void ScenePhysicsSubsystem::unregisterComponent( PhysicsComponent& component )
     {
-        if ( pComponent == nullptr )
-            return;
-        vector<PhysicsComponent*>& listComponent = _arrListComponent[static_cast<uint32>( pComponent->_phase )];
-        const uint32               index         = pComponent->_physicsIndex;
-        if ( index >= listComponent.size() || listComponent[index] != pComponent )
-            return;
-        VectorUtil::removeAtSwapTracked( listComponent, *pComponent, &PhysicsComponent::_physicsIndex, PhysicsComponent::kNotRegistered );
-        removeFloorMissing( *pComponent );
-        _pFloor->_moves.untrack( pComponent->getTransformSlot(), pComponent );
+        if ( _pComponents->get( component.getPhase() ).remove( component ) )
+            _pFloorHold->untrack( component );
     }
 
-    void ScenePhysicsSubsystem::registerBodyOwner( const RigidBodyMotion<PhysicsDimension3D>& owner )
+    const vector<PhysicsComponent*>& ScenePhysicsSubsystem::getComponents( PhysicsComponentPhase phase ) const
     {
-        ScenePhysicsSubsystemInternal::registerOwner( _listBodyPoseSlot3D, owner );
-    }
-
-    void ScenePhysicsSubsystem::registerBodyOwner( const RigidBodyMotion<PhysicsDimension2D>& owner )
-    {
-        ScenePhysicsSubsystemInternal::registerOwner( _listBodyPoseSlot2D, owner );
-    }
-
-    void ScenePhysicsSubsystem::unregisterBodyOwner( const RigidBodyMotion<PhysicsDimension3D>& owner )
-    {
-        ScenePhysicsSubsystemInternal::unregisterOwner( _listBodyPoseSlot3D, owner );
-    }
-
-    void ScenePhysicsSubsystem::unregisterBodyOwner( const RigidBodyMotion<PhysicsDimension2D>& owner )
-    {
-        ScenePhysicsSubsystemInternal::unregisterOwner( _listBodyPoseSlot2D, owner );
+        return _pComponents->get( phase ).getItems();
     }
 
     template <typename TDimension>
-    void ScenePhysicsSubsystem::readMovedBodies( const vector<uint32>& listPoseSlot, const IPhysicsScene<TDimension>& scene, PoseReadBuffer<TDimension>& buffer )
+    ScenePhysicsSubsystem::BodyPoseReader<TDimension>::BodyPoseReader()
+        : _listPoseSlotOfBody{}
+        , _listBody{}
+        , _listPoseSlot{}
+        , _listState{}
+    {
+    }
+
+    template <typename TDimension>
+    void ScenePhysicsSubsystem::BodyPoseReader<TDimension>::registerOwner( PhysicsBodyHandle body, uint32 poseSlot )
+    {
+        if ( body.isValid() == false )
+            return;
+        const uint32 index = body.getSlot().index();
+        if ( index >= _listPoseSlotOfBody.size() )
+            _listPoseSlotOfBody.resize( static_cast<size_t>( index ) + 1, PhysicsPoseStorageSubsystem::kInvalidSlot );
+        _listPoseSlotOfBody[index] = poseSlot;
+    }
+
+    template <typename TDimension>
+    void ScenePhysicsSubsystem::BodyPoseReader<TDimension>::unregisterOwner( PhysicsBodyHandle body, uint32 poseSlot )
+    {
+        const uint32 index = body.getSlot().index();
+        if ( index < _listPoseSlotOfBody.size() && _listPoseSlotOfBody[index] == poseSlot )
+            _listPoseSlotOfBody[index] = PhysicsPoseStorageSubsystem::kInvalidSlot;
+    }
+
+    template <typename TDimension>
+    void ScenePhysicsSubsystem::BodyPoseReader<TDimension>::readMoved( const IPhysicsScene<TDimension>& scene, uint64 stepSerial )
     {
         using Pool = PhysicsPoseStorageSubsystem::Pool<TDimension>;
         using Page = PhysicsBodyPage<TDimension>;
         Pool& pool = engine::EngineScopeUtil::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<TDimension>();
-        buffer._listBody.clear();
-        buffer._listPoseSlot.clear();
+        _listBody.clear();
+        _listPoseSlot.clear();
         for ( const PhysicsBodyHandle body : scene.getMovedBodies() )
         {
             const uint32 index    = body.getSlot().index();
-            const uint32 poseSlot = index < listPoseSlot.size() ? listPoseSlot[index] : PhysicsPoseStorageSubsystem::kInvalidSlot;
+            const uint32 poseSlot = index < _listPoseSlotOfBody.size() ? _listPoseSlotOfBody[index] : PhysicsPoseStorageSubsystem::kInvalidSlot;
             if ( poseSlot == PhysicsPoseStorageSubsystem::kInvalidSlot )
                 continue;
             // 칸 번호가 같아도 세대가 다르면 다른 바디다(파괴 · 래그돌이 만든 주인 없는 바디도 이 목록에 든다).
             const Page* pPage = pool.findPage( poseSlot );
             if ( pPage != nullptr && pPage->_arrBody[poseSlot & Page::kSlotMask] == body )
             {
-                buffer._listBody.push_back( body );
-                buffer._listPoseSlot.push_back( poseSlot );
+                _listBody.push_back( body );
+                _listPoseSlot.push_back( poseSlot );
             }
         }
-        const uint32 count = static_cast<uint32>( buffer._listBody.size() );
+        const uint32 count = static_cast<uint32>( _listBody.size() );
         if ( count == 0 )
             return;
-        buffer._listState.resize( count );
+        _listState.resize( count );
 
         // 구간마다 백엔드 한 번(잠그지 않는 일괄 읽기) + 강체 칸 쓰기다 — 워커는 컨테이너를 만지지 않고, 입력은 const 포인터로 읽고, 상태 출력은
         // `parallelFor` 가 건넨 제 구간 조각에만 쓴다. 컴포넌트를 거치지 않는다.
@@ -1370,7 +1368,7 @@ namespace sw
             const Pool*                      _pPool{ nullptr };
             const PhysicsBodyHandle*         _pBody{ nullptr };
             const uint32*                    _pPoseSlot{ nullptr };
-            uint64                           _stepCount{ 0 };
+            uint64                           _stepSerial{ 0 };
 
             void operator()( uint32 start, uint32 end, span<PhysicsBodyState<TDimension>> outListState ) const
             {
@@ -1378,24 +1376,65 @@ namespace sw
                 for ( uint32 index = start; index < end; ++index )
                 {
                     const uint32 poseSlot = _pPoseSlot[index];
-                    _pPool->findPage( poseSlot )->applySteppedPose( poseSlot & Page::kSlotMask, outListState[index - start], _stepCount );
+                    _pPool->findPage( poseSlot )->applySteppedPose( poseSlot & Page::kSlotMask, outListState[index - start], _stepSerial );
                 }
             }
         };
         PoseReadJob job{};
-        job._pScene    = &scene;
-        job._pPool     = &pool;
-        job._pBody     = buffer._listBody.data();
-        job._pPoseSlot = buffer._listPoseSlot.data();
-        job._stepCount = _stepClock.getStepSerial();
-        EngineThreadAccess::parallelFor( count, ParallelSchedule::byCost(), job, span<PhysicsBodyState<TDimension>>( buffer._listState ) );
+        job._pScene     = &scene;
+        job._pPool      = &pool;
+        job._pBody      = _listBody.data();
+        job._pPoseSlot  = _listPoseSlot.data();
+        job._stepSerial = stepSerial;
+        EngineThreadAccess::parallelFor( count, ParallelSchedule::byCost(), job, span<PhysicsBodyState<TDimension>>( _listState ) );
     }
 
-    void ScenePhysicsSubsystem::queuePoseWrite( PhysicsComponent& writer, const float3& position, const quaternion& rotation, const float3& scale )
+    template class ScenePhysicsSubsystem::BodyPoseReader<PhysicsDimension3D>;
+    template class ScenePhysicsSubsystem::BodyPoseReader<PhysicsDimension2D>;
+
+    ScenePhysicsSubsystem::PoseWriteBatch::PoseWriteBatch( GameObjectManager& manager )
+        : _manager{ manager }
+        , _listWrite{}
+        , _listRootWrite{}
+    {
+    }
+
+    void ScenePhysicsSubsystem::PoseWriteBatch::queue( PhysicsComponent& writer, const float3& position, const quaternion& rotation, const float3& scale )
     {
         // 줄은 날 포인터라 `step` 의 콜백 동결 안(프레임 끝 훅)에서만 올린다 — 그래야 적용 전에 쓰는 쪽이 해체되지 않는다.
         SW_ASSERT( _manager.isComponentDestroyDeferred() );
-        _listPoseWrite.push_back( PoseWrite{ &writer, position, rotation, scale } );
+        _listWrite.push_back( PoseWrite{ &writer, position, rotation, scale } );
+    }
+
+    void ScenePhysicsSubsystem::PoseWriteBatch::apply( const ScopedStructuralFreeze& /*freeze*/ )
+    {
+        if ( _listWrite.empty() )
+            return;
+        // 부모 없는 쓰기(동적 바디 대부분)는 월드가 곧 로컬이다 — 한 번에 적용한다(`writeWorldPose` 의 루트 길과 같은 값: 자리 · 오일러 각 · 배율).
+        _listRootWrite.clear();
+        for ( const PoseWrite& poseWrite : _listWrite )
+        {
+            if ( poseWrite._pWriter->getParent() != nullptr )
+                continue;
+            SceneTransformWrite write{};
+            write._handle = poseWrite._pWriter->getHandle();
+            write.setValue( SceneTransformPage::LocalValueBit::Position, poseWrite._position );
+            write.setValue( SceneTransformPage::LocalValueBit::Rotation, poseWrite._rotation.getEulerAngles() );
+            write.setValue( SceneTransformPage::LocalValueBit::Scale, poseWrite._scale );
+            _listRootWrite.push_back( write );
+        }
+        if ( _listRootWrite.empty() == false )
+            (void)_manager.applyTransformBatch( _listRootWrite.data(), static_cast<uint32>( _listRootWrite.size() ) );
+        // 펼친 뒤에 부모 있는 쓰기를 푼다(부모 바디의 이번 자리 위) — 변경 번호도 펼친 뒤 읽어야 컴포넌트마다 월드를 따로 합성하지 않는다.
+        if ( _manager.hasDirtySceneTransforms() )
+            _manager.flushSceneTransforms();
+        for ( const PoseWrite& poseWrite : _listWrite )
+        {
+            if ( poseWrite._pWriter->getParent() != nullptr )
+                PhysicsComponent::writeWorldPose( *poseWrite._pWriter, poseWrite._position, poseWrite._rotation, poseWrite._scale );
+            poseWrite._pWriter->markTransformSynced();
+        }
+        _listWrite.clear();
     }
 
     void ScenePhysicsSubsystem::queueCharacterMove( PhysicsCharacterHandle character, const float3& velocity )
@@ -1413,41 +1452,10 @@ namespace sw
         _listCharacterMove3D.clear();
     }
 
-    void ScenePhysicsSubsystem::applyPoseWrites( const ScopedStructuralFreeze& /*freeze*/ )
-    {
-        if ( _listPoseWrite.empty() )
-            return;
-        // 부모 없는 쓰기(동적 바디 대부분)는 월드가 곧 로컬이다 — 한 번에 적용한다(`writeWorldPose` 의 루트 길과 같은 값: 자리 · 오일러 각 · 배율).
-        _listTransformWrite.clear();
-        for ( const PoseWrite& poseWrite : _listPoseWrite )
-        {
-            if ( poseWrite._pWriter->getParent() != nullptr )
-                continue;
-            SceneTransformWrite write{};
-            write._handle = poseWrite._pWriter->getHandle();
-            write.setValue( SceneTransformPage::LocalValueBit::Position, poseWrite._position );
-            write.setValue( SceneTransformPage::LocalValueBit::Rotation, poseWrite._rotation.getEulerAngles() );
-            write.setValue( SceneTransformPage::LocalValueBit::Scale, poseWrite._scale );
-            _listTransformWrite.push_back( write );
-        }
-        if ( _listTransformWrite.empty() == false )
-            (void)_manager.applyTransformBatch( _listTransformWrite.data(), static_cast<uint32>( _listTransformWrite.size() ) );
-        // 펼친 뒤에 부모 있는 쓰기를 푼다(부모 바디의 이번 자리 위) — 변경 번호도 펼친 뒤 읽어야 컴포넌트마다 월드를 따로 합성하지 않는다.
-        if ( _manager.hasDirtySceneTransforms() )
-            _manager.flushSceneTransforms();
-        for ( const PoseWrite& poseWrite : _listPoseWrite )
-        {
-            if ( poseWrite._pWriter->getParent() != nullptr )
-                PhysicsComponent::writeWorldPose( *poseWrite._pWriter, poseWrite._position, poseWrite._rotation, poseWrite._scale );
-            poseWrite._pWriter->markTransformSynced();
-        }
-        _listPoseWrite.clear();
-    }
-
     uint32 ScenePhysicsSubsystem::getComponentCount() const
     {
         uint32 count = 0;
-        for ( const vector<PhysicsComponent*>& listComponent : _arrListComponent )
+        for ( const PhysicsComponent::SceneList& listComponent : _pComponents->_arrList )
         {
             count += static_cast<uint32>( listComponent.size() );
         }
@@ -1473,18 +1481,20 @@ namespace sw
         configureOnce();
 
         // 고정 스텝 훅은 틱 시스템의 고정 스텝 그룹이 부른다(`SceneTickScheduler::tickFixedStepGroup` — 컴포넌트가 onRegister 에서 등록한 메서드만 메서드별 일괄 함수, 차례는 단계 바디 → 관절 → 캐릭터).
-        // 그룹 구간과 자세 쓰기 줄(`_listPoseWrite`)이 컴포넌트 날 포인터를 들고 있으므로 프레임 전체를 콜백 동결로 감싼다. 훅이 지운 컴포넌트는 파괴 단계에서 해체된다.
+        // 그룹 구간과 자세 쓰기 줄(`PoseWriteBatch`)이 컴포넌트 날 포인터를 들고 있으므로 프레임 전체를 콜백 동결로 감싼다. 훅이 지운 컴포넌트는 파괴 단계에서 해체된다.
         const ScopedStructuralFreeze freeze = _manager.freezeComponentDestroy();
         // 세계보다 빠른 객체 시계는 고정 스텝을 따로 센다 — 그 오브젝트만 추가 걸음을 받고 나머지 바디는 그동안 선다(`IPhysicsScene::beginPartialStep`).
-        _stepClock.prepareGroups( _manager.getTimeClocks(), frameTime, span<const vector<PhysicsComponent*>>{ _arrListComponent, static_cast<size_t>( PhysicsComponentPhase::Count ) } );
+        _stepClock.prepareGroups( _manager.getTimeClocks(), frameTime, *this );
         for ( const PhysicsStepClock::StepGroup& group : _stepClock.getGroups() )
         {
             if ( group._bRunning )
                 (void)_manager.tickFixedStepGroup( FixedStepGroup::FrameBegin, _stepClock.makeContext( *this, group, 0.0f, 0, 0.0f ), freeze );
         }
         // 키로 되돌린 상태는 바디를 다시 지은(FrameBegin) 뒤, 첫 스텝 앞에 얹는다 — 차례가 바뀌면 바디가 없거나 한 스텝을 상태 없이 돈다.
-        applyPendingSimulationState();
-        sweepContinuousColliders2D();
+        const unique_ptr<PendingRestore> pPendingRestore = std::move( _pPendingRestore );
+        if ( pPendingRestore != nullptr )
+            pPendingRestore->apply( *this );
+        _pCollider2DSweep->sweep( _pScene2D.get(), _contacts );
 
         const float32 fixedStep    = _stepClock.getTimer().getStep().count();
         const uint32  subStepCount = _stepClock.consumeFrameTime();
@@ -1507,9 +1517,9 @@ namespace sw
             stepWorlds( fixedStep );
             // 자세는 이 스텝에 깨어 있던 바디의 주인만 읽는다 — 정적 · 잠든 바디마다 백엔드 세 번(자세 · 두 속도)을 부르지 않는다.
             if ( _pScene3D != nullptr )
-                readMovedBodies( _listBodyPoseSlot3D, *_pScene3D, _poseRead3D );
+                _poseReader3D.readMoved( *_pScene3D, _stepClock.getStepSerial() );
             if ( _pScene2D != nullptr )
-                readMovedBodies( _listBodyPoseSlot2D, *_pScene2D, _poseRead2D );
+                _poseReader2D.readMoved( *_pScene2D, _stepClock.getStepSerial() );
             for ( const PhysicsStepClock::StepGroup& group : _stepClock.getGroups() )
             {
                 if ( stepIndex >= group._stepCount )
@@ -1535,7 +1545,7 @@ namespace sw
             if ( group._bRunning )
                 (void)_manager.tickFixedStepGroup( FixedStepGroup::FrameEnd, _stepClock.makeContext( *this, group, fixedStep, 0, group._pTimer->getAlpha() ), freeze );
         }
-        applyPoseWrites( freeze );
+        _poseWrites.apply( freeze );
         // 이벤트는 여기서 나눠 주지 않는다 — `FlushPostPhysics` 단계의 `ScenePhysicsEventsSubsystem` 가 부른다(파일 머리말).
         _contacts.markPending();
     }
@@ -1564,30 +1574,6 @@ namespace sw
     void ScenePhysicsEventsSubsystem::update( GameSeconds /*deltaTime*/ )
     {
         _manager.getSubsystem<ScenePhysicsSubsystem>().deliverFrameEvents();
-    }
-
-    void ScenePhysicsSubsystem::sweepContinuousColliders2D()
-    {
-        _listMovedCollider2D.clear();
-        for ( BoxCollider2DComponent* pCollider : _listCollider2D )
-        {
-            if ( pCollider->hasMovedThisFrame() )
-                _listMovedCollider2D.push_back( pCollider );
-        }
-        // 움직인 콜라이더의 바디는 오름차순으로 한 번만 모은다 — 쓸기마다 움직인 목록을 선형으로 찾지 않는다(연속 콜라이더 수 × 움직인 수).
-        vector<uint64>& listMovedBody = _sweepScratch2D._listMovedBody;
-        listMovedBody.clear();
-        for ( const BoxCollider2DComponent* pCollider : _listMovedCollider2D )
-        {
-            listMovedBody.push_back( pCollider->_body.getPacked() );
-        }
-        VectorUtil::sort( listMovedBody );
-        // 쓸기는 겹침을 목록에 더할 뿐 콜라이더를 더하거나 빼지 않는다 — 움직인 목록을 그대로 돈다.
-        for ( BoxCollider2DComponent* pCollider : _listMovedCollider2D )
-        {
-            if ( pCollider->isContinuous() )
-                pCollider->sweepPassedBodies( *this, _listMovedCollider2D );
-        }
     }
 
     void ScenePhysicsSubsystem::drawDebug( IPhysicsDebugRenderer& renderer ) const

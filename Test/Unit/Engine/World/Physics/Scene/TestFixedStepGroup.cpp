@@ -148,7 +148,7 @@ namespace
         {
             ScenePhysicsSubsystemTestAccess::step( getPhysics(), GameSeconds{ 0.0f } );
             _listLog.clear();
-            return getPhysics().getStepTimer().getStep().count();
+            return getPhysics().getStepClock().getTimer().getStep().count();
         }
 
         /** @brief @p group 기록 수입니다(@p pComponent 가 있으면 그 구성원만). */

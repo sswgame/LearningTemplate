@@ -56,8 +56,6 @@ namespace sw
         RigidBodyMotion( const RigidBodyMotion& )            = delete;
         RigidBodyMotion& operator=( const RigidBodyMotion& ) = delete;
 
-        /** @brief 강체 칸 번호입니다(컴포넌트 수명 동안 그대로). 씬이 바디 칸 → 강체 칸 표에 적는다(`ScenePhysicsSubsystem::registerBodyOwner`). */
-        uint32 getPoseSlot() const { return _poseSlot; }
         /** @brief 바디 핸들입니다(시작 전 · 꺼짐이면 무효). */
         PhysicsBodyHandle getBodyHandle() const;
         /** @brief 바디가 사는 씬입니다(없으면 nullptr). */
@@ -102,7 +100,7 @@ namespace sw
         Scene* stepKinematic( const FixedStepContext& context );
         /** @brief 이번 프레임의 힘을 동적 바디에 줍니다. @p pExtraForce 가 있으면 그 힘을 더한다. */
         void applyDynamicForces( Scene& scene, const Vector* pExtraForce );
-        /** @brief 물리 프레임 끝입니다. 힘을 비우고, 동적 바디면 보간한 자세를 트랜스폼에 쓰게 넣습니다(`ScenePhysicsSubsystem::queuePoseWrite`). */
+        /** @brief 물리 프레임 끝입니다. 힘을 비우고, 동적 바디면 보간한 자세를 트랜스폼에 쓰게 넣습니다(`ScenePhysicsSubsystem::PoseWriteBatch`). */
         void endFrame( const FixedStepContext& context );
         /** @brief 월드 원점 이동만 있었으면 보간하는 두 자세 · 키네마틱 목표 · 읽어 둔 월드 자리를 @p delta 만큼 옮깁니다. 바디는 물리 씬이 옮긴다(`ScenePhysicsSubsystem::onWorldOriginShifted`). */
         void applyWorldOffset( const float3& delta );

@@ -97,7 +97,7 @@ namespace
         /** @brief 이번 프레임 3D 이벤트 가운데 바디 @p body 가 낀 유지 수입니다. */
         static uint32 countStay( const ScenePhysicsSubsystem& physics, PhysicsBodyHandle body )
         {
-            return test::PhysicsTestBodies::countPhase( physics.getFrameEvents3D(), body, PhysicsContactPhase::Stay );
+            return test::PhysicsTestBodies::countPhase( physics.getContacts().getFrameEvents3D(), body, PhysicsContactPhase::Stay );
         }
     };
 
@@ -171,7 +171,7 @@ SW_TEST_CASE( ContactStayListenerTest, SleepingBodyKeepsContact )
     for ( uint32 frame = 0; frame < 120; ++frame )
     {
         manager.update( GameSeconds{ Internal::kFrame } );
-        for ( const PhysicsContactEvent3D& event : physics.getFrameEvents3D() )
+        for ( const PhysicsContactEvent3D& event : physics.getContacts().getFrameEvents3D() )
         {
             const bool bCrate = event._bodyA == pCrate->getBodyHandle() || event._bodyB == pCrate->getBodyHandle();
             begin += ( bCrate && event._phase == PhysicsContactPhase::Begin ) ? 1u : 0u;
@@ -187,7 +187,7 @@ SW_TEST_CASE( ContactStayListenerTest, SleepingBodyKeepsContact )
     for ( uint32 frame = 0; frame < 10; ++frame )
     {
         manager.update( GameSeconds{ Internal::kFrame } );
-        for ( const PhysicsContactEvent3D& event : physics.getFrameEvents3D() )
+        for ( const PhysicsContactEvent3D& event : physics.getContacts().getFrameEvents3D() )
         {
             const bool bCrate = event._bodyA == pCrate->getBodyHandle() || event._bodyB == pCrate->getBodyHandle();
             end += ( bCrate && event._phase == PhysicsContactPhase::End ) ? 1u : 0u;

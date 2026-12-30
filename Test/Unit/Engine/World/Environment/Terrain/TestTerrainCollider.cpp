@@ -42,7 +42,7 @@ namespace
         /** @brief 이번 프레임 3D 이벤트 가운데 바디 @p body 가 낀 시작 · 끝 수입니다. */
         static uint32 countEdges( const ScenePhysicsSubsystem& physics, PhysicsBodyHandle body )
         {
-            return test::PhysicsTestBodies::countContacts( physics.getFrameEvents3D(), body, []( const PhysicsContactEvent3D& event ) { return event._phase != PhysicsContactPhase::Stay; } );
+            return test::PhysicsTestBodies::countContacts( physics.getContacts().getFrameEvents3D(), body, []( const PhysicsContactEvent3D& event ) { return event._phase != PhysicsContactPhase::Stay; } );
         }
     };
 } // namespace

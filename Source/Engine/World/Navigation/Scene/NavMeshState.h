@@ -4,7 +4,7 @@
  * @details `SceneNavigationSubsystem` 이 `NavMeshStateTable` 에 담아 들고 갱신 순서만 정합니다. 공개 헤더 `SceneNavigationSubsystem.h` 는 앞 선언만 쓰므로 이 헤더를 퍼뜨리지 않습니다.
  *
  *          에이전트. 요청(목적지 · 멈춤 · 순간이동)과 자리를 군중에 넣고(`syncAgent`), 군중 결과를 오브젝트 · 캐릭터 컨트롤러에 씁니다(`writeAgentResult`). 부모 없는 오브젝트의
- *          자리 · 회전은 쓰기 목록으로 모아 부른 쪽이 `GameObjectManager::applyTransformBatch` 한 번에 적용한다(물리 `ScenePhysicsSubsystem::queuePoseWrite` 와 같은 길).
+ *          자리 · 회전은 쓰기 목록으로 모아 부른 쪽이 `GameObjectManager::applyTransformBatch` 한 번에 적용한다(물리 `ScenePhysicsSubsystem::PoseWriteBatch` 와 같은 길).
  *
  *          먼 경로(계층 경로). 스트리밍 월드에서 시작 · 목적지 자리의 클러스터를 찾아 대략 그래프(`NavClusterGraph`)에서 A* 로 클러스터 열을 구한다. 시작부터 타일이 이어 오른
  *          마지막 클러스터가 "앞선(frontier)" 이다. 목적지까지 다 올라 있으면 세밀 경로 그대로(군중에 목적지를 건다). 아니면 앞선 클러스터에서 다음 클러스터 쪽 타일 가장자리

@@ -259,9 +259,9 @@ SW_TEST_CASE( DebugSceneStatLinesTest, PhysicsLines )
     SW_EXPECT_EQUAL( sw::string( "2" ), readValue( writer, "bodies 3D" ) );
     SW_EXPECT_EQUAL( sw::string( "2" ), readValue( writer, "components" ) );
     SW_EXPECT_EQUAL( sw::string( "0" ), readValue( writer, "contacts" ) );
-    SW_EXPECT_TRUE( physics.getStepCount() > 0u );
+    SW_EXPECT_TRUE( physics.getStepClock().getStepCount() > 0u );
     sw::fixed_string<sw::constant::buffer::kMax32> stepText;
-    sw::formatstring( stepText, "%#", physics.getStepCount() );
+    sw::formatstring( stepText, "%#", physics.getStepClock().getStepCount() );
     SW_EXPECT_EQUAL( stepText.toString(), readValue( writer, "steps" ) );
 
     const sw::AutomationWatchRegistration* const pAwake    = sw::AutomationWatchRegistry::find( "Physics.AwakeBodies" );

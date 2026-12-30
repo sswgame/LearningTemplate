@@ -787,8 +787,8 @@ SW_TEST_CASE( PhysicsScene3DTest, CharacterTriggersBeginAndEnd )
     for ( uint32 frame = 0; frame < 120; ++frame ) // 2 초 — x = -3 에서 x = 3 까지 트리거(x 는 -0.5 ~ 0.5)를 지나친다
     {
         manager.update( GameSeconds{ Internal::kFrame } );
-        begin += test::PhysicsTestBodies::countPhase( physics.getFrameEvents3D(), pTrigger->getBodyHandle(), PhysicsContactPhase::Begin );
-        end += test::PhysicsTestBodies::countPhase( physics.getFrameEvents3D(), pTrigger->getBodyHandle(), PhysicsContactPhase::End );
+        begin += test::PhysicsTestBodies::countPhase( physics.getContacts().getFrameEvents3D(), pTrigger->getBodyHandle(), PhysicsContactPhase::Begin );
+        end += test::PhysicsTestBodies::countPhase( physics.getContacts().getFrameEvents3D(), pTrigger->getBodyHandle(), PhysicsContactPhase::End );
     }
     SW_EXPECT_TRUE( pWalker->getSimulatedPosition()._x > 1.0f ); // 트리거에 막히지 않았다
     SW_EXPECT_EQUAL( 1u, begin );

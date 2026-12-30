@@ -152,7 +152,7 @@ namespace sw
                 if ( pTarget == nullptr || pTarget->getManager() == nullptr )
                     return false;
                 const ScenePhysicsSubsystem& physics = pTarget->getManager()->getSubsystem<ScenePhysicsSubsystem>();
-                outValue.setNumber( physics.getOverlapTracker().getOverlapCount( pTarget->getObjectID() ) );
+                outValue.setNumber( physics.getContacts().getOverlapTracker().getOverlapCount( pTarget->getObjectID() ) );
                 return true;
             }
 

@@ -340,7 +340,7 @@ SW_TEST_CASE( PhysicsClockStepTest, FastClockBodiesEqualOneTimesFrames )
     Internal::expectSame( arrCrate[0]->getLinearVelocity(), arrCrate[1]->getLinearVelocity() );
     Internal::expectSame( arrWalker[0]->getSimulatedPosition(), arrWalker[1]->getSimulatedPosition() );
     // 세계의 고정 스텝 수는 시계 배속과 무관하다.
-    SW_EXPECT_TRUE( fastClock.getSubsystem<ScenePhysicsSubsystem>().getStepCount() < oneTimes.getSubsystem<ScenePhysicsSubsystem>().getStepCount() );
+    SW_EXPECT_TRUE( fastClock.getSubsystem<ScenePhysicsSubsystem>().getStepClock().getStepCount() < oneTimes.getSubsystem<ScenePhysicsSubsystem>().getStepClock().getStepCount() );
 }
 
 /**
