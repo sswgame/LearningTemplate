@@ -9,8 +9,8 @@
  * `IJobEntity` 가 같은 종류를 한 번에 도는 것과 같은 자리이고, 타입이 자기 데이터를 연속 배열로 옮기는 다음 단계(SoA)의 입구입니다.
  *
  * [규약 — 리플렉션 생성기(5-4)와 맞춘 등록 API]
- * - 등록 한 줄은 `SW_REGISTER_TICK_TYPE( 타입, 모드 )` 입니다(모드는 `TickMode` 의 `Batch` · `Task` · `Main`). 생성기가 `onTick` 을 재정의한 타입과
- *   `REFLECT( TickMode = … )` 를 단 타입마다 생성 `.cpp` 의 `namespace sw` 안에 냅니다(메타데이터가 없으면 `Batch`). 손으로 쓸 때도 같은 줄이다.
+ * - 등록 한 줄은 정적 등록자 `TickBatchAutoRegister` 하나이고 값은 `TickBatchOf<타입>` 이 만든다. 생성기가 추상이 아닌 컴포넌트와 `REFLECT( TickMode = … )` 를 단
+ *   컴포넌트마다 생성 `.cpp` 에 냅니다. 모드를 적은 형식은 `TickBatchOf::makeTickEntry( 모드 )` 다(`TickMode` 의 `Batch` · `Task` · `Main`).
  *   `TickBatchOf<타입>` 은 `onTick` · `onSubTick` 을 `ReflectAccess<TickAccessTag>` 로 한정 이름 호출한다(`REFLECT_BODY` 가 그 통로를 친구로 연다).
  *   `TickMode` 를 적지 않은 형식은 생성기가 `TickBatchOf::makeDeclaredTickEntry` 줄을 내고, 직접 선언했는지는 컴파일에서 정한다.
  * - 함수는 정확한 타입만 씁니다. 파생 타입은 기반의 함수를 물려받지 않습니다(파생의 `onTick` 을 건너뛰지 않게) — 등록이 없는 타입은 가상 호출
@@ -238,7 +238,7 @@ namespace sw
     };
 
     /**
-     * @brief 타입 @p TComponent 의 일괄 틱 함수입니다. `SW_REGISTER_TICK_TYPE` 이 그 타입의 등록 TU 에서 인스턴스화합니다(`onTick` 이 인라인될 수 있게).
+     * @brief 타입 @p TComponent 의 일괄 틱 함수와 등록 줄입니다. 등록 줄이 그 타입의 등록 TU 에서 인스턴스화합니다(`onTick` 이 인라인될 수 있게).
      * @details 원소마다 `TickBatchUtil::shouldRunTickElement` 를 보고 `TComponent::onTick` / `TComponent::onSubTick` 을 한정 이름으로 부릅니다. 레지스트리가 정확한
      *          타입만 넣으므로 가상 호출과 같은 함수입니다. 부를 때마다 타입 이름의 구간(`TickBatchUtil::makeScopeName` — 구간 하나 = 워커 청크 하나)을 엽니다.
      */
@@ -257,6 +257,12 @@ namespace sw
             }
         }
 
+        /** @brief `REFLECT( TickMode = … )` 를 적은 컴포넌트의 등록 줄입니다. Task · Main 모드 줄도 일괄 함수를 든다(모드가 바뀌어도 줄 모양이 같게). */
+        static TickBatchRegistrySubsystem::Entry makeTickEntry( const TickMode mode ) noexcept
+        {
+            return TickBatchRegistrySubsystem::Entry{ &TComponent::StaticType, &TickBatchOf::tickRange, mode };
+        }
+
         /**
          * @brief `REFLECT( TickMode )` 를 적지 않은 컴포넌트의 등록 줄입니다 — 리플렉션 생성기가 추상이 아닌 컴포넌트마다 냅니다.
          * @details 그 형식이 `onTick` · `onSubTick` 을 직접 선언했을 때만 Batch 줄이 된다(컴파일 판정, `ReflectAccess<TickAccessTag>::hasDeclaredTick`). 아니면 물려받은 줄(`_bInheritsTick`)이라
@@ -266,24 +272,9 @@ namespace sw
         static TickBatchRegistrySubsystem::Entry makeDeclaredTickEntry() noexcept
         {
             if constexpr ( ReflectAccess<TickAccessTag>::hasDeclaredTick<TComponent>() )
-                return TickBatchRegistrySubsystem::Entry{ &TComponent::StaticType, &TickBatchOf::tickRange, TickMode::Batch };
+                return makeTickEntry( TickMode::Batch );
             else
                 return TickBatchRegistrySubsystem::Entry{ nullptr, nullptr, TickMode::Batch, true };
         }
     };
 } // namespace sw
-
-/**
- * @brief 컴포넌트 타입의 틱 모드과 일괄 함수를 올립니다 — 리플렉션 생성기가 부르는 등록 함수입니다(`REFLECT( TickMode = Batch|Task|Main )`, 없으면 Batch).
- * @details 그 타입의 생성 `.cpp`(또는 손으로 쓸 때 그 타입의 `.cpp`)의 `namespace sw` 안에 `SW_REGISTER_TICK_TYPE( 타입, Batch );` 로 한 번 씁니다.
- *          정적 등록 객체가 모듈을 올릴 때 등록되고 내리기 전에 지워집니다(`TickBatchAutoRegister`). 등록한 함수는 타입 이름의 계측 구간
- *          (`TickBatchUtil::makeScopeName`)을 엽니다(`TickBatchOf`). Task · Main 모드 줄도 같은 함수를 든다(모드가 바뀌어도 줄 모양이 같게).
- */
-#define SW_REGISTER_TICK_TYPE( Type, Mode )                                              \
-    static ::sw::TickBatchAutoRegister s_tickBatchRegistration##Type                     \
-    {                                                                                    \
-        ::sw::TickBatchRegistrySubsystem::Entry                                          \
-        {                                                                                \
-            &Type::StaticType, &::sw::TickBatchOf<Type>::tickRange, ::sw::TickMode::Mode \
-        }                                                                                \
-    }

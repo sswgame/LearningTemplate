@@ -28,6 +28,7 @@ namespace sw
         , _pTokenReader{ &tokenReader }
         , _pPCHDeclarations{ &pchDeclarations }
         , _listMethodSignature{}
+        , _subsystemName{}
         , _listMember{}
         , _bSkipConstructors{ SW_FALSE }
         , _bBodyFound{ SW_FALSE }
@@ -657,6 +658,7 @@ namespace sw
                                               cursorKind == CXCursor_FunctionDecl || cursorKind == CXCursor_Destructor;
         const bool         bExportAttribute = cursorKind == CXCursor_DLLExport || cursorKind == CXCursor_DLLImport || cursorKind == CXCursor_VisibilityAttr;
         const bool         bBusVersion      = cursorKind == CXCursor_VarDecl && CursorReader::isStringEqual( clang_getCursorSpelling( cursor ), annotation::kBusVersionMember );
+        const bool         bSubsystemName   = cursorKind == CXCursor_VarDecl && CursorReader::isStringEqual( clang_getCursorSpelling( cursor ), annotation::kSubsystemNameMember );
         if ( cursorKind == CXCursor_CXXBaseSpecifier )
         {
             collector.collectBase( cursor );
@@ -674,6 +676,10 @@ namespace sw
         else if ( bBusVersion )
         {
             collector._bBusBody = SW_TRUE;
+        }
+        else if ( bSubsystemName )
+        {
+            collector._subsystemName = CursorReader::evaluateText( cursor ).value_or( string{} );
         }
         else if ( bExportAttribute )
         {
@@ -910,6 +916,7 @@ namespace sw
                PropertyResolver::resolveComponentHandleProperty( prop, valueType, session, owner, _pType->_site ) &&
                PropertyResolver::resolveAssetPathProperty( prop, valueType, session, owner, _pType->_site ) && DeclarationValidator::isWriteTargetAllowed( prop, _pType->_site, owner ) &&
                PropertyResolver::resolveCatalogKeyProperty( prop, valueType, session, owner, _pType->_site ) && DeclarationValidator::isInterpAllowed( prop, session._typeNameMap, _pType->_site, owner ) &&
+               DeclarationValidator::isWatchAllowed( prop, valueType, _pType->_site, owner ) &&
                DeclarationValidator::isRuntimeStateAllowed( prop, session._typeNameMap, session._containerTypeMap, _pType->_site, owner ) &&
                DeclarationValidator::applyDisplayMeta( prop, valueType, _pType->_site, owner ) && DeclarationValidator::isDurationUnitDeclared( prop, valueType, _pType->_site, owner ) &&
                DeclarationValidator::isDurationNameWithoutUnit( prop, valueType, _pType->_site, owner );
@@ -1125,6 +1132,9 @@ namespace sw
         if ( DeclarationValidator::validateTickMode( *_pType ) == false )
             _bHasError = SW_TRUE;
         if ( DeclarationValidator::validateValueType( *_pType ) == false )
+            _bHasError = SW_TRUE;
+        const bool bSubsystem = MemberCollectorInternal::isDerivedFromAny( recordCursor, _pSession->_config._listSubsystemBaseType );
+        if ( DeclarationValidator::validateDevEntries( *_pType, isDerivedFromComponent( recordCursor, _pSession->_config ), bSubsystem, _subsystemName ) == false )
             _bHasError = SW_TRUE;
         if ( validateInterfaces() == false )
             _bHasError = SW_TRUE;

@@ -607,7 +607,7 @@ namespace sw
         return true;
     }
 
-    // 내장 표 줄은 표의 역할 · Layout 으로만 실린다(`classifyBuiltin`). 생성 코드는 내장 줄 잎에 값 코덱을 묶지 않고(`CodeGenerator::needsStateValue`),
+    // 내장 표 줄은 표의 역할 · Layout 으로만 실린다(`classifyBuiltin`). 생성 코드는 내장 줄 잎에 값 코덱을 묶지 않고(`TypeDescGenerator::needsStateValue`),
     // 파서는 State 역할 없는 줄을 상태 칸으로 받지 않는다. 그래서 내장 줄 형식에 단 상태 코덱은 어느 길로도 닿지 않는다.
     // 시뮬레이션이 내주는 번호처럼 상태에 실을 값은 표 밖의 종류별 형식에 코덱을 둔다(RTS 키트 `RTSUnitID`). `sizeof` 는 형식이 완전한지 본다(불완전하면 코덱 판정이 늘 거짓이다).
 #define SW_REFLECT_BUILTIN_TYPE( CanonicalName, CppType, ... )                             \

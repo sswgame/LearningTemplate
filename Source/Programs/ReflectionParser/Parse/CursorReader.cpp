@@ -503,6 +503,11 @@ namespace sw
         return {};
     }
 
+    optional<string> CursorReader::evaluateText( const CXCursor expression )
+    {
+        return CursorReaderInternal::evaluateConstant( expression, true );
+    }
+
     string CursorReader::takeString( const CXString cxString )
     {
         string      result;

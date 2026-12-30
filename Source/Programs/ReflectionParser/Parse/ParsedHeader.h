@@ -138,7 +138,7 @@ namespace sw
 
     /**
      * @brief `EditCondition` 글(`name` · `!name` · `name == Value` · `name != Value`)을 나눈 조각입니다. 뷰는 원문을 가리킵니다.
-     * @details 나누는 규칙은 `split` 하나다. 꼴 검사(`DeclarationValidator`) · 이름 찾기 · 코드젠(`CodeGenerator`)이 이것을 읽는다(셋이 따로 나누면 한쪽만 받는 철자가 생긴다).
+     * @details 나누는 규칙은 `split` 하나다. 꼴 검사(`DeclarationValidator`) · 이름 찾기 · 코드젠(`TypeDescGenerator`)이 이것을 읽는다(셋이 따로 나누면 한쪽만 받는 철자가 생긴다).
      */
     struct ParsedEditCondition
     {
@@ -406,7 +406,7 @@ namespace sw
         uint8 _bParentReflected : 1;
         /** @brief `Component` 파생입니다(추상 포함). 틱 모드 등록(`needsTickRegistration`)과 `TickMode` 검사가 본다. */
         uint8 _bComponent : 1;
-        /** @brief 바깥 형식 사슬에 public 이 아닌 고리가 있습니다(private · protected 중첩). 생성 코드는 이름공간 범위에서 이 이름을 쓰지 않는다(`CodeGenerator::makeDescProviderKey`). */
+        /** @brief 바깥 형식 사슬에 public 이 아닌 고리가 있습니다(private · protected 중첩). 생성 코드는 이름공간 범위에서 이 이름을 쓰지 않는다(`CodeEmit::makeDescProviderKey`). */
         uint8                  _bHidden  : 1;
         [[maybe_unused]] uint8 _reserved : 3;
 
@@ -441,6 +441,9 @@ namespace sw
         [[maybe_unused]] uint8 _reserved : 6;
 
         ParsedEnumInfo() noexcept;
+
+        /** @brief 이름 또는 한정 이름(`Mode::Idle`)이 가리키는 열거자입니다. 없거나 빈 글이면 nullptr 입니다. */
+        const ParsedEnumeratorInfo* findEnumerator( string_view enumeratorText ) const;
     };
 
     /**

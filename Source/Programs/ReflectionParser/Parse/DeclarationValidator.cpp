@@ -143,6 +143,61 @@ namespace sw
         return false;
     }
 
+    bool DeclarationValidator::validateDevEntries( const ParsedTypeInfo& type, const bool bComponent, const bool bSubsystem, const string_view subsystemName )
+    {
+        bool bValid       = true;
+        bool bHasDevEntry = ContainerUtil::containsIf( type._listProperty, []( const ParsedPropertyInfo& prop )
+        { return prop._watch.empty() == false; } );
+        for ( const ParsedFunctionInfo& method : type._listMethod )
+        {
+            const string owner     = TypeSpelling::joinScope( type._fullyQualifiedName, method._name );
+            const bool   bDevEntry = method.hasDevCommandName() || method.isWatch();
+            bHasDevEntry           = bHasDevEntry || bDevEntry;
+            if ( bDevEntry && method._tooltip.empty() )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONDevEntryTooltip", type._site, "FUNCTION( DevCommand | Watch | WallWatch ) '%#' 에 Tooltip 이 없다 - 도움말 줄이 그 글이다.", owner );
+                bValid = false;
+            }
+            // 감시 값의 인자는 단계의 `key` 하나다(글에서 바꾼다). 값을 못 내면 `optional` 로 비운다 — 오류 형식이 있는 `expected` 는 감시 값이 읽을 꼴이 아니다.
+            const bool bBadWatchSignature = method._bReturnsVoid == SW_TRUE || method._listParameter.size() > 1 || method._bReturnsExpected == SW_TRUE;
+            if ( method.isWatch() && bBadWatchSignature )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONWatchSignature", type._site,
+                                        "FUNCTION( Watch | WallWatch ) '%#' 는 수 · bool · 열거 · 글이나 그 optional 을 돌려주고 인자는 key 하나까지만 받는다.", owner );
+                bValid = false;
+            }
+            // 개발 명령의 실패 까닭은 `expected<void>` 의 오류 글이다. 값을 함께 내는 `expected<T>` 는 장치가 읽지 않아 실패가 성공으로 보인다.
+            const bool bReturnsExpectedValue = method._bReturnsExpected == SW_TRUE && method._bReturnsExpectedVoid == SW_FALSE;
+            if ( method._devCommand.has_value() && bReturnsExpectedValue )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONDevCommandExpected", type._site, "FUNCTION( DevCommand ) '%#' 는 실패 까닭을 expected<void> 로만 돌려준다 - 값을 함께 내는 expected<T> 의 실패는 읽히지 않는다.", owner );
+                bValid = false;
+            }
+            // 둘을 적으면 한 이름이 조용히 버려지고 `WaitUntil` 의 시한 규칙이 틀린다.
+            if ( method._watch.empty() == false && method._wallWatch.empty() == false )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONWatchClockTwice", type._site, "FUNCTION( Watch, WallWatch ) '%#' - 감시 값의 시계는 하나다. 하나만 남긴다.", owner );
+                bValid = false;
+            }
+        }
+        if ( bHasDevEntry == false || bComponent )
+            return bValid;
+        if ( bSubsystem == false )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORDevEntryOwner", type._site, "FUNCTION( DevCommand | Watch ) · PROPERTY( Watch ) 를 단 '%#' 가 Component 도 Subsystem 도 아니다 - 개발 도구가 인스턴스를 찾지 못한다.",
+                                    type._fullyQualifiedName );
+            return false;
+        }
+        if ( subsystemName != type._name )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORDevEntrySubsystemName", type._site,
+                                    "'%#' 의 %# 이 형식 이름과 다르다(읽은 값 '%#') - 개발 도구가 그 이름으로 서브시스템을 찾는다. SW_SUBSYSTEM_NAME( \"%#\", … ) 처럼 글 리터럴로 적는다.",
+                                    type._fullyQualifiedName, annotation::kSubsystemNameMember, subsystemName, type._name );
+            return false;
+        }
+        return bValid;
+    }
+
     bool DeclarationValidator::validateMemberFunctions( ParsedTypeInfo& type, const vector<ParsedMethodSignature>& listMethodSignature )
     {
         bool bValid = true;
@@ -362,6 +417,31 @@ namespace sw
         return bValid;
     }
 
+    bool DeclarationValidator::validateEnumSentinels( const ParsedEnumInfo& enumInfo )
+    {
+        bool       bValid           = true;
+        const bool bCountMissing    = enumInfo._countEnumerator.empty() == false && enumInfo.findEnumerator( enumInfo._countEnumerator ) == nullptr;
+        const bool bInvalidMissing  = enumInfo._invalidEnumerator.empty() == false && enumInfo.findEnumerator( enumInfo._invalidEnumerator ) == nullptr;
+        const bool bInvalidReported = bCountMissing && enumInfo._invalidEnumerator == enumInfo._countEnumerator; // Invalid 를 적지 않으면 Count 의 이름을 물려받는다
+        if ( bCountMissing )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMCountNotFound", enumInfo._site, "ENUM( Count = %# ) 가 가리키는 열거자가 '%#' 에 없다.", enumInfo._countEnumerator, enumInfo._fullyQualifiedName );
+            bValid = false;
+        }
+        if ( bInvalidMissing && bInvalidReported == false )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMInvalidNotFound", enumInfo._site, "ENUM( Invalid = %# ) 가 가리키는 열거자가 '%#' 에 없다.", enumInfo._invalidEnumerator, enumInfo._fullyQualifiedName );
+            bValid = false;
+        }
+        const bool bNeedsForwardDeclaration = enumInfo._bIsBitFlag && enumInfo._bNamespaceScope == SW_TRUE;
+        if ( bNeedsForwardDeclaration && enumInfo._underlyingType.empty() )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMFlagsUnderlying", enumInfo._site, "ENUM( Flags ) '%#' 의 기반 정수 형식을 읽지 못했다.", enumInfo._fullyQualifiedName );
+            bValid = false;
+        }
+        return bValid;
+    }
+
     bool DeclarationValidator::validateEnumeratorTexts( const ParsedEnumInfo& enumInfo )
     {
         bool                bValid = DeclarationValidatorInternal::isWrittenByAllOrNone( enumInfo, &ParsedEnumeratorInfo::_text, "Text" );
@@ -446,7 +526,7 @@ namespace sw
                     return false;
                 }
             }
-            // 아는 단위는 커스텀 메타 글이 아니라 런타임 메타데이터의 열거로 싣는다(`CodeGenerator::emitPropertyMetadata`).
+            // 아는 단위는 커스텀 메타 글이 아니라 런타임 메타데이터의 열거로 싣는다(`TypeDescGenerator::emitPropertyMetadata`).
         }
 
         if ( isInspectorModeAllowed( prop, false, site, owner ) == false )
@@ -510,6 +590,24 @@ namespace sw
                                 "PROPERTY( Interp ) on '%#' (%#) - only a single value of a builtin with the Interp role (ReflectBuiltins.xxx: numbers, float2/3/4, quaternion, Radians) "
                                 "can be animated by a value track.",
                                 owner, prop._typeName );
+        return false;
+    }
+
+    bool DeclarationValidator::isWatchAllowed( const ParsedPropertyInfo& prop, const CXType valueType, const string_view site, const string_view owner )
+    {
+        if ( prop._watch.empty() )
+            return true;
+        if ( prop._tooltip.empty() )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYWatchTooltip", site, "PROPERTY( Watch ) '%#' 에 Tooltip 이 없다 - 도움말 줄이 그 글이다.", owner );
+            return false;
+        }
+        const CXTypeKind typeKind     = clang_getCanonicalType( valueType ).kind;
+        const bool       bArithmetic  = CXType_Bool <= typeKind && typeKind <= CXType_LongDouble; // clang 의 종류 차례는 bool · 정수 · 실수가 이어진다(`Index.h`)
+        const bool       bSingleField = prop._bIsAccessor == SW_FALSE && prop._container._bIsContainer == SW_FALSE;
+        if ( bArithmetic && bSingleField )
+            return true;
+        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYWatchType", site, "PROPERTY( Watch ) '%#'(%#) 는 수나 bool 필드 하나에만 단다 - 그 밖의 값은 FUNCTION( Watch ) 로 둔다.", owner, prop._typeName );
         return false;
     }
 

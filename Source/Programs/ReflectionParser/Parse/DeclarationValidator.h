@@ -51,6 +51,13 @@ namespace sw
         [[nodiscard]] static bool validateEnumeratorRedirects( const ParsedEnumInfo& enumInfo );
 
         /**
+         * @brief `ENUM( Invalid = … , Count = … )` 이 적은 열거자가 있는지, `ENUM( Flags )` 의 기반 정수 형식을 읽었는지 봅니다. 틀리면 오류를 남기고 false 입니다.
+         * @details 끝 표식(`_countEnumerator`)을 정한 뒤에 부른다. 없는 이름을 경고로 두면 Invalid · Count 가 없는 열거형으로 조용히 등록된다.
+         *          기반 정수 형식은 비트 연산자 우산(`EnumDescGenerator::emitFlagTrait`)의 전방 선언이 쓴다.
+         */
+        [[nodiscard]] static bool validateEnumSentinels( const ParsedEnumInfo& enumInfo );
+
+        /**
          * @brief 열거자 고정 글(`ENUMERATOR( Text = … )`)을 검사합니다. 틀리면 오류를 남기고 false 입니다. 끝 표식(`_countEnumerator`)을 정한 뒤에 부른다.
          * @details 하나라도 적었으면 끝 표식을 뺀 모든 열거자가 비지 않은 글을 적고 글끼리 겹치지 않아야 한다. 빠진 열거자를 열거자 이름으로 대신하면 와이어 글이 말없이 달라진다.
          */
@@ -77,6 +84,12 @@ namespace sw
 
         /** @brief `Interp` 는 `ReflectBuiltins.xxx` 에서 Interp 역할인 내장 타입 값 하나에만 — 컨테이너 · 비트필드 · 그 밖의 타입은 그 헤더를 멈춥니다. */
         static bool isInterpAllowed( const ParsedPropertyInfo& prop, const TypeNameMap& typeNameMap, string_view site, string_view owner );
+
+        /**
+         * @brief `PROPERTY( Watch )` 가 도움말(`Tooltip`)이 있는 수 · bool 필드 하나에 붙었는지 봅니다. 아니면 알리고 false 입니다.
+         * @details 감시 값은 수 하나다(bool 은 0/1). 열거 · 글 · 컨테이너 · 접근자는 읽지 않는다. 그런 값은 `FUNCTION( Watch )` 로 둔다.
+         */
+        static bool isWatchAllowed( const ParsedPropertyInfo& prop, CXType valueType, string_view site, string_view owner );
 
         /**
          * @brief `RuntimeState` 칸의 형식이 상태 직렬화 · 상태 해시가 실을 수 있는 것인지 봅니다 — 내장 타입도 컨테이너도 `ReflectBuiltins.xxx` 의 State 역할이 있어야 합니다.
@@ -123,6 +136,14 @@ namespace sw
          *          빠진 멤버(`toText` …)와 바이트로 실을 수 없는 배치는 생성 코드의 `ReflectValueOpsOf` 가 컴파일에서 막는다.
          */
         [[nodiscard]] static bool validateValueType( const ParsedTypeInfo& type );
+
+        /**
+         * @brief 개발 명령 · 감시 값(`FUNCTION( DevCommand | Watch | WallWatch )` · `PROPERTY( Watch )`)의 도움말 · 서명과 그것을 단 형식을 봅니다. 틀리면 알리고 false 입니다.
+         * @details 개발 도구(`ReflectedDevEntrySubsystem`)는 형식 이름으로 인스턴스를 찾는다. 그래서 컴포넌트가 아니면 이름이 형식 이름과 같은 서브시스템이어야 한다.
+         *          이름 없는 개발 명령은 `exec` 가 오브젝트 이름으로 찾아 도움말 줄도 형식 조건도 없다. 필드 감시 값의 형식은 `isWatchAllowed` 가 본다.
+         * @param subsystemName 형식이 선언한 `kSubsystemName` 의 글. 선언이 없거나 글 리터럴이 아니면 비어 있다
+         */
+        [[nodiscard]] static bool validateDevEntries( const ParsedTypeInfo& type, bool bComponent, bool bSubsystem, string_view subsystemName );
 
         /**
          * @brief 멤버에 붙은 애노테이션이 REFLECT 타입 안에 있는지 봅니다. 아니면 알리고 false 입니다.

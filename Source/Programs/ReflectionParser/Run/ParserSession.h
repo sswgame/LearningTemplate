@@ -40,7 +40,7 @@ namespace sw
          */
         void loadReflectBuiltins();
         /**
-         * @brief 내장 표의 TYPE 줄을 적힌 차례대로 등록 이름으로 돌려줍니다. 글로 옮기는 일은 Emit(`CodeGenerator::makeReflectBuiltinsText`)이 한다.
+         * @brief 내장 표의 TYPE 줄을 적힌 차례대로 등록 이름으로 돌려줍니다. 글로 옮기는 일은 Emit(`BuiltinTypeGenerator::makeReflectBuiltinsText`)이 한다.
          * @details 표가 이 TU 에 컴파일돼 있어 읽기는 여기 두고, 파싱 쪽(TypeMap)이 방출(Emit)을 보지 않게 글 만들기와 나눴다(언리얼 UHT 의 파싱 · 출력 분리).
          */
         static vector<BuiltinTypeRegistration> collectBuiltinTypeRegistrations();

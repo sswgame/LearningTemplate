@@ -10,7 +10,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Emit/CodeGenerator.h"
+#include "Programs/ReflectionParser/Emit/BuiltinTypeGenerator.h"
 #include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
 #include "Programs/ReflectionParser/Run/ReflectionPipeline.h"
@@ -19,10 +19,10 @@ namespace sw
 {
     namespace
     {
-        /** @brief 내장 표로 `ReflectBuiltins.gen.cpp` 를 씁니다(글은 `CodeGenerator`, 쓰기는 `GeneratedFileUtil`). */
+        /** @brief 내장 표로 `ReflectBuiltins.gen.cpp` 를 씁니다(글은 `BuiltinTypeGenerator`, 쓰기는 `GeneratedFileUtil`). */
         [[nodiscard]] bool writeReflectBuiltinsGen( const ParserParams& params )
         {
-            if ( GeneratedFileUtil::writeIfChanged( params._emitBuiltinsGenPath, CodeGenerator::makeReflectBuiltinsText( params._moduleName ) ) == false )
+            if ( GeneratedFileUtil::writeIfChanged( params._emitBuiltinsGenPath, BuiltinTypeGenerator::makeReflectBuiltinsText( params._moduleName ) ) == false )
                 return false;
             SW_LOG_TRACE_ID( "ReflectBuiltinsLoader.EmittedTypeRegistrations", "Emitted TYPE registrations → %#", params._emitBuiltinsGenPath.str() );
             return true;

@@ -5,7 +5,7 @@
  *          모듈이 오르면 그 모듈의 형식을 훑어 줄을 짓고(`ModulePhase::TypesRegistered`), 내리기 전에 뺀다(`ModulePhase::Unloading`).
  *          줄은 `FunctionInfo` · `PropertyInfo` 를 쥐지 않고 부를 때마다 이름으로 찾는다. 내려간 모듈의 줄이 남아도 "형식이 없다" 로 진다.
  *          대상: 컴포넌트는 이름 붙은 오브젝트의 그 형식 컴포넌트(명령은 첫 낱말, 감시 값은 단계의 `target`. 감시 값 단계에 `target` 이 없으면 활성 씬에서 그 형식의
- *          컴포넌트 가운데 오브젝트 번호가 가장 작은 것 — `GameplayDebugTarget` 과 같은 규칙), 서브시스템은 이름이 형식 이름과 같은 것(`kSubsystemName`, 생성 코드가 컴파일에서 본다). 인스턴스 주소는 기반을 `void*` 로 넘긴다 — 기반이 객체 맨 앞이라는 것은 `SubsystemCollection::add` · `GameObject::addComponent` 가 지킨다.
+ *          컴포넌트 가운데 오브젝트 번호가 가장 작은 것 — `GameplayDebugTarget` 과 같은 규칙), 서브시스템은 이름이 형식 이름과 같은 것(`kSubsystemName`, 리플렉션 파서가 본다). 인스턴스 주소는 기반을 `void*` 로 넘긴다 — 기반이 객체 맨 앞이라는 것은 `SubsystemCollection::add` · `GameObject::addComponent` 가 지킨다.
  *          정적 감시 함수는 인스턴스 없이 부르고 `target` 을 받지 않는다(씬에서 하나를 고르는 검사를 함수가 지닌다).
  *          감시 함수의 인자는 단계의 `key` 하나다(글에서 바꾼다). `optional<T>` 를 돌려주면 비었을 때 값이 없다. 개발 명령이 `expected<void>` 를 돌려주면 오류 글이 실패 까닭이다.
  */

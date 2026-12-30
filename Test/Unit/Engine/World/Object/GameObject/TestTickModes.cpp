@@ -702,10 +702,18 @@ SW_TEST_CASE( TickModesTest, DeclaredTickEntryRegistersOnlyDeclaringType )
     SW_EXPECT_EQUAL( 1u, TickBatchRegistryTestAccess::getRegisteredCount( registry ) );
     SW_EXPECT_EQUAL( generationAfterAdd, registry.getGeneration() );
 
+    // 모드를 적은 형식의 줄은 틱 선언을 묻지 않고 그 모드로 오른다.
+    TickBatchRegistrySubsystem::Entry main        = TickBatchOf<TickModeMainDerivedTestComponent>::makeTickEntry( TickMode::Main );
+    const Subscription                mainBinding = registry.subscribeEntry( main );
+    SW_EXPECT_TRUE( mainBinding.isActive() );
+    SW_EXPECT_TRUE( registry.findDispatch( TickModeMainDerivedTestComponent::StaticType() )._mode == TickMode::Main );
+    SW_EXPECT_EQUAL( 2u, TickBatchRegistryTestAccess::getRegisteredCount( registry ) );
+    const uint32 generationAfterMain = registry.getGeneration();
+
     // 구독을 풀면 그 줄이 빠지고 세대가 오른다(일괄 목록이 다시 지어진다).
     declaredBinding.reset();
-    SW_EXPECT_EQUAL( 0u, TickBatchRegistryTestAccess::getRegisteredCount( registry ) );
-    SW_EXPECT_TRUE( registry.getGeneration() != generationAfterAdd );
+    SW_EXPECT_EQUAL( 1u, TickBatchRegistryTestAccess::getRegisteredCount( registry ) );
+    SW_EXPECT_TRUE( registry.getGeneration() != generationAfterMain );
 }
 
 SW_TEST_CASE( TickModesTest, DeferredQueueMergesThreadBuffersByKey )

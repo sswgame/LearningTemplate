@@ -75,7 +75,7 @@ namespace sw
 
     /**
      * @enum TickMode
-     * @brief 타입이 선언한 틱의 모드입니다(리플렉션 메타데이터 `REFLECT( TickMode = Batch|Task|Main )` — 생성기가 `SW_REGISTER_TICK_TYPE` 로 등록한다).
+     * @brief 타입이 선언한 틱의 모드입니다(리플렉션 메타데이터 `REFLECT( TickMode = Batch|Task|Main )` — 생성기가 `TickBatchOf::makeTickEntry` 줄로 등록한다).
      * @details 순서가 곧 우선입니다 — 한 오브젝트의 그룹 항목 중 가장 큰 값이 그 오브젝트의 모드입니다. 선언과 실제 일의 어긋남은 5-3 2 단계(잡 컨텍스트 형식)가 막는다.
      */
     ENUM()
