@@ -17,7 +17,6 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/EngineShaderText.h"
-#include "Unit/Engine/Rendering/Renderer/Scene/GPUSceneTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestGPUInstanceFlags )
@@ -276,7 +275,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, LightingChannelsMatchTheInstanceChannelBits 
  * @details 칸 순 인스턴스 다섯, 차례 → 칸 목록(뒤섞음), 배치 둘. 슬롯마다 배치 구간의 칸이 그 슬롯의 패스 · 레이어로 판정한 칸과 같아야 한다.
  *          변이: 목록이 판정을 보지 않으면 그림자 끈 칸이 그림자 슬롯에 남고, 열쇠를 나눠 쓰지 않으면 같은 값의 두 슬롯이 다른 구간을 받는다.
  */
-SW_TEST_CASE( GPUInstanceFlagsTest, CPUFilteredSlotListsMatchTheCullPredicate )
+SW_TEST_CASE( GPUInstanceFlagsTest, CPUFilteredSlotsMatchTheCullPredicate )
 {
     vector<GPUInstance> listInstance( 5 );
     listInstance[0]._instanceFlags = GPUInstance::kDefaultFlags;
@@ -295,14 +294,16 @@ SW_TEST_CASE( GPUInstanceFlagsTest, CPUFilteredSlotListsMatchTheCullPredicate )
         GPUCullSlotVisibility::makeShadow( 1u ),
         GPUCullSlotVisibility::makeView( GPUInstance::Flag::MainPass, 1u << 3 ),
         GPUCullSlotVisibility::makeShadow( 1u ) };
-    CPUFilteredSlotLists lists;
-    GPUSceneTestAccess::collectCPUFilteredSlotLists( listInstance, &listOrder, static_cast<uint32>( listOrder.size() ), listBatch, listSlot, lists );
-    SW_REQUIRE_EQUAL( listSlot.size(), lists._listSlotKey.size() );
-    SW_REQUIRE_FALSE( lists._listEntry.empty() );
-    SW_EXPECT_EQUAL( lists._listSlotKey[1], lists._listSlotKey[3] ); // 같은 (패스, 레이어) 는 목록 하나
+    GPUScene::CPUFilteredSlots filtered;
+    filtered.collect( listInstance, &listOrder, static_cast<uint32>( listOrder.size() ), listBatch, listSlot );
+    const vector<uint32>& listEntry = filtered.getEntries();
+    SW_REQUIRE_FALSE( listEntry.empty() );
+    SW_REQUIRE_FALSE( filtered.findSlotRanges( 1u ).empty() );
+    SW_EXPECT_TRUE( filtered.findSlotRanges( 1u ).data() == filtered.findSlotRanges( 3u ).data() ); // 같은 (패스, 레이어) 는 목록 하나
     for ( uint32 slotIndex = 0; slotIndex < static_cast<uint32>( listSlot.size() ); ++slotIndex )
     {
-        const uint32 key = lists._listSlotKey[slotIndex];
+        const vector_reference<const GPUScene::CPUFilteredSlots::Range> listRange = filtered.findSlotRanges( slotIndex );
+        SW_REQUIRE_TRUE( listRange.empty() || listRange.size() == listBatch.size() );
         for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( listBatch.size() ); ++batchIndex )
         {
             const GPUMeshBatch& batch = listBatch[batchIndex];
@@ -314,14 +315,12 @@ SW_TEST_CASE( GPUInstanceFlagsTest, CPUFilteredSlotListsMatchTheCullPredicate )
                     listExpected.push_back( slot );
             }
             // 거르지 않는 슬롯은 차례 → 칸 그대로(목록 앞부분)를 배치의 인스턴스 구간으로 읽는다.
-            const CPUFilteredSlotLists::Range range = key == CPUFilteredSlotLists::kUnfiltered
-                                                        ? CPUFilteredSlotLists::Range{ batch._instanceBase, batch._instanceCount }
-                                                        : lists._listKeyBatch[key * lists._batchCount + batchIndex];
-            SW_REQUIRE_TRUE( range._start + range._count <= lists._listEntry.size() );
+            const GPUScene::CPUFilteredSlots::Range range = listRange.empty() ? GPUScene::CPUFilteredSlots::Range{ batch._instanceBase, batch._instanceCount } : listRange[batchIndex];
+            SW_REQUIRE_TRUE( range._start + range._count <= listEntry.size() );
             SW_REQUIRE_EQUAL( listExpected.size(), static_cast<size_t>( range._count ) );
             for ( uint32 entryIndex = 0; entryIndex < range._count; ++entryIndex )
             {
-                SW_EXPECT_EQUAL( listExpected[entryIndex], lists._listEntry[range._start + entryIndex] );
+                SW_EXPECT_EQUAL( listExpected[entryIndex], listEntry[range._start + entryIndex] );
             }
         }
     }
@@ -340,12 +339,12 @@ SW_TEST_CASE( GPUInstanceFlagsTest, DefaultSceneBuildsNoCPUFilteredList )
         GPUCullSlotVisibility::makeView( GPUInstance::Flag::MainPass, GPUInstance::kAllLayers ),
         GPUCullSlotVisibility::makeShadow( ShadowTileDraw{}._lightingChannels ),
         GPUCullSlotVisibility::makeView( GPUInstance::Flag::Capture, GPUInstance::kAllLayers ) };
-    CPUFilteredSlotLists lists;
-    GPUSceneTestAccess::collectCPUFilteredSlotLists( listInstance, nullptr, 3u, listBatch, listSlot, lists );
-    SW_EXPECT_TRUE( lists._listEntry.empty() );
-    for ( const uint32 key : lists._listSlotKey )
+    GPUScene::CPUFilteredSlots filtered;
+    filtered.collect( listInstance, nullptr, 3u, listBatch, listSlot );
+    SW_EXPECT_TRUE( filtered.getEntries().empty() );
+    for ( uint32 slotIndex = 0; slotIndex < static_cast<uint32>( listSlot.size() ); ++slotIndex )
     {
-        SW_EXPECT_EQUAL( CPUFilteredSlotLists::kUnfiltered, key );
+        SW_EXPECT_TRUE( filtered.findSlotRanges( slotIndex ).empty() );
     }
     // 그림자 타일 · 빛의 기본 채널은 메시의 기본 채널과 같다. 채널을 정하지 않은 빛은 기본 메시의 그림자를 받는다.
     SW_EXPECT_EQUAL( shaderslot::kLightingChannelDefaultMask, ShadowTileDraw{}._lightingChannels );
@@ -380,7 +379,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, CullSlotPlanSetsCountAndVisibilityTogether )
 }
 
 /**
- * @brief [GPUInstanceFlagsTest] 슬롯 목록을 올리지 못하면 거르는 슬롯은 아무것도 그리지 않는다(`CPUFilteredSlotLists::skipFilteredSlots`)
+ * @brief [GPUInstanceFlagsTest] 슬롯 목록을 올리지 못하면 거르는 슬롯은 아무것도 그리지 않는다(`GPUScene::CPUFilteredSlots::skipFilteredSlots`)
  * @details 변이: 예전 폴백처럼 목록을 통째로 비우면 거르는 슬롯이 거르지 않는 슬롯으로 바뀌어 그림자를 끈 칸과 숨긴 레이어를 그린다.
  */
 SW_TEST_CASE( GPUInstanceFlagsTest, FailedCPUFilteredUploadDrawsNothingInFilteredSlots )
@@ -393,16 +392,17 @@ SW_TEST_CASE( GPUInstanceFlagsTest, FailedCPUFilteredUploadDrawsNothingInFiltere
     const vector<GPUCullSlotVisibility> listSlot{
         GPUCullSlotVisibility::makeView( GPUInstance::Flag::MainPass, GPUInstance::kAllLayers ),
         GPUCullSlotVisibility::makeShadow( 1u ) };
-    CPUFilteredSlotLists lists;
-    GPUSceneTestAccess::collectCPUFilteredSlotLists( listInstance, nullptr, 2u, listBatch, listSlot, lists );
-    SW_REQUIRE_FALSE( lists._listEntry.empty() );
-    SW_REQUIRE_TRUE( lists._listSlotKey[1] != CPUFilteredSlotLists::kUnfiltered );
+    GPUScene::CPUFilteredSlots filtered;
+    filtered.collect( listInstance, nullptr, 2u, listBatch, listSlot );
+    SW_REQUIRE_FALSE( filtered.getEntries().empty() );
+    SW_REQUIRE_FALSE( filtered.findSlotRanges( 1u ).empty() );
 
-    lists.skipFilteredSlots();
-    SW_EXPECT_TRUE( lists._listEntry.empty() );
-    SW_EXPECT_EQUAL( CPUFilteredSlotLists::kUnfiltered, lists._listSlotKey[0] );
-    SW_REQUIRE_TRUE( lists._listSlotKey[1] != CPUFilteredSlotLists::kUnfiltered );
-    for ( const CPUFilteredSlotLists::Range& range : lists._listKeyBatch )
+    filtered.skipFilteredSlots();
+    SW_EXPECT_TRUE( filtered.getEntries().empty() );
+    SW_EXPECT_TRUE( filtered.findSlotRanges( 0u ).empty() );
+    const vector_reference<const GPUScene::CPUFilteredSlots::Range> listRange = filtered.findSlotRanges( 1u );
+    SW_REQUIRE_EQUAL( listBatch.size(), listRange.size() );
+    for ( const GPUScene::CPUFilteredSlots::Range& range : listRange )
     {
         SW_EXPECT_EQUAL( 0u, range._count );
     }

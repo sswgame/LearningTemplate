@@ -13353,7 +13353,7 @@
     "GBufferChannelDesc": "GBufferLayout::AttachmentDesc::ChannelDesc — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "GPUBatchMemberEntry": "GPUBatchMembershipPatch::MemberEntry — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "GPUMaterialElement": "GPUMaterialGroup::Element — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
-    "GPUMaterialGroupBuffer": "GPUScene::MaterialGroupBuffer — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
+    "GPUMaterialGroupBuffer": "GPUScene::MaterialGroupBuffers — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "GPUMeshletDrawJob": "GPUMeshletCulling::DrawJob — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "GameFeatureRegistration": "GameFeatureSubsystem::Registration — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "GameModeViewBatch": "GameModeViewComponent::Batch — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
@@ -14235,6 +14235,12 @@
     "prepareCascadeCullInputs": "CullSlots::addCascades 로(2026-12-30)",
     "prepareLocalShadowCullInputs": "CullSlots::addLocalShadows 로(2026-12-30)",
     "findLocalShadowCullSlot": "CullSlots::getLocalShadows().select 로(2026-12-30)",
+    "CPUFilteredSlotLists": "GPUScene::CPUFilteredSlots — 목록 · 버퍼 · 다시 거를 깃발을 한 형식이 갖는다(2026-12-30)",
+    "collectCPUFilteredSlotLists": "CPUFilteredSlots::collect 로(2026-12-30)",
+    "refreshCPUFilteredSlotLists": "CPUFilteredSlots::refresh 로(2026-12-30)",
+    "uploadMaterialGroups": "GPUScene::MaterialGroupBuffers::upload 로(2026-12-30)",
+    "computeMaterialGroupStride": "MaterialGroupBuffers::computeStride 로(2026-12-30)",
+    "bindBatchMaterials": "MaterialGroupBuffers::bind 로(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

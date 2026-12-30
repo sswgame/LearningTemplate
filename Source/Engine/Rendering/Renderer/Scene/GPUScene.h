@@ -73,7 +73,7 @@ namespace sw
 
     /**
      * @brief 컬링 슬롯 하나가 그리는 패스와 거르는 비트입니다. 슬롯을 나누는 쪽(`FrameRenderer::assignCullSlots`)이 프레임마다 정한다.
-     * @details GPU 컬링(`GPUCullView::_visibility`, scene_compute_params.hlsli)과 컬링이 없는 길(`GPUScene::collectCPUFilteredSlotLists`)이 이 값 하나를 같은 판정(`GPUInstance::isVisibleInView`)으로 읽어
+     * @details GPU 컬링(`GPUCullView::_visibility`, scene_compute_params.hlsli)과 컬링이 없는 길(`GPUScene::CPUFilteredSlots`)이 이 값 하나를 같은 판정(`GPUInstance::isVisibleInView`)으로 읽어
      *          두 길이 같은 인스턴스를 그린다. 카메라 행은 렌더 레이어, 그림자 행은 빛의 조명 채널로 거른다. 두 마스크는 인스턴스 플래그의 다른 비트라
      *          만드는 함수를 둘로 나눠 마스크를 다른 칸으로 잘못 밀 수 없게 한다.
      */
@@ -107,50 +107,6 @@ namespace sw
     private:
         GPUInstance::Flag _pass{ GPUInstance::Flag::MainPass };
         uint32            _viewBits{ GPUInstance::makeViewLayerBits( GPUInstance::kAllLayers ) };
-    };
-
-    /**
-     * @brief 컬링이 없는 길(GPU 가 개수를 채우지 않는 업로드)이 슬롯마다 거른 목록입니다(`GPUScene::collectCPUFilteredSlotLists`).
-     * @details 정점 셰이더는 두 길 모두 가시 목록 자리(`g_SwVisibleInstanceIDs`)에서 칸을 읽는다. 모든 인스턴스가 통과하는 슬롯은 차례 → 칸 목록을 그대로 읽고,
-     *          거르는 슬롯은 같은 (패스, 레이어) 끼리 하나씩인 거른 목록을 읽는다(언리얼이 GPUScene 없는 길에서 뷰마다 보이는 프리미티브 목록을 CPU 로 모으는 자리).
-     */
-    struct CPUFilteredSlotLists
-    {
-        /// @brief 거른 목록 안에서 배치 하나의 구간입니다(간접 인자의 시작 인스턴스 · 개수).
-        struct Range
-        {
-            uint32 _start{ 0 };
-            uint32 _count{ 0 };
-        };
-        /// @brief `_listSlotKey` 에서 거르지 않는 슬롯입니다.
-        static constexpr uint32 kUnfiltered = ~0u;
-
-        vector<uint32>                _listEntry;    ///< 걸 목록: 앞 차례 수만큼은 차례 → 칸 그대로, 그 뒤로 열쇠마다 배치 순으로 거른 칸. 거르는 슬롯이 없으면 비어 있다
-        vector<uint32>                _listSlotKey;  ///< 슬롯마다 열쇠 번호(`_listKey`), 거르지 않으면 `kUnfiltered`
-        vector<GPUCullSlotVisibility> _listKey;      ///< 거르는 (패스, 레이어)
-        vector<Range>                 _listKeyBatch; ///< 열쇠 × 배치 수 — 열쇠 k 의 배치 b 구간은 `k × _batchCount + b`
-        uint32                        _batchCount{ 0 };
-
-        void clear()
-        {
-            _listEntry.clear();
-            _listSlotKey.clear();
-            _listKey.clear();
-            _listKeyBatch.clear();
-            _batchCount = 0;
-        }
-        /**
-         * @brief 목록을 올리지 못한 프레임에 거르는 슬롯이 아무것도 그리지 않게 합니다. 거르지 않는 슬롯은 차례 → 칸 목록을 그대로 읽는다.
-         * @details 걸 목록을 비우고 열쇠마다 배치 구간의 개수를 0 으로 둔다. 슬롯 → 열쇠는 남긴다. 마스크 없이 그리는 폴백은 숨긴 레이어 · 그림자를 끈 물체를 보이게 한다.
-         */
-        void skipFilteredSlots()
-        {
-            _listEntry.clear();
-            for ( Range& range : _listKeyBatch )
-            {
-                range = Range{};
-            }
-        }
     };
 
     /**
@@ -215,6 +171,66 @@ namespace sw
         {
             uint32 _batchIndex{ 0 };    ///< 올린 배치 표의 번호
             uint32 _instanceCount{ 0 }; ///< 그 배치의 인스턴스 수
+        };
+
+        /**
+         * @class CPUFilteredSlots
+         * @brief 컬링이 없는 길(GPU 가 개수를 채우지 않는 업로드)이 슬롯마다 거른 목록과 그 버퍼입니다.
+         * @details 정점 셰이더는 두 길 모두 가시 목록 자리(`g_SwVisibleInstanceIDs`)에서 칸을 읽는다. 모든 인스턴스가 통과하는 슬롯은 차례 → 칸 목록을 그대로 읽고,
+         *          거르는 슬롯은 같은 (패스, 레이어) 끼리 하나씩인 거른 목록을 읽는다(언리얼이 GPUScene 없는 길에서 뷰마다 보이는 프리미티브 목록을 CPU 로 모으는 자리).
+         *          거르는 슬롯이 없으면 목록이 비고, 부르는 쪽은 차례 → 칸 목록을 건다(`getCPUFilteredInstanceList`).
+         */
+        class SW_API CPUFilteredSlots
+        {
+        public:
+            /// @brief 목록 안에서 배치 하나의 구간입니다(간접 인자의 시작 인스턴스 · 개수).
+            struct Range
+            {
+                uint32 _start{ 0 };
+                uint32 _count{ 0 };
+            };
+
+            /**
+             * @brief 목록을 다시 만듭니다(CPU 만 — 올리기는 `refresh`). 슬롯마다 차례 구간 [배치 인스턴스 시작, + 개수) 에서 `GPUCullSlotVisibility::isVisible` 를 통과한 칸만 차례대로 남긴다(투명 순서 그대로).
+             * @details 모든 인스턴스가 함께 가진 비트로 슬롯을 먼저 본다 — 기본 장면(모든 패스 · 레이어 0, 카메라 모든 레이어)은 목록을 만들지 않고 끝난다.
+             *          같은 (패스, 레이어) 슬롯은 목록 하나를 나눠 쓴다. 차례 목록 @p pListOrder 가 없으면 차례가 곧 칸이다.
+             */
+            void collect( const vector<GPUInstance>& listInstance, const vector<uint32>* pListOrder, uint32 orderCount, vector_reference<const GPUMeshBatch> listBatch,
+                          vector_reference<const GPUCullSlotVisibility> listSlot );
+            /** @brief @p snapshot 의 목록을 다시 만들어 올립니다. 올리지 못하면 거르는 슬롯은 이번에 그리지 않고(`skipFilteredSlots`) 다음 업로드가 다시 하게 둡니다(`isDirty`). */
+            void refresh( const RHIUploadPhase& phase, const GPUSceneSnapshot& snapshot, vector_reference<const GPUCullSlotVisibility> listSlot );
+            /**
+             * @brief 목록을 올리지 못한 프레임에 거르는 슬롯이 아무것도 그리지 않게 합니다. 거르지 않는 슬롯은 차례 → 칸 목록을 그대로 읽는다.
+             * @details 걸 목록을 비우고 열쇠마다 배치 구간의 개수를 0 으로 둔다. 슬롯 → 열쇠는 남긴다. 마스크 없이 그리는 폴백은 숨긴 레이어 · 그림자를 끈 물체를 보이게 한다.
+             */
+            void skipFilteredSlots();
+            /** @brief 목록을 비웁니다(GPU 가 개수를 채우는 업로드 — 그 길은 컬링이 거른다). 버퍼는 남긴다. */
+            void clear();
+            /** @brief 슬롯의 패스 · 레이어가 바뀌었습니다. 다음 업로드가 목록을 다시 거릅니다. */
+            void markDirty() { _bDirty = SW_TRUE; }
+            /** @brief 버퍼를 놓고 목록을 비웁니다. 다음 업로드가 다시 만든다. */
+            void release( IRHIDevice* pDevice );
+
+            /** @brief 스냅샷이 그대로여도 다음 업로드가 목록을 다시 걸러야 하면 true 입니다. */
+            bool isDirty() const { return _bDirty != SW_FALSE; }
+            /** @brief 걸 목록입니다: 앞 차례 수만큼은 차례 → 칸 그대로, 그 뒤로 열쇠마다 배치 순으로 거른 칸. 거르는 슬롯이 없으면 비어 있다. */
+            const vector<uint32>& getEntries() const { return _listEntry; }
+            /** @brief `getEntries` 를 올린 버퍼입니다. */
+            const RHIStructuredBuffer& getBuffer() const { return _buffer; }
+            /** @brief 거르는 슬롯 @p slot 의 배치마다의 구간입니다. 거르지 않는 슬롯이면 비어 있고, 그 슬롯은 배치의 인스턴스 구간을 그대로 읽는다. */
+            vector_reference<const Range> findSlotRanges( uint32 slot ) const;
+
+        private:
+            /// @brief `_listSlotKey` 에서 거르지 않는 슬롯입니다.
+            static constexpr uint32 kUnfiltered = ~0u;
+
+            vector<uint32>                _listEntry;    ///< 걸 목록(`getEntries`)
+            vector<uint32>                _listSlotKey;  ///< 슬롯마다 열쇠 번호(`_listKey`), 거르지 않으면 `kUnfiltered`
+            vector<GPUCullSlotVisibility> _listKey;      ///< 거르는 (패스, 레이어)
+            vector<Range>                 _listKeyBatch; ///< 열쇠 × 배치 수 — 열쇠 k 의 배치 b 구간은 `k × _batchCount + b`
+            uint32                        _batchCount{ 0 };
+            RHIStructuredBuffer           _buffer; ///< `_listEntry` 를 올린 버퍼
+            uint8                         _bDirty{ SW_TRUE };
         };
 
         GPUScene()  = default;
@@ -367,7 +383,7 @@ namespace sw
          * @brief 이번 프레임의 컬링 슬롯을 정합니다. 슬롯 수는 @p listSlot 의 길이이고(주 시점 두 칸 이상), 원소가 그 슬롯이 그리는 패스와 보는 레이어입니다. 업로드 전에 RT 가 부릅니다.
          * @details 슬롯마다 간접 인자와 가시 목록이 따로 있어야 한다. 컬링은 개수를 0에서 세므로 두 뷰가 한 슬롯을 나눠 쓰면 앞 뷰의 개수 위에 뒤 뷰가 더한다.
          *          수와 값을 한 목록으로 받아 값을 정하지 않은 슬롯이나 슬롯 밖에 정한 값이 생기지 않는다. 늘면 다음 업로드가 새 슬롯의 구간을 만든다.
-         *          GPU 컬링은 디스패치할 때 값을 읽고, 컬링이 없는 길은 값이 바뀐 업로드에서 슬롯 목록을 다시 거른다(`collectCPUFilteredSlotLists`).
+         *          GPU 컬링은 디스패치할 때 값을 읽고, 컬링이 없는 길은 값이 바뀐 업로드에서 슬롯 목록을 다시 거른다(`CPUFilteredSlots::refresh`).
          */
         void setCullSlots( const vector<GPUCullSlotVisibility>& listSlot );
         /** @brief 슬롯 @p cullViewIndex 의 패스 · 레이어입니다. 슬롯 밖이면 범위 검사가 멈춘다(`setCullSlots` 로 정한 슬롯만 읽는다). */
@@ -375,9 +391,9 @@ namespace sw
         /**
          * @brief 컬링이 없는 길에서 가시 목록 자리(`g_SwVisibleInstanceIDs`)에 거는 버퍼입니다. 거르는 슬롯이 있으면 슬롯별 목록, 없으면 차례 → 칸 목록(`getInstanceOrderBuffer`)이다.
          */
-        const RHIStructuredBuffer& getCPUFilteredInstanceList() const { return _cpuFiltered._listEntry.empty() ? _instanceOrder : _cpuFilteredList; }
+        const RHIStructuredBuffer& getCPUFilteredInstanceList() const { return _cpuFiltered.getEntries().empty() ? _instanceOrder : _cpuFiltered.getBuffer(); }
         /** @brief `getCPUFilteredInstanceList` 의 원소 수입니다. */
-        uint32 getCPUFilteredInstanceListCount() const { return _cpuFiltered._listEntry.empty() ? getInstanceOrderCount() : static_cast<uint32>( _cpuFiltered._listEntry.size() ); }
+        uint32 getCPUFilteredInstanceListCount() const { return _cpuFiltered.getEntries().empty() ? getInstanceOrderCount() : static_cast<uint32>( _cpuFiltered.getEntries().size() ); }
         /** @brief 배치 테이블 구조 버퍼입니다. SRV 는 컬링 컴퓨트 t1 · 그래픽스 t9 g_SwBatches 가 읽는다. */
         const RHIStructuredBuffer& getBatchInfoBuffer() const { return _batchInfo; }
         /** @brief 배치 [@p first, +@p count) 를 압축 구간 여럿으로 빈틈없이 나눌 수 있으면 true 입니다 — 아니면 원래 인자로 그린다. */
@@ -482,41 +498,67 @@ namespace sw
         }
 
     private:
-        /// @brief 머티리얼 그룹의 GPU 버퍼입니다. RT 가 소유하며, 셰이더 경로를 키로 스냅샷을 넘어 재사용합니다.
-        struct MaterialGroupBuffer
+        /**
+         * @class MaterialGroupBuffers
+         * @brief 셰이더 타입(그룹)마다의 머티리얼 데이터 구조 버퍼입니다. 스냅샷을 넘어 재사용하고, 바뀐 원소만 올립니다.
+         * @details 올린 바이트의 거울 · 올린 사본 · 올린 목록을 함께 들어, 올리기가 받아들여진 것만 "올렸다" 고 기록한다. 거절된 그룹은 다음 호출이 다시 낸다.
+         */
+        class MaterialGroupBuffers
         {
-            RHIStructuredBuffer _slot;
-            /** @brief 마지막으로 올린 바이트입니다(버퍼의 CPU 거울). 원소가 바뀌면 그 원소 칸만 고치고 그 구간만 올립니다. */
-            vector<uint8> _lastBytes;
-            /** @brief 원소마다 마지막으로 올린 사본입니다(`_lastBytes` 와 같은 번호). 사본은 바뀌면 새 객체라(`MaterialRenderBinding`) 포인터가 같으면 바이트도 같다 — 붙들어 두어 주소가 다시 쓰이지 않는다. */
-            vector<shared_ptr<const MaterialRenderSnapshot>> _listUploadedData;
+        public:
+            /**
+             * @brief 그룹마다 머티리얼 패킹 바이트를 원소 stride 로 이어 붙여 구조 버퍼에 올립니다(RT).
+             * @details 그룹 목록이 지난번 올린 것과 같은 객체면(게임 스레드는 공유 중인 목록을 베껴 고친다) 아무것도 하지 않는다 — 정지한 머티리얼의 비용이 포인터 비교 하나다.
+             *          목록이 바뀌었으면 사본이 바뀐 원소만 그 칸을 올린다(유니티 SRP Batcher 의 바뀐 머티리얼 CBUFFER 만 올리기). 버퍼를 새로 만들거나 stride · 원소 수가 바뀌면 그룹 전체를 올린다.
+             */
+            void upload( const RHIUploadPhase& phase, shared_ptr<const vector<GPUMaterialGroup>> pListGroup );
+            /** @brief 그룹당 한 번 푼 버퍼와 SRV 를 배치에 기록합니다. @p listGroup 은 방금 올린 목록이다. */
+            void bind( const vector<GPUMaterialGroup>& listGroup, const vector<GPUMeshBatch>& listBatch, vector<GPUMeshBatchBinding>& inoutListBinding );
+            /** @brief 버퍼를 모두 놓습니다. 다음 업로드는 목록이 같아도 다시 올립니다. */
+            void release( IRHIDevice* pDevice );
+
+        private:
+            /// @brief 그룹 하나의 GPU 버퍼입니다.
+            struct GroupBuffer
+            {
+                RHIStructuredBuffer _slot;
+                /** @brief 마지막으로 올린 바이트입니다(버퍼의 CPU 거울). 원소가 바뀌면 그 원소 칸만 고치고 그 구간만 올립니다. */
+                vector<uint8> _lastBytes;
+                /** @brief 원소마다 마지막으로 올린 사본입니다(`_lastBytes` 와 같은 번호). 사본은 바뀌면 새 객체라(`MaterialRenderBinding`) 포인터가 같으면 바이트도 같다 — 붙들어 두어 주소가 다시 쓰이지 않는다. */
+                vector<shared_ptr<const MaterialRenderSnapshot>> _listUploadedData;
+            };
+            /// @brief 그룹에서 (버퍼, SRV, 원소 수)를 찾는 테이블입니다. 배치 루프가 조회 대신 읽습니다. 프레임마다 다시 채웁니다.
+            struct ResolvedGroup
+            {
+                RHIBufferHandle   _buffer{ 0 };
+                RHIBufferSRVIndex _srv{ kInvalidDescriptorIndex };
+                uint32            _elementCount{ 0 };
+            };
+
+            /// @brief 그룹 버퍼를 처음 만들 때의 원소 수 하한입니다.
+            static constexpr uint32 kMinElementCount = 16u;
+
+            /**
+             * @brief 그룹의 원소 stride 를 셰이더 리플렉션이 준 구조버퍼 원소 크기에서 구합니다. 그룹은 stride 별로 나뉘며, 핫 리로드로 어긋나면 가장 큰 것을 씁니다.
+             * @return 올릴 원소가 없으면 0 입니다.
+             */
+            static uint32 computeStride( const GPUMaterialGroup& group );
+            /**
+             * @brief 그룹 하나의 머티리얼 바이트를 stride 로 이어 붙여 구조 버퍼에 올립니다(사본이 바뀐 원소만 — 버퍼 · stride · 원소 수가 바뀌면 전체).
+             * @return 바뀐 것이 없으면 `Accepted`, 버퍼를 못 만들었으면 `Rejected`, 그 밖에는 업로드 결과입니다. `Accepted` 가 아니면 `upload` 가 다음 호출에 다시 낸다.
+             */
+            [[nodiscard]] RHISubmitResult uploadGroup( const RHIUploadPhase& phase, const GPUMaterialGroup& group );
+
+        private:
+            /// @brief 그룹 버퍼 열쇠(`GPUMaterialGroup::_bufferKey`)에서 버퍼를 찾는 맵입니다.
+            unordered_map<uint64, GroupBuffer> _mapBuffer;
+            vector<uint8>                      _listScratchByte;
+            vector<RHIBufferCopyRegion>        _listScratchRegion;
+            vector<ResolvedGroup>              _listScratchResolved;
+            /// @brief 마지막으로 올린 그룹 목록입니다(공유 참조). 이번 목록과 같은 객체면 올릴 것이 없다.
+            shared_ptr<const vector<GPUMaterialGroup>> _pListUploaded;
         };
 
-        /// @brief 그룹에서 (버퍼, SRV, 원소 수)를 찾는 테이블입니다. 배치 루프가 조회 대신 읽습니다. 프레임마다 다시 채웁니다.
-        struct ResolvedGroup
-        {
-            RHIBufferHandle   _buffer{ 0 };
-            RHIBufferSRVIndex _srv{ kInvalidDescriptorIndex };
-            uint32            _elementCount{ 0 };
-        };
-        /**
-         * @brief 그룹마다 머티리얼 패킹 바이트를 원소 stride 로 이어 붙여 구조 버퍼에 올리고, 배치에 버퍼와 SRV 를 기록합니다(RT).
-         * @details 그룹 목록이 지난번 올린 것과 같은 객체면(게임 스레드는 공유 중인 목록을 베껴 고친다) 아무것도 하지 않는다 — 정지한 머티리얼의 비용이 포인터 비교 하나다.
-         *          목록이 바뀌었으면 사본이 바뀐 원소만 그 칸을 올린다(유니티 SRP Batcher 의 바뀐 머티리얼 CBUFFER 만 올리기). 버퍼를 새로 만들거나 stride · 원소 수가 바뀌면 그룹 전체를 올린다.
-         */
-        void uploadMaterialGroups( const RHIUploadPhase& phase );
-        /**
-         * @brief 그룹의 원소 stride 를 셰이더 리플렉션이 준 구조버퍼 원소 크기에서 구합니다. 그룹은 stride 별로 나뉘며, 핫 리로드로 어긋나면 가장 큰 것을 씁니다.
-         * @return 올릴 원소가 없으면 0 입니다.
-         */
-        static uint32 computeMaterialGroupStride( const GPUMaterialGroup& group );
-        /**
-         * @brief 그룹 하나의 머티리얼 바이트를 stride 로 이어 붙여 구조 버퍼에 올립니다(사본이 바뀐 원소만 — 버퍼 · stride · 원소 수가 바뀌면 전체).
-         * @return 바뀐 것이 없으면 `Accepted`, 버퍼를 못 만들었으면 `Rejected`, 그 밖에는 업로드 결과입니다. `Accepted` 가 아니면 `uploadMaterialGroups` 가 다음 호출에 다시 낸다.
-         */
-        [[nodiscard]] RHISubmitResult uploadMaterialGroup( const RHIUploadPhase& phase, const GPUMaterialGroup& group );
-        /** @brief 그룹당 한 번 푼 버퍼와 SRV 를 배치에 기록합니다. */
-        void bindBatchMaterials();
         /** @brief 배치 메시를 정점 풀에 모으고(동적 메시 포함) 배치에 풀 버퍼와 시작 정점을 적습니다. 풀 밖 배치는 자기 정점 버퍼를 만듭니다. 풀이 바뀌면 배치 테이블을 더티로 둡니다. */
         void updateVertexPool( IRHIDevice* pDevice, uint32 meshPoolMaxVertices );
         /** @brief 칸 순 인스턴스 버퍼를 확보해 바뀐 칸만(처음 · 다시 만든 버퍼는 전체) 올리고, 차례 → 칸 목록과 뷰마다의 가시 인스턴스 ID 버퍼를 확보합니다. */
@@ -559,8 +601,6 @@ namespace sw
         bool isMeshletBatch( uint32 batchIndex ) const;
         /** @brief 한 슬롯의 인자(`_listScratchIndirectCommand`)를 슬롯 수만큼 이어 `_listScratchSlotArgs` 에 깝니다. GPU 가 개수를 채우면 시작 인스턴스에 슬롯의 가시 구간 시작을 더한다. */
         void fillSlotArgs();
-        /** @brief 컬링이 없는 길이면 슬롯별 목록(`_cpuFiltered`)을 다시 거르고 올립니다. GPU 가 개수를 채우면 비운다(그 길은 컬링이 거른다). */
-        void refreshCPUFilteredSlotLists( const RHIUploadPhase& phase );
         /**
          * @brief 움직임 기록을 한 걸음 나아가게 합니다(CPU 만, 올리기는 `uploadMotionHistory`). 스냅샷마다 한 번 부른다(내용이 그대로여도). 멈춘 물체의 지난 행렬이 이번 것이 되어야 속도가 0 이 된다.
          */
@@ -598,15 +638,6 @@ namespace sw
         bool hasAllVisibleBuffers() const { return _cullVisible._buffer != nullptr && _cullVisible._capacityElements >= _cullLayout.getVisibleCount(); }
 
         /**
-         * @brief 컬링이 없는 길의 슬롯별 목록을 만듭니다. 슬롯마다 차례 구간 [배치 인스턴스 시작, + 개수) 에서 `GPUCullSlotVisibility::isVisible` 를 통과한 칸만 차례대로 남긴다(투명 순서 그대로).
-         * @details 모든 인스턴스가 함께 가진 비트로 슬롯을 먼저 본다 — 기본 장면(모든 패스 · 레이어 0, 카메라 모든 레이어)은 목록을 만들지 않고 끝난다.
-         *          같은 (패스, 레이어) 슬롯은 목록 하나를 나눠 쓴다. 차례 목록 @p pListOrder 가 없으면 차례가 곧 칸이다.
-         */
-        FUNCTION( TestCallable )
-        static void collectCPUFilteredSlotLists( const vector<GPUInstance>& listInstance, const vector<uint32>* pListOrder, uint32 orderCount, vector_reference<const GPUMeshBatch> listBatch,
-                                                 vector_reference<const GPUCullSlotVisibility> listSlot, CPUFilteredSlotLists& outLists );
-
-        /**
          * @brief 이어 그리는 배치를 간접 인자 압축 구간으로 나눕니다 — 구간마다 컬링 뒤 살아남은 인자만 앞으로 모아 개수 버퍼로 그린다(gpu_cull.hlsl `SW_CULL_COMPACT_ARGS`).
          * @details 구간은 어느 패스에서도 함께 그리거나 함께 거르는 배치만 잇는다(같은 정점 버퍼 · 머티리얼 묶음 · 셰이더 변형 · 그림자 정적 여부, 불투명과 투명은 가른다). 패스가 더 잘게 나누면
          *          (머티리얼 상수 버퍼를 거는 셰이더 · 입자가 끼는 자리) 그 묶음은 원래 인자로 그린다(`isCompactSegmentSpan`) — 그림은 늘 같다.
@@ -627,18 +658,12 @@ namespace sw
          * @brief 배치마다의 렌더 쪽 값입니다(`_snapshot` 의 배치와 같은 번호). 스냅샷을 받을 때마다 기본값으로 다시 깔고(`applyCPUSnapshot`) upload 가 채운다.
          * @details 예전에는 받은 배치 사본에 덧썼다 — 프레임마다 새 사본이 왔으므로 다시 까는 것이 같은 수명이다.
          */
-        vector<GPUMeshBatchBinding> _listBatchBinding;
-        /// @brief 그룹 버퍼 열쇠(`GPUMaterialGroup::_bufferKey`)에서 머티리얼 데이터 GPU 버퍼를 찾는 맵입니다(RT 영속, 스냅샷 교체와 무관).
-        unordered_map<uint64, MaterialGroupBuffer> _mapMaterialGroupBuffer;
-        vector<uint8>                              _listMaterialScratch;
-        vector<RHIBufferCopyRegion>                _listMaterialRegionScratch;
-        vector<ResolvedGroup>                      _listResolvedGroupScratch;
-        /// @brief 마지막으로 올린 머티리얼 그룹 목록입니다(공유 참조). 이번 스냅샷의 목록과 같은 객체면 올릴 것이 없다. GPU 버퍼를 놓으면 비운다.
-        shared_ptr<const vector<GPUMaterialGroup>> _pListUploadedMaterialGroup;
-        vector<RHIDrawIndexedIndirectCommand>      _listScratchIndirectCommand;
-        vector<GPUBatchInfo>                       _listScratchBatchInfo;
-        vector<uint32>                             _listCompactSegmentCount; ///< 배치마다 압축 구간 머리면 배치 수, 아니면 0(배치 표와 함께 정한다)
-        vector<MultiPassSortBatch>                 _listMultiPassSortBatch;  ///< `GPUBatchSortMode::MultiPass` 배치의 번호(배치 표와 함께 정한다)
+        vector<GPUMeshBatchBinding>           _listBatchBinding;
+        MaterialGroupBuffers                  _materialGroupBuffers; ///< 머티리얼 데이터 GPU 버퍼(RT 영속, 스냅샷 교체와 무관)
+        vector<RHIDrawIndexedIndirectCommand> _listScratchIndirectCommand;
+        vector<GPUBatchInfo>                  _listScratchBatchInfo;
+        vector<uint32>                        _listCompactSegmentCount; ///< 배치마다 압축 구간 머리면 배치 수, 아니면 0(배치 표와 함께 정한다)
+        vector<MultiPassSortBatch>            _listMultiPassSortBatch;  ///< `GPUBatchSortMode::MultiPass` 배치의 번호(배치 표와 함께 정한다)
         /// @brief 부분 인스턴스 업로드용 영역 목록입니다. 프레임마다 다시 채워 쓰며 할당을 반복하지 않습니다.
         vector<RHIBufferCopyRegion> _listScratchCopyRegion;
         /// @brief 바뀐 칸을 모은 구간입니다(스크래치).
@@ -681,14 +706,11 @@ namespace sw
         vector<uint8>                         _listLODStateUndefined = vector<uint8>( static_cast<size_t>( kCullSlotsPerView ), SW_TRUE );
         vector<RHIDrawIndexedIndirectCommand> _listScratchSlotArgs;                                                                            ///< 모든 슬롯의 간접 인자(스크래치, `uploadIndirectArgs`)
         vector<GPUCullSlotVisibility>         _listSlotVisibility = vector<GPUCullSlotVisibility>( static_cast<size_t>( kCullSlotsPerView ) ); ///< 슬롯마다의 패스 · 레이어(`setCullSlots`, 길이가 슬롯 수)
-        CPUFilteredSlotLists                  _cpuFiltered;                                                                                    ///< 컬링이 없는 길의 슬롯별 목록(`refreshCPUFilteredSlotLists`)
-        RHIStructuredBuffer                   _cpuFilteredList;                                                                                ///< `_cpuFiltered._listEntry` 를 올린 버퍼(`getCPUFilteredInstanceList`)
-        /// @brief 컬링이 없는 길에서 슬롯의 패스 · 레이어가 바뀌어 다음 업로드가 목록을 다시 걸러야 하면 1 입니다.
-        uint8               _bCPUFilteredListsDirty{ SW_TRUE };
-        RHIStructuredBuffer _batchInfo;
-        GPUMeshletCulling   _meshletCulling; ///< `rebuildMeshletJobs`
-        RHIStructuredBuffer _meshletBuffer;  ///< `_meshletCulling.getMeshlets` 를 올린 버퍼
-        uint8               _bMeshletCulling{ SW_FALSE };
+        CPUFilteredSlots                      _cpuFiltered;                                                                                    ///< 컬링이 없는 길의 슬롯별 목록과 버퍼(`getCPUFilteredInstanceList`)
+        RHIStructuredBuffer                   _batchInfo;
+        GPUMeshletCulling                     _meshletCulling; ///< `rebuildMeshletJobs`
+        RHIStructuredBuffer                   _meshletBuffer;  ///< `_meshletCulling.getMeshlets` 를 올린 버퍼
+        uint8                                 _bMeshletCulling{ SW_FALSE };
         /// @brief meshlet 을 아직 못 올린 대상 배치가 있으면 1 입니다(업로드 큐가 올리는 중). 다음 `upload` 가 배치 표를 다시 짓는다.
         uint8 _bMeshletPending{ SW_FALSE };
         /**

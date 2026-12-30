@@ -106,7 +106,7 @@ namespace sw
         static constexpr uint32 makeLightingChannelBits( uint32 lightingChannels ) { return ( lightingChannels & shaderslot::kLightingChannelAllMask ) << kChannelShift; }
         /**
          * @brief 플래그 @p instanceFlags 의 인스턴스가 패스 @p viewPass · 행 비트 @p viewBits(`makeViewLayerBits` 또는 `makeLightingChannelBits`)의 행에서 세어지는지입니다. gpu_cull.hlsl 의 빈 칸 · 패스 · 레이어 판정과 같은 식이다.
-         * @details 컬링이 없는 길(`GPUScene::collectCPUFilteredSlotLists`)이 이 함수로 슬롯 목록을 걸러 두 길이 같은 인스턴스를 그린다. 셰이더 식이 바뀌면 이 함수와 단위 테스트(TestGPUInstanceFlags)를 함께 고친다.
+         * @details 컬링이 없는 길(`GPUScene::CPUFilteredSlots::collect`)이 이 함수로 슬롯 목록을 걸러 두 길이 같은 인스턴스를 그린다. 셰이더 식이 바뀌면 이 함수와 단위 테스트(TestGPUInstanceFlags)를 함께 고친다.
          */
         static constexpr bool isVisibleInView( uint32 instanceFlags, Flag viewPass, uint32 viewBits )
         {
@@ -292,7 +292,7 @@ namespace sw
         };
 
         string          _shaderPath;
-        uint64          _bufferKey{ 0 }; ///< 경로와 원소 stride 의 해시 — GPU 버퍼(`GPUScene::_mapMaterialGroupBuffer`)의 열쇠
+        uint64          _bufferKey{ 0 }; ///< 경로와 원소 stride 의 해시 — GPU 버퍼(`GPUScene::MaterialGroupBuffers`)의 열쇠
         vector<Element> _listEntry;
         // 원소 인덱스 테이블(키에서 인덱스, 마지막 사용 빌드, 프리리스트, 직전 조회)은 빌더의 것이다
         // (`GPUSceneBuilder::MaterialGroupState`). 스냅샷에는 RT 가 읽는 것만 싣는다. 테이블을 여기 두면
@@ -605,7 +605,7 @@ namespace sw
             return ( _pListMaterialGroup != nullptr ) ? *_pListMaterialGroup : s_listEmpty;
         }
         /**
-         * @brief 머티리얼 그룹 목록의 공유 참조입니다(렌더 스레드가 지난번 올린 목록을 붙든다 — `GPUScene::uploadMaterialGroups`).
+         * @brief 머티리얼 그룹 목록의 공유 참조입니다(렌더 스레드가 지난번 올린 목록을 붙든다 — `GPUScene::MaterialGroupBuffers::upload`).
          * @details 목록은 공유 중이면 고칠 때 베끼므로(`getMutableMaterialGroups`) 같은 포인터면 같은 내용이다. 붙든 쪽이 있으면 게임 스레드는 제자리에 고치지 않는다.
          */
         shared_ptr<const vector<GPUMaterialGroup>> shareMaterialGroups() const { return _pListMaterialGroup; }
