@@ -65,8 +65,8 @@ namespace sw
         SW_SUBSYSTEM_SLOT( RHIBackendSwitchSubsystem, Optional, ScopeOnly );
         static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 렌더러가 있는 클라이언트만(등록 줄이 읽는다)
 
-        /** @param rhiSubsystem · renderThreadSubsystem 같은 기동 범위의 단계입니다(이것보다 먼저 만들어지고 나중에 사라진다). */
-        RHIBackendSwitchSubsystem( RHISubsystem& rhiSubsystem, RenderThreadSubsystem& renderThreadSubsystem );
+        /** @param rhiSubsystem · renderThread 같은 기동 범위의 단계와 그 단계가 든 객체입니다(이것보다 먼저 만들어지고 나중에 사라진다). */
+        RHIBackendSwitchSubsystem( RHISubsystem& rhiSubsystem, RenderThread& renderThread );
         ~RHIBackendSwitchSubsystem() override = default;
 
         RHIBackendSwitchSubsystem( const RHIBackendSwitchSubsystem& )            = delete;
@@ -105,7 +105,7 @@ namespace sw
          * @details 실제 TDR 은 GPU 가 멈춘 동안 펜스 대기가 드라이버 안에서 막힌 뒤에야 첫 손실 결과를 돌려준다. `debugRemoveDevice` 만으로는 그 대기가 없어
          *          "대기 뒤의 복귀 · 행" 을 재현하지 못했다. 요청은 이 객체가 들고, 렌더 스레드의 프레임 시작 훅(처음 요청 때 건다)이 소비한다.
          * @param waitMilliseconds 1 ms 부터 `Config/Dev/TimeLimits.json` 의 `_maxDeviceLossDriverWaitMilliseconds` 까지. 아직 소비하지 않은 요청이 있으면 새 값으로 바꾼다.
-         * @return 렌더 스레드가 없으면 false 이고 요청을 걸지 않습니다.
+         * @return 렌더 스레드를 시작하지 않았으면 false 이고 요청을 걸지 않습니다.
          */
         [[nodiscard]] bool removeDeviceAfterDriverWaitForTest( uint32 waitMilliseconds );
 
@@ -118,8 +118,8 @@ namespace sw
         void onBeginFrameOnRenderThread( IRHIDevice& device );
 
     private:
-        RHISubsystem&          _rhiSubsystem;          // 소유하지 않는다
-        RenderThreadSubsystem& _renderThreadSubsystem; // 소유하지 않는다
+        RHISubsystem& _rhiSubsystem; // 소유하지 않는다
+        RenderThread& _renderThread; // 소유하지 않는다
         /// @brief `removeDeviceAfterDriverWaitForTest` 가 건 대기(0 = 요청 없음)입니다. 개발 명령이 쓰고 렌더 스레드가 비운다.
         atomic<uint32> _pendingDeviceLossWaitMilliseconds;
         /** @brief 시나리오가 시작할 때의 백엔드입니다(`recordStartBackend`). `_bStartBackendRecorded` 가 참일 때만 뜻이 있다. */
@@ -286,9 +286,9 @@ namespace sw
         };
     } // namespace
 
-    RHIBackendSwitchSubsystem::RHIBackendSwitchSubsystem( RHISubsystem& rhiSubsystem, RenderThreadSubsystem& renderThreadSubsystem )
+    RHIBackendSwitchSubsystem::RHIBackendSwitchSubsystem( RHISubsystem& rhiSubsystem, RenderThread& renderThread )
         : _rhiSubsystem{ rhiSubsystem }
-        , _renderThreadSubsystem{ renderThreadSubsystem }
+        , _renderThread{ renderThread }
         , _pendingDeviceLossWaitMilliseconds{ 0 }
         , _startBackend{}
         , _bStartBackendRecorded{ SW_FALSE }
@@ -313,10 +313,9 @@ namespace sw
     {
         if ( GlobalVariableInfo* const pBackendVariable = RHIBackendSwitchSubsystemInternal::findBackendVariable() )
             pBackendVariable->unregisterValueChanged();
-        // 렌더 스레드 객체는 단계를 내려도 남는다(`RenderThreadSubsystem::findRenderThread`) — 이 객체를 가리키는 훅을 떼고 사라진다.
-        RenderThread* const pRenderThread = _renderThreadSubsystem.findRenderThread();
-        if ( _bBeginFrameHookBound == SW_TRUE && pRenderThread != nullptr )
-            pRenderThread->setBeginFrameHook( {} );
+        // 렌더 스레드 객체는 단계를 내려도 남는다 — 이 객체를 가리키는 훅을 떼고 사라진다.
+        if ( _bBeginFrameHookBound == SW_TRUE )
+            _renderThread.setBeginFrameHook( {} );
         _bBeginFrameHookBound = SW_FALSE;
     }
 
@@ -417,13 +416,12 @@ namespace sw
     bool RHIBackendSwitchSubsystem::removeDeviceAfterDriverWaitForTest( uint32 waitMilliseconds )
     {
         SW_ASSERT( 1u <= waitMilliseconds && Duration::fromMilliseconds( waitMilliseconds ) <= RHIBackendSwitchSubsystemInternal::kMaxDeviceLossDriverWait );
-        RenderThread* const pRenderThread = _renderThreadSubsystem.findRenderThread();
-        if ( pRenderThread == nullptr )
+        if ( _renderThread.isAttached() == false )
             return false;
         // 훅은 처음 요청 때 건다 — 렌더 스레드 단계와 기동 순서를 맞출 의존을 두지 않는다(클래스 설명). 렌더 스레드 객체는 백엔드 교체를 지나 그대로라 다시 걸 일이 없다.
         if ( _bBeginFrameHookBound == SW_FALSE )
         {
-            pRenderThread->setBeginFrameHook( SW_DELEGATE_METHOD( BeginFrameHookDelegate, &RHIBackendSwitchSubsystem::onBeginFrameOnRenderThread, this ) );
+            _renderThread.setBeginFrameHook( SW_DELEGATE_METHOD( BeginFrameHookDelegate, &RHIBackendSwitchSubsystem::onBeginFrameOnRenderThread, this ) );
             _bBeginFrameHookBound = SW_TRUE;
         }
         _pendingDeviceLossWaitMilliseconds.store( waitMilliseconds, std::memory_order_relaxed );
@@ -445,7 +443,7 @@ namespace sw
     // 렌더러가 있는 클라이언트만(`kSubsystemHost`) — 창 · RHI 를 두지 않는 기동(전용 서버 · 단위 테스트)은 교체할 장치가 없다.
     SW_ENGINE_SUBSYSTEM( RHIBackendSwitchSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
-        (void)scope.emplaceSubsystem<RHIBackendSwitchSubsystem>( scope.get<RHISubsystem>(), scope.get<RenderThreadSubsystem>() );
+        (void)scope.emplaceSubsystem<RHIBackendSwitchSubsystem>( scope.get<RHISubsystem>(), scope.get<RenderThreadSubsystem>().getRenderThread() );
     } );
 } // namespace sw
 

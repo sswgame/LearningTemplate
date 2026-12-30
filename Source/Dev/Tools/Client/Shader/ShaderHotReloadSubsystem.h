@@ -23,7 +23,7 @@ namespace sw
 {
     class FrameRendererSubsystem;
     struct RHIPipelineStateDesc;
-    class RenderThreadSubsystem;
+    class RenderThread;
     class ShaderRecompiler;
 
     /**
@@ -40,11 +40,11 @@ namespace sw
         static constexpr SubsystemVisibility kSubsystemVisibility = SubsystemVisibility::HostOnly;
 
         /**
-         * @brief @p frameRendererSubsystem 과 @p renderThreadSubsystem 은 이것보다 오래 삽니다(이것이 그들에 의존합니다).
+         * @brief @p frameRendererSubsystem 과 @p renderThread 는 이것보다 오래 삽니다(이것이 그들의 단계에 의존합니다 — `getSubsystemDependencies`).
          * @param compileRetryRegistration 셰이더 컴파일 실패의 다시 컴파일 창 등록(`ShaderCacheSubsystem::subscribeCompileRetryDialog`). 사람이 지켜보는 에디터 실행이 아니면 빈 구독이다.
          *        캐시보다 먼저 놓아야 해서 이것이 든다 — 이 서브시스템은 셰이더 캐시에 의존하므로 캐시보다 먼저 사라진다.
          */
-        ShaderHotReloadSubsystem( const FrameRendererSubsystem& frameRendererSubsystem, const RenderThreadSubsystem& renderThreadSubsystem, Subscription compileRetryRegistration );
+        ShaderHotReloadSubsystem( const FrameRendererSubsystem& frameRendererSubsystem, RenderThread& renderThread, Subscription compileRetryRegistration );
         ~ShaderHotReloadSubsystem() override;
 
         ShaderHotReloadSubsystem( const ShaderHotReloadSubsystem& )            = delete;
@@ -93,7 +93,7 @@ namespace sw
         Subscription                     _keptPreviousSubscription; ///< 주 렌더러 PSO 저장소의 되돌림 알림 구독(백엔드 교체로 다시 서면 다시 건다)
         Subscription                     _compileRetryRegistration; ///< 다시 컴파일 창 등록. 백엔드 교체로 다시 서도 그대로 둔다(만들 때 한 번 건다)
         const FrameRendererSubsystem&    _frameRendererSubsystem;
-        const RenderThreadSubsystem&     _renderThreadSubsystem;
+        RenderThread&                    _renderThread;
         uint8                            _bReady : 1;
     };
 } // namespace sw

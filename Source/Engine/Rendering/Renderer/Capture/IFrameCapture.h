@@ -46,7 +46,7 @@ namespace sw
         // Present 캡처
         // ------------------------------------------------------------------------------
         /**
-         * @brief Present 결과를 텍스처로도 받아 둘지 정합니다. 사진을 찍는 프레임만 켠다(`RenderThread::executeFrameBody`).
+         * @brief Present 결과를 텍스처로도 받아 둘지 정합니다. 사진을 찍는 프레임만 켠다(`ScreenshotWriter::beginFrame`).
          * @details 켜면 Present 가 백버퍼 대신 캡처 텍스처에 그리고 그 텍스처를 백버퍼로 복사한다. 전체 화면 복사가 한 번 더 들어간다.
          *          켤 때는 텍스처를 만들지 않는다. 그린 프레임마다 `ensurePresentCapture` 가 그 프레임의 출력 크기 · 형식으로 맞춘다. 끄면 텍스처를 놓는다.
          */
@@ -92,7 +92,7 @@ namespace sw
         [[nodiscard]] virtual bool readbackTransient( string_view attachmentName, vector<uint8>& outBytes, RHITextureMipSpan& outLayout, RHIFormat& outFormat ) const = 0;
         /**
          * @brief 임의의 2D 텍스처(첫 밉)를 CPU 로 읽습니다. 읽지 못했거나 크기가 0 이면 false 입니다(까닭은 로그로 남긴다).
-         * @details 에디터 씬 뷰 RT 처럼 주 출력이 아닌 렌더 타깃을 저장할 때 쓴다. 파일 쓰기는 부른 쪽이 워커에 맡긴다(`RenderThread::writeRequestedScreenshot`).
+         * @details 에디터 씬 뷰 RT 처럼 주 출력이 아닌 렌더 타깃을 저장할 때 쓴다. 파일 쓰기는 부른 쪽이 워커에 맡긴다(`ScreenshotWriter::writeRequestedScreenshot`).
          */
         [[nodiscard]] virtual bool readbackTexture( RHITextureHandle texture, vector<uint8>& outBytes, RHITextureMipSpan& outLayout ) const = 0;
 

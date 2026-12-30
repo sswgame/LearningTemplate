@@ -23,7 +23,6 @@
 #include "Engine/Rendering/Renderer/Frame/View/RenderViewCollector.h"
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Rendering/Renderer/RenderThread.h"
-#include "Engine/Rendering/Renderer/RenderThreadSubsystem.h"
 #include "Engine/Rendering/Visual/Component/ReflectionProbeComponent.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
@@ -271,9 +270,8 @@ namespace sw::editor
             return;
         }
         // 찍기는 렌더 스레드가 명령으로 한다 — 장치가 붙은 렌더 스레드가 없으면(헤드리스) 찍지 않는다.
-        RenderThreadSubsystem* pRenderThreadSubsystem = EditorSubsystem::findSubsystem<RenderThreadSubsystem>();
-        RenderThread*          pRenderThread          = pRenderThreadSubsystem != nullptr ? pRenderThreadSubsystem->findRenderThread() : nullptr;
-        if ( pRenderThread == nullptr || pRenderThread->getDevice() == nullptr )
+        RenderThread* const pRenderThread = EditorSubsystem::findSubsystem<RenderThread>();
+        if ( pRenderThread == nullptr || pRenderThread->isAttached() == false )
         {
             reportFailure( "no render thread with a graphics device" );
             return;

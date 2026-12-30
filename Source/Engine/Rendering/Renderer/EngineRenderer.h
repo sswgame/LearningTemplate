@@ -35,7 +35,7 @@ namespace sw
     class FrameRendererSubsystem;
     class IRHIDevice;
     class RenderPacketBuilder;
-    class RenderThreadSubsystem;
+    class RenderThread;
     class RHISubsystem;
     class SceneSubsystem;
     class SubsystemCollection;
@@ -51,14 +51,14 @@ namespace sw
     public:
         REFLECT_BODY( DevReflect );
         /** @param startupScope 기동 범위입니다. 백엔드 교체가 그 컬렉션의 단계를 내리고 다시 세웁니다. 이 렌더러를 든 서브시스템의 주인이라 먼저 사라지지 않습니다. */
-        EngineRenderer( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem );
+        EngineRenderer( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThread& renderThread );
 
         void                              onStartupFinished() override;
         void                              onShutdownBegin() override;
         [[nodiscard]] RHI*                findRHI() const override;
         [[nodiscard]] RHIInitResult       getRHIInitResult() const override;
         [[nodiscard]] const IRHIDevice*   findDevice() const override;
-        [[nodiscard]] RenderThread*       findRenderThread() const override { return _pRenderThread; }
+        [[nodiscard]] RenderThread*       findRenderThread() const override { return &_renderThread; }
         void                              flushSubmittedPackets() override;
         void                              waitRenderThreadIdle( RHIWaitIdleReason reason ) override;
         void                              submitFrame( RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, FrameDrawMode drawMode ) override;
@@ -122,9 +122,8 @@ namespace sw
         SubsystemCollection&    _startupScope;
         RHISubsystem&           _rhiSubsystem;
         FrameRendererSubsystem& _frameRendererSubsystem;
-        RenderThreadSubsystem&  _renderThreadSubsystem;
+        RenderThread&           _renderThread;              ///< 렌더 스레드 객체는 교체를 지나 그대로다. 시작하지 않았으면(헤드리스 · 실패) 붙어 있지 않다(`RenderThread::isAttached`)
         RHI*                    _pRHI;                      ///< `onStartupFinished` 가 잡는다(서지 않았으면 nullptr). 교체는 같은 RHI 객체의 디바이스만 바꾼다
-        RenderThread*           _pRenderThread;             ///< 같다. 렌더 스레드 객체도 교체를 지나 그대로다
         FrameRenderer*          _pFrameRenderer;            ///< 프레임 패킷을 채울 때 빌려 쓴다
         RenderPacketBuilder*    _pPacketBuilder;            ///< 프레임 패킷을 채우는 GT 쪽 상태(씬 스냅샷 빌더 · 패킷 · 업로드 큐 · 추가 뷰 스케줄러)
         SceneSubsystem*         _pSceneManager;             ///< 활성 씬 · 미리보기 씬을 패킷에 싣는다
@@ -155,7 +154,7 @@ namespace sw
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 감시 값의 누적 카운터와 변형 PSO 다
 
         /** @brief 인자는 `EngineRenderer` 의 것입니다. */
-        EngineRendererSubsystem( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem );
+        EngineRendererSubsystem( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThread& renderThread );
 
         void        resetGameInstanceState( GameInstanceBoundary boundary ) override { _renderer.resetGameInstanceState( boundary ); }
         const utf8* findGameInstanceStateName() const override { return _renderer.findGameInstanceStateName(); }

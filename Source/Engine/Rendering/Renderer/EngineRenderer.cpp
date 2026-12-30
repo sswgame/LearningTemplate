@@ -49,13 +49,12 @@
 
 namespace sw
 {
-    EngineRenderer::EngineRenderer( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem )
+    EngineRenderer::EngineRenderer( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThread& renderThread )
         : _startupScope{ startupScope }
         , _rhiSubsystem{ rhiSubsystem }
         , _frameRendererSubsystem{ frameRendererSubsystem }
-        , _renderThreadSubsystem{ renderThreadSubsystem }
+        , _renderThread{ renderThread }
         , _pRHI{ nullptr }
-        , _pRenderThread{ nullptr }
         , _pFrameRenderer{ nullptr }
         , _pPacketBuilder{ nullptr }
         , _pSceneManager{ nullptr }
@@ -74,15 +73,14 @@ namespace sw
     {
     }
 
-    EngineRendererSubsystem::EngineRendererSubsystem( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem )
-        : _renderer{ startupScope, rhiSubsystem, frameRendererSubsystem, renderThreadSubsystem }
+    EngineRendererSubsystem::EngineRendererSubsystem( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThread& renderThread )
+        : _renderer{ startupScope, rhiSubsystem, frameRendererSubsystem, renderThread }
     {
     }
 
     void EngineRenderer::onStartupFinished()
     {
         _pRHI           = _rhiSubsystem.findRHI();
-        _pRenderThread  = _renderThreadSubsystem.findRenderThread();
         _pFrameRenderer = &_frameRendererSubsystem.getFrameRenderer();
         _pPacketBuilder = &_frameRendererSubsystem.getPacketBuilder();
         _pSceneManager  = ISubsystemLocator::findSubsystemFrom<SceneSubsystem>( &_startupScope );
@@ -138,27 +136,25 @@ namespace sw
     void EngineRenderer::flushSubmittedPackets()
     {
         const ScopedMemoryTag memoryScope{ EngineRendererSubsystem::kSubsystemMemoryTag }; // 설정 덮기 · 자동화도 부른다
-        if ( _pRenderThread != nullptr )
-            _pRenderThread->pollPackets();
+        _renderThread.pollPackets();
     }
 
     void EngineRenderer::waitRenderThreadIdle( const RHIWaitIdleReason reason )
     {
-        if ( _pRenderThread != nullptr )
-            _pRenderThread->waitIdle( reason );
+        _renderThread.waitIdle( reason );
     }
 
     void EngineRenderer::resetViewTargets()
     {
-        if ( _pRenderThread == nullptr )
-            return; // 렌더 스레드가 없으면 그린 적이 없다 — 버릴 기록이 없다
+        if ( _renderThread.isAttached() == false )
+            return; // 렌더 스레드가 붙지 않았으면 그린 적이 없다 — 버릴 기록이 없다
         // 받은 패킷(앞 단계의 프레임)을 먼저 끝낸다 — 버린 뒤에 그것이 그려지면 새 뷰 대상에 앞 단계의 기록이 남는다.
-        _pRenderThread->pollPackets();
+        _renderThread.pollPackets();
         // 추가 뷰 갱신 주기도 처음부터 — 이 프레임의 패킷이 모든 뷰를 그리라고 싣는다(버린 뷰가 앞 단계에서 흐른 시간에 따라 늦게 다시 그려지지 않게).
         if ( _pPacketBuilder != nullptr )
             _pPacketBuilder->getViewSetup().restartViewSchedule();
-        RenderThread* const pRenderThread = _pRenderThread;
-        _pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pRenderThread]( IRHIDevice& )
+        RenderThread* const pRenderThread = &_renderThread;
+        _renderThread.enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pRenderThread]( IRHIDevice& )
         {
             if ( FrameRenderer* const pFrameRenderer = pRenderThread->getFrameRenderer() )
                 pFrameRenderer->resetViewTargets();
@@ -178,13 +174,13 @@ namespace sw
         flushSubmittedPackets(); // 받은 패킷(앞 인스턴스의 프레임)을 먼저 끝낸다 — 그 프레임이 비운 카운터에 더하지 않게
         _pFrameRenderer->resetGameInstanceCounters();
         // 시나리오 단계의 실행 인자는 재시작 전에 이미 걸렸다(`AutomationSessionSubsystem::startStage`) — 지금 뜬 값이 새 인스턴스의 값이다.
-        if ( _pRenderThread == nullptr )
+        if ( _renderThread.isAttached() == false )
             return;
         RenderDiagnostics::publish(); // 사본이 앞 프레임의 값이라 지금 뜬 변수를 다시 내보낸다(`RenderFrameSettings::capture` 와 같다)
         if ( RenderDiagnostics::get()._psoVariantDelayFrames == 0 )
             return;
-        RenderThread* const pRenderThread = _pRenderThread;
-        _pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pRenderThread]( IRHIDevice& )
+        RenderThread* const pRenderThread = &_renderThread;
+        _renderThread.enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pRenderThread]( IRHIDevice& )
         {
             if ( FrameRenderer* const pFrameRenderer = pRenderThread->getFrameRenderer() )
                 pFrameRenderer->releaseMaterialPSOVariants();
@@ -202,14 +198,12 @@ namespace sw
 
     void EngineRenderer::setScenarioCaptureEnabled( const bool bEnabled )
     {
-        if ( _pRenderThread != nullptr )
-            _pRenderThread->setScenarioCaptureEnabled( bEnabled );
+        _renderThread.setScenarioCaptureEnabled( bEnabled );
     }
 
     void EngineRenderer::setPresentInterval( const uint32 interval )
     {
-        if ( _pRenderThread != nullptr )
-            _pRenderThread->setPresentInterval( interval );
+        _renderThread.setPresentInterval( interval );
     }
 
     uint32 EngineRenderer::countPendingCaptureJobs( const GameObjectManager* pManager ) const
@@ -277,8 +271,7 @@ namespace sw
         const bool bHasDevice = _pRHI != nullptr && _pRHI->hasDevice();
         if ( bHasDevice && event == WindowLifecycleEvent::SurfaceLost )
         {
-            if ( _pRenderThread != nullptr )
-                _pRenderThread->waitIdle( RHIWaitIdleReason::WindowSwapChain );
+            _renderThread.waitIdle( RHIWaitIdleReason::WindowSwapChain );
             _pRHI->getDevice().releaseSurface();
         }
         const bool bSurfaceRestored = bHasDevice && event == WindowLifecycleEvent::SurfaceRestored;
@@ -307,8 +300,8 @@ namespace sw
         // SDR 요청에 SDR 장치면 스왑체인을 건드리지 않는다(기다릴 것도 능력을 물을 것도 없다).
         const bool bTouchesSwapChain = requested._colorSpace != RHIColorSpace::SRGBNonLinear || device.getBackBufferColorSpace() != RHIColorSpace::SRGBNonLinear || bSameForce == false;
         // 렌더 스레드를 먼저 세운다 — 능력(모니터 · 표면 포맷)은 렌더 스레드의 스왑체인 재생성이 고쳐 쓰므로 그 뒤에 읽는다(창 크기 바뀜과 같은 길).
-        if ( bTouchesSwapChain && _pRenderThread != nullptr )
-            _pRenderThread->waitIdle( RHIWaitIdleReason::DisplayOutput );
+        if ( bTouchesSwapChain )
+            _renderThread.waitIdle( RHIWaitIdleReason::DisplayOutput );
         // 받지 않는 백엔드는 알리고 모니터 능력을 따른다(받는 백엔드의 스왑체인은 정책을 직접 읽어 따로 넘길 값이 없다).
         const bool bForcedHDRRequested = bTouchesSwapChain && bForcedHDROutput;
         if ( bForcedHDRRequested && device.supportsForcedHDROutput() == false )
@@ -334,8 +327,7 @@ namespace sw
             return;
         // 렌더 스레드가 따로 돌면 그 스레드가 beginFrame/endFrame 으로 스왑체인과 렌더 타깃을 계속 건드리고 있을 수 있다. 창 메시지 스레드가 바로
         // resize() 를 부르면 같은 자원에 대한 스레드 간 레이스가 된다. waitIdle() 로 큐를 비우고 GPU 까지 쉬게 한 뒤 크기를 바꾼다.
-        if ( _pRenderThread != nullptr )
-            _pRenderThread->waitIdle( RHIWaitIdleReason::Resize );
+        _renderThread.waitIdle( RHIWaitIdleReason::Resize );
         _pRHI->getDevice().resize( RHILogicalExtent{ width, height } ); // 창 크기는 사용자가 보는 방향이다
     }
 
@@ -421,11 +413,11 @@ namespace sw
             _pPacketBuilder->populateCanvas( packet, views.isSceneViewMain(), _pUISubsystem, _pFontSubsystem, _pRHI );
             _pPacketBuilder->resolveMarkerInstanceSlots( packet, _pUISubsystem, pActiveScene );
 
-            if ( _pRenderThread != nullptr )
+            if ( _renderThread.isAttached() )
             {
                 // GT 가 여기서 기다린다면 그것은 렌더 스레드가 밀린 것이다. 링이 차면 submit 이 막는다.
                 SW_PROFILE_SCOPE( "GT.Packet.submit" );
-                _pRenderThread->submit( packet );
+                _renderThread.submit( packet );
             }
         }
     }
@@ -508,7 +500,7 @@ namespace sw
     // 세 단계를 빌려 든다 — 공장이 찾으므로 먼저 만든다. 렌더러를 두지 않는 호스트(전용 서버 · 하네스)는 만들지 않는다(`kSubsystemHost`).
     SW_ENGINE_SUBSYSTEM( EngineRendererSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
-        EngineRendererSubsystem&    subsystem = scope.emplaceSubsystem<EngineRendererSubsystem>( scope.getScope(), scope.get<RHISubsystem>(), scope.get<FrameRendererSubsystem>(), scope.get<RenderThreadSubsystem>() );
+        EngineRendererSubsystem&    subsystem = scope.emplaceSubsystem<EngineRendererSubsystem>( scope.getScope(), scope.get<RHISubsystem>(), scope.get<FrameRendererSubsystem>(), scope.get<RenderThreadSubsystem>().getRenderThread() );
         [[maybe_unused]] const bool bExposed  = scope.exposeMember<IEngineRenderer>( subsystem, subsystem.getEngineRenderer() );
         SW_ASSERT( bExposed );
     } );

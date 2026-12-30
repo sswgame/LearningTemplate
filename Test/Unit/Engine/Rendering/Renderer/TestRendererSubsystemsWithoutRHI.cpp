@@ -30,7 +30,7 @@ SW_TEST_CASE( RendererSubsystemsWithoutRHITest, InitializeFailsWithoutReadyRHI )
     const FrameRendererSubsystem frameRendererSubsystem{ make_unique<FrameRenderer>(), rhiSubsystem };
     RenderThreadSubsystem        renderThread{ rhiSubsystem, frameRendererSubsystem };
     SW_EXPECT_TRUE( renderThread.initializeSubsystem() == SubsystemInitResult::Failed );
-    SW_EXPECT_NULL( renderThread.findRenderThread() );
+    SW_EXPECT_FALSE( renderThread.getRenderThread().isAttached() );
     renderThread.shutdownSubsystem();
 }
 

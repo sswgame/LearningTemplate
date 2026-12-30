@@ -12,7 +12,6 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Rendering/Renderer/RenderThread.h"
-#include "Engine/Rendering/Renderer/RenderThreadSubsystem.h"
 
 namespace sw
 {
@@ -28,9 +27,8 @@ namespace sw
         /** @brief 감시 값 `Render.ScenarioPresentCapture` 입니다. 시나리오가 Present 캡처를 켜 두었으면 1 입니다(루트 `presentCapture`). 렌더 스레드가 없으면 false 입니다. */
         [[nodiscard]] bool tryGetScenarioPresentCapture( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            const RenderThreadSubsystem* const pSubsystem    = engine::EngineScopeUtil::findSubsystem<RenderThreadSubsystem>();
-            const RenderThread* const          pRenderThread = pSubsystem != nullptr ? pSubsystem->findRenderThread() : nullptr;
-            if ( pRenderThread == nullptr )
+            const RenderThread* const pRenderThread = engine::EngineScopeUtil::findSubsystem<RenderThread>();
+            if ( pRenderThread == nullptr || pRenderThread->isAttached() == false )
                 return false;
             outValue = pRenderThread->isScenarioCaptureEnabled() ? 1.0 : 0.0;
             return true;

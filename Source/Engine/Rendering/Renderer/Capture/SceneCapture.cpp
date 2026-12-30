@@ -36,7 +36,7 @@ namespace sw
     bool SceneCapture::initialize( RenderThread& renderThread, string_view pipelinePath )
     {
         shutdown();
-        const bool bNoRenderer = renderThread.getDevice() == nullptr || renderThread.getFrameRenderer() == nullptr;
+        const bool bNoRenderer = renderThread.isAttached() == false || renderThread.getFrameRenderer() == nullptr;
         if ( bNoRenderer || renderThread.getOffscreenRenderers() == nullptr )
         {
             SW_LOG_ERROR_ID( "SceneCapture.RenderThreadNoDevice", "The render thread has no device, renderer or off-screen renderers - nothing can be captured" );

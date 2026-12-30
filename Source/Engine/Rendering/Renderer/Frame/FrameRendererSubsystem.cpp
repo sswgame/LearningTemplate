@@ -31,7 +31,6 @@
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Rendering/Renderer/RHISubsystem.h"
 #include "Engine/Rendering/Renderer/RenderThread.h"
-#include "Engine/Rendering/Renderer/RenderThreadSubsystem.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
@@ -201,9 +200,8 @@ namespace sw
     {
         // 렌더 쪽 객체(렌더러 · PSO 캐시)는 렌더 스레드가 다음 프레임 기록 전에 고친다 — 렌더 스레드와 GPU 를 세우지 않는다(셰이더 리로드 `ShaderHotReloadSubsystem` 과 같은 길).
         // 옛 패스 자원은 디바이스가 그것을 쓴 프레임의 GPU 완료 뒤로 미뤄 놓는다(백엔드 해제 큐). 렌더 스레드는 변수도 파일도 읽지 않는다 — 부르는 쪽(게임 스레드)이 읽어 넘긴다.
-        _chosenPipelinePath                   = pipeline._path;
-        RenderThreadSubsystem* pRenderThreads = engine::EngineScopeUtil::findSubsystem<RenderThreadSubsystem>();
-        RenderThread* const    pRenderThread  = pRenderThreads != nullptr ? pRenderThreads->findRenderThread() : nullptr;
+        _chosenPipelinePath               = pipeline._path;
+        RenderThread* const pRenderThread = engine::EngineScopeUtil::findSubsystem<RenderThread>();
         // 글 · 요청은 델리게이트 인라인 버퍼를 넘어 명령과 같이 사는 공유 칸에 둔다(파이프라인 바꾸기마다 한 번).
         struct PipelineChange
         {
@@ -219,7 +217,7 @@ namespace sw
             }
         };
         const shared_ptr<const PipelineChange> pChange = make_shared<const PipelineChange>( PipelineChange{ this, change, pipeline } );
-        if ( pRenderThread == nullptr )
+        if ( pRenderThread == nullptr || pRenderThread->isAttached() == false )
         {
             // 패킷을 실행하는 쪽이 없다 — 렌더러를 만지는 스레드가 이 스레드 하나이고, 기다려 줄 다음 프레임도 없다.
             PipelineChange::request( pChange );

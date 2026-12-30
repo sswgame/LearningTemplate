@@ -21,13 +21,11 @@ namespace sw
     struct RenderThreadTestAccess
     {
         static constexpr const utf8* kRunningField = "_bRunning";
-        static constexpr const utf8* kDeviceField = "_pDevice";
         static constexpr const utf8* kExecuteInline = "executeInline";
         static constexpr const utf8* kStart = "start";
 
         static bool isRunning( const RenderThread& self ) { return test::ReflectedFieldRead::readReference<atomic<bool>>( self, kRunningField ).load( std::memory_order_acquire ); }
-        static bool isBound( const RenderThread& self ) { return test::ReflectedFieldRead::readReference<IRHIDevice*>( self, kDeviceField ) != nullptr; }
         static void executeInline( RenderThread& self, RenderFramePacket& packet ) { test::ReflectedMethod<void( RenderFramePacket& )>::call( self, kExecuteInline, packet ); }
-        static bool start( RenderThread& self, IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers ) { return test::ReflectedMethod<bool( IRHIDevice*, FrameRenderer*, OffscreenSceneRenderers* )>::call( self, kStart, pDevice, pFrameRenderer, pOffscreenRenderers ); }
+        static bool start( RenderThread& self, const RenderThread::Bindings& bindings ) { return test::ReflectedMethod<bool( const RenderThread::Bindings& )>::call( self, kStart, bindings ); }
     };
 } // namespace sw

@@ -402,7 +402,7 @@ namespace sw
                 (void)startup.emplaceSubsystem<AutomationUserDataSubsystem>();
                 // 셰이더 라이브 리로드는 렌더러가 있는 호스트만(렌더러를 끈 기동은 렌더 쪽이 nullptr).
                 FrameRendererSubsystem* const pFrameRenderer = startup.find<FrameRendererSubsystem>();
-                RenderThreadSubsystem* const  pRenderThread  = startup.find<RenderThreadSubsystem>();
+                RenderThread* const           pRenderThread  = startup.find<RenderThread>();
                 if ( pFrameRenderer != nullptr && pRenderThread != nullptr )
                 {
                     (void)startup.emplaceSubsystem<ShaderHotReloadSubsystem>(
@@ -483,7 +483,7 @@ namespace sw
                     pSplashHost->getSplash().dismiss();
                 // 스튜디오 씬 · 패킷은 이 스레드가, 그리기 · 읽기는 렌더 스레드가 명령으로 한다(`PortraitRenderer`). 하나라도 실패하면 실패다.
                 RenderThread* const pRenderThread = engine.getRenderThread();
-                if ( pRenderThread == nullptr || pRenderThread->getDevice() == nullptr )
+                if ( pRenderThread == nullptr || pRenderThread->isAttached() == false )
                 {
                     SW_LOG_ERROR_ID( "DevToolsModule.PortraitBakeNeedsRender", "Portrait bake needs a render thread with a device (--render-portraits)" );
                     return HostTaskResult::Failed;

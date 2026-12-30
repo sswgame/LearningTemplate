@@ -77,8 +77,11 @@ namespace sw
     void EditorHostModule::registerRenderHooks( bool bRegister )
     {
         RenderThread* const pRenderThread = _engine.getRenderThread();
-        // 헤드리스 호스트는 그릴 렌더 스레드가 없다. 이미 그 상태면 다시 걸거나 떼지 않는다.
+        // 이미 그 상태면 다시 걸거나 떼지 않는다.
         if ( pRenderThread == nullptr || ( _bRenderHooksBound == SW_TRUE ) == bRegister )
+            return;
+        // 헤드리스 호스트는 렌더 스레드를 시작하지 않아 걸 것이 없다. 뗄 때는 묻지 않는다 — 장치가 내려간 뒤에도 훅은 이 객체를 가리킨다.
+        if ( bRegister && pRenderThread->isAttached() == false )
             return;
         // 세터가 렌더 스레드를 비운 뒤 바꾼다 — 렌더 스레드가 훅을 부르는 중에 덮이거나, 뗀 뒤에 이 객체를 부르는 일이 없다.
         pRenderThread->setPrepareHook( bRegister ? SW_DELEGATE_METHOD( PrepareHookDelegate, &EditorHostModule::onPrepareRender, this ) : PrepareHookDelegate{} );

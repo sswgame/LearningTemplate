@@ -160,7 +160,7 @@ namespace sw
         RHI*         getRHI() const { return _pRHI; }
         /** @brief 렌더러 창구입니다. 렌더러를 짓지 않는 구성(전용 서버)과 렌더러를 두지 않은 기동은 nullptr 입니다. */
         IEngineRenderer* getEngineRenderer() const { return _pEngineRenderer; }
-        /** @brief 렌더 스레드입니다(클라이언트 호스트 전용 — 서지 않았으면 nullptr). 다른 호스트는 `getEngineRenderer` 만 씁니다. */
+        /** @brief 렌더 스레드입니다(클라이언트 호스트 전용 — 렌더러 창구가 없으면 nullptr, 시작했는지는 `RenderThread::isAttached`). 다른 호스트는 `getEngineRenderer` 만 씁니다. */
         RenderThread* getRenderThread() const;
         /**
          * @brief 공용 · 기동 범위의 서브시스템 초기화 시간을 오래 걸린 것부터 "이름=ms" 로 이은 글입니다(1 ms 미만은 뺀다). 시동 요약 로그의 재료입니다.

@@ -37,6 +37,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
+#include "Engine/Rendering/Renderer/RenderThread.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -803,8 +804,9 @@ namespace sw
          */
         static void restartViewHistory( AutomationStepTimeline& run )
         {
-            IEngineRenderer* const pEngineRenderer = engine::EngineScopeUtil::findSubsystem<IEngineRenderer>();
-            if ( pEngineRenderer == nullptr || pEngineRenderer->findRenderThread() == nullptr )
+            IEngineRenderer* const    pEngineRenderer = engine::EngineScopeUtil::findSubsystem<IEngineRenderer>();
+            const RenderThread* const pRenderThread   = pEngineRenderer != nullptr ? pEngineRenderer->findRenderThread() : nullptr;
+            if ( pRenderThread == nullptr || pRenderThread->isAttached() == false )
             {
                 run._historyRestartPresentedFrames = 0u;
                 return;
