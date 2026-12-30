@@ -195,53 +195,6 @@ namespace sw
         return _pMechs->findLivery( _hangar.getLivery( pPilot->getMech()->_id ) );
     }
 
-    string MechArenaGameModeComponent::describePlayerLivery() const
-    {
-        const LiveryDef* const pLivery = findPlayerLivery();
-        return pLivery != nullptr ? string( pLivery->_id.c_str() ) : string( "(none)" );
-    }
-
-    string MechArenaGameModeComponent::describePlayerMech() const
-    {
-        const MechArenaSimulation::Pilot* const pPilot = _simulation.has_value() ? _simulation->findPilot( kPlayer ) : nullptr;
-        return pPilot != nullptr && pPilot->getMech() != nullptr ? string( pPilot->getMech()->_id.c_str() ) : string( "(none)" );
-    }
-
-    optional<int32> MechArenaGameModeComponent::findPlayerLockTarget() const
-    {
-        return _simulation.transform( []( const MechArenaSimulation& world )
-        { return world.findLockedPilot( kPlayer ).value_or( constant::InvalidIndex::kInt32 ); } );
-    }
-
-    optional<float32> MechArenaGameModeComponent::findPlayerBoostHeat() const
-    {
-        const MechArenaSimulation::Pilot* const pPilot = _simulation.has_value() ? _simulation->findPilot( kPlayer ) : nullptr;
-        return pPilot != nullptr ? optional<float32>( pPilot->_boost.getRatio() ) : nullopt;
-    }
-
-    optional<int32> MechArenaGameModeComponent::findPlayerOverheated() const
-    {
-        const MechArenaSimulation::Pilot* const pPilot = _simulation.has_value() ? _simulation->findPilot( kPlayer ) : nullptr;
-        return pPilot != nullptr ? optional<int32>( pPilot->_boost.isOverheated() ? 1 : 0 ) : nullopt;
-    }
-
-    bool MechArenaGameModeComponent::devHurt( int32 pilot, float32 damage )
-    {
-        const bool bPilotFound = isAcceptingInput() && requireSimulation().findPilot( pilot ) != nullptr;
-        if ( bPilotFound == false || damage <= 0.0f )
-            return false;
-        requireSimulation().applyDamage( constant::InvalidIndex::kInt32, pilot, damage, 0.0f, Duration::zero() );
-        return true;
-    }
-
-    bool MechArenaGameModeComponent::devPlace( int32 pilot, float32 x, float32 z )
-    {
-        if ( isAcceptingInput() == false || requireSimulation().findPilot( pilot ) == nullptr )
-            return false;
-        requireSimulation().teleport( pilot, float3{ x, 0.0f, z } );
-        return true;
-    }
-
     void MechArenaGameModeComponent::onGameStarted()
     {
         SW_LOG_INFO_ID( "MechArena.Started", "[MechArena] %# pilots, gauge %# against %# - the player input arrives as commands", requireSimulation().getPilotCount(), getPlayerGauge(), requireSimulation().getTeamGauge( kEnemyTeam ) );

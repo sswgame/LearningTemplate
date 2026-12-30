@@ -107,44 +107,8 @@ namespace sw
         FUNCTION( Watch = "MechArena.PlayerState", Tooltip = "MechPilotState name of the player pilot" )
         optional<MechPilotState> findPlayerState() const;
         int32                    getPlayerGauge() const { return requireSimulation().getTeamGauge( kPlayerTeam ); }
-        FUNCTION( Watch = "MechArena.EnemyGauge", Tooltip = "Cost gauge left for the enemy team" )
-        optional<int32> findEnemyGauge() const
-        {
-            return _simulation.transform( []( const MechArenaSimulation& world )
-            { return world.getTeamGauge( kEnemyTeam ); } );
-        }
-        /** @brief 판이 끝났으면 1 입니다. 판이 열리기 전이면 없음입니다. */
-        FUNCTION( Watch = "MechArena.Ended", Tooltip = "1 when the mech arena match is over" )
-        optional<int32> findEnded() const
-        {
-            return _simulation.transform( []( const MechArenaSimulation& world )
-            { return world.isMatchEnded() ? 1 : 0; } );
-        }
-        FUNCTION( Watch = "MechArena.DevelopPoints", Tooltip = "Unspent development points of the hangar" )
-        int32 getUnlockPoints() const { return _hangar.getPoints(); }
-        FUNCTION( Watch = "MechArena.SortieCount", Tooltip = "Mechs of the player deck that sortie in this match (owned ones)" )
-        int32 getSortieCount() const { return static_cast<int32>( _listSortie.size() ); }
         /** @brief 플레이어가 지금 탄 기체에 입힌 도색입니다. 판이 없거나 고르지 않았거나 도색 표에 없는 id 면 nullptr 입니다. */
         const LiveryDef* findPlayerLivery() const;
-        FUNCTION( Watch = "MechArena.Livery", Tooltip = "Livery id painted on the player's current mech ('(none)' when unpainted)" )
-        string describePlayerLivery() const;
-        FUNCTION( Watch = "MechArena.PlayerMech", Tooltip = "Mech id the player pilots now ('(none)' before the match opens)" )
-        string describePlayerMech() const;
-        /** @brief 플레이어가 록온한 조종사의 번호입니다. 록온이 없으면 -1, 판이 열리기 전이면 없음입니다. */
-        FUNCTION( Watch = "MechArena.LockTarget", Tooltip = "Pilot number the player is locked on (-1 = none)" )
-        optional<int32> findPlayerLockTarget() const;
-        FUNCTION( Watch = "MechArena.BoostHeat", Tooltip = "Boost heat of the player's mech (0 = cool, 1 = overheated)" )
-        optional<float32> findPlayerBoostHeat() const;
-        FUNCTION( Watch = "MechArena.Overheated", Tooltip = "1 while the player's boost is locked by overheating" )
-        optional<int32> findPlayerOverheated() const;
-
-        // ---- 개발 명령 ----
-        /** @brief 조종사 @p pilot 의 체력을 그만큼 깎습니다. 때린 쪽 없는 피해라 다운치 · 경직은 없습니다. 판이 열리지 않았거나 없는 번호이거나 수치가 0 이하면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "mecharena.hurt", Tooltip = "Damages a pilot: pilot number, health (0 = player, then allies, then enemies)" )
-        bool devHurt( int32 pilot, float32 damage );
-        /** @brief 조종사 @p pilot 을 땅의 그 자리로 옮깁니다. 판이 열리지 않았거나 없는 번호면 false 입니다. */
-        [[nodiscard]] FUNCTION( DevCommand = "mecharena.place", Tooltip = "Moves a pilot to a spot on the ground: pilot number, x, z" )
-        bool devPlace( int32 pilot, float32 x, float32 z );
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -155,7 +119,8 @@ namespace sw
     private:
         /** @brief 열린 판입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
         const MechArenaSimulation& requireSimulation() const { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
-        MechArenaSimulation&       requireSimulation() { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
+        FUNCTION( TestCallable )
+        MechArenaSimulation& requireSimulation() { return _simulation.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 씬 데이터의 두 팀으로 판을 엽니다(출격은 `startGame`). 목록 길이가 다르거나 기체를 놓을 수 없으면 오류를 남기고 없음입니다. */
         [[nodiscard]] optional<MechArenaSimulation> makeWorld() const;
         /** @brief 조종사 하나를 판에 더합니다. 거절되면 오류를 남기고 false 입니다. */

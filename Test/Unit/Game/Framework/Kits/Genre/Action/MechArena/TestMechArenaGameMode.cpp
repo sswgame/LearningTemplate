@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
@@ -23,6 +24,23 @@ using namespace sw;
 
 namespace
 {
+    /** @struct MechArenaGameModeComponentTestAccess @brief `MechArenaGameModeComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct MechArenaGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kSimulationField = "_simulation";
+
+        static optional<int32> findEnded( const MechArenaGameModeComponent& self )
+        {
+            return test::ReflectedFieldRead::readReference<optional<MechArenaSimulation>>( self, kSimulationField ).transform( []( const MechArenaSimulation& world )
+            { return world.isMatchEnded() ? 1 : 0; } );
+        }
+        static optional<int32> findEnemyGauge( const MechArenaGameModeComponent& self )
+        {
+            return test::ReflectedFieldRead::readReference<optional<MechArenaSimulation>>( self, kSimulationField ).transform( []( const MechArenaSimulation& world )
+            { return world.getTeamGauge( kEnemyTeam ); } );
+        }
+    };
+
     constexpr const utf8* kMechDirectorWeaponXML = R"xml(<WeaponCatalog>
   <Weapon id="rifle" fireSound="RifleFire" projectile="beam" accepts="tag(Ammo.MechBeam)" fireInterval="0.1" reloadTime="0.2" minSpread="0" maxSpread="0" spreadPerShot="0" magazineSize="3" maxReserveAmmo="3"/>
 </WeaponCatalog>)xml";
@@ -171,18 +189,18 @@ SW_TEST_CASE( MechArenaGameModeTest, PlayerFireEmptiesTheEnemyGaugeAndReportsThe
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
-    SW_EXPECT_EQUAL( 100, test._pGameMode->findEnemyGauge().value() );
+    SW_EXPECT_EQUAL( 100, MechArenaGameModeComponentTestAccess::findEnemyGauge( *test._pGameMode ).value() );
     SW_EXPECT_EQUAL( 3, test._pGameMode->findPlayerAmmo().value() );
     SW_EXPECT_FALSE( test._pGameMode->requestNextMech() ); // 격추되지 않았고 덱도 하나다
     test._manager.update( GameSeconds{ kMechArenaGameModeFrame } );
     MechInput fire;
     fire.setDown( MechButton::Fire, true );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( fire ) );
-    for ( int32 frame = 0; frame < kMechArenaGameModeFrameLimit && test._pGameMode->findEnded() == 0; ++frame )
+    for ( int32 frame = 0; frame < kMechArenaGameModeFrameLimit && MechArenaGameModeComponentTestAccess::findEnded( *test._pGameMode ) == 0; ++frame )
     {
         test._manager.update( GameSeconds{ kMechArenaGameModeFrame } );
     }
-    SW_REQUIRE_EQUAL( 1, test._pGameMode->findEnded().value() );
+    SW_REQUIRE_EQUAL( 1, MechArenaGameModeComponentTestAccess::findEnded( *test._pGameMode ).value() );
     SW_EXPECT_TRUE( test._pGameMode->getMatchResult() == MatchResult::Win );
     SW_EXPECT_TRUE( test._soundPlayer.countPosted( "RifleFire" ) >= 1 ); // 무기 표의 소리
     SW_EXPECT_EQUAL( 1, test._soundPlayer.countPosted( "MechArenaHit" ) );
@@ -217,11 +235,11 @@ SW_TEST_CASE( MechArenaGameModeTest, MeleeSoundsComeFromTheMoveTable )
     MechInput melee;
     melee.setDown( MechButton::Melee, true );
     SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( melee ) );
-    for ( int32 frame = 0; frame < kMechArenaGameModeFrameLimit && test._pGameMode->findEnded() == 0; ++frame )
+    for ( int32 frame = 0; frame < kMechArenaGameModeFrameLimit && MechArenaGameModeComponentTestAccess::findEnded( *test._pGameMode ) == 0; ++frame )
     {
         test._manager.update( GameSeconds{ kMechArenaGameModeFrame } );
     }
-    SW_REQUIRE_EQUAL( 1, test._pGameMode->findEnded().value() );
+    SW_REQUIRE_EQUAL( 1, MechArenaGameModeComponentTestAccess::findEnded( *test._pGameMode ).value() );
     SW_EXPECT_EQUAL( 1, test._soundPlayer.countPosted( "MechArenaSlash" ) );
     SW_EXPECT_EQUAL( 1, test._soundPlayer.countPosted( "MechArenaSlashHit" ) );
     SW_EXPECT_EQUAL( 0, test._soundPlayer.countPosted( "MechArenaHit" ) );
