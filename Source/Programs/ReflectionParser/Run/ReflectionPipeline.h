@@ -69,9 +69,13 @@ namespace sw
         /**
          * @brief 모은 것을 산출물로 씁니다 — 이름 충돌 검사 → 내용이 다를 때만 쓰기 → 스탬프.
          * @param inputWriteTime 읽기 전에 측정한 입력 시각.
-         * @param listDependency 이 입력을 파싱한 번역 단위가 include 한 프로젝트 헤더(스탬프에 적는다).
+         * @param listSharedDependency 다른 입력과 함께 쓰는 의존 목록의 해시(`SharedDependencyStore`).
+         * @param listDependency 공유 목록에 없는 이 입력만의 의존(그 번역 단위가 include 한 프로젝트 헤더).
          */
-        [[nodiscard]] bool writeOutputs( InputRecord& record, const ParsedHeader& parsed, uint64 inputWriteTime, const vector<ManifestDependency>& listDependency ) const;
+        [[nodiscard]] bool writeOutputs( InputRecord& record, const ParsedHeader& parsed, uint64 inputWriteTime, const vector<uint64>& listSharedDependency,
+                                         const vector<ManifestDependency>& listDependency ) const;
+        /** @brief 이번 실행 뒤 아무 스탬프도 가리키지 않는 공유 의존 목록을 지웁니다. */
+        void removeUnreferencedDependencyLists( const vector<InputRecord>& listInput ) const;
         /**
          * @brief `--depfile` 이 있으면 모든 입력의 산출물을 목표로, 스탬프들의 의존을 합친 것을 Makefile 꼴로 씁니다. 실행마다 씁니다.
          * @details ninja 는 이 파일로 "반사되지 않은 헤더가 바뀌면 이 단계를 다시 돌린다" 를 안다. 빠지면 단계가 늘 더럽다고 보거나(파일 없음)
@@ -102,12 +106,13 @@ namespace sw
         [[nodiscard]] bool writeLayoutSchemaList( const vector<InputRecord>& listInput ) const;
 
     private:
-        const ParserParams*  _pParams;
-        const ParserSession* _pSession;
-        IncrementalCheck     _incrementalCheck;
-        uint64               _runStartTime;    ///< 이번 실행의 시작(중간 폴더 표식 파일의 시각) — 그 뒤에 바뀐 의존은 0 으로 적는다
-        vector<string>       _listIncludePath; ///< 출력 디렉터리가 맨 앞이다(생성 헤더를 include 하는 원본이 있다)
-        mutable mutex        _phaseMutex;      ///< 워커가 함께 더하는 `_phaseTimings` 를 지킨다
-        mutable PhaseTimings _phaseTimings;    ///< 단계마다 걸린 시간의 합입니다
+        const ParserParams*   _pParams;
+        const ParserSession*  _pSession;
+        SharedDependencyStore _sharedDependency; ///< 묶음 · PCH 의 의존 목록. `_incrementalCheck` 가 가리켜 먼저 만든다
+        IncrementalCheck      _incrementalCheck;
+        uint64                _runStartTime;    ///< 이번 실행의 시작(중간 폴더 표식 파일의 시각) — 그 뒤에 바뀐 의존은 0 으로 적는다
+        vector<string>        _listIncludePath; ///< 출력 디렉터리가 맨 앞이다(생성 헤더를 include 하는 원본이 있다)
+        mutable mutex         _phaseMutex;      ///< 워커가 함께 더하는 `_phaseTimings` 를 지킨다
+        mutable PhaseTimings  _phaseTimings;    ///< 단계마다 걸린 시간의 합입니다
     };
 } // namespace sw

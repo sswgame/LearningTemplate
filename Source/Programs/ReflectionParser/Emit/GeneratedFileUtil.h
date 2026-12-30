@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -142,7 +143,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 산출물이 기대는 파일 하나 — 입력이 include 한 헤더와 그것을 본 쓰기 시각입니다(스탬프의 `dep <시각> <경로>` 줄).
+     * @brief 산출물이 기대는 파일 하나 — 입력이 include 한 헤더와 그것을 본 쓰기 시각입니다(스탬프와 공유 의존 목록의 `dep <시각> <경로>` 줄).
      * @details 산출물은 입력 헤더만이 아니라 그 헤더가 include 한 헤더에도 기댄다 — `PROPERTY() ScoreList _listScore;` 의 컨테이너 종류는 다른 헤더의
      *          `using ScoreList = …` 가 정한다. 이것을 적지 않으면 그 헤더가 바뀌어도 ninja 도 파서도 다시 돌지 않아 생성 코드가 옛 컨테이너
      *          래퍼로 직렬화한다.
@@ -155,7 +156,7 @@ namespace sw
 
     /**
      * @brief 입력 하나의 스탬프(`<.gen.cpp>.stamp`) 한 장 - 마지막으로 성공한 생성이 그 입력에 대해 안 사실입니다.
-     * @details 줄 꼴: 첫 줄 원본 경로, `input <시각>`, `args <해시>`(산출물을 정하는 명령줄 — 필수, `IncrementalCheck::makeArgsHash`), `flagenum <기반 타입>\t<정규 이름>`(비트 연산자를 켜는 ENUM(Flags) 마다), `type <정규 이름>\t<등록 이름>`(타입 · 열거형마다), `schema <정규 이름> | <정규 문자열 또는 이유>`(타입마다), `pathfield <이름>\t<대상>`(경로 칸마다), `dep <시각> <경로>`.
+     * @details 줄 꼴: 첫 줄 원본 경로, `input <시각>`, `args <해시>`(산출물을 정하는 명령줄 — 필수, `IncrementalCheck::makeArgsHash`), `flagenum <기반 타입>\t<정규 이름>`(비트 연산자를 켜는 ENUM(Flags) 마다), `type <정규 이름>\t<등록 이름>`(타입 · 열거형마다), `schema <정규 이름> | <정규 문자열 또는 이유>`(타입마다), `pathfield <이름>\t<대상>`(경로 칸마다), `deps <해시>`(함께 쓰는 의존 목록마다, `SharedDependencyStore`), `dep <시각> <경로>`(이 입력만의 의존마다).
      *          FlagOps 우산 · `ReflectedTypes.list` · `LayoutSchemas.gen.txt` 는 이 사실만 읽는다 - 생성 글에서 표식 글자를 찾지 않는다.
      *          스탬프가 없으면 산출물은 자리 표시자다(CMake 가 자리 표시자를 심을 때 스탬프를 지운다).
      */
@@ -163,10 +164,11 @@ namespace sw
     {
         AbsolutePath               _sourcePath;
         vector<string>             _listTypeLine;
-        vector<string>             _listLayoutSchema;  ///< 레이아웃 스키마 판정 줄(`LayoutSchemaGenerator::makeSchemaLine`)
-        vector<string>             _listFlagEnum;      ///< 트레이트를 켤 ENUM(Flags) 줄(`CodeGenerator::collectFlagEnums`)
-        vector<string>             _listAssetProperty; ///< 경로 칸 줄 `<이름>\t<대상>\t<쓰임>`(`AssetReferenceFields.list`). 대상을 모르면 `-`, 쓰임은 `read` · `write` 다
-        vector<ManifestDependency> _listDependency;
+        vector<string>             _listLayoutSchema;     ///< 레이아웃 스키마 판정 줄(`LayoutSchemaGenerator::makeSchemaLine`)
+        vector<string>             _listFlagEnum;         ///< 트레이트를 켤 ENUM(Flags) 줄(`CodeGenerator::collectFlagEnums`)
+        vector<string>             _listAssetProperty;    ///< 경로 칸 줄 `<이름>\t<대상>\t<쓰임>`(`AssetReferenceFields.list`). 대상을 모르면 `-`, 쓰임은 `read` · `write` 다
+        vector<uint64>             _listSharedDependency; ///< 다른 입력과 함께 쓰는 의존 목록의 해시(`SharedDependencyStore`) — 묶음 TU 의 목록과 PCH 의 목록
+        vector<ManifestDependency> _listDependency;       ///< 공유 목록에 없는 이 입력만의 의존
         uint64                     _inputWriteTime{ 0 };
         uint64                     _argsHash{ 0 }; ///< 산출물을 정한 명령줄의 해시. 다르면 최신이 아니다(UBT 가 UHT 매니페스트 변경으로 무효화하는 자리)
 
@@ -210,6 +212,37 @@ namespace sw
 namespace sw
 {
     /**
+     * @class SharedDependencyStore
+     * @brief 여러 입력이 똑같이 갖는 의존 목록을 중간 폴더에 한 벌씩(`<내용 해시>.deps`) 두고, 스탬프는 그 해시만 적습니다.
+     * @details 묶음 TU 의 헤더는 모두 묶음 전체의 의존을 갖는다. 스탬프마다 적으면 Engine 이 92 만 줄(105 MB)이고 실행마다 그것을 모두 읽는다.
+     *          이름이 내용의 해시라 목록만 낡을 수 없다 — 없거나 내용이 이름과 다르면 그 목록을 가리키는 입력은 최신이 아니다. 의존이 바뀌면 새 이름의 목록이 생긴다.
+     */
+    class SharedDependencyStore
+    {
+    public:
+        explicit SharedDependencyStore( const AbsolutePath& intermediateDir );
+
+        /** @brief 목록을 쓰고 그 해시를 돌려줍니다. 쓰지 못하면 오류를 남기고 비었습니다. */
+        [[nodiscard]] optional<uint64> write( const vector<ManifestDependency>& listDependency ) const;
+
+        /** @brief 해시가 가리키는 목록입니다. 없거나 내용이 해시와 다르면 nullptr 입니다. 파일은 한 실행에 한 번만 읽습니다. */
+        const vector<ManifestDependency>* find( uint64 listHash ) const;
+
+        /** @brief @p uniqueReferencedHash 에 없는 목록 파일을 지웁니다(의존이 바뀌어 아무 스탬프도 가리키지 않게 된 것). */
+        void removeUnreferenced( const unordered_set<uint64>& uniqueReferencedHash ) const;
+
+    private:
+        /** @brief 목록 파일의 확장자입니다. 파서만 쓰고 읽는다. */
+        static constexpr const utf8* kExtension = ".deps";
+
+        AbsolutePath makeListPath( uint64 listHash ) const;
+
+        AbsolutePath _intermediateDir;
+        /** @brief 읽거나 쓴 목록입니다. 읽지 못한 해시는 nullptr 다(다시 읽지 않는다). */
+        mutable unordered_map<uint64, unique_ptr<vector<ManifestDependency>>> _mapHashToList;
+    };
+
+    /**
      * @class IncrementalCheck
      * @brief "이 입력의 산출물은 최신인가" 를 답합니다. 도구 쪽 시각은 시작할 때 한 번만 측정합니다.
      * @details 도구도 입력입니다. 산출물의 모양은 입력 헤더만이 아니라 파서 실행 파일(내장 표 · 철자 표 · 골격이 들었다) ·
@@ -219,8 +252,11 @@ namespace sw
     class IncrementalCheck
     {
     public:
-        /** @param libclangVersion libclang 판 글(`clang_getClangVersion`). Emit 층은 libclang 을 몰라 부르는 쪽이 읽어 넘긴다. */
-        IncrementalCheck( const ParserParams& params, const ParserConfig& config, string_view libclangVersion );
+        /**
+         * @param libclangVersion libclang 판 글(`clang_getClangVersion`). Emit 층은 libclang 을 몰라 부르는 쪽이 읽어 넘긴다.
+         * @param sharedDependency 스탬프가 해시로 가리키는 의존 목록. 이 객체보다 오래 산다.
+         */
+        IncrementalCheck( const ParserParams& params, const ParserConfig& config, string_view libclangVersion, const SharedDependencyStore& sharedDependency );
 
         /**
          * @brief 스탬프가 있고(없으면 자리 표시자) 입력 · 도구보다 새로우며, 스탬프의 원본 경로 · 명령줄 해시가 이번 실행과 같으면 true
@@ -239,8 +275,17 @@ namespace sw
         uint64 getDependencyWriteTime( const AbsolutePath& path ) const;
 
     private:
-        uint64 _newestToolWriteTime;
-        uint64 _argsHash;
+        /** @brief 의존이 모두 스탬프에 적힌 시각 그대로면 true 입니다. 없어졌거나(시각 0) 파싱하는 동안 바뀐 것(적힌 시각 0)이 있으면 false 입니다. */
+        bool hasSameWriteTimes( const vector<ManifestDependency>& listDependency ) const;
+
+        /** @brief 공유 목록의 의존이 모두 그대로면 true 입니다. 목록마다 한 실행에 한 번만 본다. */
+        bool isSharedListUpToDate( uint64 listHash ) const;
+
+        const SharedDependencyStore* _pSharedDependency;
+        uint64                       _newestToolWriteTime;
+        uint64                       _argsHash;
+        /** @brief 공유 목록마다 낸 판정입니다. `isUpToDate` 만 쓴다(판정은 파싱 앞에 한 스레드가 한다). */
+        mutable unordered_map<uint64, bool> _mapSharedListToUpToDate;
         /** @brief `_mapDependencyWriteTime` 을 지킨다. stat 은 잠금 밖에서 한다(워커가 stat 을 줄 서서 기다리지 않게). */
         mutable mutex _dependencyTimeMutex;
         /** @brief 의존 파일의 쓰기 시각 캐시(한 실행 안에서만). */

@@ -3,6 +3,8 @@
 #   MODE=determinism        같은 입력으로 두 번 생성한다(둘째는 스탬프를 지워 다시 파싱하게 한다). 산출물 바이트가 같고, 내용이 같으면 다시 쓰지 않아 시각도 그대로다
 #                           (`GeneratedFileUtil::writeIfChanged` — 다시 쓰면 그 파일을 include 하는 TU 가 모두 다시 컴파일된다).
 #   MODE=args-changed       같은 입력 · 같은 도구로 `--module` 만 바꿔 다시 돈다. 파일 시각은 그대로라도 다시 파싱해야 한다(스탬프의 `args` 줄).
+#   MODE=shared-dependencies  헤더 둘 · .cpp 셋(PCH 를 굽는 문턱 `tuning.min_translation_units_for_pch` 이상)을 한 번에 돈다. 묶음 · PCH 의 의존은 공유 목록(`<해시>.deps`) 한 벌이고
+#                           스탬프는 그 해시만 적는다. 목록이 없거나 깨졌거나 목록 안의 헤더가 바뀌면 다시 파싱하고, 아무도 가리키지 않는 목록은 남지 않는다.
 #   MODE=broken-config      설정 파일이 JSON 이 아니다. 깨진 입력은 0 이 아닌 종료여야 한다 — 기본값으로 이어 가면 빌드가 틀린 생성 코드로 지나간다(폴백 없음).
 # 입력: MODE · TARGET_ARGS · PARSER · FIXTURE · WORK_DIR · SOURCE_ROOT · GENERATED_DIR · CONFIG · GEN_CPP_SUFFIX
 
@@ -16,10 +18,12 @@ file(MAKE_DIRECTORY "${WORK_DIR}/out" "${WORK_DIR}/intermediate")
 set(config "${CONFIG}")
 set(module_name "ParserFixture")
 
-# 이 사례의 입력 · 자리로 파서를 한 번 돈다. `module_name` · `config` 는 부르는 갈래가 바꾼다.
+set(list_input "${FIXTURE}")
+
+# 이 사례의 입력 · 자리로 파서를 한 번 돈다. `list_input` · `module_name` · `config` 는 부르는 갈래가 바꾼다.
 function(sw_run_parser_internal OUT_EXIT_CODE OUT_TEXT)
 	sw_run_reflection_parser(exit_code output_text
-		INPUTS "${FIXTURE}"
+		INPUTS ${list_input}
 		OUTPUT "${WORK_DIR}/out"
 		INTERMEDIATE "${WORK_DIR}/intermediate"
 		MODULE "${module_name}"
@@ -106,6 +110,99 @@ if(MODE STREQUAL "args-changed")
 	file(READ "${stamp}" second_stamp)
 	if(second_stamp STREQUAL first_stamp)
 		sw_log(Test FATAL_ERROR "--module changed but the parser kept the old output (the stamp did not record the command line)")
+	endif()
+	return()
+endif()
+
+if(MODE STREQUAL "shared-dependencies")
+	# 의존 헤더를 고쳐야 하므로 입력은 작업 폴더에 쓴다.
+	set(source_dir "${WORK_DIR}/source")
+	set(dependency_header "${source_dir}/SharedDependency.h")
+	set(dependency_text "#pragma once\n#include \"Core/Base/TypeAliases.h\"\n#include \"Foundation/Reflection/ReflectionMacros.h\"\n")
+	file(WRITE "${dependency_header}" "${dependency_text}")
+	set(list_input "")
+	foreach(name IN ITEMS SharedFirst SharedSecond)
+		file(WRITE "${source_dir}/${name}.h" "#pragma once\n#include \"SharedDependency.h\"\nnamespace sw::fixture\n{\n    ENUM()\n    enum class ${name} : uint8 { None };\n}\n")
+		list(APPEND list_input "${source_dir}/${name}.h")
+	endforeach()
+	foreach(name IN ITEMS SharedSourceA SharedSourceB SharedSourceC)
+		file(WRITE "${source_dir}/${name}.cpp" "#include \"pch.h\"\n#include \"SharedDependency.h\"\nnamespace sw::fixture\n{\n    ENUM()\n    enum class ${name} : uint8 { None };\n}\n#include \"${name}.cpp.gen.inl\"\n")
+		list(APPEND list_input "${source_dir}/${name}.cpp")
+	endforeach()
+
+	# 파서를 한 번 돌고, 모든 스탬프가 있는 목록만 가리키는지 · 가리키지 않는 목록이 남지 않았는지 본다. 헤더 스탬프의 `deps` 줄을 OUT_HEADER_LISTS 에 담는다.
+	function(sw_run_shared_dependencies_internal OUT_HEADER_LISTS)
+		sw_run_parser_internal(exit_code output)
+		if(NOT exit_code EQUAL 0)
+			sw_log(Test FATAL_ERROR "the run exited ${exit_code}\n${output}")
+		endif()
+		set(list_referenced "")
+		file(GLOB list_stamp "${WORK_DIR}/intermediate/Shared*.stamp")
+		list(LENGTH list_stamp stamp_count)
+		if(NOT stamp_count EQUAL 5)
+			sw_log(Test FATAL_ERROR "5 inputs left ${stamp_count} stamps\n${output}")
+		endif()
+		foreach(stamp_file IN LISTS list_stamp)
+			file(STRINGS "${stamp_file}" list_line REGEX "^deps [0-9a-f]+$")
+			if(NOT list_line)
+				sw_log(Test FATAL_ERROR "${stamp_file} points at no shared dependency list")
+			endif()
+			list(APPEND list_referenced ${list_line})
+		endforeach()
+		list(REMOVE_DUPLICATES list_referenced)
+		file(GLOB list_file RELATIVE "${WORK_DIR}/intermediate" "${WORK_DIR}/intermediate/*.deps")
+		list(TRANSFORM list_file REPLACE "^(.*)\\.deps$" "deps \\1")
+		list(SORT list_file)
+		list(SORT list_referenced)
+		if(NOT list_file STREQUAL list_referenced)
+			sw_log(Test FATAL_ERROR "the stamps point at '${list_referenced}' but the folder has '${list_file}'")
+		endif()
+		set(first_stamp "${WORK_DIR}/intermediate/SharedFirst${GEN_CPP_SUFFIX}.stamp")
+		file(STRINGS "${first_stamp}" list_first REGEX "^deps ")
+		file(STRINGS "${WORK_DIR}/intermediate/SharedSecond${GEN_CPP_SUFFIX}.stamp" list_second REGEX "^deps ")
+		file(STRINGS "${first_stamp}" list_own REGEX "^dep ")
+		if(list_own OR NOT list_first STREQUAL list_second)
+			sw_log(Test FATAL_ERROR "two headers of one batch must point at the same list and hold no own dependency\n--- first\n${list_first}\n${list_own}\n--- second\n${list_second}")
+		endif()
+		set(${OUT_HEADER_LISTS} "${list_first}" PARENT_SCOPE)
+	endfunction()
+
+	sw_run_shared_dependencies_internal(first_lists)
+	list(GET first_lists -1 batch_line)
+	string(REPLACE "deps " "" batch_hash "${batch_line}")
+	set(batch_list "${WORK_DIR}/intermediate/${batch_hash}.deps")
+	file(READ "${batch_list}" first_list_text)
+	if(NOT first_list_text MATCHES "/SharedDependency\\.h\n")
+		sw_log(Test FATAL_ERROR "the batch list does not name SharedDependency.h\n${first_list_text}")
+	endif()
+
+	# 바뀐 것이 없으면 공유 목록으로도 최신이다 — 스탬프를 다시 쓰지 않는다.
+	set(stamp "${WORK_DIR}/intermediate/SharedFirst${GEN_CPP_SUFFIX}.stamp")
+	file(TIMESTAMP "${stamp}" stamp_time "%Y%m%d%H%M%S%f" UTC)
+	sw_run_shared_dependencies_internal(again_lists)
+	file(TIMESTAMP "${stamp}" stamp_time_again "%Y%m%d%H%M%S%f" UTC)
+	if(NOT stamp_time_again STREQUAL stamp_time)
+		sw_log(Test FATAL_ERROR "nothing changed but the parser parsed again")
+	endif()
+
+	# 목록이 깨지거나 없어지면 그 목록을 가리키는 입력을 다시 파싱하고 목록을 되살린다.
+	file(APPEND "${batch_list}" "dep 1 /nowhere/Added.h\n")
+	sw_run_shared_dependencies_internal(repaired_lists)
+	file(READ "${batch_list}" repaired_list_text)
+	if(NOT repaired_list_text STREQUAL first_list_text)
+		sw_log(Test FATAL_ERROR "a damaged shared list was trusted")
+	endif()
+	file(REMOVE "${batch_list}")
+	sw_run_shared_dependencies_internal(restored_lists)
+	if(NOT EXISTS "${batch_list}")
+		sw_log(Test FATAL_ERROR "a missing shared list was not written again")
+	endif()
+
+	# 목록 안의 헤더가 바뀌면 다시 파싱해 새 목록을 가리킨다(옛 목록이 지워졌는지는 위 함수가 본다).
+	file(WRITE "${dependency_header}" "${dependency_text}// changed\n")
+	sw_run_shared_dependencies_internal(changed_lists)
+	if(changed_lists STREQUAL first_lists)
+		sw_log(Test FATAL_ERROR "SharedDependency.h changed but the headers were not parsed again")
 	endif()
 	return()
 endif()

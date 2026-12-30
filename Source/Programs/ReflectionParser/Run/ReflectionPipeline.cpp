@@ -61,8 +61,20 @@ namespace sw
      */
     struct ReflectionPipeline::ModulePCH
     {
-        AbsolutePath               _pchPath;
-        vector<ManifestDependency> _listDependency; ///< PCH 를 구울 때 include 한 프로젝트 헤더. PCH 를 읽은 번역 단위의 의존에 더한다
+        AbsolutePath          _pchPath;
+        uint64                _dependencyListHash{ 0 }; ///< PCH 를 구울 때 include 한 프로젝트 헤더의 공유 목록. PCH 를 읽은 번역 단위의 스탬프가 모두 이것을 가리킨다
+        unordered_set<string> _uniqueDependencyPath;    ///< 위 목록의 경로
+
+        /**
+         * @brief 이 PCH 를 읽은 번역 단위의 의존에서 PCH 목록에 든 것을 빼고, 대신 그 목록의 해시를 더합니다.
+         * @details PCH 안의 헤더가 번역 단위의 include 목록에 나오는지는 libclang 판에 달렸다. 나오지 않아도 목록은 늘 가리킨다.
+         */
+        void shareDependencies( vector<ManifestDependency>& inoutListDependency, vector<uint64>& outListSharedDependency ) const
+        {
+            VectorUtil::removeIf( inoutListDependency, [this]( const ManifestDependency& dependency )
+            { return _uniqueDependencyPath.count( dependency._path.str() ) != 0; } );
+            outListSharedDependency.push_back( _dependencyListHash );
+        }
     };
 
     namespace
@@ -369,21 +381,6 @@ namespace sw
             /** @brief 모듈 PCH 의 원본 헤더 · PCH 파일 이름(출력 폴더 안)입니다. 원본은 `pch.h` 하나를 include 한다. */
             static constexpr const utf8* kModulePCHHeaderName = "ReflectionParser.pch.h";
             static constexpr const utf8* kModulePCHName       = "ReflectionParser.pch";
-            /** @brief @p listExtra 가운데 @p inoutList 에 없는 의존을 더합니다(PCH 를 구울 때 모은 의존을 번역 단위의 의존에 합친다). */
-            static void appendDependencies( vector<ManifestDependency>& inoutList, const vector<ManifestDependency>& listExtra )
-            {
-                unordered_set<string> uniqueOwnPath;
-                uniqueOwnPath.reserve( inoutList.size() );
-                for ( const ManifestDependency& own : inoutList )
-                {
-                    uniqueOwnPath.insert( own._path.str() );
-                }
-                for ( const ManifestDependency& extra : listExtra )
-                {
-                    if ( uniqueOwnPath.count( extra._path.str() ) == 0 )
-                        inoutList.push_back( extra );
-                }
-            }
 
             /** @brief PCH 를 읽는 인자입니다. PCH 가 없으면 비어 있다. */
             static vector<string> makePCHArgs( const AbsolutePath* pPCHPath )
@@ -554,7 +551,8 @@ namespace sw
     ReflectionPipeline::ReflectionPipeline( const ParserParams& params, const ParserSession& session )
         : _pParams{ &params }
         , _pSession{ &session }
-        , _incrementalCheck{ params, session._config, CursorReader::takeString( clang_getClangVersion() ) }
+        , _sharedDependency{ params._intermediateDir }
+        , _incrementalCheck{ params, session._config, CursorReader::takeString( clang_getClangVersion() ), _sharedDependency }
         , _runStartTime{ 0 }
         , _listIncludePath{}
         , _phaseMutex{}
@@ -620,7 +618,7 @@ namespace sw
             {
                 SW_LOG_TRACE_ID( "ReflectionPipeline.NoReflectionAnnotationsFound", "No reflection annotations found, emitting empty output: %#", inputFile.str() );
                 ++noReflect;
-                if ( writeOutputs( record, ParsedHeader{}, inputWriteTime, {} ) == false )
+                if ( writeOutputs( record, ParsedHeader{}, inputWriteTime, {}, {} ) == false )
                     ++errorCount;
                 continue;
             }
@@ -674,6 +672,7 @@ namespace sw
             ++errorCount;
         if ( writeDepfile( listInput ) == false )
             ++errorCount;
+        removeUnreferencedDependencyLists( listInput );
         addPhaseTime( parsephase::kLists, phaseTimer.lap() );
         logPhaseTimes( listPending.size() + listPendingSource.size(), setupSeconds.toSeconds() + runTimer.getElapsed().toSeconds() );
         return errorCount;
@@ -725,7 +724,15 @@ namespace sw
             SW_LOG_ERROR_ID( "ReflectionPipeline.ModulePCHNotSaved", "Could not save the module PCH to %#.", outPCH._pchPath.str() );
             return false;
         }
-        outPCH._listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pParams->_outputDir, _runStartTime, _incrementalCheck );
+        const vector<ManifestDependency> listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pParams->_outputDir, _runStartTime, _incrementalCheck );
+        const optional<uint64>           listHash       = _sharedDependency.write( listDependency );
+        if ( listHash.has_value() == false )
+            return false;
+        outPCH._dependencyListHash = *listHash;
+        for ( const ManifestDependency& dependency : listDependency )
+        {
+            outPCH._uniqueDependencyPath.insert( dependency._path.str() );
+        }
         return true;
     }
 
@@ -765,9 +772,18 @@ namespace sw
         const vector<ParsedHeader>& listHeader = visitor.getParsedHeaders();
         // 묶음의 의존은 묶음 전체로 적는다. `#pragma once` 로 두 번째 include 는 새 파일 항목이 생기지 않아, 헤더별로 가르면 먼저 include 한
         // 헤더에만 붙는다 — 그러면 그 헤더만 다시 파싱되고 나머지는 옛 것을 든다.
+        // 그래서 목록은 한 벌만 쓰고 헤더마다의 스탬프는 그 해시만 가리킨다.
+        vector<uint64>             listSharedDependency;
         vector<ManifestDependency> listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pParams->_outputDir, _runStartTime, _incrementalCheck );
         if ( pPCH != nullptr )
-            ReflectionPipelineInternal::appendDependencies( listDependency, pPCH->_listDependency );
+            pPCH->shareDependencies( listDependency, listSharedDependency );
+        const optional<uint64> batchListHash = _sharedDependency.write( listDependency );
+        if ( batchListHash.has_value() == false )
+        {
+            outErrorCount += static_cast<int32>( listPending.size() ); // 의존을 적지 못한 산출물은 헤더가 바뀌어도 낡은 채 최신으로 보인다
+            return true;
+        }
+        listSharedDependency.push_back( *batchListHash );
         for ( size_t index = 0; index < listPending.size(); ++index )
         {
             const AbsolutePath& inputFile = *listPending[index]._pRecord->_pInputFile;
@@ -777,7 +793,7 @@ namespace sw
                 ++outErrorCount;
                 continue;
             }
-            if ( writeOutputs( *listPending[index]._pRecord, listHeader[index], listPending[index]._inputWriteTime, listDependency ) == false )
+            if ( writeOutputs( *listPending[index]._pRecord, listHeader[index], listPending[index]._inputWriteTime, listSharedDependency, {} ) == false )
                 ++outErrorCount;
         }
         addPhaseTime( parsephase::kEmit, phaseTimer.lap() );
@@ -826,11 +842,11 @@ namespace sw
             return false;
         }
 
-        // PCH 안의 헤더가 이 번역 단위의 include 목록에 나오는지는 libclang 판에 달렸다. PCH 를 구울 때 모은 의존을 늘 더한다.
+        vector<uint64>             listSharedDependency;
         vector<ManifestDependency> listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pParams->_outputDir, _runStartTime, _incrementalCheck );
         if ( pPCH != nullptr )
-            ReflectionPipelineInternal::appendDependencies( listDependency, pPCH->_listDependency );
-        const bool bWritten = writeOutputs( *pending._pRecord, parsed, pending._inputWriteTime, listDependency );
+            pPCH->shareDependencies( listDependency, listSharedDependency );
+        const bool bWritten = writeOutputs( *pending._pRecord, parsed, pending._inputWriteTime, listSharedDependency, listDependency );
         addPhaseTime( parsephase::kEmit, phaseTimer.lap() );
         return bWritten;
     }
@@ -875,7 +891,8 @@ namespace sw
         return errorCount.load();
     }
 
-    bool ReflectionPipeline::writeOutputs( InputRecord& record, const ParsedHeader& parsed, uint64 inputWriteTime, const vector<ManifestDependency>& listDependency ) const
+    bool ReflectionPipeline::writeOutputs( InputRecord& record, const ParsedHeader& parsed, uint64 inputWriteTime, const vector<uint64>& listSharedDependency,
+                                           const vector<ManifestDependency>& listDependency ) const
     {
         const AbsolutePath&   inputFile = *record._pInputFile;
         const GeneratedPaths& paths     = record._paths;
@@ -921,10 +938,11 @@ namespace sw
         }
 
         GeneratedManifest manifest;
-        manifest._sourcePath     = inputFile;
-        manifest._inputWriteTime = inputWriteTime;
-        manifest._argsHash       = _incrementalCheck.getArgsHash();
-        manifest._listDependency = listDependency;
+        manifest._sourcePath           = inputFile;
+        manifest._inputWriteTime       = inputWriteTime;
+        manifest._argsHash             = _incrementalCheck.getArgsHash();
+        manifest._listSharedDependency = listSharedDependency;
+        manifest._listDependency       = listDependency;
         for ( size_t typeIndex = 0; typeIndex < parsed._listType.size(); ++typeIndex )
         {
             // 개발 전용 형식은 배포 구성에 없다 — 형식 목록 · 레이아웃 스키마 목록(배포 산출물을 읽는 곳)에 싣지 않는다.
@@ -982,8 +1000,16 @@ namespace sw
         if ( _pParams->_depfilePath.empty() )
             return true;
 
-        vector<string> listTarget;
-        vector<string> listDependency;
+        vector<string>        listTarget;
+        vector<string>        listDependency;
+        unordered_set<uint64> uniqueListHash; // 묶음의 입력은 같은 목록을 가리킨다. 목록마다 한 번만 더한다
+        const auto            appendPaths = [&listDependency]( const vector<ManifestDependency>& listSource )
+        {
+            for ( const ManifestDependency& dependency : listSource )
+            {
+                listDependency.push_back( dependency._path.str() );
+            }
+        };
         for ( const InputRecord& record : listInput )
         {
             const GeneratedPaths& paths = record._paths;
@@ -992,9 +1018,12 @@ namespace sw
                 listTarget.push_back( paths._editorMetadataPath.str() );
             if ( record._manifest.has_value() == false )
                 continue; // 스탬프가 없으면(이번 실행에 실패한 입력) 더할 의존이 없다 - 실패는 이미 오류로 셌다
-            for ( const ManifestDependency& dependency : record._manifest->_listDependency )
+            appendPaths( record._manifest->_listDependency );
+            for ( const uint64 listHash : record._manifest->_listSharedDependency )
             {
-                listDependency.push_back( dependency._path.str() );
+                const vector<ManifestDependency>* pShared = uniqueListHash.insert( listHash ).second ? _sharedDependency.find( listHash ) : nullptr;
+                if ( pShared != nullptr ) // 읽지 못한 목록은 이번 실행에 실패한 입력의 옛 스탬프만 가리킨다 - 실패는 이미 오류로 셌다
+                    appendPaths( *pShared );
             }
         }
         if ( _pParams->_bFlagOps )
@@ -1021,6 +1050,21 @@ namespace sw
             return false;
         }
         return true;
+    }
+
+    void ReflectionPipeline::removeUnreferencedDependencyLists( const vector<InputRecord>& listInput ) const
+    {
+        unordered_set<uint64> uniqueReferencedHash;
+        for ( const InputRecord& record : listInput )
+        {
+            if ( record._manifest.has_value() == false )
+                continue;
+            for ( const uint64 listHash : record._manifest->_listSharedDependency )
+            {
+                uniqueReferencedHash.insert( listHash );
+            }
+        }
+        _sharedDependency.removeUnreferenced( uniqueReferencedHash );
     }
 
     /**
