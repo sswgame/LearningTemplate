@@ -77,6 +77,7 @@ namespace sw
             {
                 SW_LOG_ERROR_ONCE_ID( "FrameVirtualShadow.FailedCreateCullConstant", "가상 그림자 컬링 상수 버퍼를 만들지 못했습니다. 방향광 그림자는 캐스케이드만 그립니다" );
                 _clipmap.invalidate();
+                _drawnLevelMask = 0; // 앞 레벨이 남으면 슬롯을 받지 못한 레벨을 거르려 한다
                 return;
             }
             input._position = pInput->_cameraPosition;

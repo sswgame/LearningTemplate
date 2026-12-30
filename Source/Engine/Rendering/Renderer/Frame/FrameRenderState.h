@@ -15,7 +15,6 @@
 
 #include "Engine/Rendering/Graphics/Diagnostics/GPUMessageChannel.h"
 #include "Engine/Rendering/Graphics/Material/MaterialGlobals.h"
-#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Canvas/CanvasRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/FrameMeshDeformState.h"
 #include "Engine/Rendering/Renderer/Frame/FramePassContext.h"
@@ -28,9 +27,9 @@
 #include "Engine/Rendering/Renderer/Frame/Resource/PathTextureSet.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUFrameTimer.h"
 #include "Engine/Rendering/Renderer/Frame/Timeline/GPUPassTimeline.h"
+#include "Engine/Rendering/Renderer/Frame/View/CullSlots.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Frame/View/PassVisibilityReadback.h"
-#include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraphAliasPlan.h"
 #include "Engine/Rendering/Renderer/Hair/StrandHairRenderer.h"
@@ -156,24 +155,9 @@ namespace sw
          *          주의: 이 값들을 뷰 밖 멤버로 흩어 두면 "이 값은 어느 뷰 것인가" 를 사람이 기억해야 하고, 주 시점과 추가 뷰를 따로 도는 코드가 한쪽만 고쳐진다.
          */
         vector<unique_ptr<FrameViewTarget>> _listView = makeMainViewList();
-        /**
-         * @brief 주 시점 방향광 캐스케이드마다의 그림자 컬링 입력(절두체 · 자기 컬링 상수 버퍼)입니다. 앞 `_cascadeCullCount` 개만 씁니다.
-         * @details 컬링 슬롯은 추가 뷰 슬롯 뒤에 붙는다(`_cascadeCullSlotBase` + 캐스케이드 번호). 추가 뷰(CCTV · PiP)는 작은 장면이라 합친 칸 하나를 그대로 쓴다.
-         */
-        RenderView _arrCascadeCullInput[shaderslot::kShadowCascadeMax]{};
-        uint32     _cascadeCullSlotBase{ 0 }; ///< 캐스케이드 컬링 슬롯의 첫 번호
-        uint32     _cascadeCullCount{ 0 };    ///< 이번 프레임 캐스케이드 컬링 슬롯 수. 0 이면 합친 칸(`_shadowCullSlot`) 하나로 모든 타일을 거른다
-        /**
-         * @brief 점광 · 스폿 그림자 타일(점광은 큐브 면)마다의 그림자 컬링 입력입니다(감사 RN-5 — 합친 칸은 방향광 볼륨까지 덮는다).
-         * @details 슬롯은 캐스케이드 슬롯 뒤에 붙는다(`_localShadowCullSlotBase` + 타일 번호). 타일 번호는 `FrameShadowData::_listLocalTile` 의 번호(빛 우선순위 순서)이고
-         *          앞 `_localShadowCullCount` 개 타일만 자기 슬롯을 가진다(상한 `RenderSettings::_shadowLocalCullSlotLimit`). 나머지는 합친 칸이다.
-         *          목록은 줄이지 않는다 — 슬롯 수가 바뀌면 GPU 장면을 통째로 다시 올리므로 빛이 들고 나도 칸 수를 지킨다.
-         */
-        vector<RenderView>            _listLocalShadowCullInput{};
-        uint32                        _localShadowCullSlotBase{ 0 }; ///< 점광 · 스폿 컬링 슬롯의 첫 번호
-        uint32                        _localShadowCullCount{ 0 };    ///< 이번 프레임에 자기 컬링 슬롯을 가진 타일 수
-        vector<GPUSortStep>           _listScratchSortStage{};       ///< 뷰마다의 다단 정렬 단계(`FramePassRecorder::dispatchMultiPassSort`, 프레임 그래프 패스 하나가 부른다). 용량이 남는다
-        vector<GPUCullSlotVisibility> _listScratchCullSlot{};        ///< 슬롯마다의 패스 · 레이어를 모으는 칸(`FrameRenderer::assignCullSlotVisibility` → `GPUScene::setCullSlots`). 프레임마다 다시 채워 용량이 남는다
+        /// @brief 이번 프레임의 컬링 슬롯(번호 · 패스 · 레이어 · 그림자 타일의 컬링 입력)입니다. `FrameRenderer::assignCullSlots` 가 정하고 기록은 읽는다.
+        CullSlots           _cullSlots{};
+        vector<GPUSortStep> _listScratchSortStage{}; ///< 뷰마다의 다단 정렬 단계(`FramePassRecorder::dispatchMultiPassSort`, 프레임 그래프 패스 하나가 부른다). 용량이 남는다
         /**
          * @brief 프레임 단위 패스 상태입니다. 직렬 경로에서 쓰며 병렬 패스의 시드가 됩니다.
          * @details 병렬 기록에서는 패스마다 이것을 복사해 각자의 커맨드 리스트와 상수 버퍼를 붙인다.

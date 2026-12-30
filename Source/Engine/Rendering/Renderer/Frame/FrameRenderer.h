@@ -433,11 +433,6 @@ namespace sw
          *        GPUScene 의 컬링 슬롯 수를 정합니다. 업로드 전에(셋업 단계) 불러야 합니다. 버퍼와 텍스처 생성은 기록 중에 할 수 없습니다.
          */
         void prepareExtraViews( const RHIUploadPhase& phase, const vector<RenderViewRequest>& listRequest, const FrameViewResources::ViewPassSceneState& sceneState );
-        /**
-         * @brief 주 시점의 캐스케이드별 컬링 슬롯 수를 정하고 상수 버퍼를 맞춥니다(캐스케이드가 둘 이상이고, `RenderFrameSettings::_bShadowCascadeCulling` 이거나 점광 · 스폿 타일이 슬롯 상한을 넘을 때 켭니다).
-         * @return 슬롯 수(0 이면 쓰지 않음)
-         */
-        uint32 prepareCascadeCullInputs();
         /** @brief 이번 프레임의 비 가림 맵을 준비합니다(`FrameRainOcclusion::beginFrame`) — 읽는 것(날씨 값 · 맵을 읽는 강수)이 있을 때만 그린다. 엔진 상수를 채우기 전에 부른다. */
         void prepareRainOcclusion( const RenderFramePacket& packet );
         /**
@@ -445,16 +440,11 @@ namespace sw
          */
         void prepareVirtualShadow( const RenderFramePacket& packet );
         /**
-         * @brief 점광 · 스폿 그림자 타일(점광은 큐브 면)마다의 컬링 슬롯을 맞춥니다(상수 버퍼 · 절두체 = 그 타일의 뷰-투영). 상한은 `RenderSettings::_shadowLocalCullSlotLimit`(감사 RN-5).
-         * @return 이번 프레임에 자기 슬롯을 가진 타일 수(앞에서부터. 0 이면 모든 타일이 합친 칸)
-         */
-        uint32 prepareLocalShadowCullInputs();
-        /**
-         * @brief 컬링 슬롯 @p slotCount 개와 슬롯마다 그리는 패스 · 보는 레이어를 한 목록으로 GPUScene 에 넘깁니다(`GPUScene::setCullSlots`). 슬롯 번호를 정한 바로 뒤에 부른다.
+         * @brief 이번 프레임의 컬링 슬롯을 나눠 주고(`CullSlots`) 슬롯마다 그리는 패스 · 보는 레이어를 GPUScene 에 넘깁니다(`GPUScene::setCullSlots`). 뷰 목록 · 그림자 타일 · 비 가림 맵 · 가상 그림자 페이지가 정해진 뒤에 부른다.
          * @details 장면 슬롯은 뷰 카메라의 레이어(렌더 텍스처 뷰는 캡처 패스), 그림자 슬롯은 빛의 조명 채널(타일은 그 빛, 합친 칸은 그림자 빛 모두의 합), 비 가림 맵은 메인 패스 · 모든 레이어다.
-         *          슬롯 밖 번호는 모든 구성에서 오류로 알린다(`SW_ENSURE`).
+         *          캐스케이드를 나누는 것은 둘 이상이고, `RenderFrameSettings::_bShadowCascadeCulling` 이거나 점광 · 스폿 타일이 슬롯 상한(`RenderSettings::_shadowLocalCullSlotLimit`)을 넘을 때다.
          */
-        void assignCullSlotVisibility( uint32 slotCount );
+        void assignCullSlots();
         /** @brief 이 카메라 id 의 추가 뷰입니다. 없으면 새로 만들어 목록 끝에 붙입니다. */
         FrameViewTarget& getOrCreateExtraView( uint64 viewID );
         /** @brief 요청 하나로 추가 뷰 @p view(`getOrCreateExtraView` 가 준 것)를 준비합니다(설정 · 출력 · 렌더 텍스처 빌리기 · 컬링 상수버퍼 · 트랜지언트). 준비하지 못하면 이번 프레임에 그리지 않습니다. */

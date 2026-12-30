@@ -534,9 +534,9 @@ namespace sw
         // 돌릴 슬롯을 모은다. 돌 수 있는지는 디스패치 전에 정해진다(isCullViewReady) — 그래서 추가 뷰의 그림자 슬롯 조건도 여기서 가린다.
         bool bAllViewsCulled = true;
         // 캐스케이드가 각자 슬롯을 돌고 점광 · 스폿이 모두 자기 슬롯을 가지면 합친 칸(주 시점 그림자 슬롯)은 아무 패스도 읽지 않는다 — 돌리지 않는다.
-        const bool bMainShadowSlotUnused =
-            _state._cascadeCullCount > 0 && _state._localShadowCullCount == static_cast<uint32>( _state._frameShadow._listLocalTile.size() );
-        // 슬롯마다의 패스 · 레이어는 슬롯을 나눌 때 정했다(`FrameRenderer::assignCullSlotVisibility` — 컬링이 없는 길과 같은 값).
+        const CullSlots& slots                 = _state._cullSlots;
+        const bool       bMainShadowSlotUnused = slots.getCascades()._count > 0 && slots.hasSharedLocalTile() == false;
+        // 슬롯마다의 패스 · 레이어는 슬롯을 나눌 때 정했다(`FrameRenderer::assignCullSlots` — 컬링이 없는 길과 같은 값).
         for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._listView.size() ); ++viewIndex )
         {
             unique_ptr<FrameViewTarget>& pView = _state._listView[viewIndex];
@@ -559,16 +559,15 @@ namespace sw
                 bAllViewsCulled = bSceneQueued && bShadowQueued;
         }
         // 주 시점 캐스케이드마다 자기 절두체(그 캐스케이드의 그림자 행렬)로 거른다. 정렬은 그림자에 필요 없어 상수 버퍼가 없다(dispatchInstanceSort 가 건너뛴다).
-        for ( uint32 cascadeIndex = 0; cascadeIndex < _state._cascadeCullCount; ++cascadeIndex )
+        for ( uint32 cascadeIndex = 0; cascadeIndex < slots.getCascades()._count; ++cascadeIndex )
         {
-            RenderView& cascadeInput = _state._arrCascadeCullInput[cascadeIndex];
-            cascadeInput.setViewProjection( _state.getMainView()._shadow._arrCascadeTile[cascadeIndex]._viewProj );
-            bAllViewsCulled = enqueueCullView( CullJob{ _state._cascadeCullSlotBase + cascadeIndex, &cascadeInput, nullptr, RenderCullViewType::SunCascade, cascadeIndex } ) && bAllViewsCulled;
+            const CullJob job{ slots.getCascades()._base + cascadeIndex, &slots.getCascadeInput( cascadeIndex ), nullptr, RenderCullViewType::SunCascade, cascadeIndex };
+            bAllViewsCulled = enqueueCullView( job ) && bAllViewsCulled;
         }
-        // 점광 · 스폿 타일(점광은 면)마다 자기 절두체로 거른다(감사 RN-5). 타일은 모든 뷰가 같아 프레임에 한 번이다. 절두체는 prepareLocalShadowCullInputs 가 맞췄다.
-        for ( uint32 tileIndex = 0; tileIndex < _state._localShadowCullCount; ++tileIndex )
+        // 점광 · 스폿 타일(점광은 면)마다 자기 절두체로 거른다(감사 RN-5). 타일은 모든 뷰가 같아 프레임에 한 번이다.
+        for ( uint32 tileIndex = 0; tileIndex < slots.getLocalShadows()._count; ++tileIndex )
         {
-            const CullJob job{ _state._localShadowCullSlotBase + tileIndex, &_state._listLocalShadowCullInput[tileIndex], nullptr, RenderCullViewType::LocalShadow, tileIndex };
+            const CullJob job{ slots.getLocalShadows()._base + tileIndex, &slots.getLocalShadowInput( tileIndex ), nullptr, RenderCullViewType::LocalShadow, tileIndex };
             bAllViewsCulled = enqueueCullView( job ) && bAllViewsCulled;
         }
 
@@ -896,12 +895,12 @@ namespace sw
 
     optional<uint32> FramePassRecorder::findMeshletView( uint32 cullSlot ) const
     {
-        const FrameViewTarget& mainView = _state.getMainView();
-        if ( _state._cascadeCullCount > 0 )
-            return GPUMeshletCulling::findViewIndex( cullSlot, mainView._cullSlot, _state._cascadeCullSlotBase, _state._cascadeCullCount );
+        const FrameViewTarget&  mainView = _state.getMainView();
+        const CullSlots::Range& cascades = _state._cullSlots.getCascades();
+        if ( cascades._count > 0 )
+            return GPUMeshletCulling::findViewIndex( cullSlot, mainView._cullSlot, cascades._base, cascades._count );
         // 합친 그림자 칸은 점 · 스팟 타일이 함께 쓰지 않을 때만 태양 것이다 — 원뿔 판정이 태양 방향이다.
-        const bool bSharedWithLocal = _state._localShadowCullCount < static_cast<uint32>( _state._frameShadow._listLocalTile.size() );
-        return GPUMeshletCulling::findViewIndex( cullSlot, mainView._cullSlot, mainView._shadowCullSlot, bSharedWithLocal ? 0u : 1u );
+        return GPUMeshletCulling::findViewIndex( cullSlot, mainView._cullSlot, mainView._shadowCullSlot, _state._cullSlots.hasSharedLocalTile() ? 0u : 1u );
     }
 
     optional<uint32> FramePassRecorder::findMeshletArgsBase( uint32 cullSlot ) const
@@ -1086,11 +1085,12 @@ namespace sw
         outParams._lodControl[1] = bResetLODState ? 1u : 0u;
         outParams._lodControl[2] = _state._gpuScene.hasLODState( cullViewIndex ) ? _lodFadeStep : 0u;
         // 화면 크기 문턱. 합친 그림자 칸은 점광 · 스폿 타일이 제 슬롯을 다 갖지 못하면 그 타일(모든 뷰가 함께 쓴다)도 그린다.
-        const bool    bMainShadowSlot = cullViewIndex == _state.getMainView()._shadowCullSlot;
-        const bool    bDrawsLocalTile = bMainShadowSlot && _state._localShadowCullCount < static_cast<uint32>( _state._frameShadow._listLocalTile.size() );
-        const bool    bMainSunSlot    = isMainDirectionalShadowSlot( cullViewIndex, _state.getMainView()._shadowCullSlot, _state._cascadeCullSlotBase, _state._cascadeCullCount );
-        const float32 threshold       = selectScreenRadiusThreshold( _state._settings, pView != nullptr, bMainSunSlot, bDrawsLocalTile );
-        outParams._sizeCull           = float4{ computeSizeCullFactor( threshold, scaleY ), 0.0f, 0.0f, 0.0f };
+        const CullSlots::Range& cascades        = _state._cullSlots.getCascades();
+        const uint32            mainShadowSlot  = _state.getMainView()._shadowCullSlot;
+        const bool              bDrawsLocalTile = cullViewIndex == mainShadowSlot && _state._cullSlots.hasSharedLocalTile();
+        const bool              bMainSunSlot    = isMainDirectionalShadowSlot( cullViewIndex, mainShadowSlot, cascades._base, cascades._count );
+        const float32           threshold       = selectScreenRadiusThreshold( _state._settings, pView != nullptr, bMainSunSlot, bDrawsLocalTile );
+        outParams._sizeCull                     = float4{ computeSizeCullFactor( threshold, scaleY ), 0.0f, 0.0f, 0.0f };
         // 가림 판정은 장면을 그리는 뷰의 슬롯만 본다(주 시점 · 추가 뷰). 그림자 슬롯은 빛에서 본 것이라 카메라 깊이로 거르면 그림자가 빠진다.
         if ( pView != nullptr )
             HZBOcclusion::fillCullParams( *pView, _state._occlusionConfig, outParams );

@@ -996,7 +996,7 @@ SW_TEST_CASE( ShadowSetupTest, DirectionalAndLocalShadowsUseSeparateTextures )
 
 /**
  * @brief [ShadowSetupTest] 점광 · 스폿 타일은 자기 빛의 조명 채널을 싣는다 — 점광은 여섯 면 모두, 채널을 정하지 않은 빛은 채널 0
- * @details 그림자 컬링 슬롯이 이 값으로 캐스터를 거른다(`FrameRenderer::assignCullSlotVisibility`). 변이: 타일이 채널을 옮기지 않으면 채널 2 의 점광 타일이 채널 0 으로 거른다.
+ * @details 그림자 컬링 슬롯이 이 값으로 캐스터를 거른다(`FrameRenderer::assignCullSlots`). 변이: 타일이 채널을 옮기지 않으면 채널 2 의 점광 타일이 채널 0 으로 거른다.
  */
 SW_TEST_CASE( ShadowSetupTest, LocalTilesCarryTheLightingChannelsOfTheirLight )
 {
@@ -1020,7 +1020,7 @@ SW_TEST_CASE( ShadowSetupTest, LocalTilesCarryTheLightingChannelsOfTheirLight )
 
 /**
  * @brief [ShadowSetupTest] 캐스케이드 타일은 그림자 방향광의 조명 채널을 싣는다 — 주 시점과 추가 뷰(makeViewShadowFor)가 같다
- * @details 변이: 캐스케이드 타일이 기본 채널로 남으면 채널 3 의 해가 레이어 0 물체의 그림자를 드리운다(FrameRenderer::assignCullSlotVisibility 가 이 값으로 거른다).
+ * @details 변이: 캐스케이드 타일이 기본 채널로 남으면 채널 3 의 해가 레이어 0 물체의 그림자를 드리운다(FrameRenderer::assignCullSlots 가 이 값으로 거른다).
  */
 SW_TEST_CASE( ShadowSetupTest, CascadeTilesCarryTheLightingChannelsOfTheShadowLight )
 {

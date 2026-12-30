@@ -1802,7 +1802,7 @@ namespace sw
             for ( uint32 tileIndex = 0; tileIndex < static_cast<uint32>( listTile.size() ); ++tileIndex )
             {
                 if ( cache.getAction( tileIndex ) != ShadowCacheTileAction::DrawAll )
-                    listCachedTile.push_back( ShadowTileRef{ &listTile[tileIndex], findLocalShadowCullSlot( tileIndex ), tileIndex } );
+                    listCachedTile.push_back( ShadowTileRef{ &listTile[tileIndex], _state._cullSlots.getLocalShadows().select( tileIndex, _pActiveView->_shadowCullSlot ), tileIndex } );
             }
             context._shadowCasterFilter = ShadowCasterFilter::StaticOnly;
             drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( listCachedTile ) );
@@ -1897,9 +1897,9 @@ namespace sw
             for ( uint32 cascadeIndex = 0; cascadeIndex < cascadeCount; ++cascadeIndex )
             {
                 // 주 시점의 캐스케이드 타일은 자기 컬링 슬롯의 목록을 그린다(그 캐스케이드 절두체로만 거른 것). 추가 뷰의 캐스케이드는 합친 칸이다.
-                const bool bCascadeSlot  = isRenderingExtraView() == false && cascadeIndex < _state._cascadeCullCount;
-                arrCascade[cascadeIndex] = ShadowTileRef{ &shadow._arrCascadeTile[cascadeIndex], bCascadeSlot ? _state._cascadeCullSlotBase + cascadeIndex : _pActiveView->_shadowCullSlot,
-                                                          _pActiveView->_cascadeTileView + cascadeIndex };
+                const uint32 sharedSlot  = _pActiveView->_shadowCullSlot;
+                const uint32 cullSlot    = isRenderingExtraView() ? sharedSlot : _state._cullSlots.getCascades().select( cascadeIndex, sharedSlot );
+                arrCascade[cascadeIndex] = ShadowTileRef{ &shadow._arrCascadeTile[cascadeIndex], cullSlot, _pActiveView->_cascadeTileView + cascadeIndex };
             }
             drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( arrCascade, cascadeCount ) );
             // 이 패스 컨텍스트는 패스마다 시드의 사본이지만, 기준 행렬로 되돌려 두면 뒤에 무엇이 붙어도 셰이딩과 같은 행렬을 본다.
@@ -1929,7 +1929,7 @@ namespace sw
         for ( uint32 tileIndex = 0; tileIndex < static_cast<uint32>( listTile.size() ); ++tileIndex )
         {
             // 점광 · 스폿 타일은 모든 뷰가 같으므로 어느 뷰든 그 타일의 슬롯이다(슬롯이 없으면 합친 칸).
-            const ShadowTileRef tile{ &listTile[tileIndex], findLocalShadowCullSlot( tileIndex ), tileIndex };
+            const ShadowTileRef tile{ &listTile[tileIndex], _state._cullSlots.getLocalShadows().select( tileIndex, _pActiveView->_shadowCullSlot ), tileIndex };
             if ( bCacheLayer == false || _state._shadowCache.getAction( tileIndex ) == ShadowCacheTileAction::DrawAll )
             {
                 listAllTile.push_back( tile );
@@ -1945,13 +1945,6 @@ namespace sw
         drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( listAllTile ) );
         context._drawRoot._matrix = _pActiveView->_shadow._lightViewProj;
         context._cullViewIndex    = viewCull;
-    }
-
-    uint32 FrameRecorder::findLocalShadowCullSlot( uint32 localTileIndex ) const
-    {
-        if ( localTileIndex < _state._localShadowCullCount )
-            return _state._localShadowCullSlotBase + localTileIndex;
-        return _pActiveView->_shadowCullSlot;
     }
 
     void FrameRecorder::registerPassTexture( FramePassContext& context, EngineTextureRole role, const hashed_string& attachmentName )

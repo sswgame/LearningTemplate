@@ -98,7 +98,7 @@ namespace sw
              * @details 우선순위는 화면 크기의 대리값(경계 구 반경 / 카메라 깊이)이 큰 빛부터이고, 칸 한 변도 그 화면 크기로 고릅니다(`computeLocalShadowDesiredSize`).
              *          언리얼이 그림자 해상도와 아틀라스 위치를 투영한 화면 반경으로 고르는 것과 같은 기준입니다. @p pPriorityViewProj 가 없으면(카메라 없음) 목록 순서이고
              *          칸은 가장 큰 크기를 원합니다. 값이 같으면 목록 순서를 지킵니다. 타일의 정체(`ShadowTileDraw::_key`)는 (컴포넌트 id, 면)입니다.
-             *          빛마다 경계 구를 더합니다. 컬링은 타일(점광은 면)마다 그 타일의 뷰-투영으로 한다(`FrameRenderer::prepareLocalShadowCullInputs`).
+             *          빛마다 경계 구를 더합니다. 컬링은 타일(점광은 면)마다 그 타일의 뷰-투영으로 한다(`CullSlots::addLocalShadows`).
              *          슬롯을 받은 빛 원소에 `_params.x = 1`, `_params.w = 첫 타일 원소의 상대 번호` 를 쓰고, 타일마다 라이트 버퍼 원소 둘(아틀라스 위치를 접은 뷰-투영,
              *          슬롯 사각형과 바이어스 — 그 원소의 `_directionType` 은 PCSS 의 (가까운 면, 먼 면, 거리 1 m 의 텍셀 길이, 원천 반지름)), 그릴 타일, 경계 구를 더합니다. 점광의 면은 +X −X +Y −Y +Z −Z 순서이고 시야각은 90°에 PCF 여유 텍셀을 더한 것입니다.
              * @param pPriorityViewProj 주 시점 카메라의 뷰-투영(우선순위의 기준). nullptr 이면 목록 순서입니다.
