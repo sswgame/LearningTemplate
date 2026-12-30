@@ -148,14 +148,14 @@ namespace sw
         /** @brief 작업 본문입니다. 성공이면 true 입니다(헤드리스 표시 · 누수 기준선은 부르기 전에 잡혔다). */
         using RunFunction = bool ( * )( Context& context );
 
-        const utf8*       _pName;    ///< 로그 · 중복 검사 이름
-        int32             _priority; ///< 여럿이 청해졌을 때 작을수록 먼저 고른다(`CommandletPriority`)
-        SubsystemHostMask _host;     ///< 도는 호스트 마스크 — 이 프로세스의 호스트와 겹치지 않는 호스트에 청해지면 기동이 실패한다
+        const utf8*       _pName{ nullptr }; ///< 로그 · 중복 검사 이름
+        int32             _priority{ 0 };    ///< 여럿이 청해졌을 때 작을수록 먼저 고른다(`CommandletPriority`)
+        SubsystemHostMask _host{};           ///< 도는 호스트 마스크 — 이 프로세스의 호스트와 겹치지 않는 호스트에 청해지면 기동이 실패한다
         /** @brief 이 작업이 모듈을 여는 방법입니다. 작업이 띄운 자식 App 이 모듈을 다시 지을 수 있으면 `ShadowCopy` 다(원본을 쥔 부모가 자식의 링크를 막는다). */
-        ModuleOpenMode            _moduleOpenMode;
-        CommandletContent         _content; ///< 이 작업이 읽는 콘텐츠
-        CommandletRequestFunction _pIsRequested;
-        RunFunction               _pRun;
+        ModuleOpenMode            _moduleOpenMode{};
+        CommandletContent         _content{}; ///< 이 작업이 읽는 콘텐츠
+        CommandletRequestFunction _pIsRequested{ nullptr };
+        RunFunction               _pRun{ nullptr };
         CommandletStage           _stage{ CommandletStage::Startup }; ///< 작업이 도는 자리(적지 않으면 기동 단계 뒤)
 
         static constexpr const utf8* kEntryType = "Headless task";

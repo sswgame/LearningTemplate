@@ -59,9 +59,9 @@ namespace sw
             class SpendJob final : public ServiceStoreJob
             {
             public:
-                SpendJob( shared_ptr<SquadGuildEntryInbox> pInbox, uint64 accountID, const PeriodicProgressRules& rules, const hashed_string& allowanceID, int64 day )
+                SpendJob( shared_ptr<SquadGuildEntryInbox> pInbox, uint64 accountID, PeriodicProgressRules rules, const hashed_string& allowanceID, int64 day )
                     : _pInbox{ std::move( pInbox ) }
-                    , _rules{ rules }
+                    , _rules{ std::move( rules ) }
                     , _result{}
                     , _allowanceID{ allowanceID }
                     , _day{ day }

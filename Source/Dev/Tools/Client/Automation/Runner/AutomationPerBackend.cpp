@@ -198,9 +198,7 @@ namespace sw
                 AutomationBackendEvaluation evaluation = AutomationBackendEvaluation::OneBackend;
                 for ( const AutomationStep& step : scenario.getSteps() )
                 {
-                    const AutomationBackendEvaluation stepEvaluation = computeStepEvaluation( step );
-                    if ( evaluation < stepEvaluation )
-                        evaluation = stepEvaluation;
+                    evaluation = MathUtil::max( evaluation, computeStepEvaluation( step ) );
                 }
                 return evaluation;
             }

@@ -49,10 +49,10 @@ namespace sw
         /** @brief 방의 뒤질 자리 하나입니다. */
         struct RoomSpot
         {
-            bool ( CardRun::*_search )( const CardRunDef& def ); ///< 뒤진다. 아직 열리지 않으면 false 다
-            string ( CardRun::*_makeLabel )() const;             ///< 화면에 보일 자리 이름
-            bool _bInsideSafe{ false };                          ///< 금고를 연 뒤에만 있다
-            bool _bEntersGenre{ false };                         ///< 뒤지면 다른 장르로 넘어간다
+            bool ( CardRun::*_search )( const CardRunDef& def ){ nullptr }; ///< 뒤진다. 아직 열리지 않으면 false 다
+            string ( CardRun::*_makeLabel )() const { nullptr };            ///< 화면에 보일 자리 이름
+            bool _bInsideSafe{ false };                                     ///< 금고를 연 뒤에만 있다
+            bool _bEntersGenre{ false };                                    ///< 뒤지면 다른 장르로 넘어간다
         };
 
         /** @brief 방의 자리들입니다. 멤버 하나가 자리 하나이고 선언 순서가 `Room` 단계의 자리 번호다(`StructRows`). 금고 안의 자리는 끝에 둔다. */

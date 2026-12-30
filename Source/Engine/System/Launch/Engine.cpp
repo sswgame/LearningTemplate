@@ -412,6 +412,7 @@ namespace sw
         MemoryProfiler::reportMemoryLeaks( "Engine::shutdown" );
     }
 
+    // NOLINTNEXTLINE(readability-make-member-function-const): 설정 알림 처리기이고 빌린 장치의 수직 동기화를 바꾼다
     void Engine::onConfigReloaded( const hashed_string& configTypeName )
     {
         // 엔진 설정 · 게임 프리셋은 Config 가 든 자리(서브시스템 칸 표가 가리키는 칸)에서 제자리로 바뀌었다 - 읽는 쪽이 다음에 읽을 때 보므로 옮겨 적을 사본이 없다.
@@ -569,6 +570,7 @@ namespace sw
         (void)Step::run( *this, kArrStep );
     }
 
+    // NOLINTBEGIN(readability-make-member-function-const): 단계 함수는 빌린 서비스 · 장치의 상태를 바꾸고, 단계 표(`FrameStep::Function`)는 const 가 아닌 멤버 포인터를 받는다
     void Engine::Frame::notifyFrameBegin()
     {
         // 관찰자의 프레임 앞 단계(시나리오의 시작 조건 · 가상 입력 붙이기 · 행동 층 단계)는 이 프레임의 입력 재생 전이다.
@@ -829,6 +831,7 @@ namespace sw
         if ( IVisualLogger* const pVisualLogger = engine::EngineScopeUtil::findSubsystem<IVisualLogger>() )
             pVisualLogger->endFrame();
     }
+    // NOLINTEND(readability-make-member-function-const)
     RenderThread* Engine::getRenderThread() const
     {
         return _borrowed._pEngineRenderer != nullptr ? _borrowed._pEngineRenderer->findRenderThread() : nullptr;

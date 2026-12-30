@@ -49,7 +49,7 @@ namespace sw
             HubTameableState state;
             state._position      = origin.toAbsolute( pRoot->getWorldPosition() );
             state._yaw           = MathUtil::wrapAngle( pMovement->getFacingYaw() );
-            state._tamed         = pTameable->makeRecord( pTameable->findHealthRatio().value_or( 1.0f ) ); // 어트리뷰트가 열리기 전의 야생은 온전하다
+            state._tamed         = static_cast<const TamedCreatureState&>( pTameable->makeRecord( pTameable->findHealthRatio().value_or( 1.0f ) ) ); // 어트리뷰트가 열리기 전의 야생은 온전하다. 상태 칸만 싣는다
             state._ownerAvatarID = pOwner != nullptr ? pOwner->_avatarID : 0;
             state._teleportCount = slot._teleportCount;
             // 월드 범위 밖으로 떨어진 것은 싣지 않는다

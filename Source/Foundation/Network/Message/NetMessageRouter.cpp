@@ -687,15 +687,30 @@ namespace sw
         switch ( static_cast<NetRouterMessage>( pData[0] ) )
         {
             case NetRouterMessage::Presence:
-                return receivePresence( peers, connectionID, pData, size );
+            {
+                receivePresence( peers, connectionID, pData, size );
+                return;
+            }
             case NetRouterMessage::Clock:
-                return receiveWorldClock( peers, connectionID, pData, size );
+            {
+                receiveWorldClock( peers, connectionID, pData, size );
+                return;
+            }
             case NetRouterMessage::DeliveryFailed:
-                return receiveDeliveryFailed( peers, connectionID, pData, size );
+            {
+                receiveDeliveryFailed( peers, connectionID, pData, size );
+                return;
+            }
             case NetRouterMessage::World:
-                return receiveWorldGeneration( peers, connectionID, pData, size );
+            {
+                receiveWorldGeneration( peers, connectionID, pData, size );
+                return;
+            }
             case NetRouterMessage::WireVersion:
-                return receiveWireVersions( peers, connectionID, pData, size );
+            {
+                receiveWireVersions( peers, connectionID, pData, size );
+                return;
+            }
         }
         rejectMalformed( peers, connectionID, pData[0] ); // 라우터의 칸이지만 아직 없는 종류다
     }

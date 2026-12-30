@@ -540,6 +540,7 @@ namespace sw
         return pTarget->findComponentByID( handle.getComponentID(), true );
     }
 
+    // NOLINTNEXTLINE(readability-make-member-function-const): 부르는 쪽이 이 상태의 목록을 인자로 넘기고 그 목록과 컴포넌트를 바꾼다
     void GameObjectManager::State::moveListedLocked( span<const uint64> listObjectID, vector<GameObject*>& inoutListFrom, vector<GameObject*>& inoutListTo, const bool bStaged,
                                                      vector<GameObject*>& outListMoved )
     {

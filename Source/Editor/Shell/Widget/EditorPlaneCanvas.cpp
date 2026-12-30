@@ -144,7 +144,7 @@ namespace sw::editor
         ImGui::GetWindowDrawList()->AddCircle( ImVec2( screenCenter._x, screenCenter._y ), radius * _scale, color, kCanvasCircleSegmentCount );
     }
 
-    optional<float2> EditorPlaneCanvas::drawPressArea()
+    optional<float2> EditorPlaneCanvas::drawPressArea() const
     {
         const float2 screenMin = toScreen( float2{ _viewMin._x, _viewMax._y } );
         const float2 screenMax = toScreen( float2{ _viewMax._x, _viewMin._y } );

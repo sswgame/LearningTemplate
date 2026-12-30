@@ -578,7 +578,7 @@ namespace sw::editor
         return Fragment{ targetID, writeSubtree( targetID ) };
     }
 
-    void BehaviorTreeEditModel::insertFragment( Fragment&& fragment, const EditorGraphEditCommand command, const float2& /*offset*/ )
+    void BehaviorTreeEditModel::insertFragment( const Fragment& fragment, const EditorGraphEditCommand command, const float2& /*offset*/ )
     {
         const bool bNeedsParent = command != EditorGraphEditCommand::Duplicate && _rootID != kNoNode; // 복제는 원본의 부모 아래에 놓인다
         if ( bNeedsParent && getSelectedID() == kNoNode )

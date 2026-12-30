@@ -66,6 +66,7 @@ namespace sw
         }
 
         template <typename TObject>
+        // NOLINTNEXTLINE(google-runtime-int): 크기가 아니라 `int` 판보다 뒤에 고르게 하는 우선순위 태그다
         static const TypeInfo* selectTypeInfo( long )
         {
             return TObject::StaticType();

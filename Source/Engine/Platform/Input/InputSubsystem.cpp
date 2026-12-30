@@ -98,7 +98,7 @@ namespace sw
     VirtualInputStack::VirtualInputStack( Subscription::Target<uint64>::ReleaseFunction onReleased )
         : _listAttachment{}
         , _lastID{ 0 }
-        , _subscriptionTarget{ std::move( onReleased ) }
+        , _subscriptionTarget{ onReleased }
     {
     }
 

@@ -219,9 +219,8 @@ namespace sw
         const uint32 jobLimit = MathUtil::max( 1u, maxConcurrent );
         // 넘긴 타일을 빼며 남는 타일을 앞으로 당긴다(차례 유지) — 원소마다 지우면 뒤 원소를 매번 당긴다.
         size_t keptCount = 0;
-        for ( size_t dirtyIndex = 0; dirtyIndex < _listDirtyTile.size(); ++dirtyIndex )
+        for ( const int2 tile : _listDirtyTile )
         {
-            const int2 tile    = _listDirtyTile[dirtyIndex];
             const bool bLaunch = _listJob.size() < jobLimit && isTileInFlight( tile ) == false;
             if ( bLaunch == false )
             {

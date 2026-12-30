@@ -92,6 +92,7 @@ namespace sw
 
             static void applyRow( EnumEditorMetadata& outMetadata, const EditorMetadataRowTable::Row& row )
             {
+                // NOLINTNEXTLINE(readability-trivial-switch): case 는 `PredefinedAnnotationField.xxx` 의 줄이 내고, 지금 열거 칸이 하나뿐이다
                 switch ( static_cast<EditorMetadataRowTable::Row::EnumField>( row._field ) )
                 {
 #define REGISTER_ENUM_FIELD( Key, Type, Member, Emit ) SW_EDITOR_CASE_##Emit( EnumField, Key, Member )

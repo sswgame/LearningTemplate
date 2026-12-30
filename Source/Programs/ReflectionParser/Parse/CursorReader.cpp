@@ -724,8 +724,8 @@ namespace sw
         return bBody;
     }
 
-    PCHDeclarations::PCHDeclarations( const string& pchPath )
-        : _pchPath{ pchPath }
+    PCHDeclarations::PCHDeclarations( string pchPath )
+        : _pchPath{ std::move( pchPath ) }
         , _index{ nullptr }
         , _translationUnit{ nullptr }
     {

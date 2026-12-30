@@ -39,10 +39,11 @@ namespace sw
             template <typename TVisit>
             static void visitFieldValues( const XMLNode& owner, string_view field, const TVisit& visit )
             {
-                const string_view attributeValue = StringUtil::trim( owner.getAttributeText( field.data() ) );
+                const string      name( field ); // XML 이름은 널로 끝나야 하고, `children` 은 도는 동안 이 글을 가리킨다
+                const string_view attributeValue = StringUtil::trim( owner.getAttributeText( name.c_str() ) );
                 if ( isEmptyKeyText( attributeValue ) == false )
                     visit( attributeValue );
-                for ( const XMLNode list : owner.children( field.data() ) )
+                for ( const XMLNode list : owner.children( name.c_str() ) )
                 {
                     for ( const utf8* const pElementName : { kXMLItemTag, kXMLEntryTag } )
                     {
@@ -102,11 +103,12 @@ namespace sw
         const vector<string> listPath = XMLElementPath::split( target._entry );
         if ( listPath.empty() )
             return;
+        const string targetKey( target._targetKey );
         // 항목 하나짜리 파일(루트가 항목 원소 — 에디터가 내보낸 `*.appearance.xml`, 런타임 `AppearanceDatabase::loadPresetFile` 이 읽는 꼴)도 그 항목을 정의한다.
         // 카탈로그 루트만 보면 에디터 콤보 · 쿠커 키 검사가 런타임이 읽는 항목을 모른다.
         if ( listPath.size() == 1 && listPath[0] == string_view( root.getName() ) )
         {
-            const string_view id = root.getAttributeText( target._targetKey.data() );
+            const string_view id = root.getAttributeText( targetKey.c_str() );
             if ( id.empty() == false )
                 inoutListID.push_back( id );
             return;
@@ -115,7 +117,7 @@ namespace sw
             return;
         XMLElementPath::visit( root, listPath, 0, [&]( const XMLNode& entry )
         {
-            const string_view id = entry.getAttributeText( target._targetKey.data() );
+            const string_view id = entry.getAttributeText( targetKey.c_str() );
             if ( id.empty() == false )
                 inoutListID.push_back( id );
         } );
@@ -189,7 +191,8 @@ namespace sw
         {
             if ( row._owner != typeName )
                 continue;
-            for ( const XMLNode child : node.children( row._field.data() ) )
+            const string fieldName( row._field );
+            for ( const XMLNode child : node.children( fieldName.c_str() ) )
             {
                 collectTypedUses( child, row._type, false, inoutListUse );
             }

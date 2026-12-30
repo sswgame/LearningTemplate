@@ -81,7 +81,7 @@ namespace sw::editor
         link._fromNode      = fromNodeID;
         link._toNode        = toNodeID;
         const uint32 linkID = link._id;
-        _graph._listLink.push_back( std::move( link ) );
+        _graph._listLink.push_back( link );
         queueEdit( "Link Animation Graph Nodes" );
         return linkID;
     }

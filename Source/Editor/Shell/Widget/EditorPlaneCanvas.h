@@ -68,7 +68,7 @@ namespace sw::editor
          * @brief 보이는 범위 전체를 누르는 항목 하나로 두고, 이번 프레임에 누른 평면 자리를 돌려줍니다(칸을 칠하는 지도). 돌아온 뒤의 "마지막 항목" 은 이 범위다.
          * @details 범위를 모두 덮으므로 점 손잡이(`drawHandle`)와 한 캔버스에 함께 쓰지 않는다.
          */
-        [[nodiscard]] optional<float2> drawPressArea();
+        [[nodiscard]] optional<float2> drawPressArea() const;
         /**
          * @brief 점 손잡이 하나입니다. 돌아온 뒤의 "마지막 항목" 은 손잡이라 부르는 쪽이 바로 뒤에 자동화 표식을 찍는다.
          * @param handleID 캔버스 안에서 손잡이를 가리는 번호입니다(ImGui id).

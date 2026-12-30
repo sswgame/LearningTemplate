@@ -216,9 +216,9 @@ namespace sw
 
     bool InputMap::appendFromAsset( const AssetID& assetID )
     {
-        InputMapDef  extended = _def;
-        const string source   = assetID.str();
-        const bool   bUsable  = extended.appendFromAsset( assetID ) && extended.countVirtualCursorConflicts( source, _layerStack ) == 0 && extended.countLastSourceInputConflicts( source ) == 0;
+        InputMapDef   extended = _def;
+        const string& source   = assetID.str();
+        const bool    bUsable  = extended.appendFromAsset( assetID ) && extended.countVirtualCursorConflicts( source, _layerStack ) == 0 && extended.countLastSourceInputConflicts( source ) == 0;
         if ( bUsable == false )
             return false;
         _def = std::move( extended ); // 앞 액션의 번호 · 바인딩 번호가 그대로라 콜백과 눌림 상태가 이어진다
