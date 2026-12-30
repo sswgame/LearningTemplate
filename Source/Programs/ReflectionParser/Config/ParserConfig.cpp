@@ -68,6 +68,7 @@ namespace sw
             { cli::kTargetArgument,  &ParserParams::_listTargetArgument,             "<clang arg>", "clang argument describing the build target: -D target macro, --target=, --sysroot=, -isystem (repeatable)"},
             {   cli::kTargetOption,      &ParserParams::_listTargetFlag,        "<compile option>",      "the target's compile option as CMake has it; target_options maps it to a clang argument (repeatable)"},
             {        cli::kDepfile,         &ParserParams::_depfilePath,                "<file.d>",                                          "write the headers the inputs include as a Makefile-style depfile"},
+            {      cli::kSharedPCH,       &ParserParams::_sharedPCHPath,              "<file.pch>",    "PCH another step baked with --bake-pch; every translation unit reads it instead of parsing pch.h again"},
         };
 
         /** @brief 멤버 형식을 CommandLine 이 저장하는 견본 형식으로 바꿉니다(디스크 경로는 기동 폴더 기준으로 푸는 `CommandLineDiskPath`). */
@@ -123,12 +124,13 @@ namespace sw
         };
 
         constexpr SwitchRow kArrSwitchRow[] = {
-            {       cli::kDump,        &ParserParams::_bDump,                                            "re-parse even up-to-date inputs and print what was extracted per header"},
-            {cli::kModuleLocal, &ParserParams::_bModuleLocal, "the target's types never cross a module boundary (executable, game module), so bus body types need no export macro"},
-            {    cli::kFlagOps,     &ParserParams::_bFlagOps,             "write FlagOps.gen.h (the target may declare ENUM(Flags); without this switch such an enum is an error)"},
-            {cli::kBelowEngine, &ParserParams::_bBelowEngine,                                  "Engine 아래 층 타깃이다. 생성 코드가 Engine 헤더와 고정 배치 스키마를 쓰지 않는다"},
-            {       cli::kHelp,        &ParserParams::_bHelp,                                                                                          "print this usage and exit"},
-            {             "-h",        &ParserParams::_bHelp,                                                                                                     "same as --help"},
+            {       cli::kDump,        &ParserParams::_bDump,                                             "re-parse even up-to-date inputs and print what was extracted per header"},
+            {cli::kModuleLocal, &ParserParams::_bModuleLocal,  "the target's types never cross a module boundary (executable, game module), so bus body types need no export macro"},
+            {    cli::kFlagOps,     &ParserParams::_bFlagOps,              "write FlagOps.gen.h (the target may declare ENUM(Flags); without this switch such an enum is an error)"},
+            {cli::kBelowEngine, &ParserParams::_bBelowEngine,                                   "Engine 아래 층 타깃이다. 생성 코드가 Engine 헤더와 고정 배치 스키마를 쓰지 않는다"},
+            {    cli::kBakePCH,     &ParserParams::_bBakePCH, "only bake pch.h into ReflectionParser.pch in the --output directory (no --input); targets read it with --shared-pch"},
+            {       cli::kHelp,        &ParserParams::_bHelp,                                                                                           "print this usage and exit"},
+            {             "-h",        &ParserParams::_bHelp,                                                                                                      "same as --help"},
         };
 
         struct ParserConfigInternal
@@ -597,23 +599,24 @@ namespace sw
         if ( isBuiltinsGenMode() )
             return ParserConfigInternal::isGiven( _moduleName, cli::kModule, cli::kEmitBuiltinsGen );
 
-        if ( _listInputFile.empty() )
+        if ( _bBakePCH == false && _listInputFile.empty() )
         {
             SW_LOG_ERROR_ID( "ParserParams.NoFilesSpecified", "No %# files specified.", cli::kInput );
             return false;
         }
         // 필수 인자가 빠지면 시작할 때 이유를 알린다.
-        return ParserConfigInternal::isGiven( _outputDir.str(), cli::kOutput, cli::kInput ) &&
-               ParserConfigInternal::isGiven( _intermediateDir.str(), cli::kIntermediate, cli::kInput ) &&
-               ParserConfigInternal::isGiven( _configPath.str(), cli::kConfig, cli::kInput ) &&
-               ParserConfigInternal::isGiven( _moduleName, cli::kModule, cli::kInput ) && hasTargetArgs();
+        const utf8* pMode = _bBakePCH ? cli::kBakePCH : cli::kInput;
+        return ParserConfigInternal::isGiven( _outputDir.str(), cli::kOutput, pMode ) &&
+               ParserConfigInternal::isGiven( _intermediateDir.str(), cli::kIntermediate, pMode ) &&
+               ParserConfigInternal::isGiven( _configPath.str(), cli::kConfig, pMode ) &&
+               ParserConfigInternal::isGiven( _moduleName, cli::kModule, pMode ) && hasTargetArgs( pMode );
     }
 
-    bool ParserParams::hasTargetArgs() const
+    bool ParserParams::hasTargetArgs( const utf8* pMode ) const
     {
         if ( _listTargetArgument.empty() == false )
             return true;
-        SW_LOG_ERROR_ID( "ParserParams.NoTargetArgs", "%# requires %# (the build target's macros - CMake passes them; the parser does not guess from its own host build).", cli::kInput, cli::kTargetArgument );
+        SW_LOG_ERROR_ID( "ParserParams.NoTargetArgs", "%# requires %# (the build target's macros - CMake passes them; the parser does not guess from its own host build).", pMode, cli::kTargetArgument );
         return false;
     }
 
@@ -621,6 +624,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax4096> out;
         out.append( "Usage: ReflectionParser --input <header.h> ... --output <dir> --intermediate <dir> --module <name> --config <file> [...]\n" );
+        out.append( "   or: ReflectionParser --bake-pch --output <dir> --intermediate <dir> --module <name> --config <file> [...]\n" );
         out.append( "   or: ReflectionParser --module <name> --emit-builtins-gen <file.cpp>\n" );
         out.append( "  @<file>  read more arguments from a response file, one per line\n" );
         for ( const OptionRow& row : kArrOptionRow )

@@ -5,6 +5,8 @@
 #   MODE=args-changed       같은 입력 · 같은 도구로 `--module` 만 바꿔 다시 돈다. 파일 시각은 그대로라도 다시 파싱해야 한다(스탬프의 `args` 줄).
 #   MODE=shared-dependencies  헤더 둘 · .cpp 셋(PCH 를 굽는 문턱 `tuning.min_translation_units_for_pch` 이상)을 한 번에 돈다. 묶음 · PCH 의 의존은 공유 목록(`<해시>.deps`) 한 벌이고
 #                           스탬프는 그 해시만 적는다. 목록이 없거나 깨졌거나 목록 안의 헤더가 바뀌면 다시 파싱하고, 아무도 가리키지 않는 목록은 남지 않는다.
+#   MODE=shared-pch         `--bake-pch` 로 구운 PCH 를 `--shared-pch` 로 읽은 산출물이 PCH 없이 만든 것과 같은 바이트다. 입력 헤더가 PCH 안에 있어도 빈 산출물이 되지 않는다.
+#                           PCH 를 다시 구우면 다시 파싱하고, PCH 가 없으면 멈춘다.
 #   MODE=broken-config      설정 파일이 JSON 이 아니다. 깨진 입력은 0 이 아닌 종료여야 한다 — 기본값으로 이어 가면 빌드가 틀린 생성 코드로 지나간다(폴백 없음).
 # 입력: MODE · TARGET_ARGS · PARSER · FIXTURE · WORK_DIR · SOURCE_ROOT · GENERATED_DIR · CONFIG · GEN_CPP_SUFFIX
 
@@ -19,15 +21,17 @@ set(config "${CONFIG}")
 set(module_name "ParserFixture")
 
 set(list_input "${FIXTURE}")
+set(list_option "")
 
-# 이 사례의 입력 · 자리로 파서를 한 번 돈다. `list_input` · `module_name` · `config` 는 부르는 갈래가 바꾼다.
+# 이 사례의 입력 · 자리로 파서를 한 번 돈다. `list_input` · `list_option` · `module_name` · `config` 는 부르는 갈래가 바꾼다.
 function(sw_run_parser_internal OUT_EXIT_CODE OUT_TEXT)
 	sw_run_reflection_parser(exit_code output_text
 		INPUTS ${list_input}
 		OUTPUT "${WORK_DIR}/out"
 		INTERMEDIATE "${WORK_DIR}/intermediate"
 		MODULE "${module_name}"
-		CONFIG "${config}")
+		CONFIG "${config}"
+		OPTIONS ${list_option})
 	set(${OUT_EXIT_CODE} "${exit_code}" PARENT_SCOPE)
 	set(${OUT_TEXT} "${output_text}" PARENT_SCOPE)
 endfunction()
@@ -203,6 +207,104 @@ if(MODE STREQUAL "shared-dependencies")
 	sw_run_shared_dependencies_internal(changed_lists)
 	if(changed_lists STREQUAL first_lists)
 		sw_log(Test FATAL_ERROR "SharedDependency.h changed but the headers were not parsed again")
+	endif()
+	return()
+endif()
+
+if(MODE STREQUAL "shared-pch")
+	set(source_dir "${WORK_DIR}/source")
+	set(list_input "")
+	foreach(name IN ITEMS OutsidePCH InsidePCH)
+		file(WRITE "${source_dir}/${name}.h" "#pragma once\n#include \"Core/Base/TypeAliases.h\"\n#include \"Foundation/Reflection/ReflectionMacros.h\"\nnamespace sw::fixture\n{\n    ENUM()\n    enum class ${name} : uint8 { None, Some };\n}\n")
+	endforeach()
+	file(WRITE "${source_dir}/SourceOnPCH.cpp" "#include \"pch.h\"\nnamespace sw::fixture\n{\n    ENUM()\n    enum class SourceOnPCH : uint8 { None, Some };\n}\n#include \"SourceOnPCH.cpp.gen.inl\"\n")
+
+	# 굽는 단계의 `pch.h` 는 출력 폴더(include 검색의 맨 앞)의 것이라 InsidePCH.h 를 PCH 에 넣을 수 있다.
+	set(pch_dir "${WORK_DIR}/pch")
+	set(pch_file "${pch_dir}/ReflectionParser.pch")
+	set(pch_depfile "${pch_dir}/ReflectionParser.d")
+	file(WRITE "${pch_dir}/pch.h" "#pragma once\n#include \"Engine/pch.h\"\n#include \"${source_dir}/InsidePCH.h\"\n")
+	function(sw_bake_shared_pch_internal)
+		sw_run_reflection_parser(exit_code output
+			OUTPUT "${pch_dir}"
+			INTERMEDIATE "${pch_dir}"
+			MODULE "SharedPCH"
+			CONFIG "${config}"
+			OPTIONS --bake-pch --depfile "${pch_depfile}")
+		if(NOT exit_code EQUAL 0 OR NOT EXISTS "${pch_file}")
+			sw_log(Test FATAL_ERROR "--bake-pch exited ${exit_code} without ${pch_file}\n${output}")
+		endif()
+	endfunction()
+
+	# 입력 list_input 을 파싱하고 산출물의 `<이름>=<해시>` 목록을 OUT_HASHES 에 담는다. 스탬프를 지우고 도므로 늘 다시 파싱한다.
+	function(sw_hash_parsed_outputs_internal OUT_HASHES)
+		file(REMOVE_RECURSE "${WORK_DIR}/out" "${WORK_DIR}/intermediate")
+		file(MAKE_DIRECTORY "${WORK_DIR}/out" "${WORK_DIR}/intermediate")
+		sw_run_parser_internal(exit_code output)
+		if(NOT exit_code EQUAL 0)
+			sw_log(Test FATAL_ERROR "options '${list_option}': the run exited ${exit_code}\n${output}")
+		endif()
+		file(GLOB list_generated "${WORK_DIR}/out/*.gen.*")
+		set(list_hash "")
+		foreach(generated IN LISTS list_generated)
+			file(SHA256 "${generated}" generated_hash)
+			list(APPEND list_hash "${generated}=${generated_hash}")
+		endforeach()
+		set(${OUT_HASHES} "${list_hash}" PARENT_SCOPE)
+	endfunction()
+
+	sw_bake_shared_pch_internal()
+	file(READ "${pch_depfile}" depfile_text)
+	foreach(needle "/pch/ReflectionParser.pch :" "/Source/Engine/pch.h" "/source/InsidePCH.h")
+		string(FIND "${depfile_text}" "${needle}" found)
+		if(found EQUAL -1)
+			sw_log(Test FATAL_ERROR "the depfile of the shared PCH lacks '${needle}'\n${depfile_text}")
+		endif()
+	endforeach()
+
+	# PCH 밖의 헤더 · .cpp, 그리고 PCH 안의 헤더. 어느 쪽이든 PCH 없이 만든 산출물과 같아야 한다.
+	foreach(name IN ITEMS OutsidePCH InsidePCH)
+		set(list_input "${source_dir}/${name}.h" "${source_dir}/SourceOnPCH.cpp")
+		set(list_option "")
+		sw_hash_parsed_outputs_internal(plain_hashes)
+		file(READ "${WORK_DIR}/out/${name}${GEN_CPP_SUFFIX}" plain_text)
+		string(FIND "${plain_text}" "\"Some\"" found)
+		if(found EQUAL -1)
+			sw_log(Test FATAL_ERROR "the plain run did not register ${name} - the comparison would prove nothing\n${plain_text}")
+		endif()
+		set(list_option --shared-pch "${pch_file}")
+		sw_hash_parsed_outputs_internal(pch_hashes)
+		if(NOT pch_hashes STREQUAL plain_hashes)
+			sw_log(Test FATAL_ERROR "${name}: the shared PCH changed the generated files\n--- without\n${plain_hashes}\n--- with\n${pch_hashes}")
+		endif()
+	endforeach()
+	if(NOT EXISTS "${pch_file}")
+		sw_log(Test FATAL_ERROR "a run that only reads the shared PCH removed it")
+	endif()
+
+	# 바뀐 것이 없으면 최신이고, PCH 를 다시 구우면 다시 파싱한다.
+	set(list_input "${source_dir}/OutsidePCH.h")
+	sw_hash_parsed_outputs_internal(pch_hashes)
+	set(stamp "${WORK_DIR}/intermediate/OutsidePCH${GEN_CPP_SUFFIX}.stamp")
+	file(READ "${stamp}" first_stamp)
+	file(TIMESTAMP "${stamp}" first_time "%Y%m%d%H%M%S%f" UTC)
+	sw_run_parser_internal(exit_code output)
+	file(TIMESTAMP "${stamp}" again_time "%Y%m%d%H%M%S%f" UTC)
+	if(NOT exit_code EQUAL 0 OR NOT again_time STREQUAL first_time)
+		sw_log(Test FATAL_ERROR "nothing changed but the parser parsed again (${exit_code})\n${output}")
+	endif()
+	sw_bake_shared_pch_internal()
+	sw_run_parser_internal(exit_code output)
+	file(READ "${stamp}" rebaked_stamp)
+	if(NOT exit_code EQUAL 0 OR rebaked_stamp STREQUAL first_stamp)
+		sw_log(Test FATAL_ERROR "the shared PCH was baked again but the header was not parsed again (${exit_code})\n${output}")
+	endif()
+
+	# PCH 가 없으면 조용히 PCH 없이 읽지 않고 멈춘다(굽는 단계와의 의존이 빠진 것이다).
+	file(REMOVE "${pch_file}" "${stamp}")
+	sw_run_parser_internal(exit_code output)
+	if(exit_code EQUAL 0)
+		sw_log(Test FATAL_ERROR "a missing shared PCH was accepted\n${output}")
 	endif()
 	return()
 endif()

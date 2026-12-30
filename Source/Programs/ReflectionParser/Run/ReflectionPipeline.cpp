@@ -56,13 +56,14 @@ namespace sw
     };
 
     /**
-     * @brief 이번 실행의 번역 단위들이 함께 읽는 PCH 입니다. 원본은 출력 폴더의 `ReflectionParser.pch.h`(`pch.h` 하나를 include)다.
-     * @details 언리얼 UBT 가 모듈의 공유 PCH 를 쓰는 자리다. 실행마다 새로 굽고 실행 끝에 지운다(다음 실행의 인자 · 헤더와 맞는다는 보장이 없다).
+     * @brief 이번 실행의 번역 단위들이 함께 읽는 PCH 입니다. 원본은 `ReflectionParser.pch.h`(`pch.h` 하나를 include)다.
+     * @details 언리얼 UBT 가 모듈의 공유 PCH 를 쓰는 자리다. 스스로 구운 것은 실행 끝에 지운다(다음 실행의 인자 · 헤더와 맞는다는 보장이 없다).
+     *          `--shared-pch` 로 받은 것은 빌드 체계가 최신으로 지키는 다른 단계의 산출물이라 그대로 둔다.
      */
     struct ReflectionPipeline::ModulePCH
     {
         AbsolutePath          _pchPath;
-        uint64                _dependencyListHash{ 0 }; ///< PCH 를 구울 때 include 한 프로젝트 헤더의 공유 목록. PCH 를 읽은 번역 단위의 스탬프가 모두 이것을 가리킨다
+        uint64                _dependencyListHash{ 0 }; ///< PCH 의 공유 의존 목록. PCH 를 읽은 번역 단위의 스탬프가 모두 이것을 가리킨다. 스스로 구웠으면 그때 include 한 프로젝트 헤더, 받은 것이면 PCH 파일 하나다
         unordered_set<string> _uniqueDependencyPath;    ///< 위 목록의 경로
 
         /**
@@ -641,24 +642,28 @@ namespace sw
                         _pParams->_listInputFile.size(), upToDate, noReflect );
         // .cpp 는 첫 줄이 `pch.h` 라 번역 단위 비용이 거의 그 공통 앞부분이다. 묶음 TU 도 같은 앞부분을 다시 읽는다.
         // 그래서 번역 단위가 문턱(`tuning.min_translation_units_for_pch`) 이상이고 .cpp 가 있으면 `pch.h` 를 한 번 PCH 로 굽고 모두 그것을 읽는다(언리얼 UBT 의 모듈 공유 PCH).
+        // 다른 단계가 구운 PCH 를 받았으면(`--shared-pch`) 굽는 값이 없으니 번역 단위가 하나라도 있으면 쓴다.
         const size_t translationUnitCount = ( listPending.empty() ? 0 : 1 ) + listPendingSource.size();
+        const bool   bSharedPCH           = _pParams->_sharedPCHPath.empty() == false;
+        const bool   bWorthBaking         = listPendingSource.empty() == false && translationUnitCount >= static_cast<size_t>( _pSession->_config._minTranslationUnitsForPCH );
+        const bool   bWantPCH             = bSharedPCH ? translationUnitCount != 0 : bWorthBaking;
         ModulePCH    pch;
-        const bool   bWantPCH  = listPendingSource.empty() == false && translationUnitCount >= static_cast<size_t>( _pSession->_config._minTranslationUnitsForPCH );
-        const bool   bPCHBaked = bWantPCH && bakeModulePCH( pch );
+        const bool   bPCHOpened = bWantPCH && openModulePCH( pch );
         addPhaseTime( parsephase::kPCH, phaseTimer.lap() );
-        if ( bWantPCH && bPCHBaked == false )
+        if ( bWantPCH && bPCHOpened == false )
         {
-            ++errorCount; // 까닭은 bakeModulePCH 가 남겼다. .cpp 입력도 같은 `pch.h` 로 시작하므로 PCH 없이 다시 하지 않는다
+            ++errorCount; // 까닭은 openModulePCH 가 남겼다. .cpp 입력도 같은 `pch.h` 로 시작하므로 PCH 없이 다시 하지 않는다
         }
         else
         {
-            const ModulePCH* pPCH = bPCHBaked ? &pch : nullptr;
+            const ModulePCH* pPCH = bPCHOpened ? &pch : nullptr;
             errorCount += parsePending( listPending, pPCH );
             // .cpp 는 한 TU 로 묶지 않는다. 내부 연결 이름(익명 이름공간 · static)과 using 지시문이 .cpp 끼리 부딪힌다(헤더만 읽는 UHT 는 없는 문제다).
             errorCount += parseEachInParallel( listPendingSource, pPCH );
         }
-        // PCH 는 이번 실행의 인자 · 헤더로 구운 것이라 남겨 두지 않는다(모듈마다 수십 MB).
-        if ( bPCHBaked && FileUtil::removeFile( pch._pchPath ).has_value() == false )
+        // 스스로 구운 PCH 는 이번 실행의 인자 · 헤더로 구운 것이라 남겨 두지 않는다(모듈마다 수십 MB).
+        const bool bRemovePCH = bPCHOpened && bSharedPCH == false;
+        if ( bRemovePCH && FileUtil::removeFile( pch._pchPath ).has_value() == false )
             SW_LOG_WARNING_ID( "ReflectionPipeline.ModulePCHNotRemoved", "Could not remove the module PCH %#.", pch._pchPath.str() );
         static_cast<void>( phaseTimer.lap().toSeconds() ); // 파싱 · 방문 · 쓰기는 입력마다 더했다
 
@@ -678,6 +683,30 @@ namespace sw
         return errorCount;
     }
 
+    int32 ReflectionPipeline::bakeSharedPCH( const Duration setupSeconds )
+    {
+        Stopwatch runTimer;
+        addPhaseTime( parsephase::kSetup, setupSeconds );
+        _runStartTime = GeneratedFileUtil::markRunStart( _pParams->_intermediateDir );
+
+        AbsolutePath               pchPath;
+        vector<ManifestDependency> listDependency;
+        if ( bakePCH( pchPath, listDependency ) == false )
+            return 1;
+        addPhaseTime( parsephase::kPCH, runTimer.getElapsed() );
+
+        vector<string> listDependencyPath;
+        listDependencyPath.reserve( listDependency.size() );
+        for ( const ManifestDependency& dependency : listDependency )
+        {
+            listDependencyPath.push_back( dependency._path.str() );
+        }
+        if ( writeDepfile( { pchPath.str() }, std::move( listDependencyPath ) ) == false )
+            return 1;
+        logPhaseTimes( 0, setupSeconds.toSeconds() + runTimer.getElapsed().toSeconds() );
+        return 0;
+    }
+
     /**
      * @details 파싱 비용의 거의 전부는 헤더 자신이 아니라 공통 include 다. 강제 include(`Core/CoreMinimal.h`) 하나만 파싱하는 데
      *          0.52 초, 엔진 공통 헤더(Windows · D3D)까지 가면 1.0 초인데, Engine 의 입력 27 개를 한 TU 로 묶어도 1.04 초였다
@@ -695,13 +724,16 @@ namespace sw
         int32 errorCount = 0;
         if ( parseBatch( listPending, pPCH, errorCount ) )
             return errorCount;
+        // 입력 헤더가 PCH 안에 있거나 PCH 와 맞지 않는다. 묶음은 PCH 없이도 읽힌다.
+        if ( pPCH != nullptr && parseBatch( listPending, nullptr, errorCount ) )
+            return errorCount;
 
         // 묶음이 clang 오류로 실패했다. 어느 헤더가 깨졌는지 헤더마다 파싱해 그 헤더의 오류로 알리고, 나머지는 그대로 만든다(위의 까닭으로 PCH 없이).
         SW_LOG_WARNING_ID( "ReflectionPipeline.OneTranslationUnitInput", "One translation unit for %# input(s) did not parse; parsing them one by one.", listPending.size() );
         return parseEachInParallel( listPending, nullptr );
     }
 
-    bool ReflectionPipeline::bakeModulePCH( ModulePCH& outPCH ) const
+    bool ReflectionPipeline::bakePCH( AbsolutePath& outPCHPath, vector<ManifestDependency>& outListDependency ) const
     {
         // 원본은 내용이 같으면 다시 쓰지 않는다. 출력 폴더 안이라 의존(스탬프 · depfile)에 들지 않는다.
         const AbsolutePath headerPath = _pParams->_outputDir.join( ReflectionPipelineInternal::kModulePCHHeaderName );
@@ -718,14 +750,38 @@ namespace sw
             SW_LOG_ERROR_ID( "ReflectionPipeline.ModulePCHNotParsed", "The module PCH (pch.h) did not parse - the .cpp inputs start with it, so fix the errors above." );
             return false;
         }
-        outPCH._pchPath = _pParams->_outputDir.join( ReflectionPipelineInternal::kModulePCHName );
-        if ( context.save( outPCH._pchPath.str() ) == false )
+        outPCHPath = _pParams->_outputDir.join( ReflectionPipelineInternal::kModulePCHName );
+        if ( context.save( outPCHPath.str() ) == false )
         {
-            SW_LOG_ERROR_ID( "ReflectionPipeline.ModulePCHNotSaved", "Could not save the module PCH to %#.", outPCH._pchPath.str() );
+            SW_LOG_ERROR_ID( "ReflectionPipeline.ModulePCHNotSaved", "Could not save the module PCH to %#.", outPCHPath.str() );
             return false;
         }
-        const vector<ManifestDependency> listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pParams->_outputDir, _runStartTime, _incrementalCheck );
-        const optional<uint64>           listHash       = _sharedDependency.write( listDependency );
+        outListDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pParams->_outputDir, _runStartTime, _incrementalCheck );
+        return true;
+    }
+
+    bool ReflectionPipeline::openModulePCH( ModulePCH& outPCH ) const
+    {
+        vector<ManifestDependency> listDependency;
+        if ( _pParams->_sharedPCHPath.empty() )
+        {
+            if ( bakePCH( outPCH._pchPath, listDependency ) == false )
+                return false;
+        }
+        else
+        {
+            // 의존은 PCH 파일 하나면 된다. 그 안의 헤더가 바뀌면 빌드 체계가 PCH 를 다시 구워 시각이 달라진다.
+            outPCH._pchPath        = _pParams->_sharedPCHPath;
+            const uint64 writeTime = _incrementalCheck.getDependencyWriteTime( outPCH._pchPath );
+            if ( writeTime == 0 )
+            {
+                SW_LOG_ERROR_ID( "ReflectionPipeline.SharedPCHNotFound", "The shared PCH %# does not exist - the step that bakes it (--bake-pch) must run first.", outPCH._pchPath.str() );
+                return false;
+            }
+            listDependency.push_back( ManifestDependency{ outPCH._pchPath, writeTime } );
+        }
+
+        const optional<uint64> listHash = _sharedDependency.write( listDependency );
         if ( listHash.has_value() == false )
             return false;
         outPCH._dependencyListHash = *listHash;
@@ -759,12 +815,21 @@ namespace sw
         batchSource = batchSourceText.toString();
 
         // clang 오류는 여기서 알리지 않는다 — 헤더마다 다시 파싱할 때 그 헤더의 오류로 나온다.
-        ParserContext context( _pSession->_config, false );
+        ParserContext context( _pSession->_config, pPCH != nullptr );
         Stopwatch     phaseTimer;
         const bool    bParsed = context.parse( batchPath, _listIncludePath, listUnsaved, false, ReflectionPipelineInternal::makePCHArgs( pPCH != nullptr ? &pPCH->_pchPath : nullptr ) );
         addPhaseTime( parsephase::kParse, phaseTimer.lap() );
         if ( bParsed == false )
             return false;
+        // PCH 안의 선언은 방문에 나오지 않는다. 그 안에 든 입력 헤더를 그대로 두면 오류 없이 빈 산출물이 된다.
+        for ( const PendingInput& pending : listPending )
+        {
+            const AbsolutePath& inputFile = *pending._pRecord->_pInputFile;
+            if ( pPCH == nullptr || ReflectionPipelineInternal::includesFile( context.getTranslationUnit(), inputFile ) )
+                continue;
+            SW_LOG_TRACE_ID( "ReflectionPipeline.InputInsidePCH", "%# is already inside the PCH; parsing the inputs without it.", inputFile.str() );
+            return false;
+        }
 
         AstVisitor visitor( context.getTranslationUnit(), *_pSession, listTarget );
         visitor.visit();
@@ -1030,6 +1095,13 @@ namespace sw
             listTarget.push_back( _pParams->_outputDir.join( sw::config::kFileReflectionFlagOps ).str() );
         listTarget.push_back( _pParams->_intermediateDir.join( sw::config::kFileReflectedTypesList ).str() );
         listTarget.push_back( _pParams->_intermediateDir.join( sw::config::kFileAssetReferenceFieldList ).str() );
+        return writeDepfile( listTarget, std::move( listDependency ) );
+    }
+
+    bool ReflectionPipeline::writeDepfile( const vector<string>& listTarget, vector<string> listDependency ) const
+    {
+        if ( _pParams->_depfilePath.empty() )
+            return true;
         VectorUtil::sortUnique( listDependency );
 
         // 목표는 이 단계의 모든 산출물(CMake 의 OUTPUT 과 같은 목록), 의존은 스탬프들의 합. 경로는 절대 · 슬래시.

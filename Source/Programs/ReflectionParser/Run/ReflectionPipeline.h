@@ -41,6 +41,13 @@ namespace sw
          */
         int32 run( Duration setupSeconds );
 
+        /**
+         * @brief `--bake-pch` 모드 — `pch.h` 를 출력 폴더의 `ReflectionParser.pch` 로 굽고, 그것이 include 한 헤더를 `--depfile` 에 씁니다.
+         * @details 정의가 같은 타깃(키트) 여럿이 `--shared-pch` 로 읽는다. 타깃마다 같은 공통 앞부분을 다시 파싱하지 않는다(언리얼 UBT 의 SharedPCH 자리). 최신인지는 빌드 체계가 depfile 로 정한다.
+         * @return 실패하면 1, 성공이면 0 입니다.
+         */
+        int32 bakeSharedPCH( Duration setupSeconds );
+
     private:
         struct InputRecord;
 
@@ -57,15 +64,17 @@ namespace sw
          * @brief 헤더 여럿을 한 번역 단위로 파싱해 헤더마다 코드젠합니다.
          * @param pPCH 함께 읽을 PCH(없으면 nullptr). 있으면 입력 헤더를 내용으로 넘기지 않고 디스크에서 읽는다(PCH 안의 파일을 덮으면 clang 이 거절한다)
          * @param outErrorCount 수집 · 코드젠에 실패한 헤더 수
-         * @return clang 이 묶음을 파싱하지 못했으면 false(헤더마다 다시 해 본다)
+         * @return clang 이 묶음을 파싱하지 못했거나 입력 헤더가 PCH 안에 있으면 false(PCH 없이, 그래도 안 되면 헤더마다 다시 해 본다)
          */
         [[nodiscard]] bool parseBatch( const vector<PendingInput>& listPending, const ModulePCH* pPCH, int32& outErrorCount ) const;
         /** @brief 입력 하나를 주 파일로 파싱 · 수집 · 코드젠합니다. @p pPCH 는 .cpp 입력만 받는다(헤더를 주 파일로 읽으면 PCH 안의 같은 헤더와 겹친다). */
         [[nodiscard]] bool parseAndGenerate( const PendingInput& pending, const ModulePCH* pPCH ) const;
         /** @brief 입력마다 따로 파싱합니다(워커 풀). 실패한 수를 돌려줍니다. */
         int32 parseEachInParallel( const vector<PendingInput>& listPending, const ModulePCH* pPCH ) const;
-        /** @brief `pch.h` 를 PCH 로 굽습니다. 굽지 못하면 오류를 남기고 false 입니다(PCH 없이 다시 하지 않는다 — .cpp 입력도 같은 `pch.h` 로 시작한다). */
-        [[nodiscard]] bool bakeModulePCH( ModulePCH& outPCH ) const;
+        /** @brief `pch.h` 를 출력 폴더에 PCH 로 굽고 그것이 include 한 프로젝트 헤더를 모읍니다. 굽지 못하면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool bakePCH( AbsolutePath& outPCHPath, vector<ManifestDependency>& outListDependency ) const;
+        /** @brief 이 실행의 번역 단위가 읽을 PCH 를 마련합니다. `--shared-pch` 면 그 파일을 쓰고, 아니면 굽습니다. 실패하면 오류를 남기고 false 입니다(PCH 없이 다시 하지 않는다 — .cpp 입력도 같은 `pch.h` 로 시작한다). */
+        [[nodiscard]] bool openModulePCH( ModulePCH& outPCH ) const;
         /**
          * @brief 모은 것을 산출물로 씁니다 — 이름 충돌 검사 → 내용이 다를 때만 쓰기 → 스탬프.
          * @param inputWriteTime 읽기 전에 측정한 입력 시각.
@@ -82,6 +91,8 @@ namespace sw
          *          옛 의존으로 판단한다 — 그래서 모두 최신인 실행도 스탬프에서 모아 쓴다.
          */
         [[nodiscard]] bool writeDepfile( const vector<InputRecord>& listInput ) const;
+        /** @brief 목표 · 의존 목록을 `--depfile` 에 Makefile 꼴로 씁니다(의존은 정렬하고 겹친 것을 뺀다). `--depfile` 이 없으면 아무것도 하지 않습니다. */
+        [[nodiscard]] bool writeDepfile( const vector<string>& listTarget, vector<string> listDependency ) const;
         /** @brief 입력들의 ENUM(Flags) 트레이트를 담은 우산(FlagOps.gen.h)을 씁니다. */
         [[nodiscard]] bool writeFlagOpsUmbrella( const vector<InputRecord>& listInput ) const;
         /**
