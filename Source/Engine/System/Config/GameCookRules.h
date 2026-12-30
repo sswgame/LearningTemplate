@@ -60,7 +60,7 @@ namespace sw
      * @struct PackAlwaysCookRule
      * @brief 참조가 없어도 담는 파일의 이름 붙은 묶음입니다(언리얼 Primary Asset Rules 의 `AlwaysCook` · Directories to Always Cook).
      * @details 코드가 이름으로 읽는 것(엔진 기본 에셋 · 설정, 시나리오, 종류 경로 규칙으로 찾는 데이터)처럼 참조 칸으로 닿지 않는 파일만 적는다. 이 묶음의 파일은 뿌리라 그 참조도 따라간다.
-     *          패턴은 에셋 id(`engine/…` · `game/…`)에 `StringUtil::matchesPathPattern` 으로 맞춘다.
+     *          패턴은 에셋 id(`engine/…` · `game/…`)에 `AssetImportRules::matchesPathPattern`(DevTools)으로 맞춘다.
      */
     REFLECT()
     struct SW_API PackAlwaysCookRule

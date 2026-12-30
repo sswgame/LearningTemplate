@@ -413,8 +413,6 @@ namespace sw
             const utf8* _pName;  ///< `getSubsystemName()`. 서브시스템이 사는 동안 유효한 상수 글
             int64       _micros; ///< `initializeSubsystem` 의 벽시계 마이크로초
         };
-        /** @brief 마지막 `initializeAll` 에서 초기화를 부른 서브시스템의 시간입니다(위상 순서). 건너뛴 것은 없습니다. */
-        const vector<SubsystemTiming>& getInitTimings() const { return _listInitTiming; }
         /** @brief 기동 시간을 잴지 정합니다(기본은 재지 않음). 단조 시계(`MonotonicClock`)를 직접 읽는다. */
         void setTimingEnabled( bool bEnabled ) { _bTimingEnabled = bEnabled ? SW_TRUE : SW_FALSE; }
         /** @brief 종료 단계 하나가 끝날 때마다 부르는 함수입니다. @p pStepName 은 부르는 동안만 유효합니다. */
@@ -680,7 +678,7 @@ namespace sw
         LookupTable              _lookup;         ///< 조회 칸
         SortedOrder              _order;          ///< 초기화 순서
         RunList                  _running;        ///< 초기화해 도는 것
-        vector<SubsystemTiming>  _listInitTiming; ///< `initializeAll` 이 잰 초기화 시간(`getInitTimings`)
+        vector<SubsystemTiming>  _listInitTiming; ///< 마지막 `initializeAll` 이 초기화를 부른 서브시스템의 시간(위상 순서, 건너뛴 것은 없다). 개발 도구의 시동 요약이 읽는다
         string                   _error;          ///< 정렬 오류 · 초기화 실패
         vector<ScopedMount>      _listMounted;    ///< 매단 자식 컬렉션(매단 순서)
         const ISubsystemLocator* _pParent;        ///< 상위 범위(없으면 nullptr)

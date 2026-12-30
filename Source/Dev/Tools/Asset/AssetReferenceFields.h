@@ -65,7 +65,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        string _filePattern; ///< 저장소 기준 설정 파일 패턴(`Config/Game/*.json`, `StringUtil::matchesPathPattern`)
+        string _filePattern; ///< 저장소 기준 설정 파일 패턴(`Config/Game/*.json`, `AssetImportRules::matchesPathPattern`)
 
         PROPERTY( Required )
         string _keyPath; ///< 점으로 이은 키(`_cookRules._listAlwaysCook._listPattern`). 가는 길의 배열은 원소마다 내려간다

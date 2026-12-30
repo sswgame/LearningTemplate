@@ -178,7 +178,9 @@ namespace sw
                 head += " : ";
                 return DebugReplyLine::makeCapped( std::move( head ), [reply]( string& inoutText, size_t maxBytes )
                 {
-                    DebugReplyLine::appendWithinBytes( inoutText, reply, maxBytes );
+                    // 답은 자유 글이라 글자 경계에서 자른다(한글 · 이모지가 반 토막으로 남지 않는다).
+                    if ( inoutText.size() < maxBytes )
+                        inoutText.append( reply.substr( 0, StringUtil::floorToUTF8Boundary( reply, maxBytes - inoutText.size() ) ) );
                 } );
             }
         };

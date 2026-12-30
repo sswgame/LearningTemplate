@@ -87,6 +87,50 @@ SW_TEST_CASE( LocalizationToolsTest, GatherRewritesTheExistingPortableObject )
     (void)FileUtil::removeFolder( folder );
 }
 
+/**
+ * @brief [LocalizationToolsTest] 번역 검사는 리치 텍스트 태그의 이름 · 순서만 원문과 견준다(값은 뺀다) — 다른 것만 경고한다
+ * @details `same` · `value` 는 조용하고, 태그를 뺀 `missing` · 순서를 바꾼 `order` 둘만 경고다.
+ */
+SW_TEST_CASE( LocalizationToolsTest, TranslationTagsMustMatchTheSource )
+{
+    const AbsolutePath folder      = test::TestRunner::makeScratchPath( "SwTranslationTags" );
+    const AbsolutePath projectPath = folder.join( "t.locproject.xml" );
+    const AbsolutePath poPath      = folder.join( "po/ko.po" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder.join( "po" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( projectPath, "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables></LocalizationProject>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries>"
+                                                                          "<entry key=\"same\" source=\"[b]Start[/b]\"/>"
+                                                                          "<entry key=\"value\" source=\"[color=red]Red[/color]\"/>"
+                                                                          "<entry key=\"missing\" source=\"[b]Stop[/b]\"/>"
+                                                                          "<entry key=\"order\" source=\"[b][i]Go[/i][/b]\"/>"
+                                                                          "</entries></SourceStringTable>" )
+                         .has_value() );
+    vector<LocalizationExchangeResult> listExported;
+    SW_REQUIRE_TRUE( LocalizationToolsTestAccess::exportProjectPo( projectPath.str(), listExported ) );
+    string poText;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( poPath, poText ).has_value() );
+    poText = StringUtil::replace( poText, "msgid \"[b]Start[/b]\"\nmsgstr \"\"", "msgid \"[b]Start[/b]\"\nmsgstr \"[b]시작[/b]\"" );
+    poText = StringUtil::replace( poText, "msgid \"[color=red]Red[/color]\"\nmsgstr \"\"", "msgid \"[color=red]Red[/color]\"\nmsgstr \"[color=blue]빨강[/color]\"" );
+    poText = StringUtil::replace( poText, "msgid \"[b]Stop[/b]\"\nmsgstr \"\"", "msgid \"[b]Stop[/b]\"\nmsgstr \"정지\"" );
+    poText = StringUtil::replace( poText, "msgid \"[b][i]Go[/i][/b]\"\nmsgstr \"\"", "msgid \"[b][i]Go[/i][/b]\"\nmsgstr \"[i][b]가기[/b][/i]\"" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( poPath, poText ).has_value() );
+
+    LocalizationExchangeResult imported;
+    SW_REQUIRE_TRUE( LocalizationToolsTestAccess::importPo( projectPath.str(), poPath, imported ) );
+    LocalizationGatherResult gathered;
+    SW_REQUIRE_TRUE( LocalizationToolsTestAccess::gatherProject( projectPath.str(), folder, WriteMode::Apply, gathered ) );
+    uint32 tagWarningCount = 0;
+    for ( const TextGatherIssue& issue : gathered._report._listIssue )
+    {
+        if ( StringUtil::contains( issue._message, "rich text tags" ) == false )
+            continue;
+        ++tagWarningCount;
+        SW_EXPECT_TRUE_MSG( issue._location == "ko:missing" || issue._location == "ko:order", issue._location.c_str() );
+    }
+    SW_EXPECT_EQUAL( uint32( 2 ), tagWarningCount );
+    (void)FileUtil::removeFolder( folder );
+}
+
 /** @brief [LocalizationToolsTest] 결함: 번역가가 고친 PO 를 들이기 앞에 수집 · 내보내기를 돌리면 편집이 사라졌다. 이제 아무것도 쓰지 않고 멈추고, 들인 뒤에는 돈다 */
 SW_TEST_CASE( LocalizationToolsTest, PortableObjectEditIsKept )
 {

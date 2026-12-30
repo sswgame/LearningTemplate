@@ -148,4 +148,14 @@ SW_TEST_CASE( AssetImportRulesTest, ImportedOutputsMatchTheirSource )
     SW_EXPECT_TRUE( listSourceIndex == ( vector<size_t>{ 0, 0, AssetImportRules::kNoImportedSource } ) );
 }
 
+/** @brief [AssetImportRulesTest] 경로 패턴 목록은 하나라도 맞으면 맞고, 빈 목록은 아무것에도 맞지 않는다(팩 쿠커 제외 · 임포트 규칙이 함께 쓴다) */
+SW_TEST_CASE( AssetImportRulesTest, MatchesAnyPathPatternNeedsOneMatch )
+{
+    const vector<string> listPattern{ "*.png", "maps/**/*.scene.xml" };
+    SW_EXPECT_TRUE( AssetImportRules::matchesAnyPathPattern( listPattern, "ui/icon.png" ) );
+    SW_EXPECT_TRUE( AssetImportRules::matchesAnyPathPattern( listPattern, "maps/a/b/x.scene.xml" ) );
+    SW_EXPECT_FALSE( AssetImportRules::matchesAnyPathPattern( listPattern, "ui/icon.jpg" ) );
+    SW_EXPECT_FALSE( AssetImportRules::matchesAnyPathPattern( {}, "ui/icon.png" ) );
+}
+
 SW_TEST_FILE_END()

@@ -19,5 +19,7 @@ namespace sw
 
         static bool            sort( SubsystemCollection& self ) { return self.sort(); }
         static expected<Graph> computeGraph( const vector<Node>& listNode ) { return SubsystemCollection::SortedOrder::computeGraph( listNode ); }
+
+        static const vector<SubsystemCollection::SubsystemTiming>& getInitTimings( const SubsystemCollection& self ) { return self._listInitTiming; }
     };
 } // namespace sw

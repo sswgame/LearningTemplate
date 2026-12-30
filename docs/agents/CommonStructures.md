@@ -130,7 +130,7 @@
 | 글자 종류(영문자 · 숫자 · 문장 부호) | `CharUtil`(`isAlphaNumeric` · `isAnyOf`) | Core/Base/CharUtil.h | `'a' <= ch && ch <= 'z'` |
 | 코드 상수 이름 키(블랙보드 키 · 애니메이션 파라미터) | `HashedNameLiteral` 을 상속하고 생성자를 `using`, 해시 형식은 `NameHash` | Core/String/Name/hashed_string.h | `_pName` · `_hash` 칸 사본, 별도 해시 별칭 |
 | 손 파서의 글자 커서와 오류의 줄 · 열 | `TextCursor`(`peek` · `consume` · `skipSpace` · `readIdentifier` · `readNumber` · `makeError`) | Core/String/TextCursor.h | 파서마다 위치 칸 · 줄 세기 |
-| BBCode 꼴 태그(`[b]` · `[color=…]`) 읽기 | `MarkupToken::read` · `collectTagSequence` | Core/String/MarkupToken.h | 손 `[` 찾기 |
+| BBCode 꼴 태그(`[b]` · `[color=…]`) 읽기 | `MarkupToken::read` | Core/String/MarkupToken.h | 손 `[` 찾기 |
 | 이름 → 값 상수 표 | `NamedValue` 표 + `NamedValue::tryGet`(열거자마다 한 줄이면 `EnumArray::makeKeyed`) | Core/String/StringUtil.h | 이름 비교 `if` 사슬, 대소문자 무시 비교 |
 | 해시가 열쇠인 표의 이름 충돌 검사 | `NameHashCollisionMap`(`assign` · `find`) | Core/String/Name/NameHashCollisionMap.h | 해시만 견주는 맵 |
 | 16 진 · Base64 · URL 퍼센트 글 | `HexUtil`(`encodeBytes` · `decodeBytes` · `encodeUint64`) · `Base64Util`(`Base64Util::Alphabet`) · `PercentUtil`(`encode` · `decode`) | Core/Encoding | `"0123456789abcdef"` 표 · 손 니블, 손 알파벳 표 |

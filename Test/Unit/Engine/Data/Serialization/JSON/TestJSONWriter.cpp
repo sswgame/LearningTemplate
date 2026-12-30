@@ -94,7 +94,6 @@ SW_TEST_CASE( JSONWriterTest, NestsObjectsAndArrays )
     writer.endObject();
     SW_EXPECT_TRUE( writer.isComplete() );
     SW_EXPECT_EQUAL( sw::string( R"({"name":"n","list":[-3,18446744073709551615,false,null,{"deep":["x"]}],"ok":true})" ), json );
-    SW_EXPECT_EQUAL( json.size(), writer.getWrittenSize() );
 
     sw::JSONDocument document;
     SW_REQUIRE_TRUE( document.parse( json ) );
@@ -206,7 +205,6 @@ SW_TEST_CASE( JSONWriterTest, FixedBufferTruncatesAndTerminates )
     large.endObject();
     SW_EXPECT_TRUE( large.isComplete() );
     SW_EXPECT_EQUAL( sw::string( R"({"k":"v\n"})" ), sw::string( arrLarge ) );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 11 ), large.getWrittenSize() );
 
     utf8           arrSmall[8]{};
     sw::JSONWriter small{ arrSmall, 8 };
@@ -215,7 +213,7 @@ SW_TEST_CASE( JSONWriterTest, FixedBufferTruncatesAndTerminates )
     small.valueString( "long value" );
     small.endObject();
     SW_EXPECT_FALSE( small.isComplete() );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 7 ), small.getWrittenSize() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 7 ), sw::string_view( arrSmall ).size() ); // 넘치면 잘라 0 으로 끝낸다
     SW_EXPECT_EQUAL( '\0', arrSmall[7] );
 }
 

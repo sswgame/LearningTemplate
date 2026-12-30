@@ -20,6 +20,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
 #include "Dev/Tools/Asset/AssetReferenceFields.h"
 #include "Dev/Tools/Cook/CookCache.h"
 #include "Dev/Tools/Cook/CookSourceRules.h"
@@ -723,7 +724,7 @@ namespace sw
                 unordered_set<string> uniqueDLCScene;     // DLC 의 미룬 씬
                 for ( const string& assetID : inoutSelection._uniqueIncluded )
                 {
-                    if ( StringUtil::matchesAnyPathPattern( config._split._listScenePattern, PackDependencySet::Graph::makeRuleMatchID( assetID ) ) == false )
+                    if ( AssetImportRules::matchesAnyPathPattern( config._split._listScenePattern, PackDependencySet::Graph::makeRuleMatchID( assetID ) ) == false )
                         continue;
                     ( AssetPaths::findDLCDomain( assetID ).empty() ? uniqueDeferredRoot : uniqueDLCScene ).insert( assetID );
                 }
@@ -1976,7 +1977,7 @@ namespace sw
             size_t chunkIndex = 0;
             for ( size_t ruleIndex = 0; ruleIndex < split._listChunkRule.size() && chunkIndex == 0; ++ruleIndex )
             {
-                if ( StringUtil::matchesAnyPathPattern( split._listChunkRule[ruleIndex]._listPattern, entry._relativePath ) )
+                if ( AssetImportRules::matchesAnyPathPattern( split._listChunkRule[ruleIndex]._listPattern, entry._relativePath ) )
                     chunkIndex = ruleIndex + 1;
             }
             if ( chunkIndex == 0 )
@@ -2095,7 +2096,7 @@ namespace sw
             if ( PackCookerInternal::containsFolder( listFolder, directory ) )
                 return false;
         }
-        if ( StringUtil::matchesAnyPathPattern( config._listGlobalExcludePattern, normalized ) )
+        if ( AssetImportRules::matchesAnyPathPattern( config._listGlobalExcludePattern, normalized ) )
             return false;
 
         for ( const PackExcludeRule& rule : config._listRule )
@@ -2107,7 +2108,7 @@ namespace sw
                 if ( bExcluded )
                     return false;
             }
-            if ( StringUtil::matchesAnyPathPattern( rule._listExcludePattern, normalized ) )
+            if ( AssetImportRules::matchesAnyPathPattern( rule._listExcludePattern, normalized ) )
                 return false;
         }
 

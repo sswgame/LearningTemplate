@@ -3,7 +3,6 @@
 #include "Core/String/MarkupToken.h"
 
 #include "Core/Base/CharUtil.h"
-#include "Core/String/StringBuilder.h"
 
 namespace sw
 {
@@ -86,34 +85,5 @@ namespace sw
         outToken._type   = Type::Text;
         inoutOffset      = cursor;
         return true;
-    }
-
-    void MarkupToken::collectTagSequence( string_view markup, vector<string>& outListTag )
-    {
-        outListTag.clear();
-        size_t      offset = 0;
-        MarkupToken token{};
-        while ( read( markup, offset, token ) )
-        {
-            if ( token._type == Type::OpenTag )
-            {
-                outListTag.emplace_back( token._name );
-            }
-            else if ( token._type == Type::CloseTag )
-            {
-                StringBuilder<constant::buffer::kMax64> closeTag;
-                closeTag.appendFormat( "/%#", token._name );
-                outListTag.push_back( closeTag.toString() );
-            }
-        }
-    }
-
-    bool MarkupToken::hasSameTags( string_view sourceMarkup, string_view translatedMarkup )
-    {
-        vector<string> listSource;
-        vector<string> listTranslated;
-        collectTagSequence( sourceMarkup, listSource );
-        collectTagSequence( translatedMarkup, listTranslated );
-        return listSource == listTranslated;
     }
 } // namespace sw

@@ -98,8 +98,6 @@ namespace sw
          * @details 버퍼를 받은 쓰기기(문자열 · 고정 버퍼)에서 부르면 단언이고 nullopt 다.
          */
         [[nodiscard]] optional<JSONText> finish();
-        /** @brief 이 쓰기기가 쓴 바이트 수입니다(고정 버퍼면 0 앞까지의 길이). */
-        size_t getWrittenSize() const { return _writtenSize; }
 
     private:
         /** @brief 세 공개 생성자가 위임하는 생성자입니다(문자열 대상 @p pString 이나 고정 버퍼 @p pBuffer 하나). */

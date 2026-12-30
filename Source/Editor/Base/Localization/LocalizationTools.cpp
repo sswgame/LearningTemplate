@@ -185,6 +185,28 @@ namespace sw
                 }
             }
 
+            /** @brief 리치 텍스트 태그 열입니다(순서대로, 여는 태그는 `이름`, 닫는 태그는 `/이름` — 값은 뺀다). */
+            static vector<string> collectTagSequence( string_view markup )
+            {
+                vector<string> listTag;
+                size_t         offset = 0;
+                MarkupToken    token{};
+                while ( MarkupToken::read( markup, offset, token ) )
+                {
+                    if ( token._type == MarkupToken::Type::OpenTag )
+                    {
+                        listTag.emplace_back( token._name );
+                    }
+                    else if ( token._type == MarkupToken::Type::CloseTag )
+                    {
+                        StringBuilder<constant::buffer::kMax64> closeTag;
+                        closeTag.appendFormat( "/%#", token._name );
+                        listTag.push_back( closeTag.toString() );
+                    }
+                }
+                return listTag;
+            }
+
             /** @brief 번역 하나를 원문과 대조해 검사합니다. 구문, 자리 표시자 이름, 리치 텍스트 태그 열, 최대 길이를 봅니다. */
             static void validateTranslation( const string& culture, const string& key, const SourceTextEntry& source, const TranslationEntry& translation,
                                              TextGatherReport& inoutReport )
@@ -210,7 +232,7 @@ namespace sw
                 TextFormatter::collectArgumentNames( translation._text, listTranslationName );
                 if ( listSourceName != listTranslationName )
                     inoutReport._listIssue.push_back( { makeLocation(), "translation arguments differ from the source arguments", LogLevel::Warning } );
-                if ( MarkupToken::hasSameTags( source._source, translation._text ) == false )
+                if ( collectTagSequence( source._source ) != collectTagSequence( translation._text ) )
                     inoutReport._listIssue.push_back( { makeLocation(), "translation rich text tags differ from the source tags", LogLevel::Warning } );
                 const uint32 length = StringUtil::countCodepoints( translation._text );
                 if ( source._maxLength != 0 && length > source._maxLength )

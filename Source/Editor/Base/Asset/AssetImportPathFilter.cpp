@@ -10,6 +10,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
+
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Reference/AssetMeta.h"
 
@@ -76,11 +78,11 @@ namespace sw::editor
 
         if ( AssetImportPathFilterInternal::containsAnyPath( _listExcludePath, dirHaystack ) )
             return false;
-        if ( StringUtil::matchesAnyPathPattern( _listExcludePattern, normalized ) )
+        if ( AssetImportRules::matchesAnyPathPattern( _listExcludePattern, normalized ) )
             return false;
         if ( _listIncludePath.empty() == false && AssetImportPathFilterInternal::containsAnyPath( _listIncludePath, dirHaystack ) == false )
             return false;
-        if ( _listIncludePattern.empty() == false && StringUtil::matchesAnyPathPattern( _listIncludePattern, normalized ) == false )
+        if ( _listIncludePattern.empty() == false && AssetImportRules::matchesAnyPathPattern( _listIncludePattern, normalized ) == false )
             return false;
         return true;
     }
