@@ -318,6 +318,53 @@ SW_TEST_CASE( InputMapViewModelTest, PropertiesTheFileCannotKeepAreNotEditable )
     SW_EXPECT_FALSE( InputMapViewModel::canSaveTriggerProperties( BindingType::AnyKey ) );
 }
 
+// 결함: 편집기에 이름 칸이 없어, 지우고 새로 더한 바인딩은 이름이 비고 그것을 가리키던 설정이 오류를 냈다.
+SW_TEST_CASE( InputMapViewModelTest, BindingNameIsSavedAndBrokenNamesAreRefused )
+{
+    SW_EXPECT_LOG( "InputMapViewModel.BindingNameEmpty" );
+    SW_EXPECT_LOG( "InputMapViewModel.BindingNameRepeated" );
+    InputMapViewModelTestRecorder documentRecorder;
+    InputMapViewModel             document{ documentRecorder._recorder };
+    const hashed_string           action( "Jump" );
+    const hashed_string           primary( "Primary" );
+    Util::addKeyBinding( document, "Jump", Key::A );
+    Util::addKeyBinding( document, "Jump", Key::B );
+
+    const uint32 countBefore = documentRecorder._count;
+    SW_EXPECT_TRUE( document.setBindingName( action, 0, "  Primary " ) ); // 앞뒤 공백은 뗀다
+    SW_EXPECT_EQUAL( countBefore + 1, documentRecorder._count );
+    SW_EXPECT_FALSE( document.setBindingName( action, 0, "Primary" ) ); // 바뀐 것 없음
+    SW_EXPECT_FALSE( document.setBindingName( action, 0, " " ) );
+    SW_EXPECT_FALSE( document.setBindingName( action, 1, "Primary" ) );
+    SW_EXPECT_EQUAL( countBefore + 1, documentRecorder._count );
+    SW_EXPECT_TRUE( document.getInputMap().getDef().getBinding( action, 0 )->_name == primary );
+    SW_EXPECT_TRUE( document.getInputMap().getDef().getBinding( action, 1 )->_name.empty() );
+
+    // 키를 다시 잡아도 이름은 남고, 저장 글을 다시 읽어도 이름으로 찾는다.
+    document.beginKeyCapture( 0 );
+    SW_REQUIRE_TRUE( document.finishKeyCapture( Key::C, ModifierKey::Ctrl ) );
+    const string saved = document.captureText( "a.input.xml" );
+    InputMap     reloaded;
+    SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( saved, "a.input.xml" ) );
+    const optional<uint32> bindIndex = reloaded.getDef().findBindingIndex( action, primary );
+    SW_REQUIRE_TRUE( bindIndex.has_value() );
+    SW_EXPECT_EQUAL( uint32{ 0 }, *bindIndex );
+}
+
+// 파일이 이름을 담지 않는 종류(스틱)는 고치게 두지 않는다 — 저장 뒤 말없이 사라진다.
+SW_TEST_CASE( InputMapViewModelTest, BindingNameNeedsAKindTheFileKeeps )
+{
+    InputMap map;
+    map.editDef()->bindGamepadStick2D( hashed_string( "Look" ), GamepadStick::Right, 0.2f, hashed_string( "Gameplay" ) );
+    string text;
+    SW_REQUIRE_TRUE( map.getDef().saveToString( text ) );
+    InputMapViewModelTestRecorder documentRecorder;
+    InputMapViewModel             document{ documentRecorder._recorder };
+    SW_REQUIRE_TRUE( document.applyText( "a.input.xml", text ) );
+    SW_EXPECT_FALSE( document.setBindingName( hashed_string( "Look" ), 0, "Primary" ) );
+    SW_EXPECT_EQUAL( documentRecorder._count, 0u );
+}
+
 // 표기는 수식 키까지 보인다. 슬롯 하나만 보이면 Ctrl+S 가 S 로 읽힌다.
 SW_TEST_CASE( InputMapViewModelTest, BindingTextShowsTheModifiers )
 {

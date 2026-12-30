@@ -11,6 +11,7 @@
 #include "Editor/Panels/Config/InputMap/Model/InputMapViewModel.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
+#include "Editor/Shell/Widget/Model/EditorTextFieldDraft.h"
 #include "Editor/Shell/Widget/Model/EditorTimelineState.h"
 
 namespace sw::editor
@@ -75,7 +76,7 @@ namespace sw::editor
         void drawSourceFiles();
         /** @brief 선택한 액션의 바인딩, 발화 규칙, 충돌, 플랫폼 글리프를 그립니다. */
         void drawActionDetails();
-        /** @brief 바인딩 한 줄(키 글리프 · 레이어 · 트리거 콤보 · 다시 잡기 · 지우기 · 시간 · 횟수 · Negate)을 그립니다. 지우기를 눌렀으면 true 입니다(부르는 쪽이 줄을 다 그린 뒤 지운다). */
+        /** @brief 바인딩 한 줄(키 글리프 · 레이어 · 트리거 콤보 · 다시 잡기 · 지우기 · 시간 · 횟수 · Negate · 이름)을 그립니다. 지우기를 눌렀으면 true 입니다(부르는 쪽이 줄을 다 그린 뒤 지운다). */
         [[nodiscard]] bool drawBindingRow( const hashed_string& action, uint32 bindIndex, const ActionBinding& binding );
         /** @brief 레이어 콤보입니다. 새로 고른 레이어(@p current 와 다른 것)를 돌려주고, 고르지 않았으면 비어 있습니다. */
         optional<hashed_string> drawLayerCombo( const utf8* pID, const hashed_string& current );
@@ -83,6 +84,8 @@ namespace sw::editor
         void drawTriggerCombo( const hashed_string& action, uint32 bindIndex );
         /** @brief 트리거 콤보 뒤의 발화 시간 · 누름 횟수 · Negate 필드입니다. 오른쪽 끝 @p rightEdgeX 에 안 들어가면 다음 줄로 내립니다. */
         void drawTriggerParams( const hashed_string& action, uint32 bindIndex, const ActionBinding& binding, float32 rightEdgeX );
+        /** @brief 바인딩 이름 칸입니다. 칸을 떠날 때 모델에 넘깁니다. */
+        void drawBindingName( const hashed_string& action, uint32 bindIndex, const ActionBinding& binding );
         /** @brief 선택한 액션이 낀 키 충돌 목록과 다시 잡기 · 비우기 버튼입니다. */
         void drawActionConflicts( const hashed_string& action );
         /** @brief 플랫폼별 버튼 글리프 목록입니다. */
@@ -126,6 +129,7 @@ namespace sw::editor
         InputMapDeviceState                    _deviceState; ///< 장치 모니터가 그리는 값(프레임마다 모델이 다시 채우는 재사용 버퍼)
         string                                 _newActionName;
         string                                 _newLayerName;
+        EditorTextFieldDraft                   _bindingNameDraft;       ///< 바인딩 이름 칸 초안(`EditorWidgets::drawCommittedText`)
         vector<hashed_string>                  _listVisibleAction;      ///< 필터를 지난 액션. 프레임마다 다시 채우는 재사용 버퍼
         vector<InputMapConflictView>           _listActionConflictView; ///< 고른 액션의 충돌 줄. 프레임마다 다시 채우는 재사용 버퍼
         EditorTimelineState                    _replayTimeline;         ///< 리플레이 프레임 막대(`EditorTimeline` 눈금자)의 입력 칸 상태

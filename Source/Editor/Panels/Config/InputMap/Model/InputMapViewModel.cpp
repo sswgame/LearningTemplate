@@ -401,6 +401,28 @@ namespace sw::editor
         return canEditTriggerProperties( action, bindIndex ) && recordEdit( _pInputMap->editDef()->setBindingTapCount( action, bindIndex, tapCount ) );
     }
 
+    bool InputMapViewModel::setBindingName( const hashed_string& action, uint32 bindIndex, string_view name )
+    {
+        const ActionBinding* pBinding = _pInputMap->getDef().getBinding( action, bindIndex );
+        if ( pBinding == nullptr || canSaveTriggerProperties( pBinding->_type ) == false )
+            return false;
+        const hashed_string newName( StringUtil::trim( name ) );
+        if ( newName == pBinding->_name )
+            return false;
+        // 설정의 키 바인딩이 이름으로 가리킨다. 비우거나 겹치면 가리킬 바인딩이 없어진다(언리얼 Player Mappable Key 의 Name 검사).
+        if ( newName.empty() )
+        {
+            SW_LOG_WARNING_ID( "InputMapViewModel.BindingNameEmpty", "'%#' 의 바인딩 %# 이름을 비울 수 없다 — 설정의 키 바인딩이 이 이름으로 가리킨다", action.c_str(), bindIndex );
+            return false;
+        }
+        if ( _pInputMap->editDef()->setBindingName( action, bindIndex, newName ) == false )
+        {
+            SW_LOG_WARNING_ID( "InputMapViewModel.BindingNameRepeated", "'%#' 의 다른 바인딩이 이름 '%#' 을 쓴다 — 한 액션 안에서 겹칠 수 없다", action.c_str(), newName.c_str() );
+            return false;
+        }
+        return recordEdit( true );
+    }
+
     bool InputMapViewModel::setBindingLayer( const hashed_string& action, uint32 bindIndex, const hashed_string& layer )
     {
         return recordEdit( _pInputMap->editDef()->setBindingLayer( action, bindIndex, layer ) );
