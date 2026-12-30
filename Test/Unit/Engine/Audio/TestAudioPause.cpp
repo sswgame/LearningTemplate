@@ -36,7 +36,7 @@ namespace
 
 /**
  * @brief [AudioPauseTest] 멈춘 동안 구간 위치가 그대로이고, 이어 내면 멈춘 자리부터 흐른다 — 리듬 판정이 읽는 시계다
- * @details 변이: 음악 시계를 렌더 프레임으로 두면(`getMusicClock` 이 `_renderedFrameCount`) 멈춘 블록만큼 박이 앞서 첫 단언이 진다.
+ * @details 변이: 음악 시계를 렌더 프레임으로 두면(`AudioMusicPlayer::getClock` 이 `_renderedFrameCount`) 멈춘 블록만큼 박이 앞서 첫 단언이 진다.
  */
 SW_TEST_CASE( AudioPauseTest, SegmentClockStandsWhilePaused )
 {

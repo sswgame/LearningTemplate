@@ -321,7 +321,7 @@ namespace sw
             struct StreamCallback : public IXAudio2VoiceCallback
             {
                 AudioRenderThread*   _pRenderThread{ nullptr }; ///< 앞서 렌더한 링 — 이 스레드는 믹스하지 않는다
-                AudioSubsystem*      _pService{ nullptr };      ///< 보이스 오류를 알릴 곳(`notifyOutputLost`)
+                AudioSubsystem*      _pService{ nullptr };      ///< 보이스 오류를 알릴 곳(`OutputStream::notifyLost`)
                 IXAudio2SourceVoice* _pVoice{ nullptr };
                 uint32               _channelCount{ 0 }; ///< 엔진 레이아웃의 채널 수다. 장치로 보내는 교차 버퍼의 프레임 크기다.
                 vector<float32>      _listBuffer{};      ///< 버퍼 `kStreamBufferCount` 개를 이어 붙인 것이다.
@@ -353,7 +353,7 @@ namespace sw
                 void STDMETHODCALLTYPE OnVoiceError( void*, HRESULT ) noexcept override
                 {
                     if ( _pService != nullptr )
-                        _pService->notifyOutputLost();
+                        _pService->getOutput().notifyLost();
                 }
             };
 
@@ -371,7 +371,7 @@ namespace sw
                 void STDMETHODCALLTYPE OnCriticalError( HRESULT ) noexcept override
                 {
                     if ( _pService != nullptr )
-                        _pService->notifyOutputLost();
+                        _pService->getOutput().notifyLost();
                 }
             };
         };

@@ -46,13 +46,14 @@ namespace sw
         uint64 getUnderrunCount() const override;
 
     private:
-        /** @brief 장치 콜백 본문입니다 — @p frameCount 프레임을 렌더 스레드의 링에서 @p pOutput 에 꺼냅니다. */
-        void renderCallback( float32* pOutput, uint32 frameCount );
+        /** @brief 데이터 콜백 — 장치의 실시간 스레드에서 불린다. 렌더 스레드가 채운 링에서 꺼내기만 한다(`AudioRenderThread::read`). */
+        static aaudio_data_callback_result_t onData( AAudioStream* pStream, void* pUserData, void* pAudioData, int32_t frameCount );
+        /** @brief 오류 콜백 — 장치가 사라지면(헤드폰 뽑기 · 블루투스 끊김) 스트림이 멈춘다. 서비스에 알린다(`AudioSubsystem::OutputStream::notifyLost`). */
+        static void onError( AAudioStream* pStream, void* pUserData, aaudio_result_t error );
 
     private:
-        AudioSubsystem& _service; ///< 이 장치가 당기는 서비스(엔진 · 유실 알림) — 서비스가 장치를 들고 먼저 내린다
-        friend struct AAudioAudioBackendCallback;
-        unique_ptr<AAudioAudioBackendImpl> _impl; /**< Android 전용 상태입니다. */
+        AudioSubsystem&                    _service; ///< 이 장치가 당기는 서비스(엔진 · 유실 알림) — 서비스가 장치를 들고 먼저 내린다
+        unique_ptr<AAudioAudioBackendImpl> _impl;    /**< Android 전용 상태입니다. */
     };
 
     /** @brief AAudio 백엔드의 상태 전부입니다. */
@@ -65,27 +66,6 @@ namespace sw
             : _renderThread{ engine }
             , _pStream{ nullptr }
         {
-        }
-    };
-
-    /** @brief AAudio 의 C 콜백을 백엔드 멤버로 잇습니다(클래스의 friend). */
-    struct AAudioAudioBackendCallback
-    {
-        /** @brief 데이터 콜백 — 장치의 실시간 스레드에서 불린다. 렌더 스레드가 채운 링에서 꺼내기만 한다(`AudioRenderThread::read`). */
-        static aaudio_data_callback_result_t onData( AAudioStream* /*pStream*/, void* pUserData, void* pAudioData, int32_t frameCount )
-        {
-            AAudioAudioBackend* const pBackend = static_cast<AAudioAudioBackend*>( pUserData );
-            if ( frameCount > 0 )
-                pBackend->renderCallback( static_cast<float32*>( pAudioData ), static_cast<uint32>( frameCount ) );
-            return AAUDIO_CALLBACK_RESULT_CONTINUE;
-        }
-
-        /** @brief 오류 콜백 — 장치가 사라지면(헤드폰 뽑기 · 블루투스 끊김) 스트림이 멈춘다. 서비스에 알린다(`AudioSubsystem::notifyOutputLost`). */
-        static void onError( AAudioStream* /*pStream*/, void* pUserData, aaudio_result_t error )
-        {
-            AAudioAudioBackend* const pBackend = static_cast<AAudioAudioBackend*>( pUserData );
-            SW_LOG_WARNING_ID( "AAudioAudioBackend.StreamLost", "AAudio output stream stopped (%#)", AAudio_convertResultToText( error ) );
-            pBackend->_service.notifyOutputLost(); // 서비스가 오프라인으로 넘기고 기본 장치를 다시 연다
         }
     };
 
@@ -123,8 +103,8 @@ namespace sw
         AAudioStreamBuilder_setFormat( pBuilder, AAUDIO_FORMAT_PCM_FLOAT );
         AAudioStreamBuilder_setChannelCount( pBuilder, static_cast<int32_t>( channelCount ) );
         AAudioStreamBuilder_setSampleRate( pBuilder, static_cast<int32_t>( AudioBlockView::kSampleRate ) );
-        AAudioStreamBuilder_setDataCallback( pBuilder, &AAudioAudioBackendCallback::onData, this );
-        AAudioStreamBuilder_setErrorCallback( pBuilder, &AAudioAudioBackendCallback::onError, this );
+        AAudioStreamBuilder_setDataCallback( pBuilder, &AAudioAudioBackend::onData, this );
+        AAudioStreamBuilder_setErrorCallback( pBuilder, &AAudioAudioBackend::onError, this );
         result = AAudioStreamBuilder_openStream( pBuilder, &_impl->_pStream );
         AAudioStreamBuilder_delete( pBuilder );
         if ( result != AAUDIO_OK || _impl->_pStream == nullptr )
@@ -170,9 +150,17 @@ namespace sw
         return true;
     }
 
-    void AAudioAudioBackend::renderCallback( float32* pOutput, uint32 frameCount )
+    aaudio_data_callback_result_t AAudioAudioBackend::onData( AAudioStream* /*pStream*/, void* pUserData, void* pAudioData, int32_t frameCount )
     {
-        _impl->_renderThread.read( pOutput, frameCount );
+        if ( frameCount > 0 )
+            static_cast<AAudioAudioBackend*>( pUserData )->_impl->_renderThread.read( static_cast<float32*>( pAudioData ), static_cast<uint32>( frameCount ) );
+        return AAUDIO_CALLBACK_RESULT_CONTINUE;
+    }
+
+    void AAudioAudioBackend::onError( AAudioStream* /*pStream*/, void* pUserData, aaudio_result_t error )
+    {
+        SW_LOG_WARNING_ID( "AAudioAudioBackend.StreamLost", "AAudio output stream stopped (%#)", AAudio_convertResultToText( error ) );
+        static_cast<AAudioAudioBackend*>( pUserData )->_service.getOutput().notifyLost(); // 서비스가 오프라인으로 넘기고 기본 장치를 다시 연다
     }
 
     void AAudioAudioBackend::stopOutput()

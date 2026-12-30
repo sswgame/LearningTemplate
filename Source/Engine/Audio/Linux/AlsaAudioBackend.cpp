@@ -268,7 +268,7 @@ namespace sw
                     // 언더런 · 일시정지 복귀는 복원하고 이어 쓴다. 복원하지 못하면 장치를 잃은 것이다 — 알리고 스레드를 끝낸다(이어 돌면 쉬지 않고 렌더 · 쓰기를 되풀이한다).
                     if ( _impl->_pfnRecover( _impl->_pPCM, static_cast<int32>( result ), 1 ) < 0 )
                     {
-                        _service.notifyOutputLost();
+                        _service.getOutput().notifyLost();
                         return;
                     }
                     _impl->_underrunCount.fetch_add( 1, std::memory_order_relaxed );

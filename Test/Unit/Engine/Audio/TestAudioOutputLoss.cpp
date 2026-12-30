@@ -78,14 +78,14 @@ namespace
 /**
  * @brief [AudioSubsystemTest] 잃은 출력은 오프라인 렌더로 넘기고(흐른 시간만큼만), 장치가 돌아오면 다시 연다
  * @details 예전에는 ALSA 가 복원에 지면 쉬지 않고 다시 썼고(오디오 시계가 실시간보다 빨리 흘렀다) XAudio2 는 유실을 몰라 렌더가 멈췄다 — 재생 끝남을 기다리는 게임 로직이 영영 기다렸다.
- *          변이: `closeLostOutput` 을 빼면 오프라인 단언이, 오프라인 렌더를 빼면 프레임 아래 끝이, `retryOpenOutput` 을 빼면 마지막 단언이 진다.
+ *          변이: `OutputStream::closeIfLost` 를 빼면 오프라인 단언이, 오프라인 렌더를 빼면 프레임 아래 끝이, `retryOpen` 을 빼면 마지막 단언이 진다.
  */
 SW_TEST_CASE( AudioSubsystemTest, OutputLossFallsBackToOfflineRender )
 {
     FakeOutputDevice::reset();
     sw::AudioSubsystem service{ &FakeOutputDevice::create };
     SW_REQUIRE_TRUE( sw::AudioSubsystemTestAccess::initialize( service, makeOutputConfig() ) );
-    SW_REQUIRE_TRUE( service.isOutputOpen() );
+    SW_REQUIRE_TRUE( service.getOutput().isOpen() );
     SW_EXPECT_TRUE( service.getMixerPath() == sw::engine::EngineScopeUtil::getSubsystem<sw::EngineDefaultAssets>()._audioMixer.get() ); // 믹서 경로는 표의 칸에서만 온다
 
     FakeOutputDevice::s_bDeviceAvailable = false;
@@ -93,16 +93,16 @@ SW_TEST_CASE( AudioSubsystemTest, OutputLossFallsBackToOfflineRender )
     const int32  openCountBeforeLoss = FakeOutputDevice::s_openCount;
     const uint64 framesBeforeLoss    = service.getEngine().getStats()._renderedFrameCount;
     SW_EXPECT_LOG( "AudioSubsystem.OutputLost" );
-    service.notifyOutputLost();                            // 장치 스레드가 알린다
+    service.getOutput().notifyLost();                            // 장치 스레드가 알린다
     sw::AudioSubsystemTestAccess::update( service, 0.1f ); // 닫고 오프라인으로
-    SW_EXPECT_FALSE( service.isOutputOpen() );
+    SW_EXPECT_FALSE( service.getOutput().isOpen() );
     int32 offlineTickCount = 1;
     for ( int32 tick = 0; tick < 12 && FakeOutputDevice::s_openCount == openCountBeforeLoss; ++tick, ++offlineTickCount )
     {
         sw::AudioSubsystemTestAccess::update( service, 0.1f ); // 첫 다시 열기는 [0, 첫 지연(1 초)] 안에 해 본다(지터 — 장치가 아직 없다)
     }
     SW_EXPECT_TRUE( FakeOutputDevice::s_openCount > openCountBeforeLoss );
-    SW_EXPECT_FALSE( service.isOutputOpen() );
+    SW_EXPECT_FALSE( service.getOutput().isOpen() );
 
     // 오프라인 렌더는 흐른 시간만큼이다 — 넘으면 시계가 빨리 흐르고(옛 ALSA), 블록 하나보다 모자라면 렌더가 멈춘 것이다(옛 XAudio2).
     const uint64 renderedFrames = service.getEngine().getStats()._renderedFrameCount - framesBeforeLoss;
@@ -111,11 +111,11 @@ SW_TEST_CASE( AudioSubsystemTest, OutputLossFallsBackToOfflineRender )
     SW_EXPECT_TRUE( renderedFrames + sw::AudioBlockView::kBlockFrameCount > elapsedFrames );
 
     FakeOutputDevice::s_bDeviceAvailable = true; // 헤드폰을 다시 꽂았다
-    for ( int32 tick = 0; tick < 40 && service.isOutputOpen() == false; ++tick )
+    for ( int32 tick = 0; tick < 40 && service.getOutput().isOpen() == false; ++tick )
     {
         sw::AudioSubsystemTestAccess::update( service, 0.1f ); // 백오프(1 · 2 초 …) 안에 다시 연다
     }
-    SW_EXPECT_TRUE( service.isOutputOpen() );
+    SW_EXPECT_TRUE( service.getOutput().isOpen() );
 }
 
 /**
@@ -132,12 +132,12 @@ SW_TEST_CASE( AudioSubsystemTest, ReopenFollowsTheNewDeviceLayout )
 
     FakeOutputDevice::s_deviceLayout = sw::AudioChannelLayout::Stereo;
     SW_EXPECT_LOG( "AudioSubsystem.OutputLost" );
-    service.notifyOutputLost();
-    for ( int32 tick = 0; tick < 40 && ( tick == 0 || service.isOutputOpen() == false ); ++tick )
+    service.getOutput().notifyLost();
+    for ( int32 tick = 0; tick < 40 && ( tick == 0 || service.getOutput().isOpen() == false ); ++tick )
     {
         sw::AudioSubsystemTestAccess::update( service, 0.1f ); // 백오프(1 · 2 초 …) 안에 다시 연다
     }
-    SW_EXPECT_TRUE( service.isOutputOpen() );
+    SW_EXPECT_TRUE( service.getOutput().isOpen() );
     SW_EXPECT_TRUE( service.getEngine().getChannelLayout() == sw::AudioChannelLayout::Stereo );
 }
 
@@ -155,18 +155,18 @@ SW_TEST_CASE( AudioSubsystemTest, InvalidReopenDelayFailsInitialize )
 
 /**
  * @brief [AudioSubsystemTest] 앱이 멈추면 출력을 닫고 멈춘 동안은 렌더 · 다시 열기를 하지 않으며, 돌아오면 다음 갱신이 바로 연다(감사 P-6)
- * @details Android onPause · 브라우저 탭 숨김에 소리가 계속 나던 자리다. 변이: `update` 의 멈춤 확인을 빼면 렌더 단언이, `resumeOutput` 의 대기 0 을 빼면 마지막 단언이 진다.
+ * @details Android onPause · 브라우저 탭 숨김에 소리가 계속 나던 자리다. 변이: `OutputStream::update` 의 멈춤 확인을 빼면 렌더 단언이, `resume` 의 대기 0 을 빼면 마지막 단언이 진다.
  */
 SW_TEST_CASE( AudioSubsystemTest, SuspendClosesOutputUntilResume )
 {
     FakeOutputDevice::reset();
     sw::AudioSubsystem service{ &FakeOutputDevice::create };
     SW_REQUIRE_TRUE( sw::AudioSubsystemTestAccess::initialize( service, makeOutputConfig() ) );
-    SW_REQUIRE_TRUE( service.isOutputOpen() );
+    SW_REQUIRE_TRUE( service.getOutput().isOpen() );
 
-    service.suspendOutput();
-    SW_EXPECT_TRUE( service.isOutputSuspended() );
-    SW_EXPECT_FALSE( service.isOutputOpen() );
+    service.getOutput().suspend();
+    SW_EXPECT_TRUE( service.getOutput().isSuspended() );
+    SW_EXPECT_FALSE( service.getOutput().isOpen() );
     const int32  openCount = FakeOutputDevice::s_openCount;
     const uint64 frames    = service.getEngine().getStats()._renderedFrameCount;
     for ( int32 tick = 0; tick < 30; ++tick )
@@ -176,10 +176,10 @@ SW_TEST_CASE( AudioSubsystemTest, SuspendClosesOutputUntilResume )
     SW_EXPECT_EQUAL( openCount, FakeOutputDevice::s_openCount );
     SW_EXPECT_EQUAL( frames, service.getEngine().getStats()._renderedFrameCount );
 
-    service.resumeOutput();
-    SW_EXPECT_FALSE( service.isOutputSuspended() );
+    service.getOutput().resume();
+    SW_EXPECT_FALSE( service.getOutput().isSuspended() );
     sw::AudioSubsystemTestAccess::update( service, 0.0f ); // 백오프를 기다리지 않는다
-    SW_EXPECT_TRUE( service.isOutputOpen() );
+    SW_EXPECT_TRUE( service.getOutput().isOpen() );
 }
 
 /**

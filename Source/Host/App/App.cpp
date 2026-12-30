@@ -510,9 +510,9 @@ namespace sw
         if ( AudioSubsystem* const pAudio = engine::EngineScopeUtil::findSubsystem<AudioSubsystem>() ) // 선택: 오디오 없는 구성
         {
             if ( bSuspended )
-                pAudio->suspendOutput();
+                pAudio->getOutput().suspend();
             else
-                pAudio->resumeOutput();
+                pAudio->getOutput().resume();
         }
     }
 

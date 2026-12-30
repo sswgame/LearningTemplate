@@ -52,6 +52,9 @@ namespace sw
         bool             _bMixedLastBlock{ false };   ///< 지난 블록에 들리게 섞었다(예산에서 밀리면 한 블록 줄인 뒤 가상이 된다)
         bool             _bSilenceThisBlock{ false }; ///< 이번 블록은 목표 게인 0 으로 섞어 줄인다(가상이 되기 직전 — 클릭 없음)
         bool             _bVirtual{ false };          ///< 이번 블록에 섞지 않는다
+
+        /** @brief 재생 @p playingID 의 구간 @p segment(`AudioVoicePool::kAnyMusicSegment` 면 모두) 음악 보이스인가입니다. */
+        bool isMusicVoice( SoundPlayingID playingID, int32 segment ) const;
     };
 
     /**
@@ -61,6 +64,9 @@ namespace sw
     class SW_API AudioVoicePool
     {
     public:
+        /** @brief 음악 보이스 페이드 · 놓기가 구간을 가리지 않음을 뜻합니다(빈 구간과 헷갈리지 않게 값으로 적는다). */
+        static constexpr int32 kAnyMusicSegment = -3;
+
         /**
          * @brief 슬롯을 모두 버리고 보이스 @p count 개와 뺏겨 줄어드는 보이스 @p spareCount 개의 빈 슬롯으로 둡니다.
          * @details 뺏긴 들리는 보이스는 자기 슬롯에서 짧게 페이드아웃하고(클릭 없음), 새 보이스는 여분 슬롯을 받는다. 여분이 없으면 뺏긴 보이스는 바로 끊긴다.
@@ -79,6 +85,10 @@ namespace sw
         AudioVoiceSlot* allocate( int32 priority, uint32 stealFadeFrames );
         /** @brief 슬롯을 돌려줍니다. */
         static void free( AudioVoiceSlot& slot );
+        /** @brief 재생 @p playingID 의 보이스 중 구간 @p segment(`kAnyMusicSegment` 면 모두)를 @p delayFrames 뒤부터 @p fadeFrames 동안 줄여 멈춥니다. 클립을 아직 기다리는 보이스는 바로 놓습니다. */
+        void fadeMusicVoices( SoundPlayingID playingID, int32 segment, uint32 fadeFrames, uint32 delayFrames );
+        /** @brief 재생 @p playingID 의 보이스 중 구간 @p segment(`kAnyMusicSegment` 면 모두)를 바로 놓습니다. */
+        void freeMusicVoices( SoundPlayingID playingID, int32 segment );
 
         /**
          * @brief 이번 블록에 섞을 보이스를 고릅니다. 들리지 않는(@p inaudible 미만) 보이스는 가상으로 두거나(원샷이면) 돌려주고,

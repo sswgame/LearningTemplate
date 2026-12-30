@@ -180,7 +180,7 @@ namespace sw
         {
             if ( state._status.load( std::memory_order_acquire ) != 0 )
             {
-                _service.notifyOutputLost(); // 서비스가 스트림을 닫고 오프라인으로 넘긴 뒤 다시 연다
+                _service.getOutput().notifyLost(); // 서비스가 스트림을 닫고 오프라인으로 넘긴 뒤 다시 연다
                 return;
             }
             const uint32 readIndex = emscripten_atomic_load_u32( ring.getReadIndexAddress() );

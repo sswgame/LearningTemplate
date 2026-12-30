@@ -101,7 +101,7 @@ namespace sw
                     return false;
                 AudioSubsystem* pAudio = engine::EngineScopeUtil::findSubsystem<AudioSubsystem>();
                 // 장치가 그만큼의 채널을 갖지 않으면 서비스가 오류를 남기고 거절한다(지금 구성을 그대로 쓴다).
-                return pAudio == nullptr || pAudio->setSpeakerMode( mode );
+                return pAudio == nullptr || pAudio->getOutput().setSpeakerMode( mode );
             }
 
             static bool isSpeakerModeName( string_view value )
@@ -152,31 +152,17 @@ namespace sw
         : _pEngine{
               make_unique<AudioEngine>()
     }
-        , _pOutputDevice{ pCreateDevice != nullptr ? pCreateDevice( *this ) : nullptr }
+        , _output{ *_pEngine, pCreateDevice != nullptr ? pCreateDevice( *this ) : nullptr }
+        , _music{ *_pEngine }
         , _soundPlayer{ *this }
         , _engineAudio{ *this }
         , _listBusVolume{ BusVolume{ hashed_string( AudioMixerDef::kBusMaster ), 1.0f }, BusVolume{ hashed_string( AudioMixerDef::kBusMusic ), 1.0f }, BusVolume{ hashed_string( AudioMixerDef::kBusSFX ), 1.0f } },
-        _listOfflineBlock{},
-        _musicPath{},
         _mixerPath{},
-        _musicPlayingID{ 0 },
-        _offlineFrameDebt{ 0.0 },
-        _reopenSecondsLeft{ 0.0 },
-        _reopenBackoff{ ExponentialBackoff::createWithRandomSeed( Duration::zero() ) } // `initialize` 가 설정의 첫 간격으로 바꾼다 — 그 전에는 `update` 가 돌지 않는다
-        ,
-        _reopenMaxDelay{},
-        _musicCrossfade{},
-        _bOutputLost{ false },
-        _device{},
         _bMixerToolEdited{ *this, false },
         _appliedMixerRevision{ 0 },
-        _speakerMode{ AudioSpeakerMode::Auto },
         _bMuted{ SW_FALSE },
         _bGamePaused{ SW_FALSE },
-        _bDeviceOpen{ SW_FALSE },
-        _bOutputOpen{ SW_FALSE },
-        _bInitialized{ SW_FALSE },
-        _bOutputSuspended{ SW_FALSE }
+        _bInitialized{ SW_FALSE }
     {
     }
 
@@ -209,10 +195,8 @@ namespace sw
             return false;
         }
         _pEngine->getClipStore().setBudgetBytes( static_cast<uint64>( config._clipCacheMegabytes ) * constant::memory::kBytesPerMegabyte );
-        _reopenBackoff     = ExponentialBackoff::createWithRandomSeed( config._reopenFirstDelay );
-        _reopenMaxDelay    = config._reopenMaxDelay;
-        _musicCrossfade    = config._musicCrossfade;
-        _reopenSecondsLeft = 0.0; // 장치 없이 시작하면 첫 update 가 바로 다시 열어 본다
+        _output.setReopenDelay( config._reopenFirstDelay, config._reopenMaxDelay );
+        _music.setCrossfade( config._musicCrossfade );
 
         // 믹서 그래프는 엔진 데이터가 기준이다. 없거나 틀리면 코드 그래프로 대신하지 않고 기동이 실패한다.
         const string& mixerPath = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._audioMixer.get();
@@ -225,34 +209,27 @@ namespace sw
         _mixerPath = mixerPath;
 
         // 협상: 장치를 열어 형식을 알고, 스피커 모드로 레이아웃을 정한 뒤 엔진을 그 레이아웃으로 만든다. 스트림은 엔진이 선 뒤에 연다.
-        _device      = AudioOutputDeviceInfo{};
-        _bDeviceOpen = openDevice( _device );
-        if ( _bDeviceOpen == false )
-            _device = AudioOutputDeviceInfo{};
-        AudioChannelLayout layout{ AudioChannelLayout::Stereo };
-        if ( tryResolveLayout( _speakerMode, _device, layout ) == false )
+        const expected<AudioChannelLayout, AudioOutputDeviceInfo> layout = _output.open();
+        if ( layout.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "AudioSubsystem.OutputDeviceChannelsMask", "The output device has %# channels (mask 0x%x), fewer than the requested speaker mode needs", _device._channelCount,
-                             _device._channelMask );
-            discardDevice();
+            SW_LOG_ERROR_ID( "AudioSubsystem.OutputDeviceChannelsMask", "The output device has %# channels (mask 0x%x), fewer than the requested speaker mode needs", layout.error()._channelCount,
+                             layout.error()._channelMask );
             return false;
         }
-        if ( _pEngine->initialize( mixerDesc, layout ) == false )
+        const uint32 channelCount = AudioChannelLayoutInfo::getChannelCount( *layout );
+        if ( _pEngine->initialize( mixerDesc, *layout ) == false )
         {
-            SW_LOG_ERROR_ID( "AudioSubsystem.AudioEngineRejectedMixer", "Audio engine rejected the mixer graph '%#' for %# output channels", mixerPath, AudioChannelLayoutInfo::getChannelCount( layout ) );
-            discardDevice();
+            SW_LOG_ERROR_ID( "AudioSubsystem.AudioEngineRejectedMixer", "Audio engine rejected the mixer graph '%#' for %# output channels", mixerPath, channelCount );
+            _output.shutdown();
             return false;
         }
 
         // 설정 메뉴가 엔진보다 먼저 볼륨을 넣었을 수 있다. 가지고 있던 값을 다시 적용한다.
         applySettingsMix( false );
 
-        _listOfflineBlock.assign( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * AudioChannelLayoutInfo::getChannelCount( layout ), 0.0f );
-        _bOutputOpen = _bDeviceOpen && startOutput( layout );
-        if ( _bDeviceOpen && _bOutputOpen == false )
-            discardDevice();
-        _bInitialized = SW_TRUE;
-        SW_LOG_INFO_ID( "AudioSubsystem.InitializedChannels", "Initialized (%#, %# channels).", _bOutputOpen ? "device output" : "offline - no device", AudioChannelLayoutInfo::getChannelCount( layout ) );
+        const bool bDeviceOutput = _output.start();
+        _bInitialized            = SW_TRUE;
+        SW_LOG_INFO_ID( "AudioSubsystem.InitializedChannels", "Initialized (%#, %# channels).", bDeviceOutput ? "device output" : "offline - no device", channelCount );
         return true;
     }
 
@@ -313,42 +290,6 @@ namespace sw
         return true;
     }
 
-    bool AudioSubsystem::setSpeakerMode( AudioSpeakerMode mode )
-    {
-        if ( _bInitialized == false )
-        {
-            _speakerMode = mode;
-            return true;
-        }
-        AudioChannelLayout layout{ AudioChannelLayout::Stereo };
-        if ( tryResolveLayout( mode, _device, layout ) == false )
-        {
-            SW_LOG_ERROR_ID( "AudioSubsystem.OutputDeviceChannelsFewer", "The output device has %# channels, fewer than the requested speaker mode needs - keeping the current mode", _device._channelCount );
-            return false;
-        }
-        if ( layout == _pEngine->getChannelLayout() )
-        {
-            _speakerMode = mode;
-            return true;
-        }
-        // 레이아웃은 장치가 엔진을 당기지 않을 때만 바꾼다. 스트림을 닫고, 바꾸고, 엔진의 (새 또는 그대로인) 레이아웃으로 다시 연다.
-        stopStream();
-        const bool               bChanged = applyChannelLayout( layout );
-        const AudioChannelLayout current  = _pEngine->getChannelLayout();
-        if ( bChanged )
-            _speakerMode = mode;
-        if ( _bDeviceOpen )
-        {
-            _bOutputOpen = startOutput( current );
-            if ( _bOutputOpen == false )
-            {
-                discardDevice();
-                SW_LOG_WARNING_ID( "AudioSubsystem.CouldNotReopenOutput", "Could not reopen the output stream - rendering offline." );
-            }
-        }
-        return bChanged;
-    }
-
     void AudioSubsystem::shutdown()
     {
         if ( _bInitialized == false )
@@ -358,101 +299,13 @@ namespace sw
         SW_LOG_INFO_ID( "AudioSubsystem.PlayedEventsDroppedCooldown", "Played %# events (%# dropped by cooldown / limits), peak %# mixed voices, %# voices stolen / %# dropped by a full pool, %# s rendered.",
                         stats._playedEventCount, stats._droppedEventCount, stats._peakRealVoiceCount, stats._stolenVoiceCount, stats._droppedVoiceCount,
                         stats._renderedFrameCount / AudioBlockView::kSampleRate );
-        closeOutput();
+        _output.shutdown();
         AudioRenderListenerRegistry::notifyStreamEnded( _pEngine->getChannelLayout() );
         _pEngine->shutdown();
-        _musicPath.clear();
-        _musicPlayingID = SoundPlayingID{};
-        _bGamePaused    = SW_FALSE; // 다시 세운 엔진은 멈추지 않은 채 선다 — 다음 프레임이 지금 값을 넘긴다
-        _bInitialized   = SW_FALSE;
+        _music.clear();
+        _bGamePaused  = SW_FALSE; // 다시 세운 엔진은 멈추지 않은 채 선다 — 다음 프레임이 지금 값을 넘긴다
+        _bInitialized = SW_FALSE;
         SW_LOG_INFO_ID( "AudioSubsystem.ShutDown", "Shut down." );
-    }
-
-    bool AudioSubsystem::applyChannelLayout( AudioChannelLayout layout )
-    {
-        if ( layout == _pEngine->getChannelLayout() )
-            return true;
-        // 리스너(덤프 파일)는 채널 수가 하나다. 옛 레이아웃의 스트림을 먼저 끝낸다.
-        AudioRenderListenerRegistry::notifyStreamEnded( _pEngine->getChannelLayout() );
-        const bool bChanged = _pEngine->setChannelLayout( layout );
-        _listOfflineBlock.assign( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * AudioChannelLayoutInfo::getChannelCount( _pEngine->getChannelLayout() ), 0.0f );
-        return bChanged;
-    }
-
-    void AudioSubsystem::stopStream()
-    {
-        if ( _bOutputOpen )
-            stopOutput();
-        _bOutputOpen = SW_FALSE;
-    }
-
-    void AudioSubsystem::discardDevice()
-    {
-        if ( _bDeviceOpen )
-            closeDevice();
-        _bDeviceOpen = SW_FALSE;
-        _device      = AudioOutputDeviceInfo{};
-    }
-
-    void AudioSubsystem::closeOutput()
-    {
-        stopStream();
-        discardDevice();
-        _offlineFrameDebt = 0.0;
-    }
-
-    void AudioSubsystem::closeLostOutput()
-    {
-        _bOutputLost.store( false, std::memory_order_release );
-        closeOutput();
-        _reopenSecondsLeft = _reopenBackoff.takeDelay( _reopenMaxDelay ).toSeconds();
-        SW_LOG_WARNING_ID( "AudioSubsystem.OutputLost", "The audio output device was lost - rendering offline and reopening the default device" );
-    }
-
-    void AudioSubsystem::suspendOutput()
-    {
-        if ( _bInitialized == false || _bOutputSuspended != 0 )
-            return;
-        _bOutputSuspended = SW_TRUE;
-        closeOutput();
-        SW_LOG_INFO_ID( "AudioSubsystem.OutputSuspended", "Audio output closed while the app is suspended" );
-    }
-
-    void AudioSubsystem::resumeOutput()
-    {
-        if ( _bOutputSuspended == 0 )
-            return;
-        _bOutputSuspended  = SW_FALSE;
-        _reopenSecondsLeft = 0.0; // 다음 update 가 바로 연다 — 유실이 아니라 멈춤이었으니 백오프를 기다리지 않는다
-        _reopenBackoff.reset();
-    }
-
-    void AudioSubsystem::retryOpenOutput( float32 deltaSeconds )
-    {
-        _reopenSecondsLeft -= static_cast<float64>( deltaSeconds );
-        if ( _reopenSecondsLeft > 0.0 )
-            return;
-        _reopenSecondsLeft = _reopenBackoff.takeDelay( _reopenMaxDelay ).toSeconds();
-        AudioOutputDeviceInfo device{};
-        if ( openDevice( device ) == false )
-            return;
-        // 처음 열 때와 같은 규칙(`tryResolveLayout`)으로 새 장치에 맞춘다 — 자동이면 5.1 로 돌다 꽂은 스테레오 헤드폰으로 내려가고, 명시한 모드를 못 받는 장치면 열지 않고 다시 시도한다
-        // (언리얼 오디오 믹서의 장치 바꾸기도 새 장치의 채널 수로 다시 선다). 예전에는 지금 레이아웃보다 채널이 적은 장치를 끝없이 거절해 소리가 돌아오지 않았다.
-        AudioChannelLayout layout{ AudioChannelLayout::Stereo };
-        const bool         bResolved = tryResolveLayout( _speakerMode, device, layout );
-        if ( bResolved )
-            (void)applyChannelLayout( layout ); // 그래프가 거절하면 지금 레이아웃으로 이어 연다(이유는 엔진이 남긴다)
-        layout = _pEngine->getChannelLayout();
-        if ( bResolved == false || startOutput( layout ) == false )
-        {
-            closeDevice();
-            return;
-        }
-        _device      = device;
-        _bDeviceOpen = SW_TRUE;
-        _bOutputOpen = SW_TRUE;
-        _reopenBackoff.reset();
-        SW_LOG_INFO_ID( "AudioSubsystem.OutputReopened", "Audio output reopened (%# channels)", AudioChannelLayoutInfo::getChannelCount( layout ) );
     }
 
     void AudioSubsystem::setGamePaused( bool bPaused )
@@ -469,28 +322,12 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         if ( _bInitialized == false )
             return;
-        if ( _bOutputLost.load( std::memory_order_acquire ) )
-            closeLostOutput();
+        _output.closeIfLost();
         if ( _bMixerToolEdited.getRevision() != _appliedMixerRevision )
             applySettingsMix( true ); // 믹서 창의 도구 상태가 되돌려졌다(자동화 단계 사이)
         // 워커(병렬 틱)가 이번 프레임에 낸 요청을 큐에 넣고, 오디오 스레드가 돌려보낸 객체를 게임 스레드에서 놓는다.
         _pEngine->flushCommands();
-        if ( _bOutputOpen || _bOutputSuspended != 0 )
-            return; // 멈춘 동안은 오프라인으로도 렌더하지 않는다 — 게임 시간이 서 있다
-        // 장치가 없으면 흐른 시간만큼 바로 렌더한다. 끝남, 박자, 가상 보이스가 장치가 있을 때와 같이 진행한다.
-        const float64 seconds = MathUtil::clamp( static_cast<float64>( deltaSeconds ), 0.0, AudioSubsystemInternal::kMaxOfflineSecondsPerUpdate );
-        _offlineFrameDebt += seconds * static_cast<float64>( AudioBlockView::kSampleRate );
-        const bool               bListened = AudioRenderListenerRegistry::getCount() > 0; // 배포본에는 리스너 등록이 없다
-        const AudioChannelLayout layout    = _pEngine->getChannelLayout();
-        while ( _offlineFrameDebt >= static_cast<float64>( AudioBlockView::kBlockFrameCount ) )
-        {
-            _pEngine->render( _listOfflineBlock.data(), AudioBlockView::kBlockFrameCount );
-            _offlineFrameDebt -= static_cast<float64>( AudioBlockView::kBlockFrameCount );
-            if ( bListened )
-                AudioRenderListenerRegistry::notifyRenderedBlock( _listOfflineBlock.data(), AudioBlockView::kBlockFrameCount, layout );
-        }
-        _pEngine->flushCommands(); // 방금 이 스레드가 렌더하며 적용한 명령의 반납 객체도 이 프레임에 놓는다
-        retryOpenOutput( deltaSeconds );
+        _output.update( deltaSeconds );
     }
 
     SoundPlayingID AudioSubsystem::play( const AssetID& assetID, const hashed_string& bus, AudioEmitterID emitterID )
@@ -509,65 +346,11 @@ namespace sw
         return _pEngine->playClip( hashed_string( path ), bus, params );
     }
 
-    bool AudioSubsystem::playMusic( const AssetID& assetID )
-    {
-        const string_view path = assetID.view();
-        if ( _bInitialized == false || path.empty() )
-            return false;
-        if ( _musicPath == path && _pEngine->isPlaying( _musicPlayingID ) )
-            return true;
-        // 있는 곡인지 멈추기 전에 확인한다. 없는 곡을 요청했다가 재생 중이던 BGM 만 꺼지면 안 된다.
-        if ( AudioSubsystemInternal::hasClipAsset( *_pEngine, assetID ) == false )
-        {
-            SW_LOG_ERROR_ID( "AudioSubsystem.AudioAssetNotFound", "Audio asset not found: %#", path );
-            return false;
-        }
-        const bool bCrossfade = _musicPlayingID.isValid();
-        if ( bCrossfade )
-        {
-            _pEngine->stop( _musicPlayingID, _musicCrossfade );
-            _pEngine->stopMusic( _musicCrossfade );
-        }
-
-        AudioEngine::ClipPlayParams params;
-        params._loopMode = LoopMode::Loop;
-        params._fadeIn   = bCrossfade ? _musicCrossfade : Duration::zero();
-        _musicPath       = string( path );
-        _musicPlayingID  = _pEngine->playClip( hashed_string( path ), hashed_string( AudioMixerDef::kBusMusic ), params );
-        return _musicPlayingID.isValid();
-    }
-
-    bool AudioSubsystem::playAdaptiveMusic( const AssetID& assetID, Duration startOffset )
-    {
-        const string_view path = assetID.view();
-        if ( _bInitialized == false || path.empty() )
-            return false;
-        if ( _musicPath == path && _pEngine->isPlaying( _musicPlayingID ) )
-            return true;
-        shared_ptr<AudioMusicDef> pMusic = make_shared<AudioMusicDef>();
-        if ( pMusic->loadFromAsset( assetID ) == false )
-            return false;
-        if ( _musicPlayingID.isValid() )
-            _pEngine->stop( _musicPlayingID, _musicCrossfade );
-        _musicPath      = string( path );
-        _musicPlayingID = _pEngine->startMusic( std::move( pMusic ), _musicCrossfade, startOffset );
-        return _musicPlayingID.isValid();
-    }
-
-    void AudioSubsystem::stopMusic()
-    {
-        if ( _musicPlayingID.isValid() )
-            _pEngine->stop( _musicPlayingID, Duration::zero() );
-        _pEngine->stopMusic( Duration::zero() );
-        _musicPlayingID = SoundPlayingID{};
-        _musicPath.clear();
-    }
-
     void AudioSubsystem::resetGameInstanceState( GameInstanceBoundary boundary )
     {
         if ( boundary != GameInstanceBoundary::Ended )
             return;
-        stopMusic();
+        _music.stop();
         _pEngine->stopAllPlayback();
     }
 
@@ -609,13 +392,7 @@ namespace sw
 
     const utf8* AudioSubsystem::findGameInstanceStateName() const
     {
-        return _musicPath.empty() ? nullptr : "music"; // 보이스는 오디오 스레드가 멈춘다(`stopAllPlayback`) — 게임 스레드의 게시 값은 블록 하나 늦다
-    }
-
-    void AudioSubsystem::setMusicPaused( bool bPaused )
-    {
-        if ( _musicPlayingID.isValid() )
-            _pEngine->setPaused( _musicPlayingID, bPaused );
+        return _music.hasTrack() ? "music" : nullptr; // 보이스는 오디오 스레드가 멈춘다(`stopAllPlayback`) — 게임 스레드의 게시 값은 블록 하나 늦다
     }
 
     bool AudioSubsystem::loadMixer( const AssetID& assetID )
@@ -725,6 +502,271 @@ namespace sw
         SW_ASSERT( bExposed );
     } );
 
+    AudioSubsystem::OutputStream::OutputStream( AudioEngine& engine, unique_ptr<IAudioOutputDevice> pDevice )
+        : _engine{ engine }
+        , _pDevice{ std::move( pDevice ) }
+        , _deviceInfo{}
+        , _listOfflineBlock{}
+        , _offlineFrameDebt{ 0.0 }
+        , _reopenSecondsLeft{ 0.0 }
+        , _reopenBackoff{ ExponentialBackoff::createWithRandomSeed( Duration::zero() ) } // `setReopenDelay` 가 설정의 첫 간격으로 바꾼다
+        , _reopenMaxDelay{}
+        , _bLost{ false }
+        , _speakerMode{ AudioSpeakerMode::Auto }
+        , _bReady{ SW_FALSE }
+        , _bDeviceOpen{ SW_FALSE }
+        , _bOpen{ SW_FALSE }
+        , _bSuspended{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+    }
+
+    void AudioSubsystem::OutputStream::setReopenDelay( Duration firstDelay, Duration maxDelay )
+    {
+        _reopenBackoff     = ExponentialBackoff::createWithRandomSeed( firstDelay );
+        _reopenMaxDelay    = maxDelay;
+        _reopenSecondsLeft = 0.0;
+    }
+
+    expected<AudioChannelLayout, AudioOutputDeviceInfo> AudioSubsystem::OutputStream::open()
+    {
+        _bDeviceOpen = _pDevice != nullptr && _pDevice->openDevice( _deviceInfo );
+        if ( _bDeviceOpen == SW_FALSE )
+            _deviceInfo = AudioOutputDeviceInfo{};
+        AudioChannelLayout layout{ AudioChannelLayout::Stereo };
+        if ( tryResolveLayout( _speakerMode, _deviceInfo, layout ) )
+            return layout;
+        const AudioOutputDeviceInfo rejected = _deviceInfo;
+        discardDevice();
+        return unexpected( rejected );
+    }
+
+    bool AudioSubsystem::OutputStream::start()
+    {
+        _bReady = SW_TRUE;
+        _bOpen  = _bDeviceOpen == SW_TRUE && _pDevice->startOutput( _engine.getChannelLayout() );
+        if ( isOpen() == false )
+            discardDevice();
+        return isOpen();
+    }
+
+    bool AudioSubsystem::OutputStream::setSpeakerMode( AudioSpeakerMode mode )
+    {
+        if ( _bReady == SW_FALSE )
+        {
+            _speakerMode = mode;
+            return true;
+        }
+        AudioChannelLayout layout{ AudioChannelLayout::Stereo };
+        if ( tryResolveLayout( mode, _deviceInfo, layout ) == false )
+        {
+            SW_LOG_ERROR_ID( "AudioSubsystem.OutputDeviceChannelsFewer", "The output device has %# channels, fewer than the requested speaker mode needs - keeping the current mode", _deviceInfo._channelCount );
+            return false;
+        }
+        if ( layout == _engine.getChannelLayout() )
+        {
+            _speakerMode = mode;
+            return true;
+        }
+        // 레이아웃은 장치가 엔진을 당기지 않을 때만 바꾼다. 스트림을 닫고, 바꾸고, 엔진의 (새 또는 그대로인) 레이아웃으로 다시 연다.
+        stopStream();
+        const bool bChanged = applyChannelLayout( layout );
+        if ( bChanged )
+            _speakerMode = mode;
+        if ( _bDeviceOpen == SW_TRUE && start() == false )
+            SW_LOG_WARNING_ID( "AudioSubsystem.CouldNotReopenOutput", "Could not reopen the output stream - rendering offline." );
+        return bChanged;
+    }
+
+    bool AudioSubsystem::OutputStream::applyChannelLayout( AudioChannelLayout layout )
+    {
+        if ( layout == _engine.getChannelLayout() )
+            return true;
+        // 리스너(덤프 파일)는 채널 수가 하나다. 옛 레이아웃의 스트림을 먼저 끝낸다.
+        AudioRenderListenerRegistry::notifyStreamEnded( _engine.getChannelLayout() );
+        return _engine.setChannelLayout( layout );
+    }
+
+    void AudioSubsystem::OutputStream::stopStream()
+    {
+        if ( isOpen() )
+            _pDevice->stopOutput();
+        _bOpen = SW_FALSE;
+    }
+
+    void AudioSubsystem::OutputStream::discardDevice()
+    {
+        if ( _bDeviceOpen == SW_TRUE )
+            _pDevice->closeDevice();
+        _bDeviceOpen = SW_FALSE;
+        _deviceInfo  = AudioOutputDeviceInfo{};
+    }
+
+    void AudioSubsystem::OutputStream::close()
+    {
+        stopStream();
+        discardDevice();
+        _offlineFrameDebt = 0.0;
+    }
+
+    void AudioSubsystem::OutputStream::shutdown()
+    {
+        close();
+        _bReady = SW_FALSE;
+    }
+
+    void AudioSubsystem::OutputStream::closeIfLost()
+    {
+        if ( _bLost.load( std::memory_order_acquire ) == false )
+            return;
+        _bLost.store( false, std::memory_order_release );
+        close();
+        _reopenSecondsLeft = _reopenBackoff.takeDelay( _reopenMaxDelay ).toSeconds();
+        SW_LOG_WARNING_ID( "AudioSubsystem.OutputLost", "The audio output device was lost - rendering offline and reopening the default device" );
+    }
+
+    void AudioSubsystem::OutputStream::suspend()
+    {
+        if ( _bReady == SW_FALSE || isSuspended() )
+            return;
+        _bSuspended = SW_TRUE;
+        close();
+        SW_LOG_INFO_ID( "AudioSubsystem.OutputSuspended", "Audio output closed while the app is suspended" );
+    }
+
+    void AudioSubsystem::OutputStream::resume()
+    {
+        if ( isSuspended() == false )
+            return;
+        _bSuspended        = SW_FALSE;
+        _reopenSecondsLeft = 0.0; // 다음 갱신이 바로 연다 — 유실이 아니라 멈춤이었으니 백오프를 기다리지 않는다
+        _reopenBackoff.reset();
+    }
+
+    void AudioSubsystem::OutputStream::update( float32 deltaSeconds )
+    {
+        if ( isOpen() || isSuspended() )
+            return; // 멈춘 동안은 오프라인으로도 렌더하지 않는다 — 게임 시간이 서 있다
+        renderOffline( deltaSeconds );
+        _engine.flushCommands(); // 방금 이 스레드가 렌더하며 적용한 명령의 반납 객체도 이 프레임에 놓는다
+        retryOpen( deltaSeconds );
+    }
+
+    void AudioSubsystem::OutputStream::renderOffline( float32 deltaSeconds )
+    {
+        const float64 seconds = MathUtil::clamp( static_cast<float64>( deltaSeconds ), 0.0, AudioSubsystemInternal::kMaxOfflineSecondsPerUpdate );
+        _offlineFrameDebt += seconds * static_cast<float64>( AudioBlockView::kSampleRate );
+        const bool               bListened = AudioRenderListenerRegistry::getCount() > 0; // 배포본에는 리스너 등록이 없다
+        const AudioChannelLayout layout    = _engine.getChannelLayout();
+        _listOfflineBlock.resize( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * AudioChannelLayoutInfo::getChannelCount( layout ) ); // 레이아웃이 바뀐 뒤 첫 갱신만 크기가 달라진다
+        while ( _offlineFrameDebt >= static_cast<float64>( AudioBlockView::kBlockFrameCount ) )
+        {
+            _engine.render( _listOfflineBlock.data(), AudioBlockView::kBlockFrameCount );
+            _offlineFrameDebt -= static_cast<float64>( AudioBlockView::kBlockFrameCount );
+            if ( bListened )
+                AudioRenderListenerRegistry::notifyRenderedBlock( _listOfflineBlock.data(), AudioBlockView::kBlockFrameCount, layout );
+        }
+    }
+
+    void AudioSubsystem::OutputStream::retryOpen( float32 deltaSeconds )
+    {
+        _reopenSecondsLeft -= static_cast<float64>( deltaSeconds );
+        if ( _reopenSecondsLeft > 0.0 )
+            return;
+        _reopenSecondsLeft = _reopenBackoff.takeDelay( _reopenMaxDelay ).toSeconds();
+        // 처음 열 때와 같은 규칙(`open`)으로 새 장치에 맞춘다 — 자동이면 5.1 로 돌다 꽂은 스테레오 헤드폰으로 내려가고, 명시한 모드를 못 받는 장치면 열지 않고 다시 시도한다
+        // (언리얼 오디오 믹서의 장치 바꾸기도 새 장치의 채널 수로 다시 선다). 예전에는 지금 레이아웃보다 채널이 적은 장치를 끝없이 거절해 소리가 돌아오지 않았다.
+        const expected<AudioChannelLayout, AudioOutputDeviceInfo> layout = open();
+        if ( layout.has_value() == false || _bDeviceOpen == SW_FALSE )
+            return;
+        (void)applyChannelLayout( *layout ); // 그래프가 거절하면 지금 레이아웃으로 이어 연다(이유는 엔진이 남긴다)
+        if ( start() == false )
+            return;
+        _reopenBackoff.reset();
+        SW_LOG_INFO_ID( "AudioSubsystem.OutputReopened", "Audio output reopened (%# channels)", AudioChannelLayoutInfo::getChannelCount( _engine.getChannelLayout() ) );
+    }
+
+    AudioSubsystem::MusicTrack::MusicTrack( AudioEngine& engine )
+        : _engine{ engine }
+        , _path{}
+        , _playingID{ 0 }
+        , _crossfade{}
+    {
+    }
+
+    bool AudioSubsystem::MusicTrack::play( const AssetID& assetID )
+    {
+        const string_view path = assetID.view();
+        if ( path.empty() )
+            return false;
+        if ( isPlaying( path ) )
+            return true;
+        // 있는 곡인지 멈추기 전에 확인한다. 없는 곡을 요청했다가 재생 중이던 BGM 만 꺼지면 안 된다.
+        if ( AudioSubsystemInternal::hasClipAsset( _engine, assetID ) == false )
+        {
+            SW_LOG_ERROR_ID( "AudioSubsystem.AudioAssetNotFound", "Audio asset not found: %#", path );
+            return false;
+        }
+        const bool                  bCrossfade = fadeOutPrevious( true );
+        AudioEngine::ClipPlayParams params;
+        params._loopMode = LoopMode::Loop;
+        params._fadeIn   = bCrossfade ? _crossfade : Duration::zero();
+        _path            = string( path );
+        _playingID       = _engine.playClip( hashed_string( path ), hashed_string( AudioMixerDef::kBusMusic ), params );
+        return _playingID.isValid();
+    }
+
+    bool AudioSubsystem::MusicTrack::playAdaptive( const AssetID& assetID, Duration startOffset )
+    {
+        const string_view path = assetID.view();
+        if ( path.empty() )
+            return false;
+        if ( isPlaying( path ) )
+            return true;
+        shared_ptr<AudioMusicDef> pMusic = make_shared<AudioMusicDef>();
+        if ( pMusic->loadFromAsset( assetID ) == false )
+            return false;
+        (void)fadeOutPrevious( false );
+        _path      = string( path );
+        _playingID = _engine.startMusic( std::move( pMusic ), _crossfade, startOffset );
+        return _playingID.isValid();
+    }
+
+    void AudioSubsystem::MusicTrack::stop()
+    {
+        if ( _playingID.isValid() )
+            _engine.stop( _playingID, Duration::zero() );
+        _engine.stopMusic( Duration::zero() );
+        clear();
+    }
+
+    void AudioSubsystem::MusicTrack::setPaused( bool bPaused )
+    {
+        if ( _playingID.isValid() )
+            _engine.setPaused( _playingID, bPaused );
+    }
+
+    void AudioSubsystem::MusicTrack::clear()
+    {
+        _path.clear();
+        _playingID = SoundPlayingID{};
+    }
+
+    bool AudioSubsystem::MusicTrack::isPlaying( string_view path ) const
+    {
+        return _path == path && _engine.isPlaying( _playingID );
+    }
+
+    bool AudioSubsystem::MusicTrack::fadeOutPrevious( bool bStopAdaptive )
+    {
+        if ( _playingID.isValid() == false )
+            return false;
+        _engine.stop( _playingID, _crossfade );
+        if ( bStopAdaptive )
+            _engine.stopMusic( _crossfade );
+        return true;
+    }
+
     struct AudioSubsystem::SoundPlayer::LoadedEvents
     {
         string            _path{};    ///< 읽은 라이브러리의 에셋 id
@@ -774,24 +816,26 @@ namespace sw
 
     bool AudioSubsystem::SoundPlayer::playMusic( const AssetID& assetID )
     {
-        return _audio.isInitialized() && _audio.playMusic( assetID );
+        MusicTrack* const pMusic = _audio.findMusic();
+        return pMusic != nullptr && pMusic->play( assetID );
     }
 
     bool AudioSubsystem::SoundPlayer::playAdaptiveMusic( const AssetID& assetID )
     {
-        return _audio.isInitialized() && _audio.playAdaptiveMusic( assetID );
+        MusicTrack* const pMusic = _audio.findMusic();
+        return pMusic != nullptr && pMusic->playAdaptive( assetID );
     }
 
     void AudioSubsystem::SoundPlayer::stopMusic()
     {
-        if ( _audio.isInitialized() )
-            _audio.stopMusic();
+        if ( MusicTrack* const pMusic = _audio.findMusic() )
+            pMusic->stop();
     }
 
     void AudioSubsystem::SoundPlayer::setMusicPaused( bool bPaused )
     {
-        if ( _audio.isInitialized() )
-            _audio.setMusicPaused( bPaused );
+        if ( MusicTrack* const pMusic = _audio.findMusic() )
+            pMusic->setPaused( bPaused );
     }
 
     optional<float32> AudioSubsystem::SoundPlayer::findMusicSeconds() const

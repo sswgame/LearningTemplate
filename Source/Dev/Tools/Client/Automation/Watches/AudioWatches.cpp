@@ -84,7 +84,7 @@ namespace sw
                 const AudioSubsystem* pService = findService( pManager );
                 if ( pService == nullptr )
                     return false;
-                outValue = static_cast<float64>( pService->getOutputUnderrunCount() );
+                outValue = static_cast<float64>( pService->getOutput().getUnderrunCount() );
                 return true;
             }
 
