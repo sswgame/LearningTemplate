@@ -280,7 +280,7 @@ namespace sw
         , _maxInFlightCount{ settings._maxInFlightCount > 0 ? settings._maxInFlightCount : 1 }
         , _inFlightCount{ 0 }
         , _outstandingCount{ 0 }
-        , _bStopping{ false }
+        , _bStopping{ SW_FALSE }
         , _stopStatus{ AsyncIOStatus::ShutDown }
         , _deliveryTaskGroup{ settings._pTaskManager != nullptr ? settings._pTaskManager->createTaskGroup( "AsyncIOComplete" ) : TaskGroupHandle{} }
     {
@@ -290,7 +290,7 @@ namespace sw
     {
         {
             scoped_lock<mutex> lock{ _mutex };
-            if ( _bStopping )
+            if ( _bStopping == SW_TRUE )
                 return _stopStatus;
             pRequest->_pQueue = this;
             pRequest->_state.store( AsyncReadState::Queued, std::memory_order_release );
@@ -379,7 +379,7 @@ namespace sw
             shared_ptr<AsyncReadRequest> pRequest = popQueuedLocked();
             if ( pRequest != nullptr )
                 return pRequest;
-            if ( _bStopping )
+            if ( _bStopping == SW_TRUE )
                 return nullptr;
             _queueCv.wait( lock );
         }
@@ -527,9 +527,9 @@ namespace sw
         vector<shared_ptr<AsyncReadRequest>> listCanceled;
         {
             scoped_lock<mutex> lock{ _mutex };
-            if ( _bStopping == false )
+            if ( _bStopping == SW_FALSE )
                 _stopStatus = stopStatus; // 먼저 멈춘 까닭을 지킨다(내리는 중에 백엔드가 죽어도 늦은 요청은 ShutDown)
-            _bStopping = true;
+            _bStopping = SW_TRUE;
             for ( deque<shared_ptr<AsyncReadRequest>>& queue : _arrQueue )
             {
                 for ( shared_ptr<AsyncReadRequest>& pRequest : queue )
@@ -555,7 +555,7 @@ namespace sw
     bool AsyncFileIOQueue::isStopping() const
     {
         scoped_lock<mutex> lock{ _mutex };
-        return _bStopping;
+        return _bStopping == SW_TRUE;
     }
 
     uint32 AsyncFileIOQueue::getInFlightCount() const

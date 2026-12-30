@@ -176,7 +176,7 @@ namespace sw
         _pendingReadbackTexture = texture;
         _pendingReadbackMip     = mip;
         _pendingReadbackSerial  = _lastRequestSerial;
-        _bReadbackRecorded      = false;
+        _bReadbackRecorded      = SW_FALSE;
         return _lastRequestSerial;
     }
 
@@ -190,7 +190,7 @@ namespace sw
     hashed_string RenderTargetRegistrySubsystem::beginFrame()
     {
         scoped_lock<mutex> lock{ _readbackMutex };
-        _bReadbackRecorded = true;
+        _bReadbackRecorded = SW_TRUE;
         if ( _extractedFrameCount == 0 )
             return {};
         --_extractedFrameCount;
@@ -200,7 +200,7 @@ namespace sw
     bool RenderTargetRegistrySubsystem::takeReadbackRequest( RHITextureHandle& outTexture, uint32& outMip, uint32& outSerial )
     {
         scoped_lock<mutex> lock{ _readbackMutex };
-        if ( _pendingReadbackSerial == 0 || _bReadbackRecorded == false )
+        if ( _pendingReadbackSerial == 0 || _bReadbackRecorded == SW_FALSE )
             return false;
         outTexture              = _pendingReadbackTexture;
         outMip                  = _pendingReadbackMip;

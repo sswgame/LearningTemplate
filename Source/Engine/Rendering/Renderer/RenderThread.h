@@ -220,7 +220,7 @@ namespace sw
             condition_variable _cvIdle;
             /// @brief `pushCommandAndWait` 가 맡긴 명령입니다(받은 패킷을 끝낸 뒤 실행한다). 실행이 끝나면 비우고 `_cvIdle` 로 알린다. 맡기는 쪽은 게임 스레드 하나다.
             const RenderCommandDelegate* _pPendingCommand SW_GUARDED_BY( _mutex );
-            bool _bCommandSucceeded                       SW_GUARDED_BY( _mutex );
+            uint8                                         _bCommandSucceeded : 1 SW_GUARDED_BY( _mutex );
         };
 
         /** @brief 지난 프레임에 그린 씬(주 화면 + 미리보기)마다 그리지 못한 배치 수의 표입니다. 렌더 스레드가 프레임마다 통째로 바꾸고 아무 스레드나 읽습니다. */

@@ -20,7 +20,6 @@ namespace sw
 {
     SmartObjectComponent::SmartObjectComponent( GameObject& owner )
         : Component{ owner }
-        , _listClaimant{}
         , _def{}
         , _mutex{}
         , _catalogReload{}

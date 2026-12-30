@@ -29,8 +29,8 @@ namespace sw
     } // namespace
 
     CommandletState::CommandletState()
-        : _bFailed{ SW_FALSE }
-        , _failureExitCode{}
+        : _failureExitCode{}
+        , _bFailed{ SW_FALSE }
         , _bHeadless{ SW_FALSE }
     {
     }

@@ -97,9 +97,9 @@ namespace sw::editor
         bool isIdle() const;
 
     private:
-        mutable mutex           _mutex;
-        uint32 _publishedSlot   SW_GUARDED_BY( _mutex );
-        uint32 _renderingSlot   SW_GUARDED_BY( _mutex );
-        bool _bPublishedPending SW_GUARDED_BY( _mutex );
+        mutable mutex         _mutex;
+        uint32 _publishedSlot SW_GUARDED_BY( _mutex );
+        uint32 _renderingSlot SW_GUARDED_BY( _mutex );
+        uint8                 _bPublishedPending : 1 SW_GUARDED_BY( _mutex );
     };
 } // namespace sw::editor

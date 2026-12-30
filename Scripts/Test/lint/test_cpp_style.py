@@ -22,8 +22,8 @@ from lint.rules import cpp_statements  # noqa: E402
 from lint.rules.cpp_types import collect_header_uses, collect_provided_names, find_candidates  # noqa: E402
 from lint.source_facts import collect_classes  # noqa: E402
 from lint.rules.cpp_statements import find_pending_property_ctor_problems  # noqa: E402
-from lint.rules.cpp_types import (PROPERTY_CTOR_PENDING, extract_header_property_defaults, find_bit_field_run_problems, find_declaration_order_problems,  # noqa: E402
-                                                find_property_ctor_problems, inspect_property_ctor_constants)
+from lint.rules.cpp_types import (PROPERTY_CTOR_PENDING, extract_header_property_defaults, find_bit_field_run_problems, find_bool_flag_problems,  # noqa: E402
+                                                find_declaration_order_problems, find_property_ctor_problems, inspect_property_ctor_constants)
 from lint.rules.cpp_statements import (BANNED_CALL, find_case_brace_problems, find_facility_ban_problems, find_if_brace_problems, find_if_init_problems,  # noqa: E402
                                                    find_loop_brace_problems, find_range_check_problems, find_statement_end)
 from lint.rules.cpp_types import find_free_function_problems, find_pure_interface_export_problems  # noqa: E402
@@ -173,6 +173,36 @@ class ReflectedClassTest(unittest.TestCase):
 
 def _lines_of(found: list[tuple[int, str]]) -> list[int]:
     return [line for line, _ in found]
+
+
+ANNOTATED = """class Queue
+{
+    Queue();
+
+    bool _bPlain SW_GUARDED_BY( _mutex );
+    bool _bBraced SW_GUARDED_BY( _mutex ){ false };
+    bool _bAssigned SW_GUARDED_BY( _mutex ) = false;
+    bool _bKept SW_GUARDED_BY( _mutex ); // NOLINT(sw-bool-flag): reason
+    uint8 _bA : 1 SW_GUARDED_BY( _mutex );
+    int32 _between SW_GUARDED_BY( _mutex );
+    uint8 _bB : 1 SW_GUARDED_BY( _mutex );
+    mutex _mutex;
+};
+"""
+
+
+class AnnotatedMemberTest(unittest.TestCase):
+    """이름 뒤에 잠금 매크로가 붙은 칸도 깃발 · 비트필드 · PROPERTY 기본값 판정을 받는다."""
+
+    def test_bool_flags_and_bit_runs_are_seen(self) -> None:
+        info = collect_classes(strip_code(ANNOTATED))[0]
+        lines = ANNOTATED.split("\n")
+        self.assertEqual(_lines_of(find_bool_flag_problems(info, lines)), [5, 6, 7])
+        self.assertEqual(_lines_of(find_bit_field_run_problems(info, lines, "Source/Engine/Queue.h")), [11])
+
+    def test_property_default_is_read(self) -> None:
+        header = HEADER.replace("PROPERTY() int32 _count{ 2 };", "PROPERTY() int32 _count SW_GUARDED_BY( _mutex ){ 2 };")
+        self.assertEqual(extract_header_property_defaults("Source/Engine/Turret.h", header)["Turret"]["_count"].strip(), "2")
 
 
 class LoopBraceTest(unittest.TestCase):

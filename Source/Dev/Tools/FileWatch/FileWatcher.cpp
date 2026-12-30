@@ -26,7 +26,7 @@ namespace sw
         if ( _listEventQueue.size() >= kMaxQueuedEvent )
         {
             // 버린다. 다음 폴링이 합성 리스캔 하나로 바꿔 알린다. 개별 변경은 이미 의미가 없다.
-            _bEventQueueOverflowed = true;
+            _bEventQueueOverflowed = SW_TRUE;
             return;
         }
 
@@ -62,7 +62,7 @@ namespace sw
     {
         SW_LOG_ERROR_ID( "FileWatch.WatchLost", "File watching of %# stopped: %#", _folderPath.str(), reason );
         scoped_lock<mutex> lock{ _eventMutex };
-        _bWatchLost = true;
+        _bWatchLost = SW_TRUE;
     }
 
     FileWatcher::WatchPollResult FileWatcher::pollEvents( vector<FileChangeEvent>& outListEvent )
@@ -82,15 +82,15 @@ namespace sw
             _listEventQueue.clear();
         }
 
-        if ( _bEventQueueOverflowed || _bWatchLost )
+        if ( _bEventQueueOverflowed == SW_TRUE || _bWatchLost == SW_TRUE )
         {
             // 버린 것이 있었거나 워커가 멈추기 전 변경을 잃었을 수 있다. 개별 변경은 이미 잃었으므로 "전부 다시 훑어라" 하나로 알린다.
             outListEvent.push_back( makeRescan( _folderPath.str() ) );
             ++result._eventCount;
         }
-        result._bWatchLost     = _bWatchLost;
-        _bEventQueueOverflowed = false;
-        _bWatchLost            = false;
+        result._bWatchLost     = _bWatchLost == SW_TRUE;
+        _bEventQueueOverflowed = SW_FALSE;
+        _bWatchLost            = SW_FALSE;
         return result;
     }
 } // namespace sw

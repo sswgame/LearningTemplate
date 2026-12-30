@@ -65,8 +65,8 @@ namespace sw
 
     private:
         mutable mutex                                                  _mutex;
-        mutable bool _bIndexBuilt                                      SW_GUARDED_BY( _mutex ){ false };
-        mutable unordered_map<string, AbsolutePath> _mapFileNameToPath SW_GUARDED_BY( _mutex ); ///< 소문자 파일 이름 → 경로(앞 폴더가 이긴다)
+        mutable bool _bIndexBuilt                                      SW_GUARDED_BY( _mutex ){ false }; ///< NOLINT(sw-bool-flag): 리눅스에만 있는 하나뿐인 칸이라 `= default` 생성자에 선언 기본값을 쓴다(C++17 비트필드는 기본값이 없다)
+        mutable unordered_map<string, AbsolutePath> _mapFileNameToPath SW_GUARDED_BY( _mutex );          ///< 소문자 파일 이름 → 경로(앞 폴더가 이긴다)
 #endif
     };
 } // namespace sw

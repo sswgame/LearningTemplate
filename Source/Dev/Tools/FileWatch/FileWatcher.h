@@ -130,7 +130,11 @@ namespace sw
          */
         static constexpr size_t kMaxQueuedEvent = 4096;
         /** @brief 인터페이스만 만들고 감시는 시작하지 않습니다. */
-        FileWatcher() = default;
+        FileWatcher()
+            : _bEventQueueOverflowed{ SW_FALSE }
+            , _bWatchLost{ SW_FALSE }
+        {
+        }
 
         /**
          * @brief 변경 하나를 큐에 넣습니다. 플랫폼 워커 스레드에서 부릅니다.
@@ -175,9 +179,9 @@ namespace sw
         vector<FileChangeEvent> _listEventQueue SW_GUARDED_BY( _eventMutex );
 
         /** @brief 상한에 걸려 개별 이벤트를 버렸다는 표시입니다. 다음 폴링이 합성 리스캔으로 바꿔 전달합니다. */
-        bool _bEventQueueOverflowed SW_GUARDED_BY( _eventMutex ){ false };
+        uint8 _bEventQueueOverflowed : 1 SW_GUARDED_BY( _eventMutex );
 
         /** @brief 워커가 감시를 잃었다는 표시입니다(`reportWatchLost`). 다음 폴링이 한 번 알리고 내립니다. */
-        bool _bWatchLost SW_GUARDED_BY( _eventMutex ){ false };
+        uint8 _bWatchLost : 1 SW_GUARDED_BY( _eventMutex );
     };
 } // namespace sw

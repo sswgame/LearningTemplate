@@ -173,7 +173,7 @@ namespace sw
         , _budgetBytes{ 0 }
         , _cachedBytes{ 0 }
         , _mutex{}
-        , _bSubmittedDecode{ false }
+        , _bSubmittedDecode{ SW_FALSE }
     {
     }
 
@@ -184,7 +184,7 @@ namespace sw
         bool bSubmittedDecode = false;
         {
             scoped_lock<mutex> lock{ _mutex };
-            bSubmittedDecode = _bSubmittedDecode;
+            bSubmittedDecode = _bSubmittedDecode == SW_TRUE;
         }
         if ( bSubmittedDecode == false )
             return;
@@ -251,7 +251,7 @@ namespace sw
         engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().addLoadTask( handle );
         {
             scoped_lock<mutex> lock{ _mutex };
-            _bSubmittedDecode = true;
+            _bSubmittedDecode = SW_TRUE;
         }
         handle.submit();
     }

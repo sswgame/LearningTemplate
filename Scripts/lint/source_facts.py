@@ -41,6 +41,7 @@ def _previous_token(text: str, index: int) -> str:
 
 TYPE_HEAD = re.compile(r"(?:^|[\s;{}])(?:template\s*<.*>\s*)?(class|struct|union|enum(?:\s+class|\s+struct)?)\b\s*(?:alignas\s*\([^)]*\)\s*)?(?:(?:SW_\w+|\[\[[^\]]*\]\])\s*)*(?:\w+::)*(\w*)", re.S)
 BODY_PREVIOUS_KEYWORDS = ("const", "override", "final", "noexcept", "try", "mutable")
+MEMBER_ANNOTATION = re.compile(r"\s+SW_[A-Z_]+\s*\((?:[^()]|\([^()]*\))*\)")   # 칸 · 함수 이름 뒤에 붙는 매크로(`SW_GUARDED_BY( … )`)
 REFLECT_HEAD = re.compile(r"\bREFLECT\s*\((?:[^()]|\([^()]*\))*\)")   # 클래스 머리의 리플렉션 표지. 괄호가 있어도 함수 머리가 아니다
 
 
@@ -119,8 +120,7 @@ def _classify_statement(statement: str, class_name: str) -> str | None:
         return None  # 정적 멤버는 순서 규칙 밖(상수 · 정적 함수)
     if is_constructor_head(text, class_name, MEMBER_CTOR_PREFIX):
         return "ctor"
-    # 변수 이름 뒤에 붙는 매크로(SW_GUARDED_BY( … ))를 지운다
-    text = re.sub(r"\s+SW_[A-Z_]+\s*\((?:[^()]|\([^()]*\))*\)", "", text)
+    text = MEMBER_ANNOTATION.sub("", text)
     flat = _remove_angle_groups(text)
     flat = re.sub(r"\[[^\[\]]*\]", "[]", flat)  # 배열 크기 안의 괄호(`_arr[static_cast<int32>( … )]`)는 함수 인자가 아니다
     first_paren = flat.find("(")
@@ -208,7 +208,9 @@ def _parse_class(code: str, start: int, end: int, info: ClassInfo, out_classes: 
             info.body_lines.add(get_line_of(code, index))
             category = _classify_statement(head, info.name)
             if category:
-                info.items.append((category, access, get_line_of(code, index), head))
+                # 칸으로 읽힌 중괄호는 본문이 아니라 초기식이다(`_b SW_GUARDED_BY( m ){ false }` — 앞 글자가 `)` 라 여기로 온다)
+                statement = code[statement_start:close + 1] if category == "var" else head
+                info.items.append((category, access, get_line_of(code, index), statement))
             else:
                 info.static_statements.append((get_line_of(code, index), head))
             index = close + 1

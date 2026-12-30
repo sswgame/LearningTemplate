@@ -13,7 +13,7 @@ from typing import Callable, Iterable, Iterator, Mapping
 from common.cpp_text import (CPP_IDENTIFIER, STATE_ONLY_PROPERTY, find_param_list_end, get_line_of, iter_property_list_macros, match_body_open, match_brace, match_paren, strip_code,
                              strip_comments_and_strings)
 from common.project_paths import SOURCE_ROOT, is_test_path
-from lint.source_facts import ClassInfo, FunctionDeclaration, collect_classes, collect_free_functions, compute_closure, is_constructor_head
+from lint.source_facts import MEMBER_ANNOTATION, ClassInfo, FunctionDeclaration, collect_classes, collect_free_functions, compute_closure, is_constructor_head
 from lint.lint_rule import get_table_path
 
 
@@ -65,9 +65,14 @@ BOOL_MEMBER = re.compile(r"^\s*(?:mutable\s+)?(?:std::)?bool\s+(_b\w+)\s*(?:\{[^
 MEMBER_PREFIX = re.compile(r"^(?:(?:\[\[[^\]]*\]\]|[A-Z][A-Z0-9_]+\b(?:\s*\((?:[^()]|\([^()]*\))*\))?)\s*)*")
 
 
-def _strip_member_prefix(statement: str) -> str:
-    """칸 선언 앞의 속성 · 매크로(`PROPERTY( … )` · `SW_API` · `[[maybe_unused]]`)를 벗긴 한 줄 꼴. 매크로 인자의 `=` 가 선언의 초기식으로 읽히지 않게 한다."""
-    return MEMBER_PREFIX.sub("", re.sub(r"\s+", " ", statement).strip())
+def _strip_member_macros(statement: str) -> str:
+    """
+    칸 선언의 속성 · 매크로를 벗긴 한 줄 꼴 — 앞의 것(`PROPERTY( … )` · `SW_API` · `[[maybe_unused]]`)과 이름 뒤의 것(`SW_GUARDED_BY( … )`).
+    매크로 인자의 `=` 가 선언의 초기식으로 읽히지 않게 하고, 이름 뒤 매크로가 있는 칸도 판정이 보게 한다. 초기식 안의 `SW_…( … )` 는 값이라 둔다.
+    """
+    text = MEMBER_PREFIX.sub("", re.sub(r"\s+", " ", statement).strip())
+    head = re.split(r"[={]", text, maxsplit=1)[0]
+    return MEMBER_ANNOTATION.sub("", head) + text[len(head):]
 
 
 def _has_constructor(info: ClassInfo) -> bool:
@@ -82,7 +87,7 @@ def find_bool_flag_problems(info: ClassInfo, raw_lines: list[str]) -> list[tuple
     for category, _, line, statement in info.items:
         if category != "var":
             continue
-        match = BOOL_MEMBER.match(" " + _strip_member_prefix(statement) + ";")
+        match = BOOL_MEMBER.match(" " + _strip_member_macros(statement) + ";")
         if match is None:
             continue
         source_line = raw_lines[line - 1] if 0 < line <= len(raw_lines) else ""
@@ -95,6 +100,7 @@ def find_bool_flag_problems(info: ClassInfo, raw_lines: list[str]) -> list[tuple
 def find_bit_field_run_problems(info: ClassInfo, raw_lines: list[str], relative: str) -> list[tuple[int, str]]:
     """
     같은 접근 구역의 비트필드가 다른 칸으로 끊기면 묶음마다 바이트(와 다음 칸의 정렬)를 따로 먹는다. 사이에 전처리 갈래가 있으면 구성마다 칸이 달라 보지 않는다.
+    접근 구역을 건넌 묶음은 보지 않는다. 앞 구역이 바이트를 꽉 채웠으면 이어 붙여도 줄지 않아 오탐이 난다(`GenericWindow` 의 8 비트 + 3 비트).
     테스트는 보지 않는다. 직렬화 · 리플렉션 표본이 끊긴 묶음을 일부러 만든다(`StateIOReflectedTestFlags` · `WideBitfieldTestSubject`).
     """
     problems: list[tuple[int, str]] = []
@@ -105,7 +111,7 @@ def find_bit_field_run_problems(info: ClassInfo, raw_lines: list[str], relative:
     for category, access, line, statement in info.items:
         if category != "var" or re.search(r"\bstatic\b|\bconstexpr\b", statement):
             continue
-        declaration = re.sub(r"\{.*|=.*", "", _strip_member_prefix(statement)).strip()
+        declaration = re.sub(r"\{.*|=.*", "", _strip_member_macros(statement)).strip()
         is_bit = re.search(r":\s*\d+\s*$", declaration) is not None
         if is_bit:
             previous = last_bit_line.get(access)
@@ -154,7 +160,7 @@ def _find_property_defaults(info: ClassInfo) -> dict[str, str | None]:
     for category, _, _, statement in info.items:
         if category != "var" or re.match(r"\s*PROPERTY\b", statement) is None or STATE_ONLY_PROPERTY.match(statement):
             continue
-        declaration = _strip_member_prefix(statement)
+        declaration = _strip_member_macros(statement)
         name = _public_field_name(declaration)
         if name is None or next(_find_after_word(declaration, name, BIT_WIDTH_TAIL), None):
             continue
@@ -316,7 +322,7 @@ def extract_header_property_defaults(relative: str, text: str) -> dict[str, dict
 
 def _public_field_name(statement: str) -> str | None:
     """칸 문장(`vector<int32> _listX{};` · `uint8 _b<이름> : 1;` · `float32 _arr[4];`)의 이름입니다."""
-    text = re.split(r"[={]", re.sub(r"\s+", " ", statement).strip(), maxsplit=1)[0]
+    text = re.split(r"[={]", _strip_member_macros(statement), maxsplit=1)[0]
     text = re.sub(r"\[[^\]]*\]", "", re.sub(r":\s*\d+\s*$", "", text)).strip()
     match = re.search(r"(\w+)$", text)
     return match.group(1) if match else None
