@@ -1229,8 +1229,10 @@ namespace sw
 
     void D3D12RHIDevice::PipelineLibrary::saveAndRelease( bool bDeviceLost )
     {
-        // 장치를 잃었으면 저장하지 않는다 — 직렬화가 실패하고, 주기 저장이 남긴 파일이 있다.
-        if ( _library != nullptr && bDeviceLost == false )
+        // 장치를 잃었으면 저장하지 않는다 — 직렬화가 실패하고, 주기 저장이 남긴 파일이 있다. 워커에 맡긴 주기 저장은 두 길 모두 기다린다(라이브러리를 읽는 중이다).
+        if ( bDeviceLost )
+            _file.closeWithoutSaving();
+        else
             _file.saveAndClose();
         _library.Reset();
     }

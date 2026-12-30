@@ -53,7 +53,7 @@ namespace sw
         /**
          * @brief 파일을 정하고 지금 내용을 읽습니다(없거나 못 읽으면 빈 바이트 — 파이프라인을 다시 만들 뿐이다). 장치를 만들 때 한 번 부릅니다.
          * @param saveInterval 주기 저장 간격(`RHIDeviceDesc::_pipelineCacheSaveInterval`, 0 보다 크다).
-         * @param serialize 캐시를 바이트로 내는 함수입니다. `saveAndClose` 가 끝날 때까지 부를 수 있어야 한다.
+         * @param serialize 캐시를 바이트로 내는 함수입니다. `saveAndClose` · `closeWithoutSaving` 이 끝날 때까지 부를 수 있어야 한다.
          */
         void open( const AbsolutePath& path, Duration saveInterval, RHIPipelineCacheSerializeDelegate serialize, vector<uint8>& outBytes );
         /** @brief 지난 저장 뒤로 주기가 지났으면 true 입니다 — 이때만 캐시 크기를 묻습니다(`saveIfDue`). */
@@ -65,8 +65,12 @@ namespace sw
         void saveIfDue( uint64 cacheBytes );
         /** @brief 맡긴 저장을 기다린 뒤 마지막으로 한 번 쓰고 닫습니다. 캐시 객체를 지우기 전에 부릅니다. 열지 않았으면 아무것도 하지 않습니다. */
         void saveAndClose();
+        /** @brief 맡긴 저장을 기다린 뒤 쓰지 않고 닫습니다. 캐시를 낼 수 없을 때(장치를 잃었다) `saveAndClose` 대신 부릅니다 — 기다리지 않고 캐시 객체를 지우면 워커가 지운 객체를 읽는다. */
+        void closeWithoutSaving();
 
     private:
+        /** @brief 워커에 맡긴 저장이 끝날 때까지 기다립니다. 닫는 두 길이 함께 쓴다. */
+        void waitForPendingSave();
         /** @brief 캐시를 디스크에 씁니다. 디스크의 바이트와 같으면 쓰지 않습니다. */
         void write();
         /** @brief 파일을 열었으면 true 입니다. */

@@ -11,8 +11,10 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/TimePointFwd.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIPipelineCacheFile.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHICompiledGraphicsStages.h"
@@ -27,6 +29,7 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestRunner.h"
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Core/Log/Backend/AsyncLogBackendTestAccess.h"
 #include "Unit/Core/Log/FormattedLogCapture.h"
@@ -606,6 +609,36 @@ SW_TEST_CASE( RHIPipelineCacheFileTest, PeriodicSaveNeedsIntervalAndGrowth )
     SW_EXPECT_FALSE( RHIPipelineCacheFileTestAccess::isPeriodicSaveDue( MonotonicNanoseconds{ 999 }, kZero, kInterval, 200u, 100u ) );         // 주기 전
     SW_EXPECT_FALSE( RHIPipelineCacheFileTestAccess::isPeriodicSaveDue( MonotonicNanoseconds{ 5000 }, kZero, kInterval, 100u, 100u ) );        // 새 파이프라인 없음
     SW_EXPECT_FALSE( RHIPipelineCacheFileTestAccess::isPeriodicSaveDue( MonotonicNanoseconds{ 5000 }, kZero, Duration::zero(), 200u, 100u ) ); // 주기 없음(설정 누락은 초기화가 막는다)
+}
+
+/**
+ * @brief [RHIPipelineCacheFileTest] 저장하지 않고 닫아도 워커에 맡긴 주기 저장을 기다리고, 닫은 뒤에는 캐시를 읽지 않는다
+ * @details D3D12 는 장치를 잃으면 저장을 건너뛰면서 기다림까지 건너뛰어, 워커가 읽는 파이프라인 라이브러리를 지울 수 있었다.
+ */
+SW_TEST_CASE( RHIPipelineCacheFileTest, CloseWithoutSavingJoinsThePendingSave )
+{
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::isEveryEngineSubsystemBound() ); // 아니면 주기 저장을 맡기지 않아, 기다림이 없어도 통과한다
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 );
+    atomic<uint32>                    finishedCount{ 0 };
+    RHIPipelineCacheSerializeDelegate serialize = SW_DELEGATE_LAMBDA( RHIPipelineCacheSerializeDelegate, [&finishedCount]( vector<uint8>& outBytes )
+    {
+        outBytes.resize( 1024u * 1024u ); // 닫는 쪽이 기다리지 않으면 아래 수를 먼저 읽을 만큼의 일이다
+        ++finishedCount;
+        return false; // 디스크에 쓰지 않는다
+    } );
+    vector<uint8>                     listSaved;
+    RHIPipelineCacheFile              file;
+    file.open( test::TestRunner::makeScratchPath( "pipeline_cache_close.bin" ), Duration::fromNanoseconds( 1 ), std::move( serialize ), listSaved );
+    while ( file.isIntervalPassed() == false )
+    {
+        // 1 ns 주기다 — 시계가 한 칸 나아갈 때까지다
+    }
+    file.saveIfDue( 1u );
+    file.closeWithoutSaving();
+    SW_EXPECT_EQUAL( 1u, finishedCount.load() ); // 맡긴 저장 하나가 끝났고, 닫으며 새로 쓰지 않았다
+
+    file.saveAndClose(); // 이미 닫았다 — 캐시를 다시 읽지 않는다
+    SW_EXPECT_EQUAL( 1u, finishedCount.load() );
 }
 
 /**
