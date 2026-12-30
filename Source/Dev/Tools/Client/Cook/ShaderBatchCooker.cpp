@@ -750,7 +750,8 @@ namespace sw
              */
             static void validateCookRequests( const AbsolutePath& cookedDir, const vector<ShaderCookRequest>& listRequest, const vector<RHIBackend>& listTargetFormat, vector<string>& outListProblem )
             {
-                const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::EngineScopeUtil::getSubsystem<AssetPaths>() );
+                const AssetPaths&                    assetPaths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
+                const optional<ShaderSourceResolver> resolver   = ShaderSourceResolver::make( assetPaths );
                 if ( resolver.has_value() == false )
                 {
                     outListProblem.emplace_back( "the shader include roots cannot be resolved (see the error above)" );
@@ -761,8 +762,8 @@ namespace sw
                 // 가려진 헤더는 소스의 일이라 포맷과 무관하다 — 도메인마다 한 번 문제로 적는다.
                 for ( const string& domain : listDomain )
                 {
-                    const optional<DiskPath> shadersFolder = resolver->findDomainShadersFolder( domain );
-                    if ( shadersFolder.has_value() )
+                    const optional<DiskPath> shadersFolder = assetPaths.toDiskPath( PathUtil::joinPath( domain, constant::path::kShaderFolder ) );
+                    if ( shadersFolder.has_value() && FileUtil::isFolder( *shadersFolder ) )
                         (void)resolver->getIncludeResolver().validateNoShadowedHeaders( *shadersFolder, outListProblem );
                 }
                 const ShaderEnginePolicy enginePolicy = ShaderEnginePolicy::capture();

@@ -728,22 +728,6 @@ namespace sw
         return true;
     }
 
-    bool MeshComponent::tryComputeVisibleBounds( const GameObjectManager& manager, AABB& outBounds )
-    {
-        outBounds = AABB::empty();
-        for ( const MeshComponent* pMesh : manager.getPrimitiveRegistry().getAll() )
-        {
-            const bool bLive  = pMesh != nullptr && pMesh->isPendingDestroy() == false;
-            const bool bShown = bLive && pMesh->isActiveInHierarchy() && pMesh->isVisible();
-            if ( bShown == false )
-                continue;
-            AABB box;
-            if ( pMesh->getRawMesh() != nullptr && pMesh->tryGetWorldBox( box ) ) // 메시가 없으면 단위 상자를 돌려준다
-                outBounds = outBounds.unionWith( box );
-        }
-        return outBounds.isValid();
-    }
-
     bool MeshComponent::tryComputeStreamingBounds( AABB& outBox ) const
     {
         shared_ptr<Mesh> mesh = _mesh;

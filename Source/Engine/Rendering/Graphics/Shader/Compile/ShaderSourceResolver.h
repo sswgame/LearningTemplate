@@ -74,7 +74,7 @@ namespace sw
 
         /** @brief @p source 의 @p format 바이너리 폴더입니다. 입력만으로 정해진다. @p source 에 `shaders` 폴더 칸이 없으면 빈 값입니다. */
         [[nodiscard]] static optional<ShaderBinaryLocation> make( const ShaderSourceID& source, RHIBackend format );
-        /** @brief 도메인 @p domain 의 `shaders` 폴더(`<domain>/shaders` — `ShaderSourceResolver::findDomainShadersFolder` 와 같은 자리) @p format 바이너리 폴더입니다. 쿠킹 판정이 도메인마다 부른다. */
+        /** @brief 도메인 @p domain 의 `shaders` 폴더(`<domain>/shaders`) @p format 바이너리 폴더입니다. 쿠킹 판정이 도메인마다 부른다. */
         [[nodiscard]] static ShaderBinaryLocation makeForDomain( string_view domain, RHIBackend format );
         /** @brief 폴더 안 파일 @p fileName 의 에셋 id 입니다. */
         [[nodiscard]] AssetID makeFileID( string_view fileName ) const;
@@ -190,8 +190,6 @@ namespace sw
         [[nodiscard]] const ShaderIncludeResolver& getIncludeResolver() const { return _includeResolver; }
         /** @brief @p source 를 풉니다. `shaders` 칸이 없거나 파일이 없거나 소스가 자기 `shaders` 폴더 밖으로 풀리면 @p outError 에 까닭을 담고 빈 값입니다. */
         [[nodiscard]] expected<ShaderCompileInput> resolve( const ShaderSourceID& source ) const;
-        /** @brief 도메인 @p domain 의 `shaders` 폴더입니다(있는 폴더만). */
-        [[nodiscard]] optional<DiskPath> findDomainShadersFolder( string_view domain ) const;
 
     private:
         ShaderSourceResolver( const AssetPaths& assetPaths, ShaderIncludeResolver includeResolver );

@@ -15,6 +15,7 @@
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
 #include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 #include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 #include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
@@ -39,6 +40,11 @@ namespace sw::editor
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kEditorWorkspaceWatchField{};
+        template <>
+        constexpr PrivateField<&OffscreenSceneRenderers::_liveCount> kEditorWorkspaceWatchField<struct LiveOffscreenRendererCount>{};
+
         [[nodiscard]] bool tryGetPlayState( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             outValue.setEnum( EditorPlaySessionSubsystem::getState() );
@@ -333,7 +339,7 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "EditorWorkspaceWatches.WatchScenePreviewRenderersFrameRendererMissing", "[Scenario] watch ScenePreviewRenderers: OffscreenSceneRenderers is missing" );
                 return false;
             }
-            outValue = static_cast<float64>( pRenderers->getLiveCount() ); // 서지 못한 항목은 창 하나에 하나라는 이 값의 뜻에 들지 않는다(실패는 오류 로그가 알린다)
+            outValue = static_cast<float64>( kEditorWorkspaceWatchField<LiveOffscreenRendererCount>.read( *pRenderers ).load() ); // 서지 못한 항목은 창 하나에 하나라는 이 값의 뜻에 들지 않는다(실패는 오류 로그가 알린다)
             return true;
         }
     } // namespace

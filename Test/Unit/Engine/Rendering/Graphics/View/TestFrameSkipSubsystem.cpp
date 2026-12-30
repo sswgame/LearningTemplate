@@ -22,11 +22,10 @@ SW_TEST_CASE( SimulationOnlyFrameCounterTest, RefusesWallClockRuns )
     SW_EXPECT_LOG( "FrameSkipSubsystem.NeedsFixedDelta" );
     FrameSkipSubsystem frames;
     SW_EXPECT_FALSE( frames.request( 10, Duration::zero() ) );
-    SW_EXPECT_EQUAL( 0u, frames.getRemainingCount() );
-    SW_EXPECT_TRUE( frames.beginFrame( Duration::zero() ) == FrameDrawMode::Draw );
+    SW_EXPECT_TRUE( frames.beginFrame( kFixedDelta ) == FrameDrawMode::Draw ); // 거절한 요청은 남지 않는다
 }
 
-/** @brief [SimulationOnlyFrameCounterTest] 요청한 N 프레임만 그리지 않고, 그 뒤는 그린다 — 시간 기록이 프레임 종류를 가른다 */
+/** @brief [SimulationOnlyFrameCounterTest] 요청한 N 프레임만 그리지 않고, 그 뒤는 그린다 */
 SW_TEST_CASE( SimulationOnlyFrameCounterTest, SkipsExactlyTheRequestedFrames )
 {
     FrameSkipSubsystem frames;
@@ -34,10 +33,8 @@ SW_TEST_CASE( SimulationOnlyFrameCounterTest, SkipsExactlyTheRequestedFrames )
     for ( uint32 frame = 0; frame < 3u; ++frame )
     {
         SW_EXPECT_TRUE( frames.beginFrame( kFixedDelta ) == FrameDrawMode::SimulationOnly );
-        SW_EXPECT_TRUE( frames.wasLastFrameSimulationOnly() );
     }
     SW_EXPECT_TRUE( frames.beginFrame( kFixedDelta ) == FrameDrawMode::Draw );
-    SW_EXPECT_FALSE( frames.wasLastFrameSimulationOnly() );
     SW_EXPECT_EQUAL( uint64( 3 ), frames.getLastSkippedSerial() );
 }
 
@@ -49,7 +46,7 @@ SW_TEST_CASE( SimulationOnlyFrameCounterTest, DropsTheRestWhenTheFixedDeltaIsRel
     SW_REQUIRE_TRUE( frames.request( 5, kFixedDelta ) );
     SW_EXPECT_TRUE( frames.beginFrame( kFixedDelta ) == FrameDrawMode::SimulationOnly );
     SW_EXPECT_TRUE( frames.beginFrame( Duration::zero() ) == FrameDrawMode::Draw );
-    SW_EXPECT_EQUAL( 0u, frames.getRemainingCount() );
+    SW_EXPECT_TRUE( frames.beginFrame( kFixedDelta ) == FrameDrawMode::Draw ); // 고정 시간이 돌아와도 버린 요청은 살아나지 않는다
 }
 
 /** @brief [SimulationOnlyFrameCounterTest] 건너뛴 뒤 그린 프레임이 GPU 입자를 다 따라잡아야 캡처가 풀리고, 건너뛰기 전에 지은 패킷은 뒤의 건너뛰기를 풀지 못한다 */

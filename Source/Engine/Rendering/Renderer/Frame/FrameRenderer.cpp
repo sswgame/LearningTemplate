@@ -635,7 +635,7 @@ namespace sw
         _lastPendingPSOBatchCount    = _frameGraphExecutor.getDrawCounters().getPendingPSOBatchCount() + pendingCodePSOs;
         _lastBuildingPSOBatchCount   = _frameGraphExecutor.getDrawCounters().getBuildingPSOBatchCount() + pendingCodePSOs;
         _lastFailedBatchCount        = _frameGraphExecutor.getDrawCounters().getFailedBatchCount();
-        // 물체가 빠진 면이 반사에 들어가지 않게 한다(다른 캡처의 `CaptureReadiness::isFrameComplete` 와 같은 까닭). 만드는 중인 배치만 세므로 끝나면 0 이다.
+        // 물체가 빠진 면이 반사에 들어가지 않게 한다(화면 밖 캡처가 이 수가 0 인 장만 읽는 것과 같은 까닭). 만드는 중인 배치만 세므로 끝나면 0 이다.
         if ( _lastPendingPSOBatchCount != 0 )
             _viewResources.getViewCapture().discardDrawn();
         _watchValues._psoBaseFallbackBatches.store( _frameGraphExecutor.getDrawCounters().getBaseFallbackPSOBatchCount() );

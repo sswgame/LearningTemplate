@@ -7,7 +7,6 @@
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Graphics/View/FrameSkipSubsystem.h"
-#include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/RenderThread.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -54,12 +53,6 @@ namespace sw
         return count;
     }
 
-    uint32 CaptureReadiness::countFailedBatches( SceneKey sceneKey )
-    {
-        const optional<RenderThread::SceneReadiness> readiness = findCaptureSceneReadiness( sceneKey );
-        return readiness.has_value() ? readiness->_failedCount : 0u;
-    }
-
     bool CaptureReadiness::isCompilingShaders( SceneKey sceneKey )
     {
         const optional<RenderThread::SceneReadiness> readiness = findCaptureSceneReadiness( sceneKey );
@@ -69,10 +62,5 @@ namespace sw
     uint32 CaptureReadiness::getAnswerDelayFrames()
     {
         return constant::render::kRenderFrameQueueDepth;
-    }
-
-    bool CaptureReadiness::isFrameComplete( const FrameRenderer& renderer )
-    {
-        return renderer.getLastPendingPSOBatchCount() == 0;
     }
 } // namespace sw

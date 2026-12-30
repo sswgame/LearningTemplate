@@ -150,8 +150,7 @@ namespace sw
          * @brief 이 씬의 모든 메시를 화면 오차와 상관없이 단계 @p lodIndex 로 그립니다(`kPickByScreenError` 면 화면 오차로 고른다). 메시 미리보기 창 · 개발 도구(`-gv_meshLodForce`)가 단계를 고정해 비교한다.
          * @details 메시의 단계 수를 넘는 값은 가장 낮은 단계로 그려진다(`MeshComponent::setLODIndex`).
          */
-        void  setForcedLOD( int32 lodIndex ) { _forcedLOD = lodIndex; }
-        int32 getForcedLOD() const { return _forcedLOD; }
+        void setForcedLOD( int32 lodIndex ) { _forcedLOD = lodIndex; }
 
         /** @brief 스킨 변형 풀 예산 맞추기(`fitSkinDeformBudget`)의 후보 하나입니다. 스킨 칸으로 그리고 CPU 가 화면 오차로 단계를 고른 컴포넌트입니다. */
         struct SkinBudgetCandidate
@@ -163,13 +162,6 @@ namespace sw
             /// 배율이 같은 후보끼리 먼저 내릴 차례(메시 칸 번호, `PrimitiveComponent::getPrimitiveIndex`). 메시가 도착한 차례는 실행마다 달라 그것으로 가르면 같은 장면이 다른 단계를 고른다
             uint32 _primitiveIndex{ 0 };
         };
-        /**
-         * @brief 컴포넌트 하나의 LOD 판정을 한 줄로 설명합니다(LOD 판정 확인 — 개발 명령 `lod.explain`).
-         * @details `LOD <지금>/<단계 수> screen <화면 크기> allowed error <허용 오차> errors [<단계별 오차>] by <고른 쪽>`. 고른 쪽은 forced(고정 단계) · no-views(뷰 없음, 지난 단계) ·
-         *          gpu(GPU 컬링이 인스턴스마다 고른다. 컴포넌트 단계는 쓰지 않는다) · cpu(화면 오차 + 고운 쪽 여유) · section(주 메시를 따른다) · single(단계가 하나)다.
-         *          보기 모드 LODLevel 이 색으로 보이는 것을 숫자로 확인한다.
-         */
-        string explainLOD( const MeshComponent& component ) const;
 
     private:
         bool hasPendingView() const { return _views._pendingView.has_value(); }

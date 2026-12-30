@@ -9,7 +9,7 @@
 #include "Engine/Animation/Core/IAnimationPlayable.h"
 #include "Engine/Animation/Notify/AnimationNotifyComponent.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
+#include "Engine/Rendering/VFX/VFXComponent.h"
 #include "Engine/World/Character/Socket/SocketSetComponent.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformSubsystem.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
@@ -18,7 +18,9 @@
 #include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Foundation/Reflection/ReflectedFieldRead.h"
@@ -129,7 +131,7 @@ SW_TEST_CASE( SurfaceFootprintTest, FootstepPlaysItsRowOnceWithoutTheDecal )
     manager.getSubsystem<SurfaceFootprintSubsystem>().addFootstep( SurfaceFootprintTestUtil::makeSample( snow, float3{ 0.0f, 0.0f, 0.0f }, 0.0f ), *pTable, 0.0f, pPerson );
 
     SW_EXPECT_EQUAL( 1, soundPlayer.countPosted( "Step.Snow" ) );
-    SW_EXPECT_EQUAL( 1u, manager.getSubsystem<VFXEffectPoolSubsystem>().getPlayCount( hashed_string( pStep->_effect.get() ) ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, manager.getComponentRegistry().getAll<VFXComponent>().size() ); // 재생 중인 효과를 다시 틀면 풀이 하나를 더 만든다
     SW_EXPECT_EQUAL( 1u, SurfaceFootprintSubsystemTestAccess::getPlacedCount( manager.getSubsystem<SurfaceFootprintSubsystem>() ) );
     const GameObject* const pEffect = manager.findGameObjectByName( hashed_string( "VFXPooledEffect" ) );
     SW_REQUIRE_NOT_NULL( pEffect );
@@ -186,8 +188,9 @@ SW_TEST_CASE( SurfaceFootprintTest, FootstepNotifyCastsFromTheSocketAndPlaysItsR
     SW_REQUIRE_NOT_NULL( pSnow );
     const SurfaceReactionDef* const pStep = pSnow->findReaction( SurfaceEvent::Footstep, false, TagContainer{}, SurfaceContact{} );
     SW_REQUIRE_NOT_NULL( pStep );
+    SW_REQUIRE_TRUE( pStep->_effect.isSet() );
     SW_EXPECT_EQUAL( 1, soundPlayer.countPosted( "Footstep.Snow" ) );
-    SW_EXPECT_EQUAL( 1u, manager.getSubsystem<VFXEffectPoolSubsystem>().getPlayCount( hashed_string( pStep->_effect.get() ) ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, manager.getComponentRegistry().getAll<VFXComponent>().size() );
     SW_EXPECT_EQUAL( 1u, SurfaceFootprintSubsystemTestAccess::getPlacedCount( manager.getSubsystem<SurfaceFootprintSubsystem>() ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, pNotify->getActions().size() );
     const AnimationNotifyComponent::Action& action = pNotify->getActions()[0];
