@@ -29,7 +29,7 @@ namespace sw
      * @class WidgetTree
      * @brief 루트 위젯 하나와 그 아래 모든 위젯의 번호, 이름, 무효화 목록을 가집니다(언리얼의 UWidgetTree, 유니티의 패널에 해당).
      * @details 화면(`UIScreen`) 하나가 트리 하나를 가진다. 무효화는 이유별 목록으로 모인다. 레이아웃은 부모 쪽으로 레이아웃 경계까지 올라가 그
-     *          "다시 측정할 루트" 만 적고(`_listLayoutDirtyRoot`), 그리기와 스타일은 위젯 자신만 적는다. 목록은 번호를 가지므로, 그 사이 떨어진 위젯은 순회하는 쪽이 건너뛴다.
+     *          "다시 측정할 루트" 만 적고(`LayoutState::_listDirtyRoot`),그리기와 스타일은 위젯 자신만 적는다. 목록은 번호를 가지므로, 그 사이 떨어진 위젯은 순회하는 쪽이 건너뛴다.
      *          포커스: 포커스 관리자(`UIFocusManager`)가 이 트리에 포커스를 두면 그 위젯 번호가 여기에 적힌다. 그 위젯이 떨어지면 트리가 포커스를 해제한다.
      *          트리를 가리키는 상태(포커스 관리자, 호버 · 잡기를 든 `UIPointerState`)는 트리에 제 자리를 적고, 트리 소멸자가 모두 끊는다.
      *          화면 밖 트리(월드 위젯 · 에디터 미리보기)도 같은 길을 타므로 지우기 전에 부를 함수가 없다.
@@ -60,6 +60,38 @@ namespace sw
 
         private:
             WidgetTree* _pTree;
+        };
+
+        /** @struct LayoutState @brief 레이아웃 순회가 프레임 사이에 트리에 남기는 값입니다(`UILayoutPass`). 문맥 값이 지난 순회와 다르면 그만큼 다시 처리합니다. */
+        struct LayoutState
+        {
+            vector<WidgetID> _listDirtyRoot{};    ///< Layout 이 올라가다 멈춘 위치입니다(레이아웃 경계, 루트).
+            vector<WidgetID> _listPassScratch{};  ///< 순회가 `_listDirtyRoot` 와 맞바꿔 도는 버퍼입니다(용량을 프레임 사이에 지킨다).
+            float4           _safeInsets{};       ///< 지난 순회의 안전 영역입니다(바뀌면 루트부터 다시 배치합니다).
+            float32          _uiScale{ 0.0f };    ///< 지난 순회의 UI 배율입니다(바뀌면 전체를 다시 처리합니다).
+            float32          _textScale{ 0.0f };  ///< 지난 순회의 글자 배율입니다.
+            uint32           _textRevision{ 0 };  ///< 지난 순회의 텍스트 버전입니다(바뀌면 위젯에 알립니다).
+            uint32           _glyphRevision{ 0 }; ///< 지난 순회의 액션 글리프 번호입니다.
+            uint32           _serial{ 0 };        ///< 순회 번호입니다(0 은 "측정한 적 없음"). 순회마다 올라 같은 순회 안의 중복 측정을 막습니다.
+            uint32           _measureCount{ 0 };  ///< `computeDesiredSize` 호출 수(누적)입니다. `UILayoutPass::update` 가 앞뒤 차이로 이번 순회의 호출 수를 냅니다.
+        };
+
+        /** @struct StyleState @brief 스타일 순회와 스타일 전환이 프레임 사이에 트리에 남기는 값입니다(`UIStylePass` · `UIStyleTransitionState`). */
+        struct StyleState
+        {
+            vector<WidgetID>        _listDirty{};        ///< 계산된 스타일을 다시 정할 위젯입니다.
+            vector<WidgetID>        _listPassScratch{};  ///< 순회가 `_listDirty` 와 맞바꿔 도는 버퍼입니다(용량을 프레임 사이에 지킨다).
+            unordered_set<WidgetID> _uniqueTransition{}; ///< 스타일 전환 중인 위젯입니다. 집합이라 같은 위젯이 두 번 들어오지 않고 순서는 상관없습니다.
+        };
+
+        /** @struct PaintState @brief 그리기 순회가 프레임 사이에 트리에 남기는 값입니다(`UIPaintPass`). 지난 출력을 그대로 낼 수 있는지를 이것으로 판정합니다. */
+        struct PaintState
+        {
+            vector<WidgetID>           _listDirty{};             ///< 그리기 무효화가 걸린 위젯입니다.
+            unique_ptr<CanvasDrawList> _output{};                ///< 지난 순회가 이어 붙인 트리 전체의 목록입니다(바뀐 것이 없으면 순회하지 않고 이것을 냅니다).
+            float32                    _uiScale{ 0.0f };         ///< 지난 순회의 UI 배율입니다(바뀌면 픽셀이 바뀌므로 모든 그리기 캐시를 다시 만듭니다).
+            uint32                     _atlasGeneration{ 0 };    ///< 지난 순회의 글리프 아틀라스 세대입니다(바뀌면 텍스트 위젯을 다시 칠합니다).
+            uint8                      _bOutputStale{ SW_TRUE }; ///< 지난 순회 뒤 무효화가 하나라도 있었는지 나타냅니다(구조, 레이아웃, 스타일, 그리기 무엇이든).
         };
 
         /** @brief 이벤트 전달 구간(`ScopedEventDispatch`) 안이면 true 입니다. */
@@ -105,7 +137,7 @@ namespace sw
         friend class UIFocusManager;
         friend class UIPointerState;
         friend class UILayoutPass;
-        friend struct UIPaintContext;
+        friend class UIPaintPass;
         friend class UIScreen;
         friend class UIStylePass;
         friend struct UIStyleTransitionState;
@@ -137,31 +169,17 @@ namespace sw
         unordered_map<WidgetID, Widget*>      _mapIDToWidget;
         unordered_map<hashed_string, Widget*> _mapNameToWidget;
         PROPERTY( NoSave )
-        vector<WidgetID> _listLayoutDirtyRoot; ///< Layout 이 올라가다 멈춘 위치입니다(레이아웃 경계, 루트).
+        LayoutState _layout; ///< 레이아웃 순회(`UILayoutPass`)의 목록과 지난 문맥 값입니다.
         PROPERTY( NoSave )
-        vector<WidgetID> _listPaintDirty;
+        StyleState _style; ///< 스타일 순회(`UIStylePass`)와 스타일 전환(`UIStyleTransitionState`)의 목록입니다.
         PROPERTY( NoSave )
-        vector<WidgetID>           _listStyleDirty;
-        vector<WidgetID>           _listLayoutPassScratch; ///< 배치 패스가 더티 루트 목록과 맞바꿔 도는 버퍼(용량을 프레임 사이에 지킨다)
-        vector<WidgetID>           _listStylePassScratch;  ///< 스타일 패스의 같은 버퍼
-        unordered_set<WidgetID>    _uniqueStyleTransition; ///< 스타일 전환 중인 위젯(`UIStyleTransitionState` 이 진행한다). 집합이라 같은 위젯이 두 번 들어오지 않고 순서는 상관없다.
-        UIFocusManager*            _pFocusManager;         ///< 지금 이 트리에 포커스를 둔 관리자입니다(없으면 nullptr 이며, 트리가 지워질 때 알립니다).
-        vector<UIPointerState*>    _listPointerState;      ///< 이 트리에 호버나 잡기를 둔 포인터 상태입니다(트리가 지워질 때 알립니다).
-        UIScreen*                  _pScreen;               ///< 소유한 화면입니다(UIScreen 생성자가 적습니다).
+        PaintState                 _paint;            ///< 그리기 순회(`UIPaintPass`)의 지난 출력과 재사용 판정 값입니다.
+        UIFocusManager*            _pFocusManager;    ///< 지금 이 트리에 포커스를 둔 관리자입니다(없으면 nullptr 이며, 트리가 지워질 때 알립니다).
+        vector<UIPointerState*>    _listPointerState; ///< 이 트리에 호버나 잡기를 둔 포인터 상태입니다(트리가 지워질 때 알립니다).
+        UIScreen*                  _pScreen;          ///< 소유한 화면입니다(UIScreen 생성자가 적습니다).
         WidgetID                   _focusedWidget;
-        float32                    _layoutUIScale;        ///< 지난 레이아웃 순회의 UI 배율입니다(바뀌면 전체를 다시 처리합니다. UILayoutPass).
-        float32                    _layoutTextScale;      ///< 지난 레이아웃 순회의 글자 배율입니다.
-        uint32                     _layoutTextRevision;   ///< 지난 레이아웃 순회의 텍스트 버전입니다(바뀌면 위젯에 알립니다).
-        uint32                     _layoutGlyphRevision;  ///< 지난 레이아웃 순회의 액션 글리프 번호입니다.
-        float4                     _layoutSafeInsets;     ///< 지난 레이아웃 순회의 안전 영역입니다(바뀌면 루트부터 다시 배치합니다).
-        float32                    _paintUIScale;         ///< 지난 그리기 순회의 UI 배율입니다(바뀌면 픽셀이 바뀌므로 모든 그리기 캐시를 다시 만듭니다).
-        uint32                     _paintAtlasGeneration; ///< 지난 그리기 순회의 글리프 아틀라스 세대입니다(바뀌면 텍스트 위젯을 다시 칠합니다).
-        unique_ptr<CanvasDrawList> _paintOutput;          ///< 지난 그리기 순회가 이어 붙인 트리 전체의 목록입니다(바뀐 것이 없으면 순회하지 않고 이것을 냅니다).
-        uint8                      _bPaintOutputStale;    ///< 지난 순회 뒤 무효화가 하나라도 있었는지 나타냅니다(구조, 레이아웃, 스타일, 그리기 무엇이든).
-        uint64                     _structureGeneration;  ///< 붙기 · 떨어지기 · 이름 바꾸기마다 오릅니다(`getStructureGeneration`).
-        uint32                     _layoutSerial;         ///< 레이아웃 순회 번호입니다(0 은 "측정한 적 없음" — UILayoutPass). 순회마다 올라 같은 순회 안의 중복 측정을 막습니다
-        uint32                     _measureCount;         ///< `computeDesiredSize` 호출 수(누적)입니다. `UILayoutPass::update` 가 앞뒤 차이로 이번 순회의 호출 수를 냅니다
-        vector<unique_ptr<Widget>> _listRetiredWidget;    ///< 전달 중에 떨어져 전달이 끝나면 지울 위젯입니다(`retireWidget`).
-        uint32                     _dispatchDepth;        ///< 겹친 `ScopedEventDispatch` 수입니다.
+        uint64                     _structureGeneration; ///< 붙기 · 떨어지기 · 이름 바꾸기마다 오릅니다(`getStructureGeneration`).
+        vector<unique_ptr<Widget>> _listRetiredWidget;   ///< 전달 중에 떨어져 전달이 끝나면 지울 위젯입니다(`retireWidget`).
+        uint32                     _dispatchDepth;       ///< 겹친 `ScopedEventDispatch` 수입니다.
     };
 } // namespace sw

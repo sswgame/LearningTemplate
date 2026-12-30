@@ -87,7 +87,7 @@ namespace sw
 
         /**
          * @brief 이번 칠하기에 배치를 다시 해야 하면 인자를 @p outRequest 에 담고 true 입니다. 배치 캐시를 채운 것으로 표시하므로 true 를 받은 쪽은 칠하기 전에 `run` 해야 합니다.
-         * @details 칠하기(`paint`)와 그 앞의 병렬 배치(`UIPaintContext`)가 같은 판정을 씁니다. 해석 · 리치 텍스트 파싱 · 면 연쇄 열기까지 여기서 끝내 `run` 은 배치만 합니다.
+         * @details 칠하기(`paint`)와 그 앞의 병렬 배치(`UIPaintPass`)가 같은 판정을 씁니다. 해석 · 리치 텍스트 파싱 · 면 연쇄 열기까지 여기서 끝내 `run` 은 배치만 합니다.
          */
         [[nodiscard]] bool prepareTextLayout( const UIPaintContext& context, LayoutRequest& outRequest ) const;
 

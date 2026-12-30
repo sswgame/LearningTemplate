@@ -25,7 +25,6 @@
 #include "Engine/UI/Interface/IEngineUI.h"
 #include "Engine/UI/Layout/UIScaleSettings.h"
 #include "Engine/UI/Render/UICanvasPaintState.h"
-#include "Engine/UI/Render/UIPaintContext.h"
 #include "Engine/UI/Screen/UIScreenDocuments.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
@@ -46,6 +45,7 @@ namespace sw
     class UserSettingsSubsystem;
     struct EngineDefaultAssets;
     struct UILayoutContext;         ///< `makeLayoutContext` 의 반환 형식으로만 쓴다(UILayoutPass.h 를 들이면 헤더 포함 상한을 넘는다)
+    struct UIPaintContext;          ///< `makePaintContext` 의 반환 형식으로만 쓴다(위와 같다)
     enum class UIInputMode : uint8; ///< 정의는 UIInputRouter.h
 
     /** @brief UI 갱신(`UISubsystem::update`)의 정해진 자리에서 도는 UI 서비스의 함수 칸입니다. 인자는 실제 프레임 시간입니다 — 정지 메뉴 아래서도 흐르며, 게임과 같이 서야 하는 서비스(자막)는 정지 여부를 따로 받습니다. */
@@ -104,7 +104,7 @@ namespace sw
         span<const utf8* const> getSubsystemDependencies() const override;
         /**
          * @brief 애니메이션, 바인딩, 스타일, 레이아웃, 그리기를 순서대로 처리합니다(게임 틱 뒤). @p viewport 는 이번 프레임에 UI 를 그릴 화면입니다.
-         * @details 레이아웃은 화면 트리마다 `UILayoutPass::update( 트리, makeLayoutContext() )` 로 돌린다. 화면마다 뷰포트(UI 단위) 전체가 루트 사각형이다.
+         * @details 스타일과 레이아웃은 화면 트리마다 `UITreeUpdate::update` 로 돌린다. 화면마다 뷰포트(UI 단위) 전체가 루트 사각형이다.
          *          포인터 위치는 다음 `processInput` 이 이 뷰포트의 배율로 UI 단위로 바꾼다. `beginUpdate` 뒤 `completePaint` 와 같다.
          */
         void update( RealSeconds unscaledDeltaTime, const UIViewport& viewport );
@@ -186,7 +186,7 @@ namespace sw
         /** @brief 화면 틱 뒤에서 도는 UI 서비스의 칸입니다(알림 `UINotificationSubsystem` — 이번 프레임에 화면이 올린 알림까지 본다). */
         UIUpdateDelegate& onUpdateAfterScreens() { return _onUpdateAfterScreens; }
         /**
-         * @brief 스타일 뒤, 레이아웃 앞에서 도는 UI 서비스의 칸입니다(위젯 컴포넌트 `UIWidgetComponentSubsystem` 의 화면 마커 투영 — 같은 프레임에 배치된다).
+         * @brief 화면 트리의 스타일 · 레이아웃 앞에서 도는 UI 서비스의 칸입니다(위젯 컴포넌트 `UIWidgetComponentSubsystem` 의 화면 마커 투영 — 같은 프레임에 배치된다).
          * @details 게임 틱과 트랜스폼 적용 뒤의 월드 점을 이번 뷰포트(`getViewport`)로 투영하는 자리다. 화면 그리기를 막은 동안에도 불린다.
          */
         UIUpdateDelegate& onUpdateBeforeLayout() { return _onUpdateBeforeLayout; }
@@ -236,11 +236,11 @@ namespace sw
         /** @brief 해상도에서 배율을 구하는 규칙입니다. 기동 단계 `UI` 가 팩 설정 `_uiScaleSettings`(필수)로 정합니다. */
         const UIScaleSettings& getScaleSettings() const { return _scaleSettings; }
         /**
-         * @brief 지금 뷰포트(`update` 가 받은 것), gv_uiTextScale, 텍스트 측정, 문화권 방향으로 레이아웃 컨텍스트를 만듭니다(`UILayoutPass::update` 에 넘깁니다).
+         * @brief 지금 뷰포트(`update` 가 받은 것), gv_uiTextScale, 텍스트 측정, 문화권 방향으로 레이아웃 컨텍스트를 만듭니다(`UITreeUpdate::update` 에 넘깁니다).
          * @details 흐름 방향을 정하지 않은 루트는 문화권의 쓰기 방향(`UILayoutPass::getCultureDirection`)을 따른다. 문화권이 바뀌면 다음 순회에서 트리를 다시 배치한다.
          */
         UILayoutContext makeLayoutContext() const;
-        /** @brief 지금 글리프 캐시, 텍스트 레이아웃, 배율, 프레임 번호로 그리기 컨텍스트를 만듭니다(그리기 순회에 넘깁니다). */
+        /** @brief 레이아웃 컨텍스트(`makeLayoutContext`)에 글리프 캐시, 프레임 번호, 순회 스크래치를 더한 그리기 컨텍스트를 만듭니다. 띄운 그리기를 기다리고, 프레임의 글리프 래스터화 예산을 겁니다. */
         UIPaintContext makePaintContext() const;
         /**
          * @brief 이번 프레임에 화면 스택을 칠한 결과입니다 — 그리기 목록(`getCanvas`, 물리 픽셀, 대상 크기는 뷰포트의 물리 크기)과 내용 번호(`getCanvasRevision`),

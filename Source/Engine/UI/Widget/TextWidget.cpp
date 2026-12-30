@@ -288,7 +288,7 @@ namespace sw
         if ( bNothingToPaintText )
             return;
         LayoutRequest request{};
-        if ( prepareTextLayout( context, request ) ) // 병렬 배치(`UIPaintContext`)가 이미 했으면 건너뛴다
+        if ( prepareTextLayout( context, request ) ) // 병렬 배치(`UIPaintPass`)가 이미 했으면 건너뛴다
             request.run( *context._pTextLayout );
 
         const UIComputedStyle*    pStyle = getComputedStyle();

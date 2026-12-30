@@ -22,7 +22,6 @@
 
 namespace sw
 {
-    struct UILayoutContext;
     struct UIPaintContext;
 
     class LocalizationSubsystem;
@@ -102,9 +101,9 @@ namespace sw
         void updateAnimations( float32 deltaSeconds );
         /**
          * @brief 화면마다 스타일, 레이아웃, 그리기를 자기 뷰포트로 돌립니다.
-         * @details 컨텍스트는 화면 UI 의 것(@p baseLayout, @p basePaint)에서 이 화면의 뷰포트와 글자 배율만 바꿔 쓴다.
+         * @details 컨텍스트는 화면 UI 의 것(@p basePaint)에서 이 화면의 뷰포트 · 글자 배율 · 문화권만 바꿔 쓴다. 순서는 `UITreeUpdate` 가 정한다.
          */
-        void paintScreens( const UILayoutContext& baseLayout, const UIPaintContext& basePaint );
+        void paintScreens( const UIPaintContext& basePaint );
 
     private:
         vector<Screen> _listOffscreen;

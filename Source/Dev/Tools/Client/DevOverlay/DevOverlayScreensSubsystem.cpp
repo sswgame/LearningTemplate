@@ -7,12 +7,11 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasOverlays.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
-#include "Engine/UI/Animation/UIStyleTransitionState.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Render/UIPaintContext.h"
+#include "Engine/UI/Render/UIPaintPass.h"
+#include "Engine/UI/Render/UITreeUpdate.h"
 #include "Engine/UI/Screen/UIScreenDocuments.h"
-#include "Engine/UI/Style/UIStylePass.h"
-#include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
@@ -102,7 +101,7 @@ namespace sw
         CanvasPainter        painter( canvas, paintContext._uiScale );
         for ( const unique_ptr<UIScreen>& screen : _listScreen )
         {
-            (void)UIPaintContext::paint( screen->getTree(), paintContext, painter, canvas );
+            (void)UIPaintPass::paint( screen->getTree(), paintContext, painter, canvas );
         }
         // shortcut: 내용 번호를 "모른다"(0)로 올려 화면이 떠 있는 동안 개발 겹치기 구간을 프레임마다 다시 올린다(`CanvasQuadBuffer::upload` 는 번호 0 인 구간을 늘 올린다).
         // 개발 도구가 떠 있을 때만 드는 비용이다. 측정에서 거슬리면 `CanvasOverlayTarget` 에 내용 번호 칸을 더해 `UICanvasOutput` 처럼 지난 목록과 견준다.
@@ -115,6 +114,8 @@ namespace sw
             return;
         const float32         deltaSeconds = unscaledDeltaTime.count();
         const UILayoutContext layout       = _pUI->makeLayoutContext();
+        UITreeUpdate          treeUpdate{}; // 입력을 받지 않아 탐색 방식(`:focus-visible`)이 아니다
+        treeUpdate._transitionDeltaTime = unscaledDeltaTime;
         // 틱이 개발 화면을 열고 지울 수 있다(자기 자신 · 앞선 화면 포함) — 열쇠를 먼저 모으고 화면마다 틱 뒤에 다시 찾는다(스택의 `UIScreenStack::updateScreens` 와 같다).
         _listTickScratch.clear();
         for ( const unique_ptr<UIScreen>& screen : _listScreen )
@@ -130,12 +131,8 @@ namespace sw
             pScreen = findScreen( key ); // 틱이 이 화면을 지웠을 수 있다
             if ( pScreen == nullptr )
                 continue;
-            UIScreen&   screen = *pScreen;
-            WidgetTree& tree   = screen.getTree();
-            (void)UIStyleTransitionState::update( tree, deltaSeconds );
-            if ( screen.findStyleResolver() != nullptr )
-                (void)UIStylePass::update( tree, *screen.findStyleResolver(), false ); // 입력을 받지 않아 탐색 방식(`:focus-visible`)이 아니다
-            (void)UILayoutPass::update( tree, layout );
+            treeUpdate._pStyleResolver = pScreen->findStyleResolver();
+            (void)treeUpdate.update( pScreen->getTree(), layout );
         }
     }
 

@@ -10,7 +10,7 @@
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Animation/UIStyleTransitionState.h"
-#include "Engine/UI/Render/UIPaintContext.h"
+#include "Engine/UI/Render/UIPaintPass.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Style/WidgetStyle.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"

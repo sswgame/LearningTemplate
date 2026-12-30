@@ -3,18 +3,15 @@
 #include "Engine/UI/Screen/UIOffscreenScreensSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
-#include "Engine/UI/Animation/UIStyleTransitionState.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Render/UIPaintContext.h"
+#include "Engine/UI/Render/UITreeUpdate.h"
 #include "Engine/UI/Screen/UIScreenDocuments.h"
-#include "Engine/UI/Style/UIStylePass.h"
-#include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
@@ -171,43 +168,35 @@ namespace sw
         if ( _listOffscreen.empty() )
             return;
         updateAnimations( unscaledDeltaTime.count() );
-        paintScreens( _pUI->makeLayoutContext(), _pUI->makePaintContext() );
+        paintScreens( _pUI->makePaintContext() );
     }
 
-    void UIOffscreenScreensSubsystem::paintScreens( const UILayoutContext& baseLayout, const UIPaintContext& basePaint )
+    void UIOffscreenScreensSubsystem::paintScreens( const UIPaintContext& basePaint )
     {
         for ( Screen& offscreen : _listOffscreen )
         {
             const UIViewport& viewport = offscreen._viewport;
             if ( viewport._physicalSize._x <= 0.0f || viewport._physicalSize._y <= 0.0f )
                 continue;
-            UIScreen&   screen = *offscreen._screen;
-            WidgetTree& tree   = screen.getTree();
-            if ( screen.findStyleResolver() != nullptr )
-                (void)UIStylePass::update( tree, *screen.findStyleResolver(), offscreen._bNavigationMode );
-            // 미리보기는 애니메이션 단계를 돌지 않으므로, 방금 시작한 스타일 전환을 끝 값으로 바로 맞춘다(옛 값에 멈추지 않게).
-            (void)UIStyleTransitionState::update( tree, MathUtil::kMaxFloat );
             // 화면 UI 와 같은 컨텍스트에서 이 화면의 뷰포트와 글자 배율만 바꿔 쓴다(배율이나 글자 배율이 바뀌면 루트부터 다시 측정한다. 트리가 지난 값을 보관하기 때문이다).
-            UILayoutContext layout = baseLayout;
-            layout._viewportSize   = viewport._size;
-            layout._safeInsets     = viewport._safeInsets;
-            layout._uiScale        = viewport._uiScale;
-            layout._textScale      = offscreen._textScale;
-            UIPaintContext paint   = basePaint;
-            paint._uiScale         = viewport._uiScale;
-            paint._textScale       = offscreen._textScale;
+            UIPaintContext context = basePaint;
+            context._viewportSize  = viewport._size;
+            context._safeInsets    = viewport._safeInsets;
+            context._uiScale       = viewport._uiScale;
+            context._textScale     = offscreen._textScale;
             if ( offscreen._pLocalization != nullptr )
             {
                 // 이 화면만 다른 문화권(다른 언어 · 의사 문화권)으로 본다 — 글 해석, 텍스트 버전, 흐름 방향을 그 문화권으로 건다.
-                const uint32 textRevision = offscreen._pLocalization->getTextRevision();
-                layout._pLocalization     = offscreen._pLocalization;
-                layout._textRevision      = textRevision;
-                layout._cultureDirection  = UILayoutPass::getCultureDirection( offscreen._pLocalization );
-                paint._pLocalization      = offscreen._pLocalization;
-                paint._textRevision       = textRevision;
+                context._pLocalization    = offscreen._pLocalization;
+                context._textRevision     = offscreen._pLocalization->getTextRevision();
+                context._cultureDirection = UILayoutPass::getCultureDirection( offscreen._pLocalization );
             }
-            const uint32 measuredCount = UILayoutPass::update( tree, layout );
-            offscreen._output.paintTree( tree, measuredCount, paint, viewport._physicalSize );
+            UIScreen&    screen = *offscreen._screen;
+            UITreeUpdate treeUpdate{};
+            treeUpdate._pStyleResolver     = screen.findStyleResolver();
+            treeUpdate._bNavigationMode    = offscreen._bNavigationMode ? SW_TRUE : SW_FALSE;
+            treeUpdate._bFinishTransitions = SW_TRUE; // 미리보기는 전환을 시간으로 진행하지 않는다
+            treeUpdate.updateAndPaint( screen.getTree(), context, viewport._physicalSize, offscreen._output );
         }
     }
 

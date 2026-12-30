@@ -4,6 +4,7 @@
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Render/UIPaintContext.h"
+#include "Engine/UI/Render/UIPaintPass.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/World/UIWidgetComponentSubsystem.h"
@@ -95,7 +96,7 @@ SW_TEST_CASE( WidgetComponentTest, WorldContentClearedInsideItsHandler )
     UIPaintScratch scratch{};
     UIPaintContext paint{};
     paint._pScratch = &scratch;
-    pPanel->updateWorldCanvas( UILayoutContext{}, paint );
+    pPanel->updateWorldCanvas( paint );
     vector<CanvasTargetDrawList> listTarget;
     pPanel->appendWorldCanvas( listTarget );
     SW_EXPECT_EQUAL( size_t{ 1 }, listTarget.size() );

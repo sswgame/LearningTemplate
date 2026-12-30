@@ -16,6 +16,7 @@
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Render/UICanvasPaintState.h"
 #include "Engine/UI/Render/UIPaintContext.h"
+#include "Engine/UI/Render/UIPaintPass.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/UISubsystem.h"
@@ -42,13 +43,13 @@ namespace
     /** @struct UICanvasPaintStateTestAccess @brief `UICanvasPaintState` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct UICanvasPaintStateTestAccess
     {
-        static constexpr const utf8* kPaintScreens = "paintScreens";
-        static constexpr const utf8* kCanReuseLastCanvas = "canReuseLastCanvas";
-        static constexpr const utf8* kIsPaintedTree = "isPaintedTree";
+        static constexpr const utf8* kPaintScreens         = "paintScreens";
+        static constexpr const utf8* kCanReuseLastCanvas   = "canReuseLastCanvas";
+        static constexpr const utf8* kIsPaintedTree        = "isPaintedTree";
         static constexpr const utf8* kMarkLastCanvasReused = "markLastCanvasReused";
-        static constexpr const utf8* kBeginPaint = "beginPaint";
-        static constexpr const utf8* kAddPaintedTree = "addPaintedTree";
-        static constexpr const utf8* kEndPaint = "endPaint";
+        static constexpr const utf8* kBeginPaint           = "beginPaint";
+        static constexpr const utf8* kAddPaintedTree       = "addPaintedTree";
+        static constexpr const utf8* kEndPaint             = "endPaint";
 
         static void            paintScreens( UICanvasPaintState& self, const vector<unique_ptr<UIScreen>>& listScreen, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, UILayerMask hiddenLayers, bool bSuppressed ) { test::ReflectedMethod<void( const vector<unique_ptr<UIScreen>>&, const UIInputRouter&, const UIPaintContext&, const float2&, UILayerMask, bool )>::call( self, kPaintScreens, listScreen, input, context, physicalSize, hiddenLayers, bSuppressed ); }
         static bool            canReuseLastCanvas( const UICanvasPaintState& self, bool bReusableFrame, UILayerMask hiddenLayers, size_t screenCount, const float2& targetSize ) { return test::ReflectedMethod<bool( bool, UILayerMask, size_t, const float2& )>::call( self, kCanReuseLastCanvas, bReusableFrame, hiddenLayers, screenCount, targetSize ); }
@@ -141,7 +142,7 @@ SW_TEST_CASE( UICanvasPaintStateTest, OpacityChangeDoesNotRepaint )
     CanvasDrawList first{};
     first._targetSize = float2{ 64.0f, 64.0f };
     CanvasPainter firstPainter( first, 1.0f );
-    (void)UIPaintContext::paint( tree, context, firstPainter, first );
+    (void)UIPaintPass::paint( tree, context, firstPainter, first );
     SW_REQUIRE_EQUAL( size_t{ 1 }, first._listQuad.size() );
     SW_EXPECT_NEAR( 0.8f, first._listQuad[0]._color._w, 1e-5f );
 
@@ -150,7 +151,7 @@ SW_TEST_CASE( UICanvasPaintStateTest, OpacityChangeDoesNotRepaint )
     CanvasDrawList second{};
     second._targetSize = float2{ 64.0f, 64.0f };
     CanvasPainter secondPainter( second, 1.0f );
-    const uint32  paintedCount = UIPaintContext::paint( tree, context, secondPainter, second );
+    const uint32  paintedCount = UIPaintPass::paint( tree, context, secondPainter, second );
     SW_EXPECT_EQUAL( 0u, paintedCount );
     SW_REQUIRE_EQUAL( size_t{ 1 }, second._listQuad.size() );
     SW_EXPECT_NEAR( 0.2f, second._listQuad[0]._color._w, 1e-5f );
@@ -160,9 +161,9 @@ SW_TEST_CASE( UICanvasPaintStateTest, OpacityChangeDoesNotRepaint )
 SW_TEST_CASE( UICanvasPaintStateTest, LayerHideRequestsCount )
 {
     UISubsystem       uiSystem;
-    const UILayerMask both    = EnumUtil::setFlag( UILayerMask::HUD, UILayerMask::Overlay );
-    Subscription      first   = uiSystem.getUILayerVisibility().addLayerHideRequest( both );
-    Subscription      second  = uiSystem.getUILayerVisibility().addLayerHideRequest( UILayerMask::HUD );
+    const UILayerMask both   = EnumUtil::setFlag( UILayerMask::HUD, UILayerMask::Overlay );
+    Subscription      first  = uiSystem.getUILayerVisibility().addLayerHideRequest( both );
+    Subscription      second = uiSystem.getUILayerVisibility().addLayerHideRequest( UILayerMask::HUD );
     SW_EXPECT_TRUE( uiSystem.getScreenStack().getHiddenLayers() == both );
     first.reset();
     SW_EXPECT_TRUE( uiSystem.getScreenStack().getHiddenLayers() == UILayerMask::HUD );
@@ -292,7 +293,7 @@ SW_TEST_CASE( UICanvasPaintStateTest, PreparedTextLayoutMatchesSerialPaint )
         outList.clear();
         outList._targetSize = viewport;
         CanvasPainter painter( outList, 1.0f );
-        (void)UIPaintContext::paint( scene._tree, context, painter, outList );
+        (void)UIPaintPass::paint( scene._tree, context, painter, outList );
     };
 
     Scene          serial;
@@ -372,7 +373,7 @@ SW_TEST_CASE( UICanvasPaintStateTest, ParallelRepaintMatchesSerialPaint )
         outList.clear();
         outList._targetSize = viewport;
         CanvasPainter painter( outList, 1.0f );
-        return UIPaintContext::paint( tree, context, painter, outList );
+        return UIPaintPass::paint( tree, context, painter, outList );
     };
 
     const ManualClock      stopped{ MonotonicMilliseconds{ 0 } };

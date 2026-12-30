@@ -27,6 +27,8 @@ namespace sw
     public:
         /** @brief 트리의 스타일 더러운 위젯을 다시 맞춥니다. 다시 계산한 위젯 수입니다. */
         static uint32 update( WidgetTree& tree, UIStyleResolver& styleResolver, bool bNavigationMode );
+        /** @brief 스타일 시트가 없는 트리의 스타일 무효화를 처리합니다. 계산할 스타일이 없으므로 상태 겉모습(호버 · 포커스)만 다시 칠하게 `Paint` 로 바꿉니다. */
+        static void discardDirty( WidgetTree& tree );
         /** @brief 바뀐 필드 비트 @p changedProperties 의 무효화 이유를 반환합니다(레이아웃 필드는 Layout, 불투명도는 Transform, 그 밖은 Paint). 없으면 None 입니다. */
         static WidgetDirty makeDirtyReason( uint32 changedProperties );
 

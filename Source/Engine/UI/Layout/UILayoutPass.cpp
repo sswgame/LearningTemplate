@@ -108,27 +108,28 @@ namespace sw
 
     uint32 UILayoutPass::update( WidgetTree& tree, const UILayoutContext& context )
     {
-        ++tree._layoutSerial;
-        if ( tree._layoutSerial == 0 )
-            tree._layoutSerial = 1;
-        const uint32 measureCountBefore = tree._measureCount;
+        WidgetTree::LayoutState& state = tree._layout;
+        ++state._serial;
+        if ( state._serial == 0 )
+            state._serial = 1;
+        const uint32 measureCountBefore = state._measureCount;
 
-        const bool bScaleChanged = tree._layoutUIScale != context._uiScale || tree._layoutTextScale != context._textScale;
+        const bool bScaleChanged = state._uiScale != context._uiScale || state._textScale != context._textScale;
         if ( bScaleChanged )
         {
             invalidateAllLayout( tree );
-            tree._layoutUIScale   = context._uiScale;
-            tree._layoutTextScale = context._textScale;
+            state._uiScale   = context._uiScale;
+            state._textScale = context._textScale;
         }
 
         // 텍스트 버전(언어) · 액션 글리프가 바뀌었으면 이 트리의 위젯에 알린다. 트리가 지난 번호를 들어 화면 스택 · 스택 밖 화면 · World 위젯이 같은 길이다
         // (스택만 훑으면 World 위젯의 글이 옛 언어로 남는다).
-        const bool bTextChanged  = tree._layoutTextRevision != context._textRevision;
-        const bool bGlyphChanged = tree._layoutGlyphRevision != context._glyphRevision;
+        const bool bTextChanged  = state._textRevision != context._textRevision;
+        const bool bGlyphChanged = state._glyphRevision != context._glyphRevision;
         if ( bTextChanged || bGlyphChanged )
         {
-            tree._layoutTextRevision  = context._textRevision;
-            tree._layoutGlyphRevision = context._glyphRevision;
+            state._textRevision  = context._textRevision;
+            state._glyphRevision = context._glyphRevision;
             vector<Widget*> listWidget;
             tree.collectWidgetsInDocumentOrder( listWidget );
             for ( Widget* pWidget : listWidget )
@@ -143,7 +144,7 @@ namespace sw
         Widget* const pRoot = tree.getRoot();
         if ( pRoot == nullptr )
         {
-            tree._listLayoutDirtyRoot.clear();
+            state._listDirtyRoot.clear();
             return 0;
         }
         // 문화권 방향이 바뀌어 루트의 방향이 달라지면 트리 전체를 다시 배치한다(크기는 그대로이며 measure 는 캐시를 쓴다).
@@ -153,12 +154,12 @@ namespace sw
         // 루트 목록을 먼저 떼어 둔다. 순회하는 동안에는 arrange 의 기하 변경으로 그리기 더티만 생긴다. 목록 순서대로 처리하고, 이미 위에서 다시 측정한 루트는
         // 비트가 지워져 건너뛴다. 처리 순서와 상관없이 마지막에 배치한 쪽이 맞다. 조상이 나중이면 조상이 다시 배치한다.
         // 지역 벡터와 바꾸면 더티가 생긴 프레임마다 두 목록의 용량을 버리고 다시 잡는다 — 트리가 든 버퍼와 맞바꿔 용량을 지킨다.
-        vector<WidgetID>& listRoot = tree._listLayoutPassScratch;
+        vector<WidgetID>& listRoot = state._listPassScratch;
         listRoot.clear();
-        listRoot.swap( tree._listLayoutDirtyRoot );
+        listRoot.swap( state._listDirtyRoot );
 
-        const bool bInsetsChanged = tree._layoutSafeInsets != context._safeInsets;
-        tree._layoutSafeInsets    = context._safeInsets;
+        const bool bInsetsChanged = state._safeInsets != context._safeInsets;
+        state._safeInsets         = context._safeInsets;
         const bool bRootPending   = bInsetsChanged || pRoot->_layoutSerial == 0 || pRoot->_lastSlotSize != context._viewportSize ||
                                     EnumUtil::hasAnyFlag( pRoot->_dirtyFlags, UILayoutPassInternal::kClearBits );
         if ( bRootPending )
@@ -176,7 +177,7 @@ namespace sw
             arrange( *pWidget, context, pWidget->getParent()->getGeometry(), pWidget->_lastSlotPosition, pWidget->_lastSlotSize );
             clearLayoutFlags( *pWidget );
         }
-        return tree._measureCount - measureCountBefore;
+        return state._measureCount - measureCountBefore;
     }
 
     float2 UILayoutPass::measure( Widget& widget, const UILayoutContext& context, const float2& availableSize )
@@ -203,7 +204,7 @@ namespace sw
         float2            desired = widget.computeDesiredSize( context, inner );
         WidgetTree* const pTree   = widget.getTree(); // 순회 번호 · 측정 수는 트리가 든다 — 떨어진 위젯은 캐시하지 않는다(번호 0)
         if ( pTree != nullptr )
-            ++pTree->_measureCount;
+            ++pTree->_layout._measureCount;
         if ( fixedSize._x > 0.0f )
             desired._x = fixedSize._x;
         if ( fixedSize._y > 0.0f )
@@ -217,7 +218,7 @@ namespace sw
 
         widget._desiredSize       = desired;
         widget._lastAvailableSize = inner;
-        widget._layoutSerial      = pTree != nullptr ? pTree->_layoutSerial : 0;
+        widget._layoutSerial      = pTree != nullptr ? pTree->_layout._serial : 0;
         return desired;
     }
 
@@ -282,7 +283,7 @@ namespace sw
     bool UILayoutPass::isMeasureStale( const Widget& widget )
     {
         const WidgetTree* const pTree = widget.getTree();
-        return widget._layoutSerial == 0 || pTree == nullptr || ( EnumUtil::hasAnyFlag( widget._dirtyFlags, UILayoutPassInternal::kLayoutBits ) && widget._layoutSerial != pTree->_layoutSerial );
+        return widget._layoutSerial == 0 || pTree == nullptr || ( EnumUtil::hasAnyFlag( widget._dirtyFlags, UILayoutPassInternal::kLayoutBits ) && widget._layoutSerial != pTree->_layout._serial );
     }
 
     void UILayoutPass::clearLayoutFlags( Widget& widget )

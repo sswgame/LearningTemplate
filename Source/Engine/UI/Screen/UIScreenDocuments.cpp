@@ -12,9 +12,9 @@
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Layout/ScrollPanel.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
+#include "Engine/UI/Render/UITreeUpdate.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Screen/UIScreenStack.h"
-#include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/Style/UIThemeSubsystem.h"
@@ -234,8 +234,10 @@ namespace sw
         screen.rebuildTree( std::move( *content ) );
         applyStyle( screen );
         // 스크롤 오프셋은 내용 크기 안으로 제한되므로, 새 트리를 지금 한 번 측정해 배치한 뒤에 복원한다.
-        (void)UIStylePass::update( tree, *screen._styleResolver, input.getInputMode() == UIInputMode::Navigation );
-        (void)UILayoutPass::update( tree, _ui.makeLayoutContext() );
+        UITreeUpdate treeUpdate{};
+        treeUpdate._pStyleResolver  = screen.findStyleResolver();
+        treeUpdate._bNavigationMode = input.getInputMode() == UIInputMode::Navigation ? SW_TRUE : SW_FALSE;
+        (void)treeUpdate.update( tree, _ui.makeLayoutContext() );
 
         for ( size_t index = 0; index < listScrollName.size(); ++index )
         {
