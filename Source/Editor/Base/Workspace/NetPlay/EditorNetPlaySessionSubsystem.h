@@ -50,6 +50,7 @@
 
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 #include "Engine/World/Scene/GameObjectHash.h"
+#include "Engine/World/Scene/StateHashHistorySubsystem.h"
 
 #include "Foundation/Network/Message/NetStatsReport.h"
 #include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"

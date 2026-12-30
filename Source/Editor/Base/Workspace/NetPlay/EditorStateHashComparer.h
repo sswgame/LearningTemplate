@@ -18,6 +18,7 @@
 
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 #include "Engine/World/Scene/GameObjectHash.h"
+#include "Engine/World/Scene/StateHashHistorySubsystem.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -12,6 +12,7 @@
 
 #include "Dev/Engine/World/Replay/ReplayRawInputTrack.h"
 #include "Dev/Tools/Profiling/FrameHitchInjection.h"
+#include "Dev/Tools/Profiling/Memory/SceneLoadLeakCheck.h"
 
 #include "Engine/Base/Frame/EngineFrameHooks.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
@@ -74,6 +75,8 @@ namespace sw
 
         /** @brief 개발 명령 `profile.stall` 이 거는 프레임 지연입니다(씬 틱 뒤에 소비한다). */
         FrameHitchInjection& getFrameHitchInjection() { return _frameHitchInjection; }
+        /** @brief 개발 명령 `scene.leakcurve` 가 시작하는 씬 로드 누수 검사입니다(프레임 끝마다 진행한다). */
+        SceneLoadLeakCheck& getSceneLoadLeakCheck() { return _sceneLoadLeakCheck; }
 
         /**
          * @brief 세션 입력 기록(버그 리포트가 담는 것)을 시작합니다. 있던 기록은 지웁니다. 프레임 끝마다 그 프레임의 `beginFrame` 이 적용한 이벤트를 담고 @p maxFrameCount 를 채우면 스스로 멈춥니다.
@@ -111,6 +114,7 @@ namespace sw
         unique_ptr<FileReadDiagnostics>  _pFileReadDiagnostics;    ///< 파일 읽기 관찰자(디스크 흉내 · 읽기 기록) — 만들 때 걸고 소멸할 때 뗀다
         Subscription                     _leakBaselineDetailQuery; ///< 누수 기준선 창의 기록 수준 질의(이 객체와 함께 걷힌다)
         FrameHitchInjection              _frameHitchInjection;     ///< `profile.stall` 이 건 지연(`onAfterSceneTick` 이 소비한다)
+        SceneLoadLeakCheck               _sceneLoadLeakCheck;      ///< `scene.leakcurve` 가 시작한 측정(`onFrameEnd` 가 진행한다)
         ReplayRawInputTrack              _sessionInput;            ///< 버그 리포트용 세션 입력 기록(`startSessionInputRecording`, 고정 용량)
         Subscription                     _sessionInputPlayback;    ///< 세션 입력 기록 재생의 붙임(`playSessionInput`). 입력 관리자가 먼저 사라지면 무효가 된다
         uint32                           _sessionInputBeginFrame;  ///< 마지막으로 담은 `InputSubsystem::getBeginFrameCount`(같은 프레임을 두 번 담지 않게)

@@ -26,7 +26,7 @@
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
-#include "Engine/World/Scene/GameObjectHash.h"
+#include "Engine/World/Scene/StateHashHistorySubsystem.h"
 
 #include "sw/config/ScriptReadKeys.gen.h"
 

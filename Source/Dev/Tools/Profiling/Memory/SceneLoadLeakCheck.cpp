@@ -1,7 +1,13 @@
 #include "pch.h"
 
+#include "Dev/Tools/Profiling/Memory/SceneLoadLeakCheck.h"
+
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
+
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/DevToolsHostSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
@@ -18,9 +24,25 @@ namespace sw
          *        GPU 가 그 프레임을 끝내 펜스 해제가 도는 수다(앞서가기 상한 = 프레임 인 플라이트 수).
          */
         constexpr uint32 kSceneLoadLeakCheckStabilityFrames = ( constant::render::kRenderFrameQueueDepth - 1u ) + constant::render::kMaxFrameCountInFlight;
+
+        DevCommandResult runSceneLeakCurve( const vector<string>& listArgument )
+        {
+            constexpr int32 kDefaultMeasuredRounds = 8;
+            int32           measuredRounds         = kDefaultMeasuredRounds;
+            const bool      bInvalidArguments      = listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, measuredRounds ) == false;
+            if ( bInvalidArguments )
+                return DevCommandFailure::invalidArguments();
+            const expected<string, DevCommandFailure> scenePath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
+            if ( scenePath.has_value() == false )
+                return DevCommandFailure::make( scenePath.error() );
+            DevToolsHostSubsystem& host = ISubsystemLocator::getSubsystemFrom<DevToolsHostSubsystem>( engine::EngineScopeUtil::getEngineSubsystems() );
+            if ( host.getSceneLoadLeakCheck().start( *scenePath, static_cast<uint32>( measuredRounds ) ) == false )
+                return DevCommandFailure::make( "could not start (see the log)" );
+            return DevCommandReply::ok( "scene leak probe started - the verdict goes to the log when the rounds finish" );
+        }
     } // namespace
 
-    SceneSubsystem::LoadLeakCheck::LoadLeakCheck()
+    SceneLoadLeakCheck::SceneLoadLeakCheck()
         : _phase{ Phase::Idle }
         , _scenePath{}
         , _totalRounds{ 0 }
@@ -36,7 +58,7 @@ namespace sw
     {
     }
 
-    bool SceneSubsystem::LoadLeakCheck::start( string_view scenePath, uint32 measuredRounds )
+    bool SceneLoadLeakCheck::start( string_view scenePath, uint32 measuredRounds )
     {
         MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
         if ( pProfiler == nullptr )
@@ -76,7 +98,7 @@ namespace sw
         return true;
     }
 
-    void SceneSubsystem::LoadLeakCheck::update( SceneSubsystem& manager )
+    void SceneLoadLeakCheck::update( SceneSubsystem& manager )
     {
         switch ( _phase )
         {
@@ -89,7 +111,9 @@ namespace sw
                 // 요청한 로드가 끝나고 활성 씬으로 바뀐 뒤에 빈 씬으로 교체한다(로드한 씬이 언로드된다).
                 if ( _loadFuture.isReady() == false || manager.isTransitioning() )
                     break;
-                if ( _loadFuture.get().isValid() == false )
+                const bool bLoaded = _loadFuture.get().isValid();
+                _loadFuture        = {}; // 쥔 채 창을 닫으면 답의 상태 블록 하나가 회차마다 남아 새지 않아도 기울기가 허용치(1 블록)에 닿는다
+                if ( bLoaded == false )
                 {
                     SW_LOG_ERROR_ID( "SceneLoadLeakCheck.SceneLeakCheckLoading", "Scene leak probe: loading '%#' failed in round %# - stopping", _scenePath, _round );
                     finish();
@@ -120,7 +144,7 @@ namespace sw
         }
     }
 
-    void SceneSubsystem::LoadLeakCheck::beginRound( SceneSubsystem& manager )
+    void SceneLoadLeakCheck::beginRound( SceneSubsystem& manager )
     {
         MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
         pProfiler->getLeakSpan().open( LeakSpanDetail::TagTotals );
@@ -142,7 +166,7 @@ namespace sw
         _phase = Phase::Loading;
     }
 
-    void SceneSubsystem::LoadLeakCheck::endRound()
+    void SceneLoadLeakCheck::endRound()
     {
         // 다음 회차를 여는 일은 `update` 가 다음 프레임에 한다(창이 닫힌 뒤 한 프레임을 두어 닫는 일의 할당이 다음 창에 섞이지 않게 한다).
         MemoryProfiler*      pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
@@ -176,7 +200,7 @@ namespace sw
         _phase           = Phase::Stabilizing;
     }
 
-    void SceneSubsystem::LoadLeakCheck::finish()
+    void SceneLoadLeakCheck::finish()
     {
         MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
         if ( pProfiler != nullptr )
@@ -205,4 +229,8 @@ namespace sw
         }
         _phase = Phase::Idle;
     }
+
+    SW_DEV_COMMAND( SceneLeakCurve, "scene.leakcurve", "scene.leakcurve <scene> [measuredRounds]",
+                    "Load a scene again and again (1 warmup + N measured, default 8) and judge whether leftover memory grows (leak detection L3)",
+                    &runSceneLeakCurve );
 } // namespace sw

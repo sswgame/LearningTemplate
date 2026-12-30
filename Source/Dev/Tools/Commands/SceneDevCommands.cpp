@@ -32,7 +32,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief 활성 씬의 개발 명령(데이터 레이어 · 하위 레벨 · 원점 · 스트리밍 셀 · 로드 큐 · 누수 곡선 · 시간 배율)입니다. 오브젝트 옮기기는 `SceneInspectDevCommands.cpp` 다. */
+        /** @brief 활성 씬의 개발 명령(데이터 레이어 · 하위 레벨 · 원점 · 스트리밍 셀 · 로드 큐 · 시간 배율)입니다. 오브젝트 옮기기는 `SceneInspectDevCommands.cpp`, 로드 누수 곡선은 `SceneLoadLeakCheck.cpp` 다. */
         struct SceneDevCommandsInternal
         {
             /**
@@ -172,22 +172,6 @@ namespace sw
                 return DevCommandReply::okFormat( "%# cells, %# entities always loaded", static_cast<uint32>( preview._listCell.size() ), static_cast<uint32>( preview._listAlwaysLoadedID.size() ) );
             }
 
-            static DevCommandResult runSceneLeakCurve( const vector<string>& listArgument )
-            {
-                constexpr int32 kDefaultMeasuredRounds = 8;
-                int32           measuredRounds         = kDefaultMeasuredRounds;
-                const bool      bInvalidArguments      = listArgument.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( listArgument[1], 1, MathUtil::kMaxInt32, measuredRounds ) == false;
-                if ( bInvalidArguments )
-                    return DevCommandFailure::invalidArguments();
-                const expected<string, DevCommandFailure> scenePath = DevCommandRegistrySubsystem::readAssetArgument( listArgument[0] );
-                if ( scenePath.has_value() == false )
-                    return DevCommandFailure::make( scenePath.error() );
-                SceneSubsystem* pManager = &engine::EngineScopeUtil::getSubsystem<SceneSubsystem>();
-                if ( pManager->startLoadLeakCheck( *scenePath, static_cast<uint32>( measuredRounds ) ) == false )
-                    return DevCommandFailure::make( "could not start (see the log)" );
-                return DevCommandReply::ok( "scene leak probe started - the verdict goes to the log when the rounds finish" );
-            }
-
             /** @brief `timescale [scale]` — 게임 시간 배율을 보이거나 정합니다. */
             static DevCommandResult runTimeScale( const vector<string>& listArgument )
             {
@@ -264,9 +248,6 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( SceneLeakCurve, "scene.leakcurve", "scene.leakcurve <scene> [measuredRounds]",
-                    "Load a scene again and again (1 warmup + N measured, default 8) and judge whether leftover memory grows (leak detection L3)",
-                    &SceneDevCommandsInternal::runSceneLeakCurve );
     SW_DEV_COMMAND( StreamingCells, "world.cells", "world.cells", "Show loaded streaming cells, or split the active scene into cells as the cooker would",
                     &SceneDevCommandsInternal::runStreamingCells );
     SW_DEV_COMMAND( StreamingQueue, "world.streamqueue", "world.streamqueue",

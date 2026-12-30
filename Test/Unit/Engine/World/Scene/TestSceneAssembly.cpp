@@ -788,9 +788,9 @@ SW_TEST_CASE( SceneAssemblyTest, RemapAssetPathsFollowsTheMove )
 {
     Scene                   scene{ "RemapProbe" };
     Scene::AssemblySnapshot snapshot = scene.captureAssembly();
-    snapshot._baseScenePath          = "scratch/remap/base.scene.xml";
-    snapshot._mapSceneInstance.insert_or_assign( uint64{ 7 }, Scene::SceneInstanceAnchor{ "scratch/remap/inner.scene.xml" } );
-    snapshot._mapSceneInstance.insert_or_assign( uint64{ 8 }, Scene::SceneInstanceAnchor{ "scratch/remap/kept.scene.xml" } );
+    snapshot._assembly._baseScenePath = "scratch/remap/base.scene.xml";
+    snapshot._assembly._mapSceneInstance.insert_or_assign( uint64{ 7 }, Scene::SceneInstanceAnchor{ "scratch/remap/inner.scene.xml" } );
+    snapshot._assembly._mapSceneInstance.insert_or_assign( uint64{ 8 }, Scene::SceneInstanceAnchor{ "scratch/remap/kept.scene.xml" } );
     scene.restoreAssembly( std::move( snapshot ) );
     scene.setGameObjectPrefabPath( 9, "scratch/remap/crate.prefab.xml", 77 );
 
@@ -1091,7 +1091,7 @@ SW_TEST_CASE( SceneFileIDTableTest, BothDirectionsChangeTogether )
     SW_EXPECT_EQUAL( uint64{ 12 }, table.findObjectID( 2 ) );
     table.erase( 12 );
     SW_EXPECT_EQUAL( uint64{ 0 }, table.findObjectID( 2 ) );
-    table.clear();
+    table.erase( 10 );
     SW_EXPECT_TRUE( table.getFileIDs().empty() );
     SW_EXPECT_EQUAL( uint64{ 0 }, table.findObjectID( 3 ) );
 }
@@ -1117,7 +1117,7 @@ SW_TEST_CASE( SceneFileIDTableTest, MaxUsedIDNeverDropsAndSkipsWideIDs )
     SW_EXPECT_EQUAL( uint64{ 9 }, table.getMaxUsedFileID() );
 
     const Scene::FileIDTable copy = table; // 되돌리기 스냅숏이 함께 든다
-    table.clear();
+    table                         = Scene::FileIDTable{};
     SW_EXPECT_EQUAL( uint64{ 0 }, table.getMaxUsedFileID() );
     SW_EXPECT_EQUAL( uint64{ 9 }, copy.getMaxUsedFileID() );
 }
@@ -1143,9 +1143,6 @@ SW_TEST_CASE( GameObjectDataLayerTableTest, EveryChangeRaisesTheRevision )
     SW_EXPECT_EQUAL( revision, table.getRevision() );
     table.erase( 10 );
     SW_EXPECT_TRUE( table.getRevision() > revision );
-    revision = table.getRevision();
-    table.clear(); // 이미 비었다
-    SW_EXPECT_EQUAL( revision, table.getRevision() );
 
     table.set( 11, { "A" } );
     revision = table.getRevision();
@@ -1154,12 +1151,13 @@ SW_TEST_CASE( GameObjectDataLayerTableTest, EveryChangeRaisesTheRevision )
     SW_EXPECT_TRUE( table.find( 11 ) == nullptr );
 
     table.set( 12, { "A" } );
-    const GameObjectDataLayerTable::Map captured = table.get();
-    revision                                      = table.getRevision();
-    table.clear();
+    const GameObjectDataLayerTable captured = table;
+    revision                                = table.getRevision();
+    table                                   = GameObjectDataLayerTable{}; // 비우기도 대입이다
     SW_EXPECT_TRUE( table.getRevision() > revision );
+    SW_EXPECT_TRUE( table.find( 12 ) == nullptr );
     revision = table.getRevision();
-    table.assign( captured ); // 복원은 옛 번호로 돌아가지 않는다
+    table    = captured; // 복원은 옛 번호로 돌아가지 않는다
     SW_EXPECT_TRUE( table.getRevision() > revision );
     SW_EXPECT_TRUE( table.find( 12 ) != nullptr );
 }
