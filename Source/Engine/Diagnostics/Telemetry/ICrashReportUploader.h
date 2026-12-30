@@ -1,7 +1,7 @@
 /**
  * @file ICrashReportUploader.h
  * @brief 크래시 보고 묶음 하나를 바깥으로 보내는 창구입니다. 꼴은 텔레메트리와 같은 `IUploader` · `NullUploader` 이고, 여기에는 HTTP 창구로 multipart 업로드를 만드는 구현만 둡니다.
- * @details 동의(`telemetry.crashReports`)는 `CrashReportSubsystem` 가 지키고, 업로더는 보내기로 정해진(Queued) 묶음에만 불립니다.
+ * @details 동의(`telemetry.crashReports`)는 `CrashReportStore` 가 지키고, 업로더는 보내기로 정해진(Queued) 묶음에만 불립니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -45,7 +45,7 @@ namespace sw
     public:
         static constexpr const utf8* kBoundary = "----SwCrashReportBoundary7d1f3a";
         /**
-         * @brief 묶음 파일 하나의 읽기 상한입니다. 넘으면 못 읽은 파일과 같이 `Failed` 다(시도 수가 `kMaxAttempts` 에 닿으면 더 올리지 않는다).
+         * @brief 묶음 파일 하나의 읽기 상한입니다. 넘으면 못 읽은 파일과 같이 `Failed` 다(시도 수가 `CrashReportStore::kMaxAttempts` 에 닿으면 더 올리지 않는다).
          * @details 덤프가 가장 크다. Windows 덤프는 `MiniDumpWithDataSegs | MiniDumpWithIndirectlyReferencedMemory` 라 모듈 데이터 구간을 다 담아 수십 MB 가 되므로 넉넉히 잡는다(전체 메모리 덤프는 쓰지 않는다).
          */
         static constexpr uint64 kMaxFileBytes = uint64{ 256 } * 1024u * 1024u;

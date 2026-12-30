@@ -33,7 +33,7 @@
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Base/Subsystem/QuitRequestSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Diagnostics/Telemetry/CrashReportSubsystem.h"
+#include "Engine/Diagnostics/Telemetry/CrashReportStore.h"
 #include "Engine/Diagnostics/Telemetry/ICrashReportUploader.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
@@ -108,7 +108,7 @@ namespace sw
             if ( commandLine.tryGetArgument( CommandLineArgument::CRASH_REPORTER, reporterFolder ) == false || reporterFolder.empty() )
                 return false;
             NullCrashReportUploader uploader;
-            const uint32            sentCount = CrashReportSubsystem::runReporter( reporterFolder, uploader );
+            const uint32            sentCount = CrashReportStore{ reporterFolder }.uploadQueuedReports( uploader );
             SW_LOG_INFO_ID( "App.ReportSent", "[CrashReporter] %# report(s) sent from '%#'", sentCount, reporterFolder.c_str() );
             return true;
         }

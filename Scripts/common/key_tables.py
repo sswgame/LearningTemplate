@@ -202,7 +202,7 @@ PairedAnimationEventLineKey = _make_namespace(_map_key["PairedAnimationEventLine
 ShaderPlanKey = _make_namespace(_map_key["ShaderPlanKey"])
 #: 크래시 묶음을 보낸 로그 줄 본문(C++ `TelemetryUploadSubsystem::uploadCrashReports`)의 키.
 CrashReportsSentKey = _make_namespace(_map_key["CrashReportsSentKey"])
-#: 크래시 묶음 매니페스트(C++ `CrashReportSubsystem`)의 키. 스크립트가 써서 C++ 가 읽는다.
+#: 크래시 묶음 매니페스트(C++ `CrashReportManifest`)의 키. 스크립트가 써서 C++ 가 읽는다.
 CrashReportManifestKey = _make_namespace(_map_key["CrashReportManifestKey"])
 #: 골든 메타(C++ `AutomationGoldenUtil::makeMetaText`)의 키.
 GoldenMetaKey = _make_namespace(_map_key["GoldenMetaKey"])
