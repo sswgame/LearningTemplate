@@ -11,7 +11,7 @@
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/Map/InputMapSourceList.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/GameConfig.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -416,7 +416,7 @@ SW_TEST_CASE( InputMapSourceListTest, EveryGamePackSourceListLoads )
     for ( const AbsolutePath& presetPath : listPreset )
     {
         GameConfig preset;
-        SW_REQUIRE_TRUE_MSG( ConfigSubsystem::readConfigFile( preset, presetPath ) == ReadResult::Read, presetPath.c_str() );
+        SW_REQUIRE_TRUE_MSG( ConfigReader::readConfigFile( preset, presetPath ) == ReadResult::Read, presetPath.c_str() );
         SW_EXPECT_TRUE_MSG( InputMapSourceList::validatePack( preset._packRoot.get() ), presetPath.c_str() );
     }
 }

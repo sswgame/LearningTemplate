@@ -9,7 +9,7 @@
 #include "Editor/Panels/Config/ProjectSettings/Model/ProjectSettingsDocument.h"
 #include "Editor/Panels/Config/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Config/Serialization/PlatformConfigOverride.h"
@@ -87,7 +87,7 @@ namespace
             string text;
             SW_EXPECT_TRUE( FileUtil::readTextFile( path, text ).has_value() );
             EngineConfig config;
-            SW_EXPECT_TRUE( ConfigSubsystem::readConfigJSON( config, text, path.c_str() ) );
+            SW_EXPECT_TRUE( ConfigReader::readConfigJSON( config, text, path.c_str() ) );
             return config;
         }
     };

@@ -67,7 +67,7 @@ namespace sw
         string _settings{};
 
         /**
-         * @brief `_settings` 를 키트의 설정 구조체 @p outSettings 로 읽습니다. 키트의 설정 읽기는 이 호출 하나입니다(`ConfigSubsystem::readConfigJSON`).
+         * @brief `_settings` 를 키트의 설정 구조체 @p outSettings 로 읽습니다. 키트의 설정 읽기는 이 호출 하나입니다(`ConfigReader::readConfigJSON`).
          * @details 모르는 키, 읽지 못한 값, 빠진 필수 칸(`PROPERTY( Required )`), 범위 밖 값은 키 이름과 함께 오류 로그를 남기고 대상이 키트 이름인 오류입니다. 설정을 적지 않은 키트는 빈 객체로 읽습니다.
          *          언리얼 `UDeveloperSettings` · Unity ScriptableObject 설정의 자리입니다(기억에 의존).
          */
@@ -239,7 +239,7 @@ namespace sw
         static string makeConfigPath( string_view serverConfigPath );
 
         /**
-         * @brief 온라인 설정 파일 @p path 를 @p outConfig 로 엄격하게 읽습니다. `_base` 사슬은 설정 읽기(`ConfigSubsystem::readConfigFile`)가 합친다.
+         * @brief 온라인 설정 파일 @p path 를 @p outConfig 로 엄격하게 읽습니다. `_base` 사슬은 설정 읽기(`ConfigReader::readConfigFile`)가 합친다.
          * @return 파일이 없으면 `Missing`(로그 없음), 틀렸거나 바탕을 못 읽거나 사슬이 순환하면 `Invalid`(오류를 남겼다)
          */
         [[nodiscard]] static ReadResult readFile( OnlineServerConfig& outConfig, const DiskPath& path );

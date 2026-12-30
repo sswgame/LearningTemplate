@@ -17,7 +17,7 @@
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 namespace sw
 {
@@ -127,7 +127,7 @@ namespace sw
         AbsolutePath       root;
         if ( pCommandLine == nullptr || pCommandLine->tryGetArgument( DevToolsArguments::kMemoryExport, root ) == false )
             return;
-        const expected<MemorySnapshotPolicy> policy = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
+        const expected<MemorySnapshotPolicy> policy = ConfigReader::readConfig( MemorySnapshotPolicy::kConfigFile );
         if ( policy.has_value() == false )
         {
             SW_LOG_ERROR_ID( "MemoryExport.NoPolicy", "-memory-export: %#", policy.error() );

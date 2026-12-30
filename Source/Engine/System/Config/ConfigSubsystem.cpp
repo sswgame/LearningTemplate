@@ -5,23 +5,17 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
-#include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
-#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Config/GameSelection.h"
-#include "Engine/System/Config/Serialization/ConfigText.h"
 #include "Engine/System/Config/Serialization/PlatformConfigOverride.h"
 
 #include "sw/config/ConfigConstants.h"
@@ -29,8 +23,7 @@
 #include "sw/config/ShippingGameDefaults.h"
 #include "sw/config/ShippingHostDefaults.h"
 
-#include "Foundation/Reflection/PropertyMetadata.h"
-#include "Foundation/Reflection/ReflectionValidation.h"
+#include "Foundation/Reflection/TypeInfo.h"
 
 // 언리얼 스케일러빌리티 그룹(`sg.*`) · 유니티 품질 단계 자리. 기본 단계 high 는 바탕 값 그대로다. 사용자 옵션 `graphics.renderQuality` 가 값을 넣고(명령줄이 이긴다),
 // 바뀌면 엔진 설정을 제자리에서 다시 읽는다(`ConfigSubsystem::applyRenderQuality`).
@@ -105,7 +98,7 @@ namespace sw
                              source.getPath().c_str() );
         }
         unique_ptr<EngineConfig> pReloaded = make_unique<EngineConfig>();
-        if ( read != ReadResult::Read || readConfigJSON( *pReloaded, jsonString, label.c_str() ) == false )
+        if ( read != ReadResult::Read || ConfigReader::readConfigJSON( *pReloaded, jsonString, label.c_str() ) == false )
             return false; // 까닭은 읽기가 남겼다 — 표는 이전 값 그대로다
         // 단계는 `_render` 안쪽만 바꾼다(`RenderQualityOverride` 가 그 칸으로 감싼다). 디스크에서 바뀐 다른 칸은 파일 다시 읽기가 맡는다.
         EngineConfig* const pExisting = getConfig<EngineConfig>();
@@ -168,73 +161,6 @@ namespace sw
         (void)applyRenderQuality( gv_renderQuality.get() );
     }
 
-    expected<string> ConfigSubsystem::readSectionText( const DiskPath& path, const utf8* pPath, const utf8* pSection )
-    {
-        // `readConfigFile` 과 같은 `readConfigText` 를 지난다. 날 글을 읽으면 `_base` 를 든 파일이 이 길에서만 모르는 키 오류가 된다.
-        string           text;
-        const ReadResult read = readConfigText( path, text );
-        if ( read == ReadResult::Missing )
-            return unexpected( Error{ Error::Type::NotFound, "the config file is missing", pPath } );
-        if ( read != ReadResult::Read )
-            return unexpected( Error{ Error::Type::ExternalFailure, "the config file could not be read, or its _base chain could not be merged", pPath } );
-        if ( pSection == nullptr )
-            return text;
-        return ConfigText::extractSection( text, pPath, pSection );
-    }
-
-    string ConfigSubsystem::makeSourceLabel( const utf8* pPath, const utf8* pSection )
-    {
-        if ( pSection == nullptr )
-            return string( pPath );
-        StringBuilder<constant::buffer::kMax256> builder;
-        builder.appendFormat( "%#:%#", pPath, pSection );
-        return builder.toString();
-    }
-
-    expected<void> ConfigSubsystem::validateConfig( const void* const pConfig, void ( *const pfnValidate )( const void*, ValidationContext& ), const utf8* const pSourceLabel )
-    {
-        ValidationContext context( pSourceLabel );
-        pfnValidate( pConfig, context );
-        return context.toExpected();
-    }
-
-    bool ConfigSubsystem::reportConfigValidation( const void* const pConfig, void ( *const pfnValidate )( const void*, ValidationContext& ), const utf8* const pSourceLabel )
-    {
-        ValidationContext context( pSourceLabel );
-        pfnValidate( pConfig, context );
-        return context.report();
-    }
-
-    bool ConfigSubsystem::readConfigJSON( void* pInstance, const TypeInfo& typeInfo, string_view jsonString, const utf8* pSourceLabel )
-    {
-        // 키는 대소문자를 무시해 찾고, 철자가 갈린 키(`_Width`)는 경고를 남긴다(`hashed_string::matchesWrittenName`). 문제는 모두 알린다(`SerializeReadParams::reportAs`).
-        return JSONSerializer::deserialize( pInstance, typeInfo, jsonString, SerializeReadParams().reportAs( pSourceLabel ), SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).isRead();
-    }
-
-    bool ConfigSubsystem::readConfigXMLDocument( void* pInstance, const TypeInfo& typeInfo, string_view documentXML, const utf8* pSourceLabel )
-    {
-        return XMLSerializer::deserialize( pInstance, typeInfo, documentXML, SerializeReadParams().reportAs( pSourceLabel ), SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).isRead();
-    }
-
-    bool ConfigSubsystem::readConfigXMLElement( void* pInstance, const TypeInfo& typeInfo, const XMLNode& element, const utf8* pSourceLabel )
-    {
-        // 키는 대소문자까지 맞아야 한다(`readConfigJSON` 과 같다).
-        return XMLSerializer::deserialize( pInstance, typeInfo, element, SerializeReadParams().reportAs( pSourceLabel ), SerializeContext::deriveFromDefault( SerializePurpose::Authoring ) ).isRead();
-    }
-
-    bool ConfigSubsystem::collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonString, vector<string>& outListKey )
-    {
-        const expected<string> leftText  = JSONSerializer::serialize( pLeft, typeInfo );
-        const expected<string> rightText = JSONSerializer::serialize( pRight, typeInfo );
-        if ( leftText.has_value() == false || rightText.has_value() == false )
-            return false;
-        const optional<vector<string>> listKey = ConfigText::findEqualKeys( jsonString, *leftText, *rightText );
-        if ( listKey.has_value() == false )
-            return false;
-        outListKey.insert( outListKey.end(), listKey->begin(), listKey->end() );
-        return true;
-    }
-
     ConfigSubsystem::ConfigSubsystem()
         : _pEngineSlot{ make_unique<EngineConfig>() }
         , _pGameSlot{ make_unique<GameConfig>() }
@@ -268,31 +194,10 @@ namespace sw
         return ReloadResult::NotTracked;
     }
 
-    AbsolutePath ConfigSubsystem::resolveConfigPath( const string& filePath )
-    {
-        if ( PathUtil::isAbsolutePath( filePath ) )
-            return FileUtil::toDiskPath( filePath );
-        return ProcessRoots::get()._project.join( filePath );
-    }
-
-    AbsolutePath ConfigSubsystem::resolveProjectPath( string_view relativePath )
-    {
-        return ProcessRoots::get()._project.join( relativePath );
-    }
-
-    ReadResult ConfigSubsystem::readConfigText( const DiskPath& path, string& outJSON )
-    {
-        string           layerJSON;
-        const ReadResult read = FileUtil::readOptionalTextFile( path, layerJSON );
-        if ( read != ReadResult::Read )
-            return read;
-        return PlatformConfigOverride::applyBaseFile( layerJSON, path, outJSON ) ? ReadResult::Read : ReadResult::Invalid;
-    }
-
     ReadResult ConfigSubsystem::readLayeredFile( const HotReloadType& layers, string& outJSON, string& outLabel )
     {
         outLabel              = layers._resolvedPath.str();
-        const ReadResult read = readConfigText( layers._resolvedPath, outJSON );
+        const ReadResult read = ConfigReader::readConfigText( layers._resolvedPath, outJSON );
         if ( read != ReadResult::Read )
             return read;
         if ( layers._resolvedOverridePath.empty() == false )

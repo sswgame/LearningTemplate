@@ -13389,7 +13389,7 @@
     "HTTP1Field": "HTTP1MessageHead::Field — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "HTTP2Setting": "HTTP2FrameHeader::Setting — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "HTTPServerDesc": "HTTPServer::Desc — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
-    "HasConfigValidate": "ConfigSubsystem::HasValidate — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
+    "HasConfigValidate": "ConfigReader::HasValidate — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "HealthDamageResult": "HealthStateMachine::DamageResult — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "HeldMaterialPSORequest": "IMaterialPSODelayHook::HeldRequest — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "HiddenRoleCommandEntry": "HiddenRoleGameModeComponent::CommandEntry — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",

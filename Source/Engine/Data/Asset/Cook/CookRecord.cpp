@@ -16,7 +16,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Subsystem/EngineDevArguments.h"
 
 #include "sw/config/ScriptReadMembers/CookRecord.gen.h" // 스크립트가 쓰는 멤버 이름을 바꾸면 여기서 컴파일이 멈춘다
@@ -386,7 +386,7 @@ namespace sw
         AbsolutePath      overrideRoot;
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() && engine::EngineScopeUtil::getSubsystem<CommandLine>().tryGetArgument( EngineDevArguments::kDdcDir, overrideRoot ) )
             return DerivedDataCache{ vector<DerivedDataLayer>{ DerivedDataLayer{ overrideRoot.join( bucketName ), DerivedDataAccess::ReadWrite } }, DerivedDataCacheConstructKey{} };
-        const expected<DerivedDataSettings> config = ConfigSubsystem::readConfig( DerivedDataSettings::kConfigFile );
+        const expected<DerivedDataSettings> config = ConfigReader::readConfig( DerivedDataSettings::kConfigFile );
         if ( config.has_value() == false )
             return unexpected( config.error() );
         vector<DerivedDataLayer> listLayer;

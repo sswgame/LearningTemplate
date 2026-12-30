@@ -1115,7 +1115,7 @@ namespace sw
         Duration _moduleUnloadTaskWait{};
 
         /**
-         * @brief 칸 사이 규칙이 있는 섹션을 검사합니다. 읽기 · 다시 읽기 · 층 합치기 뒤에 `ConfigSubsystem::readConfigJSON` 이 부른다.
+         * @brief 칸 사이 규칙이 있는 섹션을 검사합니다. 읽기 · 다시 읽기 · 층 합치기 뒤에 `ConfigReader::readConfigJSON` 이 부른다.
          * @details 칸 하나의 범위는 `PROPERTY( Min/Max )` 가 보고, 여기는 칸 사이 규칙과 이름 표 대조다. 틀리면 엔진 설정 읽기가 실패해 기동이 멈춘다.
          */
         void validate( ValidationContext& context ) const;

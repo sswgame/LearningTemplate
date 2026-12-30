@@ -17,7 +17,7 @@
 #include "Framework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/Network/ServerConfig.h"
 #include "Engine/Network/HTTP/HTTPServer.h"
 
@@ -401,8 +401,8 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, ExternalSampleConfigReads )
 {
     ServerConfig       serverConfig;
     OnlineServerConfig onlineConfig;
-    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFile( serverConfig, ConfigSubsystem::resolveConfigPath( "Config/Server/Online/Hub.external.json" ) ) == ReadResult::Read );
-    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigFile( onlineConfig, ConfigSubsystem::resolveConfigPath( "Config/Server/Online/Hub.external.online.json" ) ) == ReadResult::Read );
+    SW_REQUIRE_TRUE( ConfigReader::readConfigFile( serverConfig, ConfigReader::resolveConfigPath( "Config/Server/Online/Hub.external.json" ) ) == ReadResult::Read );
+    SW_REQUIRE_TRUE( ConfigReader::readConfigFile( onlineConfig, ConfigReader::resolveConfigPath( "Config/Server/Online/Hub.external.online.json" ) ) == ReadResult::Read );
     const auto iterStore = serverConfig._mapStore.find( onlineConfig._storeName );
     const auto iterCache = serverConfig._mapCache.find( onlineConfig._cacheName );
     SW_REQUIRE_TRUE( iterStore != serverConfig._mapStore.end() );

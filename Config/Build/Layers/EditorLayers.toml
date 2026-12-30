@@ -76,7 +76,7 @@ patterns = [
     "^Engine/UI/Style/UIThemeSubsystem[.]h",
     "^Dev/Engine/System/Console/DevCommandRegistrySubsystem[.]h", # 개발 명령 레지스트리 — Output Log 는 개발 콘솔(`DevConsole`)로만 명령을 부른다
     "^Dev/Tools/AssetReload/ConfigHotReloadSubsystem[.]h", # 설정 핫 리로드 서비스는 프로젝트 설정 모델이 부른다(`ProjectSettingsPage`)
-    "^Engine/System/Config/ConfigSubsystem[.]h", # 설정 서비스 · 읽기 함수는 모델이 부른다. 값 헤더는 읽기 결과(`Core/Base/ReadResult.h`)만 본다
+    "^Engine/System/Config/Config(Reader|Subsystem)[.]h", # 설정 읽기 함수 · 서비스는 모델이 부른다. 값 헤더는 읽기 결과(`Core/Base/ReadResult.h`)만 본다
     "^Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem[.]h", # 렌더 디버그 우편함은 ViewModel 이 찾는다(`RenderDebuggerViewModel` · `RenderTargetViewModel`). View 는 값 헤더(`FrameDebugDrawEvent.h` · `RenderBufferEntry.h`)만 본다
     "^Engine/Rendering/Graphics/Diagnostics/RenderTargetRegistrySubsystem[.]h", # 렌더 타깃 목록 서비스 — View 는 값 헤더(`RenderTargetInfo.h`)만 본다
 ]
@@ -246,7 +246,7 @@ Base = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토대
 "Engine/Gameplay/Behavior/" = "행동 트리 정의 값"
 "Engine/World/Character/" = "캐릭터 외형 정의 값"
 "Engine/World/Physics/Cloth/" = "천 설정 값"
-"Engine/System/Config/" = "설정 표 값(리플렉션 집합체) — 설정 서비스(ConfigSubsystem)는 위 patterns 가 막는다"
+"Engine/System/Config/" = "설정 표 값(리플렉션 집합체) — 설정 읽기 함수 · 서비스(ConfigReader · ConfigSubsystem)는 위 patterns 가 막는다"
 "Engine/System/Console/" = "개발 명령 인자 도우미(등록은 SW_DEV_COMMAND_REGISTRATION 이 막는다)"
 "Engine/Data/Content/" = "에셋 id · 경로 값(AssetID · AssetPaths)"
 "Engine/Data/Curve/" = "곡선 값"

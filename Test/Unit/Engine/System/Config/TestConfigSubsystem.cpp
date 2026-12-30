@@ -1,6 +1,6 @@
 // ConfigManagerTest — 설정 표의 열쇠(타입), 필수 · 선택 설정의 없음(폴백 없음), 제자리 다시 읽기와 알림, 틀린 파일의 키 이름 보고, 플랫폼 · 품질 단계 층, 기동 설정 칸 · 게임 이름 검사(nogpu).
 // 여기서 잘못되면 증상이 "창 크기 · VSync · 에셋 검색 우선순위가 조용히 기본값이 된다" 라서, 실행해 보고도 원인을 짚기 어렵다.
-// 상대 경로는 프로젝트 루트 아래 한 곳뿐이라(`ConfigSubsystem::resolveConfigPath`) 옛 루트 지정(`setRootDirectory`) 케이스는 없다.
+// 상대 경로는 프로젝트 루트 아래 한 곳뿐이라(`ConfigReader::resolveConfigPath`) 옛 루트 지정(`setRootDirectory`) 케이스는 없다.
 #include "pch.h"
 
 #include "Core/Concurrency/thread.h"
@@ -13,6 +13,8 @@
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/System/Config/BakedEngineConfig.h"
+#include "Engine/System/Config/ConfigFileID.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
@@ -172,7 +174,7 @@ SW_TEST_CASE( ConfigManagerTest, MissingRequiredFileFails )
 SW_TEST_CASE( ConfigManagerTest, FailedTypedReadKeepsTheTarget )
 {
     EngineConfig config;
-    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigJSON( config, makeEngineConfigJSON( 1600, 900 ), "first" ) );
+    SW_REQUIRE_TRUE( ConfigReader::readConfigJSON( config, makeEngineConfigJSON( 1600, 900 ), "first" ) );
 
     JSONDocument document;
     SW_REQUIRE_TRUE( document.parse( makeEngineConfigJSON( 800, 600 ), "second" ) );
@@ -180,7 +182,7 @@ SW_TEST_CASE( ConfigManagerTest, FailedTypedReadKeepsTheTarget )
     const string badJSON = document.dump().value_or( string() );
 
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
-    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, badJSON, "second" ) );
+    SW_EXPECT_FALSE( ConfigReader::readConfigJSON( config, badJSON, "second" ) );
     SW_EXPECT_EQUAL( 1600u, config._window._width );
     SW_EXPECT_EQUAL( 900u, config._window._height );
 }
@@ -282,7 +284,7 @@ SW_TEST_CASE( ConfigManagerTest, DefaultRenderPipelineMustBeAFamilyFile )
     SW_REQUIRE_TRUE( outside.has_value() );
     SW_EXPECT_LOG( "RenderSettings.DefaultPipelineNotInFamily" );
     EngineConfig config;
-    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, *outside, "outside" ) );
+    SW_EXPECT_FALSE( ConfigReader::readConfigJSON( config, *outside, "outside" ) );
 
     // 칸 이름을 바꿔 칸을 뺀다(문서 API 에 키 지우기가 없다).
     const string_view key      = "\"_defaultRenderPipeline\"";
@@ -293,7 +295,7 @@ SW_TEST_CASE( ConfigManagerTest, DefaultRenderPipelineMustBeAFamilyFile )
     missing.append( outside->substr( keyIndex + key.size() ) );
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
-    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, missing, "missing" ) );
+    SW_EXPECT_FALSE( ConfigReader::readConfigJSON( config, missing, "missing" ) );
 }
 
 /**
@@ -310,7 +312,7 @@ SW_TEST_CASE_EACH( ConfigManagerTest, CrossFieldRuleStopsTheRead, kArrCrossField
     SW_REQUIRE_TRUE( text.has_value() );
     SW_EXPECT_LOG( param._pExpectedID );
     EngineConfig config;
-    SW_EXPECT_FALSE_MSG( ConfigSubsystem::readConfigJSON( config, *text, "cross-field" ), param._pKey );
+    SW_EXPECT_FALSE_MSG( ConfigReader::readConfigJSON( config, *text, "cross-field" ), param._pKey );
 }
 
 /**
@@ -345,12 +347,12 @@ SW_TEST_CASE( ConfigManagerTest, PatchSignaturePolicyMustMatchTheKeys )
         EngineConfig config;
         if ( policyCase._pExpectedID == nullptr )
         {
-            SW_EXPECT_TRUE_MSG( ConfigSubsystem::readConfigJSON( config, *text, "patch policy" ), policyCase._pPolicy );
+            SW_EXPECT_TRUE_MSG( ConfigReader::readConfigJSON( config, *text, "patch policy" ), policyCase._pPolicy );
             SW_EXPECT_TRUE( config._patchSignaturePolicy == PatchSignaturePolicy::Signed );
             continue;
         }
         SW_EXPECT_LOG( policyCase._pExpectedID );
-        SW_EXPECT_FALSE_MSG( ConfigSubsystem::readConfigJSON( config, *text, "patch policy" ), policyCase._pPolicy );
+        SW_EXPECT_FALSE_MSG( ConfigReader::readConfigJSON( config, *text, "patch policy" ), policyCase._pPolicy );
     }
 }
 
@@ -364,7 +366,7 @@ SW_TEST_CASE( ConfigManagerTest, WindowClearColorIsNotAKey )
     SW_REQUIRE_TRUE( text.has_value() );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     EngineConfig config;
-    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, *text, "clear color" ) );
+    SW_EXPECT_FALSE( ConfigReader::readConfigJSON( config, *text, "clear color" ) );
 }
 
 /**
@@ -441,7 +443,7 @@ SW_TEST_CASE( ConfigManagerTest, BaseChainIsRelativeToTheFileAndRejectsCycles )
     SW_REQUIRE_TRUE( FileUtil::writeFile( childPath, R"({ "_base": "BaseMiddle.json", "_object": { "_x": 3 } })" ).has_value() );
 
     string merged;
-    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigText( childPath, merged ) == ReadResult::Read );
+    SW_REQUIRE_TRUE( ConfigReader::readConfigText( childPath, merged ) == ReadResult::Read );
     JSONDocument document;
     SW_REQUIRE_TRUE( document.parse( merged ) );
     const JSONValue root = document.getRoot();
@@ -455,12 +457,12 @@ SW_TEST_CASE( ConfigManagerTest, BaseChainIsRelativeToTheFileAndRejectsCycles )
     SW_REQUIRE_TRUE( FileUtil::writeFile( cyclePath, R"({ "_base": "BaseCycleB.json" })" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( test::TestRunner::makeScratchPath( "BaseCycleB.json" ), R"({ "_base": "BaseCycleA.json" })" ).has_value() );
     SW_EXPECT_LOG( "Config.BaseCycle" );
-    SW_EXPECT_TRUE( ConfigSubsystem::readConfigText( cyclePath, merged ) == ReadResult::Invalid );
+    SW_EXPECT_TRUE( ConfigReader::readConfigText( cyclePath, merged ) == ReadResult::Invalid );
 
     const AbsolutePath orphanPath = test::TestRunner::makeScratchPath( "BaseOrphan.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( orphanPath, R"({ "_base": "BaseNoSuchFile.json" })" ).has_value() );
     SW_EXPECT_LOG( "Config.BaseMissing" );
-    SW_EXPECT_TRUE( ConfigSubsystem::readConfigText( orphanPath, merged ) == ReadResult::Invalid );
+    SW_EXPECT_TRUE( ConfigReader::readConfigText( orphanPath, merged ) == ReadResult::Invalid );
 }
 
 /**
@@ -861,9 +863,7 @@ SW_TEST_CASE( ConfigManagerTest, ReadConfigMergesBaseChain )
     SW_REQUIRE_TRUE( FileUtil::writeFile( test::TestRunner::makeScratchPath( "ReadConfigBaseRoot.json" ), makeEngineConfigJSON( 800, 600 ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( childPath, R"({ "_base": "ReadConfigBaseRoot.json", "_window": { "_width": 1024 } })" ).has_value() );
 
-    const expected<string> text = ConfigSubsystemTestAccess::readSectionText( childPath, childPath.c_str(), nullptr );
-    SW_REQUIRE_TRUE( text.has_value() );
-    const expected<EngineConfig> config = ConfigSubsystem::parseConfig<EngineConfig>( *text, childPath.c_str() );
+    const expected<EngineConfig> config = ConfigReader::readConfig( ConfigFileID<EngineConfig>{ childPath.c_str() } );
     SW_REQUIRE_TRUE( config.has_value() );
     SW_EXPECT_EQUAL( 1024u, config->_window._width );
     SW_EXPECT_EQUAL( 600u, config->_window._height );

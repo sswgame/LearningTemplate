@@ -8,7 +8,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
@@ -39,7 +39,7 @@ namespace sw
     {
         fixed_string<constant::buffer::kMax256> label;
         formatstring( label, "kit '%#' settings", _name );
-        if ( ConfigSubsystem::readConfigJSON( pSettings, typeInfo, _settings.empty() ? string_view( "{}" ) : string_view( _settings ), label.c_str() ) )
+        if ( ConfigReader::readConfigJSON( pSettings, typeInfo, _settings.empty() ? string_view( "{}" ) : string_view( _settings ), label.c_str() ) )
             return {};
         return unexpected( Error{ Error::Type::InvalidArgument, "the kit settings are invalid (see the errors above)", _name } );
     }
@@ -68,6 +68,6 @@ namespace sw
 
     ReadResult OnlineServerConfig::readFile( OnlineServerConfig& outConfig, const DiskPath& path )
     {
-        return ConfigSubsystem::readConfigFile( outConfig, path );
+        return ConfigReader::readConfigFile( outConfig, path );
     }
 } // namespace sw

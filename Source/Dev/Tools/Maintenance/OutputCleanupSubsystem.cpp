@@ -12,6 +12,7 @@
 
 #include "Dev/Tools/DevToolsThreadAccess.h"
 
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 
 #include "sw/config/ConfigConstants.h"
@@ -155,7 +156,7 @@ namespace sw
     SubsystemInitResult OutputCleanupSubsystem::initializeSubsystem()
     {
         // 규칙은 여기서 읽어 일꾼에 사본으로 넘긴다. 일꾼이 읽으면 형식 등록과 겹쳐 반쯤 찬 타입 표를 보고, 빠진 의존 선언도 초기화 검사(`recordInitializeLookup`)에 걸리지 않는다.
-        expected<RetentionSettings> loaded = ConfigSubsystem::readConfig( RetentionSettings::kConfigFile );
+        expected<RetentionSettings> loaded = ConfigReader::readConfig( RetentionSettings::kConfigFile );
         if ( loaded.has_value() == false )
         {
             SW_LOG_ERROR_ID( "OutputCleanup.ConfigInvalid", "Output retention rules: %# - nothing is removed", loaded.error() );

@@ -16,7 +16,7 @@
 #include "Engine/Data/Asset/Image/ImageFileWriter.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/Serialization/PlatformConfigOverride.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
@@ -185,7 +185,7 @@ SW_TEST_CASE( TextureFormatSelectionTest, CompanionsCoverEveryFamilySuffix )
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( ProcessRoots::get()._project.join( "Config/Engine/EngineConfig.json" ), text ).has_value() );
     EngineConfig config;
-    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigJSON( config, text, "EngineConfig.json" ) );
+    SW_REQUIRE_TRUE( ConfigReader::readConfigJSON( config, text, "EngineConfig.json" ) );
     vector<TextureFormatFamily> listFamily;
     SW_REQUIRE_TRUE( TextureFormatFamilyTestAccess::tryResolveCookFamilies( config._textureFormats, listFamily ) );
     SW_REQUIRE_TRUE( listFamily.empty() == false );
@@ -223,7 +223,7 @@ SW_TEST_CASE( TextureFormatSelectionTest, PlatformOverrideChangesOneTargetOnly )
     string merged;
     SW_REQUIRE_TRUE( PlatformConfigOverride::apply( baseJSON, R"({ "_textureFormats": { "_mapTarget": { "Android": { "_listFamily": [ "ETC2" ] } } } })", "test override", merged ) );
     EngineConfig config;
-    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigJSON( config, merged, "merged" ) );
+    SW_REQUIRE_TRUE( ConfigReader::readConfigJSON( config, merged, "merged" ) );
     const TextureFormatSettings& settings = config._textureFormats;
     SW_REQUIRE_TRUE( settings._mapTarget.count( "Android" ) == 1 && settings._mapTarget.count( "Desktop" ) == 1 && settings._mapTarget.count( "Web" ) == 1 );
     SW_EXPECT_TRUE( settings._mapTarget.at( "Android" )._listFamily == vector<string>{ "ETC2" } );
@@ -232,7 +232,7 @@ SW_TEST_CASE( TextureFormatSelectionTest, PlatformOverrideChangesOneTargetOnly )
     SW_EXPECT_EQUAL( size_t( 3 ), settings._mapFamily.size() );
 
     TextureFormatSettings oldForm;
-    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( oldForm, R"({ "_listTarget": [ { "_name": "Web", "_listPlatform": [ "Web" ], "_listFamily": [ "BC" ] } ] })", "old form" ) );
+    SW_EXPECT_FALSE( ConfigReader::readConfigJSON( oldForm, R"({ "_listTarget": [ { "_name": "Web", "_listPlatform": [ "Web" ], "_listFamily": [ "BC" ] } ] })", "old form" ) );
 }
 
 /**

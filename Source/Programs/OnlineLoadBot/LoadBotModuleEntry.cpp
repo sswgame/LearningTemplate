@@ -36,7 +36,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Observability/ProcessMetrics.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/Network/ServerConfig.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -268,7 +268,7 @@ namespace sw
                     if ( params._storeConfigPath.empty() == false )
                     {
                         // 전용 서버의 `<이름>.json` 과 같은 로더로 읽는다 — 저장소 · 캐시 항목과 비밀 환경 변수 이름만 쓴다
-                        if ( validateConfigRead( ConfigSubsystem::readConfigFile( storeConfig, params._storeConfigPath ), "store config", params._storeConfigPath ) == false )
+                        if ( validateConfigRead( ConfigReader::readConfigFile( storeConfig, params._storeConfigPath ), "store config", params._storeConfigPath ) == false )
                             return ProcessExitCode::UsageError;
                         serverSettings._pStoreConfig = &storeConfig;
                     }

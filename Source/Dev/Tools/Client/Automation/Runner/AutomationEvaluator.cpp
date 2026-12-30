@@ -39,7 +39,7 @@
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Renderer/Diagnostics/RenderDebugRegistrySubsystem.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/RHIBackend.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -921,8 +921,8 @@ namespace sw
     void AutomationEvaluator::prepare( const AutomationScenario& scenario )
     {
         _pLogPolicy->prepare( scenario );
-        prepareWatches( scenario );                                                             // 판정기는 실행 하나에 한 번 준비한다(실행기를 단계마다 새로 짓는다) — 모은 목록을 비우지 않는다
-        _goldenPolicy     = ConfigSubsystem::readConfig( AutomationGoldenPolicy::kConfigFile ); // 이미지 단언이 없는 시나리오는 오류를 쓰지 않는다 — 단언이 그 이유로 진다
+        prepareWatches( scenario );                                                          // 판정기는 실행 하나에 한 번 준비한다(실행기를 단계마다 새로 짓는다) — 모은 목록을 비우지 않는다
+        _goldenPolicy     = ConfigReader::readConfig( AutomationGoldenPolicy::kConfigFile ); // 이미지 단언이 없는 시나리오는 오류를 쓰지 않는다 — 단언이 그 이유로 진다
         _goldenFolderID   = AutomationGoldenUtil::makeGoldenFolderID( scenario.getSourcePath() );
         _goldenPrefix     = scenario.getName();
         _goldenScenarioID = scenario.getSourcePath();

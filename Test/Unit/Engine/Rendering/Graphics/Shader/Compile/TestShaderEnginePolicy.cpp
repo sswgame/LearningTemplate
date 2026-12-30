@@ -5,7 +5,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -398,7 +398,7 @@ SW_TEST_CASE( ShaderWarningPolicyTest, OnlyWarningsOutsideTheListRemain )
     SW_EXPECT_TRUE( tintDisallowed.find( "unreachable code" ) != string::npos );
     SW_EXPECT_TRUE( tintDisallowed.find( "no source" ) != string::npos );
     SW_EXPECT_TRUE( tintDisallowed.find( "note" ) == string::npos );
-    SW_EXPECT_TRUE( ConfigSubsystem::parseConfig<ShaderWarningPolicy>( R"({ "_listAllowed": [ { "_pattern": "X3571", "_reason": "" } ] })", "test" ).has_value() == false );
+    SW_EXPECT_TRUE( ConfigReader::parseConfig<ShaderWarningPolicy>( R"({ "_listAllowed": [ { "_pattern": "X3571", "_reason": "" } ] })", "test" ).has_value() == false );
 }
 
 /**

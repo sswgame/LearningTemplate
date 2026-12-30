@@ -27,7 +27,7 @@
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
 
 #include "sw/config/ConfigConstants.h"
@@ -205,7 +205,7 @@ namespace sw
     bool AssetReferenceFields::loadFresh( const AbsolutePath& projectRoot )
     {
         const AbsolutePath path = projectRoot.join( kConfigFile );
-        const ReadResult   read = ConfigSubsystem::readConfigFile( _config, path );
+        const ReadResult   read = ConfigReader::readConfigFile( _config, path );
         if ( read == ReadResult::Missing )
             SW_LOG_ERROR_ID( "AssetReferenceFields.ConfigMissing", "Asset reference fields %# are missing", path.str() );
         const bool bValid = AssetIdentityProjectRules::load( projectRoot, _identityRules ) && read == ReadResult::Read; // 틀린 칸은 읽기 · 검사가 이름과 함께 남겼다

@@ -11,7 +11,7 @@
 #include "Dev/Tools/Console/DebugLevelMapData.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
@@ -107,7 +107,7 @@ SW_TEST_CASE( DebugHUDSectionLinesTest, CountTableKeepsKeyOrder )
 SW_TEST_CASE( DebugHUDSectionLinesTest, DataBudgetsApply )
 {
     const sw::expected<sw::DebugHUDBudgetPolicy> policy =
-        sw::ConfigSubsystem::parseConfig<sw::DebugHUDBudgetPolicy>( R"({ "_listBudget": [ { "_section": "world", "_label": "lights", "_maxValue": 4 } ] })", "test" );
+        sw::ConfigReader::parseConfig<sw::DebugHUDBudgetPolicy>( R"({ "_listBudget": [ { "_section": "world", "_label": "lights", "_maxValue": 4 } ] })", "test" );
     SW_REQUIRE_TRUE( policy.has_value() );
     sw::DebugHUDRegistrySubsystem registry;
     DebugHUDSectionLinesTestAccess::applyBudgets( registry, *policy );
@@ -115,7 +115,7 @@ SW_TEST_CASE( DebugHUDSectionLinesTest, DataBudgetsApply )
     SW_EXPECT_FALSE( registry.isOverBudget( "world", "lights", "4" ) );
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
-    SW_EXPECT_FALSE( sw::ConfigSubsystem::parseConfig<sw::DebugHUDBudgetPolicy>( R"({ "_listBudgte": [] })", "test" ).has_value() ); // 오타는 읽기 오류다
+    SW_EXPECT_FALSE( sw::ConfigReader::parseConfig<sw::DebugHUDBudgetPolicy>( R"({ "_listBudgte": [] })", "test" ).has_value() ); // 오타는 읽기 오류다
 }
 
 /** @brief [DebugHUDSectionLinesTest] 지도 범위 · 칸 자리 · 가까운 점 찾기 */

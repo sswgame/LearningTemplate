@@ -6,7 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 namespace sw
 {
@@ -51,13 +51,13 @@ namespace sw
     {
         expected<string> sectionText = extractValue( jsonText, pPathLabel, pSection );
         if ( sectionText.has_value() && sectionText->front() != '{' )
-            return unexpected( Error{ Error::Type::InvalidArgument, "the config section is not a JSON object", ConfigSubsystem::makeSourceLabel( pPathLabel, pSection ) } );
+            return unexpected( Error{ Error::Type::InvalidArgument, "the config section is not a JSON object", ConfigReader::makeSourceLabel( pPathLabel, pSection ) } );
         return sectionText;
     }
 
     expected<string> ConfigText::extractValue( string_view jsonText, const utf8* pPathLabel, const utf8* pDottedPath )
     {
-        const string label = ConfigSubsystem::makeSourceLabel( pPathLabel, pDottedPath );
+        const string label = ConfigReader::makeSourceLabel( pPathLabel, pDottedPath );
         JSONDocument document;
         if ( document.parse( jsonText, pPathLabel ) == false || document.getRoot().isObject() == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "the config file is not a JSON object of sections", pPathLabel } );

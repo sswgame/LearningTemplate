@@ -4,7 +4,7 @@
  * @details 플랫폼 층
  *          호스트 엔진 설정의 플랫폼 덮어쓰기 층입니다 — `Config/Platform/<플랫폼>/EngineConfig.json` 이 `Config/Engine/EngineConfig.json` 위에 섭니다.
  *          언리얼의 플랫폼 ini 층(`Config/<Platform>/<Platform>Engine.ini` 가 `DefaultEngine.ini` 를 덮는다)과 같은 자리다. 덮어쓰기 파일은 바뀌는 키만 적는다
- *          (빈 객체도 된다). 없으면 덮어쓰기가 없다 — 선택 층이다. 합친 결과는 바탕 층과 같은 엄격 읽기(`ConfigSubsystem::readConfigJSON`)를 지나므로
+ *          (빈 객체도 된다). 없으면 덮어쓰기가 없다 — 선택 층이다. 합친 결과는 바탕 층과 같은 엄격 읽기(`ConfigReader::readConfigJSON`)를 지나므로
  *          덮어쓰기의 모르는 키 · 범위 밖 값도 오류다. 디스크 구성은 실행할 때 파일을, 정적 구성(배포 · 웹 · Android)은 configure 가 구운 글
  *          (`shipping_host::kEngineConfigPlatformOverrideJSON`)을 같은 합치기(`apply`) 하나로 덮는다.
  *          게임 프리셋은 팩 루트 한 칸뿐이라 이 층이 없다 — 게임의 쿠킹 규칙 층(`GameConfig::_cookRules`)과 같은 "바탕 뒤에 합친다" 모양이다.
@@ -53,7 +53,7 @@ namespace sw
          *          폴더째 옮겨도(팩 · 모드 · 스크래치 폴더) 사슬이 선다. 언리얼 옛 ini 의 `[Configuration] BasedOn`, 유니티 TSS 의 `@import` 와 같은 꼴이고,
          *          Godot Theme 처럼 엔진이 정한 기본 테마로 떨어지는 길은 두지 않는다(부모는 데이터가 고른다). 합치기는 `apply` 와 같고 `_base` 키는 결과에 남기지 않는다.
          *          이름 붙은 항목 목록은 그래서 배열 대신 이름 → 객체 표로 둔다. 배열은 통째로 바뀌어 자식 판이 사본이 된다.
-         *          설정(`ConfigSubsystem::readConfigText`) · 에디터 테마 · 온라인 설정이 모두 이 함수로 읽는다.
+         *          설정(`ConfigReader::readConfigText`) · 에디터 테마 · 온라인 설정이 모두 이 함수로 읽는다.
          * @return 어느 층이 객체가 아니거나, 바탕을 못 읽거나, 사슬이 같은 파일로 돌아오면(순환) 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool applyBaseFile( string_view layerJSON, const DiskPath& layerPath, string& outJSON );

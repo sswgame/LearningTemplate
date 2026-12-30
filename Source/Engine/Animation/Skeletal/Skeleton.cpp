@@ -23,7 +23,7 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 namespace sw
 {
@@ -333,7 +333,7 @@ namespace sw
             const DataInheritance::Layer& layer = listLayer[index];
             SkeletonVariant               variant;
             Skeleton                      merged;
-            if ( ConfigSubsystem::readConfigXMLDocument( &variant, *SkeletonVariant::StaticType(), layer._text, layer._id.c_str() ) == false || merged.applyVariant( variant, skeleton, layer._id ) == false )
+            if ( ConfigReader::readConfigXMLDocument( &variant, *SkeletonVariant::StaticType(), layer._text, layer._id.c_str() ) == false || merged.applyVariant( variant, skeleton, layer._id ) == false )
                 return false;
             skeleton = std::move( merged );
         }
@@ -351,7 +351,7 @@ namespace sw
     {
         // 키는 대소문자까지 맞아야 하고, 모르는 속성 · 자식 · 빠진 칸 · 읽지 못한 값은 오류다(`readConfigXMLDocument` 가 로그로 알린다).
         const string label{ sourceLabel };
-        return ConfigSubsystem::readConfigXMLDocument( this, *StaticType(), xml, label.c_str() ) && rebuildFromLoaded( sourceLabel );
+        return ConfigReader::readConfigXMLDocument( this, *StaticType(), xml, label.c_str() ) && rebuildFromLoaded( sourceLabel );
     }
 
     bool Skeleton::loadFromAsset( const AssetID& assetID )

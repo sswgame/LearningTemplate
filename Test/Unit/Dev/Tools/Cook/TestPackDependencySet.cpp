@@ -25,7 +25,7 @@
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/Pack/PackConfig.h"
 
@@ -1100,7 +1100,7 @@ SW_TEST_CASE( PackReachabilityTest, AssetLayerFilesAreRoots )
 /** @brief [PackReachabilityTest] 저장소의 실제 팩 규칙(`Config/Engine/PackConfig.json`)은 도메인 리다이렉트 표를 빼지 않는다 — 어느 빌드 타깃이든 */
 SW_TEST_CASE( PackReachabilityTest, RealPackRulesKeepRedirectTables )
 {
-    const expected<PackConfig> loadedConfig = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
+    const expected<PackConfig> loadedConfig = ConfigReader::readConfig( PackConfig::kConfigFile );
     SW_REQUIRE_TRUE( loadedConfig.has_value() );
     const PackConfig& config = *loadedConfig;
     for ( const BuildTarget buildTarget : { BuildTarget::Game, BuildTarget::Client, BuildTarget::Server } )

@@ -17,7 +17,7 @@
 #include "Engine/Data/Content/Pack/PackStreamWriter.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/Text/Localization/LocalizationBinaryTable.h"
 #include "Engine/Text/Localization/LocalizationProject.h"
@@ -345,7 +345,7 @@ SW_TEST_CASE( PackCookerTest, SplitIsDeterministicAndBounded )
  */
 SW_TEST_CASE( PackCookerTest, RealPackRulesExcludeLocalizationAuthoringTables )
 {
-    const expected<PackConfig> loadedConfig = ConfigSubsystem::readConfig( PackConfig::kConfigFile );
+    const expected<PackConfig> loadedConfig = ConfigReader::readConfig( PackConfig::kConfigFile );
     SW_REQUIRE_TRUE( loadedConfig.has_value() );
     const PackConfig&                       config = *loadedConfig;
     fixed_string<constant::buffer::kMax128> stringTable;

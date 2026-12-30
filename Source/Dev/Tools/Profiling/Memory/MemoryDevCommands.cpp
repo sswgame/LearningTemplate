@@ -20,7 +20,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/MemoryBudgetSubsystem.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 namespace sw
 {
@@ -31,7 +31,7 @@ namespace sw
             /** @brief 스냅숏 정책을 읽습니다. 없으면 그 까닭으로 실패합니다. */
             [[nodiscard]] static expected<MemorySnapshotPolicy, DevCommandFailure> readPolicy()
             {
-                expected<MemorySnapshotPolicy> policy = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
+                expected<MemorySnapshotPolicy> policy = ConfigReader::readConfig( MemorySnapshotPolicy::kConfigFile );
                 if ( policy.has_value() == false )
                     return DevCommandFailure::makeFormat( "memory: %#", policy.error() );
                 return std::move( *policy );

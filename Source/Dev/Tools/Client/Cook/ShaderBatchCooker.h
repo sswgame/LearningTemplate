@@ -75,7 +75,7 @@ namespace sw
         PROPERTY( Required )
         vector<ShaderCookSampleAxis> _listCoverAxis;
 
-        /** @brief 축이 하나 이상이고 겹치지 않는지 봅니다(`ConfigSubsystem::readConfig` 가 부른다). */
+        /** @brief 축이 하나 이상이고 겹치지 않는지 봅니다(`ConfigReader::readConfig` 가 부른다). */
         void validate( ValidationContext& context ) const;
     };
 

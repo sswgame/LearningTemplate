@@ -5,6 +5,7 @@
 #include "Core/Process/Process.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/Network/ServerConfig.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
@@ -322,7 +323,7 @@ SW_TEST_CASE( OnlineServerConfigTest, RejectsOldKitArrayAndMissingBase )
     SW_EXPECT_LOG( "Config.BaseMissing" );
     sw::OnlineServerConfig config;
     const sw::string       oldArray = sw::test::OnlineRuntimeFixture::withBaseSettings( R"({ "_listKit": [ { "_name": "testkit", "_settings": {} } ] })" );
-    SW_EXPECT_FALSE( sw::ConfigSubsystem::readConfigJSON( config, oldArray, "old array" ) );
+    SW_EXPECT_FALSE( sw::ConfigReader::readConfigJSON( config, oldArray, "old array" ) );
     const sw::AbsolutePath missingBasePath = sw::test::TestRunner::makeScratchPath( "MissingBase.online.json" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( missingBasePath, R"({ "_base": "__missing.online.json" })" ).has_value() );
     SW_EXPECT_TRUE( sw::OnlineServerConfig::readFile( config, missingBasePath ) == sw::ReadResult::Invalid );

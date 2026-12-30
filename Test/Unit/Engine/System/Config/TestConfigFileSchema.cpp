@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/GameConfig.h"
@@ -40,16 +41,16 @@ namespace
         [[nodiscard]] static bool loadStrict( const sw::AbsolutePath& absolutePath )
         {
             T config{};
-            if ( sw::ConfigSubsystem::readConfigFile( config, absolutePath ) != sw::ReadResult::Read )
+            if ( sw::ConfigReader::readConfigFile( config, absolutePath ) != sw::ReadResult::Read )
                 return false;
             sw::string             text;
             sw::vector<sw::string> listEchoKey;
             T                      merged{};
             const T                defaultValue{};
             // `_base` 를 가리키는 파일은 바탕을 합친 글로 본다(바탕의 칸은 바탕 파일 자신의 검사가 본다).
-            if ( sw::ConfigSubsystem::readConfigText( absolutePath, text ) != sw::ReadResult::Read || sw::ConfigSubsystem::readConfigJSON( merged, text, "default echo check" ) == false )
+            if ( sw::ConfigReader::readConfigText( absolutePath, text ) != sw::ReadResult::Read || sw::ConfigReader::readConfigJSON( merged, text, "default echo check" ) == false )
                 return false;
-            if ( sw::ConfigSubsystem::collectEqualKeys( &merged, &defaultValue, *T::StaticType(), text, listEchoKey ) == false )
+            if ( sw::ConfigReader::collectEqualKeys( &merged, &defaultValue, *T::StaticType(), text, listEchoKey ) == false )
                 return false;
             for ( const sw::string& key : listEchoKey )
             {
@@ -101,7 +102,7 @@ namespace
         [[nodiscard]] static bool loadBaseLayer( const sw::AbsolutePath& absolutePath )
         {
             T config{};
-            if ( sw::ConfigSubsystem::readConfigFile( config, absolutePath ) != sw::ReadResult::Read )
+            if ( sw::ConfigReader::readConfigFile( config, absolutePath ) != sw::ReadResult::Read )
                 return false;
             sw::string text;
             if ( sw::FileUtil::readTextFile( absolutePath, text ).has_value() == false )

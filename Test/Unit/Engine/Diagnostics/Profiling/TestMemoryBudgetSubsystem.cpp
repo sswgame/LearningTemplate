@@ -4,7 +4,7 @@
 #include "Core/Diagnostics/MemoryProfiler.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/Serialization/PlatformConfigOverride.h"
 #include "Engine/Diagnostics/Profiling/MemoryBudgetSubsystem.h"
@@ -31,10 +31,10 @@ namespace
 
 namespace
 {
-    /** @brief 예산 JSON(`_memoryBudget` 섹션 모양)을 엔진 설정과 같은 읽기(`ConfigSubsystem::parseConfig`)로 검사해 겁니다. 실패하면 아무 예산도 바꾸지 않는다. */
+    /** @brief 예산 JSON(`_memoryBudget` 섹션 모양)을 엔진 설정과 같은 읽기(`ConfigReader::parseConfig`)로 검사해 겁니다. 실패하면 아무 예산도 바꾸지 않는다. */
     expected<void> applyBudgetJSON( string_view jsonText, MemoryProfiler& profiler )
     {
-        const expected<MemoryBudgetSettings> budget = ConfigSubsystem::parseConfig<MemoryBudgetSettings>( jsonText, "MemoryBudget" );
+        const expected<MemoryBudgetSettings> budget = ConfigReader::parseConfig<MemoryBudgetSettings>( jsonText, "MemoryBudget" );
         if ( budget.has_value() == false )
             return sw::unexpected( budget.error() );
         MemoryBudgetSubsystemTestAccess::applyBudget( *budget, profiler );

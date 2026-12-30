@@ -21,7 +21,7 @@
 #include "Dev/Tools/Module/HotReload/ModuleHotReloadController.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 namespace sw
 {
@@ -32,7 +32,7 @@ namespace sw
             /** @brief 판 머리를 판 글로 덮습니다(시나리오 끝에 실행기가 표의 기본 글로 되돌린다). 실패하면 그 까닭입니다. */
             static expected<void> applyVariant( IAutomationStepContext& context, string_view variantName )
             {
-                const expected<ModuleRebuildVariantTable> table = ConfigSubsystem::readConfig( ModuleRebuildVariantTable::kConfigFile );
+                const expected<ModuleRebuildVariantTable> table = ConfigReader::readConfig( ModuleRebuildVariantTable::kConfigFile );
                 if ( table.has_value() == false )
                     return unexpected( table.error() );
                 const expected<ModuleRebuildVariant> variant = table->find( variantName );

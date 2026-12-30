@@ -34,7 +34,7 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderDeadCodeStripper.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderMessageText.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceRecord.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
 
@@ -109,7 +109,7 @@ namespace sw
             {
                 if ( EngineDefaultSettingsAutoRegister::isSourceTree() == false )
                     return make_shared<expected<ShaderWarningPolicy>>( unexpected( Error{ Error::Type::Unsupported, "a package does not compile shaders", "ShaderWarningPolicy" } ) );
-                return make_shared<expected<ShaderWarningPolicy>>( ConfigSubsystem::readConfig( ShaderWarningPolicy::kConfigFile ) );
+                return make_shared<expected<ShaderWarningPolicy>>( ConfigReader::readConfig( ShaderWarningPolicy::kConfigFile ) );
             }
 
             /** @brief 기동이 열어 둔 DDC 입니다(컴파일 워커에서 부른다). */

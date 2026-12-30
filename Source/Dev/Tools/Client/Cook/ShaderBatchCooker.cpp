@@ -58,7 +58,7 @@
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassInputSignature.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 #include "sw/config/ScriptReadKeys.gen.h"
 
@@ -912,7 +912,7 @@ namespace sw
             vector<AbsolutePath> listExisting;
             // 폴더가 없으면 빈 스테이징이다. 있는데 다 훑지 못했으면 빈 것으로 보지 않는다(남은 쿠킹본을 표본이 지운다).
             const bool                           bListed              = FileUtil::isFolder( cookedDir ) == false || FileUtil::collectFiles( cookedDir, "", listExisting, ScanDepth::Recursive );
-            const expected<ShaderCookSampleRule> rule                 = ConfigSubsystem::readConfig( ShaderCookSampleRule::kConfigFile );
+            const expected<ShaderCookSampleRule> rule                 = ConfigReader::readConfig( ShaderCookSampleRule::kConfigFile );
             const bool                           bFreshFolderWithRule = cookedDir.empty() == false && bListed && listExisting.empty() && rule.has_value();
             if ( bFreshFolderWithRule == false )
             {

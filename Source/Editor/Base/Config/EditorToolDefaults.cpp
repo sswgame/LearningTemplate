@@ -5,7 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -39,7 +39,7 @@ namespace sw::editor
         // 따로 읽고 성공할 때만 덮는다. 틀린 파일의 앞부분 값이 섞이면 어느 값이 맞는지 알 수 없다.
         // 빠진 `PROPERTY( Required )` 키는 엄격한 JSON 읽기가 실패로 돌린다(`JSONSerializer::collectMissingRequired`).
         EditorToolDefaults loaded{};
-        if ( ConfigSubsystem::readConfigJSON( loaded, jsonText, absPath.c_str() ) == false )
+        if ( ConfigReader::readConfigJSON( loaded, jsonText, absPath.c_str() ) == false )
             return false;
         *this = std::move( loaded );
         SW_LOG_INFO_ID( "EditorToolDefaults.Loaded", "Loaded from %#", absPath.str() );

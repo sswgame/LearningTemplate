@@ -4,7 +4,7 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -12,7 +12,7 @@ namespace sw
 {
     expected<AutomationRunPolicy> AutomationRunPolicy::load()
     {
-        expected<AutomationRunPolicy> policy = ConfigSubsystem::readConfig( kConfigFile );
+        expected<AutomationRunPolicy> policy = ConfigReader::readConfig( kConfigFile );
         if ( policy.has_value() == false )
             return policy;
         expected<void> configured = AutomationBlocker::configureConditions( policy->_mapConditionThreshold );

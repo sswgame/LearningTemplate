@@ -272,7 +272,7 @@ namespace sw
         PROPERTY( Required )
         PackCookRules _cookRules; ///< 담을 뿌리 규칙 — 제외를 지난 파일 가운데 뿌리에서 참조로 닿는 것만 담는다
 
-        /** @brief 칸 사이 규칙을 봅니다. 읽을 때 `ConfigSubsystem` 이 부른다. */
+        /** @brief 칸 사이 규칙을 봅니다. 읽을 때 `ConfigReader` 가 부른다. */
         void validate( ValidationContext& context ) const;
     };
 } // namespace sw

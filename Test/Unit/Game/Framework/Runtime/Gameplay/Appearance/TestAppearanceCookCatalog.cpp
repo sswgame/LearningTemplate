@@ -4,7 +4,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/Pack/PackConfig.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
@@ -23,7 +23,7 @@ SW_TEST_FILE_BEGIN( TestAppearanceCookCatalog )
  */
 SW_TEST_CASE( AppearanceCookTest, CookEntryCatalogsMatchTheRuntimeFiles )
 {
-    const sw::expected<sw::PackConfig> loadedConfig = sw::ConfigSubsystem::readConfig( sw::PackConfig::kConfigFile );
+    const sw::expected<sw::PackConfig> loadedConfig = sw::ConfigReader::readConfig( sw::PackConfig::kConfigFile );
     SW_REQUIRE_TRUE( loadedConfig.has_value() );
     const sw::PackConfig& config = *loadedConfig;
     SW_REQUIRE_TRUE( config._cookRules._listEntryCatalog.empty() == false );

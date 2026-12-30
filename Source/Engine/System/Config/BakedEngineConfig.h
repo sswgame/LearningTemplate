@@ -8,7 +8,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ScopedStartupTypeRegistry.h"
@@ -33,7 +33,7 @@ namespace sw
             if ( text.has_value() == false )
                 return unexpected( text.error() );
             const ScopedStartupTypeRegistry startupTypeRegistry{ ReflectTypeName::typeFullyQualifiedName<T>() };
-            return ConfigSubsystem::parseConfig<T>( *text, pSection );
+            return ConfigReader::parseConfig<T>( *text, pSection );
         }
 
     private:

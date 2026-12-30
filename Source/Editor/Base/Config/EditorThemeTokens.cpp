@@ -19,7 +19,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -171,7 +171,7 @@ namespace sw::editor
     {
         // `_base` 사슬은 설정 읽기가 합친다(`PlatformConfigOverride::applyBaseFile`). 없는 부모 · 순환은 거기서 오류를 남기고 `Invalid` 다.
         EditorThemeDef   def;
-        const ReadResult result = ConfigSubsystem::readConfigFile( def, absolutePath );
+        const ReadResult result = ConfigReader::readConfigFile( def, absolutePath );
         if ( result == ReadResult::Missing )
             return unexpected( Error{ Error::Type::NotFound, "theme token file not found", absolutePath.str() } );
         if ( result != ReadResult::Read )

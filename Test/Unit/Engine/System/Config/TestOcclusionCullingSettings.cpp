@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/OcclusionCullingSettings.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -15,12 +15,12 @@ using namespace sw;
 SW_TEST_CASE( OcclusionCullingSettingsTest, ReadRejectsOutOfRange )
 {
     OcclusionCullingSettings config;
-    SW_EXPECT_TRUE( ConfigSubsystem::readConfigJSON( config, R"({ "_bTwoPhase": true, "_footprintTexels": 2, "_depthBias": 0.0 })", "inside" ) );
+    SW_EXPECT_TRUE( ConfigReader::readConfigJSON( config, R"({ "_bTwoPhase": true, "_footprintTexels": 2, "_depthBias": 0.0 })", "inside" ) );
     SW_EXPECT_EQUAL( 2u, config._footprintTexels );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
-    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, R"({ "_bTwoPhase": true, "_footprintTexels": 0, "_depthBias": 0.0 })", "below" ) );
-    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, R"({ "_bTwoPhase": true, "_footprintTexels": 5, "_depthBias": 0.0 })", "above" ) );
-    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, R"({ "_bTwoPhase": true, "_footprintTexels": 2, "_depthBias": -0.001 })", "negative bias" ) );
+    SW_EXPECT_FALSE( ConfigReader::readConfigJSON( config, R"({ "_bTwoPhase": true, "_footprintTexels": 0, "_depthBias": 0.0 })", "below" ) );
+    SW_EXPECT_FALSE( ConfigReader::readConfigJSON( config, R"({ "_bTwoPhase": true, "_footprintTexels": 5, "_depthBias": 0.0 })", "above" ) );
+    SW_EXPECT_FALSE( ConfigReader::readConfigJSON( config, R"({ "_bTwoPhase": true, "_footprintTexels": 2, "_depthBias": -0.001 })", "negative bias" ) );
     SW_EXPECT_EQUAL( 2u, config._footprintTexels ); // 진 읽기는 앞 값을 지킨다(`StagedRead`)
 }
 

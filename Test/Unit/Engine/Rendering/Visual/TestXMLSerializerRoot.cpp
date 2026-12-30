@@ -1,7 +1,7 @@
 // XMLSerializer 의 루트 검사 — 이름이 다른 루트는 어느 입구로도 읽히지 않고(`Xml.WrongRoot`), 부르는 쪽이 고른 요소는 이름과 상관없이 읽힌다(nogpu).
 #include "pch.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigReader.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Rendering/Visual/MeshLODSettings.h"
@@ -30,7 +30,7 @@ SW_TEST_CASE( XMLSerializerRootTest, WrongRootIsRefusedByEveryEntry )
     SW_EXPECT_TRUE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), kSerializerWrongRootText, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::NotParsed );
     SW_EXPECT_TRUE( XMLSerializer::deserialize( &settings, *MeshLODSettings::StaticType(), kSerializerWrongRootText, SerializeReadParams::versioned( 0, ReadStrictness::Soft ) )._result ==
                     SerializeReadResult::NotParsed );
-    SW_EXPECT_FALSE( ConfigSubsystem::readConfigXMLDocument( &settings, *MeshLODSettings::StaticType(), kSerializerWrongRootText, "wrong root" ) );
+    SW_EXPECT_FALSE( ConfigReader::readConfigXMLDocument( &settings, *MeshLODSettings::StaticType(), kSerializerWrongRootText, "wrong root" ) );
     SW_EXPECT_EQUAL( 0.0f, settings._refineHysteresis );
     SW_EXPECT_EQUAL( 0.0f, settings._skinnedBoundsScale );
 }
@@ -48,7 +48,7 @@ SW_TEST_CASE( XMLSerializerRootTest, RightRootReads )
     SW_EXPECT_EQUAL( 0.5f, fromSoft._refineHysteresis );
 
     MeshLODSettings fromConfig;
-    SW_EXPECT_TRUE( ConfigSubsystem::readConfigXMLDocument( &fromConfig, *MeshLODSettings::StaticType(), kSerializerRightRootText, "right root" ) );
+    SW_EXPECT_TRUE( ConfigReader::readConfigXMLDocument( &fromConfig, *MeshLODSettings::StaticType(), kSerializerRightRootText, "right root" ) );
     SW_EXPECT_EQUAL( 2.0f, fromConfig._skinnedBoundsScale );
 }
 
@@ -60,12 +60,12 @@ SW_TEST_CASE( XMLSerializerRootTest, ChosenElementReadsWhateverItsName )
     const XMLNode root = document.getRoot( "Pack" );
 
     MeshLODSettings settings;
-    SW_EXPECT_TRUE( ConfigSubsystem::readConfigXMLElement( &settings, *MeshLODSettings::StaticType(), root.findChild( "Render" ), "element" ) );
+    SW_EXPECT_TRUE( ConfigReader::readConfigXMLElement( &settings, *MeshLODSettings::StaticType(), root.findChild( "Render" ), "element" ) );
     SW_EXPECT_EQUAL( 0.5f, settings._refineHysteresis );
 
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     MeshLODSettings typo;
-    SW_EXPECT_FALSE( ConfigSubsystem::readConfigXMLElement( &typo, *MeshLODSettings::StaticType(), root.findChild( "Typo" ), "typo" ) );
+    SW_EXPECT_FALSE( ConfigReader::readConfigXMLElement( &typo, *MeshLODSettings::StaticType(), root.findChild( "Typo" ), "typo" ) );
 
     vector<SchemaOrphanValue> listOrphan;
     MeshLODSettings           missing;
