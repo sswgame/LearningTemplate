@@ -75,7 +75,8 @@ namespace sw
     }
 
     StrandHairRenderer::StrandHairRenderer()
-        : _listInstance{}
+        : _listDraw{}
+        , _listInstance{}
         , _listDepthPSO{}
         , _shadowDrawCount{ 0 }
         , _psoSource{ 0 }
@@ -113,9 +114,16 @@ namespace sw
         (void)psoManager.requestGlobalPSO( desc, "strand_hair_depth" ); // 끝날 때까지 프레임마다 다시 청한다. 그동안, 또는 못 만들면(이유는 로그) 그 패스에 머리카락이 빠진다
     }
 
-    void StrandHairRenderer::ensurePSO( FramePSOManager& psoManager, const vector<RenderGraphPassDesc>& listPass, bool bHasHair )
+    void StrandHairRenderer::acceptDraws( vector<StrandHairDrawData>& inoutListDraw, bool bEnabled )
     {
-        if ( bHasHair == false )
+        std::swap( _listDraw, inoutListDraw );
+        if ( bEnabled == false )
+            _listDraw.clear();
+    }
+
+    void StrandHairRenderer::ensurePSO( FramePSOManager& psoManager, const vector<RenderGraphPassDesc>& listPass )
+    {
+        if ( hasDraws() == false )
         {
             _listDepthPSO.clear();
         }
@@ -130,7 +138,7 @@ namespace sw
         RHIPipelineStateHandle opaquePSO = psoManager.getEnginePSO( "ForwardOpaque" );
         if ( opaquePSO == nullptr )
             opaquePSO = psoManager.getEnginePSO( "ForwardOnlyOpaque" );
-        if ( bHasHair == false || opaquePSO == nullptr )
+        if ( hasDraws() == false || opaquePSO == nullptr )
         {
             _psoSource   = RHIPipelineStateHandle{ 0 };
             _psoDescHash = 0;
@@ -152,7 +160,7 @@ namespace sw
         (void)psoManager.requestGlobalPSO( desc, "strand_hair" ); // 끝날 때까지 프레임마다 다시 청한다. 그동안, 또는 못 만들면(이유는 로그) 머리카락을 그리지 않는다
     }
 
-    void StrandHairRenderer::prepareFrame( const RHIUploadPhase& phase, const vector<StrandHairDrawData>& listDraw, float32 time, const float4& wind )
+    void StrandHairRenderer::prepareFrame( const RHIUploadPhase& phase, float32 time, const float4& wind )
     {
         _shadowDrawCount.store( 0 );
         IRHIDevice&   device    = phase.getDevice();
@@ -165,12 +173,12 @@ namespace sw
         }
         if ( bCompute )
         {
-            for ( const StrandHairDrawData& draw : listDraw )
+            for ( const StrandHairDrawData& draw : _listDraw )
             {
                 prepareInstance( device, draw, deltaTime, wind );
             }
         }
-        else if ( listDraw.empty() == false )
+        else if ( hasDraws() )
         {
             SW_LOG_WARNING_ONCE_ID( "StrandHairRenderer.NoCompute", "컴퓨트가 없는 백엔드라 가닥 머리카락을 그리지 않는다" );
         }

@@ -18,7 +18,6 @@
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
-#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -56,8 +55,6 @@
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
-#include "Engine/World/Environment/Fog/FogSettings.h"
-#include "Engine/World/Environment/Sky/SkyGradient.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Scene/Scene.h"
 
@@ -85,8 +82,7 @@ namespace sw
         , _bOffscreenRenderer{ SW_FALSE }
         , _pCapture{ IFrameCapture::create( _pDevice, _state.getMainView()._transientPool, _pipelineResource ) }
         , _displayEncode{ _pDevice, _psoManager }
-        , _passExecutor{ _pDevice, _pipelineResource, _state, _psoManager, _autoExposure, _upscale, _fog, _extensionHost, _pCapture.get(), _displayEncode }
-        , _host{}
+        , _recorder{ _pDevice, _pipelineResource, _state, _psoManager, _autoExposure, _upscale, _fog, _extensionHost, _pCapture.get(), _displayEncode }
         , _statusMessage{}
         , _publishedDisplaySceneTarget{ 0 }
         , _status{ FrameRendererStatus::Uninitialized }
@@ -102,64 +98,6 @@ namespace sw
     FrameRenderer::~FrameRenderer()
     {
         shutdown();
-    }
-
-    RenderPipelineRequest RenderPipelineRequest::load( string_view path )
-    {
-        // 공유 캐시가 경로마다 한 벌을 나눈다 — 받은 판을 그대로 쥔다(다시 읽힌 판은 `FrameRendererSubsystem` 이 다시 골라 넘긴다). 읽지 못하면 빈 판이고 이유는 로그에 있다.
-        RenderPipelineRequest request{};
-        request._path  = string( path );
-        request._asset = SharedAssetCache<RenderPipelineAsset>::load( path ).snapshot();
-        return request;
-    }
-
-    RenderPipelineRequest RenderPipelineRequest::choose( const Choice& choice )
-    {
-        if ( choice._commandLinePath.empty() == false )
-            return load( choice._commandLinePath );
-
-        const bool          bDeferred = choice._bDeferred && choice._deferredPath.empty() == false;
-        vector<string_view> listPath  = bDeferred ? vector<string_view>{ choice._deferredPath } : vector<string_view>{};
-        if ( bDeferred == false )
-        {
-            // 기본 파일을 먼저 본다. 계열 안에 있는지는 엔진 설정 읽기가 이미 봤다(`RenderSettings::validate`).
-            if ( choice._defaultPath.empty() == false )
-                listPath.push_back( choice._defaultPath );
-            for ( const string_view path : choice._listFamilyPath )
-            {
-                if ( path != choice._defaultPath )
-                    listPath.push_back( path );
-            }
-        }
-        for ( const string_view path : listPath )
-        {
-            RenderPipelineRequest request = load( path );
-            if ( request._asset == nullptr )
-                return request; // 계열 파일을 읽지 못한 것은 그 오류다 — 다음 변형으로 넘어가면 기본 파일의 고장을 가린다
-            bool bSupportsAll = true;
-            for ( const RenderPipelineFeature feature : choice._listRequiredFeature )
-            {
-                bSupportsAll = bSupportsAll && request._asset->supportsFeature( feature );
-            }
-            if ( bSupportsAll )
-                return request;
-        }
-
-        StringBuilder<constant::buffer::kMax512> familyBuilder;
-        for ( const string_view path : listPath )
-        {
-            familyBuilder.appendFormat( familyBuilder.view().empty() ? "%#" : ", %#", path );
-        }
-        StringBuilder<constant::buffer::kMax256> featureBuilder;
-        for ( const RenderPipelineFeature feature : choice._listRequiredFeature )
-        {
-            featureBuilder.appendFormat( featureBuilder.view().empty() ? "%#" : ", %#", EnumNameCache::getEnumName( feature ) );
-        }
-        SW_LOG_ERROR_ID( "FrameRenderer.NoPipelineSupportsFeatures", "No render pipeline in the family [%#] provides the features the game requires [%#] - add a variant to _listRenderPipeline or drop the requirement",
-                         familyBuilder.view(), featureBuilder.view() );
-        RenderPipelineRequest failed{};
-        failed._path = listPath.empty() ? string{} : string( listPath.front() );
-        return failed;
     }
 
     bool FrameRenderer::initialize( IRHIDevice* pDevice, TaskSubsystem* pTaskManager, const RenderFrameSettings& settings, const RenderPipelineRequest& pipeline,
@@ -184,7 +122,7 @@ namespace sw
         else if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
             linkSubsystemSlots( &engine::EngineScopeUtil::getSubsystem<TaskSubsystem>() );
         // 패스별 GPU 시간을 보고할 프로파일러다 — 호스트가 건 렌더러 하나만 계측한다(타임스탬프 슬롯 · `GPU.<패스>` 구간이 하나다).
-        _state._gpuPassTimeline.linkProfiler( _host._pProfiler );
+        _state._gpuPassTimeline.linkProfiler( _state._host._pProfiler );
 
         if ( FramePassRecorder::isMeshMorphDiagValid( _state._settings._meshMorphDebugMode ) == false )
         {
@@ -255,7 +193,7 @@ namespace sw
         _state._graph.clear();
         _state._frameGraph.clear();
         // 패스 실행의 그래프 실행 상태(이름별 리소스 상태)와 프레임 리스트도 이 디바이스의 것이다.
-        _passExecutor.clearDevice();
+        _recorder.clearDevice();
         _pDevice = nullptr;
         // 다음 디바이스(백엔드 교체)는 새 GPU 컨텍스트를 연다. 같은 주소에 새 디바이스가 생겨도 옛 시계 기준을 쓰지 않도록 버린다.
         _state._gpuPassTimeline.clearDevice();
@@ -342,7 +280,7 @@ namespace sw
         releasePassResources();
         createPassResources();
         // 그래프를 묶어 앨리어싱 계획을 먼저 짓는다 — 풀은 그 세대로 맞춘다.
-        _bCallbacksBound = _passExecutor.registerPassCallbacks() ? SW_TRUE : SW_FALSE;
+        _bCallbacksBound = _recorder.registerPassCallbacks() ? SW_TRUE : SW_FALSE;
         updateOutputSize( 0, 0 );
         if ( _pDevice != nullptr )
         {
@@ -388,7 +326,7 @@ namespace sw
         // 지난 프레임까지 빌더가 끝낸 PSO 를 합친다. 합치면 셰이더 핫 리로드가 맡아 둔 옛 PSO 를 놓으므로, 이 프레임이 PSO 핸들을 받기(쿠키 · 확장 · 후처리)보다 먼저다.
         _psoManager.pollMaterialPSOBuilds();
         _state._outputRenderTarget             = packet._outputRenderTarget;
-        _state._extractedAttachment            = _host._pRenderTargets != nullptr ? _host._pRenderTargets->beginFrame() : packet._extractedAttachment; // 주 렌더러는 렌더 타깃 창이 보는 첨부, 화면 밖 렌더러는 찍는 첨부
+        _state._extractedAttachment            = _state._host._pRenderTargets != nullptr ? _state._host._pRenderTargets->beginFrame() : packet._extractedAttachment; // 주 렌더러는 렌더 타깃 창이 보는 첨부, 화면 밖 렌더러는 찍는 첨부
         _state.getMainView()._settings         = packet._mainView;
         _state.getMainView()._bRenderThisFrame = SW_TRUE; // 주 시점은 늘 그린다 — 뷰를 도는 코드가 추가 뷰와 같은 판정을 본다
         // _state._gpuScene 은 FrameRenderer 가 프레임 사이에 계속 소유한다(GPU 버퍼, 핸들, 머티리얼 데이터 버퍼를 보존한다).
@@ -398,8 +336,8 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.Packet.applySnapshot" );
             _state._gpuScene.applyCPUSnapshot( packet._gpuScene );
         }
-        // 캔버스(화면 2D)도 패킷으로만 온다(렌더 스레드는 위젯을 볼 수 없다). 맞바꾸기라 지난 프레임의 저장소가 패킷으로 돌아간다.
-        setCanvasFrame( packet._canvas );
+        // 캔버스(화면 2D)도 패킷으로만 온다(렌더 스레드는 위젯을 볼 수 없다).
+        _state._canvasRenderer.acceptFrame( packet._canvas );
 
         // 주 광원은 씬이 아니라 패킷으로 온다. 렌더 스레드는 씬을 볼 수 없다.
         if ( packet._bHasLight != SW_FALSE )
@@ -412,7 +350,9 @@ namespace sw
             _state._frameLight = FrameRenderState::LightState{};
         }
         // 하늘도 패킷으로만 온다.
-        applyFrameSky( packet._bHasSky != SW_FALSE, packet._sky, packet._skyLight );
+        _state._sky.applyFrameSky( packet._bHasSky != SW_FALSE, packet._sky, packet._skyLight );
+        if ( _state._sky.hasVolumetricClouds() )
+            _viewResources.setSkyCloudResolutionDivisor( packet._sky._clouds._resolutionDivisor ); // 바뀌면 다음 트랜지언트 맞추기가 풀을 다시 만든다
         _fog.applyFrameFog( packet._bHasFog != SW_FALSE, packet._fog );
         // 표면 변형 층도 패킷으로만 온다(텍스처 핸들 + 창). 맞바꾸기라 지난 프레임의 핸들이 패킷으로 돌아가 다음 리셋이 놓는다.
         std::swap( _state._surfaceDeform, packet._surfaceDeform );
@@ -428,20 +368,15 @@ namespace sw
             SW_PROFILE_SCOPE( "RT.Packet.lights" );
             _state._cookieAtlas.ensurePSO( _psoManager, packet._listLightCookie.empty() == false );
             _state._cookieAtlas.assignCells( pDevice, packet._listLightCookie, packet._listLight );
-            std::swap( _state._listFrameRealtimeProbe, packet._listRealtimeProbe ); // 맞바꾸기 — 복사는 프레임마다 프로브 요청의 shared_ptr 참조 수를 올리고 내린다
-            std::swap( _state._listFrameLensFlare, packet._listLensFlare );
-            std::swap( _state._listFrameDecal, packet._listDecal ); // 맞바꾸기 — 지난 프레임의 저장소가 패킷으로 돌아간다
-            std::swap( _state._listFrameLocalFogVolume, packet._listLocalFogVolume );
-            std::swap( _state._listFrameSmokeHole, packet._listSmokeHole );
-            std::swap( _state._listFrameStrandHair, packet._listStrandHair );
-            std::swap( _state._listFrameWaterWake, packet._listWaterWake );
-            _state._lightBuffer.populate( packet._listLight, _state._frameShadow._listTileElement, packet._listMaskVolume, packet._pLightProbe, _state._listFrameRealtimeProbe.empty() == false );
+            _state._probeUpdater.acceptRequests( packet._listRealtimeProbe );
+            _state._strandHairRenderer.acceptDraws( packet._listStrandHair, _state._settings._bStrandHair != SW_FALSE );
+            _state._lightBuffer.populate( packet._listLight, _state._frameShadow._listTileElement, packet._listMaskVolume, packet._pLightProbe, _state._probeUpdater.hasRequests() );
         }
         // 물 잔물결 층의 이번 걸음(창 · 원천)은 엔진 상수 시드(`updateEngineConstants`)보다 먼저 정한다 — 물 셰이더가 이번 프레임의 창을 읽는다.
         {
             const float4& environment      = _state._materialGlobals._arrValue[MaterialGlobal::Environment];
             const bool    bRippleSupported = _state._settings._bWaterRipple != SW_FALSE && pDevice->getCapabilities()._bCompute != SW_FALSE;
-            _state._waterRipple.beginFrame( _state._listFrameWaterWake, packet._environmentIdentity, float3{ environment._x, environment._y, environment._z }, environment._w, bRippleSupported );
+            _state._waterRipple.beginFrame( packet._listWaterWake, packet._environmentIdentity, float3{ environment._x, environment._y, environment._z }, environment._w, bRippleSupported );
         }
 
         {
@@ -452,7 +387,7 @@ namespace sw
         // 모듈 구간 — 확장 훅부터 기록 · 제출까지 모듈 코드가 도는 동안 레지스트리의 렌더 잠금을 쥔다(등록 해제의 flush 가 이 잠금을 기다린다).
         // 미리보기 씬 렌더러는 모듈 확장을 받지 않는다(확장은 주 렌더러의 파이프라인에 붙는다). 구간이 끝나면 모듈이 넣은 콜백을 모두 놓는다(소멸 코드가 모듈 안에 있다).
         // 확장이 읽고 쓰는 첨부도 패스 고르기가 보므로(`applyViewPassSelection`) 고르기보다 먼저 모은다.
-        RenderExtensionRegistrySubsystem* const pExtensionRegistry = _host._pExtensions;
+        RenderExtensionRegistrySubsystem* const pExtensionRegistry = _state._host._pExtensions;
         if ( pExtensionRegistry == nullptr )
             return drawPacket( pDevice, packet );
         RenderExtensionRegistrySubsystem::ScopedExtensionRender moduleScope( *pExtensionRegistry );
@@ -468,9 +403,9 @@ namespace sw
     {
         // 패스 고르기가 보는 것을 먼저 갖춘다 — 묶은 그래프의 앨리어싱 계획(확장 선언이 바뀌면 첨부의 수명이 바뀐다) → 풀 크기 → 씬 상태 → 고르기(주 시점 · 추가 뷰).
         if ( _bCallbacksBound == SW_FALSE )
-            _bCallbacksBound = _passExecutor.registerPassCallbacks() ? SW_TRUE : SW_FALSE;
+            _bCallbacksBound = _recorder.registerPassCallbacks() ? SW_TRUE : SW_FALSE;
 #if !defined( SW_SHIPPING )
-        RenderDebugRegistrySubsystem* const pRenderDebug = _state._pRenderDebug;
+        RenderDebugRegistrySubsystem* const pRenderDebug = _state._host._pRenderDebug;
 #endif
         {
             // 그래프 앞의 준비 단계다. 업로드 토큰은 이 구간에서만 살고 그래프 기록(`submitFrame`) 전에 닫힌다.
@@ -487,7 +422,7 @@ namespace sw
                 sceneState = prepareViewPassSceneState( phase, packet );
                 // 시드는 씬 경로와 같은 updateEngineConstants 로 채운다. 따로 채우면 라이트, 블룸, 아웃라인 색 상수가
                 // 빠지기 쉽다. 뷰-투영은 패킷의 주 시점이다(역행렬과 절두체도 함께 갱신된다).
-                updateEngineConstants( phase, _state._frameContext, packet._viewProj, sceneState );
+                updateEngineConstants( _state._frameContext, packet._viewProj, sceneState );
                 _state.getMainView()._cullInput._position = packet._cameraPosition;
             }
             {
@@ -502,7 +437,7 @@ namespace sw
                 }
             }
             // 값 업로드와 바인딩은 드로우 직전에 ShaderParameterBinder 가 한다. 여기서는 시드만 채운다.
-            _passExecutor.resetViewRecordState();
+            _recorder.resetViewRecordState();
 
 #if !defined( SW_SHIPPING )
             // 렌더링 런타임 디버그: 프레임 디버거 · 통계는 주 시점 씬 드로우를 센다(`FrameRecorder::drawBatchGroup` 의 허용), 그래프 사본은 요청한 프레임에 컴파일 결과를 옮긴다.
@@ -522,8 +457,8 @@ namespace sw
             pRenderDebug->endFrame();
 #endif
         // 건너뛴 프레임 뒤의 따라잡기 — GPU 입자가 다 따라잡았으면 이 패킷이 실은 건너뛴 번호까지 끝났다고 적는다(캡처 준비가 본다).
-        if ( _host._pSimulationOnly != nullptr )
-            _host._pSimulationOnly->reportDrawnFrame( packet._simulationOnlySerial, _state._particleRenderer.getGPUSimulation().getPendingStepCount() );
+        if ( _state._host._pSimulationOnly != nullptr )
+            _state._host._pSimulationOnly->reportDrawnFrame( packet._simulationOnlySerial, _state._particleRenderer.getGPUSimulation().getPendingStepCount() );
         return bDrew;
     }
 
@@ -560,9 +495,9 @@ namespace sw
     {
         // 컬링 컴퓨트가 개수를 만들지 업로드 전에 알려야 한다. 간접 인자의 초기값이 달라지기 때문이다.
         // 실제로 그렇게 되었는지는 upload 뒤에 isIndirectCountGPUFilled() 가 알려 준다.
-        _state._gpuScene.setIndirectCountsFilledByGPU( _passExecutor.getFramePassRecorder().usesGPUGeneratedCommands() );
+        _state._gpuScene.setIndirectCountsFilledByGPU( _recorder.getFramePassRecorder().usesGPUGeneratedCommands() );
         // 모프 풀 오프셋은 배치 테이블에 실려 업로드 시점에 완성되어 있어야 한다.
-        _passExecutor.getFramePassRecorder().prepareMeshMorphPool( phase );
+        _recorder.getFramePassRecorder().prepareMeshMorphPool( phase );
         _state._gpuScene.setVertexPoolEnabled( _state._settings._bVertexPool != SW_FALSE );
         _state._gpuScene.setMeshletCulling( _state._settings._bMeshletCulling != SW_FALSE );
         _state._gpuScene.upload( phase, engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._meshPoolMaxVertices );
@@ -603,150 +538,6 @@ namespace sw
         (void)textures.updateStreaming( pDevice, streamingBudget, FrameCountLimit::fromCount( streamingConfig._upgradesPerFrame ) );
     }
 
-    void FrameRenderer::prepareFrameDecals( const RHIUploadPhase& phase, const RenderFramePacket& packet )
-    {
-        _state._listFrameDecalDraw.clear();
-        if ( _state._listFrameDecal.empty() )
-            return;
-        if ( _pipelineResource.hasPass( "Decal" ) == false )
-        {
-            SW_LOG_WARNING_ONCE_ID( "FrameRenderer.DecalsWithoutDecalPass", "The scene has %# decals but pipeline '%#' has no Decal pass - DBuffer decals need a depth prepass (deferred or forward prepass pipeline) and are not drawn",
-                                    static_cast<uint32>( _state._listFrameDecal.size() ), _pipeline._path );
-            return;
-        }
-        if ( _pDevice == nullptr )
-            return;
-        _state._listDecalUploadScratch.clear();
-        // 이번 프레임에 그리는 뷰(주 시점 · 그리는 추가 뷰)의 절두체. 컬링을 멈춘 진단 실행(`_bFreezeCulling`)은 거르지 않는다 — 멈춘 절두체로 패스를 고르는 쪽과 목록이 어긋나지 않게.
-        vector<Frustum>& listViewFrustum = _state._listDecalViewScratch;
-        const bool       bCullToViews    = _state._settings._bFreezeCulling == SW_FALSE;
-        if ( bCullToViews )
-            RenderViewRequest::collectDrawnFrustums( packet._viewProj, packet._listView, listViewFrustum );
-        for ( const DecalDrawData& decal : _state._listFrameDecal )
-        {
-            // 텍스처를 적었는데 아직 읽는 중이면 이 프레임은 그 데칼을 빼고 그린다(흰색 · 평평한 노멀로 대신 그리지 않는다).
-            const Texture2D* pAlbedo        = decal._albedoTexture.isSet() ? _state._pathTextures.requestReady( decal._albedoTexture, "decal albedo" ) : nullptr;
-            const Texture2D* pNormal        = decal._normalTexture.isSet() ? _state._pathTextures.requestReady( decal._normalTexture, "decal normal" ) : nullptr;
-            const bool       bAlbedoPending = decal._albedoTexture.isSet() && pAlbedo == nullptr;
-            const bool       bNormalPending = decal._normalTexture.isSet() && pNormal == nullptr;
-            if ( bAlbedoPending || bNormalPending )
-                continue;
-            FrameRenderState::FrameDecalDraw draw;
-            draw._element._world = decal._world;
-            if ( bCullToViews && draw._element.overlapsAny( listViewFrustum ) == false )
-                continue; // 어느 뷰에도 닿지 않는다 — 덮을 픽셀이 없다(텍스처는 위에서 청해 쥐고 있다)
-            draw._element._worldToLocal = decal._worldToLocal;
-            draw._element._color        = decal._color;
-            draw._element._surface      = decal._surface;
-            draw._element._channels     = decal._channels;
-            draw._renderLayerMask       = decal._renderLayerMask;
-            if ( pAlbedo != nullptr )
-            {
-                draw._arrTextureSRV[0]       = pAlbedo->getSRV();
-                draw._element._albedoTexture = Texture2D::getMaterialTextureIndex( *_pDevice, pAlbedo->getSRV(), 0, pAlbedo );
-            }
-            if ( pNormal != nullptr )
-            {
-                draw._arrTextureSRV[1]       = pNormal->getSRV();
-                draw._element._normalTexture = Texture2D::getMaterialTextureIndex( *_pDevice, pNormal->getSRV(), 1, pNormal );
-            }
-            _state._listFrameDecalDraw.push_back( draw );
-            _state._listDecalUploadScratch.push_back( draw._element );
-        }
-        // 데칼 원소는 객체 빈도 데이터라 패스 상수(그리기마다 슬롯)가 아니라 구조 버퍼 하나로 프레임에 한 번 올린다 — Decal 패스는 인스턴스 그리기로 읽는다(유니티 URP 데칼 인스턴싱과 같은 꼴).
-        const uint32 decalCount = static_cast<uint32>( _state._listFrameDecalDraw.size() );
-        if ( decalCount == 0 )
-            return;
-        if ( _state._decalBuffer.ensureCapacity( _pDevice, static_cast<uint32>( sizeof( FrameRenderState::GPUDecal ) ), decalCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
-        {
-            // ensureCapacity 가 크기와 usage 를 오류로 남겼다 — 원소 없이 그리지 않는다(Decal 패스가 버퍼가 없으면 데칼을 건너뛴다).
-            _state._listFrameDecalDraw.clear();
-            return;
-        }
-        // 못 올렸으면 이번 프레임은 데칼 없이 그린다(낡은 원소를 그리지 않는다). 다음 프레임이 다시 낸다.
-        if ( _state._decalBuffer.upload( phase, _state._listDecalUploadScratch.data(), decalCount * static_cast<uint32>( sizeof( FrameRenderState::GPUDecal ) ) ) != RHISubmitResult::Accepted )
-            _state._listFrameDecalDraw.clear();
-    }
-
-    void FrameRenderer::uploadLocalFogVolumes( const RHIUploadPhase& phase, const float4x4& mainViewProj, bool bVolumetricFog )
-    {
-        // 상자 꼭짓점 여덟을 주 시점에 투영한 화면 사각형으로 거른다 — froxel 은 자기 칸이 사각형 밖이면 상자를 보지 않는다(라이트 그리드 대신 쓰는 간단한 화면 거르기).
-        _state._listLocalFogVolumeUploadScratch.clear();
-        _fog.setLocalVolumeCount( 0 );
-        _fog.setSmokeHoleCount( 0 );
-        if ( bVolumetricFog == false || _pDevice == nullptr )
-            return;
-        const uint32 maxCount = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._volumetricFog._maxLocalVolumeCount;
-        for ( const LocalFogVolumeDrawData& volume : _state._listFrameLocalFogVolume )
-        {
-            if ( volume._density <= 0.0f )
-                continue;
-            float2 rectMin{ 1.0f, 1.0f };
-            float2 rectMax{ 0.0f, 0.0f };
-            bool   bBehind = false;
-            for ( uint32 corner = 0; corner < 8u; ++corner )
-            {
-                const float4 local{ ( corner & 1u ) != 0 ? 0.5f : -0.5f, ( corner & 2u ) != 0 ? 0.5f : -0.5f, ( corner & 4u ) != 0 ? 0.5f : -0.5f, 1.0f };
-                const float4 clip = float4::transform( float4::transform( local, volume._world ), mainViewProj );
-                if ( clip._w <= MathUtil::kEpsilon )
-                {
-                    bBehind = true; // 카메라 면을 넘은 상자 — 화면 전체로 둔다
-                    break;
-                }
-                const float2 uv{ clip._x / clip._w * 0.5f + 0.5f, clip._y / clip._w * -0.5f + 0.5f };
-                rectMin = float2{ MathUtil::min( rectMin._x, uv._x ), MathUtil::min( rectMin._y, uv._y ) };
-                rectMax = float2{ MathUtil::max( rectMax._x, uv._x ), MathUtil::max( rectMax._y, uv._y ) };
-            }
-            if ( bBehind )
-            {
-                rectMin = float2{ 0.0f, 0.0f };
-                rectMax = float2{ 1.0f, 1.0f };
-            }
-            const bool bOffScreen = rectMax._x < 0.0f || rectMax._y < 0.0f || rectMin._x > 1.0f || rectMin._y > 1.0f;
-            if ( bOffScreen )
-                continue; // 화면 밖
-            if ( _state._listLocalFogVolumeUploadScratch.size() >= maxCount )
-            {
-                SW_LOG_WARNING_ONCE_ID( "FrameRenderer.LocalFogVolumeLimit", "More than %# local fog volumes are on screen - the rest are not drawn (EngineConfig _render._volumetricFog._maxLocalVolumeCount)", maxCount );
-                break;
-            }
-            FrameRenderState::GPULocalFogVolume& element = _state._listLocalFogVolumeUploadScratch.emplace_back();
-            element._worldToLocal                        = volume._worldToLocal;
-            element._colorDensity                        = float4{ volume._color._x, volume._color._y, volume._color._z, volume._density };
-            element._heightParams                        = float4{ volume._heightFalloff, volume._height, volume._bSmoke == SW_TRUE ? 1.0f : 0.0f, 0.0f };
-            element._screenRect                          = float4{ rectMin._x, rectMin._y, rectMax._x, rectMax._y };
-        }
-        // 연막 구멍은 볼륨 원소 뒤에 잇는다(바인딩을 늘리지 않는다). 상한을 넘으면 옅어진(오래된) 것부터 버린다.
-        const uint32               volumeCount = static_cast<uint32>( _state._listLocalFogVolumeUploadScratch.size() );
-        vector<SmokeHoleDrawData>& listHole    = _state._listFrameSmokeHole;
-        if ( listHole.size() > FrameFog::kMaxSmokeHoleCount )
-        {
-            VectorUtil::sort<SortStability::Stable>( listHole, []( const SmokeHoleDrawData& left, const SmokeHoleDrawData& right )
-            { return left._strength > right._strength; } );
-            listHole.resize( FrameFog::kMaxSmokeHoleCount );
-        }
-        for ( uint32 index = 0; volumeCount > 0 && index < static_cast<uint32>( listHole.size() ); ++index )
-        {
-            const SmokeHoleDrawData&             hole    = listHole[index];
-            FrameRenderState::GPULocalFogVolume& element = _state._listLocalFogVolumeUploadScratch.emplace_back();
-            element._colorDensity                        = float4{ hole._start._x, hole._start._y, hole._start._z, hole._radius };
-            element._heightParams                        = float4{ hole._end._x, hole._end._y, hole._end._z, hole._strength };
-        }
-        // 볼륨이 없어도 원소 하나짜리 버퍼를 둔다 — froxel 주입 PSO 가 늘 t11 을 선언하므로 걸 것이 있어야 한다(수가 0 이라 셰이더는 읽지 않는다).
-        const uint32     count   = static_cast<uint32>( _state._listLocalFogVolumeUploadScratch.size() );
-        constexpr uint32 kStride = static_cast<uint32>( sizeof( FrameRenderState::GPULocalFogVolume ) );
-        if ( _state._localFogVolumeBuffer.ensureCapacity( _pDevice, kStride, MathUtil::max( count, 1u ), kRHIStructuredReadUsage, true, false, nullptr ) == false )
-            return; // ensureCapacity 가 오류를 남겼다 — 지역 볼륨 없이 그린다
-        if ( count == 0 )
-            return;
-        // 못 올렸으면 이번 프레임은 지역 볼륨 없이 그린다. 다음 프레임이 다시 낸다.
-        if ( _state._localFogVolumeBuffer.upload( phase, _state._listLocalFogVolumeUploadScratch.data(), count * kStride ) == RHISubmitResult::Accepted )
-        {
-            _fog.setLocalVolumeCount( volumeCount );
-            _fog.setSmokeHoleCount( count - volumeCount );
-        }
-    }
-
     void FrameRenderer::updateLightBuffer( const RHIUploadPhase& phase )
     {
         // 그리드 번호는 이 목록의 순서다 — 주 시점이 0 번, 이번 프레임에 그리는 추가 뷰가 그 뒤다. 뷰-투영은 그 뷰의 g_ViewProj 와 같은 값이다.
@@ -771,7 +562,7 @@ namespace sw
         const VFXGPUSimulation::LightAssignment lightAssignment = VFXGPUSimulation::assignLightRanges( _state._gpuScene.getParticleBatches(), _state._gpuScene.getVFXMeshEmitters(), _listScratchGPULightRange );
         _state._lightBuffer.update( phase, _listScratchGridViewProj, producer, lightAssignment._slotCount );
         // 상한을 넘은 프레임은 빛을 골라 줄여 번호가 당겨진다 — 목록 번호를 싣는 주 시점 그림자 상수(접촉 그림자 채널)를 올라간 번호로 다시 싣는다(updateEngineConstants 가 먼저 돌았다).
-        _passExecutor.applyViewShadowConstants( _state._frameContext, _state.getMainView()._shadow );
+        _recorder.applyViewShadowConstants( _state._frameContext, _state.getMainView()._shadow );
     }
 
     LightGridProducer FrameRenderer::selectLightGridProducer()
@@ -783,11 +574,6 @@ namespace sw
             return requested;
         SW_LOG_ERROR_ONCE_ID( "FrameRenderer.LightGridComputePSO", "The light grid compute PSO (%#) is missing - every pixel walks every light", engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderLightGrid.c_str() );
         return LightGridProducer::None;
-    }
-
-    void FrameRenderer::setCanvasFrame( CanvasFrameData& inoutFrame )
-    {
-        std::swap( _state._canvasFrame, inoutFrame );
     }
 
     void FrameRenderer::prepareFrameUploads( const RHIUploadPhase& phase )
@@ -814,8 +600,8 @@ namespace sw
         const uint32 viewModeMask = collectFrameViewModeMask();
         _psoManager.ensureMaterialPSOs( viewModeMask );
         // 아직 씬에 없는 고정 머티리얼(프리로드)의 PSO 도 같은 자리에서 미리 만든다(급하지 않은 줄). 줄은 하나라 주 렌더러만 꺼낸다 — 미리보기 렌더러가 꺼내 가면 주 렌더러가 만들지 못한다.
-        if ( _host._pPinnedMaterials != nullptr )
-            _psoManager.warmPinnedMaterialPSOs( *_host._pPinnedMaterials, viewModeMask );
+        if ( _state._host._pPinnedMaterials != nullptr )
+            _psoManager.warmPinnedMaterialPSOs( *_state._host._pPinnedMaterials, viewModeMask );
         _psoManager.finishFrameMaterialPSOs(); // 결정적 실행만 방금 넣은 줄을 끝내고 같은 프레임에 그린다
         // 이번 프레임의 PSO 가 정해졌다 — 드로우가 잠금 없이 읽을 표로 푼다.
         _psoManager.populateBatchPSOTable( viewModeMask );
@@ -826,44 +612,44 @@ namespace sw
             runFrameFeaturePhase( FrameFeaturePhase::PreRenderFrame, phase );
         }
         // 셰이더 메시지 선택도 그래프 앞에서 올린다(프레임 그래프의 `beginFrame` 이 링을 UAV 로 옮긴다).
-        _passExecutor.getFramePassRecorder().prepareGPUMessageControl( phase );
+        _recorder.getFramePassRecorder().prepareGPUMessageControl( phase );
     }
 
     bool FrameRenderer::submitFrame( IRHIDevice* pDevice, const utf8* pCallerName )
     {
         {
             SW_PROFILE_SCOPE( "RT.Packet.prepareCommandList" );
-            if ( _passExecutor.prepareCommandList( pDevice, pCallerName ) == false )
+            if ( _recorder.prepareCommandList( pDevice, pCallerName ) == false )
                 return false;
         }
 
         bool bOk = false;
         {
             SW_PROFILE_SCOPE( "RT.Packet.submitGraph" ); // 안쪽 `RT.Graph.executeParallel` 과의 차이가 그래프 바깥의 기록 준비 · 제출이다
-            bOk = _passExecutor.submitGraph( pDevice );
+            bOk = _recorder.submitGraph( pDevice );
         }
         _watchValues._occlusionTilesBuilt.store( _state.getMainView()._bOcclusionTilesThisFrame == SW_TRUE ? 1u : 0u );
-        _watchValues._occlusionTwoPhase.store( _passExecutor.getFramePassRecorder().isTwoPhaseOcclusionEnabled() ? 1u : 0u );
-        _watchValues._occlusionLatePhase.store( _passExecutor.getFramePassRecorder().hasLatePhaseRun() ? 1u : 0u );
-        _watchValues._meshletDraws.store( _passExecutor.getMeshletDrawCount() );
-        _watchValues._meshletShadowDraws.store( _passExecutor.getMeshletShadowDrawCount() );
+        _watchValues._occlusionTwoPhase.store( _recorder.getFramePassRecorder().isTwoPhaseOcclusionEnabled() ? 1u : 0u );
+        _watchValues._occlusionLatePhase.store( _recorder.getFramePassRecorder().hasLatePhaseRun() ? 1u : 0u );
+        _watchValues._meshletDraws.store( _recorder.getMeshletDrawCount() );
+        _watchValues._meshletShadowDraws.store( _recorder.getMeshletShadowDrawCount() );
         _watchValues._virtualShadowPages.store( _state._virtualShadow.getResidentPageCount() );
         _watchValues._virtualShadowPagesDrawn.store( static_cast<uint32>( _state._virtualShadow.getPageDraws().size() ) );
         _watchValues._strandHairStrands.store( _state._strandHairRenderer.computeSimulatedStrandCount() );
         _watchValues._strandHairShadowDraws.store( _state._strandHairRenderer.getShadowDrawCount() );
         _watchValues._waterRippleSources.store( _state._waterRipple.getSourceCount() );
         const uint32 pendingCodePSOs = _psoManager.takePendingGlobalPSOCount() + static_cast<uint32>( _listPassPSOChange.size() ); // 코드 PSO 와 패스 PSO 도 만드는 중이다
-        _lastPendingPSOBatchCount    = _passExecutor.getPendingPSOBatchCount() + pendingCodePSOs;
-        _lastBuildingPSOBatchCount   = _passExecutor.getBuildingPSOBatchCount() + pendingCodePSOs;
-        _lastFailedBatchCount        = _passExecutor.getFailedBatchCount();
+        _lastPendingPSOBatchCount    = _recorder.getPendingPSOBatchCount() + pendingCodePSOs;
+        _lastBuildingPSOBatchCount   = _recorder.getBuildingPSOBatchCount() + pendingCodePSOs;
+        _lastFailedBatchCount        = _recorder.getFailedBatchCount();
         // 물체가 빠진 면이 반사에 들어가지 않게 한다(다른 캡처의 `CaptureReadiness::isFrameComplete` 와 같은 까닭). 만드는 중인 배치만 세므로 끝나면 0 이다.
         if ( _lastPendingPSOBatchCount != 0 )
             _viewResources.getViewCapture().discardDrawn();
-        _watchValues._psoBaseFallbackBatches.store( _passExecutor.getBaseFallbackPSOBatchCount() );
-        _watchValues._psoBaseFallbackBatchesTotal.add( _passExecutor.getBaseFallbackPSOBatchCount() );
+        _watchValues._psoBaseFallbackBatches.store( _recorder.getBaseFallbackPSOBatchCount() );
+        _watchValues._psoBaseFallbackBatchesTotal.add( _recorder.getBaseFallbackPSOBatchCount() );
         // 타임스탬프 슬롯은 디바이스에 하나다 — 미리보기 렌더러가 읽고 켜고 끄면 주 렌더러의 GPU 시간이 흔들린다.
         // 시계가 스위치를 맞추고 끝난 프레임을 읽는다(자동 렌더 배율 표본). 읽은 프레임 한 벌을 프로파일러도 받는다.
-        if ( _host._pProfiler != nullptr )
+        if ( _state._host._pProfiler != nullptr )
         {
             SW_PROFILE_SCOPE( "RT.Packet.gpuTimestamps" );
             const RHITimestampFrame* pFrame = _state._gpuFrameClock.readBack( pDevice, _state._gpuPassTimeline.isRecording() );
@@ -876,7 +662,7 @@ namespace sw
     void FrameRenderer::prepareRealtimeProbes( const RHIUploadPhase& phase )
     {
         const bool bPipelineReady = _psoManager.getEnginePSO( "ProbeUpdate" ) != nullptr && _psoManager.getEnginePSO( "SceneVoxelize" ) != nullptr;
-        _state._probeUpdater.prepare( phase, _state._listFrameRealtimeProbe, _state._lightBuffer, _state._frameSkySource, _state._bHasFrameSky == SW_TRUE, bPipelineReady,
+        _state._probeUpdater.prepare( phase, _state._lightBuffer, _state._sky.getSource(), _state._sky.hasSky(), bPipelineReady,
                                       _state._gpuScene.isEveryMeshCreatedBeforeHandoff() == false, RenderConvergenceSample::readMaxGIError() );
     }
 
@@ -903,58 +689,6 @@ namespace sw
         return listView;
     }
 
-    void FrameRenderer::applyFrameSky( bool bHasSky, const SkyGradient& sky, const SkyLightConstants& skyLight )
-    {
-        // 셰이더 상수 배치는 SkyGradient 머리 주석이 기준이다(sky.hlsl 의 evaluateSky 가 같은 순서로 읽는다).
-        _state._bHasFrameSky   = bHasSky ? SW_TRUE : SW_FALSE;
-        _state._frameSkySource = bHasSky ? sky : SkyGradient{};
-        // HDRI 텍스처는 워커가 읽는다 — 다 읽기 전 프레임의 하늘은 검다(캔버스의 경로 이미지와 같다). 핸들이 참조를 쥔다.
-        const hashed_string hdriPath = bHasSky && sky._mode == SkyMode::Hdri ? sky._hdriTexture : hashed_string{};
-        if ( hdriPath != _state._skyHdriPath )
-        {
-            _state._skyHdriPath = hdriPath;
-            _state._skyHdriLoad = hdriPath.empty() || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false ? TextureHandle{}
-                                                                                                                      : engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>().request( hdriPath.view(), TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
-        }
-        if ( bHasSky == false )
-        {
-            _state._frameSky = FrameSkyState{};
-            return;
-        }
-        // 스카이 라이트의 자리는 같은 패킷의 프로브 원소 묶음(`populate` 가 받는 `_pLightProbe`)을 가리킨다 — 하늘이 없는 프레임은 위에서 0 으로 돌아갔다.
-        _state._frameSky._skyLight        = skyLight;
-        _state._frameSky._zenithExponent  = float4{ sky._zenithColor._x, sky._zenithColor._y, sky._zenithColor._z, sky._horizonExponent };
-        _state._frameSky._horizon         = float4{ sky._horizonColor._x, sky._horizonColor._y, sky._horizonColor._z, sky._hdriRotation };
-        _state._frameSky._groundIntensity = float4{ sky._groundColor._x, sky._groundColor._y, sky._groundColor._z, sky._intensity };
-
-        // 대기 산란 — 셰이더가 해 방향 · 색을 키 라이트 상수에서 읽으므로 여기에는 대기의 값만 싣는다. w 가 모드를 고른다(그러데이션 0 · 대기 1 · HDRI 2, sky.hlsl 머리 주석).
-        const SkyAtmosphere& atmosphere      = sky._atmosphere;
-        const float3         rayleigh        = atmosphere.computeRayleighBeta();
-        const float32        skyModeValue    = static_cast<float32>( static_cast<uint8>( sky._mode ) );
-        _state._frameSky._atmosphereRayleigh = float4{ rayleigh._x, rayleigh._y, rayleigh._z, skyModeValue };
-        _state._frameSky._atmosphereMie      = float4{ atmosphere.computeMieBeta(), SkyAtmosphere::kMieScaleHeightKm, atmosphere._mieAnisotropy, atmosphere._sunIntensity };
-        _state._frameSky._atmosphereGeometry = float4{ atmosphere._planetRadiusKm, atmosphere._atmosphereHeightKm, atmosphere._observerAltitudeKm, atmosphere._sunDiscAngle.radians() };
-
-        // 구름 층 — 바람 방향은 라디안을 단위 벡터로 바꿔 싣는다.
-        const SkyClouds& clouds      = sky._clouds;
-        _state._frameSky._cloudShape = float4{ MathUtil::saturate( clouds._coverage ), clouds._altitudeKm, clouds._scale, MathUtil::saturate( clouds._opacity ) };
-        _state._frameSky._cloudWind  = float4{ MathUtil::cos( clouds._windDirection.radians() ), MathUtil::sin( clouds._windDirection.radians() ), clouds._windSpeedKmPerSecond, clouds._softness };
-        _state._frameSky._cloudColor = float4{ clouds._color._x, clouds._color._y, clouds._color._z, static_cast<float32>( static_cast<uint8>( clouds._mode ) ) };
-        if ( clouds._mode != SkyCloudMode::Volumetric )
-            return;
-        // 볼륨 구름의 빛 — 프레임에 한 번 구한다(레이마치 셰이더가 대기를 다시 걷지 않는다). 해 색은 셰이더가 키 라이트 상수로 곱한다(sky.hlsl 의 두 갈래와 같다).
-        // 해 전달률은 층 가운데 높이에서 잰다 — 전달률 LUT 텍셀과 같은 적분이라 하늘 · 안개와 같은 값이다.
-        const bool                       bAtmosphere = sky._mode == SkyMode::Atmosphere;
-        const float32                    cloudMiddle = clouds._altitudeKm + clouds._thicknessKm * 0.5f;
-        const float3                     sunScale    = bAtmosphere ? atmosphere.computeSunTransmittance( sky._toSunDirection, cloudMiddle ) * ( atmosphere._sunIntensity * sky._intensity ) : float3{ 1.0f, 1.0f, 1.0f };
-        const SkyGradient::CloudLighting light       = sky.computeCloudLighting();
-        _viewResources.setSkyCloudResolutionDivisor( clouds._resolutionDivisor ); // 바뀌면 다음 트랜지언트 맞추기가 풀을 다시 만든다
-        _state._frameSky._cloudVolume  = float4{ clouds._thicknessKm, clouds._extinctionPerKm, clouds._historyWeight, static_cast<float32>( clouds._viewStepCount ) };
-        _state._frameSky._cloudSun     = float4{ sunScale._x, sunScale._y, sunScale._z, static_cast<float32>( clouds._scatterOctaveCount ) };
-        _state._frameSky._cloudAmbient = float4{ light._sky._x, light._sky._y, light._sky._z, MathUtil::saturate( clouds._bottomOcclusion ) };
-        _state._frameSky._cloudGround  = float4{ light._ground._x, light._ground._y, light._ground._z, MathUtil::saturate( clouds._multiScattering ) };
-    }
-
     void FrameRenderer::applyFrameShadow()
     {
         // 게임 스레드가 배치를 만들지 않은 프레임(씬 없음)이거나 그림자 품질이 그 사이 바뀌었으면 아틀라스 레이아웃을 지금 크기로 다시 만든다.
@@ -969,11 +703,17 @@ namespace sw
         _state._shadowCache.update( _state._frameShadow._listLocalTile, atlasResolution, _state._gpuScene.getStaticShadowGeneration(), _state._settings._bShadowCache != SW_FALSE );
     }
 
-    FrameViewResources::ViewPassSceneState FrameRenderer::prepareViewPassSceneState( const RHIUploadPhase& phase, const RenderFramePacket& packet )
+    FrameViewResources::ViewPassSceneState FrameRenderer::prepareViewPassSceneState( const RHIUploadPhase& phase, RenderFramePacket& packet )
     {
         // 지난 프레임 어느 뷰도 묻지 않은 텍스처(후처리 · 데칼)를 놓는다 — 이번 프레임의 데칼과 뷰들이 묻기 전에 한 번.
         _state._pathTextures.pruneUnused();
-        prepareFrameDecals( phase, packet );
+        const bool bHasDecalPass = _pipelineResource.hasPass( "Decal" );
+        if ( bHasDecalPass == false && packet._listDecal.empty() == false )
+        {
+            SW_LOG_WARNING_ONCE_ID( "FrameRenderer.DecalsWithoutDecalPass", "The scene has %# decals but pipeline '%#' has no Decal pass - DBuffer decals need a depth prepass (deferred or forward prepass pipeline) and are not drawn",
+                                    static_cast<uint32>( packet._listDecal.size() ), _pipeline._path );
+        }
+        _state._decals.prepare( phase, packet, bHasDecalPass, _state._pathTextures );
         FrameViewResources::ViewPassSceneState sceneState{};
         sceneState._bObjectMotion            = _state._gpuScene.hasObjectMotion() ? SW_TRUE : SW_FALSE;
         sceneState._bContactShadows          = _state._frameShadow.hasContactShadows() ? SW_TRUE : SW_FALSE;
@@ -981,13 +721,13 @@ namespace sw
         sceneState._bRefractionBatches       = _state._gpuScene.hasRefractionBatches() ? SW_TRUE : SW_FALSE;
         sceneState._bDistortionBatches       = _state._gpuScene.hasDistortionBatches() ? SW_TRUE : SW_FALSE;
         sceneState._bOrderIndependentBatches = _state._gpuScene.hasOrderIndependentBatches() ? SW_TRUE : SW_FALSE;
-        sceneState._bDecals                  = _state._listFrameDecalDraw.empty() ? SW_FALSE : SW_TRUE;
-        sceneState._bVolumetricClouds        = _state._bHasFrameSky == SW_TRUE && _state._frameSkySource._clouds._mode == SkyCloudMode::Volumetric ? SW_TRUE : SW_FALSE;
-        sceneState._bSkyAtmosphere           = _state._bHasFrameSky == SW_TRUE && _state._frameSkySource._mode == SkyMode::Atmosphere ? SW_TRUE : SW_FALSE;
+        sceneState._bDecals                  = _state._decals.getDraws().empty() ? SW_FALSE : SW_TRUE;
+        sceneState._bVolumetricClouds        = _state._sky.hasVolumetricClouds() ? SW_TRUE : SW_FALSE;
+        sceneState._bSkyAtmosphere           = _state._sky.hasAtmosphere() ? SW_TRUE : SW_FALSE;
         // 렌즈 플레어 스프라이트는 주 시점(패킷의 뷰-투영 · 화면비)으로 펼쳐 기록 전에 올린다 — 빛이 모두 화면 밖이면 0 이라 고르기가 패스를 뺀다. 추가 뷰는 플레어를 그리지 않는다.
         // 빈 화면(높이 0)은 그릴 것이 없다.
         if ( packet._viewportHeight > 0 )
-            _state._lensFlare.prepare( phase, _state._listFrameLensFlare, packet._viewProj, static_cast<float32>( packet._viewportWidth ) / static_cast<float32>( packet._viewportHeight ) );
+            _state._lensFlare.prepare( phase, packet._listLensFlare, packet._viewProj, static_cast<float32>( packet._viewportWidth ) / static_cast<float32>( packet._viewportHeight ) );
         else
             _state._lensFlare.prepare( phase, {}, packet._viewProj, 1.0f );
         // 이미지 구간의 텍스처 로드는 기록 전에 청한다(기록은 병렬일 수 있고 `requestReady` 는 항목을 더한다).
@@ -997,29 +737,32 @@ namespace sw
                 (void)_state._pathTextures.requestReady( *range._pTexturePath, "lens flare sprite" );
         }
         // 그릴 것이 없는 덧그리기 패스를 빼는 값 — 하늘 · 안개는 패킷이, 배치 · 입자 · 강조 비트는 스냅샷이 이미 실었다.
-        sceneState._bSky               = _state._bHasFrameSky;
+        sceneState._bSky               = _state._sky.hasSky() ? SW_TRUE : SW_FALSE;
         sceneState._bFog               = _fog.hasFrameFog() ? SW_TRUE : SW_FALSE;
         sceneState._bLensFlares        = _state._lensFlare.getSpriteCount() > 0 ? SW_TRUE : SW_FALSE;
         sceneState._bTransparentQueue  = _state._gpuScene.hasTransparentQueue() ? SW_TRUE : SW_FALSE;
         sceneState._bOutlineBatches    = _state._gpuScene.hasOutlineBatches() ? SW_TRUE : SW_FALSE;
         sceneState._highlightStyleMask = _state._gpuScene.getHighlightStyleMask();
         // 대기 LUT 가 읽는 값(sky.hlsl 의 g_SkyAtmosphere* · g_SkyGround · g_KeyLightDirIntensity.xyz) — `updateEngineConstants` 가 싣는 것과 같은 칸이다.
-        const float4& lightDir                     = _state._frameLight._dirIntensity;
-        sceneState._skyLUTInputs._arrAtmosphere[0] = _state._frameSky._atmosphereRayleigh;
-        sceneState._skyLUTInputs._arrAtmosphere[1] = _state._frameSky._atmosphereMie;
-        sceneState._skyLUTInputs._arrAtmosphere[2] = _state._frameSky._atmosphereGeometry;
-        sceneState._skyLUTInputs._arrAtmosphere[3] = _state._frameSky._groundIntensity;
+        const float4&        lightDir              = _state._frameLight._dirIntensity;
+        const FrameSkyState& skyConstants          = _state._sky.getConstants();
+        sceneState._skyLUTInputs._arrAtmosphere[0] = skyConstants._atmosphereRayleigh;
+        sceneState._skyLUTInputs._arrAtmosphere[1] = skyConstants._atmosphereMie;
+        sceneState._skyLUTInputs._arrAtmosphere[2] = skyConstants._atmosphereGeometry;
+        sceneState._skyLUTInputs._arrAtmosphere[3] = skyConstants._groundIntensity;
         sceneState._skyLUTInputs._toLight          = float4{ lightDir._x, lightDir._y, lightDir._z, 0.0f };
         const Duration materialClock               = Duration::fromSeconds( _state._gpuScene.getVertexAnimationTime() ); // 셰이더의 g_SwMaterialTime 과 같은 값
         // 먼 구름 맵의 폭은 파이프라인 XML 의 첨부가 정본이다. 패스가 없는 파이프라인은 0(맵을 굽지 않는다).
         const RenderGraphPassDesc*  pCloudFarPass = _pipelineResource.findUniquePass( "CloudFarBake" );
         const RenderPassAttachment* pCloudFarMap  = pCloudFarPass != nullptr ? _pipelineResource.getDesc().findAttachment( pCloudFarPass->_listOutput[0] ) : nullptr;
         const uint32                cloudFarWidth = pCloudFarMap != nullptr ? pCloudFarMap->_width : 0u;
-        sceneState._cloudFarInputs                = CloudFarInputs::make( _state._frameSky, _state._frameLight._colorAmbient, lightDir, materialClock, cloudFarWidth );
+        sceneState._cloudFarInputs                = CloudFarInputs::make( skyConstants, _state._frameLight._colorAmbient, lightDir, materialClock, cloudFarWidth );
         // 볼륨 안개 — 파이프라인의 froxel 패스와 그 PSO 가 있어야 켠다(없으면 상태가 이유를 낸다). 추가 뷰는 고르기에서 뺀다(`prepareExtraView`).
-        const RenderGraphPassDesc* pFogVolumePass = _pipelineResource.findUniquePass( "VolumetricFog" );
-        const bool                 bFogPassReady  = pFogVolumePass != nullptr && _psoManager.getPassPSO( *pFogVolumePass ) != nullptr;
-        _fog.prepareVolumetricFog( _pDevice != nullptr, bFogPassReady, engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._volumetricFog );
+        const RenderGraphPassDesc*   pFogVolumePass = _pipelineResource.findUniquePass( "VolumetricFog" );
+        const bool                   bFogPassReady  = pFogVolumePass != nullptr && _psoManager.getPassPSO( *pFogVolumePass ) != nullptr;
+        const VolumetricFogSettings& fogConfig      = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._volumetricFog;
+        _fog.prepareVolumetricFog( _pDevice != nullptr, bFogPassReady, fogConfig );
+        _fog.uploadLocalVolumes( phase, packet._listLocalFogVolume, packet._listSmokeHole, packet._viewProj, fogConfig._maxLocalVolumeCount );
         sceneState._bVolumetricFog = _fog.getVolumeState() == FogVolumeState::Active ? SW_TRUE : SW_FALSE;
         return sceneState;
     }
@@ -1027,23 +770,21 @@ namespace sw
     FrameViewResources::ViewPassSceneState FrameRenderer::narrowSceneStateToView( const FrameViewResources::ViewPassSceneState& sceneState, const Frustum& frustum, uint32 viewLayerMask ) const
     {
         FrameViewResources::ViewPassSceneState viewState = sceneState;
-        if ( viewState._bDecals == SW_TRUE && ContainerUtil::containsIf( _state._listFrameDecalDraw, [&frustum, viewLayerMask]( const FrameRenderState::FrameDecalDraw& draw )
-        { return draw.isInLayers( viewLayerMask ) && draw._element.overlaps( frustum ); } ) == false )
+        if ( viewState._bDecals == SW_TRUE && _state._decals.overlapsView( frustum, viewLayerMask ) == false )
             viewState._bDecals = SW_FALSE;
         if ( viewState._bContactShadows == SW_TRUE && _state._frameShadow.hasContactShadowsIn( frustum ) == false )
             viewState._bContactShadows = SW_FALSE;
         return viewState;
     }
 
-    void FrameRenderer::updateEngineConstants( const RHIUploadPhase& phase, FramePassContext& context, const float4x4& mainViewProj, const FrameViewResources::ViewPassSceneState& sceneState )
+    void FrameRenderer::updateEngineConstants( FramePassContext& context, const float4x4& mainViewProj, const FrameViewResources::ViewPassSceneState& sceneState )
     {
         // 프레임당 한 번 프레임 시드(_state._frameContext)에만 채운다. 패스 컨텍스트는 이 시드를 복사해
         // 가므로(onGraphPassExecute) 패스마다 다시 계산할 필요가 없고, 드로우마다는 더더욱 없다.
         //
         // 주 시점 뷰-투영은 호출자가 카메라에서 만들어 넘긴다(씬 직접 경로는 씬의 게임 카메라, 패킷 경로는 패킷의 주 시점).
         // 그림자는 `applyFrameShadow` 가 준비한 주 시점의 것이다(그림자 빛이 없으면 그림자 없는 뷰).
-        _passExecutor.applyViewShadowConstants( context, _state.getMainView()._shadow );
-        uploadLocalFogVolumes( phase, mainViewProj, sceneState._bVolumetricFog == SW_TRUE );
+        _recorder.applyViewShadowConstants( context, _state.getMainView()._shadow );
         _state.getMainView()._shadowCullInput.setViewProjection( _state.getMainView()._shadow._cullViewProj );
 
         _state.getMainView().beginViewHistory();
@@ -1069,28 +810,11 @@ namespace sw
             publishRenderTargets();
         if ( selection._bTargetsChanged == SW_TRUE )
             reportRenderTargetMemory();
-        _passExecutor.applyViewProjection( context, _state.getMainView(), mainViewProj );
+        _recorder.applyViewProjection( context, _state.getMainView(), mainViewProj );
 
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::KeyLightDirIntensity ), _state._frameLight._dirIntensity );
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::KeyLightColor ), _state._frameLight._colorAmbient );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyZenith ), _state._frameSky._zenithExponent );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyHorizon ), _state._frameSky._horizon );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyGround ), _state._frameSky._groundIntensity );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyAtmosphereRayleigh ), _state._frameSky._atmosphereRayleigh );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyAtmosphereMie ), _state._frameSky._atmosphereMie );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyAtmosphereGeometry ), _state._frameSky._atmosphereGeometry );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyCloudShape ), _state._frameSky._cloudShape );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyCloudWind ), _state._frameSky._cloudWind );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyCloudColor ), _state._frameSky._cloudColor );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyCloudVolume ), _state._frameSky._cloudVolume );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyCloudSun ), _state._frameSky._cloudSun );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyCloudAmbient ), _state._frameSky._cloudAmbient );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyCloudGround ), _state._frameSky._cloudGround );
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyLight ), _state._frameSky._skyLight._location );
-        for ( uint32 element = 0; element < shaderslot::kLightProbeFloat4Count; ++element )
-        {
-            context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SkyLightAmbient0, element ), _state._frameSky._skyLight._arrAmbient[element] );
-        }
+        _state._sky.writeEngineConstants( context._passValues );
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogColorDensity ), _fog.getFrameFog()._colorDensity );
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogHeightParams ), _fog.getFrameFog()._heightParams );
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogInscatter ), _fog.getFrameFog()._inscatter );
@@ -1111,7 +835,7 @@ namespace sw
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::OutlineColor ), kDefaultOutlineColor );
         // 지난 프레임 어느 뷰도 묻지 않은 후처리 머티리얼의 원소 버퍼를 놓는다.
         _postProcessMaterials.pruneUnused();
-        _passExecutor.applyViewEngineConstants( context, _state.getMainView() );
+        _recorder.applyViewEngineConstants( context, _state.getMainView() );
     }
 
     void FrameRenderer::requestPipeline( const RenderPipelineRequest& pipeline, PassPSOReadyDelegate onReady )
@@ -1232,7 +956,7 @@ namespace sw
             createPassResources();
             return;
         }
-        _passExecutor.ensureNanCheck();
+        _recorder.ensureNanCheck();
         createPassPSOs();
         _passResourcesEnvironment = _psoManager.getPassEnvironment();
     }
@@ -1275,7 +999,7 @@ namespace sw
         _state._deform.createConstantBuffers( _pDevice );
 
         // 패스 실행의 상주 자원(assert 링 · NaN 감시 · 컬링 자리표)을 PSO 보다 먼저 만든다 — assert 변형 PSO 는 assert 링 없이는 돌릴 수 없다.
-        _passExecutor.ensureResources();
+        _recorder.ensureResources();
 
         // 엔진 패스 PSO · 출력 포맷 변형(셋업에서만 만든다 — 패스는 병렬로 기록된다).
         createPassPSOs();
@@ -1325,26 +1049,13 @@ namespace sw
             releaseViewCullBuffers( *pView );
             releaseViewTransparentOrder( *pView );
         }
-        // 주 시점 캐스케이드 컬링 상수버퍼도 마찬가지다(prepareCascadeCullInputs 가 다시 만든다).
-        for ( RenderView& cascadeInput : _state._arrCascadeCullInput )
-        {
-            cascadeInput._cullCb.release( _pDevice );
-        }
-        _state._cascadeCullCount = 0;
-        // 점광 · 스폿 컬링 상수버퍼도 마찬가지다(prepareLocalShadowCullInputs 가 다시 만든다).
-        for ( RenderView& localInput : _state._listLocalShadowCullInput )
-        {
-            localInput._cullCb.release( _pDevice );
-        }
-        _state._localShadowCullCount = 0;
-        _passExecutor.releaseResources();
+        // 그림자 타일의 컬링 상수버퍼도 마찬가지다(assignCullSlots 가 다시 만든다).
+        _state._cullSlots.release( _pDevice );
+        _recorder.releaseResources();
         _state._deform._meshMorphPool.release( _pDevice );
         _state._deform._vertexAnimationPool.release( _pDevice );
         // 기능이 쥔 디바이스 자원(라이트 버퍼 · 안개 · 프로브 · 캔버스 · 입자 …)은 기능 표가 놓는다. 다음 프레임의 준비 단계가 다시 만든다.
         runFeaturePhase( FrameFeaturePhase::ReleaseDeviceResources, _pDevice );
-        // HDRI 텍스처의 참조를 놓는다 — 다음 프레임의 하늘이 새 디바이스에 다시 청한다(경로를 비워 다르게 본다).
-        _state._skyHdriLoad   = TextureHandle{};
-        _state._skyHdriPath   = hashed_string{};
         _state._surfaceDeform = SurfaceDeformBinding{};
         _bPassResourcesReady  = SW_FALSE;
     }
@@ -1389,8 +1100,8 @@ namespace sw
         if ( _pDevice == nullptr )
             return;
 
-        uint32 width  = FrameRendererUtil::kDefaultTransientSize;
-        uint32 height = FrameRendererUtil::kDefaultTransientSize;
+        uint32 width  = TransientAttachmentPool::kDefaultSize;
+        uint32 height = TransientAttachmentPool::kDefaultSize;
         if ( overrideWidth > 0 && overrideHeight > 0 )
         {
             width  = overrideWidth;
@@ -1419,10 +1130,10 @@ namespace sw
         const uint32              width      = _state._outputWidth;
         const uint32              height     = _state._outputHeight;
         const RenderViewSettings& settings   = _state.getMainView()._settings;
-        const uint32              poolWidth  = FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( width ) * settings._screenRect._z,
-                                                                                         settings._resolutionScale, settings._upscaleZoom );
-        const uint32              poolHeight = FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( height ) * settings._screenRect._w,
-                                                                                         settings._resolutionScale, settings._upscaleZoom );
+        const uint32              poolWidth  = RenderViewSettings::computeViewPoolExtent( static_cast<float32>( width ) * settings._screenRect._z,
+                                                                                          settings._resolutionScale, settings._upscaleZoom );
+        const uint32              poolHeight = RenderViewSettings::computeViewPoolExtent( static_cast<float32>( height ) * settings._screenRect._w,
+                                                                                          settings._resolutionScale, settings._upscaleZoom );
         if ( _viewResources.updateViewTransients( _state.getMainView(), poolWidth, poolHeight, _state._transientAliasGeneration, true ) )
         {
             publishRenderTargets(); // 놓은 첨부를 목록에서 뺀다 — 새 첨부는 패스 고르기가 만든 뒤 다시 싣는다(`updateEngineConstants`)
@@ -1475,8 +1186,8 @@ namespace sw
     void FrameRenderer::releaseTransientResources()
     {
         // 목록을 먼저 비운다. 놓는 도중에 UI 가 죽은 핸들을 집어 가면 안 된다.
-        if ( _host._pRenderTargets != nullptr )
-            _host._pRenderTargets->clear();
+        if ( _state._host._pRenderTargets != nullptr )
+            _state._host._pRenderTargets->clear();
 
         for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
@@ -1511,8 +1222,8 @@ namespace sw
 
     void FrameRenderer::publishRenderTargets() const
     {
-        RenderTargetRegistrySubsystem* const pRegistry = _host._pRenderTargets; // 목록은 주 렌더러의 것이다(화면 밖 렌더러는 호스트가 없다)
-        IRenderDebugHook* const              pChecks   = _passExecutor.findDebugChecks();
+        RenderTargetRegistrySubsystem* const pRegistry = _state._host._pRenderTargets; // 목록은 주 렌더러의 것이다(화면 밖 렌더러는 호스트가 없다)
+        IRenderDebugHook* const              pChecks   = _recorder.findDebugChecks();
         if ( pRegistry == nullptr || pChecks == nullptr )
             return;
 
@@ -1571,7 +1282,7 @@ namespace sw
                 view.markFrameSkipped();
         }
 
-        // 이번 요청에 없는 뷰(카메라가 사라졌다)는 놓는다. 컬링 칸은 목록 순서다 — 뷰마다 둘(시점, 그림자).
+        // 이번 요청에 없는 뷰(카메라가 사라졌다)는 놓는다.
         for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
             if ( pView->_bSeenThisFrame == SW_FALSE )
@@ -1579,75 +1290,60 @@ namespace sw
         }
         VectorUtil::removeIf( _state._listView, []( const unique_ptr<FrameViewTarget>& pView )
         { return pView->_bSeenThisFrame == SW_FALSE; } );
-        for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( _state._listView.size() ); ++viewIndex )
-        {
-            _state._listView[viewIndex]->_cullSlot       = viewIndex * kCullSlotsPerView;
-            _state._listView[viewIndex]->_shadowCullSlot = viewIndex * kCullSlotsPerView + 1u;
-        }
-        // 캐스케이드 컬링 슬롯은 뷰 슬롯 뒤에 붙는다. 슬롯 수가 바뀌면(캐스케이드 수 · 스위치) 새 칸의 버퍼는 다음 업로드가 만든다.
-        _state._cascadeCullSlotBase = static_cast<uint32>( _state._listView.size() ) * kCullSlotsPerView;
-        _state._cascadeCullCount    = prepareCascadeCullInputs();
-        // 점광 · 스폿 컬링 슬롯은 캐스케이드 슬롯 뒤다. 잡아 둔 칸(`_listLocalShadowCullInput`) 수만큼 슬롯을 지켜 빛이 들고 나도 슬롯 수가 흔들리지 않는다.
-        _state._localShadowCullSlotBase = _state._cascadeCullSlotBase + _state._cascadeCullCount;
-        _state._localShadowCullCount    = prepareLocalShadowCullInputs();
-        // 비 가림 맵의 컬링 슬롯은 그 뒤다 — 맵을 그리는 프레임만 하나 늘린다.
-        const uint32 rainCullSlot = _state._localShadowCullSlotBase + static_cast<uint32>( _state._listLocalShadowCullInput.size() );
-        _state._rainOcclusion.setCullSlot( rainCullSlot );
-        // 가상 그림자 페이지의 컬링 슬롯은 맨 뒤다(레벨마다 하나) — 그릴 페이지가 있는 프레임만 늘린다.
-        const uint32 pageCullSlot = rainCullSlot + ( _state._rainOcclusion.isActive() ? 1u : 0u );
-        _state._virtualShadow.setCullSlotBase( pageCullSlot );
-        const bool bHasPageDraws = _state._virtualShadow.getPageDraws().empty() == false;
-        assignCullSlotVisibility( pageCullSlot + ( bHasPageDraws ? VirtualShadowClipmap::kLevelCount : 0u ) );
+        assignCullSlots();
     }
 
-    void FrameRenderer::assignCullSlotVisibility( uint32 slotCount )
+    void FrameRenderer::assignCullSlots()
     {
-        // 슬롯 수와 값을 한 목록으로 넘긴다. 잡아 두기만 한 점광 칸(`_listLocalShadowCullInput` 가운데 이번 프레임 타일이 없는 칸)은 기본값이다.
-        vector<GPUCullSlotVisibility>& listSlot = _state._listScratchCullSlot;
-        listSlot.assign( slotCount, GPUCullSlotVisibility{} );
-        // 번호를 센 곳(prepareExtraViews)과 어긋나면 그 슬롯 값을 버리지 않고 모든 구성에서 오류로 알린다.
-        const auto setSlot = [&listSlot]( uint32 slot, const GPUCullSlotVisibility& visibility )
-        {
-            if ( SW_ENSURE( slot < listSlot.size(), "Cull slot %# is outside the %# slots of this frame", slot, listSlot.size() ) )
-                listSlot[slot] = visibility;
-        };
-        const FrameShadowData& frame = _state._frameShadow;
+        const RenderSettings& render = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render;
+        if ( render._bRectLightShadows )
+            SW_LOG_ERROR_ONCE_ID( "FrameRenderer.RectLightShadowsMissing", "EngineConfig _render._bRectLightShadows is on, but rect lights have no shadow path yet - they draw unshadowed" );
+
+        CullSlots& slots = _state._cullSlots;
+        slots.beginFrame();
         // 그림자 슬롯은 그릴 것의 조명 채널을 빛의 채널로 거르고 뷰 카메라의 렌더 레이어는 보지 않는다(언리얼 조명 채널 · Godot shadow_caster_mask). 점광 · 스폿 타일 슬롯을 모든 뷰가 나눠 쓰므로
         // 카메라 레이어로 거르면 추가 뷰가 주 시점 레이어의 그림자를 받는다. 합친 칸은 그 칸을 읽는 빛(방향광 · 자기 슬롯이 없는 타일) 모두의 채널 합이다.
-        const ViewShadowData& mainShadow     = _state.getMainView()._shadow;
-        uint32                shadowChannels = 0;
+        const vector<ShadowTileDraw>& listLocalTile  = _state._frameShadow._listLocalTile;
+        const ViewShadowData&         mainShadow     = _state.getMainView()._shadow;
+        uint32                        shadowChannels = 0;
         for ( uint32 cascadeIndex = 0; cascadeIndex < mainShadow._cascadeCount && cascadeIndex < shaderslot::kShadowCascadeMax; ++cascadeIndex )
         {
             shadowChannels |= mainShadow._arrCascadeTile[cascadeIndex]._lightingChannels;
         }
-        for ( const ShadowTileDraw& tile : frame._listLocalTile )
+        for ( const ShadowTileDraw& tile : listLocalTile )
         {
             shadowChannels |= tile._lightingChannels;
         }
-        for ( const unique_ptr<FrameViewTarget>& pView : _state._listView )
+        for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
             // 렌더 텍스처 뷰(CCTV · 백미러)는 캡처 패스다(언리얼 bHiddenInSceneCapture 자리). 나머지(주 시점 · 화면 사각형 · 에디터 뷰)는 메인 패스다.
             const GPUInstance::Flag pass = pView->_outputType == RenderViewOutputType::RenderTexture ? GPUInstance::Flag::Capture : GPUInstance::Flag::MainPass;
-            setSlot( pView->_cullSlot, GPUCullSlotVisibility::makeView( pass, pView->_settings._renderLayerMask ) );
-            setSlot( pView->_shadowCullSlot, GPUCullSlotVisibility::makeShadow( shadowChannels ) );
+            pView->_cullSlot             = slots.add( GPUCullSlotVisibility::makeView( pass, pView->_settings._renderLayerMask ) );
+            pView->_shadowCullSlot       = slots.add( GPUCullSlotVisibility::makeShadow( shadowChannels ) );
         }
-        for ( uint32 cascadeIndex = 0; cascadeIndex < _state._cascadeCullCount; ++cascadeIndex )
-        {
-            setSlot( _state._cascadeCullSlotBase + cascadeIndex, GPUCullSlotVisibility::makeShadow( mainShadow._arrCascadeTile[cascadeIndex]._lightingChannels ) );
-        }
-        for ( uint32 tileIndex = 0; tileIndex < _state._localShadowCullCount; ++tileIndex )
-        {
-            setSlot( _state._localShadowCullSlotBase + tileIndex, GPUCullSlotVisibility::makeShadow( frame._listLocalTile[tileIndex]._lightingChannels ) );
-        }
+
+        // 캐스케이드 하나뿐이면 합친 칸이 곧 그 캐스케이드라 나눌 이득이 없다. 그림자 없는 뷰(`makeUnshadowedView`)도 캐스케이드 1 이다.
+        const bool bHasCascades = mainShadow._bValid == SW_TRUE && mainShadow._cascadeCount >= 2;
+        // 점광 · 스폿 타일이 슬롯 상한을 넘으면 합친 칸이 넘친 타일을 그린다. 방향광이 그 칸에 남으면 화면 크기 문턱이 통째로 꺼져 작은 그림자가 튀므로 나눈다.
+        const bool bLocalTileOverflow = listLocalTile.size() > render._shadowLocalCullSlotLimit;
+        const bool bSplitCascades     = _state._settings._bShadowCascadeCulling != SW_FALSE || bLocalTileOverflow;
+        if ( bHasCascades && bSplitCascades )
+            slots.addCascades( *_pDevice, mainShadow );
+        slots.addLocalShadows( *_pDevice, listLocalTile, render._shadowLocalCullSlotLimit );
         // 비 가림 맵은 보이는 물체가 비를 막으므로 메인 패스 비트를 본다(그림자만 드리우는 대역은 막지 않는다). 뷰에 매이지 않은 맵이라 레이어는 모두다.
         if ( _state._rainOcclusion.isActive() )
-            setSlot( _state._rainOcclusion.getCullSlot(), GPUCullSlotVisibility::makeView( GPUInstance::Flag::MainPass, GPUInstance::kAllLayers ) );
-        for ( uint32 level = 0; level < VirtualShadowClipmap::kLevelCount; ++level )
+            _state._rainOcclusion.setCullSlot( slots.add( GPUCullSlotVisibility::makeView( GPUInstance::Flag::MainPass, GPUInstance::kAllLayers ) ) );
+        // 가상 그림자 페이지는 그릴 페이지가 있는 프레임만 레벨 수만큼 늘린다. 그리지 않는 레벨의 값은 기본값이다.
+        if ( _state._virtualShadow.getPageDraws().empty() == false )
         {
-            if ( _state._virtualShadow.isLevelDrawn( level ) )
-                setSlot( _state._virtualShadow.getCullSlot( level ), GPUCullSlotVisibility::makeShadow( mainShadow._arrCascadeTile[0]._lightingChannels ) );
+            _state._virtualShadow.setCullSlotBase( static_cast<uint32>( slots.getVisibility().size() ) );
+            for ( uint32 level = 0; level < VirtualShadowClipmap::kLevelCount; ++level )
+            {
+                slots.add( _state._virtualShadow.isLevelDrawn( level ) ? GPUCullSlotVisibility::makeShadow( mainShadow._arrCascadeTile[0]._lightingChannels ) : GPUCullSlotVisibility{} );
+            }
         }
-        _state._gpuScene.setCullSlots( listSlot );
+        // 슬롯 수가 바뀌면(캐스케이드 수 · 스위치) 새 칸의 버퍼는 다음 업로드가 만든다.
+        _state._gpuScene.setCullSlots( slots.getVisibility() );
     }
 
     void FrameRenderer::prepareRainOcclusion( const RenderFramePacket& packet )
@@ -1667,7 +1363,7 @@ namespace sw
     {
         // 페이지는 컬링 뷰의 간접 인자로 그리고 조명 셰이더가 풀을 읽는다 — 하나라도 안 되면 끈다(캐스케이드만 쓴다).
         const bool bPoolUnreadable = _pDevice != nullptr && FrameVirtualShadow::isSupported( _pDevice->getBackendType() ) == false;
-        const bool bSupported      = _pDevice != nullptr && bPoolUnreadable == false && _passExecutor.getFramePassRecorder().usesGPUGeneratedCommands();
+        const bool bSupported      = _pDevice != nullptr && bPoolUnreadable == false && _recorder.getFramePassRecorder().usesGPUGeneratedCommands();
         const bool bRequested      = _state._settings._bVirtualShadowMap != SW_FALSE;
         const bool bEnabled        = bSupported && bRequested;
         // GPU 컬링은 PSO 가 준비될 때까지 잠깐 꺼져 있을 수 있어 백엔드가 못 하는 것만 알린다.
@@ -1675,7 +1371,7 @@ namespace sw
             SW_LOG_WARNING_ONCE_ID( "FrameRenderer.VirtualShadowUnsupported", "gv_virtualShadowMap 을 켰지만 이 백엔드는 단계 텍스처 한도가 모자라 페이지 풀을 읽지 못합니다. 방향광 그림자는 캐스케이드만 그립니다" );
 
         // 지난 프레임 깊이의 타일 — 고운 레벨의 페이지를 보이는 곳으로 거른다. 입력이 사는 동안 잡는다.
-        const shared_ptr<const OcclusionTileSnapshot> pDepthTiles = _passExecutor.getOcclusionSnapshot();
+        const shared_ptr<const OcclusionTileSnapshot> pDepthTiles = _recorder.getOcclusionSnapshot();
 
         VirtualShadowInput        input{};
         const VirtualShadowInput* pInput      = nullptr;
@@ -1702,63 +1398,6 @@ namespace sw
             }
         }
         _state._virtualShadow.beginFrame( _pDevice, bEnabled, pInput, depthFormat, _state._frameShadow._listTileElement );
-    }
-
-    uint32 FrameRenderer::prepareLocalShadowCullInputs()
-    {
-        const RenderSettings& render    = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render;
-        const uint32          slotLimit = render._shadowLocalCullSlotLimit;
-        if ( render._bRectLightShadows )
-            SW_LOG_ERROR_ONCE_ID( "FrameRenderer.RectLightShadowsMissing", "EngineConfig _render._bRectLightShadows is on, but rect lights have no shadow path yet - they draw unshadowed" );
-        // 상한이 줄었으면(설정을 다시 읽었다) 넘는 칸을 놓는다. 그 밖에는 줄이지 않는다.
-        while ( _state._listLocalShadowCullInput.size() > slotLimit )
-        {
-            _state._listLocalShadowCullInput.back()._cullCb.release( _pDevice );
-            _state._listLocalShadowCullInput.pop_back();
-        }
-        if ( _pDevice == nullptr )
-            return 0;
-        // 타일(점광은 면)마다 그 타일의 뷰-투영으로 거른다. 점광 면 여섯이 빛 전체 목록을 나눠 쓰면 정점 일이 여섯 배다(언리얼 VSM 도 큐브 면마다 뷰로 거른다).
-        const vector<ShadowTileDraw>& listTile  = _state._frameShadow._listLocalTile;
-        const uint32                  tileCount = MathUtil::min( static_cast<uint32>( listTile.size() ), slotLimit );
-        if ( _state._listLocalShadowCullInput.size() < tileCount )
-            _state._listLocalShadowCullInput.resize( tileCount );
-        for ( uint32 tileIndex = 0; tileIndex < tileCount; ++tileIndex )
-        {
-            RenderView& input = _state._listLocalShadowCullInput[tileIndex];
-            if ( input._cullCb.isValid() == false && input._cullCb.create( _pDevice, sizeof( GPUCullParams ) ) == false )
-            {
-                // 만들지 못하면 이 프레임은 모든 타일이 합친 칸이다(같은 그림, 컬링만 덜 좁다).
-                SW_LOG_ERROR_ID( "FrameRenderer.FailedCreateLocalShadowCullConstant", "Failed to create the cull constant buffer of point/spot shadow tile %# - the combined shadow cull slot is used this frame", tileIndex );
-                return 0;
-            }
-            input.setViewProjection( listTile[tileIndex]._viewProj );
-        }
-        return tileCount;
-    }
-
-    uint32 FrameRenderer::prepareCascadeCullInputs()
-    {
-        // 캐스케이드 하나뿐이면 합친 칸이 곧 그 캐스케이드라 나눌 이득이 없다. 그림자 없는 뷰(`makeUnshadowedView`)도 캐스케이드 1 이다.
-        const ViewShadowData& shadow       = _state.getMainView()._shadow;
-        const bool            bHasCascades = shadow._bValid == SW_TRUE && shadow._cascadeCount >= 2;
-        // 점광 · 스폿 타일이 슬롯 상한을 넘으면 합친 칸이 넘친 타일을 그린다. 방향광이 그 칸에 남으면 화면 크기 문턱이 통째로 꺼져 작은 그림자가 튀므로 나눈다.
-        const uint32 localSlotLimit     = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._shadowLocalCullSlotLimit;
-        const bool   bLocalTileOverflow = _state._frameShadow._listLocalTile.size() > localSlotLimit;
-        const bool   bWanted            = _state._settings._bShadowCascadeCulling != SW_FALSE || bLocalTileOverflow;
-        const bool   bEnabled           = bWanted && _pDevice != nullptr && bHasCascades;
-        if ( bEnabled == false )
-            return 0;
-        for ( uint32 cascadeIndex = 0; cascadeIndex < shadow._cascadeCount; ++cascadeIndex )
-        {
-            RenderView& input = _state._arrCascadeCullInput[cascadeIndex];
-            if ( input._cullCb.isValid() || input._cullCb.create( _pDevice, sizeof( GPUCullParams ) ) )
-                continue;
-            // 만들지 못하면 이 프레임은 합친 칸으로 돌아간다(같은 결과, 컬링만 덜 좁다). 칸마다 부분적으로 섞어 쓰지 않는다.
-            SW_LOG_ERROR_ID( "FrameRenderer.FailedCreateCullConstant", "Failed to create the cull constant buffer of shadow cascade %# - the combined shadow cull slot is used this frame", cascadeIndex );
-            return 0;
-        }
-        return shadow._cascadeCount;
     }
 
     FrameViewTarget& FrameRenderer::getOrCreateExtraView( uint64 viewID )
@@ -1862,8 +1501,8 @@ namespace sw
         // 정수 업스케일(화면 사각형 뷰)이면 사각형 픽셀 / 배율(내림)이다. 렌더 텍스처 · 호스트 타깃은 자기 크기에 그대로 그린다.
         const float32 scale  = MathUtil::clamp( view._settings._resolutionScale, CameraRenderOutput::kMinResolutionScale, CameraRenderOutput::kMaxResolutionScale );
         const uint32  zoom   = view._outputType == RenderViewOutputType::ScreenRect ? view._settings._upscaleZoom : 0u;
-        const uint32  width  = FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( view._outputWidth ), scale, zoom );
-        const uint32  height = FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( view._outputHeight ), scale, zoom );
+        const uint32  width  = RenderViewSettings::computeViewPoolExtent( static_cast<float32>( view._outputWidth ), scale, zoom );
+        const uint32  height = RenderViewSettings::computeViewPoolExtent( static_cast<float32>( view._outputHeight ), scale, zoom );
         (void)_viewResources.updateViewTransients( view, width, height, _state._transientAliasGeneration, false );
         view.updateViewRect( zoom > 0 ? 1.0f : view._settings._rectScale );
         // 기록을 버릴지는 컬링(가림 판정)이 기록 전에 보므로 그리기(renderExtraView)가 아니라 여기서 정한다.
@@ -2176,14 +1815,15 @@ namespace sw
         static void releaseLightBuffer( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._lightBuffer.release( pDevice ); }
         static void releaseRainOcclusion( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._rainOcclusion.release( pDevice ); }
         static void releaseVirtualShadow( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._virtualShadow.release( pDevice ); }
-        // 볼륨 안개는 froxel 패스 둘(뷰 그래프)이 그린다. 켤지는 패스 고르기(`prepareViewPassSceneState`)가, 지역 볼륨 버퍼는 주 시점 뷰-투영이 정해진 뒤(`uploadLocalFogVolumes`)가 올린다.
-        static void releaseVolumetricFog( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._localFogVolumeBuffer.release( pDevice ); }
+        // 볼륨 안개는 froxel 패스 둘(뷰 그래프)이 그린다. 켤지는 패스 고르기(`prepareViewPassSceneState`)가, 지역 볼륨 버퍼는 그 바로 뒤(`FrameFog::uploadLocalVolumes`)가 올린다.
+        static void releaseVolumetricFog( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._fog.release( pDevice ); }
         static void releaseRealtimeProbes( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._probeUpdater.release( pDevice ); }
         static void discardRealtimeProbeHistory( FrameRenderer& renderer, IRHIDevice* /*pDevice*/ ) { renderer._state._probeUpdater.discardHistory(); }
 
         // --- 디바이스 자원만 쥔 기능 ---
         static void releaseLensFlare( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._lensFlare.release( pDevice ); }
-        static void releaseDecalBuffer( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._decalBuffer.release( pDevice ); }
+        static void releaseDecals( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._decals.release( pDevice ); }
+        static void releaseSky( FrameRenderer& renderer, IRHIDevice* /*pDevice*/ ) { renderer._state._sky.release(); }
         static void releasePathTextures( FrameRenderer& renderer, IRHIDevice* /*pDevice*/ ) { renderer._state._pathTextures.release(); }
         static void releasePostProcessMaterials( FrameRenderer& renderer, IRHIDevice* /*pDevice*/ ) { renderer._postProcessMaterials.release(); }
         static void releaseShadowCache( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._shadowCache.releaseLayer( pDevice ); }
@@ -2224,7 +1864,7 @@ namespace sw
         static void preRenderCanvas( FrameRenderer& renderer, const RHIUploadPhase& phase )
         {
             // 캔버스의 아틀라스 텍스처, 사각형 버퍼, 렌더 텍스처 대상을 기록 전에 갖춘다(Canvas 패스와 대상 그리기는 그리기만 한다).
-            renderer._state._canvasRenderer.prepareFrame( phase, renderer._state._canvasFrame, renderer._psoManager.getCache() );
+            renderer._state._canvasRenderer.prepareFrame( phase, renderer._psoManager.getCache() );
         }
         // 캔버스 거울은 남고 디바이스 자원만 놓는다 — 다음 프레임의 preRenderCanvas 가 다시 올린다.
         static void releaseCanvas( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._canvasRenderer.release( pDevice ); }
@@ -2242,7 +1882,7 @@ namespace sw
             state._particleRenderer.ensurePSO( renderer._psoManager, state._gpuScene.getParticleBatches().empty() == false );
             state._particleRenderer.prepareFrame( phase, state._gpuScene.getParticleBatches(), vector_reference<const uint32>( state._gpuScene.getParticleOrder() ), state._gpuScene.getVFXMeshEmitters(),
                                                   vector_reference<const VFXGPUParticleSortJob>( state._gpuScene.getGPUParticleSortJobs() ), state._gpuScene.getGPUParticleOrderCount(),
-                                                  renderer._passExecutor.getFramePassRecorder().makeVFXSimulationInput() );
+                                                  renderer._recorder.getFramePassRecorder().makeVFXSimulationInput() );
         }
         static void releaseParticles( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._particleRenderer.release( pDevice ); }
         static void warmStrandHair( FrameRenderer& renderer, vector<RHIPipelineStateDesc>& inoutListDesc )
@@ -2263,12 +1903,10 @@ namespace sw
         }
         static void preRenderStrandHair( FrameRenderer& renderer, const RHIUploadPhase& phase )
         {
-            // 그룸 버퍼 · PSO 를 기록 전에 갖춘다. 끄면 그룸이 없는 것과 같아 버퍼를 놓는다.
+            // 그룸 버퍼 · PSO 를 기록 전에 갖춘다.
             FrameRenderState& state = renderer._state;
-            if ( state._settings._bStrandHair == SW_FALSE )
-                state._listFrameStrandHair.clear();
-            state._strandHairRenderer.ensurePSO( renderer._psoManager, renderer._pipelineResource.getDesc()._listPass, state._listFrameStrandHair.empty() == false );
-            state._strandHairRenderer.prepareFrame( phase, state._listFrameStrandHair, state._materialGlobals._arrValue[MaterialGlobal::Environment]._w, state._materialGlobals._arrValue[MaterialGlobal::Wind] );
+            state._strandHairRenderer.ensurePSO( renderer._psoManager, renderer._pipelineResource.getDesc()._listPass );
+            state._strandHairRenderer.prepareFrame( phase, state._materialGlobals._arrValue[MaterialGlobal::Environment]._w, state._materialGlobals._arrValue[MaterialGlobal::Wind] );
         }
         static void releaseStrandHair( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._strandHairRenderer.release( pDevice ); }
         // 물 잔물결 층 — 걸음은 패킷을 받을 때 정했다(`WaterRippleRenderer::beginFrame`). 여기서는 버퍼 · 텍스처를 갖추고 원천을 올린다.
@@ -2283,7 +1921,8 @@ namespace sw
             { nullptr,                    nullptr,              nullptr,              nullptr,             &releaseVolumetricFog, nullptr }, // VolumetricFog
             { nullptr,                    nullptr,              nullptr,              nullptr,             &releaseRealtimeProbes, &discardRealtimeProbeHistory }, // RealtimeProbes(갖추기는 beginLightBuffer)
             { nullptr,                    nullptr,              nullptr,              nullptr,             &releaseLensFlare, nullptr }, // LensFlare
-            { nullptr,                    nullptr,              nullptr,              nullptr,             &releaseDecalBuffer, nullptr }, // DecalBuffer
+            { nullptr,                    nullptr,              nullptr,              nullptr,             &releaseDecals, nullptr }, // Decals
+            { nullptr,                    nullptr,              nullptr,              nullptr,             &releaseSky, nullptr }, // Sky
             { nullptr,                    &warmLightCookieAtlas, nullptr,             nullptr,             &releaseLightCookieAtlas, nullptr }, // LightCookieAtlas
             { nullptr,                    nullptr,              nullptr,              nullptr,             &releasePathTextures, nullptr }, // PathTextures
             { nullptr,                    nullptr,              nullptr,              nullptr,             &releasePostProcessMaterials, nullptr }, // PostProcessMaterials

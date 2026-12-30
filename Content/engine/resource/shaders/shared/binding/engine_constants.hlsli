@@ -160,7 +160,7 @@
     /* 카메라 가림 구멍(C++ CameraComponent::setOcclusionHole) — xy 원 중심(뷰 사각형 UV), z 반지름 · w 가장자리 폭(화면 높이 비율). 반지름 0 이면 구멍이 없다(binding.hlsli 8-1 절) */ \
     X( float4, CameraOcclusionHole ) \
     X( float4, OutlineParams ) \
-    /* 뷰 사각형(C++ FrameRendererUtil::makeViewRectConstants) — 첨부 풀 안에서 이 뷰가 그리는 구간(원점 0,0). 자동 렌더 배율은 풀을 다시 만들지 않고 이 구간만 줄인다(언리얼 ViewRect). */ \
+    /* 뷰 사각형(C++ ViewRectConstants::make) — 첨부 풀 안에서 이 뷰가 그리는 구간(원점 0,0). 자동 렌더 배율은 풀을 다시 만들지 않고 이 구간만 줄인다(언리얼 ViewRect). */ \
     /* UV 변환은 PassTexture 한 곳이다(binding.hlsli 11-3 절) */ \
     X( float4, ViewRectScale ) /* xy 이번 사각형 / 풀 배율, zw 지난 프레임의 그 배율(TAA 히스토리) */ \
     X( float4, ViewRectSize )  /* xy 사각형 픽셀, zw 1 / 풀 픽셀 */ \

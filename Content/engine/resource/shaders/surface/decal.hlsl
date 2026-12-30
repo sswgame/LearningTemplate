@@ -7,10 +7,10 @@
  * 클리어 (0, 0, 0, 1)은 덮지 않음이다. 읽는 쪽은 값 × a + rgb 한 줄이다(노멀은 rgb × 2 - (1 - a) 가 덮인 노멀의 합).
  *   A: rgb 데칼 색 · B: rgb 월드 노멀 × 0.5 + 0.5 · C: r 거칠기, g 금속도. 채널 마스크(DecalData::_channels)는 칸마다의 덮임에 곱한다 — 칸이 따로라 쓰기 마스크가 필요 없다.
  *
- * 원소: 데칼 하나 = 구조 버퍼 g_SwDecals 의 원소 하나 = 인스턴스 하나(C++ FrameRenderState::GPUDecal). 묶음의 첫 원소는 루트 상수 g_SwDrawFirst 다 — 인스턴스는 차례대로 래스터되므로 쌓는 순서가 데칼 차례다.
+ * 원소: 데칼 하나 = 구조 버퍼 g_SwDecals 의 원소 하나 = 인스턴스 하나(C++ FrameDecals::GPUDecal). 묶음의 첫 원소는 루트 상수 g_SwDrawFirst 다 — 인스턴스는 차례대로 래스터되므로 쌓는 순서가 데칼 차례다.
  * 투영: 상자 로컬 -Y 쪽(상자 축 1 이 위)이다. UV 는 로컬 (x, -z) + 0.5. 상자 행렬은 _world(행 = 축), 역행렬은 _worldToLocal.
  * 면 노멀은 깊이의 화면 미분으로 구한다(G버퍼는 아직 없다). 실루엣 픽셀은 각도 페이드가 흔들린다.
- * 텍스처 번호의 뜻은 MaterialTexture::sampleIndex 와 같다(네이티브 bindless 의 SRV · 에뮬의 머티리얼 칸 0 · 1 — C++ FrameRenderer::prepareFrameDecals). 없으면 흰색이다.
+ * 텍스처 번호의 뜻은 MaterialTexture::sampleIndex 와 같다(네이티브 bindless 의 SRV · 에뮬의 머티리얼 칸 0 · 1 — C++ FrameDecals::prepare). 없으면 흰색이다.
  */
 // 머티리얼 텍스처 칸을 빌려 쓰는 비머티리얼 셰이더 — 알베도 0 · 노멀 1(FrameRenderer 데칼 그리기)(에뮬이 이 칸만 남긴다, binding_texture.hlsli SW_MATERIAL_TEXTURE_SLOT_LIMIT).
 #if !defined( MATERIAL_TEXTURE_COUNT )

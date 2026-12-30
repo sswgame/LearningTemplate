@@ -21,7 +21,6 @@
 #include "Engine/Rendering/Renderer/Extension/FrameExtensionPasses.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
-#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameAutoExposure.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameUpscale.h"
@@ -459,8 +458,8 @@ namespace sw
             return;
         // 피라미드는 풀(텍스처) 크기의 배치로 만든다 — 자동 렌더 배율의 사각형은 그보다 작아 늘 들어간다(`HZBOcclusion::record` 가 확인한다).
         const HZBLayout layout = HZBLayout::make( depth._width, depth._height );
-        view._occlusionColumns = MathUtil::divideAndRoundUp( depth._width, FrameRendererUtil::kOcclusionTileSize );
-        view._occlusionRows    = MathUtil::divideAndRoundUp( depth._height, FrameRendererUtil::kOcclusionTileSize );
+        view._occlusionColumns = MathUtil::divideAndRoundUp( depth._width, HZBLayout::kOcclusionTileSize );
+        view._occlusionRows    = MathUtil::divideAndRoundUp( depth._height, HZBLayout::kOcclusionTileSize );
         const bool bCreated    = view._hzb.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), layout._texelCount, kRHIStructuredReadWriteUsage, true, true, nullptr ) &&
                                  view._occlusionTiles.ensureCapacity( _pDevice, static_cast<uint32>( 2 * sizeof( float32 ) ), view._occlusionColumns * view._occlusionRows, kRHIStructuredReadWriteUsage, true, true, nullptr );
         if ( bCreated == false )

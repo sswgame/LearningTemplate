@@ -3,7 +3,6 @@
 #include "Engine/Rendering/Renderer/Canvas/CanvasRenderer.h"
 
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
@@ -23,7 +22,8 @@ namespace sw
     } // namespace
 
     CanvasRenderer::CanvasRenderer()
-        : _atlas{}
+        : _frame{}
+        , _atlas{}
         , _textures{}
         , _quadBuffer{}
         , _markers{}
@@ -37,25 +37,25 @@ namespace sw
         _atlas.applyUploads( inoutListUpload, pSource );
     }
 
-    void CanvasRenderer::prepareFrame( const RHIUploadPhase& phase, CanvasFrameData& inoutFrame, const RenderPSOCache& psoCache )
+    void CanvasRenderer::prepareFrame( const RHIUploadPhase& phase, const RenderPSOCache& psoCache )
     {
         IRHIDevice& device = phase.getDevice();
-        _textures.prepareTargets( device, inoutFrame, psoCache );
-        _markers.prepare( phase, inoutFrame );
+        _textures.prepareTargets( device, _frame, psoCache );
+        _markers.prepare( phase, _frame );
         SW_PROFILE_SCOPE( "RT.Canvas.Upload" );
 
         // 페이지 텍스처 — 없으면 만들고 거울의 바뀐 구간을 올린다(GPU 완료를 기다리지 않는다). 아틀라스 업로드는 렌더 스레드가 패킷 차분을 받을 때 이미 거울에 옮겼다.
         _atlas.uploadPages( device );
         // 경로 그림 — 게임 스레드는 디바이스가 없어 경로만 실었다. 머티리얼 텍스처와 같은 캐시에서 빌린다(기록 전이라 만들 수 있다).
-        _textures.requestPathTextures( inoutFrame.getMainOutput() );
-        _textures.requestPathTextures( inoutFrame.getDevOverlay() );
-        for ( const CanvasTargetDrawList& target : inoutFrame._listTarget )
+        _textures.requestPathTextures( _frame.getMainOutput() );
+        _textures.requestPathTextures( _frame.getDevOverlay() );
+        for ( const CanvasTargetDrawList& target : _frame._listTarget )
         {
             _textures.requestPathTextures( *target._pList );
         }
 
         // 3) 사각형 버퍼 — 마커 투영 컴퓨트가 앵커 원소를 쓰는 프레임이면 UAV 가 있어야 한다.
-        _quadBuffer.upload( phase, inoutFrame, _markers.getMarkerCount() > 0 );
+        _quadBuffer.upload( phase, _frame, _markers.getMarkerCount() > 0 );
     }
 
     void CanvasRenderer::recordMarkerProjection( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, RHIBufferHandle instanceBuffer, RHIBufferSRVIndex instanceSRV,
@@ -131,11 +131,11 @@ namespace sw
         _markers.release( pDevice );
     }
 
-    void CanvasRenderer::drawTargets( IRHICommandList& cmd, const CanvasFrameData& frame, const RenderPSOCache& psoCache )
+    void CanvasRenderer::drawTargets( IRHICommandList& cmd, const RenderPSOCache& psoCache )
     {
-        for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( frame._listTarget.size() ); ++targetIndex )
+        for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( _frame._listTarget.size() ); ++targetIndex )
         {
-            const CanvasTargetDrawList&               target                 = frame._listTarget[targetIndex];
+            const CanvasTargetDrawList&               target                 = _frame._listTarget[targetIndex];
             CanvasTextureReferences::TargetReference* pState                 = _textures.findTarget( target._targetPath );
             const bool                                bUnusableCanvasTexture = pState == nullptr || pState->_pTexture == nullptr || pState->_pTexture->isRHIValid() == false;
             if ( bUnusableCanvasTexture )

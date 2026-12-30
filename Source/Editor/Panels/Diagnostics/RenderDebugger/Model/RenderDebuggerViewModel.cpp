@@ -65,9 +65,10 @@ namespace sw::editor
         if ( pFrameRenderer != nullptr )
         {
             // 창이 그려지는 동안만 컬링이 빠진 수를 나눠 센다(원자 연산 비용).
-            pFrameRenderer->getFrameRenderer().requestCullReasons();
-            sources._cull = pFrameRenderer->getFrameRenderer().getCullStats();
-            pFrameRenderer->getFrameRenderer().copyViewCullStats( sources._listCullView );
+            const PassVisibilityReadback& visibility = pFrameRenderer->getFrameRenderer().getPassVisibility();
+            visibility.requestCullReasons();
+            sources._cull = visibility.getCullStats();
+            visibility.copyViewCullStats( sources._listCullView );
         }
         return sources;
     }

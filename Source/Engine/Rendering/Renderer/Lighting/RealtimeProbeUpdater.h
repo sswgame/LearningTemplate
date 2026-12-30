@@ -165,13 +165,17 @@ namespace sw
         static constexpr uint32 kSkySampleCount = 64;                               ///< 하늘 SH 투영의 방향 수
         static constexpr uint32 kSkyRowCount    = 7;                                ///< 하늘 SH 원시 계수 27 개가 float4 일곱(28 칸)에 들어간다
 
+        /** @brief 이번 프레임의 갱신 요청을 맞바꾸기로 받습니다 — 복사는 프레임마다 요청의 shared_ptr 참조 수를 올리고 내린다. */
+        void acceptRequests( vector<RealtimeProbeRequest>& inoutListRequest ) { std::swap( _listRequest, inoutListRequest ); }
+        /** @brief 이번 프레임에 받은 요청이 있으면 true 입니다. */
+        [[nodiscard]] bool hasRequests() const { return _listRequest.empty() == false; }
         /**
-         * @brief 기록 전에 부릅니다 - 버퍼를 갖추고 이번 프레임의 입력을 올립니다. 요청이 없거나 프로브 버퍼를 쓸 수 없으면 `isActive` 가 false 입니다.
+         * @brief 기록 전에 부릅니다 - 버퍼를 갖추고 이번 프레임의 입력을 올립니다. 받은 요청이 없거나 프로브 버퍼를 쓸 수 없으면 `isActive` 가 false 입니다.
          * @details 못 켜는 이유(컴퓨트 PSO 없음 · 프로브 버퍼 UAV 없음 · 버퍼 할당 실패)는 한 번만 오류로 남긴다 - 실시간 볼륨은 그동안 검게 남는다(베이크로 대신하지 않는다).
          * @param bCreateMissingMeshes 업로드 큐가 넘기기 전에 메시를 만들지 않는 구성이면 true 입니다 — 칠할 메시의 GPU 버퍼가 없으면 여기서 만든다(만드는 쪽은 하나다, `GPUUploadQueue::shouldCreateMeshes`)
          * @param stableError 정착으로 보는 오차(`RenderConvergenceSample::readMaxGIError` — 정착 조건과 같은 문턱). 정착을 보는 시나리오가 없으면 0 이다
          */
-        void prepare( const RHIUploadPhase& phase, const vector<RealtimeProbeRequest>& listRequest, const GPULightBuffer& lightBuffer, const SkyGradient& sky, bool bHasSky, bool bPipelineReady,
+        void prepare( const RHIUploadPhase& phase, const GPULightBuffer& lightBuffer, const SkyGradient& sky, bool bHasSky, bool bPipelineReady,
                       bool bCreateMissingMeshes, float32 stableError );
         /** @brief 프레임 업로드 단계에서 부릅니다 - `prepare` 가 쌓은 위치 흐름의 GPU 복사(렌더 프록시 → 위치 버퍼)를 전이와 함께 기록합니다. 쌓인 것이 없으면 아무것도 하지 않습니다. */
         void recordUploads( IRHICommandList& cmd );
@@ -264,6 +268,7 @@ namespace sw
         static float32 computeError( const vector<RealtimeProbeRequest>& listRequest, uint32 accumulatedFrames );
 
     private:
+        vector<RealtimeProbeRequest>  _listRequest;                            ///< 이번 프레임의 요청(`acceptRequests`)
         RHIStructuredBuffer           _voxelBuffer;                            ///< 볼륨들의 점유 비트 · 발광 순위 단어(uint, 프로브 갱신 t2, 칠하기 u0, 프레임을 넘어 남는다)
         RHIStructuredBuffer           _arrVoxelJobBuffer[kVoxelDispatchCount]; ///< 디스패치마다의 입력 행(칠하기 t0)
         RHIStructuredBuffer           _voxelPositionBuffer;                    ///< 칠할 메시들의 LOD 0 위치(float 셋씩, 칠하기 t1) — 렌더 프록시 위치 흐름의 GPU 복사

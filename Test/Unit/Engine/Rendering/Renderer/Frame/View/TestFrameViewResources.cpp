@@ -8,7 +8,6 @@
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Renderer/Extension/FrameExtensionPasses.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
-#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameAutoExposure.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameUpscale.h"
@@ -152,8 +151,7 @@ SW_TEST_CASE( FrameViewResourcesTest, HistorySurvivesAutoScaleStep )
     SW_EXPECT_TRUE( view._bHistoryReset == SW_FALSE );
     SW_EXPECT_NEAR( 1.0f, view._previousRectScale._x, kTolerance );
     SW_EXPECT_NEAR( 1.0f, view._previousRectScale._y, kTolerance );
-    const FrameRendererUtil::ViewRectConstants constants =
-        FrameRendererUtil::makeViewRectConstants( view._rect._width, view._rect._height, 1000, 500, view._previousRectScale );
+    const ViewRectConstants constants = ViewRectConstants::make( view._rect._width, view._rect._height, 1000, 500, view._previousRectScale );
     SW_EXPECT_NEAR( 0.8f, constants._scale._x, kTolerance );
     SW_EXPECT_NEAR( 1.0f, constants._scale._z, kTolerance );
 

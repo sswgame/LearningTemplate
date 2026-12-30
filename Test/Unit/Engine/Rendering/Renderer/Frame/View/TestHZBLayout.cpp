@@ -2,7 +2,6 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Frame/View/HZBLayout.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -71,10 +70,10 @@ SW_TEST_CASE( HZBPyramidTest, LayoutHalvesWithRoundUpToOneTexel )
 /** @brief [HZBPyramidTest] 가림 타일 되읽기 밉(16 px)의 크기가 타일 격자와 같다 — 작은 깊이도 피라미드가 그 밉까지 있다. */
 SW_TEST_CASE( HZBPyramidTest, TileMipMatchesOcclusionTileGrid )
 {
-    static_assert( ( 1u << ( HZBLayout::kTileMip + 1u ) ) == FrameRendererUtil::kOcclusionTileSize, "타일 밉 텍셀 하나가 가림 타일 한 변이어야 한다" );
+    static_assert( ( 1u << ( HZBLayout::kTileMip + 1u ) ) == HZBLayout::kOcclusionTileSize, "타일 밉 텍셀 하나가 가림 타일 한 변이어야 한다" );
     const HZBLayout large = HZBLayout::make( 1283, 721 );
-    SW_EXPECT_EQUAL( MathUtil::divideAndRoundUp( 1283u, FrameRendererUtil::kOcclusionTileSize ), large._arrMip[HZBLayout::kTileMip]._width );
-    SW_EXPECT_EQUAL( MathUtil::divideAndRoundUp( 721u, FrameRendererUtil::kOcclusionTileSize ), large._arrMip[HZBLayout::kTileMip]._height );
+    SW_EXPECT_EQUAL( MathUtil::divideAndRoundUp( 1283u, HZBLayout::kOcclusionTileSize ), large._arrMip[HZBLayout::kTileMip]._width );
+    SW_EXPECT_EQUAL( MathUtil::divideAndRoundUp( 721u, HZBLayout::kOcclusionTileSize ), large._arrMip[HZBLayout::kTileMip]._height );
     const HZBLayout tiny = HZBLayout::make( 4, 4 );
     SW_EXPECT_EQUAL( HZBLayout::kTileMip + 1u, tiny._mipCount );
     SW_EXPECT_EQUAL( 1u, tiny._arrMip[HZBLayout::kTileMip]._width );

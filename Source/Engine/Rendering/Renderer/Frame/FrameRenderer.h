@@ -37,13 +37,12 @@
 #include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 #include "Engine/Rendering/Renderer/Lighting/RealtimeProbeUpdater.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPipelineRequest.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    struct CanvasFrameData;
-    struct FogSettings;
     struct FramePassContext;
     struct FrameViewTarget;
     struct RHIPipelineStateDesc;
@@ -51,7 +50,6 @@ namespace sw
     struct RenderFramePacket;
     struct RenderFramePacketDeltas;
     struct RenderPassTypeInfo;
-    struct SkyGradient;
     class TransientAttachmentPool;
 
     class CameraComponent;
@@ -137,41 +135,6 @@ namespace sw
     };
 
     /**
-     * @struct RenderPipelineRequest
-     * @brief 다 읽은 파이프라인 하나입니다. 게임 스레드의 엔진 코드가 골라 읽어(`FrameRendererSubsystem` · `SceneCapture`) 렌더러에 넘깁니다.
-     * @details 렌더러는 렌더 스레드에서도 파이프라인을 바꾸고(실행 중 변수 변경) 새로 선다(화면 밖 렌더러) — 경로가 아니라 읽은 것을 받으므로 렌더 스레드가 파일을 열 길이 없다
-     *          (유니티가 `RenderPipelineAsset` 을 메인 스레드에서 올려 렌더러에 넘기는 것과 같다).
-     */
-    struct RenderPipelineRequest
-    {
-        /** @brief 파이프라인 @p path 를 읽습니다(파일을 연다 — 렌더 스레드에서 부르지 않는다). 읽지 못하면 `_asset` 이 비고 이유는 로그에 남는다. */
-        [[nodiscard]] SW_API static RenderPipelineRequest load( string_view path );
-
-        /** @brief 그릴 파이프라인을 고르는 입력입니다(게임 스레드가 변수 · 설정에서 뜬다). */
-        struct Choice
-        {
-            string_view                       _commandLinePath{};     ///< `-gv_renderPipeline` — 이 파일 그대로 그린다(요구 기능을 보지 않는 측정 · 검증 스위치)
-            string_view                       _deferredPath{};        ///< 엔진 기본 디퍼드 — `_bDeferred` 면 계열이 이 파일 하나다
-            vector<string_view>               _listFamilyPath{};      ///< 엔진 렌더 설정의 계열(`RenderSettings::_listRenderPipeline`, 플랫폼 · 품질 단계)
-            string_view                       _defaultPath{};         ///< 계열의 기본 파일(`RenderSettings::_defaultRenderPipeline`)이고 계열에서 먼저 본다
-            span<const RenderPipelineFeature> _listRequiredFeature{}; ///< 팩이 요구한 기능(`PackEngineSettings::_listRequiredRenderFeature`)
-            bool                              _bDeferred{ false };    ///< `-gv_deferredShading`
-        };
-        /**
-         * @brief 계열에서 요구 기능을 모두 받는 파일을 기본 파일, 그다음 목록 차례로 찾아 읽습니다(파일을 연다 — 렌더 스레드에서 부르지 않는다). 명령줄 파일이 있으면 그것을 그대로 읽습니다.
-         * @details 받는 파일이 없거나 계열이 비면 오류를 남기고 `_asset` 이 빈 판입니다(렌더러가 서지 않는다 — 기능을 빼고 그리지 않는다). 읽지 못한 계열 파일은 그 오류로 멈춘다.
-         *          언리얼은 r.DBuffer 가 깊이 프리패스를 켜고 플랫폼 DeviceProfile 이 렌더러를 고르며, 유니티 URP 는 Quality 단계의 Pipeline Asset 이 Renderer 목록을 든다 — 이 둘을 계열 × 요구로 합친 꼴이다.
-         */
-        [[nodiscard]] SW_API static RenderPipelineRequest choose( const Choice& choice );
-
-        string                                _path{};  ///< 파이프라인 XML(비면 "정하지 않음" — 화면 밖 렌더러는 주 렌더러의 것을 쓴다)
-        shared_ptr<const RenderPipelineAsset> _asset{}; ///< 읽은 파이프라인(읽지 못했으면 비어 있다)
-
-        /** @brief 같은 판인지 봅니다. 같은 경로를 다시 읽은 판(핫 리로드)은 다른 판이다. 렌더러가 다시 지을지 · 화면 밖 렌더러를 함께 쓸지는 이것 하나로 정한다. */
-        [[nodiscard]] bool isSameAs( const RenderPipelineRequest& other ) const { return _path == other._path && _asset == other._asset; }
-    };
-
-    /**
      * @class FrameRenderer
      * @brief 프레임 경로를 담당합니다. RenderPipeline XML 에서 RenderGraph 를 만들고, GPUScene 과 MeshComponent 를 IRHIDevice 로 그립니다.
      * @details 뷰는 여럿일 수 있다. 주 시점 하나와 추가 뷰를 같은 그래프로 한 번씩 그린다.
@@ -190,22 +153,8 @@ namespace sw
     class SW_API FrameRenderer
     {
     public:
-        /**
-         * @struct Dependencies
-         * @brief 주 렌더러만 하는 일의 상대입니다 — 호스트(`FrameRendererSubsystem`)가 엔진 서비스로 채워 `FrameRenderer::linkDependencies` 로 넘긴다.
-         * @details 화면 밖 씬 렌더러(`OffscreenSceneRenderers`) · 도구 · 테스트의 렌더러는 비어 있다. 예전에는 렌더러가 스스로 전역에서 찾고 역할 표시 깃발로
-         *          다섯 곳을 갈랐다 — 표시를 빠뜨린 자리(트랜지언트를 놓을 때 렌더 타깃 목록 비우기)는 화면 밖 렌더러가 내려갈 때 주 렌더러의 목록을 지웠다.
-         */
-        struct Dependencies
-        {
-            FrameProfilerSubsystem*           _pProfiler{ nullptr };        ///< 패스별 GPU 시간 보고(타임스탬프 슬롯은 디바이스에 하나 — 렌더러 하나만 계측한다)
-            RenderExtensionRegistrySubsystem* _pExtensions{ nullptr };      ///< 모듈 렌더 확장(주 파이프라인에 붙는다)
-            RenderTargetRegistrySubsystem*    _pRenderTargets{ nullptr };   ///< 렌더 타깃 패널의 목록(주 시점의 첨부)
-            MaterialCache*                    _pPinnedMaterials{ nullptr }; ///< 고정 머티리얼의 PSO 미리 만들기 줄(줄은 하나 — 렌더러 하나만 꺼낸다)
-            GPUPixelInspectorSubsystem*       _pPixelInspector{ nullptr };  ///< 개발 명령 `gpu.inspect` · `gpu.thread` · `gpu.vertex` · `gpu.primitive` · `gpu.show` 의 선택(주 화면의 픽셀 — 미리보기 · 캡처는 고르지 않는다)
-            FrameSkipSubsystem*               _pSimulationOnly{ nullptr };  ///< 건너뛴 프레임의 따라잡기 보고(번호는 주 패킷이 싣는다)
-            RenderDebugRegistrySubsystem*     _pRenderDebug{ nullptr };     ///< 렌더링 런타임 디버그 우편함(프레임 디버거 · 통계 · 그래프 사본 · 버퍼 보기 — 주 시점만)
-        };
+        /** @brief 주 렌더러만 하는 일의 상대입니다. 호스트가 이 이름으로 채워 `linkDependencies` 로 넘긴다. */
+        using Dependencies = FrameRenderState::Dependencies;
 
         REFLECT_BODY( DevReflect );
 
@@ -229,12 +178,7 @@ namespace sw
         [[nodiscard]] bool initialize( IRHIDevice* pDevice, TaskSubsystem* pTaskManager, const RenderFrameSettings& settings, const RenderPipelineRequest& pipeline,
                                        const OcclusionCullingSettings& occlusionConfig );
         /** @brief 주 렌더러만 하는 일의 상대를 겁니다(`Dependencies`). `initialize` 앞에 부릅니다(파이프라인 로드가 렌더 타깃을 공개한다). */
-        void linkDependencies( const Dependencies& host )
-        {
-            _host                   = host;
-            _state._pRenderDebug    = host._pRenderDebug;
-            _state._pPixelInspector = host._pPixelInspector;
-        }
+        void linkDependencies( const Dependencies& host ) { _state._host = host; }
         /**
          * @brief 화면 밖 씬(미리보기 · 캡처) 하나를 그리는 렌더러로 초기화합니다(`OffscreenSceneRenderers` 가 만든다).
          * @details @p mainRenderer 의 TaskSubsystem 를 쓰고, @p pipeline 의 경로가 비면 그 파이프라인과 PSO 저장소를 함께 쓴다(같은 파이프라인이면 PSO 가 같다).
@@ -328,7 +272,7 @@ namespace sw
          * @brief 화면에 쓰는 대상입니다. `kRHIBackBufferTexture` 이면 스왑체인(백버퍼) 그대로이고, HDR 출력이면 SDR UI RT(`FrameDisplayEncode`)입니다.
          * @details 렌더 스레드의 UI 패스도 여기에 쓰고, HDR 이면 끝에 `recordScreenOutput` 이 스왑체인 이미지로 옮긴다. 미리 돌린 화면(Android)도 백버퍼이고, 화면 쓰기가 돌려 쓴다.
          */
-        RHITextureHandle getScreenTarget() const { return _displayEncode.isActive() ? _displayEncode.getUITarget() : kRHIBackBufferTexture; }
+        RHITextureHandle getScreenTarget() const { return _displayEncode.getScreenTarget(); }
         /**
          * @brief HDR 출력이면 UI 를 합성하고 인코딩해 스왑체인 이미지로 옮깁니다(프레임의 마지막 화면 쓰기 뒤 · 표시 앞). SDR 은 아무것도 하지 않는다.
          * @details HDR 의 UI RT 비우기(다음 프레임의 화면 쓰기가 Load 로 연다)도 여기서 한다.
@@ -344,7 +288,7 @@ namespace sw
         void acceptCanvasAtlasUploads( RenderFramePacketDeltas& inoutDeltas );
 
         /** @brief 개발 검사 셋입니다(렌더 스레드 프레임 끝 `IRenderDebugHook::serviceAfterFrameEnd`). 개발 도구가 없는 구성은 nullptr 입니다. */
-        [[nodiscard]] IRenderDebugHook* findDebugChecks() const { return _passExecutor.findDebugChecks(); }
+        [[nodiscard]] IRenderDebugHook* findDebugChecks() const { return _recorder.findDebugChecks(); }
 
         /**
          * @brief 주 출력(게임 창, 에디터 게임 뷰)의 보기 모드를 정합니다. `-gv_viewMode` 와 테스트가 씁니다.
@@ -376,7 +320,7 @@ namespace sw
          * @details 가림 판정(`RenderFrameSettings::_bOcclusionCulling`)이 꺼졌거나 사본이 아직 없거나 기록을 버린 프레임(처음 · 컷) 뒤면 nullptr — 부르는 쪽은 가림을 보지 않는다.
          *          `RenderViewCollector` 가 모니터의 "지난 프레임에 그려졌나" 판정에 쓴다(`OcclusionTileSnapshot::isSphereOccluded`).
          */
-        shared_ptr<const OcclusionTileSnapshot> getOcclusionSnapshot() const { return _passExecutor.getOcclusionSnapshot(); }
+        shared_ptr<const OcclusionTileSnapshot> getOcclusionSnapshot() const { return _recorder.getOcclusionSnapshot(); }
         /** @brief 찍는 뷰(`RenderViewRequest::_captureSerial`)의 그림을 받는 우편함입니다. 게임 스레드가 읽습니다. */
         const shared_ptr<FrameViewCaptureMailbox>& getViewCaptureMailbox() const { return _viewResources.getViewCapture().getMailbox(); }
         /** @brief 프레임마다 올리는 진단 값입니다. 어느 스레드에서 읽어도 됩니다. */
@@ -385,13 +329,7 @@ namespace sw
         const DevCounter& getWaterRippleSteps() const { return _state._waterRipple.getStepCount(); }
         /** @brief GPU 메시 입자의 되읽기입니다(감시 값 `VFX.GPUMesh*`). 게임 스레드는 원자값만 읽습니다(`hasValue` · `getEmitterCount` · `readCounts`). */
         const VFXGPUMeshReadback& getVFXGPUMeshReadback() const { return _state._vfxMeshReadback; }
-        /** @brief 주 시점 GPU 컬링 통계(그린 · 후보 인스턴스 수, 몇 프레임 늦게 되읽은 값)입니다. 어느 스레드에서 불러도 됩니다(렌더 디버거). */
-        RenderCullStats getCullStats() const { return _state._passVisibility.getCullStats(); }
-        /** @brief 시점(주 시점 · 추가 뷰 · 그림자 · 비 가림)마다의 컬링 수를 복사합니다. `requestCullReasons` 를 부르는 동안만 채워진다. 어느 스레드에서 불러도 됩니다. */
-        void copyViewCullStats( vector<RenderViewCullStats>& outListView ) const { _state._passVisibility.copyViewCullStats( outListView ); }
-        /** @brief 컬링 통계의 빠진 수를 절두체 밖 · 가림으로 나눠 세 달라고 합니다(렌더 디버거 · 감시 값). 어느 스레드에서 불러도 됩니다. */
-        void requestCullReasons() { _state._passVisibility.requestCullReasons(); }
-        /** @brief 패스 빼기 판정의 누적 수를 읽는 자리입니다(감시 값 `Render.VisibilityFrustumOverrides` · `Render.VisibilityHiddenDrawnFrames`). 누적 칸은 원자라 어느 스레드에서 읽어도 됩니다. */
+        /** @brief 컬링 되읽기입니다 — 주 시점 · 시점마다의 컬링 통계와 그 요청(렌더 디버거), 패스 빼기 판정의 누적 수(감시 값 `Render.Visibility*`). const 함수는 어느 스레드에서 불러도 됩니다. */
         const PassVisibilityReadback& getPassVisibility() const { return _state._passVisibility; }
         /** @brief GPU 프레임 시계입니다. 게임 스레드는 `getState` · `getLatest` 만 읽습니다(원자값, 락 없음). 원하는지는 패킷이 렌더 스레드로 나릅니다. */
         const GPUFrameTimer& getGPUFrameTimer() const { return _state._gpuFrameClock; }
@@ -414,12 +352,6 @@ namespace sw
     private:
         /** @brief 핫패스에서 쓰는 TaskSubsystem 를 연결합니다. */
         void linkSubsystemSlots( TaskSubsystem* pTaskManager );
-        /**
-         * @brief 다음 프레임부터 그릴 캔버스(화면 2D)를 받습니다. 렌더러가 가진 것과 맞바꾸므로 버퍼 용량은 서로 넘어갑니다.
-         * @details 패킷 경로에서는 `executePacket` 이 패킷의 `_canvas` 로 같은 일을 한다. 씬 직접 경로(에디터, 테스트)는 이 함수로 넣으며, 바꾸기 전까지 매 프레임
-         *          그 목록을 그린다. 아틀라스 업로드는 한 번만 반영하고 반영한 뒤에는 비운다.
-         */
-        void setCanvasFrame( CanvasFrameData& inoutFrame );
         /**
          * @brief 화면에 나간 첨부의 이름입니다. Present 패스가 입력으로 받는 첨부이며, 없으면 빈 문자열입니다.
          * @details 저장하려는 것은 항상 "지금 보이는 이미지" 이므로 파이프라인에 물어본다.
@@ -501,11 +433,6 @@ namespace sw
          *        GPUScene 의 컬링 슬롯 수를 정합니다. 업로드 전에(셋업 단계) 불러야 합니다. 버퍼와 텍스처 생성은 기록 중에 할 수 없습니다.
          */
         void prepareExtraViews( const RHIUploadPhase& phase, const vector<RenderViewRequest>& listRequest, const FrameViewResources::ViewPassSceneState& sceneState );
-        /**
-         * @brief 주 시점의 캐스케이드별 컬링 슬롯 수를 정하고 상수 버퍼를 맞춥니다(캐스케이드가 둘 이상이고, `RenderFrameSettings::_bShadowCascadeCulling` 이거나 점광 · 스폿 타일이 슬롯 상한을 넘을 때 켭니다).
-         * @return 슬롯 수(0 이면 쓰지 않음)
-         */
-        uint32 prepareCascadeCullInputs();
         /** @brief 이번 프레임의 비 가림 맵을 준비합니다(`FrameRainOcclusion::beginFrame`) — 읽는 것(날씨 값 · 맵을 읽는 강수)이 있을 때만 그린다. 엔진 상수를 채우기 전에 부른다. */
         void prepareRainOcclusion( const RenderFramePacket& packet );
         /**
@@ -513,16 +440,11 @@ namespace sw
          */
         void prepareVirtualShadow( const RenderFramePacket& packet );
         /**
-         * @brief 점광 · 스폿 그림자 타일(점광은 큐브 면)마다의 컬링 슬롯을 맞춥니다(상수 버퍼 · 절두체 = 그 타일의 뷰-투영). 상한은 `RenderSettings::_shadowLocalCullSlotLimit`(감사 RN-5).
-         * @return 이번 프레임에 자기 슬롯을 가진 타일 수(앞에서부터. 0 이면 모든 타일이 합친 칸)
-         */
-        uint32 prepareLocalShadowCullInputs();
-        /**
-         * @brief 컬링 슬롯 @p slotCount 개와 슬롯마다 그리는 패스 · 보는 레이어를 한 목록으로 GPUScene 에 넘깁니다(`GPUScene::setCullSlots`). 슬롯 번호를 정한 바로 뒤에 부른다.
+         * @brief 이번 프레임의 컬링 슬롯을 나눠 주고(`CullSlots`) 슬롯마다 그리는 패스 · 보는 레이어를 GPUScene 에 넘깁니다(`GPUScene::setCullSlots`). 뷰 목록 · 그림자 타일 · 비 가림 맵 · 가상 그림자 페이지가 정해진 뒤에 부른다.
          * @details 장면 슬롯은 뷰 카메라의 레이어(렌더 텍스처 뷰는 캡처 패스), 그림자 슬롯은 빛의 조명 채널(타일은 그 빛, 합친 칸은 그림자 빛 모두의 합), 비 가림 맵은 메인 패스 · 모든 레이어다.
-         *          슬롯 밖 번호는 모든 구성에서 오류로 알린다(`SW_ENSURE`).
+         *          캐스케이드를 나누는 것은 둘 이상이고, `RenderFrameSettings::_bShadowCascadeCulling` 이거나 점광 · 스폿 타일이 슬롯 상한(`RenderSettings::_shadowLocalCullSlotLimit`)을 넘을 때다.
          */
-        void assignCullSlotVisibility( uint32 slotCount );
+        void assignCullSlots();
         /** @brief 이 카메라 id 의 추가 뷰입니다. 없으면 새로 만들어 목록 끝에 붙입니다. */
         FrameViewTarget& getOrCreateExtraView( uint64 viewID );
         /** @brief 요청 하나로 추가 뷰 @p view(`getOrCreateExtraView` 가 준 것)를 준비합니다(설정 · 출력 · 렌더 텍스처 빌리기 · 컬링 상수버퍼 · 트랜지언트). 준비하지 못하면 이번 프레임에 그리지 않습니다. */
@@ -541,23 +463,21 @@ namespace sw
          * @brief 엔진 상수 값(EngineConstantValues)을 채웁니다. 업로드와 바인딩은 ShaderParameterBinder 가 합니다.
          * @param mainViewProj 주 시점 카메라의 뷰-투영입니다. 카메라가 없는 프레임은 여기까지 오지 않습니다(기본 카메라로 대신 그리지 않는다).
          */
-        void updateEngineConstants( const RHIUploadPhase& phase, FramePassContext& context, const float4x4& mainViewProj, const FrameViewResources::ViewPassSceneState& sceneState );
+        void updateEngineConstants( FramePassContext& context, const float4x4& mainViewProj, const FrameViewResources::ViewPassSceneState& sceneState );
         /**
          * @brief 뷰 패스 고르기가 보는 이번 프레임의 씬 상태를 준비해 값으로 냅니다 — 주 시점과 추가 뷰가 같은 값을 쓴다. 프레임에 한 번, 스냅샷을 적용한 뒤 부른다.
-         * @details 고르기는 이 값만 받는다 — 상태를 만드는 일(데칼 목록)이 이 안에 있어 고르기보다 늦게 준비한 상태(지난 프레임 값)를 읽을 수 없다.
+         * @details 고르기는 이 값만 받는다 — 상태를 만드는 일(데칼 목록 · 지역 안개 볼륨)이 이 안에 있어 고르기보다 늦게 준비한 상태(지난 프레임 값)를 읽을 수 없다.
          */
-        [[nodiscard]] FrameViewResources::ViewPassSceneState prepareViewPassSceneState( const RHIUploadPhase& phase, const RenderFramePacket& packet );
+        [[nodiscard]] FrameViewResources::ViewPassSceneState prepareViewPassSceneState( const RHIUploadPhase& phase, RenderFramePacket& packet );
         /**
          * @brief 프레임 공통 씬 상태(@p sceneState)를 뷰 하나의 절두체(@p frustum) · 렌더 레이어(@p viewLayerMask)로 좁힙니다 — CPU 가 그 프레임에 아는 것만 쓴다.
-         * @details 데칼은 뷰 레이어에 들고 상자(`GPUDecal::overlaps`)가 닿는 것이 없으면, 접촉 그림자는 채널을 받은 빛이 닿는 구(`FrameShadowData::hasContactShadowsIn`)가 이 뷰의 절두체에 닿지 않으면 끈다.
+         * @details 데칼은 뷰 레이어에 들고 닿는 것이 없으면(`FrameDecals::overlapsView`), 접촉 그림자는 채널을 받은 빛이 닿는 구(`FrameShadowData::hasContactShadowsIn`)가 이 뷰의 절두체에 닿지 않으면 끈다.
          *          닿지 않으면 그 뷰의 화면에 덮거나 곱할 픽셀이 없어 그림이 바뀌지 않는다. 주 시점과 추가 뷰가 같은 함수를 쓴다.
          */
         [[nodiscard]] FrameViewResources::ViewPassSceneState narrowSceneStateToView( const FrameViewResources::ViewPassSceneState& sceneState, const Frustum& frustum, uint32 viewLayerMask ) const;
 
-        /** @brief 이번 프레임의 하늘(`_state._frameSky` · `_state._bHasFrameSky`)을 정합니다. 씬 직접 경로와 패킷 경로가 같은 규칙으로 부릅니다. */
-        void applyFrameSky( bool bHasSky, const SkyGradient& sky, const SkyLightConstants& skyLight );
         /**
-         * @brief 실시간 라이트 프로브 갱신의 버퍼와 입력을 갖춥니다(`_state._listFrameRealtimeProbe`). 기록 전에 부릅니다 - 라이트 버퍼가 올라간 뒤(프로브 버퍼의 UAV가 정해진 뒤)다.
+         * @brief 실시간 라이트 프로브 갱신의 버퍼와 입력을 갖춥니다(요청은 `RealtimeProbeUpdater::acceptRequests` 가 받아 두었다). 기록 전에 부릅니다 - 라이트 버퍼가 올라간 뒤(프로브 버퍼의 UAV가 정해진 뒤)다.
          * @details 못 켜는 이유(컴퓨트 PSO · 프로브 버퍼 UAV · 버퍼 할당)는 갱신기가 한 번만 오류로 남기고, 실시간 볼륨은 검게 남는다(베이크로 대신하지 않는다).
          */
         void prepareRealtimeProbes( const RHIUploadPhase& phase );
@@ -588,18 +508,6 @@ namespace sw
          *          GPU 생산자면 그리드 채우기는 커맨드 리스트가 열린 뒤 `dispatchLightGrid` 가 한다.
          */
         void updateLightBuffer( const RHIUploadPhase& phase );
-        /**
-         * @brief (셋업) 이번 프레임 데칼의 텍스처를 풀어(`_pathTextures` — 읽는 중이면 그 데칼은 빠진다) 그리기 목록(`_listFrameDecalDraw`)을 만들고, 원소를 데칼 구조 버퍼(`FrameRenderState::_decalBuffer`)에 한 번 올립니다.
-         * @details 데칼이 있는데 파이프라인에 Decal 패스가 없으면(포워드) 한 번 경고한다 — 덮을 G버퍼가 없다. 버퍼를 못 만들거나 못 올리면 그리기 목록을 비운다.
-         *          @p packet 의 주 시점과 그리는 추가 뷰 어디에도 닿지 않는 데칼(`GPUDecal::overlapsAny`)은 목록에 넣지 않는다 — 올리는 바이트와 그리는 인스턴스가 씬의 데칼 수가 아니라
-         *          보이는 수를 따른다(언리얼이 뷰마다 보이는 데칼 목록을 만드는 자리). 텍스처는 거르기 전에 청해, 카메라가 돌 때 다시 읽느라 데칼이 늦게 뜨지 않는다.
-         */
-        void prepareFrameDecals( const RHIUploadPhase& phase, const RenderFramePacket& packet );
-        /**
-         * @brief (셋업) 이번 프레임 지역 안개 볼륨 가운데 주 시점 화면에 걸린 것을 상한(`VolumetricFogSettings::_maxLocalVolumeCount`)까지 구조 버퍼(`FrameRenderState::_localFogVolumeBuffer`)에 올립니다.
-         * @details 볼륨 안개가 돌지 않는 프레임은 올리지 않는다. 올린 수는 froxel 주입 상수(`FrameFog::setLocalVolumeCount`)로 간다 — 0 이면 셰이더가 버퍼를 읽지 않는다.
-         */
-        void uploadLocalFogVolumes( const RHIUploadPhase& phase, const float4x4& mainViewProj, bool bVolumetricFog );
         /** @brief GPU 장면(인스턴스 · 배치 표)을 올립니다 — 간접 인자 방식 · 모프 풀 · 정점 풀을 먼저 맞춘다(그리는 패킷 · 그리지 않는 패킷 공통). */
         void uploadGPUScene( const RHIUploadPhase& phase );
         /**
@@ -636,7 +544,7 @@ namespace sw
         FrameFog                  _fog;
         FramePostProcessMaterials _postProcessMaterials; ///< 후처리 머티리얼의 원소 버퍼 · PSO(뷰마다 셋업에서 `prepareView`)
         /**
-         * @brief 모듈 렌더 확장의 프레임 받아들이기(확장 훅 · 프록시 요소 · 패스 선언 검사 · 프로그램 PSO · 임시 텍스처 · 요소 메시)입니다. 그래프에 묶고 기록하는 일은 패스 실행(`_passExecutor`)이 한다.
+         * @brief 모듈 렌더 확장의 프레임 받아들이기(확장 훅 · 프록시 요소 · 패스 선언 검사 · 프로그램 PSO · 임시 텍스처 · 요소 메시)입니다. 그래프에 묶고 기록하는 일은 패스 실행(`_recorder`)이 한다.
          * @details `_psoManager` 를 참조로 쓰므로 그 뒤에 선언한다. 언리얼 `FSceneViewExtensions` 가 확장을 모으고 장면 렌더러가 훅 자리마다 부르는 나눔과 같다.
          */
         FrameExtensionPasses _extensionHost;
@@ -670,8 +578,7 @@ namespace sw
          * @details 프레임 데이터(`_state`)와 협력 객체(`_psoManager` · `_autoExposure` · `_upscale` · `_fog` · `_extensionHost` · `_pCapture` · `_displayEncode`)를 참조로 쓰므로 그들보다 뒤에 선언한다.
          *          언리얼 `FSceneRenderer::Render` 가 뷰마다 RDG 패스를 더하고 실행하는 자리다.
          */
-        FrameRecorder    _passExecutor;
-        Dependencies     _host; ///< 주 렌더러만 하는 일의 상대(`linkDependencies`). 화면 밖 렌더러는 비어 있다
+        FrameRecorder    _recorder;
         string           _statusMessage;
         RHITextureHandle _publishedDisplaySceneTarget; ///< 렌더 타깃 목록에 마지막으로 실은 HDR 장면 출력 RT — 바뀌면 목록을 다시 공개한다(그 RT 는 풀과 따로 만든다)
 

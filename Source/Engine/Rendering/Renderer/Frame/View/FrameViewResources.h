@@ -49,11 +49,11 @@ namespace sw
             uint8 _bDistortionBatches{ SW_FALSE };       ///< 왜곡 배치가 있다(`GPUScene::hasDistortionBatches`) — 없으면 왜곡 누적 · 적용이 비활성이다
             uint8 _bOrderIndependentBatches{ SW_FALSE }; ///< 순서 무관 반투명 배치가 있다(`GPUScene::hasOrderIndependentBatches`) — 없으면 가중 누적이 비활성이고 그 출력이 없다
             uint8 _bVolumetricClouds{ SW_FALSE };        ///< 하늘에 볼륨 구름이 있다(품질이 켠 것, `SkyClouds::applyQuality`). 없으면 볼륨 구름 패스가 빠지고 출력 · 기록이 없다
-            uint8 _bDecals{ SW_FALSE };                  ///< 이번 프레임에 그릴 데칼이 이 뷰 절두체에 걸친다(`GPUDecal::overlaps`) — 없으면 데칼 패스가 빠지고 DBuffer 출력이 없다
+            uint8 _bDecals{ SW_FALSE };                  ///< 이번 프레임에 그릴 데칼이 이 뷰 절두체에 걸친다(`FrameDecals::overlapsView`) — 없으면 데칼 패스가 빠지고 DBuffer 출력이 없다
             uint8 _bSkyAtmosphere{ SW_FALSE };           ///< 하늘이 대기 모드다(`SkyMode::Atmosphere`). 아니면 대기 LUT 패스 넷이 빠지고 출력이 없다
             uint8 _bVolumetricFog{ SW_FALSE };           ///< 이 뷰가 볼륨 안개를 계산한다(주 시점 · `FogVolumeState::Active`). 없으면 froxel 패스 둘이 빠지고 출력 · 기록이 없다
             // 아래 일곱은 그릴 것이 없는 덧그리기 패스를 뷰 계획에서 빼는 값이다(패스마다 표지 · 문맥 복사 · 바인딩 준비가 든다 — 렌더 텍스처 뷰 하나에 29 패스 542 us, 2026-12-28).
-            uint8 _bSky{ SW_FALSE };              ///< 씬에 하늘이 있다(`FrameRenderState::_bHasFrameSky`). 없으면 하늘 패스가 빠진다. 볼륨 구름 · 대기 모드 칸은 이 칸이 선 프레임에만 선다
+            uint8 _bSky{ SW_FALSE };              ///< 씬에 하늘이 있다(`FrameSky::hasSky`). 없으면 하늘 패스가 빠진다. 볼륨 구름 · 대기 모드 칸은 이 칸이 선 프레임에만 선다
             uint8 _bFog{ SW_FALSE };              ///< 씬에 안개가 있다(`FrameFog::hasFrameFog`). 없고 대기 모드(공중 원근)도 아니면 안개 패스가 빠진다
             uint8 _bLensFlares{ SW_FALSE };       ///< 펼친 플레어 스프라이트가 있다(`LensFlareSpriteBuffer::getSpriteCount` — 빛이 모두 화면 밖이면 0). 없으면 렌즈 플레어 패스가 빠진다
             uint8 _bTransparentQueue{ SW_FALSE }; ///< 투명 배치나 입자가 있다(`GPUScene::hasTransparentQueue`). 없으면 덧그리는 정렬 반투명 패스가 빠진다

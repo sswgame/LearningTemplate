@@ -48,8 +48,10 @@ namespace sw
     {
         /// 밉 수 상한 — 깊이 한 축 2^16 px 까지 1 x 1 에 닿는다(hzb.hlsli 의 밉 시작 고리와 같은 정의).
         static constexpr uint32 kMaxMipCount = SW_HZB_MAX_MIP_COUNT;
-        /// 텍셀 하나가 16 px(2^(3+1))인 밉 — 가림 타일 되읽기(`FrameRendererUtil::kOcclusionTileSize`)가 이 밉의 최대 깊이다. 피라미드는 늘 이 밉까지 있다.
+        /// 텍셀 하나가 16 px(2^(3+1))인 밉 — 가림 타일 되읽기(`kOcclusionTileSize`)가 이 밉의 최대 깊이다. 피라미드는 늘 이 밉까지 있다.
         static constexpr uint32 kTileMip = SW_HZB_TILE_MIP;
+        /// 가림 타일 한 변(px)입니다. 타일마다 지난 장면 깊이의 최대를 하나 둔다(hzb_build.hlsl).
+        static constexpr uint32 kOcclusionTileSize = 16;
 
         /** @brief 밉 하나입니다. */
         struct Mip

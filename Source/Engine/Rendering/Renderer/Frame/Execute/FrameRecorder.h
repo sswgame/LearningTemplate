@@ -20,7 +20,6 @@
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/FramePassContext.h"
-#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
@@ -429,7 +428,7 @@ namespace sw
         void drawCascadeShadowTiles( FramePassContext& context, bool bTransparentBatch );
         /**
          * @brief 점광 · 스폿 그림자 패스(깊이 첨부가 LocalShadowMap 역할)를 그립니다 — 프레임의 점광 · 스폿 타일을 점광 · 스폿 아틀라스의 자기 칸에 그립니다.
-         * @details 타일마다 자기 컬링 슬롯(`findLocalShadowCullSlot`)이다. @p bCacheLayer 면 그림자 캐시가 캐시하는 타일(`ShadowCache::getAction` 이 DrawAll 이 아닌 것)은
+         * @details 타일마다 자기 컬링 슬롯(`CullSlots::getLocalShadows`)이고 없으면 지금 뷰의 합친 그림자 칸이다. @p bCacheLayer 면 그림자 캐시가 캐시하는 타일(`ShadowCache::getAction` 이 DrawAll 이 아닌 것)은
          *          캐시 층을 옮기고 움직이는 배치만 그린다.
          */
         void drawLocalShadowTiles( FramePassContext& context, bool bTransparentBatch, bool bCacheLayer );
@@ -443,8 +442,6 @@ namespace sw
         void drawShadowTiles( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentBatch, vector_reference<const ShadowTileRef> listTile );
         /** @brief 타일 @p listTile 을 묶어 그릴 수 있으면 true 입니다 — 그리기 묶기가 켜졌고, GPU 컬링이 슬롯마다의 가시 구간을 만들었고, 표가 올라갔고, 그림자 패스 셰이더가 표를 읽는다(단계 저장 버퍼 한도 8 인 형식은 선언하지 않는다 — 리플렉션으로 본다). */
         bool canMergeShadowTiles( RHIPipelineStateHandle pso, vector_reference<const ShadowTileRef> listTile ) const;
-        /** @brief 점광 · 스폿 타일 @p localTileIndex 를 그릴 컬링 슬롯입니다. 그 타일(점광은 면)이 자기 슬롯을 가지면 그것이고(감사 RN-5), 아니면 지금 뷰의 합친 그림자 칸입니다. */
-        uint32 findLocalShadowCullSlot( uint32 localTileIndex ) const;
         /** @brief 그림자 캐시 층을 그래프 기록 전에 만듭니다(점광 · 스폿 아틀라스와 같은 형식 · 크기). 기록 중에는 자원을 만들 수 없다. */
         void prepareShadowCacheLayerResource();
         /**
@@ -492,7 +489,7 @@ namespace sw
         /** @brief @p view 에 자리 @p location 의 그릴 후처리 머티리얼이 있으면 true 입니다(후처리를 끈 뷰는 false). */
         static bool hasPostProcessMaterialDraw( const FrameViewTarget& view, PostProcessBlendableLocation location );
         /**
-         * @brief @p target 을 화면에 낼 때의 대상입니다 — 크기는 그대로이고 텍스처는 `getScreenTarget`, 포맷은 UI 대상 포맷, 회전은 `IRHIDevice::getTargetTransform` 이다.
+         * @brief @p target 을 화면에 낼 때의 대상입니다 — 크기는 그대로이고 텍스처는 `FrameDisplayEncode::getScreenTarget`, 포맷은 UI 대상 포맷, 회전은 `IRHIDevice::getTargetTransform` 이다.
          * @details 캡처를 화면에 다시 그리는 Present · Canvas(`shouldDrawCaptureOnScreen`)와 개발 겹치기가 쓴다.
          */
         PresentTarget resolveScreenTarget( const PresentTarget& target ) const;
@@ -502,8 +499,6 @@ namespace sw
          *          이 길 덕에 회전 시나리오(screen_rotation)의 백버퍼 사진이 사진 찍지 않는 프레임과 같은 화면 쓰기를 본다.
          */
         bool shouldDrawCaptureOnScreen( const PresentTarget& target ) const;
-        /** @brief 화면에 쓰는 대상입니다 — `kRHIBackBufferTexture` 이면 스왑체인(미리 돌린 화면도 같다), HDR 출력이면 UI RT 입니다(`FrameRenderer::getScreenTarget` 과 같은 판단). */
-        RHITextureHandle getScreenTarget() const;
         /** @brief 이 패스가 Swapchain 을 쓰는 마지막 패스면 true 입니다. 스크린샷 캡처를 백버퍼로 복사하는 일을 이 패스 끝에서 합니다. */
         bool isLastSwapchainWriter( const RenderGraphPassDesc& passDesc ) const;
 

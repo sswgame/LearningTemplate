@@ -301,12 +301,12 @@ namespace sw
         }
     }
 
-    void RealtimeProbeUpdater::prepare( const RHIUploadPhase& phase, const vector<RealtimeProbeRequest>& listRequest, const GPULightBuffer& lightBuffer, const SkyGradient& sky, bool bHasSky,
+    void RealtimeProbeUpdater::prepare( const RHIUploadPhase& phase, const GPULightBuffer& lightBuffer, const SkyGradient& sky, bool bHasSky,
                                         bool bPipelineReady, bool bCreateMissingMeshes, float32 stableError )
     {
         IRHIDevice* const pDevice = &phase.getDevice();
         _bActive                  = SW_FALSE;
-        if ( listRequest.empty() )
+        if ( hasRequests() == false )
             return;
         // 못 켜는 이유는 한 번만 알린다. 실시간 볼륨은 검게 남는다 - 베이크로 대신하지 않는다.
         const bool bProbeWritable = lightBuffer.getProbeUAV() != kInvalidDescriptorIndex;
@@ -317,15 +317,15 @@ namespace sw
             return;
         }
 
-        const bool bHistoryGrew = _historyAllocator.assign( listRequest );
-        planLayout( listRequest, _historyAllocator, _layout );
+        const bool bHistoryGrew = _historyAllocator.assign( _listRequest );
+        planLayout( _listRequest, _historyAllocator, _layout );
         const RealtimeProbeLayout& layout       = _layout;
         const uint32               float4Stride = static_cast<uint32>( sizeof( float4 ) );
 
         // 복셀 - 장면 포인터가 달라진 볼륨의 바뀐 구간만 다시 칠한다(컴포넌트가 같은 장면을 캐시로 돌려준다).
         bool bReset   = false; // 기록을 0 에서 시작한다 — 정착을 처음부터 센다
         bool bChanged = false; // 기록이 향하는 입력이 앞 프레임과 다르다
-        if ( prepareVoxelize( phase, listRequest, layout, bCreateMissingMeshes, bChanged ) == false )
+        if ( prepareVoxelize( phase, _listRequest, layout, bCreateMissingMeshes, bChanged ) == false )
             return;
 
         // 기록 - 볼륨 정체마다 구간이다. 용량이 늘었거나 버퍼가 없으면 통째로 0 에서, 아니면 새로 든 볼륨의 구간만 0 으로 채운다(서 있는 볼륨은 누적을 잇는다).
@@ -344,11 +344,11 @@ namespace sw
         }
         else
         {
-            for ( uint32 requestIndex = 0; requestIndex < static_cast<uint32>( listRequest.size() ) && bHistoryCleared; ++requestIndex )
+            for ( uint32 requestIndex = 0; requestIndex < static_cast<uint32>( _listRequest.size() ) && bHistoryCleared; ++requestIndex )
             {
                 if ( _historyAllocator.isFresh( requestIndex ) == false )
                     continue;
-                const uint32         elementCount = listRequest[requestIndex]._probeCount * RealtimeProbeHistoryAllocator::kFloat4PerProbe;
+                const uint32         elementCount = _listRequest[requestIndex]._probeCount * RealtimeProbeHistoryAllocator::kFloat4PerProbe;
                 const vector<float4> listZero( elementCount, float4{} );
                 bHistoryCleared = _historyBuffer.upload( phase, listZero.data(), elementCount * float4Stride, layout._listHistoryOffset[requestIndex] * float4Stride ) == RHISubmitResult::Accepted;
                 bReset          = true;
@@ -362,12 +362,12 @@ namespace sw
 
         // 입력 행 - 프레임마다. 섞는 비율의 초기 가속은 볼륨마다 기록이 시작한 뒤의 프레임 수다.
         _listWarmupScratch.clear();
-        for ( uint32 requestIndex = 0; requestIndex < static_cast<uint32>( listRequest.size() ); ++requestIndex )
+        for ( uint32 requestIndex = 0; requestIndex < static_cast<uint32>( _listRequest.size() ); ++requestIndex )
         {
-            _listWarmupScratch.push_back( _historyAllocator.getFramesSinceReset( requestIndex ) / MathUtil::max( listRequest[requestIndex]._updatePeriod, 1u ) );
+            _listWarmupScratch.push_back( _historyAllocator.getFramesSinceReset( requestIndex ) / MathUtil::max( _listRequest[requestIndex]._updatePeriod, 1u ) );
         }
         const SH9Color skyColor = projectSky( sky, bHasSky );
-        makeParamRows( listRequest, layout, _listWarmupScratch, skyColor, _frameCounter, lightBuffer.getGPULightBase(), _listRowScratch );
+        makeParamRows( _listRequest, layout, _listWarmupScratch, skyColor, _frameCounter, lightBuffer.getGPULightBase(), _listRowScratch );
         const uint32 rowCount = static_cast<uint32>( _listRowScratch.size() );
         if ( _paramBuffer.ensureCapacity( pDevice, float4Stride, rowCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
         {
@@ -380,12 +380,12 @@ namespace sw
         _totalProbes = layout._totalProbes;
         ++_frameCounter;
         _historyAllocator.advanceFrame();
-        makeInputRows( listRequest, skyColor, lightBuffer.getUploadedLights(), _listInputRowNext );
+        makeInputRows( _listRequest, skyColor, lightBuffer.getUploadedLights(), _listInputRowNext );
         bChanged = bChanged || _listInputRowNext.size() != _listInputRow.size() ||
                    Memory::compare( _listInputRowNext.data(), _listInputRow.data(), _listInputRowNext.size() * sizeof( float4 ) ) != 0;
         _listInputRow.swap( _listInputRowNext );
-        _accumulation.advance( bReset, bChanged, computeError( listRequest, _accumulation._framesSinceChange ) <= stableError );
-        _error   = computeError( listRequest, _accumulation.getAccumulatedFrames() );
+        _accumulation.advance( bReset, bChanged, computeError( _listRequest, _accumulation._framesSinceChange ) <= stableError );
+        _error   = computeError( _listRequest, _accumulation.getAccumulatedFrames() );
         _bActive = SW_TRUE;
     }
 

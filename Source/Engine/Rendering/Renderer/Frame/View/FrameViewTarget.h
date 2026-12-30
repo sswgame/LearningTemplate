@@ -107,6 +107,34 @@ namespace sw
     };
 
     /**
+     * @struct ViewRectConstants
+     * @brief 뷰 사각형 상수 둘입니다(PassCB `g_ViewRectScale` · `g_ViewRectSize`, binding.hlsli 1 절).
+     */
+    struct ViewRectConstants
+    {
+        float4 _scale; ///< xy 이번 사각형 / 풀 배율, zw 지난 프레임의 그 배율(지난 프레임 첨부 — TAA 히스토리)
+        float4 _size;  ///< xy 사각형 픽셀, zw 1 / 풀 픽셀(셰이더가 가장자리 반 텍셀 안쪽 상한을 구한다)
+
+        /**
+         * @brief 첨부 풀(@p poolWidth × @p poolHeight) 안에서 뷰가 그리는 사각형(원점 0,0)의 셰이더 상수를 냅니다. 사각형이 풀을 다 덮으면 배율이 정확히 1 이라 그림이 같습니다.
+         * @details 언리얼 `FViewInfo::ViewRect` 와 `BufferUVMax`, 유니티 HDRP `_RTHandleScale` 자리다. 자동 렌더 배율은 풀을 다시 만들지 않고 이 사각형만 줄인다.
+         *          사각형은 풀보다 클 수 없다(풀은 최대 크기로 잡는다) — 넘으면 풀 크기로 자른다. 풀이 비었으면 배율 1, 크기 0 이다.
+         */
+        static ViewRectConstants make( uint32 rectWidth, uint32 rectHeight, uint32 poolWidth, uint32 poolHeight, const float2& previousScale )
+        {
+            ViewRectConstants constants{};
+            const uint32      width  = MathUtil::min( rectWidth, poolWidth );
+            const uint32      height = MathUtil::min( rectHeight, poolHeight );
+            const float32     scaleX = poolWidth > 0 ? static_cast<float32>( width ) / static_cast<float32>( poolWidth ) : 1.0f;
+            const float32     scaleY = poolHeight > 0 ? static_cast<float32>( height ) / static_cast<float32>( poolHeight ) : 1.0f;
+            constants._scale         = float4{ scaleX, scaleY, previousScale._x, previousScale._y };
+            constants._size          = float4{ static_cast<float32>( width ), static_cast<float32>( height ), poolWidth > 0 ? 1.0f / static_cast<float32>( poolWidth ) : 0.0f,
+                                               poolHeight > 0 ? 1.0f / static_cast<float32>( poolHeight ) : 0.0f };
+            return constants;
+        }
+    };
+
+    /**
      * @brief 뷰 하나가 프레임을 넘어 유지하는 상태 가운데 트랜지언트 풀을 뺀 전부입니다. 추가 뷰의 컬링 입력, TAA 히스토리, 직렬 커맨드 리스트, 출력 텍스처가 들어 있습니다.
      * @details 풀은 뮤텍스를 들어 옮길 수 없으므로 `FrameViewTarget` 이 따로 든다. 이 부분은 옮길 수 있어 통째로 새 값으로 바꾼다(`FrameViewTarget::resetState`).
      *          멤버를 하나씩 되돌리는 목록은 새 기록 멤버를 빠뜨린다(지터 순번이 그랬다 — 골든이 체인 위치에 따라 1.8 % 갈렸다).
@@ -155,7 +183,7 @@ namespace sw
         uint8                                     _bHZBValid{ SW_FALSE };
         RHIRejectedRequestCache<RHILogicalExtent> _hzbCreate; ///< HZB · 가림 타일을 못 만든 깊이 크기. 같은 크기로는 다시 만들지 않는다(장치를 놓으면 지운다)
         /**
-         * @brief 가림 타일 — HZB 의 16 px 밉(`HZBLayout::kTileMip`)의 최대 깊이를 타일 격자(`FrameRendererUtil::kOcclusionTileSize` px, 텍스처 크기 기준)로 옮긴 구조 버퍼(float, SRV + UAV)입니다.
+         * @brief 가림 타일 — HZB 의 16 px 밉(`HZBLayout::kTileMip`)의 최대 깊이를 타일 격자(`HZBLayout::kOcclusionTileSize` px, 텍스처 크기 기준)로 옮긴 구조 버퍼(float, SRV + UAV)입니다.
          * @details 주 시점의 것을 게임 스레드가 몇 프레임 늦게 되읽는다(`HZBOcclusion::requestReadback`). HZB 와 수명이 같다. `_bOcclusionTilesThisFrame` 은 이번 프레임 처음 짓기에서 타일을 썼는지다.
          */
         RHIStructuredBuffer _occlusionTiles;
