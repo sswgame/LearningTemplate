@@ -8,6 +8,7 @@
 
 #include "Editor/Base/Workspace/Asset/CatalogXMLText.h"
 
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 
 #include <utility>
@@ -319,7 +320,7 @@ namespace sw::editor
             _error = "The inheritance could not be flattened - see the log";
             return;
         }
-        const optional<uint32> rootBaseIndex = root.findAttribute( DataInheritance::kBaseAttribute );
+        const optional<uint32> rootBaseIndex = root.findAttribute( AssetXMLFormat::kBaseAttribute );
         if ( rootBaseIndex.has_value() )
         {
             _rootBase = DataInheritance::resolveBaseText( root._listAttribute[*rootBaseIndex]._value );
@@ -328,7 +329,7 @@ namespace sw::editor
         for ( const int32 rowIndex : parsed.getRowIndices() )
         {
             const CatalogXMLElement& row       = parsed.getElement( rowIndex );
-            const optional<uint32>   baseIndex = row.findAttribute( DataInheritance::kBaseAttribute );
+            const optional<uint32>   baseIndex = row.findAttribute( AssetXMLFormat::kBaseAttribute );
             if ( baseIndex.has_value() == false )
                 continue;
             const string base      = DataInheritance::resolveBaseText( row._listAttribute[*baseIndex]._value );
@@ -390,7 +391,7 @@ namespace sw::editor
         const string* pKey = findKeyAttribute( row._name );
         if ( pKey == nullptr )
             return {};
-        const optional<uint32> baseIndex = row.findAttribute( DataInheritance::kBaseAttribute );
+        const optional<uint32> baseIndex = row.findAttribute( AssetXMLFormat::kBaseAttribute );
         string                 baseText; // 아래 두 조각이 가리키는 글
         string_view            filePart;
         string_view            entryPart;

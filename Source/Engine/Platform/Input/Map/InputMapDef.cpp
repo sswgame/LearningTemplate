@@ -8,6 +8,7 @@
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Platform/Input/Map/InputMapParams.h"
@@ -147,7 +148,7 @@ namespace sw
 
             [[nodiscard]] static bool saveDocument( XMLDocument& doc, const AbsolutePath& absPath )
             {
-                if ( doc.saveCompleteToFile( absPath ) )
+                if ( DataDocumentUtil::saveCompleteToFile( doc, absPath ) )
                     return true;
                 SW_LOG_ERROR_ID( "InputMap.CouldNotWriteInputMap", "Could not write InputMap %#", absPath.str() );
                 return false;
@@ -287,7 +288,7 @@ namespace sw
     {
         XMLDocument     doc;
         AssetReadOrigin origin;
-        if ( doc.loadAsset( assetID, &origin ) == false )
+        if ( DataDocumentUtil::loadAsset( doc, assetID, &origin ) == false )
         {
             SW_LOG_WARNING_ID( "InputMap.FailedLoadInputMap", "Failed to load InputMap %#", assetID.view() );
             return false;

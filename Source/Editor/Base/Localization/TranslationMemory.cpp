@@ -12,10 +12,10 @@
 
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Text/Localization/CultureInfo.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -129,7 +129,7 @@ namespace sw
     {
         XMLDocument    document;
         XMLNode        root;
-        expected<void> parsed = XMLReadUtil::parseRootOrError( document, xmlText, sourceName, "TranslationMemory", root );
+        expected<void> parsed = DataDocumentUtil::parseRootOrError( document, xmlText, sourceName, "TranslationMemory", root );
         if ( parsed.has_value() == false )
             return parsed;
         // 모르는 이름은 문맥에 적고 오류 값을 돌려주기 전에 낸다.

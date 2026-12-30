@@ -11,6 +11,7 @@
 
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/Pack/AssetCookRoot.h"
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -74,7 +75,7 @@ namespace sw
              */
             [[nodiscard]] static bool wrapElement( const XMLNode& sourceNode, const DataInheritanceSchema& schema, const XMLNode& outValue, bool bOwnBaseIsEntry, bool bItemsAreEntries, string_view sourceName )
             {
-                copyOwnValues( sourceNode, outValue, bOwnBaseIsEntry ? DataInheritance::kBaseAttribute : nullptr, bOwnBaseIsEntry ? kEntryBaseTransit : nullptr );
+                copyOwnValues( sourceNode, outValue, bOwnBaseIsEntry ? AssetXMLFormat::kBaseAttribute : nullptr, bOwnBaseIsEntry ? kEntryBaseTransit : nullptr );
                 vector<string> listSeen;
                 for ( const XMLNode child : sourceNode.children() )
                 {
@@ -115,7 +116,7 @@ namespace sw
             /** @brief `wrapElement` 를 되돌립니다. 합친 원소 아래의 작업 칸은 합치기가 이미 지웠습니다. */
             static void unwrapElement( const XMLNode& sourceNode, const DataInheritanceSchema& schema, const XMLNode& outValue )
             {
-                copyOwnValues( sourceNode, outValue, kEntryBaseTransit, DataInheritance::kBaseAttribute );
+                copyOwnValues( sourceNode, outValue, kEntryBaseTransit, AssetXMLFormat::kBaseAttribute );
                 for ( const XMLNode child : sourceNode.children() )
                 {
                     if ( child.isElement() == false )
@@ -179,7 +180,7 @@ namespace sw
                 if ( outDoc.parse( text, sourceName ) == false )
                     return false;
                 const XMLNode root = outDoc.getRoot();
-                if ( root.getAttributeText( DataInheritance::kBaseAttribute ).empty() )
+                if ( root.getAttributeText( AssetXMLFormat::kBaseAttribute ).empty() )
                     return true;
                 string wrappedText;
                 if ( wrapToText( root, schema, true, sourceName, wrappedText ) == false )
@@ -279,14 +280,14 @@ namespace sw
                     if ( wrapElement( entry, _entrySchema, out, false, false, baseID ) == false )
                         return false;
                     // 다른 파일 항목의 `_base` 는 그 파일 기준이다 — 이 문서에서 찾지 않게 파일을 붙인다.
-                    const string_view grandParent      = out.getAttributeText( DataInheritance::kBaseAttribute );
+                    const string_view grandParent      = out.getAttributeText( AssetXMLFormat::kBaseAttribute );
                     const bool        bBaseWithoutFile = grandParent.empty() == false && grandParent.find( DataCatalogInheritance::kFileSeparator ) == string_view::npos;
                     if ( bOtherFile && bBaseWithoutFile )
                     {
                         string qualified{ filePart };
                         qualified += DataCatalogInheritance::kFileSeparator;
                         qualified += grandParent;
-                        out.setAttribute( DataInheritance::kBaseAttribute, string_view( qualified ) );
+                        out.setAttribute( AssetXMLFormat::kBaseAttribute, string_view( qualified ) );
                     }
                     outText = doc.saveToString();
                     return true;
@@ -306,7 +307,7 @@ namespace sw
                 const DataInheritanceSchema* pType = schema.findField( entry.getName() );
                 if ( pType == nullptr || pType->_keyAttribute.empty() )
                 {
-                    SW_LOG_ERROR_ID( "DataCatalogInheritance.TypeNotListed", "'%#': <%#> has %# but it is not an entry type of <%#> in %#", sourceName, entry.getName(), DataInheritance::kBaseAttribute, fileRoot.getName(),
+                    SW_LOG_ERROR_ID( "DataCatalogInheritance.TypeNotListed", "'%#': <%#> has %# but it is not an entry type of <%#> in %#", sourceName, entry.getName(), AssetXMLFormat::kBaseAttribute, fileRoot.getName(),
                                      DataCatalogInheritance::kTableAssetID );
                     return false;
                 }
@@ -403,7 +404,7 @@ namespace sw
         const XMLNode outRoot = outDoc.appendRoot( fileRoot.getName() );
         for ( XMLNode::Attribute attribute = fileRoot.getFirstAttribute(); attribute; attribute = attribute.getNext() )
         {
-            if ( attribute.isNamed( DataInheritance::kBaseAttribute ) == false )
+            if ( attribute.isNamed( AssetXMLFormat::kBaseAttribute ) == false )
                 outRoot.setAttribute( attribute.getName(), attribute.getValue() );
         }
         DataCatalogInheritanceInternal::ParentFiles parentFiles{ schema, source };
@@ -411,7 +412,7 @@ namespace sw
         {
             if ( entry.isElement() == false )
                 continue;
-            if ( entry.hasAttribute( DataInheritance::kBaseAttribute ) == false )
+            if ( entry.hasAttribute( AssetXMLFormat::kBaseAttribute ) == false )
                 (void)outRoot.appendClone( entry );
             else if ( DataCatalogInheritanceInternal::flattenEntry( entry, fileRoot, schema, parentFiles, sourceName, outRoot ) == false )
                 return false;
@@ -447,7 +448,7 @@ namespace sw
     bool DataCatalogInheritance::flattenIfListed( string_view text, string_view sourceName, DataInheritanceSource& source, bool& outbFlattened, string& outText )
     {
         outbFlattened = false;
-        if ( text.find( DataInheritance::kBaseAttribute ) == string_view::npos )
+        if ( text.find( AssetXMLFormat::kBaseAttribute ) == string_view::npos )
             return true; // 거의 모든 파일이 여기서 끝난다 — 런타임 읽기 · 팩 쿠커가 모든 파일을 지나 보내는 자리다
         if ( DataInheritance::isLikelyXMLText( text ) == false )
             return true;
@@ -455,10 +456,10 @@ namespace sw
         if ( doc.parse( text, sourceName ) == false )
             return true; // 깨진 글은 읽는 쪽이 자기 오류로 알린다
         const XMLNode root      = doc.getRoot();
-        bool          bHasBases = root.hasAttribute( DataInheritance::kBaseAttribute );
+        bool          bHasBases = root.hasAttribute( AssetXMLFormat::kBaseAttribute );
         for ( const XMLNode child : root.children() )
         {
-            bHasBases = bHasBases || child.hasAttribute( DataInheritance::kBaseAttribute );
+            bHasBases = bHasBases || child.hasAttribute( AssetXMLFormat::kBaseAttribute );
         }
         if ( bHasBases == false )
             return true;

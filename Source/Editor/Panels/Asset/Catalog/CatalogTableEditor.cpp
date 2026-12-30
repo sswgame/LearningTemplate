@@ -14,6 +14,7 @@
 #include "Editor/Shell/Widget/EditorVirtualList.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
@@ -202,7 +203,7 @@ namespace sw::editor
             if ( rowPosition == 0 && bFirstGroup )
                 EditorAutomationTags::record( "catalog.children.open" );
             // 시나리오가 "물려받는 첫 행" 을 고를 수 있게 한다.
-            if ( inoutbFirstVariantButton && document.getParsed().getElement( elementIndex ).findAttribute( DataInheritance::kBaseAttribute ).has_value() )
+            if ( inoutbFirstVariantButton && document.getParsed().getElement( elementIndex ).findAttribute( AssetXMLFormat::kBaseAttribute ).has_value() )
             {
                 EditorAutomationTags::record( "catalog.children.open.variant" );
                 inoutbFirstVariantButton = false;

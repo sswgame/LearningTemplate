@@ -14,6 +14,7 @@
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -440,7 +441,7 @@ namespace sw
         ScopedAssetLoad loadScope( "Prefab", assetID.view() );
         XMLDocument     doc;
         AssetReadOrigin origin;
-        const bool      bRead = doc.loadAsset( assetID, &origin, AssetIO::usesSource() ? &_sourceHash : nullptr );
+        const bool      bRead = DataDocumentUtil::loadAsset( doc, assetID, &origin, AssetIO::usesSource() ? &_sourceHash : nullptr );
         return readXMLSource( doc, bRead, origin, loadScope );
     }
 
@@ -464,7 +465,7 @@ namespace sw
         {
             ScopedAssetLoad loadScope( "Prefab", diskPath.str() );
             XMLDocument     doc;
-            const bool      bRead = doc.loadDataFileAs( diskPath, AssetComposeContext::forDocument(), nullptr ); // 머리의 조건 · 층 단계는 에셋 읽기와 같은 길을 지난다. 부모(`_base`)는 `resolveVariant` 가 합친다
+            const bool      bRead = DataDocumentUtil::loadDataFileAs( doc, diskPath, AssetComposeContext::forDocument(), nullptr ); // 머리의 조건 · 층 단계는 에셋 읽기와 같은 길을 지난다. 부모(`_base`)는 `resolveVariant` 가 합친다
             return readXMLSource( doc, bRead, AssetReadOrigin::makeLooseFile( diskPath ), loadScope );
         }
         SW_LOG_ERROR_ID( "PrefabAsset.NotPrefabSourceFile", "Not a prefab source file (.prefab.xml): %#", diskPath.str() );
@@ -524,7 +525,7 @@ namespace sw
         {
             if ( bodyNode.isValid() )
             {
-                SW_LOG_ERROR_ID( "PrefabAsset.VariantHasBody", "Prefab variant has both %# and <GameObject> - it writes <%#> only: %#", DataInheritance::kBaseAttribute, PrefabOverrides::kRootName, sourceName );
+                SW_LOG_ERROR_ID( "PrefabAsset.VariantHasBody", "Prefab variant has both %# and <GameObject> - it writes <%#> only: %#", AssetXMLFormat::kBaseAttribute, PrefabOverrides::kRootName, sourceName );
                 return false;
             }
             const XMLNode overrides = root.findChild( PrefabOverrides::kRootName );
@@ -703,7 +704,7 @@ namespace sw
         {
             AssetXMLFormat::writeXMLVersion( node, PrefabAsset::kAssetType._formatVersion );
             if ( _basePath.empty() == false )
-                node.setAttribute( DataInheritance::kBaseAttribute, string_view( DataInheritance::makeBaseText( _basePath ) ) );
+                node.setAttribute( AssetXMLFormat::kBaseAttribute, string_view( DataInheritance::makeBaseText( _basePath ) ) );
             XMLFields::writeProperties( node, PrefabRootParams{ _name } );
         };
         XMLDocument xmlDoc;

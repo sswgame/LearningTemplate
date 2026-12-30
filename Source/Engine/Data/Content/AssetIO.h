@@ -87,7 +87,7 @@ namespace sw
         [[nodiscard]] static bool readBinaryAsset( const AssetID& id, ByteRange range, vector<uint8>& outBytes );
 
         /**
-         * @brief 에셋 하나를 통째로 읽어 @p parse( 읽은 바이트 ) 에 넘깁니다. 바이너리 에셋 형식의 `loadFromAsset` 입구가 쓴다(XML 은 `XMLReadUtil::loadAssetDocument`).
+         * @brief 에셋 하나를 통째로 읽어 @p parse( 읽은 바이트 ) 에 넘깁니다. 바이너리 에셋 형식의 `loadFromAsset` 입구가 쓴다(XML 은 `DataDocumentUtil::loadAssetDocument`).
          * @param pWhat 못 읽었을 때 알릴 종류 이름입니다(예: "애니메이션 클립"). 결과가 bool 이면 nullptr 일 때 알리지 않는다(있는지 떠보는 로더). `expected<void>` 면 오류 글에 싣는다.
          * @return 못 읽으면 @p parse 를 부르지 않고 false(또는 NotFound 오류)다. 읽었으면 @p parse 의 결과다.
          */

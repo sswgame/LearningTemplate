@@ -12,11 +12,11 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -120,7 +120,7 @@ namespace sw
             if ( AssetComposer::compose( xml, sourceLabel, context, flatText, bComposed ) == false )
                 return false;
             const bool bParsed =
-                XMLReadUtil::loadDetachedDocument( flatText.empty() ? xml : string_view{ flatText }, sourceLabel, "RetargetProfile", staged, &RetargetProfile::parseRoot );
+                DataDocumentUtil::loadDetachedDocument( flatText.empty() ? xml : string_view{ flatText }, sourceLabel, "RetargetProfile", staged, &RetargetProfile::parseRoot );
             if ( bParsed )
                 staged._baseID = DataInheritance::findBasePath( xml ); // 저장이 부모와의 차이로 쓰려고 든다(읽은 값은 펼친 한 벌이다)
             return bParsed;

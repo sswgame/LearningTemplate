@@ -12,10 +12,10 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementValueRead.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/World/TileMap/TileGridUtil.h"
 
@@ -430,7 +430,7 @@ namespace sw
     {
         // 에셋 id 로 읽는다 — 조건 · 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조를 받는다(글 입구 `loadFromDetachedText` 는 id 가 없다).
         TileSetContent loaded;
-        const bool     bRead = XMLReadUtil::loadAssetDocument( assetID, kXMLRootName, [&loaded]( const XMLDocument& doc, const XMLNode& root, ValidationContext& context )
+        const bool     bRead = DataDocumentUtil::loadAssetDocument( assetID, kXMLRootName, [&loaded]( const XMLDocument& doc, const XMLNode& root, ValidationContext& context )
         { return readRoot( doc, root, context, loaded ); } );
         return bRead && applyContent( std::move( loaded ), assetID.view() );
     }
@@ -455,7 +455,7 @@ namespace sw
     bool TileSetAsset::parseContent( string_view xmlText, string_view sourceName, TileSetContent& outContent )
     {
         // 데이터 문서 길로 읽는다 — 조건(`_when`)을 푼다.
-        return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, kXMLRootName, [&outContent]( const XMLDocument& doc, const XMLNode& root, ValidationContext& context )
+        return DataDocumentUtil::loadDetachedDocument( xmlText, sourceName, kXMLRootName, [&outContent]( const XMLDocument& doc, const XMLNode& root, ValidationContext& context )
         { return readRoot( doc, root, context, outContent ); } );
     }
 

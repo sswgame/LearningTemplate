@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
@@ -105,7 +107,7 @@ SW_TEST_CASE( DataCatalogInheritance, EntryInheritsWithinFile )
                                     doc ) );
     const XMLNode b = Util::findEntry( doc, "Visual", "b" );
     SW_REQUIRE_TRUE( b.isValid() );
-    SW_EXPECT_FALSE( b.hasAttribute( DataInheritance::kBaseAttribute ) );
+    SW_EXPECT_FALSE( b.hasAttribute( AssetXMLFormat::kBaseAttribute ) );
     SW_EXPECT_EQUAL( string( "T" ), string( b.getAttributeText( "tags" ) ) );
     SW_EXPECT_EQUAL( string( "2" ), string( b.getAttributeText( "size" ) ) );
     SW_EXPECT_EQUAL( string( "a.mesh" ), string( Util::findPart( b, "Shell" ).getAttributeText( "mesh" ) ) );
@@ -227,7 +229,7 @@ SW_TEST_CASE( DataCatalogInheritance, WholeFileInheritance )
         <Visual id="mine" _base="a" extra="e" />
     </Catalog>)",
                                     doc ) );
-    SW_EXPECT_FALSE( doc.getRoot().hasAttribute( DataInheritance::kBaseAttribute ) );
+    SW_EXPECT_FALSE( doc.getRoot().hasAttribute( AssetXMLFormat::kBaseAttribute ) );
     SW_EXPECT_EQUAL( string( "1" ), string( doc.getRoot().getAttributeText( "version" ) ) );
     SW_EXPECT_FALSE( Util::findEntry( doc, "Visual", "gone" ).isValid() );
     SW_EXPECT_TRUE( Util::findEntry( doc, "Other", "o" ).findChild( "Requires" ).isValid() );
@@ -316,7 +318,7 @@ SW_TEST_CASE( DataCatalogInheritance, InputMapLayersMergeByName )
 SW_TEST_CASE( DataCatalogInheritance, DocumentReadFlattens )
 {
     XMLDocument doc;
-    SW_REQUIRE_TRUE( doc.parseData( R"(<ItemCatalog><Item id="a" name="n" category="C"><Stats armor="3" /></Item><Item id="b" _base="a" name="m" /></ItemCatalog>)", "items.xml" ) );
+    SW_REQUIRE_TRUE( DataDocumentUtil::parseData( doc, R"(<ItemCatalog><Item id="a" name="n" category="C"><Stats armor="3" /></Item><Item id="b" _base="a" name="m" /></ItemCatalog>)", "items.xml" ) );
     const XMLNode b = Util::findEntry( doc, "Item", "b" );
     SW_EXPECT_EQUAL( string( "m" ), string( b.getAttributeText( "name" ) ) );
     SW_EXPECT_EQUAL( string( "C" ), string( b.getAttributeText( "category" ) ) );
@@ -325,12 +327,12 @@ SW_TEST_CASE( DataCatalogInheritance, DocumentReadFlattens )
     // 펼친 글은 `_base` 가 없어 다시 읽어도 같다 - 쿠킹본이 이 글이다.
     const string flatText = doc.saveToString();
     XMLDocument  cooked;
-    SW_REQUIRE_TRUE( cooked.parseData( flatText, "items.xml" ) );
+    SW_REQUIRE_TRUE( DataDocumentUtil::parseData( cooked, flatText, "items.xml" ) );
     SW_EXPECT_EQUAL( flatText, cooked.saveToString() );
 
     SW_EXPECT_LOG( "DataInheritance.BaseNotFound" );
     XMLDocument broken;
-    SW_EXPECT_FALSE( broken.parseData( R"(<ItemCatalog><Item id="b" _base="missing" /></ItemCatalog>)", "items.xml" ) );
+    SW_EXPECT_FALSE( DataDocumentUtil::parseData( broken, R"(<ItemCatalog><Item id="b" _base="missing" /></ItemCatalog>)", "items.xml" ) );
     SW_EXPECT_FALSE( broken.getLastError().empty() );
 }
 

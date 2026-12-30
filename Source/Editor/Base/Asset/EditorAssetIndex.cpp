@@ -26,6 +26,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetScanCache.h"
 #include "Engine/Data/Content/ContentHash.h"
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Reference/AssetMeta.h"
@@ -154,7 +155,7 @@ namespace sw::editor
                     return false;
                 const auto isSeparator = []( utf8 character )
                 { return character == '=' || character == ' ' || character == '\t'; };
-                const string_view name{ DataInheritance::kBaseAttribute };
+                const string_view name{ AssetXMLFormat::kBaseAttribute };
                 size_t            end = offset - 1;
                 while ( end > 0 && isSeparator( text[end - 1] ) )
                 {

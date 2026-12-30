@@ -16,6 +16,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLBinary.h"
@@ -520,7 +521,7 @@ namespace sw
             {
                 if ( AssetIO::usesSource() )
                     return true;
-                SW_LOG_ERROR_ID( "DataInheritance.NotFlattened", "'%#' still has %# in cooked content - the pack cook flattens it (PackCooker)", id, DataInheritance::kBaseAttribute );
+                SW_LOG_ERROR_ID( "DataInheritance.NotFlattened", "'%#' still has %# in cooked content - the pack cook flattens it (PackCooker)", id, AssetXMLFormat::kBaseAttribute );
                 return false;
             }
 
@@ -552,7 +553,7 @@ namespace sw
                 if ( bFound )
                     return bMerged;
                 SW_LOG_ERROR_ID( "DataInheritance.NoSchema", "'%#': <%#> has %# but no merge rule the cook can see - the root is neither a reflected type nor a registered format (SW_DATA_INHERITANCE_SCHEMA)",
-                                 id, rootName, DataInheritance::kBaseAttribute );
+                                 id, rootName, AssetXMLFormat::kBaseAttribute );
                 return false;
             }
 
@@ -563,7 +564,7 @@ namespace sw
             [[nodiscard]] static bool composeByCatalogTable( string_view text, string_view id, const AssetComposeContext& /*context*/, string& outText, bool& outbComposed )
             {
                 // 쿠킹본만 읽는 구성은 펼친 결과만 있으므로 보지 않는다(남은 `_base` 는 읽기의 모르는 칸 오류다).
-                if ( text.find( DataInheritance::kBaseAttribute ) == string_view::npos || AssetIO::usesSource() == false )
+                if ( text.find( AssetXMLFormat::kBaseAttribute ) == string_view::npos || AssetIO::usesSource() == false )
                     return true;
                 DataInheritanceAssetSource source;
                 return DataCatalogInheritance::flattenIfListed( text, id, source, outbComposed, outText );
@@ -592,7 +593,7 @@ namespace sw
                 if ( bFound )
                     return bMerged;
                 SW_LOG_ERROR_ID( "DataInheritance.NoSchema", "'%#': <%#> has %# but the cook has no merge rule for this type - it could not flatten it either", id, pRootName,
-                                 DataInheritance::kBaseAttribute );
+                                 AssetXMLFormat::kBaseAttribute );
                 return false;
             }
 
@@ -666,7 +667,7 @@ namespace sw
 
             // 문맥마다의 줄이다. 리플렉션 형식의 층은 리플렉션에서 규칙을 만든다(코드가 곁에 있으니 표를 읽지 않는다). 선언에서 만든 표와 리플렉션이 같은지는
             // `AssetComposerTest.DeclaredRulesMatchReflection` 이 본다. 카탈로그 표 문맥은 표를 읽는다 — 표는 엔진 팩에 담겨 배포 런타임의 층(DLC · 모드)도 읽는다.
-            static constexpr AssetComposeContext::ParentRule kCatalogTable{ &composeByCatalogTable, &layerByCatalogTable, false }; ///< 카탈로그 표에 있는 루트만 펼친다. 나머지 `_base` 는 읽는 쪽 몫이다(`XMLDocument::parseData`)
+            static constexpr AssetComposeContext::ParentRule kCatalogTable{ &composeByCatalogTable, &layerByCatalogTable, false }; ///< 카탈로그 표에 있는 루트만 펼친다. 나머지 `_base` 는 읽는 쪽 몫이다(`DataDocumentUtil::parseData`)
             static constexpr AssetComposeContext::ParentRule kKnownSchema{ &composeBySchema, &layerBySchema, false };              ///< 읽는 쪽이 아는 손 규칙으로 펼친다
             static constexpr AssetComposeContext::ParentRule kKnownType{ &composeByType, &layerByType, false };                    ///< 읽는 쪽이 아는 리플렉션 형식으로 펼친다
             static constexpr AssetComposeContext::ParentRule kKnownMerge{ &composeByMerge, &layerByMerge, false };                 ///< 읽는 쪽이 아는 합치기 함수로 펼친다(칸 규칙으로 풀리지 않는 형식)
@@ -837,18 +838,18 @@ namespace sw
         }
         // 층 파일만 읽어도 무엇을 덮는지 보이게 부모를 적게 한다. 같은 경로 규칙과 다른 대상을 적으면 읽는 이와 로더가 다른 부모를 보게 된다.
         const XMLNode     root     = layerDoc.getRoot();
-        const string_view baseText = root.getAttributeText( DataInheritance::kBaseAttribute );
+        const string_view baseText = root.getAttributeText( AssetXMLFormat::kBaseAttribute );
         if ( baseText.empty() )
         {
-            SW_LOG_ERROR_ID( "AssetLayer.NoBase", "Asset layer '%#' does not write %# - a layer names the asset it lies over ('%#')", layerID, DataInheritance::kBaseAttribute, assetID );
+            SW_LOG_ERROR_ID( "AssetLayer.NoBase", "Asset layer '%#' does not write %# - a layer names the asset it lies over ('%#')", layerID, AssetXMLFormat::kBaseAttribute, assetID );
             return false;
         }
         if ( AssetIDKey( DataInheritance::resolveBaseText( baseText ) ) != AssetIDKey( assetID ) )
         {
-            SW_LOG_ERROR_ID( "AssetLayer.BaseMismatch", "Asset layer '%#' writes %#=\"%#\" but lies over '%#' - its base must be that asset", layerID, DataInheritance::kBaseAttribute, baseText, assetID );
+            SW_LOG_ERROR_ID( "AssetLayer.BaseMismatch", "Asset layer '%#' writes %#=\"%#\" but lies over '%#' - its base must be that asset", layerID, AssetXMLFormat::kBaseAttribute, baseText, assetID );
             return false;
         }
-        root.setAttribute( DataInheritance::kBaseAttribute, assetID ); // GUID 로 적은 부모도 아래 출처가 아는 id 로 맞춘다
+        root.setAttribute( AssetXMLFormat::kBaseAttribute, assetID ); // GUID 로 적은 부모도 아래 출처가 아는 id 로 맞춘다
         AssetLayerBaseSource source{ assetID, inoutText };
         string               mergedText;
         if ( context._pParentRule->_pFlattenLayer( layerDoc.saveToString(), layerID, context, source, mergedText ) == false )
@@ -920,7 +921,7 @@ namespace sw
             return false;
         }
         XMLDocument   outDoc;
-        const bool    bDelta = savedDoc.getRoot().getAttributeText( DataInheritance::kBaseAttribute ).empty() == false;
+        const bool    bDelta = savedDoc.getRoot().getAttributeText( AssetXMLFormat::kBaseAttribute ).empty() == false;
         const XMLNode root   = outDoc.appendRoot( savedDoc.getRoot().getName() );
         if ( Internal::writeRestored( sourceDoc.getRoot(), savedDoc.getRoot(), completeDoc.getRoot(), root, id, tags, bDelta ) == false )
             return false;

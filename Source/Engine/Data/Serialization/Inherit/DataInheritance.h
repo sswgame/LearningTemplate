@@ -163,7 +163,6 @@ namespace sw
             string _text; ///< 파일의 글
         };
 
-        static constexpr const utf8* kBaseAttribute   = "_base";   ///< 루트: 부모의 참조(`guid:<32자>` — `resolveBaseText`)
         static constexpr const utf8* kOpAttribute     = "_op";     ///< 목록 원소: 비면 합치거나 더한다
         static constexpr const utf8* kBeforeAttribute = "_before"; ///< 목록 원소: 이 열쇠 앞으로
         static constexpr const utf8* kAfterAttribute  = "_after";  ///< 목록 원소: 이 열쇠 뒤로

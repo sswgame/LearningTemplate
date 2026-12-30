@@ -8,9 +8,9 @@
 
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/World/Object/Component/DeclarationCatalogSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -36,13 +36,13 @@ namespace sw
     bool TagCatalog::loadFromAsset( const AssetID& assetID )
     {
         _listRow.clear();
-        return XMLReadUtil::loadAssetDocument( assetID, "Tags", *this, &TagCatalog::readRoot );
+        return DataDocumentUtil::loadAssetDocument( assetID, "Tags", *this, &TagCatalog::readRoot );
     }
 
     bool TagCatalog::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
         _listRow.clear();
-        return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, "Tags", *this, &TagCatalog::readRoot );
+        return DataDocumentUtil::loadDetachedDocument( xmlText, sourceName, "Tags", *this, &TagCatalog::readRoot );
     }
 
     bool TagCatalog::readRoot( const XMLNode& root, ValidationContext& context )

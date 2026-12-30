@@ -5,6 +5,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
@@ -86,7 +87,7 @@ SW_TEST_CASE( DataInheritanceTest, PropertiesMergeOnlyWhatChildWrites )
     SW_EXPECT_EQUAL( string( "Child" ), string( root.getAttributeText( "_name" ) ) );
     SW_EXPECT_EQUAL( string( "2" ), string( root.getAttributeText( "_speed" ) ) );
     SW_EXPECT_EQUAL( string( "red" ), string( root.getAttributeText( "_color" ) ) );
-    SW_EXPECT_FALSE( root.hasAttribute( DataInheritance::kBaseAttribute ) );
+    SW_EXPECT_FALSE( root.hasAttribute( AssetXMLFormat::kBaseAttribute ) );
     SW_EXPECT_EQUAL( string( "1" ), string( root.findChild( "_inner" ).getAttributeText( "_a" ) ) ); // 구조체 칸은 안으로 들어가 합친다
     SW_EXPECT_EQUAL( string( "9" ), string( root.findChild( "_inner" ).getAttributeText( "_b" ) ) );
     SW_EXPECT_EQUAL( string( "A,B,C" ), Util::passOrder( doc ) );
@@ -370,7 +371,7 @@ SW_TEST_CASE( DataInheritanceTest, DeltaRoundTrip )
     XMLDocument deltaDoc;
     SW_REQUIRE_TRUE( deltaDoc.parse( delta ) );
     const XMLNode deltaRoot = deltaDoc.getRoot();
-    SW_EXPECT_EQUAL( string( "base.xml" ), string( deltaRoot.getAttributeText( DataInheritance::kBaseAttribute ) ) );
+    SW_EXPECT_EQUAL( string( "base.xml" ), string( deltaRoot.getAttributeText( AssetXMLFormat::kBaseAttribute ) ) );
     SW_EXPECT_FALSE( deltaRoot.hasAttribute( "_name" ) );                              // 같은 칸은 쓰지 않는다
     SW_EXPECT_EQUAL( string( "" ), string( deltaRoot.getAttributeText( "_color" ) ) ); // 부모에만 있는 칸은 빈 값으로 지운다
     SW_EXPECT_TRUE( deltaRoot.hasAttribute( "_color" ) );

@@ -9,7 +9,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
-#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
@@ -32,7 +31,7 @@ namespace sw
         struct XMLFieldsInternal
         {
             /** @brief 공용 머리 이름입니다(`XMLFields::isCommonHeaderName`). 판 · 부모 이름은 그 주인의 상수를 그대로 쓴다. */
-            static constexpr string_view kArrCommonHeaderName[] = { AssetXMLFormat::kXMLAttributeName, DataInheritance::kBaseAttribute, "id", "type" };
+            static constexpr string_view kArrCommonHeaderName[] = { AssetXMLFormat::kXMLAttributeName, AssetXMLFormat::kBaseAttribute, "id", "type" };
 
             /** @brief 칸이 하나인 구조체 원소를 글 하나로 읽습니다. 칸이 둘 이상이면 자식 원소로 적는 목록이라 여기 오지 않습니다(`isElementField`). 이름 칸이 비면 false 입니다. */
             [[nodiscard]] static bool readStructElement( const TypeInfo& elementType, void* pElement, string_view text, const SerializeContext& context )

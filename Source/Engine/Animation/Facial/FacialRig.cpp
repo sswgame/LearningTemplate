@@ -11,7 +11,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 
 namespace sw
 {

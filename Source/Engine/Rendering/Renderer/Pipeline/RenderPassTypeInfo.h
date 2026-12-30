@@ -21,7 +21,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Base/EngineSharedPCH.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Rendering/Graphics/Core/RenderState.h"
 #include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"

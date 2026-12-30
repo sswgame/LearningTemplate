@@ -10,9 +10,9 @@
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Rendering/Renderer/Capture/CaptureReadiness.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
@@ -135,7 +135,7 @@ namespace sw
         /** @brief @p assetID 의 팁 파일을 읽습니다. 읽지 못하면 오류를 남기고 false 이며 캐시는 값을 두지 않는다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID )
         {
-            return XMLReadUtil::loadAssetDocument( assetID, "LoadingTips", [this]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+            return DataDocumentUtil::loadAssetDocument( assetID, "LoadingTips", [this]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
             { return LoadingScreenSubsystemInternal::readTips( document, root, context, _listTip ); } );
         }
     };
@@ -353,7 +353,7 @@ namespace sw
     bool LoadingScreenSubsystem::loadTipsFromDetachedText( string_view xmlText, string_view sourceName, vector<string>& outListTip )
     {
         outListTip.clear();
-        return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, "LoadingTips", [&outListTip]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+        return DataDocumentUtil::loadDetachedDocument( xmlText, sourceName, "LoadingTips", [&outListTip]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
         { return LoadingScreenSubsystemInternal::readTips( document, root, context, outListTip ); } );
     }
 

@@ -18,6 +18,7 @@
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 
 namespace sw
@@ -83,7 +84,7 @@ namespace sw
                     if ( bRecordedBytes == false )
                         return true;
                     const string_view text = StringUtil::viewBytes( bytes );
-                    if ( text.find( DataInheritance::kWhenElement ) != string_view::npos || text.find( DataInheritance::kBaseAttribute ) != string_view::npos )
+                    if ( text.find( DataInheritance::kWhenElement ) != string_view::npos || text.find( AssetXMLFormat::kBaseAttribute ) != string_view::npos )
                         return true;
                 }
                 return false;

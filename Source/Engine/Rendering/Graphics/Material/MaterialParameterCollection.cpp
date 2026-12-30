@@ -10,8 +10,8 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

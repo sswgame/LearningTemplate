@@ -11,8 +11,8 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Gameplay/Dialogue/DialogueCursor.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"

@@ -6,7 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 
 #include "Foundation/Network/Transport/Datagram/NetEmulationTransport.h"
 

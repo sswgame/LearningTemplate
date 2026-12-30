@@ -14,6 +14,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -1162,7 +1163,7 @@ namespace sw
         // 부모를 가리키면(`_base="..."`) 부모 칸 위에 자식이 적은 칸만 덮은 한 벌로 펼친 뒤 읽는다 — 손 머티리얼이 견본 칸을 베끼지 않게.
         const string parentPath = DataInheritance::findBasePath( xmlText ); // 저장이 부모와의 차이로 쓴다
         XMLDocument  doc;
-        if ( doc.parseComposed( xmlText, sourceLabel, context ) == false )
+        if ( DataDocumentUtil::parseComposed( doc, xmlText, sourceLabel, context ) == false )
             return false;
 
         XMLNode root = doc.getRoot( "MaterialDef" );

@@ -9,7 +9,7 @@
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Rendering/Visual/2D/SpriteComponent.h"
 #include "Engine/Rendering/Visual/Component/DecalComponent.h"
 

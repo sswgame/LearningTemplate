@@ -8,9 +8,9 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -20,7 +20,7 @@ namespace sw
     bool VertexAnimationCookList::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
         return StagedRead::into( *this, [&]( VertexAnimationCookList& staged )
-        { return XMLReadUtil::loadDetachedDocument( xml, sourceLabel, "VertexAnimationCookList", staged, &VertexAnimationCookList::parseRoot ); } );
+        { return DataDocumentUtil::loadDetachedDocument( xml, sourceLabel, "VertexAnimationCookList", staged, &VertexAnimationCookList::parseRoot ); } );
     }
 
     bool VertexAnimationCookList::loadFromAsset( const AssetID& assetID )

@@ -37,7 +37,7 @@ from lint.lint_rule import ExceptionTable, LintRule, RulePart, SourceFile
 #    형식으로 못 막는 까닭: 칸 이름이고, `tryMakeDelta` 의 정당한 사용처(카탈로그 · 머티리얼 · 오디오 · 에디터 임포트)가 엔진과 에디터 층에 걸쳐 friend 로 묶으면 엔진이 에디터를 안다.
 # 5. id 를 버리는 에셋 입구: 이름이 `load…` 인 입구(`loadFromAsset` · `loadFromFile` · `loadFromPack` · `load` …)가 에셋 글(`AssetIO::readTextAsset` · `readTextAssetOrLog`)을 읽은 뒤
 #    id 없이 글 입구로 넘기면 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조를 받지 못한다(조용히 빠진다). id 를 싣는 길(`AssetComposeContext::withAsset` ·
-#    `XMLDocument::parseAssetText` · `XMLReadUtil::parseAssetRoot` · `loadAsset…`)을 지나거나, 읽은 id 변수를 그대로 다음 함수에 넘겨야 한다.
+#    `DataDocumentUtil::parseAssetText` · `parseAssetRoot` · `loadAsset…`)을 지나거나, 읽은 id 변수를 그대로 다음 함수에 넘겨야 한다.
 #    예전에는 이름 둘(`loadFromAsset` · `loadFromFile( const AssetID& )`)만 보아 다른 이름의 입구(타일맵 `load`)가 빠졌다. 입구는 이름이 아니라 "load 로 시작하고 에셋 글을 읽는다" 로 고른다.
 #    형식으로 못 막는 까닭: 읽은 글과 id 가 같은 함수 안에서 이어지는지(자료 흐름)다.
 # 6. 엔진 자식 손 명령: `Process::Command::at(` 은 `Process::Command::forEngineChild` 가 맡는다 — 자동화 실행의 자식에 `-unattended` 를 넘긴다.

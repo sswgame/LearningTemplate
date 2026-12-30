@@ -23,6 +23,7 @@
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Compose/AssetFieldWrite.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
@@ -358,7 +359,7 @@ namespace sw
             XMLDocument     doc;
             AssetReadOrigin origin;
             string          baseID; // 펼친 글에는 `_base` 가 없다 - 저장이 부모와의 차이로 쓰려고 원문에서 받는다
-            const bool      bRead = doc.loadAssetAs( assetID, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &origin, &baseID );
+            const bool      bRead = DataDocumentUtil::loadAssetAs( doc, assetID, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &origin, &baseID );
             return staged.readXMLSource( doc, bRead, origin, baseID, loadScope, inoutListChain );
         } );
     }
@@ -373,7 +374,7 @@ namespace sw
             XMLDocument     doc;
             // 에셋 id 읽기와 같은 규칙으로 펼친다 — 날것으로 읽으면 쿠킹본에만 조건(`_when`)이 풀리지 않는다(개발 실행은 푼다).
             string         baseID;
-            const bool     bRead = doc.loadDataFileAs( diskPath, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &baseID );
+            const bool     bRead = DataDocumentUtil::loadDataFileAs( doc, diskPath, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &baseID );
             vector<string> listChain;
             return staged.readXMLSource( doc, bRead, AssetReadOrigin::makeLooseFile( diskPath ), baseID, loadScope, listChain );
         } );

@@ -16,7 +16,7 @@
 #include "Editor/Base/Config/EditorIconName.h"
 
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

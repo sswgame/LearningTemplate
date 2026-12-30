@@ -16,6 +16,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementValueRead.h"
@@ -556,7 +557,7 @@ namespace sw
             return false;
         // 에셋 id 를 실어 읽는다 — 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조가 타일맵도 본다(글 입구로 넘기면 조용히 빠졌다).
         XMLDocument doc;
-        if ( doc.parseAssetText( text, assetID ) == false || loadFromDocument( doc ) == false )
+        if ( DataDocumentUtil::parseAssetText( doc, text, assetID ) == false || loadFromDocument( doc ) == false )
             return false;
         _sourcePath = path;
         return true;

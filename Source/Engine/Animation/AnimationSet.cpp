@@ -17,6 +17,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
@@ -194,7 +195,7 @@ namespace sw
     {
         // 바탕은 공통 상속(`_base`)이 펼친다 — 같은 이름은 합치고(`_op="Replace"` 는 바꾸고) `_op="Remove"` 는 뺀다. 쿠킹본은 이미 펼친 한 벌이다.
         XMLDocument document;
-        if ( document.parseComposed( xml, sourceLabel, context ) == false )
+        if ( DataDocumentUtil::parseComposed( document, xml, sourceLabel, context ) == false )
             return false;
         const XMLNode root = document.getRoot( AnimationSetInternal::kRootName );
         if ( root.isValid() == false )

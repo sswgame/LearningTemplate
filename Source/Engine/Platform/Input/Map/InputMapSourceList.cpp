@@ -11,11 +11,11 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/IAssetTypeSource.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -47,7 +47,7 @@ namespace sw
     {
         outListAsset.clear();
         // 루트가 틀린 설정은 오류다 — 빈 묶음으로 읽히면 입력 맵 없이 뜬다.
-        return XMLReadUtil::loadAssetDocument( settingsAssetID, "GameSettings", [&outListAsset]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        return DataDocumentUtil::loadAssetDocument( settingsAssetID, "GameSettings", [&outListAsset]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
         { return collectAssets( root, context.getSourceLabel(), outListAsset ); } );
     }
 

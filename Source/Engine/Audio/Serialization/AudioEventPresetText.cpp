@@ -7,6 +7,7 @@
 #include "Engine/Audio/Asset/AudioEventLibrary.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
@@ -35,7 +36,7 @@ namespace sw
                     const bool bDropParent = bParent && ( bKeepParent == false || StringUtil::isNullOrEmpty( attribute.getValue() ) );
                     if ( bDropParent )
                         continue; // 빈 부모는 부모가 없는 것이다(직렬화기가 빈 칸도 쓴다)
-                    out.setAttribute( bParent ? DataInheritance::kBaseAttribute : attribute.getName(), string_view( attribute.getValue() ) );
+                    out.setAttribute( bParent ? AssetXMLFormat::kBaseAttribute : attribute.getName(), string_view( attribute.getValue() ) );
                 }
                 for ( const XMLNode child : event.children() )
                 {
@@ -174,7 +175,7 @@ namespace sw
             const XMLNode outEvent  = outList.appendChild( event.getName() );
             for ( XMLNode::Attribute attribute = deltaRoot.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
             {
-                const bool bBase = attribute.isNamed( DataInheritance::kBaseAttribute );
+                const bool bBase = attribute.isNamed( AssetXMLFormat::kBaseAttribute );
                 outEvent.setAttribute( bBase ? Internal::kParentEventAttribute : attribute.getName(), string_view( attribute.getValue() ) );
             }
             outEvent.setAttribute( Internal::kEventNameAttribute, event.getAttributeText( Internal::kEventNameAttribute ) ); // 이름은 열쇠다 — 부모와 같아도(그럴 수 없지만) 늘 적는다

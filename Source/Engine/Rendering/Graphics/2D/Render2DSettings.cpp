@@ -11,9 +11,9 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -61,7 +61,7 @@ namespace sw
     {
         // 판정이 끝난 뒤에 옮긴다. 실패하면 설정은 그대로다.
         return StagedRead::into( *this, [&assetID]( Render2DSettings& loaded )
-        { return XMLReadUtil::loadAssetDocument( assetID, "Render2DSettings", [&loaded]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        { return DataDocumentUtil::loadAssetDocument( assetID, "Render2DSettings", [&loaded]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
           { return loaded.readRoot( root, context ); } ); } );
     }
 

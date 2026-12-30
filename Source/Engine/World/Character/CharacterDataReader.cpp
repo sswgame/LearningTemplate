@@ -7,9 +7,9 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 namespace sw
 {
@@ -36,15 +36,15 @@ namespace sw
     bool CharacterDataReader::openRoot( XMLDocument& outDocument, const CharacterDataSource& source, const utf8* pRootName, XMLNode& outRoot )
     {
         if ( source._bHasText == SW_FALSE )
-            return reportRootStatus( outDocument, XMLReadUtil::loadRoot( outDocument, *source._pAssetID, pRootName, outRoot ), pRootName );
+            return reportRootStatus( outDocument, DataDocumentUtil::loadRoot( outDocument, *source._pAssetID, pRootName, outRoot ), pRootName );
         if ( source._pAssetID != nullptr )
-            return reportRootStatus( outDocument, XMLReadUtil::parseAssetRoot( outDocument, source._text, *source._pAssetID, pRootName, outRoot ), pRootName );
+            return reportRootStatus( outDocument, DataDocumentUtil::parseAssetRoot( outDocument, source._text, *source._pAssetID, pRootName, outRoot ), pRootName );
         return parseRoot( outDocument, source._text, pRootName, outRoot );
     }
 
     bool CharacterDataReader::parseRoot( XMLDocument& outDocument, string_view xmlText, const utf8* pRootName, XMLNode& outRoot )
     {
-        return reportRootStatus( outDocument, XMLReadUtil::parseRoot( outDocument, xmlText, _issues.getSourceLabel(), pRootName, outRoot ), pRootName );
+        return reportRootStatus( outDocument, DataDocumentUtil::parseRoot( outDocument, xmlText, _issues.getSourceLabel(), pRootName, outRoot ), pRootName );
     }
 
     bool CharacterDataReader::reportRootStatus( const XMLDocument& document, XMLRootStatus status, const utf8* pRootName )

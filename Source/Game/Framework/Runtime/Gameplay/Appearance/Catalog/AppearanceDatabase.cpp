@@ -13,6 +13,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/World/Character/Fit/FitTables.h"
 
@@ -155,7 +156,7 @@ namespace sw
             const string    path = PathUtil::joinPath( folder, file._pFileName );
             XMLDocument     doc;
             AssetReadOrigin origin;
-            if ( doc.loadAsset( AssetID{ path }, &origin ) == false )
+            if ( DataDocumentUtil::loadAsset( doc, AssetID{ path }, &origin ) == false )
             {
                 // 없어도 되는 파일은 없을 때만 건너뛴다. 있는데 못 읽거나 깨진 파일은 오류다.
                 const bool bSkippable = file._requirement == Requirement::Optional && doc.isLastErrorNotFound();
@@ -229,7 +230,7 @@ namespace sw
     {
         const string_view path = presetID.view();
         XMLDocument       doc;
-        if ( doc.loadAsset( presetID ) == false )
+        if ( DataDocumentUtil::loadAsset( doc, presetID ) == false )
         {
             _content._loadIssues.addError( "Appearance.DataUnreadable", "%#: cannot read the appearance preset (%#)", path, doc.getLastError() );
             return false;
@@ -241,7 +242,7 @@ namespace sw
     bool AppearanceDatabase::loadSectionFromDetachedText( string_view xmlText, string_view sourceName )
     {
         XMLDocument doc;
-        if ( doc.parseData( xmlText, sourceName ) == false )
+        if ( DataDocumentUtil::parseData( doc, xmlText, sourceName ) == false )
         {
             _content._loadIssues.addError( "Appearance.DataUnparsable", "%#: cannot parse appearance data (%#)", sourceName, doc.getLastError() );
             return false;

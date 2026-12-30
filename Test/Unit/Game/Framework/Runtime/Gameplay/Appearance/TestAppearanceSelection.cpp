@@ -127,7 +127,7 @@ SW_TEST_CASE( AppearanceSelectionTest, VisualIDHashClashIsALoadError )
 
 /**
  * @brief [AppearanceSelectionTest] 폴더 읽기는 없어도 되는 파일이 없을 때만 건너뛴다. 필수 파일이 없거나, 있는 선택 파일이 깨졌으면 `Appearance.DataUnreadable` 이다
- * @details 판정은 문서의 "없음" 여부(`XMLDocument::isLastErrorNotFound`)다. 있는데 바이트를 못 읽은 파일은 이 케이스로 만들 수 없어 `XMLDocument::loadAsset` 이 `AssetIO::hasAsset` 으로 가르는 쪽을 믿는다.
+ * @details 판정은 문서의 "없음" 여부(`XMLDocument::isLastErrorNotFound`)다. 있는데 바이트를 못 읽은 파일은 이 케이스로 만들 수 없어 `DataDocumentUtil::loadAsset` 이 `AssetIO::hasAsset` 으로 가르는 쪽을 믿는다.
  */
 SW_TEST_CASE( AppearanceSelectionTest, FolderLoadSkipsOnlyMissingOptionalFiles )
 {

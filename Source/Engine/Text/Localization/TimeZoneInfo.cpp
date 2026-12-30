@@ -7,7 +7,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/CalendarDate.h"
 
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

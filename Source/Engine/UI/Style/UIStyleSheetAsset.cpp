@@ -13,6 +13,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
@@ -397,7 +398,7 @@ namespace sw
         sheet._path = PathUtil::normalizePath( path ).str();
         XMLDocument document;
         // 부모(`_base`)는 데이터 읽기가 펼친다 — 규칙은 `Content/engine/resource/settings/data_catalog_inheritance.xml` 한 줄이고 합치기 코드는 여기 없다.
-        if ( document.parseComposed( text, path, composeContext ) == false )
+        if ( DataDocumentUtil::parseComposed( document, text, path, composeContext ) == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "the UI style sheet is not well-formed XML", document.getLastError() } );
         Internal::ParseContext context{
             { XMLSourceText{ path, document.getSourceText() }, Internal::kLogID }, // 부모를 합친 글이면 원문이 비어 줄을 적지 않는다

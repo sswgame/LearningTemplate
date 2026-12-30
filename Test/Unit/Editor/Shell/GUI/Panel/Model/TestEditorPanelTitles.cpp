@@ -10,7 +10,7 @@
 #include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
 
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -7,9 +7,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/World/TileMap/TileMapData.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CitySimulation.h"
@@ -134,7 +134,7 @@ namespace sw
     bool NileCityPlanner::readPlanFile( const AssetID& assetID, vector<AutoPlanStep>& outListStep )
     {
         outListStep.clear();
-        return XMLReadUtil::loadAssetDocument( assetID, "NileAutoPlan", [&outListStep]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
+        return DataDocumentUtil::loadAssetDocument( assetID, "NileAutoPlan", [&outListStep]( const XMLDocument&, const XMLNode& root, ValidationContext& context )
         {
             // 한 줄이 한 단계다(적힌 순서). 칸의 이름 · 필수 · 형식은 스키마(NileAutoPlanStepDef)가 정하고 readProperties 가 모르는 속성까지 막는다.
             bool bValid = true;

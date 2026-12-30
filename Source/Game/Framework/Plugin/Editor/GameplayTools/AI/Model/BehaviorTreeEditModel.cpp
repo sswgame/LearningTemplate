@@ -15,6 +15,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Reflection/InstancedStruct.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
@@ -367,7 +368,7 @@ namespace sw::editor
     {
         // `_base` 를 펼쳐 연다. 부모 id 는 들고 있다가 저장이 부모와의 차이로 쓴다(`makeSaveText`).
         XMLDocument document;
-        if ( document.parseComposed( xmlText, "BehaviorTreeEditModel", AssetComposeContext::forSchema( &DataInheritanceSchema::makeBehaviorTree ) ) == false )
+        if ( DataDocumentUtil::parseComposed( document, xmlText, "BehaviorTreeEditModel", AssetComposeContext::forSchema( &DataInheritanceSchema::makeBehaviorTree ) ) == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "The XML could not be read", document.getLastError() } );
         const XMLNode root = document.getRoot( "BehaviorTree" );
         if ( root.isValid() == false )

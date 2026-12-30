@@ -36,6 +36,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
@@ -413,7 +414,7 @@ namespace sw::editor
                     if ( bHasTypeTag == false )
                         continue;
                     XMLDocument doc;
-                    if ( doc.parseData( text, assetID ) == false )
+                    if ( DataDocumentUtil::parseData( doc, text, assetID ) == false )
                         continue;
                     vector<string_view> listID; // 항목 경로(`Honor/Action`)는 쿠커와 같은 함수가 따라간다
                     DataCatalogReferenceRules::collectEntryIDs( doc.getRoot(), *pTarget, listID );

@@ -12,11 +12,11 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -197,7 +197,7 @@ namespace sw
             if ( AssetComposer::compose( text, sourceLabel, context, flatText, bComposed ) == false )
                 return false;
             const string_view flattened = bComposed ? string_view{ flatText } : text;
-            return XMLReadUtil::loadDetachedDocument( flattened, sourceLabel, "AnimationGraphAsset", staged, &AnimationGraphAsset::parseRoot );
+            return DataDocumentUtil::loadDetachedDocument( flattened, sourceLabel, "AnimationGraphAsset", staged, &AnimationGraphAsset::parseRoot );
         } );
     }
 

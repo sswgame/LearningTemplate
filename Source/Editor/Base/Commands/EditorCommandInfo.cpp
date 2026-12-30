@@ -9,7 +9,7 @@
 #include "Editor/Base/Localization/EditorDataLocalization.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
-#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 
 namespace sw::editor
 {

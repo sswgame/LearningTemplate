@@ -22,6 +22,7 @@
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
@@ -896,7 +897,7 @@ namespace sw
             collectNamedEntries( span._node, assetID, entry._text );
             appendUsesBefore( end, entry._text );
             // 항목의 부모 칸이다 — 같은 카탈로그의 id 이고, 다른 파일이면 `파일#id` 로 참조 칸이 푼다.
-            Internal::appendNamedKey( rule._type, span._node.getAttributeText( DataInheritance::kBaseAttribute ), entry._text );
+            Internal::appendNamedKey( rule._type, span._node.getAttributeText( AssetXMLFormat::kBaseAttribute ), entry._text );
         }
         for ( ; useCursor < listUse.size(); ++useCursor )
         {

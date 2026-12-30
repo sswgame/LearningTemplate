@@ -33,7 +33,7 @@ namespace sw
     /**
      * @brief 텍스트 하나를 에셋으로 파싱합니다. 실패하면 오류(`<경로>:<줄>: <이유>`)입니다.
      * @details 에셋 타입은 가진 서브시스템만 안다. 공통 구현은 `shared_ptr<const void>` 로 보관하고, 가진 서브시스템이 자기 타입으로 되돌린다.
-     *          @p context 는 캐시가 만든 합성 문맥이다(에셋 id = 경로, 변형이면 바꿔 끼운 태그) — 파서는 글을 이 문맥으로 합쳐 읽는다(`XMLDocument::parseComposed`).
+     *          @p context 는 캐시가 만든 합성 문맥이다(에셋 id = 경로, 변형이면 바꿔 끼운 태그) — 파서는 글을 이 문맥으로 합쳐 읽는다(`DataDocumentUtil::parseComposed`).
      */
     using UITextAssetParseFunction = expected<shared_ptr<const void>> ( * )( string_view text, string_view path, const AssetComposeContext& context );
 

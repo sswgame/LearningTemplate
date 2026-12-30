@@ -12,6 +12,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -61,7 +62,7 @@ namespace
     void addDataText( DataCatalogKeyCheck& inoutCheck, string_view xmlText, string_view sourceName )
     {
         XMLDocument doc;
-        const bool  bParsed = doc.parseData( xmlText, sourceName );
+        const bool  bParsed = DataDocumentUtil::parseData( doc, xmlText, sourceName );
         SW_EXPECT_TRUE( bParsed );
         if ( bParsed )
             inoutCheck.addDocument( doc.getRoot(), sourceName );
@@ -281,7 +282,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, KeyValuesFindInheritedAndOtherPackEntri
     addDataText( otherPack, kLootScene, "game/maps/test/loot.scene.xml" );
     addDataText( otherPack, R"(<ItemCatalog><Item id="my_extra" name="Extra"/></ItemCatalog>)", "game/data/test/items.xml" );
     XMLDocument common;
-    SW_REQUIRE_TRUE( common.loadAsset( AssetID{ "common/definitions/catalogs/common.items.xml" } ) );
+    SW_REQUIRE_TRUE( DataDocumentUtil::loadAsset( common, AssetID{ "common/definitions/catalogs/common.items.xml" } ) );
     otherPack.addDocument( common.getRoot(), "common/definitions/catalogs/common.items.xml" );
     SW_EXPECT_TRUE( otherPack.validate() );
 }

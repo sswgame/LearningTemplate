@@ -2,8 +2,9 @@
 
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
@@ -320,7 +321,7 @@ SW_TEST_CASE( InventoryCommandTest, SetConditionUsesTheLookupGivenAtInitialize )
                                                  "InventoryCommandTest" ) );
     sw::ValidationContext context;
     sw::XMLDocument       doc;
-    SW_REQUIRE_TRUE( doc.parseData( R"(<EquipmentSetCatalog><Set id="Knight"><Piece slot="Head" items="helm"/></Set></EquipmentSetCatalog>)", "InventoryCommandTest" ) );
+    SW_REQUIRE_TRUE( sw::DataDocumentUtil::parseData( doc, R"(<EquipmentSetCatalog><Set id="Knight"><Piece slot="Head" items="helm"/></Set></EquipmentSetCatalog>)", "InventoryCommandTest" ) );
     sw::EquipmentSetCatalog sets;
     SW_REQUIRE_TRUE( sets.load( doc.getRoot(), context, sw::XMLSourceText{ "InventoryCommandTest", doc.getSourceText() } ) );
     sw::Equipment equipment{ items, "Head,Back", &sets, nullptr };

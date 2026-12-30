@@ -25,6 +25,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -613,7 +614,7 @@ namespace sw
     {
         const string_view path = assetID.view();
         XMLDocument       doc;
-        if ( doc.loadAsset( assetID ) == false )
+        if ( DataDocumentUtil::loadAsset( doc, assetID ) == false )
         {
             // 단계를 가른다 — 읽기(`[read]`, 에셋 ID 가 안 풀린다)와 XML 문법(`[xml]`)은 고치는 곳이 다르다. 형식 검사(`parse`)의 오류는 그 문장이 말한다.
             if ( AssetIO::hasAsset( assetID ) )

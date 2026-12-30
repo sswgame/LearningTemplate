@@ -14,11 +14,11 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementValueRead.h"
-#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -84,7 +84,7 @@ namespace sw
             bool   bComposed = false; // 펼치지 않으면 flatText 는 빈 채로 남는다
             if ( AssetComposer::compose( xml, sourceLabel, context, flatText, bComposed ) == false )
                 return false;
-            const bool bParsed = XMLReadUtil::loadDetachedDocument( flatText.empty() ? xml : string_view{ flatText }, sourceLabel, "RigAsset", staged, &RigAsset::parseRoot );
+            const bool bParsed = DataDocumentUtil::loadDetachedDocument( flatText.empty() ? xml : string_view{ flatText }, sourceLabel, "RigAsset", staged, &RigAsset::parseRoot );
             if ( bParsed )
                 staged._contentID = IdentityToken::make(); // 번호 발급기 대신 정체성 토큰 — 쓰는 쪽(`PoseModifierComponent`)이 들고 비교한다
             return bParsed;

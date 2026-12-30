@@ -12,8 +12,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetReadOrigin.h"
-#include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/XML/XMLBinary.h"
 
@@ -1074,6 +1072,20 @@ namespace sw
         return true;
     }
 
+    bool XMLDocument::parseFlattened( string_view xmlText, string_view sourceName )
+    {
+        if ( parse( xmlText, sourceName ) == false )
+            return false;
+        _impl->_sourceText = string();
+        return true;
+    }
+
+    bool XMLDocument::fail( string message, bool bNotFound )
+    {
+        _lastError = LastError{ std::move( message ), bNotFound };
+        return false;
+    }
+
     bool XMLDocument::loadFromFile( const DiskPath& absPath )
     {
         // 경로로 읽은 파일도 쿠킹 작업의 입력이다 — `FileUtil` 로 바로 읽으면 기록에서 빠진다(`AssetIO::readTextFile`).
@@ -1081,72 +1093,6 @@ namespace sw
         if ( AssetIO::readTextFile( absPath, text ) == false )
             return setError( "%#: cannot read the file (or it was read during cooking outside a cook job)", absPath.str() );
         return parse( text, absPath.str() );
-    }
-
-    bool XMLDocument::loadDataFileAs( const AbsolutePath& absPath, const AssetComposeContext& context, string* pOutBaseID )
-    {
-        string text;
-        if ( AssetIO::readTextFile( absPath, text ) == false )
-            return setError( "%#: cannot read the file (or it was read during cooking outside a cook job)", absPath.str() );
-        if ( pOutBaseID != nullptr )
-            *pOutBaseID = DataInheritance::findBasePath( text );
-        return parseComposed( text, absPath.str(), context );
-    }
-
-    bool XMLDocument::loadAsset( const AssetID& assetID, AssetReadOrigin* pOutOrigin, uint64* pOutContentHash )
-    {
-        return loadAssetAs( assetID, AssetComposeContext::forDocument(), pOutOrigin, nullptr, pOutContentHash );
-    }
-
-    bool XMLDocument::loadAssetAs( const AssetID& assetID, const AssetComposeContext& context, AssetReadOrigin* pOutOrigin, string* pOutBaseID, uint64* pOutContentHash )
-    {
-        const string_view relativePath = assetID.view();
-        if ( relativePath.empty() )
-            return setError( "empty path" );
-        string          text;
-        AssetReadOrigin origin;
-        if ( AssetIO::readTextAsset( assetID, text, &origin, pOutContentHash ) == false )
-        {
-            // 읽기는 bool 하나라 없는 것과 못 읽은 것을 가르지 못한다. 진 경우에만 같은 찾기 규칙(`hasAsset`)으로 다시 묻는다.
-            const bool                               bNotFound = AssetIO::hasAsset( assetID ) == false;
-            StringBuilder<constant::buffer::kMax256> error;
-            if ( bNotFound )
-                error.appendFormat( "%#: not found (no file at that path and no resource by that name)", relativePath );
-            else
-                error.appendFormat( "%#: cannot read (the asset exists but its bytes could not be read)", relativePath );
-            _lastError = LastError{ error.toString(), bNotFound };
-            return false;
-        }
-        if ( pOutOrigin != nullptr )
-            *pOutOrigin = origin;
-        if ( pOutBaseID != nullptr )
-            *pOutBaseID = DataInheritance::findBasePath( text );
-        // 에셋 id 로 읽었으니 덮어쓰기 층과 다시 읽기 기록이 이 id 를 쓴다(`AssetComposeContext::withAsset`).
-        return parseComposed( text, origin.toString(), context.withAsset( assetID ) );
-    }
-
-    bool XMLDocument::parseAssetText( string_view xmlText, const AssetID& assetID )
-    {
-        return parseComposed( xmlText, assetID.view(), AssetComposeContext::forDocument().withAsset( assetID ) );
-    }
-
-    bool XMLDocument::parseData( string_view xmlText, string_view sourceName )
-    {
-        return parseComposed( xmlText, sourceName, AssetComposeContext::forDocument() );
-    }
-
-    bool XMLDocument::parseComposed( string_view xmlText, string_view sourceName, const AssetComposeContext& context )
-    {
-        xmlText = StringUtil::skipUTF8Bom( xmlText ); // 글 입구 모두가 지난다 — 부르는 쪽마다 BOM 을 떼지 않는다
-        string flatText;
-        bool   bComposed = false;
-        if ( AssetComposer::compose( xmlText, sourceName, context, flatText, bComposed ) == false )
-            return setError( "%#: its catalog inheritance could not be flattened (the log says why)", sourceName );
-        if ( parse( bComposed ? string_view( flatText ) : xmlText, sourceName ) == false )
-            return false;
-        if ( bComposed )
-            _impl->_sourceText = string(); // 펼친 글의 줄은 파일의 줄이 아니다
-        return true;
     }
 
     string_view XMLDocument::getSourceText() const
@@ -1252,20 +1198,6 @@ namespace sw
         XMLStringWriter writer;
         _impl->doc.save( writer, "\t", kXMLSaveFormat );
         return wrapLongElementLines( escapeCarriageReturns( writer._result ) );
-    }
-
-    bool XMLDocument::saveCompleteToFile( const AbsolutePath& absPath ) const
-    {
-        if ( absPath.empty() )
-            return false;
-        // 루트가 없는 문서는 빈 글이 된다 - 그대로 쓰면 있던 파일이 비워진다.
-        const string text = saveToString();
-        if ( text.empty() )
-        {
-            SW_LOG_ERROR_ID( "Xml.EmptyDocument", "XML document is empty - %# was not written", absPath.c_str() );
-            return false;
-        }
-        return AssetComposer::saveText( absPath, AssetComposer::SaveText::makeComplete( text ) );
     }
 } // namespace sw
 

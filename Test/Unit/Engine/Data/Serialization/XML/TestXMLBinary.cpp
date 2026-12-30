@@ -9,6 +9,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLBinary.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
@@ -120,7 +121,7 @@ SW_TEST_CASE( XMLBinaryTest, LayersAddRowsToACookedCatalog )
     const auto            expectRows = [&id]()
     {
         XMLDocument document;
-        SW_REQUIRE_TRUE( document.loadAsset( id ) );
+        SW_REQUIRE_TRUE( DataDocumentUtil::loadAsset( document, id ) );
         uint32 rowCount = 0;
         for ( const XMLNode item : document.getRoot( "ItemCatalog" ).children( "Item" ) )
         {
