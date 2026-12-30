@@ -3,16 +3,24 @@
 #include "Dev/Tools/Console/DevConsole.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/CharUtil.h"
+#include "Core/CommandLine/CommandLine.h"
+#include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/DebugReplyLine.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/Console/DevConsoleCompletion.h"
+#include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw
 {
@@ -20,7 +28,8 @@ namespace sw
     {
         struct DevConsoleInternal
         {
-            static constexpr const utf8* kArrBuiltin[] = { "clear", "get", "help", "set" };
+            static constexpr const utf8* kHistoryFile         = "DevConsole/History.txt";
+            static constexpr uint64      kMaxHistoryFileBytes = 256 * 1024;
 
             /**
              * @brief 범위가 끝날 때 낱말 목록의 바이트를 지웁니다. 친 줄을 나눈 사본에는 비밀 인자(`net.ticketconnect` 의 비밀번호)가 들 수 있다.
@@ -31,19 +40,6 @@ namespace sw
                 vector<string>& _listToken;
                 ~ScopedTokenSecureZero() { StringUtil::wipeSecret( _listToken ); }
             };
-
-            /** @brief 낱말 하나를 이어 붙입니다(공백이 있으면 큰따옴표로 감쌉니다). */
-            static void appendToken( string& inoutText, string_view token )
-            {
-                if ( inoutText.empty() == false )
-                    inoutText += ' ';
-                const bool bQuote = token.find( ' ' ) != string_view::npos;
-                if ( bQuote )
-                    inoutText += '"';
-                inoutText += token;
-                if ( bQuote )
-                    inoutText += '"';
-            }
 
             /** @brief @p first 부터 끝까지의 낱말을 공백으로 잇습니다(전역 변수에 쓸 값). 비밀 값 변수의 값이 지나가므로 늘며 옮긴 사본이 남지 않게 크기를 먼저 잡는다. */
             static string joinFrom( const vector<string>& listToken, size_t first )
@@ -64,34 +60,6 @@ namespace sw
                 return joined;
             }
 
-            /** @brief 후보들의 공통 접두어(대소문자 무시)의 길이입니다. */
-            static size_t computeCommonPrefixLength( const vector<string>& listCandidate )
-            {
-                if ( listCandidate.empty() )
-                    return 0;
-                size_t length = listCandidate[0].size();
-                for ( const string& candidate : listCandidate )
-                {
-                    size_t index = 0;
-                    while ( true )
-                    {
-                        const bool bCommonPrefixContinues = index < length && index < candidate.size() &&
-                                                            CharUtil::toLower( candidate[index] ) == CharUtil::toLower( listCandidate[0][index] );
-                        if ( bCommonPrefixContinues == false )
-                            break;
-                        ++index;
-                    }
-                    length = index;
-                }
-                return length;
-            }
-
-            /** @brief 완성이 새 낱말을 더하는가입니다(줄이 비었거나 공백으로 끝난다). 아니면 마지막 낱말 @p listToken.back() 을 바꾼다. */
-            static bool isStartingToken( string_view line, const vector<string>& listToken )
-            {
-                return listToken.empty() || ( line.empty() == false && CharUtil::isAnyOf( line.back(), " \t" ) );
-            }
-
             /** @brief 전역 변수 표(없을 수 있다)에서 @p name 을 찾습니다. 표가 없거나 모르는 이름이면 nullptr 입니다. */
             static GlobalVariableInfo* findVariable( GlobalVariableManager* pVariables, string_view name )
             {
@@ -110,61 +78,60 @@ namespace sw
                 return unexpected<DevConsole::Failure>( DevConsole::Failure{ result, std::move( reason ) } );
             }
 
-            static DevConsole::Reply failUnknownVariable( string_view name )
-            {
-                StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "unknown variable: %#", name );
-                return fail( DevConsoleResult::Failed, reply.toString() );
-            }
-
-            static DevConsole::Reply readVariable( GlobalVariableManager* pVariables, string_view name )
+            static DevCommandResult readVariable( GlobalVariableManager* pVariables, string_view name )
             {
                 GlobalVariableInfo* pInfo = findVariable( pVariables, name );
                 if ( pInfo == nullptr )
-                    return failUnknownVariable( name );
-                StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "%# = %#", name, pInfo->getValueAsString() );
-                return reply.toString();
+                    return DevCommandFailure::makeFormat( "unknown variable: %#", name );
+                return DevCommandReply::okFormat( "%# = %#", name, pInfo->getValueAsString() );
             }
 
-            static DevConsole::Reply writeVariable( GlobalVariableManager* pVariables, string_view name, string_view value )
+            static DevCommandResult writeVariable( GlobalVariableManager* pVariables, string_view name, string_view value )
             {
                 GlobalVariableInfo* pInfo = findVariable( pVariables, name );
                 if ( pInfo == nullptr )
-                    return failUnknownVariable( name );
-                StringBuilder<constant::buffer::kMax256> reply;
+                    return DevCommandFailure::makeFormat( "unknown variable: %#", name );
                 if ( pInfo->setValueFromString( value ) == false )
-                {
-                    reply.appendFormat( "could not set %# to '%#'", name, pInfo->_type == GlobalVariableType::Secret ? GlobalSecret::kMask : value );
-                    return fail( DevConsoleResult::Failed, reply.toString() );
-                }
-                reply.appendFormat( "%# = %#", name, pInfo->getValueAsString() );
-                return reply.toString();
+                    return DevCommandFailure::makeFormat( "could not set %# to '%#'", name, pInfo->_type == GlobalVariableType::Secret ? GlobalSecret::kMask : value );
+                return DevCommandReply::okFormat( "%# = %#", name, pInfo->getValueAsString() );
             }
 
             /** @brief @p first 부터의 낱말을 이은 값을 변수에 쓰고, 이은 사본을 지웁니다(비밀 값 변수에 쓰는 줄). */
-            static DevConsole::Reply writeJoinedVariable( GlobalVariableManager* pVariables, string_view name, const vector<string>& listToken, size_t first )
+            static DevCommandResult writeJoinedVariable( GlobalVariableManager* pVariables, string_view name, const vector<string>& listToken, size_t first )
             {
-                string            value = joinFrom( listToken, first );
-                DevConsole::Reply reply = writeVariable( pVariables, name, value );
+                string           value  = joinFrom( listToken, first );
+                DevCommandResult result = writeVariable( pVariables, name, value );
                 StringUtil::wipeSecret( value );
-                return reply;
+                return result;
             }
 
-            static string makeHelp( string_view prefix )
+            static DevCommandResult runHelp( const DevConsole& console, const vector<string>& listArgument )
             {
-                string         help = "clear | get <variable> | set <variable> <value> | <variable> [value] | help [prefix]";
+                string         help = "<variable> [value] reads or writes a global variable";
                 vector<string> listName;
-                engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().collectNames( prefix, listName );
+                console.collectCommandNames( listArgument.empty() ? string_view{} : string_view{ listArgument[0] }, listName );
                 for ( const string& name : listName )
                 {
-                    const DevCommandRegistration* pCommand = engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().findCommand( name );
-                    help += "\n  ";
-                    help += pCommand->_pUsage;
-                    help += " - ";
-                    help += pCommand->_pHelp;
+                    const DevCommandRegistration* pCommand = console.findCommand( name );
+                    DevConsoleCompletion::appendHelpLine( help, pCommand->_pUsage, pCommand->_pHelp );
                 }
-                return help;
+                return DevCommandReply::ok( std::move( help ) );
+            }
+
+            static DevCommandResult runGet( const DevConsole& console, const vector<string>& listArgument )
+            {
+                return readVariable( console.findVariables(), listArgument[0] );
+            }
+
+            static DevCommandResult runSet( const DevConsole& console, const vector<string>& listArgument )
+            {
+                return writeJoinedVariable( console.findVariables(), listArgument[0], listArgument, 1 );
+            }
+
+            /** @brief 비우는 것은 `submit` 이 한다 — 줄을 들지 않는 길(시나리오 `<DevCommand>` · 원격 채널)에서는 비울 것이 없어 답 없이 성공이다. */
+            static DevCommandResult runClear( const DevConsole& /*console*/, const vector<string>& /*listArgument*/ )
+            {
+                return DevCommandReply::ok();
             }
 
             /**
@@ -183,15 +150,137 @@ namespace sw
                         inoutText.append( reply.substr( 0, StringUtil::floorToUTF8Boundary( reply, maxBytes - inoutText.size() ) ) );
                 } );
             }
+
+            /** @brief 이 프로세스의 자동완성 후보입니다. */
+            struct ProcessCompletionSource final : IDevConsoleCompletionSource
+            {
+                const DevConsole& _console;
+
+                explicit ProcessCompletionSource( const DevConsole& console )
+                    : _console{ console }
+                {
+                }
+
+                void collectNames( vector<string>& outListName ) const override
+                {
+                    addCommandNames( outListName );
+                    addVariableNames( outListName );
+                }
+
+                string_view findUsage( string_view name ) const override
+                {
+                    const DevCommandRegistration* pCommand = _console.findCommand( name );
+                    return pCommand != nullptr ? string_view{ pCommand->_pUsage } : string_view{};
+                }
+
+                /** @brief 사용법의 자리 이름별 값입니다. 자리 이름을 더 알면 모든 명령이 그 후보를 얻는다(명령 쪽에 적을 것은 없다). */
+                bool collectValues( string_view placeholder, string_view partial, vector<string>& outListValue ) const override
+                {
+                    if ( placeholder == "variable" )
+                        addVariableNames( outListValue );
+                    else if ( placeholder == "command" )
+                        addCommandNames( outListValue );
+                    else if ( placeholder == "object" )
+                        addObjectNames( outListValue );
+                    else if ( placeholder == "section" )
+                        addSectionNames( outListValue );
+                    else if ( placeholder == "file" || placeholder == "path" )
+                        addDiskEntries( partial, false, outListValue );
+                    else if ( placeholder == "folder" )
+                        addDiskEntries( partial, true, outListValue );
+                    else
+                        return false;
+                    return true;
+                }
+
+                void addCommandNames( vector<string>& outListName ) const
+                {
+                    vector<string> listCommand;
+                    _console.collectCommandNames( string_view{}, listCommand );
+                    outListName.insert( outListName.end(), listCommand.begin(), listCommand.end() );
+                }
+
+                void addVariableNames( vector<string>& outListName ) const
+                {
+                    GlobalVariableManager* pVariables = _console.findVariables();
+                    if ( pVariables == nullptr )
+                        return;
+                    vector<GlobalVariableInfo*> listVariable;
+                    pVariables->collectVariables( listVariable ); // 이름을 복사해 다시 찾지 않고 등록 항목을 한 번에 받는다
+                    for ( const GlobalVariableInfo* pInfo : listVariable )
+                    {
+                        outListName.push_back( pInfo->_name );
+                    }
+                }
+
+                static void addObjectNames( vector<string>& outListName )
+                {
+                    const GameObjectManager* pManager = engine::ActiveSceneUtil::findActiveObjectManager();
+                    if ( pManager == nullptr )
+                        return;
+                    vector<GameObject*> listObject;
+                    pManager->getAllGameObjects( DevSceneIterationAccess::getKey(), listObject );
+                    for ( const GameObject* pObject : listObject )
+                    {
+                        const string name = pObject->getName().c_str();
+                        if ( name.empty() == false )
+                            outListName.push_back( name );
+                    }
+                }
+
+                static void addSectionNames( vector<string>& outListName )
+                {
+                    const DebugHUDRegistrySubsystem* pSections = engine::EngineScopeUtil::findSubsystem<DebugHUDRegistrySubsystem>();
+                    if ( pSections == nullptr )
+                        return;
+                    for ( const DebugHUDSectionRegistration* pSection : pSections->getSections() )
+                    {
+                        outListName.push_back( pSection->_pName );
+                    }
+                }
+
+                /** @brief 절대 경로를 치는 중이면 그 폴더의 항목입니다(명령의 디스크 경로 인자는 절대 경로만 받는다). 폴더는 `/` 로 끝난다. */
+                static void addDiskEntries( string_view partial, bool bFoldersOnly, vector<string>& outListPath )
+                {
+                    const size_t slash = partial.find_last_of( "/\\" );
+                    if ( slash == string_view::npos )
+                        return;
+                    const string_view            folderText = partial.substr( 0, slash + 1 );
+                    const optional<AbsolutePath> folder     = AbsolutePath::tryMake( folderText );
+                    if ( folder.has_value() == false )
+                        return;
+                    // 없는 폴더를 치는 중이면 후보가 없을 뿐이다.
+                    (void)FileUtil::forEachFolderEntry( *folder, ScanDepth::TopOnly, [folderText, bFoldersOnly, &outListPath]( const FileUtil::FolderEntry& entry )
+                    {
+                        if ( bFoldersOnly && entry._bFolder == false )
+                            return true;
+                        string path{ folderText };
+                        path += entry._path.substr( entry._path.find_last_of( '/' ) + 1 );
+                        if ( entry._bFolder )
+                            path += '/';
+                        outListPath.push_back( std::move( path ) );
+                        return true;
+                    } );
+                }
+            };
         };
     } // namespace
 
-    DevConsole::DevConsole( GlobalVariableManager* pVariables )
+    // 콘솔 내장 낱말도 명령 등록 줄이다 — `help` 목록 · 자동완성 · 원격 검사기가 다른 명령과 같은 길로 읽는다.
+    SW_DEV_COMMAND( ConsoleHelp, "help", "help [<command>]", "List the commands starting with <command>", &DevConsoleInternal::runHelp );
+    SW_DEV_COMMAND( ConsoleGet, "get", "get <variable>", "Read a global variable", &DevConsoleInternal::runGet );
+    SW_DEV_COMMAND( ConsoleSet, "set", "set <variable> <value...>", "Write a global variable", &DevConsoleInternal::runSet );
+    SW_DEV_COMMAND( ConsoleClear, "clear", "clear", "Clear the console output", &DevConsoleInternal::runClear );
+
+    DevConsole::DevConsole( GlobalVariableManager* pVariables, const DevCommandRegistrySubsystem* pLocalCommands )
         : _pVariables{ pVariables }
+        , _pLocalCommands{ pLocalCommands }
         , _listHistory{}
         , _listOutput{}
+        , _historyPath{}
         , _historyCursor{ 0 }
         , _outputRevision{ 0 }
+        , _appendedLineCount{ 0 }
     {
     }
 
@@ -200,6 +289,27 @@ namespace sw
         if ( _pVariables != nullptr )
             return _pVariables;
         return engine::EngineScopeUtil::findSubsystem<GlobalVariableManager>();
+    }
+
+    const DevCommandRegistration* DevConsole::findCommand( string_view name ) const
+    {
+        if ( _pLocalCommands != nullptr )
+        {
+            if ( const DevCommandRegistration* pCommand = _pLocalCommands->findCommand( name ) )
+                return pCommand;
+        }
+        return engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().findCommand( name );
+    }
+
+    void DevConsole::collectCommandNames( string_view prefix, vector<string>& outListName ) const
+    {
+        engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().collectNames( prefix, outListName );
+        if ( _pLocalCommands == nullptr )
+            return;
+        vector<string> listLocal;
+        _pLocalCommands->collectNames( prefix, listLocal );
+        outListName.insert( outListName.end(), listLocal.begin(), listLocal.end() );
+        VectorUtil::sortUnique( outListName );
     }
 
     DevConsole::Reply DevConsole::execute( string_view line ) const
@@ -211,27 +321,9 @@ namespace sw
             return DevConsoleInternal::fail( DevConsoleResult::Empty, string{} );
 
         const string& head = listToken[0];
-        // 출력 줄은 `submit` 이 비운다 — 줄을 들지 않는 길(시나리오 `<DevCommand>` · 원격 채널)에서는 비울 것이 없어 답 없이 성공이다.
-        if ( StringUtil::equals( head, "clear", TextCase::IgnoreCase ) )
-            return string{};
-        if ( StringUtil::equals( head, "help", TextCase::IgnoreCase ) )
-            return DevConsoleInternal::makeHelp( listToken.size() > 1 ? string_view( listToken[1] ) : string_view{} );
-        if ( StringUtil::equals( head, "get", TextCase::IgnoreCase ) )
+        if ( const DevCommandRegistration* pCommand = findCommand( head ) )
         {
-            if ( listToken.size() != 2 )
-                return DevConsoleInternal::fail( DevConsoleResult::Failed, "usage: get <variable>" );
-            return DevConsoleInternal::readVariable( findVariables(), listToken[1] );
-        }
-        if ( StringUtil::equals( head, "set", TextCase::IgnoreCase ) )
-        {
-            if ( listToken.size() < 3 )
-                return DevConsoleInternal::fail( DevConsoleResult::Failed, "usage: set <variable> <value>" );
-            return DevConsoleInternal::writeJoinedVariable( findVariables(), listToken[1], listToken, 2 );
-        }
-
-        if ( const DevCommandRegistration* pCommand = engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().findCommand( head ) )
-        {
-            DevCommandResult result = DevCommandRegistrySubsystem::runTokens( *pCommand, listToken );
+            DevCommandResult result = DevCommandRegistrySubsystem::runTokens( *pCommand, listToken, this );
             if ( result.has_value() )
                 return string{ result->toString() };
             string reason = std::move( result.error()._reason );
@@ -245,9 +337,10 @@ namespace sw
         GlobalVariableManager* pVariables = findVariables();
         if ( DevConsoleInternal::findVariable( pVariables, head ) != nullptr )
         {
-            if ( listToken.size() == 1 )
-                return DevConsoleInternal::readVariable( pVariables, head );
-            return DevConsoleInternal::writeJoinedVariable( pVariables, head, listToken, 1 );
+            DevCommandResult result = listToken.size() == 1 ? DevConsoleInternal::readVariable( pVariables, head ) : DevConsoleInternal::writeJoinedVariable( pVariables, head, listToken, 1 );
+            if ( result.has_value() )
+                return string{ result->toString() };
+            return DevConsoleInternal::fail( DevConsoleResult::Failed, std::move( result.error()._reason ) );
         }
 
         StringBuilder<constant::buffer::kMax256> reply;
@@ -264,13 +357,13 @@ namespace sw
         // 친 줄은 기록 · 출력 · 로그 세 곳에 남는다 — 모두 비밀 인자를 가린 이 줄만 쓴다(실행은 원래 줄).
         const string maskedLine = makeMaskedLine( trimmed );
         if ( _listHistory.empty() || _listHistory.back() != maskedLine )
-            _listHistory.push_back( maskedLine );
-        if ( _listHistory.size() > kMaxHistoryCount )
-            _listHistory.erase( _listHistory.begin() );
+            VectorUtil::pushKeepingLast( _listHistory, maskedLine, kMaxHistoryCount );
         resetHistoryCursor();
+        saveHistory();
 
         // 내장 명령 clear(Quake · Source 콘솔과 같은 이름) — 친 줄과 답을 남기면 비운 화면에 다시 줄이 생기므로 여기서 끝낸다.
-        if ( StringUtil::equals( trimmed, "clear", TextCase::IgnoreCase ) )
+        const DevCommandRegistration* pWholeLine = findCommand( trimmed );
+        if ( pWholeLine != nullptr && pWholeLine->_pConsoleFunc == &DevConsoleInternal::runClear )
         {
             clearOutput();
             return DevConsoleResult::Ok;
@@ -303,97 +396,22 @@ namespace sw
             line._text   = string( lineText );
             line._bError = bError ? SW_TRUE : SW_FALSE;
             _listOutput.push_back( std::move( line ) );
+            ++_appendedLineCount;
         } );
-        while ( _listOutput.size() > kMaxOutputCount )
-        {
-            _listOutput.erase( _listOutput.begin() );
-        }
+        VectorUtil::keepLast( _listOutput, kMaxOutputCount );
         ++_outputRevision;
     }
 
     void DevConsole::collectCompletions( string_view line, vector<string>& outListCandidate ) const
     {
-        outListCandidate.clear();
-        // 친 줄에는 비밀 인자가 들 수 있다 — 낱말 사본을 지우고, 빈 낱말을 덧붙여 목록을 늘리지 않는다(늘며 옮긴 짧은 글 사본은 지울 수 없다).
-        vector<string>                                  listToken = StringUtil::splitQuotedTokens( line );
-        const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ listToken };
-        const bool                                      bAppend    = DevConsoleInternal::isStartingToken( line, listToken );
-        const size_t                                    tokenCount = listToken.size() + ( bAppend ? 1 : 0 );
-
-        const string_view      partial      = bAppend ? string_view{} : string_view{ listToken.back() };
-        GlobalVariableManager* pVariables   = findVariables();
-        const auto             addVariables = [pVariables, &partial, &outListCandidate]
-        {
-            if ( pVariables == nullptr )
-                return;
-            vector<GlobalVariableInfo*> listVariable;
-            pVariables->collectVariables( listVariable ); // 이름을 복사해 다시 찾지 않고 등록 항목을 한 번에 받는다
-            for ( const GlobalVariableInfo* pInfo : listVariable )
-            {
-                if ( StringUtil::startsWith( pInfo->_name, partial, TextCase::IgnoreCase ) )
-                    outListCandidate.push_back( pInfo->_name );
-            }
-        };
-
-        const bool bVariableVerb = tokenCount == 2 && ( StringUtil::equals( listToken[0], "set", TextCase::IgnoreCase ) || StringUtil::equals( listToken[0], "get", TextCase::IgnoreCase ) );
-        if ( tokenCount == 1 )
-        {
-            for ( const utf8* pBuiltin : DevConsoleInternal::kArrBuiltin )
-            {
-                if ( StringUtil::startsWith( pBuiltin, partial, TextCase::IgnoreCase ) )
-                    outListCandidate.push_back( pBuiltin );
-            }
-            vector<string> listCommand;
-            engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().collectNames( partial, listCommand );
-            outListCandidate.insert( outListCandidate.end(), listCommand.begin(), listCommand.end() );
-            addVariables();
-        }
-        else if ( bVariableVerb )
-        {
-            addVariables();
-        }
-        else if ( tokenCount == 2 && StringUtil::equals( listToken[0], "help", TextCase::IgnoreCase ) )
-        {
-            engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().collectNames( partial, outListCandidate );
-        }
-        VectorUtil::sort( outListCandidate );
+        const DevConsoleInternal::ProcessCompletionSource source{ *this };
+        DevConsoleCompletion::collectCandidates( line, source, outListCandidate );
     }
 
     bool DevConsole::complete( string& inoutLine, vector<string>& outListCandidate ) const
     {
         collectCompletions( inoutLine, outListCandidate );
-        if ( outListCandidate.empty() )
-            return false;
-
-        vector<string>                                  listToken = StringUtil::splitQuotedTokens( inoutLine ); // 늘리지 않고 지운다(`collectCompletions` 와 같다)
-        const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ listToken };
-        const bool                                      bAppend   = DevConsoleInternal::isStartingToken( inoutLine, listToken );
-        const size_t                                    keptCount = bAppend ? listToken.size() : listToken.size() - 1;
-
-        string replacement;
-        if ( outListCandidate.size() == 1 )
-            replacement = outListCandidate[0];
-        else
-            replacement = outListCandidate[0].substr( 0, DevConsoleInternal::computeCommonPrefixLength( outListCandidate ) );
-        if ( bAppend == false && replacement.size() < listToken.back().size() )
-            return false;
-
-        // 다시 짓는 줄에도 앞 낱말(비밀 인자일 수 있다)이 든다 — 크기를 먼저 잡아 늘며 옮긴 사본을 남기지 않고, 맞바꾼 옛 줄은 지운다.
-        // 받은 줄의 용량보다 작게 잡지 않는다(입력 줄은 상한까지 미리 잡아 두고 치는 동안 늘지 않게 한다 — `DevConsoleController`).
-        const size_t rebuiltSize = inoutLine.size() + replacement.size() + 4; // 따옴표 둘 · 공백 · 끝 공백
-        string       rebuilt;
-        rebuilt.reserve( rebuiltSize > inoutLine.capacity() ? rebuiltSize : inoutLine.capacity() );
-        for ( size_t tokenIndex = 0; tokenIndex < keptCount; ++tokenIndex )
-        {
-            DevConsoleInternal::appendToken( rebuilt, listToken[tokenIndex] );
-        }
-        DevConsoleInternal::appendToken( rebuilt, replacement );
-        if ( outListCandidate.size() == 1 )
-            rebuilt += ' ';
-        const bool bChanged = rebuilt != inoutLine;
-        inoutLine.swap( rebuilt );
-        StringUtil::wipeSecret( rebuilt );
-        return bChanged;
+        return DevConsoleCompletion::apply( inoutLine, outListCandidate );
     }
 
     string DevConsole::makeMaskedLine( string_view line ) const
@@ -402,10 +420,10 @@ namespace sw
         const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ listToken };
         if ( listToken.empty() )
             return string( line );
-        // 차례는 `execute` 와 같다 — 내장 set, 명령, 변수.
-        const bool                    bSet     = StringUtil::equals( listToken[0], "set", TextCase::IgnoreCase );
-        const DevCommandRegistration* pCommand = bSet ? nullptr : engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().findCommand( listToken[0] );
-        if ( pCommand != nullptr )
+        // 차례는 `execute` 와 같다 — 명령, 변수. `set` 은 비밀 자리가 인자가 아니라 변수에 달렸다.
+        const DevCommandRegistration* pCommand = findCommand( listToken[0] );
+        const bool                    bSet     = pCommand != nullptr && pCommand->_pConsoleFunc == &DevConsoleInternal::runSet;
+        if ( pCommand != nullptr && bSet == false )
             return DevCommandRegistrySubsystem::makeMaskedLine( *pCommand, line );
         const size_t nameIndex = bSet ? 1 : 0;
         if ( listToken.size() <= nameIndex + 1 || DevConsoleInternal::isSecretVariable( findVariables(), listToken[nameIndex] ) == false )
@@ -434,5 +452,42 @@ namespace sw
         if ( _historyCursor != _listHistory.size() )
             outLine = _listHistory[_historyCursor];
         return true;
+    }
+
+    AbsolutePath DevConsole::findHistoryFile()
+    {
+        const CommandLine* pCommandLine = engine::EngineScopeUtil::findSubsystem<CommandLine>();
+        if ( pCommandLine == nullptr )
+            return {};
+        // 자동화 실행은 사람의 기록을 읽지도 쓰지도 않는다(`EditorPaths::getEditorStateFolder` 와 같은 판정).
+        const ProcessRoots& roots = ProcessRoots::get();
+        return ( pCommandLine->isAutomatedRun() ? roots._run : roots._state ).join( DevConsoleInternal::kHistoryFile );
+    }
+
+    void DevConsole::bindHistoryFile( const AbsolutePath& historyPath )
+    {
+        _historyPath = historyPath;
+        if ( _historyPath.empty() )
+            return;
+        string text;
+        if ( FileUtil::readOptionalTextFile( _historyPath, text, DevConsoleInternal::kMaxHistoryFileBytes ) != ReadResult::Read )
+            return; // 처음이면 없다. 읽지 못한 까닭은 `FileUtil` 이 남긴다
+        _listHistory.clear();
+        StringUtil::forEachLine( text, [this]( string_view line )
+        {
+            if ( line.empty() == false )
+                _listHistory.emplace_back( line );
+        } );
+        VectorUtil::keepLast( _listHistory, kMaxHistoryCount );
+        resetHistoryCursor();
+    }
+
+    void DevConsole::saveHistory() const
+    {
+        if ( _historyPath.empty() )
+            return;
+        const string text = StringUtil::join( _listHistory, "\n" );
+        if ( FileUtil::writeFile( _historyPath, string_view{ text } ).has_value() == false )
+            SW_LOG_WARNING_ID( "DevConsole.HistoryNotSaved", "콘솔 입력 기록을 쓰지 못했다: %#", _historyPath.str().c_str() );
     }
 } // namespace sw

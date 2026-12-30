@@ -179,8 +179,8 @@ namespace sw::editor
         (void)MultiplayerInspectorViewModelInternal::getInspector().execute( line ); // 결과(오류 포함)는 결과 줄에 남는다
     }
 
-    void MultiplayerInspectorViewModel::collectCompletions( string_view prefix, vector<string>& outListName ) const
+    bool MultiplayerInspectorViewModel::complete( string& inoutLine, vector<string>& outListCandidate ) const
     {
-        MultiplayerInspectorViewModelInternal::getInspector().collectCompletions( prefix, outListName );
+        return MultiplayerInspectorViewModelInternal::getInspector().complete( inoutLine, outListCandidate );
     }
 } // namespace sw::editor

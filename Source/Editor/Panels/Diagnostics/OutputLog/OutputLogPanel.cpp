@@ -218,6 +218,7 @@ namespace sw::editor
         _pScenarioLogPolicy      = OutputLogViewModel::findScenarioLogPolicy();
         _logListenerSubscription = Logger::registerGlobalListener(
             SW_DELEGATE_METHOD( LogWrittenDelegate, &OutputLogPanel::onLogWritten, this ) );
+        _devConsole.bindHistoryFile( DevConsole::findHistoryFile() ); // 게임 창 콘솔과 같은 기록
     }
 
     OutputLogPanel::~OutputLogPanel()

@@ -2,11 +2,12 @@
 
 #include "Editor/Base/Workspace/NetPlay/EditorRemoteInspector.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
+
+#include "Dev/Tools/Console/DevConsoleCompletion.h"
 
 #include "Engine/Diagnostics/Observability/DebugChannel.h"
 
@@ -18,40 +19,63 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief 채널이 받는 줄 가운데 `help` 의 명령 목록 밖에 있는 것입니다 — 서버 루프 명령과 콘솔 내장 명령. */
-        constexpr const utf8* kArrBuiltinCommandName[] = { "get", "help", "pause", "resume", "set", "step" };
-
-        /** @brief `help` 답에서 개발 명령 한 줄의 머리입니다(`  <사용법> - <설명>`). */
-        constexpr string_view kCommandLinePrefix = "  ";
-
-        /** @brief 채널 `help` 답에서 명령 이름(사용법의 첫 낱말)을 뽑아 이름 순으로 담습니다. 서버 루프 명령(`pause` · `resume` · `step`)과 `get` · `set` · `help` 도 넣습니다. */
-        void parseCommandNames( string_view helpBody, vector<string>& outListName )
+        /** @brief 원격 서버의 자동완성 후보입니다. 명령과 사용법은 `help` 답, 오브젝트 이름은 하이어라키다. 서버의 전역 변수 · 디스크는 알 수 없다. */
+        class RemoteCompletionSource final : public IDevConsoleCompletionSource
         {
-            outListName.clear();
-            for ( const utf8* pName : kArrBuiltinCommandName )
+        public:
+            RemoteCompletionSource( const vector<string>& listUsage, const vector<SceneTreeRow>& listObjectRow )
+                : _listUsage{ listUsage }
+                , _listObjectRow{ listObjectRow }
             {
-                outListName.emplace_back( pName );
             }
-            size_t      cursor = 0;
-            string_view line;
-            while ( StringUtil::takeLine( helpBody, cursor, line ) )
+
+            void collectNames( vector<string>& outListName ) const override
             {
-                if ( StringUtil::startsWith( line, kCommandLinePrefix ) == false )
-                    continue;
-                const string_view usage   = StringUtil::trim( line );
-                const size_t      nameEnd = usage.find( ' ' );
-                const string_view name    = usage.substr( 0, nameEnd );
-                if ( name.empty() == false )
-                    outListName.emplace_back( name );
+                for ( const string& usage : _listUsage )
+                {
+                    outListName.emplace_back( getCommandName( usage ) );
+                }
             }
-            VectorUtil::sortUnique( outListName );
-        }
+
+            string_view findUsage( string_view name ) const override
+            {
+                for ( const string& usage : _listUsage )
+                {
+                    if ( StringUtil::equals( getCommandName( usage ), name, TextCase::IgnoreCase ) )
+                        return usage;
+                }
+                return {};
+            }
+
+            bool collectValues( string_view placeholder, string_view /*partial*/, vector<string>& outListValue ) const override
+            {
+                if ( placeholder == "command" )
+                {
+                    collectNames( outListValue );
+                    return true;
+                }
+                if ( placeholder != "object" )
+                    return false;
+                for ( const SceneTreeRow& row : _listObjectRow )
+                {
+                    if ( row._name.empty() == false )
+                        outListValue.push_back( row._name );
+                }
+                return true;
+            }
+
+        private:
+            static string_view getCommandName( string_view usage ) { return usage.substr( 0, usage.find( ' ' ) ); }
+
+            const vector<string>&       _listUsage;
+            const vector<SceneTreeRow>& _listObjectRow;
+        };
     } // namespace
 
     EditorRemoteInspector::EditorRemoteInspector()
         : _client{ make_unique<DebugChannelClient>() }
         , _listObjectRow{}
-        , _listCommandName{}
+        , _listUsage{}
         , _listConsoleLine{}
         , _selectedName{}
         , _dumpText{}
@@ -71,7 +95,7 @@ namespace sw::editor
         disconnect();
         ++_revision;
         _listObjectRow.clear();
-        _listCommandName.clear();
+        _listUsage.clear();
         _listConsoleLine.clear();
         _selectedName.clear();
         _dumpText.clear();
@@ -96,7 +120,7 @@ namespace sw::editor
             disconnect();
             return false;
         }
-        parseCommandNames( helpBody, _listCommandName );
+        DevConsoleCompletion::parseHelpUsages( helpBody, _listUsage );
         ++_revision;
         return true;
     }
@@ -183,13 +207,10 @@ namespace sw::editor
             _listConsoleLine.erase( _listConsoleLine.begin(), _listConsoleLine.begin() + static_cast<ptrdiff_t>( _listConsoleLine.size() - kMaxConsoleLine ) );
     }
 
-    void EditorRemoteInspector::collectCompletions( string_view prefix, vector<string>& outListName ) const
+    bool EditorRemoteInspector::complete( string& inoutLine, vector<string>& outListCandidate ) const
     {
-        outListName.clear();
-        for ( const string& name : _listCommandName )
-        {
-            if ( StringUtil::startsWith( name, prefix, TextCase::IgnoreCase ) )
-                outListName.push_back( name );
-        }
+        const RemoteCompletionSource source{ _listUsage, _listObjectRow };
+        DevConsoleCompletion::collectCandidates( inoutLine, source, outListCandidate );
+        return DevConsoleCompletion::apply( inoutLine, outListCandidate );
     }
 } // namespace sw::editor

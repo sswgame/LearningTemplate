@@ -225,7 +225,7 @@ namespace sw
             }
 
             /**
-             * @brief `object.push <name> <vx> <vy> <vz>` — 이름 붙은 오브젝트의 강체 선속도(m/s)를 정합니다(언리얼 SetPhysicsLinearVelocity · 유니티 Rigidbody.velocity).
+             * @brief `object.push <object> <vx> <vy> <vz>` — 이름 붙은 오브젝트의 강체 선속도(m/s)를 정합니다(언리얼 SetPhysicsLinearVelocity · 유니티 Rigidbody.velocity).
              * @details 시나리오가 상자를 바닥에 끌고 공을 굴려 끌림 · 구름 반응을 본다(`rigid_body_reactions`). 강체가 없으면 그 까닭이 답이다.
              */
             static DevCommandResult runPush( const vector<string>& listArgument )
@@ -262,6 +262,6 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( clothHighestY, "Cloth.HighestY", "World height (m) of the target cloth's highest vertex", &PhysicsWatchesInternal::tryGetClothHeight<true>, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( clothLowestY, "Cloth.LowestY", "World height (m) of the target cloth's lowest vertex", &PhysicsWatchesInternal::tryGetClothHeight<false>, true, false, Simulation );
 
-    SW_DEV_COMMAND( ObjectPush, "object.push", "object.push <name> <vx> <vy> <vz>", "Set the linear velocity (m/s) of a named object's rigid body (slide and roll reaction checks)",
+    SW_DEV_COMMAND( ObjectPush, "object.push", "object.push <object> <vx> <vy> <vz>", "Set the linear velocity (m/s) of a named object's rigid body (slide and roll reaction checks)",
                     &PhysicsWatchesInternal::runPush );
 } // namespace sw

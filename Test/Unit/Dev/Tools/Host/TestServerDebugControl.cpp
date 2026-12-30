@@ -1,4 +1,4 @@
-// ServerDebugControlTest — 전용 서버 개발 조종의 일시정지 · 한 걸음 셈(nogpu). 개발 콘솔과 디버그 채널은 세우지 않는다(루프 명령은 콘솔 없이 처리된다).
+// ServerDebugControlTest — 전용 서버 개발 조종의 일시정지 · 한 걸음 셈(nogpu). 개발 콘솔은 세우고 디버그 채널은 세우지 않는다.
 // 틱 상한 종료(`-gv_serverExitAfterTicks`)는 프로세스에 하나인 종료 신호를 걸므로 격리(자식 프로세스)로 돈다.
 #include "pch.h"
 
@@ -29,6 +29,7 @@ namespace
         ControlFixture()
             : _control{ make_unique<ServerDebugControl>( SW_DELEGATE_METHOD( ServerTickCountDelegate, &ControlFixture::getTickCount, this ) ) }
         {
+            _control->startConsole();
         }
 
         uint64 getTickCount() { return _tickCount; }
@@ -91,7 +92,7 @@ SW_TEST_CASE( ServerDebugControlTest, ResumeAndPauseDropPendingSteps )
 /** @brief [ServerDebugControlTest] 틀린 걸음 수는 받은 명령이지만 상태를 바꾸지 않고, `step` 으로 시작하는 다른 낱말은 루프 명령이 아니다 */
 SW_TEST_CASE( ServerDebugControlTest, InvalidStepCountChangesNothing )
 {
-    SW_EXPECT_LOG( "Server.StepTakesPositiveTick" );
+    SW_EXPECT_LOG( "DevCommand.Failed" );
     ControlFixture fixture;
     SW_EXPECT_TRUE( fixture._control->executeCommand( "step 0" ) ); // 받았고 경고로 알렸다
     SW_EXPECT_FALSE( fixture._control->isPaused() );
@@ -100,9 +101,20 @@ SW_TEST_CASE( ServerDebugControlTest, InvalidStepCountChangesNothing )
     SW_EXPECT_TRUE( fixture._control->executeCommand( "step -2" ) );
     SW_EXPECT_FALSE( fixture._control->isPaused() );
 
-    // 콘솔을 세우지 않았으니 루프 명령이 아닌 줄은 처리하지 못했다고 답한다.
-    SW_EXPECT_FALSE( fixture._control->executeCommand( "stepper" ) );
-    SW_EXPECT_FALSE( fixture._control->executeCommand( "paused" ) );
+    SW_EXPECT_TRUE( fixture._control->executeCommand( "stepper" ) ); // 콘솔이 모르는 명령이라 답한다
+    SW_EXPECT_TRUE( fixture._control->executeCommand( "paused" ) );
+    SW_EXPECT_FALSE( fixture._control->isPaused() );
+}
+
+/** @brief [ServerDebugControlTest] 루프 명령은 등록 줄에서 나온다 — 종료 도움말에 붙는 글이 사용법 글을 모두 담고, 콘솔을 내리면 받지 않는다 */
+SW_TEST_CASE( ServerDebugControlTest, LoopCommandsComeFromTheirRegistrations )
+{
+    ControlFixture fixture;
+    const string   suffix = fixture._control->getHelpSuffix();
+    SW_EXPECT_TRUE_MSG( suffix.find( "pause | resume | step [<ticks>] | " ) != string::npos, suffix );
+
+    fixture._control->stopConsole();
+    SW_EXPECT_FALSE( fixture._control->executeCommand( "pause" ) );
     SW_EXPECT_FALSE( fixture._control->isPaused() );
 }
 
