@@ -3,9 +3,9 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Animation/Notify/AnimationNotifyCatalog.h"
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -20,13 +20,12 @@ using namespace sw;
  */
 SW_TEST_CASE( AnimationNotifyTableTest, FootContactReadsUnderscoreProperties )
 {
-    const AnimationNotifyHandlerRegistrySubsystem& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::AnimationNotifyHandlerRegistrySubsystem>();
-    AnimationNotifyCatalog                           table;
+    AnimationNotifyCatalog table;
     SW_REQUIRE_TRUE( table.loadFromDetachedText( R"(<AnimationNotifies>
         <Notify name="FootL" handler="Footstep" socket="foot_l"/>
         <FootContact notify="FootL" bone="foot.l" contact_height="0.05" release_height="0.12" max_vertical_speed="0.6"/>
     </AnimationNotifies>)",
-                                                 "good", registry ) );
+                                                 "good" ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( table.getFootContacts().size() ) );
     const AnimationFootContactDef& def = table.getFootContacts()[0];
     SW_EXPECT_TRUE( def._bone == hashed_string( "foot.l" ) );
@@ -40,10 +39,10 @@ namespace
     /** @brief 표에 `<FootContact>` 한 줄을 붙여 읽습니다(알림 `FootL` 은 늘 있다). */
     bool loadFootContactLine( const utf8* pLine )
     {
-        AnimationNotifyCatalog                     table;
+        AnimationNotifyCatalog                   table;
         StringBuilder<constant::buffer::kMax256> xml;
         xml.appendFormat( R"(<AnimationNotifies><Notify name="FootL" handler="Footstep" socket="foot_l"/>%#</AnimationNotifies>)", pLine );
-        return table.loadFromDetachedText( xml.view(), "bad", sw::engine::EngineScopeUtil::getSubsystem<sw::AnimationNotifyHandlerRegistrySubsystem>() );
+        return table.loadFromDetachedText( xml.view(), "bad" );
     }
 } // namespace
 
@@ -82,10 +81,10 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildTableMergesByKeys )
     </AnimationNotifies>)" )
                          .has_value() );
     const string                             baseID = test::ScopedScratchDomain::makeID( "base.notifies.xml" ).str();
-    AnimationNotifyCatalog                     table;
+    AnimationNotifyCatalog                   table;
     StringBuilder<constant::buffer::kMax256> xml;
     xml.appendFormat( "<AnimationNotifies _base=\"%#\"><Notify name=\"FootR\" _op=\"Remove\"/><FootContact notify=\"FootL\" bone=\"foot.b\"/></AnimationNotifies>", baseID );
-    SW_REQUIRE_TRUE( table.loadFromDetachedText( xml.view(), "child", sw::engine::EngineScopeUtil::getSubsystem<sw::AnimationNotifyHandlerRegistrySubsystem>() ) );
+    SW_REQUIRE_TRUE( table.loadFromDetachedText( xml.view(), "child" ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, table.getEntries().size() );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( table.getFootContacts().size() ) );
     SW_EXPECT_TRUE( table.getFootContacts()[0]._bone == hashed_string( "foot.b" ) );
@@ -166,16 +165,21 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildSocketSetSavesOnlyItsDifference )
 /** @brief [AnimationNotifyTableTest] 소켓으로 맞히는 처리기는 HitWindow 뿐이다 — 그 표를 단 유닛은 화면 밖에서도 본을 갱신해야 한다(`SkeletalMeshComponent::validateBonesWhenNotRendered`). 발소리 · 카메라 흔들림 · 이벤트는 요구하지 않는다(이벤트 맞힘은 시간 단계 알림이다) */
 SW_TEST_CASE( AnimationNotifyTableTest, OnlyHitWindowUsesBonesForHitDetection )
 {
-    const sw::AnimationNotifyHandlerRegistrySubsystem registry;
-    const sw::IAnimationNotifyHandler*                pHitWindow = registry.findHandler( sw::hashed_string( "HitWindow" ) );
+    const sw::IAnimationNotifyHandler* pHitWindow = sw::AnimationNotifyHandlerRegistry::find( "HitWindow" );
     SW_REQUIRE_NOT_NULL( pHitWindow );
     SW_EXPECT_TRUE( pHitWindow->needsBonesWhenNotRendered() );
     for ( const utf8* pName : { "PlaySound", "SpawnPrefab", "Footstep", "CameraShake", "AbilityEvent", "MotionWarp" } )
     {
-        const sw::IAnimationNotifyHandler* pHandler = registry.findHandler( sw::hashed_string( pName ) );
+        const sw::IAnimationNotifyHandler* pHandler = sw::AnimationNotifyHandlerRegistry::find( pName );
         SW_REQUIRE_NOT_NULL( pHandler );
         SW_EXPECT_FALSE( pHandler->needsBonesWhenNotRendered() );
     }
+}
+
+/** @brief [AnimationNotifyTableTest] 엔진 처리기의 이름 목록이 그대로다. 등록 줄이 빠지거나 이름이 바뀌면 그 처리기를 쓰는 표가 통째로 읽히지 않는다 */
+SW_TEST_CASE( AnimationNotifyTableTest, EngineHandlerNamesStayTheSame )
+{
+    SW_EXPECT_EQUAL( string( "AbilityEvent, CameraShake, Footstep, HitWindow, MotionWarp, PlaySound, SpawnPrefab" ), AnimationNotifyHandlerRegistry::joinNames() );
 }
 
 SW_TEST_FILE_END()

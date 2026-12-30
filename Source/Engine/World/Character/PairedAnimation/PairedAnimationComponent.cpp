@@ -3,6 +3,7 @@
 #include "Engine/World/Character/PairedAnimation/PairedAnimationComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Base/FormatDesc.h"

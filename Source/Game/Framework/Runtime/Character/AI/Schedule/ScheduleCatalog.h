@@ -31,7 +31,6 @@
 
 namespace sw
 {
-    class ScheduleActivityRegistry;
     class XMLNode;
 
     struct ScheduleLocation;
@@ -272,7 +271,6 @@ namespace sw
         /** @brief "9:30", "24:00", "9" 같은 글을 분으로 읽습니다. 범위(0..1440) 밖이거나 틀린 글이면 false 입니다. */
         [[nodiscard]] static bool parseClockMinutes( string_view text, int32& outMinutes );
 
-        const ScheduleActivityRegistry&       getActivityRegistry() const;
         const ScheduleConditionSchema&        getConditionSchema() const { return _conditionSchema; }
         const SchedulePlaceDef*               findPlace( const hashed_string& id ) const { return _placeCatalog.find( id ); }
         const NPCScheduleDef*                 findNPC( const hashed_string& id ) const { return _npcCatalog.find( id ); }

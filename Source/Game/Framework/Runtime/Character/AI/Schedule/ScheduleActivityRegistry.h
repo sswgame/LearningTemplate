@@ -1,14 +1,13 @@
 /**
  * @file ScheduleActivityRegistry.h
- * @brief 일정 활동 레지스트리입니다. 데이터의 `activity="WorkAt"` 이 이름으로 활동 종류를 고릅니다.
+ * @brief 일정 활동의 등록 줄과 이름 → 활동 표입니다. 데이터의 `activity="WorkAt"` 이 이름으로 활동 종류를 고릅니다.
  * @details 코드는 활동 종류(어디로 가서 무엇을 하는가의 규칙)만 등록하고, 어느 NPC 가 언제 무엇을 하는지는 데이터가 이름으로 고릅니다.
- *          모르는 이름은 읽을 때 오류입니다. 게임은 종류를 더 등록할 수 있습니다. 예를 들어 낚시는 스마트 오브젝트 `FishingSpot` 을 쓰는 활동입니다.
+ *          모르는 이름은 읽을 때 오류입니다. 게임은 자기 .cpp 에 등록 줄을 두어 종류를 더합니다. 예를 들어 낚시는 스마트 오브젝트 `FishingSpot` 을 쓰는 활동입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Registry/RegistrationList.h"
-#include "Core/String/Name/hashed_string.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -39,35 +38,26 @@ namespace sw
     inline constexpr ScheduleActivityTarget ScheduleActivityTarget::kWander{ true, false, false, true, false, true };
 
     /**
-     * @class ScheduleActivityRegistry
-     * @brief 활동 이름으로 종류를 찾는 레지스트리입니다. 만들 때 기본 종류를 등록합니다.
-     * @details 기본 종류는 `GoTo`(장소로 가서 선다), `WorkAt`(장소에서 일한다), `Attend`(축제나 행사), `StayHome` 과 `Sleep`(집),
-     *          `UseObject`(스마트 오브젝트 종류), `Meet`(약속), `Wander`(장소 둘레를 돌아다닌다)이다.
+     * @struct ScheduleActivityEntry
+     * @brief 활동 종류 하나의 등록 줄입니다. 종류를 더할 때 고치는 곳은 그 줄 하나다(게임 · 키트도 같다). 기본 종류는 `ScheduleActivityRegistry.cpp` 에 있다.
+     *        `SW_STATIC_REGISTRATION( scheduleActivity, ScheduleActivityEntry, ScheduleActivityAutoRegister, Sleep, "Sleep", "Sleep", ScheduleActivityTarget::kHome );`
      */
-    class SW_GAME_API ScheduleActivityRegistry
+    struct ScheduleActivityEntry
     {
-    public:
-        /** @brief 활동 종류 하나입니다. */
-        struct Def
-        {
-            hashed_string          _name{};
-            hashed_string          _animation{}; ///< 도착해 활동을 시작할 때 재생할 기본 애니메이션 이름(일정 블록의 `animation` 이 덮어쓴다)
-            ScheduleActivityTarget _target{ ScheduleActivityTarget::kPlace };
-        };
+        static constexpr const utf8* kEntryType = "Schedule activity";
 
-        ScheduleActivityRegistry();
+        string_view            _name{};
+        string_view            _animation{}; ///< 도착해 활동을 시작할 때 재생할 기본 애니메이션 이름(일정 블록의 `animation` 이 덮어쓴다)
+        ScheduleActivityTarget _target{ ScheduleActivityTarget::kPlace };
 
-        /** @brief 기본 종류만 가진 레지스트리입니다. 게임이 레지스트리를 주지 않은 카탈로그가 씁니다. */
-        static const ScheduleActivityRegistry& getBuiltin();
-
-        const Def* findActivity( const hashed_string& name ) const;
-
-    private:
-        void registerBuiltinActivities();
-        /** @brief 종류를 더합니다. 이름이 비었거나 이미 있으면 false 입니다. */
-        [[nodiscard]] bool registerActivity( const Def& def );
-
-    private:
-        RegistrationList<Def> _registry; ///< 활동 이름 → 종류(목록이 소유, 대소문자 무시)
+        string_view getEntryName() const { return _name; }
+        /** @brief 등록 목록입니다. 이름은 대소문자를 보지 않고, 순서는 이름순이다. */
+        SW_GAME_API static LockedRegistrationList<const ScheduleActivityEntry>& getEntries();
     };
+
+    /** @brief 이름 → 활동 종류 표입니다. 일정을 읽는 작업자의 찾기와 모듈 로더의 등록이 겹치므로 목록이 잠금을 든다. */
+    using ScheduleActivityRegistry = NamedEntryRegistry<ScheduleActivityEntry>;
+
+    /** @brief 활동 종류의 정적 등록자입니다. */
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ScheduleActivityAutoRegister, ScheduleActivityEntry );
 } // namespace sw

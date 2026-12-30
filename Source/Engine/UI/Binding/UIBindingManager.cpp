@@ -5,6 +5,7 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -347,12 +348,12 @@ namespace sw
 
         if ( binding._expression._converter.empty() == false )
         {
-            const UIBindingConverter* pConverter = context._pConverters != nullptr ? context._pConverters->findConverter( binding._expression._converter ) : nullptr;
+            const UIBindingConverter* pConverter = UIBindingConverterRegistry::find( binding._expression._converter.view() );
             if ( pConverter == nullptr )
                 return unexpected( Error{ Error::Type::NotFound, "unknown converter", binding._expression._converter.c_str() } );
             if ( UIBindingValue::canConvert( sourceType, pConverter->_inputType ) == false )
             {
-                return unexpected( Error{ Error::Type::InvalidArgument, "the converter does not take the source type", pConverter->_name.c_str() }
+                return unexpected( Error{ Error::Type::InvalidArgument, "the converter does not take the source type", binding._expression._converter.c_str() }
                                        .appendDetail( " takes " )
                                        .appendDetail( EnumNameCache::getEnumName( pConverter->_inputType ) )
                                        .appendDetail( ", the source is " )

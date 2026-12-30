@@ -1,8 +1,8 @@
 /**
  * @file GimmickNodeRegistry.h
  * @brief 장치 노드 종류 레지스트리입니다. 종류 이름으로 입력과 출력 포트, 매개변수 테이블, 상태 크기, 스텝 함수를 찾습니다.
- * @details 회로 데이터는 종류를 이름으로 고른다. 코드에는 이 레지스트리(이름 붙은 연산의 테이블)만 있고, 새 트리거, 연산자, 액추에이터는 종류 하나를
- *          등록하면 데이터에서 쓸 수 있다. 포트 값은 모두 참과 거짓의 수준(level)이고, "On…" 출력은 한 스텝 동안만 참인 펄스이다. 노드의 상태는 고정 크기의
+ * @details 회로 데이터는 종류를 이름으로 고른다. 코드에는 이 레지스트리(이름 붙은 연산의 테이블)만 있고, 새 트리거, 연산자, 액추에이터는
+ *          `GimmickNodeRegistry.cpp` 에 종류 구조체와 등록 줄 하나를 두면 데이터에서 쓸 수 있다. 포트 값은 모두 참과 거짓의 수준(level)이고, "On…" 출력은 한 스텝 동안만 참인 펄스이다. 노드의 상태는 고정 크기의
  *          실수와 정수 슬롯뿐이므로, 회로 전체 상태를 바이트로 저장하고 해시하고 되감을 수 있다(`Gimmick`).
  */
 #pragma once
@@ -196,8 +196,8 @@ namespace sw
 
     /**
      * @class GimmickNodeRegistry
-     * @brief 종류 이름으로 정의를 찾는 레지스트리입니다. 내장 종류(트리거, 연산자, 액추에이터)를 모두 가진 기본 레지스트리는 `GimmickNodeRegistrySubsystem` 가 가진다.
-     *        게임은 새 레지스트리에 `registerBuiltinTypes` 와 자기 종류를 올려 회로를 만들 수 있습니다(목록이 종류를 소유해 복사하지 않는다).
+     * @brief 종류 이름으로 정의를 찾는 레지스트리입니다. 내장 종류(트리거, 연산자, 액추에이터)를 모두 가진 기본 레지스트리는 `GimmickNodeRegistrySubsystem` 가 가진다
+     *        (목록이 종류를 소유해 복사하지 않는다).
      */
     REFLECT()
     class SW_GAME_API GimmickNodeRegistry
@@ -215,7 +215,7 @@ namespace sw
         const GimmickNodeType*          findType( const hashed_string& name ) const;
         const vector<GimmickNodeType*>& getTypes() const { return _registry.getItems(); }
 
-        /** @brief 내장 종류를 @p inoutRegistry 에 추가합니다. `GimmickNodeRegistrySubsystem` 가 씁니다. */
+        /** @brief 내장 종류(`GimmickNodeRegistry.cpp` 의 등록 줄)를 모두 @p inoutRegistry 에 추가합니다. `GimmickNodeRegistrySubsystem` 가 씁니다. */
         static void registerBuiltinTypes( GimmickNodeRegistry& inoutRegistry );
 
     private:

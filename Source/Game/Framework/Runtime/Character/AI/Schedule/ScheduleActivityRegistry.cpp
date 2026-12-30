@@ -6,43 +6,14 @@
 
 namespace sw
 {
-    ScheduleActivityRegistry::ScheduleActivityRegistry()
-        : _registry{ "ScheduleActivityRegistry", RegistrationOrder::Insertion, TextCase::IgnoreCase }
-    {
-        registerBuiltinActivities();
-    }
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( ScheduleActivityEntry::getEntries, const ScheduleActivityEntry, "ScheduleActivityRegistry", RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
 
-    const ScheduleActivityRegistry& ScheduleActivityRegistry::getBuiltin()
-    {
-        static const ScheduleActivityRegistry s_builtin;
-        return s_builtin;
-    }
-
-    bool ScheduleActivityRegistry::registerActivity( const Def& def )
-    {
-        return _registry.addOwnedLogged( make_unique<Def>( def ), "Schedule activity", def._name.view() ) == RegistrationResult::Added;
-    }
-
-    const ScheduleActivityRegistry::Def* ScheduleActivityRegistry::findActivity( const hashed_string& name ) const
-    {
-        return _registry.findByName( name.view() );
-    }
-
-    void ScheduleActivityRegistry::registerBuiltinActivities()
-    {
-        const Def arrBuiltin[] = {
-            {     hashed_string( "GoTo" ),  hashed_string( "Idle" ),       ScheduleActivityTarget::kPlace},
-            {   hashed_string( "WorkAt" ),  hashed_string( "Work" ),       ScheduleActivityTarget::kPlace},
-            {   hashed_string( "Attend" ), hashed_string( "Cheer" ),       ScheduleActivityTarget::kPlace},
-            { hashed_string( "StayHome" ),  hashed_string( "Idle" ),        ScheduleActivityTarget::kHome},
-            {    hashed_string( "Sleep" ), hashed_string( "Sleep" ),        ScheduleActivityTarget::kHome},
-            {hashed_string( "UseObject" ),   hashed_string( "Use" ), ScheduleActivityTarget::kSmartObject},
-            {     hashed_string( "Meet" ),  hashed_string( "Talk" ), ScheduleActivityTarget::kAppointment},
-            {   hashed_string( "Wander" ),  hashed_string( "Walk" ),      ScheduleActivityTarget::kWander},
-        };
-        for ( const Def& def : arrBuiltin )
-        {
-            (void)registerActivity( def ); // 실패(이름 없음 · 중복)는 등록이 오류로 남긴다
-        }
-    }
+    SW_STATIC_REGISTRATION( scheduleActivity, ScheduleActivityEntry, ScheduleActivityAutoRegister, GoTo, "GoTo", "Idle", ScheduleActivityTarget::kPlace );                // 장소로 가서 선다
+    SW_STATIC_REGISTRATION( scheduleActivity, ScheduleActivityEntry, ScheduleActivityAutoRegister, JobAt, "WorkAt", "Work", ScheduleActivityTarget::kPlace );             // 장소에서 일한다
+    SW_STATIC_REGISTRATION( scheduleActivity, ScheduleActivityEntry, ScheduleActivityAutoRegister, Attend, "Attend", "Cheer", ScheduleActivityTarget::kPlace );           // 축제나 행사
+    SW_STATIC_REGISTRATION( scheduleActivity, ScheduleActivityEntry, ScheduleActivityAutoRegister, StayHome, "StayHome", "Idle", ScheduleActivityTarget::kHome );         // 집
+    SW_STATIC_REGISTRATION( scheduleActivity, ScheduleActivityEntry, ScheduleActivityAutoRegister, Sleep, "Sleep", "Sleep", ScheduleActivityTarget::kHome );              // 집
+    SW_STATIC_REGISTRATION( scheduleActivity, ScheduleActivityEntry, ScheduleActivityAutoRegister, UseObject, "UseObject", "Use", ScheduleActivityTarget::kSmartObject ); // 스마트 오브젝트 종류
+    SW_STATIC_REGISTRATION( scheduleActivity, ScheduleActivityEntry, ScheduleActivityAutoRegister, Meet, "Meet", "Talk", ScheduleActivityTarget::kAppointment );          // 약속
+    SW_STATIC_REGISTRATION( scheduleActivity, ScheduleActivityEntry, ScheduleActivityAutoRegister, Wander, "Wander", "Walk", ScheduleActivityTarget::kWander );           // 장소 둘레를 돌아다닌다
 } // namespace sw

@@ -191,7 +191,7 @@ namespace sw
             /** @brief 노드의 매개변수로 "Damage" 실행 계산을 만듭니다. 세 매개변수는 필수이고, 빠지거나 깨졌으면 오류를 남기고 nullptr 입니다. */
             static shared_ptr<const IAbilityEffectExecution> createDamageExecution( const XMLNode& node )
             {
-                // 실행 계산 팩토리는 표에 든 함수(`ExecutionFactoryFunction`)라 문서의 문맥을 받지 못한다 — 이 읽기의 판정을 여기서 낸다.
+                // 실행 계산 팩토리는 등록 줄에 든 함수(`ExecutionFactoryFunction`)라 문서의 문맥을 받지 못한다 — 이 읽기의 판정을 여기서 낸다.
                 ValidationContext context( "AbilityCatalog" );
                 auto [params, bRead] = XMLFields::readProperties<DamageExecutionParams>( node, context ); // 세 인자 모두 필수
                 (void)context.report();
@@ -202,7 +202,11 @@ namespace sw
                 return pExecution;
             }
         };
+
+        SW_STATIC_REGISTRATION( abilityExecution, AbilityExecutionEntry, AbilityExecutionAutoRegister, Damage, "Damage", &AbilityCatalogInternal::createDamageExecution );
     } // namespace
+
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( AbilityExecutionEntry::getEntries, const AbilityExecutionEntry, "AbilityExecutionRegistry", RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
 
     AbilityClassRegistry::AbilityClassRegistry()
         : _abilityFactories{ "AbilityClassRegistry.Ability", RegistrationOrder::Insertion, TextCase::IgnoreCase }
@@ -270,19 +274,10 @@ namespace sw
         , _abilities{}
         , _abilitySets{}
         , _cues{}
-        , _mapExecutionFactory{}
     {
-        registerExecutionClass( "Damage", &AbilityCatalogInternal::createDamageExecution );
     }
 
     AbilityCatalog::~AbilityCatalog() = default;
-
-    void AbilityCatalog::registerExecutionClass( const hashed_string& className, ExecutionFactoryFunction factory )
-    {
-        if ( className.empty() || factory == nullptr )
-            return;
-        _mapExecutionFactory.insert_or_assign( className, factory );
-    }
 
     expected<shared_ptr<const AbilityEffectDef>> AbilityCatalog::addEffect( const AbilityEffectDef& def )
     {
@@ -443,14 +438,13 @@ namespace sw
                 context.addError( "AbilityCatalog.EffectExecutionWithoutClass", "effect '%#' has an <Execution> without a class - skipped", pID );
                 return false;
             }
-            const auto factoryIter = _mapExecutionFactory.find( className );
-            if ( factoryIter == _mapExecutionFactory.end() )
+            const AbilityExecutionEntry* const pEntry = AbilityExecutionRegistry::find( className.view() );
+            if ( pEntry == nullptr )
             {
-                // 실행 클래스는 카탈로그가 만들 때 모두 올린다(`registerExecutionClass`) — 모르는 이름은 적은 사람의 실수다.
                 context.addError( "AbilityCatalog.EffectUsesExecutionClass", "이펙트 '%#' 의 실행 클래스 '%#' 가 등록되지 않았다 - 이펙트를 건너뛴다", pID, className.c_str() );
                 return false;
             }
-            shared_ptr<const IAbilityEffectExecution> pExecution = factoryIter->second( executionNode );
+            shared_ptr<const IAbilityEffectExecution> pExecution = pEntry->_pCreate( executionNode );
             if ( pExecution == nullptr )
             {
                 context.addError( "AbilityCatalog.EffectExecutionClassInvalid", "effect '%#' has an <Execution class=\"%#\"> with invalid parameters - skipped", pID, className.c_str() );

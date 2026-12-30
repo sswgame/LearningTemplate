@@ -73,7 +73,7 @@ namespace sw
      *          언리얼이 헤더에서 `TUniquePtr` 와 전방 선언으로 끊듯 소유 포인터로 들어, 이 헤더를 포함하는 쪽이 입력 장치 · 포커스 헤더를 끌어오지 않는다),
      *          그리기 목록과 재사용 판정 상태 `UICanvasPaintState`(스택을 칠한 결과다 — `getPaintState`).
      *          따로 선 서브시스템(값 멤버가 아니다, `engine::EngineScopeUtil::getSubsystem<T>()`): 이 시스템이 의존하는 것: 클립보드 `UIClipboardSubsystem` · 전역 명령 표 `UIGlobalCommandRegistrySubsystem` ·
-     *          바인딩 변환기 `UIBindingConverterRegistrySubsystem`, 문서 묶음이 받는 문서 · 스타일 시트 캐시 `UIDocumentCacheSubsystem` · 테마 `UIThemeSubsystem`.
+     *          문서 묶음이 받는 문서 · 스타일 시트 캐시 `UIDocumentCacheSubsystem` · 테마 `UIThemeSubsystem`.
      *          이 시스템에 의존하고 UI 갱신 칸(`onPointerProcessed` · `onUpdateBeforeScreens` · `onUpdateAfterScreens` · `onUpdateBeforeLayout` · `onUpdateAfterLayout`)에 거는 것 —
      *          알림 `UINotificationSubsystem` · 자막 `UISubtitleSubsystem` · 툴팁 `UITooltipSubsystem` · 접근성 `UIAccessibilitySubsystem` ·
      *          위젯 컴포넌트(화면 마커 · World 위젯) `UIWidgetComponentSubsystem` · 오프스크린 화면 `UIOffscreenScreensSubsystem`.
@@ -405,7 +405,7 @@ namespace sw
         string                        _optionsMenuDocument;      ///< 옵션 메뉴 문서입니다.
         string                        _pauseMenuDocument;        ///< 일시정지 메뉴 문서입니다(비면 일시정지 메뉴가 없습니다).
         uint32                        _textRevision;             ///< 마지막 바인딩 단계가 본 텍스트 버전입니다.
-        uint32                        _converterRevision;        ///< 마지막 바인딩 단계가 본 변환기 표 번호입니다(`UIBindingConverterRegistrySubsystem::getRevision`).
+        uint32                        _converterRevision;        ///< 마지막 바인딩 단계가 본 변환기 표 번호입니다(`UIBindingConverterRegistry::getList().getGeneration()`).
         uint32                        _glyphRevision;            ///< 액션 글리프가 바뀔 때마다 오르는 번호입니다(입력 장치 종류 · 키 재배치).
         uint32                        _glyphBindingRevision;     ///< 마지막으로 본 게임 · UI 입력 맵의 바인딩 번호 합입니다.
         InputGlyphStyle               _glyphStyle;               ///< 마지막으로 본 입력 장치 종류입니다(`refreshInputGlyphs`).

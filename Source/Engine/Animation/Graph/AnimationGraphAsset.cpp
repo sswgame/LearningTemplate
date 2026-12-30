@@ -5,10 +5,10 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Animation/Graph/AnimationGraphParams.h"
 #include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
@@ -258,14 +258,14 @@ namespace sw
     bool AnimationGraphAsset::assignPoseNode( const AnimationGraphPoseNodeDef& def, AnimationGraphNode& inoutNode, ValidationContext& context )
     {
         inoutNode._poseNode                = def;
-        const AnimationPoseNodeType* pType = engine::EngineScopeUtil::getSubsystem<AnimationPoseNodeRegistrySubsystem>().findType( def._type );
+        const AnimationPoseNodeType* pType = AnimationPoseNodeRegistry::find( def._type.view() );
         if ( pType == nullptr )
         {
             context.addError( "AnimationGraphAsset.AnimationGraphNodeUnknown", "node \'%#\' has an unknown pose_node type '%#'", inoutNode._name.c_str(), def._type.c_str() );
             return false;
         }
         // 종류마다 요구하는 값은 그 종류의 계약이다(입력 수 · weight · 축 · 섹션 — 표가 정하고 어긴 까닭은 계약이 남긴다).
-        return AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *pType, def, inoutNode._name );
+        return pType->isSatisfiedBy( def, inoutNode._name );
     }
 
     bool AnimationGraphAsset::parseRoot( const XMLNode& root, ValidationContext& context )

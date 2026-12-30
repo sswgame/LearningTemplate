@@ -849,7 +849,7 @@ namespace sw::editor
         }
         // 계약을 어기는 편집(빈 입력 · 섹션 차례 · 없는 링크)은 들이지 않는다 — 까닭은 표가 오류로 남겼다.
         _poseDraftNodeID = 0;
-        if ( AnimationPoseNodeRegistrySubsystem::isSatisfiedBy( *pType, result, node._name ) )
+        if ( pType->isSatisfiedBy( result, node._name ) )
             AnimationGraphEditModel::setPoseNode( node._poseNode, getDocumentEditRecorder(), std::move( result ) );
     }
 

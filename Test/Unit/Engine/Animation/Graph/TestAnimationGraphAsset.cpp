@@ -202,7 +202,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildMergesByKeys )
                                                          "<links><link id=\"1\" blend=\"0.4\"/><link id=\"2\" from=\"2\" to=\"3\"/></links>"
                                                          "<layers><layer name=\"Breath\" _op=\"Remove\"/><layer name=\"Upper\" weight=\"0.25\"/></layers>" ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, graph._listNode.size() );
-    SW_EXPECT_EQUAL( sw::string{ "Idle" }, graph._entryNode );                                       // 루트 entry 도 물려받음
+    SW_EXPECT_EQUAL( sw::string{ "Idle" }, graph._entryNode );                                          // 루트 entry 도 물려받음
     SW_EXPECT_TRUE( graph._listNode[0]._loopMode == sw::optional<sw::LoopMode>( sw::LoopMode::Loop ) ); // 물려받음
     SW_EXPECT_EQUAL( uint32{ 2 }, graph._listNode[1]._id );                                             // 이름으로 짚었으니 id 는 물려받음
     SW_EXPECT_TRUE( graph._listNode[1]._blendSpace._parameterX == sw::hashed_string( "Pace" ) );
@@ -377,7 +377,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsBlendSpaceAxisRangeErrors )
 }
 
 /**
- * @brief [AnimationGraphAssetTest] 포즈 노드 종류는 표(`AnimationPoseNodeRegistrySubsystem`)의 이름이다 — 모르는 이름과 종류의 계약(입력 수 · weight)을 어긴 정의는 로드 오류다
+ * @brief [AnimationGraphAssetTest] 포즈 노드 종류는 표(`AnimationPoseNodeRegistry`)의 이름이다 — 모르는 이름과 종류의 계약(입력 수 · weight)을 어긴 정의는 로드 오류다
  */
 SW_TEST_CASE( AnimationGraphAssetTest, PoseNodeTypeComesFromRegistry )
 {

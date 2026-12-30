@@ -8,6 +8,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -731,17 +732,17 @@ namespace sw
     void ScheduleSimulation::resolveTarget( int32 npcIndex, int32 day, const BlockCandidate* pCandidate, int32 startMinute, int32 endMinute,
                                             vector<ScheduleSegment>& outListSegment )
     {
-        const NPCState&                      npc    = _listNPC[static_cast<size_t>( npcIndex )];
-        const NPCScheduleDef&                def    = _pCatalog->getNPCs()[static_cast<size_t>( npc._defIndex )];
-        const SchedulePlaceDef*              pHome  = _pCatalog->findPlace( def._home );
-        const ScheduleLocation               home   = pHome != nullptr ? pHome->getLocation() : ScheduleLocation{};
-        const ScheduleBlockDef*              pBlock = pCandidate != nullptr ? pCandidate->_pBlock : nullptr;
-        const hashed_string                  name   = pBlock != nullptr ? pBlock->_activity : def._idleActivity;
-        const ScheduleActivityRegistry::Def* pDef   = _pCatalog->getActivityRegistry().findActivity( name );
+        const NPCState&              npc    = _listNPC[static_cast<size_t>( npcIndex )];
+        const NPCScheduleDef&        def    = _pCatalog->getNPCs()[static_cast<size_t>( npc._defIndex )];
+        const SchedulePlaceDef*      pHome  = _pCatalog->findPlace( def._home );
+        const ScheduleLocation       home   = pHome != nullptr ? pHome->getLocation() : ScheduleLocation{};
+        const ScheduleBlockDef*      pBlock = pCandidate != nullptr ? pCandidate->_pBlock : nullptr;
+        const hashed_string          name   = pBlock != nullptr ? pBlock->_activity : def._idleActivity;
+        const ScheduleActivityEntry* pDef   = ScheduleActivityRegistry::find( name.view() );
 
         ScheduleSegment segment;
         segment._activity    = name;
-        segment._animation   = pBlock != nullptr && pBlock->_animation.empty() == false ? pBlock->_animation : ( pDef != nullptr ? pDef->_animation : hashed_string{} );
+        segment._animation   = pBlock != nullptr && pBlock->_animation.empty() == false ? pBlock->_animation : ( pDef != nullptr ? hashed_string( pDef->_animation ) : hashed_string{} );
         segment._startMinute = startMinute;
         segment._endMinute   = endMinute;
         segment._target      = home;

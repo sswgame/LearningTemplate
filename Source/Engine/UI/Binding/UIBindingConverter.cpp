@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/UI/Binding/UIBindingConverterRegistrySubsystem.h"
+#include "Engine/UI/Binding/UIBindingConverter.h"
 
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
@@ -8,13 +8,11 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
-
 namespace sw
 {
     namespace
     {
-        struct UIBindingConverterRegistrySubsystemInternal
+        struct UIBindingConverterInternal
         {
             /** @brief 0..1 비율을 "75%" 로 씁니다(반올림). */
             [[nodiscard]] static bool convertPercent( const UIBindingValue& in, UIBindingValue& outValue )
@@ -61,36 +59,13 @@ namespace sw
                 return true;
             }
         };
+
+        SW_STATIC_REGISTRATION( uiBindingConverter, UIBindingConverter, UIBindingConverterAutoRegister, Percent, "Percent", &UIBindingConverterInternal::convertPercent, ReflectBuiltinType::Number, ReflectBuiltinType::Text );
+        SW_STATIC_REGISTRATION( uiBindingConverter, UIBindingConverter, UIBindingConverterAutoRegister, Invert, "Invert", &UIBindingConverterInternal::convertInvert, ReflectBuiltinType::Bool, ReflectBuiltinType::Bool );
+        SW_STATIC_REGISTRATION( uiBindingConverter, UIBindingConverter, UIBindingConverterAutoRegister, NotEmpty, "NotEmpty", &UIBindingConverterInternal::convertNotEmpty, ReflectBuiltinType::Text, ReflectBuiltinType::Bool );
+        SW_STATIC_REGISTRATION( uiBindingConverter, UIBindingConverter, UIBindingConverterAutoRegister, IsZero, "IsZero", &UIBindingConverterInternal::convertIsZero, ReflectBuiltinType::Number, ReflectBuiltinType::Bool );
+        SW_STATIC_REGISTRATION( uiBindingConverter, UIBindingConverter, UIBindingConverterAutoRegister, Seconds, "Seconds", &UIBindingConverterInternal::convertSeconds, ReflectBuiltinType::Number, ReflectBuiltinType::Text );
     } // namespace
 
-    UIBindingConverterRegistrySubsystem::UIBindingConverterRegistrySubsystem()
-        : _registry{ kSubsystemName, RegistrationOrder::Insertion, TextCase::IgnoreCase }
-    {
-        registerEngineConverters();
-    }
-
-    void UIBindingConverterRegistrySubsystem::registerEngineConverters()
-    {
-        using Internal                                = UIBindingConverterRegistrySubsystemInternal;
-        const UIBindingConverter arrEngineConverter[] = {
-            UIBindingConverter{ "Percent",  &Internal::convertPercent, ReflectBuiltinType::Number, ReflectBuiltinType::Text},
-            UIBindingConverter{  "Invert",   &Internal::convertInvert,   ReflectBuiltinType::Bool, ReflectBuiltinType::Bool},
-            UIBindingConverter{"NotEmpty", &Internal::convertNotEmpty,   ReflectBuiltinType::Text, ReflectBuiltinType::Bool},
-            UIBindingConverter{  "IsZero",   &Internal::convertIsZero, ReflectBuiltinType::Number, ReflectBuiltinType::Bool},
-            UIBindingConverter{ "Seconds",  &Internal::convertSeconds, ReflectBuiltinType::Number, ReflectBuiltinType::Text},
-        };
-        for ( const UIBindingConverter& converter : arrEngineConverter )
-        {
-            (void)_registry.addOwnedLogged( make_unique<UIBindingConverter>( converter ), "UI binding converter", converter._name.view() ); // 빈 표의 엔진 이름이다 — 겹치면 위 등록이 오류로 알린다
-        }
-    }
-
-    const UIBindingConverter* UIBindingConverterRegistrySubsystem::findConverter( const hashed_string& name ) const
-    {
-        const UIBindingConverter* pConverter = _registry.findByName( name.view() );
-        return ( pConverter != nullptr && pConverter->_pConvert != nullptr ) ? pConverter : nullptr; // 함수 없이 올린 변환기는 없는 것으로 본다
-    }
-
-    // 화면 스택(`UISubsystem`)이 변환기 표에 의존한다.
-    SW_ENGINE_SUBSYSTEM( UIBindingConverterRegistrySubsystem, Startup, engine::kDefaultSubsystemFactory );
+    SW_DEFINE_REGISTRATION_LIST( UIBindingConverter::getEntries, const UIBindingConverter, "UIBindingConverterRegistry", RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
 } // namespace sw

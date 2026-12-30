@@ -14,10 +14,8 @@
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Subsystem/Subsystem.h"
-#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Animation/Core/IAnimationPlayable.h"
 #include "Engine/Animation/Graph/AnimationGraphPlayer.h"
@@ -259,54 +257,35 @@ namespace sw
 
     /**
      * @struct AnimationPoseNodeType
-     * @brief 포즈 노드 종류 하나의 계약입니다 — 입력 수 · 종류가 요구하는 칸의 검사 · 생성 함수. 로드(`AnimationGraphAsset::assignPoseNode`)와 생성(`AnimationPoseNodeSet`)이 같은 계약을 본다.
+     * @brief 포즈 노드 종류 하나의 등록 줄이자 계약입니다. 이름(XML `<pose_node type="…">`), 입력 수, 생성 함수, 종류가 요구하는 칸의 검사를 담습니다. 모르는 이름은 로드 오류입니다.
+     * @details 로드(`AnimationGraphAsset::assignPoseNode`)와 생성(`AnimationPoseNodeSet`)이 같은 계약을 본다. 노드의 함수를 둔 .cpp 가 한 줄로 올린다(게임 · 키트도 같다).
+     *          `SW_STATIC_REGISTRATION( animationPoseNode, AnimationPoseNodeType, AnimationPoseNodeAutoRegister, Mirror, "Mirror", 1u, &createMirror, &validateMirror, &fillMirror );`
      */
     struct AnimationPoseNodeType
     {
+        static constexpr const utf8* kEntryType = "Animation pose node type";
+
+        string_view                    _name;
         uint32                         _inputCount{ 0 };        ///< 정확한 입력 수
         AnimationPoseNodeFactory       _create{ nullptr };      ///< 노드를 만드는 함수
         AnimationPoseNodeValidator     _validate{ nullptr };    ///< 종류가 요구하는 칸의 검사(없으면 입력만 본다)
         AnimationPoseNodeDefaultFiller _fillDefault{ nullptr }; ///< 새 노드의 첫 값(없으면 입력만 채운다). `_validate` 를 지켜야 한다
+
+        string_view getEntryName() const { return _name; }
+        bool        isEntryValid() const { return _create != nullptr; }
+        /** @brief 정의 @p def 가 이 종류의 계약(입력 수 · 빈 입력 이름 없음 · 종류의 검사 `_validate`)을 지키면 true 입니다. 어기면 그 까닭을 노드 이름 @p nodeName 과 함께 오류로 남깁니다. */
+        [[nodiscard]] SW_API bool isSatisfiedBy( const AnimationGraphPoseNodeDef& def, string_view nodeName ) const;
+        /** @brief 이 종류의 새 노드 정의를 만듭니다. 입력은 `Input1` … 의 자리 이름(클립 이름으로 바꿔 쓴다), 나머지 칸은 `_fillDefault` 가 채운다. 만든 정의는 계약을 지킨다. */
+        [[nodiscard]] SW_API AnimationGraphPoseNodeDef makeDefaultNodeDef() const;
+        /** @brief 등록 목록입니다. 이름은 대소문자를 보지 않고, 순서는 이름순이다(번역 단위의 초기화 순서와 무관하게 "노드 더하기" 메뉴가 같다). */
+        SW_API static LockedRegistrationList<const AnimationPoseNodeType>& getEntries();
     };
 
-    /**
-     * @class AnimationPoseNodeRegistrySubsystem
-     * @brief 포즈 노드 종류 이름(XML `<pose_node type="…">`)에서 계약 · 생성 함수로 가는 표입니다. 모르는 이름은 로드 오류입니다.
-     * @details 리그 노드(`RigNodeRegistry`)와 같은 목적 — 새 블렌드(모션 매칭 등)를 더할 때 열거 · 로더 · 생성 switch 를 고치지 않고 등록 한 줄을 더한다.
-     *          엔진 노드(BlendPoses · Mirror · Montage)는 만들 때 등록되고, 게임 · 키트는 `registerType` 으로 더한다(언리얼 애님 노드가 형식 등록으로 모이는 것, 유니티 Playable 형식과 같은 자리).
-     */
-    class SW_API AnimationPoseNodeRegistrySubsystem final : public Subsystem
-    {
-    public:
-        SW_SUBSYSTEM_NAME( "AnimationPoseNodeRegistrySubsystem", MemoryTag::Animation );
+    /** @brief 이름 → 포즈 노드 종류 표입니다(대소문자 무시). 그래프를 읽는 작업자의 찾기와 모듈 로더의 등록이 겹치므로 목록이 잠금을 든다. */
+    using AnimationPoseNodeRegistry = NamedEntryRegistry<AnimationPoseNodeType>;
 
-        /** @brief 엔진 노드가 든 표를 만듭니다. */
-        AnimationPoseNodeRegistrySubsystem();
-
-        SubsystemInitResult initializeSubsystem() override { return _bEngineTypesRegistered == SW_TRUE ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed; }
-
-        /** @brief 이름의 종류입니다. 모르는 이름이면 nullptr 입니다. */
-        const AnimationPoseNodeType* findType( const hashed_string& typeName ) const;
-        /** @brief 등록된 종류 이름들을 등록 순서로 반환합니다(진단과 에디터용). */
-        vector<hashed_string> getTypeNames() const;
-        /** @brief 정의 @p def 가 종류 @p type 의 계약(입력 수 · 빈 입력 이름 없음 · 종류의 검사 `_validate`)을 지키면 true 입니다. 어기면 그 까닭을 노드 이름 @p nodeName 과 함께 오류로 남깁니다. */
-        [[nodiscard]] static bool isSatisfiedBy( const AnimationPoseNodeType& type, const AnimationGraphPoseNodeDef& def, string_view nodeName );
-        /**
-         * @brief 종류 @p typeName 의 새 노드 정의를 만듭니다 — 입력은 `Input1` … 의 자리 이름(클립 이름으로 바꿔 쓴다), 나머지 칸은 종류의 `_fillDefault`. 만든 정의는 계약을 지킨다.
-         * @return 모르는 종류면 오류를 남기고 false 입니다.
-         */
-        [[nodiscard]] bool tryMakeDefaultDef( const hashed_string& typeName, AnimationGraphPoseNodeDef& outDef ) const;
-
-    private:
-        /** @brief 종류를 등록합니다. 이름이나 생성 함수가 없거나 같은 이름이 이미 있으면 오류를 남기고 false 입니다(먼저 것을 둔다). */
-        [[nodiscard]] bool registerType( const hashed_string& typeName, const AnimationPoseNodeType& type );
-
-    private:
-        RegistrationList<AnimationPoseNodeType> _registry;               ///< 종류 이름 → 계약(등록 순서, 목록이 소유)
-        uint8                                   _bEngineTypesRegistered; ///< 엔진 종류가 모두 등록됐는가(생성자가 정하고 `initializeSubsystem` 이 본다)
-
-        SW_SUBSYSTEM_SLOT( AnimationPoseNodeRegistrySubsystem, Required, GameVisible );
-    };
+    /** @brief 포즈 노드 종류의 정적 등록자입니다. */
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AnimationPoseNodeAutoRegister, AnimationPoseNodeType );
 
     /**
      * @class AnimationPoseNodeSet

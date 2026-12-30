@@ -1,8 +1,10 @@
 // ReflectBuiltinType — UI 바인딩의 값 종류는 내장 타입 표의 갈래에서 나온다. 성분이 하나인 압축 타입은 숫자 바인딩이고 여럿이면 그 밖이다(nogpu).
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/UI/Binding/UIBindingConverter.h"
 #include "Engine/UI/Binding/UIBindingValue.h"
 #include "Engine/UI/Widget/TextWidget.h"
 
@@ -37,7 +39,8 @@ SW_TEST_CASE( UIBindingValueTypeTest, IntegerWriteRejectsNonFiniteAndSaturates )
     TextWidget     widget;
     UIPropertyPath path{};
     SW_REQUIRE_TRUE( UIBindingValue::resolveWidgetTarget( *TextWidget::StaticType(), "_slot._row", path ).has_value() );
-    const auto readRow = [&widget]() { return widget.getLayoutSlot()._row; };
+    const auto readRow = [&widget]()
+    { return widget.getLayoutSlot()._row; };
 
     SW_EXPECT_FALSE( UIBindingValue::writeValue( path, &widget, UIBindingValue::makeNumber( std::numeric_limits<float64>::quiet_NaN(), false ) ) );
     SW_EXPECT_FALSE( UIBindingValue::writeValue( path, &widget, UIBindingValue::makeNumber( std::numeric_limits<float64>::infinity(), false ) ) );
@@ -74,10 +77,16 @@ SW_TEST_CASE( UIBindingValueTypeTest, EveryRowTypeComesFromItsOwnClass )
     {
         const ReflectBuiltinIndex builtinIndex = static_cast<ReflectBuiltinIndex>( index );
         const hashed_string&      typeName     = ReflectBuiltinInfo::getBuiltinTypeName( builtinIndex );
-        const ReflectBuiltinType type         = ReflectBuiltinInfo::getBuiltinType( builtinIndex );
+        const ReflectBuiltinType  type         = ReflectBuiltinInfo::getBuiltinType( builtinIndex );
         if ( ReflectBuiltinTraitTable::get( builtinIndex )._layout == ReflectBuiltinLayout::Number )
             SW_EXPECT_TRUE_MSG( type == ReflectBuiltinType::Number, typeName.c_str() );
     }
+}
+
+/** @brief [UIBindingValueTypeTest] 엔진 변환기의 이름 목록이 그대로다. 등록 줄이 빠지거나 이름이 바뀌면 그 변환기를 쓴 UI 문서의 바인딩이 연결되지 않는다 */
+SW_TEST_CASE( UIBindingValueTypeTest, EngineConverterNamesStayTheSame )
+{
+    SW_EXPECT_EQUAL( string( "Invert, IsZero, NotEmpty, Percent, Seconds" ), UIBindingConverterRegistry::joinNames() );
 }
 
 SW_TEST_FILE_END()

@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
@@ -128,11 +129,6 @@ namespace sw
             return false;
         outMinutes = total;
         return true;
-    }
-
-    const ScheduleActivityRegistry& ScheduleCatalog::getActivityRegistry() const
-    {
-        return ScheduleActivityRegistry::getBuiltin();
     }
 
     bool ScheduleCatalog::isNPCOfArchetype( const NPCScheduleDef& npc, const hashed_string& archetypeID ) const
@@ -334,7 +330,7 @@ namespace sw
         }
         if ( npc._idleActivity.empty() )
             npc._idleActivity = hashed_string( "StayHome" ); // 적지 않으면 집에 머문다
-        const ScheduleActivityRegistry::Def* pIdle = getActivityRegistry().findActivity( npc._idleActivity );
+        const ScheduleActivityEntry* pIdle = ScheduleActivityRegistry::find( npc._idleActivity.view() );
         if ( pIdle == nullptr || pIdle->_target._bGoesToPlace )
         {
             context.addError( "ScheduleCatalog.NpcIdleActivityNot", "npc '%#' has idle activity '%#' that is not a home activity - the catalog does not load", pID, npc._idleActivity.c_str() );
@@ -413,8 +409,8 @@ namespace sw
         }
 
         // 모르는 활동 · 장소는 로드 실패다(활동은 `validateActivityNames`, 장소는 참조 표가 남긴다) — 여기서는 그 칸만 빼고 다시 알리지 않는다.
-        const ScheduleActivityRegistry::Def* pActivity     = getActivityRegistry().findActivity( outBlock._activity );
-        const bool                           bUnknownPlace = outBlock._place.empty() == false && findPlace( outBlock._place ) == nullptr;
+        const ScheduleActivityEntry* pActivity     = ScheduleActivityRegistry::find( outBlock._activity.view() );
+        const bool                   bUnknownPlace = outBlock._place.empty() == false && findPlace( outBlock._place ) == nullptr;
         if ( pActivity == nullptr || bUnknownPlace )
             return false;
 
@@ -567,13 +563,12 @@ namespace sw
 
     bool ScheduleCatalog::validateActivityNames( const XMLNode& root, ValidationContext& context ) const
     {
-        const ScheduleActivityRegistry& registry = getActivityRegistry();
-        bool                            bKnown   = true;
+        bool bKnown = true;
         ScheduleCatalogInternal::visitBlocks( root, [&]( const XMLNode& block )
         {
             ValidationContext discarded;
             const string      activity = XMLFields::readProperties<ScheduleBlockActivityParams>( block, discarded, &ScheduleCatalogInternal::acceptAnyName )._value._activity;
-            if ( activity.empty() == false && registry.findActivity( hashed_string( activity ) ) != nullptr )
+            if ( activity.empty() == false && ScheduleActivityRegistry::find( activity ) != nullptr )
                 return;
             context.addError( "Schedule.BlockActivityUnknown", "a <Block> names an unknown activity '%#' - the catalog does not load", activity.c_str() );
             bKnown = false;

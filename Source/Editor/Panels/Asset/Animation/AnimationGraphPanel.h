@@ -185,11 +185,11 @@ namespace sw::editor
         /** @brief 주어진 이름의 노드를 추가하고 그 id 를 반환합니다. */
         uint32 addNamedNode( const utf8* pName );
         /**
-         * @brief 포즈 노드 종류 @p typeName 의 상태를 더하고 그 id 를 반환합니다. 정의는 종류의 첫 값(`AnimationPoseNodeRegistrySubsystem::tryMakeDefaultDef`)이라 저장 · 되돌리기 글이 계약을 지킨다.
+         * @brief 포즈 노드 종류 @p typeName 의 상태를 더하고 그 id 를 반환합니다. 정의는 종류의 첫 값(`AnimationPoseNodeType::makeDefaultNodeDef`)이라 저장 · 되돌리기 글이 계약을 지킨다.
          * @return 모르는 종류면 더하지 않고 0 입니다.
          */
         uint32 addPoseNode( const hashed_string& typeName );
-        /** @brief 노드 더하기 메뉴(도구줄 · 캔버스)의 항목입니다 — 클립 상태와 등록된 포즈 노드 종류(`AnimationPoseNodeRegistrySubsystem::getTypeNames`). */
+        /** @brief 노드 더하기 메뉴(도구줄 · 캔버스)의 항목입니다 — 클립 상태와 등록된 포즈 노드 종류(`AnimationPoseNodeRegistry`). */
         void collectAddTypes( vector<EditorGraphNodeType>& outListType );
         /** @brief 메뉴 항목 @p typeID 의 노드를 더하고 그 id 를 반환합니다(`collectAddTypes` 의 번호). */
         uint32 addNodeOfType( uint32 typeID );
@@ -203,7 +203,7 @@ namespace sw::editor
         void drawStateInspector();
         /**
          * @brief 포즈 노드 상태의 정의 편집입니다 — 입력, 그리고 종류의 첫 값이 쓴 칸(가중치 파라미터 · 미러 축 · 몽타주 섹션)만 그린다(종류 이름으로 가르지 않는다).
-         * @details 편집은 사본에 하고 종류의 계약(`AnimationPoseNodeRegistrySubsystem::isSatisfiedBy`)을 지킬 때만 들인다 — 저장 · 되돌리기 글이 읽히지 않는 상태를 만들지 않는다.
+         * @details 편집은 사본에 하고 종류의 계약(`AnimationPoseNodeType::isSatisfiedBy`)을 지킬 때만 들인다 — 저장 · 되돌리기 글이 읽히지 않는 상태를 만들지 않는다.
          *          끄는 중인 시작 칸과 아직 짝이 안 찬 분기(파라미터 · 분기는 둘 다 있거나 둘 다 없다)는 초안(`_poseDraft`)에 쌓는다 — 프레임마다 새 사본에서 시작하면
          *          끌기가 쌓이지 않고, 한 칸씩 적는 분기는 늘 계약에 걸려 적을 수 없었다.
          */

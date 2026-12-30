@@ -6,12 +6,12 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
@@ -43,8 +43,32 @@ namespace sw
     using AbilityFactoryFunction = unique_ptr<Ability> ( * )();
     /** @brief 어트리뷰트 세트 클래스 하나를 만드는 함수입니다(`AbilityClassRegistry::registerAttributeSetClass`). */
     using AttributeSetFactoryFunction = unique_ptr<AttributeSet> ( * )();
-    /** @brief XML `<Execution class="...">` 노드로 실행 계산을 만드는 함수입니다(`AbilityCatalog::registerExecutionClass`). */
+    /** @brief XML `<Execution class="...">` 노드로 실행 계산을 만드는 함수입니다(`AbilityExecutionEntry`). */
     using ExecutionFactoryFunction = shared_ptr<const IAbilityEffectExecution> ( * )( const XMLNode& node );
+
+    /**
+     * @struct AbilityExecutionEntry
+     * @brief 이펙트의 실행 계산 종류 하나의 등록 줄입니다. 실행 계산을 더할 때 고치는 곳은 그 줄 하나다(게임 · 키트도 같다). 기본 종류는 `AbilityCatalog.cpp` 에 있다.
+     *        `SW_STATIC_REGISTRATION( abilityExecution, AbilityExecutionEntry, AbilityExecutionAutoRegister, Damage, "Damage", &createDamageExecution );`
+     */
+    struct AbilityExecutionEntry
+    {
+        static constexpr const utf8* kEntryType = "Ability execution class";
+
+        string_view              _name{};
+        ExecutionFactoryFunction _pCreate{ nullptr };
+
+        string_view getEntryName() const { return _name; }
+        bool        isEntryValid() const { return _pCreate != nullptr; }
+        /** @brief 등록 목록입니다. 이름은 대소문자를 보지 않고, 순서는 이름순이다. */
+        SW_GAME_API static LockedRegistrationList<const AbilityExecutionEntry>& getEntries();
+    };
+
+    /** @brief 이름 → 실행 계산 종류 표입니다. 카탈로그를 읽는 작업자의 찾기와 모듈 로더의 등록이 겹치므로 목록이 잠금을 든다. */
+    using AbilityExecutionRegistry = NamedEntryRegistry<AbilityExecutionEntry>;
+
+    /** @brief 실행 계산 종류의 정적 등록자입니다. */
+    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AbilityExecutionAutoRegister, AbilityExecutionEntry );
 
     /**
      * @brief 게임플레이 큐 하나가 무엇을 보여 줄지입니다(언리얼 `AbilityCueManager` 의 큐 태그 → 큐 노티파이에 해당). XML `<AbilityCue tag=… prefab=… sound=… shake=…/>`.
@@ -309,7 +333,7 @@ namespace sw
      * @details 소유자: 공유 캐시(`SharedAssetCache<AbilityCatalog>`)의 한 벌을 게임 인스턴스가 쥐고 게임 범위에 건다(`GameInstance::loadRequiredCatalog`).
      *          컴포넌트에 카탈로그를 따로 정하지 않았으면 이 서비스를 쓴다.
      *
-     *          실행 계산: 이펙트를 읽을 때 `<Execution class="...">` 를 만든다 — 그 어휘("Damage", `DamageExecution`)는 읽기의 일부라 카탈로그가 든다.
+     *          실행 계산: 이펙트를 읽을 때 `<Execution class="...">` 를 만든다 — 그 어휘("Damage", `DamageExecution`)는 코드의 등록 줄이다(`AbilityExecutionEntry`).
      *
      *          데이터(파일은 공유 캐시, 글은 `loadFromDetachedText`): 루트 `<AbilityCatalog>` 아래에 `<AbilityEffect>`, `<Ability>`, `<AbilitySet>` 을 둔다.
      *          파일 안의 순서와 상관없이 이펙트, 어빌리티, 세트 순으로 읽는다. 그래서 비용 이펙트나 쿨다운 이펙트 같은 참조가 앞에 있지 않아도 된다.
@@ -353,8 +377,6 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "AbilityCatalog";
 
     private:
-        /** @brief 실행 계산 클래스를 이름으로 등록합니다(생성자가 기본 어휘를 올린다). */
-        void registerExecutionClass( const hashed_string& className, ExecutionFactoryFunction factory );
         /** @brief `<AbilityCatalog>` 루트 하나를 읽습니다. 읽은 정의 수를 반환합니다. */
         XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool   loadEffect( const XMLNode& node, ValidationContext& context );
@@ -398,7 +420,6 @@ namespace sw
         GameCatalog<AbilityDef>                                                _abilities;
         GameCatalog<AbilitySetDef>                                             _abilitySets;
         GameCatalog<AbilityCueDef, GameCatalogNoBase, &AbilityCueDef::_cueTag> _cues; ///< 큐 태그 → 정의
-        unordered_map<hashed_string, ExecutionFactoryFunction>                 _mapExecutionFactory;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<AbilityCatalog>::load` 로 한 벌을 받습니다. */
