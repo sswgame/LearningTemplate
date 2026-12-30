@@ -46,7 +46,6 @@ namespace sw
     class FrameTimeBudget;
     class GameObject;
     class GameObjectManager;
-    class GameObjectRegistry;
     class ObjectRemovalKey;
     class ISceneFrameSystem;
     class ISceneParticleSink;
@@ -121,7 +120,7 @@ namespace sw
         explicit ObjectDestructionKey() = default;
     };
 
-    /// @brief 씬 하나의 얼굴입니다 — 저장소(`GameObjectRegistry`) · 틱 디스패치(`SceneTickScheduler`) · 틱 중 규칙(`StructuralChangeBuffer`) · 레지스트리 · 물리를 소유하고
+    /// @brief 씬 하나의 얼굴입니다 — 오브젝트 저장소(만들기 · 이름 · 찾기 · 순회 · 지연 파괴) · 틱 디스패치(`SceneTickScheduler`) · 틱 중 규칙(`StructuralChangeBuffer`) · 레지스트리 · 물리를 소유하고
     ///        `tick` 의 단계를 정합니다. 단위를 공개 getter 로 내주면 같은 일을 하는 전달 함수는 두지 않는다(`getTransformHierarchy().registerRoot`).
     ///        전달 함수는 단위가 공개되지 않았거나, 부르는 쪽이 단위 헤더를 include 하지 않게 하거나(`flushSceneTransforms` · `markTickStagesDirty`), 매니저 인자를 묶거나(`applyTransformBatch`),
     ///        형식으로 고르는 유일한 길일 때(`getSubsystem<T>`, 범위는 부모 범위까지 찾는 선택 조회에만 내준다)만 둔다.
@@ -215,7 +214,7 @@ namespace sw
 
         /**
          * @brief 힙 할당 없이 등록된 모든 유효한 GameObject 를 순회합니다.
-         * @note 공유 잠금을 쥔 채 콜백을 부릅니다. 콜백 안에서 오브젝트를 만들거나 지우거나 컴포넌트를 붙이면 안 됩니다(`GameObjectRegistry::ScopedIteration`) —
+         * @note 공유 잠금을 쥔 채 콜백을 부릅니다. 콜백 안에서 오브젝트를 만들거나 지우거나 컴포넌트를 붙이면 안 됩니다(GameObjectManager.cpp 의 `ScopedIteration`) —
          *       그런 일을 하는 순회는 `getAllGameObjects( out )` 로 목록을 받아 잠금 없이 돕니다(`beginPlay` 처럼).
          *       콜백은 쓰기 가능한 매니저에서 `GameObject*`, const 매니저에서 `const GameObject*` 를 받는다(`findGameObjectByName`).
          */
@@ -225,7 +224,7 @@ namespace sw
         void forEachGameObject( const SceneIterationKey& key, Func&& func ) const;
 
         /**
-         * @brief 힙 할당 없이 씬에서 TComponent 와 그 파생 컴포넌트를 순회합니다. 오브젝트를 훑지 않고 타입별 버킷을 돕니다(`GameObjectRegistry::visitComponentsOfType`).
+         * @brief 힙 할당 없이 씬에서 TComponent 와 그 파생 컴포넌트를 순회합니다. 오브젝트를 훑지 않고 타입별 버킷을 돕니다(`visitComponentsOfType`).
          * @details 비용은 씬의 정확한 타입 수와 맞는 컴포넌트 수의 합입니다. 방문 순서는 약속하지 않습니다 — 순서가 결과에 나오는 곳은 모은 뒤 정렬합니다.
          *          버킷에서 꺼낸 포인터를 `static_cast` 로 바꿉니다. REFLECT 타입은 가상이 아닌 단일 상속만 받으므로(파서 7-b) 보정이 맞습니다.
          * @note 공유 잠금 안에서 콜백을 부릅니다. 콜백 안에서 오브젝트를 만들거나 지우거나 컴포넌트를 붙이면 안 됩니다(`ScopedIteration`).
@@ -256,7 +255,7 @@ namespace sw
         /**
          * @brief 오브젝트 구조 세대입니다. 오브젝트 생성 · 파괴 표시 · 이름 · 부모 · 형제 순서 · 컴포넌트 붙이기와 떼기가 바뀔 때마다 오릅니다.
          * @details 계층 창의 행 모델 · HUD 의 오브젝트 수처럼 구조를 매 프레임 다시 모으던 쪽이 마지막 값과 비교해 바뀔 때만 다시 짓습니다.
-         *          값은 같은 엔진(번호 공간 `ObjectIDAllocatorSubsystem`)의 매니저끼리 겹치지 않는다(`GameObjectRegistry::getStructureGeneration`). 그래서 지운 매니저와 같은 주소에 새 매니저가 생겨도 캐시가 틀리지 않는다.
+         *          값은 같은 엔진(번호 공간 `ObjectIDAllocatorSubsystem`)의 매니저끼리 겹치지 않는다 — 시작 값이 매니저마다 한 번 받는 오브젝트 id 를 위 비트에 둔 값이다. 그래서 지운 매니저와 같은 주소에 새 매니저가 생겨도 캐시가 틀리지 않는다.
          *          읽기는 잠금이 없고 어느 스레드에서나 됩니다. 트랜스폼 · 활성 · 태그는 넣지 않습니다(트랜스폼은 `getTransformHierarchy().getGeneration`, 태그는 `TagIndex::getGeneration`).
          */
         uint64 getStructureGeneration() const;
@@ -721,7 +720,12 @@ namespace sw
         /** @brief 지연 삭제 큐의 오브젝트 · 컴포넌트를 실제로 해제하고, 놓은 오브젝트 id 를 씬 서비스에 알립니다(`ISceneSubsystem::onObjectsDestroyed`). */
         void processDeferredDestruction( const ObjectDestructionKey& key );
 
-        /** @brief 등록·대기 목록을 모두 비웁니다. */
+        /** @brief `clear` 가 다시 거두는 횟수의 상한입니다. 해체가 만든 오브젝트의 해체가 또 만드는 사슬은 이보다 짧아야 한다. */
+        static constexpr uint32 kMaxClearRounds = 16;
+        /**
+         * @brief 오브젝트 · 대기 목록 · 시작 대기열을 모두 비우고 풀을 해제합니다. 계층 · 프레임 시스템 · 씬 서브시스템이 든 것도 비웁니다.
+         * @details `kMaxClearRounds` 번 거둔 뒤에도 해체 콜백이 만든 오브젝트가 남으면 멈춥니다(`FatalFormat::reportFatalError`). 풀은 소멸자 없이 메모리만 놓으므로 남긴 채 비우면 포인터가 매달린다.
+         */
         void clear( const ObjectDestructionKey& key );
 
         /** @brief 이번 프레임에 추가된 GameObject 를 활성 목록에 합칩니다. */
@@ -746,8 +750,9 @@ namespace sw
         void restoreDerivedStates( const Component& spawner, vector<SpawnedChildState>&& listState );
 
         /**
-         * @brief 아직 병합되지 않은 오브젝트를 드러나지 않게 둡니다(`GameObjectRegistry::stageGameObjects`). 스트리밍 셀을 여러 프레임에 나눠 지을 때 다 짓기 전의 오브젝트입니다.
-         * @details 병합 · 순회 · 틱 · 시작 · 타입별 순회에 들지 않고 id 로만 찾힌다. 등록(onRegister)은 지은 쪽이 미뤄 들고 있다가 드러낼 때 부른다(`swapDeferredRegistration`).
+         * @brief 아직 병합되지 않은 오브젝트를 대기 목록에서 빼 드러나지 않게 두고 컴포넌트에 `isStaged` 를 켭니다. 스트리밍 셀을 여러 프레임에 나눠 지을 때 다 짓기 전의 오브젝트입니다(언리얼 레벨 스트리밍의 AddToWorld 중인 액터).
+         * @details 병합 · 순회 · 틱 · 시작 · 타입별 순회에 들지 않고 id 로만 찾힌다(셀의 배치가 잇는다). 지우면 파괴가 이 목록에서도 빼고, 비우기(`clear`)는 함께 해체한다.
+         *          대기 목록에 없는 id(이미 병합됨 · 없음)는 건너뛴다. 등록(onRegister)은 지은 쪽이 미뤄 들고 있다가 드러낼 때 부른다(`swapDeferredRegistration`).
          */
         void stageGameObjects( span<const uint64> listObjectID );
         /** @brief `stageGameObjects` 로 둔 오브젝트를 대기 목록으로 되돌리고 틱 항목을 다시 만들게 합니다(다음 병합에서 드러난다). */
@@ -807,16 +812,29 @@ namespace sw
         void collectLiveComponents( vector<Component*>& outListComponent ) const;
         /** @brief 플레이 중에 붙은 컴포넌트를 시작 줄에 세웁니다(`GameObject::attachCreatedComponent`). 핸들로 들어 그새 해체돼도 안전합니다. */
         void queueBeginPlay( ComponentHandle handle );
-        /** @brief 타입별 컴포넌트 항목(풀과 버킷)을 얻거나 만듭니다(`GameObjectRegistry::getOrCreateComponentPoolEntry`). */
+        /** @brief 타입별 컴포넌트 항목(풀과 버킷)을 얻거나 만듭니다(`ComponentPoolTable::getOrCreate`). 타입이 없거나 정규 이름이 비었으면 nullptr 입니다. */
         ComponentPoolEntry* getOrCreateComponentPoolEntry( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment );
-        /** @brief 막 붙인 컴포넌트를 타입별 버킷에 넣습니다(`GameObject::attachCreatedComponent`). */
+        /**
+         * @brief 막 붙인 컴포넌트를 자기 항목의 버킷에 넣습니다(`GameObject::attachCreatedComponent`, 오브젝트 목록에 넣는 바로 그 시점).
+         * @details 항목이 없는 컴포넌트(타입 정보가 없어 힙에서 잡은 것)는 버킷에 들어가지 않는다. 타입이 없으면 순회의 `isDerivedFrom` 도 맞추지 못한다.
+         */
         void registerTypedComponent( Component* pComp );
 
         /**
-         * @brief `GameObjectManager.inl` 의 순회 몸체입니다(`GameObjectRegistry::visitGameObjects` · `visitComponentsOfType` 를 그대로 부른다).
-         * @details .inl 이 저장소 헤더(풀 할당자 · 잠금 · 칸 표)를 읽지 않게 매니저의 .cpp 를 한 번 지난다. 원소마다의 비용은 그대로 함수 포인터 호출 하나다.
+         * @brief 삭제 대기가 아닌 모든 GameObject 를 병합 여부와 무관하게 방문합니다. `GameObjectManager.inl` 의 순회 몸체입니다.
+         * @details .inl 이 저장소의 형식(풀 할당자 · 잠금 · 칸 표)을 읽지 않게 매니저의 .cpp 를 한 번 지난다. 원소마다의 비용은 함수 포인터 호출 하나다.
+         *          공유 잠금을 쥔 채 콜백을 부르고, 콜백이 남긴 로그는 잠금을 놓은 뒤에 쓴다(잎 잠금).
          */
         void visitGameObjects( void ( *pVisit )( void* pContext, GameObject* pTarget ), void* pContext ) const;
+        /**
+         * @brief @p pToType 이나 그 파생 타입의 컴포넌트를 모두 방문합니다. 오브젝트를 훑지 않고 타입별 버킷(`ComponentPoolEntry`)을 돕니다. @p pToType 이 nullptr 이면 아무것도 방문하지 않습니다.
+         * @details 비용은 씬에 있는 정확한 타입 수 K 와 맞는 컴포넌트 수의 합이다. 삭제 대기 컴포넌트와 삭제 대기 오브젝트의 컴포넌트는 건너뛴다(오브젝트 순회와 같은 결과).
+         *          컴포넌트의 표시 하나만 본다. 삭제 대기 오브젝트의 컴포넌트는 항상 삭제 대기라서(`GameObject::isPendingDestroy` 의 불변식) 소유 오브젝트를
+         *          읽지 않는다. 그 읽기는 컴포넌트 풀과 다른 메모리를 건드려, 빼기 전에는 오브젝트 10만 · 말단 질의가 2.8 배 느렸다(8.3 → 3.0 µs).
+         *          병렬 틱 동안에는 표시가 서지 않아(`StructuralChangeBuffer::isInParallelTick`) 틱 안의 순회는 실행 순서와 무관하게 같은 답을 받는다.
+         *          해체는 게임 스레드의 지연 파괴에서 배타 잠금으로 하므로 방문한 포인터는 콜백 동안 유효하다.
+         *          순서는 약속하지 않는다. 버킷은 타입이 처음 나온 순서, 버킷 안은 추가 순서지만 제거가 마지막 원소를 빈 자리로 옮긴다.
+         */
         void visitComponentsOfType( const TypeInfo* pToType, void ( *pVisit )( void* pContext, Component* pComp ), void* pContext ) const;
 
         /** @brief @p TSystem 의 프레임 시스템 키 이름입니다(형식마다 한 번 만든다). */
@@ -855,8 +873,8 @@ namespace sw
          * @details 매니저 헤더를 포함하는 TU 400 여 개가 이 부품의 헤더를 다시 컴파일하지 않게 한다(언리얼 `UWorld` 가 서브시스템을 앞 선언 포인터로 드는 자리).
          *          템플릿이 부품을 보는 곳은 `GameObjectManager.inl` 이고 형식 지운 순회(`visitGameObjects` · `visitComponentsOfType`)와 접근자(`getComponentRegistry` · `getSceneScope`)를 지난다.
          *          프리미티브 · 카메라 레지스트리는 2026-10-21 판정(레지스트리 헤더가 Core 만 포함해 빼도 이득이 없다)과 달리 여기로 옮겼다 — 카메라 쪽이 흔들림 채널 · 구독 ·
-         *          등록 목록을 끌어와 포함 TU 마다 다시 읽혔고, 접근은 패스마다 참조 한 번이라 간접 참조 비용이 프레임 경로에 없다. 저장소의 찾기(`findGameObjectByID` ·
-         *          `resolveComponent`)는 호출 하나가 더 붙는다 — 언리얼 `UWorld` 의 찾기도 .cpp 몸체다.
+         *          등록 목록을 끌어와 포함 TU 마다 다시 읽혔고, 접근은 패스마다 참조 한 번이라 간접 참조 비용이 프레임 경로에 없다. 찾기(`findGameObjectByID` ·
+         *          `resolveComponent`)의 몸체도 .cpp 에 있다 — 언리얼 `UWorld` 의 찾기와 같다.
          *          소멸은 선언의 역순이라 씬 범위(서비스) → 저장소 → 레지스트리 → 틱 스케줄러 순서가 옮기기 전과 같다.
          */
         struct State;

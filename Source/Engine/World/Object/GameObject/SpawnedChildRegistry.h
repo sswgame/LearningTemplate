@@ -17,7 +17,7 @@
 namespace sw
 {
     class GameObject;
-    class GameObjectRegistry;
+    class GameObjectManager;
 
     /** @brief 파생 장부입니다. 틱 중 스폰(구조 변경 큐)도 적어 잠금 하나가 지킵니다. */
     class SW_API SpawnedChildRegistry final
@@ -30,7 +30,7 @@ namespace sw
             SpawnedChildState _state{};
         };
 
-        explicit SpawnedChildRegistry( const GameObjectRegistry& registry );
+        explicit SpawnedChildRegistry( const GameObjectManager& manager );
 
         SpawnedChildRegistry( const SpawnedChildRegistry& )            = delete;
         SpawnedChildRegistry& operator=( const SpawnedChildRegistry& ) = delete;
@@ -74,7 +74,7 @@ namespace sw
         void removeFromSpawnerLocked( ComponentHandle spawner, uint64 objectID ) SW_REQUIRES_LOCK( _mutex );
 
     private:
-        const GameObjectRegistry&                 _registry;
+        const GameObjectManager&                  _manager;
         unordered_map<uint64, SpawnedChildRecord> _mapDerivedSpawn;   ///< 파생 오브젝트 id → 기록. 오브젝트마다 칸을 두면 풀 블록이 커져 파생만 따로 든다. 놓인 것은 소멸 알림(`removeObjects`)이 지운다
         unordered_map<uint64, vector<uint64>>     _mapSpawnerDerived; ///< 주인 컴포넌트 id → 그 주인이 세운 파생 오브젝트 id. 다른 주인이 꺼내면 `record` 가, 놓이면 `removeObjects` 가 뺀다
         vector<RestoredState>                     _listRestored;

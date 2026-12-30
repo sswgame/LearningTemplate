@@ -3,10 +3,12 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/ComponentPoolTable.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
-#include "Engine/World/Object/GameObject/GameObjectRegistry.h"
+#include "Engine/World/Object/GameObject/GameObjectNameTable.h"
 #include "Engine/World/Object/GameObject/ObjectIDAllocatorSubsystem.h"
+#include "Engine/World/Object/GameObject/ObjectIDTable.h"
 #include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -49,7 +51,7 @@ SW_TEST_CASE( ObjectLifetimeTest, ClearAlsoReapsObjectsCreatedByTeardownCallback
 }
 
 /**
- * @brief [ObjectLifetimeTest] 해체가 해체를 낳는 사슬이 거두기 상한(`GameObjectRegistry::kMaxClearRounds`)을 다 쓰고 끝나면 남김없이 거두고 멈추지 않는다
+ * @brief [ObjectLifetimeTest] 해체가 해체를 낳는 사슬이 거두기 상한(`GameObjectManager::kMaxClearRounds`)을 다 쓰고 끝나면 남김없이 거두고 멈추지 않는다
  * @details 상한을 넘는 사슬은 멈춤(`FatalFormat::reportFatalError`)이라 프로세스 안에서 부를 수 없다. 여기서는 경계를 본다.
  *          변이: 남은 것이 있는지 보기 전에 라운드 수로 멈추게 바꾸면 이 사슬에서 멈춘다.
  */
@@ -60,12 +62,12 @@ SW_TEST_CASE( ObjectLifetimeTest, ClearReapsAChainThatUsesEveryRound )
     GameObject*                                pSpawner        = manager.createGameObject( hashed_string( "ChainSpawner" ) );
     LifetimeSpawnOnDestroyTestComponent* const pSpawnComponent = pSpawner->addComponent<LifetimeSpawnOnDestroyTestComponent>();
     pSpawnComponent->_pSpawnCount                              = &spawnCount;
-    pSpawnComponent->_chainLength                              = GameObjectRegistry::kMaxClearRounds - 2; // 컴포넌트 든 오브젝트 15 개 + 맨 끝의 빈 오브젝트 = 16 라운드
+    pSpawnComponent->_chainLength                              = GameObjectManager::kMaxClearRounds - 2; // 컴포넌트 든 오브젝트 15 개 + 맨 끝의 빈 오브젝트 = 16 라운드
     manager.beginPlay();
     manager.update( GameSeconds{ kFrameSeconds } );
 
     manager.clear( ObjectDestructionTestAccess::getKey() );
-    SW_EXPECT_EQUAL( GameObjectRegistry::kMaxClearRounds - 1, spawnCount );
+    SW_EXPECT_EQUAL( GameObjectManager::kMaxClearRounds - 1, spawnCount );
     SW_EXPECT_TRUE( manager.findGameObjectByName( hashed_string( LifetimeSpawnOnDestroyTestComponent::kSpawnedName ) ) == nullptr );
     manager.update( GameSeconds{ kFrameSeconds } );
 }
@@ -313,7 +315,7 @@ SW_TEST_CASE( ObjectLifetimeTest, ObjectIDTableKeepsTheSecondObjectOfASlotInTheO
 /**
  * @brief [ObjectLifetimeTest] 순회 콜백 안에서 같은 매니저를 이름 · 넘침 맵 id · 밑 이름 · 전체 목록 · 중첩 순회로 찾아도 공유 잠금을 다시 잡지 않는다
  * @details 같은 스레드가 공유 잠금을 다시 잡으면 그 사이 기다리기 시작한 배타 잠금 뒤에 서서 자기를 기다린다(SRWLOCK 은 쓰기 우선).
- *          변이: 찾기가 `ScopedIteration::isIterating( *this )` 를 보지 않고 늘 잠그면 검사 빌드의 `sw::spin_lock` 재진입 검사에 걸려 멈춘다.
+ *          변이: 찾기가 `ScopedIteration::isIterating( mutex )` 를 보지 않고 늘 잠그면 검사 빌드의 `sw::spin_lock` 재진입 검사에 걸려 멈춘다.
  */
 SW_TEST_CASE( ObjectLifetimeTest, LookupsInsideIterationDoNotLockTheRegistryAgain )
 {
@@ -404,7 +406,7 @@ SW_TEST_CASE( ObjectLifetimeTest, LongNameIsCutAtCharacterBoundary )
     (void)manager.createGameObject( requested );
     GameObject* const pRenamed = manager.createGameObject( requested );
     SW_REQUIRE_NOT_NULL( pRenamed );
-    const size_t baseSize = StringUtil::floorToUTF8Boundary( nameView, GameObjectRegistry::kMaxBaseNameBytes );
+    const size_t baseSize = StringUtil::floorToUTF8Boundary( nameView, GameObjectNameTable::kMaxBaseNameBytes );
     SW_EXPECT_EQUAL( size_t{ 94 }, baseSize );
     const string_view renamed = pRenamed->getName().view();
     SW_EXPECT_TRUE( renamed.substr( 0, baseSize ) == nameView.substr( 0, baseSize ) );

@@ -170,13 +170,11 @@ namespace sw
     class SW_API Component
     {
         friend class GameObject;
-        friend class GameObjectRegistry;      ///< 해체(`destroyComponentInstance`)가 `_pPoolEntry` 의 풀로 반납한다
-        friend class ComponentPoolTable;      ///< 버킷에 넣고 빼며 `_poolEntrySlot` 을 맞춘다
-        friend class ComponentStableKey;      ///< 고정 지역 id(`_localID`)를 굳히는 곳은 여기 하나다
-        friend class GameObjectManager;       ///< 등록 · 로드 뒤 처리(`dispatchRegister` · `markPostLoadPending` · `dispatchPostLoad`)와 월드 원점 이동을 알린다
-        friend class ComponentBeginPlayQueue; ///< 미뤄 둔 시작(`dispatchBeginPlay`)을 보낸다
-        friend class ObjectStateBatch;        ///< 상태 묶음을 다 읽은 뒤 `dispatchPostLoad` 를 부른다
-        friend class ComponentRegistry;       ///< 목록 칸(`getRegistryChannel`)과 인터페이스 포트(`findInterfacePort`)를 읽는다
+        friend class ComponentPoolTable; ///< 버킷에 넣고 빼며 `_poolEntrySlot` 을 맞춘다
+        friend class ComponentStableKey; ///< 고정 지역 id(`_localID`)를 굳히는 곳은 여기 하나다
+        friend class GameObjectManager;  ///< 등록 · 로드 뒤 처리 · 미뤄 둔 시작(`dispatchRegister` · `dispatchPostLoad` · `dispatchBeginPlay`)과 월드 원점 이동을 알리고, 해체(`destroyComponentInstance`)가 `_pPoolEntry` 의 풀로 반납한다
+        friend class ObjectStateBatch;   ///< 상태 묶음을 다 읽은 뒤 `dispatchPostLoad` 를 부른다
+        friend class ComponentRegistry;  ///< 목록 칸(`getRegistryChannel`)과 인터페이스 포트(`findInterfacePort`)를 읽는다
 
     public:
         REFLECT_BODY();
@@ -483,7 +481,7 @@ namespace sw
         /** @brief 삭제 예정인지 확인합니다. */
         bool isPendingDestroy() const { return _bIsPendingDestroy.load( std::memory_order_acquire ); }
         /**
-         * @brief 여러 프레임에 나눠 짓는 스트리밍 셀에 들어 아직 드러나지 않았으면 true 입니다(`GameObjectRegistry::stageGameObjects` 만 바꾼다).
+         * @brief 여러 프레임에 나눠 짓는 스트리밍 셀에 들어 아직 드러나지 않았으면 true 입니다(`GameObjectManager::stageGameObjects` 만 바꾼다).
          * @details 틱 항목 · 시작(onBeginPlay) · 타입별 순회가 건너뛴다. 등록(onRegister)은 셀을 지은 쪽이 다 지은 뒤에 부른다 — 언리얼 레벨의 AddToWorld 가 끝나 보이게 되기 전과 같다.
          */
         bool isStaged() const { return _bStaged == SW_TRUE; }
@@ -651,7 +649,7 @@ namespace sw
          *          않다. 두 스레드가 그 사이를 동시에 통과하면 파괴 목록에 같은 포인터가 두 번
          *          들어가고, 풀이 같은 블록을 두 번 반납한다. `onTick` 은 병렬로 실행되므로
          *          (총알 둘이 같은 적을 같은 프레임에 맞히는 경우처럼) 흔히 일어난다. 없애는 쪽은 반드시
-         *          이 함수가 `true` 를 반환한 스레드 하나만 진행해야 한다. 파괴(`GameObjectRegistry::destroyComponent`)가 부른다.
+         *          이 함수가 `true` 를 반환한 스레드 하나만 진행해야 한다. 파괴(`GameObjectManager::destroyComponent`)가 부른다.
          */
         [[nodiscard]] bool tryMarkPendingDestroy() { return _bIsPendingDestroy.exchange( true, std::memory_order_acq_rel ) == false; }
         /** @brief 틱에 참여할 일이 있으면 true 입니다. 주 틱이 켜졌거나 서브틱이 하나라도 등록되어 있을 때이며, 소유 오브젝트의 틱 항목을 다시 만들지 정하는 기준입니다. */

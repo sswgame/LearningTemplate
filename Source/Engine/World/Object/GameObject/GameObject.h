@@ -54,7 +54,7 @@ namespace sw
     REFLECT()
     class SW_API GameObject final // 동작은 컴포넌트로 더한다 — 파생이 없어 가상 함수(가상 표 포인터 8 B)를 두지 않는다
     {
-        friend class GameObjectRegistry; ///< 오브젝트를 만들고 지우는 저장소다. id · 매니저 · 목록 인덱스 · 유일한 이름을 적고 시작 · 끝 · 삭제 표시를 부른다. 나머지는 아래 열쇠로 함수 하나씩만 연다
+        friend class GameObjectManager; ///< 오브젝트를 만들고 지우는 저장소다. id · 매니저 · 목록 인덱스 · 유일한 이름을 적고 시작 · 끝 · 삭제 표시를 부른다. 나머지는 아래 열쇠로 함수 하나씩만 연다
 
     public:
         REFLECT_BODY();
@@ -560,9 +560,9 @@ namespace sw
     private:
         // 아래는 저장소와 이 클래스가 부르는 장부 · 단계다. 게임 코드는 `addComponent` · `removeComponent` 로만 바꾸고 지우기는 매니저가 한다(`GameObjectManager::destroyGameObject`)
         // (언리얼 `AActor::DispatchBeginPlay` 는 public 이지만 `UWorld` 만 부르는 약속이라, 약속 대신 접근 제어로 막는다).
-        /** @brief 게임플레이가 시작될 때 한 번 초기화합니다. 저장소(`GameObjectRegistry::beginPlay`)가 부른다. */
+        /** @brief 게임플레이가 시작될 때 한 번 초기화합니다. 저장소(`GameObjectManager::beginPlay`)가 부른다. */
         void beginPlay();
-        /** @brief 게임플레이가 끝날 때 정리합니다(스냅샷 복원 전). 저장소(`GameObjectRegistry::endPlay`)가 부른다. */
+        /** @brief 게임플레이가 끝날 때 정리합니다(스냅샷 복원 전). 저장소(`GameObjectManager::endPlay`)가 부른다. */
         FUNCTION( TestCallable )
         void endPlay();
         /** @brief 소유 컴포넌트를 모두 해제합니다(직렬화 복원용). 컴포넌트 틱 중이면 `removeComponent` 처럼 틱 뒤로 미룹니다. */
@@ -581,9 +581,9 @@ namespace sw
          *          맞히는 경우처럼) 흔히 일어난다. 없애는 쪽은 반드시 이 함수가 `true` 를 반환한 스레드 하나만 진행해야 한다.
          *
          *          컴포넌트가 먼저다. 컴포넌트 표시(release)가 오브젝트 표시보다 먼저라, 오브젝트가 삭제 예정인 것을 본(acquire) 스레드는 그
-         *          컴포넌트들이 삭제 예정인 것도 본다. 반대 순서면 그 사이에 다른 스레드의 순회(`GameObjectRegistry::visitComponentsOfType`)가
+         *          컴포넌트들이 삭제 예정인 것도 본다. 반대 순서면 그 사이에 다른 스레드의 순회(`GameObjectManager::visitComponentsOfType`)가
          *          "오브젝트는 삭제 예정, 컴포넌트는 아님" 을 보게 되어 소유 오브젝트를 다시 읽어야 했다. 컴포넌트 표시는 몇 번 해도 같으므로
-         *          선점에 진 스레드가 먼저 표시해도 해가 없다. 저장소(`GameObjectRegistry::destroyGameObject`)만 부른다. 표시만 하고 파괴 목록에 넣지 않으면
+         *          선점에 진 스레드가 먼저 표시해도 해가 없다. 저장소(`GameObjectManager::destroyGameObject`)만 부른다. 표시만 하고 파괴 목록에 넣지 않으면
          *          오브젝트가 사라지지 않으므로 공개하지 않는다.
          */
         [[nodiscard]] bool tryMarkPendingDestroy();
@@ -666,7 +666,7 @@ namespace sw
         atomic<bool>           _bIsActiveInHierarchy; ///< 계층을 반영한 활성 비트
         atomic<bool>           _bIsPendingDestroy;    ///< 삭제 예정(묘비) 표시
         atomic<bool>           _bRenderHidden;        ///< `setRenderHidden` — 저장하지 않는다
-        uint32                 _managerIndex;         ///< 저장소(`GameObjectRegistry`)의 `_listGameObject` 안 인덱스다. 플래그 뒤의 패딩 공간을 쓰며, 끝에 두면 객체 크기가 8 B 늘어난다
+        uint32                 _managerIndex;         ///< 저장소(`GameObjectManager`)의 `_listGameObject` 안 인덱스다. 플래그 뒤의 패딩 공간을 쓰며, 끝에 두면 객체 크기가 8 B 늘어난다
         /// @brief 이 액터가 소유한 컴포넌트입니다(= `ComponentList`, 인라인 슬롯 4개). 별칭으로 적으면 리플렉션 파서가 컨테이너로 인식하지 못합니다.
         /// 바이너리 스트림과 배치 해시가 칸의 형식 이름을 담으므로(`BinarySerializer` · `TypeInfo::getSchemaLayoutHash`) 다른 형식의 칸으로 옮기면 세이브 · 쿠킹본이 달라진다.
         PROPERTY()

@@ -99,7 +99,7 @@ namespace sw::editor
 
         /**
          * @brief 씬 @p pScene 의 오브젝트 @p objectID 입니다. 씬이 nullptr 이거나 id 가 0 이거나 오브젝트가 없거나 지우는 중이면 nullptr 입니다. 에디터는 id 로 오브젝트를 이 함수로만 찾는다.
-         * @details 이름으로 대신 찾지 않는다. 같은 이름의 다른 오브젝트를 고치거나 지운 적이 있다(감사 E-12). 지우는 중인 오브젝트는 레지스트리가 거른다(`GameObjectRegistry::findGameObjectByID`).
+         * @details 이름으로 대신 찾지 않는다. 같은 이름의 다른 오브젝트를 고치거나 지운 적이 있다(감사 E-12). 지우는 중인 오브젝트는 레지스트리가 거른다(`GameObjectManager::findGameObjectByID`).
          */
         static GameObject* findObjectInScene( const Scene* pScene, uint64 objectID );
 

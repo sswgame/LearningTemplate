@@ -29,7 +29,7 @@ namespace sw
      */
     struct ComponentPoolEntry
     {
-        /** @brief 오브젝트 · 컴포넌트 풀의 청크를 세는 용도입니다(`GameObjectRegistry` 의 오브젝트 풀도 이 값). 청크는 스폰한 쪽(게임 · 에디터 · 씬 로드)이 함께 쓴다. */
+        /** @brief 오브젝트 · 컴포넌트 풀의 청크를 세는 용도입니다(`GameObjectManager` 의 오브젝트 풀도 이 값). 청크는 스폰한 쪽(게임 · 에디터 · 씬 로드)이 함께 쓴다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Scene;
 
         PoolAllocator      _pool;          ///< 그 타입의 블록 풀이다. 자체 잠금이 있어 반납은 저장소 잠금 밖에서 한다
@@ -49,8 +49,8 @@ namespace sw
 
     /**
      * @class ComponentPoolTable
-     * @brief 타입 정규 이름마다 하나인 컴포넌트 항목(`ComponentPoolEntry`)의 표와, 항목의 버킷에 컴포넌트를 넣고 빼는 일입니다. `GameObjectRegistry` 가 하나 가진다.
-     * @details 잠금을 모른다. 레지스트리가 `SW_GUARDED_BY( _mutex )` 로 들고 있어 고치는 메서드는 배타 잠금, const 메서드는 공유 잠금 아래에서만 부를 수 있다(스레드 안전 분석).
+     * @brief 타입 정규 이름마다 하나인 컴포넌트 항목(`ComponentPoolEntry`)의 표와, 항목의 버킷에 컴포넌트를 넣고 빼는 일입니다. `GameObjectManager` 가 하나 가진다.
+     * @details 잠금을 모른다. 매니저가 `SW_GUARDED_BY( _mutex )` 로 들고 있어 고치는 메서드는 배타 잠금, const 메서드는 공유 잠금 아래에서만 부를 수 있다(스레드 안전 분석).
      *          항목은 한 번 만들면 표가 죽을 때까지 같은 주소에 있다. 컴포넌트가 `_pPoolEntry` 로 자기 항목을 들고 있어 반납은 표를 찾지 않는다.
      *          언리얼 `GetObjectsOfClass` 의 클래스별 버킷 · 유니티 DOTS 의 아키타입 청크 목록 자리다.
      */
