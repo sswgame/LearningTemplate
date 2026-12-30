@@ -100,7 +100,7 @@ namespace sw
                 else if ( key == "ViewCount" )
                     outValue.setNumber( pPlot->getViewCount() );
                 else if ( key == "VisitCount" )
-                    outValue.setNumber( pPlot->getVisitCount() );
+                    outValue.setNumber( pPlot->getLayout().getVisitCount() );
                 else if ( key == "Funds" )
                     outValue.setNumber( pPlot->getFunds() );
                 else if ( key == "Owned" )

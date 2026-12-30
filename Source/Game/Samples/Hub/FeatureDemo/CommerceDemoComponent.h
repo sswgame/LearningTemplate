@@ -138,13 +138,6 @@ namespace sw
 
         FUNCTION( Watch = "Commerce.BoxOdds", Tooltip = "Disclosed drop chance of the item key from the box, in percent" )
         float32 getBoxOdds( const hashed_string& itemID ) const;
-        FUNCTION( Watch = "Commerce.BoxesToday", Tooltip = "Boxes bought today" )
-        int32 getBoxesToday() const { return _boxesToday; }
-
-        FUNCTION( Watch = "Commerce.GuildRank", Tooltip = "Rank in the NPC guild (0 to the maximum)" )
-        int32 getGuildRank() const { return _guild.has_value() ? _guild->getRank() : 0; }
-        FUNCTION( Watch = "Commerce.GuildReputation", Tooltip = "Reputation earned in the NPC guild" )
-        int32 getGuildReputation() const { return _guild.has_value() ? _guild->getReputation() : 0; }
 
         /**
          * @brief 창구 종류(`Shop` 진열 비교 · 장바구니, `Storage` 은행 · 창고, `Post` 소포 · 화물, `Auction` 거래소, `Guild` NPC 길드, `Boxes` 확률 상자)와
@@ -158,13 +151,6 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool pickRow( int32 row );
 
-        FUNCTION( Watch = "Commerce.PanelRows", Tooltip = "Rows of the commerce panel as last built" )
-        int32 countPanelRows() const { return static_cast<int32>( _listCounterRow.size() ); }
-        FUNCTION( Watch = "Commerce.PanelLabel", Tooltip = "Text of the panel row index" )
-        string describePanelRow( int32 row ) const;
-        FUNCTION( Watch = "Commerce.CargoShown", Tooltip = "Whether the carrier shows the delivery cargo" )
-        bool isCargoShown() const { return _contract.isActive(); }
-
         FUNCTION( Watch = "Commerce.Gold", Tooltip = "Wallet balance of the commerce demo" )
         int64 getGold() const { return _wallet.getBalance( _currency ); }
         FUNCTION( Watch = "Commerce.Savings", Tooltip = "Bank savings of the commerce demo" )
@@ -177,30 +163,12 @@ namespace sw
         int32 countDisplayed( const hashed_string& itemID ) const;
         FUNCTION( Watch = "Commerce.Picked", Tooltip = "Items of the key in the paper bag" )
         int32 countPicked( const hashed_string& itemID ) const { return _basket.has_value() ? _basket->getPickedCount( itemID ) : 0; }
-        FUNCTION( Watch = "Commerce.VaultCount", Tooltip = "Items of the key in the storage vault" )
-        int32 countStored( const hashed_string& itemID ) const { return _vault.has_value() ? _vault->getItemCount( itemID ) : 0; }
-        FUNCTION( Watch = "Commerce.Parcels", Tooltip = "Parcels on the way or waiting to be claimed" )
-        int32 countParcels() const { return _board.has_value() ? static_cast<int32>( _board->getParcels().size() ) : 0; }
-        FUNCTION( Watch = "Commerce.Listings", Tooltip = "Items listed at the player stall" )
-        int32 countListings() const { return _stall.has_value() ? static_cast<int32>( _stall->getListings().size() ) : 0; }
-        FUNCTION( Watch = "Commerce.Earnings", Tooltip = "Uncollected stall earnings" )
-        int64 getEarnings() const { return _stall.has_value() ? _stall->getEarnings() : 0; }
-        FUNCTION( Watch = "Commerce.AuctionListings", Tooltip = "Items listed at the auction house" )
-        int32 countAuctionListings() const { return _auction.has_value() ? static_cast<int32>( _auction->getListings().size() ) : 0; }
         FUNCTION( Watch = "Commerce.AuctionMail", Tooltip = "Auction mail waiting for the player" )
         int32 countAuctionMail() const { return _auction.has_value() ? _auction->countMail( hashed_string( "Player" ) ) : 0; }
-        FUNCTION( Watch = "Commerce.AuctionCheapest", Tooltip = "Cheapest buyout of the item key at the auction house (0 none)" )
-        int64 getAuctionCheapest( const hashed_string& itemID ) const { return _auction.has_value() ? _auction->findCheapestBuyout( itemID ) : 0; }
-        FUNCTION( Watch = "Commerce.AuctionAverage", Tooltip = "Average sale price of the item key (0 no sale)" )
-        int64 getAuctionAverage( const hashed_string& itemID ) const { return _auction.has_value() ? _auction->computeAveragePrice( itemID ) : 0; }
-        FUNCTION( Watch = "Commerce.NPCGold", Tooltip = "Wallet balance of the NPC bidder" )
-        int64 getNPCGold() const { return _npcWallet.getBalance( _currency ); }
         FUNCTION( Watch = "Commerce.CargoPercent", Tooltip = "Condition of the carried cargo (0 without a job)" )
         int32 getCargoPercent() const;
         FUNCTION( Watch = "Commerce.CargoProgress", Tooltip = "Route covered by the cargo carrier in percent" )
         int32 getCargoProgress() const;
-        FUNCTION( Watch = "Commerce.LastResult", Tooltip = "Result name of the last commerce command" )
-        string describeLastResult() const { return string( _lastResult.view() ); }
 
     protected:
         [[nodiscard]] bool startGame() override;

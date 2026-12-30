@@ -17,6 +17,18 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ShooterDeployComponentTestAccess @brief `ShooterDeployComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct ShooterDeployComponentTestAccess
+    {
+        static constexpr const utf8* kMineUsedField = "_mineUsed";
+        static constexpr const utf8* kMineCapacityField = "_mineCapacity";
+        static constexpr const utf8* kTripwireUsedField = "_tripwireUsed";
+        static constexpr const utf8* kTripwireCapacityField = "_tripwireCapacity";
+
+        static int32 getMineCount( const ShooterDeployComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kMineCapacityField ) - test::ReflectedFieldRead::read<int32>( self, kMineUsedField ); }
+        static int32 getTripwireCount( const ShooterDeployComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kTripwireCapacityField ) - test::ReflectedFieldRead::read<int32>( self, kTripwireUsedField ); }
+    };
+
     struct ShooterStateRestoreTestUtil
     {
         /** @brief @p pSource 를 세이브 바이트로 쓰고 빈 오브젝트에 읽어 돌려줍니다(게임 세이브 복원과 같은 길). 실패하면 nullptr 입니다. */
@@ -69,8 +81,8 @@ SW_TEST_CASE( ShooterStateRestoreTest, PlacementsSurviveSaveAndLoad )
     ShooterDeployComponent* const pDeploy = pObject->addComponent<ShooterDeployComponent>();
     GameObject* const             pMine   = manager.createGameObject( hashed_string( "Mine" ) );
     SW_REQUIRE_NOT_NULL( pDeploy );
-    const int32 mineCapacity     = pDeploy->getMineCount();
-    const int32 tripwireCapacity = pDeploy->getTripwireCount();
+    const int32 mineCapacity     = ShooterDeployComponentTestAccess::getMineCount( *pDeploy );
+    const int32 tripwireCapacity = ShooterDeployComponentTestAccess::getTripwireCount( *pDeploy );
     test::ReflectedFieldRead::write<int32>( *pDeploy, "_mineUsed", 1 );
     test::ReflectedFieldRead::write<int32>( *pDeploy, "_tripwireUsed", 2 );
     test::ReflectedFieldRead::write<uint32>( *pDeploy, "_carriedNetID", 5 );
@@ -83,8 +95,8 @@ SW_TEST_CASE( ShooterStateRestoreTest, PlacementsSurviveSaveAndLoad )
     SW_REQUIRE_NOT_NULL( pRestored );
     const ShooterDeployComponent* const pLoaded = pRestored->getComponent<ShooterDeployComponent>();
     SW_REQUIRE_NOT_NULL( pLoaded );
-    SW_EXPECT_EQUAL( mineCapacity - 1, pLoaded->getMineCount() );
-    SW_EXPECT_EQUAL( tripwireCapacity - 2, pLoaded->getTripwireCount() );
+    SW_EXPECT_EQUAL( mineCapacity - 1, ShooterDeployComponentTestAccess::getMineCount( *pLoaded ) );
+    SW_EXPECT_EQUAL( tripwireCapacity - 2, ShooterDeployComponentTestAccess::getTripwireCount( *pLoaded ) );
     SW_EXPECT_TRUE( pLoaded->isCarryingBody() );
     const vector<ShooterPlacement>& listLoaded = test::ReflectedFieldRead::readReference<vector<ShooterPlacement>>( *pLoaded, "_listPlacement" );
     SW_REQUIRE_EQUAL( size_t( 1 ), listLoaded.size() );

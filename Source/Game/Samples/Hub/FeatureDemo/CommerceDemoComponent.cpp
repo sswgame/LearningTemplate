@@ -123,12 +123,6 @@ namespace sw
         return submitCommand( command );                                        // 거절된 까닭은 `Commerce.LastResult` 다
     }
 
-    string CommerceDemoComponent::describePanelRow( int32 row ) const
-    {
-        const bool bInRange = 0 <= row && row < static_cast<int32>( _listCounterRow.size() );
-        return bInRange ? _listCounterRow[static_cast<size_t>( row )]._label : string{};
-    }
-
     void CommerceDemoComponent::addHeaderRow( string label )
     {
         _listCounterRow.push_back( KioskRow{ std::move( label ) } );

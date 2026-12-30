@@ -50,11 +50,6 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        FUNCTION( Watch = "Shooter.XrayBoneCount", Tooltip = "Bones the X-ray view shows now (0 when it is not shown)" )
-        int32 getBoneCount() const { return _boneCount; }
-        FUNCTION( Watch = "Shooter.XrayBrokenCount", Tooltip = "Bones the bullet broke in the X-ray view shown now" )
-        int32 getBrokenCount() const { return _brokenCount; }
-
     private:
         /** @brief 멈춘 명중을 다시 맞춥니다(틱 뒤) — 앞 연출을 걷고 새 명중을 그립니다. */
         void flushView();

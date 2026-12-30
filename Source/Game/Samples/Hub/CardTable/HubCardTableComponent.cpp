@@ -2,7 +2,6 @@
 
 #include "Game/Samples/Hub/CardTable/HubCardTableComponent.h"
 
-#include "Core/Base/Constants.h"
 #include "Core/Math/SecureRandom.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/IClock.h"
@@ -17,6 +16,7 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Game/Framework/Kits/Genre/Casual/CardGame/Matgo/MatgoGame.h"
 #include "Game/Framework/Runtime/Base/GameMode/Interface/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Samples/Hub/CardTable/HubCardGameInfo.h"

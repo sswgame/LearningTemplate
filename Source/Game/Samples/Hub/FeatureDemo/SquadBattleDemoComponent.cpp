@@ -27,14 +27,12 @@ namespace sw
     namespace
     {
         constexpr StateFormatDesc kStateFormat{ "FDSQ" };
-        constexpr int32           kChoiceCount         = 3;
-        constexpr float32         kCoverHeight         = 0.55f; ///< 엄폐(뒷모습 웅크림) 때 모형 높이 배율
-        constexpr float32         kSpringStiffness     = 180.0f;
-        constexpr float32         kSpringDamping       = 12.0f;
-        constexpr float32         kShotKick            = 0.6f; ///< 발사 한 번의 반동 속도(m/s)
-        constexpr float32         kTouchKick           = 1.5f;
-        constexpr float32         kMillimetersPerMeter = 1000.0f;
-        constexpr int32           kNoPart              = -1; ///< 감시 값이 "없는 부위" 를 알리는 수
+        constexpr int32           kChoiceCount     = 3;
+        constexpr float32         kCoverHeight     = 0.55f; ///< 엄폐(뒷모습 웅크림) 때 모형 높이 배율
+        constexpr float32         kSpringStiffness = 180.0f;
+        constexpr float32         kSpringDamping   = 12.0f;
+        constexpr float32         kShotKick        = 0.6f; ///< 발사 한 번의 반동 속도(m/s)
+        constexpr float32         kTouchKick       = 1.5f;
 
         /** @brief 던전 축복(`_boonPath`)이 주는 능력치의 이름입니다. */
         constexpr utf8        kDamageBoon[] = "damage";
@@ -372,72 +370,6 @@ namespace sw
             position._x += _listSpringOffset.back();
             pPortrait->setLocalPosition( position );
         }
-    }
-
-    int32 SquadBattleDemoComponent::getPartHP( const hashed_string& partID ) const
-    {
-        for ( size_t part = 0; part < _setup._listPart.size(); ++part )
-        {
-            if ( _setup._listPart[part]._id == partID )
-                return _trial.getBattle().getPartHP( static_cast<int32>( part ) );
-        }
-        return kNoPart;
-    }
-
-    int32 SquadBattleDemoComponent::getAimedPart() const
-    {
-        const optional<int32> part = _trial.getBattle().findAimedPart( _setup );
-        return part.has_value() ? *part : kNoPart;
-    }
-
-    int32 SquadBattleDemoComponent::getAmmo() const
-    {
-        const SquadMemberState* const pState = _trial.getBattle().findMember( getControlled() );
-        return pState != nullptr ? pState->_weapon.getMagazineAmmo() : 0;
-    }
-
-    int32 SquadBattleDemoComponent::getPosture() const
-    {
-        const SquadMemberState* const pState = _trial.getBattle().findMember( getControlled() );
-        return pState != nullptr && pState->_cover._bFiring ? 1 : 0;
-    }
-
-    int32 SquadBattleDemoComponent::getSway() const
-    {
-        float32 largest = 0.0f;
-        for ( const float32 offset : _listSpringOffset )
-        {
-            largest = MathUtil::max( largest, MathUtil::abs( offset ) );
-        }
-        return MathUtil::roundToIntClamped<int32>( largest * kMillimetersPerMeter );
-    }
-
-    int32 SquadBattleDemoComponent::getGuildTries() const
-    {
-        const SquadGuildNetSessionComponent* const pGuildNet = findGuildSession();
-        return pGuildNet != nullptr && pGuildNet->isReplica() ? pGuildNet->getTryCount() : _guild.getRemaining( _guildRules, _guildAllowance );
-    }
-
-    int32 SquadBattleDemoComponent::getGuildBest() const
-    {
-        const SquadGuildNetSessionComponent* const pGuildNet = findGuildSession();
-        return pGuildNet != nullptr ? pGuildNet->getBestDamage() : _guildBest;
-    }
-
-    int32 SquadBattleDemoComponent::getGuildRank() const
-    {
-        const SquadGuildNetSessionComponent* const pGuildNet = findGuildSession();
-        if ( pGuildNet != nullptr )
-            return pGuildNet->getRank();
-        if ( _guildBest <= 0 )
-            return 0;
-        int32 rank = 1;
-        for ( const int32 damage : _listGuildDamage )
-        {
-            if ( damage > _guildBest )
-                ++rank;
-        }
-        return rank;
     }
 
     void SquadBattleDemoComponent::serializeGameState( StateIO& io )

@@ -84,7 +84,6 @@ namespace sw
 {
     namespace
     {
-
         struct ShooterPlayerComponentInternal
         {
             static constexpr uint32  kWeaponSeedSalt       = 0x51ed270bu; ///< 무기마다의 탄 퍼짐 난수 갈래를 가르는 값

@@ -156,9 +156,7 @@ namespace sw
         void dropCorpse( const AbsolutePosition& position );
         FUNCTION( Watch = "Shooter.EnemyPhase", Tooltip = "What the shooter enemy on target is doing (Rising, Chasing, Attacking, Staggered, Dying)" )
         ShooterEnemyPhase getPhase() const { return _phase; }
-        FUNCTION( Watch = "Shooter.EnemyHealth", Tooltip = "Health of the shooter enemy on target" )
-        float32 getHealth() const { return _healthStateMachine.getHealth(); }
-        float32 getYaw() const { return _yaw; }
+        float32           getYaw() const { return _yaw; }
         /** @brief 발 위치입니다(몸 이동의 위치 — 틱마다 옮겨 적는다). */
         AbsolutePosition getPosition() const { return AbsolutePosition{ _position }; }
         float32          getRadius() const { return _radius; }

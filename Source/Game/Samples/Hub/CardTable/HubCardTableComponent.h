@@ -22,7 +22,6 @@
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetTurnRelay/NetTurnRelayMessage.h"
-#include "Game/Framework/Kits/Genre/Casual/CardGame/Matgo/MatgoGame.h"
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Poker/PokerTable.h"
 #include "Game/Framework/Kits/Genre/Casual/CardGame/SheddingCardGame.h"
 
@@ -34,6 +33,7 @@ namespace sw
 
     class GameObjectManager;
     class HubCardHUDViewModel;
+    class MatgoGame;
 
     /** @brief 카드 탁자의 게임 종류입니다. 방 번호 구간이 정한다(`HubCardTurnPolicy::getTypeOfRoom`). */
     ENUM()
@@ -173,28 +173,8 @@ namespace sw
         /** @brief 이 판이 끝날 때까지 내 차례마다 기본 행동(`requestPlay( false )`)을 보냅니다(시나리오). 탁자를 떠나면 풀린다. 앉지 않았으면 false 입니다. */
         [[nodiscard]] bool requestAutoPlay();
 
-        /** @brief 앉은 자리입니다(0 · 1). 앉지 않았으면 -1 입니다. */
-        FUNCTION( Watch = "Hub.CardsSeat", Tooltip = "Seat at the card table (-1 without one)" )
-        int32 getSeat() const { return _role == NetSessionRole::Client ? _client.getSeat() : constant::InvalidIndex::kInt32; }
-        FUNCTION( Watch = "Hub.CardsStarted", Tooltip = "1 once both seats of the card table are taken" )
-        int32 getStartedValue() const { return _role == NetSessionRole::Client && _client.isStarted() ? 1 : 0; }
         FUNCTION( Watch = "Hub.CardsMyTurn", Tooltip = "1 while it is this client's turn at the card table" )
-        int32 getMyTurnValue() const;
-        FUNCTION( Watch = "Hub.CardsHand", Tooltip = "Cards in this client's hand as dealt by the server" )
-        int32 getHandCount() const { return static_cast<int32>( _view._listHandCardID.size() ); }
-        FUNCTION( Watch = "Hub.CardsOpponentHand", Tooltip = "Number of cards the other seat holds (the cards themselves never reach this client)" )
-        int32 getOpponentCardCount() const { return _view._opponentCardCount; }
-        FUNCTION( Watch = "Hub.CardsActions", Tooltip = "Actions the server applied at this client's card table" )
-        int32 getActionCount() const { return static_cast<int32>( _client.getActions().size() ); }
-        FUNCTION( Watch = "Hub.CardsFinished", Tooltip = "1 once the game at this client's card table is over" )
-        int32 getFinishedValue() const { return _view._winner >= 0 ? 1 : 0; }
-        FUNCTION( Watch = "Hub.CardsWinnerSeat", Tooltip = "Seat that won the card game (2 without a winner, -1 while it is played)" )
-        int32 getWinnerSeat() const { return _view._winner; }
-        FUNCTION( Watch = "Hub.CardsChips", Tooltip = "Poker chips (Matgo score) of this client's seat" )
-        int32 getChipCount() const { return _view._myValue; }
-        /** @brief HUD 화면에 걸려 탁자 값이 보이면 1 입니다. */
-        FUNCTION( Watch = "Hub.CardsHUDShown", Tooltip = "1 while the HUD shows the hand dealt by the server" )
-        int32                  getHUDShownValue() const { return _bHUDShown != SW_FALSE ? 1 : 0; }
+        int32                  getMyTurnValue() const;
         const HubCardSeatView& getView() const { return _view; }
 
     private:

@@ -88,20 +88,6 @@ namespace sw
         return pInventory != nullptr && pInventory->isOpen() ? &pInventory->requireInventory() : nullptr;
     }
 
-    int32 HubServerBagComponent::countServerItems( const hashed_string& itemID ) const
-    {
-        const Inventory* const pBag = findBag();
-        if ( pBag == nullptr )
-            return 0;
-        int32 count = 0;
-        for ( int32 slot = 0; slot < pBag->getSlotCount(); ++slot )
-        {
-            const InventorySlot& held = pBag->getSlot( slot );
-            count += held.isServerItem() && held._itemID == itemID ? 1 : 0;
-        }
-        return count;
-    }
-
     void HubServerBagComponent::mirror()
     {
         EconomyClient* const   pEconomy = HubServerBagComponentInternal::findLoadedEconomy();

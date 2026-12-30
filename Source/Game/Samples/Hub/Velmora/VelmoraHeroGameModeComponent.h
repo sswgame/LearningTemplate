@@ -95,36 +95,6 @@ namespace sw
         float32                              getHeight() const { return _height; }
         bool                                 isFinisherShot() const { return _finisherShot.isActive(); }
         bool                                 isUpgrading() const { return _upgrading.isActive(); }
-        FUNCTION( Watch = "VelmoraHero.Weapon", Tooltip = "ReturningWeaponPhase name of the thrown weapon" )
-        ReturningWeaponPhase getWeaponPhase() const { return _weapon.getPhase(); }
-        FUNCTION( Watch = "VelmoraHero.WeaponHits", Tooltip = "Hits of the thrown weapon this game" )
-        int32 getWeaponHitCount() const { return _weaponHitCount; }
-        FUNCTION( Watch = "VelmoraHero.Enraged", Tooltip = "1 while the rage holds" )
-        int32 getEnragedValue() const { return _rage.isActive() ? 1 : 0; }
-        FUNCTION( Watch = "VelmoraHero.Finishers", Tooltip = "Finishers performed" )
-        int32 getFinisherCount() const { return _finisherCount; }
-        FUNCTION( Watch = "VelmoraHero.Heard", Tooltip = "Enemies shown by listen mode" )
-        int32 getHeardCount() const { return static_cast<int32>( _listHeardPosition.size() ); }
-        FUNCTION( Watch = "VelmoraHero.Awake", Tooltip = "Living enemies that noticed the player" )
-        int32 getAwakeCount() const { return _awakeCount; }
-        FUNCTION( Watch = "VelmoraHero.Calls", Tooltip = "Enemies woken by another enemy's call" )
-        int32 getCallCount() const { return _callCount; }
-        FUNCTION( Watch = "VelmoraHero.Bodies", Tooltip = "Enemies woken by finding a body" )
-        int32 getBodyFoundCount() const { return _bodyFoundCount; }
-        FUNCTION( Watch = "VelmoraHero.Collected", Tooltip = "Collectibles found" )
-        int32 getCollectedCount() const { return static_cast<int32>( _collected.getCount() ); }
-        FUNCTION( Watch = "VelmoraHero.Crafted", Tooltip = "Field crafts" )
-        int32 getCraftCount() const { return _craftCount; }
-        FUNCTION( Watch = "VelmoraHero.Mods", Tooltip = "Weapon modifications" )
-        int32 getModCount() const { return _modCount; }
-        FUNCTION( Watch = "VelmoraHero.Gadget", Tooltip = "GadgetType name of the gadget" )
-        GadgetType getGadgetType() const { return _gadgetType; }
-        FUNCTION( Watch = "VelmoraHero.Height", Tooltip = "Height of the jet hover (m)" )
-        float32 getHeightValue() const { return _height; }
-        FUNCTION( Watch = "VelmoraHero.Punches", Tooltip = "Hits of the extending arm" )
-        int32 getPunchCount() const { return _punchCount; }
-        FUNCTION( Watch = "VelmoraHero.Line", Tooltip = "Last bark line" )
-        string describeLastLine() const { return string( _lineID.c_str() ); }
 
     protected:
         [[nodiscard]] bool startGame() override;

@@ -6,7 +6,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
 
@@ -39,9 +38,6 @@ namespace sw
 
         /** @brief 비추는 가방입니다. 가방 컴포넌트가 없거나 아직 열리지 않았으면 nullptr 입니다. */
         const Inventory* findBag() const;
-        /** @brief 가방에 든 정의 @p itemID 의 서버 장비 개체 수입니다. */
-        FUNCTION( Watch = "Hub.OnlineBag", Tooltip = "Server equipment of the item key held in the bag" )
-        int32 countServerItems( const hashed_string& itemID ) const;
 
     private:
         void mirror();

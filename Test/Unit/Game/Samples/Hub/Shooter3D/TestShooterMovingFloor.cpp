@@ -16,6 +16,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/GameComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 #include "Unit/Game/Samples/Hub/Shooter3D/ShooterServerTestWorld.h"
@@ -26,6 +27,15 @@ using namespace sw;
 
 namespace
 {
+    /** @struct ShooterNetPawnComponentTestAccess @brief `ShooterNetPawnComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct ShooterNetPawnComponentTestAccess
+    {
+        static constexpr const utf8* kRemotePawnTableValueField = "_remotePawnTable";
+
+        static uint32 getRemotePawnCount( const ShooterNetPawnComponent& self )
+        { return static_cast<uint32>( test::ReflectedFieldRead::readReference<RemotePawnTable<ShooterNetPawnComponent::RemotePawn>>( self, kRemotePawnTableValueField ).getCount() ); }
+    };
+
     constexpr float32 kFloorTestStep = 1.0f / 30.0f;
 
     ShooterFloorStep makeFloorStep( const float3& from, const float3& to, const float3& halfSize, float32 fromYaw = 0.0f, float32 toYaw = 0.0f )
@@ -331,8 +341,8 @@ SW_TEST_CASE( ShooterMovingFloorNetTest, RidersStayTogetherOnEveryScreen, ._time
     fixture.run( 2.0f );
     fixture.start( 2 ); // 늦은 참가
     fixture.run( 3.0f );
-    SW_REQUIRE_EQUAL( 1u, fixture.getClient( 0 )._pNetPawn->getRemotePawnCount() );
-    SW_REQUIRE_EQUAL( 1u, fixture.getClient( 1 )._pNetPawn->getRemotePawnCount() );
+    SW_REQUIRE_EQUAL( 1u, ShooterNetPawnComponentTestAccess::getRemotePawnCount( *fixture.getClient( 0 )._pNetPawn ) );
+    SW_REQUIRE_EQUAL( 1u, ShooterNetPawnComponentTestAccess::getRemotePawnCount( *fixture.getClient( 1 )._pNetPawn ) );
     const uint32 firstCount  = fixture.getClient( 0 )._pNetPawn->getCorrectionCount();
     const uint32 secondCount = fixture.getClient( 1 )._pNetPawn->getCorrectionCount();
     float3       firstGap{};

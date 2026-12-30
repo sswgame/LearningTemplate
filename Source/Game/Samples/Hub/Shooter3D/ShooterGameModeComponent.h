@@ -235,21 +235,6 @@ namespace sw
         uint32            getWave() const { return static_cast<uint32>( _director.getCycle() + 1 ); }
         const AIDirector& getPacingDirector() const { return _director; }
         uint32            getKillCount() const { return _killCount; }
-        /** @brief 효과 풀 둘이 지금까지 새로 만든 인스턴스 수입니다(재사용하면 늘지 않는다 — 감시 값). */
-        FUNCTION( Watch = "Shooter.EffectCreatedCount", Tooltip = "Instances the effect pools of the shooter game mode created so far (reuse does not count)" )
-        uint64 getEffectCreatedCount() const { return _effectPool.getCreatedCount().get() + _tracerPool.getCreatedCount().get(); } ///< 감시 값만 읽는다(개발 전용 칸의 합, 배포는 0)
-        /** @brief 적 종류의 풀들이 지금까지 새로 만든 적 수입니다(쉬던 적을 다시 꺼내면 늘지 않는다). */
-        FUNCTION( Watch = "Shooter.EnemyCreatedCount", Tooltip = "Enemies the pools of the enemy types created so far (an enemy taken from rest does not count)" )
-        uint64 getEnemyCreatedCount() const { return getPooledCreatedCount(); }
-        FUNCTION( Watch = "Shooter.EliteCount", Tooltip = "Living elite enemies" )
-        uint32 getEliteCount() const;
-        /**
-         * @brief 적 하나를 감독 예산 밖으로 (@p x, @p z)(절대)에 세웁니다(시나리오). 체력 · 속도는 지금 웨이브의 보통 적과 같다.
-         * @param type 적 종류의 외형 프리셋 이름, 또는 정예를 부르는 `elite`.
-         * @return 네트 클라이언트의 월드이거나 모르는 종류면 false 입니다.
-         */
-        [[nodiscard]] FUNCTION( DevCommand = "shooter.spawn", Tooltip = "Stand one enemy of the type (appearance preset name, or elite) at x z" )
-        bool spawnTypeAt( const hashed_string& type, float32 x, float32 z );
         /** @brief 매치 결과로 낼 처치 수(`kills`)입니다 — 매치를 끝낼 때만 모은다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
         void logStatus() const override;
@@ -327,13 +312,16 @@ namespace sw
         void applyReloadedProfile();
         void requestEnemies( int32 count, float32 healthScale, uint32 spawnID, bool bElite );
         /** @brief 지금 웨이브의 적 한 기 체력(감독 배율 @p healthScale)과 속도입니다(`_enemyGrowth`). */
+        FUNCTION( TestCallable )
         float32 computeEnemyHealth( float32 healthScale ) const;
+        FUNCTION( TestCallable )
         float32 computeEnemySpeed() const;
         /** @brief 보스 종류를 정한 씬이면 보스를 부릅니다. 이미 서 있으면 부르지 않습니다. 감독 밖이라 적 없는 판(`gv_shooterNoEnemies`)에도 온다. */
         void requestBoss();
         void spawnEffectPools( GameObjectManager& manager );
         void spawnEnemy( GameObjectManager& manager, const EnemyRequest& request );
         /** @brief 종류 @p typeIndex 의 적을 @p position(절대)에 세워 기록에 더합니다. 세우지 못하면 예산 슬롯(@p spawnID)을 돌려주고 빈 핸들입니다. */
+        FUNCTION( TestCallable )
         GameObjectHandle standEnemy( GameObjectManager& manager, uint8 typeIndex, uint32 seed, const float3& position, float32 health, float32 speed, uint32 spawnID );
         /** @brief 스폰 자리 @p index 의 위치(절대)입니다. */
         float3 findSpawnPoint( const GameObjectManager& manager, uint32 index ) const;
