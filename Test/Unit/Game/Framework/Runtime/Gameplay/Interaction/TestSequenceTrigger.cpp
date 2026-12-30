@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/SequenceTriggerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Gameplay/Sequencer/ScopedSequenceHistory.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 #include "Unit/Game/Framework/Runtime/Base/Trigger/TriggerComponentTestAccess.h"
 
@@ -72,6 +73,7 @@ SW_TEST_CASE( SequenceTriggerTest, MissingPlayerDoesNotCountAsFired )
 /** @brief [SequenceTriggerTest] 다시 재생하는 볼륨은 들어올 때마다 틀되, 재생 중 다시 들어오면 처음부터 다시 틀지 않는다 */
 SW_TEST_CASE( SequenceTriggerTest, RepeatableVolumeDoesNotRestartWhilePlaying )
 {
+    const test::ScopedSequenceHistory history;
     GameObjectManager manager;
     GameObject*       pDirector = manager.createGameObject( hashed_string( "Director" ) );
     SW_REQUIRE_NOT_NULL( pDirector );
@@ -90,13 +92,13 @@ SW_TEST_CASE( SequenceTriggerTest, RepeatableVolumeDoesNotRestartWhilePlaying )
     SW_REQUIRE_NOT_NULL( pRider );
 
     SW_EXPECT_TRUE( pTrigger->activate( pRider ) );
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
+    SW_EXPECT_EQUAL( 1u, history.countOfType( *pPlayer, SequenceHistoryType::Started ) );
     SW_EXPECT_FALSE( pTrigger->activate( pRider ) ); // 재생 중 — 다시 틀지 않는다
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
+    SW_EXPECT_EQUAL( 1u, history.countOfType( *pPlayer, SequenceHistoryType::Started ) );
 
     pPlayer->stop();
     SW_EXPECT_TRUE( pTrigger->activate( pRider ) ); // 끝난 뒤 다시 들어오면 다시 튼다
-    SW_EXPECT_EQUAL( 2u, pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
+    SW_EXPECT_EQUAL( 2u, history.countOfType( *pPlayer, SequenceHistoryType::Started ) );
 }
 
 /** @brief [SequenceTriggerTest] 혼자 도는 월드는 화면이 하나라 Activator 여도 재생은 하나다 — 다른 활성자가 들어와도 따로 틀지 않는다 */
@@ -156,6 +158,7 @@ SW_TEST_CASE( SequenceTriggerTest, PlayerThatCannotPlayDoesNotCountAsFired )
 /** @brief [SequenceTriggerTest] `sequence.play` 동작은 이름이 가리킨 시퀀스를 튼다. 재생 중이면 다시 틀지 않고, 클라이언트 월드에서는 틀지 않으며, 플레이어가 없는 이름은 오류다 */
 SW_TEST_CASE( SequenceTriggerTest, PlayActionStartsTheNamedSequence )
 {
+    const test::ScopedSequenceHistory history;
     SW_EXPECT_LOG( "SequenceActions.NoPlayer" );
     GameObjectManager              manager;
     SequencePlayerComponent* const pPlayer = manager.createGameObject( hashed_string( "Director" ) )->addComponent<SequencePlayerComponent>();
@@ -175,7 +178,7 @@ SW_TEST_CASE( SequenceTriggerTest, PlayActionStartsTheNamedSequence )
     SW_EXPECT_TRUE( pSwitch->activate( pRider ) );
     SW_EXPECT_TRUE( pPlayer->isPlaying() );
     SW_EXPECT_FALSE( pSwitch->activate( pRider ) );
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
+    SW_EXPECT_EQUAL( 1u, history.countOfType( *pPlayer, SequenceHistoryType::Started ) );
 
     SW_REQUIRE_TRUE( pSwitch->setEnterActions( "sequence.play(Rider)" ) );
     SW_EXPECT_FALSE( pSwitch->activate( pRider ) );

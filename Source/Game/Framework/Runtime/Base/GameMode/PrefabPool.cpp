@@ -5,10 +5,12 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
+#include "Engine/Base/EngineDevTable.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/IObjectPoolListener.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include <algorithm>
@@ -51,11 +53,9 @@ namespace sw
     {
     }
 
-    void PrefabPool::recordUsage( [[maybe_unused]] GameObjectManager& manager )
+    void PrefabPool::notifyUsageChanged( const GameObjectManager& manager )
     {
-#if defined( SW_DO_CHECKS )
-        _usageKey = manager.recordExternalPool( _usageKey, _prefabPath, getActiveCount(), getInactiveCount() );
-#endif
+        SW_DEV_CALL( _objectPool, onPoolChanged( manager, _prefabPath, getActiveCount(), getInactiveCount(), _usageKey ) );
     }
 
     const Component* PrefabPool::resetHierarchy( GameObject& object )
@@ -160,7 +160,7 @@ namespace sw
             pObject = spawnInstance( manager, pInstanceName );
         if ( pObject != nullptr )
             _busyOrder.insertOrAssign( pObject->getHandle(), 0 );
-        recordUsage( manager );
+        notifyUsageChanged( manager );
         return pObject;
     }
 
@@ -199,7 +199,7 @@ namespace sw
             return;
         returnToIdle( manager, *pObject );
         trimIdle( manager );
-        recordUsage( manager );
+        notifyUsageChanged( manager );
     }
 
     void PrefabPool::returnToIdle( GameObjectManager& manager, GameObject& object )
@@ -242,14 +242,14 @@ namespace sw
             _listIdle.push_back( pObject->getHandle() );
             ++created;
         }
-        recordUsage( manager );
+        notifyUsageChanged( manager );
         return created;
     }
 
     void PrefabPool::clear( GameObjectManager& manager )
     {
         manager.destroyGameObjects( _listIdle );
-        recordUsage( manager );
+        notifyUsageChanged( manager );
     }
 
     void PrefabPool::destroyAll( GameObjectManager& manager )
@@ -260,7 +260,7 @@ namespace sw
             manager.destroyGameObject( entry._key );
         }
         _busyOrder.clear();
-        recordUsage( manager );
+        notifyUsageChanged( manager );
     }
 } // namespace sw
 

@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 
-#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
@@ -32,11 +31,12 @@ namespace sw
         /** @brief 방금 한 판단(상태 이름 · 행동 트리의 머문 잎)을 비주얼 로거에 적습니다. 로거가 꺼져 있으면 하는 일이 없다. */
         void logDecision( const AIControllerComponent& controller, const PawnComponent& pawn )
         {
-            IVisualLogger* const        pLogger  = GameInstanceSubsystem::findSubsystem<IVisualLogger>();
-            const GameObject&           owner    = pawn.getOwner();
-            const SceneComponent* const pScene   = pawn.findOwnerScene();
-            const bool                  bLogging = pLogger != nullptr && pLogger->isEnabled();
-            if ( bLogging == false || pScene == nullptr )
+            IVisualLogger* const pLogger = GameInstanceSubsystem::findSubsystem<IVisualLogger>();
+            if ( pLogger == nullptr || pLogger->isEnabled() == false )
+                return; // 배포에는 로거를 올리는 모듈이 없어 늘 여기서 돌아간다
+            const GameObject&           owner  = pawn.getOwner();
+            const SceneComponent* const pScene = pawn.findOwnerScene();
+            if ( pScene == nullptr )
                 return;
             const BehaviorTreeRunner* const          pRunner = controller.getBehaviorTreeRunner();
             const utf8* const                        pLeaf   = pRunner != nullptr ? pRunner->getActiveLeafName() : nullptr;
@@ -156,8 +156,7 @@ namespace sw
             return;
         updateBlackboard( thinkContext, pawn );
         (void)_runner.tick( _blackboard, this, thinkContext._deltaTime.count() ); // 루트의 결과는 쓰지 않는다 — 잎이 이미 목표를 정했다
-        if constexpr ( build::kShipping == false )
-            logDecision( *this, pawn );
+        logDecision( *this, pawn );
     }
 
     void AIControllerComponent::produceIntent( const ControlFrameContext& context, const PawnComponent& pawn, ControlIntent& outIntent )

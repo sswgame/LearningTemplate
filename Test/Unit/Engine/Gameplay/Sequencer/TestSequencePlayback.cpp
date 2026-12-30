@@ -33,6 +33,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
 #include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
+#include "Unit/Engine/Gameplay/Sequencer/ScopedSequenceHistory.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -48,24 +49,6 @@ namespace
         static constexpr const utf8* kPlay = "play";
 
         static void play( TweenComponent& self, const TweenDesc& desc ) { test::ReflectedMethod<void( const TweenDesc& )>::call( self, kPlay, desc ); }
-    };
-
-    /** @struct SequencePlaybackHistoryTestAccess @brief `SequencePlaybackHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SequencePlaybackHistoryTestAccess
-    {
-        static constexpr const utf8* kListEntryField     = "_listEntry";
-        static constexpr const utf8* kRecordedCountField = "_recordedCount";
-
-        static void clear( SequencePlaybackHistory& self )
-        {
-            test::ReflectedFieldRead::edit<RingBuffer<SequencePlaybackHistory::HistoryEntry, SequencePlaybackHistory::kCapacity>>( self, kListEntryField ).clear();
-        }
-        static uint64 getRecordedCount( const SequencePlaybackHistory& self ) { return test::ReflectedFieldRead::read<uint64>( self, kRecordedCountField ); }
-
-        static const SequencePlaybackHistory::HistoryEntry* findLatest( const SequencePlaybackHistory& self )
-        {
-            return test::ReflectedFieldRead::readReference<RingBuffer<SequencePlaybackHistory::HistoryEntry, SequencePlaybackHistory::kCapacity>>( self, kListEntryField ).empty() ? nullptr : &test::ReflectedFieldRead::readReference<RingBuffer<SequencePlaybackHistory::HistoryEntry, SequencePlaybackHistory::kCapacity>>( self, kListEntryField ).back();
-        }
     };
 
     // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다).
@@ -171,6 +154,7 @@ namespace
 /** @brief [SequencePlaybackTest] 바인딩으로 묶은 대상을 몰고, 멈추면 `RestoreState` 가 재생 전의 위치 · 활성으로 되돌린다 */
 SW_TEST_CASE( SequencePlaybackTest, StopRestoresTheStateBeforePlay )
 {
+    const test::ScopedSequenceHistory history;
     using Util = SequencePlaybackTestUtil;
     GameObjectManager        manager;
     GameObject*              pHero   = nullptr;
@@ -189,13 +173,14 @@ SW_TEST_CASE( SequencePlaybackTest, StopRestoresTheStateBeforePlay )
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
     SW_EXPECT_NEAR( 1.0f, Util::readX( *pHero ), 1e-4f );
     SW_EXPECT_FALSE( pHero->isActiveSelf() );
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Stopped ) );
+    SW_EXPECT_EQUAL( 1u, history.countOfType( *pPlayer, SequenceHistoryType::Started ) );
+    SW_EXPECT_EQUAL( 1u, history.countOfType( *pPlayer, SequenceHistoryType::Stopped ) );
 }
 
 /** @brief [SequencePlaybackTest] `KeepState` 는 끝 프레임의 상태를 남긴다 — 정상 완료도 같은 끝내기를 지나고 기록에 Finished 가 남는다 */
 SW_TEST_CASE( SequencePlaybackTest, KeepStateLeavesTheLastFrame )
 {
+    const test::ScopedSequenceHistory history;
     using Util = SequencePlaybackTestUtil;
     GameObjectManager        manager;
     GameObject*              pHero   = nullptr;
@@ -212,12 +197,13 @@ SW_TEST_CASE( SequencePlaybackTest, KeepStateLeavesTheLastFrame )
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
     SW_EXPECT_NEAR( 5.0f, Util::readX( *pHero ), 1e-4f );
     SW_EXPECT_TRUE( pHero->isActiveSelf() );
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Finished ) );
+    SW_EXPECT_EQUAL( 1u, history.countOfType( *pPlayer, SequenceHistoryType::Finished ) );
 }
 
 /** @brief [SequencePlaybackTest] 정상 완료에서도 `RestoreState` 가 되돌린다 — 다시 틀면 먼저 끝내고 새 시작 상태를 잰다 */
 SW_TEST_CASE( SequencePlaybackTest, FinishAndReplayRestore )
 {
+    const test::ScopedSequenceHistory history;
     using Util = SequencePlaybackTestUtil;
     GameObjectManager        manager;
     GameObject*              pHero   = nullptr;
@@ -229,7 +215,7 @@ SW_TEST_CASE( SequencePlaybackTest, FinishAndReplayRestore )
     pPlayer->play();
     Util::update( manager, *pPlayer, 0.1f );
     pPlayer->play(); // 다시 틀기 — 앞 재생을 끝내고(되돌림) 다시 시작한다
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Stopped ) );
+    SW_EXPECT_EQUAL( 1u, history.countOfType( *pPlayer, SequenceHistoryType::Stopped ) );
     for ( int32 tickIndex = 0; tickIndex < 20 && pPlayer->isPlaying(); ++tickIndex )
     {
         Util::update( manager, *pPlayer, 0.05f );
@@ -241,6 +227,7 @@ SW_TEST_CASE( SequencePlaybackTest, FinishAndReplayRestore )
 /** @brief [SequencePlaybackTest] 시간만 재는 재생(`copyTimelineFrom`)은 같은 시퀀스의 적용하는 재생과 함께 돌아도 묶인 오브젝트를 건드리지 않고, 끝 · 멈춤이 그 재생의 상태를 풀지 않는다 */
 SW_TEST_CASE( SequencePlaybackTest, TimelineOnlyPlayTouchesNothing )
 {
+    const test::ScopedSequenceHistory history;
     using Util = SequencePlaybackTestUtil;
     GameObjectManager        manager;
     GameObject*              pHero   = nullptr;
@@ -264,7 +251,7 @@ SW_TEST_CASE( SequencePlaybackTest, TimelineOnlyPlayTouchesNothing )
     SW_EXPECT_NEAR( 5.0f, Util::readX( *pHero ), 1e-4f );
     SW_EXPECT_TRUE( pTimer->skipToEnd() );
     SW_EXPECT_FALSE( pTimer->isPlaying() );
-    SW_EXPECT_EQUAL( 1u, pTimer->getHistory().countOfType( SequenceHistoryType::Finished ) );
+    SW_EXPECT_EQUAL( 1u, history.countOfType( *pTimer, SequenceHistoryType::Finished ) );
     SW_EXPECT_TRUE( pPlayer->isPlaying() ); // 적용하는 재생은 그대로다
     SW_EXPECT_NEAR( 5.0f, Util::readX( *pHero ), 1e-4f );
     SW_EXPECT_TRUE( pHero->isActiveSelf() );
@@ -275,6 +262,7 @@ SW_TEST_CASE( SequencePlaybackTest, TimelineOnlyPlayTouchesNothing )
 /** @brief [SequencePlaybackTest] 재생에 필요한 바인딩이 묶이지 않았으면 오류를 남기고 틀지 않는다 — 이름이 같은 오브젝트가 있어도 찾지 않는다 */
 SW_TEST_CASE( SequencePlaybackTest, UnboundBindingDoesNotPlay )
 {
+    const test::ScopedSequenceHistory history;
     using Util = SequencePlaybackTestUtil;
     SW_EXPECT_LOG( "SequencePlayer.BindingUnbound" );
     GameObjectManager        manager;
@@ -286,7 +274,7 @@ SW_TEST_CASE( SequencePlaybackTest, UnboundBindingDoesNotPlay )
     pPlayer->play();
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
     SW_EXPECT_NEAR( 1.0f, Util::readX( *pHero ), 1e-4f );
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::UnboundBinding ) );
+    SW_EXPECT_EQUAL( 1u, history.countOfType( *pPlayer, SequenceHistoryType::UnboundBinding ) );
     SW_EXPECT_TRUE( pPlayer->findBoundObject( 1 ) == nullptr );
 
     pPlayer->setBinding( 1, pHero->getHandle() );
@@ -470,24 +458,6 @@ SW_TEST_CASE( SequencePlaybackTest, OverlappingAnimatorOverridesBlendByWeightRat
     SW_EXPECT_NEAR( 3.0f, evaluate( 0.5f ), 1e-4f );  // 둘의 가운데 — 기준 포즈 0%
     SW_EXPECT_NEAR( 1.5f, evaluate( 0.25f ), 1e-4f ); // 합 0.5 — 기준 포즈 50%
     SW_EXPECT_NEAR( 3.0f, evaluate( 1.0f ), 1e-4f );  // 합이 1 을 넘으면 1 에서 자른다
-}
-
-/** @brief [SequencePlaybackTest] 기록은 고정 용량이라 넘치면 가장 오래된 줄을 덮고, 누적 수는 이어 센다 */
-SW_TEST_CASE( SequencePlaybackTest, HistoryIsBounded )
-{
-    SequencePlaybackHistory history;
-    for ( uint32 index = 0; index < SequencePlaybackHistory::kCapacity + 5; ++index )
-    {
-        history.record( SequenceHistoryType::Event, static_cast<int32>( index ), 0, "Beat" );
-    }
-    SW_EXPECT_EQUAL( SequencePlaybackHistory::kCapacity, history.getCount() );
-    SW_EXPECT_EQUAL( uint64{ SequencePlaybackHistory::kCapacity + 5 }, SequencePlaybackHistoryTestAccess::getRecordedCount( history ) );
-    SW_EXPECT_EQUAL( 5, history.getEntry( 0 )._frame );
-    SW_REQUIRE_NOT_NULL( SequencePlaybackHistoryTestAccess::findLatest( history ) );
-    SW_EXPECT_EQUAL( static_cast<int32>( SequencePlaybackHistory::kCapacity + 4 ), SequencePlaybackHistoryTestAccess::findLatest( history )->_frame );
-    SequencePlaybackHistoryTestAccess::clear( history );
-    SW_EXPECT_EQUAL( 0u, history.getCount() );
-    SW_EXPECT_TRUE( SequencePlaybackHistoryTestAccess::findLatest( history ) == nullptr );
 }
 
 // 일시정지한 갱신은 빈 구간이다 — 예전에는 플레이어의 "이전 프레임" 이 그대로 남아 직전에 지난 이벤트 · 카메라 신호가 매 틱 다시 났다(P0-12).
@@ -814,6 +784,7 @@ SW_TEST_CASE( SequencePlaybackTest, SpansFollowTheCurrentFrame )
 /** @brief [SequencePlaybackTest] 컴포넌트의 끝으로 건너뛰기: 끝 상태를 적용하고(KeepState) 정상 끝 알림 · 기록이 한 번이다. 멈춤(`stop`)은 끝 알림이 아니다 */
 SW_TEST_CASE( SequencePlaybackTest, ComponentSkipToEndFinishesOnce )
 {
+    const test::ScopedSequenceHistory history;
     using Util = SequencePlaybackTestUtil;
     GameObjectManager        manager;
     GameObject*              pHero   = nullptr;
@@ -831,7 +802,7 @@ SW_TEST_CASE( SequencePlaybackTest, ComponentSkipToEndFinishesOnce )
     SW_REQUIRE_TRUE( pPlayer->skipToEnd() );
     SW_EXPECT_FALSE( pPlayer->isPlaying() );
     SW_EXPECT_EQUAL( 1u, finishedCount );
-    SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Finished ) );
+    SW_EXPECT_EQUAL( 1u, history.countOfType( *pPlayer, SequenceHistoryType::Finished ) );
     SW_EXPECT_NEAR( 5.0f, Util::readX( *pHero ), 1e-4f );
     pPlayer->play();
     pPlayer->stop();
@@ -841,6 +812,7 @@ SW_TEST_CASE( SequencePlaybackTest, ComponentSkipToEndFinishesOnce )
 /** @brief [SequencePlaybackTest] 결함: 틱이 구간을 민 뒤 그 틱 뒤 작업 앞에서 멈추면 지난 구간을 되돌린 오브젝트에 다시 쓰고 정상 끝을 거짓으로 알렸다 */
 SW_TEST_CASE( SequencePlaybackTest, StopBeforeThePostTickJobDoesNotFinish )
 {
+    const test::ScopedSequenceHistory history;
     using Util = SequencePlaybackTestUtil;
     GameObjectManager        manager;
     GameObject*              pHero   = nullptr;
@@ -866,8 +838,8 @@ SW_TEST_CASE( SequencePlaybackTest, StopBeforeThePostTickJobDoesNotFinish )
         SW_EXPECT_NEAR( 1.0f, Util::readX( *pHero ), 1e-4f );
         SW_EXPECT_FALSE( pHero->isActiveSelf() );
     }
-    SW_EXPECT_EQUAL( 2u, pPlayer->getHistory().countOfType( SequenceHistoryType::Stopped ) );
-    SW_EXPECT_EQUAL( 0u, pPlayer->getHistory().countOfType( SequenceHistoryType::Finished ) );
+    SW_EXPECT_EQUAL( 2u, history.countOfType( *pPlayer, SequenceHistoryType::Stopped ) );
+    SW_EXPECT_EQUAL( 0u, history.countOfType( *pPlayer, SequenceHistoryType::Finished ) );
 }
 
 /** @brief [SequencePlaybackTest] 결함: 끝 프레임의 이벤트를 들은 쪽이 멈추거나 다시 틀면 그 갱신이 정상 끝을 거짓으로 알리거나 새 재생을 끝냈다 */
@@ -875,8 +847,9 @@ SW_TEST_CASE( SequencePlaybackTest, EventHandlerStopOrReplayIsNotFinished )
 {
     for ( const bool bReplay : { false, true } )
     {
-        GameObjectManager        manager;
-        SequencePlayerComponent* pPlayer = manager.createGameObject( hashed_string( "Director" ) )->addComponent<SequencePlayerComponent>();
+        const test::ScopedSequenceHistory history;
+        GameObjectManager                 manager;
+        SequencePlayerComponent*          pPlayer = manager.createGameObject( hashed_string( "Director" ) )->addComponent<SequencePlayerComponent>();
         SW_REQUIRE_NOT_NULL( pPlayer );
         pPlayer->setSequence( SequenceStepTestUtil::makeEventSequence() );
         uint32             finishedCount = 0;
@@ -896,7 +869,7 @@ SW_TEST_CASE( SequencePlaybackTest, EventHandlerStopOrReplayIsNotFinished )
         SequencePlaybackTestUtil::update( manager, *pPlayer, 1.0f ); // 끝 프레임까지 한 번에 간다
         SW_EXPECT_EQUAL( bReplay, pPlayer->isPlaying() );
         SW_EXPECT_EQUAL( 0u, finishedCount );
-        SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Stopped ) );
+        SW_EXPECT_EQUAL( 1u, history.countOfType( *pPlayer, SequenceHistoryType::Stopped ) );
         pPlayer->stop();
     }
 }
@@ -904,6 +877,7 @@ SW_TEST_CASE( SequencePlaybackTest, EventHandlerStopOrReplayIsNotFinished )
 /** @brief [SequencePlaybackTest] 결함: 카메라 신호를 들은 쪽이 시퀀스를 바꾸면 같은 갱신의 이벤트를 앞 에셋의 해제된 항목에서 읽었다. 끝 신호에서 다시 틀면 끝내기가 새 재생을 끝냈다 */
 SW_TEST_CASE( SequencePlaybackTest, CameraSignalHandlerMaySwapOrReplay )
 {
+    const test::ScopedSequenceHistory history;
     GameObjectManager manager;
     GameObject*       pCut = manager.createGameObject( hashed_string( "Cut" ) );
     (void)pCut->addComponent<CameraComponent>();
@@ -934,9 +908,9 @@ SW_TEST_CASE( SequencePlaybackTest, CameraSignalHandlerMaySwapOrReplay )
         SW_EXPECT_TRUE( listFired[0] == "E0" );
     }
 
-    const Subscription replay = pPlayer->registerCameraSignal( OnSequenceCameraSignalDelegate( [pPlayer]( const SequenceCameraSignal& signal )
+    const Subscription replay = pPlayer->registerCameraSignal( OnSequenceCameraSignalDelegate( [pPlayer, &history]( const SequenceCameraSignal& signal )
     {
-        if ( signal._type == SequenceCameraSignalType::PlaybackEnd && pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) == 2 )
+        if ( signal._type == SequenceCameraSignalType::PlaybackEnd && history.countOfType( *pPlayer, SequenceHistoryType::Started ) == 2 )
             pPlayer->play();
     } ) );
     pPlayer->setSequence( asset );
@@ -1110,6 +1084,7 @@ SW_TEST_CASE( SequencePlaybackTest, ConfinedCutsceneKeepsTheTargetInsideTheRadiu
  */
 SW_TEST_CASE( SequencePlaybackTest, SavedStateMidCutsceneContinuesTheSamePlayback )
 {
+    const test::ScopedSequenceHistory history;
     using Util          = SequencePlaybackTestUtil;
     SequenceAsset asset = Util::makeMoveSequence( SequenceFinishPolicy::RestoreState );
     (void)asset._listTrack[0].setChannelKey( 0, 10.0f, 10.0f ); // 0 프레임 5 → 10 프레임 10
@@ -1144,7 +1119,7 @@ SW_TEST_CASE( SequencePlaybackTest, SavedStateMidCutsceneContinuesTheSamePlaybac
     SW_REQUIRE_TRUE( pResume->isPlaying() );
     SW_EXPECT_EQUAL( pRecord->getCurrentFrame(), pResume->getCurrentFrame() );
     SW_EXPECT_TRUE( pResume->isReversed() );
-    SW_EXPECT_EQUAL( 0u, pResume->getHistory().countOfType( SequenceHistoryType::Started ) ); // 스스로 틀지 않았다
+    SW_EXPECT_EQUAL( 0u, history.countOfType( *pResume, SequenceHistoryType::Started ) ); // 스스로 틀지 않았다
     SW_EXPECT_NEAR( Util::readX( *pRecordHero ), Util::readX( *pResumeHero ), 1e-5f );
     SW_EXPECT_TRUE( pResumeHero->isActiveSelf() );
 

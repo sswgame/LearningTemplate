@@ -7,6 +7,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
+#include "Dev/Engine/Gameplay/Sequencer/SequencePlaybackHistory.h"
 #include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
 
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
@@ -129,7 +130,7 @@ namespace sw
                     const SequencePlayerComponent* pPlayer = SequenceNetSimulationGame::findDirector( *_pWorld, SequenceNetSimulationGame::kPlayerDirector );
                     if ( pPlayer == nullptr )
                         return false;
-                    outValue.setNumber( key == "PlayerPlaying" ? pPlayer->isPlaying() : pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) );
+                    outValue.setNumber( key == "PlayerPlaying" ? pPlayer->isPlaying() : SequencePlaybackHistory::makeCopyOf( *pPlayer ).countOfType( SequenceHistoryType::Started ) );
                     return true;
                 }
                 return readServerValue( key, outValue );

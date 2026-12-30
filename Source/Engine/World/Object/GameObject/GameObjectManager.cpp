@@ -7,7 +7,6 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/BuildConfig.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/spin_lock.h"
@@ -22,6 +21,7 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/EngineDevTable.h"
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/SceneIterationKey.h"
@@ -40,12 +40,14 @@
 #include "Engine/World/Object/GameObject/ComponentPoolTable.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectNameTable.h"
+#include "Engine/World/Object/GameObject/IObjectPoolListener.h"
 #include "Engine/World/Object/GameObject/ObjectIDAllocatorSubsystem.h"
 #include "Engine/World/Object/GameObject/ObjectIDTable.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/World/Object/GameObject/SceneViewSet.h"
+#include "Engine/World/Object/GameObject/Serialization/IStateRestoreValidator.h"
 #include "Engine/World/Object/GameObject/SpawnedChildRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
@@ -401,15 +403,11 @@ namespace sw
          *          같은 엔진의 매니저끼리 세대가 겹치지 않는다(카운터를 새로 두지 않는다). 한 매니저가 2^24 번 넘게 올려야 다른 매니저의 범위에 닿고,
          *          그래도 캐시가 틀리려면 그 매니저가 같은 주소에 있어야 한다.
          */
-        atomic<uint64> _structureGeneration;
-        uint8          _bProcessingDestruction : 1; ///< 지연 파괴를 처리하는 중이다. 소멸자에서 다시 들어오면 단언한다
-#if defined( SW_DO_CHECKS )
-        vector<ObjectPoolUsage> _listExternalPool{}; ///< `recordExternalPool` 이 적은 풀
-        uint64                  _lastExternalPoolKey{ 0 };
-#endif
-        SceneSubsystemList        _sceneSubsystems;       ///< 기능 서비스. 저장소보다 먼저 내려간다
-        SceneViewSet              _views;                 ///< 화면 뷰 · 시점(`getViews`)
-        DeferredRegistrationQueue _deferredRegistrations; ///< 미룬 등록 · 로드 뒤 처리(`beginDeferredRegistration`)
+        atomic<uint64>            _structureGeneration;
+        uint8                     _bProcessingDestruction : 1; ///< 지연 파괴를 처리하는 중이다. 소멸자에서 다시 들어오면 단언한다
+        SceneSubsystemList        _sceneSubsystems;            ///< 기능 서비스. 저장소보다 먼저 내려간다
+        SceneViewSet              _views;                      ///< 화면 뷰 · 시점(`getViews`)
+        DeferredRegistrationQueue _deferredRegistrations;      ///< 미룬 등록 · 로드 뒤 처리(`beginDeferredRegistration`)
         /** @brief 파생 장부(누가 · 어떤 열쇠로 세웠나)와 읽고 아직 입히지 않은 파생 몸 상태입니다. */
         SpawnedChildRegistry _derivedSpawns;
         /** @brief `FrameSystems` 단계가 붙인 순서대로 부르는 시스템입니다. 마지막 칸이라 오브젝트 저장소보다 먼저 내려간다(시스템이 컴포넌트를 가리킬 수 있다). */
@@ -855,6 +853,7 @@ namespace sw
     GameObjectManager::~GameObjectManager()
     {
         clear( ObjectDestructionKey{} );
+        SW_DEV_CALL( _objectPool, onManagerDestroyed( *this ) );
     }
 
     GameObject* GameObjectManager::createGameObject( const hashed_string& name )
@@ -1052,38 +1051,10 @@ namespace sw
 #if defined( SW_DO_CHECKS )
     void GameObjectManager::collectPoolUsage( vector<ObjectPoolUsage>& outListUsage ) const
     {
-        {
-            const shared_lock<spin_lock> lock{ _pState->_mutex };
-            const PoolAllocator::Usage   usage = _pState->_poolGameObject.getUsage();
-            outListUsage.push_back( ObjectPoolUsage{ "GameObject", usage._usedBlockCount, usage._capacityBlockCount, uint64{ usage._capacityBlockCount } * usage._blockSize, 0 } );
-            _pState->_componentPoolTable.appendPoolUsage( outListUsage );
-        }
-        outListUsage.insert( outListUsage.end(), _pState->_listExternalPool.begin(), _pState->_listExternalPool.end() );
-    }
-
-    uint64 GameObjectManager::recordExternalPool( uint64 key, string_view name, uint32 usedCount, uint32 idleCount )
-    {
-        vector<ObjectPoolUsage>& listPool = _pState->_listExternalPool;
-        size_t                   index    = 0;
-        while ( index < listPool.size() && listPool[index]._key != key )
-        {
-            ++index;
-        }
-        if ( usedCount == 0 && idleCount == 0 )
-        {
-            if ( index < listPool.size() )
-                VectorUtil::removeAtSwap( listPool, index );
-            return key;
-        }
-        if ( index == listPool.size() )
-        {
-            if ( key == 0 )
-                key = ++_pState->_lastExternalPoolKey;
-            listPool.push_back( ObjectPoolUsage{ string{ name }, 0, 0, 0, key } );
-        }
-        listPool[index]._usedCount     = usedCount;
-        listPool[index]._capacityCount = uint64{ usedCount } + idleCount;
-        return key;
+        const shared_lock<spin_lock> lock{ _pState->_mutex };
+        const PoolAllocator::Usage   usage = _pState->_poolGameObject.getUsage();
+        outListUsage.push_back( ObjectPoolUsage{ "GameObject", usage._usedBlockCount, usage._capacityBlockCount, uint64{ usage._capacityBlockCount } * usage._blockSize } );
+        _pState->_componentPoolTable.appendPoolUsage( outListUsage );
     }
 #endif
 
@@ -1389,20 +1360,8 @@ namespace sw
             if ( ComponentStateCodec::captureObject( *pObject, bytesAfter ) == false || bytesAfter == restored._state._bytes )
                 continue;
             ComponentStateCodec::restoreChangedEntries( *pObject, restored._state._bytes, bytesAfter, restored._state._pRemap );
-            if constexpr ( build::kDoChecks )
-            {
-                // 옮긴 id 는 저장 바이트와 달라 견줄 수 없다.
-                if ( restored._state._pRemap != nullptr )
-                    continue;
-                // 다시 입혀도 다르면 코덱이 쓴 바이트를 읽지 못한다(앞의 SavedStateUnreadable 경고). 키 복원 · 리플레이가 첫 틱에서 갈린다.
-                const bool bCaptured = ComponentStateCodec::captureObject( *pObject, bytesAfter );
-                if ( bCaptured && bytesAfter != restored._state._bytes )
-                {
-                    SW_LOG_ERROR_ID( "GameObjectManager.DerivedStateOverwritten",
-                                     "Derived object '%#': its restored component state does not come back after its start (onBeginPlay) in %# - the state codec does not read the bytes it wrote (see the warning above)",
-                                     pObject->getName().c_str(), ComponentStateCodec::describeChangedEntries( restored._state._bytes, bytesAfter ).c_str() );
-                }
-            }
+            if ( restored._state._pRemap == nullptr ) // 옮긴 id 는 저장 바이트와 달라 견줄 수 없다
+                SW_DEV_CALL( _stateRestore, onDerivedStateRestored( *pObject, restored._state._bytes ) );
         }
         return bStarted || listApply.empty() == false; // 입힌 상태가 또 파생을 세웠을 수 있다 — 상태 복원은 false 가 될 때까지 부른다
     }

@@ -9,8 +9,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Base/EngineDevTable.h"
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -22,6 +22,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+#include "Engine/World/Scene/ISceneLoadListener.h"
 
 namespace sw
 {
@@ -177,9 +178,7 @@ namespace sw
         {
             subLevel._state = SubLevelState::Queued;
             subLevel._pRead.reset();
-#if defined( SW_DO_CHECKS )
-            subLevel._loadStart = MonotonicClock::now();
-#endif
+            SW_DEV_CALL( _sceneLoad, onSubLevelLoadStarted( *this, subLevel._name ) );
         }
         // 같은 이름을 다른 씬 · 자리에 더하면 떠 둔 상태는 쓸 곳이 없다
         (void)VectorUtil::removeIf( _listHeldSubLevel, [&subLevel]( const HeldSubLevel& held )
@@ -288,10 +287,8 @@ namespace sw
 
     void SceneSubLevelSubsystem::requestDocument( SubLevel& subLevel )
     {
-        subLevel._state = SubLevelState::Loading;
-#if defined( SW_DO_CHECKS )
-        subLevel._loadStart = MonotonicClock::now();
-#endif
+        SW_DEV_CALL( _sceneLoad, onSubLevelLoadStarted( *this, subLevel._name ) );
+        subLevel._state                   = SubLevelState::Loading;
         subLevel._pRead                   = sw::make_shared<DocumentRead>();
         TaskArgs             args         = TaskArgs::make( subLevel._pRead, subLevel._name, subLevel._scenePath, subLevel._anchorFileID );
         TaskSubsystem* const pTaskManager = engine::EngineScopeUtil::findSubsystem<TaskSubsystem>();
@@ -455,9 +452,7 @@ namespace sw
             {
                 subLevel._state = SubLevelState::Loaded;
                 ++_contentSerial;
-#if defined( SW_DO_CHECKS )
-                subLevel._loadDuration = MonotonicClock::now() - subLevel._loadStart;
-#endif
+                SW_DEV_CALL( _sceneLoad, onSubLevelLoaded( *this, subLevel._name ) );
                 if ( subLevel._anchorObjectID == 0 )
                     subLevel._anchorObjectID = _pScene->findObjectIDByFileID( subLevel._anchorFileID ); // 떠 둔 상태로 지었다 — 앵커가 그 안에 있었다
                 addMembership( subLevel );
@@ -550,6 +545,7 @@ namespace sw
         }
         _listSubLevel.clear();
         _listHeldSubLevel.clear();
+        SW_DEV_CALL( _sceneLoad, onSubLevelsCleared( *this ) );
     }
 
     uint32 SceneSubLevelSubsystem::getLoadedSubLevelCount() const
@@ -583,14 +579,6 @@ namespace sw
         }
         return string_view{};
     }
-
-#if defined( SW_DO_CHECKS )
-    optional<Duration> SceneSubLevelSubsystem::findSubLevelLoadDuration( string_view name ) const
-    {
-        const SubLevel* const pSubLevel = findSubLevel( name );
-        return pSubLevel != nullptr ? pSubLevel->_loadDuration : optional<Duration>{};
-    }
-#endif
 
     void SceneSubLevelSubsystem::collectSubLevelNames( vector<string>& outListName ) const
     {

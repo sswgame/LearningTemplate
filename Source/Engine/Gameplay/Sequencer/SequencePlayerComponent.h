@@ -68,7 +68,7 @@ namespace sw
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
         explicit SequencePlayerComponent( GameObject& owner );
-        ~SequencePlayerComponent() override = default;
+        ~SequencePlayerComponent() override;
 
         void onBeginPlay() override;
         void onEndPlay() override;
@@ -168,8 +168,6 @@ namespace sw
         SequenceBindingView makeBindingView() const;
         /** @brief 바인딩 @p bindingID 가 묶인 살아 있는 오브젝트입니다. 없으면 nullptr 입니다. */
         GameObject* findBoundObject( uint32 bindingID ) const;
-        /** @brief 최근 재생 기록입니다(컷씬 디버거 · 감시 값 `Sequence.History`). */
-        const SequencePlaybackHistory& getHistory() const { return _history; }
 
         /**
          * @brief 이벤트 항목을 지날 때 호출할 델리게이트를 등록합니다(언리얼 시퀀서 이벤트 트랙, 유니티 Timeline Signal 에 해당합니다).
@@ -322,9 +320,6 @@ namespace sw
         SequencePlayer _player; ///< 진행은 상태 코덱(`serializeState`)이 싣는다
         PROPERTY( NoSave )
         SequencePlayback _playback; ///< 재생이 씬에 건 것. 되돌릴 값만 상태 코덱(`serializeState`)이 싣고 나머지는 복원이 다시 세운다
-        /** @brief 최근 재생 기록입니다. 저장하지 않는다. */
-        PROPERTY( NoSave )
-        SequencePlaybackHistory _history;
         PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         /** @brief 이벤트 항목 구독자들입니다. 저장하지 않습니다. 코드가 등록하는 것이기 때문입니다. */

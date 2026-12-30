@@ -7,6 +7,7 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/Gameplay/Sequencer/SequencePlaybackHistory.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
@@ -125,7 +126,7 @@ namespace sw::editor
         }
 
         // 최근 줄이 앞이다.
-        const SequencePlaybackHistory& history = player.getHistory();
+        const SequencePlaybackHistory history = SequencePlaybackHistory::makeCopyOf( player );
         for ( uint32 index = history.getCount(); index > 0; --index )
         {
             const SequencePlaybackHistory::HistoryEntry& entry = history.getEntry( index - 1 );

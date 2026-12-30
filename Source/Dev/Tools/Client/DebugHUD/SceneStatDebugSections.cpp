@@ -14,7 +14,9 @@
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DebugHUDSectionWriter.inl"
 #include "Dev/Engine/System/Console/GameplayDebugTarget.h"
+#include "Dev/Engine/World/Object/GameObject/ExternalObjectPoolRegistry.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
+#include "Dev/Engine/World/Scene/SceneLoadTimeRegistry.h"
 #include "Dev/Tools/Client/DebugHUD/DebugSceneStatLines.h"
 #include "Dev/Tools/Console/DebugHUDSectionLines.h"
 #include "Dev/Tools/Console/DebugLevelMapData.h"
@@ -164,15 +166,10 @@ namespace sw
                 }
                 writer.addLineFormat( "persistent objects", "%#", persistentObjectCount );
                 writer.addLineFormat( "persistent components", "%#", persistentComponentCount );
-#if defined( SW_DO_CHECKS )
-                const SceneSubsystem* const pScenes = engine::EngineScopeUtil::findSubsystem<SceneSubsystem>();
-                if ( pScenes != nullptr )
-                {
-                    const optional<Duration> persistentDuration = pScenes->findActiveSceneLoadDuration();
-                    if ( persistentDuration.has_value() )
-                        writer.addLineFormat( "persistent load ms", "%.1f", persistentDuration->toSeconds() * constant::time::kMillisecondsPerSecond );
-                }
-#endif
+                Scene* const             pScene             = engine::ActiveSceneUtil::findActiveScene();
+                const optional<Duration> persistentDuration = pScene != nullptr ? SceneLoadTimeRegistry::findSceneLoadDuration( *pScene ) : nullopt;
+                if ( persistentDuration.has_value() )
+                    writer.addLineFormat( "persistent load ms", "%.1f", persistentDuration->toSeconds() * constant::time::kMillisecondsPerSecond );
                 for ( const LevelCount& level : count._listLevel )
                 {
                     SubLevelState state{};
@@ -186,17 +183,14 @@ namespace sw
                     label = level._name;
                     label += " components";
                     writer.addLineFormat( label, "%#", level._componentCount );
-#if defined( SW_DO_CHECKS )
-                    const optional<Duration> loadDuration = subLevels.findSubLevelLoadDuration( level._name );
+                    const optional<Duration> loadDuration = SceneLoadTimeRegistry::findSubLevelLoadDuration( subLevels, level._name );
                     if ( loadDuration.has_value() )
                     {
                         label = level._name;
                         label += " load ms";
                         writer.addLineFormat( label, "%.1f", loadDuration->toSeconds() * constant::time::kMillisecondsPerSecond );
                     }
-#endif
                 }
-                Scene* const pScene = engine::ActiveSceneUtil::findActiveScene();
                 if ( pScene == nullptr )
                     return;
                 vector<string> listLevelName;
@@ -258,6 +252,7 @@ namespace sw
                 // 풀 사용량은 쓰는 바이트가 큰 차례다
                 vector<ObjectPoolUsage> listUsage;
                 pManager->collectPoolUsage( listUsage );
+                ExternalObjectPoolRegistry::appendPoolUsage( *pManager, listUsage );
                 VectorUtil::sort( listUsage, []( const ObjectPoolUsage& left, const ObjectPoolUsage& right )
                 {
                     if ( left._bytes != right._bytes )
