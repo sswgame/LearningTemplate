@@ -59,7 +59,7 @@ namespace sw
         if ( _listArrival.empty() )
             return;
         // 텔레포트는 다음 물리 프레임의 시작에 바디로 가고 그 걸음이 겹침 진입을 낸다(틱 뒤). 도착 뒤 첫 틱에서 적은 번호보다 걸음이 돌았는데 진입이 없으면 볼륨 밖에 도착했다.
-        const uint64             stepCount = context.getManager().getSubsystem<ScenePhysicsSubsystem>().getStepCount();
+        const uint64             stepCount = context.getManager().getSubsystem<ScenePhysicsSubsystem>().getStepClock().getStepCount();
         vector<GameObjectHandle> listOutside;
         for ( PendingArrival& pending : _listPendingArrival )
         {

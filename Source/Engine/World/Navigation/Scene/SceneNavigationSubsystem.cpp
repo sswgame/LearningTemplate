@@ -1435,7 +1435,7 @@ namespace sw
                 _listAgentTransformWrite.push_back( result._write );
             _listWrittenAgent.push_back( &agent );
         }
-        // 부모 없는 에이전트의 자리 · 회전은 한 번에 적용하고 펼친다(물리 `ScenePhysicsSubsystem::applyPoseWrites` 와 같은 길) — 쓴 번호를 펼친 뒤 읽어 에이전트마다 월드를 따로 합성하지 않는다.
+        // 부모 없는 에이전트의 자리 · 회전은 한 번에 적용하고 펼친다(물리 `ScenePhysicsSubsystem::PoseWriteBatch` 와 같은 길) — 쓴 번호를 펼친 뒤 읽어 에이전트마다 월드를 따로 합성하지 않는다.
         if ( _listAgentTransformWrite.empty() == false )
             (void)_pManager->applyTransformBatch( _listAgentTransformWrite.data(), static_cast<uint32>( _listAgentTransformWrite.size() ) );
         if ( _listWrittenAgent.empty() == false && _pManager->hasDirtySceneTransforms() )

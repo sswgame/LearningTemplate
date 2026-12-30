@@ -71,6 +71,7 @@
 | 위상 정렬 · 순환 찾기 | `DependencyGraph`(`addDependency` → `sortInDataOrder` · `sortByName` · `sortDepthFirst` · `findCycle`, 실패는 `DependencyGraph::Order::_listCycle`) | Core/Container/DependencyGraph.h | 형식마다 Kahn · 깊이 우선 정렬 · 손 고리 찾기 |
 | 서로소 집합 | `UnionFind`(`unite` · `findRoot`, 작은 번호가 루트라 결정적) | Core/Container/UnionFind.h | 손 부모 배열 |
 | 넣은 차례 + 겹침 없음 | `UniqueList<T, TKey>`(`add` · `contains`) | Core/Container/UniqueList.h | 차례 `vector` + 검사 집합 두 칸 |
+| 원소가 제 자리 번호를 드는 등록 목록(상수 시간 빼기) | `TrackedList<T, &T::_index>`(`add` · `remove` · `contains`, 원소 형식이 별칭을 공개한다) | Core/Container/TrackedList.h | 포인터 `vector` + 번호를 손으로 맞추기, 번호 칸을 쓰려는 친구 선언 |
 | 실행 중 크기가 정해지는 비트 집합 | `DynamicBitset` | Core/Container/DynamicBitset.h | 손 `uint64` 블록(`vector<bool>` 은 컴파일이 막는다) |
 | 원소 주소가 안 바뀌는 청크 배열 | `PagedArray`(번호로 쓰면 `PagedArrayIndexed`, 끝에 붙이면 `PagedArraySequence`) | Core/Container/PagedArray.h | 손 청크 표 |
 | 버퍼 안 연속 구간 내주기 · 기준값(펜스 · 프레임)에 닿으면 놓기 | `SpanAllocator`(`allocate` · `free` · `freeDeferred`), `RetireList<TItem>`(`push` · `takeReady`) | Engine/Rendering/Graphics/Core/SpanAllocator.h · RetireList.h | 손 빈 구간 목록, `(프레임, 항목)` 목록 훑기 |

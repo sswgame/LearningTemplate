@@ -217,8 +217,8 @@ namespace sw
         if ( const IPhysicsScene2D* pScene2D = physics.findScene2D() )
             writer.addLineFormat( "bodies 2D", "%#", pScene2D->getBodyCount() );
         writer.addLineFormat( "components", "%#", physics.getComponentCount() );
-        writer.addLineFormat( "contacts", "%#", static_cast<uint32>( physics.getFrameEvents3D().size() + physics.getFrameEvents2D().size() ) );
-        writer.addLineFormat( "steps", "%#", physics.getStepCount() );
+        writer.addLineFormat( "contacts", "%#", static_cast<uint32>( physics.getContacts().getFrameEvents3D().size() + physics.getContacts().getFrameEvents2D().size() ) );
+        writer.addLineFormat( "steps", "%#", physics.getStepClock().getStepCount() );
     }
 
     void DebugSceneStatLines::writeTickCost( DebugHUDSectionWriter& writer, const FrameProfilerSubsystem& profiler, const vector<TypeCount>& listType, size_t maxTypes )

@@ -10,7 +10,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Object/Component/Component.h"
-#include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
+#include "Engine/World/Physics/Component/WheeledVehicleComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -11,13 +11,20 @@
 
 #include "Engine/World/Physics/Component/PhysicsComponent.h"
 #include "Engine/World/Physics/PhysicsBodyType.h"
-#include "Engine/World/Physics/Scene/PhysicsCommandSlot.h"
+#include "Engine/World/Physics/Scene/PhysicsBodyStorageSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    struct VehicleDriverInput;
+    /** @struct VehicleDriverInput @brief 바퀴 차(`WheeledVehicleComponent`)가 물리 프레임 시작에 백엔드로 넘길 운전 입력입니다 — 다시 부를 때까지 유지한다. */
+    struct VehicleDriverInput
+    {
+        float32 _forward{ 0.0f };   ///< −1..1(음수 후진)
+        float32 _right{ 0.0f };     ///< −1..1
+        float32 _brake{ 0.0f };     ///< 0..1
+        float32 _handBrake{ 0.0f }; ///< 0..1
+    };
 
     /**
      * @struct VehicleAxle
@@ -55,7 +62,7 @@ namespace sw
      *        `_wheelMountHeight`). 승용차(차축 2), 트럭 · 버스(3 이상), 이륜차(외바퀴 차축 2 + `_maxLeanAngle`), 트레일러(구동 차축 없음)가 같은 컴포넌트입니다.
      *        트레일러는 이 컴포넌트를 단 동적 강체를 `JointComponent` 로 견인차에 잇고, 관절을 끄면 떨어집니다.
      * @details 차체 바디가 생긴 뒤 첫 물리 프레임에 차를 만들고, 바디가 다시 지어지면 차도 다시 짓습니다. 운전 입력(`setDriverInput`)은 어느 틱에서든
-     *          불러도 되고(`PhysicsPoseStorageSubsystem` 의 입력 칸에 잠금 아래 적어 둔다) 물리 프레임 시작에 백엔드로 넘어갑니다. 2D 물리에는 없습니다. 바퀴 메시를 바퀴 자세로 옮기는 쪽은 `tryGetVehicleWheelPose` 를 읽어 직접 옮긴다.
+     *          불러도 되고(`PhysicsBodyStorageSubsystem` 의 입력 칸에 잠금 아래 적어 둔다) 물리 프레임 시작에 백엔드로 넘어갑니다. 2D 물리에는 없습니다. 바퀴 메시를 바퀴 자세로 옮기는 쪽은 `tryGetVehicleWheelPose` 를 읽어 직접 옮긴다.
      */
     REFLECT( Category = "Physics", DisplayName = "Wheeled Vehicle", Tooltip = "Wheel axles, suspension, engine and gearbox on this object's dynamic rigid body", Meta = "Icon=Vehicle" )
     class SW_API WheeledVehicleComponent : public PhysicsComponent
@@ -63,12 +70,12 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 입력 칸(`PhysicsPoseStorageSubsystem` 의 차 입력 저장소)을 받습니다. */
+        /** @brief 입력 칸(`PhysicsBodyStorageSubsystem` 의 차 입력 저장소)을 받습니다. */
         explicit WheeledVehicleComponent( GameObject& owner );
         /** @brief 입력 칸을 놓습니다. */
         ~WheeledVehicleComponent() override;
 
-        /** @brief 운전 입력을 넣습니다(`VehicleDriverInput` — `PhysicsPoseStorageSubsystem.h`). 다시 부를 때까지 유지합니다. 아무 스레드에서 불러도 됩니다. */
+        /** @brief 운전 입력을 넣습니다(`VehicleDriverInput`). 다시 부를 때까지 유지합니다. 아무 스레드에서 불러도 됩니다. */
         void setDriverInput( const VehicleDriverInput& driverInput );
         /** @brief 부위 손상이 운전 입력에 먹이는 값을 정합니다(게임 스레드, 틱 밖). */
         void setDriveModifier( const VehicleDriveModifier& modifier ) { _driveModifier = modifier; }
@@ -135,7 +142,7 @@ namespace sw
         PROPERTY( Category = "Motorcycle", DisplayName = "Max Lean Angle", Min = 0.0, Max = 85.9, Tooltip = "Above 0 the car balances like a motorcycle" )
         Radians _maxLeanAngle{ Radians::fromRadians( 0.0f ) };
 
-        PhysicsCommandSlot<VehicleDriverInput> _inputSlot; ///< 운전 입력 칸(`PhysicsPoseStorageSubsystem::getCommandPool`)
+        PhysicsCommandSlot<VehicleDriverInput> _inputSlot; ///< 운전 입력 칸(`PhysicsBodyStorageSubsystem::getCommandPool`)
         PROPERTY( NoSave )
         PhysicsVehicleState _state; ///< 마지막 물리 프레임의 끝(게임 스레드가 쓴다)
         PROPERTY( NoSave )

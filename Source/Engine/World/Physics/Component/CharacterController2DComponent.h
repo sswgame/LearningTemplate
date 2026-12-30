@@ -8,13 +8,44 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/World/Physics/Component/CharacterControllerBaseComponent.h"
-#include "Engine/World/Physics/Scene/PhysicsCommandSlot.h"
+#include "Engine/World/Physics/Scene/PhysicsBodyStorageSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    struct CharacterCommand2D;
+    /** @struct CharacterCommand2D @brief 2D 캐릭터 컨트롤러가 다음 물리 프레임에 받을 입력입니다(이동 요청 · 점프 · 오르기 대기 — `CharacterCommand3D` 와 같은 계약). */
+    struct CharacterCommand2D
+    {
+        float2  _pendingClimbVelocity{};         ///< 이번 게임 프레임의 오르기 속도(`_bPendingClimb` 일 때)
+        float2  _pendingLaunch{};                ///< 0 이 아니면 다음 스텝에 쏜다(`launch`)
+        float32 _moveVelocity{ 0.0f };           ///< 요청된 수평 속도 — 다시 부를 때까지 유지한다
+        float32 _pendingJumpSpeed{ 0.0f };       ///< 0 이 아니면 다음 스텝에 준다
+        float32 _pendingSurfaceVelocity{ 0.0f }; ///< 이번 게임 프레임에 쌓인 수평 면 속도(컨베이어)
+        bool    _bPendingClimb{ false };
+        bool    _bPendingStop{ false };
+
+        /** @brief 대기(점프 · 발사 · 오르기 · 면 속도 · 멈춤)만 버리고 이동 요청은 남깁니다(`CharacterCommand3D::discardPending` 과 같은 계약). */
+        void discardPending()
+        {
+            CharacterCommand2D kept{};
+            kept._moveVelocity = _moveVelocity;
+            *this              = kept;
+        }
+
+        /** @brief 칸을 선언 차례로 싣고 되읽습니다(`CharacterCommand3D::serializeCommand` 와 같은 계약). 칸을 더하면 여기에도 더한다. */
+        template <typename TStateIO>
+        void serializeCommand( TStateIO& io )
+        {
+            io.value( _pendingClimbVelocity );
+            io.value( _pendingLaunch );
+            io.value( _moveVelocity );
+            io.value( _pendingJumpSpeed );
+            io.value( _pendingSurfaceVelocity );
+            io.value( _bPendingClimb );
+            io.value( _bPendingStop );
+        }
+    };
 
     /**
      * @class CharacterController2DComponent
@@ -30,7 +61,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 입력 칸(`PhysicsPoseStorageSubsystem` 의 캐릭터 저장소)을 받습니다. */
+        /** @brief 입력 칸(`PhysicsBodyStorageSubsystem` 의 캐릭터 저장소)을 받습니다. */
         explicit CharacterController2DComponent( GameObject& owner );
         /** @brief 입력 칸을 놓습니다. */
         ~CharacterController2DComponent() override;
@@ -95,7 +126,7 @@ namespace sw
 
         PROPERTY( NoSave )
         PhysicsCharacterState2D                _state;
-        PhysicsCommandSlot<CharacterCommand2D> _commandSlot; ///< 입력 칸 — 이동 요청 · 점프 대기(`PhysicsPoseStorageSubsystem::getCommandPool`)
+        PhysicsCommandSlot<CharacterCommand2D> _commandSlot; ///< 입력 칸 — 이동 요청 · 점프 대기(`PhysicsBodyStorageSubsystem::getCommandPool`)
         PROPERTY( NoSave )
         float2 _previousPosition;
         PROPERTY( NoSave )

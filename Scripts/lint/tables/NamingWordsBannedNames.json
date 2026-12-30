@@ -4420,7 +4420,7 @@
     "TickBatchRegistry": "TickBatchRegistrySubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)",
     "PrefabInstanceRegistry": "PrefabInstanceRegistrySubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)",
     "PhysicsMeshShapeTable": "PhysicsMeshShapeCacheSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)",
-    "PhysicsPoseStore": "PhysicsPoseStorageSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)",
+    "PhysicsPoseStore": "PhysicsBodyStorageSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)",
     "ScenePhysics": "ScenePhysicsSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)",
     "ScenePhysicsEvents": "ScenePhysicsEventsSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)",
     "FrameProfiler": "FrameProfilerSubsystem — SubsystemCollection 이 수명을 쥐는 형식은 …Subsystem(언리얼 USubsystem)",
@@ -5485,7 +5485,7 @@
     "containerElementTypeMember": "CodeGeneratorInternal::getElementTypeMember — 파서만 쓰는 도우미는 파서에 둔다",
     "CookStore": "CookCache — 쿡 증분 캐시(기록 + DDC)는 Cache(NamingCpp 용어)",
     "ComponentDataStore": "ComponentDataPool — 페이지를 칸 번호로 나눠 주는 메모리 풀이다. Store 는 영속 계약만(NamingCpp 용어)",
-    "PhysicsPoseStoreSubsystem": "PhysicsPoseStorageSubsystem — 같은 틀의 SceneTransformStorageSubsystem 과 한 이름. Store 는 영속 계약만",
+    "PhysicsPoseStoreSubsystem": "PhysicsBodyStorageSubsystem — 같은 틀의 SceneTransformStorageSubsystem 과 한 이름. Store 는 영속 계약만",
     "CrashContextStore": "CrashContextTable — 크래시 때 읽는 고정 버퍼 키-값 표다. Store 는 영속 계약만",
     "CrashBreadcrumbStore": "CrashBreadcrumbRing — 최근 사건의 고정 링 버퍼다. Store 는 영속 계약만",
     "InputMapBundle": "InputMapSourceList — 게임 설정의 입력 맵 원본 파일 차례(InputMap 의 source 와 한 낱말). Bundle 은 금지 낱말",
@@ -14235,6 +14235,7 @@
     "prepareCascadeCullInputs": "CullSlots::addCascades 로(2026-12-30)",
     "prepareLocalShadowCullInputs": "CullSlots::addLocalShadows 로(2026-12-30)",
     "findLocalShadowCullSlot": "CullSlots::getLocalShadows().select 로(2026-12-30)",
+    "PhysicsPoseStorageSubsystem": "PhysicsBodyStorageSubsystem — 자세만이 아니라 강체의 바디 핸들 · 속도 · 명령과 캐릭터 · 차의 입력을 든다(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

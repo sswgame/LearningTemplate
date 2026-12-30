@@ -243,16 +243,16 @@ SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreSkipsABodyBornInside
     pRiderBody->setBodyType( PhysicsBodyType::Dynamic );
     pRiderBody->setGravityFactor( 0.0f );
     const ScenePhysicsSubsystem& physics    = manager.getSubsystem<ScenePhysicsSubsystem>();
-    const uint64                 stepStart  = physics.getStepCount();
+    const uint64                 stepStart  = physics.getStepClock().getStepCount();
     uint32                       frameCount = 0;
-    while ( physics.getStepCount() == stepStart && frameCount < 1000 )
+    while ( physics.getStepClock().getStepCount() == stepStart && frameCount < 1000 )
     {
         manager.update( GameSeconds{ kFrame / 64.0f } ); // 고정 스텝보다 훨씬 짧은 프레임
         ++frameCount;
     }
     SW_REQUIRE_TRUE( frameCount > static_cast<uint32>( TriggerSpawnInterval::kFrames ) );
     manager.update( GameSeconds{ kFrame } );
-    SW_REQUIRE_EQUAL( 1u, physics.getOverlapTracker().getOverlapCount( pRider->getObjectID() ) ); // 진입은 왔다
+    SW_REQUIRE_EQUAL( 1u, physics.getContacts().getOverlapTracker().getOverlapCount( pRider->getObjectID() ) ); // 진입은 왔다
     SW_EXPECT_FALSE( pTrigger->hasFired() );
 
     pRiderBody->setLocalPosition( float3{ 10.0f, 0.0f, 0.0f } );

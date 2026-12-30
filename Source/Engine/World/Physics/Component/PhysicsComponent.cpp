@@ -20,8 +20,8 @@ namespace sw
     PhysicsComponent::PhysicsComponent( GameObject& owner, PhysicsComponentPhase phase )
         : SceneComponent{ owner }
         , _pScenePhysics{ nullptr }
-        , _physicsIndex{ kNotRegistered }
-        , _floorMissingIndex{ kNotRegistered }
+        , _physicsIndex{ SceneList::kNotInList }
+        , _floorMissingIndex{ FloorMissingList::kNotInList }
         , _syncedTransformVersion{ 0 }
         , _syncedLocalPosition{}
         , _syncedLocalRotation{}
@@ -82,7 +82,7 @@ namespace sw
         if ( _bBodyCreated || bNoScene )
             return;
         _bBodyCreated = true;
-        _pScenePhysics->markObjectSpawned( owner.getObjectID() );
+        _pScenePhysics->markObjectSpawned( OwnerKey<PhysicsComponent>{}, owner.getObjectID() );
     }
 
     const SpatialGridLayerDesc& PhysicsComponent::getCharacterSpatialLayer()
@@ -101,7 +101,7 @@ namespace sw
     {
         SceneComponent::onRegister( manager );
         _pScenePhysics = &manager.getSubsystem<sw::ScenePhysicsSubsystem>();
-        _pScenePhysics->registerComponent( this );
+        _pScenePhysics->registerComponent( *this );
         _bBodyCreated = false;
         // 3D 캐릭터 · 강체는 지역 같은 공간 질의의 후보다 — 씬을 훑지 않게 등록 동안 공간 색인에 올린다(점, 반 크기 0).
         const SpatialGridLayerDesc* pLayer = TypeCastUtil::castTo<CharacterControllerComponent>( this ) != nullptr ? &getCharacterSpatialLayer()
@@ -116,7 +116,7 @@ namespace sw
         if ( _pScenePhysics != nullptr )
         {
             releasePhysics( *_pScenePhysics );
-            _pScenePhysics->unregisterComponent( this );
+            _pScenePhysics->unregisterComponent( *this );
         }
         (void)manager.getFixedStepTickList().remove( *this );
         _pScenePhysics = nullptr;

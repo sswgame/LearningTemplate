@@ -17,13 +17,65 @@
 
 #include "Engine/World/Physics/Component/CharacterControllerBaseComponent.h"
 #include "Engine/World/Physics/PhysicsBodyType.h"
-#include "Engine/World/Physics/Scene/PhysicsCommandSlot.h"
+#include "Engine/World/Physics/PhysicsFieldSample.h"
+#include "Engine/World/Physics/Scene/PhysicsBodyStorageSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    struct CharacterCommand3D;
+    /**
+     * @struct CharacterCommand3D
+     * @brief 3D 캐릭터 컨트롤러가 다음 물리 프레임에 받을 입력입니다 — 이동 요청과 아직 스텝에 넘기지 않은 대기(점프 · 루트 모션 · 면 속도 · 이동 계수 · 발사 · 필드).
+     * @details 아무 틱 워커든 칸의 잠금(`PhysicsCommandPage::_arrCommandLock`) 아래에서 쌓고, 물리 프레임(`onPhysicsFrameBegin` · `onPrePhysicsStep`)이 꺼낸다.
+     */
+    struct CharacterCommand3D
+    {
+        float3             _moveVelocity{};            ///< 요청된 수평 속도 — 다시 부를 때까지 유지한다
+        float3             _pendingRootMotion{};       ///< 아직 스텝에 넘기지 않은 루트 모션 이동
+        float3             _pendingSurfaceVelocity{};  ///< 이번 프레임에 쌓인 면 속도
+        float3             _pendingLaunch{};           ///< 0 이 아니면 다음 스텝에 쏜다
+        PhysicsFieldSample _pendingField{};            ///< 이번 게임 프레임에 모인 물리 필드
+        float32            _pendingMoveScale{ 1.0f };  ///< 이번 프레임에 받은 이동 계수의 최솟값
+        float32            _pendingJumpSpeed{ 0.0f };  ///< 0 이 아니면 다음 스텝에 준다
+        float3             _pendingClimbVelocity{};    ///< 이번 게임 프레임의 오르기 속도(`_bPendingClimb` 일 때)
+        float3             _pendingDriveVelocity{};    ///< 이번 게임 프레임의 이동기 지정 속도(`_bPendingDrive` 일 때)
+        float32            _verticalMoveSpeed{ 0.0f }; ///< 헤엄칠 때 위아래로 가려는 속도 — 다시 부를 때까지 유지한다
+        bool               _bPendingClimb{ false };
+        bool               _bPendingDrive{ false };
+        bool               _bPendingStop{ false };
+
+        /** @brief 대기(충격 · 루트 모션 · 필드 · 오르기 · 멈춤)만 버리고 유지하는 요청(이동 · 헤엄 세로 속도)은 남깁니다. */
+        void discardPending()
+        {
+            CharacterCommand3D kept{};
+            kept._moveVelocity      = _moveVelocity;
+            kept._verticalMoveSpeed = _verticalMoveSpeed;
+            *this                   = kept;
+        }
+
+        /**
+         * @brief 칸을 선언 차례로 싣고 되읽습니다(리플레이 키의 물리 입력 — `PhysicsComponent::serializeInputState`). 칸을 더하면 여기에도 더한다.
+         * @details @p io 는 `StateIO` 다. 이 헤더가 직렬화 헤더를 끌지 않게 형식을 미룬다.
+         */
+        template <typename TStateIO>
+        void serializeCommand( TStateIO& io )
+        {
+            io.value( _moveVelocity );
+            io.value( _pendingRootMotion );
+            io.value( _pendingSurfaceVelocity );
+            io.value( _pendingLaunch );
+            _pendingField.serializeSample( io );
+            io.value( _pendingMoveScale );
+            io.value( _pendingJumpSpeed );
+            io.value( _pendingClimbVelocity );
+            io.value( _pendingDriveVelocity );
+            io.value( _verticalMoveSpeed );
+            io.value( _bPendingClimb );
+            io.value( _bPendingDrive );
+            io.value( _bPendingStop );
+        }
+    };
 
     /**
      * @brief 한 걸음의 이동 입력입니다 — 이동기가 의도에서 만든다. 걸음 하나가 (상태, 입력)만의 함수가 되게, 컨트롤러에 남는 요청(`setMoveVelocity` …)과 같은 값을 걸음마다 통째로 준다.
@@ -95,7 +147,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 입력 칸(`PhysicsPoseStorageSubsystem` 의 캐릭터 저장소)을 받습니다. */
+        /** @brief 입력 칸(`PhysicsBodyStorageSubsystem` 의 캐릭터 저장소)을 받습니다. */
         explicit CharacterControllerComponent( GameObject& owner );
         /** @brief 입력 칸을 놓습니다. */
         ~CharacterControllerComponent() override;
@@ -328,7 +380,7 @@ namespace sw
 
         PROPERTY( NoSave )
         PhysicsCharacterState3D                _state;
-        PhysicsCommandSlot<CharacterCommand3D> _commandSlot; ///< 입력 칸 — 이동 요청 · 대기(`PhysicsPoseStorageSubsystem::getCommandPool`)
+        PhysicsCommandSlot<CharacterCommand3D> _commandSlot; ///< 입력 칸 — 이동 요청 · 대기(`PhysicsBodyStorageSubsystem::getCommandPool`)
         ThreadRole                             _physicsStep; ///< 물리 스텝 역할 — 이번 프레임 속도 · 공중 속도는 onPrePhysicsStep 만 만진다(잠금이 아니라 분석용 능력)
         PROPERTY( NoSave )
         float3 _frameRootMotionVelocity SW_GUARDED_BY( _physicsStep ); ///< 이번 물리 프레임의 스텝마다 더할 루트 모션 속도

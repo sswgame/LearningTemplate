@@ -34,7 +34,7 @@ namespace sw
 
     /**
      * @class RigidBodyMotion
-     * @brief 강체 하나의 바디 몸통입니다(차원 @p TDimension). 강체 칸(`PhysicsPoseStorageSubsystem`)을 들고, 바디 만들기 · 트랜스폼 맞추기 · 키네마틱 이동 ·
+     * @brief 강체 하나의 바디 몸통입니다(차원 @p TDimension). 강체 칸(`PhysicsBodyStorageSubsystem`)을 들고, 바디 만들기 · 트랜스폼 맞추기 · 키네마틱 이동 ·
      *        명령 주기 · 보간한 자세 쓰기 · 속도 상태 바이트를 3D · 2D 가 같은 코드로 합니다.
      * @details 정의는 `RigidBodyBaseComponent.cpp` 에 두고 두 차원을 명시 인스턴스화한다(헤더가 물리 서비스 헤더를 끌어오지 않게). 주인 컴포넌트의 속성과
      *          물리 컴포넌트의 보호 함수(`consumeTransformChange` 등)는 주인의 friend 로 읽는다.
@@ -56,8 +56,6 @@ namespace sw
         RigidBodyMotion( const RigidBodyMotion& )            = delete;
         RigidBodyMotion& operator=( const RigidBodyMotion& ) = delete;
 
-        /** @brief 강체 칸 번호입니다(컴포넌트 수명 동안 그대로). 씬이 바디 칸 → 강체 칸 표에 적는다(`ScenePhysicsSubsystem::registerBodyOwner`). */
-        uint32 getPoseSlot() const { return _poseSlot; }
         /** @brief 바디 핸들입니다(시작 전 · 꺼짐이면 무효). */
         PhysicsBodyHandle getBodyHandle() const;
         /** @brief 바디가 사는 씬입니다(없으면 nullptr). */
@@ -102,7 +100,7 @@ namespace sw
         Scene* stepKinematic( const FixedStepContext& context );
         /** @brief 이번 프레임의 힘을 동적 바디에 줍니다. @p pExtraForce 가 있으면 그 힘을 더한다. */
         void applyDynamicForces( Scene& scene, const Vector* pExtraForce );
-        /** @brief 물리 프레임 끝입니다. 힘을 비우고, 동적 바디면 보간한 자세를 트랜스폼에 쓰게 넣습니다(`ScenePhysicsSubsystem::queuePoseWrite`). */
+        /** @brief 물리 프레임 끝입니다. 힘을 비우고, 동적 바디면 보간한 자세를 트랜스폼에 쓰게 넣습니다(`ScenePhysicsSubsystem::PoseWriteBatch`). */
         void endFrame( const FixedStepContext& context );
         /** @brief 월드 원점 이동만 있었으면 보간하는 두 자세 · 키네마틱 목표 · 읽어 둔 월드 자리를 @p delta 만큼 옮깁니다. 바디는 물리 씬이 옮긴다(`ScenePhysicsSubsystem::onWorldOriginShifted`). */
         void applyWorldOffset( const float3& delta );
@@ -141,7 +139,7 @@ namespace sw
         Rotation                     _kinematicStartRotation;
         Rotation                     _kinematicTargetRotation;
         RigidBodyBaseComponent&      _owner;
-        PhysicsBodyPage<TDimension>* _pPosePage;     ///< 강체 칸이 든 페이지(바디 핸들 · 스텝 자세 · 속도 · 명령, `PhysicsPoseStorageSubsystem`)
+        PhysicsBodyPage<TDimension>* _pPosePage;     ///< 강체 칸이 든 페이지(바디 핸들 · 스텝 자세 · 속도 · 명령, `PhysicsBodyStorageSubsystem`)
         float3                       _worldPosition; ///< 마지막으로 읽은 월드 자리(2D 는 Z 를 쓴다)
         float3                       _worldScale;    ///< 마지막으로 읽은 월드 배율
         Vector                       _kinematicStartPosition;

@@ -12,7 +12,7 @@
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
-#include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
+#include "Engine/World/Physics/Scene/PhysicsBodyStorageSubsystem.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
@@ -113,7 +113,7 @@ namespace sw
         , _heldLinearVelocity{}
         , _heldAngularVelocity{}
         , _timeScale{ 1.0f }
-        , _poseSlot{ engine::EngineScopeUtil::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<TDimension>().allocateSlot( &owner, _pPosePage ) } // 할당이 앞에 선언한 `_pPosePage` 도 채운다
+        , _poseSlot{ engine::EngineScopeUtil::getSubsystem<PhysicsBodyStorageSubsystem>().getPool<TDimension>().allocateSlot( &owner, _pPosePage ) } // 할당이 앞에 선언한 `_pPosePage` 도 채운다
         , _appliedBodyType{ PhysicsBodyType::Dynamic }
         , _bRestPoseWritten{ SW_FALSE }
         , _bSurfaceMoving{ SW_FALSE }
@@ -123,7 +123,7 @@ namespace sw
     template <typename TDimension>
     RigidBodyMotion<TDimension>::~RigidBodyMotion()
     {
-        engine::EngineScopeUtil::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<TDimension>().freeSlot( _poseSlot );
+        engine::EngineScopeUtil::getSubsystem<PhysicsBodyStorageSubsystem>().getPool<TDimension>().freeSlot( _poseSlot );
     }
 
     template <typename TDimension>
@@ -528,8 +528,8 @@ namespace sw
         const float3     worldPosition = RigidBodyBaseComponentInternal::toWorldPosition( position, _worldPosition );
         const quaternion worldRotation = RigidBodyBaseComponentInternal::toWorldRotation( rotation, _worldRotation );
         _bRestPoseWritten              = bMovedLastStep == false;
-        // 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysicsSubsystem::queuePoseWrite` 가 한다.
-        physics.queuePoseWrite( _owner, worldPosition, worldRotation, _worldScale );
+        // 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysicsSubsystem::PoseWriteBatch` 가 한다.
+        physics.getPoseWrites().queue( _owner, worldPosition, worldRotation, _worldScale );
     }
 
     template <typename TDimension>
@@ -584,7 +584,7 @@ namespace sw
             if ( bNoBody )
                 return;
             // 깨어 있음은 스텝 번호 비교다(`endFrame` · `stepKinematic`). 되돌리면 번호가 새로 매겨지므로 견준 답을 싣는다.
-            const uint64 lastStepSerial   = pPhysics->getLastStepSerial( _owner.getOwner().getTimeClock() );
+            const uint64 lastStepSerial   = pPhysics->getStepClock().getLastStepSerial( _owner.getOwner().getTimeClock() );
             uint8        bMovedLastStep   = page._arrMovedStep[index] == lastStepSerial ? SW_TRUE : SW_FALSE;
             uint8        bRestPoseWritten = _bRestPoseWritten ? SW_TRUE : SW_FALSE;
             // 잠들어 멈춘 자세를 이미 쓴 동적 바디와 서 있는 키네마틱은 `restoreFromBody` 가 세운 그대로다 — 큰 씬의 잠든 바디마다 칸을 쓰지 않는다.
@@ -620,7 +620,7 @@ namespace sw
         PhysicsBodyHandle& body = _pPosePage->_arrBody[getPoseIndex()];
         if ( body.isValid() == false )
             return;
-        physics.unregisterBodyOwner( *this );
+        physics.getPoseReader<TDimension>().unregisterOwner( body, _poseSlot );
         Scene* pScene = physics.findScene<TDimension>();
         if ( pScene != nullptr )
             pScene->destroyBody( body );
@@ -659,7 +659,7 @@ namespace sw
         _bRestPoseWritten = false;
         _bSurfaceMoving   = false; // 새 바디에는 면 속도가 없다
         _owner.markShapeScale( _worldScale );
-        physics.registerBodyOwner( *this );
+        physics.getPoseReader<TDimension>().registerOwner( getBodyHandle(), _poseSlot );
     }
 
     template <typename TDimension>

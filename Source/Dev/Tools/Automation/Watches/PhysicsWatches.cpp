@@ -33,7 +33,7 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Physics/Field/WindComponent.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
-#include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
+#include "Engine/World/Physics/Scene/PhysicsBodyStorageSubsystem.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -152,7 +152,7 @@ namespace sw
                 if ( pTarget == nullptr || pTarget->getManager() == nullptr )
                     return false;
                 const ScenePhysicsSubsystem& physics = pTarget->getManager()->getSubsystem<ScenePhysicsSubsystem>();
-                outValue.setNumber( physics.getOverlapTracker().getOverlapCount( pTarget->getObjectID() ) );
+                outValue.setNumber( physics.getContacts().getOverlapTracker().getOverlapCount( pTarget->getObjectID() ) );
                 return true;
             }
 

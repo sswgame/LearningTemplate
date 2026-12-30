@@ -5,12 +5,12 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/SceneLinkTransform.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
-#include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
@@ -18,7 +18,7 @@ namespace sw
     CharacterController2DComponent::CharacterController2DComponent( GameObject& owner )
         : CharacterControllerBaseComponent{ owner }
         , _state{}
-        , _commandSlot{ this }
+        , _commandSlot{ this, engine::EngineScopeUtil::getSubsystem<PhysicsBodyStorageSubsystem>() }
         , _previousPosition{}
         , _worldPosition{}
         , _worldRotation{}
@@ -326,8 +326,8 @@ namespace sw
         // Z · 회전 · 배율은 트랜스폼의 것이다. 이 프레임 시작 뒤에 누가 옮겼을 때만 다시 읽는다.
         if ( consumeTransformChange().hasChanged() && PhysicsComponent::readWorldPose( *this, _worldPosition, _worldRotation, _worldScale ) == false )
             return; // 배율 0 — 트랜스폼을 덮어쓰지 않는다(다음 프레임 시작 훅이 캐릭터를 놓는다)
-        // 강체와 같이 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysicsSubsystem::queuePoseWrite` 가 한다.
-        physics.queuePoseWrite( *this, float3{ position._x, position._y, _worldPosition._z }, _worldRotation, _worldScale );
+        // 강체와 같이 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysicsSubsystem::PoseWriteBatch` 가 한다.
+        physics.getPoseWrites().queue( *this, float3{ position._x, position._y, _worldPosition._z }, _worldRotation, _worldScale );
     }
 
     void CharacterController2DComponent::serializeStepState( StateIO& io )

@@ -25,7 +25,7 @@ namespace sw
     void TriggerSpawnInterval::markAppeared( const GameObjectManager& manager )
     {
         _appearedFrame     = manager.getRunningUpdateCount();
-        _appearedStep      = manager.getSubsystem<ScenePhysicsSubsystem>().getStepCount();
+        _appearedStep      = manager.getSubsystem<ScenePhysicsSubsystem>().getStepClock().getStepCount();
         _watermarkFrame    = _appearedFrame;
         _watermarkPrevious = manager.getObjectIDAllocator().peekNextObjectID();
         _watermarkCurrent  = _watermarkPrevious;
@@ -44,7 +44,7 @@ namespace sw
     bool TriggerSpawnInterval::isOverlapSpawnEntry( const GameObjectManager& manager, const OverlapInfo& overlap ) const
     {
         // 볼륨 쪽: 나타난 뒤 첫 물리 스텝의 진입. 활성자 쪽: 물리가 상대 첫 바디의 첫 스텝 진입을 표시했다 — 둘 다 스텝으로 재고 프레임 수를 가정하지 않는다.
-        const bool bVolumeAppeared = manager.getSubsystem<ScenePhysicsSubsystem>().getStepCount() <= _appearedStep + 1;
+        const bool bVolumeAppeared = manager.getSubsystem<ScenePhysicsSubsystem>().getStepClock().getStepCount() <= _appearedStep + 1;
         return bVolumeAppeared || overlap._bOtherSpawnedInside == SW_TRUE;
     }
 
@@ -224,7 +224,7 @@ namespace sw
     void TriggerComponent::deliverOverlaps( GameObjectManager& manager, bool bBegin )
     {
         vector<uint64> listOther;
-        manager.getSubsystem<ScenePhysicsSubsystem>().getOverlapTracker().collectOverlappingBodies( getOwner().getObjectID(), listOther );
+        manager.getSubsystem<ScenePhysicsSubsystem>().getContacts().getOverlapTracker().collectOverlappingBodies( getOwner().getObjectID(), listOther );
         for ( const uint64 otherID : listOther )
         {
             // 앞 몸의 진입 동작이 볼륨을 끄거나 없앴을 수 있다.

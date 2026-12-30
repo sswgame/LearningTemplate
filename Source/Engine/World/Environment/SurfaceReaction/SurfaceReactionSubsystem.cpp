@@ -320,8 +320,8 @@ namespace sw
             return; // 보이고 들리는 것뿐이다
         _now += static_cast<float64>( deltaTime.count() );
         const ScenePhysicsSubsystem&         physics    = _manager.getSubsystem<ScenePhysicsSubsystem>();
-        const vector<PhysicsContactEvent3D>& listEvent3 = physics.getFrameEvents3D();
-        const vector<PhysicsContactEvent2D>& listEvent2 = physics.getFrameEvents2D();
+        const vector<PhysicsContactEvent3D>& listEvent3 = physics.getContacts().getFrameEvents3D();
+        const vector<PhysicsContactEvent2D>& listEvent2 = physics.getContacts().getFrameEvents2D();
         // 엔진 설정이 없는 씬은 엔진 없이 선 매니저(단위 테스트)다 — 엔진의 설정 파일은 `_rigidBodyReaction` 이 Required 라 값이 빠지면 읽기가 멈춘다.
         if ( _pResolver == nullptr )
             return;

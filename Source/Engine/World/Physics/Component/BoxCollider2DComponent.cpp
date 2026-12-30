@@ -2,7 +2,6 @@
 
 #include "Engine/World/Physics/Component/BoxCollider2DComponent.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
@@ -10,9 +9,8 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
-#include "Engine/World/Physics/Collision/CollisionLayers.h"
-#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/Scene/Collider2DSweep.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
@@ -26,19 +24,8 @@ namespace sw
              * @details Box2D 는 크기 0 인 상자를 받지 않는다(단언). 크기 0 콜라이더(점)는 이 크기의 상자로 측정한다 — 점이 닿는 것만 겹친다.
              */
             static constexpr float32 kMinHalfExtent = 0.0005f;
-            /** @brief 이보다 덜 움직였으면 연속 판정의 쓸기를 하지 않습니다(제자리 겹침은 센서가 측정한다). */
-            static constexpr float32 kMinSweepDistance = MathUtil::kLooseEpsilon;
-
             /** @brief 축 방향이 이보다 짧으면(배율 0) 그 축은 월드 축으로 둔다. */
             static constexpr float32 kMinAxisLength = MathUtil::kEpsilon;
-
-            static PhysicsShapeDesc2D makeBox( const float2& halfExtents )
-            {
-                PhysicsShapeDesc2D shape;
-                shape._type        = PhysicsShapeType2D::Box;
-                shape._halfExtents = halfExtents;
-                return shape;
-            }
 
             /** @brief 상자 @p box 를 축 @p axis 에 투영한 반 길이입니다. */
             static float32 projectRadius( const BoxCollider2DComponent::Shape& box, const float2& axis )
@@ -77,6 +64,14 @@ namespace sw
     float32 BoxCollider2DComponent::Shape::getAngle() const
     {
         return MathUtil::atan2( _axisX._y, _axisX._x );
+    }
+
+    PhysicsShapeDesc2D BoxCollider2DComponent::Shape::makeShapeDesc() const
+    {
+        PhysicsShapeDesc2D shape;
+        shape._type        = PhysicsShapeType2D::Box;
+        shape._halfExtents = _halfExtents;
+        return shape;
     }
 
     void BoxCollider2DComponent::Shape::computeBounds( float2& outMin, float2& outMax ) const
@@ -154,7 +149,7 @@ namespace sw
         , _bContinuous{ SW_FALSE }
         , _bTrigger{ SW_FALSE }
         , _bSweepOriginValid{ SW_FALSE }
-        , _colliderIndex{ kNotRegistered }
+        , _colliderIndex{ ColliderList::kNotInList }
     {
     }
 
@@ -170,12 +165,12 @@ namespace sw
     {
         PhysicsComponent::onRegister( manager );
         registerFixedStep<&BoxCollider2DComponent::onPhysicsFrameBegin>( manager, FixedStepGroup::FrameBegin );
-        manager.getSubsystem<sw::ScenePhysicsSubsystem>().registerCollider2D( this );
+        manager.getSubsystem<sw::ScenePhysicsSubsystem>().getCollider2DSweep().getColliders().add( *this );
     }
 
     void BoxCollider2DComponent::onUnregister( GameObjectManager& manager )
     {
-        manager.getSubsystem<sw::ScenePhysicsSubsystem>().unregisterCollider2D( this );
+        manager.getSubsystem<sw::ScenePhysicsSubsystem>().getCollider2DSweep().getColliders().remove( *this );
         PhysicsComponent::onUnregister( manager );
     }
 
@@ -248,7 +243,7 @@ namespace sw
         if ( layer.has_value() == false )
             return; // 바디 없이 남는다 — 다음 물리 프레임이 다시 본다(`resolveLayer` 가 알렸다)
         PhysicsBodyDesc2D desc;
-        desc._listShape.push_back( BoxCollider2DComponentInternal::makeBox( shape._halfExtents ) );
+        desc._listShape.push_back( shape.makeShapeDesc() );
         desc._position      = shape._center;
         desc._rotation      = shape.getAngle();
         desc._userData      = getOwner().getObjectID();
@@ -311,7 +306,7 @@ namespace sw
 
         // 순간이동 표시는 위에서 쓰고 지웠다 — 바디가 새로 들어도 남겨 두면 다음 이동을 잘못 건너뛴다.
         // 이번 프레임의 출발점 — 시작한 자리 또는 지난 프레임의 중심이다. 순간이동했거나 출발점이 없으면 제자리다(쓸지 않고, 움직인 상대로도 보지 않는다).
-        // 쓸기는 여기서 하지 않는다 — 모든 콜라이더가 이번 자리로 옮겨진 뒤 씬 물리가 부른다(`ScenePhysicsSubsystem::sweepContinuousColliders2D`).
+        // 쓸기는 여기서 하지 않는다 — 모든 콜라이더가 이번 자리로 옮겨진 뒤 씬 물리가 한다(`Collider2DSweep::sweep`).
         _frameFromCenter = ( _bSweepOriginValid && bTeleported == false ) ? _sweepOrigin : center;
         // 레이어 · 트리거가 바뀌면 다시 만든다 — 세터는 표시를 남기지 않으므로 매 프레임 바디를 만든 값과 비교한다. 크기(상자 값 · 트랜스폼 배율)만 바뀌면
         // 바디는 두고 셰이프만 간다 — 다시 만들면 겹쳐 있던 쌍마다 끝 → 시작이 난다(감사 S-4, 강체 `applyScaledShape` 와 같다).
@@ -324,7 +319,7 @@ namespace sw
         }
         else if ( bSizeChanged )
         {
-            const PhysicsShapeDesc2D box = BoxCollider2DComponentInternal::makeBox( halfExtents );
+            const PhysicsShapeDesc2D box = shape.makeShapeDesc();
             if ( pScene->setBodyShape( _body, span<const PhysicsShapeDesc2D>{ &box, 1 }, hashed_string{}, 0.0f ) == false )
             {
                 releasePhysics( physics );
@@ -363,93 +358,17 @@ namespace sw
         return shape;
     }
 
-    SweptOverlap2D BoxCollider2DComponent::makeSweptOverlap( PhysicsBodyHandle otherBody, uint64 otherUserData, float32 hitFraction, bool bOtherTrigger ) const
+    BoxCollider2DComponent::FrameMove BoxCollider2DComponent::makeFrameMove() const
     {
-        SweptOverlap2D overlap;
-        overlap._selfBody      = _body;
-        overlap._otherBody     = otherBody;
-        overlap._selfUserData  = getOwner().getObjectID();
-        overlap._otherUserData = otherUserData;
-        overlap._hitFraction   = hitFraction;
-        overlap._bSelfTrigger  = _bBodyTrigger;
-        overlap._bOtherTrigger = bOtherTrigger;
-        return overlap;
-    }
-
-    void BoxCollider2DComponent::sweepPassedBodies( ScenePhysicsSubsystem& physics, const vector<BoxCollider2DComponent*>& listMoved )
-    {
-        using Internal                = BoxCollider2DComponentInternal;
-        const IPhysicsScene2D* pScene = physics.findScene2D();
-        const float2           delta  = _bodyCenter - _frameFromCenter;
-        const float32          length = delta.getLength();
-        if ( pScene == nullptr || length <= Internal::kMinSweepDistance )
-            return;
-
-        // 레이어 행렬이 이 콜라이더와 부딪히게 둔 레이어만, 트리거까지 본다(트리거도 겹침을 받는다). 자기 바디는 뺀다.
-        const CollisionLayers& layers = pScene->getLayerCollision();
-        PhysicsQueryFilter     filter{ PhysicsLayerMask::makeFromBits( layers.getLayerMask( _bodyLayer ) ) };
-        filter._ignoreBody       = _body;
-        filter._bIncludeTriggers = SW_TRUE;
-
-        ScenePhysicsSubsystem::SweepScratch2D& scratch   = physics.getSweepScratch2D();
-        vector<SweptOverlap2D>&                listSwept = scratch._listSwept;
-        listSwept.clear();
-
-        // 1) 가만히 있던 바디 — 이번 자리 그대로 Box2D 로 쓴다. 움직인 콜라이더의 바디는 2) 가 측정한다(이번 자리에 선 채로 측정하면 틀린다).
-        const PhysicsShapeDesc2D  box     = Internal::makeBox( _bodyHalfExtent );
-        const float32             angle   = makeBodyShape( _frameFromCenter ).getAngle();
-        vector<PhysicsCastHit2D>& listHit = scratch._listHit;
-        listHit.clear();
-        (void)pScene->shapeCastAll( box, _frameFromCenter, angle, delta * ( 1.0f / length ), length, filter, listHit );
-        vector<PhysicsBodyHandle>& listAtEnd = scratch._listAtEnd;
-        listAtEnd.clear();
-        if ( listHit.empty() == false )
-            (void)pScene->overlapShape( box, _bodyCenter, angle, filter, listAtEnd );
-        for ( const PhysicsCastHit2D& hit : listHit )
-        {
-            const bool bMovedBody     = std::binary_search( scratch._listMovedBody.begin(), scratch._listMovedBody.end(), hit._body.getPacked() );
-            const bool bStartedInside = hit._fraction <= 0.0f;
-            const bool bStillInside   = VectorUtil::contains( listAtEnd, hit._body );
-            // 출발점 · 도착점의 겹침은 센서가 낸다. 지나친 것만 남는다.
-            const bool bSensorReports = bStartedInside || bStillInside;
-            if ( bMovedBody || bSensorReports )
-                continue;
-            listSwept.push_back( makeSweptOverlap( hit._body, hit._userData, hit._fraction, pScene->isBodyTrigger( hit._body ) ) );
-        }
-
-        // 2) 이번 프레임에 움직인 콜라이더 — 둘 다 출발점에서, 이 이동에서 상대의 이동을 뺀 만큼 쓴다(Box2D 총알 TOI · 유니티 Continuous Dynamic).
-        //    함께 움직인 상대(나란히 나는 산탄)는 차이가 없어 제자리 겹침이 전부다.
-        //    상자는 바디의 회전 그대로다(분리축 쓸기 — `Shape::sweep`).
-        const Shape fromShape = makeBodyShape( _frameFromCenter );
-        const Shape toShape   = makeBodyShape( _bodyCenter );
-        for ( const BoxCollider2DComponent* pOther : listMoved )
-        {
-            const bool bSkipOther = pOther == this || layers.shouldCollide( _bodyLayer, pOther->_bodyLayer ) == false;
-            if ( bSkipOther )
-                continue;
-            const float2  relative       = delta - ( pOther->_bodyCenter - pOther->_frameFromCenter );
-            const float32 relativeLength = relative.getLength();
-            if ( relativeLength <= Internal::kMinSweepDistance )
-                continue;
-            // 움직인 콜라이더 수만큼 짝마다 분리축 쓸기를 하지 않는다 — 두 상자의 외접원이 상대 이동을 더해도 닿지 못하면 쓸기도 닿지 못한다(삼각 부등식).
-            const float32 reach = _bodyHalfExtent.getLength() + pOther->_bodyHalfExtent.getLength() + relativeLength;
-            if ( float2::isWithinDistance( _frameFromCenter, pOther->_frameFromCenter, reach ) == false )
-                continue;
-            float32    hitFraction  = 0.0f;
-            const bool bEntered     = fromShape.sweep( relative, pOther->makeBodyShape( pOther->_frameFromCenter ), hitFraction ) && hitFraction > 0.0f;
-            const bool bStillInside = bEntered && toShape.overlaps( pOther->makeBodyShape( pOther->_bodyCenter ) );
-            if ( bEntered == false || bStillInside )
-                continue;
-            listSwept.push_back( makeSweptOverlap( pOther->_body, pOther->getOwner().getObjectID(), hitFraction, pOther->_bBodyTrigger ) );
-        }
-
-        // 먼저 닿은 것이 먼저 받는다(총알이 뒤의 적부터 맞지 않는다). 같은 시점끼리는 모은 순서 그대로다.
-        VectorUtil::sort<SortStability::Stable>( listSwept, []( const SweptOverlap2D& lhs, const SweptOverlap2D& rhs )
-        { return lhs._hitFraction < rhs._hitFraction; } );
-        for ( const SweptOverlap2D& overlap : listSwept )
-        {
-            physics.queueSweptOverlap2D( overlap );
-        }
+        FrameMove move;
+        move._body        = _body;
+        move._userData    = getOwner().getObjectID();
+        move._from        = makeBodyShape( _frameFromCenter );
+        move._to          = makeBodyShape( _bodyCenter );
+        move._layer       = _bodyLayer;
+        move._bTrigger    = _bBodyTrigger;
+        move._bContinuous = _bContinuous;
+        return move;
     }
 
     void BoxCollider2DComponent::releasePhysics( ScenePhysicsSubsystem& physics )

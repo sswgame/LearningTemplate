@@ -2,7 +2,7 @@
  * @file PhysicsDebugSections.cpp
  * @brief 런타임 물리 접촉 디버거(HUD 섹션 `contacts`)와 캐릭터 이동 디버거(`movement`)입니다. 읽기만 한다.
  * @details 셰이프 와이어프레임(Physics Shapes 시각화)과 물리 HUD 통계는 형상 · 전체 수를 본다. 여기는 대상 하나의 시뮬레이션 상태다 —
- *          접촉 · 트리거의 시작과 끝(고정 용량 기록 `ScenePhysicsSubsystem::collectContactLog`, Jolt · Box2D 같은 의미), 이동 요청 → 내비 희망/회피 → 실제 속도,
+ *          접촉 · 트리거의 시작과 끝(고정 용량 기록 `PhysicsContactEvents::collectLog`, Jolt · Box2D 같은 의미), 이동 요청 → 내비 희망/회피 → 실제 속도,
  *          접지 · 바닥 법선과 경사 한계, 디딘 바디가 실어 나른 속도, 켰으면(`movement.history on`) 최근 스텝 기록. 언리얼 `p.VisualizeMovement` ·
  *          Chaos 디버거의 접촉 목록과 같은 자리다.
  */
@@ -64,7 +64,7 @@ namespace sw
                 const GameObject* pTarget = GameplayDebugTarget::findTargetObject( *pManager );
                 writer.addLine( "target", pTarget != nullptr ? pTarget->getName().view() : string_view( "all objects" ) );
                 vector<PhysicsContactEvents::LogEntry> listEntry;
-                pManager->getSubsystem<ScenePhysicsSubsystem>().collectContactLog( listEntry );
+                pManager->getSubsystem<ScenePhysicsSubsystem>().getContacts().collectLog( listEntry );
                 writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines );
                 bool bAnyContact = false;
                 for ( auto it = listEntry.rbegin(); it != listEntry.rend(); ++it )

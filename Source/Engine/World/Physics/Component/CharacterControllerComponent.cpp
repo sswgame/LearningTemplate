@@ -20,7 +20,6 @@
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
-#include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
@@ -28,7 +27,7 @@ namespace sw
     CharacterControllerComponent::CharacterControllerComponent( GameObject& owner )
         : CharacterControllerBaseComponent{ owner }
         , _state{}
-        , _commandSlot{ this }
+        , _commandSlot{ this, engine::EngineScopeUtil::getSubsystem<PhysicsBodyStorageSubsystem>() }
         , _frameRootMotionVelocity{}
         , _frameSurfaceVelocity{}
         , _frameMoveScale{ 1.0f }
@@ -605,9 +604,9 @@ namespace sw
             _worldRotation    = quaternion::concatenate( _worldRotation, quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, _pendingGroundYaw ) ).normalized();
             _pendingGroundYaw = 0.0f;
         }
-        // 강체와 같이 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysicsSubsystem::queuePoseWrite` 가 한다.
+        // 강체와 같이 모아 한 번에 쓴다 — 적용 · 변경 번호 맞추기는 `ScenePhysicsSubsystem::PoseWriteBatch` 가 한다.
         _writtenGravityFrame = _gravityFrame;
-        physics.queuePoseWrite( *this, position, _gravityFrame == quaternion{} ? _worldRotation : quaternion::concatenate( _worldRotation, _gravityFrame ), _worldScale );
+        physics.getPoseWrites().queue( *this, position, _gravityFrame == quaternion{} ? _worldRotation : quaternion::concatenate( _worldRotation, _gravityFrame ), _worldScale );
     }
 
     void CharacterControllerComponent::onSimulationStateRestored( ScenePhysicsSubsystem& physics )

@@ -216,7 +216,7 @@ SW_TEST_CASE( TileMapCollisionTest, SetTileKeepsUnrelatedContacts )
     for ( uint32 frame = 0; frame < 120 && bResting == false; ++frame )
     {
         fixture.update( 1 );
-        for ( const PhysicsContactEvent2D& event : fixture._manager.getSubsystem<ScenePhysicsSubsystem>().getFrameEvents2D() )
+        for ( const PhysicsContactEvent2D& event : fixture._manager.getSubsystem<ScenePhysicsSubsystem>().getContacts().getFrameEvents2D() )
         {
             bResting = bResting || ( Internal::isBetween( event, crate, chunk1 ) && event._phase == PhysicsContactPhase::Stay );
         }
@@ -229,7 +229,7 @@ SW_TEST_CASE( TileMapCollisionTest, SetTileKeepsUnrelatedContacts )
     for ( uint32 frame = 0; frame < 3; ++frame )
     {
         fixture.update( 1 );
-        for ( const PhysicsContactEvent2D& event : fixture._manager.getSubsystem<ScenePhysicsSubsystem>().getFrameEvents2D() )
+        for ( const PhysicsContactEvent2D& event : fixture._manager.getSubsystem<ScenePhysicsSubsystem>().getContacts().getFrameEvents2D() )
         {
             if ( Internal::isBetween( event, crate, chunk1 ) == false )
                 continue;
@@ -270,7 +270,7 @@ SW_TEST_CASE( TileMapCollisionTest, RescaleKeepsBodiesAndContacts )
     for ( uint32 frame = 0; frame < 120 && bResting == false; ++frame )
     {
         fixture.update( 1 );
-        for ( const PhysicsContactEvent2D& event : fixture._manager.getSubsystem<ScenePhysicsSubsystem>().getFrameEvents2D() )
+        for ( const PhysicsContactEvent2D& event : fixture._manager.getSubsystem<ScenePhysicsSubsystem>().getContacts().getFrameEvents2D() )
         {
             bResting = bResting || ( Internal::isBetween( event, crate, chunk ) && event._phase == PhysicsContactPhase::Stay );
         }
@@ -282,7 +282,7 @@ SW_TEST_CASE( TileMapCollisionTest, RescaleKeepsBodiesAndContacts )
     for ( uint32 frame = 0; frame < 3; ++frame )
     {
         fixture.update( 1 );
-        for ( const PhysicsContactEvent2D& event : fixture._manager.getSubsystem<ScenePhysicsSubsystem>().getFrameEvents2D() )
+        for ( const PhysicsContactEvent2D& event : fixture._manager.getSubsystem<ScenePhysicsSubsystem>().getContacts().getFrameEvents2D() )
         {
             bFalseEdge = bFalseEdge || ( Internal::isBetween( event, crate, chunk ) && event._phase != PhysicsContactPhase::Stay );
         }

@@ -840,10 +840,10 @@ SW_TEST_CASE( IntentRewindTest, PhysicsReplaysFromAKeyBetweenFixedSteps )
     {
         SW_EXPECT_TRUE( recorder.captureKeyIfDue( GameSeconds{ kFrame } ) );
         if ( tick == kKeyInterval )
-            stepsAtKey = physicsScene.getStepCount();
+            stepsAtKey = physicsScene.getStepClock().getStepCount();
         world.stepTick();
         if ( tick == kKeyInterval )
-            stepsAfterFrame = physicsScene.getStepCount();
+            stepsAfterFrame = physicsScene.getStepClock().getStepCount();
     }
     control.detachReplayRecorder();
     SW_REQUIRE_EQUAL( kTickCount, world.getTick() );

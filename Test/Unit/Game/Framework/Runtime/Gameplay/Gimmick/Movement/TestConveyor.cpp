@@ -10,7 +10,6 @@
 #include "Engine/World/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Physics/Component/WheeledVehicleComponent.h"
-#include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 

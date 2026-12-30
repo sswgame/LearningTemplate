@@ -22,6 +22,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
+#include "Engine/World/Physics/Scene/Collider2DSweep.h"
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 
@@ -83,7 +84,7 @@ namespace sw::editor
         GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         inoutArgs._pActiveCamera    = EditorViewportClientViewModelInternal::findSceneViewCamera();
         inoutArgs._pCameraRegistry  = pManager != nullptr ? &pManager->getCameraRegistry() : nullptr;
-        inoutArgs._pListCollider    = pManager != nullptr ? &pManager->getSubsystem<sw::ScenePhysicsSubsystem>().getColliders2D() : nullptr;
+        inoutArgs._pListCollider    = pManager != nullptr ? &pManager->getSubsystem<sw::ScenePhysicsSubsystem>().getCollider2DSweep().getColliders().getItems() : nullptr;
         inoutArgs._pDebugDrawQueue  = &editor::EditorSubsystem::getSubsystem<DebugDrawQueueSubsystem>();
         inoutArgs._pObjectManager   = pManager;
     }
