@@ -43,6 +43,8 @@ namespace sw::editor
             static constexpr const utf8* kDefaultPresetName = "MyLook";
             static constexpr const utf8* kDefaultExportID   = "MyCharacter";
 
+            static constexpr CharacterBodyDataFileNames kBodyDataFileNames{};
+
             static hashed_string findPartName( const FitResult& result, uint32 partIndex )
             {
                 return partIndex < result._listPart.size() ? result._listPart[partIndex]._name : hashed_string{};
@@ -91,23 +93,14 @@ namespace sw::editor
         : _sockets{ stack, readInteraction }
         , _skeleton{}
         , _appearance{ stack, readInteraction }
-        , _bodyShapes{ stack, readInteraction }
-        , _bodyProfiles{ stack, readInteraction }
-        , _visuals{ stack, readInteraction }
-        , _arrBodyDataModel{ &_bodyShapes, &_bodyProfiles, &_visuals }
-        , _bodyShapesOpenedAsset{}
-        , _bodyProfilesOpenedAsset{}
-        , _visualsOpenedAsset{}
+        , _bodyData{ stack, readInteraction }
         , _pReloadWatch{ make_unique<AssetReloadWatch<SocketSet>>() }
         , _fit{}
         , _pItems{}
         , _database{}
         , _presetStore{}
-        , _stagedPresetStore{}
-        , _stagedSelection{}
-        , _stagedSelectionStep{ 0 }
-        , _thumbnailPresetName{}
-        , _thumbnailSlot{}
+        , _stagedPresets{}
+        , _stagedThumbnail{}
         , _writer{ writer }
         , _presetRequest{}
         , _thumbnailRequest{}
@@ -117,19 +110,13 @@ namespace sw::editor
         , _selectedClip{}
         , _preview{}
         , _previewReport{}
-        , _packRoot{}
-        , _packDataPath{}
-        , _packDataMessage{}
-        , _previewPresetID{}
-        , _previewWipeEvent{}
-        , _packDataState{ nullopt }
+        , _pack{}
         , _bClipNamesLoaded{ SW_FALSE }
         , _bTypeTableReady{ SW_FALSE }
         , _bDatabaseLoaded{ SW_FALSE }
         , _bHasFit{ SW_FALSE }
         , _bExternalChange{ SW_FALSE }
         , _bPreviewValid{ SW_FALSE }
-        , _bStagedSelection{ SW_FALSE }
         , _bPresetsRead{ SW_FALSE }
         , _bSaveAfterRead{ SW_FALSE }
         , _previewRevision{ 0 }
@@ -140,67 +127,51 @@ namespace sw::editor
 
     CharacterEditorViewModel::~CharacterEditorViewModel() = default;
 
-    uint32 CharacterEditorViewModel::getBodyDataSerializeMicros() const
-    {
-        uint32 micros = 0;
-        for ( const BodyDataEditModel* pModel : _arrBodyDataModel )
-        {
-            micros = MathUtil::max( micros, pModel->getLastSerializeMicros() );
-        }
-        return micros;
-    }
-
-    bool CharacterEditorViewModel::isBodyDataUnsaved() const
-    {
-        for ( const BodyDataEditModel* pModel : _arrBodyDataModel )
-        {
-            if ( pModel->isUnsaved() )
-                return true;
-        }
-        return false;
-    }
-
     void CharacterEditorViewModel::flushEdits()
     {
         _sockets.flushEdit();
         _appearance.flushEdit();
-        for ( BodyDataEditModel* pModel : _arrBodyDataModel )
+        _bodyData.flushEdits();
+    }
+
+    CharacterEditorViewModel::ActivePack CharacterEditorViewModel::ActivePack::read( const string& packRoot, CharacterEditorPackData& outData )
+    {
+        ActivePack pack{};
+        pack._root                 = packRoot;
+        const expected<void> path  = GamePackDataUtil::tryMakeTypePath( packRoot, CharacterEditorPackData::kDataType, pack._dataPath );
+        const bool           bNone = path.has_value() ? AssetIO::hasAsset( AssetID{ pack._dataPath } ) == false : path.error().type() == Error::Type::NotFound; // 매니페스트가 적지 않았거나 적은 파일이 없다
+        if ( bNone )
         {
-            pModel->flushEdit();
+            pack._result = ReadResult::Missing;
+            return pack;
         }
+        if ( path.has_value() == false )
+        {
+            pack._result  = ReadResult::Invalid;
+            pack._message = SW_LOCKEYFORMAT( "EdPlugin", "CharEdPackDataNoPath", TextArgumentList().addText( "reason", StringUtil::toString( path.error() ) ) );
+            return pack;
+        }
+        if ( outData.loadFromAsset( AssetID{ pack._dataPath } ) == false )
+        {
+            pack._result  = ReadResult::Invalid;
+            pack._message = SW_LOCKEYFORMAT( "EdPlugin", "CharEdPackDataUnreadable", TextArgumentList().addText( "path", pack._dataPath ) );
+            return pack;
+        }
+        pack._previewPresetID = hashed_string( string_view( outData._previewPresetID ) );
+        pack._wipeEvent       = outData._wipeEvent.empty() ? hashed_string{} : hashed_string( string_view( outData._wipeEvent ) );
+        pack._result          = ReadResult::Read;
+        return pack;
     }
 
     void CharacterEditorViewModel::ensurePackData()
     {
         const string& packRoot = editor::EditorSubsystem::getSubsystem<const GameConfig>()._packRoot.get();
-        if ( _packDataState != nullopt && packRoot == _packRoot )
+        if ( _pack._result.has_value() && packRoot == _pack._root )
             return;
-        _packRoot = packRoot;
-        _packDataMessage.clear();
-        const expected<void> path = GamePackDataUtil::tryMakeTypePath( packRoot, CharacterEditorPackData::kDataType, _packDataPath );
-        if ( path.has_value() == false && path.error().type() == Error::Type::NotFound )
-        {
-            _packDataState = ReadResult::Missing; // 이 팩 매니페스트가 캐릭터 편집 데이터를 적지 않았다
-            return;
-        }
-        if ( path.has_value() == false )
-        {
-            _packDataState   = ReadResult::Invalid;
-            _packDataMessage = SW_LOCKEYFORMAT( "EdPlugin", "CharEdPackDataNoPath", TextArgumentList().addText( "reason", StringUtil::toString( path.error() ) ) );
-            return;
-        }
-        if ( AssetIO::hasAsset( AssetID{ _packDataPath } ) == false )
-        {
-            _packDataState = ReadResult::Missing;
-            return;
-        }
         CharacterEditorPackData data;
-        if ( data.loadFromAsset( AssetID{ _packDataPath } ) == false )
-        {
-            _packDataState   = ReadResult::Invalid;
-            _packDataMessage = SW_LOCKEYFORMAT( "EdPlugin", "CharEdPackDataUnreadable", TextArgumentList().addText( "path", _packDataPath ) );
+        _pack = ActivePack::read( packRoot, data );
+        if ( _pack._result != ReadResult::Read )
             return;
-        }
         _paths._socketPath       = data._socketPath.path();
         _paths._skeletonPath     = data._skeletonPath.path();
         _paths._itemsPath        = data._itemsPath.path();
@@ -209,8 +180,6 @@ namespace sw::editor
         _paths._rigPath          = data._rigPath.path();
         _bClipNamesLoaded        = SW_FALSE; // 팩 데이터가 바뀌면 클립 목록을 다시 모은다
         _selectedClip            = hashed_string{};
-        _previewPresetID         = hashed_string( string_view( data._previewPresetID ) );
-        _previewWipeEvent        = data._wipeEvent.empty() ? hashed_string{} : hashed_string( string_view( data._wipeEvent ) );
         // 프리셋 내보내기 폴더는 외형 폴더에서 파생한다(기준은 팩 데이터의 외형 폴더 하나).
         const string exportFolder = PathUtil::joinPath( data._appearanceFolder.get(), AppearanceDatabase::kPresetFolder );
         _paths._exportFolder      = string_view( exportFolder );
@@ -219,7 +188,6 @@ namespace sw::editor
             _sockets.setMirrorRules( rules );
         else
             SW_LOG_ERROR_ID( "CharacterEditorViewModel.MirrorNamesUnreadable", "Mirror name table '%#' could not be loaded - left/right pairs are not found", data._mirrorNames.get() );
-        _packDataState = ReadResult::Read;
     }
 
     void CharacterEditorViewModel::ensureTypeTable()
@@ -293,84 +261,174 @@ namespace sw::editor
             _bExternalChange = SW_FALSE;
     }
 
-    void CharacterEditorViewModel::openBodyDataFile( BodyDataEditModel& model, string_view assetPath, string& inoutOpenedAsset )
+    CharacterEditorViewModel::BodyDataFiles::File::File( CommandStack& stack, const InteractionDelegate& readInteraction )
+        : _model{ stack, readInteraction }
+        , _openedAsset{}
+    {
+    }
+
+    CharacterEditorViewModel::BodyDataFiles::BodyDataFiles( CommandStack& stack, const InteractionDelegate& readInteraction )
+        : _arrFile{}
+    {
+        for ( unique_ptr<File>& pFile : _arrFile )
+        {
+            pFile = make_unique<File>( stack, readInteraction );
+        }
+    }
+
+    BodyDataEditModel& CharacterEditorViewModel::BodyDataFiles::getModel( const utf8* CharacterBodyDataFileNames::* pFileName )
+    {
+        return _arrFile[FileRows::getIndex( CharacterEditorViewModelInternal::kBodyDataFileNames, pFileName )]->_model;
+    }
+
+    bool CharacterEditorViewModel::BodyDataFiles::isUnsaved() const
+    {
+        for ( const unique_ptr<File>& pFile : _arrFile )
+        {
+            if ( pFile->_model.isUnsaved() )
+                return true;
+        }
+        return false;
+    }
+
+    uint32 CharacterEditorViewModel::BodyDataFiles::getMaxSerializeMicros() const
+    {
+        uint32 micros = 0;
+        for ( const unique_ptr<File>& pFile : _arrFile )
+        {
+            micros = MathUtil::max( micros, pFile->_model.getLastSerializeMicros() );
+        }
+        return micros;
+    }
+
+    void CharacterEditorViewModel::BodyDataFiles::flushEdits()
+    {
+        for ( const unique_ptr<File>& pFile : _arrFile )
+        {
+            pFile->_model.flushEdit();
+        }
+    }
+
+    void CharacterEditorViewModel::BodyDataFiles::File::open( string_view assetPath, AssetWriter& writer, string& outStatus )
     {
         if ( assetPath.empty() )
         {
-            if ( model.isUnsaved() == false )
+            if ( _model.isUnsaved() == false )
             {
-                model.close();
-                inoutOpenedAsset.clear();
+                _model.close();
+                _openedAsset.clear();
             }
             return;
         }
-        if ( string_view( inoutOpenedAsset ) == assetPath )
+        if ( string_view( _openedAsset ) == assetPath )
             return; // 이 id 는 이미 열었거나 열기에 실패했다 — 그리기마다 경로를 풀고 깨진 파일을 다시 읽지 않는다(실패는 `loadAppearanceData` 가 성공한 뒤에 다시 시도한다)
         const optional<DiskPath> diskPath = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( assetPath );
         if ( diskPath.has_value() == false )
         {
-            inoutOpenedAsset = assetPath;
-            _status          = SW_LOCKEYFORMAT( "EdPlugin", "CharEdBodyDataNoDiskPath", TextArgumentList().addText( "path", assetPath ) );
+            _openedAsset = assetPath;
+            outStatus    = SW_LOCKEYFORMAT( "EdPlugin", "CharEdBodyDataNoDiskPath", TextArgumentList().addText( "path", assetPath ) );
             return;
         }
-        const bool bSameFileOpen = model.isOpen() && model.getDiskPath() == *diskPath;
-        if ( model.isUnsaved() || bSameFileOpen )
+        const bool bSameFileOpen = _model.isOpen() && _model.getDiskPath() == *diskPath;
+        if ( _model.isUnsaved() || bSameFileOpen )
         {
             if ( bSameFileOpen )
-                inoutOpenedAsset = assetPath; // 같은 디스크 파일이 다른 id 로 열려 있었다 — 이 id 로 기억한다
-            return;                           // 고친 파일은 다시 읽지 않는다 — 같은 파일은 이미 열렸다
+                _openedAsset = assetPath; // 같은 디스크 파일이 다른 id 로 열려 있었다 — 이 id 로 기억한다
+            return;                       // 고친 파일은 다시 읽지 않는다 — 같은 파일은 이미 열렸다
         }
         const AssetReadBaseline baseline{ *diskPath };
-        if ( model.openFile( *diskPath ) == false )
+        _openedAsset = assetPath;
+        if ( _model.openFile( *diskPath ) )
+            writer.acceptRead( baseline );
+        else
+            outStatus = _model.getError();
+    }
+
+    void CharacterEditorViewModel::BodyDataFiles::open( string_view bodyPartAsset, string_view appearanceFolder, AssetWriter& writer, string& outStatus )
+    {
+        const span<const utf8* const> listFileName = FileRows::view( CharacterEditorViewModelInternal::kBodyDataFileNames );
+        for ( size_t index = 0; index < listFileName.size(); ++index )
         {
-            inoutOpenedAsset = assetPath;
-            _status          = model.getError();
-            return;
+            string assetPath;
+            if ( listFileName[index] == nullptr )
+                assetPath = bodyPartAsset;
+            else if ( appearanceFolder.empty() == false )
+                assetPath = PathUtil::joinPath( appearanceFolder, listFileName[index] );
+            _arrFile[index]->open( assetPath, writer, outStatus );
         }
-        inoutOpenedAsset = assetPath;
-        _writer.acceptRead( baseline );
+    }
+
+    expected<void, string> CharacterEditorViewModel::BodyDataFiles::save( AssetWriter& writer, bool& outbAppearanceDataWritten )
+    {
+        const span<const utf8* const> listFileName = FileRows::view( CharacterEditorViewModelInternal::kBodyDataFileNames );
+        expected<void, string>        result{};
+        outbAppearanceDataWritten = false;
+        for ( size_t index = 0; index < listFileName.size(); ++index )
+        {
+            BodyDataEditModel& model = _arrFile[index]->_model;
+            if ( model.isUnsaved() == false )
+                continue;
+            if ( model.save( writer ) == false )
+            {
+                result = unexpected( model.getError() );
+                continue;
+            }
+            outbAppearanceDataWritten = outbAppearanceDataWritten || listFileName[index] != nullptr;
+            SW_LOG_INFO_ID( "CharacterEditorViewModel.BodyDataSaved", "Body data file saved to %#", model.getDiskPath().c_str() );
+        }
+        return result;
+    }
+
+    void CharacterEditorViewModel::BodyDataFiles::collectFilesToSave( vector<string>& outListPath ) const
+    {
+        for ( const unique_ptr<File>& pFile : _arrFile )
+        {
+            if ( pFile->_model.isUnsaved() && pFile->_model.getDiskPath().empty() == false )
+                outListPath.push_back( pFile->_model.getDiskPath().str() );
+        }
+    }
+
+    void CharacterEditorViewModel::BodyDataFiles::revertToSaved()
+    {
+        for ( const unique_ptr<File>& pFile : _arrFile )
+        {
+            if ( pFile->_model.revertToSaved() == false )
+                SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorBodyDataEdits", "Character Editor: the body data edits could not be discarded - %#", pFile->_model.getError().c_str() );
+        }
+    }
+
+    void CharacterEditorViewModel::BodyDataFiles::clearFailedFiles()
+    {
+        for ( const unique_ptr<File>& pFile : _arrFile )
+        {
+            if ( pFile->_model.isOpen() == false )
+                pFile->_openedAsset.clear();
+        }
     }
 
     void CharacterEditorViewModel::openBodyData( const hashed_string& bodyShapesAsset )
     {
-        const string_view folder( _paths._appearanceFolder.c_str() );
-        openBodyDataFile( _bodyShapes, bodyShapesAsset.view(), _bodyShapesOpenedAsset );
-        openBodyDataFile( _bodyProfiles, folder.empty() ? string_view{} : string_view( PathUtil::joinPath( folder, AppearanceDatabase::kBodyProfilesFile ) ), _bodyProfilesOpenedAsset );
-        openBodyDataFile( _visuals, folder.empty() ? string_view{} : string_view( PathUtil::joinPath( folder, AppearanceDatabase::kItemVisualsFile ) ), _visualsOpenedAsset );
+        _bodyData.open( bodyShapesAsset.view(), _paths._appearanceFolder, _writer, _status );
     }
 
     bool CharacterEditorViewModel::saveBodyData( AssetWriter& writer )
     {
-        string saveError;
-        bool   bSaved  = true;
-        bool   bReload = false;
-        for ( BodyDataEditModel* pModel : _arrBodyDataModel )
-        {
-            if ( pModel->isUnsaved() == false )
-                continue;
-            if ( pModel->save( writer ) == false )
-            {
-                saveError = pModel->getError();
-                bSaved    = false;
-                continue;
-            }
-            bReload = bReload || pModel != &_bodyShapes;
-            SW_LOG_INFO_ID( "CharacterEditorViewModel.BodyDataSaved", "Body data file saved to %#", pModel->getDiskPath().c_str() );
-        }
+        bool                         bAppearanceDataWritten = false;
+        const expected<void, string> saved                  = _bodyData.save( writer, bAppearanceDataWritten );
         // 몸 프로필 · 구간은 이 창의 외형 데이터가 읽은 것이다 — 다시 읽어야 미리보기 몸이 새 값을 입는다(채널 매핑은 공유 캐시의 파일 감시가 다시 읽는다).
         // 다른 파일 저장이 실패해도 쓴 파일이 있으면 읽는다(다시 저장할 때 그 파일은 고친 것이 아니라 읽을 계기가 없다).
-        if ( bReload )
+        if ( bAppearanceDataWritten )
             loadAppearanceData();
-        if ( bSaved == false )
-            _status = saveError; // 다시 읽기가 상태 줄을 비우므로 그 뒤에 남긴다
-        return bSaved;
+        if ( saved.has_value() == false )
+            _status = saved.error(); // 다시 읽기가 상태 줄을 비우므로 그 뒤에 남긴다
+        return saved.has_value();
     }
 
     bool CharacterEditorViewModel::saveFiles( AssetWriter& writer )
     {
         _status.clear();
         // 몸 데이터를 먼저 쓴다 — 그 뒤의 다시 읽기가 상태 줄을 비우므로 소켓 실패 사유는 나중에 남긴다
-        bool bSaved = isBodyDataUnsaved() == false || saveBodyData( writer );
+        bool bSaved = _bodyData.isUnsaved() == false || saveBodyData( writer );
         if ( _sockets.isUnsaved() )
         {
             const string_view        socketPath( _paths._socketPath.c_str() );
@@ -393,22 +451,14 @@ namespace sw::editor
     {
         if ( _sockets.isUnsaved() )
             outListAssetID.push_back( _paths._socketPath );
-        for ( const BodyDataEditModel* pModel : _arrBodyDataModel )
-        {
-            if ( pModel->isUnsaved() && pModel->getDiskPath().empty() == false )
-                outListAssetID.push_back( pModel->getDiskPath().str() );
-        }
+        _bodyData.collectFilesToSave( outListAssetID );
     }
 
     void CharacterEditorViewModel::revert()
     {
         if ( _sockets.isUnsaved() && _sockets.revertToSaved() == false )
             SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorSocketEdits", "Character Editor: the socket edits could not be discarded - the saved state did not read back" );
-        for ( BodyDataEditModel* pModel : _arrBodyDataModel )
-        {
-            if ( pModel->revertToSaved() == false )
-                SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorBodyDataEdits", "Character Editor: the body data edits could not be discarded - %#", pModel->getError().c_str() );
-        }
+        _bodyData.revertToSaved();
         _selectedSocket = hashed_string{};
         _status.clear();
     }
@@ -498,13 +548,7 @@ namespace sw::editor
         _status.clear();
         _bPreviewValid   = SW_FALSE;
         _bDatabaseLoaded = SW_TRUE;
-        // 열기에 실패한 몸 데이터 파일은 다음 그리기에서 다시 시도한다
-        if ( _bodyShapes.isOpen() == false )
-            _bodyShapesOpenedAsset.clear();
-        if ( _bodyProfiles.isOpen() == false )
-            _bodyProfilesOpenedAsset.clear();
-        if ( _visuals.isOpen() == false )
-            _visualsOpenedAsset.clear();
+        _bodyData.clearFailedFiles(); // 다음 그리기에서 다시 연다
     }
 
     CharacterEditorStoreSubsystem* CharacterEditorViewModel::findLocalStore()
@@ -570,34 +614,29 @@ namespace sw::editor
 
     void CharacterEditorViewModel::writeSelectionAsPreset()
     {
-        UserAppearancePresetStore staged    = _presetStore;
-        const AppearanceSelection selection = _appearance.getSelection();
-        if ( staged.savePreset( string_view{ _paths._presetName.c_str() }, selection, _database ) == false )
+        StagedPresetWrite staged{
+            _presetStore, StagedPresetWrite::SavedSelection{ _appearance.getSelection(), _appearance.getEditStep() }
+        };
+        if ( staged._store.savePreset( string_view{ _paths._presetName.c_str() }, staged._savedSelection->_selection, _database ) == false )
         {
             _status = SW_LOCKEY( "EdPlugin", "CharEdPresetNeedsName" );
             return;
         }
-        submitPresetWrite( std::move( staged ), &selection );
+        submitPresetWrite( std::move( staged ) );
     }
 
-    void CharacterEditorViewModel::submitPresetWrite( UserAppearancePresetStore staged, const AppearanceSelection* pSavedSelection )
+    void CharacterEditorViewModel::submitPresetWrite( StagedPresetWrite staged )
     {
         CharacterEditorStoreSubsystem* const pStore = findLocalStore();
         if ( pStore == nullptr )
             return;
         vector<uint8> bytes;
-        if ( staged.writeBytes( bytes ) == false )
+        if ( staged._store.writeBytes( bytes ) == false )
         {
             _status = SW_LOCKEY( "EdPlugin", "CharEdPresetsNotWritable" );
             return;
         }
-        _stagedPresetStore = std::move( staged );
-        _bStagedSelection  = pSavedSelection != nullptr;
-        if ( pSavedSelection != nullptr )
-        {
-            _stagedSelection     = *pSavedSelection;
-            _stagedSelectionStep = _appearance.getEditStep(); // 맡긴 선택은 지금 선택이다 — 쓰기가 끝나면 이 단계가 저장 지점이다
-        }
+        _stagedPresets = std::move( staged );
         _presetRequest = pStore->getChannel().submitWrite( CharacterEditorStoreSubsystem::kPresetSlot, std::move( bytes ), LocalStoreWriteParams{},
                                                            SW_DELEGATE_METHOD( LocalStoreChannel::CompletionFunction, &CharacterEditorViewModel::onPresetsWritten, this ) );
         _status        = SW_LOCKEY( "EdPlugin", "CharEdPresetsSaving" );
@@ -612,9 +651,9 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorPresetSlot", "Character Editor: preset slot %# could not be written (result %#)", completion._slot.c_str(), static_cast<int32>( completion._result ) );
             return;
         }
-        _presetStore = std::move( _stagedPresetStore );
-        if ( _bStagedSelection )
-            _appearance.markSaved( _stagedSelection, _stagedSelectionStep );
+        _presetStore = std::move( _stagedPresets._store );
+        if ( _stagedPresets._savedSelection.has_value() )
+            _appearance.markSaved( _stagedPresets._savedSelection->_selection, _stagedPresets._savedSelection->_editStep );
         _status.clear();
         SW_LOG_INFO_ID( "CharacterEditor.PresetsSaved", "Character Editor: presets saved to slot %# (%# presets)", completion._slot.c_str(), static_cast<uint32>( _presetStore.getPresets().size() ) );
     }
@@ -650,26 +689,25 @@ namespace sw::editor
         CharacterEditorStoreSubsystem* const pStore = findLocalStore();
         if ( pStore == nullptr || isPresetRequestPending() )
             return;
-        _thumbnailPresetName = string{ presetName };
-        _thumbnailSlot       = CharacterEditorStoreSubsystem::makeThumbnailSlot( _presetStore, presetName );
-        _thumbnailRequest    = pStore->getChannel().submitWrite( _thumbnailSlot, std::move( pngBytes ), LocalStoreWriteParams{},
-                                                                 SW_DELEGATE_METHOD( LocalStoreChannel::CompletionFunction, &CharacterEditorViewModel::onThumbnailWritten, this ) );
-        _status              = SW_LOCKEY( "EdPlugin", "CharEdThumbnailSaving" );
+        _stagedThumbnail  = StagedThumbnail{ string{ presetName }, CharacterEditorStoreSubsystem::makeThumbnailSlot( _presetStore, presetName ) };
+        _thumbnailRequest = pStore->getChannel().submitWrite( _stagedThumbnail._slot, std::move( pngBytes ), LocalStoreWriteParams{},
+                                                              SW_DELEGATE_METHOD( LocalStoreChannel::CompletionFunction, &CharacterEditorViewModel::onThumbnailWritten, this ) );
+        _status           = SW_LOCKEY( "EdPlugin", "CharEdThumbnailSaving" );
     }
 
     void CharacterEditorViewModel::onThumbnailWritten( const LocalStoreCompletion& completion )
     {
-        UserAppearancePresetStore staged      = _presetStore;
-        const bool                bAttachable = completion._result == LocalStoreResult::Ok && staged.setThumbnailSlot( _thumbnailPresetName, _thumbnailSlot );
+        StagedPresetWrite staged{ _presetStore, nullopt };
+        const bool        bAttachable = completion._result == LocalStoreResult::Ok && staged._store.setThumbnailSlot( _stagedThumbnail._presetName, _stagedThumbnail._slot );
         if ( bAttachable == false )
         {
             _status = SW_LOCKEY( "EdPlugin", "CharEdThumbnailStoreFailed" );
-            SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorThumbnailSlot", "Character Editor: thumbnail slot %# of preset '%#' could not be stored (result %#)", _thumbnailSlot.c_str(), _thumbnailPresetName.c_str(),
+            SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorThumbnailSlot", "Character Editor: thumbnail slot %# of preset '%#' could not be stored (result %#)", _stagedThumbnail._slot.c_str(), _stagedThumbnail._presetName.c_str(),
                              static_cast<int32>( completion._result ) );
             return;
         }
-        SW_LOG_INFO_ID( "CharacterEditor.ThumbnailStored", "Character Editor: thumbnail of preset '%#' stored in slot %#", _thumbnailPresetName.c_str(), _thumbnailSlot.c_str() );
-        submitPresetWrite( std::move( staged ), nullptr );
+        SW_LOG_INFO_ID( "CharacterEditor.ThumbnailStored", "Character Editor: thumbnail of preset '%#' stored in slot %#", _stagedThumbnail._presetName.c_str(), _stagedThumbnail._slot.c_str() );
+        submitPresetWrite( std::move( staged ) );
     }
 
     bool CharacterEditorViewModel::exportDataPreset()
@@ -724,7 +762,7 @@ namespace sw::editor
     {
         AppearanceSelection selection = _appearance.getSelection();
         if ( selection._basePresetID.empty() )
-            selection._basePresetID = _previewPresetID;
+            selection._basePresetID = _pack._previewPresetID;
         return selection;
     }
 
@@ -735,7 +773,7 @@ namespace sw::editor
         hashed_string schemaID = selection._schema;
         if ( schemaID.empty() )
         {
-            const CharacterAppearanceDef* pPreset = _database.getPresets().findPreset( selection._basePresetID.empty() ? _previewPresetID : selection._basePresetID );
+            const CharacterAppearanceDef* pPreset = _database.getPresets().findPreset( selection._basePresetID.empty() ? _pack._previewPresetID : selection._basePresetID );
             if ( pPreset != nullptr )
                 schemaID = pPreset->_schema;
         }

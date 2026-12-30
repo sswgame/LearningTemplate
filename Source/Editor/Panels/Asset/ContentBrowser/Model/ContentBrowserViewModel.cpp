@@ -16,6 +16,7 @@
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Base/Workspace/Asset/IEditorAssetTypeActions.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
@@ -148,6 +149,18 @@ namespace sw::editor
         _bSelectedOther = _listFilter[index]._bOther;
     }
 
+    void ContentBrowserViewModel::TypeFilter::selectByLabel( string_view label )
+    {
+        for ( uint32 index = 0; index < static_cast<uint32>( _listFilter.size() ); ++index )
+        {
+            if ( label.empty() || label == _listFilter[index]._pLabel )
+            {
+                select( index ); // All 이 맨 앞이다
+                return;
+            }
+        }
+    }
+
     bool ContentBrowserViewModel::TypeFilter::matches( string_view path ) const
     {
         if ( _bSelectedOther )
@@ -155,6 +168,110 @@ namespace sw::editor
         if ( _selectedType.isUnknown() )
             return true;
         return EditorAssetTypeRegistry::matches( _selectedType, path );
+    }
+
+    ContentBrowserViewModel::CollectionBrowser::CollectionBrowser()
+        : _store{}
+        , _nameInput{}
+        , _activeName{}
+        , _bActiveShared{ SW_FALSE }
+        , _bLoaded{ SW_FALSE }
+    {
+    }
+
+    void ContentBrowserViewModel::CollectionBrowser::load()
+    {
+        if ( _bLoaded == SW_TRUE )
+            return;
+        _store.loadFiles( ContentBrowserCollectionStore::getLocalFilePath(), ContentBrowserCollectionStore::getSharedFilePath() );
+        _bLoaded = SW_TRUE;
+    }
+
+    const ContentBrowserCollection* ContentBrowserViewModel::CollectionBrowser::findActive() const
+    {
+        return _activeName.empty() ? nullptr : _store.findCollection( _activeName, _bActiveShared == SW_TRUE );
+    }
+
+    bool ContentBrowserViewModel::CollectionBrowser::isActive( const ContentBrowserCollection& collection ) const
+    {
+        return collection.getName() == _activeName && collection.isShared() == ( _bActiveShared == SW_TRUE );
+    }
+
+    void ContentBrowserViewModel::CollectionBrowser::open( const ContentBrowserCollection& collection )
+    {
+        _activeName    = collection.getName();
+        _bActiveShared = collection.isShared() ? SW_TRUE : SW_FALSE;
+    }
+
+    void ContentBrowserViewModel::CollectionBrowser::close()
+    {
+        _activeName.clear();
+    }
+
+    void ContentBrowserViewModel::CollectionBrowser::addAsset( string_view name, bool bShared, string_view assetID )
+    {
+        if ( _store.addToCollection( name, bShared, assetID ) )
+            saveFile( bShared );
+    }
+
+    void ContentBrowserViewModel::CollectionBrowser::removeAssetFromActive( string_view assetID )
+    {
+        const bool bShared = _bActiveShared == SW_TRUE;
+        if ( _store.removeFromCollection( _activeName, bShared, assetID ) )
+            saveFile( bShared );
+    }
+
+    void ContentBrowserViewModel::CollectionBrowser::removeActive()
+    {
+        const bool bShared = _bActiveShared == SW_TRUE;
+        if ( _store.removeCollection( _activeName, bShared ) )
+            saveFile( bShared );
+        close();
+    }
+
+    void ContentBrowserViewModel::CollectionBrowser::saveSearch( string_view typeFilterLabel, string_view searchText )
+    {
+        if ( _store.saveSearch( ContentBrowserCollectionStore::SavedSearch{ _nameInput._name, string{ typeFilterLabel }, string{ searchText }, _nameInput._bShared } ) )
+            saveFile( _nameInput._bShared );
+    }
+
+    void ContentBrowserViewModel::CollectionBrowser::createCollection( string_view firstAssetID )
+    {
+        if ( _store.createCollection( _nameInput._name, _nameInput._bShared ) == false )
+            return;
+        if ( firstAssetID.empty() == false )
+            (void)_store.addToCollection( _nameInput._name, _nameInput._bShared, firstAssetID ); // 방금 만든 빈 컬렉션이라 겹치지 않는다
+        saveFile( _nameInput._bShared );
+    }
+
+    void ContentBrowserViewModel::CollectionBrowser::saveFile( bool bShared )
+    {
+        (void)_store.saveFile( bShared ? ContentBrowserCollectionStore::getSharedFilePath() : ContentBrowserCollectionStore::getLocalFilePath(), bShared ); // 실패는 saveFile 이 알린다
+    }
+
+    ContentBrowserViewModel::PreviewPathCache::PreviewPathCache()
+        : _mapPath{}
+        , _sourceRevision{ 0 }
+        , _registryGeneration{ 0 }
+    {
+    }
+
+    const string& ContentBrowserViewModel::PreviewPathCache::getOrCreate( const IEditorAssetTypeActions& actions, const string& assetID, uint64 sourceRevision )
+    {
+        const uint32 registryGeneration = EditorAssetTypeRegistry::getGeneration();
+        const bool   bStale             = registryGeneration != _registryGeneration || sourceRevision != _sourceRevision;
+        if ( bStale || _mapPath.size() > kMaxCount )
+        {
+            // 종류가 바뀌면 같은 경로의 미리보기도 바뀐다. 색인이 `Content/` 변경을 따라오면 색인에서 고른 그림(머티리얼의 알베도)도 다시 고른다.
+            // 폴더를 오래 돌아다닌 뒤의 부풀음도 같은 길로 비운다.
+            _mapPath.clear();
+            _registryGeneration = registryGeneration;
+            _sourceRevision     = sourceRevision;
+        }
+        const auto found = _mapPath.find( assetID );
+        if ( found != _mapPath.end() )
+            return found->second;
+        return _mapPath.emplace( assetID, actions.findImagePreviewPath( assetID, getReferenceIndex() ) ).first->second;
     }
 
     ContentBrowserViewModel::ImportQueue::ImportQueue()
@@ -216,6 +333,8 @@ namespace sw::editor
         , _seenContentChangeSerial{ 0 }
         , _visibleInputRevision{ 1 }
         , _previewSourceRevision{ 0 }
+        , _previewPathCache{}
+        , _collectionBrowser{}
         , _visibleCache{}
         , _listExpandedSourceID{}
         , _listGamePackRoot{}
@@ -592,6 +711,23 @@ namespace sw::editor
         if ( entry._absolutePath.isSamePath( _selectedAssetAbs ) )
             return true;
         return bFolderToo && entry._bIsFolder && entry._absolutePath.isSamePath( _selectedFolderAbs );
+    }
+
+    void ContentBrowserViewModel::applySavedSearch( const ContentBrowserCollectionStore::SavedSearch& search )
+    {
+        _typeFilter.selectByLabel( search._typeFilterLabel );
+        _collectionBrowser.close();
+    }
+
+    void ContentBrowserViewModel::saveSearch( string_view searchText )
+    {
+        _collectionBrowser.saveSearch( _typeFilter.getSelectedIndex() == 0 ? string_view{} : string_view{ _typeFilter.getSelectedLabel() }, searchText );
+    }
+
+    void ContentBrowserViewModel::createCollection()
+    {
+        const bool bFileSelected = _selectedAssetAbs.empty() == false && FileUtil::isFolder( _selectedAssetAbs ) == false;
+        _collectionBrowser.createCollection( bFileSelected ? editor::EditorSubsystem::getSubsystem<AssetPaths>().toAssetID( _selectedAssetAbs ) : string{} );
     }
 
     void ContentBrowserViewModel::selectAfterFileChange( const AbsolutePath& absolutePath )

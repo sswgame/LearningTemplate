@@ -503,7 +503,7 @@ namespace sw::editor
 
         drawPropertyRowMenu( row );
 
-        // 기본값과 다르면 이름 영역 끝에 되돌리기 버튼(언리얼의 노란 화살표)을 둔다. 기본값은 모델이 고른다(`PropertyGridViewModel::findDefaultInstance` — 프리팹 원형, CDO, 메타 텍스트 차례).
+        // 기본값과 다르면 이름 영역 끝에 되돌리기 버튼(언리얼의 노란 화살표)을 둔다. 기본값은 모델이 고른다(`PropertyGridViewModel::BoundTarget::findDefaultInstance` — 프리팹 원형, CDO, 메타 텍스트 차례).
         if ( row._bModified != SW_FALSE )
         {
             if ( EditorWidgets::drawButton( { EditorButtonType::Small, "##reset", false, SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EditorInspector", "ResetToDefaultTooltip" ) } ) )

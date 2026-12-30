@@ -483,7 +483,7 @@ SW_TEST_CASE( CharacterEditorViewModelTest, BodyDataEditsMakeTheDocumentDirty )
     CommandStack             stack{ kTestLimit };
     CharacterEditorViewModel model{ writer, stack, CharacterEditorViewModel::InteractionDelegate{} };
     SW_EXPECT_FALSE( model.isUnsaved() );
-    BodyDataEditModel& shapes = model.getBodyShapesModel();
+    BodyDataEditModel& shapes = model.getBodyData().getModel( &CharacterBodyDataFileNames::_pShapes );
     SW_REQUIRE_TRUE( BodyDataEditModelTestAccess::openText( shapes, R"(<BodyShapeSet><Axis name="Waist.Width" min="-1" max="1" default="0"/></BodyShapeSet>)", {} ) );
     SW_EXPECT_FALSE( model.isUnsaved() );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::addAxis( shapes, hashed_string( "Bust.Lift" ) ) );
@@ -498,9 +498,9 @@ SW_TEST_CASE( CharacterEditorViewModelTest, RevertDiscardsBodyDataEdits )
     AssetWriter              writer{ AssetWriteBaseline::Captured };
     CommandStack             stack{ kTestLimit };
     CharacterEditorViewModel model{ writer, stack, CharacterEditorViewModel::InteractionDelegate{} };
-    BodyDataEditModel&       shapes   = model.getBodyShapesModel();
-    BodyDataEditModel&       profiles = model.getBodyProfilesModel();
-    BodyDataEditModel&       visuals  = model.getVisualsModel();
+    BodyDataEditModel&       shapes   = model.getBodyData().getModel( &CharacterBodyDataFileNames::_pShapes );
+    BodyDataEditModel&       profiles = model.getBodyData().getModel( &CharacterBodyDataFileNames::_pProfiles );
+    BodyDataEditModel&       visuals  = model.getBodyData().getModel( &CharacterBodyDataFileNames::_pVisuals );
     SW_REQUIRE_TRUE( BodyDataEditModelTestAccess::openText( shapes, R"(<BodyShapeSet><Axis name="Waist.Width" min="-1" max="1" default="0"/></BodyShapeSet>)", {} ) );
     SW_REQUIRE_TRUE( BodyDataEditModelTestAccess::openText( profiles, kProfilesText, {} ) );
     SW_REQUIRE_TRUE( BodyDataEditModelTestAccess::openText( visuals, R"(<ItemVisualCatalog><ItemVisual id="suit"><Part name="Body"><Section name="mi_cloth"/></Part></ItemVisual></ItemVisualCatalog>)", {} ) );

@@ -30,6 +30,27 @@ SW_TEST_CASE( ContentBrowserViewModelTest, TypeFilterRevisionTracksChanges, ._pT
     SW_EXPECT_EQUAL( selected, filter.getRevision() );
 }
 
+/** @brief [ContentBrowserViewModelTest] 저장 검색을 걸면 그 종류 필터로 바뀌고, 라벨이 비면 All, 없는 라벨이면 그대로다 */
+SW_TEST_CASE( ContentBrowserViewModelTest, SavedSearchRestoresTypeFilter, ._pTags = "editorApp" )
+{
+    ContentBrowserViewModel              model;
+    ContentBrowserViewModel::TypeFilter& filter = model.getTypeFilter();
+    filter.sync();
+    SW_REQUIRE_TRUE( filter.getFilters().size() >= 2 );
+
+    ContentBrowserCollectionStore::SavedSearch search{ "Crates", filter.getFilters()[1]._pLabel, "crate", false };
+    model.applySavedSearch( search );
+    SW_EXPECT_EQUAL( uint32{ 1 }, filter.getSelectedIndex() );
+
+    search._typeFilterLabel = "NoSuchType"; // 내려간 플러그인의 종류
+    model.applySavedSearch( search );
+    SW_EXPECT_EQUAL( uint32{ 1 }, filter.getSelectedIndex() );
+
+    search._typeFilterLabel.clear();
+    model.applySavedSearch( search );
+    SW_EXPECT_EQUAL( uint32{ 0 }, filter.getSelectedIndex() );
+}
+
 /** @brief [ContentBrowserViewModelTest] 항목이 없으면 보이는 목록도 비고, 같은 입력의 다시 부름은 같은 목록을 돌려준다 */
 SW_TEST_CASE( ContentBrowserViewModelTest, VisibleEntriesAreReusedForTheSameInput, ._pTags = "editorApp" )
 {

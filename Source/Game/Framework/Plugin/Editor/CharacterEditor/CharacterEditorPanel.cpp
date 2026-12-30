@@ -228,7 +228,7 @@ namespace sw::editor
     EditInteraction CharacterEditorPanel::readEditInteraction() const
     {
         // 위젯 끌기 · 기즈모 끌기 · 몸 표면 층 끌기 가운데 하나라도 쥐고 있으면 편집이 한 구간이다
-        const bool bHolding = EditorWidgets::getEditInteraction() == EditInteraction::Continuous || _gizmo.isDragging() || _preview.isPickDragging();
+        const bool bHolding = EditorWidgets::getEditInteraction() == EditInteraction::Continuous || _gizmo.isDragging() || _preview.getPicking().isDragging();
         return bHolding ? EditInteraction::Continuous : EditInteraction::Commit;
     }
 
@@ -241,18 +241,18 @@ namespace sw::editor
         beginPreviewFrame();
         updateFocusedDocument();
         _preview.pollThumbnailCapture();
-        if ( _document.getPackDataState() == ReadResult::Read )
+        if ( _document.getPack()._result == ReadResult::Read )
             ensureDocumentLoaded(); // 팩 데이터가 경로 칸을 채운 뒤에 읽는다
-        if ( _document.getPackDataState() == ReadResult::Missing )
+        if ( _document.getPack()._result == ReadResult::Missing )
         {
             fixed_string<constant::buffer::kMax512> hint;
-            formatstring( hint, "This game has no character editor data (%#)", _document.getPackDataPath() );
+            formatstring( hint, "This game has no character editor data (%#)", _document.getPack()._dataPath );
             EditorWidgets::drawEmptyHint( hint.c_str() );
             return;
         }
-        if ( _document.getPackDataState() == ReadResult::Invalid )
+        if ( _document.getPack()._result == ReadResult::Invalid )
         {
-            EditorWidgets::drawEmptyHint( _document.getPackDataMessage().c_str() );
+            EditorWidgets::drawEmptyHint( _document.getPack()._message.c_str() );
             return;
         }
         _document.ensureTypeTable();
@@ -321,7 +321,7 @@ namespace sw::editor
             EditorAutomationTags::record( "charactereditor.rigPreview" );
         }
         const AppearanceSelection& selection = _document.getAppearanceModel().getSelection();
-        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "WearingOnBasePreset", TextArgumentList().addText( "wearing", selection._listSlot.empty() ? "none" : "selection" ).addText( "basePresetID", selection._basePresetID.empty() ? _document.getPreviewPresetID().c_str() : selection._basePresetID.c_str() ).addInteger( "appearance", static_cast<int64>( preview._assembleCount ) ) ).c_str() );
+        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "WearingOnBasePreset", TextArgumentList().addText( "wearing", selection._listSlot.empty() ? "none" : "selection" ).addText( "basePresetID", selection._basePresetID.empty() ? _document.getPack()._previewPresetID.c_str() : selection._basePresetID.c_str() ).addInteger( "appearance", static_cast<int64>( preview._assembleCount ) ) ).c_str() );
         const float2  available = float2{ ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y };
         const float32 minHeight = CharacterEditorPanelInternal::kPreviewHeight.toScreen();
         // 뷰포트가 남은 높이를 모두 차지하면 슬라이더가 늘 접힌 아래로 밀려 스크롤 없이는 닿지 못한다 — 펼쳐졌을 때는 아래 몇 줄 자리를 남긴다.
@@ -654,8 +654,8 @@ namespace sw::editor
         _preview.gatherBodyTab( getPreviewScene() );
         const BodyCustomizationViewState& state = _preview.getBodyState();
         _document.openBodyData( state._bodyShapes ); // 고친 파일은 다시 읽지 않는다
-        _published._bodyDataDirty           = _document.isBodyDataUnsaved() ? 1u : 0u;
-        _published._bodyDataSerializeMicros = _document.getBodyDataSerializeMicros();
+        _published._bodyDataDirty           = _document.getBodyData().isUnsaved() ? 1u : 0u;
+        _published._bodyDataSerializeMicros = _document.getBodyData().getMaxSerializeMicros();
         _published._bodyLayerCount          = static_cast<uint32>( state._listLayer.size() );
         _published._bodyHiddenSlotCount     = static_cast<uint32>( ContainerUtil::countIf( state._listSlot, []( const BodyCustomizationViewState::SlotRow& row )
         { return row._bHidden == SW_TRUE; } ) );
@@ -700,12 +700,12 @@ namespace sw::editor
     {
         // 되돌리기는 창 위의 되돌리기 줄(`drawHistoryRow`)이 한다. 몸 데이터 세 파일의 편집도 창 스택에 고친 차례대로 오른다.
         {
-            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.isBodyDataUnsaved() == false );
+            const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _document.getBodyData().isUnsaved() == false );
             if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "BodyDataSave" ) } ) )
                 (void)_document.saveBodyData( getAssetWriter() ); // 실패 까닭은 상태 줄에 남는다
         }
         EditorAutomationTags::record( "charactereditor.body.dataSave" );
-        if ( _document.isBodyDataUnsaved() )
+        if ( _document.getBodyData().isUnsaved() )
         {
             ImGui::SameLine();
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", SW_LOCKEY( "EdPlugin", "BodyDataUnsaved" ) );
@@ -715,7 +715,7 @@ namespace sw::editor
     void CharacterEditorPanel::drawBodyChannelRows( const BodyCustomizationViewState& state )
     {
         using Internal            = CharacterEditorPanelInternal;
-        BodyDataEditModel& shapes = _document.getBodyShapesModel();
+        BodyDataEditModel& shapes = _document.getBodyData().getModel( &CharacterBodyDataFileNames::_pShapes );
         // 몸 채널 — 장비 · 프로필 · 슬라이더를 모은 값과 이 몸의 매핑(스켈레톤마다 *.bodyshape.xml). 매핑은 이 파일에서 고친다.
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "BodyChannels" ) );
         if ( state._listChannel.empty() )
@@ -777,7 +777,7 @@ namespace sw::editor
 
     void CharacterEditorPanel::drawBodySectionRows( const BodyCustomizationViewState& state )
     {
-        BodyDataEditModel& visuals = _document.getVisualsModel();
+        BodyDataEditModel& visuals = _document.getBodyData().getModel( &CharacterBodyDataFileNames::_pVisuals );
         // 염색 구간 — 별칭 · 묶음 · 염색 여부와 해석이 건 염색 채널 수. 뷰포트에서 집으면 그 구간 줄을 고르고, 드라이브를 고르면 그 include · exclude 가 고르는 구간을 강조한다.
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "DyeSections" ) );
         if ( state._listSection.empty() )
@@ -785,13 +785,13 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "DyeSectionsEmpty" ) );
             return;
         }
-        bool bPickingSections = _preview.isPicking() && _preview.isPlacingLayer() == false;
+        bool bPickingSections = _preview.getPicking().isActive() && _preview.getPicking().getPlacedLayer().has_value() == false;
         if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdPlugin", "PickSection" ), &bPickingSections } ) )
         {
             if ( bPickingSections )
-                _preview.startSectionPicking();
+                _preview.getMutablePicking().startSection();
             else
-                _preview.stopPicking();
+                _preview.getMutablePicking().stop();
         }
         EditorAutomationTags::record( "charactereditor.body.pickSection" );
         ImGui::SameLine();
@@ -855,7 +855,7 @@ namespace sw::editor
     void CharacterEditorPanel::drawBodyProfileRows( const BodyCustomizationViewState& state )
     {
         using Internal              = CharacterEditorPanelInternal;
-        BodyDataEditModel& profiles = _document.getBodyProfilesModel();
+        BodyDataEditModel& profiles = _document.getBodyData().getModel( &CharacterBodyDataFileNames::_pProfiles );
         if ( state._bodyProfile.empty() )
             return;
         {
@@ -1004,13 +1004,13 @@ namespace sw::editor
         viewport.computeViewProjection( size._x / size._y, viewProjection, eye );
         (void)EditorViewportVisualizer::drawLines( ImGui::GetWindowDrawList(), viewProjection, position, size, _preview.getState()._listPickLine );
         _preview.dropStalePickLayer();
-        if ( _preview.isPicking() == false )
+        if ( _preview.getPicking().isActive() == false )
             return;
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "PickActiveHint" ) );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdPlugin", "PickCancel" ) } ) || EditorInputGUI::wasCancelPressed() )
         {
-            _preview.stopPicking();
+            _preview.getMutablePicking().stop();
             return;
         }
         const EditorPointerState pointer      = EditorInputGUI::getPointerState();
@@ -1019,18 +1019,18 @@ namespace sw::editor
         const bool               bDown        = pointer.isDown( MouseButton::Left );
         const bool               bPress       = bInsideImage && bDown && _gizmo.hasMouse() == false;
         // 구간 고르기는 누른 프레임 한 번, 층 배치는 누른 동안 계속 따라간다.
-        const bool bPickFrame = _preview.isPlacingLayer() || pointer.wasPressed( MouseButton::Left );
+        const bool bPickFrame = _preview.getPicking().getPlacedLayer().has_value() || pointer.wasPressed( MouseButton::Left );
         if ( bPress == false || bPickFrame == false )
         {
             if ( bDown == false )
-                _preview.endPickDrag(); // 끌기가 끝났다. 다음 그리기의 `flushEdits` 가 한 단계로 올린다
+                _preview.getMutablePicking().endDrag(); // 끌기가 끝났다. 다음 그리기의 `flushEdits` 가 한 단계로 올린다
             return;
         }
         Ray ray{};
         if ( EditorViewportProjectionUtil::tryMakeMouseRay( viewProjection.inverse(), position, size, ray ) == false )
             return;
         _preview.pickBodySurface( getPreviewScene(), ray );
-        _published._bodyPickCount = _preview.getPickCount();
+        _published._bodyPickCount = _preview.getPicking().getHitCount();
     }
 
     void CharacterEditorPanel::drawSkinLayerRows( const BodyCustomizationViewState& state )
@@ -1114,13 +1114,13 @@ namespace sw::editor
             if ( row._bPlaceable == SW_TRUE )
             {
                 // 표면 집기 배치 — 켜고 미리보기 탭에서 몸을 누르고 끈다(맞은 UV 가 층 가운데가 된다).
-                const bool bPlacing = _preview.isPlacingLayerAt( index );
+                const bool bPlacing = _preview.getPicking().getPlacedLayer() == index;
                 if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ), bPlacing, EditorSelectableFlags::None, EditorWidth::measured( ImGui::CalcTextSize( SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ) ).x ) } ) )
                 {
                     if ( bPlacing )
-                        _preview.stopPicking();
+                        _preview.getMutablePicking().stop();
                     else
-                        _preview.startLayerPlacing( index, value._layer );
+                        _preview.getMutablePicking().startLayer( index, value._layer );
                 }
                 if ( index == 0 || reverse == state._listLayer.size() )
                     EditorAutomationTags::record( "charactereditor.body.placeLayer" );
@@ -1649,7 +1649,7 @@ namespace sw::editor
     void CharacterEditorPanel::onPanelClosed()
     {
         // 닫힌 창은 모으기가 돌지 않는다 — 표면이 쥔 `Keep` 메시를 여기서 놓는다
-        _preview.releasePickSurfaces();
+        _preview.getMutablePicking().releaseSurfaces();
         EditorPreviewPanel::onPanelClosed();
     }
 } // namespace sw::editor

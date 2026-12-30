@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridComponentChoice.h"
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridFavorites.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewState.h"
 
@@ -13,8 +14,6 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
-#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestPropertyGridViewModel )
 using namespace sw;
@@ -22,17 +21,19 @@ using namespace sw::editor;
 
 namespace
 {
-    /** @struct PropertyGridViewModelTestAccess @brief `PropertyGridViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct PropertyGridViewModelTestAccess
+    /** @brief 이름이 @p pName 인 깊이 0 프로퍼티 행(화면 밖 행 포함)입니다. 없으면 nullptr 입니다. */
+    const sw::editor::PropertyValueRow* findPropertyValueRow( const sw::editor::PropertyGridViewState& state, const utf8* pName )
     {
-        static constexpr const utf8* kInstanceField = "_pInstance";
-        static constexpr const utf8* kIsTargetInstance = "isTargetInstance";
-        static constexpr const utf8* kFindEditOwnerManager = "findEditOwnerManager";
-
-        static void*                    getInstance( const PropertyGridViewModel& self ) { return test::ReflectedFieldRead::readReference<void*>( self, kInstanceField ); }
-        static bool                     isTargetInstance( const PropertyGridViewModel& self, const void* pInstance ) { return test::ReflectedMethod<bool( const void* )>::call( self, kIsTargetInstance, pInstance ); }
-        static const GameObjectManager* findEditOwnerManager( const PropertyGridViewModel& self ) { return test::ReflectedMethod<const GameObjectManager*()>::call( self, kFindEditOwnerManager ); }
-    };
+        const sw::hashed_string name( pName );
+        for ( uint32 index = 0; index < state._rowCount; ++index )
+        {
+            const sw::editor::PropertyValueRow& row = state._listRow[index];
+            const bool                          bTopValueRow = row._depth == 0 && row._type != sw::editor::PropertyRowType::Category;
+            if ( bTopValueRow && row._propName == name )
+                return &row;
+        }
+        return nullptr;
+    }
 } // namespace
 
 // PropertyGridViewModelTest — 프로퍼티 그리드 대상이 값(범위 · 오브젝트 id · 컴포넌트 id)이라 그리는 사이 사라진 대상은 묶이지 않고, 씬 밖 대상은 주소 그대로 묶인다.
@@ -54,13 +55,31 @@ SW_TEST_CASE( PropertyGridViewModelTest, FreeTargetBindsItsInstanceAndIsNotAFavo
     target._pInstance = pTag;
     target._pType     = pTag->getTypeInfo();
     SW_REQUIRE_TRUE( model.beginTarget( target ) );
-    SW_EXPECT_TRUE( PropertyGridViewModelTestAccess::getInstance( model ) == static_cast<void*>( pTag ) );
     SW_EXPECT_TRUE( model.getType() == pTag->getTypeInfo() );
-    SW_EXPECT_FALSE( PropertyGridViewModelTestAccess::isTargetInstance( model, pTag ) );
     SW_EXPECT_FALSE( model.isMultiEdit() );
-    SW_EXPECT_TRUE( PropertyGridViewModelTestAccess::findEditOwnerManager( model ) == nullptr );
+
+    sw::editor::PropertyGridFavorites favorites{ sw::editor::PropertyGridFavorites::kPropertyFileName };
+    model.setFavorites( &favorites );
+    sw::editor::PropertyGridGatherParams params{};
+    params._window._bSkipOffscreen = SW_FALSE;
+    sw::editor::PropertyGridViewState state;
+    model.gather( params, state );
+    const sw::editor::PropertyValueRow* pRow = findPropertyValueRow( state, "_tags" );
+    SW_REQUIRE_NOT_NULL( pRow );
+    SW_EXPECT_TRUE( pRow->_bFavoriteTarget == SW_FALSE );
+    sw::MutableObjectAddress instance{ nullptr };
+    const sw::PropertyInfo*  pProp = nullptr;
+    SW_REQUIRE_TRUE( model.tryGetRowValue( pRow->_rowID, instance, pProp ) );
+    SW_EXPECT_TRUE( instance.get() == static_cast<void*>( pTag ) );
+
+    // 씬 밖 대상은 고를 씬이 없다 — 활성 씬으로 넓히지 않는다.
+    sw::editor::PropertyGridHandleState handleState{};
+    const auto                          described = model.describeComponentHandle( pTag->getTypeInfo()->_fullyQualifiedName, pTag->getHandle(), handleState );
+    SW_REQUIRE_TRUE( described.has_value() == false );
+    SW_EXPECT_EQUAL( sw::string( "(no scene: cannot pick a component)" ), described.error() );
+
     model.endTarget();
-    SW_EXPECT_TRUE( PropertyGridViewModelTestAccess::getInstance( model ) == nullptr );
+    SW_EXPECT_TRUE( model.getType() == nullptr );
 }
 
 /**
@@ -71,31 +90,14 @@ SW_TEST_CASE( PropertyGridViewModelTest, MissingTargetDoesNotBind )
     sw::editor::PropertyGridViewModel    model;
     sw::editor::EditorPropertyGridTarget empty{};
     SW_EXPECT_FALSE( model.beginTarget( empty ) );
-    SW_EXPECT_TRUE( PropertyGridViewModelTestAccess::getInstance( model ) == nullptr );
+    SW_EXPECT_TRUE( model.getType() == nullptr );
 
     // 어떤 씬에도 없는 id — 미리보기 범위는 겨눈 미리보기가 없으면 씬이 없다.
     const sw::editor::EditorPropertyGridTarget gone = sw::editor::EditorPropertyGridTarget::makeSceneTarget( sw::editor::EditorPropertyGridScope::FocusedPreview, 0xFFFFFFFF0ull, 0 );
     SW_EXPECT_FALSE( model.beginTarget( gone ) );
-    SW_EXPECT_TRUE( PropertyGridViewModelTestAccess::getInstance( model ) == nullptr );
+    SW_EXPECT_TRUE( model.getType() == nullptr );
     SW_EXPECT_TRUE( sw::editor::PropertyGridViewModel::findGameObject( sw::editor::EditorPropertyGridScope::None, 1 ) == nullptr );
 }
-
-namespace
-{
-    /** @brief 이름이 @p pName 인 깊이 0 프로퍼티 행(화면 밖 행 포함)입니다. 없으면 nullptr 입니다. */
-    const sw::editor::PropertyValueRow* findPropertyValueRow( const sw::editor::PropertyGridViewState& state, const utf8* pName )
-    {
-        const sw::hashed_string name( pName );
-        for ( uint32 index = 0; index < state._rowCount; ++index )
-        {
-            const sw::editor::PropertyValueRow& row = state._listRow[index];
-            const bool                          bTopValueRow = row._depth == 0 && row._type != sw::editor::PropertyRowType::Category;
-            if ( bTopValueRow && row._propName == name )
-                return &row;
-        }
-        return nullptr;
-    }
-} // namespace
 
 /**
  * @brief [PropertyGridViewModelTest] 값 행은 멤버 값의 사본을 들고, 명령은 행 번호로 쓴다 — 숫자는 허용 범위(`Max`)로 잘리고 대상에 한 번 알린다
