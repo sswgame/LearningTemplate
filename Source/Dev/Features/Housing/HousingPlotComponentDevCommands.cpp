@@ -11,6 +11,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
@@ -33,6 +34,15 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kHousingPlotDevCommandsField{};
+        template <>
+        constexpr PrivateField<&HousingPlotComponent::_partCatalog> kHousingPlotDevCommandsField<struct PartCatalog>{};
+        template <>
+        constexpr PrivateField<&HousingPlotComponent::_ghostPlaceablePrefab> kHousingPlotDevCommandsField<struct GhostPlaceablePrefab>{};
+        template <>
+        constexpr PrivateField<&HousingPlotComponent::_ghostBlockedPrefab> kHousingPlotDevCommandsField<struct GhostBlockedPrefab>{};
+
         struct HousingPlotComponentDevCommandsInternal
         {
             /** @brief `Housing.Placement` 는 정수 cm 로 적는다. */
@@ -60,7 +70,7 @@ namespace sw
             /** @brief 결과 · 배치 수 · 자금을 적은 한 줄입니다. */
             static DevCommandReply describe( const HousingPlotComponent& plot, HousingPlaceResult result )
             {
-                return DevCommandReply::okFormat( "%# placements %# funds %#", EnumNameCache::getEnumName( result ), plot.getPlacementCount(), plot.getFunds() );
+                return DevCommandReply::okFormat( "%# placements %# funds %#", EnumNameCache::getEnumName( result ), plot.getLayout().getPlacements().size(), plot.getFunds() );
             }
 
             /** @brief `describe` 한 줄이 답입니다. Ok 가 아니면 그 줄을 까닭으로 실패한다(거절을 보는 시나리오는 expect="Failed" 와 `Housing.LastResult`). */
@@ -377,9 +387,9 @@ namespace sw
             {
                 const HousingPlotComponent& plot     = *static_cast<const HousingPlotComponent*>( pInstance );
                 const HousingPlotDesc&      settings = plot.getSettings();
-                if ( plot.hasGhostPrefabs() == false )
+                if ( kHousingPlotDevCommandsField<GhostPlaceablePrefab>.read( plot ).empty() || kHousingPlotDevCommandsField<GhostBlockedPrefab>.read( plot ).empty() )
                     context.addError( "both ghost prefabs are required" );
-                const AssetRef<HousingPartCatalog>& partCatalog = plot.getPartCatalogRef();
+                const AssetRef<HousingPartCatalog>& partCatalog = kHousingPlotDevCommandsField<PartCatalog>.read( plot );
                 if ( partCatalog.empty() )
                 {
                     context.addError( "no part catalog" );

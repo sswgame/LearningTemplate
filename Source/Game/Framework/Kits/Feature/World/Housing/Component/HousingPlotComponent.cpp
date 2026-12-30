@@ -177,33 +177,6 @@ namespace sw
         return count;
     }
 
-    uint32 HousingPlotComponent::getRoomCount() const
-    {
-        vector<HousingLayout::Room> listRoom;
-        _layout.computeRooms( listRoom );
-        return static_cast<uint32>( listRoom.size() );
-    }
-
-    uint32 HousingPlotComponent::getBedroomCount() const
-    {
-        vector<HousingLayout::Room> listRoom;
-        _layout.computeRooms( listRoom );
-        return static_cast<uint32>( ContainerUtil::countIf( listRoom, []( const HousingLayout::Room& room )
-        { return room.hasFunction( HousingFurnitureFunction::Bed ); } ) );
-    }
-
-    int32 HousingPlotComponent::getBestRoomDecor() const
-    {
-        vector<HousingLayout::Room> listRoom;
-        _layout.computeRooms( listRoom );
-        int32 best = 0;
-        for ( const HousingLayout::Room& room : listRoom )
-        {
-            best = MathUtil::max( best, room._decor );
-        }
-        return best;
-    }
-
     // ------------------------------------------------------------------------------
     // 가구
     // ------------------------------------------------------------------------------
@@ -314,13 +287,6 @@ namespace sw
         return finishUse( HousingUseResult::Ok );
     }
 
-    uint32 HousingPlotComponent::getResidentCount() const
-    {
-        vector<const HousingResidentDef*> listResident;
-        computeResidents( listResident );
-        return static_cast<uint32>( listResident.size() );
-    }
-
     HousingUseResult HousingPlotComponent::deposit( uint32 placementID, const hashed_string& itemID, int32 count )
     {
         if ( _netRole == NetSessionRole::Client )
@@ -358,12 +324,6 @@ namespace sw
         // 작업대에는 제작 숙련이 없다 — 숙련을 요구하는 레시피는 여기서 만들지 못한다.
         const CraftResult result = Crafter{ *_pRecipes }.craft( recipeID, *pBag, pPart->_station, 0, 1 );
         return finishUse( result == CraftResult::Ok ? HousingUseResult::Ok : HousingUseResult::Refused );
-    }
-
-    uint32 HousingPlotComponent::getLitCount() const
-    {
-        return static_cast<uint32>( ContainerUtil::countIf( _layout.getPlacements(), []( const HousingPlacement& placement )
-        { return placement._bSwitchedOn; } ) );
     }
 
     int32 HousingPlotComponent::getRestedDays() const
