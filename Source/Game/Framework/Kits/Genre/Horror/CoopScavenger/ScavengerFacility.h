@@ -122,7 +122,7 @@ namespace sw
          *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 그래프는 빌린 카탈로그의 위성으로 다시 만듭니다(`rebuildLayoutAfterRead`). 데이터가 깨졌거나
          *        카탈로그에 없는 위성이면 false 를 반환하고 상태는 그대로입니다(`validateRead`). 원정의 상태 칸으로 실릴 때도 같은 검사와 다시 만들기가 돈다.
          */
-        SW_DECLARE_REFLECTED_STATE_IO()
+        SW_DECLARE_STATE_IO() { io.reflected( *this ); }
         /** @brief 칸 사이 검사입니다. 만든 지도면 시드가 0 이 아니고 그 위성으로 그래프가 다시 만들어졌어야 하며, 바닥 고철 번호는 1 이상 다음 번호 미만입니다. */
         void validateRead( ValidationContext& context ) const;
         /** @brief 읽은 뒤 처리기(`SW_SERIALIZE_POST_READ`)입니다. 읽은 위성 · 시드로 그래프와 잠긴 문을 다시 만듭니다(고철 배치는 버리고 읽은 바닥을 쓴다). 실패는 `validateRead` 가 거절한다. */

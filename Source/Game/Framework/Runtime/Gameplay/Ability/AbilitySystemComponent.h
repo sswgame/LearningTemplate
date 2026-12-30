@@ -431,7 +431,7 @@ namespace sw
          * @details 읽기는 끝까지 맞고 세트 · 카탈로그 · 부여한 어빌리티와도 맞을 때만 한 번에 적용한다(`applySaveState`). 맞지 않으면 아무것도 바꾸지 않고 거절한다.
          *          세이브와 리플레이 키가 같은 본문이다. 이펙트 · 쿨다운을 이어 가는 이상 그것을 건 발동도 이어 가야 상태가 맞는다.
          */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
         /** @brief 플레이 시작 전에 받은 상태는 세트를 준 뒤(`onBeginPlay`) 연다. 세트가 어트리뷰트를 만든 뒤라야 읽힌다. */
         SW_DEFERRED_STATE_RESTORE( _restore );
 

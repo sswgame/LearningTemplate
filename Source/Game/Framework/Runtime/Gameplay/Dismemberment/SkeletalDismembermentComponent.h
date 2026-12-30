@@ -69,7 +69,7 @@ namespace sw
         ~SkeletalDismembermentComponent() override = default;
 
         /** @brief `ComponentStateCodec` 계약입니다. 조각의 셰이프 · 포즈를 쓰고, 읽으면 조각을 그 자리에서 같은 차례로 다시 세웁니다(메시는 몸 메시가 선 뒤). */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
         void onBeginPlay() override;
         /** @brief 되돌린 잘린 영역(`_listSeveredRegion`)이 있으면 몸 메시가 서는 대로 다시 자르고, 되돌린 조각의 메시를 만듭니다. 그 뒤로는 할 일이 없습니다. */

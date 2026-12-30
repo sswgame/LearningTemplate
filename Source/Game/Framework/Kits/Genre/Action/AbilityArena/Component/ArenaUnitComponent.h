@@ -86,7 +86,7 @@ namespace sw
          * @brief 다음 틱이 읽는 몸 상태(바라보는 쪽 · 쓰러짐 비율 · 지난 버튼)를 싣습니다. 상태 코덱이 부른다(`ComponentStateCodec::captureObject`).
          * @details 유닛은 디렉터가 세우는 파생 오브젝트라 씬 섹션에 없다. 디렉터가 유닛 기록에 이 오브젝트의 코덱 바이트를 실어 다시 세운 몸에 입힌다.
          */
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
 
     private:
         /** @brief 플레이어의 편성(디렉터의 플레이어 상태 오브젝트)입니다. 없으면 nullptr 입니다. 틱 뒤에 부른다. */

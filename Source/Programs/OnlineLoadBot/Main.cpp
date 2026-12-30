@@ -84,7 +84,7 @@ namespace sw
                 // 봇은 배포에 없는 개발 도구라 개발 계층을 늘 준다 — 헤드리스 작업(단위 테스트)의 등록자가 DevTools.dll 에 있다.
                 if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &LoadBotApp::loadModules, this ), "OnlineLoadBot", createDevToolsModule() ) == false )
                 {
-                    SW_LOW_LEVEL_ERROR( "OnlineLoadBot: the host scope did not start" );
+                    SW_LOW_LEVEL_ERROR_ID( "OnlineLoadBot.HostScopeFailed", "OnlineLoadBot: the host scope did not start" );
                     return false;
                 }
                 const int32 engineArgumentCount = static_cast<int32>( listEngineArgument.size() );
@@ -94,7 +94,7 @@ namespace sw
                 const HostLaunch::EngineStart start = _launch.initializeEngine( engineArgumentCount, listEngineArgument.data(), EngineSubsystemHost::kServer );
                 if ( start == HostLaunch::EngineStart::Failed && _launch.getEngine().hasCommandletFailed() == false )
                 {
-                    SW_LOW_LEVEL_ERROR( "OnlineLoadBot: the engine did not start (dedicated server role)" );
+                    SW_LOW_LEVEL_ERROR_ID( "OnlineLoadBot.EngineNotStarted", "OnlineLoadBot: the engine did not start (dedicated server role)" );
                     return false;
                 }
                 return true;

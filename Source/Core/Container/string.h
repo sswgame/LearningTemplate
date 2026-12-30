@@ -315,14 +315,14 @@ namespace sw
 
         basic_string( const basic_string& other, size_type position, [[maybe_unused]] const Allocator& alloc = Allocator() )
         {
-            SW_SCOPED_RACE_READ_OTHER( other );
+            SW_SCOPED_RACE( Read, other );
             const View source = slice( other.viewInternal(), position, npos );
             _storage.initialize( source.data(), source.size() );
         }
 
         basic_string( const basic_string& other, size_type position, size_type count, [[maybe_unused]] const Allocator& alloc = Allocator() )
         {
-            SW_SCOPED_RACE_READ_OTHER( other );
+            SW_SCOPED_RACE( Read, other );
             const View source = slice( other.viewInternal(), position, count );
             _storage.initialize( source.data(), source.size() );
         }
@@ -358,26 +358,26 @@ namespace sw
 
         basic_string( const basic_string& other )
         {
-            SW_SCOPED_RACE_READ_OTHER( other );
+            SW_SCOPED_RACE( Read, other );
             _storage.initialize( other.dataInternal(), other.sizeInternal() );
         }
 
         basic_string( const basic_string& other, [[maybe_unused]] const Allocator& alloc )
         {
-            SW_SCOPED_RACE_READ_OTHER( other );
+            SW_SCOPED_RACE( Read, other );
             _storage.initialize( other.dataInternal(), other.sizeInternal() );
         }
 
         basic_string( basic_string&& other ) noexcept
         {
-            SW_SCOPED_RACE_WRITE_OTHER( other );
+            SW_SCOPED_RACE( Write, other );
             // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer): 검사 구성에서는 위 레이스 범위가 선 뒤에 옮겨야 한다
             _storage = std::move( other._storage );
         }
 
         basic_string( basic_string&& other, [[maybe_unused]] const Allocator& alloc ) noexcept
         {
-            SW_SCOPED_RACE_WRITE_OTHER( other );
+            SW_SCOPED_RACE( Write, other );
             // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer): 검사 구성에서는 위 레이스 범위가 선 뒤에 옮겨야 한다
             _storage = std::move( other._storage );
         }
@@ -388,8 +388,8 @@ namespace sw
         {
             if ( this != &other )
             {
-                SW_SCOPED_RACE_WRITE();
-                SW_SCOPED_RACE_READ_OTHER( other );
+                SW_SCOPED_RACE( Write, *this );
+                SW_SCOPED_RACE( Read, other );
                 replaceGap( 0, sizeInternal(), other.dataInternal(), other.sizeInternal() );
             }
             return *this;
@@ -399,8 +399,8 @@ namespace sw
         {
             if ( this != &other )
             {
-                SW_SCOPED_RACE_WRITE();
-                SW_SCOPED_RACE_WRITE_OTHER( other );
+                SW_SCOPED_RACE( Write, *this );
+                SW_SCOPED_RACE( Write, other );
                 _storage = std::move( other._storage );
             }
             return *this;
@@ -433,14 +433,14 @@ namespace sw
         basic_string& assign( basic_string&& str ) noexcept { return *this = std::move( str ); }
         basic_string& assign( size_type count, CharT ch )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             fillGap( 0, sizeInternal(), count, ch );
             return *this;
         }
 
         basic_string& assign( const CharT* pS, size_type count )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             replaceGap( 0, sizeInternal(), pS, count );
             return *this;
         }
@@ -470,7 +470,7 @@ namespace sw
         template <typename InputIt, EnableIfIterator<InputIt> = 0>
         basic_string& assign( InputIt first, InputIt last )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             replaceRange( 0, sizeInternal(), first, last );
             return *this;
         }
@@ -484,7 +484,7 @@ namespace sw
         /** @brief position 위치의 문자를 반환합니다(범위는 개발 구성에서만 확인 — `vector::at` 과 같다). */
         reference at( size_type position )
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX( position, sizeInternal() );
             return dataInternal()[position];
         }
@@ -492,7 +492,7 @@ namespace sw
         /** @brief position 위치의 문자를 반환합니다(범위는 개발 구성에서만 확인 — `vector::at` 과 같다). */
         const_reference at( size_type position ) const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX( position, sizeInternal() );
             return dataInternal()[position];
         }
@@ -500,7 +500,7 @@ namespace sw
         /** @brief position 위치의 문자를 반환합니다(범위는 개발 구성에서만 확인). */
         reference operator[]( size_type position )
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX_OR_END( position, sizeInternal() ); // 끝 자리(널 문자)까지 읽을 수 있다(std 와 같다)
             return dataInternal()[position];
         }
@@ -508,98 +508,98 @@ namespace sw
         /** @brief position 위치의 문자를 반환합니다(범위는 개발 구성에서만 확인). */
         const_reference operator[]( size_type position ) const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX_OR_END( position, sizeInternal() ); // 끝 자리(널 문자)까지 읽을 수 있다(std 와 같다)
             return dataInternal()[position];
         }
 
         reference front()
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX( 0, sizeInternal() );
             return dataInternal()[0];
         }
 
         const_reference front() const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX( 0, sizeInternal() );
             return dataInternal()[0];
         }
 
         reference back()
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX( 0, sizeInternal() );
             return dataInternal()[sizeInternal() - 1];
         }
 
         const_reference back() const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX( 0, sizeInternal() );
             return dataInternal()[sizeInternal() - 1];
         }
 
         const CharT* data() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return dataInternal();
         }
 
         CharT* data() noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return dataInternal();
         }
 
         const CharT* c_str() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return dataInternal();
         }
 
         /** @brief string_view 로 변환합니다. */
         operator View() const noexcept // NOLINT(misc-explicit-constructor): std::string 처럼 뷰로 암시 변환된다
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return viewInternal();
         }
 
         // 이터레이터
         iterator begin() noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return dataInternal();
         }
 
         const_iterator begin() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return dataInternal();
         }
 
         const_iterator cbegin() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return dataInternal();
         }
 
         iterator end() noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return dataInternal() + sizeInternal();
         }
 
         const_iterator end() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return dataInternal() + sizeInternal();
         }
 
         const_iterator cend() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return dataInternal() + sizeInternal();
         }
 
@@ -613,20 +613,20 @@ namespace sw
         // 크기
         bool empty() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return sizeInternal() == 0;
         }
 
         size_type size() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return sizeInternal();
         }
 
         /** @brief 문자 수를 반환합니다(size() 와 같습니다). */
         size_type length() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return sizeInternal();
         }
 
@@ -635,14 +635,14 @@ namespace sw
 
         size_type capacity() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return _storage.capacity();
         }
 
         /** @brief 글자 @p newCapacity 개를 더 할당하지 않고 담게 합니다. 줄이지 않습니다. */
         void reserve( size_type newCapacity )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             if ( newCapacity > _storage.capacity() )
                 _storage.reserve( newCapacity );
         }
@@ -650,7 +650,7 @@ namespace sw
         /** @brief 남는 용량을 놓습니다. 짧은 글 버퍼에 들면 힙 버퍼를 놓습니다. */
         void shrink_to_fit()
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             _storage.shrink_to_fit();
         }
 
@@ -660,7 +660,7 @@ namespace sw
         /** @brief 글을 비웁니다. 용량은 남깁니다. */
         void clear() noexcept
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             _storage.truncate( 0 );
         }
 
@@ -668,7 +668,7 @@ namespace sw
         /** @brief 글자 수를 @p count 로 맞춥니다. 늘어난 자리는 @p ch 로 채웁니다. */
         void resize( size_type count, CharT ch )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const size_type size = sizeInternal();
             if ( count <= size )
                 _storage.truncate( count );
@@ -680,14 +680,14 @@ namespace sw
         {
             if ( this == &other )
                 return;
-            SW_SCOPED_RACE_WRITE();
-            SW_SCOPED_RACE_WRITE_OTHER( other );
+            SW_SCOPED_RACE( Write, *this );
+            SW_SCOPED_RACE( Write, other );
             _storage.swap( other._storage );
         }
 
         basic_string& insert( size_type index, size_type count, CharT ch )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             fillGap( clampPosition( index ), 0, count, ch );
             return *this;
         }
@@ -695,7 +695,7 @@ namespace sw
         basic_string& insert( size_type index, const CharT* pS ) { return insert( index, pS, Traits::length( pS ) ); }
         basic_string& insert( size_type index, const CharT* pS, size_type count )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             replaceGap( clampPosition( index ), 0, pS, count );
             return *this;
         }
@@ -730,7 +730,7 @@ namespace sw
         template <typename It, EnableIfOwnIterator<It> = 0>
         iterator insert( It position, size_type count, CharT ch )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const size_type index = clampPosition( static_cast<size_type>( position - dataInternal() ) );
             fillGap( index, 0, count, ch );
             return dataInternal() + index;
@@ -739,7 +739,7 @@ namespace sw
         template <typename It, typename InputIt, EnableIfOwnIterator<It> = 0, EnableIfIterator<InputIt> = 0>
         iterator insert( It position, InputIt first, InputIt last )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const size_type index = clampPosition( static_cast<size_type>( position - dataInternal() ) );
             replaceRange( index, 0, first, last );
             return dataInternal() + index;
@@ -754,7 +754,7 @@ namespace sw
         /** @brief @p index 부터 @p count 글자를 지웁니다(한 번 민다). */
         basic_string& erase( size_type index = 0, size_type count = npos )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const size_type position = clampPosition( index );
             (void)_storage.openGap( position, clampCount( position, count ), 0 );
             return *this;
@@ -763,7 +763,7 @@ namespace sw
         template <typename It, EnableIfOwnIterator<It> = 0>
         iterator erase( It position )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const size_type offset = static_cast<size_type>( position - dataInternal() );
             const size_type size   = sizeInternal();
             SW_CHECK_INDEX( offset, size );
@@ -776,7 +776,7 @@ namespace sw
         template <typename ItFirst, typename ItLast, EnableIfOwnIterator<ItFirst> = 0, EnableIfOwnIterator<ItLast> = 0>
         iterator erase( ItFirst first, ItLast last )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const size_type offset = static_cast<size_type>( first - dataInternal() );
             const size_type count  = static_cast<size_type>( last - first );
             const size_type size   = sizeInternal();
@@ -791,13 +791,13 @@ namespace sw
 
         void push_back( CharT ch )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             _storage.push_back( ch );
         }
 
         void pop_back()
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const size_type size = sizeInternal();
             SW_CHECK_INDEX( 0, size );
             // 검사는 배포에서 사라진다. 빈 글이면 `size - 1` 이 SIZE_MAX 가 되어 범위 밖에 널 문자를 쓴다.
@@ -808,14 +808,14 @@ namespace sw
 
         basic_string& append( size_type count, CharT ch )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             fillGap( sizeInternal(), 0, count, ch );
             return *this;
         }
 
         basic_string& append( const CharT* pS, size_type count )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             replaceGap( sizeInternal(), 0, pS, count );
             return *this;
         }
@@ -848,7 +848,7 @@ namespace sw
         template <typename InputIt, EnableIfIterator<InputIt> = 0>
         basic_string& append( InputIt first, InputIt last )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             appendRange( first, last );
             return *this;
         }
@@ -870,7 +870,7 @@ namespace sw
 
         basic_string& replace( size_type position, size_type count, const CharT* pS, size_type countS )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const size_type index = clampPosition( position );
             replaceGap( index, clampCount( index, count ), pS, countS );
             return *this;
@@ -886,7 +886,7 @@ namespace sw
 
         basic_string& replace( size_type position, size_type count, size_type countCh, CharT ch )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const size_type index = clampPosition( position );
             fillGap( index, clampCount( index, count ), countCh, ch );
             return *this;

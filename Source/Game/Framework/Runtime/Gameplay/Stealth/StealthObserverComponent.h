@@ -60,7 +60,7 @@ namespace sw
         void chase( const float3& position );
 
         /** @brief 순찰 시작점 · 마지막 감지 자리를 절대 자리로 싣습니다(저장한 때와 불러온 때의 월드 원점이 다를 수 있다). */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
     private:
         /** @brief 한 걸음입니다(틱 뒤 — 남의 오브젝트를 읽고 고친다). */

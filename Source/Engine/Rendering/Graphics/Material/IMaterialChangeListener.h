@@ -53,7 +53,7 @@ namespace sw
         /** @brief 지금 기록하는 창구입니다. 없거나 꺼져 있으면 nullptr 입니다. */
         [[nodiscard]] static IMaterialChangeListener* findRecording();
 
-        SW_DEV_SUBSYSTEM_SLOT( IMaterialChangeListener, HostOnly );
+        SW_SUBSYSTEM_SLOT_WITH( IMaterialChangeListener, IMaterialChangeListener, build::PresentInDev<SubsystemSlot>, Optional, HostOnly );
     };
 
     /**

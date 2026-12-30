@@ -39,7 +39,7 @@ namespace sw
         ~ChainTrackComponent() override = default;
 
         void onTick( TickContext& context ) override;
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
 
     private:
         /** @brief @p seconds 만큼 흘려 링크를 다시 놓습니다(게임 스레드). */

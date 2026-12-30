@@ -121,7 +121,7 @@ namespace sw
          * @details 상태 칸은 씬 스냅숏도 옮기지만 그 뒤 `onBeginPlay` 의 `resetAndStartGame` 이 기본값으로 되돌리므로, 판을 연 뒤 적용하는 이 바이트가 싣는다(언리얼 `UPROPERTY( SaveGame )` 자리).
          *          파생은 칸을 다시 적지 않는다. 한 칸을 두 곳이 알지 않는다. 읽기는 사본 없이 제자리에서 돌고, 끝까지 맞지 않으면 `readState` 가 앞 상태로 되돌린다(디렉터마다 되돌림을 적지 않는다).
          */
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
         /** @brief 시작 전에 받은 바이트는 `onBeginPlay` 가 판을 연 뒤 적용한다. 읽지 못하면 읽은 쪽이 경고하고 읽기 전 판 그대로 간다. */
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 복원했으면 로그를 남기고, 결과를 파생에 알리고(`onStateRestored`), 뷰 오브젝트를 다시 세웁니다. */

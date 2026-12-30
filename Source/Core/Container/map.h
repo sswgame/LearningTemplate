@@ -50,7 +50,7 @@ namespace sw
         template <typename K>
         T& at( const K& key )
         {
-            SW_SCOPED_RACE_READ(); // 넣지 않는 찾기라 읽기 가드다(`vector::at` 의 주석). 넣을 수 있는 operator[] 만 쓰기다
+            SW_SCOPED_RACE( Read, *this ); // 넣지 않는 찾기라 읽기 가드다(`vector::at` 의 주석). 넣을 수 있는 operator[] 만 쓰기다
             const auto it = this->_storage.find( key );
             if ( it == this->_storage.end() )
                 throw std::out_of_range( "map::at" );
@@ -61,7 +61,7 @@ namespace sw
         template <typename K>
         const T& at( const K& key ) const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             const auto it = this->_storage.find( key );
             if ( it == this->_storage.end() )
                 throw std::out_of_range( "map::at" );
@@ -75,7 +75,7 @@ namespace sw
         template <class... Args>
         pair<iterator, bool> try_emplace( const Key& key, Args&&... args )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             return this->wrapInserted( this->_storage.tryEmplace( key, std::forward<Args>( args )... ) );
         }
 
@@ -83,7 +83,7 @@ namespace sw
         template <class... Args>
         pair<iterator, bool> try_emplace( Key&& key, Args&&... args )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             return this->wrapInserted( this->_storage.tryEmplace( std::move( key ), std::forward<Args>( args )... ) );
         }
     };

@@ -43,7 +43,7 @@ namespace sw
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
         const GameMacro*         findMacro( const hashed_string& name ) const;
         const vector<GameMacro>& getMacros() const { return _listMacro; }

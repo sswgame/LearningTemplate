@@ -53,7 +53,7 @@ namespace sw
 
         void onTick( TickContext& context ) override;
         /** @brief 피부 층 번짐과 그것이 선 외형 해석의 해시입니다. 같은 해석을 적용한 뒤(`applyProfile`)에 되돌린다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
         SW_DEFERRED_STATE_RESTORE( _restore );
 
         /** @brief 지글 충격(월드 속도 m/s)을 더합니다(착지 · 게임 코드). 다음 리그 준비 단계에 들어간다. */

@@ -33,7 +33,7 @@ namespace sw
          */
         [[nodiscard]] virtual Subscription watchAssetFolder( string_view folderID, const vector<string>& listExtension, const ChangedDelegate& onChanged ) = 0;
 
-        SW_DEV_SUBSYSTEM_SLOT( IDirectoryWatcher, GameVisible );
+        SW_SUBSYSTEM_SLOT_WITH( IDirectoryWatcher, IDirectoryWatcher, build::PresentInDev<SubsystemSlot>, Optional, GameVisible );
 
     protected:
         ~IDirectoryWatcher() = default;

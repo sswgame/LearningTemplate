@@ -212,7 +212,7 @@ namespace
         sw::unique_ptr<sw::Wallet>       _pWallet{ sw::make_unique<sw::Wallet>() }; ///< 도시가 주소를 빌리므로 힙에 둔다(`CityRun` 을 옮겨도 그대로다)
         sw::optional<sw::CitySimulation> _city{};
 
-        SW_DECLARE_STATE_IO_IN_PLACE()
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace )
         {
             if ( io.validate( _city.has_value() ) == false )
                 return;

@@ -290,7 +290,7 @@ namespace sw
                                          &Int32MemoryCallbacks::roundUpSize, &Int32MemoryCallbacks::initialize, &Int32MemoryCallbacks::shutdown, nullptr };
             const int32         code = sqlite3_config( SQLITE_CONFIG_MALLOC, &methods );
             if ( code != SQLITE_OK && code != SQLITE_MISUSE )
-                SW_LOW_LEVEL_ERROR( "[SQLiteDriver] SQLite 가 엔진 할당기를 거절했습니다(%d)", code ); // 정적 등록 중이라 로거보다 아래 층으로 낸다
+                SW_LOW_LEVEL_ERROR_ID( "SQLiteDriver.AllocatorRefused", "[SQLiteDriver] SQLite 가 엔진 할당기를 거절했습니다(%d)", code ); // 정적 등록 중이라 로거보다 아래 층으로 낸다
         }
 
         const utf8*                          getName() const override { return "sqlite"; }

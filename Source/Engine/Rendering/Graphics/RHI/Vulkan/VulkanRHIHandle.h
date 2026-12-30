@@ -9,36 +9,35 @@
 #pragma once
 #include <cstdint>
 
-#define SW_VK_DEFINE_HANDLE( object ) typedef struct object##_T* object;
-SW_VK_DEFINE_HANDLE( VkInstance )
-SW_VK_DEFINE_HANDLE( VkPhysicalDevice )
-SW_VK_DEFINE_HANDLE( VkDevice )
-SW_VK_DEFINE_HANDLE( VkQueue )
-SW_VK_DEFINE_HANDLE( VkRenderPass )
-SW_VK_DEFINE_HANDLE( VkSurfaceKHR )
-SW_VK_DEFINE_HANDLE( VkSwapchainKHR )
-SW_VK_DEFINE_HANDLE( VkImage )
-SW_VK_DEFINE_HANDLE( VkImageView )
-SW_VK_DEFINE_HANDLE( VkDeviceMemory )
-SW_VK_DEFINE_HANDLE( VkFramebuffer )
-SW_VK_DEFINE_HANDLE( VkCommandPool )
-SW_VK_DEFINE_HANDLE( VkCommandBuffer )
-SW_VK_DEFINE_HANDLE( VkSemaphore )
-SW_VK_DEFINE_HANDLE( VkFence )
-SW_VK_DEFINE_HANDLE( VkPipelineLayout )
-SW_VK_DEFINE_HANDLE( VkDescriptorSetLayout )
-SW_VK_DEFINE_HANDLE( VkDescriptorPool )
-SW_VK_DEFINE_HANDLE( VkDescriptorSet )
-SW_VK_DEFINE_HANDLE( VkBuffer )
-SW_VK_DEFINE_HANDLE( VkPipeline )
-SW_VK_DEFINE_HANDLE( VkPipelineCache )
-SW_VK_DEFINE_HANDLE( VkShaderModule )
-SW_VK_DEFINE_HANDLE( VkDebugUtilsMessengerEXT )
-SW_VK_DEFINE_HANDLE( VkSampler )
-SW_VK_DEFINE_HANDLE( VkQueryPool )
-// Vulkan Memory Allocator 의 핸들 — `vk_mem_alloc.h` 의 VK_DEFINE_HANDLE 과 같은 typedef 다.
-SW_VK_DEFINE_HANDLE( VmaAllocator )
-SW_VK_DEFINE_HANDLE( VmaAllocation )
+using VkInstance               = struct VkInstance_T*;
+using VkPhysicalDevice         = struct VkPhysicalDevice_T*;
+using VkDevice                 = struct VkDevice_T*;
+using VkQueue                  = struct VkQueue_T*;
+using VkRenderPass             = struct VkRenderPass_T*;
+using VkSurfaceKHR             = struct VkSurfaceKHR_T*;
+using VkSwapchainKHR           = struct VkSwapchainKHR_T*;
+using VkImage                  = struct VkImage_T*;
+using VkImageView              = struct VkImageView_T*;
+using VkDeviceMemory           = struct VkDeviceMemory_T*;
+using VkFramebuffer            = struct VkFramebuffer_T*;
+using VkCommandPool            = struct VkCommandPool_T*;
+using VkCommandBuffer          = struct VkCommandBuffer_T*;
+using VkSemaphore              = struct VkSemaphore_T*;
+using VkFence                  = struct VkFence_T*;
+using VkPipelineLayout         = struct VkPipelineLayout_T*;
+using VkDescriptorSetLayout    = struct VkDescriptorSetLayout_T*;
+using VkDescriptorPool         = struct VkDescriptorPool_T*;
+using VkDescriptorSet          = struct VkDescriptorSet_T*;
+using VkBuffer                 = struct VkBuffer_T*;
+using VkPipeline               = struct VkPipeline_T*;
+using VkPipelineCache          = struct VkPipelineCache_T*;
+using VkShaderModule           = struct VkShaderModule_T*;
+using VkDebugUtilsMessengerEXT = struct VkDebugUtilsMessengerEXT_T*;
+using VkSampler                = struct VkSampler_T*;
+using VkQueryPool              = struct VkQueryPool_T*;
+// Vulkan Memory Allocator 의 핸들 — `vk_mem_alloc.h` 의 VK_DEFINE_HANDLE 과 같은 형식이다.
+using VmaAllocator  = struct VmaAllocator_T*;
+using VmaAllocation = struct VmaAllocation_T*;
 
 // 헤더가 멤버로 드는 플래그 형식 — `vulkan_core.h` 와 같은 typedef 라 둘 다 보이는 TU 에서도 겹치지 않는다.
 using VkFlags              = uint32_t;

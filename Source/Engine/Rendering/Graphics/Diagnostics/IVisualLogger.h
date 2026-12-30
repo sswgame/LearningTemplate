@@ -38,6 +38,6 @@ namespace sw
         virtual void endFrame() = 0;
 
     private:
-        SW_DEV_SUBSYSTEM_SLOT( IVisualLogger, GameVisible );
+        SW_SUBSYSTEM_SLOT_WITH( IVisualLogger, IVisualLogger, build::PresentInDev<SubsystemSlot>, Optional, GameVisible );
     };
 } // namespace sw

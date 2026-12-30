@@ -10,7 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Memory/MemoryTag.h"
 
-#include "Engine/Base/Module/ModuleABIMacros.h"
+#include "Engine/Base/Module/WindowHandle.h"
 
 namespace sw
 {
@@ -21,31 +21,9 @@ namespace sw
     //    IGame 구현은 SWGame 안에 두고, App 은 이 포인터만 부른다
     // ------------------------------------------------------------------------------
     /**
-     * @brief `GameAPI` 표의 항목 목록입니다 — `X( 반환형, 이름, ( 매개변수 ) )`. 구조체 멤버가 여기서 나옵니다.
-     * @details 항목을 더하거나 순서 · 시그니처를 바꾸면 헤더 지문(엔진 ABI 다이제스트)이 바뀌어 옛 모듈 DLL 은 로드 때 거부됩니다(`ModuleABIMacros.h`).
-     *          줄 연결 매크로 안이라 설명은 블록 주석으로 씁니다(줄 주석은 다음 줄을 삼킨다).
+     * @brief SWGame 이 exportGameAPI 로 채우고 App 이 부르는 함수 포인터 테이블입니다.
+     * @details 항목을 더하거나 순서 · 시그니처를 바꾸면 헤더 지문(엔진 ABI 다이제스트)이 바뀌어 옛 모듈 DLL 은 로드 때 거부됩니다(`WindowHandle.h`).
      */
-#define SW_GAME_API_ENTRIES( X )                                                                    \
-    /** 게임 인스턴스를 생성합니다. */                                                              \
-    X( GameHandle, create, () )                                                                     \
-    /** 게임 인스턴스를 파괴합니다. */                                                              \
-    X( void, destroy, ( GameHandle game ) )                                                         \
-    /** 윈도우로 게임을 초기화합니다(디바이스는 받지 않는다 — 엔진이 붙인다). */                    \
-    X( bool, initialize, ( GameHandle game, WindowHandle window ) )                                 \
-    /** 게임을 종료합니다. */                                                                       \
-    X( void, shutdown, ( GameHandle game ) )                                                        \
-    /** 프레임 업데이트를 수행합니다. */                                                            \
-    X( void, update, ( GameHandle game, float32 deltaTime ) )                                       \
-    /** 고정 프레임 업데이트를 수행합니다. */                                                       \
-    X( void, fixedUpdate, ( GameHandle game, float32 fixedDeltaTime ) )                             \
-    /** 호스트 서브시스템 범위를 게임 모듈에 주입하거나 nullptr 로 해제합니다. */                   \
-    X( void, registerService, ( const ISubsystemLocator* pService ) )                               \
-    /** 게임 상태를 한 번 직렬화해 pSink 가 준 버퍼에 씁니다. 구현이 지원하는 범위만 복원됩니다. */ \
-    X( bool, serializeState, ( GameHandle game, const GameAPI::StateBufferSink* pSink ) )           \
-    /** 버퍼에서 게임 상태를 복원합니다. */                                                         \
-    X( bool, deserializeState, ( GameHandle game, const void* pInBuffer, uint32 size ) )
-
-    /** @brief SWGame 이 exportGameAPI 로 채우고 App 이 부르는 함수 포인터 테이블입니다. */
     struct GameAPI
     {
         /**
@@ -58,7 +36,24 @@ namespace sw
             void* ( *allocate )(void* pContext, uint32 size){ nullptr }; /**< @brief @p size 바이트를 쓸 호스트 메모리를 돌려준다. 받지 못하면 nullptr. */
         };
 
-        SW_GAME_API_ENTRIES( SW_MODULE_ABI_ENTRY_MEMBER )
+        /** @brief 게임 인스턴스를 생성합니다. */
+        GameHandle ( *create )(){ nullptr };
+        /** @brief 게임 인스턴스를 파괴합니다. */
+        void ( *destroy )( GameHandle game ){ nullptr };
+        /** @brief 윈도우로 게임을 초기화합니다(디바이스는 받지 않는다 — 엔진이 붙인다). */
+        bool ( *initialize )( GameHandle game, WindowHandle window ){ nullptr };
+        /** @brief 게임을 종료합니다. */
+        void ( *shutdown )( GameHandle game ){ nullptr };
+        /** @brief 프레임 업데이트를 수행합니다. */
+        void ( *update )( GameHandle game, float32 deltaTime ){ nullptr };
+        /** @brief 고정 프레임 업데이트를 수행합니다. */
+        void ( *fixedUpdate )( GameHandle game, float32 fixedDeltaTime ){ nullptr };
+        /** @brief 호스트 서브시스템 범위를 게임 모듈에 주입하거나 nullptr 로 해제합니다. */
+        void ( *registerService )( const ISubsystemLocator* pService ){ nullptr };
+        /** @brief 게임 상태를 한 번 직렬화해 pSink 가 준 버퍼에 씁니다. 구현이 지원하는 범위만 복원됩니다. */
+        bool ( *serializeState )( GameHandle game, const StateBufferSink* pSink ){ nullptr };
+        /** @brief 버퍼에서 게임 상태를 복원합니다. */
+        bool ( *deserializeState )( GameHandle game, const void* pInBuffer, uint32 size ){ nullptr };
     };
 
     /** @brief 게임 모듈 경계의 할당 태그입니다 — 표 항목(`GameModuleForwardUtil`)과 모듈 매니저의 로드 · 리로드가 이 값 하나를 쓴다. */

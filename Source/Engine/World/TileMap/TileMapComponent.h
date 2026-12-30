@@ -74,7 +74,7 @@ namespace sw
         void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 맵을 읽은 뒤 칠한 칸(`setTileBrush`)의 자리와 브러시 이름입니다. 칠하지 않은 맵은 쓰는 것이 없습니다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
         /** @brief 병합된 충돌 사각형(칸 단위)입니다. */
         const vector<TileRect>& getSolidRects() const { return _listSolidRect; }

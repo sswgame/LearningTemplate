@@ -118,7 +118,7 @@
  *                       놓치지 않습니다(Logger.h 의 비-Debug 분기 참고).
  *
  * 배포본에서도 반드시 막아야 하는 조건에는 둘 다 맞지 않습니다. 직접 if 로 검사하고 빠져나가거나, 이어 갈 수 없으면 `FatalFormat::reportFatalError`(Logger.h)로 멈추십시오.
- * 로그보다 아래 층(메모리 · 수학 · 컨테이너 등)는 `SW_LOG_ASSERT` · `SW_LOG_*` 를 쓸 수 없으므로 아래 9) 의 `SW_LOW_LEVEL_ASSERT` · `SW_LOW_LEVEL_ERROR` · `SW_LOW_LEVEL_WARNING` 을 씁니다.
+ * 로그보다 아래 층(메모리 · 수학 · 컨테이너 등)는 `SW_LOG_ASSERT` · `SW_LOG_*` 를 쓸 수 없으므로 아래 9) 의 `SW_LOW_LEVEL_ASSERT` · `SW_LOW_LEVEL_ERROR_ID` · `SW_LOW_LEVEL_WARNING_ID` 를 씁니다.
  */
 #if defined( SW_DO_CHECKS )
     /**
@@ -240,66 +240,32 @@
 #define SW_ASSERT_LOG_ID "Core.Assert"
 
 /**
- * @brief 낮은 층 보고 매크로의 앞부분입니다. 지역 버퍼 `arrLowLevelMessage` 를 만들고 `printf` 문법의 서식과 값으로 채운다(512 자까지).
- * @note 서식은 `snprintf` 문법입니다. 엔진 `formatstring` 의 `%#` 를 쓰면 `-Wformat` 이 막습니다(`SW_PRINTF_FORMAT`).
+ * @brief 로그보다 아래 층의 `SW_LOG_ERROR_ID` 입니다. stderr 에 먼저 동기로 쓰고 로그로도 남깁니다. id 는 문자열 리터럴이고 서식은 `printf` 문법입니다(512 자까지).
+ * @note 엔진 `formatstring` 의 `%#` 를 쓰면 `-Wformat` 이 막습니다(`SW_PRINTF_FORMAT`).
  */
-#define SW_LOW_LEVEL_FORMAT_INTERNAL( ... )                            \
-    utf8 arrLowLevelMessage[::sw::internal::kLowLevelMessageCapacity]; \
-    ::sw::internal::LowLevelReportUtil::formatLowLevelMessage( arrLowLevelMessage, ::sw::internal::kLowLevelMessageCapacity, __VA_ARGS__ )
+#define SW_LOW_LEVEL_ERROR_ID( id, ... ) \
+    ::sw::internal::LowLevelReportUtil::reportLowLevelFormat( ::sw::internal::LowLevelReportLevel::Error, ::sw::source_location::current(), "" id, __VA_ARGS__ )
 
-/** @brief 로그보다 아래 층이 한 줄을 보고합니다(`SW_LOG_ERROR` · `SW_LOG_WARNING` 에 해당). 로그 id 는 문자열 리터럴 또는 nullptr 입니다. */
-#define SW_LOW_LEVEL_INTERNAL_ID( level, pID, ... )                                                                             \
-    do                                                                                                                          \
-    {                                                                                                                           \
-        SW_LOW_LEVEL_FORMAT_INTERNAL( __VA_ARGS__ );                                                                            \
-        ::sw::internal::LowLevelReportUtil::reportLowLevel( level, ::sw::source_location::current(), arrLowLevelMessage, pID ); \
-    } while ( false )
-
-/** @brief 로그보다 아래 층의 `SW_LOG_ERROR` 입니다. stderr 에 먼저 동기로 쓰고 로그로도 남깁니다. 서식은 `printf` 문법입니다. */
-#define SW_LOW_LEVEL_ERROR( ... ) SW_LOW_LEVEL_INTERNAL_ID( ::sw::internal::LowLevelReportLevel::Error, nullptr, __VA_ARGS__ )
-
-/** @brief 로그보다 아래 층의 `SW_LOG_WARNING` 입니다. 서식은 `printf` 문법입니다. */
-#define SW_LOW_LEVEL_WARNING( ... ) SW_LOW_LEVEL_INTERNAL_ID( ::sw::internal::LowLevelReportLevel::Warning, nullptr, __VA_ARGS__ )
-
-/** @brief 로그 id 를 붙인 `SW_LOW_LEVEL_WARNING` 입니다(`SW_LOG_WARNING_ID` 에 해당 — 테스트가 `SW_EXPECT_LOG` 로 적는다). id 는 문자열 리터럴입니다. */
-#define SW_LOW_LEVEL_WARNING_ID( id, ... ) SW_LOW_LEVEL_INTERNAL_ID( ::sw::internal::LowLevelReportLevel::Warning, "" id, __VA_ARGS__ )
-
-/** @brief 로그 id 를 붙인 `SW_LOW_LEVEL_ERROR` 입니다(`SW_LOG_ERROR_ID` 에 해당). id 는 문자열 리터럴입니다. */
-#define SW_LOW_LEVEL_ERROR_ID( id, ... ) SW_LOW_LEVEL_INTERNAL_ID( ::sw::internal::LowLevelReportLevel::Error, "" id, __VA_ARGS__ )
+/** @brief 로그보다 아래 층의 `SW_LOG_WARNING_ID` 입니다(테스트가 `SW_EXPECT_LOG` 로 적는다). 인자는 `SW_LOW_LEVEL_ERROR_ID` 와 같습니다. */
+#define SW_LOW_LEVEL_WARNING_ID( id, ... ) \
+    ::sw::internal::LowLevelReportUtil::reportLowLevelFormat( ::sw::internal::LowLevelReportLevel::Warning, ::sw::source_location::current(), "" id, __VA_ARGS__ )
 
 /** @brief 로그보다 아래 층의 `FatalFormat::reportFatalError` 입니다. 한 줄을 남기고(stderr 동기 + 로그 · 백엔드 비우기) 멈춥니다. 서식은 `printf` 문법입니다. */
-#define SW_LOW_LEVEL_FATAL( ... )                                              \
-    do                                                                         \
-    {                                                                          \
-        SW_LOW_LEVEL_FORMAT_INTERNAL( __VA_ARGS__ );                           \
-        ::sw::internal::LowLevelReportUtil::reportFatal( arrLowLevelMessage ); \
-    } while ( false )
-
-#if defined( SW_DO_CHECKS )
-    /** @brief 검사 구성의 단언 멈춤입니다(가로채기 · 대화상자는 `SW_ASSERT` 와 같다). */
-    #define SW_LOW_LEVEL_ASSERT_BREAK_INTERNAL( exprText )                                                                       \
-        if ( ::sw::internal::AssertUtil::tryCaptureAssert() == false &&                                                          \
-             ::sw::internal::AssertUtil::shouldBreakOnAssert( exprText, arrLowLevelMessage, ::sw::source_location::current() ) ) \
-        SW_DEBUG_BREAK()
-#else
-    /** @brief 배포(Shipping)에서는 멈추지 않고 보고만 합니다(`SW_LOG_ASSERT` 와 같다 — 배포본에서도 계약이 깨진 순간을 남긴다). */
-    #define SW_LOW_LEVEL_ASSERT_BREAK_INTERNAL( exprText ) (void)0
-#endif
+#define SW_LOW_LEVEL_FATAL( ... ) ::sw::internal::LowLevelReportUtil::reportFatalFormat( ::sw::source_location::current(), __VA_ARGS__ )
 
 /**
- * @brief 로그보다 아래 층의 `SW_LOG_ASSERT` 입니다. 거짓이면 stderr 에 먼저 쓰고 로그로도 남긴 뒤 검사 구성에서는 멈춥니다.
- *        메시지는 `printf` 문법의 서식입니다(512 자까지).
+ * @brief 로그보다 아래 층의 `SW_LOG_ASSERT` 입니다. 거짓이면 stderr 에 먼저 쓰고 로그로도 남긴 뒤 검사 구성에서는 멈춥니다(가로채기 · 대화상자는 `SW_ASSERT` 와 같다).
+ *        배포(Shipping)에서는 보고만 합니다. 메시지는 `printf` 문법의 서식입니다(512 자까지).
  */
-#define SW_LOW_LEVEL_ASSERT( expr, ... )                                                                                             \
-    do                                                                                                                               \
-    {                                                                                                                                \
-        if ( !( expr ) )                                                                                                             \
-        {                                                                                                                            \
-            SW_LOW_LEVEL_FORMAT_INTERNAL( __VA_ARGS__ );                                                                             \
-            ::sw::internal::LowLevelReportUtil::reportLowLevelAssert( #expr, arrLowLevelMessage, ::sw::source_location::current() ); \
-            SW_LOW_LEVEL_ASSERT_BREAK_INTERNAL( #expr );                                                                             \
-            ::sw::internal::AssertUtil::markAssertFailed();                                                                          \
-        }                                                                                                                            \
+#define SW_LOW_LEVEL_ASSERT( expr, ... )                                                                                            \
+    do                                                                                                                              \
+    {                                                                                                                               \
+        if ( !( expr ) )                                                                                                            \
+        {                                                                                                                           \
+            if ( ::sw::internal::LowLevelReportUtil::reportLowLevelAssert( #expr, ::sw::source_location::current(), __VA_ARGS__ ) ) \
+                SW_DEBUG_BREAK();                                                                                                   \
+            ::sw::internal::AssertUtil::markAssertFailed();                                                                         \
+        }                                                                                                                           \
     } while ( false )
 
 // ------------------------------------------------------------------------------
@@ -362,15 +328,13 @@
 #define SW_COUNT_OF( array ) ( sizeof( ::sw::ArrayCountUtil::makeCountArray( array ) ) - 1 )
 
 // ------------------------------------------------------------------------------
-// 13) 인라인, 노인라인, restrict. 핫패스 최적화 힌트.
+// 13) 인라인, 노인라인, 빈 멤버. 핫패스 최적화 힌트.
 // ------------------------------------------------------------------------------
 #if defined( SW_PLATFORM_WINDOWS )
     /** @brief 강제 인라인 힌트입니다(MSVC 확장, cl · clang-cl). */
     #define SW_INLINE __forceinline
     /** @brief 인라인 금지 힌트입니다. */
     #define SW_NOINLINE __declspec( noinline )
-    /** @brief 이 포인터가 다른 포인터와 겹치지 않는다(no alias)고 컴파일러에 알려 줍니다. */
-    #define SW_RESTRICT __restrict
     /** @brief 빈 멤버가 자리를 먹지 않게 합니다(빈 기반 최적화를 멤버로). MS ABI 는 표준 철자를 듣지 않아 `msvc::` 철자를 쓴다(cl 16.9+ · clang 18+). */
     #define SW_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]
 #elif defined( SW_PLATFORM_POSIX )
@@ -378,8 +342,6 @@
     #define SW_INLINE            inline __attribute__( ( always_inline ) )
     /** @brief 인라인 금지 힌트입니다. */
     #define SW_NOINLINE          __attribute__( ( noinline ) )
-    /** @brief 이 포인터가 다른 포인터와 겹치지 않는다(no alias)고 컴파일러에 알려 줍니다. */
-    #define SW_RESTRICT          __restrict__
     /** @brief 빈 멤버가 자리를 먹지 않게 합니다(Itanium ABI 는 표준 철자를 듣는다). */
     #define SW_NO_UNIQUE_ADDRESS [[no_unique_address]]
 #else
@@ -512,7 +474,7 @@ namespace sw
         /**
          * @struct LowLevelReportUtil
          * @brief 로그보다 아래 층의 보고입니다. `Core/Log` 는 컨테이너 · 메모리 · 수학보다 위라서 그 아래 층은 `SW_LOG_*` 를 쓸 수 없다. 정의는 `Core/Base/Macros.cpp` 에 있다.
-         * @details 아래 층은 `SW_LOW_LEVEL_ERROR` · `SW_LOW_LEVEL_WARNING` · `SW_LOW_LEVEL_ASSERT` 로 보고한다(`SW_LOG_*` 와 같은 호출 구조: 수준은 이름에, 호출하는 쪽의 이름은 인자가 아니라
+         * @details 아래 층은 `SW_LOW_LEVEL_ERROR_ID` · `SW_LOW_LEVEL_WARNING_ID` · `SW_LOW_LEVEL_ASSERT` 로 보고한다(`SW_LOG_*` 와 같은 호출 구조: 수준은 이름에, 호출하는 쪽의 이름은 인자가 아니라
          *          파일에서 자동으로 정해진다). 구조는 Godot 의 `_err_print_error` + `add_error_handler` 와 같다 — `const char*` 만 오가는 동기 통로이고, 로그가 기동 때 거는 보고자
          *          (`LowLevelObserverUtil::registerLowLevelReporter`, `Logger.cpp`)가 로그 줄로 바꾼다. Error · 단언은 보고자가 있어도 stderr 에 먼저 동기로 쓰고 flush 한 뒤 보고자에게 넘긴다
          *          (비동기 로거는 크래시 직전 메시지를 잃는다). Warning 은 보고자가 받아 가면 stderr 에 쓰지 않는다. 보고자가 없거나 받지 못하면(로거 이전 · 로거 없는 도구 · 백엔드 없음) stderr 에 남는다.
@@ -535,8 +497,13 @@ namespace sw
             SW_API static void formatLowLevelMessage( utf8* pBuffer, size_t capacity, const utf8* pFormat, ... ) noexcept SW_PRINTF_FORMAT( 3, 4 );
             /** @brief 한 줄을 보고합니다. `Error` 는 stderr 에 먼저 쓰고 보고자에게 넘기며, `Warning` 은 보고자가 받지 못할 때만 stderr 로 갑니다. @p pID 는 로그 id 입니다. */
             SW_API static void reportLowLevel( LowLevelReportLevel level, source_location location, const utf8* pMessage, const utf8* pID = nullptr ) noexcept;
-            /** @brief 단언 실패 하나를 `Error` 로 보고합니다(`SW_LOG_ASSERT` 와 같은 모양의 글, 로그 id `SW_ASSERT_LOG_ID`). */
-            SW_API static void reportLowLevelAssert( const utf8* pExpression, const utf8* pMessage, source_location location ) noexcept;
+            /** @brief `printf` 문법의 서식 한 줄을 `reportLowLevel` 로 보고합니다(`SW_LOW_LEVEL_ERROR_ID` · `SW_LOW_LEVEL_WARNING_ID` 의 몸통). */
+            SW_API static void reportLowLevelFormat( LowLevelReportLevel level, source_location location, const utf8* pID, const utf8* pFormat, ... ) noexcept SW_PRINTF_FORMAT( 4, 5 );
+            /**
+             * @brief 단언 실패 하나를 `Error` 로 보고합니다(`SW_LOG_ASSERT` 와 같은 모양의 글, 로그 id `SW_ASSERT_LOG_ID`). @p pFormat 은 메시지의 `printf` 서식입니다.
+             * @return 부른 자리가 멈춰야 하면 true 입니다(가로채기 · 대화상자를 본 뒤). 단언이 멈추지 않는 구성(배포)은 늘 false 입니다.
+             */
+            [[nodiscard]] SW_API static bool reportLowLevelAssert( const utf8* pExpression, source_location location, const utf8* pFormat, ... ) noexcept SW_PRINTF_FORMAT( 3, 4 );
             /**
              * @brief 부른 쪽이 전제 조건을 깨뜨렸을 때 부르는 유일한 보고 함수입니다. 모든 구성에서 `Error` 를 stderr 에 먼저 쓰고 로그로 남긴 뒤 `abort` 합니다.
              *        @p pSubject 는 어느 호출이었는지 알리는 글입니다(대개 `SW_FUNCTION_SIGNATURE` 나 타입 이름).
@@ -558,11 +525,13 @@ namespace sw
                 return *pValue;
             }
             /**
-             * @brief 치명 오류 한 줄을 남기고 프로세스를 멈춥니다. 엔진에서 `std::abort` 를 부르는 유일한 자리입니다(`FatalFormat::reportFatalError` · `SW_LOW_LEVEL_FATAL` 이 부른다).
+             * @brief 치명 오류 한 줄을 남기고 프로세스를 멈춥니다. 엔진에서 `std::abort` 를 부르는 유일한 자리입니다(`FatalFormat::reportFatalError` · `reportFatalFormat` 이 부른다).
              * @details stderr 에 먼저 동기로 쓰고(로거 이전 · 정적 초기화 중에도 남는다) 로그 보고자에게 넘긴다. 보고자는 줄을 쓰고 비동기 백엔드를 비운다
              *          (`Logger::flushGlobalForCrash`) — 직접 `std::abort` 를 부르면 이 둘을 빠뜨려 크래시 직전 줄을 잃는다.
              */
             [[noreturn]] SW_API static void reportFatal( const utf8* pMessage, source_location location = source_location::current() ) noexcept;
+            /** @brief `reportFatal` 의 `printf` 서식 판입니다(`SW_LOW_LEVEL_FATAL` 의 몸통). */
+            [[noreturn]] SW_API static void reportFatalFormat( source_location location, const utf8* pFormat, ... ) noexcept SW_PRINTF_FORMAT( 2, 3 );
         };
     } // namespace internal
 } // namespace sw

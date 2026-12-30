@@ -104,7 +104,7 @@ namespace sw
          * @brief 다음 틱 결과를 바꾸는 상태(체력 상한 · 상태 칸 · 같은 오브젝트의 몸 이동)의 코덱 본문입니다(`ComponentStateCodec`, 게임 인스턴스가 등록).
          * @details 애니메이터 · 래그돌 · 폰의 조종 상태는 그 컴포넌트의 코덱이 싣는다. 붙지 않은 적 · 복제 모습은 실을 것이 없다(빈 바이트).
          */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
         /** @brief 코덱이 다시 세운 적에 준 바이트는 감독이 `launchRestored` 를 부를 때까지 `_restore` 가 든다(`launch` 가 아니라 받은 값으로 붙는다). */
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 읽은 값으로 게임 모드(`getGameMode`)에 붙습니다. */

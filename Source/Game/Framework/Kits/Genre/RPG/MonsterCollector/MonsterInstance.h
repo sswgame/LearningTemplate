@@ -117,7 +117,7 @@ namespace sw
          * @brief 개체 하나(종, 성격, 별명, 기술 슬롯, 개체값, 노력치, 능력치, 경험치, 레벨, HP, 친밀도, 상태이상)를 씁니다. 보관함과 전투가 함께 씁니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 바이트가 깨졌거나 값이 범위 밖이면 상태를 바꾸지 않고 false 를 반환합니다(id 가 카탈로그에 있는지는 `isKnownTo` 입니다).
          */
-        SW_DECLARE_REFLECTED_STATE_IO()
+        SW_DECLARE_STATE_IO() { io.reflected( *this ); }
         /** @brief 칸 사이 규칙(`isStateConsistent`)을 어기면 오류를 적어 읽기를 거절합니다(`REFLECT( ReadValidate )`). 이 개체를 안쪽 구조체 칸으로 싣는 보관함 · 전투에서도 원소마다 돈다. */
         void validateRead( ValidationContext& context ) const;
         /** @brief 종, 성격, 기술, 지닌 물건이 모두 카탈로그에 있고 친밀도가 카탈로그 범위 안인지입니다. 카탈로그를 가진 쪽이 읽은 뒤에 봅니다. */

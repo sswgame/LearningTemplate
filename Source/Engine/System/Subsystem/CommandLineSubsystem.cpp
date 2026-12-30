@@ -37,7 +37,7 @@ namespace sw
         const optional<AbsolutePath> baseFolder = AbsolutePath::tryMake( FileUtil::getCurrentPath().str() );
         if ( baseFolder.has_value() == false )
         {
-            SW_LOW_LEVEL_ERROR( "Cannot read the startup directory - command-line paths cannot be resolved" ); // 로거는 명령줄 다음에 선다 - stderr 로 바로 쓴다
+            SW_LOW_LEVEL_ERROR_ID( "CommandLineSubsystem.StartupFolderUnread", "Cannot read the startup directory - command-line paths cannot be resolved" ); // 로거는 명령줄 다음에 선다 - stderr 로 바로 쓴다
             return SubsystemInitResult::Failed;
         }
         GlobalVariableManager::setPathBaseFolder( *baseFolder ); // 경로 전역 변수(콘솔 · 에디터 · 보류 값)도 같은 기준으로 푼다
@@ -53,7 +53,7 @@ namespace sw
             // 틀린 인자로 다른 일을 하지 않는다(값을 0 · false 로 바꿔 계속하던 폴백을 없앴다).
             for ( const string& error : _commandLine->getParseErrors() )
             {
-                SW_LOW_LEVEL_ERROR( "Invalid command-line argument: %s", error.c_str() ); // 로거는 명령줄 다음에 선다 - stderr 로 바로 쓴다
+                SW_LOW_LEVEL_ERROR_ID( "CommandLineSubsystem.InvalidArgument", "Invalid command-line argument: %s", error.c_str() ); // 로거는 명령줄 다음에 선다 - stderr 로 바로 쓴다
             }
             return SubsystemInitResult::Failed;
         }

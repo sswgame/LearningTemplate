@@ -270,7 +270,7 @@ namespace sw
          * @brief `ComponentStateCodec` 계약입니다. 켠 프리셋과 블렌드 스택을 디렉터의 본문(`CameraDirector::serializeState`)으로 놓습니다.
          * @details 읽기는 프리셋을 id 로 다시 찾으므로 카탈로그가 선 뒤(`onBeginPlay`)에만 된다. 그 전 바이트는 `_restore` 가 들고 있다가 카탈로그를 읽은 뒤 연다.
          */
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 시작 뒤에 되돌린 스택으로 카메라를 바로 맞춥니다. */
         void onStateApplied( bool bRestored ) override;

@@ -36,7 +36,7 @@ namespace sw
         ~WinchComponent() override = default;
 
         void onTick( TickContext& context ) override;
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
 
         /** @brief 갈고리에 걸린 물건이 있으면 true 입니다. */
         FUNCTION( Watch = "Winch.Hooked", Tooltip = "1 while a body hangs on the hook" )

@@ -104,6 +104,6 @@ namespace sw
         uint32                _defaultLayerIndex; ///< `Default` 의 순번
         TransparencySortMode  _sortMode;
 
-        SW_SUBSYSTEM_SLOT_CONST( Render2DSettings, Required, HostOnly );
+        SW_SUBSYSTEM_SLOT_WITH( Render2DSettings, const Render2DSettings, SubsystemSlot, Required, HostOnly );
     };
 } // namespace sw

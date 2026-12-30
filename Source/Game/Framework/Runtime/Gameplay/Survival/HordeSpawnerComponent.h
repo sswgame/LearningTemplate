@@ -51,7 +51,7 @@ namespace sw
         FUNCTION( Watch = "Horde.Phase", Tooltip = "Pacing phase of the horde spawner on target" )
         string describePhase() const { return string( _director.getPhase().c_str() ); }
         /** @brief 상태 바이트에 감독(단계 · 긴장도)을 싣습니다. 프로필을 먼저 묶고 읽습니다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
         int32 getWave() const { return _wave; }
         bool  isCleared() const { return _bCleared == SW_TRUE; }

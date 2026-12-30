@@ -160,9 +160,9 @@ namespace sw::generated
      *          - `PROPERTY( CustomSave )`: 이 형식(이나 기반)의 손 직렬화 `serializeState` · `serializeGameState` 가 싣는 값(언리얼의 커스텀 `Serialize` 자리). 그 함수가 없는 형식에 적으면 생성 오류다.
      *            반사가 실을 수 있는 값은 `PROPERTY( RuntimeState )` 로 싣고, 이 키는 반사가 못 싣는 값(정의 포인터 ↔ id, 주인이 다시 초기화한 뒤 읽는 칸, 격자 크기 맞춤, 월드 원점 옮기기)에만 쓴다.
      */
-    #define REFLECT( ... )  static_assert( true, SW_REFLECT_ANNOTATION_REFLECT #__VA_ARGS__ );
-    #define PROPERTY( ... ) __attribute__( ( annotate( SW_REFLECT_ANNOTATION_PROPERTY #__VA_ARGS__ ) ) )
-    #define FUNCTION( ... ) __attribute__( ( annotate( SW_REFLECT_ANNOTATION_FUNCTION #__VA_ARGS__ ) ) )
+    #define REFLECT( ... )  static_assert( true, SW_REFLECT_ANNOTATION( REFLECT ) #__VA_ARGS__ );
+    #define PROPERTY( ... ) __attribute__( ( annotate( SW_REFLECT_ANNOTATION( PROPERTY ) #__VA_ARGS__ ) ) )
+    #define FUNCTION( ... ) __attribute__( ( annotate( SW_REFLECT_ANNOTATION( FUNCTION ) #__VA_ARGS__ ) ) )
 
     /**
      * @brief GENERATED_BODY 와 같은 역할입니다. .gen.cpp 에 StaticType() 정의를 요청합니다(파서용 마커).
@@ -175,7 +175,7 @@ namespace sw::generated
         friend struct ::sw::generated::DescProvider; \
         template <typename>                          \
         friend struct ::sw::ReflectAccess;           \
-        void __sw_reflect_body() __attribute__( ( annotate( SW_REFLECT_ANNOTATION_REFLECT_BODY Specifier ) ) )
+        void __sw_reflect_body() __attribute__( ( annotate( SW_REFLECT_ANNOTATION( REFLECT_BODY ) Specifier ) ) )
 
     /** @brief 파서 모드의 `StaticType()` · `swDevStaticType()` · `getTypeInfo` 는 선언만 둡니다(`.cpp` 입력이 `T::StaticType` 을 부른다). */
     #define SW_REFLECT_BODY_()                     \

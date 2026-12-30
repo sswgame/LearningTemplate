@@ -61,7 +61,7 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 더한 칸 수(`_bonusSlots`)만 싣습니다(`io.reflected`). 규칙은 데이터에서 다시 읽습니다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
         /** @brief 칸 수를 @p delta 만큼 늘리거나 줄입니다. 가방이 없거나 결과가 음수이면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "Inventory", DevCommand )

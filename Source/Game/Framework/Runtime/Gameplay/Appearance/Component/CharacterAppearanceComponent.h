@@ -427,7 +427,7 @@ namespace sw
          * @details 프리셋 id · 시드는 프로퍼티라 씬과 함께 실린다. 미리보기 입히기(편집기 데이터)는 싣지 않는다. 장비 인스턴스(아이템 염색)는 `CharacterEquipmentComponent` 가 싣는다.
          *          읽기는 외형 데이터가 있어야 해 시작(또는 같은 오브젝트가 사양을 묻는 `tryComputeSpec`) 뒤에만 한다. 그 전 바이트는 `_restore` 가 든다.
          */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 시작 뒤에 되돌린 선택으로 다시 조립합니다. */
         void onStateApplied( bool bRestored ) override;

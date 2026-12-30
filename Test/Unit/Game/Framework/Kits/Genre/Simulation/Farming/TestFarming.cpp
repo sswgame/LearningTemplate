@@ -62,7 +62,7 @@ namespace
     {
         sw::optional<sw::FarmField> _field{};
 
-        SW_DECLARE_STATE_IO_IN_PLACE()
+        SW_DECLARE_STATE_IO( sw::StateReadMode::InPlace )
         {
             io.value( *_field );
         }

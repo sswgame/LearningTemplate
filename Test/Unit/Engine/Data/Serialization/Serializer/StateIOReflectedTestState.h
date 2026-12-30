@@ -46,7 +46,7 @@ namespace sw
     struct StateIOReflectedTestState
     {
         REFLECT_BODY();
-        SW_DECLARE_REFLECTED_STATE_IO();
+        SW_DECLARE_STATE_IO() { io.reflected( *this ); }
 
         PROPERTY( RuntimeState, Min = 0 )
         int32 _steps = 0;
@@ -96,7 +96,7 @@ namespace sw
     struct StateIOReflectedTestBuiltins
     {
         REFLECT_BODY();
-        SW_DECLARE_REFLECTED_STATE_IO();
+        SW_DECLARE_STATE_IO() { io.reflected( *this ); }
 
         PROPERTY( RuntimeState )
         float64 _clock = 0.0;
@@ -115,7 +115,7 @@ namespace sw
     struct StateIOReflectedTestHandle
     {
         REFLECT_BODY();
-        SW_DECLARE_REFLECTED_STATE_IO();
+        SW_DECLARE_STATE_IO() { io.reflected( *this ); }
 
         PROPERTY( RuntimeState )
         GameObjectHandle _target;
@@ -126,7 +126,7 @@ namespace sw
     struct StateIOReflectedTestCell
     {
         REFLECT_BODY();
-        SW_DECLARE_REFLECTED_STATE_IO();
+        SW_DECLARE_STATE_IO() { io.reflected( *this ); }
 
         PROPERTY( RuntimeState )
         int2 _cell{ 0, 0 };
@@ -137,7 +137,7 @@ namespace sw
     struct StateIOReflectedTestFlags
     {
         REFLECT_BODY();
-        SW_DECLARE_REFLECTED_STATE_IO();
+        SW_DECLARE_STATE_IO() { io.reflected( *this ); }
 
         PROPERTY( RuntimeState )
         uint8 _bA : 1;
@@ -188,7 +188,7 @@ namespace sw
     struct StateIOReflectedTestVersioned
     {
         REFLECT_BODY();
-        SW_DECLARE_REFLECTED_STATE_IO();
+        SW_DECLARE_STATE_IO() { io.reflected( *this ); }
 
         PROPERTY( RuntimeState )
         int32 _health = 0;
@@ -214,7 +214,7 @@ namespace sw
     struct StateIOReflectedTestValues
     {
         REFLECT_BODY();
-        SW_DECLARE_REFLECTED_STATE_IO();
+        SW_DECLARE_STATE_IO() { io.reflected( *this ); }
 
         PROPERTY( RuntimeState )
         Countdown _cooldown;

@@ -50,7 +50,7 @@ namespace sw
         /** @brief 실어 나를 것을 세는 트리거와 감지체가 같은 오브젝트에 있는지 봅니다(없으면 오류 — 컨트롤러 · 잠든 상자가 실리지 않는다). */
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
 
     private:
         /** @brief @p seconds 동안 간 거리를 벨트 그림에 반영합니다(게임 스레드). */

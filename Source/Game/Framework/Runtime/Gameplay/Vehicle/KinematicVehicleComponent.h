@@ -59,7 +59,7 @@ namespace sw
         /** @brief `IBoostable` 포트의 몸통입니다 — @p duration 동안 모터의 부스트(`KinematicVehicleMotor::startBoost`)를 겁니다. 시간이 0 이하이거나 튜닝이 부스트 모듈을 쓰지 않으면 false 입니다. */
         [[nodiscard]] bool receiveBoost( Duration duration );
         /** @brief 모터 상태(속도 · 드리프트 · 부스트 …, 자리는 절대)입니다. 튜닝을 읽은 뒤(`onBeginPlay`)에 되돌린다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
         SW_DEFERRED_STATE_RESTORE( _restore );
 
         /** @brief 바닥이 실어 나른 거리를 모터 자리에 더합니다(컨베이어). 자리는 모터의 것이라 루트만 옮기면 다음 틱이 되돌린다. 속도는 그대로입니다. */

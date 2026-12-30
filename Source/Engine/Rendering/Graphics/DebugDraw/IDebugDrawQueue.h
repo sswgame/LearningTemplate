@@ -40,6 +40,6 @@ namespace sw
         virtual void applyWorldOffset( const float3& delta ) = 0;
 
     private:
-        SW_DEV_SUBSYSTEM_SLOT( IDebugDrawQueue, GameVisible );
+        SW_SUBSYSTEM_SLOT_WITH( IDebugDrawQueue, IDebugDrawQueue, build::PresentInDev<SubsystemSlot>, Optional, GameVisible );
     };
 } // namespace sw

@@ -293,7 +293,7 @@ namespace sw
         [[nodiscard]] bool writeOwnerState( vector<uint8>& outBytes );
 
         /** @brief `ComponentStateCodec` 계약 — 장비 칸(칸 이름 + 인스턴스)과 가방입니다. 읽기는 아이템 카탈로그가 선 뒤(`onBeginPlay`)에만 된다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
         /** @brief 시작 전에 받은 상태는 `_restore` 가 들고 있다가 `onBeginPlay` 가 연다. */
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 되돌린 차림을 외형에 다시 빌려 줍니다. */

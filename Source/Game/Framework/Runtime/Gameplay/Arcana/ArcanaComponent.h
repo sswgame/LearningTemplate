@@ -107,7 +107,7 @@ namespace sw
         explicit ArcanaComponent( GameObject& owner );
         ~ArcanaComponent() override = default;
 
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
 
         /** @brief 데이터를 더합니다(코드 · 테스트). 장면은 같은 목록에 적습니다. */
         void addIngredient( const ArcanaIngredient& ingredient ) { _listIngredient.push_back( ingredient ); }

@@ -67,7 +67,7 @@ namespace sw
 
         void onWorldOriginShifted( const float3& delta ) override;
 
-        SW_DECLARE_STATE_IO_OR_REVERT() { io.reflected( *this ); }
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert ) { io.reflected( *this ); }
 
     private:
         /** @brief 켜져 있으면 까닭 @p reason 으로 멈춥니다. */

@@ -45,7 +45,7 @@ namespace sw
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
         /** @brief 씬에서 규칙 @p id 를 선언한 컴포넌트의 적용 값입니다. 없으면 공용 등급 카탈로그의 값이고, 둘 다 선언하지 않았으면 비어 있고, 읽는 쪽은 자기 설정을 그대로 씁니다. */
         static optional<int32> readRule( const GameObjectManager* pManager, const hashed_string& id );

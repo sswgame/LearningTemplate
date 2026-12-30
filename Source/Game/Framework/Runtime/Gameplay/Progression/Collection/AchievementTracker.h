@@ -59,7 +59,7 @@ namespace sw
         [[nodiscard]] Subscription registerUnlockListener( const UnlockDelegate& listener );
 
         /** @brief 푼 업적 id 목록입니다. 읽을 때 카탈로그에 없는 id 는 경고하고 버립니다(정의를 지운 업적이 풀린 채 남지 않고, 나머지는 잃지 않는다). */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
     private:
         void onStatChanged( const StatChange& change );

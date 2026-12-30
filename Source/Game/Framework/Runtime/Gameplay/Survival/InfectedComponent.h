@@ -87,7 +87,7 @@ namespace sw
         static bool isFacing( const float3& watcher, const float3& watcherForward, const float3& target, Radians halfAngle );
 
         /** @brief 쫓던 자리를 절대 자리로 싣습니다(저장한 때와 불러온 때의 월드 원점이 다를 수 있다). */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
     private:
         /** @brief `update` 의 감지 · 이동 · 공격입니다. 쫓아가는 중이면 true 이고, 아니면 `update` 가 내비메시 에이전트를 세웁니다. */

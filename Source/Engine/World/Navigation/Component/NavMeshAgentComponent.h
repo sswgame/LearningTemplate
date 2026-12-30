@@ -125,7 +125,7 @@ namespace sw
         /** @brief 상태 해시에 군중 자리 · 실제 속도 · 이동 상태를 접습니다. */
         void hashCombineState( Hasher& inoutBuilder ) const override;
         /** @brief 걸어 둔 목적지(절대 자리)입니다. 경로 · 군중 자리 · 속도는 목적지와 트랜스폼에서 다시 선다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
         /** @brief 다음 모퉁이입니다. */
         const float3& getNextCorner() const { return _nextCorner; }
         /** @brief 군중에 들어가 내비메시 위에 있으면 true 입니다. */

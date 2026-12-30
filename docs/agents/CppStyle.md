@@ -161,7 +161,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 호출당 비용이 가상 호출 하나보다 작아야 하는 핫 경로(단언 · 프로파일 구간 · 계수기 · 경합 검출), 감쌀 경계가 없는 형식 내부 배치 | 그 자리의 `#if defined( SW_SHIPPING )`(또는 `SW_WITH_DYNAMIC_MODULES`). 매크로는 이 두 자리에만 남긴다 |
 | 그 밖의 개발 기능(자동화 실행기 · 개발 명령 · 감시 값 · 모듈 리로드 · 에디터) | Dev DLL(에디터는 Editor)에서 런타임 확장점에 스스로 등록하고, 배포 구성은 그 타깃을 짓지 않는다. 실행이 요청했는데 없으면 이유와 함께 시작이 실패한다 |
 
-- **개발 도구만 거는 확장점**은 원소 형식을 `build::PresentInDev<T>` 로 씌운다(`Subscription::Target` · `RegistrationList` · `Delegate` · `MulticastDelegate`, 서브시스템 창구는 `SW_DEV_SUBSYSTEM_SLOT( 자기 형식, 보임 )`, 개발 온라인 확장점은 `SW_DECLARE_DEV_ONLINE_EXTENSION`). 배포는 저장이 없고 `get` · `isBound` · 조회가 컴파일 때 빈 값이라 호출처에 조건 갈래를 두지 않는다. 런타임(배포가 짓는 코드)이 거는 확장점에는 씌우지 않는다 — 씌우면 배포에서 오류 없이 걸리지 않는다.
+- **개발 도구만 거는 확장점**은 원소 형식을 `build::PresentInDev<T>` 로 씌운다(`Subscription::Target` · `RegistrationList` · `Delegate` · `MulticastDelegate`, 서브시스템 창구는 `SW_SUBSYSTEM_SLOT_WITH( T, T, build::PresentInDev<SubsystemSlot>, Optional, 보임 )`, 개발 온라인 확장점은 `SW_DECLARE_DEV_ONLINE_EXTENSION`). 배포는 저장이 없고 `get` · `isBound` · 조회가 컴파일 때 빈 값이라 호출처에 조건 갈래를 두지 않는다. 런타임(배포가 짓는 코드)이 거는 확장점에는 씌우지 않는다 — 씌우면 배포에서 오류 없이 걸리지 않는다.
 - **플랫폼 사슬**은 `#else` + `#error "Unsupported platform"` 으로 끝낸다(`code-patterns` 강제). 스크립트는 호스트 OS 를 `host_platform.py` 로만 읽는다. 플랫폼 폴더는 CMake 가 고르고 파일 전체를 `#if` 로 가르지 않는다.
 - 파일 이름 스위치나 빈 구현 파일(`*Shipping.cpp` · `<Name>Off.cpp`)을 두지 않는다. 새 개발 코드는 Dev DLL 에 둔다. `DevFolders.json` 에 올린 런타임 트리의 `Dev/` 폴더는 Dev DLL 로 옮기기 전까지만 두고 목록에 새로 더하지 않는다(목록 밖 `Dev/` 는 린트 `folder-layout` 이 멈춘다).
 - 다른 매크로로 구성을 다시 유도하지 않는다. 별칭 매크로는 없다(컴파일 강제).

@@ -51,7 +51,7 @@ namespace sw::engine_registration_test
     /** @brief 배포 구성의 개발 창구 모양입니다(칸 저장 형식만 배포의 것). */
     class ShippingShapedWindow
     {
-        SW_SUBSYSTEM_SLOT_IMPL( ShippingShapedWindow, ShippingShapedWindow, ::sw::build::AbsentInShipping<::sw::SubsystemSlot>, Optional, HostOnly );
+        SW_SUBSYSTEM_SLOT_WITH( ShippingShapedWindow, ShippingShapedWindow, build::AbsentInShipping<SubsystemSlot>, Optional, HostOnly );
     };
 
     // 등록 줄은 빈 것이라 엔진의 목록에 아무것도 달지 않는다.

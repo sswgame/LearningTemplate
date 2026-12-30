@@ -79,7 +79,7 @@ namespace sw
          * @brief 배치(재료, 원가, 개수, 남은 날)를 씁니다. 빌린 창고는 저장하지 않습니다(주인이 저장합니다).
          *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 데이터가 깨졌으면 false 를 반환하고 상태는 그대로입니다(`validateRead`).
          */
-        SW_DECLARE_REFLECTED_STATE_IO()
+        SW_DECLARE_STATE_IO() { io.reflected( *this ); }
         /** @brief 칸 사이 검사입니다. 재료 id 가 비었거나 남은 날이 0 인 배치(`advanceDay` 가 지운다)를 거절합니다. */
         void validateRead( ValidationContext& context ) const;
 

@@ -91,7 +91,7 @@ namespace sw
          *          (`PairedAnimationSystem::collectRoleObjects` · `captureResumeBytes` · `resumeSession`)로 싣고 다시 세운다. `PairedAnimationComponent` 와 같은 길이다.
          *          읽기는 지금 쥔 페어드 세션을 종료 크로스페이드 없이 빼고 시작한다(게임 스레드, 틱 밖). 읽지 못하면 상호작용 없이 잇는다.
          */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
         /** @brief 시작 전에 받은 상태는 대상 정의가 읽힌 뒤(`onBeginPlay`) 연다. */
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 복원했으면 읽기 전에 들어온 누름을 비우고, 받은 페어드 진행으로 세션을 다시 세웁니다. */

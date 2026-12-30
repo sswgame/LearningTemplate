@@ -981,7 +981,7 @@ namespace sw
 
     void FoliageComponent::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 거절된 읽기는 `SW_DECLARE_STATE_IO_OR_REVERT` 가 읽기 전 벤 자리로 되돌린다
+        io.reflected( *this ); // 거절된 읽기는 `StateReadMode::OrRevert` 가 읽기 전 벤 자리로 되돌린다
     }
 
     void FoliageComponent::onStateApplied( bool bRestored )

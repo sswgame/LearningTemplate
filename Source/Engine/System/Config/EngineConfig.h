@@ -255,7 +255,7 @@ namespace sw
         PROPERTY( Min = 1, Meta = "Units=MB" )
         uint32 _budgetMegabytes{}; ///< 캐시 예산(MB). 0 이면(키가 없다) 캐시가 처음 남길 때 오류로 멈춘다
 
-        SW_SUBSYSTEM_SLOT_CONST( CharacterMeshCacheSettings, Required, GameVisible );
+        SW_SUBSYSTEM_SLOT_WITH( CharacterMeshCacheSettings, const CharacterMeshCacheSettings, SubsystemSlot, Required, GameVisible );
     };
 
     /**
@@ -274,7 +274,7 @@ namespace sw
         PROPERTY( Min = 0.1, Units = s )
         Duration _subLevelReady{}; ///< 넷 세션의 서버가 하위 레벨 미니게임을 짓기 전에 클라이언트가 맵을 다 읽기를 기다리는 한도(초) — 답하지 않는 연결 하나가 서버를 붙잡지 못한다. 0 이면(키가 없다) 세션 중 진입이 오류로 진다
 
-        SW_SUBSYSTEM_SLOT_CONST( MinigameSettings, Required, GameVisible );
+        SW_SUBSYSTEM_SLOT_WITH( MinigameSettings, const MinigameSettings, SubsystemSlot, Required, GameVisible );
     };
 
     /**
@@ -1120,6 +1120,6 @@ namespace sw
          */
         void validate( ValidationContext& context ) const;
 
-        SW_SUBSYSTEM_SLOT_CONST( EngineConfig, Required, HostOnly );
+        SW_SUBSYSTEM_SLOT_WITH( EngineConfig, const EngineConfig, SubsystemSlot, Required, HostOnly );
     };
 } // namespace sw

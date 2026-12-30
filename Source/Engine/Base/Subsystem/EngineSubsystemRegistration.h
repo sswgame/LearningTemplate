@@ -305,7 +305,7 @@ namespace sw
         };
 
         /**
-         * @brief 등록 줄 하나입니다 — 타입 @p T 의 칸 선언과 형식 상수에서 등록의 값을 모두 읽어 목록에 답니다. 배포의 개발 창구(`SW_DEV_SUBSYSTEM_SLOT`)는 아래 특수화라 달지 않는다.
+         * @brief 등록 줄 하나입니다 — 타입 @p T 의 칸 선언과 형식 상수에서 등록의 값을 모두 읽어 목록에 답니다. 배포의 개발 창구(`build::PresentInDev` 칸)는 아래 특수화라 달지 않는다.
          */
         template <class T, bool bAbsent = SubsystemSlotOf<T>::kIsAbsent>
         struct EngineSubsystemAutoRegister : EngineSubsystemRegistration

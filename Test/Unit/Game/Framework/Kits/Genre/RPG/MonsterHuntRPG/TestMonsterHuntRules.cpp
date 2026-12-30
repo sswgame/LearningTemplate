@@ -333,7 +333,7 @@ namespace
     {
         sw::optional<sw::MonsterHuntCombat> _combat{};
 
-        SW_DECLARE_STATE_IO_IN_PLACE()
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace )
         {
             io.value( *_combat );
         }

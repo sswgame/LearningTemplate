@@ -62,7 +62,7 @@ namespace sw
          * @brief 든 것을 씁니다. 설정(슬롯 수와 무게)은 `initialize` 에서 받으므로 저장하지 않습니다.
          *        `writeState` 가 쓴 바이트를 읽어 상태를 복원합니다. 데이터가 깨졌거나 슬롯 수를 넘으면 false 를 반환하고 상태는 그대로입니다(`validateRead`).
          */
-        SW_DECLARE_REFLECTED_STATE_IO()
+        SW_DECLARE_STATE_IO() { io.reflected( *this ); }
         /** @brief 칸 사이 검사입니다. 든 수가 `initialize` 가 넣은 슬롯 수를 넘으면 거절합니다. */
         void validateRead( ValidationContext& context ) const;
 

@@ -398,19 +398,19 @@ namespace sw
         deque( const deque& other )
             : _storage{ other._storage }
         {
-            SW_SCOPED_RACE_READ_OTHER( other );
+            SW_SCOPED_RACE( Read, other );
         }
 
         deque( const deque& other, const Allocator& alloc )
             : _storage{ other._storage, alloc }
         {
-            SW_SCOPED_RACE_READ_OTHER( other );
+            SW_SCOPED_RACE( Read, other );
         }
 
         deque( deque&& other ) noexcept
             : _storage{ std::move( other._storage ) }
         {
-            SW_SCOPED_RACE_WRITE_OTHER( other );
+            SW_SCOPED_RACE( Write, other );
         }
 
         ~deque() = default;
@@ -419,8 +419,8 @@ namespace sw
         {
             if ( this != &other )
             {
-                SW_SCOPED_RACE_WRITE();
-                SW_SCOPED_RACE_READ_OTHER( other );
+                SW_SCOPED_RACE( Write, *this );
+                SW_SCOPED_RACE( Read, other );
                 _storage = other._storage;
             }
             return *this;
@@ -430,8 +430,8 @@ namespace sw
         {
             if ( this != &other )
             {
-                SW_SCOPED_RACE_WRITE();
-                SW_SCOPED_RACE_WRITE_OTHER( other );
+                SW_SCOPED_RACE( Write, *this );
+                SW_SCOPED_RACE( Write, other );
                 _storage = std::move( other._storage );
             }
             return *this;
@@ -445,7 +445,7 @@ namespace sw
 
         void assign( size_type count, const T& value )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const T valueCopy = value; // 이 deque 의 원소일 수 있다
             _storage.clear();
             _storage.resize( count, valueCopy );
@@ -468,14 +468,14 @@ namespace sw
 
         reference at( size_type position )
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX( position, _storage.size() );
             return *_storage.slotAt( position );
         }
 
         const_reference at( size_type position ) const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX( position, _storage.size() );
             return *_storage.slotAt( position );
         }
@@ -483,7 +483,7 @@ namespace sw
         /** @brief position 위치의 원소를 반환합니다(범위는 개발 구성에서만 확인). */
         reference operator[]( size_type position )
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX( position, _storage.size() );
             return *_storage.slotAt( position );
         }
@@ -491,35 +491,35 @@ namespace sw
         /** @brief position 위치의 원소를 반환합니다(범위는 개발 구성에서만 확인). */
         const_reference operator[]( size_type position ) const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX( position, _storage.size() );
             return *_storage.slotAt( position );
         }
 
         reference front()
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX( 0, _storage.size() );
             return *_storage.slotAt( 0 );
         }
 
         const_reference front() const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX( 0, _storage.size() );
             return *_storage.slotAt( 0 );
         }
 
         reference back()
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX( 0, _storage.size() );
             return *_storage.slotAt( _storage.size() - 1 );
         }
 
         const_reference back() const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX( 0, _storage.size() );
             return *_storage.slotAt( _storage.size() - 1 );
         }
@@ -539,13 +539,13 @@ namespace sw
 
         bool empty() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return _storage.size() == 0;
         }
 
         size_type size() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return _storage.size();
         }
 
@@ -555,13 +555,13 @@ namespace sw
         /** @brief @p count 개를 담을 용량을 미리 잡습니다. std::deque 에 없는 멤버라 std 구성에서는 컴파일되지 않습니다. */
         void reserve( size_type count )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             _storage.reserve( count );
         }
 
         void shrink_to_fit()
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             _storage.shrink_to_fit();
         }
 
@@ -570,21 +570,21 @@ namespace sw
         // ------------------------------------------------------------------------------
         void clear() noexcept
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             _storage.clear();
         }
 
         template <class... Args>
         reference emplace_back( Args&&... args )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             return _storage.emplaceBack( std::forward<Args>( args )... );
         }
 
         template <class... Args>
         reference emplace_front( Args&&... args )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             return _storage.emplaceFront( std::forward<Args>( args )... );
         }
 
@@ -595,7 +595,7 @@ namespace sw
 
         void pop_back()
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             SW_CHECK_INDEX( 0, _storage.size() );
             if ( _storage.size() == 0 )
                 return;
@@ -604,7 +604,7 @@ namespace sw
 
         void pop_front()
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             SW_CHECK_INDEX( 0, _storage.size() );
             if ( _storage.size() == 0 )
                 return;
@@ -660,7 +660,7 @@ namespace sw
 
         iterator erase( const_iterator first, const_iterator last )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const size_t index = first.getIndex();
             const size_t count = last.getIndex() - first.getIndex();
             SW_CHECK_INDEX_OR_END( last.getIndex(), _storage.size() );  // erase( end() ) 는 last 가 끝 + 1 이 되어 여기서 걸린다
@@ -675,21 +675,21 @@ namespace sw
 
         void resize( size_type count )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             _storage.resize( count );
         }
 
         void resize( size_type count, const value_type& value )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const T valueCopy = value;
             _storage.resize( count, valueCopy );
         }
 
         void swap( deque& other ) noexcept
         {
-            SW_SCOPED_RACE_WRITE();
-            SW_SCOPED_RACE_WRITE_OTHER( other );
+            SW_SCOPED_RACE( Write, *this );
+            SW_SCOPED_RACE( Write, other );
             _storage.swap( other._storage );
         }
 
@@ -698,7 +698,7 @@ namespace sw
         template <typename TSource>
         iterator insertGap( size_t index, size_t count, TSource&& source )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             SW_CHECK_INDEX_OR_END( index, _storage.size() );
             if ( index > _storage.size() )
                 index = _storage.size();

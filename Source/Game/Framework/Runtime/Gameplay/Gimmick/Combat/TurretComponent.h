@@ -114,7 +114,7 @@ namespace sw
         /** @brief 지난 스텝의 대상 자리와 날아가는 탄을 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;
         /** @brief 날아가는 탄과 지난 대상의 자리입니다(대상 · 쿨다운 · 쏜 수는 상태 칸). 탄도 지난 대상도 없으면 쓰는 것이 없다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
         /** @brief @p center 에서 @p radius 안의 날아가는 탄을 많아야 @p maxCount 개 빼서 @p outListProjectile 에 담습니다(붙잡기). 뺀 수를 돌려줍니다. */
         uint32 takeProjectiles( const float3& center, float32 radius, uint32 maxCount, vector<ProjectileState>& outListProjectile )

@@ -9,9 +9,9 @@
 
 #if defined( __REFLECT_PARSER__ )
     /** @brief 리플렉션 대상 열거형을 표시합니다(파서 모드의 표식 선언 — `ReflectionMacros.h` 의 REFLECT 와 같은 꼴). */
-    #define ENUM( ... ) static_assert( true, SW_REFLECT_ANNOTATION_ENUM #__VA_ARGS__ );
+    #define ENUM( ... ) static_assert( true, SW_REFLECT_ANNOTATION( ENUM ) #__VA_ARGS__ );
     /** @brief 열거자 하나의 표시 메타입니다(언리얼 `UMETA`). 열거자 이름 뒤에 적습니다: `Red ENUMERATOR( DisplayName = "빨강", Hidden ),` */
-    #define ENUMERATOR( ... ) __attribute__( ( annotate( SW_REFLECT_ANNOTATION_ENUMERATOR #__VA_ARGS__ ) ) )
+    #define ENUMERATOR( ... ) __attribute__( ( annotate( SW_REFLECT_ANNOTATION( ENUMERATOR ) #__VA_ARGS__ ) ) )
 #else
     #define ENUM( ... )
     #define ENUMERATOR( ... )

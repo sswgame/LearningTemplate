@@ -56,7 +56,7 @@ namespace sw
 
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
-        SW_DECLARE_STATE_IO_OR_REVERT() { io.reflected( *this ); }
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert ) { io.reflected( *this ); }
 
         FUNCTION( Watch = "Ward.AllyState", Tooltip = "LifeState name of the downed ally" )
         LifeState getAllyState() const { return _allyHealth.getState(); }

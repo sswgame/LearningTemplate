@@ -449,6 +449,6 @@ namespace sw
         /** @brief @p character 가 소유 오브젝트에서 떨어집니다(게임 스레드). 캐릭터마다 든 것을 놓는다 — 스폰과 제거를 되풀이하는 판에서 사라진 캐릭터의 몫이 쌓이지 않는다. */
         virtual void onCharacterUnregistered( const CharacterControllerComponent& character ) = 0;
 
-        SW_DEV_SUBSYSTEM_SLOT( ICharacterMoveListener, HostOnly );
+        SW_SUBSYSTEM_SLOT_WITH( ICharacterMoveListener, ICharacterMoveListener, build::PresentInDev<SubsystemSlot>, Optional, HostOnly );
     };
 } // namespace sw

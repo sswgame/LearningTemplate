@@ -193,7 +193,7 @@ namespace sw
          * @details 쥔 것 가운데 스폰 · 구간 · 컷 카메라 · 컷씬 입력은 싣지 않고 복원이 진행에서 다시 세운다(`resumePlayback`). 스폰은 파생이라 스냅샷에도 없다.
          *          읽기는 지금 재생을 되돌림 없이 놓고 시작한다(복원한 오브젝트 값 위에 시작 전 값을 쓰지 않는다). 읽지 못하면 멈춘 채 둔다.
          */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
         /** @brief 시작 전에 받은 상태는 `_restore` 가 들고 있다가 `onBeginPlay` 가 스스로 틀기 대신 연다. */
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 읽은 진행에서 재생을 다시 세웁니다(`resumePlayback`). */

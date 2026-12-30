@@ -153,7 +153,7 @@ namespace sw
         const size_t blockCount = _blockCount.load( std::memory_order_relaxed );
         if ( blockCount >= kMaxBlockCount )
         {
-            SW_LOW_LEVEL_ERROR( "Block table exhausted (%u blocks).", static_cast<uint32>( kMaxBlockCount ) );
+            SW_LOW_LEVEL_ERROR_ID( "LinearAllocator.BlockTableExhausted", "Block table exhausted (%u blocks).", static_cast<uint32>( kMaxBlockCount ) );
             return false;
         }
 

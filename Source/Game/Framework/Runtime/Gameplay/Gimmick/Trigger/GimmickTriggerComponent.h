@@ -64,7 +64,7 @@ namespace sw
         /** @brief 겹친 것들을 색인에서 뺍니다. 목록은 남아 다음 `onBeginPlay` 가 다시 넣는다. */
         void onEndPlay() override;
         /** @brief 아직 회로가 읽지 않은 피해와 사용 수입니다. 둘 다 없으면 쓰는 것이 없습니다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
         int32 getOccupantCount() const { return static_cast<int32>( _listOccupant.size() ); }
         /** @brief 겹친 것들의 무게 합입니다. `TriggerWeightOverrideComponent`, 강체 질량, 기본 무게 순으로 찾아서 씁니다. 사라진 것은 세지 않습니다. */

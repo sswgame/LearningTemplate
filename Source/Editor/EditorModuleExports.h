@@ -13,8 +13,8 @@
 #include "Editor/Shell/Backend/Model/FileDialog.h"
 
 #include "Engine/Base/Module/EditorAPI.h"
-#include "Engine/Base/Module/ModuleABIMacros.h"
 #include "Engine/Base/Module/ModuleForwardUtil.h"
+#include "Engine/Base/Module/WindowHandle.h"
 
 namespace sw
 {

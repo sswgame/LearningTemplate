@@ -1,4 +1,4 @@
-// EventDispatcherSubsystem — 즉시 발행 · 큐(push → processEvents) · 고정 ID 이벤트 · 채널 필터 · 아레나 넘침(정렬 포함) · 재진입 거절 · 큐에 남은 이벤트의 파괴(clear · 소멸자) ·
+// EventDispatcherSubsystem — 즉시 발행 · 큐(push → processEvents) · 채널 필터 · 아레나 넘침(정렬 포함) · 재진입 거절 · 큐에 남은 이벤트의 파괴(clear · 소멸자) ·
 // 워커 스레드의 push · 버스 스레드 판정 · 복사한 이벤트의 큐 링크.
 #include "pch.h"
 
@@ -47,27 +47,22 @@ namespace
         return s_testChannel;
     }
 
-    /** @brief 고정 ID 이벤트(`SW_REGISTER_EVENT_ID`) 테스트가 쓰는 엔진 예약 구간(1..255)의 번호입니다. */
-    constexpr sw::EventTypeID kActivateTestEventID = 1;
-    constexpr sw::EventTypeID kCloseTestEventID    = 2;
-    constexpr sw::EventTypeID kResizeTestEventID   = 3;
-
-    /** @brief 고정 ID 이벤트 테스트용입니다 — 예약 ID 를 쓰는 값 타입의 모양(크기 페이로드)만 흉내 냅니다. */
+    /** @brief 크기 페이로드를 싣는 이벤트입니다. */
     struct ResizeTestEvent final : sw::EventBase
     {
         int32 _width{ 0 };
         int32 _height{ 0 };
 
-        SW_REGISTER_EVENT_ID( kResizeTestEventID );
+        SW_DECLARE_GAMEPLAY_EVENT( ResizeTestEvent );
     };
 
-    /** @brief 페이로드 없는 고정 ID 이벤트입니다. */
+    /** @brief 페이로드 없는 이벤트입니다. */
     struct CloseTestEvent final : sw::EventBase
     {
-        SW_REGISTER_EVENT_ID( kCloseTestEventID );
+        SW_DECLARE_GAMEPLAY_EVENT( CloseTestEvent );
     };
 
-    /** @brief 불리언 하나를 싣는 고정 ID 이벤트입니다. */
+    /** @brief 불리언 하나를 싣는 이벤트입니다. */
     struct ActivateTestEvent final : sw::EventBase
     {
         uint8 _bActive : 1;
@@ -77,7 +72,7 @@ namespace
         {
         }
 
-        SW_REGISTER_EVENT_ID( kActivateTestEventID ); // 매크로가 private: 로 끝난다 — 생성자는 그 앞에 둔다
+        SW_DECLARE_GAMEPLAY_EVENT( ActivateTestEvent ); // 매크로가 private: 로 끝난다 — 생성자는 그 앞에 둔다
     };
 
     int32 s_LastResizeWidth{ 0 };
@@ -262,9 +257,6 @@ SW_TEST_CASE( EventTest, DispatcherCloseAndActivateEvents )
 
     SW_EXPECT_TRUE( s_bCloseReceived );
     SW_EXPECT_TRUE( s_bActivateReceived );
-
-    SW_EXPECT_EQUAL( kCloseTestEventID, closeEvt.getEventType() );
-    SW_EXPECT_EQUAL( kActivateTestEventID, activateEvt.getEventType() );
 
     dispatcher.clear();
 }

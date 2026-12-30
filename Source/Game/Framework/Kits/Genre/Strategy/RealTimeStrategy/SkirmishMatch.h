@@ -292,7 +292,7 @@ namespace sw
          *        `writeState` 의 바이트로 바꿉니다. 같은 카탈로그 · 같은 사람 자리로 `initialize` 한 뒤에 부릅니다. 자동 플레이는 달라도 되고 지금 값을 지킵니다.
          *        @return 사람 자리가 다르거나 깨졌으면 false 입니다. 월드를 읽은 뒤 뒤가 깨지면 월드만 바뀐 채로 남으므로, 부르는 쪽은 실패하면 다시 `initialize` 합니다.
          */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
     private:
         /** @brief 플레이어 하나입니다. 컴퓨터 상대는 사람이 맡은 자리에 없습니다. */

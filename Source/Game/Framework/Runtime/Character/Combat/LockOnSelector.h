@@ -95,7 +95,7 @@ namespace sw
          * @brief 표적 · 숨은 시간을 씁니다(리플렉션 상태 칸 — 범위는 칸의 `PROPERTY( Min )`). 설정은 싣지 않습니다.
          *        `writeState` 의 바이트로 바꿉니다. 깨졌으면 false 이고 그대로입니다.
          */
-        SW_DECLARE_REFLECTED_STATE_IO()
+        SW_DECLARE_STATE_IO() { io.reflected( *this ); }
 
     private:
         /** @brief 앞 방향 기준 가로 각(도, 오른쪽 +)입니다. */

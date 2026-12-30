@@ -58,7 +58,7 @@ namespace sw
         FUNCTION( Watch = "Coop.Completed", Tooltip = "True once every role was held long enough" )
         bool isCompleted() const { return _bCompleted; }
 
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
 
     private:
         /** @brief 자리 @p roleIndex 의 월드 위치입니다. 오브젝트에 씬 컴포넌트가 없으면 없음. */

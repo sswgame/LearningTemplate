@@ -54,7 +54,7 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 말 상태를 씁니다. 첫 값은 표와 버전이고, 말을 열었는지와 (열었으면) 말 상태가 뒤따릅니다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
         /** @brief 말을 열기 전에 받은 상태는 `_restore` 가 들고 있다가 말을 연 뒤 연다. 읽지 못하면 새 말로 간다. */
         SW_DEFERRED_STATE_RESTORE( _restore );
 
