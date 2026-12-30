@@ -11,6 +11,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/Diagnostics/ReflectionReport.h"
+
 #include "Foundation/Reflection/DataValidator.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
@@ -59,21 +61,6 @@ namespace sw
                         anchor += '-';
                 }
                 return anchor;
-            }
-
-            static void appendParameterList( MarkdownBuilder& outValue, const vector<FunctionParameterInfo>& listParameter )
-            {
-                for ( size_t paramIndex = 0; paramIndex < listParameter.size(); ++paramIndex )
-                {
-                    const FunctionParameterInfo& parameter = listParameter[paramIndex];
-                    if ( paramIndex > 0 )
-                        outValue.append( ", " );
-                    outValue.append( parameter._typeName );
-                    if ( parameter._name.empty() == false )
-                        outValue.appendFormat( " %#", parameter._name );
-                    if ( parameter.hasDefaultValue() )
-                        outValue.appendFormat( " = %#", parameter._defaultValue );
-                }
             }
 
             /** @brief 쉼표로 이은 목록에 항목 하나를 붙입니다. */
@@ -190,7 +177,7 @@ namespace sw
                         bFunctionHeader = true;
                     }
                     out.appendFormat( "- `%# %#(", function._returnTypeName.empty() ? string_view( "void" ) : string_view( function._returnTypeName ), function._name );
-                    ReflectionDocWriterInternal::appendParameterList( out, function._listParameter );
+                    ReflectionReport::appendParameterList( out, function._listParameter );
                     out.append( ")`" );
                     if ( function._metadata->_netRole != FunctionNetRole::Local )
                         out.appendFormat( " — %#", ReflectionNameUtil::toString( function._metadata->_netRole ) );
@@ -203,7 +190,7 @@ namespace sw
                     for ( const EventInfo& event : type._listEvent )
                     {
                         out.appendFormat( "- `%#(", event._name.c_str() );
-                        ReflectionDocWriterInternal::appendParameterList( out, event._listParameter );
+                        ReflectionReport::appendParameterList( out, event._listParameter );
                         out.append( ")`\n" );
                     }
                 }

@@ -168,7 +168,8 @@ namespace sw::editor
         static const hashed_string s_sliderKey{ "Slider" }; // 행마다 intern 표를 찾지 않는다
         const bool                 bSliderMeta = editor._customMeta.find( s_sliderKey ) != nullptr;
         const bool                 bFullClamp  = range._bHasClampMin && range._bHasClampMax;
-        range._bSlider                         = editor.hasFullUIRange() || ( bFullClamp && bSliderMeta );
+        const bool                 bFullUI     = editor._uiMinRange.has_value() && editor._uiMaxRange.has_value();
+        range._bSlider                         = bFullUI || ( bFullClamp && bSliderMeta );
         return range;
     }
 

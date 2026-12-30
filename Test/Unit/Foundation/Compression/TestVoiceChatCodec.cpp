@@ -1,6 +1,7 @@
 // VoiceChatCodecTest — 음성 대화 Opus 코덱: 왕복, 손상 · 길이가 틀린 패킷 거절, 순번(중복 · 역순 · 빈틈 · 새 흐름)(nogpu).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Foundation/Compression/VoiceChatFormat.h"
@@ -16,7 +17,20 @@ namespace
     struct VoiceChatCodecTestUtil
     {
         static constexpr float32 kHertz      = 440.0f;
+        static constexpr float32 kAmplitude  = 8000.0f;
         static constexpr uint32  kFrameCount = 10;
+
+        /** @brief @p frameIndex 번째 사인파 프레임입니다. 위상이 앞 프레임에서 이어진다. */
+        static vector<int16> makeSineFrame( uint32 frameIndex )
+        {
+            vector<int16> frame( VoiceChatFormat::kFrameSamples );
+            for ( uint32 index = 0; index < VoiceChatFormat::kFrameSamples; ++index )
+            {
+                const float32 seconds = static_cast<float32>( frameIndex * VoiceChatFormat::kFrameSamples + index ) / static_cast<float32>( VoiceChatFormat::kSampleRate );
+                frame[index]          = static_cast<int16>( MathUtil::sin( 2.0f * MathUtil::kPi * kHertz * seconds ) * kAmplitude );
+            }
+            return frame;
+        }
 
         /** @brief 이어지는 사인파 @p count 프레임의 패킷입니다. */
         static vector<vector<uint8>> makePackets( uint32 count )
@@ -25,7 +39,7 @@ namespace
             vector<vector<uint8>> listPacket;
             for ( uint32 index = 0; index < count; ++index )
             {
-                const vector<int16> listFrame = VoiceChatEncoder::makeToneFrame( kHertz, index * VoiceChatFormat::kFrameSamples );
+                const vector<int16> listFrame = makeSineFrame( index );
                 vector<uint8>       packet;
                 SW_EXPECT_TRUE( encoder.encode( listFrame.data(), packet ) );
                 listPacket.push_back( packet );

@@ -80,7 +80,7 @@ namespace sw
     /**
      * @brief 런타임 프로퍼티 메타데이터의 플래그 비트입니다(`PropertyMetadataValues::_flags`).
      * @details 애노테이션 키의 깃발은 표(`PredefinedAnnotationField.xxx`)의 FLAG 줄에서 나오고 이름이 키 철자다. 뜻은 그 줄의 설명에 있다. 여기 적은 다섯은 값이 있는 키 · 칸 형식에서 생성기가 정하는 깃발이다.
-     *          진단(`TypeRegistry::describeType`)은 열거자 이름을 그대로 찍는다(`ENUM()` — 이름 표를 따로 두지 않는다). 비트를 OR 한 값도 이 형식이다
+     *          진단(`ReflectionReport::describeType`)은 열거자 이름을 그대로 찍는다(`ENUM()` — 이름 표를 따로 두지 않는다). 비트를 OR 한 값도 이 형식이다
      *          (`EnumUtil`, 연산자는 `FlagOps.gen.h` 를 받는 위층 TU 에만 열린다 — 이 헤더와 Foundation `.cpp` 는 `EnumUtil` 만 쓴다).
      */
     ENUM( Flags )
@@ -90,7 +90,7 @@ namespace sw
         /**
          * @brief 아래 경계와 위 경계를 각각 적었는지입니다(`PROPERTY( Min = … )`, `Max = …`). 적은 쪽만 막습니다.
          * @details 경계 표시를 하나로 합치면 `Min = 0` 만 적은 프로퍼티의 위 경계가 기본값 1 로 남아, 인스펙터가 그 값을 1 에서 막는다.
-         *          슬라이더는 두 경계가 모두 있을 때만 그린다(`PropertyEditorMetadata::hasFullUIRange`).
+         *          슬라이더는 두 경계가 모두 있을 때만 그린다(`PropertyGridLayout`).
          */
         HasMinRange = 1u << 0,
         HasMaxRange = 1u << 1,

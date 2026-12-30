@@ -26,6 +26,7 @@
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Diagnostics/FileReadDiagnostics.h"
+#include "Dev/Tools/Diagnostics/ReflectionReport.h"
 #include "Dev/Tools/Feature/Interface/DevFeatureRegistrySubsystem.h"
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 #include "Dev/Tools/IDevToolsClientSubsystem.h"
@@ -68,8 +69,8 @@ namespace sw
                              "에디터 상태 폴더(build/State/Editor 대신, 절대 경로 또는 기동한 셸의 작업 폴더 기준 상대 경로) — 자동화가 빈 폴더로 시작할 때 쓴다 (비우면 build/State/Editor)" );
 
     /**
-     * @brief `-gv_dumpReflection=CameraComponent,CameraRole`: 첫 프레임에 그 타입 · enum 의 등록 내용을 로그로 남깁니다(`TypeRegistry::describeType`).
-     * @details 첫 프레임이라 게임 · 에디터 모듈의 타입까지 등록된 뒤다. 한 번 찍고 비운다. 묻는 창구는 엔진에 두고 언제 무엇을 찍을지는 개발 도구가 정한다(언리얼 `obj classes` 자리).
+     * @brief `-gv_dumpReflection=CameraComponent,CameraRole`: 첫 프레임에 그 타입 · enum 의 등록 내용을 로그로 남깁니다(`ReflectionReport::describeType`).
+     * @details 첫 프레임이라 게임 · 에디터 모듈의 타입까지 등록된 뒤다. 한 번 찍고 비운다(언리얼 `obj classes` 자리).
      */
     SW_TEST_GLOBAL_VARIABLE( sw::GlobalString, gv_dumpReflection, "", "첫 프레임에 이 이름들(쉼표로 여럿)의 리플렉션 등록 내용을 로그로 남긴다 — 타입 · enum (비우면 사용 안 함)" );
 
@@ -125,14 +126,15 @@ namespace sw
                 const string nameList = gv_dumpReflection.get();
                 if ( nameList.empty() )
                     return;
-                const TypeRegistry& registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
+                const TypeRegistry&    registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
+                const ReflectionReport report{ registry };
                 for ( const string_view part : StringUtil::split( string_view{ nameList }, ",", StringUtil::kSplitDropEmpty ) )
                 {
                     const string_view name = StringUtil::trim( part );
                     if ( name.empty() )
                         continue;
                     const hashed_string key( name );
-                    const string        text = ( registry.findType( key ) == nullptr && registry.findEnum( key ) != nullptr ) ? registry.describeEnum( key ) : registry.describeType( key );
+                    const string        text = ( registry.findType( key ) == nullptr && registry.findEnum( key ) != nullptr ) ? report.describeEnum( key ) : report.describeType( key );
                     SW_LOG_INFO_ID( "Engine.ReflectionDump", "[gv_dumpReflection]\n%#", text.c_str() );
                 }
                 gv_dumpReflection.set( {} ); // 한 번만

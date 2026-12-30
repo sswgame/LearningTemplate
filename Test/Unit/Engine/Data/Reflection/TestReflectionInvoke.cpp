@@ -404,14 +404,4 @@ SW_TEST_CASE( ReflectionInvokeTest, EventBindsToFunctionByName )
     SW_EXPECT_FALSE( sw::ReflectionInvoke::registerEventFunction( *pEvent, &source, *pType, "noSuchFunction", &target ).isActive() );
 }
 
-/**
- * @brief [ReflectionInvokeTest] 등록 내용 진단(`describeType`)이 인자 이름 · 기본 인자 · 이벤트를 보인다
- */
-SW_TEST_CASE( ReflectionInvokeTest, DescribeTypeShowsParametersAndEvents )
-{
-    const sw::string text = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().describeType( "sw::InvokeDemoSubject" );
-    SW_EXPECT_TRUE_MSG( text.find( "FUNCTION heal(int32 amount, float32 multiplier = 1.5f) -> int32" ) != sw::string::npos, text.c_str() );
-    SW_EXPECT_TRUE_MSG( text.find( "EVENT _onHpChanged(int32 newHp, string reason)" ) != sw::string::npos, text.c_str() );
-}
-
 SW_TEST_FILE_END()

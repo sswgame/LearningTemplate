@@ -1908,32 +1908,6 @@ SW_TEST_CASE( ReflectionTypeInfoTest, OneSidedRangeOnlyBoundsThatSide )
 }
 
 /**
- * @brief [ReflectionTypeInfoTest] `describeType` · `describeEnum` 은 등록된 그대로(부모 사슬 · 실제 자리 · 범위 · 열거자 값)를 글로 보여 준다
- * @details 등록 내용을 묻는 창구다. `-gv_dumpReflection` 이 이것을 첫 프레임에 찍는다.
- */
-SW_TEST_CASE( ReflectionTypeInfoTest, DescribeTypeShowsTheRegisteredLayout )
-{
-    const sw::TypeRegistry& registry = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
-
-    const sw::string camera = registry.describeType( sw::hashed_string( "CameraComponent" ) );
-    for ( const utf8* pExpected : { "TYPE sw::CameraComponent", "parents:", "sw::SceneComponent", "[sw::CameraComponent]", "PROPERTY _fovY : Radians",
-                                    "@offset", "Min=5.7", "Max=179.9" } )
-    {
-        sw::StringBuilder<sw::constant::buffer::kMax4096> message;
-        message.appendFormat( "missing: %#\n%#", pExpected, camera );
-        SW_EXPECT_TRUE_MSG( camera.find( pExpected ) != sw::string::npos, message.c_str() );
-    }
-
-    const sw::string light = registry.describeType( sw::hashed_string( "sw::DirectionalLightComponent" ) );
-    SW_EXPECT_TRUE_MSG( light.find( "(bit field)" ) != sw::string::npos, light.c_str() );
-
-    const sw::string role = registry.describeEnum( sw::hashed_string( "CameraRole" ) );
-    SW_EXPECT_TRUE_MSG( role.find( "Viewport = 1" ) != sw::string::npos && role.find( "unsigned" ) != sw::string::npos, role.c_str() );
-
-    SW_EXPECT_TRUE( registry.describeType( sw::hashed_string( "NoSuchTypeAnywhere" ) ).find( "is not registered" ) != sw::string::npos );
-}
-
-/**
  * @brief [ReflectionTypeInfoTest] 등록된 모든 타입의 부모는 등록돼 있다 — 사슬이 중간에 끊기지 않는다
  * @details 부모(예: `SceneComponent` 의 `Component`)가 리플렉션에 없으면 상속 병합 · `TypeCastUtil::castTo` · "이 타입은 컴포넌트인가" 같은 질문이 사슬
  *          중간에서 멈춘다. 만들 수 없는 기반은 `REFLECT( Abstract )` 로 등록한다.

@@ -92,20 +92,6 @@ namespace sw
 
     namespace engine
     {
-        bool ModuleRegistrationUtil::verifyModuleAutoRegisterNames( string_view moduleName, const ModuleAutoRegisterHeads& heads )
-        {
-            bool bMatched = true;
-            for ( const GlobalVariableAutoRegister* pAutoRegister = heads._pVariable; pAutoRegister != nullptr; pAutoRegister = pAutoRegister->_pNext )
-            {
-                if ( moduleName == pAutoRegister->_desc._moduleName )
-                    continue;
-                SW_LOG_ERROR_ID( "ModuleTypeRegistry.GlobalVariableBelongsModule", "Global variable %# belongs to module '%#' but was loaded with '%#' — load that module first (ModuleHotReloadManager::loadSharedModule)",
-                                 pAutoRegister->_desc._name, pAutoRegister->_desc._moduleName, moduleName );
-                bMatched = false;
-            }
-            return bMatched;
-        }
-
         /** @brief 등록이 씬을 거드는가 — 씬 관리자가 선 뒤(모듈 로드 · 리로드)만 그렇다. */
         ENUM()
         enum class SceneSync : uint8
