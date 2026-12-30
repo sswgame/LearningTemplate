@@ -6,17 +6,15 @@
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
+#include "Core/Memory/Memory.h"
 
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPreviewViewport.h"
-#include "Editor/Shell/Widget/Model/EditorTimelineState.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
 
 namespace sw
 {
-    struct ScenePlaySnapshot;
     struct ScenePreviewPolicy;
 
     class CommandStack;
@@ -128,7 +126,7 @@ namespace sw::editor
         [[nodiscard]] bool prepareDocumentForSave() override;
 
         /**
-         * @brief 닫히면 미리보기 씬 · 렌더 타깃 · 창 스택을 놓습니다(`releasePreview`). 닫힌 창은 그려지지 않아 `beginPreviewFrame` 의 `applyWindowFocus( false )` 가 다시 돌지 않습니다.
+         * @brief 닫히면 미리보기 씬 · 렌더 타깃 · 창 스택을 놓습니다(`releasePreview`). 닫힌 창은 그려지지 않아 `beginPreviewFrame` 의 초점 해제가 다시 돌지 않습니다.
          * @details 언리얼은 에셋 편집기를 닫으면 `FPreviewScene` 을 파괴한다 — 닫힌 창의 씬 · 타깃이 세션 끝까지 남지 않게 같은 수명을 따른다(감사 E-14).
          */
         void onPanelClosed() override { releasePreview(); }
@@ -136,18 +134,13 @@ namespace sw::editor
         Scene* getPreviewScene() const { return _viewport.getScene(); }
 
     private:
-        /**
-         * @brief 뷰포트 위 재생 막대입니다 — 재생/멈춤 · 한 프레임 · 속도 · 문지르기 · 맞춤 · 바닥 · 축, 둘째 줄에 하늘 · 모델(언리얼 애셋 편집기 뷰포트 툴바 · Persona 재생 막대).
-         * @details 재생과 속도는 미리보기 씬의 세계 시계(`SceneTimeClocks`) 배속으로 건다 — 애니메이션 · 파티클 · 물리가 한 번에 따른다.
-         */
-        void drawPreviewBar( const float2& origin, const float2& size );
-        /** @brief 재생 막대의 둘째 줄입니다 — 하늘(기본 · `EditorToolDefaults::_listPreviewSky`)과 모델 고르기. 고를 것이 없는 창에는 줄이 없습니다. @p scope 는 자동화 표식의 머리다. */
-        void drawPreviewStageRow( string_view scope );
-        /**
-         * @brief 재생 막대가 고친 값을 미리보기 씬에 겁니다(Model). 바뀐 바닥 보임(`_bFloorChanged`)을 바닥 오브젝트에, 고른 하늘 · 모델을 씬에, 멈춤 · 속도(@p speed, 고른 칸) · 한 프레임 요청을 시간 배율에.
-         * @details 막대(View)는 값만 고치고 씬을 만지지 않는다. 막대를 그린 뒤 같은 프레임에 부르므로 예전처럼 그 프레임의 씬 틱부터 따른다.
-         */
-        void applyPreviewBar( float32 speed );
+        /** @brief 뷰포트 위 재생 막대입니다 — 막대의 칸 값을 들고, 고친 값을 미리보기 씬에 겁니다. */
+        class PlaybackBar;
+        /** @brief 모듈을 리로드하는 동안 그 모듈의 컴포넌트를 가진 미리보기 오브젝트의 상태를 맡았다가 되돌립니다. */
+        class ModuleReloadState;
+        /** @brief 이 창을 초점 씬 · 초점 선택으로 등록하고 해제합니다. */
+        class WindowFocus;
+
         /**
          * @brief 미리보기 씬이 아직 없으면 만들고(`ensurePreviewScene`) @p bFocused 로 초점 씬 · 창 선택을 등록하거나 해제합니다(Model). `beginPreviewFrame` 이 부른다.
          * @details 미리보기 씬은 창(UI)이 쥔 씬이다 — 언리얼 `FPreviewScene` 을 에셋 편집기가 들고 유니티 `PreviewRenderUtility` 를 창이 드는 것과 같다. 에디터 UI 는 게임 스레드에서 돌므로
@@ -156,39 +149,18 @@ namespace sw::editor
         void preparePreviewFrame( bool bFocused );
         /** @brief 미리보기 씬이 아직 없으면 만들고, 창 선택을 그 씬에 묶고, 파생 창이 내용을 채우게 하고, 카메라를 맞춥니다. */
         void ensurePreviewScene();
-        /** @brief 재생 막대 상태(시간 배율 · 바닥 · 축)를 감시 값이 읽는 자리에 남깁니다(가장 최근에 그린 창의 것). */
-        void publishPreviewBarState( float32 speed ) const;
         /** @brief 맞춤: 파생 창이 준 구로 카메라를 되돌립니다. */
         void framePreviewSubject();
-        /** @brief @p bFocused 면 초점 씬과 창 선택을 이 창의 것으로 등록하고, 아니면 이 창이 등록해 둔 초점 씬을 해제합니다. Ctrl+Z 의 스택은 패널 관리자가 건다(`findPanelCommandStack`). */
-        void applyWindowFocus( bool bFocused );
         /** @brief 초점과 선택 바인딩을 풀고 창 스택을 비운 뒤 씬과 렌더 타깃을 놓습니다. 닫기와 종료가 같이 쓰며 여러 번 불러도 됩니다. */
         void releasePreview();
-        /**
-         * @brief 모듈을 내리기 전에(`ModulePhase::Unloading`) 그 모듈의 컴포넌트를 가진 미리보기 오브젝트의 상태를 맡아 둡니다.
-         * @details 엔진이 그 컴포넌트를 지운다(코드가 사라진다). 메인 씬은 게임 상태 봉투가 되돌리지만 미리보기 씬은 창의 것이다 — 되돌리지 않으면 열린 프리팹의 다음 저장이 그 컴포넌트를 잃는다.
-         */
-        void onModuleUnloading( string_view moduleName );
-        /** @brief 맡아 둔 상태를 같은 오브젝트(같은 id)에 되돌립니다. 새 이미지가 오른 뒤의 첫 그리기나 저장이 부른다. 맡은 것이 없으면 아무것도 하지 않습니다. */
-        void restoreModuleState();
         /** @brief 지금 연 문서가 @p assetPath(에셋 id)이고 읽기에 성공했으면 true 입니다. 읽지 못했으면 편집 사본은 앞 문서의 값이다. */
         bool hasDocument( string_view assetPath ) const { return getLoadedAssetPath() == assetPath && isDocumentLoaded() && isDocumentLoadFailed() == false; }
 
     private:
         EditorPreviewViewport                _viewport;
-        EditorTimelineState                  _scrubTimeline;  ///< 재생 막대의 문지르기 눈금자 상태(시퀀서와 같은 시간축 위젯 `EditorTimeline`)
-        optional<string>                     _requestedSky;   ///< 막대가 고른 하늘 프리팹(비면 기본 하늘) — `applyPreviewBar` 가 씬에 걸고 지운다
-        string_view                          _requestedModel; ///< 막대가 고른 내장 도형(정적 글). 비면 바꾼 것이 없다
         unique_ptr<EditorSelectionSubsystem> _pSelection;
-        unique_ptr<ScenePlaySnapshot>        _pModuleState;                ///< 모듈 리로드 동안 맡은 오브젝트 상태(`onModuleUnloading`). 없으면 nullptr
-        Subscription                         _moduleUnloadingSubscription; ///< 미리보기 씬이 있는 동안
-        uint8                                _bFocusApplied  : 1;          ///< 이 창이 초점 씬을 등록해 두었다
-        uint8                                _bPreviewPaused : 1;          ///< 재생 막대의 멈춤
-        uint8                                _bFloorShown    : 1;          ///< 바닥을 보인다
-        uint8                                _bAxesShown     : 1;          ///< 축 방향 표시를 그린다
-        uint8                                _bFloorChanged  : 1;          ///< 막대가 바닥 보임을 바꿨다 — `applyPreviewBar` 가 씬에 걸고 지운다
-        float2                               _previewBarSize;              ///< 앞 프레임 재생 막대 크기
-        uint32                               _speedIndex;                  ///< 재생 속도 칸(`kArrPreviewSpeed` 의 번호)
-        uint32                               _stepFramesLeft;              ///< 멈춘 채 한 프레임 나아가기 — 남은 프레임만큼 속도로 돈다
+        unique_ptr<PlaybackBar>              _pPlaybackBar;
+        unique_ptr<ModuleReloadState>        _pModuleReloadState;
+        unique_ptr<WindowFocus>              _pWindowFocus;
     };
 } // namespace sw::editor
