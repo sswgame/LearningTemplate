@@ -8,6 +8,8 @@
 
 #include "Engine/World/Character/PoseModifier/PoseModifierComponent.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
@@ -958,13 +960,7 @@ namespace sw
 
     bool CharacterTraversalState::isHolding() const
     {
-        static constexpr bool kArrHolding[] = {
-#define SW_TRAVERSAL_MODE_HOLDING( id, bHolding ) bHolding,
-            SW_TRAVERSAL_MODE_LIST( SW_TRAVERSAL_MODE_HOLDING )
-#undef SW_TRAVERSAL_MODE_HOLDING
-        };
-        const size_t index = static_cast<size_t>( _mode );
-        return index < std::size( kArrHolding ) && kArrHolding[index]; // 열거 밖 값은 false
+        return _mode < TraversalMode::Count && EnumNameCache::getEnumData<bool>( _mode ); // 받은 스냅숏의 열거 밖 값은 false
     }
 
     const RideGearDef& CharacterTraversalDef::getRideGear( int32 index ) const
@@ -1082,6 +1078,10 @@ namespace sw
             case TraversalMode::Skyline:
             {
                 Internal::stepSkyline( context );
+                break;
+            }
+            case TraversalMode::Count:
+            {
                 break;
             }
         }

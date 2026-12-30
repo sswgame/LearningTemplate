@@ -524,7 +524,7 @@ namespace sw
         if ( crashFolder.empty() || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return true;
         CrashReportSubsystem& crashReports  = engine::EngineScopeUtil::getSubsystem<CrashReportSubsystem>();
-        const AbsolutePath    reportsFolder = crashFolder.getParent().join( constant::path::kCrashesFolder );
+        const AbsolutePath    reportsFolder = crashFolder.getParent().join( constant::path::kOutputFolders._pCrashes );
         crashReports.initialize( crashFolder, reportsFolder, Process::getSessionID() );
         // 서버의 보내기 동의는 플레이어 설정이 아니라 운영 설정(`ServerConfig::_crashReportConsent`)의 몫이다 — 기본은 기계 안에만(`local`).
         CrashReportConsent consent{ CrashReportConsent::Local };

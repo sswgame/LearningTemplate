@@ -721,7 +721,7 @@ namespace sw
     AbsolutePath ProfilerTraceFile::findLatestTraceFile()
     {
         vector<AbsolutePath> listFile;
-        const AbsolutePath   folder = ProcessRoots::get()._output.join( constant::path::kTracesFolder );
+        const AbsolutePath   folder = ProcessRoots::get()._output.join( constant::path::kOutputFolders._pTraces );
         if ( FileUtil::collectFiles( folder, ".json", listFile, ScanDepth::TopOnly ) == false )
             return {};
         AbsolutePath latest;
@@ -752,7 +752,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> fileName; // 접두어는 부르는 쪽 글이라 길이를 모른다. 잘린 경로에 쓰지 않게 힙으로 늘린다
         fileName.appendFormat( "%#_%#%#", prefix, wallUnixMilliseconds, kFileExtension );
-        return ProcessRoots::get()._output.join( constant::path::kTracesFolder ).join( fileName.view() );
+        return ProcessRoots::get()._output.join( constant::path::kOutputFolders._pTraces ).join( fileName.view() );
     }
 
     DevCommandResult ProfilerTraceFile::writeTraceFile( const FrameProfilerSubsystem& profiler, const AbsolutePath& path, const vector<ProfilerTimelineThread>& listThread,

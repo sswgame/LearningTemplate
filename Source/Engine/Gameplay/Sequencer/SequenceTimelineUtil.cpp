@@ -110,29 +110,34 @@ namespace sw
                 pModifier->setSlotWeight( hashed_string( track._propertyPath.c_str() ), SequenceTimelineUtilInternal::sampleRigSlotWeight( track, frame ) );
             }
 
-            /** @brief 렌즈 값(화각 · 초점 · 조리개 · 시프트 x · y)을 카메라에 씁니다. @p pArrKeyed 가 거짓인 채널은 지금 값을 둔다(nullptr 이면 모두 쓴다). */
-            static bool isChannelKeyed( const bool* pArrKeyed, uint32 channelIndex )
+            static bool isChannelKeyed( const bool* pArrKeyed, SequenceLensChannel channel )
             {
-                return pArrKeyed == nullptr || pArrKeyed[channelIndex];
+                return pArrKeyed == nullptr || pArrKeyed[static_cast<uint32>( channel )];
             }
 
+            static float32 getLensValue( const float64* pArrValue, SequenceLensChannel channel )
+            {
+                return static_cast<float32>( pArrValue[static_cast<uint32>( channel )] );
+            }
+
+            /** @brief 렌즈 값(화각 · 초점 · 조리개 · 시프트 x · y)을 카메라에 씁니다. @p pArrKeyed 가 거짓인 채널은 지금 값을 둔다(nullptr 이면 모두 쓴다). */
             static void writeLens( CameraComponent& camera, const float64* pArrValue, const bool* pArrKeyed )
             {
-                if ( isChannelKeyed( pArrKeyed, kSequenceLensFieldOfView ) )
-                    camera.setFieldOfViewY( static_cast<float32>( pArrValue[kSequenceLensFieldOfView] ) ); // 범위 밖이면 카메라가 거절한다(파일 검사가 키를 먼저 본다)
+                if ( isChannelKeyed( pArrKeyed, SequenceLensChannel::FieldOfView ) )
+                    camera.setFieldOfViewY( getLensValue( pArrValue, SequenceLensChannel::FieldOfView ) ); // 범위 밖이면 카메라가 거절한다(파일 검사가 키를 먼저 본다)
                 DepthOfFieldSettings lens = camera.getDepthOfField();
-                if ( isChannelKeyed( pArrKeyed, kSequenceLensFocusDistance ) )
-                    lens._focusDistance = MathUtil::max( static_cast<float32>( pArrValue[kSequenceLensFocusDistance] ), 0.0f );
-                if ( isChannelKeyed( pArrKeyed, kSequenceLensAperture ) )
-                    lens._aperture = MathUtil::max( static_cast<float32>( pArrValue[kSequenceLensAperture] ), 0.0f );
-                if ( isChannelKeyed( pArrKeyed, kSequenceLensFocusDistance ) || isChannelKeyed( pArrKeyed, kSequenceLensAperture ) )
+                if ( isChannelKeyed( pArrKeyed, SequenceLensChannel::FocusDistance ) )
+                    lens._focusDistance = MathUtil::max( getLensValue( pArrValue, SequenceLensChannel::FocusDistance ), 0.0f );
+                if ( isChannelKeyed( pArrKeyed, SequenceLensChannel::Aperture ) )
+                    lens._aperture = MathUtil::max( getLensValue( pArrValue, SequenceLensChannel::Aperture ), 0.0f );
+                if ( isChannelKeyed( pArrKeyed, SequenceLensChannel::FocusDistance ) || isChannelKeyed( pArrKeyed, SequenceLensChannel::Aperture ) )
                     camera.setDepthOfField( lens );
                 float2 shift = camera.getLensShift();
-                if ( isChannelKeyed( pArrKeyed, kSequenceLensShiftX ) )
-                    shift._x = static_cast<float32>( pArrValue[kSequenceLensShiftX] );
-                if ( isChannelKeyed( pArrKeyed, kSequenceLensShiftY ) )
-                    shift._y = static_cast<float32>( pArrValue[kSequenceLensShiftY] );
-                if ( isChannelKeyed( pArrKeyed, kSequenceLensShiftX ) || isChannelKeyed( pArrKeyed, kSequenceLensShiftY ) )
+                if ( isChannelKeyed( pArrKeyed, SequenceLensChannel::ShiftX ) )
+                    shift._x = getLensValue( pArrValue, SequenceLensChannel::ShiftX );
+                if ( isChannelKeyed( pArrKeyed, SequenceLensChannel::ShiftY ) )
+                    shift._y = getLensValue( pArrValue, SequenceLensChannel::ShiftY );
+                if ( isChannelKeyed( pArrKeyed, SequenceLensChannel::ShiftX ) || isChannelKeyed( pArrKeyed, SequenceLensChannel::ShiftY ) )
                     camera.setLensShift( shift );
             }
 
@@ -242,11 +247,11 @@ namespace sw
                 const CameraComponent* pCamera = pTarget->getComponent<CameraComponent>();
                 if ( pCamera == nullptr )
                     return false;
-                pOutValues[kSequenceLensFieldOfView]   = pCamera->getFieldOfViewY();
-                pOutValues[kSequenceLensFocusDistance] = pCamera->getDepthOfField()._focusDistance;
-                pOutValues[kSequenceLensAperture]      = pCamera->getDepthOfField()._aperture;
-                pOutValues[kSequenceLensShiftX]        = pCamera->getLensShift()._x;
-                pOutValues[kSequenceLensShiftY]        = pCamera->getLensShift()._y;
+                pOutValues[static_cast<uint32>( SequenceLensChannel::FieldOfView )]   = pCamera->getFieldOfViewY();
+                pOutValues[static_cast<uint32>( SequenceLensChannel::FocusDistance )] = pCamera->getDepthOfField()._focusDistance;
+                pOutValues[static_cast<uint32>( SequenceLensChannel::Aperture )]      = pCamera->getDepthOfField()._aperture;
+                pOutValues[static_cast<uint32>( SequenceLensChannel::ShiftX )]        = pCamera->getLensShift()._x;
+                pOutValues[static_cast<uint32>( SequenceLensChannel::ShiftY )]        = pCamera->getLensShift()._y;
                 return true;
             }
 

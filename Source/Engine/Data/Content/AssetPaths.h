@@ -36,7 +36,7 @@ namespace sw
 {
     class Subscription;
     class IContentFileSource;
-    enum class BuildTarget : uint8; // Core/Base/BuildTarget.h — 생성 쿠킹 표 헤더를 이 헤더의 모든 사용처에 끌어오지 않는다
+    enum class BuildTarget : uint8; // sw/config/BuildTarget.gen.h — 생성 헤더를 이 헤더의 모든 사용처에 끌어오지 않는다
 
     /** @brief 붙인 디스크 도메인을 뗐다는 알림입니다(인자는 정규화한 도메인 이름). 에셋 매니저가 받아 그 도메인 id 를 쥔 캐시 칸을 뗀다(`AssetPaths::onDiskDomainUnmounted`). */
     using DiskDomainUnmountedEvent = MulticastDelegate<void( string_view domain )>;

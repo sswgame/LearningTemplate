@@ -470,8 +470,8 @@ class InputActionNamesTest(unittest.TestCase):
                 "DefaultInputActions.gen.h": ('static constexpr utf8 kDevConsoleToggle[] = "DevConsoleToggle";', 'static constexpr utf8 kTitle[] = "Title";'),
                 "PhotoModeInputActions.gen.h": ('static constexpr utf8 kExposure[] = "Photo.Exposure";',),
                 "CutsceneInputActions.gen.h": ('static constexpr utf8 kSkip[] = "Cutscene.Skip";', 'static constexpr utf8 kCutscene[] = "Cutscene";'),
-                EDITOR_INPUT_ACTIONS_HEADER_NAME: ("#define SW_EDITOR_INPUT_ACTION_LIST( X ) \\", '    X( ViewportFlyBack, "viewport.flyBack" ) \\',
-                                                   '    X( ViewportBookmark1, "viewport.bookmark1" ) \\\n    X( ViewportBookmark2, "viewport.bookmark2" ) \\'),
+                EDITOR_INPUT_ACTIONS_HEADER_NAME: ("#define SW_EDITOR_INPUT_ACTION_LIST( X ) \\", "    X( ViewportFlyBack ) \\", '        "viewport.flyBack",',
+                                                   "    X( ViewportBookmark1 ) \\\n    X( ViewportBookmark2 ) \\", '        "viewport.bookmark1",\n        "viewport.bookmark2",'),
         }.items():
             for line in list_line:
                 self.assertIn(line, map_header[file_name])
@@ -515,8 +515,8 @@ class InputActionNamesTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, self.assertRaises(GeneratorError):
             read_command_input_actions(Path(folder))   # 표시 파일이 없으면 모든 액션이 코드 액션이 된다
         text = make_editor_input_actions_header(Path("Content/a.input.xml"), ["viewport.flyUp", "tileMap.brush", "viewport.bookmark1"])
-        self.assertIn('#define SW_EDITOR_INPUT_ACTION_LIST( X ) \\\n    X( TileMapBrush, "tileMap.brush" ) \\\n    X( ViewportBookmark1, "viewport.bookmark1" ) \\\n'
-                      '    X( ViewportFlyUp, "viewport.flyUp" )\n', text)
+        self.assertIn("#define SW_EDITOR_INPUT_ACTION_LIST( X ) \\\n    X( TileMapBrush ) \\\n    X( ViewportBookmark1 ) \\\n    X( ViewportFlyUp )\n", text)
+        self.assertIn('kArrActionName[] = {\n        "tileMap.brush",\n        "viewport.bookmark1",\n        "viewport.flyUp",\n    };', text)
         with self.assertRaises(GeneratorError):
             make_editor_input_actions_header(Path("Content/a.input.xml"), [])
 

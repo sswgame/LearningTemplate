@@ -14,6 +14,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
@@ -27,7 +28,7 @@ namespace sw
             static constexpr uint32 kRegisterBytes = 16; ///< 상수 버퍼의 레지스터(float4) 하나
             static constexpr uint32 kMatrixBytes   = 64;
 
-            /** @brief 종류의 별칭(유니티 · 언리얼 이름)입니다. 정식 이름 · 크기는 `kArrTypeRow` 가 든다. */
+            /** @brief 종류의 별칭(유니티 · 언리얼 이름)입니다. 정식 이름은 열거자 이름이고 크기는 `MaterialPropertyTypeInfo` 가 든다. */
             struct PropertyTypeAlias
             {
                 const utf8*          _pName;
@@ -47,6 +48,12 @@ namespace sw
                 {     "Cubemap", MaterialPropertyType::TextureCube},
                 {      "Volume",   MaterialPropertyType::Texture3D},
             };
+
+            /** @brief 종류의 성질입니다. 열거 밖 값이면 nullptr 입니다. */
+            static const MaterialPropertyTypeInfo* findTypeInfo( MaterialPropertyType type )
+            {
+                return type < MaterialPropertyType::Count ? &EnumNameCache::getEnumData<MaterialPropertyTypeInfo>( type ) : nullptr;
+            }
 
             /** @brief `_enumType` 이 가리키는 리플렉션 enum 입니다. 타입 이름은 찾기만 한다(에셋 글을 전역 이름 표에 넣지 않는다). */
             static const EnumInfo* findReflectedEnum( const MaterialProperty& prop )
@@ -218,13 +225,14 @@ namespace sw
              */
             [[nodiscard]] static bool writeNumericValue( void* pDestination, size_t packSize, MaterialPropertyType cpuType, MaterialPropertyType shaderType, string_view value, bool bDecodeSRGB )
             {
-                const uint32 need                  = MaterialPacking::computePackedSizeOf( shaderType );
-                const bool   bInvalidPackArguments = need == 0 || packSize < need || pDestination == nullptr;
+                const MaterialPropertyTypeInfo* const pShaderInfo           = findTypeInfo( shaderType );
+                const uint32                          need                  = pShaderInfo != nullptr ? pShaderInfo->_size : 0u;
+                const bool                            bInvalidPackArguments = need == 0 || packSize < need || pDestination == nullptr;
                 if ( bInvalidPackArguments )
                     return false;
 
-                // 성분 종류는 종류 표의 칸이다(셰이더 타입은 `getDefaultShaderTypeFor` · 리플렉션이 정해 늘 수 칸 종류다).
-                const ShaderScalarType scalar           = kArrTypeRow[shaderType]._scalar;
+                // 성분 종류는 종류의 값이다(셰이더 타입은 `getDefaultShaderTypeFor` · 리플렉션이 정해 늘 수 칸 종류다).
+                const ShaderScalarType scalar           = pShaderInfo->_scalar;
                 const bool             bFloatPackedType = scalar == ShaderScalarType::Float;
                 const bool             bUintPackedType  = scalar == ShaderScalarType::Uint;
                 const uint32           count            = need / 4;
@@ -413,40 +421,29 @@ namespace sw
             /** @brief 값 글 @p value 를 셰이더 타입 @p shaderType 에 맞는 바이트로 @p pDestination 의 @p packSize 안에 쓰는 함수입니다. */
             using PackFunction = bool ( * )( const MaterialProperty& prop, string_view value, MaterialPropertyType shaderType, uint8* pDestination, uint32 packSize );
 
-            /**
-             * @brief 종류 하나의 정식 이름(`.material` 의 type 글), 값 글을 쓰는 함수, 셰이더 · CB 칸으로 쓸 때의 패킹 크기(0 = CB 에 안 들어감), 기본 셰이더 타입(리플렉션 전 `getDefaultShaderTypeFor`),
-             *        셰이더 타입으로 쓸 때 성분의 수 종류입니다. 줄은 열거자와 같은 목록(`SW_MATERIAL_PROPERTY_TYPE_LIST`, `MaterialDef.h`)에서 나온다.
-             */
-            struct TypeRow
-            {
-                const utf8*          _pName;
-                PackFunction         _pPack;
-                uint32               _size;
-                MaterialPropertyType _defaultShaderType;
-                ShaderScalarType     _scalar;
-            };
-
-            // clang-format off
-#define SW_MATERIAL_PROPERTY_TYPE_ROW( id, size, defaultShaderType, scalar, packType ) { MaterialPropertyType::id, { #id, &pack##packType, size, MaterialPropertyType::defaultShaderType, ShaderScalarType::scalar } },
-            static constexpr auto kArrTypeRow = EnumArray<MaterialPropertyType, TypeRow>::makeKeyed( { SW_MATERIAL_PROPERTY_TYPE_LIST( SW_MATERIAL_PROPERTY_TYPE_ROW ) } );
-#undef SW_MATERIAL_PROPERTY_TYPE_ROW
-            // clang-format on
-
-            /** @brief 글을 float 칸으로 읽는 셰이더 타입이면 true 입니다(`writeNumericValue` 의 float 갈래). */
-            static bool isFloatShaderType( MaterialPropertyType shaderType ) { return shaderType < MaterialPropertyType::Count && kArrTypeRow[shaderType]._scalar == ShaderScalarType::Float; }
+            static constexpr auto kPackTable = EnumArray<MaterialPackType, PackFunction>::makeKeyed( {
+                {       MaterialPackType::None,        &packNone},
+                {    MaterialPackType::Numeric,     &packNumeric},
+                {       MaterialPackType::Bool,        &packBool},
+                {      MaterialPackType::Range,       &packRange},
+                {       MaterialPackType::Enum,        &packEnum},
+                {    MaterialPackType::BitFlag,     &packBitFlag},
+                {MaterialPackType::ChannelMask, &packChannelMask},
+                {    MaterialPackType::Texture,     &packTexture},
+            } );
 
             /**
-             * @brief 성분 종류 @p scalar 이고 패킹 크기가 @p byteSize 인 셰이더 타입입니다. 종류 표에서 자기 자신이 기본 셰이더 타입이고(별칭 `Color` · `Range` · `Bool` 은 뺀다) 성분 종류와 크기가 맞는 행이다.
-             *        불리언 변수는 4 바이트 uint 칸이라 uint 행을 쓴다. 맞는 행이 없으면 `Unknown` 입니다. @p scalar 는 알려진 종류여야 한다.
+             * @brief 성분 종류 @p scalar 이고 패킹 크기가 @p byteSize 인 셰이더 타입입니다. 종류 가운데 자기 자신이 기본 셰이더 타입이고(별칭 `Color` · `Range` · `Bool` 은 뺀다) 성분 종류와 크기가 맞는 것이다.
+             *        불리언 변수는 4 바이트 uint 칸이라 uint 종류를 쓴다. 맞는 종류가 없으면 `Unknown` 입니다. @p scalar 는 알려진 종류여야 한다.
              */
             static MaterialPropertyType findShaderTypeOfSize( ShaderScalarType scalar, uint32 byteSize )
             {
-                const ShaderScalarType rowScalar = scalar == ShaderScalarType::Bool ? ShaderScalarType::Uint : scalar;
+                const ShaderScalarType typeScalar = scalar == ShaderScalarType::Bool ? ShaderScalarType::Uint : scalar;
                 for ( const MaterialPropertyType type : EnumRange<MaterialPropertyType>() )
                 {
-                    const TypeRow& row          = kArrTypeRow[type];
-                    const bool     bSelfDefault = row._defaultShaderType == type;
-                    const bool     bSameShape   = row._scalar == rowScalar && row._size == byteSize;
+                    const MaterialPropertyTypeInfo& info         = EnumNameCache::getEnumData<MaterialPropertyTypeInfo>( type );
+                    const bool                      bSelfDefault = info._defaultShaderType == type;
+                    const bool                      bSameShape   = info._scalar == typeScalar && info._size == byteSize;
                     if ( bSelfDefault && bSameShape )
                         return type;
                 }
@@ -456,14 +453,16 @@ namespace sw
             /** @brief `packFloatsIntoBuffer` · `packLinearColorIntoBuffer` 의 몸통입니다. @p bDecodeSRGB 면 앞 세 칸을 sRGB 에서 선형으로 푼다. */
             static bool packFloats( const MaterialProperty& prop, const float32* pValue, uint32 count, bool bDecodeSRGB, vector<uint8>& buffer )
             {
-                const MaterialPropertyType shaderType = resolveShaderType( prop );
-                bool                       bFinite{ true };
+                const MaterialPropertyType            shaderType  = resolveShaderType( prop );
+                const MaterialPropertyTypeInfo* const pShaderInfo = findTypeInfo( shaderType );
+                bool                                  bFinite{ true };
                 for ( uint32 index = 0; index < count; ++index )
                 {
                     bFinite = bFinite && MathUtil::isFinite( pValue[index] );
                 }
-                const bool bPlainFloats = MaterialPacking::isNumericType( prop._type ) && isFloatShaderType( shaderType );
-                const bool bRange       = prop._type == MaterialPropertyType::Range && count == 1;
+                const bool bFloatShaderType = pShaderInfo != nullptr && pShaderInfo->_scalar == ShaderScalarType::Float;
+                const bool bPlainFloats     = bFloatShaderType && MaterialPacking::isNumericType( prop._type );
+                const bool bRange           = prop._type == MaterialPropertyType::Range && count == 1;
                 // 글로 읽어야 뜻이 같은 경우(불리언 · 열거 · 정수 칸, 글이 거절하는 NaN · 무한)는 글로 간다. 최단 왕복 글이라 float 칸은 어느 길이든 같은 비트다.
                 const bool bFloatLayout = bPlainFloats || bRange;
                 if ( bFinite == false || bFloatLayout == false )
@@ -479,7 +478,7 @@ namespace sw
                     return writeBoundedValue( pDestination, packSize, &floatValue, sizeof( floatValue ) );
                 }
 
-                const uint32 need = MaterialPacking::computePackedSizeOf( shaderType );
+                const uint32 need = pShaderInfo->_size; // Range 가 아니면 float 셰이더 타입이라 있다
                 if ( need == 0 || packSize < need )
                     return false;
                 // 모자란 칸의 규칙은 `writeNumericValue` 와 같다(0, 색의 알파는 1).
@@ -505,7 +504,7 @@ namespace sw
         MaterialPropertyType type = MaterialPropertyType::Unknown;
         for ( const MaterialPropertyType candidate : EnumRange<MaterialPropertyType>() )
         {
-            if ( candidate != MaterialPropertyType::Unknown && StringUtil::equals( str, MaterialPackingInternal::kArrTypeRow[candidate]._pName ) )
+            if ( candidate != MaterialPropertyType::Unknown && StringUtil::equals( str, EnumNameCache::getEnumName( candidate ) ) )
                 type = candidate;
         }
         for ( const MaterialPackingInternal::PropertyTypeAlias& alias : MaterialPackingInternal::kArrPropertyTypeAlias )
@@ -519,28 +518,30 @@ namespace sw
 
     const utf8* MaterialPacking::typeToString( MaterialPropertyType type )
     {
-        return type < MaterialPropertyType::Count ? MaterialPackingInternal::kArrTypeRow[type]._pName : "Unknown";
+        return type < MaterialPropertyType::Count ? EnumNameCache::getEnumName( type ) : "Unknown";
     }
 
     uint32 MaterialPacking::computePackedSizeOf( MaterialPropertyType type )
     {
-        return type < MaterialPropertyType::Count ? MaterialPackingInternal::kArrTypeRow[type]._size : 0u;
+        const MaterialPropertyTypeInfo* const pInfo = MaterialPackingInternal::findTypeInfo( type );
+        return pInfo != nullptr ? pInfo->_size : 0u;
     }
 
     uint32 MaterialPacking::getFloatComponentCount( MaterialPropertyType type )
     {
-        if ( type >= MaterialPropertyType::Count )
+        const MaterialPropertyTypeInfo* const pInfo = MaterialPackingInternal::findTypeInfo( type );
+        if ( pInfo == nullptr )
             return 0;
-        constexpr uint32                        kMaxVectorComponents = 4; // 벡터 한 줄 — `Float4x4` 는 실수여도 벡터 값으로 쓰지 않는다
-        const MaterialPackingInternal::TypeRow& row                  = MaterialPackingInternal::kArrTypeRow[type];
-        const uint32                            count                = row._size / static_cast<uint32>( sizeof( float32 ) );
-        const bool                              bFloatVector         = row._scalar == ShaderScalarType::Float && count <= kMaxVectorComponents;
+        constexpr uint32 kMaxVectorComponents = 4; // 벡터 한 줄 — `Float4x4` 는 실수여도 벡터 값으로 쓰지 않는다
+        const uint32     count                = pInfo->_size / static_cast<uint32>( sizeof( float32 ) );
+        const bool       bFloatVector         = pInfo->_scalar == ShaderScalarType::Float && count <= kMaxVectorComponents;
         return bFloatVector ? count : 0u;
     }
 
     bool MaterialPacking::isTextureType( MaterialPropertyType type )
     {
-        return type < MaterialPropertyType::Count && MaterialPackingInternal::kArrTypeRow[type]._pPack == &MaterialPackingInternal::packTexture; // 목록의 쓰기 칸이 `Texture`
+        const MaterialPropertyTypeInfo* const pInfo = MaterialPackingInternal::findTypeInfo( type );
+        return pInfo != nullptr && pInfo->_packType == MaterialPackType::Texture;
     }
 
     bool MaterialPacking::isNonBufferType( MaterialPropertyType type )
@@ -550,12 +551,14 @@ namespace sw
 
     bool MaterialPacking::isNumericType( MaterialPropertyType type )
     {
-        return type < MaterialPropertyType::Count && MaterialPackingInternal::kArrTypeRow[type]._pPack == &MaterialPackingInternal::packNumeric;
+        const MaterialPropertyTypeInfo* const pInfo = MaterialPackingInternal::findTypeInfo( type );
+        return pInfo != nullptr && pInfo->_packType == MaterialPackType::Numeric;
     }
 
     MaterialPropertyType MaterialPacking::getDefaultShaderTypeFor( MaterialPropertyType cpuType )
     {
-        return cpuType < MaterialPropertyType::Count ? MaterialPackingInternal::kArrTypeRow[cpuType]._defaultShaderType : cpuType;
+        const MaterialPropertyTypeInfo* const pInfo = MaterialPackingInternal::findTypeInfo( cpuType );
+        return pInfo != nullptr ? pInfo->_defaultShaderType : cpuType;
     }
 
     MaterialPropertyType MaterialPacking::shaderTypeFromReflection( const ShaderVariableInfo& variable )
@@ -567,7 +570,7 @@ namespace sw
         const bool bFourByFour = variable._rows == 4 && variable._columns == 4;
         if ( variable._scalar == ShaderScalarType::Float && bFourByFour )
             return MaterialPropertyType::Float4x4;
-        // 성분을 모르거나(구조체 · 64 비트) 4 × 4 가 아닌 행렬이면 크기가 같은 실수 행으로 고른다(크기는 종류 목록의 칸 하나다)
+        // 성분을 모르거나(구조체 · 64 비트) 4 × 4 가 아닌 행렬이면 크기가 같은 실수 종류로 고른다(크기는 `MaterialPropertyTypeInfo` 의 칸 하나다)
         return MaterialPackingInternal::findShaderTypeOfSize( ShaderScalarType::Float, variable._size );
     }
 
@@ -635,8 +638,8 @@ namespace sw
 
         uint8* pDestination = buffer.data() + prop._offset;
 
-        // 종류의 쓰기 함수는 종류 표의 칸이다(목록 `SW_MATERIAL_PROPERTY_TYPE_LIST` 의 마지막 칸).
-        return prop._type < MaterialPropertyType::Count && MaterialPackingInternal::kArrTypeRow[prop._type]._pPack( prop, value, shaderType, pDestination, packSize );
+        const MaterialPropertyTypeInfo* const pInfo = MaterialPackingInternal::findTypeInfo( prop._type );
+        return pInfo != nullptr && MaterialPackingInternal::kPackTable[pInfo->_packType]( prop, value, shaderType, pDestination, packSize );
     }
 
     bool MaterialPacking::packFloatsIntoBuffer( const MaterialProperty& prop, const float32* pValue, uint32 count, vector<uint8>& buffer )

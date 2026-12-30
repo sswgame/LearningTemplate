@@ -17,6 +17,8 @@
 #include "Game/Framework/Runtime/Gameplay/Match/BattleSoldierComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/CommanderComponent.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     BattleCommandComponent::BattleCommandComponent( GameObject& owner )
@@ -30,7 +32,7 @@ namespace sw
         Component::onBeginPlay();
         for ( int32 index = 0; index < kButtonCount; ++index )
         {
-            _arrButtonIndex[index] = PawnComponent::findOwnerButton( *this, hashed_string( kArrButtonAction[index] ) );
+            _arrButtonIndex[index] = PawnComponent::findOwnerButton( *this, hashed_string( EnumNameCache::getEnumText( static_cast<Button>( index ) ) ) );
         }
     }
 

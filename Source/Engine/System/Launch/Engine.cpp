@@ -3,7 +3,6 @@
 #include "Engine/System/Launch/Engine.h"
 
 #include "Core/Base/BuildConfig.h"
-#include "Core/Base/BuildTarget.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Diagnostics/CrashHandler.h"
@@ -96,6 +95,7 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "sw/config/BuildTarget.gen.h"
 #include "sw/config/ConfigConstants.h"
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"

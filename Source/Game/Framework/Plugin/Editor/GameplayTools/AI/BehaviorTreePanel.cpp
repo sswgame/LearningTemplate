@@ -10,6 +10,7 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
@@ -166,14 +167,6 @@ namespace sw::editor
                 else if ( const BehaviorSubTreeParams* pSubTree = node._params.find<BehaviorSubTreeParams>() )
                     ImGui::TextDisabled( "%s", pSubTree->_tree.empty() ? pSubTree->_slot.c_str() : pSubTree->_tree.c_str() );
             }
-
-            /** @brief 노드 종류의 열거자 목록입니다(선언 순서, 리플렉션 `ENUM()`). 열거형이 등록되지 않았으면 비어 있다. */
-            static const vector<EnumInfo::EnumeratorInfo>& getNodeTypes()
-            {
-                static const vector<EnumInfo::EnumeratorInfo> s_listEmpty;
-                const EnumInfo* const                         pInfo = EnumNameCache::findEnumInfo<BehaviorNodeType>();
-                return pInfo != nullptr ? pInfo->_listEnumerator : s_listEmpty;
-            }
         };
     } // namespace
 
@@ -325,9 +318,8 @@ namespace sw::editor
             {
                 if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##behaviorTree.add", "Add node..." ) )
                 {
-                    for ( const EnumInfo::EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeTypes() )
+                    for ( const BehaviorNodeType type : EnumRange<BehaviorNodeType>{} )
                     {
-                        const BehaviorNodeType type = static_cast<BehaviorNodeType>( enumerator._value );
                         if ( EditorWidgets::drawSelectable( { EnumNameCache::getEnumName( type ) } ) )
                             addNodeFromSelection( type ); // 거절하면 상태 줄이 이유를 알린다
                     }
@@ -469,10 +461,9 @@ namespace sw::editor
     void BehaviorTreePanel::collectAddTypes( vector<EditorGraphNodeType>& outListType )
     {
         outListType.clear();
-        for ( const EnumInfo::EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeTypes() )
+        for ( const BehaviorNodeType type : EnumRange<BehaviorNodeType>{} )
         {
-            const BehaviorNodeType type = static_cast<BehaviorNodeType>( enumerator._value );
-            outListType.push_back( EditorGraphNodeType{ EnumNameCache::getEnumName( type ), EnumNameCache::getEnumName( BehaviorTree::getCategory( type ) ), static_cast<uint32>( enumerator._value ) } );
+            outListType.push_back( EditorGraphNodeType{ EnumNameCache::getEnumName( type ), EnumNameCache::getEnumName( BehaviorTree::getCategory( type ) ), static_cast<uint32>( type ) } );
         }
     }
 

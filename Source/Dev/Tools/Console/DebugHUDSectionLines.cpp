@@ -283,7 +283,7 @@ namespace sw
         if ( isPlainFileName( fileName ) == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "not a plain file name", string( fileName ) } );
         const ProcessRoots&  roots  = ProcessRoots::get();
-        const AbsolutePath   folder = ( roots._bRunFromParent == 1 ? roots._run : roots._output ).join( constant::path::kDebugStatsFolder );
+        const AbsolutePath   folder = ( roots._bRunFromParent == 1 ? roots._run : roots._output ).join( constant::path::kOutputFolders._pDebugStats );
         const expected<void> ready  = FileUtil::ensureFolderExists( folder );
         if ( ready.has_value() == false )
             return unexpected( ready.error() );

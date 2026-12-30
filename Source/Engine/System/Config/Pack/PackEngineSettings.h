@@ -23,43 +23,41 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-// 렌더 파이프라인 기능의 목록이다. 열거자(`RenderPipelineFeature`)와 기능이 요구하는 뷰 패스 종류 표(`RenderPipelineAsset::supportsFeature`)가 여기서 나온다 — 기능을 더하면 여기 한 줄이다.
-// 칸은 이름, 그 기능이 돌려면 파이프라인에 모두 있어야 하는 패스 종류 이름(하나 이상, 셋까지)이다. 구름 그림자(CloudShadow)는 프레임 설정이 끄는 덧붙임이라 VolumetricClouds 가 묻지 않는다.
-// 층이 끄는 칸이 있는 기능은 `RenderSettings::findFeatureEnabledFlag`, 씬에서 모으는 기능은 `SceneCooker::collectRenderFeatures` 가 그 기능만 적는다.
-// - DBufferDecal: 기본 패스보다 먼저 장면 깊이가 있어야 한다. DepthPrepass: 불투명 깊이를 기본 패스 앞에 그린다. AmbientOcclusion: SSAO 또는 GTAO 셰이더.
-// - ContactShadow: 빛의 `_contactShadowLength` 가 켠다. ScreenSpaceReflection: 후처리 볼륨 · 카메라의 `_screenSpaceReflectionIntensity` 가 켠다. TAA: 시간 안티에일리어싱 · 시간 업스케일.
-// - MotionBlur: 사용자 설정 graphics.motionBlur, 카메라가 있는 씬이 쓴다. DepthOfField: 카메라 렌즈 `DepthOfFieldSettings` 의 조리개. VolumetricClouds: `SkyComponent` 구름이 Volumetric.
-// - VolumetricFog: `FogComponent` 의 Volumetric. PostProcessMaterial: 카메라 · 볼륨의 `_listBlendable`, 지원하는 파이프라인은 BeforeTonemap 자리를 둔다.
-// clang-format off
-#define SW_RENDER_PIPELINE_FEATURE_LIST( X )                                         \
-    X( DBufferDecal,          "Decal" )                                              \
-    X( DepthPrepass,          "DepthPrepass" )                                       \
-    X( AmbientOcclusion,      "SSAO" )                                               \
-    X( ContactShadow,         "ContactShadow" )                                      \
-    X( ScreenSpaceReflection, "ScreenSpaceReflection" )                              \
-    X( ScreenSpaceGI,         "ScreenSpaceGI" )                                      \
-    X( TAA,                   "TAA" )                                                \
-    X( MotionBlur,            "MotionBlurTileMax", "MotionBlurNeighborMax", "MotionBlur" ) \
-    X( DepthOfField,          "DepthOfField" )                                       \
-    X( VolumetricClouds,      "VolumetricClouds" )                                   \
-    X( VolumetricFog,         "VolumetricFog", "VolumetricFogIntegrate" )            \
-    X( PostProcessMaterial,   "PostProcessMaterial" )
-// clang-format on
-
 namespace sw
 {
-#define SW_RENDER_PIPELINE_FEATURE_ENUMERATOR( id, ... ) id,
+    /** @brief 기능 하나가 요구하는 뷰 패스 종류의 이름입니다. 모두 있어야 그 기능이 돈다. 앞에서부터 채우고 남은 칸은 nullptr 다(개수를 따로 적지 않는다). */
+    struct RenderPipelineFeaturePasses
+    {
+        const utf8* _arrPass[3];
+    };
+
     /**
-     * @brief 렌더 파이프라인이 그릴 수 있는 기능입니다(`SW_RENDER_PIPELINE_FEATURE_LIST`). 팩이 요구하고(`PackEngineSettings::_listRequiredRenderFeature`), 받는지는 그 패스 구성이 답한다(`RenderPipelineAsset::supportsFeature`).
-     * @details 파이프라인 파일마다 기능 하나하나에 패스가 있거나 일부러 뺐다고 적어야 한다(`RenderPipelineDesc::_listUnsupportedFeature`, 쿠커가 본다). 값을 더하면 모든 파일이 답할 때까지 쿠킹이 멈춘다.
+     * @brief 렌더 파이프라인이 그릴 수 있는 기능입니다. 팩이 요구하고(`PackEngineSettings::_listRequiredRenderFeature`), 받는지는 그 패스 구성이 답한다(`RenderPipelineAsset::supportsFeature`).
+     * @details 값은 그 기능이 돌려면 파이프라인에 모두 있어야 하는 패스 종류 이름(하나 이상, 셋까지)이다 — 기능을 더하면 여기 한 줄이다. 구름 그림자(CloudShadow)는 프레임 설정이 끄는 덧붙임이라
+     *          VolumetricClouds 가 묻지 않는다. 층이 끄는 칸이 있는 기능은 `RenderSettings::findFeatureEnabledFlag`, 씬에서 모으는 기능은 `SceneCooker::collectRenderFeatures` 가 그 기능만 적는다.
+     *          파이프라인 파일마다 기능 하나하나에 패스가 있거나 일부러 뺐다고 적어야 한다(`RenderPipelineDesc::_listUnsupportedFeature`, 쿠커가 본다). 값을 더하면 모든 파일이 답할 때까지 쿠킹이 멈춘다.
      */
-    ENUM()
+    ENUM( Data = "RenderPipelineFeaturePasses" )
     enum class RenderPipelineFeature : uint8
     {
-        SW_RENDER_PIPELINE_FEATURE_LIST( SW_RENDER_PIPELINE_FEATURE_ENUMERATOR )
+        DBufferDecal          ENUMERATOR( Data = { { "Decal" } } ),                 ///< 기본 패스보다 먼저 장면 깊이가 있어야 한다
+        DepthPrepass          ENUMERATOR( Data = { { "DepthPrepass" } } ),          ///< 불투명 깊이를 기본 패스 앞에 그린다
+        AmbientOcclusion      ENUMERATOR( Data = { { "SSAO" } } ),                  ///< SSAO 또는 GTAO 셰이더
+        ContactShadow         ENUMERATOR( Data = { { "ContactShadow" } } ),         ///< 빛의 `_contactShadowLength` 가 켠다
+        ScreenSpaceReflection ENUMERATOR( Data = { { "ScreenSpaceReflection" } } ), ///< 후처리 볼륨 · 카메라의 `_screenSpaceReflectionIntensity` 가 켠다
+        ScreenSpaceGI         ENUMERATOR( Data = { { "ScreenSpaceGI" } } ),
+        TAA                   ENUMERATOR( Data = { { "TAA" } } ), ///< 시간 안티에일리어싱 · 시간 업스케일
+        MotionBlur            ENUMERATOR( Data = {
+            { "MotionBlurTileMax", "MotionBlurNeighborMax", "MotionBlur" }
+        } ), ///< 사용자 설정 graphics.motionBlur, 카메라가 있는 씬이 쓴다
+        DepthOfField          ENUMERATOR( Data = { { "DepthOfField" } } ),      ///< 카메라 렌즈 `DepthOfFieldSettings` 의 조리개
+        VolumetricClouds      ENUMERATOR( Data = { { "VolumetricClouds" } } ),  ///< `SkyComponent` 구름이 Volumetric
+        VolumetricFog         ENUMERATOR( Data = {
+            { "VolumetricFog", "VolumetricFogIntegrate" }
+        } ),                    ///< `FogComponent` 의 Volumetric
+        PostProcessMaterial   ENUMERATOR( Data = { { "PostProcessMaterial" } } ), ///< 카메라 · 볼륨의 `_listBlendable`, 지원하는 파이프라인은 BeforeTonemap 자리를 둔다
         Count,
     };
-#undef SW_RENDER_PIPELINE_FEATURE_ENUMERATOR
 
     /**
      * @struct RequiredDataParams

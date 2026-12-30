@@ -140,35 +140,19 @@ namespace sw
     /** @brief 트랜스폼 트랙의 채널 수입니다. */
     constexpr uint32 kSequenceTransformChannelCount = static_cast<uint32>( SW_COUNT_OF( kArrSequenceTransformChannelName ) );
 
-    // 렌즈 트랙 채널의 번호(`kSequenceLens*`)와 표시 이름을 한 목록에서 낸다. 채널을 더하면 여기 한 줄과 그 값을 읽고 쓰는 코드(`SequenceTimelineUtil`)다.
-#define SW_SEQUENCE_LENS_CHANNEL_LIST( X )                       \
-    X( FieldOfView, "Field Of View" )    /* 세로 화각(라디안) */ \
-    X( FocusDistance, "Focus Distance" ) /* 초점 거리(m) */      \
-    X( Aperture, "Aperture" )            /* 조리개 f 값 */       \
-    X( ShiftX, "Lens Shift X" )                                  \
-    X( ShiftY, "Lens Shift Y" )
-
-    /** @brief 렌즈 트랙 채널에 번호를 매기는 열거입니다. 쓰는 쪽은 아래 `kSequenceLens*` 상수로 읽는다. */
+    /** @brief 렌즈 트랙의 채널 번호입니다. 재생 · 값 읽기 · 파일 검사 · 에디터가 같은 번호를 쓰고, 글은 표시 이름이다. 채널을 더하면 여기 한 줄과 그 값을 읽고 쓰는 코드(`SequenceTimelineUtil`)다. */
     ENUM()
     enum class SequenceLensChannel : uint32
     {
-#define SW_SEQUENCE_LENS_CHANNEL_ENUMERATOR( id, text ) id,
-        SW_SEQUENCE_LENS_CHANNEL_LIST( SW_SEQUENCE_LENS_CHANNEL_ENUMERATOR )
-#undef SW_SEQUENCE_LENS_CHANNEL_ENUMERATOR
+        FieldOfView   ENUMERATOR( Text = "Field Of View" ),  ///< 세로 화각(라디안)
+        FocusDistance ENUMERATOR( Text = "Focus Distance" ), ///< 초점 거리(m)
+        Aperture      ENUMERATOR( Text = "Aperture" ),       ///< 조리개 f 값
+        ShiftX        ENUMERATOR( Text = "Lens Shift X" ),
+        ShiftY        ENUMERATOR( Text = "Lens Shift Y" ),
         Count,
     };
-    /** @brief 렌즈 트랙의 채널 번호입니다. 재생 · 값 읽기 · 파일 검사 · 에디터가 같은 번호를 쓴다. */
-#define SW_SEQUENCE_LENS_CHANNEL_INDEX( id, text ) constexpr uint32 kSequenceLens##id = static_cast<uint32>( SequenceLensChannel::id );
-    SW_SEQUENCE_LENS_CHANNEL_LIST( SW_SEQUENCE_LENS_CHANNEL_INDEX )
-#undef SW_SEQUENCE_LENS_CHANNEL_INDEX
     /** @brief 렌즈 트랙의 채널 수입니다. */
     constexpr uint32 kSequenceLensChannelCount = static_cast<uint32>( SequenceLensChannel::Count );
-    /** @brief 렌즈 트랙 채널의 표시 이름입니다(채널 번호 순서). */
-    inline constexpr const utf8* kArrSequenceLensChannelName[] = {
-#define SW_SEQUENCE_LENS_CHANNEL_NAME( id, text ) text,
-        SW_SEQUENCE_LENS_CHANNEL_LIST( SW_SEQUENCE_LENS_CHANNEL_NAME )
-#undef SW_SEQUENCE_LENS_CHANNEL_NAME
-    };
     /** @brief 키 트랙 한 줄이 가질 수 있는 가장 많은 채널 수입니다(값 버퍼의 크기). */
     constexpr uint32 kSequenceMaxChannelCount = kSequenceTransformChannelCount;
     /** @brief 성분이 여럿인 프로퍼티 트랙의 채널 이름입니다(벡터 xyzw, 색 rgba 도 같은 자리다). 줄 수가 프로퍼티 트랙의 채널 수 상한이다. */
@@ -386,12 +370,12 @@ namespace sw
          */
         struct TrackTypeInfo
         {
-            SequenceTrackType           _type;              /**< 종류입니다. 표의 순번과 같아야 합니다. */
-            uint32                      _channelCount;      /**< 채널 수입니다(`SequenceKeyTrack::getChannelCount`). */
-            const utf8*                 _pNamePrefix;       /**< 새 트랙 이름의 머리입니다(에디터가 `Transform 1` 처럼 번호를 붙인다). */
-            bool                        _bUsesPropertyPath; /**< `_propertyPath` 로 대상 값을 고르는지입니다(프로퍼티 · 리그 슬롯) — 비어 있으면 재생이 아무것도 몰지 않는다. */
-            const utf8* const*          _pArrChannelName;   /**< 채널 표시 이름(채널 수만큼, 에디터)입니다. nullptr 이면 `_propertyPath` 가 이름입니다. */
-            const SequenceTrackHandler* _pHandler;          /**< 키 값을 대상에 쓰고, 대상의 지금 값을 읽고 되돌려 쓰는 코드입니다. 모든 줄에 있습니다. */
+            SequenceTrackType _type;                                  /**< 종류입니다. 표의 순번과 같아야 합니다. */
+            uint32            _channelCount;                          /**< 채널 수입니다(`SequenceKeyTrack::getChannelCount`). */
+            const utf8*       _pNamePrefix;                           /**< 새 트랙 이름의 머리입니다(에디터가 `Transform 1` 처럼 번호를 붙인다). */
+            bool              _bUsesPropertyPath;                     /**< `_propertyPath` 로 대상 값을 고르는지입니다(프로퍼티 · 리그 슬롯) — 비어 있으면 재생이 아무것도 몰지 않는다. */
+            const utf8* ( *_pGetChannelName )( uint32 channelIndex ); /**< 채널 표시 이름(에디터, 번호는 채널 수 아래)입니다. nullptr 이면 `_propertyPath` 가 이름입니다. */
+            const SequenceTrackHandler* _pHandler;                    /**< 키 값을 대상에 쓰고, 대상의 지금 값을 읽고 되돌려 쓰는 코드입니다. 모든 줄에 있습니다. */
         };
 
         REFLECT_BODY();

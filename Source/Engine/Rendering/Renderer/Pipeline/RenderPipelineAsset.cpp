@@ -164,20 +164,6 @@ namespace sw
 
     namespace
     {
-        /** @brief 기능 하나가 요구하는 뷰 패스 종류의 이름입니다. 모두 있어야 그 기능이 돈다. 앞에서부터 채우고 남은 칸은 nullptr 다(개수를 따로 적지 않는다). */
-        struct RenderPipelineFeaturePasses
-        {
-            static constexpr uint32 kMaxPassCount = 3;
-            const utf8*             _arrPass[kMaxPassCount];
-        };
-
-        // 줄은 열거자와 같은 목록(`SW_RENDER_PIPELINE_FEATURE_LIST`, `PackEngineSettings.h`)에서 나온다. 패스 이름이 `kMaxPassCount` 를 넘으면 컴파일 오류다.
-        // clang-format off
-#define SW_RENDER_PIPELINE_FEATURE_PASS_ROW( id, ... ) { RenderPipelineFeature::id, { { __VA_ARGS__ } } },
-        constexpr auto kFeaturePassTable = EnumArray<RenderPipelineFeature, RenderPipelineFeaturePasses>::makeKeyed( { SW_RENDER_PIPELINE_FEATURE_LIST( SW_RENDER_PIPELINE_FEATURE_PASS_ROW ) } );
-#undef SW_RENDER_PIPELINE_FEATURE_PASS_ROW
-        // clang-format on
-
         /** @brief 읽은 서술에서 실행이 쓰는 값(`_resolved*` · 패스 고르기 · 렌더 패스 묶음 · 버릴 첨부)을 채우는 해석 단계입니다. 문제는 알리지 않는다 — 검사는 규칙(RenderPipelineAssetRules.cpp)의 일이다. */
         struct RenderPipelineAssetInternal
         {
@@ -472,7 +458,7 @@ namespace sw
 
     bool RenderPipelineAsset::supportsFeature( RenderPipelineFeature feature ) const
     {
-        for ( const utf8* const pType : kFeaturePassTable[feature]._arrPass )
+        for ( const utf8* const pType : EnumNameCache::getEnumData<RenderPipelineFeaturePasses>( feature )._arrPass )
         {
             if ( pType != nullptr && hasPass( hashed_string{ pType } ) == false )
                 return false;

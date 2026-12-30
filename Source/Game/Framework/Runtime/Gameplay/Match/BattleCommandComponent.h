@@ -14,19 +14,6 @@
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-// `BattleCommandComponent` 가 읽는 버튼과 그 입력 액션 이름(`battlefield.input.xml`)을 한 목록에서 낸다.
-#define SW_BATTLE_COMMAND_BUTTON_LIST( X ) \
-    X( Order, "BattleOrder" )              \
-    X( NextSquad, "BattleNextSquad" )      \
-    X( NextTarget, "BattleNextTarget" )    \
-    X( Support, "BattleSupport" )          \
-    X( Rescue, "BattleRescue" )            \
-    X( Spot, "BattleSpot" )                \
-    X( BladeSwing, "BladeSwing" )          \
-    X( ForcePush, "ForcePush" )            \
-    X( ForcePull, "ForcePull" )            \
-    X( BladeGuard, "BladeGuard" )
-
 namespace sw
 {
     class GameObjectManager;
@@ -63,21 +50,23 @@ namespace sw
         float32 getGuardRatio() const { return _guardRatio; }
 
     private:
+        /** @brief 읽는 버튼입니다. 글은 그 버튼의 입력 액션 이름이다(`battlefield.input.xml`). */
         ENUM()
         enum class Button : uint8
         {
-#define SW_BATTLE_COMMAND_BUTTON_ENUMERATOR( id, action ) id,
-            SW_BATTLE_COMMAND_BUTTON_LIST( SW_BATTLE_COMMAND_BUTTON_ENUMERATOR )
-#undef SW_BATTLE_COMMAND_BUTTON_ENUMERATOR
+            Order      ENUMERATOR( Text = "BattleOrder" ),
+            NextSquad  ENUMERATOR( Text = "BattleNextSquad" ),
+            NextTarget ENUMERATOR( Text = "BattleNextTarget" ),
+            Support    ENUMERATOR( Text = "BattleSupport" ),
+            Rescue     ENUMERATOR( Text = "BattleRescue" ),
+            Spot       ENUMERATOR( Text = "BattleSpot" ),
+            BladeSwing ENUMERATOR( Text = "BladeSwing" ),
+            ForcePush  ENUMERATOR( Text = "ForcePush" ),
+            ForcePull  ENUMERATOR( Text = "ForcePull" ),
+            BladeGuard ENUMERATOR( Text = "BladeGuard" ),
             Count,
         };
         static constexpr int32 kButtonCount = static_cast<int32>( Button::Count );
-        /** @brief `Button` 차례의 입력 액션 이름입니다(`battlefield.input.xml`). */
-        static constexpr const utf8* kArrButtonAction[] = {
-#define SW_BATTLE_COMMAND_BUTTON_ACTION( id, action ) action,
-            SW_BATTLE_COMMAND_BUTTON_LIST( SW_BATTLE_COMMAND_BUTTON_ACTION )
-#undef SW_BATTLE_COMMAND_BUTTON_ACTION
-        };
 
         /** @brief 이번 프레임의 버튼을 적용합니다(틱 뒤). */
         void apply( GameObjectManager& manager );

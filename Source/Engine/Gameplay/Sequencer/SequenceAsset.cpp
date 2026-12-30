@@ -76,13 +76,23 @@ namespace sw
 
         static_assert( isTypeTableOrdered(), "kArrSequenceItemTypeInfo must be ordered by SequenceItemType and its required fields must be allowed" );
 
+        const utf8* getTransformChannelName( uint32 channelIndex )
+        {
+            return kArrSequenceTransformChannelName[channelIndex];
+        }
+
+        const utf8* getLensChannelName( uint32 channelIndex )
+        {
+            return EnumNameCache::getEnumText( static_cast<SequenceLensChannel>( channelIndex ) );
+        }
+
         /** @brief 키 트랙 종류 표입니다. 종류마다 한 줄이고 순서는 `SequenceTrackType` 값 순서입니다(언리얼 Sequencer 의 트랙 에디터 등록 한 줄에 해당). */
         constexpr auto kArrSequenceTrackTypeInfo = EnumArray<SequenceTrackType, SequenceAsset::TrackTypeInfo>::makeKeyed( {
-            // 종류, 채널 수, 새 이름 머리, 대상 경로를 쓴다, 채널 이름, 값 처리기
-            { SequenceTrackType::Transform, { SequenceTrackType::Transform, kSequenceTransformChannelCount, "Transform", false, kArrSequenceTransformChannelName, &kSequenceTransformTrackHandler }},
-            {  SequenceTrackType::Property,                                                           { SequenceTrackType::Property, 1, "Property", true, nullptr, &kSequencePropertyTrackHandler }},
-            {   SequenceTrackType::RigSlot,                                                             { SequenceTrackType::RigSlot, 1, "Rig Slot", true, nullptr, &kSequenceRigSlotTrackHandler }},
-            {SequenceTrackType::CameraLens,                    { SequenceTrackType::CameraLens, kSequenceLensChannelCount, "Lens", false, kArrSequenceLensChannelName, &kSequenceLensTrackHandler }},
+            // 종류, 채널 수, 새 이름 머리, 대상 경로를 쓴다, 채널 이름 함수, 값 처리기
+            { SequenceTrackType::Transform, { SequenceTrackType::Transform, kSequenceTransformChannelCount, "Transform", false, &getTransformChannelName, &kSequenceTransformTrackHandler }},
+            {  SequenceTrackType::Property,                                                   { SequenceTrackType::Property, 1, "Property", true, nullptr, &kSequencePropertyTrackHandler }},
+            {   SequenceTrackType::RigSlot,                                                     { SequenceTrackType::RigSlot, 1, "Rig Slot", true, nullptr, &kSequenceRigSlotTrackHandler }},
+            {SequenceTrackType::CameraLens,                    { SequenceTrackType::CameraLens, kSequenceLensChannelCount, "Lens", false, &getLensChannelName, &kSequenceLensTrackHandler }},
         } ); // SequenceTrackType 를 늘리고 줄을 잊거나 순서를 틀리면 EnumArray::makeKeyed 이 컴파일을 멈춘다
 
         /** @brief 트랙 종류 표가 값 순서이고 채널 수가 값 버퍼 안인지 확인합니다. */
@@ -393,9 +403,10 @@ namespace sw
                 }
             }
             // 화각 키는 카메라가 받는 범위 안이어야 한다 — 밖이면 재생 중에 카메라가 그 키를 거절해 화면이 키를 따르지 않는다.
-            if ( track._type == SequenceTrackType::CameraLens && track._listChannel.size() > kSequenceLensFieldOfView )
+            constexpr uint32 kFieldOfView = static_cast<uint32>( SequenceLensChannel::FieldOfView );
+            if ( track._type == SequenceTrackType::CameraLens && track._listChannel.size() > kFieldOfView )
             {
-                for ( const FloatCurveKey& key : track._listChannel[kSequenceLensFieldOfView]._listKey )
+                for ( const FloatCurveKey& key : track._listChannel[kFieldOfView]._listKey )
                 {
                     if ( CameraFieldOfView::isInRange( key._value ) )
                         continue;
@@ -611,9 +622,9 @@ namespace sw
         if ( channelIndex >= _listChannel.size() )
             return "?";
         const SequenceAsset::TrackTypeInfo* pInfo           = SequenceAsset::findTrackTypeInfo( _type );
-        const bool                          bHasChannelName = pInfo != nullptr && pInfo->_pArrChannelName != nullptr && channelIndex < pInfo->_channelCount;
+        const bool                          bHasChannelName = pInfo != nullptr && pInfo->_pGetChannelName != nullptr && channelIndex < pInfo->_channelCount;
         if ( bHasChannelName )
-            return pInfo->_pArrChannelName[channelIndex];
+            return pInfo->_pGetChannelName( channelIndex );
         // 성분이 여럿인 프로퍼티는 성분 이름이 줄을 가른다.
         if ( _listChannel.size() > 1 && channelIndex < kSequencePropertyChannelLimit )
             return kArrSequencePropertyComponentName[channelIndex];

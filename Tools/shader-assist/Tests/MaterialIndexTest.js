@@ -101,9 +101,9 @@ test('the define rules written here are the ones in the C++ source', () => {
     assert.deepEqual(Array.from(readBody(permutationText, 'bool MaterialPermutation::isForwardOnlySurfaceModel(').matchAll(/MaterialSurfaceModel::(\w+)/g), (match) => match[1]), define.kArrForwardOnlySurfaceModel);
 
     // 종류 이름과 별칭
-    // 텍스처 종류는 종류 목록(`SW_MATERIAL_PROPERTY_TYPE_LIST`)에서 쓰기 칸이 `Texture` 인 줄이다(`MaterialPacking::isTextureType` 이 그 칸을 본다)
-    const listTextureType = Array.from(definitionText.matchAll(/^\s*X\(\s*(\w+),[^)]*,\s*Texture\s*\)/gm), (match) => match[1]);
-    assert.ok(readBody(packingText, 'bool MaterialPacking::isTextureType(').includes('packTexture'));
+    // 텍스처 종류는 `MaterialPropertyType` 에서 쓰기 방식이 `MaterialPackType::Texture` 인 열거자다(`MaterialPacking::isTextureType` 이 그 값을 본다)
+    const listTextureType = Array.from(definitionText.matchAll(/^\s*(\w+)\s+ENUMERATOR\( Data = \{[^}]*MaterialPackType::Texture\s*\}/gm), (match) => match[1]);
+    assert.ok(readBody(packingText, 'bool MaterialPacking::isTextureType(').includes('MaterialPackType::Texture'));
     const listAlias = Array.from(/kArrPropertyTypeAlias\[\] = \{([\s\S]*?)\};/.exec(packingText)[1].matchAll(/"(\w+)",\s*MaterialPropertyType::(\w+)/g));
     const listAliasOf = (listType) => listAlias.filter((match) => listType.includes(match[2])).map((match) => match[1]);
     assert.deepEqual([...listTextureType, ...listAliasOf(listTextureType)].sort(), [...define.kArrTextureType].sort());
@@ -111,7 +111,7 @@ test('the define rules written here are the ones in the C++ source', () => {
 
     // 기본값
     const { quality, shaderlod, usage, alphamode } = define.kMapFieldDefault;
-    for (const [pattern, expected] of [[/_quality\s*=\s*MaterialQualityLevel::(\w+)/, quality], [/_shaderLOD\s*=\s*(\d+)/, shaderlod], [/_usage\s*=\s*MaterialUsageFlags::(\w+)/, usage], [/_alphaMode\{ MaterialAlphaMode::(\w+) \}/, alphamode], [/_bTwoSidedLighting\{ SW_(\w+) \}/, 'FALSE']])
+    for (const [pattern, expected] of [[/_quality\{ MaterialQualityLevel::(\w+) \}/, quality], [/_shaderLOD\{ (\d+) \}/, shaderlod], [/_usage\{ MaterialUsageFlags::(\w+) \}/, usage], [/_alphaMode\{ MaterialAlphaMode::(\w+) \}/, alphamode], [/_bTwoSidedLighting\{ SW_(\w+) \}/, 'FALSE']])
         assert.equal(pattern.exec(definitionText)[1], expected);
     assert.equal(/#define SW_MATERIAL_TEXTURE_SLOT_COUNT\s+(\d+)/.exec(readRepositoryFile('Content/engine/resource/shaders/shared/binding/binding_slots.hlsli'))[1], String(define.kMaxTextureCount));
 

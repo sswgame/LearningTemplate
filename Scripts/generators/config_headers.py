@@ -76,10 +76,10 @@ class ContentRootsGenerator(CodeGenerator):
 # ------------------------------------------------------------------------------
 # Config/Build/CookContract.json(쿠킹 표의 단일 출처)을 읽어 C++ 헤더(sw/config/CookContract.gen.h)를 생성합니다.
 #
-# 생성물은 X-macro 들이다 — `SW_RHI_BACKEND_TABLE( X )` · `SW_RHI_BACKEND_ORDER_<플랫폼>( X )` · `SW_RHI_SCENARIO_BACKENDS_<플랫폼>( X )` · `SW_TARGET_EXCLUDED_GROUP_TABLE( X )` · `SW_BUILD_TARGET_TABLE( X )`, 상수 `SW_RHI_PLATFORM_DEFAULT_BACKEND_<플랫폼>`. 쓰는 쪽(ArgumentList.xxx ·
-# RHIBackendInfo.h 의 기술자 표, 빌드 타깃 표는 그 쓰는 쪽)이 X 를 정의해 펼치므로, 줄이 늘면 그 자리들이 같이 늘어난다. 백엔드 열을 읽는 C++ 는
+# 생성물은 X-macro 들이다 — `SW_RHI_BACKEND_TABLE( X )` · `SW_RHI_BACKEND_ORDER_<플랫폼>( X )` · `SW_RHI_SCENARIO_BACKENDS_<플랫폼>( X )` · `SW_TARGET_EXCLUDED_GROUP_TABLE( X )`, 상수 `SW_RHI_PLATFORM_DEFAULT_BACKEND_<플랫폼>`. 쓰는 쪽(ArgumentList.xxx ·
+# RHIBackendInfo.h 의 기술자 표)이 X 를 정의해 펼치므로, 줄이 늘면 그 자리들이 같이 늘어난다. 백엔드 열을 읽는 C++ 는
 # `RHIBackendInfoTable::kArrInfo` 를 돈다. Python 쿠커
-# (Pack 등)는 같은 파일을 `CookContractConfig` 으로 읽는다.
+# (Pack 등)는 같은 파일을 `CookContractConfig` 으로 읽는다. 빌드 타깃은 따로 sw/config/BuildTarget.gen.h 에 열거형 `BuildTarget` 과 이름 함수로 낸다.
 #
 # Usage:
 # ------------------------------------------------------------------------------
@@ -159,12 +159,46 @@ def _make_header_text(spec: CookContractConfig) -> str:
  *          어느 파일이 그 묶음인지는 종류 표(`AssetTypeRegistry::findExcludeGroup`)가 접미사로 정한다.
  */
 {_emit_macro("SW_TARGET_EXCLUDED_GROUP_TABLE", list_exclusion_row)}
+""")
 
-/**
- * @brief 빌드 타깃 이름 전부입니다(CMake `SW_TARGET_TYPE`). X( Target ).
- * @details 위 표에 줄이 없는 타깃(`Game` · `Client`)도 든다. 열거형 `BuildTarget`(Core/Base/BuildTarget.h)의 열거자와 이름이 이 표에서 나온다.
- */
-{_emit_macro("SW_BUILD_TARGET_TABLE", list(LIST_BUILD_TARGET))}
+
+def _make_build_target_header() -> str:
+    """빌드 타깃(`LIST_BUILD_TARGET`)의 열거형과 이름 함수를 담은 헤더 글. 위 표의 헤더는 열거 본문 안에서도 include 되어(`ArgumentList.xxx`) 선언을 담지 못한다."""
+    enumerators = "\n".join(f"        {target}," for target in LIST_BUILD_TARGET)
+    cases = "\n".join(f'                case BuildTarget::{target}:\n                    return "{target}";' for target in LIST_BUILD_TARGET)
+    return make_generated_header(__file__, "Scripts/common/key_tables.py 의 LIST_BUILD_TARGET", f"""#include "Core/Base/TypeAliases.h"
+
+namespace sw
+{{
+    /**
+     * @brief 빌드 타깃(실행 파일 · 팩 한 벌의 종류, CMake `SW_TARGET_TYPE`)입니다. Game 은 클라이언트 · 서버 코드를 함께 담고 에셋 묶음을 빼지 않는다. 타깃이 빼는 묶음은 쿠킹 표 `target_excluded_asset_types` 에 있다.
+     * @details 모듈 매니페스트의 대상 비트(`ModuleTarget`)는 모듈이 어느 실행 파일에 드는지의 비트 집합이고, 이 열거형은 실행 파일 하나의 종류다(언리얼 `EBuildTargetType` 자리).
+     *          이 빌드의 타깃 이름(`build::kTargetName`)은 CMake 경계라 `BuildConfig.h` 에 글로 남는다.
+     */
+    enum class BuildTarget : uint8
+    {{
+{enumerators}
+        Count,
+    }};
+
+    /** @brief 빌드 타깃의 정적 사실 표입니다. */
+    struct BuildTargetInfo
+    {{
+        /** @brief @p target 의 이름입니다. 쿠킹 키 · 스테이징 폴더 이름에 들어가 철자를 바꾸면 모든 팩을 다시 굽는다. 범위 밖 값이면 `"Unknown"` 입니다. */
+        [[nodiscard]] static constexpr const utf8* getName( BuildTarget target )
+        {{
+            switch ( target )
+            {{
+{cases}
+                case BuildTarget::Count:
+                {{
+                    break;
+                }}
+            }}
+            return "Unknown";
+        }}
+    }};
+}} // namespace sw
 """)
 
 
@@ -197,6 +231,7 @@ def generate_cook_contract(header_path: Path, cmake_path: Path) -> None:
 class CookContractGenerator(CodeGenerator):
     def generate(self, header_dir: Path, table_dir: Path) -> None:
         generate_cook_contract(header_dir / "CookContract.gen.h", table_dir / "CookContract.cmake")
+        write_generated_file(header_dir / "BuildTarget.gen.h", _make_build_target_header(), tag=COOK_CONTRACT_TAG)
 
 
 # ------------------------------------------------------------------------------
@@ -727,7 +762,7 @@ class EditorCheckedNamesGenerator(CodeGenerator):
 # 맵에 없는 이름을 쓴 코드는 컴파일되지 않는다.
 # - sw/config/<구조체>.gen.h: `INPUT_ACTION_TABLES` 의 맵마다 `struct <구조체>`(액션 상수)와 그 안의 `struct Layer`(레이어 상수).
 # - sw/config/EditorInputActions.gen.h: 에디터 맵의 액션 가운데 명령의 액션(`*.commands.xml` 의 `_inputAction`)이 아닌 것, 곧 코드가 열거자로 읽는 액션의
-#   목록 매크로 `SW_EDITOR_INPUT_ACTION_LIST( X )`. 열거형과 이름 배열은 쓰는 쪽(`EditorInputAction.h`)이 펼친다.
+#   목록 매크로 `SW_EDITOR_INPUT_ACTION_LIST( X )` 와 이름 배열 `editorinput::kArrActionName`. 열거형은 쓰는 쪽(`EditorInputAction.h`)이 펼친다(리플렉션 파서가 그 헤더의 `ENUM()` 을 읽는다).
 # 유니티 Input System 이 `.inputactions` 에서 C# 래퍼를 만드는 것과 같은 자리다. 언리얼은 Native Gameplay Tag 를 C++ 에 선언해 코드가 원본인데,
 # 여기는 키 재배치 · 미니게임 차이 파일이 맵 데이터 위에 얹혀 데이터가 원본이다.
 # ------------------------------------------------------------------------------
@@ -827,13 +862,23 @@ def read_command_input_actions(folder: Path) -> set[str]:
 
 
 def make_editor_input_actions_header(source: Path, list_code_action: list[str]) -> str:
-    """에디터 코드 액션의 목록 매크로를 담은 헤더 글. 줄은 이름 차례다 — 번호가 붙은 액션(`viewport.bookmark1` … `9`)이 이어져야 열거자 덧셈으로 칸을 고른다."""
+    """에디터 코드 액션의 목록 매크로와 이름 배열을 담은 헤더 글. 줄은 이름 차례다 — 번호가 붙은 액션(`viewport.bookmark1` … `9`)이 이어져야 열거자 덧셈으로 칸을 고른다."""
     if not list_code_action:
         raise GeneratorError(source, "명령의 액션이 아닌 액션이 하나도 없다")
-    list_row = [f'{identifier}, "{name}"' for identifier, name in _make_name_rows(source, sorted(list_code_action))]
-    return make_generated_header(__file__, f"{describe_path(source)} (명령의 액션은 `{EDITOR_COMMAND_FOLDER_ID}` 의 `*{EDITOR_COMMAND_SUFFIX}`)", f"""
-/** @brief 코드가 열거자로 읽는 에디터 입력 액션입니다. X( Enumerator, Name ) — Name 은 에디터 입력 맵의 액션 이름이고, 맵에 액션을 더하면 줄이 생깁니다. */
-{_emit_macro("SW_EDITOR_INPUT_ACTION_LIST", list_row)}
+    list_row = _make_name_rows(source, sorted(list_code_action))
+    name_lines = "\n".join(f'        "{name}",' for _, name in list_row)
+    return make_generated_header(__file__, f"{describe_path(source)} (명령의 액션은 `{EDITOR_COMMAND_FOLDER_ID}` 의 `*{EDITOR_COMMAND_SUFFIX}`)", f"""#include "Core/Base/TypeAliases.h"
+
+/** @brief 코드가 열거자로 읽는 에디터 입력 액션입니다. X( Enumerator ) — 에디터 입력 맵에 액션을 더하면 줄이 생깁니다. */
+{_emit_macro("SW_EDITOR_INPUT_ACTION_LIST", [identifier for identifier, _ in list_row])}
+
+namespace sw::editor::editorinput
+{{
+    /** @brief 열거자 차례의 데이터 이름입니다(에디터 입력 맵의 액션 이름). */
+    inline constexpr const utf8* kArrActionName[] = {{
+{name_lines}
+    }};
+}} // namespace sw::editor::editorinput
 """)
 
 

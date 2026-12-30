@@ -861,7 +861,7 @@ SW_TEST_CASE( BehaviorTreeTest, RunnerIsNeitherCopiedNorMoved )
 
 /**
  * @brief [BehaviorTreeTest] 종류의 분류는 종류 목록의 칸에서 오고 자식 수 규칙이 그 분류를 따른다 — 합성 하나 이상, 데코레이터 정확히 하나, 잎 0 개
- * @details 변이: 목록(`SW_BEHAVIOR_NODE_TYPE_LIST`)의 분류 칸이 바뀌면 아래 값이 달라진다.
+ * @details 변이: `BehaviorNodeType` 열거자 값의 분류가 바뀌면 아래 값이 달라진다.
  */
 SW_TEST_CASE( BehaviorTreeTest, CategoryFollowsTheTypeList )
 {

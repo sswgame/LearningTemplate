@@ -140,27 +140,21 @@ namespace sw::constant::network
 namespace sw::constant::path
 {
     // 실행 산출물 폴더(`ProcessRoots::_output` 아래). 언리얼 `Saved/` 아래 이름을 따른다. 스크립트도 쓰는 `Automation` 은 생성 상수 `config::kDirAutomation` 이다.
-    // 폴더를 더하면 여기 한 줄이다 — 상수 `k<이름>Folder` 와 목록 `kListOutputFolder` 가 함께 나온다. 몇 개를 남길지는 데이터(`Config/Dev/DevConfig.json:_outputCleanup`)가 정하고,
+    // 폴더를 더하면 여기 한 줄이다 — 모두 도는 것은 `StructRows<OutputFolders, const utf8*>::view( kOutputFolders )`(Core/Container/StructRows.h)다. 몇 개를 남길지는 데이터(`Config/Dev/DevConfig.json:_outputCleanup`)가 정하고,
     // 제 규칙이 없는 폴더는 그 데이터의 기본 수(`_defaultKeepCount`)로 청소된다.
-#define SW_OUTPUT_FOLDER_LIST( X )            \
-    X( Logs )                                 \
-    X( Crashes ) /* 크래시 보고 묶음 */       \
-    X( Screenshots )                          \
-    X( BugReports )                           \
-    X( Traces )                               \
-    X( MemorySnapshots )                      \
-    X( DebugStats ) /* 디버그 HUD 통계 CSV */ \
-    X( Test )       /* 테스트 실행의 쓰기 폴더 */
-
-#define SW_OUTPUT_FOLDER_CONSTANT( name ) inline constexpr const utf8* k##name##Folder = #name;
-    SW_OUTPUT_FOLDER_LIST( SW_OUTPUT_FOLDER_CONSTANT )
-#undef SW_OUTPUT_FOLDER_CONSTANT
-    /** @brief 위 산출물 폴더 전부입니다(`Automation` 은 빼고). 산출물 청소는 이 폴더들만 비운다(`Config/Dev/DevConfig.json:_outputCleanup`). */
-    inline constexpr const utf8* kListOutputFolder[] = {
-#define SW_OUTPUT_FOLDER_ENTRY( name ) k##name##Folder,
-        SW_OUTPUT_FOLDER_LIST( SW_OUTPUT_FOLDER_ENTRY )
-#undef SW_OUTPUT_FOLDER_ENTRY
+    /** @brief 산출물 폴더 이름들입니다(`Automation` 은 빼고). 산출물 청소는 이 폴더들만 비운다(`Config/Dev/DevConfig.json:_outputCleanup`). */
+    struct OutputFolders
+    {
+        const utf8* _pLogs{ "Logs" };
+        const utf8* _pCrashes{ "Crashes" }; ///< 크래시 보고 묶음
+        const utf8* _pScreenshots{ "Screenshots" };
+        const utf8* _pBugReports{ "BugReports" };
+        const utf8* _pTraces{ "Traces" };
+        const utf8* _pMemorySnapshots{ "MemorySnapshots" };
+        const utf8* _pDebugStats{ "DebugStats" }; ///< 디버그 HUD 통계 CSV
+        const utf8* _pTest{ "Test" };             ///< 테스트 실행의 쓰기 폴더
     };
+    inline constexpr OutputFolders kOutputFolders{};
     /** @brief 사용자 데이터 폴더(`UserDataPath::getDataFolder`) 아래 세이브 폴더입니다. */
     inline constexpr const utf8* kSaveGamesFolder = "SaveGames";
     /** @brief 콘텐츠 루트 폴더 이름입니다(프로젝트 루트 아래). `ProcessRoots` 가 프로젝트 루트를 이 폴더로 알아본다. */

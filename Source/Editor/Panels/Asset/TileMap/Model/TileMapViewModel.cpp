@@ -25,6 +25,8 @@
 #include "Engine/Text/Localization/TextFormatter.h"
 #include "Engine/World/TileMap/TileSetAsset.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw::editor
 {
     namespace
@@ -271,7 +273,7 @@ namespace sw::editor
 
         static CellSwatch findFlagSwatch( const TileMapViewModel& self, int32 x, int32 y )
         {
-            const TileFlagLayerInfo& info = kArrTileFlagLayerInfo[static_cast<size_t>( self._flagLayer )];
+            const TileFlagLayerInfo& info = EnumNameCache::getEnumData<TileFlagLayerInfo>( self._flagLayer );
             const uint32             rgb  = self._map.getFlagLayer( self._flagLayer )[self.getIndexOf( x, y )] != 0 ? info._onColorRGB : info._offColorRGB;
             return CellSwatch{ Color::fromArgb( TileMapViewModelInternal::kOpaqueAlphaMask | rgb ), false };
         }
@@ -635,9 +637,9 @@ namespace sw::editor
             {
                 const size_t oldIndex = static_cast<size_t>( cellY ) * static_cast<size_t>( oldMap._width ) + static_cast<size_t>( cellX );
                 const size_t newIndex = getIndexOf( cellX, cellY );
-                for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
+                for ( const TileFlagLayer layer : EnumRange<TileFlagLayer>{} )
                 {
-                    _map.getFlagLayer( info._layer )[newIndex] = oldMap.getFlagLayer( info._layer )[oldIndex];
+                    _map.getFlagLayer( layer )[newIndex] = oldMap.getFlagLayer( layer )[oldIndex];
                 }
                 _map._listVisual[newIndex] = oldMap._listVisual[oldIndex];
                 for ( size_t layerIndex = 0; layerIndex < _map._listDataLayer.size(); ++layerIndex )
@@ -849,9 +851,9 @@ namespace sw::editor
             if ( row._pFixedName != nullptr )
                 outListName.push_back( row._pFixedName );
         }
-        for ( const TileFlagLayerInfo& info : kArrTileFlagLayerInfo )
+        for ( const TileFlagLayer layer : EnumRange<TileFlagLayer>{} )
         {
-            outListName.push_back( info._pName );
+            outListName.push_back( EnumNameCache::getEnumName( layer ) );
         }
         for ( const TileMapData::DataLayer& dataLayer : _map._listDataLayer )
         {

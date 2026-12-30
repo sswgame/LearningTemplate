@@ -9,6 +9,8 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/World/TileMap/TileMapData.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
@@ -70,10 +72,10 @@ namespace
         SW_EXPECT_EQUAL( expected._spawnX, actual._spawnX );
         SW_EXPECT_EQUAL( expected._spawnY, actual._spawnY );
 
-        for ( const sw::TileFlagLayerInfo& info : sw::kArrTileFlagLayerInfo )
+        for ( const sw::TileFlagLayer layer : sw::EnumRange<sw::TileFlagLayer>{} )
         {
-            const sw::vector<uint8>& listExpected = expected.getFlagLayer( info._layer );
-            const sw::vector<uint8>& listActual   = actual.getFlagLayer( info._layer );
+            const sw::vector<uint8>& listExpected = expected.getFlagLayer( layer );
+            const sw::vector<uint8>& listActual   = actual.getFlagLayer( layer );
             SW_REQUIRE_EQUAL( listExpected.size(), listActual.size() );
             for ( size_t tileIndex = 0; tileIndex < listExpected.size(); ++tileIndex )
             {
@@ -329,22 +331,24 @@ SW_TEST_CASE( TileMapXMLTest, OutOfRangeByteAttributesAreALoadError )
 // ------------------------------------------------------------------------------
 
 /**
- * @brief [TileMapXMLTest] 레이어 표가 레이어마다 한 줄이고, XML 속성 이름이 기존 파일 형식 그대로인지
+ * @brief [TileMapXMLTest] 본문으로 저장하는 레이어가 하나뿐이고, XML 속성 이름이 기존 파일 형식 그대로인지
  * @details 속성 이름은 파일 형식이다 — 바뀌면 기존 맵의 그 레이어가 조용히 기본값으로 읽힌다.
  */
 SW_TEST_CASE( TileMapXMLTest, FlagLayerTableKeepsTheFileFormat )
 {
-    static_assert( SW_COUNT_OF( sw::kArrTileFlagLayerInfo ) == sw::kTileFlagLayerCount, "레이어마다 한 줄" );
-    for ( size_t layerIndex = 0; layerIndex < sw::kTileFlagLayerCount; ++layerIndex )
+    size_t textLayerCount{ 0 };
+    for ( const sw::TileFlagLayer layer : sw::EnumRange<sw::TileFlagLayer>{} )
     {
-        SW_EXPECT_TRUE( sw::kArrTileFlagLayerInfo[layerIndex]._layer == static_cast<sw::TileFlagLayer>( layerIndex ) );
+        if ( sw::EnumNameCache::getEnumData<sw::TileFlagLayerInfo>( layer )._pXMLAttribute == nullptr )
+            ++textLayerCount;
     }
+    SW_EXPECT_EQUAL( size_t( 1 ), textLayerCount );
 
-    const sw::TileFlagLayerInfo& walkable = sw::kArrTileFlagLayerInfo[static_cast<size_t>( sw::TileFlagLayer::Walkable )];
+    const sw::TileFlagLayerInfo& walkable = sw::EnumNameCache::getEnumData<sw::TileFlagLayerInfo>( sw::TileFlagLayer::Walkable );
     SW_EXPECT_NULL( walkable._pXMLAttribute );
     SW_EXPECT_EQUAL( uint32( 1 ), uint32( walkable._defaultValue ) );
-    SW_EXPECT_EQUAL( sw::string_view( "enc" ), sw::string_view( sw::kArrTileFlagLayerInfo[static_cast<size_t>( sw::TileFlagLayer::Encounter )]._pXMLAttribute ) );
-    SW_EXPECT_EQUAL( sw::string_view( "pt" ), sw::string_view( sw::kArrTileFlagLayerInfo[static_cast<size_t>( sw::TileFlagLayer::PassThrough )]._pXMLAttribute ) );
+    SW_EXPECT_EQUAL( sw::string_view( "enc" ), sw::string_view( sw::EnumNameCache::getEnumData<sw::TileFlagLayerInfo>( sw::TileFlagLayer::Encounter )._pXMLAttribute ) );
+    SW_EXPECT_EQUAL( sw::string_view( "pt" ), sw::string_view( sw::EnumNameCache::getEnumData<sw::TileFlagLayerInfo>( sw::TileFlagLayer::PassThrough )._pXMLAttribute ) );
 }
 
 /**
@@ -353,23 +357,23 @@ SW_TEST_CASE( TileMapXMLTest, FlagLayerTableKeepsTheFileFormat )
  */
 SW_TEST_CASE( TileMapXMLTest, EveryFlagLayerRoundTripsAlone )
 {
-    for ( const sw::TileFlagLayerInfo& info : sw::kArrTileFlagLayerInfo )
+    for ( const sw::TileFlagLayer layer : sw::EnumRange<sw::TileFlagLayer>{} )
     {
         sw::TileMapData source;
         SW_REQUIRE_TRUE( source.resetTiles( 3, 2 ) );
-        const uint8 flipped                   = info._defaultValue != 0 ? 0 : 1;
-        source.getFlagLayer( info._layer )[4] = flipped;
+        const uint8 flipped             = sw::EnumNameCache::getEnumData<sw::TileFlagLayerInfo>( layer )._defaultValue != 0 ? 0 : 1;
+        source.getFlagLayer( layer )[4] = flipped;
 
         sw::TileMapData loaded;
         SW_REQUIRE_TRUE( loaded.loadFromDetachedText( source.toXML() ) );
-        for ( const sw::TileFlagLayerInfo& other : sw::kArrTileFlagLayerInfo )
+        for ( const sw::TileFlagLayer other : sw::EnumRange<sw::TileFlagLayer>{} )
         {
-            const sw::vector<uint8>& listFlag = loaded.getFlagLayer( other._layer );
+            const sw::vector<uint8>& listFlag = loaded.getFlagLayer( other );
             SW_REQUIRE_EQUAL( size_t( 6 ), listFlag.size() );
             for ( size_t tileIndex = 0; tileIndex < listFlag.size(); ++tileIndex )
             {
-                const bool  bFlippedTile = other._layer == info._layer && tileIndex == 4;
-                const uint8 expected     = bFlippedTile ? flipped : other._defaultValue;
+                const bool  bFlippedTile = other == layer && tileIndex == 4;
+                const uint8 expected     = bFlippedTile ? flipped : sw::EnumNameCache::getEnumData<sw::TileFlagLayerInfo>( other )._defaultValue;
                 SW_EXPECT_EQUAL( uint32( expected ), uint32( listFlag[tileIndex] ) );
             }
         }

@@ -142,8 +142,8 @@ namespace sw
         }
         /** @brief 머티리얼 칸의 HLSL 형식입니다. 파라미터 노드가 아니면 빈 글입니다. */
         [[nodiscard]] string_view getParameterHLSLType() const { return _parameterHLSLType; }
-        /** @brief 머티리얼 칸의 프로퍼티 형식입니다. 등록 글(`float4:Color`)의 뒤쪽을 `MaterialPacking::stringToType` 으로 읽은 값이고, 파라미터 노드가 아니면 `Unknown` 입니다. */
-        [[nodiscard]] MaterialPropertyType getParameterPropertyType() const { return _parameterPropertyType; }
+        /** @brief 머티리얼 칸의 프로퍼티 형식입니다. 등록 글(`float4:Color`)의 뒤쪽을 `MaterialPacking::stringToType` 으로 읽은 값이고, 파라미터 노드가 아니면 `Unknown` 입니다. 이름은 리플렉션에 있어 정적 등록 때가 아니라 부를 때 읽는다. */
+        [[nodiscard]] MaterialPropertyType getParameterPropertyType() const;
         /** @brief 식이 부르는 함수가 든 `.hlsli` 에셋 경로입니다. 없으면 빈 글입니다. */
         [[nodiscard]] string_view getIncludeFile() const { return _include; }
         /** @brief 이 종류를 선언한 팩 파일입니다. 엔진 등록이면 빈 글입니다. */
@@ -153,16 +153,16 @@ namespace sw
         /** @brief 설정입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const SettingInfo* findSetting( string_view name ) const;
         /** @brief 선언 글이 문법에 맞지 않으면 그 까닭입니다. 맞으면 nullptr 입니다(`MaterialGraphNodeRegistry::collectProblems`). */
-        [[nodiscard]] const utf8* findProblem() const { return _pProblem; }
+        [[nodiscard]] const utf8* findProblem() const;
 
     private:
         const utf8*             _pName;
         const utf8*             _pCategory;
         const utf8*             _pProblem;
         string_view             _parameterHLSLType;
+        string_view             _parameterPropertyTypeName; ///< 등록 글의 프로퍼티 형식 이름
         string_view             _include;
         string_view             _source;
-        MaterialPropertyType    _parameterPropertyType;
         MaterialGraphInputInfo  _arrInput[kMaxInput];
         OutputInfo              _arrOutput[kMaxOutput];
         SettingInfo             _arrSetting[kMaxSetting];

@@ -2,7 +2,6 @@
 
 #include "Editor/Panels/Session/Packaging/Model/PackagingViewModel.h"
 
-#include "Core/Base/BuildTarget.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -15,6 +14,8 @@
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
+
+#include "sw/config/BuildTarget.gen.h"
 
 namespace sw::editor
 {

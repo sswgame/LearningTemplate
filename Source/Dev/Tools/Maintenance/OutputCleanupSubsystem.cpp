@@ -3,7 +3,9 @@
 #include "Dev/Tools/Maintenance/OutputCleanupSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Concurrency/StopToken.h"
+#include "Core/Container/StructRows.h"
 #include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathUtil.h"
@@ -33,7 +35,7 @@ namespace sw
             };
 
             /**
-             * @brief 지워도 되는 산출물 폴더(`constant::path::kListOutputFolder` · `Automation`)이거나 그 아래인 @p relative 면 그 경로이고, 아니면 빈 값입니다.
+             * @brief 지워도 되는 산출물 폴더(`constant::path::kOutputFolders` · `Automation`)이거나 그 아래인 @p relative 면 그 경로이고, 아니면 빈 값입니다.
              * @details 산출물 뿌리(`<Bin>`)에는 `Packs` · `Modules` 와 실행 파일도 있어, 뿌리 아래인지만 보면 규칙 한 줄이 빌드 산출물을 지운다. 종류별 폴더만 받는다(빈 글 · 절대 경로 · `..` 로 나가는 글은 걸린다).
              */
             static optional<AbsolutePath> resolveOutputFolder( const AbsolutePath& output, string_view relative )
@@ -48,7 +50,7 @@ namespace sw
                     const AbsolutePath folder = output.join( pName );
                     return joined == folder || FileUtil::isPathUnderFolder( folder, joined );
                 };
-                if ( isAtOrUnder( config::kDirAutomation ) || ContainerUtil::containsIf( constant::path::kListOutputFolder, isAtOrUnder ) )
+                if ( isAtOrUnder( config::kDirAutomation ) || ContainerUtil::containsIf( StructRows<constant::path::OutputFolders, const utf8*>::view( constant::path::kOutputFolders ), isAtOrUnder ) )
                     return joined;
                 return nullopt;
             }
@@ -187,7 +189,7 @@ namespace sw
     {
         const AbsolutePath    output   = ProcessRoots::get()._output;
         vector<RetentionRule> listRule = _listRule;
-        for ( const utf8* pName : constant::path::kListOutputFolder )
+        for ( const utf8* pName : StructRows<constant::path::OutputFolders, const utf8*>::view( constant::path::kOutputFolders ) )
         {
             const AbsolutePath folder      = output.join( pName );
             const auto         isForFolder = [&output, &folder]( const RetentionRule& rule )
