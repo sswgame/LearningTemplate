@@ -141,7 +141,7 @@ namespace sw
          * @details 값끼리의 규칙을 여기서 지킨다: 확정과 같은 값을 보류하면 보류가 풀리고, 확정이 기본값 그대로면 기본값을 따라간다. 대상 적용 · 통보 · 저장은 서브시스템이 한다.
          *          공개인 것은 테스트가 리플렉션 칸(`_valueTable`)으로 읽기 때문이다.
          */
-        class ValueTable
+        class SW_API ValueTable
         {
         public:
             uint32        getCount() const { return static_cast<uint32>( _listRow.size() ); }
@@ -329,7 +329,7 @@ namespace sw
          * @brief 확인 대기 하나입니다. 남은 시간과, 확인하지 않으면 되돌릴 값을 함께 듭니다.
          * @details 둘을 한 곳에 두어 한쪽만 비는 일이 없다(되돌릴 값만 남으면 그 뒤의 저장이 옛 값을 계속 쓴다). 비우기는 `_confirm = {}` 다.
          */
-        class ConfirmCountdown
+        class SW_API ConfirmCountdown
         {
         public:
             /** @brief 확인 대기 중인 설정과 확인 전 값입니다. */
