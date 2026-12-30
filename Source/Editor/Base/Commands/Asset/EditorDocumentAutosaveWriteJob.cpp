@@ -9,7 +9,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
+#include "Editor/Base/Commands/Scene/EditorAutosaveSubsystem.h"
 
 #include "Engine/Data/Content/AssetIndex.h"
 
@@ -24,7 +24,7 @@ namespace sw::editor
             static AbsolutePath makeFolder( const AbsolutePath& sessionFolder ) { return sessionFolder.join( EditorDocumentAutosaveEntry::kFolderName ); }
             static AbsolutePath makePath( const AbsolutePath& sessionFolder, string_view documentPath, string_view suffix )
             {
-                return makeFolder( sessionFolder ).join( EditorAutosaveCommands::makeSlotName( documentPath ) ).appendSuffix( suffix );
+                return makeFolder( sessionFolder ).join( EditorAutosaveSubsystem::makeSlotName( documentPath ) ).appendSuffix( suffix );
             }
         };
     } // namespace
@@ -99,7 +99,7 @@ namespace sw::editor
     {
         // `makePath( 세션 폴더, … )` 와 견주는 것과 같다 — 세션 폴더는 이 사본의 할아버지라 사본 폴더 이름과 파일 이름만 뷰로 견준다(항목마다 경로 셋을 짓지 않는다).
         StringBuilder<constant::buffer::kMax256> fileNameBuilder;
-        fileNameBuilder.appendFormat( "%#%#", EditorAutosaveCommands::makeSlotName( documentPath ), EditorDocumentAutosaveWriteJobInternal::kTextSuffix );
+        fileNameBuilder.appendFormat( "%#%#", EditorAutosaveSubsystem::makeSlotName( documentPath ), EditorDocumentAutosaveWriteJobInternal::kTextSuffix );
         const string_view folderName = PathUtil::getFileNamePart( PathUtil::getFolderPart( _textAbs.str() ) );
         return folderName == string_view( EditorDocumentAutosaveEntry::kFolderName ) && PathUtil::getFileNamePart( _textAbs.str() ) == fileNameBuilder.view();
     }

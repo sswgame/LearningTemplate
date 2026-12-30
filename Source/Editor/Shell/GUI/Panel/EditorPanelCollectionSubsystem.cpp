@@ -18,7 +18,7 @@
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Base/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
-#include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
+#include "Editor/Base/Commands/Scene/EditorAutosaveSubsystem.h"
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Config/EditorToolDefaults.h"
 #include "Editor/Base/EditorSubsystemRegistration.h"
@@ -630,7 +630,7 @@ namespace sw::editor
             return;
         if ( poll == AsyncLoadState::Pending )
             return; // 앞 묶음이 아직 쓰는 중이다 — 다음 프레임에 다시 본다
-        const AbsolutePath sessionFolder = EditorAutosaveCommands::getSessionFolder();
+        const AbsolutePath& sessionFolder = editor::EditorSubsystem::getSubsystem<EditorAutosaveSubsystem>().getSessionFolder();
         if ( sessionFolder.empty() )
             return; // 씬 자동 저장이 세션을 아직 열지 않았거나 열지 못했다(이유는 거기서 남겼다)
 
@@ -658,7 +658,7 @@ namespace sw::editor
                 if ( pDocument->getDocumentAssetPath().empty() )
                     entry._panelID = panelEntry._id; // 연 에셋이 없는 상태 문서다 — 복원이 이 패널을 연다
                 entry._projectRoot                = ProcessRoots::get()._project.str();
-                const expected<uint64> sourceHash = EditorAutosaveCommands::computeDocumentSourceHash( entry );
+                const expected<uint64> sourceHash = EditorAutosaveSubsystem::computeDocumentSourceHash( entry );
                 if ( sourceHash.has_value() == false )
                 {
                     // 기준 해시가 없는 사본은 복구가 원본과 견줄 수 없다(씬 자동 저장도 이때 쓰지 않는다)

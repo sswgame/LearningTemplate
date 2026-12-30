@@ -17,15 +17,20 @@ namespace sw::editor
     struct EditorPlaySessionSubsystemTestAccess
     {
         static constexpr const utf8* kChooseSceneEditRoute = "chooseSceneEditRoute";
+        static constexpr const utf8* kApplyState = "applyState";
         static constexpr const utf8* kCaptureSnapshot = "captureSnapshot";
         static constexpr const utf8* kRestoreSnapshot = "restoreSnapshot";
         static constexpr const utf8* kSaveSessionState = "saveSessionState";
         static constexpr const utf8* kRestoreSessionState = "restoreSessionState";
+        static constexpr const utf8* kDataField = "_data";
 
+        /** @brief 세션의 상태 칸을 열쇠 없이 고칠 수 있게 돌려줍니다. */
+        static PlaySessionData&              editData( EditorPlaySessionSubsystem& session ) { return test::ReflectedFieldRead::edit<PlaySessionData>( session, kDataField ); }
         static EditorSceneEditRoute          chooseSceneEditRoute( bool bPlayStopped, bool bEditsHeld ) { return test::ReflectedMethod<EditorSceneEditRoute( bool, bool )>::callStatic<EditorPlaySessionSubsystem>( kChooseSceneEditRoute, bPlayStopped, bEditsHeld ); }
-        static bool                          captureSnapshot( PlaySessionData& data ) { return test::ReflectedMethod<bool( PlaySessionData& )>::callStatic<EditorPlaySessionSubsystem>( kCaptureSnapshot, data ); }
-        static void                          restoreSnapshot( PlaySessionData& data ) { test::ReflectedMethod<void( PlaySessionData& )>::callStatic<EditorPlaySessionSubsystem>( kRestoreSnapshot, data ); }
-        static unique_ptr<ScenePlaySnapshot> saveSessionState( PlaySessionData& data ) { return test::ReflectedMethod<unique_ptr<ScenePlaySnapshot>( PlaySessionData& )>::callStatic<EditorPlaySessionSubsystem>( kSaveSessionState, data ); }
-        static bool                          restoreSessionState( PlaySessionData& data, unique_ptr<ScenePlaySnapshot> snapshot ) { return test::ReflectedMethod<bool( PlaySessionData&, unique_ptr<ScenePlaySnapshot> )>::callStatic<EditorPlaySessionSubsystem>( kRestoreSessionState, data, std::move( snapshot ) ); }
+        static void                          applyState( EditorPlaySessionSubsystem& session, PlaySessionState state ) { test::ReflectedMethod<void( PlaySessionState )>::call( session, kApplyState, state ); }
+        static bool                          captureSnapshot( EditorPlaySessionSubsystem& session ) { return test::ReflectedMethod<bool()>::call( session, kCaptureSnapshot ); }
+        static void                          restoreSnapshot( EditorPlaySessionSubsystem& session ) { test::ReflectedMethod<void()>::call( session, kRestoreSnapshot ); }
+        static unique_ptr<ScenePlaySnapshot> saveSessionState( EditorPlaySessionSubsystem& session ) { return test::ReflectedMethod<unique_ptr<ScenePlaySnapshot>()>::call( session, kSaveSessionState ); }
+        static bool                          restoreSessionState( EditorPlaySessionSubsystem& session, unique_ptr<ScenePlaySnapshot> snapshot ) { return test::ReflectedMethod<bool( unique_ptr<ScenePlaySnapshot> )>::call( session, kRestoreSessionState, std::move( snapshot ) ); }
     };
 } // namespace sw::editor

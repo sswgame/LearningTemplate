@@ -1221,7 +1221,7 @@
     "AudioMixerProbe": "AudioMixerViewModel::WatchValues — 자동화 감시 값이 읽는 값 묶음(Probe 는 라이트 · 리플렉션 프로브만)",
     "getProbedBusVolume": "getWatchedBusVolume — 감시 값 Editor.AudioMixerBusVolume 이 보는 버스의 볼륨",
     "_probedBusVolume": "_watchedBusVolume",
-    "readMetaValue": "EditorAutosaveCommands::findMetaValue — 없을 수 있는 값을 찾는 조회는 find(read 는 바이트 스트림 · Archive)",
+    "readMetaValue": "EditorAutosaveSubsystem::findMetaValue — 없을 수 있는 값을 찾는 조회는 find(read 는 바이트 스트림 · Archive)",
     "shouldSaveBeforeAction": "EditorSessionPolicy::applyUnsavedChoice — 저장 · 버리기 · 이어 하기 차례는 한 함수다",
     "shouldClearDirtyWithoutSave": "EditorSessionPolicy::applyUnsavedChoice — 저장 · 버리기 · 이어 하기 차례는 한 함수다",
     "_contextMenuKind": "_contextMenu — 명령 정의(EditorCommandDesc)는 데이터 줄 EditorCommandInfo 의 칸을 물려받는다",
@@ -13211,7 +13211,7 @@
     "EditorAssetMatchRule": "EditorAssetTypeRegistration::MatchRule — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "EditorAssetTypeCount": "EditorAssetTypeCounts::Count — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "EditorAutomationTag": "EditorAutomationTags::Tag — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
-    "EditorAutosaveEntry": "EditorAutosaveCommands::Entry — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
+    "EditorAutosaveEntry": "EditorAutosaveSubsystem::Entry — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "EditorButtonDesc": "EditorWidgets::ButtonDesc — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "EditorComponentIconCache": "EditorWidgetStateSubsystem::ComponentIconCache — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "EditorComponentIconName": "EditorWidgetStateSubsystem::ComponentIconCache::Name — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
@@ -14597,6 +14597,9 @@
     "GimmickEditSession": "GimmickGraphEditModel — 기믹 그래프를 공용 그래프 편집 모델로 옮겼다(2026-12-31)",
     "GimmickGraphNode": "GimmickGraph::Node — 그래프 자료에만 딸린 형식이라 그 안에 둔다(2026-12-31)",
     "ZoneBehaviorOriginClassifier": "ZoneVolumeEditModel — 구역 인스펙터의 읽기와 편집을 편집 모델 하나로 모았다(2026-12-31)",
+    "EditorAutosaveCommands": "EditorAutosaveSubsystem — 정적 함수 묶음을 상태의 주인인 서브시스템의 멤버로 합쳤다",
+    "EditorAutosaveCommandsInternal": "EditorAutosaveSubsystemInternal — TU 전용 도우미 구조체는 TU 이름을 딴다",
+    "EditorAutosaveCommandsTestAccess": "EditorAutosaveSubsystemTestAccess — 정적 함수 묶음을 상태의 주인인 서브시스템의 멤버로 합쳤다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

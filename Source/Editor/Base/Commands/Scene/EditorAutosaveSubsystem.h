@@ -1,5 +1,5 @@
 /**
- * @file EditorAutosaveCommands.h
+ * @file EditorAutosaveSubsystem.h
  * @brief 씬 자동 저장과 비정상 종료 뒤 복구입니다(ImGui 없음). 원본을 덮지 않는 세대별 사본을 에디터 상태 폴더에 두고, 다음 기동에서 복구를 묻는다.
  * @details 언리얼 Auto Save(`Autosaves` 의 사본 · 다음 기동의 Restore 대화상자) · 유니티의 `Temp/__Backupscenes` 와 같은 자리다.
  *          - 쓰는 곳: `<에디터 상태 폴더>/Autosave/<파일 세션 id>/<씬 칸>/<세대>.scene.xml` 과 옆의 `<세대>.meta`(프로젝트 · 원본 id · 원본 수정 시각 · 저장 시각).
@@ -34,7 +34,6 @@ namespace sw
 
 namespace sw::editor
 {
-    struct EditorAutosaveState;
     struct EditorDocumentAutosaveEntry;
 
     /**
@@ -110,33 +109,13 @@ namespace sw::editor
 
     /**
      * @class EditorAutosaveSubsystem
-     * @brief 자동 저장 상태(복구 후보 · 이 세션의 폴더 · 복원 청)의 주인입니다. 쓰는 쪽은 아래 `EditorAutosaveCommands` 다(언리얼 `FPackageAutoSaver` 를 `UUnrealEdEngine` 이 드는 자리).
+     * @brief 자동 저장과 복구입니다. 복구 후보 · 이 세션의 폴더 · 복원 청을 들고 그 일을 멤버로 한다(언리얼 `FPackageAutoSaver` 를 `UUnrealEdEngine` 이 드는 자리).
+     * @details 정적 함수는 상태를 쓰지 않는 것뿐이다: 이 서브시스템이 내려간 뒤에 부르는 `endSession` 과, 칸 이름 · 원본 해시처럼 인자만 보는 규칙.
      */
+    REFLECT( DevReflect )
     class EditorAutosaveSubsystem final : public EditorSubsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( "EditorAutosaveSubsystem", MemoryTag::Editor );
-        EditorAutosaveSubsystem();
-        ~EditorAutosaveSubsystem() override;
-        EditorAutosaveSubsystem( const EditorAutosaveSubsystem& )            = delete;
-        EditorAutosaveSubsystem& operator=( const EditorAutosaveSubsystem& ) = delete;
-
-        void resetToFreshEditor() override;
-
-        EditorAutosaveState& getState() { return *_pState; }
-
-    private:
-        unique_ptr<EditorAutosaveState> _pState;
-    };
-
-    /**
-     * @struct EditorAutosaveCommands
-     * @brief 자동 저장 · 복구의 입구입니다. 상태는 `EditorAutosaveSubsystem` 이 들고, 디스크 정리는 상태 없이도 된다(`endSession` — 주인 기록의 파일 세션 id 로 자기 폴더를 찾는다).
-     */
-    REFLECT( DevReflect )
-    struct EditorAutosaveCommands
-    {
-        REFLECT_BODY( DevReflect );
         /** @brief 복구 후보 하나(씬 하나의 가장 새 사본)입니다. */
         struct Entry
         {
@@ -151,51 +130,70 @@ namespace sw::editor
             string       _refusal;                ///< 복원할 수 없는 이유(비면 복원할 수 있다)
         };
 
-        /** @brief 세션을 내립니다 — 도메인을 떼고, 편집기 종료일 때만 자기 세션 폴더를 지운다. 에디터 데이터가 내려가기 직전에 부른다(`EditorAutosaveSubsystem` 은 이미 없다). */
-        static void endSession( EditorAutosaveSessionEnd reason );
-        /** @brief 씬 @p sourceID 를 정상 저장했습니다 — 그 씬의 사본을 지운다(남겨 두면 다음 기동이 이미 저장한 일을 복구하라고 묻는다). */
-        static void onSceneSaved( string_view sourceID );
+        REFLECT_BODY( DevReflect );
+        SW_SUBSYSTEM_NAME( "EditorAutosaveSubsystem", MemoryTag::Editor );
+        EditorAutosaveSubsystem();
+        ~EditorAutosaveSubsystem() override;
+        EditorAutosaveSubsystem( const EditorAutosaveSubsystem& )            = delete;
+        EditorAutosaveSubsystem& operator=( const EditorAutosaveSubsystem& ) = delete;
 
-        /** @brief 복구 후보입니다. 지난 세션이 비정상 종료했을 때만 찬다. */
-        static const vector<Entry>& getRecoverable();
+        void resetToFreshEditor() override;
+        /** @brief 세션을 내립니다 — 도메인을 떼고, 편집기 종료일 때만 자기 세션 폴더를 지운다. 에디터 데이터가 내려가기 직전에 부른다(이 서브시스템은 이미 없다 — 주인 기록의 파일 세션 id 로 자기 폴더를 찾는다). */
+        static void endSession( EditorAutosaveSessionEnd reason );
+
+        /** @brief 게임 단계가 프레임마다 부릅니다 — 첫 프레임에 세션을 열고(잠금 · 복구 후보), 복원이 끝난 씬의 소스를 돌리고, 요청된 복원을 열고, 주기가 되면 사본을 쓴다. */
+        void update();
+        /** @brief 지금 씬의 사본을 바로 씁니다(주기 무시 — 개발 명령 `autosave.now`). 썼으면 true 입니다. */
+        bool writeSnapshotNow();
+        /** @brief 지금 사본 폴더를 복구 후보로 다시 읽습니다(개발 명령 `autosave.rescan` — 비정상 종료 시나리오). 후보 수입니다. */
+        uint32 refreshRecoverable();
+        /** @brief 씬 @p sourceID 를 정상 저장했습니다 — 그 씬의 사본을 지운다(남겨 두면 다음 기동이 이미 저장한 일을 복구하라고 묻는다). */
+        void onSceneSaved( string_view sourceID );
         /**
          * @brief UI 쪽 — 후보 @p index 의 복원을 요청합니다. 실행은 게임 단계(`update`)가 한다: 씬 열기 입구(`tryOpenScene`: Play 중 거절 · 미저장 확인)로 사본을 열고,
          *        열리면 소스를 원래 id 로 돌리고 dirty 로 두고 후보에서 뺀다. 확인에서 취소하면 후보는 남는다. 거절 이유는 그때 알린다.
          * @details 요청은 번호가 아니라 사본 id 로 붙잡는다 — 실행 전에 다른 줄을 지우면 번호가 당겨진다. 번호가 범위 밖이면 false 입니다.
          */
-        static bool requestRestore( uint32 index );
-        /** @brief @p listEntry 에서 사본 id(`normalizeAssetID` 로 견준다)가 @p snapshotID 인 후보의 번호를 찾습니다. 없으면 false 입니다(그 사이 지웠거나 복원했다). */
-        [[nodiscard]] static bool tryGetRecoverableIndex( const vector<Entry>& listEntry, string_view snapshotID, uint32& outIndex );
+        bool requestRestore( uint32 index );
         /**
          * @brief 사본 id 가 @p snapshotID 인 후보의 사본 폴더를 지웁니다. 없으면(그 사이 지웠거나 복원했다) 아무것도 지우지 않고 false 입니다.
          * @details 번호로 짚지 않는다. 줄을 그린 뒤 자동 저장 · 다시 훑기가 목록을 바꾸면 번호는 다른 사본을 가리킨다.
          */
-        static bool discard( string_view snapshotID );
-        /** @brief 이 세션의 사본 폴더입니다. 세션을 아직 열지 않았거나 열지 못했으면(또는 에디터 상태가 없는 호스트면) 빈 글입니다 — 문서 사본(`EditorDocumentAutosaveEntry`)도 이 안에 쓴다. */
-        static AbsolutePath getSessionFolder();
-        /** @brief 문서 패널의 복구 후보입니다(감사 E-1). 씬 후보와 같이 지난 세션이 비정상 종료했을 때(또는 `autosave.rescan`)만 찬다. */
-        static const vector<EditorDocumentAutosaveEntry>& getRecoverableDocuments();
+        bool discard( string_view snapshotID );
         /**
          * @brief 문서 후보 @p index 를 복원합니다 — 문서를 에셋 포커스로 열게 하고(상태 문서는 그 패널을 연다), 그 문서 패널이 읽으면(`takePendingDocumentRestore`) 사본 글을 되돌리기와 같은 길로 적용해 dirty 로 둔다.
          * @details 거절 이유가 있거나 사본 글을 읽지 못하면 false 입니다. 다른 문서를 고치고 있었으면 미저장 확인은 문서 열기 길이 한다.
          */
-        static bool restoreDocument( uint32 index );
+        bool restoreDocument( uint32 index );
         /** @brief 문서 @p documentPath(에셋 id 또는 상태 문서의 파일 id)에 사본 글 @p text 를 적용하라고 청합니다. 그 문서를 든 패널이 꺼낸다(`takePendingDocumentRestore` · `peekPendingDocumentRestore`). 앞 청은 버린다. */
-        static void requestDocumentRestore( string documentPath, string text );
+        void requestDocumentRestore( string documentPath, string text );
         /** @brief 사본 파일이 @p copyPath 인 문서 후보의 사본을 지웁니다. 없으면 false 입니다(`discard` 와 같은 까닭으로 번호로 짚지 않는다). */
-        static bool discardDocument( string_view copyPath );
-        /**
-         * @brief 문서 패널이 @p documentPath 를 읽은 직후 부릅니다 — 그 문서의 복원 청이 있으면 사본 글을 @p outText 에 꺼내고 true 입니다(청과 사본은 지운다).
-         * @details 에디터 상태가 없는 호스트(문서 패널 테스트)면 false 다.
-         */
-        [[nodiscard]] static bool takePendingDocumentRestore( string_view documentPath, string& outText );
+        bool discardDocument( string_view copyPath );
+        /** @brief 문서 패널이 @p documentPath 를 읽은 직후 부릅니다 — 그 문서의 복원 청이 있으면 사본 글을 @p outText 에 꺼내고 true 입니다(청과 사본은 지운다). */
+        [[nodiscard]] bool takePendingDocumentRestore( string_view documentPath, string& outText );
         /**
          * @brief 복원을 청한 문서와 사본 글을 꺼내지 않고 봅니다. 청이 없으면 false 입니다. 상태 문서 패널이 자기 파일인지 보고 적용한 뒤 `takePendingDocumentRestore` 로 꺼낸다.
          * @details 두 글은 청이 남아 있는 동안만 유효하다.
          */
-        [[nodiscard]] static bool peekPendingDocumentRestore( string_view& outDocumentPath, string_view& outText );
+        [[nodiscard]] bool peekPendingDocumentRestore( string_view& outDocumentPath, string_view& outText ) const;
         /** @brief 복원 청을 거둡니다(사본 · 후보는 남는다). 사본 글을 적용하지 못한 패널이 부른다. */
-        static void cancelPendingDocumentRestore();
+        void cancelPendingDocumentRestore();
+
+        /** @brief 복구 후보입니다. 지난 세션이 비정상 종료했을 때만 찬다. */
+        const vector<Entry>& getRecoverable() const;
+        /** @brief 문서 패널의 복구 후보입니다(감사 E-1). 씬 후보와 같이 지난 세션이 비정상 종료했을 때(또는 `autosave.rescan`)만 찬다. */
+        const vector<EditorDocumentAutosaveEntry>& getRecoverableDocuments() const;
+        /** @brief 이 세션의 사본 폴더입니다. 세션을 아직 열지 않았거나 열지 못했으면 빈 경로입니다 — 문서 사본(`EditorDocumentAutosaveEntry`)도 이 안에 쓴다. */
+        const AbsolutePath& getSessionFolder() const;
+        /** @brief 이 세션에 쓴 씬 사본 수입니다. */
+        uint32 getWrittenCount() const;
+        /** @brief 이 세션에 복원한 씬 사본 수입니다. */
+        uint32 getRestoredCount() const;
+        /** @brief 이 세션에 복원한 문서 사본 수입니다. */
+        uint32 getRestoredDocumentCount() const;
+
+        /** @brief @p listEntry 에서 사본 id(`normalizeAssetID` 로 견준다)가 @p snapshotID 인 후보의 번호를 찾습니다. 없으면 false 입니다(그 사이 지웠거나 복원했다). */
+        [[nodiscard]] static bool tryGetRecoverableIndex( const vector<Entry>& listEntry, string_view snapshotID, uint32& outIndex );
         /** @brief 씬 · 문서의 에셋 id 를 사본 폴더 이름(`[a-z0-9_.-]`)으로 바꿉니다. 정체성(GUID)이 있으면 그 이름이라 옮겨도 같고, 없으면 id 의 이름입니다. */
         static string makeSlotName( string_view sourceID );
         /**
@@ -213,5 +211,29 @@ namespace sw::editor
          */
         [[nodiscard]] FUNCTION( TestCallable )
         static bool isInsideSessionFolder( const AbsolutePath& autosaveRoot, const FileWriteTarget& target );
+        /**
+         * @brief 세션을 엽니다 — 자기 폴더 · 주인 기록을 쓰고, 주인 파일 세션이 끝난 폴더를 넘겨받아 복구 후보로 모으고, 사본 루트를 도메인으로 붙인다.
+         * @details 주인이 끝난 세션만 비정상 종료다. 살아 있는 다른 에디터의 폴더는 보지 않는다. 세션 id 는 프로세스의 파일 세션 id(`FileSession::getID`)라
+         *          모듈 리로드 · 백엔드 교체로 다시 선 인스턴스는 같은 폴더를 잇고, 그 폴더는 복구가 아니다.
+         */
+        void beginSession();
+        /** @brief 지금 씬의 사본 하나를 씁니다. 원본이 없는 새 씬은 `untitled-<세대>` 칸에 쓴다. Play 중 · 저장이 막혔으면 쓰지 않는다. */
+        bool writeSnapshot();
+        /**
+         * @brief 씬이 바뀐 뒤 그것이 복원을 청한 사본이면 소스를 원래 id 로 돌리고 dirty 로 두고 후보에서 뺀다(원본은 사용자가 저장할 때만 바뀐다).
+         * @details 복원은 `tryOpenScene` 을 거쳐 미저장 확인 뒤로 미뤄질 수 있다 — 취소하거나 다른 씬이 열리면 활성 씬이 사본이 아니니 소스를 건드리지 않고 청을 버린다.
+         */
+        void finishPendingRestore();
+        /** @brief 게임 단계 — UI 가 요청한 복원을 엽니다. 그 사이 후보가 지워졌으면 알리고 버린다. */
+        void runRequestedRestore();
+        /**
+         * @brief 후보 @p index 를 엽니다(게임 단계, `requestRestore` 가 남긴 요청). 씬 열기와 같은 입구라 Play 중이면 거절하고, 지금 씬이 dirty 면 미저장 확인 뒤로 미룬다.
+         *        후보는 사본이 실제로 열린 뒤 뺀다(`finishPendingRestore`). 거절 · Play 중이면 false 입니다.
+         */
+        bool restoreEntry( uint32 index );
+
+    private:
+        struct State;
+        unique_ptr<State> _pState; ///< 몸통이 문서 사본 형식을 써 .cpp 에 둔다
     };
 } // namespace sw::editor

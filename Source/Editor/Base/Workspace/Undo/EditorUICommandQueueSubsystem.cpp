@@ -125,56 +125,29 @@ namespace sw::editor
             /** @brief 재생을 시작합니다. 카메라에서 시작은 멈춤에서 시작할 때만 정한다(Simulate 는 옮길 플레이어가 없지만 시작 위치는 세션 값이라 같이 지운다). */
             static void start( const EditorPlaySessionWriteKey& key, const EditorUICommand& command )
             {
-                PlaySessionData* pData = EditorPlaySessionSubsystem::findData( key );
-                if ( pData != nullptr && EditorPlaySessionSubsystem::isStopped() )
+                EditorPlaySessionSubsystem& session = editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>();
+                if ( EditorPlaySessionSubsystem::getLiveState().isStopped() )
                 {
                     const CameraComponent* pEditorCamera = EditorCamera::find( editor::EditorSceneUtil::getActiveScene() );
                     if ( command._bStartAtCamera != SW_FALSE && pEditorCamera != nullptr )
-                        EditorPlaySessionSubsystem::setStartPosition( *pData, pEditorCamera->getWorldPosition() );
+                        session.setStartPosition( key, pEditorCamera->getWorldPosition() );
                     else
-                        EditorPlaySessionSubsystem::clearStartPosition( *pData );
+                        session.clearStartPosition( key );
                 }
                 const bool bSimulate = command._type == EditorUICommandType::StartSimulate;
-                EditorPlaySessionSubsystem::startSession( key, bSimulate ? EditorPlaySessionMode::Simulate : EditorPlaySessionMode::Play );
+                session.startSession( key, bSimulate ? EditorPlaySessionMode::Simulate : EditorPlaySessionMode::Play );
             }
 
-            /**
-             * @brief F8 Eject/Possess — 세션 종류(Simulate/Play)와 `_bEjected` 를 이 한 적용이 함께 바꾼다.
-             * @details 플레이어 조종 중이면 조종을 놓는다 — 월드는 계속 돌고(Simulate) 에디터 카메라로 둘러본다. Eject 한 세션이면 다시 조종한다(언리얼 F8 Eject/Possess).
-             *          배치(최대화 되돌리기)와 패널 포커스는 UI 가 세션 전이를 보고 정한다(`EditorPlayCommands::update`) — 게임 스레드는 뷰 상태를 고치지 않는다.
-             */
-            static void toggleEject( const EditorPlaySessionWriteKey& key )
-            {
-                PlaySessionData* pData                = EditorPlaySessionSubsystem::findData( key );
-                const bool       bNoActivePlaySession = pData == nullptr || pData->_state == PlaySessionState::Stopped;
-                if ( bNoActivePlaySession )
-                    return;
-                if ( EditorPlaySessionSubsystem::makeStateSnapshot( *pData ).isPlayerActive() )
-                {
-                    EditorPlaySessionSubsystem::startSession( key, EditorPlaySessionMode::Simulate );
-                    pData->_bEjected = SW_TRUE;
-                    return;
-                }
-                if ( pData->_bEjected == SW_TRUE )
-                {
-                    EditorPlaySessionSubsystem::startSession( key, EditorPlaySessionMode::Play );
-                    pData->_bEjected = SW_FALSE;
-                }
-            }
-
-            /** @brief Keep Simulation Changes — 플레이 세션은 메인 월드에서 돈다. 남길 변경은 메인 씬의 선택이다. 적었으면 알린다. */
+            /** @brief Keep Simulation Changes — 플레이 세션은 메인 월드에서 돈다. 남길 변경은 메인 씬의 선택이다. 적었으면 알린다(정지 상태이면 적히는 것이 없다). */
             static void keepSelectedChanges( const EditorPlaySessionWriteKey& key )
             {
-                PlaySessionData* pData                = EditorPlaySessionSubsystem::findData( key );
-                const bool       bNoActivePlaySession = pData == nullptr || pData->_state == PlaySessionState::Stopped;
-                if ( bNoActivePlaySession )
-                    return;
-                vector<GameObject*> listSelected;
+                EditorPlaySessionSubsystem& session = editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>();
+                vector<GameObject*>         listSelected;
                 editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjects( listSelected );
                 uint32 keptCount{ 0 };
                 for ( const GameObject* pObject : listSelected )
                 {
-                    keptCount += EditorPlaySessionSubsystem::keepObjectState( *pData, pObject ) ? 1u : 0u;
+                    keptCount += session.keepObjectState( key, pObject ) ? 1u : 0u;
                 }
                 if ( keptCount > 0 )
                 {
@@ -231,20 +204,20 @@ namespace sw::editor
                 Internal::start( key, command );
                 break;
             case EditorUICommandType::Pause:
-                EditorPlaySessionSubsystem::pause( key );
+                editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().pause( key );
                 break;
             case EditorUICommandType::Resume:
-                if ( EditorPlaySessionSubsystem::isPaused() )
-                    EditorPlaySessionSubsystem::setState( key, PlaySessionState::Playing );
+                if ( EditorPlaySessionSubsystem::getLiveState().isPaused() )
+                    editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().setState( key, PlaySessionState::Playing );
                 break;
             case EditorUICommandType::Step:
-                EditorPlaySessionSubsystem::stepFrames( key, command._stepFrameCount );
+                editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().stepFrames( key, command._stepFrameCount );
                 break;
             case EditorUICommandType::Stop:
-                EditorPlaySessionSubsystem::stop( key );
+                editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().stop( key );
                 break;
             case EditorUICommandType::ToggleEject:
-                Internal::toggleEject( key );
+                editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().toggleEject( key );
                 break;
             case EditorUICommandType::KeepSelectedChanges:
                 Internal::keepSelectedChanges( key );

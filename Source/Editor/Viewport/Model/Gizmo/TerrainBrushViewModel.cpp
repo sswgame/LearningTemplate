@@ -847,7 +847,7 @@ namespace sw::editor
             state._resizeResolution = current;
         outState._hit                = hit;
         outState._bHit               = state._bHit == SW_TRUE;
-        outState._bEditable          = EditorPlaySessionSubsystem::allowsSceneEdits();
+        outState._bEditable          = EditorPlaySessionSubsystem::getLiveState().allowsSceneEdits();
         outState._bStroking          = state._bStroking == SW_TRUE;
         outState._bStrokeTargetAlive = state._bStroking == SW_TRUE && TerrainBrushViewModelInternal::findTerrain( state._stroke._object ) != nullptr;
         outState._bCanSave           = TerrainBrushViewModelInternal::findTerrain( state._lastEdited ) != nullptr;

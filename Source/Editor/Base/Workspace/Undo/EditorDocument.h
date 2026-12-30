@@ -33,7 +33,7 @@ namespace sw::editor
     /**
      * @class IEditorDocumentContent
      * @brief 에셋 문서의 내용을 든 쪽(문서 패널)이 문서에 주는 일입니다. 문서는 경로 · 읽기 상태 · 기록을 들고 내용은 여기로만 묻습니다.
-     * @details 작업 공간 층은 자동 저장 명령(`EditorAutosaveCommands`)을 부르지 못해 사본을 지우는 일과 복원 청을 꺼내는 일도 여기로 받는다.
+     * @details 작업 공간 층은 명령 층의 자동 저장(`EditorAutosaveSubsystem`)을 부르지 못해 사본을 지우는 일과 복원 청을 꺼내는 일도 여기로 받는다.
      */
     class IEditorDocumentContent
     {

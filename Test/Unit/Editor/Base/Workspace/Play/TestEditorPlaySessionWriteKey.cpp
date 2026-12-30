@@ -5,10 +5,13 @@
  */
 #include "pch.h"
 
+#include "Core/Subsystem/SubsystemCollection.h"
+
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/Play/EditorPlaySessionSubsystemTestAccess.h"
+#include "Unit/Editor/Base/Workspace/ScopedEditorScope.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <type_traits>
@@ -34,30 +37,50 @@ static_assert( std::is_default_constructible_v<EditorPlaySessionWriteKey> == fal
 static_assert( std::is_aggregate_v<EditorPlaySessionWriteKey> == false, "an aggregate key would let `{}` bypass the private constructor" );
 // 열쇠를 받은 쪽은 참조로 넘겨 쓰고, 복사 · 이동은 막혀 멤버에 들고 나가지 못한다(`PassKey`).
 static_assert( std::is_copy_constructible_v<EditorPlaySessionWriteKey> == false && std::is_move_constructible_v<EditorPlaySessionWriteKey> == false, "a stored key would outlive the game-thread entry point" );
-// 세션을 바꾸는 정적 함수는 열쇠를 받는다 — 열쇠 없는 모양이 다시 생기면 이 단언이 멈춘다.
-static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::startSession ), void ( * )( const EditorPlaySessionWriteKey&, EditorPlaySessionMode )>,
+// 세션을 바꾸는 함수는 열쇠를 받는다 — 열쇠 없는 모양이 다시 생기면 이 단언이 멈춘다.
+static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::startSession ), void ( EditorPlaySessionSubsystem::* )( const EditorPlaySessionWriteKey&, EditorPlaySessionMode )>,
                "starting a session needs the write key" );
-static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::pause ), void ( * )( const EditorPlaySessionWriteKey& )>, "pause needs the write key" );
-static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::stop ), void ( * )( const EditorPlaySessionWriteKey& )>, "stop needs the write key" );
-static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::findData ), PlaySessionData* (*)( const EditorPlaySessionWriteKey& )>, "mutable session data needs the write key" );
+static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::pause ), void ( EditorPlaySessionSubsystem::* )( const EditorPlaySessionWriteKey& )>, "pause needs the write key" );
+static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::stop ), void ( EditorPlaySessionSubsystem::* )( const EditorPlaySessionWriteKey& )>, "stop needs the write key" );
+static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::toggleEject ), void ( EditorPlaySessionSubsystem::* )( const EditorPlaySessionWriteKey& )>, "eject needs the write key" );
+static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::setStartPosition ), void ( EditorPlaySessionSubsystem::* )( const EditorPlaySessionWriteKey&, const float3& )>, "the start position needs the write key" );
+static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::keepObjectState ), bool ( EditorPlaySessionSubsystem::* )( const EditorPlaySessionWriteKey&, const GameObject* )>, "kept changes need the write key" );
 // 씬 편집 막기는 열쇠를 받아서만 생기고, 쥔 객체(RAII)만 푼다 — 복사하면 두 번 풀리므로 옮기기만 된다.
-static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::lockSceneEdits ), ScopedSceneEditLock ( * )( const EditorPlaySessionWriteKey& )>, "holding scene edits needs the write key" );
+static_assert( std::is_same_v<decltype( &EditorPlaySessionSubsystem::lockSceneEdits ), ScopedSceneEditLock ( EditorPlaySessionSubsystem::* )( const EditorPlaySessionWriteKey& )>, "holding scene edits needs the write key" );
 static_assert( std::is_copy_constructible_v<ScopedSceneEditLock> == false, "a copied hold would release twice" );
 static_assert( std::is_nothrow_move_constructible_v<ScopedSceneEditLock>, "a hold moves into its owner" );
 
 /**
- * @brief [EditorPlaySessionWriteKeyTest] 열쇠 없이 쓰는 본체(`PlaySessionData&`)는 테스트가 가진 지역 상태만 바꾼다 — 에디터 범위의 세션은 열쇠를 받는 `findData` 로만 고칠 수 있다
+ * @brief [EditorPlaySessionWriteKeyTest] 정적 읽기(`getLiveState` · `validateSceneEdit`)는 에디터 범위에 건 세션의 상태로 답하고, 범위가 없으면 "정지" 로 답한다 — 범위에 걸지 않은 세션의 상태는 새지 않는다
  */
-SW_TEST_CASE( EditorPlaySessionWriteKeyTest, BodiesTouchOnlyGivenData )
+SW_TEST_CASE( EditorPlaySessionWriteKeyTest, StaticReadsAnswerForTheSessionInTheScope )
 {
-    PlaySessionData data;
-    EditorPlaySessionSubsystem::setStartPosition( data, float3{ 1.0f, 2.0f, 3.0f } );
-    SW_EXPECT_TRUE( data._bStartAtPosition == SW_TRUE );
-    EditorPlaySessionSubsystem::clearStartPosition( data );
-    SW_EXPECT_TRUE( data._bStartAtPosition == SW_FALSE );
-    ScopedSceneEditLock empty; // 쥐지 않은 막기는 놓아도 아무 일이 없다
+    EditorPlaySessionSubsystem session;
+    EditorPlaySessionSubsystemTestAccess::editData( session )._state = PlaySessionState::Playing;
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystem::getLiveState().isStopped() );
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystem::validateSceneEdit( "Test edit" ) );
+
+    SubsystemCollection scope;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &session ) );
+    const ScopedEditorScope scopedEditor( scope );
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystem::getLiveState().isPlaying() );
+    SW_EXPECT_LOG( "Editor.SceneEditRefused" );
+    SW_EXPECT_FALSE( EditorPlaySessionSubsystem::validateSceneEdit( "Test edit" ) );
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystem::routeSceneEdit( "Test edit" ) == EditorSceneEditRoute::PlayCopy );
+}
+
+/** @brief [EditorPlaySessionWriteKeyTest] 쥐지 않은 막기는 놓아도 아무 일이 없고, 새 단계로 되돌린 세션은 카메라에서 시작을 잊는다 */
+SW_TEST_CASE( EditorPlaySessionWriteKeyTest, EmptyLockAndResetTouchNothingElse )
+{
+    ScopedSceneEditLock empty;
     empty.release();
     SW_EXPECT_FALSE( ScopedSceneEditLockTestAccess::isHeld( empty ) );
+
+    EditorPlaySessionSubsystem session;
+    PlaySessionData&           data = EditorPlaySessionSubsystemTestAccess::editData( session );
+    data._bStartAtPosition          = SW_TRUE;
+    session.resetToFreshEditor();
+    SW_EXPECT_TRUE( data._bStartAtPosition == SW_FALSE );
 }
 
 /**

@@ -117,7 +117,7 @@ namespace sw::editor
          *          프리팹 격리 스택은 프리팹 창(`PrefabEditorPanel`)이 자기 미리보기 씬과 함께 들어 메인 씬이 바뀌어도 영향이 없다.
          *          미저장은 씬 문서의 스택이 정한다. 비운 스택의 시작이 저장 지점이라 새 씬은 깨끗하다. 플레이 중에 바뀐 씬은 편집 씬이 아니고(게임의 레벨 이동),
          *          그때 스택은 편집 씬의 내역을 맡겨 둔 채라(`CommandStack::suspendHistory`) 비워도 편집 씬의 미저장이 남는다. 지우면 Stop 뒤 종료 · 씬 열기가
-         *          묻지 않고 편집을 버린다. Stop 은 되돌린 씬을 본 세대로 직접 적는다(`EditorPlaySessionSubsystem::setState`).
+         *          묻지 않고 편집을 버린다. Stop 은 되돌린 씬을 본 세대로 직접 적는다(`EditorPlaySessionSubsystem::applyState`).
          */
         [[nodiscard]] bool applySceneGeneration( uint64 generation );
         /** @brief 인스턴스가 종료하기 전에 선택 · 미저장 표시 · 씬 파일의 디스크 기준을 호스트의 맡김 칸에 맡깁니다. 다음 인스턴스가 `restoreEditSession` 으로 찾아갑니다. */

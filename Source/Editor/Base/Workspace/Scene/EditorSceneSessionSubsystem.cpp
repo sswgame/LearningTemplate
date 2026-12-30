@@ -94,7 +94,7 @@ namespace sw::editor
 
     void EditorSceneSessionSubsystem::onSceneLoadRequested( const string& scenePath, SceneLoadType /*type*/, const TaskFuture<SceneHandle>& /*future*/ )
     {
-        if ( EditorPlaySessionSubsystem::isStopped() == false )
+        if ( EditorPlaySessionSubsystem::getLiveState().isStopped() == false )
             return;
         // 뒤 요청이 앞 요청을 밀어낸다(`SceneSubsystem::loadSceneAsync`) — 마지막 것 하나만 든다.
         const optional<DiskPath> path = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( scenePath );
@@ -246,10 +246,10 @@ namespace sw::editor
 
     void EditorSceneSessionSubsystem::notifySceneEdited()
     {
-        if ( EditorPlaySessionSubsystem::isSceneEditLocked() )
+        if ( EditorPlaySessionSubsystem::getLiveState()._bSceneEditsHeld == SW_TRUE )
         {
-            SW_LOG_ERROR_ID( "EditorSceneSessionSubsystem.SceneEditedWhileScene", "The scene was edited while scene edits are held (a light probe bake) - the edit path did not ask EditorPlaySessionSubsystem::allowsSceneEdits" );
-            EditorPlaySessionSubsystem::recordSceneEditWhileHeld();
+            SW_LOG_ERROR_ID( "EditorSceneSessionSubsystem.SceneEditedWhileScene", "The scene was edited while scene edits are held (a light probe bake) - the edit path did not ask EditorPlaySessionSubsystem::validateSceneEdit" );
+            editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().recordSceneEditWhileHeld(); // 막혀 있으니 세션이 있다
         }
         ++_sceneEditSerial;
     }

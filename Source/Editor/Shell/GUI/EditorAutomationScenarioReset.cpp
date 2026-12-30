@@ -28,7 +28,7 @@ namespace sw::editor
     struct EditorAutomationPlayReset
     {
         /** @brief 세션을 멈춥니다. 일시정지 상태의 세션과 씬을 여는 중에 미뤄 둔 시작도 취소합니다. */
-        static void stopSession() { EditorPlaySessionSubsystem::stop( EditorPlaySessionWriteKey{} ); }
+        static void stopSession() { editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().stop( EditorPlaySessionWriteKey{} ); }
     };
 
     namespace
