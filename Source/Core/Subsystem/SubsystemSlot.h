@@ -8,7 +8,7 @@
  *          - 정의와 등록: 그 객체를 범위에 넣는 .cpp 의 등록 줄(`SW_ENGINE_SUBSYSTEM` · `SW_ENGINE_SUBSYSTEM_SLOT`, `Engine/Base/Subsystem/EngineSubsystemRegistration.h`)이
  *            칸을 정의하고 엔진의 등록 목록에 단다. 중앙 목록은 없다 — 줄이 둘이면 링크 오류(칸 정의가 둘), 줄이 없으면 그 칸을 읽는 쪽이 링크 오류다.
  *          거는 쪽이 개발 도구뿐인 창구는 `SW_SUBSYSTEM_SLOT_WITH( Type, Type, build::PresentInDev<SubsystemSlot>, Optional, GameVisible );` 로 선언한다 — 배포는 칸 저장 · 등록이 없고 조회가 컴파일 때 nullptr 이다.
- *          칸은 그 타입의 정적 데이터 멤버라 Engine 이미지에 하나뿐이다 — 타입을 `SW_API` 로 내보낸다(내보낸 클래스의 멤버에 `SW_API` 를 또 붙이면 clang 이 멈춘다).
+ *          칸은 그 타입의 정적 데이터 멤버라 타입이 속한 이미지(Engine · DevTools)에 하나뿐이다 — 타입을 그 모듈의 매크로(`SW_API` · `SW_DEV_TOOLS_API`)로 내보낸다(내보낸 클래스의 멤버에 또 붙이면 clang 이 멈춘다).
  *          헤더 템플릿의 정적 데이터(인라인 변수)는 Windows 에서 DLL 마다 따로 생겨 칸으로 쓰지 않는다. Core 는 칸의 모양만 안다 — 무엇을 묶는지는 엔진의 등록이 정한다.
  *          왜 클래스 안인가. 예전 칸은 클래스 뒤에 둔 `SubsystemSlotOf<T>` 명시적 특수화라, 사용이 먼저 오면 기본 템플릿이 인스턴스화되고 뒤의 특수화가
  *          ill-formed 였다 — clang · gcc 만 잡고 MSVC 는 지나갔다(옛 린트 service-slot-order 는 같은 파일만 봤다). 선언이 형식의 일부면 형식이 완전한 곳 어디서나 칸이 보이고,
@@ -80,7 +80,7 @@ namespace sw
         using Storage                                     = decltype( T::s_subsystemSlot ); ///< 칸의 저장 형식 — 배포의 개발 창구는 빈 것
         static constexpr bool kIsAbsent                   = Traits::kIsAbsent;
 
-        /** @brief 칸입니다(Engine 이미지의 정적 멤버 — 정의는 등록 줄). 창구의 빠른 길이라 강제 인라인이다. */
+        /** @brief 칸입니다(형식의 정적 멤버 — 정의는 등록 줄). 창구의 빠른 길이라 강제 인라인이다. */
         SW_INLINE static SubsystemSlot& getSlot() noexcept { return T::s_subsystemSlot; }
     };
 
@@ -95,7 +95,7 @@ namespace sw
 
 /**
  * @brief 타입 @p Type 의 서브시스템 칸을 선언합니다. @p requirement 는 `Required` · `Optional`, @p visibility 는 `GameVisible` · `HostOnly` · `ScopeOnly`(`SubsystemVisibility`)입니다.
- *        클래스 본문 안에 두고, 클래스는 `SW_API` 로 내보낸다(.cpp 안의 형식은 빼도 된다). 칸이 형식의 정적 멤버라 형식은 외부 연결이어야 한다(이름 없는 이름공간에 두지 않는다).
+ *        클래스 본문 안에 두고, 클래스는 그 모듈의 매크로(`SW_API` · `SW_DEV_TOOLS_API`)로 내보낸다(.cpp 안의 형식은 빼도 된다). 칸이 형식의 정적 멤버라 형식은 외부 연결이어야 한다(이름 없는 이름공간에 두지 않는다).
  */
 #define SW_SUBSYSTEM_SLOT( Type, requirement, visibility ) SW_SUBSYSTEM_SLOT_WITH( Type, Type, ::sw::SubsystemSlot, requirement, visibility )
 

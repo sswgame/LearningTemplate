@@ -56,7 +56,7 @@ namespace sw
         [[nodiscard]] expected<void> evaluate( const FileWriteTarget& target ) const;
     };
 
-    // 개발 도구 클라이언트가 기동 범위에 세운다(`DevToolsClientSubsystem::addStartupSubsystems`) — 엔진 서브시스템 칸(SW_SUBSYSTEM_SLOT)은 Engine 이미지의 정적 멤버라 DevTools 가 정의할 수 없다.
+    // 개발 도구 클라이언트가 기동 범위에 세운다(`DevToolsClientSubsystem::addStartupSubsystems`). 등록 줄로 서지 않아 칸을 선언하지 않고, `findSubsystem` 이 범위를 올라가며 찾는다.
     /**
      * @class AutomationScratchSubsystem
      * @brief 사본 폴더를 끝까지 만든 횟수(`AutomationScratchWorkspace::getPrepareCount` — 세대 번호)와 쓰기 문이 지키는 폴더입니다. 엔진 범위 서비스라 엔진 범위와 함께 생기고 사라진다.
