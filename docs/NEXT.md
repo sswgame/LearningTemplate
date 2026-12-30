@@ -20,9 +20,6 @@
 
 ## 2. 개명 · 구조 정리
 
-- 개발 도구만 부르는 `AssetPaths::collectContentAssetIDs` · `startsWithDomain` · `findContentRootOf`, `AssetIndex::expandReferenceTexts` 를 Dev 로 옮긴다(devdata 갈래가 dataui 와 파일이 겹쳐 미룬 것).
-- 시나리오만 쓰는 사용자 설정 기준값(`UserSettingsSubsystem` 의 `captureScenarioBaseline` · `restoreScenarioBaseline` · `_listScenarioBaseline`)을 Dev 로 옮긴다. 기준값은 엔진 기동 중에 떠야 하니, 런타임의 이벤트에 Dev 가 등록해 그 자리에서 뜨는 방식으로 한다.
-- 임포터만 쓰는 `MeshImpostor` 굽기(약 350 줄)를 런타임에서 에디터 · Dev 로 옮기고, devrender · devrenderkit 병합 뒤 남은 런타임의 개발 전용 항목을 다시 센다.
 - `Hook` 이 붙은 형식 · 파일 이름을 바꾼다(사용자 결정 2026-12-30, NamingCpp): 알림은 `…Listener`(`LockHook` · `AllocationHook` · `TaskProfileHook` · `IAnimationFrameHook` · `EngineFrameHooks` 류), 값 출력은 `…Sink`, 결과를 바꾸는 것은 하는 일 이름(`AssetReadRemapHook` → `AssetReadRemapper`, `OutfitAtlasMergeHook` → `OutfitAtlasMerger`). 몸통을 읽고 가른다. 도는 갈래가 합쳐진 뒤 `rename-symbol` 로 한 번에 하고 금지 이름 표에 올린다.
 - 지나치게 나뉜 .h · .cpp · .inl · 함수를 Source(Test 제외)에서 합친다(사용자 지시 2026-12-29 · 2026-12-30). 중점은 개수가 아니라 단일화 · 공통화를 통한 유지보수다: 중복을 정본 하나로 모으는 것이 먼저이고, 성격이 다른 것을 한 파일에 붙이지 않는다. A2 ~ A4 · A6 · A7 은 끝났다. 남은 몫은 `reports/w-filemerge.md` 의 A1 · A5 잔여, 표 B 19 중 9(16 파일), 표 C 44 중 41(68 파일)(딸린 이름까지 센 수다. 일부러 둔 내부 형식 파일을 빼지 않아 다시 판정한다)이고, 도는 갈래가 합쳐진 뒤 다시 센다.
 - code-simplifier 의 남은 몫. 연관된 것끼리 나눈 열셋 묶음은 끝나 합쳤다. 새 헤더 · 파일 분리는 하지 않는다. 다시 보지 않는 것과 두기로 한 까닭 · 묶음마다 덮은 범위는 `git log -S'덮은 묶음' -- docs/NEXT.md` 와 묶음의 병합 커밋에서 찾는다.
@@ -145,7 +142,7 @@
 - 결정성 비교에서 다시 진 네 건의 원인을 고친다(dx12 · `d10942ed239`, 견준 19 건 가운데 15 통과. 명령: `py -3 -m Scripts scenario-bisect <체인> <단계> --determinism --backend dx12 --preset Ninja-Release`, 값은 `reports/verify11.md`): (1) `auto_exposure` — 혼자와 두 번 이어가 `exposure_first` 6,221 · `exposure_adapted` 21,317 화소에서 1 다르고 `exposure_settled` 는 같다. 재지 않은 적응값을 보고 바로 지나가던 기다림은 이 시나리오에서 막았으니 `--determinism` 으로 다시 견준다. 실행기의 모든 렌더 감시 값은 같은 프레임의 바뀌기 전 표본을 읽을 수 있다 — 명령 뒤에 잰 표본만 읽게 실행기에서 막는다(그 전에는 `Render.ExposureErrorEv` 도 올린 표본이 없으면 0 이다). (2) `shooter_3d_enemy_death` · `shooter_3d_slice` — 먼 적 둘레(x 331 ~ 367 · y 77 ~ 96)의 3 ~ 38 화소가 1 ~ 2 다르다. 뷰 기록 시작 프레임을 고친 뒤에도 남았으니 원인이 그것만은 아니다. (3) `character_surface` — `clean` 의 머리카락 가장자리 한 화소(1049, 235)가 1 다르다. 함께 고칠 것: 견줄 사진 단계가 없는 `ui_capture` 를 손으로 `--determinism` 으로 부르면 "앞 단계에 따라 다르다" 로 진다 — 주기 검증처럼 `takes_compared_photo` 로 먼저 가린다. `shooter_3d_slice` 는 묶음 검증에서도 한 번 졌다(`672ef563f1e`, dx12 의 `death_e` 가 골든과 1.2014 % 다름, 한도 1 %). 쓰러지는 적의 자세만 달랐고, 앞 단계 22 개를 붙여 다시 돌리면 통과했다.
 - `shooter_3d_slice` 의 `death_e` 가 가끔 지는 원인을 고친다. 실행기가 게임 걸음 여덟을 호스트 프레임 하나에 묶는데 LOD 의 뷰는 호스트 프레임마다 바뀌어, 포즈 갱신 주기와 래그돌 시작 자세가 실행마다 갈린다. 갈래 `w-mainwork` 의 커밋 `20a003b6b4b`(23 파일, 미완 — 빌드가 한 번 졌고 다시 짓지 않았다)를 빌드 → 단위 테스트 → `scenario-bisect hub.shooter3d shooter_3d_slice --determinism --backend dx12` → 네 백엔드로 끝낸다. 그 전까지 지더라도 골든을 다시 뜨지 않는다(`reports/w-mainwork.md`).
 - 골든이 바뀌었는지 남은 3 개 시나리오를 네 백엔드에서 본다: `bow_shoot` · `customize_head_hidden` · `shooter_3d_autoplay`(주기 검증이 돈다).
-- 겹친 미니게임에서 돌아온 바로 다음 프레임의 누름이 발동으로 잡히지 않는 까닭을 찾는다(`card_room` 이 두 걸음을 지나 누르게 피해 갔다 — 입력 맵 다시 읽기 · `resetFrameState` · 게임 레이어 켜고 끄기는 그 구간에 없고, 4 프레임을 눌러도 잡히지 않는다. 가상 입력이 그 프레임에 장치 상태를 비우는지부터 본다).
+- 진행 구간 도중에 열리는 씬 전환의 멈춘 프레임을 세지 않게 한다: 실행기는 구간이 시작하는 프레임의 로딩 화면만 본다(`AutomationRunner::holdClockForBlockers`). 구간을 쪼개야 한다(`reports/w-cardpress.md`).
 - 저장소 밖에 둔 서버 설정에 새 필수 칸 넷을 적는다(`reports/w-onlineleft.md`, 없으면 서버가 뜨지 않는다): 경제 `_policy` 의 `_maxPendingReceiptPerAccount` · `_maxPendingReceiptCount`, 라이브 운영의 `_eventReloadPeriod` · `_eventStartGrace`.
 - 서버 목록 화면(`ServerBrowserScreen`)과 핑 휠을 여는 시나리오를 만든다(`reports/w-diagui.md` — 뷰모델을 정본으로 모은 뒤 이 두 화면만 돌린 적이 없다).
 - 렌더 스레드를 Debug 앱에서 세우고 풀 때 `ThreadRole` 단언이 나지 않는지 본다(`reports/w-simplserver.md`). 운영 서버의 금칙어 파일이 UTF-8 인지 확인한다 — CP949 면 이제 채팅 서버가 서지 않는다.
