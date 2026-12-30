@@ -229,7 +229,7 @@ namespace sw
                 }
                 // 보상은 가게 통화의 돈뿐이다. 아이템은 보관함이 차 있으면 조용히 사라진다
                 bSupported = bSupported && stage._reward._items.isEmpty() && stage._reward._listAction.empty();
-                for ( const StatValue& value : stage._reward._values.getValues() )
+                for ( const StatValue& value : stage._reward.getValues() )
                 {
                     bSupported = bSupported && value._name == pShop->_currency;
                 }
