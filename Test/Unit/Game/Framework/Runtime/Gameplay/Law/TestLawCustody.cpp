@@ -63,6 +63,14 @@ SW_TEST_CASE( LawCustodyTest, RegionLawAndDirectReport )
     SW_EXPECT_EQUAL( 0, law.getWantedLevel( hashed_string{ "keep" } ) );
 }
 
+/** @brief [LawCustodyTest] 같은 수배 단계의 `<Pursuit>` 를 두 번 적으면 읽기가 실패한다(서부 카탈로그도 같은 읽기를 지난다) */
+SW_TEST_CASE( LawCustodyTest, RepeatedPursuitLevelIsRejected )
+{
+    SW_EXPECT_LOG( "LawCatalog.DuplicatePursuit" );
+    LawCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<LawCatalog currency="Dollar"><Pursuit level="1" lawmen="1"/><Pursuit level="1" lawmen="3"/></LawCatalog>)", "LawCustodyTest" ) );
+}
+
 SW_TEST_CASE( LawCustodyTest, SurrenderServeEscapeAndBail )
 {
     LawCatalog catalog;

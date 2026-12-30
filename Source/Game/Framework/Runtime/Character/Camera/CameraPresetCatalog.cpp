@@ -331,11 +331,6 @@ namespace sw
     {
     }
 
-    void CameraPresetCatalog::addBlendRule( const BlendRule& rule )
-    {
-        _listBlendRule.push_back( rule );
-    }
-
     void CameraPresetCatalog::clear()
     {
         GameCatalog<CameraPresetDef, XMLCatalog<CameraPresetCatalog>>::clear();
@@ -465,6 +460,13 @@ namespace sw
             context.addError( "CameraPreset.BlendNeedsBothSkipped", "<Blend> needs both from and to - skipped" );
             return false;
         }
+        const bool bRepeated = ContainerUtil::containsIf( _listBlendRule, [&row]( const BlendRule& other )
+        { return other._from == row._from && other._to == row._to; } );
+        if ( bRepeated )
+        {
+            context.addError( "CameraPreset.BlendDefinedTwice", "<Blend from=\"%#\" to=\"%#\"> is defined twice - skipped", row._from.c_str(), row._to.c_str() );
+            return false;
+        }
         BlendRule rule;
         rule._from  = row._from;
         rule._to    = row._to;
@@ -474,7 +476,7 @@ namespace sw
             context.addError( "CameraPreset.BlendInvalidFieldsSkipped", "<Blend from=\"%#\" to=\"%#\"> has invalid fields - skipped", row._from.c_str(), row._to.c_str() );
             return false;
         }
-        addBlendRule( rule );
+        _listBlendRule.push_back( rule );
         return true;
     }
 

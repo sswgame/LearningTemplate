@@ -217,6 +217,14 @@ SW_TEST_CASE( NeedSetTest, BodyChannelFollowsTheNeedInSteps )
     SW_EXPECT_FALSE( NeedsComponentTestAccess::setNeedRatio( *pNeeds, hashed_string( "nothing" ), 1.0f ) );
 }
 
+SW_TEST_CASE( NeedSetTest, CatalogRefusesRepeatedBodyChannel )
+{
+    SW_EXPECT_LOG( "NeedCatalog.DuplicateBodyChannel" );
+    NeedCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText(
+        R"(<NeedCatalog><Need id="weight"/><BodyChannel need="weight" channel="Body.Weight"/><BodyChannel need="weight" channel="Body.Weight"/></NeedCatalog>)", "NeedTest" ) );
+}
+
 SW_TEST_CASE( NeedSetTest, CatalogRefusesBrokenReferences )
 {
     SW_EXPECT_LOG( "NeedCatalog.RefusedNeed" );

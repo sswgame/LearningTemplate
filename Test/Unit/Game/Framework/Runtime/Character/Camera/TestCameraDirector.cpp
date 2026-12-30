@@ -382,6 +382,19 @@ SW_TEST_CASE( CameraContextTest, OneUnknownPresetLineFailsTheLoad )
     SW_REQUIRE_NOT_NULL( catalog.findContext( hashed_string( "Aim" ) ) );
 }
 
+/** @brief [CameraPresetCatalogTest] 같은 `from` · `to` 의 `<Blend>` 를 두 번 적으면 파일째 거절한다 — 뒤 줄은 아무도 읽지 않는다 */
+SW_TEST_CASE( CameraPresetCatalogTest, RepeatedBlendRowIsRejected )
+{
+    SW_EXPECT_LOG( "CameraPreset.BlendDefinedTwice" );
+    CameraPresetCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
+    <Preset id="orbit"><View mode="Orbit" pitch="24.999867" yaw="0" distance="12" offset="0,1.5,0"/></Preset>
+    <Blend from="*" to="orbit" curve="Cut"/>
+    <Blend from="*" to="orbit" curve="EaseInOut" duration="0.2"/>
+</CameraPresetCatalog>)",
+                                                   "test.cameras.xml" ) );
+}
+
 /** @brief [CameraContextTest] `<Dolly>` 의 `<Point>` 줄은 적은 순서대로 레일 점이 되고, 모르는 자식 줄은 파일째 거절합니다. */
 SW_TEST_CASE( CameraContextTest, DollyPointRowsBecomeTheRail )
 {

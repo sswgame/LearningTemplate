@@ -122,6 +122,19 @@ namespace
     };
 } // namespace
 
+// 겹친 id 의 <Load> 는 maxRatio 가 커도 읽기 오류다.
+SW_TEST_CASE( RuinTrialEncounterTest, RepeatedLoadRowIsRejected )
+{
+    string       xml    = makeRuinXML();
+    const size_t insert = xml.find( "<Gear " );
+    SW_REQUIRE_TRUE( insert != string::npos );
+    xml.insert( insert, R"(<Load id="light" maxRatio="2"/>)" );
+
+    RuinTrialCatalog catalog;
+    SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( xml.c_str(), "RuinTrialTest" ) );
+}
+
 SW_TEST_CASE( RuinTrialEncounterTest, HeavierGearRollsShorter )
 {
     float32 arrDistance[2]{};

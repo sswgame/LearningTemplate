@@ -101,9 +101,7 @@ namespace sw
             context.addError( "RuinTrial.LoadOrder", "<Load id=\"%#\"> must have a larger maxRatio than the one before it", def._id.c_str() );
             bValid = false;
         }
-        if ( bValid )
-            _listLoad.push_back( def );
-        return bValid;
+        return bValid && GameDataXML::addUnique<&RuinTrialLoadDef::_id>( def, node, XMLSourceText{}, context, _listLoad, "RuinTrialCatalog" );
     }
 
     bool RuinTrialCatalog::loadGear( const XMLNode& node, ValidationContext& context )

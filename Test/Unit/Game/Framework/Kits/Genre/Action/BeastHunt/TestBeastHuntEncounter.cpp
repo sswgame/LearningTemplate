@@ -160,6 +160,14 @@ SW_TEST_CASE( BeastHuntEncounterTest, UnreachableSetBonusIsRejected )
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( makeHuntXML( "", 2, 15.0f, "", R"(<Set id="heavy"><Bonus count="1"><Stats attack="1"/></Bonus></Set>)" ).c_str(), "BeastHuntTest" ) );
 }
 
+// 같은 인원의 <Party> 가 두 줄이면 뒤 줄은 아무도 읽지 않는다 — 읽기 오류다.
+SW_TEST_CASE( BeastHuntEncounterTest, RepeatedPartyRowIsRejected )
+{
+    BeastHuntCatalog catalog;
+    SW_EXPECT_LOG( "BeastHunt.DuplicateParty" );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( makeHuntXML( "", 2, 15.0f, "", R"(<Party members="2" healthScale="3"/>)" ).c_str(), "BeastHuntTest" ) );
+}
+
 SW_TEST_CASE( BeastHuntEncounterTest, RearCutsSeverTheTailAndBothTailAndBodyAreCarved )
 {
     Hunt hunt;

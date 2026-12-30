@@ -54,7 +54,15 @@ namespace sw
 
     bool LawCatalog::loadPursuit( const XMLNode& node, ValidationContext& context )
     {
-        return GameDataXML::readInto( node, context, _listPursuit );
+        auto [def, bValid] = GameDataXML::readLeafDef<LawPursuitDef>( node, context );
+        if ( bValid && VectorUtil::findBy<&LawPursuitDef::_level>( _listPursuit, def._level ) != nullptr )
+        {
+            context.addError( "LawCatalog.DuplicatePursuit", "<Pursuit level=\"%#\"> is written twice", def._level );
+            bValid = false;
+        }
+        if ( bValid )
+            _listPursuit.push_back( std::move( def ) );
+        return bValid;
     }
 
     void LawCatalog::finishLoad( ValidationContext& context )

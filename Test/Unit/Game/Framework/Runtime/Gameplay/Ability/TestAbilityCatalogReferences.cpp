@@ -313,6 +313,15 @@ SW_TEST_CASE( AbilityCatalogTest, UnknownChildRowIsRejected )
 }
 
 /** @brief [AbilityClassRegistryTest] 이미 있는 어빌리티 · 어트리뷰트 세트 클래스 이름은 거절하고(앞의 것이 남는다), 내린 이름은 다시 올릴 수 있다 — 게임 기능이 켜고 끌 때의 길 */
+SW_TEST_CASE( AbilityCatalogTest, RepeatedParamNameIsRejected )
+{
+    SW_EXPECT_LOG( "AbilityCatalog.AbilityParamDuplicate" );
+    SW_EXPECT_LOG( "AbilityCatalog.AbilityInvalidFieldsSkipped" );
+    AbilityCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText(
+        R"(<AbilityCatalog><Ability id="GA_Twice" class="ApplyEffects"><Param name="range" value="6"/><Param name="range" text="far"/></Ability></AbilityCatalog>)", "AbilityCatalogTest" ) );
+}
+
 SW_TEST_CASE( AbilityClassRegistryTest, DuplicateClassIsRejectedUntilReleased )
 {
     SW_EXPECT_LOG( "Registration.DuplicateName" ); // 둘 — 같은 id 의 선언 하나가 모두 센다

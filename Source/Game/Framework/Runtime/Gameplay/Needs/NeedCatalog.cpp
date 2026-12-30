@@ -156,6 +156,12 @@ namespace sw
             context.addError( "NeedCatalog.UnknownBodyChannelNeed", "<BodyChannel channel=\"%#\"> names the undeclared need '%#'", def._channel.c_str(), def._need.c_str() );
             return false;
         }
+        // 두 수치가 한 채널에 쓰면 뒤 줄이 앞 줄을 매번 덮는다(`NeedsComponent`).
+        if ( VectorUtil::findBy<&NeedBodyChannelDef::_channel>( _listBodyChannel, def._channel ) != nullptr )
+        {
+            context.addError( "NeedCatalog.DuplicateBodyChannel", "<BodyChannel channel=\"%#\"> is written twice", def._channel.c_str() );
+            return false;
+        }
         _listBodyChannel.push_back( def );
         return true;
     }

@@ -416,6 +416,15 @@ SW_TEST_CASE( EconomyPurchaseTest, OneBrokenCurrencyRowFailsTheCatalog )
     SW_EXPECT_TRUE( currencies.findCurrency( "cur.gold" ) == nullptr );
 }
 
+/** @brief [EconomyPurchaseTest] 같은 화폐 id 를 두 번 적으면 읽기가 실패한다. 뒤 행이 앞 행을 바꾸면 유료 표시(`paid`)가 말없이 사라져 계정 사이로 옮겨진다 */
+SW_TEST_CASE( EconomyPurchaseTest, DuplicateCurrencyRowFailsTheCatalog )
+{
+    SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
+    CurrencyCatalog currencies;
+    SW_EXPECT_FALSE( currencies.loadFromDetachedText( R"(<CurrencyCatalog><Currency id="cur.gem" paid="true"/><Currency id="cur.gem"/></CurrencyCatalog>)", "test" ) );
+    SW_EXPECT_TRUE( currencies.findCurrency( "cur.gem" ) == nullptr );
+}
+
 /** @brief [EconomyPurchaseTest] 계정 삭제 → 경제 키트에 그 계정의 구매 수 레코드 0(`econ_purchase`). 잔액은 탈퇴 정리가 원장에서 소각한다(감사 P0-7) */
 SW_TEST_CASE( EconomyPurchaseTest, AccountDeletionErasesPurchaseCounts )
 {
