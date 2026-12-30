@@ -74,30 +74,6 @@ SW_TEST_CASE( VirtualInputScriptTest, ReportsControlsLeftHeldAtEnd )
     SW_EXPECT_FALSE( heldAxis.hasHeldControlAtEnd() );
 }
 
-/** @brief [VirtualInputScriptTest] 새로 시작하는 누름 · 축만 시작으로 센다. 뗌 · 순간 이벤트 · 이미 시작한 되풀이 탭의 남은 누름은 세지 않고, 밀면 시작도 따라간다 */
-SW_TEST_CASE( VirtualInputScriptTest, ReportsControlsStartingAtFrame )
-{
-    VirtualInputScript script;
-    SW_REQUIRE_TRUE( script.addRepeatedTap( 1, InputKey::fromKey( Key::W ), 1, 2, 3 ) ); // 누름 1 · 4
-    SW_REQUIRE_TRUE( script.addTap( 6, InputKey::fromKey( Key::A ), 2 ) );
-    script.addMousePosition( 7, 10, 20 );
-    script.addGamepadAxisHold( 9, 2, RawInputEvent::kLeftStickAxisX, 1.0f );
-
-    SW_EXPECT_FALSE( script.hasControlStartingAt( 0 ) );
-    SW_EXPECT_TRUE( script.hasControlStartingAt( 1 ) );
-    SW_EXPECT_FALSE( script.hasControlStartingAt( 2 ) ); // 뗌
-    SW_EXPECT_FALSE( script.hasControlStartingAt( 4 ) ); // 되풀이 탭의 둘째 누름은 밀리지 않는다
-    SW_EXPECT_TRUE( script.hasControlStartingAt( 6 ) );
-    SW_EXPECT_FALSE( script.hasControlStartingAt( 7 ) ); // 커서 이동
-    SW_EXPECT_FALSE( script.hasControlStartingAt( 8 ) );
-    SW_EXPECT_TRUE( script.hasControlStartingAt( 9 ) );
-    SW_EXPECT_FALSE( script.hasControlStartingAt( 11 ) ); // 축 되돌림
-
-    script.delayEventsFrom( 6, 1 );
-    SW_EXPECT_FALSE( script.hasControlStartingAt( 6 ) );
-    SW_EXPECT_TRUE( script.hasControlStartingAt( 7 ) );
-}
-
 /** @brief [VirtualInputScriptTest] 탭은 누르고 그 프레임 수 뒤에 뗀다. 만들 수 없는 슬롯은 거절하고 아무것도 더하지 않는다 */
 SW_TEST_CASE( VirtualInputScriptTest, TapsAndBadSlots )
 {

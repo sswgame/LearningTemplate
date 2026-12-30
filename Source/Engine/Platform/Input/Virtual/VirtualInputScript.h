@@ -79,11 +79,6 @@ namespace sw
          *          자동화 실행기는 이것이 true 인 시나리오에 배속을 걸지 않는다.
          */
         [[nodiscard]] bool hasHeldControlAtEnd() const;
-        /**
-         * @brief @p frameIndex 에 새로 시작하는 컨트롤(누름 · 기울인 축 · 닿은 손가락)이 있으면 true 입니다. 앞서 시작한 입력의 나머지(뗌 · 되풀이 누름 · 손가락 이동)는 세지 않습니다.
-         * @details 게임 입력이 막힌 프레임에 시작한 누름은 막힘이 풀린 뒤 쥔 채여도 새 누름이 아니다. 자동화 실행기가 그 프레임을 붙잡을지 정한다.
-         */
-        [[nodiscard]] bool hasControlStartingAt( uint32 frameIndex ) const;
 
         uint32 getEntryCount() const { return static_cast<uint32>( _listEntry.size() ); }
 

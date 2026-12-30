@@ -434,7 +434,7 @@ namespace sw
         if ( _bStarted == SW_FALSE )
         {
             holdGameTimeUntilStart(); // 기다리는 프레임 수(로드 · 백엔드 · 앞 단계)가 게임 상태를 바꾸지 않게 시작까지 게임 시간을 멈춘다
-            // 씬 플레이 중이란 활성 씬이 플레이를 시작했고 시작 차단 조건이 모두 풀렸다는 뜻이다(UI 의 로딩 화면은 게임 입력을 막으므로, 그동안 넣은 입력은 폰에 닿지 않는다).
+            // 씬 플레이 중이란 활성 씬이 플레이를 시작했고 시작 차단 조건이 모두 풀렸다는 뜻이다(UI 의 로딩 화면은 게임 시간을 멈추므로, 그동안 넣은 입력은 폰에 닿지 않는다).
             // `Immediately` 는 씬이 플레이 중일 필요만 없앤다 — 차단 조건(로딩 화면 · 감시 울타리)은 어느 시작 조건이든 풀려야 시작한다.
             const GameObjectManager* pManager    = findActiveObjectManager();
             const bool               bBlocked    = AutomationBlocker::findWaiting( AutomationBlockScope::Start ).isWaiting();
@@ -1253,9 +1253,11 @@ namespace sw
 
     bool AutomationRunner::holdClockForBlockers( InputSubsystem& input )
     {
-        // 누름이 시작하는 프레임은 시작 차단 조건(로딩 화면)도 본다. 막힌 동안 시작한 누름은 막힘이 풀린 뒤 쥔 채여도 발동하지 않는다. 누름이 없는 프레임은 로딩 중에도 단계가 돈다.
-        const bool  bControlStarts = _bStarted == SW_TRUE && _inputScript.hasControlStartingAt( input.getVirtualFrameIndex( _inputScript ) );
-        const utf8* pHolder        = AutomationBlocker::findWaiting( bControlStarts ? AutomationBlockScope::Start : AutomationBlockScope::Clock )._pName;
+        // 입력 · 진행 구간이 시작하는 프레임은 시작 차단 조건(로딩 화면)도 본다. 로딩 화면이 게임 시간을 멈춘 프레임(경과 0)의 누름은 게임이 버리고(`GameModeViewComponent::dispatchInput`),
+        // 진행 구간의 그 프레임은 게임이 흐르지 않은 채 세어진다. 판정 · 대기만 있는 프레임은 로딩 중에도 돈다(로딩 화면을 보는 시나리오를 멈추지 않는다).
+        const bool  bNeedsGameTime = _bStarted == SW_TRUE && _run._holdFrameCount == 0 &&
+                                     ( _scenario.hasFrameStartJobAt( _run._nextStepIndex, _run._frameIndex ) || _scenario.findRenderedAdvanceFramesStartingAt( _run._frameIndex ) > 0 );
+        const utf8* pHolder        = AutomationBlocker::findWaiting( bNeedsGameTime ? AutomationBlockScope::Start : AutomationBlockScope::Clock )._pName;
         if ( pHolder == nullptr )
         {
             if ( _run._clockHoldFrameCount > 0 )

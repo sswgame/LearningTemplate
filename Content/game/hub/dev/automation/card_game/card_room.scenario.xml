@@ -53,7 +53,7 @@
 	<WaitUntil watch="CardRun.Step" is="Room" timeoutWall="60"/>
 	<Expect watch="CardRun.Cartridges" equals="1"/>
 	<Expect watch="CardRun.DeckSize" equals="7"/>
-	<!-- 돌아온 장면이 선 프레임에는 로딩 화면이 아직 떠 있다. 바로 적은 누름은 실행기가 화면이 닫힐 때까지 민다 -->
+	<!-- 돌아온 장면이 선 프레임에는 로딩 화면이 아직 떠 있어 게임 시간이 멈춰 있다. 바로 적은 누름은 실행기가 화면이 닫힐 때까지 민다 -->
 	<Action name="Card.EndTurn"/>
 	<WaitUntil watch="CardRun.Step" is="Map" timeoutFrames="30"/>
 	<Pass/>
