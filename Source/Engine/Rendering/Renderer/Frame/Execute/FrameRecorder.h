@@ -489,7 +489,7 @@ namespace sw
          * @return 셰이더가 그 버퍼를 읽지 않거나 링이 고갈되면 무효 번호입니다.
          */
         RHIBufferSRVIndex resolveSharedConstantBuffer( FramePassContext& context, const ShaderBindingLayout& layout, EngineConstantBuffer buffer,
-                                                       SharedConstantBufferTable& table, FramePassContext::SharedCbMemo& memo );
+                                                       SharedConstantBufferTable& table, FramePassContext::BindingCache::SharedCbMemo& memo );
         /**
          * @brief 드로우 직전에 리플렉션 기반으로 바인딩합니다. PassCB · ViewCB · FrameCB, MaterialCB, 텍스처, 인스턴스 버퍼가 대상입니다.
          * @details 이 패스의 앞 드로우가 이미 올린 상수 슬롯에 바뀐 값을 쓰게 되면 새 슬롯을 받는다(같은 슬롯을 덮으면 앞 드로우도 새 값으로 그려진다).

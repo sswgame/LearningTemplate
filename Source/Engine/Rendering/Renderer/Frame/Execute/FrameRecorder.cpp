@@ -2191,7 +2191,7 @@ namespace sw
     }
 
     RHIBufferSRVIndex FrameRecorder::resolveSharedConstantBuffer( FramePassContext& context, const ShaderBindingLayout& layout, EngineConstantBuffer buffer,
-                                                                  SharedConstantBufferTable& table, FramePassContext::SharedCbMemo& memo )
+                                                                  SharedConstantBufferTable& table, FramePassContext::BindingCache::SharedCbMemo& memo )
     {
         const ShaderEngineCbPlan& plan = layout.getEngineCbPlan( buffer );
         if ( plan.isEmpty() )
