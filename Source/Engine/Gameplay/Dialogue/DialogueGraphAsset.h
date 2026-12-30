@@ -69,7 +69,7 @@ namespace sw
         Finish,      /**< 대화가 끝납니다. */
     };
 
-    /** @brief 노드의 출력 핀 형태입니다. `DialogueCursor::step` 이 다음 노드를 찾는 규칙도 이 값의 줄(`DialogueGraphAsset::getOutputInfo`)이 정합니다. */
+    /** @brief 노드의 출력 핀 형태입니다. `DialogueGraphAsset::findNextNodeID` 가 다음 노드를 찾는 규칙도 이 값의 줄(`DialogueGraphAsset::getOutputInfo`)이 정합니다. */
     ENUM()
     enum class DialogueNodeOutput : uint8
     {
@@ -196,6 +196,9 @@ namespace sw
         /** @brief 그래프 에디터에서의 노드 위치입니다. */
         PROPERTY( Tooltip = "Node position in the graph editor" )
         float2 _position{ 40.0f, 40.0f };
+
+        /** @brief 종류 표(`kArrDialogueNodeInfo`)의 기본값(본문, 선택지)으로 채운 새 노드를 만듭니다. */
+        static DialogueAssetNode make( DialogueAssetNodeType type, uint32 nodeID );
     };
 
     /** @brief 늘 있는 출력 핀 하나입니다. */
@@ -207,9 +210,16 @@ namespace sw
         bool        _bWhenMet{ false };         /**< 조건식의 답마다의 핀이면, 조건이 참일 때 고르는 쪽입니다. */
     };
 
-    struct DialogueStepInput;
+    /** @brief 노드 하나를 지날 때 필요한 입력입니다. 노드의 `DialogueNodeFlow` 가 어느 필드를 읽을지 정합니다. */
+    struct DialogueStepInput
+    {
+        optional<int32> _choiceIndex;            /**< `WaitChoice` 노드에서 고른 선택지입니다. 비어 있으면 기본 출력 핀으로 갑니다. */
+        bool            _bConditionMet{ false }; /**< `Condition` 노드의 조건식 결과입니다. */
+        bool            _bPress{ false };        /**< Statement 를 추궁했습니다. */
+        bool            _bPresent{ false };      /**< Statement 에 맞는 증거를 내밀었습니다. */
+    };
 
-    /** @brief 출력 핀 형태 하나의 핀과 고르는 규칙입니다. 파일 검사, 진행(`DialogueCursor::step`), 에디터 그리기가 모두 이 줄을 읽습니다. */
+    /** @brief 출력 핀 형태 하나의 핀과 고르는 규칙입니다. 파일 검사, 진행(`DialogueGraphAsset::findNextNodeID`), 에디터 그리기가 모두 이 줄을 읽습니다. */
     struct DialogueOutputInfo
     {
         uint32 ( *_selectPin )( const DialogueStepInput& input ); /**< 입력이 고른 핀의 오프셋입니다. 출력이 없는 형태면 nullptr 입니다. */
@@ -235,7 +245,7 @@ namespace sw
 
     /**
      * @brief 노드 종류 테이블입니다. 종류마다 항목이 하나이고, 순서는 `DialogueAssetNodeType` 값 순서입니다.
-     * @details 에셋 이름 해석, 런타임 진행(`DialogueCursor`), 에디터 그리기, 추가 메뉴, 인스펙터가 모두 이 테이블을 읽는다.
+     * @details 에셋 이름 해석, 런타임 진행(`DialogueGraphAsset::findNextNodeID`), 에디터 그리기, 추가 메뉴, 인스펙터가 모두 이 테이블을 읽는다.
      */
     inline constexpr auto kArrDialogueNodeInfo = EnumArray<DialogueAssetNodeType, DialogueNodeInfo>::makeKeyed( {
         {    DialogueAssetNodeType::Start,                                           { "Start", "", float4( 0.2f, 0.9f, 0.3f, 1.0f ), DialogueNodeFlow::PassThrough, DialogueNodeOutput::Next, nullptr, false, false, false, 0 }},
@@ -389,6 +399,12 @@ namespace sw
         optional<uint32> findLinkedNodeID( uint32 fromNodeID, uint32 pinOffset ) const;
         /** @brief 기본 Out 핀의 다음 노드 id 입니다. */
         optional<uint32> findDefaultNextNodeID( uint32 fromNodeID ) const;
+        /**
+         * @brief @p node 를 지난 뒤의 다음 노드 id 를 반환합니다. 다음 노드가 없으면(대화 끝) 비어 있습니다.
+         * @details 진행 규칙은 이 함수 하나다 — 러너는 노드마다 대사 알림 · 조건 평가 · 명령 실행만 하고, 에디터 미리보기도 이 함수를 불러 미리보기와 게임의 경로가 달라질 수 없다.
+         *          고르는 핀은 종류 표의 `DialogueNodeOutput` 이 정한다. 연결되지 않은 선택지와 분기 핀은 기본 출력 핀으로 간다. 표에 없는 종류는 비어 있다.
+         */
+        optional<uint32> findNextNodeID( const DialogueAssetNode& node, const DialogueStepInput& input ) const;
 
         /** @brief 노드 · 링크 · 화자 id 가 1 이상이고 겹치지 않는지, 링크 끝이 있는 노드의 있는 핀인지(출력 핀마다 링크 하나), 기다림 없는 고리가 없는지, 노드의 화자가 목록에 있는지 봅니다. 어긋난 줄마다 오류를 남깁니다. */
         void validate( ValidationContext& context ) const;

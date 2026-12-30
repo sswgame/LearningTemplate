@@ -4,7 +4,6 @@
 
 #include "Editor/Base/Commands/Scene/EditorViewportPreview.h"
 
-#include "Engine/Gameplay/Dialogue/DialogueCursor.h"
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 
 namespace sw::editor
@@ -32,7 +31,7 @@ namespace sw::editor
             return;
         }
         const DialogueAssetNode* pNode = graph.findNode( _nodeID );
-        enterNode( graph, graphPath, pNode != nullptr ? DialogueCursor::step( graph, *pNode, input ) : nullopt );
+        enterNode( graph, graphPath, pNode != nullptr ? graph.findNextNodeID( *pNode, input ) : nullopt );
     }
 
     void DialogueGraphPreviewViewModel::stop()

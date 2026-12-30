@@ -8,7 +8,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
-#include "Engine/Gameplay/Dialogue/DialogueCursor.h"
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -274,7 +273,7 @@ namespace sw
         const DialogueAssetNode* pNode = _graph.findNode( _currentNodeID );
         DialogueStepInput        input{};
         input._choiceIndex            = choiceIndex;
-        const optional<uint32> nextID = ( pNode != nullptr ) ? DialogueCursor::step( _graph, *pNode, input ) : nullopt;
+        const optional<uint32> nextID = ( pNode != nullptr ) ? _graph.findNextNodeID( *pNode, input ) : nullopt;
         if ( pNode != nullptr )
             _record.addChoice( DialogueChoiceRecord{ _currentNodeID, pNode->_speaker, choiceIndex, pNode->_bRemember } );
         if ( nextID.has_value() )
@@ -926,7 +925,7 @@ namespace sw
     {
         // 노드를 다시 찾는다 — Action 핸들러가 그래프를 갈았으면 앞서 찾은 노드 참조는 죽은 메모리다.
         const DialogueAssetNode* pNode = _graph.findNode( nodeID );
-        return pNode != nullptr ? DialogueCursor::step( _graph, *pNode, input ) : nullopt;
+        return pNode != nullptr ? _graph.findNextNodeID( *pNode, input ) : nullopt;
     }
 
     void DialogueRunnerComponent::executeNode( optional<uint32> startNodeID )

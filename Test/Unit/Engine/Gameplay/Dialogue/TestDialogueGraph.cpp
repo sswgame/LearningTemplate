@@ -1,10 +1,9 @@
-// DialogueGraphAsset · DialogueCursor — 핀 번호 계약, 노드 종류 왕복, 필수 칸 · id 검사, 그래프 따라가기, 진행 규칙(커서). 러너(GameFramework)는 보지 않는다.
+// DialogueGraphAsset — 핀 번호 계약, 노드 종류 왕복, 필수 칸 · id 검사, 그래프 따라가기, 진행 규칙. 러너(GameFramework)는 보지 않는다.
 #include "pch.h"
 
 #include "Core/Container/EnumArray.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Gameplay/Dialogue/DialogueCursor.h"
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 
@@ -67,7 +66,7 @@ namespace
         DialogueStepInput input{};
         input._choiceIndex             = choiceIndex;
         const DialogueAssetNode* pNode = asset.findNode( 2 );
-        return pNode != nullptr ? DialogueCursor::step( asset, *pNode, input ) : nullopt;
+        return pNode != nullptr ? asset.findNextNodeID(*pNode, input ) : nullopt;
     }
 
     /** @brief `makeProbeGraph` 의 노드 2 를 지날 때 쓰는 입력입니다(선택지 1, 조건 참). */
@@ -274,7 +273,7 @@ SW_TEST_CASE( DialogueGraphTest, PlainTextResolvesToItself )
 }
 
 // ------------------------------------------------------------------------------
-// 2) 노드 종류 표 · DialogueCursor · 러너 — 진행 규칙이 한 곳에 있는지
+// 2) 노드 종류 표 · findNextNodeID · 러너 — 진행 규칙이 한 곳에 있는지
 // ------------------------------------------------------------------------------
 
 /**
@@ -305,8 +304,8 @@ SW_TEST_CASE( DialogueGraphTest, UnlinkedChoiceAndBranchPinsFallBackToOut )
         asset._listLink.resize( 1 ); // Out(→10) 만 남긴다
         const DialogueAssetNode* pProbe = asset.findNode( 2 );
         SW_REQUIRE_NOT_NULL( pProbe );
-        SW_EXPECT_TRUE( DialogueCursor::step( asset, *pProbe, makeProbeInput() ) == 10 );
-        SW_EXPECT_TRUE( DialogueCursor::step( asset, *pProbe, DialogueStepInput{} ) == 10 );
+        SW_EXPECT_TRUE( asset.findNextNodeID(*pProbe, makeProbeInput() ) == 10 );
+        SW_EXPECT_TRUE( asset.findNextNodeID(*pProbe, DialogueStepInput{} ) == 10 );
     }
 }
 
@@ -322,7 +321,7 @@ SW_TEST_CASE( DialogueGraphTest, UnknownNodeTypeEndsTheCursor )
         const DialogueGraphAsset asset  = makeProbeGraph( unknownType );
         const DialogueAssetNode* pProbe = asset.findNode( 2 );
         SW_REQUIRE_NOT_NULL( pProbe );
-        SW_EXPECT_FALSE( DialogueCursor::step( asset, *pProbe, makeProbeInput() ).has_value() );
+        SW_EXPECT_FALSE( asset.findNextNodeID(*pProbe, makeProbeInput() ).has_value() );
     }
 }
 
@@ -332,20 +331,20 @@ SW_TEST_CASE( DialogueGraphTest, UnknownNodeTypeEndsTheCursor )
  */
 SW_TEST_CASE( DialogueGraphTest, MakeNodeFillsTheBodyField )
 {
-    const DialogueAssetNode branchNode = DialogueCursor::makeNode( DialogueAssetNodeType::Branch, 7 );
+    const DialogueAssetNode branchNode = DialogueAssetNode::make( DialogueAssetNodeType::Branch, 7 );
     SW_EXPECT_EQUAL( 7, branchNode._id );
     SW_EXPECT_FALSE( branchNode._condition.empty() );
     SW_EXPECT_TRUE( branchNode._text.empty() );
 
-    const DialogueAssetNode actionNode = DialogueCursor::makeNode( DialogueAssetNodeType::Action, 8 );
+    const DialogueAssetNode actionNode = DialogueAssetNode::make( DialogueAssetNodeType::Action, 8 );
     SW_EXPECT_FALSE( actionNode._actionCommand.empty() );
     SW_EXPECT_TRUE( actionNode._text.empty() );
 
-    const DialogueAssetNode choiceNode = DialogueCursor::makeNode( DialogueAssetNodeType::Choice, 9 );
+    const DialogueAssetNode choiceNode = DialogueAssetNode::make( DialogueAssetNodeType::Choice, 9 );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( choiceNode._listChoice.size() ) );
     SW_EXPECT_EQUAL( "Option 1", choiceNode._listChoice[0] );
 
-    const DialogueAssetNode dialogueNode = DialogueCursor::makeNode( DialogueAssetNodeType::Dialogue, 10 );
+    const DialogueAssetNode dialogueNode = DialogueAssetNode::make( DialogueAssetNodeType::Dialogue, 10 );
     SW_EXPECT_EQUAL( kDialogueNoSpeaker, dialogueNode._speaker ); // 화자는 그래프의 목록에서 고른다(에디터가 첫 화자를 넣는다)
     SW_EXPECT_FALSE( dialogueNode._text.empty() );
 }
