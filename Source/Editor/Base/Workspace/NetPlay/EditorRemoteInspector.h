@@ -39,7 +39,7 @@ namespace sw::editor
         static constexpr Duration kConnectTimeout = Duration::fromMilliseconds( 1000 );
         /** @brief 요청 하나의 답을 기다리는 시한입니다. 서버 틱이 느려도 채널은 루프마다 답한다. */
         static constexpr Duration kRequestTimeout = Duration::fromMilliseconds( 2000 );
-        /** @brief 입력줄 결과로 보관하는 줄 수입니다. 넘으면 오래된 줄부터 버립니다. */
+        /** @brief 입력줄 결과로 보관하는 항목(친 줄 · 답 하나) 수입니다. 넘으면 오래된 것부터 버립니다. */
         static constexpr size_t kMaxConsoleLine = 400;
 
         EditorRemoteInspector();
@@ -62,7 +62,7 @@ namespace sw::editor
         [[nodiscard]] bool refreshTree();
         /** @brief `object.dump <이름>` 을 물어 덤프 글을 채우고 그 이름을 고른 오브젝트로 둡니다. 실패하면 false 이고 덤프 글은 오류 글입니다. */
         [[nodiscard]] bool dumpObject( string_view name );
-        /** @brief 입력줄 한 줄을 채널로 보내고 `> <줄>` 과 답을 결과 줄에 더합니다. 서버가 오류로 답하거나 끊기면 false 입니다. */
+        /** @brief 입력줄 한 줄을 채널로 보내고 `> <줄>`(비밀 인자는 가린다)과 답을 결과 줄에 더합니다. 서버가 오류로 답하거나 끊기면 false 입니다. */
         [[nodiscard]] bool execute( string_view line );
         /**
          * @brief 명령 한 줄을 보내고 답 본문을 그대로 @p outBody 에 받습니다. 입력줄 결과에 남기지 않는다 — 큰 답(메모리 스냅숏 `memory.snapshot`)을 값으로 받는 쪽이 쓴다.
@@ -71,10 +71,10 @@ namespace sw::editor
         [[nodiscard]] bool request( string_view commandLine, string& outBody );
 
         /**
-         * @brief 입력 줄의 자동완성(Tab)입니다. 후보를 @p outListCandidate 에 담고 줄을 늘립니다(`DevConsoleCompletion`).
+         * @brief 입력 줄의 자동완성(Tab)입니다. 후보를 @p outListCandidate 에 담고 줄을 늘립니다(`DevConsoleCompletion`). 후보가 여럿이면 결과 줄에도 보입니다.
          * @return 줄이 바뀌었으면 true
          */
-        bool complete( string& inoutLine, vector<string>& outListCandidate ) const;
+        bool complete( string& inoutLine, vector<string>& outListCandidate );
 
         const vector<SceneTreeRow>& getObjectRows() const { return _listObjectRow; }
         const vector<string>&       getConsoleLines() const { return _listConsoleLine; }

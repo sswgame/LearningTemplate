@@ -436,9 +436,9 @@ namespace sw::editor
         if ( bStarted == false )
             return false;
         // 서버는 멈춘 채 떴다(`-gv_serverStartPaused`). 틱 0 에서 재생을 건다 — 다음 `step N` 이 목표 틱까지 정확히 진행한다.
-        StringBuilder<constant::buffer::kMax512> playCommand; // 서버가 받는 명령이라 경로가 잘리면 다른 파일을 재생한다
-        playCommand.appendFormat( "intent.play %#", intentFilePath );
-        if ( sendServerCommand( playCommand.view() ) == false )
+        string playCommand{ "intent.play" };
+        StringUtil::appendQuotedToken( playCommand, intentFilePath ); // 경로에 공백이 있어도 인자 하나다
+        if ( sendServerCommand( playCommand ) == false )
         {
             SW_LOG_ERROR_ID( "NetPlay.CouldNotSendIntent", "Could not send intent.play to the replay server" );
             requestStop();

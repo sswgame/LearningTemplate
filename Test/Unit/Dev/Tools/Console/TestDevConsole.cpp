@@ -263,6 +263,11 @@ SW_TEST_CASE( DevConsoleTest, ArgumentCompletionReadsTheUsageText )
     DevConsoleTestAccess::collectCompletions( console, "test.count ", listCandidate );
     SW_EXPECT_TRUE( listCandidate.empty() );
 
+    // 홀로 선 `[...]` 은 개수를 셀 때처럼 완성에서도 앞 자리를 되풀이한다.
+    const ScopedCommand repeat( "test.repeat", "test.repeat <left|right> [...]", &runResultCommand );
+    DevConsoleTestAccess::collectCompletions( console, "test.repeat left ", listCandidate );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listCandidate.size() );
+
     string line = "test.side l";
     SW_EXPECT_TRUE( console.complete( line, listCandidate ) );
     SW_EXPECT_EQUAL( string( "test.side left " ), line );

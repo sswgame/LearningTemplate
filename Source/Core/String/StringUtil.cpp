@@ -944,6 +944,28 @@ namespace sw
         return listToken;
     }
 
+    void StringUtil::appendQuotedToken( string& inoutLine, string_view token )
+    {
+        if ( inoutLine.empty() == false )
+            inoutLine += ' ';
+        const bool bQuote = token.empty() || token.find_first_of( " \t\r\n" ) != string_view::npos;
+        if ( bQuote )
+            inoutLine += '"';
+        inoutLine += token;
+        if ( bQuote )
+            inoutLine += '"';
+    }
+
+    string StringUtil::joinQuotedTokens( span<const string> listToken )
+    {
+        string line;
+        for ( const string& token : listToken )
+        {
+            appendQuotedToken( line, token );
+        }
+        return line;
+    }
+
     bool StringUtil::parseExactFloats( string_view text, string_view separators, float32* pOutValue, uint32 count )
     {
         if ( pOutValue == nullptr || count == 0 )

@@ -116,15 +116,7 @@ namespace sw::editor
                     }
                     StringUtil::wipeSecret( line );
                     if ( listCandidate.size() > 1 )
-                    {
-                        string candidates;
-                        for ( const string& candidate : listCandidate )
-                        {
-                            candidates += candidate;
-                            candidates += "  ";
-                        }
-                        SW_LOG_INFO_ID( "OutputLogPanel.Completions", "%#", candidates.c_str() );
-                    }
+                        SW_LOG_INFO_ID( "OutputLogPanel.Completions", "%#", StringUtil::join( listCandidate, "  " ).c_str() );
                     return 0;
                 }
                 if ( pData->EventFlag == ImGuiInputTextFlags_CallbackHistory )

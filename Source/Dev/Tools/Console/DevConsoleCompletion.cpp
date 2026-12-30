@@ -4,7 +4,10 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/String/StringUtil.h"
+
+#include "Dev/Tools/Console/Interface/DevCommandUsageParser.h"
 
 namespace sw
 {
@@ -14,7 +17,6 @@ namespace sw
         {
             static constexpr string_view kHelpIndent    = "  ";
             static constexpr string_view kHelpSeparator = " - ";
-            static constexpr string_view kEllipsis      = "...";
 
             /** @brief 사용법 글의 인자 낱말 하나입니다. */
             struct UsageWord
@@ -26,131 +28,56 @@ namespace sw
             /** @brief 사용법 글을 펼친 한 가지 꼴(뺄 수 있는 묶음 · 갈래를 고른 것)입니다. */
             using UsageSequence = vector<UsageWord>;
 
-            /** @brief 범위가 끝날 때 낱말 목록의 바이트를 지웁니다. 친 줄을 나눈 사본에는 비밀 인자가 들 수 있다. */
-            struct ScopedTokenSecureZero
+            /** @brief `DevCommandUsageParser` 가 읽는 낱말로 사용법 글의 꼴들을 펼칩니다. */
+            struct SequenceBuilder
             {
-                vector<string>& _listToken;
-                ~ScopedTokenSecureZero() { StringUtil::wipeSecret( _listToken ); }
+                using Value = vector<UsageSequence>;
+
+                static Value makeEmpty() { return Value( 1 ); }
+                static Value makeWord( string_view word, bool bRepeats )
+                {
+                    Value value( 1 );
+                    value.front().push_back( UsageWord{ word, SW_FALSE, bRepeats ? SW_TRUE : SW_FALSE } );
+                    return value;
+                }
+                /** @brief 펼친 꼴들의 뒤에 @p listNext 의 꼴을 하나씩 이어 붙인 모든 조합으로 바꿉니다. 홀로 선 `...` 은 낱말로 더하지 않고 앞 낱말을 되풀이하게 합니다. */
+                static void append( Value& inoutList, const Value& listNext )
+                {
+                    Value listProduct;
+                    for ( const UsageSequence& head : inoutList )
+                    {
+                        for ( const UsageSequence& tail : listNext )
+                        {
+                            UsageSequence joined = head;
+                            for ( const UsageWord& word : tail )
+                            {
+                                // 앞 낱말이 없으면(묶음 `[...]` 안) 남겨 두고 바깥에 이어 붙일 때 적용한다.
+                                const bool bMarksPrevious = word._text == DevCommandUsageParser::kEllipsis && joined.empty() == false;
+                                if ( bMarksPrevious )
+                                    joined.back()._bRepeats = SW_TRUE;
+                                else
+                                    joined.push_back( word );
+                            }
+                            listProduct.push_back( std::move( joined ) );
+                        }
+                    }
+                    inoutList = std::move( listProduct );
+                }
+                static void addBranch( Value& inoutList, const Value& listBranch ) { inoutList.insert( inoutList.end(), listBranch.begin(), listBranch.end() ); }
+                static void markBranchHeads( Value& inoutList )
+                {
+                    for ( UsageSequence& sequence : inoutList )
+                    {
+                        if ( sequence.empty() == false )
+                            sequence.front()._bBranchHead = SW_TRUE;
+                    }
+                }
             };
 
             /** @brief 완성이 새 낱말을 더하는가입니다(줄이 비었거나 공백으로 끝난다). 아니면 마지막 낱말 @p listToken.back() 을 바꾼다. */
             static bool isStartingToken( string_view line, const vector<string>& listToken )
             {
                 return listToken.empty() || ( line.empty() == false && CharUtil::isAnyOf( line.back(), " \t" ) );
-            }
-
-            /** @brief 사용법 글을 낱말 · `[` · `]` 로 나눕니다. `<…>` 안의 공백 · 대괄호는 낱말의 일부다(`ArgumentCounts` 와 같은 문법). */
-            static vector<string_view> splitUsage( string_view usage )
-            {
-                vector<string_view> listToken;
-                size_t              start      = string_view::npos;
-                int32               angleDepth = 0;
-                for ( size_t index = 0; index <= usage.size(); ++index )
-                {
-                    const utf8 ch = index < usage.size() ? usage[index] : ' ';
-                    if ( ch == '<' )
-                        ++angleDepth;
-                    if ( ch == '>' )
-                        --angleDepth;
-                    const bool bBracket = angleDepth == 0 && ( ch == '[' || ch == ']' );
-                    const bool bBreak   = bBracket || ( angleDepth == 0 && ch == ' ' );
-                    if ( bBreak == false )
-                    {
-                        if ( start == string_view::npos )
-                            start = index;
-                        continue;
-                    }
-                    if ( start != string_view::npos )
-                        listToken.push_back( usage.substr( start, index - start ) );
-                    start = string_view::npos;
-                    if ( bBracket )
-                        listToken.push_back( usage.substr( index, 1 ) );
-                }
-                return listToken;
-            }
-
-            /** @brief 펼친 꼴들의 뒤에 @p listSuffix 의 꼴을 하나씩 이어 붙인 모든 조합으로 바꿉니다. */
-            static void appendProduct( vector<UsageSequence>& inoutList, const vector<UsageSequence>& listSuffix )
-            {
-                vector<UsageSequence> listProduct;
-                for ( const UsageSequence& head : inoutList )
-                {
-                    for ( const UsageSequence& tail : listSuffix )
-                    {
-                        UsageSequence joined = head;
-                        joined.insert( joined.end(), tail.begin(), tail.end() );
-                        listProduct.push_back( std::move( joined ) );
-                    }
-                }
-                inoutList = std::move( listProduct );
-            }
-
-            /** @brief @p index 가 지금 갈래 안의 낱말인가입니다(글 끝 · 다음 갈래 · 묶음 끝이 아니다). */
-            static bool isInBranch( const vector<string_view>& listToken, size_t index )
-            {
-                if ( index >= listToken.size() )
-                    return false;
-                return listToken[index] != "|" && listToken[index] != "]";
-            }
-
-            /** @brief `|` 로 나뉜 갈래를 읽어 펼칩니다. @p commandName 이 있으면(맨 바깥) 갈래 앞의 명령 이름은 건너뛴다. */
-            static vector<UsageSequence> parseChoices( const vector<string_view>& listToken, size_t& inoutIndex, string_view commandName )
-            {
-                vector<UsageSequence> listResult;
-                uint32                branchCount = 0;
-                while ( true )
-                {
-                    const bool bRepeatsName = commandName.empty() == false && inoutIndex < listToken.size() && StringUtil::equals( listToken[inoutIndex], commandName, TextCase::IgnoreCase );
-                    if ( bRepeatsName )
-                        ++inoutIndex;
-                    vector<UsageSequence> listBranch( 1 );
-                    while ( isInBranch( listToken, inoutIndex ) )
-                    {
-                        const string_view token = listToken[inoutIndex++];
-                        if ( token == "[" )
-                        {
-                            vector<UsageSequence> listInner = parseChoices( listToken, inoutIndex, string_view{} );
-                            ++inoutIndex;             // `]`
-                            listInner.emplace_back(); // 묶음은 통째로 뺄 수 있다
-                            appendProduct( listBranch, listInner );
-                        }
-                        else if ( token == kEllipsis )
-                        {
-                            for ( UsageSequence& sequence : listBranch )
-                            {
-                                if ( sequence.empty() == false )
-                                    sequence.back()._bRepeats = SW_TRUE;
-                            }
-                        }
-                        else
-                        {
-                            UsageWord  word{ token };
-                            const bool bRepeats = StringUtil::endsWith( token, kEllipsis ) || StringUtil::endsWith( token, "...>" );
-                            word._bRepeats      = bRepeats ? SW_TRUE : SW_FALSE;
-                            for ( UsageSequence& sequence : listBranch )
-                            {
-                                sequence.push_back( word );
-                            }
-                        }
-                    }
-                    ++branchCount;
-                    for ( UsageSequence& sequence : listBranch )
-                    {
-                        listResult.push_back( std::move( sequence ) );
-                    }
-                    if ( inoutIndex >= listToken.size() || listToken[inoutIndex] != "|" )
-                        break;
-                    ++inoutIndex;
-                }
-                if ( branchCount > 1 )
-                {
-                    for ( UsageSequence& sequence : listResult )
-                    {
-                        if ( sequence.empty() == false )
-                            sequence.front()._bBranchHead = SW_TRUE;
-                    }
-                }
-                return listResult;
             }
 
             /** @brief 그대로 치는 낱말인가입니다. `<…>` 는 자리 이름이고, 맨 낱말은 고르기의 갈래(`off` · `read|delete`)일 때만 값이다(`[count]` 는 자리 이름). */
@@ -193,6 +120,7 @@ namespace sw
 
             static string_view stripEllipsis( string_view text )
             {
+                constexpr string_view kEllipsis = DevCommandUsageParser::kEllipsis;
                 return StringUtil::endsWith( text, kEllipsis ) ? text.substr( 0, text.size() - kEllipsis.size() ) : text;
             }
 
@@ -240,19 +168,6 @@ namespace sw
                 }
             }
 
-            /** @brief 낱말 하나를 이어 붙입니다(공백이 있으면 큰따옴표로 감쌉니다). */
-            static void appendToken( string& inoutText, string_view token )
-            {
-                if ( inoutText.empty() == false )
-                    inoutText += ' ';
-                const bool bQuote = token.find( ' ' ) != string_view::npos;
-                if ( bQuote )
-                    inoutText += '"';
-                inoutText += token;
-                if ( bQuote )
-                    inoutText += '"';
-            }
-
             /** @brief 후보들의 공통 접두어(대소문자 무시)의 길이입니다. */
             static size_t computeCommonPrefixLength( const vector<string>& listCandidate )
             {
@@ -280,11 +195,12 @@ namespace sw
         using Internal = DevConsoleCompletionInternal;
         outListCandidate.clear();
         // 친 줄에는 비밀 인자가 들 수 있다 — 낱말 사본을 지우고, 빈 낱말을 덧붙여 목록을 늘리지 않는다(늘며 옮긴 짧은 글 사본은 지울 수 없다).
-        vector<string>                        listToken = StringUtil::splitQuotedTokens( line );
-        const Internal::ScopedTokenSecureZero zeroToken{ listToken };
-        const bool                            bAppend    = Internal::isStartingToken( line, listToken );
-        const size_t                          tokenCount = listToken.size() + ( bAppend ? 1 : 0 );
-        const string_view                     partial    = bAppend ? string_view{} : string_view{ listToken.back() };
+        vector<string>    listToken = StringUtil::splitQuotedTokens( line );
+        const ScopeExit   zeroToken{ [&listToken]()
+        { StringUtil::wipeSecret( listToken ); } };
+        const bool        bAppend    = Internal::isStartingToken( line, listToken );
+        const size_t      tokenCount = listToken.size() + ( bAppend ? 1 : 0 );
+        const string_view partial    = bAppend ? string_view{} : string_view{ listToken.back() };
 
         if ( tokenCount == 1 )
         {
@@ -295,10 +211,11 @@ namespace sw
             const string_view usage = source.findUsage( listToken[0] );
             if ( usage.empty() )
                 return;
-            const vector<string_view>             listUsageToken = Internal::splitUsage( usage );
-            size_t                                index          = 0;
-            const vector<Internal::UsageSequence> listSequence   = Internal::parseChoices( listUsageToken, index, listToken[0] );
-            const size_t                          position       = tokenCount - 2; // 명령 이름 뒤 0 부터
+            bool                                  bValid       = false;
+            const vector<Internal::UsageSequence> listSequence = DevCommandUsageParser::parse<Internal::SequenceBuilder>( usage, bValid );
+            if ( bValid == false )
+                return;
+            const size_t position = tokenCount - 2; // 명령 이름 뒤 0 부터
             for ( const Internal::UsageSequence& sequence : listSequence )
             {
                 const Internal::UsageWord* pWord = Internal::findWord( sequence, position );
@@ -317,10 +234,11 @@ namespace sw
         if ( listCandidate.empty() )
             return false;
 
-        vector<string>                        listToken = StringUtil::splitQuotedTokens( inoutLine ); // 늘리지 않고 지운다(`collectCandidates` 와 같다)
-        const Internal::ScopedTokenSecureZero zeroToken{ listToken };
-        const bool                            bAppend   = Internal::isStartingToken( inoutLine, listToken );
-        const size_t                          keptCount = bAppend ? listToken.size() : listToken.size() - 1;
+        vector<string>  listToken = StringUtil::splitQuotedTokens( inoutLine ); // 늘리지 않고 지운다(`collectCandidates` 와 같다)
+        const ScopeExit zeroToken{ [&listToken]()
+        { StringUtil::wipeSecret( listToken ); } };
+        const bool      bAppend   = Internal::isStartingToken( inoutLine, listToken );
+        const size_t    keptCount = bAppend ? listToken.size() : listToken.size() - 1;
 
         string replacement;
         if ( listCandidate.size() == 1 )
@@ -337,9 +255,12 @@ namespace sw
         rebuilt.reserve( rebuiltSize > inoutLine.capacity() ? rebuiltSize : inoutLine.capacity() );
         for ( size_t tokenIndex = 0; tokenIndex < keptCount; ++tokenIndex )
         {
-            Internal::appendToken( rebuilt, listToken[tokenIndex] );
+            StringUtil::appendQuotedToken( rebuilt, listToken[tokenIndex] );
         }
-        Internal::appendToken( rebuilt, replacement );
+        if ( replacement.empty() == false )
+            StringUtil::appendQuotedToken( rebuilt, replacement );
+        else if ( rebuilt.empty() == false )
+            rebuilt += ' ';                                                             // 공통 접두어가 없으면 새 낱말을 칠 자리만 남긴다
         const bool bFolder = replacement.empty() == false && replacement.back() == '/'; // 폴더 안을 이어 완성한다
         if ( listCandidate.size() == 1 && bFolder == false )
             rebuilt += ' ';

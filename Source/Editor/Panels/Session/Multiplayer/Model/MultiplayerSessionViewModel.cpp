@@ -98,7 +98,7 @@ namespace sw::editor
             /** @brief `netplay.server <명령>` — 서버 표준 입력에 한 줄을 보냅니다(`pause` · `step 3` · `resume` · 서버 개발 명령). */
             static DevCommandResult runServer( const vector<string>& listArgument )
             {
-                const string                   command  = StringUtil::join( listArgument, " " );
+                const string                   command  = StringUtil::joinQuotedTokens( listArgument );
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 const bool                     bSent    = pSession != nullptr && pSession->sendServerCommand( command );
                 if ( bSent == false )

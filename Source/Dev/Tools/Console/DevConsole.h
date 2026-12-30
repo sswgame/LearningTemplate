@@ -41,7 +41,7 @@ namespace sw
      * @brief 개발 콘솔 한 개입니다(입력 기록 · 출력 줄을 듭니다).
      * @details 한 줄의 해석 순서 — ① 개발 명령(이 콘솔의 지역 명령, 다음이 `DevCommandRegistrySubsystem`. 내장 `help` · `get` · `set` · `clear` 도 명령 등록 줄이다)
      *          ② 전역 변수 이름으로 시작하면 값 하나는 읽기, 그 뒤가 있으면 쓰기(`gv_timeScale 0.5`). 쓰기는 `setValueFromString` 이라
-     *          변경 콜백이 불린다(패널 · 명령줄과 같은 길). 답은 출력 줄에 쌓고 로그(`DevConsole`)에도 남긴다 — 에디터 Output Log 에 보인다.
+     *          변경 콜백이 불린다(패널 · 명령줄과 같은 길). 답은 출력 줄에 쌓고 로그(`DevCommand.Reply` · `DevCommand.Failed`)에도 남긴다 — 에디터 Output Log 에 보인다.
      */
     REFLECT( DevReflect )
     class SW_DEV_TOOLS_API DevConsole

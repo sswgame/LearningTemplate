@@ -427,6 +427,13 @@ namespace sw
          *          나누기는 `split`(따옴표 `"`, 빈 토큰 버림)이고 여기서는 따옴표 글자만 뺀다.
          */
         [[nodiscard]] static vector<string> splitQuotedTokens( string_view line );
+        /**
+         * @brief `splitQuotedTokens` 의 짝입니다. @p inoutLine 뒤에 낱말 하나를 공백으로 띄워 붙이고, 공백이 들었거나 빈 낱말은 큰따옴표로 감쌉니다.
+         * @details 나눈 낱말로 명령 줄을 다시 지을 때 쓴다(자동완성 · 원격 명령). 따옴표 글자는 나눌 때 빠지므로 낱말에 넣을 수 없다.
+         */
+        static void appendQuotedToken( string& inoutLine, string_view token );
+        /** @brief 낱말 목록을 `appendQuotedToken` 으로 이은 명령 줄입니다. `splitQuotedTokens` 로 나누면 같은 낱말이 됩니다. */
+        [[nodiscard]] static string joinQuotedTokens( span<const string> listToken );
 
         /** @brief 문자열 길이(문자 수)를 반환합니다. */
         static uint32 strlen( const utf8* pStr );

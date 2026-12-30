@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Memory/Memory.h"
+#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Panels/Session/Multiplayer/IMultiplayerTab.h"
@@ -36,18 +38,22 @@ namespace sw::editor
         /** @brief 하이어라키 칸의 너비(창 너비에 대한 비율)입니다. */
         static constexpr float32 kTreeWidthRatio = 0.4f;
 
-        /** @brief 입력줄의 Tab 자동완성입니다 — 게임 콘솔과 같은 규칙(이름 · 인자)으로 줄을 늘립니다. 사용자 자료는 탭의 ViewModel 입니다. */
+        /** @brief 입력줄의 Tab 자동완성입니다 — 게임 콘솔과 같은 규칙(이름 · 인자)으로 줄을 늘립니다. 줄 사본에는 비밀 인자가 들 수 있어 다 쓰면 지운다. 사용자 자료는 탭입니다. */
         static int32 onCommandLineEdit( ImGuiInputTextCallbackData* pData )
         {
             if ( pData->EventFlag != ImGuiInputTextFlags_CallbackCompletion )
                 return 0;
-            string         line( pData->Buf, static_cast<size_t>( pData->BufTextLen ) );
-            vector<string> listCandidate;
-            if ( static_cast<const MultiplayerInspectorViewModel*>( pData->UserData )->complete( line, listCandidate ) )
+            MultiplayerInspectorTab* pTab = static_cast<MultiplayerInspectorTab*>( pData->UserData );
+            string                   line( pData->Buf, static_cast<size_t>( pData->BufTextLen ) );
+            vector<string>           listCandidate;
+            if ( pTab->_viewModel.complete( line, listCandidate ) )
             {
                 pData->DeleteChars( 0, pData->BufTextLen );
                 pData->InsertChars( 0, line.c_str() );
             }
+            StringUtil::wipeSecret( line );
+            if ( listCandidate.size() > 1 )
+                pTab->_bScrollConsoleToEnd = SW_TRUE; // 후보가 결과 줄 끝에 붙었다
             return 0;
         }
 
@@ -188,10 +194,11 @@ namespace sw::editor
         constexpr ImGuiInputTextFlags kFlags = ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackCompletion;
         EditorWidth::fill().applyToNextItem();
         const bool bEntered = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##InspectorCommand" ), SW_LOCKEY( "EditorMultiplayer", "InspectorConsoleHint" ), _commandLine.data(),
-                                                                _commandLine.capacity(), kFlags, &onCommandLineEdit, &_viewModel );
+                                                                _commandLine.capacity(), kFlags, &onCommandLineEdit, this );
         if ( bEntered )
         {
-            _viewModel.execute( _commandLine.c_str() ); // 결과(오류 포함)는 결과 줄에 남는다 — 다음 프레임에 모은다
+            _viewModel.execute( _commandLine.c_str() );                         // 결과(오류 포함)는 결과 줄에 남는다 — 다음 프레임에 모은다
+            Memory::secureZero( _commandLine.data(), _commandLine.capacity() ); // 친 줄에 비밀 인자가 들 수 있다. ImGui 가 쓴 칸 전체를 지운다
             _commandLine.clear();
             _bScrollConsoleToEnd = SW_TRUE;
             ImGui::SetKeyboardFocusHere( kFocusPreviousItem );

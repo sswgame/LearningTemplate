@@ -18,6 +18,6 @@ namespace sw
     {
         static constexpr const utf8* kRun = "run";
 
-        static DevCommandResult run( const DevCommandRegistration& command, const vector<string>& listArgument ) { return test::ReflectedMethod<DevCommandResult( const DevCommandRegistration&, const vector<string>& )>::callStatic<DevCommandRegistrySubsystem>( kRun, command, listArgument ); }
+        static DevCommandResult run( const DevCommandRegistration& command, const vector<string>& listArgument ) { return test::ReflectedMethod<DevCommandResult( const DevCommandRegistration&, const vector<string>&, const DevConsole* )>::callStatic<DevCommandRegistrySubsystem>( kRun, command, listArgument, nullptr ); }
     };
 } // namespace sw

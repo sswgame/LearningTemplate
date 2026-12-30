@@ -2,16 +2,16 @@
 
 #include "Editor/Base/Workspace/NetPlay/EditorRemoteInspector.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Tools/Console/DevConsole.h"
 #include "Dev/Tools/Console/DevConsoleCompletion.h"
 
 #include "Engine/Diagnostics/Observability/DebugChannel.h"
-
-#include <algorithm>
 
 // 원격 인스펙터는 디버그 채널을 쓴다 — 채널은 개발 명령과 함께만 있다(배포 구성에는 없다, `DebugChannel.h`).
 
@@ -167,10 +167,10 @@ namespace sw::editor
     bool EditorRemoteInspector::dumpObject( string_view name )
     {
         _selectedName = string( name );
-        string                                   body;
-        StringBuilder<constant::buffer::kMax256> commandLine; // 원격이 받는 명령이라 이름이 잘리면 다른 오브젝트를 찾는다
-        commandLine.appendFormat( "object.dump %#", _selectedName );
-        const bool bOk = request( commandLine.view(), body );
+        string body;
+        string commandLine{ "object.dump" };
+        StringUtil::appendQuotedToken( commandLine, _selectedName ); // 이름에 공백이 있어도 인자 하나다
+        const bool bOk = request( commandLine, body );
         _dumpText      = bOk ? std::move( body ) : _lastError;
         ++_revision;
         return bOk;
@@ -181,8 +181,9 @@ namespace sw::editor
         const string_view trimmed = StringUtil::trim( line );
         if ( trimmed.empty() )
             return true;
+        // 게임 콘솔처럼 남기는 줄은 비밀 인자를 가린다(`set <비밀 변수> <값>`). 보내는 줄은 원래 줄이다.
         StringBuilder<constant::buffer::kMax256> lineBuilder;
-        lineBuilder.appendFormat( "> %#", trimmed );
+        lineBuilder.appendFormat( "> %#", DevConsole{}.makeMaskedLine( trimmed ) );
         appendConsoleLine( lineBuilder.toString() );
         string     body;
         const bool bOk = request( trimmed, body );
@@ -201,16 +202,17 @@ namespace sw::editor
 
     void EditorRemoteInspector::appendConsoleLine( string line )
     {
-        _listConsoleLine.push_back( std::move( line ) );
+        VectorUtil::pushKeepingLast( _listConsoleLine, std::move( line ), kMaxConsoleLine );
         ++_revision;
-        if ( _listConsoleLine.size() > kMaxConsoleLine )
-            _listConsoleLine.erase( _listConsoleLine.begin(), _listConsoleLine.begin() + static_cast<ptrdiff_t>( _listConsoleLine.size() - kMaxConsoleLine ) );
     }
 
-    bool EditorRemoteInspector::complete( string& inoutLine, vector<string>& outListCandidate ) const
+    bool EditorRemoteInspector::complete( string& inoutLine, vector<string>& outListCandidate )
     {
         const RemoteCompletionSource source{ _listUsage, _listObjectRow };
         DevConsoleCompletion::collectCandidates( inoutLine, source, outListCandidate );
-        return DevConsoleCompletion::apply( inoutLine, outListCandidate );
+        const bool bChanged = DevConsoleCompletion::apply( inoutLine, outListCandidate );
+        if ( outListCandidate.size() > 1 )
+            appendConsoleLine( StringUtil::join( outListCandidate, "  " ) );
+        return bChanged;
     }
 } // namespace sw::editor
