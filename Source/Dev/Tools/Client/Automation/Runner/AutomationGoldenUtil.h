@@ -79,7 +79,8 @@ namespace sw
         AutomationGoldenLimits _limits{};
         PROPERTY( Required )
         float64 _nearLimitRatio{ 0.0 }; ///< 한 축이 상한의 이 비율을 넘으면 근접(0..1 사이, 끝 제외)
-        /// `<AdvanceSimulation>`(그리지 않는 진행)의 마지막 이 수만큼은 그린다 — TAA 기록 · 노출 적응 · GPU 입자가 사진 전에 자리 잡게. 시나리오마다 다르면 단계의 `drawn` 이 덮는다.
+        /// `<AdvanceSimulation>`(그리지 않는 진행)의 마지막 이 수만큼은 그린다 — TAA 기록 · 노출 적응 · GPU 입자가 사진 전에 자리 잡게.
+        /// 재지 않는 부하 실행의 `render="true"` 진행은 앞 이 수만큼의 호스트 프레임만 그린다(`AutomationStepTimeline::openRenderedAdvanceSpan`).
         PROPERTY( Required )
         uint32 _advanceDrawnFrames{ 0 };
 

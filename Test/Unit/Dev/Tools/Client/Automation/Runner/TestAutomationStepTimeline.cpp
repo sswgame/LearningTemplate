@@ -1,4 +1,4 @@
-// AutomationStepTimelineTest — 실행기가 그리지 않는 프레임에 거는 배속(`planGameSteps` · `recordGameStep`): 진행 구간은 뒤 단계의 프레임을 넘지 않고, 조건 대기는 1 배속과 같은 걸음에서 끝난다(nogpu).
+// AutomationStepTimelineTest — 실행기가 그리지 않는 프레임에 거는 배속(`planGameSteps` · `recordGameStep`)과 진행 구간의 그리는 프레임 수: 진행 구간은 뒤 단계의 프레임을 넘지 않고, 조건 대기는 1 배속과 같은 걸음에서 끝난다(nogpu).
 #include "pch.h"
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
@@ -83,18 +83,18 @@ SW_TEST_CASE( AutomationStepTimelineTest, StepsArePackedOnlyIntoUndrawnFrames )
  */
 SW_TEST_CASE( AutomationStepTimelineTest, PackedAdvanceSpanEndsOnTheSameFrame )
 {
-    constexpr uint32 kFirstFrame      = 10;
-    constexpr uint32 kArrTimeScale[]  = { 1, 2, 3, 8, 16 };
+    constexpr uint32 kFirstFrame     = 10;
+    constexpr uint32 kArrTimeScale[] = { 1, 2, 3, 8, 16 };
     constexpr uint32 kArrSpanFrame[] = { 1, 2, 5, 8, 9, 33 };
     for ( const uint32 timeScale : kArrTimeScale )
     {
         for ( const uint32 spanFrames : kArrSpanFrame )
         {
             AutomationStepTimeline run;
-            run._frameIndex                  = kFirstFrame;
+            run._frameIndex          = kFirstFrame;
             run._packedAdvanceFrames = spanFrames;
-            uint32 hostFrameCount            = 0;
-            uint32 plannedStepCount          = 1; // 구간의 첫 프레임은 그 프레임의 `onFrameBegin` 이 구간을 열어 계획이 없다
+            uint32 hostFrameCount    = 0;
+            uint32 plannedStepCount  = 1; // 구간의 첫 프레임은 그 프레임의 `onFrameBegin` 이 구간을 열어 계획이 없다
             while ( run._packedAdvanceFrames > 0 )
             {
                 for ( uint32 step = 1; step < plannedStepCount; ++step )
@@ -123,13 +123,66 @@ SW_TEST_CASE( AutomationStepTimelineTest, PackedAdvanceSpanEndsOnTheSameFrame )
 }
 
 /**
+ * @brief [AutomationStepTimelineTest] 모두 그리는 진행은 재지 않는 부하 실행에서만 그리는 호스트 프레임이 상한까지로 줄고, 재는 실행은 모든 프레임을 그린다. 시나리오 프레임 수는 같다
+ * @details 변이: 재는 실행에도 구간을 열면 측정 창의 프레임 수가 준다. 그리는 수를 세지 않으면 재지 않는 실행이 모두 그리거나 하나도 그리지 않는다.
+ */
+SW_TEST_CASE( AutomationStepTimelineTest, OnlyUnmeasuredLoadCapsDrawnFramesOfRenderedSpan )
+{
+    constexpr uint32 kDrawnFrameLimit = 16;
+    constexpr uint32 kArrTimeScale[]  = { 1, 8 };
+    constexpr uint32 kArrSpanFrame[]  = { 1, 15, 16, 17, 30, 120, 960 };
+    for ( const bool bLoadMeasured : { false, true } )
+    {
+        for ( const uint32 timeScale : kArrTimeScale )
+        {
+            for ( const uint32 spanFrames : kArrSpanFrame )
+            {
+                AutomationStepTimeline run;
+                run.openRenderedAdvanceSpan( spanFrames, bLoadMeasured, kDrawnFrameLimit );
+                uint32 hostFrameCount   = 0;
+                uint32 drawnFrameCount  = 0;
+                uint32 plannedStepCount = 1;
+                while ( run._frameIndex < spanFrames )
+                {
+                    if ( run.takeSkippedAdvanceFrame() == false )
+                        ++drawnFrameCount;
+                    for ( uint32 step = 1; step < plannedStepCount; ++step )
+                    {
+                        SW_EXPECT_TRUE( run.recordGameStep( false ) == GameStepFlow::Continue );
+                    }
+                    ++run._frameIndex;
+                    if ( run._packedAdvanceFrames > 0 )
+                        --run._packedAdvanceFrames;
+                    ++hostFrameCount;
+                    plannedStepCount = run.planGameSteps( timeScale );
+                }
+                // 재지 않는 실행은 첫 호스트 프레임이 한 걸음, 뒤는 배속만큼이다. 재는 실행은 구간을 열지 않아 프레임마다 한 걸음이다.
+                const uint32 expectedHostFrames  = bLoadMeasured ? spanFrames : 1 + ( spanFrames - 1 + timeScale - 1 ) / timeScale;
+                const uint32 expectedDrawnFrames = bLoadMeasured || expectedHostFrames < kDrawnFrameLimit ? expectedHostFrames : kDrawnFrameLimit;
+                SW_EXPECT_EQUAL( spanFrames, run._frameIndex );
+                SW_EXPECT_EQUAL( expectedHostFrames, hostFrameCount );
+                SW_EXPECT_EQUAL( expectedDrawnFrames, drawnFrameCount );
+                SW_EXPECT_FALSE( run.takeSkippedAdvanceFrame() ); // 구간 뒤의 프레임은 그린다
+            }
+        }
+    }
+
+    // 상한을 다 쓰지 않은 구간 뒤의 그리지 않는 구간은 첫 프레임부터 그리지 않는다.
+    AutomationStepTimeline next;
+    next.openRenderedAdvanceSpan( 1, false, kDrawnFrameLimit );
+    SW_EXPECT_FALSE( next.takeSkippedAdvanceFrame() );
+    next.openSkippedAdvanceSpan( 2 );
+    SW_EXPECT_TRUE( next.takeSkippedAdvanceFrame() );
+}
+
+/**
  * @brief [AutomationStepTimelineTest] 배속으로 기다린 조건 대기는 1 배속과 같은 걸음에서, 같은 붙잡은 프레임 수로 놓이거나 시한에 닿는다
  * @details 변이: 조건이 선 걸음을 세거나(붙잡은 프레임 수가 하나 많다) 프레임을 닫지 않으면(걸음이 배율만큼 더 돈다) 뒤 단계가 1 배속과 다른 게임 상태를 본다.
  */
 SW_TEST_CASE( AutomationStepTimelineTest, PackedWaitEndsOnTheSameStepAsOneTimeSpeed )
 {
-    constexpr uint32 kArrTimeScale[]     = { 2, 3, 8, 16 };
-    constexpr uint32 kArrReadyAfter[]    = { 1, 2, 7, 8, 9, 16, 17, 100 };
+    constexpr uint32 kArrTimeScale[]    = { 2, 3, 8, 16 };
+    constexpr uint32 kArrReadyAfter[]   = { 1, 2, 7, 8, 9, 16, 17, 100 };
     constexpr uint32 kArrTimeoutFrame[] = { 1, 3, 8, 50, 1000 };
     for ( const uint32 timeoutFrames : kArrTimeoutFrame )
     {
