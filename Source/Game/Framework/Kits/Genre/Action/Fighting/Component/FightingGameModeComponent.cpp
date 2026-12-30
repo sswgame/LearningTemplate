@@ -30,7 +30,6 @@ namespace sw
             static constexpr uint8 kLeft    = 4;
             static constexpr uint8 kRight   = 6;
             static constexpr uint8 kFirst   = 1;
-            static constexpr uint8 kLast    = 9;
 
             /** @brief 화면 쪽 @p side(+1 이면 오른쪽을 본다)에서 상대 쪽(앞)과 반대쪽(뒤)입니다. */
             static uint8 getForwardDirection( int32 side ) { return side > 0 ? kRight : kLeft; }
@@ -125,7 +124,7 @@ namespace sw
 
     bool FightingGameModeComponent::submitPlayerInput( uint8 direction, uint16 pressedButtons )
     {
-        const bool bDirectionValid = FightingGameModeComponentInternal::kFirst <= direction && direction <= FightingGameModeComponentInternal::kLast;
+        const bool bDirectionValid = FightingGameModeComponentInternal::kFirst <= direction && direction <= kLastDirection;
         const bool bFighting       = isAcceptingInput() && _setup.isActive() == false;
         if ( bFighting == false || bDirectionValid == false )
             return false;
@@ -137,32 +136,6 @@ namespace sw
     bool FightingGameModeComponent::submitPlayerDraft( const hashed_string& choice )
     {
         return _setup.submit( getLocalPlayer(), choice ) == DraftResult::Ok;
-    }
-
-    bool FightingGameModeComponent::placeFighters( float32 distance, float32 opponentX )
-    {
-        const bool bFighting = isAcceptingInput() && _setup.isActive() == false;
-        if ( bFighting == false )
-            return false;
-        FightingMatch& match = requireMatch();
-        match.setFighterPosition( kOpponent, opponentX, 0.0f );
-        match.setFighterPosition( kPlayer, match.getFighter( kOpponent )._x - distance, 0.0f );
-        return true;
-    }
-
-    bool FightingGameModeComponent::setHealth( int32 player, int32 health )
-    {
-        return isAcceptingInput() && requireMatch().setFighterHealth( player, health );
-    }
-
-    bool FightingGameModeComponent::holdOpponent( int32 direction, int32 buttons )
-    {
-        const bool bValid = 0 <= direction && direction <= FightingGameModeComponentInternal::kLast && 0 <= buttons;
-        if ( bValid == false )
-            return false;
-        _heldOpponentDirection = static_cast<uint8>( direction );
-        _heldOpponentButtons   = static_cast<uint16>( buttons );
-        return true;
     }
 
     bool FightingGameModeComponent::setTraining( bool bTraining )

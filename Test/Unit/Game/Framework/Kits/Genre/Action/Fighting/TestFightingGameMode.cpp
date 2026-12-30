@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
@@ -23,6 +24,26 @@ using namespace sw;
 
 namespace
 {
+    /** @struct FightingGameModeComponentTestAccess @brief `FightingGameModeComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct FightingGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kMatchField = "_match";
+
+        static optional<float32> findDistance( const FightingGameModeComponent& self ) { return test::ReflectedFieldRead::readReference<optional<FightingMatch>>( self, kMatchField ).transform( &FightingMatch::computeDistance ); }
+        static optional<int32> findOpponentHealth( const FightingGameModeComponent& self )
+        {
+            return test::ReflectedFieldRead::readReference<optional<FightingMatch>>( self, kMatchField ).transform( []( const FightingMatch& match )
+            { return match.getFighter( FightingGameModeComponent::kOpponent )._health; } );
+        }
+        static optional<int32> findRound( const FightingGameModeComponent& self ) { return test::ReflectedFieldRead::readReference<optional<FightingMatch>>( self, kMatchField ).transform( &FightingMatch::getRound ); }
+        static optional<float32> findStageHalfSize( const FightingGameModeComponent& self )
+        {
+            return test::ReflectedFieldRead::readReference<optional<FightingMatch>>( self, kMatchField ).transform( []( const FightingMatch& match )
+            { return match.getSettings()._stageHalfSize; } );
+        }
+        static int32 getDraftBanCount( const FightingGameModeComponent& self ) { return self.getSetup().isActive() ? static_cast<int32>( self.getSetup().findDraft()->getBans().size() ) : 0; }
+    };
+
     constexpr const utf8* kFightingDirectorCatalogXML = R"(<FighterCatalog buttons="1,2,3,4">
   <Fighter id="basic" name="Basic" health="10" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="low" command="3" startSound="LowStart" hitSound="LowHit" blockSound="LowBlocked" startup="3" active="2" recovery="6" damage="10" hitstun="12" blockstun="6" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move></Fighter>
   <Fighter id="other" name="Other" health="20" sidestep="u" sidestepDown="d,n" jump="u/f"><Move id="low" command="3" startSound="LowStart" hitSound="LowHit" blockSound="LowBlocked" startup="3" active="2" recovery="6" damage="10" hitstun="12" blockstun="6" height="Low"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move></Fighter>
@@ -91,7 +112,7 @@ SW_TEST_CASE( FightingGameModeTest, InputBeforeTheMatchOpensIsRefused )
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_EXPECT_FALSE( pGameMode->isAcceptingInput() );
     SW_EXPECT_FALSE( pGameMode->submitPlayerInput( kFightingGameModeNeutral, kFightingGameModeLowButton ) );
-    SW_EXPECT_FALSE( pGameMode->findRound().has_value() );
+    SW_EXPECT_FALSE( FightingGameModeComponentTestAccess::findRound( *pGameMode ).has_value() );
 }
 
 /** @brief [FightingGameModeTest] 캐릭터 카탈로그가 범위에 없으면 오류를 남기고 대전을 열지 않는다 */
@@ -160,7 +181,7 @@ SW_TEST_CASE( FightingGameModeTest, PlayerLowWinsTheMatchAndReportsTheMoney )
     SW_EXPECT_EQUAL( 1, test._soundPlayer.countPosted( "LowStart" ) );
     SW_EXPECT_EQUAL( 1, test._soundPlayer.countPosted( "LowHit" ) );
     SW_EXPECT_EQUAL( 0, test._soundPlayer.countPosted( "LowBlocked" ) );
-    SW_EXPECT_EQUAL( 0, test._pGameMode->findOpponentHealth().value() );
+    SW_EXPECT_EQUAL( 0, FightingGameModeComponentTestAccess::findOpponentHealth( *test._pGameMode ).value() );
     SW_EXPECT_FALSE( test._pGameMode->isAcceptingInput() );
 
     vector<MinigameResultValue> listValue;
@@ -191,16 +212,16 @@ SW_TEST_CASE( FightingGameModeTest, DraftPicksTheFighters )
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getDrafting() );
+    SW_EXPECT_EQUAL( 1, ( test._pGameMode->getSetup().isActive() ? 1 : 0 ) );
     SW_EXPECT_FALSE( test._pGameMode->submitPlayerInput( kFightingGameModeNeutral, kFightingGameModeLowButton ) );
     SW_EXPECT_TRUE( test._pGameMode->submitPlayerDraft( "other" ) );
     SW_EXPECT_FALSE( test._pGameMode->submitPlayerDraft( "basic" ) ); // 컴퓨터 차례
-    for ( int32 frame = 0; frame < kFightingGameModeFrameLimit * 4 && test._pGameMode->getDrafting() != 0; ++frame )
+    for ( int32 frame = 0; frame < kFightingGameModeFrameLimit * 4 && ( test._pGameMode->getSetup().isActive() ? 1 : 0 ) != 0; ++frame )
     {
         test._manager.update( GameSeconds{ kFightingGameModeFrame } );
     }
-    SW_EXPECT_EQUAL( 0, test._pGameMode->getDrafting() );
-    SW_EXPECT_EQUAL( 10, test._pGameMode->findOpponentHealth().value() );
+    SW_EXPECT_EQUAL( 0, ( test._pGameMode->getSetup().isActive() ? 1 : 0 ) );
+    SW_EXPECT_EQUAL( 10, FightingGameModeComponentTestAccess::findOpponentHealth( *test._pGameMode ).value() );
     test._manager.endPlay();
 }
 
@@ -215,24 +236,24 @@ SW_TEST_CASE( FightingGameModeTest, StageVoteSizesTheArena )
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getStageVoting() );
+    SW_EXPECT_EQUAL( 1, ( test._pGameMode->getSetup().isStagePhase() ? 1 : 0 ) );
     SW_EXPECT_TRUE( test._pGameMode->submitPlayerDraft( "small" ) );
-    for ( int32 frame = 0; frame < kFightingGameModeFrameLimit * 4 && test._pGameMode->getDraftBanCount() < 2; ++frame )
+    for ( int32 frame = 0; frame < kFightingGameModeFrameLimit * 4 && FightingGameModeComponentTestAccess::getDraftBanCount( *test._pGameMode ) < 2; ++frame )
     {
         test._manager.update( GameSeconds{ kFightingGameModeFrame } );
     }
     SW_EXPECT_FALSE( test._pGameMode->submitPlayerDraft( "small" ) ); // 금지한 무대
     SW_EXPECT_TRUE( test._pGameMode->submitPlayerDraft( "huge" ) );
-    for ( int32 frame = 0; frame < kFightingGameModeFrameLimit * 4 && test._pGameMode->getDrafting() != 0; ++frame )
+    for ( int32 frame = 0; frame < kFightingGameModeFrameLimit * 4 && ( test._pGameMode->getSetup().isActive() ? 1 : 0 ) != 0; ++frame )
     {
         test._manager.update( GameSeconds{ kFightingGameModeFrame } );
     }
-    SW_EXPECT_EQUAL( 0, test._pGameMode->getDrafting() );
+    SW_EXPECT_EQUAL( 0, ( test._pGameMode->getSetup().isActive() ? 1 : 0 ) );
     const hashed_string picked = test._pGameMode->getSetup()._pickedStage;
     SW_EXPECT_TRUE( picked == hashed_string( "huge" ) || picked == hashed_string( "wide" ) || picked == hashed_string( "middle" ) );
     SW_EXPECT_FALSE( picked == hashed_string( "small" ) );
-    SW_REQUIRE_TRUE( test._pGameMode->findStageHalfSize().has_value() );
-    SW_EXPECT_EQUAL( test._fighters.findStage( picked )->_halfSize, test._pGameMode->findStageHalfSize().value() );
+    SW_REQUIRE_TRUE( FightingGameModeComponentTestAccess::findStageHalfSize( *test._pGameMode ).has_value() );
+    SW_EXPECT_EQUAL( test._fighters.findStage( picked )->_halfSize, FightingGameModeComponentTestAccess::findStageHalfSize( *test._pGameMode ).value() );
     test._manager.endPlay();
 }
 
@@ -306,12 +327,12 @@ SW_TEST_CASE( FightingGameModeTest, TrainingReopensTheMatchWithAStandingOpponent
     SW_REQUIRE_TRUE( test._pGameMode->setTraining( true ) );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getTraining() );
     SW_EXPECT_NEAR( 0.0f, test._pGameMode->computeSecondsRemaining(), 1.0e-4f ); // 훈련 대전은 라운드 시간이 없다
-    const float32 distance = test._pGameMode->findDistance().value();
+    const float32 distance = FightingGameModeComponentTestAccess::findDistance( *test._pGameMode ).value();
     for ( int32 frame = 0; frame < kFightingGameModeFrameLimit; ++frame )
     {
         test._manager.update( GameSeconds{ kFightingGameModeFrame } );
     }
-    SW_EXPECT_NEAR( distance, test._pGameMode->findDistance().value(), 1.0e-4f ); // 컴퓨터 상대라면 닿는 거리까지 걸어온다
+    SW_EXPECT_NEAR( distance, FightingGameModeComponentTestAccess::findDistance( *test._pGameMode ).value(), 1.0e-4f ); // 컴퓨터 상대라면 닿는 거리까지 걸어온다
     SW_EXPECT_TRUE( test._pGameMode->isAcceptingInput() );
 
     Archive written;
