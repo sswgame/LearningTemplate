@@ -102,7 +102,7 @@ namespace sw::editor
         string                              _gameDataEditError; ///< 마지막으로 거절된 표 편집의 이유. 다음 편집이 되거나 문서를 다시 읽으면 지운다
         /** @brief 표 편집기가 본 모델의 게임 데이터 읽기 횟수입니다. 다르면 표 편집기 상태(고른 칸 · 되돌리기 위치)를 지운다. */
         uint32 _seenGameDataLoadCount;
-        /** @brief 진행도 · 보이는 줄을 센 때의 표 판(`DataTableViewModel::getSheetRevision`)입니다. 0 이면 아직 세지 않았다. 표 전체를 훑으니 판 · 검색어 · 보기가 그대로인 프레임은 다시 세지 않는다. */
+        /** @brief 진행도 · 보이는 줄을 센 때의 표 판(`LocalizationSheetEditModel::getSheetRevision`)입니다. 0 이면 아직 세지 않았다. 표 전체를 훑으니 판 · 검색어 · 보기가 그대로인 프레임은 다시 세지 않는다. */
         uint32                                  _progressRevision;
         uint32                                  _visibleRevision;
         fixed_string<constant::buffer::kMax128> _localizationFilter;

@@ -117,4 +117,28 @@ namespace sw::editor
         vector<CatalogXMLElement> _listElement{};
         optional<int32>           _rootIndex{};
     };
+
+    /**
+     * @class CatalogXMLSource
+     * @brief 원문 글과 그것을 훑은 결과를 함께 쥔 XML 하나입니다. 글만 바꾸는 길이 없어 원소 위치가 늘 지금 글의 것이다.
+     * @details 글과 `CatalogXMLText` 를 따로 들면 고칠 때마다 다시 훑는 줄을 부르는 곳마다 적어야 하고, 하나를 빠뜨리면 앞 글의 위치로 새 글을 자른다.
+     *          문서 · 초안 · 부모 문서 · 펼친 글이 모두 이것을 든다(`CatalogDocument` · `CatalogChildDraft` · `ReflectedXMLDocument`).
+     */
+    class SW_EDITOR_API CatalogXMLSource
+    {
+    public:
+        const string&         getText() const { return _text; }
+        const CatalogXMLText& getParsed() const { return _parsed; }
+        /** @brief 원소 @p element 의 원문입니다(자식 · 주석 포함). 글을 바꾸기 전까지 유효합니다. */
+        string_view getElementText( const CatalogXMLElement& element ) const { return string_view{ _text }.substr( element._begin, element._end - element._begin ); }
+
+        /** @brief 글을 @p text 로 바꾸고 훑습니다. 훑지 못해도 글은 든다(글 상자로 고친다 — `getParsed().isParsed()` 가 false). 그때는 그 이유입니다. */
+        [[nodiscard]] expected<void> assign( string text );
+        /** @brief 원문 고치기(`CatalogXMLText` 의 편집 함수)의 결과를 받습니다. 고치기가 실패했거나 훑지 못하는 글이면 앞 글을 그대로 두고 그 이유입니다. */
+        [[nodiscard]] expected<void> accept( expected<string> edited );
+
+    private:
+        string         _text{};
+        CatalogXMLText _parsed{};
+    };
 } // namespace sw::editor

@@ -261,6 +261,24 @@ SW_TEST_CASE( CatalogXMLTextTest, MarkupInsideCommentsAndValuesIsNotAnElement )
     SW_EXPECT_TRUE( parsed.getElement( 0 )._listAttribute[0]._value == "<x> > /" );
 }
 
+// 고치기나 훑기가 진 글은 받지 않아 글과 위치가 늘 짝이 맞는다. 글 상자의 글(`assign`)만 깨진 채로 든다.
+SW_TEST_CASE( CatalogXMLSourceTest, RefusedEditKeepsTextAndPositionsTogether )
+{
+    CatalogXMLSource source;
+    SW_REQUIRE_TRUE( source.assign( "<a><b x=\"1\"/></a>" ).has_value() );
+    SW_EXPECT_FALSE( source.accept( string( "<a><b></a>" ) ).has_value() );
+    SW_EXPECT_FALSE( source.accept( CatalogXMLText::removeAttribute( source.getText(), source.getParsed().getElement( 1 ), "none" ) ).has_value() );
+    SW_EXPECT_TRUE( source.getText() == "<a><b x=\"1\"/></a>" );
+    SW_EXPECT_TRUE( source.getElementText( source.getParsed().getElement( 1 ) ) == "<b x=\"1\"/>" );
+
+    SW_REQUIRE_TRUE( source.accept( CatalogXMLText::setAttributeValue( source.getText(), source.getParsed().getElement( 1 ), "x", "1000" ) ).has_value() );
+    SW_EXPECT_TRUE( source.getElementText( source.getParsed().getElement( 1 ) ) == "<b x=\"1000\"/>" );
+
+    SW_EXPECT_FALSE( source.assign( "<a" ).has_value() );
+    SW_EXPECT_TRUE( source.getText() == "<a" );
+    SW_EXPECT_FALSE( source.getParsed().isParsed() );
+}
+
 // ---------------------------------------------------------------------- 원문 편집: 건드린 곳 말고는 한 글자도 바뀌지 않는다
 
 SW_TEST_CASE( CatalogXMLTextTest, SetAttributeKeepsEverythingElse )

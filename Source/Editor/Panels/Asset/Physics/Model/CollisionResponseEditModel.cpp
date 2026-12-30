@@ -136,12 +136,13 @@ namespace sw::editor
         if ( getResponse( profileIndex, channelIndex ) == response && bStaleLine == false )
             return false;
 
-        CatalogXMLText xml;
-        if ( xml.parse( _document._text ).has_value() == false )
+        CatalogXMLSource source;
+        if ( source.assign( _document._text ).has_value() == false )
         {
             _status = SW_LOCKEY( "EdStatus", "FileNotWellFormedXML" );
             return false;
         }
+        const CatalogXMLText& xml            = source.getParsed();
         const optional<int32> profileElement = findCollisionElement( xml, nullopt, "CollisionProfileDef", kProfileName, profile._name.view() );
         if ( profileElement.has_value() == false )
         {
@@ -154,20 +155,17 @@ namespace sw::editor
         const string     value       = string( EnumNameCache::getEnumName( response ) ); // 파일에 적는 철자는 반사 열거 이름이다
         if ( lineElement.has_value() )
         {
-            edited = bWritten ? CatalogXMLText::setAttributeValue( _document._text, xml.getElement( *lineElement ), kResponseValue, value ) : CatalogXMLText::removeElement( _document._text, xml.getElement( *lineElement ) );
+            edited = bWritten ? CatalogXMLText::setAttributeValue( source.getText(), xml.getElement( *lineElement ), kResponseValue, value ) : CatalogXMLText::removeElement( source.getText(), xml.getElement( *lineElement ) );
         }
         else
         {
-            string text = _document._text;
             if ( listElement.has_value() == false )
             {
-                const expected<string> withList = CatalogXMLText::appendChildElement( text, xml.getElement( *profileElement ), xml.getElements(), kResponseList, {} );
-                if ( withList.has_value() == false || xml.parse( *withList ).has_value() == false )
+                if ( source.accept( CatalogXMLText::appendChildElement( source.getText(), xml.getElement( *profileElement ), xml.getElements(), kResponseList, {} ) ).has_value() == false )
                 {
                     _status = SW_LOCKEY( "EdStatus", "CollisionResponseListNotAdded" );
                     return false;
                 }
-                text        = *withList;
                 listElement = findCollisionElement( xml, findCollisionElement( xml, nullopt, "CollisionProfileDef", kProfileName, profile._name.view() ), kResponseList, {}, {} );
                 if ( listElement.has_value() == false )
                     return false;
@@ -176,7 +174,7 @@ namespace sw::editor
                 CatalogXMLNewAttribute{kResponseChannel, string( channel._name.view() )},
                 CatalogXMLNewAttribute{  kResponseValue,                          value}
             };
-            edited = CatalogXMLText::appendChildElement( text, xml.getElement( *listElement ), xml.getElements(), "CollisionResponseDef", listAttribute );
+            edited = CatalogXMLText::appendChildElement( source.getText(), xml.getElement( *listElement ), xml.getElements(), "CollisionResponseDef", listAttribute );
         }
         if ( edited.has_value() == false || acceptText( std::move( *edited ) ) == false )
         {

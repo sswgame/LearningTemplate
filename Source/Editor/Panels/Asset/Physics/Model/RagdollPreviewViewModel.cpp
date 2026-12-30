@@ -12,7 +12,6 @@
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Config/EditorPaths.h"
-#include "Editor/Base/Workspace/Asset/ReflectedXMLDocument.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Level/Scene/Model/PropertyShapeHandleViewModel.h"
 #include "Editor/Panels/Level/Scene/Model/SceneViewSubsystem.h"
@@ -42,9 +41,8 @@ namespace sw::editor
 {
     namespace
     {
-        /// @brief 에셋 문서의 바디 목록 칸과 바디의 열쇠 칸입니다.
+        /// @brief 에셋 문서의 바디 목록 칸입니다.
         constexpr string_view kBodyList = SW_PROPERTY_NAME_TEXT( PhysicsAsset, _listBody );
-        constexpr string_view kBodyKey  = SW_PROPERTY_NAME_TEXT( PhysicsAssetBodyDef, _bone );
 
         /// @brief 충격의 방향입니다(월드, 길이 1). 옆으로 밀면서 조금 띄운다.
         constexpr float3 kImpulseDirection{ 0.8f, 0.3f, 0.52f };
@@ -73,8 +71,7 @@ namespace sw::editor
     } // namespace
 
     RagdollPreviewViewModel::RagdollPreviewViewModel()
-        : EditorReflectedItemModel{ kBodyList, kBodyKey }
-        , _loadedDiskPath{}
+        : _loadedDiskPath{}
         , _listBodyRow{}
         , _body{}
         , _spawnedAssetPath{}
@@ -90,7 +87,7 @@ namespace sw::editor
 
     bool RagdollPreviewViewModel::applyText( string_view text )
     {
-        if ( _items.editDocument().applyText( text ) == false )
+        if ( _editCopy.applyText( text ) == false )
             return false;
         refreshBodyRows();
         return true;
@@ -98,7 +95,7 @@ namespace sw::editor
 
     bool RagdollPreviewViewModel::saveDocument( AssetWriter& writer )
     {
-        if ( _items.getDocument().saveToFile( writer, _loadedDiskPath ) == false )
+        if ( _editCopy.saveToFile( writer, _loadedDiskPath ) == false )
         {
             _status = SW_LOCKEY( "EdStatus", "PhysicsAssetSaveFailed" );
             return false;
@@ -110,12 +107,12 @@ namespace sw::editor
 
     hashed_string RagdollPreviewViewModel::findHiddenProperty() const
     {
-        return _items.findHiddenProperty( _selectedBody.isSet() ? optional<uint32>{ static_cast<uint32>( _selectedBody.get() ) } : nullopt );
+        return _editCopy.findHiddenProperty( kBodyList, _selectedBody.isSet() ? optional<uint32>{ static_cast<uint32>( _selectedBody.get() ) } : nullopt );
     }
 
     void* RagdollPreviewViewModel::editSelectedBody()
     {
-        PhysicsAsset* pAsset = static_cast<PhysicsAsset*>( _items.editDocument().getInstance() );
+        PhysicsAsset* pAsset = static_cast<PhysicsAsset*>( _editCopy.getInstance() );
         return pAsset != nullptr && _selectedBody.isActiveInRange( pAsset->_listBody.size() ) ? &pAsset->_listBody[static_cast<size_t>( _selectedBody.get() )] : nullptr;
     }
 
@@ -129,13 +126,13 @@ namespace sw::editor
         const void* pBody = editSelectedBody();
         if ( pBody == nullptr )
             return;
-        (void)_items.commitProperty( static_cast<uint32>( _selectedBody.get() ), pBody, *getBodyType(), property ); // 같은 글이면 바뀐 것이 없다
+        (void)_editCopy.commitItemProperty( kBodyList, static_cast<uint32>( _selectedBody.get() ), pBody, *getBodyType(), property ); // 같은 글이면 바뀐 것이 없다
         refreshBodyRows();
     }
 
     void RagdollPreviewViewModel::duplicateSelectedBody()
     {
-        if ( editSelectedBody() == nullptr || _items.duplicate( static_cast<uint32>( _selectedBody.get() ) ) == false )
+        if ( editSelectedBody() == nullptr || _editCopy.duplicateItem( kBodyList, static_cast<uint32>( _selectedBody.get() ) ) == false )
             return;
         _selectedBody.select( _selectedBody.get() + 1 );
         refreshBodyRows();
@@ -145,7 +142,7 @@ namespace sw::editor
     {
         if ( editSelectedBody() == nullptr || _listBodyRow.size() < 2 )
             return;
-        if ( _items.remove( static_cast<uint32>( _selectedBody.get() ) ) == false )
+        if ( _editCopy.removeItem( kBodyList, static_cast<uint32>( _selectedBody.get() ) ) == false )
             return;
         _selectedBody.clear();
         refreshBodyRows();
@@ -153,7 +150,7 @@ namespace sw::editor
 
     void RagdollPreviewViewModel::refreshBodyRows()
     {
-        const PhysicsAsset* pAsset = static_cast<const PhysicsAsset*>( _items.editDocument().getInstance() );
+        const PhysicsAsset* pAsset = static_cast<const PhysicsAsset*>( _editCopy.getInstance() );
         if ( pAsset != nullptr )
             fillRagdollBodyRows( *pAsset, _listBodyRow );
     }
@@ -223,7 +220,7 @@ namespace sw::editor
         _selectedBody.clear();
         _loadedDiskPath = std::move( staged._diskPath );
         // 편집 사본은 원문을 못 읽거나 열지 못하면 비운다. 앞 에셋의 사본이 새 경로에 저장되지 않게 한다.
-        const expected<void> opened = _items.openText( staged._bTextRead != SW_FALSE, *PhysicsAsset::StaticType(), staged._text, path );
+        const expected<void> opened = openEditCopy( staged._bTextRead != SW_FALSE, *PhysicsAsset::StaticType(), staged._text, path );
         if ( opened.has_value() == false )
             SW_LOG_WARNING_ID( "RagdollPreview.EditCopyNotRead", "Ragdoll Preview cannot edit '%#': %#", path, opened.error() );
         _status = SW_LOCKEY( "EdStatus", "Loaded" );

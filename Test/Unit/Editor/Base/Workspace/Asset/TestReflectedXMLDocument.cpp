@@ -146,10 +146,10 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, DuplicateRemoveAndUndoText )
     ReflectedXMLDocument document;
     document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), Internal::kEffect, "test" ).has_value() );
-    SW_EXPECT_TRUE( document.duplicateItem( Internal::kList, 0, "_name" ) );
+    SW_EXPECT_TRUE( document.duplicateItem( Internal::kList, 0 ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, Internal::getEffect( document )._listEmitter.size() );
     SW_EXPECT_EQUAL( string( "Fire_copy" ), Internal::getEffect( document )._listEmitter[1]._name );
-    SW_EXPECT_TRUE( document.duplicateItem( Internal::kList, 0, "_name" ) );
+    SW_EXPECT_TRUE( document.duplicateItem( Internal::kList, 0 ) );
     SW_EXPECT_EQUAL( string( "Fire_copy_copy" ), Internal::getEffect( document )._listEmitter[1]._name );
     SW_EXPECT_TRUE( document.removeItem( Internal::kList, 3 ) );
     SW_EXPECT_EQUAL( size_t{ 3 }, Internal::getEffect( document )._listEmitter.size() );
@@ -172,6 +172,8 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, InheritedDocumentWritesOnlyTheDifference
     const optional<uint32> emitterIndex = Internal::findEmitter( Internal::getEffect( document ), "Sparks" );
     SW_REQUIRE_TRUE( emitterIndex.has_value() );
     SW_EXPECT_TRUE( document.isInheritedItem( Internal::kList, *emitterIndex ) );
+    SW_EXPECT_TRUE( document.findHiddenProperty( Internal::kList, emitterIndex ) == hashed_string( "_name" ) ); // 열쇠는 형식의 선언(`InheritKey`)에서 온다
+    SW_EXPECT_TRUE( document.findHiddenProperty( Internal::kList, nullopt ).empty() );
     const uint32 parentCount = Internal::getEffect( document )._listEmitter[*emitterIndex]._maxParticles;
 
     SW_EXPECT_FALSE( Internal::commit( document, *emitterIndex, "_maxParticles" ) ); // 부모와 같으면 적지 않는다
@@ -201,7 +203,7 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, InheritedItemsDuplicateAndRemove )
     const optional<uint32> emitterIndex = Internal::findEmitter( Internal::getEffect( document ), "Sparks" );
     SW_REQUIRE_TRUE( emitterIndex.has_value() );
 
-    SW_REQUIRE_TRUE( document.duplicateItem( Internal::kList, *emitterIndex, "_name" ) );
+    SW_REQUIRE_TRUE( document.duplicateItem( Internal::kList, *emitterIndex ) );
     SW_REQUIRE_EQUAL( parentCount + 1, Internal::getEffect( document )._listEmitter.size() );
     SW_EXPECT_EQUAL( string( "Sparks_copy" ), Internal::getEffect( document )._listEmitter[*emitterIndex + 1]._name );
     SW_EXPECT_FALSE( document.isInheritedItem( Internal::kList, *emitterIndex + 1 ) );
