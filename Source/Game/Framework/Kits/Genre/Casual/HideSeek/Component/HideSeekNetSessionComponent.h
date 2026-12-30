@@ -25,7 +25,7 @@ namespace sw
     struct HideSeekNetState;
 
     REFLECT( Category = "Network", DisplayName = "Hide And Seek Net Session", Tooltip = "Server-authoritative seats for the hide and seek match on the same object" )
-    class SW_GAME_API HideSeekNetSessionComponent : public SeatNetSessionComponent
+    class SW_KIT_API HideSeekNetSessionComponent : public SeatNetSessionComponent
     {
     public:
         REFLECT_BODY();

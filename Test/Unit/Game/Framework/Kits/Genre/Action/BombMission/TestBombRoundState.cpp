@@ -1,12 +1,13 @@
 #include "pch.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
-#include "Game/Framework/Runtime/Gameplay/Match/BombMission/BombMissionGameModeComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Match/BombMission/BombRoundState.h"
+#include "Game/Framework/Kits/Genre/Action/BombMission/Component/BombMissionGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Action/BombMission/BombRoundState.h"
 #include "Game/Framework/Runtime/Gameplay/Match/RoundSeries.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Base/FrameSystemUser.h"
 
 SW_TEST_FILE_BEGIN( TestBombRoundState )
 using namespace sw;
@@ -105,6 +106,12 @@ SW_TEST_CASE( BombMissionTest, TurnsTheMatchWinnerIntoThePlayerResult )
     SW_EXPECT_TRUE( BombMissionGameModeComponentTestAccess::toTeamResult( sw::kNoTeam, 0 ) == sw::MatchResult::Ongoing );
     SW_EXPECT_TRUE( BombMissionGameModeComponentTestAccess::toTeamResult( 0, 0 ) == sw::MatchResult::Win );
     SW_EXPECT_TRUE( BombMissionGameModeComponentTestAccess::toTeamResult( 1, 0 ) == sw::MatchResult::Lose );
+}
+
+/** @brief [BombMissionTest] 지점의 프레임 시스템은 마지막 컴포넌트와 함께 떨어진다 */
+SW_TEST_CASE( BombMissionTest, SystemDetachesWithItsLastComponent )
+{
+    FrameSystemUser{ "BombSiteComponent", "BombSiteSystem" }.expectDetachesWithLastComponent();
 }
 
 SW_TEST_FILE_END()

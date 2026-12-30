@@ -14,8 +14,8 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 
+#include "Game/Framework/Kits/Genre/Action/BombMission/BombRoundState.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Match/BombMission/BombRoundState.h"
 #include "Game/Framework/Runtime/Gameplay/Match/RoundSeries.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
@@ -34,7 +34,7 @@ namespace sw
      *          셈은 틱 뒤 게임 스레드에서 고정 걸음마다 합니다.
      */
     REFLECT( Category = "Match", DisplayName = "Bomb Site", Tooltip = "Attackers plant here and defenders defuse before the fuse ends" )
-    class SW_GAME_API BombSiteComponent : public Component
+    class SW_KIT_API BombSiteComponent : public Component
     {
     public:
         REFLECT_BODY();

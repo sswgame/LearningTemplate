@@ -21,7 +21,7 @@ namespace sw
      * @brief 색 칠하기 · 자세 고정 · 휘파람 · 복제를 쓰는 참가자에게 붙입니다. 몸 색은 같은 오브젝트의 `PaintColorComponent` 입니다.
      */
     REFLECT( Category = "Match", DisplayName = "Hide And Seek Avatar", Tooltip = "Per participant hide and seek state: picked color, locked pose, reveal and clones" )
-    class SW_GAME_API HideSeekViewComponent : public Component
+    class SW_KIT_API HideSeekViewComponent : public Component
     {
     public:
         REFLECT_BODY();

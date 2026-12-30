@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Gameplay/Match/BombMission/BombSiteComponent.h"
+#include "Game/Framework/Kits/Genre/Action/BombMission/Component/BombSiteComponent.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/Math/Math.h"

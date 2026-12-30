@@ -1,0 +1,8 @@
+{
+    "_description": "숨바꼭질 복제의 한 프로세스 재생 본보기 — 본보기 게임 `Sample: hide and seek` 을 NetSimulationGameRegistry 에 올리고 하니스 테스트를 든다",
+    "_listDependency": [
+        {
+            "_name": "GameFrameworkDev"
+        }
+    ]
+}

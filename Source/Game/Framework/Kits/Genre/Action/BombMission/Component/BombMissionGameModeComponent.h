@@ -19,7 +19,7 @@ namespace sw
      * @brief 지점의 매치 승자를 플레이어 팀의 승패로 옮깁니다. 라운드 규칙은 지점이 갖습니다.
      */
     REFLECT( Category = "Match", DisplayName = "Bomb Mission Game Mode", Tooltip = "Finishes the minigame when the bomb site on this object has a match winner" )
-    class SW_GAME_API BombMissionGameModeComponent : public MatchGameModeComponent
+    class SW_KIT_API BombMissionGameModeComponent : public MatchGameModeComponent
     {
     public:
         REFLECT_BODY();

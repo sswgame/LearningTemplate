@@ -15,8 +15,8 @@
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekState.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekUserMap.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/HideSeekState.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/HideSeekUserMap.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -35,7 +35,7 @@ namespace sw
      *          남의 오브젝트를 읽으므로 셈은 틱 뒤 게임 스레드에서 고정 걸음마다 합니다.
      */
     REFLECT( Category = "Match", DisplayName = "Hide And Seek", Tooltip = "Seekers catch hiders, caught hiders join them, wrong picks cost time" )
-    class SW_GAME_API HideSeekComponent : public Component
+    class SW_KIT_API HideSeekComponent : public Component
     {
     public:
         REFLECT_BODY();
