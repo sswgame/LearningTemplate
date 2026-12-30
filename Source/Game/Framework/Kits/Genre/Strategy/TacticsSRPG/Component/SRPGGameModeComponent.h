@@ -156,20 +156,6 @@ namespace sw
         FUNCTION( Watch = "SRPG.AutoBattle", Tooltip = "1 while the commander AI also plays the player phase" )
         bool                    isAutoBattleOn() const { return _bAutoBattle == SW_TRUE && isAutoPlayOn( true ); }
         const GameSpeedControl& getSpeed() const { return _speed; }
-        FUNCTION( Watch = "SRPG.TimeScale", Tooltip = "Time scale of the AI step pacing (1 = normal speed)" )
-        float32 getTimeScale() const { return _speed.getTimeScale(); }
-        // ---- 캠페인의 감시 값(판을 열기 전에는 0) ----
-        FUNCTION( Watch = "SRPG.Funds", Tooltip = "Campaign funds: challenge rewards earned minus draws paid" )
-        int32 getFunds() const { return _campaign.getFunds(); }
-        FUNCTION( Watch = "SRPG.RosterSize", Tooltip = "Roster entries of the campaign (start roster, captured and drawn units; lost ones stay listed)" )
-        int32 getRosterSize() const { return static_cast<int32>( _campaign.getRoster().size() ); }
-        FUNCTION( Watch = "SRPG.Challenges", Tooltip = "Challenge conditions met in the missions won so far" )
-        int32 getChallengeCount() const { return _campaign.getChallengeCount(); }
-        FUNCTION( Watch = "SRPG.Captures", Tooltip = "Enemy units captured into the roster so far" )
-        int32 getCaptureCount() const { return _campaign.getCaptureCount(); }
-        /** @brief 고른 유닛의 사기 단계(0 = 단계 없음)입니다. 고른 유닛이 없으면 빈 값입니다. */
-        FUNCTION( Watch = "SRPG.SelectedMoraleTier", Tooltip = "Morale tier of the selected unit (0 = none); empty without a selection" )
-        optional<int32> findSelectedMoraleTier() const;
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 열린 판의 전장입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(`requireField`, 클라이언트 뷰는 열린 판에서만 돈다). */
@@ -178,51 +164,15 @@ namespace sw
         const SRPGCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief 캠페인(명단 · 자금 · 도전 조건 · 노획 · 뽑기 수)입니다. */
         const SRPGCampaign& getCampaign() const { return _campaign; }
-        const GrowthLog&    getGrowthLog() const { return _growthLog; }
         /**
          * @brief 판이 열렸고 진행 중이며 사람이 모는 아군 페이즈라 명령을 받으면 true 입니다(자동 전투면 false).
          * @details 입력은 판이 도는 동안 받는다(베이스 `isAcceptingInput`) — 자동 · 건너뛰기 · 배속은 AI 가 도는 페이즈에도 받고, 커서와 유닛 명령은 뷰가 이것으로 가른다.
          */
         bool isAwaitingCommand() const;
-        /** @brief 아래 감시 값은 판이 열리기 전이면 빈 값입니다(전장이 아직 없다). */
-        FUNCTION( Watch = "SRPG.PhaseTeam", Tooltip = "Team number whose phase it is (0 player, 1 enemy, 2 third)" )
-        optional<int32> findPhaseTeam() const { return _field.transform( &SRPGBattlefield::getPhaseTeam ); }
-        FUNCTION( Watch = "SRPG.Turn", Tooltip = "Battle turn (1 = first)" )
-        optional<int32> findTurn() const { return _field.transform( &SRPGBattlefield::getTurn ); }
         /** @brief 지금 작전의 번호(1 = 첫 작전)입니다. 지도의 층 번호 + 1 이다. */
         FUNCTION( Watch = "SRPG.Mission", Tooltip = "Campaign mission being fought (1 = first)" )
         optional<int32> findMission() const;
         int32           getSelectedUnit() const { return _selectedUnit; }
-        FUNCTION( Watch = "SRPG.EnemiesAlive", Tooltip = "Living enemy units" )
-        optional<int32> findEnemiesAlive() const
-        {
-            return _field.transform( []( const SRPGBattlefield& field )
-            { return field.countAlive( kEnemyTeam ); } );
-        }
-        FUNCTION( Watch = "SRPG.PlayersAlive", Tooltip = "Living player units" )
-        optional<int32> findPlayersAlive() const
-        {
-            return _field.transform( []( const SRPGBattlefield& field )
-            { return field.countAlive( kPlayerTeam ); } );
-        }
-        FUNCTION( Watch = "SRPG.EnemyHP", Tooltip = "Total HP of the living enemy units" )
-        optional<int32> findEnemyHP() const
-        {
-            return _field.transform( []( const SRPGBattlefield& field )
-            {
-                int32 total = 0;
-                for ( const SRPGBattlefield::Unit& unit : field.getUnits() )
-                {
-                    total += unit._team == kEnemyTeam && unit._bAlive == SW_TRUE ? unit._hp : 0;
-                }
-                return total;
-            } );
-        }
-        FUNCTION( Watch = "SRPG.BurningCells", Tooltip = "Cells of the battlefield that are on fire" )
-        optional<int32> findBurningCells() const { return _field.transform( &SRPGBattlefield::countBurningCells ); }
-        /** @brief 성장 기록에 남은 레벨 오름 수입니다. */
-        FUNCTION( Watch = "SRPG.LevelUps", Tooltip = "Level-ups left in the battle growth log (pilot and unit)" )
-        int32 getLevelUps() const { return static_cast<int32>( _growthLog.countOfType( GrowthEventType::LevelUp ) ); }
 
     protected:
         [[nodiscard]] bool startGame() override;

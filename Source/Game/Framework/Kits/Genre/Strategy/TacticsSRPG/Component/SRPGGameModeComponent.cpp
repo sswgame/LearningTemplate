@@ -283,12 +283,6 @@ namespace sw
         return true;
     }
 
-    optional<int32> SRPGGameModeComponent::findSelectedMoraleTier() const
-    {
-        const SRPGBattlefield::Unit* const pUnit = _field.has_value() ? _field->findUnit( _selectedUnit ) : nullptr;
-        return pUnit != nullptr ? optional<int32>( _field->getSettings().countMoraleTier( pUnit->_morale ) ) : nullopt;
-    }
-
     bool SRPGGameModeComponent::submitTimeInput( GameSpeedCommand command )
     {
         return _speed.submitCommand( isMatchInProgress() && _aiStepInterval > Duration::zero(), command );
