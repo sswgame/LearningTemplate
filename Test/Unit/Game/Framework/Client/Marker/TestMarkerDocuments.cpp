@@ -90,8 +90,7 @@ SW_TEST_CASE( MarkerDocumentTest, ObjectiveMarkerRefusesADocumentWithoutItsWidge
 /** @brief [MarkerDocumentTest] 새 데미지 숫자는 컴포넌트 기본값으로 떠오르고, 수명이 다하면 오브젝트가 지워진다 */
 SW_TEST_CASE( MarkerDocumentTest, DamageNumberExpiresWithItsDefaultLifeTime )
 {
-    SW_EXPECT_LOG( "DamageNumberComponent.DamageNumberNoWidgetComponent" ); // 마커 없이 수명만 본다
-    GameObjectManager      manager;
+    GameObjectManager      manager; // UI 서비스가 없어 마커는 붙지 않고 수명만 센다
     GameObject*            pObject = manager.createGameObject( hashed_string( "Number" ) );
     DamageNumberComponent* pNumber = pObject->addComponent<DamageNumberComponent>();
     SW_REQUIRE_NOT_NULL( pNumber );

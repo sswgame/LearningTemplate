@@ -28,11 +28,7 @@
 					<AbilitySystemComponent _localID="2238906797121419031" _abilitySetID="HubResident" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,1.9,0" _bShowDamageNumbers="false" />
 				</Add>
 				<Add after="#a359bedb2b11b548">
-					<WidgetComponent _localID="11339505928329980331" _documentPath="" _space="Screen" _drawSize="64,8" _pivot="0.5,1" _worldSize="1,0.5" _screenOffset="0,0"
-					                 _worldOffset="0,2.1,0" _maxDistance="0" _referenceDistance="10" _bClampToScreenEdge="false" _bScaleWithDistance="false" />
-				</Add>
-				<Add after="#a359bedb2b11b548">
-					<HealthBarComponent _localID="13661083042096604780" _hpRatio="1" _remainRatio="1" _targetRatio="1" _lerpSpeed="5" _fillColor="0.25,0.85,0.3,1"
+					<HealthBarComponent _localID="13661083042096604780" _drawSize="64,8" _worldOffset="0,2.1,0" _hpRatio="1" _remainRatio="1" _targetRatio="1" _lerpSpeed="5" _fillColor="0.25,0.85,0.3,1"
 					                    _trailColor="0.95,0.8,0.25,1" _backgroundColor="0.08,0.08,0.1,0.8" _bVisible="true" />
 				</Add>
 				<Add after="#a359bedb2b11b548">

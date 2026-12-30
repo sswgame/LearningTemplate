@@ -5,7 +5,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/World/Object/Component/Component.h"
+#include "Engine/UI/World/WidgetComponent.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthListener.h"
 
@@ -14,13 +14,11 @@
 namespace sw
 {
     class ProgressBarWidget;
-    class Widget;
-    class WidgetComponent;
 
     /**
      * @class HealthBarComponent
-     * @brief 소유 오브젝트 위에 떠 있는 HP 바입니다.
-     * @details 같은 오브젝트의 `WidgetComponent`(Screen 모드의 화면 마커로, 크기, 머리 위 오프셋, 피벗을 가짐)에 막대 위젯을 넣고 값을 채운다.
+     * @brief 소유 오브젝트 위에 떠 있는 HP 바입니다. 화면 마커(`WidgetComponent` Screen — 크기, 머리 위 오프셋, 피벗)에 막대 위젯을 넣고 값을 채웁니다.
+     * @details 마커에 얹는 부품이 아니라 마커의 한 종류다(`ObjectiveMarkerComponent` 와 같다) — 마커 없이 붙어 아무것도 그리지 않는 바를 만들 수 없다.
      *          비율은 셋이다.
      *          - `_targetRatio`: 참 HP 비율이다. 체력 시스템의 알림(`onHealthChanged`, `IHealthListener::broadcast`)이 넣는다.
      *          - `_hpRatio`: 채움 막대의 길이이다. 줄 때는 바로 따라가고(맞은 순간 줄어든다) 늘 때는 `_lerpSpeed` 로 차오른다.
@@ -31,17 +29,18 @@ namespace sw
      *
      *          막대 위젯은 `onBeginPlay` 에서 코드로 만든다. 화면 마커는 한 트리에 모이므로 위젯 이름을 쓰지 않고 자식 순서로 찾는다.
      *          값은 이번 프레임의 틱 뒤에 넣는다. 틱 직후 큐를 쓰는데, 위젯은 게임 스레드만 고칠 수 있기 때문이다.
-     *          같은 오브젝트에 `WidgetComponent` 가 없으면 경고를 한 번 남기고 계산만 한다.
      *          막대는 뷰모델 바인딩이 아니라 코드가 값을 넣는다. 화면 마커는 오브젝트마다 하나라서 뷰모델과 문서를 두면 마커 수만큼 생기고,
      *          값은 컴포넌트 필드에 이미 있기 때문이다.
      */
-    REFLECT( Category = "UI", DisplayName = "Health Bar Component", Tooltip = "Smooth lerping HP bar drawn by the object's screen-marker WidgetComponent" )
-    class SW_GAME_API HealthBarComponent : public Component
+    REFLECT( Category = "UI", DisplayName = "Health Bar Component", Tooltip = "Smooth lerping HP bar drawn as a screen marker" )
+    class SW_GAME_API HealthBarComponent : public WidgetComponent
     {
     public:
         REFLECT_BODY();
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
+        /** @brief 병렬 틱이 비율을 바꾸므로 틱 중 남이 읽지 않습니다(`SceneComponent::kTickReadSafe` 를 덮는다). */
+        static constexpr bool kTickReadSafe = false;
 
         /** @brief 막대 위젯 안의 자식 순서입니다. 겹침 패널의 아래에서 위로 셉니다. */
         static constexpr uint32 kTrailBarIndex = 0;
@@ -50,11 +49,11 @@ namespace sw
         explicit HealthBarComponent( GameObject& owner );
         ~HealthBarComponent() override = default;
 
-        /** @brief 막대 위젯을 같은 오브젝트의 `WidgetComponent` 에 넣고, 비율을 같은 오브젝트의 체력 원천(`IHealthSource`)에 맞춥니다. 원천이 없으면 저장된 `_hpRatio` 를 쓰며 흔적은 없습니다. */
+        /** @brief 막대 위젯을 마커에 넣고, 비율을 같은 오브젝트의 체력 원천(`IHealthSource`)에 맞춥니다. 원천이 없으면 저장된 `_hpRatio` 를 쓰며 흔적은 없습니다. */
         void onBeginPlay() override;
         /** @brief 채움과 흔적을 참 비율 쪽으로 옮기고, 틱 뒤에 막대 값을 넣게 합니다. */
         void onTick( TickContext& context ) override;
-        /** @brief 보임, 색, 비율 필드를 고치면 막대를 다시 채웁니다. 켜고 끄기도 포함합니다. */
+        /** @brief 색, 비율 필드를 고치면 막대를 다시 채웁니다. */
         void onPropertyChanged( PropertyName propertyName ) override;
         /**
          * @brief 풀 반환: 시작할 때의 보임으로 돌리고, 비율은 다시 켜진 뒤 첫 틱에 같은 오브젝트의 체력 원천에서 흔적 없이 다시 읽습니다(`onBeginPlay` 와 같은 규칙).
@@ -81,15 +80,15 @@ namespace sw
         bool isVisible() const { return _bVisible; }
 
     protected:
-        /** @brief 소유 오브젝트가 꺼지면 막대를 숨깁니다(꺼진 오브젝트는 틱이 돌지 않습니다). */
-        void onOwnerActiveInHierarchyChanged() override;
+        /** @brief 보임 칸(`_bVisible`)이 켜졌을 때만 마커를 보입니다. */
+        bool shouldShowMarker() override { return _bVisible; }
 
     private:
         /** @brief 시작 비율입니다 — 같은 오브젝트의 체력 원천이 체력을 가지면 그 비율, 아니면 시작할 때 저장된 칸(`_spawnRatio`)입니다. */
         float32 readStartRatio() const;
         /** @brief 틱 직후(트랜스폼 적용 뒤) 게임 스레드에서 막대 값을 넣게 합니다. 틱 밖이면 바로 넣습니다. */
         void scheduleRefresh();
-        /** @brief 막대 둘에 비율과 색을 넣고, 숨김이거나 꺼짐이면 마커를 숨깁니다. */
+        /** @brief 막대 둘에 비율과 색을 넣습니다. */
         void refreshWidgets();
         /** @brief 마커 위젯의 막대 @p index(아래에서 위 순서)를 반환합니다. 없으면 nullptr 입니다. */
         ProgressBarWidget* findBar( uint32 index ) const;
@@ -104,9 +103,9 @@ namespace sw
         /** @brief 참, 채움, 흔적 셋을 한꺼번에 @p ratio 로 둡니다. 흔적 없이 바로 그 길이가 되며, 스폰과 부활에 씁니다. */
         FUNCTION( TestCallable )
         void resetRatio( float32 ratio );
-        /** @brief 바를 보이거나 숨깁니다. 보통 처음 맞을 때 켭니다. */
+        /** @brief 바를 보이거나 숨깁니다. 보통 처음 맞을 때 켭니다. 다음 마커 갱신(`shouldShowMarker`)이 따릅니다. */
         FUNCTION( TestCallable )
-        void setVisible( bool bVisible );
+        void setVisible( bool bVisible ) { _bVisible = bVisible; }
 
     private:
         PROPERTY( Category = "Health", DisplayName = "HP Ratio", Tooltip = "Displayed fill ratio (0..1); drops at once, refills at the lerp speed", Min = 0.0, Max = 1.0,
@@ -135,8 +134,6 @@ namespace sw
         uint8 _bShowWhenHurt : 1;
         PROPERTY( Category = "Layout", DisplayName = "Hide When Dead", Tooltip = "Hide the bar when the owner dies" )
         uint8 _bHideWhenDead : 1;
-        PROPERTY( NoSave )
-        uint8 _bWarnedNoWidgetComponent : 1; ///< 같은 오브젝트에 WidgetComponent 가 없다고 한 번 알렸다
         PROPERTY( NoSave )
         uint8 _bRatioResyncPending : 1; ///< 풀 반환 뒤 첫 틱이 비율을 체력 원천에서 다시 읽는다
 
