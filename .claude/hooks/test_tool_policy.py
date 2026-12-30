@@ -403,7 +403,7 @@ class SessionStateTest(PolicyTestCase):
             told = session_state.describe_fewer_workers([{"type": "implementer"}] * running, last, 4)
             self.assertEqual(told is not None, expected, (running, last))
         told = session_state.describe_fewer_workers([{"type": "implementer"}, {"type": "integrator"}, {}], 4, 4)
-        for word in ("4 → 3", "implementer 1 · integrator 1", "표 상한 4", "00. 진행 중인 물결", "띄운 적이 없을 때만"):
+        for word in ("4 → 3", "implementer 1 · integrator 1", "표 상한 4", "00. 진행 중인 물결", "동시에 하나"):
             self.assertIn(word, told)
 
     def test_editing_workers_are_counted_from_start_to_stop(self) -> None:

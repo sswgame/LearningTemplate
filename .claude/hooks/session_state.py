@@ -225,5 +225,5 @@ def describe_fewer_workers(workers: list, last_running: int | None, worker_limit
         counts[worker.get("type", "?")] = counts.get(worker.get("type", "?"), 0) + 1
     running = " · ".join(f"{name} {count}" for name, count in sorted(counts.items())) or "없음"
     return (f"고치는 작업자가 {last_running} → {len(workers)} 명으로 줄었다(도는 것: {running}. 표 상한 {worker_limit}, 이 세션에만 쓰는 상한은 docs/NEXT.md \"00. 진행 중인 물결\")."
-            " 끝난 갈래는 이름을 적어 병합 담당에게 알려 합치게 한다: 이 세션에서 띄운 병합 담당은 멈춰 있어도 `SendMessage` 로 깨우고, 띄운 적이 없을 때만 띄운다(병합 담당은 하나다)."
+            " 끝난 갈래는 이름을 적어 병합 담당에게 알려 합치게 한다. 병합 담당은 동시에 하나이고, 묶음(병합 · 검증 · push)이 끝나면 인계 파일을 받아 새로 띄운다. 묶음 도중에는 `SendMessage` 로 갈래 이름만 더한다."
             " 상한 아래면 docs/NEXT.md 에서 지금 띄울 수 있는 줄을 이 턴에 띄우고(다른 갈래와 파일이 겹치는 것은 미룰 까닭이 아니다), 띄울 것이 없으면 까닭을 한 줄로 적는다")
