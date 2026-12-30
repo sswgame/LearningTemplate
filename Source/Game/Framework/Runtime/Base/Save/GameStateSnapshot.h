@@ -22,7 +22,6 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
-#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

@@ -10,7 +10,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Network/Transport/Datagram/INetTransport.h"
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
 

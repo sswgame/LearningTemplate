@@ -16,7 +16,6 @@
 #include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 

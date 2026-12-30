@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scr
 from common.cpp_text import strip_code  # noqa: E402
 from common.git import run_git  # noqa: E402
 from lint.rules import cpp_statements  # noqa: E402
-from lint.rules.cpp_types import collect_header_uses, collect_provided_names, find_candidates  # noqa: E402
+from lint.rules.cpp_types import collect_header_uses, collect_provided_names, find_candidates, find_unused_includes  # noqa: E402
 from lint.source_facts import collect_classes  # noqa: E402
 from lint.rules.cpp_statements import find_pending_property_ctor_problems  # noqa: E402
 from lint.rules.cpp_types import (PROPERTY_CTOR_PENDING, extract_header_property_defaults, find_bit_field_run_problems, find_bool_flag_problems,  # noqa: E402
@@ -465,6 +465,24 @@ def _forward_candidates(header: str, catalog: str = CATALOG) -> list[str]:
     provided = {path: collect_provided_names(text) for path, text in texts.items()}
     result = find_candidates(edges, [("Host/Loader.h", "Host/Catalog.h")], {"Host/Loader.h": collect_header_uses(header)}, provided.get)
     return result.get(("Host/Loader.h", "Host/Catalog.h"), [])
+
+
+class UnusedIncludeTest(unittest.TestCase):
+    """규칙 28: include 한 헤더(와 그것만 끌어오는 헤더)의 이름을 하나도 안 쓰면 지운다."""
+
+    def unused(self, header: str, pch_closure: frozenset = frozenset(), name: str = "Host/Loader.h") -> bool:
+        texts = {name: header, "Host/Catalog.h": CATALOG, "Core/Entry.h": ENTRY}
+        edges = {name: ["Host/Catalog.h"], "Host/Catalog.h": ["Core/Entry.h"], "Core/Entry.h": []}
+        provided = {path: collect_provided_names(text) for path, text in texts.items()}
+        pair = (name, "Host/Catalog.h")
+        return find_unused_includes(edges, [pair], {name: collect_header_uses(header)}, provided.get, set(pch_closure)) == [pair]
+
+    def test_unused_include_is_reported(self) -> None:
+        self.assertTrue(self.unused("class Loader { int32 _count; };"))
+        self.assertFalse(self.unused("class Loader { ModuleCatalog* _pCatalog; };"), "a name of the included header")
+        self.assertFalse(self.unused("class Loader { ModuleEntry _entry; };"), "a name only it brings in")
+        self.assertFalse(self.unused("class Loader {};", pch_closure=frozenset({"Host/Catalog.h"})), "the PCH already reads it")
+        self.assertFalse(self.unused("class Loader {};", name="Host/LoaderFwd.h"), "an umbrella header")
 
 
 class ForwardDeclarationTest(unittest.TestCase):

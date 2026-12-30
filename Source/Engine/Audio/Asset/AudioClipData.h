@@ -20,7 +20,6 @@
 
 #include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Data/Asset/AssetHandle.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
 namespace sw

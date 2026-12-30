@@ -24,8 +24,6 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Data/Content/AssetID.h"
-
 namespace sw
 {
     struct PhysicsShapeDesc3D;

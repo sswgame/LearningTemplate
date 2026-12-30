@@ -17,7 +17,6 @@
 #include "Core/Time/Duration.h"
 
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Rendering/Graphics/View/LODView.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

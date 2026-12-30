@@ -11,6 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Memory/WeakRef.h"
 
 #include "Engine/UI/Screen/UIModelScreen.h"
 

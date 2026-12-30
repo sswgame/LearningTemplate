@@ -11,7 +11,6 @@
 #include "Editor/Base/Config/EditorThemeColorKey.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
-#include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 struct ImDrawList;

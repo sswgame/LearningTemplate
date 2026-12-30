@@ -11,6 +11,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsVariables.h"
 #include "Engine/Rendering/Graphics/2D/Render2DSettings.h"
+#include "Engine/Rendering/Graphics/View/LODView.h"
 #include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderViewScheduler.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"

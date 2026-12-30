@@ -15,6 +15,7 @@
 
 #include "Engine/Audio/Asset/AudioEventLibrary.h"
 #include "Engine/Audio/AudioMath.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Audio/Voice/AudioVoice.h"
 #include "Engine/Base/EngineConstants.h"
 

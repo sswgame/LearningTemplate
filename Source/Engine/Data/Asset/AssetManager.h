@@ -30,7 +30,6 @@
 #include "Core/Task/TaskHandle.h"
 
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Data/Content/AssetCookPath.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/ContentSource.h"
 #include "Engine/Data/Content/Pack/PackChunkLoader.h"

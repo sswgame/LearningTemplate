@@ -20,7 +20,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/World/Physics/IPhysicsSceneFwd.h"
-#include "Engine/World/Physics/PhysicsBodyDesc.h"
 #include "Engine/World/Physics/PhysicsBodyType.h"
 
 namespace sw

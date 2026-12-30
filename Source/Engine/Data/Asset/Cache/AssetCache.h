@@ -22,7 +22,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Diagnostics/CacheStats.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 

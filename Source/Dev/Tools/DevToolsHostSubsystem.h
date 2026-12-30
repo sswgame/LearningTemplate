@@ -6,7 +6,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/CoreFwd.h"
-#include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 

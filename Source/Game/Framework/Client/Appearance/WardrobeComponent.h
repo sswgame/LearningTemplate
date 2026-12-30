@@ -7,7 +7,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Memory/WeakRef.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"

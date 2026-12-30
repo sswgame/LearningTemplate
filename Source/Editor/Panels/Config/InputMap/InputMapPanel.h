@@ -9,7 +9,6 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Panels/Config/InputMap/Model/InputMapViewModel.h"
-#include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Shell/Widget/Model/EditorTextFieldDraft.h"
 #include "Editor/Shell/Widget/Model/EditorTimelineState.h"

@@ -9,7 +9,6 @@
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 #include "Engine/Rendering/Graphics/RHI/IRHISwapChain.h"
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
-#include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/RHI/RHISurfaceTransform.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanOwned.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIHandle.h"

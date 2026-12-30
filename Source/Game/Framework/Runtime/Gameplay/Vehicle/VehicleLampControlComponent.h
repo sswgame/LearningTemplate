@@ -8,7 +8,6 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleLamp.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

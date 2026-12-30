@@ -6,6 +6,7 @@
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/World/WidgetComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"

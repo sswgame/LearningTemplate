@@ -9,6 +9,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/ContentHash.h"
+#include "Engine/World/Environment/Placement/SurfaceLayerWeights.h"
 
 namespace sw
 {

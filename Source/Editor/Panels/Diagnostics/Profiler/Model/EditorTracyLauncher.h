@@ -7,7 +7,6 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/CoreFwd.h"
-#include "Core/Process/Process.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

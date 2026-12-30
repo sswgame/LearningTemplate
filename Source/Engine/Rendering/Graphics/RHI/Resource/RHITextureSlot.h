@@ -6,7 +6,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 

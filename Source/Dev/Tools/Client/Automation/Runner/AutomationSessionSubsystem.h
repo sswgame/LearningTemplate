@@ -14,7 +14,6 @@
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Dev/Tools/Automation/IAutomationRuntime.h"
-#include "Dev/Tools/Automation/Interface/AutomationResult.h"
 #include "Dev/Tools/Automation/Interface/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunTitleTracker.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioSnapshot.h"

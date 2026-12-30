@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Layout/GridPanel.h"
@@ -31,7 +32,7 @@ namespace
     /** @struct ScrollPanelTestAccess @brief `ScrollPanel` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ScrollPanelTestAccess
     {
-        static constexpr const utf8* kGetMaxScrollOffset = "getMaxScrollOffset";
+        static constexpr const utf8* kGetMaxScrollOffset  = "getMaxScrollOffset";
         static constexpr const utf8* kTryComputeScrollBar = "tryComputeScrollBar";
 
         static float2 getMaxScrollOffset( const ScrollPanel& self ) { return test::ReflectedMethod<float2()>::call( self, kGetMaxScrollOffset ); }
@@ -693,8 +694,8 @@ SW_TEST_CASE( UILayoutPanelsTest, StyleSizeFixesTheWidgetUnlessTheSlotOverrides 
 /** @brief [UILayoutPassTest] 텍스트 버전 · 글리프 번호가 바뀐 컨텍스트로 도는 트리는 화면 스택 밖(World 위젯 · 미리보기)이어도 제 위젯에 알린다 */
 SW_TEST_CASE( UILayoutPassTest, TreesAnnounceRevisionChanges )
 {
-    WidgetTree                      tree;
-    BoxPanel&                       box   = UITestUtil::setRoot<BoxPanel>( tree );
+    WidgetTree                         tree;
+    BoxPanel&                          box   = UITestUtil::setRoot<BoxPanel>( tree );
     unique_ptr<CountingRevisionWidget> owned = make_unique<CountingRevisionWidget>();
     CountingRevisionWidget* const      pLeaf = owned.get();
     (void)box.addChild( std::move( owned ) );

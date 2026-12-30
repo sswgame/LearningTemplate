@@ -52,6 +52,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferSlice.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h"
+#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIBarrier.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIRequiredVersion.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"

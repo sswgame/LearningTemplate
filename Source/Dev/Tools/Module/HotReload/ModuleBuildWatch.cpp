@@ -3,6 +3,7 @@
 #include "Dev/Tools/Module/HotReload/ModuleBuildWatch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 

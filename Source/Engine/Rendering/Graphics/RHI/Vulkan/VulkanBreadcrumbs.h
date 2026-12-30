@@ -6,7 +6,6 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanMemoryAllocator.h"
-#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIHandle.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

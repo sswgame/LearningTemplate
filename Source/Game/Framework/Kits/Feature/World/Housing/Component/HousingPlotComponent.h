@@ -31,7 +31,6 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
-#include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

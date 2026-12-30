@@ -16,8 +16,6 @@
 
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
-
 namespace sw
 {
     /**

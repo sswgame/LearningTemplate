@@ -8,7 +8,6 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
 
 namespace sw
 {

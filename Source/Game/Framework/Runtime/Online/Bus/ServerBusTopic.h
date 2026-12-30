@@ -16,8 +16,6 @@
 #include "Game/Framework/Runtime/Online/Bus/MixedBuildCodec.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 
-#include "Foundation/Reflection/TypeInfo.h"
-
 #include <type_traits>
 
 namespace sw

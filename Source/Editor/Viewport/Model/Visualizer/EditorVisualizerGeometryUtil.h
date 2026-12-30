@@ -8,8 +8,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
-
 namespace sw
 {
     class BoxCollider2DComponent;

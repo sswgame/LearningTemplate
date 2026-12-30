@@ -4,7 +4,6 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl" // 등록하는 .cpp 들이 이 헤더로 매니저 템플릿을 받는다

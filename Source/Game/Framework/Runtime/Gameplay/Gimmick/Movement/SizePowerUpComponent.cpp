@@ -12,6 +12,8 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Object/GameObject/Tick/TickSchedule.h"
 
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
+#include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 

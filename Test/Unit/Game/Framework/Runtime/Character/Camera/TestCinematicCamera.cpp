@@ -4,6 +4,7 @@
 
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
+#include "Engine/Rendering/Graphics/View/LODView.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -14,9 +15,9 @@
 #include "Game/Framework/Runtime/Character/Camera/CinematicCameraComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Game/Framework/Runtime/Character/Camera/CameraManagerComponentTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Character/Camera/CameraManagerComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestCinematicCamera )
 
@@ -28,7 +29,7 @@ namespace
     struct CinematicCameraComponentTestAccess
     {
         static constexpr const utf8* kHandleCameraSignal = "handleCameraSignal";
-        static constexpr const utf8* kIsCinematicActive = "isCinematicActive";
+        static constexpr const utf8* kIsCinematicActive  = "isCinematicActive";
 
         static void handleCameraSignal( CinematicCameraComponent& self, const SequenceCameraSignal& signal ) { test::ReflectedMethod<void( const SequenceCameraSignal& )>::call( self, kHandleCameraSignal, signal ); }
         static bool isCinematicActive( const CinematicCameraComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsCinematicActive ); }
@@ -143,8 +144,8 @@ SW_TEST_CASE( CinematicCameraTest, OtherPlayerKeepsThePendingLODView )
     pSecondCamera->setDrawnAspect( 1.5f );
 
     CameraManagerComponent::PendingView view;
-    view._camera                 = pCut->getHandle();
-    Subscription      pending    = pFirstManager->setPendingView( view );
+    view._camera                  = pCut->getHandle();
+    Subscription        pending   = pFirstManager->setPendingView( view );
     AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
     CameraManagerComponentTestAccess::updateCamera( *pFirstManager, 0.0f );
     SW_REQUIRE_TRUE( AnimationSubsystemTestAccess::hasPendingLODView( animation ) );

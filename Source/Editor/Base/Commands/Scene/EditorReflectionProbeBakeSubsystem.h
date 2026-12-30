@@ -18,8 +18,6 @@
 
 #include "Editor/Base/Commands/Scene/EditorBakeSubsystem.h"
 
-#include "Engine/Rendering/Graphics/Lighting/ReflectionProbeFaceSet.h"
-
 namespace sw
 {
     class ReflectionProbeComponent;

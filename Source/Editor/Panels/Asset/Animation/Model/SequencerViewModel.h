@@ -13,7 +13,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Panels/Asset/Animation/Model/SequenceEditModel.h"
 
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
@@ -47,6 +46,7 @@ namespace sw::editor
 
     class AssetWriter;
     class DocumentEditRecorder;
+    class EditorAssetType;
 
     /** @brief 시퀀서 창이 한 프레임 그릴 씬 쪽 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct SequencerSceneViewState

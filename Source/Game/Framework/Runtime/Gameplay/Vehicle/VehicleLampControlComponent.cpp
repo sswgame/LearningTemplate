@@ -13,6 +13,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/KinematicVehicleComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleLamp.h"
 #include "Game/Framework/Runtime/World/Environment/ITimeOfDaySource.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 

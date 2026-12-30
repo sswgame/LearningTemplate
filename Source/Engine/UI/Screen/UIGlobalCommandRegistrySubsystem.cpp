@@ -5,6 +5,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 

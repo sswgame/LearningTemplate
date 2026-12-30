@@ -10,7 +10,6 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Panels/Config/GlobalVariables/Model/GlobalVariablesViewModel.h"
-#include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorStateDocumentPanel.h"
 
 namespace sw

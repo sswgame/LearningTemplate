@@ -10,9 +10,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/World/Environment/Surface/SurfaceStampDef.h"
-#include "Engine/World/Object/Component/Component.h"
-
 namespace sw
 {
     struct VFXEffectDef;

@@ -17,7 +17,6 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
-#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 #include "Game/Framework/Client/Flow/LoadingScreenViewModel.h"
 #include "Game/Framework/Runtime/Base/Flow/ILoadingScreen.h"

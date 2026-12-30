@@ -16,7 +16,6 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/AccountClient.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardProtocol.h"
 #include "Game/Framework/Runtime/Online/Moderation/SessionKickServer.h"
-#include "Game/Framework/Runtime/Online/Service/OnlineProtocolClient.h"
 
 namespace sw
 {

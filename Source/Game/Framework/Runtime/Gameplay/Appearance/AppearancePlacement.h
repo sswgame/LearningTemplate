@@ -12,8 +12,6 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Game/Framework/Runtime/Base/GameData/CustomizationValueSet.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

@@ -7,7 +7,6 @@
 
 #include "Editor/Base/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Diagnostics/RenderDebugger/Model/RenderDebuggerViewModel.h"
-#include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
 #include "Editor/Shell/Widget/EditorNodeGraph.h"
 

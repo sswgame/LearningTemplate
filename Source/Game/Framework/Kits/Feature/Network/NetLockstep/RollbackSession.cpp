@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/Message/NetMessageRouter.h"
 
 namespace sw
 {

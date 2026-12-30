@@ -6,6 +6,7 @@
 #include "Dev/Tools/Host/EditorModuleHeadlessSession.h"
 
 #include "Engine/Base/CommandletRegistration.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -93,7 +94,7 @@ SW_TEST_CASE( EditorModuleCommandletsTest, EmptyTableSucceeds )
  */
 SW_TEST_CASE( EditorModuleCommandletsTest, EditorToolsRequireSourceContent )
 {
-    const AbsolutePath baseFolder      = test::TestRunner::makeScratchPath( "base" );
+    const AbsolutePath baseFolder     = test::TestRunner::makeScratchPath( "base" );
     const auto         computeContent = [&baseFolder]( const utf8* pArgument )
     {
         CommandLine commandLine;

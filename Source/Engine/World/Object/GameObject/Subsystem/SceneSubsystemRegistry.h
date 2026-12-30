@@ -13,7 +13,6 @@
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/SubsystemCollection.h"
-#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/SceneFrameAccess.h"

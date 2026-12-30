@@ -10,7 +10,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/String/fixed_string.h"
 #include "Core/Time/Duration.h"
 
 #include "Editor/Shell/GUI/Panel/Model/EditorPreviewPrefabSlot.h"

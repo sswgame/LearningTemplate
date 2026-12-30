@@ -9,7 +9,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -12,7 +12,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/Time/MonotonicClock.h"
 
 namespace sw
 {

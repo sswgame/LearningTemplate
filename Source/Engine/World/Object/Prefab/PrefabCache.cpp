@@ -14,6 +14,7 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/AssetLoadTable.h"
 #include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
+#include "Engine/Data/Content/AssetCookPath.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"

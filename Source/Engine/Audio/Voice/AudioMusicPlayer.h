@@ -14,7 +14,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Duration.h"
 
-#include "Engine/Audio/AudioMath.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Base/EngineConstants.h"
 
 namespace sw

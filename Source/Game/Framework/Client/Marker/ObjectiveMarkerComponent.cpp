@@ -6,6 +6,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/UI/Widget/BorderPanel.h"
 #include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"

@@ -31,7 +31,6 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 
-#include "Foundation/Base/ComponentHandle.h"
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetLiveItemList.h"
 #include "Foundation/Network/Message/NetMessageTable.h"

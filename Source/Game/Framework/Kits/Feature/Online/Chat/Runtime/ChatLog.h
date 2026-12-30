@@ -14,7 +14,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Memory/WeakRef.h"
 #include "Core/Time/Duration.h"
 
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatClient.h"

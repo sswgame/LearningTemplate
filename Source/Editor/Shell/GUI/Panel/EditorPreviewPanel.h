@@ -11,8 +11,6 @@
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPreviewViewport.h"
 
-#include "Foundation/Base/GameObjectHandle.h"
-
 namespace sw
 {
     struct ScenePreviewPolicy;

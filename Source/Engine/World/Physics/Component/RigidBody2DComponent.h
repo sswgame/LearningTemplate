@@ -11,7 +11,6 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/World/Physics/Component/RigidBodyBaseComponent.h"
-#include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/PhysicsBodyDesc.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

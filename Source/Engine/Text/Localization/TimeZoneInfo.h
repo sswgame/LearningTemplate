@@ -11,7 +11,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Text/Localization/CultureInfo.h"
 

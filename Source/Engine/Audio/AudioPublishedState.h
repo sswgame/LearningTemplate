@@ -13,7 +13,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Audio/AudioMath.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
 
 namespace sw
 {

@@ -28,7 +28,6 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraDirector.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraOcclusionFader.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
-#include "Game/Framework/Runtime/Character/Camera/CameraPoseBlender.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 #include "Game/Framework/Runtime/Character/Camera/PhotoModeCamera.h"
 

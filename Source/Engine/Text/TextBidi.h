@@ -12,8 +12,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Text/ITextShaper.h"
-
 namespace sw
 {
     /**

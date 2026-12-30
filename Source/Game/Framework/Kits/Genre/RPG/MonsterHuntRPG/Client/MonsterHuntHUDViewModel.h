@@ -6,7 +6,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/UI/Interface/UIViewModel.h"
 #include "Engine/UI/Interface/WidgetVisibility.h"
 
 #include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/Component/MonsterHuntGameModeComponent.h"

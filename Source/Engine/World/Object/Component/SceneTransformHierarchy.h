@@ -14,8 +14,6 @@
 #include "Engine/World/Object/Component/SceneTransformWrite.h"
 #include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 
-#include "Foundation/Base/ComponentHandle.h"
-
 namespace sw
 {
     class GameObjectManager;

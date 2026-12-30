@@ -11,7 +11,6 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Path/PathRules.h"
 
 namespace sw
 {

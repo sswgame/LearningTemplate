@@ -8,8 +8,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/File/FileUtil.h"
-#include "Core/File/FileWritePolicy.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Task/TaskFuture.h"
@@ -17,7 +15,6 @@
 
 #include "Dev/Tools/Automation/AutomationFrameStats.h"
 #include "Dev/Tools/Automation/AutomationStallDetector.h"
-#include "Dev/Tools/Automation/Interface/AutomationReadiness.h"
 #include "Dev/Tools/Automation/Interface/AutomationResult.h"
 #include "Dev/Tools/Automation/Interface/AutomationScenario.h"
 #include "Dev/Tools/Automation/Interface/IAutomationStepContext.h"

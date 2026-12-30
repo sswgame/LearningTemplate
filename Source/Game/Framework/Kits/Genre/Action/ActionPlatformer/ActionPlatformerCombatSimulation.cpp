@@ -13,6 +13,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionBase/PlatformerMotor2D.h"
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionPlatformerCatalog.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
 

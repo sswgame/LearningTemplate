@@ -15,7 +15,6 @@
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/Frame/EngineFrameHooks.h"
 #include "Engine/Base/Subsystem/QuitRequestSubsystem.h"
-#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 #include "Engine/System/Launch/SteppedFrameEvents.h"

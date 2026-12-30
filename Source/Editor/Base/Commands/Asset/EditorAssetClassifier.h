@@ -6,7 +6,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Base/Commands/Asset/EditorAssetIndexEntry.h"
 

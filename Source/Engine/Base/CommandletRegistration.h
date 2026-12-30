@@ -17,8 +17,6 @@
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Base/Subsystem/EngineScopeUtil.h"
-
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 

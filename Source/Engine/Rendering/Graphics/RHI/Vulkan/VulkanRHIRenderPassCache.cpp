@@ -6,6 +6,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIBarrier.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
 
 #include <vulkan/vulkan.h>

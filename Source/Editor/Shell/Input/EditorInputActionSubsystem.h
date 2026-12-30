@@ -17,11 +17,8 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Base/Commands/EditorCommandTarget.h"
-#include "Editor/Base/EditorExtensionRegistration.h"
 #include "Editor/Base/EditorSubsystem.h"
 #include "Editor/Shell/Input/Model/EditorShortcutMap.h"
-
-#include "Engine/Platform/Input/Core/Key.h"
 
 namespace sw::editor
 {

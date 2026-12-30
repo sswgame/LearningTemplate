@@ -8,7 +8,6 @@
 #include "Core/Base/EnumUtil.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 
-#include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/FunctionInfo.h"
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/PropertyInfo.h"

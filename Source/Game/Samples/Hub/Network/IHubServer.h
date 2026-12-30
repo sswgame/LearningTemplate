@@ -26,7 +26,6 @@
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallClient.h"
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 #include "Game/Samples/Hub/Network/HubNetMessage.h"
-#include "Game/Samples/Hub/Network/HubNetTypeTable.h"
 #include "Game/Samples/Hub/Simulation/HubSimulation.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

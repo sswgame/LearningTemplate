@@ -27,7 +27,6 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Data/Reflection/InstancedStruct.h"
 #include "Engine/Gameplay/Behavior/RegisteredParams.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

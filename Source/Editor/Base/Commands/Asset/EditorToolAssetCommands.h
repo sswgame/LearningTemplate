@@ -9,9 +9,6 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Base/Commands/Asset/PrefabOverrideItem.h"
-#include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
-
-#include "Engine/Data/Content/AssetID.h"
 
 namespace sw
 {

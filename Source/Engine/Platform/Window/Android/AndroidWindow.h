@@ -18,7 +18,6 @@
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 #include "Engine/Platform/Window/AndroidInputConnectionState.h"
 #include "Engine/Platform/Window/CallbackInputWindow.h"
-#include "Engine/Platform/Window/PlatformInputEvent.h"
 
 #if defined( SW_PLATFORM_ANDROID )
 

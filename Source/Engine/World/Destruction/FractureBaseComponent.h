@@ -51,7 +51,6 @@
 #include "Engine/World/Destruction/DestructionProfile.h"
 #include "Engine/World/Destruction/DestructionState.h"
 #include "Engine/World/Physics/Component/PhysicsComponent.h"
-#include "Engine/World/Physics/PhysicsBodyType.h"
 #include "Engine/World/Physics/Scene/DebrisBudget.h"
 
 #include "Foundation/Base/ComponentHandle.h"

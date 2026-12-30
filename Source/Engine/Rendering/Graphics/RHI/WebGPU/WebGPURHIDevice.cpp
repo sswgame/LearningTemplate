@@ -15,6 +15,7 @@
 #include "Engine/Rendering/Graphics/RHI/Backend/RHILiveCommandListTracker.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIStaticSamplerDesc.h"
+#include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Rendering/Graphics/RHI/RHIDeviceDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHIDeviceFeatureTable.h"
 #include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"

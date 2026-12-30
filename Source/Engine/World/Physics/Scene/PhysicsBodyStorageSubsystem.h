@@ -13,7 +13,6 @@
 
 #include "Engine/World/Object/Component/ComponentDataPool.h"
 #include "Engine/World/Physics/PhysicsBodyDesc.h"
-#include "Engine/World/Physics/PhysicsBodyType.h"
 
 namespace sw
 {

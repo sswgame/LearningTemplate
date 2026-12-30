@@ -7,7 +7,6 @@
 
 #include "Editor/Base/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Config/UserSettings/Model/UserSettingsViewModel.h"
-#include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
 
 namespace sw::editor

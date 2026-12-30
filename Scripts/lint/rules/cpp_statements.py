@@ -17,7 +17,7 @@ from common.include_graph import QUOTED_INCLUDE
 from common.project_constants import ONLINE_KIT_ROOT
 from common.project_paths import SOURCE_ROOT, TEST_FRAMEWORK_ROOT, is_test_path, to_source_form
 from common.repo_index import LintScope, get_repo_digest, list_repo_files, open_facts
-from lint.source_facts import collect_classes, open_include_facts, resolve_edges
+from lint.source_facts import collect_classes, collect_pch_closure, open_include_facts, resolve_edges
 from lint.lint_rule import ExceptionTable, LintRule, SourceFile
 from lint.rules import cpp_types
 from lint.rules.cpp_types import (FREE_FUNCTION, Finding, HINT, PROPERTY_CTOR_PENDING, extract_header_property_defaults, find_bit_field_run_problems,
@@ -554,6 +554,7 @@ def find_pending_property_ctor_problems(root: Path, found: Mapping[str, list[Fin
 FORWARD_PENDING = "_forwardDeclarationPending"   # 헤더의 `#include "…"` 자리. 판정은 `evaluate` 가 include 그래프와 색인으로
 FORWARD_USES = "_forwardDeclarationUses"         # 헤더가 낱말을 쓰는 꼴(JSON). 스테이지된 글에서 뽑아 `evaluate` 에 넘긴다
 FORWARD_SECTION = "_forwardDeclaration"
+UNUSED_INCLUDE_SECTION = "_unusedInclude"       # 키는 `Source/<P>`(모든 include 자리) 또는 `Source/<H>|<P>`
 
 
 def _find_header_includes(text: str, relative: str) -> list[Finding]:
@@ -573,7 +574,7 @@ def _contribute_provided_names(relative: str, provided: Mapping) -> list[str]:
 
 def _find_pending_forward_declaration_problems(root: Path, found: Mapping[str, list[Finding]], table: ExceptionTable, read_edges: Callable[[], dict[str, list[str]]]) -> list[str]:
     """
-    규칙 28: 헤더가 include 한 헤더의 클래스를 포인터 · 참조 · 선언에만 쓰면 앞 선언으로 바꾼다. 판정은 `lint/rules/cpp_types.py` 다.
+    규칙 28: 헤더가 include 한 헤더의 클래스를 포인터 · 참조 · 선언에만 쓰면 앞 선언으로 바꾸고, 이름을 하나도 안 쓰면 include 를 지운다. 판정은 `lint/rules/cpp_types.py` 다.
     include 한 헤더와 그 닫힘이 주는 이름은 `repo_index` 요약으로 읽는다(스테이지 밖 파일을 열지 않는다). @p read_edges 는 Source 의 include 그래프다(`CppStyleRule._read_edges`).
     """
     map_line: dict[tuple[str, str], int] = {}
@@ -611,6 +612,11 @@ def _find_pending_forward_declaration_problems(root: Path, found: Mapping[str, l
         names = " · ".join(f"`{name}`" for name in used)
         list_problem.append(f"{SOURCE_ROOT}{header}:{map_line[(header, include)]}: `{include}` 의 {names} 를 포인터 · 참조 · 선언에만 쓴다. 앞 선언(`class X;`)으로 바꾸고"
                             f" include 는 .cpp 로 옮긴다(CppStyle.md Includes and layers). 완전한 형식이 필요하면 {HINT.format(FORWARD_SECTION)} 적는다")
+    for header, include in sorted(cpp_types.find_unused_includes(edges, map_line, map_uses, provided_of, collect_pch_closure(edges))):
+        if table.allows(UNUSED_INCLUDE_SECTION, f"{SOURCE_ROOT}{include}") or table.allows(UNUSED_INCLUDE_SECTION, f"{SOURCE_ROOT}{header}|{include}"):
+            continue
+        list_problem.append(f"{SOURCE_ROOT}{header}:{map_line[(header, include)]}: `{include}` 의 이름을 하나도 안 쓴다. include 를 지우고 쓰는 .cpp · 헤더가 직접 include 한다"
+                            f"(CppStyle.md Includes and layers). 필요하면 {HINT.format(UNUSED_INCLUDE_SECTION)} 적는다")
     return list_problem
 
 
@@ -978,7 +984,7 @@ class CppStyleRule(LintRule):
         return dict(self.remember(scope, "include-edges", (facts.digest, get_repo_digest(self.root)), lambda: sorted(resolve_edges(self.root, facts).items())))
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[Finding]]) -> list[str]:
-        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", "_stdMember", SPLIT_NAMESPACE, FORWARD_SECTION, FREE_FUNCTION,
+        table = self.load_exceptions("_stateMutator", "_multipleBase", "_staticOwner", "_passKey", "_facilityOwner", "_stdMember", SPLIT_NAMESPACE, FORWARD_SECTION, UNUSED_INCLUDE_SECTION, FREE_FUNCTION,
                                      cpp_types.PAREN_INIT_SECTION, cpp_types.ENUM_SECTION)
         has_delegate_create = any(section == DELEGATE_PENDING for list_finding in found.values() for _, _, section, _ in list_finding)
         delegate_names = self._load_delegate_names(scope) if has_delegate_create else frozenset()

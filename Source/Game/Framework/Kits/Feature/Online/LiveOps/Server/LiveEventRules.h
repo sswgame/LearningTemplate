@@ -9,6 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsTypes.h"
+#include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 
 namespace sw
 {

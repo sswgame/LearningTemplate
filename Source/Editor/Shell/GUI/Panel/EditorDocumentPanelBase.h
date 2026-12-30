@@ -20,6 +20,7 @@ namespace sw::editor
 {
     struct EditorDocumentAutosaveEntry;
     struct EditorDocumentFileText;
+    enum class EditorUnsavedChoice : uint8;
     class EditorDocument;
     class EditorDocumentPanel;
     class EditorStateDocumentPanel;

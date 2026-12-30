@@ -10,6 +10,7 @@
 
 #include "Engine/Audio/Asset/AudioClipData.h"
 #include "Engine/Audio/AudioBlockBuffer.h"
+#include "Engine/Audio/AudioMath.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

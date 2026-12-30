@@ -4,6 +4,7 @@
 #include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/Component/MonsterCollectorGameModeComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 #include "Foundation/Reflection/ReflectedMethod.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

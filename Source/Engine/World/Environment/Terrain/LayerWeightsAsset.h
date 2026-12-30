@@ -23,7 +23,6 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-#include "Engine/World/Environment/Placement/SurfaceLayerWeights.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

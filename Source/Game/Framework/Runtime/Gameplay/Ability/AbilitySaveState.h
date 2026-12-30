@@ -18,8 +18,6 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
-#include "Game/Framework/Runtime/Gameplay/Ability/ActiveEffectHandle.h"
-#include "Game/Framework/Runtime/Gameplay/Ability/EffectDurationPolicy.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
