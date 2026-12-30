@@ -1,7 +1,7 @@
 /**
  * @file MaterialGraphNodeLibrary.h
  * @brief 팩이 데이터로 더하는 머티리얼 그래프 노드 종류(`*.matnodes.xml`)와, 그것을 읽어 등록표(`MaterialGraphNodeRegistry`)에 올려 두는 `MaterialGraphNodeLibrary` 입니다.
- * @details 선언 글은 `SW_MATERIAL_GRAPH_NODE` 와 같은 문법이다(`docs/agents/Rendering.md "머티리얼 그래프"`). 팩 쿠킹은 게임 모듈 없이 돌아 C++ 등록을 볼 수 없어 데이터로 둔다.
+ * @details 선언 글은 `SW_MATERIAL_GRAPH_NODE` 와 같은 문법이다(`docs/agents/Rendering.md "머티리얼 그래프"`). 쿠커가 올리는 모듈은 대상 · 매니페스트마다 달라, C++ 등록 대신 데이터로 둔다.
  *          Godot 은 프로젝트의 `VisualShaderNodeCustom` 스크립트를 훑어 노드를 더하고, 언리얼은 플러그인 모듈의 머티리얼 식 클래스로 더한다(기억에 의존).
  *          개발 전용이다. 팩은 이 파일을 담지 않는다(`Config/Engine/PackConfig.json`) — 런타임은 생성된 셰이더만 읽는다.
  * @code

@@ -226,7 +226,7 @@ SW_TEST_CASE( DataCatalogKeyTableTest, ElementRowFindsCatalogDefinitionKeys )
 
 /**
  * @brief [DataCatalogKeyTableTest] 빌드가 구운 칸 · 구조체 · 물려받음 줄은 이 실행 파일에 올라온 리플렉션과 같다
- * @details 게이트를 두는 까닭: 쿠커는 게임 모듈의 리플렉션을 보지 못해 구운 줄을 읽고, 줄은 파이썬이 선언의 글에서 만든다(`catalog_key_table.py`). 그 글 읽기가 리플렉션 파서와 다르게 읽으면
+ * @details 게이트를 두는 까닭: 쿠커는 대상마다 올리는 모듈이 달라 리플렉션 대신 구운 줄을 읽고, 줄은 파이썬이 선언의 글에서 만든다(`catalog_key_table.py`). 그 글 읽기가 리플렉션 파서와 다르게 읽으면
  *          쿠킹이 그 칸을 보지 않는다. 올라오지 않은 모듈의 줄은 보지 않는다.
  *          - `CatalogKey<Tag>` 칸마다 칸 줄이 있고 종류 이름이 같다. 줄마다 그 칸이 있다.
  *          - 키를 든 구조체가 칸 하나로 들면(원소 이름이 칸 이름) 구조체 줄이 있다.

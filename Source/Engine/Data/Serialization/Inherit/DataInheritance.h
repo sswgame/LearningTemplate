@@ -129,7 +129,7 @@ namespace sw
         [[nodiscard]] static DataInheritanceSchema makeKeyedList( string_view name, string_view keyAttribute );
         /**
          * @brief 행동 트리 파일(`*.bt.xml`)의 규칙입니다. 노드 `id` 가 열쇠라 `_base` 트리에서 가지만 바꿉니다.
-         * @details 실행기는 GameFramework 에 있지만 규칙은 여기 둔다. 팩 쿠킹은 게임 모듈을 올리기 전에 돌아 GameFramework 의 정적 등록을 볼 수 없다.
+         * @details 실행기는 GameFramework 에 있지만 규칙은 여기 둔다. 팩 쿠커는 GameFramework 를 링크하지 않는다.
          */
         [[nodiscard]] static DataInheritanceSchema makeBehaviorTree();
         /** @brief @p name 의 자식 칸입니다. 없으면 nullptr 이고, 그 칸은 통째로 바뀝니다. */
@@ -142,7 +142,7 @@ namespace sw
         [[nodiscard]] static DataInheritanceSchema makeFromType( const TypeInfo& typeInfo );
         /**
          * @brief 형식 이름 @p typeName 의 규칙을 빌드가 선언에서 만든 표에서 만듭니다. `makeFromType` 과 같은 규칙입니다(`AssetComposerTest.DeclaredRulesMatchReflection`).
-         * @details 리플렉션을 보지 않는다 — 팩 쿠커는 게임 모듈을 올리기 전에 돌고 구성마다 지어진 형식이 다르다(서버는 Renderer 를 짓지 않는다).
+         * @details 리플렉션을 보지 않는다 — 팩 쿠커는 대상마다 올리는 모듈(서버는 Server 대상만)과 지어진 형식(서버는 Renderer 를 짓지 않는다)이 다르다.
          * @return 리플렉션 형식의 이름이 아니면 비어 있습니다.
          */
         [[nodiscard]] static optional<DataInheritanceSchema> findDeclared( string_view typeName );

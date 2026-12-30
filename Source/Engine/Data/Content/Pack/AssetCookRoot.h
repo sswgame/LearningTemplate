@@ -5,7 +5,7 @@
  *          그 상수를 가진 기능이 자기 .cpp 에 `SW_STATIC_REGISTRATION` 한 줄로 같은 상수를 올린다 — 경로가 상수 한 곳에만 있어 규칙이 한 벌이다.
  *          엔진 기본 에셋 표 자체(`constant::path::kEngineDefaultAssets`)가 뿌리이고, 그 칸들이 나머지 엔진 에셋을 끌고 온다. 엔진이 읽는 설정 · 에셋은 상수를 새로 두지 않고
  *          그 표의 칸으로 둔다. 상수로 남는 것은 그 표를 읽기 전에 읽는 형식 규칙 표(`DataCatalogInheritance` · `DataCatalogReferenceRules`)뿐이다.
- *          등록은 엔진 안에만 둔다 — 팩 쿠킹은 게임 모듈을 올리기 전에 돈다. 게임 코드가 리터럴로 읽는 것은 `PackCookRules::_listAlwaysCook` 데이터에 적는다.
+ *          등록은 엔진 안에만 둔다 — 쿠커가 올리는 모듈은 대상 · 매니페스트마다 달라 모듈의 등록에 기대면 담기는 파일이 갈린다. 게임 코드가 리터럴로 읽는 것은 `PackCookRules::_listAlwaysCook` 데이터에 적는다.
  *          언리얼은 코드가 쓰는 에셋을 설정의 소프트 경로(`DefaultEngine.ini`)나 Directories to Always Cook 으로 쿠커에 알린다 — 여기는 상수 곁의 등록이다.
  */
 #pragma once

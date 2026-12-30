@@ -631,7 +631,7 @@ class CMakeConstantsCommand(Command):
 # - `SourceLineMatches.cmake`: "이 소스에 규칙에 맞는 줄이 있는가" 판정(리플렉션 입력 · 플래그 열거 · X11 include).
 #   읽는 쪽은 cmake/Modules/Build/SourceLineScan.cmake 의 `sw_filter_files_with_line` 이다. 바뀐 파일만 읽는다(`os.scandir` 이 시각 · 크기를 함께 준다).
 # - `XMLCatalogRoots.gen.h`: `Source/` 가 선언한 `XMLCatalog` 루트 이름(`kXMLRootName`). 팩 쿠커와 카탈로그 읽기가 이 표의 루트를 이진 쿠킹본으로 본다
-#   (`DataCatalogReferenceRules`). 쿠킹은 게임 모듈을 올리기 전에 돌아 카탈로그 코드를 볼 수 없으므로 선언을 빌드가 엔진에 굽는다(`ClientOnlyTypeNames.gen.h` 와 같은 자리).
+#   (`DataCatalogReferenceRules`). 쿠커는 GameFramework 를 링크하지 않아 카탈로그 코드를 볼 수 없으므로 선언을 빌드가 엔진에 굽는다(`ClientOnlyTypeNames.gen.h` 와 같은 자리).
 #   선언 줄이 있는 파일은 줄 판정이 고르고 그 파일만 다시 읽는다. 다른 줄 판정처럼 configure 의존으로 올리지 않는다 — 파일을 더하지 않고 있던 파일의 루트 이름만
 #   바꾸거나 더하면 다음 configure 까지 표가 낡고, 그 카탈로그의 첫 읽기가 `XMLCatalog.RootNotCooked` 로 다시 configure 하라고 알린다(묶음 검증은 늘 configure 부터 돈다).
 # ------------------------------------------------------------------------------

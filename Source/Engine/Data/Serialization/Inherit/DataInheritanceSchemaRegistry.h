@@ -1,7 +1,7 @@
 /**
  * @file DataInheritanceSchemaRegistry.h
  * @brief 손 XML 형식이 부모를 가리킬 수 있게 루트 이름마다 규칙(합치기 스키마 또는 합치기 함수)을 올리는 정적 등록입니다. 팩 쿠커 · 읽기가 루트 이름으로 찾습니다.
- * @details 팩 쿠킹은 게임 모듈을 올리기 전에 돌아 모듈의 정적 등록을 보지 못하므로 Engine 만 쓴다. 게임 · 키트의 리플렉션 형식은 적을 것이 없다 — 규칙을 빌드가 선언에서 만든다(`DataInheritanceSchema::findDeclared`).
+ * @details 쿠커가 올리는 모듈은 대상 · 매니페스트마다 달라 모듈의 등록에 기대면 쿠킹 결과가 갈리므로 Engine 만 쓴다. 게임 · 키트의 리플렉션 형식은 적을 것이 없다 — 규칙을 빌드가 선언에서 만든다(`DataInheritanceSchema::findDeclared`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
