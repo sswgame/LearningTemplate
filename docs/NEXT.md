@@ -33,11 +33,11 @@
 - Engine 의 나머지 폴더(Rendering · World 의 Object 밖 · Data · UI · Text · Animation · Audio · Platform · Network · Base · Diagnostics · Gameplay · System)도 Object 폴더처럼 구조를 개편한다(사용자 지시 2026-12-30). 파일 정리가 아니라 구조(책임 · 소유 · 형식 관계 · 불필요한 층 · 폴더 구성) 개편이다. 계획자 여섯이 계획을 내는 중이고, 계획이 모이면 겹치지 않는 묶음으로 나눠 구현한다. Engine 다음 차례는 Game 폴더, 그다음은 Editor 의 구조 개편이다.
 - 리플렉션 전체의 구조를 개편한다(사용자 결정 2026-12-30, 계획: `reports/plan-reflection.md`). 단계마다 0 에서 잰 값보다 느려지지 않아야 한다. 값의 꼴과 두기로 한 것도 정했다: 열거자 값은 `ENUMERATOR( Data = { … } )` 에 C++ 초기값 그대로 · 서술자와 정보 객체는 두 단계로 두고 값 묶음만 공유(합치면 핫 리로드 때 내려간 모듈의 메모리를 가리킨다) · `TypeInfo` 의 Engine 칸 셋은 둔다 · 상태 코덱과 값 함수 표는 판정만 한 곳으로.
   - (0) 직렬화와 상태 해시의 기준값을 잰다(등록 시간은 앱 시작 때 1,268 타입 76 ms, `a0a32f7ba33` Release).
-  - (4) 저장 · 상태 바이트 · 해시가 따로 정하는 값 형식 판정을 한 곳으로 모은다. 순서가 바뀌면 바이트가 바뀌므로 고정 테스트가 그대로 통과해야 한다. (5) `TypeRegistry` · `TypeInfo` 를 friend 없는 내부 클래스로 나눈다. (6) 생성기를 산출물별로 나누고 `DevCommand` · `Watch` 검사를 검사기로 옮긴다.
+  - (5) `TypeRegistry` · `TypeInfo` 를 friend 없는 내부 클래스로 나눈다. (6) 생성기를 산출물별로 나누고 `DevCommand` · `Watch` 검사를 검사기로 옮긴다.
   - (7) 핸들 전환(위 `ComponentHandle` 줄)과 `Foundation/Reflection` 의 다섯 폴더(선언 매크로 · 서술자와 정보 · 등록 · 값 · 도구) 나누기를 Object 폴더 이동과 한 번에 한다. 먼저 핸들의 파일 id 변환이 내장 색인에 기대는지 본다.
 - 리플렉션 파서를 지금보다 2 배 빠르게 한다(사용자 지시 2026-12-30, 계획: `reports/plan-parserperf.md`). ①~④ 뒤 조용한 기계에서 5 회씩 잰 최솟값은 전체 생성 44.8 초 → 22.8 초(1.96 배), GameFramework 헤더 하나 9.7 초 → 4.7 초(2.06 배)다. 생성물은 같다. 판정은 전체 생성과 헤더 수정 둘 다이고(중앙값 23.3 초 > 기준 22.9 초) 전체 생성이 모자라므로, 승인된 기준대로 리플렉션 구조 개편 뒤에 ⑤ 를 한다.
   - ⑤ 큰 타깃의 `.cpp` 가 헤더 AST PCH 를 쓴다. 남은 시간은 거의 Engine 단계(20.8 초)에 있다. ③ 에서 공유 PCH 를 읽지 않고 남은 타깃은 EditorPlugin 11 개와 DevFeature 3 개다(컴파일 PCH 소유자가 없다). 소유자를 더하면 `PCH_OWNER` 한 줄로 붙는다.
-- 컴포넌트를 손으로 등록하는 목록 일곱이 남았다(자리와 까닭은 `reports/w-complist.md` 「남긴 것」). 에미터 · 내비게이션 · 리스너는 자동 등록으로 옮겼다. 어댑터 객체 둘: `IAnimationLODClient`(`PROPERTY( Interface )` 포트로 바꾸면 옮길 수 있다) · `INavGeometrySource`(등록 순서가 우선순위다). 바로 등록하는 목록 다섯: `AnimationSubsystem::registerMesh` · `ScenePhysicsSubsystem::registerComponent` · `Collider2DSweep::getColliders().add`(순서가 바뀌면 물리 결정성을 봐야 한다) · `UIWidgetComponentSubsystem::registerComponent` · `GameFeatureComponentSubsystem::addReceiver`.
+- 컴포넌트를 손으로 등록하는 목록 일곱이 남았다(자리와 까닭은 `reports/w-complist.md` 「남긴 것」). 에미터 · 내비게이션 · 리스너는 자동 등록으로 옮겼다. 어댑터 객체 둘: `IAnimationLODClient`(`PROPERTY( Interface )` 포트로 바꾸면 옮길 수 있다) · `INavGeometrySource`(등록 순서가 우선순위다). 바로 등록하는 목록 다섯: `AnimationSubsystem::registerMesh` · `ScenePhysicsSubsystem::registerComponent` · `Collider2DSweep::registerCollider`(순서가 바뀌면 물리 결정성을 봐야 한다) · `UIWidgetComponentSubsystem::registerComponent` · `GameFeatureComponentSubsystem::addReceiver`.
 - 단일화 묶음에서 합치지 않고 남긴 세 곳을 다시 본다(`reports/w-unify.md` 「남긴 것」): 명령 기록 넷 판의 `startGame` 에서 판을 다시 여는 몇 줄(여는 함수가 판마다 다르다) · 문서 패널 위임을 옮기지 못한 패널 8 개(모델 API 가 다르거나 문서 글이 모델 밖 값에 달렸다) · 카드 간격 둘(손패 1.2 m, 갈림길 1.1 m — 맞추면 그림이 바뀐다).
 - 개발 도구만 부르는 런타임 공개 함수 1,284 개를 도구로 옮긴다(사용자 지적 2026-12-29: 테스트 · 개발 도구만 부르는 함수는 런타임 클래스에 두지 않는다. `REFLECT( DevReflect )` 나 DevTools 모듈로 옮긴다). w-public 이 옮긴 것은 23 개다. 나머지는 비공개 값을 읽거나 도구 여러 파일이 써서 남겼다(`reports/w-public.md` 「버린 가설」 · 「남긴 것」 2). 게임 기능인데 아직 쓰는 게임이 없어 테스트만 부르는 함수는 남긴다(사용자 결정 2026-12-29).
 - 종류를 하나 더할 때 두 곳을 고치는 곳 넷이 남았다(까닭은 `reports/w-enumrows.md` 「남긴 것」): `CustomizationValueType` 의 위젯 switch(`CharacterEditorPanel.cpp`, 런타임 표에 ImGui 를 담으면 층을 거스른다) · `MemoryCacheStore` 의 연산 switch(`default` 가 빠진 연산을 가린다) · `PrefabAsset` · `SceneDocument` 의 파일 형식 고르기 · `ExtractionRaidOfferType`(`fillOffer` · `formatOffer`)과 폐허 시련 `CounterMove` 의 글 switch.
@@ -47,8 +47,6 @@
 - 저장 키 · 상태 바이트가 바뀌어 내부 형식으로 옮기지 않은 칸: `ShooterPlayerComponent` 의 투척(저작 6 · RuntimeState 5) · 근접(저작 6 · RuntimeState 4) · 맞음 표시 3, `ActionPlatformerGameModeComponent` 의 저작 `_rogueID` · `_upgradeDataPath` · `_rogueSeed`. 파서가 중첩 구조체의 칸을 바깥 자리에 펼쳐 쓰는 기능이 생기면 옮긴다(`reports/w-splitrest.md`).
 - `Source` 의 매크로 446 개를 319 개로 합친다(사용자 지시 2026-12-30, 계획: `reports/plan-macro.md`). 많이 쓰는 등록 이름과 전역 변수 범위 판은 둔다.
 - 바이트 패딩을 없앤다(사용자 지시 2026-12-30, 실측: `reports/padding.md` — 772 형식). 저장해 둔 데이터가 없어 `PROPERTY` 순서도 바꾼다. GPU 공유(셰이더와 함께) · 네트워크 · 모듈 ABI 배치도 바꾼다(사용자 결정 2026-12-30). 캐시 라인 분리는 경계를 지키고 줄 안에서만 다시 놓는다. 첫 작업자 셋이 둔 것은 끝난 뒤 새 작업자가 바꾼다. 쿠킹본은 다시 굽고 바이트 골든 해시를 다시 적는다.
-- `Core/Container` 를 정리한다(사용자 지시 2026-12-30): 컨테이너가 아닌 형식을 폴더 밖으로 옮기고, `UniqueList` · `TrackedList` 를 지우고 `vector`(필요하면 모은 뒤 정렬)로 바꾼다.
-- `IntrusiveList` 를 지우고 쓰는 네 곳을 `vector` 로 바꾼다(사용자 결정 2026-12-30: 개수가 정해져 있어도 상한을 둔 `array` 보다 `vector`). 테스트만 부르는 등록 목록 사슬은 지운다.
 
 ## 3. 게임
 

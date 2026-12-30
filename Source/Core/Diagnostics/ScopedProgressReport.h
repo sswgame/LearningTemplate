@@ -47,7 +47,7 @@ namespace sw
         MonotonicNanoseconds _start{};
         mutex                _mutex;
         condition_variable   _cv;
-        bool _bDone          SW_GUARDED_BY( _mutex ){ false }; ///< NOLINT(sw-bool-flag): 조건 변수가 잠금 아래 읽는 값 하나다 — 비트필드는 잠금 계약 주석을 달 수 없다
-        thread               _thread;                          ///< 마지막에 둔다 — 다른 칸이 다 선 뒤에 시작하고, 먼저 합류한다
+        uint8                _bDone : 1 SW_GUARDED_BY( _mutex ); ///< 범위가 끝났다(보고 스레드가 깨어 나간다)
+        thread               _thread;                            ///< 마지막에 둔다 — 다른 칸이 다 선 뒤에 시작하고, 먼저 합류한다
     };
 } // namespace sw
