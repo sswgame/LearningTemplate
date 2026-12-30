@@ -1,11 +1,12 @@
 /**
  * @file RenderFrameSink.cpp
- * @brief 주 렌더러의 프레임 기록(`IRenderFrameSink`)입니다. 프레임 디버거 · 통계 · 그래프 사본은 우편함(`RenderDebugRegistrySubsystem`)에, 픽셀 선택은 검사기(`GPUPixelInspectorSubsystem`)에서 온다.
+ * @brief 주 렌더러의 프레임 기록(`IRenderFrameSink`)입니다. 프레임 디버거 · 통계 · 그래프 사본은 우편함(`RenderDebugRegistrySubsystem`)에, 픽셀 선택은 검사기(`GPUPixelInspectorSubsystem`)에서, 창이 보는 첨부는 렌더 타깃 목록(`RenderTargetRegistrySubsystem`)에서 온다.
  */
 #include "pch.h"
 
 #include "Dev/Tools/Client/Render/GPUPixelInspectorSubsystem.h"
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
+#include "Dev/Tools/Client/Render/RenderTargetRegistrySubsystem.h"
 
 #include "Engine/Base/DevCallTable.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -27,6 +28,8 @@ namespace sw
         public:
             void onFrameBegin( RenderFrameDevSettings& inoutSettings ) const override
             {
+                if ( RenderTargetRegistrySubsystem* const pRenderTargets = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>() )
+                    inoutSettings._extractedAttachment = pRenderTargets->beginFrame();
                 const GPUPixelInspectorSubsystem* const pInspector = engine::EngineScopeUtil::findSubsystem<GPUPixelInspectorSubsystem>();
                 if ( pInspector == nullptr )
                     return;

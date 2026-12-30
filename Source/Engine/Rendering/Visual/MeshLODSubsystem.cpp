@@ -230,41 +230,6 @@ namespace sw
         return _views.computeScreenSize( center, radius );
     }
 
-    string MeshLODSubsystem::explainLOD( const MeshComponent& component ) const
-    {
-        const Mesh* pMesh = component.getRawMesh();
-        if ( pMesh == nullptr )
-            return "no mesh";
-        // 뷰가 없으면 판정하지 않는다(아래 "no-views") — 수는 예전처럼 무한으로 적는다.
-        const optional<float32>                  allowed      = computeAllowedError( component );
-        const float32                            allowedError = allowed.has_value() ? *allowed : MathUtil::kMaxFloat;
-        const Table                              levels{ *pMesh };
-        StringBuilder<constant::buffer::kMax512> text;
-        text.appendFormat( "LOD %#/%# screen %# allowed error %# errors [", component.getLODIndex(), pMesh->getLODCount(), computeScreenSize( component ), allowedError );
-        for ( size_t lodIndex = 0; lodIndex < levels._listError.size(); ++lodIndex )
-        {
-            if ( lodIndex != 0 )
-                text.append( ' ' );
-            text.appendFormat( "%#", levels._listError[lodIndex] );
-        }
-        text.append( "] by " );
-        // `update` 와 같은 순서로 누가 단계를 정하는지 가른다.
-        const bool bGPUSelects = _bGPUSelectionActive == SW_TRUE && needsCPUSelection() == false && isGPUSelectable( *pMesh, component.getSkinSlot() );
-        if ( levels._listError.empty() )
-            text.append( "single" );
-        else if ( TypeCastUtil::castTo<MeshSectionComponent>( &component ) != nullptr )
-            text.append( "section" );
-        else if ( bGPUSelects )
-            text.appendFormat( "gpu (strict pick %#)", levels.selectLOD( allowedError ) );
-        else if ( _forcedLOD >= 0 )
-            text.appendFormat( "forced %#", _forcedLOD );
-        else if ( hasViews() == false )
-            text.append( "no-views" );
-        else
-            text.appendFormat( "cpu (strict pick %#, refine hysteresis %#)", levels.selectLOD( allowedError ), MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._refineHysteresis );
-        return text.toString();
-    }
-
     void MeshLODSubsystem::update( GameSeconds /*deltaTime*/ )
     {
         completeFrameJob(); // 앞 결과를 적용하지 않고 다시 넘기지 않는다(프레임 단계에서는 이미 적용했다)

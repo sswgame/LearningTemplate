@@ -1,7 +1,7 @@
 /**
  * @file VisualWatches.cpp
  * @brief 보이는 계통(메시 LOD · VFX 풀 · 텍스처 스트리밍 · 머티리얼 파라미터 묶음)의 자동화 감시 값과 개발 명령입니다. 메시 LOD 단계 · 빛 세기는 컴포넌트의 `FUNCTION( Watch )` 다.
- * @details 개발 도구(DevTools)가 짓는 파일이라 배포 엔진에는 없다. 본문은 기능 형식의 공개 조회만 읽는다.
+ * @details 개발 도구(DevTools)가 짓는 파일이라 배포 엔진에는 없다. 본문은 기능 형식의 공개 조회와, 도구만 보는 비공개 멤버(`kVisualWatchField`)를 읽는다.
  */
 #include "pch.h"
 
@@ -18,16 +18,19 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/FormatString.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Tools/Automation/Interface/AutomationComponentWatch.h"
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Rendering/Graphics/Material/MaterialParameterCollection.h"
@@ -64,6 +67,15 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kVisualWatchField{};
+        template <>
+        constexpr PrivateField<&MeshLODSubsystem::_forcedLOD> kVisualWatchField<struct ForcedLOD>{};
+        template <>
+        constexpr PrivateField<&MeshLODSubsystem::_bGPUSelectionActive> kVisualWatchField<struct GPUSelectionActive>{};
+        template <>
+        constexpr PrivateField<&VFXEffectPoolSubsystem::_mapPool> kVisualWatchField<struct EffectPools>{};
+
         /** @brief 보이는 계통 감시 값과 LOD 판정 확인(보기 모드 LODLevel 의 색을 숫자로 읽는다: 지금 단계 · 화면 크기 · 임계값 · 고른 쪽). */
         struct VisualWatchesInternal
         {
@@ -105,6 +117,59 @@ namespace sw
                 return true;
             }
 
+            /**
+             * @brief 컴포넌트 하나의 LOD 판정을 한 줄로 설명합니다. 고르기가 읽은 칸 사본(`MeshLODSubsystem::getSlotCopies`)의 경계로 잰다.
+             * @details `LOD <지금>/<단계 수> screen <화면 크기> allowed error <허용 오차> errors [<단계별 오차>] by <고른 쪽>`. 고른 쪽은 forced(고정 단계) · no-views(뷰 없음, 지난 단계) ·
+             *          gpu(GPU 컬링이 인스턴스마다 고른다. 컴포넌트 단계는 쓰지 않는다) · cpu(화면 오차 + 고운 쪽 여유) · section(주 메시를 따른다) · single(단계가 하나)다.
+             *          사본이 아직 없으면(뷰 없음 · 이번 프레임에 도착한 메시) 화면 크기는 0, 허용 오차는 무한으로 적는다.
+             */
+            static string describePick( const MeshLODSubsystem& system, const MeshComponent& component )
+            {
+                const Mesh* const pMesh = component.getRawMesh();
+                if ( pMesh == nullptr )
+                    return "no mesh";
+                const MeshLODSettings&                        settings     = MeshLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() );
+                const vector<MeshLODSubsystem::MeshSlotCopy>& listSlot     = system.getSlotCopies();
+                const uint32                                  slot         = component.getPrimitiveIndex();
+                float32                                       screenSize   = 0.0f;
+                float32                                       allowedError = MathUtil::kMaxFloat;
+                if ( slot < listSlot.size() && listSlot[slot]._meshID == pMesh->getContentID() )
+                {
+                    const MeshLODSubsystem::MeshSlotCopy& copy = listSlot[slot];
+                    screenSize                                 = system.getViews().computeScreenSize( copy._center, copy._radius );
+                    const float32 worldError                   = system.getViews().computeAllowedError( copy._center, copy._radius, settings.computeErrorNDC() );
+                    const bool    bMeasured                    = worldError != MathUtil::kMaxFloat && copy._worldScale > 0.0f;
+                    allowedError                               = bMeasured ? worldError / copy._worldScale : worldError; // 단계 오차는 메시 공간이다
+                }
+                const MeshLODSubsystem::Table            levels{ *pMesh };
+                StringBuilder<constant::buffer::kMax512> text;
+                text.appendFormat( "LOD %#/%# screen %# allowed error %# errors [", component.getLODIndex(), pMesh->getLODCount(), screenSize, allowedError );
+                for ( size_t lodIndex = 0; lodIndex < levels._listError.size(); ++lodIndex )
+                {
+                    if ( lodIndex != 0 )
+                        text.append( ' ' );
+                    text.appendFormat( "%#", levels._listError[lodIndex] );
+                }
+                text.append( "] by " );
+                // `MeshLODSubsystem::update` 와 같은 순서로 누가 단계를 정하는지 가른다.
+                const int32 forcedLOD   = kVisualWatchField<ForcedLOD>.read( system );
+                const bool  bGPUPicks   = kVisualWatchField<GPUSelectionActive>.read( system ) == SW_TRUE && system.needsCPUSelection() == false;
+                const bool  bGPUSelects = bGPUPicks && MeshLODSubsystem::isGPUSelectable( *pMesh, component.getSkinSlot() );
+                if ( levels._listError.empty() )
+                    text.append( "single" );
+                else if ( TypeCastUtil::castTo<MeshSectionComponent>( &component ) != nullptr )
+                    text.append( "section" );
+                else if ( bGPUSelects )
+                    text.appendFormat( "gpu (strict pick %#)", levels.selectLOD( allowedError ) );
+                else if ( forcedLOD >= 0 )
+                    text.appendFormat( "forced %#", forcedLOD );
+                else if ( system.hasViews() == false )
+                    text.append( "no-views" );
+                else
+                    text.appendFormat( "cpu (strict pick %#, refine hysteresis %#)", levels.selectLOD( allowedError ), settings._refineHysteresis );
+                return text.toString();
+            }
+
             /** @brief @p object 의 메시 컴포넌트마다 판정 한 줄을 @p inoutReply 에 잇습니다. 메시 컴포넌트가 없으면 false 입니다. */
             static bool describeObject( const GameObject& object, DevCommandReply& inoutReply )
             {
@@ -120,7 +185,7 @@ namespace sw
                         continue;
                     if ( bFound )
                         inoutReply.append( "; " );
-                    inoutReply.append( system.explainLOD( *pMesh ) );
+                    inoutReply.append( describePick( system, *pMesh ) );
                     bFound = true;
                 }
                 return bFound;
@@ -146,7 +211,9 @@ namespace sw
                 const optional<string>              effectPath = pPool != nullptr ? readAssetText( query._key, outValue ) : nullopt;
                 if ( effectPath.has_value() == false )
                     return false;
-                outValue.setNumber( pPool->getPlayCount( hashed_string( string_view{ *effectPath } ) ) );
+                const auto& mapPool = kVisualWatchField<EffectPools>.read( *pPool );
+                const auto  found   = mapPool.find( hashed_string( string_view{ *effectPath } ) );
+                outValue.setNumber( found != mapPool.end() ? found->second._playCount : 0u );
                 return true;
             }
 
@@ -157,7 +224,9 @@ namespace sw
                 const optional<string>              effectPath = pPool != nullptr ? readAssetText( query._key, outValue ) : nullopt;
                 if ( effectPath.has_value() == false )
                     return false;
-                outValue.setNumber( pPool->getPoolSize( hashed_string( string_view{ *effectPath } ) ) );
+                const auto& mapPool = kVisualWatchField<EffectPools>.read( *pPool );
+                const auto  found   = mapPool.find( hashed_string( string_view{ *effectPath } ) );
+                outValue.setNumber( found != mapPool.end() ? static_cast<uint32>( found->second._listEffect.size() ) : 0u );
                 return true;
             }
 

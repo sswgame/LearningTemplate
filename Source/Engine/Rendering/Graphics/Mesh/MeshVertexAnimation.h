@@ -84,8 +84,6 @@ namespace sw
          * @details `_frameCount` · `_vertexCount` 를 먼저 채워야 합니다. 경계는 이 호출이 모든 프레임에서 구합니다. 길이가 맞지 않으면 오류를 남기고 false 를 반환하며 비웁니다.
          */
         [[nodiscard]] bool quantize( const vector<float3>& listPosition, const vector<float3>& listNormal );
-        /** @brief 시각 @p time(초)의 정점 위치입니다. 셰이더와 같은 프레임 보간이며 테스트와 디버그에 씁니다. */
-        float3 samplePosition( float32 time, uint32 vertexIndex ) const;
 
         /** @brief 파일로 씁니다(부모 폴더를 만듭니다). */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
@@ -95,9 +93,6 @@ namespace sw
         static string makeCookedPath( string_view meshPath, const hashed_string& clipName );
 
     private:
-        /** @brief 원소의 위치를 풉니다(셰이더 `VertexAnimation::computePosition` 과 같은 식). */
-        FUNCTION( TestCallable )
-        float3 unpackPosition( const Element& element ) const;
         /** @brief 쿠킹본 바이트로 만듭니다. */
         FUNCTION( TestCallable )
         void makeBytes( vector<uint8>& outBytes ) const;

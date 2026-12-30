@@ -5,6 +5,7 @@
 #include "Core/Container/vector.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
@@ -14,6 +15,7 @@
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 #include "Engine/Text/FontSubsystem.h"
+#include "Engine/Text/IFontRasterizer.h"
 
 namespace sw
 {
@@ -104,11 +106,33 @@ namespace sw
             CanvasPainter::GlyphStyle style{};
             style._fontSize = kTextFontSize;
             style._color    = DebugDrawCanvasOverlayInternal::kTextShadow;
-            CanvasPainter::drawTextLine( painter, *pFontSubsystem, text._text, float2{ screen._x + 1.0f, screen._y + 1.0f }, style, frameIndex );
+            drawTextLine( painter, *pFontSubsystem, text._text, float2{ screen._x + 1.0f, screen._y + 1.0f }, style, frameIndex );
             style._color = text._color;
-            CanvasPainter::drawTextLine( painter, *pFontSubsystem, text._text, screen, style, frameIndex );
+            drawTextLine( painter, *pFontSubsystem, text._text, screen, style, frameIndex );
             ++paintedCount;
         }
         return paintedCount;
+    }
+
+    void DebugDrawCanvasOverlay::drawTextLine( CanvasPainter& painter, FontSubsystem& fontService, string_view text, const float2& origin, const CanvasPainter::GlyphStyle& style, uint64 frameIndex )
+    {
+        const FontFallbackChain   chain      = fontService.getOrCreateFallbackChain( FontDesc{} );
+        CanvasPainter::GlyphStyle glyphStyle = style;
+        float32                   penX       = origin._x;
+        size_t                    offset     = 0;
+        while ( offset < text.size() )
+        {
+            const uint32     codepoint  = StringUtil::decodeUTF8( text, offset );
+            uint32           glyphIndex = 0;
+            const FontFaceID face       = fontService.findFaceForCodepoint( chain, codepoint, glyphIndex );
+            if ( face == kInvalidFontFaceID )
+                continue;
+            glyphStyle._bFauxBold   = chain.getFauxBold( face );
+            glyphStyle._bFauxItalic = chain.getFauxItalic( face );
+            (void)painter.drawGlyph( float2{ penX, origin._y }, face, glyphIndex, glyphStyle, fontService.getGlyphCache(), frameIndex );
+            GlyphMetrics metrics{};
+            if ( fontService.getRasterizer().tryGetGlyphMetrics( face, glyphIndex, metrics ) )
+                penX += metrics._advance * style._fontSize;
+        }
     }
 } // namespace sw

@@ -43,8 +43,6 @@ namespace sw
 
         /** @brief 프로브 수입니다. 빈 축이 있거나 `kMaxProbeCount` 를 넘는 격자는 쓸 수 없는 격자라 0 이다. */
         uint32 getProbeCount() const;
-        /** @brief 프로브 번호의 월드 위치입니다. @p probeIndex 는 `getProbeCount` 보다 작아야 한다. */
-        float3 computeProbePosition( uint32 probeIndex ) const;
         /** @brief 모양이 같은지 봅니다(위치 · 간격은 @p tolerance 안에서). 다르면 다른 볼륨의 베이크입니다. */
         bool matches( const LightProbeGridLayout& other, float32 tolerance ) const;
     };
@@ -63,7 +61,7 @@ namespace sw
         static constexpr AssetTypeDesc kAssetType{ "LightProbeGrid", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         LightProbeGridLayout _layout{};
-        vector<SH9Color>     _listProbe; ///< 프로브마다 하나, 번호 순서(`LightProbeGridLayout::computeProbeIndex`)
+        vector<SH9Color>     _listProbe; ///< 프로브마다 하나, 번호 순서((z × Y + y) × X + x)
 
         /** @brief 모양과 프로브 수가 맞는지(간격이 양수, 프로브가 모양만큼 있는지) 봅니다. */
         void validate( ValidationContext& context ) const;

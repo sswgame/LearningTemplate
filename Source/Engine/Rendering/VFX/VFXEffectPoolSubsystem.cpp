@@ -56,18 +56,6 @@ namespace sw
         ++pool._playCount;
     }
 
-    uint32 VFXEffectPoolSubsystem::getPlayCount( const hashed_string& effectPath ) const
-    {
-        const auto found = _mapPool.find( effectPath );
-        return found != _mapPool.end() ? found->second._playCount : 0;
-    }
-
-    uint32 VFXEffectPoolSubsystem::getPoolSize( const hashed_string& effectPath ) const
-    {
-        const auto found = _mapPool.find( effectPath );
-        return found != _mapPool.end() ? static_cast<uint32>( found->second._listEffect.size() ) : 0;
-    }
-
     VFXComponent* VFXEffectPoolSubsystem::allocateEffect( EffectPool& pool, const hashed_string& effectPath, uint32 poolLimit )
     {
         for ( const TComponentHandle<VFXComponent>& handle : pool._listEffect )

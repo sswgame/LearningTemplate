@@ -222,8 +222,6 @@ namespace sw
 
         /** @brief 항목 하나의 현재 값입니다. */
         RHIMemoryTypeStats getStats( RHIMemoryType type ) const;
-        /** @brief 항목을 바이트가 큰 순서로 늘어놓습니다(같으면 enum 순서). 보고와 에디터 패널이 같은 순서를 씁니다. */
-        array<RHIMemoryType, kEnumCount<RHIMemoryType>> makeTypeOrderByLiveBytes() const;
 
         /** @brief 백엔드가 자기 기준을 기록합니다(초기화 때 한 번). */
         void setSizeBasis( RHIMemorySizeBasis basis ) { _sizeBasis = basis; }

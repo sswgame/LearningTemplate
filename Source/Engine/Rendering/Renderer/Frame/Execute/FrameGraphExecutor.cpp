@@ -911,8 +911,9 @@ namespace sw
     bool FrameGraphExecutor::isAttachmentExtracted( const hashed_string& name ) const
     {
         // 찍는 뷰의 그림은 다음 프레임에 되읽는다(`FrameViewCapture`).
-        const bool bCaptured = _pActiveView->_captureSerial != 0;
-        if ( bCaptured || name == _state._extractedAttachment )
+        const bool bCaptured  = _pActiveView->_captureSerial != 0;
+        const bool bRequested = name == _state._extractedAttachment || name == _state._devSettings._extractedAttachment;
+        if ( bCaptured || bRequested )
             return true;
         if ( _pDebugChecks != nullptr && _pDebugChecks->isNanCheckActive() )
             return true;

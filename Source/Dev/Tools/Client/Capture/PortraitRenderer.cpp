@@ -175,7 +175,7 @@ namespace sw
         pManager->getPrimitiveRegistry().finishTimedAssetWaits(); // 스튜디오는 시간을 흘리지 않는다 - 도착한 메시의 등장 디더를 끝내 다 나타난 모습을 찍는다
         assetManager.getAssetCache<MaterialCache>().initializePending( _capture.getDevice() );
         AABB bounds;
-        if ( MeshComponent::tryComputeVisibleBounds( *pManager, bounds ) == false )
+        if ( SceneCapture::tryComputeVisibleBounds( *pManager, bounds ) == false )
         {
             SW_LOG_ERROR_ID( "PortraitRenderer.PortraitPrefabNoMesh", "Portrait: prefab '%#' has no mesh to draw", request._prefabPath.c_str() );
             return false;

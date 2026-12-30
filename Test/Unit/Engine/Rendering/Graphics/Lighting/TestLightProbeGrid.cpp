@@ -9,15 +9,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
-namespace sw
-{
-    /** @struct LightProbeGridLayoutTestAccess @brief `LightProbeGridLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LightProbeGridLayoutTestAccess
-    {
-        static uint32 computeProbeIndex( const LightProbeGridLayout& self, uint32 cellX, uint32 cellY, uint32 cellZ ) { return ( cellZ * self._countY + cellY ) * self._countX + cellX; }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestLightProbeGrid )
 using namespace sw;
 
@@ -141,20 +132,6 @@ SW_TEST_CASE( LightProbeGridTest, TruncationCraftedCountsAndNonFiniteAreRefused 
     sw::vector<uint8> longer = bytes;
     longer.push_back( 0 );
     refused( longer );
-}
-
-/**
- * @brief [LightProbeGridTest] 프로브 번호와 위치는 (z × Y + y) × X + x 순서다 — 베이크와 셰이더가 같은 번호로 찾는다
- */
-SW_TEST_CASE( LightProbeGridTest, ProbeIndexAndPositionAgree )
-{
-    const sw::LightProbeGrid grid  = makeLightProbeGridForTest();
-    const uint32             index = LightProbeGridLayoutTestAccess::computeProbeIndex( grid._layout, 1, 2, 1 );
-    SW_EXPECT_EQUAL( index, 11u );
-    const sw::float3 position = grid._layout.computeProbePosition( index );
-    SW_EXPECT_NEAR( 0.0f, position._x, 1e-5f );
-    SW_EXPECT_NEAR( 3.5f, position._y, 1e-5f );
-    SW_EXPECT_NEAR( 7.0f, position._z, 1e-5f );
 }
 
 /**

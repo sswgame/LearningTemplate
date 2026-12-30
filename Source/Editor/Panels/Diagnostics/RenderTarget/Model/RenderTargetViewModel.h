@@ -14,6 +14,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Dev/Tools/Client/Render/RenderTargetReadback.h"
+
 #include "Editor/Base/Job/EditorBackgroundJob.h"
 #include "Editor/Panels/Diagnostics/RenderTarget/Model/GBufferTexelDecoder.h"
 #include "Editor/Panels/Diagnostics/RenderTarget/Model/RenderTargetViewParams.h"

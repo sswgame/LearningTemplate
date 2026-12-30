@@ -3,6 +3,7 @@
 #include "Dev/Tools/Client/Capture/SceneCapture.h"
 
 #include "Core/Base/atomic.h"
+#include "Core/Math/AABB.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -14,6 +15,9 @@
 #include "Engine/Rendering/Renderer/Frame/OffscreenSceneRenderers.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Rendering/Renderer/RenderThread.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Scene/Scene.h"
 
 namespace sw
@@ -107,6 +111,22 @@ namespace sw
         return _job._bSucceeded;
     }
 
+    bool SceneCapture::tryComputeVisibleBounds( const GameObjectManager& manager, AABB& outBounds )
+    {
+        outBounds = AABB::empty();
+        for ( const MeshComponent* pMesh : manager.getPrimitiveRegistry().getAll() )
+        {
+            const bool bLive  = pMesh != nullptr && pMesh->isPendingDestroy() == false;
+            const bool bShown = bLive && pMesh->isActiveInHierarchy() && pMesh->isVisible();
+            if ( bShown == false )
+                continue;
+            AABB box;
+            if ( pMesh->getRawMesh() != nullptr && pMesh->tryGetWorldBox( box ) ) // 메시가 없으면 단위 상자를 돌려준다
+                outBounds = outBounds.unionWith( box );
+        }
+        return outBounds.isValid();
+    }
+
     void SceneCapture::releaseOnRenderThread( IRHIDevice& device )
     {
         if ( OffscreenSceneRenderers* const pOffscreen = _pRenderThread->getOffscreenRenderers() )
@@ -142,8 +162,8 @@ namespace sw
             return;
         }
         _job._pendingPSOBatches = pRenderer->getLastPendingPSOBatchCount();
-        // 다 그려진 장만 읽는다 — 씬 쪽 남은 일(게임 스레드가 보고 넘겼다)과 이 렌더러가 빠뜨린 배치(`CaptureReadiness`). 아니면 다음 장을 그린다(`capture`).
-        if ( _job._bReadNow == false || CaptureReadiness::isFrameComplete( *pRenderer ) == false )
+        // 다 그려진 장만 읽는다 — 씬 쪽 남은 일(게임 스레드가 보고 넘겼다)과 이 렌더러가 빠뜨린 배치. 아니면 다음 장을 그린다(`capture`).
+        if ( _job._bReadNow == false || _job._pendingPSOBatches != 0 )
             return;
         const uint32 failedBatchCount = pRenderer->getLastFailedBatchCount();
         if ( failedBatchCount != 0 )

@@ -18,7 +18,7 @@ namespace sw
      * @class RetireList
      * @brief 은퇴 목록입니다. "키 <= 기준값" 인 항목을 넣은 순서를 지켜 꺼냅니다.
      * @details 잠금은 갖지 않는다. 쓰는 쪽이 자기 잠금(스핀락 · 뮤텍스) 아래에서 부르고, 꺼낸 항목의 실행(해제 콜백 · 디바이스로 넘기기)은 잠금 밖에서 한다.
-     *          잠금 안에서 할당하지 않으려면 `extractReadyReserving` 을 쓴다. 키의 뜻(어느 프레임 · 펜스 · 스냅샷부터 안전한가)은 쓰는 쪽이 정한다.
+     *          잠금 안에서 할당하지 않으려면 `countReady` 로 용량을 먼저 잡고 `takeReady` 를 부른다. 키의 뜻(어느 프레임 · 펜스 · 스냅샷부터 안전한가)은 쓰는 쪽이 정한다.
      * @code
      *     _list.push( releaseDelegate, currentFrame + latency );
      *     _list.takeReady( currentFrame, listReady ); // 잠금 아래
@@ -62,29 +62,10 @@ namespace sw
         }
 
         /**
-         * @brief `takeReady` 를 잠금 아래에서 할당하지 않고 합니다.
-         * @details 꺼낼 개수를 먼저 세고, @p outListItem 의 용량이 모자라면 잠금을 놓고 늘린 뒤 다시 센다(그사이 항목이 늘 수 있다).
-         * @param lock 이 목록을 지키는 잠금입니다. 이미 잠겨 있어야 하며, 돌아올 때도 잠겨 있습니다.
-         */
-        template <typename TLock>
-        void extractReadyReserving( unique_lock<TLock>& lock, uint64 threshold, vector<TItem>& outListItem ) SW_REQUIRES_LOCK( lock )
-        {
-            for ( ;; )
-            {
-                const size_t neededCapacity = outListItem.size() + countReady( threshold );
-                if ( neededCapacity <= outListItem.capacity() )
-                    break;
-                lock.unlock();
-                outListItem.reserve( neededCapacity );
-                lock.lock();
-            }
-            takeReady( threshold, outListItem );
-        }
-
-        /**
-         * @brief 이 목록과 @p other 를 한 잠금 구간에서 함께 꺼냅니다. 두 출력의 용량을 먼저 모두 확보하고, 꺼내는 사이에는 잠금을 놓지 않는다.
-         * @details 두 목록의 실행 순서가 뜻인 쪽(`RHIReleaseQueue` 의 통지 → 해제)이 쓴다. 목록마다 `extractReadyReserving` 을 부르면 둘째 목록의 용량을 늘리는 동안
+         * @brief 이 목록과 @p other 를 한 잠금 구간에서 함께 꺼냅니다. 잠금 아래에서 할당하지 않도록 두 출력의 용량을 먼저 모두 확보하고, 꺼내는 사이에는 잠금을 놓지 않는다.
+         * @details 두 목록의 실행 순서가 뜻인 쪽(`RHIReleaseQueue` 의 통지 → 해제)이 쓴다. 목록마다 용량을 늘리고 꺼내면 둘째 목록의 용량을 늘리는 동안
          *          다른 스레드가 둘째 목록만 꺼내 먼저 실행할 수 있다(첫째를 이 스레드가 이미 가져간 뒤에).
+         * @param lock 두 목록을 지키는 잠금입니다. 이미 잠겨 있어야 하며, 돌아올 때도 잠겨 있습니다. 용량이 모자라면 놓고 늘린 뒤 다시 센다(그사이 항목이 늘 수 있다).
          */
         template <typename TLock, typename TOtherItem>
         void extractReadyTogetherReserving( unique_lock<TLock>& lock, uint64 threshold, vector<TItem>& outListItem, RetireList<TOtherItem>& other,

@@ -29,6 +29,7 @@
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -67,6 +68,13 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kAutomationRunnerField{};
+        template <>
+        constexpr PrivateField<&FrameSkipSubsystem::_remainingCount> kAutomationRunnerField<struct RemainingSkipCount>{};
+        template <>
+        constexpr PrivateField<&FrameSkipSubsystem::_bLastSimulationOnly> kAutomationRunnerField<struct LastSimulationOnly>{};
+
         // 0 · 음수 · NaN 이면 모든 벽시계 시한이 0 이 되어 시나리오마다 첫 프레임에 시한으로 진다 — 범위가 받는 입구(명령줄 · 콘솔)에서 거절한다.
         constexpr float32 kMinScenarioWallScale = 0.1f;
         constexpr float32 kMaxScenarioWallScale = 100.0f;
@@ -740,7 +748,7 @@ namespace sw
             const bool                      bStepRan        = _run._nextStepIndex != stepIndexBefore;
             const FrameSkipSubsystem* const pSimulationOnly = engine::EngineScopeUtil::findSubsystem<FrameSkipSubsystem>();
             // 그리지 않고 진행한 프레임은 따로 센다 — 고정 대기를 얼마나 줄였는지 보고(`timeline` 의 simulationOnly)에 남는다.
-            if ( pSimulationOnly != nullptr && pSimulationOnly->wasLastFrameSimulationOnly() )
+            if ( pSimulationOnly != nullptr && kAutomationRunnerField<LastSimulationOnly>.read( *pSimulationOnly ) != 0 )
                 type = AutomationFrameType::SimulationOnly;
             else if ( _run._bClockHeld == SW_TRUE )
                 type = AutomationFrameType::BackgroundHold;
@@ -786,7 +794,7 @@ namespace sw
     {
         FrameSkipSubsystem* const pQueue = engine::EngineScopeUtil::findSubsystem<FrameSkipSubsystem>(); // 클라이언트 호스트 전용 서비스(HostOnly)다 — 없으면 이 단계를 받을 수 없다
         // 맡긴 프레임이 줄에 남아 있으면 더 맡기지 않는다 — 수가 쌓이면 구간 뒤의 그릴 프레임까지 건너뛴다.
-        const bool bHanded = pQueue != nullptr && ( pQueue->getRemainingCount() > 0 || pQueue->request( 1, DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ) );
+        const bool bHanded = pQueue != nullptr && ( kAutomationRunnerField<RemainingSkipCount>.read( *pQueue ) > 0 || pQueue->request( 1, DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ) );
         if ( bHanded == false )
             finish( AutomationRunResult::failed( AutomationFailureType::Assertion, "<AdvanceSimulation> could not hand its frames to the simulation-only frame queue", {} ) );
     }
@@ -1385,7 +1393,7 @@ namespace sw
             // 다음 프레임 하나를 그리지 않게 맡긴다. 사진이 아직 렌더 패킷을 기다리면 그 프레임은 그린다(사진은 그린 패킷이 찍는다).
             const bool                bScreenshotInFlight = hasPendingScreenshot() || _run._screenshotRequestedCount != _run._screenshotCompletedCount;
             FrameSkipSubsystem* const pQueue              = _run._bSimulationOnlyWait ? engine::EngineScopeUtil::findSubsystem<FrameSkipSubsystem>() : nullptr;
-            const bool                bQueueIdle          = pQueue != nullptr && pQueue->getRemainingCount() == 0;
+            const bool                bQueueIdle          = pQueue != nullptr && kAutomationRunnerField<RemainingSkipCount>.read( *pQueue ) == 0;
             if ( bQueueIdle && bScreenshotInFlight == false )
                 (void)pQueue->request( 1, DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ); // 고정 델타는 `canWaitWithoutDrawing` 이 봤다 — 거절하지 않는다
             return true;

@@ -8,9 +8,10 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Dev/Tools/Client/Render/RenderTargetReadback.h"
+
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
-#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetRegistrySubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 #include "Engine/World/Object/Component/CameraComponent.h"

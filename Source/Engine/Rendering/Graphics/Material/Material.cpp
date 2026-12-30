@@ -803,14 +803,6 @@ namespace sw
         packPropertiesIntoBytes( 0 );
     }
 
-    bool Material::resetParameterToDefault( const hashed_string& name )
-    {
-        MaterialProperty* pProp = findProperty( name );
-        if ( pProp == nullptr )
-            return false;
-        return setParameter( name, pProp->_defaultValue );
-    }
-
     bool Material::setParameter( const hashed_string& name, string_view value )
     {
         MaterialProperty* pProp = findProperty( name );

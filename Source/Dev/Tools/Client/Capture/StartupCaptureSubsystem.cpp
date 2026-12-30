@@ -9,10 +9,10 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
+#include "Dev/Tools/Client/Render/RenderTargetRegistrySubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Rendering/Graphics/Diagnostics/RenderTargetRegistrySubsystem.h"
 #include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 #include "Engine/Rendering/Renderer/RenderThreadSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"

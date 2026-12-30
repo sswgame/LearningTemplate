@@ -62,7 +62,6 @@ namespace sw
     class FrameProfilerSubsystem;
     class MaterialCache;
     class MaterialInstance;
-    class RenderTargetRegistrySubsystem;
     class Scene;
     class ShaderBindingLayout;
     class FrameSkipSubsystem;
