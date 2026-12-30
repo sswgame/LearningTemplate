@@ -34,6 +34,10 @@ namespace
         static constexpr const utf8* kHoldBreakCountField = "_holdBreakCount";
 
         static int32 getHoldBreakCount( const RhythmGameModeComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kHoldBreakCountField ); }
+
+        static constexpr const utf8* kLastGradeField = "_lastGrade";
+
+        static hashed_string getLastGrade( const RhythmGameModeComponent& self ) { return test::ReflectedFieldRead::read<hashed_string>( self, kLastGradeField ); }
     };
 
     constexpr float32 kRhythmFrame = 1.0f / 60.0f;
@@ -108,11 +112,11 @@ SW_TEST_CASE_F( RhythmGameModeTest, MusicClockAdvancesOnlyByTheSubmittedTime )
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     advance( 600 ); // 10 초 — 곡(4 초)보다 길다
-    SW_EXPECT_EQUAL( 0, _pGameMode->getJudged() );
+    SW_EXPECT_EQUAL( 0, _pGameMode->getSession().getJudgedCount() );
     SW_EXPECT_NEAR( 0.0f, _pGameMode->getMusicTime(), 1.0e-6f );
     SW_EXPECT_TRUE( _pGameMode->submitMusicTime( 2.5f ) );
     advance( 1 );
-    SW_EXPECT_EQUAL( 2, _pGameMode->getMissed() ); // 머리를 놓친 롱노트는 끝도 놓친다
+    SW_EXPECT_EQUAL( 2, _pGameMode->getSession().getMissCount() ); // 머리를 놓친 롱노트는 끝도 놓친다
     SW_EXPECT_EQUAL( 2, _soundPlayer.countPosted( "RhythmMissed" ) );
     SW_EXPECT_EQUAL( 0, _soundPlayer.countPosted( "RhythmJudged" ) );
     SW_EXPECT_TRUE( _pGameMode->submitMusicTime( 1.0f ) );
@@ -129,17 +133,17 @@ SW_TEST_CASE_F( RhythmGameModeTest, LaneCommandsAreJudgedAndTheStateRoundTrips )
     SW_EXPECT_TRUE( _pGameMode->submitMusicTime( 2.01f ) );
     SW_EXPECT_TRUE( _pGameMode->setLaneHeld( 0, true ) );
     advance( 1 );
-    SW_EXPECT_EQUAL( 1, _pGameMode->getJudged() );
-    SW_EXPECT_EQUAL( 0, _pGameMode->getMissed() );
+    SW_EXPECT_EQUAL( 1, _pGameMode->getSession().getJudgedCount() );
+    SW_EXPECT_EQUAL( 0, _pGameMode->getSession().getMissCount() );
     SW_EXPECT_EQUAL( 1, _soundPlayer.countPosted( "RhythmJudged" ) );
     SW_EXPECT_TRUE( _pGameMode->getSession().isHolding( 0 ) );
 
     vector<uint8> bytes = StateBytesTestUtil::computeStateBytes( *_pGameMode );
     SW_EXPECT_TRUE( _pGameMode->submitMusicTime( 3.9f ) );
     advance( 1 );
-    SW_EXPECT_EQUAL( 2, _pGameMode->getJudged() ); // 레인 1 을 놓쳤다
+    SW_EXPECT_EQUAL( 2, _pGameMode->getSession().getJudgedCount() ); // 레인 1 을 놓쳤다
     sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
-    SW_EXPECT_EQUAL( 1, _pGameMode->getJudged() );
+    SW_EXPECT_EQUAL( 1, _pGameMode->getSession().getJudgedCount() );
     SW_EXPECT_TRUE( _pGameMode->getSession().isHolding( 0 ) );
     SW_EXPECT_NEAR( 2.01f, _pGameMode->getMusicTime(), 1.0e-4f );
     _manager.endPlay();
@@ -153,13 +157,13 @@ SW_TEST_CASE_F( RhythmGameModeTest, EarlyReleaseBreaksTheHold )
     SW_EXPECT_TRUE( _pGameMode->submitMusicTime( 2.0f ) );
     SW_EXPECT_TRUE( _pGameMode->setLaneHeld( 0, true ) );
     advance( 1 );
-    SW_EXPECT_EQUAL( hashed_string( "Cool" ), _pGameMode->getLastGrade() );
+    SW_EXPECT_EQUAL( hashed_string( "Cool" ), RhythmGameModeComponentTestAccess::getLastGrade( *_pGameMode ) );
     SW_EXPECT_TRUE( _pGameMode->submitMusicTime( 2.8f ) );
     SW_EXPECT_TRUE( _pGameMode->setLaneHeld( 0, false ) );
     advance( 1 );
     SW_EXPECT_EQUAL( 1, RhythmGameModeComponentTestAccess::getHoldBreakCount( *_pGameMode ) );
-    SW_EXPECT_EQUAL( 1, _pGameMode->getMissed() );
-    SW_EXPECT_EQUAL( hashed_string( "Miss" ), _pGameMode->getLastGrade() );
+    SW_EXPECT_EQUAL( 1, _pGameMode->getSession().getMissCount() );
+    SW_EXPECT_EQUAL( hashed_string( "Miss" ), RhythmGameModeComponentTestAccess::getLastGrade( *_pGameMode ) );
     _manager.endPlay();
 }
 
@@ -174,8 +178,8 @@ SW_TEST_CASE_F( RhythmGameModeTest, AutoPlayedSongIsClearedWithTheReward )
     SW_EXPECT_FALSE( _pGameMode->submitMusicTime( 3.0f ) ); // 이 판의 시계가 아니다
     SW_EXPECT_FALSE( _pGameMode->setLaneHeld( 0, true ) );
     advance( 60 * 5 );
-    SW_EXPECT_EQUAL( MatchResult::Win, _pGameMode->getState() );
-    SW_EXPECT_EQUAL( 3, _pGameMode->getMaxCombo() );
+    SW_EXPECT_EQUAL( MatchResult::Win, _pGameMode->getSession().getState() );
+    SW_EXPECT_EQUAL( 3, _pGameMode->getSession().getMaxCombo() );
     SW_EXPECT_EQUAL( 900, _pGameMode->getScore() ); // 기본 창의 가장 좁은 등급 300 점 셋
     vector<MinigameResultValue> listValue;
     _pGameMode->collectMinigameResult( listValue );
@@ -199,7 +203,7 @@ SW_TEST_CASE_F( RhythmGameModeTest, PlayedSongKeepsInputRecordsThatReplayToTheSa
     advance( 1 );
     SW_REQUIRE_TRUE( _pGameMode->submitMusicTime( 4.0f ) );
     SW_REQUIRE_TRUE( _pGameMode->setLaneHeld( 0, false ) ); // 롱노트의 끝 — 마지막 판정이라 판이 끝난다
-    SW_EXPECT_EQUAL( MatchResult::Win, _pGameMode->getState() );
+    SW_EXPECT_EQUAL( MatchResult::Win, _pGameMode->getSession().getState() );
     SW_EXPECT_EQUAL( size_t{ 3 }, _pGameMode->getSession().getInputRecords().size() );
     advance( 1 ); // 끝난 판을 다시 돌려 견주는 것은 이 프레임이다
     advance( 60 );
@@ -219,9 +223,9 @@ SW_TEST_CASE_F( RhythmGameModeTest, AutoPlayTurnedOnMidSongPlaysTheRest )
     SW_EXPECT_FALSE( _pGameMode->setLaneHeld( 1, true ) );
     SW_REQUIRE_TRUE( _pGameMode->submitMusicTime( 4.5f ) ); // 레인 1 의 판정 시각(3 초)과 롱노트의 끝(4 초)을 지난다
     advance( 1 );
-    SW_EXPECT_EQUAL( MatchResult::Win, _pGameMode->getState() );
-    SW_EXPECT_EQUAL( 0, _pGameMode->getMissed() );
-    SW_EXPECT_EQUAL( 3, _pGameMode->getMaxCombo() );
+    SW_EXPECT_EQUAL( MatchResult::Win, _pGameMode->getSession().getState() );
+    SW_EXPECT_EQUAL( 0, _pGameMode->getSession().getMissCount() );
+    SW_EXPECT_EQUAL( 3, _pGameMode->getSession().getMaxCombo() );
     SW_EXPECT_EQUAL( size_t{ 2 }, _pGameMode->getSession().getInputRecords().size() ); // 손의 누름 하나와 자동 누름 하나
     advance( 60 );
     _manager.endPlay();
