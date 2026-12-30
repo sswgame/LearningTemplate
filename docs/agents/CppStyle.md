@@ -154,7 +154,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 ## Build configuration switches
 
-모든 구성에서 컴파일되는 가장 작은 꼴을 고른다.
+모든 구성에서 컴파일되는 가장 작은 꼴을 고른다. 유니티 빌드는 Release · Shipping 만 쓰고 Debug 는 파일마다 컴파일한다(include 누락이 Debug 에서 드러난다).
 
 | 차이 | 쓸 것 |
 | --- | --- |

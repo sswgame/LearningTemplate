@@ -72,7 +72,7 @@ option(SW_ENABLE_FUZZING "리눅스 clang + ASan 에서 엔진 커버리지 계�
 
 # Windows 프리셋은 모두 유니티 빌드를 켠다(사용자 2026-12-15, 빌드 시간). 묶은 TU 는 앞 소스의 include 를 빌려 빠진 include 를 가리므로, 묶음 검증은
 # 바뀐 소스를 묶음 밖에서 하나씩 더 컴파일해 본다(Scripts/verify/separate_compile.py). 켜면 라이브러리 · 모듈 타깃 모두를 같은 크기로 묶는다(`sw_set_unity_build`).
-option(SW_ENABLE_UNITY_BUILD "라이브러리 · 모듈 타깃에 CMake UNITY_BUILD(여러 소스를 합쳐 컴파일) 사용 — Windows 프리셋과 Linux Release 가 켠다" OFF)
+option(SW_ENABLE_UNITY_BUILD "라이브러리 · 모듈 타깃에 CMake UNITY_BUILD(여러 소스를 합쳐 컴파일) 사용 — Windows 프리셋과 Linux Release 가 켠다. Debug 구성에서는 무시한다" OFF)
 set(SW_UNITY_BATCH_SIZE 12 CACHE STRING "유니티 파일 하나에 묶는 소스 수(모든 타깃 한 값)")
 
 # 2-2) 이 구성의 낱말 — 플랫폼 · 구성 · 빌드 타깃. project() 앞에 정한다: configure 생성기 한 프로세스(run-generators)가 이 값으로 모듈을 해석한다

@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file cmake/Modules/Build/UnityBuild.cmake
-# @brief Unity 빌드 헬퍼 — SW_ENABLE_UNITY_BUILD로 선택(기본 OFF)
+# @brief Unity 빌드 헬퍼 — SW_ENABLE_UNITY_BUILD로 선택(기본 OFF, Debug 는 늘 끈다)
 # @note 헬퍼는 항상 정의하여 타겟이 호출할 수 있게 하고, 옵션이 꺼지면 no-op
 # ==============================================================================
 
@@ -24,7 +24,8 @@ function(sw_set_unity_build TARGET_NAME)
 
 	cmake_parse_arguments(ARG "OFF" "" "" ${ARGN})
 
-	if(ARG_OFF OR NOT SW_ENABLE_UNITY_BUILD)
+	# Debug 는 유니티를 쓰지 않는다(사용자 결정 2026-12-30): 묶음이 가리던 include 누락이 Debug 빌드에서 드러난다.
+	if(ARG_OFF OR NOT SW_ENABLE_UNITY_BUILD OR CMAKE_BUILD_TYPE STREQUAL "Debug")
 		set_target_properties(${TARGET_NAME} PROPERTIES UNITY_BUILD OFF)
 		return()
 	endif()
