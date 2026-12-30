@@ -209,9 +209,7 @@ namespace sw
         : _grid{}
         , _airGrid{}
         , _waterGrid{}
-        , _waterPathfinder{}
-        , _pathSolver{ _grid }
-        , _pathQueue{ _pathSolver }
+        , _orderController{ *this }
         , _listUnit{}
         , _listGeneration{}
         , _freeSlot{}
@@ -219,12 +217,12 @@ namespace sw
         , _eventBuffer{}
         , _listTerrainBlocked{}
         , _listWater{}
-        , _vision{}
+        , _economy{ *this }
+        , _combat{ *this }
+        , _garrison{ *this }
+        , _vision{ *this }
         , _buckets{}
-        , _listNeighborScratch{}
-        , _listQueryScratch{}
         , _listBuildingCountScratch{}
-        , _flowParams{}
         , _pCatalog{ &catalog }
         , _settings{ catalog.getRules() }
         , _stepTimer{ _settings._fixedStep, constant::time::kDefaultMaxFrameSeconds }
@@ -377,154 +375,6 @@ namespace sw
     }
 
     // ------------------------------------------------------------------------------
-    // 연구 · 시대
-    // ------------------------------------------------------------------------------
-    bool RTSSimulation::grantResearch( int32 player, const hashed_string& researchID )
-    {
-        const RTSUnitDef* pDef        = _pCatalog->find( researchID );
-        const bool        bIsResearch = pDef != nullptr && pDef->_type == RTSUnitType::Research;
-        if ( bIsResearch == false || findPlayer( player ) == nullptr )
-            return false;
-        if ( hasResearched( player, researchID ) )
-            return true;
-        _listPlayer[static_cast<size_t>( player )]._listResearch.push_back( researchID );
-        for ( RTSUnit& unit : _listUnit )
-        {
-            if ( unit._bAlive != SW_FALSE && unit._owner == player )
-                applyResearch( unit );
-        }
-        return true;
-    }
-
-    bool RTSSimulation::hasResearched( int32 player, const hashed_string& researchID ) const
-    {
-        const Player* pPlayer = findPlayer( player );
-        return pPlayer != nullptr && VectorUtil::contains( pPlayer->_listResearch, researchID );
-    }
-
-    bool RTSSimulation::hasRequirement( int32 player, const hashed_string& requiredID ) const
-    {
-        return hasResearched( player, requiredID ) || hasConstructed( player, requiredID );
-    }
-
-    int32 RTSSimulation::computeAge( int32 player ) const
-    {
-        const Player* pPlayer = findPlayer( player );
-        if ( pPlayer == nullptr )
-            return 0;
-        int32 age = 0;
-        for ( const hashed_string& researchID : pPlayer->_listResearch )
-        {
-            const RTSUnitDef* pDef = _pCatalog->find( researchID );
-            age += pDef != nullptr && pDef->_bAge ? 1 : 0;
-        }
-        return age;
-    }
-
-    // ------------------------------------------------------------------------------
-    // 전력 · 초무기
-    // ------------------------------------------------------------------------------
-    bool RTSSimulation::isLowPower( int32 player ) const
-    {
-        const Player* pPlayer = findPlayer( player );
-        return pPlayer != nullptr && ( pPlayer->_powerUsed > pPlayer->_powerProduced || pPlayer->_blackout.isActive() );
-    }
-
-    void RTSSimulation::updateCharge( RTSUnit& building, float32 deltaTime )
-    {
-        const float32 full = building._pDef->_chargeTime.toSecondsFloat32();
-        if ( building._charge >= full || isPowered( building ) == false )
-            return;
-        building._charge = MathUtil::min( full, building._charge + deltaTime );
-        if ( building._charge >= full )
-            pushEvent( RTSEvent::Type::SuperweaponReady, building._owner, building._id, building._pDef->_id );
-    }
-
-    RTSCommandResult RTSSimulation::launchSuperweapon( RTSUnitID buildingID, const float3& target )
-    {
-        RTSUnit* pSilo = findUnitMutable( buildingID );
-        if ( pSilo == nullptr )
-            return RTSCommandResult::InvalidUnit;
-        const RTSUnitDef& def    = *pSilo->_pDef;
-        const bool        bReady = def.isSuperweapon() && pSilo->isConstructed() && pSilo->_charge >= def._chargeTime.toSecondsFloat32();
-        if ( bReady == false || _grid.isInside( _grid.computeCell( target ) ) == false )
-            return RTSCommandResult::CannotDo;
-        pSilo->_charge             = 0.0f;
-        const int32         owner  = pSilo->_owner;
-        const float32       damage = def._blastDamage;
-        const float32       radius = def._blastRadius;
-        const hashed_string weapon = def._id;
-        // 착탄 시점의 범위 안 유닛을 먼저 모은다 — 피해를 주는 동안 버킷 · 목록이 바뀌지 않게.
-        vector<RTSUnitID> listHit;
-        for ( const RTSUnit& unit : _listUnit )
-        {
-            const bool bOffField = unit.isResource() || unit.isContained();
-            if ( unit._bAlive == SW_FALSE || bOffField )
-                continue;
-            if ( computeGap( target, unit ) <= radius )
-                listHit.push_back( unit._id );
-        }
-        RTSEvent event;
-        event._type     = RTSEvent::Type::SuperweaponLaunched;
-        event._player   = owner;
-        event._unit     = buildingID;
-        event._defID    = weapon;
-        event._position = target;
-        _eventBuffer.push( event );
-        for ( const RTSUnitID unitID : listHit )
-        {
-            RTSUnit* pVictim = findUnitMutable( unitID );
-            if ( pVictim != nullptr )
-                applyDamage( *pSilo, *pVictim, damage ); // 사일로가 범위 안이어도 주소는 걸음 끝까지 유효하다(`PagedArray`)
-        }
-        return RTSCommandResult::Ok;
-    }
-
-    float32 RTSSimulation::computeAuraBonus( const RTSUnit& unit ) const
-    {
-        const Player* pPlayer = findPlayer( unit._owner );
-        float32       best    = 0.0f;
-        if ( pPlayer == nullptr )
-            return best;
-        for ( const RTSUnitID heroID : pPlayer->_listHero )
-        {
-            const RTSUnit* pHero = findUnit( heroID );
-            if ( pHero == nullptr || pHero == &unit )
-                continue;
-            if ( float3::getHorizontalDistance( pHero->_position, unit._position ) <= pHero->_pDef->_auraRadius )
-                best = MathUtil::max( best, pHero->_pDef->_auraDamageBonus );
-        }
-        return best;
-    }
-
-    void RTSSimulation::applyResearch( RTSUnit& unit )
-    {
-        unit._bonus = RTSUnit::ResearchBonus{};
-        if ( const Player* pPlayer = findPlayer( unit._owner ) )
-        {
-            for ( const hashed_string& researchID : pPlayer->_listResearch )
-            {
-                const RTSUnitDef* pResearch = _pCatalog->find( researchID );
-                if ( pResearch == nullptr )
-                    continue;
-                if ( pResearch->_listAffects.empty() == false && VectorUtil::contains( pResearch->_listAffects, unit._pDef->_id ) == false )
-                    continue;
-                unit._bonus._damage += pResearch->_damageBonus;
-                unit._bonus._armor += pResearch->_armorBonus;
-                unit._bonus._range += pResearch->_rangeBonus;
-                unit._bonus._sight += pResearch->_sightBonus;
-                unit._bonus._speed += pResearch->_speedBonus;
-            }
-        }
-        if ( unit.isMobile() == false )
-            return;
-        NavAgentSettings agentSettings;
-        agentSettings._radius   = unit._pDef->_radius;
-        agentSettings._maxSpeed = MathUtil::max( RTSSimulationInternal::kMinAgentSpeed, computeSpeed( unit ) );
-        unit._agent.setSettings( agentSettings );
-    }
-
-    // ------------------------------------------------------------------------------
     // 유닛 슬롯
     // ------------------------------------------------------------------------------
     RTSUnitID RTSSimulation::allocateUnit()
@@ -548,7 +398,7 @@ namespace sw
             RTSUnit& unit = _listUnit[index];
             if ( unit._bAlive || unit._id.isValid() == false )
                 continue;
-            releaseAllOrders( unit );
+            _orderController.releaseAllOrders( unit );
             unit._id = RTSUnitID{};
             ++_listGeneration[index];
             if ( _listGeneration[index] == 0 )
@@ -644,7 +494,7 @@ namespace sw
         unit._hp               = pDef->_hp;
         unit._resourceLeft     = pDef->_resourceAmount;
         unit._linkedResource   = linkedResource;
-        applyResearch( unit );
+        _economy.applyResearch( unit );
         if ( pDef->isMobile() )
         {
             const bool bSnapped = getDomainGrid( *pDef ).isWalkable( _grid.computeCell( position ) ) == false;
@@ -664,17 +514,35 @@ namespace sw
         return unitID;
     }
 
-    RTSCommandResult RTSSimulation::evaluateCost( int32 player, const RTSUnitDef& def ) const
+    void RTSSimulation::killUnit( RTSUnit& unit, RTSUnitID killerID )
     {
-        const Player* pPlayer = findPlayer( player );
-        if ( pPlayer == nullptr )
-            return RTSCommandResult::NotOwner;
-        const bool bWrongFaction = def._faction.empty() == false && def._faction != pPlayer->_faction;
-        const bool bMissingTech  = def._requires.empty() == false && hasRequirement( player, def._requires ) == false;
-        if ( bWrongFaction || bMissingTech )
-            return RTSCommandResult::TechRequired;
-        const bool bAffordable = pPlayer->_pWallet->canAffordAll<&RTSResourceAmount::_resource, &RTSResourceAmount::_amount>( def._listCost );
-        return bAffordable ? RTSCommandResult::Ok : RTSCommandResult::NotEnoughResources;
+        if ( unit._bAlive == SW_FALSE )
+            return;
+        unit._hp = 0.0f;
+        // 무너지는 건물의 유닛은 빠져나오고(AoE), 격추 · 파괴된 수송의 유닛은 함께 죽는다(스타크래프트).
+        if ( unit.isBuilding() )
+        {
+            (void)unloadAll( unit._id );
+        }
+        else
+        {
+            const vector<RTSUnitID> listPassenger = unit._listPassenger; // 죽으면서 목록에서 빠져 사본으로 돈다
+            for ( const RTSUnitID passengerID : listPassenger )
+            {
+                if ( RTSUnit* pPassenger = findUnitMutable( passengerID ) )
+                    killUnit( *pPassenger, killerID );
+            }
+        }
+        _garrison.setContainer( unit, RTSUnitID{} );
+        _orderController.releaseAllOrders( unit );
+        unit._agent.stop();
+        if ( unit.isMobile() == false && unit._pDef->_bExtractor == SW_FALSE )
+            placeFootprint( unit, false ); // 정제소는 해당하지 않는다. 간헐천이 그 셀을 계속 막고 있다
+        if ( unit._pDef->_type == RTSUnitType::Building )
+            _land.releaseRect( unit._cell._x, unit._cell._y, unit._cell._x + unit._pDef->_footprint - 1, unit._cell._y + unit._pDef->_footprint - 1 );
+        // 부서진 건물의 생산 대기열 비용은 돌려주지 않는다(스타크래프트와 같다).
+        unit._bAlive = SW_FALSE;
+        pushEvent( RTSEvent::Type::UnitDied, unit._owner, unit._id, unit._pDef->_id, 0, killerID );
     }
 
     // ------------------------------------------------------------------------------
@@ -714,8 +582,8 @@ namespace sw
         {
             player._blackout.update( step );
         }
-        _flowParams.refreshStale( _grid );
-        computeSupply();
+        _orderController.refreshFlowField();
+        _economy.computeSupply();
         rebuildBuckets();
         const size_t unitCount = _listUnit.size(); // 이번 걸음에 생긴 유닛은 다음 걸음부터 처리한다
         for ( size_t index = 0; index < unitCount; ++index )
@@ -724,13 +592,93 @@ namespace sw
             if ( unit._bAlive )
                 updateUnit( unit, step );
         }
-        applyPathResults();
-        if ( _vision.updateRepaintTimer( step, _settings._visionInterval ) )
-            updateVision();
+        _orderController.applyPathResults();
+        _vision.update( step );
         updateDefeat();
         freeDeadUnits();
     }
 
+    void RTSSimulation::updateUnit( RTSUnit& unit, StepSeconds step )
+    {
+        const float32 deltaTime = step.count();
+        unit._cooldown.update( step );
+        unit._repathTimer.update( step );
+        if ( unit.isResource() )
+            return;
+        if ( unit.isContained() )
+        {
+            _garrison.updateContained( unit );
+            return;
+        }
+        if ( unit.isBuilding() )
+        {
+            if ( unit.isConstructed() == false )
+                return;
+            _economy.updateProduction( unit, deltaTime );
+            if ( unit._pDef->isSuperweapon() )
+                _combat.updateCharge( unit, deltaTime );
+            if ( unit._pDef->canAttack() && _economy.isPowered( unit ) )
+            {
+                if ( findUnit( unit._attackTarget ) == nullptr )
+                    unit._attackTarget = _combat.selectAutoTarget( unit, unit.computeRange() );
+                _combat.updateCombat( unit );
+            }
+            return;
+        }
+        _orderController.updateOrder( unit, deltaTime );
+        if ( unit._bAlive == SW_FALSE || unit.isContained() )
+            return;
+        _combat.updateCombat( unit );
+        _orderController.updateMovement( unit, deltaTime );
+    }
+
+    void RTSSimulation::updateDefeat()
+    {
+        if ( _bMatchOver != SW_FALSE )
+            return;
+        vector<int32>& listBuildingCount = _listBuildingCountScratch; // 걸음마다 불려 지역 목록이면 그만큼 할당한다
+        listBuildingCount.assign( _listPlayer.size(), 0 );
+        for ( const RTSUnit& unit : _listUnit )
+        {
+            const bool bCountsAsBuilding = unit._bAlive && unit._owner != kNoOwner && unit.isBuilding() && unit._pDef->_bWall == false;
+            if ( bCountsAsBuilding )
+                ++listBuildingCount[static_cast<size_t>( unit._owner )];
+        }
+        for ( size_t index = 0; index < _listPlayer.size(); ++index )
+        {
+            Player&    player            = _listPlayer[index];
+            const bool bNotNewlyDefeated = player._bDefeated || player._bHadBuilding == SW_FALSE || listBuildingCount[index] > 0;
+            if ( bNotNewlyDefeated )
+                continue;
+            player._bDefeated = SW_TRUE;
+            pushEvent( RTSEvent::Type::PlayerDefeated, static_cast<int32>( index ), RTSUnitID{}, hashed_string{} );
+        }
+        int32       aliveTeam  = kNoTeam;
+        int32       aliveCount = 0;
+        const int32 teamCount  = _vision.getTeamCount();
+        for ( int32 team = 0; team < teamCount; ++team )
+        {
+            for ( const Player& player : _listPlayer )
+            {
+                if ( player._team == team && player._bDefeated == SW_FALSE )
+                {
+                    aliveTeam = team;
+                    ++aliveCount;
+                    break;
+                }
+            }
+        }
+        // 남은 팀이 0 이면 마지막 팀들이 같은 걸음에 함께 탈락한 무승부다(이긴 팀 없이 끝난다).
+        if ( teamCount > 1 && aliveCount <= 1 )
+        {
+            _winningTeam = aliveTeam;
+            _bMatchOver  = SW_TRUE;
+        }
+    }
+
+    // ------------------------------------------------------------------------------
+    // 조회와 배치
+    // ------------------------------------------------------------------------------
     void RTSSimulation::queryUnits( const float3& center, float32 radius, vector<RTSUnitID>& outListUnit ) const
     {
         collectUnitsNear( center, radius, RTSSimulationInternal::kMaxUnitExtent, outListUnit );
@@ -810,22 +758,11 @@ namespace sw
         return false;
     }
 
-    // ------------------------------------------------------------------------------
-    // 전투
-    // ------------------------------------------------------------------------------
     bool RTSSimulation::isEnemy( int32 playerA, int32 playerB ) const
     {
         const Player* pA = findPlayer( playerA );
         const Player* pB = findPlayer( playerB );
         return pA != nullptr && pB != nullptr && TeamAttitudeInfo::isHostileTeam( pA->_team, pB->_team );
-    }
-
-    bool RTSSimulation::canAttack( const RTSUnit& attacker, const RTSUnit& target ) const
-    {
-        const bool bCannotAttack = attacker._pDef->canAttack() == false || target._bAlive == SW_FALSE || target.isResource() || target.isContained() || isEnemy( attacker._owner, target._owner ) == false;
-        if ( bCannotAttack )
-            return false;
-        return target._pDef->_bAir ? attacker._pDef->_bTargetsAir != SW_FALSE : attacker._pDef->_bTargetsGround != SW_FALSE;
     }
 
     float32 RTSSimulation::computeRectDistance( const float3& position, const int2& cell, int32 footprint ) const
@@ -859,58 +796,6 @@ namespace sw
         return computeEdgeDistance( unit, target ) <= reach;
     }
 
-    RTSUnitID RTSSimulation::selectAutoTarget( const RTSUnit& unit, float32 radius )
-    {
-        // 저장되는 걸음 수와 슬롯 번호로 차례를 정해, 이어 읽은 판과 락스텝 상대도 같은 걸음에 찾는다.
-        const uint64 intervalSteps = static_cast<uint64>( MathUtil::max( 1.0f, _settings._autoTargetInterval.toSecondsFloat32() / _settings._fixedStep + 0.5f ) );
-        if ( ( _stepCount.getTicks() + unit._id.index() ) % intervalSteps != 0 )
-            return RTSUnitID{};
-        queryUnits( unit._position, radius + ( unit.isMobile() ? unit._pDef->_radius : 0.0f ), _listQueryScratch );
-        RTSUnitID bestID{};
-        float32   bestScore = MathUtil::kMaxFloat;
-        for ( const RTSUnitID candidateID : _listQueryScratch )
-        {
-            const RTSUnit* pCandidate = findUnit( candidateID );
-            if ( pCandidate == nullptr || canAttack( unit, *pCandidate ) == false )
-                continue;
-            const float32 distance = computeEdgeDistance( unit, *pCandidate );
-            if ( distance > radius )
-                continue;
-            // 싸울 수 있는 유닛, 그 밖의 유닛, 건물 순으로 고른다(스타크래프트의 자동 목표 우선순위).
-            float32 priority = pCandidate->_pDef->canAttack() && pCandidate->isMobile() ? 0.0f : ( pCandidate->isMobile() ? RTSSimulationInternal::kIdleMobilePriority : RTSSimulationInternal::kStructurePriority );
-            if ( pCandidate->_pDef->_bWall )
-                priority += RTSSimulationInternal::kWallPriorityPenalty; // 성벽 · 성문은 다른 것이 없을 때만 친다
-            if ( priority + distance < bestScore )
-            {
-                bestScore = priority + distance;
-                bestID    = candidateID;
-            }
-        }
-        return bestID;
-    }
-
-    FogVisibility RTSSimulation::getVisibility( int32 player, const int2& cell ) const
-    {
-        const Player* pPlayer = findPlayer( player );
-        return pPlayer == nullptr ? FogVisibility::Unexplored : _vision.get( pPlayer->_team, cell );
-    }
-
-    bool RTSSimulation::isVisibleTo( int32 player, const RTSUnit& unit ) const
-    {
-        const Player* pPlayer = findPlayer( player );
-        if ( pPlayer == nullptr )
-            return false;
-        if ( unit._owner != kNoOwner && TeamAttitudeInfo::isFriendlyTeam( _listPlayer[static_cast<size_t>( unit._owner )]._team, pPlayer->_team ) )
-            return true;
-        const int32 team = pPlayer->_team; // 칸마다 플레이어를 다시 찾지 않는다
-        if ( unit.isMobile() )
-            return _vision.get( team, _grid.computeCell( unit._position ) ) == FogVisibility::Visible;
-        const int32 footprint = unit._pDef->_footprint;
-        const auto  isHidden  = [&]( int32 x, int32 y )
-        { return _vision.get( team, int2{ x, y } ) != FogVisibility::Visible; };
-        return GridTopology::isEveryCellInRect( unit._cell, int2{ footprint, footprint }, isHidden ) == false;
-    }
-
     void RTSSimulation::pushEvent( RTSEvent::Type type, int32 player, RTSUnitID unitID, const hashed_string& defID, int32 value, RTSUnitID otherID )
     {
         RTSEvent event;
@@ -933,888 +818,6 @@ namespace sw
         return pPlayer != nullptr ? pPlayer->_pWallet->getBalance( resource ) : 0;
     }
 
-    bool RTSSimulation::tryGetTradeOffer( int32 player, hashed_string& outSell, hashed_string& outBuy ) const
-    {
-        outSell = hashed_string{};
-        outBuy  = hashed_string{};
-        for ( const hashed_string& resource : _settings._listResource )
-        {
-            const int64 balance = getBalance( player, resource );
-            const bool  bMore   = outSell.empty() || balance > getBalance( player, outSell );
-            if ( balance >= _settings._tradeSellAmount && bMore )
-                outSell = resource;
-        }
-        for ( const hashed_string& resource : _settings._listResource )
-        {
-            const bool bLower = outBuy.empty() || getBalance( player, resource ) < getBalance( player, outBuy );
-            if ( resource != outSell && bLower )
-                outBuy = resource;
-        }
-        const bool bPairFound = outSell.empty() == false && outBuy.empty() == false;
-        return _settings._tradeSellAmount > 0 && bPairFound;
-    }
-
-    RTSCommandResult RTSSimulation::trade( RTSUnitID marketID, const hashed_string& sell, const hashed_string& buy )
-    {
-        const RTSUnit* pMarket = findUnit( marketID );
-        if ( pMarket == nullptr )
-            return RTSCommandResult::InvalidUnit;
-        const bool bMarket  = pMarket->_pDef->_bMarket && pMarket->isConstructed();
-        const bool bPair    = sell != buy && _settings.hasResource( sell ) && _settings.hasResource( buy );
-        const bool bNoTrade = bPair == false || _settings._tradeSellAmount <= 0;
-        if ( bMarket == false || bNoTrade )
-            return RTSCommandResult::CannotDo;
-        Player& player = _listPlayer[static_cast<size_t>( pMarket->_owner )];
-        if ( player._pWallet->trySpend( sell, _settings._tradeSellAmount ) == false )
-            return RTSCommandResult::NotEnoughResources;
-        player._pWallet->add( buy, _settings._tradeBuyAmount );
-        return RTSCommandResult::Ok;
-    }
-
-    // ------------------------------------------------------------------------------
-    // 명령
-    // ------------------------------------------------------------------------------
-    RTSCommandResult RTSSimulation::pushOrder( RTSUnit& unit, const RTSOrder& order, bool bQueue )
-    {
-        if ( unit.isContained() )
-            return RTSCommandResult::CannotDo; // 탄 유닛은 내린 뒤에만 명령을 받는다
-        if ( bQueue == false )
-            clearOrders( unit );
-        unit._listOrder.push_back( order );
-        if ( unit._listOrder.size() == 1 )
-            beginOrder( unit );
-        return RTSCommandResult::Ok;
-    }
-
-    void RTSSimulation::beginOrder( RTSUnit& unit )
-    {
-        unit._bOrderStarted = SW_FALSE;
-        unit._attackTarget  = RTSUnitID{};
-        unit._repathTimer.clear();
-        if ( unit._listOrder.empty() )
-        {
-            unit._agent.stop();
-            return;
-        }
-        if ( unit._listOrder.front()._type == RTSOrderType::Gather )
-            unit._gatherPhase = unit._cargoAmount > 0 ? RTSGatherPhase::Returning : RTSGatherPhase::ToResource;
-    }
-
-    void RTSSimulation::releaseOrder( RTSUnit& unit, RTSOrder& order )
-    {
-        if ( order._pFlowField != nullptr )
-        {
-            _flowParams.release( order._pFlowField );
-            order._pFlowField = nullptr;
-        }
-        if ( order._type == RTSOrderType::Gather || order._type == RTSOrderType::Build )
-        {
-            RTSUnit* pTarget = findUnitMutable( order._targetUnit );
-            if ( pTarget != nullptr && pTarget->_harvester == unit._id )
-                pTarget->_harvester = RTSUnitID{};
-            if ( pTarget != nullptr && pTarget->_builder == unit._id )
-                pTarget->_builder = RTSUnitID{};
-        }
-    }
-
-    void RTSSimulation::finishOrder( RTSUnit& unit )
-    {
-        if ( unit._listOrder.empty() )
-            return;
-        releaseOrder( unit, unit._listOrder.front() );
-        unit._listOrder.pop_front();
-        beginOrder( unit );
-    }
-
-    void RTSSimulation::releaseAllOrders( RTSUnit& unit )
-    {
-        for ( RTSOrder& order : unit._listOrder )
-        {
-            releaseOrder( unit, order );
-        }
-        unit._listOrder.clear();
-    }
-
-    void RTSSimulation::clearOrders( RTSUnit& unit )
-    {
-        releaseAllOrders( unit );
-        beginOrder( unit );
-    }
-
-    RTSCommandResult RTSSimulation::issuePointOrder( RTSUnitID unitID, RTSOrderType type, const float3& target, bool bQueue )
-    {
-        RTSUnit* pUnit = findUnitMutable( unitID );
-        if ( pUnit == nullptr )
-            return RTSCommandResult::InvalidUnit;
-        if ( pUnit->isMobile() == false )
-            return RTSCommandResult::CannotDo;
-        RTSOrder order;
-        order._type   = type == RTSOrderType::AttackMove && pUnit->_pDef->canAttack() == false ? RTSOrderType::Move : type; // 못 쏘는 유닛은 그냥 간다
-        order._target = target;
-        return pushOrder( *pUnit, order, bQueue );
-    }
-
-    RTSCommandResult RTSSimulation::pushTargetOrder( RTSUnit& unit, RTSOrderType type, const RTSUnit& target, bool bQueue )
-    {
-        RTSOrder order;
-        order._type       = type;
-        order._targetUnit = target._id;
-        order._target     = target._position;
-        return pushOrder( unit, order, bQueue );
-    }
-
-    RTSCommandResult RTSSimulation::issueMove( RTSUnitID unitID, const float3& target, bool bQueue )
-    {
-        return issuePointOrder( unitID, RTSOrderType::Move, target, bQueue );
-    }
-
-    RTSCommandResult RTSSimulation::issueAttackMove( RTSUnitID unitID, const float3& target, bool bQueue )
-    {
-        return issuePointOrder( unitID, RTSOrderType::AttackMove, target, bQueue );
-    }
-
-    RTSCommandResult RTSSimulation::issueAttack( RTSUnitID unitID, RTSUnitID targetID, bool bQueue )
-    {
-        RTSUnit*       pUnit   = findUnitMutable( unitID );
-        const RTSUnit* pTarget = findUnit( targetID );
-        if ( pUnit == nullptr || pTarget == nullptr )
-            return RTSCommandResult::InvalidUnit;
-        if ( pUnit->isMobile() == false || canAttack( *pUnit, *pTarget ) == false )
-            return RTSCommandResult::CannotDo;
-        return pushTargetOrder( *pUnit, RTSOrderType::Attack, *pTarget, bQueue );
-    }
-
-    RTSCommandResult RTSSimulation::issueGather( RTSUnitID unitID, RTSUnitID assetID, bool bQueue )
-    {
-        RTSUnit*       pUnit   = findUnitMutable( unitID );
-        const RTSUnit* pTarget = findUnit( assetID );
-        if ( pUnit == nullptr || pTarget == nullptr )
-            return RTSCommandResult::InvalidUnit;
-        if ( pUnit->_pDef->_bWorker == SW_FALSE )
-            return RTSCommandResult::CannotDo;
-        const bool bOpenNode  = pTarget->isResource() && pTarget->_pDef->_bNeedsExtractor == false;
-        const bool bExtractor = pTarget->_pDef->_bExtractor && pTarget->_owner == pUnit->_owner && pTarget->isConstructed();
-        if ( bOpenNode == false && bExtractor == false )
-            return RTSCommandResult::CannotDo;
-        return pushTargetOrder( *pUnit, RTSOrderType::Gather, *pTarget, bQueue );
-    }
-
-    RTSCommandResult RTSSimulation::issueBuild( RTSUnitID workerID, const hashed_string& buildingID, const int2& cell, bool bQueue )
-    {
-        RTSUnit* pWorker = findUnitMutable( workerID );
-        if ( pWorker == nullptr )
-            return RTSCommandResult::InvalidUnit;
-        const RTSUnitDef* pDef         = _pCatalog->find( buildingID );
-        const bool        bCannotBuild = pDef == nullptr || pDef->_type != RTSUnitType::Building || pWorker->_pDef->_bWorker == SW_FALSE || pDef->_producedBy != pWorker->_pDef->_id;
-        if ( bCannotBuild )
-            return RTSCommandResult::CannotDo;
-        const RTSCommandResult costResult = evaluateCost( pWorker->_owner, *pDef );
-        if ( costResult != RTSCommandResult::Ok )
-            return costResult;
-        if ( canPlaceBuilding( buildingID, cell, workerID ) == false )
-            return RTSCommandResult::InvalidPlacement;
-        RTSOrder order;
-        order._type      = RTSOrderType::Build;
-        order._buildID   = buildingID;
-        order._buildCell = cell;
-        order._target    = computeFootprintCenter( cell, pDef->_footprint );
-        return pushOrder( *pWorker, order, bQueue );
-    }
-
-    RTSCommandResult RTSSimulation::issuePatrol( RTSUnitID unitID, const float3& target, bool bQueue )
-    {
-        RTSUnit* pUnit = findUnitMutable( unitID );
-        if ( pUnit == nullptr )
-            return RTSCommandResult::InvalidUnit;
-        const bool bCannotPatrol = pUnit->isMobile() == false || float3::getHorizontalDistance( pUnit->_position, target ) < _grid.getCellSize();
-        if ( bCannotPatrol )
-            return RTSCommandResult::CannotDo;
-        RTSOrder order;
-        order._type   = RTSOrderType::Patrol;
-        order._target = target;
-        order._origin = pUnit->_position;
-        return pushOrder( *pUnit, order, bQueue );
-    }
-
-    RTSCommandResult RTSSimulation::issueStance( RTSUnitID unitID, RTSStance stance )
-    {
-        RTSUnit* pUnit = findUnitMutable( unitID );
-        if ( pUnit == nullptr )
-            return RTSCommandResult::InvalidUnit;
-        if ( pUnit->isMobile() == false )
-            return RTSCommandResult::CannotDo;
-        pUnit->_stance               = stance;
-        const RTSOrder* const pOrder = pUnit->findOrder();
-        if ( pOrder == nullptr || pOrder->_type != RTSOrderType::Attack )
-            pUnit->_attackTarget = RTSUnitID{}; // 앞 태세가 고른 목표는 버린다
-        return RTSCommandResult::Ok;
-    }
-
-    // ------------------------------------------------------------------------------
-    // 타기 · 내리기 · 성문 · 점령 · 첩보
-    // ------------------------------------------------------------------------------
-    bool RTSSimulation::canEnter( const RTSUnit& unit, const RTSUnit& target ) const
-    {
-        const bool bUsable = unit.isMobile() && unit._pDef->_bInfantry && unit.isContained() == false && target.isContained() == false && target.isConstructed();
-        if ( bUsable == false )
-            return false;
-        if ( isEnemy( unit._owner, target._owner ) )
-            return target.isBuilding() && target._pDef->_bWall == false && ( unit._pDef->_bCapturer || unit._pDef->_bSpy ); // 성벽은 부순다
-        return target._owner == unit._owner && countPassengers( target._id ) < target._pDef->_garrisonCapacity;
-    }
-
-    RTSCommandResult RTSSimulation::issueEnter( RTSUnitID unitID, RTSUnitID targetID, bool bQueue )
-    {
-        RTSUnit*       pUnit   = findUnitMutable( unitID );
-        const RTSUnit* pTarget = findUnit( targetID );
-        if ( pUnit == nullptr || pTarget == nullptr )
-            return RTSCommandResult::InvalidUnit;
-        if ( canEnter( *pUnit, *pTarget ) == false )
-            return RTSCommandResult::CannotDo;
-        return pushTargetOrder( *pUnit, RTSOrderType::Enter, *pTarget, bQueue );
-    }
-
-    int32 RTSSimulation::countPassengers( RTSUnitID containerID ) const
-    {
-        const RTSUnit* pContainer = findUnit( containerID );
-        return pContainer != nullptr ? static_cast<int32>( pContainer->_listPassenger.size() ) : 0;
-    }
-
-    void RTSSimulation::updateEnter( RTSUnit& unit, RTSOrder& order )
-    {
-        RTSUnit* pTarget = findUnitMutable( order._targetUnit );
-        if ( pTarget == nullptr || canEnter( unit, *pTarget ) == false )
-        {
-            finishOrder( unit );
-            return;
-        }
-        if ( isWithinReach( unit, *pTarget, _settings._interactSlack ) == false )
-        {
-            approach( unit, pTarget->_position, false );
-            return;
-        }
-        unit._agent.stop();
-        if ( isEnemy( unit._owner, pTarget->_owner ) )
-        {
-            const int32 owner = unit._owner;
-            if ( unit._pDef->_bCapturer )
-                captureBuilding( *pTarget, owner );
-            else
-                infiltrate( *pTarget, owner );
-            killUnit( unit, RTSUnitID{} ); // 공병 · 첩보원은 일을 마치면 사라진다
-            return;
-        }
-        const RTSUnitID containerID = pTarget->_id;
-        clearOrders( unit );
-        unit._attackTarget = RTSUnitID{};
-        unit._position     = pTarget->_position;
-        setContainer( unit, containerID );
-    }
-
-    void RTSSimulation::captureBuilding( RTSUnit& building, int32 newOwner )
-    {
-        const int32 previousOwner = building._owner;
-        // 앞 주인의 주문 · 생산 · 보급 예약은 버린다(레드얼렛의 점령). 안에 있던 유닛은 먼저 내보낸다.
-        (void)unloadAll( building._id );
-        clearOrders( building );
-        building._listProduction.clear();
-        building._productionTimer = 0.0f;
-        building._supplyReserved  = 0;
-        building._bSupplyBlocked  = SW_FALSE;
-        building._bHasRally       = SW_FALSE;
-        building._attackTarget    = RTSUnitID{};
-        building._charge          = 0.0f;
-        building._owner           = newOwner;
-        applyResearch( building ); // 새 주인의 연구를 받는다
-
-        _listPlayer[static_cast<size_t>( newOwner )]._bHadBuilding = SW_TRUE;
-        pushEvent( RTSEvent::Type::Captured, previousOwner, building._id, building._pDef->_id );
-    }
-
-    void RTSSimulation::infiltrate( RTSUnit& building, int32 spyOwner )
-    {
-        Player& victim = _listPlayer[static_cast<size_t>( building._owner )];
-        int32   stolen = 0;
-        if ( building._pDef->_bDepot )
-        {
-            Player& spy = _listPlayer[static_cast<size_t>( spyOwner )];
-            for ( const hashed_string& resource : _settings._listResource )
-            {
-                const int32 amount = static_cast<int32>( static_cast<float32>( victim._pWallet->getBalance( resource ) ) * _settings._spyStealRatio );
-                if ( amount <= 0 || victim._pWallet->trySpend( resource, amount ) == false )
-                    continue;
-                spy._pWallet->add( resource, amount );
-                stolen += resource == _settings._listResource.front() ? amount : 0;
-            }
-        }
-        else
-        {
-            victim._blackout.start( _settings._spyBlackoutDuration );
-        }
-        pushEvent( RTSEvent::Type::Infiltrated, building._owner, building._id, building._pDef->_id, stolen );
-    }
-
-    bool RTSSimulation::unload( RTSUnit& passenger, const RTSUnit& container )
-    {
-        float3 position = container._position;
-        if ( container.isBuilding() )
-        {
-            (void)tryGetSpawnPosition( container, _grid, position ); // 둘레가 막혔으면 건물 자리에서 나와 밀려난다
-        }
-        else
-        {
-            int2 cell = _grid.computeCell( container._position );
-            if ( _grid.tryGetNearestWalkable( cell, 4, cell ) == false )
-                return false; // 뭍이 멀면 탄 채로 둔다(수송선 · 수송기)
-            position = _grid.computeCellCenter( cell );
-        }
-        setContainer( passenger, RTSUnitID{} );
-        passenger._attackTarget = RTSUnitID{};
-        passenger._position     = position;
-        passenger._agent.setPosition( position );
-        return true;
-    }
-
-    void RTSSimulation::setContainer( RTSUnit& passenger, RTSUnitID containerID )
-    {
-        if ( RTSUnit* pPrevious = findUnitMutable( passenger._container ) )
-            VectorUtil::removeSingle( pPrevious->_listPassenger, passenger._id );
-        passenger._container = containerID;
-        if ( RTSUnit* pNext = findUnitMutable( containerID ) )
-        {
-            vector<RTSUnitID>& listPassenger = pNext->_listPassenger;
-            listPassenger.insert( VectorUtil::lowerBoundBy<&RTSUnitID::index>( listPassenger, passenger._id.index() ), passenger._id ); // 내리는 차례가 탄 차례가 아니라 슬롯 순서다(복원한 판과 같다)
-        }
-    }
-
-    int32 RTSSimulation::unloadAll( RTSUnitID containerID )
-    {
-        const RTSUnit* pContainer = findUnit( containerID );
-        if ( pContainer == nullptr )
-            return 0;
-        int32                   count         = 0;
-        const vector<RTSUnitID> listPassenger = pContainer->_listPassenger; // 내리면서 목록이 줄어 사본으로 돈다
-        for ( const RTSUnitID passengerID : listPassenger )
-        {
-            RTSUnit* pPassenger = findUnitMutable( passengerID );
-            if ( pPassenger != nullptr && unload( *pPassenger, *pContainer ) )
-                ++count;
-        }
-        return count;
-    }
-
-    RTSCommandResult RTSSimulation::toggleGate( RTSUnitID gateID )
-    {
-        RTSUnit* pGate = findUnitMutable( gateID );
-        if ( pGate == nullptr )
-            return RTSCommandResult::InvalidUnit;
-        if ( pGate->_pDef->_bGate == false || pGate->isConstructed() == false )
-            return RTSCommandResult::CannotDo;
-        if ( pGate->_bOpen != SW_FALSE )
-        {
-            const int32 footprint = pGate->_pDef->_footprint;
-            for ( const RTSUnit& unit : _listUnit )
-            {
-                const bool bInTheWay = unit._bAlive != SW_FALSE && unit.isMobile() && unit.isGroundUnit() && unit.isContained() == false &&
-                                       computeRectDistance( unit._position, pGate->_cell, footprint ) < unit._pDef->_radius;
-                if ( bInTheWay )
-                    return RTSCommandResult::CannotDo;
-            }
-        }
-        pGate->_bOpen = pGate->_bOpen != SW_FALSE ? SW_FALSE : SW_TRUE;
-        placeFootprint( *pGate, pGate->_bOpen == SW_FALSE );
-        return RTSCommandResult::Ok;
-    }
-
-    void RTSSimulation::updateContained( RTSUnit& unit )
-    {
-        const RTSUnit* pContainer = findUnit( unit._container );
-        if ( pContainer == nullptr )
-        {
-            setContainer( unit, RTSUnitID{} );
-            return;
-        }
-        unit._position = pContainer->_position;
-        unit._agent.setPosition( unit._position );
-        // 건물에 탄 보병은 안에서 쏜다(스타크래프트 벙커). 수송에 탄 유닛은 쏘지 않는다.
-        if ( pContainer->isBuilding() == false || unit._pDef->canAttack() == false )
-            return;
-        const RTSUnit* pTarget = findUnit( unit._attackTarget );
-        if ( pTarget == nullptr || computeEdgeDistance( unit, *pTarget ) > computeRange( unit ) )
-            unit._attackTarget = selectAutoTarget( unit, computeRange( unit ) );
-        RTSUnit*   pVictim = findUnitMutable( unit._attackTarget );
-        const bool bNoShot = pVictim == nullptr || canAttack( unit, *pVictim ) == false;
-        if ( bNoShot || unit._cooldown.isActive() )
-            return;
-        unit._cooldown.restart( unit._pDef->_cooldown );
-        dealDamage( unit, *pVictim );
-    }
-
-    RTSCommandResult RTSSimulation::issueHold( RTSUnitID unitID )
-    {
-        RTSUnit* pUnit = findUnitMutable( unitID );
-        if ( pUnit == nullptr )
-            return RTSCommandResult::InvalidUnit;
-        if ( pUnit->isMobile() == false )
-            return RTSCommandResult::CannotDo;
-        RTSOrder order;
-        order._type   = RTSOrderType::Hold;
-        order._target = pUnit->_position;
-        return pushOrder( *pUnit, order, false );
-    }
-
-    RTSCommandResult RTSSimulation::issueStop( RTSUnitID unitID )
-    {
-        RTSUnit* pUnit = findUnitMutable( unitID );
-        if ( pUnit == nullptr )
-            return RTSCommandResult::InvalidUnit;
-        clearOrders( *pUnit );
-        return RTSCommandResult::Ok;
-    }
-
-    RTSCommandResult RTSSimulation::issueSmart( RTSUnitID unitID, const float3& position, RTSUnitID targetID, bool bQueue )
-    {
-        RTSUnit* pUnit = findUnitMutable( unitID );
-        if ( pUnit == nullptr )
-            return RTSCommandResult::InvalidUnit;
-        if ( pUnit->isMobile() == false )
-        {
-            setRallyPoint( unitID, position );
-            return RTSCommandResult::Ok;
-        }
-        const RTSUnit* pTarget = findUnit( targetID );
-        if ( pTarget != nullptr && pTarget->_id != unitID )
-        {
-            if ( canEnter( *pUnit, *pTarget ) )
-                return issueEnter( unitID, targetID, bQueue );
-            if ( isEnemy( pUnit->_owner, pTarget->_owner ) && canAttack( *pUnit, *pTarget ) )
-                return issueAttack( unitID, targetID, bQueue );
-            if ( pUnit->_pDef->_bWorker )
-            {
-                if ( issueGather( unitID, targetID, bQueue ) == RTSCommandResult::Ok )
-                    return RTSCommandResult::Ok;
-                const bool bShouldAssistBuild = pTarget->isBuilding() && pTarget->_owner == pUnit->_owner && pTarget->isConstructed() == false;
-                if ( bShouldAssistBuild )
-                {
-                    RTSOrder order;
-                    order._type       = RTSOrderType::Build;
-                    order._buildID    = pTarget->_pDef->_id;
-                    order._buildCell  = pTarget->_cell;
-                    order._targetUnit = targetID;
-                    order._target     = pTarget->_position;
-                    return pushOrder( *pUnit, order, bQueue );
-                }
-            }
-        }
-        return issueMove( unitID, position, bQueue );
-    }
-
-    int32 RTSSimulation::issueGroupMove( const vector<RTSUnitID>& listUnit, const float3& target, bool bAttackMove, bool bQueue, bool bFormation )
-    {
-        // 대형: 사거리가 짧은 유닛이 앞줄에 서게 정렬하고, 진행 방향을 앞으로 하는 정사각에 가까운 자리를 나눠 준다.
-        if ( bFormation && listUnit.size() > 1 )
-        {
-            vector<RTSUnitID> listMember;
-            float3            centroid{};
-            for ( const RTSUnitID unitID : listUnit )
-            {
-                const RTSUnit* pUnit = findUnit( unitID );
-                if ( pUnit == nullptr || pUnit->isMobile() == false )
-                    continue;
-                listMember.push_back( unitID );
-                centroid += pUnit->_position;
-            }
-            if ( listMember.empty() )
-                return 0;
-            VectorUtil::sort<SortStability::Stable>( listMember, [this]( RTSUnitID left, RTSUnitID right )
-            { return computeRange( *findUnit( left ) ) < computeRange( *findUnit( right ) ); } );
-            centroid *= 1.0f / static_cast<float32>( listMember.size() );
-            const float3  forward = float3{ target._x - centroid._x, 0.0f, target._z - centroid._z }.normalizedOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kCoarseEpsilon );
-            const float3  side{ forward._z, 0.0f, -forward._x };
-            const int32   columns = MathUtil::max( 1, static_cast<int32>( MathUtil::ceil( MathUtil::sqrt( static_cast<float32>( listMember.size() ) ) ) ) );
-            const float32 spacing = _settings._formationSpacing;
-            const float32 maxX    = static_cast<float32>( _grid.getWidth() ) - 0.5f;
-            const float32 maxZ    = static_cast<float32>( _grid.getHeight() ) - 0.5f;
-            for ( size_t index = 0; index < listMember.size(); ++index )
-            {
-                const int32   slot   = static_cast<int32>( index );
-                const float32 across = ( static_cast<float32>( slot % columns ) - static_cast<float32>( columns - 1 ) * 0.5f ) * spacing;
-                const int32   row    = slot / columns;
-                const float32 back   = static_cast<float32>( row ) * spacing;
-                RTSUnit*      pUnit  = findUnitMutable( listMember[index] );
-                RTSOrder      order;
-                order._type      = bAttackMove && pUnit->_pDef->canAttack() ? RTSOrderType::AttackMove : RTSOrderType::Move;
-                order._target    = target + side * across - forward * back;
-                order._target._x = MathUtil::clamp( order._target._x, 0.5f, maxX );
-                order._target._z = MathUtil::clamp( order._target._z, 0.5f, maxZ );
-                (void)pushOrder( *pUnit, order, bQueue );
-            }
-            return static_cast<int32>( listMember.size() );
-        }
-        int32 groundCount = 0;
-        for ( const RTSUnitID unitID : listUnit )
-        {
-            const RTSUnit* pUnit         = findUnit( unitID );
-            const bool     bGroundMobile = pUnit != nullptr && pUnit->isMobile() && pUnit->isGroundUnit();
-            if ( bGroundMobile )
-                ++groundCount;
-        }
-        const float32 arriveRadius = 0.5f + 0.5f * MathUtil::sqrt( static_cast<float32>( listUnit.size() ) );
-        const bool    bUseField    = groundCount >= _settings._flowFieldGroupSize;
-        const int2    goalCell     = _grid.computeCell( target );
-        int32         issuedCount  = 0;
-        for ( const RTSUnitID unitID : listUnit )
-        {
-            RTSUnit* pUnit = findUnitMutable( unitID );
-            if ( pUnit == nullptr || pUnit->isMobile() == false )
-                continue;
-            RTSOrder order;
-            order._type         = bAttackMove && pUnit->_pDef->canAttack() ? RTSOrderType::AttackMove : RTSOrderType::Move;
-            order._target       = target;
-            order._arriveRadius = listUnit.size() > 1 ? arriveRadius : 0.0f;
-            if ( bUseField && pUnit->isGroundUnit() )
-                order._pFlowField = _flowParams.acquire( _grid, goalCell );
-            (void)pushOrder( *pUnit, order, bQueue );
-            ++issuedCount;
-        }
-        return issuedCount;
-    }
-
-    RTSCommandResult RTSSimulation::train( RTSUnitID buildingID, const hashed_string& unitID )
-    {
-        RTSUnit* pBuilding = findUnitMutable( buildingID );
-        if ( pBuilding == nullptr )
-            return RTSCommandResult::InvalidUnit;
-        const RTSUnitDef* pDef         = _pCatalog->find( unitID );
-        const bool        bTrainable   = pDef != nullptr && ( pDef->isMobile() || pDef->_type == RTSUnitType::Research );
-        const bool        bCannotTrain = bTrainable == false || pBuilding->isBuilding() == false || pBuilding->isConstructed() == false || pDef->_producedBy != pBuilding->_pDef->_id;
-        if ( bCannotTrain )
-            return RTSCommandResult::CannotDo;
-        // 연구는 한 번뿐이다 — 끝냈거나 어느 건물의 대기열에 있으면 거절한다.
-        const bool bDuplicateResearch = pDef->_type == RTSUnitType::Research && ( hasResearched( pBuilding->_owner, unitID ) || countPlanned( pBuilding->_owner, unitID ) > 0 );
-        const bool bDuplicateHero     = pDef->_bHero && countPlanned( pBuilding->_owner, unitID ) > 0; // 영웅은 하나다(죽으면 다시 만든다)
-        if ( bDuplicateResearch || bDuplicateHero )
-            return RTSCommandResult::CannotDo;
-        if ( static_cast<int32>( pBuilding->_listProduction.size() ) >= _settings._productionQueueMax )
-            return RTSCommandResult::QueueFull;
-        const RTSCommandResult costResult = evaluateCost( pBuilding->_owner, *pDef );
-        if ( costResult != RTSCommandResult::Ok )
-            return costResult;
-        payCost( _listPlayer[static_cast<size_t>( pBuilding->_owner )], *pDef );
-        pBuilding->_listProduction.push_back( unitID );
-        return RTSCommandResult::Ok;
-    }
-
-    bool RTSSimulation::cancelTrain( RTSUnitID buildingID )
-    {
-        RTSUnit* pBuilding = findUnitMutable( buildingID );
-        if ( pBuilding == nullptr || pBuilding->_listProduction.empty() )
-            return false;
-        const RTSUnitDef* pDef = _pCatalog->find( pBuilding->_listProduction.back() );
-        if ( pBuilding->_listProduction.size() == 1 )
-        {
-            pBuilding->_productionTimer = 0.0f;
-            pBuilding->_supplyReserved  = 0;
-            pBuilding->_bSupplyBlocked  = SW_FALSE;
-        }
-        pBuilding->_listProduction.pop_back();
-        if ( pDef != nullptr )
-            refundCost( _listPlayer[static_cast<size_t>( pBuilding->_owner )], *pDef );
-        return true;
-    }
-
-    void RTSSimulation::setRallyPoint( RTSUnitID buildingID, const float3& position )
-    {
-        RTSUnit* pBuilding = findUnitMutable( buildingID );
-        if ( pBuilding == nullptr || pBuilding->isBuilding() == false )
-            return;
-        pBuilding->_rallyPoint = position;
-        pBuilding->_bHasRally  = SW_TRUE;
-    }
-
-    // ------------------------------------------------------------------------------
-    // 채취
-    // ------------------------------------------------------------------------------
-    void RTSSimulation::returnCargo( RTSUnit& unit )
-    {
-        const RTSUnit* pDepot = findUnit( findNearestDepot( unit._owner, unit._position ) );
-        if ( pDepot == nullptr )
-        {
-            unit._agent.stop();
-            return;
-        }
-        if ( isWithinReach( unit, *pDepot, _settings._interactSlack ) == false )
-        {
-            approach( unit, pDepot->_position, false );
-            return;
-        }
-        unit._agent.stop();
-        Player& player = _listPlayer[static_cast<size_t>( unit._owner )];
-        player._pWallet->add( unit._cargoResource, unit._cargoAmount );
-        pushEvent( RTSEvent::Type::ResourcesDeposited, unit._owner, unit._id, unit._pDef->_id, unit._cargoAmount );
-        unit._cargoAmount   = 0;
-        unit._cargoResource = hashed_string{};
-        unit._gatherPhase   = RTSGatherPhase::ToResource;
-        unit._repathTimer.clear();
-    }
-
-    void RTSSimulation::updateHarvest( RTSUnit& unit, RTSUnit& target, RTSUnit& source, float32 deltaTime )
-    {
-        unit._gatherTimer += deltaTime;
-        if ( unit._gatherTimer < unit._pDef->_gatherTime.toSecondsFloat32() )
-            return;
-        const int32 amount = MathUtil::min( unit._pDef->_cargo, source._resourceLeft );
-        source._resourceLeft -= amount;
-        unit._cargoAmount   = amount;
-        unit._cargoResource = source._pDef->_resource;
-        unit._gatherPhase   = RTSGatherPhase::Returning;
-        unit._repathTimer.clear();
-        target._harvester = RTSUnitID{};
-        if ( source._resourceLeft > 0 )
-            return;
-        pushEvent( RTSEvent::Type::ResourceDepleted, unit._owner, source._id, source._pDef->_id );
-        const bool bExtractor = target._pDef->_bExtractor != SW_FALSE;
-        if ( bExtractor == false )
-            killUnit( source, RTSUnitID{} );
-    }
-
-    void RTSSimulation::updateGather( RTSUnit& unit, RTSOrder& order, float32 deltaTime )
-    {
-        if ( unit._gatherPhase == RTSGatherPhase::Returning )
-        {
-            returnCargo( unit );
-            return;
-        }
-
-        RTSUnit* pTarget = findUnitMutable( order._targetUnit );
-        if ( pTarget == nullptr )
-        {
-            // 다 캔 광물이면 둘레의 다른 광물로 옮긴다. 정제소가 부서졌으면 끝낸다.
-            // 마지막에 나른 자원과 같은 것을 찾는다(아직 못 날랐으면 기본 자원).
-            const hashed_string& wanted = unit._cargoResource.empty() ? _settings._listResource.front() : unit._cargoResource;
-            const RTSUnitID      nextID = findNearestResource( order._target, wanted, _settings._resourceSearchRadius );
-            if ( nextID.isValid() == false )
-            {
-                finishOrder( unit );
-                return;
-            }
-            order._targetUnit = nextID;
-            order._target     = findUnit( nextID )->_position;
-            unit._gatherPhase = RTSGatherPhase::ToResource;
-            return;
-        }
-        const bool bExtractor = pTarget->_pDef->_bExtractor != SW_FALSE;
-        const bool bForeign   = bExtractor && pTarget->_owner != unit._owner; // 명령 뒤에 빼앗긴 정제소다(대기열에 둔 명령도 여기서 걸린다)
-        RTSUnit*   pSource    = bExtractor ? findUnitMutable( pTarget->_linkedResource ) : pTarget;
-        const bool bExhausted = pSource == nullptr || pSource->_resourceLeft <= 0;
-        if ( bForeign || bExhausted )
-        {
-            finishOrder( unit );
-            return;
-        }
-
-        if ( unit._gatherPhase == RTSGatherPhase::Harvesting )
-        {
-            updateHarvest( unit, *pTarget, *pSource, deltaTime );
-            return;
-        }
-
-        if ( isWithinReach( unit, *pTarget, _settings._interactSlack ) == false )
-        {
-            unit._gatherPhase = RTSGatherPhase::ToResource;
-            approach( unit, pTarget->_position, false );
-            return;
-        }
-        unit._agent.stop();
-        const RTSUnit* pHarvester = findUnit( pTarget->_harvester );
-        if ( pHarvester != nullptr && pHarvester != &unit )
-        {
-            // 다른 일꾼이 캐는 중이면, 광물일 때 바로 옆의 빈 광물로 옮긴다.
-            if ( bExtractor == false && unit._gatherPhase == RTSGatherPhase::ToResource )
-            {
-                queryUnits( unit._position, 2.0f, _listQueryScratch );
-                for ( const RTSUnitID otherID : _listQueryScratch )
-                {
-                    const RTSUnit* pOther       = findUnit( otherID );
-                    const bool     bFreeMineral = pOther != nullptr && pOther != pTarget && pOther->isResource() &&
-                                                  pOther->_pDef->_resource == pTarget->_pDef->_resource && pOther->_pDef->_bNeedsExtractor == false && findUnit( pOther->_harvester ) == nullptr;
-                    if ( bFreeMineral )
-                    {
-                        order._targetUnit = otherID;
-                        order._target     = pOther->_position;
-                        return;
-                    }
-                }
-            }
-            unit._gatherPhase = RTSGatherPhase::Waiting;
-            return;
-        }
-        pTarget->_harvester = unit._id;
-        unit._gatherPhase   = RTSGatherPhase::Harvesting;
-        unit._gatherTimer   = 0.0f;
-    }
-
-    // ------------------------------------------------------------------------------
-    // 건설
-    // ------------------------------------------------------------------------------
-    void RTSSimulation::startConstruction( RTSUnit& worker, RTSOrder& order )
-    {
-        const RTSUnitDef* pDef          = _pCatalog->find( order._buildID );
-        const bool        bBuildAborted = pDef == nullptr || evaluateCost( worker._owner, *pDef ) != RTSCommandResult::Ok || canPlaceBuilding( order._buildID, order._buildCell, worker._id ) == false;
-        if ( bBuildAborted )
-        {
-            finishOrder( worker );
-            return;
-        }
-        const RTSUnitID buildingID = spawnUnit( order._buildID, worker._owner, _grid.computeCellCenter( order._buildCell ) );
-        RTSUnit*        pBuilding  = findUnitMutable( buildingID );
-        if ( pBuilding == nullptr )
-        {
-            finishOrder( worker );
-            return;
-        }
-        payCost( _listPlayer[static_cast<size_t>( worker._owner )], *pDef );
-        pBuilding->_buildProgress = 0.0f;
-        pBuilding->_hp            = pDef->_hp * _settings._constructionStartRatio;
-        pBuilding->_builder       = worker._id;
-        order._targetUnit         = buildingID;
-        snapToWalkable( worker );
-    }
-
-    void RTSSimulation::updateBuild( RTSUnit& unit, RTSOrder& order, float32 deltaTime )
-    {
-        if ( order._targetUnit.isValid() == false )
-        {
-            const RTSUnitDef* pDef = _pCatalog->find( order._buildID );
-            if ( pDef == nullptr )
-            {
-                finishOrder( unit );
-                return;
-            }
-            // 건물 영역 사각형의 가장자리까지 다가간다.
-            if ( computeRectDistance( unit._position, order._buildCell, pDef->_footprint ) - unit._pDef->_radius > _settings._interactSlack )
-            {
-                approach( unit, order._target, false );
-                return;
-            }
-            unit._agent.stop();
-            startConstruction( unit, order );
-            return;
-        }
-        RTSUnit* pBuilding = findUnitMutable( order._targetUnit );
-        if ( pBuilding == nullptr || pBuilding->isConstructed() )
-        {
-            finishOrder( unit );
-            return;
-        }
-        if ( findUnit( pBuilding->_builder ) != nullptr && pBuilding->_builder != unit._id )
-        {
-            finishOrder( unit ); // 다른 일꾼이 짓는 중이다
-            return;
-        }
-        pBuilding->_builder = unit._id;
-        if ( isWithinReach( unit, *pBuilding, _settings._interactSlack ) == false )
-        {
-            approach( unit, pBuilding->_position, false );
-            return;
-        }
-        unit._agent.stop();
-        const RTSUnitDef& def     = *pBuilding->_pDef;
-        const float32     step    = deltaTime / def._buildTime.toSecondsFloat32();
-        pBuilding->_buildProgress = MathUtil::min( 1.0f, pBuilding->_buildProgress + step );
-        DepletionUtil::restore( pBuilding->_hp, def._hp * ( 1.0f - _settings._constructionStartRatio ) * step, def._hp );
-        if ( pBuilding->isConstructed() )
-        {
-            pBuilding->_builder = RTSUnitID{};
-            pBuilding->_charge  = 0.0f;
-            pushEvent( RTSEvent::Type::ConstructionComplete, pBuilding->_owner, pBuilding->_id, def._id );
-            finishOrder( unit );
-        }
-    }
-
-    // ------------------------------------------------------------------------------
-    // 생산
-    // ------------------------------------------------------------------------------
-    void RTSSimulation::updateProduction( RTSUnit& building, float32 deltaTime )
-    {
-        if ( building._listProduction.empty() )
-            return;
-        const RTSUnitDef* pDef = _pCatalog->find( building._listProduction.front() );
-        if ( pDef == nullptr )
-        {
-            building._listProduction.pop_front();
-            return;
-        }
-        Player&    player                  = _listPlayer[static_cast<size_t>( building._owner )];
-        const bool bNeedsSupplyReservation = building._productionTimer <= 0.0f && building._supplyReserved == 0 && pDef->_supplyCost > 0;
-        if ( bNeedsSupplyReservation )
-        {
-            if ( player._supplyUsed + pDef->_supplyCost > player._supplyCap )
-            {
-                if ( building._bSupplyBlocked == SW_FALSE )
-                    pushEvent( RTSEvent::Type::SupplyBlocked, building._owner, building._id, pDef->_id );
-                building._bSupplyBlocked = SW_TRUE;
-                return;
-            }
-            building._supplyReserved = pDef->_supplyCost;
-            building._bSupplyBlocked = SW_FALSE;
-            player._supplyUsed += pDef->_supplyCost;
-        }
-        building._productionTimer += deltaTime * ( isLowPower( building._owner ) ? _settings._lowPowerProductionScale : 1.0f );
-        if ( building._productionTimer >= pDef->_buildTime.toSecondsFloat32() )
-            completeProduction( building );
-    }
-
-    void RTSSimulation::completeProduction( RTSUnit& building )
-    {
-        const hashed_string defID     = building._listProduction.front();
-        const RTSUnitDef*   pFinished = _pCatalog->find( defID );
-        if ( pFinished != nullptr && pFinished->_type == RTSUnitType::Research )
-        {
-            building._listProduction.pop_front();
-            building._productionTimer = 0.0f;
-            (void)grantResearch( building._owner, defID );
-            pushEvent( RTSEvent::Type::ResearchComplete, building._owner, building._id, defID, computeAge( building._owner ) );
-            return;
-        }
-        const RTSUnitDef* pDef = _pCatalog->find( defID );
-        float3            position{};
-        if ( pDef == nullptr || tryGetSpawnPosition( building, getDomainGrid( *pDef ), position ) == false )
-            position = building._position;
-        if ( pDef != nullptr && pDef->_bAir )
-            position = float3{ building._position._x, 0.0f, building._position._z };
-        const RTSUnitID unitID = spawnUnit( defID, building._owner, position );
-        // 둘레에 놓을 칸이 없으면 다 지은 유닛을 대기열 머리에 남겨 다음 걸음에 다시 놓는다(스타크래프트). 비용 · 보급 예약도 그대로 쥔다.
-        if ( unitID.isValid() == false )
-            return;
-        building._listProduction.pop_front();
-        building._productionTimer = 0.0f;
-        building._supplyReserved  = 0;
-        pushEvent( RTSEvent::Type::ProductionComplete, building._owner, unitID, defID );
-        if ( building._bHasRally == SW_FALSE )
-            return;
-        const RTSUnitID rallyTarget = pickUnit( building._rallyPoint );
-        (void)issueSmart( unitID, building._rallyPoint, rallyTarget, false );
-    }
-
-    void RTSSimulation::payCost( Player& player, const RTSUnitDef& def ) const
-    {
-        // evaluateCost 가 모두 된다고 판단한 뒤에만 호출한다. 지갑이 목록 전체를 다시 보고 모두 빼거나 하나도 빼지 않는다(한쪽 자원만 빠지지 않는다).
-        if ( player._pWallet->trySpendAll<&RTSResourceAmount::_resource, &RTSResourceAmount::_amount>( def._listCost ) == false )
-            SW_LOG_WARNING_ID( "RTSSimulation.RTSSimulationCostCheckedBut", "RTSSimulation: '%#' cost was checked but could not be paid", def._id.c_str() );
-    }
-
-    void RTSSimulation::refundCost( Player& player, const RTSUnitDef& def ) const
-    {
-        for ( const RTSResourceAmount& cost : def._listCost )
-        {
-            player._pWallet->add( cost._resource, cost._amount );
-        }
-    }
-
-    // ------------------------------------------------------------------------------
-    // 조회와 배치
-    // ------------------------------------------------------------------------------
     int32 RTSSimulation::countUnits( int32 player, const hashed_string& defID, bool bIncludeUnfinished ) const
     {
         int32 count = 0;
@@ -1825,11 +828,6 @@ namespace sw
                 ++count;
         }
         return count;
-    }
-
-    bool RTSSimulation::hasConstructed( int32 player, const hashed_string& defID ) const
-    {
-        return countUnits( player, defID, false ) > 0;
     }
 
     int32 RTSSimulation::countPlanned( int32 player, const hashed_string& defID ) const
@@ -1998,57 +996,6 @@ namespace sw
         return nearest.getBest().has_value() ? *nearest.getBest() : RTSUnitID{};
     }
 
-    RTSUnitID RTSSimulation::findNearestDepot( int32 player, const float3& position ) const
-    {
-        NearestList<RTSUnitID, 1> nearest; // 같은 거리면 후보 목록에서 앞선 쪽
-        // 걸음마다 `computeSupply` 가 모은 그 플레이어의 본진 후보만 본다(걸음 중에 죽거나 건설이 덜 끝난 것은 여기서 거른다). 일꾼마다 전체 유닛을 훑지 않는다.
-        for ( const RTSUnitID depotID : _listPlayer[static_cast<size_t>( player )]._listDepot )
-        {
-            const RTSUnit* pDepot = findUnit( depotID );
-            if ( pDepot == nullptr || pDepot->isConstructed() == false )
-                continue;
-            nearest.offer( float3::getHorizontalDistance( position, pDepot->_position ), pDepot->_id );
-        }
-        return nearest.getBest().has_value() ? *nearest.getBest() : RTSUnitID{};
-    }
-
-    // ------------------------------------------------------------------------------
-    // 보급과 버킷
-    // ------------------------------------------------------------------------------
-    void RTSSimulation::computeSupply()
-    {
-        for ( Player& player : _listPlayer )
-        {
-            player._supplyUsed    = 0;
-            player._supplyCap     = 0;
-            player._powerProduced = 0;
-            player._powerUsed     = 0;
-            player._listDepot.clear();
-            player._listHero.clear();
-        }
-        for ( const RTSUnit& unit : _listUnit )
-        {
-            if ( unit._bAlive == SW_FALSE || unit._owner == kNoOwner )
-                continue;
-            Player& player = _listPlayer[static_cast<size_t>( unit._owner )];
-            if ( unit._pDef->_bDepot )
-                player._listDepot.push_back( unit._id );
-            if ( unit._pDef->_bHero )
-                player._listHero.push_back( unit._id );
-            if ( unit.isConstructed() )
-            {
-                player._supplyCap += unit._pDef->_supplyProvided;
-                player._powerProduced += MathUtil::max( 0, unit._pDef->_power );
-                player._powerUsed += MathUtil::max( 0, -unit._pDef->_power );
-            }
-            player._supplyUsed += unit._pDef->_supplyCost + unit._supplyReserved;
-        }
-        for ( Player& player : _listPlayer )
-        {
-            player._supplyCap = MathUtil::min( player._supplyCap, _pCatalog->getSupplyMax() );
-        }
-    }
-
     void RTSSimulation::rebuildBuckets()
     {
         _buckets.beginRebuild( _listUnit.size() );
@@ -2062,425 +1009,137 @@ namespace sw
     }
 
     // ------------------------------------------------------------------------------
-    // 유닛 한 걸음
+    // 명령 분배
     // ------------------------------------------------------------------------------
-    void RTSSimulation::updateUnit( RTSUnit& unit, StepSeconds step )
+    RTSCommandResult RTSSimulation::issueSmart( RTSUnitID unitID, const float3& position, RTSUnitID targetID, bool bQueue )
     {
-        const float32 deltaTime = step.count();
-        unit._cooldown.update( step );
-        unit._repathTimer.update( step );
-        if ( unit.isResource() )
-            return;
-        if ( unit.isContained() )
+        RTSUnit* pUnit = findUnitMutable( unitID );
+        if ( pUnit == nullptr )
+            return RTSCommandResult::InvalidUnit;
+        if ( pUnit->isMobile() == false )
         {
-            updateContained( unit );
-            return;
+            setRallyPoint( unitID, position );
+            return RTSCommandResult::Ok;
         }
-        if ( unit.isBuilding() )
+        const RTSUnit* pTarget = findUnit( targetID );
+        if ( pTarget != nullptr && pTarget->_id != unitID )
         {
-            if ( unit.isConstructed() == false )
-                return;
-            updateProduction( unit, deltaTime );
-            if ( unit._pDef->isSuperweapon() )
-                updateCharge( unit, deltaTime );
-            if ( unit._pDef->canAttack() && isPowered( unit ) )
+            if ( _garrison.canEnter( *pUnit, *pTarget ) )
+                return issueEnter( unitID, targetID, bQueue );
+            if ( isEnemy( pUnit->_owner, pTarget->_owner ) && _combat.canAttack( *pUnit, *pTarget ) )
+                return issueAttack( unitID, targetID, bQueue );
+            if ( pUnit->_pDef->_bWorker )
             {
-                if ( findUnit( unit._attackTarget ) == nullptr )
-                    unit._attackTarget = selectAutoTarget( unit, computeRange( unit ) );
-                updateCombat( unit );
-            }
-            return;
-        }
-        updateOrder( unit, deltaTime );
-        if ( unit._bAlive == SW_FALSE || unit.isContained() )
-            return;
-        updateCombat( unit );
-        updateMovement( unit, deltaTime );
-    }
-
-    void RTSSimulation::approach( RTSUnit& unit, const float3& target, bool bForce )
-    {
-        if ( unit._pDef->_bAir )
-        {
-            const bool bShouldRepathAir = bForce || unit._agent.isMoving() == false || float3::getHorizontalDistance( unit._moveGoal, target ) > RTSSimulationInternal::kAirRepathDistance;
-            if ( bShouldRepathAir )
-            {
-                unit._moveGoal = target;
-                unit._agent.followPath( vector<float3>{
-                    float3{ target._x, 0.0f, target._z }
-                } );
-            }
-            return;
-        }
-        const bool bGoalMoved = float3::getHorizontalDistance( unit._moveGoal, target ) > 1.0f;
-        if ( bForce == false && unit._repathTimer.isActive() )
-            return;
-        const bool bPathStillValid = bForce == false && unit._agent.isMoving() && bGoalMoved == false;
-        if ( bPathStillValid )
-            return;
-        unit._moveGoal = target;
-        unit._repathTimer.start( _settings._repathInterval );
-        if ( unit._pDef->_bNaval )
-        {
-            if ( unit._agent.moveTo( _waterGrid, _waterPathfinder, target ) == false )
-                unit._agent.stop();
-            return;
-        }
-        // 걸음 끝에 모아 푼다(`applyPathResults`) — 유닛 수만큼의 A* 가 워커로 나뉜다. 같은 걸음에 다시 다가가면 앞 요청은 버린다(마지막 목표가 이긴다).
-        GridPathSolver::Job job;
-        job._from         = unit._position;
-        job._target       = target;
-        unit._pathRequest = _pathQueue.request( std::move( job ) ); // 앞 표를 덮으면 그 요청이 버려진다
-    }
-
-    void RTSSimulation::applyPathResults()
-    {
-        // 걸음의 요청을 모두 이 걸음에 푼다 — 상한으로 미루면 같은 입력의 걸음이 다른 결과를 낸다(락스텝 결정성).
-        _pathQueue.launch( "RTSPath", GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), PathRequestQueue<GridPathSolver>::kNoLaunchLimit );
-        (void)_pathQueue.complete(); // 격자는 걸음 안에서만 바뀌고 그 뒤에 풀므로 격자 쪽에 증표를 넘길 데가 없다
-        // 유닛 순서(슬롯 순서)로 적용한다 — 결과는 요청 순서 · 레인과 상관없이 같고, 적용 순서도 늘 같다(결정적).
-        for ( RTSUnit& unit : _listUnit )
-        {
-            if ( unit._pathRequest.isValid() == false )
-                continue;
-            GridPathSolver::Job  job;
-            const AsyncLoadState state = _pathQueue.takeResult( unit._pathRequest, job );
-            unit._pathRequest.cancel(); // 걸음을 넘겨 남지 않는다(받았으면 이미 비었다)
-            if ( state != AsyncLoadState::Ready || unit._bAlive == SW_FALSE )
-                continue;
-            if ( job._result == GridPathResult::Found || job._result == GridPathResult::Partial )
-            {
-                if ( job._result == GridPathResult::Partial )
-                    retargetBlockingWall( unit, job._listPoint.back() );
-                unit._agent.followPath( std::move( job._listPoint ) ); // 작업은 이 반복 안의 지역이다
-            }
-            else
-            {
-                snapToWalkable( unit );
-            }
-        }
-    }
-
-    void RTSSimulation::retargetBlockingWall( RTSUnit& unit, const float3& pathEnd )
-    {
-        const RTSOrder* pOrder        = unit.findOrder();
-        const RTSUnit*  pTarget       = findUnit( unit._attackTarget );
-        const bool      bAutoTargeted = pTarget != nullptr && pTarget->_pDef->_bWall == false && ( pOrder == nullptr || pOrder->_type != RTSOrderType::Attack );
-        if ( bAutoTargeted == false )
-            return;
-        if ( computeGap( pathEnd, *pTarget ) - unit._pDef->_radius <= unit._pDef->_range )
-            return; // 길 끝에서 닿는다
-        queryUnits( pathEnd, unit._pDef->_sight, _listQueryScratch );
-        NearestList<RTSUnitID, 1> nearest;
-        for ( const RTSUnitID candidateID : _listQueryScratch )
-        {
-            const RTSUnit* pCandidate = findUnit( candidateID );
-            const bool     bEnemyWall = pCandidate != nullptr && pCandidate->_pDef->_bWall && canAttack( unit, *pCandidate );
-            if ( bEnemyWall )
-                nearest.offer( computeGap( pathEnd, *pCandidate ), candidateID );
-        }
-        if ( nearest.getBest().has_value() )
-            unit._attackTarget = *nearest.getBest();
-    }
-
-    void RTSSimulation::snapToWalkable( RTSUnit& unit )
-    {
-        const int2 cell = _grid.computeCell( unit._position );
-        int2       freeCell{};
-        if ( _grid.isWalkable( cell ) || _grid.tryGetNearestWalkable( cell, 6, freeCell ) == false )
-            return;
-        unit._position = _grid.computeCellCenter( freeCell );
-        unit._agent.setPosition( unit._position );
-    }
-
-    void RTSSimulation::updateMovement( RTSUnit& unit, float32 deltaTime )
-    {
-        const NavGrid& domain = getDomainGrid( *unit._pDef );
-        _listNeighborScratch.clear();
-        // 채취하는 일꾼은 서로 밀지 않는다. 스타크래프트처럼 광물 앞에 모여도 된다.
-        const RTSOrder* pOrder = unit.findOrder();
-        if ( pOrder == nullptr || pOrder->_type != RTSOrderType::Gather )
-        {
-            collectUnitsNear( unit._position, unit._pDef->_radius * 2.0f, _mobileExtent, _listQueryScratch ); // 건물은 쓰지 않으므로 건물 크기만큼 멀리 볼 일이 없다
-            for ( const RTSUnitID otherID : _listQueryScratch )
-            {
-                const RTSUnit* pOther         = findUnit( otherID );
-                const bool     bSkipOtherUnit = pOther == nullptr || pOther == &unit || pOther->isMobile() == false || &getDomainGrid( *pOther->_pDef ) != &domain;
-                if ( bSkipOtherUnit )
-                    continue;
-                const RTSOrder* pOtherOrder = pOther->findOrder();
-                if ( pOtherOrder != nullptr && pOtherOrder->_type == RTSOrderType::Gather )
-                    continue;
-                _listNeighborScratch.push_back( pOther->_position );
-            }
-        }
-        unit._agent.update( domain, _listNeighborScratch, deltaTime );
-        unit._position = unit._agent.getPosition();
-    }
-
-    void RTSSimulation::updateOrder( RTSUnit& unit, float32 deltaTime )
-    {
-        const bool    bAutoAcquire  = unit._pDef->canAttack() && unit._pDef->_bWorker == SW_FALSE && unit._stance != RTSStance::Passive;
-        const float32 acquireRadius = unit._stance == RTSStance::Defensive ? computeRange( unit ) : computeSight( unit );
-        if ( unit._listOrder.empty() )
-        {
-            if ( bAutoAcquire && findUnit( unit._attackTarget ) == nullptr )
-                unit._attackTarget = selectAutoTarget( unit, acquireRadius );
-            return;
-        }
-        RTSOrder& order = unit._listOrder.front();
-        switch ( order._type )
-        {
-            case RTSOrderType::Move:
-            case RTSOrderType::AttackMove:
-            case RTSOrderType::Patrol:
-            {
-                const bool bFights = order._type != RTSOrderType::Move && unit._pDef->canAttack() && unit._stance != RTSStance::Passive;
-                if ( bFights )
+                if ( issueGather( unitID, targetID, bQueue ) == RTSCommandResult::Ok )
+                    return RTSCommandResult::Ok;
+                const bool bShouldAssistBuild = pTarget->isBuilding() && pTarget->_owner == pUnit->_owner && pTarget->isConstructed() == false;
+                if ( bShouldAssistBuild )
                 {
-                    if ( findUnit( unit._attackTarget ) == nullptr )
-                        unit._attackTarget = selectAutoTarget( unit, acquireRadius );
-                    if ( unit._attackTarget.isValid() )
-                    {
-                        unit._bOrderStarted = SW_FALSE; // 싸운 뒤에는 경로를 다시 구한다
-                        return;
-                    }
-                }
-                if ( unit._bOrderStarted == SW_FALSE )
-                {
-                    unit._bOrderStarted = SW_TRUE;
-                    if ( order._pFlowField != nullptr )
-                    {
-                        unit._moveGoal = order._target;
-                        unit._agent.followFlowField( order._pFlowField, order._target );
-                    }
-                    else
-                    {
-                        approach( unit, order._target, true );
-                    }
-                    return;
-                }
-                const float32 distance = float3::getHorizontalDistance( unit._position, order._target );
-                const bool    bClose   = order._arriveRadius > 0.0f && distance <= order._arriveRadius;
-                const bool    bArrived = bClose || unit._agent.isMoving() == false;
-                if ( bArrived && order._type == RTSOrderType::Patrol )
-                {
-                    std::swap( order._target, order._origin );
-                    unit._bOrderStarted = SW_FALSE;
-                    return;
-                }
-                if ( bArrived )
-                    finishOrder( unit );
-                return;
-            }
-            case RTSOrderType::Attack:
-            {
-                if ( findUnit( order._targetUnit ) == nullptr )
-                {
-                    finishOrder( unit );
-                    return;
-                }
-                unit._attackTarget = order._targetUnit;
-                return;
-            }
-            case RTSOrderType::Hold:
-            {
-                if ( unit._agent.isMoving() )
-                    unit._agent.stop();
-                const RTSUnit* pTarget = findUnit( unit._attackTarget );
-                if ( unit._pDef->canAttack() == false || unit._stance == RTSStance::Passive )
-                    return;
-                if ( pTarget == nullptr || computeEdgeDistance( unit, *pTarget ) > computeRange( unit ) )
-                    unit._attackTarget = selectAutoTarget( unit, computeRange( unit ) );
-                return;
-            }
-            case RTSOrderType::Enter:
-            {
-                updateEnter( unit, order );
-                return;
-            }
-            case RTSOrderType::Gather:
-            {
-                updateGather( unit, order, deltaTime );
-                return;
-            }
-            case RTSOrderType::Build:
-            {
-                updateBuild( unit, order, deltaTime );
-                return;
-            }
-            case RTSOrderType::Count:
-            {
-                return;
-            }
-        }
-    }
-
-    void RTSSimulation::updateCombat( RTSUnit& unit )
-    {
-        if ( unit._attackTarget.isValid() == false )
-            return;
-        RTSUnit* pTarget = findUnitMutable( unit._attackTarget );
-        if ( pTarget == nullptr || canAttack( unit, *pTarget ) == false )
-        {
-            unit._attackTarget = RTSUnitID{};
-            if ( unit.isMobile() && unit._listOrder.empty() )
-                unit._agent.stop();
-            return;
-        }
-        const float32   distance = computeEdgeDistance( unit, *pTarget );
-        const RTSOrder* pOrder   = unit.findOrder();
-        const bool      bHold    = pOrder != nullptr && pOrder->_type == RTSOrderType::Hold;
-        if ( distance <= computeRange( unit ) )
-        {
-            if ( unit.isMobile() && unit._agent.isMoving() )
-                unit._agent.stop();
-            if ( unit._cooldown.isActive() == false )
-            {
-                // 늦은 만큼을 이어받아 공격 빈도가 고정 걸음 격자에 맞춰 내려가지 않게 한다. 1.2초 쿨다운이 25걸음(1.25초)이 되면 안 된다.
-                unit._cooldown.restart( unit._pDef->_cooldown );
-                dealDamage( unit, *pTarget );
-            }
-            return;
-        }
-        const bool bOrdered    = pOrder != nullptr && pOrder->_type == RTSOrderType::Attack;
-        const bool bAnchored   = unit.isMobile() == false || bHold || ( bOrdered == false && unit._stance == RTSStance::Defensive );
-        const bool bLostTarget = bAnchored || ( bOrdered == false && distance > computeSight( unit ) * _settings._autoTargetLeashScale );
-        if ( bLostTarget )
-        {
-            unit._attackTarget = RTSUnitID{}; // 목표를 놓쳤다. 자동으로 고른 목표에만 해당하며, 명령한 목표는 끝까지 쫓는다
-            return;
-        }
-        approach( unit, pTarget->_position, false );
-    }
-
-    void RTSSimulation::dealDamage( RTSUnit& attacker, RTSUnit& target )
-    {
-        const float32 rankScale = 1.0f + _settings._veteranDamageBonus * static_cast<float32>( _settings.computeVeteranRank( attacker._kills ) ) + computeAuraBonus( attacker );
-        applyDamage( attacker, target, MathUtil::max( _settings._minimumDamage, computeDamage( attacker ) * rankScale - computeArmor( target ) ) );
-    }
-
-    void RTSSimulation::applyDamage( RTSUnit& attacker, RTSUnit& target, float32 damage )
-    {
-        const bool bDepleted = DepletionUtil::take( target._hp, damage )._bDepleted == SW_TRUE;
-        if ( target._owner != kNoOwner )
-        {
-            Player&    owner        = _listPlayer[static_cast<size_t>( target._owner )];
-            const bool bAlertCooled = owner._lastUnderAttackAlert.has_value() == false ||
-                                      _stepCount.getElapsedSince( *owner._lastUnderAttackAlert, _stepTimer.getStep() ).count() >= _settings._underAttackCooldown.toSecondsFloat32();
-            if ( bAlertCooled )
-            {
-                owner._lastUnderAttackAlert = _stepCount;
-                pushEvent( RTSEvent::Type::UnderAttack, target._owner, target._id, target._pDef->_id, 0, attacker._id );
-            }
-        }
-        // 할 일이 없을 때 맞으면 되받아친다.
-        // 되받아치기라 맞은 쪽(target)이 때린 쪽(attacker)을 칠 수 있는지 묻는다 — 일부러 바꿔 넘긴다
-        const bool bShouldRetaliate = target.isMobile() && target._stance != RTSStance::Passive && target._listOrder.empty() && target._attackTarget.isValid() == false && canAttack( target, attacker );
-        if ( bShouldRetaliate )
-            target._attackTarget = attacker._id;
-        if ( bDepleted == false )
-            return;
-        const bool bEnemyKill = target._owner != kNoOwner && target._owner != attacker._owner;
-        killUnit( target, attacker._id );
-        if ( bEnemyKill == false )
-            return;
-        const int32 previousRank = _settings.computeVeteranRank( attacker._kills );
-        ++attacker._kills;
-        const int32 rank = _settings.computeVeteranRank( attacker._kills );
-        if ( rank > previousRank )
-            pushEvent( RTSEvent::Type::Promoted, attacker._owner, attacker._id, attacker._pDef->_id, rank );
-    }
-
-    void RTSSimulation::killUnit( RTSUnit& unit, RTSUnitID killerID )
-    {
-        if ( unit._bAlive == SW_FALSE )
-            return;
-        unit._hp = 0.0f;
-        // 무너지는 건물의 유닛은 빠져나오고(AoE), 격추 · 파괴된 수송의 유닛은 함께 죽는다(스타크래프트).
-        if ( unit.isBuilding() )
-        {
-            (void)unloadAll( unit._id );
-        }
-        else
-        {
-            const vector<RTSUnitID> listPassenger = unit._listPassenger; // 죽으면서 목록에서 빠져 사본으로 돈다
-            for ( const RTSUnitID passengerID : listPassenger )
-            {
-                if ( RTSUnit* pPassenger = findUnitMutable( passengerID ) )
-                    killUnit( *pPassenger, killerID );
-            }
-        }
-        setContainer( unit, RTSUnitID{} );
-        releaseAllOrders( unit );
-        unit._agent.stop();
-        if ( unit.isMobile() == false && unit._pDef->_bExtractor == SW_FALSE )
-            placeFootprint( unit, false ); // 정제소는 해당하지 않는다. 간헐천이 그 셀을 계속 막고 있다
-        if ( unit._pDef->_type == RTSUnitType::Building )
-            _land.releaseRect( unit._cell._x, unit._cell._y, unit._cell._x + unit._pDef->_footprint - 1, unit._cell._y + unit._pDef->_footprint - 1 );
-        // 부서진 건물의 생산 대기열 비용은 돌려주지 않는다(스타크래프트와 같다).
-        unit._bAlive = SW_FALSE;
-        pushEvent( RTSEvent::Type::UnitDied, unit._owner, unit._id, unit._pDef->_id, 0, killerID );
-    }
-
-    // ------------------------------------------------------------------------------
-    // 시야와 승패
-    // ------------------------------------------------------------------------------
-    void RTSSimulation::updateVision()
-    {
-        _vision.beginRepaint();
-        for ( const RTSUnit& unit : _listUnit )
-        {
-            const bool bNoSight = unit._bAlive == SW_FALSE || unit._owner == kNoOwner;
-            if ( bNoSight || unit.isContained() )
-                continue;
-            const float32 sight = computeSight( unit ) + ( unit.isMobile() ? 0.0f : static_cast<float32>( unit._pDef->_footprint ) * 0.5f );
-            _vision.reveal( _listPlayer[static_cast<size_t>( unit._owner )]._team, _grid.computeCell( unit._position ), sight );
-        }
-    }
-
-    void RTSSimulation::updateDefeat()
-    {
-        if ( _bMatchOver != SW_FALSE )
-            return;
-        vector<int32>& listBuildingCount = _listBuildingCountScratch; // 걸음마다 불려 지역 목록이면 그만큼 할당한다
-        listBuildingCount.assign( _listPlayer.size(), 0 );
-        for ( const RTSUnit& unit : _listUnit )
-        {
-            const bool bCountsAsBuilding = unit._bAlive && unit._owner != kNoOwner && unit.isBuilding() && unit._pDef->_bWall == false;
-            if ( bCountsAsBuilding )
-                ++listBuildingCount[static_cast<size_t>( unit._owner )];
-        }
-        for ( size_t index = 0; index < _listPlayer.size(); ++index )
-        {
-            Player&    player            = _listPlayer[index];
-            const bool bNotNewlyDefeated = player._bDefeated || player._bHadBuilding == SW_FALSE || listBuildingCount[index] > 0;
-            if ( bNotNewlyDefeated )
-                continue;
-            player._bDefeated = SW_TRUE;
-            pushEvent( RTSEvent::Type::PlayerDefeated, static_cast<int32>( index ), RTSUnitID{}, hashed_string{} );
-        }
-        int32       aliveTeam  = kNoTeam;
-        int32       aliveCount = 0;
-        const int32 teamCount  = _vision.getTeamCount();
-        for ( int32 team = 0; team < teamCount; ++team )
-        {
-            for ( const Player& player : _listPlayer )
-            {
-                if ( player._team == team && player._bDefeated == SW_FALSE )
-                {
-                    aliveTeam = team;
-                    ++aliveCount;
-                    break;
+                    RTSOrder order;
+                    order._type       = RTSOrderType::Build;
+                    order._buildID    = pTarget->_pDef->_id;
+                    order._buildCell  = pTarget->_cell;
+                    order._targetUnit = targetID;
+                    order._target     = pTarget->_position;
+                    return _orderController.pushOrder( *pUnit, order, bQueue );
                 }
             }
         }
-        // 남은 팀이 0 이면 마지막 팀들이 같은 걸음에 함께 탈락한 무승부다(이긴 팀 없이 끝난다).
-        if ( teamCount > 1 && aliveCount <= 1 )
+        return issueMove( unitID, position, bQueue );
+    }
+
+    int32 RTSSimulation::applyCommand( int32 player, const RTSCommand& command )
+    {
+        vector<RTSUnitID> listOwned;
+        listOwned.reserve( command._listUnit.size() );
+        for ( const RTSUnitID unitID : command._listUnit )
         {
-            _winningTeam = aliveTeam;
-            _bMatchOver  = SW_TRUE;
+            const RTSUnit* pUnit = findUnit( unitID );
+            if ( pUnit != nullptr && pUnit->_owner == player )
+                listOwned.push_back( unitID );
         }
+        if ( listOwned.empty() )
+            return 0;
+        const bool bQueue = command._bQueue != SW_FALSE;
+        int32      count  = 0;
+        switch ( command._type )
+        {
+            case RTSCommandType::Smart:
+                for ( const RTSUnitID unitID : listOwned )
+                {
+                    count += issueSmart( unitID, command._target, command._targetID, bQueue ) == RTSCommandResult::Ok ? 1 : 0;
+                }
+                break;
+            case RTSCommandType::GroupMove:
+                count = issueGroupMove( listOwned, command._target, command._bAttackMove != SW_FALSE, bQueue, command._bFormation != SW_FALSE );
+                break;
+            case RTSCommandType::Unload:
+                for ( const RTSUnitID unitID : listOwned )
+                {
+                    count += unloadAll( unitID );
+                }
+                break;
+            case RTSCommandType::Trade:
+                for ( const RTSUnitID unitID : listOwned )
+                {
+                    count += trade( unitID, command._defID, command._boughtResource ) == RTSCommandResult::Ok ? 1 : 0;
+                }
+                break;
+            case RTSCommandType::Gate:
+                for ( const RTSUnitID unitID : listOwned )
+                {
+                    count += toggleGate( unitID ) == RTSCommandResult::Ok ? 1 : 0;
+                }
+                break;
+            case RTSCommandType::Patrol:
+                for ( const RTSUnitID unitID : listOwned )
+                {
+                    count += issuePatrol( unitID, command._target, bQueue ) == RTSCommandResult::Ok ? 1 : 0;
+                }
+                break;
+            case RTSCommandType::Stance:
+                for ( const RTSUnitID unitID : listOwned )
+                {
+                    count += issueStance( unitID, command._stance ) == RTSCommandResult::Ok ? 1 : 0;
+                }
+                break;
+            case RTSCommandType::Hold:
+            case RTSCommandType::Stop:
+                for ( const RTSUnitID unitID : listOwned )
+                {
+                    const RTSCommandResult result = command._type == RTSCommandType::Hold ? _orderController.issueHold( unitID ) : _orderController.issueStop( unitID );
+                    count += result == RTSCommandResult::Ok ? 1 : 0;
+                }
+                break;
+            case RTSCommandType::Build:
+                count = issueBuild( listOwned.front(), command._defID, command._cell, bQueue ) == RTSCommandResult::Ok ? 1 : 0;
+                break;
+            case RTSCommandType::Train:
+                count = train( listOwned.front(), command._defID ) == RTSCommandResult::Ok ? 1 : 0;
+                break;
+            case RTSCommandType::Rally:
+                for ( const RTSUnitID unitID : listOwned )
+                {
+                    const RTSUnit* pUnit = findUnit( unitID );
+                    if ( pUnit->isBuilding() == false )
+                        continue;
+                    setRallyPoint( unitID, command._target );
+                    ++count;
+                }
+                break;
+            case RTSCommandType::CancelTrain:
+                count = cancelTrain( listOwned.front() ) ? 1 : 0;
+                break;
+            case RTSCommandType::Launch:
+                for ( const RTSUnitID unitID : listOwned )
+                {
+                    count += launchSuperweapon( unitID, command._target ) == RTSCommandResult::Ok ? 1 : 0;
+                }
+                break;
+            case RTSCommandType::Count:
+                break;
+        }
+        return count;
     }
 
     // ------------------------------------------------------------------------------
@@ -2567,12 +1226,9 @@ namespace sw
         {
             Internal::serializePlayer( io, _pCatalog, player );
         }
-        // 시야는 사본에 읽는다 — 뒤가 깨졌으면 상태를 그대로 둬야 한다.
-        FogOfWar restoredVision;
-        if ( io.isReading() )
-            restoredVision = _vision;
-        FogOfWar& vision = io.isWriting() ? _vision : restoredVision;
-        io.value( vision );
+        // 시야는 사본에 읽는다 — 뒤가 깨졌으면 상태를 그대로 둬야 한다. 쓸 때도 사본을 싣는다(저장 경로라 복사 한 번).
+        FogOfWar fog = _vision.getFog();
+        io.value( fog );
         FixedStepTimer stepTimer   = _stepTimer;
         RTSStepCount   stepCount   = _stepCount;
         int32          winningTeam = _winningTeam;
@@ -2583,7 +1239,7 @@ namespace sw
         io.flag( bMatchOver );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        const int32 teamCount = vision.getTeamCount();
+        const int32 teamCount = fog.getTeamCount();
         io.validate( winningTeam == kNoTeam || ( 0 <= winningTeam && winningTeam < teamCount && bMatchOver != SW_FALSE ) );
         for ( const Player& player : listPlayer )
         {
@@ -2598,9 +1254,9 @@ namespace sw
         _listGeneration     = std::move( listRestoredGeneration );
         _freeSlot.restore( std::move( listFreeSlot ) );
         _listPlayer = std::move( listRestoredPlayer );
-        _vision     = std::move( restoredVision );
+        _vision.setFog( std::move( fog ) );
         _eventBuffer.clear();
-        _flowParams.clear();
+        _orderController.clearFlowField();
         _stepTimer   = stepTimer;
         _stepCount   = stepCount;
         _winningTeam = winningTeam;
@@ -2632,7 +1288,7 @@ namespace sw
         {
             if ( unit._bAlive != SW_FALSE )
             {
-                applyResearch( unit );
+                _economy.applyResearch( unit );
                 if ( unit.isMobile() )
                     unit._agent.setPosition( unit._position );
                 if ( RTSUnit* pContainer = findUnitMutable( unit._container ) )
@@ -2642,102 +1298,1451 @@ namespace sw
             {
                 const bool bFlowField = listFlowFieldOrder[flowFieldOrderIndex++] != SW_FALSE;
                 if ( bFlowField && unit._bAlive != SW_FALSE )
-                    order._pFlowField = _flowParams.acquire( _grid, _grid.computeCell( order._target ) );
+                    _orderController.restoreFlowField( order );
             }
         }
     }
 
-    int32 RTSSimulation::applyCommand( int32 player, const RTSCommand& command )
+    // ------------------------------------------------------------------------------
+    // 명령 · 이동
+    // ------------------------------------------------------------------------------
+    RTSSimulation::OrderController::OrderController( RTSSimulation& simulation )
+        : _simulation{ simulation }
+        , _flowParams{}
+        , _waterPathfinder{}
+        , _pathSolver{ simulation._grid }
+        , _pathQueue{ _pathSolver }
+        , _listNeighborScratch{}
+        , _listQueryScratch{}
     {
-        vector<RTSUnitID> listOwned;
-        listOwned.reserve( command._listUnit.size() );
-        for ( const RTSUnitID unitID : command._listUnit )
+    }
+
+    RTSCommandResult RTSSimulation::OrderController::pushOrder( RTSUnit& unit, const RTSOrder& order, bool bQueue )
+    {
+        if ( unit.isContained() )
+            return RTSCommandResult::CannotDo; // 탄 유닛은 내린 뒤에만 명령을 받는다
+        if ( bQueue == false )
+            clearOrders( unit );
+        unit._listOrder.push_back( order );
+        if ( unit._listOrder.size() == 1 )
+            beginOrder( unit );
+        return RTSCommandResult::Ok;
+    }
+
+    void RTSSimulation::OrderController::beginOrder( RTSUnit& unit )
+    {
+        unit._bOrderStarted = SW_FALSE;
+        unit._attackTarget  = RTSUnitID{};
+        unit._repathTimer.clear();
+        if ( unit._listOrder.empty() )
         {
-            const RTSUnit* pUnit = findUnit( unitID );
-            if ( pUnit != nullptr && pUnit->_owner == player )
-                listOwned.push_back( unitID );
+            unit._agent.stop();
+            return;
         }
-        if ( listOwned.empty() )
-            return 0;
-        const bool bQueue = command._bQueue != SW_FALSE;
-        int32      count  = 0;
-        switch ( command._type )
+        if ( unit._listOrder.front()._type == RTSOrderType::Gather )
+            unit._gatherPhase = unit._cargoAmount > 0 ? RTSGatherPhase::Returning : RTSGatherPhase::ToResource;
+    }
+
+    void RTSSimulation::OrderController::releaseOrder( RTSUnit& unit, RTSOrder& order )
+    {
+        if ( order._pFlowField != nullptr )
         {
-            case RTSCommandType::Smart:
-                for ( const RTSUnitID unitID : listOwned )
+            _flowParams.release( order._pFlowField );
+            order._pFlowField = nullptr;
+        }
+        if ( order._type == RTSOrderType::Gather || order._type == RTSOrderType::Build )
+        {
+            RTSUnit* pTarget = _simulation.findUnitMutable( order._targetUnit );
+            if ( pTarget != nullptr && pTarget->_harvester == unit._id )
+                pTarget->_harvester = RTSUnitID{};
+            if ( pTarget != nullptr && pTarget->_builder == unit._id )
+                pTarget->_builder = RTSUnitID{};
+        }
+    }
+
+    void RTSSimulation::OrderController::finishOrder( RTSUnit& unit )
+    {
+        if ( unit._listOrder.empty() )
+            return;
+        releaseOrder( unit, unit._listOrder.front() );
+        unit._listOrder.pop_front();
+        beginOrder( unit );
+    }
+
+    void RTSSimulation::OrderController::releaseAllOrders( RTSUnit& unit )
+    {
+        for ( RTSOrder& order : unit._listOrder )
+        {
+            releaseOrder( unit, order );
+        }
+        unit._listOrder.clear();
+    }
+
+    void RTSSimulation::OrderController::clearOrders( RTSUnit& unit )
+    {
+        releaseAllOrders( unit );
+        beginOrder( unit );
+    }
+
+    RTSCommandResult RTSSimulation::OrderController::issuePointOrder( RTSUnitID unitID, RTSOrderType type, const float3& target, bool bQueue )
+    {
+        RTSUnit* pUnit = _simulation.findUnitMutable( unitID );
+        if ( pUnit == nullptr )
+            return RTSCommandResult::InvalidUnit;
+        if ( pUnit->isMobile() == false )
+            return RTSCommandResult::CannotDo;
+        RTSOrder order;
+        order._type   = type == RTSOrderType::AttackMove && pUnit->_pDef->canAttack() == false ? RTSOrderType::Move : type; // 못 쏘는 유닛은 그냥 간다
+        order._target = target;
+        return pushOrder( *pUnit, order, bQueue );
+    }
+
+    RTSCommandResult RTSSimulation::OrderController::pushTargetOrder( RTSUnit& unit, RTSOrderType type, const RTSUnit& target, bool bQueue )
+    {
+        RTSOrder order;
+        order._type       = type;
+        order._targetUnit = target._id;
+        order._target     = target._position;
+        return pushOrder( unit, order, bQueue );
+    }
+
+    RTSCommandResult RTSSimulation::OrderController::issueMove( RTSUnitID unitID, const float3& target, bool bQueue )
+    {
+        return issuePointOrder( unitID, RTSOrderType::Move, target, bQueue );
+    }
+
+    RTSCommandResult RTSSimulation::OrderController::issueAttackMove( RTSUnitID unitID, const float3& target, bool bQueue )
+    {
+        return issuePointOrder( unitID, RTSOrderType::AttackMove, target, bQueue );
+    }
+
+    RTSCommandResult RTSSimulation::OrderController::issueAttack( RTSUnitID unitID, RTSUnitID targetID, bool bQueue )
+    {
+        RTSUnit*       pUnit   = _simulation.findUnitMutable( unitID );
+        const RTSUnit* pTarget = _simulation.findUnit( targetID );
+        if ( pUnit == nullptr || pTarget == nullptr )
+            return RTSCommandResult::InvalidUnit;
+        if ( pUnit->isMobile() == false || _simulation._combat.canAttack( *pUnit, *pTarget ) == false )
+            return RTSCommandResult::CannotDo;
+        return pushTargetOrder( *pUnit, RTSOrderType::Attack, *pTarget, bQueue );
+    }
+
+    RTSCommandResult RTSSimulation::OrderController::issueGather( RTSUnitID unitID, RTSUnitID assetID, bool bQueue )
+    {
+        RTSUnit*       pUnit   = _simulation.findUnitMutable( unitID );
+        const RTSUnit* pTarget = _simulation.findUnit( assetID );
+        if ( pUnit == nullptr || pTarget == nullptr )
+            return RTSCommandResult::InvalidUnit;
+        if ( pUnit->_pDef->_bWorker == SW_FALSE )
+            return RTSCommandResult::CannotDo;
+        const bool bOpenNode  = pTarget->isResource() && pTarget->_pDef->_bNeedsExtractor == false;
+        const bool bExtractor = pTarget->_pDef->_bExtractor && pTarget->_owner == pUnit->_owner && pTarget->isConstructed();
+        if ( bOpenNode == false && bExtractor == false )
+            return RTSCommandResult::CannotDo;
+        return pushTargetOrder( *pUnit, RTSOrderType::Gather, *pTarget, bQueue );
+    }
+
+    RTSCommandResult RTSSimulation::OrderController::issueBuild( RTSUnitID workerID, const hashed_string& buildingID, const int2& cell, bool bQueue )
+    {
+        RTSUnit* pWorker = _simulation.findUnitMutable( workerID );
+        if ( pWorker == nullptr )
+            return RTSCommandResult::InvalidUnit;
+        const RTSUnitDef* pDef         = _simulation._pCatalog->find( buildingID );
+        const bool        bCannotBuild = pDef == nullptr || pDef->_type != RTSUnitType::Building || pWorker->_pDef->_bWorker == SW_FALSE || pDef->_producedBy != pWorker->_pDef->_id;
+        if ( bCannotBuild )
+            return RTSCommandResult::CannotDo;
+        const RTSCommandResult costResult = _simulation._economy.evaluateCost( pWorker->_owner, *pDef );
+        if ( costResult != RTSCommandResult::Ok )
+            return costResult;
+        if ( _simulation.canPlaceBuilding( buildingID, cell, workerID ) == false )
+            return RTSCommandResult::InvalidPlacement;
+        RTSOrder order;
+        order._type      = RTSOrderType::Build;
+        order._buildID   = buildingID;
+        order._buildCell = cell;
+        order._target    = _simulation.computeFootprintCenter( cell, pDef->_footprint );
+        return pushOrder( *pWorker, order, bQueue );
+    }
+
+    RTSCommandResult RTSSimulation::OrderController::issuePatrol( RTSUnitID unitID, const float3& target, bool bQueue )
+    {
+        RTSUnit* pUnit = _simulation.findUnitMutable( unitID );
+        if ( pUnit == nullptr )
+            return RTSCommandResult::InvalidUnit;
+        const bool bCannotPatrol = pUnit->isMobile() == false || float3::getHorizontalDistance( pUnit->_position, target ) < _simulation._grid.getCellSize();
+        if ( bCannotPatrol )
+            return RTSCommandResult::CannotDo;
+        RTSOrder order;
+        order._type   = RTSOrderType::Patrol;
+        order._target = target;
+        order._origin = pUnit->_position;
+        return pushOrder( *pUnit, order, bQueue );
+    }
+
+    RTSCommandResult RTSSimulation::OrderController::issueStance( RTSUnitID unitID, RTSStance stance )
+    {
+        RTSUnit* pUnit = _simulation.findUnitMutable( unitID );
+        if ( pUnit == nullptr )
+            return RTSCommandResult::InvalidUnit;
+        if ( pUnit->isMobile() == false )
+            return RTSCommandResult::CannotDo;
+        pUnit->_stance               = stance;
+        const RTSOrder* const pOrder = pUnit->findOrder();
+        if ( pOrder == nullptr || pOrder->_type != RTSOrderType::Attack )
+            pUnit->_attackTarget = RTSUnitID{}; // 앞 태세가 고른 목표는 버린다
+        return RTSCommandResult::Ok;
+    }
+
+    RTSCommandResult RTSSimulation::OrderController::issueEnter( RTSUnitID unitID, RTSUnitID targetID, bool bQueue )
+    {
+        RTSUnit*       pUnit   = _simulation.findUnitMutable( unitID );
+        const RTSUnit* pTarget = _simulation.findUnit( targetID );
+        if ( pUnit == nullptr || pTarget == nullptr )
+            return RTSCommandResult::InvalidUnit;
+        if ( _simulation._garrison.canEnter( *pUnit, *pTarget ) == false )
+            return RTSCommandResult::CannotDo;
+        return pushTargetOrder( *pUnit, RTSOrderType::Enter, *pTarget, bQueue );
+    }
+
+    RTSCommandResult RTSSimulation::OrderController::issueHold( RTSUnitID unitID )
+    {
+        RTSUnit* pUnit = _simulation.findUnitMutable( unitID );
+        if ( pUnit == nullptr )
+            return RTSCommandResult::InvalidUnit;
+        if ( pUnit->isMobile() == false )
+            return RTSCommandResult::CannotDo;
+        RTSOrder order;
+        order._type   = RTSOrderType::Hold;
+        order._target = pUnit->_position;
+        return pushOrder( *pUnit, order, false );
+    }
+
+    RTSCommandResult RTSSimulation::OrderController::issueStop( RTSUnitID unitID )
+    {
+        RTSUnit* pUnit = _simulation.findUnitMutable( unitID );
+        if ( pUnit == nullptr )
+            return RTSCommandResult::InvalidUnit;
+        clearOrders( *pUnit );
+        return RTSCommandResult::Ok;
+    }
+
+    int32 RTSSimulation::OrderController::issueGroupMove( const vector<RTSUnitID>& listUnit, const float3& target, bool bAttackMove, bool bQueue, bool bFormation )
+    {
+        // 대형: 사거리가 짧은 유닛이 앞줄에 서게 정렬하고, 진행 방향을 앞으로 하는 정사각에 가까운 자리를 나눠 준다.
+        if ( bFormation && listUnit.size() > 1 )
+        {
+            vector<RTSUnitID> listMember;
+            float3            centroid{};
+            for ( const RTSUnitID unitID : listUnit )
+            {
+                const RTSUnit* pUnit = _simulation.findUnit( unitID );
+                if ( pUnit == nullptr || pUnit->isMobile() == false )
+                    continue;
+                listMember.push_back( unitID );
+                centroid += pUnit->_position;
+            }
+            if ( listMember.empty() )
+                return 0;
+            VectorUtil::sort<SortStability::Stable>( listMember, [this]( RTSUnitID left, RTSUnitID right )
+            { return _simulation.findUnit( left )->computeRange() < _simulation.findUnit( right )->computeRange(); } );
+            centroid *= 1.0f / static_cast<float32>( listMember.size() );
+            const float3  forward = float3{ target._x - centroid._x, 0.0f, target._z - centroid._z }.normalizedOr( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kCoarseEpsilon );
+            const float3  side{ forward._z, 0.0f, -forward._x };
+            const int32   columns = MathUtil::max( 1, static_cast<int32>( MathUtil::ceil( MathUtil::sqrt( static_cast<float32>( listMember.size() ) ) ) ) );
+            const float32 spacing = _simulation._settings._formationSpacing;
+            const float32 maxX    = static_cast<float32>( _simulation._grid.getWidth() ) - 0.5f;
+            const float32 maxZ    = static_cast<float32>( _simulation._grid.getHeight() ) - 0.5f;
+            for ( size_t index = 0; index < listMember.size(); ++index )
+            {
+                const int32   slot   = static_cast<int32>( index );
+                const float32 across = ( static_cast<float32>( slot % columns ) - static_cast<float32>( columns - 1 ) * 0.5f ) * spacing;
+                const int32   row    = slot / columns;
+                const float32 back   = static_cast<float32>( row ) * spacing;
+                RTSUnit*      pUnit  = _simulation.findUnitMutable( listMember[index] );
+                RTSOrder      order;
+                order._type      = bAttackMove && pUnit->_pDef->canAttack() ? RTSOrderType::AttackMove : RTSOrderType::Move;
+                order._target    = target + side * across - forward * back;
+                order._target._x = MathUtil::clamp( order._target._x, 0.5f, maxX );
+                order._target._z = MathUtil::clamp( order._target._z, 0.5f, maxZ );
+                (void)pushOrder( *pUnit, order, bQueue );
+            }
+            return static_cast<int32>( listMember.size() );
+        }
+        int32 groundCount = 0;
+        for ( const RTSUnitID unitID : listUnit )
+        {
+            const RTSUnit* pUnit         = _simulation.findUnit( unitID );
+            const bool     bGroundMobile = pUnit != nullptr && pUnit->isMobile() && pUnit->isGroundUnit();
+            if ( bGroundMobile )
+                ++groundCount;
+        }
+        const float32 arriveRadius = 0.5f + 0.5f * MathUtil::sqrt( static_cast<float32>( listUnit.size() ) );
+        const bool    bUseField    = groundCount >= _simulation._settings._flowFieldGroupSize;
+        const int2    goalCell     = _simulation._grid.computeCell( target );
+        int32         issuedCount  = 0;
+        for ( const RTSUnitID unitID : listUnit )
+        {
+            RTSUnit* pUnit = _simulation.findUnitMutable( unitID );
+            if ( pUnit == nullptr || pUnit->isMobile() == false )
+                continue;
+            RTSOrder order;
+            order._type         = bAttackMove && pUnit->_pDef->canAttack() ? RTSOrderType::AttackMove : RTSOrderType::Move;
+            order._target       = target;
+            order._arriveRadius = listUnit.size() > 1 ? arriveRadius : 0.0f;
+            if ( bUseField && pUnit->isGroundUnit() )
+                order._pFlowField = _flowParams.acquire( _simulation._grid, goalCell );
+            (void)pushOrder( *pUnit, order, bQueue );
+            ++issuedCount;
+        }
+        return issuedCount;
+    }
+
+    void RTSSimulation::OrderController::restoreFlowField( RTSOrder& order )
+    {
+        order._pFlowField = _flowParams.acquire( _simulation._grid, _simulation._grid.computeCell( order._target ) );
+    }
+
+    void RTSSimulation::OrderController::updateOrder( RTSUnit& unit, float32 deltaTime )
+    {
+        const bool    bAutoAcquire  = unit._pDef->canAttack() && unit._pDef->_bWorker == SW_FALSE && unit._stance != RTSStance::Passive;
+        const float32 acquireRadius = unit._stance == RTSStance::Defensive ? unit.computeRange() : unit.computeSight();
+        if ( unit._listOrder.empty() )
+        {
+            if ( bAutoAcquire && _simulation.findUnit( unit._attackTarget ) == nullptr )
+                unit._attackTarget = _simulation._combat.selectAutoTarget( unit, acquireRadius );
+            return;
+        }
+        RTSOrder& order = unit._listOrder.front();
+        switch ( order._type )
+        {
+            case RTSOrderType::Move:
+            case RTSOrderType::AttackMove:
+            case RTSOrderType::Patrol:
+            {
+                const bool bFights = order._type != RTSOrderType::Move && unit._pDef->canAttack() && unit._stance != RTSStance::Passive;
+                if ( bFights )
                 {
-                    count += issueSmart( unitID, command._target, command._targetID, bQueue ) == RTSCommandResult::Ok ? 1 : 0;
+                    if ( _simulation.findUnit( unit._attackTarget ) == nullptr )
+                        unit._attackTarget = _simulation._combat.selectAutoTarget( unit, acquireRadius );
+                    if ( unit._attackTarget.isValid() )
+                    {
+                        unit._bOrderStarted = SW_FALSE; // 싸운 뒤에는 경로를 다시 구한다
+                        return;
+                    }
                 }
-                break;
-            case RTSCommandType::GroupMove:
-                count = issueGroupMove( listOwned, command._target, command._bAttackMove != SW_FALSE, bQueue, command._bFormation != SW_FALSE );
-                break;
-            case RTSCommandType::Unload:
-                for ( const RTSUnitID unitID : listOwned )
+                if ( unit._bOrderStarted == SW_FALSE )
                 {
-                    count += unloadAll( unitID );
+                    unit._bOrderStarted = SW_TRUE;
+                    if ( order._pFlowField != nullptr )
+                    {
+                        unit._moveGoal = order._target;
+                        unit._agent.followFlowField( order._pFlowField, order._target );
+                    }
+                    else
+                    {
+                        approach( unit, order._target, true );
+                    }
+                    return;
                 }
-                break;
-            case RTSCommandType::Trade:
-                for ( const RTSUnitID unitID : listOwned )
+                const float32 distance = float3::getHorizontalDistance( unit._position, order._target );
+                const bool    bClose   = order._arriveRadius > 0.0f && distance <= order._arriveRadius;
+                const bool    bArrived = bClose || unit._agent.isMoving() == false;
+                if ( bArrived && order._type == RTSOrderType::Patrol )
                 {
-                    count += trade( unitID, command._defID, command._boughtResource ) == RTSCommandResult::Ok ? 1 : 0;
+                    std::swap( order._target, order._origin );
+                    unit._bOrderStarted = SW_FALSE;
+                    return;
                 }
-                break;
-            case RTSCommandType::Gate:
-                for ( const RTSUnitID unitID : listOwned )
+                if ( bArrived )
+                    finishOrder( unit );
+                return;
+            }
+            case RTSOrderType::Attack:
+            {
+                if ( _simulation.findUnit( order._targetUnit ) == nullptr )
                 {
-                    count += toggleGate( unitID ) == RTSCommandResult::Ok ? 1 : 0;
+                    finishOrder( unit );
+                    return;
                 }
-                break;
-            case RTSCommandType::Patrol:
-                for ( const RTSUnitID unitID : listOwned )
+                unit._attackTarget = order._targetUnit;
+                return;
+            }
+            case RTSOrderType::Hold:
+            {
+                if ( unit._agent.isMoving() )
+                    unit._agent.stop();
+                const RTSUnit* pTarget = _simulation.findUnit( unit._attackTarget );
+                if ( unit._pDef->canAttack() == false || unit._stance == RTSStance::Passive )
+                    return;
+                if ( pTarget == nullptr || _simulation.computeEdgeDistance( unit, *pTarget ) > unit.computeRange() )
+                    unit._attackTarget = _simulation._combat.selectAutoTarget( unit, unit.computeRange() );
+                return;
+            }
+            case RTSOrderType::Enter:
+            {
+                _simulation._garrison.updateEnter( unit, order );
+                return;
+            }
+            case RTSOrderType::Gather:
+            {
+                _simulation._economy.updateGather( unit, order, deltaTime );
+                return;
+            }
+            case RTSOrderType::Build:
+            {
+                _simulation._economy.updateBuild( unit, order, deltaTime );
+                return;
+            }
+            case RTSOrderType::Count:
+            {
+                return;
+            }
+        }
+    }
+
+    void RTSSimulation::OrderController::approach( RTSUnit& unit, const float3& target, bool bForce )
+    {
+        if ( unit._pDef->_bAir )
+        {
+            const bool bShouldRepathAir = bForce || unit._agent.isMoving() == false || float3::getHorizontalDistance( unit._moveGoal, target ) > RTSSimulationInternal::kAirRepathDistance;
+            if ( bShouldRepathAir )
+            {
+                unit._moveGoal = target;
+                unit._agent.followPath( vector<float3>{
+                    float3{ target._x, 0.0f, target._z }
+                } );
+            }
+            return;
+        }
+        const bool bGoalMoved = float3::getHorizontalDistance( unit._moveGoal, target ) > 1.0f;
+        if ( bForce == false && unit._repathTimer.isActive() )
+            return;
+        const bool bPathStillValid = bForce == false && unit._agent.isMoving() && bGoalMoved == false;
+        if ( bPathStillValid )
+            return;
+        unit._moveGoal = target;
+        unit._repathTimer.start( _simulation._settings._repathInterval );
+        if ( unit._pDef->_bNaval )
+        {
+            if ( unit._agent.moveTo( _simulation._waterGrid, _waterPathfinder, target ) == false )
+                unit._agent.stop();
+            return;
+        }
+        // 걸음 끝에 모아 푼다(`applyPathResults`) — 유닛 수만큼의 A* 가 워커로 나뉜다. 같은 걸음에 다시 다가가면 앞 요청은 버린다(마지막 목표가 이긴다).
+        GridPathSolver::Job job;
+        job._from         = unit._position;
+        job._target       = target;
+        unit._pathRequest = _pathQueue.request( std::move( job ) ); // 앞 표를 덮으면 그 요청이 버려진다
+    }
+
+    void RTSSimulation::OrderController::applyPathResults()
+    {
+        // 걸음의 요청을 모두 이 걸음에 푼다 — 상한으로 미루면 같은 입력의 걸음이 다른 결과를 낸다(락스텝 결정성).
+        _pathQueue.launch( "RTSPath", GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), PathRequestQueue<GridPathSolver>::kNoLaunchLimit );
+        (void)_pathQueue.complete(); // 격자는 걸음 안에서만 바뀌고 그 뒤에 풀므로 격자 쪽에 증표를 넘길 데가 없다
+        // 유닛 순서(슬롯 순서)로 적용한다 — 결과는 요청 순서 · 레인과 상관없이 같고, 적용 순서도 늘 같다(결정적).
+        for ( RTSUnit& unit : _simulation._listUnit )
+        {
+            if ( unit._pathRequest.isValid() == false )
+                continue;
+            GridPathSolver::Job  job;
+            const AsyncLoadState state = _pathQueue.takeResult( unit._pathRequest, job );
+            unit._pathRequest.cancel(); // 걸음을 넘겨 남지 않는다(받았으면 이미 비었다)
+            if ( state != AsyncLoadState::Ready || unit._bAlive == SW_FALSE )
+                continue;
+            if ( job._result == GridPathResult::Found || job._result == GridPathResult::Partial )
+            {
+                if ( job._result == GridPathResult::Partial )
+                    retargetBlockingWall( unit, job._listPoint.back() );
+                unit._agent.followPath( std::move( job._listPoint ) ); // 작업은 이 반복 안의 지역이다
+            }
+            else
+            {
+                snapToWalkable( unit );
+            }
+        }
+    }
+
+    void RTSSimulation::OrderController::retargetBlockingWall( RTSUnit& unit, const float3& pathEnd )
+    {
+        const RTSOrder* pOrder        = unit.findOrder();
+        const RTSUnit*  pTarget       = _simulation.findUnit( unit._attackTarget );
+        const bool      bAutoTargeted = pTarget != nullptr && pTarget->_pDef->_bWall == false && ( pOrder == nullptr || pOrder->_type != RTSOrderType::Attack );
+        if ( bAutoTargeted == false )
+            return;
+        if ( _simulation.computeGap( pathEnd, *pTarget ) - unit._pDef->_radius <= unit._pDef->_range )
+            return; // 길 끝에서 닿는다
+        _simulation.queryUnits( pathEnd, unit._pDef->_sight, _listQueryScratch );
+        NearestList<RTSUnitID, 1> nearest;
+        for ( const RTSUnitID candidateID : _listQueryScratch )
+        {
+            const RTSUnit* pCandidate = _simulation.findUnit( candidateID );
+            const bool     bEnemyWall = pCandidate != nullptr && pCandidate->_pDef->_bWall && _simulation._combat.canAttack( unit, *pCandidate );
+            if ( bEnemyWall )
+                nearest.offer( _simulation.computeGap( pathEnd, *pCandidate ), candidateID );
+        }
+        if ( nearest.getBest().has_value() )
+            unit._attackTarget = *nearest.getBest();
+    }
+
+    void RTSSimulation::OrderController::snapToWalkable( RTSUnit& unit )
+    {
+        const int2 cell = _simulation._grid.computeCell( unit._position );
+        int2       freeCell{};
+        if ( _simulation._grid.isWalkable( cell ) || _simulation._grid.tryGetNearestWalkable( cell, 6, freeCell ) == false )
+            return;
+        unit._position = _simulation._grid.computeCellCenter( freeCell );
+        unit._agent.setPosition( unit._position );
+    }
+
+    void RTSSimulation::OrderController::updateMovement( RTSUnit& unit, float32 deltaTime )
+    {
+        const NavGrid& domain = _simulation.getDomainGrid( *unit._pDef );
+        _listNeighborScratch.clear();
+        // 채취하는 일꾼은 서로 밀지 않는다. 스타크래프트처럼 광물 앞에 모여도 된다.
+        const RTSOrder* pOrder = unit.findOrder();
+        if ( pOrder == nullptr || pOrder->_type != RTSOrderType::Gather )
+        {
+            _simulation.collectUnitsNear( unit._position, unit._pDef->_radius * 2.0f, _simulation._mobileExtent, _listQueryScratch ); // 건물은 쓰지 않으므로 건물 크기만큼 멀리 볼 일이 없다
+            for ( const RTSUnitID otherID : _listQueryScratch )
+            {
+                const RTSUnit* pOther         = _simulation.findUnit( otherID );
+                const bool     bSkipOtherUnit = pOther == nullptr || pOther == &unit || pOther->isMobile() == false || &_simulation.getDomainGrid( *pOther->_pDef ) != &domain;
+                if ( bSkipOtherUnit )
+                    continue;
+                const RTSOrder* pOtherOrder = pOther->findOrder();
+                if ( pOtherOrder != nullptr && pOtherOrder->_type == RTSOrderType::Gather )
+                    continue;
+                _listNeighborScratch.push_back( pOther->_position );
+            }
+        }
+        unit._agent.update( domain, _listNeighborScratch, deltaTime );
+        unit._position = unit._agent.getPosition();
+    }
+
+    // ------------------------------------------------------------------------------
+    // 생산 · 경제(연구 · 전력 · 보급 · 교역 · 채취 · 건설 · 생산)
+    // ------------------------------------------------------------------------------
+    RTSSimulation::Economy::Economy( RTSSimulation& simulation )
+        : _simulation{ simulation }
+        , _listQueryScratch{}
+    {
+    }
+
+    bool RTSSimulation::Economy::grantResearch( int32 player, const hashed_string& researchID )
+    {
+        const RTSUnitDef* pDef        = _simulation._pCatalog->find( researchID );
+        const bool        bIsResearch = pDef != nullptr && pDef->_type == RTSUnitType::Research;
+        if ( bIsResearch == false || _simulation.findPlayer( player ) == nullptr )
+            return false;
+        if ( _simulation._listPlayer[static_cast<size_t>( player )].hasResearched( researchID ) )
+            return true;
+        _simulation._listPlayer[static_cast<size_t>( player )]._listResearch.push_back( researchID );
+        for ( RTSUnit& unit : _simulation._listUnit )
+        {
+            if ( unit._bAlive != SW_FALSE && unit._owner == player )
+                applyResearch( unit );
+        }
+        return true;
+    }
+
+    bool RTSSimulation::Economy::hasRequirement( int32 player, const hashed_string& requiredID ) const
+    {
+        const Player* pPlayer = _simulation.findPlayer( player );
+        return ( pPlayer != nullptr && pPlayer->hasResearched( requiredID ) ) || _simulation.countUnits( player, requiredID, false ) > 0;
+    }
+
+    int32 RTSSimulation::Economy::computeAge( int32 player ) const
+    {
+        const Player* pPlayer = _simulation.findPlayer( player );
+        if ( pPlayer == nullptr )
+            return 0;
+        int32 age = 0;
+        for ( const hashed_string& researchID : pPlayer->_listResearch )
+        {
+            const RTSUnitDef* pDef = _simulation._pCatalog->find( researchID );
+            age += pDef != nullptr && pDef->_bAge ? 1 : 0;
+        }
+        return age;
+    }
+
+    void RTSSimulation::Economy::applyResearch( RTSUnit& unit )
+    {
+        unit._bonus = RTSUnit::ResearchBonus{};
+        if ( const Player* pPlayer = _simulation.findPlayer( unit._owner ) )
+        {
+            for ( const hashed_string& researchID : pPlayer->_listResearch )
+            {
+                const RTSUnitDef* pResearch = _simulation._pCatalog->find( researchID );
+                if ( pResearch == nullptr )
+                    continue;
+                if ( pResearch->_listAffects.empty() == false && VectorUtil::contains( pResearch->_listAffects, unit._pDef->_id ) == false )
+                    continue;
+                unit._bonus._damage += pResearch->_damageBonus;
+                unit._bonus._armor += pResearch->_armorBonus;
+                unit._bonus._range += pResearch->_rangeBonus;
+                unit._bonus._sight += pResearch->_sightBonus;
+                unit._bonus._speed += pResearch->_speedBonus;
+            }
+        }
+        if ( unit.isMobile() == false )
+            return;
+        NavAgentSettings agentSettings;
+        agentSettings._radius   = unit._pDef->_radius;
+        agentSettings._maxSpeed = MathUtil::max( RTSSimulationInternal::kMinAgentSpeed, unit.computeSpeed() );
+        unit._agent.setSettings( agentSettings );
+    }
+
+    bool RTSSimulation::Economy::isPowered( const RTSUnit& unit ) const
+    {
+        const Player* pPlayer = _simulation.findPlayer( unit._owner );
+        return unit._pDef->_power >= 0 || pPlayer == nullptr || pPlayer->isLowPower() == false;
+    }
+
+    void RTSSimulation::Economy::computeSupply()
+    {
+        for ( Player& player : _simulation._listPlayer )
+        {
+            player._supplyUsed    = 0;
+            player._supplyCap     = 0;
+            player._powerProduced = 0;
+            player._powerUsed     = 0;
+            player._listDepot.clear();
+            player._listHero.clear();
+        }
+        for ( const RTSUnit& unit : _simulation._listUnit )
+        {
+            if ( unit._bAlive == SW_FALSE || unit._owner == kNoOwner )
+                continue;
+            Player& player = _simulation._listPlayer[static_cast<size_t>( unit._owner )];
+            if ( unit._pDef->_bDepot )
+                player._listDepot.push_back( unit._id );
+            if ( unit._pDef->_bHero )
+                player._listHero.push_back( unit._id );
+            if ( unit.isConstructed() )
+            {
+                player._supplyCap += unit._pDef->_supplyProvided;
+                player._powerProduced += MathUtil::max( 0, unit._pDef->_power );
+                player._powerUsed += MathUtil::max( 0, -unit._pDef->_power );
+            }
+            player._supplyUsed += unit._pDef->_supplyCost + unit._supplyReserved;
+        }
+        for ( Player& player : _simulation._listPlayer )
+        {
+            player._supplyCap = MathUtil::min( player._supplyCap, _simulation._pCatalog->getSupplyMax() );
+        }
+    }
+
+    RTSCommandResult RTSSimulation::Economy::evaluateCost( int32 player, const RTSUnitDef& def ) const
+    {
+        const Player* pPlayer = _simulation.findPlayer( player );
+        if ( pPlayer == nullptr )
+            return RTSCommandResult::NotOwner;
+        const bool bWrongFaction = def._faction.empty() == false && def._faction != pPlayer->_faction;
+        const bool bMissingTech  = def._requires.empty() == false && hasRequirement( player, def._requires ) == false;
+        if ( bWrongFaction || bMissingTech )
+            return RTSCommandResult::TechRequired;
+        const bool bAffordable = pPlayer->_pWallet->canAffordAll<&RTSResourceAmount::_resource, &RTSResourceAmount::_amount>( def._listCost );
+        return bAffordable ? RTSCommandResult::Ok : RTSCommandResult::NotEnoughResources;
+    }
+
+    void RTSSimulation::Economy::payCost( Player& player, const RTSUnitDef& def ) const
+    {
+        // evaluateCost 가 모두 된다고 판단한 뒤에만 호출한다. 지갑이 목록 전체를 다시 보고 모두 빼거나 하나도 빼지 않는다(한쪽 자원만 빠지지 않는다).
+        if ( player._pWallet->trySpendAll<&RTSResourceAmount::_resource, &RTSResourceAmount::_amount>( def._listCost ) == false )
+            SW_LOG_WARNING_ID( "RTSSimulation.RTSSimulationCostCheckedBut", "RTSSimulation: '%#' cost was checked but could not be paid", def._id.c_str() );
+    }
+
+    void RTSSimulation::Economy::refundCost( Player& player, const RTSUnitDef& def ) const
+    {
+        for ( const RTSResourceAmount& cost : def._listCost )
+        {
+            player._pWallet->add( cost._resource, cost._amount );
+        }
+    }
+
+    bool RTSSimulation::Economy::tryGetTradeOffer( int32 player, hashed_string& outSell, hashed_string& outBuy ) const
+    {
+        outSell = hashed_string{};
+        outBuy  = hashed_string{};
+        for ( const hashed_string& resource : _simulation._settings._listResource )
+        {
+            const int64 balance = _simulation.getBalance( player, resource );
+            const bool  bMore   = outSell.empty() || balance > _simulation.getBalance( player, outSell );
+            if ( balance >= _simulation._settings._tradeSellAmount && bMore )
+                outSell = resource;
+        }
+        for ( const hashed_string& resource : _simulation._settings._listResource )
+        {
+            const bool bLower = outBuy.empty() || _simulation.getBalance( player, resource ) < _simulation.getBalance( player, outBuy );
+            if ( resource != outSell && bLower )
+                outBuy = resource;
+        }
+        const bool bPairFound = outSell.empty() == false && outBuy.empty() == false;
+        return _simulation._settings._tradeSellAmount > 0 && bPairFound;
+    }
+
+    RTSCommandResult RTSSimulation::Economy::trade( RTSUnitID marketID, const hashed_string& sell, const hashed_string& buy )
+    {
+        const RTSUnit* pMarket = _simulation.findUnit( marketID );
+        if ( pMarket == nullptr )
+            return RTSCommandResult::InvalidUnit;
+        const bool bMarket  = pMarket->_pDef->_bMarket && pMarket->isConstructed();
+        const bool bPair    = sell != buy && _simulation._settings.hasResource( sell ) && _simulation._settings.hasResource( buy );
+        const bool bNoTrade = bPair == false || _simulation._settings._tradeSellAmount <= 0;
+        if ( bMarket == false || bNoTrade )
+            return RTSCommandResult::CannotDo;
+        Player& player = _simulation._listPlayer[static_cast<size_t>( pMarket->_owner )];
+        if ( player._pWallet->trySpend( sell, _simulation._settings._tradeSellAmount ) == false )
+            return RTSCommandResult::NotEnoughResources;
+        player._pWallet->add( buy, _simulation._settings._tradeBuyAmount );
+        return RTSCommandResult::Ok;
+    }
+
+    RTSUnitID RTSSimulation::Economy::findNearestDepot( int32 player, const float3& position ) const
+    {
+        NearestList<RTSUnitID, 1> nearest; // 같은 거리면 후보 목록에서 앞선 쪽
+        // 걸음마다 `computeSupply` 가 모은 그 플레이어의 본진 후보만 본다(걸음 중에 죽거나 건설이 덜 끝난 것은 여기서 거른다). 일꾼마다 전체 유닛을 훑지 않는다.
+        for ( const RTSUnitID depotID : _simulation._listPlayer[static_cast<size_t>( player )]._listDepot )
+        {
+            const RTSUnit* pDepot = _simulation.findUnit( depotID );
+            if ( pDepot == nullptr || pDepot->isConstructed() == false )
+                continue;
+            nearest.offer( float3::getHorizontalDistance( position, pDepot->_position ), pDepot->_id );
+        }
+        return nearest.getBest().has_value() ? *nearest.getBest() : RTSUnitID{};
+    }
+
+    void RTSSimulation::Economy::returnCargo( RTSUnit& unit )
+    {
+        const RTSUnit* pDepot = _simulation.findUnit( findNearestDepot( unit._owner, unit._position ) );
+        if ( pDepot == nullptr )
+        {
+            unit._agent.stop();
+            return;
+        }
+        if ( _simulation.isWithinReach( unit, *pDepot, _simulation._settings._interactSlack ) == false )
+        {
+            _simulation._orderController.approach( unit, pDepot->_position, false );
+            return;
+        }
+        unit._agent.stop();
+        Player& player = _simulation._listPlayer[static_cast<size_t>( unit._owner )];
+        player._pWallet->add( unit._cargoResource, unit._cargoAmount );
+        _simulation.pushEvent( RTSEvent::Type::ResourcesDeposited, unit._owner, unit._id, unit._pDef->_id, unit._cargoAmount );
+        unit._cargoAmount   = 0;
+        unit._cargoResource = hashed_string{};
+        unit._gatherPhase   = RTSGatherPhase::ToResource;
+        unit._repathTimer.clear();
+    }
+
+    void RTSSimulation::Economy::updateHarvest( RTSUnit& unit, RTSUnit& target, RTSUnit& source, float32 deltaTime )
+    {
+        unit._gatherTimer += deltaTime;
+        if ( unit._gatherTimer < unit._pDef->_gatherTime.toSecondsFloat32() )
+            return;
+        const int32 amount = MathUtil::min( unit._pDef->_cargo, source._resourceLeft );
+        source._resourceLeft -= amount;
+        unit._cargoAmount   = amount;
+        unit._cargoResource = source._pDef->_resource;
+        unit._gatherPhase   = RTSGatherPhase::Returning;
+        unit._repathTimer.clear();
+        target._harvester = RTSUnitID{};
+        if ( source._resourceLeft > 0 )
+            return;
+        _simulation.pushEvent( RTSEvent::Type::ResourceDepleted, unit._owner, source._id, source._pDef->_id );
+        const bool bExtractor = target._pDef->_bExtractor != SW_FALSE;
+        if ( bExtractor == false )
+            _simulation.killUnit( source, RTSUnitID{} );
+    }
+
+    void RTSSimulation::Economy::updateGather( RTSUnit& unit, RTSOrder& order, float32 deltaTime )
+    {
+        if ( unit._gatherPhase == RTSGatherPhase::Returning )
+        {
+            returnCargo( unit );
+            return;
+        }
+
+        RTSUnit* pTarget = _simulation.findUnitMutable( order._targetUnit );
+        if ( pTarget == nullptr )
+        {
+            // 다 캔 광물이면 둘레의 다른 광물로 옮긴다. 정제소가 부서졌으면 끝낸다.
+            // 마지막에 나른 자원과 같은 것을 찾는다(아직 못 날랐으면 기본 자원).
+            const hashed_string& wanted = unit._cargoResource.empty() ? _simulation._settings._listResource.front() : unit._cargoResource;
+            const RTSUnitID      nextID = _simulation.findNearestResource( order._target, wanted, _simulation._settings._resourceSearchRadius );
+            if ( nextID.isValid() == false )
+            {
+                _simulation._orderController.finishOrder( unit );
+                return;
+            }
+            order._targetUnit = nextID;
+            order._target     = _simulation.findUnit( nextID )->_position;
+            unit._gatherPhase = RTSGatherPhase::ToResource;
+            return;
+        }
+        const bool bExtractor = pTarget->_pDef->_bExtractor != SW_FALSE;
+        const bool bForeign   = bExtractor && pTarget->_owner != unit._owner; // 명령 뒤에 빼앗긴 정제소다(대기열에 둔 명령도 여기서 걸린다)
+        RTSUnit*   pSource    = bExtractor ? _simulation.findUnitMutable( pTarget->_linkedResource ) : pTarget;
+        const bool bExhausted = pSource == nullptr || pSource->_resourceLeft <= 0;
+        if ( bForeign || bExhausted )
+        {
+            _simulation._orderController.finishOrder( unit );
+            return;
+        }
+
+        if ( unit._gatherPhase == RTSGatherPhase::Harvesting )
+        {
+            updateHarvest( unit, *pTarget, *pSource, deltaTime );
+            return;
+        }
+
+        if ( _simulation.isWithinReach( unit, *pTarget, _simulation._settings._interactSlack ) == false )
+        {
+            unit._gatherPhase = RTSGatherPhase::ToResource;
+            _simulation._orderController.approach( unit, pTarget->_position, false );
+            return;
+        }
+        unit._agent.stop();
+        const RTSUnit* pHarvester = _simulation.findUnit( pTarget->_harvester );
+        if ( pHarvester != nullptr && pHarvester != &unit )
+        {
+            // 다른 일꾼이 캐는 중이면, 광물일 때 바로 옆의 빈 광물로 옮긴다.
+            if ( bExtractor == false && unit._gatherPhase == RTSGatherPhase::ToResource )
+            {
+                _simulation.queryUnits( unit._position, 2.0f, _listQueryScratch );
+                for ( const RTSUnitID otherID : _listQueryScratch )
                 {
-                    count += issuePatrol( unitID, command._target, bQueue ) == RTSCommandResult::Ok ? 1 : 0;
+                    const RTSUnit* pOther       = _simulation.findUnit( otherID );
+                    const bool     bFreeMineral = pOther != nullptr && pOther != pTarget && pOther->isResource() &&
+                                                  pOther->_pDef->_resource == pTarget->_pDef->_resource && pOther->_pDef->_bNeedsExtractor == false && _simulation.findUnit( pOther->_harvester ) == nullptr;
+                    if ( bFreeMineral )
+                    {
+                        order._targetUnit = otherID;
+                        order._target     = pOther->_position;
+                        return;
+                    }
                 }
-                break;
-            case RTSCommandType::Stance:
-                for ( const RTSUnitID unitID : listOwned )
-                {
-                    count += issueStance( unitID, command._stance ) == RTSCommandResult::Ok ? 1 : 0;
-                }
-                break;
-            case RTSCommandType::Hold:
-            case RTSCommandType::Stop:
-                for ( const RTSUnitID unitID : listOwned )
-                {
-                    const RTSCommandResult result = command._type == RTSCommandType::Hold ? issueHold( unitID ) : issueStop( unitID );
-                    count += result == RTSCommandResult::Ok ? 1 : 0;
-                }
-                break;
-            case RTSCommandType::Build:
-                count = issueBuild( listOwned.front(), command._defID, command._cell, bQueue ) == RTSCommandResult::Ok ? 1 : 0;
-                break;
-            case RTSCommandType::Train:
-                count = train( listOwned.front(), command._defID ) == RTSCommandResult::Ok ? 1 : 0;
-                break;
-            case RTSCommandType::Rally:
-                for ( const RTSUnitID unitID : listOwned )
-                {
-                    const RTSUnit* pUnit = findUnit( unitID );
-                    if ( pUnit->isBuilding() == false )
-                        continue;
-                    setRallyPoint( unitID, command._target );
-                    ++count;
-                }
-                break;
-            case RTSCommandType::CancelTrain:
-                count = cancelTrain( listOwned.front() ) ? 1 : 0;
-                break;
-            case RTSCommandType::Launch:
-                for ( const RTSUnitID unitID : listOwned )
-                {
-                    count += launchSuperweapon( unitID, command._target ) == RTSCommandResult::Ok ? 1 : 0;
-                }
-                break;
-            case RTSCommandType::Count:
-                break;
+            }
+            unit._gatherPhase = RTSGatherPhase::Waiting;
+            return;
+        }
+        pTarget->_harvester = unit._id;
+        unit._gatherPhase   = RTSGatherPhase::Harvesting;
+        unit._gatherTimer   = 0.0f;
+    }
+
+    void RTSSimulation::Economy::startConstruction( RTSUnit& worker, RTSOrder& order )
+    {
+        const RTSUnitDef* pDef          = _simulation._pCatalog->find( order._buildID );
+        const bool        bBuildAborted = pDef == nullptr || evaluateCost( worker._owner, *pDef ) != RTSCommandResult::Ok || _simulation.canPlaceBuilding( order._buildID, order._buildCell, worker._id ) == false;
+        if ( bBuildAborted )
+        {
+            _simulation._orderController.finishOrder( worker );
+            return;
+        }
+        const RTSUnitID buildingID = _simulation.spawnUnit( order._buildID, worker._owner, _simulation._grid.computeCellCenter( order._buildCell ) );
+        RTSUnit*        pBuilding  = _simulation.findUnitMutable( buildingID );
+        if ( pBuilding == nullptr )
+        {
+            _simulation._orderController.finishOrder( worker );
+            return;
+        }
+        payCost( _simulation._listPlayer[static_cast<size_t>( worker._owner )], *pDef );
+        pBuilding->_buildProgress = 0.0f;
+        pBuilding->_hp            = pDef->_hp * _simulation._settings._constructionStartRatio;
+        pBuilding->_builder       = worker._id;
+        order._targetUnit         = buildingID;
+        _simulation._orderController.snapToWalkable( worker );
+    }
+
+    void RTSSimulation::Economy::updateBuild( RTSUnit& unit, RTSOrder& order, float32 deltaTime )
+    {
+        if ( order._targetUnit.isValid() == false )
+        {
+            const RTSUnitDef* pDef = _simulation._pCatalog->find( order._buildID );
+            if ( pDef == nullptr )
+            {
+                _simulation._orderController.finishOrder( unit );
+                return;
+            }
+            // 건물 영역 사각형의 가장자리까지 다가간다.
+            if ( _simulation.computeRectDistance( unit._position, order._buildCell, pDef->_footprint ) - unit._pDef->_radius > _simulation._settings._interactSlack )
+            {
+                _simulation._orderController.approach( unit, order._target, false );
+                return;
+            }
+            unit._agent.stop();
+            startConstruction( unit, order );
+            return;
+        }
+        RTSUnit* pBuilding = _simulation.findUnitMutable( order._targetUnit );
+        if ( pBuilding == nullptr || pBuilding->isConstructed() )
+        {
+            _simulation._orderController.finishOrder( unit );
+            return;
+        }
+        if ( _simulation.findUnit( pBuilding->_builder ) != nullptr && pBuilding->_builder != unit._id )
+        {
+            _simulation._orderController.finishOrder( unit ); // 다른 일꾼이 짓는 중이다
+            return;
+        }
+        pBuilding->_builder = unit._id;
+        if ( _simulation.isWithinReach( unit, *pBuilding, _simulation._settings._interactSlack ) == false )
+        {
+            _simulation._orderController.approach( unit, pBuilding->_position, false );
+            return;
+        }
+        unit._agent.stop();
+        const RTSUnitDef& def     = *pBuilding->_pDef;
+        const float32     step    = deltaTime / def._buildTime.toSecondsFloat32();
+        pBuilding->_buildProgress = MathUtil::min( 1.0f, pBuilding->_buildProgress + step );
+        DepletionUtil::restore( pBuilding->_hp, def._hp * ( 1.0f - _simulation._settings._constructionStartRatio ) * step, def._hp );
+        if ( pBuilding->isConstructed() )
+        {
+            pBuilding->_builder = RTSUnitID{};
+            pBuilding->_charge  = 0.0f;
+            _simulation.pushEvent( RTSEvent::Type::ConstructionComplete, pBuilding->_owner, pBuilding->_id, def._id );
+            _simulation._orderController.finishOrder( unit );
+        }
+    }
+
+    RTSCommandResult RTSSimulation::Economy::train( RTSUnitID buildingID, const hashed_string& unitID )
+    {
+        RTSUnit* pBuilding = _simulation.findUnitMutable( buildingID );
+        if ( pBuilding == nullptr )
+            return RTSCommandResult::InvalidUnit;
+        const RTSUnitDef* pDef         = _simulation._pCatalog->find( unitID );
+        const bool        bTrainable   = pDef != nullptr && ( pDef->isMobile() || pDef->_type == RTSUnitType::Research );
+        const bool        bCannotTrain = bTrainable == false || pBuilding->isBuilding() == false || pBuilding->isConstructed() == false || pDef->_producedBy != pBuilding->_pDef->_id;
+        if ( bCannotTrain )
+            return RTSCommandResult::CannotDo;
+        // 연구는 한 번뿐이다 — 끝냈거나 어느 건물의 대기열에 있으면 거절한다.
+        const Player* pOwner             = _simulation.findPlayer( pBuilding->_owner );
+        const bool    bDuplicateResearch = pDef->_type == RTSUnitType::Research && ( ( pOwner != nullptr && pOwner->hasResearched( unitID ) ) || _simulation.countPlanned( pBuilding->_owner, unitID ) > 0 );
+        const bool    bDuplicateHero     = pDef->_bHero && _simulation.countPlanned( pBuilding->_owner, unitID ) > 0; // 영웅은 하나다(죽으면 다시 만든다)
+        if ( bDuplicateResearch || bDuplicateHero )
+            return RTSCommandResult::CannotDo;
+        if ( static_cast<int32>( pBuilding->_listProduction.size() ) >= _simulation._settings._productionQueueMax )
+            return RTSCommandResult::QueueFull;
+        const RTSCommandResult costResult = evaluateCost( pBuilding->_owner, *pDef );
+        if ( costResult != RTSCommandResult::Ok )
+            return costResult;
+        payCost( _simulation._listPlayer[static_cast<size_t>( pBuilding->_owner )], *pDef );
+        pBuilding->_listProduction.push_back( unitID );
+        return RTSCommandResult::Ok;
+    }
+
+    bool RTSSimulation::Economy::cancelTrain( RTSUnitID buildingID )
+    {
+        RTSUnit* pBuilding = _simulation.findUnitMutable( buildingID );
+        if ( pBuilding == nullptr || pBuilding->_listProduction.empty() )
+            return false;
+        const RTSUnitDef* pDef = _simulation._pCatalog->find( pBuilding->_listProduction.back() );
+        if ( pBuilding->_listProduction.size() == 1 )
+        {
+            pBuilding->_productionTimer = 0.0f;
+            pBuilding->_supplyReserved  = 0;
+            pBuilding->_bSupplyBlocked  = SW_FALSE;
+        }
+        pBuilding->_listProduction.pop_back();
+        if ( pDef != nullptr )
+            refundCost( _simulation._listPlayer[static_cast<size_t>( pBuilding->_owner )], *pDef );
+        return true;
+    }
+
+    void RTSSimulation::Economy::setRallyPoint( RTSUnitID buildingID, const float3& position )
+    {
+        RTSUnit* pBuilding = _simulation.findUnitMutable( buildingID );
+        if ( pBuilding == nullptr || pBuilding->isBuilding() == false )
+            return;
+        pBuilding->_rallyPoint = position;
+        pBuilding->_bHasRally  = SW_TRUE;
+    }
+
+    void RTSSimulation::Economy::updateProduction( RTSUnit& building, float32 deltaTime )
+    {
+        if ( building._listProduction.empty() )
+            return;
+        const RTSUnitDef* pDef = _simulation._pCatalog->find( building._listProduction.front() );
+        if ( pDef == nullptr )
+        {
+            building._listProduction.pop_front();
+            return;
+        }
+        Player&    player                  = _simulation._listPlayer[static_cast<size_t>( building._owner )];
+        const bool bNeedsSupplyReservation = building._productionTimer <= 0.0f && building._supplyReserved == 0 && pDef->_supplyCost > 0;
+        if ( bNeedsSupplyReservation )
+        {
+            if ( player._supplyUsed + pDef->_supplyCost > player._supplyCap )
+            {
+                if ( building._bSupplyBlocked == SW_FALSE )
+                    _simulation.pushEvent( RTSEvent::Type::SupplyBlocked, building._owner, building._id, pDef->_id );
+                building._bSupplyBlocked = SW_TRUE;
+                return;
+            }
+            building._supplyReserved = pDef->_supplyCost;
+            building._bSupplyBlocked = SW_FALSE;
+            player._supplyUsed += pDef->_supplyCost;
+        }
+        building._productionTimer += deltaTime * ( player.isLowPower() ? _simulation._settings._lowPowerProductionScale : 1.0f );
+        if ( building._productionTimer >= pDef->_buildTime.toSecondsFloat32() )
+            completeProduction( building );
+    }
+
+    void RTSSimulation::Economy::completeProduction( RTSUnit& building )
+    {
+        const hashed_string defID     = building._listProduction.front();
+        const RTSUnitDef*   pFinished = _simulation._pCatalog->find( defID );
+        if ( pFinished != nullptr && pFinished->_type == RTSUnitType::Research )
+        {
+            building._listProduction.pop_front();
+            building._productionTimer = 0.0f;
+            (void)grantResearch( building._owner, defID );
+            _simulation.pushEvent( RTSEvent::Type::ResearchComplete, building._owner, building._id, defID, computeAge( building._owner ) );
+            return;
+        }
+        const RTSUnitDef* pDef = _simulation._pCatalog->find( defID );
+        float3            position{};
+        if ( pDef == nullptr || _simulation.tryGetSpawnPosition( building, _simulation.getDomainGrid( *pDef ), position ) == false )
+            position = building._position;
+        if ( pDef != nullptr && pDef->_bAir )
+            position = float3{ building._position._x, 0.0f, building._position._z };
+        const RTSUnitID unitID = _simulation.spawnUnit( defID, building._owner, position );
+        // 둘레에 놓을 칸이 없으면 다 지은 유닛을 대기열 머리에 남겨 다음 걸음에 다시 놓는다(스타크래프트). 비용 · 보급 예약도 그대로 쥔다.
+        if ( unitID.isValid() == false )
+            return;
+        building._listProduction.pop_front();
+        building._productionTimer = 0.0f;
+        building._supplyReserved  = 0;
+        _simulation.pushEvent( RTSEvent::Type::ProductionComplete, building._owner, unitID, defID );
+        if ( building._bHasRally == SW_FALSE )
+            return;
+        const RTSUnitID rallyTarget = _simulation.pickUnit( building._rallyPoint );
+        (void)_simulation.issueSmart( unitID, building._rallyPoint, rallyTarget, false );
+    }
+
+    // ------------------------------------------------------------------------------
+    // 전투 · 초무기
+    // ------------------------------------------------------------------------------
+    RTSSimulation::Combat::Combat( RTSSimulation& simulation )
+        : _simulation{ simulation }
+        , _listQueryScratch{}
+    {
+    }
+
+    bool RTSSimulation::Combat::canAttack( const RTSUnit& attacker, const RTSUnit& target ) const
+    {
+        const bool bCannotAttack = attacker._pDef->canAttack() == false || target._bAlive == SW_FALSE || target.isResource() || target.isContained() || _simulation.isEnemy( attacker._owner, target._owner ) == false;
+        if ( bCannotAttack )
+            return false;
+        return target._pDef->_bAir ? attacker._pDef->_bTargetsAir != SW_FALSE : attacker._pDef->_bTargetsGround != SW_FALSE;
+    }
+
+    RTSUnitID RTSSimulation::Combat::selectAutoTarget( const RTSUnit& unit, float32 radius )
+    {
+        // 저장되는 걸음 수와 슬롯 번호로 차례를 정해, 이어 읽은 판과 락스텝 상대도 같은 걸음에 찾는다.
+        const uint64 intervalSteps = static_cast<uint64>( MathUtil::max( 1.0f, _simulation._settings._autoTargetInterval.toSecondsFloat32() / _simulation._settings._fixedStep + 0.5f ) );
+        if ( ( _simulation._stepCount.getTicks() + unit._id.index() ) % intervalSteps != 0 )
+            return RTSUnitID{};
+        _simulation.queryUnits( unit._position, radius + ( unit.isMobile() ? unit._pDef->_radius : 0.0f ), _listQueryScratch );
+        RTSUnitID bestID{};
+        float32   bestScore = MathUtil::kMaxFloat;
+        for ( const RTSUnitID candidateID : _listQueryScratch )
+        {
+            const RTSUnit* pCandidate = _simulation.findUnit( candidateID );
+            if ( pCandidate == nullptr || canAttack( unit, *pCandidate ) == false )
+                continue;
+            const float32 distance = _simulation.computeEdgeDistance( unit, *pCandidate );
+            if ( distance > radius )
+                continue;
+            // 싸울 수 있는 유닛, 그 밖의 유닛, 건물 순으로 고른다(스타크래프트의 자동 목표 우선순위).
+            float32 priority = pCandidate->_pDef->canAttack() && pCandidate->isMobile() ? 0.0f : ( pCandidate->isMobile() ? RTSSimulationInternal::kIdleMobilePriority : RTSSimulationInternal::kStructurePriority );
+            if ( pCandidate->_pDef->_bWall )
+                priority += RTSSimulationInternal::kWallPriorityPenalty; // 성벽 · 성문은 다른 것이 없을 때만 친다
+            if ( priority + distance < bestScore )
+            {
+                bestScore = priority + distance;
+                bestID    = candidateID;
+            }
+        }
+        return bestID;
+    }
+
+    void RTSSimulation::Combat::updateCombat( RTSUnit& unit )
+    {
+        if ( unit._attackTarget.isValid() == false )
+            return;
+        RTSUnit* pTarget = _simulation.findUnitMutable( unit._attackTarget );
+        if ( pTarget == nullptr || canAttack( unit, *pTarget ) == false )
+        {
+            unit._attackTarget = RTSUnitID{};
+            if ( unit.isMobile() && unit._listOrder.empty() )
+                unit._agent.stop();
+            return;
+        }
+        const float32   distance = _simulation.computeEdgeDistance( unit, *pTarget );
+        const RTSOrder* pOrder   = unit.findOrder();
+        const bool      bHold    = pOrder != nullptr && pOrder->_type == RTSOrderType::Hold;
+        if ( distance <= unit.computeRange() )
+        {
+            if ( unit.isMobile() && unit._agent.isMoving() )
+                unit._agent.stop();
+            if ( unit._cooldown.isActive() == false )
+            {
+                // 늦은 만큼을 이어받아 공격 빈도가 고정 걸음 격자에 맞춰 내려가지 않게 한다. 1.2초 쿨다운이 25걸음(1.25초)이 되면 안 된다.
+                unit._cooldown.restart( unit._pDef->_cooldown );
+                dealDamage( unit, *pTarget );
+            }
+            return;
+        }
+        const bool bOrdered    = pOrder != nullptr && pOrder->_type == RTSOrderType::Attack;
+        const bool bAnchored   = unit.isMobile() == false || bHold || ( bOrdered == false && unit._stance == RTSStance::Defensive );
+        const bool bLostTarget = bAnchored || ( bOrdered == false && distance > unit.computeSight() * _simulation._settings._autoTargetLeashScale );
+        if ( bLostTarget )
+        {
+            unit._attackTarget = RTSUnitID{}; // 목표를 놓쳤다. 자동으로 고른 목표에만 해당하며, 명령한 목표는 끝까지 쫓는다
+            return;
+        }
+        _simulation._orderController.approach( unit, pTarget->_position, false );
+    }
+
+    void RTSSimulation::Combat::dealDamage( RTSUnit& attacker, RTSUnit& target )
+    {
+        const float32 rankScale = 1.0f + _simulation._settings._veteranDamageBonus * static_cast<float32>( _simulation._settings.computeVeteranRank( attacker._kills ) ) + computeAuraBonus( attacker );
+        applyDamage( attacker, target, MathUtil::max( _simulation._settings._minimumDamage, attacker.computeDamage() * rankScale - target.computeArmor() ) );
+    }
+
+    void RTSSimulation::Combat::applyDamage( RTSUnit& attacker, RTSUnit& target, float32 damage )
+    {
+        const bool bDepleted = DepletionUtil::take( target._hp, damage )._bDepleted == SW_TRUE;
+        if ( target._owner != kNoOwner )
+        {
+            Player&    owner        = _simulation._listPlayer[static_cast<size_t>( target._owner )];
+            const bool bAlertCooled = owner._lastUnderAttackAlert.has_value() == false ||
+                                      _simulation._stepCount.getElapsedSince( *owner._lastUnderAttackAlert, _simulation._stepTimer.getStep() ).count() >= _simulation._settings._underAttackCooldown.toSecondsFloat32();
+            if ( bAlertCooled )
+            {
+                owner._lastUnderAttackAlert = _simulation._stepCount;
+                _simulation.pushEvent( RTSEvent::Type::UnderAttack, target._owner, target._id, target._pDef->_id, 0, attacker._id );
+            }
+        }
+        // 할 일이 없을 때 맞으면 되받아친다.
+        // 되받아치기라 맞은 쪽(target)이 때린 쪽(attacker)을 칠 수 있는지 묻는다 — 일부러 바꿔 넘긴다
+        const bool bShouldRetaliate = target.isMobile() && target._stance != RTSStance::Passive && target._listOrder.empty() && target._attackTarget.isValid() == false && canAttack( target, attacker );
+        if ( bShouldRetaliate )
+            target._attackTarget = attacker._id;
+        if ( bDepleted == false )
+            return;
+        const bool bEnemyKill = target._owner != kNoOwner && target._owner != attacker._owner;
+        _simulation.killUnit( target, attacker._id );
+        if ( bEnemyKill == false )
+            return;
+        const int32 previousRank = _simulation._settings.computeVeteranRank( attacker._kills );
+        ++attacker._kills;
+        const int32 rank = _simulation._settings.computeVeteranRank( attacker._kills );
+        if ( rank > previousRank )
+            _simulation.pushEvent( RTSEvent::Type::Promoted, attacker._owner, attacker._id, attacker._pDef->_id, rank );
+    }
+
+    float32 RTSSimulation::Combat::computeAuraBonus( const RTSUnit& unit ) const
+    {
+        const Player* pPlayer = _simulation.findPlayer( unit._owner );
+        float32       best    = 0.0f;
+        if ( pPlayer == nullptr )
+            return best;
+        for ( const RTSUnitID heroID : pPlayer->_listHero )
+        {
+            const RTSUnit* pHero = _simulation.findUnit( heroID );
+            if ( pHero == nullptr || pHero == &unit )
+                continue;
+            if ( float3::getHorizontalDistance( pHero->_position, unit._position ) <= pHero->_pDef->_auraRadius )
+                best = MathUtil::max( best, pHero->_pDef->_auraDamageBonus );
+        }
+        return best;
+    }
+
+    void RTSSimulation::Combat::updateCharge( RTSUnit& building, float32 deltaTime )
+    {
+        const float32 full = building._pDef->_chargeTime.toSecondsFloat32();
+        if ( building._charge >= full || _simulation._economy.isPowered( building ) == false )
+            return;
+        building._charge = MathUtil::min( full, building._charge + deltaTime );
+        if ( building._charge >= full )
+            _simulation.pushEvent( RTSEvent::Type::SuperweaponReady, building._owner, building._id, building._pDef->_id );
+    }
+
+    RTSCommandResult RTSSimulation::Combat::launchSuperweapon( RTSUnitID buildingID, const float3& target )
+    {
+        RTSUnit* pSilo = _simulation.findUnitMutable( buildingID );
+        if ( pSilo == nullptr )
+            return RTSCommandResult::InvalidUnit;
+        const RTSUnitDef& def    = *pSilo->_pDef;
+        const bool        bReady = def.isSuperweapon() && pSilo->isConstructed() && pSilo->_charge >= def._chargeTime.toSecondsFloat32();
+        if ( bReady == false || _simulation._grid.isInside( _simulation._grid.computeCell( target ) ) == false )
+            return RTSCommandResult::CannotDo;
+        pSilo->_charge             = 0.0f;
+        const int32         owner  = pSilo->_owner;
+        const float32       damage = def._blastDamage;
+        const float32       radius = def._blastRadius;
+        const hashed_string weapon = def._id;
+        // 착탄 시점의 범위 안 유닛을 먼저 모은다 — 피해를 주는 동안 버킷 · 목록이 바뀌지 않게.
+        vector<RTSUnitID> listHit;
+        for ( const RTSUnit& unit : _simulation._listUnit )
+        {
+            const bool bOffField = unit.isResource() || unit.isContained();
+            if ( unit._bAlive == SW_FALSE || bOffField )
+                continue;
+            if ( _simulation.computeGap( target, unit ) <= radius )
+                listHit.push_back( unit._id );
+        }
+        RTSEvent event;
+        event._type     = RTSEvent::Type::SuperweaponLaunched;
+        event._player   = owner;
+        event._unit     = buildingID;
+        event._defID    = weapon;
+        event._position = target;
+        _simulation._eventBuffer.push( event );
+        for ( const RTSUnitID unitID : listHit )
+        {
+            RTSUnit* pVictim = _simulation.findUnitMutable( unitID );
+            if ( pVictim != nullptr )
+                applyDamage( *pSilo, *pVictim, damage ); // 사일로가 범위 안이어도 주소는 걸음 끝까지 유효하다(`PagedArray`)
+        }
+        return RTSCommandResult::Ok;
+    }
+
+    // ------------------------------------------------------------------------------
+    // 탑승 · 성문 · 점령 · 첩보
+    // ------------------------------------------------------------------------------
+    RTSSimulation::Garrison::Garrison( RTSSimulation& simulation )
+        : _simulation{ simulation }
+    {
+    }
+
+    bool RTSSimulation::Garrison::canEnter( const RTSUnit& unit, const RTSUnit& target ) const
+    {
+        const bool bUsable = unit.isMobile() && unit._pDef->_bInfantry && unit.isContained() == false && target.isContained() == false && target.isConstructed();
+        if ( bUsable == false )
+            return false;
+        if ( _simulation.isEnemy( unit._owner, target._owner ) )
+            return target.isBuilding() && target._pDef->_bWall == false && ( unit._pDef->_bCapturer || unit._pDef->_bSpy ); // 성벽은 부순다
+        return target._owner == unit._owner && static_cast<int32>( target._listPassenger.size() ) < target._pDef->_garrisonCapacity;
+    }
+
+    void RTSSimulation::Garrison::updateEnter( RTSUnit& unit, RTSOrder& order )
+    {
+        RTSUnit* pTarget = _simulation.findUnitMutable( order._targetUnit );
+        if ( pTarget == nullptr || canEnter( unit, *pTarget ) == false )
+        {
+            _simulation._orderController.finishOrder( unit );
+            return;
+        }
+        if ( _simulation.isWithinReach( unit, *pTarget, _simulation._settings._interactSlack ) == false )
+        {
+            _simulation._orderController.approach( unit, pTarget->_position, false );
+            return;
+        }
+        unit._agent.stop();
+        if ( _simulation.isEnemy( unit._owner, pTarget->_owner ) )
+        {
+            const int32 owner = unit._owner;
+            if ( unit._pDef->_bCapturer )
+                captureBuilding( *pTarget, owner );
+            else
+                infiltrate( *pTarget, owner );
+            _simulation.killUnit( unit, RTSUnitID{} ); // 공병 · 첩보원은 일을 마치면 사라진다
+            return;
+        }
+        const RTSUnitID containerID = pTarget->_id;
+        _simulation._orderController.clearOrders( unit );
+        unit._attackTarget = RTSUnitID{};
+        unit._position     = pTarget->_position;
+        setContainer( unit, containerID );
+    }
+
+    void RTSSimulation::Garrison::captureBuilding( RTSUnit& building, int32 newOwner )
+    {
+        const int32 previousOwner = building._owner;
+        // 앞 주인의 주문 · 생산 · 보급 예약은 버린다(레드얼렛의 점령). 안에 있던 유닛은 먼저 내보낸다.
+        (void)unloadAll( building._id );
+        _simulation._orderController.clearOrders( building );
+        building._listProduction.clear();
+        building._productionTimer = 0.0f;
+        building._supplyReserved  = 0;
+        building._bSupplyBlocked  = SW_FALSE;
+        building._bHasRally       = SW_FALSE;
+        building._attackTarget    = RTSUnitID{};
+        building._charge          = 0.0f;
+        building._owner           = newOwner;
+        _simulation._economy.applyResearch( building ); // 새 주인의 연구를 받는다
+
+        _simulation._listPlayer[static_cast<size_t>( newOwner )]._bHadBuilding = SW_TRUE;
+        _simulation.pushEvent( RTSEvent::Type::Captured, previousOwner, building._id, building._pDef->_id );
+    }
+
+    void RTSSimulation::Garrison::infiltrate( RTSUnit& building, int32 spyOwner )
+    {
+        Player& victim = _simulation._listPlayer[static_cast<size_t>( building._owner )];
+        int32   stolen = 0;
+        if ( building._pDef->_bDepot )
+        {
+            Player& spy = _simulation._listPlayer[static_cast<size_t>( spyOwner )];
+            for ( const hashed_string& resource : _simulation._settings._listResource )
+            {
+                const int32 amount = static_cast<int32>( static_cast<float32>( victim._pWallet->getBalance( resource ) ) * _simulation._settings._spyStealRatio );
+                if ( amount <= 0 || victim._pWallet->trySpend( resource, amount ) == false )
+                    continue;
+                spy._pWallet->add( resource, amount );
+                stolen += resource == _simulation._settings._listResource.front() ? amount : 0;
+            }
+        }
+        else
+        {
+            victim._blackout.start( _simulation._settings._spyBlackoutDuration );
+        }
+        _simulation.pushEvent( RTSEvent::Type::Infiltrated, building._owner, building._id, building._pDef->_id, stolen );
+    }
+
+    bool RTSSimulation::Garrison::unload( RTSUnit& passenger, const RTSUnit& container )
+    {
+        float3 position = container._position;
+        if ( container.isBuilding() )
+        {
+            (void)_simulation.tryGetSpawnPosition( container, _simulation._grid, position ); // 둘레가 막혔으면 건물 자리에서 나와 밀려난다
+        }
+        else
+        {
+            int2 cell = _simulation._grid.computeCell( container._position );
+            if ( _simulation._grid.tryGetNearestWalkable( cell, 4, cell ) == false )
+                return false; // 뭍이 멀면 탄 채로 둔다(수송선 · 수송기)
+            position = _simulation._grid.computeCellCenter( cell );
+        }
+        setContainer( passenger, RTSUnitID{} );
+        passenger._attackTarget = RTSUnitID{};
+        passenger._position     = position;
+        passenger._agent.setPosition( position );
+        return true;
+    }
+
+    void RTSSimulation::Garrison::setContainer( RTSUnit& passenger, RTSUnitID containerID )
+    {
+        if ( RTSUnit* pPrevious = _simulation.findUnitMutable( passenger._container ) )
+            VectorUtil::removeSingle( pPrevious->_listPassenger, passenger._id );
+        passenger._container = containerID;
+        if ( RTSUnit* pNext = _simulation.findUnitMutable( containerID ) )
+        {
+            vector<RTSUnitID>& listPassenger = pNext->_listPassenger;
+            listPassenger.insert( VectorUtil::lowerBoundBy<&RTSUnitID::index>( listPassenger, passenger._id.index() ), passenger._id ); // 내리는 차례가 탄 차례가 아니라 슬롯 순서다(복원한 판과 같다)
+        }
+    }
+
+    int32 RTSSimulation::Garrison::unloadAll( RTSUnitID containerID )
+    {
+        const RTSUnit* pContainer = _simulation.findUnit( containerID );
+        if ( pContainer == nullptr )
+            return 0;
+        int32                   count         = 0;
+        const vector<RTSUnitID> listPassenger = pContainer->_listPassenger; // 내리면서 목록이 줄어 사본으로 돈다
+        for ( const RTSUnitID passengerID : listPassenger )
+        {
+            RTSUnit* pPassenger = _simulation.findUnitMutable( passengerID );
+            if ( pPassenger != nullptr && unload( *pPassenger, *pContainer ) )
+                ++count;
         }
         return count;
+    }
+
+    RTSCommandResult RTSSimulation::Garrison::toggleGate( RTSUnitID gateID )
+    {
+        RTSUnit* pGate = _simulation.findUnitMutable( gateID );
+        if ( pGate == nullptr )
+            return RTSCommandResult::InvalidUnit;
+        if ( pGate->_pDef->_bGate == false || pGate->isConstructed() == false )
+            return RTSCommandResult::CannotDo;
+        if ( pGate->_bOpen != SW_FALSE )
+        {
+            const int32 footprint = pGate->_pDef->_footprint;
+            for ( const RTSUnit& unit : _simulation._listUnit )
+            {
+                const bool bInTheWay = unit._bAlive != SW_FALSE && unit.isMobile() && unit.isGroundUnit() && unit.isContained() == false &&
+                                       _simulation.computeRectDistance( unit._position, pGate->_cell, footprint ) < unit._pDef->_radius;
+                if ( bInTheWay )
+                    return RTSCommandResult::CannotDo;
+            }
+        }
+        pGate->_bOpen = pGate->_bOpen != SW_FALSE ? SW_FALSE : SW_TRUE;
+        _simulation.placeFootprint( *pGate, pGate->_bOpen == SW_FALSE );
+        return RTSCommandResult::Ok;
+    }
+
+    void RTSSimulation::Garrison::updateContained( RTSUnit& unit )
+    {
+        const RTSUnit* pContainer = _simulation.findUnit( unit._container );
+        if ( pContainer == nullptr )
+        {
+            setContainer( unit, RTSUnitID{} );
+            return;
+        }
+        unit._position = pContainer->_position;
+        unit._agent.setPosition( unit._position );
+        // 건물에 탄 보병은 안에서 쏜다(스타크래프트 벙커). 수송에 탄 유닛은 쏘지 않는다.
+        if ( pContainer->isBuilding() == false || unit._pDef->canAttack() == false )
+            return;
+        const RTSUnit* pTarget = _simulation.findUnit( unit._attackTarget );
+        if ( pTarget == nullptr || _simulation.computeEdgeDistance( unit, *pTarget ) > unit.computeRange() )
+            unit._attackTarget = _simulation._combat.selectAutoTarget( unit, unit.computeRange() );
+        RTSUnit*   pVictim = _simulation.findUnitMutable( unit._attackTarget );
+        const bool bNoShot = pVictim == nullptr || _simulation._combat.canAttack( unit, *pVictim ) == false;
+        if ( bNoShot || unit._cooldown.isActive() )
+            return;
+        unit._cooldown.restart( unit._pDef->_cooldown );
+        _simulation._combat.dealDamage( unit, *pVictim );
+    }
+
+    // ------------------------------------------------------------------------------
+    // 시야
+    // ------------------------------------------------------------------------------
+    RTSSimulation::TeamVision::TeamVision( RTSSimulation& simulation )
+        : _simulation{ simulation }
+        , _fog{}
+    {
+    }
+
+    FogVisibility RTSSimulation::TeamVision::getVisibility( int32 player, const int2& cell ) const
+    {
+        const Player* pPlayer = _simulation.findPlayer( player );
+        return pPlayer == nullptr ? FogVisibility::Unexplored : _fog.get( pPlayer->_team, cell );
+    }
+
+    bool RTSSimulation::TeamVision::isVisibleTo( int32 player, const RTSUnit& unit ) const
+    {
+        const Player* pPlayer = _simulation.findPlayer( player );
+        if ( pPlayer == nullptr )
+            return false;
+        if ( unit._owner != kNoOwner && TeamAttitudeInfo::isFriendlyTeam( _simulation._listPlayer[static_cast<size_t>( unit._owner )]._team, pPlayer->_team ) )
+            return true;
+        const int32 team = pPlayer->_team; // 칸마다 플레이어를 다시 찾지 않는다
+        if ( unit.isMobile() )
+            return _fog.get( team, _simulation._grid.computeCell( unit._position ) ) == FogVisibility::Visible;
+        const int32 footprint = unit._pDef->_footprint;
+        const auto  isHidden  = [&]( int32 x, int32 y )
+        { return _fog.get( team, int2{ x, y } ) != FogVisibility::Visible; };
+        return GridTopology::isEveryCellInRect( unit._cell, int2{ footprint, footprint }, isHidden ) == false;
+    }
+
+    void RTSSimulation::TeamVision::update( StepSeconds step )
+    {
+        if ( _fog.updateRepaintTimer( step, _simulation._settings._visionInterval ) == false )
+            return;
+        _fog.beginRepaint();
+        for ( const RTSUnit& unit : _simulation._listUnit )
+        {
+            const bool bNoSight = unit._bAlive == SW_FALSE || unit._owner == kNoOwner;
+            if ( bNoSight || unit.isContained() )
+                continue;
+            const float32 sight = unit.computeSight() + ( unit.isMobile() ? 0.0f : static_cast<float32>( unit._pDef->_footprint ) * 0.5f );
+            _fog.reveal( _simulation._listPlayer[static_cast<size_t>( unit._owner )]._team, _simulation._grid.computeCell( unit._position ), sight );
+        }
     }
 } // namespace sw

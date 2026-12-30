@@ -1275,7 +1275,7 @@ SW_TEST_CASE( RTSSimulationTest, ResearchAgesAndFactionsGateProduction )
     const sw::RTSUnitID hall   = world->spawnUnit( sw::hashed_string( "hall" ), player, sw::float3{ 4.5f, 0.0f, 4.5f } );
     const sw::RTSUnitID marine = world->spawnUnit( sw::hashed_string( "marine" ), player, sw::float3{ 12.5f, 0.0f, 12.5f } );
     SW_REQUIRE_TRUE( hall.isValid() && marine.isValid() );
-    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::hasResearched( *world, player, sw::hashed_string( "protoss" ) ) ); // 진영 시작 보너스
+    SW_EXPECT_TRUE( world->findPlayer( player )->hasResearched( sw::hashed_string( "protoss" ) ) ); // 진영 시작 보너스
     SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "knight" ) ) == sw::RTSCommandResult::TechRequired );
     SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "zealot" ) ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::cancelTrain( *world, hall ) );
@@ -1284,9 +1284,9 @@ SW_TEST_CASE( RTSSimulationTest, ResearchAgesAndFactionsGateProduction )
     SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "castle_age" ) ) == sw::RTSCommandResult::Ok );
     sw::test::RTSTestWorld::runTicks( *world, 300 );
     SW_EXPECT_EQUAL( world->computeAge( player ), 1 );
-    SW_EXPECT_NEAR( sw::RTSSimulationTestAccess::computeDamage( *world, *world->findUnit( marine ) ), 8.0f, 0.001f );
-    SW_EXPECT_NEAR( sw::RTSSimulationTestAccess::computeArmor( *world, *world->findUnit( marine ) ), 1.0f, 0.001f );
-    SW_EXPECT_NEAR( sw::RTSSimulationTestAccess::computeSpeed( *world, *world->findUnit( marine ) ), 3.0f, 0.001f );
+    SW_EXPECT_NEAR( world->findUnit( marine )->computeDamage(), 8.0f, 0.001f );
+    SW_EXPECT_NEAR( world->findUnit( marine )->computeArmor(), 1.0f, 0.001f );
+    SW_EXPECT_NEAR( world->findUnit( marine )->computeSpeed(), 3.0f, 0.001f );
     SW_EXPECT_TRUE( world->train( hall, sw::hashed_string( "knight" ) ) == sw::RTSCommandResult::Ok );
 }
 
@@ -1311,11 +1311,11 @@ SW_TEST_CASE( RTSSimulationTest, PowerGatesSuperweaponCharge )
     const sw::RTSUnitID foe   = world->spawnUnit( sw::hashed_string( "marine" ), enemy, sw::float3{ 25.0f, 0.0f, 25.0f } );
     SW_REQUIRE_TRUE( silo.isValid() && foe.isValid() );
     sw::test::RTSTestWorld::runTicks( *world, 60 );
-    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::isLowPower( *world, owner ) );
+    SW_EXPECT_TRUE( world->findPlayer( owner )->isLowPower() );
     SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::launchSuperweapon( *world, silo, sw::float3{ 25.0f, 0.0f, 25.0f } ) == sw::RTSCommandResult::CannotDo );
     SW_REQUIRE_TRUE( world->spawnUnit( sw::hashed_string( "plant" ), owner, sw::float3{ 10.5f, 0.0f, 4.5f } ).isValid() );
     sw::test::RTSTestWorld::runTicks( *world, 60 );
-    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::isLowPower( *world, owner ) == false );
+    SW_EXPECT_TRUE( world->findPlayer( owner )->isLowPower() == false );
     SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::launchSuperweapon( *world, silo, sw::float3{ 25.0f, 0.0f, 25.0f } ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_TRUE( world->findUnit( foe ) == nullptr );
     SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::launchSuperweapon( *world, silo, sw::float3{ 25.0f, 0.0f, 25.0f } ) == sw::RTSCommandResult::CannotDo );
@@ -1382,7 +1382,7 @@ SW_TEST_CASE( RTSSimulationTest, GarrisonTransportAndGate )
     SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::issueStance( *world, second, sw::RTSStance::Passive ) == sw::RTSCommandResult::Ok ); // 밖의 해병은 쏘지 않는다
     SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::issueEnter( *world, marine, bunker ) == sw::RTSCommandResult::Ok );
     sw::test::RTSTestWorld::runTicks( *world, 90 );
-    SW_EXPECT_EQUAL( sw::RTSSimulationTestAccess::countPassengers( *world, bunker ), 1 );
+    SW_EXPECT_EQUAL( world->findUnit( bunker )->_listPassenger.size(), size_t{ 1 } );
     SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::issueEnter( *world, second, bunker ) == sw::RTSCommandResult::CannotDo ); // 정원
     SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::issueMove( *world, marine, sw::float3{ 10.0f, 0.0f, 10.0f } ) == sw::RTSCommandResult::CannotDo );
     const sw::RTSUnitID foe = spawn( "dummy", enemy, 10.5f, 4.5f );
@@ -1399,7 +1399,7 @@ SW_TEST_CASE( RTSSimulationTest, GarrisonTransportAndGate )
     SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::toggleGate( *world, gate ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::canPlaceBuilding( *world, sw::hashed_string( "wall" ), gateCell ) == false ); // 열려 있어도 건물은 못 놓는다
     SW_EXPECT_TRUE( sw::StateBytesTestUtil::roundTrips( *world, *restored ) );
-    SW_EXPECT_EQUAL( sw::RTSSimulationTestAccess::countPassengers( *restored, bunker ), 1 );
+    SW_EXPECT_EQUAL( restored->findUnit( bunker )->_listPassenger.size(), size_t{ 1 } );
     const sw::RTSUnitID walker = spawn( "marine", owner, 21.0f, 21.0f );
     SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::toggleGate( *world, gate ) == sw::RTSCommandResult::CannotDo ); // 문 자리에 서 있다
     SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::issueMove( *world, walker, sw::float3{ 26.0f, 0.0f, 21.0f } ) == sw::RTSCommandResult::Ok );
@@ -1412,7 +1412,7 @@ SW_TEST_CASE( RTSSimulationTest, GarrisonTransportAndGate )
     const sw::RTSUnitID silo      = spawn( "silo", enemy, 26.5f, 4.5f );
     SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::issueEnter( *world, second, transport ) == sw::RTSCommandResult::Ok );
     sw::test::RTSTestWorld::runTicks( *world, 180 );
-    SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::countPassengers( *world, transport ) == 1 );
+    SW_REQUIRE_TRUE( world->findUnit( transport )->_listPassenger.size() == 1 );
     SW_REQUIRE_TRUE( sw::RTSSimulationTestAccess::launchSuperweapon( *world, silo, world->findUnit( transport )->_position ) == sw::RTSCommandResult::Ok );
     SW_EXPECT_TRUE( world->findUnit( transport ) == nullptr );
     SW_EXPECT_TRUE( world->findUnit( second ) == nullptr );
@@ -1483,9 +1483,9 @@ SW_TEST_CASE( RTSSimulationTest, CaptureAndInfiltrate )
     SW_EXPECT_TRUE( world->findUnit( other )->_listProduction.empty() );
     SW_EXPECT_TRUE( world->findUnit( engineer ) == nullptr );
     SW_EXPECT_EQUAL( arrWallet[0].getBalance( world->getSettings()._listResource.front() ), before / 2 );
-    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::isLowPower( *world, enemy ) );
+    SW_EXPECT_TRUE( world->findPlayer( enemy )->isLowPower() );
     sw::test::RTSTestWorld::runTicks( *world, 90 );
-    SW_EXPECT_TRUE( sw::RTSSimulationTestAccess::isLowPower( *world, enemy ) == false );
+    SW_EXPECT_TRUE( world->findPlayer( enemy )->isLowPower() == false );
 }
 
 /**
