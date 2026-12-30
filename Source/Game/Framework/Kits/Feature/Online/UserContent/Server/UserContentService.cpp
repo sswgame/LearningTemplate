@@ -12,6 +12,8 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
+#include "Foundation/Network/Message/INetMessageHandler.h"
+
 namespace sw
 {
     namespace
