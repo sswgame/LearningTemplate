@@ -7,13 +7,13 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Serialization/ByteReader.h"
 
+#include "Dev/Engine/System/Config/Pack/PackConfig.h"
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackSceneChunkPlan.h"
 
 #include "Engine/Data/Content/Pack/PackChunkManifest.h"
 #include "Engine/Data/Content/Pack/PackReader.h"
 #include "Engine/Data/Content/Pack/PackStreamWriter.h"
-#include "Engine/System/Config/Pack/PackConfig.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"

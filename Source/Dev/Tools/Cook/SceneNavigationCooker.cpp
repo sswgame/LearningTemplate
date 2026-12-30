@@ -108,7 +108,7 @@ namespace sw
                 const AbsolutePath& cookedDir = context._cookedDir;
                 const CookJobDesc   desc      = CookJobDesc::make( CookerID::NavMesh, context._reflectionDigest ); // 베이크 설정(내비 설정 표)은 읽기로 입력에 들고, 씬을 짓는 타입 표는 여기다
                 vector<string_view> listSourceSuffix;
-                AssetCookPath::appendSourceSuffixes( SceneDocument::kAssetType, listSourceSuffix );
+                CookSourceRules::appendSourceSuffixes( SceneDocument::kAssetType, listSourceSuffix );
                 const CookCache::PassResult pass = cookCache.cookEachSource( CookPassDesc{ context._contentRoot, cookedDir, listSourceSuffix }, [&]( const CookSourceFile& source, CookCache::PassResult& inoutPass )
                 {
                     const string&      relativePath = source.getAssetID();

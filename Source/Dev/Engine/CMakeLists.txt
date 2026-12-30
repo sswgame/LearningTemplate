@@ -25,8 +25,14 @@ sw_add_engine_library(EngineDev
 	DEFINITIONS SW_TOOL_INTERNAL # Engine 안에서 짓던 코드라 엔진 서비스 표를 직접 찾는다(DevTools 와 같다)
 )
 sw_set_unity_build(EngineDev)
+target_include_directories(EngineDev PRIVATE "${SW_GENERATED_DIR}/engineabi") # 카탈로그 키 표(아래) — 리플렉션 단계도 이 경로로 읽는다
 
 # 리플렉션 — 자동화 실행기 단계 인자(`Automation/AutomationRunnerParams.h`)와 결과 열거(`Automation/AutomationResult.h`). HEADERS 를 비워 폴더 전체를 훑는다(DevTools 와 같다).
 sw_add_reflection_step(EngineDev
 	MODULE EngineDev
 )
+
+# 카탈로그 키 표(`DataCatalogKeyTable::makeBuilt`)의 생성 단계는 상속 규칙 표와 소스 목록을 함께 쓰므로 Source/Engine/CMakeLists.txt 가 만든다. 파서도 .cpp 를 읽으므로 헤더가 먼저 있어야 한다.
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Data/Serialization/Inherit/DataCatalogKeyTable.cpp" PROPERTIES OBJECT_DEPENDS "${SW_GENERATED_DIR}/engineabi/CatalogKeyTable.gen.h")
+add_dependencies(EngineDev SwCatalogKeyTable)
+add_dependencies(EngineDev_ReflectionGen SwCatalogKeyTable)

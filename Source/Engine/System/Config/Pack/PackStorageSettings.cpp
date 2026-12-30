@@ -7,8 +7,8 @@
 
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Content/Pack/PackEntryStorageRule.h"
 #include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
-#include "Engine/System/Config/Pack/PackConfig.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

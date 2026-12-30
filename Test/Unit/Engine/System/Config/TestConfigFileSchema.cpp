@@ -7,14 +7,13 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/System/Config/Network/ServerConfig.h"
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
-#include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
@@ -159,25 +158,25 @@ namespace
 
         /** @brief 앞의 줄이 먼저 맞습니다. */
         static constexpr ConfigType kArrType[] = {
-            {              "Config/Engine/EngineConfig.json",                                                                                     "", &loadBaseLayer<sw::EngineConfig>},
-            {                "Config/Engine/PackConfig.json",                                                                                     "",   &loadBaseLayer<sw::PackConfig>},
-            {             "Config/Engine/RenderQuality.json",                                                                                     "",               &loadRenderQuality},
-            {              "Config/Build/CookContract.json",                                       "Scripts/generators/run_generators.py (configure)",                          nullptr},
-            {          "Config/Build/ProcessExitCodes.json",                                       "Scripts/generators/config_headers.py (configure)",                          nullptr},
-            {                             "Config/Platform/",                                                                                     "",            &loadPlatformOverride},
-            {                                 "Config/Game/",                                                                                     "",      &loadStrict<sw::GameConfig>},
-            {          "Config/Server/Online/ChatBannedWords.txt",                                               "chat word filter (word list, not keys)",                          nullptr},
-            {    "Config/Server/Online/ChatIgnoredCharacters.txt",           "chat text normalizer (U+XXXX list, not keys - ChatModerationTest reads it)",                          nullptr},
-            {         "Config/Server/Online/Hub.online.json",                 "online kit settings: GameFramework types are not in the Engine image",                          nullptr},
-            {     "Config/Server/Online/Hub.dev.online.json",                 "online kit settings: GameFramework types are not in the Engine image",                          nullptr},
-            {"Config/Server/Online/Hub.external.online.json",                "online kit settings: GameFramework types are not in the Engine image",                          nullptr},
-            {              "Config/Server/Online/Providers/", "provider lists: the kits read them (GameFramework types are not in the Engine image)",                          nullptr},
-            {                               "Config/Server/",                                                                                     "",    &loadStrict<sw::ServerConfig>},
-            {                          "Config/Environment/",                                   "setup · packaging scripts and ReflectionParser read them, not the engine",                          nullptr},
-            {                               "Config/Editor/",                "EditorConfigFileSchemaTest (editor types are not in the Engine image)",                          nullptr},
-            {                                  "Config/Dev/",              "EditorConfigFileSchemaTest (DevTools types are not in the Engine image)",                          nullptr},
-            {                                "Config/Build/",                   "configure reads them (code generators · folder and layer tables), not the engine",                          nullptr},
-            {                               "Config/Verify/",                                    "Scripts/verify and the test CMake read them, not the engine",                          nullptr},
+            {               "Config/Engine/EngineConfig.json",                                                                                     "", &loadBaseLayer<sw::EngineConfig>},
+            {                 "Config/Engine/PackConfig.json",                      "PackConfigTest reads it, every key is Required (EngineDev type)",                          nullptr},
+            {              "Config/Engine/RenderQuality.json",                                                                                     "",               &loadRenderQuality},
+            {                "Config/Build/CookContract.json",                                     "Scripts/generators/run_generators.py (configure)",                          nullptr},
+            {            "Config/Build/ProcessExitCodes.json",                                     "Scripts/generators/config_headers.py (configure)",                          nullptr},
+            {                              "Config/Platform/",                                                                                     "",            &loadPlatformOverride},
+            {                                  "Config/Game/",                                                                                     "",      &loadStrict<sw::GameConfig>},
+            {      "Config/Server/Online/ChatBannedWords.txt",                                               "chat word filter (word list, not keys)",                          nullptr},
+            {"Config/Server/Online/ChatIgnoredCharacters.txt",           "chat text normalizer (U+XXXX list, not keys - ChatModerationTest reads it)",                          nullptr},
+            {          "Config/Server/Online/Hub.online.json",                 "online kit settings: GameFramework types are not in the Engine image",                          nullptr},
+            {      "Config/Server/Online/Hub.dev.online.json",                 "online kit settings: GameFramework types are not in the Engine image",                          nullptr},
+            { "Config/Server/Online/Hub.external.online.json",                 "online kit settings: GameFramework types are not in the Engine image",                          nullptr},
+            {               "Config/Server/Online/Providers/", "provider lists: the kits read them (GameFramework types are not in the Engine image)",                          nullptr},
+            {                                "Config/Server/",                                                                                     "",    &loadStrict<sw::ServerConfig>},
+            {                           "Config/Environment/",             "setup · packaging scripts and ReflectionParser read them, not the engine",                          nullptr},
+            {                                "Config/Editor/",                "EditorConfigFileSchemaTest (editor types are not in the Engine image)",                          nullptr},
+            {                                   "Config/Dev/",              "EditorConfigFileSchemaTest (DevTools types are not in the Engine image)",                          nullptr},
+            {                                 "Config/Build/",     "configure reads them (code generators · folder and layer tables), not the engine",                          nullptr},
+            {                                "Config/Verify/",                          "Scripts/verify and the test CMake read them, not the engine",                          nullptr},
         };
 
         static const ConfigType* findType( sw::string_view relativePath )
@@ -215,7 +214,7 @@ SW_TEST_CASE( ConfigFileSchemaTest, EveryConfigFileLoadsStrictly )
         {
             relative.erase( 0, 1 );
         }
-        const ConfigFileSchemaTestInternal::ConfigType*     pType = ConfigFileSchemaTestInternal::findType( relative );
+        const ConfigFileSchemaTestInternal::ConfigType* pType = ConfigFileSchemaTestInternal::findType( relative );
         sw::fixed_string<sw::constant::buffer::kMax512> typeMessage;
         formatstring( typeMessage, "the config file is not in the type table: %#", relative );
         SW_EXPECT_TRUE_MSG( pType != nullptr, typeMessage );
@@ -227,7 +226,7 @@ SW_TEST_CASE( ConfigFileSchemaTest, EveryConfigFileLoadsStrictly )
         SW_EXPECT_TRUE_MSG( pType->_pLoad( filePath ), loadMessage );
         ++loadedCount;
     }
-    // 엔진 설정 + 팩 설정 + 품질 단계 + 플랫폼 층 + 게임 프리셋 + 서버 설정 — 경로를 못 찾아 0 이면 이 테스트는 아무것도 보지 않은 것이다.
+    // 엔진 설정 + 품질 단계 + 플랫폼 층 + 게임 프리셋 + 서버 설정 — 경로를 못 찾아 0 이면 이 테스트는 아무것도 보지 않은 것이다.
     sw::fixed_string<sw::constant::buffer::kMax128> countMessage;
     formatstring( countMessage, "only %# config files were read", loadedCount );
     SW_EXPECT_TRUE_MSG( loadedCount >= 8u, countMessage );

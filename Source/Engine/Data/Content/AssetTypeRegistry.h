@@ -313,6 +313,8 @@ namespace sw
             const AssetSuffix*   _pSuffix{ nullptr };
 
             bool isMatched() const { return _pType != nullptr; }
+            /** @brief 맞은 접미사가 @p role 이면 true 입니다. */
+            bool hasRole( AssetSuffixRole role ) const { return isMatched() && _pSuffix->_role == role; }
         };
 
         REFLECT_BODY( DevReflect );

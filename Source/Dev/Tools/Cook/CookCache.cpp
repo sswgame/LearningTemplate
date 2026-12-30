@@ -242,7 +242,7 @@ namespace sw
         if ( pass._sourceRoot.empty() )
             return CookPassStatus::NoSourceRoot;
         // 경로순이다 — 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지 · 출력 순서가 실행마다 같다.
-        const bool bListed = AssetCookPath::collectFilesToCook( pass._sourceRoot, pass._listSuffix, outListSource );
+        const bool bListed = CookSourceRules::collectFilesToCook( pass._sourceRoot, pass._listSuffix, outListSource );
         return bListed ? CookPassStatus::Ran : CookPassStatus::ListFailed;
     }
 

@@ -10,6 +10,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshot.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
@@ -33,6 +34,11 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kAssetCacheField{};
+        template <>
+        constexpr PrivateField<&AssetCacheBase::_pUncountedReason> kAssetCacheField<struct UncountedReason>{};
+
         struct MemorySnapshotSourcesInternal
         {
             /** @brief 글 칸 하나입니다. */
@@ -269,11 +275,12 @@ namespace sw
             { return string_view{ row._name } == pTypeName; } ) )
                 continue;
             CacheRow row{};
-            row._name            = pTypeName;
-            row._itemCount       = static_cast<int64>( pCache->getCachedCount() );
-            row._bItemCountKnown = true;
-            if ( pCache->findUncountedReason() != nullptr )
-                row._uncountedReason = pCache->findUncountedReason();
+            row._name                 = pTypeName;
+            row._itemCount            = static_cast<int64>( pCache->getCachedCount() );
+            row._bItemCountKnown      = true;
+            const utf8* const pReason = kAssetCacheField<UncountedReason>.read( *pCache );
+            if ( pReason != nullptr )
+                row._uncountedReason = pReason;
             listRow.push_back( std::move( row ) );
         }
         VectorUtil::sort( listRow, []( const CacheRow& lhs, const CacheRow& rhs )

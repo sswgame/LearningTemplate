@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/System/Config/Pack/PackConfig.h"
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackPatchBuilder.h"
 
@@ -18,7 +19,6 @@
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/System/Config/ConfigReader.h"
-#include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/Text/Localization/LocalizationBinaryTable.h"
 #include "Engine/Text/Localization/LocalizationProject.h"
 
@@ -35,10 +35,10 @@ namespace
     /** @struct PackCookerTestAccess @brief `PackCooker` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct PackCookerTestAccess
     {
-        static constexpr const utf8* kMakePackFileName = "makePackFileName";
-        static constexpr const utf8* kRemoveStalePacks = "removeStalePacks";
+        static constexpr const utf8* kMakePackFileName       = "makePackFileName";
+        static constexpr const utf8* kRemoveStalePacks       = "removeStalePacks";
         static constexpr const utf8* kEstimateFixedPackBytes = "estimateFixedPackBytes";
-        static constexpr const utf8* kMakeRecordID = "makeRecordID";
+        static constexpr const utf8* kMakeRecordID           = "makeRecordID";
 
         static string makePackFileName( string_view domain, string_view chunk = {}, uint32 number = 0 ) { return test::ReflectedMethod<string( string_view, string_view, uint32 )>::callStatic<PackCooker>( kMakePackFileName, domain, chunk, number ); }
         static bool   removeStalePacks( const AbsolutePath& packOutputDir, const vector<string>& listWrittenPath, PackSweepScope scope ) { return test::ReflectedMethod<bool( const AbsolutePath&, const vector<string>&, PackSweepScope )>::callStatic<PackCooker>( kRemoveStalePacks, packOutputDir, listWrittenPath, scope ); }
@@ -123,9 +123,9 @@ SW_TEST_CASE( PackCookerTest, DroppedShaderIsNeededOnlyWhenAnOriginIsReached )
     const ShaderCookRequest::OriginAssets pEmptyGroup  = makeGroup( {} );
     const PackShaderBinaryMap             mapRequested = {
         {  "engine/shaders/bin/dx12/gtao_ps.dxil", { "engine/shaders/lighting/gtao.hlsl", { makeGroup( { "engine/pipelines/deferred/deferred_pipeline_gi.xml" } ) } }},
-        {   "engine/shaders/bin/dx12/lit_ps.dxil",                                                   { "engine/shaders/lit.hlsl", { pLitGroup } }},
-        {   "engine/shaders/bin/dx12/lit_vs.dxil",                                                   { "engine/shaders/lit.hlsl", { pLitGroup } }},
-        {"engine/shaders/bin/dx12/sprite_ps.dxil",                                              { "engine/shaders/sprite.hlsl", { pEmptyGroup } }}
+        {   "engine/shaders/bin/dx12/lit_ps.dxil",                                                                       { "engine/shaders/lit.hlsl", { pLitGroup } }},
+        {   "engine/shaders/bin/dx12/lit_vs.dxil",                                                                       { "engine/shaders/lit.hlsl", { pLitGroup } }},
+        {"engine/shaders/bin/dx12/sprite_ps.dxil",                                                                  { "engine/shaders/sprite.hlsl", { pEmptyGroup } }}
     };
     const unordered_set<string> uniqueIncluded = { "engine/pipelines/forward.xml" };
     SW_EXPECT_FALSE( PackCooker::isRequestedByReachedOrigin( mapRequested, uniqueIncluded, "engine/shaders/bin/dx12/gtao_ps.dxil" ) );    // 출처가 닿지 않았다
@@ -156,14 +156,14 @@ SW_TEST_CASE( PackCookerTest, DLCOnlyShaderVariantsGoToTheDLCPack )
 {
     const auto makeGroup = []( vector<string> listAsset )
     { return sw::make_shared<const vector<string>>( std::move( listAsset ) ); };
-    const ShaderCookRequest::OriginAssets pBaseGroup   = makeGroup( { "engine/pipelines/forward.xml", "game/materials/hub/rock.material" } );
-    const ShaderCookRequest::OriginAssets pWinterGroup = makeGroup( { "engine/pipelines/forward.xml", "dlc/winter/materials/ice.material" } );
-    const ShaderCookRequest::OriginAssets pSummerGroup = makeGroup( { "engine/pipelines/forward.xml", "dlc/summer/materials/sand.material" } );
+    const ShaderCookRequest::OriginAssets pBaseGroup      = makeGroup( { "engine/pipelines/forward.xml", "game/materials/hub/rock.material" } );
+    const ShaderCookRequest::OriginAssets pWinterGroup    = makeGroup( { "engine/pipelines/forward.xml", "dlc/winter/materials/ice.material" } );
+    const ShaderCookRequest::OriginAssets pSummerGroup    = makeGroup( { "engine/pipelines/forward.xml", "dlc/summer/materials/sand.material" } );
     const ShaderCookRequest::OriginAssets pUnreachedGroup = makeGroup( { "engine/pipelines/forward.xml", "dlc/autumn/materials/leaf.material" } ); // 닿지 않는다
-    const PackShaderBinaryMap             mapRequested = {
-        {"engine/shaders/bin/dx12/lit_ps_ice.dxil",  { "engine/shaders/lit.hlsl", { pWinterGroup, pUnreachedGroup } }},
-        {"engine/shaders/bin/dx12/lit_ps_rock.dxil", { "engine/shaders/lit.hlsl", { pBaseGroup, pWinterGroup } }  },
-        {"engine/shaders/bin/dx12/lit_ps_both.dxil", { "engine/shaders/lit.hlsl", { pSummerGroup, pWinterGroup } }}
+    const PackShaderBinaryMap             mapRequested    = {
+        { "engine/shaders/bin/dx12/lit_ps_ice.dxil", { "engine/shaders/lit.hlsl", { pWinterGroup, pUnreachedGroup } }},
+        {"engine/shaders/bin/dx12/lit_ps_rock.dxil",      { "engine/shaders/lit.hlsl", { pBaseGroup, pWinterGroup } }},
+        {"engine/shaders/bin/dx12/lit_ps_both.dxil",    { "engine/shaders/lit.hlsl", { pSummerGroup, pWinterGroup } }}
     };
     const unordered_set<string> uniqueBase = { "engine/pipelines/forward.xml", "game/materials/hub/rock.material" };
     const unordered_set<string> uniqueAll  = { "engine/pipelines/forward.xml", "game/materials/hub/rock.material", "dlc/winter/materials/ice.material", "dlc/summer/materials/sand.material" };
@@ -175,10 +175,14 @@ SW_TEST_CASE( PackCookerTest, DLCOnlyShaderVariantsGoToTheDLCPack )
     // DLC 가 없는 쿠킹은 두 닿음이 같다 — 어느 변형도 옮기지 않는다.
     SW_EXPECT_TRUE( PackCooker::findShaderVariantDLCs( mapRequested, uniqueBase, uniqueBase, "engine/shaders/bin/dx12/lit_ps_ice.dxil" ).empty() );
 
-    const vector<PackContentEntry> listOlderRelease = { PackContentEntry{ "engine/shaders/bin/dx12/sprite_ps.dxil", 1 } };
+    const vector<PackContentEntry> listOlderRelease = {
+        PackContentEntry{ "engine/shaders/bin/dx12/sprite_ps.dxil", 1 }
+    };
     SW_EXPECT_TRUE( ( PackCooker::findMissingReleasedShaderVariants( mapRequested, uniqueAll, uniqueBase, "dlc/winter", listOlderRelease ) == vector<string>{ "engine/shaders/bin/dx12/lit_ps_rock.dxil" } ) );
     SW_EXPECT_TRUE( PackCooker::findMissingReleasedShaderVariants( mapRequested, uniqueAll, uniqueBase, "dlc/summer", listOlderRelease ).empty() ); // 여름 DLC 는 그 변형을 쓰지 않는다
-    const vector<PackContentEntry> listRelease = { PackContentEntry{ "Engine/Shaders/Bin/DX12/lit_ps_rock.dxil", 1 } };
+    const vector<PackContentEntry> listRelease = {
+        PackContentEntry{ "Engine/Shaders/Bin/DX12/lit_ps_rock.dxil", 1 }
+    };
     SW_EXPECT_TRUE( PackCooker::findMissingReleasedShaderVariants( mapRequested, uniqueAll, uniqueBase, "dlc/winter", listRelease ).empty() );
 }
 
@@ -321,8 +325,8 @@ SW_TEST_CASE( PackCookerTest, SplitIsDeterministicAndBounded )
         }
     }
     SW_EXPECT_EQUAL( listEntry.size(), mapHashToChunk.size() );
-    SW_EXPECT_EQUAL( 2u, musicPartCount ); // 둘을 합친 어림은 한도를 넘는다
-    SW_EXPECT_TRUE( listPart->size() > 4 );   // 기본 청크도 여러 몫으로 나뉜다
+    SW_EXPECT_EQUAL( 2u, musicPartCount );  // 둘을 합친 어림은 한도를 넘는다
+    SW_EXPECT_TRUE( listPart->size() > 4 ); // 기본 청크도 여러 몫으로 나뉜다
     SW_EXPECT_TRUE( mapHashToChunk[PackStreamWriter::makePathHash( "audio/music/a.ogg" )] == "music" );
     SW_EXPECT_TRUE( mapHashToChunk[PackStreamWriter::makePathHash( "data/item07.xml" )].empty() );
 

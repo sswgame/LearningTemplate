@@ -11,6 +11,7 @@
 #include "Core/String/TextCursor.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Base/Localization/EditorDataLocalization.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
@@ -624,7 +625,7 @@ namespace sw
                     if ( enumerator._tooltip.empty() == false )
                     {
                         StringBuilder<constant::buffer::kMax256> tooltipKey;
-                        tooltipKey.appendFormat( "%#.%#", key, LocalizedText::kEnumTooltipSuffix );
+                        tooltipKey.appendFormat( "%#.%#", key, editor::EditorDataLocalization::kEnumTooltipSuffix );
                         _pGatherer->addKeyedText( tooltipKey.view(), enumerator._tooltip, {}, _originName );
                     }
                 }

@@ -24,6 +24,17 @@ namespace
         static const string& getGamePackRoot( const ContentPackList& self ) { return test::ReflectedMethod<const string&()>::call( self, kGetGamePackRoot ); }
     };
 
+    /** @brief 목록의 팩 루트를 목록 차례로 모읍니다. */
+    vector<string> collectRoots( const ContentPackList& list )
+    {
+        vector<string> listPackRoot;
+        for ( const ContentPackList::Entry& pack : list.getPacks() )
+        {
+            listPackRoot.push_back( pack._packRoot );
+        }
+        return listPackRoot;
+    }
+
     /** @brief 팩 루트 → 매니페스트 글 표로 목록을 읽습니다. 표에 없는 팩은 매니페스트가 없는 팩이다. */
     expected<ContentPackList> loadFromTexts( string_view gamePackRoot, const vector<pair<string, string>>& listManifest, const vector<string>& listDLCPackRoot = {} )
     {
@@ -42,11 +53,11 @@ namespace
     optional<string> resolveTestAsset( const AssetGUID& guid )
     {
         static constexpr pair<string_view, string_view> kArrAsset[] = {
-            { "0000000000000000000000000000a001", "game/hub/hub.items.xml" },
-            { "0000000000000000000000000000a002", "game/a/a.quests.xml" },
-            { "0000000000000000000000000000a003", "game/a/a.items.xml" },
-            { "0000000000000000000000000000a004", "game/b/b.quests.xml" },
-            { "0000000000000000000000000000a005", "game/b/crops.xml" },
+            {"0000000000000000000000000000a001", "game/hub/hub.items.xml"},
+            {"0000000000000000000000000000a002",    "game/a/a.quests.xml"},
+            {"0000000000000000000000000000a003",     "game/a/a.items.xml"},
+            {"0000000000000000000000000000a004",    "game/b/b.quests.xml"},
+            {"0000000000000000000000000000a005",       "game/b/crops.xml"},
         };
         const string text = guid.toString();
         for ( const auto& [guidText, assetID] : kArrAsset )
@@ -76,9 +87,9 @@ SW_TEST_CASE( ContentPackListTest, SharedCasesMatchThePythonTool )
     SW_REQUIRE_TRUE( listCase.isArray() && listCase.size() > 0 );
     for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
     {
-        const JSONValue                   testCase = listCase.at( caseIndex );
-        const string                      name     = testCase.get( "_name" ).asString();
-        const JSONValue                   manifests = testCase.get( "_listManifest" );
+        const JSONValue              testCase  = listCase.at( caseIndex );
+        const string                 name      = testCase.get( "_name" ).asString();
+        const JSONValue              manifests = testCase.get( "_listManifest" );
         vector<pair<string, string>> listManifest;
         for ( size_t index = 0; index < manifests.size(); ++index )
         {
@@ -91,7 +102,7 @@ SW_TEST_CASE( ContentPackListTest, SharedCasesMatchThePythonTool )
             continue;
         }
         SW_REQUIRE_TRUE_MSG( list.has_value(), name.c_str() );
-        const vector<string> listActual = list->collectPackRoots();
+        const vector<string> listActual = collectRoots( *list );
         vector<string>       listActualAutomation;
         for ( const ContentPackList::Entry& pack : list->getPacks() )
         {
@@ -193,7 +204,7 @@ SW_TEST_CASE( ContentPackListTest, DLCPacksFollowTheBaseGamePacks )
     SW_EXPECT_TRUE( ( listDLC == vector<string>{ "dlc/summer", "dlc/winter" } ) );
     const expected<ContentPackList> list = loadFromTexts( "game", listManifest, listDLC );
     SW_REQUIRE_TRUE( list.has_value() );
-    SW_EXPECT_TRUE( ( list->collectPackRoots() == vector<string>{ "game", "common", "engine", "dlc/summer", "dev/dlc/summer", "dlc/winter" } ) );
+    SW_EXPECT_TRUE( ( collectRoots( *list ) == vector<string>{ "game", "common", "engine", "dlc/summer", "dev/dlc/summer", "dlc/winter" } ) );
     SW_EXPECT_EQUAL( 20u, list->getPacks()[3]._manifest.getDLCAppID() );
 }
 

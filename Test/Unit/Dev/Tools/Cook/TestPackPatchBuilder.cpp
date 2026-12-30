@@ -51,6 +51,23 @@ namespace
     using Util = PackPatchBuilderTestUtil;
 } // namespace
 
+/** @brief [PackPatchBuilderTest] 차이는 런타임 팩 조회처럼 대소문자만 다른 경로를 한 경로로 본다. 한 목록에 대소문자만 다른 경로가 둘이면 같은 해시 항목 둘이 되므로 오류다 */
+SW_TEST_CASE( PackPatchBuilderTest, DeltaFoldsPathCase )
+{
+    PackDelta delta;
+    SW_REQUIRE_TRUE( PackDelta::tryCompute( {
+                                                { "game/Data/A.xml", 1 }
+    },
+                                            { { "game/data/a.xml", 1 }, { "game/data/b.xml", 2 } }, delta ) );
+    SW_EXPECT_TRUE( delta._listChangedPath == ( vector<string>{ "game/data/b.xml" } ) );
+    SW_EXPECT_TRUE( delta._listRemovedPath.empty() );
+
+    SW_EXPECT_LOG( "PackPatch.PackBuildRecordLists" );
+    SW_EXPECT_FALSE( PackDelta::tryCompute( {
+    },
+                                            { { "game/data/A.xml", 1 }, { "game/data/a.xml", 2 } }, delta ) );
+}
+
 /** @brief [PackPatchBuilderTest] 빌드 번호는 파일 이름에 들어간다 — 경로 글자를 받지 않는다 */
 SW_TEST_CASE( PackPatchBuilderTest, BuildNameIsFileNameSafe )
 {

@@ -39,20 +39,6 @@ namespace sw
 
             /** @brief 쓰기 관찰자 함수 표가 부르는 받이입니다. `pUser` 는 캐시 서브시스템이다. */
             static void recordOwnWrite( void* pUser, const AbsolutePath& filePath ) { static_cast<ContentHashCacheSubsystem*>( pUser )->recordOwnWrite( filePath ); }
-
-            /** @brief 로컬 캐시 파일을 싣습니다. 못 읽으면 경고합니다. */
-            static void loadLocalCache()
-            {
-                const expected<void> loaded = engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>().load( ContentHashInternal::makeLocalCachePath() );
-                if ( loaded.has_value() == false )
-                    SW_LOG_WARNING_ID( "ContentHashCacheSubsystem.LocalCacheDropped", "Content hash cache dropped - every file is hashed again: %#", loaded.error() );
-            }
-
-            /** @brief 로컬 영속 캐시 파일(`<프로젝트>/build/Cache/ContentHashCacheSubsystem.bin`)입니다. */
-            static AbsolutePath makeLocalCachePath()
-            {
-                return ProcessRoots::get()._cache.join( "ContentHashCacheSubsystem.bin" );
-            }
         };
     } // namespace
 
@@ -258,22 +244,6 @@ namespace sw
         scoped_lock<mutex> lock{ _mutex };
         _mapEntry = unordered_map<string, Entry>{};
         ++_writeSerial; // "전부 다시 본다"(수동 리로드)는 해시를 기억해 둔 쪽(`ShaderCompileSession`)도 버리게 한다 — 바깥 편집기가 고친 헤더를 시간 창 안에서도 곧바로 본다
-    }
-
-    ScopedLocalContentHashCache::ScopedLocalContentHashCache( LocalContentHashCacheUse use )
-        : _use{ use }
-    {
-        ContentHashInternal::loadLocalCache();
-    }
-
-    ScopedLocalContentHashCache::~ScopedLocalContentHashCache()
-    {
-        if ( _use != LocalContentHashCacheUse::LoadAndSave )
-            return;
-        ContentHashInternal::loadLocalCache();
-        const expected<void> saved = engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>().save();
-        if ( saved.has_value() == false )
-            SW_LOG_WARNING_ID( "ContentHashCacheSubsystem.LocalCacheNotSaved", "Content hash cache not saved - the next run hashes every file again: %#", saved.error() );
     }
 
     // 파일 내용 해시 캐시 — 셰이더 컴파일 · 쿠킹이 워커에서 묻는다.

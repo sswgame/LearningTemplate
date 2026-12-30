@@ -11,11 +11,11 @@
 #include "Engine/Data/Asset/AssetPackIndex.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/Pack/PackEntryStorageRule.h"
 #include "Engine/Data/Content/Pack/PackStreamWriter.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialTagIndex.h"
-#include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/System/Config/Pack/PackStorageSettings.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModManifest.h"

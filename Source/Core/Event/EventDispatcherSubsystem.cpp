@@ -183,17 +183,6 @@ namespace sw
         return pMulticast;
     }
 
-    size_t EventDispatcherSubsystem::getSubscriberCount() const
-    {
-        scoped_lock<spin_lock> lock{ _busSpinLock };
-        size_t                 count = 0;
-        for ( const auto& [key, pMulticast] : _mapChannelDispatchTable )
-        {
-            count += pMulticast->getCount();
-        }
-        return count;
-    }
-
     void EventDispatcherSubsystem::resetGameInstanceState( GameInstanceBoundary boundary )
     {
         if ( boundary == GameInstanceBoundary::Ended )

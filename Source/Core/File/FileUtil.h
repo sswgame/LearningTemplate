@@ -245,8 +245,6 @@ namespace sw
          *          부모 폴더는 만든다. @p maxAttempt 개를 다 써도 못 잡거나 쓰기 게이트가 막으면 이유를 남기고 빈 경로입니다.
          */
         [[nodiscard]] static AbsolutePath reserveUniquePath( const AbsolutePath& basePath, string_view extension, FileEntryType type, uint32 maxAttempt = kDefaultUniquePathAttempts, string_view numberSeparator = "-" );
-        /** @brief @p root 바로 아래 폴더 가운데 이름이 가장 늦은 것입니다(`isReservedNameBefore`). 폴더가 없거나 훑지 못하면 빈 경로입니다. */
-        [[nodiscard]] static AbsolutePath findLatestReservedFolder( const AbsolutePath& root );
         /** @brief 경로에 항목(파일 또는 디렉터리) 이 있는지 반환합니다. 디렉터리인지는 `isFolder` 로 묻습니다. */
         static bool exists( const DiskPath& path );
         /** @brief 경로에 디렉터리가 있는지 반환합니다. */
@@ -442,18 +440,10 @@ namespace sw
         [[nodiscard]] static bool collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outListFolder, ScanDepth depth );
 
     private:
-        friend struct FileUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         template <typename PathType>
         [[nodiscard]] static bool collectFilesInto( const DiskPath& folder, const FileExtensionFilter& filter, vector<PathType>& outListFilePath, ScanDepth depth, const StopToken& stopToken );
         template <typename PathType>
         [[nodiscard]] static bool collectFoldersInto( const DiskPath& folder, vector<PathType>& outListFolder, ScanDepth depth );
-
-        /**
-         * @brief `reserveUniquePath` 가 지은 두 이름의 차례입니다. @p left 가 앞이면 true 입니다.
-         * @details 숫자 묶음은 수로, 나머지는 글자로 견준다(자연 순서) — 꼬리 번호 `-10` 이 `-9` 뒤이고, 꼬리 없는 이름이 `-2` 앞이다. 0 을 채운 시각 줄기(`yyyyMMdd-HHmmss`)는 글자 순과 같다.
-         */
-        [[nodiscard]] static bool isReservedNameBefore( string_view left, string_view right );
     };
 
     /**

@@ -7,6 +7,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/System/Console/DebugOverlaySubsystem.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
@@ -16,7 +17,6 @@
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
-#include "Engine/System/Console/DebugOverlaySubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 

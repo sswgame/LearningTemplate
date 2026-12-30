@@ -23,7 +23,7 @@ namespace sw
      * - 내용이 없는 원소는 `<Name/>` 로 닫는다. 줄 배치는 `whitespace` 로만 넣는다(공백 · 탭 · 줄바꿈만 받는다).
      * - 닫는 태그 이름은 버퍼 안의 위치로 기억한다 — 쓰는 동안 부르는 쪽이 버퍼를 직접 고치지 않는다.
      */
-    class SW_API XMLWriter
+    class SW_DEV_ENGINE_API XMLWriter
     {
     public:
         /** @brief 쓰기기가 가진 버퍼에 씁니다. 다 쓴 조각을 다른 쓰기기에 `fragment` 로 옮길 때 쓴다. */

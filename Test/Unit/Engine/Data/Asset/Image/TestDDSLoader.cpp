@@ -1,10 +1,10 @@
 #include "pch.h"
-#include "Core/String/fixed_string.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Data/Asset/Image/DDSFormat.h"
 #include "Engine/Data/Asset/Image/DDSLoader.h"
@@ -24,7 +24,7 @@ namespace
     /** @struct DDSLoaderTestAccess @brief `DDSLoader` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct DDSLoaderTestAccess
     {
-        static constexpr const utf8* kGetLegacyFourCCTable = "getLegacyFourCCTable";
+        static constexpr const utf8* kGetLegacyFourCCTable  = "getLegacyFourCCTable";
         static constexpr const utf8* kGetLegacyRGBMaskTable = "getLegacyRGBMaskTable";
 
         static span<const DDSLegacyFourCC>  getLegacyFourCCTable() { return test::ReflectedMethod<span<const DDSLegacyFourCC>()>::callStatic<DDSLoader>( kGetLegacyFourCCTable ); }
@@ -157,7 +157,7 @@ SW_TEST_CASE( DDSLoaderTest, ReadsWhatImageFileWriterWrites )
         rgbaBytes[index] = static_cast<uint8>( index * 9u );
     }
     const AbsolutePath path = test::TestRunner::makeScratchPath( "image.dds" );
-    SW_REQUIRE_TRUE( ImageFileWriter::writeDDSRGBA8( path, rgbaBytes, kWidth, kHeight ) );
+    SW_REQUIRE_TRUE( ImageFileWriter::writeDDS( path, rgbaBytes, kWidth, kHeight, 1, DDSFormat::kDXGIFormatR8G8B8A8Unorm ) );
     vector<uint8> fileBytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( path, fileBytes ).has_value() );
 

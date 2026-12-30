@@ -28,6 +28,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
+#include "Dev/Engine/Data/Serialization/Inherit/DataCatalogKeyTable.h"
+
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw
@@ -39,9 +41,7 @@ namespace sw
 
     class AssetGUID;
     class AssetReferenceFields;
-    class DataCatalogReferenceRules;
     class XMLNode;
-    struct DataCatalogKeyUse;
 
     /** @brief 카탈로그 파일에 닿은 길입니다. */
     ENUM()
@@ -155,8 +155,8 @@ namespace sw
                 }
             };
 
-            /** @param catalogKeys `CatalogKey<Tag>` 칸을 아는 참조 표입니다(`DataCatalogReferenceRules::load`). 그 칸 값은 `PackEntryCatalog::_catalogKeyTag` 가 같은 카탈로그의 항목을 부른다 */
-            Graph( const AssetReferenceFields& params, const DataCatalogReferenceRules& catalogKeys, const PackCookRules& rules, const Files& files, const ISource& source );
+            /** @param catalogKeys `CatalogKey<Tag>` 칸을 아는 표입니다(`DataCatalogKeyTable::makeBuilt`). 그 칸 값은 `PackEntryCatalog::_catalogKeyTag` 가 같은 카탈로그의 항목을 부른다 */
+            Graph( const AssetReferenceFields& params, const DataCatalogKeyTable& catalogKeys, const PackCookRules& rules, const Files& files, const ISource& source );
             ~Graph();
 
             Graph( const Graph& )            = delete;
@@ -198,7 +198,7 @@ namespace sw
 
         private:
             const AssetReferenceFields&                            _params;
-            const DataCatalogReferenceRules&                       _catalogKeys;
+            DataCatalogKeyTable                                    _catalogKeys;
             const PackCookRules&                                   _rules;
             const Files&                                           _files;
             const ISource&                                         _source;

@@ -13,6 +13,8 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Data/Asset/AssetReferenceFields.h"
+#include "Dev/Engine/Data/Serialization/Inherit/DataCatalogKeyTable.h"
+#include "Dev/Engine/System/Config/Pack/PackConfig.h"
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackDependencySet.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
@@ -27,12 +29,10 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/System/Config/ConfigReader.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/System/Config/Pack/PackConfig.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/Pack/AssetCookRootTestAccess.h"
-#include "Unit/Engine/Data/Serialization/Inherit/DataCatalogReferenceRulesTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestPackDependencySet )
 
@@ -77,7 +77,7 @@ namespace
 
         /** @brief 그래프를 세워 전체를 고릅니다(미루는 뿌리 없음). @p catalogKeys 를 주지 않으면 키 칸 표가 비어 손 형식 칸만 본다. */
         static bool collect( const AssetReferenceFields& params, const PackCookRules& rules, const PackDependencySet::Graph::Files& files, const MemorySource& source, PackDependencySet& outResult,
-                             const DataCatalogReferenceRules& catalogKeys = DataCatalogReferenceRules{} )
+                             const DataCatalogKeyTable& catalogKeys = DataCatalogKeyTable{ {} } )
         {
             PackDependencySet::Graph graph( params, catalogKeys, rules, files, source );
             return PackDependencySet::collect( graph, {}, outResult );
@@ -240,12 +240,12 @@ SW_TEST_CASE( PackReachabilityTest, OneGraphServesManySelectionsWithOneRead )
     EntryUtil::addCatalogs( files, source, "", R"(<Scene><Item _base="common/definitions/appearance/appearance.itemvisuals.xml#body_farmer"/></Scene>)" );
     Util::addText( files, source, "game/x/maps/b.scene.xml",
                    R"(<Scene><Item _base="common/definitions/appearance/appearance.itemvisuals.xml#body_knight"/></Scene>)" );
-    const DataCatalogReferenceRules catalogKeys;
-    PackDependencySet::Graph        graph( params, catalogKeys, rules, files, source );
-    PackDependencySet               all;
-    PackDependencySet               sceneA;
-    PackDependencySet               sceneB;
-    PackDependencySet               sceneAAgain;
+    const DataCatalogKeyTable catalogKeys( {} );
+    PackDependencySet::Graph  graph( params, catalogKeys, rules, files, source );
+    PackDependencySet         all;
+    PackDependencySet         sceneA;
+    PackDependencySet         sceneB;
+    PackDependencySet         sceneAAgain;
     SW_REQUIRE_TRUE( PackDependencySet::collect( graph, {}, all ) );
     SW_REQUIRE_TRUE( PackDependencySet::collectFromRoots( graph, { "game/x/maps/a.scene.xml" }, sceneA ) );
     SW_REQUIRE_TRUE( PackDependencySet::collectFromRoots( graph, { "game/x/maps/b.scene.xml" }, sceneB ) );
@@ -286,15 +286,14 @@ SW_TEST_CASE( PackReachabilityTest, CatalogKeysNameEntriesByType )
         {   "DeedComponent",         "_food",   "ItemDef"},
         {"ShooterComponent", "_listWeaponID", "WeaponDef"}
     };
-    DataCatalogReferenceRules catalogKeys;
-    DataCatalogReferenceRulesTestAccess::setKeyRows( catalogKeys, DataCatalogKeyRows{ kArrTarget, kArrField, {}, {}, {} } );
-    PackCookRules     rules = Util::makeRules();
-    PackEntryCatalog& items = rules._listEntryCatalog.emplace_back();
-    items._type             = "item";
-    items._suffix           = ".items.xml";
-    items._entryElement     = "Item";
-    items._idAttribute      = "id";
-    items._catalogKeyTag    = "ItemDef";
+    const DataCatalogKeyTable catalogKeys( DataCatalogKeyRows{ kArrTarget, kArrField, {}, {}, {} } );
+    PackCookRules             rules = Util::makeRules();
+    PackEntryCatalog&         items = rules._listEntryCatalog.emplace_back();
+    items._type                     = "item";
+    items._suffix                   = ".items.xml";
+    items._entryElement             = "Item";
+    items._idAttribute              = "id";
+    items._catalogKeyTag            = "ItemDef";
     PackDependencySet::Graph::Files files;
     Util::MemorySource              source;
     Util::addGame( files, source, "" ); // 필수 데이터는 카탈로그를 통째로 담으므로, 항목 하나만 부르는 `#id` 참조로 연다(없는 id 라 아무 항목도 부르지 않는다)
@@ -478,9 +477,9 @@ SW_TEST_CASE( PackReachabilityTest, DLCDoesNotChangeTheBaseGame )
         source._mapGUID.try_emplace( "000000000000000000000000000000c1", "dlc/winter/data/crops.xml" );
         Util::addBinary( files, "common/models/shared.mesh" );
         Util::addBinary( files, "common/models/extra.mesh" );
-        const PackCookRules             rules = Util::makeRules();
-        const DataCatalogReferenceRules catalogKeys;
-        PackDependencySet::Graph        graph( params, catalogKeys, rules, files, source );
+        const PackCookRules       rules = Util::makeRules();
+        const DataCatalogKeyTable catalogKeys( {} );
+        PackDependencySet::Graph  graph( params, catalogKeys, rules, files, source );
         return graph.hasDLC() && PackDependencySet::collect( graph, {}, outReach ) && PackDependencySet::validateBaseGame( graph, outReach, outBase );
     };
     const utf8* const pBaseScene = R"(<Scene><Entity mesh="common/models/shared.mesh"/></Scene>)";
@@ -528,10 +527,10 @@ SW_TEST_CASE( PackReachabilityTest, DLCFilesFollowTheGameRulesOfTheSameRelativeP
     PackAlwaysCookRule& gameMaps = rules._listAlwaysCook.emplace_back();
     gameMaps._name               = "GameMaps";
     gameMaps._listPattern.push_back( "game/maps/**" );
-    const DataCatalogReferenceRules catalogKeys;
-    PackDependencySet::Graph        graph( params, catalogKeys, rules, files, source );
-    PackDependencySet               reach;
-    PackDependencySet               base;
+    const DataCatalogKeyTable catalogKeys( {} );
+    PackDependencySet::Graph  graph( params, catalogKeys, rules, files, source );
+    PackDependencySet         reach;
+    PackDependencySet         base;
     SW_REQUIRE_TRUE( PackDependencySet::collect( graph, {}, reach ) );
     SW_REQUIRE_TRUE( PackDependencySet::validateBaseGame( graph, reach, base ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( reach._uniqueIncluded, string( "dlc/winter/maps/ice/cave.scene.xml" ) ) );
@@ -558,10 +557,10 @@ SW_TEST_CASE( PackReachabilityTest, DLCUsesOnlyReleasedBaseAssets )
     source._mapGUID.try_emplace( "000000000000000000000000000000c1", "dlc/winter/data/crops.xml" );
     Util::addBinary( files, "common/models/shared.mesh" );
     Util::addBinary( files, "common/models/extra.mesh" ); // 출시 뒤에 본편이 더했고 DLC 는 쓰지 않는다
-    const PackCookRules             rules = Util::makeRules();
-    const DataCatalogReferenceRules catalogKeys;
-    PackDependencySet::Graph        graph( params, catalogKeys, rules, files, source );
-    PackDependencySet               reach;
+    const PackCookRules       rules = Util::makeRules();
+    const DataCatalogKeyTable catalogKeys( {} );
+    PackDependencySet::Graph  graph( params, catalogKeys, rules, files, source );
+    PackDependencySet         reach;
     SW_REQUIRE_TRUE( PackDependencySet::collect( graph, {}, reach ) );
 
     const vector<PackContentEntry> listReleased = {

@@ -18,7 +18,7 @@ namespace sw
      * @brief 장르에 묶이지 않는 디버그 오버레이 상태입니다.
      * @details float32 게이지 · 짧은 문자열을 hashed_string 키로 기록합니다.
      */
-    struct SW_API DebugOverlaySubsystem : public Subsystem
+    struct SW_DEV_ENGINE_API DebugOverlaySubsystem : public Subsystem
     {
         /** @brief 오버레이에 그릴 한 줄입니다(키 · 글로 바꾼 값). */
         struct Row

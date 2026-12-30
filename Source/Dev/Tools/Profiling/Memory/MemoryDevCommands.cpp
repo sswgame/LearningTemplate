@@ -14,12 +14,13 @@
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Diagnostics/TimeLabelFolder.h"
 #include "Dev/Tools/Profiling/Memory/MemoryExportSubsystem.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
+#include "Dev/Tools/Profiling/Memory/MemoryTagReport.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Diagnostics/Profiling/MemoryBudgetSubsystem.h"
 #include "Engine/System/Config/ConfigReader.h"
 
 namespace sw
@@ -81,7 +82,7 @@ namespace sw
                 const expected<MemorySnapshotPolicy, DevCommandFailure> policy    = readPolicy();
                 if ( policy.has_value() == false )
                     return DevCommandFailure::make( policy.error() );
-                const AbsolutePath                      folder = MemorySnapshotExport::findLatestFolder( MemorySnapshotExport::getDefaultRoot( *policy ) );
+                const AbsolutePath                      folder = TimeLabelFolder::findLatest( MemorySnapshotExport::getDefaultRoot( *policy ) );
                 fixed_string<constant::buffer::kMax128> fileName;
                 if ( formatstring( fileName, "%#.csv", sheetName ).isTruncated() )
                     return DevCommandFailure::invalidArguments(); // 잘린 이름은 다른 시트 파일을 읽는다
@@ -116,7 +117,7 @@ namespace sw
                 const MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
                 if ( pProfiler == nullptr )
                     return DevCommandFailure::make( "memory: no memory profiler in this build" );
-                MemoryBudgetSubsystem::logMemoryReport( *pProfiler, "memory.report" );
+                MemoryTagReport::log( *pProfiler, "memory.report" );
                 return DevCommandReply::ok( pProfiler->isTrackingEnabled() ? "memory: tag table logged" : "memory: tag table logged - tracking is off, the counts did not move (memory.tracking on)" );
             }
 

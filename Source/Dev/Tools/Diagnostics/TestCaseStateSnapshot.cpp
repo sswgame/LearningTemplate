@@ -11,6 +11,8 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
+#include "Dev/Engine/Diagnostics/EngineStateCounts.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
@@ -29,6 +31,15 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kTestCaseStateField{};
+        template <>
+        constexpr PrivateField<&DeterministicRunPolicy::_fixedFrameDelta> kTestCaseStateField<struct FixedFrameDelta>{};
+        template <>
+        constexpr PrivateField<&DeterministicRunPolicy::_clockStart> kTestCaseStateField<struct ClockStart>{};
+        template <>
+        constexpr PrivateField<&DeterministicRunPolicy::_unixStart> kTestCaseStateField<struct UnixStart>{};
+
         struct TestCaseStateSnapshotInternal
         {
             static void addGrowth( vector<string>& outListLeak, string_view name, uint64 before, uint64 after )
@@ -52,6 +63,19 @@ namespace sw
                     hash = Hash::compute<HashAlgorithm::Local>( hash, Hash::compute<HashAlgorithm::Local>( text ) );
                 }
                 return hash;
+            }
+
+            /** @brief 결정적 실행 정책 칸 모두의 해시입니다. 케이스 사이에 정책이 새지 않았는지 본다. */
+            static uint64 hashPolicy( const DeterministicRunPolicy& policy )
+            {
+                const uint64 flags    = uint64{ policy.shouldFinishAssetJobsEachFrame() } | ( uint64{ policy.shouldWaitForAnimationClips() } << 1 ) |
+                                        ( uint64{ policy.shouldFreezeEnvironmentTime() } << 2 ) | ( uint64{ policy.shouldSkipLoadingScreenMinimum() } << 3 );
+                const uint64 pointers = Hash::compute<HashAlgorithm::Local>( reinterpret_cast<uintptr_t>( policy.getClock().findBorrowedClock() ),
+                                                                             reinterpret_cast<uintptr_t>( policy.getFrameBarrier() ) );
+                const uint64 times    = Hash::compute<HashAlgorithm::Local>( kTestCaseStateField<FixedFrameDelta>.read( policy ).toNanoseconds(),
+                                                                             kTestCaseStateField<ClockStart>.read( policy ).count(),
+                                                                             kTestCaseStateField<UnixStart>.read( policy ).value_or( UnixMilliseconds{} ).count() );
+                return Hash::compute<HashAlgorithm::Local>( flags, times, pointers );
             }
         };
     } // namespace
@@ -146,15 +170,15 @@ namespace sw
         using Internal               = TestCaseStateSnapshotInternal;
         const SceneSubsystem& scenes = engine::EngineScopeUtil::getSubsystem<SceneSubsystem>();
         Snapshot              snapshot;
-        snapshot._subscriberCount   = engine::EngineScopeUtil::getSubsystem<EventDispatcherSubsystem>().getSubscriberCount();
+        snapshot._subscriberCount   = EngineStateCounts::countSubscribers( engine::EngineScopeUtil::getSubsystem<EventDispatcherSubsystem>() );
         snapshot._commandCount      = engine::EngineScopeUtil::getSubsystem<DevCommandRegistrySubsystem>().getCount();
-        snapshot._pauseRequestCount = engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().getPauseRequestCount();
+        snapshot._pauseRequestCount = EngineStateCounts::countPauseRequests( engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>() );
         snapshot._sceneCount        = scenes.getLoadedScenes().size() + scenes.getPreviewScenes().size();
         _listDomainScratch.clear();
         engine::EngineScopeUtil::getSubsystem<AssetPaths>().collectMountedDiskDomains( _listDomainScratch );
         snapshot._domainHash              = Internal::hashTexts( _listDomainScratch );
         snapshot._tagHash                 = Internal::hashTexts( engine::EngineScopeUtil::getSubsystem<AssetTags>().capture().getTags() );
-        snapshot._policyHash              = engine::EngineScopeUtil::getSubsystem<DeterministicRunSubsystem>().getPolicy().makeHash();
+        snapshot._policyHash              = Internal::hashPolicy( engine::EngineScopeUtil::getSubsystem<DeterministicRunSubsystem>().getPolicy() );
         snapshot._variableHash            = hashVariables();
         snapshot._scratchCompositionCount = engine::EngineScopeUtil::getSubsystem<AssetComposition>().countUnderDomain( test::kScratchDomain );
         snapshot._taskCount               = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getActiveTaskCount();

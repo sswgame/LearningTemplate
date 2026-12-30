@@ -16,6 +16,8 @@
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Engine/Data/Content/CookOutputResult.h"
+
 #include "Engine/Data/Content/CookJob.h"
 
 namespace sw

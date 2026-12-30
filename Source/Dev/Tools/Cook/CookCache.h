@@ -22,8 +22,10 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Dev/Engine/Data/Content/CookOutputResult.h"
+#include "Dev/Engine/Data/Content/CookSourceRules.h"
+
 #include "Engine/Data/Asset/Cook/CookRecord.h"
-#include "Engine/Data/Content/AssetCookPath.h"
 #include "Engine/Data/Content/CookJob.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -157,7 +159,8 @@ namespace sw
         template <typename CookFunction>
         [[nodiscard]] CookResult cookFile( const CookJobDesc& desc, string_view outputID, const AbsolutePath& outputPath, CookFunction&& cook, CookTagUse tagUse = CookTagUse::Always ) const
         {
-            const CookJobDesc jobDesc = desc.forOutput( outputID );
+            CookJobDesc jobDesc = desc;
+            jobDesc._output     = string( outputID );
             if ( reuseFreshOutput( jobDesc, tagUse, outputID, outputPath ) )
                 return record( outputID, CookResult::Reused );
             clearAssetCachesForJob();
@@ -174,7 +177,8 @@ namespace sw
         template <typename CookFunction>
         [[nodiscard]] CookResult cookStreamedFile( const CookJobDesc& desc, string_view outputID, string_view outputName, const AbsolutePath& outputPath, CookFunction&& cook ) const
         {
-            const CookJobDesc jobDesc = desc.forOutput( outputName );
+            CookJobDesc jobDesc = desc;
+            jobDesc._output     = string( outputName );
             if ( reuseFreshOutput( jobDesc, CookTagUse::Always, outputID, outputPath ) )
                 return record( outputID, CookResult::Reused );
             clearAssetCachesForJob();
@@ -184,7 +188,7 @@ namespace sw
         }
 
         /**
-         * @brief 쿠커 한 바퀴입니다. 루트를 검사하고 @p pass 의 소스를 경로순으로 훑어(`AssetCookPath::collectFilesToCook`) 소스마다 @p cookSource 를 부릅니다.
+         * @brief 쿠커 한 바퀴입니다. 루트를 검사하고 @p pass 의 소스를 경로순으로 훑어(`CookSourceRules::collectFilesToCook`) 소스마다 @p cookSource 를 부릅니다.
          * @param cookSource `( const CookSourceFile& source, PassResult& inoutPass )` — 소스 하나의 출력을 `cookFile` 로 만들고 결과를 @p inoutPass 에 센다.
          * @return 돌지 못했으면(`CookPassStatus`) 실패 하나를 센 결과입니다. 로그는 쿠커가 남긴다(돌지 못한 까닭 · 요약).
          * @details 언리얼 `UCookCommandlet` 이 패키지 루프 하나에 종류별 쿠킹을 맡기는 것과 같다. 쿠커는 무엇을 굽는지만 쓴다.

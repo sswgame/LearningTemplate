@@ -127,7 +127,7 @@ namespace sw
         // 실행 중에 세우는 데칼(탄흔 · 피 — `DecalComponent::spawnOnSurface`)은 씬에 없고 데칼 프리팹에만 있다. 씬 쿠킹과 같은 대조(`featureCheck`)를 여기서도 건다.
         const CookJobDesc   desc = CookJobDesc::make( CookerID::Prefab, reflectionDigest ); // 덮어쓰기 · 변형 합치기가 타입 표(필수 · 열쇠 칸)를 본다
         vector<string_view> listSourceSuffix;
-        AssetCookPath::appendSourceSuffixes( PrefabAsset::kAssetType, listSourceSuffix );
+        CookSourceRules::appendSourceSuffixes( PrefabAsset::kAssetType, listSourceSuffix );
         const CookCache::PassResult pass = cookCache.cookEachSource( CookPassDesc{ context._contentRoot, cookedDir, listSourceSuffix }, [&]( const CookSourceFile& source, CookCache::PassResult& inoutPass )
         {
             const AbsolutePath& normalized = source.getPath();

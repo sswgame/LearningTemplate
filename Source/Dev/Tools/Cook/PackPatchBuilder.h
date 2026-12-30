@@ -51,6 +51,19 @@ namespace sw
         SecretText            _privateKeyPEM;
     };
 
+    /** @brief 두 빌드 사이의 차이입니다. 두 목록 모두 경로 사전순으로 정렬돼 있습니다. */
+    struct PackDelta
+    {
+        vector<string> _listChangedPath{}; ///< 새로 생겼거나 내용이 바뀐 경로(패치 팩에 담는다)
+        vector<string> _listRemovedPath{}; ///< 목표 빌드에 없는 경로(패치 목록의 지움으로 적는다)
+
+        /**
+         * @brief 기본 빌드 @p listBase 에서 목표 빌드 @p listTarget 로 가는 차이를 셉니다.
+         * @details 한 목록 안에 같은 경로가 두 번 있으면 오류를 남기고 false 다(어느 쪽이 맞는지 정할 수 없다). 결과는 경로 사전순이다(같은 입력이면 같은 패치).
+         */
+        [[nodiscard]] static bool tryCompute( const vector<PackContentEntry>& listBase, const vector<PackContentEntry>& listTarget, PackDelta& outDelta );
+    };
+
     /** @brief 패치 만들기입니다. 상태가 없습니다. */
     REFLECT( DevReflect )
     struct PackPatchBuilder

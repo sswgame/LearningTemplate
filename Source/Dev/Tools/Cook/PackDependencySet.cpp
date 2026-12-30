@@ -15,6 +15,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Data/Asset/AssetReferenceFields.h"
+#include "Dev/Engine/Data/Serialization/Inherit/DataCatalogKeyTable.h"
+#include "Dev/Engine/System/Config/Pack/PackConfig.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
 
 #include "Engine/Base/EngineConstants.h"
@@ -23,7 +25,6 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
-#include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
@@ -31,7 +32,6 @@
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
-#include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/World/Object/Component/DeclarationCatalogSubsystem.h"
 
@@ -656,7 +656,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // PackDependencySet::Graph
     // ------------------------------------------------------------------------------
-    PackDependencySet::Graph::Graph( const AssetReferenceFields& params, const DataCatalogReferenceRules& catalogKeys, const PackCookRules& rules, const Files& files,
+    PackDependencySet::Graph::Graph( const AssetReferenceFields& params, const DataCatalogKeyTable& catalogKeys, const PackCookRules& rules, const Files& files,
                                      const ISource& source )
         : _params{ params }
         , _catalogKeys{ catalogKeys }

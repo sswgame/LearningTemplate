@@ -36,15 +36,6 @@ namespace sw
     class ByteReader;
     class ByteWriter;
 
-    /** @brief 쿠킹 출력 하나를 베이크 · 쓰는 함수(쿠커의 `cookFile` 함수 · 씬 곁 출력 쓰기)가 알리는 결과입니다. */
-    ENUM()
-    enum class CookOutputResult : uint8
-    {
-        Written, ///< 출력 파일을 썼다
-        Skipped, ///< 이 출력은 만들지 않는다(쿠킹 대상이 아니거나 바꿀 것이 없다). 기록을 남기지 않는다
-        Failed,  ///< 베이크하지 못했다(이유는 함수가 오류로 남긴다)
-    };
-
     /**
      * @brief 쿠킹 기록 · 작업 키의 형식입니다. 기록 줄 모양이나 키 기준 글을 바꾸면 판(`_version`) 하나를 올린다(언리얼 DDC 의 형식 버전 GUID 자리).
      * @details 작업 키 기준 글(`CookJob::makeKeyDescription`)과 기록 머리 줄(`CookRecord`)에는 판만 든다. 표 'SWCK' 는 글에 적지 않고, 판을 다른 저장 형식과 같은 `FormatDesc` 선언에 두려고 붙인 이름이다.
@@ -106,7 +97,7 @@ namespace sw
      * @class CookJobDesc
      * @brief 작업 키에 들어가는 쿠커 쪽 값입니다.
      * @details `_output` 은 같은 입력에서 만드는 출력을 가른다 — 문화권마다의 번역 표 · 클립마다의 정점 애니메이션은 입력이 똑같아, 이 칸이 없으면 한 DDC 열쇠에 서로 다른 바이트를
-     *          번갈아 썼다. `CookCache` 가 출력마다 채운다(`forOutput`). 요청 하나가 출력 하나이고 설정 해시가 그 요청인 작업(셰이더)은 비운다.
+     *          번갈아 썼다. `CookCache` 가 출력마다 채운다. 요청 하나가 출력 하나이고 설정 해시가 그 요청인 작업(셰이더)은 비운다.
      *          쿠커와 코드 지문은 만드는 함수(`make` · `makeShader`)만 채운다. 둘을 따로 고치면 이름과 지문이 어긋나고, 빈 값은 지문 0 의 키가 된다.
      */
     class CookJobDesc
@@ -138,14 +129,6 @@ namespace sw
          * @details 지문 0 은 계약 위반으로 멈춘다.
          */
         SW_API static CookJobDesc makeShader( uint64 toolchainDigest, string_view target, uint64 settingsHash );
-
-        /** @brief 출력 @p output 을 만드는 작업의 값입니다. */
-        [[nodiscard]] CookJobDesc forOutput( string_view output ) const
-        {
-            CookJobDesc desc = *this;
-            desc._output     = string( output );
-            return desc;
-        }
 
         CookerID getCooker() const { return _cooker; }
         /** @brief 쿠커 코드의 지문입니다 — 코드가 바뀌면 그 쿠커의 결과가 모두 다시 베이크된다. 0 이 아니다. */

@@ -7,6 +7,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Data/Content/CookSourceRules.h"
+
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 
@@ -43,7 +45,7 @@ namespace sw::editor
                 if ( rule._mode == EditorAssetMatchMode::CookableSource )
                 {
                     vector<string_view> listSuffix{};
-                    AssetCookPath::appendSourceSuffixes( *rule._pEngineType, listSuffix );
+                    CookSourceRules::appendSourceSuffixes( *rule._pEngineType, listSuffix );
                     for ( const string_view suffix : listSuffix )
                     {
                         func( suffix );

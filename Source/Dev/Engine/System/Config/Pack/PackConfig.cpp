@@ -1,14 +1,16 @@
 #include "pch.h"
 
-#include "Engine/System/Config/Pack/PackConfig.h"
+#include "Dev/Engine/System/Config/Pack/PackConfig.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/PathRules.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/Pack/PackStreamWriter.h"
+#include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -87,6 +89,17 @@ namespace sw
         return true;
     }
 
+    vector<string> PackCookRules::collectGameOwnedPackRoots( const ContentPackList& packs )
+    {
+        vector<string> listPackRoot;
+        for ( const ContentPackList::Entry& pack : packs.getPacks() )
+        {
+            if ( ContentPackList::isSharedPack( pack._packRoot ) == false )
+                listPackRoot.push_back( pack._packRoot );
+        }
+        return listPackRoot;
+    }
+
     void PackCompressionSettings::validate( ValidationContext& context ) const
     {
         if ( ( _blockSize & ( _blockSize - 1 ) ) != 0 )
@@ -137,21 +150,5 @@ namespace sw
     ScanDepth PackExcludeRule::getDepth() const
     {
         return _bRecursive ? ScanDepth::Recursive : ScanDepth::TopOnly;
-    }
-
-    expected<PackEntryStorage> PackEntryStorageRule::select( string_view relativePath, const vector<string>& listStoredExtension )
-    {
-        for ( const string& extension : listStoredExtension )
-        {
-            if ( StringUtil::endsWith( relativePath, extension, TextCase::IgnoreCase ) )
-                return PackEntryStorage::Stored;
-        }
-        if ( StringUtil::endsWith( relativePath, kRangeReadExtension, TextCase::IgnoreCase ) )
-        {
-            SW_LOG_ERROR_ID( "PackEntryStorageRule.CompressedTextureEntry", "Pack: '%#' would be block-compressed - mip streaming reads texture ranges; add '.dds' to the stored extensions",
-                             relativePath );
-            return unexpected( Error{ Error::Type::InvalidArgument, "a range-read texture must be stored uncompressed", relativePath } );
-        }
-        return PackEntryStorage::Blocks;
     }
 } // namespace sw

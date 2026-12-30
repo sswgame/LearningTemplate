@@ -211,9 +211,6 @@ namespace sw
          */
         virtual size_t resetGameInstanceValues() { return 0; }
 
-        /** @brief 세지 않는 사유입니다(`isCounted` 면 nullptr). */
-        const utf8* findUncountedReason() const { return _pUncountedReason; }
-
     protected:
         /** @brief 이 캐시의 계측 칸입니다. 조회가 적중이면 `recordHit`, 새로 읽거나 지으면 `recordMiss`, `clear` 에서 `recordClear` 를 부릅니다. 세지 않는 캐시는 빈 핸들이라 기록이 아무 일도 하지 않습니다. */
         const CacheStatsHandle& getCacheStats() const { return _stats; }

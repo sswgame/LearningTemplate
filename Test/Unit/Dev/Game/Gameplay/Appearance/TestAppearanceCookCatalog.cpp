@@ -4,8 +4,9 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/System/Config/Pack/PackConfig.h"
+
 #include "Engine/System/Config/ConfigReader.h"
-#include "Engine/System/Config/Pack/PackConfig.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"

@@ -52,8 +52,7 @@ namespace sw
         // 열거값의 보일 글(`ENUMERATOR( DisplayName = "…" )`). 키는 실행 중에 열거자 이름으로 만들므로 메타가 없는 배포도 쿠킹된 표에서 글을 얻는다.
         // 언리얼 `UEnum::GetDisplayNameTextByValue` 가 `UObjectDisplayNames` 표를 `<열거형>.<열거자>` 로 찾는 것과 같은 자리다(유니티 `InspectorName` 은 현지화가 없다).
         // ------------------------------------------------------------------------------
-        static constexpr const utf8* kEnumNamespace     = "Enum";
-        static constexpr const utf8* kEnumTooltipSuffix = "Tooltip";
+        static constexpr const utf8* kEnumNamespace = "Enum";
 
         /** @brief 열거자의 보일 글 키 `Enum.<열거형>.<열거자>` 입니다. 수집기(`TextGatherer`)와 실행 조회가 이 하나로 만든다. */
         static string makeEnumKey( string_view enumName, string_view enumeratorName );
@@ -62,8 +61,6 @@ namespace sw
          * @details 돌려준 포인터는 표 · 메타 · intern 된 이름의 것이라 오래 산다. 정보가 없거나 범위 밖이면 공통 키 `Enum.Unknown` 의 글입니다.
          */
         static const utf8* findEnum( const EnumInfo* pInfo, int64 value );
-        /** @brief 값의 툴팁(`ENUMERATOR( Tooltip = "…" )`, 키 `Enum.<열거형>.<열거자>.Tooltip`)입니다. 툴팁은 에디터만 그린다 — 메타에 적지 않았으면(배포 포함) 빈 글입니다. */
-        static const utf8* findEnumTooltip( const EnumInfo* pInfo, int64 value );
 
         template <typename E>
         static string makeEnumKey( E value )
@@ -74,11 +71,6 @@ namespace sw
         static const utf8* findEnum( E value )
         {
             return findEnum( EnumNameCache::findEnumInfo<E>(), static_cast<int64>( value ) );
-        }
-        template <typename E>
-        static const utf8* findEnumTooltip( E value )
-        {
-            return findEnumTooltip( EnumNameCache::findEnumInfo<E>(), static_cast<int64>( value ) );
         }
 
     private:

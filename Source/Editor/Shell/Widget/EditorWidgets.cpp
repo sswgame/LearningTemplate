@@ -19,6 +19,7 @@
 #include "Core/Time/Duration.h"
 
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
+#include "Editor/Base/Localization/EditorDataLocalization.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/Selection/EditorDragPayload.h"
 #include "Editor/Base/Workspace/Selection/ListSelection.h"
@@ -1495,7 +1496,7 @@ namespace sw::editor
                 inoutValue = enumerator._value;
                 bChanged   = true;
             }
-            drawTooltip( LocalizedText::findEnumTooltip( pInfo, enumerator._value ) );
+            drawTooltip( EditorDataLocalization::findEnumTooltip( pInfo, enumerator._value ) );
             if ( bSelected )
                 ImGui::SetItemDefaultFocus();
         }

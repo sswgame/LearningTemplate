@@ -10,6 +10,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Base/Localization/EditorDataLocalization.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
@@ -89,7 +90,7 @@ namespace sw::editor
                     bEdited = true;
                 }
                 EditorAutomationTags::record( pMark );
-                if ( pTooltip != nullptr && pTooltip[0] != 0 ) // 툴팁이 없는 칸은 빈 글이다(`LocalizedText::findEnumTooltip`)
+                if ( pTooltip != nullptr && pTooltip[0] != 0 ) // 툴팁이 없는 칸은 빈 글이다(`EditorDataLocalization::findEnumTooltip`)
                     EditorWidgets::drawTooltip( pTooltip );
                 return bEdited;
             }
@@ -710,7 +711,7 @@ namespace sw::editor
                     continue;
                 string     text       = edit.getFieldText( view._field );
                 const bool bCommitted = SequencerPanelInternal::drawItemField( EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( view._field ), view._pStableID ), text,
-                                                                               LocalizedText::findEnumTooltip( view._field ), view._pDropExtension, view._pMark );
+                                                                               EditorDataLocalization::findEnumTooltip( EnumNameCache::findEnumInfo<SequenceItemField>(), static_cast<int64>( view._field ) ), view._pDropExtension, view._pMark );
                 // 에셋 칸은 반쯤 친 경로가 값이 될 수 없다 — 칸을 떠날 때 넣는다(받지 않는 경로면 값이 그대로다). 글 칸은 치는 동안에도 사본이 따라가 필수 칸 안내가 바로 바뀐다.
                 if ( bCommitted || view._field != SequenceItemField::Prefab )
                     (void)edit.setFieldText( view._field, text );

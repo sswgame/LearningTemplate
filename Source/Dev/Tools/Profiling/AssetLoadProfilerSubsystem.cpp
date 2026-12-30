@@ -2,7 +2,6 @@
 
 #include "Dev/Tools/Profiling/AssetLoadProfilerSubsystem.h"
 
-#include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/ScopedDeferredLog.h"
@@ -26,6 +25,25 @@ namespace sw
         float64 toMillis( uint64 nanos )
         {
             return static_cast<float64>( nanos ) / constant::time::kNanosecondsPerMillisecond;
+        }
+
+        /** @brief 로드 하나(`AssetLoadRecord`)나 종류 누적(`AssetLoadTypeSummary`)의 단계 시간 합입니다. */
+        template <typename TLoad>
+        uint64 sumPhases( const TLoad& load )
+        {
+            uint64 total = 0;
+            for ( const uint64 nanos : load._arrPhaseNanos )
+            {
+                total += nanos;
+            }
+            return total;
+        }
+
+        /** @brief 단계 시간 합이 긴 것을 앞에 두는 차례입니다. */
+        template <typename TLoad>
+        bool isSlower( const TLoad& lhs, const TLoad& rhs )
+        {
+            return sumPhases( lhs ) > sumPhases( rhs );
         }
 
         /**
@@ -137,7 +155,7 @@ namespace sw
                 pEntry = &_listType.back();
             }
             AssetLoadTypeSummary& summary = pEntry->_summary;
-            const uint64          total   = record.computeTotalNanoseconds();
+            const uint64          total   = sumPhases( record );
             for ( const AssetLoadPhase phase : EnumRange<AssetLoadPhase>{} )
             {
                 summary._arrPhaseNanos[phase] += record._arrPhaseNanos[phase];
@@ -150,11 +168,11 @@ namespace sw
             summary._failedCount += record._bSucceeded == SW_FALSE ? 1u : 0u;
 
             // 가장 느린 것들 — 자리가 있거나 가장 빠른 것보다 느리면 넣고 다시 줄 세운다.
-            const bool bFits = _listSlowest.size() < kSlowestCount || total > _listSlowest.back().computeTotalNanoseconds();
+            const bool bFits = _listSlowest.size() < kSlowestCount || total > sumPhases( _listSlowest.back() );
             if ( bFits )
             {
                 _listSlowest.push_back( record );
-                VectorUtil::sort<SortStability::Stable>( _listSlowest, Descending<&AssetLoadRecord::computeTotalNanoseconds>{} );
+                VectorUtil::sort<SortStability::Stable>( _listSlowest, isSlower<AssetLoadRecord> );
                 if ( _listSlowest.size() > kSlowestCount )
                     _listSlowest.resize( kSlowestCount );
             }
@@ -182,7 +200,7 @@ namespace sw
                     outListSummary.push_back( entry._summary );
             }
         }
-        VectorUtil::sort<SortStability::Stable>( outListSummary, Descending<&AssetLoadTypeSummary::computeTotalNanoseconds>{} );
+        VectorUtil::sort<SortStability::Stable>( outListSummary, isSlower<AssetLoadTypeSummary> );
     }
 
     void AssetLoadProfilerSubsystem::collectSlowest( vector<AssetLoadRecord>& outListRecord ) const
@@ -206,7 +224,7 @@ namespace sw
         for ( const AssetLoadTypeSummary& summary : listSummary )
         {
             SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.TypeSummary", "[AssetLoad]   %# %# %# %# %# %# %# %# %# %#", summary._type.c_str(), summary._count, summary._asyncCount, summary._failedCount,
-                            summary._bytes, toMillis( summary.computeTotalNanoseconds() ),
+                            summary._bytes, toMillis( sumPhases( summary ) ),
                             toMillis( summary._arrPhaseNanos[AssetLoadPhase::IO] ), toMillis( summary._arrPhaseNanos[AssetLoadPhase::Decode] ),
                             toMillis( summary._arrPhaseNanos[AssetLoadPhase::Upload] ), toMillis( summary._maxTotalNanos ) );
         }
@@ -215,7 +233,7 @@ namespace sw
         SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SlowestTotalMsIo", "[AssetLoad] slowest — total_ms io_ms decode_ms upload_ms bytes async type path" );
         for ( const AssetLoadRecord& record : listSlowest )
         {
-            SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SlowestLoad", "[AssetLoad]   %# %# %# %# %# %# %# %#", toMillis( record.computeTotalNanoseconds() ),
+            SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SlowestLoad", "[AssetLoad]   %# %# %# %# %# %# %# %#", toMillis( sumPhases( record ) ),
                             toMillis( record._arrPhaseNanos[AssetLoadPhase::IO] ), toMillis( record._arrPhaseNanos[AssetLoadPhase::Decode] ),
                             toMillis( record._arrPhaseNanos[AssetLoadPhase::Upload] ), record._bytes, record._bAsync != SW_FALSE ? "async" : "sync",
                             record._type.c_str(), record._path.c_str() );

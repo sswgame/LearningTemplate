@@ -29,7 +29,7 @@ namespace sw
     };
 
     /** @brief 로드 한 번의 기록입니다. */
-    struct SW_API AssetLoadRecord
+    struct AssetLoadRecord
     {
         string                            _path{};
         hashed_string                     _type{}; ///< "Texture" · "Mesh" · "Material" · "Prefab" · "Scene" …
@@ -37,8 +37,6 @@ namespace sw
         uint64                            _bytes{ 0 };
         uint8                             _bAsync{ SW_FALSE }; ///< 워커 스레드에서 읽었다(스트리밍 · 비동기 씬)
         uint8                             _bSucceeded{ SW_TRUE };
-
-        uint64 computeTotalNanoseconds() const;
     };
 
     /**

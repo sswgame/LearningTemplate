@@ -395,7 +395,7 @@ namespace sw::editor
     void DataTableViewModel::confirmTranslation( LocalizationRecord& record, size_t cultureIndex )
     {
         const TranslationState state = record._listState[cultureIndex];
-        if ( TranslationTable::needsConfirmation( state ) == false )
+        if ( LocalizationTools::needsConfirmation( state ) == false )
             return;
         const LocalizationRecord before = record;
         record._listState[cultureIndex] = TranslationState::Current;

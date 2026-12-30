@@ -190,7 +190,7 @@ add_custom_target(SwClientOnlyTypeNames DEPENDS "${client_only_names_header}")
 set_target_properties(SwClientOnlyTypeNames PROPERTIES FOLDER "CMakePredefinedTargets")
 set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/World/Object/GameObject/Serialization/ObjectStateSerializer.cpp" PROPERTIES OBJECT_DEPENDS "${client_only_names_header}")
 
-# 카탈로그 키 표(`DataCatalogReferenceRules::load`) — `CatalogKey<Tag>` 칸이 가리키는 카탈로그 원소를 C++ 선언과 카탈로그 읽기 코드에서 만들어 Engine 이미지에 굽는다. 쿠킹은 게임 모듈을 올리기 전에 돌아
+# 카탈로그 키 표(EngineDev 의 `DataCatalogKeyTable::makeBuilt`) — `CatalogKey<Tag>` 칸이 가리키는 카탈로그 원소를 C++ 선언과 카탈로그 읽기 코드에서 만들어 EngineDev 이미지에 굽는다(기다리는 쪽은 Source/Dev/Engine/CMakeLists.txt). 쿠킹은 게임 모듈을 올리기 전에 돌아
 # 리플렉션을 볼 수 없다. 표가 구성마다 달라지지 않게 짓지 않는 모듈의 소스도 모두 넘긴다. 표에 닿지 않는 편집은 생성기가 지문으로 건너뛴다.
 sw_glob_source_tree(list_catalog_key_source RECURSE "${CMAKE_SOURCE_DIR}/Source/*.h" "${CMAKE_SOURCE_DIR}/Source/*.cpp")
 list(FILTER list_catalog_key_source EXCLUDE REGEX "${SW_TEST_SOURCE_REGEX}")
@@ -210,7 +210,6 @@ add_custom_command(
 )
 add_custom_target(SwCatalogKeyTable DEPENDS "${catalog_key_header}")
 set_target_properties(SwCatalogKeyTable PROPERTIES FOLDER "CMakePredefinedTargets")
-set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Data/Serialization/Inherit/DataCatalogReferenceRules.cpp" PROPERTIES OBJECT_DEPENDS "${catalog_key_header}")
 
 # 상속 합치기 규칙 표(`DataInheritanceSchema::findDeclared`) — 리플렉션 형식마다의 규칙을 선언에서 만들어 Engine 이미지에 굽는다. 위 표와 같은 까닭으로 같은 소스 목록을 넘긴다.
 set(inheritance_rule_header "${SW_GENERATED_DIR}/engineabi/InheritanceRuleTable.gen.h")
@@ -226,8 +225,8 @@ add_custom_command(
 add_custom_target(SwInheritanceRuleTable DEPENDS "${inheritance_rule_header}")
 set_target_properties(SwInheritanceRuleTable PROPERTIES FOLDER "CMakePredefinedTargets")
 set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Data/Serialization/Inherit/DataInheritance.cpp" PROPERTIES OBJECT_DEPENDS "${inheritance_rule_header}")
-set(list_engine_header_step SwCookCodeDigest SwClientOnlyTypeNames SwCatalogKeyTable SwInheritanceRuleTable) # 리플렉션 파서(8)도 기다린다
-add_dependencies(Engine ${list_engine_header_step}) # 네 헤더를 읽는 층 부분이 이 의존을 그대로 받는다(sw_copy_owner_compile_settings)
+set(list_engine_header_step SwCookCodeDigest SwClientOnlyTypeNames SwInheritanceRuleTable) # 리플렉션 파서(8)도 기다린다
+add_dependencies(Engine ${list_engine_header_step}) # 세 헤더를 읽는 층 부분이 이 의존을 그대로 받는다(sw_copy_owner_compile_settings)
 
 # `Source/Engine` 자체는 include 경로가 아니다 — `#include "pch.h"` 만 진입 헤더로 푼다(소비하는 타깃 모두가 받는다).
 sw_add_pch_entry_folder(Engine PUBLIC engine "Engine/pch.h")
@@ -375,7 +374,7 @@ sw_add_reflection_step(Engine
 	MODULE Engine
 	SCAN_DIRS "${CMAKE_SOURCE_DIR}/Source/Foundation"
 )
-# 파서는 .cpp 도 읽으므로 그 .cpp 가 include 하는 생성 헤더가 먼저 있어야 한다(빈 빌드 폴더에서 `CatalogKeyTable.gen.h` 가 없어 졌다). 표가 바뀐 것은 파서의 DEPFILE 이 본다.
+# 파서는 .cpp 도 읽으므로 그 .cpp 가 include 하는 생성 헤더가 먼저 있어야 한다(빈 빌드 폴더에서 생성 헤더가 없어 졌다). 표가 바뀐 것은 파서의 DEPFILE 이 본다.
 add_dependencies(Engine_ReflectionGen ${list_engine_header_step})
 sw_add_reflect_builtins_step(Engine)
 
