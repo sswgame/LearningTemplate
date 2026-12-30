@@ -36,7 +36,7 @@ namespace sw
         /**
          * @struct CardRow
          * @brief 카드 한 줄의 고르기와 모습입니다. 전투의 손패와 갈림길 판의 자리가 함께 씁니다.
-         * @details 카드 크기 · 들림 · 고르는 문턱 · 상대 자리가 두 뷰에서 같다. 줄 사이 간격만 뷰마다 다르다.
+         * @details 카드 크기 · 간격 · 들림 · 고르는 문턱 · 상대 자리가 두 뷰에서 같다.
          */
         struct CardRow
         {
@@ -44,6 +44,7 @@ namespace sw
             static constexpr float32 kCardWidth     = 1.0f;  ///< 카드 폭(m)
             static constexpr float32 kCardLength    = 1.5f;  ///< 카드 길이(m)
             static constexpr float32 kCardThickness = 0.05f; ///< 카드 두께(m)
+            static constexpr float32 kCardSpacing   = 1.1f;  ///< 카드 사이 간격(m). 가장 긴 줄(쉼터는 덱 전부 + 1 장)이 같은 카메라에 더 들어오게 좁은 쪽이다
             static constexpr float32 kPickedLift    = 0.4f;  ///< 고른 카드를 들어 올리는 높이(m)
             static constexpr float32 kEnemyZ        = 5.0f;  ///< 상대 자리(m)
 
@@ -53,10 +54,10 @@ namespace sw
             static int32 movePick( AxisStepEdge& edge, float32 axis, int32 picked, int32 count ) { return clampPick( picked + edge.consume( axis, kPickThreshold ), count ); }
 
             /** @brief 가운데 맞춘 @p count 장 가운데 @p index 번째 카드를 보입니다. */
-            static void showCard( PrefabViewPool& views, GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, int32 index, int32 count, float32 spacing, bool bPicked, const SRGBColor& color )
+            static void showCard( PrefabViewPool& views, GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, int32 index, int32 count, bool bPicked, const SRGBColor& color )
             {
-                const float32 firstX = -0.5f * spacing * static_cast<float32>( count - 1 );
-                const float3  position{ firstX + spacing * static_cast<float32>( index ), bPicked ? kPickedLift : 0.0f, 0.0f };
+                const float32 firstX = -0.5f * kCardSpacing * static_cast<float32>( count - 1 );
+                const float3  position{ firstX + kCardSpacing * static_cast<float32>( index ), bPicked ? kPickedLift : 0.0f, 0.0f };
                 (void)views.show( manager, prefab, AbsolutePosition{ position }, float3{ kCardWidth, kCardThickness, kCardLength }, 0.0f, color );
             }
 
@@ -108,9 +109,8 @@ namespace sw
     class CardBattleViewComponent : public GameModeViewComponent
     {
     private:
-        static constexpr float32 kCardSpacing = 1.2f;  ///< 손패 사이 간격(m)
-        static constexpr float32 kPileX       = -5.0f; ///< 뽑을 더미 자리(m)
-        static constexpr float32 kDiscardX    = 5.0f;  ///< 버린 더미 자리(m)
+        static constexpr float32 kPileX    = -5.0f; ///< 뽑을 더미 자리(m)
+        static constexpr float32 kDiscardX = 5.0f;  ///< 버린 더미 자리(m)
 
     public:
         REFLECT_BODY();
@@ -208,7 +208,7 @@ namespace sw
             const bool       bPicked = handIndex == _selectedCard;
             const SRGBColor& color   = bPicked ? _pickedColor : director.isPlayable( handIndex ) ? _playableColor
                                                                                                  : _disabledColor;
-            CardRow::showCard( _cardViews, manager, _cardPrefab, handIndex, count, kCardSpacing, bPicked, color );
+            CardRow::showCard( _cardViews, manager, _cardPrefab, handIndex, count, bPicked, color );
         }
         // 더미는 장수만큼 두꺼운 한 덩이로 보인다.
         const auto showPile = [&]( float32 x, const CardPile& pile )
@@ -252,9 +252,6 @@ namespace sw
     REFLECT( Category = "CardGame", DisplayName = "Card Run View", Tooltip = "Client side of a deck building run: shows the choices of the current step and sends picks to the director" )
     class CardRunViewComponent : public GameModeViewComponent
     {
-    private:
-        static constexpr float32 kCardSpacing = 1.1f; ///< 자리 사이 간격(m)
-
     public:
         REFLECT_BODY();
 
@@ -382,7 +379,7 @@ namespace sw
                 color = _markedColor;
             if ( bPicked )
                 color = _pickedColor;
-            CardRow::showCard( _cardViews, manager, _cardPrefab, slot, count, kCardSpacing, bPicked, color );
+            CardRow::showCard( _cardViews, manager, _cardPrefab, slot, count, bPicked, color );
         }
         if ( director.findBattle() != nullptr )
             CardRow::showEnemy( _enemyViews, manager, _enemyPrefab, _enemyColor );
