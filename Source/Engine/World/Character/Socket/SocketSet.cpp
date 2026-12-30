@@ -58,31 +58,28 @@ namespace sw
 
     namespace
     {
-        struct SocketSetInternal
+        /** @brief 위층 항목에서 적은 필드만 아래층 항목에 옮깁니다. */
+        void mergeSocket( SocketDef& inoutLower, const SocketDef& upper )
         {
-            /** @brief 위층 항목에서 적은 필드만 아래층 항목에 옮깁니다. */
-            static void mergeSocket( SocketDef& inoutLower, const SocketDef& upper )
-            {
-                const SocketFieldBit mask = upper._fieldMask;
-                if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Parent ) )
-                    inoutLower._parent = upper._parent;
-                if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Type ) )
-                    inoutLower._type = upper._type;
-                if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Translation ) )
-                    inoutLower._translation = upper._translation;
-                if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Rotation ) )
-                    inoutLower._rotation = upper._rotation;
-                if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Scale ) )
-                    inoutLower._scale = upper._scale;
-                if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Preview ) )
-                    inoutLower._previewMesh = upper._previewMesh;
-                if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Fallback ) )
-                    inoutLower._listFallback = upper._listFallback;
-                if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Anchor ) )
-                    inoutLower._anchor = upper._anchor;
-                inoutLower._fieldMask |= mask;
-            }
-        };
+            const SocketFieldBit mask = upper._fieldMask;
+            if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Parent ) )
+                inoutLower._parent = upper._parent;
+            if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Type ) )
+                inoutLower._type = upper._type;
+            if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Translation ) )
+                inoutLower._translation = upper._translation;
+            if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Rotation ) )
+                inoutLower._rotation = upper._rotation;
+            if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Scale ) )
+                inoutLower._scale = upper._scale;
+            if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Preview ) )
+                inoutLower._previewMesh = upper._previewMesh;
+            if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Fallback ) )
+                inoutLower._listFallback = upper._listFallback;
+            if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Anchor ) )
+                inoutLower._anchor = upper._anchor;
+            inoutLower._fieldMask |= mask;
+        }
     } // namespace
 
     bool SocketTypeTable::loadFromAsset( const AssetID& assetID )
@@ -337,7 +334,7 @@ namespace sw
         {
             SocketDef* pLowerSocket = VectorUtil::findBy<&SocketDef::_name>( _listSocket, upperSocket._name );
             if ( pLowerSocket != nullptr )
-                SocketSetInternal::mergeSocket( *pLowerSocket, upperSocket );
+                mergeSocket( *pLowerSocket, upperSocket );
             else
                 _listSocket.push_back( upperSocket );
         }

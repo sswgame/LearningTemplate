@@ -13,19 +13,16 @@ namespace sw
 {
     namespace
     {
-        struct CommandletRegistrationInternal
+        /** @brief @p commandLine 이 청한 등록 작업 가운데 우선순위가 가장 앞선 것입니다(`selectAndRun` 이 고를 것). 없으면 nullptr 입니다. */
+        const CommandletRegistration* findFirstRequested( const CommandLine& commandLine )
         {
-            /** @brief @p commandLine 이 청한 등록 작업 가운데 우선순위가 가장 앞선 것입니다(`selectAndRun` 이 고를 것). 없으면 nullptr 입니다. */
-            static const CommandletRegistration* findFirstRequested( const CommandLine& commandLine )
+            for ( const CommandletRegistration* pTask : CommandletRegistration::getEntries().getItems() )
             {
-                for ( const CommandletRegistration* pTask : CommandletRegistration::getEntries().getItems() )
-                {
-                    if ( pTask->_pIsRequested( commandLine ) )
-                        return pTask;
-                }
-                return nullptr;
+                if ( pTask->_pIsRequested( commandLine ) )
+                    return pTask;
             }
-        };
+            return nullptr;
+        }
     } // namespace
 
     CommandletState::CommandletState()
@@ -74,12 +71,12 @@ namespace sw
 
     bool CommandletRegistration::isAnyRequested( const CommandLine& commandLine )
     {
-        return CommandletRegistrationInternal::findFirstRequested( commandLine ) != nullptr;
+        return findFirstRequested( commandLine ) != nullptr;
     }
 
     ModuleOpenMode CommandletRegistration::findModuleOpenMode( const CommandLine& commandLine )
     {
-        const CommandletRegistration* pTask = CommandletRegistrationInternal::findFirstRequested( commandLine );
+        const CommandletRegistration* pTask = findFirstRequested( commandLine );
         return pTask != nullptr ? pTask->_moduleOpenMode : ModuleOpenMode::ShadowCopy;
     }
 

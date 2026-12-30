@@ -26,28 +26,25 @@ namespace sw
 {
     namespace
     {
-        struct TileMapComponentInternal
+        constexpr StateFormatDesc kTileMapStateFormat{ "TMAP" };
+
+        /** @brief 칠한 칸 하나의 상태입니다. */
+        struct PaintedCell
         {
-            static constexpr StateFormatDesc kStateFormat{ "TMAP" };
-
-            /** @brief 칠한 칸 하나의 상태입니다. */
-            struct PaintedCell
-            {
-                uint32        _index{ 0 };
-                hashed_string _brush{}; ///< 빈 이름이면 지운 칸
-            };
-
-            /** @brief 만든 청크 배치마다 @p func 를 부릅니다(빈 청크는 nullptr 라 건너뛴다). */
-            template <typename TFunc>
-            static void forEachBatch( vector<unique_ptr<SpriteInstanceBatch>>& listBatch, TFunc&& func )
-            {
-                for ( unique_ptr<SpriteInstanceBatch>& pBatch : listBatch )
-                {
-                    if ( pBatch != nullptr )
-                        func( *pBatch );
-                }
-            }
+            uint32        _index{ 0 };
+            hashed_string _brush{}; ///< 빈 이름이면 지운 칸
         };
+
+        /** @brief 만든 청크 배치마다 @p func 를 부릅니다(빈 청크는 nullptr 라 건너뛴다). */
+        template <typename TFunc>
+        void forEachBatch( vector<unique_ptr<SpriteInstanceBatch>>& listBatch, TFunc&& func )
+        {
+            for ( unique_ptr<SpriteInstanceBatch>& pBatch : listBatch )
+            {
+                if ( pBatch != nullptr )
+                    func( *pBatch );
+            }
+        }
     } // namespace
 
     TileMapComponent::TileMapComponent( GameObject& owner )
@@ -234,7 +231,7 @@ namespace sw
         // 패스 · 레이어 값은 지금 배치에 다시 싣는다(배치가 값이 바뀐 항목을 더티로 표시한다). 다시 짓지 않는다.
         if ( propertyName == SW_PROPERTY_NAME( TileMapComponent, _renderFlags ) )
         {
-            TileMapComponentInternal::forEachBatch( _listChunkBatch, [this]( SpriteInstanceBatch& batch )
+            forEachBatch( _listChunkBatch, [this]( SpriteInstanceBatch& batch )
             { batch.setOwnerComponent( this, _renderFlags ); } );
             return;
         }
@@ -261,7 +258,7 @@ namespace sw
 
     void TileMapComponent::markAllChunksDirty()
     {
-        TileMapComponentInternal::forEachBatch( _listChunkBatch, []( SpriteInstanceBatch& batch )
+        forEachBatch( _listChunkBatch, []( SpriteInstanceBatch& batch )
         { batch.markAllEntriesDirty(); } );
     }
 
@@ -340,7 +337,7 @@ namespace sw
         }
         else
         {
-            TileMapComponentInternal::forEachBatch( _listChunkBatch, []( SpriteInstanceBatch& batch )
+            forEachBatch( _listChunkBatch, []( SpriteInstanceBatch& batch )
             { batch.shutdown(); } );
         }
         _listChunkBatch.clear();
@@ -399,8 +396,7 @@ namespace sw
 
     void TileMapComponent::serializeState( StateIO& io )
     {
-        using Internal = TileMapComponentInternal;
-        vector<Internal::PaintedCell> listCell;
+        vector<PaintedCell> listCell;
         if ( io.isWriting() )
         {
             const vector<TileBrush>& listBrush = getTileSet().getBrushes();
@@ -409,13 +405,13 @@ namespace sw
                 if ( _listPaintedFlag[index] == SW_FALSE )
                     continue;
                 const uint16 brush = _listBrushIndex[index];
-                listCell.push_back( Internal::PaintedCell{ static_cast<uint32>( index ), brush > 0 ? listBrush[brush - 1u]._name : hashed_string{} } );
+                listCell.push_back( PaintedCell{ static_cast<uint32>( index ), brush > 0 ? listBrush[brush - 1u]._name : hashed_string{} } );
             }
             if ( listCell.empty() )
                 return; // 칠하지 않은 맵은 파일에서 그대로 선다
         }
-        io.header( Internal::kStateFormat );
-        io.list( listCell, []( StateIO& entryIO, Internal::PaintedCell& cell )
+        io.header( kTileMapStateFormat );
+        io.list( listCell, []( StateIO& entryIO, PaintedCell& cell )
         {
             entryIO.value( cell._index );
             entryIO.value( cell._brush );
@@ -424,7 +420,7 @@ namespace sw
             return;
         io.end();
         // 맵이 줄었거나 브러시가 사라진 세이브는 통째로 거절한다 — 반쯤 칠한 맵을 남기지 않는다.
-        for ( const Internal::PaintedCell& cell : listCell )
+        for ( const PaintedCell& cell : listCell )
         {
             const bool bKnownCell = cell._index < _listPaintedFlag.size() && ( cell._brush.empty() || getTileSet().findBrush( cell._brush ).has_value() );
             if ( io.validate( bKnownCell ) == false )
@@ -432,7 +428,7 @@ namespace sw
         }
         if ( io.isOk() == false )
             return;
-        for ( const Internal::PaintedCell& cell : listCell )
+        for ( const PaintedCell& cell : listCell )
         {
             const uint32 width = static_cast<uint32>( _map._width );
             (void)setTileBrush( static_cast<int32>( cell._index % width ), static_cast<int32>( cell._index / width ), cell._brush.c_str() ); // 칸 · 브러시는 위에서 봤다

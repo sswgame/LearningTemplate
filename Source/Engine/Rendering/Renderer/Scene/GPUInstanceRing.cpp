@@ -11,40 +11,37 @@ namespace sw
 {
     namespace
     {
-        struct GPUInstanceRingInternal
+        /// @brief 따라잡기 복사를 나누는 블록 크기(인스턴스 수)입니다. 블록 하나 이하는 나누지 않습니다.
+        constexpr size_t kCopyBlockInstanceCount = 1024;
+
+        struct CopyJob
         {
-            /// @brief 따라잡기 복사를 나누는 블록 크기(인스턴스 수)입니다. 블록 하나 이하는 나누지 않습니다.
-            static constexpr size_t kCopyBlockInstanceCount = 1024;
+            GPUInstance*       _pTarget{ nullptr };
+            const GPUInstance* _pSource{ nullptr };
+            size_t             _count{ 0 };
 
-            struct CopyJob
+            void copyBlocks( uint32 start, uint32 end ) const
             {
-                GPUInstance*       _pTarget{ nullptr };
-                const GPUInstance* _pSource{ nullptr };
-                size_t             _count{ 0 };
-
-                void copyBlocks( uint32 start, uint32 end ) const
-                {
-                    const size_t first = start * kCopyBlockInstanceCount;
-                    const size_t last  = MathUtil::min( end * kCopyBlockInstanceCount, _count );
-                    Memory::copy( _pTarget + first, _pSource + first, ( last - first ) * sizeof( GPUInstance ) );
-                }
-            };
-
-            /** @brief 인스턴스 `count` 칸을 작업 풀에 블록으로 나눠 복사하고 끝날 때까지 기다립니다. 통째 복사는 수천 칸이라 게임 스레드 혼자 하면 프레임 구간에 보입니다. */
-            static void copyInstances( GPUInstance* pTarget, const GPUInstance* pSource, size_t count )
-            {
-                // 부분 갱신의 구간은 대부분 몇 칸이라 작업 풀을 거치지 않는다. 0 칸(빈 발행본)도 여기서 끝난다.
-                if ( count <= kCopyBlockInstanceCount )
-                {
-                    if ( count > 0 )
-                        Memory::copy( pTarget, pSource, count * sizeof( GPUInstance ) );
-                    return;
-                }
-                CopyJob      job{ pTarget, pSource, count };
-                const uint32 blockCount = static_cast<uint32>( ( count + kCopyBlockInstanceCount - 1 ) / kCopyBlockInstanceCount );
-                EngineThreadAccess::parallelFor( blockCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &CopyJob::copyBlocks, &job ) );
+                const size_t first = start * kCopyBlockInstanceCount;
+                const size_t last  = MathUtil::min( end * kCopyBlockInstanceCount, _count );
+                Memory::copy( _pTarget + first, _pSource + first, ( last - first ) * sizeof( GPUInstance ) );
             }
         };
+
+        /** @brief 인스턴스 `count` 칸을 작업 풀에 블록으로 나눠 복사하고 끝날 때까지 기다립니다. 통째 복사는 수천 칸이라 게임 스레드 혼자 하면 프레임 구간에 보입니다. */
+        void copyInstances( GPUInstance* pTarget, const GPUInstance* pSource, size_t count )
+        {
+            // 부분 갱신의 구간은 대부분 몇 칸이라 작업 풀을 거치지 않는다. 0 칸(빈 발행본)도 여기서 끝난다.
+            if ( count <= kCopyBlockInstanceCount )
+            {
+                if ( count > 0 )
+                    Memory::copy( pTarget, pSource, count * sizeof( GPUInstance ) );
+                return;
+            }
+            CopyJob      job{ pTarget, pSource, count };
+            const uint32 blockCount = static_cast<uint32>( ( count + kCopyBlockInstanceCount - 1 ) / kCopyBlockInstanceCount );
+            EngineThreadAccess::parallelFor( blockCount, ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &CopyJob::copyBlocks, &job ) );
+        }
     } // namespace
 
     uint32 GPUInstanceRing::findFreeSlot() const
@@ -136,7 +133,7 @@ namespace sw
         listJob.resize( listPrevious.size() );
         if ( bWhole )
         {
-            GPUInstanceRingInternal::copyInstances( listJob.data(), listPrevious.data(), listPrevious.size() );
+            copyInstances( listJob.data(), listPrevious.data(), listPrevious.size() );
             return;
         }
         for ( const PublishRecord& record : _listHistory )
@@ -148,11 +145,11 @@ namespace sw
                 const size_t start = MathUtil::min<size_t>( run._start, listPrevious.size() );
                 const size_t end   = MathUtil::min<size_t>( static_cast<size_t>( run._start ) + run._count, listPrevious.size() );
                 if ( end > start )
-                    GPUInstanceRingInternal::copyInstances( listJob.data() + start, listPrevious.data() + start, end - start );
+                    copyInstances( listJob.data() + start, listPrevious.data() + start, end - start );
             }
         }
         if ( listPrevious.size() > keptSize )
-            GPUInstanceRingInternal::copyInstances( listJob.data() + keptSize, listPrevious.data() + keptSize, listPrevious.size() - keptSize );
+            copyInstances( listJob.data() + keptSize, listPrevious.data() + keptSize, listPrevious.size() - keptSize );
     }
 
     void GPUInstanceRing::clear()

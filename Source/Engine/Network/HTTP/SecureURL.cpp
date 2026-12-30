@@ -13,20 +13,17 @@ namespace sw
 {
     namespace
     {
-        struct SecureURLInternal
-        {
-            static constexpr uint8 kDeleteByte = 0x7F; ///< ASCII DEL — 공백 아래와 함께 요청 줄에 쓸 수 없는 제어 문자다
+        constexpr uint8 kURLDeleteByte = 0x7F; ///< ASCII DEL — 공백 아래와 함께 요청 줄에 쓸 수 없는 제어 문자다
 
-            /** @brief 10 진 포트 글(1~65535)을 읽습니다. 부호 · 공백 · 범위 밖은 false 입니다. */
-            [[nodiscard]] static bool parsePort( string_view text, uint16& outPort )
-            {
-                uint64 value = 0;
-                if ( StringUtil::parseDecimalDigits( text, value, static_cast<uint64>( constant::network::kMaxPort ) ) == false || value == 0 )
-                    return false;
-                outPort = static_cast<uint16>( value );
-                return true;
-            }
-        };
+        /** @brief 10 진 포트 글(1~65535)을 읽습니다. 부호 · 공백 · 범위 밖은 false 입니다. */
+        [[nodiscard]] bool parseURLPort( string_view text, uint16& outPort )
+        {
+            uint64 value = 0;
+            if ( StringUtil::parseDecimalDigits( text, value, static_cast<uint64>( constant::network::kMaxPort ) ) == false || value == 0 )
+                return false;
+            outPort = static_cast<uint16>( value );
+            return true;
+        }
     } // namespace
 
     bool HTTPAddress::parse( string_view url, HTTPAddress& outAddress )
@@ -81,7 +78,7 @@ namespace sw
         {
             return false; // IPv6 의 쌍점은 대괄호 안에서만 나온다(RFC 3986 3.2.2)
         }
-        if ( parts._bHasPort && SecureURLInternal::parsePort( parts._port, inoutAddress._port ) == false )
+        if ( parts._bHasPort && parseURLPort( parts._port, inoutAddress._port ) == false )
             return false;
         inoutAddress._host = StringUtil::toLower( parts._host );
         return inoutAddress.isWritable(); // 빈 호스트 · 이름 글자가 아닌 호스트를 거른다
@@ -92,7 +89,7 @@ namespace sw
         for ( const utf8 ch : _target )
         {
             const uint8 byte = static_cast<uint8>( ch );
-            if ( byte <= static_cast<uint8>( ' ' ) || byte == SecureURLInternal::kDeleteByte )
+            if ( byte <= static_cast<uint8>( ' ' ) || byte == kURLDeleteByte )
                 return false;
         }
         for ( const utf8 ch : _host )

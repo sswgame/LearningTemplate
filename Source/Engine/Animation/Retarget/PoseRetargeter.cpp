@@ -18,25 +18,22 @@ namespace sw
 {
     namespace
     {
-        struct PoseRetargeterInternal
+        constexpr float32 kUsableReachRatio = 0.999f; ///< 다 편 팔은 꺾는 방향을 잃는다
+
+        /** @brief 파일 베이크의 샘플율(Hz)입니다. 임포트 규칙의 기본과 같습니다. */
+        constexpr float32 kBakeSampleRate = 30.0f;
+
+        [[nodiscard]] bool tryGetRetargetBone( const Skeleton& skeleton, const hashed_string& name, const utf8* pSide, uint32& outBone )
         {
-            static constexpr float32 kUsableReachRatio = 0.999f; ///< 다 편 팔은 꺾는 방향을 잃는다
-
-            /** @brief 파일 베이크의 샘플율(Hz)입니다. 임포트 규칙의 기본과 같습니다. */
-            static constexpr float32 kBakeSampleRate = 30.0f;
-
-            [[nodiscard]] static bool tryGetBone( const Skeleton& skeleton, const hashed_string& name, const utf8* pSide, uint32& outBone )
+            const optional<uint32> boneIndex = skeleton.findBoneIndex( name );
+            if ( boneIndex.has_value() == false )
             {
-                const optional<uint32> boneIndex = skeleton.findBoneIndex( name );
-                if ( boneIndex.has_value() == false )
-                {
-                    SW_LOG_ERROR_ID( "PoseRetargeter.RetargetSkeletonNoBone", "Retarget: %# skeleton has no bone '%#'", pSide, name.c_str() );
-                    return false;
-                }
-                outBone = *boneIndex;
-                return true;
+                SW_LOG_ERROR_ID( "PoseRetargeter.RetargetSkeletonNoBone", "Retarget: %# skeleton has no bone '%#'", pSide, name.c_str() );
+                return false;
             }
-        };
+            outBone = *boneIndex;
+            return true;
+        }
     } // namespace
 
     PoseRetargeter::PoseRetargeter()
@@ -78,10 +75,10 @@ namespace sw
             return false;
         _translationMode = profile.getTranslationMode();
 
-        const bool bOk = PoseRetargeterInternal::tryGetBone( sourceSkeleton, profile.getSourceRoot(), "source", _sourceRoot ) &&
-                         PoseRetargeterInternal::tryGetBone( targetSkeleton, profile.getTargetRoot(), "target", _targetRoot ) &&
-                         PoseRetargeterInternal::tryGetBone( sourceSkeleton, profile.getSourcePelvis(), "source", _sourcePelvis ) &&
-                         PoseRetargeterInternal::tryGetBone( targetSkeleton, profile.getTargetPelvis(), "target", _targetPelvis );
+        const bool bOk = tryGetRetargetBone( sourceSkeleton, profile.getSourceRoot(), "source", _sourceRoot ) &&
+                         tryGetRetargetBone( targetSkeleton, profile.getTargetRoot(), "target", _targetRoot ) &&
+                         tryGetRetargetBone( sourceSkeleton, profile.getSourcePelvis(), "source", _sourcePelvis ) &&
+                         tryGetRetargetBone( targetSkeleton, profile.getTargetPelvis(), "target", _targetPelvis );
         if ( bOk == false )
             return false;
 
@@ -126,13 +123,13 @@ namespace sw
             for ( const hashed_string& name : chain._listSourceBone )
             {
                 uint32 bone = 0;
-                bOk         = bOk && PoseRetargeterInternal::tryGetBone( sourceSkeleton, name, "source", bone );
+                bOk         = bOk && tryGetRetargetBone( sourceSkeleton, name, "source", bone );
                 listChainSource.push_back( bone );
             }
             for ( const hashed_string& name : chain._listTargetBone )
             {
                 uint32 bone = 0;
-                bOk         = bOk && PoseRetargeterInternal::tryGetBone( targetSkeleton, name, "target", bone );
+                bOk         = bOk && tryGetRetargetBone( targetSkeleton, name, "target", bone );
                 listChainTarget.push_back( bone );
             }
             const bool bInvalidBoneChains = bOk == false || listChainSource.empty() || listChainTarget.empty();
@@ -196,8 +193,8 @@ namespace sw
         {
             uint32     sourceBone = 0;
             uint32     targetBone = 0;
-            const bool bOk        = PoseRetargeterInternal::tryGetBone( sourceSkeleton, namePair._source, "source", sourceBone ) &&
-                                    PoseRetargeterInternal::tryGetBone( targetSkeleton, namePair._target, "target", targetBone );
+            const bool bOk        = tryGetRetargetBone( sourceSkeleton, namePair._source, "source", sourceBone ) &&
+                                    tryGetRetargetBone( targetSkeleton, namePair._target, "target", targetBone );
             if ( bOk == false )
                 return false;
             inoutListSourceBone.push_back( sourceBone );
@@ -249,7 +246,7 @@ namespace sw
         for ( const RetargetPoseBone& poseBone : profile.getTargetPose() )
         {
             uint32 bone = 0;
-            if ( PoseRetargeterInternal::tryGetBone( targetSkeleton, poseBone._bone, "target", bone ) == false )
+            if ( tryGetRetargetBone( targetSkeleton, poseBone._bone, "target", bone ) == false )
                 return false;
             listBone.push_back( bone );
         }
@@ -308,7 +305,7 @@ namespace sw
                 reach += ( _targetBuffer.getModelPosition( chain._listTargetBone[boneIndex] ) - _targetBuffer.getModelPosition( chain._listTargetBone[boneIndex - 1] ) ).getLength();
             }
             const float3  toGoal     = goal - _targetBuffer.getModelPosition( chain._listTargetBone.front() );
-            const float32 usable     = reach * PoseRetargeterInternal::kUsableReachRatio;
+            const float32 usable     = reach * kUsableReachRatio;
             const float32 horizontal = toGoal._x * toGoal._x + toGoal._z * toGoal._z;
             if ( toGoal.getLength() <= usable || horizontal >= usable * usable )
                 continue;
@@ -418,7 +415,7 @@ namespace sw
         PoseRetargeter               retargeter;
         AnimationClip                baked;
         const bool                   bBaked   = pCodec != nullptr && retargeter.initialize( profile, sourceSkeleton, targetSkeleton, nullptr ) &&
-                                                bakeClip( key, retargeter, sourceClip, sourceSkeleton, targetSkeleton, PoseRetargeterInternal::kBakeSampleRate, *pCodec, AnimationCodecSettings{}, baked );
+                                                bakeClip( key, retargeter, sourceClip, sourceSkeleton, targetSkeleton, kBakeSampleRate, *pCodec, AnimationCodecSettings{}, baked );
         const optional<AbsolutePath> clipFile = AbsolutePath::tryMake( outClipPath );
         const bool                   bCanSave = clipFile.has_value() && bBaked;
         if ( bCanSave == false || baked.saveToFile( *clipFile ) == false )

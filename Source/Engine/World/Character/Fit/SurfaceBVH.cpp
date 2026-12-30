@@ -10,30 +10,27 @@ namespace sw
 {
     namespace
     {
-        struct SurfaceBVHInternal
+        /** @brief 평평한 삼각형도 부피가 있게 상자를 조금 키운다(광선 슬랩 판정의 0 두께 모서리). */
+        constexpr float32 kBoundsPadding = 1.0e-4f;
+
+        struct HitDistanceLess
         {
-            /** @brief 평평한 삼각형도 부피가 있게 상자를 조금 키운다(광선 슬랩 판정의 0 두께 모서리). */
-            static constexpr float32 kBoundsPadding = 1.0e-4f;
-
-            struct HitDistanceLess
-            {
-                bool operator()( const SurfaceBVH::RayHit& lhs, const SurfaceBVH::RayHit& rhs ) const { return lhs._distance < rhs._distance; }
-            };
-
-            /** @brief 삼각형 @p a @p b @p c 와의 광선 맞음 @p triangleHit 을 부품 @p part 의 삼각형 @p triangle 결과로 옮깁니다. */
-            static SurfaceBVH::RayHit makeRayHit( const Ray::TriangleHit& triangleHit, const float3& a, const float3& b, const float3& c, uint32 triangle, uint16 part )
-            {
-                SurfaceBVH::RayHit hit;
-                hit._distance   = triangleHit._distance;
-                hit._baryU      = triangleHit._baryU;
-                hit._baryV      = triangleHit._baryV;
-                hit._triangle   = triangle;
-                hit._part       = part;
-                hit._normal     = CharacterGeometryUtil::makeUnitOr( ( b - a ).cross( c - a ), float3::UnitY );
-                hit._bFrontFace = triangleHit._bFrontFace;
-                return hit;
-            }
+            bool operator()( const SurfaceBVH::RayHit& lhs, const SurfaceBVH::RayHit& rhs ) const { return lhs._distance < rhs._distance; }
         };
+
+        /** @brief 삼각형 @p a @p b @p c 와의 광선 맞음 @p triangleHit 을 부품 @p part 의 삼각형 @p triangle 결과로 옮깁니다. */
+        SurfaceBVH::RayHit makeSurfaceRayHit( const Ray::TriangleHit& triangleHit, const float3& a, const float3& b, const float3& c, uint32 triangle, uint16 part )
+        {
+            SurfaceBVH::RayHit hit;
+            hit._distance   = triangleHit._distance;
+            hit._baryU      = triangleHit._baryU;
+            hit._baryV      = triangleHit._baryV;
+            hit._triangle   = triangle;
+            hit._part       = part;
+            hit._normal     = CharacterGeometryUtil::makeUnitOr( ( b - a ).cross( c - a ), float3::UnitY );
+            hit._bFrontFace = triangleHit._bFrontFace;
+            return hit;
+        }
     } // namespace
 
     SurfaceBVH::SurfaceBVH()
@@ -85,7 +82,7 @@ namespace sw
         _listTriangleLocal.reserve( totalTriangleCount );
         vector<BVHTree3D::BuildItem> listItem;
         listItem.reserve( totalTriangleCount );
-        const float3 padding( SurfaceBVHInternal::kBoundsPadding );
+        const float3 padding( kBoundsPadding );
         for ( uint32 surfaceIndex = 0; surfaceIndex < _listSurface.size(); ++surfaceIndex )
         {
             const uint32 triangleCount = static_cast<uint32>( _listSurface[surfaceIndex]._listIndex.size() / 3 );
@@ -159,7 +156,7 @@ namespace sw
                 continue;
             bestDistance = triangleHit._distance;
             bFound       = true;
-            best         = SurfaceBVHInternal::makeRayHit( triangleHit, a, b, c, _listTriangleLocal[globalTriangle], surface._part );
+            best         = makeSurfaceRayHit( triangleHit, a, b, c, _listTriangleLocal[globalTriangle], surface._part );
         }
         if ( bFound == false )
             return nullopt;
@@ -187,9 +184,9 @@ namespace sw
             Ray::TriangleHit triangleHit{};
             if ( Ray::intersectTriangle( Ray{ origin, unitDirection }, a, b, c, maxDistance, triangleHit ) == false )
                 continue;
-            outListHit.push_back( SurfaceBVHInternal::makeRayHit( triangleHit, a, b, c, _listTriangleLocal[globalTriangle], surface._part ) );
+            outListHit.push_back( makeSurfaceRayHit( triangleHit, a, b, c, _listTriangleLocal[globalTriangle], surface._part ) );
         }
-        VectorUtil::sort( outListHit, SurfaceBVHInternal::HitDistanceLess{} );
+        VectorUtil::sort( outListHit, HitDistanceLess{} );
     }
 
     optional<SurfaceBVH::ClosestPoint> SurfaceBVH::findClosestPoint( const float3& point, float32 maxDistance, vector<SlotHandle>& inoutListScratch, uint16 partFilter ) const

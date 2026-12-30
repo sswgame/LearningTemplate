@@ -12,16 +12,13 @@ namespace sw
 {
     namespace
     {
-        struct GameObjectNameTableInternal
+        /** @brief 이름 @p name 의 밑 이름 색인 키입니다(`computeBaseName` 이 그대로면 이름 자신 — 해시를 다시 만들지 않는다). */
+        hashed_string makeBaseNameKey( const hashed_string& name )
         {
-            /** @brief 이름 @p name 의 밑 이름 색인 키입니다(`computeBaseName` 이 그대로면 이름 자신 — 해시를 다시 만들지 않는다). */
-            static hashed_string makeBaseNameKey( const hashed_string& name )
-            {
-                const string_view text{ name.c_str() };
-                const string_view base = GameObjectNameTable::computeBaseName( text );
-                return base.size() == text.size() ? name : hashed_string( base.data(), static_cast<uint32>( base.size() ) );
-            }
-        };
+            const string_view text{ name.c_str() };
+            const string_view base = GameObjectNameTable::computeBaseName( text );
+            return base.size() == text.size() ? name : hashed_string( base.data(), static_cast<uint32>( base.size() ) );
+        }
     } // namespace
 
     string_view GameObjectNameTable::computeBaseName( string_view name )
@@ -44,7 +41,7 @@ namespace sw
         const hashed_string uniqueName = makeUniqueName( requested, nameEntry );
         nameEntry._pObject             = pObject;
         _mapNameToObject.insert_or_assign( uniqueName, nameEntry );
-        _mapBaseNameToObject[GameObjectNameTableInternal::makeBaseNameKey( uniqueName )].insert_or_assign( pObject, uniqueName );
+        _mapBaseNameToObject[makeBaseNameKey( uniqueName )].insert_or_assign( pObject, uniqueName );
         return uniqueName;
     }
 
@@ -165,7 +162,7 @@ namespace sw
 
     void GameObjectNameTable::removeBaseName( const hashed_string& name, GameObject* pObject )
     {
-        const auto it = _mapBaseNameToObject.find( GameObjectNameTableInternal::makeBaseNameKey( name ) );
+        const auto it = _mapBaseNameToObject.find( makeBaseNameKey( name ) );
         if ( it == _mapBaseNameToObject.end() )
             return;
         (void)it->second.erase( pObject ); // 없으면 이미 빠진 것이다

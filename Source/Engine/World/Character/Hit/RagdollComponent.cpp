@@ -27,23 +27,21 @@ namespace sw
 {
     namespace
     {
-        struct RagdollComponentInternal
+        constexpr float32 kRagdollMinHorizontalSquared = 1.0e-8f;
+
+        constexpr StateFormatDesc kRagdollStateFormat{ "RAGD" };
+
+        /** @brief 기상 클립이 끝나 나갈 상태로 넘어가는 섞기 길이입니다. */
+        constexpr Duration kGetUpExitBlendSeconds = Duration::fromMilliseconds( 200 );
+
+        /** @brief XZ 평면 방향의 요(라디안)입니다. 길이가 거의 0 이면 false 입니다. */
+        bool tryComputePlanarYaw( const float3& direction, float32& outYaw )
         {
-            static constexpr float32 kMinHorizontalSquared = 1.0e-8f;
-
-            static constexpr StateFormatDesc kStateFormat{ "RAGD" };
-            /** @brief 기상 클립이 끝나 나갈 상태로 넘어가는 섞기 길이입니다. */
-            static constexpr Duration kGetUpExitBlendSeconds = Duration::fromMilliseconds( 200 );
-
-            /** @brief XZ 평면 방향의 요(라디안)입니다. 길이가 거의 0 이면 false 입니다. */
-            static bool tryComputePlanarYaw( const float3& direction, float32& outYaw )
-            {
-                if ( direction._x * direction._x + direction._z * direction._z <= kMinHorizontalSquared )
-                    return false;
-                outYaw = OrientationUtil::computeYaw( direction );
-                return true;
-            }
-        };
+            if ( direction._x * direction._x + direction._z * direction._z <= kRagdollMinHorizontalSquared )
+                return false;
+            outYaw = OrientationUtil::computeYaw( direction );
+            return true;
+        }
     } // namespace
 
     bool RagdollComponent::isAnimationActive() const
@@ -181,7 +179,7 @@ namespace sw
             if ( bResting )
                 return; // 서 있고 맞은 적도 없는 몸은 실을 것이 없다
         }
-        io.header( RagdollComponentInternal::kStateFormat );
+        io.header( kRagdollStateFormat );
         serializeSimulationState( io );
         if ( io.isReading() )
             io.end();
@@ -563,7 +561,7 @@ namespace sw
         {
             _bGettingUp = false;
             if ( _getUpExitState.empty() == false )
-                (void)pAnimator->crossfade( _getUpExitState, LoopMode::Loop, RagdollComponentInternal::kGetUpExitBlendSeconds );
+                (void)pAnimator->crossfade( _getUpExitState, LoopMode::Loop, kGetUpExitBlendSeconds );
         }
 
         const size_t bodyCount = _ragdoll._listBody.size();
@@ -719,8 +717,8 @@ namespace sw
         float32      clipYaw    = 0.0f;
         float32      ragdollYaw = 0.0f;
         const bool   bClipDirection =
-            RagdollComponentInternal::tryComputePlanarYaw( listStartModel[*upperBone].getTranslation() - clipPelvis, clipYaw );
-        const bool       bRagdollDirection = RagdollComponentInternal::tryComputePlanarYaw( upperWorld.getTranslation() - pelvisWorld.getTranslation(), ragdollYaw );
+            tryComputePlanarYaw( listStartModel[*upperBone].getTranslation() - clipPelvis, clipYaw );
+        const bool       bRagdollDirection = tryComputePlanarYaw( upperWorld.getTranslation() - pelvisWorld.getTranslation(), ragdollYaw );
         const float32    yaw               = ( bClipDirection && bRagdollDirection ) ? ragdollYaw - clipYaw : 0.0f;
         const quaternion rotation          = quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, yaw );
         const float3     offset            = float3::transform( float3{ clipPelvis._x, 0.0f, clipPelvis._z }, rotation );

@@ -20,33 +20,32 @@ namespace sw
 {
     namespace
     {
-        struct FrameDisplayEncodeInternal
-        {
-            /// 장면 출력 RT 의 포맷 — `DisplayCompositeUI` · scRGB 인코딩의 고정 포맷과 같다(RenderPassTypeInfo.cpp).
-            static constexpr RHIFormat kSceneFormat = RHIFormat::R16G16B16A16_FLOAT;
-            /// SDR 화면이 신호를 보이는 감마의 역 — display_encode.hlsli `kDisplaySignalGamma` 와 같은 정의다.
-            static constexpr float32 kInverseSignalGamma = 1.0f / SW_DISPLAY_SIGNAL_GAMMA;
-            /// display_encode.hlsli 가 쓰는 Rec.709 → BT.2020 행렬(binding_slots.hlsli, 행 우선)입니다.
-            static constexpr float32 kArrShaderRec709ToRec2020[3][3] = {
-                {SW_DISPLAY_REC709_TO_REC2020_00, SW_DISPLAY_REC709_TO_REC2020_01, SW_DISPLAY_REC709_TO_REC2020_02},
-                {SW_DISPLAY_REC709_TO_REC2020_10, SW_DISPLAY_REC709_TO_REC2020_11, SW_DISPLAY_REC709_TO_REC2020_12},
-                {SW_DISPLAY_REC709_TO_REC2020_20, SW_DISPLAY_REC709_TO_REC2020_21, SW_DISPLAY_REC709_TO_REC2020_22},
-            };
+        /// 장면 출력 RT 의 포맷 — `DisplayCompositeUI` · scRGB 인코딩의 고정 포맷과 같다(RenderPassTypeInfo.cpp).
+        constexpr RHIFormat kSceneFormat = RHIFormat::R16G16B16A16_FLOAT;
 
-            /** @brief 셰이더 행렬이 CPU 거울 `DisplayEncoding::kArrRec709ToRec2020` 과 원소마다 같으면 true 입니다. */
-            static constexpr bool isShaderRec709ToRec2020Same()
-            {
-                for ( uint32 row = 0; row < 3; ++row )
-                {
-                    for ( uint32 column = 0; column < 3; ++column )
-                    {
-                        if ( kArrShaderRec709ToRec2020[row][column] != DisplayEncoding::kArrRec709ToRec2020[row][column] )
-                            return false;
-                    }
-                }
-                return true;
-            }
+        /// SDR 화면이 신호를 보이는 감마의 역 — display_encode.hlsli `kDisplaySignalGamma` 와 같은 정의다.
+        constexpr float32 kInverseSignalGamma = 1.0f / SW_DISPLAY_SIGNAL_GAMMA;
+
+        /// display_encode.hlsli 가 쓰는 Rec.709 → BT.2020 행렬(binding_slots.hlsli, 행 우선)입니다.
+        constexpr float32 kArrShaderRec709ToRec2020[3][3] = {
+            {SW_DISPLAY_REC709_TO_REC2020_00, SW_DISPLAY_REC709_TO_REC2020_01, SW_DISPLAY_REC709_TO_REC2020_02},
+            {SW_DISPLAY_REC709_TO_REC2020_10, SW_DISPLAY_REC709_TO_REC2020_11, SW_DISPLAY_REC709_TO_REC2020_12},
+            {SW_DISPLAY_REC709_TO_REC2020_20, SW_DISPLAY_REC709_TO_REC2020_21, SW_DISPLAY_REC709_TO_REC2020_22},
         };
+
+        /** @brief 셰이더 행렬이 CPU 거울 `DisplayEncoding::kArrRec709ToRec2020` 과 원소마다 같으면 true 입니다. */
+        constexpr bool isShaderRec709ToRec2020Same()
+        {
+            for ( uint32 row = 0; row < 3; ++row )
+            {
+                for ( uint32 column = 0; column < 3; ++column )
+                {
+                    if ( kArrShaderRec709ToRec2020[row][column] != DisplayEncoding::kArrRec709ToRec2020[row][column] )
+                        return false;
+                }
+            }
+            return true;
+        }
 
         // 셰이더 인코딩(display_encode.hlsli, 값은 binding_slots.hlsli)과 CPU 거울 DisplayEncoding(Core 라 셰이더 헤더를 보지 못한다)이 같은 상수를 쓰는지 여기서 견준다.
         // PQ 상수는 분모가 2 의 거듭제곱인 분수라 float 리터럴과 float64 정의가 정확히 같다.
@@ -55,7 +54,7 @@ namespace sw
         static_assert( DisplayEncoding::kPQInputExponent == SW_DISPLAY_PQ_M1 && DisplayEncoding::kPQOutputExponent == SW_DISPLAY_PQ_M2, "display_encode.hlsli 의 PQ 지수가 DisplayEncoding 과 다르다" );
         static_assert( DisplayEncoding::kPQOffset == SW_DISPLAY_PQ_C1 && DisplayEncoding::kPQNumeratorScale == SW_DISPLAY_PQ_C2 && DisplayEncoding::kPQDenominatorScale == SW_DISPLAY_PQ_C3,
                        "display_encode.hlsli 의 PQ 계수가 DisplayEncoding 과 다르다" );
-        static_assert( FrameDisplayEncodeInternal::isShaderRec709ToRec2020Same(), "display_encode.hlsli 의 Rec.709 → BT.2020 행렬이 DisplayEncoding 과 다르다" );
+        static_assert( isShaderRec709ToRec2020Same(), "display_encode.hlsli 의 Rec.709 → BT.2020 행렬이 DisplayEncoding 과 다르다" );
     } // namespace
 
     FrameDisplayEncode::FrameDisplayEncode( IRHIDevice* const& pDevice, const FramePSOManager& psoManager )
@@ -77,7 +76,7 @@ namespace sw
 
     RHIFormat FrameDisplayEncode::getSceneFormat()
     {
-        return FrameDisplayEncodeInternal::kSceneFormat;
+        return kSceneFormat;
     }
 
     void FrameDisplayEncode::prepare( uint32 width, uint32 height, const DisplayOutputDesc& output )
@@ -92,7 +91,7 @@ namespace sw
         }
         _output = output;
 
-        const RHITextureEnsureResult scene = ensureTarget( _sceneTarget, FrameDisplayEncodeInternal::kSceneFormat, width, height, "DisplaySceneTarget" );
+        const RHITextureEnsureResult scene = ensureTarget( _sceneTarget, kSceneFormat, width, height, "DisplaySceneTarget" );
         // UI 는 SDR 화면과 같은 포맷이다(BGRA8 백버퍼면 BGRA8) — 화면에 쓰는 PSO(Canvas · 개발 겹치기 · 렌더 스레드 UI)가 모두 이 포맷으로 만들어져 있다.
         const RHITextureEnsureResult ui = ensureTarget( _uiTarget, _pDevice->getUITargetFormat(), width, height, "DisplayUITarget" );
         if ( scene == RHITextureEnsureResult::Created || ui == RHITextureEnsureResult::Created )
@@ -150,7 +149,7 @@ namespace sw
         if ( composePSO == nullptr || encodePSO == nullptr )
             FatalFormat::reportFatalError( "HDR display output has no %# PSO - the HDR back buffer cannot be presented", composePSO == nullptr ? hashed_string{ "DisplayCompositeUI" } : encodeType );
         const float32 paperWhiteRatio = _output._paperWhiteNits / MathUtil::max( _output._maxLuminanceNits, 1.0f );
-        const float32 uiScale         = MathUtil::pow( MathUtil::min( paperWhiteRatio, 1.0f ), FrameDisplayEncodeInternal::kInverseSignalGamma );
+        const float32 uiScale         = MathUtil::pow( MathUtil::min( paperWhiteRatio, 1.0f ), kInverseSignalGamma );
 
         cmd.transitionTextureToShaderRead( _uiTarget._texture );
         cmd.beginRenderPass( RHIRenderPassBeginInfo::color( _sceneTarget._texture, RHIRenderPassLoadOp::Load ).setExtent( RHIPhysicalExtent{ getWidth(), getHeight() } ) );

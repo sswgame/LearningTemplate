@@ -13,19 +13,19 @@ namespace sw
 {
     namespace
     {
-        struct NavClusterGraphInternal
+        /** @brief A* 열린 목록의 한 칸입니다(추정 총비용이 작은 것이 먼저, 같으면 자리가 작은 것 — 결정적). */
+        struct OpenNode
         {
-            /** @brief A* 열린 목록의 한 칸입니다(추정 총비용이 작은 것이 먼저, 같으면 자리가 작은 것 — 결정적). */
-            struct OpenNode
-            {
-                float32 _estimate{ 0.0f };
-                uint32  _cluster{ 0 };
+            float32 _estimate{ 0.0f };
+            uint32  _cluster{ 0 };
 
-                bool operator>( const OpenNode& other ) const { return _estimate != other._estimate ? _estimate > other._estimate : _cluster > other._cluster; }
-            };
-
-            static bool isTileBefore( const NavClusterGraph::Cluster& lhs, const NavClusterGraph::Cluster& rhs ) { return lhs._tileZ != rhs._tileZ ? lhs._tileZ < rhs._tileZ : lhs._tileX < rhs._tileX; }
+            bool operator>( const OpenNode& other ) const { return _estimate != other._estimate ? _estimate > other._estimate : _cluster > other._cluster; }
         };
+
+        bool isTileBefore( const NavClusterGraph::Cluster& lhs, const NavClusterGraph::Cluster& rhs )
+        {
+            return lhs._tileZ != rhs._tileZ ? lhs._tileZ < rhs._tileZ : lhs._tileX < rhs._tileX;
+        }
     } // namespace
 
     void NavClusterGraph::clear()
@@ -82,7 +82,7 @@ namespace sw
         Cluster key{};
         key._tileX       = tileX;
         key._tileZ       = tileZ;
-        const auto first = std::lower_bound( _listCluster.begin(), _listCluster.end(), key, &NavClusterGraphInternal::isTileBefore );
+        const auto first = std::lower_bound( _listCluster.begin(), _listCluster.end(), key, &isTileBefore );
         uint32     found = kNoCluster;
         float32    best  = MathUtil::kMaxFloat;
         // 같은 타일의 덩어리는 중심이 가까운 것으로 고른다(다리 위 · 아래처럼 겹친 층은 높이까지 잰다). 아직 오르지 않은 타일에는 폴리곤이 없어 소속을 정확히 물을 곳이 없고,
@@ -101,7 +101,6 @@ namespace sw
 
     bool NavClusterGraph::tryGetRoute( uint32 start, uint32 goal, vector<uint32>& outListRoute ) const
     {
-        using Internal = NavClusterGraphInternal;
         outListRoute.clear();
         const uint32 clusterCount = static_cast<uint32>( _listCluster.size() );
         if ( start >= clusterCount || goal >= clusterCount )
@@ -111,17 +110,17 @@ namespace sw
             outListRoute.push_back( start );
             return true;
         }
-        const float3&              goalCenter = _listCluster[goal]._center;
-        vector<float32>            listCost( clusterCount, MathUtil::kMaxFloat );
-        vector<uint32>             listParent( clusterCount, kNoCluster );
-        vector<Internal::OpenNode> listOpen;
+        const float3&    goalCenter = _listCluster[goal]._center;
+        vector<float32>  listCost( clusterCount, MathUtil::kMaxFloat );
+        vector<uint32>   listParent( clusterCount, kNoCluster );
+        vector<OpenNode> listOpen;
         listCost[start] = 0.0f;
-        listOpen.push_back( Internal::OpenNode{ float3::getDistance( _listCluster[start]._center, goalCenter ), start } );
+        listOpen.push_back( OpenNode{ float3::getDistance( _listCluster[start]._center, goalCenter ), start } );
         const std::greater<> compare{};
         while ( listOpen.empty() == false )
         {
             std::pop_heap( listOpen.begin(), listOpen.end(), compare );
-            const Internal::OpenNode node = listOpen.back();
+            const OpenNode node = listOpen.back();
             listOpen.pop_back();
             if ( node._cluster == goal )
                 break;
@@ -137,7 +136,7 @@ namespace sw
                     continue;
                 listCost[edge._target]   = cost;
                 listParent[edge._target] = node._cluster;
-                listOpen.push_back( Internal::OpenNode{ cost + float3::getDistance( _listCluster[edge._target]._center, goalCenter ), edge._target } );
+                listOpen.push_back( OpenNode{ cost + float3::getDistance( _listCluster[edge._target]._center, goalCenter ), edge._target } );
                 std::push_heap( listOpen.begin(), listOpen.end(), compare );
             }
         }
@@ -184,13 +183,12 @@ namespace sw
 
     bool NavClusterGraph::isWellFormed() const
     {
-        using Internal         = NavClusterGraphInternal;
         const uint64 edgeCount = _listEdge.size();
         uint64       nextEdge  = 0;
         for ( size_t clusterIndex = 0; clusterIndex < _listCluster.size(); ++clusterIndex )
         {
             const Cluster& cluster = _listCluster[clusterIndex];
-            const bool     bOrder  = clusterIndex == 0 || Internal::isTileBefore( _listCluster[clusterIndex - 1], cluster ) ||
+            const bool     bOrder  = clusterIndex == 0 || isTileBefore( _listCluster[clusterIndex - 1], cluster ) ||
                                      ( _listCluster[clusterIndex - 1]._tileX == cluster._tileX && _listCluster[clusterIndex - 1]._tileZ == cluster._tileZ );
             // 간선 묶음은 클러스터 순으로 빈틈없이 잇는다.
             const bool bEdges   = cluster._firstEdge == nextEdge && static_cast<uint64>( cluster._edgeCount ) <= edgeCount - nextEdge;

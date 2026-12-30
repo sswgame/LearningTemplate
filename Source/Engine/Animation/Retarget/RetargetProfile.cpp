@@ -54,24 +54,21 @@ namespace sw
 
     namespace
     {
-        struct RetargetProfileInternal
+        /**
+         * @brief 상속 규칙입니다. `root` · `pelvis` 는 구조체 칸, 사슬은 이름, 뼈 짝은 원본 뼈, 자세는 뼈가 열쇠입니다.
+         * @details 사슬의 뼈 목록은 열쇠가 없어 통째로 바뀐다(순서가 뜻이다). 같은 원본에 대상 뼈 이름만 다른 스켈레톤의 프로필이 차이 파일 하나다.
+         */
+        DataInheritanceSchema makeRetargetInheritanceSchema()
         {
-            /**
-             * @brief 상속 규칙입니다. `root` · `pelvis` 는 구조체 칸, 사슬은 이름, 뼈 짝은 원본 뼈, 자세는 뼈가 열쇠입니다.
-             * @details 사슬의 뼈 목록은 열쇠가 없어 통째로 바뀐다(순서가 뜻이다). 같은 원본에 대상 뼈 이름만 다른 스켈레톤의 프로필이 차이 파일 하나다.
-             */
-            static DataInheritanceSchema makeInheritanceSchema()
-            {
-                DataInheritanceSchema schema{ "RetargetProfile" };
-                schema._listChild.emplace_back( "root" );
-                schema._listChild.emplace_back( "pelvis" );
-                schema._listChild.push_back( DataInheritanceSchema::makeKeyedList( "chains", "name" ) );
-                schema._listChild.push_back( DataInheritanceSchema::makeKeyedList( "bone_map", "source" ) );
-                schema._listChild.push_back( DataInheritanceSchema::makeKeyedList( "target_pose", "bone" ) );
-                return schema;
-            }
-        };
-        SW_DATA_INHERITANCE_SCHEMA( RetargetProfile, &RetargetProfileInternal::makeInheritanceSchema ); // 팩 쿠커가 루트 이름으로 찾는다
+            DataInheritanceSchema schema{ "RetargetProfile" };
+            schema._listChild.emplace_back( "root" );
+            schema._listChild.emplace_back( "pelvis" );
+            schema._listChild.push_back( DataInheritanceSchema::makeKeyedList( "chains", "name" ) );
+            schema._listChild.push_back( DataInheritanceSchema::makeKeyedList( "bone_map", "source" ) );
+            schema._listChild.push_back( DataInheritanceSchema::makeKeyedList( "target_pose", "bone" ) );
+            return schema;
+        }
+        SW_DATA_INHERITANCE_SCHEMA( RetargetProfile, &makeRetargetInheritanceSchema ); // 팩 쿠커가 루트 이름으로 찾는다
     } // namespace
 
     RetargetProfileRootParams::RetargetProfileRootParams()
@@ -108,7 +105,7 @@ namespace sw
 
     bool RetargetProfile::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        return loadComposed( xml, sourceLabel, AssetComposeContext::forSchema( &RetargetProfileInternal::makeInheritanceSchema ) );
+        return loadComposed( xml, sourceLabel, AssetComposeContext::forSchema( &makeRetargetInheritanceSchema ) );
     }
 
     bool RetargetProfile::loadComposed( string_view xml, string_view sourceLabel, const AssetComposeContext& context )
@@ -138,7 +135,7 @@ namespace sw
                 DataInheritance::reportBaseNotFound( _baseID, absPath.str() );
                 return false;
             }
-            return AssetComposer::saveDelta( absPath, fullText, parent.toXML(), RetargetProfileInternal::makeInheritanceSchema(), _baseID, [&absPath]( const string& deltaText )
+            return AssetComposer::saveDelta( absPath, fullText, parent.toXML(), makeRetargetInheritanceSchema(), _baseID, [&absPath]( const string& deltaText )
             {
                 RetargetProfile reread;
                 return reread.loadFromDetachedText( deltaText, absPath.str() ) ? reread.toXML() : string{};
@@ -158,7 +155,7 @@ namespace sw
         string            text;
         if ( AssetIO::readTextAssetOrLog( assetID, "리타깃 프로필", text ) == false )
             return false;
-        return loadComposed( text, path, AssetComposeContext::forSchema( &RetargetProfileInternal::makeInheritanceSchema ).withAsset( assetID ) );
+        return loadComposed( text, path, AssetComposeContext::forSchema( &makeRetargetInheritanceSchema ).withAsset( assetID ) );
     }
 
     string RetargetProfile::toXML() const

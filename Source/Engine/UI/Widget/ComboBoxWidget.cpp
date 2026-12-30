@@ -76,22 +76,20 @@ namespace sw
             vector<Subscription> _listOptionSubscription;
         };
 
-        struct ComboBoxWidgetInternal
-        {
-            /** @brief 목록과 상자 사이 틈(UI 단위)입니다. */
-            static constexpr float32 kPopupGap = 2.0f;
-            /** @brief 화살표 삼각형 — 쌓는 가로 막대의 너비(위에서 아래)와 두께(UI 단위)입니다. */
-            static constexpr float32 kArrArrowWidth[] = { 10.0f, 6.0f, 2.0f };
-            static constexpr float32 kArrowStepHeight = 2.0f;
-            static constexpr float32 kArrowHalfHeight = kArrowStepHeight * static_cast<float32>( SW_COUNT_OF( kArrArrowWidth ) ) * 0.5f;
+        /** @brief 목록과 상자 사이 틈(UI 단위)입니다. */
+        constexpr float32 kPopupGap = 2.0f;
 
-            static hashed_string makeOptionName( uint32 index )
-            {
-                fixed_string<constant::buffer::kMax32> name;
-                formatstring( name, "option%#", index );
-                return hashed_string( name.c_str() );
-            }
-        };
+        /** @brief 화살표 삼각형 — 쌓는 가로 막대의 너비(위에서 아래)와 두께(UI 단위)입니다. */
+        constexpr float32 kArrArrowWidth[] = { 10.0f, 6.0f, 2.0f };
+        constexpr float32 kArrowStepHeight = 2.0f;
+        constexpr float32 kArrowHalfHeight = kArrowStepHeight * static_cast<float32>( SW_COUNT_OF( kArrArrowWidth ) ) * 0.5f;
+
+        hashed_string makeOptionName( uint32 index )
+        {
+            fixed_string<constant::buffer::kMax32> name;
+            formatstring( name, "option%#", index );
+            return hashed_string( name.c_str() );
+        }
     } // namespace
 
     ComboBoxWidget::ComboBoxWidget()
@@ -134,7 +132,6 @@ namespace sw
         if ( getPopupScreen() != kInvalidUIScreenHandle )
             return;
 
-        using Internal                     = ComboBoxWidgetInternal;
         const UIRect                  rect = getGeometry().computeScreenBounds();
         unique_ptr<ComboBoxPopupRoot> root = make_unique<ComboBoxPopupRoot>(); // 화면 루트이며 뷰포트 전체를 덮는다
 
@@ -143,8 +140,8 @@ namespace sw
         const float32 viewportHeight = pUI->getViewport()._size._y;
         const float32 paddingHeight  = _popup._padding._y + _popup._padding._w;
         const float32 contentHeight  = _popup._optionHeight * static_cast<float32>( listChoice.size() );
-        const float32 spaceBelow     = viewportHeight - rect.getBottom() - Internal::kPopupGap - paddingHeight;
-        const float32 spaceAbove     = rect.getTop() - Internal::kPopupGap - paddingHeight;
+        const float32 spaceBelow     = viewportHeight - rect.getBottom() - kPopupGap - paddingHeight;
+        const float32 spaceAbove     = rect.getTop() - kPopupGap - paddingHeight;
         const bool    bOverflow      = viewportHeight > 0.0f && contentHeight > spaceBelow;
         const bool    bOpenAbove     = bOverflow && spaceAbove > spaceBelow;
         const float32 listHeight     = bOverflow ? MathUtil::max( _popup._optionHeight, MathUtil::min( contentHeight, bOpenAbove ? spaceAbove : spaceBelow ) ) : contentHeight;
@@ -154,7 +151,7 @@ namespace sw
         list->setContentPadding( _popup._padding );
         list->setShadow( _popup._shadowColor, _popup._shadowBlur, _popup._shadowOffset );
         WidgetLayoutSlot listSlot = list->getLayoutSlot();
-        listSlot._offsetMin       = float2{ rect.getLeft(), bOpenAbove ? rect.getTop() - Internal::kPopupGap - paddingHeight - listHeight : rect.getBottom() + Internal::kPopupGap };
+        listSlot._offsetMin       = float2{ rect.getLeft(), bOpenAbove ? rect.getTop() - kPopupGap - paddingHeight - listHeight : rect.getBottom() + kPopupGap };
         listSlot._bAutoSize       = true;
         listSlot._widthOverride   = rect.getRight() - rect.getLeft();
         list->setLayoutSlot( listSlot );
@@ -165,7 +162,7 @@ namespace sw
         for ( uint32 index = 0; index < static_cast<uint32>( listChoice.size() ); ++index )
         {
             unique_ptr<ButtonWidget> option = make_unique<ButtonWidget>();
-            option->setName( Internal::makeOptionName( index ) );
+            option->setName( makeOptionName( index ) );
             option->setBackground( UIBrush::makeSolid( float4{}, _popup._optionCornerRadius ) );
             option->setContentPadding( _popup._optionPadding );
             WidgetLayoutSlot optionSlot = option->getLayoutSlot();
@@ -194,7 +191,7 @@ namespace sw
         UIScreenDef desc{};
         desc._layer                            = UILayer::Modal; // 메뉴 위에 놓되 입력은 막지 않는다(밖 클릭은 루트가 받아 닫는다)
         desc._bModal                           = false;
-        desc._defaultFocus                     = Internal::makeOptionName( getSelectedIndex() != constant::InvalidIndex::kUint32 ? getSelectedIndex() : 0 );
+        desc._defaultFocus                     = makeOptionName( getSelectedIndex() != constant::InvalidIndex::kUint32 ? getSelectedIndex() : 0 );
         unique_ptr<ComboBoxPopupScreen> popup  = sw::make_unique<ComboBoxPopupScreen>( desc, std::move( root ), pScreen->getHandle(), getID() );
         ComboBoxPopupScreen* const      pPopup = popup.get();
         for ( uint32 index = 0; index < static_cast<uint32>( listButton.size() ); ++index )
@@ -207,18 +204,17 @@ namespace sw
 
     void ComboBoxWidget::paintOverChildren( CanvasPainter& painter, const UIPaintContext& /*context*/ ) const
     {
-        using Internal = ComboBoxWidgetInternal;
         // 아래 화살표: 가로 막대 셋을 줄여 쌓은 삼각형이다(오른쪽 끝에 놓으며, 오른쪽에서 왼쪽이면 왼쪽 끝).
         const float2&              size    = getGeometry()._size;
         const UIWidgetSkin::Arrow& skin    = engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>().loadSkin()._comboBox._arrow;
         const float32              centerX = isRightToLeft() ? skin._areaWidth * 0.5f : size._x - skin._areaWidth * 0.5f;
-        const float32              top     = size._y * 0.5f - Internal::kArrowHalfHeight;
+        const float32              top     = size._y * 0.5f - kArrowHalfHeight;
         CanvasBrush                arrow{};
         arrow._color = UIWidgetSkin::makeStateColor( _arrowColor, isEnabledInHierarchy(), skin._disabledOpacity );
-        for ( size_t step = 0; step < SW_COUNT_OF( Internal::kArrArrowWidth ); ++step )
+        for ( size_t step = 0; step < SW_COUNT_OF( kArrArrowWidth ); ++step )
         {
-            const float32 width = Internal::kArrArrowWidth[step];
-            painter.fillRect( float2{ centerX - width * 0.5f, top + Internal::kArrowStepHeight * static_cast<float32>( step ) }, float2{ width, Internal::kArrowStepHeight }, arrow );
+            const float32 width = kArrArrowWidth[step];
+            painter.fillRect( float2{ centerX - width * 0.5f, top + kArrowStepHeight * static_cast<float32>( step ) }, float2{ width, kArrowStepHeight }, arrow );
         }
     }
 } // namespace sw

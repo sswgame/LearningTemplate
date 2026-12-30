@@ -26,24 +26,21 @@ namespace sw
 {
     namespace
     {
-        struct UIScreenDocumentsInternal
+        /** @brief 시트를 캐시에서 읽어 덧붙입니다(변형 @p tagOverride — 빈 집합이면 엔진 판. 읽지 못한 것은 오류를 남기고 제외합니다). 테마는 에셋 참조, 문서는 경로로 시트를 적는다. */
+        template <typename TPath>
+        void appendStyleSheets( UIDocumentCacheSubsystem& cache, const vector<TPath>& listPath, const AssetTagSet& tagOverride, vector<shared_ptr<const UIStyleSheetAsset>>& inoutListSheet )
         {
-            /** @brief 시트를 캐시에서 읽어 덧붙입니다(변형 @p tagOverride — 빈 집합이면 엔진 판. 읽지 못한 것은 오류를 남기고 제외합니다). 테마는 에셋 참조, 문서는 경로로 시트를 적는다. */
-            template <typename TPath>
-            static void appendStyleSheets( UIDocumentCacheSubsystem& cache, const vector<TPath>& listPath, const AssetTagSet& tagOverride, vector<shared_ptr<const UIStyleSheetAsset>>& inoutListSheet )
+            for ( const TPath& path : listPath )
             {
-                for ( const TPath& path : listPath )
+                const expected<shared_ptr<const UIStyleSheetAsset>> sheet = cache.loadStyleSheet( path, tagOverride );
+                if ( sheet.has_value() == false )
                 {
-                    const expected<shared_ptr<const UIStyleSheetAsset>> sheet = cache.loadStyleSheet( path, tagOverride );
-                    if ( sheet.has_value() == false )
-                    {
-                        SW_LOG_ERROR_ID( "UIScreenDocuments.StyleSheetNotLoaded", "[UI] Style sheet is not loaded: %#", sheet.error() );
-                        continue;
-                    }
-                    inoutListSheet.push_back( *sheet );
+                    SW_LOG_ERROR_ID( "UIScreenDocuments.StyleSheetNotLoaded", "[UI] Style sheet is not loaded: %#", sheet.error() );
+                    continue;
                 }
+                inoutListSheet.push_back( *sheet );
             }
-        };
+        }
     } // namespace
 
     UIScreenContent::UIScreenContent()                                   = default;
@@ -145,8 +142,8 @@ namespace sw
         vector<shared_ptr<const UIStyleSheetAsset>> listSheet;
         const UIThemeDef* const                     pTheme = _pThemes->findTheme( screen._themeOverride );
         if ( pTheme != nullptr )
-            UIScreenDocumentsInternal::appendStyleSheets( *_pDocumentCache, pTheme->_listStyleSheet, screen._assetTagOverride, listSheet );
-        UIScreenDocumentsInternal::appendStyleSheets( *_pDocumentCache, screen._listStyleSheet, screen._assetTagOverride, listSheet );
+            appendStyleSheets( *_pDocumentCache, pTheme->_listStyleSheet, screen._assetTagOverride, listSheet );
+        appendStyleSheets( *_pDocumentCache, screen._listStyleSheet, screen._assetTagOverride, listSheet );
         screen.setStyleSheets( std::move( listSheet ) );
     }
 

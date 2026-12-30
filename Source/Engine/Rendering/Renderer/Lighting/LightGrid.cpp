@@ -13,13 +13,13 @@ namespace sw
 {
     namespace
     {
-        struct LightGridInternal
-        {
-            static constexpr uint32 kLightTypeMaskBits = 32u;
+        constexpr uint32 kLightTypeMaskBits = 32u;
 
-            /** @brief 행벡터 규약으로 점을 클립 공간으로 옮깁니다(셰이더 `mul( float4( p, 1 ), m )`). */
-            static float4 computeClip( const float3& position, const float4x4& matrix ) { return float4::transform( float4{ position._x, position._y, position._z, 1.0f }, matrix ); }
-        };
+        /** @brief 행벡터 규약으로 점을 클립 공간으로 옮깁니다(셰이더 `mul( float4( p, 1 ), m )`). */
+        float4 computeClip( const float3& position, const float4x4& matrix )
+        {
+            return float4::transform( float4{ position._x, position._y, position._z, 1.0f }, matrix );
+        }
     } // namespace
 
     bool LightGrid::tryComputeSlicing( const float4x4& viewProj, Slicing& outSlicing )
@@ -52,14 +52,13 @@ namespace sw
 
     bool LightGrid::tryComputeLightRange( const float4x4& viewProj, const GPULight& light, ClusterRange& outRange ) const
     {
-        using Internal       = LightGridInternal;
         const float3  center = float3{ light._positionRadius._x, light._positionRadius._y, light._positionRadius._z };
         const float32 radius = light._positionRadius._w;
         if ( radius <= 0.0f )
             return false;
 
         // 깊이 범위는 경계 구 중심의 깊이 ± 반경 × 깊이 기울기다(깊이는 월드 위치의 일차 함수라 정확하다).
-        const float4  centerClip    = Internal::computeClip( center, viewProj );
+        const float4  centerClip    = computeClip( center, viewProj );
         const float3  depthGradient = ( _slicing._bPerspective == SW_TRUE ) ? float3{ viewProj._14, viewProj._24, viewProj._34 } : float3{ viewProj._13, viewProj._23, viewProj._33 };
         const float32 centerDepth   = ( _slicing._bPerspective == SW_TRUE ) ? centerClip._w : centerClip._z;
         const float32 depthReach    = radius * depthGradient.getLength();
@@ -80,7 +79,7 @@ namespace sw
         for ( uint32 corner = 0; corner < 8u; ++corner )
         {
             const float3 offset{ ( corner & 1u ) != 0 ? radius : -radius, ( corner & 2u ) != 0 ? radius : -radius, ( corner & 4u ) != 0 ? radius : -radius };
-            const float4 clip = Internal::computeClip( center + offset, viewProj );
+            const float4 clip = computeClip( center + offset, viewProj );
             if ( _slicing._bPerspective == SW_TRUE && clip._w < shaderslot::lightgrid::kMinCornerClipW )
             {
                 bFullScreen = true;
@@ -136,7 +135,7 @@ namespace sw
                 continue;
             }
             // 경계 구로 넣는 타입은 binding_slots.hlsli 의 비트 하나가 정한다(GPU 생산자 light_grid.hlsl 과 같은 값).
-            const bool   bLocal = lightType < LightGridInternal::kLightTypeMaskBits && ( ( shaderslot::kLightGridLocalTypeMask >> lightType ) & 1u ) != 0u;
+            const bool   bLocal = lightType < kLightTypeMaskBits && ( ( shaderslot::kLightGridLocalTypeMask >> lightType ) & 1u ) != 0u;
             ClusterRange range{};
             if ( bLocal == false || tryComputeLightRange( viewProj, light, range ) == false )
                 continue;
@@ -208,10 +207,9 @@ namespace sw
 
     uint32 LightGrid::computeClusterIndex( const float3& worldPosition ) const
     {
-        using Internal = LightGridInternal;
         if ( _listWord.empty() )
             return 0;
-        const float4  clip          = Internal::computeClip( worldPosition, _viewProj );
+        const float4  clip          = computeClip( worldPosition, _viewProj );
         const float32 ndcX          = clip._x / clip._w;
         const float32 ndcY          = clip._y / clip._w;
         const float32 ndcZ          = clip._z / clip._w;

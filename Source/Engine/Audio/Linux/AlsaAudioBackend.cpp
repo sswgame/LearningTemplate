@@ -55,74 +55,74 @@ namespace sw
         /** @brief 스트림 스레드 본문입니다. 멈추라는 표시가 설 때까지 블록을 렌더해 씁니다. */
         void runStream( StopToken stopToken );
 
+        /** @brief 교차 블록을 엔진 순서(FL FR FC LFE BL BR SL SR)에서 ALSA 순서(FL FR RL RR FC LFE SL SR)로 옮깁니다. */
+        static void reorderToAlsa( const float32* pSource, float32* pTarget, uint32 frameCount, uint32 channelCount )
+        {
+            for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
+            {
+                const size_t base = static_cast<size_t>( frameIndex ) * channelCount;
+                for ( uint32 slot = 0; slot < channelCount; ++slot )
+                {
+                    pTarget[base + slot] = pSource[base + kArrAlsaToEngineChannel[slot]];
+                }
+            }
+        }
+
     private:
+        /** @brief 한 번에 렌더해 쓰는 프레임 수입니다(10.7 ms). */
+        static constexpr uint32 kWriteFrameCount = 512;
+
+        /** @brief 장치에 요청하는 지연(마이크로초)입니다. 쓰기 세 번 분량 안팎입니다. */
+        static constexpr uint32 kLatencyMicroseconds = 32000;
+
+        /** @brief ALSA 상수입니다(`alsa/pcm.h` 를 끌어오지 않으려고 값을 적습니다). */
+        static constexpr int32 kStreamPlayback      = 0;  ///< SND_PCM_STREAM_PLAYBACK
+        static constexpr int32 kFormatFloatLe       = 14; ///< SND_PCM_FORMAT_FLOAT_LE
+        static constexpr int32 kAccessRwInterleaved = 3;  ///< SND_PCM_ACCESS_RW_INTERLEAVED
+
+        /** @brief ALSA 채널 순서(FL FR RL RR FC LFE SL SR)의 자리마다 엔진 채널 번호(FL FR FC LFE BL BR SL SR)입니다. */
+        static constexpr uint32 kArrAlsaToEngineChannel[AudioChannelLayoutInfo::kMaxChannelCount] = { 0, 1, 4, 5, 2, 3, 6, 7 };
+
         AudioSubsystem&                  _service; ///< 이 장치가 당기는 서비스(엔진 · 유실 알림) — 서비스가 장치를 들고 먼저 내린다
         unique_ptr<AlsaAudioBackendImpl> _impl;    /**< 리눅스 전용 상태입니다. */
     };
 
     namespace
     {
-        struct AlsaAudioBackendInternal
-        {
-            /** @brief 한 번에 렌더해 쓰는 프레임 수입니다(10.7 ms). */
-            static constexpr uint32 kWriteFrameCount = 512;
-            /** @brief 장치에 요청하는 지연(마이크로초)입니다. 쓰기 세 번 분량 안팎입니다. */
-            static constexpr uint32 kLatencyMicroseconds = 32000;
-            /** @brief ALSA 상수입니다(`alsa/pcm.h` 를 끌어오지 않으려고 값을 적습니다). */
-            static constexpr int32 kStreamPlayback      = 0;  ///< SND_PCM_STREAM_PLAYBACK
-            static constexpr int32 kFormatFloatLe       = 14; ///< SND_PCM_FORMAT_FLOAT_LE
-            static constexpr int32 kAccessRwInterleaved = 3;  ///< SND_PCM_ACCESS_RW_INTERLEAVED
-            /** @brief ALSA 채널 순서(FL FR RL RR FC LFE SL SR)의 자리마다 엔진 채널 번호(FL FR FC LFE BL BR SL SR)입니다. */
-            static constexpr uint32 kArrAlsaToEngineChannel[AudioChannelLayoutInfo::kMaxChannelCount] = { 0, 1, 4, 5, 2, 3, 6, 7 };
-
-            using PFN_snd_pcm_open                       = int32 ( * )( void**, const utf8*, int32, int32 );
-            using PFN_snd_pcm_close                      = int32 ( * )( void* );
-            using PFN_snd_pcm_set_params                 = int32 ( * )( void*, int32, int32, uint32, uint32, int32, uint32 );
-            using PFN_snd_pcm_writei                     = int64 ( * )( void*, const void*, uint64 ); ///< snd_pcm_sframes_t(long) · snd_pcm_uframes_t(unsigned long) 는 LP64 에서 64 비트다
-            using PFN_snd_pcm_recover                    = int32 ( * )( void*, int32, int32 );
-            using PFN_snd_pcm_drop                       = int32 ( * )( void* );
-            using PFN_snd_pcm_hw_params_malloc           = int32 ( * )( void** );
-            using PFN_snd_pcm_hw_params_free             = void ( * )( void* );
-            using PFN_snd_pcm_hw_params_any              = int32 ( * )( void*, void* );
-            using PFN_snd_pcm_hw_params_get_channels_max = int32 ( * )( const void*, uint32* );
-            using PFN_snd_config_update_free_global      = int32 ( * )();
-
-            /** @brief 교차 블록을 엔진 순서(FL FR FC LFE BL BR SL SR)에서 ALSA 순서(FL FR RL RR FC LFE SL SR)로 옮깁니다. */
-            static void reorderToAlsa( const float32* pSource, float32* pTarget, uint32 frameCount, uint32 channelCount )
-            {
-                for ( uint32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
-                {
-                    const size_t base = static_cast<size_t>( frameIndex ) * channelCount;
-                    for ( uint32 slot = 0; slot < channelCount; ++slot )
-                    {
-                        pTarget[base + slot] = pSource[base + kArrAlsaToEngineChannel[slot]];
-                    }
-                }
-            }
-        };
+        using PFN_snd_pcm_open                       = int32 ( * )( void**, const utf8*, int32, int32 );
+        using PFN_snd_pcm_close                      = int32 ( * )( void* );
+        using PFN_snd_pcm_set_params                 = int32 ( * )( void*, int32, int32, uint32, uint32, int32, uint32 );
+        using PFN_snd_pcm_writei                     = int64 ( * )( void*, const void*, uint64 ); ///< snd_pcm_sframes_t(long) · snd_pcm_uframes_t(unsigned long) 는 LP64 에서 64 비트다
+        using PFN_snd_pcm_recover                    = int32 ( * )( void*, int32, int32 );
+        using PFN_snd_pcm_drop                       = int32 ( * )( void* );
+        using PFN_snd_pcm_hw_params_malloc           = int32 ( * )( void** );
+        using PFN_snd_pcm_hw_params_free             = void ( * )( void* );
+        using PFN_snd_pcm_hw_params_any              = int32 ( * )( void*, void* );
+        using PFN_snd_pcm_hw_params_get_channels_max = int32 ( * )( const void*, uint32* );
+        using PFN_snd_config_update_free_global      = int32 ( * )();
     } // namespace
 
     /** @brief ALSA 백엔드의 상태 전부입니다. */
     struct AlsaAudioBackendImpl
     {
-        AlsaAudioBackendInternal::PFN_snd_pcm_open                       _pfnOpen;
-        AlsaAudioBackendInternal::PFN_snd_pcm_close                      _pfnClose;
-        AlsaAudioBackendInternal::PFN_snd_pcm_set_params                 _pfnSetParams;
-        AlsaAudioBackendInternal::PFN_snd_pcm_writei                     _pfnWritei;
-        AlsaAudioBackendInternal::PFN_snd_pcm_recover                    _pfnRecover;
-        AlsaAudioBackendInternal::PFN_snd_pcm_drop                       _pfnDrop;
-        AlsaAudioBackendInternal::PFN_snd_pcm_hw_params_malloc           _pfnHwParamsMalloc;
-        AlsaAudioBackendInternal::PFN_snd_pcm_hw_params_free             _pfnHwParamsFree;
-        AlsaAudioBackendInternal::PFN_snd_pcm_hw_params_any              _pfnHwParamsAny;
-        AlsaAudioBackendInternal::PFN_snd_pcm_hw_params_get_channels_max _pfnHwParamsGetChannelsMax;
-        AlsaAudioBackendInternal::PFN_snd_config_update_free_global      _pfnConfigFreeGlobal; /**< `snd_pcm_open` 이 읽어 둔 전역 설정 트리를 놓습니다(닫는 길). */
-        vector<float32>                                                  _listRender;          /**< 엔진이 렌더한 블록(엔진 채널 순서)입니다. */
-        vector<float32>                                                  _listDevice;          /**< 장치에 쓰는 블록(ALSA 채널 순서)입니다. */
-        thread                                                           _streamThread;        /**< 스트림 스레드입니다. */
-        DynamicLibrary                                                   _library;             /**< `libasound.so.2` 입니다. */
-        void*                                                            _pPCM;                /**< 열린 재생 장치입니다. */
-        uint32                                                           _channelCount;        /**< 스트림의 채널 수입니다. */
-        atomic<uint64>                                                   _underrunCount;       /**< 쓰기 실패를 복원한 수입니다(스트림 스레드가 쓰고 게임 스레드가 읽는다). */
+        PFN_snd_pcm_open                       _pfnOpen;
+        PFN_snd_pcm_close                      _pfnClose;
+        PFN_snd_pcm_set_params                 _pfnSetParams;
+        PFN_snd_pcm_writei                     _pfnWritei;
+        PFN_snd_pcm_recover                    _pfnRecover;
+        PFN_snd_pcm_drop                       _pfnDrop;
+        PFN_snd_pcm_hw_params_malloc           _pfnHwParamsMalloc;
+        PFN_snd_pcm_hw_params_free             _pfnHwParamsFree;
+        PFN_snd_pcm_hw_params_any              _pfnHwParamsAny;
+        PFN_snd_pcm_hw_params_get_channels_max _pfnHwParamsGetChannelsMax;
+        PFN_snd_config_update_free_global      _pfnConfigFreeGlobal; /**< `snd_pcm_open` 이 읽어 둔 전역 설정 트리를 놓습니다(닫는 길). */
+        vector<float32>                        _listRender;          /**< 엔진이 렌더한 블록(엔진 채널 순서)입니다. */
+        vector<float32>                        _listDevice;          /**< 장치에 쓰는 블록(ALSA 채널 순서)입니다. */
+        thread                                 _streamThread;        /**< 스트림 스레드입니다. */
+        DynamicLibrary                         _library;             /**< `libasound.so.2` 입니다. */
+        void*                                  _pPCM;                /**< 열린 재생 장치입니다. */
+        uint32                                 _channelCount;        /**< 스트림의 채널 수입니다. */
+        atomic<uint64>                         _underrunCount;       /**< 쓰기 실패를 복원한 수입니다(스트림 스레드가 쓰고 게임 스레드가 읽는다). */
 
         AlsaAudioBackendImpl()
             : _pfnOpen{ nullptr }
@@ -148,18 +148,18 @@ namespace sw
         /** @brief 라이브러리에서 함수를 찾습니다. 하나라도 없으면 false 입니다. */
         bool loadFunctions()
         {
-            _pfnOpen                   = reinterpret_cast<AlsaAudioBackendInternal::PFN_snd_pcm_open>( _library.findSymbol( "snd_pcm_open" ) );
-            _pfnClose                  = reinterpret_cast<AlsaAudioBackendInternal::PFN_snd_pcm_close>( _library.findSymbol( "snd_pcm_close" ) );
-            _pfnSetParams              = reinterpret_cast<AlsaAudioBackendInternal::PFN_snd_pcm_set_params>( _library.findSymbol( "snd_pcm_set_params" ) );
-            _pfnWritei                 = reinterpret_cast<AlsaAudioBackendInternal::PFN_snd_pcm_writei>( _library.findSymbol( "snd_pcm_writei" ) );
-            _pfnRecover                = reinterpret_cast<AlsaAudioBackendInternal::PFN_snd_pcm_recover>( _library.findSymbol( "snd_pcm_recover" ) );
-            _pfnDrop                   = reinterpret_cast<AlsaAudioBackendInternal::PFN_snd_pcm_drop>( _library.findSymbol( "snd_pcm_drop" ) );
-            _pfnHwParamsMalloc         = reinterpret_cast<AlsaAudioBackendInternal::PFN_snd_pcm_hw_params_malloc>( _library.findSymbol( "snd_pcm_hw_params_malloc" ) );
-            _pfnHwParamsFree           = reinterpret_cast<AlsaAudioBackendInternal::PFN_snd_pcm_hw_params_free>( _library.findSymbol( "snd_pcm_hw_params_free" ) );
-            _pfnHwParamsAny            = reinterpret_cast<AlsaAudioBackendInternal::PFN_snd_pcm_hw_params_any>( _library.findSymbol( "snd_pcm_hw_params_any" ) );
-            _pfnHwParamsGetChannelsMax = reinterpret_cast<AlsaAudioBackendInternal::PFN_snd_pcm_hw_params_get_channels_max>(
+            _pfnOpen                   = reinterpret_cast<PFN_snd_pcm_open>( _library.findSymbol( "snd_pcm_open" ) );
+            _pfnClose                  = reinterpret_cast<PFN_snd_pcm_close>( _library.findSymbol( "snd_pcm_close" ) );
+            _pfnSetParams              = reinterpret_cast<PFN_snd_pcm_set_params>( _library.findSymbol( "snd_pcm_set_params" ) );
+            _pfnWritei                 = reinterpret_cast<PFN_snd_pcm_writei>( _library.findSymbol( "snd_pcm_writei" ) );
+            _pfnRecover                = reinterpret_cast<PFN_snd_pcm_recover>( _library.findSymbol( "snd_pcm_recover" ) );
+            _pfnDrop                   = reinterpret_cast<PFN_snd_pcm_drop>( _library.findSymbol( "snd_pcm_drop" ) );
+            _pfnHwParamsMalloc         = reinterpret_cast<PFN_snd_pcm_hw_params_malloc>( _library.findSymbol( "snd_pcm_hw_params_malloc" ) );
+            _pfnHwParamsFree           = reinterpret_cast<PFN_snd_pcm_hw_params_free>( _library.findSymbol( "snd_pcm_hw_params_free" ) );
+            _pfnHwParamsAny            = reinterpret_cast<PFN_snd_pcm_hw_params_any>( _library.findSymbol( "snd_pcm_hw_params_any" ) );
+            _pfnHwParamsGetChannelsMax = reinterpret_cast<PFN_snd_pcm_hw_params_get_channels_max>(
                 _library.findSymbol( "snd_pcm_hw_params_get_channels_max" ) );
-            _pfnConfigFreeGlobal = reinterpret_cast<AlsaAudioBackendInternal::PFN_snd_config_update_free_global>(
+            _pfnConfigFreeGlobal = reinterpret_cast<PFN_snd_config_update_free_global>(
                 _library.findSymbol( "snd_config_update_free_global" ) );
             const bool bCoreFunctions  = _pfnOpen != nullptr && _pfnClose != nullptr && _pfnSetParams != nullptr && _pfnWritei != nullptr && _pfnRecover != nullptr;
             const bool bQueryFunctions = _pfnDrop != nullptr && _pfnHwParamsMalloc != nullptr && _pfnHwParamsFree != nullptr && _pfnHwParamsAny != nullptr &&
@@ -181,7 +181,6 @@ namespace sw
 
     bool AlsaAudioBackend::openDevice( AudioOutputDeviceInfo& outDevice )
     {
-        using Internal  = AlsaAudioBackendInternal;
         _impl->_library = DynamicLibrary::loadSystem( "libasound.so.2" );
         if ( _impl->_library.isValid() == false )
         {
@@ -194,7 +193,7 @@ namespace sw
             closeDevice();
             return false;
         }
-        const int32 openResult = _impl->_pfnOpen( &_impl->_pPCM, "default", Internal::kStreamPlayback, 0 );
+        const int32 openResult = _impl->_pfnOpen( &_impl->_pPCM, "default", kStreamPlayback, 0 );
         if ( openResult < 0 || _impl->_pPCM == nullptr )
         {
             SW_LOG_INFO_ID( "AlsaAudioBackend.NoALSAPlaybackDevice", "No ALSA playback device (error %#). Rendering offline.", openResult );
@@ -219,12 +218,11 @@ namespace sw
 
     bool AlsaAudioBackend::startOutput( AudioChannelLayout layout )
     {
-        using Internal = AlsaAudioBackendInternal;
         if ( _impl->_pPCM == nullptr )
             return false;
         const uint32 channelCount = AudioChannelLayoutInfo::getChannelCount( layout );
-        const int32  setResult    = _impl->_pfnSetParams( _impl->_pPCM, Internal::kFormatFloatLe, Internal::kAccessRwInterleaved, channelCount, AudioBlockView::kSampleRate, 1,
-                                                          Internal::kLatencyMicroseconds );
+        const int32  setResult    = _impl->_pfnSetParams( _impl->_pPCM, kFormatFloatLe, kAccessRwInterleaved, channelCount, AudioBlockView::kSampleRate, 1,
+                                                          kLatencyMicroseconds );
         if ( setResult < 0 )
         {
             SW_LOG_WARNING_ID( "AlsaAudioBackend.SndPcmSetParams", "snd_pcm_set_params failed for %# channels (error %#). Rendering offline.", channelCount, setResult );
@@ -232,33 +230,32 @@ namespace sw
         }
         _impl->_channelCount = channelCount;
         _impl->_underrunCount.store( 0, std::memory_order_relaxed ); // 지금 스트림의 수다(`getUnderrunCount`)
-        _impl->_listRender.assign( static_cast<size_t>( Internal::kWriteFrameCount ) * channelCount, 0.0f );
-        _impl->_listDevice.assign( static_cast<size_t>( Internal::kWriteFrameCount ) * channelCount, 0.0f );
+        _impl->_listRender.assign( static_cast<size_t>( kWriteFrameCount ) * channelCount, 0.0f );
+        _impl->_listDevice.assign( static_cast<size_t>( kWriteFrameCount ) * channelCount, 0.0f );
         _impl->_streamThread = thread( EngineThreadAccess::getKey(), "AlsaStream", &AlsaAudioBackend::runStream, this );
-        SW_LOG_INFO_ID( "AlsaAudioBackend.ALSAStreamReadyHz", "ALSA stream ready (%# Hz, %# channels, %# frames per write).", AudioBlockView::kSampleRate, channelCount, Internal::kWriteFrameCount );
+        SW_LOG_INFO_ID( "AlsaAudioBackend.ALSAStreamReadyHz", "ALSA stream ready (%# Hz, %# channels, %# frames per write).", AudioBlockView::kSampleRate, channelCount, kWriteFrameCount );
         return true;
     }
 
     void AlsaAudioBackend::runStream( StopToken stopToken )
     {
-        using Internal            = AlsaAudioBackendInternal;
         const uint32 channelCount = _impl->_channelCount;
         // 두 채널(스테레오 · 바이노럴)은 순서가 같다. 5.1 · 7.1 만 ALSA 순서로 옮긴다.
         const bool bReorder = channelCount > AudioChannelLayoutInfo::kStereoChannelCount;
         ThreadUtil::setCurrentThreadTimeCritical(); // 작업 풀이 코어를 모두 채워도 장치 버퍼가 비기 전에 돌아야 한다(`AudioRenderThread` 와 같다)
         while ( stopToken.isStopRequested() == false )
         {
-            _service.getEngine().render( _impl->_listRender.data(), Internal::kWriteFrameCount );
+            _service.getEngine().render( _impl->_listRender.data(), kWriteFrameCount );
             const float32* pWrite = _impl->_listRender.data();
             if ( bReorder )
             {
-                Internal::reorderToAlsa( _impl->_listRender.data(), _impl->_listDevice.data(), Internal::kWriteFrameCount, channelCount );
+                reorderToAlsa( _impl->_listRender.data(), _impl->_listDevice.data(), kWriteFrameCount, channelCount );
                 pWrite = _impl->_listDevice.data();
             }
             uint32 written = 0;
-            while ( written < Internal::kWriteFrameCount && stopToken.isStopRequested() == false )
+            while ( written < kWriteFrameCount && stopToken.isStopRequested() == false )
             {
-                const int64 result = _impl->_pfnWritei( _impl->_pPCM, pWrite + static_cast<size_t>( written ) * channelCount, Internal::kWriteFrameCount - written );
+                const int64 result = _impl->_pfnWritei( _impl->_pPCM, pWrite + static_cast<size_t>( written ) * channelCount, kWriteFrameCount - written );
                 if ( result < 0 )
                 {
                     // 정지(`stopOutput`)가 막힌 writei 를 풀려고 버퍼를 버렸다(snd_pcm_drop). 그 오류는 장치 유실이 아니다 — 알리지 않고 끝낸다.

@@ -11,21 +11,18 @@ namespace sw
 {
     namespace
     {
-        struct SurfaceBindingInternal
-        {
-            static constexpr uint32 kMaxBlendedJoint = MeshSkinVertex::kMaxInfluence * 3;
+        constexpr uint32 kMaxBlendedJoint = MeshSkinVertex::kMaxInfluence * 3;
 
-            static float3 computeInterpolatedNormal( const AppearanceGeometry& source, uint32 indexA, uint32 indexB, uint32 indexC, float32 u, float32 v )
+        float3 computeInterpolatedNormal( const AppearanceGeometry& source, uint32 indexA, uint32 indexB, uint32 indexC, float32 u, float32 v )
+        {
+            if ( source._listNormal.size() == source._listPosition.size() )
             {
-                if ( source._listNormal.size() == source._listPosition.size() )
-                {
-                    const float3 blended = CharacterGeometryUtil::interpolateBarycentric( source._listNormal[indexA], source._listNormal[indexB], source._listNormal[indexC], u, v );
-                    return CharacterGeometryUtil::makeUnitOr( blended, float3::UnitY );
-                }
-                const float3& a = source._listPosition[indexA];
-                return CharacterGeometryUtil::makeUnitOr( ( source._listPosition[indexB] - a ).cross( source._listPosition[indexC] - a ), float3::UnitY );
+                const float3 blended = CharacterGeometryUtil::interpolateBarycentric( source._listNormal[indexA], source._listNormal[indexB], source._listNormal[indexC], u, v );
+                return CharacterGeometryUtil::makeUnitOr( blended, float3::UnitY );
             }
-        };
+            const float3& a = source._listPosition[indexA];
+            return CharacterGeometryUtil::makeUnitOr( ( source._listPosition[indexB] - a ).cross( source._listPosition[indexC] - a ), float3::UnitY );
+        }
     } // namespace
 
     void SurfaceBinding::bindPoints( const AppearanceGeometry& source, const SurfaceBVH& sourceBVH, vector_reference<const float3> listPoint, float32 maxDistance,
@@ -45,7 +42,7 @@ namespace sw
             const uint32 indexA     = source.getCornerVertexIndex( closest->_triangle, 0 );
             const uint32 indexB     = source.getCornerVertexIndex( closest->_triangle, 1 );
             const uint32 indexC     = source.getCornerVertexIndex( closest->_triangle, 2 );
-            const float3 normal     = SurfaceBindingInternal::computeInterpolatedNormal( source, indexA, indexB, indexC, closest->_baryU, closest->_baryV );
+            const float3 normal     = computeInterpolatedNormal( source, indexA, indexB, indexC, closest->_baryU, closest->_baryV );
             binding._normalOffset   = ( listPoint[pointIndex] - closest->_point ).dot( normal );
             binding._bBound         = SW_TRUE;
         }
@@ -97,8 +94,8 @@ namespace sw
             const SurfaceBinding& binding = listBinding[vertex];
             if ( binding._bBound == SW_FALSE )
                 continue;
-            uint16        arrJoint[SurfaceBindingInternal::kMaxBlendedJoint]{};
-            float32       arrWeight[SurfaceBindingInternal::kMaxBlendedJoint]{};
+            uint16        arrJoint[kMaxBlendedJoint]{};
+            float32       arrWeight[kMaxBlendedJoint]{};
             uint32        jointCount         = 0;
             const float32 arrCornerWeight[3] = { 1.0f - binding._baryU - binding._baryV, binding._baryU, binding._baryV };
             for ( uint32 corner = 0; corner < 3; ++corner )

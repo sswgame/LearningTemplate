@@ -25,19 +25,22 @@ namespace sw
 {
     namespace
     {
-        struct RealtimeProbeUpdaterInternal
-        {
-            /// 황금각(라디안) — 하늘 투영의 방위각 간격입니다(probe_update.hlsl 의 광선 방위각과 같은 정의).
-            static constexpr float32 kGoldenAngle = SW_GOLDEN_ANGLE;
-            /// 발광 목록의 한 행(float4)에 든 RGB9E5 수입니다(probe_update.hlsl computeEmission).
-            static constexpr uint32 kPaletteEntriesPerRow = 4;
-            /// 위치 하나의 실수 칸 수입니다(scene_voxelize.hlsl loadCorner).
-            static constexpr uint32 kFloatsPerPosition = 3;
-            static_assert( kFloatsPerPosition * sizeof( float32 ) == constant::render::kMeshPositionStride, "위치 버퍼는 정점 버퍼의 위치 흐름과 같은 모양이다" );
+        /// 황금각(라디안) — 하늘 투영의 방위각 간격입니다(probe_update.hlsl 의 광선 방위각과 같은 정의).
+        constexpr float32 kProbeGoldenAngle = SW_GOLDEN_ANGLE;
 
-            /// 부동소수로 실은 정수(원소의 칸 수 · 번호)를 되돌립니다.
-            static uint32 toCount( float32 value ) { return MathUtil::roundToInt<uint32>( MathUtil::max( value, 0.0f ) ); }
-        };
+        /// 발광 목록의 한 행(float4)에 든 RGB9E5 수입니다(probe_update.hlsl computeEmission).
+        constexpr uint32 kPaletteEntriesPerRow = 4;
+
+        /// 위치 하나의 실수 칸 수입니다(scene_voxelize.hlsl loadCorner).
+        constexpr uint32 kFloatsPerPosition = 3;
+
+        static_assert( kFloatsPerPosition * sizeof( float32 ) == constant::render::kMeshPositionStride, "위치 버퍼는 정점 버퍼의 위치 흐름과 같은 모양이다" );
+
+        /// 부동소수로 실은 정수(원소의 칸 수 · 번호)를 되돌립니다.
+        uint32 toProbeCount( float32 value )
+        {
+            return MathUtil::roundToInt<uint32>( MathUtil::max( value, 0.0f ) );
+        }
     } // namespace
 
     bool RealtimeProbeHistoryAllocator::assign( const vector<RealtimeProbeRequest>& listRequest )
@@ -153,7 +156,6 @@ namespace sw
 
     void RealtimeProbeUpdater::planLayout( const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeHistoryAllocator& history, RealtimeProbeLayout& outLayout )
     {
-        using Internal = RealtimeProbeUpdaterInternal;
         outLayout.clear();
         RealtimeProbeLayout& layout  = outLayout;
         layout._totalHistoryElements = history.getCapacity();
@@ -173,7 +175,7 @@ namespace sw
             layout._listStaticWordOffset.push_back( SceneVoxelizer::kNoStaticCopy );
             layout._listStaticEmissionOffset.push_back( SceneVoxelizer::kNoEmission );
             layout._listPaletteRow.push_back( paletteRow );
-            paletteRow += MathUtil::divideAndRoundUp<uint32>( static_cast<uint32>( scene._listEmissionPalette.size() ), Internal::kPaletteEntriesPerRow );
+            paletteRow += MathUtil::divideAndRoundUp<uint32>( static_cast<uint32>( scene._listEmissionPalette.size() ), kPaletteEntriesPerRow );
             layout._totalProbes += request._probeCount;
         }
         // 정적 사본은 읽는 자리들 뒤에 놓는다 — 움직이는 층이 생겨도 다른 볼륨이 읽는 자리는 그대로다.
@@ -196,13 +198,12 @@ namespace sw
         SH9Color result{};
         if ( bHasSky == false )
             return result;
-        using Internal            = RealtimeProbeUpdaterInternal;
         const float32 sampleCount = static_cast<float32>( kSkySampleCount );
         const float32 weight      = MathUtil::kSphereSolidAngle / sampleCount;
         for ( uint32 sampleIndex = 0; sampleIndex < kSkySampleCount; ++sampleIndex )
         {
             const float32 height  = 1.0f - 2.0f * ( static_cast<float32>( sampleIndex ) + 0.5f ) / sampleCount;
-            const float32 azimuth = static_cast<float32>( sampleIndex ) * Internal::kGoldenAngle;
+            const float32 azimuth = static_cast<float32>( sampleIndex ) * kProbeGoldenAngle;
             const float32 ring    = MathUtil::sqrt( MathUtil::max( 1.0f - height * height, 0.0f ) );
             const float3  direction{ ring * MathUtil::cos( azimuth ), ring * MathUtil::sin( azimuth ), height };
             result.addSample( direction, sky.evaluateRadiance( direction ), weight );
@@ -224,7 +225,6 @@ namespace sw
     void RealtimeProbeUpdater::makeParamRows( const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeLayout& layout, const vector<uint32>& listWarmup, const SH9Color& sky,
                                               uint32 frameIndex, uint32 lightCount, vector<float4>& outListRow )
     {
-        using Internal = RealtimeProbeUpdaterInternal;
         outListRow.clear();
         outListRow.reserve( kHeaderRowCount + listRequest.size() * kVolumeRowCount );
         outListRow.push_back( SceneVoxelizer::packBits( static_cast<uint32>( listRequest.size() ), frameIndex, lightCount, SceneVoxelizer::kThreadsPerRow ) );
@@ -248,23 +248,23 @@ namespace sw
             outListRow.push_back( float4{ element._colorIntensity._x, element._colorIntensity._y, element._colorIntensity._z, request._bounceAlbedo } );
             outListRow.push_back( float4{ element._directionType._x, element._directionType._y, element._directionType._z, request._blend } );
             // 프로브 버퍼 안의 첫 float4 번호 = 첫 프로브 번호(원소의 params.w) × 프로브당 float4 수.
-            outListRow.push_back( SceneVoxelizer::packBits( Internal::toCount( element._params._x ), Internal::toCount( element._params._y ), Internal::toCount( element._params._z ),
-                                                            Internal::toCount( element._params._w ) * SH9Color::kGPUFloat4Count ) );
+            outListRow.push_back( SceneVoxelizer::packBits( toProbeCount( element._params._x ), toProbeCount( element._params._y ), toProbeCount( element._params._z ),
+                                                            toProbeCount( element._params._w ) * SH9Color::kGPUFloat4Count ) );
             outListRow.push_back( float4{ grid._origin._x, grid._origin._y, grid._origin._z, grid._cellSize } );
             outListRow.push_back( SceneVoxelizer::packBits( grid._dimX, grid._dimY, grid._dimZ, layout._listVoxelWordOffset[index] ) );
             outListRow.push_back( SceneVoxelizer::packBits( layout._listHistoryOffset[index], layout._listFirstThread[index], request._probeCount, request._rayCount ) );
             outListRow.push_back( SceneVoxelizer::packBits( MathUtil::max( request._updatePeriod, 1u ), warmup, layout._listEmissionWordOffset[index], BitUtil::floatToBits( request._emissiveIntensity ) ) );
             // 프로브 버퍼 안의 가시성 모먼트 첫 float4(원소의 extra.x — `LightProbeElementBuilder::appendRealtimeVolume`)와 발광 목록의 첫 행.
-            outListRow.push_back( SceneVoxelizer::packBits( Internal::toCount( element._extra._x ), layout._listPaletteRow[index], 0u, 0u ) );
+            outListRow.push_back( SceneVoxelizer::packBits( toProbeCount( element._extra._x ), layout._listPaletteRow[index], 0u, 0u ) );
         }
         // 발광 목록 — 볼륨마다 순위 1 부터 행마다 RGB9E5 넷(`planLayout` 과 같은 차례).
         for ( const RealtimeProbeRequest& request : listRequest )
         {
             const vector<uint32>& listPalette = request._pVoxelScene->_listEmissionPalette;
-            for ( size_t first = 0; first < listPalette.size(); first += Internal::kPaletteEntriesPerRow )
+            for ( size_t first = 0; first < listPalette.size(); first += kPaletteEntriesPerRow )
             {
-                uint32 arrEntry[Internal::kPaletteEntriesPerRow]{};
-                for ( size_t entry = 0; entry < Internal::kPaletteEntriesPerRow && first + entry < listPalette.size(); ++entry )
+                uint32 arrEntry[kPaletteEntriesPerRow]{};
+                for ( size_t entry = 0; entry < kPaletteEntriesPerRow && first + entry < listPalette.size(); ++entry )
                 {
                     arrEntry[entry] = listPalette[first + entry];
                 }
@@ -451,8 +451,7 @@ namespace sw
 
     bool RealtimeProbeUpdater::uploadVoxelize( const RHIUploadPhase& phase, const SceneVoxelizePlan& plan, bool bCreateMissingMeshes )
     {
-        IRHIDevice* const pDevice                               = &phase.getDevice();
-        using Internal                                          = RealtimeProbeUpdaterInternal;
+        IRHIDevice* const           pDevice                     = &phase.getDevice();
         const uint32                float4Stride                = static_cast<uint32>( sizeof( float4 ) );
         const vector<float4>* const arrRow[kVoxelDispatchCount] = { &plan._listClearRow, &plan._listPaintRow, &plan._listRestoreRow, &plan._listMovingRow };
         bool                        bJobsReady                  = true;
@@ -461,7 +460,7 @@ namespace sw
             bJobsReady = bJobsReady && _arrVoxelJobBuffer[dispatchIndex].ensureCapacity( pDevice, float4Stride, static_cast<uint32>( arrRow[dispatchIndex]->size() ), kRHIStructuredReadUsage, true, false, nullptr );
         }
         // 칠할 메시가 없어도 셰이더의 t1 · t2 는 빈 슬롯으로 두지 않는다(DX12 는 빈 디스크립터를 읽으면 폴트).
-        const uint32 positionCount = MathUtil::max( plan._vertexCount, 1u ) * Internal::kFloatsPerPosition;
+        const uint32 positionCount = MathUtil::max( plan._vertexCount, 1u ) * kFloatsPerPosition;
         const uint32 indexCount    = MathUtil::max( plan._indexCount, 1u );
         const bool   bMeshReady    = bJobsReady &&
                                      _voxelPositionBuffer.ensureCapacity( pDevice, static_cast<uint32>( sizeof( float32 ) ), positionCount, kRHIStructuredReadUsage, true, false, nullptr ) &&
@@ -495,15 +494,15 @@ namespace sw
                 continue;
             }
             // 동적 메시(예: 천)는 장면이 붙든 정점 벌을 올린다. 그 밖은 GPU 버퍼를 만들지 못한 것이므로 위치를 0 으로 두어(넓이 없는 삼각형) 칠하지 않는다.
-            _listPositionScratch.assign( static_cast<size_t>( mesh.getVertexCount() ) * Internal::kFloatsPerPosition, 0.0f );
+            _listPositionScratch.assign( static_cast<size_t>( mesh.getVertexCount() ) * kFloatsPerPosition, 0.0f );
             if ( span._pDynamicVertices != nullptr )
             {
                 const vector<MeshVertex>& listVertex = span._pDynamicVertices->_listVertex;
                 for ( size_t vertexIndex = 0; vertexIndex < listVertex.size(); ++vertexIndex )
                 {
-                    for ( uint32 component = 0; component < Internal::kFloatsPerPosition; ++component )
+                    for ( uint32 component = 0; component < kFloatsPerPosition; ++component )
                     {
-                        _listPositionScratch[vertexIndex * Internal::kFloatsPerPosition + component] = listVertex[vertexIndex]._arrPosition[component];
+                        _listPositionScratch[vertexIndex * kFloatsPerPosition + component] = listVertex[vertexIndex]._arrPosition[component];
                     }
                 }
             }

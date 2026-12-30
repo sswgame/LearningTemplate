@@ -37,54 +37,51 @@ namespace sw
 
     namespace
     {
-        struct PoseModifierComponentInternal
+        /**
+         * @brief 씬 물리의 광선 질의를 리그의 땅 질의로 보입니다. 3D 씬, 평면 리그면 2D 씬을 씁니다(만들지 않고 있을 때만).
+         * @details 리그를 가진 오브젝트 자신의 바디(히트 박스 · 래그돌 뼈 · 든 무기 — 사용자 값이 오브젝트 id)는 보지 않는다. 발 · 손 광선이 제 몸에 걸리면
+         *          발이 허벅지 위로, 손이 제 가슴으로 간다(언리얼 발 IK 트레이스의 Ignore Self 와 같다).
+         */
+        class SceneGroundQuery final : public IRigGroundQuery
         {
-            /**
-             * @brief 씬 물리의 광선 질의를 리그의 땅 질의로 보입니다. 3D 씬, 평면 리그면 2D 씬을 씁니다(만들지 않고 있을 때만).
-             * @details 리그를 가진 오브젝트 자신의 바디(히트 박스 · 래그돌 뼈 · 든 무기 — 사용자 값이 오브젝트 id)는 보지 않는다. 발 · 손 광선이 제 몸에 걸리면
-             *          발이 허벅지 위로, 손이 제 가슴으로 간다(언리얼 발 IK 트레이스의 Ignore Self 와 같다).
-             */
-            class SceneGroundQuery final : public IRigGroundQuery
+        public:
+            SceneGroundQuery( GameObjectManager& manager, bool bPlanar, uint64 ownerObjectID )
+                : _manager{ manager }
+                , _ownerObjectID{ ownerObjectID }
+                , _layerMask{ manager.getSubsystem<sw::ScenePhysicsSubsystem>().getGroundQueryLayerMask() }
+                , _bPlanar{ bPlanar }
             {
-            public:
-                SceneGroundQuery( GameObjectManager& manager, bool bPlanar, uint64 ownerObjectID )
-                    : _manager{ manager }
-                    , _ownerObjectID{ ownerObjectID }
-                    , _layerMask{ manager.getSubsystem<sw::ScenePhysicsSubsystem>().getGroundQueryLayerMask() }
-                    , _bPlanar{ bPlanar }
-                {
-                }
+            }
 
-                bool raycastGround( const float3& origin, const float3& direction, float32 maxDistance, IRigGroundQuery::Hit& outHit ) const override
+            bool raycastGround( const float3& origin, const float3& direction, float32 maxDistance, IRigGroundQuery::Hit& outHit ) const override
+            {
+                PhysicsQueryFilter filter{ _layerMask }; // 걸을 수 있는 세계만 — 지나가는 캐릭터 · 래그돌 · 파편에 발이 올라타지 않는다
+                filter._ignoreUserData               = _ownerObjectID;
+                const ScenePhysicsSubsystem& physics = _manager.getSubsystem<sw::ScenePhysicsSubsystem>();
+                if ( _bPlanar )
                 {
-                    PhysicsQueryFilter filter{ _layerMask }; // 걸을 수 있는 세계만 — 지나가는 캐릭터 · 래그돌 · 파편에 발이 올라타지 않는다
-                    filter._ignoreUserData               = _ownerObjectID;
-                    const ScenePhysicsSubsystem& physics = _manager.getSubsystem<sw::ScenePhysicsSubsystem>();
-                    if ( _bPlanar )
-                    {
-                        const IPhysicsScene2D* pScene = physics.findScene2D();
-                        PhysicsCastHit2D       hit{};
-                        if ( pScene == nullptr || pScene->raycast( float2{ origin._x, origin._y }, float2{ direction._x, direction._y }, maxDistance, filter, hit ) == false )
-                            return false;
-                        outHit._position = float3{ hit._point._x, hit._point._y, origin._z };
-                        outHit._normal   = float3::fromPlanar( hit._normal );
-                        return true;
-                    }
-                    const IPhysicsScene3D* pScene = physics.findScene3D();
-                    PhysicsCastHit3D       hit{};
-                    if ( pScene == nullptr || pScene->raycast( origin, direction, maxDistance, filter, hit ) == false )
+                    const IPhysicsScene2D* pScene = physics.findScene2D();
+                    PhysicsCastHit2D       hit{};
+                    if ( pScene == nullptr || pScene->raycast( float2{ origin._x, origin._y }, float2{ direction._x, direction._y }, maxDistance, filter, hit ) == false )
                         return false;
-                    outHit._position = hit._point;
-                    outHit._normal   = hit._normal;
+                    outHit._position = float3{ hit._point._x, hit._point._y, origin._z };
+                    outHit._normal   = float3::fromPlanar( hit._normal );
                     return true;
                 }
+                const IPhysicsScene3D* pScene = physics.findScene3D();
+                PhysicsCastHit3D       hit{};
+                if ( pScene == nullptr || pScene->raycast( origin, direction, maxDistance, filter, hit ) == false )
+                    return false;
+                outHit._position = hit._point;
+                outHit._normal   = hit._normal;
+                return true;
+            }
 
-            private:
-                GameObjectManager& _manager;
-                uint64             _ownerObjectID; ///< 이 사용자 값의 바디는 보지 않는다(리그를 가진 오브젝트)
-                PhysicsLayerMask   _layerMask;     ///< 땅으로 보는 층(`PhysicsSettings::_listGroundQueryLayer`)
-                uint8              _bPlanar : 1;
-            };
+        private:
+            GameObjectManager& _manager;
+            uint64             _ownerObjectID; ///< 이 사용자 값의 바디는 보지 않는다(리그를 가진 오브젝트)
+            PhysicsLayerMask   _layerMask;     ///< 땅으로 보는 층(`PhysicsSettings::_listGroundQueryLayer`)
+            uint8              _bPlanar : 1;
         };
     } // namespace
 
@@ -348,7 +345,7 @@ namespace sw
         _boundContentID = _asset->getContentID();
         _groundQuery.reset();
         if ( owner.getManager() != nullptr )
-            _groundQuery = make_unique<PoseModifierComponentInternal::SceneGroundQuery>( *owner.getMutableManager(), _instance.getSolveSpace()._bPlanar == SW_TRUE, owner.getObjectID() );
+            _groundQuery = make_unique<SceneGroundQuery>( *owner.getMutableManager(), _instance.getSolveSpace()._bPlanar == SW_TRUE, owner.getObjectID() );
         loadSharedColliders();
         resolveExternalTargets();
         // 리그가 읽고 쓰는 본(대상 · 노드 사슬 · 바깥 대상의 공간 본)은 본 LOD 가 빼지 않는다 — 빠지면 IK 대상이 레퍼런스 포즈로 굳는다.

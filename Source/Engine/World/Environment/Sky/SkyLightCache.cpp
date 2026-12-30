@@ -12,19 +12,16 @@ namespace sw
 {
     namespace
     {
-        struct SkyLightCacheInternal
-        {
-            /// @brief 구 전체의 입체각(sr) — SH 투영의 가중치 합이다.
-            static constexpr float32 kSphereSolidAngle = 4.0f * MathUtil::kPi;
+        /// @brief 구 전체의 입체각(sr) — SH 투영의 가중치 합이다.
+        constexpr float32 kSkyLightSphereSolidAngle = 4.0f * MathUtil::kPi;
 
-            /** @brief `SkyLightData::make` 의 성패를 정하는 값들의 해시입니다. 해 · 색은 성패를 바꾸지 않아 뺀다(넣으면 시간대가 흐를 때마다 다시 시도한다). */
-            static uint64 computeFilterKey( const SkyGradient& sky, const SkyLightSettings& config )
-            {
-                Hasher hasher;
-                hasher.add( sky._mode ).add( sky._hdriRadianceMap ).add( config._resolution ).add( config._levelCount ).add( config._filterSampleCount ).add( config._filterMipCount );
-                return hasher.finish();
-            }
-        };
+        /** @brief `SkyLightData::make` 의 성패를 정하는 값들의 해시입니다. 해 · 색은 성패를 바꾸지 않아 뺀다(넣으면 시간대가 흐를 때마다 다시 시도한다). */
+        uint64 computeFilterKey( const SkyGradient& sky, const SkyLightSettings& config )
+        {
+            Hasher hasher;
+            hasher.add( sky._mode ).add( sky._hdriRadianceMap ).add( config._resolution ).add( config._levelCount ).add( config._filterSampleCount ).add( config._filterMipCount );
+            return hasher.finish();
+        }
     } // namespace
 
     expected<void> SkyLightData::make( const SkyGradient& sky, const OctahedralRadianceMap* pHdriRadiance, const SkyLightSettings& config, SkyLightData& outData )
@@ -59,7 +56,7 @@ namespace sw
                 weightSum += weight;
             }
         }
-        outData._ambient.scale( SkyLightCacheInternal::kSphereSolidAngle / weightSum );
+        outData._ambient.scale( kSkyLightSphereSolidAngle / weightSum );
 
         OctahedralRadianceMap source;
         expected<void>        filtered = source.assignBase( sourceResolution, std::move( listSourceTexel ) );
@@ -121,7 +118,7 @@ namespace sw
         const bool bDue = bNewSky || ( _framesSinceCapture >= config._captureIntervalFrames && hasRadianceChanged( *pSky, config ) );
         if ( bDue )
         {
-            const uint64 filterKey = SkyLightCacheInternal::computeFilterKey( *pSky, config );
+            const uint64 filterKey = computeFilterKey( *pSky, config );
             if ( filterKey == _failedFilterKey )
             {
                 _bCaptured = SW_FALSE;

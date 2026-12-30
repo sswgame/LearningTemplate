@@ -20,20 +20,17 @@ namespace sw
 {
     namespace
     {
-        struct UIOffscreenScreensSubsystemInternal
-        {
-            static constexpr float32 kClearColorRed   = 0.06f; ///< 오프스크린 화면의 바탕색
-            static constexpr float32 kClearColorGreen = 0.07f;
-            static constexpr float32 kClearColorBlue  = 0.09f;
+        constexpr float32 kClearColorRed   = 0.06f; ///< 오프스크린 화면의 바탕색
+        constexpr float32 kClearColorGreen = 0.07f;
+        constexpr float32 kClearColorBlue  = 0.09f;
 
-            /** @brief 핸들 @p handle 의 화면 항목입니다(없으면 nullptr). 상수 목록이면 상수 포인터다. */
-            template <typename TList>
-            static auto findEntry( TList& list, UIScreenHandle handle )
-            {
-                return VectorUtil::findIf( list, [handle]( const UIOffscreenScreensSubsystem::Screen& offscreen )
-                { return offscreen._screen->getHandle() == handle; } );
-            }
-        };
+        /** @brief 핸들 @p handle 의 화면 항목입니다(없으면 nullptr). 상수 목록이면 상수 포인터다. */
+        template <typename TList>
+        auto findOffscreenEntry( TList& list, UIScreenHandle handle )
+        {
+            return VectorUtil::findIf( list, [handle]( const UIOffscreenScreensSubsystem::Screen& offscreen )
+            { return offscreen._screen->getHandle() == handle; } );
+        }
     } // namespace
 
     UIOffscreenScreensSubsystem::UIOffscreenScreensSubsystem()
@@ -84,7 +81,7 @@ namespace sw
 
     void UIOffscreenScreensSubsystem::remove( UIScreenHandle handle )
     {
-        const Screen* pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
+        const Screen* pOffscreen = findOffscreenEntry( _listOffscreen, handle );
         if ( pOffscreen != nullptr )
             _pUI->getScreenDocuments().unregisterExternalScreen( *pOffscreen->_screen );
         VectorUtil::removeIf( _listOffscreen, [handle]( const Screen& offscreen )
@@ -93,13 +90,13 @@ namespace sw
 
     UIScreen* UIOffscreenScreensSubsystem::findScreen( UIScreenHandle handle ) const
     {
-        const Screen* pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
+        const Screen* pOffscreen = findOffscreenEntry( _listOffscreen, handle );
         return pOffscreen != nullptr ? pOffscreen->_screen.get() : nullptr;
     }
 
     void UIOffscreenScreensSubsystem::setView( UIScreenHandle handle, const UIViewport& viewport, float32 textScale, const hashed_string& theme )
     {
-        Screen* const pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
+        Screen* const pOffscreen = findOffscreenEntry( _listOffscreen, handle );
         if ( pOffscreen == nullptr )
             return;
         Screen& offscreen    = *pOffscreen;
@@ -116,7 +113,7 @@ namespace sw
 
     void UIOffscreenScreensSubsystem::setLocalization( UIScreenHandle handle, const LocalizationSubsystem* pLocalization )
     {
-        Screen* const pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
+        Screen* const pOffscreen = findOffscreenEntry( _listOffscreen, handle );
         if ( pOffscreen == nullptr )
             return;
         pOffscreen->_pLocalization = pLocalization;
@@ -133,7 +130,7 @@ namespace sw
 
     void UIOffscreenScreensSubsystem::setTargetPath( UIScreenHandle handle, const hashed_string& targetPath )
     {
-        Screen* const pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
+        Screen* const pOffscreen = findOffscreenEntry( _listOffscreen, handle );
         if ( pOffscreen == nullptr )
             return;
         pOffscreen->_targetPath = targetPath;
@@ -142,7 +139,7 @@ namespace sw
 
     void UIOffscreenScreensSubsystem::setNavigationMode( UIScreenHandle handle, bool bNavigationMode )
     {
-        Screen* const pOffscreen = UIOffscreenScreensSubsystemInternal::findEntry( _listOffscreen, handle );
+        Screen* const pOffscreen = findOffscreenEntry( _listOffscreen, handle );
         if ( pOffscreen == nullptr || pOffscreen->_bNavigationMode == bNavigationMode )
             return;
         pOffscreen->_bNavigationMode = bNavigationMode;
@@ -210,7 +207,7 @@ namespace sw
             CanvasTargetDrawList& target = inoutListTarget.emplace_back();
             target._targetPath           = offscreen._targetPath;
             target._pList                = offscreen._output.getSharedCanvas(); // 칠할 때 대상 크기를 이 뷰포트로 정했다(`beginPaint`)
-            target._clearColor           = float4{ UIOffscreenScreensSubsystemInternal::kClearColorRed, UIOffscreenScreensSubsystemInternal::kClearColorGreen, UIOffscreenScreensSubsystemInternal::kClearColorBlue, 1.0f };
+            target._clearColor           = float4{ kClearColorRed, kClearColorGreen, kClearColorBlue, 1.0f };
             target._contentRevision      = offscreen._output.getRevision();
         }
     }

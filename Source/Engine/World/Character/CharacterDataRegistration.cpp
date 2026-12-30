@@ -14,26 +14,23 @@ namespace sw
 {
     namespace
     {
-        struct CharacterDataRegistrationInternal
+        /**
+         * @brief 소켓 세트 하나를 엔진 기본 소켓 종류 표로 검사하며 읽습니다. 종류 표를 읽지 못하면 내주지 않습니다(종류 검사를 건너뛴 반쪽 소켓을 내주지 않는다).
+         * @details 종류 표는 읽을 때마다 짓는다 — 소켓 세트는 공유 캐시가 한 번 읽어 나누므로 드물고, 읽은 표를 함수 정적(감춘 싱글턴)에 두지 않는다.
+         */
+        [[nodiscard]] bool loadCharacterSocketSet( const AssetID& assetID, SocketSet& outSocketSet )
         {
-            /**
-             * @brief 소켓 세트 하나를 엔진 기본 소켓 종류 표로 검사하며 읽습니다. 종류 표를 읽지 못하면 내주지 않습니다(종류 검사를 건너뛴 반쪽 소켓을 내주지 않는다).
-             * @details 종류 표는 읽을 때마다 짓는다 — 소켓 세트는 공유 캐시가 한 번 읽어 나누므로 드물고, 읽은 표를 함수 정적(감춘 싱글턴)에 두지 않는다.
-             */
-            [[nodiscard]] static bool loadSocketSet( const AssetID& assetID, SocketSet& outSocketSet )
+            SocketTypeTable types;
+            if ( types.loadDefault() == false )
             {
-                SocketTypeTable types;
-                if ( types.loadDefault() == false )
-                {
-                    SW_LOG_ERROR_ONCE_ID( "CharacterDataCache.DefaultSocketTypesCould", "Default socket types could not be loaded - no socket asset is handed out" );
-                    return false;
-                }
-                return outSocketSet.loadFromAsset( assetID, types );
+                SW_LOG_ERROR_ONCE_ID( "CharacterDataCache.DefaultSocketTypesCould", "Default socket types could not be loaded - no socket asset is handed out" );
+                return false;
             }
-        };
+            return outSocketSet.loadFromAsset( assetID, types );
+        }
     } // namespace
 
-    SW_SHARED_ASSET_CACHE( SocketSet, SocketSet, SocketSet::kAssetType.withLoader( AssetTypeLoader::with<SocketSet, &CharacterDataRegistrationInternal::loadSocketSet>( MemoryTag::Animation ) ) );
+    SW_SHARED_ASSET_CACHE( SocketSet, SocketSet, SocketSet::kAssetType.withLoader( AssetTypeLoader::with<SocketSet, &loadCharacterSocketSet>( MemoryTag::Animation ) ) );
     SW_SHARED_ASSET_CACHE( BodyShapeSet, BodyShapeSet,
                            BodyShapeSet::kAssetType.withLoader( AssetTypeLoader::of<BodyShapeSet>( MemoryTag::Animation ) ) );
     /** 돌고 있는 세션이 옛 에셋의 역할 인덱스를 읽으므로 제자리에서 바꾸지 않고 떼어 낸다. */

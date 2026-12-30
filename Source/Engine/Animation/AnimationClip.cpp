@@ -19,35 +19,33 @@ namespace sw
 {
     namespace
     {
-        struct AnimationClipInternal
+        /** @brief 플래그 비트입니다. 반복을 나타냅니다. */
+        constexpr uint32 kFlagLoop = 1u;
+
+        /** @brief 문자열 하나의 길이 상한입니다. 깨진 파일이 거대한 할당을 일으키지 않게 합니다. */
+        constexpr uint32 kMaxStringLength = 4096;
+
+        /** @brief 곡선 키 줄이기가 보는 구간입니다(양 끝 키 번호, 양 끝은 남는 키다). */
+        struct KeySpan
         {
-            /** @brief 플래그 비트입니다. 반복을 나타냅니다. */
-            static constexpr uint32 kFlagLoop = 1u;
-            /** @brief 문자열 하나의 길이 상한입니다. 깨진 파일이 거대한 할당을 일으키지 않게 합니다. */
-            static constexpr uint32 kMaxStringLength = 4096;
-
-            /** @brief 곡선 키 줄이기가 보는 구간입니다(양 끝 키 번호, 양 끝은 남는 키다). */
-            struct KeySpan
-            {
-                size_t _first{ 0 };
-                size_t _last{ 0 };
-            };
-
-            /** @brief 길이 붙은 이름을 읽습니다. 상한을 넘으면 실패로 표시합니다 — 깨진 파일의 긴 글을 이름 표에 넣지 않습니다. */
-            static hashed_string readName( ByteReader& reader )
-            {
-                string_view text;
-                text = reader.readStringView();
-                if ( reader.hasFailed() )
-                    return hashed_string{};
-                if ( text.size() > kMaxStringLength )
-                {
-                    reader.markFailed();
-                    return hashed_string{};
-                }
-                return hashed_string( string( text ) );
-            }
+            size_t _first{ 0 };
+            size_t _last{ 0 };
         };
+
+        /** @brief 길이 붙은 이름을 읽습니다. 상한을 넘으면 실패로 표시합니다 — 깨진 파일의 긴 글을 이름 표에 넣지 않습니다. */
+        hashed_string readClipName( ByteReader& reader )
+        {
+            string_view text;
+            text = reader.readStringView();
+            if ( reader.hasFailed() )
+                return hashed_string{};
+            if ( text.size() > kMaxStringLength )
+            {
+                reader.markFailed();
+                return hashed_string{};
+            }
+            return hashed_string( string( text ) );
+        }
     } // namespace
 
     float32 AnimationClipCurve::evaluate( float32 time ) const
@@ -63,11 +61,11 @@ namespace sw
         vector<uint8> listKept( keyCount, SW_FALSE );
         listKept.front() = SW_TRUE;
         listKept.back()  = SW_TRUE;
-        vector<AnimationClipInternal::KeySpan> listSpan;
-        listSpan.push_back( AnimationClipInternal::KeySpan{ 0, keyCount - 1 } );
+        vector<KeySpan> listSpan;
+        listSpan.push_back( KeySpan{ 0, keyCount - 1 } );
         while ( listSpan.empty() == false )
         {
-            const AnimationClipInternal::KeySpan span = listSpan.back();
+            const KeySpan span = listSpan.back();
             listSpan.pop_back();
             const Key&    first    = _listKey[span._first];
             const Key&    last     = _listKey[span._last];
@@ -93,8 +91,8 @@ namespace sw
             if ( farthest == span._first )
                 continue; // 안쪽 키가 모두 허용 오차 안이다 — 양 끝만 남는다
             listKept[farthest] = SW_TRUE;
-            listSpan.push_back( AnimationClipInternal::KeySpan{ span._first, farthest } );
-            listSpan.push_back( AnimationClipInternal::KeySpan{ farthest, span._last } );
+            listSpan.push_back( KeySpan{ span._first, farthest } );
+            listSpan.push_back( KeySpan{ farthest, span._last } );
         }
 
         size_t keptCount = 0;
@@ -289,7 +287,7 @@ namespace sw
         outBytes.clear();
         ByteWriter writer{ outBytes };
         kFormat.write( outBytes );
-        writer.writeUint32( _loopMode == LoopMode::Loop ? AnimationClipInternal::kFlagLoop : 0u );
+        writer.writeUint32( _loopMode == LoopMode::Loop ? kFlagLoop : 0u );
         writer.writeFloat32( _duration.toSecondsFloat32() ); // 파일은 float 초다
         writer.writeString( _name.c_str() );
         writer.writeUint32( static_cast<uint32>( _listTrackName.size() ) );
@@ -329,13 +327,13 @@ namespace sw
             if ( kFormat.read( reader, sourceLabel ) == false )
                 return false;
             const uint32 flags            = reader.readUint32();
-            staged._loopMode              = ( flags & AnimationClipInternal::kFlagLoop ) != 0 ? LoopMode::Loop : LoopMode::Once;
+            staged._loopMode              = ( flags & kFlagLoop ) != 0 ? LoopMode::Loop : LoopMode::Once;
             const float32 durationSeconds = reader.readFloat32();
-            staged._name                  = AnimationClipInternal::readName( reader );
+            staged._name                  = readClipName( reader );
             // 실패는 끈적하다 — 아래 끝의 `isFullyRead` 가 한 번에 본다.
             (void)reader.readCountedList( staged._listTrackName, sizeof( uint32 ), [&]( hashed_string& trackName )
             {
-                trackName = AnimationClipInternal::readName( reader );
+                trackName = readClipName( reader );
             } );
             staged._rootMotionTrack    = static_cast<int32>( reader.readUint32() );
             const uint32 codecValue    = reader.readUint32();
@@ -351,7 +349,7 @@ namespace sw
                 for ( uint32 notifyIndex = 0; notifyIndex < notifyCount && reader.hasFailed() == false; ++notifyIndex )
                 {
                     AnimationNotifyEvent event{};
-                    event._name                 = AnimationClipInternal::readName( reader );
+                    event._name                 = readClipName( reader );
                     event._time                 = reader.readFloat32();
                     const float32 lengthSeconds = reader.readFloat32();
                     bValidNotifyLength          = bValidNotifyLength && lengthSeconds >= 0.0f &&
@@ -362,7 +360,7 @@ namespace sw
             // 트랙 이름과 같다 — 실패는 아래 끝의 `isFullyRead` 가 본다.
             (void)reader.readCountedList( staged._listCurve, sizeof( uint32 ) * 2, [&]( AnimationClipCurve& curve ) -> bool
             {
-                curve._name = AnimationClipInternal::readName( reader );
+                curve._name = readClipName( reader );
                 return reader.readCountedList( curve._listKey, sizeof( float32 ) * 2, [&]( AnimationClipCurve::Key& key )
                 {
                     key._time  = reader.readFloat32();

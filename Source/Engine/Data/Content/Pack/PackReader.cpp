@@ -74,23 +74,20 @@ namespace sw
             }
         };
 
-        struct PackReaderInternal
+        /**
+         * @brief 항목 경로의 폴더(마지막 '/' 앞)입니다. '/' 가 없으면 팩 맨 위(빈 글)이고, 맨 앞 '/' 이거나 '/' 로 끝나는 경로(폴더 이름이 비거나 파일 이름이 빔)는
+         *        어느 폴더의 항목도 아니라 nullopt 입니다.
+         */
+        optional<string_view> findPackFolder( string_view path )
         {
-            /**
-             * @brief 항목 경로의 폴더(마지막 '/' 앞)입니다. '/' 가 없으면 팩 맨 위(빈 글)이고, 맨 앞 '/' 이거나 '/' 로 끝나는 경로(폴더 이름이 비거나 파일 이름이 빔)는
-             *        어느 폴더의 항목도 아니라 nullopt 입니다.
-             */
-            static optional<string_view> findFolder( string_view path )
-            {
-                const size_t slash = path.rfind( '/' );
-                if ( slash == string_view::npos )
-                    return string_view{};
-                const bool bHasFolderAndName = 0 < slash && slash + 1 < path.size();
-                if ( bHasFolderAndName == false )
-                    return nullopt;
-                return path.substr( 0, slash );
-            }
-        };
+            const size_t slash = path.rfind( '/' );
+            if ( slash == string_view::npos )
+                return string_view{};
+            const bool bHasFolderAndName = 0 < slash && slash + 1 < path.size();
+            if ( bHasFolderAndName == false )
+                return nullopt;
+            return path.substr( 0, slash );
+        }
     } // namespace
 
     /**
@@ -402,7 +399,7 @@ namespace sw
         {
             // 해시가 같은 다른 폴더(충돌)는 글로 거른다.
             const string_view           path      = getEntryPath( it->_entryIndex );
-            const optional<string_view> entryRoot = PackReaderInternal::findFolder( path );
+            const optional<string_view> entryRoot = findPackFolder( path );
             if ( entryRoot.has_value() && StringUtil::equals( *entryRoot, folder, TextCase::IgnoreCase ) )
                 outListPath.emplace_back( path );
         }
@@ -414,7 +411,7 @@ namespace sw
         _listFolderEntry.reserve( _listEntry.size() );
         for ( EntryIndex entryIndex = 0; entryIndex < _listEntry.size(); ++entryIndex )
         {
-            const optional<string_view> folder = PackReaderInternal::findFolder( getEntryPath( entryIndex ) );
+            const optional<string_view> folder = findPackFolder( getEntryPath( entryIndex ) );
             if ( folder.has_value() )
                 _listFolderEntry.push_back( FolderEntry{ makePathHash( *folder ), entryIndex } );
         }

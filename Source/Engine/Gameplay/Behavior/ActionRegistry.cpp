@@ -16,23 +16,20 @@ namespace sw
 {
     namespace
     {
-        struct ActionRegistryInternal
+        /** @brief 글을 이름과 괄호 안으로 나눕니다. 괄호가 틀리면 false 입니다. */
+        [[nodiscard]] bool splitCall( string_view text, string_view& outName, string_view& outArguments )
         {
-            /** @brief 글을 이름과 괄호 안으로 나눕니다. 괄호가 틀리면 false 입니다. */
-            [[nodiscard]] static bool splitCall( string_view text, string_view& outName, string_view& outArguments )
-            {
-                const string_view trimmed      = StringUtil::trim( text );
-                const size_t      openPosition = trimmed.find( '(' );
-                outName                        = StringUtil::trim( trimmed.substr( 0, openPosition ) );
-                outArguments                   = {};
-                if ( openPosition == string_view::npos )
-                    return true;
-                if ( trimmed.back() != ')' )
-                    return false;
-                outArguments = trimmed.substr( openPosition + 1, trimmed.size() - openPosition - 2 );
+            const string_view trimmed      = StringUtil::trim( text );
+            const size_t      openPosition = trimmed.find( '(' );
+            outName                        = StringUtil::trim( trimmed.substr( 0, openPosition ) );
+            outArguments                   = {};
+            if ( openPosition == string_view::npos )
                 return true;
-            }
-        };
+            if ( trimmed.back() != ')' )
+                return false;
+            outArguments = trimmed.substr( openPosition + 1, trimmed.size() - openPosition - 2 );
+            return true;
+        }
     } // namespace
 
     SW_DEFINE_REGISTRY( ActionEntry::getEntries, LockedRegistrationList<const ActionEntry>, RegistrationOrder::Insertion, TextCase::IgnoreCase )
@@ -57,7 +54,7 @@ namespace sw
     {
         string_view name;
         string_view arguments;
-        (void)ActionRegistryInternal::splitCall( text, name, arguments ); // 이름은 괄호가 틀려도 나온다
+        (void)splitCall( text, name, arguments ); // 이름은 괄호가 틀려도 나온다
         return name;
     }
 
@@ -67,7 +64,7 @@ namespace sw
         outParams = InstancedStruct{};
         string_view name;
         string_view arguments;
-        if ( ActionRegistryInternal::splitCall( text, name, arguments ) == false )
+        if ( splitCall( text, name, arguments ) == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "a call has no closing parenthesis", text } );
         const ActionEntry* pEntry = ActionRegistry::find( name );
         if ( pEntry == nullptr )

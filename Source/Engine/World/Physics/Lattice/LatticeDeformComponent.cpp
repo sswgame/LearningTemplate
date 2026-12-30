@@ -22,18 +22,15 @@ namespace sw
 {
     namespace
     {
-        struct LatticeDeformComponentInternal
-        {
-            static constexpr float32 kMaxStepSeconds  = 1.0f / 120.0f;            ///< 용수철 적분 한 걸음의 상한
-            static constexpr float32 kMaxFrameSeconds = 0.1f;                     ///< 긴 프레임은 잘라 낸다(걸음 수 상한)
-            static constexpr float32 kRestThreshold   = MathUtil::kCoarseEpsilon; ///< 변위 · 속도가 이 아래면 멎은 것
+        constexpr float32 kLatticeMaxStepSeconds  = 1.0f / 120.0f;            ///< 용수철 적분 한 걸음의 상한
+        constexpr float32 kLatticeMaxFrameSeconds = 0.1f;                     ///< 긴 프레임은 잘라 낸다(걸음 수 상한)
+        constexpr float32 kRestThreshold          = MathUtil::kCoarseEpsilon; ///< 변위 · 속도가 이 아래면 멎은 것
 
-            static float3 divideBySize( const float3& value, const float3& size )
-            {
-                return float3{ size._x > MathUtil::kEpsilon ? value._x / size._x : 0.0f, size._y > MathUtil::kEpsilon ? value._y / size._y : 0.0f,
-                               size._z > MathUtil::kEpsilon ? value._z / size._z : 0.0f };
-            }
-        };
+        float3 divideBySize( const float3& value, const float3& size )
+        {
+            return float3{ size._x > MathUtil::kEpsilon ? value._x / size._x : 0.0f, size._y > MathUtil::kEpsilon ? value._y / size._y : 0.0f,
+                           size._z > MathUtil::kEpsilon ? value._z / size._z : 0.0f };
+        }
     } // namespace
 
     LatticeDeformComponent::LatticeDeformComponent( GameObject& owner )
@@ -141,14 +138,14 @@ namespace sw
         const size_t pointCount = static_cast<size_t>( getCountX() ) * getCountY() * getCountZ();
         if ( _listOffset.size() != pointCount )
             resetLattice();
-        const float32 frameSeconds = MathUtil::min( MathUtil::max( deltaSeconds, 0.0f ), LatticeDeformComponentInternal::kMaxFrameSeconds );
+        const float32 frameSeconds = MathUtil::min( MathUtil::max( deltaSeconds, 0.0f ), kLatticeMaxFrameSeconds );
         const size_t  countX       = static_cast<size_t>( getCountX() );
         const size_t  countY       = static_cast<size_t>( getCountY() );
         float32       remaining    = frameSeconds;
         while ( remaining > 0.0f )
         {
             // 마지막 걸음은 남은 만큼만 가고 그만큼 뺀다 — 남은 시간이 정확히 0 이 되어 걸음 수가 반올림에 매이지 않는다
-            const float32 stepSeconds = MathUtil::min( remaining, LatticeDeformComponentInternal::kMaxStepSeconds );
+            const float32 stepSeconds = MathUtil::min( remaining, kLatticeMaxStepSeconds );
             remaining -= stepSeconds;
             for ( size_t index = 0; index < pointCount; ++index )
             {
@@ -183,8 +180,8 @@ namespace sw
         bool bRest = _bSquashPlaying == SW_FALSE;
         for ( size_t index = 0; bRest && index < pointCount; ++index )
         {
-            bRest = _listOffset[index].getLength() < LatticeDeformComponentInternal::kRestThreshold &&
-                    _listVelocity[index].getLength() < LatticeDeformComponentInternal::kRestThreshold;
+            bRest = _listOffset[index].getLength() < kRestThreshold &&
+                    _listVelocity[index].getLength() < kRestThreshold;
         }
         if ( bRest )
         {
@@ -240,7 +237,7 @@ namespace sw
 
     float3 LatticeDeformComponent::toBoxRatio( const float3& worldVector, const float4x4& world, const float3& boxSize )
     {
-        return LatticeDeformComponentInternal::divideBySize( float3::transformVector( worldVector, world.inverseAffine() ), boxSize );
+        return divideBySize( float3::transformVector( worldVector, world.inverseAffine() ), boxSize );
     }
 
     void LatticeDeformComponent::rebuildProgram( const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& listPoint, vector<float4>& outListProgram )
@@ -335,7 +332,7 @@ namespace sw
             const float3 position    = float3::transform( _boxMin + float3::multiply( value, size ), world );
             const float3 airVelocity = forceField.computeAirVelocity( position, float3{} );
             bPushed                  = bPushed || airVelocity.getLengthSquared() > 0.0f;
-            value                    = LatticeDeformComponentInternal::divideBySize( float3::transformVector( airVelocity, worldToLocal ), size ) * _fieldResponse;
+            value                    = divideBySize( float3::transformVector( airVelocity, worldToLocal ), size ) * _fieldResponse;
         }
         return bPushed;
     }

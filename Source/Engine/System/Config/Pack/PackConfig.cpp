@@ -17,37 +17,34 @@ namespace sw
 {
     namespace
     {
-        struct PackConfigInternal
+        /**
+         * @brief 게임 몫의 팩 @p listRoot 의 규칙 하나(@p gameRule)를 @p inoutList 에 합칩니다. 이름(@p getName)이 같은 엔진 규칙은 지우지 않고 그 팩들을 빼고,
+         *        게임 규칙은 그 팩들에만 닿게 덧붙인다. 같은 게임이 같은 이름을 이미 합쳤으면 그것을 덮는다.
+         */
+        template <typename RuleType, typename NameGetter>
+        void mergeScoped( vector<RuleType>& inoutList, RuleType gameRule, const vector<string>& listRoot, NameGetter&& getName )
         {
-            /**
-             * @brief 게임 몫의 팩 @p listRoot 의 규칙 하나(@p gameRule)를 @p inoutList 에 합칩니다. 이름(@p getName)이 같은 엔진 규칙은 지우지 않고 그 팩들을 빼고,
-             *        게임 규칙은 그 팩들에만 닿게 덧붙인다. 같은 게임이 같은 이름을 이미 합쳤으면 그것을 덮는다.
-             */
-            template <typename RuleType, typename NameGetter>
-            static void mergeScoped( vector<RuleType>& inoutList, RuleType gameRule, const vector<string>& listRoot, NameGetter&& getName )
+            for ( RuleType& existing : inoutList )
             {
-                for ( RuleType& existing : inoutList )
+                if ( getName( existing ) != getName( gameRule ) )
+                    continue;
+                if ( existing._scope._listPackRoot == listRoot )
                 {
-                    if ( getName( existing ) != getName( gameRule ) )
-                        continue;
-                    if ( existing._scope._listPackRoot == listRoot )
-                    {
-                        gameRule._scope._listPackRoot = listRoot;
-                        existing                      = std::move( gameRule ); // 같은 게임이 다시 합친다
-                        return;
-                    }
-                    // 엔진 규칙은 이 게임 몫의 팩에서만 물러난다. 같은 게임을 다시 합치면 이미 물러나 있다
-                    if ( existing._scope._listPackRoot.empty() == false )
-                        continue;
-                    for ( const string& root : listRoot )
-                    {
-                        VectorUtil::addUnique( existing._scope._listExcludedPackRoot, root );
-                    }
+                    gameRule._scope._listPackRoot = listRoot;
+                    existing                      = std::move( gameRule ); // 같은 게임이 다시 합친다
+                    return;
                 }
-                gameRule._scope._listPackRoot = listRoot;
-                inoutList.push_back( std::move( gameRule ) );
+                // 엔진 규칙은 이 게임 몫의 팩에서만 물러난다. 같은 게임을 다시 합치면 이미 물러나 있다
+                if ( existing._scope._listPackRoot.empty() == false )
+                    continue;
+                for ( const string& root : listRoot )
+                {
+                    VectorUtil::addUnique( existing._scope._listExcludedPackRoot, root );
+                }
             }
-        };
+            gameRule._scope._listPackRoot = listRoot;
+            inoutList.push_back( std::move( gameRule ) );
+        }
     } // namespace
 
     bool PackCookRules::mergeGameRules( const vector<string>& listGamePackRoot, const GameCookRules& gameRules )
@@ -79,12 +76,12 @@ namespace sw
         }
         for ( const PackAlwaysCookRule& gameRule : gameRules._listAlwaysCook )
         {
-            PackConfigInternal::mergeScoped( _listAlwaysCook, gameRule, listRoot, []( const PackAlwaysCookRule& rule ) -> const string&
+            mergeScoped( _listAlwaysCook, gameRule, listRoot, []( const PackAlwaysCookRule& rule ) -> const string&
             { return rule._name; } );
         }
         for ( const PackEntryIDField& gameField : gameRules._listEntryIDProperty )
         {
-            PackConfigInternal::mergeScoped( _listEntryIDProperty, gameField, listRoot, []( const PackEntryIDField& field ) -> const string&
+            mergeScoped( _listEntryIDProperty, gameField, listRoot, []( const PackEntryIDField& field ) -> const string&
             { return field._field; } );
         }
         return true;

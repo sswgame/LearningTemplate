@@ -13,18 +13,15 @@ namespace sw
 {
     namespace
     {
-        struct LocalizationBinaryTableInternal
-        {
-            static constexpr size_t kHeaderFixedBytes = 12; ///< magic, version, cultureLength
-            static constexpr size_t kCountBytes       = 8;  ///< entryCount, blobBytes
-            static constexpr size_t kEntryBytes       = 16; ///< keyHash, offset, length
-            static constexpr size_t kChecksumBytes    = 8;
+        constexpr size_t kHeaderFixedBytes   = 12; ///< magic, version, cultureLength
+        constexpr size_t kTableCountBytes    = 8;  ///< entryCount, blobBytes
+        constexpr size_t kTableEntryBytes    = 16; ///< keyHash, offset, length
+        constexpr size_t kTableChecksumBytes = 8;
 
-            static uint64 computeChecksum( const uint8* pData, size_t size )
-            {
-                return Hash::compute( pData, size );
-            }
-        };
+        uint64 computeTableChecksum( const uint8* pData, size_t size )
+        {
+            return Hash::compute( pData, size );
+        }
     } // namespace
 
     void LocalizationBinaryTable::setCulture( string_view culture )
@@ -66,24 +63,23 @@ namespace sw
         {
             outBytes.insert( outBytes.end(), text.begin(), text.end() );
         }
-        const uint64 checksum = LocalizationBinaryTableInternal::computeChecksum( outBytes.data(), outBytes.size() );
+        const uint64 checksum = computeTableChecksum( outBytes.data(), outBytes.size() );
         ByteOrderCodec::appendUint64( outBytes, checksum );
     }
 
     expected<void> LocalizationBinaryTable::parse( const uint8* pData, size_t size )
     {
-        using Internal = LocalizationBinaryTableInternal;
-        if ( pData == nullptr || size < Internal::kHeaderFixedBytes + Internal::kCountBytes + Internal::kChecksumBytes )
+        if ( pData == nullptr || size < kHeaderFixedBytes + kTableCountBytes + kTableChecksumBytes )
             return unexpected( Error{ Error::Type::InvalidArgument, "locres is too small" } );
         // 끝의 체크섬을 뺀 앞부분만 읽는다 — 표가 체크섬 자리를 읽지 못한다.
-        const size_t   checksumPosition = size - Internal::kChecksumBytes;
+        const size_t   checksumPosition = size - kTableChecksumBytes;
         ByteReader     reader{ pData, checksumPosition };
-        ByteReader     checksumReader{ pData + checksumPosition, Internal::kChecksumBytes };
+        ByteReader     checksumReader{ pData + checksumPosition, kTableChecksumBytes };
         expected<void> head = kFormat.check( reader );
         if ( head.has_value() == false )
             return unexpected( head.error() );
 
-        if ( checksumReader.readUint64() != Internal::computeChecksum( pData, checksumPosition ) )
+        if ( checksumReader.readUint64() != computeTableChecksum( pData, checksumPosition ) )
             return unexpected( Error{ Error::Type::InvalidArgument, "locres checksum mismatch" } );
 
         string_view cultureView;
@@ -97,7 +93,7 @@ namespace sw
         if ( reader.hasFailed() )
             return unexpected( Error{ Error::Type::InvalidArgument, "locres header is truncated" } );
 
-        const uint64 tableBytes = static_cast<uint64>( entryCount ) * Internal::kEntryBytes;
+        const uint64 tableBytes = static_cast<uint64>( entryCount ) * kTableEntryBytes;
         if ( tableBytes + blobBytes != reader.getRemainingByteCount() )
             return unexpected( Error{ Error::Type::InvalidArgument, "locres sizes do not match the file" } );
         ByteReader   table{ pData + reader.getOffset(), static_cast<size_t>( tableBytes ) };

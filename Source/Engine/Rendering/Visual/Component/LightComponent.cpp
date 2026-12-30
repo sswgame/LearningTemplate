@@ -23,18 +23,15 @@ namespace sw
 {
     namespace
     {
-        struct LightComponentInternal
+        /** @brief @p channels 에 조명 채널 밖 비트가 있으면 오류를 남기고 true 입니다(세터의 거절과 로드의 떼어 내기가 같은 글을 남긴다). */
+        bool reportOutOfRangeChannels( const hashed_string& ownerName, uint32 channels )
         {
-            /** @brief @p channels 에 조명 채널 밖 비트가 있으면 오류를 남기고 true 입니다(세터의 거절과 로드의 떼어 내기가 같은 글을 남긴다). */
-            static bool reportOutOfRangeChannels( const hashed_string& ownerName, uint32 channels )
-            {
-                if ( ( channels & ~shaderslot::kLightingChannelAllMask ) == 0u )
-                    return false;
-                SW_LOG_ERROR_ID( "LightComponent.LightingChannelOutOfRange", "light '%#': lighting channels 0x%x use bits beyond the %# channels (0..%#) the deferred G-buffer carries",
-                                 ownerName.c_str(), channels, GPULightExtension::kLightingChannelCount, GPULightExtension::kLightingChannelCount - 1u );
-                return true;
-            }
-        };
+            if ( ( channels & ~shaderslot::kLightingChannelAllMask ) == 0u )
+                return false;
+            SW_LOG_ERROR_ID( "LightComponent.LightingChannelOutOfRange", "light '%#': lighting channels 0x%x use bits beyond the %# channels (0..%#) the deferred G-buffer carries",
+                             ownerName.c_str(), channels, GPULightExtension::kLightingChannelCount, GPULightExtension::kLightingChannelCount - 1u );
+            return true;
+        }
     } // namespace
 
     static_assert( LightComponent::kLightingChannelDefaultMask == shaderslot::kLightingChannelDefaultMask, "light channel default differs from the shader contract" );
@@ -119,7 +116,7 @@ namespace sw
 
     bool LightComponent::setLightingChannels( uint32 channels )
     {
-        if ( LightComponentInternal::reportOutOfRangeChannels( getOwnerName(), channels ) )
+        if ( reportOutOfRangeChannels( getOwnerName(), channels ) )
             return false;
         _lightingChannels = channels;
         onPropertyChanged( SW_PROPERTY_NAME( LightComponent, _lightingChannels ) );
@@ -141,7 +138,7 @@ namespace sw
 
     void LightComponent::dropOutOfRangeLightingChannels()
     {
-        if ( LightComponentInternal::reportOutOfRangeChannels( getOwnerName(), _lightingChannels ) == false )
+        if ( reportOutOfRangeChannels( getOwnerName(), _lightingChannels ) == false )
             return;
         _lightingChannels &= shaderslot::kLightingChannelAllMask; // 오류는 남겼다. 그림자 거르기 · 조명이 같은 값을 읽게 밖 비트를 뗀다
     }

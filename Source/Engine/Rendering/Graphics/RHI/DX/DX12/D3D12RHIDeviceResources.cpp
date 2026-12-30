@@ -42,35 +42,32 @@ namespace sw
 
     namespace
     {
-        struct D3D12RHIDeviceResourcesInternal
+        /** @brief @p desc 텍스처의 D3D12 리소스 서술입니다(커밋 · placed · 크기 묻기가 같은 서술을 쓴다). */
+        D3D12_RESOURCE_DESC makeResourceDesc( const RHITextureDesc& desc )
         {
-            /** @brief @p desc 텍스처의 D3D12 리소스 서술입니다(커밋 · placed · 크기 묻기가 같은 서술을 쓴다). */
-            static D3D12_RESOURCE_DESC makeResourceDesc( const RHITextureDesc& desc )
-            {
-                const bool          bDepth = desc._bIsDepthStencil != SW_FALSE;
-                D3D12_RESOURCE_DESC resourceDesc{};
-                resourceDesc.Dimension          = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
-                resourceDesc.Alignment          = 0;
-                resourceDesc.Width              = desc._width;
-                resourceDesc.Height             = desc._height;
-                resourceDesc.DepthOrArraySize   = static_cast<UINT16>( desc._arraySize );
-                resourceDesc.MipLevels          = static_cast<UINT16>( desc._mipLevels );
-                resourceDesc.Format             = bDepth ? DXGI_FORMAT_R24G8_TYPELESS : DXGIFormatRow::toNative( desc._format );
-                resourceDesc.SampleDesc.Count   = desc._sampleCount;
-                resourceDesc.SampleDesc.Quality = 0;
-                resourceDesc.Layout             = D3D12_TEXTURE_LAYOUT_UNKNOWN;
-                D3D12_RESOURCE_FLAGS flags      = D3D12_RESOURCE_FLAG_NONE;
-                if ( desc._bIsRenderTarget )
-                    flags |= D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
-                if ( bDepth )
-                    flags |= D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
-                if ( desc._bIsUnorderedAccess )
-                    flags |= D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
-                // 깊이 + SRV: 셰이더 리소스 접근을 막지 않는다(DENY_SHADER_RESOURCE 를 붙이지 않는다).
-                resourceDesc.Flags = flags;
-                return resourceDesc;
-            }
-        };
+            const bool          bDepth = desc._bIsDepthStencil != SW_FALSE;
+            D3D12_RESOURCE_DESC resourceDesc{};
+            resourceDesc.Dimension          = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+            resourceDesc.Alignment          = 0;
+            resourceDesc.Width              = desc._width;
+            resourceDesc.Height             = desc._height;
+            resourceDesc.DepthOrArraySize   = static_cast<UINT16>( desc._arraySize );
+            resourceDesc.MipLevels          = static_cast<UINT16>( desc._mipLevels );
+            resourceDesc.Format             = bDepth ? DXGI_FORMAT_R24G8_TYPELESS : DXGIFormatRow::toNative( desc._format );
+            resourceDesc.SampleDesc.Count   = desc._sampleCount;
+            resourceDesc.SampleDesc.Quality = 0;
+            resourceDesc.Layout             = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+            D3D12_RESOURCE_FLAGS flags      = D3D12_RESOURCE_FLAG_NONE;
+            if ( desc._bIsRenderTarget )
+                flags |= D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
+            if ( bDepth )
+                flags |= D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+            if ( desc._bIsUnorderedAccess )
+                flags |= D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+            // 깊이 + SRV: 셰이더 리소스 접근을 막지 않는다(DENY_SHADER_RESOURCE 를 붙이지 않는다).
+            resourceDesc.Flags = flags;
+            return resourceDesc;
+        }
     } // namespace
 
     void D3D12RHIDevice::releaseTransientHeaps()
@@ -827,7 +824,7 @@ namespace sw
 
     RHITextureAllocationInfo D3D12RHIDevice::getTextureAllocationInfoNative( const RHITextureDesc& desc ) const
     {
-        const D3D12_RESOURCE_DESC            resourceDesc = D3D12RHIDeviceResourcesInternal::makeResourceDesc( desc );
+        const D3D12_RESOURCE_DESC            resourceDesc = makeResourceDesc( desc );
         const D3D12_RESOURCE_ALLOCATION_INFO info         = _device->GetResourceAllocationInfo( 0, 1, &resourceDesc );
         if ( info.SizeInBytes == UINT64_MAX )
             return {}; // 서술이 잘못됐다 — 부르는 쪽은 그 첨부를 커밋 리소스로 만든다(createTexture 가 이유를 남긴다)
@@ -864,7 +861,7 @@ namespace sw
         const bool                bDepth       = desc._bIsDepthStencil != SW_FALSE;
         const DXGI_FORMAT         dsvFormat    = DXGIFormatRow::toNative( constant::render::kDepthStencilFormat );
         const DXGI_FORMAT         colorFormat  = DXGIFormatRow::toNative( desc._format );
-        const D3D12_RESOURCE_DESC resourceDesc = D3D12RHIDeviceResourcesInternal::makeResourceDesc( desc );
+        const D3D12_RESOURCE_DESC resourceDesc = makeResourceDesc( desc );
 
         D3D12_CLEAR_VALUE  clearValue{};
         D3D12_CLEAR_VALUE* pClearValue{ nullptr };

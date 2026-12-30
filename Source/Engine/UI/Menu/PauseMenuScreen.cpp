@@ -13,16 +13,13 @@ namespace sw
 {
     namespace
     {
-        struct PauseMenuScreenInternal
+        /** @brief 메뉴 밖(게임 · 호스트)이 처리하는 명령입니다. 전역 명령 표에 있을 때만 그 이름의 단추가 보인다. */
+        span<const hashed_string> getSessionCommands()
         {
-            /** @brief 메뉴 밖(게임 · 호스트)이 처리하는 명령입니다. 전역 명령 표에 있을 때만 그 이름의 단추가 보인다. */
-            static span<const hashed_string> getSessionCommands()
-            {
-                static const hashed_string s_arrCommand[] = { hashed_string( UIGlobalCommandRegistrySubsystem::kOpenGameRules ), hashed_string( UIGlobalCommandRegistrySubsystem::kLeaveMinigame ),
-                                                              hashed_string( UIGlobalCommandRegistrySubsystem::kReturnToTitle ), hashed_string( UIGlobalCommandRegistrySubsystem::kQuitGame ) };
-                return s_arrCommand;
-            }
-        };
+            static const hashed_string s_arrCommand[] = { hashed_string( UIGlobalCommandRegistrySubsystem::kOpenGameRules ), hashed_string( UIGlobalCommandRegistrySubsystem::kLeaveMinigame ),
+                                                          hashed_string( UIGlobalCommandRegistrySubsystem::kReturnToTitle ), hashed_string( UIGlobalCommandRegistrySubsystem::kQuitGame ) };
+            return s_arrCommand;
+        }
     } // namespace
 
     PauseMenuScreen::PauseMenuScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
@@ -47,7 +44,7 @@ namespace sw
     bool PauseMenuScreen::onCommand( const hashed_string& command, Widget& source )
     {
         // 세션을 떠나는 명령은 메뉴를 닫고 전역 명령 표에 넘긴다 — 타이틀 씬이나 종료 뒤에 정지 메뉴(와 그 게임 시간 정지)가 남지 않게 한다.
-        for ( const hashed_string& sessionCommand : PauseMenuScreenInternal::getSessionCommands() )
+        for ( const hashed_string& sessionCommand : getSessionCommands() )
         {
             if ( command != sessionCommand )
                 continue;
@@ -68,7 +65,7 @@ namespace sw
         if ( getUISubsystem() == nullptr )
             return;
         const UIGlobalCommandRegistrySubsystem& commands = engine::EngineScopeUtil::getSubsystem<UIGlobalCommandRegistrySubsystem>();
-        for ( const hashed_string& sessionCommand : PauseMenuScreenInternal::getSessionCommands() )
+        for ( const hashed_string& sessionCommand : getSessionCommands() )
         {
             commands.updateCommandButtonVisibility( getTree(), sessionCommand );
         }
