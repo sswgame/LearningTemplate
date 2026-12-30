@@ -1,7 +1,7 @@
 /**
  * @file EditorDocumentPanelViewModel.h
  * @brief 문서 패널 틀이 명령 층 · 작업 공간에 닿는 창구입니다 — 문서 만들기, 포커스, 열기 후보, 자동 저장 사본(ImGui 없음).
- * @details 문서 상태는 `EditorDocument` 가 들고 여기에는 상태가 없다. 자동 저장 사본은 명령 층(`EditorAutosaveCommands`)의 것이라 작업 공간 층의 문서가 부르지 못한다.
+ * @details 문서 상태는 `EditorDocument` 가 들고 여기에는 상태가 없다. 자동 저장 사본은 명령 층(`EditorAutosaveSubsystem`)의 것이라 작업 공간 층의 문서가 부르지 못한다.
  *          에셋 문서와 상태 문서는 낼 파일 목록(`EditorDocumentFileText`)만 다르고 사본을 내고 지우는 길은 하나다.
  */
 #pragma once

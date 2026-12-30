@@ -71,7 +71,9 @@ namespace sw::editor
 
     void EditorViewSurface::recordFocusedView( EditorViewType type )
     {
-        EditorScreenshotCommands::recordFocusedView( type );
+        EditorRenderViewSubsystem* const pViews = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
+        if ( pViews != nullptr )
+            pViews->recordFocusedView( type );
     }
 
     void EditorViewSurface::captureScreenshot( EditorViewType type )

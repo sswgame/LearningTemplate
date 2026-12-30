@@ -7,15 +7,17 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Base/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
-#include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
+#include "Editor/Base/Commands/Scene/EditorAutosaveSubsystem.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 
 namespace sw::editor
 {
     void RecoveredSceneViewModel::gather( State& outState )
     {
+        const EditorAutosaveSubsystem& autosave = editor::EditorSubsystem::getSubsystem<EditorAutosaveSubsystem>();
         outState._listRow.clear();
         const int64 nowTicks = FileUtil::getCurrentFileWriteTime();
-        for ( const EditorAutosaveCommands::Entry& entry : EditorAutosaveCommands::getRecoverable() )
+        for ( const EditorAutosaveSubsystem::Entry& entry : autosave.getRecoverable() )
         {
             Row row{};
             row._sceneID    = entry._sourceID.empty() ? string( "Untitled (never saved)" ) : entry._sourceID;
@@ -26,7 +28,7 @@ namespace sw::editor
             outState._listRow.push_back( std::move( row ) );
         }
         outState._listDocumentRow.clear();
-        for ( const EditorDocumentAutosaveEntry& entry : EditorAutosaveCommands::getRecoverableDocuments() )
+        for ( const EditorDocumentAutosaveEntry& entry : autosave.getRecoverableDocuments() )
         {
             DocumentRow row{};
             row._documentPath = entry._documentPath;
@@ -39,22 +41,22 @@ namespace sw::editor
 
     void RecoveredSceneViewModel::restoreDocument( const uint32 rowIndex )
     {
-        (void)EditorAutosaveCommands::restoreDocument( rowIndex ); // 거절 이유는 restoreDocument 가 알린다
+        (void)editor::EditorSubsystem::getSubsystem<EditorAutosaveSubsystem>().restoreDocument( rowIndex ); // 거절 이유는 restoreDocument 가 알린다
     }
 
     void RecoveredSceneViewModel::discardDocument( const DocumentRow& row )
     {
-        (void)EditorAutosaveCommands::discardDocument( row._copyPath ); // 없으면 그 사이 지웠거나 복원한 줄이다
+        (void)editor::EditorSubsystem::getSubsystem<EditorAutosaveSubsystem>().discardDocument( row._copyPath ); // 없으면 그 사이 지웠거나 복원한 줄이다
     }
 
     void RecoveredSceneViewModel::restore( const uint32 rowIndex )
     {
-        (void)EditorAutosaveCommands::requestRestore( rowIndex ); // 여는 일은 게임 단계가 한다(거절 이유는 그때 알린다). 범위 밖이면 그린 줄이 아니다
+        (void)editor::EditorSubsystem::getSubsystem<EditorAutosaveSubsystem>().requestRestore( rowIndex ); // 여는 일은 게임 단계가 한다(거절 이유는 그때 알린다). 범위 밖이면 그린 줄이 아니다
     }
 
     void RecoveredSceneViewModel::discard( const Row& row )
     {
-        (void)EditorAutosaveCommands::discard( row._snapshotID ); // 없으면 그 사이 지웠거나 복원한 줄이다
+        (void)editor::EditorSubsystem::getSubsystem<EditorAutosaveSubsystem>().discard( row._snapshotID ); // 없으면 그 사이 지웠거나 복원한 줄이다
     }
 
     string RecoveredSceneViewModel::formatSavedAge( const int64 savedTicks, const int64 nowTicks )

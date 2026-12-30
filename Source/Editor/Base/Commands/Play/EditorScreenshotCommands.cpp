@@ -2,7 +2,6 @@
 
 #include "Editor/Base/Commands/Play/EditorScreenshotCommands.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Dev/Tools/Client/Capture/ScreenshotPath.h"
@@ -20,19 +19,15 @@ namespace sw::editor
     {
         struct EditorScreenshotCommandsInternal
         {
-            static EditorRenderViewSubsystem::ScreenshotState& getState() { return editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getScreenshotState(); }
-
             static void request( string_view path, RHITextureHandle sourceTexture )
             {
                 const optional<AbsolutePath> absolutePath = AbsolutePath::tryMake( path );
                 if ( absolutePath.has_value() == false )
                     return; // 이름을 잡지 못했다(빈 값) — 이유는 `reserveUniquePath` 가 남겼다
                 // 제 표의 결과만 읽는다 — 같은 실행의 다른 요청(시작 인자 사진 · 미리보기 창)과 섞이지 않는다.
-                EditorRenderViewSubsystem::ScreenshotState::PendingScreenshot pending;
-                pending._path   = absolutePath->str();
-                pending._ticket = ScreenshotRequestQueueSubsystem::requestScreenshot( *absolutePath, sourceTexture, RHIFormat::R8G8B8A8_UNORM );
-                if ( pending._ticket != 0 )
-                    getState()._listPending.push_back( std::move( pending ) );
+                const uint32 ticket = ScreenshotRequestQueueSubsystem::requestScreenshot( *absolutePath, sourceTexture, RHIFormat::R8G8B8A8_UNORM );
+                if ( ticket != 0 )
+                    editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().addPendingScreenshot( ticket, absolutePath->str() );
             }
 
             /** @brief 끝난 요청 하나를 알립니다. */
@@ -69,26 +64,20 @@ namespace sw::editor
 
     void EditorScreenshotCommands::captureFocusedView()
     {
-        if ( EditorScreenshotCommandsInternal::getState()._focusedView == EditorViewType::Scene )
+        if ( editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().getFocusedView() == EditorViewType::Scene )
             captureSceneView();
         else
             captureGameView();
     }
 
-    void EditorScreenshotCommands::recordFocusedView( EditorViewType type )
-    {
-        EditorScreenshotCommandsInternal::getState()._focusedView = type;
-    }
-
     void EditorScreenshotCommands::update()
     {
-        using Internal = EditorScreenshotCommandsInternal;
-        VectorUtil::removeIf( Internal::getState()._listPending, []( const EditorRenderViewSubsystem::ScreenshotState::PendingScreenshot& pending )
+        editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().removePendingScreenshots( []( uint32 ticket, const string& path )
         {
-            const ScreenshotTicketState state = ScreenshotRequestQueueSubsystem::findScreenshotResult( pending._ticket );
+            const ScreenshotTicketState state = ScreenshotRequestQueueSubsystem::findScreenshotResult( ticket );
             if ( state == ScreenshotTicketState::Pending )
                 return false;
-            Internal::notify( state, pending._path );
+            EditorScreenshotCommandsInternal::notify( state, path );
             return true;
         } );
     }

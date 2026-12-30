@@ -10,7 +10,7 @@
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Commands/Asset/EditorAssetFileCommands.h"
-#include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
+#include "Editor/Base/Commands/Scene/EditorAutosaveSubsystem.h"
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
@@ -69,7 +69,7 @@ namespace sw::editor
             /** @brief 플레이 중이면 알리고 false 입니다 — 활성 씬은 플레이 중인 사본이라 바꿔 끼우거나 파일에 쓰지 않는다(유니티도 플레이 중 씬 저장을 막는다). */
             static bool isPlayStoppedForSceneFile()
             {
-                if ( EditorPlaySessionSubsystem::isStopped() )
+                if ( EditorPlaySessionSubsystem::getLiveState().isStopped() )
                     return true;
                 notifyScene( SW_LOCKEY( "EdCommon", "NotifyStopPlayFirst" ), NotificationType::Warning );
                 return false;
@@ -151,7 +151,7 @@ namespace sw::editor
                         {
                             // 저장 · 버리기 · 이어지는 동작(열기 · 새 씬 · 종료)은 모두 편집 씬의 일이다 — 플레이 중(창을 띄운 뒤의 Play, 플레이 중 종료)이면 먼저 멈춰 되돌린다.
                             if ( EditorSessionPolicy::shouldProceedWithAction( request._choice ) )
-                                EditorPlaySessionSubsystem::stop( key );
+                                editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().stop( key );
                             EditorSceneFileCommandsInternal::applyUnsavedSceneChoice( request._choice );
                             break;
                         }
@@ -280,7 +280,7 @@ namespace sw::editor
         // 이전 씬을 가리키던 상태(선택, Undo)를 버린다. 이유는 `EditorSceneSessionSubsystem::applySceneGeneration` 에 있다.
         EditorSceneSessionSubsystem& sceneSession = editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>();
         const bool                   bChanged     = sceneSession.applySceneGeneration( editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration() );
-        if ( bChanged && EditorPlaySessionSubsystem::isStopped() )
+        if ( bChanged && EditorPlaySessionSubsystem::getLiveState().isStopped() )
             sceneSession.acceptOpenedScene();
     }
 
@@ -343,7 +343,7 @@ namespace sw::editor
         // 정상 저장한 씬의 자동 저장 사본은 지운다 — 남겨 두면 다음 비정상 종료 뒤 이미 저장한 일을 복구하라고 묻는다
         const Scene* pSavedScene = editor::EditorSceneUtil::getActiveScene();
         if ( pSavedScene != nullptr )
-            EditorAutosaveCommands::onSceneSaved( pSavedScene->getSourcePath() );
+            editor::EditorSubsystem::getSubsystem<EditorAutosaveSubsystem>().onSceneSaved( pSavedScene->getSourcePath() );
         return true;
     }
 

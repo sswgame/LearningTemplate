@@ -634,7 +634,7 @@ namespace sw::editor
         else if ( editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectCount() == 1 )
             pObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
         const bool bLive = pObject != nullptr && pObject->isPendingDestroy() == false;
-        if ( bLive == false || EditorPlaySessionSubsystem::allowsSceneEdits() == false )
+        if ( bLive == false || EditorPlaySessionSubsystem::getLiveState().allowsSceneEdits() == false )
             return;
         PropertyShapeHandleViewModelInternal::forEachShape( *pObject, session,
                                                             [&]( const Component& component, const PropertyShapeHandleSession::Info& decl, const PropertyShapeValue& value, const PropertyShapeOwner& owner )

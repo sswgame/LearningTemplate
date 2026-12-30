@@ -80,7 +80,7 @@ namespace sw::editor
              */
             static EditorSceneSessionSubsystem* findStoppedSceneSession()
             {
-                if ( EditorPlaySessionSubsystem::isStopped() == false )
+                if ( EditorPlaySessionSubsystem::getLiveState().isStopped() == false )
                     return nullptr;
                 return editor::EditorSubsystem::findSubsystem<EditorSceneSessionSubsystem>();
             }

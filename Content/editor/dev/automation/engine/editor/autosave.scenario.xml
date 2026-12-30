@@ -7,7 +7,7 @@
   ③ 원본 씬을 다시 열면 AutosaveProbe 가 없다(원본은 그대로). Restore 를 누르면 사본이 열리고 소스는 원래 id, 씬은 dirty 이며 AutosaveProbe 가 있다.
   ④ 다시 사본을 쓰고 후보로 읽은 뒤, 씬이 dirty 인 채 Restore 를 누르면 씬 열기와 같은 미저장 확인이 뜬다(복원 입구는 tryOpenScene 하나).
      Cancel 이면 씬 · 후보가 그대로다(편집이 묻지 않고 사라지지 않는다). 옛 코드는 확인 없이 바로 열어 unsaved.cancel 표시가 없고 후보가 0 이 된다.
-  ⑤ Discard 를 누르면 후보가 0 이다. 정상 저장은 그 씬의 사본을, 편집기 종료는 자기 세션 폴더를 지운다(EditorAutosaveCommands::onSceneSaved · endSession).
+  ⑤ Discard 를 누르면 후보가 0 이다. 정상 저장은 그 씬의 사본을, 편집기 종료는 자기 세션 폴더를 지운다(EditorAutosaveSubsystem::onSceneSaved · endSession).
   ⑥ 저장한 적 없는 새 씬(editor scene.new)도 고치면 사본을 쓴다(untitled-<씬 세대> 칸 — 언리얼 Untitled 패키지 · 유니티 씬 백업). 옛 코드는 원본 없는 씬을 건너뛰어 사본 수가 늘지 않는다.
   ④-2 Play 중에는 복원을 거절한다. ⑦ 문서 패널(입력 맵 편집기)도 dirty 면 사본을 쓰고(autosave.documentsNow), Recovered Work 의 문서 줄 Restore 가 사본 글을
   되돌릴 수 있는 편집으로 적용한다(감사 E-1). ⑧ dirty 원본에서 복원하며 미저장 확인에 Save 를 골라도 사본이 열린다.
@@ -42,7 +42,7 @@
 	<DevCommand line="autosave.now"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.AutosaveSnapshotCount" equals="1"/>
-	<ExpectLog id="EditorAutosaveCommands.Written" contains="guid:3fcd0f83c113a08accb7a73b7f3ca1bc" count="1"/>
+	<ExpectLog id="EditorAutosaveSubsystem.Written" contains="guid:3fcd0f83c113a08accb7a73b7f3ca1bc" count="1"/>
 	<!-- ② 후보로 읽기 -->
 	<DevCommand line="autosave.rescan"/>
 	<EditorWaitStable/>
@@ -68,7 +68,7 @@
 	<EditorExpectObject name="AutosaveProbe"/>
 	<Expect watch="Editor.SceneDirty" equals="1"/>
 	<Expect watch="Editor.AutosaveRecoverableCount" equals="0"/>
-	<ExpectLog id="EditorAutosaveCommands.Restored" contains="guid:3fcd0f83c113a08accb7a73b7f3ca1bc" count="1"/>
+	<ExpectLog id="EditorAutosaveSubsystem.Restored" contains="guid:3fcd0f83c113a08accb7a73b7f3ca1bc" count="1"/>
 	<!-- ④ dirty 인 채 복원 → 미저장 확인 → Cancel: 씬 · 후보가 그대로다 -->
 	<DevCommand line="autosave.now"/>
 	<EditorWaitStable/>
@@ -128,7 +128,7 @@
 	<DevCommand line="autosave.now"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.AutosaveSnapshotCount" equals="3"/>
-	<ExpectLog id="EditorAutosaveCommands.Written" contains="untitled-" count="1"/>
+	<ExpectLog id="EditorAutosaveSubsystem.Written" contains="untitled-" count="1"/>
 	<DevCommand line="autosave.rescan"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.AutosaveRecoverableCount" equals="1"/>
@@ -255,7 +255,7 @@
 	<Expect watch="Editor.AutosaveRecoverableCount" equals="0"/>
 	<Expect watch="Editor.SceneDirty" equals="1"/>
 	<!-- 버린 복원 청은 ④ 의 미저장 확인 Cancel 한 번뿐이다(다음 씬 전환이 알린다 — 사본은 Recovered Work 에 남는다). ⑧ 의 복원은 위의 복원 수가 본다 -->
-	<ExpectLog id="EditorAutosaveCommands.RestoreAbandoned" count="1"/>
+	<ExpectLog id="EditorAutosaveSubsystem.RestoreAbandoned" count="1"/>
 	<Variable name="gv_editorUiScale" value="0"/>
 	<Pass/>
 </Scenario>

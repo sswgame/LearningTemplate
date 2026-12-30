@@ -18,10 +18,10 @@ using namespace sw::editor;
 namespace
 {
     /** @brief 플레이 중인 세션 하나를 꾸밉니다. 롤백 스냅샷 · 남길 변경 · 맡기지 않을 편집 막기와 거절 기록까지 넣는다. */
-    PlaySessionData makePlayingSession()
+    void fillPlayingSession( EditorPlaySessionSubsystem& session )
     {
-        PlaySessionData data;
-        data._state              = PlaySessionState::Paused;
+        PlaySessionData& data    = EditorPlaySessionSubsystemTestAccess::editData( session );
+        data._state             = PlaySessionState::Paused;
         data._queuedState        = PlaySessionState::Playing;
         data._pendingStepCount   = 3;
         data._heldSceneEditCount = 7;
@@ -45,7 +45,6 @@ namespace
         data._snapshot._sceneName       = "edit";
         data._snapshot._sceneSourcePath = "maps/edit.scene.xml";
         data._snapshot._bHasSnapshot    = SW_TRUE;
-        return data;
     }
 } // namespace
 
@@ -54,16 +53,19 @@ namespace
  */
 SW_TEST_CASE( EditorPlaySessionCarryTest, CarryOutThenInRoundTrips )
 {
-    PlaySessionData oldInstance = makePlayingSession();
+    EditorPlaySessionSubsystem oldSession;
+    fillPlayingSession( oldSession );
 
-    unique_ptr<ScenePlaySnapshot> held = EditorPlaySessionSubsystemTestAccess::saveSessionState( oldInstance );
+    unique_ptr<ScenePlaySnapshot> held = EditorPlaySessionSubsystemTestAccess::saveSessionState( oldSession );
     SW_REQUIRE_TRUE( held != nullptr );
     SW_EXPECT_FALSE( held->_carriedSessionState.empty() );
+    const PlaySessionData& oldInstance = EditorPlaySessionSubsystemTestAccess::editData( oldSession );
     SW_EXPECT_TRUE( oldInstance._state == PlaySessionState::Stopped ); // 옛 인스턴스는 빈 세션으로 남는다
     SW_EXPECT_TRUE( oldInstance._snapshot._listSnapshot.empty() );
 
-    PlaySessionData newInstance;
-    SW_EXPECT_TRUE( EditorPlaySessionSubsystemTestAccess::restoreSessionState( newInstance, std::move( held ) ) );
+    EditorPlaySessionSubsystem newSession;
+    const PlaySessionData&     newInstance = EditorPlaySessionSubsystemTestAccess::editData( newSession );
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystemTestAccess::restoreSessionState( newSession, std::move( held ) ) );
     SW_EXPECT_TRUE( newInstance._state == PlaySessionState::Paused );
     SW_EXPECT_TRUE( newInstance._queuedState == PlaySessionState::Playing );
     SW_EXPECT_EQUAL( newInstance._pendingStepCount, 3u );
@@ -95,8 +97,9 @@ SW_TEST_CASE( EditorPlaySessionCarryTest, CarryOutThenInRoundTrips )
  */
 SW_TEST_CASE( EditorPlaySessionCarryTest, NothingHeldStartsStopped )
 {
-    PlaySessionData data;
-    SW_EXPECT_FALSE( EditorPlaySessionSubsystemTestAccess::restoreSessionState( data, nullptr ) );
+    EditorPlaySessionSubsystem session;
+    const PlaySessionData&     data = EditorPlaySessionSubsystemTestAccess::editData( session );
+    SW_EXPECT_FALSE( EditorPlaySessionSubsystemTestAccess::restoreSessionState( session, nullptr ) );
     SW_EXPECT_TRUE( data._state == PlaySessionState::Stopped );
     SW_EXPECT_TRUE( data._snapshot._bHasSnapshot == SW_FALSE );
 }
@@ -109,9 +112,9 @@ SW_TEST_CASE( EditorPlaySessionCarryTest, UnreadableStateStartsStopped )
     SW_EXPECT_LOG( "EditorPlaySessionSubsystem.CarriedPlaySessionUnreadable" );
     unique_ptr<ScenePlaySnapshot> held = make_unique<ScenePlaySnapshot>();
     held->_carriedSessionState         = vector<uint8>{ 0xFF, 0xFF, 0xFF, 0xFF };
-    PlaySessionData data;
-    SW_EXPECT_FALSE( EditorPlaySessionSubsystemTestAccess::restoreSessionState( data, std::move( held ) ) );
-    SW_EXPECT_TRUE( data._state == PlaySessionState::Stopped );
+    EditorPlaySessionSubsystem session;
+    SW_EXPECT_FALSE( EditorPlaySessionSubsystemTestAccess::restoreSessionState( session, std::move( held ) ) );
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystemTestAccess::editData( session )._state == PlaySessionState::Stopped );
 }
 
 SW_TEST_FILE_END()

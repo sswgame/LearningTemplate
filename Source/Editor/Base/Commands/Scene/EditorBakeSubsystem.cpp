@@ -104,11 +104,12 @@ namespace sw::editor
         _nextTargetIndex = 0;
         _bakedCount      = 0;
         _lastError.clear();
-        _bDeferFirstSlice = SW_TRUE;
-        _sceneGeneration  = editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration();
-        _heldEditCount    = EditorPlaySessionSubsystem::getHeldSceneEditCount();
-        _bRunning         = SW_TRUE;
-        _hold             = EditorPlaySessionSubsystem::lockSceneEdits( key );
+        _bDeferFirstSlice                   = SW_TRUE;
+        _sceneGeneration                    = editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration();
+        EditorPlaySessionSubsystem& session = editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>();
+        _heldEditCount                      = session.getHeldSceneEditCount();
+        _bRunning                           = SW_TRUE;
+        _hold                               = session.lockSceneEdits( key );
         if ( _listObjectID.empty() )
             finish( false );
     }
@@ -155,9 +156,9 @@ namespace sw::editor
         const bool            bSceneGone    = pSceneManager == nullptr || pScene == nullptr || pSceneManager->getSceneGeneration() != _sceneGeneration;
         if ( bSceneGone )
             return "the active scene changed during the bake";
-        if ( EditorPlaySessionSubsystem::isStopped() == false )
+        if ( EditorPlaySessionSubsystem::getLiveState().isStopped() == false )
             return "play started during the bake";
-        if ( EditorPlaySessionSubsystem::getHeldSceneEditCount() != _heldEditCount )
+        if ( editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().getHeldSceneEditCount() != _heldEditCount )
             return "the scene was edited during the bake";
         return nullptr;
     }

@@ -270,7 +270,7 @@ namespace sw::editor
         drawViewBar();
         if ( _bMinimapVisible )
             drawMinimap();
-        EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getGraphDrawnRecord()._bMinimapShown = _bMinimapVisible != SW_FALSE;
+        EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getGraphDrawnRecord().recordMinimapShown( _bMinimapVisible != SW_FALSE );
         ed::SetCurrentEditor( nullptr );
         _bindModuleCopy( nullptr );
     }
@@ -350,7 +350,7 @@ namespace sw::editor
             }
             alignedCount = static_cast<uint32>( listRect.size() );
         }
-        EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getGraphDrawnRecord()._alignedNodeCount = alignedCount;
+        EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getGraphDrawnRecord().recordAlignedNodeCount( alignedCount );
         _pendingAlign.reset();
     }
 
@@ -378,7 +378,7 @@ namespace sw::editor
             ed::EndNode();
         }
         ed::PopStyleColor( 2 );
-        EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getGraphDrawnRecord()._commentCount = static_cast<uint32>( listComment.size() );
+        EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getGraphDrawnRecord().recordCommentCount( static_cast<uint32>( listComment.size() ) );
 
         // 머리줄을 두 번 누르면 이름 바꾸기(언리얼 Comment 의 제목 고치기).
         const uint32 doubleClicked = static_cast<uint32>( ed::GetDoubleClickedNode().Get() );
@@ -567,7 +567,7 @@ namespace sw::editor
     void EditorNodeGraph::finishCanvas( const uint32 drawnNodeCount )
     {
         applyContentFitIfNeeded();
-        EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getGraphDrawnRecord()._nodeCount = drawnNodeCount;
+        EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getGraphDrawnRecord().recordNodeCount( drawnNodeCount );
         endCanvas();
     }
 
@@ -934,7 +934,7 @@ namespace sw::editor
             if ( findPin( pin._pinID, candidate ) == false || EditorNodeGraphRules::canConnect( _autoLinkPin, sourceInfo, pin._pinID, candidate, outFromPin, outToPin, pReason ) == false )
                 continue;
             _autoLinkPin = 0;
-            ++EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getGraphDrawnRecord()._autoLinkCount;
+            EditorSubsystem::getInEditorScope<EditorWidgetStateSubsystem>().getGraphDrawnRecord().recordAutoLink();
             return true;
         }
         // 새 노드가 아직 없거나(다음 프레임에 그린다) 맞는 핀이 없다 — 기다릴 프레임이 다하면 요청을 버린다.

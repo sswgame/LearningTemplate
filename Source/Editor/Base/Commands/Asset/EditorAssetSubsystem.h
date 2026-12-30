@@ -23,20 +23,28 @@ namespace sw::editor
     class EditorAssetSubsystem final : public EditorSubsystem
     {
     public:
-        /** @brief 파일 탐색기 명령의 기록입니다. */
-        struct ExplorerRecord
-        {
-            bool   _bDryRun{ false }; ///< true 면 명령을 기록만 하고 탐색기를 띄우지 않는다
-            uint32 _launchCount{ 0 };
-            string _lastCommand{};
-        };
-
         SW_SUBSYSTEM_NAME( "EditorAssetSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override;
 
-        ExplorerRecord& getExplorerRecord() { return _explorerRecord; }
-        /** @brief `asset.snapshotScratch` 가 붙잡은 사본 파일의 글입니다(id → 글). */
-        unordered_map<string, string>& getScratchSnapshots() { return _mapScratchSnapshot; }
+        /** @brief 만든 파일 탐색기 명령을 적습니다(횟수와 마지막 명령 — 감시 값이 읽는다). */
+        void recordExplorerCommand( string_view command )
+        {
+            ++_explorerLaunchCount;
+            _lastExplorerCommand = command;
+        }
+        uint32        getExplorerLaunchCount() const { return _explorerLaunchCount; }
+        const string& getLastExplorerCommand() const { return _lastExplorerCommand; }
+        /** @brief true 면 명령을 기록만 하고 탐색기를 띄우지 않습니다(`explorer.dryRun`). */
+        void setExplorerDryRun( bool bDryRun ) { _bExplorerDryRun = bDryRun; }
+        bool isExplorerDryRun() const { return _bExplorerDryRun; }
+        /** @brief 사본 파일 @p assetID 의 글을 붙잡습니다(`asset.snapshotScratch`). 다시 붙잡으면 덮습니다. */
+        void setScratchSnapshot( const string& assetID, string text ) { _mapScratchSnapshot.insert_or_assign( assetID, std::move( text ) ); }
+        /** @brief 붙잡아 둔 글입니다. 붙잡은 적이 없으면 nullptr 입니다. */
+        const string* findScratchSnapshot( const string& assetID ) const
+        {
+            const auto iter = _mapScratchSnapshot.find( assetID );
+            return iter != _mapScratchSnapshot.end() ? &iter->second : nullptr;
+        }
         /** @brief 마지막으로 `asset.open` 한 임시 에셋의 절대 경로입니다. 연 적이 없으면 비어 있다. */
         AbsolutePath& getLastTempAssetPath() { return _lastTempAssetPath; }
         /** @brief 거절 시나리오가 잠근 저장 파일입니다. 되돌리기 · 소멸이 쓰기를 푼다. */
@@ -47,11 +55,13 @@ namespace sw::editor
         MaterialCache::Handle& getPreviewMaterial() { return _previewMaterial; }
 
     private:
-        ExplorerRecord                _explorerRecord{};
+        string                        _lastExplorerCommand{};
         unordered_map<string, string> _mapScratchSnapshot{};
         AbsolutePath                  _lastTempAssetPath{};
         EditorSaveFileLock            _saveFileLock{};
         MaterialCache::Handle         _previewMaterial{};
         DevCounter                    _folderScanCount{};
+        uint32                        _explorerLaunchCount{ 0 };
+        bool                          _bExplorerDryRun{ false };
     };
 } // namespace sw::editor

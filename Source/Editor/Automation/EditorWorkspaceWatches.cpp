@@ -41,7 +41,7 @@ namespace sw::editor
     {
         [[nodiscard]] bool tryGetPlayState( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            outValue.setEnum( EditorPlaySessionSubsystem::getState() );
+            outValue.setEnum( EditorPlaySessionSubsystem::getLiveState()._state );
             return true;
         }
 
@@ -281,9 +281,10 @@ namespace sw::editor
         /** @brief 플레이 세션이 Simulate(조종 없이 월드만 실행)이면 1, 플레이어가 조종하면 0 입니다. 정지 상태이면 값을 내지 않습니다. */
         [[nodiscard]] bool tryGetPlaySimulating( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            if ( EditorPlaySessionSubsystem::isStopped() )
+            const EditorPlaySessionSubsystem::StateSnapshot play = EditorPlaySessionSubsystem::getLiveState();
+            if ( play.isStopped() )
                 return false;
-            outValue = EditorPlaySessionSubsystem::isSimulating() ? 1.0 : 0.0;
+            outValue = play.isSimulating() ? 1.0 : 0.0;
             return true;
         }
 

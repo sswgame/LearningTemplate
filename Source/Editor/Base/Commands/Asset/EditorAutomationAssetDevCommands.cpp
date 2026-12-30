@@ -170,7 +170,7 @@ namespace sw::editor
                 expected<string> text = readScratchText( listArgument, "asset.snapshotScratch" );
                 if ( text.has_value() == false )
                     return DevCommandFailure::make( text.error() );
-                editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getScratchSnapshots().insert_or_assign( listArgument[0], std::move( *text ) );
+                editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().setScratchSnapshot( listArgument[0], std::move( *text ) );
                 return DevCommandReply::okFormat( "snapshot of %#", listArgument[0] );
             }
 
@@ -183,11 +183,10 @@ namespace sw::editor
                 const expected<string> text = readScratchText( listArgument, "asset.expectScratchUnchanged" );
                 if ( text.has_value() == false )
                     return DevCommandFailure::make( text.error() );
-                const unordered_map<string, string>& mapSnapshot = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getScratchSnapshots();
-                const auto                           iter        = mapSnapshot.find( listArgument[0] );
-                if ( iter == mapSnapshot.end() )
+                const string* const pSnapshot = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().findScratchSnapshot( listArgument[0] );
+                if ( pSnapshot == nullptr )
                     return DevCommandFailure::makeFormat( "no snapshot of '%#' - run asset.snapshotScratch first", listArgument[0] );
-                if ( iter->second != *text )
+                if ( *pSnapshot != *text )
                     return DevCommandFailure::makeFormat( "'%#' changed after save, reload and save again - loading drops or alters what saving wrote", listArgument[0] );
                 return DevCommandReply::okFormat( "%# is unchanged", listArgument[0] );
             }

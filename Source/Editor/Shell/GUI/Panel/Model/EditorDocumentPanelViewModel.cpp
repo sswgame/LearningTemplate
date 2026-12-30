@@ -7,7 +7,7 @@
 
 #include "Editor/Base/Commands/Asset/EditorAssetClassifier.h"
 #include "Editor/Base/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
-#include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
+#include "Editor/Base/Commands/Scene/EditorAutosaveSubsystem.h"
 #include "Editor/Base/Config/EditorToolDefaults.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
@@ -60,7 +60,9 @@ namespace sw::editor
 
     void EditorDocumentPanelViewModel::removeCopy( string_view copyID )
     {
-        EditorDocumentAutosaveEntry::remove( EditorAutosaveCommands::getSessionFolder(), copyID );
+        const EditorAutosaveSubsystem* const pAutosave = editor::EditorSubsystem::findSubsystem<EditorAutosaveSubsystem>(); // 셸 없는 패널 테스트는 사본도 없다
+        if ( pAutosave != nullptr )
+            EditorDocumentAutosaveEntry::remove( pAutosave->getSessionFolder(), copyID );
     }
 
     void EditorDocumentPanelViewModel::removeStaleCopies( EditorDocument& document, const vector<EditorDocumentFileText>& listFile )
@@ -98,14 +100,16 @@ namespace sw::editor
 
     bool EditorDocumentPanelViewModel::takeRestoreText( string_view assetPath, string& outText )
     {
-        return EditorAutosaveCommands::takePendingDocumentRestore( assetPath, outText );
+        EditorAutosaveSubsystem* const pAutosave = editor::EditorSubsystem::findSubsystem<EditorAutosaveSubsystem>(); // 셸 없는 패널 테스트는 복원 청도 없다
+        return pAutosave != nullptr && pAutosave->takePendingDocumentRestore( assetPath, outText );
     }
 
     bool EditorDocumentPanelViewModel::applyPendingFileRestore( const utf8* pPanelTitle, const FilePredicate& owns, const FileTextHandler& apply )
     {
-        string_view documentPath;
-        string_view text;
-        if ( EditorAutosaveCommands::peekPendingDocumentRestore( documentPath, text ) == false )
+        EditorAutosaveSubsystem* const pAutosave = editor::EditorSubsystem::findSubsystem<EditorAutosaveSubsystem>(); // 셸 없는 패널 테스트는 복원 청도 없다
+        string_view                    documentPath;
+        string_view                    text;
+        if ( pAutosave == nullptr || pAutosave->peekPendingDocumentRestore( documentPath, text ) == false )
             return false;
         const optional<AbsolutePath> filePath = EditorDocumentAutosaveEntry::resolveFileID( documentPath );
         if ( filePath.has_value() == false || owns( *filePath ) == false )
@@ -113,12 +117,12 @@ namespace sw::editor
         const string fileID{ documentPath }; // 청을 거두면 두 글이 사라진다
         if ( apply( *filePath, string{ text } ) == false )
         {
-            EditorAutosaveCommands::cancelPendingDocumentRestore();
+            pAutosave->cancelPendingDocumentRestore();
             SW_LOG_WARNING_ID( "EditorStateDocumentPanel.CopyNotApplied", "Autosave: the copy of %# could not be applied to %#", fileID, pPanelTitle );
             return false;
         }
         string takenText;
-        (void)EditorAutosaveCommands::takePendingDocumentRestore( fileID, takenText ); // 방금 본 청이다 — 사본과 후보를 지운다
+        (void)pAutosave->takePendingDocumentRestore( fileID, takenText ); // 방금 본 청이다 — 사본과 후보를 지운다
         return true;
     }
 } // namespace sw::editor

@@ -70,7 +70,7 @@ namespace sw::editor
     {
         struct EditorPlayCommandsInternal
         {
-            static bool isSessionRunning() { return EditorPlaySessionSubsystem::isStopped() == false; }
+            static bool isSessionRunning() { return EditorPlaySessionSubsystem::getLiveState().isStopped() == false; }
 
             static bool canKeepChanges()
             {
@@ -212,25 +212,25 @@ namespace sw::editor
     {
         static DevCommandResult runPlay( const vector<string>& /*listArgument*/ )
         {
-            EditorPlaySessionSubsystem::startSession( EditorPlaySessionWriteKey{}, EditorPlaySessionMode::Play );
+            editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().startSession( EditorPlaySessionWriteKey{}, EditorPlaySessionMode::Play );
             return DevCommandReply::ok( "play" );
         }
 
         static DevCommandResult runSimulate( const vector<string>& /*listArgument*/ )
         {
-            EditorPlaySessionSubsystem::startSession( EditorPlaySessionWriteKey{}, EditorPlaySessionMode::Simulate );
+            editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().startSession( EditorPlaySessionWriteKey{}, EditorPlaySessionMode::Simulate );
             return DevCommandReply::ok( "simulate" );
         }
 
         static DevCommandResult runPause( const vector<string>& /*listArgument*/ )
         {
-            EditorPlaySessionSubsystem::pause( EditorPlaySessionWriteKey{} );
+            editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().pause( EditorPlaySessionWriteKey{} );
             return DevCommandReply::ok( "pause" );
         }
 
         static DevCommandResult runStop( const vector<string>& /*listArgument*/ )
         {
-            EditorPlaySessionSubsystem::stop( EditorPlaySessionWriteKey{} );
+            editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().stop( EditorPlaySessionWriteKey{} );
             return DevCommandReply::ok( "stop" );
         }
 
@@ -240,7 +240,7 @@ namespace sw::editor
             const bool bInvalidStepArguments = ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readCountArgument( listArgument[0], frameCount ) == false ) || frameCount == 0;
             if ( bInvalidStepArguments )
                 return DevCommandFailure::invalidArguments();
-            EditorPlaySessionSubsystem::stepFrames( EditorPlaySessionWriteKey{}, frameCount );
+            editor::EditorSubsystem::getSubsystem<EditorPlaySessionSubsystem>().stepFrames( EditorPlaySessionWriteKey{}, frameCount );
             return DevCommandReply::okFormat( "step %#", frameCount );
         }
     };
