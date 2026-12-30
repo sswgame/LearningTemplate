@@ -86,7 +86,7 @@ namespace sw::editor
                         return DevCommandFailure::make( inspector.getLastError() );
                     return DevCommandReply::okFormat( "inspector read %# object(s)", inspector.getObjectRows().size() );
                 }
-                const string line = StringUtil::join( listArgument, " " );
+                const string line = StringUtil::joinQuotedTokens( listArgument );
                 // 결과(오류 포함)는 결과 줄에 남았다. 마지막 줄을 답이나 까닭으로 돌려준다.
                 const bool   bExecuted = inspector.execute( line );
                 const string lastLine  = inspector.getConsoleLines().empty() ? string{} : inspector.getConsoleLines().back();
@@ -126,11 +126,17 @@ namespace sw::editor
             row._bActive    = source._bActive ? SW_TRUE : SW_FALSE;
             row._bNamed     = source._name.empty() ? SW_FALSE : SW_TRUE;
         }
-        outState._listConsoleLine = inspector.getConsoleLines();
-        outState._remoteAddress   = inspector.getRemoteAddress().toString();
-        outState._selectedName    = inspector.getSelectedName();
-        outState._dumpText        = inspector.getDumpText();
-        outState._lastError       = inspector.getLastError();
+        // 서버 답 하나는 여러 줄일 수 있다. 창은 높이가 같은 줄만 골라 그리므로 게임 콘솔처럼 줄마다 나눈다.
+        outState._listConsoleLine.clear();
+        for ( const string& entry : inspector.getConsoleLines() )
+        {
+            StringUtil::forEachLine( entry, [&outState]( string_view line )
+            { outState._listConsoleLine.emplace_back( line ); } );
+        }
+        outState._remoteAddress = inspector.getRemoteAddress().toString();
+        outState._selectedName  = inspector.getSelectedName();
+        outState._dumpText      = inspector.getDumpText();
+        outState._lastError     = inspector.getLastError();
     }
 
     void MultiplayerInspectorViewModel::connectToSession()

@@ -126,7 +126,7 @@ namespace sw
     {
     }
 
-    DevCommandResult DevCommandRegistrySubsystem::run( const DevCommandRegistration& command, const vector<string>& listArgument )
+    DevCommandResult DevCommandRegistrySubsystem::run( const DevCommandRegistration& command, const vector<string>& listArgument, const DevConsole* pConsole )
     {
         // 사용법 글이 문법에 맞지 않은 줄은 받는 개수가 없어 여기서 모두 거절된다 — 검사 없이 본문으로 가는 길이 없다.
         if ( command._argumentCounts.hasCount( listArgument.size() ) == false )
@@ -134,13 +134,13 @@ namespace sw
         if ( command._pBoundFunc != nullptr )
             return command._pBoundFunc( command, listArgument );
         if ( command._pConsoleFunc != nullptr )
-            return command._pConsoleFunc( DevConsole{}, listArgument );
+            return pConsole != nullptr ? command._pConsoleFunc( *pConsole, listArgument ) : command._pConsoleFunc( DevConsole{}, listArgument );
         return command._pSceneFunc != nullptr ? command._pSceneFunc( DevSceneIterationAccess::getKey(), listArgument ) : command._pFunc( listArgument );
     }
 
     string DevCommandRegistrySubsystem::makeMaskedLine( const DevCommandRegistration& command, string_view line )
     {
-        // 사용법과 줄을 같은 규칙으로 나눈다 — 0 번은 명령 이름, i 번은 i 번째 인자(마스크의 비트 i)다.
+        // 나눈 낱말의 0 번은 명령 이름, i 번은 i 번째 인자(마스크의 비트 i)다.
         const uint32 secretMask = command._secretArgumentMask & ~1u;
         if ( secretMask == 0 )
             return string( line );
@@ -153,8 +153,7 @@ namespace sw
         }
         else
         {
-            const vector<string>                     listUsage = StringUtil::splitQuotedTokens( StringUtil::isNullOrEmpty( command._pUsage ) ? string_view{} : string_view{ command._pUsage } );
-            const bool                               bShifted  = listToken.size() > listUsage.size(); // 낱말이 밀렸다 — 어느 것이 비밀의 조각인지 알 수 없다
+            const bool                               bShifted = command._argumentCounts.hasExtraArguments( listToken.size() - 1 ); // 낱말이 밀렸다 — 어느 것이 비밀의 조각인지 알 수 없다
             StringBuilder<constant::buffer::kMax256> maskedLine;
             for ( size_t tokenIndex = 0; tokenIndex < listToken.size(); ++tokenIndex )
             {
@@ -170,10 +169,8 @@ namespace sw
 
     DevCommandResult DevCommandRegistrySubsystem::runTokens( const DevCommandRegistration& command, const vector<string>& listToken, const DevConsole* pConsole )
     {
-        vector<string> listArgument( listToken.empty() ? listToken.end() : listToken.begin() + 1, listToken.end() );
-        // 개수가 틀린 콘솔 명령은 `run` 이 본문 앞에서 거절한다.
-        const bool             bOwnConsole = pConsole != nullptr && command._pConsoleFunc != nullptr && command._argumentCounts.hasCount( listArgument.size() );
-        const DevCommandResult result      = bOwnConsole ? command._pConsoleFunc( *pConsole, listArgument ) : run( command, listArgument );
+        vector<string>         listArgument( listToken.empty() ? listToken.end() : listToken.begin() + 1, listToken.end() );
+        const DevCommandResult result = run( command, listArgument, pConsole );
         StringUtil::wipeSecret( listArgument );
         return result;
     }
@@ -191,7 +188,7 @@ namespace sw
         if ( pRegistration->_argumentCounts.isValid() == false )
         {
             // 매크로 등록은 컴파일이 멈추므로 여기는 실행 중에 지은 줄(반사 명령 · 테스트)만 온다.
-            SW_LOG_ERROR_ID( "DevCommand.UsageGrammar", "개발 명령 '%#' 을 등록하지 않는다 - 사용법 글이 문법에 맞지 않는다(DevCommandArgumentCounts): '%#'", pRegistration->_pName,
+            SW_LOG_ERROR_ID( "DevCommand.UsageGrammar", "개발 명령 '%#' 을 등록하지 않는다 - 사용법 글이 문법에 맞지 않는다(DevCommandUsageParser): '%#'", pRegistration->_pName,
                              pRegistration->_pUsage != nullptr ? pRegistration->_pUsage : "" );
             return {};
         }

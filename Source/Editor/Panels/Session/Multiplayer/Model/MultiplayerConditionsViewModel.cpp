@@ -73,7 +73,7 @@ namespace sw::editor
                 int32 lastIndex  = 0;
                 if ( MultiplayerConditionsViewModelInternal::tryParseTarget( listArgument[0], pSession->getProcessCount(), firstIndex, lastIndex ) == false )
                     return DevCommandFailure::makeFormat( "no process '%#' (server, client<N>, clients, all)", listArgument[0] );
-                const string command   = StringUtil::join( span<const string>( listArgument.data() + 1, listArgument.size() - 1 ), " " ); // 첫 낱말은 대상이다
+                const string command   = StringUtil::joinQuotedTokens( span<const string>( listArgument ).subspan( 1 ) ); // 첫 낱말은 대상이다
                 int32        sentCount = 0;
                 for ( int32 processIndex = firstIndex; processIndex <= lastIndex; ++processIndex )
                 {

@@ -88,6 +88,10 @@ SW_TEST_CASE( DevConsoleRegistryTest, MaskedLineHidesSecretArguments )
     const DevCommandRegistration redeem{ "net.redeem", "net.redeem <ticket> <server>", "help", &doNothingCommand, DevCommandTrait::secretArguments<1u << 1>() };
     SW_EXPECT_EQUAL( string( "net.redeem *** eu-1" ), DevCommandRegistrySubsystem::makeMaskedLine( redeem, "net.redeem 0123abcd eu-1" ) );
 
+    // 사용법 글을 공백으로 세면 `<slot or bag slot>` 이 네 낱말이 되어 밀린 줄을 알아보지 못하고 비밀번호의 뒤 낱말이 남는다.
+    const DevCommandRegistration store{ "net.store", "net.store <slot or bag slot> <password>", "help", &doNothingCommand, DevCommandTrait::secretArguments<1u << 2>() };
+    SW_EXPECT_EQUAL( string( "net.store 1 *** ***" ), DevCommandRegistrySubsystem::makeMaskedLine( store, "net.store 1 two words" ) );
+
     const DevCommandRegistration plain{ "teleport", "teleport <object> <x>", "help", &doNothingCommand };
     SW_EXPECT_EQUAL( string( "teleport  Player  \"1\"" ), DevCommandRegistrySubsystem::makeMaskedLine( plain, "teleport  Player  \"1\"" ) );
 }

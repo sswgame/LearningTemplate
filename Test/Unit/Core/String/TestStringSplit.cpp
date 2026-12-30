@@ -88,4 +88,13 @@ SW_TEST_CASE( StringSplitTest, QuotedTokensDropTheQuoteCharacters )
     SW_EXPECT_EQUAL( string( "bc de" ), listWord[3] );
 }
 
+SW_TEST_CASE( StringSplitTest, JoinedQuotedTokensSplitBackToTheSameTokens )
+{
+    // 틀리면: 공백으로만 이으면 이름에 공백이 든 오브젝트(`object.dump "Main Camera"`)가 원격에서 두 낱말이 된다.
+    const vector<string> listWord{ "object.dump", "Main Camera", "", "a\tb" };
+    const string         line = StringUtil::joinQuotedTokens( listWord );
+    SW_EXPECT_EQUAL( string( "object.dump \"Main Camera\" \"\" \"a\tb\"" ), line );
+    SW_EXPECT_TRUE( StringUtil::splitQuotedTokens( line ) == listWord );
+}
+
 SW_TEST_FILE_END()

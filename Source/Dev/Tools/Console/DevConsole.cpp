@@ -3,6 +3,7 @@
 #include "Dev/Tools/Console/DevConsole.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -31,46 +32,10 @@ namespace sw
             static constexpr const utf8* kHistoryFile         = "DevConsole/History.txt";
             static constexpr uint64      kMaxHistoryFileBytes = 256 * 1024;
 
-            /**
-             * @brief 범위가 끝날 때 낱말 목록의 바이트를 지웁니다. 친 줄을 나눈 사본에는 비밀 인자(`net.ticketconnect` 의 비밀번호)가 들 수 있다.
-             * @details 명령이 비밀을 받는지 가려 지우면 빠뜨리는 길이 생기므로 줄마다 지운다. 콘솔 줄은 드물어 비용은 없는 셈이다.
-             */
-            struct ScopedTokenSecureZero
-            {
-                vector<string>& _listToken;
-                ~ScopedTokenSecureZero() { StringUtil::wipeSecret( _listToken ); }
-            };
-
-            /** @brief @p first 부터 끝까지의 낱말을 공백으로 잇습니다(전역 변수에 쓸 값). 비밀 값 변수의 값이 지나가므로 늘며 옮긴 사본이 남지 않게 크기를 먼저 잡는다. */
-            static string joinFrom( const vector<string>& listToken, size_t first )
-            {
-                size_t joinedSize = 0;
-                for ( size_t index = first; index < listToken.size(); ++index )
-                {
-                    joinedSize += listToken[index].size() + 1;
-                }
-                string joined;
-                joined.reserve( joinedSize );
-                for ( size_t index = first; index < listToken.size(); ++index )
-                {
-                    if ( joined.empty() == false )
-                        joined += ' ';
-                    joined += listToken[index];
-                }
-                return joined;
-            }
-
             /** @brief 전역 변수 표(없을 수 있다)에서 @p name 을 찾습니다. 표가 없거나 모르는 이름이면 nullptr 입니다. */
             static GlobalVariableInfo* findVariable( GlobalVariableManager* pVariables, string_view name )
             {
                 return pVariables != nullptr ? pVariables->findVariable( name ) : nullptr;
-            }
-
-            /** @brief 비밀 값 변수(`GlobalSecret`)면 true 입니다. 모르는 이름이면 false 입니다. */
-            static bool isSecretVariable( GlobalVariableManager* pVariables, string_view name )
-            {
-                const GlobalVariableInfo* pInfo = findVariable( pVariables, name );
-                return pInfo != nullptr && pInfo->_type == GlobalVariableType::Secret;
             }
 
             static unexpected<DevConsole::Failure> fail( DevConsoleResult result, string reason )
@@ -86,23 +51,31 @@ namespace sw
                 return DevCommandReply::okFormat( "%# = %#", name, pInfo->getValueAsString() );
             }
 
-            static DevCommandResult writeVariable( GlobalVariableManager* pVariables, string_view name, string_view value )
+            /** @brief @p first 부터 끝까지의 낱말을 공백으로 이은 값을 변수에 씁니다. */
+            static DevCommandResult writeVariable( GlobalVariableManager* pVariables, string_view name, const vector<string>& listToken, size_t first )
             {
                 GlobalVariableInfo* pInfo = findVariable( pVariables, name );
                 if ( pInfo == nullptr )
                     return DevCommandFailure::makeFormat( "unknown variable: %#", name );
+                // 비밀 값 변수의 값이 지나간다 — 늘며 옮긴 사본이 남지 않게 크기를 먼저 잡고, 이은 사본은 지운다.
+                size_t joinedSize = 0;
+                for ( size_t index = first; index < listToken.size(); ++index )
+                {
+                    joinedSize += listToken[index].size() + 1;
+                }
+                string value;
+                value.reserve( joinedSize );
+                const ScopeExit wipeValue{ [&value]()
+                { StringUtil::wipeSecret( value ); } };
+                for ( size_t index = first; index < listToken.size(); ++index )
+                {
+                    if ( value.empty() == false )
+                        value += ' ';
+                    value += listToken[index];
+                }
                 if ( pInfo->setValueFromString( value ) == false )
-                    return DevCommandFailure::makeFormat( "could not set %# to '%#'", name, pInfo->_type == GlobalVariableType::Secret ? GlobalSecret::kMask : value );
+                    return DevCommandFailure::makeFormat( "could not set %# to '%#'", name, pInfo->_type == GlobalVariableType::Secret ? GlobalSecret::kMask : string_view{ value } );
                 return DevCommandReply::okFormat( "%# = %#", name, pInfo->getValueAsString() );
-            }
-
-            /** @brief @p first 부터의 낱말을 이은 값을 변수에 쓰고, 이은 사본을 지웁니다(비밀 값 변수에 쓰는 줄). */
-            static DevCommandResult writeJoinedVariable( GlobalVariableManager* pVariables, string_view name, const vector<string>& listToken, size_t first )
-            {
-                string           value  = joinFrom( listToken, first );
-                DevCommandResult result = writeVariable( pVariables, name, value );
-                StringUtil::wipeSecret( value );
-                return result;
             }
 
             static DevCommandResult runHelp( const DevConsole& console, const vector<string>& listArgument )
@@ -125,7 +98,7 @@ namespace sw
 
             static DevCommandResult runSet( const DevConsole& console, const vector<string>& listArgument )
             {
-                return writeJoinedVariable( console.findVariables(), listArgument[0], listArgument, 1 );
+                return writeVariable( console.findVariables(), listArgument[0], listArgument, 1 );
             }
 
             /** @brief 비우는 것은 `submit` 이 한다 — 줄을 들지 않는 길(시나리오 `<DevCommand>` · 원격 채널)에서는 비울 것이 없어 답 없이 성공이다. */
@@ -314,9 +287,10 @@ namespace sw
 
     DevConsole::Reply DevConsole::execute( string_view line ) const
     {
-        vector<string> listToken;
-        listToken = StringUtil::splitQuotedTokens( line );
-        const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ listToken };
+        // 친 줄을 나눈 사본에는 비밀 인자(`net.ticketconnect` 의 비밀번호)가 들 수 있다. 명령이 비밀을 받는지 가려 지우면 빠뜨리는 길이 생기므로 줄마다 지운다.
+        vector<string>  listToken = StringUtil::splitQuotedTokens( line );
+        const ScopeExit zeroToken{ [&listToken]()
+        { StringUtil::wipeSecret( listToken ); } };
         if ( listToken.empty() )
             return DevConsoleInternal::fail( DevConsoleResult::Empty, string{} );
 
@@ -337,7 +311,7 @@ namespace sw
         GlobalVariableManager* pVariables = findVariables();
         if ( DevConsoleInternal::findVariable( pVariables, head ) != nullptr )
         {
-            DevCommandResult result = listToken.size() == 1 ? DevConsoleInternal::readVariable( pVariables, head ) : DevConsoleInternal::writeJoinedVariable( pVariables, head, listToken, 1 );
+            DevCommandResult result = listToken.size() == 1 ? DevConsoleInternal::readVariable( pVariables, head ) : DevConsoleInternal::writeVariable( pVariables, head, listToken, 1 );
             if ( result.has_value() )
                 return string{ result->toString() };
             return DevConsoleInternal::fail( DevConsoleResult::Failed, std::move( result.error()._reason ) );
@@ -416,8 +390,9 @@ namespace sw
 
     string DevConsole::makeMaskedLine( string_view line ) const
     {
-        vector<string>                                  listToken = StringUtil::splitQuotedTokens( line );
-        const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ listToken };
+        vector<string>  listToken = StringUtil::splitQuotedTokens( line );
+        const ScopeExit zeroToken{ [&listToken]()
+        { StringUtil::wipeSecret( listToken ); } };
         if ( listToken.empty() )
             return string( line );
         // 차례는 `execute` 와 같다 — 명령, 변수. `set` 은 비밀 자리가 인자가 아니라 변수에 달렸다.
@@ -426,7 +401,10 @@ namespace sw
         if ( pCommand != nullptr && bSet == false )
             return DevCommandRegistrySubsystem::makeMaskedLine( *pCommand, line );
         const size_t nameIndex = bSet ? 1 : 0;
-        if ( listToken.size() <= nameIndex + 1 || DevConsoleInternal::isSecretVariable( findVariables(), listToken[nameIndex] ) == false )
+        if ( listToken.size() <= nameIndex + 1 )
+            return string( line );
+        const GlobalVariableInfo* pInfo = DevConsoleInternal::findVariable( findVariables(), listToken[nameIndex] );
+        if ( pInfo == nullptr || pInfo->_type != GlobalVariableType::Secret )
             return string( line );
         StringBuilder<constant::buffer::kMax256> maskedLine;
         maskedLine.appendFormat( "%#%# %#", bSet ? "set " : "", listToken[nameIndex], GlobalSecret::kMask );
