@@ -17,6 +17,7 @@
 
 ## 2. 개명 · 구조 정리
 
+- 개발 도구만 부르는 `AssetPaths::collectContentAssetIDs` · `startsWithDomain` · `findContentRootOf`, `AssetIndex::expandReferenceTexts` 를 Dev 로 옮긴다(devdata 갈래가 dataui 와 파일이 겹쳐 미룬 것).
 - 임포터만 쓰는 `MeshImpostor` 굽기(약 350 줄)를 런타임에서 에디터 · Dev 로 옮기고, devrender · devrenderkit 병합 뒤 남은 런타임의 개발 전용 항목을 다시 센다.
 - `Hook` 이 붙은 형식 · 파일 이름을 바꾼다(사용자 결정 2026-12-30, NamingCpp): 알림은 `…Listener`(`LockHook` · `AllocationHook` · `TaskProfileHook` · `IAnimationFrameHook` · `EngineFrameHooks` 류), 값 출력은 `…Sink`, 결과를 바꾸는 것은 하는 일 이름(`AssetReadRemapHook` → `AssetReadRemapper`, `OutfitAtlasMergeHook` → `OutfitAtlasMerger`). 몸통을 읽고 가른다. 도는 갈래가 합쳐진 뒤 `rename-symbol` 로 한 번에 하고 금지 이름 표에 올린다.
 - Source(Test 제외)의 지나치게 나뉜 .h · .cpp · .inl · 함수를 합친다(사용자 지시 2026-12-29 · 2026-12-30). 중점은 개수가 아니라 단일화 · 공통화를 통한 유지보수다: 중복을 정본 하나로 모으는 것이 먼저이고, 성격이 다른 것을 한 파일에 붙이지 않는다. A2 ~ A4 · A6 · A7 은 끝났다. 남은 몫은 `reports/w-filemerge.md` 의 A1 · A5 잔여, 표 B 의 파일 11, 표 C 의 37(이름이 남았는지만 봤다. 일부러 둔 내부 형식 파일은 뺀다)이고, 도는 갈래가 합쳐진 뒤 다시 센다.
