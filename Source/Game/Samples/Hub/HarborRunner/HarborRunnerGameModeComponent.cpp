@@ -160,7 +160,12 @@ namespace sw
         ActionResult       evaluateTail( const QuestObjective& objective, const HarborRunnerSenses& senses, GameSeconds frameTime );
         ActionResult       evaluateEvade( const QuestObjective& objective, const HarborRunnerSenses& senses, GameSeconds frameTime );
 
+        /** @brief 단계 보상(`<Reward money="…"/>`)에서 지갑에 넣는 이름입니다. */
+        static const hashed_string& getMoneyReward();
+
     private:
+        static constexpr StateFormatDesc kStateFormat{ "HRUN" };
+
         PROPERTY( Required, Category = "Data", DisplayName = "Quest Data", Tooltip = "Quest catalog with the mission quest (*.quests.xml)" )
         AssetRef<QuestCatalog> _questDataPath{};
         PROPERTY( Required, Category = "Data", DisplayName = "Law Data", Tooltip = "Law catalog of the Evade missions (*.law.xml)" )
@@ -227,20 +232,11 @@ namespace sw
         ActionResult ( HarborRunnerGameModeComponent::*_evaluate )( const QuestObjective&, const HarborRunnerSenses&, GameSeconds );
     };
 
-    namespace
+    const hashed_string& HarborRunnerGameModeComponent::getMoneyReward()
     {
-        struct HarborRunnerGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "HRUN" };
-
-            /** @brief 단계 보상(`<Reward money="…"/>`)에서 지갑에 넣는 이름입니다. */
-            static const hashed_string& getMoneyReward()
-            {
-                static const hashed_string s_name( "money" );
-                return s_name;
-            }
-        };
-    } // namespace
+        static const hashed_string s_name( "money" );
+        return s_name;
+    }
 
     HarborRunnerGameModeComponent::HarborRunnerGameModeComponent( GameObject& owner )
         : MatchGameModeComponent{ owner }
@@ -416,7 +412,7 @@ namespace sw
                 continue;
             for ( const StatValue& reward : event._pReward->_values.getValues() )
             {
-                if ( reward._name == HarborRunnerGameModeComponentInternal::getMoneyReward() )
+                if ( reward._name == getMoneyReward() )
                     pWallet->getWallet().add( pWallet->getCurrency(), static_cast<int64>( reward._value ) );
             }
         }
@@ -746,7 +742,7 @@ namespace sw
 
     void HarborRunnerGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( HarborRunnerGameModeComponentInternal::kStateFormat );
+        io.header( kStateFormat );
         if ( io.isOk() == false )
             return;
         // 법은 판을 열 때 카탈로그로 만든다(칸이 아니다). 목격자 id 는 법이 읽으며 지금 오브젝트 id 로 옮긴다.

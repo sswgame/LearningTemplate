@@ -39,14 +39,11 @@ namespace sw
 {
     namespace
     {
-        struct FrameAutoExposureInternal
+        /** @brief 지수 적응에서 @p deltaSeconds 동안 목표로 다가가는 비율(1 - e^(-속도 · dt))입니다. 기록을 버리는 프레임은 1(측정값 그대로)입니다. */
+        float32 computeAdaptRate( float32 speed, float32 deltaSeconds, bool bReset )
         {
-            /** @brief 지수 적응에서 @p deltaSeconds 동안 목표로 다가가는 비율(1 - e^(-속도 · dt))입니다. 기록을 버리는 프레임은 1(측정값 그대로)입니다. */
-            static float32 computeAdaptRate( float32 speed, float32 deltaSeconds, bool bReset )
-            {
-                return bReset ? 1.0f : 1.0f - MathUtil::exp( -MathUtil::max( 0.0f, speed ) * deltaSeconds );
-            }
-        };
+            return bReset ? 1.0f : 1.0f - MathUtil::exp( -MathUtil::max( 0.0f, speed ) * deltaSeconds );
+        }
     } // namespace
 
     FrameAutoExposure::FrameAutoExposure( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, const FramePSOManager& psoManager )
@@ -115,8 +112,8 @@ namespace sw
         const bool bReset        = view._autoExposureHistory.isReset();
         view._autoExposureClock  = now;
         view._autoExposureParams = float4{ post._autoExposureMinEv, post._autoExposureMaxEv,
-                                           FrameAutoExposureInternal::computeAdaptRate( post._autoExposureSpeedUp, deltaSeconds, bReset ),
-                                           FrameAutoExposureInternal::computeAdaptRate( post._autoExposureSpeedDown, deltaSeconds, bReset ) };
+                                           computeAdaptRate( post._autoExposureSpeedUp, deltaSeconds, bReset ),
+                                           computeAdaptRate( post._autoExposureSpeedDown, deltaSeconds, bReset ) };
         view._autoExposureHistory.markWritten();
         // 사진 앞 정착(조건 `RenderAutoExposure`) — 남은 노출 오차의 상한. 카메라가 움직인 프레임(카메라 정지 프레임 0)은 범위 끝까지 되돌린다.
         // 물체 움직임으로는 되돌리지 않는다 — 캐릭터가 늘 숨 쉬는 장면은 그러면 상한이 끝내 줄지 않았다(TAA 조건과 같은 카메라 기준).

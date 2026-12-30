@@ -13,19 +13,20 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorFileDropInternal
-        {
-            /** @brief 놓은 것을 받는 창이 꺼낼 수 있는 프레임 끝 수입니다. 놓기는 프레임 사이(창 메시지)나 프레임 안(자체 시험 입력)에 들어오므로 다음 프레임의 그리기까지 둔다. */
-            static constexpr uint32 kFramesToTake = 2;
-            /** @brief 프레임 단계 순서입니다 — 패널(받는 창)을 그린 뒤, 자체 테스트 앞이다. */
-            static constexpr int32 kFrameStepOrder = EditorFrameStepOrder::kPanels + 50;
+        /** @brief 놓은 것을 받는 창이 꺼낼 수 있는 프레임 끝 수입니다. 놓기는 프레임 사이(창 메시지)나 프레임 안(자체 시험 입력)에 들어오므로 다음 프레임의 그리기까지 둔다. */
+        constexpr uint32 kFramesToTake = 2;
 
-            /** @brief UI 프레임 단계 — 패널을 다 그린 뒤 `EditorFileDrop::endFrame` 을 부른다. */
-            static void runFrame() { EditorFileDrop::endFrame(); }
-        };
+        /** @brief 프레임 단계 순서입니다 — 패널(받는 창)을 그린 뒤, 자체 테스트 앞이다. */
+        constexpr int32 kFrameStepOrder = EditorFrameStepOrder::kPanels + 50;
+
+        /** @brief UI 프레임 단계 — 패널을 다 그린 뒤 `EditorFileDrop::endFrame` 을 부른다. */
+        void runFileDropFrame()
+        {
+            EditorFileDrop::endFrame();
+        }
     } // namespace
 
-    SW_EDITOR_REGISTER( EditorFrameStepRegistration, FileDropExpiry, { "fileDropExpiry", EditorFileDropInternal::kFrameStepOrder }, &EditorFileDropInternal::runFrame );
+    SW_EDITOR_REGISTER( EditorFrameStepRegistration, FileDropExpiry, { "fileDropExpiry", kFrameStepOrder }, &runFileDropFrame );
 
     void EditorFileDrop::post( const WindowFileDropEvent& event )
     {
@@ -100,7 +101,7 @@ namespace sw::editor
         if ( state._bDropPending == false )
             return;
         ++state._pendingFrameCount;
-        if ( state._pendingFrameCount < EditorFileDropInternal::kFramesToTake )
+        if ( state._pendingFrameCount < kFramesToTake )
             return;
         // 받는 창이 없거나 놓은 자리가 그 창 밖이었다 — 남기면 나중에 콘텐츠 브라우저를 열 때 기억에 없는 파일을 임포트한다.
         SW_LOG_WARNING_ID( "EditorFileDrop.DropNotTaken", "놓은 파일 %#개를 받을 창이 없어 버렸습니다(콘텐츠 브라우저가 닫혔거나 그 밖에 놓았다)", static_cast<uint64>( state._listDroppedPath.size() ) );

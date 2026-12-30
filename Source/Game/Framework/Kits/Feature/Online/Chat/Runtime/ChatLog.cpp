@@ -9,14 +9,11 @@ namespace sw
 {
     namespace
     {
-        struct ChatLogInternal
+        bool isChatAllowed()
         {
-            static bool isChatAllowed()
-            {
-                static const hashed_string s_chatRule( "social.chat" );
-                return ContentRatingSubsystem::isAllowed( s_chatRule );
-            }
-        };
+            static const hashed_string s_chatRule( "social.chat" );
+            return ContentRatingSubsystem::isAllowed( s_chatRule );
+        }
     } // namespace
 
     ChatLog::ChatLog()
@@ -55,7 +52,7 @@ namespace sw
         }
         _listPolled.clear();
         _pClient->makeMessagePoller().takeAll( _consumerToken, _listPolled );
-        if ( ChatLogInternal::isChatAllowed() == false )
+        if ( isChatAllowed() == false )
             return; // 꺼내고 버린다 — 채팅이 막힌 기기는 받은 글도 보지 않는다
         ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         for ( ChatMessage& message : _listPolled )
@@ -75,7 +72,7 @@ namespace sw
             ++_revision;
             return false;
         }
-        if ( ChatLogInternal::isChatAllowed() == false )
+        if ( isChatAllowed() == false )
         {
             _lastResult = ChatServiceResult::fail( OnlineError::kForbidden );
             ++_revision;

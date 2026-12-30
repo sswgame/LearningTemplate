@@ -27,16 +27,13 @@ using sw::editor::EditorVisualizerToggles;
 
 namespace
 {
-    struct EditorVisualizerTogglesTestInternal
+    EditorVisualizerRegistration makeToggleRegistration( const utf8* pID, bool bDefaultOn )
     {
-        static EditorVisualizerRegistration makeRegistration( const utf8* pID, bool bDefaultOn )
-        {
-            EditorVisualizerRegistration registration{};
-            registration._pID        = pID;
-            registration._bDefaultOn = bDefaultOn ? SW_TRUE : SW_FALSE;
-            return registration;
-        }
-    };
+        EditorVisualizerRegistration registration{};
+        registration._pID        = pID;
+        registration._bDefaultOn = bDefaultOn ? SW_TRUE : SW_FALSE;
+        return registration;
+    }
 } // namespace
 
 /**
@@ -44,9 +41,8 @@ namespace
  */
 SW_TEST_CASE( EditorVisualizerTogglesTest, OnlyOverridesOfTheDefaultAreKept )
 {
-    using Internal                                  = EditorVisualizerTogglesTestInternal;
-    const EditorVisualizerRegistration offByDefault = Internal::makeRegistration( "Test.Grid", false );
-    const EditorVisualizerRegistration onByDefault  = Internal::makeRegistration( "Test.Bounds", true );
+    const EditorVisualizerRegistration offByDefault = makeToggleRegistration( "Test.Grid", false );
+    const EditorVisualizerRegistration onByDefault  = makeToggleRegistration( "Test.Bounds", true );
 
     EditorVisualizerToggles toggles;
     SW_EXPECT_FALSE( toggles.isOn( offByDefault ) );

@@ -16,17 +16,14 @@ namespace sw
 {
     namespace
     {
-        struct RuinTrialCatalogInternal
+        template <typename T>
+        bool readRuinTrialNode( const XMLNode& node, T& outValue, ValidationContext& context )
         {
-            template <typename T>
-            static bool readInto( const XMLNode& node, T& outValue, ValidationContext& context )
-            {
-                auto [value, bValid] = XMLFields::readProperties<T>( node, context );
-                if ( bValid )
-                    outValue = value;
-                return bValid;
-            }
-        };
+            auto [value, bValid] = XMLFields::readProperties<T>( node, context );
+            if ( bValid )
+                outValue = value;
+            return bValid;
+        }
     } // namespace
 
     RuinTrialCatalog::RuinTrialCatalog()
@@ -162,28 +159,28 @@ namespace sw
 
     bool RuinTrialCatalog::loadTransform( const XMLNode& node, ValidationContext& context )
     {
-        const bool bValid = RuinTrialCatalogInternal::readInto( node, _transform, context );
+        const bool bValid = readRuinTrialNode( node, _transform, context );
         _singleMask |= bValid ? RuinTrialSingleElement::Transform : RuinTrialSingleElement::None;
         return bValid;
     }
 
     bool RuinTrialCatalog::loadClone( const XMLNode& node, ValidationContext& context )
     {
-        const bool bValid = RuinTrialCatalogInternal::readInto( node, _clone, context );
+        const bool bValid = readRuinTrialNode( node, _clone, context );
         _singleMask |= bValid ? RuinTrialSingleElement::Clone : RuinTrialSingleElement::None;
         return bValid;
     }
 
     bool RuinTrialCatalog::loadImmobilize( const XMLNode& node, ValidationContext& context )
     {
-        const bool bValid = RuinTrialCatalogInternal::readInto( node, _immobilize, context );
+        const bool bValid = readRuinTrialNode( node, _immobilize, context );
         _singleMask |= bValid ? RuinTrialSingleElement::Immobilize : RuinTrialSingleElement::None;
         return bValid;
     }
 
     bool RuinTrialCatalog::loadSummon( const XMLNode& node, ValidationContext& context )
     {
-        const bool bValid = RuinTrialCatalogInternal::readInto( node, _summon, context );
+        const bool bValid = readRuinTrialNode( node, _summon, context );
         _singleMask |= bValid ? RuinTrialSingleElement::Summon : RuinTrialSingleElement::None;
         return bValid;
     }

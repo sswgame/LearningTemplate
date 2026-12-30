@@ -11,26 +11,23 @@ namespace sw
 {
     namespace
     {
-        struct FightingMatchSetupInternal
+        /** @brief 차례 글 @p turns 로 팀 @p teamCount 개의 후보 @p listPool 밴픽을 @p outDraft 에 엽니다. 비면 열지 않고 true 입니다. */
+        [[nodiscard]] bool openDraft( const string& turns, const vector<hashed_string>& listPool, Duration turnDuration, uint32 seed, optional<DraftState>& outDraft,
+                                      int32 teamCount = FightingMatchSetup::kTeamCount )
         {
-            /** @brief 차례 글 @p turns 로 팀 @p teamCount 개의 후보 @p listPool 밴픽을 @p outDraft 에 엽니다. 비면 열지 않고 true 입니다. */
-            [[nodiscard]] static bool openDraft( const string& turns, const vector<hashed_string>& listPool, Duration turnDuration, uint32 seed, optional<DraftState>& outDraft,
-                                                 int32 teamCount = FightingMatchSetup::kTeamCount )
-            {
-                outDraft.reset();
-                if ( turns.empty() )
-                    return true;
-                DraftState::Rules rules;
-                rules._turnDuration = turnDuration;
-                rules._teamCount    = teamCount;
-                outDraft.emplace();
-                if ( rules.parseTurns( turns ) && outDraft->start( rules, listPool, seed ) )
-                    return true;
-                SW_LOG_ERROR_ID( "Fighting.BadDraft", "Fighting game mode: the draft turns '%#' cannot open with %# choices", turns.c_str(), static_cast<int32>( listPool.size() ) );
-                outDraft.reset();
-                return false;
-            }
-        };
+            outDraft.reset();
+            if ( turns.empty() )
+                return true;
+            DraftState::Rules rules;
+            rules._turnDuration = turnDuration;
+            rules._teamCount    = teamCount;
+            outDraft.emplace();
+            if ( rules.parseTurns( turns ) && outDraft->start( rules, listPool, seed ) )
+                return true;
+            SW_LOG_ERROR_ID( "Fighting.BadDraft", "Fighting game mode: the draft turns '%#' cannot open with %# choices", turns.c_str(), static_cast<int32>( listPool.size() ) );
+            outDraft.reset();
+            return false;
+        }
     } // namespace
 
     bool FightingMatchSetup::start( const FighterCatalog& catalog, const FightingRules& rules, const hashed_string& defaultPlayer, const hashed_string& defaultOpponent,
@@ -53,8 +50,8 @@ namespace sw
         {
             _listFighterID.push_back( fighter._id );
         }
-        const bool bStage = FightingMatchSetupInternal::openDraft( stageTurns, _listStageID, turnDuration, seed, _stageDraft );
-        if ( bStage == false || FightingMatchSetupInternal::openDraft( fighterTurns, _listFighterID, turnDuration, seed, _fighterDraft ) == false )
+        const bool bStage = openDraft( stageTurns, _listStageID, turnDuration, seed, _stageDraft );
+        if ( bStage == false || openDraft( fighterTurns, _listFighterID, turnDuration, seed, _fighterDraft ) == false )
             return false;
         if ( isActive() == false )
             openStyleDraft( 0 );
@@ -82,7 +79,7 @@ namespace sw
             }
             _styleTeam = team;
             // 후보가 둘 이상이라 실패는 제한 시간이 0 이하일 때뿐이고, 그때는 오류가 남고 첫 스타일로 연다.
-            (void)FightingMatchSetupInternal::openDraft( "p0", _listStyleID, _turnDuration, _seed, _styleDraft, 1 );
+            (void)openDraft( "p0", _listStyleID, _turnDuration, _seed, _styleDraft, 1 );
             return;
         }
     }

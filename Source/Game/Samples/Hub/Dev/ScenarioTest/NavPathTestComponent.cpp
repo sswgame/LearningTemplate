@@ -73,23 +73,20 @@ namespace sw
 
     namespace
     {
-        struct NavPathTestComponentInternal
+        /** @brief 감시 값 `TestbedNav.TestPathLength` — 탐침이 마지막으로 받은 비동기 경로의 길이(m)입니다. 아직 받지 못했으면 값이 없습니다. */
+        [[nodiscard]] bool readPathLength( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            /** @brief 감시 값 `TestbedNav.TestPathLength` — 탐침이 마지막으로 받은 비동기 경로의 길이(m)입니다. 아직 받지 못했으면 값이 없습니다. */
-            [[nodiscard]] static bool readPathLength( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            const NavPathTestComponent* pProbe = query.findTargetComponent<NavPathTestComponent>( outValue );
+            if ( pProbe == nullptr )
+                return false;
+            if ( pProbe->getLastPathLength() < 0.0f )
             {
-                const NavPathTestComponent* pProbe = query.findTargetComponent<NavPathTestComponent>( outValue );
-                if ( pProbe == nullptr )
-                    return false;
-                if ( pProbe->getLastPathLength() < 0.0f )
-                {
-                    outValue.setText( "no async path result yet" );
-                    return false;
-                }
-                outValue.setNumber( pProbe->getLastPathLength() );
-                return true;
+                outValue.setText( "no async path result yet" );
+                return false;
             }
-        };
+            outValue.setNumber( pProbe->getLastPathLength() );
+            return true;
+        }
     } // namespace
 
     NavPathTestComponent::NavPathTestComponent( GameObject& owner )
@@ -170,7 +167,7 @@ namespace sw
     }
 
     SW_AUTOMATION_QUERY_WATCH( testbedNavTestPathLength, "TestbedNav.TestPathLength", "Length (m) of the last async navmesh path the probe on target received; absent before the first",
-                               &NavPathTestComponentInternal::readPathLength, true, false, Simulation );
+                               &readPathLength, true, false, Simulation );
 } // namespace sw
 
 #include "NavPathTestComponent.cpp.gen.inl"

@@ -16,31 +16,29 @@ namespace sw
 {
     namespace
     {
-        struct AdventureCampaignInternal
+        /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
+        struct CampaignNames
         {
+            hashed_string _enter{ kEventEnter };
+            hashed_string _light{ kEventLight };
+            hashed_string _clear{ kEventClear };
+            hashed_string _defeat{ kEventDefeat };
+            hashed_string _gold{ AdventureCampaign::kRewardGold };
+            hashed_string _heart{ AdventureCampaign::kRewardHeart };
+            hashed_string _stamina{ AdventureCampaign::kRewardStamina };
+            hashed_string _magic{ AdventureCampaign::kRewardMagic };
+
+            static const CampaignNames& get()
+            {
+                static const CampaignNames s_names{};
+                return s_names;
+            }
+
+        private:
             static constexpr const utf8* kEventEnter  = "Enter";
             static constexpr const utf8* kEventLight  = "Light";
             static constexpr const utf8* kEventClear  = "Clear";
             static constexpr const utf8* kEventDefeat = "DefeatSpecies"; ///< 대상은 몬스터 종 id 다 — 태그로 세는 `Defeat` 와 가른다
-
-            /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
-            struct Names
-            {
-                hashed_string _enter{ kEventEnter };
-                hashed_string _light{ kEventLight };
-                hashed_string _clear{ kEventClear };
-                hashed_string _defeat{ kEventDefeat };
-                hashed_string _gold{ AdventureCampaign::kRewardGold };
-                hashed_string _heart{ AdventureCampaign::kRewardHeart };
-                hashed_string _stamina{ AdventureCampaign::kRewardStamina };
-                hashed_string _magic{ AdventureCampaign::kRewardMagic };
-
-                static const Names& get()
-                {
-                    static const Names s_names{};
-                    return s_names;
-                }
-            };
         };
     } // namespace
 
@@ -56,7 +54,6 @@ namespace sw
 
     bool AdventureCampaign::enterRegion( const AdventureRegionDef& region, QuestLog& quests, GameFlags& flags ) const
     {
-        using Internal = AdventureCampaignInternal;
         // 받기를 먼저 한다 — 이 지역에 들어서는 것이 첫 목표인 퀘스트도 같은 진입으로 센다.
         for ( const hashed_string& questID : region._listStartQuest )
         {
@@ -64,7 +61,7 @@ namespace sw
             if ( status == QuestStatus::NotStarted || status == QuestStatus::Failed )
                 (void)quests.start( questID, 0 ); // 조건(선행 퀘스트 · 재도전 정책)이 안 맞으면 다음 진입에 다시 본다
         }
-        (void)quests.notify( Internal::Names::get()._enter, region._id );
+        (void)quests.notify( CampaignNames::get()._enter, region._id );
         if ( region.isVisited( flags ) )
             return false;
         flags.setFlag( region._visitedFlag );
@@ -73,11 +70,10 @@ namespace sw
 
     bool AdventureCampaign::lightBeacon( const AdventureRegionDef& region, QuestLog& quests, GameFlags& flags ) const
     {
-        using Internal = AdventureCampaignInternal;
         if ( region._beacon.isSet() == false || region.isBeaconLit( flags ) )
             return false;
         flags.setFlag( region._beaconFlag );
-        (void)quests.notify( Internal::Names::get()._light, region._beacon._id );
+        (void)quests.notify( CampaignNames::get()._light, region._beacon._id );
         return true;
     }
 
@@ -93,23 +89,21 @@ namespace sw
 
     void AdventureCampaign::clearEncounter( const AdventureRegionDef& region, QuestLog& quests, GameFlags& flags ) const
     {
-        using Internal = AdventureCampaignInternal;
         flags.setFlag( region._clearedFlag );
-        (void)quests.notify( Internal::Names::get()._clear, region._id );
+        (void)quests.notify( CampaignNames::get()._clear, region._id );
         for ( const MonsterSpawnDef& boss : region._listBossSpawn )
         {
-            (void)quests.notify( Internal::Names::get()._defeat, boss._monsterID );
+            (void)quests.notify( CampaignNames::get()._defeat, boss._monsterID );
         }
     }
 
     void AdventureCampaign::applyReward( const hashed_string& rewardID, int32 amount, Wallet& wallet, const hashed_string& currency, const utf8* pSourceID )
     {
-        using Internal = AdventureCampaignInternal;
-        if ( rewardID == Internal::Names::get()._gold )
+        if ( rewardID == CampaignNames::get()._gold )
         {
             wallet.add( currency, amount );
         }
-        else if ( rewardID == Internal::Names::get()._heart )
+        else if ( rewardID == CampaignNames::get()._heart )
         {
             for ( int32 index = 0; index < amount; ++index )
             {
@@ -117,7 +111,7 @@ namespace sw
                     SW_LOG_WARNING_ID( "Adventure.HeartAtLimit", "'%#' gives a heart container, but the hearts are already at the limit", pSourceID );
             }
         }
-        else if ( rewardID == Internal::Names::get()._stamina )
+        else if ( rewardID == CampaignNames::get()._stamina )
         {
             for ( int32 index = 0; index < amount; ++index )
             {
@@ -125,7 +119,7 @@ namespace sw
                     SW_LOG_WARNING_ID( "Adventure.StaminaAtLimit", "'%#' gives a stamina vessel, but the stamina is already at the limit", pSourceID );
             }
         }
-        else if ( rewardID == Internal::Names::get()._magic )
+        else if ( rewardID == CampaignNames::get()._magic )
         {
             if ( amount > 0 && _vitals.upgradeMagic() == false )
                 SW_LOG_WARNING_ID( "Adventure.MagicAtLimit", "'%#' doubles the magic, but it is already doubled", pSourceID );

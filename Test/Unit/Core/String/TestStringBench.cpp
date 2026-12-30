@@ -21,14 +21,14 @@ using namespace sw;
 
 namespace
 {
-    struct StringBenchInternal
-    {
-        static constexpr uint32 kRepeatCount = 1000000;
-        static constexpr uint32 kNameCount   = 1024;
+    constexpr uint32 kStringBenchRepeatCount = 1000000;
+    constexpr uint32 kNameCount   = 1024;
 
-        /** @brief 걸린 시간 @p elapsedNanos 를 연산 1000 번의 ns 로 바꿉니다. */
-        static int64 toNanosPer1000( int64 elapsedNanos, uint64 opCount ) { return elapsedNanos * 1000 / static_cast<int64>( opCount ); }
-    };
+    /** @brief 걸린 시간 @p elapsedNanos 를 연산 1000 번의 ns 로 바꿉니다. */
+    int64 toNanosPer1000Ops( int64 elapsedNanos, uint64 opCount )
+    {
+        return elapsedNanos * 1000 / static_cast<int64>( opCount );
+    }
 } // namespace
 
 using namespace sw;
@@ -38,12 +38,11 @@ using namespace sw;
  */
 SW_TEST_CASE( StringBenchTest, HashedStringCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal = StringBenchInternal;
     vector<hashed_string> listName;
-    listName.reserve( Internal::kNameCount );
+    listName.reserve( kNameCount );
     static constexpr uint32 kTextSize = 32;
     utf8                    arrText[kTextSize];
-    for ( uint32 index = 0; index < Internal::kNameCount; ++index )
+    for ( uint32 index = 0; index < kNameCount; ++index )
     {
         formatstring( arrText, kTextSize, "StringBench_Name_%#", index );
         listName.emplace_back( string_view{ arrText } );
@@ -52,58 +51,58 @@ SW_TEST_CASE( StringBenchTest, HashedStringCost, ._pTags = "bench", ._pDisabledR
     uint64 checksum = 0;
     {
         const Stopwatch watch;
-        for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
+        for ( uint32 round = 0; round < kStringBenchRepeatCount; ++round )
         {
-            checksum += listName[round % Internal::kNameCount].size();
+            checksum += listName[round % kNameCount].size();
         }
         const int64     sizeNanos = watch.getElapsed().toNanoseconds();
         const Stopwatch cstrWatch;
-        for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
+        for ( uint32 round = 0; round < kStringBenchRepeatCount; ++round )
         {
-            checksum += static_cast<uint64>( static_cast<uint8>( listName[round % Internal::kNameCount].c_str()[0] ) );
+            checksum += static_cast<uint64>( static_cast<uint8>( listName[round % kNameCount].c_str()[0] ) );
         }
         const int64     cstrNanos = cstrWatch.getElapsed().toNanoseconds();
         const Stopwatch hashWatch;
-        for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
+        for ( uint32 round = 0; round < kStringBenchRepeatCount; ++round )
         {
-            checksum += listName[round % Internal::kNameCount].getHash();
+            checksum += listName[round % kNameCount].getHash();
         }
         const int64     hashNanos = hashWatch.getElapsed().toNanoseconds();
         const Stopwatch viewWatch;
-        for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
+        for ( uint32 round = 0; round < kStringBenchRepeatCount; ++round )
         {
-            checksum += listName[round % Internal::kNameCount].view().size();
+            checksum += listName[round % kNameCount].view().size();
         }
         const int64     viewNanos = viewWatch.getElapsed().toNanoseconds();
         const Stopwatch emptyWatch;
-        for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
+        for ( uint32 round = 0; round < kStringBenchRepeatCount; ++round )
         {
-            checksum += listName[round % Internal::kNameCount].empty() ? 0u : 1u;
+            checksum += listName[round % kNameCount].empty() ? 0u : 1u;
         }
         SW_LOG_INFO_ID( "StringBenchTest.HashedStringCost", "hashed_string read: size %# / c_str %# / getHash %# / view %# / empty %# ns per 1000",
-                        Internal::toNanosPer1000( sizeNanos, Internal::kRepeatCount ), Internal::toNanosPer1000( cstrNanos, Internal::kRepeatCount ),
-                        Internal::toNanosPer1000( hashNanos, Internal::kRepeatCount ), Internal::toNanosPer1000( viewNanos, Internal::kRepeatCount ),
-                        Internal::toNanosPer1000( emptyWatch.getElapsed().toNanoseconds(), Internal::kRepeatCount ) );
+                        toNanosPer1000Ops( sizeNanos, kStringBenchRepeatCount ), toNanosPer1000Ops( cstrNanos, kStringBenchRepeatCount ),
+                        toNanosPer1000Ops( hashNanos, kStringBenchRepeatCount ), toNanosPer1000Ops( viewNanos, kStringBenchRepeatCount ),
+                        toNanosPer1000Ops( emptyWatch.getElapsed().toNanoseconds(), kStringBenchRepeatCount ) );
     }
     {
         // 리터럴 생성은 intern 표를 찾는다(이미 있는 철자 — 공유 락 한 번). 짧은 이름과 긴 이름을 따로 잰다.
         const Stopwatch shortWatch;
-        for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
+        for ( uint32 round = 0; round < kStringBenchRepeatCount; ++round )
         {
             const hashed_string name = "Jump";
             checksum += name.getIndex();
         }
         const int64     shortNanos = shortWatch.getElapsed().toNanoseconds();
         const Stopwatch longWatch;
-        for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
+        for ( uint32 round = 0; round < kStringBenchRepeatCount; ++round )
         {
             const hashed_string name = "StringBenchTest_AFairlyLongComponentPropertyName";
             checksum += name.getIndex();
         }
         SW_LOG_INFO_ID( "StringBenchTest.HashedStringCost", "hashed_string literal: short %# / long %# ns per 1000 (checksum %#)",
-                        Internal::toNanosPer1000( shortNanos, Internal::kRepeatCount ), Internal::toNanosPer1000( longWatch.getElapsed().toNanoseconds(), Internal::kRepeatCount ), checksum );
+                        toNanosPer1000Ops( shortNanos, kStringBenchRepeatCount ), toNanosPer1000Ops( longWatch.getElapsed().toNanoseconds(), kStringBenchRepeatCount ), checksum );
     }
-    SW_EXPECT_EQUAL( listName.size(), static_cast<size_t>( Internal::kNameCount ) );
+    SW_EXPECT_EQUAL( listName.size(), static_cast<size_t>( kNameCount ) );
 }
 
 /**
@@ -111,9 +110,8 @@ SW_TEST_CASE( StringBenchTest, HashedStringCost, ._pTags = "bench", ._pDisabledR
  */
 SW_TEST_CASE( StringBenchTest, StringBuilderAppendCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal                       = StringBenchInternal;
     static constexpr uint32 kAppendCount = 200;
-    const uint32            rounds       = Internal::kRepeatCount / 100;
+    const uint32            rounds       = kStringBenchRepeatCount / 100;
     uint64                  checksum     = 0;
 
     const Stopwatch charWatch;
@@ -150,8 +148,8 @@ SW_TEST_CASE( StringBenchTest, StringBuilderAppendCost, ._pTags = "bench", ._pDi
     }
     const uint64 opCount = static_cast<uint64>( rounds ) * kAppendCount;
     SW_LOG_INFO_ID( "StringBenchTest.StringBuilderAppendCost", "StringBuilder append: char %# / text %# / char with heap growth %# ns per 1000 appends (checksum %#)",
-                    Internal::toNanosPer1000( charNanos, opCount ), Internal::toNanosPer1000( textNanos, opCount / 4 ),
-                    Internal::toNanosPer1000( growWatch.getElapsed().toNanoseconds(), opCount ), checksum );
+                    toNanosPer1000Ops( charNanos, opCount ), toNanosPer1000Ops( textNanos, opCount / 4 ),
+                    toNanosPer1000Ops( growWatch.getElapsed().toNanoseconds(), opCount ), checksum );
     SW_EXPECT_EQUAL( checksum, static_cast<uint64>( rounds ) * ( kAppendCount + kAppendCount + kAppendCount ) );
 }
 
@@ -160,34 +158,33 @@ SW_TEST_CASE( StringBenchTest, StringBuilderAppendCost, ._pTags = "bench", ._pDi
  */
 SW_TEST_CASE( StringBenchTest, FormatPrefixCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal                      = StringBenchInternal;
     static constexpr uint32 kBufferSize = 256;
     utf8                    arrBuffer[kBufferSize];
     uint64                  checksum = 0;
 
     const Stopwatch prefixWatch;
-    for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
+    for ( uint32 round = 0; round < kStringBenchRepeatCount; ++round )
     {
         formatstring( arrBuffer, kBufferSize, "a fairly long literal prefix that a log line carries before the value %# and a tail", round );
         checksum += static_cast<uint64>( static_cast<uint8>( arrBuffer[70] ) );
     }
     const int64     prefixNanos = prefixWatch.getElapsed().toNanoseconds();
     const Stopwatch plainWatch;
-    for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
+    for ( uint32 round = 0; round < kStringBenchRepeatCount; ++round )
     {
         formatstring( arrBuffer, kBufferSize, "a fairly long literal text without any placeholder that a log line carries" );
         checksum += static_cast<uint64>( static_cast<uint8>( arrBuffer[round % 64] ) );
     }
     const int64     plainNanos = plainWatch.getElapsed().toNanoseconds();
     const Stopwatch percentWatch;
-    for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
+    for ( uint32 round = 0; round < kStringBenchRepeatCount; ++round )
     {
         formatstring( arrBuffer, kBufferSize, "progress %# %% of the long literal tail that follows the escaped percent sign", round % 100 );
         checksum += static_cast<uint64>( static_cast<uint8>( arrBuffer[12] ) );
     }
     SW_LOG_INFO_ID( "StringBenchTest.FormatPrefixCost", "formatstring: prefix+int %# / plain %# / escaped percent %# ns per 1000 (checksum %#)",
-                    Internal::toNanosPer1000( prefixNanos, Internal::kRepeatCount ), Internal::toNanosPer1000( plainNanos, Internal::kRepeatCount ),
-                    Internal::toNanosPer1000( percentWatch.getElapsed().toNanoseconds(), Internal::kRepeatCount ), checksum );
+                    toNanosPer1000Ops( prefixNanos, kStringBenchRepeatCount ), toNanosPer1000Ops( plainNanos, kStringBenchRepeatCount ),
+                    toNanosPer1000Ops( percentWatch.getElapsed().toNanoseconds(), kStringBenchRepeatCount ), checksum );
     SW_EXPECT_TRUE( checksum > 0 );
 }
 
@@ -197,12 +194,11 @@ SW_TEST_CASE( StringBenchTest, FormatPrefixCost, ._pTags = "bench", ._pDisabledR
  */
 SW_TEST_CASE( StringBenchTest, FormatAppendCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal                       = StringBenchInternal;
     static constexpr string_view kFormat = "entity %# at (%.2f, %.2f) state=%#";
     uint64                       checksum{ 0 };
 
     const Stopwatch stackWatch;
-    for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
+    for ( uint32 round = 0; round < kStringBenchRepeatCount; ++round )
     {
         StringBuilder<256> builder;
         builder.appendFormat( kFormat, round, 1.5f, -2.25f, "Idle" );
@@ -210,7 +206,7 @@ SW_TEST_CASE( StringBenchTest, FormatAppendCost, ._pTags = "bench", ._pDisabledR
     }
     const int64     stackNanos = stackWatch.getElapsed().toNanoseconds();
     const Stopwatch growWatch;
-    for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
+    for ( uint32 round = 0; round < kStringBenchRepeatCount; ++round )
     {
         StringBuilder<16> builder;
         builder.appendFormat( kFormat, round, 1.5f, -2.25f, "Idle" );
@@ -219,14 +215,14 @@ SW_TEST_CASE( StringBenchTest, FormatAppendCost, ._pTags = "bench", ._pDisabledR
     const int64      growNanos = growWatch.getElapsed().toNanoseconds();
     fixed_string<64> text;
     const Stopwatch  fixedWatch;
-    for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
+    for ( uint32 round = 0; round < kStringBenchRepeatCount; ++round )
     {
         formatstring( text, kFormat, round, 1.5f, -2.25f, "Idle" );
         checksum += text.size();
     }
     SW_LOG_INFO_ID( "StringBenchTest.FormatAppendCost", "format: StringBuilder stack %# / StringBuilder heap retry %# / fixed_string formatstring %# ns per 1000 (checksum %#)",
-                    Internal::toNanosPer1000( stackNanos, Internal::kRepeatCount ), Internal::toNanosPer1000( growNanos, Internal::kRepeatCount ),
-                    Internal::toNanosPer1000( fixedWatch.getElapsed().toNanoseconds(), Internal::kRepeatCount ), checksum );
+                    toNanosPer1000Ops( stackNanos, kStringBenchRepeatCount ), toNanosPer1000Ops( growNanos, kStringBenchRepeatCount ),
+                    toNanosPer1000Ops( fixedWatch.getElapsed().toNanoseconds(), kStringBenchRepeatCount ), checksum );
     SW_EXPECT_TRUE( checksum > 0 );
 }
 

@@ -12,15 +12,12 @@ namespace sw
 {
     namespace
     {
-        struct HousingFurnitureStateInternal
+        /** @brief 배치의 부품입니다. 없는 배치면 nullptr 입니다. */
+        const HousingPartDef* findPartOf( const HousingLayout& layout, uint32 placementID )
         {
-            /** @brief 배치의 부품입니다. 없는 배치면 nullptr 입니다. */
-            static const HousingPartDef* findPartOf( const HousingLayout& layout, uint32 placementID )
-            {
-                const HousingPlacement* pPlacement = layout.findPlacement( placementID );
-                return pPlacement != nullptr ? layout.getCatalog()->findPart( pPlacement->_partID ) : nullptr;
-            }
-        };
+            const HousingPlacement* pPlacement = layout.findPlacement( placementID );
+            return pPlacement != nullptr ? layout.getCatalog()->findPart( pPlacement->_partID ) : nullptr;
+        }
     } // namespace
 
     HousingFurnitureState::HousingFurnitureState()
@@ -39,7 +36,7 @@ namespace sw
 
     HousingUseResult HousingFurnitureState::use( HousingLayout& layout, uint32 placementID, int32 today )
     {
-        const HousingPartDef* pPart = HousingFurnitureStateInternal::findPartOf( layout, placementID );
+        const HousingPartDef* pPart = findPartOf( layout, placementID );
         if ( pPart == nullptr )
             return HousingUseResult::UnknownPlacement;
         switch ( pPart->_function )
@@ -85,7 +82,7 @@ namespace sw
 
     HousingUseResult HousingFurnitureState::deposit( HousingLayout& layout, const ItemCatalog& items, uint32 placementID, Inventory& bag, const hashed_string& itemID, int32 count )
     {
-        const HousingPartDef* pPart = HousingFurnitureStateInternal::findPartOf( layout, placementID );
+        const HousingPartDef* pPart = findPartOf( layout, placementID );
         if ( pPart == nullptr )
             return HousingUseResult::UnknownPlacement;
         if ( pPart->_function != HousingFurnitureFunction::Storage )
@@ -158,7 +155,7 @@ namespace sw
         {
             uint32 placementID = 0;
             io.value( placementID );
-            const HousingPartDef* pPart    = HousingFurnitureStateInternal::findPartOf( layout, placementID );
+            const HousingPartDef* pPart    = findPartOf( layout, placementID );
             const bool            bStorage = pPart != nullptr && pPart->_function == HousingFurnitureFunction::Storage;
             const bool            bKnown   = bStorage && pItems != nullptr && findChest( placementID ) == nullptr;
             if ( bKnown == false )

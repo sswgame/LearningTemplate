@@ -25,60 +25,57 @@ using namespace sw;
 
 namespace
 {
-    struct FixedStepBatchTestInternal
+    constexpr float32 kBatchFrame = 1.0f / 60.0f;
+
+    /** @brief 호수 위에 상자 몇 개(부력 있는 것 · 없는 것이 섞여 단계 목록에서 타입이 갈린다)를 놓고 @p frameCount 프레임 돈 뒤 자리를 @p outListPosition 에 적습니다. */
+    void simulateFixedStepBatch( uint32 frameCount, vector<float3>& outListPosition )
     {
-        static constexpr float32 kFrame = 1.0f / 60.0f;
+        GameObjectManager manager;
+        GameObject*       pLake = manager.createGameObject( hashed_string( "Lake" ) );
+        SW_REQUIRE_NOT_NULL( pLake );
+        WaterBodyComponent* pWater = pLake->addComponent<WaterBodyComponent>();
+        SW_REQUIRE_NOT_NULL( pWater );
+        pWater->setLocalPosition( float3{ 0.0f, 1.0f, 0.0f } );
+        pWater->setSize( float2{ 40.0f, 40.0f } );
+        pWater->setWaves( {} );
+        pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+        WaterBodyComponentTestAccess::rebuildSurface( *pWater );
 
-        /** @brief 호수 위에 상자 몇 개(부력 있는 것 · 없는 것이 섞여 단계 목록에서 타입이 갈린다)를 놓고 @p frameCount 프레임 돈 뒤 자리를 @p outListPosition 에 적습니다. */
-        static void simulate( uint32 frameCount, vector<float3>& outListPosition )
+        vector<RigidBodyComponent*> listBody;
+        for ( uint32 index = 0; index < 6; ++index )
         {
-            GameObjectManager manager;
-            GameObject*       pLake = manager.createGameObject( hashed_string( "Lake" ) );
-            SW_REQUIRE_NOT_NULL( pLake );
-            WaterBodyComponent* pWater = pLake->addComponent<WaterBodyComponent>();
-            SW_REQUIRE_NOT_NULL( pWater );
-            pWater->setLocalPosition( float3{ 0.0f, 1.0f, 0.0f } );
-            pWater->setSize( float2{ 40.0f, 40.0f } );
-            pWater->setWaves( {} );
-            pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
-            WaterBodyComponentTestAccess::rebuildSurface( *pWater );
-
-            vector<RigidBodyComponent*> listBody;
-            for ( uint32 index = 0; index < 6; ++index )
+            GameObject* pObject = manager.createGameObject( hashed_string( "Crate" ) );
+            SW_REQUIRE_NOT_NULL( pObject );
+            RigidBodyComponent* pBody = pObject->addComponent<RigidBodyComponent>();
+            SW_REQUIRE_NOT_NULL( pBody );
+            PhysicsShapeDesc3D box;
+            box._halfExtents = float3{ 0.4f, 0.4f, 0.4f };
+            pBody->setShape( box );
+            // 부력 컴포넌트가 없는 상자도 물이 셰이프 부피로 띄운다 — 홀수는 물보다 무겁게(0.512 m³ 에 900 kg 이상) 둬야 가라앉는다.
+            pBody->setMass( ( index % 2 == 0 ? 200.0f : 900.0f ) + 40.0f * static_cast<float32>( index ) );
+            pBody->setLocalPosition( float3{ 2.0f * static_cast<float32>( index ), 2.0f + 0.3f * static_cast<float32>( index ), 0.0f } );
+            if ( index % 2 == 0 )
             {
-                GameObject* pObject = manager.createGameObject( hashed_string( "Crate" ) );
-                SW_REQUIRE_NOT_NULL( pObject );
-                RigidBodyComponent* pBody = pObject->addComponent<RigidBodyComponent>();
-                SW_REQUIRE_NOT_NULL( pBody );
-                PhysicsShapeDesc3D box;
-                box._halfExtents = float3{ 0.4f, 0.4f, 0.4f };
-                pBody->setShape( box );
-                // 부력 컴포넌트가 없는 상자도 물이 셰이프 부피로 띄운다 — 홀수는 물보다 무겁게(0.512 m³ 에 900 kg 이상) 둬야 가라앉는다.
-                pBody->setMass( ( index % 2 == 0 ? 200.0f : 900.0f ) + 40.0f * static_cast<float32>( index ) );
-                pBody->setLocalPosition( float3{ 2.0f * static_cast<float32>( index ), 2.0f + 0.3f * static_cast<float32>( index ), 0.0f } );
-                if ( index % 2 == 0 )
-                {
-                    BuoyancyComponent* pFloat = pObject->addComponent<BuoyancyComponent>();
-                    SW_REQUIRE_NOT_NULL( pFloat );
-                    BuoyancyPontoon pontoon;
-                    pontoon._radius = 0.5f;
-                    pFloat->setPontoons( { pontoon } );
-                    pFloat->setLinearDrag( 1500.0f );
-                }
-                listBody.push_back( pBody );
+                BuoyancyComponent* pFloat = pObject->addComponent<BuoyancyComponent>();
+                SW_REQUIRE_NOT_NULL( pFloat );
+                BuoyancyPontoon pontoon;
+                pontoon._radius = 0.5f;
+                pFloat->setPontoons( { pontoon } );
+                pFloat->setLinearDrag( 1500.0f );
             }
-
-            manager.beginPlay();
-            for ( uint32 frame = 0; frame < frameCount; ++frame )
-            {
-                manager.update( GameSeconds{ kFrame } );
-            }
-            for ( const RigidBodyComponent* pBody : listBody )
-            {
-                outListPosition.push_back( pBody->getWorldPosition() );
-            }
+            listBody.push_back( pBody );
         }
-    };
+
+        manager.beginPlay();
+        for ( uint32 frame = 0; frame < frameCount; ++frame )
+        {
+            manager.update( GameSeconds{ kBatchFrame } );
+        }
+        for ( const RigidBodyComponent* pBody : listBody )
+        {
+            outListPosition.push_back( pBody->getWorldPosition() );
+        }
+    }
 } // namespace
 
 /**
@@ -114,8 +111,8 @@ SW_TEST_CASE( FixedStepBatchTest, BuoyancySceneIsDeterministic )
 {
     vector<float3> listFirst;
     vector<float3> listSecond;
-    FixedStepBatchTestInternal::simulate( 90, listFirst );
-    FixedStepBatchTestInternal::simulate( 90, listSecond );
+    simulateFixedStepBatch( 90, listFirst );
+    simulateFixedStepBatch( 90, listSecond );
     SW_REQUIRE_EQUAL( size_t{ 6 }, listFirst.size() );
     SW_REQUIRE_EQUAL( listFirst.size(), listSecond.size() );
     for ( size_t index = 0; index < listFirst.size(); ++index )

@@ -17,13 +17,13 @@ namespace sw
         constexpr utf8 kCacheBusChannelLayout[] = "bus:%s";
         using CacheBusChannel                   = ServiceKey<kCacheBusChannelLayout>;
 
-        struct CacheServerBusInternal
-        {
-            static constexpr uint8  kEnvelopeVersion = 0;
-            static constexpr size_t kEnvelopeSize    = 1 + 8 + 8;
+        constexpr uint8  kBusEnvelopeVersion = 0;
+        constexpr size_t kEnvelopeSize       = 1 + 8 + 8;
 
-            static string makeChannel( string_view topic ) { return CacheBusChannel{ topic }.str(); }
-        };
+        string makeBusChannel( string_view topic )
+        {
+            return CacheBusChannel{ topic }.str();
+        }
     } // namespace
 
     CacheServerBus::CacheServerBus( CacheStoreRouter* pRouter, uint64 serverID )
@@ -56,13 +56,13 @@ namespace sw
             return;
         }
         vector<uint8> envelopeBytes;
-        envelopeBytes.reserve( CacheServerBusInternal::kEnvelopeSize + static_cast<size_t>( size ) );
-        envelopeBytes.push_back( CacheServerBusInternal::kEnvelopeVersion );
+        envelopeBytes.reserve( kEnvelopeSize + static_cast<size_t>( size ) );
+        envelopeBytes.push_back( kBusEnvelopeVersion );
         ByteOrderCodec::appendUint64( envelopeBytes, _serverID );
         ByteOrderCodec::appendUint64( envelopeBytes, _sequenceAllocator.allocate() );
         envelopeBytes.insert( envelopeBytes.end(), pData, pData + size );
         // 발행 답(받은 수)은 쓰지 않는다 — 최대 한 번 배달. 빈 델리게이트면 라우터가 답을 버린다.
-        _pRouter->submit( CacheRequest::makePublish( CacheServerBusInternal::makeChannel( topic ), std::move( envelopeBytes ) ) );
+        _pRouter->submit( CacheRequest::makePublish( makeBusChannel( topic ), std::move( envelopeBytes ) ) );
     }
 
     void CacheServerBus::subscribe( string_view topic )
@@ -76,7 +76,7 @@ namespace sw
             SW_LOG_WARNING_ID( "ServerBus.NoRouter", "Bus subscription to '%#' failed - no cache router is bound", topic );
             return;
         }
-        Subscription routerSubscription = _pRouter->subscribe( CacheServerBusInternal::makeChannel( topic ),
+        Subscription routerSubscription = _pRouter->subscribe( makeBusChannel( topic ),
                                                                SW_DELEGATE_METHOD( CacheStoreRouter::MessageDelegate, &CacheServerBus::onChannelMessage, this ) );
         if ( routerSubscription.isActive() == false )
             return; // 라우터가 이유(초기화 전)를 오류로 남겼다
@@ -99,18 +99,18 @@ namespace sw
     {
         string_view topic;
         const bool  bEnvelope = CacheBusChannel::tryParse( message._channel, topic ) && topic.empty() == false &&
-                                message._bytes.size() >= CacheServerBusInternal::kEnvelopeSize &&
-                                message._bytes.data()[0] == CacheServerBusInternal::kEnvelopeVersion;
+                                message._bytes.size() >= kEnvelopeSize &&
+                                message._bytes.data()[0] == kBusEnvelopeVersion;
         if ( bEnvelope == false )
         {
             ++_droppedCount;
             return;
         }
         // 봉투: 판(1 바이트) 뒤 uint64 둘 — 길이는 위에서 kEnvelopeSize 로 맞췄다.
-        ByteReader    envelope( message._bytes.data() + 1, CacheServerBusInternal::kEnvelopeSize - 1 );
+        ByteReader    envelope( message._bytes.data() + 1, kEnvelopeSize - 1 );
         const uint64  first  = envelope.readUint64();
         const uint64  second = envelope.readUint64();
-        vector<uint8> bodyBytes( message._bytes.data() + CacheServerBusInternal::kEnvelopeSize, message._bytes.data() + message._bytes.size() ); // 버스 메시지(`ServerBusMessage`)의 몸은 평문 그릇이다
+        vector<uint8> bodyBytes( message._bytes.data() + kEnvelopeSize, message._bytes.data() + message._bytes.size() ); // 버스 메시지(`ServerBusMessage`)의 몸은 평문 그릇이다
         _messageBuffer.push( ServerBusMessage( std::move( bodyBytes ), string( topic ), first, second ) );
     }
 } // namespace sw

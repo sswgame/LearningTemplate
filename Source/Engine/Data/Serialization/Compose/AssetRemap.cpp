@@ -41,25 +41,22 @@ namespace sw
 
     namespace
     {
-        struct AssetRemapInternal
+        constexpr const utf8* kRemapElement = "Remap";
+
+        /** @brief 표의 줄 하나입니다. */
+        struct AssetRemapEntry
         {
-            static constexpr const utf8* kRemapElement = "Remap";
+            string             _assetID; ///< 바꿀 에셋 id
+            string             _target;  ///< 조건이 참이면 읽을 에셋 id
+            AssetTags::TagTest _test;    ///< 컴파일한 `when`
+        };
 
-            /** @brief 표의 줄 하나입니다. */
-            struct Entry
-            {
-                string             _assetID; ///< 바꿀 에셋 id
-                string             _target;  ///< 조건이 참이면 읽을 에셋 id
-                AssetTags::TagTest _test;    ///< 컴파일한 `when`
-            };
-
-            /** @brief 표 전체입니다(`AssetRemapTableSubsystem` 이 든다). */
-            struct State
-            {
-                mutex          _mutex{};
-                vector<Entry>  _listEntry{};
-                atomic<uint32> _entryCount{ 0 }; ///< 표가 비었는지 잠금 없이 묻는다 — 모든 에셋 읽기가 지나는 자리다
-            };
+        /** @brief 표 전체입니다(`AssetRemapTableSubsystem` 이 든다). */
+        struct AssetRemapState
+        {
+            mutex                   _mutex{};
+            vector<AssetRemapEntry> _listEntry{};
+            atomic<uint32>          _entryCount{ 0 }; ///< 표가 비었는지 잠금 없이 묻는다 — 모든 에셋 읽기가 지나는 자리다
         };
     } // namespace
 
@@ -79,7 +76,7 @@ namespace sw
         }
 
         /** @brief 든 표입니다. */
-        AssetRemapInternal::State& getState() { return _state; }
+        AssetRemapState& getState() { return _state; }
         /** @brief 에셋 입구가 찾는 교체 함수입니다(공장이 칸에 건다). */
         AssetReadRemapHook& getReadRemapHook() { return _readRemapHook; }
 
@@ -87,16 +84,16 @@ namespace sw
          * @brief 표를 @p listEntry 로 바꾸고, 옛 표와 새 표에 줄이 있는 id 를 다시 읽기 기록에 알립니다.
          * @details 이미 읽은 에셋은 옛 표로 고른 파일을 쥐고 있다. 알리지 않으면 표를 바꿔도 캐시가 옛 파일을 든다(층 · 태그 변경과 같은 길).
          */
-        void replaceEntries( vector<AssetRemapInternal::Entry> listEntry )
+        void replaceEntries( vector<AssetRemapEntry> listEntry )
         {
             vector<string> listChangedID;
             {
                 scoped_lock<mutex> lock{ _state._mutex };
-                for ( const AssetRemapInternal::Entry& entry : _state._listEntry )
+                for ( const AssetRemapEntry& entry : _state._listEntry )
                 {
                     VectorUtil::addUnique( listChangedID, entry._assetID );
                 }
-                for ( const AssetRemapInternal::Entry& entry : listEntry )
+                for ( const AssetRemapEntry& entry : listEntry )
                 {
                     VectorUtil::addUnique( listChangedID, entry._assetID );
                 }
@@ -108,15 +105,14 @@ namespace sw
         }
 
     private:
-        AssetRemapInternal::State _state;
-        AssetReadRemapHook        _readRemapHook;
+        AssetRemapState    _state;
+        AssetReadRemapHook _readRemapHook;
 
         SW_SUBSYSTEM_SLOT( AssetRemapTableSubsystem, Required, HostOnly );
     };
 
     bool AssetRemap::loadFromDetachedText( string_view text, string_view sourceName )
     {
-        using Internal = AssetRemapInternal;
         XMLDocument doc;
         if ( doc.parse( text, sourceName ) == false )
         {
@@ -129,14 +125,14 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetRemap.WrongRoot", "Asset remap table '%#' has no <%#> root", sourceName, kRootElement );
             return false;
         }
-        vector<Internal::Entry> listEntry;
+        vector<AssetRemapEntry> listEntry;
         for ( const XMLNode node : root.children() )
         {
             if ( StringUtil::isNullOrEmpty( node.getName() ) )
                 continue;
-            if ( string_view( node.getName() ) != Internal::kRemapElement )
+            if ( string_view( node.getName() ) != kRemapElement )
             {
-                SW_LOG_ERROR_ID( "AssetRemap.UnknownElement", "Asset remap table '%#': <%#> is not <%#>", sourceName, node.getName(), Internal::kRemapElement );
+                SW_LOG_ERROR_ID( "AssetRemap.UnknownElement", "Asset remap table '%#': <%#> is not <%#>", sourceName, node.getName(), kRemapElement );
                 return false;
             }
             auto [def, bRead] = XMLFields::readPropertiesAndReport<AssetRemapEntryDef>( node, sourceName );
@@ -144,7 +140,7 @@ namespace sw
                 return false;
             if ( def._id.empty() || def._to.empty() )
             {
-                SW_LOG_ERROR_ID( "AssetRemap.MissingField", "Asset remap table '%#': a <%#> needs a non-empty id and to", sourceName, Internal::kRemapElement );
+                SW_LOG_ERROR_ID( "AssetRemap.MissingField", "Asset remap table '%#': a <%#> needs a non-empty id and to", sourceName, kRemapElement );
                 return false;
             }
             if ( def._id == def._to )
@@ -152,16 +148,16 @@ namespace sw
                 SW_LOG_ERROR_ID( "AssetRemap.SelfRemap", "Asset remap table '%#': '%#' is remapped to itself", sourceName, def._id );
                 return false;
             }
-            Internal::Entry entry;
+            AssetRemapEntry entry;
             if ( AssetTags::compileTest( def._when, sourceName, entry._test ) == false )
                 return false;
             entry._assetID = std::move( def._id );
             entry._target  = std::move( def._to );
             listEntry.push_back( std::move( entry ) );
         }
-        for ( const Internal::Entry& entry : listEntry )
+        for ( const AssetRemapEntry& entry : listEntry )
         {
-            if ( VectorUtil::findBy<&Internal::Entry::_assetID>( listEntry, entry._target ) != nullptr )
+            if ( VectorUtil::findBy<&AssetRemapEntry::_assetID>( listEntry, entry._target ) != nullptr )
             {
                 SW_LOG_ERROR_ID( "AssetRemap.Chained", "Asset remap table '%#': '%#' is remapped to '%#', which is remapped again - remap to the final file", sourceName, entry._assetID,
                                  entry._target );
@@ -191,7 +187,7 @@ namespace sw
         AssetRemapTableSubsystem* const pTable = engine::EngineScopeUtil::findSubsystem<AssetRemapTableSubsystem>();
         if ( pTable == nullptr || pTable->getState()._entryCount.load() == 0 )
             return false;
-        AssetRemapInternal::State&             state          = pTable->getState();
+        AssetRemapState&                       state          = pTable->getState();
         const AssetComposition::ReadGeneration readGeneration = engine::EngineScopeUtil::getSubsystem<AssetComposition>().beginRead(); // 태그 · 표를 보기 전에 잡는다
         const AssetTagSet                      tags           = engine::EngineScopeUtil::getSubsystem<AssetTags>().capture();
         vector<string>                         listLoadTag;
@@ -199,7 +195,7 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             scoped_lock<mutex>      lock{ state._mutex };
-            for ( const AssetRemapInternal::Entry& entry : state._listEntry )
+            for ( const AssetRemapEntry& entry : state._listEntry )
             {
                 if ( entry._assetID != assetID )
                     continue;

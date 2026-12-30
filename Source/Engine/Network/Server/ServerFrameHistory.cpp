@@ -9,16 +9,13 @@ namespace sw
 {
     namespace
     {
-        struct ServerFrameHistoryInternal
+        /** @brief 칸 하나의 줄(`tick=N body_us=N connections=N dropped=N`)을 @p pOutText 에 씁니다. 할당하지 않는다(크래시 경로도 쓴다). 쓴 길이입니다. */
+        uint32 formatSample( utf8* pOutText, uint32 room, const ServerFrameHistory::Sample& sample )
         {
-            /** @brief 칸 하나의 줄(`tick=N body_us=N connections=N dropped=N`)을 @p pOutText 에 씁니다. 할당하지 않는다(크래시 경로도 쓴다). 쓴 길이입니다. */
-            static uint32 formatSample( utf8* pOutText, uint32 room, const ServerFrameHistory::Sample& sample )
-            {
-                return formatstring( pOutText, room, "tick=%# body_us=%# connections=%# dropped=%#\n", sample._tick, sample._bodyMicroseconds, sample._connectionCount,
-                                     sample._droppedTickTotal )
-                    .getLength();
-            }
-        };
+            return formatstring( pOutText, room, "tick=%# body_us=%# connections=%# dropped=%#\n", sample._tick, sample._bodyMicroseconds, sample._connectionCount,
+                                 sample._droppedTickTotal )
+                .getLength();
+        }
     } // namespace
 
     ServerFrameHistory::ServerFrameHistory()
@@ -64,7 +61,7 @@ namespace sw
             if ( pSample == nullptr )
                 length += formatstring( pOutText + length, room, "ticks    : last %# of %# kept (oldest first)\n", take, count ).getLength();
             else
-                length += ServerFrameHistoryInternal::formatSample( pOutText + length, room, *pSample );
+                length += formatSample( pOutText + length, room, *pSample );
             return true;
         };
         if ( append( nullptr ) == false )
@@ -106,7 +103,7 @@ namespace sw
             if ( tryGetSample( index, sample ) == false )
                 continue;
             utf8         line[constant::buffer::kMax256];
-            const uint32 length = ServerFrameHistoryInternal::formatSample( line, static_cast<uint32>( sizeof( line ) ), sample );
+            const uint32 length = formatSample( line, static_cast<uint32>( sizeof( line ) ), sample );
             outText.append( string_view( line, length ) );
         }
         if ( extraText.empty() == false )

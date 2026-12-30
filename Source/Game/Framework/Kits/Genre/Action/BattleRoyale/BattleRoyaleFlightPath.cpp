@@ -12,28 +12,25 @@ namespace sw
 {
     namespace
     {
-        struct BattleRoyaleFlightPathInternal
-        {
-            /** @brief 경로를 자르기 전에 맵 변의 이 배수만큼 양쪽으로 뻗는다 — 어느 방향에서도 맵 밖에서 시작한다. */
-            static constexpr float32 kClipReach = 4.0f;
+        /** @brief 경로를 자르기 전에 맵 변의 이 배수만큼 양쪽으로 뻗는다 — 어느 방향에서도 맵 밖에서 시작한다. */
+        constexpr float32 kClipReach = 4.0f;
 
-            /** @brief 한 축의 슬랩 [0, size] 로 선분 범위 [inoutMin, inoutMax] 를 좁힙니다. */
-            static void clipAxis( float32 origin, float32 direction, float32 size, float32& inoutMin, float32& inoutMax )
+        /** @brief 한 축의 슬랩 [0, size] 로 선분 범위 [inoutMin, inoutMax] 를 좁힙니다. */
+        void clipAxis( float32 origin, float32 direction, float32 size, float32& inoutMin, float32& inoutMax )
+        {
+            if ( MathUtil::abs( direction ) < MathUtil::kEpsilon )
+                return;
+            float32 enter = ( 0.0f - origin ) / direction;
+            float32 leave = ( size - origin ) / direction;
+            if ( enter > leave )
             {
-                if ( MathUtil::abs( direction ) < MathUtil::kEpsilon )
-                    return;
-                float32 enter = ( 0.0f - origin ) / direction;
-                float32 leave = ( size - origin ) / direction;
-                if ( enter > leave )
-                {
-                    const float32 swapValue = enter;
-                    enter                   = leave;
-                    leave                   = swapValue;
-                }
-                inoutMin = MathUtil::max( inoutMin, enter );
-                inoutMax = MathUtil::min( inoutMax, leave );
+                const float32 swapValue = enter;
+                enter                   = leave;
+                leave                   = swapValue;
             }
-        };
+            inoutMin = MathUtil::max( inoutMin, enter );
+            inoutMax = MathUtil::min( inoutMax, leave );
+        }
     } // namespace
 
     bool BattleRoyaleFlightPath::tryMakeRandom( const BattleRoyaleFlightDef& settings, float32 mapSize, uint32 seed, BattleRoyaleFlightPath& outPath )
@@ -52,10 +49,10 @@ namespace sw
         const float32         offset    = random.nextRange( -1.0f, 1.0f ) * settings._offsetRatio * half;
         const float2          direction = float2{ MathUtil::cos( angle ), MathUtil::sin( angle ) };
         const float2          origin    = float2{ half - direction._y * offset, half + direction._x * offset };
-        float32               minT      = -size * BattleRoyaleFlightPathInternal::kClipReach;
-        float32               maxT      = size * BattleRoyaleFlightPathInternal::kClipReach;
-        BattleRoyaleFlightPathInternal::clipAxis( origin._x, direction._x, size, minT, maxT );
-        BattleRoyaleFlightPathInternal::clipAxis( origin._y, direction._y, size, minT, maxT );
+        float32               minT      = -size * kClipReach;
+        float32               maxT      = size * kClipReach;
+        clipAxis( origin._x, direction._x, size, minT, maxT );
+        clipAxis( origin._y, direction._y, size, minT, maxT );
 
         outPath                 = BattleRoyaleFlightPath{};
         outPath._start          = float2{ origin._x + direction._x * minT, origin._y + direction._y * minT };

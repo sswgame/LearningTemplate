@@ -19,14 +19,11 @@ namespace sw
 {
     namespace
     {
-        struct NetMessageRouterInternal
+        /** @brief 라우터 알림의 대상입니다. 무효 id 면 상대 모두(연결이 열릴 때 다시 보낸다), 아니면 그 연결 하나다. */
+        NetSendTarget makeAnnounceTarget( int32 connectionID )
         {
-            /** @brief 라우터 알림의 대상입니다. 무효 id 면 상대 모두(연결이 열릴 때 다시 보낸다), 아니면 그 연결 하나다. */
-            static NetSendTarget makeAnnounceTarget( int32 connectionID )
-            {
-                return connectionID == constant::InvalidIndex::kInt32 ? NetSendTarget::peers() : NetSendTarget::connection( connectionID );
-            }
-        };
+            return connectionID == constant::InvalidIndex::kInt32 ? NetSendTarget::peers() : NetSendTarget::connection( connectionID );
+        }
     } // namespace
 
     bool NetMessageRouter::HeldMessageQueue::hasRoom( int32 connectionID, int32 byteCount ) const
@@ -447,7 +444,7 @@ namespace sw
             writer.writeBits( entry._rangeBase, 8 );
             writer.writeUint32( entry._wireVersion );
         }
-        (void)messageWriter.sendRaw( peers, NetMessageRouterInternal::makeAnnounceTarget( connectionID ), NetChannelType::ReliableOrdered ); // 보낼 곳이 없으면 연결이 열릴 때 다시 보낸다
+        (void)messageWriter.sendRaw( peers, makeAnnounceTarget( connectionID ), NetChannelType::ReliableOrdered ); // 보낼 곳이 없으면 연결이 열릴 때 다시 보낸다
     }
 
     void NetMessageRouter::receiveWireVersions( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size )
@@ -589,7 +586,7 @@ namespace sw
         BitWriter&       body = messageWriter.begin( static_cast<uint8>( NetRouterMessage::World ) );
         body.writeBits( _world.getAnnouncedGeneration(), 8 );
         body.writeVarUint( _world.getSceneID() );
-        (void)messageWriter.sendRaw( peers, NetMessageRouterInternal::makeAnnounceTarget( connectionID ), NetChannelType::ReliableOrdered ); // 보낼 곳이 없으면 연결이 열릴 때 보낸다
+        (void)messageWriter.sendRaw( peers, makeAnnounceTarget( connectionID ), NetChannelType::ReliableOrdered ); // 보낼 곳이 없으면 연결이 열릴 때 보낸다
     }
 
     void NetMessageRouter::receiveWorldGeneration( INetPeers& peers, int32 connectionID, const uint8* pData, int32 size )

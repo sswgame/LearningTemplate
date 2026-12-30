@@ -19,7 +19,6 @@ namespace sw
         /**
          * @brief 디버그 키 맵에 있어야 하는 콘솔 액션입니다. 이름은 그 맵에서 만든 `DefaultInputActions` 상수입니다.
          * @details 액션은 이 표의 줄을 고르는 데만 쓰여 서수 열거를 두지 않는다 — 액션을 더할 때 고치는 곳은 멤버 한 줄이다(CommonStructures 의 줄 구조체).
-         *          멤버 기본값을 든 구조체의 `constexpr` 상수는 감싼 형식 안에 둘 수 없어 `DevConsoleControllerInternal` 밖에 둔다.
          */
         struct DevConsoleActions
         {
@@ -34,24 +33,21 @@ namespace sw
         constexpr DevConsoleActions kDevConsoleActions{};
         using DevConsoleActionRows = StructRows<DevConsoleActions, const utf8*>;
 
-        struct DevConsoleControllerInternal
-        {
-            static constexpr uint32 kFirstPrintableCodepoint = 0x20;
-            static constexpr uint32 kDeleteCodepoint         = 0x7F;
+        constexpr uint32 kConsoleFirstPrintableCodepoint = 0x20;
+        constexpr uint32 kDeleteCodepoint                = 0x7F;
 
-            /** @brief 끝의 UTF-8 글자 하나를 지웁니다(이어지는 바이트까지). 줄에 비밀 인자가 들 수 있어 덜어 낸 바이트는 0 으로 덮는다. */
-            static void removeLastCharacter( string& inoutText )
+        /** @brief 끝의 UTF-8 글자 하나를 지웁니다(이어지는 바이트까지). 줄에 비밀 인자가 들 수 있어 덜어 낸 바이트는 0 으로 덮는다. */
+        void removeLastCharacter( string& inoutText )
+        {
+            while ( inoutText.empty() == false )
             {
-                while ( inoutText.empty() == false )
-                {
-                    const uint8 last = static_cast<uint8>( inoutText.back() );
-                    inoutText.back() = '\0';
-                    inoutText.pop_back();
-                    if ( CharUtil::isUTF8Continuation( last ) == false )
-                        return;
-                }
+                const uint8 last = static_cast<uint8>( inoutText.back() );
+                inoutText.back() = '\0';
+                inoutText.pop_back();
+                if ( CharUtil::isUTF8Continuation( last ) == false )
+                    return;
             }
-        };
+        }
     } // namespace
 
     DevConsoleController::DevConsoleController()
@@ -130,7 +126,7 @@ namespace sw
                 }
                 if ( wasTriggered( &DevConsoleActions::_pDeleteBackward ) )
                 {
-                    DevConsoleControllerInternal::removeLastCharacter( _inputLine );
+                    removeLastCharacter( _inputLine );
                     _bLinesDirty = SW_TRUE;
                 }
                 if ( wasTriggered( &DevConsoleActions::_pHistoryBack ) )
@@ -197,7 +193,7 @@ namespace sw
         {
             const uint32 codepoint = StringUtil::decodeUTF8( text, offset );
             // Enter, Tab, Backspace 는 액션으로 받는다. 그 키가 함께 내는 제어 문자(\r, \t, DEL)는 글자가 아니다.
-            if ( codepoint < DevConsoleControllerInternal::kFirstPrintableCodepoint || codepoint == DevConsoleControllerInternal::kDeleteCodepoint )
+            if ( codepoint < kConsoleFirstPrintableCodepoint || codepoint == kDeleteCodepoint )
                 continue;
             if ( _inputLine.size() >= kMaxInputLength )
                 return;

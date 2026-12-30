@@ -19,22 +19,19 @@ namespace sw
 {
     namespace
     {
-        struct TerrainDataValidatorsInternal
+        void validateTerrainPlacement( const void* pInstance, ValidationContext& context )
         {
-            static void validatePlacement( const void* pInstance, ValidationContext& context )
-            {
-                const float4x4 world        = static_cast<const TerrainComponent*>( pInstance )->getWorldMatrix();
-                const float3   axisX        = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world );
-                const float3   axisY        = float3::transformVector( float3{ 0.0f, 1.0f, 0.0f }, world );
-                const float3   axisZ        = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world );
-                const bool     bAxisAligned = ( axisX - float3{ 1.0f, 0.0f, 0.0f } ).getLength() <= MathUtil::kCoarseEpsilon && ( axisY - float3{ 0.0f, 1.0f, 0.0f } ).getLength() <= MathUtil::kCoarseEpsilon &&
-                                              ( axisZ - float3{ 0.0f, 0.0f, 1.0f } ).getLength() <= MathUtil::kCoarseEpsilon;
-                if ( bAxisAligned == false )
-                    context.addWarning( "The terrain uses only its world position - rotation and scale on it or its parents are not applied (drawing, collision, layer and surface queries stay axis aligned)" );
-            }
-        };
+            const float4x4 world        = static_cast<const TerrainComponent*>( pInstance )->getWorldMatrix();
+            const float3   axisX        = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world );
+            const float3   axisY        = float3::transformVector( float3{ 0.0f, 1.0f, 0.0f }, world );
+            const float3   axisZ        = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world );
+            const bool     bAxisAligned = ( axisX - float3{ 1.0f, 0.0f, 0.0f } ).getLength() <= MathUtil::kCoarseEpsilon && ( axisY - float3{ 0.0f, 1.0f, 0.0f } ).getLength() <= MathUtil::kCoarseEpsilon &&
+                                          ( axisZ - float3{ 0.0f, 0.0f, 1.0f } ).getLength() <= MathUtil::kCoarseEpsilon;
+            if ( bAxisAligned == false )
+                context.addWarning( "The terrain uses only its world position - rotation and scale on it or its parents are not applied (drawing, collision, layer and surface queries stay axis aligned)" );
+        }
     } // namespace
 
     SW_STATIC_REGISTRATION( DataValidator, TerrainPlacement, "TerrainComponent._size", &TypeCastUtil::findStaticType<TerrainComponent>, "_size",
-                            &TerrainDataValidatorsInternal::validatePlacement );
+                            &validateTerrainPlacement );
 } // namespace sw

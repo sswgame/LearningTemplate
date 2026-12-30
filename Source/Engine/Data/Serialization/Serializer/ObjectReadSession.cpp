@@ -15,20 +15,19 @@ namespace sw
 
     namespace
     {
-        struct ObjectReadSessionInternal
+        uint64 getOrphanByteCount( const SchemaOrphanValue& orphan )
         {
-            static uint64 getOrphanByteCount( const SchemaOrphanValue& orphan ) { return orphan._binary.size() + orphan._text.size() + orphan._writtenName.size(); }
-        };
+            return orphan._binary.size() + orphan._text.size() + orphan._writtenName.size();
+        }
     } // namespace
 
     bool ObjectReadSession::appendOrphan( vector<SchemaOrphanValue>& outListOrphan, SchemaOrphanValue&& orphan )
     {
-        using Internal   = ObjectReadSessionInternal;
         bool   bAllowed  = kOrphanLimits.allowsCounted( outListOrphan.size() + 1 );
-        uint64 byteCount = Internal::getOrphanByteCount( orphan );
+        uint64 byteCount = getOrphanByteCount( orphan );
         for ( size_t index = 0; bAllowed && index < outListOrphan.size(); ++index )
         {
-            byteCount += Internal::getOrphanByteCount( outListOrphan[index] );
+            byteCount += getOrphanByteCount( outListOrphan[index] );
         }
         bAllowed = bAllowed && kOrphanLimits.allowsByteCount( byteCount );
         if ( bAllowed == false )

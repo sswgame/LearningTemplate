@@ -14,13 +14,13 @@ namespace sw
 {
     namespace
     {
-        struct AchievementTrackerInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "ACHV" };
+        constexpr StateFormatDesc kAchievementStateFormat{ "ACHV" };
 
-            /** @brief @p value 가 그 통계 종류로 문턱에 닿았는가입니다. 최소 통계는 작을수록 좋은 기록이라 문턱 이하다. */
-            static bool isPastThreshold( StatType type, float64 value, float64 threshold ) { return type == StatType::Min ? value <= threshold : value >= threshold; }
-        };
+        /** @brief @p value 가 그 통계 종류로 문턱에 닿았는가입니다. 최소 통계는 작을수록 좋은 기록이라 문턱 이하다. */
+        bool isPastThreshold( StatType type, float64 value, float64 threshold )
+        {
+            return type == StatType::Min ? value <= threshold : value >= threshold;
+        }
     } // namespace
 
     AchievementTracker::AchievementTracker( const StatCatalog& catalog, PlayerStats& stats, IPlatformServices& platform )
@@ -78,7 +78,7 @@ namespace sw
         // 기록이 없는 통계의 0 은 최소 통계의 문턱 이하로 읽히므로 값이 있는지 먼저 본다.
         const StatDef* const pStat     = _catalog.findStat( condition._statID );
         const bool           bRecorded = pStat != nullptr && _stats.hasValue( condition._statID );
-        return bRecorded && AchievementTrackerInternal::isPastThreshold( pStat->_type, _stats.getValue( condition._statID ), condition._threshold );
+        return bRecorded && isPastThreshold( pStat->_type, _stats.getValue( condition._statID ), condition._threshold );
     }
 
     float64 AchievementTracker::computeProgress( const AchievementDef& achievement ) const
@@ -167,8 +167,7 @@ namespace sw
 
     void AchievementTracker::serializeState( StateIO& io )
     {
-        using Internal = AchievementTrackerInternal;
-        io.header( Internal::kStateFormat );
+        io.header( kAchievementStateFormat );
         if ( io.isOk() == false )
             return;
         if ( io.isWriting() )

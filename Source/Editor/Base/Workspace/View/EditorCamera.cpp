@@ -15,16 +15,13 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorCameraInternal
-        {
-            static constexpr const utf8* kEditorCameraObjectName = "EditorCamera";
+        constexpr const utf8* kEditorCameraObjectName = "EditorCamera";
 
-            static CameraComponent* createEditorCamera( GameObjectManager* pObjectManager )
-            {
-                return CameraComponent::getOrCreateNamed( pObjectManager, hashed_string{ kEditorCameraObjectName }, CameraRole::Viewport,
-                                                          EditorCamera::getSpawnPosition(), float3( 0.0f, 0.0f, 0.0f ) );
-            }
-        };
+        CameraComponent* createEditorCamera( GameObjectManager* pObjectManager )
+        {
+            return CameraComponent::getOrCreateNamed( pObjectManager, hashed_string{ kEditorCameraObjectName }, CameraRole::Viewport,
+                                                      EditorCamera::getSpawnPosition(), float3( 0.0f, 0.0f, 0.0f ) );
+        }
     } // namespace
 
     CameraComponent* EditorCamera::find( const Scene* pScene )
@@ -53,7 +50,7 @@ namespace sw::editor
             return nullptr;
 
         pObjectManager->flushSceneTransforms();
-        CameraComponent* pCreated = EditorCameraInternal::createEditorCamera( pObjectManager );
+        CameraComponent* pCreated = createEditorCamera( pObjectManager );
         pObjectManager->flushSceneTransforms();
         return pCreated;
     }

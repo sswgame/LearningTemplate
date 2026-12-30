@@ -52,32 +52,29 @@ namespace sw
 
     namespace
     {
-        struct ModuleLoadPhaseSubsystemInternal
+        /** @brief 내리는 짝(`ModuleLoadPhaseSubsystem::kUnloadPhaseName`)을 @p scope 에 더합니다. 등록 매크로 인자 안에서는 중괄호 목록의 쉼표가 인자를 가르므로 배열을 여기 둔다. */
+        void addUnloadPhase( SubsystemCollection& scope )
         {
-            /** @brief 내리는 짝(`ModuleLoadPhaseSubsystem::kUnloadPhaseName`)을 @p scope 에 더합니다. 등록 매크로 인자 안에서는 중괄호 목록의 쉼표가 인자를 가르므로 배열을 여기 둔다. */
-            static void addUnloadPhase( SubsystemCollection& scope )
+            static constexpr const utf8* kArrDependency[] = { CompressionCodecRegistrySubsystem::kSubsystemName, ReflectionSubsystem::kSubsystemName, AssetManager::kSubsystemName,
+                                                              TaskSubsystem::kSubsystemName };
+            // 오디오는 헤더 없이 이름으로 적는다(`IEngineAudio::kOwnerSubsystemName`). 서버는 오디오를 짓지 않고, 없는 이름은 건너뛴다.
+            static constexpr const utf8*   kArrDependent[] = { AsyncFileIOSubsystem::kSubsystemName, IEngineAudio::kOwnerSubsystemName, InputSubsystem::kSubsystemName,
+                                                               SceneSubsystem::kSubsystemName };
+            const ISubsystemLocator* const pScope          = &scope;
+            (void)scope.addStep(
+                ModuleLoadPhaseSubsystem::kUnloadPhaseName, MemoryTag::Reflection, kArrDependency, nullptr, [pScope]()
             {
-                static constexpr const utf8* kArrDependency[] = { CompressionCodecRegistrySubsystem::kSubsystemName, ReflectionSubsystem::kSubsystemName, AssetManager::kSubsystemName,
-                                                                  TaskSubsystem::kSubsystemName };
-                // 오디오는 헤더 없이 이름으로 적는다(`IEngineAudio::kOwnerSubsystemName`). 서버는 오디오를 짓지 않고, 없는 이름은 건너뛴다.
-                static constexpr const utf8*   kArrDependent[] = { AsyncFileIOSubsystem::kSubsystemName, IEngineAudio::kOwnerSubsystemName, InputSubsystem::kSubsystemName,
-                                                                   SceneSubsystem::kSubsystemName };
-                const ISubsystemLocator* const pScope          = &scope;
-                (void)scope.addStep(
-                    ModuleLoadPhaseSubsystem::kUnloadPhaseName, MemoryTag::Reflection, kArrDependency, nullptr, [pScope]()
-                {
-                    ModuleLoaderSubsystem* pHost = ISubsystemLocator::findSubsystemFrom<ModuleLoaderSubsystem>( pScope );
-                    if ( pHost != nullptr )
-                        pHost->onScenesReleased();
-                }, kArrDependent );
-            }
-        };
+                ModuleLoaderSubsystem* pHost = ISubsystemLocator::findSubsystemFrom<ModuleLoaderSubsystem>( pScope );
+                if ( pHost != nullptr )
+                    pHost->onScenesReleased();
+            }, kArrDependent );
+        }
     } // namespace
 
     // 모듈 라이브러리 창구는 호스트 범위에 있다 — 두 단계가 자기 범위에서 부모로 올라가며 찾는다(호스트 범위가 없으면 올리고 내릴 모듈이 없다).
     SW_ENGINE_SUBSYSTEM( ModuleLoadPhaseSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         (void)scope.emplaceSubsystem<ModuleLoadPhaseSubsystem>( &scope.getScope() );
-        ModuleLoadPhaseSubsystemInternal::addUnloadPhase( scope.getScope() );
+        addUnloadPhase( scope.getScope() );
     } );
 } // namespace sw

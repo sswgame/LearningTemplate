@@ -11,34 +11,31 @@ namespace sw
 {
     namespace
     {
-        struct SRPGCommanderAIInternal
-        {
-            static constexpr int32 kNoScore = -2147483647;
+        constexpr int32 kNoScore = -2147483647;
 
-            /** @brief 예측 @p forecast 의 공격 점수입니다(기대 피해 + 격파 · 지휘관 보너스 - 반격 위험, 정수 백분율 계산). 받는 쪽이 없으면 `kNoScore` 입니다. */
-            static int32 scoreForecast( const SRPGBattlefield& field, const SRPGCommanderAIRules& settings, const SRPGBattlefield::Unit& unit, const SRPGBattlefield::Forecast& forecast )
+        /** @brief 예측 @p forecast 의 공격 점수입니다(기대 피해 + 격파 · 지휘관 보너스 - 반격 위험, 정수 백분율 계산). 받는 쪽이 없으면 `kNoScore` 입니다. */
+        int32 scoreForecast( const SRPGBattlefield& field, const SRPGCommanderAIRules& settings, const SRPGBattlefield::Unit& unit, const SRPGBattlefield::Forecast& forecast )
+        {
+            const SRPGStrikePreview&     attack    = forecast._attack;
+            const SRPGBattlefield::Unit* pReceiver = field.findUnit( attack._defender );
+            if ( pReceiver == nullptr )
+                return kNoScore;
+            using constant::ratio::kPercent; // 명중 · 보너스 · 위험이 모두 정수 백분율이다
+            const bool bKill = attack._damage >= pReceiver->_hp;
+            int32      score = attack._hit * MathUtil::min( attack._damage, pReceiver->_hp ) / kPercent<int32>;
+            if ( bKill )
+                score += attack._hit * settings._killBonus / kPercent<int32>;
+            if ( pReceiver->_bCommander == SW_TRUE )
+                score += attack._hit * settings._commanderBonus / kPercent<int32>;
+            if ( forecast._counter.isValid() )
             {
-                const SRPGStrikePreview&     attack    = forecast._attack;
-                const SRPGBattlefield::Unit* pReceiver = field.findUnit( attack._defender );
-                if ( pReceiver == nullptr )
-                    return kNoScore;
-                using constant::ratio::kPercent; // 명중 · 보너스 · 위험이 모두 정수 백분율이다
-                const bool bKill = attack._damage >= pReceiver->_hp;
-                int32      score = attack._hit * MathUtil::min( attack._damage, pReceiver->_hp ) / kPercent<int32>;
+                int32 risk = forecast._counter._hit * MathUtil::min( forecast._counter._damage, unit._hp ) / kPercent<int32> * settings._counterRiskPercent / kPercent<int32>;
                 if ( bKill )
-                    score += attack._hit * settings._killBonus / kPercent<int32>;
-                if ( pReceiver->_bCommander == SW_TRUE )
-                    score += attack._hit * settings._commanderBonus / kPercent<int32>;
-                if ( forecast._counter.isValid() )
-                {
-                    int32 risk = forecast._counter._hit * MathUtil::min( forecast._counter._damage, unit._hp ) / kPercent<int32> * settings._counterRiskPercent / kPercent<int32>;
-                    if ( bKill )
-                        risk = risk * ( kPercent<int32> - attack._hit ) / kPercent<int32>; // 격파하면 반격은 오지 않는다
-                    score -= risk;
-                }
-                return score;
+                    risk = risk * ( kPercent<int32> - attack._hit ) / kPercent<int32>; // 격파하면 반격은 오지 않는다
+                score -= risk;
             }
-        };
+            return score;
+        }
     } // namespace
 
     SRPGCommanderAI::SRPGCommanderAI()
@@ -68,7 +65,7 @@ namespace sw
         if ( unit._bAttacked == SW_TRUE )
             return true; // 이미 공격했으므로 제자리에서 끝낸다
 
-        int32                     bestScore = SRPGCommanderAIInternal::kNoScore;
+        int32                     bestScore = kNoScore;
         int32                     bestCost  = 0;
         SRPGBattlefield::Forecast forecast;
         for ( const int2& stand : listStand )
@@ -84,7 +81,7 @@ namespace sw
                     const SRPGWeaponStatus status = field.computeForecastFrom( unitIndex, stand, weaponIndex, targetIndex, bAfterMove, forecast );
                     if ( status != SRPGWeaponStatus::Ok )
                         continue;
-                    const int32 score   = SRPGCommanderAIInternal::scoreForecast( field, _settings, unit, forecast );
+                    const int32 score   = scoreForecast( field, _settings, unit, forecast );
                     const bool  bBetter = score > bestScore || ( score == bestScore && cost < bestCost );
                     if ( bBetter == false )
                         continue;

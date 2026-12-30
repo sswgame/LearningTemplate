@@ -30,46 +30,46 @@ namespace sw
 {
     namespace
     {
-        struct MetroidvaniaGameModeComponentInternal
+        constexpr StateFormatDesc kMetroidvaniaStateFormat{ "MVGM" };
+
+        constexpr const utf8* kMetroidvaniaDamageStat = "damage"; ///< 부적 능력치 이름 — 플레이어 공격력에 더한다(부적 아이템의 `<Stats damage>`)
+
+        /** @brief 칸 한 변(m)입니다. 씬의 자리와 방 사각형이 이 격자의 월드 좌표다. */
+        constexpr float32 kMetroidvaniaTileSize = 1.0f;
+
+        /** @brief 플레이어가 적보다 이만큼 위에서 치면 위(`HitZone::High`) 타격입니다. */
+        constexpr float32 kHighZoneHeight = 0.6f;
+
+        /** @brief 속마음을 듣는 거리는 휘두르기 거리의 이 배수입니다. */
+        constexpr float32  kListenReachScale = 2.0f;
+        constexpr Duration kThoughtShow      = Duration::fromSeconds( 3 ); ///< 속마음 글이 HUD 에 남는 시간
+
+        constexpr const utf8* kRushSpawnID = "rush"; ///< 도전 상대의 위치 id(처치 기록에 남지 않는다)
+
+        /** @brief 던지는 도구와 적의 맞음 반지름(m)입니다. */
+        constexpr float32 kToolRadius              = 0.1f;
+        constexpr float32 kMetroidvaniaEnemyRadius = 0.45f;
+
+        /**
+         * @brief 카탈로그 둘과 빌려 쓸 방 그래프 · 지갑 · 전리품 표로 다섯 상태를 만듭니다. 적이 전리품 표를 적으면 @p pLoot 가 있어야 한다(없으면 만들지 않는다).
+         * @return 어느 상태든 만들지 못하면(까닭은 그 상태가 오류로 남긴다) 빈 값입니다.
+         */
+        optional<MetroidvaniaGameModeComponent::State> makeMetroidvaniaState( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet, const LootCatalog* pLoot )
         {
-            static constexpr StateFormatDesc kStateFormat{ "MVGM" };
-
-            static constexpr const utf8* kDamageStat = "damage"; ///< 부적 능력치 이름 — 플레이어 공격력에 더한다(부적 아이템의 `<Stats damage>`)
-
-            /** @brief 칸 한 변(m)입니다. 씬의 자리와 방 사각형이 이 격자의 월드 좌표다. */
-            static constexpr float32 kTileSize = 1.0f;
-            /** @brief 플레이어가 적보다 이만큼 위에서 치면 위(`HitZone::High`) 타격입니다. */
-            static constexpr float32 kHighZoneHeight = 0.6f;
-            /** @brief 속마음을 듣는 거리는 휘두르기 거리의 이 배수입니다. */
-            static constexpr float32  kListenReachScale = 2.0f;
-            static constexpr Duration kThoughtShow      = Duration::fromSeconds( 3 ); ///< 속마음 글이 HUD 에 남는 시간
-
-            static constexpr const utf8* kRushSpawnID = "rush"; ///< 도전 상대의 위치 id(처치 기록에 남지 않는다)
-            /** @brief 던지는 도구와 적의 맞음 반지름(m)입니다. */
-            static constexpr float32 kToolRadius  = 0.1f;
-            static constexpr float32 kEnemyRadius = 0.45f;
-
-            /**
-             * @brief 카탈로그 둘과 빌려 쓸 방 그래프 · 지갑 · 전리품 표로 다섯 상태를 만듭니다. 적이 전리품 표를 적으면 @p pLoot 가 있어야 한다(없으면 만들지 않는다).
-             * @return 어느 상태든 만들지 못하면(까닭은 그 상태가 오류로 남긴다) 빈 값입니다.
-             */
-            static optional<MetroidvaniaGameModeComponent::State> make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet, const LootCatalog* pLoot )
-            {
-                // 하나라도 못 만들면 아무것도 돌려주지 않는다 — 까닭은 그 상태가 오류로 남겼다.
-                optional<MetroidvaniaCombatant> player = MetroidvaniaCombatant::make( catalog );
-                if ( player.has_value() == false )
-                    return nullopt;
-                optional<MetroidvaniaRespawnState> deathRest = MetroidvaniaRespawnState::make( catalog, wallet, pLoot ); // 적이 표를 적었는데 @p pLoot 가 없거나 표가 없으면 여기서 멈춘다
-                if ( deathRest.has_value() == false )
-                    return nullopt;
-                optional<MetroidvaniaCharmLoadout> loadout = MetroidvaniaCharmLoadout::make( catalog, items );
-                if ( loadout.has_value() == false )
-                    return nullopt;
-                return optional<MetroidvaniaGameModeComponent::State>{
-                    MetroidvaniaGameModeComponent::State{ MetroidvaniaAbilitySet{ catalog }, MetroidvaniaMapState{ catalog, graph }, std::move( *deathRest ), std::move( *loadout ), std::move( *player ) }
-                };
-            }
-        };
+            // 하나라도 못 만들면 아무것도 돌려주지 않는다 — 까닭은 그 상태가 오류로 남겼다.
+            optional<MetroidvaniaCombatant> player = MetroidvaniaCombatant::make( catalog );
+            if ( player.has_value() == false )
+                return nullopt;
+            optional<MetroidvaniaRespawnState> deathRest = MetroidvaniaRespawnState::make( catalog, wallet, pLoot ); // 적이 표를 적었는데 @p pLoot 가 없거나 표가 없으면 여기서 멈춘다
+            if ( deathRest.has_value() == false )
+                return nullopt;
+            optional<MetroidvaniaCharmLoadout> loadout = MetroidvaniaCharmLoadout::make( catalog, items );
+            if ( loadout.has_value() == false )
+                return nullopt;
+            return optional<MetroidvaniaGameModeComponent::State>{
+                MetroidvaniaGameModeComponent::State{ MetroidvaniaAbilitySet{ catalog }, MetroidvaniaMapState{ catalog, graph }, std::move( *deathRest ), std::move( *loadout ), std::move( *player ) }
+            };
+        }
 
         /** @brief 날아가는 도구가 맞힐 수 있는 적 하나입니다. */
         struct MetroidvaniaToolTarget
@@ -92,7 +92,7 @@ namespace sw
             {
                 const float2  start{ from._x, from._y };
                 const float2  end{ to._x, to._y };
-                const float32 radius  = MetroidvaniaGameModeComponentInternal::kEnemyRadius + projectile._radius;
+                const float32 radius  = kMetroidvaniaEnemyRadius + projectile._radius;
                 float32       nearest = 2.0f; // 선분 매개변수(0..1) 밖의 값이면 맞은 적이 없다
                 for ( const MetroidvaniaToolTarget& target : _listTarget )
                 {
@@ -225,7 +225,7 @@ namespace sw
     {
         string text = StringUtil::join( _listTerrainRow, "\n" );
         text += '\n'; // 줄마다 줄바꿈으로 끝난다
-        if ( _listTerrainRow.empty() || _terrain.loadFromDetachedText( text, MetroidvaniaGameModeComponentInternal::kTileSize, float2{ 0.0f, 0.0f } ) == false )
+        if ( _listTerrainRow.empty() || _terrain.loadFromDetachedText( text, kMetroidvaniaTileSize, float2{ 0.0f, 0.0f } ) == false )
         {
             SW_LOG_ERROR_ID( "Metroidvania.TerrainUnreadable", "Metroidvania game mode: the scene has no readable terrain rows - the game does not open" );
             return false;
@@ -326,7 +326,7 @@ namespace sw
         _graph = *_pAreas;
         _graph.resetState();
         _flags.clear();
-        optional<State> run = MetroidvaniaGameModeComponentInternal::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() );
+        optional<State> run = makeMetroidvaniaState( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() );
         if ( run.has_value() == false )
             return false;
         _run.emplace( std::move( *run ) );
@@ -498,12 +498,12 @@ namespace sw
 
         const float2        offset = _motor.getPosition() - enemy._position;
         StrikeState::Attack attack;
-        attack._damage      = run._player.applyRiposteMultiplier( _playerDamage + stats.getValue( hashed_string( MetroidvaniaGameModeComponentInternal::kDamageStat ) ), enemy._duelist ) * damageScale;
+        attack._damage      = run._player.applyRiposteMultiplier( _playerDamage + stats.getValue( hashed_string( kMetroidvaniaDamageStat ) ), enemy._duelist ) * damageScale;
         attack._poiseDamage = _playerPoiseDamage * strength._poiseScale;
         attack._bHeavy      = strength._bHeavy;
         attack._type        = StrikeType::Slash;
         attack._bBack       = offset._x * enemy._facing < 0.0f ? SW_TRUE : SW_FALSE;
-        attack._zone        = offset._y > MetroidvaniaGameModeComponentInternal::kHighZoneHeight ? HitZone::High : ( attack._bBack == SW_TRUE ? HitZone::Back : HitZone::Front );
+        attack._zone        = offset._y > kHighZoneHeight ? HitZone::High : ( attack._bBack == SW_TRUE ? HitZone::Back : HitZone::Front );
         attack._bCounter    = enemy._startup.isActive() && StrikeState::isCounter( rules, enemy._startup.getRemaining(), attack._bBack == SW_FALSE ) ? SW_TRUE : SW_FALSE;
 
         const StrikeState::Result              strike = enemy._strike.plan( rules, health, attack );
@@ -730,7 +730,7 @@ namespace sw
         {
             enemy._facing       = static_cast<float32>( brain.getFacing() );
             const float32 delta = brain.computeWalkDelta( action, _pCatalog->findEnemy( enemy._enemyID )->_moveSpeed * step.count(), offset._x );
-            enemy._position._x  = _terrain.computeWalkX( enemy._position, delta, MetroidvaniaGameModeComponentInternal::kEnemyRadius );
+            enemy._position._x  = _terrain.computeWalkX( enemy._position, delta, kMetroidvaniaEnemyRadius );
         }
         return action._bAttack == SW_TRUE && action._bStateChanged == SW_TRUE;
     }
@@ -983,7 +983,7 @@ namespace sw
         shot._velocity         = float3{ static_cast<float32>( _motor.getFacing() ) * pTool->_speed, 0.0f, 0.0f };
         shot._damage           = pTool->_damage;
         shot._gravity          = pTool->_gravity;
-        shot._radius           = MetroidvaniaGameModeComponentInternal::kToolRadius;
+        shot._radius           = kToolRadius;
         shot._range            = pTool->_bReturns ? pTool->_range * 2.0f : pTool->_range;
         shot._pierceLeft       = pTool->_bReturns ? MathUtil::kMaxInt32 : 0;
         shot._payload          = pTool->_bReturns ? 1u : 0u; // 1: 아직 돌아서지 않은 원반
@@ -1033,7 +1033,7 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::listen()
     {
-        const float32 reach = _playerReach * MetroidvaniaGameModeComponentInternal::kListenReachScale;
+        const float32 reach = _playerReach * kListenReachScale;
         for ( const Enemy& enemy : _listEnemy )
         {
             const MetroidvaniaEnemyDef& def    = *_pCatalog->findEnemy( enemy._enemyID );
@@ -1042,7 +1042,7 @@ namespace sw
             if ( bHeard )
             {
                 _thought = def._thought;
-                _thoughtShow.start( MetroidvaniaGameModeComponentInternal::kThoughtShow );
+                _thoughtShow.start( kThoughtShow );
                 ++_thoughtCount;
                 return;
             }
@@ -1083,7 +1083,7 @@ namespace sw
             const MetroidvaniaSiteDef* pSite = _pCatalog->findSite( placement._siteID.key() );
             if ( pSite == nullptr || pSite->_rush != _rush )
                 continue;
-            optional<Enemy> enemy = makeEnemy( hashed_string( MetroidvaniaGameModeComponentInternal::kRushSpawnID ),
+            optional<Enemy> enemy = makeEnemy( hashed_string( kRushSpawnID ),
                                                pRush->_listRound[static_cast<size_t>( _rushRound )]._enemy, placement._position + pRush->_offset );
             if ( enemy.has_value() )
                 enemy->_bRush = SW_TRUE;
@@ -1262,7 +1262,7 @@ namespace sw
 
     void MetroidvaniaGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( MetroidvaniaGameModeComponentInternal::kStateFormat );
+        io.header( kMetroidvaniaStateFormat );
         if ( io.isOk() == false )
             return;
         // 열린 판(`_run`)만 쓰고 읽는다. 열리지 않은 판은 규칙 상태도 카탈로그도 없어 어느 쪽이든 거절이다.
@@ -1271,7 +1271,7 @@ namespace sw
         // 방 · 지형 · 배치는 씬 데이터로 `startGame` 이 이미 세웠다. 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(그래프 · 지갑은 이 디렉터의 것을 빌린다).
         AreaGraph::Progress progress = _graph.captureProgress(); // 읽을 때는 아래 줄이 덮는다
         if ( io.optionalValue( _run, [this]
-        { return MetroidvaniaGameModeComponentInternal::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() ); } ) == false )
+        { return makeMetroidvaniaState( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() ); } ) == false )
             return;
         if ( io.isReading() && io.validate( populateEnemies( _listEnemy ) ) == false )
             return;

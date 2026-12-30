@@ -73,31 +73,28 @@ namespace sw::editor
 
     namespace
     {
-        struct PropertyGridFavoritesInternal
+        /** @brief 그 이름의 메서드를 처음 선언한 타입입니다(@p type 부터 기반 쪽으로). */
+        const TypeInfo* findMethodOwner( const TypeInfo& type, const FunctionInfo& method )
         {
-            /** @brief 그 이름의 메서드를 처음 선언한 타입입니다(@p type 부터 기반 쪽으로). */
-            static const TypeInfo* findMethodOwner( const TypeInfo& type, const FunctionInfo& method )
+            for ( const TypeInfo* pType : type.getTypeChain() )
             {
-                for ( const TypeInfo* pType : type.getTypeChain() )
-                {
-                    if ( pType->findMethod( method._hashName, TypeInfo::Scope::Own ) != nullptr )
-                        return pType;
-                }
-                return &type;
+                if ( pType->findMethod( method._hashName, TypeInfo::Scope::Own ) != nullptr )
+                    return pType;
             }
-        };
+            return &type;
+        }
     } // namespace
 
     string PropertyGridFavorites::makeMethodKey( const TypeInfo& type, const FunctionInfo& method )
     {
-        return makeKey( PropertyGridFavoritesInternal::findMethodOwner( type, method )->_name.c_str(), method._name );
+        return makeKey( findMethodOwner( type, method )->_name.c_str(), method._name );
     }
 
     bool PropertyGridFavorites::containsMethod( const TypeInfo& type, const FunctionInfo& method ) const
     {
         // StringBuilder 는 스택 칸이 모자라면 힙으로 넘어가 글이 잘리지 않는다(잘린 키가 다른 키와 맞는 일이 없다).
         StringBuilder<constant::buffer::kMax512> key;
-        key.appendFormat( "%#.%#", PropertyGridFavoritesInternal::findMethodOwner( type, method )->_name.c_str(), method._name.c_str() );
+        key.appendFormat( "%#.%#", findMethodOwner( type, method )->_name.c_str(), method._name.c_str() );
         return contains( key.view() );
     }
 

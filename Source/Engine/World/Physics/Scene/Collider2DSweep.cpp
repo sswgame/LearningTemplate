@@ -12,24 +12,21 @@ namespace sw
 {
     namespace
     {
-        struct Collider2DSweepInternal
-        {
-            /** @brief 이보다 덜 움직였으면 쓸지 않습니다(제자리 겹침은 센서가 측정한다). */
-            static constexpr float32 kMinSweepDistance = MathUtil::kLooseEpsilon;
+        /** @brief 이보다 덜 움직였으면 쓸지 않습니다(제자리 겹침은 센서가 측정한다). */
+        constexpr float32 kMinSweepDistance = MathUtil::kLooseEpsilon;
 
-            static SweptOverlap2D makeSweptOverlap( const BoxCollider2DComponent::FrameMove& self, PhysicsBodyHandle otherBody, uint64 otherUserData, float32 hitFraction, bool bOtherTrigger )
-            {
-                SweptOverlap2D overlap;
-                overlap._selfBody      = self._body;
-                overlap._otherBody     = otherBody;
-                overlap._selfUserData  = self._userData;
-                overlap._otherUserData = otherUserData;
-                overlap._hitFraction   = hitFraction;
-                overlap._bSelfTrigger  = self._bTrigger;
-                overlap._bOtherTrigger = bOtherTrigger;
-                return overlap;
-            }
-        };
+        SweptOverlap2D makeSweptOverlap( const BoxCollider2DComponent::FrameMove& self, PhysicsBodyHandle otherBody, uint64 otherUserData, float32 hitFraction, bool bOtherTrigger )
+        {
+            SweptOverlap2D overlap;
+            overlap._selfBody      = self._body;
+            overlap._otherBody     = otherBody;
+            overlap._selfUserData  = self._userData;
+            overlap._otherUserData = otherUserData;
+            overlap._hitFraction   = hitFraction;
+            overlap._bSelfTrigger  = self._bTrigger;
+            overlap._bOtherTrigger = bOtherTrigger;
+            return overlap;
+        }
     } // namespace
 
     Collider2DSweep::Collider2DSweep()
@@ -82,10 +79,9 @@ namespace sw
 
     void Collider2DSweep::sweepMove( const BoxCollider2DComponent::FrameMove& move, const IPhysicsScene2D& scene, PhysicsContactEvents& inoutContacts )
     {
-        using Internal       = Collider2DSweepInternal;
         const float2  delta  = move._to._center - move._from._center;
         const float32 length = delta.getLength();
-        if ( length <= Internal::kMinSweepDistance )
+        if ( length <= kMinSweepDistance )
             return;
 
         // 레이어 행렬이 이 콜라이더와 부딪히게 둔 레이어만, 트리거까지 본다(트리거도 겹침을 받는다). 자기 바디는 뺀다.
@@ -112,7 +108,7 @@ namespace sw
             const bool bSensorReports = bStartedInside || bStillInside;
             if ( bMovedBody || bSensorReports )
                 continue;
-            _listSwept.push_back( Internal::makeSweptOverlap( move, hit._body, hit._userData, hit._fraction, scene.isBodyTrigger( hit._body ) ) );
+            _listSwept.push_back( makeSweptOverlap( move, hit._body, hit._userData, hit._fraction, scene.isBodyTrigger( hit._body ) ) );
         }
 
         // 2) 이번 프레임에 움직인 콜라이더 — 둘 다 출발점에서, 이 이동에서 상대의 이동을 뺀 만큼 쓴다(Box2D 총알 TOI · 유니티 Continuous Dynamic).
@@ -125,7 +121,7 @@ namespace sw
                 continue;
             const float2  relative       = delta - ( other._to._center - other._from._center );
             const float32 relativeLength = relative.getLength();
-            if ( relativeLength <= Internal::kMinSweepDistance )
+            if ( relativeLength <= kMinSweepDistance )
                 continue;
             // 움직인 콜라이더 수만큼 짝마다 분리축 쓸기를 하지 않는다 — 두 상자의 외접원이 상대 이동을 더해도 닿지 못하면 쓸기도 닿지 못한다(삼각 부등식).
             const float32 reach = move._from._halfExtents.getLength() + other._from._halfExtents.getLength() + relativeLength;
@@ -136,7 +132,7 @@ namespace sw
             const bool bStillInside = bEntered && move._to.overlaps( other._to );
             if ( bEntered == false || bStillInside )
                 continue;
-            _listSwept.push_back( Internal::makeSweptOverlap( move, other._body, other._userData, hitFraction, other._bTrigger ) );
+            _listSwept.push_back( makeSweptOverlap( move, other._body, other._userData, hitFraction, other._bTrigger ) );
         }
 
         // 먼저 닿은 것이 먼저 받는다(총알이 뒤의 적부터 맞지 않는다). 같은 시점끼리는 모은 순서 그대로다.

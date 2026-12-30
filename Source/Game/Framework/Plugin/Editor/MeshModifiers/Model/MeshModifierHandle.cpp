@@ -19,25 +19,16 @@ namespace sw::editor
 {
     namespace
     {
-        struct MeshModifierHandleInternal
-        {
-            static constexpr float32 kPickWidthRatio   = 0.06f; ///< 손잡이 길이 대비 집는 두께
-            static constexpr float32 kPointPickRatio   = 0.04f; ///< 원본 상자 대각선(월드) 대비 제어점 구 반경
-            static constexpr float32 kGizmoSizeRatio   = 0.35f; ///< 원본 상자 대각선(월드) 대비 기즈모 손잡이 길이
-            static constexpr float32 kPointHandleRatio = 0.15f; ///< 원본 상자 대각선(월드) 대비 제어점 축 손잡이 길이
-            static constexpr float32 kAxisLineRatio    = 0.6f;  ///< 원본 상자 대각선(월드) 대비 주축 선 반 길이
-            static constexpr float32 kFarDistance      = 1e30f; ///< 집을 수 없는 손잡이의 거리
-            static constexpr float32 kRingRadiusRatio  = 0.8f;  ///< 이동 화살표 길이 대비 회전 고리 반경
-            static constexpr float32 kMinWorldSize     = 0.1f;  ///< 원본 상자 대각선(월드)의 하한 — 손잡이가 사라지지 않게
-            static constexpr float32 kLimitThickness   = 1.5f;  ///< 하한 · 상한 사각형 선 두께(픽셀)
+        constexpr float32 kPickWidthRatio    = 0.06f; ///< 손잡이 길이 대비 집는 두께
+        constexpr float32 kGizmoSizeRatio    = 0.35f; ///< 원본 상자 대각선(월드) 대비 기즈모 손잡이 길이
+        constexpr float32 kHandleFarDistance = 1e30f; ///< 집을 수 없는 손잡이의 거리
 
-            static float3 makeUnit( uint32 axisIndex )
-            {
-                float3 unit{ 0.0f, 0.0f, 0.0f };
-                MeshModifier::setComponent( unit, axisIndex, 1.0f );
-                return unit;
-            }
-        };
+        float3 makeUnitAxis( uint32 axisIndex )
+        {
+            float3 unit{ 0.0f, 0.0f, 0.0f };
+            MeshModifier::setComponent( unit, axisIndex, 1.0f );
+            return unit;
+        }
 
         /** @brief 고른 모디파이어 한 프레임의 공간 정보입니다(`rebuild` 가 한 번 채우고 그 뒤로는 읽기만 한다). */
         struct ModifierViewFrame
@@ -53,7 +44,7 @@ namespace sw::editor
             /** @brief 기즈모 기준 공간의 축 @p axisIndex 를 월드 방향(기준 공간 길이 1 = 반환 길이)으로 옮깁니다. */
             float3 computeBaseAxisWorld( uint32 axisIndex ) const
             {
-                const float3 modifierDirection = _pModifier->getGizmo().toModifierDirection( MeshModifierHandleInternal::makeUnit( axisIndex ) );
+                const float3 modifierDirection = _pModifier->getGizmo().toModifierDirection( makeUnitAxis( axisIndex ) );
                 return float3::transformVector( modifierDirection, _modifierToWorld );
             }
 
@@ -86,7 +77,7 @@ namespace sw::editor
                 _modifierBox          = AABB::fromPoints( listCorner );
                 const float3 worldMin = float3::transform( source._min, evaluation._meshToWorld );
                 const float3 worldMax = float3::transform( source._max, evaluation._meshToWorld );
-                _worldSize            = MathUtil::max( ( worldMax - worldMin ).getLength(), MeshModifierHandleInternal::kMinWorldSize );
+                _worldSize            = MathUtil::max( ( worldMax - worldMin ).getLength(), kMinWorldSize );
                 return true;
             }
 
@@ -98,7 +89,6 @@ namespace sw::editor
             /** @brief 모디파이어 범위 매개변수(반경 · 한계 · 중심 · 방향)를 월드 도형 값으로 냅니다. */
             void collectRanges( vector<MeshModifierHandleCommand::ViewState::RangeShape>& outListRange ) const
             {
-                using Internal               = MeshModifierHandleInternal;
                 const MeshModifier& modifier = *_pModifier;
                 const uint32        count    = modifier.getParamCount();
                 float3              center{ 0.0f, 0.0f, 0.0f };
@@ -110,7 +100,7 @@ namespace sw::editor
                         break;
                     }
                 }
-                const float32  arrowLength = _worldSize * Internal::kGizmoSizeRatio;
+                const float32  arrowLength = _worldSize * kGizmoSizeRatio;
                 vector<float3> listCorner;
                 for ( uint32 index = 0; index < count; ++index )
                 {
@@ -125,8 +115,8 @@ namespace sw::editor
                             // 모디파이어 공간에서 세 평면의 원을 만들어 월드로 옮긴다(비균등 스케일이면 타원이 된다)
                             for ( uint32 plane = 0; plane < 3; ++plane )
                             {
-                                const float3 axisU    = Internal::makeUnit( ( plane + 1 ) % 3 );
-                                const float3 axisV    = Internal::makeUnit( ( plane + 2 ) % 3 );
+                                const float3 axisU    = makeUnitAxis( ( plane + 1 ) % 3 );
+                                const float3 axisV    = makeUnitAxis( ( plane + 2 ) % 3 );
                                 float3       previous = toWorld( center + axisU * radius );
                                 for ( uint32 segment = 1; segment <= MeshModifierHandle::kRingSegmentCount; ++segment )
                                 {
@@ -145,7 +135,7 @@ namespace sw::editor
                             for ( size_t corner = 0; corner < listCorner.size(); ++corner )
                             {
                                 outListRange.push_back( MeshModifierHandleCommand::ViewState::RangeShape{ MeshModifierRangeShapeType::Segment, toWorld( listCorner[corner] ),
-                                                                                                          toWorld( listCorner[( corner + 1 ) % listCorner.size()] ), Internal::kLimitThickness } );
+                                                                                                          toWorld( listCorner[( corner + 1 ) % listCorner.size()] ), kLimitThickness } );
                             }
                             break;
                         }
@@ -179,7 +169,7 @@ namespace sw::editor
             /** @brief 기즈모 이동 화살표 · 회전 고리 손잡이를 더합니다. */
             void collectGizmoHandles( vector<MeshModifierHandle>& outListHandle ) const
             {
-                const float32 length = _worldSize * MeshModifierHandleInternal::kGizmoSizeRatio;
+                const float32 length = _worldSize * kGizmoSizeRatio;
                 for ( uint32 axis = 0; axis < 3; ++axis )
                 {
                     const float3 axisWorld = computeBaseAxisWorld( axis );
@@ -187,9 +177,14 @@ namespace sw::editor
                         continue;
                     const float3 unit = axisWorld.normalized();
                     outListHandle.push_back( MeshModifierHandle{ MeshModifierHandleType::GizmoMove, axis, _centerWorld, unit * length, 0.0f } );
-                    outListHandle.push_back( MeshModifierHandle{ MeshModifierHandleType::GizmoRotate, axis, _centerWorld, unit, length * MeshModifierHandleInternal::kRingRadiusRatio } );
+                    outListHandle.push_back( MeshModifierHandle{ MeshModifierHandleType::GizmoRotate, axis, _centerWorld, unit, length * kRingRadiusRatio } );
                 }
             }
+
+        private:
+            static constexpr float32 kRingRadiusRatio = 0.8f; ///< 이동 화살표 길이 대비 회전 고리 반경
+            static constexpr float32 kMinWorldSize    = 0.1f; ///< 원본 상자 대각선(월드)의 하한 — 손잡이가 사라지지 않게
+            static constexpr float32 kLimitThickness  = 1.5f; ///< 하한 · 상한 사각형 선 두께(픽셀)
         };
 
         /** @brief 제어점 편집 대상입니다(격자 또는 ffd2d). `rebuild` 가 프레임마다 다시 채운다. */
@@ -246,11 +241,11 @@ namespace sw::editor
             {
                 if ( selectedPoint < 0 || static_cast<size_t>( selectedPoint ) >= _listWorld.size() )
                     return;
-                const float32 length    = frame._worldSize * MeshModifierHandleInternal::kPointHandleRatio;
+                const float32 length    = frame._worldSize * kPointHandleRatio;
                 const uint32  axisCount = _grid._bPlanar ? 2u : 3u;
                 for ( uint32 axis = 0; axis < axisCount; ++axis )
                 {
-                    const float3 axisWorld = float3::transformVector( MeshModifierHandleInternal::makeUnit( axis ), frame._modifierToWorld );
+                    const float3 axisWorld = float3::transformVector( makeUnitAxis( axis ), frame._modifierToWorld );
                     if ( axisWorld.getLengthSquared() <= MathUtil::kEpsilonSquared )
                         continue;
                     outListHandle.push_back(
@@ -259,6 +254,8 @@ namespace sw::editor
             }
 
         private:
+            static constexpr float32 kPointHandleRatio = 0.15f; ///< 원본 상자 대각선(월드) 대비 제어점 축 손잡이 길이
+
             MeshModifier*           _pModifier;
             MeshModifierControlGrid _grid;
             vector<float3>          _listWorld;
@@ -392,7 +389,7 @@ namespace sw::editor
             static float32 computeAxisParameter( const MeshModifierHandle& handle, const ModifierViewFrame& frame, const Ray& ray )
             {
                 const float3 axisWorld = handle._type == MeshModifierHandleType::GizmoMove
-                                           ? handle._direction / MathUtil::max( frame._worldSize * MeshModifierHandleInternal::kGizmoSizeRatio, MathUtil::kEpsilon )
+                                           ? handle._direction / MathUtil::max( frame._worldSize * kGizmoSizeRatio, MathUtil::kEpsilon )
                                            : handle._direction.normalized();
                 return ModifierGizmoMath::computeClosestLineParameter( ray._origin, ray._direction, handle._origin, axisWorld );
             }
@@ -465,7 +462,6 @@ namespace sw::editor
             /** @brief 고른 모디파이어의 범위 · 손잡이 · 제어점을 값으로 모읍니다. 공간 정보는 이어지는 적용이 쓰도록 남긴다. */
             void gather( MeshModifierHandleCommand::ViewState& outState )
             {
-                using Internal              = MeshModifierHandleInternal;
                 outState                    = MeshModifierHandleCommand::ViewState{};
                 outState._bDragging         = _drag.isDragging();
                 outState._active            = _drag.getHandle();
@@ -486,7 +482,7 @@ namespace sw::editor
 
                 // 주축 선(기존 표시)과 범위
                 float3 axisDirection{ 0.0f, 0.0f, 0.0f };
-                MeshModifier::setComponent( axisDirection, _frame._axisIndex, _frame._worldSize * Internal::kAxisLineRatio );
+                MeshModifier::setComponent( axisDirection, _frame._axisIndex, _frame._worldSize * kAxisLineRatio );
                 const float3 axisWorld = float3::transformVector( axisDirection, _frame._modifierToWorld );
                 outState._axisFrom     = _frame._centerWorld - axisWorld;
                 outState._axisTo       = _frame._centerWorld + axisWorld;
@@ -509,7 +505,7 @@ namespace sw::editor
                     outState._countZ    = _pointSet.getCountZ();
                 }
                 _frame.collectGizmoHandles( outState._listHandle );
-                outState._pointPickRadius = _frame._worldSize * Internal::kPointPickRatio;
+                outState._pointPickRadius = _frame._worldSize * kPointPickRatio;
                 outState._modifierIndex   = session.getSelectedIndex();
                 outState._selectedPoint   = selectedPoint;
                 outState._bPointSet       = _pointSet.isValid();
@@ -551,6 +547,9 @@ namespace sw::editor
             }
 
         private:
+            static constexpr float32 kPointPickRatio = 0.04f; ///< 원본 상자 대각선(월드) 대비 제어점 구 반경
+            static constexpr float32 kAxisLineRatio  = 0.6f;  ///< 원본 상자 대각선(월드) 대비 주축 선 반 길이
+
             ModifierHandleDrag _drag;
             uint8              _bFrameValid : 1; ///< 지난 모으기가 공간 정보를 풀었다
             ModifierViewFrame  _frame;           ///< 지난 모으기의 공간 정보(`_bFrameValid` 일 때만)
@@ -566,7 +565,7 @@ namespace sw::editor
         {
             float3 hit{ 0.0f, 0.0f, 0.0f };
             if ( ModifierGizmoMath::tryIntersectRayPlane( ray._origin, ray._direction, _origin, _direction, hit ) == false )
-                return MeshModifierHandleInternal::kFarDistance;
+                return kHandleFarDistance;
             return MathUtil::abs( ( hit - _origin ).getLength() - _radius );
         }
         return ModifierGizmoMath::computeRaySegmentDistance( ray._origin, ray._direction, _origin, _origin + _direction );
@@ -576,13 +575,13 @@ namespace sw::editor
     {
         outHandle            = nullopt;
         outPoint             = nullopt;
-        float32 bestDistance = MeshModifierHandleInternal::kFarDistance;
+        float32 bestDistance = kHandleFarDistance;
         for ( size_t index = 0; index < _listHandle.size(); ++index )
         {
             const MeshModifierHandle& handle   = _listHandle[index];
             const float32             length   = handle._type == MeshModifierHandleType::GizmoRotate ? handle._radius : handle._direction.getLength();
             const float32             distance = handle.computeDistance( ray );
-            if ( distance <= length * MeshModifierHandleInternal::kPickWidthRatio && distance < bestDistance )
+            if ( distance <= length * kPickWidthRatio && distance < bestDistance )
             {
                 bestDistance = distance;
                 outHandle    = static_cast<int32>( index );

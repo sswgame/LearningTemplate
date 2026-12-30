@@ -11,27 +11,24 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorUndoCommandsInternal
+        /** @brief 편집 잠금이 풀려 있으면 포커스 창의 스택, 아니면 nullptr 입니다. */
+        CommandStack* findUnlockedStack()
         {
-            /** @brief 편집 잠금이 풀려 있으면 포커스 창의 스택, 아니면 nullptr 입니다. */
-            static CommandStack* findUnlockedStack()
-            {
-                if ( EditorPlaySessionSubsystem::allowsSceneEdits() == false )
-                    return nullptr;
-                return EditorFocusUtil::getFocusedCommandStack();
-            }
-        };
+            if ( EditorPlaySessionSubsystem::allowsSceneEdits() == false )
+                return nullptr;
+            return EditorFocusUtil::getFocusedCommandStack();
+        }
     } // namespace
 
     bool EditorUndoCommands::undo()
     {
-        CommandStack* const pStack = EditorUndoCommandsInternal::findUnlockedStack();
+        CommandStack* const pStack = findUnlockedStack();
         return pStack != nullptr && pStack->undo();
     }
 
     bool EditorUndoCommands::redo()
     {
-        CommandStack* const pStack = EditorUndoCommandsInternal::findUnlockedStack();
+        CommandStack* const pStack = findUnlockedStack();
         return pStack != nullptr && pStack->redo();
     }
 
@@ -57,7 +54,7 @@ namespace sw::editor
 
     bool EditorUndoCommands::jumpTo( size_t stepIndex )
     {
-        CommandStack* const pStack = EditorUndoCommandsInternal::findUnlockedStack();
+        CommandStack* const pStack = findUnlockedStack();
         if ( pStack == nullptr || pStack->isEditOpen() )
             return false;
         pStack->jumpTo( stepIndex );
@@ -66,7 +63,7 @@ namespace sw::editor
 
     bool EditorUndoCommands::clear()
     {
-        CommandStack* const pStack = EditorUndoCommandsInternal::findUnlockedStack();
+        CommandStack* const pStack = findUnlockedStack();
         if ( pStack == nullptr || pStack->isEditOpen() )
             return false;
         pStack->clear();

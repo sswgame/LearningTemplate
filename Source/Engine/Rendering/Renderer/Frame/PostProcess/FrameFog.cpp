@@ -27,19 +27,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct FrameFogInternal
-        {
-            static constexpr float32 kMaxAnisotropy = 0.95f; ///< 위상 함수가 ±1 에서 발산한다
-
-            /// 비교 보기의 경계(화면 uv.x)입니다 — 화면 반이다(언리얼 분할 비교와 같이 가운데).
-            static constexpr float32 kCompareSplit = 0.5f;
-            /// 주 렌더러의 마지막 볼륨 상태입니다. 렌더 스레드 하나가 쓰고(`publishMainVolumeState`) 게임 스레드가 읽는다. 엔진 범위의 `FrameFogVolumeSubsystem` 가 든다.
-            static atomic<FogVolumeState>& lastMainVolumeState();
-        };
-    } // namespace
-
     /**
      * @class FrameFogVolumeSubsystem
      * @brief 주 렌더러의 마지막 볼륨 안개 상태(렌더 스레드가 쓰고 게임 스레드가 읽는다) — 예전 함수 정적(감춘 싱글턴)을 엔진 범위 서브시스템이 든다. 엔진을 다시 세우면 새로 선다.
@@ -63,10 +50,19 @@ namespace sw
         SW_SUBSYSTEM_SLOT( FrameFogVolumeSubsystem, Required, HostOnly );
     };
 
-    atomic<FogVolumeState>& FrameFogInternal::lastMainVolumeState()
+    namespace
     {
-        return engine::EngineScopeUtil::getSubsystem<FrameFogVolumeSubsystem>().getState();
-    }
+        constexpr float32 kMaxAnisotropy = 0.95f; ///< 위상 함수가 ±1 에서 발산한다
+
+        /// 비교 보기의 경계(화면 uv.x)입니다 — 화면 반이다(언리얼 분할 비교와 같이 가운데).
+        constexpr float32 kCompareSplit = 0.5f;
+
+        /// 주 렌더러의 마지막 볼륨 상태입니다. 렌더 스레드 하나가 쓰고(`publishMainVolumeState`) 게임 스레드가 읽는다. 엔진 범위의 `FrameFogVolumeSubsystem` 가 든다.
+        atomic<FogVolumeState>& lastMainVolumeState()
+        {
+            return engine::EngineScopeUtil::getSubsystem<FrameFogVolumeSubsystem>().getState();
+        }
+    } // namespace
 
     void FrameFog::applyFrameFog( bool bHasFog, const FogSettings& fog )
     {
@@ -86,7 +82,7 @@ namespace sw
                                                MathUtil::max( fog._inscatterExponent, 1.0f ) };
         // 볼륨은 froxel 패스가 돈 뷰에서만 켠다(executeFogPass 가 x 를 정한다). 물속 안개는 볼륨이 없다.
         const bool bVolumetric        = fog._bVolumetric && fog._bUnderwater == false;
-        _frameFog._volumeParams       = float4{ 0.0f, MathUtil::max( fog._volumeDistance, 1.0f ), MathUtil::max( fog._scattering, 0.0f ), MathUtil::clamp( fog._anisotropy, -FrameFogInternal::kMaxAnisotropy, FrameFogInternal::kMaxAnisotropy ) };
+        _frameFog._volumeParams       = float4{ 0.0f, MathUtil::max( fog._volumeDistance, 1.0f ), MathUtil::max( fog._scattering, 0.0f ), MathUtil::clamp( fog._anisotropy, -kMaxAnisotropy, kMaxAnisotropy ) };
         _frameFog._bVolumetric        = bVolumetric ? SW_TRUE : SW_FALSE;
         _frameFog._bVolumetricShadows = fog._bVolumetricShadows ? SW_TRUE : SW_FALSE;
         if ( fog._bUnderwater )
@@ -213,17 +209,17 @@ namespace sw
     {
         const FogDebugView view  = bVolume ? policy._fogDebugView : FogDebugView::None;
         const uint32       slice = MathUtil::min( static_cast<uint32>( policy._fogDebugSlice ), static_cast<uint32>( SW_FOG_VOLUME_DIM_Z ) - 1 );
-        return float4{ static_cast<float32>( view ), static_cast<float32>( slice ), FrameFogInternal::kCompareSplit, 0.0f };
+        return float4{ static_cast<float32>( view ), static_cast<float32>( slice ), kCompareSplit, 0.0f };
     }
 
     FogVolumeState FrameFog::getLastMainVolumeState()
     {
-        return FrameFogInternal::lastMainVolumeState().load( std::memory_order_relaxed );
+        return lastMainVolumeState().load( std::memory_order_relaxed );
     }
 
     void FrameFog::publishMainVolumeState( FogVolumeState state )
     {
-        FrameFogInternal::lastMainVolumeState().store( state, std::memory_order_relaxed );
+        lastMainVolumeState().store( state, std::memory_order_relaxed );
     }
 
     SW_ENGINE_SUBSYSTEM( FrameFogVolumeSubsystem, Shared, engine::kDefaultSubsystemFactory );

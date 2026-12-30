@@ -12,60 +12,57 @@ namespace sw
 {
     namespace
     {
-        struct ZoneProfileInternal
+        /** @brief @p over 가 적은 칸만 @p inoutBase 에 얹습니다(종류 · 모듈 에셋 · 조건 · 대상, 매개변수는 이름으로, 경우는 이름으로). 경우의 바꾸기 · 빼기가 없는 이름이면 false 입니다. */
+        bool mergeModule( ZoneBehaviorDef& inoutBase, const ZoneBehaviorDef& over, string_view sourceName )
         {
-            /** @brief @p over 가 적은 칸만 @p inoutBase 에 얹습니다(종류 · 모듈 에셋 · 조건 · 대상, 매개변수는 이름으로, 경우는 이름으로). 경우의 바꾸기 · 빼기가 없는 이름이면 false 입니다. */
-            static bool mergeModule( ZoneBehaviorDef& inoutBase, const ZoneBehaviorDef& over, string_view sourceName )
+            if ( over._type.empty() == false )
+                inoutBase._type = over._type;
+            if ( over._modulePath.isSet() )
+                inoutBase._modulePath = over._modulePath;
+            if ( over._condition.empty() == false )
+                inoutBase._condition = over._condition;
+            if ( over._target != ZoneTargetRole::Inherit )
+                inoutBase._target = over._target;
+            for ( const ZoneParamDef& param : over._listParam )
             {
-                if ( over._type.empty() == false )
-                    inoutBase._type = over._type;
-                if ( over._modulePath.isSet() )
-                    inoutBase._modulePath = over._modulePath;
-                if ( over._condition.empty() == false )
-                    inoutBase._condition = over._condition;
-                if ( over._target != ZoneTargetRole::Inherit )
-                    inoutBase._target = over._target;
-                for ( const ZoneParamDef& param : over._listParam )
-                {
-                    ZoneParamDef* pExisting = VectorUtil::findBy<&ZoneParamDef::_name>( inoutBase._listParam, param._name );
-                    if ( pExisting != nullptr )
-                        pExisting->_value = param._value;
-                    else
-                        inoutBase._listParam.push_back( param );
-                }
-                bool bOk = true;
-                for ( const ZoneCaseDef& caseDef : over._listCase )
-                {
-                    const optional<size_t> found  = VectorUtil::findIndexBy<&ZoneCaseDef::_name>( inoutBase._listCase, caseDef._name );
-                    const bool             bFound = found.has_value();
-                    if ( caseDef._op != ZoneOverrideOp::Merge && bFound == false )
-                    {
-                        SW_LOG_ERROR_ID( "Zone.OverrideCaseMissing", "%#: module '%#' has no case '%#' to replace or remove", sourceName, inoutBase._name.c_str(), caseDef._name.c_str() );
-                        bOk = false;
-                        continue;
-                    }
-                    if ( caseDef._op == ZoneOverrideOp::Remove )
-                    {
-                        VectorUtil::removeAt( inoutBase._listCase, *found );
-                        continue;
-                    }
-                    ZoneCaseDef merged = caseDef;
-                    merged._op         = ZoneOverrideOp::Merge;
-                    if ( bFound == false )
-                    {
-                        inoutBase._listCase.push_back( merged );
-                        continue;
-                    }
-                    if ( caseDef._op == ZoneOverrideOp::Merge )
-                    {
-                        merged._condition = caseDef._condition.empty() ? inoutBase._listCase[*found]._condition : caseDef._condition;
-                        merged._do        = caseDef._do.empty() ? inoutBase._listCase[*found]._do : caseDef._do;
-                    }
-                    inoutBase._listCase[*found] = merged;
-                }
-                return bOk;
+                ZoneParamDef* pExisting = VectorUtil::findBy<&ZoneParamDef::_name>( inoutBase._listParam, param._name );
+                if ( pExisting != nullptr )
+                    pExisting->_value = param._value;
+                else
+                    inoutBase._listParam.push_back( param );
             }
-        };
+            bool bOk = true;
+            for ( const ZoneCaseDef& caseDef : over._listCase )
+            {
+                const optional<size_t> found  = VectorUtil::findIndexBy<&ZoneCaseDef::_name>( inoutBase._listCase, caseDef._name );
+                const bool             bFound = found.has_value();
+                if ( caseDef._op != ZoneOverrideOp::Merge && bFound == false )
+                {
+                    SW_LOG_ERROR_ID( "Zone.OverrideCaseMissing", "%#: module '%#' has no case '%#' to replace or remove", sourceName, inoutBase._name.c_str(), caseDef._name.c_str() );
+                    bOk = false;
+                    continue;
+                }
+                if ( caseDef._op == ZoneOverrideOp::Remove )
+                {
+                    VectorUtil::removeAt( inoutBase._listCase, *found );
+                    continue;
+                }
+                ZoneCaseDef merged = caseDef;
+                merged._op         = ZoneOverrideOp::Merge;
+                if ( bFound == false )
+                {
+                    inoutBase._listCase.push_back( merged );
+                    continue;
+                }
+                if ( caseDef._op == ZoneOverrideOp::Merge )
+                {
+                    merged._condition = caseDef._condition.empty() ? inoutBase._listCase[*found]._condition : caseDef._condition;
+                    merged._do        = caseDef._do.empty() ? inoutBase._listCase[*found]._do : caseDef._do;
+                }
+                inoutBase._listCase[*found] = merged;
+            }
+            return bOk;
+        }
     } // namespace
 
     SW_MODULE_SHARED_ASSET_CACHE( ZoneProfiles, ZoneProfile, SW_GAME_API, ZoneProfile::kAssetType.withLoader( AssetTypeLoader::of<ZoneProfile>( MemoryTag::Game ) ) );
@@ -109,7 +106,7 @@ namespace sw
                 ZoneBehaviorDef merged = *pAsset;
                 merged._name           = module._name;
                 merged._modulePath     = module._modulePath;
-                bOk                    = ZoneProfileInternal::mergeModule( merged, module, path );
+                bOk                    = mergeModule( merged, module, path );
                 module                 = merged;
             }
             const optional<size_t> firstIndex = VectorUtil::findIndexBy<&ZoneBehaviorDef::_name>( _listModule, module._name );
@@ -210,7 +207,7 @@ namespace sw
                 base       = *pAsset;
                 base._name = over._name;
             }
-            bOk      = ZoneProfileInternal::mergeModule( base, over, sourceName ) && bOk;
+            bOk      = mergeModule( base, over, sourceName ) && bOk;
             base._op = ZoneOverrideOp::Merge;
             if ( bFound )
                 _listModule[*found] = base;

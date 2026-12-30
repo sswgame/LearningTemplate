@@ -34,7 +34,7 @@ namespace sw
         void resume();
         FUNCTION( Category = "Pause Menu Command", Tooltip = "Open the options menu on top" )
         void openOptions();
-        /** @brief 세션을 떠나는 전역 명령(`PauseMenuScreenInternal::getSessionCommands` 한 목록)은 메뉴를 닫고 전역 명령 표에 넘깁니다. 그 밖은 기반(명령 함수)으로 넘깁니다. */
+        /** @brief 세션을 떠나는 전역 명령(`PauseMenuScreen.cpp` 의 `getSessionCommands` 한 목록)은 메뉴를 닫고 전역 명령 표에 넘깁니다. 그 밖은 기반(명령 함수)으로 넘깁니다. */
         bool onCommand( const hashed_string& command, Widget& source ) override;
         /** @brief 전역 명령 표에 등록된 명령에 맞춰 `LeaveMinigame` · `ReturnToTitle` · `QuitGame` 버튼을 보이거나 접습니다. */
         void onTick( float32 deltaSeconds ) override;

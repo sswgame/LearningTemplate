@@ -29,28 +29,25 @@ namespace sw
         static_assert( std::is_standard_layout_v<atomic<uint32>>, "atomic<uint32> must be standard layout for address waits" );
 
 #if defined( SW_PLATFORM_WEB )
+        constexpr uint32 kFutexBucketCount = 64;
+
+        struct FutexBucket
+        {
+            std::mutex              _mutex;
+            std::condition_variable _cv;
+        };
+
         /**
          * @brief 주소 대기 기능이 없는 플랫폼의 폴백입니다. 주소 해시로 고른 버킷의 뮤텍스와 조건 변수를 씁니다.
          * @details 깨우는 쪽도 같은 버킷의 뮤텍스를 잡고 알리므로, 잠드는 쪽이 뮤텍스 안에서 값을 다시 확인하고 잠드는 사이에
          *          깨움이 새지 않습니다. 버킷이 겹치면 이유 없이 깨어날 뿐인데, 이는 약속한 동작 안에 있습니다.
          */
-        struct FutexInternal
+        FutexBucket& getFutexBucketOf( const void* pAddress )
         {
-            static constexpr uint32 kBucketCount = 64;
-
-            struct Bucket
-            {
-                std::mutex              _mutex;
-                std::condition_variable _cv;
-            };
-
-            static Bucket& getBucketOf( const void* pAddress )
-            {
-                static Bucket   s_arrBucket[kBucketCount];
-                const uintptr_t value = reinterpret_cast<uintptr_t>( pAddress );
-                return s_arrBucket[( value >> 2 ) & ( kBucketCount - 1 )];
-            }
-        };
+            static FutexBucket s_arrBucket[kFutexBucketCount];
+            const uintptr_t    value = reinterpret_cast<uintptr_t>( pAddress );
+            return s_arrBucket[( value >> 2 ) & ( kFutexBucketCount - 1 )];
+        }
 #endif
     } // namespace
 
@@ -61,7 +58,7 @@ namespace sw
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
         syscall( SYS_futex, reinterpret_cast<uint32*>( &word ), FUTEX_WAIT_PRIVATE, expected, nullptr, nullptr, 0 );
 #elif defined( SW_PLATFORM_WEB )
-        FutexInternal::Bucket&       bucket = FutexInternal::getBucketOf( &word );
+        FutexBucket&                 bucket = getFutexBucketOf( &word );
         std::unique_lock<std::mutex> lock{ bucket._mutex };
         if ( word.load( std::memory_order_acquire ) == expected )
             bucket._cv.wait( lock );
@@ -82,7 +79,7 @@ namespace sw
         // 시한이 다한 때만 false 다. 신호(EINTR)로 일찍 깨거나 값이 이미 달랐으면(EAGAIN) 깨어난 것으로 답한다(Windows `WaitOnAddress` 와 같이 부르는 쪽이 값을 다시 본다).
         return result == 0 || errno != ETIMEDOUT;
 #elif defined( SW_PLATFORM_WEB )
-        FutexInternal::Bucket&       bucket = FutexInternal::getBucketOf( &word );
+        FutexBucket&                 bucket = getFutexBucketOf( &word );
         std::unique_lock<std::mutex> lock{ bucket._mutex };
         if ( word.load( std::memory_order_acquire ) != expected )
             return true;
@@ -99,7 +96,7 @@ namespace sw
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
         syscall( SYS_futex, reinterpret_cast<uint32*>( &word ), FUTEX_WAKE_PRIVATE, 1, nullptr, nullptr, 0 );
 #elif defined( SW_PLATFORM_WEB )
-        FutexInternal::Bucket& bucket = FutexInternal::getBucketOf( &word );
+        FutexBucket& bucket = getFutexBucketOf( &word );
         {
             std::scoped_lock<std::mutex> lock{ bucket._mutex };
         }
@@ -116,7 +113,7 @@ namespace sw
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
         syscall( SYS_futex, reinterpret_cast<uint32*>( &word ), FUTEX_WAKE_PRIVATE, INT32_MAX, nullptr, nullptr, 0 );
 #elif defined( SW_PLATFORM_WEB )
-        FutexInternal::Bucket& bucket = FutexInternal::getBucketOf( &word );
+        FutexBucket& bucket = getFutexBucketOf( &word );
         {
             std::scoped_lock<std::mutex> lock{ bucket._mutex };
         }

@@ -15,30 +15,29 @@ namespace sw
 {
     namespace
     {
-        struct PackSceneChunkPlanInternal
-        {
-            static constexpr string_view kChunkPrefix = "scene_";
-            static constexpr string_view kMapsFolder  = "/maps/";
+        constexpr string_view kChunkPrefix     = "scene_";
+        constexpr string_view kChunkMapsFolder = "/maps/";
 
-            static bool isNameLetter( const utf8 letter ) { return CharUtil::isLower( letter ) || CharUtil::isDigit( letter ); }
-        };
+        bool isNameLetter( const utf8 letter )
+        {
+            return CharUtil::isLower( letter ) || CharUtil::isDigit( letter );
+        }
     } // namespace
 
     string PackSceneChunkPlan::makeSceneChunkName( string_view sceneID )
     {
-        using Internal          = PackSceneChunkPlanInternal;
         const string normalized = StringUtil::toLower( sceneID );
         // 저작본 접미사와 맵 폴더(모든 씬에 같다)를 떼고, 게임 씬은 `game/` 머리도 뗀다(`game/maps/hub/level2` → `hub_level2`). 다른 도메인은 머리를 남겨 게임 씬 이름과 겹치지 않는다.
         const string_view stem = SceneDocument::kAssetType.findStem( normalized, { AssetSuffixRole::CookSource } );
         string            body{ stem.empty() ? string_view( normalized ) : stem };
-        const size_t      maps = body.find( Internal::kMapsFolder.data(), 0, Internal::kMapsFolder.size() );
+        const size_t      maps = body.find( kChunkMapsFolder.data(), 0, kChunkMapsFolder.size() );
         if ( maps != string::npos )
-            body.replace( maps, Internal::kMapsFolder.size(), "/" );
+            body.replace( maps, kChunkMapsFolder.size(), "/" );
         const string_view underGame = AssetPaths::findUnderDomain( body, constant::path::kGamePack );
-        string            name{ Internal::kChunkPrefix };
+        string            name{ kChunkPrefix };
         for ( const utf8 letter : underGame.empty() ? string_view( body ) : underGame )
         {
-            name.push_back( Internal::isNameLetter( letter ) ? letter : '_' );
+            name.push_back( isNameLetter( letter ) ? letter : '_' );
         }
         return name;
     }

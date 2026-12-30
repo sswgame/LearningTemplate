@@ -18,12 +18,12 @@ namespace sw
 {
     namespace
     {
-        struct BeastHuntGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "BHNT" };
+        constexpr StateFormatDesc kBeastHuntStateFormat{ "BHNT" };
 
-            static int32 next( int32 value, int32 count ) { return count > 0 ? ( value + 1 ) % count : 0; }
-        };
+        int32 nextWrappedIndex( int32 value, int32 count )
+        {
+            return count > 0 ? ( value + 1 ) % count : 0;
+        }
     } // namespace
 
     BeastHuntGameModeComponent::BeastHuntGameModeComponent( GameObject& owner )
@@ -65,30 +65,28 @@ namespace sw
 
     void BeastHuntGameModeComponent::cycleChoice( BeastHuntChoice choice )
     {
-        using Internal = BeastHuntGameModeComponentInternal;
-
         if ( isPreparing() == false )
             return;
         switch ( choice )
         {
             case BeastHuntChoice::Weapon:
             {
-                _build._weapon = Internal::next( _build._weapon, static_cast<int32>( _pCatalog->getWeapons().size() ) );
+                _build._weapon = nextWrappedIndex( _build._weapon, static_cast<int32>( _pCatalog->getWeapons().size() ) );
                 break;
             }
             case BeastHuntChoice::Loadout:
             {
-                _build._loadout = Internal::next( _build._loadout, static_cast<int32>( _pCatalog->getLoadouts().size() ) );
+                _build._loadout = nextWrappedIndex( _build._loadout, static_cast<int32>( _pCatalog->getLoadouts().size() ) );
                 break;
             }
             case BeastHuntChoice::Meal:
             {
-                _build._meal = Internal::next( _build._meal, static_cast<int32>( _pCatalog->getMeals().size() ) );
+                _build._meal = nextWrappedIndex( _build._meal, static_cast<int32>( _pCatalog->getMeals().size() ) );
                 break;
             }
             case BeastHuntChoice::Allies:
             {
-                _build._allies = Internal::next( _build._allies, _pCatalog->getRules()._maxAllies + 1 );
+                _build._allies = nextWrappedIndex( _build._allies, _pCatalog->getRules()._maxAllies + 1 );
                 break;
             }
         }
@@ -498,7 +496,7 @@ namespace sw
 
     void BeastHuntGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( BeastHuntGameModeComponentInternal::kStateFormat );
+        io.header( kBeastHuntStateFormat );
         if ( io.isOk() == false )
             return;
         io.reflected( _encounter );

@@ -30,24 +30,21 @@ namespace
         static size_t countLive( const FractureLeafShapeCacheSubsystem& self ) { return test::ReflectedFieldRead::readReference<WeakInternTable<FractureLeafShapeCacheSubsystem::Key, FractureLeafShapeCacheSubsystem::Manager>>( self, kTableField ).countLive(); }
     };
 
-    struct FractureLeafShapeCacheSubsystemTestInternal
+    /** @brief 네모 하나를 여섯 조각으로 쪼갠 에셋입니다. 쪼개지 못하면 nullptr 입니다. */
+    shared_ptr<const FractureAsset> makeFractureCacheAsset()
     {
-        /** @brief 네모 하나를 여섯 조각으로 쪼갠 에셋입니다. 쪼개지 못하면 nullptr 입니다. */
-        static shared_ptr<const FractureAsset> makeAsset()
-        {
-            const vector<float2> listBorder{
-                float2{-1.0f, 0.0f},
-                float2{ 1.0f, 0.0f},
-                float2{ 1.0f, 2.0f},
-                float2{-1.0f, 2.0f}
-            };
-            FractureSettings settings;
-            settings._pieceCount            = 6;
-            settings._seed                  = 3;
-            shared_ptr<FractureAsset> asset = sw::make_shared<FractureAsset>();
-            return PolygonFractureUtil::fracture( listBorder, settings, *asset ).has_value() ? asset : nullptr;
-        }
-    };
+        const vector<float2> listBorder{
+            float2{-1.0f, 0.0f},
+            float2{ 1.0f, 0.0f},
+            float2{ 1.0f, 2.0f},
+            float2{-1.0f, 2.0f}
+        };
+        FractureSettings settings;
+        settings._pieceCount            = 6;
+        settings._seed                  = 3;
+        shared_ptr<FractureAsset> asset = sw::make_shared<FractureAsset>();
+        return PolygonFractureUtil::fracture( listBorder, settings, *asset ).has_value() ? asset : nullptr;
+    }
 } // namespace
 
 /**
@@ -56,7 +53,7 @@ namespace
  */
 SW_TEST_CASE( FractureLeafShapeTableTest, SameConditionsShareOneSet )
 {
-    const shared_ptr<const FractureAsset> asset = FractureLeafShapeCacheSubsystemTestInternal::makeAsset();
+    const shared_ptr<const FractureAsset> asset = makeFractureCacheAsset();
     SW_REQUIRE_TRUE( asset != nullptr );
     const PhysicsSubsystem&           system   = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
     const unique_ptr<IPhysicsScene2D> pScene2D = system.createScene2D();
@@ -75,7 +72,7 @@ SW_TEST_CASE( FractureLeafShapeTableTest, SameConditionsShareOneSet )
     SW_EXPECT_FALSE( first == table.getOrCreate( *pScene2D, asset, 2.0f, 0.0f, stone ) );
     SW_EXPECT_FALSE( first == table.getOrCreate( *pScene2D, asset, 1.0f, 0.1f, stone ) );
     SW_EXPECT_FALSE( first == table.getOrCreate( *pScene2D, asset, 1.0f, 0.0f, hashed_string( "Wood" ) ) );
-    SW_EXPECT_FALSE( first == table.getOrCreate( *pScene2D, FractureLeafShapeCacheSubsystemTestInternal::makeAsset(), 1.0f, 0.0f, stone ) );
+    SW_EXPECT_FALSE( first == table.getOrCreate( *pScene2D, makeFractureCacheAsset(), 1.0f, 0.0f, stone ) );
     SW_EXPECT_FALSE( first == table.getOrCreate( *pOther2D, asset, 1.0f, 0.0f, stone ) );
     SW_EXPECT_EQUAL( FractureLeafShapeCacheSubsystemTestAccess::countLive( table ), size_t( 1 ) );
 
@@ -93,7 +90,7 @@ SW_TEST_CASE( FractureLeafShapeTableTest, SameConditionsShareOneSet )
  */
 SW_TEST_CASE( FractureLeafShapeTableTest, ShapesAreBuiltOncePerSet )
 {
-    const shared_ptr<const FractureAsset> asset = FractureLeafShapeCacheSubsystemTestInternal::makeAsset();
+    const shared_ptr<const FractureAsset> asset = makeFractureCacheAsset();
     SW_REQUIRE_TRUE( asset != nullptr );
     const unique_ptr<IPhysicsScene2D> pScene2D = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene2D();
     SW_REQUIRE_NOT_NULL( pScene2D.get() );

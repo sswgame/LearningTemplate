@@ -26,16 +26,13 @@ namespace
         static string writeSceneSettingsXML( const SceneSettings& sceneSettings ) { return test::ReflectedMethod<string( const SceneSettings& )>::callStatic<EditorSceneSettingsCommands>( kWriteSceneSettingsXML, sceneSettings ); }
     };
 
-    struct EditorSceneSettingsCommandsTestInternal
+    sw::SceneDataLayerDef makeDataLayerDef( const utf8* pName, bool bInitiallyActive )
     {
-        static sw::SceneDataLayerDef makeLayer( const utf8* pName, bool bInitiallyActive )
-        {
-            sw::SceneDataLayerDef layer{};
-            layer._name             = pName;
-            layer._bInitiallyActive = bInitiallyActive;
-            return layer;
-        }
-    };
+        sw::SceneDataLayerDef layer{};
+        layer._name             = pName;
+        layer._bInitiallyActive = bInitiallyActive;
+        return layer;
+    }
 } // namespace
 
 // EditorSceneSettingsCommandsTest — 씬 설정 단계의 XML 왕복과 쓸 수 없는 설정의 거절. 활성 씬을 건드리지 않게 지역 씬으로 본다(되돌리기 실행은 DataLayersViewModelTest).
@@ -46,12 +43,11 @@ namespace
 SW_TEST_CASE( EditorSceneSettingsCommandsTest, SettingsXMLRoundTrips )
 {
     using Commands = sw::editor::EditorSceneSettingsCommands;
-    using Internal = EditorSceneSettingsCommandsTestInternal;
 
     sw::Scene         scene( "SceneSettingsProbe" );
     sw::SceneSettings sceneSettings{};
-    sceneSettings._listDataLayer.push_back( Internal::makeLayer( "Winter", true ) );
-    sceneSettings._listDataLayer.push_back( Internal::makeLayer( "Night", false ) );
+    sceneSettings._listDataLayer.push_back( makeDataLayerDef( "Winter", true ) );
+    sceneSettings._listDataLayer.push_back( makeDataLayerDef( "Night", false ) );
     const sw::string xml = EditorSceneSettingsCommandsTestAccess::writeSceneSettingsXML( sceneSettings );
 
     SW_REQUIRE_TRUE( Commands::restoreSceneSettingsXML( scene, xml ) );
@@ -71,7 +67,6 @@ SW_TEST_CASE( EditorSceneSettingsCommandsTest, SettingsXMLRoundTrips )
 SW_TEST_CASE( EditorSceneSettingsCommandsTest, InvalidSettingsAreRejectedWithoutRecord )
 {
     using Commands = sw::editor::EditorSceneSettingsCommands;
-    using Internal = EditorSceneSettingsCommandsTestInternal;
 
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
@@ -82,8 +77,8 @@ SW_TEST_CASE( EditorSceneSettingsCommandsTest, InvalidSettingsAreRejectedWithout
 
     sw::Scene         scene( "SceneSettingsProbe" );
     sw::SceneSettings duplicated{};
-    duplicated._listDataLayer.push_back( Internal::makeLayer( "Winter", true ) );
-    duplicated._listDataLayer.push_back( Internal::makeLayer( "Winter", false ) );
+    duplicated._listDataLayer.push_back( makeDataLayerDef( "Winter", true ) );
+    duplicated._listDataLayer.push_back( makeDataLayerDef( "Winter", false ) );
 
     SW_EXPECT_LOG( "SceneSettings.DataLayerNameInvalid" ); // 거절의 까닭을 남긴다
     SW_EXPECT_FALSE( Commands::apply( scene, duplicated, "Probe" ) );
@@ -94,7 +89,7 @@ SW_TEST_CASE( EditorSceneSettingsCommandsTest, InvalidSettingsAreRejectedWithout
     for ( const char* pBadName : { " Winter", "Winter ", "Win\tter" } )
     {
         sw::SceneSettings badName{};
-        badName._listDataLayer.push_back( Internal::makeLayer( pBadName, true ) );
+        badName._listDataLayer.push_back( makeDataLayerDef( pBadName, true ) );
         SW_EXPECT_LOG( "SceneSettings.DataLayerNameInvalid" );
         SW_EXPECT_FALSE( Commands::apply( scene, badName, "Probe" ) );
     }

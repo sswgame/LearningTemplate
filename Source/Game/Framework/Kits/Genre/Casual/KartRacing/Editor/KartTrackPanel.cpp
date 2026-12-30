@@ -262,26 +262,23 @@ namespace sw::editor
 
     namespace
     {
-        struct KartTrackPanelInternal
-        {
-            /** @brief 시각화 툴바의 차례입니다(공원 배치 900 다음). */
-            static constexpr int32 kVisualizerOrder = 910;
+        /** @brief 시각화 툴바의 차례입니다(공원 배치 900 다음). */
+        constexpr int32 kKartTrackVisualizerOrder = 910;
 
-            /** @brief 열린 코스 편집 창이 고른 트랙을 씬 뷰 도형으로 모읍니다. 창이 닫혀 있으면 아무것도 내지 않는다(씬은 읽지 않는다 — 창의 편집 사본을 그린다). */
-            static void gatherViewport( const EditorViewportVisualizerArgs& /*args*/, EditorVisualizerDrawList& outDrawList )
+        /** @brief 열린 코스 편집 창이 고른 트랙을 씬 뷰 도형으로 모읍니다. 창이 닫혀 있으면 아무것도 내지 않는다(씬은 읽지 않는다 — 창의 편집 사본을 그린다). */
+        void gatherViewport( const EditorViewportVisualizerArgs& /*args*/, EditorVisualizerDrawList& outDrawList )
+        {
+            [[maybe_unused]] const bool bPanelOpen = EditorPanelWatch::readPanel<KartTrackPanel>( [&outDrawList]( const KartTrackPanel& panel )
             {
-                [[maybe_unused]] const bool bPanelOpen = EditorPanelWatch::readPanel<KartTrackPanel>( [&outDrawList]( const KartTrackPanel& panel )
-                {
-                    panel.appendViewportShapes( outDrawList );
-                    return true;
-                } );
-            }
-        };
+                panel.appendViewportShapes( outDrawList );
+                return true;
+            } );
+        }
     } // namespace
 
     SW_EDITOR_PANEL( KartTrackPanel, KartTrackPanel::kPanelID, EditorPanelCategory::Custom, Extension );
-    SW_EDITOR_REGISTER( EditorVisualizerRegistration, KartTrack, { "kartracing.track", KartTrackPanelInternal::kVisualizerOrder }, SW_EDITOR_ICON_NAME( "Map" ), true,
-                        SW_LOCKEYREF( "EdKartTrack", "VisualizerLabel" ), SW_LOCKEYREF( "EdKartTrack", "VisualizerTip" ), &KartTrackPanelInternal::gatherViewport );
+    SW_EDITOR_REGISTER( EditorVisualizerRegistration, KartTrack, { "kartracing.track", kKartTrackVisualizerOrder }, SW_EDITOR_ICON_NAME( "Map" ), true,
+                        SW_LOCKEYREF( "EdKartTrack", "VisualizerLabel" ), SW_LOCKEYREF( "EdKartTrack", "VisualizerTip" ), &gatherViewport );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorKartTrackCount, "Editor.KartTrackCount", "Tracks of the file open in the Kart Track Editor window", KartTrackPanel, &KartTrackPanel::getTrackCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorKartTrackLength, "Editor.KartTrackLength", "Centre line length (m) of the track selected in the Kart Track Editor window", KartTrackPanel,
                                    &KartTrackPanel::tryGetTrackLength, Simulation );

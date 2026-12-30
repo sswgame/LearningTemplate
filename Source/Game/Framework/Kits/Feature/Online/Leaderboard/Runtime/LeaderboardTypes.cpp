@@ -12,37 +12,34 @@ namespace sw
 {
     namespace
     {
-        struct LeaderboardTypesInternal
+        /** @brief 시즌 보드의 시즌 하나에서 어긴 규칙을 @p outListError 에 더합니다. 시즌 번호는 앞선 시즌과 겹치지 않아야 합니다. */
+        void collectSeasonErrors( const LeaderboardDef& board, size_t seasonIndex, vector<string>& outListError )
         {
-            /** @brief 시즌 보드의 시즌 하나에서 어긴 규칙을 @p outListError 에 더합니다. 시즌 번호는 앞선 시즌과 겹치지 않아야 합니다. */
-            static void collectSeasonErrors( const LeaderboardDef& board, size_t seasonIndex, vector<string>& outListError )
+            const LeaderboardSeason& season = board._listSeason[seasonIndex];
+            const auto               add    = [&]( const utf8* pRule )
             {
-                const LeaderboardSeason& season = board._listSeason[seasonIndex];
-                const auto               add    = [&]( const utf8* pRule )
-                {
-                    StringBuilder<constant::buffer::kMax256> message;
-                    message.appendFormat( "시즌 %#: %#", season._seasonID, pRule );
-                    outListError.push_back( message.toString() );
-                };
-                const string rangeError = ConfigRangeUtil::describeRangeErrors( season );
-                if ( rangeError.empty() == false )
-                    add( rangeError.c_str() );
-                if ( board.findSeason( season._seasonID ) != &season )
-                    add( "같은 번호의 시즌이 이미 있습니다" );
-                if ( season._start.count() < 0 || season._end <= season._start )
-                    add( "시작(startMs)이 0 이상이고 끝(endMs)보다 앞서야 합니다" );
-                if ( board._bClientSubmit && season._listRewardTier.empty() == false )
-                    add( "클라이언트가 점수를 내는 보드(clientSubmit)는 시즌 보상을 줄 수 없습니다" );
-                for ( const LeaderboardRewardTier& tier : season._listRewardTier )
-                {
-                    const string tierRangeError = ConfigRangeUtil::describeRangeErrors( tier );
-                    if ( tierRangeError.empty() == false )
-                        add( tierRangeError.c_str() );
-                    if ( tier._assetID.isEmpty() || tier._mailTitleKey.empty() )
-                        add( "보상 구간은 자산(asset)과 우편 제목(mailTitle)이 있어야 합니다" );
-                }
+                StringBuilder<constant::buffer::kMax256> message;
+                message.appendFormat( "시즌 %#: %#", season._seasonID, pRule );
+                outListError.push_back( message.toString() );
+            };
+            const string rangeError = ConfigRangeUtil::describeRangeErrors( season );
+            if ( rangeError.empty() == false )
+                add( rangeError.c_str() );
+            if ( board.findSeason( season._seasonID ) != &season )
+                add( "같은 번호의 시즌이 이미 있습니다" );
+            if ( season._start.count() < 0 || season._end <= season._start )
+                add( "시작(startMs)이 0 이상이고 끝(endMs)보다 앞서야 합니다" );
+            if ( board._bClientSubmit && season._listRewardTier.empty() == false )
+                add( "클라이언트가 점수를 내는 보드(clientSubmit)는 시즌 보상을 줄 수 없습니다" );
+            for ( const LeaderboardRewardTier& tier : season._listRewardTier )
+            {
+                const string tierRangeError = ConfigRangeUtil::describeRangeErrors( tier );
+                if ( tierRangeError.empty() == false )
+                    add( tierRangeError.c_str() );
+                if ( tier._assetID.isEmpty() || tier._mailTitleKey.empty() )
+                    add( "보상 구간은 자산(asset)과 우편 제목(mailTitle)이 있어야 합니다" );
             }
-        };
+        }
     } // namespace
 
     bool LeaderboardNameRule::isValidID( string_view id )
@@ -70,7 +67,7 @@ namespace sw
             listError.push_back( "시즌 목록은 초기화가 Season 인 보드에만 둡니다" );
         for ( size_t seasonIndex = 0; seasonIndex < _listSeason.size(); ++seasonIndex )
         {
-            LeaderboardTypesInternal::collectSeasonErrors( *this, seasonIndex, listError );
+            collectSeasonErrors( *this, seasonIndex, listError );
         }
         return StringUtil::join( listError, "; " );
     }

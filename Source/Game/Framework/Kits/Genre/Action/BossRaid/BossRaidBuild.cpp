@@ -15,21 +15,18 @@ namespace sw
 {
     namespace
     {
-        struct BossRaidBuildInternal
+        /** @brief 고른 갈래를 스킬 트리 규칙(선행 · 층 · 배타 그룹)으로 배울 수 있고 점수 상한 안인지 답합니다. */
+        bool isTripodAllowed( const SkillTreeDef& tree, const vector<hashed_string>& listTripod, int32 skillPoints )
         {
-            /** @brief 고른 갈래를 스킬 트리 규칙(선행 · 층 · 배타 그룹)으로 배울 수 있고 점수 상한 안인지 답합니다. */
-            static bool isAllowed( const SkillTreeDef& tree, const vector<hashed_string>& listTripod, int32 skillPoints )
+            vector<SkillRank> listRank;
+            for ( const hashed_string& nodeID : listTripod )
             {
-                vector<SkillRank> listRank;
-                for ( const hashed_string& nodeID : listTripod )
-                {
-                    listRank.push_back( SkillRank{ nodeID, 1 } );
-                }
-                SkillTreeState state;
-                state.initialize( &tree );
-                return state.restoreRankList( listRank, 0, 0 ) && state.getSpentPoints() <= skillPoints;
+                listRank.push_back( SkillRank{ nodeID, 1 } );
             }
-        };
+            SkillTreeState state;
+            state.initialize( &tree );
+            return state.restoreRankList( listRank, 0, 0 ) && state.getSpentPoints() <= skillPoints;
+        }
 
         constexpr EnumArray<BossRaidGemType, BossRaidGemRow> kArrBossRaidGemRow = EnumArray<BossRaidGemType, BossRaidGemRow>::makeKeyed( {
             {    BossRaidGemType::None,                                { SW_LOCKEYREF( "BossRaid", "None" ), nullptr, nullptr }},
@@ -119,7 +116,7 @@ namespace sw
             }
             if ( next.empty() == false )
                 listCandidate.push_back( next );
-            if ( BossRaidBuildInternal::isAllowed( tree, listCandidate, catalog.getRules()._skillPoints ) )
+            if ( isTripodAllowed( tree, listCandidate, catalog.getRules()._skillPoints ) )
             {
                 _listTripod = std::move( listCandidate );
                 return true;

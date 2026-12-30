@@ -21,21 +21,18 @@ using namespace sw::editor;
 
 namespace
 {
-    struct EditorWorkspaceSubsystemTestInternal
+    /** @brief @p component 의 칸 @p pName 입니다. 없으면 nullptr 입니다. */
+    const PropertyInfo* findComponentProperty( const Component& component, const utf8* pName )
     {
-        /** @brief @p component 의 칸 @p pName 입니다. 없으면 nullptr 입니다. */
-        static const PropertyInfo* findProperty( const Component& component, const utf8* pName )
+        const PropertyInfo* pFound = nullptr;
+        const hashed_string name( pName );
+        component.getTypeInfo()->forEachProperty( [&pFound, &name]( const PropertyInfo& prop )
         {
-            const PropertyInfo* pFound = nullptr;
-            const hashed_string name( pName );
-            component.getTypeInfo()->forEachProperty( [&pFound, &name]( const PropertyInfo& prop )
-            {
-                if ( prop._name == name )
-                    pFound = &prop;
-            } );
-            return pFound;
-        }
-    };
+            if ( prop._name == name )
+                pFound = &prop;
+        } );
+        return pFound;
+    }
 } // namespace
 
 /** @brief [EditorWorkspaceSubsystemAssetRemapTest] 컴포넌트의 에셋 참조 칸(`AssetRef<T>`)이 옛 id 면 새 id 로 바뀌고 바꾼 칸 이름이 돌아온다. 맵에 없는 값은 그대로다 */
@@ -45,7 +42,7 @@ SW_TEST_CASE( EditorWorkspaceSubsystemAssetRemapTest, ComponentAssetRefFollowsTh
     GameObject* const         pObject = scene.getObjectManager()->createGameObject( hashed_string( "ReferenceRemapProbe" ) );
     AnimationNotifyComponent* pNotify = pObject->addComponent<AnimationNotifyComponent>();
     SW_REQUIRE_TRUE( pNotify != nullptr );
-    const PropertyInfo* const pPath = EditorWorkspaceSubsystemTestInternal::findProperty( *pNotify, "_notifyTablePath" );
+    const PropertyInfo* const pPath = findComponentProperty( *pNotify, "_notifyTablePath" );
     SW_REQUIRE_TRUE( pPath != nullptr );
     SW_REQUIRE_TRUE( pPath->getValuePointer<AssetRefBase>( pNotify )->assign( "scratch/p04/old.notifies.xml" ) );
 

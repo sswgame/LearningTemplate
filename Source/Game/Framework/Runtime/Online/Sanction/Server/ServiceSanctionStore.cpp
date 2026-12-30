@@ -16,20 +16,17 @@ namespace sw
         constexpr utf8 kServiceSanctionKeyLayout[] = "%x";
         using ServiceSanctionKey                   = ServiceKey<kServiceSanctionKeyLayout>;
 
-        struct ServiceSanctionStoreInternal
-        {
-            static constexpr int32 kTypeCount = static_cast<int32>( ServiceSanctionType::Count );
+        constexpr int32 kSanctionTypeCount = static_cast<int32>( ServiceSanctionType::Count );
 
-            static bool isEmpty( const ServiceSanctionState& state )
+        bool isEmptySanctionState( const ServiceSanctionState& state )
+        {
+            for ( const UnixMilliseconds until : state._arrUntilByType )
             {
-                for ( const UnixMilliseconds until : state._arrUntilByType )
-                {
-                    if ( until != UnixMilliseconds{} )
-                        return false;
-                }
-                return state._listScoped.empty();
+                if ( until != UnixMilliseconds{} )
+                    return false;
             }
-        };
+            return state._listScoped.empty();
+        }
     } // namespace
 
     const ServiceRecordTable<ServiceSanctionState>& ServiceSanctionStore::getTable()
@@ -56,7 +53,7 @@ namespace sw
     bool ServiceSanctionStore::isActive( const ServiceSanctionState& state, ServiceSanctionType type, UnixMilliseconds now )
     {
         const int32 typeIndex = static_cast<int32>( type );
-        if ( typeIndex < 0 || typeIndex >= ServiceSanctionStoreInternal::kTypeCount )
+        if ( typeIndex < 0 || typeIndex >= kSanctionTypeCount )
             return false;
         return state._arrUntilByType[type] > now;
     }
@@ -142,7 +139,7 @@ namespace sw
     void ServiceSanctionStore::stageWrite( ServiceTransaction& inoutTransaction, uint64 accountID, const ServiceSanctionState& state )
     {
         const ServiceSanctionKey key{ accountID };
-        if ( ServiceSanctionStoreInternal::isEmpty( state ) )
+        if ( isEmptySanctionState( state ) )
         {
             if ( state._version != 0 )
                 inoutTransaction.erase( getTable(), key.view(), state._version );

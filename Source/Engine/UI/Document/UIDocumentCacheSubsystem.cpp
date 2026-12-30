@@ -25,22 +25,19 @@ namespace sw
             return shared_ptr<const void>( std::move( asset ) );
         }
 
-        struct UIDocumentCacheSubsystemInternal
+        /** @brief @p widget 과 그 자손의 이름 있는 위젯을 `<접두>.<이름>` 으로 바꿉니다. */
+        void prefixNames( Widget& widget, string_view prefix )
         {
-            /** @brief @p widget 과 그 자손의 이름 있는 위젯을 `<접두>.<이름>` 으로 바꿉니다. */
-            static void prefixNames( Widget& widget, string_view prefix )
+            if ( widget.getName().empty() == false )
+                widget.setName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, widget.getName().c_str() ) ) );
+            PanelWidget* pPanel = TypeCastUtil::castTo<PanelWidget>( &widget );
+            if ( pPanel == nullptr )
+                return;
+            for ( uint32 index = 0; index < pPanel->getChildCount(); ++index )
             {
-                if ( widget.getName().empty() == false )
-                    widget.setName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, widget.getName().c_str() ) ) );
-                PanelWidget* pPanel = TypeCastUtil::castTo<PanelWidget>( &widget );
-                if ( pPanel == nullptr )
-                    return;
-                for ( uint32 index = 0; index < pPanel->getChildCount(); ++index )
-                {
-                    prefixNames( *pPanel->getChild( index ), prefix );
-                }
+                prefixNames( *pPanel->getChild( index ), prefix );
             }
-        };
+        }
     } // namespace
 
     UIDocumentCacheSubsystem::UIDocumentCacheSubsystem()
@@ -95,7 +92,7 @@ namespace sw
             return unexpected( document.error() );
         expected<unique_ptr<Widget>> built = ( **document ).instantiate( *this, AssetTagSet{}, outListBinding, parentDepth );
         if ( built.has_value() && namePrefix.empty() == false )
-            UIDocumentCacheSubsystemInternal::prefixNames( **built, namePrefix );
+            prefixNames( **built, namePrefix );
         return built;
     }
 

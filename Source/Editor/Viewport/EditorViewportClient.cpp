@@ -48,46 +48,45 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorViewportClientInternal
+        constexpr float32 kWheelDeadZone           = 0.01f;
+        constexpr float32 kTopViewPitch            = 89.9f; ///< 바로 위(90°)는 위 방향이 무너진다
+        constexpr float32 kSideViewYaw             = 90.0f;
+        constexpr int32   kViewportGizmoMatrixSize = 16; ///< ImGuizmo 가 받는 4×4 행렬의 실수 수
+
+        /** @brief 오른쪽 단추를 누른 동안 켜는 비행 레이어입니다(`editor.input.xml`). */
+        constexpr string_view kFlyLayer = "Editor.Viewport.Fly";
+
+        // 디버그 HUD 상자
+        constexpr float32 kBoxCornerRadius = 6.0f;
+        constexpr float32 kMinGraphMax     = 0.001f;
+
+        /** @brief 상자 여백 · 열 간격 · 바깥 여백입니다. */
+        constexpr EditorPx kHUDPadding{ 8.0f };
+        constexpr EditorPx kHUDColumnGap{ 12.0f };
+        constexpr EditorPx kHUDMargin{ 12.0f };
+
+        /** @brief 그래프 높이입니다. */
+        constexpr EditorPx kViewportGraphHeight{ 24.0f };
+
+        /** @brief 고스트 고리의 반지름(m)과 점 수입니다. 놓일 자리를 보이는 표시일 뿐 오브젝트 크기가 아니다. */
+        constexpr float32 kGhostRingRadius   = 0.5f;
+        constexpr uint32  kGhostRingSegments = 24;
+
+        /** @brief 고스트 법선 선의 길이(m)입니다. */
+        constexpr float32 kGhostNormalLength = 0.75f;
+
+        constexpr float32 kMarqueeFillAlpha = 0.15f;
+
+        constexpr Duration kSlowHoverPick         = Duration::fromMilliseconds( 2 );   ///< 이보다 오래 걸린 호버 피킹은 비싸다고 판단한다
+        constexpr Duration kSlowHoverPickInterval = Duration::fromMilliseconds( 100 ); ///< 비싸면 이만큼 간격을 둔다
+
+        /** @brief 마주 보는 두 비행 키의 축 값입니다(@p positive 만 누르면 1, @p negative 만 누르면 -1, 둘 다거나 둘 다 아니면 0). */
+        float32 readFlyAxis( EditorInputAction positive, EditorInputAction negative )
         {
-            static constexpr float32 kWheelDeadZone   = 0.01f;
-            static constexpr float32 kTopViewPitch    = 89.9f; ///< 바로 위(90°)는 위 방향이 무너진다
-            static constexpr float32 kSideViewYaw     = 90.0f;
-            static constexpr int32   kGizmoMatrixSize = 16; ///< ImGuizmo 가 받는 4×4 행렬의 실수 수
-
-            /** @brief 오른쪽 단추를 누른 동안 켜는 비행 레이어입니다(`editor.input.xml`). */
-            static constexpr string_view kFlyLayer = "Editor.Viewport.Fly";
-
-            /** @brief 마주 보는 두 비행 키의 축 값입니다(@p positive 만 누르면 1, @p negative 만 누르면 -1, 둘 다거나 둘 다 아니면 0). */
-            static float32 readFlyAxis( EditorInputAction positive, EditorInputAction negative )
-            {
-                const float32 positiveValue = EditorInputGUI::isActionDown( positive ) ? 1.0f : 0.0f;
-                const float32 negativeValue = EditorInputGUI::isActionDown( negative ) ? 1.0f : 0.0f;
-                return positiveValue - negativeValue;
-            }
-
-            // 디버그 HUD 상자
-            static constexpr float32 kBoxCornerRadius = 6.0f;
-            static constexpr float32 kMinGraphMax     = 0.001f;
-
-            /** @brief 상자 여백 · 열 간격 · 바깥 여백입니다. */
-            static constexpr EditorPx kHUDPadding{ 8.0f };
-            static constexpr EditorPx kHUDColumnGap{ 12.0f };
-            static constexpr EditorPx kHUDMargin{ 12.0f };
-            /** @brief 그래프 높이입니다. */
-            static constexpr EditorPx kGraphHeight{ 24.0f };
-
-            /** @brief 고스트 고리의 반지름(m)과 점 수입니다. 놓일 자리를 보이는 표시일 뿐 오브젝트 크기가 아니다. */
-            static constexpr float32 kGhostRingRadius   = 0.5f;
-            static constexpr uint32  kGhostRingSegments = 24;
-            /** @brief 고스트 법선 선의 길이(m)입니다. */
-            static constexpr float32 kGhostNormalLength = 0.75f;
-
-            static constexpr float32 kMarqueeFillAlpha = 0.15f;
-
-            static constexpr Duration kSlowHoverPick         = Duration::fromMilliseconds( 2 );   ///< 이보다 오래 걸린 호버 피킹은 비싸다고 판단한다
-            static constexpr Duration kSlowHoverPickInterval = Duration::fromMilliseconds( 100 ); ///< 비싸면 이만큼 간격을 둔다
-        };
+            const float32 positiveValue = EditorInputGUI::isActionDown( positive ) ? 1.0f : 0.0f;
+            const float32 negativeValue = EditorInputGUI::isActionDown( negative ) ? 1.0f : 0.0f;
+            return positiveValue - negativeValue;
+        }
     } // namespace
 
     EditorViewportClient::EditorViewportClient()
@@ -147,7 +146,7 @@ namespace sw::editor
         // 비행(오른쪽 단추를 누른 채 WASD)은 모드 레이어다 — 누른 동안만 켜서 같은 W 가 기즈모 모드(패널 레이어)와 겹치지 않는다(우선순위가 높고 아래를 막는다).
         const bool bAlt    = pointer.hasModifier( ModifierKey::Alt );
         const bool bFlying = ( bWindowHovered || bWindowFocused ) && bAlt == false && pointer.isDown( MouseButton::Right );
-        EditorInputGUI::setModeLayerEnabled( EditorViewportClientInternal::kFlyLayer, bFlying );
+        EditorInputGUI::setModeLayerEnabled( kFlyLayer, bFlying );
         if ( bWindowHovered || bWindowFocused )
         {
             _camera.applyBookmarkRequest( _overlayBars._requestedBookmarkSlot );
@@ -168,7 +167,7 @@ namespace sw::editor
                 processShortcutKeys();
 
             // 휠은 직교 보기에서 확대 · 축소, 원근 보기에서 궤도 거리 줌(dolly)이다. 가운데 단추 끌기는 팬이다(언리얼 · 유니티 · Godot).
-            const bool bWheel = bWindowHovered && MathUtil::abs( pointer._wheel ) > EditorViewportClientInternal::kWheelDeadZone;
+            const bool bWheel = bWindowHovered && MathUtil::abs( pointer._wheel ) > kWheelDeadZone;
             if ( bAlt )
             {
                 _camera.processOrbitInput( pointer );
@@ -176,9 +175,9 @@ namespace sw::editor
             else if ( bFlying )
             {
                 // 이동 키(WASD + QE)는 비행 레이어(`Editor.Viewport.Fly`, 오른쪽 단추를 누른 동안 켜진다)의 액션이다.
-                const float3 flyAxes{ EditorViewportClientInternal::readFlyAxis( EditorInputAction::ViewportFlyRight, EditorInputAction::ViewportFlyLeft ),
-                                      EditorViewportClientInternal::readFlyAxis( EditorInputAction::ViewportFlyUp, EditorInputAction::ViewportFlyDown ),
-                                      EditorViewportClientInternal::readFlyAxis( EditorInputAction::ViewportFlyForward, EditorInputAction::ViewportFlyBack ) };
+                const float3 flyAxes{ readFlyAxis( EditorInputAction::ViewportFlyRight, EditorInputAction::ViewportFlyLeft ),
+                                      readFlyAxis( EditorInputAction::ViewportFlyUp, EditorInputAction::ViewportFlyDown ),
+                                      readFlyAxis( EditorInputAction::ViewportFlyForward, EditorInputAction::ViewportFlyBack ) };
                 _camera.processFlyInput( pointer, flyAxes, deltaTime, _overlayBars._cameraSpeed );
             }
             else
@@ -214,11 +213,11 @@ namespace sw::editor
             toggleMaximize();
         // 직교 보기(Blender, Godot 키패드). 7 은 위, 1 은 앞, 3 은 오른쪽이고, 5 는 직교와 원근을 전환한다.
         if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportViewTop ) )
-            _camera.setOrthographicView( EditorViewportClientInternal::kTopViewPitch, 0.0f );
+            _camera.setOrthographicView( kTopViewPitch, 0.0f );
         if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportViewFront ) )
             _camera.setOrthographicView( 0.0f, 0.0f );
         if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportViewRight ) )
-            _camera.setOrthographicView( 0.0f, -EditorViewportClientInternal::kSideViewYaw );
+            _camera.setOrthographicView( 0.0f, -kSideViewYaw );
         if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportToggleOrthographic ) )
             _camera.toggleOrthographic();
     }
@@ -268,8 +267,8 @@ namespace sw::editor
         {
             const float4x4& viewProj = frame._viewProj;
 
-            float32 arrView[EditorViewportClientInternal::kGizmoMatrixSize];
-            float32 arrProj[EditorViewportClientInternal::kGizmoMatrixSize];
+            float32 arrView[kViewportGizmoMatrixSize];
+            float32 arrProj[kViewportGizmoMatrixSize];
             EditorViewportProjection::storeGizmoMatrix( arrView, frame._view );
             EditorViewportProjection::storeGizmoMatrix( arrProj, frame._projection );
 
@@ -408,7 +407,7 @@ namespace sw::editor
 
         // 크기를 먼저 측정한다 — 제목 줄 · 이름 열 · 값 열 · 그래프.
         const float32                          lineHeight = ImGui::GetTextLineHeight();
-        const float32                          padding    = EditorViewportClientInternal::kHUDPadding.toScreen();
+        const float32                          padding    = kHUDPadding.toScreen();
         fixed_string<constant::buffer::kMax64> viewLine;
         formatstring( viewLine, "%.0f x %.0f", static_cast<float64>( canvasSize._x ),
                       static_cast<float64>( canvasSize._y ) );
@@ -429,18 +428,18 @@ namespace sw::editor
                 valueWidth = MathUtil::max( valueWidth, ImGui::CalcTextSize( writer.getLineAt( index )._value.c_str() ).x );
                 height += lineHeight;
             }
-            height += writer.hasGraph() ? EditorViewportClientInternal::kGraphHeight.toScreen() : 0.0f;
+            height += writer.hasGraph() ? kViewportGraphHeight.toScreen() : 0.0f;
         }
         if ( skippedProfilerSectionCount > 0 )
             height += lineHeight;
-        const float32 width = padding * 2.0f + labelWidth + EditorViewportClientInternal::kHUDColumnGap.toScreen() + valueWidth;
-        const float32 x0    = canvasPosition._x + canvasSize._x - topRightInset._x - width - EditorViewportClientInternal::kHUDMargin.toScreen();
-        const float32 y0    = canvasPosition._y + topRightInset._y + EditorViewportClientInternal::kHUDMargin.toScreen();
+        const float32 width = padding * 2.0f + labelWidth + kHUDColumnGap.toScreen() + valueWidth;
+        const float32 x0    = canvasPosition._x + canvasSize._x - topRightInset._x - width - kHUDMargin.toScreen();
+        const float32 y0    = canvasPosition._y + topRightInset._y + kHUDMargin.toScreen();
         const float32 boxH  = height + padding * 2.0f;
-        pDrawList->AddRectFilled( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBg" ) ), EditorViewportClientInternal::kBoxCornerRadius );
-        pDrawList->AddRect( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBorder" ) ), EditorViewportClientInternal::kBoxCornerRadius );
+        pDrawList->AddRectFilled( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBg" ) ), kBoxCornerRadius );
+        pDrawList->AddRect( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBorder" ) ), kBoxCornerRadius );
 
-        const float32 valueX = x0 + padding + labelWidth + EditorViewportClientInternal::kHUDColumnGap.toScreen();
+        const float32 valueX = x0 + padding + labelWidth + kHUDColumnGap.toScreen();
         float32       y      = y0 + padding;
         pDrawList->AddText( ImVec2{ x0 + padding, y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) ), "view" );
         pDrawList->AddText( ImVec2{ valueX, y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) ), viewLine.c_str() );
@@ -463,9 +462,9 @@ namespace sw::editor
             {
                 // 막대 그래프 — 값이 끝(getGraphMax)을 넘으면 꽉 찬 막대다.
                 const vector<float32>& listValue = writer.getGraph();
-                const float32          graphH    = EditorViewportClientInternal::kGraphHeight.toScreen();
+                const float32          graphH    = kViewportGraphHeight.toScreen();
                 const float32          barWidth  = ( width - padding * 2.0f ) / static_cast<float32>( MathUtil::max( listValue.size(), size_t{ 1 } ) );
-                const float32          maxValue  = MathUtil::max( writer.getGraphMax(), EditorViewportClientInternal::kMinGraphMax );
+                const float32          maxValue  = MathUtil::max( writer.getGraphMax(), kMinGraphMax );
                 for ( size_t index = 0; index < listValue.size(); ++index )
                 {
                     const float32 ratio = MathUtil::clamp( listValue[index] / maxValue, 0.0f, 1.0f );
@@ -482,7 +481,7 @@ namespace sw::editor
             formatstring( note, "%# section(s) need the profiler", skippedProfilerSectionCount );
             pDrawList->AddText( ImVec2{ x0 + padding, y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) ), note.c_str() );
         }
-        return topRightInset._y + boxH + EditorViewportClientInternal::kHUDMargin.toScreen();
+        return topRightInset._y + boxH + kHUDMargin.toScreen();
     }
 
     EditorViewportClient::AssetPlacement::AssetPlacement()
@@ -544,13 +543,12 @@ namespace sw::editor
     void EditorViewportClient::AssetPlacement::drawGhost( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, const float4x4& viewProj, const string& assetPath,
                                                           const EditorPlacementGhost& ghost ) const
     {
-        const EditorPlacementHit& hit    = ghost._hit;
-        using Internal                   = EditorViewportClientInternal;
-        const ImVec2       mousePosition = ImGui::GetMousePos();
-        constexpr EditorPx kLabelOffset{ 16.0f };
-        const float32      labelOffset = kLabelOffset.toScreen();
-        const ImVec2       labelPosition{ mousePosition.x + labelOffset, mousePosition.y + labelOffset };
-        const string       fileName{ PathUtil::getFileNamePart( assetPath ) };
+        const EditorPlacementHit& hit           = ghost._hit;
+        const ImVec2              mousePosition = ImGui::GetMousePos();
+        constexpr EditorPx        kLabelOffset{ 16.0f };
+        const float32             labelOffset = kLabelOffset.toScreen();
+        const ImVec2              labelPosition{ mousePosition.x + labelOffset, mousePosition.y + labelOffset };
+        const string              fileName{ PathUtil::getFileNamePart( assetPath ) };
         EditorAutomationTags::record( "sceneView.placementGhost" );
 
         if ( ghost._bPlaceable == false )
@@ -574,20 +572,20 @@ namespace sw::editor
         const ImU32        markerColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Marker" ) );
         constexpr EditorPx kMarkerLineWidth{ 2.0f };
         const float32      lineWidth = kMarkerLineWidth.toScreen();
-        ImVec2             arrRing[Internal::kGhostRingSegments];
+        ImVec2             arrRing[kGhostRingSegments];
         uint32             ringCount = 0;
-        for ( uint32 index = 0; index < Internal::kGhostRingSegments; ++index )
+        for ( uint32 index = 0; index < kGhostRingSegments; ++index )
         {
-            const float32 angle = MathUtil::kTwoPi * static_cast<float32>( index ) / static_cast<float32>( Internal::kGhostRingSegments );
-            const float3  point = hit._position + ( tangent * MathUtil::cos( angle ) + bitangent * MathUtil::sin( angle ) ) * Internal::kGhostRingRadius;
+            const float32 angle = MathUtil::kTwoPi * static_cast<float32>( index ) / static_cast<float32>( kGhostRingSegments );
+            const float3  point = hit._position + ( tangent * MathUtil::cos( angle ) + bitangent * MathUtil::sin( angle ) ) * kGhostRingRadius;
             if ( EditorViewportProjectionUtil::projectPoint( viewProj, point, canvasPosition, canvasSize, arrRing[ringCount] ) )
                 ++ringCount;
         }
-        if ( ringCount == Internal::kGhostRingSegments )
+        if ( ringCount == kGhostRingSegments )
             pDrawList->AddPolyline( arrRing, static_cast<int32>( ringCount ), markerColor, ImDrawFlags_Closed, lineWidth );
         ImVec2 base{};
         ImVec2 tip{};
-        if ( EditorViewportProjectionUtil::projectSegment( viewProj, hit._position, hit._position + hit._normal * Internal::kGhostNormalLength, canvasPosition, canvasSize, base, tip ) )
+        if ( EditorViewportProjectionUtil::projectSegment( viewProj, hit._position, hit._position + hit._normal * kGhostNormalLength, canvasPosition, canvasSize, base, tip ) )
         {
             pDrawList->AddLine( base, tip, markerColor, lineWidth );
             constexpr EditorPx kMarkerRadius{ 3.0f };
@@ -597,7 +595,7 @@ namespace sw::editor
         // 앞쪽 화살표: 놓기 전에 고른 회전(요)이 어디를 보게 하는지 — 고리 면 위에서 회전만큼 돈 접선 방향이다.
         const float3 facing = tangent * MathUtil::cos( _stats._yaw ) + bitangent * MathUtil::sin( _stats._yaw );
         ImVec2       facingTip{};
-        if ( EditorViewportProjectionUtil::projectSegment( viewProj, hit._position, hit._position + facing * Internal::kGhostRingRadius, canvasPosition, canvasSize, base, facingTip ) )
+        if ( EditorViewportProjectionUtil::projectSegment( viewProj, hit._position, hit._position + facing * kGhostRingRadius, canvasPosition, canvasSize, base, facingTip ) )
             pDrawList->AddLine( base, facingTip, markerColor, lineWidth );
 
         const string text       = SW_LOCKEYFORMAT( "EdFormat", "PlacementOnSurface",
@@ -652,7 +650,7 @@ namespace sw::editor
             if ( pointer.isDragging( MouseButton::Left ) )
             {
                 const Color accent = SW_THEME_COLOR( "Base", "Accent" ); // 선택을 나타내는 상자라 강조색이다(앱 화면 규칙 — 강조색은 선택에)
-                pDrawList->AddRectFilled( ImVec2{ minPosition._x, minPosition._y }, ImVec2{ maxPosition._x, maxPosition._y }, EditorColorUtil::toImU32( Color{ accent._r, accent._g, accent._b, EditorViewportClientInternal::kMarqueeFillAlpha } ) );
+                pDrawList->AddRectFilled( ImVec2{ minPosition._x, minPosition._y }, ImVec2{ maxPosition._x, maxPosition._y }, EditorColorUtil::toImU32( Color{ accent._r, accent._g, accent._b, kMarqueeFillAlpha } ) );
                 pDrawList->AddRect( ImVec2{ minPosition._x, minPosition._y }, ImVec2{ maxPosition._x, maxPosition._y }, EditorColorUtil::toImU32( accent ) );
             }
             return;
@@ -683,7 +681,7 @@ namespace sw::editor
         // 피킹이 비싼 씬은 마우스가 움직이는 동안 0.1초에 한 번만 찾는다. 레이 피킹은 오브젝트 수에 비례하며, 8000개이면 Debug 에서 약 20 ms 가 걸린다.
         // 이때 마우스 위치를 기록하지 않고 반환하므로, 마우스가 멈춘 뒤 다음 기회에 마지막 위치로 다시 찾는다.
         const float64 now = ImGui::GetTime();
-        if ( _hoverPickDuration > EditorViewportClientInternal::kSlowHoverPick && Duration::fromSeconds( now - _lastHoverPickTime ) < EditorViewportClientInternal::kSlowHoverPickInterval )
+        if ( _hoverPickDuration > kSlowHoverPick && Duration::fromSeconds( now - _lastHoverPickTime ) < kSlowHoverPickInterval )
             return;
         _hoverMousePosition              = mouse;
         const MonotonicNanoseconds start = MonotonicClock::now();

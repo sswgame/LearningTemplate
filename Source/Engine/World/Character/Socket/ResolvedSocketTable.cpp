@@ -21,17 +21,14 @@ namespace sw
 
     namespace
     {
-        struct ResolvedSocketTableInternal
-        {
-            /** @brief 표면 소켓이 바인드 형상에서 표면을 찾는 거리입니다(이보다 멀면 본을 따릅니다). */
-            static constexpr float32 kSurfaceSearchDistance = 0.5f;
+        /** @brief 표면 소켓이 바인드 형상에서 표면을 찾는 거리입니다(이보다 멀면 본을 따릅니다). */
+        constexpr float32 kSurfaceSearchDistance = 0.5f;
 
-            static const hashed_string& getEmptyName()
-            {
-                static const hashed_string s_emptyName{};
-                return s_emptyName;
-            }
-        };
+        const hashed_string& getEmptyName()
+        {
+            static const hashed_string s_emptyName{};
+            return s_emptyName;
+        }
     } // namespace
 
     ResolvedSocketTable::ResolvedSocketTable()
@@ -126,7 +123,7 @@ namespace sw
             const float3           bindPoint = bindTransform.getTranslation();
             vector<SurfaceBinding> listBinding;
             SurfaceBinding::bindPoints( *pBindGeometry, bindSurface, vector_reference<const float3>( &bindPoint, 1 ),
-                                        ResolvedSocketTableInternal::kSurfaceSearchDistance, listBinding );
+                                        kSurfaceSearchDistance, listBinding );
             slot._surfaceBinding   = listBinding.front();
             slot._surfacePointBind = bindPoint;
         }
@@ -201,7 +198,7 @@ namespace sw
 
     const hashed_string& ResolvedSocketTable::getSocketName( SocketID socketID ) const
     {
-        return socketID.getValue() < _listSlot.size() ? _listSlot[socketID.getValue()]._fullName : ResolvedSocketTableInternal::getEmptyName();
+        return socketID.getValue() < _listSlot.size() ? _listSlot[socketID.getValue()]._fullName : getEmptyName();
     }
 
     const SocketDef* ResolvedSocketTable::findSocketDef( SocketID socketID ) const

@@ -16,21 +16,18 @@ namespace sw
 {
     namespace
     {
-        struct BitWriterInternal
+        /**
+         * @brief 가변 길이 정수 바이트를 @p reader 에서 읽어 @p outValue 에 담습니다. 깨진 값(64 비트를 넘거나 끝나지 않는다)이나 비트가 모자라면 false 이고 0 입니다.
+         * @details 규칙은 바이트 버퍼와 한 벌이다(`VarIntUtil::decodeVarUint64From`). 비트가 모자란 실패는 `readBits` 가 넘침으로도 표시한다.
+         */
+        [[nodiscard]] bool decodeVarUint( BitReader& reader, uint64& outValue )
         {
-            /**
-             * @brief 가변 길이 정수 바이트를 @p reader 에서 읽어 @p outValue 에 담습니다. 깨진 값(64 비트를 넘거나 끝나지 않는다)이나 비트가 모자라면 false 이고 0 입니다.
-             * @details 규칙은 바이트 버퍼와 한 벌이다(`VarIntUtil::decodeVarUint64From`). 비트가 모자란 실패는 `readBits` 가 넘침으로도 표시한다.
-             */
-            [[nodiscard]] static bool decodeVarUint( BitReader& reader, uint64& outValue )
+            return VarIntUtil::decodeVarUint64From( [&reader]( uint8& outByte )
             {
-                return VarIntUtil::decodeVarUint64From( [&reader]( uint8& outByte )
-                {
-                    outByte = static_cast<uint8>( reader.readBits( 8 ) );
-                    return reader.hasFailed() == false;
-                }, outValue );
-            }
-        };
+                outByte = static_cast<uint8>( reader.readBits( 8 ) );
+                return reader.hasFailed() == false;
+            }, outValue );
+        }
     } // namespace
 
     // ------------------------------------------------------------------------------
@@ -404,7 +401,7 @@ namespace sw
     {
         static_assert( std::is_same_v<T, uint64> || std::is_same_v<T, uint32> || std::is_same_v<T, int32> || std::is_same_v<T, int64>, "readVarUint takes uint64, uint32, int32 or int64" );
         uint64 value = 0;
-        if ( BitWriterInternal::decodeVarUint( *this, value ) == false )
+        if ( decodeVarUint( *this, value ) == false )
             _bOverflow = SW_TRUE;
         if constexpr ( std::is_same_v<T, uint64> )
         {

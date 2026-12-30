@@ -23,32 +23,32 @@ namespace sw
 {
     namespace
     {
-        struct StrandHairRendererInternal
-        {
-            static constexpr float32 kGravity = 9.81f;
-            /// @brief 바람 속도(m/s)를 가속도(m/s^2)로 바꾸는 항력 계수(1/s)입니다.
-            static constexpr float32 kWindDrag = 0.6f;
-            /// @brief 한 걸음의 상한(초)입니다. 긴 멈춤 뒤 첫 걸음이 머리카락을 날리지 않게 한다.
-            static constexpr float32 kMaxStepSeconds = 1.0f / 30.0f;
-            /// @brief 가닥 마디 하나의 정점 수(삼각형 둘)입니다. strand_hair.hlsl 의 kCornerTable 칸 수와 같다.
-            static constexpr uint32 kVertexPerSegment = 6;
-            static constexpr uint32 kGridCellCount    = SW_STRAND_HAIR_GRID_SIZE * SW_STRAND_HAIR_GRID_SIZE * SW_STRAND_HAIR_GRID_SIZE;
+        constexpr float32 kHairGravity = 9.81f;
 
-            /** @brief 그룸 하나의 디스패치 하나입니다. 상수 버퍼만 종류마다 다르고 나머지 바인딩은 같다. */
-            static bool dispatch( IRHICommandList& cmd, const ComputePipeline& pipeline, RHIBufferSRVIndex paramsCb, RHIBufferSRVIndex rest,
+        /// @brief 바람 속도(m/s)를 가속도(m/s^2)로 바꾸는 항력 계수(1/s)입니다.
+        constexpr float32 kWindDrag = 0.6f;
+
+        /// @brief 한 걸음의 상한(초)입니다. 긴 멈춤 뒤 첫 걸음이 머리카락을 날리지 않게 한다.
+        constexpr float32 kHairMaxStepSeconds = 1.0f / 30.0f;
+
+        /// @brief 가닥 마디 하나의 정점 수(삼각형 둘)입니다. strand_hair.hlsl 의 kCornerTable 칸 수와 같다.
+        constexpr uint32 kVertexPerSegment = 6;
+        constexpr uint32 kGridCellCount    = SW_STRAND_HAIR_GRID_SIZE * SW_STRAND_HAIR_GRID_SIZE * SW_STRAND_HAIR_GRID_SIZE;
+
+        /** @brief 그룸 하나의 디스패치 하나입니다. 상수 버퍼만 종류마다 다르고 나머지 바인딩은 같다. */
+        bool dispatchHairCompute( IRHICommandList& cmd, const ComputePipeline& pipeline, RHIBufferSRVIndex paramsCb, RHIBufferSRVIndex rest,
                                   RHIUnorderedAccessIndex state, RHIUnorderedAccessIndex density, uint32 threadCount )
-            {
-                ComputeShaderParameters<StrandHairSimulateShader> parameters;
-                parameters._strandHairParams = paramsCb;
-                parameters._restPoints       = rest;
-                parameters._state            = state;
-                parameters._density          = density;
-                if ( parameters.apply( cmd, pipeline ) == false )
-                    return false;
-                cmd.dispatchThreads( threadCount, 1, 1 );
-                return true;
-            }
-        };
+        {
+            ComputeShaderParameters<StrandHairSimulateShader> parameters;
+            parameters._strandHairParams = paramsCb;
+            parameters._restPoints       = rest;
+            parameters._state            = state;
+            parameters._density          = density;
+            if ( parameters.apply( cmd, pipeline ) == false )
+                return false;
+            cmd.dispatchThreads( threadCount, 1, 1 );
+            return true;
+        }
     } // namespace
 
     RHIPipelineStateDesc StrandHairRenderer::makePSODesc( const RHIPipelineStateDesc& opaqueDesc, const string& shaderPath )
@@ -165,7 +165,7 @@ namespace sw
         _shadowDrawCount.store( 0 );
         IRHIDevice&   device    = phase.getDevice();
         const bool    bCompute  = device.getCapabilities()._bCompute != SW_FALSE;
-        const float32 deltaTime = MathUtil::clamp( time - _previousTime, 0.0f, StrandHairRendererInternal::kMaxStepSeconds );
+        const float32 deltaTime = MathUtil::clamp( time - _previousTime, 0.0f, kHairMaxStepSeconds );
         _previousTime           = time;
         for ( Instance& instance : _listInstance )
         {
@@ -209,9 +209,9 @@ namespace sw
                 shadermath::GPUStrandHairParams params = instance._params;
                 params._strandHairMode                 = mode;
                 instance._arrParamsCb[mode].update( cmd, &params, sizeof( params ) );
-                const uint32 threadCount = mode == SW_STRAND_HAIR_MODE_CLEAR ? StrandHairRendererInternal::kGridCellCount : params._strandHairStrandCount;
-                if ( StrandHairRendererInternal::dispatch( cmd, pipeline, instance._arrParamsCb[mode]._index, instance._rest._srv, instance._state._uav,
-                                                           instance._density._uav, threadCount ) == false )
+                const uint32 threadCount = mode == SW_STRAND_HAIR_MODE_CLEAR ? kGridCellCount : params._strandHairStrandCount;
+                if ( dispatchHairCompute( cmd, pipeline, instance._arrParamsCb[mode]._index, instance._rest._srv, instance._state._uav,
+                                          instance._density._uav, threadCount ) == false )
                     break;
                 if ( mode == SW_STRAND_HAIR_MODE_SOLVE )
                     instance._bSimulated = true;
@@ -229,7 +229,7 @@ namespace sw
             if ( instance._bSimulated == false )
                 continue;
             cmd.bindStructuredBuffer( instance._state._srv, shaderslot::kPassBuffer );
-            cmd.drawInstanced( ( instance._shape._pointCount - 1 ) * StrandHairRendererInternal::kVertexPerSegment, instance._shape._strandCount, 0, 0 );
+            cmd.drawInstanced( ( instance._shape._pointCount - 1 ) * kVertexPerSegment, instance._shape._strandCount, 0, 0 );
         }
     }
 
@@ -298,14 +298,14 @@ namespace sw
 
         const float32 scale            = draw._world.getMaximumAxisLength();
         const float3  headCenter       = draw._world.getTranslation();
-        const float32 windAcceleration = wind._z * StrandHairRendererInternal::kWindDrag;
+        const float32 windAcceleration = wind._z * kWindDrag;
         const float32 velocityRatio    = 0.0f < instance._previousDelta ? deltaTime / instance._previousDelta : 0.0f;
         instance._previousDelta        = deltaTime;
 
         shadermath::GPUStrandHairParams& params = instance._params;
         params._strandHairWorld                 = draw._world;
         params._strandHairColorRoughness        = float4{ draw._color._x, draw._color._y, draw._color._z, draw._roughness };
-        params._strandHairAccelerationDelta     = float4{ wind._x * windAcceleration, -StrandHairRendererInternal::kGravity * draw._gravityScale, wind._y * windAcceleration, deltaTime };
+        params._strandHairAccelerationDelta     = float4{ wind._x * windAcceleration, -kHairGravity * draw._gravityScale, wind._y * windAcceleration, deltaTime };
         params._strandHairHead                  = float4{ headCenter._x, headCenter._y, headCenter._z, draw._shape._rootRadius * scale };
         params._strandHairControl               = float4{ draw._stiffness, draw._damping, velocityRatio, draw._width * scale };
         const float32 reach                     = instance._restReach * scale;
@@ -337,7 +337,7 @@ namespace sw
         const uint32 stateCount     = SW_STRAND_HAIR_HEADER_COUNT + pointCount + pointCount;
         const bool   bCreated       = instance._rest.ensureCapacity( &device, kStride, pointCount, kRHIStructuredReadUsage, true, false, listPoint.data() ) &&
                                       instance._state.ensureCapacity( &device, kStride, stateCount, kRHIStructuredReadWriteUsage, true, true, nullptr ) &&
-                                      instance._density.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ), StrandHairRendererInternal::kGridCellCount,
+                                      instance._density.ensureCapacity( &device, static_cast<uint32>( sizeof( uint32 ) ), kGridCellCount,
                                                                         kRHIStructuredReadWriteUsage, false, true, nullptr );
         bool         bParamsCreated = true;
         for ( RHIConstantBuffer& paramsCb : instance._arrParamsCb )

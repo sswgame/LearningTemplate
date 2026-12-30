@@ -18,31 +18,28 @@ namespace sw
 {
     namespace
     {
-        struct TelemetrySpoolInternal
+        /**
+         * @brief 지난 실행이 남긴 파일 하나와 정렬 열쇠입니다. 순서는 시각(초), 같으면 경로입니다.
+         * @details 시각은 정렬 전에 한 번 읽는다. 비교 안에서 읽으면 정렬 도중 다른 프로세스가 쓰거나 지운 파일의 값이 바뀌어 순서가 엇갈린다(std::sort 에서 정의되지 않은 동작).
+         */
+        struct LeftoverFile
         {
-            static bool isSpoolFile( string_view path )
+            uint64       _writeSeconds{ 0 }; ///< 그 사이 지워진 파일은 0 으로 맨 앞에 선다. 다음 정리가 목록에서 뺀다
+            AbsolutePath _path{};
+
+            static bool less( const LeftoverFile& lhs, const LeftoverFile& rhs )
             {
-                const string name{ PathUtil::getFileNamePart( path ) };
-                return StringUtil::startsWith( name, TelemetrySpool::kFilePrefix ) && StringUtil::endsWith( name, TelemetrySpool::kExtension );
+                if ( lhs._writeSeconds != rhs._writeSeconds )
+                    return lhs._writeSeconds < rhs._writeSeconds;
+                return lhs._path < rhs._path;
             }
-
-            /**
-             * @brief 지난 실행이 남긴 파일 하나와 정렬 열쇠입니다. 순서는 시각(초), 같으면 경로입니다.
-             * @details 시각은 정렬 전에 한 번 읽는다. 비교 안에서 읽으면 정렬 도중 다른 프로세스가 쓰거나 지운 파일의 값이 바뀌어 순서가 엇갈린다(std::sort 에서 정의되지 않은 동작).
-             */
-            struct LeftoverFile
-            {
-                uint64       _writeSeconds{ 0 }; ///< 그 사이 지워진 파일은 0 으로 맨 앞에 선다. 다음 정리가 목록에서 뺀다
-                AbsolutePath _path{};
-
-                static bool less( const LeftoverFile& lhs, const LeftoverFile& rhs )
-                {
-                    if ( lhs._writeSeconds != rhs._writeSeconds )
-                        return lhs._writeSeconds < rhs._writeSeconds;
-                    return lhs._path < rhs._path;
-                }
-            };
         };
+
+        bool isSpoolFile( string_view path )
+        {
+            const string name{ PathUtil::getFileNamePart( path ) };
+            return StringUtil::startsWith( name, TelemetrySpool::kFilePrefix ) && StringUtil::endsWith( name, TelemetrySpool::kExtension );
+        }
     } // namespace
 
     TelemetrySpool::TelemetrySpool()
@@ -77,7 +74,6 @@ namespace sw
 
     void TelemetrySpool::begin( const AbsolutePath& folder, const TelemetryContext& context )
     {
-        using Internal                = TelemetrySpoolInternal;
         const AbsolutePath folderPath = folder.join( {} );
 
         // 지난 실행이 닫지 못하고 남긴 파일까지 이어 받는다 — 동의가 켜지면 올리고, 동의가 꺼지면 지우기 일이 지운다. 폴더 읽기는 잠금 밖이다.
@@ -85,19 +81,19 @@ namespace sw
         vector<AbsolutePath> listFile;
         if ( FileUtil::isFolder( folderPath ) && FileUtil::collectFiles( folderPath, "", listFile, ScanDepth::TopOnly ) )
         {
-            vector<Internal::LeftoverFile> listSorted;
+            vector<LeftoverFile> listSorted;
             for ( const AbsolutePath& path : listFile )
             {
                 // 폴더 안 링크가 밖 파일을 가리키면 이어 받지 않는다 — 올리기는 이 목록의 파일을 읽어 보낸다.
-                if ( Internal::isSpoolFile( path.str() ) == false || FileUtil::isPathUnderFolder( folderPath, path ) == false )
+                if ( isSpoolFile( path.str() ) == false || FileUtil::isPathUnderFolder( folderPath, path ) == false )
                     continue;
                 FileStat     stat{};
                 const uint64 writeSeconds = FileUtil::tryGetFileStat( path, stat, FileUtil::StatTarget::FileOrFolder ) ? stat._writeTime / static_cast<uint64>( FileUtil::kFileTimeTicksPerSecond ) : 0;
-                listSorted.push_back( Internal::LeftoverFile{ writeSeconds, path } );
+                listSorted.push_back( LeftoverFile{ writeSeconds, path } );
             }
-            VectorUtil::sort( listSorted, &Internal::LeftoverFile::less );
+            VectorUtil::sort( listSorted, &LeftoverFile::less );
             listLeftover.reserve( listSorted.size() );
-            for ( Internal::LeftoverFile& leftover : listSorted )
+            for ( LeftoverFile& leftover : listSorted )
             {
                 listLeftover.push_back( std::move( leftover._path ) );
             }

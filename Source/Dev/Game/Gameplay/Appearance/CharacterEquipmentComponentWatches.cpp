@@ -24,43 +24,40 @@ namespace sw
 {
     namespace
     {
-        struct CharacterEquipmentComponentWatchesInternal
+        /** @brief 감시 값 `Equipment.BagItem` — 가방 칸(key, 0 부터)의 아이템 id 와 인스턴스 값 수(`<id>` · `<id> +N`)입니다. 비었으면 `(empty)` 입니다. */
+        [[nodiscard]] bool tryGetBagItem( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            /** @brief 감시 값 `Equipment.BagItem` — 가방 칸(key, 0 부터)의 아이템 id 와 인스턴스 값 수(`<id>` · `<id> +N`)입니다. 비었으면 `(empty)` 입니다. */
-            [[nodiscard]] static bool tryGetBagItem( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            const CharacterEquipmentComponent* pEquipment = query.findTargetComponent<CharacterEquipmentComponent>( outValue );
+            int32                              bagSlot    = 0;
+            if ( pEquipment == nullptr )
+                return false;
+            if ( pEquipment->isStarted() == false )
             {
-                const CharacterEquipmentComponent* pEquipment = query.findTargetComponent<CharacterEquipmentComponent>( outValue );
-                int32                              bagSlot    = 0;
-                if ( pEquipment == nullptr )
-                    return false;
-                if ( pEquipment->isStarted() == false )
-                {
-                    outValue.setText( "equipment not started" );
-                    return false;
-                }
-                if ( DevCommandRegistrySubsystem::readIntArgument( query._key, 0, pEquipment->requireBag().getSlotCount() - 1, bagSlot ) == false )
-                {
-                    outValue.setText( "key must be a bag slot index" );
-                    return false;
-                }
-                const InventorySlot& item = pEquipment->requireBag().getSlot( bagSlot );
-                if ( item.isEmpty() )
-                {
-                    outValue.setText( "(empty)" );
-                    return true;
-                }
-                const size_t                            valueCount = item.getCustomization().getCount();
-                fixed_string<constant::buffer::kMax256> text;
-                if ( valueCount == 0 )
-                    formatstring( text, "%#", item._itemID.c_str() );
-                else
-                    formatstring( text, "%# +%#", item._itemID.c_str(), static_cast<uint32>( valueCount ) );
-                outValue.setText( text.view() );
+                outValue.setText( "equipment not started" );
+                return false;
+            }
+            if ( DevCommandRegistrySubsystem::readIntArgument( query._key, 0, pEquipment->requireBag().getSlotCount() - 1, bagSlot ) == false )
+            {
+                outValue.setText( "key must be a bag slot index" );
+                return false;
+            }
+            const InventorySlot& item = pEquipment->requireBag().getSlot( bagSlot );
+            if ( item.isEmpty() )
+            {
+                outValue.setText( "(empty)" );
                 return true;
             }
-        };
+            const size_t                            valueCount = item.getCustomization().getCount();
+            fixed_string<constant::buffer::kMax256> text;
+            if ( valueCount == 0 )
+                formatstring( text, "%#", item._itemID.c_str() );
+            else
+                formatstring( text, "%# +%#", item._itemID.c_str(), static_cast<uint32>( valueCount ) );
+            outValue.setText( text.view() );
+            return true;
+        }
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( equipmentBagItem, "Equipment.BagItem", "Item in the equipment bag slot key ('<id>' or '<id> +N' with N instance values, '(empty)')",
-                               &CharacterEquipmentComponentWatchesInternal::tryGetBagItem, true, true, Simulation );
+                               &tryGetBagItem, true, true, Simulation );
 } // namespace sw

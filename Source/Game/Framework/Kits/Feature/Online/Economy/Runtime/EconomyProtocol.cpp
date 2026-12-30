@@ -8,26 +8,23 @@ namespace sw
 {
     namespace
     {
-        struct EconomyProtocolInternal
-        {
-            // 저장된 분개 키의 글 꼴이다. 더 긴 접두를 더하면 `kLongestScopePrefixSize`(스토어 이름 상한의 셈)를 함께 올린다.
-            static constexpr EnumArray<EconomyJournalScope, string_view> kArrScopePrefix = EnumArray<EconomyJournalScope, string_view>::makeKeyed( {
-                { EconomyJournalScope::Receipt,     "rcpt."},
-                {  EconomyJournalScope::Refund,   "refund."},
-                {EconomyJournalScope::Withdraw, "withdraw."},
-            } );
+        // 저장된 분개 키의 글 꼴이다. 더 긴 접두를 더하면 `kLongestScopePrefixSize`(스토어 이름 상한의 셈)를 함께 올린다.
+        constexpr EnumArray<EconomyJournalScope, string_view> kArrScopePrefix = EnumArray<EconomyJournalScope, string_view>::makeKeyed( {
+            { EconomyJournalScope::Receipt,     "rcpt."},
+            {  EconomyJournalScope::Refund,   "refund."},
+            {EconomyJournalScope::Withdraw, "withdraw."},
+        } );
 
-            static constexpr bool isLongestPrefixCounted()
+        constexpr bool isLongestPrefixCounted()
+        {
+            for ( const string_view prefix : kArrScopePrefix )
             {
-                for ( const string_view prefix : kArrScopePrefix )
-                {
-                    if ( prefix.size() > static_cast<size_t>( EconomyProtocol::kLongestScopePrefixSize ) )
-                        return false;
-                }
-                return true;
+                if ( prefix.size() > static_cast<size_t>( EconomyProtocol::kLongestScopePrefixSize ) )
+                    return false;
             }
-        };
-        static_assert( EconomyProtocolInternal::isLongestPrefixCounted(), "스토어 이름 상한(kMaxStoreNameSize)은 가장 긴 범위 접두로 셈한다. 더 긴 접두를 더하면 kLongestScopePrefixSize 를 올린다" );
+            return true;
+        }
+        static_assert( isLongestPrefixCounted(), "스토어 이름 상한(kMaxStoreNameSize)은 가장 긴 범위 접두로 셈한다. 더 긴 접두를 더하면 kLongestScopePrefixSize 를 올린다" );
     } // namespace
 
     const OnlineProtocolEntry EconomyProtocol::kOnlineEntry{ "Economy", EconomyProtocol::Table{} };
@@ -38,7 +35,7 @@ namespace sw
         const bool bPlainStoreName = storeName.empty() == false && storeName.find( '.' ) == string_view::npos;
         if ( scope == EconomyJournalScope::Count || bPlainStoreName == false )
             return nullopt;
-        string text{ EconomyProtocolInternal::kArrScopePrefix[scope] };
+        string text{ kArrScopePrefix[scope] };
         text.append( storeName );
         if ( LedgerJournalKey::isValidScope( text ) == false )
             return nullopt;

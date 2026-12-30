@@ -19,19 +19,16 @@ using namespace sw::editor;
 
 namespace
 {
-    struct UndoAssetRefTestInternal
+    /** @brief 단계 인자처럼 바이트로 적었다 다시 읽습니다. */
+    UndoAssetRef roundTripUndoAssetRef( const UndoAssetRef& value )
     {
-        /** @brief 단계 인자처럼 바이트로 적었다 다시 읽습니다. */
-        static UndoAssetRef roundTrip( const UndoAssetRef& value )
-        {
-            Archive archive;
-            editor::UndoStep::writeUndoArgument( archive, value );
-            Archive      reader( archive.getData(), archive.getSize() );
-            UndoAssetRef loaded;
-            SW_EXPECT_TRUE( editor::UndoStep::readUndoArgument( reader, loaded ) );
-            return loaded;
-        }
-    };
+        Archive archive;
+        editor::UndoStep::writeUndoArgument( archive, value );
+        Archive      reader( archive.getData(), archive.getSize() );
+        UndoAssetRef loaded;
+        SW_EXPECT_TRUE( editor::UndoStep::readUndoArgument( reader, loaded ) );
+        return loaded;
+    }
 } // namespace
 
 /**
@@ -49,7 +46,7 @@ SW_TEST_CASE( UndoAssetRefTest, ResolvesToTheCurrentPathAfterMove )
     const UndoAssetRef captured = UndoAssetRef::capture( "common/prefabs/old.prefab.xml" );
     SW_EXPECT_TRUE( AssetIndex::isReferenceText( captured.getText() ) );
     SW_EXPECT_TRUE( AssetIndex::move( "common/prefabs/old.prefab.xml", "common/prefabs/sub/new.prefab.xml" ) );
-    const optional<string> moved = UndoAssetRefTestInternal::roundTrip( captured ).resolve();
+    const optional<string> moved = roundTripUndoAssetRef( captured ).resolve();
     SW_REQUIRE_TRUE( moved.has_value() );
     SW_EXPECT_TRUE( *moved == "common/prefabs/sub/new.prefab.xml" );
 

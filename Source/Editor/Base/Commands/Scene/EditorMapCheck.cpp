@@ -23,20 +23,17 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorMapCheckInternal
-        {
-            /** @brief 검사 출처 번호의 표시 비트입니다(오브젝트 id 는 이 비트를 쓰지 않는다). */
-            static constexpr uint64 kCheckSourceBit = 1ull << 63u;
+        /** @brief 검사 출처 번호의 표시 비트입니다(오브젝트 id 는 이 비트를 쓰지 않는다). */
+        constexpr uint64 kCheckSourceBit = 1ull << 63u;
 
-            /** @brief 검사할 팩입니다: 활성 게임이 싣는 팩과, 그 의존 줄에 없지만 늘 함께 실리는 엔진 팩. 활성 게임이 없으면 비어 있습니다. */
-            static vector<string> collectCheckedPackRoots()
-            {
-                vector<string> listPackRoot = EditorPaths::collectGamePackRoots();
-                if ( listPackRoot.empty() == false )
-                    VectorUtil::addUnique( listPackRoot, string_view{ constant::path::kEnginePack } );
-                return listPackRoot;
-            }
-        };
+        /** @brief 검사할 팩입니다: 활성 게임이 싣는 팩과, 그 의존 줄에 없지만 늘 함께 실리는 엔진 팩. 활성 게임이 없으면 비어 있습니다. */
+        vector<string> collectCheckedPackRoots()
+        {
+            vector<string> listPackRoot = EditorPaths::collectGamePackRoots();
+            if ( listPackRoot.empty() == false )
+                VectorUtil::addUnique( listPackRoot, string_view{ constant::path::kEnginePack } );
+            return listPackRoot;
+        }
     } // namespace
 
     SW_DEFINE_REGISTRY( EditorMapCheckRegistration::getEntries, EditorExtensionRegistrationList, RegistrationOrder::ByOrderThenName );
@@ -57,12 +54,12 @@ namespace sw::editor
 
     uint64 EditorMapCheck::makeSourceID( string_view registrationID )
     {
-        return Hash::compute( registrationID, TextCase::Exact ) | EditorMapCheckInternal::kCheckSourceBit;
+        return Hash::compute( registrationID, TextCase::Exact ) | kCheckSourceBit;
     }
 
     bool EditorMapCheck::isCheckSource( uint64 sourceID )
     {
-        return ( sourceID & EditorMapCheckInternal::kCheckSourceBit ) != 0;
+        return ( sourceID & kCheckSourceBit ) != 0;
     }
 
     vector<string> EditorMapCheck::collectPackAssets( const vector<string>& listPackRoot )
@@ -92,7 +89,7 @@ namespace sw::editor
     {
         using MapCheckRegistry = NamedEntryRegistry<EditorMapCheckRegistration>;
         const Stopwatch                 stopwatch;
-        const vector<string>            listPackAsset = collectPackAssets( EditorMapCheckInternal::collectCheckedPackRoots() );
+        const vector<string>            listPackAsset = collectPackAssets( collectCheckedPackRoots() );
         SceneValidationIssuesSubsystem& log           = manager.getSubsystem<SceneValidationIssuesSubsystem>();
         uint32                          count         = 0;
         for ( uint32 index = 0; index < MapCheckRegistry::getCount(); ++index )

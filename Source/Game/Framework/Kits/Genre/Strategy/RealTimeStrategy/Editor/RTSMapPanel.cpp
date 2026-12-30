@@ -52,42 +52,41 @@ namespace sw::editor
             void drawBrush();
             void drawGrid();
 
+            static ImU32 findCellColor( uint8 cell );
+
         private:
             RTSMapViewModel        _viewModel;
             RTSMapViewModel::State _viewState;
         };
-
-        struct RTSMapPanelInternal
-        {
-            static ImU32 findCellColor( uint8 cell )
-            {
-                switch ( static_cast<RTSMapCellType>( cell ) )
-                {
-                    case RTSMapCellType::Ground:
-                    {
-                        return ImGui::GetColorU32( ImGuiCol_FrameBg );
-                    }
-                    case RTSMapCellType::Cliff:
-                    {
-                        return ImGui::GetColorU32( ImGuiCol_TextDisabled );
-                    }
-                    case RTSMapCellType::Water:
-                    {
-                        return ImGui::GetColorU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ) );
-                    }
-                    case RTSMapCellType::Resource:
-                    {
-                        return ImGui::GetColorU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ) );
-                    }
-                    case RTSMapCellType::Player:
-                    {
-                        return ImGui::GetColorU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ) );
-                    }
-                }
-                return ImGui::GetColorU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) ); // 둘째부터의 플레이어
-            }
-        };
     } // namespace
+
+    ImU32 RTSMapPanel::findCellColor( uint8 cell )
+    {
+        switch ( static_cast<RTSMapCellType>( cell ) )
+        {
+            case RTSMapCellType::Ground:
+            {
+                return ImGui::GetColorU32( ImGuiCol_FrameBg );
+            }
+            case RTSMapCellType::Cliff:
+            {
+                return ImGui::GetColorU32( ImGuiCol_TextDisabled );
+            }
+            case RTSMapCellType::Water:
+            {
+                return ImGui::GetColorU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Info" ) ) );
+            }
+            case RTSMapCellType::Resource:
+            {
+                return ImGui::GetColorU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ) );
+            }
+            case RTSMapCellType::Player:
+            {
+                return ImGui::GetColorU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ) );
+            }
+        }
+        return ImGui::GetColorU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) ); // 둘째부터의 플레이어
+    }
 
     RTSMapPanel::RTSMapPanel()
         : EditorPanel( EditorPanelOpenState::Closed )
@@ -165,7 +164,7 @@ namespace sw::editor
             for ( int32 x = 0; x < _viewState._width; ++x )
             {
                 const ImVec2 corner = computeCorner( x, y );
-                pDraw->AddRectFilled( corner, ImVec2{ corner.x + cell, corner.y + cell }, RTSMapPanelInternal::findCellColor( _viewState._listCell[MathUtil::multiplySize( y, _viewState._width ) + static_cast<size_t>( x )] ) );
+                pDraw->AddRectFilled( corner, ImVec2{ corner.x + cell, corner.y + cell }, findCellColor( _viewState._listCell[MathUtil::multiplySize( y, _viewState._width ) + static_cast<size_t>( x )] ) );
             }
         }
         for ( const int2& start : _viewState._listStart )

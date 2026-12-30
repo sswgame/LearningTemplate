@@ -14,34 +14,31 @@ namespace sw::editor
 {
     namespace
     {
-        struct AnimationGraphLayerEditModelInternal
-        {
-            /** @brief 스켈레톤을 고르지 않은 마스크의 첫 항목입니다. 빈 이름은 저장 · 되돌리기 글이 읽히지 않아 새 항목임이 드러나는 이름을 쓴다(파라미터의 `NewFloat` 과 같다). */
-            static constexpr const utf8* kNewBoneName = "NewBone";
-            /** @brief 클립 상태가 없는 그래프에서 새 레이어가 처음 가리키는 클립입니다. 까닭은 `kNewBoneName` 과 같다. */
-            static constexpr const utf8* kNewClipName = "NewClip";
+        /** @brief 스켈레톤을 고르지 않은 마스크의 첫 항목입니다. 빈 이름은 저장 · 되돌리기 글이 읽히지 않아 새 항목임이 드러나는 이름을 쓴다(파라미터의 `NewFloat` 과 같다). */
+        constexpr const utf8* kNewBoneName = "NewBone";
 
-            /** @brief 새 레이어의 클립입니다. 그래프의 첫 클립 상태이고, 없으면 `kNewClipName` 입니다. */
-            static hashed_string findFirstClipName( const AnimationGraphAsset& graph )
+        /** @brief 클립 상태가 없는 그래프에서 새 레이어가 처음 가리키는 클립입니다. 까닭은 `kNewBoneName` 과 같다. */
+        constexpr const utf8* kNewClipName = "NewClip";
+
+        /** @brief 새 레이어의 클립입니다. 그래프의 첫 클립 상태이고, 없으면 `kNewClipName` 입니다. */
+        hashed_string findFirstClipName( const AnimationGraphAsset& graph )
+        {
+            for ( const AnimationGraphNode& node : graph._listNode )
             {
-                for ( const AnimationGraphNode& node : graph._listNode )
-                {
-                    const bool bClipState = node.hasBlendSpace() == false && node.hasPoseNode() == false && node._name.empty() == false;
-                    if ( bClipState )
-                        return hashed_string( node._name );
-                }
-                return hashed_string( kNewClipName );
+                const bool bClipState = node.hasBlendSpace() == false && node.hasPoseNode() == false && node._name.empty() == false;
+                if ( bClipState )
+                    return hashed_string( node._name );
             }
-        };
+            return hashed_string( kNewClipName );
+        }
     } // namespace
 
     int32 AnimationGraphLayerEditModel::addLayer( AnimationGraphAsset& inoutGraph )
     {
-        using Internal = AnimationGraphLayerEditModelInternal;
         AnimationGraphLayerDef layer{};
         layer._name     = EditorNaming::makeUniqueInterned( "Layer", "", [&inoutGraph]( const hashed_string& name )
         { return inoutGraph.findLayer( name ) != nullptr; } );
-        layer._clipName = Internal::findFirstClipName( inoutGraph );
+        layer._clipName = findFirstClipName( inoutGraph );
         inoutGraph._listLayer.push_back( layer );
         return static_cast<int32>( inoutGraph._listLayer.size() ) - 1;
     }
@@ -104,7 +101,7 @@ namespace sw::editor
             return;
         }
         AnimationBoneMaskDef::Entry entry{};
-        entry._bone   = firstBoneName.empty() ? hashed_string( AnimationGraphLayerEditModelInternal::kNewBoneName ) : firstBoneName;
+        entry._bone   = firstBoneName.empty() ? hashed_string( kNewBoneName ) : firstBoneName;
         entry._weight = 1.0f;
         inoutMask._listEntry.push_back( entry );
     }

@@ -18,15 +18,12 @@ namespace sw
 {
     namespace
     {
-        struct NavAreaNameSourcesInternal
+        void collectNavAreaNames( vector<hashed_string>& outListName )
         {
-            static void collectNames( vector<hashed_string>& outListName )
-            {
-                PropertyNameSource::collectDefNames( NavMeshSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._listArea, outListName, NavigationConstant::kMaxAreaCount );
-            }
-        };
+            PropertyNameSource::collectDefNames( NavMeshSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._listArea, outListName, NavigationConstant::kMaxAreaCount );
+        }
     } // namespace
 
     SW_STATIC_REGISTRATION( PropertyNameSource, NavArea, "NavArea", "navigation areas (nav_mesh_settings.xml)",
-                            "it bakes as plain ground", PropertyNameEmpty::Allowed, &NavAreaNameSourcesInternal::collectNames ); // 빈 영역은 오브젝트의 영역을 그대로 둔다
+                            "it bakes as plain ground", PropertyNameEmpty::Allowed, &collectNavAreaNames ); // 빈 영역은 오브젝트의 영역을 그대로 둔다
 } // namespace sw

@@ -17,19 +17,16 @@ namespace sw
 {
     namespace
     {
-        struct FriendListScreenInternal
-        {
-            static constexpr const utf8* kFriendsName = "Friends";
+        constexpr const utf8* kFriendsName = "Friends";
 
-            static string makeRowText( const SocialPresence& entry )
-            {
-                LocalizedMessage row = entry._activity.empty() ? SW_LOCALIZED_MESSAGE( "FriendList", "Row" ) : SW_LOCALIZED_MESSAGE( "FriendList", "RowActivity" );
-                (void)row.addText( "account", to_string( entry._accountID ) ).addKey( "presence", LocalizedText::makeEnumKey( entry._status ) );
-                if ( entry._activity.empty() == false )
-                    (void)row.addText( "activity", entry._activity );
-                return row.str();
-            }
-        };
+        string makeFriendRowText( const SocialPresence& entry )
+        {
+            LocalizedMessage row = entry._activity.empty() ? SW_LOCALIZED_MESSAGE( "FriendList", "Row" ) : SW_LOCALIZED_MESSAGE( "FriendList", "RowActivity" );
+            (void)row.addText( "account", to_string( entry._accountID ) ).addKey( "presence", LocalizedText::makeEnumKey( entry._status ) );
+            if ( entry._activity.empty() == false )
+                (void)row.addText( "activity", entry._activity );
+            return row.str();
+        }
     } // namespace
 
     FriendListScreen::FriendListScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
@@ -57,7 +54,7 @@ namespace sw
 
     void FriendListScreen::bindRow( Widget& row, const SocialPresence& entry )
     {
-        static_cast<TextWidget&>( row ).setText( FriendListScreenInternal::makeRowText( entry ) );
+        static_cast<TextWidget&>( row ).setText( makeFriendRowText( entry ) );
     }
 
     optional<uint64> FriendListScreen::findModelRevision() const
@@ -80,11 +77,10 @@ namespace sw
 
     void FriendListScreen::rebuild()
     {
-        using Internal                 = FriendListScreenInternal;
         const FriendList* const pModel = _model.get();
         if ( pModel == nullptr )
             return;
-        ListViewWidget* pFriends = findListView( Internal::kFriendsName, pModel->getRevision() );
+        ListViewWidget* pFriends = findListView( kFriendsName, pModel->getRevision() );
         if ( pFriends == nullptr )
             return;
         // 줄은 목록이 보이는 만큼만 만들고 다시 쓴다(친구 수와 무관하다). 항목 수를 다시 넣으면 모든 줄을 다시 잇는다.

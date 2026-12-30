@@ -42,40 +42,38 @@ namespace sw::editor
 {
     namespace
     {
-        struct RagdollPreviewViewModelInternal
-        {
-            /// @brief 에셋 문서의 바디 목록 칸과 바디의 열쇠 칸입니다.
-            static constexpr string_view kBodyList = SW_PROPERTY_NAME_TEXT( PhysicsAsset, _listBody );
-            static constexpr string_view kBodyKey  = SW_PROPERTY_NAME_TEXT( PhysicsAssetBodyDef, _bone );
+        /// @brief 에셋 문서의 바디 목록 칸과 바디의 열쇠 칸입니다.
+        constexpr string_view kBodyList = SW_PROPERTY_NAME_TEXT( PhysicsAsset, _listBody );
+        constexpr string_view kBodyKey  = SW_PROPERTY_NAME_TEXT( PhysicsAssetBodyDef, _bone );
 
-            static void fillRows( const PhysicsAsset& asset, vector<RagdollPreviewViewModel::BodyRow>& outListRow )
+        /// @brief 충격의 방향입니다(월드, 길이 1). 옆으로 밀면서 조금 띄운다.
+        constexpr float3 kImpulseDirection{ 0.8f, 0.3f, 0.52f };
+
+        /// @brief 바닥 바디의 반 크기(미터)입니다. 위 면이 y = 0 이다.
+        constexpr float3 kRagdollFloorHalfExtents{ 3.0f, 0.5f, 3.0f };
+
+        void fillRagdollBodyRows( const PhysicsAsset& asset, vector<RagdollPreviewViewModel::BodyRow>& outListRow )
+        {
+            outListRow.clear();
+            for ( const PhysicsAssetBodyDef& body : asset._listBody )
             {
-                outListRow.clear();
-                for ( const PhysicsAssetBodyDef& body : asset._listBody )
+                RagdollPreviewViewModel::BodyRow& row = outListRow.emplace_back();
+                row._bone                             = body._bone.c_str();
+                row._hitZone                          = body._hitZone._name.c_str();
+                row._mass                             = body._mass;
+                row._jointType                        = body._joint._type;
+                for ( const PhysicsShapeDesc3D& shape : body._listShape )
                 {
-                    RagdollPreviewViewModel::BodyRow& row = outListRow.emplace_back();
-                    row._bone                             = body._bone.c_str();
-                    row._hitZone                          = body._hitZone._name.c_str();
-                    row._mass                             = body._mass;
-                    row._jointType                        = body._joint._type;
-                    for ( const PhysicsShapeDesc3D& shape : body._listShape )
-                    {
-                        if ( row._shapes.empty() == false )
-                            row._shapes += ", ";
-                        row._shapes += EnumNameCache::getEnumName( shape._type );
-                    }
+                    if ( row._shapes.empty() == false )
+                        row._shapes += ", ";
+                    row._shapes += EnumNameCache::getEnumName( shape._type );
                 }
             }
-
-            /// @brief 충격의 방향입니다(월드, 길이 1). 옆으로 밀면서 조금 띄운다.
-            static constexpr float3 kImpulseDirection{ 0.8f, 0.3f, 0.52f };
-            /// @brief 바닥 바디의 반 크기(미터)입니다. 위 면이 y = 0 이다.
-            static constexpr float3 kFloorHalfExtents{ 3.0f, 0.5f, 3.0f };
-        };
+        }
     } // namespace
 
     RagdollPreviewViewModel::RagdollPreviewViewModel()
-        : EditorReflectedItemModel{ RagdollPreviewViewModelInternal::kBodyList, RagdollPreviewViewModelInternal::kBodyKey }
+        : EditorReflectedItemModel{ kBodyList, kBodyKey }
         , _loadedDiskPath{}
         , _listBodyRow{}
         , _body{}
@@ -157,7 +155,7 @@ namespace sw::editor
     {
         const PhysicsAsset* pAsset = static_cast<const PhysicsAsset*>( _items.editDocument().getInstance() );
         if ( pAsset != nullptr )
-            RagdollPreviewViewModelInternal::fillRows( *pAsset, _listBodyRow );
+            fillRagdollBodyRows( *pAsset, _listBodyRow );
     }
 
     bool RagdollPreviewViewModel::tryGetSelectedBodyPose( Scene* pScene, float3& outPosition, quaternion& outRotation )
@@ -221,7 +219,7 @@ namespace sw::editor
 
     void RagdollPreviewViewModel::applyDocument( string_view path, RagdollPreviewDocument&& staged, ReadResult /*result*/ ) noexcept
     {
-        RagdollPreviewViewModelInternal::fillRows( *staged._pAsset, _listBodyRow );
+        fillRagdollBodyRows( *staged._pAsset, _listBodyRow );
         _selectedBody.clear();
         _loadedDiskPath = std::move( staged._diskPath );
         // 편집 사본은 원문을 못 읽거나 열지 못하면 비운다. 앞 에셋의 사본이 새 경로에 저장되지 않게 한다.
@@ -240,8 +238,8 @@ namespace sw::editor
         {
             // 보이는 바닥(환경)과 같은 높이의 정적 바디다 — 몸이 그 위에 쓰러진다. 층 · 재질은 컴포넌트 기본값을 쓴다.
             PhysicsShapeDesc3D floorBox;
-            floorBox._halfExtents   = RagdollPreviewViewModelInternal::kFloorHalfExtents;
-            floorBox._localPosition = float3{ 0.0f, -RagdollPreviewViewModelInternal::kFloorHalfExtents._y, 0.0f };
+            floorBox._halfExtents   = kRagdollFloorHalfExtents;
+            floorBox._localPosition = float3{ 0.0f, -kRagdollFloorHalfExtents._y, 0.0f };
             pBody->setShape( floorBox );
             pBody->setBodyType( PhysicsBodyType::Static );
         }
@@ -333,7 +331,7 @@ namespace sw::editor
         if ( pRagdoll == nullptr )
             return;
         const uint32 impulseBody = _selectedBody.isSet() ? static_cast<uint32>( _selectedBody.get() ) : 0u;
-        pRagdoll->startRagdoll( RagdollPreviewViewModelInternal::kImpulseDirection * _impulse, impulseBody );
+        pRagdoll->startRagdoll( kImpulseDirection * _impulse, impulseBody );
     }
 
     void RagdollPreviewViewModel::startPartialRagdoll( Scene* pScene ) const

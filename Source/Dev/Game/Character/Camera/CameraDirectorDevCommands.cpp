@@ -33,31 +33,28 @@ namespace sw
          * @details 프리셋마다 스크린샷을 찍으려면(시나리오 골든) 키를 누르지 않고 시점을 골라야 한다. 예전에는 테스트용 변수(`-gv_cameraPreset`)를 시작 때 컴포넌트가 읽었다 —
          *          묻는 쪽이 부르는 명령으로 바꿔 런타임 시작 경로에서 개발 분기를 뺐다(배포본에는 등록되지 않는다). 받은 디렉터가 하나도 없으면 오류다 — 틀린 화면으로 골든을 뜨지 않는다.
          */
-        struct CameraDirectorDevCommandsInternal
+        DevCommandResult runPreset( const vector<string>& listArgument )
         {
-            static DevCommandResult runPreset( const vector<string>& listArgument )
+            GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
+            if ( pManager == nullptr )
+                return DevCommandFailure::noActiveScene();
+            const hashed_string id( listArgument[0] );
+            uint32              applied = 0;
+            for ( CameraDirectorComponent* pDirector : pManager->getComponentRegistry().getAll<CameraDirectorComponent>() )
             {
-                GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
-                if ( pManager == nullptr )
-                    return DevCommandFailure::noActiveScene();
-                const hashed_string id( listArgument[0] );
-                uint32              applied = 0;
-                for ( CameraDirectorComponent* pDirector : pManager->getComponentRegistry().getAll<CameraDirectorComponent>() )
-                {
-                    const CameraComponent* pCamera  = pDirector->getOwner().getComponent<CameraComponent>();
-                    const bool             bCapture = pCamera != nullptr && pCamera->getRole() == CameraRole::Capture;
-                    if ( bCapture || pDirector->getCatalog().find( id ) == nullptr )
-                        continue;
-                    pDirector->startWithPreset( id );
-                    ++applied;
-                }
-                if ( applied == 0 )
-                    return DevCommandFailure::makeFormat( "camera.preset '%#': no camera director in the active scene has that preset", id.c_str() );
-                return DevCommandReply::okFormat( "camera.preset '%#': %# director(s)", id.c_str(), applied );
+                const CameraComponent* pCamera  = pDirector->getOwner().getComponent<CameraComponent>();
+                const bool             bCapture = pCamera != nullptr && pCamera->getRole() == CameraRole::Capture;
+                if ( bCapture || pDirector->getCatalog().find( id ) == nullptr )
+                    continue;
+                pDirector->startWithPreset( id );
+                ++applied;
             }
-        };
+            if ( applied == 0 )
+                return DevCommandFailure::makeFormat( "camera.preset '%#': no camera director in the active scene has that preset", id.c_str() );
+            return DevCommandReply::okFormat( "camera.preset '%#': %# director(s)", id.c_str(), applied );
+        }
     } // namespace
 
     SW_DEV_COMMAND( CameraPreset, "camera.preset", "camera.preset <id>", "Cut every camera director of the active scene (capture cameras excluded) that has this preset to it",
-                    &CameraDirectorDevCommandsInternal::runPreset );
+                    &runPreset );
 } // namespace sw

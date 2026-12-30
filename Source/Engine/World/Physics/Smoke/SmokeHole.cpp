@@ -10,49 +10,46 @@ namespace sw
 {
     namespace
     {
-        struct SmokeHoleInternal
-        {
-            static constexpr float32 kBlastHoldTime  = 1.5f;
-            static constexpr float32 kBlastRefill    = 2.5f;
-            static constexpr float32 kTracerHoldTime = 0.6f;
-            static constexpr float32 kTracerRefill   = 1.4f;
-            static constexpr float32 kSweepHoldTime  = 0.4f;
-            static constexpr float32 kSweepRefill    = 1.0f;
-            static constexpr float32 kWakeHoldTime   = 0.5f;
-            static constexpr float32 kWakeRefill     = 2.0f;
-            static constexpr float32 kEdgeSoftness   = SW_SMOKE_HOLE_SOFTNESS; ///< 가장자리에서 걷힘이 0 → 1 로 서는 폭(반경에 대한 비율, volumetric_fog.hlsl 과 같은 정의)
+        constexpr float32 kBlastHoldTime  = 1.5f;
+        constexpr float32 kBlastRefill    = 2.5f;
+        constexpr float32 kTracerHoldTime = 0.6f;
+        constexpr float32 kTracerRefill   = 1.4f;
+        constexpr float32 kSweepHoldTime  = 0.4f;
+        constexpr float32 kSweepRefill    = 1.0f;
+        constexpr float32 kWakeHoldTime   = 0.5f;
+        constexpr float32 kWakeRefill     = 2.0f;
+        constexpr float32 kEdgeSoftness   = SW_SMOKE_HOLE_SOFTNESS; ///< 가장자리에서 걷힘이 0 → 1 로 서는 폭(반경에 대한 비율, volumetric_fog.hlsl 과 같은 정의)
 
-            static SmokeHole makeHole( const float3& start, const float3& end, float32 radius, float32 holdTime, float32 refillTime )
-            {
-                SmokeHole hole{};
-                hole._start      = start;
-                hole._end        = end;
-                hole._radius     = radius;
-                hole._holdTime   = holdTime;
-                hole._refillTime = refillTime;
-                return hole;
-            }
-        };
+        SmokeHole makeSmokeHole( const float3& start, const float3& end, float32 radius, float32 holdTime, float32 refillTime )
+        {
+            SmokeHole hole{};
+            hole._start      = start;
+            hole._end        = end;
+            hole._radius     = radius;
+            hole._holdTime   = holdTime;
+            hole._refillTime = refillTime;
+            return hole;
+        }
     } // namespace
 
     SmokeHole SmokeHole::makeTracer( const float3& start, const float3& end )
     {
-        return SmokeHoleInternal::makeHole( start, end, kTracerRadius, SmokeHoleInternal::kTracerHoldTime, SmokeHoleInternal::kTracerRefill );
+        return makeSmokeHole( start, end, kTracerRadius, kTracerHoldTime, kTracerRefill );
     }
 
     SmokeHole SmokeHole::makeBlast( const float3& center, float32 radius )
     {
-        return SmokeHoleInternal::makeHole( center, center, radius, SmokeHoleInternal::kBlastHoldTime, SmokeHoleInternal::kBlastRefill );
+        return makeSmokeHole( center, center, radius, kBlastHoldTime, kBlastRefill );
     }
 
     SmokeHole SmokeHole::makeSweep( const float3& start, const float3& end )
     {
-        return SmokeHoleInternal::makeHole( start, end, kSweepRadius, SmokeHoleInternal::kSweepHoldTime, SmokeHoleInternal::kSweepRefill );
+        return makeSmokeHole( start, end, kSweepRadius, kSweepHoldTime, kSweepRefill );
     }
 
     SmokeHole SmokeHole::makeWake( const float3& start, const float3& end, float32 radius )
     {
-        return SmokeHoleInternal::makeHole( start, end, radius, SmokeHoleInternal::kWakeHoldTime, SmokeHoleInternal::kWakeRefill );
+        return makeSmokeHole( start, end, radius, kWakeHoldTime, kWakeRefill );
     }
 
     bool SmokeHole::isOrderedBefore( const SmokeHole& lhs, const SmokeHole& rhs )
@@ -76,7 +73,7 @@ namespace sw
 
     float32 SmokeHole::computeClearance( const float3& position ) const
     {
-        const float32 edge = _radius * SmokeHoleInternal::kEdgeSoftness;
+        const float32 edge = _radius * kEdgeSoftness;
         if ( edge <= 0.0f )
             return 0.0f;
         const float32 distance = MathUtil::sqrt( float3::getDistanceSquaredToSegment( position, _start, _end ) );

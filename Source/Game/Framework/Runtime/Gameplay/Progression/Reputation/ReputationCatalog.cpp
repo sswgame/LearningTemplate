@@ -31,16 +31,13 @@ namespace sw
 {
     namespace
     {
-        struct ReputationCatalogInternal
-        {
-            static constexpr int32 kUnknownMin = 0;
-            static constexpr int32 kUnknownMax = 1000;
+        constexpr int32 kUnknownMin = 0;
+        constexpr int32 kUnknownMax = 1000;
 
-            static void logActivityMissing( const hashed_string& factionID, const hashed_string& activityID )
-            {
-                SW_LOG_ERROR_ID( "Reputation.ActivityMissing", "[Reputation] 호감도 데이터의 세력 '%#' 에 활동 '%#' 이 없습니다", factionID.c_str(), activityID.c_str() );
-            }
-        };
+        void logActivityMissing( const hashed_string& factionID, const hashed_string& activityID )
+        {
+            SW_LOG_ERROR_ID( "Reputation.ActivityMissing", "[Reputation] 호감도 데이터의 세력 '%#' 에 활동 '%#' 이 없습니다", factionID.c_str(), activityID.c_str() );
+        }
     } // namespace
 
     XMLElementReadResult ReputationCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -152,8 +149,8 @@ namespace sw
     {
         const FactionDef*     pFaction = findFaction( factionID );
         Entry&                entry    = getOrCreateEntry( factionID );
-        const int32           minValue = pFaction != nullptr ? pFaction->_minValue : ReputationCatalogInternal::kUnknownMin;
-        const int32           maxValue = pFaction != nullptr ? pFaction->_maxValue : ReputationCatalogInternal::kUnknownMax;
+        const int32           minValue = pFaction != nullptr ? pFaction->_minValue : kUnknownMin;
+        const int32           maxValue = pFaction != nullptr ? pFaction->_maxValue : kUnknownMax;
         const optional<int32> oldTier  = computeTierIndex( pFaction, entry._bond._value );
         // 64 비트로 더한다(`BondValue::add`) — 미니게임 보상은 int32 끝값까지 넘기고, 읽은 값은 세력 범위 밖일 수 있다.
         const int64           changed = entry._bond.add( delta, minValue, maxValue );
@@ -216,7 +213,7 @@ namespace sw
     {
         const BondResult result = perform( factionID, activityID, day, pGift, giftQuality );
         if ( result == BondResult::UnknownActivity && _pCatalog->getAll().empty() == false )
-            ReputationCatalogInternal::logActivityMissing( factionID, activityID );
+            logActivityMissing( factionID, activityID );
         return result;
     }
 
@@ -243,7 +240,7 @@ namespace sw
             const hashed_string activityID{ pActivityID };
             if ( canPerform( factionID, activityID, 0 ) != BondResult::UnknownActivity )
                 continue; // 활동이 있는지만 본다 — 횟수 상한은 상관없다
-            ReputationCatalogInternal::logActivityMissing( factionID, activityID );
+            logActivityMissing( factionID, activityID );
             return false;
         }
         return true;

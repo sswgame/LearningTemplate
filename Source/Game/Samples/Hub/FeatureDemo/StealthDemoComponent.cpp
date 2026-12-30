@@ -24,16 +24,13 @@ namespace sw
 {
     namespace
     {
-        struct StealthDemoComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "FDST" };
+        constexpr StateFormatDesc kStealthDemoStateFormat{ "FDST" };
 
-            static HoldingCellComponent* findCell( GameObjectManager* pManager, const hashed_string& cellName )
-            {
-                GameObject* pCell = pManager != nullptr ? pManager->findGameObjectByName( cellName ) : nullptr;
-                return pCell != nullptr ? pCell->getComponent<HoldingCellComponent>() : nullptr;
-            }
-        };
+        HoldingCellComponent* findHoldingCell( GameObjectManager* pManager, const hashed_string& cellName )
+        {
+            GameObject* pCell = pManager != nullptr ? pManager->findGameObjectByName( cellName ) : nullptr;
+            return pCell != nullptr ? pCell->getComponent<HoldingCellComponent>() : nullptr;
+        }
     } // namespace
 
     StealthDemoComponent::StealthDemoComponent( GameObject& owner )
@@ -114,7 +111,7 @@ namespace sw
         if ( _escortCell.empty() )
             return;
         GameObject*           pPlayer = findPlayer();
-        HoldingCellComponent* pCell   = StealthDemoComponentInternal::findCell( findMutableManager(), _escortCell );
+        HoldingCellComponent* pCell   = findHoldingCell( findMutableManager(), _escortCell );
         const bool            bGone   = pPlayer == nullptr || pCell == nullptr;
         if ( bGone || _pCustody->findStage( pPlayer->getObjectID() ) != CustodyPhase::Arrested )
         {
@@ -168,7 +165,7 @@ namespace sw
     bool StealthDemoComponent::escort( const hashed_string& cellName )
     {
         const bool bArrested = _pCustody != nullptr && _pCustody->findStage( findPlayerID() ) == CustodyPhase::Arrested;
-        if ( bArrested == false || StealthDemoComponentInternal::findCell( findMutableManager(), cellName ) == nullptr )
+        if ( bArrested == false || findHoldingCell( findMutableManager(), cellName ) == nullptr )
             return false;
         _escortCell = cellName;
         return true;
@@ -178,7 +175,7 @@ namespace sw
     {
         GameObjectManager*    pManager = findMutableManager();
         GameObject*           pCaptive = pManager != nullptr ? pManager->findGameObjectByName( objectName ) : nullptr;
-        HoldingCellComponent* pCell    = StealthDemoComponentInternal::findCell( pManager, cellName );
+        HoldingCellComponent* pCell    = findHoldingCell( pManager, cellName );
         const bool            bMissing = pCaptive == nullptr || pCell == nullptr;
         if ( _pCustody == nullptr || bMissing )
             return false;
@@ -220,7 +217,7 @@ namespace sw
 
     void StealthDemoComponent::leaveCell( const hashed_string& cellName, bool bReturnBelongings )
     {
-        HoldingCellComponent* pCell   = StealthDemoComponentInternal::findCell( findMutableManager(), cellName );
+        HoldingCellComponent* pCell   = findHoldingCell( findMutableManager(), cellName );
         GameObject*           pPlayer = findPlayer();
         if ( pCell == nullptr || pPlayer == nullptr )
             return;
@@ -242,7 +239,7 @@ namespace sw
 
     void StealthDemoComponent::serializeGameState( StateIO& io )
     {
-        io.header( StealthDemoComponentInternal::kStateFormat );
+        io.header( kStealthDemoStateFormat );
         if ( io.isOk() == false )
             return;
         // 법 · 구금 객체는 판을 열 때 카탈로그로 만든다. 죄수 · 목격자 id 는 두 형식이 읽으며 지금 오브젝트 id 로 옮긴다.

@@ -25,31 +25,27 @@ namespace sw
 {
     namespace
     {
-        struct CinematicCameraComponentInternal
+        /**
+         * @brief 컷씬 디버거의 시네마틱 카메라 해석입니다 — 플레이어 옆 시네마틱 컴포넌트가 아는 컷 카메라와, 플레이어 카메라 매니저의 실제 블렌드 진행량(가중치)입니다.
+         * @details 엔진 시퀀서는 블렌드 시간만 알고 실제 섞임은 게임 프레임워크 카메라가 한다 — 그래서 이 키트가 제공자로 보탠다(`SequenceDiagnosticRegistration`).
+         */
+        [[nodiscard]] bool describeForSequenceDebugger( const SequencePlayerComponent& player, string& outText )
         {
-
-            /**
-             * @brief 컷씬 디버거의 시네마틱 카메라 해석입니다 — 플레이어 옆 시네마틱 컴포넌트가 아는 컷 카메라와, 플레이어 카메라 매니저의 실제 블렌드 진행량(가중치)입니다.
-             * @details 엔진 시퀀서는 블렌드 시간만 알고 실제 섞임은 게임 프레임워크 카메라가 한다 — 그래서 이 키트가 제공자로 보탠다(`SequenceDiagnosticRegistration`).
-             */
-            [[nodiscard]] static bool describeForSequenceDebugger( const SequencePlayerComponent& player, string& outText )
-            {
-                const CinematicCameraComponent* pCinematic = player.getOwner().getComponent<CinematicCameraComponent>();
-                const GameObjectManager*        pManager   = player.findManager();
-                if ( pCinematic == nullptr || pManager == nullptr )
-                    return false;
-                const CameraManagerComponent*            pCameraManager = CameraManagerComponent::findForPlayer( *pManager, pCinematic->getLocalPlayerIndex() );
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "Cut camera: %#", pCinematic->describeCurrentCutCamera() );
-                if ( pCameraManager != nullptr )
-                    textBuilder.appendFormat( "\nPlayer camera blend: %# (weight %#)", pCameraManager->isBlending() ? "blending" : "settled", pCameraManager->getBlendWeight() );
-                outText = textBuilder.toString();
-                return true;
-            }
-        };
+            const CinematicCameraComponent* pCinematic = player.getOwner().getComponent<CinematicCameraComponent>();
+            const GameObjectManager*        pManager   = player.findManager();
+            if ( pCinematic == nullptr || pManager == nullptr )
+                return false;
+            const CameraManagerComponent*            pCameraManager = CameraManagerComponent::findForPlayer( *pManager, pCinematic->getLocalPlayerIndex() );
+            StringBuilder<constant::buffer::kMax256> textBuilder;
+            textBuilder.appendFormat( "Cut camera: %#", pCinematic->describeCurrentCutCamera() );
+            if ( pCameraManager != nullptr )
+                textBuilder.appendFormat( "\nPlayer camera blend: %# (weight %#)", pCameraManager->isBlending() ? "blending" : "settled", pCameraManager->getBlendWeight() );
+            outText = textBuilder.toString();
+            return true;
+        }
     } // namespace
 
-    SW_STATIC_REGISTRATION( SequenceDiagnosticRegistration, cinematicCamera, "Cinematic camera", &CinematicCameraComponentInternal::describeForSequenceDebugger );
+    SW_STATIC_REGISTRATION( SequenceDiagnosticRegistration, cinematicCamera, "Cinematic camera", &describeForSequenceDebugger );
 
     CinematicCameraComponent::CinematicCameraComponent( GameObject& owner )
         : Component{ owner }

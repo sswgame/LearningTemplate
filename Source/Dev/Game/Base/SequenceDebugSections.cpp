@@ -22,59 +22,56 @@ namespace sw
 {
     namespace
     {
-        struct SequenceDebugSectionsInternal
+        /** @brief HUD 섹션 순서입니다(게임플레이 섹션 200..285 뒤). */
+        constexpr int32 kSequenceSectionOrder = 290;
+
+        void writeSequence( DebugHUDSectionWriter& writer )
         {
-            /** @brief HUD 섹션 순서입니다(게임플레이 섹션 200..285 뒤). */
-            static constexpr int32 kSectionOrder = 290;
-
-            static void writeSequence( DebugHUDSectionWriter& writer )
+            const SequencePlayerComponent* const pPlayer = GameplayDebugTarget::findInActiveScene<SequencePlayerComponent>( writer.getSceneIterationKey() );
+            if ( pPlayer == nullptr )
             {
-                const SequencePlayerComponent* const pPlayer = GameplayDebugTarget::findInActiveScene<SequencePlayerComponent>( writer.getSceneIterationKey() );
-                if ( pPlayer == nullptr )
-                {
-                    writer.addLine( "sequence", "none (no sequence player in the active scene)" );
-                    return;
-                }
-                const SequenceAsset& asset = pPlayer->getAsset();
-                writer.addLine( "target", pPlayer->getOwner().getName().view() );
-                writer.addLine( "state", pPlayer->isPlaying() ? "playing" : "stopped" );
-                fixed_string<constant::buffer::kMax64> frameText;
-                formatstring( frameText, "%# (%#..%#)", pPlayer->getCurrentFrame(), asset._frameMin, asset._frameMax );
-                writer.addLine( "frame", frameText.c_str() );
-
-                writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines - writer.getLineCount() );
-                vector<const SequenceTrackItem*> listActive;
-                asset.collectActiveItems( pPlayer->getCurrentFrame(), listActive );
-                for ( const SequenceTrackItem* pItem : listActive )
-                {
-                    writer.addLine( "item", string_view{ pItem->_name.c_str() } );
-                }
-                uint32 unboundCount = 0;
-                for ( const SequenceBinding& binding : asset._listBinding )
-                {
-                    if ( pPlayer->findBoundObject( binding._id ) == nullptr && asset.findSpawnItem( binding._id ) == nullptr )
-                        ++unboundCount;
-                }
-                fixed_string<constant::buffer::kMax64> bindings;
-                if ( unboundCount > 0 )
-                    formatstring( bindings, "%#, %# unbound", static_cast<uint64>( asset._listBinding.size() ), unboundCount );
-                else
-                    formatstring( bindings, "%#", static_cast<uint64>( asset._listBinding.size() ) );
-                writer.addLine( "bindings", bindings.view(), unboundCount > 0 ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
-
-                // 키트의 해석 — 그 키트 모듈이 올라와 있을 때만 제공자가 목록에 있다(창과 같은 등록표).
-                vector<const SequenceDiagnosticRegistration*> listProvider;
-                SequenceDiagnosticRegistry::collectProviders( listProvider );
-                string text;
-                for ( const SequenceDiagnosticRegistration* pProvider : listProvider )
-                {
-                    text.clear();
-                    if ( pProvider->_pDescribe( *pPlayer, text ) )
-                        writer.addLine( pProvider->_pName, text );
-                }
+                writer.addLine( "sequence", "none (no sequence player in the active scene)" );
+                return;
             }
-        };
+            const SequenceAsset& asset = pPlayer->getAsset();
+            writer.addLine( "target", pPlayer->getOwner().getName().view() );
+            writer.addLine( "state", pPlayer->isPlaying() ? "playing" : "stopped" );
+            fixed_string<constant::buffer::kMax64> frameText;
+            formatstring( frameText, "%# (%#..%#)", pPlayer->getCurrentFrame(), asset._frameMin, asset._frameMax );
+            writer.addLine( "frame", frameText.c_str() );
+
+            writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines - writer.getLineCount() );
+            vector<const SequenceTrackItem*> listActive;
+            asset.collectActiveItems( pPlayer->getCurrentFrame(), listActive );
+            for ( const SequenceTrackItem* pItem : listActive )
+            {
+                writer.addLine( "item", string_view{ pItem->_name.c_str() } );
+            }
+            uint32 unboundCount = 0;
+            for ( const SequenceBinding& binding : asset._listBinding )
+            {
+                if ( pPlayer->findBoundObject( binding._id ) == nullptr && asset.findSpawnItem( binding._id ) == nullptr )
+                    ++unboundCount;
+            }
+            fixed_string<constant::buffer::kMax64> bindings;
+            if ( unboundCount > 0 )
+                formatstring( bindings, "%#, %# unbound", static_cast<uint64>( asset._listBinding.size() ), unboundCount );
+            else
+                formatstring( bindings, "%#", static_cast<uint64>( asset._listBinding.size() ) );
+            writer.addLine( "bindings", bindings.view(), unboundCount > 0 ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
+
+            // 키트의 해석 — 그 키트 모듈이 올라와 있을 때만 제공자가 목록에 있다(창과 같은 등록표).
+            vector<const SequenceDiagnosticRegistration*> listProvider;
+            SequenceDiagnosticRegistry::collectProviders( listProvider );
+            string text;
+            for ( const SequenceDiagnosticRegistration* pProvider : listProvider )
+            {
+                text.clear();
+                if ( pProvider->_pDescribe( *pPlayer, text ) )
+                    writer.addLine( pProvider->_pName, text );
+            }
+        }
     } // namespace
 
-    SW_DEBUG_HUD_SECTION( sequence, "sequence", "Cutscene (playhead, items, bindings)", SequenceDebugSectionsInternal::kSectionOrder, DebugHUDSectionFlag::None, &SequenceDebugSectionsInternal::writeSequence );
+    SW_DEBUG_HUD_SECTION( sequence, "sequence", "Cutscene (playhead, items, bindings)", kSequenceSectionOrder, DebugHUDSectionFlag::None, &writeSequence );
 } // namespace sw

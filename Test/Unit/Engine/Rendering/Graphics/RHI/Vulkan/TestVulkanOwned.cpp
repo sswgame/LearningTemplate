@@ -19,33 +19,34 @@ using namespace sw;
 
 namespace
 {
-    struct VulkanOwnedTestInternal
+    /** @brief 놓인 핸들 번호를 놓인 순서로 적습니다. 부모 핸들 자리에 이 기록기를 넘깁니다. */
+    struct OwnedReleaseLog
     {
-        /** @brief 놓인 핸들 번호를 놓인 순서로 적습니다. 부모 핸들 자리에 이 기록기를 넘깁니다. */
-        struct Log
-        {
-            vector<uint32> _listReleased;
-        };
-        using Handle = const uint32*; ///< Vulkan 핸들처럼 포인터 꼴이다. 가리키는 값이 번호
-        struct Release
-        {
-            static void destroy( Log* pLog, Handle handle ) { pLog->_listReleased.push_back( *handle ); }
-        };
-        using Owned = VulkanOwned<Handle, Log*, Release>;
-        /** @brief 먼저 만든 것(부모 쪽)을 위에 적은 묶음입니다. */
-        struct HandlePair
-        {
-            Owned _parent;
-            Owned _child;
-        };
-
-        static constexpr uint32 kParentID = 1;
-        static constexpr uint32 kChildID  = 2;
+        vector<uint32> _listReleased;
     };
 
-    static_assert( std::is_copy_constructible_v<VulkanOwnedTestInternal::Owned> == false, "VulkanOwned must not be copyable" );
-    static_assert( std::is_copy_assignable_v<VulkanOwnedTestInternal::Owned> == false, "VulkanOwned must not be copy-assignable" );
-    static_assert( std::is_nothrow_move_constructible_v<VulkanOwnedTestInternal::Owned>, "VulkanOwned must move without throwing (vector growth moves it)" );
+    using FakeVulkanHandle = const uint32*; ///< Vulkan 핸들처럼 포인터 꼴이다. 가리키는 값이 번호
+
+    struct FakeVulkanRelease
+    {
+        static void destroy( OwnedReleaseLog* pLog, FakeVulkanHandle handle ) { pLog->_listReleased.push_back( *handle ); }
+    };
+
+    using FakeVulkanOwned = VulkanOwned<FakeVulkanHandle, OwnedReleaseLog*, FakeVulkanRelease>;
+
+    /** @brief 먼저 만든 것(부모 쪽)을 위에 적은 묶음입니다. */
+    struct HandlePair
+    {
+        FakeVulkanOwned _parent;
+        FakeVulkanOwned _child;
+    };
+
+    constexpr uint32 kParentID = 1;
+    constexpr uint32 kChildID  = 2;
+
+    static_assert( std::is_copy_constructible_v<FakeVulkanOwned> == false, "VulkanOwned must not be copyable" );
+    static_assert( std::is_copy_assignable_v<FakeVulkanOwned> == false, "VulkanOwned must not be copy-assignable" );
+    static_assert( std::is_nothrow_move_constructible_v<FakeVulkanOwned>, "VulkanOwned must move without throwing (vector growth moves it)" );
 } // namespace
 
 /**
@@ -54,16 +55,16 @@ namespace
  */
 SW_TEST_CASE( VulkanOwnedTest, ReleasesHeldHandleOnce )
 {
-    VulkanOwnedTestInternal::Log log;
+    OwnedReleaseLog log;
     {
-        VulkanOwnedTestInternal::Owned owned;
+        FakeVulkanOwned owned;
         SW_EXPECT_FALSE( owned.isValid() );
         owned.reset(); // 빈 객체는 놓을 것이 없다
         SW_EXPECT_EQUAL( size_t{ 0 }, log._listReleased.size() );
 
-        owned.attach( &log, &VulkanOwnedTestInternal::kParentID );
+        owned.attach( &log, &kParentID );
         SW_EXPECT_TRUE( owned.isValid() );
-        SW_EXPECT_TRUE( owned.get() == &VulkanOwnedTestInternal::kParentID );
+        SW_EXPECT_TRUE( owned.get() == &kParentID );
         owned.reset();
         SW_EXPECT_FALSE( owned.isValid() );
         SW_REQUIRE_EQUAL( size_t{ 1 }, log._listReleased.size() );
@@ -77,28 +78,28 @@ SW_TEST_CASE( VulkanOwnedTest, ReleasesHeldHandleOnce )
  */
 SW_TEST_CASE( VulkanOwnedTest, MoveTransfersOwnership )
 {
-    VulkanOwnedTestInternal::Log log;
+    OwnedReleaseLog log;
     {
-        VulkanOwnedTestInternal::Owned source;
-        source.attach( &log, &VulkanOwnedTestInternal::kParentID );
-        VulkanOwnedTestInternal::Owned moved{ std::move( source ) };
+        FakeVulkanOwned source;
+        source.attach( &log, &kParentID );
+        FakeVulkanOwned moved{ std::move( source ) };
         SW_EXPECT_FALSE( source.isValid() ); // NOLINT(bugprone-use-after-move): 이동 뒤 빈 상태가 계약이다
         SW_EXPECT_TRUE( moved.isValid() );
         SW_EXPECT_EQUAL( size_t{ 0 }, log._listReleased.size() );
 
-        VulkanOwnedTestInternal::Owned target;
-        target.attach( &log, &VulkanOwnedTestInternal::kChildID );
+        FakeVulkanOwned target;
+        target.attach( &log, &kChildID );
         target = std::move( moved );
         SW_REQUIRE_EQUAL( size_t{ 1 }, log._listReleased.size() );
-        SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kChildID, log._listReleased[0] );
-        SW_EXPECT_TRUE( target.get() == &VulkanOwnedTestInternal::kParentID );
+        SW_EXPECT_EQUAL( kChildID, log._listReleased[0] );
+        SW_EXPECT_TRUE( target.get() == &kParentID );
 
-        target.attach( &log, &VulkanOwnedTestInternal::kChildID );
+        target.attach( &log, &kChildID );
         SW_REQUIRE_EQUAL( size_t{ 2 }, log._listReleased.size() );
-        SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kParentID, log._listReleased[1] );
+        SW_EXPECT_EQUAL( kParentID, log._listReleased[1] );
     }
     SW_REQUIRE_EQUAL( size_t{ 3 }, log._listReleased.size() );
-    SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kChildID, log._listReleased[2] );
+    SW_EXPECT_EQUAL( kChildID, log._listReleased[2] );
 }
 
 /**
@@ -107,15 +108,15 @@ SW_TEST_CASE( VulkanOwnedTest, MoveTransfersOwnership )
  */
 SW_TEST_CASE( VulkanOwnedTest, MembersReleaseChildBeforeParent )
 {
-    VulkanOwnedTestInternal::Log    log;
-    VulkanOwnedTestInternal::HandlePair owner;
-    owner._parent.attach( &log, &VulkanOwnedTestInternal::kParentID );
-    owner._child.attach( &log, &VulkanOwnedTestInternal::kChildID );
+    OwnedReleaseLog    log;
+    HandlePair owner;
+    owner._parent.attach( &log, &kParentID );
+    owner._child.attach( &log, &kChildID );
 
     VulkanHandleRelease::destroyMembers( owner );
     SW_REQUIRE_EQUAL( size_t{ 2 }, log._listReleased.size() );
-    SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kChildID, log._listReleased[0] );
-    SW_EXPECT_EQUAL( VulkanOwnedTestInternal::kParentID, log._listReleased[1] );
+    SW_EXPECT_EQUAL( kChildID, log._listReleased[0] );
+    SW_EXPECT_EQUAL( kParentID, log._listReleased[1] );
     SW_EXPECT_FALSE( owner._parent.isValid() );
     SW_EXPECT_FALSE( owner._child.isValid() );
 

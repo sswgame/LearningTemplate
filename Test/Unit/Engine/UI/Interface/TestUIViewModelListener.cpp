@@ -13,28 +13,25 @@ using namespace sw;
 
 namespace
 {
-    struct UIViewModelListenerTestInternal
+    /** @brief 알림을 세는 관찰자입니다. 알림을 받으면 @p _pOther 의 구독을 풀어 그 관찰자가 사라진 것처럼 만듭니다. */
+    class RecordingViewModelListener : public IUIViewModelListener
     {
-        /** @brief 알림을 세는 관찰자입니다. 알림을 받으면 @p _pOther 의 구독을 풀어 그 관찰자가 사라진 것처럼 만듭니다. */
-        class Listener : public IUIViewModelListener
-        {
-        public:
-            Subscription _subscription;
-            Listener*    _pOther{ nullptr };
-            int32        _notifiedCount{ 0 };
-            int32        _notifiedAfterReleaseCount{ 0 };
+    public:
+        Subscription                _subscription;
+        RecordingViewModelListener* _pOther{ nullptr };
+        int32                       _notifiedCount{ 0 };
+        int32                       _notifiedAfterReleaseCount{ 0 };
 
-            void onViewModelDestroyed( UIViewModel& viewModel ) override
-            {
-                (void)viewModel;
-                ++_notifiedCount;
-                if ( _subscription.isActive() == false )
-                    ++_notifiedAfterReleaseCount; // 풀린 관찰자는 불리면 안 된다(쓰는 곳에서는 이미 해제된 객체다)
-                _subscription.reset();
-                if ( _pOther != nullptr )
-                    _pOther->_subscription.reset();
-            }
-        };
+        void onViewModelDestroyed( UIViewModel& viewModel ) override
+        {
+            (void)viewModel;
+            ++_notifiedCount;
+            if ( _subscription.isActive() == false )
+                ++_notifiedAfterReleaseCount; // 풀린 관찰자는 불리면 안 된다(쓰는 곳에서는 이미 해제된 객체다)
+            _subscription.reset();
+            if ( _pOther != nullptr )
+                _pOther->_subscription.reset();
+        }
     };
 } // namespace
 
@@ -44,8 +41,8 @@ namespace
  */
 SW_TEST_CASE( UIViewModelListenerTest, ObserverReleasedDuringDestroyNoticeIsNotCalled )
 {
-    UIViewModelListenerTestInternal::Listener first;
-    UIViewModelListenerTestInternal::Listener second;
+    RecordingViewModelListener first;
+    RecordingViewModelListener second;
     first._pOther = &second;
     {
         UIViewModel viewModel;
@@ -63,8 +60,8 @@ SW_TEST_CASE( UIViewModelListenerTest, ObserverReleasedDuringDestroyNoticeIsNotC
  */
 SW_TEST_CASE( UIViewModelListenerTest, ReleasedObserverIsNotNotified )
 {
-    UIViewModelListenerTestInternal::Listener first;
-    UIViewModelListenerTestInternal::Listener second;
+    RecordingViewModelListener first;
+    RecordingViewModelListener second;
     {
         UIViewModel viewModel;
         first._subscription  = viewModel.subscribeListener( first );

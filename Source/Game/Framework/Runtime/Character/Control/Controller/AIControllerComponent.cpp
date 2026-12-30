@@ -25,29 +25,26 @@ namespace sw
 {
     namespace
     {
-        struct AIControllerComponentInternal
-        {
-            /** @brief 이보다 짧은 이동 방향은 "서 있다" 로 봅니다(바라보기를 바꾸지 않는다). */
-            static constexpr float32         kMinMoveLength = MathUtil::kCoarseEpsilon;
-            static constexpr StateFormatDesc kStateFormat{ "AICS" };
+        /** @brief 이보다 짧은 이동 방향은 "서 있다" 로 봅니다(바라보기를 바꾸지 않는다). */
+        constexpr float32         kAIMinMoveLength = MathUtil::kCoarseEpsilon;
+        constexpr StateFormatDesc kAIControllerStateFormat{ "AICS" };
 
-            /** @brief 방금 한 판단(상태 이름 · 행동 트리의 머문 잎)을 비주얼 로거에 적습니다. 로거가 꺼져 있으면 하는 일이 없다. */
-            static void logDecision( const AIControllerComponent& controller, const PawnComponent& pawn )
-            {
-                IVisualLogger* const        pLogger  = GameInstanceSubsystem::findSubsystem<IVisualLogger>();
-                const GameObject&           owner    = pawn.getOwner();
-                const SceneComponent* const pScene   = pawn.findOwnerScene();
-                const bool                  bLogging = pLogger != nullptr && pLogger->isEnabled();
-                if ( bLogging == false || pScene == nullptr )
-                    return;
-                const BehaviorTreeRunner* const          pRunner = controller.getBehaviorTreeRunner();
-                const utf8* const                        pLeaf   = pRunner != nullptr ? pRunner->getActiveLeafName() : nullptr;
-                StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "%# / %#", controller.getStateName().c_str(), pLeaf != nullptr ? pLeaf : "-" );
-                pLogger->logText( owner.getObjectID(), hashed_string( AIControllerComponent::kDebugCategoryName ),
-                                  AbsolutePosition{ owner.getManager()->getWorldOrigin().toAbsolute( pScene->getWorldPosition() ) }, text.view(), float4( 1.0f, 1.0f, 1.0f, 1.0f ) );
-            }
-        };
+        /** @brief 방금 한 판단(상태 이름 · 행동 트리의 머문 잎)을 비주얼 로거에 적습니다. 로거가 꺼져 있으면 하는 일이 없다. */
+        void logDecision( const AIControllerComponent& controller, const PawnComponent& pawn )
+        {
+            IVisualLogger* const        pLogger  = GameInstanceSubsystem::findSubsystem<IVisualLogger>();
+            const GameObject&           owner    = pawn.getOwner();
+            const SceneComponent* const pScene   = pawn.findOwnerScene();
+            const bool                  bLogging = pLogger != nullptr && pLogger->isEnabled();
+            if ( bLogging == false || pScene == nullptr )
+                return;
+            const BehaviorTreeRunner* const          pRunner = controller.getBehaviorTreeRunner();
+            const utf8* const                        pLeaf   = pRunner != nullptr ? pRunner->getActiveLeafName() : nullptr;
+            StringBuilder<constant::buffer::kMax256> text;
+            text.appendFormat( "%# / %#", controller.getStateName().c_str(), pLeaf != nullptr ? pLeaf : "-" );
+            pLogger->logText( owner.getObjectID(), hashed_string( AIControllerComponent::kDebugCategoryName ),
+                              AbsolutePosition{ owner.getManager()->getWorldOrigin().toAbsolute( pScene->getWorldPosition() ) }, text.view(), float4( 1.0f, 1.0f, 1.0f, 1.0f ) );
+        }
 
         const StatefulComponentAutoRegister<AIControllerComponent> s_aIControllerComponentStateRegistration{ "AIControllerComponent" };
     } // namespace
@@ -160,7 +157,7 @@ namespace sw
         updateBlackboard( thinkContext, pawn );
         (void)_runner.tick( _blackboard, this, thinkContext._deltaTime.count() ); // 루트의 결과는 쓰지 않는다 — 잎이 이미 목표를 정했다
         if constexpr ( build::kShipping == false )
-            AIControllerComponentInternal::logDecision( *this, pawn );
+            logDecision( *this, pawn );
     }
 
     void AIControllerComponent::produceIntent( const ControlFrameContext& context, const PawnComponent& pawn, ControlIntent& outIntent )
@@ -183,8 +180,6 @@ namespace sw
 
     void AIControllerComponent::produceMove( const ControlFrameContext& context, const PawnComponent& pawn, ControlIntent& inoutIntent )
     {
-        using Internal = AIControllerComponentInternal;
-
         const SceneComponent* pScene = pawn.findOwnerScene();
         if ( pScene == nullptr )
             return;
@@ -200,12 +195,12 @@ namespace sw
         {
             const float3  toFocus    = _focusPoint - position;
             const float32 horizontal = float3::getHorizontalDistance( position, _focusPoint );
-            if ( horizontal > Internal::kMinMoveLength )
+            if ( horizontal > kAIMinMoveLength )
                 yaw = OrientationUtil::turnTowardAngle( yaw, OrientationUtil::computeYaw( toFocus ), maxStep );
             const float32 targetPitch = MathUtil::clamp( OrientationUtil::computePitch( toFocus ), -pawn.getMaxPitch(), pawn.getMaxPitch() );
             pitch                     = OrientationUtil::turnTowardAngle( pitch, targetPitch, maxStep );
         }
-        else if ( moveLength > Internal::kMinMoveLength )
+        else if ( moveLength > kAIMinMoveLength )
         {
             yaw   = OrientationUtil::turnTowardAngle( yaw, OrientationUtil::computeYaw( moveDirection ), maxStep );
             pitch = OrientationUtil::turnTowardAngle( pitch, 0.0f, maxStep );
@@ -304,7 +299,7 @@ namespace sw
         uint8         bHasFocus         = static_cast<uint8>( _bHasFocus );
         uint8         bDestinationSent  = static_cast<uint8>( _bDestinationSent );
         uint8         bStopPending      = static_cast<uint8>( _bStopPending );
-        io.header( AIControllerComponentInternal::kStateFormat );
+        io.header( kAIControllerStateFormat );
         blackboard.serializeState( io, origin );
         io.value( runnerState );
         io.value( stateName );

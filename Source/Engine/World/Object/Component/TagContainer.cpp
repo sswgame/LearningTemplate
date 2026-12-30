@@ -14,14 +14,14 @@ namespace sw
 {
     namespace
     {
-        struct TagContainerInternal
+        /** @brief 읽은 뒤 처리기입니다. 빈 글(`<item/>`)은 빈 태그로 읽힌다 — 선언되지 않은 이름은 TagID 처리기가 이미 로드 오류로 막았다. */
+        void normalizeRead( void* pValuePointer )
         {
-            /** @brief 읽은 뒤 처리기입니다. 빈 글(`<item/>`)은 빈 태그로 읽힌다 — 선언되지 않은 이름은 TagID 처리기가 이미 로드 오류로 막았다. */
-            static void normalizeRead( void* pValuePointer ) { static_cast<TagContainer*>( pValuePointer )->normalizeAndReport( "(read data)" ); }
-        };
+            static_cast<TagContainer*>( pValuePointer )->normalizeAndReport( "(read data)" );
+        }
     } // namespace
 
-    SW_SERIALIZE_POST_READ( sw::TagContainer, TagContainer, &TagContainerInternal::normalizeRead );
+    SW_SERIALIZE_POST_READ( sw::TagContainer, TagContainer, &normalizeRead );
 
     TagContainer::TagContainer( std::initializer_list<TagID> listTag )
     {

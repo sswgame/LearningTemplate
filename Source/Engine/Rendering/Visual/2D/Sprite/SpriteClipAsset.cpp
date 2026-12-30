@@ -27,10 +27,10 @@ namespace sw
             return value._x < 0.0f || value._y < 0.0f || value._z < 0.0f || value._w < 0.0f;
         }
 
-        struct SpriteClipAssetInternal
+        [[nodiscard]] bool loadSpriteClipAsset( const AssetID& assetID, SpriteClipAsset& outClip )
         {
-            [[nodiscard]] static bool load( const AssetID& assetID, SpriteClipAsset& outClip ) { return outClip.loadFromAsset( assetID ); }
-        };
+            return outClip.loadFromAsset( assetID );
+        }
     } // namespace
 
     bool SpriteClipAsset::loadFromAsset( const AssetID& assetID )
@@ -278,5 +278,5 @@ namespace sw
         return true;
     }
 
-    SW_SHARED_ASSET_CACHE( SpriteClipAsset, SpriteClipAsset, SpriteClipAsset::kAssetType.withLoader( AssetTypeLoader::with<SpriteClipAsset, &SpriteClipAssetInternal::load>( MemoryTag::Animation ) ) );
+    SW_SHARED_ASSET_CACHE( SpriteClipAsset, SpriteClipAsset, SpriteClipAsset::kAssetType.withLoader( AssetTypeLoader::with<SpriteClipAsset, &loadSpriteClipAsset>( MemoryTag::Animation ) ) );
 } // namespace sw

@@ -12,63 +12,62 @@ namespace sw
 {
     namespace
     {
-        struct CoasterTrainInternal
+        constexpr float32            kOpenEndTolerance = 0.01f; ///< 열린 코스의 끝에 닿았다고 보는 거리 여유(m)
+        constexpr float32            kInversionUpY     = -0.2f; ///< 좌석 위의 y 가 이보다 작으면 뒤집힌 것이다
+        constexpr float32            kUprightUpY       = 0.2f;  ///< 이보다 크면 바로 선 것이다
+        constexpr CoasterSegmentFlag kDrivenFlags      = EnumUtil::setFlag( EnumUtil::setFlag( CoasterSegmentFlag::Lift, CoasterSegmentFlag::Station ), CoasterSegmentFlag::Booster );
+
+        /** @brief 낙하 세기입니다. 꼭대기에서 `kDropThreshold` 넘게 내려가기 시작해 바닥을 찍고 `kDropRecovery` 올라오면 하나로 셉니다. */
+        struct DropTracker
         {
-            static constexpr float32            kOpenEndTolerance = 0.01f; ///< 열린 코스의 끝에 닿았다고 보는 거리 여유(m)
-            static constexpr float32            kDropThreshold    = 2.0f;  ///< 이만큼 넘게 내려가야 낙하로 센다(m)
-            static constexpr float32            kDropRecovery     = 1.0f;  ///< 바닥에서 이만큼 올라오면 낙하가 끝난 것이다(m)
-            static constexpr float32            kInversionUpY     = -0.2f; ///< 좌석 위의 y 가 이보다 작으면 뒤집힌 것이다
-            static constexpr float32            kUprightUpY       = 0.2f;  ///< 이보다 크면 바로 선 것이다
-            static constexpr CoasterSegmentFlag kDrivenFlags      = EnumUtil::setFlag( EnumUtil::setFlag( CoasterSegmentFlag::Lift, CoasterSegmentFlag::Station ), CoasterSegmentFlag::Booster );
+            float32 _peakHeight{ 0.0f };
+            float32 _valleyHeight{ 0.0f };
+            bool    _bFalling{ false };
 
-            /** @brief 낙하 세기입니다. 꼭대기에서 `kDropThreshold` 넘게 내려가기 시작해 바닥을 찍고 `kDropRecovery` 올라오면 하나로 셉니다. */
-            struct DropTracker
+            /** @brief 이번 걸음의 높이를 보탭니다. 낙하가 끝났으면 @p inoutStats 에 셉니다. */
+            void observe( float32 height, CoasterRideStats& inoutStats )
             {
-                float32 _peakHeight{ 0.0f };
-                float32 _valleyHeight{ 0.0f };
-                bool    _bFalling{ false };
-
-                /** @brief 이번 걸음의 높이를 보탭니다. 낙하가 끝났으면 @p inoutStats 에 셉니다. */
-                void observe( float32 height, CoasterRideStats& inoutStats )
+                if ( _bFalling == false )
                 {
-                    if ( _bFalling == false )
+                    if ( height > _peakHeight )
                     {
-                        if ( height > _peakHeight )
-                        {
-                            _peakHeight = height;
-                        }
-                        else if ( _peakHeight - height > kDropThreshold )
-                        {
-                            _bFalling     = true;
-                            _valleyHeight = height;
-                        }
-                        return;
-                    }
-                    if ( height < _valleyHeight )
-                    {
-                        _valleyHeight = height;
-                    }
-                    else if ( height - _valleyHeight > kDropRecovery )
-                    {
-                        countDrop( inoutStats );
-                        _bFalling   = false;
                         _peakHeight = height;
                     }
+                    else if ( _peakHeight - height > kDropThreshold )
+                    {
+                        _bFalling     = true;
+                        _valleyHeight = height;
+                    }
+                    return;
                 }
-
-                /** @brief 끝날 때 아직 떨어지는 중이면 그 낙하도 셉니다. */
-                void finish( CoasterRideStats& inoutStats ) const
+                if ( height < _valleyHeight )
                 {
-                    if ( _bFalling )
-                        countDrop( inoutStats );
+                    _valleyHeight = height;
                 }
-
-                void countDrop( CoasterRideStats& inoutStats ) const
+                else if ( height - _valleyHeight > kDropRecovery )
                 {
-                    ++inoutStats._dropCount;
-                    inoutStats._maxDropHeight = MathUtil::max( inoutStats._maxDropHeight, _peakHeight - _valleyHeight );
+                    countDrop( inoutStats );
+                    _bFalling   = false;
+                    _peakHeight = height;
                 }
-            };
+            }
+
+            /** @brief 끝날 때 아직 떨어지는 중이면 그 낙하도 셉니다. */
+            void finish( CoasterRideStats& inoutStats ) const
+            {
+                if ( _bFalling )
+                    countDrop( inoutStats );
+            }
+
+            void countDrop( CoasterRideStats& inoutStats ) const
+            {
+                ++inoutStats._dropCount;
+                inoutStats._maxDropHeight = MathUtil::max( inoutStats._maxDropHeight, _peakHeight - _valleyHeight );
+            }
+
+        private:
+            static constexpr float32 kDropThreshold = 2.0f; ///< 이만큼 넘게 내려가야 낙하로 센다(m)
+            static constexpr float32 kDropRecovery  = 1.0f; ///< 바닥에서 이만큼 올라오면 낙하가 끝난 것이다(m)
         };
     } // namespace
 
@@ -209,9 +208,9 @@ namespace sw
             return stats;                            // 매개변수가 거절되면 분석하지 않는다(`_bCompleted` 가 꺼진 채다 — 이유는 initialize 가 남겼다)
         const float32 deltaTime = params._fixedStep; // initialize 가 범위 안임을 봤다. 한 번에 한 번만 적분한다
 
-        float32                           travelled = 0.0f;
-        float32                           stillTime = 0.0f;
-        CoasterTrainInternal::DropTracker drop;
+        float32     travelled = 0.0f;
+        float32     stillTime = 0.0f;
+        DropTracker drop;
         drop._peakHeight   = train.getFrame()._position._y;
         drop._valleyHeight = drop._peakHeight;
         bool    bInverted  = false;
@@ -240,26 +239,26 @@ namespace sw
             }
 
             // 뒤집힘: 좌석 위가 땅을 향했다가(임계값 아래) 바로 서면(임계값 위) 하나로 센다.
-            if ( bInverted == false && frame._up._y < CoasterTrainInternal::kInversionUpY )
+            if ( bInverted == false && frame._up._y < kInversionUpY )
             {
                 bInverted = true;
                 ++stats._inversionCount;
             }
-            else if ( bInverted && frame._up._y > CoasterTrainInternal::kUprightUpY )
+            else if ( bInverted && frame._up._y > kUprightUpY )
             {
                 bInverted = false;
             }
 
             drop.observe( height, stats );
 
-            const bool bOpenEnd = track.isClosed() == false && train.getDistance() >= track.getLength() - CoasterTrainInternal::kOpenEndTolerance;
+            const bool bOpenEnd = track.isClosed() == false && train.getDistance() >= track.getLength() - kOpenEndTolerance;
             if ( train.getLapCount() >= 1 || bOpenEnd )
             {
                 stats._bCompleted = SW_TRUE;
                 break;
             }
 
-            const bool bDriven = EnumUtil::hasAnyFlag( frame._flags, CoasterTrainInternal::kDrivenFlags );
+            const bool bDriven = EnumUtil::hasAnyFlag( frame._flags, kDrivenFlags );
             stillTime          = ( MathUtil::abs( speed ) < params._stallSpeed && bDriven == false ) ? stillTime + deltaTime : 0.0f;
             if ( stillTime > stallSeconds )
             {

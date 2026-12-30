@@ -28,46 +28,43 @@ namespace sw
 {
     namespace
     {
-        struct ShooterViewComponentInternal
+        constexpr float32 kShooterMaxStepTime = 0.1f; ///< 긴 프레임을 자른다
+        constexpr float32 kShootPoseHold      = 0.2f; ///< 쏜 뒤 이만큼은 조준 자세를 지킨다(초)
+
+        /** @brief 프레임마다 쓰는 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 만들기는 전역 표 조회이고 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
+        struct ShooterViewNames
         {
-            static constexpr float32 kMaxStepTime   = 0.1f; ///< 긴 프레임을 자른다
-            static constexpr float32 kShootPoseHold = 0.2f; ///< 쏜 뒤 이만큼은 조준 자세를 지킨다(초)
+            hashed_string _strideScale{ RigStrideWarpingParams::kStrideScaleControl };
+            hashed_string _directionX{ RigStrideWarpingParams::kDirectionXControl };
+            hashed_string _directionZ{ RigStrideWarpingParams::kDirectionZControl };
 
-            /** @brief 프레임마다 쓰는 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 만들기는 전역 표 조회이고 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
-            struct Names
+            static const ShooterViewNames& get()
             {
-                hashed_string _strideScale{ RigStrideWarpingParams::kStrideScaleControl };
-                hashed_string _directionX{ RigStrideWarpingParams::kDirectionXControl };
-                hashed_string _directionZ{ RigStrideWarpingParams::kDirectionZControl };
-
-                static const Names& get()
-                {
-                    static const Names s_names{};
-                    return s_names;
-                }
-            };
-
-            /** @brief 이동 방향 · 앞 속도를 그래프의 `Move` 코드로 바꿉니다(앞은 빠르면 달리기). */
-            static float32 computeMoveCode( LocomotionDirection direction, float32 forwardSpeed, float32 runThreshold )
-            {
-                switch ( direction )
-                {
-                    case LocomotionDirection::Idle:
-                        return ShooterAnimationParameter::kMoveIdle;
-                    case LocomotionDirection::Forward:
-                        return forwardSpeed >= runThreshold ? ShooterAnimationParameter::kMoveRun : ShooterAnimationParameter::kMoveWalk;
-                    case LocomotionDirection::Backward:
-                        return ShooterAnimationParameter::kMoveBackward;
-                    case LocomotionDirection::Left:
-                        return ShooterAnimationParameter::kMoveLeft;
-                    case LocomotionDirection::Right:
-                        return ShooterAnimationParameter::kMoveRight;
-                    case LocomotionDirection::Airborne:
-                        return ShooterAnimationParameter::kMoveAir;
-                }
-                return ShooterAnimationParameter::kMoveIdle;
+                static const ShooterViewNames s_names{};
+                return s_names;
             }
         };
+
+        /** @brief 이동 방향 · 앞 속도를 그래프의 `Move` 코드로 바꿉니다(앞은 빠르면 달리기). */
+        float32 computeMoveCode( LocomotionDirection direction, float32 forwardSpeed, float32 runThreshold )
+        {
+            switch ( direction )
+            {
+                case LocomotionDirection::Idle:
+                    return ShooterAnimationParameter::kMoveIdle;
+                case LocomotionDirection::Forward:
+                    return forwardSpeed >= runThreshold ? ShooterAnimationParameter::kMoveRun : ShooterAnimationParameter::kMoveWalk;
+                case LocomotionDirection::Backward:
+                    return ShooterAnimationParameter::kMoveBackward;
+                case LocomotionDirection::Left:
+                    return ShooterAnimationParameter::kMoveLeft;
+                case LocomotionDirection::Right:
+                    return ShooterAnimationParameter::kMoveRight;
+                case LocomotionDirection::Airborne:
+                    return ShooterAnimationParameter::kMoveAir;
+            }
+            return ShooterAnimationParameter::kMoveIdle;
+        }
     } // namespace
 
     ShooterViewComponent::ShooterViewComponent( GameObject& owner )
@@ -269,11 +266,11 @@ namespace sw
         if ( pModifier == nullptr || pModifier->isRigReady() == false )
             return;
         // 프레임마다 부르므로 이름은 한 번만 intern 한다(`hashed_string` 만들기는 전역 표 조회다).
-        const ShooterViewComponentInternal::Names& names      = ShooterViewComponentInternal::Names::get();
-        const bool                                 bScale     = pModifier->setNodeControl( _strideNode, names._strideScale, strideScale );
-        const bool                                 bDirection = pModifier->setNodeControl( _strideNode, names._directionX, localVelocity._y ) && pModifier->setNodeControl( _strideNode, names._directionZ, localVelocity._x );
-        const bool                                 bMissing   = bScale == false || bDirection == false;
-        _lastStrideScale                                      = strideScale;
+        const ShooterViewNames& names      = ShooterViewNames::get();
+        const bool              bScale     = pModifier->setNodeControl( _strideNode, names._strideScale, strideScale );
+        const bool              bDirection = pModifier->setNodeControl( _strideNode, names._directionX, localVelocity._y ) && pModifier->setNodeControl( _strideNode, names._directionZ, localVelocity._x );
+        const bool              bMissing   = bScale == false || bDirection == false;
+        _lastStrideScale                   = strideScale;
         ++_strideAppliedCount;
         if ( bMissing && _bStrideErrorShown == SW_FALSE )
         {
@@ -330,7 +327,7 @@ namespace sw
         const bool        bPosed = pSource != nullptr && pScene != nullptr && context.getDeltaTime().count() > 0.0f && tryReadPose( *pSource, pose );
         if ( bPosed == false )
             return;
-        const GameSeconds      stepTime{ MathUtil::min( context.getDeltaTime().count(), ShooterViewComponentInternal::kMaxStepTime ) }; // 긴 프레임을 자른 게임 시간
+        const GameSeconds      stepTime{ MathUtil::min( context.getDeltaTime().count(), kShooterMaxStepTime ) }; // 긴 프레임을 자른 게임 시간
         const float32          step = stepTime.count();
         const optional<float3> gun  = findGunInBody();
         sampleGunJerk( gun, _locomotion.getDirection() != LocomotionDirection::Idle );
@@ -365,7 +362,7 @@ namespace sw
                                                                                 pose._bOnGround == SW_TRUE, _walkThreshold );
         const LocomotionDirection direction     = _locomotion.update( candidate, step );
         const float2              localVelocity = LocomotionMath::computeLocalVelocity( pose._velocity, _bodyYaw );
-        parameters.set( ShooterAnimationParameter::kMove, ShooterViewComponentInternal::computeMoveCode( direction, localVelocity._x, _runThreshold ) );
+        parameters.set( ShooterAnimationParameter::kMove, computeMoveCode( direction, localVelocity._x, _runThreshold ) );
         parameters.set( ShooterAnimationParameter::kDead, bAlive == false );
         // 발 미끄러짐 — 이동 클립의 발 속도에 실제 수평 속도를 맞추고(언리얼 재생 속도 매칭), 범위에 막힌 몫은 보폭 워핑이 맡는다. 쓰러지면 클립 그대로.
         const float3& velocity    = pose._velocity;
@@ -379,7 +376,7 @@ namespace sw
         // 상체 — 겨눈 자세는 늘, 쏘는 동작은 막 쏜 동안. 맞음 · 쓰러짐 동안은 비켜선다.
         const bool    bUpperBodyFree = bAlive && _hitTimer.isActive() == false;
         const float32 aimTarget      = bUpperBodyFree ? 1.0f : 0.0f;
-        const float32 shootTarget    = bUpperBodyFree && pose._timeSinceShot < ShooterViewComponentInternal::kShootPoseHold ? 1.0f : 0.0f;
+        const float32 shootTarget    = bUpperBodyFree && pose._timeSinceShot < kShootPoseHold ? 1.0f : 0.0f;
         _aimWeight                   = MathUtil::moveToward( _aimWeight, aimTarget, _layerBlendRate * step );
         _shootWeight                 = MathUtil::moveToward( _shootWeight, shootTarget, _layerBlendRate * 2.0f * step );
         // 레이어(클립 · 상체 마스크)는 그래프 데이터("layers" · "bone_masks")가 갖는다 — 코드는 가중치 파라미터만 쓴다.

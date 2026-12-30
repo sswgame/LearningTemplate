@@ -17,35 +17,34 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief 색 팽창 표입니다. */
-        struct RawImageDataInternal
-        {
-            /** @brief 색 팽창이 보는 8 이웃의 (x, y) 차이입니다. */
-            static constexpr int32 kArrNeighborOffset[8][2] = {
-                {-1, -1},
-                { 0, -1},
-                { 1, -1},
-                {-1,  0},
-                { 1,  0},
-                {-1,  1},
-                { 0,  1},
-                { 1,  1},
-            };
-
-            static constexpr float32 kByteToUnit = 1.0f / 255.0f; ///< 8 비트 채널 값을 0..1 로
-
-            // 노멀 맵 판별(`RawImageData::classifyContent`)의 표본 격자와 문턱입니다.
-            // 절차와 문턱 값은 Primal 엔진(MIT, Copyright (c) Arash Khatami)의 `ContentTools/NormalMapIdentification.cpp` 를 따랐다(코드는 새로 썼다).
-            static constexpr int32   kNormalGridSide         = 64;    ///< 한 변에서 뽑는 텍셀 수(64 × 64 = 4096 표본)
-            static constexpr uint32  kNormalMinUsedDivisor   = 4;     ///< 빈 칸을 뺀 표본이 전체의 1 / 4 에 못 미치면 판정하지 않는다
-            static constexpr float32 kNormalMinLength        = 0.7f;  ///< 텍셀 벡터 · 평균 벡터의 최소 길이(회색은 0)
-            static constexpr float32 kNormalMaxLength        = 1.1f;  ///< 평균 벡터의 최대 길이(흰색은 1.73)
-            static constexpr float32 kNormalMinAverageZ      = 0.8f;  ///< 평균 벡터를 정규화한 Z 의 최소값
-            static constexpr float32 kNormalMaxRejectedRatio = 0.33f; ///< 받은 표본에 대한 버린 표본(-Z · 짧은 벡터)의 최대 비율
-
-            /** @brief 0..255 채널 값(평균이면 소수)을 노멀 벡터 성분 -1..1 로 풉니다. */
-            static float32 decodeNormalComponent( float32 channelValue ) { return channelValue * kByteToUnit * 2.0f - 1.0f; }
+        /** @brief 색 팽창이 보는 8 이웃의 (x, y) 차이입니다. */
+        constexpr int32 kArrNeighborOffset[8][2] = {
+            {-1, -1},
+            { 0, -1},
+            { 1, -1},
+            {-1,  0},
+            { 1,  0},
+            {-1,  1},
+            { 0,  1},
+            { 1,  1},
         };
+
+        constexpr float32 kNormalByteToUnit = 1.0f / 255.0f; ///< 8 비트 채널 값을 0..1 로
+
+        // 노멀 맵 판별(`RawImageData::classifyContent`)의 표본 격자와 문턱입니다.
+        // 절차와 문턱 값은 Primal 엔진(MIT, Copyright (c) Arash Khatami)의 `ContentTools/NormalMapIdentification.cpp` 를 따랐다(코드는 새로 썼다).
+        constexpr int32   kNormalGridSide         = 64;    ///< 한 변에서 뽑는 텍셀 수(64 × 64 = 4096 표본)
+        constexpr uint32  kNormalMinUsedDivisor   = 4;     ///< 빈 칸을 뺀 표본이 전체의 1 / 4 에 못 미치면 판정하지 않는다
+        constexpr float32 kNormalMinLength        = 0.7f;  ///< 텍셀 벡터 · 평균 벡터의 최소 길이(회색은 0)
+        constexpr float32 kNormalMaxLength        = 1.1f;  ///< 평균 벡터의 최대 길이(흰색은 1.73)
+        constexpr float32 kNormalMinAverageZ      = 0.8f;  ///< 평균 벡터를 정규화한 Z 의 최소값
+        constexpr float32 kNormalMaxRejectedRatio = 0.33f; ///< 받은 표본에 대한 버린 표본(-Z · 짧은 벡터)의 최대 비율
+
+        /** @brief 0..255 채널 값(평균이면 소수)을 노멀 벡터 성분 -1..1 로 풉니다. */
+        float32 decodeNormalComponent( float32 channelValue )
+        {
+            return channelValue * kNormalByteToUnit * 2.0f - 1.0f;
+        }
     } // namespace
     bool RawImageData::tryReadImageSize( const uint8* pBuffer, size_t bufferSize, int32& outWidth, int32& outHeight )
     {
@@ -189,10 +188,10 @@ namespace sw::editor
             outListTexel.resize( texelCount );
             for ( size_t texelIndex = 0; texelIndex < texelCount; ++texelIndex )
             {
-                outListTexel[texelIndex] = float4{ static_cast<float32>( pDecoded[texelIndex * 4 + 0] ) * RawImageDataInternal::kByteToUnit,
-                                                   static_cast<float32>( pDecoded[texelIndex * 4 + 1] ) * RawImageDataInternal::kByteToUnit,
-                                                   static_cast<float32>( pDecoded[texelIndex * 4 + 2] ) * RawImageDataInternal::kByteToUnit,
-                                                   static_cast<float32>( pDecoded[texelIndex * 4 + 3] ) * RawImageDataInternal::kByteToUnit };
+                outListTexel[texelIndex] = float4{ static_cast<float32>( pDecoded[texelIndex * 4 + 0] ) * kNormalByteToUnit,
+                                                   static_cast<float32>( pDecoded[texelIndex * 4 + 1] ) * kNormalByteToUnit,
+                                                   static_cast<float32>( pDecoded[texelIndex * 4 + 2] ) * kNormalByteToUnit,
+                                                   static_cast<float32>( pDecoded[texelIndex * 4 + 3] ) * kNormalByteToUnit };
             }
             stbi_image_free( pDecoded );
         }
@@ -226,7 +225,7 @@ namespace sw::editor
         {
             const int32 x = static_cast<int32>( index ) % width;
             const int32 y = static_cast<int32>( index ) / width;
-            for ( const auto& offset : RawImageDataInternal::kArrNeighborOffset )
+            for ( const auto& offset : kArrNeighborOffset )
             {
                 const int32 nx      = x + offset[0];
                 const int32 ny      = y + offset[1];
@@ -350,9 +349,9 @@ namespace sw::editor
         if ( isValid() == false || _bytes.size() < pixelCount * kChannelCount )
             return ImageContentType::Unknown;
 
-        const int32   gridWidth        = MathUtil::min( _width, RawImageDataInternal::kNormalGridSide );
-        const int32   gridHeight       = MathUtil::min( _height, RawImageDataInternal::kNormalGridSide );
-        const float32 minLengthSquared = RawImageDataInternal::kNormalMinLength * RawImageDataInternal::kNormalMinLength;
+        const int32   gridWidth        = MathUtil::min( _width, kNormalGridSide );
+        const int32   gridHeight       = MathUtil::min( _height, kNormalGridSide );
+        const float32 minLengthSquared = kNormalMinLength * kNormalMinLength;
         uint32        acceptedCount    = 0;
         uint32        rejectedCount    = 0;
         uint32        arrSum[3]        = { 0, 0, 0 };
@@ -367,9 +366,9 @@ namespace sw::editor
                 const bool   bBlack = pTexel[0] == 0 && pTexel[1] == 0 && pTexel[2] == 0;
                 if ( pTexel[3] == 0 || bBlack )
                     continue; // 아틀라스 여백은 어느 쪽 증거도 아니다
-                const float32 x             = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( pTexel[0] ) );
-                const float32 y             = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( pTexel[1] ) );
-                const float32 z             = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( pTexel[2] ) );
+                const float32 x             = decodeNormalComponent( static_cast<float32>( pTexel[0] ) );
+                const float32 y             = decodeNormalComponent( static_cast<float32>( pTexel[1] ) );
+                const float32 z             = decodeNormalComponent( static_cast<float32>( pTexel[2] ) );
                 const float32 lengthSquared = x * x + y * y + z * z;
                 const bool    bOutward      = z >= 0.0f && lengthSquared >= minLengthSquared;
                 if ( bOutward == false )
@@ -386,21 +385,21 @@ namespace sw::editor
         }
 
         const uint32 sampleCount = static_cast<uint32>( gridWidth ) * static_cast<uint32>( gridHeight );
-        if ( ( acceptedCount + rejectedCount ) * RawImageDataInternal::kNormalMinUsedDivisor < sampleCount )
+        if ( ( acceptedCount + rejectedCount ) * kNormalMinUsedDivisor < sampleCount )
             return ImageContentType::Unknown;
         // 받은 표본이 없으면 버린 표본이 하나 이상이라 여기서 끝난다 — 아래 평균은 0 으로 나누지 않는다.
-        if ( static_cast<float32>( rejectedCount ) > static_cast<float32>( acceptedCount ) * RawImageDataInternal::kNormalMaxRejectedRatio )
+        if ( static_cast<float32>( rejectedCount ) > static_cast<float32>( acceptedCount ) * kNormalMaxRejectedRatio )
             return ImageContentType::Other;
 
         const float32 averageScale     = 1.0f / static_cast<float32>( acceptedCount );
-        const float32 x                = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( arrSum[0] ) * averageScale );
-        const float32 y                = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( arrSum[1] ) * averageScale );
-        const float32 z                = RawImageDataInternal::decodeNormalComponent( static_cast<float32>( arrSum[2] ) * averageScale );
+        const float32 x                = decodeNormalComponent( static_cast<float32>( arrSum[0] ) * averageScale );
+        const float32 y                = decodeNormalComponent( static_cast<float32>( arrSum[1] ) * averageScale );
+        const float32 z                = decodeNormalComponent( static_cast<float32>( arrSum[2] ) * averageScale );
         const float32 lengthSquared    = x * x + y * y + z * z;
-        const float32 maxLengthSquared = RawImageDataInternal::kNormalMaxLength * RawImageDataInternal::kNormalMaxLength;
+        const float32 maxLengthSquared = kNormalMaxLength * kNormalMaxLength;
         const bool    bUnitLength      = minLengthSquared <= lengthSquared && lengthSquared <= maxLengthSquared;
         // 정규화한 Z 가 문턱 이상인지를 제곱으로 본다(z ≥ 0 이라 부호가 남는다).
-        const bool bFacesOut = z >= 0.0f && z * z >= RawImageDataInternal::kNormalMinAverageZ * RawImageDataInternal::kNormalMinAverageZ * lengthSquared;
+        const bool bFacesOut = z >= 0.0f && z * z >= kNormalMinAverageZ * kNormalMinAverageZ * lengthSquared;
         return bUnitLength && bFacesOut ? ImageContentType::NormalMap : ImageContentType::Other;
     }
 } // namespace sw::editor

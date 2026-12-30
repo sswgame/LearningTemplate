@@ -23,10 +23,10 @@ namespace sw
 {
     namespace
     {
-        struct AssetLoadProfilerSubsystemInternal
+        float64 toMillis( uint64 nanos )
         {
-            static float64 toMillis( uint64 nanos ) { return static_cast<float64>( nanos ) / constant::time::kNanosecondsPerMillisecond; }
-        };
+            return static_cast<float64>( nanos ) / constant::time::kNanosecondsPerMillisecond;
+        }
 
         /**
          * @brief `-gv_assetLoadProfile=0` — 에셋 로드 기록을 끕니다(기본 켬, 로드마다 시계 몇 번이라 싸다).
@@ -90,7 +90,7 @@ namespace sw
         if ( bReport )
         {
             SW_LOG_INFO_ID( "AssetLoad.SyncInSceneUpdate", "[AssetLoad] %# '%#' was loaded synchronously on the game thread during the scene update (%# ms) - request it ahead (preload list) or asynchronously",
-                            pType, path, AssetLoadProfilerSubsystemInternal::toMillis( elapsedNanoseconds ) );
+                            pType, path, toMillis( elapsedNanoseconds ) );
         }
     }
 
@@ -193,7 +193,6 @@ namespace sw
 
     void AssetLoadProfilerSubsystem::report( const utf8* pTitle ) const
     {
-        using Internal = AssetLoadProfilerSubsystemInternal;
         vector<AssetLoadTypeSummary> listSummary;
         vector<AssetLoadRecord>      listSlowest;
         collectSummaries( listSummary );
@@ -207,18 +206,18 @@ namespace sw
         for ( const AssetLoadTypeSummary& summary : listSummary )
         {
             SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.TypeSummary", "[AssetLoad]   %# %# %# %# %# %# %# %# %# %#", summary._type.c_str(), summary._count, summary._asyncCount, summary._failedCount,
-                            summary._bytes, Internal::toMillis( summary.computeTotalNanoseconds() ),
-                            Internal::toMillis( summary._arrPhaseNanos[AssetLoadPhase::IO] ), Internal::toMillis( summary._arrPhaseNanos[AssetLoadPhase::Decode] ),
-                            Internal::toMillis( summary._arrPhaseNanos[AssetLoadPhase::Upload] ), Internal::toMillis( summary._maxTotalNanos ) );
+                            summary._bytes, toMillis( summary.computeTotalNanoseconds() ),
+                            toMillis( summary._arrPhaseNanos[AssetLoadPhase::IO] ), toMillis( summary._arrPhaseNanos[AssetLoadPhase::Decode] ),
+                            toMillis( summary._arrPhaseNanos[AssetLoadPhase::Upload] ), toMillis( summary._maxTotalNanos ) );
         }
         const SyncLoadTotal syncLoads = getSceneUpdateSyncLoads();
-        SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SceneUpdateSyncLoads", "[AssetLoad] sync loads during scene updates: %# (%# ms)", syncLoads._count, Internal::toMillis( syncLoads._nanoseconds ) );
+        SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SceneUpdateSyncLoads", "[AssetLoad] sync loads during scene updates: %# (%# ms)", syncLoads._count, toMillis( syncLoads._nanoseconds ) );
         SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SlowestTotalMsIo", "[AssetLoad] slowest — total_ms io_ms decode_ms upload_ms bytes async type path" );
         for ( const AssetLoadRecord& record : listSlowest )
         {
-            SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SlowestLoad", "[AssetLoad]   %# %# %# %# %# %# %# %#", Internal::toMillis( record.computeTotalNanoseconds() ),
-                            Internal::toMillis( record._arrPhaseNanos[AssetLoadPhase::IO] ), Internal::toMillis( record._arrPhaseNanos[AssetLoadPhase::Decode] ),
-                            Internal::toMillis( record._arrPhaseNanos[AssetLoadPhase::Upload] ), record._bytes, record._bAsync != SW_FALSE ? "async" : "sync",
+            SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SlowestLoad", "[AssetLoad]   %# %# %# %# %# %# %# %#", toMillis( record.computeTotalNanoseconds() ),
+                            toMillis( record._arrPhaseNanos[AssetLoadPhase::IO] ), toMillis( record._arrPhaseNanos[AssetLoadPhase::Decode] ),
+                            toMillis( record._arrPhaseNanos[AssetLoadPhase::Upload] ), record._bytes, record._bAsync != SW_FALSE ? "async" : "sync",
                             record._type.c_str(), record._path.c_str() );
         }
     }

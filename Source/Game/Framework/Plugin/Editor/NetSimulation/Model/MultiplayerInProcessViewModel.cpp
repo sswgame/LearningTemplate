@@ -17,11 +17,11 @@ namespace sw::editor
 {
     namespace
     {
-        struct MultiplayerInProcessViewModelInternal
+        /** @brief 이 확장의 에디터 서브시스템입니다(필수 — 확장이 올라와 있으면 있다). */
+        NetSimulationEditorSubsystem& getInProcessSession()
         {
-            /** @brief 이 확장의 에디터 서브시스템입니다(필수 — 확장이 올라와 있으면 있다). */
-            static NetSimulationEditorSubsystem& getSession() { return editor::EditorSubsystem::getSubsystem<NetSimulationEditorSubsystem>(); }
-        };
+            return editor::EditorSubsystem::getSubsystem<NetSimulationEditorSubsystem>();
+        }
     } // namespace
 
     MultiplayerInProcessViewModel::MultiplayerInProcessViewModel()
@@ -37,7 +37,7 @@ namespace sw::editor
         {
             outState._listGameName[index] = listGame[index]->_name;
         }
-        const NetSimulationEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
+        const NetSimulationEditorSubsystem& session = getInProcessSession();
         outState._lastError                         = _lastError;
         outState._maxClientCount                    = NetSimulationEditorSubsystem::kMaxClients;
         outState._bRunning                          = session.isRunning() ? SW_TRUE : SW_FALSE;
@@ -47,7 +47,7 @@ namespace sw::editor
 
     void MultiplayerInProcessViewModel::gatherWorlds( State& outState ) const
     {
-        const NetSimulationEditorSubsystem& session = MultiplayerInProcessViewModelInternal::getSession();
+        const NetSimulationEditorSubsystem& session = getInProcessSession();
         outState._inputFocus                        = session.getInputFocus();
         session.collectWorldIndices( outState._listWorldIndex );
     }
@@ -57,7 +57,7 @@ namespace sw::editor
         const vector<const NetSimulationGameEntry*>& listGame = NetSimulationGameRegistry::getGames();
         if ( gameIndex < 0 || static_cast<size_t>( gameIndex ) >= listGame.size() )
             return;
-        NetSimulationEditorSubsystem&      session = MultiplayerInProcessViewModelInternal::getSession();
+        NetSimulationEditorSubsystem&      session = getInProcessSession();
         NetSimulationEditorSubsystem::Desc settings;
         settings._gameName    = listGame[static_cast<size_t>( gameIndex )]->_name;
         settings._clientCount = clientCount;
@@ -69,12 +69,12 @@ namespace sw::editor
 
     void MultiplayerInProcessViewModel::stop()
     {
-        MultiplayerInProcessViewModelInternal::getSession().stop();
+        getInProcessSession().stop();
     }
 
     void MultiplayerInProcessViewModel::advance( float64 frameSeconds )
     {
-        (void)MultiplayerInProcessViewModelInternal::getSession().update( frameSeconds );
+        (void)getInProcessSession().update( frameSeconds );
     }
 
     void MultiplayerInProcessViewModel::recordGameInputFocused()
@@ -84,12 +84,12 @@ namespace sw::editor
 
     void MultiplayerInProcessViewModel::setInputFocus( int32 worldIndex )
     {
-        (void)MultiplayerInProcessViewModelInternal::getSession().setInputFocus( worldIndex );
+        (void)getInProcessSession().setInputFocus( worldIndex );
     }
 
     EditorPreviewViewport* MultiplayerInProcessViewModel::findViewport( int32 worldIndex )
     {
-        return MultiplayerInProcessViewModelInternal::getSession().findViewport( worldIndex );
+        return getInProcessSession().findViewport( worldIndex );
     }
 
     float2 MultiplayerInProcessViewModel::computeWorldViewSize( float2 available, int32 worldCount, float32 itemSpacingX, float32 lineHeight, float32 minHeight )

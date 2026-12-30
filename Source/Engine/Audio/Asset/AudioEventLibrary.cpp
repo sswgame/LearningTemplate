@@ -24,24 +24,21 @@ namespace sw
 {
     namespace
     {
-        struct AudioEventLibraryInternal
+        /** @brief 라이브러리 글입니다. 프리셋 이벤트는 부모 이벤트와의 차이이고, @p fieldWrite 가 `WriteAll` 면 나머지는 모든 칸을 쓴다(부모 파일과 견주는 글). 차이를 만들지 못하면 빈 글입니다. */
+        string makeAudioEventLibraryText( const AudioEventLibrary& library, const AssetFieldWrite fieldWrite )
         {
-            /** @brief 라이브러리 글입니다. 프리셋 이벤트는 부모 이벤트와의 차이이고, @p fieldWrite 가 `WriteAll` 면 나머지는 모든 칸을 쓴다(부모 파일과 견주는 글). 차이를 만들지 못하면 빈 글입니다. */
-            static string makeText( const AudioEventLibrary& library, const AssetFieldWrite fieldWrite )
-            {
-                const TypeInfo& type     = *AudioEventLibrary::StaticType();
-                const bool      bOmit    = fieldWrite == AssetFieldWrite::OmitDefaults;
-                string          fileText = XMLSerializer::serialize( &library, type, bOmit ? SerializeWriteParams().withoutDefaults() : SerializeWriteParams() );
-                const bool      bPreset  = ContainerUtil::containsIf( library._listEvent, []( const AudioEventDef& event )
-                { return event._parentEvent.empty() == false; } );
-                if ( bPreset == false )
-                    return fileText;
-                string presetText;
-                if ( AudioEventPresetText::writeDeltas( bOmit ? XMLSerializer::serialize( &library, type ) : fileText, fileText, presetText ) == false )
-                    return {}; // 부모 이벤트가 없는 라이브러리다 — 무엇이 없는지는 위가 알렸다
-                return presetText;
-            }
-        };
+            const TypeInfo& type     = *AudioEventLibrary::StaticType();
+            const bool      bOmit    = fieldWrite == AssetFieldWrite::OmitDefaults;
+            string          fileText = XMLSerializer::serialize( &library, type, bOmit ? SerializeWriteParams().withoutDefaults() : SerializeWriteParams() );
+            const bool      bPreset  = ContainerUtil::containsIf( library._listEvent, []( const AudioEventDef& event )
+            { return event._parentEvent.empty() == false; } );
+            if ( bPreset == false )
+                return fileText;
+            string presetText;
+            if ( AudioEventPresetText::writeDeltas( bOmit ? XMLSerializer::serialize( &library, type ) : fileText, fileText, presetText ) == false )
+                return {}; // 부모 이벤트가 없는 라이브러리다 — 무엇이 없는지는 위가 알렸다
+            return presetText;
+        }
     } // namespace
 
     bool AudioEventLibrary::loadFromAsset( const AssetID& assetID )
@@ -140,7 +137,7 @@ namespace sw
 
     string AudioEventLibrary::saveToString() const
     {
-        return AudioEventLibraryInternal::makeText( *this, AssetFieldWrite::OmitDefaults );
+        return makeAudioEventLibraryText( *this, AssetFieldWrite::OmitDefaults );
     }
 
     bool AudioEventLibrary::saveToAsset( const AbsolutePath& absPath ) const
@@ -169,7 +166,7 @@ namespace sw
                     DataInheritance::reportBaseNotFound( baseID, absPath.str() );
                     return false;
                 }
-                return AssetComposer::saveDelta( absPath, AudioEventLibraryInternal::makeText( *this, AssetFieldWrite::WriteAll ), AudioEventLibraryInternal::makeText( parent, AssetFieldWrite::WriteAll ),
+                return AssetComposer::saveDelta( absPath, makeAudioEventLibraryText( *this, AssetFieldWrite::WriteAll ), makeAudioEventLibraryText( parent, AssetFieldWrite::WriteAll ),
                                                  DataInheritanceSchema::makeFromType( *StaticType() ), baseID );
             }
         }

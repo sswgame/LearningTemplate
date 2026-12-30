@@ -18,68 +18,65 @@ namespace sw
 {
     namespace
     {
-        struct AdventureRegionCatalogInternal
+        /** @brief 자리 @p point 가 지역 경계 안인지 봅니다. 밖이면 @p context 에 오류를 적고 false 입니다. */
+        [[nodiscard]] bool validateInside( const AdventureRegionDef& region, const float2& point, const utf8* pWhat, ValidationContext& context )
         {
-            /** @brief 자리 @p point 가 지역 경계 안인지 봅니다. 밖이면 @p context 에 오류를 적고 false 입니다. */
-            [[nodiscard]] static bool validateInside( const AdventureRegionDef& region, const float2& point, const utf8* pWhat, ValidationContext& context )
+            if ( region.contains( point ) )
+                return true;
+            context.addError( "Adventure.RegionPointOutside", "<Region id=\"%#\">: %# (%#, %#) is outside the region bounds", region._id.c_str(), pWhat, point._x, point._y );
+            return false;
+        }
+
+        /** @brief 지역 하나의 자식(`<Camp>` · `<Beacon>` · `<Hall>` · `<Boss>` · `<Prop>` · `<Plate>` · `<Barrier>`)을 읽는 쪽입니다. 자리는 지역 경계 안이어야 한다. */
+        struct RegionReader
+        {
+            AdventureRegionDef& _region;
+
+            bool readBarrier( const XMLNode& node, ValidationContext& context )
             {
-                if ( region.contains( point ) )
-                    return true;
-                context.addError( "Adventure.RegionPointOutside", "<Region id=\"%#\">: %# (%#, %#) is outside the region bounds", region._id.c_str(), pWhat, point._x, point._y );
-                return false;
+                if ( GameDataXML::readInto( node, context, _region._listBarrier ) == false )
+                    return false;
+                const AdventureBarrierDef& barrier = _region._listBarrier.back();
+                return validateInside( _region, barrier._min, "barrier min", context ) && validateInside( _region, barrier._max, "barrier max", context );
             }
-
-            /** @brief 지역 하나의 자식(`<Camp>` · `<Beacon>` · `<Hall>` · `<Boss>` · `<Prop>` · `<Plate>` · `<Barrier>`)을 읽는 쪽입니다. 자리는 지역 경계 안이어야 한다. */
-            struct RegionReader
+            bool readCamp( const XMLNode& node, ValidationContext& context )
             {
-                AdventureRegionDef& _region;
-
-                bool readBarrier( const XMLNode& node, ValidationContext& context )
+                return XMLElementValueRead::read( _region._camp, node, context ) && validateInside( _region, _region._camp._position, "camp", context );
+            }
+            bool readBeacon( const XMLNode& node, ValidationContext& context )
+            {
+                return XMLElementValueRead::read( _region._beacon, node, context ) && validateInside( _region, _region._beacon._position, "beacon", context );
+            }
+            bool readHall( const XMLNode& node, ValidationContext& context )
+            {
+                return GameDataXML::readInto( node, context, _region._listHallSpawn ) && validateInside( _region, _region._listHallSpawn.back()._position, "hall spawn", context );
+            }
+            bool readBoss( const XMLNode& node, ValidationContext& context )
+            {
+                return GameDataXML::readInto( node, context, _region._listBossSpawn ) && validateInside( _region, _region._listBossSpawn.back()._position, "boss spawn", context );
+            }
+            bool readProp( const XMLNode& node, ValidationContext& context )
+            {
+                return GameDataXML::readInto( node, context, _region._listProp ) && validateInside( _region, _region._listProp.back()._position, "prop", context );
+            }
+            bool readPlate( const XMLNode& node, ValidationContext& context )
+            {
+                if ( GameDataXML::readInto( node, context, _region._listPlate ) == false || validateInside( _region, _region._listPlate.back()._position, "plate", context ) == false )
+                    return false;
+                const AdventurePuzzleDef& plate = _region._listPlate.back();
+                if ( plate._type != AdventurePuzzleType::Race )
+                    return true;
+                if ( plate._timeLimit <= Duration::zero() )
                 {
-                    if ( GameDataXML::readInto( node, context, _region._listBarrier ) == false )
-                        return false;
-                    const AdventureBarrierDef& barrier = _region._listBarrier.back();
-                    return validateInside( _region, barrier._min, "barrier min", context ) && validateInside( _region, barrier._max, "barrier max", context );
+                    context.addError( "Adventure.RaceWithoutTime", "<Plate id=\"%#\"> is a Race but has no time", plate._id.c_str() );
+                    return false;
                 }
-                bool readCamp( const XMLNode& node, ValidationContext& context )
-                {
-                    return XMLElementValueRead::read( _region._camp, node, context ) && validateInside( _region, _region._camp._position, "camp", context );
-                }
-                bool readBeacon( const XMLNode& node, ValidationContext& context )
-                {
-                    return XMLElementValueRead::read( _region._beacon, node, context ) && validateInside( _region, _region._beacon._position, "beacon", context );
-                }
-                bool readHall( const XMLNode& node, ValidationContext& context )
-                {
-                    return GameDataXML::readInto( node, context, _region._listHallSpawn ) && validateInside( _region, _region._listHallSpawn.back()._position, "hall spawn", context );
-                }
-                bool readBoss( const XMLNode& node, ValidationContext& context )
-                {
-                    return GameDataXML::readInto( node, context, _region._listBossSpawn ) && validateInside( _region, _region._listBossSpawn.back()._position, "boss spawn", context );
-                }
-                bool readProp( const XMLNode& node, ValidationContext& context )
-                {
-                    return GameDataXML::readInto( node, context, _region._listProp ) && validateInside( _region, _region._listProp.back()._position, "prop", context );
-                }
-                bool readPlate( const XMLNode& node, ValidationContext& context )
-                {
-                    if ( GameDataXML::readInto( node, context, _region._listPlate ) == false || validateInside( _region, _region._listPlate.back()._position, "plate", context ) == false )
-                        return false;
-                    const AdventurePuzzleDef& plate = _region._listPlate.back();
-                    if ( plate._type != AdventurePuzzleType::Race )
-                        return true;
-                    if ( plate._timeLimit <= Duration::zero() )
-                    {
-                        context.addError( "Adventure.RaceWithoutTime", "<Plate id=\"%#\"> is a Race but has no time", plate._id.c_str() );
-                        return false;
-                    }
-                    return validateInside( _region, plate._end, "race end", context );
-                }
-                bool readCell( const XMLNode& node, ValidationContext& context )
-                {
-                    return GameDataXML::readInto( node, context, _region._listCell ) && validateInside( _region, _region._listCell.back()._position, "cell", context );
-                }
-            };
+                return validateInside( _region, plate._end, "race end", context );
+            }
+            bool readCell( const XMLNode& node, ValidationContext& context )
+            {
+                return GameDataXML::readInto( node, context, _region._listCell ) && validateInside( _region, _region._listCell.back()._position, "cell", context );
+            }
         };
     } // namespace
 
@@ -130,7 +127,6 @@ namespace sw
 
     bool AdventureRegionCatalog::loadRegion( const XMLNode& node, ValidationContext& context )
     {
-        using Internal = AdventureRegionCatalogInternal;
         // 속성은 리플렉션 칸이다 — 빠진 경계 · 일어설 자리는 XMLFields.RequiredFieldMissing, 깨진 `x,z` 는 XMLFields.ValueUnreadable 로 이름과 함께 알린다.
         // 이 지역의 결과는 글에 지역 id 를 단다(출처 이름은 파일이다).
         PropertyReadResult<AdventureRegionDef> read   = XMLFields::readProperties<AdventureRegionDef>( node, context ); // 아래 람다가 잡으므로 구조적 바인딩으로 받지 않는다
@@ -145,20 +141,20 @@ namespace sw
             context.addError( "Adventure.RegionEmptyBounds", "<Region id=\"%#\">: min must be below max on both axes", pID );
             bValid = false;
         }
-        bValid = bValid && Internal::validateInside( region, region._respawn, "respawn", context );
+        bValid = bValid && validateInside( region, region._respawn, "respawn", context );
 
-        using Element                          = XMLCatalogElement<Internal::RegionReader>;
+        using Element                          = XMLCatalogElement<RegionReader>;
         static constexpr Element kArrElement[] = {
-            Element::of<&Internal::RegionReader::readCamp>( "Camp" ).once(),
-            Element::of<&Internal::RegionReader::readBeacon>( "Beacon" ).once(),
-            Element::of<&Internal::RegionReader::readHall>( "Hall" ),
-            Element::of<&Internal::RegionReader::readBoss>( "Boss" ),
-            Element::of<&Internal::RegionReader::readProp>( "Prop" ),
-            Element::of<&Internal::RegionReader::readPlate>( "Plate" ),
-            Element::of<&Internal::RegionReader::readCell>( "Cell" ),
-            Element::of<&Internal::RegionReader::readBarrier>( "Barrier" ),
+            Element::of<&RegionReader::readCamp>( "Camp" ).once(),
+            Element::of<&RegionReader::readBeacon>( "Beacon" ).once(),
+            Element::of<&RegionReader::readHall>( "Hall" ),
+            Element::of<&RegionReader::readBoss>( "Boss" ),
+            Element::of<&RegionReader::readProp>( "Prop" ),
+            Element::of<&RegionReader::readPlate>( "Plate" ),
+            Element::of<&RegionReader::readCell>( "Cell" ),
+            Element::of<&RegionReader::readBarrier>( "Barrier" ),
         };
-        Internal::RegionReader reader{ region };
+        RegionReader reader{ region };
         // 경계가 틀리면 자리 검사가 모두 틀리므로 자식은 읽지 않는다.
         bValid = bValid && XMLElementReadResult::readChildren( reader, node, context, kArrElement, XMLSourceText{} ).isClean();
         // 봉화 · 전투의 진행은 판 상태의 깃발로만 남는다 — 깃발이 없으면 켠 봉화 · 깬 전투를 다음에 알아보지 못한다.

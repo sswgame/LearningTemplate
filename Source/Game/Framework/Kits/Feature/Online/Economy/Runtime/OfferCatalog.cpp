@@ -37,34 +37,31 @@ namespace sw
             return true;
         }
 
-        struct OfferCatalogInternal
-        {
-            static constexpr int64 kMillisecondsPerDay = 86400000;
-            static constexpr int64 kDaysPerWeek        = 7;
-            static constexpr int64 kEpochDayOfWeek     = 3; ///< 1970-01-01 은 목요일이다(월요일이 0)
-            static constexpr int64 kMonthsPerYear      = 12;
-            static constexpr int64 kDecimalBase        = 10;
-            static constexpr int64 kPercentScale       = 10000;   ///< 1% 를 소수 넷째 자리까지 센 수
-            static constexpr int64 kOddsScale          = 1000000; ///< 100% 를 같은 눈금으로 센 수
+        constexpr int64 kOfferMillisecondsPerDay = 86400000;
+        constexpr int64 kOfferDaysPerWeek        = 7;
+        constexpr int64 kEpochDayOfWeek          = 3; ///< 1970-01-01 은 목요일이다(월요일이 0)
+        constexpr int64 kOfferMonthsPerYear      = 12;
+        constexpr int64 kOfferDecimalBase        = 10;
+        constexpr int64 kPercentScale            = 10000;   ///< 1% 를 소수 넷째 자리까지 센 수
+        constexpr int64 kOddsScale               = 1000000; ///< 100% 를 같은 눈금으로 센 수
 
-            /** @brief 확률 @p weight / @p total 을 백분율 글로 붙입니다. 끝의 0 은 하나만 남기고, 0 이 아닌 확률이 0 으로 보이지 않게 가장 작은 눈금으로 올립니다. */
-            static void appendPercent( StringBuilder<constant::buffer::kMax1024>& outText, int64 weight, int64 total )
+        /** @brief 확률 @p weight / @p total 을 백분율 글로 붙입니다. 끝의 0 은 하나만 남기고, 0 이 아닌 확률이 0 으로 보이지 않게 가장 작은 눈금으로 올립니다. */
+        void appendPercent( StringBuilder<constant::buffer::kMax1024>& outText, int64 weight, int64 total )
+        {
+            const int64 rounded  = ( weight * kOddsScale + total / 2 ) / total;
+            const int64 units    = rounded > 0 ? rounded : 1;
+            int64       divisor  = kPercentScale;
+            int64       fraction = units % kPercentScale;
+            outText.append( units / kPercentScale );
+            outText.append( "." );
+            do
             {
-                const int64 rounded  = ( weight * kOddsScale + total / 2 ) / total;
-                const int64 units    = rounded > 0 ? rounded : 1;
-                int64       divisor  = kPercentScale;
-                int64       fraction = units % kPercentScale;
-                outText.append( units / kPercentScale );
-                outText.append( "." );
-                do
-                {
-                    divisor /= kDecimalBase;
-                    outText.append( fraction / divisor );
-                    fraction %= divisor;
-                } while ( fraction != 0 );
-                outText.append( "%" );
-            }
-        };
+                divisor /= kOfferDecimalBase;
+                outText.append( fraction / divisor );
+                fraction %= divisor;
+            } while ( fraction != 0 );
+            outText.append( "%" );
+        }
 
         /** @brief 확률 항목 하나를 읽습니다. 자산 글은 원장 형식으로 검사합니다. */
         PropertyReadResult<OfferDrop> readOfferDrop( const XMLNode& node, ValidationContext& context )
@@ -149,14 +146,14 @@ namespace sw
                 text.append( ", " );
             bFirst = false;
             text.appendFormat( "%# x%# ", drop._assetID.getText(), drop._amount );
-            OfferCatalogInternal::appendPercent( text, drop._weight, total );
+            appendPercent( text, drop._weight, total );
         }
         return text.toString();
     }
 
     int64 OfferDef::computeLimitPeriodIndex( UnixMilliseconds now ) const
     {
-        const int64 day = MathUtil::floorDivide( now.count(), OfferCatalogInternal::kMillisecondsPerDay );
+        const int64 day = MathUtil::floorDivide( now.count(), kOfferMillisecondsPerDay );
         switch ( _limitPeriod )
         {
             case OfferLimitPeriod::Day:
@@ -165,7 +162,7 @@ namespace sw
             }
             case OfferLimitPeriod::Week:
             {
-                return MathUtil::floorDivide( day + OfferCatalogInternal::kEpochDayOfWeek, OfferCatalogInternal::kDaysPerWeek );
+                return MathUtil::floorDivide( day + kEpochDayOfWeek, kOfferDaysPerWeek );
             }
             case OfferLimitPeriod::Month:
             {
@@ -182,8 +179,8 @@ namespace sw
 
     int64 OfferDef::computeMonthIndex( UnixMilliseconds now )
     {
-        const CalendarDate date = CalendarDate::fromUnixDays( MathUtil::floorDivide( now.count(), OfferCatalogInternal::kMillisecondsPerDay ) );
-        return date._year * OfferCatalogInternal::kMonthsPerYear + date._month - 1;
+        const CalendarDate date = CalendarDate::fromUnixDays( MathUtil::floorDivide( now.count(), kOfferMillisecondsPerDay ) );
+        return date._year * kOfferMonthsPerYear + date._month - 1;
     }
 
     bool OfferCatalog::addOffer( const OfferDef& def )

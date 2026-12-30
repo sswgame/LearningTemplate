@@ -23,33 +23,30 @@ namespace sw::editor
 {
     namespace
     {
-        struct CollisionResponseEditModelInternal
-        {
-            // 물리 설정 파일의 칸 이름(반사 에셋이라 멤버 이름을 적는다).
-            static constexpr const utf8* kProfileName     = SW_PROPERTY_NAME_TEXT( CollisionProfileDef, _name );
-            static constexpr const utf8* kResponseList    = SW_PROPERTY_NAME_TEXT( CollisionProfileDef, _listResponse );
-            static constexpr const utf8* kResponseChannel = SW_PROPERTY_NAME_TEXT( CollisionResponseDef, _channel );
-            static constexpr const utf8* kResponseValue   = SW_PROPERTY_NAME_TEXT( CollisionResponseDef, _response );
+        // 물리 설정 파일의 칸 이름(반사 에셋이라 멤버 이름을 적는다).
+        constexpr const utf8* kProfileName     = SW_PROPERTY_NAME_TEXT( CollisionProfileDef, _name );
+        constexpr const utf8* kResponseList    = SW_PROPERTY_NAME_TEXT( CollisionProfileDef, _listResponse );
+        constexpr const utf8* kResponseChannel = SW_PROPERTY_NAME_TEXT( CollisionResponseDef, _channel );
+        constexpr const utf8* kResponseValue   = SW_PROPERTY_NAME_TEXT( CollisionResponseDef, _response );
 
-            /** @brief 이름이 @p elementName 이고 속성 @p attribute 가 @p value 인 원소 번호입니다. @p parent 가 있으면 그 자식만 봅니다. 없으면 비어 있습니다. */
-            static optional<int32> findElement( const CatalogXMLText& xml, const optional<int32> parent, string_view elementName, string_view attribute, string_view value )
+        /** @brief 이름이 @p elementName 이고 속성 @p attribute 가 @p value 인 원소 번호입니다. @p parent 가 있으면 그 자식만 봅니다. 없으면 비어 있습니다. */
+        optional<int32> findCollisionElement( const CatalogXMLText& xml, const optional<int32> parent, string_view elementName, string_view attribute, string_view value )
+        {
+            const vector<CatalogXMLElement>& listElement = xml.getElements();
+            for ( size_t index = 0; index < listElement.size(); ++index )
             {
-                const vector<CatalogXMLElement>& listElement = xml.getElements();
-                for ( size_t index = 0; index < listElement.size(); ++index )
-                {
-                    const CatalogXMLElement& element      = listElement[index];
-                    const bool               bOtherParent = parent.has_value() && element._parent != parent;
-                    if ( element._name != elementName || bOtherParent )
-                        continue;
-                    if ( attribute.empty() )
-                        return static_cast<int32>( index );
-                    const string* pValue = element.findAttributeValue( attribute );
-                    if ( pValue != nullptr && *pValue == value )
-                        return static_cast<int32>( index );
-                }
-                return nullopt;
+                const CatalogXMLElement& element      = listElement[index];
+                const bool               bOtherParent = parent.has_value() && element._parent != parent;
+                if ( element._name != elementName || bOtherParent )
+                    continue;
+                if ( attribute.empty() )
+                    return static_cast<int32>( index );
+                const string* pValue = element.findAttributeValue( attribute );
+                if ( pValue != nullptr && *pValue == value )
+                    return static_cast<int32>( index );
             }
-        };
+            return nullopt;
+        }
     } // namespace
 
     CollisionResponseEditModel::CollisionResponseEditModel()
@@ -128,7 +125,6 @@ namespace sw::editor
 
     bool CollisionResponseEditModel::setResponse( uint32 profileIndex, uint32 channelIndex, CollisionResponse response )
     {
-        using Internal      = CollisionResponseEditModelInternal;
         const bool bInRange = profileIndex < _document._physicsSettings._listProfile.size() && channelIndex < _document._physicsSettings._listChannel.size();
         if ( bInRange == false )
             return false;
@@ -146,39 +142,39 @@ namespace sw::editor
             _status = SW_LOCKEY( "EdStatus", "FileNotWellFormedXML" );
             return false;
         }
-        const optional<int32> profileElement = Internal::findElement( xml, nullopt, "CollisionProfileDef", Internal::kProfileName, profile._name.view() );
+        const optional<int32> profileElement = findCollisionElement( xml, nullopt, "CollisionProfileDef", kProfileName, profile._name.view() );
         if ( profileElement.has_value() == false )
         {
             _status = SW_LOCKEY( "EdStatus", "CollisionProfileNotInFile" );
             return false;
         }
-        optional<int32>  listElement = Internal::findElement( xml, profileElement, Internal::kResponseList, {}, {} );
-        optional<int32>  lineElement = listElement.has_value() ? Internal::findElement( xml, listElement, "CollisionResponseDef", Internal::kResponseChannel, channel._name.view() ) : nullopt;
+        optional<int32>  listElement = findCollisionElement( xml, profileElement, kResponseList, {}, {} );
+        optional<int32>  lineElement = listElement.has_value() ? findCollisionElement( xml, listElement, "CollisionResponseDef", kResponseChannel, channel._name.view() ) : nullopt;
         expected<string> edited      = string{};
         const string     value       = string( EnumNameCache::getEnumName( response ) ); // 파일에 적는 철자는 반사 열거 이름이다
         if ( lineElement.has_value() )
         {
-            edited = bWritten ? CatalogXMLText::setAttributeValue( _document._text, xml.getElement( *lineElement ), Internal::kResponseValue, value ) : CatalogXMLText::removeElement( _document._text, xml.getElement( *lineElement ) );
+            edited = bWritten ? CatalogXMLText::setAttributeValue( _document._text, xml.getElement( *lineElement ), kResponseValue, value ) : CatalogXMLText::removeElement( _document._text, xml.getElement( *lineElement ) );
         }
         else
         {
             string text = _document._text;
             if ( listElement.has_value() == false )
             {
-                const expected<string> withList = CatalogXMLText::appendChildElement( text, xml.getElement( *profileElement ), xml.getElements(), Internal::kResponseList, {} );
+                const expected<string> withList = CatalogXMLText::appendChildElement( text, xml.getElement( *profileElement ), xml.getElements(), kResponseList, {} );
                 if ( withList.has_value() == false || xml.parse( *withList ).has_value() == false )
                 {
                     _status = SW_LOCKEY( "EdStatus", "CollisionResponseListNotAdded" );
                     return false;
                 }
                 text        = *withList;
-                listElement = Internal::findElement( xml, Internal::findElement( xml, nullopt, "CollisionProfileDef", Internal::kProfileName, profile._name.view() ), Internal::kResponseList, {}, {} );
+                listElement = findCollisionElement( xml, findCollisionElement( xml, nullopt, "CollisionProfileDef", kProfileName, profile._name.view() ), kResponseList, {}, {} );
                 if ( listElement.has_value() == false )
                     return false;
             }
             const vector<CatalogXMLNewAttribute> listAttribute = {
-                CatalogXMLNewAttribute{Internal::kResponseChannel, string( channel._name.view() )},
-                CatalogXMLNewAttribute{  Internal::kResponseValue,                          value}
+                CatalogXMLNewAttribute{kResponseChannel, string( channel._name.view() )},
+                CatalogXMLNewAttribute{  kResponseValue,                          value}
             };
             edited = CatalogXMLText::appendChildElement( text, xml.getElement( *listElement ), xml.getElements(), "CollisionResponseDef", listAttribute );
         }

@@ -24,24 +24,21 @@ namespace sw
             static constexpr const utf8* kFrameSystemKey = "VisionConeSystem";
         };
 
-        struct VisionConeComponentInternal
+        /** @brief 렌더에서만 뺍니다(`SetActorHiddenInGame`). 외형 · 절단이 정한 메시 가시성은 건드리지 않고, 붙은 부품 오브젝트도 함께 뺍니다. */
+        void setObjectHidden( GameObject& object, bool bHidden )
         {
-            /** @brief 렌더에서만 뺍니다(`SetActorHiddenInGame`). 외형 · 절단이 정한 메시 가시성은 건드리지 않고, 붙은 부품 오브젝트도 함께 뺍니다. */
-            static void setHidden( GameObject& object, bool bHidden )
+            if ( object.isRenderHidden() == bHidden )
+                return;
+            object.setRenderHidden( bHidden );
+            object.forEachComponentOfType<MeshComponent>( []( MeshComponent* pMesh )
+            { pMesh->markRenderStateDirty(); } );
+            vector<GameObject*> listChild;
+            object.getChildren( listChild );
+            for ( GameObject* pChild : listChild )
             {
-                if ( object.isRenderHidden() == bHidden )
-                    return;
-                object.setRenderHidden( bHidden );
-                object.forEachComponentOfType<MeshComponent>( []( MeshComponent* pMesh )
-                { pMesh->markRenderStateDirty(); } );
-                vector<GameObject*> listChild;
-                object.getChildren( listChild );
-                for ( GameObject* pChild : listChild )
-                {
-                    setHidden( *pChild, bHidden );
-                }
+                setObjectHidden( *pChild, bHidden );
             }
-        };
+        }
     } // namespace
 
     VisionConeComponent::VisionConeComponent( GameObject& owner )
@@ -87,7 +84,7 @@ namespace sw
             const bool bHidden = threat.isDead() == false && isVisible( eye, forward, pRoot->getWorldPosition(), _range, _halfAngle, _nearRadius ) == false;
             if ( bHidden )
                 ++hidden;
-            VisionConeComponentInternal::setHidden( threat.getOwner(), bHidden );
+            setObjectHidden( threat.getOwner(), bHidden );
         } );
         _hiddenCount = hidden;
     }

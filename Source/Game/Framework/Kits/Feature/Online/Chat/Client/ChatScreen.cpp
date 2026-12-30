@@ -17,18 +17,15 @@ namespace sw
 {
     namespace
     {
-        struct ChatScreenInternal
-        {
-            static constexpr const utf8* kLinesName = "Lines";
-            static constexpr const utf8* kInputName = "Input";
+        constexpr const utf8* kLinesName     = "Lines";
+        constexpr const utf8* kChatInputName = "Input";
 
-            static unique_ptr<Widget> makeRow()
-            {
-                unique_ptr<TextWidget> row = make_unique<TextWidget>();
-                row->setLocalized( false ); // 플레이어가 친 글이다 — 키로 풀지 않는다
-                return row;
-            }
-        };
+        unique_ptr<Widget> makeChatRow()
+        {
+            unique_ptr<TextWidget> row = make_unique<TextWidget>();
+            row->setLocalized( false ); // 플레이어가 친 글이다 — 키로 풀지 않는다
+            return row;
+        }
     } // namespace
 
     ChatScreen::ChatScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
@@ -92,17 +89,16 @@ namespace sw
 
     void ChatScreen::send()
     {
-        using Internal        = ChatScreenInternal;
         ChatLog* const pModel = _model.get();
         if ( pModel == nullptr )
         {
             refuseCommand(); // 모델이 사라졌다 — 다음 틱에 화면이 닫힌다
             return;
         }
-        TextInputWidget* pInput = getTree().findWidget<TextInputWidget>( hashed_string( Internal::kInputName ) );
+        TextInputWidget* pInput = getTree().findWidget<TextInputWidget>( hashed_string( kChatInputName ) );
         if ( pInput == nullptr )
         {
-            SW_LOG_ERROR_ID( "ChatScreen.ChatDocumentNeedsText", "Chat document %# needs a '%#' text input", getDocumentPath().c_str(), Internal::kInputName );
+            SW_LOG_ERROR_ID( "ChatScreen.ChatDocumentNeedsText", "Chat document %# needs a '%#' text input", getDocumentPath().c_str(), kChatInputName );
             refuseCommand();
             return;
         }
@@ -125,11 +121,10 @@ namespace sw
 
     void ChatScreen::rebuild()
     {
-        using Internal              = ChatScreenInternal;
         const ChatLog* const pModel = _model.get();
         if ( pModel == nullptr )
             return;
-        ListViewWidget* pLines = findListView( Internal::kLinesName, pModel->getRevision() );
+        ListViewWidget* pLines = findListView( kLinesName, pModel->getRevision() );
         if ( pLines == nullptr )
             return;
         // 줄 글은 판마다 이 채널 줄로 다시 만든다. 줄 위젯은 목록이 보이는 만큼만 있고 글은 묶을 때 넣는다(기록은 ChatLog::kMaxLines 줄까지다).
@@ -144,7 +139,7 @@ namespace sw
             _listRowText.emplace_back( rowText.view() );
         }
         pLines->setRowFactory( SW_DELEGATE_LAMBDA( ListViewWidget::RowFactoryDelegate, []()
-        { return Internal::makeRow(); } ) );
+        { return makeChatRow(); } ) );
         pLines->setRowBinder( SW_DELEGATE_LAMBDA( ListViewWidget::RowBinderDelegate, [this]( Widget& row, uint32 itemIndex )
         { static_cast<TextWidget&>( row ).setText( _listRowText[itemIndex] ); } ) );
         const uint32 lineCount = static_cast<uint32>( _listRowText.size() );

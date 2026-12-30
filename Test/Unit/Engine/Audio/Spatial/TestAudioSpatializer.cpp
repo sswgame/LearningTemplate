@@ -27,17 +27,14 @@ namespace
         static float32           computeDistance( const AudioListenerState& listener, const float3& emitterPosition ) { return test::ReflectedMethod<float32( const AudioListenerState&, const float3& )>::callStatic<AudioSpatializer>( kComputeDistance, listener, emitterPosition ); }
     };
 
-    struct AudioSpatializerTestInternal
+    /** @brief +Z 를 보는 3D 리스너(원점)입니다. */
+    sw::AudioListenerState makeAudioListener( const sw::float3& position = sw::float3( 0.0f, 0.0f, 0.0f ) )
     {
-        /** @brief +Z 를 보는 3D 리스너(원점)입니다. */
-        static sw::AudioListenerState makeListener( const sw::float3& position = sw::float3( 0.0f, 0.0f, 0.0f ) )
-        {
-            sw::AudioListenerState listener;
-            listener._position = position;
-            listener._bActive  = SW_TRUE;
-            return listener;
-        }
-    };
+        sw::AudioListenerState listener;
+        listener._position = position;
+        listener._bActive  = SW_TRUE;
+        return listener;
+    }
 } // namespace
 
 /**
@@ -90,7 +87,7 @@ SW_TEST_CASE( AudioSpatialTest, AttenuationCurvesAtDistances )
  */
 SW_TEST_CASE( AudioSpatialTest, PanFollowsListenerAxes )
 {
-    sw::AudioListenerState listener = AudioSpatializerTestInternal::makeListener();
+    sw::AudioListenerState listener = makeAudioListener();
     SW_EXPECT_NEAR( 1.0f, AudioSpatializerTestAccess::computeDirection( listener, sw::float3( 10.0f, 0.0f, 0.0f ), 0.5f )._right, 1e-5f );
     SW_EXPECT_NEAR( -1.0f, AudioSpatializerTestAccess::computeDirection( listener, sw::float3( -10.0f, 0.0f, 0.0f ), 0.5f )._right, 1e-5f );
     SW_EXPECT_NEAR( 0.0f, AudioSpatializerTestAccess::computeDirection( listener, sw::float3( 0.0f, 0.0f, 10.0f ), 0.5f )._right, 1e-5f );
@@ -108,7 +105,7 @@ SW_TEST_CASE( AudioSpatialTest, PanFollowsListenerAxes )
  */
 SW_TEST_CASE( AudioSpatialTest, DopplerRatio )
 {
-    const sw::AudioListenerState listener = AudioSpatializerTestInternal::makeListener();
+    const sw::AudioListenerState listener = makeAudioListener();
     sw::AudioEmitterState        emitter;
     emitter._position = sw::float3( 0.0f, 0.0f, 50.0f );
     emitter._velocity = sw::float3( 0.0f, 0.0f, -34.3f ); // 리스너 쪽으로 34.3 m/s
@@ -129,7 +126,7 @@ SW_TEST_CASE( AudioSpatialTest, DopplerRatio )
  */
 SW_TEST_CASE( AudioSpatialTest, Screen2DPansOnTheScreenPlane )
 {
-    sw::AudioListenerState listener = AudioSpatializerTestInternal::makeListener();
+    sw::AudioListenerState listener = makeAudioListener();
     listener._mode                  = sw::AudioSpatialMode::Screen2D;
     listener._screenHalfWidth       = 10.0f;
     SW_EXPECT_NEAR( 0.5f, AudioSpatializerTestAccess::computeDirection( listener, sw::float3( 5.0f, 7.0f, 0.0f ), 0.5f )._right, 1e-6f );

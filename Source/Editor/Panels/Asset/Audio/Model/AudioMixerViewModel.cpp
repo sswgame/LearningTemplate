@@ -20,17 +20,14 @@ namespace sw::editor
 
     namespace
     {
-        struct AudioMixerViewModelInternal
-        {
-            /** @brief 프레임마다 피크 표시 값에 곱하는 감쇠입니다(60 fps 에서 약 0.3 초에 반으로). */
-            static constexpr float32 kPeakDecayPerFrame = 0.96f;
+        /** @brief 프레임마다 피크 표시 값에 곱하는 감쇠입니다(60 fps 에서 약 0.3 초에 반으로). */
+        constexpr float32 kPeakDecayPerFrame = 0.96f;
 
-            /** @brief 선형 피크를 dB 로 바꿉니다. 0 이면 바닥 아래 값입니다. */
-            static float32 toDecibel( float32 linear )
-            {
-                return linear > MathUtil::kEpsilon ? AudioMath::kAmplitudeDbScale * ::log10f( linear ) : AudioMixerViewModel::kMeterFloorDb - 1.0f;
-            }
-        };
+        /** @brief 선형 피크를 dB 로 바꿉니다. 0 이면 바닥 아래 값입니다. */
+        float32 toDecibel( float32 linear )
+        {
+            return linear > MathUtil::kEpsilon ? AudioMath::kAmplitudeDbScale * ::log10f( linear ) : AudioMixerViewModel::kMeterFloorDb - 1.0f;
+        }
     } // namespace
 
     AudioMixerViewModel::AudioMixerViewModel()
@@ -62,7 +59,7 @@ namespace sw::editor
         for ( size_t busIndex = 0; busIndex < _listBusStatus.size(); ++busIndex )
         {
             const AudioBusStatus& status = _listBusStatus[busIndex];
-            _listHeldPeak[busIndex]      = MathUtil::max( status._peak, _listHeldPeak[busIndex] * AudioMixerViewModelInternal::kPeakDecayPerFrame );
+            _listHeldPeak[busIndex]      = MathUtil::max( status._peak, _listHeldPeak[busIndex] * kPeakDecayPerFrame );
             _watchValues._mutedCount += status._bMuted ? 1u : 0u;
             _watchValues._soloCount += status._bSolo ? 1u : 0u;
             if ( status._name == watchedBus )
@@ -73,7 +70,7 @@ namespace sw::editor
 
     float32 AudioMixerViewModel::getHeldPeakDecibel( uint32 busIndex ) const
     {
-        return AudioMixerViewModelInternal::toDecibel( _listHeldPeak[busIndex] );
+        return toDecibel( _listHeldPeak[busIndex] );
     }
 
     float32 AudioMixerViewModel::computeMeterFill( float32 decibel )

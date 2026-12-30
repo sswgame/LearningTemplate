@@ -14,15 +14,12 @@ namespace sw
 {
     namespace
     {
-        struct SystemFontLocatorInternal
+        /** @brief 디렉터리가 실제로 있을 때만 목록에 더합니다. */
+        void appendIfFolder( vector<AbsolutePath>& outListFolder, const AbsolutePath& candidate )
         {
-            /** @brief 디렉터리가 실제로 있을 때만 목록에 더합니다. */
-            static void appendIfFolder( vector<AbsolutePath>& outListFolder, const AbsolutePath& candidate )
-            {
-                if ( candidate.empty() == false && FileUtil::isFolder( candidate ) )
-                    outListFolder.push_back( candidate );
-            }
-        };
+            if ( candidate.empty() == false && FileUtil::isFolder( candidate ) )
+                outListFolder.push_back( candidate );
+        }
     } // namespace
 
 #if defined( SW_PLATFORM_LINUX )
@@ -63,22 +60,22 @@ namespace sw
             if ( written != 0 && written < required )
             {
                 windowsFolder.resize( written );
-                SystemFontLocatorInternal::appendIfFolder( listFolder, FileUtil::toDiskPath( StringUtil::utf16ToUTF8( windowsFolder.c_str() ) ).join( "Fonts" ) );
+                appendIfFolder( listFolder, FileUtil::toDiskPath( StringUtil::utf16ToUTF8( windowsFolder.c_str() ) ).join( "Fonts" ) );
             }
         }
         // 관리자 권한 없이 설치한 글꼴(Windows 10 1809+)은 사용자 폴더에 있다.
         string localAppData;
         if ( Process::tryReadEnvironmentNonEmpty( "LOCALAPPDATA", localAppData ) ) // 빈 값이면 현재 폴더 아래 상대 경로를 뒤지게 되므로 없는 것으로 본다
-            SystemFontLocatorInternal::appendIfFolder( listFolder, FileUtil::toDiskPath( localAppData ).join( "Microsoft/Windows/Fonts" ) );
+            appendIfFolder( listFolder, FileUtil::toDiskPath( localAppData ).join( "Microsoft/Windows/Fonts" ) );
 #elif defined( SW_PLATFORM_LINUX )
-        SystemFontLocatorInternal::appendIfFolder( listFolder, FileUtil::toDiskPath( "/usr/share/fonts" ) );
-        SystemFontLocatorInternal::appendIfFolder( listFolder, FileUtil::toDiskPath( "/usr/local/share/fonts" ) );
+        appendIfFolder( listFolder, FileUtil::toDiskPath( "/usr/share/fonts" ) );
+        appendIfFolder( listFolder, FileUtil::toDiskPath( "/usr/local/share/fonts" ) );
         string home;
         if ( Process::tryReadEnvironmentNonEmpty( "HOME", home ) )
-            SystemFontLocatorInternal::appendIfFolder( listFolder, FileUtil::toDiskPath( home ).join( ".local/share/fonts" ) );
+            appendIfFolder( listFolder, FileUtil::toDiskPath( home ).join( ".local/share/fonts" ) );
 #elif defined( SW_PLATFORM_ANDROID )
-        SystemFontLocatorInternal::appendIfFolder( listFolder, FileUtil::toDiskPath( "/system/fonts" ) ); // 앱이 읽을 수 있는 시스템 폰트(Roboto · NotoSansCJK)
-        SystemFontLocatorInternal::appendIfFolder( listFolder, FileUtil::toDiskPath( "/product/fonts" ) );
+        appendIfFolder( listFolder, FileUtil::toDiskPath( "/system/fonts" ) ); // 앱이 읽을 수 있는 시스템 폰트(Roboto · NotoSansCJK)
+        appendIfFolder( listFolder, FileUtil::toDiskPath( "/product/fonts" ) );
 #elif defined( SW_PLATFORM_WEB )
         // 브라우저는 시스템 폰트 파일을 주지 않는다 — 카탈로그의 저장소 폰트만 쓴다(빈 목록)
 #else

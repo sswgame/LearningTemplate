@@ -15,19 +15,16 @@ namespace sw
 {
     namespace
     {
-        struct DevFeatureRegistrySubsystemInternal
+        /** @brief 감시 값 `DevFeature.*` 하나를 등록부의 조회 @p pGetter 로 읽습니다. 엔진 밖이면 값이 없다. */
+        template <auto pGetter>
+        [[nodiscard]] bool readRegistry( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            /** @brief 감시 값 `DevFeature.*` 하나를 등록부의 조회 @p pGetter 로 읽습니다. 엔진 밖이면 값이 없다. */
-            template <auto pGetter>
-            [[nodiscard]] static bool readRegistry( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const DevFeatureRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<DevFeatureRegistrySubsystem>();
-                if ( pRegistry == nullptr )
-                    return false;
-                outValue = static_cast<float64>( ( pRegistry->*pGetter )() );
-                return true;
-            }
-        };
+            const DevFeatureRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<DevFeatureRegistrySubsystem>();
+            if ( pRegistry == nullptr )
+                return false;
+            outValue = static_cast<float64>( ( pRegistry->*pGetter )() );
+            return true;
+        }
     } // namespace
 
     DevFeatureRegistrySubsystem::DevFeatureRegistrySubsystem()
@@ -160,9 +157,9 @@ namespace sw
 
     // 리로드 시나리오(`dev/engine/automation/engine/dev_feature_reload.scenario.xml`)가 읽는다. 붙인 횟수는 리로드(벽시계 디바운스) 뒤에 오른다.
     SW_AUTOMATION_WATCH( devFeatureAttached, "DevFeature.Attached", "Dev features attached now (a feature whose attach failed is not counted)",
-                         &DevFeatureRegistrySubsystemInternal::readRegistry<&DevFeatureRegistrySubsystem::getAttachedCount>, Simulation );
+                         &readRegistry<&DevFeatureRegistrySubsystem::getAttachedCount>, Simulation );
     SW_AUTOMATION_WATCH( devFeatureHeldTokens, "DevFeature.HeldTokens", "Release tokens the attached dev features hold (0 once they all detached)",
-                         &DevFeatureRegistrySubsystemInternal::readRegistry<&DevFeatureRegistrySubsystem::getCleanupCount>, Simulation );
+                         &readRegistry<&DevFeatureRegistrySubsystem::getCleanupCount>, Simulation );
     SW_AUTOMATION_WALL_WATCH( devFeatureAttachTotal, "DevFeature.AttachTotal", "Successful dev feature attaches since the process started (a module reload adds one per feature)",
-                              &DevFeatureRegistrySubsystemInternal::readRegistry<&DevFeatureRegistrySubsystem::getAttachTotal>, nullptr, Simulation );
+                              &readRegistry<&DevFeatureRegistrySubsystem::getAttachTotal>, nullptr, Simulation );
 } // namespace sw

@@ -24,21 +24,18 @@ using namespace sw;
 
 namespace
 {
-    struct TextureStreamingSubsystemTestInternal
+    /** @brief 텍스처 스트리밍 서브시스템입니다. 형식이 .cpp 안이라 이름으로 찾는다(씬 범위에는 씬 서브시스템만 있다). */
+    ISceneSubsystem* findStreamingService( GameObjectManager& manager )
     {
-        /** @brief 텍스처 스트리밍 서브시스템입니다. 형식이 .cpp 안이라 이름으로 찾는다(씬 범위에는 씬 서브시스템만 있다). */
-        static ISceneSubsystem* findService( GameObjectManager& manager )
+        const SubsystemCollection& scope = manager.getSceneScope();
+        for ( uint32 index = 0; index < scope.getSubsystemCount(); ++index )
         {
-            const SubsystemCollection& scope = manager.getSceneScope();
-            for ( uint32 index = 0; index < scope.getSubsystemCount(); ++index )
-            {
-                Subsystem& subsystem = scope.getSubsystem( index );
-                if ( string_view{ subsystem.getSubsystemName() } == "TextureStreamingSubsystem" )
-                    return static_cast<ISceneSubsystem*>( &subsystem );
-            }
-            return nullptr;
+            Subsystem& subsystem = scope.getSubsystem( index );
+            if ( string_view{ subsystem.getSubsystemName() } == "TextureStreamingSubsystem" )
+                return static_cast<ISceneSubsystem*>( &subsystem );
         }
-    };
+        return nullptr;
+    }
 } // namespace
 
 /**
@@ -49,7 +46,7 @@ SW_TEST_CASE( TextureStreamingSystemTest, ApplyAndSceneClearJoinTheLaunchedMeasu
     GameObjectManager manager;
     manager.getSubsystem<MeshLODSubsystem>().setViews( vector<LODView>{ test::LODTestView::make() } );
 
-    ISceneSubsystem* const pService = TextureStreamingSubsystemTestInternal::findService( manager );
+    ISceneSubsystem* const pService = findStreamingService( manager );
     SW_REQUIRE_NOT_NULL( pService );
     FrameJob* pJob = pService->findFrameJob();
     SW_REQUIRE_NOT_NULL( pJob );
@@ -98,7 +95,7 @@ SW_TEST_CASE( TextureStreamingSystemTest, PendingMeasureKeepsMaterialAcrossSwapA
     pSecondMesh->setMaterial( oldMaterial.get() );
 
     manager.update( GameSeconds{ 0.0f } ); // 메시 사본을 맞추고 재기를 넘긴다
-    ISceneSubsystem* const pService = TextureStreamingSubsystemTestInternal::findService( manager );
+    ISceneSubsystem* const pService = findStreamingService( manager );
     SW_REQUIRE_NOT_NULL( pService );
     SW_REQUIRE_TRUE( pService->findFrameJob()->isPending() );
 

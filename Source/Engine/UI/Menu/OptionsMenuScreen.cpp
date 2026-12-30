@@ -29,28 +29,25 @@ namespace sw
 {
     namespace
     {
-        struct OptionsMenuScreenInternal
-        {
-            static constexpr utf8 kTabsName[]                = "Tabs";
-            static constexpr utf8 kRowsName[]                = "Rows";
-            static constexpr utf8 kRestartNotificationName[] = "RestartNotification";
-            static constexpr utf8 kValueName[]               = "Value";
-            static constexpr utf8 kValueTextName[]           = "ValueText";
-            static constexpr utf8 kLabelName[]               = "Label";
-            static constexpr utf8 kGlyphName[]               = "Glyph";
-            static constexpr utf8 kTabClass[]                = "tab";
-            static constexpr utf8 kSelectedTabClass[]        = "tab selected";
+        constexpr utf8 kTabsName[]                = "Tabs";
+        constexpr utf8 kOptionRowsName[]          = "Rows";
+        constexpr utf8 kRestartNotificationName[] = "RestartNotification";
+        constexpr utf8 kValueName[]               = "Value";
+        constexpr utf8 kValueTextName[]           = "ValueText";
+        constexpr utf8 kOptionLabelName[]         = "Label";
+        constexpr utf8 kGlyphName[]               = "Glyph";
+        constexpr utf8 kTabClass[]                = "tab";
+        constexpr utf8 kSelectedTabClass[]        = "tab selected";
 
-            /**
-             * @brief 설정 @p setting 의 형식에 맞는 행 템플릿 문서 경로입니다(@p documents 의 `_uiOptionsRow*`).
-             * @details 열거형 행은 입력 방식 @p mode 가 탐색(패드 · 키보드)이면 좌우로 고르는 `RotatorWidget` 견본(`_uiOptionsRowEnumPad`)이고, 포인터이면 펼치는 콤보 상자 견본이다.
-             *          행은 탭을 고를 때 짓는다 — 행을 지은 뒤에 입력 방식이 바뀌어도 그 행은 그대로 쓸 수 있고(콤보는 `UI.Accept` 로, 로테이터는 클릭으로), 다음 탭 전환 때 바뀐다.
-             */
-            static const string& findRowDocument( const EngineDefaultAssets& documents, const UserSettingDef& setting, UIInputMode mode )
-            {
-                return UserSettingsSchema::getTypeTraits( setting._type )._pGetRowDocument( documents, mode == UIInputMode::Navigation ).get();
-            }
-        };
+        /**
+         * @brief 설정 @p setting 의 형식에 맞는 행 템플릿 문서 경로입니다(@p documents 의 `_uiOptionsRow*`).
+         * @details 열거형 행은 입력 방식 @p mode 가 탐색(패드 · 키보드)이면 좌우로 고르는 `RotatorWidget` 견본(`_uiOptionsRowEnumPad`)이고, 포인터이면 펼치는 콤보 상자 견본이다.
+         *          행은 탭을 고를 때 짓는다 — 행을 지은 뒤에 입력 방식이 바뀌어도 그 행은 그대로 쓸 수 있고(콤보는 `UI.Accept` 로, 로테이터는 클릭으로), 다음 탭 전환 때 바뀐다.
+         */
+        const string& findRowDocument( const EngineDefaultAssets& documents, const UserSettingDef& setting, UIInputMode mode )
+        {
+            return UserSettingsSchema::getTypeTraits( setting._type )._pGetRowDocument( documents, mode == UIInputMode::Navigation ).get();
+        }
     } // namespace
 
     OptionsMenuScreen::OptionsMenuScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
@@ -173,7 +170,7 @@ namespace sw
         {
             Widget* pButton = tree.findWidgetByID( _listTabButton[tabIndex] );
             if ( pButton != nullptr )
-                pButton->setStyleClass( tabIndex == index ? OptionsMenuScreenInternal::kSelectedTabClass : OptionsMenuScreenInternal::kTabClass );
+                pButton->setStyleClass( tabIndex == index ? kSelectedTabClass : kTabClass );
         }
         populateRows();
         // 탐색 방식이면 첫 행으로 간다. 탭을 바꾼 패드 사용자가 바로 행을 고를 수 있다.
@@ -217,13 +214,13 @@ namespace sw
     void OptionsMenuScreen::rebuild()
     {
         WidgetTree&  tree  = getTree();
-        PanelWidget* pTabs = tree.findWidget<PanelWidget>( OptionsMenuScreenInternal::kTabsName );
+        PanelWidget* pTabs = tree.findWidget<PanelWidget>( kTabsName );
         _bRowsDirty        = SW_TRUE; // 문서를 새로 읽었다 — 행 · 다시 시작 알림 줄을 다음 틱에 맞춘다(탭이 없어도)
         _listCategory.clear();
         _listTabButton.clear();
         if ( _pSettings == nullptr || pTabs == nullptr )
         {
-            SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsMenuDocumentNo", "[UI] Options menu document %# has no '%#' panel", getDocumentPath().c_str(), OptionsMenuScreenInternal::kTabsName );
+            SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsMenuDocumentNo", "[UI] Options menu document %# has no '%#' panel", getDocumentPath().c_str(), kTabsName );
             return;
         }
         pTabs->clearChildren();
@@ -238,7 +235,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax256> tabName;
             tabName.appendFormat( "Tab.%#", category._id.c_str() );
             button->setName( hashed_string( tabName.c_str() ) );
-            button->setStyleClass( OptionsMenuScreenInternal::kTabClass );
+            button->setStyleClass( kTabClass );
             button->setCommand( "SelectSourceTab" ); // 명령 함수 `selectSourceTab`
             unique_ptr<TextWidget> label = make_unique<TextWidget>();
             label->setText( category._textKey.empty() ? string_view( category._id.c_str() ) : string_view( category._textKey ) );
@@ -252,10 +249,10 @@ namespace sw
 
     void OptionsMenuScreen::populateRows()
     {
-        PanelWidget* pRows = getTree().findWidget<PanelWidget>( OptionsMenuScreenInternal::kRowsName );
+        PanelWidget* pRows = getTree().findWidget<PanelWidget>( kOptionRowsName );
         if ( pRows == nullptr || _pSettings == nullptr )
         {
-            SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsMenuDocumentNo", "[UI] Options menu document %# has no '%#' panel", getDocumentPath().c_str(), OptionsMenuScreenInternal::kRowsName );
+            SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsMenuDocumentNo", "[UI] Options menu document %# has no '%#' panel", getDocumentPath().c_str(), kOptionRowsName );
             return;
         }
         pRows->clearChildren();
@@ -274,11 +271,10 @@ namespace sw
 
     void OptionsMenuScreen::createRow( PanelWidget& rows, const UserSettingDef& setting )
     {
-        using Internal   = OptionsMenuScreenInternal;
         UISubsystem* pUI = getUISubsystem();
         if ( pUI == nullptr )
             return;
-        const string&                documentPath = OptionsMenuScreenInternal::findRowDocument( pUI->getEngineDefaultAssets(), setting, pUI->getInputRouter().getInputMode() );
+        const string&                documentPath = findRowDocument( pUI->getEngineDefaultAssets(), setting, pUI->getInputRouter().getInputMode() );
         const string                 prefix( setting._id.c_str() );
         vector<UIBindingDef>         listBinding;
         expected<unique_ptr<Widget>> built = engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>().instantiateFragment( documentPath, rows.computeTreeDepth(), prefix, listBinding );
@@ -295,15 +291,15 @@ namespace sw
             addBinding( binding );
         }
 
-        TextWidget* pLabel = tree.findWidget<TextWidget>( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, Internal::kLabelName ) ) );
+        TextWidget* pLabel = tree.findWidget<TextWidget>( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, kOptionLabelName ) ) );
         if ( pLabel != nullptr )
             pLabel->setText( setting._textKey.empty() ? string_view( prefix ) : string_view( setting._textKey ) );
         RowEntry entry{};
         entry._settingID = setting._id;
-        Widget* pValue   = tree.findWidgetByName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, Internal::kValueName ) ) );
+        Widget* pValue   = tree.findWidgetByName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, kValueName ) ) );
         if ( pValue == nullptr )
         {
-            SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsRowDocumentNo", "[UI] Options row document %# has no '%#' widget", documentPath, Internal::kValueName );
+            SW_LOG_ERROR_ID( "OptionsMenuScreen.OptionsRowDocumentNo", "[UI] Options row document %# has no '%#' widget", documentPath, kValueName );
             return;
         }
         entry._value = pValue->getID();
@@ -314,14 +310,14 @@ namespace sw
         const utf8* pProperty = UserSettingsSchema::getTypeTraits( setting._type )._pRowValueProperty;
         if ( pProperty != nullptr )
             addBinding( UIBindingDef{ pProperty, expression.toString(), pValue->getID(), 0 } );
-        Widget* pValueText = tree.findWidgetByName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, Internal::kValueTextName ) ) );
+        Widget* pValueText = tree.findWidgetByName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, kValueTextName ) ) );
         if ( pValueText != nullptr )
         {
             expression.clear();
             expression.appendFormat( "{setting:%#, mode=OneWay}", prefix );
             addBinding( UIBindingDef{ "_text", expression.toString(), pValueText->getID(), 0 } );
         }
-        Widget* pGlyph = tree.findWidgetByName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, Internal::kGlyphName ) ) );
+        Widget* pGlyph = tree.findWidgetByName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, kGlyphName ) ) );
         if ( pGlyph != nullptr )
             entry._glyph = pGlyph->getID();
         _listRow.push_back( entry );
@@ -360,7 +356,7 @@ namespace sw
 
     void OptionsMenuScreen::refreshRestartNotification()
     {
-        Widget* pNotification = getTree().findWidgetByName( OptionsMenuScreenInternal::kRestartNotificationName );
+        Widget* pNotification = getTree().findWidgetByName( kRestartNotificationName );
         if ( pNotification != nullptr && _pSettings != nullptr )
             pNotification->setVisibility( _pSettings->isRestartRequired() ? WidgetVisibility::Visible : WidgetVisibility::Collapsed );
     }

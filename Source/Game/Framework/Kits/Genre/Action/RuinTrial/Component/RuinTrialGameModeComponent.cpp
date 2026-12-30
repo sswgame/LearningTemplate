@@ -16,16 +16,13 @@ namespace sw
 {
     namespace
     {
-        struct RuinTrialGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "RUTR" };
+        constexpr StateFormatDesc kRuinTrialStateFormat{ "RUTR" };
 
-            template <typename T>
-            static optional<T> when( bool bCondition, T value )
-            {
-                return bCondition ? optional<T>{ value } : nullopt;
-            }
-        };
+        template <typename T>
+        optional<T> makeOptionalWhen( bool bCondition, T value )
+        {
+            return bCondition ? optional<T>{ value } : nullopt;
+        }
     } // namespace
 
     RuinTrialGameModeComponent::RuinTrialGameModeComponent( GameObject& owner )
@@ -128,187 +125,187 @@ namespace sw
 
     optional<int32> RuinTrialGameModeComponent::findGear() const
     {
-        return RuinTrialGameModeComponentInternal::when<int32>( isStarted(), _gear );
+        return makeOptionalWhen<int32>( isStarted(), _gear );
     }
 
     optional<int32> RuinTrialGameModeComponent::findMonochrome() const
     {
-        return RuinTrialGameModeComponentInternal::when<int32>( isStarted(), _bMonochrome == SW_TRUE ? 1 : 0 );
+        return makeOptionalWhen<int32>( isStarted(), _bMonochrome == SW_TRUE ? 1 : 0 );
     }
 
     optional<RuinTrialPhase> RuinTrialGameModeComponent::findStage() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getPhase() );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getPhase() );
     }
 
     optional<RuinTrialCue> RuinTrialGameModeComponent::findCue() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getCue() );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getCue() );
     }
 
     optional<float32> RuinTrialGameModeComponent::findPlayerHealth() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getPlayerHealth().getHealthRatio() );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getPlayerHealth().getHealthRatio() );
     }
 
     optional<float32> RuinTrialGameModeComponent::findBossHealth() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getBossHealth().getHealthRatio() );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getBossHealth().getHealthRatio() );
     }
 
     optional<float32> RuinTrialGameModeComponent::findBossWindup() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getBossWindup() );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getBossWindup() );
     }
 
     optional<int32> RuinTrialGameModeComponent::findParries() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._parries );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getStats()._parries );
     }
 
     optional<CounterMove> RuinTrialGameModeComponent::findCounterMove() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.findCounterMove() );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.findCounterMove() );
     }
 
     optional<int32> RuinTrialGameModeComponent::findCounters() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._counters );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getStats()._counters );
     }
 
     optional<int32> RuinTrialGameModeComponent::findGuardCounters() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._guardCounters );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getStats()._guardCounters );
     }
 
     optional<int32> RuinTrialGameModeComponent::findCriticals() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._criticals );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getStats()._criticals );
     }
 
     optional<float32> RuinTrialGameModeComponent::findPlayerX() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getPosition()._x );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getPosition()._x );
     }
 
     optional<float32> RuinTrialGameModeComponent::findPlayerZ() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getPosition()._y );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getPosition()._y );
     }
 
     optional<float32> RuinTrialGameModeComponent::findWindX() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.computeWind()._x );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.computeWind()._x );
     }
 
     optional<int32> RuinTrialGameModeComponent::findAsh() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getAsh() );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getAsh() );
     }
 
     optional<int32> RuinTrialGameModeComponent::findStain() const
     {
-        return RuinTrialGameModeComponentInternal::when<int32>( isEncounterOpen(), _encounter.hasStain() ? 1 : 0 );
+        return makeOptionalWhen<int32>( isEncounterOpen(), _encounter.hasStain() ? 1 : 0 );
     }
 
     optional<int32> RuinTrialGameModeComponent::findMounted() const
     {
-        return RuinTrialGameModeComponentInternal::when<int32>( isEncounterOpen(), _encounter.isMounted() ? 1 : 0 );
+        return makeOptionalWhen<int32>( isEncounterOpen(), _encounter.isMounted() ? 1 : 0 );
     }
 
     optional<int32> RuinTrialGameModeComponent::findClimbing() const
     {
-        return RuinTrialGameModeComponentInternal::when<int32>( isEncounterOpen(), _encounter.isClimbing() ? 1 : 0 );
+        return makeOptionalWhen<int32>( isEncounterOpen(), _encounter.isClimbing() ? 1 : 0 );
     }
 
     optional<int32> RuinTrialGameModeComponent::findStance() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStance() );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getStance() );
     }
 
     optional<int32> RuinTrialGameModeComponent::findTransformed() const
     {
-        return RuinTrialGameModeComponentInternal::when<int32>( isEncounterOpen(), _encounter.isTransformed() ? 1 : 0 );
+        return makeOptionalWhen<int32>( isEncounterOpen(), _encounter.isTransformed() ? 1 : 0 );
     }
 
     optional<int32> RuinTrialGameModeComponent::findClones() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.countClones() );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.countClones() );
     }
 
     optional<int32> RuinTrialGameModeComponent::findImmobilized() const
     {
-        return RuinTrialGameModeComponentInternal::when<int32>( isEncounterOpen(), _encounter.isBossImmobilized() ? 1 : 0 );
+        return makeOptionalWhen<int32>( isEncounterOpen(), _encounter.isBossImmobilized() ? 1 : 0 );
     }
 
     optional<int32> RuinTrialGameModeComponent::findMessages() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), static_cast<int32>( _encounter.getMessages().size() ) );
+        return makeOptionalWhen( isEncounterOpen(), static_cast<int32>( _encounter.getMessages().size() ) );
     }
 
     optional<int32> RuinTrialGameModeComponent::findKills() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._kills );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getStats()._kills );
     }
 
     optional<int32> RuinTrialGameModeComponent::findRolls() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._rolls );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getStats()._rolls );
     }
 
     optional<int32> RuinTrialGameModeComponent::findSummons() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._summons );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getStats()._summons );
     }
 
     optional<int32> RuinTrialGameModeComponent::findInvasions() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._invasions );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getStats()._invasions );
     }
 
     optional<int32> RuinTrialGameModeComponent::findDeaths() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._deaths );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getStats()._deaths );
     }
 
     optional<int32> RuinTrialGameModeComponent::findRevives() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._revives );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getStats()._revives );
     }
 
     optional<int32> RuinTrialGameModeComponent::findDismounts() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._dismounts );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getStats()._dismounts );
     }
 
     optional<int32> RuinTrialGameModeComponent::findFlasks() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getFlasks() );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getFlasks() );
     }
 
     optional<int32> RuinTrialGameModeComponent::findRecoveries() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._recoveries );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getStats()._recoveries );
     }
 
     optional<int32> RuinTrialGameModeComponent::findStandoffWins() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._standoffWins );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getStats()._standoffWins );
     }
 
     optional<int32> RuinTrialGameModeComponent::findTerrified() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._terrified );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getStats()._terrified );
     }
 
     optional<int32> RuinTrialGameModeComponent::findClimbs() const
     {
-        return RuinTrialGameModeComponentInternal::when( isEncounterOpen(), _encounter.getStats()._climbs );
+        return makeOptionalWhen( isEncounterOpen(), _encounter.getStats()._climbs );
     }
 
     void RuinTrialGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( RuinTrialGameModeComponentInternal::kStateFormat );
+        io.header( kRuinTrialStateFormat );
         if ( io.isOk() == false )
             return;
         io.reflected( _encounter );

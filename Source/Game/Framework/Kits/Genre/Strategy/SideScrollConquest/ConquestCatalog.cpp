@@ -12,22 +12,19 @@ namespace sw
 {
     namespace
     {
-        struct ConquestCatalogInternal
+        /** @brief 원소 @p pElement 에서 읽은 자원 @p stats 가 모두 0 이상인지 봅니다. 음수 비용은 쓸수록 돈을 준다. */
+        [[nodiscard]] bool validateResources( const StatBlock& stats, const utf8* pElement, ValidationContext& context )
         {
-            /** @brief 원소 @p pElement 에서 읽은 자원 @p stats 가 모두 0 이상인지 봅니다. 음수 비용은 쓸수록 돈을 준다. */
-            [[nodiscard]] static bool validateResources( const StatBlock& stats, const utf8* pElement, ValidationContext& context )
+            bool bValid = true;
+            for ( const StatValue& value : stats.getValues() )
             {
-                bool bValid = true;
-                for ( const StatValue& value : stats.getValues() )
-                {
-                    if ( value._value >= 0.0f )
-                        continue;
-                    context.addError( "ConquestCatalog.ResourceNeedsAmount", "<%# %#> needs an amount of 0 or more", pElement, value._name.c_str() );
-                    bValid = false;
-                }
-                return bValid;
+                if ( value._value >= 0.0f )
+                    continue;
+                context.addError( "ConquestCatalog.ResourceNeedsAmount", "<%# %#> needs an amount of 0 or more", pElement, value._name.c_str() );
+                bValid = false;
             }
-        };
+            return bValid;
+        }
     } // namespace
 
     ConquestCatalog::ConquestCatalog()
@@ -58,7 +55,7 @@ namespace sw
         // 모든 속성이 자원이다. 숫자 검사는 읽기가 한다.
         const auto [resources, bRead] = XMLFields::readProperties<StatBlock>( node, context );
         _rules._startResources        = resources;
-        return ConquestCatalogInternal::validateResources( resources, node.getName(), context ) && bRead;
+        return validateResources( resources, node.getName(), context ) && bRead;
     }
 
     bool ConquestCatalog::loadUnit( const XMLNode& node, ValidationContext& context )
@@ -66,7 +63,7 @@ namespace sw
         auto [unit, bUnitRead] = XMLFields::readProperties<ConquestUnitDef>( node, context );
         if ( bUnitRead == false )
             return false;
-        return ConquestCatalogInternal::validateResources( unit._cost, "Cost", context ) && GameDataXML::addUnique( unit, context, _unitCatalog );
+        return validateResources( unit._cost, "Cost", context ) && GameDataXML::addUnique( unit, context, _unitCatalog );
     }
 
     bool ConquestCatalog::loadBuilding( const XMLNode& node, ValidationContext& context )
@@ -74,7 +71,7 @@ namespace sw
         auto [building, bBuildingRead] = XMLFields::readProperties<ConquestBuildingDef>( node, context );
         if ( bBuildingRead == false )
             return false;
-        return ConquestCatalogInternal::validateResources( building._cost, "Cost", context ) && GameDataXML::addUnique( building, context, _buildingCatalog );
+        return validateResources( building._cost, "Cost", context ) && GameDataXML::addUnique( building, context, _buildingCatalog );
     }
 
     bool ConquestCatalog::loadSite( const XMLNode& node, ValidationContext& context )
@@ -87,7 +84,7 @@ namespace sw
         }
         if ( bValid == false )
             return false;
-        return ConquestCatalogInternal::validateResources( site._income, "Income", context ) && GameDataXML::addUnique( site, context, _siteCatalog );
+        return validateResources( site._income, "Income", context ) && GameDataXML::addUnique( site, context, _siteCatalog );
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ConquestCatalog>::load`). */

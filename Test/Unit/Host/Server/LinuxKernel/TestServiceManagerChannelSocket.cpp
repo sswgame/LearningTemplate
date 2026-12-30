@@ -16,16 +16,13 @@ using namespace sw;
 
 namespace
 {
-    struct ServiceManagerChannelSocketTestInternal
+    /** @brief 이 프로세스만 쓰는 추상 주소입니다(나란히 도는 테스트 프로세스와 겹치지 않는다). */
+    string makeAddress( string_view prefix )
     {
-        /** @brief 이 프로세스만 쓰는 추상 주소입니다(나란히 도는 테스트 프로세스와 겹치지 않는다). */
-        static string makeAddress( string_view prefix )
-        {
-            string address{ prefix };
-            address.append( to_string( Process::getCurrentProcessID() ) );
-            return address;
-        }
-    };
+        string address{ prefix };
+        address.append( to_string( Process::getCurrentProcessID() ) );
+        return address;
+    }
 
     /** @brief systemd 자리의 받는 소켓입니다. 추상 주소라 파일을 남기지 않는다. */
     class NotifySocket
@@ -62,7 +59,7 @@ namespace
 /** @brief 준비됨 · 생존 · 내려감이 차례로 닿고, 생존은 간격 안에서 한 번만 나간다. */
 SW_TEST_CASE( ServiceManagerChannelSocketTest, MessagesReachTheServiceManager )
 {
-    const string                          socketAddress = ServiceManagerChannelSocketTestInternal::makeAddress( "@sw-notify-test-" );
+    const string                          socketAddress = makeAddress( "@sw-notify-test-" );
     NotifySocket                          serviceManager{ socketAddress };
     const test::ScopedEnvironmentVariable address{ "NOTIFY_SOCKET", socketAddress };
     const test::ScopedEnvironmentVariable timeout{ "WATCHDOG_USEC", "20000000" };
@@ -89,7 +86,7 @@ SW_TEST_CASE( ServiceManagerChannelSocketTest, MessagesReachTheServiceManager )
 SW_TEST_CASE( ServiceManagerChannelSocketTest, ReadyFailsWithoutAReceiver )
 {
     SW_EXPECT_LOG( "ServiceManager.ReadyNotSent" );
-    const string                          socketAddress = ServiceManagerChannelSocketTestInternal::makeAddress( "@sw-notify-nobody-" );
+    const string                          socketAddress = makeAddress( "@sw-notify-nobody-" );
     const test::ScopedEnvironmentVariable address{ "NOTIFY_SOCKET", socketAddress };
     const test::ScopedEnvironmentVariable timeout{ "WATCHDOG_USEC", "" };
     ServiceManagerChannel                 channel;

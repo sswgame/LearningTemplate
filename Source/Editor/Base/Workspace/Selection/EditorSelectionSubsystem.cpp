@@ -25,58 +25,55 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorSelectionSubsystemInternal
+        /** @brief 선택을 적용하는 동안 값 하나의 상태입니다. */
+        struct TouchState
         {
-            /** @brief 선택을 적용하는 동안 값 하나의 상태입니다. */
-            struct TouchState
-            {
-                bool _bListed{ false };   ///< 목록에 칸이 있다(뺐어도 접기 전까지는 남아 있다)
-                bool _bSelected{ false }; ///< 지금 선택돼 있다
-            };
-
-            /**
-             * @brief 선택 @p inoutListSelection 에 @p listValue 를 모드 @p mode 로 적용합니다. 오브젝트 · 에셋 선택이 같은 접기를 쓴다.
-             * @details 선택은 고른 차례(맨 앞이 주 선택)라 정렬하지 않는다. 겹침은 @p listValue 의 정렬 사본에서 이분 탐색으로 보고 뺀 것은 끝에 한 번 접는다
-             *          — ( 선택 수 + 목록 길이 ) × log( 목록 길이 )다. 한 호출에서 뺐다가 다시 넣은 것은 원래 칸에 남는다.
-             */
-            template <typename T>
-            static void applySelection( vector<T>& inoutListSelection, const vector<T>& listValue, SelectionMode mode )
-            {
-                const SelectionModeInfo& info = SelectionModeInfo::get( mode );
-                if ( info.isUnorderedReplace() )
-                    inoutListSelection.clear();
-
-                vector<T> listTouched = listValue;
-                VectorUtil::sortUnique( listTouched );
-                const auto findTouched = [&listTouched]( const T& value ) -> optional<size_t>
-                {
-                    const auto it = std::lower_bound( listTouched.begin(), listTouched.end(), value );
-                    return it != listTouched.end() && *it == value ? optional<size_t>{ static_cast<size_t>( it - listTouched.begin() ) } : nullopt;
-                };
-                vector<TouchState> listState( listTouched.size() ); // `listTouched` 와 같은 번호
-                for ( const T& selected : inoutListSelection )
-                {
-                    const optional<size_t> index = findTouched( selected );
-                    if ( index.has_value() )
-                        listState[*index] = TouchState{ true, true };
-                }
-                for ( const T& value : listValue )
-                {
-                    TouchState& state = listState[*findTouched( value )];
-                    state._bSelected  = state._bSelected ? info._bRemove == false : info._bAdd;
-                    if ( state._bSelected && state._bListed == false )
-                    {
-                        inoutListSelection.push_back( value );
-                        state._bListed = true;
-                    }
-                }
-                (void)VectorUtil::removeIf( inoutListSelection, [&]( const T& selected )
-                {
-                    const optional<size_t> index = findTouched( selected );
-                    return index.has_value() && listState[*index]._bSelected == false;
-                } );
-            }
+            bool _bListed{ false };   ///< 목록에 칸이 있다(뺐어도 접기 전까지는 남아 있다)
+            bool _bSelected{ false }; ///< 지금 선택돼 있다
         };
+
+        /**
+         * @brief 선택 @p inoutListSelection 에 @p listValue 를 모드 @p mode 로 적용합니다. 오브젝트 · 에셋 선택이 같은 접기를 쓴다.
+         * @details 선택은 고른 차례(맨 앞이 주 선택)라 정렬하지 않는다. 겹침은 @p listValue 의 정렬 사본에서 이분 탐색으로 보고 뺀 것은 끝에 한 번 접는다
+         *          — ( 선택 수 + 목록 길이 ) × log( 목록 길이 )다. 한 호출에서 뺐다가 다시 넣은 것은 원래 칸에 남는다.
+         */
+        template <typename T>
+        void applySelectionMode( vector<T>& inoutListSelection, const vector<T>& listValue, SelectionMode mode )
+        {
+            const SelectionModeInfo& info = SelectionModeInfo::get( mode );
+            if ( info.isUnorderedReplace() )
+                inoutListSelection.clear();
+
+            vector<T> listTouched = listValue;
+            VectorUtil::sortUnique( listTouched );
+            const auto findTouched = [&listTouched]( const T& value ) -> optional<size_t>
+            {
+                const auto it = std::lower_bound( listTouched.begin(), listTouched.end(), value );
+                return it != listTouched.end() && *it == value ? optional<size_t>{ static_cast<size_t>( it - listTouched.begin() ) } : nullopt;
+            };
+            vector<TouchState> listState( listTouched.size() ); // `listTouched` 와 같은 번호
+            for ( const T& selected : inoutListSelection )
+            {
+                const optional<size_t> index = findTouched( selected );
+                if ( index.has_value() )
+                    listState[*index] = TouchState{ true, true };
+            }
+            for ( const T& value : listValue )
+            {
+                TouchState& state = listState[*findTouched( value )];
+                state._bSelected  = state._bSelected ? info._bRemove == false : info._bAdd;
+                if ( state._bSelected && state._bListed == false )
+                {
+                    inoutListSelection.push_back( value );
+                    state._bListed = true;
+                }
+            }
+            (void)VectorUtil::removeIf( inoutListSelection, [&]( const T& selected )
+            {
+                const optional<size_t> index = findTouched( selected );
+                return index.has_value() && listState[*index]._bSelected == false;
+            } );
+        }
     } // namespace
 
     void EditorSelectionSubsystem::selectObject( GameObject* pObject, SelectionMode mode )
@@ -104,7 +101,7 @@ namespace sw::editor
             if ( pObject != nullptr && pObject->getHandle().isValid() )
                 listHandle.push_back( pObject->getHandle() );
         }
-        EditorSelectionSubsystemInternal::applySelection( _listSelectedObject, listHandle, mode );
+        applySelectionMode( _listSelectedObject, listHandle, mode );
         notifyChanged();
     }
 
@@ -294,7 +291,7 @@ namespace sw::editor
             if ( path.empty() == false )
                 listPath.push_back( path );
         }
-        EditorSelectionSubsystemInternal::applySelection( _listSelectedAsset, listPath, mode );
+        applySelectionMode( _listSelectedAsset, listPath, mode );
         notifyChanged();
     }
 

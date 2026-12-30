@@ -21,24 +21,22 @@ namespace sw
 {
     namespace
     {
-        struct GuardDemoComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "FDGU" };
-            /** @brief 기억 시간입니다. 시나리오가 3 초 안에 잊기를 기다리므로 감각 기본값(5 초)보다 짧다. */
-            static constexpr Duration kMemoryDuration = Duration::fromSeconds( 2 );
+        constexpr StateFormatDesc kGuardDemoStateFormat{ "FDGU" };
 
-            static AIPerceptionSettings makePerceptionSettings()
-            {
-                AIPerceptionSettings settings;
-                settings._memoryDuration = kMemoryDuration;
-                return settings;
-            }
-        };
+        /** @brief 기억 시간입니다. 시나리오가 3 초 안에 잊기를 기다리므로 감각 기본값(5 초)보다 짧다. */
+        constexpr Duration kMemoryDuration = Duration::fromSeconds( 2 );
+
+        AIPerceptionSettings makePerceptionSettings()
+        {
+            AIPerceptionSettings settings;
+            settings._memoryDuration = kMemoryDuration;
+            return settings;
+        }
     } // namespace
 
     GuardDemoComponent::GuardDemoComponent( GameObject& owner )
         : GameModeComponent{ owner }
-        , _perceptionSettings{ GuardDemoComponentInternal::makePerceptionSettings() }
+        , _perceptionSettings{ makePerceptionSettings() }
         , _perception{}
         , _lockOn{}
         , _sightGrid{}
@@ -172,7 +170,7 @@ namespace sw
     void GuardDemoComponent::serializeGameState( StateIO& io )
     {
         // 감각의 기억 · 록온 대상은 런타임 id 라 저장하지 않는다 — 불러온 판이 다음 프레임에 다시 본다.
-        io.header( GuardDemoComponentInternal::kStateFormat );
+        io.header( kGuardDemoStateFormat );
         io.end();
     }
 } // namespace sw

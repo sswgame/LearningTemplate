@@ -16,37 +16,34 @@ namespace sw
 {
     namespace
     {
-        struct StrandHairColliderUtilInternal
+        /** @brief @p object 와 그 부모 가운데 처음 래그돌을 가진 것의 구 · 캡슐 바디를 @p headCenter 에 겉이 가까운 차례로 상한까지 @p outData 에 담습니다(`StrandHairCapsulePicker`). */
+        void gatherNearestRagdoll( const GameObject& object, const IPhysicsScene3D& physics, const float3& headCenter, StrandHairDrawData& outData )
         {
-            /** @brief @p object 와 그 부모 가운데 처음 래그돌을 가진 것의 구 · 캡슐 바디를 @p headCenter 에 겉이 가까운 차례로 상한까지 @p outData 에 담습니다(`StrandHairCapsulePicker`). */
-            static void gatherNearestRagdoll( const GameObject& object, const IPhysicsScene3D& physics, const float3& headCenter, StrandHairDrawData& outData )
+            const RagdollComponent* pRagdoll = nullptr;
+            for ( const GameObject* pObject = &object; pObject != nullptr && pRagdoll == nullptr; pObject = pObject->getParent() )
             {
-                const RagdollComponent* pRagdoll = nullptr;
-                for ( const GameObject* pObject = &object; pObject != nullptr && pRagdoll == nullptr; pObject = pObject->getParent() )
-                {
-                    pRagdoll = pObject->getComponent<RagdollComponent>();
-                }
-                if ( pRagdoll == nullptr || pRagdoll->findPhysicsAsset() == nullptr )
-                    return;
-                const vector<PhysicsAssetBodyDef>& listBody = pRagdoll->findPhysicsAsset()->_listBody;
-                const vector<PhysicsBodyHandle>&   listID   = pRagdoll->getRagdoll()._listBody;
-                StrandHairCapsulePicker            picker{ headCenter };
-                for ( size_t bodyIndex = 0; bodyIndex < listID.size() && bodyIndex < listBody.size(); ++bodyIndex )
-                {
-                    float3     position;
-                    quaternion rotation;
-                    if ( physics.tryGetBodyTransform( listID[bodyIndex], position, rotation ) == false )
-                        continue;
-                    for ( const PhysicsShapeDesc3D& shape : listBody[bodyIndex]._listShape )
-                    {
-                        StrandHairCapsule capsule{};
-                        if ( StrandHairColliderUtil::tryMakeCapsule( shape, position, rotation, capsule ) )
-                            picker.offer( capsule );
-                    }
-                }
-                picker.writeTo( outData );
+                pRagdoll = pObject->getComponent<RagdollComponent>();
             }
-        };
+            if ( pRagdoll == nullptr || pRagdoll->findPhysicsAsset() == nullptr )
+                return;
+            const vector<PhysicsAssetBodyDef>& listBody = pRagdoll->findPhysicsAsset()->_listBody;
+            const vector<PhysicsBodyHandle>&   listID   = pRagdoll->getRagdoll()._listBody;
+            StrandHairCapsulePicker            picker{ headCenter };
+            for ( size_t bodyIndex = 0; bodyIndex < listID.size() && bodyIndex < listBody.size(); ++bodyIndex )
+            {
+                float3     position;
+                quaternion rotation;
+                if ( physics.tryGetBodyTransform( listID[bodyIndex], position, rotation ) == false )
+                    continue;
+                for ( const PhysicsShapeDesc3D& shape : listBody[bodyIndex]._listShape )
+                {
+                    StrandHairCapsule capsule{};
+                    if ( StrandHairColliderUtil::tryMakeCapsule( shape, position, rotation, capsule ) )
+                        picker.offer( capsule );
+                }
+            }
+            picker.writeTo( outData );
+        }
     } // namespace
 
     void StrandHairCapsulePicker::offer( const StrandHairCapsule& capsule )
@@ -77,7 +74,7 @@ namespace sw
             StrandHairDrawData& data = outList.emplace_back();
             pComponent->writeDrawData( data );
             if ( pPhysics != nullptr )
-                StrandHairColliderUtilInternal::gatherNearestRagdoll( pComponent->getOwner(), *pPhysics, data._world.getTranslation(), data );
+                gatherNearestRagdoll( pComponent->getOwner(), *pPhysics, data._world.getTranslation(), data );
         }
     }
 

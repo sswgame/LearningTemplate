@@ -21,20 +21,17 @@ namespace sw
     namespace
     {
 
-        struct CityViewComponentInternal
-        {
-            static constexpr float32 kHalfCell        = 0.5f;
-            static constexpr float32 kGroundThickness = 0.2f;  ///< 땅 상자의 두께(m)
-            static constexpr float32 kRockWidth       = 0.9f;  ///< 바위 상자가 차지하는 칸 비율
-            static constexpr float32 kZoneThickness   = 0.04f; ///< 구역 표시의 두께(m). 땅 윗면 위에 얹어 겹쳐 깜빡이지 않게 한다
-            static constexpr float32 kZoneWidth       = 0.92f; ///< 구역 표시가 차지하는 칸 비율(칸 경계가 보이게)
+        constexpr float32 kCityHalfCell      = 0.5f;
+        constexpr float32 kGroundThickness   = 0.2f;  ///< 땅 상자의 두께(m)
+        constexpr float32 kRockWidth         = 0.9f;  ///< 바위 상자가 차지하는 칸 비율
+        constexpr float32 kCityZoneThickness = 0.04f; ///< 구역 표시의 두께(m). 땅 윗면 위에 얹어 겹쳐 깜빡이지 않게 한다
+        constexpr float32 kZoneWidth         = 0.92f; ///< 구역 표시가 차지하는 칸 비율(칸 경계가 보이게)
 
-            /** @brief 일꾼 모습 번호입니다 = 종류 × @p stride + 서비스 행 번호 + 1(서비스 없음이 0). */
-            static int32 makeWalkerLookKey( int32 stride, CityWalkerType type, int32 serviceIndex )
-            {
-                return static_cast<int32>( type ) * stride + serviceIndex + 1;
-            }
-        };
+        /** @brief 일꾼 모습 번호입니다 = 종류 × @p stride + 서비스 행 번호 + 1(서비스 없음이 0). */
+        int32 makeWalkerLookKey( int32 stride, CityWalkerType type, int32 serviceIndex )
+        {
+            return static_cast<int32>( type ) * stride + serviceIndex + 1;
+        }
     } // namespace
 
     CityViewComponent::CityViewComponent( GameObject& owner )
@@ -82,7 +79,7 @@ namespace sw
 
     const shared_ptr<MaterialInstance>& CityViewComponent::findWalkerLook( const CityWalker& walker ) const
     {
-        return _listWalkerLook.find( CityViewComponentInternal::makeWalkerLookKey( _walkerLookStride, walker._type, walker._service ) );
+        return _listWalkerLook.find( makeWalkerLookKey( _walkerLookStride, walker._type, walker._service ) );
     }
 
     void CityViewComponent::updateView( GameObjectManager& manager, const CityBuilderGameModeComponent& director )
@@ -167,15 +164,14 @@ namespace sw
 
     GameObjectHandle CityViewComponent::spawnZoneMarker( GameObjectManager& manager, const CitySimulation& city, const int2& tile, uint8 zone )
     {
-        using Internal = CityViewComponentInternal;
         if ( _zonePrefab.empty() )
         {
             SW_LOG_ERROR_ONCE_ID( "CityView.ZonePrefabMissing", "[City]: the catalog has zones but the city view has no zone prefab - zoned tiles are not drawn" );
             return GameObjectHandle{};
         }
         const float32 surface = _shownCatalog->getTerrainRows()[city.findTile( tile._x, tile._y )->_terrain]._surfaceHeight;
-        const float3  center{ static_cast<float32>( tile._x ) + Internal::kHalfCell, surface + Internal::kZoneThickness * 0.5f, static_cast<float32>( tile._y ) + Internal::kHalfCell };
-        const float3  scale{ Internal::kZoneWidth, Internal::kZoneThickness, Internal::kZoneWidth };
+        const float3  center{ static_cast<float32>( tile._x ) + kCityHalfCell, surface + kCityZoneThickness * 0.5f, static_cast<float32>( tile._y ) + kCityHalfCell };
+        const float3  scale{ kZoneWidth, kCityZoneThickness, kZoneWidth };
         return spawnColorBox( manager, _zonePrefab, center, scale, _shownCatalog->getZones()[static_cast<size_t>( zone - 1 )]._color, "CityZone" );
     }
 
@@ -191,14 +187,13 @@ namespace sw
 
     void CityViewComponent::spawnTerrain( GameObjectManager& manager, const CitySimulation& city, const CityCatalog& catalog )
     {
-        using Internal   = CityViewComponentInternal;
         _bTerrainSpawned = SW_TRUE;
         if ( _groundPrefab.empty() )
             return;
         // 줄마다 같은 땅이 이어지는 구간을 상자 하나로 만든다(타일마다 스폰하면 2000개가 되며, 땅은 바뀌지 않는다). 솟은 돌은 타일마다 상자다.
         for ( int32 y = 0; y < city.getHeight(); ++y )
         {
-            const float32 centerZ  = static_cast<float32>( y ) + Internal::kHalfCell;
+            const float32 centerZ  = static_cast<float32>( y ) + kCityHalfCell;
             int32         runStart = 0;
             for ( int32 x = 1; x <= city.getWidth(); ++x )
             {
@@ -207,12 +202,12 @@ namespace sw
                     continue;
                 const float32         length  = static_cast<float32>( x - runStart );
                 const CityTerrainDef& terrain = catalog.getTerrainRows()[runTerrain];
-                spawnGroundBox( manager, float3{ static_cast<float32>( runStart ) + length * 0.5f, terrain._surfaceHeight - Internal::kGroundThickness * 0.5f, centerZ },
-                                float3{ length, Internal::kGroundThickness, 1.0f }, terrain._color );
+                spawnGroundBox( manager, float3{ static_cast<float32>( runStart ) + length * 0.5f, terrain._surfaceHeight - kGroundThickness * 0.5f, centerZ },
+                                float3{ length, kGroundThickness, 1.0f }, terrain._color );
                 for ( int32 rockX = runStart; terrain._rockHeight > 0.0f && rockX < x; ++rockX )
                 {
-                    spawnGroundBox( manager, float3{ static_cast<float32>( rockX ) + Internal::kHalfCell, terrain._rockHeight * 0.5f, centerZ },
-                                    float3{ Internal::kRockWidth, terrain._rockHeight, Internal::kRockWidth }, terrain._color );
+                    spawnGroundBox( manager, float3{ static_cast<float32>( rockX ) + kCityHalfCell, terrain._rockHeight * 0.5f, centerZ },
+                                    float3{ kRockWidth, terrain._rockHeight, kRockWidth }, terrain._color );
                 }
                 runStart = x;
             }
@@ -250,7 +245,7 @@ namespace sw
         MeshComponent* const pMesh = pRoad != nullptr ? pRoad->getComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr )
         {
-            const float3 center{ static_cast<float32>( tile._x ) + CityViewComponentInternal::kHalfCell, 0.0f, static_cast<float32>( tile._y ) + CityViewComponentInternal::kHalfCell };
+            const float3 center{ static_cast<float32>( tile._x ) + kCityHalfCell, 0.0f, static_cast<float32>( tile._y ) + kCityHalfCell };
             pMesh->setZeroOriginPosition( center + pMesh->getLocalPosition() );
             if ( _tintCache.apply( *pMesh, _roadColor ) == false )
                 SW_LOG_ERROR_ONCE_ID( "CityView.RoadWithoutMaterial", "[City]: prefab '%#' has a mesh without a material - it keeps the prefab colour", _roadPrefab.c_str() );

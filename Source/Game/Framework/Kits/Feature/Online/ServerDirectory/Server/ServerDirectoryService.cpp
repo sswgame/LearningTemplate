@@ -19,45 +19,42 @@ namespace sw
 {
     namespace
     {
-        struct ServerDirectoryServiceInternal
+        constexpr size_t kRecheckBatchSize = 64; ///< 저장 일 하나가 다시 읽는 계정 수이다. 틱마다 하나씩이라 20Hz 서버에서 초당 1,280 명이다
+        constexpr size_t kMaxMoveLogCount  = 8;  ///< 한 번에 이보다 많이 옮기면(채널 비우기) 사람마다 적지 않고 한 줄로 묶는다
+
+        /** @brief 저장소 스레드의 입장 금지 읽기 결과입니다. 하나라도 못 읽으면 모두 거절합니다. */
+        struct EntryBans
         {
-            static constexpr size_t kRecheckBatchSize = 64; ///< 저장 일 하나가 다시 읽는 계정 수이다. 틱마다 하나씩이라 20Hz 서버에서 초당 1,280 명이다
-            static constexpr size_t kMaxMoveLogCount  = 8;  ///< 한 번에 이보다 많이 옮기면(채널 비우기) 사람마다 적지 않고 한 줄로 묶는다
-
-            /** @brief 저장소 스레드의 입장 금지 읽기 결과입니다. 하나라도 못 읽으면 모두 거절합니다. */
-            struct EntryBans
-            {
-                vector<AccountID> _listBanned{};
-                uint8             _bFailed{ SW_FALSE };
-            };
-
-            /** @brief 저장소 스레드의 운영자 조치 결과입니다. */
-            struct Moderation
-            {
-                ChannelResult _result{ ChannelResult::NotAllowed };
-                uint8         _bFailed{ SW_FALSE };
-            };
-
-            static EntryBans readBans( IServiceStoreConnection& connection, const vector<ChannelLogic::Seat>& listSeat, uint64 serverID, UnixMilliseconds now )
-            {
-                const ServiceKey<kServiceServerScopeFormat> serverScope{ serverID };
-                EntryBans                                   bans;
-                for ( const ChannelLogic::Seat& seat : listSeat )
-                {
-                    ServiceSanctionState state;
-                    if ( ServiceSanctionStore::readState( connection, seat._accountID, state ) != ServiceStoreResult::Ok )
-                    {
-                        bans._bFailed = SW_TRUE;
-                        return bans;
-                    }
-                    const ServiceKey<kServiceChannelScopeFormat> scope{ static_cast<uint64>( seat._number ) };
-                    const UnixMilliseconds                       until = ServiceSanctionStore::getScopedUntil( state, ServiceScopedSanctionType::EntryBan, scope.view(), serverScope.view(), now );
-                    if ( until > now )
-                        bans._listBanned.push_back( seat._accountID );
-                }
-                return bans;
-            }
+            vector<AccountID> _listBanned{};
+            uint8             _bFailed{ SW_FALSE };
         };
+
+        /** @brief 저장소 스레드의 운영자 조치 결과입니다. */
+        struct Moderation
+        {
+            ChannelResult _result{ ChannelResult::NotAllowed };
+            uint8         _bFailed{ SW_FALSE };
+        };
+
+        EntryBans readBans( IServiceStoreConnection& connection, const vector<ChannelLogic::Seat>& listSeat, uint64 serverID, UnixMilliseconds now )
+        {
+            const ServiceKey<kServiceServerScopeFormat> serverScope{ serverID };
+            EntryBans                                   bans;
+            for ( const ChannelLogic::Seat& seat : listSeat )
+            {
+                ServiceSanctionState state;
+                if ( ServiceSanctionStore::readState( connection, seat._accountID, state ) != ServiceStoreResult::Ok )
+                {
+                    bans._bFailed = SW_TRUE;
+                    return bans;
+                }
+                const ServiceKey<kServiceChannelScopeFormat> scope{ static_cast<uint64>( seat._number ) };
+                const UnixMilliseconds                       until = ServiceSanctionStore::getScopedUntil( state, ServiceScopedSanctionType::EntryBan, scope.view(), serverScope.view(), now );
+                if ( until > now )
+                    bans._listBanned.push_back( seat._accountID );
+            }
+            return bans;
+        }
     } // namespace
 
     ServerDirectoryService::ServerDirectoryService()
@@ -206,8 +203,8 @@ namespace sw
         const uint64           serverID = _channelDependencies._serverID;
         const UnixMilliseconds now      = _now;
         _store.submit( [listSeat, serverID, now]( IServiceStoreConnection& connection )
-        { return ServerDirectoryServiceInternal::readBans( connection, listSeat, serverID, now ); },
-                       [this, pending, listMember = std::move( listMember )]( const ServerDirectoryServiceInternal::EntryBans& bans )
+        { return readBans( connection, listSeat, serverID, now ); },
+                       [this, pending, listMember = std::move( listMember )]( const EntryBans& bans )
         {
             const ChannelDef* const pDef = _channels.findDef( pending._number );
             if ( bans._bFailed == SW_TRUE || pDef == nullptr )
@@ -284,11 +281,11 @@ namespace sw
         const UnixMilliseconds       now    = context._now;
         _store.submit( [pStaff, instigatorID, request, now]( IServiceStoreConnection& connection )
         {
-            ServerDirectoryServiceInternal::Moderation moderation;
-            const ServiceStoreResult                   status = ChannelModeration::apply( connection, pStaff, instigatorID, request, now, moderation._result );
-            moderation._bFailed                               = status == ServiceStoreResult::Ok ? SW_FALSE : SW_TRUE;
+            Moderation               moderation;
+            const ServiceStoreResult status = ChannelModeration::apply( connection, pStaff, instigatorID, request, now, moderation._result );
+            moderation._bFailed             = status == ServiceStoreResult::Ok ? SW_FALSE : SW_TRUE;
             return moderation;
-        }, [this, call, request, instigatorID, now]( ServerDirectoryServiceInternal::Moderation moderation )
+        }, [this, call, request, instigatorID, now]( Moderation moderation )
         {
             if ( moderation._bFailed == SW_TRUE )
             {
@@ -336,14 +333,14 @@ namespace sw
         if ( _bRecheckPending == SW_TRUE )
             return;
         vector<ChannelLogic::Seat> listSeat;
-        _channels.takeRecheckSeats( now, ServerDirectoryServiceInternal::kRecheckBatchSize, listSeat );
+        _channels.takeRecheckSeats( now, kRecheckBatchSize, listSeat );
         if ( listSeat.empty() )
             return;
         _bRecheckPending      = SW_TRUE;
         const uint64 serverID = _channelDependencies._serverID;
         _store.submit( [listSeat, serverID, now]( IServiceStoreConnection& connection )
-        { return ServerDirectoryServiceInternal::readBans( connection, listSeat, serverID, now ); },
-                       [this, listSeat]( const ServerDirectoryServiceInternal::EntryBans& bans )
+        { return readBans( connection, listSeat, serverID, now ); },
+                       [this, listSeat]( const EntryBans& bans )
         {
             _bRecheckPending = SW_FALSE;
             // 못 읽으면 앉은 사람은 두고 다음 주기에 다시 읽는다(새 입장은 입장 때 거절된다)
@@ -366,7 +363,7 @@ namespace sw
         _channels.takeMoves( _listMoveScratch );
         OnlineServiceHost* const       pHost    = getAttachedHost();
         IGroupChannelMembership* const pChat    = _channelDependencies._pChat;
-        const bool                     bLogEach = _listMoveScratch.size() <= ServerDirectoryServiceInternal::kMaxMoveLogCount;
+        const bool                     bLogEach = _listMoveScratch.size() <= kMaxMoveLogCount;
         if ( bLogEach == false )
             SW_LOG_INFO_ID( "ServerDirectory.ChannelsMoved", "계정 %# 개가 한 번에 채널을 옮겼습니다", _listMoveScratch.size() );
         for ( const ChannelMove& move : _listMoveScratch )

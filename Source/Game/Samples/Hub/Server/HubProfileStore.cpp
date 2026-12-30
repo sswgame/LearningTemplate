@@ -15,159 +15,156 @@ namespace sw
 {
     namespace
     {
-        struct HubProfileStoreInternal
+        /** @brief 계정 id 의 레코드 키입니다(`a` + 16자 16 진수 — 키 규칙 `[0-9a-z_./-]` 안). */
+        string makeProfileRecordKey( uint64 accountID )
         {
-            /** @brief 진행 하나를 읽는 일입니다. */
-            class ReadJob final : public ServiceStoreJob
+            string key = "a";
+            ServiceKeyUtil::appendHex64( key, accountID );
+            return key;
+        }
+
+        /** @brief 진행 하나를 읽는 일입니다. */
+        class ProfileReadJob final : public ServiceStoreJob
+        {
+        public:
+            ProfileReadJob( shared_ptr<HubProfileStore::Inbox> pInbox, uint64 accountID )
+                : _pInbox{ std::move( pInbox ) }
+                , _completion{}
             {
-            public:
-                ReadJob( shared_ptr<HubProfileStore::Inbox> pInbox, uint64 accountID )
-                    : _pInbox{ std::move( pInbox ) }
-                    , _completion{}
-                {
-                    _completion._accountID = accountID;
-                }
-
-                void complete() override { _pInbox->push( std::move( _completion ) ); }
-
-            private:
-                void run( ServiceReadSetConnection& connection ) override
-                {
-                    _completion._result = HubProfileStore::getTable().read( connection, HubProfileStoreInternal::makeRecordKey( _completion._accountID ), _completion._profile, &_completion._version );
-                    if ( _completion._result == ServiceStoreResult::Ok && HubProfileStore::encodeRecord( _completion._profile, _completion._bytes ) == false )
-                        _completion._result = ServiceStoreResult::Corrupt; // 읽은 값이 선언 범위 밖이다
-                }
-
-            private:
-                shared_ptr<HubProfileStore::Inbox> _pInbox;
-                HubProfileStore::Completion        _completion;
-            };
-
-            /** @brief 진행 하나를 판 조건으로 쓰는 일입니다. 결과는 여기서 로그로 남긴다 — 링크가 먼저 내려가도 저장 여부가 남는다. */
-            class WriteJob final : public ServiceStoreJob
-            {
-            public:
-                WriteJob( shared_ptr<HubProfileStore::Inbox> pInbox, uint64 accountID, const HubProfile& profile, vector<uint8> bytes, uint64 expectedVersion )
-                    : _pInbox{ std::move( pInbox ) }
-                    , _completion{}
-                    , _expectedVersion{ expectedVersion }
-                {
-                    _completion._accountID = accountID;
-                    _completion._profile   = profile;
-                    _completion._bytes     = std::move( bytes );
-                    _completion._bWrite    = SW_TRUE;
-                }
-
-                void complete() override
-                {
-                    if ( _completion._result == ServiceStoreResult::Ok )
-                    {
-                        SW_LOG_INFO_ID( "Hub.ProfileSaved", "[Hub] profile of account %# saved", _completion._accountID );
-                    }
-                    else if ( isCancelled() == false ) // 종료 중 취소는 저장소가 내려가는 길이다 — 고장과 가른다
-                    {
-                        SW_LOG_ERROR_ID( "Hub.ProfileSaveFailed", "[Hub] profile of account %# was not saved (store result %#)", _completion._accountID,
-                                         static_cast<int32>( _completion._result ) );
-                    }
-                    _pInbox->push( std::move( _completion ) );
-                }
-
-            private:
-                void run( ServiceReadSetConnection& connection ) override
-                {
-                    ServiceTransaction transaction;
-                    transaction.put( HubProfileStore::getTable(), HubProfileStoreInternal::makeRecordKey( _completion._accountID ), _completion._profile, _expectedVersion );
-                    ServiceCommitResult info;
-                    _completion._result  = ServiceCommitRunner::commitOnce( connection, transaction, &info );
-                    _completion._version = info._commitVersion;
-                }
-
-            private:
-                shared_ptr<HubProfileStore::Inbox> _pInbox;
-                HubProfileStore::Completion        _completion;
-                uint64                             _expectedVersion;
-            };
-
-            /** @brief 바닥 레코드를 읽는 일입니다. */
-            class GroundReadJob final : public ServiceStoreJob
-            {
-            public:
-                GroundReadJob( shared_ptr<HubProfileStore::Inbox> pInbox, string key )
-                    : _pInbox{ std::move( pInbox ) }
-                    , _completion{}
-                    , _key{ std::move( key ) }
-                {
-                }
-
-                void complete() override { _pInbox->push( std::move( _completion ) ); }
-
-            private:
-                void run( ServiceReadSetConnection& connection ) override
-                {
-                    _completion._result = HubProfileStore::getGroundTable().read( connection, _key, _completion._record, &_completion._version );
-                }
-
-            private:
-                shared_ptr<HubProfileStore::Inbox> _pInbox;
-                HubProfileStore::GroundCompletion  _completion;
-                string                             _key;
-            };
-
-            /** @brief 바닥과 계정들의 진행을 한 트랜잭션으로 쓰는 일입니다. 결과는 여기서 로그로 남긴다(`WriteJob` 과 같다). */
-            class ExchangeJob final : public ServiceStoreJob
-            {
-            public:
-                ExchangeJob( shared_ptr<HubProfileStore::Inbox> pInbox, HubProfileStore::GroundCompletion completion, string key, uint64 expectedVersion )
-                    : _pInbox{ std::move( pInbox ) }
-                    , _completion{ std::move( completion ) }
-                    , _key{ std::move( key ) }
-                    , _expectedVersion{ expectedVersion }
-                {
-                }
-
-                void complete() override
-                {
-                    const uint32 accountCount = static_cast<uint32>( _completion._listAccount.size() );
-                    if ( _completion._result == ServiceStoreResult::Ok )
-                    {
-                        SW_LOG_INFO_ID( "Hub.GroundSaved", "[Hub] 바닥의 아이템 %# 개와 계정 %# 개의 진행을 함께 저장했다", static_cast<uint32>( _completion._record._listItem.size() ), accountCount );
-                    }
-                    else if ( isCancelled() == false ) // 종료 중 취소는 고장이 아니다
-                    {
-                        SW_LOG_ERROR_ID( "Hub.GroundSaveFailed", "[Hub] 바닥의 아이템과 계정 %# 개의 진행을 저장하지 못했다(저장소 결과 %#) - 저장소의 것으로 되돌린다", accountCount,
-                                         static_cast<int32>( _completion._result ) );
-                    }
-                    _pInbox->push( std::move( _completion ) );
-                }
-
-            private:
-                void run( ServiceReadSetConnection& connection ) override
-                {
-                    ServiceTransaction transaction;
-                    transaction.put( HubProfileStore::getGroundTable(), _key, _completion._record, _expectedVersion );
-                    for ( const HubProfileStore::AccountWrite& write : _completion._listAccount )
-                    {
-                        transaction.put( HubProfileStore::getTable(), HubProfileStoreInternal::makeRecordKey( write._accountID ), write._profile, write._expectedVersion );
-                    }
-                    ServiceCommitResult info;
-                    _completion._result  = ServiceCommitRunner::commitOnce( connection, transaction, &info );
-                    _completion._version = info._commitVersion;
-                }
-
-            private:
-                shared_ptr<HubProfileStore::Inbox> _pInbox;
-                HubProfileStore::GroundCompletion  _completion;
-                string                             _key;
-                uint64                             _expectedVersion;
-            };
-
-            /** @brief 계정 id 의 레코드 키입니다(`a` + 16자 16 진수 — 키 규칙 `[0-9a-z_./-]` 안). */
-            static string makeRecordKey( uint64 accountID )
-            {
-                string key = "a";
-                ServiceKeyUtil::appendHex64( key, accountID );
-                return key;
+                _completion._accountID = accountID;
             }
+
+            void complete() override { _pInbox->push( std::move( _completion ) ); }
+
+        private:
+            void run( ServiceReadSetConnection& connection ) override
+            {
+                _completion._result = HubProfileStore::getTable().read( connection, makeProfileRecordKey( _completion._accountID ), _completion._profile, &_completion._version );
+                if ( _completion._result == ServiceStoreResult::Ok && HubProfileStore::encodeRecord( _completion._profile, _completion._bytes ) == false )
+                    _completion._result = ServiceStoreResult::Corrupt; // 읽은 값이 선언 범위 밖이다
+            }
+
+        private:
+            shared_ptr<HubProfileStore::Inbox> _pInbox;
+            HubProfileStore::Completion        _completion;
+        };
+
+        /** @brief 진행 하나를 판 조건으로 쓰는 일입니다. 결과는 여기서 로그로 남긴다 — 링크가 먼저 내려가도 저장 여부가 남는다. */
+        class ProfileWriteJob final : public ServiceStoreJob
+        {
+        public:
+            ProfileWriteJob( shared_ptr<HubProfileStore::Inbox> pInbox, uint64 accountID, const HubProfile& profile, vector<uint8> bytes, uint64 expectedVersion )
+                : _pInbox{ std::move( pInbox ) }
+                , _completion{}
+                , _expectedVersion{ expectedVersion }
+            {
+                _completion._accountID = accountID;
+                _completion._profile   = profile;
+                _completion._bytes     = std::move( bytes );
+                _completion._bWrite    = SW_TRUE;
+            }
+
+            void complete() override
+            {
+                if ( _completion._result == ServiceStoreResult::Ok )
+                {
+                    SW_LOG_INFO_ID( "Hub.ProfileSaved", "[Hub] profile of account %# saved", _completion._accountID );
+                }
+                else if ( isCancelled() == false ) // 종료 중 취소는 저장소가 내려가는 길이다 — 고장과 가른다
+                {
+                    SW_LOG_ERROR_ID( "Hub.ProfileSaveFailed", "[Hub] profile of account %# was not saved (store result %#)", _completion._accountID,
+                                     static_cast<int32>( _completion._result ) );
+                }
+                _pInbox->push( std::move( _completion ) );
+            }
+
+        private:
+            void run( ServiceReadSetConnection& connection ) override
+            {
+                ServiceTransaction transaction;
+                transaction.put( HubProfileStore::getTable(), makeProfileRecordKey( _completion._accountID ), _completion._profile, _expectedVersion );
+                ServiceCommitResult info;
+                _completion._result  = ServiceCommitRunner::commitOnce( connection, transaction, &info );
+                _completion._version = info._commitVersion;
+            }
+
+        private:
+            shared_ptr<HubProfileStore::Inbox> _pInbox;
+            HubProfileStore::Completion        _completion;
+            uint64                             _expectedVersion;
+        };
+
+        /** @brief 바닥 레코드를 읽는 일입니다. */
+        class GroundReadJob final : public ServiceStoreJob
+        {
+        public:
+            GroundReadJob( shared_ptr<HubProfileStore::Inbox> pInbox, string key )
+                : _pInbox{ std::move( pInbox ) }
+                , _completion{}
+                , _key{ std::move( key ) }
+            {
+            }
+
+            void complete() override { _pInbox->push( std::move( _completion ) ); }
+
+        private:
+            void run( ServiceReadSetConnection& connection ) override
+            {
+                _completion._result = HubProfileStore::getGroundTable().read( connection, _key, _completion._record, &_completion._version );
+            }
+
+        private:
+            shared_ptr<HubProfileStore::Inbox> _pInbox;
+            HubProfileStore::GroundCompletion  _completion;
+            string                             _key;
+        };
+
+        /** @brief 바닥과 계정들의 진행을 한 트랜잭션으로 쓰는 일입니다. 결과는 여기서 로그로 남긴다(`ProfileWriteJob` 과 같다). */
+        class ExchangeJob final : public ServiceStoreJob
+        {
+        public:
+            ExchangeJob( shared_ptr<HubProfileStore::Inbox> pInbox, HubProfileStore::GroundCompletion completion, string key, uint64 expectedVersion )
+                : _pInbox{ std::move( pInbox ) }
+                , _completion{ std::move( completion ) }
+                , _key{ std::move( key ) }
+                , _expectedVersion{ expectedVersion }
+            {
+            }
+
+            void complete() override
+            {
+                const uint32 accountCount = static_cast<uint32>( _completion._listAccount.size() );
+                if ( _completion._result == ServiceStoreResult::Ok )
+                {
+                    SW_LOG_INFO_ID( "Hub.GroundSaved", "[Hub] 바닥의 아이템 %# 개와 계정 %# 개의 진행을 함께 저장했다", static_cast<uint32>( _completion._record._listItem.size() ), accountCount );
+                }
+                else if ( isCancelled() == false ) // 종료 중 취소는 고장이 아니다
+                {
+                    SW_LOG_ERROR_ID( "Hub.GroundSaveFailed", "[Hub] 바닥의 아이템과 계정 %# 개의 진행을 저장하지 못했다(저장소 결과 %#) - 저장소의 것으로 되돌린다", accountCount,
+                                     static_cast<int32>( _completion._result ) );
+                }
+                _pInbox->push( std::move( _completion ) );
+            }
+
+        private:
+            void run( ServiceReadSetConnection& connection ) override
+            {
+                ServiceTransaction transaction;
+                transaction.put( HubProfileStore::getGroundTable(), _key, _completion._record, _expectedVersion );
+                for ( const HubProfileStore::AccountWrite& write : _completion._listAccount )
+                {
+                    transaction.put( HubProfileStore::getTable(), makeProfileRecordKey( write._accountID ), write._profile, write._expectedVersion );
+                }
+                ServiceCommitResult info;
+                _completion._result  = ServiceCommitRunner::commitOnce( connection, transaction, &info );
+                _completion._version = info._commitVersion;
+            }
+
+        private:
+            shared_ptr<HubProfileStore::Inbox> _pInbox;
+            HubProfileStore::GroundCompletion  _completion;
+            string                             _key;
+            uint64                             _expectedVersion;
         };
     } // namespace
 
@@ -252,7 +249,7 @@ namespace sw
         ServiceStore* const pStore = findStoreOrPushFailure( "read", accountID, false );
         if ( pStore == nullptr )
             return;
-        pStore->submit( make_unique<HubProfileStoreInternal::ReadJob>( _pInbox, accountID ) );
+        pStore->submit( make_unique<ProfileReadJob>( _pInbox, accountID ) );
     }
 
     bool HubProfileStore::requestSave( uint64 accountID, const HubProfile& profile )
@@ -305,7 +302,7 @@ namespace sw
         ServiceStore* const pStore = findStoreOrPushFailure( "save", accountID, true );
         if ( pStore == nullptr )
             return;
-        pStore->submit( make_unique<HubProfileStoreInternal::WriteJob>( _pInbox, accountID, profile, std::move( bytes ), state._version ) );
+        pStore->submit( make_unique<ProfileWriteJob>( _pInbox, accountID, profile, std::move( bytes ), state._version ) );
     }
 
     void HubProfileStore::releaseAccount( uint64 accountID )
@@ -348,7 +345,7 @@ namespace sw
         _ground._key.clear();
         ServiceKeyUtil::appendHex64( _ground._key, storage._serverID );
         ++_pendingJobCount;
-        storage._pStore->submit( make_unique<HubProfileStoreInternal::GroundReadJob>( _pInbox, _ground._key ) );
+        storage._pStore->submit( make_unique<GroundReadJob>( _pInbox, _ground._key ) );
         return true;
     }
 
@@ -408,7 +405,7 @@ namespace sw
         }
         ++_pendingJobCount;
         if ( ServiceStore* const pStore = findBoundStore() )
-            pStore->submit( make_unique<HubProfileStoreInternal::ExchangeJob>( _pInbox, std::move( exchange ), _ground._key, _ground._version ) );
+            pStore->submit( make_unique<ExchangeJob>( _pInbox, std::move( exchange ), _ground._key, _ground._version ) );
         else
             _pInbox->push( std::move( exchange ) ); // 결과는 처음 값(Unavailable)이다
     }

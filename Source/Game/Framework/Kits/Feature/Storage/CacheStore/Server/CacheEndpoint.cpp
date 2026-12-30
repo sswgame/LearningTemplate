@@ -24,45 +24,42 @@ namespace sw
 {
     namespace
     {
-        struct CacheEndpointInternal
+        /** @brief 엔드포인트 인자 하나(`이름=값`)를 @p outEndpoint 에 읽습니다. 모르는 이름이나 깨진 값은 오류입니다. */
+        [[nodiscard]] expected<void> applyQueryArgument( string_view name, string_view value, CacheEndpoint& outEndpoint )
         {
-            /** @brief 엔드포인트 인자 하나(`이름=값`)를 @p outEndpoint 에 읽습니다. 모르는 이름이나 깨진 값은 오류입니다. */
-            [[nodiscard]] static expected<void> applyQueryArgument( string_view name, string_view value, CacheEndpoint& outEndpoint )
+            if ( name == "prefix" )
             {
-                if ( name == "prefix" )
-                {
-                    outEndpoint._keyPrefix = string( value );
-                    return {};
-                }
-                if ( name == "user" )
-                {
-                    outEndpoint._userName = string( value );
-                    return {};
-                }
-                if ( name == "ca" )
-                {
-                    outEndpoint._trustFile = string( value );
-                    return {};
-                }
-                if ( name == "tls" )
-                {
-                    bool bOn = false;
-                    if ( StringUtil::tryParseBool( value, bOn ) == false )
-                        return unexpected( Error{ Error::Type::InvalidArgument, "cache endpoint: tls must be a boolean (0, 1, true or false)" } );
-                    outEndpoint._bTLS = bOn ? SW_TRUE : SW_FALSE;
-                    return {};
-                }
-                if ( name == "timeout" )
-                {
-                    int64      timeoutMs = 0;
-                    const bool bRead     = StringUtil::parseInt64( value, timeoutMs ) && timeoutMs > 0 && Duration::fromKeyUnit( timeoutMs, constant::time::kNanosecondsPerMillisecond, outEndpoint._timeout );
-                    if ( bRead == false )
-                        return unexpected( Error{ Error::Type::InvalidArgument, "cache endpoint: timeout must be a positive integer that fits int64 nanoseconds" } );
-                    return {};
-                }
-                return unexpected( Error{ Error::Type::InvalidArgument, "cache endpoint: unknown argument", name } );
+                outEndpoint._keyPrefix = string( value );
+                return {};
             }
-        };
+            if ( name == "user" )
+            {
+                outEndpoint._userName = string( value );
+                return {};
+            }
+            if ( name == "ca" )
+            {
+                outEndpoint._trustFile = string( value );
+                return {};
+            }
+            if ( name == "tls" )
+            {
+                bool bOn = false;
+                if ( StringUtil::tryParseBool( value, bOn ) == false )
+                    return unexpected( Error{ Error::Type::InvalidArgument, "cache endpoint: tls must be a boolean (0, 1, true or false)" } );
+                outEndpoint._bTLS = bOn ? SW_TRUE : SW_FALSE;
+                return {};
+            }
+            if ( name == "timeout" )
+            {
+                int64      timeoutMs = 0;
+                const bool bRead     = StringUtil::parseInt64( value, timeoutMs ) && timeoutMs > 0 && Duration::fromKeyUnit( timeoutMs, constant::time::kNanosecondsPerMillisecond, outEndpoint._timeout );
+                if ( bRead == false )
+                    return unexpected( Error{ Error::Type::InvalidArgument, "cache endpoint: timeout must be a positive integer that fits int64 nanoseconds" } );
+                return {};
+            }
+            return unexpected( Error{ Error::Type::InvalidArgument, "cache endpoint: unknown argument", name } );
+        }
     } // namespace
 
     /**
@@ -163,7 +160,7 @@ namespace sw
                 else if ( uniqueSetName.insert( string( key ) ).second == false )
                     result = unexpected( Error{ Error::Type::InvalidArgument, "cache endpoint: an argument is given twice", key } );
                 else
-                    result = CacheEndpointInternal::applyQueryArgument( key, value, outEndpoint );
+                    result = applyQueryArgument( key, value, outEndpoint );
                 return result.has_value();
             } );
         }

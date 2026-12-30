@@ -28,25 +28,22 @@ namespace sw
 {
     namespace
     {
-        struct PhotoModeCameraInternal
-        {
-            /** @brief 켠 동안 게임 입력 레이어를 막는 칸의 이름입니다(액션이 없는 빈 레이어). */
-            static constexpr const utf8* kBlockLayer = "PhotoMode";
+        /** @brief 켠 동안 게임 입력 레이어를 막는 칸의 이름입니다(액션이 없는 빈 레이어). */
+        constexpr const utf8* kBlockLayer = "PhotoMode";
 
-            /** @brief 읽은 맵에 액션이 모두 있으면 true 입니다. 빠진 이름마다 오류를 남긴다(맵에 없는 액션 질의는 로그 없이 0 이라 조작이 조용히 멈춘다 — 빌드 뒤 맵만 바꾼 팩). */
-            [[nodiscard]] static bool hasActions( const InputMap& inputMap, string_view mapPath )
+        /** @brief 읽은 맵에 액션이 모두 있으면 true 입니다. 빠진 이름마다 오류를 남긴다(맵에 없는 액션 질의는 로그 없이 0 이라 조작이 조용히 멈춘다 — 빌드 뒤 맵만 바꾼 팩). */
+        [[nodiscard]] bool hasActions( const InputMap& inputMap, string_view mapPath )
+        {
+            bool bComplete = true;
+            for ( const utf8* pAction : { PhotoModeInputActions::kMove, PhotoModeInputActions::kRise, PhotoModeInputActions::kLook, PhotoModeInputActions::kRoll, PhotoModeInputActions::kZoom, PhotoModeInputActions::kExposure } )
             {
-                bool bComplete = true;
-                for ( const utf8* pAction : { PhotoModeInputActions::kMove, PhotoModeInputActions::kRise, PhotoModeInputActions::kLook, PhotoModeInputActions::kRoll, PhotoModeInputActions::kZoom, PhotoModeInputActions::kExposure } )
-                {
-                    if ( inputMap.getActionHandle( hashed_string( pAction ) ).isValid() )
-                        continue;
-                    SW_LOG_ERROR_ID( "PhotoModeControls.MissingAction", "Photo mode input map '%#' has no action '%#'", mapPath, pAction );
-                    bComplete = false;
-                }
-                return bComplete;
+                if ( inputMap.getActionHandle( hashed_string( pAction ) ).isValid() )
+                    continue;
+                SW_LOG_ERROR_ID( "PhotoModeControls.MissingAction", "Photo mode input map '%#' has no action '%#'", mapPath, pAction );
+                bComplete = false;
             }
-        };
+            return bComplete;
+        }
     } // namespace
 
     PhotoModeControls::PhotoModeControls()
@@ -74,7 +71,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PhotoModeControls.MapNotRead", "Photo mode input map '%#' could not be read", mapPath );
             return false;
         }
-        if ( PhotoModeCameraInternal::hasActions( *inputMap, mapPath ) == false )
+        if ( hasActions( *inputMap, mapPath ) == false )
             return false;
         InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();
         inputMap->setInputSubsystem( pInput );
@@ -82,7 +79,7 @@ namespace sw
         if ( pInput != nullptr )
         {
             inputMap->shareAccessibilitySettings( pInput->getInputMap() ); // 축 반전 · 감도 · 데드존은 플레이어의 것이다
-            _inputBlock = pInput->getUsers().pushSharedLayer( hashed_string( PhotoModeCameraInternal::kBlockLayer ), true );
+            _inputBlock = pInput->getUsers().pushSharedLayer( hashed_string( kBlockLayer ), true );
         }
         _pInputMap = std::move( inputMap );
         return true;

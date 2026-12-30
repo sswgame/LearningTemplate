@@ -14,20 +14,17 @@ namespace sw
 {
     namespace
     {
-        struct DestructionProfileInternal
+        /** @brief 같은 원소가 두 번 나오면 오류입니다(뒤 것이 앞 것을 조용히 덮지 않게). */
+        bool claimElement( const XMLNode& node, CharacterDataReader& reader, uint8& inoutSeen )
         {
-            /** @brief 같은 원소가 두 번 나오면 오류입니다(뒤 것이 앞 것을 조용히 덮지 않게). */
-            static bool claimElement( const XMLNode& node, CharacterDataReader& reader, uint8& inoutSeen )
+            if ( inoutSeen != SW_FALSE )
             {
-                if ( inoutSeen != SW_FALSE )
-                {
-                    reader.addError( "Destruction.ElementRepeated", node, "appears twice" );
-                    return false;
-                }
-                inoutSeen = SW_TRUE;
-                return true;
+                reader.addError( "Destruction.ElementRepeated", node, "appears twice" );
+                return false;
             }
-        };
+            inoutSeen = SW_TRUE;
+            return true;
+        }
     } // namespace
 
     float32 DestructionProfile::getStrainThreshold( uint32 depth ) const
@@ -48,7 +45,6 @@ namespace sw
 
     void DestructionProfile::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
-        using Internal = DestructionProfileInternal;
         (void)reader.overlayProperties( root, _root ); // 오류는 읽개의 목록에 쌓인다 — 칸 · 범위는 PROPERTY 가 정본이다
         uint8 bStrainSeen  = SW_FALSE;
         uint8 bLinkSeen    = SW_FALSE;
@@ -59,7 +55,7 @@ namespace sw
         {
             if ( child.isNamed( kStrainElement ) )
             {
-                if ( Internal::claimElement( child, reader, bStrainSeen ) == false )
+                if ( claimElement( child, reader, bStrainSeen ) == false )
                     continue;
                 const DestructionStrainParams strain = reader.readProperties<DestructionStrainParams>( child )._value;
                 _listStrainThreshold.clear();
@@ -75,25 +71,25 @@ namespace sw
             }
             else if ( child.isNamed( kLinksElement ) )
             {
-                if ( Internal::claimElement( child, reader, bLinkSeen ) == false )
+                if ( claimElement( child, reader, bLinkSeen ) == false )
                     continue;
                 (void)reader.overlayProperties( child, _link );
             }
             else if ( child.isNamed( kImpactElement ) )
             {
-                if ( Internal::claimElement( child, reader, bImpactSeen ) == false )
+                if ( claimElement( child, reader, bImpactSeen ) == false )
                     continue;
                 (void)reader.overlayProperties( child, _impact );
             }
             else if ( child.isNamed( kDebrisElement ) )
             {
-                if ( Internal::claimElement( child, reader, bDebrisSeen ) == false )
+                if ( claimElement( child, reader, bDebrisSeen ) == false )
                     continue;
                 (void)reader.overlayProperties( child, _debris );
             }
             else if ( child.isNamed( kNetworkElement ) )
             {
-                if ( Internal::claimElement( child, reader, bNetworkSeen ) == false )
+                if ( claimElement( child, reader, bNetworkSeen ) == false )
                     continue;
                 (void)reader.overlayProperties( child, _network );
             }

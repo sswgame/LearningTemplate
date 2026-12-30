@@ -35,23 +35,20 @@ namespace
         static uint32 getGroundAxis( ViewDimension dimension ) { return test::ReflectedMethod<uint32( ViewDimension )>::callStatic<EditorViewportRayPick>( kGetGroundAxis, dimension ); }
     };
 
-    struct EditorViewportRayPickTestInternal
+    /** @brief 내장 도형 @p pMeshID 를 단 메시 오브젝트를 @p position · @p scale 에 둡니다. */
+    sw::GameObject* spawnPickMesh( sw::GameObjectManager& manager, const utf8* pName, const utf8* pMeshID, const sw::float3& position, const sw::float3& scale )
     {
-        /** @brief 내장 도형 @p pMeshID 를 단 메시 오브젝트를 @p position · @p scale 에 둡니다. */
-        static sw::GameObject* spawnMesh( sw::GameObjectManager& manager, const utf8* pName, const utf8* pMeshID, const sw::float3& position, const sw::float3& scale )
-        {
-            sw::GameObject* pObject = manager.createGameObject( sw::hashed_string( pName ) );
-            if ( pObject == nullptr )
-                return nullptr;
-            sw::MeshComponent* pMesh = pObject->addComponent<sw::MeshComponent>();
-            if ( pMesh == nullptr )
-                return nullptr;
-            pMesh->setMesh( sw::PrimitiveMeshBuilder::getOrCreatePrimitive( pMeshID ) );
-            pMesh->setWorldPosition( position );
-            pMesh->setLocalScale( scale );
-            return pObject;
-        }
-    };
+        sw::GameObject* pObject = manager.createGameObject( sw::hashed_string( pName ) );
+        if ( pObject == nullptr )
+            return nullptr;
+        sw::MeshComponent* pMesh = pObject->addComponent<sw::MeshComponent>();
+        if ( pMesh == nullptr )
+            return nullptr;
+        pMesh->setMesh( sw::PrimitiveMeshBuilder::getOrCreatePrimitive( pMeshID ) );
+        pMesh->setWorldPosition( position );
+        pMesh->setLocalScale( scale );
+        return pObject;
+    }
 } // namespace
 
 /**
@@ -59,10 +56,8 @@ namespace
  */
 SW_TEST_CASE( EditorViewportRayPickTest, EmptySpaceBesidePillarPicksNothing )
 {
-    using Internal = EditorViewportRayPickTestInternal;
-
     sw::GameObjectManager manager;
-    sw::GameObject*       pPillar = Internal::spawnMesh( manager, "Pillar", "Cube", sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.2f, 6.0f, 0.2f } );
+    sw::GameObject*       pPillar = spawnPickMesh( manager, "Pillar", "Cube", sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.2f, 6.0f, 0.2f } );
     SW_REQUIRE_NOT_NULL( pPillar );
     manager.mergePendingAdds();
     manager.flushSceneTransforms();
@@ -85,11 +80,9 @@ SW_TEST_CASE( EditorViewportRayPickTest, EmptySpaceBesidePillarPicksNothing )
  */
 SW_TEST_CASE( EditorViewportRayPickTest, SmallCubeOnLargeFloorPicksCube )
 {
-    using Internal = EditorViewportRayPickTestInternal;
-
     sw::GameObjectManager manager;
-    sw::GameObject*       pFloor = Internal::spawnMesh( manager, "Floor", "Plane", sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 40.0f, 1.0f, 40.0f } );
-    sw::GameObject*       pCube  = Internal::spawnMesh( manager, "SmallCube", "Cube", sw::float3{ 0.0f, 0.5f, 0.0f }, sw::float3{ 1.0f, 1.0f, 1.0f } );
+    sw::GameObject*       pFloor = spawnPickMesh( manager, "Floor", "Plane", sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 40.0f, 1.0f, 40.0f } );
+    sw::GameObject*       pCube  = spawnPickMesh( manager, "SmallCube", "Cube", sw::float3{ 0.0f, 0.5f, 0.0f }, sw::float3{ 1.0f, 1.0f, 1.0f } );
     SW_REQUIRE_NOT_NULL( pFloor );
     SW_REQUIRE_NOT_NULL( pCube );
     manager.mergePendingAdds();

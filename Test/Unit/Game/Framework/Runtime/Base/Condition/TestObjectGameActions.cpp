@@ -16,16 +16,13 @@ using namespace sw;
 
 namespace
 {
-    struct ObjectGameActionsTestInternal
+    /** @brief 컴파일한 @p call 을 @p target 을 대상으로 부릅니다. */
+    ActionResult invokeGameActionOn( const GameActionCall& call, GameObject& target )
     {
-        /** @brief 컴파일한 @p call 을 @p target 을 대상으로 부릅니다. */
-        static ActionResult invokeOn( const GameActionCall& call, GameObject& target )
-        {
-            ActionContext context;
-            context._world.set<ActionTargetContextKey>( &target );
-            return call.invoke( context );
-        }
-    };
+        ActionContext context;
+        context._world.set<ActionTargetContextKey>( &target );
+        return call.invoke( context );
+    }
 } // namespace
 
 /**
@@ -34,7 +31,6 @@ namespace
  */
 SW_TEST_CASE( ObjectGameActionsTest, TeleportToObjectWithoutPositionFails )
 {
-    using Internal = ObjectGameActionsTestInternal;
     GameObjectManager     manager;
     GameObject* const     pKey      = manager.createGameObject( hashed_string( "Key" ) );
     SceneComponent* const pKeyScene = pKey->addComponent<SceneComponent>();
@@ -46,7 +42,7 @@ SW_TEST_CASE( ObjectGameActionsTest, TeleportToObjectWithoutPositionFails )
     GameActionCall toNowhere;
     SW_REQUIRE_TRUE( GameActionCall::compileText( "object.teleport(to=Nowhere)", "test", toNowhere ) );
     SW_EXPECT_LOG( "ObjectActions.NoPosition" );
-    SW_EXPECT_TRUE( Internal::invokeOn( toNowhere, *pKey ) == ActionResult::Failed );
+    SW_EXPECT_TRUE( invokeGameActionOn( toNowhere, *pKey ) == ActionResult::Failed );
     SW_EXPECT_TRUE( pKeyScene->getWorldPosition() == start );
 
     GameObject* const pHome = manager.createGameObject( hashed_string( "Home" ) );
@@ -54,7 +50,7 @@ SW_TEST_CASE( ObjectGameActionsTest, TeleportToObjectWithoutPositionFails )
     pHome->addComponent<SceneComponent>()->setWorldPosition( home );
     GameActionCall toHome;
     SW_REQUIRE_TRUE( GameActionCall::compileText( "object.teleport(to=Home)", "test", toHome ) );
-    SW_EXPECT_TRUE( Internal::invokeOn( toHome, *pKey ) == ActionResult::Succeeded );
+    SW_EXPECT_TRUE( invokeGameActionOn( toHome, *pKey ) == ActionResult::Succeeded );
     SW_EXPECT_TRUE( pKeyScene->getWorldPosition() == home );
 }
 

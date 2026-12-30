@@ -18,15 +18,12 @@ namespace sw
 {
     namespace
     {
-        struct AudioBusNameSourcesInternal
+        void collectBusNames( vector<hashed_string>& outListName )
         {
-            static void collectBusNames( vector<hashed_string>& outListName )
-            {
-                PropertyNameSource::collectDefNames( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineDefaultSettings<AudioMixerDef, &EngineDefaultAssets::_audioMixer>>()._listBus, outListName );
-            }
-        };
+            PropertyNameSource::collectDefNames( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getSettings<EngineDefaultSettings<AudioMixerDef, &EngineDefaultAssets::_audioMixer>>()._listBus, outListName );
+        }
     } // namespace
 
     SW_STATIC_REGISTRATION( PropertyNameSource, AudioBus, "AudioBus", "audio buses (default.audiomixer.xml)",
-                            "the sound does not play", PropertyNameEmpty::Allowed, &AudioBusNameSourcesInternal::collectBusNames ); // 빈 버스는 sfx 다(`AudioEngine::resolveBusIndex`)
+                            "the sound does not play", PropertyNameEmpty::Allowed, &collectBusNames ); // 빈 버스는 sfx 다(`AudioEngine::resolveBusIndex`)
 } // namespace sw

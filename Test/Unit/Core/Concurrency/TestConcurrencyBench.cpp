@@ -32,46 +32,43 @@ using namespace sw;
 
 namespace
 {
-    struct ConcurrencyBenchInternal
-    {
-        static constexpr int32 kArrThreadCount[] = { 1, 4, 16 };
-        static constexpr int32 kTotalCount       = 1600000; ///< 스레드가 나눠 맡는 전체 횟수(스레드 수로 나누어떨어진다)
+    constexpr int32 kArrBenchThreadCount[] = { 1, 4, 16 };
+    constexpr int32 kBenchTotalCount       = 1600000; ///< 스레드가 나눠 맡는 전체 횟수(스레드 수로 나누어떨어진다)
 
-        /**
-         * @brief 스레드 @p threadCount 개가 @p job( 횟수 ) 를 함께 시작해 모두 끝낸 시간(ns)입니다. 스레드를 만드는 시간은 빼고 잽니다.
-         * @param totalCount 스레드가 똑같이 나눠 맡는 횟수
-         */
-        template <typename TJob>
-        static int64 measure( int32 threadCount, int32 totalCount, TJob job )
+    /**
+     * @brief 스레드 @p threadCount 개가 @p job( 횟수 ) 를 함께 시작해 모두 끝낸 시간(ns)입니다. 스레드를 만드는 시간은 빼고 잽니다.
+     * @param totalCount 스레드가 똑같이 나눠 맡는 횟수
+     */
+    template <typename TJob>
+    int64 measureConcurrencyBench( int32 threadCount, int32 totalCount, TJob job )
+    {
+        atomic<int32>       readyCount{ 0 };
+        atomic<bool>        bStarted{ false };
+        vector<thread> listThread;
+        for ( int32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
         {
-            atomic<int32>       readyCount{ 0 };
-            atomic<bool>        bStarted{ false };
-            vector<thread> listThread;
-            for ( int32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&job, &readyCount, &bStarted, countPerThread = totalCount / threadCount]()
             {
-                listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&job, &readyCount, &bStarted, countPerThread = totalCount / threadCount]()
+                readyCount.fetch_add( 1 );
+                while ( bStarted.load( std::memory_order_acquire ) == false )
                 {
-                    readyCount.fetch_add( 1 );
-                    while ( bStarted.load( std::memory_order_acquire ) == false )
-                    {
-                        ThreadUtil::yield();
-                    }
-                    job( countPerThread );
-                } );
-            }
-            while ( readyCount.load() < threadCount )
-            {
-                ThreadUtil::yield();
-            }
-            const Stopwatch watch;
-            bStarted.store( true, std::memory_order_release );
-            for ( thread& worker : listThread )
-            {
-                worker.join();
-            }
-            return watch.getElapsed().toNanoseconds();
+                    ThreadUtil::yield();
+                }
+                job( countPerThread );
+            } );
         }
-    };
+        while ( readyCount.load() < threadCount )
+        {
+            ThreadUtil::yield();
+        }
+        const Stopwatch watch;
+        bStarted.store( true, std::memory_order_release );
+        for ( thread& worker : listThread )
+        {
+            worker.join();
+        }
+        return watch.getElapsed().toNanoseconds();
+    }
 } // namespace
 
 /**
@@ -79,12 +76,11 @@ namespace
  */
 SW_TEST_CASE( ConcurrencyBenchTest, SpinLockCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal = ConcurrencyBenchInternal;
-    for ( const int32 threadCount : Internal::kArrThreadCount )
+    for ( const int32 threadCount : kArrBenchThreadCount )
     {
         spin_lock    spinLock;
         int64       counter = 0;
-        const int64 nanos   = Internal::measure( threadCount, Internal::kTotalCount, [&]( int32 count )
+        const int64 nanos   = measureConcurrencyBench( threadCount, kBenchTotalCount, [&]( int32 count )
         {
             for ( int32 index = 0; index < count; ++index )
             {
@@ -92,8 +88,8 @@ SW_TEST_CASE( ConcurrencyBenchTest, SpinLockCost, ._pTags = "bench", ._pDisabled
                 ++counter;
             }
         } );
-        SW_EXPECT_EQUAL( static_cast<int64>( Internal::kTotalCount ), counter );
-        SW_LOG_INFO_ID( "ConcurrencyBenchTest.SpinLockCost", "%# threads: %# ns per lock", threadCount, nanos / Internal::kTotalCount );
+        SW_EXPECT_EQUAL( static_cast<int64>( kBenchTotalCount ), counter );
+        SW_LOG_INFO_ID( "ConcurrencyBenchTest.SpinLockCost", "%# threads: %# ns per lock", threadCount, nanos / kBenchTotalCount );
     }
 }
 
@@ -102,14 +98,13 @@ SW_TEST_CASE( ConcurrencyBenchTest, SpinLockCost, ._pTags = "bench", ._pDisabled
  */
 SW_TEST_CASE( ConcurrencyBenchTest, MutexAndSharedLockCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal                     = ConcurrencyBenchInternal;
     static constexpr int32 kWriteEvery = 64;
-    for ( const int32 threadCount : Internal::kArrThreadCount )
+    for ( const int32 threadCount : kArrBenchThreadCount )
     {
         mutex       plain;
         spin_lock   shared;
         int64       counter    = 0;
-        const int64 mutexNanos = Internal::measure( threadCount, Internal::kTotalCount, [&]( int32 count )
+        const int64 mutexNanos = measureConcurrencyBench( threadCount, kBenchTotalCount, [&]( int32 count )
         {
             for ( int32 index = 0; index < count; ++index )
             {
@@ -117,10 +112,10 @@ SW_TEST_CASE( ConcurrencyBenchTest, MutexAndSharedLockCost, ._pTags = "bench", .
                 ++counter;
             }
         } );
-        SW_EXPECT_EQUAL( static_cast<int64>( Internal::kTotalCount ), counter );
+        SW_EXPECT_EQUAL( static_cast<int64>( kBenchTotalCount ), counter );
 
         atomic<int64> readSum{ 0 };
-        const int64   readNanos = Internal::measure( threadCount, Internal::kTotalCount, [&]( int32 count )
+        const int64   readNanos = measureConcurrencyBench( threadCount, kBenchTotalCount, [&]( int32 count )
         {
             int64 localSum = 0;
             for ( int32 index = 0; index < count; ++index )
@@ -130,9 +125,9 @@ SW_TEST_CASE( ConcurrencyBenchTest, MutexAndSharedLockCost, ._pTags = "bench", .
             }
             readSum.fetch_add( localSum );
         } );
-        SW_EXPECT_EQUAL( static_cast<int64>( Internal::kTotalCount ) * Internal::kTotalCount, readSum.load() );
+        SW_EXPECT_EQUAL( static_cast<int64>( kBenchTotalCount ) * kBenchTotalCount, readSum.load() );
 
-        const int64 mixedNanos = Internal::measure( threadCount, Internal::kTotalCount, [&]( int32 count )
+        const int64 mixedNanos = measureConcurrencyBench( threadCount, kBenchTotalCount, [&]( int32 count )
         {
             int64 localSum = 0;
             for ( int32 index = 0; index < count; ++index )
@@ -151,7 +146,7 @@ SW_TEST_CASE( ConcurrencyBenchTest, MutexAndSharedLockCost, ._pTags = "bench", .
             readSum.fetch_add( localSum );
         } );
         SW_LOG_INFO_ID( "ConcurrencyBenchTest.MutexAndSharedLockCost", "%# threads: mutex %# / shared read %# / shared with 1 of 64 writes %# ns", threadCount,
-                        mutexNanos / Internal::kTotalCount, readNanos / Internal::kTotalCount, mixedNanos / Internal::kTotalCount );
+                        mutexNanos / kBenchTotalCount, readNanos / kBenchTotalCount, mixedNanos / kBenchTotalCount );
     }
 }
 
@@ -160,12 +155,11 @@ SW_TEST_CASE( ConcurrencyBenchTest, MutexAndSharedLockCost, ._pTags = "bench", .
  */
 SW_TEST_CASE( ConcurrencyBenchTest, ObjectPoolCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal = ConcurrencyBenchInternal;
-    for ( const int32 threadCount : Internal::kArrThreadCount )
+    for ( const int32 threadCount : kArrBenchThreadCount )
     {
         LockFreeObjectPool<int32, 256> pool;
         atomic<int32>                  missCount{ 0 };
-        const int64                    nanos = Internal::measure( threadCount, Internal::kTotalCount, [&]( int32 count )
+        const int64                    nanos = measureConcurrencyBench( threadCount, kBenchTotalCount, [&]( int32 count )
         {
             for ( int32 index = 0; index < count; ++index )
             {
@@ -177,7 +171,7 @@ SW_TEST_CASE( ConcurrencyBenchTest, ObjectPoolCost, ._pTags = "bench", ._pDisabl
         } );
         SW_EXPECT_EQUAL( 0, missCount.load() );
         SW_EXPECT_EQUAL( 0u, LockFreeObjectPoolTestAccess::getActiveCount( pool ) );
-        SW_LOG_INFO_ID( "ConcurrencyBenchTest.ObjectPoolCost", "%# threads: %# ns per allocate + free", threadCount, nanos / Internal::kTotalCount );
+        SW_LOG_INFO_ID( "ConcurrencyBenchTest.ObjectPoolCost", "%# threads: %# ns per allocate + free", threadCount, nanos / kBenchTotalCount );
     }
 }
 
@@ -186,9 +180,8 @@ SW_TEST_CASE( ConcurrencyBenchTest, ObjectPoolCost, ._pTags = "bench", ._pDisabl
  */
 SW_TEST_CASE( ConcurrencyBenchTest, SlotHandleTableCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal                    = ConcurrencyBenchInternal;
     static constexpr int32 kLiveCount = 1024;
-    for ( const int32 threadCount : Internal::kArrThreadCount )
+    for ( const int32 threadCount : kArrBenchThreadCount )
     {
         SlotHandleTable<int32> table;
         vector<SlotHandle>     listLive;
@@ -197,7 +190,7 @@ SW_TEST_CASE( ConcurrencyBenchTest, SlotHandleTableCost, ._pTags = "bench", ._pD
             listLive.push_back( table.insert( 1 ) );
         }
         atomic<int64> foundSum{ 0 };
-        const int64   findNanos = Internal::measure( threadCount, Internal::kTotalCount, [&]( int32 count )
+        const int64   findNanos = measureConcurrencyBench( threadCount, kBenchTotalCount, [&]( int32 count )
         {
             int64 localSum = 0;
             for ( int32 index = 0; index < count; ++index )
@@ -207,10 +200,10 @@ SW_TEST_CASE( ConcurrencyBenchTest, SlotHandleTableCost, ._pTags = "bench", ._pD
             }
             foundSum.fetch_add( localSum );
         } );
-        SW_EXPECT_EQUAL( static_cast<int64>( Internal::kTotalCount ), foundSum.load() );
+        SW_EXPECT_EQUAL( static_cast<int64>( kBenchTotalCount ), foundSum.load() );
 
         atomic<int64> erasedCount{ 0 };
-        const int64   changeNanos = Internal::measure( threadCount, Internal::kTotalCount, [&]( int32 count )
+        const int64   changeNanos = measureConcurrencyBench( threadCount, kBenchTotalCount, [&]( int32 count )
         {
             int64 localCount = 0;
             for ( int32 index = 0; index < count; ++index )
@@ -219,8 +212,8 @@ SW_TEST_CASE( ConcurrencyBenchTest, SlotHandleTableCost, ._pTags = "bench", ._pD
             }
             erasedCount.fetch_add( localCount );
         } );
-        SW_EXPECT_EQUAL( static_cast<int64>( Internal::kTotalCount ), erasedCount.load() );
-        SW_LOG_INFO_ID( "ConcurrencyBenchTest.SlotHandleTableCost", "%# threads: find %# / insert + erase %# ns", threadCount, findNanos / Internal::kTotalCount, changeNanos / Internal::kTotalCount );
+        SW_EXPECT_EQUAL( static_cast<int64>( kBenchTotalCount ), erasedCount.load() );
+        SW_LOG_INFO_ID( "ConcurrencyBenchTest.SlotHandleTableCost", "%# threads: find %# / insert + erase %# ns", threadCount, findNanos / kBenchTotalCount, changeNanos / kBenchTotalCount );
     }
 }
 
@@ -229,16 +222,15 @@ SW_TEST_CASE( ConcurrencyBenchTest, SlotHandleTableCost, ._pTags = "bench", ._pD
  */
 SW_TEST_CASE( ConcurrencyBenchTest, LogWriteCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal                          = ConcurrencyBenchInternal;
     static constexpr int32 kArrLineCount[] = { 1600, 160000 };
-    for ( const int32 threadCount : Internal::kArrThreadCount )
+    for ( const int32 threadCount : kArrBenchThreadCount )
     {
         for ( const int32 lineCount : kArrLineCount )
         {
             ConsoleLogOutput::setMuted( true ); // 줄을 테스트 출력에 쏟지 않는다. 파일에는 쓴다
             AsyncLogBackend logger( test::TestRunner::makeScratchPath( "concurrency_bench.log" ) );
             logger.initialize();
-            const int64 writeNanos = Internal::measure( threadCount, lineCount, [&logger]( int32 count )
+            const int64 writeNanos = measureConcurrencyBench( threadCount, lineCount, [&logger]( int32 count )
             {
                 for ( int32 index = 0; index < count; ++index )
                 {

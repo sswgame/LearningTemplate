@@ -18,19 +18,16 @@ namespace sw
 {
     namespace
     {
-        struct PostProcessSettingsInternal
+        /** @brief @p pValue 가 @p value 칸이면 반을 넘을 때 @p targetValue 로 바꾸고 true 입니다(섞을 수 없는 칸). 다른 칸이면 손대지 않고 false 입니다. */
+        template <typename T>
+        bool switchAtHalf( const void* pValue, T& value, const T& targetValue, float32 alpha )
         {
-            /** @brief @p pValue 가 @p value 칸이면 반을 넘을 때 @p targetValue 로 바꾸고 true 입니다(섞을 수 없는 칸). 다른 칸이면 손대지 않고 false 입니다. */
-            template <typename T>
-            static bool switchAtHalf( const void* pValue, T& value, const T& targetValue, float32 alpha )
-            {
-                if ( pValue != &value )
-                    return false;
-                if ( alpha >= 0.5f )
-                    value = targetValue;
-                return true;
-            }
-        };
+            if ( pValue != &value )
+                return false;
+            if ( alpha >= 0.5f )
+                value = targetValue;
+            return true;
+        }
     } // namespace
 
     PostProcessBlendable::PostProcessBlendable() = default;
@@ -161,7 +158,7 @@ namespace sw
             return;
         }
         // 먼지 마스크 경로와 톤 곡선 종류는 섞을 수 없어 절반에서 바꾼다(언리얼도 먼지 텍스처는 섞지 않고 바꾼다).
-        const bool bSwitched = PostProcessSettingsInternal::switchAtHalf( pValue, inoutValues._bloomDirtMask, target._bloomDirtMask, alpha ) || PostProcessSettingsInternal::switchAtHalf( pValue, inoutValues._toneCurve, target._toneCurve, alpha );
+        const bool bSwitched = switchAtHalf( pValue, inoutValues._bloomDirtMask, target._bloomDirtMask, alpha ) || switchAtHalf( pValue, inoutValues._toneCurve, target._toneCurve, alpha );
         if ( bSwitched )
             return;
         // 섞는 함수는 from 을 값으로 읽은 뒤 쓴다 — from 과 결과가 같은 주소여도 된다.

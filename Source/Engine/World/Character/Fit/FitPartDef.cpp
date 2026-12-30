@@ -36,14 +36,11 @@ namespace sw
 
     namespace
     {
-        struct FitPartDefInternal
+        /** @brief "names unknown <종류> '<이름>'" 문제를 더합니다(피팅 표에 없는 이름). */
+        void addNameIssue( ValidationContext& outIssues, const utf8* pType, const hashed_string& name )
         {
-            /** @brief "names unknown <종류> '<이름>'" 문제를 더합니다(피팅 표에 없는 이름). */
-            static void addNameIssue( ValidationContext& outIssues, const utf8* pType, const hashed_string& name )
-            {
-                outIssues.addError( "FitPart.NameUnknown", "names unknown %# '%#'", pType, name.c_str() );
-            }
-        };
+            outIssues.addError( "FitPart.NameUnknown", "names unknown %# '%#'", pType, name.c_str() );
+        }
     } // namespace
 
     bool FitPartDef::loadFromDetachedText( string_view xmlText, string_view sourceName )
@@ -109,19 +106,19 @@ namespace sw
         if ( _layer.empty() == false && tables.findLayer( _layer ) == nullptr )
         {
             bValid = false;
-            FitPartDefInternal::addNameIssue( outIssues, "layer", _layer );
+            addNameIssue( outIssues, "layer", _layer );
         }
         if ( _profile.empty() == false && tables.findProfile( _profile ) == nullptr )
         {
             bValid = false;
-            FitPartDefInternal::addNameIssue( outIssues, "profile", _profile );
+            addNameIssue( outIssues, "profile", _profile );
         }
         for ( const hashed_string& region : _listHiddenRegion )
         {
             if ( tables.findRegionIndex( region ).has_value() )
                 continue;
             bValid = false;
-            FitPartDefInternal::addNameIssue( outIssues, "region", region );
+            addNameIssue( outIssues, "region", region );
         }
         return bValid;
     }

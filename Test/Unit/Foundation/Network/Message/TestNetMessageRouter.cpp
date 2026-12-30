@@ -34,127 +34,126 @@ using RouterAccess = NetMessageRouterTestAccess;
 
 namespace
 {
-    struct NetMessageRouterTestInternal
+    /** @brief 게임 영역의 종류들입니다(영역 + n) — 게임 영역의 첫 값이 옮겨도 테스트가 따라간다. */
+    constexpr uint8 kGameType0 = NetMessageRange::kGame;
+    constexpr uint8 kGameType1 = NetMessageRange::kGame + 1;
+    constexpr uint8 kGameType2 = NetMessageRange::kGame + 2;
+    constexpr uint8 kGameType3 = NetMessageRange::kGame + 3;
+
+    /** @brief 테스트용 처리기 — 맡은 영역에서 @p acceptedType 만 맡고(가변 정수 하나가 몸) 받은 수를 셉니다. 방향은 @p direction 이다. */
+    class CountingHandler : public INetMessageHandler
     {
-        /** @brief 게임 영역의 종류들입니다(영역 + n) — 게임 영역의 첫 값이 옮겨도 테스트가 따라간다. */
-        static constexpr uint8 kGameType0 = NetMessageRange::kGame;
-        static constexpr uint8 kGameType1 = NetMessageRange::kGame + 1;
-        static constexpr uint8 kGameType2 = NetMessageRange::kGame + 2;
-        static constexpr uint8 kGameType3 = NetMessageRange::kGame + 3;
+    public:
+        static constexpr uint32 kDefaultMaxPerPoll = 1024;
 
-        /** @brief 테스트용 처리기 — 맡은 영역에서 @p acceptedType 만 맡고(가변 정수 하나가 몸) 받은 수를 셉니다. 방향은 @p direction 이다. */
-        class CountingHandler : public INetMessageHandler
+        CountingHandler( uint8 rangeBase, uint8 acceptedType, uint32 wireVersion = kNoMessageTable, NetMessageDirection direction = NetMessageDirection::Both )
+            : _wireVersion{ wireVersion }
+            , _direction{ direction }
+            , _maxPerPoll{ kDefaultMaxPerPoll }
+            , _rangeBase{ rangeBase }
+            , _acceptedType{ acceptedType }
+            , _handledCount{ 0 }
+            , _lastConnectionID{ -1 }
         {
-        public:
-            static constexpr uint32 kDefaultMaxPerPoll = 1024;
+        }
 
-            CountingHandler( uint8 rangeBase, uint8 acceptedType, uint32 wireVersion = kNoMessageTable, NetMessageDirection direction = NetMessageDirection::Both )
-                : _wireVersion{ wireVersion }
-                , _direction{ direction }
-                , _maxPerPoll{ kDefaultMaxPerPoll }
-                , _rangeBase{ rangeBase }
-                , _acceptedType{ acceptedType }
-                , _handledCount{ 0 }
-                , _lastConnectionID{ -1 }
-            {
-            }
-
-            uint8                   getMessageRangeBase() const override { return _rangeBase; }
-            uint16                  getMessageTypeMask() const override { return static_cast<uint16>( 1u << ( _acceptedType - _rangeBase ) ); }
-            NetMessageDirectionMask getMessageDirectionMask() const override
-            {
-                NetMessageDirectionMask mask{};
-                mask._toServerMask = _direction != NetMessageDirection::ToClient ? getMessageTypeMask() : uint16{ 0 };
-                mask._toClientMask = _direction != NetMessageDirection::ToServer ? getMessageTypeMask() : uint16{ 0 };
-                return mask;
-            }
-            uint32 getMaxPerPoll( uint8 type ) const override { return type == _acceptedType ? _maxPerPoll : 0u; }
-            uint32 getWireVersion() const override { return _wireVersion; }
-            void   setMaxPerPoll( uint32 maxPerPoll ) { _maxPerPoll = maxPerPoll; }
-
-            int32 getHandledCount() const { return _handledCount; }
-            int32 getLastConnectionID() const { return _lastConnectionID; }
-
-        protected:
-            NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) override
-            {
-                (void)body.readVarUint(); // 값은 쓰지 않는다 — 넘침은 바로 아래에서 본다
-                if ( body.hasFailed() )
-                    return NetHandleResult::Malformed;
-                ++_handledCount;
-                _lastConnectionID = context._connectionID;
-                return NetHandleResult::Handled;
-            }
-
-        private:
-            uint32              _wireVersion;
-            NetMessageDirection _direction;
-            uint32              _maxPerPoll;
-            uint8               _rangeBase;
-            uint8               _acceptedType;
-            int32               _handledCount;
-            int32               _lastConnectionID;
-        };
-        /** @brief `onPollFinished` 를 세는 처리기입니다. 알림을 받으면 @p _pRelease 가 가리키는 구독을 풉니다. */
-        class PollFinishedHandler : public CountingHandler
+        uint8                   getMessageRangeBase() const override { return _rangeBase; }
+        uint16                  getMessageTypeMask() const override { return static_cast<uint16>( 1u << ( _acceptedType - _rangeBase ) ); }
+        NetMessageDirectionMask getMessageDirectionMask() const override
         {
-        public:
-            sw::Subscription* _pRelease{ nullptr };
-            int32             _pollFinishedCount{ 0 };
+            NetMessageDirectionMask mask{};
+            mask._toServerMask = _direction != NetMessageDirection::ToClient ? getMessageTypeMask() : uint16{ 0 };
+            mask._toClientMask = _direction != NetMessageDirection::ToServer ? getMessageTypeMask() : uint16{ 0 };
+            return mask;
+        }
+        uint32 getMaxPerPoll( uint8 type ) const override { return type == _acceptedType ? _maxPerPoll : 0u; }
+        uint32 getWireVersion() const override { return _wireVersion; }
+        void   setMaxPerPoll( uint32 maxPerPoll ) { _maxPerPoll = maxPerPoll; }
 
-            using CountingHandler::CountingHandler;
+        int32 getHandledCount() const { return _handledCount; }
+        int32 getLastConnectionID() const { return _lastConnectionID; }
 
-            void onPollFinished() override
-            {
-                ++_pollFinishedCount;
-                if ( _pRelease != nullptr )
-                    _pRelease->reset();
-            }
-        };
-        /** @brief 판 맞춤 한 번의 결과입니다. */
-        struct RouterVersionRunResult
+    protected:
+        NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) override
         {
-            int32              _serverHandledCount{ 0 };
-            NetConnectionState _clientState{ NetConnectionState::Disconnected };
-        };
+            (void)body.readVarUint(); // 값은 쓰지 않는다 — 넘침은 바로 아래에서 본다
+            if ( body.hasFailed() )
+                return NetHandleResult::Malformed;
+            ++_handledCount;
+            _lastConnectionID = context._connectionID;
+            return NetHandleResult::Handled;
+        }
 
-        /** @brief 서버 · 클라이언트에 같은 영역의 처리기를 판 @p serverVersion · @p clientVersion 으로 달고 양쪽 라우터를 돌립니다. */
-        static void connectWithTableVersions( uint32 serverVersion, uint32 clientVersion, RouterVersionRunResult& outResult )
+    private:
+        uint32              _wireVersion;
+        NetMessageDirection _direction;
+        uint32              _maxPerPoll;
+        uint8               _rangeBase;
+        uint8               _acceptedType;
+        int32               _handledCount;
+        int32               _lastConnectionID;
+    };
+
+    /** @brief `onPollFinished` 를 세는 처리기입니다. 알림을 받으면 @p _pRelease 가 가리키는 구독을 풉니다. */
+    class PollFinishedHandler : public CountingHandler
+    {
+    public:
+        sw::Subscription* _pRelease{ nullptr };
+        int32             _pollFinishedCount{ 0 };
+
+        using CountingHandler::CountingHandler;
+
+        void onPollFinished() override
         {
-            test::LoopbackCluster pair( 78u );
-            NetTestUtil::addServerAndClient( pair, NetEndpointDesc{} );
-            SW_REQUIRE_TRUE( pair.getServer().listen() );
-            SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
-            pair.run( 0.3 );
-            SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
-
-            constexpr uint8        kRange = NetMessageRange::kFramework;
-            CountingHandler        serverHandler{ kRange, static_cast<uint8>( kRange + 1 ), serverVersion };
-            CountingHandler        clientHandler{ kRange, static_cast<uint8>( kRange + 2 ), clientVersion };
-            NetMessageRouter       serverRouter;
-            NetMessageRouter       clientRouter;
-            const sw::Subscription serverSubscription = serverRouter.registerHandler( &serverHandler );
-            const sw::Subscription clientSubscription = clientRouter.registerHandler( &clientHandler );
-            for ( int32 round = 0; round < 10; ++round )
-            {
-                pair.run( 0.05 );
-                (void)serverRouter.poll( pair.getServer() );
-                (void)clientRouter.poll( pair.getClient( 0 ) );
-            }
-            // 판 맞춤이 끝난 뒤 클라이언트가 그 영역 메시지를 보낸다 — 판이 같으면 서버 처리기가 받는다.
-            NetMessageWriter messageWriter;
-            messageWriter.begin( static_cast<uint8>( kRange + 1 ) ).writeVarUint( 5u );
-            (void)messageWriter.sendRaw( pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ); // 끊겼으면 보내지 못한다 — 아래 상태가 본다
-            for ( int32 round = 0; round < 6; ++round )
-            {
-                pair.run( 0.05 );
-                (void)serverRouter.poll( pair.getServer() );
-                (void)clientRouter.poll( pair.getClient( 0 ) );
-            }
-            outResult._serverHandledCount = serverHandler.getHandledCount();
-            outResult._clientState        = pair.getClient( 0 ).getConnectionState( 0 );
+            ++_pollFinishedCount;
+            if ( _pRelease != nullptr )
+                _pRelease->reset();
         }
     };
+
+    /** @brief 판 맞춤 한 번의 결과입니다. */
+    struct RouterVersionRunResult
+    {
+        int32              _serverHandledCount{ 0 };
+        NetConnectionState _clientState{ NetConnectionState::Disconnected };
+    };
+
+    /** @brief 서버 · 클라이언트에 같은 영역의 처리기를 판 @p serverVersion · @p clientVersion 으로 달고 양쪽 라우터를 돌립니다. */
+    void connectWithTableVersions( uint32 serverVersion, uint32 clientVersion, RouterVersionRunResult& outResult )
+    {
+        test::LoopbackCluster pair( 78u );
+        NetTestUtil::addServerAndClient( pair, NetEndpointDesc{} );
+        SW_REQUIRE_TRUE( pair.getServer().listen() );
+        SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
+        pair.run( 0.3 );
+        SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
+
+        constexpr uint8        kRange = NetMessageRange::kFramework;
+        CountingHandler        serverHandler{ kRange, static_cast<uint8>( kRange + 1 ), serverVersion };
+        CountingHandler        clientHandler{ kRange, static_cast<uint8>( kRange + 2 ), clientVersion };
+        NetMessageRouter       serverRouter;
+        NetMessageRouter       clientRouter;
+        const sw::Subscription serverSubscription = serverRouter.registerHandler( &serverHandler );
+        const sw::Subscription clientSubscription = clientRouter.registerHandler( &clientHandler );
+        for ( int32 round = 0; round < 10; ++round )
+        {
+            pair.run( 0.05 );
+            (void)serverRouter.poll( pair.getServer() );
+            (void)clientRouter.poll( pair.getClient( 0 ) );
+        }
+        // 판 맞춤이 끝난 뒤 클라이언트가 그 영역 메시지를 보낸다 — 판이 같으면 서버 처리기가 받는다.
+        NetMessageWriter messageWriter;
+        messageWriter.begin( static_cast<uint8>( kRange + 1 ) ).writeVarUint( 5u );
+        (void)messageWriter.sendRaw( pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ); // 끊겼으면 보내지 못한다 — 아래 상태가 본다
+        for ( int32 round = 0; round < 6; ++round )
+        {
+            pair.run( 0.05 );
+            (void)serverRouter.poll( pair.getServer() );
+            (void)clientRouter.poll( pair.getClient( 0 ) );
+        }
+        outResult._serverHandledCount = serverHandler.getHandledCount();
+        outResult._clientState        = pair.getClient( 0 ).getConnectionState( 0 );
+    }
 
     /** @brief 메시지 하나를 받고 받은 수를 셉니다. */
     struct BodyCountingHandler
@@ -320,9 +319,9 @@ SW_TEST_CASE( NetMessageRouterTest, MessageRouterDispatchesByRangeAndKeepsUnhand
     SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
 
     // 한 영역에 처리기 둘 — 등록 순서대로 묻고 처음 받아들인 쪽에서 멈춘다.
-    NetMessageRouterTestInternal::CountingHandler lockstep( NetMessageRange::kFramework + NetMessageRange::kSize, 0x21 );
-    NetMessageRouterTestInternal::CountingHandler gameFirst( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType1 );
-    NetMessageRouterTestInternal::CountingHandler gameSecond( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType2 );
+    CountingHandler lockstep( NetMessageRange::kFramework + NetMessageRange::kSize, 0x21 );
+    CountingHandler gameFirst( NetMessageRange::kGame, kGameType1 );
+    CountingHandler gameSecond( NetMessageRange::kGame, kGameType2 );
     NetMessageRouter                              router;
     const sw::Subscription                        lockstepSubscription   = router.registerHandler( &lockstep );
     sw::Subscription                              gameFirstSubscription  = router.registerHandler( &gameFirst );
@@ -332,7 +331,7 @@ SW_TEST_CASE( NetMessageRouterTest, MessageRouterDispatchesByRangeAndKeepsUnhand
     SW_REQUIRE_TRUE( gameSecondSubscription.isActive() );
 
     NetMessageWriter messageWriter;
-    const uint8      arrType[] = { 0x21, NetMessageRouterTestInternal::kGameType1, NetMessageRouterTestInternal::kGameType2, NetMessageRouterTestInternal::kGameType2, NetMessageRouterTestInternal::kGameType3, 0x51, 0x22 };
+    const uint8      arrType[] = { 0x21, kGameType1, kGameType2, kGameType2, kGameType3, 0x51, 0x22 };
     for ( const uint8 type : arrType )
     {
         messageWriter.begin( type ).writeVarUint( type );
@@ -347,28 +346,28 @@ SW_TEST_CASE( NetMessageRouterTest, MessageRouterDispatchesByRangeAndKeepsUnhand
     SW_EXPECT_EQUAL( 0, gameSecond.getLastConnectionID() );
     // 거절(게임 영역 + 3 · 0x22)과 처리기 없는 영역(0x51)은 받은 순서대로 남는다.
     SW_REQUIRE_EQUAL( 3, static_cast<int32>( listUnhandled.size() ) );
-    SW_EXPECT_EQUAL( static_cast<int32>( NetMessageRouterTestInternal::kGameType3 ), static_cast<int32>( listUnhandled[0]._buffer.data()[0] ) );
+    SW_EXPECT_EQUAL( static_cast<int32>( kGameType3 ), static_cast<int32>( listUnhandled[0]._buffer.data()[0] ) );
     SW_EXPECT_EQUAL( 0x51, static_cast<int32>( listUnhandled[1]._buffer.data()[0] ) );
     SW_EXPECT_EQUAL( 0x22, static_cast<int32>( listUnhandled[2]._buffer.data()[0] ) );
     SW_EXPECT_EQUAL( 0, listUnhandled[0]._connectionID );
 
     // 종류별 셈은 처리기가 없는 메시지까지 센다(`net.stats` 의 비중). 게임 영역 + 2 는 두 번(종류 1 바이트 + varint 2 바이트씩)이라 바이트가 가장 크다.
-    SW_EXPECT_EQUAL( router.getTypeStats().get( NetMessageRouterTestInternal::kGameType2 )._messageCount, uint64{ 2 } );
-    SW_EXPECT_EQUAL( router.getTypeStats().get( NetMessageRouterTestInternal::kGameType2 )._byteCount, uint64{ 6 } );
+    SW_EXPECT_EQUAL( router.getTypeStats().get( kGameType2 )._messageCount, uint64{ 2 } );
+    SW_EXPECT_EQUAL( router.getTypeStats().get( kGameType2 )._byteCount, uint64{ 6 } );
     SW_EXPECT_EQUAL( router.getTypeStats().get( 0x51 )._messageCount, uint64{ 1 } );
-    SW_EXPECT_EQUAL( router.getTypeStats().get( NetMessageRouterTestInternal::kGameType0 )._messageCount, uint64{ 0 } );
+    SW_EXPECT_EQUAL( router.getTypeStats().get( kGameType0 )._messageCount, uint64{ 0 } );
     // 보낸 쪽(클라이언트 호스트)은 큐에 넣은 메시지를 같은 표로 센다 — 받은 쪽 셈과 같아야 한다(신뢰 채널, 잃은 것 없음).
     NetMessageTypeStatsTable sentStats;
     pair.getClient( 0 ).addSentTypeStats( sentStats );
-    SW_EXPECT_EQUAL( sentStats.get( NetMessageRouterTestInternal::kGameType2 )._messageCount, uint64{ 2 } );
-    SW_EXPECT_EQUAL( sentStats.get( NetMessageRouterTestInternal::kGameType2 )._byteCount, uint64{ 6 } );
+    SW_EXPECT_EQUAL( sentStats.get( kGameType2 )._messageCount, uint64{ 2 } );
+    SW_EXPECT_EQUAL( sentStats.get( kGameType2 )._byteCount, uint64{ 6 } );
     NetStatsReport report;
     report.populateTypes( router.getTypeStats(), sentStats );
     SW_REQUIRE_EQUAL( 6, static_cast<int32>( report._listTypeEntry.size() ) );
-    SW_EXPECT_EQUAL( static_cast<int32>( NetMessageRouterTestInternal::kGameType2 ), static_cast<int32>( report._listTypeEntry[0]._type ) );
+    SW_EXPECT_EQUAL( static_cast<int32>( kGameType2 ), static_cast<int32>( report._listTypeEntry[0]._type ) );
     SW_EXPECT_EQUAL( report._listTypeEntry[0]._messageCount, uint64{ 2 } );
     SW_REQUIRE_EQUAL( 6, static_cast<int32>( report._listSentTypeEntry.size() ) );
-    SW_EXPECT_EQUAL( static_cast<int32>( NetMessageRouterTestInternal::kGameType2 ), static_cast<int32>( report._listSentTypeEntry[0]._type ) );
+    SW_EXPECT_EQUAL( static_cast<int32>( kGameType2 ), static_cast<int32>( report._listSentTypeEntry[0]._type ) );
     // 보고 줄은 두 방향을 다 실어 되읽힌다.
     NetStatsReport parsed;
     SW_REQUIRE_TRUE( NetStatsReport::tryParseLine( report.makeLine(), parsed ) );
@@ -377,7 +376,7 @@ SW_TEST_CASE( NetMessageRouterTest, MessageRouterDispatchesByRangeAndKeepsUnhand
 
     // 뺀 처리기는 더 묻지 않는다. 빈 메시지는 누구에게도 가지 않는다.
     gameFirstSubscription.reset();
-    messageWriter.begin( NetMessageRouterTestInternal::kGameType1 ).writeVarUint( 1u );
+    messageWriter.begin( kGameType1 ).writeVarUint( 1u );
     SW_EXPECT_TRUE( NetHandleResult::NotMine == router.dispatch( NetPeerRole::Server, NetMessageContext{}, NetMessageWriterTestAccess::getBytes( messageWriter ).data(), messageWriter.getByteCount() ) );
     SW_EXPECT_TRUE( NetHandleResult::NotMine == router.dispatch( NetPeerRole::Server, NetMessageContext{}, nullptr, 0 ) );
     SW_EXPECT_EQUAL( 1, gameFirst.getHandledCount() );
@@ -388,9 +387,9 @@ SW_TEST_CASE( NetMessageRouterTest, MessageRouterDispatchesByRangeAndKeepsUnhand
  */
 SW_TEST_CASE( NetMessageRouterTest, MessageRouterRefusesAHandlerThatOverlapsAClaimedType )
 {
-    NetMessageRouterTestInternal::CountingHandler first{ NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType1 };
-    NetMessageRouterTestInternal::CountingHandler overlapping( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType1 );
-    NetMessageRouterTestInternal::CountingHandler disjoint( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType2 );
+    CountingHandler first{ NetMessageRange::kGame, kGameType1 };
+    CountingHandler overlapping( NetMessageRange::kGame, kGameType1 );
+    CountingHandler disjoint( NetMessageRange::kGame, kGameType2 );
     NetMessageRouter                              router;
     SW_EXPECT_LOG( "Net.RouterTypeClaimed" ); // 겹치는 처리기 · 같은 처리기를 다시 단 것은 오류와 함께 거절한다
     SW_EXPECT_LOG( "Net.RouterNullHandler" ); // 빈 처리기도
@@ -403,7 +402,7 @@ SW_TEST_CASE( NetMessageRouterTest, MessageRouterRefusesAHandlerThatOverlapsACla
     SW_EXPECT_FALSE( router.registerHandler( &first ).isActive() );
     SW_EXPECT_FALSE( router.registerHandler( nullptr ).isActive() );
 
-    const uint8 arrMessage[] = { NetMessageRouterTestInternal::kGameType1, 0x01 };
+    const uint8 arrMessage[] = { kGameType1, 0x01 };
     SW_EXPECT_TRUE( NetHandleResult::Handled == router.dispatch( NetPeerRole::Server, NetMessageContext{ nullptr, 0, 1 }, arrMessage, static_cast<int32>( sizeof( arrMessage ) ) ) );
     SW_EXPECT_EQUAL( 1, first.getHandledCount() );
     SW_EXPECT_EQUAL( 0, overlapping.getHandledCount() );
@@ -419,7 +418,7 @@ SW_TEST_CASE( NetMessageRouterTest, MessageRouterRefusesAHandlerThatOverlapsACla
  */
 SW_TEST_CASE( NetMessageRouterTest, MessageRouterDestroyedFirstInvalidatesTheSubscription )
 {
-    NetMessageRouterTestInternal::CountingHandler handler( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType1 );
+    CountingHandler handler( NetMessageRange::kGame, kGameType1 );
     sw::Subscription                              subscription;
     {
         NetMessageRouter router;
@@ -436,8 +435,8 @@ SW_TEST_CASE( NetMessageRouterTest, MessageRouterDestroyedFirstInvalidatesTheSub
 SW_TEST_CASE( NetMessageRouterTest, ClosingTheSessionInvalidatesSubscriptions )
 {
     NetMessageRouter                              router;
-    NetMessageRouterTestInternal::CountingHandler first( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType1 );
-    NetMessageRouterTestInternal::CountingHandler second( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType1 );
+    CountingHandler first( NetMessageRange::kGame, kGameType1 );
+    CountingHandler second( NetMessageRange::kGame, kGameType1 );
     SW_EXPECT_LOG( "Net.RouterTypeClaimed" );
     sw::Subscription firstSubscription = router.registerHandler( &first );
     SW_REQUIRE_TRUE( firstSubscription.isActive() );
@@ -465,13 +464,13 @@ SW_TEST_CASE( NetMessageRouterTest, MalformedMessageIsCountedNotForwarded )
     SW_REQUIRE_TRUE( pair.getServer().listen() );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.3 );
-    NetMessageRouterTestInternal::CountingHandler handler( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType1 );
+    CountingHandler handler( NetMessageRange::kGame, kGameType1 );
     NetMessageRouter                              router;
     const sw::Subscription                        subscription = router.registerHandler( &handler );
     NetMessageWriter                              messageWriter;
-    (void)messageWriter.begin( NetMessageRouterTestInternal::kGameType1 ); // 몸(가변 정수)이 없다
+    (void)messageWriter.begin( kGameType1 ); // 몸(가변 정수)이 없다
     SW_REQUIRE_TRUE( messageWriter.sendRaw( pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ) );
-    messageWriter.begin( NetMessageRouterTestInternal::kGameType1 ).writeVarUint( 5u );
+    messageWriter.begin( kGameType1 ).writeVarUint( 5u );
     SW_REQUIRE_TRUE( messageWriter.sendRaw( pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ) );
     pair.run( 0.2 );
     vector<NetMessageRouter::ReceivedMessage> listUnhandled;
@@ -529,7 +528,7 @@ SW_TEST_CASE( NetMessageRouterTest, RouterTellsHandlersAboutConnectionsBeforeThe
     const sw::Subscription subscription = router.registerHandler( &tracker );
     pair.run( 0.3 );
     NetMessageWriter messageWriter;
-    messageWriter.begin( NetMessageRouterTestInternal::kGameType0 ).writeVarUint( 1u );
+    messageWriter.begin( kGameType0 ).writeVarUint( 1u );
     SW_REQUIRE_TRUE( messageWriter.sendRaw( pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ) );
     pair.run( 0.2 );
     (void)router.poll( pair.getServer() );
@@ -610,14 +609,14 @@ SW_TEST_CASE( NetMessageRouterTest, SendToPeersAndRelayReachEveryOtherPeer )
  */
 SW_TEST_CASE( NetMessageRouterTest, DifferentMessageTableVersionsDisconnect )
 {
-    NetMessageRouterTestInternal::RouterVersionRunResult same;
-    NetMessageRouterTestInternal::connectWithTableVersions( 101u, 101u, same );
+    RouterVersionRunResult same;
+    connectWithTableVersions( 101u, 101u, same );
     SW_EXPECT_TRUE( same._clientState == NetConnectionState::Connected );
     SW_EXPECT_EQUAL( 1, same._serverHandledCount );
 
     SW_EXPECT_LOG( "Net.MessageTableVersionMismatch" );
-    NetMessageRouterTestInternal::RouterVersionRunResult different;
-    NetMessageRouterTestInternal::connectWithTableVersions( 101u, 202u, different );
+    RouterVersionRunResult different;
+    connectWithTableVersions( 101u, 202u, different );
     SW_EXPECT_TRUE( different._clientState != NetConnectionState::Connected );
     SW_EXPECT_EQUAL( 0, different._serverHandledCount );
 }
@@ -628,10 +627,10 @@ SW_TEST_CASE( NetMessageRouterTest, DifferentMessageTableVersionsDisconnect )
 SW_TEST_CASE( NetMessageRouterTest, OneRangeHasOneTableVersionAndTheRouterTypeIsReserved )
 {
     NetMessageRouter                              router;
-    NetMessageRouterTestInternal::CountingHandler first{ NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType1, 7u };
-    NetMessageRouterTestInternal::CountingHandler sameTable{ NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType2, 7u };
-    NetMessageRouterTestInternal::CountingHandler otherTable{ NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType3, 8u };
-    NetMessageRouterTestInternal::CountingHandler routerType{ NetMessageRange::kEngine, static_cast<uint8>( NetRouterMessage::WireVersion ), 9u };
+    CountingHandler first{ NetMessageRange::kGame, kGameType1, 7u };
+    CountingHandler sameTable{ NetMessageRange::kGame, kGameType2, 7u };
+    CountingHandler otherTable{ NetMessageRange::kGame, kGameType3, 8u };
+    CountingHandler routerType{ NetMessageRange::kEngine, static_cast<uint8>( NetRouterMessage::WireVersion ), 9u };
     const sw::Subscription                        firstSubscription = router.registerHandler( &first );
     const sw::Subscription                        sameSubscription  = router.registerHandler( &sameTable );
     SW_EXPECT_TRUE( firstSubscription.isActive() && sameSubscription.isActive() );
@@ -639,7 +638,7 @@ SW_TEST_CASE( NetMessageRouterTest, OneRangeHasOneTableVersionAndTheRouterTypeIs
     SW_EXPECT_FALSE( router.registerHandler( &otherTable ).isActive() );
     SW_EXPECT_LOG( "Net.RouterTypeReserved" );
     SW_EXPECT_FALSE( router.registerHandler( &routerType ).isActive() );
-    NetMessageRouterTestInternal::CountingHandler worldType{ NetMessageRange::kEngine, static_cast<uint8>( NetRouterMessage::World ), 9u };
+    CountingHandler worldType{ NetMessageRange::kEngine, static_cast<uint8>( NetRouterMessage::World ), 9u };
     SW_EXPECT_LOG( "Net.RouterTypeReserved" );
     SW_EXPECT_FALSE( router.registerHandler( &worldType ).isActive() );
 }
@@ -744,8 +743,8 @@ SW_TEST_CASE( NetMessageRouterTest, HandlerWithoutDirectionIsRefused )
  */
 SW_TEST_CASE( NetMessageRouterTest, ServerTypeWithoutLimitIsRefused )
 {
-    NetMessageRouterTestInternal::CountingHandler up{ NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType1, INetMessageHandler::kNoMessageTable, NetMessageDirection::ToServer };
-    NetMessageRouterTestInternal::CountingHandler down{ NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType2, INetMessageHandler::kNoMessageTable, NetMessageDirection::ToClient };
+    CountingHandler up{ NetMessageRange::kGame, kGameType1, INetMessageHandler::kNoMessageTable, NetMessageDirection::ToServer };
+    CountingHandler down{ NetMessageRange::kGame, kGameType2, INetMessageHandler::kNoMessageTable, NetMessageDirection::ToClient };
     up.setMaxPerPoll( 0 );
     down.setMaxPerPoll( 0 );
     NetMessageRouter router;
@@ -753,7 +752,7 @@ SW_TEST_CASE( NetMessageRouterTest, ServerTypeWithoutLimitIsRefused )
     SW_EXPECT_FALSE( router.registerHandler( &up ).isActive() );
     const Subscription downSubscription = router.registerHandler( &down ); // 서버로 가지 않는 종류는 상한이 없다
     SW_EXPECT_TRUE( downSubscription.isActive() );
-    const uint8 arrDown[] = { NetMessageRouterTestInternal::kGameType2, 0x01 };
+    const uint8 arrDown[] = { kGameType2, 0x01 };
     SW_EXPECT_TRUE( NetHandleResult::Malformed == router.dispatch( NetPeerRole::Client, NetMessageContext{}, arrDown, static_cast<int32>( sizeof( arrDown ) ) ) );
     SW_EXPECT_EQUAL( 0, down.getHandledCount() );
 }
@@ -770,7 +769,7 @@ SW_TEST_CASE( NetMessageRouterTest, RequestsOverTheLimitAreDroppedOrDisconnect )
     SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.3 );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
-    NetMessageRouterTestInternal::CountingHandler up{ NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType1, INetMessageHandler::kNoMessageTable, NetMessageDirection::ToServer };
+    CountingHandler up{ NetMessageRange::kGame, kGameType1, INetMessageHandler::kNoMessageTable, NetMessageDirection::ToServer };
     up.setMaxPerPoll( kLimit );
     NetMessageRouter   serverRouter;
     const Subscription subscription = serverRouter.registerHandler( &up );
@@ -780,7 +779,7 @@ SW_TEST_CASE( NetMessageRouterTest, RequestsOverTheLimitAreDroppedOrDisconnect )
     {
         for ( uint32 index = 0; index < kLimit + 2; ++index )
         {
-            writer.begin( NetMessageRouterTestInternal::kGameType1 ).writeVarUint( index );
+            writer.begin( kGameType1 ).writeVarUint( index );
             SW_EXPECT_TRUE( writer.sendRaw( pair.getClient( 0 ), NetSendTarget::connection( 0 ), channel ) );
         }
         pair.run( 0.2 );
@@ -808,14 +807,14 @@ SW_TEST_CASE( NetMessageRouterTest, WrongDirectionMessageIsMalformedAndDisconnec
 {
     // 직접 전달 — 서버 역할은 ToClient 종류를, 클라이언트 역할은 ToServer 종류를 받지 않는다.
     {
-        NetMessageRouterTestInternal::CountingHandler down{ NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType1, INetMessageHandler::kNoMessageTable, NetMessageDirection::ToClient };
-        NetMessageRouterTestInternal::CountingHandler up{ NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType2, INetMessageHandler::kNoMessageTable, NetMessageDirection::ToServer };
+        CountingHandler down{ NetMessageRange::kGame, kGameType1, INetMessageHandler::kNoMessageTable, NetMessageDirection::ToClient };
+        CountingHandler up{ NetMessageRange::kGame, kGameType2, INetMessageHandler::kNoMessageTable, NetMessageDirection::ToServer };
         NetMessageRouter                              router;
         const sw::Subscription                        downSubscription = router.registerHandler( &down );
         const sw::Subscription                        upSubscription   = router.registerHandler( &up );
         SW_REQUIRE_TRUE( downSubscription.isActive() && upSubscription.isActive() );
-        const uint8 arrDown[] = { NetMessageRouterTestInternal::kGameType1, 0x01 };
-        const uint8 arrUp[]   = { NetMessageRouterTestInternal::kGameType2, 0x01 };
+        const uint8 arrDown[] = { kGameType1, 0x01 };
+        const uint8 arrUp[]   = { kGameType2, 0x01 };
         SW_EXPECT_TRUE( NetHandleResult::Malformed == router.dispatch( NetPeerRole::Server, NetMessageContext{ nullptr, 0, 1 }, arrDown, static_cast<int32>( sizeof( arrDown ) ) ) );
         SW_EXPECT_TRUE( NetHandleResult::Malformed == router.dispatch( NetPeerRole::Client, NetMessageContext{ nullptr, 0, 1 }, arrUp, static_cast<int32>( sizeof( arrUp ) ) ) );
         SW_EXPECT_TRUE( NetHandleResult::Handled == router.dispatch( NetPeerRole::Client, NetMessageContext{ nullptr, 0, 1 }, arrDown, static_cast<int32>( sizeof( arrDown ) ) ) );
@@ -832,15 +831,15 @@ SW_TEST_CASE( NetMessageRouterTest, WrongDirectionMessageIsMalformedAndDisconnec
     SW_REQUIRE_TRUE( pair.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     pair.run( 0.3 );
     SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
-    NetMessageRouterTestInternal::CountingHandler down{ NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType1, INetMessageHandler::kNoMessageTable, NetMessageDirection::ToClient };
-    NetMessageRouterTestInternal::CountingHandler up{ NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType2, INetMessageHandler::kNoMessageTable, NetMessageDirection::ToServer };
+    CountingHandler down{ NetMessageRange::kGame, kGameType1, INetMessageHandler::kNoMessageTable, NetMessageDirection::ToClient };
+    CountingHandler up{ NetMessageRange::kGame, kGameType2, INetMessageHandler::kNoMessageTable, NetMessageDirection::ToServer };
     NetMessageRouter                              serverRouter;
     const sw::Subscription                        downSubscription = serverRouter.registerHandler( &down );
     const sw::Subscription                        upSubscription   = serverRouter.registerHandler( &up );
     NetMessageWriter                              messageWriter;
-    messageWriter.begin( NetMessageRouterTestInternal::kGameType1 ).writeVarUint( 1u );
+    messageWriter.begin( kGameType1 ).writeVarUint( 1u );
     SW_REQUIRE_TRUE( messageWriter.sendRaw( pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ) );
-    messageWriter.begin( NetMessageRouterTestInternal::kGameType2 ).writeVarUint( 2u );
+    messageWriter.begin( kGameType2 ).writeVarUint( 2u );
     SW_REQUIRE_TRUE( messageWriter.sendRaw( pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelType::ReliableOrdered ) );
     pair.run( 0.2 );
     SW_EXPECT_LOG( "Net.RouterWrongDirection" );
@@ -884,7 +883,7 @@ SW_TEST_CASE( NetMessageRouterTest, WriterSendsTypedMessagesOnlyOnTheirDescripto
     SW_REQUIRE_TRUE( pair.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
 
     NetMessageWriter writer;
-    writer.begin( NetMessageRouterTestInternal::kGameType0 ).writeVarUint( 1u );
+    writer.begin( kGameType0 ).writeVarUint( 1u );
     SW_EXPECT_FALSE( writer.getMessageChannel().has_value() );
     SW_EXPECT_LOG( "Net.MessageNotTyped" );
     SW_EXPECT_FALSE( writer.send( pair.getClient( 0 ), NetSendTarget::connection( 0 ) ) );
@@ -1329,9 +1328,9 @@ SW_TEST_CASE( NetMessageRouterTest, HandlersReleasedDuringANoticeAreSkippedAndOt
 {
     test::FakeNetPeers                                peers( NetPeerRole::Server );
     NetMessageRouter                                  router;
-    NetMessageRouterTestInternal::PollFinishedHandler first( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType0 );
-    NetMessageRouterTestInternal::PollFinishedHandler second( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType1 );
-    NetMessageRouterTestInternal::PollFinishedHandler third( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType2 );
+    PollFinishedHandler first( NetMessageRange::kGame, kGameType0 );
+    PollFinishedHandler second( NetMessageRange::kGame, kGameType1 );
+    PollFinishedHandler third( NetMessageRange::kGame, kGameType2 );
     sw::Subscription                                  firstSubscription  = router.registerHandler( &first );
     const sw::Subscription                            secondSubscription = router.registerHandler( &second );
     sw::Subscription                                  thirdSubscription  = router.registerHandler( &third );
@@ -1348,7 +1347,7 @@ SW_TEST_CASE( NetMessageRouterTest, HandlersReleasedDuringANoticeAreSkippedAndOt
     (void)router.poll( peers );
     SW_EXPECT_EQUAL( 1, first._pollFinishedCount );
     SW_EXPECT_EQUAL( 2, second._pollFinishedCount );
-    NetMessageRouterTestInternal::CountingHandler replacement( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType0 );
+    CountingHandler replacement( NetMessageRange::kGame, kGameType0 );
     const sw::Subscription                        replacementSubscription = router.registerHandler( &replacement );
     SW_EXPECT_TRUE( replacementSubscription.isActive() );
 }
@@ -1372,7 +1371,7 @@ SW_TEST_CASE( NetMessageRouterTest, MessagesHeldForAHandlerAreKeptPerConnection 
     SW_EXPECT_EQUAL( NetMessageRouter::kMaxHeldMessages + 1, RouterAccess::getHeldMessageCount( router ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, RouterAccess::getDeliveryFailedCount( router ).get() );
 
-    NetMessageRouterTestInternal::CountingHandler handler( NetMessageRange::kGame, NetMessageRouterTestInternal::kGameType0 );
+    CountingHandler handler( NetMessageRange::kGame, kGameType0 );
     const sw::Subscription                        subscription = router.registerHandler( &handler );
     SW_REQUIRE_TRUE( subscription.isActive() );
     (void)router.poll( peers );

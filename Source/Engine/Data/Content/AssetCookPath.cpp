@@ -15,11 +15,11 @@ namespace sw
 {
     namespace
     {
-        struct AssetCookPathInternal
+        /** @brief 맞은 접미사가 @p role 이면 true 입니다. */
+        bool hasSuffixRole( const AssetTypeRegistry::SuffixMatch& match, AssetSuffixRole role )
         {
-            /** @brief 맞은 접미사가 @p role 이면 true 입니다. */
-            static bool hasRole( const AssetTypeRegistry::SuffixMatch& match, AssetSuffixRole role ) { return match.isMatched() && match._pSuffix->_role == role; }
-        };
+            return match.isMatched() && match._pSuffix->_role == role;
+        }
     } // namespace
 
     string AssetCookPath::toCookedPath( string_view path )
@@ -35,18 +35,18 @@ namespace sw
 
     bool AssetCookPath::isCookableSource( string_view path )
     {
-        return AssetCookPathInternal::hasRole( AssetTypeRegistry::findSuffix( path ), AssetSuffixRole::CookSource );
+        return hasSuffixRole( AssetTypeRegistry::findSuffix( path ), AssetSuffixRole::CookSource );
     }
 
     bool AssetCookPath::isCookedOutput( string_view path )
     {
-        return AssetCookPathInternal::hasRole( AssetTypeRegistry::findSuffix( path ), AssetSuffixRole::Cooked );
+        return hasSuffixRole( AssetTypeRegistry::findSuffix( path ), AssetSuffixRole::Cooked );
     }
 
     bool AssetCookPath::isCookableSource( string_view path, const AssetTypeDesc& type )
     {
         const AssetTypeRegistry::SuffixMatch match = AssetTypeRegistry::findSuffix( path );
-        return AssetCookPathInternal::hasRole( match, AssetSuffixRole::CookSource ) && match._pType->_name == type._name;
+        return hasSuffixRole( match, AssetSuffixRole::CookSource ) && match._pType->_name == type._name;
     }
 
     void AssetCookPath::appendSourceSuffixes( const AssetTypeDesc& type, vector<string_view>& outListSuffix )

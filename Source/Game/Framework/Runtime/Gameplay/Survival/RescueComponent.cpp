@@ -20,15 +20,12 @@ namespace sw
 {
     namespace
     {
-        struct RescueComponentInternal
+        /** @brief @p pawnObject 를 쥔 따라가기 조종자입니다. 없으면 nullptr 입니다. */
+        FollowOwnerAIControllerComponent* findFollower( const GameObjectManager& manager, const GameObject& pawnObject )
         {
-            /** @brief @p pawnObject 를 쥔 따라가기 조종자입니다. 없으면 nullptr 입니다. */
-            static FollowOwnerAIControllerComponent* findFollower( const GameObjectManager& manager, const GameObject& pawnObject )
-            {
-                const GameObject* pController = PawnComponent::findControllerObject( manager, pawnObject );
-                return pController != nullptr ? pController->getComponent<FollowOwnerAIControllerComponent>() : nullptr;
-            }
-        };
+            const GameObject* pController = PawnComponent::findControllerObject( manager, pawnObject );
+            return pController != nullptr ? pController->getComponent<FollowOwnerAIControllerComponent>() : nullptr;
+        }
     } // namespace
 
     RescueComponent::RescueComponent( GameObject& owner )
@@ -53,7 +50,7 @@ namespace sw
 
     bool RescueComponent::followRescuer( const GameObjectManager& manager )
     {
-        FollowOwnerAIControllerComponent* pFollower = RescueComponentInternal::findFollower( manager, getOwner() );
+        FollowOwnerAIControllerComponent* pFollower = findFollower( manager, getOwner() );
         if ( pFollower == nullptr )
             return false;
         pFollower->setOwnerObject( _rescuer );
@@ -93,7 +90,7 @@ namespace sw
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return false;
-        const FollowOwnerAIControllerComponent* pFollower = RescueComponentInternal::findFollower( *pManager, getOwner() );
+        const FollowOwnerAIControllerComponent* pFollower = findFollower( *pManager, getOwner() );
         return pFollower != nullptr && pFollower->getOwnerObject().isValid();
     }
 } // namespace sw

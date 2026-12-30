@@ -34,22 +34,19 @@ namespace sw
     {
         constexpr StateFormatDesc kGameModeStateFormat{ "TOWN" }; // 게임에서 키트로 옮기기 전 태그 그대로(바꿀 까닭이 없다)
 
-        struct OverworldGameModeComponentInternal
+        /** @brief 워프로 연 씬 @p pScene 의 오버월드에 주인공을 세웁니다. 씬을 열지 못했거나 오버월드가 없으면 알립니다. */
+        void arriveInScene( Scene* pScene, const string& mapPath, const int2& tile )
         {
-            /** @brief 워프로 연 씬 @p pScene 의 오버월드에 주인공을 세웁니다. 씬을 열지 못했거나 오버월드가 없으면 알립니다. */
-            static void arriveInScene( Scene* pScene, const string& mapPath, const int2& tile )
+            GameObjectManager* const          pManager   = Scene::findObjectManager( pScene );
+            OverworldGameModeComponent* const pOverworld = pManager != nullptr ? pManager->getComponentRegistry().findUnique<OverworldGameModeComponent>() : nullptr;
+            if ( pOverworld == nullptr )
             {
-                GameObjectManager* const          pManager   = Scene::findObjectManager( pScene );
-                OverworldGameModeComponent* const pOverworld = pManager != nullptr ? pManager->getComponentRegistry().findUnique<OverworldGameModeComponent>() : nullptr;
-                if ( pOverworld == nullptr )
-                {
-                    SW_LOG_ERROR_ID( "OverworldGameMode.WarpSceneNoOverworld", "[Overworld] the warp to map '%#' %# - the hero is not placed", mapPath,
-                                     pScene == nullptr ? "could not open its scene" : "opened a scene with no Overworld Game Mode" );
-                    return;
-                }
-                (void)pOverworld->arriveAt( mapPath, tile ); // 맞지 않는 도착은 `arriveAt` 이 알린다
+                SW_LOG_ERROR_ID( "OverworldGameMode.WarpSceneNoOverworld", "[Overworld] the warp to map '%#' %# - the hero is not placed", mapPath,
+                                 pScene == nullptr ? "could not open its scene" : "opened a scene with no Overworld Game Mode" );
+                return;
             }
-        };
+            (void)pOverworld->arriveAt( mapPath, tile ); // 맞지 않는 도착은 `arriveAt` 이 알린다
+        }
     } // namespace
 
     OverworldGameModeComponent::OverworldGameModeComponent( GameObject& owner )
@@ -436,7 +433,7 @@ namespace sw
         const shared_ptr<const string>                pMapPath = sw::make_shared<const string>( mapPath );
         const int2                                    tile     = _pendingWarpTile;
         const GameSceneSubsystem::SceneLoadedFunction onLoaded = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [pMapPath, tile]( Scene* pScene )
-        { OverworldGameModeComponentInternal::arriveInScene( pScene, *pMapPath, tile ); } );
+        { arriveInScene( pScene, *pMapPath, tile ); } );
         if ( pSceneFlow->requestSceneLoad( target._scenePath, onLoaded, GameSceneSubsystem::kGameplayTravel ) == false )
             SW_LOG_ERROR_ID( "OverworldGameMode.WarpSceneRefused", "[Overworld] the scene '%#' of warp target map '%#' could not be requested - the hero stays", target._scenePath, mapPath );
     }

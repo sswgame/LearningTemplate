@@ -20,137 +20,134 @@ namespace sw
 {
     namespace
     {
-        struct UIWidgetSkinInternal
+        /** @brief 시트에서 푼 자리 하나(타입 · 부품 클래스 · 상태)의 값입니다. */
+        struct WidgetSkinSlot
         {
-            /** @brief 시트에서 푼 자리 하나(타입 · 부품 클래스 · 상태)의 값입니다. */
-            struct Slot
+            const utf8*  _pTypeName{ nullptr };
+            const utf8*  _pPart{ nullptr }; ///< 부품 클래스. nullptr 이면 위젯 자신
+            UIStyleState _states{ UIStyleState::None };
+            WidgetStyle  _value{};
+            uint32       _setMask{ 0 }; ///< 정해진 필드(상태의 바탕 규칙까지)
+            uint32       _ownMask{ 0 }; ///< 이 상태를 적은 규칙이 정한 필드
+        };
+
+        /** @brief 시트를 읽어 칸을 채우고 첫 빠진 칸을 기억합니다. */
+        struct WidgetSkinReader
+        {
+            const UIStyleSheetAsset& _sheet;
+            string                   _missing{}; ///< 첫 빠진 칸(`ButtonWidget:hover _backgroundColor`). 없으면 빈 글
+
+            WidgetSkinSlot find( const utf8* pTypeName, const utf8* pPart = nullptr, UIStyleState states = UIStyleState::None ) const
             {
-                const utf8*  _pTypeName{ nullptr };
-                const utf8*  _pPart{ nullptr }; ///< 부품 클래스. nullptr 이면 위젯 자신
-                UIStyleState _states{ UIStyleState::None };
-                WidgetStyle  _value{};
-                uint32       _setMask{ 0 }; ///< 정해진 필드(상태의 바탕 규칙까지)
-                uint32       _ownMask{ 0 }; ///< 이 상태를 적은 규칙이 정한 필드
-            };
+                WidgetSkinSlot slot;
+                slot._pTypeName = pTypeName;
+                slot._pPart     = pPart;
+                slot._states    = states;
+                // 특정도가 낮은 것부터(상태 없는 규칙 → 상태 규칙) 쓴다. 규칙의 조건은 타입 · 부품 · 상태뿐이라 상태 비트가 많은 것이 특정도가 높다.
+                applyRules( slot, UIStyleState::None );
+                if ( states != UIStyleState::None )
+                    applyRules( slot, states );
+                return slot;
+            }
 
-            /** @brief 시트를 읽어 칸을 채우고 첫 빠진 칸을 기억합니다. */
-            struct Reader
+            template <UIStyleField Field, typename T>
+            void read( const WidgetSkinSlot& slot, T& outValue, bool bOwnState = false )
             {
-                const UIStyleSheetAsset& _sheet;
-                string                   _missing{}; ///< 첫 빠진 칸(`ButtonWidget:hover _backgroundColor`). 없으면 빈 글
+                using Member = UIStyleFieldMember<Field>;
+                static_assert( std::is_same_v<T, typename Member::Type>, "the value type must match the WidgetStyle member of this style field" );
+                if ( ( ( bOwnState ? slot._ownMask : slot._setMask ) & UIStyleFieldTable::makeBit( Field ) ) != 0 )
+                    outValue = slot._value.*Member::kMember;
+                else
+                    reportMissing( slot, Field );
+            }
 
-                Slot find( const utf8* pTypeName, const utf8* pPart = nullptr, UIStyleState states = UIStyleState::None ) const
-                {
-                    Slot slot;
-                    slot._pTypeName = pTypeName;
-                    slot._pPart     = pPart;
-                    slot._states    = states;
-                    // 특정도가 낮은 것부터(상태 없는 규칙 → 상태 규칙) 쓴다. 규칙의 조건은 타입 · 부품 · 상태뿐이라 상태 비트가 많은 것이 특정도가 높다.
-                    applyRules( slot, UIStyleState::None );
-                    if ( states != UIStyleState::None )
-                        applyRules( slot, states );
-                    return slot;
-                }
+            /** @brief 배경색과 모서리입니다. 상태 자리는 자기 규칙이 배경색을 적어야 한다 — 빠진 상태가 바탕 색을 말없이 빌리지 않게. */
+            void readBrush( const WidgetSkinSlot& slot, UIBrush& outBrush )
+            {
+                read<UIStyleField::BackgroundColor>( slot, outBrush._color, slot._states != UIStyleState::None );
+                read<UIStyleField::CornerRadius>( slot, outBrush._cornerRadius );
+            }
+            void readBorderBrush( const WidgetSkinSlot& slot, UIBrush& outBrush )
+            {
+                readBrush( slot, outBrush );
+                read<UIStyleField::BorderColor>( slot, outBrush._borderColor );
+                read<UIStyleField::BorderWidth>( slot, outBrush._borderWidth );
+            }
+            /** @brief 네 상태의 배경을 읽고 상태 없는 자리(`_normal` 의 것)를 돌려줍니다 — 같은 자리의 다른 칸(여백)을 이어 읽게 한다. */
+            WidgetSkinSlot readStateBrushes( const utf8* pTypeName, UIWidgetSkin::StateBrushes& outBrushes )
+            {
+                const WidgetSkinSlot normal = find( pTypeName );
+                readBrush( normal, outBrushes._normal );
+                readBrush( find( pTypeName, nullptr, UIStyleState::Hover ), outBrushes._hovered );
+                readBrush( find( pTypeName, nullptr, UIStyleState::Pressed ), outBrushes._pressed );
+                readBrush( find( pTypeName, nullptr, UIStyleState::Disabled ), outBrushes._disabled );
+                return normal;
+            }
+            void readArrow( const utf8* pTypeName, UIWidgetSkin::Arrow& outArrow )
+            {
+                const WidgetSkinSlot slot = find( pTypeName, "arrow" );
+                read<UIStyleField::BackgroundColor>( slot, outArrow._color );
+                float2 size{};
+                read<UIStyleField::Size>( slot, size );
+                outArrow._areaWidth = size._x;
+                read<UIStyleField::Opacity>( find( pTypeName, "arrow", UIStyleState::Disabled ), outArrow._disabledOpacity, true );
+            }
 
-                template <UIStyleField Field, typename T>
-                void read( const Slot& slot, T& outValue, bool bOwnState = false )
+        private:
+            void applyRules( WidgetSkinSlot& inoutSlot, UIStyleState states ) const
+            {
+                const hashed_string typeName( inoutSlot._pTypeName );
+                for ( const UIStyleRule& rule : _sheet._listRule )
                 {
-                    using Member = UIStyleFieldMember<Field>;
-                    static_assert( std::is_same_v<T, typename Member::Type>, "the value type must match the WidgetStyle member of this style field" );
-                    if ( ( ( bOwnState ? slot._ownMask : slot._setMask ) & UIStyleFieldTable::makeBit( Field ) ) != 0 )
-                        outValue = slot._value.*Member::kMember;
-                    else
-                        reportMissing( slot, Field );
-                }
-
-                /** @brief 배경색과 모서리입니다. 상태 자리는 자기 규칙이 배경색을 적어야 한다 — 빠진 상태가 바탕 색을 말없이 빌리지 않게. */
-                void readBrush( const Slot& slot, UIBrush& outBrush )
-                {
-                    read<UIStyleField::BackgroundColor>( slot, outBrush._color, slot._states != UIStyleState::None );
-                    read<UIStyleField::CornerRadius>( slot, outBrush._cornerRadius );
-                }
-                void readBorderBrush( const Slot& slot, UIBrush& outBrush )
-                {
-                    readBrush( slot, outBrush );
-                    read<UIStyleField::BorderColor>( slot, outBrush._borderColor );
-                    read<UIStyleField::BorderWidth>( slot, outBrush._borderWidth );
-                }
-                /** @brief 네 상태의 배경을 읽고 상태 없는 자리(`_normal` 의 것)를 돌려줍니다 — 같은 자리의 다른 칸(여백)을 이어 읽게 한다. */
-                Slot readStateBrushes( const utf8* pTypeName, UIWidgetSkin::StateBrushes& outBrushes )
-                {
-                    const Slot normal = find( pTypeName );
-                    readBrush( normal, outBrushes._normal );
-                    readBrush( find( pTypeName, nullptr, UIStyleState::Hover ), outBrushes._hovered );
-                    readBrush( find( pTypeName, nullptr, UIStyleState::Pressed ), outBrushes._pressed );
-                    readBrush( find( pTypeName, nullptr, UIStyleState::Disabled ), outBrushes._disabled );
-                    return normal;
-                }
-                void readArrow( const utf8* pTypeName, UIWidgetSkin::Arrow& outArrow )
-                {
-                    const Slot slot = find( pTypeName, "arrow" );
-                    read<UIStyleField::BackgroundColor>( slot, outArrow._color );
-                    float2 size{};
-                    read<UIStyleField::Size>( slot, size );
-                    outArrow._areaWidth = size._x;
-                    read<UIStyleField::Opacity>( find( pTypeName, "arrow", UIStyleState::Disabled ), outArrow._disabledOpacity, true );
-                }
-
-            private:
-                void applyRules( Slot& inoutSlot, UIStyleState states ) const
-                {
-                    const hashed_string typeName( inoutSlot._pTypeName );
-                    for ( const UIStyleRule& rule : _sheet._listRule )
+                    if ( rule._selector._listPart.size() != 1 )
+                        continue;
+                    const UIStyleRule::Selector::Part& part        = rule._selector._listPart[0];
+                    const bool                         bPart       = inoutSlot._pPart == nullptr ? part._listClass.empty() : part._listClass.size() == 1 && part._listClass[0] == hashed_string( inoutSlot._pPart );
+                    const bool                         bSameTarget = part._typeName == typeName && part._name.empty() && bPart;
+                    if ( bSameTarget == false || part._stateMask != states )
+                        continue;
+                    for ( const UIStyleAssignment& assignment : rule._listAssignment )
                     {
-                        if ( rule._selector._listPart.size() != 1 )
-                            continue;
-                        const UIStyleRule::Selector::Part& part        = rule._selector._listPart[0];
-                        const bool                         bPart       = inoutSlot._pPart == nullptr ? part._listClass.empty() : part._listClass.size() == 1 && part._listClass[0] == hashed_string( inoutSlot._pPart );
-                        const bool                         bSameTarget = part._typeName == typeName && part._name.empty() && bPart;
-                        if ( bSameTarget == false || part._stateMask != states )
-                            continue;
-                        for ( const UIStyleAssignment& assignment : rule._listAssignment )
-                        {
-                            UIStyleSheetAsset::applyAssignment( assignment, inoutSlot._value );
-                            inoutSlot._setMask |= UIStyleFieldTable::makeBit( assignment._field );
-                            if ( states == inoutSlot._states )
-                                inoutSlot._ownMask |= UIStyleFieldTable::makeBit( assignment._field );
-                        }
+                        UIStyleSheetAsset::applyAssignment( assignment, inoutSlot._value );
+                        inoutSlot._setMask |= UIStyleFieldTable::makeBit( assignment._field );
+                        if ( states == inoutSlot._states )
+                            inoutSlot._ownMask |= UIStyleFieldTable::makeBit( assignment._field );
                     }
                 }
+            }
 
-                void reportMissing( const Slot& slot, UIStyleField field )
-                {
-                    if ( _missing.empty() == false )
-                        return;
-                    StringBuilder<constant::buffer::kMax128> builder;
-                    builder.appendFormat( "%#%#%#", slot._pTypeName, slot._pPart != nullptr ? "." : "", slot._pPart != nullptr ? slot._pPart : "" );
-                    for ( const UIStyleStateName& row : kArrUIStyleStateName )
-                    {
-                        if ( EnumUtil::hasAnyFlag( slot._states, row._state ) )
-                            builder.appendFormat( ":%#", row._pName );
-                    }
-                    builder.appendFormat( " %#", UIStyleFieldTable::getName( field ) );
-                    _missing = builder.toString();
-                }
-            };
-
-            static expected<shared_ptr<const void>> parseSkin( string_view text, string_view path, const AssetComposeContext& context )
+            void reportMissing( const WidgetSkinSlot& slot, UIStyleField field )
             {
-                UIStyleSheetAsset sheet;
-                expected<void>    parsed = UIStyleSheetAsset::parse( text, path, context, sheet );
-                if ( parsed.has_value() == false )
-                    return unexpected( parsed.error() );
-                expected<UIWidgetSkin> skin = UIWidgetSkin::create( sheet );
-                if ( skin.has_value() == false )
-                    return unexpected( skin.error() );
-                return shared_ptr<const void>( make_shared<UIWidgetSkin>( *skin ) );
+                if ( _missing.empty() == false )
+                    return;
+                StringBuilder<constant::buffer::kMax128> builder;
+                builder.appendFormat( "%#%#%#", slot._pTypeName, slot._pPart != nullptr ? "." : "", slot._pPart != nullptr ? slot._pPart : "" );
+                for ( const UIStyleStateName& row : kArrUIStyleStateName )
+                {
+                    if ( EnumUtil::hasAnyFlag( slot._states, row._state ) )
+                        builder.appendFormat( ":%#", row._pName );
+                }
+                builder.appendFormat( " %#", UIStyleFieldTable::getName( field ) );
+                _missing = builder.toString();
             }
         };
+
+        expected<shared_ptr<const void>> parseSkin( string_view text, string_view path, const AssetComposeContext& context )
+        {
+            UIStyleSheetAsset sheet;
+            expected<void>    parsed = UIStyleSheetAsset::parse( text, path, context, sheet );
+            if ( parsed.has_value() == false )
+                return unexpected( parsed.error() );
+            expected<UIWidgetSkin> skin = UIWidgetSkin::create( sheet );
+            if ( skin.has_value() == false )
+                return unexpected( skin.error() );
+            return shared_ptr<const void>( make_shared<UIWidgetSkin>( *skin ) );
+        }
     } // namespace
 
     expected<UIWidgetSkin> UIWidgetSkin::create( const UIStyleSheetAsset& sheet )
     {
-        using Reader = UIWidgetSkinInternal::Reader;
+        using Reader = WidgetSkinReader;
         using Field  = UIStyleField;
         Reader       reader{ sheet };
         UIWidgetSkin skin;
@@ -158,7 +155,7 @@ namespace sw
         reader.read<Field::Padding>( reader.readStateBrushes( "ButtonWidget", skin._button._brush ), skin._button._padding );
 
         reader.read<Field::Padding>( reader.readStateBrushes( "CheckBoxWidget", skin._checkBox._brush ), skin._checkBox._padding );
-        const UIWidgetSkinInternal::Slot checkBoxBox = reader.find( "CheckBoxWidget", "box" );
+        const WidgetSkinSlot checkBoxBox = reader.find( "CheckBoxWidget", "box" );
         reader.readBorderBrush( checkBoxBox, skin._checkBox._box );
         reader.read<Field::Size>( checkBoxBox, skin._checkBox._boxSize );
         reader.read<Field::Padding>( checkBoxBox, skin._checkBox._boxPadding );
@@ -169,16 +166,16 @@ namespace sw
         skin._checkBox._labelGap = labelPadding._x;
 
         reader.read<Field::Padding>( reader.find( "ComboBoxWidget" ), skin._comboBox._padding );
-        ComboBoxPopupStyle&              popup      = skin._comboBox._popup;
-        const UIWidgetSkinInternal::Slot comboPopup = reader.find( "ComboBoxWidget", "popup" );
+        ComboBoxPopupStyle&  popup      = skin._comboBox._popup;
+        const WidgetSkinSlot comboPopup = reader.find( "ComboBoxWidget", "popup" );
         reader.readBorderBrush( comboPopup, popup._background );
         reader.read<Field::Padding>( comboPopup, popup._padding );
         reader.read<Field::ShadowColor>( comboPopup, popup._shadowColor );
         reader.read<Field::ShadowOffset>( comboPopup, popup._shadowOffset );
         reader.read<Field::ShadowBlur>( comboPopup, popup._shadowBlur );
-        float2                           optionSize{};
-        float4                           optionCornerRadius{};
-        const UIWidgetSkinInternal::Slot comboOption = reader.find( "ComboBoxWidget", "option" );
+        float2               optionSize{};
+        float4               optionCornerRadius{};
+        const WidgetSkinSlot comboOption = reader.find( "ComboBoxWidget", "option" );
         reader.read<Field::Size>( comboOption, optionSize );
         reader.read<Field::Padding>( comboOption, popup._optionPadding );
         reader.read<Field::CornerRadius>( comboOption, optionCornerRadius );
@@ -193,41 +190,41 @@ namespace sw
         float2 thumbSize{};
         reader.read<Field::Size>( reader.find( "SliderWidget" ), skin._slider._size );
         reader.read<Field::Opacity>( reader.find( "SliderWidget", nullptr, UIStyleState::Disabled ), skin._slider._disabledOpacity, true );
-        const UIWidgetSkinInternal::Slot sliderTrack = reader.find( "SliderWidget", "track" );
+        const WidgetSkinSlot sliderTrack = reader.find( "SliderWidget", "track" );
         reader.read<Field::BackgroundColor>( sliderTrack, skin._slider._trackColor );
         reader.read<Field::Size>( sliderTrack, trackSize );
         reader.read<Field::BackgroundColor>( reader.find( "SliderWidget", "fill" ), skin._slider._fillColor );
-        const UIWidgetSkinInternal::Slot sliderThumb = reader.find( "SliderWidget", "thumb" );
+        const WidgetSkinSlot sliderThumb = reader.find( "SliderWidget", "thumb" );
         reader.read<Field::BackgroundColor>( sliderThumb, skin._slider._thumbColor );
         reader.read<Field::Size>( sliderThumb, thumbSize );
         skin._slider._trackThickness = trackSize._y;
         skin._slider._thumbSize      = thumbSize._x;
 
-        float4                           progressCornerRadius{};
-        const UIWidgetSkinInternal::Slot progressBar = reader.find( "ProgressBarWidget" );
+        float4               progressCornerRadius{};
+        const WidgetSkinSlot progressBar = reader.find( "ProgressBarWidget" );
         reader.read<Field::Size>( progressBar, skin._progressBar._size );
         reader.read<Field::BackgroundColor>( progressBar, skin._progressBar._backgroundColor );
         reader.read<Field::CornerRadius>( progressBar, progressCornerRadius );
         reader.read<Field::BackgroundColor>( reader.find( "ProgressBarWidget", "fill" ), skin._progressBar._fillColor );
         skin._progressBar._cornerRadius = progressCornerRadius._x;
 
-        float2                           caretSize{};
-        float2                           underlineSize{};
-        const UIWidgetSkinInternal::Slot textInput = reader.find( "TextInputWidget" );
+        float2               caretSize{};
+        float2               underlineSize{};
+        const WidgetSkinSlot textInput = reader.find( "TextInputWidget" );
         reader.readBorderBrush( textInput, skin._textInput._background );
         reader.read<Field::Padding>( textInput, skin._textInput._padding );
         reader.read<Field::TextColor>( textInput, skin._textInput._textColor );
         reader.read<Field::TextColor>( reader.find( "TextInputWidget", "hint" ), skin._textInput._hintColor );
         reader.read<Field::BackgroundColor>( reader.find( "TextInputWidget", "selection" ), skin._textInput._selectionColor );
-        const UIWidgetSkinInternal::Slot textInputCaret = reader.find( "TextInputWidget", "caret" );
+        const WidgetSkinSlot textInputCaret = reader.find( "TextInputWidget", "caret" );
         reader.read<Field::BackgroundColor>( textInputCaret, skin._textInput._caretColor );
         reader.read<Field::Size>( textInputCaret, caretSize );
         reader.read<Field::Size>( reader.find( "TextInputWidget", "underline" ), underlineSize );
         skin._textInput._caretWidth         = caretSize._x;
         skin._textInput._underlineThickness = underlineSize._y;
 
-        float4                           focusRingPadding{};
-        const UIWidgetSkinInternal::Slot focusRing = reader.find( "Widget", "focusring" );
+        float4               focusRingPadding{};
+        const WidgetSkinSlot focusRing = reader.find( "Widget", "focusring" );
         reader.read<Field::FocusRingColor>( focusRing, skin._focusRing._color );
         reader.read<Field::CornerRadius>( focusRing, skin._focusRing._cornerRadius );
         reader.read<Field::BorderWidth>( focusRing, skin._focusRing._width );
@@ -240,7 +237,7 @@ namespace sw
     }
 
     UIWidgetSkinSubsystem::UIWidgetSkinSubsystem()
-        : _cache{ "UIWidgetSkin", "UI widget skin", &UIWidgetSkinInternal::parseSkin }
+        : _cache{ "UIWidgetSkin", "UI widget skin", &parseSkin }
         , _skin{}
         , _onSkinChanged{}
         , _sheetReloadedSubscription{}

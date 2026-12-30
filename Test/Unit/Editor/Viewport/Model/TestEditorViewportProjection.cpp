@@ -18,16 +18,13 @@ SW_TEST_FILE_BEGIN( TestEditorViewportProjection )
 
 namespace
 {
-    struct EditorViewportProjectionTestInternal
+    /** @brief 원점에서 +Z 를 보는 시야각 90° · 정사각 화면의 뷰-투영입니다. */
+    sw::float4x4 makeTestViewProj()
     {
-        /** @brief 원점에서 +Z 를 보는 시야각 90° · 정사각 화면의 뷰-투영입니다. */
-        static sw::float4x4 makeViewProj()
-        {
-            const sw::float4x4 view = sw::float4x4::makeLookAt( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f }, sw::float3{ 0.0f, 1.0f, 0.0f } );
-            const sw::float4x4 proj = sw::float4x4::makePerspectiveFieldOfView( sw::MathUtil::kPi * 0.5f, 1.0f, 0.1f, 1000.0f );
-            return view * proj;
-        }
-    };
+        const sw::float4x4 view = sw::float4x4::makeLookAt( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 1.0f }, sw::float3{ 0.0f, 1.0f, 0.0f } );
+        const sw::float4x4 proj = sw::float4x4::makePerspectiveFieldOfView( sw::MathUtil::kPi * 0.5f, 1.0f, 0.1f, 1000.0f );
+        return view * proj;
+    }
 } // namespace
 
 /**
@@ -35,9 +32,7 @@ namespace
  */
 SW_TEST_CASE( EditorViewportProjectionTest, BoxRectClipsAtNearPlane )
 {
-    using Internal = EditorViewportProjectionTestInternal;
-
-    const sw::float4x4 viewProj = Internal::makeViewProj();
+    const sw::float4x4 viewProj = makeTestViewProj();
     const sw::float2   canvasPosition{ 0.0f, 0.0f };
     const sw::float2   canvasSize{ 100.0f, 100.0f };
     sw::float2         screenMin{};
@@ -74,9 +69,7 @@ SW_TEST_CASE( EditorViewportProjectionTest, BoxRectClipsAtNearPlane )
  */
 SW_TEST_CASE( EditorViewportProjectionTest, ZeroSizeHandleIsPushedAlongItsScreenAxis )
 {
-    using Internal = EditorViewportProjectionTestInternal;
-
-    const sw::float4x4 viewProj = Internal::makeViewProj();
+    const sw::float4x4 viewProj = makeTestViewProj();
     const sw::float2   canvasPosition{ 0.0f, 0.0f };
     const sw::float2   canvasSize{ 100.0f, 100.0f };
     const sw::float3   center{ 0.0f, 0.0f, 10.0f };

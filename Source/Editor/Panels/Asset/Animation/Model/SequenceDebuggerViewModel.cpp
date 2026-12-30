@@ -24,25 +24,22 @@ namespace sw::editor
 {
     namespace
     {
-        struct SequenceDebuggerViewModelInternal
+        /** @brief 활성 씬의 시퀀스 플레이어를 모두 채웁니다(플레이 중이면 플레이 월드). */
+        void collectSequencePlayers( vector<SequencePlayerComponent*>& outListPlayer )
         {
-            /** @brief 활성 씬의 시퀀스 플레이어를 모두 채웁니다(플레이 중이면 플레이 월드). */
-            static void collectPlayers( vector<SequencePlayerComponent*>& outListPlayer )
+            outListPlayer.clear();
+            GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
+            if ( pManager == nullptr )
+                return;
+            pManager->forEachComponentOfType<SequencePlayerComponent>( DevSceneIterationAccess::getKey(), [&outListPlayer]( SequencePlayerComponent* pPlayer )
             {
-                outListPlayer.clear();
-                GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
-                if ( pManager == nullptr )
-                    return;
-                pManager->forEachComponentOfType<SequencePlayerComponent>( DevSceneIterationAccess::getKey(), [&outListPlayer]( SequencePlayerComponent* pPlayer )
-                {
-                    outListPlayer.push_back( pPlayer );
-                } );
-                VectorUtil::removeIf( outListPlayer, []( const SequencePlayerComponent* pPlayer )
-                { return pPlayer->getOwner().getComponent<SequencePlayerComponent>() != pPlayer; } ); // 오브젝트마다 하나 — 고른 것은 오브젝트 핸들이다
-                VectorUtil::sort( outListPlayer, []( const SequencePlayerComponent* pLeft, const SequencePlayerComponent* pRight )
-                { return pLeft->getOwner().getObjectID() < pRight->getOwner().getObjectID(); } );
-            }
-        };
+                outListPlayer.push_back( pPlayer );
+            } );
+            VectorUtil::removeIf( outListPlayer, []( const SequencePlayerComponent* pPlayer )
+            { return pPlayer->getOwner().getComponent<SequencePlayerComponent>() != pPlayer; } ); // 오브젝트마다 하나 — 고른 것은 오브젝트 핸들이다
+            VectorUtil::sort( outListPlayer, []( const SequencePlayerComponent* pLeft, const SequencePlayerComponent* pRight )
+            { return pLeft->getOwner().getObjectID() < pRight->getOwner().getObjectID(); } );
+        }
     } // namespace
 
     SequenceDebuggerViewModel::SequenceDebuggerViewModel()
@@ -54,7 +51,6 @@ namespace sw::editor
 
     void SequenceDebuggerViewModel::gather( State& outState )
     {
-        using Internal = SequenceDebuggerViewModelInternal;
         outState._listPlayer.clear();
         outState._listActiveItem.clear();
         outState._listBinding.clear();
@@ -65,7 +61,7 @@ namespace sw::editor
         outState._bHasWatched  = SW_FALSE;
 
         vector<SequencePlayerComponent*> listPlayer;
-        Internal::collectPlayers( listPlayer );
+        collectSequencePlayers( listPlayer );
         if ( listPlayer.empty() )
             return;
         // 고른 플레이어가 없거나 사라졌으면 첫 플레이어를 본다.

@@ -61,26 +61,23 @@ namespace sw
          */
         SW_GLOBAL_VARIABLE( RenderViewMode, gv_viewMode, RenderViewMode::Lit, "주 출력 보기 모드 (Lit / Unlit / Wireframe / Normals / Depth / Overdraw / LightingOnly / Roughness / Metallic / Mipmaps / LightComplexity / ShadedWireframe / LODLevel / LODFadeCode / MarkerSlots / ShadingPath / ShadowCascades / BaseColor / AmbientOcclusion / Velocity / PreTonemapHDRColor / ExposureFalseColor)" );
 
-        struct FrameRendererSubsystemInternal
+        /** @brief 파이프라인을 골라 읽습니다(게임 스레드). 렌더러는 읽은 것을 받는다. 디퍼드 경로(와 그 위의 조명)를 측정하거나 검증하려면 `-gv_deferredShading=1` 을 준다. */
+        RenderPipelineRequest loadChosenPipeline()
         {
-            /** @brief 파이프라인을 골라 읽습니다(게임 스레드). 렌더러는 읽은 것을 받는다. 디퍼드 경로(와 그 위의 조명)를 측정하거나 검증하려면 `-gv_deferredShading=1` 을 준다. */
-            static RenderPipelineRequest loadChosenPipeline()
+            const string                  commandLinePath = gv_renderPipeline.getPath();
+            RenderPipelineRequest::Choice choice{};
+            choice._commandLinePath      = commandLinePath;
+            choice._deferredPath         = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._defaultDeferredPipeline.get();
+            const RenderSettings& render = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render;
+            for ( const DataPath& path : render._listRenderPipeline )
             {
-                const string                  commandLinePath = gv_renderPipeline.getPath();
-                RenderPipelineRequest::Choice choice{};
-                choice._commandLinePath      = commandLinePath;
-                choice._deferredPath         = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._defaultDeferredPipeline.get();
-                const RenderSettings& render = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render;
-                for ( const DataPath& path : render._listRenderPipeline )
-                {
-                    choice._listFamilyPath.push_back( path.get() );
-                }
-                choice._defaultPath         = render._defaultRenderPipeline.get();
-                choice._listRequiredFeature = engine::EngineScopeUtil::getSubsystem<PackEngineSettings>()._listRequiredRenderFeature;
-                choice._bDeferred           = gv_deferredShading;
-                return RenderPipelineRequest::choose( choice );
+                choice._listFamilyPath.push_back( path.get() );
             }
-        };
+            choice._defaultPath         = render._defaultRenderPipeline.get();
+            choice._listRequiredFeature = engine::EngineScopeUtil::getSubsystem<PackEngineSettings>()._listRequiredRenderFeature;
+            choice._bDeferred           = gv_deferredShading;
+            return RenderPipelineRequest::choose( choice );
+        }
     } // namespace
 
     FrameRendererSubsystem::FrameRendererSubsystem( unique_ptr<FrameRenderer> frameRenderer, const RHISubsystem& rhiSubsystem )
@@ -135,7 +132,7 @@ namespace sw
         }
         // 다시 읽기 횟수는 읽기 앞에 적는다 — 읽는 도중의 다시 읽기를 놓치지 않는다(`AssetReloadWatch::markSeen`).
         _pipelineReload.markSeen();
-        const RenderPipelineRequest firstPipeline = FrameRendererSubsystemInternal::loadChosenPipeline();
+        const RenderPipelineRequest firstPipeline = loadChosenPipeline();
         _chosenPipelinePath                       = firstPipeline._path;
         if ( _frameRenderer->initialize( &device, &engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), RenderFrameSettings::capture(), firstPipeline,
                                          engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._occlusionCulling ) == false ) // 엔진 설정을 읽을 때 검사했다
@@ -172,7 +169,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> changeBuilder;
         changeBuilder.appendFormat( "%#=%#", pVariable->_name, pVariable->getValueAsString() );
-        requestPipelineChange( changeBuilder.toString(), FrameRendererSubsystemInternal::loadChosenPipeline() );
+        requestPipelineChange( changeBuilder.toString(), loadChosenPipeline() );
     }
 
     void FrameRendererSubsystem::onConfigReloaded( const hashed_string& configTypeName )
@@ -181,7 +178,7 @@ namespace sw
             return;
         const RenderSettings& render = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render;
         engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().setQualityCap( render._materialQualityLevel, render._maxShaderLOD );
-        RenderPipelineRequest pipeline = FrameRendererSubsystemInternal::loadChosenPipeline();
+        RenderPipelineRequest pipeline = loadChosenPipeline();
         if ( pipeline._path == _chosenPipelinePath )
             return; // 품질 단계가 바뀌어도 고른 파이프라인이 같다(명령줄이 골랐거나 단계가 같은 계열을 적었다)
         requestPipelineChange( "render quality", pipeline );
@@ -192,7 +189,7 @@ namespace sw
         // 파이프라인 XML(또는 그 `_base` 부모)을 다시 읽었다(에디터 핫 리로드 — 공유 캐시 `SharedAssetCache<RenderPipelineAsset>`). 지금 고른 경로를 새 판으로 다시 받는다.
         if ( _pipelineReload.takeChanged() == false )
             return;
-        requestPipelineChange( "pipeline reloaded", FrameRendererSubsystemInternal::loadChosenPipeline() );
+        requestPipelineChange( "pipeline reloaded", loadChosenPipeline() );
     }
 
     void FrameRendererSubsystem::requestPipelineChange( const string& change, const RenderPipelineRequest& pipeline )

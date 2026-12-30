@@ -96,30 +96,26 @@ namespace sw
 
     namespace
     {
-        /** @brief 이 TU 전용 도우미 모음입니다. 인스턴스 없이 에디터 모듈을 올려 부르는 헤드리스 경로입니다. */
-        struct EditorModuleHeadlessSessionInternal
+        /**
+         * @brief 세션이 올린 에디터 모듈의 표에서 헤드리스 항목 하나를 엔진 서비스 범위와 함께 부릅니다(헤드리스 임포트 · 로컬라이제이션 · 참조 검사 공통).
+         * @details @p call 은 `( const EditorAPI&, const ISubsystemLocator& ) -> bool` 입니다. 모듈을 올리고 내리는 일은 세션이 한 번 한다.
+         */
+        template <typename TCall>
+        [[nodiscard]] bool callEditorModuleEntry( EditorModuleHeadlessSession& session, const utf8* pPurpose, TCall&& call )
         {
-            /**
-             * @brief 세션이 올린 에디터 모듈의 표에서 헤드리스 항목 하나를 엔진 서비스 범위와 함께 부릅니다(헤드리스 임포트 · 로컬라이제이션 · 참조 검사 공통).
-             * @details @p call 은 `( const EditorAPI&, const ISubsystemLocator& ) -> bool` 입니다. 모듈을 올리고 내리는 일은 세션이 한 번 한다.
-             */
-            template <typename TCall>
-            [[nodiscard]] static bool callEditorModuleEntry( EditorModuleHeadlessSession& session, const utf8* pPurpose, TCall&& call )
-            {
-                const EditorAPI* const pAPI = session.loadEditorAPI( pPurpose );
-                if ( pAPI == nullptr )
-                    return false;
-                SubsystemCollection service;
-                engine::EngineScopeUtil::getRegistrationList().linkModuleSubsystems( service, false );
-                return call( *pAPI, static_cast<const ISubsystemLocator&>( service ) );
-            }
-        };
+            const EditorAPI* const pAPI = session.loadEditorAPI( pPurpose );
+            if ( pAPI == nullptr )
+                return false;
+            SubsystemCollection service;
+            engine::EngineScopeUtil::getRegistrationList().linkModuleSubsystems( service, false );
+            return call( *pAPI, static_cast<const ISubsystemLocator&>( service ) );
+        }
     } // namespace
 
     bool EditorModuleHeadlessSession::importAssets( EditorImportType type, WriteMode mode )
     {
         // 인스턴스 없이 부르므로 엔진 서비스 범위를 직접 넘긴다. 임포터가 작업 시스템으로 압축을 나눈다.
-        return EditorModuleHeadlessSessionInternal::callEditorModuleEntry( *this, "Asset importing", [type, mode]( const EditorAPI& api, const ISubsystemLocator& service )
+        return callEditorModuleEntry( *this, "Asset importing", [type, mode]( const EditorAPI& api, const ISubsystemLocator& service )
         {
             return api.importAssets( static_cast<uint32>( type ), static_cast<uint32>( mode ), &service ) == 0;
         } );
@@ -129,7 +125,7 @@ namespace sw
     {
         const string poPathText( poPath );
         const string projectText( projectArgument );
-        return EditorModuleHeadlessSessionInternal::callEditorModuleEntry( *this, "Localization tools", [task, &poPathText, &projectText]( const EditorAPI& api, const ISubsystemLocator& service )
+        return callEditorModuleEntry( *this, "Localization tools", [task, &poPathText, &projectText]( const EditorAPI& api, const ISubsystemLocator& service )
         {
             return api.runLocalizationTask( static_cast<uint32>( task ), poPathText.c_str(), projectText.c_str(), &service ) == 0;
         } );
@@ -137,7 +133,7 @@ namespace sw
 
     bool EditorModuleHeadlessSession::validateAssetReferences()
     {
-        return EditorModuleHeadlessSessionInternal::callEditorModuleEntry( *this, "Asset reference check", []( const EditorAPI& api, const ISubsystemLocator& service )
+        return callEditorModuleEntry( *this, "Asset reference check", []( const EditorAPI& api, const ISubsystemLocator& service )
         {
             return api.validateAssetReferences( &service ) == 0;
         } );

@@ -26,23 +26,20 @@ namespace sw
 {
     namespace
     {
-        struct GrabberDevCommandsInternal
+        /** @brief `grab.pick <holder> <target>` — 든 쪽이 대상을 집습니다(게임의 집기 입력과 같은 함수). */
+        DevCommandResult runGrabberPick( const vector<string>& listArgument )
         {
-            /** @brief `grab.pick <holder> <target>` — 든 쪽이 대상을 집습니다(게임의 집기 입력과 같은 함수). */
-            static DevCommandResult runPick( const vector<string>& listArgument )
-            {
-                const expected<GrabberComponent*> grabber = AutomationTarget::findComponentInActiveScene<GrabberComponent>( listArgument[0] );
-                if ( grabber.has_value() == false )
-                    return DevCommandFailure::make( grabber.error() );
-                const expected<GameObject*> target = AutomationTarget::findInActiveScene( listArgument[1] );
-                if ( target.has_value() == false )
-                    return DevCommandFailure::make( target.error() );
-                if ( ( *grabber )->grab( **target ) == false )
-                    return DevCommandFailure::make( "could not grab (already holding, the holder itself, or no scene component)" );
-                return DevCommandReply::okFormat( "holding %#", listArgument[1] );
-            }
-        };
+            const expected<GrabberComponent*> grabber = AutomationTarget::findComponentInActiveScene<GrabberComponent>( listArgument[0] );
+            if ( grabber.has_value() == false )
+                return DevCommandFailure::make( grabber.error() );
+            const expected<GameObject*> target = AutomationTarget::findInActiveScene( listArgument[1] );
+            if ( target.has_value() == false )
+                return DevCommandFailure::make( target.error() );
+            if ( ( *grabber )->grab( **target ) == false )
+                return DevCommandFailure::make( "could not grab (already holding, the holder itself, or no scene component)" );
+            return DevCommandReply::okFormat( "holding %#", listArgument[1] );
+        }
     } // namespace
 
-    SW_DEV_COMMAND( GrabPick, "grab.pick", "grab.pick <holder> <target>", "Make the named holder's GrabberComponent pick up the named object of the active scene", &GrabberDevCommandsInternal::runPick );
+    SW_DEV_COMMAND( GrabPick, "grab.pick", "grab.pick <holder> <target>", "Make the named holder's GrabberComponent pick up the named object of the active scene", &runGrabberPick );
 } // namespace sw

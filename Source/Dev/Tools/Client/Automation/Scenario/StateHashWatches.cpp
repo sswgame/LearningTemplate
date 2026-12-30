@@ -20,25 +20,22 @@ namespace sw
 {
     namespace
     {
-        struct StateHashWatchesInternal
+        [[nodiscard]] bool tryGetStateHashWatchValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            [[nodiscard]] static bool tryGetStateHash( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            if ( query._pManager == nullptr )
             {
-                if ( query._pManager == nullptr )
-                {
-                    outValue.setText( "no active scene to hash" );
-                    return false;
-                }
-                vector<GameObjectHash> listObject;
-                GameObjectHash::collectObjects( DevSceneIterationAccess::getKey(), *query._pManager, listObject );
-                string report;
-                GameObjectHash::writeObjectReport( listObject, report );
-                outValue.setText( report );
-                return true;
+                outValue.setText( "no active scene to hash" );
+                return false;
             }
-        };
+            vector<GameObjectHash> listObject;
+            GameObjectHash::collectObjects( DevSceneIterationAccess::getKey(), *query._pManager, listObject );
+            string report;
+            GameObjectHash::writeObjectReport( listObject, report );
+            outValue.setText( report );
+            return true;
+        }
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( sceneStateHash, "Scene.StateHash", "Per-object state hash lines of the active scene (Store it, then Expect sameAs after a save round trip)",
-                               &StateHashWatchesInternal::tryGetStateHash, false, false, Simulation );
+                               &tryGetStateHashWatchValue, false, false, Simulation );
 } // namespace sw

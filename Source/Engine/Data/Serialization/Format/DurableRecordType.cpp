@@ -8,11 +8,8 @@ namespace sw
 {
     namespace
     {
-        struct DurableRecordTypeInternal
-        {
-            /** @brief 오른 형식(올린 차례). Engine 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다(`FormatUpgradeSteps` 와 같다). */
-            static SW_DEFINE_REGISTRY( getTypes, RegistrationList<const DurableRecordType>, RegistrationOrder::Insertion )
-        };
+        /** @brief 오른 형식(올린 차례). Engine 이미지의 함수 정적이라 게임 모듈이 바뀌어도 남는다(`FormatUpgradeSteps` 와 같다). */
+        SW_DEFINE_REGISTRY( getDurableRecordTypes, RegistrationList<const DurableRecordType>, RegistrationOrder::Insertion )
     } // namespace
 
     DurableRecordType::DurableRecordType( [[maybe_unused]] const utf8* pName, StaticTypeFunction pfnStaticType ) noexcept
@@ -20,7 +17,7 @@ namespace sw
     {
 #if !defined( SW_SHIPPING )
         // 같은 형식을 두 TU 가 쓰면 정적 칸도 하나다(인라인 정적 칸). 겹친 이름은 다른 모듈이 같은 형식의 칸을 먼저 올린 것이라 먼저 것으로 덤프한다.
-        const RegistrationResult result = DurableRecordTypeInternal::getTypes().add( this, pName != nullptr ? string_view{ pName } : string_view{} );
+        const RegistrationResult result = getDurableRecordTypes().add( this, pName != nullptr ? string_view{ pName } : string_view{} );
         SW_ASSERT( result == RegistrationResult::Added || result == RegistrationResult::DuplicateName );
 #endif
     }
@@ -28,17 +25,17 @@ namespace sw
     DurableRecordType::~DurableRecordType()
     {
 #if !defined( SW_SHIPPING )
-        (void)DurableRecordTypeInternal::getTypes().remove( this );
+        (void)getDurableRecordTypes().remove( this );
 #endif
     }
 
     uint32 DurableRecordType::getCount()
     {
-        return DurableRecordTypeInternal::getTypes().getCount();
+        return getDurableRecordTypes().getCount();
     }
 
     const DurableRecordType* DurableRecordType::getAt( uint32 index )
     {
-        return DurableRecordTypeInternal::getTypes().getAt( index );
+        return getDurableRecordTypes().getAt( index );
     }
 } // namespace sw

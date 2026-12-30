@@ -28,32 +28,33 @@ namespace sw
 {
     namespace
     {
-        struct BattleRoyaleGameModeComponentInternal
+        constexpr StateFormatDesc kBattleRoyaleStateFormat{ "BRGM" };
+
+        // 한 씨앗에서 갈래마다 다른 수열을 뽑는 소금이다.
+        constexpr uint32 kFlightSalt = 1;
+        constexpr uint32 kPersonSalt = 2;
+        constexpr uint32 kLootSalt   = 3;
+
+        // 4 는 위험 지대 · 차 난수다(`kFieldSalt`).
+
+        constexpr uint32 kMinPersonBytes = 30; ///< 사람 하나(무기 상태 · 남은 시간을 뺀 최소): 시각(4) + 깃발(1) + 자리(12) + 땅 높이(4) + 단계(1) + 총(4) + 길 점 수(4)
+
+        constexpr float32 kAttackRangeRatio = 0.8f; ///< 컴퓨터는 사거리의 이 비율까지 다가간다(사거리 끝에서 멈칫거리지 않게)
+        constexpr float32 kMinDirection     = MathUtil::kCoarseEpsilon;
+        constexpr float32 kRouteReach       = 0.3f; ///< 길의 점에 닿았다고 보는 거리(m)
+
+        constexpr uint32  kFieldSalt        = 4;     ///< 디렉터 씨앗의 갈래 소금(비행 1 · 사람 2 · 전리품 3 다음)
+        constexpr float32 kHeardHold        = 1.5f;  ///< 방향 표시가 남는 시간(초)
+        constexpr float32 kProneEyeHeight   = 0.4f;  ///< 엎드린 눈높이(m)
+        constexpr float32 kPingRange        = 30.0f; ///< 핑이 적 · 이동 지점을 고르는 거리(m)
+        constexpr float32 kLongShotDistance = 60.0f; ///< 상태 줄의 조준 배율을 재는 거리(m)
+        constexpr float32 kItemPingRange    = 6.0f;
+
+        /** @brief @p from 에서 @p to 쪽 방향(길이 1, 같은 자리면 0)입니다. */
+        float2 makeDirection( const float2& from, const float2& to )
         {
-            static constexpr StateFormatDesc kStateFormat{ "BRGM" };
-
-            // 한 씨앗에서 갈래마다 다른 수열을 뽑는 소금이다.
-            static constexpr uint32 kFlightSalt = 1;
-            static constexpr uint32 kPersonSalt = 2;
-            static constexpr uint32 kLootSalt   = 3;
-            // 4 는 위험 지대 · 차 난수다(`kFieldSalt`).
-
-            static constexpr uint32 kMinPersonBytes = 30; ///< 사람 하나(무기 상태 · 남은 시간을 뺀 최소): 시각(4) + 깃발(1) + 자리(12) + 땅 높이(4) + 단계(1) + 총(4) + 길 점 수(4)
-
-            static constexpr float32 kAttackRangeRatio = 0.8f; ///< 컴퓨터는 사거리의 이 비율까지 다가간다(사거리 끝에서 멈칫거리지 않게)
-            static constexpr float32 kMinDirection     = MathUtil::kCoarseEpsilon;
-            static constexpr float32 kRouteReach       = 0.3f; ///< 길의 점에 닿았다고 보는 거리(m)
-
-            static constexpr uint32  kFieldSalt        = 4;     ///< 디렉터 씨앗의 갈래 소금(비행 1 · 사람 2 · 전리품 3 다음)
-            static constexpr float32 kHeardHold        = 1.5f;  ///< 방향 표시가 남는 시간(초)
-            static constexpr float32 kProneEyeHeight   = 0.4f;  ///< 엎드린 눈높이(m)
-            static constexpr float32 kPingRange        = 30.0f; ///< 핑이 적 · 이동 지점을 고르는 거리(m)
-            static constexpr float32 kLongShotDistance = 60.0f; ///< 상태 줄의 조준 배율을 재는 거리(m)
-            static constexpr float32 kItemPingRange    = 6.0f;
-
-            /** @brief @p from 에서 @p to 쪽 방향(길이 1, 같은 자리면 0)입니다. */
-            static float2 makeDirection( const float2& from, const float2& to ) { return ( to - from ).normalizedOr( float2{ 0.0f, 0.0f }, kMinDirection ); }
-        };
+            return ( to - from ).normalizedOr( float2{ 0.0f, 0.0f }, kMinDirection );
+        }
     } // namespace
 
     BattleRoyaleGameModeComponent::BattleRoyaleGameModeComponent( GameObject& owner )
@@ -108,12 +109,11 @@ namespace sw
 
     bool BattleRoyaleGameModeComponent::makeFlightPath()
     {
-        return BattleRoyaleFlightPath::tryMakeRandom( _pCatalog->getFlightSettings(), _pCatalog->getMapSize(), DeterministicRandom32::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kFlightSalt ), _flightPath );
+        return BattleRoyaleFlightPath::tryMakeRandom( _pCatalog->getFlightSettings(), _pCatalog->getMapSize(), DeterministicRandom32::deriveSeed( _matchSeed, kFlightSalt ), _flightPath );
     }
 
     bool BattleRoyaleGameModeComponent::prepareDrop()
     {
-        using Internal = BattleRoyaleGameModeComponentInternal;
         if ( makeFlightPath() == false )
             return false; // 비행 설정이 범위 밖이면 키트가 오류를 남긴다
         _listPerson.clear();
@@ -134,7 +134,7 @@ namespace sw
             {
                 listSpot.push_back( BattleRoyaleLootSpawnPoint{ position, _lootSpotType } );
             }
-            (void)BattleRoyaleGroundItem::placeMapLoot( *_pCatalog, *_pLootCatalog, listSpot, DeterministicRandom32::deriveSeed( _matchSeed, Internal::kLootSalt ), _listGroundItem );
+            (void)BattleRoyaleGroundItem::placeMapLoot( *_pCatalog, *_pLootCatalog, listSpot, DeterministicRandom32::deriveSeed( _matchSeed, kLootSalt ), _listGroundItem );
         }
         ++_groundItemRevision;
         return true;
@@ -155,7 +155,7 @@ namespace sw
             return false;
         }
         _matchSeed                              = WorldSeed::makeForWorld( *this, getSeed() ).getValue(); // 다음 구역 · 비행 경로 · 전리품은 서버만 안다
-        _random                                 = DeterministicRandom32( DeterministicRandom32::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kPersonSalt ) );
+        _random                                 = DeterministicRandom32( DeterministicRandom32::deriveSeed( _matchSeed, kPersonSalt ) );
         const GameObjectManager* const pManager = findManager();
         SW_ASSERT( pManager != nullptr && "a game mode starts inside a scene" );
         _terrain.initialize( *pManager, BattleRoyaleSceneTerrain::BodyDesc{ _groundHeight, _bodyRadius, _eyeHeight } );
@@ -279,7 +279,6 @@ namespace sw
     void BattleRoyaleGameModeComponent::stepDrop( StepSeconds step )
     {
         const float32 deltaTime = step.count();
-        using Internal          = BattleRoyaleGameModeComponentInternal;
         _flightTime += deltaTime;
         const bool  bAutoPlay   = isAutoPlayOn();
         const bool  bForced     = _flightTime >= _flightPath.computeJumpCloseTime();
@@ -310,7 +309,7 @@ namespace sw
             }
             const float3            position = entry._skydiver.getPosition();
             const BattleRoyaleZone& zone     = requireMatch().getZone();
-            float2                  steer    = bHuman ? _command._move : Internal::makeDirection( float2{ position._x, position._z }, zone.getNextCenter() );
+            float2                  steer    = bHuman ? _command._move : makeDirection( float2{ position._x, position._z }, zone.getNextCenter() );
             if ( bHuman == false )
             {
                 // 지금 조종대로 내리면 다음 구역 안이라는 예측이 나오면 더 흘러가지 않게 조종을 놓는다(낙하 속도 · 낙하산 고도는 그대로다).
@@ -391,23 +390,22 @@ namespace sw
     void BattleRoyaleGameModeComponent::walkRoute( int32 person, const float2& goal, StepSeconds step )
     {
         const float32 deltaTime = step.count();
-        using Internal          = BattleRoyaleGameModeComponentInternal;
-        Person&      entry      = _listPerson[static_cast<size_t>( person )];
-        const float2 position   = requireMatch().findPlayer( person )->_position;
+        Person&       entry     = _listPerson[static_cast<size_t>( person )];
+        const float2  position  = requireMatch().findPlayer( person )->_position;
         if ( entry._routeHold.updateRepeat( step, _botRouteInterval, true ) )
             _terrain.findRoute( position, goal, entry._listRoute );
-        while ( entry._listRoute.size() > 1 && float2::getDistance( position, entry._listRoute.front() ) <= Internal::kRouteReach )
+        while ( entry._listRoute.size() > 1 && float2::getDistance( position, entry._listRoute.front() ) <= kRouteReach )
         {
             entry._listRoute.erase( entry._listRoute.begin() );
         }
         if ( entry._listRoute.empty() == false )
-            movePerson( person, Internal::makeDirection( position, entry._listRoute.front() ), _botSpeed, deltaTime );
+            movePerson( person, makeDirection( position, entry._listRoute.front() ), _botSpeed, deltaTime );
     }
 
     void BattleRoyaleGameModeComponent::movePerson( int32 person, const float2& direction, float32 speed, float32 deltaTime )
     {
         const float32 length = direction.getLength();
-        if ( length < BattleRoyaleGameModeComponentInternal::kMinDirection )
+        if ( length < kMinDirection )
             return;
         const float32 mapSize  = _pCatalog->getMapSize();
         const float2  step     = direction * ( speed * deltaTime ); // 길이 1 이하다 — 사람은 `submitPlayerInput` 이 자르고 컴퓨터는 `makeDirection` 이 정규화한다
@@ -512,7 +510,7 @@ namespace sw
         const float2  from     = requireMatch().findPlayer( person )->_position;
         const float2  to       = requireMatch().findPlayer( *target )->_position;
         const float32 distance = float2::getDistance( from, to );
-        const float2  aim      = BattleRoyaleGameModeComponentInternal::makeDirection( from, to );
+        const float2  aim      = makeDirection( from, to );
         Ray           ray;
         ray._origin                    = float3{ from._x, _groundHeight + _eyeHeight, from._y };
         ray._direction                 = float3::fromHorizontal( aim );
@@ -619,7 +617,7 @@ namespace sw
     {
         const float2 direction        = updateStance( deltaTime );
         const bool   bReviving        = requireMatch().findPlayer( kPlayer )->_revivingTarget >= 0;
-        const bool   bMoving          = direction.getLength() >= BattleRoyaleGameModeComponentInternal::kMinDirection;
+        const bool   bMoving          = direction.getLength() >= kMinDirection;
         const bool   bReviveBroken    = bMoving || _command._bUseHeld == false;
         const bool   bReviveRequested = _command._bUseHeld && bMoving == false;
         if ( bReviving && bReviveBroken )
@@ -644,12 +642,11 @@ namespace sw
 
     void BattleRoyaleGameModeComponent::stepBot( int32 person, StepSeconds step )
     {
-        using Internal                         = BattleRoyaleGameModeComponentInternal;
         const BattleRoyalePlayer& self         = *requireMatch().findPlayer( person );
         const BattleRoyaleZone&   zone         = requireMatch().getZone();
         const bool                bOutside     = zone.isInside( self._position ) == false;
         const bool                bMustMoveOn  = zone.getPhase() == BattleRoyaleZonePhase::Shrinking && float2::getDistance( self._position, zone.getNextCenter() ) > zone.getNextRadius();
-        const optional<int32>     enemyInRange = canShoot( person ) ? findVisibleEnemy( person, _listPerson[static_cast<size_t>( person )]._weapon.getShot()._range * Internal::kAttackRangeRatio ) : nullopt;
+        const optional<int32>     enemyInRange = canShoot( person ) ? findVisibleEnemy( person, _listPerson[static_cast<size_t>( person )]._weapon.getShot()._range * kAttackRangeRatio ) : nullopt;
         const bool                bReviving    = self._revivingTarget >= 0;
         const optional<int32>     downedMate   = findDownedMate( person, _botRescueRange );
         const bool                bRescue      = downedMate.has_value() && enemyInRange.has_value() == false && bOutside == false;
@@ -845,7 +842,7 @@ namespace sw
 
     void BattleRoyaleGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( BattleRoyaleGameModeComponentInternal::kStateFormat );
+        io.header( kBattleRoyaleStateFormat );
         if ( io.isOk() == false )
             return;
         // 씨앗 · 고정 걸음 타이머 · 난수 · 바닥 무더기는 상태 칸이라 이미 읽혀 있다(`GameModeComponent::serializeState`). 판 · 비행 경로는 그 씨앗으로 연다.
@@ -858,7 +855,7 @@ namespace sw
         if ( io.optionalValue( _match, [this]
         { return makeMatch(); } ) == false )
             return;
-        io.list( _listPerson, BattleRoyaleGameModeComponentInternal::kMinPersonBytes, [&]( Person& person )
+        io.list( _listPerson, kMinPersonBytes, [&]( Person& person )
         {
             io.value( person._jumpTime );
             io.flag( person._bJumped );
@@ -896,7 +893,7 @@ namespace sw
         {
             _listVehicle.push_back( BattleRoyaleVehicle::makeAt( _pCatalog->getVehicleSettings(), position ) );
         }
-        _fieldRandom  = DeterministicRandom32( DeterministicRandom32::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kFieldSalt ) );
+        _fieldRandom  = DeterministicRandom32( DeterministicRandom32::deriveSeed( _matchSeed, kFieldSalt ) );
         _bombingIndex = 0;
         applyViewPolicy();
         _killer     = constant::InvalidIndex::kInt32;
@@ -910,7 +907,6 @@ namespace sw
 
     float2 BattleRoyaleGameModeComponent::updateStance( float32 deltaTime )
     {
-        using Internal                      = BattleRoyaleGameModeComponentInternal;
         Person&                      entry  = _listPerson[kPlayer];
         const BattleRoyaleStanceDef& stance = _pCatalog->getStanceSettings();
         if ( _command._bPronePressed && findVehicleOf( kPlayer ).has_value() == false )
@@ -920,14 +916,14 @@ namespace sw
         WeaponHandling::Input handlingInput;
         handlingInput._bAim        = _command._bAimHeld && isDriver( kPlayer ) == false; // 운전석에서는 쏘지 못하므로 겨누지도 못한다
         handlingInput._bHoldBreath = _command._bHoldBreathHeld;
-        handlingInput._bMoving     = findVehicleOf( kPlayer ).has_value() == false && walkLength >= Internal::kMinDirection;
+        handlingInput._bMoving     = findVehicleOf( kPlayer ).has_value() == false && walkLength >= kMinDirection;
         handlingInput._bRested     = entry._bProne == SW_TRUE; // 엎드리면 땅에 받친다
         handlingInput._bLeanLeft   = _command._bLeanLeftHeld;
         handlingInput._bLeanRight  = _command._bLeanRightHeld;
         entry._handling.update( GameSeconds{ deltaTime }, entry._weapon.getDef(), handlingInput );
         if ( _bFirstPerson == SW_FALSE )
         {
-            if ( moveLength >= Internal::kMinDirection ) // 차 안에서도 요는 돈다
+            if ( moveLength >= kMinDirection ) // 차 안에서도 요는 돈다
                 entry._yaw = OrientationUtil::computeYaw( float3::fromHorizontal( _command._move ) );
             return _command._move;
         }
@@ -1083,7 +1079,7 @@ namespace sw
         BattleRoyaleVehicle&          vehicle = _listVehicle[static_cast<size_t>( vehicleIndex )];
         const BattleRoyaleVehicleDef& def     = _pCatalog->getVehicleSettings();
         const float32                 speed   = vehicle.computeSpeed( def );
-        if ( speed <= 0.0f || direction.getLength() < BattleRoyaleGameModeComponentInternal::kMinDirection )
+        if ( speed <= 0.0f || direction.getLength() < kMinDirection )
             return;
         const float32 mapSize = _pCatalog->getMapSize();
         float2        moved   = _terrain.walk( vehicle._position, direction * ( speed * deltaTime ) );
@@ -1147,7 +1143,6 @@ namespace sw
 
     void BattleRoyaleGameModeComponent::applyRadialDamage( const BattleRoyaleBlast& blast )
     {
-        using Internal         = BattleRoyaleGameModeComponentInternal;
         const bool bBurst      = blast._type == BattleRoyaleHazardType::Frag || blast._type == BattleRoyaleHazardType::Bombing;
         const bool bHitsHealth = blast._type != BattleRoyaleHazardType::Flash;
         if ( bBurst )
@@ -1169,7 +1164,7 @@ namespace sw
             }
             Person&       entry     = _listPerson[static_cast<size_t>( person )];
             const float2  forward   = OrientationUtil::computeForwardXZ( entry._yaw );
-            const float2  toBlast   = ( blast._position - player._position ).normalizedOr( forward, Internal::kMinDirection );
+            const float2  toBlast   = ( blast._position - player._position ).normalizedOr( forward, kMinDirection );
             const float32 cosine    = forward._x * toBlast._x + forward._y * toBlast._y;
             const bool    bHidden   = _terrain.hasLineOfSight( blast._position, player._position ) == false;
             const float32 intensity = FlashbangComponent::computeScreenIntensity( distance, cosine, bHidden, 1.0f, blast._radius * 0.5f, blast._radius );
@@ -1196,7 +1191,7 @@ namespace sw
         ++_shotsHeard;
         _bHeardShot    = SW_TRUE;
         _heardPosition = from;
-        _heardHold.start( Duration::fromSeconds( BattleRoyaleGameModeComponentInternal::kHeardHold ) );
+        _heardHold.start( Duration::fromSeconds( kHeardHold ) );
         if ( distance <= _pCatalog->getSenseSettings()._farShot )
             return;
         if ( const GameObjectManager* const pManager = findManager() )
@@ -1220,7 +1215,7 @@ namespace sw
             return; // 총성 표시가 남아 있으면 발소리로 덮지 않는다
         _bHeardShot    = SW_FALSE;
         _heardPosition = from;
-        _heardHold.start( Duration::fromSeconds( BattleRoyaleGameModeComponentInternal::kHeardHold ) );
+        _heardHold.start( Duration::fromSeconds( kHeardHold ) );
     }
 
     void BattleRoyaleGameModeComponent::formatHeard( fixed_string<constant::buffer::kMax64>& outText ) const
@@ -1289,7 +1284,7 @@ namespace sw
         const float2 side   = OrientationUtil::computeForwardXZ( entry._yaw ).perpendicularRight() * ( entry._handling.getLeanBlend() * _pCatalog->getStanceSettings()._leanOffset );
         float3       eye    = getPersonPosition( person )._value;
         eye._x += side._x;
-        eye._y += entry._bProne == SW_TRUE ? BattleRoyaleGameModeComponentInternal::kProneEyeHeight : _eyeHeight;
+        eye._y += entry._bProne == SW_TRUE ? kProneEyeHeight : _eyeHeight;
         eye._z += side._y;
         return AbsolutePosition{ eye };
     }
@@ -1320,12 +1315,11 @@ namespace sw
 
     void BattleRoyaleGameModeComponent::describePing( PingType& outType, float3& outPosition ) const
     {
-        using Internal      = BattleRoyaleGameModeComponentInternal;
         const float2 origin = requireMatch().findPlayer( kPlayer )->_position;
-        float2       target = origin + OrientationUtil::computeForwardXZ( _listPerson[kPlayer]._yaw ) * Internal::kPingRange;
+        float2       target = origin + OrientationUtil::computeForwardXZ( _listPerson[kPlayer]._yaw ) * kPingRange;
         outType             = PingType::Move;
 
-        const optional<int32> enemy = findVisibleEnemy( kPlayer, Internal::kPingRange );
+        const optional<int32> enemy = findVisibleEnemy( kPlayer, kPingRange );
         if ( enemy.has_value() )
         {
             outType = PingType::Enemy;
@@ -1334,7 +1328,7 @@ namespace sw
         else
         {
             // 곁의 무더기 가운데 가장 가까운 것을 찍는다(목록 순서가 아니다. 같은 거리면 앞의 것).
-            NearestList<float2, 1> nearestItem( Internal::kItemPingRange * Internal::kItemPingRange );
+            NearestList<float2, 1> nearestItem( kItemPingRange * kItemPingRange );
             for ( const BattleRoyaleGroundItem& item : _listGroundItem )
             {
                 nearestItem.offer( float2::getDistanceSquared( origin, item._position ), item._position );
@@ -1593,7 +1587,7 @@ namespace sw
     float32 BattleRoyaleGameModeComponent::getLongShotScale() const
     {
         // 첫 적(분대 0 다음 번호)을 표적으로 삼는다. 거리를 고정해 위치와 무관하게 총 · 조준경 · 자리를 견준다.
-        return getPersonCount() > _squadSize ? computeHitScale( kPlayer, _squadSize, BattleRoyaleGameModeComponentInternal::kLongShotDistance ) : 0.0f;
+        return getPersonCount() > _squadSize ? computeHitScale( kPlayer, _squadSize, kLongShotDistance ) : 0.0f;
     }
 
     bool BattleRoyaleGameModeComponent::startBombing( float32 x, float32 y )

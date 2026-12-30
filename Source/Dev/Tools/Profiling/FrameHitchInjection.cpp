@@ -15,24 +15,21 @@ namespace sw
 {
     namespace
     {
-        struct FrameHitchInjectionInternal
-        {
-            /** @brief 한 번에 걸 수 있는 가장 긴 지연입니다. 잘못 친 값이 시나리오 시한보다 오래 창을 멈추지 않게 합니다. */
-            static constexpr Duration kMaxStall = Duration::fromSeconds( 5 );
+        /** @brief 한 번에 걸 수 있는 가장 긴 지연입니다. 잘못 친 값이 시나리오 시한보다 오래 창을 멈추지 않게 합니다. */
+        constexpr Duration kMaxStall = Duration::fromSeconds( 5 );
 
-            /** @brief `profile.stall <ms>`: 다음 게임 스레드 프레임을 그만큼 붙잡습니다(프로파일러 스파이크 정지 확인). */
-            static DevCommandResult runStall( const vector<string>& listArgument )
-            {
-                int32 milliseconds = 0;
-                if ( StringUtil::parseInt( listArgument[0], milliseconds ) == false )
-                    return DevCommandFailure::invalidArguments();
-                const bool bInRange = 1 <= milliseconds && Duration::fromMilliseconds( milliseconds ) <= kMaxStall;
-                if ( bInRange == false )
-                    return DevCommandFailure::makeFormat( "stall must be 1..%# ms", kMaxStall.toMilliseconds() ); // 성공 답이면 걸지 않은 지연을 시나리오가 건 것으로 읽는다
-                ISubsystemLocator::getSubsystemFrom<DevToolsHostSubsystem>( engine::EngineScopeUtil::getEngineSubsystems() ).getFrameHitchInjection().request( milliseconds );
-                return DevCommandReply::okFormat( "next game frame stalls %# ms", milliseconds );
-            }
-        };
+        /** @brief `profile.stall <ms>`: 다음 게임 스레드 프레임을 그만큼 붙잡습니다(프로파일러 스파이크 정지 확인). */
+        DevCommandResult runStall( const vector<string>& listArgument )
+        {
+            int32 milliseconds = 0;
+            if ( StringUtil::parseInt( listArgument[0], milliseconds ) == false )
+                return DevCommandFailure::invalidArguments();
+            const bool bInRange = 1 <= milliseconds && Duration::fromMilliseconds( milliseconds ) <= kMaxStall;
+            if ( bInRange == false )
+                return DevCommandFailure::makeFormat( "stall must be 1..%# ms", kMaxStall.toMilliseconds() ); // 성공 답이면 걸지 않은 지연을 시나리오가 건 것으로 읽는다
+            ISubsystemLocator::getSubsystemFrom<DevToolsHostSubsystem>( engine::EngineScopeUtil::getEngineSubsystems() ).getFrameHitchInjection().request( milliseconds );
+            return DevCommandReply::okFormat( "next game frame stalls %# ms", milliseconds );
+        }
     } // namespace
 
     FrameHitchInjection::FrameHitchInjection()
@@ -54,5 +51,5 @@ namespace sw
     }
 
     SW_DEV_COMMAND( ProfileStall, "profile.stall", "profile.stall <ms>", "Hold the next game thread frame for that many milliseconds (profiler spike checks)",
-                    &FrameHitchInjectionInternal::runStall );
+                    &runStall );
 } // namespace sw

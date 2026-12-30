@@ -26,17 +26,14 @@ namespace sw
         /** @brief `_bStartOnPlay` 의 시작이 참가자의 클립 로딩을 기다리는 최대 틱 수입니다. */
         constexpr uint16 kMaxStartRetryFrames{ 300 };
 
-        struct PairedAnimationComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "PANM" };
+        constexpr StateFormatDesc kPairedAnimationStateFormat{ "PANM" };
 
-            /** @brief 상태 바이트입니다. 머리 뒤에 세션 스냅샷 바이트(`PairedAnimationSessionSnapshot::writeBytes`)를 싣고, 비었으면 이을 세션이 없다. */
-            static void serializeBody( StateIO& io, vector<uint8>& inoutSnapshotBytes )
-            {
-                io.header( kStateFormat );
-                io.list( inoutSnapshotBytes );
-            }
-        };
+        /** @brief 상태 바이트입니다. 머리 뒤에 세션 스냅샷 바이트(`PairedAnimationSessionSnapshot::writeBytes`)를 싣고, 비었으면 이을 세션이 없다. */
+        void serializePairedAnimationBody( StateIO& io, vector<uint8>& inoutSnapshotBytes )
+        {
+            io.header( kPairedAnimationStateFormat );
+            io.list( inoutSnapshotBytes );
+        }
     } // namespace
 
     SW_COMPONENT_STATE_CODEC( PairedAnimationComponent )
@@ -107,7 +104,7 @@ namespace sw
             else if ( pSystem != nullptr && _sessionID != 0 )
                 pSystem->captureResumeBytes( _sessionID, snapshotBytes );
         }
-        PairedAnimationComponentInternal::serializeBody( io, snapshotBytes );
+        serializePairedAnimationBody( io, snapshotBytes );
         if ( io.isWriting() )
             return;
         io.end();

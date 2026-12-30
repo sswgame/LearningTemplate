@@ -82,22 +82,19 @@ SW_TEST_CASE( PropertyGridViewModelTest, MissingTargetDoesNotBind )
 
 namespace
 {
-    struct PropertyGridViewModelTestInternal
+    /** @brief 이름이 @p pName 인 깊이 0 프로퍼티 행(화면 밖 행 포함)입니다. 없으면 nullptr 입니다. */
+    const sw::editor::PropertyValueRow* findPropertyValueRow( const sw::editor::PropertyGridViewState& state, const utf8* pName )
     {
-        /** @brief 이름이 @p pName 인 깊이 0 프로퍼티 행(화면 밖 행 포함)입니다. 없으면 nullptr 입니다. */
-        static const sw::editor::PropertyValueRow* findRow( const sw::editor::PropertyGridViewState& state, const utf8* pName )
+        const sw::hashed_string name( pName );
+        for ( uint32 index = 0; index < state._rowCount; ++index )
         {
-            const sw::hashed_string name( pName );
-            for ( uint32 index = 0; index < state._rowCount; ++index )
-            {
-                const sw::editor::PropertyValueRow& row = state._listRow[index];
-                const bool                          bTopValueRow = row._depth == 0 && row._type != sw::editor::PropertyRowType::Category;
-                if ( bTopValueRow && row._propName == name )
-                    return &row;
-            }
-            return nullptr;
+            const sw::editor::PropertyValueRow& row = state._listRow[index];
+            const bool                          bTopValueRow = row._depth == 0 && row._type != sw::editor::PropertyRowType::Category;
+            if ( bTopValueRow && row._propName == name )
+                return &row;
         }
-    };
+        return nullptr;
+    }
 } // namespace
 
 /**
@@ -105,7 +102,6 @@ namespace
  */
 SW_TEST_CASE( PropertyGridViewModelTest, RowsCarryValueCopiesAndCommandsWriteByRowID )
 {
-    using Internal = PropertyGridViewModelTestInternal;
     sw::CameraRenderOutput output{}; // 씬 밖 대상(환경설정 · 문서와 같은 길)
 
     uint32                               editCount = 0;
@@ -122,7 +118,7 @@ SW_TEST_CASE( PropertyGridViewModelTest, RowsCarryValueCopiesAndCommandsWriteByR
     params._window._bSkipOffscreen = SW_FALSE;
     sw::editor::PropertyGridViewState state;
     model.gather( params, state );
-    const sw::editor::PropertyValueRow* pRow = Internal::findRow( state, "_renderTextureWidth" );
+    const sw::editor::PropertyValueRow* pRow = findPropertyValueRow( state, "_renderTextureWidth" );
     SW_REQUIRE_NOT_NULL( pRow );
     SW_EXPECT_TRUE( pRow->_type == sw::editor::PropertyRowType::Builtin );
     SW_EXPECT_TRUE( pRow->_widget == sw::editor::PropertyGridValueWidget::Number );
@@ -134,12 +130,12 @@ SW_TEST_CASE( PropertyGridViewModelTest, RowsCarryValueCopiesAndCommandsWriteByR
     SW_EXPECT_EQUAL( 1u, editCount );
     SW_EXPECT_EQUAL( 8192u, output._renderTextureWidth );
     model.gather( params, state );
-    pRow = Internal::findRow( state, "_renderTextureWidth" );
+    pRow = findPropertyValueRow( state, "_renderTextureWidth" );
     SW_REQUIRE_NOT_NULL( pRow );
     SW_EXPECT_EQUAL( 8192u, *pRow->_value.getPointer<uint32>() );
 
     // 체크박스 사본을 고쳐 돌려준다.
-    const sw::editor::PropertyValueRow* pShadows = Internal::findRow( state, "_bShadows" );
+    const sw::editor::PropertyValueRow* pShadows = findPropertyValueRow( state, "_bShadows" );
     SW_REQUIRE_NOT_NULL( pShadows );
     SW_REQUIRE_NOT_NULL( pShadows->_value.getPointer<bool>() );
     SW_EXPECT_TRUE( *pShadows->_value.getPointer<bool>() );
@@ -147,7 +143,7 @@ SW_TEST_CASE( PropertyGridViewModelTest, RowsCarryValueCopiesAndCommandsWriteByR
     SW_EXPECT_EQUAL( 2u, editCount );
     SW_EXPECT_FALSE( output._bShadows );
     model.gather( params, state );
-    pShadows = Internal::findRow( state, "_bShadows" );
+    pShadows = findPropertyValueRow( state, "_bShadows" );
     SW_REQUIRE_NOT_NULL( pShadows );
     SW_EXPECT_FALSE( *pShadows->_value.getPointer<bool>() );
     model.endTarget();
@@ -158,7 +154,6 @@ SW_TEST_CASE( PropertyGridViewModelTest, RowsCarryValueCopiesAndCommandsWriteByR
  */
 SW_TEST_CASE( PropertyGridViewModelTest, OwnerWrapsTheWriteAndSeesTheValueBefore )
 {
-    using Internal = PropertyGridViewModelTestInternal;
     sw::CameraRenderOutput output{};
 
     uint32                               editCount   = 0;
@@ -183,7 +178,7 @@ SW_TEST_CASE( PropertyGridViewModelTest, OwnerWrapsTheWriteAndSeesTheValueBefore
     params._window._bSkipOffscreen = SW_FALSE;
     sw::editor::PropertyGridViewState state;
     model.gather( params, state );
-    const sw::editor::PropertyValueRow* pRow = Internal::findRow( state, "_renderTextureWidth" );
+    const sw::editor::PropertyValueRow* pRow = findPropertyValueRow( state, "_renderTextureWidth" );
     SW_REQUIRE_NOT_NULL( pRow );
     model.setRowNumber( pRow->_rowID, 512.0 );
     SW_EXPECT_EQUAL( 256u, widthBefore );
@@ -202,7 +197,6 @@ SW_TEST_CASE( PropertyGridViewModelTest, OwnerWrapsTheWriteAndSeesTheValueBefore
  */
 SW_TEST_CASE( PropertyGridViewModelTest, OffscreenRowsCarryHeightOnly )
 {
-    using Internal = PropertyGridViewModelTestInternal;
     sw::CameraRenderOutput output{}; // 씬 밖 대상(환경설정 · 문서와 같은 길)
 
     uint32                               editCount = 0;
@@ -225,7 +219,7 @@ SW_TEST_CASE( PropertyGridViewModelTest, OffscreenRowsCarryHeightOnly )
     sw::editor::PropertyGridViewState state;
     model.gather( params, state );
     SW_EXPECT_EQUAL( 0u, state._filledCount );
-    const sw::editor::PropertyValueRow* pRow = Internal::findRow( state, "_renderTextureWidth" );
+    const sw::editor::PropertyValueRow* pRow = findPropertyValueRow( state, "_renderTextureWidth" );
     SW_REQUIRE_NOT_NULL( pRow );
     SW_EXPECT_TRUE( pRow->_type == sw::editor::PropertyRowType::Skipped );
     SW_EXPECT_NEAR( 20.0f, pRow->_height, 0.001f );
@@ -242,7 +236,6 @@ SW_TEST_CASE( PropertyGridViewModelTest, OffscreenRowsCarryHeightOnly )
  */
 SW_TEST_CASE( PropertyGridViewModelTest, PasteTextIsCheckedAgainstTheFieldType )
 {
-    using Internal = PropertyGridViewModelTestInternal;
     sw::CameraRenderOutput output{};
 
     uint32                               editCount = 0;
@@ -259,8 +252,8 @@ SW_TEST_CASE( PropertyGridViewModelTest, PasteTextIsCheckedAgainstTheFieldType )
     params._window._bSkipOffscreen = SW_FALSE;
     sw::editor::PropertyGridViewState state;
     model.gather( params, state );
-    const sw::editor::PropertyValueRow* pWidth   = Internal::findRow( state, "_renderTextureWidth" );
-    const sw::editor::PropertyValueRow* pShadows = Internal::findRow( state, "_bShadows" );
+    const sw::editor::PropertyValueRow* pWidth   = findPropertyValueRow( state, "_renderTextureWidth" );
+    const sw::editor::PropertyValueRow* pShadows = findPropertyValueRow( state, "_bShadows" );
     SW_REQUIRE_NOT_NULL( pWidth );
     SW_REQUIRE_NOT_NULL( pShadows );
 
@@ -286,7 +279,7 @@ SW_TEST_CASE( PropertyGridViewModelTest, PasteTextIsCheckedAgainstTheFieldType )
     SW_EXPECT_EQUAL( 512u, output._renderTextureWidth );
     SW_EXPECT_EQUAL( 1u, editCount );
     model.gather( params, state );
-    pWidth = Internal::findRow( state, "_renderTextureWidth" );
+    pWidth = findPropertyValueRow( state, "_renderTextureWidth" );
     SW_REQUIRE_NOT_NULL( pWidth );
     SW_EXPECT_TRUE( model.formatPropertyText( pWidth->_rowID ) == "512" );
     model.endTarget();
@@ -297,7 +290,6 @@ SW_TEST_CASE( PropertyGridViewModelTest, PasteTextIsCheckedAgainstTheFieldType )
  */
 SW_TEST_CASE( PropertyGridViewModelTest, EnumChoicesAreCollectedOnDemandInDeclarationOrder )
 {
-    using Internal = PropertyGridViewModelTestInternal;
     sw::CameraRenderOutput output{};
 
     sw::editor::PropertyGridViewModel    model;
@@ -311,7 +303,7 @@ SW_TEST_CASE( PropertyGridViewModelTest, EnumChoicesAreCollectedOnDemandInDeclar
     params._window._bSkipOffscreen = SW_FALSE;
     sw::editor::PropertyGridViewState state;
     model.gather( params, state );
-    const sw::editor::PropertyValueRow* pRow = Internal::findRow( state, "_target" );
+    const sw::editor::PropertyValueRow* pRow = findPropertyValueRow( state, "_target" );
     SW_REQUIRE_NOT_NULL( pRow );
     SW_EXPECT_TRUE( pRow->_type == sw::editor::PropertyRowType::Enum );
 

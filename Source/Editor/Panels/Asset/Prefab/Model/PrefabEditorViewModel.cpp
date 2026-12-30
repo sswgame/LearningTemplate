@@ -27,26 +27,23 @@ namespace sw::editor
 {
     namespace
     {
-        struct PrefabEditorViewModelInternal
+        /** @brief @p object 와 그 자손을 깊이 우선으로 줄에 담습니다(지우는 중인 오브젝트는 뺀다). */
+        void collectPrefabChildRows( const GameObject& object, int32 depth, const EditorSelectionSubsystem& selection, vector<PrefabEditorViewState::ChildRow>& outListRow )
         {
-            /** @brief @p object 와 그 자손을 깊이 우선으로 줄에 담습니다(지우는 중인 오브젝트는 뺀다). */
-            static void collectRows( const GameObject& object, int32 depth, const EditorSelectionSubsystem& selection, vector<PrefabEditorViewState::ChildRow>& outListRow )
+            PrefabEditorViewState::ChildRow row{};
+            row._name      = object.getName().c_str();
+            row._objectID  = object.getObjectID();
+            row._depth     = depth;
+            row._bSelected = selection.hasObject( &object ) ? SW_TRUE : SW_FALSE;
+            outListRow.push_back( std::move( row ) );
+            vector<GameObject*> listChild;
+            object.getChildren( listChild );
+            for ( const GameObject* pChild : listChild )
             {
-                PrefabEditorViewState::ChildRow row{};
-                row._name      = object.getName().c_str();
-                row._objectID  = object.getObjectID();
-                row._depth     = depth;
-                row._bSelected = selection.hasObject( &object ) ? SW_TRUE : SW_FALSE;
-                outListRow.push_back( std::move( row ) );
-                vector<GameObject*> listChild;
-                object.getChildren( listChild );
-                for ( const GameObject* pChild : listChild )
-                {
-                    if ( pChild != nullptr && pChild->isPendingDestroy() == false )
-                        collectRows( *pChild, depth + 1, selection, outListRow );
-                }
+                if ( pChild != nullptr && pChild->isPendingDestroy() == false )
+                    collectPrefabChildRows( *pChild, depth + 1, selection, outListRow );
             }
-        };
+        }
     } // namespace
 
     PrefabEditorViewModel::PrefabEditorViewModel()
@@ -115,7 +112,7 @@ namespace sw::editor
         _gatheredSelectionRevision = 0;
         if ( pTop == nullptr )
             return;
-        PrefabEditorViewModelInternal::collectRows( *pTop, 0, selection, outState._listChildRow );
+        collectPrefabChildRows( *pTop, 0, selection, outState._listChildRow );
         _gatheredRootID            = rootID;
         _gatheredGeneration        = generation;
         _gatheredSelectionRevision = selection.getRevision();

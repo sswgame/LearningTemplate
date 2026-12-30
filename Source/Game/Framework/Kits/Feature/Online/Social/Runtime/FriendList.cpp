@@ -10,20 +10,17 @@ namespace sw
 {
     namespace
     {
-        struct FriendListInternal
+        /** @brief 접속 중인 친구를 앞에, 같은 쪽끼리는 계정 번호 순으로 둡니다. */
+        struct EntryOrder
         {
-            /** @brief 접속 중인 친구를 앞에, 같은 쪽끼리는 계정 번호 순으로 둡니다. */
-            struct EntryOrder
+            bool operator()( const SocialPresence& left, const SocialPresence& right ) const
             {
-                bool operator()( const SocialPresence& left, const SocialPresence& right ) const
-                {
-                    const bool bLeftOnline  = left._status != SocialPresenceStatus::Offline;
-                    const bool bRightOnline = right._status != SocialPresenceStatus::Offline;
-                    if ( bLeftOnline != bRightOnline )
-                        return bLeftOnline;
-                    return left._accountID < right._accountID;
-                }
-            };
+                const bool bLeftOnline  = left._status != SocialPresenceStatus::Offline;
+                const bool bRightOnline = right._status != SocialPresenceStatus::Offline;
+                if ( bLeftOnline != bRightOnline )
+                    return bLeftOnline;
+                return left._accountID < right._accountID;
+            }
         };
     } // namespace
 
@@ -195,6 +192,6 @@ namespace sw
 
     void FriendList::sortEntries()
     {
-        VectorUtil::sort( _listEntry, FriendListInternal::EntryOrder{} );
+        VectorUtil::sort( _listEntry, EntryOrder{} );
     }
 } // namespace sw

@@ -24,29 +24,26 @@ namespace sw
     namespace
     {
 
-        struct RTSBattlefieldViewComponentInternal
+        /** @brief 주인이 플레이어가 아닌 모습입니다. 모습 종류는 플레이어 번호(색 목록의 차례)이고, 그 뒤에 이 번호가 온다. */
+        ENUM()
+        enum class FixedLook : uint8
         {
-            /** @brief 주인이 플레이어가 아닌 모습입니다. 모습 종류는 플레이어 번호(색 목록의 차례)이고, 그 뒤에 이 번호가 온다. */
-            ENUM()
-            enum class FixedLook : uint8
-            {
-                Neutral, ///< 주인 없음
-                Mineral,
-                Gas,
-                Count
-            };
-
-            /**
-             * @brief 해당 모습의 모델에 곱할 색입니다. 키트의 흰색과 회색 몸체가 팀 색(파랑, 빨강)으로, 자원은 광물이 하늘색, 가스가 초록색으로 보입니다. 선택하면 흰색 쪽으로 절반 섞습니다.
-             * @details 건물과 일꾼을 어둡게, 밝게 나누던 일은 모델이 대신하므로 팀 색을 그대로 곱한다(곱하면 이미 어두워진다).
-             */
-            static SRGBColor computeLookColor( const SRGBColor& categoryColor, bool bSelected )
-            {
-                if ( bSelected == false )
-                    return categoryColor;
-                return SRGBColor{ 0.5f + categoryColor._r * 0.5f, 0.5f + categoryColor._g * 0.5f, 0.5f + categoryColor._b * 0.5f, 1.0f };
-            }
+            Neutral, ///< 주인 없음
+            Mineral,
+            Gas,
+            Count
         };
+
+        /**
+         * @brief 해당 모습의 모델에 곱할 색입니다. 키트의 흰색과 회색 몸체가 팀 색(파랑, 빨강)으로, 자원은 광물이 하늘색, 가스가 초록색으로 보입니다. 선택하면 흰색 쪽으로 절반 섞습니다.
+         * @details 건물과 일꾼을 어둡게, 밝게 나누던 일은 모델이 대신하므로 팀 색을 그대로 곱한다(곱하면 이미 어두워진다).
+         */
+        SRGBColor computeLookColor( const SRGBColor& categoryColor, bool bSelected )
+        {
+            if ( bSelected == false )
+                return categoryColor;
+            return SRGBColor{ 0.5f + categoryColor._r * 0.5f, 0.5f + categoryColor._g * 0.5f, 0.5f + categoryColor._b * 0.5f, 1.0f };
+        }
     } // namespace
 
     RTSBattlefieldViewComponent::RTSBattlefieldViewComponent( GameObject& owner )
@@ -101,27 +98,25 @@ namespace sw
 
     int32 RTSBattlefieldViewComponent::computeLookCategory( const RTSUnit& unit ) const
     {
-        using Internal          = RTSBattlefieldViewComponentInternal;
         const int32 playerCount = static_cast<int32>( _listPlayerColor.size() );
         if ( unit.isResource() )
-            return playerCount + static_cast<int32>( unit._pDef->_bNeedsExtractor ? Internal::FixedLook::Gas : Internal::FixedLook::Mineral );
+            return playerCount + static_cast<int32>( unit._pDef->_bNeedsExtractor ? FixedLook::Gas : FixedLook::Mineral );
         // 판의 플레이어마다 색이 있음은 처음에 보았다(`hasColorForEveryPlayer`). 그 밖의 주인은 주인 없음뿐이다.
         const bool bPlayer = 0 <= unit._owner && unit._owner < playerCount;
-        return bPlayer ? unit._owner : playerCount + static_cast<int32>( Internal::FixedLook::Neutral );
+        return bPlayer ? unit._owner : playerCount + static_cast<int32>( FixedLook::Neutral );
     }
 
     SRGBColor RTSBattlefieldViewComponent::computeCategoryTint( int32 category, bool bSelected ) const
     {
-        using Internal          = RTSBattlefieldViewComponentInternal;
         const int32 playerCount = static_cast<int32>( _listPlayerColor.size() );
         if ( category < playerCount )
-            return Internal::computeLookColor( _listPlayerColor.data()[category], bSelected ); // 유닛 뷰가 워커에서 부른다
-        static constexpr auto kArrFixedColor = EnumArray<Internal::FixedLook, SRGBColor RTSBattlefieldViewComponent::*>::makeKeyed( {
-            {Internal::FixedLook::Neutral, &RTSBattlefieldViewComponent::_neutralColor},
-            {Internal::FixedLook::Mineral, &RTSBattlefieldViewComponent::_mineralColor},
-            {    Internal::FixedLook::Gas,     &RTSBattlefieldViewComponent::_gasColor},
+            return computeLookColor( _listPlayerColor.data()[category], bSelected ); // 유닛 뷰가 워커에서 부른다
+        static constexpr auto kArrFixedColor = EnumArray<FixedLook, SRGBColor RTSBattlefieldViewComponent::*>::makeKeyed( {
+            {FixedLook::Neutral, &RTSBattlefieldViewComponent::_neutralColor},
+            {FixedLook::Mineral, &RTSBattlefieldViewComponent::_mineralColor},
+            {    FixedLook::Gas,     &RTSBattlefieldViewComponent::_gasColor},
         } );
-        return Internal::computeLookColor( this->*kArrFixedColor[static_cast<Internal::FixedLook>( category - playerCount )], bSelected );
+        return computeLookColor( this->*kArrFixedColor[static_cast<FixedLook>( category - playerCount )], bSelected );
     }
 
     bool RTSBattlefieldViewComponent::hasColorForEveryPlayer( int32 playerCount ) const
@@ -292,7 +287,7 @@ namespace sw
 
     void RTSBattlefieldViewComponent::prepareUnitLooks( Material* pMaterial )
     {
-        const int32 categoryCount = static_cast<int32>( _listPlayerColor.size() ) + static_cast<int32>( kEnumCount<RTSBattlefieldViewComponentInternal::FixedLook> );
+        const int32 categoryCount = static_cast<int32>( _listPlayerColor.size() ) + static_cast<int32>( kEnumCount<FixedLook> );
         _listUnitLook.build( _tintCache, pMaterial, categoryCount * 2, [this]( int32 lookIndex )
         { return computeCategoryTint( lookIndex / 2, lookIndex % 2 == 1 ); } );
     }

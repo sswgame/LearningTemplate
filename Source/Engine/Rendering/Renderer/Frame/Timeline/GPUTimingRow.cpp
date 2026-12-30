@@ -13,25 +13,22 @@ namespace sw
 {
     namespace
     {
-        struct GPUTimingRowInternal
+        /** @brief 그룹 @p group 의 첫 슬롯(@p pScopeName 을 주면 그 이름인 슬롯)의 마지막 프레임 시간입니다. 없으면 false 입니다. */
+        [[nodiscard]] bool tryGetLastMilliseconds( const FrameProfilerSubsystem& profiler, const ProfileStatGroup& group, const utf8* pScopeName,
+                                                   float64& outMilliseconds )
         {
-            /** @brief 그룹 @p group 의 첫 슬롯(@p pScopeName 을 주면 그 이름인 슬롯)의 마지막 프레임 시간입니다. 없으면 false 입니다. */
-            [[nodiscard]] static bool tryGetLastMilliseconds( const FrameProfilerSubsystem& profiler, const ProfileStatGroup& group, const utf8* pScopeName,
-                                                              float64& outMilliseconds )
+            const uint32 scopeCount = profiler.getScopeCount();
+            for ( uint32 slot = 0; slot < scopeCount; ++slot )
             {
-                const uint32 scopeCount = profiler.getScopeCount();
-                for ( uint32 slot = 0; slot < scopeCount; ++slot )
-                {
-                    if ( profiler.findScopeGroup( slot ) != &group )
-                        continue;
-                    if ( pScopeName != nullptr && StringUtil::equals( profiler.findScopeName( slot ), pScopeName ) == false )
-                        continue;
-                    outMilliseconds = profiler.getLastFrameMilliseconds( slot );
-                    return true;
-                }
-                return false;
+                if ( profiler.findScopeGroup( slot ) != &group )
+                    continue;
+                if ( pScopeName != nullptr && StringUtil::equals( profiler.findScopeName( slot ), pScopeName ) == false )
+                    continue;
+                outMilliseconds = profiler.getLastFrameMilliseconds( slot );
+                return true;
             }
-        };
+            return false;
+        }
     } // namespace
 
     string GPUTimingRow::makePassScopeName( string_view passName )
@@ -61,11 +58,11 @@ namespace sw
     bool GPUTimingRow::tryGetMilliseconds( const FrameProfilerSubsystem& profiler, string_view passName, float64& outMilliseconds )
     {
         const string scopeName = makePassScopeName( passName );
-        return GPUTimingRowInternal::tryGetLastMilliseconds( profiler, ProfileStatGroup::kGPUPass, scopeName.c_str(), outMilliseconds );
+        return tryGetLastMilliseconds( profiler, ProfileStatGroup::kGPUPass, scopeName.c_str(), outMilliseconds );
     }
 
     bool GPUTimingRow::tryGetFrameMilliseconds( const FrameProfilerSubsystem& profiler, float64& outMilliseconds )
     {
-        return GPUTimingRowInternal::tryGetLastMilliseconds( profiler, ProfileStatGroup::kGPUFrame, nullptr, outMilliseconds );
+        return tryGetLastMilliseconds( profiler, ProfileStatGroup::kGPUFrame, nullptr, outMilliseconds );
     }
 } // namespace sw

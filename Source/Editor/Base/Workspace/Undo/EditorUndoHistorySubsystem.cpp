@@ -19,16 +19,17 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorUndoHistorySubsystemInternal
-        {
-            /** @brief 맡김 칸의 키입니다. */
-            static constexpr string_view kStoreKey = "editor.undoHistory";
-            /** @brief 설정의 MB 를 바이트로 바꾸는 배수입니다. */
-            static constexpr uint64 kBytesPerMegabyte = uint64{ 1 } << 20;
+        /** @brief 맡김 칸의 키입니다. */
+        constexpr string_view kStoreKey = "editor.undoHistory";
 
-            /** @brief 게임 단계 끝 — 이번 프레임의 편집 · 되돌리기가 끝난 스택 값을 다음 UI 프레임이 읽을 스냅샷으로 짓습니다. */
-            static void run( const EditorPlaySessionWriteKey& /*key*/ ) { editor::EditorSubsystem::getSubsystem<EditorUndoHistorySubsystem>().publishSnapshot(); }
-        };
+        /** @brief 설정의 MB 를 바이트로 바꾸는 배수입니다. */
+        constexpr uint64 kUndoBytesPerMegabyte = uint64{ 1 } << 20;
+
+        /** @brief 게임 단계 끝 — 이번 프레임의 편집 · 되돌리기가 끝난 스택 값을 다음 UI 프레임이 읽을 스냅샷으로 짓습니다. */
+        void runUndoStoreStep( const EditorPlaySessionWriteKey& /*key*/ )
+        {
+            editor::EditorSubsystem::getSubsystem<EditorUndoHistorySubsystem>().publishSnapshot();
+        }
     } // namespace
 
     void EditorUndoHistorySnapshot::captureFrom( const CommandStack* pStack )
@@ -66,7 +67,7 @@ namespace sw::editor
 
     UndoBufferLimit EditorUndoHistorySubsystem::makeConfiguredLimit( const EditorToolDefaults& defaults )
     {
-        return UndoBufferLimit{ defaults._undoMaxCommandCount, static_cast<uint64>( defaults._undoBufferMegabytes ) * EditorUndoHistorySubsystemInternal::kBytesPerMegabyte };
+        return UndoBufferLimit{ defaults._undoMaxCommandCount, static_cast<uint64>( defaults._undoBufferMegabytes ) * kUndoBytesPerMegabyte };
     }
 
     span<const utf8* const> EditorUndoHistorySubsystem::getSubsystemDependencies() const
@@ -86,7 +87,7 @@ namespace sw::editor
 
         IModuleStateTable* const pStore = editor::EditorSubsystem::findSubsystem<IModuleStateTable>();
         vector<uint8>            bytes;
-        if ( pStore == nullptr || pStore->take( EditorUndoHistorySubsystemInternal::kStoreKey, bytes ) == false )
+        if ( pStore == nullptr || pStore->take( kStoreKey, bytes ) == false )
             return SubsystemInitResult::Succeeded;
         Archive archive( bytes.data(), bytes.size() );
         uint64  sceneGeneration{ 0 };
@@ -111,11 +112,11 @@ namespace sw::editor
         Archive archive;
         archive << pSceneManager->getSceneGeneration();
         _pStack->save( archive );
-        pStore->store( EditorUndoHistorySubsystemInternal::kStoreKey, archive.releaseBytes() );
+        pStore->store( kStoreKey, archive.releaseBytes() );
         _pStack->clear();
     }
 
-    SW_EDITOR_REGISTER( EditorGameStepRegistration, UndoHistory, { "undoHistory", EditorGameStepOrder::kUndoHistory }, &EditorUndoHistorySubsystemInternal::run );
+    SW_EDITOR_REGISTER( EditorGameStepRegistration, UndoHistory, { "undoHistory", EditorGameStepOrder::kUndoHistory }, &runUndoStoreStep );
 
     SW_EDITOR_SUBSYSTEM( EditorUndoHistorySubsystem );
 } // namespace sw::editor

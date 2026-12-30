@@ -13,48 +13,46 @@ namespace sw
 {
     namespace
     {
-        struct BVHTree3DInternal
+        constexpr int32   kMaxHeightDifference = 1; ///< 두 자식의 높이 차가 이보다 크면 회전한다(AVL)
+        constexpr float32 kSurfaceAreaFactor   = 2.0f;
+
+        /**
+         * @brief 순회 스택의 칸 수입니다. 트리는 삽입 · 삭제마다 회전으로 균형을 잡으므로 높이는 원소 수의 로그로 자라고,
+         *        깊이 우선 스택은 높이 + 1 을 넘지 않습니다. 256 이면 원소 수와 상관없이 남습니다.
+         */
+        constexpr int32 kTraversalStackCapacity = static_cast<int32>( constant::buffer::kMax256 );
+
+        /**
+         * @brief 경계가 `overlaps` 를 만족하는 잎의 핸들을 모읍니다. 세 질의(상자 · 광선 · 구)의 공통 순회입니다.
+         * @details 스택이 차면 자식을 버리게 되므로 단언이 알립니다(균형 트리에서는 닿지 않는 자리지만, 닿으면 질의 결과가 빠집니다).
+         */
+        template <typename OverlapFn>
+        void collectOverlapping( const vector<BVHNode3D>& listNode, int32 rootIndex, OverlapFn&& overlaps,
+                                 vector<SlotHandle>& outListHandle )
         {
-            static constexpr int32   kMaxHeightDifference = 1; ///< 두 자식의 높이 차가 이보다 크면 회전한다(AVL)
-            static constexpr float32 kSurfaceAreaFactor   = 2.0f;
-            /**
-             * @brief 순회 스택의 칸 수입니다. 트리는 삽입 · 삭제마다 회전으로 균형을 잡으므로 높이는 원소 수의 로그로 자라고,
-             *        깊이 우선 스택은 높이 + 1 을 넘지 않습니다. 256 이면 원소 수와 상관없이 남습니다.
-             */
-            static constexpr int32 kTraversalStackCapacity = static_cast<int32>( constant::buffer::kMax256 );
+            if ( rootIndex == constant::InvalidIndex::kInt32 )
+                return;
 
-            /**
-             * @brief 경계가 `overlaps` 를 만족하는 잎의 핸들을 모읍니다. 세 질의(상자 · 광선 · 구)의 공통 순회입니다.
-             * @details 스택이 차면 자식을 버리게 되므로 단언이 알립니다(균형 트리에서는 닿지 않는 자리지만, 닿으면 질의 결과가 빠집니다).
-             */
-            template <typename OverlapFn>
-            static void collectOverlapping( const vector<BVHNode3D>& listNode, int32 rootIndex, OverlapFn&& overlaps,
-                                            vector<SlotHandle>& outListHandle )
+            int32 arrStack[kTraversalStackCapacity];
+            int32 stackCount       = 0;
+            arrStack[stackCount++] = rootIndex;
+            while ( stackCount > 0 )
             {
-                if ( rootIndex == constant::InvalidIndex::kInt32 )
-                    return;
-
-                int32 arrStack[kTraversalStackCapacity];
-                int32 stackCount       = 0;
-                arrStack[stackCount++] = rootIndex;
-                while ( stackCount > 0 )
+                const BVHNode3D& node = listNode[static_cast<size_t>( arrStack[--stackCount] )];
+                if ( overlaps( node._bounds ) == false )
+                    continue;
+                if ( node.isLeaf() )
                 {
-                    const BVHNode3D& node = listNode[static_cast<size_t>( arrStack[--stackCount] )];
-                    if ( overlaps( node._bounds ) == false )
-                        continue;
-                    if ( node.isLeaf() )
-                    {
-                        outListHandle.push_back( node._handle );
-                        continue;
-                    }
-                    SW_ASSERT( stackCount + 2 <= kTraversalStackCapacity );
-                    if ( node._leftChild != constant::InvalidIndex::kInt32 && stackCount < kTraversalStackCapacity )
-                        arrStack[stackCount++] = node._leftChild;
-                    if ( node._rightChild != constant::InvalidIndex::kInt32 && stackCount < kTraversalStackCapacity )
-                        arrStack[stackCount++] = node._rightChild;
+                    outListHandle.push_back( node._handle );
+                    continue;
                 }
+                SW_ASSERT( stackCount + 2 <= kTraversalStackCapacity );
+                if ( node._leftChild != constant::InvalidIndex::kInt32 && stackCount < kTraversalStackCapacity )
+                    arrStack[stackCount++] = node._leftChild;
+                if ( node._rightChild != constant::InvalidIndex::kInt32 && stackCount < kTraversalStackCapacity )
+                    arrStack[stackCount++] = node._rightChild;
             }
-        };
+        }
     } // namespace
 
     BVHTree3D::BVHTree3D()
@@ -76,7 +74,7 @@ namespace sw
     float32 BVHTree3D::getSurfaceArea( const AABB& box )
     {
         const float3 extents = box._max - box._min;
-        return BVHTree3DInternal::kSurfaceAreaFactor * ( extents._x * extents._y + extents._y * extents._z + extents._z * extents._x );
+        return kSurfaceAreaFactor * ( extents._x * extents._y + extents._y * extents._z + extents._z * extents._x );
     }
 
     int32 BVHTree3D::allocateNode()
@@ -247,8 +245,8 @@ namespace sw
             const AABB    combinedAABB = combineAABB( _listNode[static_cast<size_t>( index )]._bounds, leafAABB );
             const float32 combinedArea = getSurfaceArea( combinedAABB );
 
-            const float32 cost            = BVHTree3DInternal::kSurfaceAreaFactor * combinedArea;
-            const float32 inheritanceCost = BVHTree3DInternal::kSurfaceAreaFactor * ( combinedArea - area );
+            const float32 cost            = kSurfaceAreaFactor * combinedArea;
+            const float32 inheritanceCost = kSurfaceAreaFactor * ( combinedArea - area );
 
             // 각 자식으로 내려갈 때의 비용
             const float32 costLeft  = computeDescentCost( leftChild, leafAABB, inheritanceCost );
@@ -405,12 +403,12 @@ namespace sw
         const int32 iB            = A._leftChild;
         const int32 iC            = A._rightChild;
         const int32 balanceFactor = _listNode[static_cast<size_t>( iC )]._height - _listNode[static_cast<size_t>( iB )]._height;
-        if ( balanceFactor > BVHTree3DInternal::kMaxHeightDifference )
+        if ( balanceFactor > kMaxHeightDifference )
         {
             rotateUp( nodeIndex, iC, iB, true ); // C 를 위로 회전한다
             return iC;
         }
-        if ( balanceFactor < -BVHTree3DInternal::kMaxHeightDifference )
+        if ( balanceFactor < -kMaxHeightDifference )
         {
             rotateUp( nodeIndex, iB, iC, false ); // B 를 위로 회전한다
             return iB;
@@ -423,9 +421,9 @@ namespace sw
         // 먼저 비운다(트리가 비어도). 덧붙이기만 하면 부르는 쪽이 벡터 하나를 돌려 쓸 때 지난 질의의 답이 이번 답인 척 남는다.
         // 형제들(`SpatialHashGrid2D`)도 비우고 시작한다.
         outListHandle.clear();
-        BVHTree3DInternal::collectOverlapping( _listNode, _rootIndex, [&queryBox]( const AABB& box )
+        collectOverlapping( _listNode, _rootIndex, [&queryBox]( const AABB& box )
         { return box.intersects( queryBox ); },
-                                               outListHandle );
+                            outListHandle );
     }
 
     void BVHTree3D::queryRay( const float3& origin, const float3& direction, float32 maxDist, vector<SlotHandle>& outListHandle ) const
@@ -451,7 +449,7 @@ namespace sw
                    Ray::clipSlab( origin._y, unitDirection._y, box._min._y, box._max._y, tNear, tFar, bEnteredMaxFace ) &&
                    Ray::clipSlab( origin._z, unitDirection._z, box._min._z, box._max._z, tNear, tFar, bEnteredMaxFace );
         };
-        BVHTree3DInternal::collectOverlapping( _listNode, _rootIndex, rayIntersects, outListHandle );
+        collectOverlapping( _listNode, _rootIndex, rayIntersects, outListHandle );
     }
 
     void BVHTree3D::querySphere( const float3& center, float32 radius, vector<SlotHandle>& outListHandle ) const
@@ -466,6 +464,6 @@ namespace sw
             const float3 closestPoint = center.clamped( box._min, box._max );
             return float3::getDistanceSquared( center, closestPoint ) <= radiusSquared;
         };
-        BVHTree3DInternal::collectOverlapping( _listNode, _rootIndex, sphereIntersects, outListHandle );
+        collectOverlapping( _listNode, _rootIndex, sphereIntersects, outListHandle );
     }
 } // namespace sw

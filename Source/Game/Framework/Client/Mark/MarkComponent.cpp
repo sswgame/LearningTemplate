@@ -35,43 +35,40 @@ namespace sw
 {
     namespace
     {
-        struct MarkComponentInternal
-        {
-            static constexpr float4 kEnemyColor{ 0.95f, 0.2f, 0.2f, 1.0f };
-            static constexpr float4 kDangerColor{ 1.0f, 0.6f, 0.1f, 1.0f };
-            static constexpr float4 kMoveColor{ 0.3f, 0.6f, 1.0f, 1.0f };
-            static constexpr float4 kHelpColor{ 0.3f, 0.9f, 0.4f, 1.0f };
-            static constexpr float4 kItemColor{ 0.9f, 0.8f, 0.3f, 1.0f };
+        constexpr float4 kEnemyColor{ 0.95f, 0.2f, 0.2f, 1.0f };
+        constexpr float4 kDangerColor{ 1.0f, 0.6f, 0.1f, 1.0f };
+        constexpr float4 kMoveColor{ 0.3f, 0.6f, 1.0f, 1.0f };
+        constexpr float4 kHelpColor{ 0.3f, 0.9f, 0.4f, 1.0f };
+        constexpr float4 kMarkItemColor{ 0.9f, 0.8f, 0.3f, 1.0f };
 
-            static float4 getColor( PingType type )
+        float4 getPingColor( PingType type )
+        {
+            switch ( type )
             {
-                switch ( type )
+                case PingType::Enemy:
                 {
-                    case PingType::Enemy:
-                    {
-                        return kEnemyColor;
-                    }
-                    case PingType::Danger:
-                    {
-                        return kDangerColor;
-                    }
-                    case PingType::Move:
-                    {
-                        return kMoveColor;
-                    }
-                    case PingType::Item:
-                    {
-                        return kItemColor;
-                    }
-                    case PingType::Help:
-                    case PingType::Count:
-                    {
-                        break;
-                    }
+                    return kEnemyColor;
                 }
-                return kHelpColor;
+                case PingType::Danger:
+                {
+                    return kDangerColor;
+                }
+                case PingType::Move:
+                {
+                    return kMoveColor;
+                }
+                case PingType::Item:
+                {
+                    return kMarkItemColor;
+                }
+                case PingType::Help:
+                case PingType::Count:
+                {
+                    break;
+                }
             }
-        };
+            return kHelpColor;
+        }
     } // namespace
 
     MarkComponent::MarkComponent( GameObject& owner )
@@ -416,7 +413,7 @@ namespace sw
         SceneComponent* const pRoot = pObject->addComponent<SceneComponent>();
         if ( pRoot != nullptr )
             pRoot->setWorldPosition( position );
-        const float4                  color = MarkComponentInternal::getColor( type );
+        const float4                  color = getPingColor( type );
         MinimapMarkerComponent* const pDot  = pObject->addComponent<MinimapMarkerComponent>();
         if ( pDot != nullptr )
             pDot->setStyle( color, true );
@@ -437,7 +434,7 @@ namespace sw
         if ( pTarget == nullptr || VectorUtil::addUnique( _listOutlined, target ) == false )
             return;
         // 태그한 대상은 벽 너머에서도 윤곽이 보인다(에이펙스 · 배틀필드의 스팟). shortcut: 태그 뒤에 붙는 메시는 다음 표식 변화 때 받는다
-        const float4      color = MarkComponentInternal::getColor( type );
+        const float4      color = getPingColor( type );
         InstanceHighlight highlight{};
         highlight._style   = InstanceHighlightStyle::OccludedOutline;
         highlight._color   = Color::decodeSRGB( float3{ color._x, color._y, color._z } );

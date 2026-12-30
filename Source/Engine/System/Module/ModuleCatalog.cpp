@@ -16,43 +16,40 @@ namespace sw
 {
     namespace
     {
-        struct ModuleCatalogInternal
-        {
-            static constexpr size_t kModuleFieldCount = 10; ///< `module` 줄의 칸 수(태그 포함). 순서는 `resolve_modules.py` 머리말
+        constexpr size_t kModuleFieldCount = 10; ///< `module` 줄의 칸 수(태그 포함). 순서는 `resolve_modules.py` 머리말
 
-            /** @brief `module` 줄의 칸을 모듈로 옮깁니다. 값이 틀리면 false 입니다. */
-            [[nodiscard]] static bool readModule( const vector<string_view>& listColumn, ModuleManifest& outManifest )
+        /** @brief `module` 줄의 칸을 모듈로 옮깁니다. 값이 틀리면 false 입니다. */
+        [[nodiscard]] bool readModule( const vector<string_view>& listColumn, ModuleManifest& outManifest )
+        {
+            if ( listColumn.size() != kModuleFieldCount || listColumn[1].empty() )
+                return false;
+            const optional<ModuleType> type     = EnumNameCache::tryParseEnum<ModuleType>( listColumn[2] );
+            const bool                 bDefault = listColumn[4] == "1";
+            const bool                 bNoEntry = listColumn[5] == "-";
+            const bool                 bEntryOn = listColumn[5] == "1";
+            const bool                 bEntry   = bEntryOn || listColumn[5] == "0";
+            const bool                 bFlags   = ( bDefault || listColumn[4] == "0" ) && ( bNoEntry || bEntry );
+            if ( type.has_value() == false || bFlags == false )
+                return false;
+            if ( ModuleVersion::parse( listColumn[3], outManifest._version ) == false )
+                return false;
+            outManifest._name              = string( listColumn[1] );
+            outManifest._type              = *type;
+            outManifest._bEnabledByDefault = bDefault;
+            outManifest._bHasOverride      = bEntry;
+            outManifest._bOverrideEnabled  = bEntryOn;
+            if ( listColumn[6].empty() == false )
             {
-                if ( listColumn.size() != kModuleFieldCount || listColumn[1].empty() )
-                    return false;
-                const optional<ModuleType> type     = EnumNameCache::tryParseEnum<ModuleType>( listColumn[2] );
-                const bool                 bDefault = listColumn[4] == "1";
-                const bool                 bNoEntry = listColumn[5] == "-";
-                const bool                 bEntryOn = listColumn[5] == "1";
-                const bool                 bEntry   = bEntryOn || listColumn[5] == "0";
-                const bool                 bFlags   = ( bDefault || listColumn[4] == "0" ) && ( bNoEntry || bEntry );
-                if ( type.has_value() == false || bFlags == false )
-                    return false;
-                if ( ModuleVersion::parse( listColumn[3], outManifest._version ) == false )
-                    return false;
-                outManifest._name              = string( listColumn[1] );
-                outManifest._type              = *type;
-                outManifest._bEnabledByDefault = bDefault;
-                outManifest._bHasOverride      = bEntry;
-                outManifest._bOverrideEnabled  = bEntryOn;
-                if ( listColumn[6].empty() == false )
+                for ( const string_view dependency : StringUtil::split( listColumn[6], "," ) )
                 {
-                    for ( const string_view dependency : StringUtil::split( listColumn[6], "," ) )
-                    {
-                        outManifest._listDependency.push_back( string( dependency ) );
-                    }
+                    outManifest._listDependency.push_back( string( dependency ) );
                 }
-                outManifest._clientOffReason = string( listColumn[7] );
-                outManifest._serverOffReason = string( listColumn[8] );
-                outManifest._description     = string( listColumn[9] );
-                return true;
             }
-        };
+            outManifest._clientOffReason = string( listColumn[7] );
+            outManifest._serverOffReason = string( listColumn[8] );
+            outManifest._description     = string( listColumn[9] );
+            return true;
+        }
     } // namespace
 
     bool ModuleVersion::parse( string_view text, ModuleVersion& outVersion )
@@ -162,7 +159,7 @@ namespace sw
                 continue;
             }
             ModuleManifest manifest;
-            if ( tag != "module" || ModuleCatalogInternal::readModule( listColumn, manifest ) == false )
+            if ( tag != "module" || readModule( listColumn, manifest ) == false )
                 return unexpected( Error{ Error::Type::InvalidArgument, "a module table line cannot be read - configure the build again", string( line ) }.appendDetail( " in " ).appendDetail( sourcePath ) );
             expected<void> added = addManifest( std::move( manifest ) );
             if ( added.has_value() == false )

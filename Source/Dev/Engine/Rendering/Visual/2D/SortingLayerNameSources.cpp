@@ -16,12 +16,12 @@ namespace sw
 {
     namespace
     {
-        struct SortingLayerNameSourcesInternal
+        void collectSortingLayerNames( vector<hashed_string>& outListName )
         {
-            static void collectNames( vector<hashed_string>& outListName ) { outListName = engine::EngineScopeUtil::getSubsystem<Render2DSettings>().getSortingLayers(); }
-        };
+            outListName = engine::EngineScopeUtil::getSubsystem<Render2DSettings>().getSortingLayers();
+        }
     } // namespace
 
     SW_STATIC_REGISTRATION( PropertyNameSource, SortingLayer, "SortingLayer", "sorting layers (*.render2d.xml)",
-                            "it draws in 'Default'", PropertyNameEmpty::Error, &SortingLayerNameSourcesInternal::collectNames );
+                            "it draws in 'Default'", PropertyNameEmpty::Error, &collectSortingLayerNames );
 } // namespace sw

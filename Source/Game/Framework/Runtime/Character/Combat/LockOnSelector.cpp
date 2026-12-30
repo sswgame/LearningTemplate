@@ -14,19 +14,16 @@ namespace sw
     namespace
     {
         // 거리는 3D 다(`float3::getDistance`) — 공중 대상 · 높낮이가 있는 록온도 같은 기준.
-        struct LockOnSelectorInternal
+        /** @brief 앞 방향과 이루는 각(0..180 도)입니다. */
+        Radians computeAngle( const float3& eye, const float3& forward, const float3& position )
         {
-            /** @brief 앞 방향과 이루는 각(0..180 도)입니다. */
-            static Radians computeAngle( const float3& eye, const float3& forward, const float3& position )
-            {
-                const float3  toTarget = position - eye;
-                const float32 length   = toTarget.getLength() * forward.getLength();
-                if ( length < MathUtil::kEpsilon )
-                    return Radians{};
-                const float32 cosine = MathUtil::clamp( toTarget.dot( forward ) / length, -1.0f, 1.0f );
-                return Radians::fromRadians( MathUtil::acos( cosine ) );
-            }
-        };
+            const float3  toTarget = position - eye;
+            const float32 length   = toTarget.getLength() * forward.getLength();
+            if ( length < MathUtil::kEpsilon )
+                return Radians{};
+            const float32 cosine = MathUtil::clamp( toTarget.dot( forward ) / length, -1.0f, 1.0f );
+            return Radians::fromRadians( MathUtil::acos( cosine ) );
+        }
     } // namespace
 
     float32 LockOnSelector::computeYawOffset( const float3& eye, const float3& forward, const float3& position )
@@ -40,7 +37,7 @@ namespace sw
     {
         if ( float3::getDistance( eye, position ) > rules._maxDistance )
             return false;
-        return rules._maxAngle >= LockOnRules::kAllAngles || LockOnSelectorInternal::computeAngle( eye, forward, position ) <= rules._maxAngle;
+        return rules._maxAngle >= LockOnRules::kAllAngles || computeAngle( eye, forward, position ) <= rules._maxAngle;
     }
 
     uint64 LockOnSelector::findBest( const LockOnRules& rules, const float3& eye, const float3& forward, const vector<LockOnCandidate>& listCandidate )
@@ -56,7 +53,7 @@ namespace sw
             if ( bRefused || isInReach( rules, eye, forward, candidate._position ) == false )
                 continue;
             const float32 distance      = float3::getDistance( eye, candidate._position );
-            const float32 angle         = LockOnSelectorInternal::computeAngle( eye, forward, candidate._position ).degrees();
+            const float32 angle         = computeAngle( eye, forward, candidate._position ).degrees();
             const float32 score         = distance / rules._maxDistance + angle / MathUtil::max( 1.0f, rules._maxAngle.degrees() ) * rules._centerWeight - candidate._priority;
             const bool    bFirstVisible = bCandidateVisible && bVisible == false;
             if ( bFirstVisible || score < bestScore )

@@ -19,16 +19,13 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorTestSelectionInternal
+        /** @brief 패턴에 이름 하나를 잇습니다. 자체 테스트 패턴과 `--test-filter` 가 모두 쉼표로 가른다. */
+        void appendToPattern( string& inoutPattern, const string& name )
         {
-            /** @brief 패턴에 이름 하나를 잇습니다. 자체 테스트 패턴과 `--test-filter` 가 모두 쉼표로 가른다. */
-            static void appendToPattern( string& inoutPattern, const string& name )
-            {
-                if ( inoutPattern.empty() == false )
-                    inoutPattern += ',';
-                inoutPattern += name;
-            }
-        };
+            if ( inoutPattern.empty() == false )
+                inoutPattern += ',';
+            inoutPattern += name;
+        }
     } // namespace
 
     void EditorTestSelection::setCases( vector<string> listCase )
@@ -71,7 +68,7 @@ namespace sw::editor
             const string& name = _listCase[index];
             if ( filter.matches( name ) == false )
                 continue;
-            EditorTestSelectionInternal::appendToPattern( _visiblePattern, name );
+            appendToPattern( _visiblePattern, name );
 
             // 뒤에서부터 찾는다 — 스위트는 대개 붙어 있어 바로 맞는다.
             const string_view suite  = TestRunOutputParser::findSuiteName( name );
@@ -100,7 +97,7 @@ namespace sw::editor
             for ( const uint32 index : group._listCaseIndex )
             {
                 if ( isSelected( _listCase[index] ) )
-                    EditorTestSelectionInternal::appendToPattern( _selectedPattern, _listCase[index] );
+                    appendToPattern( _selectedPattern, _listCase[index] );
             }
         }
     }

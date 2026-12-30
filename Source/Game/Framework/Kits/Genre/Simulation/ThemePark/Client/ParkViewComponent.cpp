@@ -37,42 +37,39 @@ namespace sw
     namespace
     {
 
-        struct ParkViewComponentInternal
+        constexpr float32 kHappyThreshold     = 0.6f;
+        constexpr float32 kContentThreshold   = 0.35f;
+        constexpr float32 kParkPieceOverlap   = 1.05f; ///< 레일 · 승강장 조각이 이웃과 겹치는 비율(틈이 보이지 않게)
+        constexpr float32 kStationWidth       = 2.0f;
+        constexpr float32 kStationSideOffset  = 2.2f; ///< 트랙 가운데에서 승강장까지(m)
+        constexpr float32 kSupportMinUp       = 0.6f; ///< 트랙의 위가 이보다 기울면(뒤집힌 구간) 기둥을 세우지 않는다
+        constexpr float32 kSupportMinHeight   = 1.5f; ///< 레일 밑이 이보다 낮으면 기둥을 세우지 않는다(m)
+        constexpr float32 kPathWidth          = 2.4f;
+        constexpr float32 kPathThickness      = 0.3f;
+        constexpr float32 kMinPathLength      = 0.5f; ///< 이보다 짧은 길은 깔지 않는다(m)
+        constexpr float32 kParkPickRadius     = 6.0f; ///< 커서 자리에서 이 안의 손님을 고른다(m)
+        constexpr float32 kOrbitMinSpin       = 0.5f; ///< 돌지 않는 놀이기구의 시승 시점이 도는 빠르기(rad/s)
+        constexpr float32 kOrbitRadiusScale   = 0.3f; ///< 시승 시점의 반지름(놀이기구 가로 크기에 곱한다)
+        constexpr float32 kAnimalRingScale    = 0.3f; ///< 동물이 서는 고리의 반지름(우리 가로 크기에 곱한다)
+        constexpr float32 kAnimalLift         = 0.7f; ///< 우리 바닥에서 동물 메시의 가운데까지(m, 키의 절반)
+        constexpr float32 kLitterLift         = 0.3f;
+        constexpr int32   kGuestSpawnPerFrame = 8; ///< 손님 풀을 채울 때 한 프레임에 스폰하는 수
+
+        // 표식은 손님 · 길 프리팹을 크기와 색만 바꿔 쓴다
+        const float3 kStaffScale{ 1.2f, 1.2f, 1.2f }; ///< 손님 프리팹과 같은 크기
+        const float3 kLitterScale{ 0.5f, 0.3f, 0.5f };
+        const float3 kAnimalScale{ 0.5f, 1.4f, 1.5f }; ///< 사슴의 폭 · 키 · 길이(m)
+
+        /** @brief 오브젝트의 메시를 시뮬레이션 자리(절대) · 회전으로 둡니다. 메시가 없으면 nullptr 입니다. */
+        MeshComponent* placeParkMesh( GameObject* pObject, const float3& position, const float3& rotation )
         {
-            static constexpr float32 kHappyThreshold     = 0.6f;
-            static constexpr float32 kContentThreshold   = 0.35f;
-            static constexpr float32 kPieceOverlap       = 1.05f; ///< 레일 · 승강장 조각이 이웃과 겹치는 비율(틈이 보이지 않게)
-            static constexpr float32 kStationWidth       = 2.0f;
-            static constexpr float32 kStationSideOffset  = 2.2f; ///< 트랙 가운데에서 승강장까지(m)
-            static constexpr float32 kSupportMinUp       = 0.6f; ///< 트랙의 위가 이보다 기울면(뒤집힌 구간) 기둥을 세우지 않는다
-            static constexpr float32 kSupportMinHeight   = 1.5f; ///< 레일 밑이 이보다 낮으면 기둥을 세우지 않는다(m)
-            static constexpr float32 kPathWidth          = 2.4f;
-            static constexpr float32 kPathThickness      = 0.3f;
-            static constexpr float32 kMinPathLength      = 0.5f; ///< 이보다 짧은 길은 깔지 않는다(m)
-            static constexpr float32 kPickRadius         = 6.0f; ///< 커서 자리에서 이 안의 손님을 고른다(m)
-            static constexpr float32 kOrbitMinSpin       = 0.5f; ///< 돌지 않는 놀이기구의 시승 시점이 도는 빠르기(rad/s)
-            static constexpr float32 kOrbitRadiusScale   = 0.3f; ///< 시승 시점의 반지름(놀이기구 가로 크기에 곱한다)
-            static constexpr float32 kAnimalRingScale    = 0.3f; ///< 동물이 서는 고리의 반지름(우리 가로 크기에 곱한다)
-            static constexpr float32 kAnimalLift         = 0.7f; ///< 우리 바닥에서 동물 메시의 가운데까지(m, 키의 절반)
-            static constexpr float32 kLitterLift         = 0.3f;
-            static constexpr int32   kGuestSpawnPerFrame = 8; ///< 손님 풀을 채울 때 한 프레임에 스폰하는 수
-
-            // 표식은 손님 · 길 프리팹을 크기와 색만 바꿔 쓴다
-            inline static const float3 kStaffScale{ 1.2f, 1.2f, 1.2f }; ///< 손님 프리팹과 같은 크기
-            inline static const float3 kLitterScale{ 0.5f, 0.3f, 0.5f };
-            inline static const float3 kAnimalScale{ 0.5f, 1.4f, 1.5f }; ///< 사슴의 폭 · 키 · 길이(m)
-
-            /** @brief 오브젝트의 메시를 시뮬레이션 자리(절대) · 회전으로 둡니다. 메시가 없으면 nullptr 입니다. */
-            static MeshComponent* placeMesh( GameObject* pObject, const float3& position, const float3& rotation )
-            {
-                MeshComponent* pMesh = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
-                if ( pMesh == nullptr )
-                    return nullptr;
-                pMesh->setZeroOriginPosition( position );
-                pMesh->setLocalRotation( rotation );
-                return pMesh;
-            }
-        };
+            MeshComponent* pMesh = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
+            if ( pMesh == nullptr )
+                return nullptr;
+            pMesh->setZeroOriginPosition( position );
+            pMesh->setLocalRotation( rotation );
+            return pMesh;
+        }
     } // namespace
 
     ParkViewComponent::ParkViewComponent( GameObject& owner )
@@ -112,9 +109,9 @@ namespace sw
 
     int32 ParkViewComponent::computeHappinessBucket( float32 happiness )
     {
-        if ( happiness >= ParkViewComponentInternal::kHappyThreshold )
+        if ( happiness >= kHappyThreshold )
             return 0;
-        return happiness >= ParkViewComponentInternal::kContentThreshold ? 1 : 2;
+        return happiness >= kContentThreshold ? 1 : 2;
     }
 
     void ParkViewComponent::updateView( GameObjectManager& manager, ParkGameModeComponent& director )
@@ -221,7 +218,7 @@ namespace sw
         if ( input.tryGetCursorPoint( CameraDirectorComponent::findOnObject( input.getManager(), _cameraRig ), point ) == false )
             return;
         const ParkGuest* pNearest = nullptr;
-        float32          best     = ParkViewComponentInternal::kPickRadius * ParkViewComponentInternal::kPickRadius;
+        float32          best     = kParkPickRadius * kParkPickRadius;
         for ( const ParkGuest& guest : director.getSimulation().getGuests() )
         {
             const float32 distance = float3::getHorizontalDistanceSquared( guest._position, point );
@@ -326,12 +323,12 @@ namespace sw
         // 한 프레임에 모두 만들면 공원을 여는 프레임이 최대 손님 수만큼 길어지므로 여러 프레임에 나눈다.
         const GameObjectHandle gameMode  = getOwner().getHandle();
         const ThemeParkRules&  settings  = director.getSimulation().getSettings();
-        const int32            poolLimit = MathUtil::min( settings._maxGuests, _guestPoolCount + ParkViewComponentInternal::kGuestSpawnPerFrame );
+        const int32            poolLimit = MathUtil::min( settings._maxGuests, _guestPoolCount + kGuestSpawnPerFrame );
         for ( ; _guestPoolCount < poolLimit; ++_guestPoolCount )
         {
             const int32    guestIndex = _guestPoolCount;
             GameObject*    pGuest     = spawnView( manager, _guestPrefab, "ParkGuest" );
-            MeshComponent* pMesh      = ParkViewComponentInternal::placeMesh( pGuest, settings._gatePosition, float3{ 0.0f, 0.0f, 0.0f } );
+            MeshComponent* pMesh      = placeParkMesh( pGuest, settings._gatePosition, float3{ 0.0f, 0.0f, 0.0f } );
             if ( pMesh == nullptr )
                 continue;
             if ( _arrGuestLook[0] == nullptr )
@@ -352,7 +349,6 @@ namespace sw
 
     void ParkViewComponent::spawnRideView( GameObjectManager& manager, const ParkGameModeComponent& director, int32 placementIndex )
     {
-        using Internal                                        = ParkViewComponentInternal;
         const ParkGameModeComponent::RidePlacement& placement = director.getPlacements()[static_cast<size_t>( placementIndex )];
         const float3                                parkRotation{ 0.0f, director.getParkYaw(), 0.0f };
         // 길은 손님이 걷는 자리에 깔린다 — 가판과 놀이기구 땅을 돌아간다.
@@ -364,11 +360,11 @@ namespace sw
             spawnPath( manager, from, point );
             from = point;
         }
-        (void)Internal::placeMesh( spawnView( manager, _rideEntrancePrefab, "RideEntrance" ), placement._ride._entrance, parkRotation ); // 자리만 잡는다
+        (void)placeParkMesh( spawnView( manager, _rideEntrancePrefab, "RideEntrance" ), placement._ride._entrance, parkRotation ); // 자리만 잡는다
         if ( placement._layoutID.empty() )
         {
             GameObject*    pObject = spawnView( manager, _flatRidePrefab, "FlatRide" );
-            MeshComponent* pMesh   = Internal::placeMesh( pObject, placement._position + float3{ 0.0f, placement._size._y * 0.5f, 0.0f }, parkRotation );
+            MeshComponent* pMesh   = placeParkMesh( pObject, placement._position + float3{ 0.0f, placement._size._y * 0.5f, 0.0f }, parkRotation );
             if ( pMesh == nullptr )
                 return;
             pMesh->setMeshID( placement._shape );
@@ -388,14 +384,13 @@ namespace sw
 
     void ParkViewComponent::spawnCoasterView( GameObjectManager& manager, const CoasterTrain& train, int32 coasterIndex, float32 groundHeight )
     {
-        using Internal            = ParkViewComponentInternal;
         const CoasterTrack& track = *train.getTrack();
 
         // 레일은 2m 마다 트랙 좌표계로 돌린 직선 레일 조각이다(조각 시작점이 원점). 기둥은 8m 마다 레일 밑에서 땅까지 세운다(뒤집힌 구간은 없다).
         // 스테이션 구간은 레일 옆에 승강장을 깐다.
-        const float32 pieceLength = _railSpacing * Internal::kPieceOverlap;
+        const float32 pieceLength = _railSpacing * kParkPieceOverlap;
         const float3  railScale{ _modelScale, _modelScale, pieceLength / _railPieceLength };
-        const float3  stationScale{ Internal::kStationWidth, Internal::kStationWidth, pieceLength };
+        const float3  stationScale{ kStationWidth, kStationWidth, pieceLength };
         float32       nextSupport = 0.0f;
         for ( int32 distanceIndex = 0; static_cast<float32>( distanceIndex ) * _railSpacing < track.getLength(); ++distanceIndex )
         {
@@ -403,23 +398,23 @@ namespace sw
             const CoasterTrackFrame frame    = track.sample( distance );
             const float3            rotation = OrientationUtil::computeEulerFromForwardUp( frame._forward, frame._up );
             const float3            railLift = frame._up * ( _modelScale * _railTopDepth );
-            MeshComponent*          pRail    = Internal::placeMesh( spawnView( manager, _railPrefab, "CoasterRail" ), frame._position + railLift, rotation );
+            MeshComponent*          pRail    = placeParkMesh( spawnView( manager, _railPrefab, "CoasterRail" ), frame._position + railLift, rotation );
             if ( pRail != nullptr )
                 pRail->setLocalScale( railScale );
             if ( EnumUtil::hasAnyFlag( frame._flags, CoasterSegmentFlag::Station ) )
             {
                 MeshComponent* pStation =
-                    Internal::placeMesh( spawnView( manager, _stationPrefab, "CoasterStation" ), frame._position - frame._right * Internal::kStationSideOffset - railLift, rotation );
+                    placeParkMesh( spawnView( manager, _stationPrefab, "CoasterStation" ), frame._position - frame._right * kStationSideOffset - railLift, rotation );
                 if ( pStation != nullptr )
                     pStation->setLocalScale( stationScale );
             }
             const float32 railBottom = frame._position._y - _modelScale * ( _railBottomDepth - _railTopDepth ) - groundHeight;
-            const bool    bSupported = distance >= nextSupport && frame._up._y > Internal::kSupportMinUp && railBottom > Internal::kSupportMinHeight;
+            const bool    bSupported = distance >= nextSupport && frame._up._y > kSupportMinUp && railBottom > kSupportMinHeight;
             if ( bSupported )
             {
                 nextSupport             = distance + _supportSpacing;
-                MeshComponent* pSupport = Internal::placeMesh( spawnView( manager, _supportPrefab, "CoasterSupport" ),
-                                                               float3{ frame._position._x, groundHeight, frame._position._z }, float3{ 0.0f, 0.0f, 0.0f } );
+                MeshComponent* pSupport = placeParkMesh( spawnView( manager, _supportPrefab, "CoasterSupport" ),
+                                                         float3{ frame._position._x, groundHeight, frame._position._z }, float3{ 0.0f, 0.0f, 0.0f } );
                 if ( pSupport != nullptr )
                     pSupport->setLocalScale( float3{ _modelScale, railBottom, _modelScale } );
             }
@@ -428,7 +423,7 @@ namespace sw
         for ( uint32 carIndex = 0; carIndex < _carCount; ++carIndex )
         {
             GameObject* pCar = spawnView( manager, carIndex == 0 ? _carFrontPrefab : _carPrefab, "CoasterCar" );
-            (void)Internal::placeMesh( pCar, train.getFrame()._position, float3{ 0.0f, 0.0f, 0.0f } ); // 기울기는 차량 뷰가 맞춘다
+            (void)placeParkMesh( pCar, train.getFrame()._position, float3{ 0.0f, 0.0f, 0.0f } ); // 기울기는 차량 뷰가 맞춘다
             CoasterCarComponent* pView = pCar != nullptr ? pCar->getComponent<CoasterCarComponent>() : nullptr;
             if ( pView != nullptr )
                 pView->assignCar( gameMode, coasterIndex, static_cast<int32>( carIndex ) );
@@ -437,15 +432,14 @@ namespace sw
 
     void ParkViewComponent::spawnPath( GameObjectManager& manager, const float3& from, const float3& to )
     {
-        using Internal       = ParkViewComponentInternal;
         const float3  delta  = float3{ to._x - from._x, 0.0f, to._z - from._z };
         const float32 length = delta.getLength();
-        if ( length < Internal::kMinPathLength )
+        if ( length < kMinPathLength )
             return;
         const float32  yaw   = OrientationUtil::computeYaw( delta );
-        MeshComponent* pPath = Internal::placeMesh( spawnView( manager, _pathPrefab, "ParkPath" ), float3{ ( from._x + to._x ) * 0.5f, from._y, ( from._z + to._z ) * 0.5f }, float3{ 0.0f, yaw, 0.0f } );
+        MeshComponent* pPath = placeParkMesh( spawnView( manager, _pathPrefab, "ParkPath" ), float3{ ( from._x + to._x ) * 0.5f, from._y, ( from._z + to._z ) * 0.5f }, float3{ 0.0f, yaw, 0.0f } );
         if ( pPath != nullptr )
-            pPath->setLocalScale( float3{ Internal::kPathWidth, Internal::kPathThickness, length + Internal::kPathWidth } );
+            pPath->setLocalScale( float3{ kPathWidth, kPathThickness, length + kPathWidth } );
     }
 
     GameObject* ParkViewComponent::spawnView( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName )
@@ -462,7 +456,6 @@ namespace sw
 
     void ParkViewComponent::updateCameraOverride( GameObjectManager& manager, const ParkGameModeComponent& director )
     {
-        using Internal = ParkViewComponentInternal;
         // 탄 동안만 프레임마다 시점을 요청한다 — 내리면 요청이 끊기고 카메라 디렉터가 스스로 원래 프리셋으로 돌아간다.
         const vector<ParkGameModeComponent::RidePlacement>& listPlacement = director.getPlacements();
         if ( VectorUtil::isValidIndex( listPlacement, _ridingPlacement ) == false )
@@ -491,8 +484,8 @@ namespace sw
         else
         {
             // 평지 놀이기구는 가장자리에 앉아 돌며 바깥을 본다.
-            const float32 angle  = director.getSimulation().getElapsed().count() * MathUtil::max( placement._spin, Internal::kOrbitMinSpin );
-            const float32 radius = placement._size._x * Internal::kOrbitRadiusScale;
+            const float32 angle  = director.getSimulation().getElapsed().count() * MathUtil::max( placement._spin, kOrbitMinSpin );
+            const float32 radius = placement._size._x * kOrbitRadiusScale;
             const float3  offset{ MathUtil::cos( angle ) * radius, 0.0f, MathUtil::sin( angle ) * radius };
             eye      = placement._position + offset + float3{ 0.0f, placement._size._y + _rideEyeHeight, 0.0f };
             rotation = float3{ 0.0f, OrientationUtil::computeYaw( offset ), 0.0f };
@@ -512,7 +505,6 @@ namespace sw
 
     void ParkViewComponent::syncMarkers( GameObjectManager& manager, const ParkGameModeComponent& director )
     {
-        using Internal                          = ParkViewComponentInternal;
         const ThemeParkSimulation& simulation   = director.getSimulation();
         vector<float3>&            listPosition = _listMarkerPosition;
         listPosition.clear();
@@ -520,7 +512,7 @@ namespace sw
         {
             listPosition.push_back( staff._position ); // 사람 메시의 원점은 발밑이다(손님 프리팹과 같다)
         }
-        placeMarkers( manager, _listStaffView, listPosition, _staffPrefab, Internal::kStaffScale, _staffColor, "ParkStaff" );
+        placeMarkers( manager, _listStaffView, listPosition, _staffPrefab, kStaffScale, _staffColor, "ParkStaff" );
         _staffModelCount = 0;
         for ( size_t index = 0; index < simulation.getStaff().size() && index < _listStaffView.size(); ++index )
         {
@@ -542,9 +534,9 @@ namespace sw
         listPosition.clear();
         for ( const float3& litter : simulation.getLitter() )
         {
-            listPosition.push_back( litter + float3{ 0.0f, Internal::kLitterLift, 0.0f } );
+            listPosition.push_back( litter + float3{ 0.0f, kLitterLift, 0.0f } );
         }
-        placeMarkers( manager, _listLitterView, listPosition, _pathPrefab, Internal::kLitterScale, _litterColor, "ParkLitter" );
+        placeMarkers( manager, _listLitterView, listPosition, _pathPrefab, kLitterScale, _litterColor, "ParkLitter" );
 
         listPosition.clear();
         for ( const ParkGameModeComponent::RidePlacement& placement : director.getPlacements() )
@@ -552,16 +544,16 @@ namespace sw
             const ParkExhibit* const pExhibit = placement._rideIndex >= 0 ? simulation.findExhibit( placement._rideIndex ) : nullptr;
             if ( pExhibit == nullptr )
                 continue;
-            const float32 radius = placement._size._x * Internal::kAnimalRingScale;
+            const float32 radius = placement._size._x * kAnimalRingScale;
             for ( int32 animal = 0; animal < pExhibit->_animalCount; ++animal )
             {
                 const float32 angle = MathUtil::kTwoPi * static_cast<float32>( animal ) / static_cast<float32>( pExhibit->_animalCount );
-                listPosition.push_back( placement._position + float3{ MathUtil::cos( angle ) * radius, Internal::kAnimalLift, MathUtil::sin( angle ) * radius } );
+                listPosition.push_back( placement._position + float3{ MathUtil::cos( angle ) * radius, kAnimalLift, MathUtil::sin( angle ) * radius } );
             }
             if ( simulation.getRides()[static_cast<size_t>( placement._rideIndex )]._bAnimalLoose != SW_FALSE )
-                listPosition.push_back( placement._ride._entrance + float3{ 0.0f, Internal::kAnimalLift, 0.0f } );
+                listPosition.push_back( placement._ride._entrance + float3{ 0.0f, kAnimalLift, 0.0f } );
         }
-        placeMarkers( manager, _listAnimalView, listPosition, _markerPrefab, Internal::kAnimalScale, _animalColor, "ParkAnimal" );
+        placeMarkers( manager, _listAnimalView, listPosition, _markerPrefab, kAnimalScale, _animalColor, "ParkAnimal" );
     }
 
     void ParkViewComponent::placeMarkers( GameObjectManager& manager, vector<GameObjectHandle>& inoutListPool, const vector<float3>& listPosition, const AssetRef<PrefabAsset>& prefab, const float3& scale,

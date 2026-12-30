@@ -27,30 +27,27 @@ namespace sw::editor
 {
     namespace
     {
-        struct DecodedTextureMipInternal
+        /** @brief 형식 @p format 의 밉을 푼 뒤의 형식입니다. 풀 수 없으면 Unknown 입니다. */
+        RHIFormat findDecodedFormat( RHIFormat format )
         {
-            /** @brief 형식 @p format 의 밉을 푼 뒤의 형식입니다. 풀 수 없으면 Unknown 입니다. */
-            static RHIFormat findDecodedFormat( RHIFormat format )
+            if ( RenderTargetReadback::isDecodableFormat( format, false ) )
+                return format;
+            switch ( RHIFormatInfo::toLinear( format ) )
             {
-                if ( RenderTargetReadback::isDecodableFormat( format, false ) )
-                    return format;
-                switch ( RHIFormatInfo::toLinear( format ) )
-                {
-                    case RHIFormat::BC1_UNORM:
-                    case RHIFormat::BC2_UNORM:
-                    case RHIFormat::BC3_UNORM:
-                    case RHIFormat::BC5_UNORM:
-                    case RHIFormat::BC7_UNORM:
-                        return RHIFormatInfo::isSRGB( format ) ? RHIFormat::R8G8B8A8_UNORM_SRGB : RHIFormat::R8G8B8A8_UNORM;
-                    case RHIFormat::BC4_UNORM:
-                        return RHIFormat::R8_UNORM;
-                    case RHIFormat::BC6H_UF16:
-                        return RHIFormat::R16G16B16A16_FLOAT;
-                    default:
-                        return RHIFormat::Unknown;
-                }
+                case RHIFormat::BC1_UNORM:
+                case RHIFormat::BC2_UNORM:
+                case RHIFormat::BC3_UNORM:
+                case RHIFormat::BC5_UNORM:
+                case RHIFormat::BC7_UNORM:
+                    return RHIFormatInfo::isSRGB( format ) ? RHIFormat::R8G8B8A8_UNORM_SRGB : RHIFormat::R8G8B8A8_UNORM;
+                case RHIFormat::BC4_UNORM:
+                    return RHIFormat::R8_UNORM;
+                case RHIFormat::BC6H_UF16:
+                    return RHIFormat::R16G16B16A16_FLOAT;
+                default:
+                    return RHIFormat::Unknown;
             }
-        };
+        }
     } // namespace
 
     bool DecodedTextureMip::decode( const DDSImageData& image, uint32 mip, DecodedTextureMip& outMip )
@@ -60,7 +57,7 @@ namespace sw::editor
         const bool          bMipExists = image.isValid() && mip < image._mipCount;
         if ( pRow == nullptr || bMipExists == false )
             return false;
-        const RHIFormat decodedFormat = DecodedTextureMipInternal::findDecodedFormat( pRow->_format );
+        const RHIFormat decodedFormat = findDecodedFormat( pRow->_format );
         if ( decodedFormat == RHIFormat::Unknown )
             return false;
 

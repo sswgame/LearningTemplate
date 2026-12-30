@@ -23,46 +23,47 @@ namespace sw
 {
     namespace
     {
-        struct NavMeshAssetInternal
+        /** @brief 머리의 타일 한 줄 바이트 수입니다(x · z · 내용 안 시작 · 길이). 깨진 타일 수를 할당 전에 남은 바이트로 거른다. */
+        constexpr size_t kMinTileBytes = sizeof( int32 ) * 2 + sizeof( uint64 ) * 3;
+
+        /** @brief 고정 머리입니다(매직 · 판 · 머리 길이). 머리만 읽는 로더가 먼저 이만큼 읽는다. */
+        constexpr size_t kNavMeshFixedHeadBytes = sizeof( uint32 ) * 2 + sizeof( uint64 );
+
+        /** @brief 머리 길이 칸의 자리입니다(쓴 뒤 채운다). */
+        constexpr size_t kHeadSizeOffset = sizeof( uint32 ) * 2;
+
+        /** @brief 항목 하나의 최소 바이트입니다(종류 이름 길이 · 두 해시 · 경계 · 타일 수 · 클러스터 수 · 간선 수). */
+        constexpr size_t kNavMeshMinEntryBytes = sizeof( uint32 ) + sizeof( uint64 ) * 2 + sizeof( AABB ) + sizeof( uint32 ) * 3;
+
+        /** @brief 타일 하나의 굽기 결과 칸입니다(`BakeJob` 이 타일마다 하나 쓴다). */
+        struct TileBake
         {
-            /** @brief 머리의 타일 한 줄 바이트 수입니다(x · z · 내용 안 시작 · 길이). 깨진 타일 수를 할당 전에 남은 바이트로 거른다. */
-            static constexpr size_t kMinTileBytes = sizeof( int32 ) * 2 + sizeof( uint64 ) * 3;
-            /** @brief 고정 머리입니다(매직 · 판 · 머리 길이). 머리만 읽는 로더가 먼저 이만큼 읽는다. */
-            static constexpr size_t kFixedHeadBytes = sizeof( uint32 ) * 2 + sizeof( uint64 );
-            /** @brief 머리 길이 칸의 자리입니다(쓴 뒤 채운다). */
-            static constexpr size_t kHeadSizeOffset = sizeof( uint32 ) * 2;
-            /** @brief 항목 하나의 최소 바이트입니다(종류 이름 길이 · 두 해시 · 경계 · 타일 수 · 클러스터 수 · 간선 수). */
-            static constexpr size_t kMinEntryBytes = sizeof( uint32 ) + sizeof( uint64 ) * 2 + sizeof( AABB ) + sizeof( uint32 ) * 3;
-
-            /** @brief 머리 · 타일 구간이 파일과 맞지 않을 때의 오류 한 줄입니다(읽기 경로 넷이 같은 글을 낸다). */
-            static void logTruncated( string_view sourceLabel )
-            {
-                SW_LOG_ERROR_ID( "NavMeshAsset.Truncated", "'%#' is truncated, longer than its entries or holds non-finite bounds", sourceLabel );
-            }
-            /** @brief 타일 하나의 굽기 결과 칸입니다(`BakeJob` 이 타일마다 하나 쓴다). */
-            struct TileBake
-            {
-                NavTileData _tile;
-                uint8       _bSucceeded{ SW_FALSE };
-            };
-
-            /** @brief 타일 베이크 한 덩어리입니다. 워커는 자기 구간의 슬롯만 씁니다. */
-            struct BakeJob
-            {
-                const INavMesh*                _pNavMesh{ nullptr };
-                const NavMeshGeometry*         _pGeometry{ nullptr };
-                const vector<NavConvexVolume>* _pListExtraVolume{ nullptr };
-                int32                          _tileCountX{ 0 };
-
-                /** @brief 타일 @p tileIndex 를 구워 제 칸 @p outBake 에 씁니다(`parallelFor` 본문 — 타일 저장소 · 지오메트리는 읽기만 한다). */
-                void operator()( uint32 tileIndex, TileBake& outBake ) const
-                {
-                    const int32 tileX   = static_cast<int32>( tileIndex ) % _tileCountX;
-                    const int32 tileZ   = static_cast<int32>( tileIndex ) / _tileCountX;
-                    outBake._bSucceeded = _pNavMesh->bakeTile( *_pGeometry, _pListExtraVolume, tileX, tileZ, outBake._tile ) ? SW_TRUE : SW_FALSE;
-                }
-            };
+            NavTileData _tile;
+            uint8       _bSucceeded{ SW_FALSE };
         };
+
+        /** @brief 타일 베이크 한 덩어리입니다. 워커는 자기 구간의 슬롯만 씁니다. */
+        struct BakeJob
+        {
+            const INavMesh*                _pNavMesh{ nullptr };
+            const NavMeshGeometry*         _pGeometry{ nullptr };
+            const vector<NavConvexVolume>* _pListExtraVolume{ nullptr };
+            int32                          _tileCountX{ 0 };
+
+            /** @brief 타일 @p tileIndex 를 구워 제 칸 @p outBake 에 씁니다(`parallelFor` 본문 — 타일 저장소 · 지오메트리는 읽기만 한다). */
+            void operator()( uint32 tileIndex, TileBake& outBake ) const
+            {
+                const int32 tileX   = static_cast<int32>( tileIndex ) % _tileCountX;
+                const int32 tileZ   = static_cast<int32>( tileIndex ) / _tileCountX;
+                outBake._bSucceeded = _pNavMesh->bakeTile( *_pGeometry, _pListExtraVolume, tileX, tileZ, outBake._tile ) ? SW_TRUE : SW_FALSE;
+            }
+        };
+
+        /** @brief 머리 · 타일 구간이 파일과 맞지 않을 때의 오류 한 줄입니다(읽기 경로 넷이 같은 글을 낸다). */
+        void logTruncated( string_view sourceLabel )
+        {
+            SW_LOG_ERROR_ID( "NavMeshAsset.Truncated", "'%#' is truncated, longer than its entries or holds non-finite bounds", sourceLabel );
+        }
     } // namespace
 
     NavMeshAsset::NavMeshAsset()
@@ -113,7 +114,7 @@ namespace sw
             }
             entry._clusterGraph.write( writer );
         }
-        writer.writePodAt( NavMeshAssetInternal::kHeadSizeOffset, static_cast<uint64>( writer.getByteCount() ) );
+        writer.writePodAt( kHeadSizeOffset, static_cast<uint64>( writer.getByteCount() ) );
         // 머리 뒤에 타일 바이트를 머리의 순서대로 빈틈없이 잇는다.
         for ( const NavMeshAssetEntry& entry : _listEntry )
         {
@@ -130,12 +131,12 @@ namespace sw
         _listEntry.clear();
         _bHeadOnly = SW_FALSE;
         ByteReader reader{ pData, size };
-        if ( kFormat.read( reader, sourceLabel, NavMeshAssetInternal::kFixedHeadBytes ) == false )
+        if ( kFormat.read( reader, sourceLabel, kNavMeshFixedHeadBytes ) == false )
             return false;
         const uint64 headSize = reader.readPod<uint64>();
-        if ( headSize < NavMeshAssetInternal::kFixedHeadBytes || headSize > size )
+        if ( headSize < kNavMeshFixedHeadBytes || headSize > size )
         {
-            NavMeshAssetInternal::logTruncated( sourceLabel );
+            logTruncated( sourceLabel );
             return false;
         }
         return readHead( pData, static_cast<size_t>( headSize ), size - headSize, pData + headSize, sourceLabel );
@@ -157,7 +158,7 @@ namespace sw
         entryCount            = reader.readPod<uint32>();
         if ( reader.hasFailed() )
         {
-            NavMeshAssetInternal::logTruncated( sourceLabel );
+            logTruncated( sourceLabel );
             return false;
         }
         if ( backendName != NavMeshBackend::getBackendName() || backendVersion != NavMeshBackend::getBackendFormatVersion() )
@@ -168,7 +169,7 @@ namespace sw
             return false;
         }
         uint64     nextContentOffset = 0;
-        const bool bEntriesRead      = reader.readList( _listEntry, entryCount, NavMeshAssetInternal::kMinEntryBytes, [&]( NavMeshAssetEntry& entry ) -> bool
+        const bool bEntriesRead      = reader.readList( _listEntry, entryCount, kNavMeshMinEntryBytes, [&]( NavMeshAssetEntry& entry ) -> bool
         {
             string agentType;
             uint32 tileCount    = 0;
@@ -185,7 +186,7 @@ namespace sw
             entry._agentType = hashed_string( agentType );
             entry._listTileRange.clear();
             entry._listTileInputHash.clear();
-            const bool bTiles = reader.readList( entry._listTile, tileCount, NavMeshAssetInternal::kMinTileBytes, [&]( NavTileData& tile ) -> bool
+            const bool bTiles = reader.readList( entry._listTile, tileCount, kMinTileBytes, [&]( NavTileData& tile ) -> bool
             {
                 ByteRange range{ 0, 0 };
                 uint64    inputHash = 0;
@@ -213,7 +214,7 @@ namespace sw
         const bool bSizesMatch       = nextContentOffset == contentSize && headSizeField == headSize;
         if ( bFullyRead == false || bSizesMatch == false )
         {
-            NavMeshAssetInternal::logTruncated( sourceLabel );
+            logTruncated( sourceLabel );
             _listEntry.clear();
             return false;
         }
@@ -234,20 +235,20 @@ namespace sw
         const string_view      label    = assetID.view();
         const optional<uint64> fileSize = AssetIO::findAssetSize( assetID );
         vector<uint8>          fixedHead;
-        if ( fileSize.has_value() == false || AssetIO::readBinaryAsset( assetID, ByteRange{ 0, NavMeshAssetInternal::kFixedHeadBytes }, fixedHead ) == false )
+        if ( fileSize.has_value() == false || AssetIO::readBinaryAsset( assetID, ByteRange{ 0, kNavMeshFixedHeadBytes }, fixedHead ) == false )
         {
             SW_LOG_ERROR_ID( "NavMeshAsset.NotNavmeshFormat", "'%#' is not a navmesh of format %#", label, kFormat._version );
             return false;
         }
         ByteReader reader{ fixedHead.data(), fixedHead.size() };
-        if ( kFormat.read( reader, label, NavMeshAssetInternal::kFixedHeadBytes ) == false )
+        if ( kFormat.read( reader, label, kNavMeshFixedHeadBytes ) == false )
             return false;
         const uint64  headSize = reader.readPod<uint64>();
         vector<uint8> head;
-        const bool    bHeadRead = NavMeshAssetInternal::kFixedHeadBytes <= headSize && headSize <= *fileSize && AssetIO::readBinaryAsset( assetID, ByteRange{ 0, headSize }, head );
+        const bool    bHeadRead = kNavMeshFixedHeadBytes <= headSize && headSize <= *fileSize && AssetIO::readBinaryAsset( assetID, ByteRange{ 0, headSize }, head );
         if ( bHeadRead == false )
         {
-            NavMeshAssetInternal::logTruncated( label );
+            logTruncated( label );
             return false;
         }
         if ( readHead( head.data(), head.size(), *fileSize - headSize, nullptr, label ) == false )
@@ -292,17 +293,17 @@ namespace sw
         }
 
         SW_PROFILE_SCOPE( "Nav.bake.tiles" );
-        vector<NavMeshAssetInternal::TileBake> listBake( tileCount );
-        NavMeshAssetInternal::BakeJob          job{};
+        vector<TileBake> listBake( tileCount );
+        BakeJob          job{};
         job._pNavMesh         = &navMesh;
         job._pGeometry        = &geometry;
         job._pListExtraVolume = pListExtraVolume;
         job._tileCountX       = MathUtil::max( 1, grid._tileCountX );
-        EngineThreadAccess::parallelFor( span<NavMeshAssetInternal::TileBake>( listBake ), ParallelSchedule::serialBelow( 2 ), job );
+        EngineThreadAccess::parallelFor( span<TileBake>( listBake ), ParallelSchedule::serialBelow( 2 ), job );
 
         uint32 failedCount = 0;
         uint32 filledCount = 0;
-        for ( NavMeshAssetInternal::TileBake& bake : listBake )
+        for ( TileBake& bake : listBake )
         {
             if ( bake._bSucceeded == SW_FALSE )
             {

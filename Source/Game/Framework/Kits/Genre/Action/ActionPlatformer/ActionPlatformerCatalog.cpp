@@ -22,23 +22,20 @@ namespace sw
 {
     namespace
     {
-        struct ActionPlatformerCatalogInternal
-        {
-            static constexpr utf8 kWallTile = '#'; ///< 조각을 다 붙인 방의 오른쪽 끝을 막는 글자
+        constexpr utf8 kWallTile = '#'; ///< 조각을 다 붙인 방의 오른쪽 끝을 막는 글자
 
-            /** @brief 줄마다의 @p bLast 이면 마지막, 아니면 첫 글자를 위에서부터 이은 이음 열입니다. 빈 줄은 이을 수 없으므로 빈 글로 답합니다. */
-            static string makeSeam( const vector<ActionRoomRowDef>& listRow, bool bLast )
+        /** @brief 줄마다의 @p bLast 이면 마지막, 아니면 첫 글자를 위에서부터 이은 이음 열입니다. 빈 줄은 이을 수 없으므로 빈 글로 답합니다. */
+        string makeSeam( const vector<ActionRoomRowDef>& listRow, bool bLast )
+        {
+            string seam;
+            for ( const ActionRoomRowDef& row : listRow )
             {
-                string seam;
-                for ( const ActionRoomRowDef& row : listRow )
-                {
-                    if ( row._tiles.empty() || row._tiles.size() != listRow.front()._tiles.size() )
-                        return string{};
-                    seam += bLast ? row._tiles.back() : row._tiles.front();
-                }
-                return seam;
+                if ( row._tiles.empty() || row._tiles.size() != listRow.front()._tiles.size() )
+                    return string{};
+                seam += bLast ? row._tiles.back() : row._tiles.front();
             }
-        };
+            return seam;
+        }
     } // namespace
 
     RunMapRules ActionRogueChapterDef::makeMapRules() const
@@ -144,7 +141,7 @@ namespace sw
         }
         for ( ActionRoomRowDef& row : room._listRow )
         {
-            row._tiles += ActionPlatformerCatalogInternal::kWallTile;
+            row._tiles += kWallTile;
         }
         return room;
     }
@@ -449,15 +446,15 @@ namespace sw
         {
             if ( room._piecePool.empty() )
                 continue;
-            const string seam       = ActionPlatformerCatalogInternal::makeSeam( room._listRow, true );
+            const string seam       = makeSeam( room._listRow, true );
             bool         bPoolFound = false;
             for ( const ActionRoomPieceDef& piece : _roomPieceCatalog.getAll() )
             {
                 if ( piece._pool != room._piecePool )
                     continue;
                 bPoolFound        = true;
-                const bool bLeft  = ActionPlatformerCatalogInternal::makeSeam( piece._listRow, false ) == seam;
-                const bool bRight = ActionPlatformerCatalogInternal::makeSeam( piece._listRow, true ) == seam;
+                const bool bLeft  = makeSeam( piece._listRow, false ) == seam;
+                const bool bRight = makeSeam( piece._listRow, true ) == seam;
                 const bool bFits  = bLeft && bRight;
                 if ( bFits && seam.empty() == false )
                     continue;

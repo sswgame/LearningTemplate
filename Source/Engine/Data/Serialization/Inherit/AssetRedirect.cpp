@@ -21,34 +21,31 @@ namespace sw
 {
     namespace
     {
-        struct AssetRedirectInternal
+        /** @brief 표의 줄을 모으는 쪽입니다(원소 이름 표의 손 읽기). 틀린 줄은 `경로:줄:` 로 문맥에 적고 건너뛴다. */
+        struct RowReader
         {
-            /** @brief 표의 줄을 모으는 쪽입니다(원소 이름 표의 손 읽기). 틀린 줄은 `경로:줄:` 로 문맥에 적고 건너뛴다. */
-            struct RowReader
-            {
-                XMLSourceText                 _source;
-                vector<AssetIdentityRedirect> _listRow;
+            XMLSourceText                 _source;
+            vector<AssetIdentityRedirect> _listRow;
 
-                bool readIdentityRow( const XMLNode& node, ValidationContext& context )
+            bool readIdentityRow( const XMLNode& node, ValidationContext& context )
+            {
+                const PropertyReadResult<AssetIdentityRedirectDef> def = XMLFields::readProperties<AssetIdentityRedirectDef>( node, _source, context );
+                if ( def._bValid == false )
+                    return false;
+                const optional<AssetIdentityRedirect> redirect = def._value.parse();
+                const bool                            bBad     = redirect.has_value() == false || redirect->_from == redirect->_to;
+                const bool                            bTwice   = bBad == false && ContainerUtil::containsIf( _listRow, [&redirect]( const AssetIdentityRedirect& row )
+                { return row._from == redirect->_from; } );
+                if ( bBad || bTwice )
                 {
-                    const PropertyReadResult<AssetIdentityRedirectDef> def = XMLFields::readProperties<AssetIdentityRedirectDef>( node, _source, context );
-                    if ( def._bValid == false )
-                        return false;
-                    const optional<AssetIdentityRedirect> redirect = def._value.parse();
-                    const bool                            bBad     = redirect.has_value() == false || redirect->_from == redirect->_to;
-                    const bool                            bTwice   = bBad == false && ContainerUtil::containsIf( _listRow, [&redirect]( const AssetIdentityRedirect& row )
-                    { return row._from == redirect->_from; } );
-                    if ( bBad || bTwice )
-                    {
-                        StringBuilder<constant::buffer::kMax256> message;
-                        message.appendFormat( "<%# from='%#' to='%#'> needs two different GUIDs and one row per 'from'", AssetRedirect::kIdentityRedirectElement, def._value._from, def._value._to );
-                        _source.addError( context, "AssetRedirect.IdentityRowInvalid", node, message.view() );
-                        return false;
-                    }
-                    _listRow.push_back( *redirect );
-                    return true;
+                    StringBuilder<constant::buffer::kMax256> message;
+                    message.appendFormat( "<%# from='%#' to='%#'> needs two different GUIDs and one row per 'from'", AssetRedirect::kIdentityRedirectElement, def._value._from, def._value._to );
+                    _source.addError( context, "AssetRedirect.IdentityRowInvalid", node, message.view() );
+                    return false;
                 }
-            };
+                _listRow.push_back( *redirect );
+                return true;
+            }
         };
     } // namespace
 
@@ -71,7 +68,6 @@ namespace sw
 
     expected<vector<AssetIdentityRedirect>> AssetRedirect::parseIdentityRows( string_view text, string_view sourceName )
     {
-        using Internal = AssetRedirectInternal;
         const Error malformed{ Error::Type::InvalidArgument, "the asset redirect table is malformed", sourceName };
         XMLDocument doc;
         if ( doc.parse( text, sourceName ) == false )
@@ -85,11 +81,11 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetRedirect.WrongRoot", "Asset redirect table '%#' has no <%#> root", sourceName, kRootElement );
             return unexpected( malformed );
         }
-        using Element                          = XMLElementRow<Internal::RowReader>;
+        using Element                          = XMLElementRow<RowReader>;
         static constexpr Element kArrElement[] = {
-            Element::of<&Internal::RowReader::readIdentityRow>( kIdentityRedirectElement ),
+            Element::of<&RowReader::readIdentityRow>( kIdentityRedirectElement ),
         };
-        Internal::RowReader reader{
+        RowReader reader{
             XMLSourceText{ sourceName, text },
             {}
         };

@@ -8,35 +8,32 @@ namespace sw::editor
 {
     namespace
     {
-        struct LootTableEditModelInternal
-        {
-            // 원소 이름은 런타임 로더(`LootCatalog::loadTable`)가 읽는 철자다.
-            static constexpr const utf8* kTableElement  = "Table";
-            static constexpr const utf8* kEntryElement  = "Entry";
-            static constexpr const utf8* kAlwaysElement = "Always";
-            static constexpr const utf8* kCurrencyLabel = "currency: ";
-            static constexpr const utf8* kTableLabel    = "table: ";
+        // 원소 이름은 런타임 로더(`LootCatalog::loadTable`)가 읽는 철자다.
+        constexpr const utf8* kTableElement     = "Table";
+        constexpr const utf8* kLootEntryElement = "Entry";
+        constexpr const utf8* kAlwaysElement    = "Always";
+        constexpr const utf8* kCurrencyLabel    = "currency: ";
+        constexpr const utf8* kTableLabel       = "table: ";
 
-            static string makeLabel( const LootEntry& entry )
+        string makeLootEntryLabel( const LootEntry& entry )
+        {
+            string label;
+            if ( entry._currency.empty() == false )
             {
-                string label;
-                if ( entry._currency.empty() == false )
-                {
-                    label = kCurrencyLabel;
-                    label += entry._currency.c_str();
-                }
-                else if ( entry._tableID.empty() == false )
-                {
-                    label = kTableLabel;
-                    label += entry._tableID.c_str();
-                }
-                else
-                {
-                    label = entry._itemID.c_str();
-                }
-                return label;
+                label = kCurrencyLabel;
+                label += entry._currency.c_str();
             }
-        };
+            else if ( entry._tableID.empty() == false )
+            {
+                label = kTableLabel;
+                label += entry._tableID.c_str();
+            }
+            else
+            {
+                label = entry._itemID.c_str();
+            }
+            return label;
+        }
     } // namespace
 
     LootTableEditModel::LootTableEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
@@ -47,12 +44,11 @@ namespace sw::editor
 
     void LootTableEditModel::rebuildRows()
     {
-        using Internal = LootTableEditModelInternal;
         _listTable.clear();
         if ( isRuntimeLoaded() == false )
             return;
         vector<int32> listTable;
-        collectChildren( getDocument().getParsed().getRootIndex(), Internal::kTableElement, listTable );
+        collectChildren( getDocument().getParsed().getRootIndex(), kTableElement, listTable );
         if ( matchRuntimeCount( listTable.size(), _runtime.getCount() ) == false )
             return;
         _listTable.resize( listTable.size() );
@@ -63,8 +59,8 @@ namespace sw::editor
             const LootTableDef& def = _runtime.getAt( index );
             Row&                row = _listTable[index];
             row._element            = listTable[index];
-            collectChildren( row._element, Internal::kEntryElement, listEntry );
-            collectChildren( row._element, Internal::kAlwaysElement, listAlways );
+            collectChildren( row._element, kLootEntryElement, listEntry );
+            collectChildren( row._element, kAlwaysElement, listAlways );
             const bool bMatched = matchRuntimeCount( listEntry.size(), def._listEntry.size() ) && matchRuntimeCount( listAlways.size(), def._listAlways.size() );
             if ( bMatched == false )
             {
@@ -85,7 +81,7 @@ namespace sw::editor
             {
                 const LootEntry& item = def._listEntry[entry];
                 Row::EntryRow    entryRow;
-                entryRow._label      = Internal::makeLabel( item );
+                entryRow._label      = makeLootEntryLabel( item );
                 entryRow._value      = item._weight;
                 entryRow._share      = total > 0.0f ? item._weight / total : 0.0f;
                 entryRow._dropChance = item._itemID.empty() ? 1.0f - LootCatalog::computeMissChance( def, entryRow._share ) : _runtime.computeDropChance( def._id, item._itemID );
@@ -96,7 +92,7 @@ namespace sw::editor
             {
                 const LootEntry& item = def._listAlways[entry];
                 Row::EntryRow    entryRow;
-                entryRow._label      = Internal::makeLabel( item );
+                entryRow._label      = makeLootEntryLabel( item );
                 entryRow._value      = item._chance;
                 entryRow._share      = item._chance;
                 entryRow._dropChance = item._itemID.empty() ? item._chance : _runtime.computeDropChance( def._id, item._itemID );

@@ -31,49 +31,47 @@ namespace sw::editor
 {
     namespace
     {
-        struct PairedAnimationPanelInternal
-        {
-            static constexpr float32          kTimeFieldColumns   = 16.0f; ///< 글자 칸 수
-            static constexpr float32          kBlendFieldColumns  = 27.0f;
-            static constexpr float32          kOffsetFieldColumns = 32.0f;
-            static constexpr float32          kYawFieldColumns    = 13.0f;
-            static constexpr float32          kNotifyTimeColumns  = 27.0f;
-            static constexpr float32          kRoleComboColumns   = 19.0f;
-            static constexpr float32          kNotifyNameColumns  = 21.0f;
-            static constexpr Duration         kMinDuration        = Duration::fromMilliseconds( 10 ); ///< 길이 · 블렌드 · 워프 끝 칸의 범위
-            static constexpr Duration         kMaxDuration        = Duration::fromSeconds( 60 );
-            static constexpr Duration         kMaxBlend           = Duration::fromSeconds( 5 );
-            static constexpr Duration         kMaxWarpEnd         = Duration::fromSeconds( 10 );
-            static constexpr float32          kMaxOffsetMeters    = 10.0f; ///< 역할 오프셋 칸의 범위(±)
-            static constexpr float32          kMaxYawDegrees      = 180.0f;
-            static constexpr EditorTextExtent kInitialSize        = EditorTextExtent::ofText( 120.0f, 40.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            /// @brief 화면에 담을 반지름(미터)입니다 — 두 사람이 1 ~ 2 m 떨어져 선다.
-            static constexpr float32 kFrameRadius       = 2.5f;
-            static constexpr float32 kTrackLabelColumns = 14.0f; ///< 역할 트랙 이름 열 폭(글자 칸)
-            static constexpr float32 kNotifyTimeDrag    = 0.01f; ///< 알림 시각 값 칸의 끌기 걸음(초)
+        constexpr float32          kTimeFieldColumns       = 16.0f; ///< 글자 칸 수
+        constexpr float32          kBlendFieldColumns      = 27.0f;
+        constexpr float32          kOffsetFieldColumns     = 32.0f;
+        constexpr float32          kYawFieldColumns        = 13.0f;
+        constexpr float32          kNotifyTimeColumns      = 27.0f;
+        constexpr float32          kRoleComboColumns       = 19.0f;
+        constexpr float32          kNotifyNameColumns      = 21.0f;
+        constexpr Duration         kMinDuration            = Duration::fromMilliseconds( 10 ); ///< 길이 · 블렌드 · 워프 끝 칸의 범위
+        constexpr Duration         kMaxDuration            = Duration::fromSeconds( 60 );
+        constexpr Duration         kMaxBlend               = Duration::fromSeconds( 5 );
+        constexpr Duration         kMaxWarpEnd             = Duration::fromSeconds( 10 );
+        constexpr float32          kMaxOffsetMeters        = 10.0f; ///< 역할 오프셋 칸의 범위(±)
+        constexpr float32          kMaxYawDegrees          = 180.0f;
+        constexpr EditorTextExtent kPairedPanelInitialSize = EditorTextExtent::ofText( 120.0f, 40.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
 
-            /** @brief 감시 값 `Editor.PairedAnimationRoleCount` — 연 파일의 역할 수입니다(창이 닫혔거나 파일을 읽지 못했으면 실패). */
-            [[nodiscard]] static bool readRoleCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        /// @brief 화면에 담을 반지름(미터)입니다 — 두 사람이 1 ~ 2 m 떨어져 선다.
+        constexpr float32 kPairedPanelFrameRadius  = 2.5f;
+        constexpr float32 kPairedTrackLabelColumns = 14.0f; ///< 역할 트랙 이름 열 폭(글자 칸)
+        constexpr float32 kNotifyTimeDrag          = 0.01f; ///< 알림 시각 값 칸의 끌기 걸음(초)
+
+        /** @brief 감시 값 `Editor.PairedAnimationRoleCount` — 연 파일의 역할 수입니다(창이 닫혔거나 파일을 읽지 못했으면 실패). */
+        [[nodiscard]] bool readRoleCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            return EditorPanelWatch::readPanel<PairedAnimationPanel>( [&outValue]( const PairedAnimationPanel& panel )
             {
-                return EditorPanelWatch::readPanel<PairedAnimationPanel>( [&outValue]( const PairedAnimationPanel& panel )
-                {
-                    if ( panel.getModel().getContent()._listRole.empty() ) // 읽은 파일은 역할이 하나 이상이다(PairedAnimationDef 검사)
-                        return false;
-                    outValue = static_cast<float64>( panel.getModel().getContent()._listRole.size() );
-                    return true;
-                } );
-            }
-        };
+                if ( panel.getModel().getContent()._listRole.empty() ) // 읽은 파일은 역할이 하나 이상이다(PairedAnimationDef 검사)
+                    return false;
+                outValue = static_cast<float64>( panel.getModel().getContent()._listRole.size() );
+                return true;
+            } );
+        }
     } // namespace
 
     SW_EDITOR_PANEL( PairedAnimationPanel, PairedAnimationPanel::kPanelID, EditorPanelCategory::Custom, Extension );
     SW_AUTOMATION_WATCH( editorPairedAnimationRoleCount, "Editor.PairedAnimationRoleCount", "Roles in the paired animation file the Paired Animation panel has open (fails while the panel is closed or has no file)",
-                         &PairedAnimationPanelInternal::readRoleCount, Simulation );
+                         &readRoleCount, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorPairedAnimationSceneFrames, "Editor.PairedAnimationSceneFrames", "Frames the Paired Animation panel asked the renderer to draw its preview scene",
                                PairedAnimationPanel, &EditorPreviewPanel::getPreviewSceneFrameCount, Render );
 
     PairedAnimationPanel::PairedAnimationPanel()
-        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, PairedAnimationPanelInternal::kInitialSize }
+        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kPairedPanelInitialSize }
         , _model{ getDocumentCommandStack(), SW_DELEGATE_LAMBDA( PairedAnimationEditModel::InteractionDelegate, [this]()
     { return readEditInteraction(); } ) } // 기반이 먼저 섰다. 편집이 이 창의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _gizmo{}
@@ -271,8 +269,8 @@ namespace sw::editor
     {
         float32 duration = _model.getContent()._duration.toSecondsFloat32();
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "DurationS" ) );
-        EditorChrome::setNextItemWidthColumns( PairedAnimationPanelInternal::kTimeFieldColumns );
-        if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Durations" ), &duration, EditorWidgets::kFineDragSpeed, PairedAnimationPanelInternal::kMinDuration.toSecondsFloat32(), PairedAnimationPanelInternal::kMaxDuration.toSecondsFloat32(), "%.3f" ) )
+        EditorChrome::setNextItemWidthColumns( kTimeFieldColumns );
+        if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Durations" ), &duration, EditorWidgets::kFineDragSpeed, kMinDuration.toSecondsFloat32(), kMaxDuration.toSecondsFloat32(), "%.3f" ) )
             reportEdit( _model.setDuration( duration ) );
         EditorAutomationTags::record( "pairedanim.duration" );
 
@@ -304,7 +302,7 @@ namespace sw::editor
         timeline._viewEnd          = _model.getContent()._duration.toSeconds();
         timeline._rangeEnd         = _model.getContent()._duration.toSeconds();
         timeline._time             = static_cast<float64>( now );
-        timeline._labelWidth       = EditorWidth::columns( PairedAnimationPanelInternal::kTrackLabelColumns );
+        timeline._labelWidth       = EditorWidth::columns( kPairedTrackLabelColumns );
         timeline._pValueFormat     = "%.2f";
         timeline._pTimeLabelFormat = "%.2f s";
         timeline._pMark            = "pairedanim.timeline";
@@ -342,15 +340,15 @@ namespace sw::editor
             {
                 float32 start = role._startSeconds;
                 EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "StartS" ) );
-                EditorChrome::setNextItemWidthColumns( PairedAnimationPanelInternal::kTimeFieldColumns );
+                EditorChrome::setNextItemWidthColumns( kTimeFieldColumns );
                 if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Starts" ), &start, EditorWidgets::kFineDragSpeed, 0.0f, _model.getContent()._duration.toSecondsFloat32(), "%.3f" ) )
                     reportEdit( _model.setRoleStart( roleIndex, start ) );
                 ImGui::SameLine();
             }
             float32 arrBlend[2] = { role._enterBlend.toSecondsFloat32(), role._exitBlend.toSecondsFloat32() };
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "EnterExitBlendS" ) );
-            EditorChrome::setNextItemWidthColumns( PairedAnimationPanelInternal::kBlendFieldColumns );
-            if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##Enterexitblends" ), arrBlend, EditorWidgets::kFineDragSpeed, 0.0f, PairedAnimationPanelInternal::kMaxBlend.toSecondsFloat32(), "%.3f" ) )
+            EditorChrome::setNextItemWidthColumns( kBlendFieldColumns );
+            if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##Enterexitblends" ), arrBlend, EditorWidgets::kFineDragSpeed, 0.0f, kMaxBlend.toSecondsFloat32(), "%.3f" ) )
                 reportEdit( _model.setRoleBlend( roleIndex, Duration::fromSeconds( arrBlend[0] ), Duration::fromSeconds( arrBlend[1] ) ) );
 
             const bool bAligned = role._bAnchor == false && role._align != PairedAnimationAlign::None;
@@ -359,12 +357,12 @@ namespace sw::editor
                 float3  offset     = role._offset;
                 float32 yawDegrees = role._yaw.degrees();
                 EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "OffsetM" ) );
-                EditorChrome::setNextItemWidthColumns( PairedAnimationPanelInternal::kOffsetFieldColumns );
-                const bool bOffsetChanged = EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Offsetm" ), offset.data(), EditorWidgets::kFineDragSpeed, -PairedAnimationPanelInternal::kMaxOffsetMeters, PairedAnimationPanelInternal::kMaxOffsetMeters, "%.3f" );
+                EditorChrome::setNextItemWidthColumns( kOffsetFieldColumns );
+                const bool bOffsetChanged = EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Offsetm" ), offset.data(), EditorWidgets::kFineDragSpeed, -kMaxOffsetMeters, kMaxOffsetMeters, "%.3f" );
                 ImGui::SameLine();
                 EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "YawDeg" ) );
-                EditorChrome::setNextItemWidthColumns( PairedAnimationPanelInternal::kYawFieldColumns );
-                const bool bYawChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##Yawdeg" ), &yawDegrees, 0.5f, -PairedAnimationPanelInternal::kMaxYawDegrees, PairedAnimationPanelInternal::kMaxYawDegrees, "%.1f" );
+                EditorChrome::setNextItemWidthColumns( kYawFieldColumns );
+                const bool bYawChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##Yawdeg" ), &yawDegrees, 0.5f, -kMaxYawDegrees, kMaxYawDegrees, "%.1f" );
                 if ( bOffsetChanged || bYawChanged )
                     reportEdit( _model.setRoleOffset( roleIndex, offset, Radians::fromDegrees( yawDegrees ) ) );
                 EditorAutomationTags::recordFormat( "pairedanim.role.%#.offset", role._name.c_str() );
@@ -374,8 +372,8 @@ namespace sw::editor
             {
                 float32 warpEnd = role._warpEndSeconds;
                 EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "WarpEndS" ) );
-                EditorChrome::setNextItemWidthColumns( PairedAnimationPanelInternal::kTimeFieldColumns );
-                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Warpends" ), &warpEnd, EditorWidgets::kFineDragSpeed, 0.0f, PairedAnimationPanelInternal::kMaxWarpEnd.toSecondsFloat32(), "%.3f" ) )
+                EditorChrome::setNextItemWidthColumns( kTimeFieldColumns );
+                if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Warpends" ), &warpEnd, EditorWidgets::kFineDragSpeed, 0.0f, kMaxWarpEnd.toSecondsFloat32(), "%.3f" ) )
                     reportEdit( _model.setRoleWarpEnd( roleIndex, warpEnd ) );
             }
         }
@@ -392,12 +390,12 @@ namespace sw::editor
             ImGui::Text( "%s", notify._name.c_str() );
             ImGui::SameLine();
             float32 time = notify._time;
-            EditorChrome::setNextItemWidthColumns( PairedAnimationPanelInternal::kNotifyTimeColumns );
-            if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Time" ), &time, PairedAnimationPanelInternal::kNotifyTimeDrag, 0.0f, content._duration.toSecondsFloat32(), "%.3f s" ) ) // 시간축 위치는 역할 트랙의 키가 맡고 여기는 값 칸이다
+            EditorChrome::setNextItemWidthColumns( kNotifyTimeColumns );
+            if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##Time" ), &time, kNotifyTimeDrag, 0.0f, content._duration.toSecondsFloat32(), "%.3f s" ) ) // 시간축 위치는 역할 트랙의 키가 맡고 여기는 값 칸이다
                 reportEdit( _model.setNotifyTime( notifyIndex, time ) );
             EditorAutomationTags::recordFormat( "pairedanim.notify.%#.time", notify._name.c_str() );
             ImGui::SameLine();
-            EditorChrome::setNextItemWidthColumns( PairedAnimationPanelInternal::kRoleComboColumns );
+            EditorChrome::setNextItemWidthColumns( kRoleComboColumns );
             if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##Role", notify._role.c_str() ) )
             {
                 for ( const PairedAnimationRoleDef& role : content._listRole )
@@ -412,7 +410,7 @@ namespace sw::editor
         if ( removeIndex != constant::InvalidIndex::kUint32 )
             reportEdit( _model.removeNotify( removeIndex ) );
 
-        EditorChrome::setNextItemWidthColumns( PairedAnimationPanelInternal::kNotifyNameColumns );
+        EditorChrome::setNextItemWidthColumns( kNotifyNameColumns );
         EditorWidgets::inputText( SW_WIDGET_ID( "##NewNotify" ), _newNotifyName );
         ImGui::SameLine();
         const bool bCanAdd = content._listRole.empty() == false;
@@ -440,7 +438,7 @@ namespace sw::editor
     bool PairedAnimationPanel::tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const
     {
         outCenter = float3{ 0.0f, 1.0f, 0.5f };
-        outRadius = PairedAnimationPanelInternal::kFrameRadius;
+        outRadius = kPairedPanelFrameRadius;
         return true;
     }
 

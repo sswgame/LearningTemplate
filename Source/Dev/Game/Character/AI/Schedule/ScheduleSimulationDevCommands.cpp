@@ -22,40 +22,37 @@ namespace sw
 {
     namespace
     {
-        struct ScheduleSimulationDevCommandsInternal
+        /**
+         * @brief `schedule.trace <npc id | *>`: 살아 있는 일정 시스템마다 그 NPC 의 "왜 여기 있나" 와 오늘 시간표를 답합니다(개발 명령 — 배포본에는 등록되지 않는다).
+         * @details 예전에는 테스트용 전역 변수를 일정 시스템이 틱마다 읽었다. 묻는 쪽이 부르는 명령으로 바꿔 런타임 틱에서 개발 분기를 뺐다.
+         *          시작부터 찍으려면 `-gv_devConsoleExec=schedule.trace *`.
+         */
+        DevCommandResult runScheduleTrace( const vector<string>& listArgument )
         {
-            /**
-             * @brief `schedule.trace <npc id | *>`: 살아 있는 일정 시스템마다 그 NPC 의 "왜 여기 있나" 와 오늘 시간표를 답합니다(개발 명령 — 배포본에는 등록되지 않는다).
-             * @details 예전에는 테스트용 전역 변수를 일정 시스템이 틱마다 읽었다. 묻는 쪽이 부르는 명령으로 바꿔 런타임 틱에서 개발 분기를 뺐다.
-             *          시작부터 찍으려면 `-gv_devConsoleExec=schedule.trace *`.
-             */
-            static DevCommandResult runTrace( const vector<string>& listArgument )
+            DevCommandReply                   reply   = DevCommandReply::ok();
+            const string&                     request = listArgument[0];
+            const bool                        bAll    = request == "*";
+            vector<const ScheduleSimulation*> listSystem;
+            ScheduleSimulation::collectLiveSystems( listSystem );
+            string text;
+            for ( const ScheduleSimulation* pSystem : listSystem )
             {
-                DevCommandReply                   reply   = DevCommandReply::ok();
-                const string&                     request = listArgument[0];
-                const bool                        bAll    = request == "*";
-                vector<const ScheduleSimulation*> listSystem;
-                ScheduleSimulation::collectLiveSystems( listSystem );
-                string text;
-                for ( const ScheduleSimulation* pSystem : listSystem )
+                for ( int32 npcIndex = 0; npcIndex < pSystem->getNPCCount(); ++npcIndex )
                 {
-                    for ( int32 npcIndex = 0; npcIndex < pSystem->getNPCCount(); ++npcIndex )
-                    {
-                        if ( bAll == false && pSystem->getNPCID( npcIndex ) != hashed_string( request ) )
-                            continue;
-                        ScheduleDebugText::describeNPC( *pSystem, npcIndex, text );
-                        reply.append( text );
-                        ScheduleDebugText::describeTimeline( *pSystem, npcIndex, text );
-                        reply.append( text );
-                    }
+                    if ( bAll == false && pSystem->getNPCID( npcIndex ) != hashed_string( request ) )
+                        continue;
+                    ScheduleDebugText::describeNPC( *pSystem, npcIndex, text );
+                    reply.append( text );
+                    ScheduleDebugText::describeTimeline( *pSystem, npcIndex, text );
+                    reply.append( text );
                 }
-                if ( reply.toString().empty() )
-                    return DevCommandReply::okFormat( "no live schedule NPC matches '%#'", request );
-                return reply;
             }
-        };
+            if ( reply.toString().empty() )
+                return DevCommandReply::okFormat( "no live schedule NPC matches '%#'", request );
+            return reply;
+        }
     } // namespace
 
     SW_DEV_COMMAND( ScheduleTrace, "schedule.trace", "schedule.trace <npc id | *>", "Reply the why-am-I-here trace and today's timeline of this schedule NPC (* = all)",
-                    &ScheduleSimulationDevCommandsInternal::runTrace );
+                    &runScheduleTrace );
 } // namespace sw

@@ -25,56 +25,55 @@ using namespace sw;
 
 namespace
 {
-    struct TickRegistryBenchInternal
+    /** @brief 팔로워가 나눠 기다리는 리더 수입니다. */
+    constexpr uint32 kLeaderCount = 64;
+
+    /** @brief 매니저와 주 틱 컴포넌트(오브젝트마다 하나)입니다. 선행 조건은 케이스가 건다. */
+    struct BenchScene
     {
+        GameObjectManager                       _manager;
+        vector<TickModeMainChainTestComponent*> _listLink;
+
+        explicit BenchScene( const SceneEngineSubsystems& services )
+            : _manager{ services }
+            , _listLink{}
+        {
+        }
+
+        /** @brief 주 틱 컴포넌트 하나를 가진 오브젝트를 더합니다. */
+        TickModeMainChainTestComponent* addLink()
+        {
+            TickModeMainChainTestComponent* pLink = _manager.createGameObject( hashed_string( "BenchLink" ) )->addComponent<TickModeMainChainTestComponent>();
+            _listLink.push_back( pLink );
+            return pLink;
+        }
+
+        /** @brief 플레이를 시작하고 첫 `refresh`(모두 훑기 · 스테이지 짓기)를 잰 값 밖에서 끝냅니다. */
+        void beginPlay()
+        {
+            _manager.beginPlay();
+            (void)_manager.getTickRegistry().refresh( _manager );
+        }
+
+        /** @brief @p prepare() 뒤 `refresh` 한 번의 평균 비용(ns)입니다. 준비는 시계 밖이다. */
+        template <typename TPrepare>
+        int64 measureRefresh( TPrepare&& prepare )
+        {
+            TickRegistry& registry   = _manager.getTickRegistry();
+            int64         totalNanos = 0;
+            for ( uint32 round = 0; round < kRepeatCount; ++round )
+            {
+                prepare( round );
+                const Stopwatch watch;
+                (void)registry.refresh( _manager );
+                totalNanos += watch.getElapsed().toNanoseconds();
+            }
+            return totalNanos / kRepeatCount;
+        }
+
+    private:
         /** @brief 한 값을 낼 때 `refresh` 를 부르는 횟수입니다(평균). */
         static constexpr uint32 kRepeatCount = 20;
-        /** @brief 팔로워가 나눠 기다리는 리더 수입니다. */
-        static constexpr uint32 kLeaderCount = 64;
-
-        /** @brief 매니저와 주 틱 컴포넌트(오브젝트마다 하나)입니다. 선행 조건은 케이스가 건다. */
-        struct BenchScene
-        {
-            GameObjectManager                       _manager;
-            vector<TickModeMainChainTestComponent*> _listLink;
-
-            explicit BenchScene( const SceneEngineSubsystems& services )
-                : _manager{ services }
-                , _listLink{}
-            {
-            }
-
-            /** @brief 주 틱 컴포넌트 하나를 가진 오브젝트를 더합니다. */
-            TickModeMainChainTestComponent* addLink()
-            {
-                TickModeMainChainTestComponent* pLink = _manager.createGameObject( hashed_string( "BenchLink" ) )->addComponent<TickModeMainChainTestComponent>();
-                _listLink.push_back( pLink );
-                return pLink;
-            }
-
-            /** @brief 플레이를 시작하고 첫 `refresh`(모두 훑기 · 스테이지 짓기)를 잰 값 밖에서 끝냅니다. */
-            void beginPlay()
-            {
-                _manager.beginPlay();
-                (void)_manager.getTickRegistry().refresh( _manager );
-            }
-
-            /** @brief @p prepare() 뒤 `refresh` 한 번의 평균 비용(ns)입니다. 준비는 시계 밖이다. */
-            template <typename TPrepare>
-            int64 measureRefresh( TPrepare&& prepare )
-            {
-                TickRegistry& registry   = _manager.getTickRegistry();
-                int64         totalNanos = 0;
-                for ( uint32 round = 0; round < kRepeatCount; ++round )
-                {
-                    prepare( round );
-                    const Stopwatch watch;
-                    (void)registry.refresh( _manager );
-                    totalNanos += watch.getElapsed().toNanoseconds();
-                }
-                return totalNanos / kRepeatCount;
-            }
-        };
     };
 } // namespace
 
@@ -83,7 +82,6 @@ namespace
  */
 SW_TEST_CASE( TickRegistryBenchTest, FullRefreshCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal                              = TickRegistryBenchInternal;
     const SceneEngineSubsystems services        = SceneEngineSubsystems::makeFromBoundEngine();
     const uint32                arrObjectCount[] = { 1000, 8000 };
     const uint32                arrFollowerEvery[] = { 0, 10, 2 }; // 0 이면 선행 조건 없음, N 이면 N 개마다 하나가 앞 오브젝트를 기다린다
@@ -91,7 +89,7 @@ SW_TEST_CASE( TickRegistryBenchTest, FullRefreshCost, ._pTags = "bench", ._pDisa
     {
         for ( const uint32 followerEvery : arrFollowerEvery )
         {
-            Internal::BenchScene scene{ services };
+            BenchScene scene{ services };
             uint32               followerCount = 0;
             for ( uint32 index = 0; index < objectCount; ++index )
             {
@@ -118,13 +116,12 @@ SW_TEST_CASE( TickRegistryBenchTest, FullRefreshCost, ._pTags = "bench", ._pDisa
  */
 SW_TEST_CASE( TickRegistryBenchTest, StageRebuildCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal                       = TickRegistryBenchInternal;
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
 
     const uint32 arrChainLength[] = { 64, 512, 2048 };
     for ( const uint32 chainLength : arrChainLength )
     {
-        Internal::BenchScene scene{ services };
+        BenchScene scene{ services };
         for ( uint32 index = 0; index < chainLength; ++index )
         {
             TickModeMainChainTestComponent* pLink = scene.addLink();
@@ -143,22 +140,22 @@ SW_TEST_CASE( TickRegistryBenchTest, StageRebuildCost, ._pTags = "bench", ._pDis
     const uint32 arrFollowerCount[] = { 1000, 8000 };
     for ( const uint32 followerCount : arrFollowerCount )
     {
-        Internal::BenchScene scene{ services };
-        for ( uint32 index = 0; index < Internal::kLeaderCount; ++index )
+        BenchScene scene{ services };
+        for ( uint32 index = 0; index < kLeaderCount; ++index )
         {
             (void)scene.addLink();
         }
         for ( uint32 index = 0; index < followerCount; ++index )
         {
             TickModeMainChainTestComponent* pFollower = scene.addLink();
-            SW_EXPECT_TRUE( ComponentTestAccess::addTickPrerequisite( *pFollower, Component::kMainTickID, ComponentTestAccess::getTickHandle( *scene._listLink[index % Internal::kLeaderCount] ), TickPrerequisiteType::OrderOnly ) );
+            SW_EXPECT_TRUE( ComponentTestAccess::addTickPrerequisite( *pFollower, Component::kMainTickID, ComponentTestAccess::getTickHandle( *scene._listLink[index % kLeaderCount] ), TickPrerequisiteType::OrderOnly ) );
         }
         scene.beginPlay();
         TickRegistry& registry = scene._manager.getTickRegistry();
         GameObject*   pLeader  = &scene._listLink.front()->getOwner();
         const int64   nanos    = scene.measureRefresh( [&registry, pLeader]( uint32 )
         { registry.markObjectDirty( pLeader ); } );
-        SW_LOG_INFO_ID( "TickRegistryBenchTest.RefreshCost", "rebuild, %# followers on %# leaders: %# ns per refresh", followerCount, Internal::kLeaderCount, nanos );
+        SW_LOG_INFO_ID( "TickRegistryBenchTest.RefreshCost", "rebuild, %# followers on %# leaders: %# ns per refresh", followerCount, kLeaderCount, nanos );
     }
 }
 
@@ -167,21 +164,20 @@ SW_TEST_CASE( TickRegistryBenchTest, StageRebuildCost, ._pTags = "bench", ._pDis
  */
 SW_TEST_CASE( TickRegistryBenchTest, LeafEditCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal                       = TickRegistryBenchInternal;
     const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
     const uint32                arrFollowerCount[] = { 1000, 8000 };
     const uint32                arrEditCount[]     = { 1, 64, 1024 };
     for ( const uint32 followerCount : arrFollowerCount )
     {
-        Internal::BenchScene scene{ services };
-        for ( uint32 index = 0; index < Internal::kLeaderCount; ++index )
+        BenchScene scene{ services };
+        for ( uint32 index = 0; index < kLeaderCount; ++index )
         {
             (void)scene.addLink();
         }
         for ( uint32 index = 0; index < followerCount; ++index )
         {
             TickModeMainChainTestComponent* pFollower = scene.addLink();
-            SW_EXPECT_TRUE( ComponentTestAccess::addTickPrerequisite( *pFollower, Component::kMainTickID, ComponentTestAccess::getTickHandle( *scene._listLink[index % Internal::kLeaderCount] ), TickPrerequisiteType::OrderOnly ) );
+            SW_EXPECT_TRUE( ComponentTestAccess::addTickPrerequisite( *pFollower, Component::kMainTickID, ComponentTestAccess::getTickHandle( *scene._listLink[index % kLeaderCount] ), TickPrerequisiteType::OrderOnly ) );
         }
         scene.beginPlay();
         TickRegistry& registry = scene._manager.getTickRegistry();
@@ -194,7 +190,7 @@ SW_TEST_CASE( TickRegistryBenchTest, LeafEditCost, ._pTags = "bench", ._pDisable
                 for ( uint32 edit = 0; edit < editCount; ++edit )
                 {
                     const uint32 follower = ( round * editCount + edit ) % followerCount;
-                    registry.markObjectDirty( &scene._listLink[Internal::kLeaderCount + follower]->getOwner() );
+                    registry.markObjectDirty( &scene._listLink[kLeaderCount + follower]->getOwner() );
                 }
             } );
             SW_LOG_INFO_ID( "TickRegistryBenchTest.RefreshCost", "leaf edits, %# of %# followers: %# ns per refresh", editCount, followerCount, nanos );

@@ -26,38 +26,35 @@ namespace sw
 {
     namespace
     {
-        struct HitDecalComponentInternal
+        /** @brief 움직이는 것(캐릭터 · 손에 든 무기 · 키네마틱)을 뚫고 처음 닿는 움직이지 않는 면입니다(언리얼 WorldStatic 광선). 강체가 없는 지형 · 타일은 움직이지 않는다. */
+        bool traceStaticSurface( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutListScratch,
+                                 CharacterHitResult& outSurface )
         {
-            /** @brief 움직이는 것(캐릭터 · 손에 든 무기 · 키네마틱)을 뚫고 처음 닿는 움직이지 않는 면입니다(언리얼 WorldStatic 광선). 강체가 없는 지형 · 타일은 움직이지 않는다. */
-            static bool traceStaticSurface( const GameObjectManager& manager, const float3& origin, const float3& direction, float32 reach, uint64 ignoreObjectID, vector<PhysicsCastHit3D>& inoutListScratch,
-                                            CharacterHitResult& outSurface )
-            {
-                const IPhysicsScene3D* pScene = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
-                if ( pScene == nullptr )
-                    return false;
-                PhysicsQueryFilter filter{ PhysicsLayerMask::makeAll() }; // 움직이는 것은 아래에서 바디 종류로 거른다
-                filter._ignoreUserData = ignoreObjectID;
-                inoutListScratch.clear();
-                (void)pScene->raycastAll( origin, float3{ direction }.normalized(), reach, filter, inoutListScratch ); // 가까운 순서다
-                for ( const PhysicsCastHit3D& hit : inoutListScratch )
-                {
-                    const GameObject*         pObject = hit._userData != 0 ? manager.findGameObjectByID( hit._userData ) : nullptr;
-                    const RigidBodyComponent* pBody   = pObject != nullptr ? pObject->getComponent<RigidBodyComponent>() : nullptr;
-                    const bool                bMoving = ( pBody != nullptr && pBody->getBodyType() != PhysicsBodyType::Static ) || ( pObject != nullptr && pObject->getComponent<CharacterControllerComponent>() != nullptr );
-                    if ( bMoving )
-                        continue;
-                    outSurface._pObject  = pObject;
-                    outSurface._body     = hit._body;
-                    outSurface._point    = hit._point;
-                    outSurface._normal   = hit._normal;
-                    outSurface._material = hit._material;
-                    outSurface._distance = hit._distance;
-                    outSurface._bIs2D    = false;
-                    return true;
-                }
+            const IPhysicsScene3D* pScene = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
+            if ( pScene == nullptr )
                 return false;
+            PhysicsQueryFilter filter{ PhysicsLayerMask::makeAll() }; // 움직이는 것은 아래에서 바디 종류로 거른다
+            filter._ignoreUserData = ignoreObjectID;
+            inoutListScratch.clear();
+            (void)pScene->raycastAll( origin, float3{ direction }.normalized(), reach, filter, inoutListScratch ); // 가까운 순서다
+            for ( const PhysicsCastHit3D& hit : inoutListScratch )
+            {
+                const GameObject*         pObject = hit._userData != 0 ? manager.findGameObjectByID( hit._userData ) : nullptr;
+                const RigidBodyComponent* pBody   = pObject != nullptr ? pObject->getComponent<RigidBodyComponent>() : nullptr;
+                const bool                bMoving = ( pBody != nullptr && pBody->getBodyType() != PhysicsBodyType::Static ) || ( pObject != nullptr && pObject->getComponent<CharacterControllerComponent>() != nullptr );
+                if ( bMoving )
+                    continue;
+                outSurface._pObject  = pObject;
+                outSurface._body     = hit._body;
+                outSurface._point    = hit._point;
+                outSurface._normal   = hit._normal;
+                outSurface._material = hit._material;
+                outSurface._distance = hit._distance;
+                outSurface._bIs2D    = false;
+                return true;
             }
-        };
+            return false;
+        }
     } // namespace
 
     HitDecalComponent::HitDecalComponent( GameObject& owner )
@@ -83,9 +80,9 @@ namespace sw
         if ( hit._bIs2D )
             return false;
         const bool bDirected = hit._direction.getLengthSquared() > MathUtil::kEpsilon;
-        if ( bDirected && HitDecalComponentInternal::traceStaticSurface( manager, hit._point, hit._direction, reach, ignoreObjectID, inoutListScratch, outSurface ) )
+        if ( bDirected && traceStaticSurface( manager, hit._point, hit._direction, reach, ignoreObjectID, inoutListScratch, outSurface ) )
             return true;
-        return HitDecalComponentInternal::traceStaticSurface( manager, hit._point, float3{ 0.0f, -1.0f, 0.0f }, reach, ignoreObjectID, inoutListScratch, outSurface );
+        return traceStaticSurface( manager, hit._point, float3{ 0.0f, -1.0f, 0.0f }, reach, ignoreObjectID, inoutListScratch, outSurface );
     }
 
     void HitDecalComponent::handleHit( const HitInfo& hit )

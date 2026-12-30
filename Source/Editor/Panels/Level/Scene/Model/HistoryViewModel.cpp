@@ -13,15 +13,12 @@ namespace sw::editor
 {
     namespace
     {
-        struct HistoryViewModelInternal
+        /** @brief 되돌리기 스택 움직임 하나를 게임 단계에 넘깁니다. 실행은 Ctrl+Z 와 같은 입구다(`EditorUndoCommands`: 편집 잠금 · 열린 편집을 같은 판정으로 거절한다, 감사 E-2). */
+        template <typename TMove>
+        void requestMove( const TMove& move )
         {
-            /** @brief 되돌리기 스택 움직임 하나를 게임 단계에 넘깁니다. 실행은 Ctrl+Z 와 같은 입구다(`EditorUndoCommands`: 편집 잠금 · 열린 편집을 같은 판정으로 거절한다, 감사 E-2). */
-            template <typename TMove>
-            static void requestMove( const TMove& move )
-            {
-                EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestHistoryMove( SW_DELEGATE_LAMBDA( Delegate<void()>, move ) );
-            }
-        };
+            EditorSubsystem::getInEditorScope<EditorCommandSubsystem>().requestHistoryMove( SW_DELEGATE_LAMBDA( Delegate<void()>, move ) );
+        }
     } // namespace
 
     void HistoryViewModel::gather( HistoryViewState& outState ) const
@@ -63,13 +60,13 @@ namespace sw::editor
 
     void HistoryViewModel::clear()
     {
-        HistoryViewModelInternal::requestMove( []
+        requestMove( []
         { (void)EditorUndoCommands::clear(); } );
     }
 
     void HistoryViewModel::jumpTo( size_t stepIndex )
     {
-        HistoryViewModelInternal::requestMove( [stepIndex]
+        requestMove( [stepIndex]
         { (void)EditorUndoCommands::jumpTo( stepIndex ); } );
     }
 } // namespace sw::editor

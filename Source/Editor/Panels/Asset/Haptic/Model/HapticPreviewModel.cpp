@@ -14,15 +14,12 @@ namespace sw::editor
 {
     namespace
     {
-        struct HapticPreviewModelInternal
+        /** @brief 미리 보기를 낼 0 번 패드입니다. 입력이 없는 실행(단위 테스트)이면 nullptr 입니다. */
+        GamepadDevice* findPad()
         {
-            /** @brief 미리 보기를 낼 0 번 패드입니다. 입력이 없는 실행(단위 테스트)이면 nullptr 입니다. */
-            static GamepadDevice* findPad()
-            {
-                InputSubsystem* const pInput = editor::EditorSubsystem::findSubsystem<InputSubsystem>();
-                return pInput != nullptr ? pInput->getGamepad( 0 ) : nullptr;
-            }
-        };
+            InputSubsystem* const pInput = editor::EditorSubsystem::findSubsystem<InputSubsystem>();
+            return pInput != nullptr ? pInput->getGamepad( 0 ) : nullptr;
+        }
     } // namespace
 
     HapticPreviewModel::HapticPreviewModel()
@@ -36,7 +33,7 @@ namespace sw::editor
         stop();
         _pEffect = make_shared<HapticEffectDef>( effect );
         _time    = 0.0f;
-        if ( GamepadDevice* const pPad = HapticPreviewModelInternal::findPad() )
+        if ( GamepadDevice* const pPad = findPad() )
             (void)pPad->playHaptic( _pEffect ); // 진동을 내지 못하는 패드여도 창은 재생 자리를 보인다
     }
 
@@ -46,7 +43,7 @@ namespace sw::editor
             return;
         _pEffect.reset();
         _time = 0.0f;
-        if ( GamepadDevice* const pPad = HapticPreviewModelInternal::findPad() )
+        if ( GamepadDevice* const pPad = findPad() )
             pPad->stopVibration();
     }
 

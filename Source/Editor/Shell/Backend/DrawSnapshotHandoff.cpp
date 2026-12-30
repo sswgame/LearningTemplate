@@ -13,36 +13,33 @@ namespace sw::editor
 {
     namespace
     {
-        struct DrawSnapshotHandoffInternal
-        {
-            /**
-             * @brief 렌더 스레드를 기다리는 상한입니다. 한 프레임 안에 끝나는 기다림이라 이만큼 걸리면 렌더 스레드가 멈췄거나 `endRender` 를 빠뜨린 것이다.
-             * @details 넘으면 슬롯 상태와 함께 멈춘다 — 그대로 돌면 UI 스레드가 CPU 를 다 쓰며 영원히 돈다. 언리얼의 렌더 스레드 응답 없음 검사(`FRenderCommandFence` 대기의 hang 보고)와 같은 자리다.
-             */
-            static constexpr int64 kRenderStallLimitSeconds = 60;
+        /**
+         * @brief 렌더 스레드를 기다리는 상한입니다. 한 프레임 안에 끝나는 기다림이라 이만큼 걸리면 렌더 스레드가 멈췄거나 `endRender` 를 빠뜨린 것이다.
+         * @details 넘으면 슬롯 상태와 함께 멈춘다 — 그대로 돌면 UI 스레드가 CPU 를 다 쓰며 영원히 돈다. 언리얼의 렌더 스레드 응답 없음 검사(`FRenderCommandFence` 대기의 hang 보고)와 같은 자리다.
+         */
+        constexpr int64 kRenderStallLimitSeconds = 60;
 
-            /**
-             * @brief @p tryOnce 가 참을 낼 때까지 양보하며 기다립니다. 상한을 넘으면 @p pWait(기다린 약속)과 함께 멈춥니다.
-             * @details 디버거가 붙어 있으면 상한을 다시 건다 — 중단점에 멈춘 렌더 스레드를 응답 없음으로 보지 않는다(언리얼 hang detector 도 디버거가 붙으면 쉰다).
-             *          디버거 판정은 Linux 에서 파일을 읽으므로 상한이 지났을 때만 묻는다.
-             */
-            template <typename TryOnce>
-            static void waitForRenderThread( TryOnce&& tryOnce, const utf8* pWait )
+        /**
+         * @brief @p tryOnce 가 참을 낼 때까지 양보하며 기다립니다. 상한을 넘으면 @p pWait(기다린 약속)과 함께 멈춥니다.
+         * @details 디버거가 붙어 있으면 상한을 다시 건다 — 중단점에 멈춘 렌더 스레드를 응답 없음으로 보지 않는다(언리얼 hang detector 도 디버거가 붙으면 쉰다).
+         *          디버거 판정은 Linux 에서 파일을 읽으므로 상한이 지났을 때만 묻는다.
+         */
+        template <typename TryOnce>
+        void waitForRenderThread( TryOnce&& tryOnce, const utf8* pWait )
+        {
+            const Duration limit    = Duration::fromSeconds( static_cast<float32>( kRenderStallLimitSeconds ) );
+            Deadline       deadline = Deadline::after( ClockReference::realTime(), limit );
+            while ( tryOnce() == false )
             {
-                const Duration limit    = Duration::fromSeconds( static_cast<float32>( kRenderStallLimitSeconds ) );
-                Deadline       deadline = Deadline::after( ClockReference::realTime(), limit );
-                while ( tryOnce() == false )
+                if ( deadline.isExpired() )
                 {
-                    if ( deadline.isExpired() )
-                    {
-                        if ( Process::isDebuggerPresent() == false )
-                            FatalFormat::reportFatalError( "The render thread did not answer the editor draw snapshot handoff (%#) for %# s - it is hung or skipped endRender", pWait, kRenderStallLimitSeconds );
-                        deadline = Deadline::after( ClockReference::realTime(), limit );
-                    }
-                    ThreadUtil::yield();
+                    if ( Process::isDebuggerPresent() == false )
+                        FatalFormat::reportFatalError( "The render thread did not answer the editor draw snapshot handoff (%#) for %# s - it is hung or skipped endRender", pWait, kRenderStallLimitSeconds );
+                    deadline = Deadline::after( ClockReference::realTime(), limit );
                 }
+                ThreadUtil::yield();
             }
-        };
+        }
     } // namespace
 
     DrawSnapshotHandoff::DrawSnapshotHandoff()
@@ -55,7 +52,7 @@ namespace sw::editor
     uint32 DrawSnapshotHandoff::waitForWriteSlot() const
     {
         uint32 writeSlot = kInvalidSlot;
-        DrawSnapshotHandoffInternal::waitForRenderThread( [this, &writeSlot]
+        waitForRenderThread( [this, &writeSlot]
         {
             scoped_lock<mutex> lock{ _mutex };
             // 게시 슬롯은 UI 스레드만 바꾸므로 이 값은 기다리는 동안 그대로다. 렌더 스레드는 게시 슬롯만 집으므로 이 슬롯을 새로 집지 않는다.
@@ -67,7 +64,7 @@ namespace sw::editor
 
     void DrawSnapshotHandoff::publish( uint32 slot )
     {
-        DrawSnapshotHandoffInternal::waitForRenderThread( [this, slot]
+        waitForRenderThread( [this, slot]
         {
             scoped_lock<mutex> lock{ _mutex };
             if ( _bPublishedPending == SW_TRUE )
@@ -80,7 +77,7 @@ namespace sw::editor
 
     void DrawSnapshotHandoff::waitForIdle() const
     {
-        DrawSnapshotHandoffInternal::waitForRenderThread( [this]
+        waitForRenderThread( [this]
         { return isIdle(); }, "waitForIdle" );
     }
 

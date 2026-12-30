@@ -23,25 +23,22 @@ namespace sw
 {
     namespace
     {
-        struct KillcamDevCommandsInternal
+        /** @brief `killcam.play` — 활성 씬의 킬캠마다 마지막으로 쓰러뜨린 발을 재생합니다(시나리오 · 손 확인). */
+        DevCommandResult runKillcamPlay( const vector<string>& /*listArgument*/ )
         {
-            /** @brief `killcam.play` — 활성 씬의 킬캠마다 마지막으로 쓰러뜨린 발을 재생합니다(시나리오 · 손 확인). */
-            static DevCommandResult runPlay( const vector<string>& /*listArgument*/ )
+            GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
+            if ( pManager == nullptr )
+                return DevCommandFailure::noActiveScene();
+            uint32 playedCount  = 0;
+            uint32 killcamCount = 0;
+            for ( KillcamComponent* pKillcam : pManager->getComponentRegistry().getAll<KillcamComponent>() )
             {
-                GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
-                if ( pManager == nullptr )
-                    return DevCommandFailure::noActiveScene();
-                uint32 playedCount  = 0;
-                uint32 killcamCount = 0;
-                for ( KillcamComponent* pKillcam : pManager->getComponentRegistry().getAll<KillcamComponent>() )
-                {
-                    ++killcamCount;
-                    playedCount += pKillcam->playLastKill() ? 1u : 0u;
-                }
-                return DevCommandReply::okFormat( "killcam.play played %# of %# killcam(s)", playedCount, killcamCount );
+                ++killcamCount;
+                playedCount += pKillcam->playLastKill() ? 1u : 0u;
             }
-        };
+            return DevCommandReply::okFormat( "killcam.play played %# of %# killcam(s)", playedCount, killcamCount );
+        }
     } // namespace
 
-    SW_DEV_COMMAND( KillcamPlay, "killcam.play", "killcam.play", "Replay the last killing shot on every killcam of the active scene", &KillcamDevCommandsInternal::runPlay );
+    SW_DEV_COMMAND( KillcamPlay, "killcam.play", "killcam.play", "Replay the last killing shot on every killcam of the active scene", &runKillcamPlay );
 } // namespace sw

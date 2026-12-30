@@ -15,20 +15,17 @@ using namespace sw;
 
 namespace
 {
-    struct SeqlockCellTestInternal
+    constexpr uint32 kSeqlockThreadCount = 4;
+    constexpr uint32 kWriteCount  = 20000;
+
+    /** @brief 두 칸이 서로 맞는지로 섞인 값을 알아보는 값입니다(낱말 셋 — 칸 여럿에 걸친다). */
+    struct CheckedValue
     {
-        static constexpr uint32 kThreadCount = 4;
-        static constexpr uint32 kWriteCount  = 20000;
+        uint64 _value{ 0 };
+        uint64 _inverse{ ~0ull };
+        uint64 _copy{ 0 };
 
-        /** @brief 두 칸이 서로 맞는지로 섞인 값을 알아보는 값입니다(낱말 셋 — 칸 여럿에 걸친다). */
-        struct CheckedValue
-        {
-            uint64 _value{ 0 };
-            uint64 _inverse{ ~0ull };
-            uint64 _copy{ 0 };
-
-            bool isWhole() const { return _inverse == ~_value && _copy == _value; }
-        };
+        bool isWhole() const { return _inverse == ~_value && _copy == _value; }
     };
 } // namespace
 
@@ -84,18 +81,17 @@ SW_TEST_CASE( SeqlockCellTest, SingleWriterAssertsOnASecondWriterThread )
 /** @brief [SeqlockCellTest] (여러 쓰기) 쓰기끼리 겹치면 진 쪽이 기다리지 않고 false 를 받고, 읽는 쪽은 섞인 값을 받지 않는다 */
 SW_TEST_CASE( SeqlockCellTest, MultipleWritersNeverMixValues )
 {
-    using Internal = SeqlockCellTestInternal;
-    SeqlockCell<Internal::CheckedValue, SeqlockWriters::Multiple> cell;
+    SeqlockCell<CheckedValue, SeqlockWriters::Multiple> cell;
     atomic<uint32>                                                writerDoneCount{ 0 };
     atomic<uint32>                                                writtenCount{ 0 };
     vector<thread>                                           listThread;
-    for ( uint32 threadIndex = 0; threadIndex < Internal::kThreadCount; ++threadIndex )
+    for ( uint32 threadIndex = 0; threadIndex < kSeqlockThreadCount; ++threadIndex )
     {
         listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&cell, &writerDoneCount, &writtenCount, threadIndex]()
         {
-            for ( uint32 writeIndex = 0; writeIndex < Internal::kWriteCount; ++writeIndex )
+            for ( uint32 writeIndex = 0; writeIndex < kWriteCount; ++writeIndex )
             {
-                Internal::CheckedValue value;
+                CheckedValue value;
                 value._value   = ( static_cast<uint64>( threadIndex ) << 32 ) | writeIndex;
                 value._inverse = ~value._value;
                 value._copy    = value._value;
@@ -106,9 +102,9 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersNeverMixValues )
         } );
     }
     uint32 mixedCount = 0;
-    while ( writerDoneCount.load() < Internal::kThreadCount )
+    while ( writerDoneCount.load() < kSeqlockThreadCount )
     {
-        Internal::CheckedValue value;
+        CheckedValue value;
         if ( cell.tryRead( value ) && value.isWhole() == false )
             ++mixedCount;
     }
@@ -119,7 +115,7 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersNeverMixValues )
     SW_EXPECT_EQUAL( 0u, mixedCount );
     SW_EXPECT_TRUE( writtenCount.load() > 0 );
 
-    Internal::CheckedValue last;
+    CheckedValue last;
     SW_REQUIRE_TRUE( cell.tryRead( last ) ); // 쓰기가 다 끝난 뒤에는 마지막 값을 읽는다
     SW_EXPECT_TRUE( last.isWhole() );
 }
@@ -169,17 +165,16 @@ SW_TEST_CASE( SeqlockCellTest, InitialValueIsReadableAndReadWaitingGivesTheLastW
  */
 SW_TEST_CASE( SeqlockCellTest, MultipleWritersWriteRetryingKeepsEveryWrite )
 {
-    using Internal = SeqlockCellTestInternal;
-    SeqlockCell<Internal::CheckedValue, SeqlockWriters::Multiple> cell;
+    SeqlockCell<CheckedValue, SeqlockWriters::Multiple> cell;
     atomic<uint32>                                                writerDoneCount{ 0 };
     vector<thread>                                           listThread;
-    for ( uint32 threadIndex = 0; threadIndex < Internal::kThreadCount; ++threadIndex )
+    for ( uint32 threadIndex = 0; threadIndex < kSeqlockThreadCount; ++threadIndex )
     {
         listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&cell, &writerDoneCount, threadIndex]()
         {
-            for ( uint32 writeIndex = 0; writeIndex < Internal::kWriteCount; ++writeIndex )
+            for ( uint32 writeIndex = 0; writeIndex < kWriteCount; ++writeIndex )
             {
-                Internal::CheckedValue value;
+                CheckedValue value;
                 value._value   = ( static_cast<uint64>( threadIndex ) << 32 ) | writeIndex;
                 value._inverse = ~value._value;
                 value._copy    = value._value;
@@ -189,9 +184,9 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersWriteRetryingKeepsEveryWrite )
         } );
     }
     uint32 mixedCount = 0;
-    while ( writerDoneCount.load() < Internal::kThreadCount )
+    while ( writerDoneCount.load() < kSeqlockThreadCount )
     {
-        Internal::CheckedValue value;
+        CheckedValue value;
         if ( cell.readRetrying( value ) && value.isWhole() == false )
             ++mixedCount;
     }
@@ -200,8 +195,8 @@ SW_TEST_CASE( SeqlockCellTest, MultipleWritersWriteRetryingKeepsEveryWrite )
         worker.join();
     }
     SW_EXPECT_EQUAL( 0u, mixedCount );
-    Internal::CheckedValue last;
-    SW_EXPECT_TRUE( cell.tryRead( last, static_cast<uint64>( Internal::kThreadCount ) * Internal::kWriteCount ) );
+    CheckedValue last;
+    SW_EXPECT_TRUE( cell.tryRead( last, static_cast<uint64>( kSeqlockThreadCount ) * kWriteCount ) );
 }
 
 SW_TEST_FILE_END()

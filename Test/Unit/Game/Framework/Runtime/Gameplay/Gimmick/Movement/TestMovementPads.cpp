@@ -51,18 +51,15 @@ using namespace sw;
 
 namespace
 {
-    struct MovementPadsTestInternal
+    /** @brief 들어올 때마다 @p actions 를 부르는 패드 볼륨입니다(패드 프리팹과 같이 `_bOnce` 꺼짐). 동작 글이 틀리면 nullptr 입니다. */
+    TriggerComponent* addMovementPad( GameObject& object, string_view actions )
     {
-        /** @brief 들어올 때마다 @p actions 를 부르는 패드 볼륨입니다(패드 프리팹과 같이 `_bOnce` 꺼짐). 동작 글이 틀리면 nullptr 입니다. */
-        static TriggerComponent* addPad( GameObject& object, string_view actions )
-        {
-            TriggerComponent* pPad = object.addComponent<TriggerComponent>();
-            if ( pPad == nullptr || pPad->setEnterActions( actions ) == false )
-                return nullptr;
-            TriggerComponentTestAccess::setOnce( *pPad, false );
-            return pPad;
-        }
-    };
+        TriggerComponent* pPad = object.addComponent<TriggerComponent>();
+        if ( pPad == nullptr || pPad->setEnterActions( actions ) == false )
+            return nullptr;
+        TriggerComponentTestAccess::setOnce( *pPad, false );
+        return pPad;
+    }
 } // namespace
 
 /**
@@ -70,11 +67,10 @@ namespace
  */
 SW_TEST_CASE( MovementPadTest, LaunchPadSetsDynamicBodyVelocity )
 {
-    using Internal = MovementPadsTestInternal;
     GameObjectManager manager;
     GameObject*       pPad = manager.createGameObject( hashed_string( "Pad" ) );
     (void)test::PhysicsTestBodies::addBox2D( *pPad, float3{}, 2.0f, PhysicsBodyType::Static, true );
-    TriggerComponent* pLaunch = Internal::addPad( *pPad, "movement.launch" );
+    TriggerComponent* pLaunch = addMovementPad( *pPad, "movement.launch" );
     SW_REQUIRE_NOT_NULL( pLaunch );
     manager.beginPlay();
     test::PhysicsTestBodies::runFrames( manager,2 );
@@ -96,7 +92,7 @@ SW_TEST_CASE( MovementPadTest, LaunchPadSetsDynamicBodyVelocity )
 SW_TEST_CASE( MovementPadTest, BoostPadStartsVehicleBoost )
 {
     GameObjectManager          manager;
-    TriggerComponent*          pPad     = MovementPadsTestInternal::addPad( *manager.createGameObject( hashed_string( "Pad" ) ), "movement.boost" );
+    TriggerComponent*          pPad     = addMovementPad( *manager.createGameObject( hashed_string( "Pad" ) ), "movement.boost" );
     GameObject*                pKart    = manager.createGameObject( hashed_string( "Kart" ) );
     KinematicVehicleComponent* pVehicle = pKart->addComponent<KinematicVehicleComponent>();
     GameObject*                pWalker  = manager.createGameObject( hashed_string( "Walker" ) );
@@ -120,7 +116,7 @@ SW_TEST_CASE( MovementPadTest, BoostPadUsesTheBoostContract )
 {
     SW_EXPECT_LOG( "MovementActions.BoostRefused" );
     GameObjectManager       manager;
-    TriggerComponent*       pPad      = MovementPadsTestInternal::addPad( *manager.createGameObject( hashed_string( "Pad" ) ), "movement.boost" );
+    TriggerComponent*       pPad      = addMovementPad( *manager.createGameObject( hashed_string( "Pad" ) ), "movement.boost" );
     GameObject*             pSled     = manager.createGameObject( hashed_string( "Sled" ) );
     BoostableTestComponent* pReceiver = pSled->addComponent<BoostableTestComponent>();
     SW_REQUIRE_NOT_NULL( pPad );
